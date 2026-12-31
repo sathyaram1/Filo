@@ -928,7 +928,7 @@ test('una memoria tolta dall\'utente non torna dalla compattazione dello stesso 
     const GATTI = 'L\'utente ha due gatti, Miso e Pepe.';
     const prova = async (sospetta, { memorie = [{ testo: GATTI, righe: [1] }], perSempre = false, meteo = false } = {}) => {
       disco.clear();
-      azzera({ memorie });
+      azzera({ memorie, guardiano: sospetta ? 'muto' : 'passa' });
       Comp.imposta({ applicaMemoria: Comp.scriviMemoria });
       if (meteo) {
         await scrivi('me01', 'user', 'che tempo fa domani?', new Date(ora - 6 * ORA_MS).toISOString());
