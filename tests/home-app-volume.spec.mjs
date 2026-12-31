@@ -453,12 +453,7 @@ test('#2406 una scheda di Filo che suona è una riga col suo nome, e il suo curs
   for (let i = 0; i < n; i += 1) wav.writeInt16LE(Math.round(8000 * Math.sin(i / 3)), 44 + i * 2);
   const src = testServer.asset(wav, 'audio/wav');
   const sito = await testServer.openReady(openTab, `<!doctype html><title>Lofi radio</title><audio id="a" src="${src}" autoplay></audio>`);
-  await app.evaluate(({ BrowserWindow }) => {
-    for (const w of BrowserWindow.getAllWindows()) {
-      const t = w._filoTabs?.tabs.find((y) => y.view.webContents.getURL().startsWith('filo://newtab'));
-      if (t) w._filoTabs.activate(t.id);
-    }
-  });
+  await allaHome(app);
   await apri(page);
   const r = appVol(page).locator('.dash-vol-prog', { hasText: 'Lofi radio' });
   await expect(r).toBeVisible({ timeout: 8_000 });
