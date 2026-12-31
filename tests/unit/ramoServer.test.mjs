@@ -97,7 +97,7 @@ test('withFixed: una correzione solo sul server è una correzione (#715)', () =>
   assert.match(sporco.reason, /consegna non registrata: nel checkout del server/);
 });
 
-test('testoServerMossoDallAvvio, checkoutDelRamo e il nome del ramo nel perimetro', () => {
+test('testoServerMossoDallAvvio e checkoutDelRamo', () => {
   assert.equal(testoServerMossoDallAvvio({ ramo: 'claude/x', sha: S1 }, ora()), '');
   assert.equal(testoServerMossoDallAvvio(null, null), '');
   assert.equal(testoServerMossoDallAvvio(null, ora({ dentroMain: true })), '', 'nato da main senza commit suoi');
