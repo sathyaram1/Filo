@@ -105,7 +105,7 @@ function piano(piattaforma, acceso, ctx) {
     return {
       passi: [
         { tipo: 'scrivi', percorso: file, contenuto: regWindows(acceso, { ...ctx, ext: t.ext }), codifica: 'utf16le' },
-        { tipo: 'esegui', file: 'reg', args: ['import', file] },
+        { tipo: 'esegui', file: 'reg.exe', args: ['import', file] },
         { tipo: 'togli', percorso: file },
       ],
     };
