@@ -544,7 +544,7 @@
   const PER_TIPO = {
     crediti: () => cartaCrediti(), timer: cartaTimer, sveglia: cartaTimer, download: cartaDownload,
     avviso: cartaAvviso, lavoro: cartaLavoro, cornice: cartaCornice,
-    ascolto: (a) => global.SN_DASH_ASCOLTO.carta(a),
+    ascolto: (a) => global.SN_DASH_ASCOLTO.carta(a), posta: (x) => global.SN_DASH_POSTA.carta(x),
   };
   function datiSinistra() {
     return {
