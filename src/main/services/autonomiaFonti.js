@@ -131,7 +131,7 @@ async function segnaFonte(chatId, fontiLette, f) {
 }
 // La lettura che porta un messaggio con del testo di altri, che parta col turno o resti a scheda chiusa: un'immagine
 // l'ha fatta qualcun altro (#1312), così un testo incollato o un suggerimento scritto da un modello (#1840).
-function fonteDelMessaggio({ immagini = [], daFuori = false, daModello = false } = {}) {
+function fonteDelMessaggio({ immagini = [], daFuori = false, daModello = false, dallaPagina = false } = {}) {
   if (immagini.length) return { classe: 5, campo: null, chiave: 'chat:immagine', motivo: 'ho guardato un\'immagine che hai incollato' };
   if (daFuori === true) return { classe: 5, campo: null, chiave: 'chat:testo-di-altri', motivo: 'è entrato in chat un testo che non hai scritto tu' };
   if (daModello === true) return { classe: 5, campo: null, chiave: 'chat:suggerimento', motivo: 'hai mandato un suggerimento scritto da un modello' };
