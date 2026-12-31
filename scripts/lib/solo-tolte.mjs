@@ -115,6 +115,18 @@ export function diffDopoLaVerifica(base, head, root) {
 }
 
 /**
+ * Le prove dei giri che fra due commit (o alberi) sono state solo tolte, per intero o di qualche riga: come dopo il
+ * verdetto, anche in un riallineamento non sono una modifica del lavoro (#3952). Git muto → nessuna.
+ */
+export function proveTolteFra(base, head, root) {
+  const r = tryGit(['diff', '--name-status', '-z', '--no-renames', '--no-ext-diff', base, head, '--', PROVE_GIRO], root);
+  if (!r.ok) return [];
+  return vociNameStatus(r.out)
+    .filter((v) => soloProveTolte([{ ...v, prima: contenutoAl(base, v.path, root), dopo: contenutoAl(head, v.path, root) }]).ok)
+    .map((v) => v.path);
+}
+
+/**
  * L'uscita di `git diff --name-status -z` in `[{ stato, path }]`. PURA.
  *
  * Con `-z` i campi sono separati da NUL e i nomi arrivano crudi, senza
