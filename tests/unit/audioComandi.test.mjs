@@ -109,8 +109,80 @@ test('«audio sulle cuffie» e «usa il microfono USB» cambiano quelli del comp
   const m = await C.comanda({ cosa: 'volume', microfono: 'usb' });
   assert.deepEqual([m.ok, m.microfono, m.annulla.microfono], [true, 'Microfono USB', 'Microfono interno']);
   assert.deepEqual(comandi(), [['uscita', '', 'u2', 'uscita'], ['uscita', '', 'm2', 'ingresso']]);
-  const gia = await C.comanda({ cosa: 'volume', uscita: 'altoparlanti' });
-  assert.equal(gia.gia, true);
+  const gia = await C.comanda({ cosa: 'volume', uscita: 'cuffie' });
+  assert.deepEqual([gia.gia, gia.annulla], [true, undefined]);
+  assert.match(C.perModello(gia), /^Era già lì/);
+});
+
+// Tutto ciò che un comando può toccare, com'è adesso.
+const stato = () => JSON.stringify({
+  uscite: lettura.uscite.map((u) => [u.id, !!u.attuale, u.volume, u.muto]), spotify: [lettura.sessioni[0].volume, lettura.sessioni[0].muto, lettura.sessioni[0].uscita],
+});
+
+test('«Annulla» rimette lo stato di prima, intero: volume, muto e uscita; se non è cambiato niente non c\'è', async () => {
+  const casi = [
+    ['Spotify in muto, alzato', { spotify: { volume: 40, muto: true } }, { programma: 'Spotify', livello: 90 }],
+    ['Spotify in muto, abbassato', { spotify: { volume: 40, muto: true } }, { programma: 'Spotify', verso: 'giu' }],
+    ['Spotify zittito', {}, { programma: 'Spotify', muto: true }],
+    ['Spotify sulle cuffie al 30', { spotify: { volume: 40, muto: true } }, { programma: 'Spotify', uscita: 'cuffie', livello: 30 }],
+    ['l\'audio sulle cuffie al 30, che erano in muto al 60', {}, { uscita: 'cuffie', livello: 30 }],
+    ['l\'audio sulle cuffie zittite', { u2: { muto: false } }, { uscita: 'cuffie', muto: true }],
+    ['le casse al 30 quando esce già da lì', {}, { uscita: 'altoparlanti', livello: 30 }],
+    ['il computer in muto, alzato', { u1: { muto: true } }, { livello: 80 }],
+  ];
+  for (const piattaforma of ['linux', 'win32']) {
+    for (const [nome, partenza, richiesta] of casi) {
+      Object.assign(lettura.sessioni[0], { volume: 70, muto: false, uscita: 'u1' }, partenza.spotify);
+      Object.assign(lettura.uscite[0], { volume: 45, muto: false, attuale: true }, partenza.u1);
+      Object.assign(lettura.uscite[1], { volume: 60, muto: true, attuale: false }, partenza.u2);
+      const prima = stato();
+      const chiedi = (q) => conPiattaforma(piattaforma, () => C.comanda({ cosa: 'volume', ...q }));
+      const r = await chiedi(richiesta);
+      assert.equal(r.ok, true, nome);
+      assert.notEqual(stato(), prima, nome);
+      assert.ok(r.annulla && !r.gia, nome);
+      assert.equal((await chiedi(r.annulla)).ok, true, nome);
+      assert.equal(stato(), prima, `${nome}, ${piattaforma}`);
+    }
+  }
+  lettura.sessioni[0].muto = true;
+  const gia = await C.comanda({ cosa: 'volume', programma: 'Spotify', muto: true });
+  assert.deepEqual([gia.ok, gia.gia, gia.annulla], [true, true, undefined]);
+  assert.match(C.perModello(gia), /Era già così/);
+});
+
+test('l\'annullo di uscita e volume insieme non tocca il volume di un\'uscita scelta dopo; al modello arriva lo stato di prima', async () => {
+  const r = await C.comanda({ cosa: 'volume', uscita: 'cuffie', livello: 30 });
+  assert.match(C.perModello(r), /Prima:\n[\s\S]*Altoparlanti[\s\S]*volume al 30% \(prima era al 60%, in muto\)/);
+  lettura.uscite.push({ id: 'u3', nome: 'Monitor', attuale: false, volume: 12, muto: false });
+  await C.comanda({ cosa: 'volume', uscita: 'monitor' });
+  const torna = await C.comanda({ cosa: 'volume', ...r.annulla });
+  assert.deepEqual([torna.ok, inUso().id, inUso().volume, lettura.uscite[2].volume], [true, 'u1', 45, 12]);
+});
+
+test('su Linux un programma che ha cambiato brano si comanda e si annulla lo stesso', async () => {
+  const s = lettura.sessioni[0];
+  C._perProve.usaComputer({
+    audioElenco: async () => JSON.parse(JSON.stringify(lettura)),
+    audioProgramma: async (p) => {
+      if (!p.flussi.includes(s.flussi[0])) return { ok: false, errore: 'programma-muto' };
+      Object.assign(s, { volume: p.livello ?? s.volume, muto: p.muto ?? s.muto });
+      return { ok: true, volume: s.volume, muto: s.muto, prima: null };
+    },
+    audioUscita: async (p) => { if (!p.flussi.includes(s.flussi[0])) return { ok: false, errore: 'uscita-non-cambiata' }; s.uscita = p.uscita; return { ok: true }; },
+  });
+  await conPiattaforma('linux', async () => {
+    const chiedi = (q) => C.comanda({ cosa: 'volume', ...q });
+    const r = await chiedi({ programma: 'Spotify', livello: 20 });
+    s.flussi = [5];
+    assert.equal((await chiedi(r.annulla)).ok, true);
+    assert.equal(s.volume, 70);
+    for (const [n, q] of [{ livello: 33 }, { muto: true }, { idUscita: 'u2' }].entries()) {
+      s.flussi = [6 + n];
+      assert.equal((await chiedi({ idProgramma: 'spotify', ...q })).ok, true, JSON.stringify(q));
+    }
+    assert.deepEqual([s.volume, s.muto, s.uscita], [33, true, 'u2']);
+  });
 });
 
 test('un nome che non c\'è elenca quelli che ci sono e non tocca niente', async () => {
