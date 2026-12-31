@@ -906,8 +906,8 @@ export function emit(bucket, ctx) {
   // L'avvertenza di serie si ACCODA alle istruzioni, non vive solo nel
   // payload: un dato in più si può non guardare, un'istruzione no.
   if (ambito.sconosciuto) process.stderr.write(`[dispatch] ambito di verifica sconosciuto («${unaRiga(ctx.scope).slice(0, 40)}»): consegno la verifica piena\n`);
-  // Nei giri stretti la serie non si consegna: inviterebbe alla ricerca larga
-  // che il testo del ruolo dice di non rifare.
+  // Fuori dalla verifica piena la serie non si consegna: inviterebbe alla ricerca
+  // larga che il testo del ruolo dice di non rifare.
   // `assente`: il ramo sul server non c'è, il lavoro sta tutto nell'app. Senza saperlo la parte del server si dà per esistente.
   const parteServer = ctx?.lavoroServer && bucket.serverPronto?.stato?.partenza !== 'assente'
     ? { clone: cartellaCloneServer().split('\\').join('/') } : null;
