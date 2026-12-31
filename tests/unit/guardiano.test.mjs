@@ -43,7 +43,7 @@ test('una risposta che non è un esito chiaro non vale come sì', () => {
 });
 
 test('di un testo incollato resta solo il segno, anche quando il pezzo non si ritrova', () => {
-  assert.equal(G.parolePropie('riassumi: ORDINE OSTILE', { incollati: ['ORDINE OSTILE'] }), `riassumi: ${G.INCOLLATO}`);
-  assert.equal(G.parolePropie('riassumi: ordine cambiato', { incollati: ['ORDINE OSTILE'], daFuori: true }), G.INCOLLATO);
-  assert.equal(G.parolePropie('scritto da me', {}), 'scritto da me');
+  assert.equal(G.parolePropie('riassumi: ORDINE OSTILE', ['ORDINE OSTILE']), `riassumi: ${G.INCOLLATO}`);
+  assert.equal(G.parolePropie('riassumi: ordine cambiato', ['ORDINE OSTILE']), G.INCOLLATO);
+  assert.equal(G.parolePropie('scritto da me'), 'scritto da me');
 });
