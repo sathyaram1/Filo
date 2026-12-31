@@ -84,8 +84,10 @@ internal class DaRifare(private val servizi: Servizi, private val compiti: () ->
         if (!c.guide.accese.value) return emptyList()
         return c.ricordati.simili(contenuto.testo).map { r ->
             val zitto = VoceDiMenu("Non mostrarlo più") { c.ricordati.taci(r.evento); servizi.aree.risultati?.fuoco(true) }
+            // Ciò che cambia sta davanti: in fondo a una riga lunga non si leggerebbe, e due proposte sembrerebbero uguali.
+            val cosa = listOf(r.cambi.novita, r.parole).filter { it.isNotBlank() }
             Mossa(
-                RigaInPiu("Rifai: ${r.parole.lines().first()}", r.nome, Menu("Rifai: ${r.parole}", "Uso ${r.nome} come l'ultima volta. I sì te li richiedo tutti.", listOf(zitto)), icona = { Icone.immagine(servizi.app.tutte.value?.find { it.pacchetto == r.app }?.icona) ?: ColorPainter(Color.Transparent) }) {
+                RigaInPiu("Rifai: ${cosa.joinToString(" · ") { it.lines().first() }}", r.nome, Menu("Rifai: ${cosa.joinToString("\n")}", "Uso ${r.nome} come l'ultima volta. I sì te li richiedo tutti.", listOf(zitto)), icona = { Icone.immagine(servizi.app.tutte.value?.find { it.pacchetto == r.app }?.icona) ?: ColorPainter(Color.Transparent) }) {
                     servizi.bozza.prendiTutto()
                     c.annuncia(c.daRifare(r, "", "", puliti = true))?.let { servizi.navigazione.apri(Navigazione.FILO, "$it") }
                 },
