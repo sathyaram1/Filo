@@ -6,6 +6,8 @@ const n = (v) => (v === null || v === undefined || !Number.isFinite(Number(v)) ?
 const soldi = (v) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? TRATTINO : `${Number(v).toFixed(2)} $`);
 const giorno = (s) => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : TRATTINO);
 const soglie = (s) => (s ? `50% ${n(s.p50)}, 90% ${n(s.p90)}, 100% ${n(s.p100)}` : TRATTINO);
+// Una parola sola per tipo: anche un server sbagliato non fa arrivare qui il testo di un errore.
+const tipi = (v) => (Array.isArray(v) ? v.filter((t) => /^[a-z]{1,20}$/.test(t)).join(', ') : '') || TRATTINO;
 
 export function righePosti(r) {
   const x = r || {};
