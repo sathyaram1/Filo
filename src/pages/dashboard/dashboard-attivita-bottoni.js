@@ -252,6 +252,13 @@
         });
         // Partita da un'altra home (#1685.2): l'esito lo porta il suo annuncio, e il lavoro riprende là.
         if (r && r.giaRisposta) return;
+        if (r && r.ripensata) {
+          btn.disabled = false;
+          daPremere();
+          scriviIlNo(a, chat, { gruppo, activity });
+          return;
+        }
+        const chiesta = primaRigaConferma(a);
         // #1373 — la conferma è una pausa del lavoro, non la sua fine: com'è andata (fatta o no) torna al modello, che
         // continua o chiude. Un segreto fermato non torna: il modello cercherebbe un'altra strada per farlo uscire.
         const riprende = !!(r && !r.rejected && !(r.output && r.output.blocked === 'segreto'));
