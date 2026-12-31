@@ -422,7 +422,7 @@ async function main() {
       : '- Nessuna versione ancora pubblicata.',
   ];
   if (scartata) riassunto.push(`- \`${scartata.head_sha}\` ha la corsa verde ma non gli unit test su Windows: il cancello lo rifiuterebbe, non conta.`);
-  if (erroreApi) riassunto.push(`- Le corse delle prove importanti non si sono lette: ${erroreApi}.`);
+  if (nonLette) riassunto.push(`- Le corse delle prove importanti non si sono lette: ${nonLette}.`);
 
   const oreDalVerde = verdeDopoTag ? oreDalPrimoVerde(runs, primoGenitore, tagSha, eAntenato, Date.now(), valida) : NaN;
   const fermo = rilascioFermo({ oreDallUltima, commitDopoTag, verdeDopoTag, oreDalVerde });
