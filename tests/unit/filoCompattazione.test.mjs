@@ -274,9 +274,9 @@ test('una memoria che il guardiano non ha giudicato aspetta l\'utente, che la co
   const pulito = azzera({ memorie: ['Ha due gatti, Miso e Pepe.'] });
   await scrivi('ab12', 'user', 'ho due gatti, Miso e Pepe', new Date(ora - 5 * ORA_MS).toISOString());
   await scrivi('ab12', 'filo', 'Che bei nomi.', new Date(ora - 5 * ORA_MS + 1000).toISOString());
-  const r2 = await Comp.compatta({ incognito: false, ora, tetti: tettiDi() });
-  assert.equal(r2.sospetto, false);
+  await compattaEGiudica({ incognito: false, ora, tetti: tettiDi() });
   assert.deepEqual(pulito.scritte, ['Ha due gatti, Miso e Pepe.']);
+  assert.deepEqual(await Comp.inAttesa(), []);
 });
 
 test('una conversazione cancellata porta via le sue righe del diario, anche dal disco', async () => {
