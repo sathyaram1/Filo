@@ -81,7 +81,7 @@
           return sotto.some((v) => !/\s/.test(v) && conLaForma(v.replace(PUNTI_IN_FONDO, ''))) ? 'riga' : 'altro';
         }
         // La richiesta attaccata al CSV («Ciao Filo, mi riordini le righe?»): più parole dopo l'unico spazio della tabella.
-        if (tab.stretta && sotto.every((v) => v.split(/\s+/).length > 2 && !conLaForma(v.replace(PUNTI_IN_FONDO, '')))) return 'altro';
+        if (tab.fitta && sotto.every((v) => v.split(/\s+/).length > 2 && !conLaForma(v.replace(PUNTI_IN_FONDO, '')))) return 'altro';
       }
       if (!storta || !interrotta || sotto.some(conLaForma)) return 'riga';
       if (celle.length < tab.n) return 'altro';
