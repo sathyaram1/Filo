@@ -48,6 +48,9 @@ data class RigaSpesa(
 
         /** I lavori dentro un sito. */
         const val DEI_SITI = "siti"
+
+        /** I lavori dentro un'altra app. */
+        const val DELLE_APP = "app"
     }
 }
 
