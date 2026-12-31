@@ -246,7 +246,7 @@ test('#1835.1 una memoria del cane scritta dal riassunto compare con «Ho impara
   await configura(app);
   await scrivi(page, 'ho un cane che si chiama Fido');
   const risposta = (await page.locator('.dash-bubble-filo').last().innerText()).match(/\(\d+\)/)[0];
-  expect(await compatta(app)).toMatchObject({ fatto: true, scritte: 1 });
+  expect(await compatta(app)).toBe(true);
   const riga = page.locator('.dash-imparato', { hasText: 'Fido' });
   await expect(riga).toContainText('Ho imparato: L’utente ha un cane, Fido.', { timeout: 15_000 });
   await expect(page.locator('.dash-bubble-filo', { has: riga })).toContainText(risposta);
