@@ -68,16 +68,19 @@
   }
 
   /**
-   * Questa installazione deve ancora cercarsi le schede leggendole tutte?
-   * PURA. Vero solo dentro la finestra dell'eredità e non più di una volta al
-   * giro: una scansione completa è la cosa che questo registro esiste per non
-   * fare più.
+   * Tocca cercare fra le schede quelle mandate prima del registro? PURA. `ereditaFinoA` diverso da zero dice solo che
+   * questa installazione segnalava già allora: la data che contiene non scade.
    */
   function toccaScansione(stato, now) {
     const s = normalizza(stato);
-    const t = Number(now) || 0;
-    if (!s.ereditaFinoA || t >= s.ereditaFinoA) return false;
-    return t - s.ereditaUltimoGiro >= EREDITA_GIRO_MS;
+    if (!s.ereditaFinoA) return false;
+    return (Number(now) || 0) - s.ereditaUltimoGiro >= EREDITA_GIRO_MS;
+  }
+
+  /** Da quando guardare le schede cambiate, o '' per guardarle tutte. PURA. Un giorno di margine copre orologi diversi. */
+  function scansioneDa(stato) {
+    const { ereditaUltimoGiro } = normalizza(stato);
+    return ereditaUltimoGiro > EREDITA_GIRO_MS ? new Date(ereditaUltimoGiro - EREDITA_GIRO_MS).toISOString() : '';
   }
 
   async function leggi() {
