@@ -110,7 +110,7 @@ import {
 import { posizioneDelRamo, testoPosizione } from './lib/posizione-ramo.mjs';
 import { registraRamo } from './lib/biglietto-locale.mjs';
 import { refspecMain } from './lib/unit-sulla-fusione.mjs';
-import { letturaMancante, scriviRichiesta, togliRichiesta } from './lib/lettura-diff.mjs';
+import { letturaMancante, scriviRichiesta } from './lib/lettura-diff.mjs';
 import { preparaLettura, testoLetturaPronta } from './lettura-diff.mjs';
 import { repoDelLavoro } from './lib/tools-pin.mjs';
 import { aggancioDalFile, comandoAParte, comandoDomande, criticaDelFermo, estraiDomanda, LAVORO, scelteText, senzaCorretti } from './lib/domande-locali.mjs';
