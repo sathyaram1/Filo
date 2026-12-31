@@ -243,6 +243,17 @@
     };
   }
 
+  /**
+   * Il numero di una segnalazione dell'owner lo dà il server dopo che è partita (#4489): qui si completa. `leggi(ids)` →
+   * [{ _id, num }], solo quando manca a qualcuna.
+   */
+  async function completaNumeri(leggi) {
+    if (Disco.inIncognito()) return;
+    const senza = (await apri()).tutti().filter((v) => v.feedbackId && !v.num).map((v) => v.feedbackId);
+    if (!senza.length) return;
+    for (const f of await leggi([...new Set(senza)])) if (f && f.num) await aggiorna(perFeedback(f._id), 'numero', { num: f.num });
+  }
+
   async function togli(id) {
     if (Disco.inIncognito()) return [];
     const d = await apri();
