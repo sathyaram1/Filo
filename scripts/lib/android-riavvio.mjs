@@ -1,8 +1,10 @@
 // Una giornata con Filo come casa e un PIN: prima metà, riavvio, seconda metà (PercorsoSulTelefonoTest). Prima del codice Filo
 // non deve partire, dopo deve esserci lei e intera. Si guida da fuori, perché una prova di Android muore col telefono. Solo su
-// un emulatore: mette un PIN e riavvia.
+// un emulatore, a rete già spenta da chi chiama: mette un PIN e riavvia.
 
-const PACCHETTO = 'red.filo.app';
+import { spegniLaRete } from './android-rete.mjs';
+
+export const PACCHETTO ='red.filo.app';
 const PROVE = `${PACCHETTO}.test`;
 const PIN = '1234';
 
