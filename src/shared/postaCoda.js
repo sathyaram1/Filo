@@ -33,9 +33,10 @@
     return Number.isFinite(n) && n >= min ? Math.min(n, max) : def;
   }
 
-  function crea({ esegui, parallelo = PARALLELO, tentativi = TENTATIVI, attendi = attendiDavvero, aggiornato = null } = {}) {
+  function crea({ esegui, parallelo, tentativi = TENTATIVI, attendi = attendiDavvero, aggiornato = null } = {}) {
     if (typeof esegui !== 'function') throw new TypeError('postaCoda: manca il compito da eseguire');
-    let limite = interoTra(parallelo, 1, 20, PARALLELO);
+    const { POSTA_LIMITI, DEFAULT_SETTINGS } = global.SN_CONST;
+    let limite = interoTra(parallelo, ...POSTA_LIMITI.parallelo, DEFAULT_SETTINGS.posta.parallelo);
     const massimo = interoTra(tentativi, 1, 10, TENTATIVI);
     const voci = new Map();
     const fila = [];
