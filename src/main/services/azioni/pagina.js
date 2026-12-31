@@ -94,6 +94,10 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
   const A = R();
   const sito = A.sitoDi(s.url);
   const etichetta = String((r.tratti && r.tratti.testo) || '').slice(0, 80);
+  // Se il costo è salito perché il pulsante è un altro, lo ferma e lo racconta l'esecuzione: rifare la domanda qui
+  // proporrebbe un'azione che nessuno ha chiesto.
+  const visto = confirmed ? mostrati.get(chiaveMostrata(s.wc, rif)) : null;
+  const seSale = (b) => { if (visto && b.costo > visto.costo) perEsecuzione.siConfronta = true; };
   if (type === 'SCRIVI_NELLA_PAGINA') {
     if (r.credenziale) {
       try { s.tm.activate(s.tab.id); } catch (_) {}
