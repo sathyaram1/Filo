@@ -394,7 +394,7 @@
     LEVEL1_MUTATES, LEVEL1_ESEGUE,
     treeUscita, opzioneLunga, uniqUscita, LEVEL2, PS_READ, PS_PIPE_ONLY, eWhereExe, qualeWhere, SENZA_CONTESTO,
     segmentIsRead, sequenzaDiTubi, DANGEROUS_FLAG_RE, LUNGHE_PERICOLOSE, lungaPericolosa, ROBOCOPY_DESTRUCTIVE_RE,
-    tokens, unquote, dequote, programOf, isBareName, subcommandOf, SEGNI_SEPARATORI, stringheChiuse, mascheraSeparatori,
+    tokens, unquote, dequote, nomeProgramma, programOf, isBareName, subcommandOf, SEGNI_SEPARATORI, stringheChiuse, mascheraSeparatori,
     rimettiSeparatori,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
