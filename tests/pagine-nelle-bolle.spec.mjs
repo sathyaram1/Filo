@@ -416,12 +416,14 @@ document.getElementById('tema').onclick = async () => e('tema', await filo.azion
 
     // Finché la conferma si chiude la pagina è nascosta: un clic vero ci arriva solo quando torna.
     await expect.poll(() => visibile(app, id), { timeout: 5000 }).toBe(true);
-    // Col livello di serie un cambio d'aspetto parte anche dopo una lettura.
+    // Dopo una lettura un'uscita che la richiesta non prevedeva chiede (#533); col sì parte.
     await clic(app, id, '#tema');
-    await expect.poll(async () => (await sfondo()) || ((await page.locator(CONFIRM_HOST).count()) ? (await confirmState(page)).text
-      : JSON.stringify((await esiti(app, id)).tema || null)), { timeout: 8000 }).toBe('#305070');
+    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8000 });
+    expect((await confirmState(page)).text).toContain('la tua richiesta non prevedeva');
+    await clickConfirm(page);
+    await expect.poll(sfondo, { timeout: 8000 }).toBe('#305070');
 
-    // Abbassata l'autonomia, la stessa pagina riaperta dalla chat chiede.
+    // Il sì vale finché la pagina è aperta: riaperta dalla chat, con l'autonomia abbassata, chiede di nuovo.
     await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'conservativo' }, themeTokens: {} }));
     const chatId = await app.evaluate(async () => ((await globalThis.SN_FILO_CHATS.list())
       .find((c) => c.messages.some((m) => Array.isArray(m.pagine) && m.pagine.length)) || {}).id);
