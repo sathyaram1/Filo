@@ -62,8 +62,8 @@ object BrowserAzioni : Area {
                 menu = { servizi.modello.offerti.map { m -> VoceDiMenu("${spunta(m.id == impostazioni.leggi(MODELLO))}${m.nome}: ${costoDetto(m)}" + TEMPI[m.id]?.let { ", circa $it" }.orEmpty()) { impostazioni.scrivi(MODELLO, m.id) } } },
             ) { impostazioni.scrivi(ACCESO, !impostazioni.leggi(ACCESO)) },
             VoceDiPagina(
-                Posto.COSA_VEDE_FILO, "Quanto può fare in un sito",
-                "Arrivato qui Filo si ferma e chiede se andare avanti. Un compito di solito prende dieci passi. Se esci da Filo continua per il tempo scelto, con una notifica, e poi ti aspetta.",
+                Posto.COSA_VEDE_FILO, QUANTO,
+                "Arrivato qui Filo si ferma e chiede se andare avanti. Un compito di solito prende dieci passi. In un sito, se esci da Filo continua per il tempo scelto, con una notifica, e poi ti aspetta.",
                 combine(impostazioni.flusso(MISURA), impostazioni.flusso(FUORI)) { m, _ -> m.detta },
                 stato = { "Se esci da Filo: ${impostazioni.leggi(FUORI).nome.lowercase()}." },
                 menu = {
