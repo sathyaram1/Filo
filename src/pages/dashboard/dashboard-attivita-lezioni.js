@@ -1,11 +1,10 @@
-// Ciò che Filo impara, detto in chat col modo di toglierlo (dashboard-attivita.js): lo stile e le lezioni del benvenuto, e
-// le lezioni che Filo si scrive da solo.
+// Ciò che Filo impara nel benvenuto, detto in chat col modo di toglierlo (dashboard-attivita.js): lo stile e le lezioni. I
+// ricordi delle altre chat: dashboard-ricordi.js.
 
 (function (global) {
   'use strict';
 
   const { MSG } = global.SN_MSG;
-  const { makeActivityRow } = global.SN_DASH_ATT_RIGHE;
   const { firmaDelBottone, ricordaIlBottone } = global.SN_DASH_ATT_ESITI;
   const RA = global.SN_RIGHE_ATTIVITA;
 
