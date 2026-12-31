@@ -27,7 +27,8 @@
     ico.appendChild(img);
     // Un suggerimento scritto da un modello che ha letto testo di altri prende l'icona solo dalle copie, mai dal sito,
     // che saprebbe dell'indirizzo prima di ogni clic (#1505). Una pagina salvata dall'utente (home senza modello) no.
-    d.iconaDelSito(s.action.url, { soloCopie: s.daSalvate !== true }).then((dato) => { if (dato) img.src = dato; else img.onerror(); });
+    const w = doveApre(s);
+    d.iconaDelSito(w ? w.indirizzo : s.action.url, { soloCopie: s.daSalvate !== true }).then((dato) => { if (dato) img.src = dato; else img.onerror(); });
     return ico;
   }
 
