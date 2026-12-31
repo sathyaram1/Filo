@@ -776,11 +776,6 @@ function annotaLink(ctx, testo, { ripete = false } = {}) {
   }
 }
 
-// Gli indirizzi scritti in un testo che il compito aveva già visto.
-function linkVisti(ctx, testo) {
-  return [...new Set(linkNelTesto(testo))].filter((u) => chiaviDelLink(u).some((k) => ctx.noti.has(k)));
-}
-
 // Ogni indirizzo dentro gli argomenti di un'azione, anche annidato in un altro e codificato per un parametro.
 const LINK_ANNIDATI = [
   /(?=(https?:\/\/[^\s<>"'`\]]+))/gi,
