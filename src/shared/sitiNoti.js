@@ -125,7 +125,8 @@
   // app: [{ nome, url }] della home; pagine: [{ url, titolo, ts }] visitate; schede: [{ url, titolo }]; comuni: SN_SITI_COMUNI.SITI.
   function elenco({ app = [], pagine = [], schede = [], comuni = [], ora = Date.now() } = {}) {
     const per = new Map();
-    const presi = new Set(comuni.map((c) => attaccato(c.nome)));
+    const famosi = [...comuni, ...ALTRI];
+    const presi = new Set(famosi.map((c) => attaccato(c.nome)));
     const leggi = (url) => { try { const u = new URL(url); return /^https?:$/.test(u.protocol) ? u : null; } catch (_) { return null; } };
     const voce = (u, url) => {
       const k = u.host.replace(/^www\./, '');
