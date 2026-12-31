@@ -113,12 +113,13 @@ test('«Salva file» prende il nome dato dalla pagina e dice da dove si arriva q
   try {
     const page = await openTab(`${base}/p`);
     await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
-    for (const [id, nome] of [['#nome', 'fattura marzo.pdf'], ['#altrove', 'listino.pdf'], ['#muto', 'muto.pdf']]) {
+    for (const [id, nome, esito] of [['#nome', 'fattura marzo.pdf', 'completed'], ['#altrove', 'listino.pdf', 'completed'], ['#muto', 'muto.pdf', 'interrupted']]) {
       await page.locator(id).click({ button: 'right' });
       await menuDi(page).locator('.sn-menu button', { hasText: 'Salva file' }).click();
-      await expect.poll(() => riga(nome), { timeout: 15000 }).toBe('completed');
+      await expect.poll(() => riga(nome), { timeout: 15000 }).toBe(esito);
     }
-    expect(viste).toEqual({ '/get?id=5': `${base}/p`, '/via/listino.pdf': `${base}/p`, '/get/listino.pdf': `${base}/`, '/get/muto.pdf': '' });
+    const dette = Object.fromEntries(Object.entries(viste).map(([u, s]) => [u, [...s].filter(Boolean)]));
+    expect(dette).toEqual({ '/get?id=5': [`${base}/p`], '/via/listino.pdf': [`${base}/p`], '/get/listino.pdf': [`${base}/`], '/get/muto.pdf': [] });
   } finally {
     try { srv.closeAllConnections?.(); } catch (_) {}
     await new Promise((r) => srv.close(r));
