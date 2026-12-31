@@ -1368,7 +1368,10 @@
       return;
     }
     try {
-      const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_LINK, url: href });
+      const nome = (linkEl.getAttribute && linkEl.getAttribute('download')) || '';
+      const politiche = politicheReferrer(linkEl);
+      if (/(^|\s)noreferrer(\s|$)/i.test(String((linkEl.getAttribute && linkEl.getAttribute('rel')) || ''))) politiche.push('no-referrer');
+      const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_LINK, url: href, nome, politiche });
       if (res && res.ok === false) Popup.toastErrore('toast_file_save_failed');
     } catch (_) {
       Popup.toastErrore('toast_file_save_failed');
