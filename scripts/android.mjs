@@ -435,30 +435,16 @@ const COMANDI = {
     if (no) throw new Fermo(no);
     const foto = join(PROGETTO, 'app', 'build', 'outputs', 'connected_android_test_additional_output');
     rmSync(foto, { recursive: true, force: true });
+    await offline(qui, versioni, ['connectedDebugAndroidTest', '--rerun', ...args]);
+    const png = fileSotto(foto).filter((f) => f.endsWith('.png'));
+    console.log(png.length ? `✓ Screenshot: ${png.map((f) => join(foto, f)).join(', ')}` : '✓ Prove verdi, ma nessuno screenshot è tornato dal telefono.');
     const collegati = [...String(devices).matchAll(/^(\S+)\tdevice\s*$/gm)].map((m) => m[1]);
-    const prove = async () => {
-      await offline(qui, versioni, ['connectedDebugAndroidTest', '--rerun', ...args]);
-      const png = fileSotto(foto).filter((f) => f.endsWith('.png'));
-      console.log(png.length ? `✓ Screenshot: ${png.map((f) => join(foto, f)).join(', ')}` : '✓ Prove verdi, ma nessuno screenshot è tornato dal telefono.');
-    };
-    // A un telefono vero non si spegne la rete né si mette un PIN.
-    if (collegati.length !== 1 || !collegati[0].startsWith('emulator-')) return prove();
-    const sulTelefono = (a) => lancia(adb, a, { cwd: qui.sdk });
-    const fermo = (e) => { throw new Fermo(e.message); };
-    try {
-      await spegniLaRete({ adb: sulTelefono, attendi: pausa }).catch(fermo);
-      await prove();
-      await eRimastaSpenta({ adb: sulTelefono }).catch(fermo);
-      // Chi sceglie quali prove correre non aspetta un riavvio.
-      if (args.length) return;
-      const uscite = join(PROGETTO, 'app', 'build', 'outputs', 'apk');
-      const apk = join(uscite, 'debug', 'app-debug.apk');
-      const apkDiProva = join(uscite, 'androidTest', 'debug', 'app-debug-androidTest.apk');
-      await provaRiavvio({ adb: sulTelefono, apk, apkDiProva, pausa }).catch(fermo);
-      await eRimastaSpenta({ adb: sulTelefono }).catch(fermo);
-    } finally {
-      await riaccendiLaRete({ adb: sulTelefono, pacchetto: PACCHETTO });
-    }
+    // Chi sceglie quali prove correre non aspetta un riavvio; a un telefono vero non si mette un PIN.
+    if (args.length || collegati.length !== 1 || !collegati[0].startsWith('emulator-')) return;
+    const uscite = join(PROGETTO, 'app', 'build', 'outputs', 'apk');
+    const apk = join(uscite, 'debug', 'app-debug.apk');
+    const apkDiProva = join(uscite, 'androidTest', 'debug', 'app-debug-androidTest.apk');
+    await provaRiavvio({ adb: (a) => lancia(adb, a, { cwd: qui.sdk }), apk, apkDiProva, pausa }).catch((e) => { throw new Fermo(e.message); });
   },
 };
 
