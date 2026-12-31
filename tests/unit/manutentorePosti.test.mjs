@@ -14,7 +14,8 @@ test('posti: credito per chiave, saldo, posti, lista, freno, soglie delle due se
     postiNuoviPerGiorno: [{ giorno: '2026-12-15', posti: 2 }],
     limite: { settimanaleUsd: 11, proposto: 11.08, budgetSettimanaUsd: 92.31, moltiplicatore: 3, sogliaLeggeraPct: 90, sogliaFrenoComunePct: 10, ripiegoPagamento: true },
   }).join('\n');
-  assert.match(r, /Posti: attivi 3, totali 5, massimi 25; in lista d'attesa 2\./);
+  assert.match(r, /Posti: attivi 3, totali 5, massimi 25; mai usati 2, di cui da telefono 1; in lista d'attesa 2\./);
+  assert.match(r, /2 errori nell'ultimo \(politica\)\./);
   assert.match(r, /rimasto 120\.00 \$ di 400\.00 \$/);
   assert.match(r, /chiave 1: 200\.00 \$ dal 2026-12-13, speso 80\.00 \$, rimasto 120\.00 \$, rinnovo 2027-01-13/);
   assert.match(r, /Saldo prepagato OpenRouter: 37\.50 \$/);
