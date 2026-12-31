@@ -1050,8 +1050,8 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
       // grazia per riprendersi da solo. Per l'utente resta "in corso" — se
       // riparte davvero non deve vedere allarmi inutili.
       if (!inAttesa) rec.state = 'progressing';
-      // Un «Riprova» che non ha preso un byte non si è nemmeno collegato: niente da aspettare, si dice subito.
-      if (rec._rifatto && !recv) {
+      // Il sito ha rifiutato, o un «Riprova» non ha preso un byte: niente da aspettare, si dice subito.
+      if (!recv && (rec._rifatto || rifiuto())) {
         finalize('interrupted');
         try { item.cancel(); } catch (_) {}
         return;
