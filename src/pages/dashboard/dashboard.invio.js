@@ -411,7 +411,6 @@ function mettiInFila(c) {
   seguiti.push(s);
   bubblesEl.appendChild(s.bolla);
   bubblesEl.scrollTop = bubblesEl.scrollHeight;
-  riarmaQuadrato();
   serbaSeguito(s);
   affidaAlTurno(s, t);
 }
