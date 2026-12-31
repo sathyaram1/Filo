@@ -118,4 +118,4 @@ function nomeDelRifatto(diPrima, arrivato, { dalSito = false } = {}) {
 
 const nomeDettoDalSito = (disposizione) => /filename\*?\s*=/i.test(String(disposizione || ''));
 
-module.exports = { partita, arrivata, presentata, statoDi, qualcosaDaPresentare, refererPer, percheRifiutato, nomeDelRifatto, nomeDettoDalSito };
+module.exports = { chiedi, chiestoDi, partita, arrivata, presentata, statoDi, qualcosaDaPresentare, refererPer, percheRifiutato, nomeDelRifatto, nomeDettoDalSito };
