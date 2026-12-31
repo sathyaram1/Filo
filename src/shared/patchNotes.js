@@ -16,6 +16,7 @@
       fixes: [
         { testo: 'Il sì che dai a un programma scaricato da internet vale per chi l\'ha scritto: uno che arriva da un altro sito ti chiede di nuovo la parola «conferma».', segnalazione: [1908, 3782] },
         { testo: 'Nella chat della home, se Filo non può ancora rispondere, il motivo si legge una volta sola: prima compariva nella risposta e di nuovo sopra la casella.', segnalazione: 1908 },
+        'Filo non preme più «Rifiuta» al posto tuo quando un sito ti chiede il consenso per una firma, una chiamata registrata o una visita: lo fa solo coi banner dei cookie.',
       ],
     },
     {
