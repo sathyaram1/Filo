@@ -26,6 +26,11 @@ lettore costruito su `.zA` o `.a3s` smette di funzionare in silenzio. «Posta in
 - **Chi ha scritto quello che si legge lo dice Filo, fuori dalla busta**: ogni mail entra imbustata con la
   classe del suo mittente, scritta in una riga di Filo con l'indirizzo già ripulito. Un mittente che si
   chiama «Marco (fidato)» resta dentro la busta, e lì non conta. Gmail non vale mai come sito fidato.
+- **Il corpo di una mail può imitare tutto**, nomi e ruoli compresi. Un comando di Gmail non si preme mai se è un link o
+  sta in un link o in un modulo; un messaggio è l'elemento più esterno; il suo mittente è l'attributo `email` che apre
+  il messaggio, prima di ogni testo. Una discussione nell'elenco vale quanto il partecipante peggiore.
+- **Si scrive solo nella bozza appena aperta da Filo** (o nella risposta dentro la conversazione), mai in una finestra
+  che c'era già: ha un altro destinatario. Quella bozza entra nel registro di `motorePagina.js`, che chiede il sì.
 - **La scheda di dietro si allarga sotto quella davanti** mentre Filo ci lavora (`alLavoro` in
   `src/main/tabs/attivazione.js`): a zero per zero la pagina non si disegna e non risponde.
 
