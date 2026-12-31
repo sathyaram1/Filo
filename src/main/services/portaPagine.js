@@ -105,8 +105,14 @@ async function azione(vivo, tipo, parametri) {
   const valore = action.type === 'ESEGUI_COMANDO' ? String(action.comando ?? action.command ?? action.cmd ?? '') : esce;
   const nata = !!esce && PB().nataNellaPagina(valore, { html: pagina.html, richiesta: parole });
   if (nata) action._nonCompare = true;
+  // Il perimetro delle uscite (#533) è quello del turno che ha scritto la pagina, e dura quanto la pagina aperta.
+  const Compiti = require('./perimetroCompiti');
+  const compito = await ctx.esegui(() => {
+    if (!vivo.compito) vivo.compito = Compiti.dellaPagina(pagina.stato.compito, pagina.titolo);
+    return Compiti.aggiorna(vivo.compito, { sender: ctx.sender, contesto: azioni, fontiLette });
+  });
   const opzioni = {
-    sender: ctx.sender, contesto: azioni, provenienza, fontiLette, parole, richiesta, domanda: '', chatNelFilo: pagina.chatId || '',
+    sender: ctx.sender, contesto: azioni, provenienza, fontiLette, compito, parole, richiesta, domanda: '', chatNelFilo: pagina.chatId || '',
     origine: 'chat', chiesta: true, daPagina: true, confermaPerche: nata ? FRASE_NATA : '',
   };
   const { executeFiloAction } = require('./autonomiaFonti');
