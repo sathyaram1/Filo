@@ -1266,7 +1266,8 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
    non è un allarme: niente rosso, e chiuso è la riga più tenue. */
 .dash-ricordi { flex-basis: 100%; margin-top: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .dash-esiti-archiviati > .dash-ricordi { margin-top: 0; }
-.dash-imparato { display: flex; flex-wrap: wrap; gap: 4px 8px; max-width: 100%; opacity: 1; color: var(--dash-ink-soft); }
+.dash-imparato { display: flex; flex-wrap: wrap; gap: 4px 8px; max-width: 100%; opacity: 1; }
+.dash-ricordi .dash-imparato.dash-activity-row { color: var(--dash-ink-soft); }
 .dash-imparato-testo { min-width: 0; max-width: calc(100% - 24px); overflow-wrap: anywhere; cursor: pointer; border-radius: 4px; transition: color calc(0.15s * var(--sn-motion, 1)) ease; }
 /* Icona e spazio fanno i 24 px tolti al testo: un pixel di più e una riga corta va a capo da sola. */
 .dash-imparato > .dash-activity-row-icon { flex: 0 0 16px; }
