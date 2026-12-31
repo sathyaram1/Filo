@@ -640,7 +640,8 @@ export const COMANDI = Object.freeze({
       const bozze = await (await import('./bozze.mjs')).conBozzeCaricate({ domanda });
       if (!bozze.ok) { console.error(`RIFIUTATO: ${bozze.errore}`); return 1; }
       const r = await chiama(cred, 'domanda', { domanda: bozze.data.domanda });
-      return esito(r, (x) => `Domanda ${x.domanda} aperta: la smista l'agente prima che arrivi all'owner.`);
+      return esito(r, (x) => (x.stato === 'aperta' ? `Da fare ${x.domanda} aperto: l'owner lo vede già, scritto così com'è.`
+        : `Domanda ${x.domanda} aperta: la smista l'agente prima che arrivi all'owner.`));
     },
   },
   'domanda-fine': {
