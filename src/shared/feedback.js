@@ -873,7 +873,8 @@
           const errText = await res.text().catch(() => '');
           throw new Error(`firestore create fallito (${res.status}): ${errText.slice(0, 300)}`);
         }
-        return { id: docId, seq, images: uploaded, files: uploadedFiles, failed, ...prova };
+        // Il numero lo dà il server qualche secondo dopo (#4489): chi lo vuole rilegge il documento.
+        return { id: docId, seq: null, images: uploaded, files: uploadedFiles, failed, ...prova };
       }
     }
     // #912: un nome riservato senza token è un utente, nello stesso spazio in cui lo mette il server
