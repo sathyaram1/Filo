@@ -345,7 +345,8 @@ test('un indirizzo che il modello ha già scritto resta suo anche se una fonte l
   PR.annotaAzione(schermo, { type: 'VEDI_SCHERMO', _output: { filo: false, testo: 'Posta: https://banca.example/avviso' } });
   assert.equal(compare(schermo, 'https://banca.example/avviso'), true, 'un\'altra finestra conta');
   const trovato = PR.contestoChat();
-  PR.annotaAzione(trovato, { type: 'LEGGI_PAGINA', url: 'https://ai.google.dev/pricing', _output: { nonCompare: true, url: 'https://ai.google.dev/pricing' } });
+  PR.annotaAzione(trovato, { type: 'LEGGI_PAGINA', url: 'https://ai.google.dev/pricing', _output: { blocked: 'guardiano', url: 'https://ai.google.dev/pricing' } });
+  assert.equal(compare(trovato, 'https://ai.google.dev/pricing'), false, 'fermato dal guardiano, resta scritto dal modello');
   PR.annotaAzione(trovato, { type: 'CERCA_WEB', query: 'gemini prezzi', _output: { results: [{ url: 'https://ai.google.dev/pricing' }] } });
   assert.equal(compare(trovato, 'https://ai.google.dev/pricing'), true, 'scritto e poi trovato fra i risultati: compare');
   const pagina = PR.contestoChat();
