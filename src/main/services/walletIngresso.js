@@ -365,25 +365,22 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
     programma(tra);
     return 'ritenta';
   }
-  // Il server ha già una chiave per questa installazione ma qui non c'è: se ne chiede una nuova, al più una al giorno.
+  // Il server ha già dato una chiave a questa installazione, ma qui non c'è o è quella di prima, spenta: se ne chiede una
+  // nuova, al più una al giorno. → { azione: 'salva'|'fermo'|'ritenta', … } come le altre risposte del server.
   const RITIRO_KEY = 'walletPostoRitiro';
-  async function ritira(eraInAttesa) {
-    const ultimo = Number(await getRaw(RITIRO_KEY, 0)) || 0;
-    const manca = ultimo + I.RITIRA_OGNI_MS - Date.now();
-    if (manca > 0) return ritenta('ritiro', manca);
-    await setRaw(RITIRO_KEY, Date.now());
+  async function chiediChiave() {
+    const nonPrima = (Number(await getRaw(RITIRO_KEY, 0)) || 0) + I.RITIRA_OGNI_MS;
+    const ora = Date.now();
+    if (nonPrima > ora) return { azione: 'ritenta', errore: 'ritiro', ricontrollaTra: nonPrima - ora, riprovaIl: nonPrima };
     let r = null;
-    try { r = await callable('walletReissue', {}); } catch (e) { return ritenta('rete'); }
-    if (r && r.status === 'disabled') { await segnaFermo(); return 'fermo'; }
-    if (!r || r.status !== 'ok' || !r.key) {
-      const status = (r && r.status) || 'internal';
-      const nonAdesso = I.RITIRO_NON_ADESSO.includes(status);
-      if (nonAdesso) await setRaw(RITIRO_KEY, ultimo);
-      return ritenta(status, nonAdesso ? I.RICONTROLLO_MS : I.RITIRA_OGNI_MS);
-    }
-    await entra(r);
-    if (eraInAttesa) await setNotice('posto', I.FRASE_POSTO);
-    return 'ok';
+    try { r = await callable('walletReissue', {}); } catch (e) { return { azione: 'ritenta', errore: 'rete' }; }
+    const status = (r && r.status) || 'internal';
+    if (status === 'disabled') return { azione: 'fermo' };
+    const data = status === 'ok' && Boolean(r.key);
+    if (data || status === 'too_many_reissues') await setRaw(RITIRO_KEY, ora);
+    if (data) return { azione: 'salva', r };
+    if (status === 'too_many_reissues') return { azione: 'ritenta', errore: status, ricontrollaTra: I.RITIRA_OGNI_MS, riprovaIl: ora + I.RITIRA_OGNI_MS };
+    return { azione: 'ritenta', errore: status, ...(I.RITIRO_NON_ADESSO.includes(status) ? { ricontrollaTra: I.RICONTROLLO_MS } : {}) };
   }
 
   // All'avvio: un invito che aspetta questa installazione ha la precedenza, poi il posto si chiede da solo.
