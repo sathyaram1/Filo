@@ -454,7 +454,7 @@ async function riagganciaTurno() {
   const bolla = [...bubblesEl.querySelectorAll('.dash-bubble-user')].reverse().find((b) => composizioni.get(b)?.text === userMessage);
   const c = composizione(userMessage, { ...(bolla ? composizioni.get(bolla) : {}), immagini: images, daModello, daFuori, schede: Array.isArray(schede) ? schede : [] });
   runTurnAndContinue({
-    userMessage, images, internal, daModello, daFuori, ...(dopoOk ? { dopoOk } : {}), ...(rispostaA ? { rispostaA } : {}),
+    userMessage, images, internal, daModello, daFuori, ...(daPagina ? { dallaPagina: true } : {}), ...(dopoOk ? { dopoOk } : {}), ...(rispostaA ? { rispostaA } : {}),
     composizione: c, riaggancia: r.turno.reqId,
   }).catch((e) => console.warn('[Filo] turno ripreso', e));
 }
