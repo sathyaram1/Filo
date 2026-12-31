@@ -72,7 +72,7 @@ export function paginaGmail({ posta = POSTA, inviati = INVIATI, account = ACCOUN
   function riga(m, inviata) {
     const chi = inviata
       ? 'A: <span email="' + esc(m.indirizzo) + '" name="' + esc(m.a) + '">' + esc(m.a) + '</span>'
-      : '<span email="' + esc(m.indirizzo) + '" name="' + esc(m.da) + '">' + esc(m.da) + '</span>';
+      : [m, ...(m.altri || [])].map((x) => '<span email="' + esc(x.indirizzo) + '" name="' + esc(x.da) + '">' + esc(x.da) + '</span>').join(', ');
     return '<tr role="row" tabindex="-1" class="' + (m.nuovo ? 'nuovo' : '') + '" data-id="' + m.id + '">'
       + '<td role="gridcell"><div role="checkbox" aria-label="Seleziona" aria-checked="false"></div></td>'
       + '<td role="gridcell">' + chi + '</td>'
