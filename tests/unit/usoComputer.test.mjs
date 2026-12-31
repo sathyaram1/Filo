@@ -115,6 +115,7 @@ test('la pagina delle password di un browser è pavimento per leggere, cliccare,
   for (const [app, url, opz] of [
     ['chrome.exe', 'chrome://password-manager/passwords'], ['Microsoft Edge', 'edge://wallet/passwords', { barra: 'Edit', nome: 'Address and search bar' }],
     ['firefox', 'about:logins', { nome: 'Suche oder Adresse eingeben' }], ['Brave Browser', 'brave://password-manager/passwords'],
+    ['chrome.exe', 'passwords.google.com'], ['chrome.exe', 'https://passwords.google.com/?hl=it'], ['msedge', 'edge://settings/autofill/passwords'],
   ]) assert.deepEqual(livelli(f(app, 'Qualunque titolo'), pagina(url, opz)), tutti, url);
   // Senza la barra: il titolo intero, senza il nome del browser e il resto che ci mette attorno.
   for (const [app, titolo] of [
