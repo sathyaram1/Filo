@@ -133,6 +133,7 @@
 
   // Un velo: copre la finestra, non ha testo suo, ha uno sfondo o sfoca quello che c'è sotto.
   function isVeil(el) {
+    if (!global.SN_COOKIE_RICONOSCI.rendered(el)) return false;
     let cs;
     try { cs = getComputedStyle(el); } catch (_) { return false; }
     if (cs.display === 'none' || cs.visibility === 'hidden' || !coversViewport(el, cs)) return false;
