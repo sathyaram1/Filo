@@ -25,7 +25,7 @@
   // Una pagina che tace per `silenzioMs` (ciclo infinito) o passa `memoriaMB` si chiude: ferma solo sé stessa.
   // Un collegamento vale come cliccato solo subito dopo il gesto (`linkMs`): un timer del codice non lo è.
   // `tastoMs`: quanto aspetta un Invio o uno spazio la conferma della porta che il fuoco è su un bottone.
-  const LIMITI = Object.freeze({ silenzioMs: 5000, battitoMs: 1000, memoriaMB: 1024, viveMax: 8, gestoMs: 10000, linkMs: 1000, tastoMs: 1000 });
+  const LIMITI = Object.freeze({ silenzioMs: 5000, controlloMs: 500, memoriaMB: 1024, viveMax: 8, gestoMs: 10000, linkMs: 1000, tastoMs: 1000 });
   // Dalla pagina non partono: una pagina nuova vuole un turno della chat, i pannelli di riordino e archivio stanno solo lì,
   // e le uscite le dichiara il modello nel suo turno, mai il codice della pagina (#533).
   const TIPI_ESCLUSI = Object.freeze(['MOSTRA_PAGINA', 'PULISCI_TAB', 'CANCELLA_ARCHIVIO', 'DICHIARA_USCITE']);
