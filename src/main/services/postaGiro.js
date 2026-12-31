@@ -63,7 +63,9 @@ function traduci(e) {
   if (W.keyRefusalOf(e)) return Copia.fermo('il servizio AI non accetta la tua chiave: controllala nella pagina Uso', ATTESE.config);
   const rifiuto = globalThis.SN_CHAT_ERRORS.rifiutoDelFornitore(status, detto);
   if (rifiuto === 'CREDITO_FORNITORE') return Copia.fermo('chi fa girare il modello della posta ha finito il credito: aspetta, o cambialo in Preferenze, Modelli', ATTESE.crediti);
-  if (require('./riflessione').CONFIG.has(code) || status === 404 || rifiuto === 'PARAMETRO_RIFIUTATO' || /not a valid model/i.test(detto)) return Copia.fermo('il modello scelto per la posta non si può usare: cambialo in Preferenze, Modelli', ATTESE.config);
+  // Questi errori portano già la frase per l'utente: il limite mensile, la chiave che manca, il modello che manca.
+  if (require('./riflessione').CONFIG.has(code)) return Copia.fermo(breve(detto, 290).replace(/\.$/, ''), ATTESE.config);
+  if (status === 404 || rifiuto === 'PARAMETRO_RIFIUTATO' || /not a valid model/i.test(detto)) return Copia.fermo('il modello scelto per la posta non si può usare: cambialo in Preferenze, Modelli', ATTESE.config);
   if (status === 429 || code === 429) return Object.assign(new Error('troppe richieste insieme'), { troppe: true });
   if (status === 408 || status >= 500) return Object.assign(Copia.fermo('il servizio AI in questo momento non risponde', ATTESE.rete), { servizio: true });
   if (/ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|fetch failed|ERR_INTERNET|ERR_NAME/i.test(detto)) return Copia.fermo('manca la rete', ATTESE.rete);
