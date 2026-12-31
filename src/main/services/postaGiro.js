@@ -183,8 +183,8 @@ async function avvisoDa(stato, voce, classi) {
   return { cosa: p.cosa, serve: p.serve, classe: p.classe, stato: 'attesa' };
 }
 
-// Gli avvisi rimasti lì, o con la data passata, escono dalla home e contano come ignorati. Uno per volta: contarli due
-// volte zittirebbe un tipo di avviso per errore.
+// Gli avvisi rimasti lì, o con la data passata, escono dalla home e contano come ignorati. Un passaggio alla volta:
+// contarne uno due volte zittirebbe un tipo di avviso per errore.
 let scadendo = null;
 function scadi() {
   scadendo = scadendo || (async () => {
