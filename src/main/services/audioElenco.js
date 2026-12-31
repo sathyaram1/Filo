@@ -173,4 +173,4 @@ function trovaProgramma(chiesto, elenco) {
   return {};
 }
 
-module.exports = { costruisci, trovaUscita, trovaMicrofono, trovaProgramma, alModello, NOME_SUONI };
+module.exports = { costruisci, nuovoVolume, trovaUscita, trovaMicrofono, trovaProgramma, alModello, NOME_SUONI };
