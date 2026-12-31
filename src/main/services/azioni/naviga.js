@@ -437,7 +437,7 @@ async function indirizzoDelMedia(action, sender, schedeViste) {
 }
 
 async function azioneTrascriviMedia(action, { sender, schedeViste, assistente, segnale = null, avanzamento = null }) {
-  const { url, esito } = await indirizzoDelMedia(action, sender, schedeViste);
+  const { url, schede, esito } = await indirizzoDelMedia(action, sender, schedeViste);
   if (esito) return esito;
   if (assistente && globalThis.SN_URL_NAV.fileDiQuestoComputer(url)) {
     return fermoDellAssistente(url, { errore: 'file', frase: 'Dall\'assistente di una pagina i file del computer non si toccano: chiedilo nella chat di Filo.' });
