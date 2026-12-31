@@ -1,7 +1,9 @@
 // #3783 — il sì vale per ciò che la domanda mostrava: un comando gira nella cartella del riquadro anche se intanto il
-// terminale si è spostato, e «annulla l'ultimo cambio» rimette quello nominato. Se non si può più, la domanda si rifà.
+// terminale si è spostato, «annulla l'ultimo cambio» rimette quello nominato, un clic preme il pulsante della sua domanda.
+// Se non si può più, la domanda si rifà.
 
 import { test, expect } from './fixtures/electron.mjs';
+import http from 'node:http';
 import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
