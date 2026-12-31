@@ -811,8 +811,8 @@ async function finalizeBucket(bucket, fromServer) {
   // «in coda» per tutta la lavorazione.
   const ripresa = !!(fromServer && fromServer.payload && fromServer.payload.ripresa);
   let statoVero = '';
-  if (bucket.id && (bucket.role === 'new-work' || (bucket.role === 'fixer' && ripresa))) {
-    const opzioni = { branch: bucket.branch || '', ripresa: bucket.role === 'fixer' && ripresa };
+  if (bucket.id && (bucket.role === 'new-work' || (ripresa && ['verifier', 'fixer'].includes(bucket.role)))) {
+    const opzioni = { branch: bucket.branch || '', ripresa };
     const presa = await deliverToChannel('status', {
       status: 'working', branch: bucket.branch || '',
       ...(bucket.ripartenzaPersa ? { notes: testoRipartenzaPersa(bucket.ripartenzaPersa), ripartenzaPersa: bucket.ripartenzaPersa.ramo } : {}),
