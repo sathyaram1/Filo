@@ -18,6 +18,7 @@
         { testo: 'Su Mac puoi copiare solo l\'indirizzo di una pagina, di un link, di un\'immagine o di un filmato: tasto destro sull\'aeroplanino di Condividi, «Copia l\'indirizzo».', segnalazione: 2294 },
         { testo: 'Con la traduzione «Solo quando le apro», due sezioni aperte una dopo l\'altra si traducono tutte e due.', segnalazione: 2294 },
         { testo: 'Quando Filo conta i file di una cartella su Mac e Linux non ti chiede più conferma: contare non cambia niente.', segnalazione: 2294 },
+        { testo: 'Su Mac e Linux Filo legge più file di fila, o passa in rassegna una cartella con un comando di più righe, senza chiederti conferma. Se una delle righe cambia qualcosa te lo chiede ancora.', segnalazione: 2401 },
       ],
     },
     {
