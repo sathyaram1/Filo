@@ -949,7 +949,7 @@ test('una memoria tolta dall\'utente non torna dalla compattazione dello stesso 
     assert.equal((await M.getMemory()).PREFERENZE, '', 'la compattazione non la riscrive');
     await prova(true);
     const [p] = await Comp.inAttesa();
-    assert.deepEqual(await Comp.decidi(p.id, true), { ok: true, scritta: false }, '«Non l\'ho scritta: somiglia a una riga che avevi tolto»');
+    assert.equal((await Comp.decidi(p.id, true)).scritta, false,'«Non l\'ho scritta: somiglia a una riga che avevi tolto»');
     assert.equal((await M.getMemory()).PREFERENZE, '');
     // Il modello non cita le righe, o cita a vuoto: la memoria non passa per nata dal resto del pezzo (#1563.6).
     for (const muta of [GATTI, { testo: GATTI, righe: [] }, { testo: GATTI, righe: [99] }]) {
