@@ -45,7 +45,7 @@ non ancora aggiornate.
 ## Manopole (Gestione → Utenti)
 
 In `config/credits`, scritte dall'admin come oggi: `limiteSettimanaleUsd` (11), `sogliaLeggeraPct` (90),
-`postiMassimi` (25), `giorniPostoAttivo` (14), `postiNuoviPerRete` (3), `sogliaFrenoComunePct` (10),
+`postiMassimi` (25), `giorniPostoAttivo` (14), `giorniPostoMaiUsato` (1), `postiNuoviPerRete` (3), `sogliaFrenoComunePct` (10),
 `chiaviAnthropic` (`[{ rinnovoGiorno, importoUsd }]`, di partenza 13 e 20, 200 $), `ripiegoPagamento` (true),
 `invitesMaxUses` (persone per link, 3), `moltiplicatore` (3), `margineFinitoUsd` (5, in più: sotto questo il credito
 conta come finito). Il giro a orario porta il limite alle chiavi; `walletApplicaManopole` (solo owner) lo fa subito.
