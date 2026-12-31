@@ -7,6 +7,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spedisciAllarme } from './build-alarm.mjs';
+import { controllaFfmpeg } from './ffmpeg-ultima-versione.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const VERSIONE = /^(\d+)\.(\d+)\.(\d+)(-.+)?$/;
