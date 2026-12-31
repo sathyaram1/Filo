@@ -6,7 +6,7 @@ import { SOTTOCOMANDI } from '../../scripts/manutentore.mjs';
 
 test('posti: credito per chiave, saldo, posti, lista, freno, soglie delle due settimane, formula', () => {
   const r = righePosti({
-    giroAt: '2026-12-16T09:00:00.000Z', errori: 0,
+    giroAt: '2026-12-16T09:00:00.000Z', errori: 2, tipiErrore: ['politica', 'limite di Mario'], maiUsati: 2, maiUsatiTelefono: 1,
     posti: { attivi: 3, totali: 5, massimi: 25 }, inAttesa: 2,
     credito: { totaleUsd: 400, rimastoUsd: 120, finito: false, chiavi: [{ importoUsd: 200, rinnovo: '2026-12-13', prossimo: '2027-01-13', spesoUsd: 80, rimastoUsd: 120 }] },
     saldoPrepagatoUsd: 37.5, freno: { acceso: true, fino: '2026-12-20T00:00:00.000Z' }, guardrail: { assegnato: false },
