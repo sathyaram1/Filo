@@ -149,4 +149,8 @@ const stessoFile = (a, b) => {
     return resolve(a) === resolve(b);
   }
 };
-if (process.argv[1] && stessoFile(process.argv[1], fileURLToPath(import.meta.url))) process.exitCode = await main();
+if (process.argv[1] && stessoFile(process.argv[1], fileURLToPath(import.meta.url))) {
+  const motore = await main();
+  // Nello stesso passo della pubblicazione: ffmpeg è l'altro motore che apre contenuti dei siti, e nessun altro lo guarda.
+  process.exitCode = Math.max(motore, await controllaFfmpeg());
+}
