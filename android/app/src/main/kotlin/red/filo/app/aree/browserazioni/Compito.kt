@@ -207,7 +207,7 @@ internal class Compito(
                 soloTocco = false
                 tocco = null
             }
-            lavora(adesso)
+            lavora(AVANTI)
             if (!entrare) vivo()
             if (risposta != null) return risposta
             fermati("Aspettavo un tuo sì, e mi sono fermato. Non è partito niente")
