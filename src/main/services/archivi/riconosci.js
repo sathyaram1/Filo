@@ -4,6 +4,8 @@
 
 const fsp = require('node:fs/promises');
 const path = require('node:path');
+require('../../../shared/lettoreAudio');
+require('../../../shared/lettoreVideo');
 
 const TESTA = 64 * 1024;
 // L'indice di uno zip con decine di migliaia di voci sta in qualche MB: oltre, si giudica dalla testa.
