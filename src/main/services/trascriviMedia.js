@@ -100,7 +100,7 @@ async function byteDelFile(file, { signal = null, avanza = () => {} } = {}) {
     const voce = size > T.MAX_BYTE_PAGINA ||!LETTI_DA_CHROMIUM.test(file) ? await require('./lettoreVideo').soloLaVoce(file, { signal, avanza }) : null;
     seFermata(signal);
     if (voce) return voce;
-    if (size > T.MAX_BYTE) throw T.troppoGrande(size);
+    if (size > T.MAX_BYTE_PAGINA) throw T.troppoGrande(size, T.MAX_BYTE_PAGINA);
     return await fs.promises.readFile(file);
   } catch (e) {
     seFermata(signal);
