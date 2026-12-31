@@ -45,7 +45,7 @@ fun ComeEFinito() = Foglio {
     val seguiti = listOf(UsaApp.apri(TRENI), UsaApp.rifai(r), UsaApp.mandato(1))
     Column {
         MessaggioDelFilo(CosaNelFilo.Azione(ComeAndata(emptyList()).inFine(null, "Il primo è il Regionale delle 7:52, arriva alle 9:10 e costa 9,85 €", null), tocco = seguiti[0], seguiti = seguiti), alSeguito = {})
-        MessaggioDelFilo(CosaNelFilo.Azione(fine.inFine("arrivo alle 9:10", "", null), tocco = seguiti[0], seguiti = listOf(UsaApp.annulla(TRENI, "")) + seguiti), alSeguito = {})
+        MessaggioDelFilo(CosaNelFilo.Azione(fine.inFine("arrivo alle 9:10", "", null), tocco = seguiti[0], seguiti = listOf(UsaApp.annulla(TRENI, emptyList())) + seguiti), alSeguito = {})
         MessaggioDelFilo(CosaNelFilo.Azione(fine.inFine(null, "", "Mi hai fermato"), tocco = seguiti[0], seguiti = seguiti), alSeguito = {})
         MessaggioDelFilo(CosaNelFilo.Azione("Per farlo dovrei usare Treni Finti al posto tuo, ed è spento", seguiti = listOf(UsaApp.accendi(r, "Accendi"), UsaApp.apri(TRENI, "Apri Treni Finti")), daScegliere = true), alSeguito = {})
     }
