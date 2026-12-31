@@ -434,7 +434,7 @@ test('in chat: se dal diario se ne va più di quello che si è detto, la riga di
     await expect.poll(() => sezione(app), { timeout: 15_000 }).toContain(`00:00 ${lunga}`);
     await bolla(casa, 'Corretta davvero.');
 
-    // Un giorno scritto dall'utente non ha più pezzi: intero, e dicendolo.
+    // Un giorno scritto dall'utente non ha più pezzi: se ne va intero.
     const id = await app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.diario()).giorni.find((g) => g.testo.includes('Lisbona')).id);
     await app.evaluate((_e, id) => globalThis.SN_COMPATTAZIONE.correggiRiga(id, 'mail alla segreteria, volo per Porto'), id);
     await modelloFinto(app, [usa('dimentica', { testo: 'Porto' }), { text: 'Va bene.' }]);
