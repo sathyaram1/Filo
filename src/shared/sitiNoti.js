@@ -131,7 +131,8 @@
       if (u.pathname === '/' && !u.search) {
         const n = nomeDalTitolo(p.titolo);
         // Il nome vale se il titolo è davvero un nome, non una frase o l'indirizzo.
-        if (n && n.length <= 40 && !leggi(n)) { v.nomi.add(n); v.nome = v.nome || n; }
+        // Il titolo lo scrive il sito: il nome di un sito comune non lo può prendere, e con gli altri si mostra l'host.
+        if (n && n.length <= 40 && !leggi(n) && !presi.has(attaccato(n))) { v.nomi.add(n); if (!v.nome) { v.nome = n; v.daTitolo = true; } }
       }
     }
     for (const c of comuni) {
