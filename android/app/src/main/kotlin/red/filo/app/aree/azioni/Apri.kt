@@ -10,13 +10,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import red.filo.app.comune.NomiDiApp
 import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.archivio.RigaScelta.Gesto
 import red.filo.app.comune.contratti.Anteprima
-import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.EsitoAzione
-import red.filo.app.comune.contratti.Origine
 import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.Seguito
 import red.filo.app.comune.usoVisibile
