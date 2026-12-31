@@ -127,6 +127,7 @@ test('A — appunto e lezione hanno la loro riga nel diario, e il riassunto le c
     },
     { text: 'Segnato.' },
   ]);
+  await guardianoPassa(app);
 
   await page.locator('#input').fill('ricordami di comprare il latte, e sappi che non bevo caffè');
   await page.locator('#sendBtn').click();
