@@ -193,6 +193,14 @@ async function chiedi(giro, { messages, tools }) {
 }
 
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return ''; } };
+const paroleDi = (compito) => `${compito.titolo}\n${compito.testo}`;
+// Gli indirizzi che il giro ha davanti: quelli scritti nel compito, poi quelli dei risultati e delle pagine lette.
+function provenienzaDi(compito) {
+  const PageRead = require('./pageRead');
+  const c = PageRead.contestoChat();
+  PageRead.annotaLink(c, paroleDi(compito));
+  return c;
+}
 // Cerca e legge con le azioni di Filo, dalla loro porta: qualunque cosa chiederebbe una conferma qui non si fa.
 async function webDi(nome, args, giro) {
   const action = nome === 'cerca' ? { type: 'CERCA_WEB', query: String(args.query || '') } : { type: 'LEGGI_PAGINA', url: String(args.url || ''), da: Number(args.da) || 0 };
