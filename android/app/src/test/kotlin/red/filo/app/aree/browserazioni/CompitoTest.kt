@@ -65,6 +65,9 @@ class CompitoTest {
     private var titolo = "T"
     private val premuti = mutableListOf<String>()
     private val scritti = mutableMapOf<String, String>()
+
+    /** Ciò che succede nell'attimo in cui il sito riceve il tocco. */
+    private var alTocco: () -> Unit = {}
     private val pagine = PagineGuidateFinte { pagina, script ->
         val c = JSONObject(script.substringAfter("\",").removeSuffix(")"))
         val cosa = cose[c.optInt("rif", -1)]
