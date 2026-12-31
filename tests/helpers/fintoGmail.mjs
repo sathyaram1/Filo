@@ -27,7 +27,8 @@ export const INVIATI = [
   { id: 's1', a: 'Marco Bianchi', indirizzo: 'marco@uni.it', oggetto: 'Re: appunti di fisica', data: '1 ott', testo: 'Grazie degli appunti!' },
 ];
 
-// `etichettaA`: Gmail chiama il campo dei destinatari in modi diversi a seconda della versione.
+// `etichettaA`: Gmail chiama il campo dei destinatari in modi diversi a seconda della versione. Di una mail, `html` è il
+// corpo scritto da chi la manda e `altri` gli altri partecipanti della discussione.
 export function paginaGmail({ posta = POSTA, inviati = INVIATI, account = ACCOUNT, etichettaA = 'Destinatari A' } = {}) {
   const dati = JSON.stringify({ posta, inviati, account, etichettaA }).replace(/</g, '\\u003c');
   return `<!doctype html><html><head><meta charset="utf-8"><title>Gmail</title>
