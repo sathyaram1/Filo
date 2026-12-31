@@ -5,6 +5,9 @@
   'use strict';
 
   const DENTRO = ' › ';
+  // Quanto se ne legge: una pratica ha decine di documenti, mille coprono un archivio di anni e si leggono in pochi minuti.
+  const DOCUMENTI_MAX = 1000;
+  const GB_MAX = 1;
 
   const norma = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const parole = (frase) => norma(frase).split(/\s+/).filter(Boolean);
