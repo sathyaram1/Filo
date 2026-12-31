@@ -72,6 +72,8 @@ test('aprire una pagina in Filo non fa partire gli sfondi che la sua CSP vieta',
       for (const nome of Object.keys(PAGINE)) {
         const page = await openTab(s.url(nome, `&csp${dove}`));
         await page.waitForTimeout(1800);
+        const viste = await Promise.all(page.frames().map((f) => f.evaluate('window.viste || 0')));
+        expect.soft(Math.max(...viste), `${nome}${dove}: le chiamate di Filo che la pagina vede`).toBe(0);
         expect.soft(s.chieste.splice(0), `${nome}${dove && ', in un riquadro'}: le richieste arrivate all'altro server`).toEqual([]);
       }
     }
