@@ -118,14 +118,7 @@ function tipoImmagine(b) {
 // Un SVG comincia con <svg, dopo al più dichiarazione XML, commenti e doctype: una pagina
 // HTML con un'icona SVG dentro non lo è.
 function eSvg(b) {
-  let t = b.toString('utf8', 0, Math.min(b.length, 4096)).replace(/^\uFEFF/, '');
-  for (;;) {
-    t = t.replace(/^\s+/, '');
-    const preambolo = /^(<\?xml[\s\S]*?\?>|<!--[\s\S]*?-->|<!DOCTYPE[^>]*>)/i.exec(t);
-    if (!preambolo) break;
-    t = t.slice(preambolo[0].length);
-  }
-  return /^<svg[\s>]/i.test(t);
+  return /^<svg[\s>]/i.test(dopoPreambolo(b.toString('utf8', 0, Math.min(b.length, 4096)), { doctype: true }));
 }
 
 // Le politiche del Referer che il content script ha letto nella pagina: possono solo stringerlo.
