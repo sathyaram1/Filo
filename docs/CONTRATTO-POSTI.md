@@ -31,7 +31,9 @@ Niente saldo e niente dollari: percentuale e azzeramento l'app li legge da OpenR
 
 Un posto liberato non ha una chiave viva: OpenRouter risponde 401. L'app allora chiede `walletState`: con `"no"` (o in
 lista) richiede il posto con `walletRedeem {}` e rifà la stessa chiamata con la chiave nuova, o dice la lista; con
-`disabled` dice che l'accesso è sospeso; con `"si"` e la chiave consegnata il rifiuto ha un'altra causa e risale com'è.
+`disabled` dice che l'accesso è sospeso; con `"si"` e la chiave consegnata quella buona si è persa per strada, e ne chiede
+un'altra con `walletReissue {}`, al più una al giorno (#3460.1). Se il server non risponde l'app dice di riprovare, e alla
+domanda dopo lo interroga di nuovo.
 Chi era entrato col codice dell'owner rientra anche ad alpha piena, senza consumare un altro uso.
 Chi torna non conta nel tetto dei posti nuovi della sua connessione, e ha i giorni di un posto attivo (#4444).
 
