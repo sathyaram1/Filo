@@ -149,7 +149,7 @@
     FOGLIO_LEGGI: 'foglio_leggi',                 // { id } → { ok, nome, percorso, mtimeMs, vista, diTesto, dati | testo } | { ok: false, motivo }
     FOGLIO_STATO: 'foglio_stato',                 // { id } → { ok, mtimeMs } | { ok: false, motivo }
     FOGLIO_TIENI_VISTA: 'foglio_tieni_vista',     // { id, vista } → { ok }: filtri, ordine e punto, per la prossima apertura
-    FOGLIO_COL_PROGRAMMA: 'foglio_col_programma', // { id } → { ok } | { ok: false, motivo }
+    FOGLIO_COL_PROGRAMMA: 'foglio_col_programma', // { id } → { ok, detto? } | { ok: false, motivo, frase }
     FOGLIO_NELLA_CARTELLA: 'foglio_nella_cartella', // { id } → { ok }
     FOGLIO_COME_TESTO: 'foglio_come_testo',       // { id } → { ok }: un CSV nella vista codice dell'Editor
     // I documenti dell'Editor dal più recente, per la sua carta nella home. Solo pagine filo://.
