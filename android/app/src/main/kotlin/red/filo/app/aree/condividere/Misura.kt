@@ -112,7 +112,7 @@ internal fun misuraFoto(larga: Int, alta: Int, limiti: LimitiDelModello): Pair<I
     while (true) {
         val l = max(1, (larga * scala).roundToInt())
         val a = max(1, (alta * scala).roundToInt())
-        if (token(l, a) <= limiti.tokenFoto || max(l, a) <= QUADRETTO) return l to a
+        if (tokenDiFoto(l, a) <= limiti.tokenFoto || max(l, a) <= QUADRETTO) return l to a
         scala *= 0.99
     }
 }
