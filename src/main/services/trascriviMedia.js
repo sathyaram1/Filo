@@ -543,8 +543,8 @@ const VOCALE_MANCANTE = (quale, totale) => ({
 // `sorgenteNota`: il media già trascritto di questa scheda; se è ancora lui, non si riscarica.
 async function byteDellIndirizzo(url, schede, analizza, { quale = 0, sorgenteNota = '', signal = null, avanza = undefined } = {}) {
   const PageRead = require('./pageRead');
-  if (globalThis.SN_URL_NAV?.fileDiQuestoComputer?.(url)) return delVideoAperto(url, schede, signal);
-  const fermo =(u) => { const p = PageRead.pericoloso(u, analizza); return p ? { esito: PERICOLOSO(u, p) } : null; };
+  if (globalThis.SN_URL_NAV?.fileDiQuestoComputer?.(url)) return delVideoAperto(url, schede, signal, avanza);
+  const fermo = (u) => { const p = PageRead.pericoloso(u, analizza); return p ? { esito: PERICOLOSO(u, p) } : null; };
   const subito = fermo(url);
   if (subito) return subito;
   const controlla = () => require('./chiamateModello').controllaTrascrizione();
