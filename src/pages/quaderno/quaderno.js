@@ -189,7 +189,8 @@
     corpo.className = 'qd-corpo';
     const t = document.createElement('span');
     t.className = 'qd-testo';
-    t.textContent = it.testo;
+    t.textContent = it.mossa === 'dimentica' ? `Dimenticare: ${it.testo}` : it.mossa === 'correggi' && it.prima ? `${it.testo} (prima: ${it.prima})` : it.testo;
+    if (it.tipo === 'proposta') t.title = 'Il controllo automatico non risponde: lo rifaccio appena posso';
     if (siCorregge(it)) {
       t.title = 'Doppio clic per correggere';
       t.addEventListener('dblclick', () => correggi(r));
