@@ -47,6 +47,8 @@
     { nome: 'Facebook', host: /^(?:www\.|m\.)?facebook\.com$/, home: 'https://www.facebook.com/' },
     { nome: 'Instagram', host: /^(?:www\.)?instagram\.com$/, home: 'https://www.instagram.com/' },
     { nome: 'LinkedIn', host: /^(?:www\.)?linkedin\.com$/, home: 'https://www.linkedin.com/' },
+    { nome: 'Claude', host: /^claude\.ai$/, home: 'https://claude.ai/' },
+    { nome: 'ChatGPT', host: /^chatgpt\.com$/, home: 'https://chatgpt.com/' },
     { nome: 'X', host: /^(?:www\.)?(?:x|twitter)\.com$/, home: 'https://x.com/' },
     { nome: 'Corriere della Sera', host: /^(?:www\.)?corriere\.it$/, home: 'https://www.corriere.it/' },
     { nome: 'la Repubblica', host: /^(?:www\.)?repubblica\.it$/, home: 'https://www.repubblica.it/' },
