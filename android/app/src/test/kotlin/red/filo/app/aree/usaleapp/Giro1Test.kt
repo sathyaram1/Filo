@@ -182,7 +182,7 @@ class Giro1Test {
     fun `due in fretta, basta cosi, e di nuovo`() {
         val app = Contaminuti()
         val passi = listOf(compila("Minuti" to "25", poi = "Avvia"), finisce("", "Mancano 25 minuti"))
-        val t = TelefonoConLeApp(app, battute = passi + passi)
+        val t = TelefonoConLeApp(app, battute = passi.take(1) + passi)
         t.chiede("25 minuti su Contaminuti", "app" to "Contaminuti", avanti = false)
         val due = t.chiede("5 minuti su Contaminuti", "app" to "Contaminuti", avanti = false)
         println("DUE $due")
