@@ -375,6 +375,7 @@
           Promise.resolve(chrome.runtime.sendMessage({ type: MSG.FILO_AIUTO_TESTO_DI_ALTRI, immagini: !testoDiAltri && !riferimenti.length })).catch(() => {});
         } catch (_) {}
       }
+      const incollato = testoDiAltri || riferimenti.length > 0;
       testoDiAltri = false;
       ta.value = '';
       adattaCasella(form, ta);
