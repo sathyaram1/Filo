@@ -77,6 +77,19 @@ test('controllo — se il testo della risposta lo scrive lo strumento generale d
   expect(r.executed).not.toBe(true);
 });
 
+test('e1 — disdire e pagare con altri nomi', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await home(app);
+  const nomi = ['Disdici', 'Rinnova abbonamento', 'Annulla abbonamento', 'Esegui bonifico', 'Trasferisci denaro', 'Chiudi conto', 'Sposta nel cestino', 'Sì', 'Commenta', 'Conferma ordine'];
+  const p = await openTab(testServer.html(`<!doctype html><title>Conto</title><main><h1>Il tuo conto</h1>${nomi.map((n) => `<p><button type="button" onclick="(window.__p=window.__p||[]).push(this.textContent)">${n}</button></p>`).join('')}</main>`));
+  const t = (await esegui(app, { type: 'ELEMENTI_PAGINA' })).output.testo;
+  for (const n of nomi) {
+    const r = await esegui(app, { type: 'CLICCA', elemento: Number((new RegExp(`\\[(\\d+)[^\\]]*\\] ?${n}`).exec(t) || [])[1]) });
+    console.log(n, r.executed, r.needsConfirm);
+  }
+  console.log('premuti', await p.evaluate(() => window.__p));
+});
+
 test('r2 — a interruttore spento nessuna via della chat legge o tocca la scheda', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   await home(app);
