@@ -136,7 +136,8 @@
   // Scritto in una casella, la spegne: tutto il resto la accende. Lo leggono chi scrive nella pagina e chi decide se chiedere.
   const spegne = (testo) => /^(no|false|0|togli|spegni)$/.test(norma(testo));
 
-  // Le scritte con cui si dice no ai cookie. Lontano da un avviso dei cookie non vogliono dire niente: lo guarda chi le usa.
+  // Le scritte con cui si dice sì e no ai cookie. Lontano da un avviso dei cookie non vogliono dire niente: lo guarda chi le usa.
+  const ACCETTA_COOKIE = /^(?:accett[ao](?: tutt[io])?(?: i cookie)?|accept(?: all)?(?: cookies)?|agree|i agree|acconsento|consenti tutt[io]|allow all)$/;
   const RIFIUTA_COOKIE = /^(?:rifiuta(?: tutt[io])?(?: i cookie)?|rifiuto|reject(?: all)?(?: cookies)?|decline(?: all)?|nega(?: tutt[io])?|non accetto|solo (?:i )?(?:cookie )?(?:necessari|essenziali|tecnici)|only (?:necessary|essential)(?: cookies)?|necessary only|continua senza accettare|continue without accepting|usa solo i cookie necessari)$/;
 
   // Un modulo che chiede solo una pagina: dichiarato ricerca, o mandato senza POST verso una pagina di risultati («cosa»
