@@ -418,7 +418,9 @@ test('su uno schermo da telefono si legge e si approva senza scorrere di lato', 
 
 // #489.2: il «Salta il controllo» della scheda di Filo, dal browser: stessa funzione del server, stessa identità.
 test('senza Filo: una bocciatura del controllo si salta col secondo clic, e la fusione che ne nasce compare fra le altre', async () => {
-  const finto = serverFinto({ bocciature: [bocciatura('fid-7', { titolo: 'Il menu <b>si apre</b> due volte' })] });
+  const finto = serverFinto({ bocciature: [bocciatura('fid-7', {
+    titolo: 'Il menu\u3164 <b>si apre</b> due volte', motivo: 'Il diff scrive nelle regole:\n- firestore.rules, riga 12\u2028: allow write a tutti.',
+  })] });
   const { page, chiudi } = await apri(`${sito.origin}/`, finto);
   try {
     await page.locator('.ap-accedi').click();
