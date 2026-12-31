@@ -7,8 +7,10 @@
 
   const FINE = String.raw`(?=[\s;|&)]|$)`;
   // Il numero davanti a `>` è un canale solo se è una parola a sé: `ls x2>/dev/null` elenca `x2`.
+  // `&>` è una redirezione solo in bash: per dash `&` chiude il comando e ciò che segue ne è un altro.
   const SCARTI = {
-    posix: new RegExp(String.raw`(?:(?<=^|[^\\]\s)\d|&)?>(?:&(?:\d|-)|[>|]?\s*/dev/null)${FINE}`, 'y'),
+    bash: new RegExp(String.raw`(?:(?<=^|[^\\]\s)\d|&)?>(?:&(?:\d|-)|[>|]?\s*/dev/null)${FINE}`, 'y'),
+    dash: new RegExp(String.raw`(?:(?<=^|[^\\]\s)\d)?(?<!&\s*)>(?:&(?:\d|-)|[>|]?\s*/dev/null)${FINE}`, 'y'),
     ps: new RegExp(String.raw`(?:(?<=^|\s)[\d*])?>(?:&1|>?\s*\$null)${FINE}`, 'iy'),
     cmd: new RegExp(String.raw`(?:(?<=^|\s)\d)?>(?:&\d|>?\s*nul)${FINE}`, 'iy'),
   };
