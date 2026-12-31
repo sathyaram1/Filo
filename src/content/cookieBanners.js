@@ -224,7 +224,9 @@
   // Il sito spesso blocca lo scorrimento DOPO aver mostrato il banner: si ripassa per qualche secondo.
   function unlockSoon() {
     for (const t of unlockTimers) clearTimeout(t);
-    unlockTimers = [0, 400, 1500, 4000].map((ms) => setTimeout(() => { if (running) unlock(); }, ms));
+    unlockTimers = [0, 400, 1500, 4000].map((ms) => setTimeout(() => {
+      global.SN_A_STILE_FATTO.subito(() => { if (running) unlock(); });
+    }, ms));
   }
 
   // ─── ciclo di vita ───────────────────────────────────────────────────────────
