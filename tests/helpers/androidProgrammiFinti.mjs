@@ -100,4 +100,5 @@ if (programma === 'curl') curl();
 if (programma === 'adb') {
   segna(`adb ${args.join(' ')}`);
   if (args[1]?.startsWith('dumpsys connectivity')) esce(0, 'Active default network: none\n');
-  esce(0, `List of devices attached\n${scena.telefoni}\n`); }
+  esce(0, `List of devices attached\n${scena.telefoni}\n`);
+}
