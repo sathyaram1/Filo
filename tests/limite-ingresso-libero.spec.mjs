@@ -61,6 +61,8 @@ test.beforeAll(async () => {
       const bearer = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
       let body = {};
       try { body = raw ? JSON.parse(raw) : {}; } catch (_) { body = {}; }
+      if (url === '/accounts:signUp' && attesaIdentita) await attesaIdentita;
+      if (postiGiu && url.startsWith('/wallet')) return json(res, 503, { error: { message: 'giù' } });
       if (url === '/accounts:signUp') return json(res, 200, { idToken: 'anon-id-token', refreshToken: 'anon-refresh', expiresIn: '3600', localId: 'anon-uid-1' });
       if (url === '/token') return json(res, 200, { id_token: 'anon-id-token', refresh_token: 'anon-refresh', expires_in: '3600', user_id: 'anon-uid-1' });
       if (url === '/walletPendingInvite') return json(res, 200, { result: { status: 'none' } });
