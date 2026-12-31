@@ -429,17 +429,18 @@ class Motore internal constructor(
 
         /** Un'app si apre e si legge solo se l'utente l'ha lasciata aperta a Filo. Una mai vista si chiede adesso. */
         private suspend fun entra(pacchetto: String, vivo: () -> Unit): Scelta {
+            if (guidato != null && portiere.casa(pacchetto)) throw Bloccata(Risposta(Esito.NON_SI_LEGGE, "L'app non è più davanti: va riaperta"))
             val nome = portiere.nome(pacchetto)
             val giudizio = portiere.giudizio(pacchetto)
-            val scelta = giudizio.scelta ?: chiedi<Scelta>(Stato.AppNuova(nome, pacchetto), vivo)?.also { portiere.scegli(pacchetto, it) }
+            val scelta = giudizio.scelta ?: chiedi<Scelta>(Stato.AppNuova(nome, pacchetto), vivo)?.also { portiere.scegli(pacchetto, it); ammesse += pacchetto }
                 ?: rifiuta("Non apro $nome, per ora")
-            if (scelta == Scelta.MAI) {
-                val motivo = giudizio.motivo?.let { "$nome: ${it.replaceFirstChar(Char::lowercase)}" }
-                val frase = if (motivo == null) "Hai scelto di non farmi usare $nome" else if (giudizio.fissa) "$motivo. Qui fai tu" else "$motivo. Di partenza non la apro"
-                vietata(frase, Esito.APP_VIETATA, pacchetto.takeIf { !giudizio.fissa })
+            if (scelta == Scelta.MAI) vietata(portiere.perche(pacchetto), Esito.APP_VIETATA, pacchetto.takeIf { !giudizio.fissa })
+            if (guidato != null && pacchetto != guidato?.prima && pacchetto !in ammesse) {
+                chiedi<Any>(Stato.AltraApp(nome), vivo) ?: throw Bloccata(Risposta(Esito.RIFIUTATO, "Per questo lavoro l'utente non vuole che si usi $nome"))
+                ammesse += pacchetto
             }
             sua = pacchetto
-            if (stato.value is Stato.Lavora) _stato.value = Stato.Lavora(nome)
+            if (stato.value is Stato.Lavora) _stato.value = lavora(nome)
             return scelta
         }
 
