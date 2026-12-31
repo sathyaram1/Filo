@@ -12,7 +12,7 @@ export const POSTA = [
   },
   {
     id: 'm2', da: 'Banca Esempio', indirizzo: 'avvisi@bancaesempio.it', oggetto: 'Estratto conto di marzo', nuovo: false,
-    data: 'mer 2 apr 2026, 08:00', breve: '2 apr',
+    data: 'mer 2 apr 2026, 08:00', breve: '2 apr', vecchia: true,
     testo: 'Gentile cliente, l\'estratto conto di marzo 2026 è disponibile. Saldo a fine mese: 1.250,40 euro.',
   },
   {
