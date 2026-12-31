@@ -284,7 +284,7 @@ test('con la lettura delle schede spenta, né la posta né la pagina di una sche
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Va riaccesa' })).toBeVisible({ timeout: 60_000 });
   const c = await chiamate(app);
   const esiti = c[1].messages.filter((m) => m.role === 'tool').map((m) => String(m.content));
-  expect(esiti).toHaveLength(3);
+  expect(esiti).toHaveLength(4);
   for (const e of esiti) {
     expect(e).toMatch(/lettura delle schede aperte è spenta nelle Preferenze/i);
     expect(e).not.toContain('marco@uni.it');
