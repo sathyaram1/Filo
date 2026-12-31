@@ -322,8 +322,8 @@ test('una domanda riscritta da un non fidato mostra da sola, sotto ogni opzione,
   const originali = { opzioni: [{ testo: '<b>Cancella</b> i dati' }, { testo: 'Tieni i dati' }] };
   const lungo = `${'Cancella ogni dato salvato e riparti da vuoto, '.repeat(30)}poi avvisa.`;
   await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [[
-    domanda(80, { ...scambiata, titolo: 'Testi scambiati', perIlLavoro: { opzioni: [{ testo: '<b>Cancella</b> i dati' }, { testo: 'Tieni i dati' }] } }),
-    domanda(81, { ...scambiata, titolo: 'Scelte diverse', perIlLavoro: null }),
+    domanda(80, { ...scambiata, titolo: 'Testi scambiati', perIlLavoro: originali }),
+    domanda(81, { ...scambiata, titolo: 'Scelte diverse', perIlLavoro: null, fiduciaLavoro: 'non_fidato' }),
     domanda(82, { ...scambiata, titolo: 'Riscritta da un fidato', perIlLavoro: { opzioni: [{ testo: 'A' }, { testo: 'B' }] }, riscrittaDaFidato: true }),
     domanda(83, { ...scambiata, titolo: 'Una uguale, una lunga', perIlLavoro: { opzioni: [{ testo: 'Tieni i dati' }, { testo: lungo }] } }),
   ], RIFERIMENTI]);
