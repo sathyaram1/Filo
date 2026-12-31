@@ -119,8 +119,19 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
       return { executed: false, kept: true, output: { paginaAgita: true, oltreTetto: true, motivo: fermo, tetto: imp.tetto, scontrino: sc } };
     }
   }
-  if (!confirmed) ricordaMostrato(s.wc, rif, { genere: g.genere, costo: g.costo, importo: action._scontrino ? action._scontrino.importo : null, destinatari: action._bersaglio.destinatari || null });
+  if (!confirmed) ricordaMostrato(s.wc, rif, { genere: g.genere, costo: g.costo, importo: action._scontrino ? action._scontrino.importo : null, destinatari: action._bersaglio.destinatari || null, etichetta, impronta: A.impronta(r.tratti, g) });
   return null;
+}
+
+// Il sì vale per il pulsante e la pagina mostrati (#3783): se adesso c'è altro si dice cosa c'era e cosa c'è.
+function dettoCambiato(visto, r) {
+  const era = visto && visto.impronta;
+  const ora = r.adesso;
+  if (!era || !ora) return 'la pagina è cambiata: adesso quel comando chiede un\'altra conferma';
+  const nome = (x) => (x ? `«${x}»` : 'un pulsante senza scritta');
+  if (era.scritta !== ora.scritta) return `la pagina è cambiata: c'era ${nome(visto.etichetta)}, adesso c'è ${nome(ora.etichetta)}`;
+  if (era.indirizzo !== ora.indirizzo) return `la pagina è cambiata: ${nome(visto.etichetta)} era su ${era.indirizzo}, adesso è su ${ora.indirizzo}`;
+  return `la pagina è cambiata: ${nome(visto.etichetta)} adesso fa un'altra cosa`;
 }
 
 const sitoDi = (url) => globalThis.SN_CONTESTO_AZIONI.hostDi(url);
