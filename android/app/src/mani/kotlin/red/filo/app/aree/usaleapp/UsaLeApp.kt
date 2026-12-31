@@ -46,7 +46,7 @@ object UsaLeApp : Area {
     internal fun di(servizi: Servizi): Compiti? = servizi.aree.appGuidate?.let { guide ->
         synchronized(compiti) {
             // La striscia sopra l'app dice già tutto: una notifica lo direbbe due volte. Per lo stesso motivo Filo è sempre «davanti».
-            compiti.getOrPut(servizi) { Compiti(servizi, Attrezzi(MutableStateFlow(true), emptyFlow(), Avvisi.Nessuno), guide) }
+            compiti.getOrPut(servizi) { Compiti(servizi, Attrezzi(MutableStateFlow(true), tornaLaRete(servizi.contesto),Avvisi.Nessuno), guide) }
         }
     }
 
