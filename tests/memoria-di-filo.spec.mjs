@@ -335,7 +335,7 @@ async function tuttaNelRiquadro(page) {
   expect(s.riquadro.bg, 'il riquadro non si distingue dal popup').not.toBe(s.riquadro.bgBox);
 }
 
-test('#592.7 — in chat e nell’Aiuto la lezione che chiude da sé le virgolette resta nel suo riquadro', async ({ app, shell }) => {
+test('#592.7 — nell’Aiuto la lezione che chiude da sé le virgolette resta nel suo riquadro', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
