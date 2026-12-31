@@ -183,7 +183,7 @@
       zona.hidden = modo === 'spento';
       posa();
     } else if (cosa === 'batti') {
-      if (!aFuoco()) allaFine();
+      if (!aFuoco()) { if (d.daCapo) daCapo(); else allaFine(); }
       for (const t of d.tasti || []) {
         if (t === 'Enter') invio();
         else if (t === 'Escape') esci();
