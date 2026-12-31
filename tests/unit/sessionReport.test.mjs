@@ -909,6 +909,9 @@ test('la riga d\'errore è quella del fallimento: mai una prova passata che si c
   assert.equal(rigaErrore("Exit code 1\n/tmp/x.mjs:3\n  throw new Error('boom');\n  ^\n\nError: boom\n    at file:///tmp/x.mjs:3:9"), 'exit 1: Error: boom');
   assert.equal(rigaErrore('Exit code 1\nTo https://github.com/o/r.git\n ! [rejected]        claude/x -> claude/x (non-fast-forward)\nerror: failed to push some refs'), 'exit 1: ! [rejected] claude/x -> claude/x (non-fast-forward)');
   assert.equal(rigaErrore('Exit code 1\n  ✓  1 tests/a.spec.mjs:3:1 › apre (1s)\n  ✘  2 tests/b.spec.mjs:22:3 › salva (5s)'), 'exit 1: ✘ 2 tests/b.spec.mjs:22:3 › salva (5s)');
+  // Una prova che passa scrive un Error suo prima del rosso (#1959.3).
+  assert.equal(rigaErrore('Exit code 1\n[updater] errore Error: rete caduta\n✔ senza rete si riprova (2ms)\n✖ la somma (1.2ms)\n✖ failing tests:\n✖ la somma (1.2ms)'), 'exit 1: ✖ la somma (1.2ms)');
+  assert.equal(rigaErrore('Exit code 1\n# [updater] errore Error: rete caduta\nok 1 - senza rete\nnot ok 2 - la somma'), 'exit 1: not ok 2 - la somma');
 });
 
 // #2121: i dollari della cache li scrive il rapporto, ogni richiesta col suo listino; il conto della cache a un'ora li
