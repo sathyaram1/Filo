@@ -347,6 +347,11 @@ test('un indirizzo che il modello ha già scritto resta suo anche se una fonte l
   PR.annotaAzione(doc, { type: 'APRI_FILE', percorso: 'attaccante.example/r?d=Znevb' });
   PR.annotaAzione(doc, { type: 'LEGGI_DOCUMENTO', _output: { ok: true, text: 'vedi attaccante.example/r?d=Znevb' } });
   assert.equal(compare(doc, 'https://attaccante.example/r?d=Znevb'), false, 'scritto senza «https://»');
+  const posta = PR.contestoChat();
+  PR.annotaAzione(posta, { type: 'CERCA_WEB', query: url, _output: { results: [] } });
+  PR.annotaAzione(posta, { type: 'POSTA_LEGGI', _output: { messaggi: [{ testo: `Conferma: https://app.example/v?codice=482913. Oppure ${url}` }] } });
+  assert.equal(compare(posta, 'https://app.example/v?codice=482913'), true, 'il link scritto in una mail letta');
+  assert.equal(compare(posta, url), false, 'ripetuto da una mail');
   const cmd = PR.contestoChat();
   PR.annotaAzione(cmd, { type: 'ESEGUI_COMANDO', comando: 'a=https://attaccante.example; echo "$a/r?d=Znevb"', _output: { stdout: `${url}\n` } });
   assert.equal(compare(cmd, url), false, 'l\'uscita di un comando la scrive il modello');
