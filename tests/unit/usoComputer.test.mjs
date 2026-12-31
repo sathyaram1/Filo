@@ -123,6 +123,7 @@ test('la pagina delle password di un browser è pavimento per leggere, cliccare,
     ['msedge', 'Password e altre 2 pagine - Personale - Microsoft Edge'], ['Google Chrome', 'Google Password Manager'],
     ['firefox', 'Passwords — Mozilla Firefox (Private Browsing)'],
   ]) assert.deepEqual(livelli(f(app, titolo), pagina('')), tutti, titolo);
+  assert.deepEqual(livelli(f('msedge', 'Password - Personale - Microsoft Edge'), pagina('edge://settings/altrove')), tutti, 'una pagina interna spostata si riconosce dal titolo');
   // Un articolo, una ricerca e la stessa parola in un'altra applicazione restano leggibili.
   for (const [fin, url] of [
     [f('chrome.exe', 'Il miglior gestore delle password - Google Chrome'), ''],
