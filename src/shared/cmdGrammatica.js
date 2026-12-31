@@ -250,7 +250,7 @@
       this.spazi();
       const daQui = this.i;
       const parola = this.parola();
-      if (this.i === daQui) no();
+      if (this.i === daQui || (this.zsh && op.endsWith('&') && /-./.test(`${testoDi(parola)}.`) && testoDi(parola) !== '-')) no();
       const r = { op, parola };
       rimandi.push(r);
       if (op === '<<' || op === '<<-') {
