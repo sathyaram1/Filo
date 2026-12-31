@@ -514,10 +514,17 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
   }
   const tr = tratti(el);
   if (op === 'tratti') return { ok: true, tratti: tr, giudizio: R.classifica(tr), credenziale: R.credenziale(tr) };
+  // Un sì vale per ciò che l'utente ha letto: scritta, pagina e azione si confrontano qui, nello stesso passaggio del gesto.
+  const cambiato = (giudizio) => {
+    const adesso = R.impronta(tr, giudizio);
+    return cmd.visto && !R.stessaImpronta(cmd.visto, adesso) ? { ok: false, cambiata: true, giudizio, adesso: { ...adesso, etichetta: corto(tr.testo, 80) } } : null;
+  };
   if (op === 'clicca') {
     // Fra il sì e il clic la pagina può essere cambiata: non si clicca niente che costi più di quello che si è detto.
     const g = R.classifica(tr);
-    if (g.costo > Number(cmd.costoMax || 0)) return { ok: false, cambiata: true, giudizio: g };
+    const altro = cambiato(g);
+    if (altro) return altro;
+    if (Array.isArray(cmd.generi) ? !cmd.generi.includes(g.genere) : g.costo > Number(cmd.costoMax || 0)) return { ok: false, cambiata: true, giudizio: g };
     const t = tag(el);
     if (t === 'video' || t === 'audio') {
       const p = el.paused ? el.play() : (el.pause(), null);
