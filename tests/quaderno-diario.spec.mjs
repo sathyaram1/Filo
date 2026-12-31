@@ -2,7 +2,7 @@
 // correggono e si tolgono, dal quaderno e in chat, e dal messaggio dopo il modello ha davanti il diario com'è adesso.
 // Senza il lavoro ogni prova è rossa: il diario non si vedeva da nessuna parte.
 import { test, expect } from './fixtures/electron.mjs';
-import { home, modelloFinto, ripristina, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
+import { home, modelloFinto, guardianoPassa,ripristina, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { clickConfirm, confirmText, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
