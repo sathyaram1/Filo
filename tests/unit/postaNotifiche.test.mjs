@@ -32,6 +32,21 @@ test('un avviso con un codice usa e getta si ferma ai controlli statici, uno nor
   const otp = N.proposta(MAIL, { classe: 'sicurezza', cosa: 'Il tuo codice OTP è 482913', serve: 'Inseriscilo' });
   assert.equal(N.controlla(otp).blocca, true);
   assert.equal(N.controlla(null).blocca, true);
+  assert.equal(N.controlla(buono, { proposte: ['Salvare un appunto: «codice OTP 482913»'] }).blocca, true, 'anche la proposta è testo che l\'utente legge');
+});
+
+test('un avviso lasciato lì scade dopo una settimana o col giorno di cui parla; una scadenza ancora da venire resta', () => {
+  const letta = '2026-10-04T10:00:00';
+  const v = (classe, quando, stato = 'attesa') => ({ letta, fatti: quando ? [{ testo: 'x', quando }] : [], avviso: { classe, stato } });
+  const il = (g) => Date.parse(`2026-10-${g}T09:00:00`);
+  assert.equal(N.scaduto(v('newsletter'), il('10')), false);
+  assert.equal(N.scaduto(v('newsletter'), il('12')), true);
+  assert.equal(N.scaduto(v('newsletter', '2026-12-20'), il('12')), true, 'una data lontana non tiene lì una newsletter');
+  assert.equal(N.scaduto(v('appuntamento', '2026-10-14T08:00'), il('12')), false);
+  assert.equal(N.scaduto(v('appuntamento', '2026-10-14T08:00'), il('14')), false, 'resta per tutto quel giorno');
+  assert.equal(N.scaduto(v('appuntamento', '2026-10-14T08:00'), il('15')), true);
+  assert.equal(N.scaduto(v('ricevuta', '2026-10-01'), il('05')), false, 'una data già passata quando la mail è arrivata non conta');
+  assert.equal(N.scaduto(v('newsletter', '', 'chiuso'), il('20')), false);
 });
 
 test('una classe ignorata cinque volte di fila senza mai essere seguita si zittisce, e lo si dice una volta', () => {
