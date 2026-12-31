@@ -100,7 +100,7 @@ internal fun Striscia(stato: Stato, comandi: Comandi, conVoce: Boolean = false, 
                 Frase(stato.perche, Modifier.padding(end = 12.dp))
                 Tasti(
                     { if (stato.cambia != null) Tasto("Cambia", conVoce) { comandi.cambia(stato.cambia) } },
-                    { Tasto("Riprendi", conVoce, attivo = pronto, alTocco = comandi::riprendi) },
+                    { Tasto("Continua", conVoce, attivo = pronto, alTocco = comandi::riprendi) },
                 )
             }
             is Stato.Ancora -> {
