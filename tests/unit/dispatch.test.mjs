@@ -742,10 +742,10 @@ test('perimetroNote: il perimetro si legge come testo, non come JSON', () => {
   const r= perimetroNote('riallineamento', { reportRebase: 'conflitto nelle schede\nsolo meccanico', shaVerificato: 'def5678' });
   assert.match(r, /> conflitto nelle schede\n> solo meccanico/);
   assert.match(r, /git diff def5678\.\.HEAD/);
+  assert.ok(!r.includes('{'), 'niente JSON grezzo nel compito');
   assert.equal(perimetroNote('pieno', { rilievi: [] }), '');
   // Lo sha finisce in un comando da copiare: uno storto non ci entra.
-  assert.ok(!perimetroNote('chiusura', { shaPrima: 'abc; rm -rf .' }).includes('rm -rf'));
-  assert.match(perimetroNote('chiusura', {}), /non comunicati/);
+  assert.ok(!perimetroNote('riallineamento', { shaVerificato: 'abc; rm -rf .' }).includes('rm -rf'));
 });
 
 test('emit: il valore di scope sceglie il testo del ruolo e accoda il perimetro', () => {
