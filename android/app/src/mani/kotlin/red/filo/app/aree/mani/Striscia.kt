@@ -165,7 +165,7 @@ private fun AltreScelte(stato: Stato, comandi: Comandi, conVoce: Boolean) {
         else -> null
     }
     if (spiegazione != null) BasicText(spiegazione, Modifier.padding(top = 4.dp, end = 12.dp), style = Tema.testoTenue)
-    if (stato is Stato.Lavora && stato.app != null || stato is Stato.Domanda) Tasto("Mai più quest'app", conVoce, alTocco = comandi::maiPiu)
+    if (stato is Stato.Lavora && stato.app != null || stato is Stato.Domanda || stato is Stato.Pausa && stato.app != null && stato.cambia == null) Tasto("Mai più quest'app", conVoce, alTocco = comandi::maiPiu)
     if (stato !is Stato.Finito && stato !is Stato.Lavora) Tasto("Chiudi il compito", conVoce, alTocco = comandi::ferma)
 }
 
