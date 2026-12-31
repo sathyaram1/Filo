@@ -53,15 +53,23 @@ internal class CompitoApp(
     alBasta: () -> Unit,
 ) : Giro(servizi, attrezzi, evento, richiesta, alBasta) {
     /**
-     * [app]: il pacchetto. [nominata]: l'ha detta l'utente, e non c'è da chiederglielo. [strada]: come ci era riuscito l'altra
-     * volta. [annulla]: disfa ciò che ha appena fatto un altro compito.
+     * [app]: il pacchetto. [nominata]: l'ha detta l'utente, e non c'è da chiederglielo. [annulla]: disfa ciò che ha appena fatto
+     * un altro compito. [strada]: come ci era riuscito l'altra volta, o cosa c'è da disfare; ha dentro nomi scritti dalle app.
+     * [cambi]: solo per «rifai».
      */
-    class Richiesto(parole: String, compito: String, puliti: Boolean, val app: String, val nominata: Boolean, val strada: List<String> = emptyList(), val annulla: Boolean = false) : Incarico(parole, compito, puliti)
+    class Richiesto(
+        val chiesto: String, val daFare: String, puliti: Boolean, val app: String, val nominata: Boolean, val strada: List<String> = emptyList(), val annulla: Boolean = false, val cambi: Cambi = Cambi(),
+    ) : Incarico(listOf(chiesto, cambi.parole).filter { it.isNotBlank() }.joinToString("\n"), daFare + if (cambi.novita.isBlank()) "" else ". Questa volta: ${cambi.novita}", puliti)
+
+    /**
+     * Cosa cambia rispetto alla prima volta, con le parole dell'utente e come l'ha capito la chat: chi rifà lo stesso lavoro con un
+     * altro cliente non si porta dietro i nomi di tutti quelli di prima. [prima]: cos'era cambiato la volta scorsa.
+     */
+    data class Cambi(val parole: String = "", val novita: String = "", val prima: String = "")
 
     /** Ciò che sta attorno a un compito, e che nelle prove è finto. */
     class Vie(
-        /** Il pacchetto di un'app dal suo nome. Nullo: non c'è, o ce n'è più d'una. */
-        val trova: suspend (String) -> String?,
+        val trova: suspend (String) -> Compiti.Trovata,
         val tornaAlFilo: (Long) -> Unit,
         val mandato: (CompitoApp, List<Messaggio>, Consumo) -> Unit,
         /** Prima e dopo ogni tocco: se Android chiude Filo, dopo si sa cosa controllare. */
