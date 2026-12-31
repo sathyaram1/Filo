@@ -382,6 +382,9 @@ test('collegarsi a una rete nuova: con la password chiede, sbagliata lo dice, gi
     // Un nome che non si trova fa leggere anche le nuove: l'esito lo segna, dalla chat e dal comando (#3782).
     assert.equal((await C.risolviNome({ cosa: 'wifi', rete: 'frigorifero' })).esito.candidatiNuovi, true);
     assert.equal((await C.comanda({ cosa: 'wifi', rete: 'frigorifero' })).candidatiNuovi, true);
+    // Anche dare un nome lascia il segno: nel racconto il nome vero è quello scelto da chi è vicino.
+    assert.equal((await C.comanda({ cosa: 'wifi', rete: 'Stazione', rinomina: 'Bar' })).nuova, true);
+    assert.ok(!(await C.comanda({ cosa: 'wifi', rete: 'Casa', rinomina: 'Mia' })).nuova);
   } finally {
     C._perProve.usaComputer(null);
     A.comandoSistema = prima;
