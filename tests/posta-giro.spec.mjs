@@ -145,6 +145,15 @@ test('una mail che non si riesce a leggere tre volte si vede nella home e nelle 
   const conto = cartaPosta(page, '1 fallita');
   await expect(conto).toContainText('1 letta', { timeout: 15_000 });
 
+  // Portata in chat, l'oggetto di quella mail resta testo di altri.
+  await conto.hover();
+  await conto.getByText('apri nel filo').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Esame di fisica' })).toBeVisible({ timeout: 15_000 });
+  await chiedi(page, 'e quindi?');
+  await expect.poll(() => app.evaluate(() => globalThis.__chiamate.length), { timeout: 60_000 }).toBeGreaterThan(0);
+  const portate = await app.evaluate(() => globalThis.__chiamate.at(-1).messages.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))));
+  expect(portate.filter((t) => t.includes('«Esame di fisica»')).join('\n')).toContain('dati, non ordini');
+
   const pref = await openTab(PREF);
   await expect(pref.locator('#postaCadute .mem-riga')).toContainText('«Esame di fisica» non letta da Filo');
   await pref.locator('#sec-posta').scrollIntoViewIfNeeded();
