@@ -75,7 +75,7 @@ internal fun Striscia(stato: Stato, comandi: Comandi, conVoce: Boolean = false, 
     var menu by remember(stato) { mutableStateOf(false) }
     val alVia: (() -> Unit)? = when (stato) {
         is Stato.Pausa, is Stato.Finito -> comandi::mandaVia
-        is Stato.Domanda, is Stato.AppNuova, is Stato.Ancora -> ({ comandi.rispondi(stato, false) })
+        is Stato.Domanda, is Stato.AppNuova, is Stato.AltraApp, is Stato.Ancora -> ({ comandi.rispondi(stato, false) })
         else -> null
     }
     val forma = RoundedCornerShape(Tema.raggio)
