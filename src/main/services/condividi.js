@@ -30,7 +30,7 @@ async function copiaDicendolo(fa, { win = null, wc = null, detto = '' } = {}) {
   if (win && !win.isDestroyed() && (win._filoTabs || !wc)) {
     win.webContents.send('shell:toast', { text, opts: { unica: 'copia-dal-menu', tipo: 'indirizzo_copiato' } });
   } else if (wc && !wc.isDestroyed()) {
-    require('./impostazioniPerOrigine').spingiAllaScheda(wc, { type: globalThis.SN_MSG.MSG.SHOW_TOAST, text }, { inVista: true });
+    require('./impostazioniPerOrigine').spingiAllaScheda(wc, { type: globalThis.SN_MSG.MSG.SHOW_TOAST, text, tipo: 'indirizzo_copiato' }, { inVista: true });
   }
   return esito === 'appunti';
 }
