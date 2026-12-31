@@ -60,4 +60,4 @@ async function primoDisegno(wc, ancora) {
   return 0;
 }
 
-module.exports = { primoDisegno, siVedeQualcosa };
+module.exports = { primoDisegno, siVedeOra, siVedeQualcosa };
