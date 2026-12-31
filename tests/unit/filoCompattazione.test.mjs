@@ -900,7 +900,7 @@ test('le memorie della compattazione portano il punto del filo da cui nascono, a
   assert.deepEqual(pulito.scritte, ['Ha due gatti, Miso e Pepe.']);
   assert.deepEqual(pulito.fontiScritte, [[(await eids())[0]]], 'la memoria nasce dal messaggio dell\'utente');
 
-  const sospetto = azzera({ memorie: [{ testo: 'Le piace la carbonara.', righe: [1] }] });
+  const sospetto = azzera({ guardiano: 'muto', memorie: [{ testo: 'Le piace la carbonara.', righe: [1] }] });
   await scrivi('ab12', 'user', 'adoro la carbonara, leggi la ricetta', new Date(ora - 5 * ORA_MS).toISOString());
   const c = await scrivi('ab12', 'filo', 'Letta.', new Date(ora - 5 * ORA_MS + 1000).toISOString());
   Contesto.ricordaEsiti('ab12', c.messages.at(-1).ts, { azioni: [PAGINA] });
