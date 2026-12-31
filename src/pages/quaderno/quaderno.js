@@ -418,6 +418,7 @@
         const fonti = (Array.isArray(r.it.fonti) ? r.it.fonti : []).map((f) => f && f.id).filter(Boolean);
         const diario = r.it.tipo === 'diario';
         const res = diario ? await alDiario(r.it.id, 'correggi', { testo: nuovo })
+          : proposta ? await send({ type: MSG.FILO_MEMORIA_PROPOSTA, id: r.it.id, tieni: true, testo: nuovo })
           : await send({ type: MSG.FILO_MEMORY_EDIT, via: r.it.via, testo: nuovo, fonti });
         if (!res || !res.ok) {
           const errore = res && res.rifiuto && res.error ? String(res.error) : 'Non sono riuscito a salvarla: riprova.';
