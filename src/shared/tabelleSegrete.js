@@ -233,24 +233,6 @@
       }
       return null;
     }
-    const conLaForma = (v) => v.split(/\s+/).some((w) => /[\p{L}\p{N}]/u.test(w) && !senzaForma(w));
-    // Cos'è la riga sotto: `riga` di valori, `altro` (un titolo, una nota, una frase) o `fine`. Nel dubbio la tabella
-    // continua: chiusa per sbaglio, lascia uscire le password di tutte le righe dopo, e una riga vuota, un titolo o una
-    // password col separatore dentro non bastano. La chiudono un'altra intestazione (dopo un'interruzione, o con la
-    // password in un'altra colonna: «user,user» può essere una riga di valori) e, dopo un'interruzione, una riga più
-    // larga dove niente ha la forma di una password.
-    function cosaE(celle, tab, interrotta) {
-      if (celle.length === 1) return !interrotta && !/\s/.test(celle[0].v.trim()) && conLaForma(celle[0].v) ? 'riga' : 'altro';
-      if (celle.every((c) => nomeDiColonna(c.v)) && (interrotta || celle.some((c, k) => colonnaSegreta(c.v, { csv: true }) && !tab.colonne.some(({ i }) => i === k)))) return 'fine';
-      const storta = celle.length !== tab.n;
-      const sotto = celle.slice(Math.min(tab.colonne[0].i, celle.length - 1)).map((c) => c.v.trim());
-      // Uno spazio dopo ogni virgola è una frase, se il valore non è una parola sola con la forma di una password.
-      if (celle.slice(1).every((c) => /^\s/.test(c.v)) && (storta || (interrotta && tab.stretta))) {
-        return sotto.some((v) => !/\s/.test(v) && conLaForma(v.replace(/[.!?…]+$/, ''))) ? 'riga' : 'altro';
-      }
-      if (!storta || !interrotta || sotto.some(conLaForma)) return 'riga';
-      return celle.length > tab.n ? 'fine' : 'altro';
-    }
     // A due colonne il valore senza la forma di una password conta solo coi nomi di campo conosciuti, o con almeno due
     // righe sotto, e celle attaccate alla virgola («Password,Manager» e «Bitwarden,gratis» sono due parole e una frase); la
     // prima colonna, coi nomi di campo.
