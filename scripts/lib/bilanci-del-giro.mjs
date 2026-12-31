@@ -88,14 +88,7 @@ export function bilanciDaCampi(fields) {
   if (mancanti.length) {
     throw new Error(`config/routines sul server non ha ${mancanti.join(', ')}: l'owner li imposta in Gestione → Automazioni (un numero, 0 compreso), poi si riprova. Non c'è un default.`);
   }
-  if (fields.fixInstructions && typeof fields.fixInstructions.stringValue === 'string') out.fixInstructions = fields.fixInstructions.stringValue;
-  // Un giro locale non ha una consegna con la classe: segue quella dell'irreparabile, il percorso di oggi (#2506).
-  const C = globalThis.SN_CONSEGNA;
-  const classi = fields[C.CAMPO_CLASSI] && fields[C.CAMPO_CLASSI].mapValue && fields[C.CAMPO_CLASSI].mapValue.fields;
-  const irr = classi && classi.irreparabile && classi.irreparabile.mapValue && classi.irreparabile.mapValue.fields;
-  const parte = irr && irr.parte && typeof irr.parte.stringValue === 'string' ? irr.parte.stringValue : undefined;
-  out.parteLocale = C.regolaDelGiro({ irreparabile: { parte } }, '', {}).parte;
-  return out;
+  if (fields.fixInstructions && typeof fields.fixInstructions.stringValue === 'string') out.fixInstructions = fields.fixInstructions.stringValue;  return out;
 }
 
 /** Una riga per chi guarda lo schermo. PURA. */
