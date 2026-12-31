@@ -177,6 +177,7 @@
     [A.FILO_TAB_SEARCH]: 'deepseek-flash, gemma-lite',
     [A.TTS]: 'kokoro',
     [A.SAFEBROWSE_JUDGE]: 'deepseek-flash',
+    [A.GUARDIANO]: 'claude',
     [A.GEOBLOCK_CLASSIFY]: 'deepseek-flash',
     [A.CATEGORIA_SITI]: 'deepseek-flash',
     [A.CATEGORIA_PAGINA]: 'deepseek-flash',
