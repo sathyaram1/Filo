@@ -49,4 +49,4 @@ function condividiFile(percorso, { win = null, mostra, piattaforma, ShareMenu } 
   return { esito: 'cartella' };
 }
 
-module.exports = { condividi, condividiFile, copia, riquadroDelSistema, AVVISO };
+module.exports = { condividi, condividiFile, copia, copiaDicendolo, riquadroDelSistema, AVVISO };
