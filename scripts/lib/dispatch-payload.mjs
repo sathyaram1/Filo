@@ -523,8 +523,14 @@ export function buildPayload(bucket, ctx = {}) {
         ...conBusta(ctx),
         feedback: ctx.feedback || null,
         ...(typeof ctx.critique === 'string' && ctx.critique.trim() ? { critique: ctx.critique } : {}),
+        ...riprende,
         ...conDecisioni(ctx),
         ...conImmagini(ctx),
+        ...(riprende.ripresa ? {
+          ...conPagina(ctx), ...conPiano(ctx), ...conFusoRiaperto(ctx),
+          history: Array.isArray(ctx.history) ? ctx.history : [],
+          historyDropped: Number(ctx.historyDropped) || 0,
+        } : {}),
         ...conRamoVuoto(ctx), ...conRiavvio(ctx),
       };
     }
