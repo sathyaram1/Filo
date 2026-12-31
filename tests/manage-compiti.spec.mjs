@@ -75,6 +75,12 @@ async function apri(openTab, { owner = true, elenco = null, falliscono = false, 
         cp.storico = [Object.assign({}, c, { stato: 'annullato', aperto: false, chiusoIl: Date.now(), esito: 'annullato' })].concat(cp.storico);
         return { ok: true, id: msg.id };
       }
+      if (msg && msg.type === 'compito_sblocca') {
+        cp.inviati.push(msg);
+        if (cp.sbloccoNo) return { ok: false, error: cp.sbloccoNo };
+        cp.aperti = cp.aperti.map((x) => (x.id === msg.id ? Object.assign({}, x, { fermo: null, attesa: '' }) : x));
+        return { ok: true, id: msg.id };
+      }
       return orig(msg);
     };
   }, { owner, elenco, falliscono, approvati, base: { aperti, storico: [FATTO], vecchi: [VECCHIO] } });
