@@ -22,8 +22,9 @@ async function giroFinto(app, per) {
     const copia = G._dip.copia;
     globalThis.__letture = 0;
     globalThis.__chiesti = {};
+    globalThis.__adesso = Date.parse('2026-10-04T12:00:00');
     G.imposta({
-      adesso: () => Date.parse('2026-10-04T12:00:00'),
+      adesso: () => globalThis.__adesso,
       attendi: async () => {},
       // Resta viva a giro finito: la prova guarda in che stato ha lasciato le mail.
       copia: { ...copia, leggi: (...a) => { globalThis.__letture += 1; return copia.leggi(...a); }, chiudi: () => {} },
