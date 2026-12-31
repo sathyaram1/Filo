@@ -307,7 +307,7 @@ test('#3043 doppioni: dopo un esito che promuove, un secondo agente legge la fil
   const dir = cartellaTemporanea('giro-doppioni-');
   try {
     const dp = { versione: 1, unioni: [['10', '3030']], doppioni: [{ numero: '3031', doppione_di: '11' }] };
-    const s = serverFinto({ giro: prepara({ fila: filaDelServer }), 'giro.consegna': { ok: true, giro: 'g2', voci: 50, schede: 50, domande: 0, unioni: 1, doppioni: 1 } });
+    const s = serverFinto({ giro: prepara({ fila: filaDelServer, fidati: ['11', '3030', '3049'] }), 'giro.consegna': { ok: true, giro: 'g2', voci: 50, schede: 50, domande: 0, unioni: 1, doppioni: 1 } });
     const a = lancioFinto((input) => (input.includes('## La fila') ? flussoDoppioni(dp) : flusso(inFilaSolo(2))));
     const r = await cattura(() => G.giro(['--cartella', join(dir, 'g')], { chiama: s.chiama, lancio: a.lancio }));
     assert.equal(r.codice, 0, r.testo);
