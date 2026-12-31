@@ -207,7 +207,8 @@ class Motore internal constructor(
         if (detto) _stato.value = Stato.Finito(frase ?: "Finito, non guardo più")
         occupato.set(false)
         val mio = turno.get()
-        ambito.launch {
+        // Un compito guidato si racconta da sé.
+        if (guidato == null) ambito.launch {
             if (passi.isNotEmpty()) allaFine(Registro("$mio-${passi.first().quando}", nome, passi))
         }
         ambito.launch {
