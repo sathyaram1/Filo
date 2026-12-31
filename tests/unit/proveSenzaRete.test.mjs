@@ -24,6 +24,14 @@ const RIFIUTO = /^TypeError.*PROVA_SENZA_RETE.*servizio-vero\\.invalid/;
 test('fetch', () => assert.rejects(fetch('https://servizio-vero.invalid/v1/feedback', { method: 'POST', body: '{}' }), RIFIUTO));
 test('http', () => assert.rejects(arriva(http, 'http://servizio-vero.invalid/'), RIFIUTO));
 test('https', () => assert.rejects(arriva(https, 'https://servizio-vero.invalid/'), RIFIUTO));
+test('un nome risolto dalla prova vale per dove porta', async () => {
+  const verso = (ip) => (_n, o, cb) => (o.all ? cb(null, [{ address: ip, family: 4 }]) : cb(null, ip, 4));
+  await assert.rejects(arriva(https, { host: 'servizio-vero.invalid', lookup: verso('192.0.2.1') }), RIFIUTO);
+  const s = http.createServer((_q, r) => r.end('ok'));
+  await new Promise((ok) => s.listen(0, '127.0.0.1', ok));
+  try { assert.equal((await arriva(http, { host: 'sito.invalid', port: s.address().port, lookup: verso('127.0.0.1') })).statusCode, 200); }
+  finally { s.closeAllConnections(); s.close(); }
+});
 test('un programma lanciato dalla prova', () => {
   const uscita = execFileSync(process.execPath, ['-e', "fetch('https://servizio-vero.invalid/').catch((e) => console.log(String(e)))"], { encoding: 'utf8' });
   assert.match(uscita, RIFIUTO);
