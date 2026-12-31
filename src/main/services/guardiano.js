@@ -75,7 +75,7 @@ async function giudica({ azione, voci = [], fatti = [], tipo, segnale = null, ri
   const messages = G().componi({ voci, azione, fatti: [...fattiComuni(), ...fatti] });
   const v = await chiedi(messages, G().leggi, segnale);
   if (segnale && segnale.aborted) return { esito: 'muto', motivo: '', interrotto: true };
-  misura('guardiano', tipo, v ? v.esito : 'muto', Date.now() - inizio);
+  if (v || !ripetuto) misura('guardiano', tipo, v ? v.esito : 'muto', Date.now() - inizio);
   if (!v) return { esito: 'muto', motivo: '' };
   for (const fn of ascoltatori) { try { fn(); } catch (_) {} }
   return { esito: v.esito, motivo: v.motivo || (v.esito === 'blocca' ? G().MOTIVO_MANCANTE : '') };
