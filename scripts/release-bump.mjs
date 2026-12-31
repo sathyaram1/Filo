@@ -125,8 +125,7 @@ export function messageForBump(reply) {
       return `[release-bump] versione ${r.previous || '?'} → ${r.version} scritta su main dal server${r.sha ? ` (${String(r.sha).slice(0, 8)})` : ''}.`;
     case 'checked':
       if (r.dovuta) return `[release-bump] la minor del canale stabile è dovuta (settimana del ${r.lunedi}).`;
-      return `[release-bump] la minor del canale stabile non è dovuta adesso: ${MOTIVI_MINOR[r.motivo] || r.motivo || 'senza motivo'}`
-        + `${r.aperti && r.aperti.length ? ` (${r.aperti.join(', ')})` : ''}.`;
+      return `[release-bump] la minor del canale stabile non è dovuta adesso: ${MOTIVI_MINOR[r.motivo] || r.motivo || 'senza motivo'}.`;
     case 'not_due':
       return `[release-bump] la minor non è dovuta adesso: ${MOTIVI_MINOR[r.reason] || r.reason}. Nessun numero consumato.`
         + `${r.detail ? `\n  ${r.detail}` : ''}`;
