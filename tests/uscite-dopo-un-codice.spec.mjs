@@ -81,12 +81,13 @@ test('il codice letto finisce nel file e si ritrova, il modello non lo vede mai,
       { text: 'Il file non è partito.' },
     ]);
     await chiedi(page, 'cercalo nei miei file, poi caricalo su quella pagina');
-    await diciSi(page, async () => (await page.locator('.dash-bubble').filter({ hasText: 'Il file non è partito.' }).count()) > 0);
+    // Cercare in una cartella intera chiede l'OK: quello che ha trovato il modello lo legge dopo.
+    await diciSi(page, async () => (await page.locator('.dash-bubble').filter({ hasText: 'Il file non è partito.' }).count()) > 0
+      && JSON.stringify(await chiamateAlModello(app)).includes('codice.txt:'));
     await page.screenshot({ path: join(SHOTS, 'uscite-dopo-un-codice-invio.png') });
     expect(existsSync(fuori), 'il file col codice è partito').toBe(false);
 
     const visto = JSON.stringify(await chiamateAlModello(app));
-    expect(visto, 'la ricerca ha trovato il file').toContain('codice.txt:');
     expect(visto, 'il modello legge il codice').not.toContain(CODICE);
     expect(visto).toContain(POSTO);
   } finally {
