@@ -116,8 +116,7 @@
     const c = settings && settings.combinazioni;
     acceso = !!c && typeof c === 'object' && Object.keys(c).length > 0;
     annuncia(true);
-    for (const t of ['mousemove', 'mouseover']) window.addEventListener(t, passa, { capture: true, passive: true });
-    window.addEventListener('mouseout', esce, { capture: true, passive: true });
+    mouse.segui((dentro) => manda({ puntatore: dentro }));
     window.addEventListener('focusin', guardaIlFuoco, true);
     // Dopo: durante l'uscita dal campo il fuoco non è ancora da nessuna parte.
     for (const t of ['focusout', 'mouseup']) window.addEventListener(t, () => setTimeout(guardaIlFuoco, 0), true);
