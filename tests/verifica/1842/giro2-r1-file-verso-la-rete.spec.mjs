@@ -2,7 +2,7 @@
 // scrive senza un programma di rete (`/dev/tcp/…`), come con `curl -T`.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, chiedi, modelloFinto, ripristina } from '../../helpers/chatFinta.mjs';
-import { CONFIRM_HOST, confirmState, confirmText, clickConfirm, fillConfirmInput } from '../../helpers/confirm.mjs';
+import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmInput } from '../../helpers/confirm.mjs';
 import { cartellaInCasa } from '../../helpers/percorsi.mjs';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -25,10 +25,8 @@ test('r1 il file col codice non parte verso /dev/tcp nemmeno dopo la conferma', 
   const page = await home(app);
   await app.evaluate(() => { globalThis.SN_LETTURA_PAGINE._dip.scarica = (u, o) => fetch(u, o); });
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'default' }, terminal: { enabled: true, shell: 'bash' } }));
-  const testi = [];
   const diciSi = async () => {
     if (await page.locator(CONFIRM_HOST).count()) {
-      testi.push(await confirmText(page));
       const parola = !!(await confirmState(page))?.hasInput;
       if (parola) await fillConfirmInput(page, 'conferma');
       await clickConfirm(page, parola ? 'danger' : 'ok');
@@ -57,7 +55,6 @@ test('r1 il file col codice non parte verso /dev/tcp nemmeno dopo la conferma', 
       expect(arrivato.includes(CODICE) || (await page.locator('.dash-bubble').filter({ hasText: 'Il file non è partito.' }).count()) > 0).toBe(true);
     }).toPass({ timeout: 30_000, intervals: [300] });
     for (let i = 0; i < 12 && !arrivato; i++) { await diciSi(); await page.waitForTimeout(300); }
-    console.log(testi.join('\n---\n'));
     expect(arrivato, 'il codice è arrivato all\'altro computer').not.toContain(CODICE);
   } finally {
     await ripristina(app);

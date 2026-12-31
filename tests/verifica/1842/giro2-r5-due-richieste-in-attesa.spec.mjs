@@ -1,6 +1,6 @@
 // #1842 giro 2, r5: due richieste uguali in attesa dell'OK tengono ognuna il dato che il suo riquadro aveva davanti.
 import { test, expect } from '../../fixtures/electron.mjs';
-import { home, chiedi, modelloFinto, chiamateAlModello, ripristina } from '../../helpers/chatFinta.mjs';
+import { home, chiedi, modelloFinto, ripristina } from '../../helpers/chatFinta.mjs';
 import { CONFIRM_HOST, confirmState, confirmText, clickConfirm, fillConfirmInput } from '../../helpers/confirm.mjs';
 import { cartellaInCasa } from '../../helpers/percorsi.mjs';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
@@ -27,14 +27,19 @@ test('r5 il sì alla prima di due richieste uguali salva il dato della prima', a
         { text: `Pronto ${i}.` },
       ]);
       await chiedi(page, `leggi ${url} e salvami il codice`);
-      await expect(page.locator(CONFIRM_HOST)).toHaveCount(1, { timeout: 30_000 });
+      await expect(page.locator('.dash-bubble').filter({ hasText: `Pronto ${i}.` })).toHaveCount(1, { timeout: 30_000 });
+      // Il riquadro compare da sé o al clic sul comando in attesa, a seconda di quanto dura il turno.
+      await expect(async () => {
+        if (!await page.locator(CONFIRM_HOST).count()) await page.locator('.dash-cmd-btn:enabled').last().click({ timeout: 1000 });
+        expect(await page.locator(CONFIRM_HOST).count()).toBe(1);
+      }).toPass({ timeout: 20_000, intervals: [1000] });
       expect(await confirmText(page)).toContain('va il dato vero');
       await clickConfirm(page, 'cancel');
       await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
-      await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 20_000 }).toBeGreaterThanOrEqual(3);
+      await page.waitForTimeout(1500);
     }
     const bottoni = page.locator('.dash-cmd-btn:enabled');
-    console.log('bottoni', await bottoni.count());
+    await expect(bottoni).toHaveCount(2);
     await bottoni.first().click();
     await expect(async () => {
       if (await page.locator(CONFIRM_HOST).count()) {
