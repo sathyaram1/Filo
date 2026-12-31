@@ -32,8 +32,11 @@ internal const val SCHERMATA_MANDATO = "usaleapp_mandato"
 /** Una domanda ad Anthropic: [testo] è ciò che c'era di nuovo rispetto a quella prima. [costo]: microdollari. */
 internal class Invio(val app: String, val testo: String, val foto: List<Foto>, val modello: String, val costo: Long)
 
-/** Tutto ciò che è uscito dal telefono negli ultimi compiti. Sta solo in memoria: ha dentro le schermate delle altre app. */
-internal class Mandati {
+/**
+ * Tutto ciò che è uscito dal telefono negli ultimi compiti. Sta solo in memoria: ha dentro le schermate delle altre app.
+ * [codice]: quello con cui Filo chiude in busta ciò che ha scritto un'app.
+ */
+internal class Mandati(private val codice: () -> String) {
     /** [riga]: quella che dice com'è finito. */
     private class DiUnCompito(val evento: Long, val riga: Long?, val invii: List<Invio>)
 
