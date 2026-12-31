@@ -575,7 +575,6 @@ export function withFixed(state, branch, { report, sha, at, dirty = false, dirty
     verdict: 'fixed',
     derived: senzaCorretti(prev.derived, pending),
     rounds,
-    chiusura,
   };
   return { ok: true, state: s, outcome: 'fixed', serverMosso: !serverFermo };
 }
