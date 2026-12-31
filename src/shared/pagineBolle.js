@@ -13,6 +13,7 @@
   const MAX_RICHIESTA = 20000;
   const MAX_CHIEDI = 8000;
   const MAX_PER_MESSAGGIO = 20;
+  const MAX_INDIRIZZI = 5000;
   const SCHEMA = 'filo-pagina';
   // Senza «persist:» la partizione vive in memoria: niente di quello che una pagina salva sopravvive.
   const PARTIZIONE = 'filo-pagine';
