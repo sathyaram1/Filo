@@ -1430,7 +1430,7 @@ export async function generaRapporto({ transcript = '', role = '', ticket = '', 
  * risposta alla domanda di fine sessione. Non lancia mai.
  */
 export async function rapportoChiusura({ transcript = '', cwd = process.cwd(), env = process.env, configDir = '' } = {}) {
-  const base = { v: 3, role: 'orchestrator', closing: true, sessionId: '', notes: [] };
+  const base = { v: 3, listino: LISTINO, role: 'orchestrator', closing: true, sessionId: '', notes: [] };
   const trovato = trovaTranscript({ explicit: transcript, env, cwd, configDir });
   if (!trovato.file) return { ...base, notes: [trovato.note || 'transcript non trovato'] };
   const principale = principaleDi(trovato.file);
