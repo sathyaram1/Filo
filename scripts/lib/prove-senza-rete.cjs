@@ -56,7 +56,8 @@ function chiudiRete({ figli = true } = {}) {
       : typeof primo === 'string' && !/^\d+$/.test(primo) ? { path: primo }
         : { port: primo, host: typeof secondo === 'string' ? secondo : '' };
     if (o.path || (eQuestaMacchina(o.host) && !proxy.has(`${o.host || 'localhost'}:${o.port}`))) return connetti.apply(this, a);
-    process.nextTick(() => this.destroy(rifiuto(`${o.host || 'localhost'}:${o.port}`)));
+    const dove = `${o.host || 'localhost'}:${o.port}${eQuestaMacchina(o.host) ? ' (il proxy verso la rete)' : ''}`;
+    process.nextTick(() => this.destroy(rifiuto(dove)));
     return this;
   };
 
