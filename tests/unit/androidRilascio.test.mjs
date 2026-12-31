@@ -234,7 +234,8 @@ function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false,
     if (c.startsWith('mkdir')) { app.dati = 'dati di prima'; davanti = 'riga'; return ok(); }
     if (c.includes('uiautomator')) return ok(`<hierarchy><node text="${VISTE[davanti][0]}" resource-id="${VISTE[davanti][1]}" bounds="[0,10][100,30]" /></hierarchy>`);
     if (c === 'input tap 50 20') { if (davanti === 'conferma' || senzaConferma) aggiorna(); else davanti = 'conferma'; return ok(); }
-    if (c.includes('grep -i resumedactivity')) return ok(davanti === 'conferma' ? 'com.google.android.packageinstaller/.Conferma' : 'red.filo.app/.CasaDelTelefono');
+    if (c.endsWith('KEYCODE_HOME')) { if (davanti === 'altraCasa' && !ruoloPerso) davanti = 'casa'; return ok(); }
+    if (c.includes('grep -i resumedactivity')) return ok({ conferma: 'com.google.android.packageinstaller/.Conferma', altraCasa: 'com.google.android.apps.nexuslauncher/.NexusLauncherActivity' }[davanti] || 'red.filo.app/.CasaDelTelefono');
     if (c.includes('Ora hai Filo 0.0.7')) return app.aggiornata && !senzaNota ? ok() : no('');
     if (c.includes('svc wifi disable')) { accesa = false; return ok(); }
     if (c.includes('svc wifi enable')) { accesa = true; chiede(); return ok(); }
