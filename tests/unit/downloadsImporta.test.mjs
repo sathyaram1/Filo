@@ -11,6 +11,7 @@ import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const fs = require('node:fs');
 const DL = require(join(ROOT, 'src', 'main', 'services', 'downloads.js'));
 
 const voce = (id, giorno, over = {}) => ({
