@@ -34,6 +34,48 @@ internal class Bilancia(private val regole: Regole, private val velo: Velo) {
         Gesto.Tocca, Gesto.ToccaALungo -> tocca(l!!, dove, gesto == Gesto.ToccaALungo)
     }
 
+    /**
+     * In un compito chiesto a parole i passi innocui non chiedono: il sì serve dove qualcosa parte, cambia o si perde. [p]: il
+     * peso di sempre. [scritti]: i testi che ha messo Filo.
+     */
+    fun guidato(p: Pesato, gesto: Gesto, l: Letto?, dove: Lettura, sul: SulGesto, scritti: Set<String>): Pesato {
+        if (p.peso == Peso.MAI || p.peso == Peso.PARTE) return p
+        val chiesta = p.richiesta!!
+        val chiede = when (gesto) {
+            Gesto.Indietro -> chiesta.takeUnless { dove.letti.none { it.segreto != null } && dove.letti.all { it.ruolo != Ruolo.CAMPO || it.valore == null || it.valore in scritti } }
+            is Gesto.Scrivi -> chiesta.takeIf { p.peso == Peso.CONFERMA || sul.presi.isNotEmpty() || it.sparisce != null && l!!.valore !in scritti }
+            else -> if (p.peso == Peso.CONFERMA) chiesta else if (impegna(l!!, gesto, sul)) impegno(l, dove, chiesta) else null
+        } ?: return Pesato(Peso.PARTE)
+        val torna = when {
+            gesto !is Gesto.Tocca && gesto !is Gesto.ToccaALungo -> null
+            sul.siAnnulla == false -> "Dopo non si può annullare"
+            sul.siAnnulla == true && (p.verbo == null || p.verbo == Verbo.PUBBLICA) -> "Dopo si può annullare"
+            else -> "Non so se dopo si può annullare"
+        }
+        val note = listOfNotNull(chiesta.nota) + sul.presi.map(::daDove) + listOfNotNull(torna)
+        return Pesato(Peso.CONFERMA, chiede.copy(forte = true, nota = note.joinToString("\n").ifEmpty { null }), verbo = p.verbo)
+    }
+
+    private fun daDove(p: PresoDa) = "«${pulisci(p.valore)}» viene da ${p.da}" + p.frase?.let { ": «${pulisci(it)}»" }.orEmpty()
+
+    /** Una spunta cambia un'impostazione, una scelta fra tante no. */
+    private fun impegna(l: Letto, gesto: Gesto, sul: SulGesto) = sul.pesa || gesto == Gesto.ToccaALungo || regole.impegna(l.nome) ||
+        l.ruolo == Ruolo.SPUNTA && !l.grezzo.classe.orEmpty().endsWith("RadioButton")
+
+    private fun impegno(l: Letto, dove: Lettura, chiesta: Richiesta): Richiesta {
+        val campi = dove.letti.filter { it.ruolo == Ruolo.CAMPO && it.valore != null }.joinToString("\n") { "${it.elemento.nome ?: "Un campo"}: ${it.elemento.valore}" }
+        return chiesta.copy(
+            tasto = l.elemento.nome?.takeIf { it.length <= CORTO } ?: "Va bene", testo = campi.ifEmpty { null }, aChi = chiesta.aChi ?: dove.schermo.titolo,
+            perche = "Avviare, salvare e cambiare un'impostazione vogliono il tuo sì, anche dentro un compito che hai chiesto.",
+        )
+    }
+
+    /** Una domanda sola per tutto ciò che si scrive. */
+    fun scritte(campi: List<Pair<Letto, String>>, pesi: List<Pesato>): Richiesta {
+        val note = pesi.flatMap { it.richiesta?.nota.orEmpty().lines() }.filter { it.isNotEmpty() }.distinct()
+        return Richiesta(true, if (campi.size == 1) "Scrivo in un campo" else "Scrivo in ${campi.size} campi", "Scrivi", testo = campi.joinToString("\n") { (l, t) -> "${l.elemento.nome ?: "Un campo"}: $t" }, nota = note.joinToString("\n").ifEmpty { null }, perche = "Chiedo quando scrivo una cosa letta altrove, o al posto di ciò che c'era.")
+    }
+
     /** Tornare indietro da un campo pieno butta via ciò che c'è scritto. */
     private fun indietro(dove: Lettura): Pesato {
         val perso = dove.letti.filter { it.ruolo == Ruolo.CAMPO && it.valore != null }.mapNotNull { it.elemento.valore }
