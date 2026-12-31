@@ -1760,6 +1760,7 @@
     chrome.runtime.onMessage.addListener((msg) => {
       if (!msg) return;
       if (msg.type === MSG.LETTORE_AUDIO_ASCOLTO_CAMBIATO) Ascolto.ricevi(msg.ascolto);
+      else if (msg.type === MSG.POSTA_CAMBIATA) global.SN_DASH_POSTA.carica();
       else if (msg.type === MSG.CARTE_HOME_CAMBIATE && msg.layout) {
         layout = C.normalizza(msg.layout);
         disegna();
