@@ -2,53 +2,14 @@
 // regolazioni che il main conserva per il pannello (#1433). Le tastiere si simulano: getLayoutMap finto, e gli eventi
 // col key e il code che quella tastiera produce. Le regole stanno in src/shared/tasti.js (tests/unit/tastoFisico.test.mjs).
 import { test, expect } from './fixtures/electron.mjs';
-import { EDITOR, apriDocConStrumenti, apriImpostazioni, strumentiSalvati } from './helpers/strumentiEditor.mjs';
+import { EDITOR, FR, IT, US, apriDocConStrumenti, apriImpostazioni, premi, sistema, strumentiSalvati, tastiera } from './helpers/strumentiEditor.mjs';
 
 const WC = 'word-count';
 const COMMENT = 'comment';
 
-const lettere = Object.fromEntries([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c) => [`Key${c}`, c.toLowerCase()]));
-const cifre = Object.fromEntries([...'1234567890'].map((d) => [`Digit${d}`, d]));
-const US = { ...lettere, ...cifre, Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\',
-  Semicolon: ';', Quote: '\'', Backquote: '`', Comma: ',', Period: '.', Slash: '/', IntlBackslash: '<' };
-const IT = { ...lettere, ...cifre, Minus: '\'', Equal: 'ì', BracketLeft: 'è', BracketRight: '+', Backslash: 'ù',
-  Semicolon: 'ò', Quote: 'à', Backquote: '\\', Comma: ',', Period: '.', Slash: '-', IntlBackslash: '<' };
-const FR = { ...lettere, KeyQ: 'a', KeyA: 'q', KeyW: 'z', KeyZ: 'w', KeyM: ',', Semicolon: 'm',
-  Digit1: '&', Digit2: 'é', Digit3: '"', Digit4: '\'', Digit5: '(', Digit6: '-', Digit7: 'è', Digit8: '_', Digit9: 'ç', Digit0: 'à',
-  Minus: ')', Equal: '=', BracketLeft: '^', BracketRight: '$', Backslash: '*', Quote: 'ù', Backquote: '²',
-  Comma: ';', Period: ':', Slash: '!', IntlBackslash: '<' };
-
-async function tastiera(page, layout) {
-  await page.addInitScript((voci) => {
-    const mappa = new Map(voci);
-    Object.defineProperty(navigator.keyboard, 'getLayoutMap', { configurable: true, value: async () => mappa });
-  }, Object.entries(layout));
-}
-
-// L'Editor chiede il sistema a SN_TASTI.piattaforma() e lo passa alle regole: basta cambiare quella.
-async function sistema(page, plat) {
-  await page.addInitScript((p) => {
-    let tasti;
-    Object.defineProperty(window, 'SN_TASTI', {
-      configurable: true,
-      get: () => tasti,
-      set: (v) => { tasti = v; if (v) { v.piattaforma = () => p; v.suMac = () => p === 'darwin'; } },
-    });
-  }, plat);
-}
-
 async function impostazioni(page, id) {
   await apriImpostazioni(page, id);
   await expect(page.locator('#cfgShortcut')).toBeVisible();
-}
-
-// Un tasto come lo manda quella tastiera: key e code scelti, modificatori Alt=1, Ctrl=2, Meta=4, Shift=8.
-async function premi(page, { key, code, modifiers }) {
-  const s = await page.context().newCDPSession(page);
-  try {
-    await s.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code, modifiers });
-    await s.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, modifiers });
-  } finally { await s.detach().catch(() => {}); }
 }
 
 const salvata = async (app, id) => {
@@ -77,10 +38,10 @@ for (const [nome, layout] of [['americana', US], ['italiana', IT]]) {
     await page.fill('#cfgShortcut', 'Ctrl+Shift+1');
     await page.click('#cfgSave');
     await expect(page.locator('#cfgShortcutTaken')).toContainText('«Conteggio»');
-    // Scritto col simbolo, «!» non ha un tasto suo: Filo chiede di premerlo.
+    // Scritto col simbolo che esce da quel tasto con Shift, è ancora lo stesso (#1264).
     await page.fill('#cfgShortcut', 'Ctrl+!');
     await page.click('#cfgSave');
-    await expect(page.locator('#cfgShortcutTaken')).toContainText('premi la combinazione');
+    await expect(page.locator('#cfgShortcutTaken')).toContainText('«Conteggio»');
     // Premuto, il rifiuto arriva subito.
     await page.locator('#cfgShortcut').click();
     await page.keyboard.press('Control+Shift+Digit1');
@@ -155,7 +116,7 @@ test('una scorciatoia salvata come testo si lega al tasto all\'apertura e parte 
   await tastiera(page, US);
   await apriDocConStrumenti(app, page, [WC, COMMENT], { [WC]: { shortcut: 'Ctrl+Shift+1' }, [COMMENT]: { shortcut: 'Ctrl+!' } });
   await expect.poll(() => salvata(app, WC)).toEqual({ shortcut: 'Ctrl+Shift+1', tasto: 'cs|Digit1' });
-  // «!» non ha un tasto suo: resta com'era, e le sue regolazioni lo dicono.
+  // «!» esce da un tasto già del Conteggio: resta com'era, e le sue regolazioni dicono che non parte e perché (#1264).
   expect(await salvata(app, COMMENT)).toEqual({ shortcut: 'Ctrl+!', tasto: '' });
 
   await page.click('#doc');
@@ -165,7 +126,8 @@ test('una scorciatoia salvata come testo si lega al tasto all\'apertura e parte 
 
   await impostazioni(page, 'comment');
   await expect(page.locator('#cfgShortcut')).toHaveValue('Ctrl+!');
-  await expect(page.locator('#cfgShortcutNota')).toContainText('premi la combinazione per fissarla');
+  await expect(page.locator('#cfgShortcutTaken')).toContainText('Questo tasto è di «Conteggio», quindi qui non parte');
+  await expect(page.locator('#cfgShortcutNota')).toBeHidden();
   await page.screenshot({ path: 'tests/.shots/editor-tasto-fisico-testo.png' });
 });
 

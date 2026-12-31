@@ -48,6 +48,40 @@
       if (riga && !sel.isCollapsed && SEGNO.test(riga.textContent)) sel.collapseToEnd();
     }
 
+    // Annulla (o ripete) l'ultima modifica del FOGLIO, da qualunque punto lo si chieda: true se ce n'era una. La storia di
+    // Chromium è una sola per tutta la pagina, e un passo di un altro campo (la domanda a metà nell'Aiuto, la parola
+    // cercata) si salta: quel campo riprende quello che aveva, senza accorgersene.
+    function annullaNelFoglio(cmd) {
+      const campi = [...document.querySelectorAll('input, textarea')].map((c) => [c, c.value]);
+      let delFoglio = false;
+      const zitto = (e) => { if (!docEl.contains(e.target)) e.stopImmediatePropagation(); else if (e.type === 'input') delFoglio = true; };
+      const eventi = ['input', 'focus', 'focusin', 'change'];
+      for (const t of eventi) global.addEventListener(t, zitto, true);
+      try {
+        docEl.focus({ preventScroll: true });
+        // Il tetto ferma solo un giro a vuoto.
+        for (let i = 0; i < 5000 && !delFoglio && document.queryCommandEnabled(cmd); i++) {
+          document.execCommand(cmd);
+          docEl.focus({ preventScroll: true });
+        }
+        if (delFoglio) finoInFondo(cmd);
+        for (const [c, v] of campi) if (c.value !== v) c.value = v;
+      } finally { for (const t of eventi) global.removeEventListener(t, zitto, true); }
+      if (delFoglio) mostraCursore();
+      return delFoglio;
+    }
+
+    function mostraCursore() {
+      const sel = global.getSelection();
+      if (!sel.rangeCount || !docEl.contains(sel.focusNode)) return;
+      const n = sel.focusNode;
+      const riga = n === docEl ? docEl.childNodes[Math.min(sel.focusOffset, docEl.childNodes.length - 1)] : n;
+      const el = riga && (riga.nodeType === 1 ? riga : riga.parentElement);
+      const r = sel.getRangeAt(0).getBoundingClientRect();
+      const punto = r.height ? r : el && el.getBoundingClientRect();
+      if (punto && (punto.top < 60 || punto.bottom > global.innerHeight - 20) && el !== docEl) el.scrollIntoView({ block: 'center' });
+    }
+
     // ── Il testo sta in una riga ──
     // Tolta l'ultima riga (Backspace in un titolo vuoto) o scrivendo sotto una tabella, Chromium lascia il testo sciolto
     // nel foglio: nessuna scorciatoia di riga ci lavorava.
@@ -162,7 +196,7 @@
       } finally { inCorso = false; }
     }
 
-    return { dopoInput, finoInFondo };
+    return { dopoInput, annullaNelFoglio };
   }
 
   global.SN_EDITOR_RIGHE = { crea };

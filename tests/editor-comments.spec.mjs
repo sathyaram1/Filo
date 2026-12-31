@@ -312,18 +312,19 @@ test.describe('commenti: evidenziazione persistente', () => {
     await page.screenshot({ path: 'tests/.shots/editor-comment-second.png' }).catch(() => {});
   });
 
-  // L'invito «Seleziona il testo» scade da solo: chi lo chiude prima e seleziona subito si tiene il riquadro (#650).
-  test('il riquadro del commento resta aperto quando scade l\'invito a selezionare il testo', async () => {
+  // L'invito resta finché si aspetta la selezione, e finisce da solo quando arriva: il riquadro del commento non lo
+  // chiude nessuno (#650, #1264).
+  test('l\'invito a selezionare il testo aspetta quanto serve e cede al commento', async () => {
     const page = await openTab(EDITOR);
     await setupDoc(page, '<p>una frase veloce da commentare</p>');
     await commenta(page).locator('.ed-cm-nuovo').click();
-    await expect(page.locator('#overlayBox')).toContainText('Seleziona il testo');
-    await page.locator('#overlay').click({ position: { x: 4, y: 4 } });
-    await expect(page.locator('#overlay')).toBeHidden();
+    const invito = page.locator('.ed-toast', { hasText: 'Seleziona il testo' });
+    await expect(invito).toBeVisible();
+    await page.waitForTimeout(4000);
+    await expect(invito).toBeVisible();
     await selectPhrase(page, 'frase veloce');
+    await expect(invito).toHaveCount(0);
     await page.fill('#cmText', 'scritto in fretta');
-    // Oltre i 1200 ms dell'invito: prima il suo timer chiudeva il riquadro a metà.
-    await page.waitForTimeout(1600);
     await expect(page.locator('#cmText')).toHaveValue('scritto in fretta');
     await page.click('#cmSave');
     await expect(contatore(page)).toHaveText('1');

@@ -105,6 +105,13 @@ test('le combinazioni che il sistema operativo si prende sono riconosciute', () 
   assert.equal(T.delSistema('Ctrl+Space', 'win32'), false);
   assert.equal(T.delSistema('Ctrl+Esc', 'linux'), false);
   assert.equal(T.delSistema('Ctrl+Shift+1', 'darwin'), false);
+  // Ognuna solo sul suo sistema, e vale anche per Spiega, Traduci, Salva per dopo e Aiuto (#1264).
+  for (const [accel, suo, fa] of [['Ctrl+Alt+Tab', 'win32', 'finestre aperte'], ['Cmd+`', 'darwin', 'cambia finestra'],
+    ['Cmd+Alt+D', 'darwin', 'Dock'], ['Cmd+F5', 'darwin', 'VoiceOver'], ['Ctrl+Alt+T', 'linux', 'terminale'], ['Alt+F2', 'linux', 'comandi']]) {
+    for (const p of ['win32', 'darwin', 'linux']) assert.equal(T.delSistema(accel, p), p === suo, `${accel} su ${p}`);
+    const r = T.rifiutoScorciatoiaFilo('explain-selection', accel, suo);
+    assert.match(T.testoRifiutoFilo(r, suo), new RegExp(`sistema operativo \\(.*${fa}`), accel);
+  }
 });
 
 test("l'Editor non ha un suo parser dei tasti: chiede a SN_TASTI", () => {
