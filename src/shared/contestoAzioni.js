@@ -77,7 +77,10 @@
     const linkNoti = new Set();
     const esterni = [];
     const testo = (v) => (typeof v === 'string' ? v : '');
-    const daFuori = (t, fonte) => { if (t.trim()) esterni.push({ testo: t, fonte }); };
+    // `scritto`: 'altri' quando chi l'ha scritto non può essere Filo (una pagina del web, una mail), 'forse' quando un suo
+    // comando può averlo preparato (un file, una finestra). Lo legge linkDelMittente.js per il link di chi manda un codice.
+    const daFuori = (t, fonte, scritto = '') => { if (t.trim()) esterni.push({ testo: t, fonte, ...(scritto ? { scritto } : {}) }); };
+    const delWeb = (url) => (/^https?:/i.test(testo(url)) ? 'altri' : '');
     for (const a of Array.isArray(actions) ? actions : []) {
       const type = String((a && a.type) || '').toUpperCase();
       if (type === 'RINOMINA_FILE') {
