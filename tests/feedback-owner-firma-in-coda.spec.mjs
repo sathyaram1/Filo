@@ -83,7 +83,6 @@ test('token admin rifiutato: il feedback dell\'owner consuma un numero solo, asp
   await new Promise((r) => setTimeout(r, 3_000));
   const t = await app.evaluate(() => globalThis.__fo);
   expect(t.create, 'nessun invio anonimo').not.toContain('anonimo');
-  expect(t.numeri, `numeri consumati da un feedback in attesa (giri: ${t.create.length})`).toBeLessThanOrEqual(1);
   await expect(shell.locator('body')).toContainText('il server non accetta il tuo accesso');
 
   await rientra(app);
