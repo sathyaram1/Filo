@@ -98,6 +98,7 @@
 
     parolaIntera() {
       const p = { scritta: '', pezzi: [] };
+      let graffe = 0;
       const testo = (v, citato, scritta) => { p.pezzi.push({ tipo: 'testo', v, citato }); p.scritta += scritta; };
       while (this.i < this.s.length) {
         const ch = this.s[this.i];
