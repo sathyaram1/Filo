@@ -73,6 +73,11 @@ async function ricordaVenditore(sito) {
 // sulla pagina, mai il modello; `_bersaglio` e `_scontrino` li scrive solo questo punto. Un campo di credenziali si
 // ferma qui e mostra la scheda; un acquisto oltre il tetto pure. → esito o null.
 async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed = false, perEsecuzione = {} } = {}) {
+  // Il sì vale per ciò che la SUA domanda ha mostrato: viaggia con lei (`_visto`), così una domanda più recente sullo
+  // stesso pulsante non la cambia, e non scade.
+  const visto = confirmed ? (bersagliMostrati(sender, action) || {}).clic || null : null;
+  perEsecuzione.visto = visto;
+  if (!confirmed) delete action._visto;
   delete action._bersaglio;
   delete action._scontrino;
   if (type !== 'CLICCA' && type !== 'SCRIVI_NELLA_PAGINA') return null;
