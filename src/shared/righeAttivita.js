@@ -1049,10 +1049,24 @@
   function rigaLezioneImparata(a) {
     if (!lezioneImparata(a)) return null;
     const o = a._output;
+    const testo = suo(o.imparato.text);
+    const com = { icona: 'LEZIONE_IMPARATA' };
+    // Fermato dal guardiano (#4500): la riga chiusa non ne ripete il testo, che può averlo dettato una pagina.
+    if (o.stato === 'bloccato') { const f = fraseRicordoFermo(o.mossa); return aPezzi([f[0].toUpperCase() + f.slice(1)], com); }
+    const cosi = o.mossa === 'correggi' && o.prima ? [testo, ' (prima: ', suo(o.prima), ')'] : [testo];
+    if (o.stato === 'attesa') return aPezzi(['Da controllare: ', ...(o.mossa === 'dimentica' ? ['dimenticare '] : []), ...cosi], com);
+    if (o.tolta === 'si' && o.mossa === 'correggi') return aPezzi(['Ho rimesso com\'era: ', suo(o.prima)], com);
+    if (o.tolta === 'si' && o.mossa === 'dimentica') return aPezzi(['Lo ricordo di nuovo: ', testo], com);
+    if (o.mossa === 'correggi') return aPezzi(['Ho corretto: ', ...cosi], com);
+    if (o.mossa === 'dimentica') return aPezzi(['Ho dimenticato: ', testo], com);
     // 'tardi': unita ad altro da un riordino che non ne teneva il testo; si toglie dal quaderno, che la riga apre.
-    const prima = o.tolta === 'si' ? 'Non lo ricordo più: ' : o.tolta === 'tardi' ? `${LEZIONE_UNITA}: ` : 'Ho imparato: ';
-    return aPezzi([prima, suo(o.imparato.text)], { icona: 'LEZIONE_IMPARATA' });
+    return aPezzi([o.tolta === 'si' ? 'Non lo ricordo più: ' : o.tolta === 'tardi' ? `${LEZIONE_UNITA}: ` : 'Ho imparato: ', testo], com);
   }
+  // Quello che di un ricordo fermato sa anche il modello, che lo legge al posto del testo.
+  const fraseRicordoFermo = (mossa) => (mossa === 'correggi' || mossa === 'dimentica' ? 'un ricordo non è stato cambiato' : 'un ricordo non è stato salvato');
+  // Le righe salvate prima di #4500 non hanno un nome loro.
+  const idRicordo = (o) => (o && (o.id || (o.imparato ? `${o.imparato.ts}|${o.imparato.text}` : ''))) || '';
+  const indirizzoFermato = (a) => !!(a && a._executed === false && a._output && a._output.blocked === 'guardiano');
   // Vale anche per «Mi ricorderò» del benvenuto: la riga può stare nel profilo o nelle preferenze, e non si nomina.
   const LEZIONE_UNITA = 'L\'ho già unito ad altro che so di te, si toglie dal quaderno delle memorie';
   function rigaArchivio(a) {
