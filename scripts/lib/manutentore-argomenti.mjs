@@ -129,11 +129,19 @@ export function datiSblocca(q, testo) {
   return { ...(q.compito ? { compito: q.compito } : { numero: q.numero }), ...(testo ? { testo } : {}) };
 }
 
-/** `indicazione togli I-3` toglie; ogni altra cosa è il testo di un'indicazione. PURA. */
+/**
+ * `indicazione togli I-3` toglie; ogni altra cosa è il testo di un'indicazione. `--owner` è un'opzione (`owner: true`)
+ * prima o dopo il testo; in mezzo è una parola sua. PURA.
+ */
 export function richiestaIndicazione(args) {
-  const parole = senzaOpzioni(args);
-  if (parole[0] === 'togli' && parole.length === 2 && /^I-\d{1,6}$/i.test(parole[1])) return { togli: parole[1].toUpperCase() };
-  return { testo: parole.join(' ').trim() };
+  const parole = paroleDelTesto(args);
+  const inTesta = parole[0] === '--owner';
+  if (inTesta) parole.shift();
+  const inFondo = parole[parole.length - 1] === '--owner';
+  if (inFondo) parole.pop();
+  const canale = inTesta || inFondo ? { owner: true } : {};
+  if (parole[0] === 'togli' && parole.length === 2 && /^I-\d{1,6}$/i.test(parole[1])) return { togli: parole[1].toUpperCase(), ...canale };
+  return { testo: parole.join(' ').trim(), ...canale };
 }
 
 const CAMPI_BILANCI = Object.freeze({ '--cap3': 'cap3', '--cap2': 'cap2', '--cap1': 'cap1', '--tetto': 'tettoVerifiche' });
