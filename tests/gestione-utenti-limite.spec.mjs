@@ -149,6 +149,7 @@ test.beforeEach(() => {
   applicate = 0;
   limitiChiesti.length = 0;
   limitePersonale = null;
+  rispostaLimite = null;
   limiti = null;
 });
 
