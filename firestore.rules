@@ -1299,7 +1299,8 @@ service cloud.firestore {
           && m.values().join('#').size() <= tetto && m.values().join('#').matches('^([0-9]{1,9}(#[0-9]{1,9})*)?$');
       }
       function contatoriSicurezza(d) {
-        return d.keys().hasOnly(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', 'sito_verdetto', 'sito_approfondito', 'avviso_scelta', 'pagina_delicata', 'segreto_oscurato', 'uscita_fermata', 'tetto_toccato'])
+        // `guardiano` manca nelle copie nate prima di #4500: ammesso, non richiesto.
+        return d.keys().hasOnly(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', 'sito_verdetto', 'sito_approfondito', 'avviso_scelta', 'pagina_delicata', 'segreto_oscurato', 'uscita_fermata', 'tetto_toccato', 'guardiano'])
           && d.keys().hasAll(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', 'sito_verdetto', 'sito_approfondito', 'avviso_scelta', 'pagina_delicata', 'segreto_oscurato', 'uscita_fermata', 'tetto_toccato'])
           && d.v == 1
           && d.pseudonimo is string && d.pseudonimo.matches('^[0-9a-f]{20}$')
