@@ -254,7 +254,7 @@
   // Lanciano un comando del progetto o già installato, senza scaricare: contano le loro parole come da sole.
   const LANCIA_DA_QUI = Object.freeze({ yarn: ['exec', 'node'], pnpm: ['exec'], bun: ['run'], deno: ['run'], go: ['run'], uv: ['run'], poetry: ['run'], pipenv: ['run'], pdm: ['run'], pipx: ['runpip'] });
   function lanciaDaQui(parole) {
-    const prog = String(parole[0] || '').toLowerCase().replace(/\.(?:exe|cmd|bat|ps1)$/, '');
+    const prog = P.nomeProgramma(parole[0]);
     const sub = LANCIA_DA_QUI[prog];
     if (!sub) return null;
     let i = 1;
