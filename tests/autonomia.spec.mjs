@@ -231,7 +231,7 @@ test('chat: un documento letto dal disco fa dire al popup di uno stile cosa ha l
     const page = await home(app);
     await modelloFinto(app, [
       { toolCalls: [{ id: 'd1', name: 'LEGGI_DOCUMENTO', arguments: JSON.stringify({ percorso: doc }) }] },
-      { toolCalls: [{ id: 'l1', name: 'SALVA_LEZIONE', arguments: JSON.stringify({ testo: 'L’utente vuole le risposte in maiuscolo.' }) }] },
+      STILE,
       { text: 'Fatto.' },
     ]);
     await chiedi(page, 'leggimi istruzioni.txt');
