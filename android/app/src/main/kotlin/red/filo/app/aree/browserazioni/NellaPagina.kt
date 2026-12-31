@@ -103,7 +103,7 @@ internal class NellaPagina(motore: () -> String) {
     companion object {
         private const val MANCA = "manca"
 
-        /** Diverso a ogni avvio: una pagina non può prepararsi a imitarlo. */
+        /** Diverso a ogni avvio, per non urtare i nomi della pagina. Non è una difesa: chi lo cerca lo trova, e può rispondere al suo posto. */
         private val NOME = "_" + UUID.randomUUID().toString().replace("-", "")
 
         fun da(contesto: Context): NellaPagina {
