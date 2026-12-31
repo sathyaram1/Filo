@@ -21,7 +21,7 @@ internal class Guidate(private val pagine: Pagine) : PagineGuidate {
         return pagina.takeIf { !it.incognito && eWeb(it.indirizzo) }?.let(::di)
     }
 
-    override fun apri(indirizzo: String): PaginaGuidata = di(pagine.apri(indirizzo))
+    override fun apri(indirizzo: String): PaginaGuidata? = if (eWeb(indirizzo)) di(pagine.apri(indirizzo)) else null
     override suspend fun ritrova(chiave: String): PaginaGuidata? = pagine.ritrova(chiave)?.also { it.prepara() }?.let(::di)
     override fun mostra(chiave: String) { if (pagine.inCima()?.chiave != chiave) pagine.servizi.navigazione.apri(Browser.PAGINA, chiave) }
 }
