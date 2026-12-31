@@ -102,6 +102,19 @@ test('ogni marchio di brands.js sta nell\'elenco dei servizi', () => {
   assert.deepEqual(BRANDS.map((b) => b.token).filter((t) => !SERVIZI.has(t)), []);
 });
 
+// #1589.6, D-556 — il documento sulla privacy lo promette con gli stessi esempi: se la regola cambia, cambia anche lui.
+test('il documento sulla privacy dice quali codici con la maiuscola restano nascosti, ed è quello che succede', async () => {
+  const doc = readFileSync(new URL('../../transparency/privacy-completa.md', import.meta.url), 'utf8');
+  const frase = /Con l'iniziale maiuscola il nome dopo «codice»[\s\S]*?e lo trovi sulla pagina\./.exec(doc);
+  assert.ok(frase, 'il documento non dice cosa succede a un codice con la maiuscola');
+  const [restano, spariscono] = frase[0].split('Con ogni altro nome sparisce');
+  const esempi = (t) => [...t.matchAll(/«([^»]+)»/g)].map((m) => m[1]).filter((e) => e !== 'codice').map((e) => `${e}: 482913`);
+  assert.equal(esempi(restano).length, 2);
+  assert.equal(esempi(spariscono).length, 2);
+  assert.deepEqual(await manda(esempi(restano)), esempi(restano));
+  for (const t of await manda([...esempi(spariscono), 'Codice Zorblax: 482913', 'Codice Zorblax: n. 482913'])) assert.ok(t.endsWith(S), t);
+});
+
 test('se il thread non risponde vale la stessa risposta, letta nel processo', async () => {
   const m = [{ role: 'user', content: 'Ticket Code: 48291\nLesson code: 739204\nSignal code: 482913' }];
   const fuori = await Isolato.oscuraTutto(m, { thread: async () => null });
