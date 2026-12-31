@@ -454,7 +454,7 @@ async function azioneTrascriviMedia(action, { sender, schedeViste, assistente, s
 async function azioneRitagliaVideo(action, { sender, schedeViste, assistente }) {
   // Un file del computer arriva giudicato da preparaRitagliaVideo; quello di una scheda per numero lo giudica clipVideo.
   const locale = typeof action._fileDelComputer === 'string' && action._fileDelComputer ? action._fileDelComputer : '';
-  const { url, esito } = locale ? { url: locale } : await indirizzoDelMedia(action, sender, schedeViste);
+  const { url, schede = [], esito } = locale ? { url: locale } : await indirizzoDelMedia(action, sender, schedeViste);
   if (esito) return esito;
   if (assistente && url && globalThis.SN_URL_NAV.fileDiQuestoComputer(url)) {
     return fermoDellAssistente(url, { errore: 'clip', frase: 'Dall\'assistente di una pagina i file del computer non si toccano: chiedilo nella chat di Filo.' });
