@@ -977,23 +977,28 @@ test('H — l\'azione confermata lascia la sua riga, e il bottone diventa una ri
   const page = await newtabPage(app);
   await expect(page.locator('#input')).toBeVisible();
   await configureModel(app);
-  // Da Conservativo una lezione chiede l'OK: è l'azione confermata nel popup che non è un'impostazione.
-  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'conservativo' } }); });
+  // Da Conservativo togliere più sveglie chiede l'OK: è l'azione confermata nel popup che non è un'impostazione.
+  await app.evaluate(async () => {
+    await globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'conservativo' } });
+    await globalThis.SN_FILO_MEMORY.addAlarm({ label: 'palestra', time: '18:30' });
+    await globalThis.SN_FILO_MEMORY.addAlarm({ label: 'lavoro', time: '07:15' });
+  });
 
   await fakeProvider(app, [
-    { text: 'Me lo ricordo, se mi dici di sì.', toolCalls: [{ id: 'h1', name: 'SALVA_LEZIONE', arguments: JSON.stringify({ testo: 'L\'utente non beve caffè' }) }] },
-    { text: 'Me lo ricordo, se mi dici di sì.' },
+    { text: 'Le tolgo, se mi dici di sì.', toolCalls: [{ id: 'h1', name: 'CANCELLA_SVEGLIA', arguments: JSON.stringify({ tutte: true }) }] },
+    { text: 'Le tolgo, se mi dici di sì.' },
     { text: '' },
   ], '__fakeH');
 
-  await page.locator('#input').fill('ricordati che non bevo caffè');
+  await page.locator('#input').fill('togli tutte le sveglie');
   await page.locator('#sendBtn').click();
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'Me lo ricordo' })).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Le tolgo' })).toBeVisible({ timeout: 10_000 });
   const btn = page.locator('.dash-bubble-actions .dash-action-btn').first();
   await expect(btn).toBeVisible();
-  // Il popup si apre da solo: l'utente legge e conferma.
+  await btn.click();
   await clickConfirm(page, 'ok', { timeout: 10_000 });
   await ripresaChiusa(app, page, '__fakeH', 3);
+  expect(await app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.listTimers()).length)).toBe(0);
 
   // Il diario lo dice in cima e nella riga: prima restava «Conferma chiesta»
   // sotto un titolo «Come ha lavorato».
