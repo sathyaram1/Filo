@@ -127,8 +127,7 @@ export function messageForBump(reply) {
       if (r.dovuta) return `[release-bump] la minor del canale stabile è dovuta (settimana del ${r.lunedi}).`;
       return `[release-bump] la minor del canale stabile non è dovuta adesso: ${MOTIVI_MINOR[r.motivo] || r.motivo || 'senza motivo'}.`;
     case 'not_due':
-      return `[release-bump] la minor non è dovuta adesso: ${MOTIVI_MINOR[r.reason] || r.reason}. Nessun numero consumato.`
-        + `${r.detail ? `\n  ${r.detail}` : ''}`;
+      return `[release-bump] la minor non è dovuta adesso: ${MOTIVI_MINOR[r.reason] || r.reason}. Nessun numero consumato.`;
     case 'throttled':
       return `[release-bump] RIFIUTATO dal freno del server (${r.reason}): nessun numero consumato.\n`
         + '  È voluto: un aumento a raffica brucia numeri di versione. Riprova al prossimo giro.';
