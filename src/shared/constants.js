@@ -1960,6 +1960,7 @@
     oreControlloAggiornamenti,
     CTRL_TAB_MODI,
     CTRL_TAB_LIMITI,
+    POSTA_LIMITI,
     ctrlTab,
     FILO_PARLA_DOWNLOAD_MIN,
     minutiFraDownload,
