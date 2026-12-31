@@ -394,6 +394,19 @@
       css: '--sn-fumetto-ritardo',
       default: '350ms',
     },
+    // Il lettore dei video (#3491): scuro e caldo in tutti e due i temi, perché attorno a un'immagine il chiaro abbaglia.
+    'lettore.sfondo': {
+      label: 'Sfondo del lettore dei video',
+      type: 'color',
+      css: '--sn-lettore-sfondo',
+      default: '#16120e',
+    },
+    'lettore.testo': {
+      label: 'Icone e testo del lettore dei video',
+      type: 'color',
+      css: '--sn-lettore-testo',
+      default: '#f1e7d6',
+    },
     // Le parole spiegate al passaggio (#2388, src/shared/spiegazioni.js): senza override il colore resta l'accento.
     'spiega.colore': {
       label: 'Colore della parola spiegata quando ci passi sopra',
@@ -652,6 +665,7 @@
     ['text', 'background'],
     ['button.fg', 'button.bg'],
     ['fumetto.testo', 'fumetto.sfondo'],
+    ['lettore.testo', 'lettore.sfondo'],
   ];
 
   // Vero se l'override rende illeggibile una coppia testo/sfondo. Calcolato sul valore

@@ -1297,6 +1297,7 @@ function observationsForPrompt(tutte) {
   return [
     commandOutputsForPrompt(actions), capabilityDetailsForPrompt(actions), impostazioniLetteForPrompt(actions), memoriaLettaForPrompt(actions), webSearchResultsForPrompt(actions),
     pageReadsForPrompt(actions), pagineAgiteForPrompt(actions), require('./trascrizioniPerModello').esitiPerModello(actions, tagliaInteri), require('./clipVideo').esitiPerModello(actions),
+    require('./lettoreVideo').esitiPerModello(actions),
     fileReadsForPrompt(actions), documentReadsForPrompt(actions), documentSearchesForPrompt(actions), salvateTrovateForPrompt(actions),
     schedeChiuseForPrompt(actions), immaginiForPrompt(actions),
     vediSchermoForPrompt(actions), lettureDelComputerForPrompt(actions),

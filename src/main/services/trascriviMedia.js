@@ -63,6 +63,9 @@ function prepara(msg, sender) {
     if (byte.length) voce = { byte };
   } else if (/^https?:\/\//i.test(String(m.url || '').trim()) && sender && sender.wc) {
     voce = { url: String(m.url).trim(), politiche: require('./handlers/misc').politicheDi(m), sender };
+  } else if (m.url && sender && sender.wc) {
+    const file = require('./lettoreVideo').fileDellaScheda(sender);
+    if (file) voce = { file, sender };
   } else if (m.streaming === true && sender && sender.wc) {
     const url = require('./salvaVideoStreaming').indirizzoPerScheda(sender, m.indirizzo);
     if (url) voce = { streaming: url, sender };
@@ -86,6 +89,36 @@ function scarico(avanza) {
     ultimo = Date.now();
     avanza({ fase: 'scarico', ricevuti, totale: totale || 0 });
   };
+}
+
+// Un video del computer: si legge dov'è. Di uno pesante, o in un formato che Chromium non legge, si prende solo l'audio.
+// Torna sempre i byte, mai { file }: quello conDecodificatore lo cancella, e qui è l'originale dell'utente.
+const LETTI_DA_CHROMIUM = /\.(mp4|m4v|mov|webm|ogv)$/i;
+async function byteDelFile(file, { signal = null, avanza = () => {} } = {}) {
+  try {
+    const { size } = await fs.promises.stat(file);
+    const voce = size > T.MAX_BYTE_PAGINA ||!LETTI_DA_CHROMIUM.test(file) ? await require('./lettoreVideo').soloLaVoce(file, { signal, avanza }) : null;
+    seFermata(signal);
+    if (voce) return voce;
+    if (size > T.MAX_BYTE_PAGINA) throw T.troppoGrande(size, T.MAX_BYTE_PAGINA);
+    return await fs.promises.readFile(file);
+  } catch (e) {
+    seFermata(signal);
+    if (e && e.code === 'MEDIA_TROPPO') throw e;
+    throw errore('MEDIA_ILLEGGIBILE', 'Il file del video non si apre più: forse è stato spostato o cancellato.');
+  }
+}
+
+// Dalla chat si legge solo il video aperto in una scheda (come una pagina del computer, #1905.3): aprirne uno che l'utente
+// non ha nominato chiede già il suo OK. → { byte, da } o { esito }.
+async function delVideoAperto(url, schede, signal, avanza) {
+  const FD = require('./fileDelComputer');
+  const percorso = FD.percorsoDi(url) || '';
+  if (!globalThis.SN_LETTORE_VIDEO.eVideo(percorso) || !require('./pageRead').trovaScheda(url, (schede || []).filter((x) => x && x.file))) {
+    return { esito: { errore: 'file', frase: 'Un file del computer si trascrive solo se è un video aperto in una scheda.', alternativa: 'Se è un video, aprilo con scheda(apri) e richiedi la trascrizione.' } };
+  }
+  await require('./chiamateModello').controllaTrascrizione();
+  return { byte: await byteDelFile(percorso, { signal, avanza }), da: 'scheda' };
 }
 
 // Scaricato come «Salva audio come» (sessione della scheda, Referer ridotto), su un file temporaneo e col tetto.
@@ -320,7 +353,7 @@ async function inStreaming({ payload, origin, signal, onDelta, onMeta }) {
     const avanza = (a) => meta({ avanzamento: a });
     const preso = voce.byte || (voce.streaming
       ? await audioDalloStreaming(voce.streaming, { wc, signal, avanza })
-      : await byteDallaScheda(voce, signal, avanza));
+      : voce.file ? await byteDelFile(voce.file, { signal, avanza }) : await byteDallaScheda(voce, signal, avanza));
     avanza({ fase: 'leggo' });
     const fine = await conDecodificatore(preso, async (audio) => {
       let primo = true;
@@ -510,6 +543,7 @@ const VOCALE_MANCANTE = (quale, totale) => ({
 // `sorgenteNota`: il media già trascritto di questa scheda; se è ancora lui, non si riscarica.
 async function byteDellIndirizzo(url, schede, analizza, { quale = 0, sorgenteNota = '', signal = null, avanza = undefined } = {}) {
   const PageRead = require('./pageRead');
+  if (globalThis.SN_URL_NAV?.fileDiQuestoComputer?.(url)) return delVideoAperto(url, schede, signal, avanza);
   const fermo = (u) => { const p = PageRead.pericoloso(u, analizza); return p ? { esito: PERICOLOSO(u, p) } : null; };
   const subito = fermo(url);
   if (subito) return subito;

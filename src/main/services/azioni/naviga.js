@@ -259,6 +259,20 @@ async function azionePausaAudio(action, { sender, schedeViste }) {
   return { executed: true, kept: true, output: { titolo: fermate.join(', '), fermate: fermate.length } };
 }
 
+// #3491 — il lettore video della finestra, a parole: gli stessi comandi delle sue icone.
+async function azioneComandaVideo(action, { sender }) {
+  const no = (error) => ({ executed: false, kept: true, output: { error } });
+  const Lettore = require('../lettoreVideo');
+  const win = winOf(sender);
+  const a = win && Lettore.delLaFinestra(win);
+  if (!a) return no('nessun video aperto nel lettore di Filo in questa finestra: un file del computer o un link a un file video si apre con scheda(apri)');
+  const c = globalThis.SN_LETTORE_VIDEO.comando(action);
+  if (!c.ok) return no(c.frase);
+  const r = await Lettore.comanda(a, c.comando);
+  if (!r.ok) return no(r.frase || 'il lettore non ci è riuscito');
+  return { executed: true, kept: true, output: Lettore.perLaChat(c.comando, r) };
+}
+
 async function azioneMostraScheda(action, { sender, schedeViste }) {
   const tm = winOf(sender)?._filoTabs;
   if (!tm) return { executed: false, kept: true, output: { error: 'nessuna finestra con schede' } };
@@ -395,13 +409,18 @@ async function indirizzoDelMedia(action, sender, schedeViste) {
     if (!t) return { esito: { executed: false, kept: true, output: { errore: 'scheda', frase: `Nell'elenco delle schede non c'è la numero ${numero}.` } } };
     url = t.url || '';
   }
-  if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = PageRead.normalizzaUrl(url).url || url;
+  const file = globalThis.SN_URL_NAV.fileDiQuestoComputer(url);
+  if (file) url = file;
+  else if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = PageRead.normalizzaUrl(url).url || url;
   return { url };
 }
 
-async function azioneTrascriviMedia(action, { sender, schedeViste, segnale = null, avanzamento = null }) {
+async function azioneTrascriviMedia(action, { sender, schedeViste, assistente, segnale = null, avanzamento = null }) {
   const { url, esito } = await indirizzoDelMedia(action, sender, schedeViste);
   if (esito) return esito;
+  if (assistente && globalThis.SN_URL_NAV.fileDiQuestoComputer(url)) {
+    return fermoDellAssistente(url, { errore: 'file', frase: 'Dall\'assistente di una pagina i file del computer non si toccano: chiedilo nella chat di Filo.' });
+  }
   const da = Number(action.da ?? action.offset ?? 0) || 0;
   const incognito = !!winOf(sender)?._filoTabs?.incognito;
   return require('../trascriviMedia').perLaChat({
@@ -900,6 +919,7 @@ module.exports = {
   LEGGI_PAGINA: azioneLeggiPagina,
   TRASCRIVI_MEDIA: azioneTrascriviMedia,
   RITAGLIA_VIDEO: azioneRitagliaVideo,
+  COMANDA_VIDEO: azioneComandaVideo,
   PULISCI_TAB: azionePulisciTab,
   TIENI_APERTA: azioneTieniAperta,
   NON_TENERE_APERTA: azioneNonTenereAperta,
