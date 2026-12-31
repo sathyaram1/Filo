@@ -65,7 +65,7 @@
     `(?:carica|load|charger|cargar|carregar) (?:altr[aeio]|di piu|ancora|more|plus|mas|mais)${CON_COSA}|mehr (?:anzeigen|laden)|weiterlesen`,
     `(?:apri|open|toggle|offnen|ouvrir|abrir) ${UN}(?:menu|mappa|filtri|calendario|dettagli|galleria|navigazione|map|filters|calendar|details|gallery|navigation)(?: di navigazione| principale| menu)?`,
     `(?:verifica|controlla) (?:la )?disponibilita|check availability`,
-    `(?:aumenta|diminuisci|increase|decrease) ${UN}(?:(?:numero|number) (?:di |of )?)?${QUANTI}`, `\\d+\\+? ${QUANTI}`,
+    `(?:aumenta|diminuisci|increase|decrease) ${UN}(?:(?:numero|number) (?:di |of )?)?${QUANTI}`, `\\d+\\+? ${QUANTI}`, `${SI_SCEGLIE}${CON_COSA}`,
     `(?:ore |alle )?${ORARIO}(?: ?(?:am|pm)| disponibile| \\d+ (?:posti|tavoli))?`, '(?:eu |it )?(?:x{0,3}s|m|x{0,4}l)',
     `\\d{1,2}${STATO}+`, `${SCEGLI}${SETTIMANA}\\.?,? ?\\d{1,2}(?: ${MESE}\\.?)?(?: \\d{4})?${LIBERO}`, `${SCEGLI}\\d{1,2} ${MESE}\\.?(?: \\d{4})?${LIBERO}`,
     // «Set» in inglese è «imposta».
