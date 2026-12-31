@@ -1,6 +1,5 @@
 package red.filo.app.comune.contratti
 
-import java.io.File
 import kotlinx.coroutines.flow.StateFlow
 
 /**
