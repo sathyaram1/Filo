@@ -34,57 +34,8 @@ private const val PROVA = "red.filo.prova"
 
 /** Le altre app vere: accendi, leggi, scrivi, conferma, ferma, su quella di `android/prova`. Il dito è quello di `input tap`. */
 @RunWith(AndroidJUnit4::class)
-class ManiSulTelefonoTest {
-    private val app = ApplicationProvider.getApplicationContext<Application>()
-    private val servizi = app.servizi
-
-    /** Senza, le prove spengono ogni altro servizio di accessibilità, e quello che si prova è uno. */
-    private val dita: UiAutomation = InstrumentationRegistry.getInstrumentation().getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
-    private val servizio = ComponentName(app.packageName, ServizioMani::class.java.name).flattenToString()
+class ManiSulTelefonoTest : ConLeMani() {
     private val ambito = CoroutineScope(Dispatchers.Default + Job())
-    private val motore get() = Mani.collegato.value!!
-
-    private fun shell(comando: String): String = ParcelFileDescriptor.AutoCloseInputStream(dita.executeShellCommand(comando)).bufferedReader().use { it.readText() }
-
-    private fun finche(cosa: String, millis: Long = 20_000, vero: () -> Boolean) {
-        val fine = SystemClock.uptimeMillis() + millis
-        while (!vero()) {
-            if (SystemClock.uptimeMillis() > fine) {
-                val davanti = runCatching { dita.windows.map { f -> "${f.title} ${Rect().also(f::getBoundsInScreen)}: ${f.root?.let(::testi)}" } }.getOrNull()
-                val diario = shell("logcat -d -t 400").lines().filter { "AndroidRuntime" in it || "ServizioMani" in it || "StrisciaSopra" in it }.takeLast(12)
-                fail("mai successo: $cosa | stato: ${Mani.collegato.value?.stato?.value} | passi: ${Mani.collegato.value?.passi?.value} | davanti: $davanti | $diario".replace("\n", " ¶ "))
-            }
-            Thread.sleep(50)
-        }
-    }
-
-    private fun testi(n: AccessibilityNodeInfo): List<String> = listOfNotNull(n.text?.toString()) + (0 until n.childCount).mapNotNull(n::getChild).flatMap(::testi)
-    private fun nodo(testo: String): AccessibilityNodeInfo? = dita.windows.firstNotNullOfOrNull { f -> f.root?.let { cerca(it) { n -> n.text?.toString() == testo } } }
-    private fun cerca(n: AccessibilityNodeInfo, quale: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? =
-        if (quale(n)) n else (0 until n.childCount).firstNotNullOfOrNull { i -> n.getChild(i)?.let { cerca(it, quale) } }
-
-    /** Il dito di una persona: lo manda il sistema, non un'azione di accessibilità. */
-    private fun tocca(testo: String) {
-        // Una risposta nasce grigia, contro i tocchi troppo svelti: lo dice il tasto, non la scritta che ci sta dentro.
-        finche("si può toccare «$testo»") { nodo(testo)?.let { n -> generateSequence(n) { it.parent }.all { it.isEnabled } } == true }
-        // Se copre l'elemento la striscia passa in basso: un dito vero arriva quando è già ferma.
-        var dove = Rect()
-        finche("«$testo» sta fermo") {
-            val prima = Rect(dove)
-            Thread.sleep(400)
-            dove = Rect().also { nodo(testo)?.getBoundsInScreen(it) }
-            !dove.isEmpty && dove == prima
-        }
-        shell("input tap ${dove.centerX()} ${dove.centerY()}")
-    }
-
-    /** Cosa è successo davvero nell'app finta. */
-    private fun successo() = dita.windows.firstNotNullOfOrNull { f -> f.root?.takeIf { it.packageName == PROVA }?.let { cerca(it) { n -> n.viewIdResourceName == "$PROVA:id/esito" } } }?.text?.toString()
-
-    private fun apri(schermata: String) {
-        shell("am start -W -n $PROVA/.AttivitaDiProva --es schermata $schermata")
-        finche("l'app finta davanti") { dita.rootInActiveWindow?.packageName == PROVA }
-    }
 
     private fun <T : Any> compito(guida: suspend Compito.() -> T): Deferred<T?> = ambito.async { motore.compito("Prova", guida = guida) }
     private fun <T> Deferred<T>.esito(): T {
