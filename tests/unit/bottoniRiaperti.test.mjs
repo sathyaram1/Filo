@@ -285,7 +285,7 @@ test('sentinella: il no al bottone e il no al pannello si scrivono da una strada
 
 // #1685.2 — in diretta il no lascia il bottone da premere: riaperta, la chat lo ridà accanto alla riga del no.
 const comando = (id) => ({
-  type: 'ESEGUI_COMANDO', comando: 'mkdir otto', _executed: false,
+  type: 'ESEGUI_COMANDO', comando: 'mkdir otto', _cwd: '~/Documenti', _executed: false,
   _confirm: { ...(id ? { id } : {}), level: 2, text: 'Creo la cartella otto' },
 });
 test('dopo un no la chat riaperta ridà il bottone con la stessa conferma, e resta un no', () => {
