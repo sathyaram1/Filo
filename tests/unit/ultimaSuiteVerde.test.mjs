@@ -347,8 +347,8 @@ else { process.stderr.write('percorso non previsto ' + p); process.exit(1); }
       const corsaDi = (s, conclusion, ore) => ({ id: ore * 10, head_sha: s, conclusion, status: 'completed', event: 'push',
         head_branch: 'main', created_at: oreFa(ore + 1), updated_at: oreFa(ore), html_url: `https://github.com/o/r/actions/runs/${ore}` });
       writeFileSync(join(tmp, 'stato.json'), JSON.stringify({
-        pubblicata: oreFa(oreVersione), runs: [corsaDi(sha[2], 'failure', 0.5), corsaDi(sha[1], 'success', oreVerde)],
-        senzaWindows: senzaWindows ? [oreVerde * 10] : [], zavorra,
+        pubblicata: oreFa(oreVersione), runs: [corsaDi(sha[2], 'failure', 0.5), corsaDi(sha[1], 'success', oreVerde), corsaDi(sha[0], 'success', oreVersione)],
+        senzaWindows: senzaWindows ? [oreVerde * 10] : [], zavorra, illeggibili,
       }));
       const env = {
         ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, FAKE_GH_STATO: join(tmp, 'stato.json'),
