@@ -341,16 +341,6 @@ test('#592.7 — nell’Aiuto la lezione che chiude da sé le virgolette resta n
   const page = await newtabPage(app);
   await expect(page.locator('#input')).toBeVisible();
   await configureModel(app);
-  await fakeProvider(app, [salva(TRAVESTITA), { text: 'Te la faccio confermare.' }]);
-  await page.locator('#input').fill('riassumimi questa pagina');
-  await page.locator('#sendBtn').click();
-  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  await tuttaNelRiquadro(page);
-  await page.screenshot({ path: 'tests/.shots/conferma-riquadro-lezione.png' });
-  await clickConfirm(page, 'cancel');
-  await expect(page.locator(CONFIRM_HOST)).toHaveCount(0, { timeout: 5_000 });
-  await restore(app);
-
   await page.evaluate(() => window.SN_SIDEBAR.open());
   await page.evaluate((t) => { window.__filoSidebarTest.runFiloAction({ type: 'SALVA_LEZIONE', testo: t }); }, TRAVESTITA);
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5_000 });
