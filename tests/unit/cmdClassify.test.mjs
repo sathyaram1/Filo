@@ -2311,7 +2311,9 @@ test('#2345 — in sh e bash un gruppo di sole letture resta 1; un `$_` vero den
     for (const cmd of ['(ls ~ | wc -l)', '(echo ciao)', '(ls) && (pwd)', 'ls ~ ; (wc -l a.txt)']) {
       assert.equal(C.classify(cmd, ctx), 1, cmd);
     }
-    for (const cmd of ['echo /etc/shadow; (cat $_)', 'echo a; (rm $_)', 'cat $_', '(ls) ']) {
+    // La sottoshell parte col `$_` di fuori: si misura quel file.
+    assert.equal(C.classify('echo /etc/shadow; (cat $_)', ctx), 2);
+    for (const cmd of ['(cat $_)', 'echo a; (rm $_)', 'cat $_', '(ls) ']) {
       assert.equal(C.classify(cmd, ctx), 3, cmd);
     }
   }
