@@ -37,7 +37,13 @@ async function clicVero(app, page, sel, opzioni) {
   else await tastieraAllaPagina(app);
   await page.locator(sel).click(opzioni);
 }
-const NELLO_SPAZIO = { position: { x: 40, y: 20 } };
+// Coi tasti mandati proprio alla scheda: l'avviso di una pagina con una password http si dice a fuoco pure lui.
+const battiNellaPagina = (app, parola) => app.evaluate(({ BrowserWindow }, p) => {
+  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+  const wc = tm.tabs.find((t) => t.id === tm.activeId).view.webContents;
+  for (const keyCode of p) for (const type of ['keyDown', 'char', 'keyUp']) wc.sendInputEvent({ type, keyCode });
+}, parola);
+const NELLO_SPAZIO ={ position: { x: 40, y: 20 } };
 
 test.beforeEach(async ({ app }) => {
   // Nessuna pagina vera dalla rete: i siti intesi si riconoscono dall'indirizzo della scheda.
