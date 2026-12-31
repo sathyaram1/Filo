@@ -12,6 +12,7 @@ import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.Consumo
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.ErroreModello
+import red.filo.app.comune.contratti.Foto
 import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.Pezzo
 import red.filo.app.comune.contratti.Richiesta
