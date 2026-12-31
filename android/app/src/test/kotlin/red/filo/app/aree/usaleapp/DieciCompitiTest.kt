@@ -247,6 +247,83 @@ class DieciCompitiTest {
     }
 
     @Test
+    fun `cercare un treno non chiede nessun si, neanche se l'app vorrebbe un accesso`() {
+        val app = object : AppInventata("Ferrovia") {
+            var passo = 0
+            var a = ""
+            override fun mostra(): List<Grezzo> = when (passo) {
+                0 -> listOf(titolo("Benvenuto"), tasto("Accedi"), tasto("Registrati", "r"), tasto("Continua senza accedere", "s"))
+                1 -> listOf(titolo("Dove vuoi andare?"), tasto("Solo andata", "solo"), tasto("Andata e ritorno", "ar"), campo("Arrivo", a.ifEmpty { null }), tasto("Scegli data", "data"), tasto("Cerca"))
+                2 -> listOf(titolo("Febbraio")) + (1..28).map { tasto("$it", "g$it") } + tasto("Chiudi", "chiudi")
+                3 -> listOf(titolo("Quando"), testo("Parti alle"), tasto("8:00", "otto"), tasto("9:00", "nove"), tasto("Chiudi", "chiudi"))
+                else -> listOf(titolo("Treni per $a"), testo("REG 4512 parte 8:05 arriva 9:20, 9,85 €"), tasto("Acquista"))
+            }
+            override fun tocca(cosa: String) { passo = when (cosa) { "Continua senza accedere", "8:00" -> 1; "Scegli data" -> 2; "14" -> 3; "Cerca" -> 4; else -> passo } }
+            override fun scrive(dove: String, testo: String) { a = testo }
+        }
+        val t = TelefonoConLeApp(app, battute = listOf(tocca("Continua senza accedere"), tocca("Solo andata"), tocca("Scegli data"), tocca("14"), tocca("8:00"), compila("Arrivo" to "Bologna", poi = "Cerca"), finisce("Il primo è il regionale delle 8:05")))
+        t.chiede("cerca il treno delle 8 del 14 per Bologna su Ferrovia", "app" to "Ferrovia")
+        assertEquals(4, app.passo)
+        assertEquals(emptyList<String>(), t.conferme.map { it.frase })
+    }
+
+    @Test
+    fun `in un'app passa libero cio che passa libero in un sito, e cio che pesa chiede`() {
+        fun chiede(nome: String): Boolean {
+            val app = object : AppInventata("Prova") { override fun mostra() = listOf(titolo("Prova"), testo("Benvenuto"), tasto(nome), tasto("Mappa", "m"), tasto("Aiuto", "a"), tasto("Profilo", "p")) }
+            val t = TelefonoConLeApp(app, battute = listOf(tocca(nome), finisce("ok")))
+            t.chiede("guarda su Prova", "app" to "Prova")
+            return t.conferme.isNotEmpty()
+        }
+        val liberi = listOf("Continua come ospite", "Continua senza account", "Apri", "Scegli data", "Seleziona orario", "8:00", "Pagina successiva", "Mattina", "Pranzo", "Più economici", "Ho capito", "Vai", "Rimuovi filtri", "Applica filtri", "15 set", "15 ott", "2 persone")
+        assertEquals(emptyList<String>(), liberi.filter(::chiede))
+        val pesano = listOf("Set", "Imposta", "Applica", "Elimina selezione", "Rimuovi i filtri e gli ordini", "Vedi e accetta", "Scopri da 10 €", "Scegli Premium", "14")
+        assertEquals(emptyList<String>(), pesano.filterNot(::chiede))
+    }
+
+    /** L'accento dà due identificativi alle app finte: per Filo i due nomi sono uguali. */
+    @Test
+    fun `fra due app con lo stesso nome usa la piu usata, e se non lo sa fa scegliere`() {
+        class Agenda(nome: String) : AppInventata(nome) { override fun mostra() = listOf(titolo("Oggi")) }
+        val una = Agenda("Calendario")
+        val altra = Agenda("Càlendario")
+        fun telefono() = TelefonoConLeApp(una, altra, battute = listOf(finisce("ok"), finisce("ok")))
+        fun TelefonoConLeApp.oggi() = chiede("guarda sul Calendario cosa ho oggi", "app" to "Calendario")
+
+        val alla = telefono()
+        val quale = alla.oggi() as EsitoAzione.NonRiuscita
+        assertEquals("Quale Calendario?" to true, quale.frase to quale.daScegliere)
+        alla.tocca("Càlendario (${altra.pacchetto})", CosaNelFilo.Azione(quale.frase, seguiti = quale.seguiti))
+        assertEquals(altra.pacchetto, alla.telefono.davanti)
+
+        val sa = telefono()
+        runBlocking { sa.servizi.archivio.uso().aggiungi(listOf(RigaUso(pacchetto = altra.pacchetto, quando = 1, daFilo = true))) }
+        val parte = sa.oggi() as EsitoAzione.Fatta
+        assertEquals(altra.pacchetto, sa.telefono.davanti)
+        // Era l'altra: si cambia senza riscrivere niente.
+        assertEquals(listOf("Cambia"), parte.seguiti.map { it.testo })
+        val cambia = sa.segui(parte.seguiti.single()) as EsitoAzione.NonRiuscita
+        sa.segui(cambia.seguiti.first { una.pacchetto in it.testo })
+        assertEquals(una.pacchetto, sa.telefono.davanti)
+    }
+
+    @Test
+    fun `una bozza dell'utente non si perde senza un si, un testo di Filo si riscrive`() {
+        for (passo in listOf(compila("Messaggio" to "faccio tardi"), fa(INDIETRO))) {
+            val app = Chiacchiera().apply { con = "Anna Verdi"; bozza = "ci vediamo alle 8" }
+            val t = TelefonoConLeApp(app, battute = listOf(passo, finisce("ok")), risponde = { it !is Stato.Domanda })
+            t.chiede("guarda cosa scrive Anna su Chiacchiera", "app" to "Chiacchiera")
+            assertEquals("ci vediamo alle 8" to "Anna Verdi", app.bozza to app.con)
+            assertTrue("${t.conferme}", t.conferme.single().let { "ci vediamo alle 8" in listOf(it.sparisce, it.testo) })
+        }
+        val app = Chiacchiera()
+        val t = TelefonoConLeApp(app, battute = listOf(tocca("Anna Verdi"), compila("Messaggio" to "faccio tardi"), compila("Messaggio" to "arrivo alle 5"), fa(INDIETRO), finisce("ok")))
+        t.chiede("prepara un messaggio per Anna Verdi su Chiacchiera", "app" to "Chiacchiera")
+        assertEquals("arrivo alle 5" to null, app.bozza to app.con)
+        assertTrue("${t.conferme}", t.conferme.isEmpty())
+    }
+
+    @Test
     fun `cio che resta scritto e non mandato si dice`() {
         val t = TelefonoConLeApp(Chiacchiera(), battute = listOf(tocca("Anna Verdi"), compila("Messaggio" to "faccio tardi"), finisce("Il messaggio è pronto")))
         t.chiede("prepara un messaggio per Anna Verdi su Chiacchiera, senza mandarlo", "app" to "Chiacchiera")
