@@ -26,6 +26,7 @@ function buildRiquadriVuotiSource(corpi) {
   ${TRAVESTI}
   // Ogni sostituto rilancia i suoi errori con pulisci (#1616.1); anche i corpi.
   ${PULISCI}
+  ${ALTROVE}
   var corpi = [${corpi.join(',\n')}];
   var lungo = (D(window, 'length') || D(Window.prototype, 'length') || {}).get;
   var urlDi = (D(Document.prototype, 'URL') || {}).get;
