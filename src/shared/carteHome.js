@@ -580,13 +580,23 @@
       const spinte = daDire ? n.riposti.filter((x) => x !== chiestaNelPiu && !prima.riposti.includes(x)) : [];
       return { layout: n, cambiato: !uguali(n, prima), ...(spinte.length ? { spinte } : {}) };
     };
-    // «Come all'inizio» vale per tutta la home: anche le carte di sinistra solo nascoste tornano a vedersi.
-    // Quello che il computer dice non è una scelta dell'utente: resta.
-    // I collegamenti sono dati dell'utente: tornano nei primi posti liberi.
+    // La disposizione di partenza mette da parte quella dell'utente, che «riprendi» rimette (#2556.1).
     if (tipo === 'ripristina') {
       daDire = true;
-      const suoi = unici([...prima.griglia, ...prima.riposti].filter(collegamento));
-      return fine(inVista({ ...predefinita(), assenti: prima.assenti }, (v) => [posaCollegamenti(v, suoi)])[0]);
+      return fine({ ...diSerie(prima), daParte: diPartenza(prima) ? prima.daParte : prima });
+    }
+    // Rimette la disposizione messa da parte, o `layout`, quella di un attimo prima («Annulla»). Quella che c'era si mette
+    // da parte a sua volta, se era dell'utente. Un collegamento eliminato nel frattempo non torna.
+    if (tipo === 'riprendi') {
+      const torna = m.layout && typeof m.layout === 'object' ? normalizza(m.layout) : prima.daParte;
+      if (!torna) return fine(prima, 'non c\'è una disposizione messa da parte');
+      const ci = restano(prima);
+      const via = (id) => collegamento(id) && !ci.includes(id);
+      const l = {
+        ...torna, assenti: prima.assenti, daParte: m.layout ? torna.daParte : diPartenza(prima) ? null : prima,
+        griglia: torna.griglia.map((id) => (via(id) ? null : id)), riposti: torna.riposti.filter((id) => !via(id)),
+      };
+      return fine(inVista(l, (v) => [posaMancanti(v, ci)])[0]);
     }
     // Dal main, a ogni cambio dei collegamenti (#2711): `ids` sono quelli che esistono. Un nuovo prende il primo posto
     // libero, o il «+» se la griglia è piena; uno che non esiste più lascia il suo posto vuoto.
