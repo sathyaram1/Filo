@@ -133,7 +133,7 @@
     posa($('postaZittite'), dati.classi.filter((c) => c.zitta).map((c) => ({ ...c, id: c.classe })), eZittita);
     const voci = filtrate();
     const n = dati.voci.length;
-    $('postaConto').textContent = n ? `(${voci.length === n ? n.toLocaleString('it-IT', { useGrouping: true }) : `${voci.length} di ${n}`})` : '';
+    $('postaConto').textContent = n ? `(${voci.length === n ? cifre(n) : `${voci.length} di ${n}`})` : '';
     $('postaFiltro').hidden = !n;
     const box = $('postaVoci');
     box.querySelectorAll('.posta-altre, .sn-muted').forEach((x) => x.remove());
