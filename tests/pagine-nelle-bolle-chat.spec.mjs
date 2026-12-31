@@ -84,7 +84,7 @@ test('la pagina è alta quanto il contenuto anche scritta alta quanto la finestr
       await page.waitForTimeout(3000);
       return alta(i);
     };
-    const colonna = await page.locator('#bubbles').evaluate((el) => el.clientHeight).catch(() => 0);
+    const colonna = await page.locator('#bubbles').evaluate((el) => el.clientHeight);
     for (let i = 0; i < 5; i += 1) {
       const h = await ferma(i);
       expect(h, `${forme[i][0]}: troppo alta`).toBeLessThan(260);
