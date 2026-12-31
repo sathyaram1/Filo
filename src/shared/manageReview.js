@@ -1170,10 +1170,12 @@
       return { label: 'In attesa', color: null, hint: `Stato: In attesa (${reasonText(statusReason)})`, reason: statusReason, reasonText: reasonText(statusReason), showReason: true, encrypted: false };
     }
     const txt = statusReason ? reasonText(statusReason) : '';
+    // Un conflitto su main ha lo stato di una correzione ma non lo è: lo dice l'etichetta, non solo il sottotesto.
+    const label = inRiallineamento(fb) ? ETICHETTA_RIALLINEAMENTO : info.label;
     return {
-      label: info.label,
+      label,
       color: info.color || null,
-      hint: `Stato: ${info.label}${statusReason ? ` (${txt})` : ''}`,
+      hint: `Stato: ${label}${statusReason ? ` (${txt})` : ''}`,
       reason: statusReason || null,
       reasonText: txt,
       showReason: !!txt && txt !== String(statusReason),
