@@ -1788,6 +1788,7 @@
         caricaDownloads().catch(() => {});
         caricaLavori().catch(() => {});
         Ascolto.carica().catch(() => {});
+        global.SN_DASH_POSTA.carica();
         caricaAperte().catch(() => {});
         caricaPrimoIncontro().catch(() => {});
         // Tornata davanti: un avviso con la sua carta arrivato mentre era dietro adesso si fa notare.
