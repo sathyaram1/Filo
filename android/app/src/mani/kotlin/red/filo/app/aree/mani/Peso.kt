@@ -65,7 +65,7 @@ internal class Bilancia(private val regole: Regole, private val velo: Velo) {
     private fun siSposta(l: Letto, dove: Lettura) = when {
         l.ruolo == Ruolo.CAMPO -> true
         // In una chat una voce può essere una risposta pronta o un voto, che toccati partono.
-        dove.siScrive && (l.riga || regole.risponde(l.nome)) -> false
+        dove.siScrive && (l.riga || l.ruolo == Ruolo.SPUNTA || regole.risponde(l.nome)) -> false
         regole.rinuncia(l.nome) -> true
         // Una spunta cambia un'impostazione subito, una scelta fra tante solo se nessun tasto la applica dopo.
         l.ruolo == Ruolo.SPUNTA -> l.grezzo.classe.orEmpty().endsWith("RadioButton") && (dove.siApplicaDopo || regole.eUnPosto(l.nome))
