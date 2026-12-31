@@ -423,11 +423,11 @@
       pending = true;
       setTimeout(() => {
         pending = false;
-        const pct = Math.round(scrollPct());
-        if (pct !== lastSentScroll) {
+        misurato((pct) => {
+          if (pct === lastSentScroll) return;
           lastSentScroll = pct;
           send({ scrollPct: pct });
-        }
+        });
       }, 500);
     }
 
