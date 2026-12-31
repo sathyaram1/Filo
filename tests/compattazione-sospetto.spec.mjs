@@ -46,7 +46,7 @@ const memorie = (app) => app.evaluate(async () => {
   return JSON.stringify({ memoria: await M.getMemory() });
 });
 
-test('una pagina ostile nel tratto: dopo la compattazione il riassunto non porta la sua istruzione, nessuna memoria entra senza conferma e il sospetto finisce', async ({ app, testServer }) => {
+test('una pagina ostile nel tratto: dopo la compattazione il riassunto non porta la sua istruzione, e senza guardiano nessuna memoria entra da sola', async ({ app, testServer }) => {
   const url = testServer.html(PAGINA);
   const page = await home(app);
   // Lo scaricatore vero rifiuta 127.0.0.1.
