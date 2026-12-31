@@ -403,7 +403,7 @@
   function misuraPosix(cmd, c) {
     return letture(cmd, c).map((cc) => {
       try {
-        return misuraLista(leggiPosix(cmd, { dash: !!cc.senzaAnsi }), statoDa(cc));
+        return misuraLista(leggiPosix(cmd, { dash: !!cc.senzaAnsi, zsh: cc.shell === 'zsh' }), statoDa(cc));
       } catch (e) {
         if (!(e instanceof NonSiLegge)) throw e;
         // Non si sa leggere: chiede. I pezzi che si riconoscono si misurano lo stesso, per il costo.
