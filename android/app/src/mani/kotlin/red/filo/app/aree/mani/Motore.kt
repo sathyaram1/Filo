@@ -83,7 +83,7 @@ interface Telefono {
     fun apri(pacchetto: String): Boolean
 
     /** L'immagine di quella finestra, o del pezzo [dove], con un riquadro pieno su ogni zona di [coperte]. */
-    suspend fun fotografa(davanti: Davanti, dove: Zona?, coperte: List<Zona>): File?
+    suspend fun fotografa(davanti: Davanti, dove: Zona?, coperte: List<Zona>): Foto?
 }
 
 /** La striscia sopra le app. Senza, un compito non parte. */
