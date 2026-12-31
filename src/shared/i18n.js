@@ -92,8 +92,6 @@
     menu_media_lettore: 'Apri nel lettore di Filo',
     menu_media_show_controls: 'Mostra i controlli',
     menu_media_hide_controls: 'Nascondi i controlli',
-    menu_copy_video_link: 'Copia URL video',
-    menu_copy_audio_link: 'Copia URL audio',
     menu_save_video_as: 'Salva video come…',
     menu_save_audio_as: 'Salva audio come…',
     menu_apri_lettore: 'Apri nel lettore',
