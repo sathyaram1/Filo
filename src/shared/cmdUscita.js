@@ -207,7 +207,7 @@
 
   // Le letture di una riga come la legge la shell: una sequenza di letture e `cd`, ogni pezzo in ogni cartella possibile.
   function lettureDellaRiga(riga, c) {
-    const seq = sequenzaDiTubi(mascheraSeparatori(P.senzaForme(riga, c).trim(), famigliaDi(c)));
+    const seq = shellPosix(c) ? P.tubiPosix(riga, c) : sequenzaDiTubi(mascheraSeparatori(P.senzaForme(riga, c).trim(), famigliaDi(c)));
     if (!seq || !seq.length) return null;
     let cands = [c];
     const out = [];
