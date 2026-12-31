@@ -41,7 +41,7 @@
   function isVisible(el) {
     if (!el) return false;
     try {
-      if (el.disabled) return false;
+      if (el.disabled || !rendered(el)) return false;
       const r = el.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) return false;
       const s = getComputedStyle(el);
