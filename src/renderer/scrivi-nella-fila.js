@@ -196,6 +196,9 @@
     } else if (cosa === 'svuota') {
       if (pieno()) scrivi('');
       campo.blur();
+    } else if (cosa === 'lascia') {
+      // La tastiera è andata alla pagina, ma per il documento il cursore è ancora qui.
+      campo.blur();
     } else if (cosa === 'bozza') {
       if (d.cursore) scrivi(d.testo); else if (!aFuoco()) campo.value = d.testo;
       daFuori = d.daFuori === true;
