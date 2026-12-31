@@ -90,6 +90,6 @@ export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.
     await adb(['shell', `locksettings clear --old ${PIN}`]);
     await adb(['shell', 'settings delete global hide_error_dialogs']);
     await adb(['uninstall', PROVE]);
-    await adb(['uninstall', PACCHETTO]);
+    await riaccendiLaRete({ adb, pacchetto: PACCHETTO });
   }
 }
