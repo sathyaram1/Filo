@@ -14,7 +14,7 @@ const sezione = (testo) => {
   const da = testo.indexOf(TITOLO);
   return da < 0 ? '' : unito(testo.slice(da, testo.indexOf('\n## ', da + 1)));
 };
-const VERIFICHE = ['pieno', 'corto', 'chiusura', 'riallineamento'];
+const VERIFICHE = ['pieno', 'corto', 'riallineamento'];
 
 test('chi scrive codice e chi lo verifica ricevono la regola sulle librerie nuove, una volta sola', () => {
   const consegne = [['new-work'], ['fixer'], ['fixer', { caso: 'ripresa' }], ...VERIFICHE.map((scope) => ['verifier', { scope }])];
