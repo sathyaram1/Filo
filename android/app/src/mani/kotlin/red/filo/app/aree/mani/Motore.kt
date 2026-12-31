@@ -18,56 +18,30 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Com'è finita una richiesta. Chi guida il compito deve distinguerle, o riproverebbe a caso. */
-enum class Esito {
-    FATTO,
-
-    /** L'elemento c'è ancora ma non è più lui: ha un altro nome o un altro stato. */
-    CAMBIATO,
-    NON_TROVATO,
-    APP_VIETATA,
-    SOLO_GUARDARE,
-
-    /** Android segna la schermata come protetta: non è vuota, è chiusa. */
-    PROTETTA,
-    NON_SI_LEGGE,
-
-    /** Un campo o un pulsante che Filo non tocca, nemmeno con un sì. */
-    NON_SI_PUO,
-    RIFIUTATO,
-    NON_RIUSCITO,
-
-    /** Il compito è finito o è stato fermato: non parte altro. */
-    FERMATO,
-}
-
-data class Risposta(val esito: Esito, val perche: String? = null, val schermo: Schermo? = null)
-
-/** Un compito in corso: è l'unica strada per leggere e toccare un'altra app. */
-interface Compito {
-    /** Rilegge la schermata davanti. */
-    suspend fun leggi(): Risposta
-    suspend fun tocca(elemento: Elemento): Risposta
-    suspend fun toccaALungo(elemento: Elemento): Risposta
-    suspend fun scrivi(elemento: Elemento, testo: String): Risposta
-    suspend fun scorri(elenco: Elemento, avanti: Boolean = true): Risposta
-    suspend fun indietro(): Risposta
-    suspend fun apri(pacchetto: String): Risposta
-}
-
 /** Cosa dice la striscia. */
 sealed interface Stato {
     /** Nessun compito: Filo non guarda. */
     data object Fermo : Stato
-    data class Lavora(val app: String?) : Stato
+
+    /** [passo]: cosa sta facendo, se il compito lo racconta. */
+    data class Lavora(val app: String?, val passo: String? = null) : Stato
     data class Domanda(val app: String, val richiesta: Richiesta, val da: Long) : Stato
     data class AppNuova(val app: String, val pacchetto: String) : Stato
+
+    /** Un'app che la richiesta non nomina, in un compito che ne sta usando un'altra. */
+    data class AltraApp(val app: String) : Stato
     data class Ancora(val passi: Int) : Stato
 
-    /** Fermo, ma si può riprendere. [cambia]: l'app che si può sbloccare dall'elenco. */
-    data class Pausa(val perche: String, val cambia: String? = null) : Stato
+    /** L'utente sta rispondendo altrove: lo schermo è suo, e la striscia non si vede. */
+    data object Aspetta : Stato
+
+    /** Fermo, ma si può riprendere. [cambia]: l'app che si può sbloccare dall'elenco. [app]: quella in cui era. */
+    data class Pausa(val perche: String, val cambia: String? = null, val app: String? = null) : Stato
     data class Finito(val frase: String) : Stato
 }
+
+/** Un compito raccontato nel filo. [prima] e [mostra]: vedi `AppGuidate.guida`. */
+class Guidato(val prima: String?, val mostra: () -> Unit)
 
 enum class Interruzione(val frase: String) {
     TOCCO("Fermo: hai toccato lo schermo"),
