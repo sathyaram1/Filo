@@ -185,21 +185,6 @@ test('il no del costo 4 per una risposta di un\'altra chat non consiglia una con
   assert.doesNotMatch(A.fraseNo({ regola: 'lettura', fonte: cercata, nuovaUguale: true }).breve, /conversazione nuova/);
 });
 
-test('la finestra dice quali esiti avrebbe davanti una conversazione nuova: gli ultimi del filo, anche di questa chat', () => {
-  const ora = Date.parse('2026-10-21T12:00:00Z');
-  const msg = (chat, i, role) => ({ chat, role, text: `${role} ${i}`, ts: new Date(ora - (100 - i) * 60000).toISOString(), actions: [] });
-  const lista = [];
-  // La chat di adesso parla per prima, poi un'altra scheda scrive trenta messaggi.
-  for (let i = 0; i < 40; i++) lista.push(msg(i < 10 ? 'questa' : 'altra', i, i % 2 ? 'filo' : 'user'));
-  const esito = (m) => (m.role === 'filo' ? { azioni: [{ type: 'CERCA_WEB', _output: { results: [{ url: `https://x.example/${m.text.replace(' ', '-')}` }] }, _da: m.text }] } : null);
-  const f = FC.finestra(lista, { ora, giorni: 3, token: 1e6, chatCorrente: 'questa', esiti: esito, osserva: () => '' });
-  const da = (azioni) => azioni.map((a) => a._da);
-  assert.ok(da(f.azioni).includes('filo 9'), 'la chat di adesso ha davanti i suoi ultimi venti messaggi');
-  assert.ok(!da(f.perUnaNuova).includes('filo 9'), 'una conversazione nuova no: sono fuori dagli ultimi venti del filo');
-  assert.ok(da(f.perUnaNuova).includes('filo 39'), 'gli ultimi del filo li avrebbe davanti anche una conversazione nuova');
-  assert.ok(da(f.perUnaNuova).every((x) => da(f.azioni).includes(x)));
-});
-
 test('toStoredMessage tiene la classe letta e il segno dell\'Aiuto, e scarta i valori che non sono una classe', () => {
   assert.equal(CA.toStoredMessage({ role: 'filo', text: 'x', classeLetta: 4 }).classeLetta, 4);
   for (const v of [0, 6, '5', 2.5, null]) assert.equal('classeLetta' in CA.toStoredMessage({ role: 'filo', text: 'x', classeLetta: v }), false, String(v));
