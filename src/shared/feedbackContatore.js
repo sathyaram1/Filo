@@ -1,6 +1,6 @@
-// Il contatore dei numeri dei feedback (counters/feedbackSeq) e il numero più alto davvero dato. Lo scrivono l'owner e il
-// server: a chi manda senza account il numero lo assegna la funzione d'invio (#1440). Si usa da SN_FEEDBACK, che lo carica
-// quando serve. Prove: tests/unit/contatoreNumeroAnonimo.test.mjs, tests/unit/feedbackPublicViewRest.test.mjs.
+// Il contatore dei numeri dei feedback (counters/feedbackSeq) e il numero più alto davvero dato. I numeri li dà il server,
+// uno solo per tutti (#4489); da qui l'owner rimette solo il contatore in pari. Si usa da SN_FEEDBACK, che lo carica
+// quando serve. Prove: tests/unit/contatoreNumeroAnonimo.test.mjs.
 
 (function (global) {
   'use strict';
