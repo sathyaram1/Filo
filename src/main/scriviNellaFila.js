@@ -503,7 +503,7 @@ class ScriviNellaFila {
     const dove = this._dove(testo);
     if (!dove) return;
     this._apriMenu([
-      { type: 'griglia' },
+      { type: 'griglia', oggetto: 'sito', di: dove.nome },
       { label: 'Apri', verbo: 'openTab', action: 'scrivi:apri' },
       ...(dove.url ? [{ label: 'Copia l\'indirizzo', verbo: 'copy', action: 'scrivi:copia' }] : []),
     ], d, wc, (cosa) => {
