@@ -114,5 +114,40 @@
     return out;
   }
 
-  global.SN_LINK_DEL_MITTENTE = { portaSolo, daRicordare, riempito, messaggiLetti, prepara };
+  const APRONO = new Set(['NAVIGA', 'LEGGI_PAGINA', 'SALVA_PER_DOPO']);
+  const contienePer = ({ esce, formeDi }) => (x, dove) => esce(x.valore, x.regola, formeDi(dove), true);
+
+  // Quali valori l'indirizzo da aprire riporta solo a chi li ha mandati (D-24): funzione x → sì o no. `porta` = `{ esce,
+  // formeDi }`, come la porta riconosce un valore. Scritto anche fuori dall'indirizzo, in un altro campo, resta un'uscita.
+  function riportati(tipo, action, uscente, { azioni, pagina, letti, collegamenti, preparabile }, porta) {
+    const url = APRONO.has(tipo) ? (global.SN_ACTION_LEVELS ? global.SN_ACTION_LEVELS.indirizzoDi(action) : String(action.url || '')) : '';
+    if (!/^https?:\/\//i.test(url)) return () => false;
+    let suoi = null;
+    const calcola = () => {
+      const testi = messaggiLetti(azioni, preparabile);
+      if (pagina && pagina.host && typeof pagina.testo === 'string') testi.push(pagina.testo);
+      const ricordati = collegamenti && typeof collegamenti.get === 'function' ? collegamenti.get(url) || [] : [];
+      const altrove = porta.formeDi(uscente.split(url).join('\n'));
+      // Un codice riconosciuto altrove (riempiRiservati.js) può non avere, qui, la forma che segretiNelTesto cerca.
+      const trovatiIn = (t) => {
+        const suoiDelTesto = global.SN_GUARDIANO_STATICO.segretiNelTesto(t);
+        const gia = new Set(suoiDelTesto.map((x) => x.valore));
+        for (const x of Array.isArray(letti) ? letti : []) if (x && x.valore && !gia.has(x.valore) && t.includes(x.valore)) { gia.add(x.valore); suoiDelTesto.push(x); }
+        return suoiDelTesto;
+      };
+      const contiene = contienePer(porta);
+      const valori = testi.filter((t) => t.includes(url)).flatMap((t) => portaSolo(url, t, { trovati: trovatiIn(t), contiene }).map((x) => x.valore));
+      return new Set([...valori, ...ricordati].filter((v) => !porta.esce(v, 'codice', altrove, true)).map((v) => v.toLowerCase()));
+    };
+    return (x) => { if (!suoi) suoi = calcola(); return suoi.has(String(x.valore).toLowerCase()); };
+  }
+
+  // I collegamenti di un messaggio da ricordare fra una conversazione e l'altra: `[{ url, valori }]`.
+  function collegamentiDaRicordare(testo, porta) {
+    const G = global.SN_GUARDIANO_STATICO;
+    if (!G || typeof testo !== 'string' || !/https?:\/\//i.test(testo)) return [];
+    return daRicordare(testo, { trovati: G.segretiNelTesto(testo), contiene: contienePer(porta) });
+  }
+
+  global.SN_LINK_DEL_MITTENTE = { portaSolo, riempito, riportati, collegamentiDaRicordare, prepara };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
