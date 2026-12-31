@@ -969,12 +969,7 @@ module.exports = function register(on, ctx) {
       } finally {
         clearTimeout(t);
       }
-      const pick = (re) => { const m = html.match(re); return m ? m[1].trim() : ''; };
-      const ogTitle = pick(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) ||
-                      pick(/<title[^>]*>([^<]+)<\/title>/i);
-      const ogDescription = pick(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i) ||
-                            pick(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i);
-      return { ok: true, ogTitle, ogDescription };
+      return { ok: true, ...descrizioneDellaPagina(html) };
     } catch (e) {
       if (rinvio) return { ok: false, ...rinvio };
       return { ok: false, error: e.message || String(e) };
