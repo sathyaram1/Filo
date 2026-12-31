@@ -130,7 +130,7 @@ test('sul telefono finto le prove girano a rete spenta, che torna solo dopo aver
     const dove = (cosa) => righe.findIndex((r) => r.includes(cosa));
     const ordine = ['airplane-mode enable', 'connectedDebugAndroidTest', 'uninstall red.filo.app', 'airplane-mode disable'].map(dove);
     assert.ok(ordine.every((n, i) => n > (ordine[i - 1] ?? -1)), `${ordine}\n${righe.join('\n')}`);
-    assert.deepEqual(dopo('ZY22G\tdevice').filter((r) => /svc|uninstall/.test(r)), []);
+    assert.deepEqual(dopo('ZY22G\tdevice').filter((r) => /svc|airplane|uninstall/.test(r)), []);
   });
 });
 
