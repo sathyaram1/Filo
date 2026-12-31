@@ -387,9 +387,10 @@ test('in chat: di un giorno se ne va solo il pezzo; cancellato per sempre, da qu
       usa('dimentica', { testo: 'Pepe', per_sempre: true }), { text: 'Aspetto il tuo sì.' },
       { text: 'Eccomi.' },
     ]);
+    await guardianoPassa(app);
     await chiedi(casa, 'dimentica che ho scritto al relatore');
     await bolla(casa, 'Tolta la mail.');
-    expect(await sezione(app)).not.toContain('relatore');
+    await expect.poll(() => sezione(app), { timeout: 15_000 }).not.toContain('relatore');
     expect(await sezione(app)).toContain('prenotato il volo per Lisbona');
     expect(await app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.diario()).nascoste.map((n) => n.testo))).toEqual(['10:00 scritta la mail al relatore']);
 
