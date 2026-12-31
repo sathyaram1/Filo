@@ -57,7 +57,7 @@
     `(?:vai (?:a|al|alla|all'|alle|ai|agli)|torna(?: (?:a|al|alla|all'|alle|ai|agli|indietro|su))?|go to|back to|return to|scroll to|zuruck zu[mr]?|retour (?:a|au|aux)|volver (?:a|al)|voltar (?:a|ao|para))${CON_COSA}`,
     `(?:pagina|page|seite) \\d+(?: (?:di|of|von|de|sur) \\d+)?`,
     `(?:chiudi|close|dismiss|schliessen|fermer|cerrar|fechar)(?: ${UN}(?:this |questo |questa )?${RIQUADRO})?`,
-    `(?:salta|skip)(?: (?:intro|introduzione|annuncio|ad|ads))?|non ora|not now|piu tardi|(?:maybe )?later|no,? grazie|no,? thanks|ho capito|capito|got it`,
+    `(?:salta|skip)(?: (?:intro|introduzione|annuncio|ad|ads))?|no|non ora|not now|piu tardi|(?:maybe )?later|no,? grazie|no,? thanks|ho capito|capito|got it`,
     `(?:mostra(?:mi)?|vedi|visualizza|guarda|leggi|scopri|nascondi|espandi|comprimi|riduci|ingrandisci|rimpicciolisci|cerca|trova|filtra|ordina per|confronta|riproduci|ascolta|scarica|stampa|show|view|see|read|discover|learn|hide|expand|collapse|zoom|search|find|filter|sort by|compare|play|watch|listen|download|print|anzeigen|ansehen|lesen|ausblenden|suchen|herunterladen|abspielen|afficher|voir|lire|masquer|rechercher|chercher|telecharger|ver|leer|mostrar|ocultar|buscar|descargar|reproducir|ler|esconder|baixar|procurar|pesquisar|reproduzir)${CON_COSA}`,
     `(?:carica|load|charger|cargar|carregar) (?:altr[aeio]|di piu|ancora|more|plus|mas|mais)${CON_COSA}|mehr (?:anzeigen|laden)|weiterlesen`,
     `(?:apri|open|toggle|offnen|ouvrir|abrir) ${UN}(?:menu|mappa|filtri|calendario|dettagli|galleria|navigazione|map|filters|calendar|details|gallery|navigation)`,
