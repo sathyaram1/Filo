@@ -18,7 +18,7 @@ private fun voci(vararg nomi: String) = nomi.map { VoceDiMenu(it) {} }
 @Aspetti
 @Composable
 fun NelFiloMentreLavora() = Foglio {
-    val prenota = Tasto(4, "invio", true, "Prenota", listOf("Persone" to "2", "Orario" to "21:00", "A nome di" to "Rossi"))
+    val prenota = Tasto(4, "invio", true, "Prenota", listOf("Persone" to "2", "Orario" to "21:00", "A nome di" to "Rossi"), intorno = "Riepilogo · Sabato 14 febbraio, sala interna · Si può disdire fino a due ore prima")
     Column {
         MessaggioDelFilo(CosaNelFilo.Domanda("prenotami il tavolo per due alle 21"))
         MessaggioDelFilo(Passi.copy(quanti = 2, righe = Passi.righe.take(2)), giaAperto = true, sotto = SottoIlMessaggio("Scrivo Persone: 2, Orario: 21:00\nHo fatto 33 passi su 40", voci("Continua", "Ferma"), chiede = false))
