@@ -56,7 +56,8 @@ const TETTO_PARTE_FISSA = 10570;
 // +80 per gli strumenti di un file di testo o di codice aperto (#3493): i loro nomi nella riga del pannello, in cache.
 // +30 per gli audio aperti dalla chat e un percorso mandato da solo (#3492): otto parole, nella parte in cache.
 // +90 per rileggere adesso batteria, rete, Bluetooth o settimana (#3271): mezza riga e un parametro, nella parte in cache.
-const TETTO_STRUMENTI = 12670;
+// +200 per le pagine nelle bolle (#2385): una riga e due parametri nuovi, nella parte in cache.
+const TETTO_STRUMENTI = 12870;
 const token = (s) => FC.stimaToken(s);
 
 // Misure del 07/10 col contatore di Anthropic su claude-haiku-5-5 (circa 2,1 caratteri per token). Una stima più bassa
