@@ -757,7 +757,6 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     visti: f.visti,
     azioni: [...f.azioni, ...f.visti.flatMap((m) => codaDopo(m).flatMap((v) => v.azioni))],
     daFuori,
-    perUnaNuova: senzaTolti(f.perUnaNuova),
     vecchi: f.vecchi,
     coda: codaNuova.map((m) => {
       const azioni = Array.isArray(m.actions) ? senzaTolti(m.actions) : m.actions;

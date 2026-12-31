@@ -211,9 +211,13 @@ test('dopo una ricerca anche la conversazione nuova riceve il no, e nessun testo
   const prima = await stato(app);
   expect(await app.evaluate(() => globalThis.SN_AUTONOMIA.FRASE_COSTO_4)).not.toMatch(/conversazione nuova/);
   try {
-    await modelloFinto(app, [chiamata('c1', 'CERCA_WEB', { query: 'frigorifero' }), { text: 'Ecco.' }]);
-    await chiedi(page, 'cerca un frigorifero');
+    // La ricerca e la richiesta nello stesso turno: anche questo no dice solo la strada a mano (#1508.2).
+    await modelloFinto(app, [chiamata('c1', 'CERCA_WEB', { query: 'frigorifero' }), chiamata('t1', ...TETTO), { text: 'Ecco.' }]);
+    await chiedi(page, 'cerca un frigorifero e alza il tetto di spesa a 800 euro');
     await expect(page.locator('.dash-bubble').filter({ hasText: 'Ecco.' })).toBeVisible({ timeout: 15000 });
+    const subito = page.locator('.dash-activity').last();
+    await expect(subito).toContainText('Puoi farlo tu');
+    await expect(subito).not.toContainText('conversazione nuova');
     await chiedi(page, '/clear');
     await modelloFinto(app, [chiamata('t2', ...TETTO), { text: 'Fine del giro.' }]);
     await chiedi(page, 'alza il tetto di spesa a 800 euro');

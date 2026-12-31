@@ -189,8 +189,10 @@ function segnaPaginaDiFiloNellAiuto(sender) {
   const url = String(sender?.tab?.url || sender?.url || '');
   const m = /^filo:\/\/([^/?#]+)/i.exec(url);
   if (!m || PAGINE_DI_FILO_SOLO_TUE.includes(m[1].toLowerCase())) return;
-  segnaFonteAiuto(sender, { classe: 5, campo: null, chiave: `aiuto:pagina-di-filo:${m[1].toLowerCase()}`, motivo: 'ho letto una pagina di Filo con nomi scritti da altri' });
+  segnaFonteAiuto(sender, { classe: 5, campo: null, chiave: `${DALLA_PAGINA_DI_FILO}${m[1].toLowerCase()}`, motivo: 'ho letto una pagina di Filo con nomi scritti da altri' });
 }
+const DALLA_PAGINA_DI_FILO = 'aiuto:pagina-di-filo:';
+const dellaPaginaDiFilo = (f) => String(f.chiave).startsWith(DALLA_PAGINA_DI_FILO);
 function segnaFonteAiuto(sender, f) {
   const wc = sender && sender.wc;
   if (!wc || !f) return;
@@ -233,20 +235,17 @@ function decisioneAutonomia(ing, { sender = null, contesto = null, fontiLette = 
   const livello = A.livelloAttivo(aut.livello);
   const costoDi = (c) => A.costoReale({ costo: c, difesa: ing.difesa, campo: ing.campo, manopole: aut.manopole }) ?? 0;
   const costo = costoDi(ing.costo);
-  const fonti = fontiDelCompito(sender, contesto, fontiLette, assistente);
-  const statoPer = (c) => A.stato({ fonti: A.fontiPerCosto(fonti, c), livello, spostamenti: aut.fonti, manopole: aut.manopole });
+  const lette = fontiDelCompito(sender, contesto, fontiLette, assistente);
+  const statoPer = (c, fonti = lette) => A.stato({ fonti: A.fontiPerCosto(fonti, c), livello, spostamenti: aut.fonti, manopole: aut.manopole });
   const st = statoPer(costo);
   const ingressi = {
     livello, stato: st.stato, costo: ing.costo, campo: ing.campo, manopole: aut.manopole,
     difesa: ing.difesa, chiesta: chiesta && ing.chiesta !== false, parola: !!ing.parola, molti: !!ing.molti, origine, dentroPerimetro, guardiano: false,
   };
   const d = A.decideDettaglio(ingressi);
-  let nuovaUguale = false;
-  const diUnaNuova = d.risposta === 'no' && Array.isArray(contesto) ? LETTURE_DI_UNA_NUOVA.get(contesto) : null;
-  if (diUnaNuova) {
-    const stNuova = A.stato({ fonti: A.fontiPerCosto(fontiDelCompito(null, diUnaNuova), costo), livello, spostamenti: aut.fonti, manopole: aut.manopole });
-    nuovaUguale = A.decide({ ...ingressi, stato: stNuova.stato }) === 'no';
-  }
+  // L'Aiuto chiuso e riaperto dimentica ciò che ha letto, tranne la pagina su cui sta: quella la rilegge.
+  const nuova = d.risposta === 'no' && assistente
+    && A.decide({ ...ingressi, stato: statoPer(costo, [...fontiDelCompito(sender), ...fontiDellAiuto(sender).filter(dellaPaginaDiFilo)]).stato }) !== 'no';
   let perche = '';
   if (d.risposta !== 'si' && d.risposta !== 'no') {
     // La lettura è il perché quando, a compito pulito e col guardiano, la risposta sarebbe più larga.
@@ -259,10 +258,8 @@ function decisioneAutonomia(ing, { sender = null, contesto = null, fontiLette = 
   }
   // `ingressi` senza livello né stato, con la classe peggiore letta: il consiglio sul livello (#811) rifà la regola a un altro livello.
   const { livello: _l, stato: _s, guardiano: _g, ...perAltroLivello } = ingressi;
-  return { ...d, livello, stato: st, perche, nuovaUguale, ingressi: { ...perAltroLivello, classe: st.classe }, conCosto:(c) => A.decide({ ...ingressi, costo: c, stato: statoPer(costoDi(c)).stato }) };
+  return { ...d, livello, stato: st, perche, nuova, ingressi: { ...perAltroLivello, classe: st.classe }, conCosto:(c) => A.decide({ ...ingressi, costo: c, stato: statoPer(costoDi(c)).stato }) };
 }
-// Il contesto di un turno della chat → le letture che avrebbe davanti una conversazione nuova (#1508).
-const LETTURE_DI_UNA_NUOVA = new WeakMap();
 
 // Le azioni che l'agente sulla pagina fa da sé nel content script (copia, cerca, condividi) dichiarano solo
 // il costo: la risposta è la stessa del dispatch, con la pagina web come fonte letta.
@@ -284,7 +281,7 @@ async function decisioneAzionePagina({ costo, campo = 'web', sender = null } = {
   }
   return {
     risposta: d.risposta, digita: d.digita, perche: d.perche, ...(conferma ? { conferma } : {}),
-    ...(d.risposta === 'no' ? { no: fraseNo(ing, d, sender).breve } : {}),
+    ...(d.risposta === 'no' ? { no: fraseNo(ing, d).breve } : {}),
   };
 }
 
@@ -318,7 +315,7 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori } 
   const contati = ingressiContati(ing, d, { origine: 'chat', dentroPerimetro: ing.dentroPerimetro });
   // Il perimetro torna a chi lancia: lì il cestino prima di partire e la fiducia dopo (#1313).
   const perimetro = action._perimetro;
-  if (d.risposta === 'no') return { risposta: 'no', digita: false, no: fraseNo(ing, d, null).breve, contati, perimetro };
+  if (d.risposta === 'no') return { risposta: 'no', digita: false, no: fraseNo(ing, d).breve, contati, perimetro };
   if (d.risposta === 'si') return { risposta: 'si', digita: false, contati, perimetro };
   // Chi incolla una riga da un sito non legge il comando: la domanda dice a parole cosa rischia, con lo stesso perché
   // del riquadro della chat (#2986). Senza un perché, la frase generica.
@@ -339,12 +336,11 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori } 
 }
 
 // Il testo di un «no» lo dà SN_AUTONOMIA.fraseNo: breve per il diario, intero per il modello, con la strada che resta.
-function fraseNo(ing, decisione, sender) {
+function fraseNo(ing, decisione) {
   return globalThis.SN_AUTONOMIA.fraseNo({
     regola: decisione.regola, segreto: ing.segreto, dove: ing.dove,
     fonte: decisione.stato && decisione.stato.fonte,
-    daPagina: daPaginaNonDiFilo(sender),
-    nuovaUguale: !!decisione.nuovaUguale,
+    nuova: !!decisione.nuova,
   });
 }
 
@@ -528,7 +524,6 @@ module.exports = {
   classeLettaDelCompito,
   fileScaricato,
   decisioneAutonomia,
-  LETTURE_DI_UNA_NUOVA,
   decisioneAzionePagina,
   decisioneComandoAMano,
   fraseNo,

@@ -170,7 +170,7 @@ async function eseguiAzioneFilo(action, {
   if (decisione.risposta === 'no') {
     if (!soloConferma) contaSe('confermaDecisa', type, contati, 'negata');
     if (!soloConferma) segnaNelCompito('no');
-    const no = fraseNo(ing, decisione, sender);
+    const no = fraseNo(ing, decisione);
     return { executed: false, kept: false, no: true, error: no.perModello, output: { error: no.breve, rifiuto: true, no: true } };
   }
   // PULISCI_TAB e CANCELLA_ARCHIVIO lavorano in un pannello del client (bottone → RUN_TAB_TRIAGE / elenco
