@@ -158,6 +158,11 @@ internal class TelefonoVero(private val servizio: AccessibilityService, private 
         return presa?.let { withContext(Dispatchers.Default) { coperta(it, dove, coperte, angolo.left, angolo.top) } }
     }
 
+    @Volatile private var premuto = 0L
+
+    /** Quando preme Filo, Android dice lo stesso alla striscia che si è toccato fuori: quel segnale non viene da uno schermo, che ha sempre un numero. */
+    fun suo(tocco: MotionEvent) = tocco.deviceId == 0 && SystemClock.uptimeMillis() - premuto < ECO
+
     override fun fai(elemento: Grezzo, gesto: Gesto): Riuscita {
         val n = elemento.nodo as? AccessibilityNodeInfo ?: return Riuscita.NO
         // La conferma è di Filo, e Filo non la può premere.
