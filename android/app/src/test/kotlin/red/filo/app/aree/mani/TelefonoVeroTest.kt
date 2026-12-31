@@ -97,6 +97,25 @@ class TelefonoVeroTest {
         telefono.scollega()
     }
 
+    @Test
+    fun `il nero cade sul codice anche se la finestra non comincia dall'angolo`() {
+        // La finestra comincia a 100, 40: sullo schermo il codice sta fra 120 e 160, e fra 60 e 80.
+        val codice = Zona(120, 60, 160, 80)
+        fun esce(dove: Zona?): Bitmap {
+            val foto = Bitmap.createBitmap(100, 80, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
+            return TelefonoVero.coperta(foto, dove, listOf(codice), 100, 40)!!.byte.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+        }
+        fun Bitmap.scuro(x: Int, y: Int) = Color.red(getPixel(x, y)) < 60
+        val intera = esce(null)
+        assertEquals(100 to 80, intera.width to intera.height)
+        for ((x, y) in listOf(24 to 24, 40 to 30, 56 to 36)) assertTrue("$x,$y è codice", intera.scuro(x, y))
+        for ((x, y) in listOf(8 to 30, 72 to 30, 40 to 8, 40 to 52)) assertFalse("$x,$y si vede", intera.scuro(x, y))
+        val ritaglio = esce(Zona(140, 50, 200, 120))
+        assertEquals(60 to 70, ritaglio.width to ritaglio.height)
+        assertTrue(ritaglio.scuro(8, 20))
+        for ((x, y) in listOf(32 to 20, 8 to 42)) assertFalse("$x,$y si vede", ritaglio.scuro(x, y))
+    }
+
     private fun View.accetta(segni: Int): Boolean {
         val dito = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 1, arrayOf(MotionEvent.PointerProperties()), arrayOf(MotionEvent.PointerCoords()), 0, 0, 1f, 1f, 0, 0, 0, segni)
         return onFilterTouchEventForSecurity(dito).also { dito.recycle() }
