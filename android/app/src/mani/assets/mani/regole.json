@@ -84,7 +84,7 @@
     "rispondi", "reply", "commenta", "comment", "aggiungi", "add", "partecipa", "unisciti", "join", "entra nel gruppo", "autorizza", "authorize", "consenti", "allow", "accetta", "accept", "rifiuta", "reject", "decline", "collega", "connect", "vota", "vote", "firma", "sign", "segnala", "report", "esci da", "log out", "sign out"],
   "guarda": ["nuovo", "nuova", "scrivi", "allega", "new", "compose", "attach"],
   "siSposta": ["tutti", "tutte", "all"],
-  "risposte": ["no", "non", "don t", "do not", "piu tardi", "later", "not now", "home"],
+  "risposte": ["no", "non", "don t", "do not", "piu tardi", "later", "not now"],
   "ricerca": ["cerca", "ricerca", "trova", "filtra", "search", "find", "filter"],
   "staPer": ["verra", "verranno", "sara", "saranno", "vuoi", "stai per", "sei sicuro", "sei sicura", "confermi", "accetti", "accetto", "autorizzi", "autorizzo", "si rinnova", "will be", "do you want", "you are about", "you re about", "are you sure", "you agree", "i agree", "renews"],
   "disdette": ["annulla", "annullare", "annullamento", "cancel", "canceling", "cancelling", "cancelar", "annuler", "stornare"],
