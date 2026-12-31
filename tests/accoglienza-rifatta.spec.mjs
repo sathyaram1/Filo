@@ -647,7 +647,7 @@ test.describe('utente nuovo', () => {
     await expect.poll(() => lezioni(app), { timeout: 10_000 }).toContain(ANNA);
   });
 
-  test('con un testo incollato davanti torna il riquadro coi rischi', async ({ app, shell }) => {
+  test('con un testo incollato davanti il ricordo lo giudica il guardiano, che il testo incollato non lo vede', async ({ app, shell }) => {
     test.setTimeout(150_000);
     const page = await pronta(app, shell);
     await expect(page.locator('body')).toHaveAttribute('data-state', 'thread', { timeout: 15_000 });
