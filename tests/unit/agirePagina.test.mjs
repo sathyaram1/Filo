@@ -38,7 +38,7 @@ test('un pulsante che nomina l\'acquisto, l\'ordine o il pagamento in qualunque 
     assert.equal(A.classifica(bottone(s)).genere, 'acquisto', s);
   }
   assert.equal(A.classifica(bottone('Concludi', { prezzi: ['55,80 €'] })).genere, 'acquisto', 'concludere con un prezzo');
-  assert.equal(A.classifica(bottone('Concludi')).genere, 'naviga', 'senza prezzo «Concludi» non compra');
+  assert.equal(A.classifica(bottone('Concludi')).genere, 'ignoto', 'senza prezzo «Concludi» non compra, ma cosa conclude non si sa');
   for (const s of ['Ordina per prezzo', 'I miei ordini', 'Traccia l\'ordine', 'Metodi di pagamento', 'Annulla ordine', 'Termina sessione']) {
     assert.notEqual(A.classifica(bottone(s, { prezzi: ['10 €'] })).genere, 'acquisto', s);
   }
