@@ -420,6 +420,21 @@ else { process.stderr.write('percorso non previsto ' + p); process.exit(1); }
     assert.ok(r.riassunto.includes(r.verde), 'anche il riassunto della corsa dice perché quel verde non conta');
     assert.equal(r.codice, 1);
   });
+
+  // Il secondo caso trova il verde dell'ultima versione, ma i lavori della corsa più nuova restano ignoti.
+  for (const [cosa, illeggibili] of [['le corse', ['importanti.yml/runs']], ['i lavori della corsa più nuova', ['runs/680/jobs']]]) {
+    test(`#1139.4: GitHub non risponde per ${cosa}: il fermo dice che non si sono letti, non che nessun commit è verde`, async () => {
+      const r = await scegli({ oreVersione: 100, oreVerde: 68, illeggibili });
+      assert.equal(r.output.trim(), 'sha=');
+      assert.equal(r.ricevute.length, 1);
+      const [{ name, text }] = r.ricevute;
+      assert.match(name, /non si sono lette/);
+      assert.match(text, /non si sono lette \([^)]*HTTP 502/);
+      assert.match(r.riassunto, /non si sono lette: .*HTTP 502/);
+      assert.doesNotMatch(`${name}\n${text}\n${r.riassunto}`, /nessuno ha le prove|nessun commit di main|nessun verde/);
+      assert.equal(r.codice, 1);
+    });
+  }
 });
 
 // Il caso di #569: il feedback di un fermo resta aperto (parcheggiato) anche dopo che una versione è uscita. Il server
