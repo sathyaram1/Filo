@@ -111,8 +111,9 @@ async function cerca(wc, { cosa, cartella = '', origine = '', avanzamento = null
   if (!wc || (typeof wc.isDestroyed === 'function' && wc.isDestroyed())) return { ok: false, errore: 'scheda' };
   const q = unaRiga(cosa, COSA_MAX);
   if (!q) return { ok: false, errore: 'vuota' };
-  const piena = await require('./riempiRiservati').ricercaDallAiuto(q, pagina);
-  if (!piena) return { ok: false, errore: 'dato' };
+  const Riservati = require('./riempiRiservati');
+  const vera = Riservati.haPosto(q) ? await Riservati.cercaCol(q, pagina) : q;
+  if (!vera) return { ok: false, errore: 'dato' };
   const c = String(cartella == null ? '' : cartella).trim().slice(0, CARTELLA_MAX);
   let ch = null;
   if (c) { try { ch = await deps.cartellaChiesta(c); } catch (_) { ch = null; } }
