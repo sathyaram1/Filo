@@ -100,6 +100,25 @@
   // ── cosa parte ────────────────────────────────────────────────────────────
   // Un nome accorciato che può essere più d'uno vale come ognuno di loro: una versione più vecchia ne conosce uno solo.
   const puoVolerDire = (nomi, n) => [...nomi].filter((m) => m.startsWith(n.replace(/^expand-/, '')));
+  // `curl -T "{a,b}"` e `-T "x[1-3]"` caricano ogni file del gruppo. Oltre GRUPPO_MAX non si sa quali, e nel dubbio si chiede.
+  const GRUPPO_MAX = 200;
+  function gruppiDiCurl(valore) {
+    const m = /^((?:\\.|[^\\{[])*)(?:\{([^{}]*)\}|\[(?:(\d+)-(\d+)|([A-Za-z])-([A-Za-z]))(?::(\d+))?\])(.*)$/s.exec(valore);
+    if (!m) return [valore];
+    const [, davanti, elenco, da, a, daLettera, aLettera, passo, resto] = m;
+    let voci = elenco == null ? [] : elenco.split(',');
+    if (elenco == null) {
+      const numeri = da != null;
+      const [x, y] = numeri ? [Number(da), Number(a)] : [daLettera.charCodeAt(0), aLettera.charCodeAt(0)];
+      const p = Number(passo) || 1;
+      if ((y - x) / p >= GRUPPO_MAX) return ['$ignoto'];
+      for (let n = x; n <= y; n += p) voci.push(numeri ? String(n).padStart(da.startsWith('0') ? da.length : 0, '0') : String.fromCharCode(n));
+    }
+    const code = gruppiDiCurl(resto);
+    if (voci.length * code.length > GRUPPO_MAX || code.includes('$ignoto')) return ['$ignoto'];
+    voci = voci.flatMap((v) => code.map((k) => davanti + v + k));
+    return voci.length ? voci : [valore];
+  }
   function fileMandati(prog, testi) {
     const { opzioni, tutte } = opzioniRete(prog, testi);
     const dubbie = tutte.filter((o) => o.ignota).flatMap((o) => {
