@@ -223,10 +223,10 @@
     // Un ordinamento in un modulo senza POST chiede solo una pagina.
     const ordina = norma(x.modulo && x.modulo.metodo) !== 'post' && ORDINA_CAMPO.test(norma(x.campo.nome));
     if (x.alCambio || (!!x.modulo && !ordina) || inSospeso(x).length > 0) return esito('invio', 'scelta che invia');
-    if (x.modulo || ordina || /^(select|radio)$/.test(norma(x.campo.tipo))) return null;
-    const scritta = norma(x.testo);
-    if (verboDi(scritta) || SCRITTE.invio.test(scritta)) return esito('invio', 'scritta', verboDi(scritta));
-    return esito('ignoto', 'interruttore');
+    if (x.modulo || ordina) return null;
+    const scritta = scrittaDi(x);
+    if (!AUDIO_E_SOTTOTITOLI.test(scritta) && !FILTRI.test(scritta) && (verboDi(scritta) || SCRITTE.invio.test(scritta))) return esito('invio', 'scritta', verboDi(scritta));
+    return /^(select|radio)$/.test(norma(x.campo.tipo)) ? null : esito('ignoto', 'interruttore');
   }
 
   // La pagina con cui un sito chiede di aprire un account a un'altra app: lì ogni pulsante che va avanti dà il consenso.
