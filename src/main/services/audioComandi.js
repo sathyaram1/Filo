@@ -163,12 +163,10 @@ async function suProgramma(p, q, a) {
   return cambiato(annulla) ? { ...fuori, annulla: { ...chi, ...annulla } } : { ...fuori, gia: true };
 }
 
-// PulseAudio non sposta di un passo un suono solo, e un cursore alzato toglie il muto come fa Windows.
+// PulseAudio non sposta di un passo un suono solo, e un cursore alzato non toglie il muto: su Windows lo fa lo script.
 function regolaProgramma(p, q, a) {
   if (a.piattaforma === 'win32') return a.computer.audioProgramma({ programma: p.id, livello: q.livello, passo: q.passo, muto: q.muto });
-  const livello = q.livello ?? (q.passo != null && p.volume != null ? Math.max(0, Math.min(100, p.volume + q.passo)) : undefined);
-  const muto = q.muto ?? (p.muto && livello > 0 && !(q.passo < 0) ? false : undefined);
-  return a.computer.audioProgramma({ programma: p.id, flussi: p.flussi, livello, muto });
+  return a.computer.audioProgramma({ programma: p.id, flussi: p.flussi, ...nuovoVolume(p, q) });
 }
 
 async function dispositivo(q, a, ingresso) {
