@@ -218,7 +218,7 @@
 
   global.SN_FIDUCIA = {
     MAX_VOCI, RILEGGI_INVIATI_MS, SITI_DI_MOLTI,
-    nomeVia, indirizzo, sito, hostDi, vuoto, normalizza, fidatoMittente, sitoFidato, fonteMittente, peggiore,
+    nomeVia, indirizzo, sito, hostDi, vuoto, normalizza, fidatoMittente, sitoFidato, fonteMittente, fonteMittenti, peggiore,
     aggiungi, togli, inviatiDaRileggere, daInviati, piattaformaDiMolti, motiviMoltiAutori, sconsiglio,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
