@@ -137,7 +137,7 @@ async function cerca(wc, { cosa, cartella = '', origine = '', avanzamento = null
     if (s.chiede) return { ok: false, errore: 'in attesa' };
     s.chiede = true;
     let si = false;
-    try { si = await deps.chiediSi(wc, domanda({ cosa: q, cartella: c, host: sito ? (hostDi(origine) || 'questo sito') : '', perche })); } catch (_) { si = false; }
+    try { si = await deps.chiediSi(wc, domanda({ cosa: vera, cartella: c, host: sito ? (hostDi(origine) || 'questo sito') : '', perche })); } catch (_) { si = false; }
     s.chiede = false;
     if (si !== true) return { ok: false, annullata: true };
   }
