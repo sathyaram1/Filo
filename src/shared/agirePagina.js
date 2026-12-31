@@ -256,8 +256,21 @@
       if (linkAltraPagina(x)) return esito('naviga', 'link diretto');
       return esito('invio', 'dati scritti da Filo');
     }
-    return esito('naviga', '');
+    return !pulsante || soloVista(scritta, x) || (DICE_NO.test(scritta) && paginaDiConsenso(x.url)) ? esito('naviga', '') : esito('ignoto', 'non riconosciuto');
   }
+
+  // Ciò per cui vale il sì a un clic (#3783): cosa fa, cosa c'è scritto e in quale pagina. La query cambia da sola. La usano
+  // chi mostra la domanda e, nella pagina, chi clicca.
+  function impronta(t, giudizio) {
+    const x = t && typeof t === 'object' ? t : {};
+    const u = uri(x.url);
+    return {
+      genere: String((giudizio && giudizio.genere) || ''),
+      scritta: senzaContatori([x.testo, x.valore].filter(Boolean).join(' ')),
+      indirizzo: u ? `${u.origin}${u.pathname}` : '',
+    };
+  }
+  const stessaImpronta = (a, b) => !!a && !!b && ['genere', 'scritta', 'indirizzo'].every((k) => a[k] === b[k]);
 
   // «12,99 €», «€ 1.234,56», «$12.99», «1,234.56 USD» → { importo, valuta } o null.
   // Le valute riconosciute, una volta sola: le usa chi legge l'importo qui e chi raccoglie i prezzi nella pagina (PREZZO_TESTO).
