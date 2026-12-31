@@ -440,13 +440,16 @@ function paginaGuidata() {
     clic(scelta.bersaglio);
     return { ok: true, riga: scelta.d };
   }
-  function espandi() {
-    // Quello di Gmail sta sopra i messaggi, mai dentro uno.
-    const b = conNome(R.espandi, principale()).find((el) => comando(el) && !el.closest('[role=listitem]'));
+  // I comandi di Gmail stanno sopra i messaggi, mai dentro uno.
+  function premiSopra(re, radice) {
+    const b = conNome(re, radice).find((el) => comando(el) && !el.closest('[role=listitem],[role=row]'));
     if (!b) return { ok: false };
     clic(b);
     return { ok: true };
   }
+  const espandi = () => premiSopra(R.espandi, principale());
+  const daLeggere = () => premiSopra(R.daLeggere, null);
+  const menoRecenti = () => premiSopra(R.menoRecenti, null);
   // Il mittente apre il messaggio: se prima del suo indirizzo si legge già altro, quell'indirizzo può averlo scritto chi manda.
   function mittenteDi(it) {
     const el = it.querySelector('[email]');
