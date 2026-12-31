@@ -329,8 +329,7 @@
     MANAGE_SEARCH: 'manage_search',
     // Il classificatore della stessa ricerca: legge i feedback in parallelo e dice quali corrispondono (#1118).
     MANAGE_SEARCH_CLASSIFY: 'manage_search_classify',
-    // Embedding dei riassunti delle schede archiviate (base della ricerca
-    // semantica nell'archivio). Prima il modello era scritto nel codice.
+    // Embedding dei riassunti delle schede archiviate, base della ricerca semantica nell'archivio.
     ARCHIVE_EMBED: 'archive_embed',
     // Modello del pulsante «Prova» delle chiavi: una richiesta brevissima per misurare latenza
     // e velocità. Con un id scritto nel codice si provava un modello diverso da quelli in uso.
