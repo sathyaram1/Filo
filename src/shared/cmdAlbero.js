@@ -168,8 +168,41 @@
       if (testo || p.pezzi.some((y) => y.citato)) scritte.push(testo);
     });
     r.raw = scritte.join(' ');
+    if (r.raw.length > RIGA_MAX) throw new NonSiLegge(MOTIVI.forma);
     r.det = peggiore(r.det, misuraRimandi(n.rimandi, st));
+    const prog = programOf(dequote(r.raw));
+    if (puoDiventareOpzione(prog, scritte.slice(1), st.cands[0])) r.det = peggiore(r.det, due(MOTIVI.ignoto));
+    if (r.strano) {
+      r.det = peggiore(r.det, r.raw.startsWith(SEGNAPOSTO) ? tre(MOTIVI.dentro) : { ...tre(MOTIVI.programma), pezzo: r.raw });
+    } else if (r.ignoto && !gruppoComeArgomento(prog)) {
+      r.det = peggiore(r.det, TRE);
+      // Il livello è già il massimo: il costo si misura con un nome qualunque al posto di ciò che non si sa.
+      r.raw = r.raw.split(SEGNAPOSTO).join('x');
+    }
     return r;
+  }
+
+  // Un jolly in testa a una parola può diventare un file che si chiama come un'opzione (`git log *` con un file
+  // `--output=x`): dipende dai file che ci sono, quindi chiede. Vale per i programmi che con un'opzione scrivono o lanciano,
+  // e per quelli che con un'opzione stampano un file, salvo quando l'estensione scritta dice già quale file.
+  const OPZIONI_DI_FIND = ['-delete', '-exec', '-execdir', '-ok', '-okdir', '-fprint', '-fprint0', '-fprintf', '-fls'];
+  function puoDiventareOpzione(prog, scritte, c) {
+    const modifica = prog === 'git' || !!LEVEL1_MUTATES[prog] || !!LEVEL1_ESEGUE[prog];
+    if (!modifica && !P.daElenco(prog, [], c)) return false;
+    const fine = prog === 'find' ? -1 : scritte.indexOf('--');
+    return scritte.some((parola, i) => {
+      // Il secondo file di uniq è quello in cui scrive: un jolly qualunque può valerne due.
+      const nudo = parola.replace(/\\([\s\S])|'([^']*)'|"((?:[^"\\]|\\.)*)"/g, (_, a, b, d) => (a ?? b ?? d).replace(/[*?[{]/g, 'x'));
+      if (!/[*?[]/.test(nudo)) return false;
+      if (prog === 'uniq') return true;
+      if (fine >= 0 && i > fine) return false;
+      return (nudo.includes('{') ? graffe([nudo]) || ['*'] : [nudo]).some((t) => {
+        const primo = /^\[[^\]]+\]/.exec(t);
+        if (!/^(?:-.*)?[*?[]/.test(t) || (primo && !P.puoEssere(primo[0], '-'))) return false;
+        if (prog === 'find') return OPZIONI_DI_FIND.some((o) => P.puoEssere(t, o));
+        return modifica || !/\.\w+$/.test(t);
+      });
+    });
   }
 
   const usaUltimo = (raw) => raw.search(ULTIMO_ARG_RE) >= 0;
