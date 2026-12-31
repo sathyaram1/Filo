@@ -23,7 +23,7 @@
   const { segnaSistema, segnoRiga, makeActivityRow, rigaColTrascritto, conRiquadri, activityRowFor, tellActionInActivity, notaPrimaVolta, stepTrace } = global.SN_DASH_ATT_RIGHE;
   const { createActivity } = global.SN_DASH_ATT_BLOCCO;
   const { Conferme } = global.SN_DASH_ATT_ESITI;
-  const Ricordi = global.SN_DASH_RICORDI;
+  const Ricordi = global.SN_DASH_ATT_RICORDI;
   const { iconaDellaScheda } = global.SN_DASH_ATT_SALVATE;
   const { esitoRiordino, riordinaSchede } = global.SN_DASH_ATT_SCHEDE;
   const { bottoneApriComunque, bottoneChiudi, renderActionButton } = global.SN_DASH_ATT_BOTTONI;
