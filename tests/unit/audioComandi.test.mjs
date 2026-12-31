@@ -34,10 +34,27 @@ beforeEach(() => {
       if (p.muto != null) s.muto = p.muto;
       return { ok: true, volume: s.volume, muto: s.muto, prima };
     },
-    audioUscita: async (p) => { chiamate.push(['uscita', p.programma || '', p.uscita, p.flusso]); return spostato; },
-    volume: async (p) => { chiamate.push(['volume', p.livello ?? null]); return { ok: true, volume: p.livello ?? 50, muto: false, prima: 40 }; },
+    audioUscita: async (p) => {
+      chiamate.push(['uscita', p.programma || '', p.uscita, p.flusso]);
+      if (spostato.ok && p.programma) lettura.sessioni.find((x) => x.id === p.programma).uscita = p.uscita || inUso().id;
+      else if (spostato.ok) for (const x of p.flusso === 'ingresso' ? lettura.ingressi : lettura.uscite) x.attuale = x.id === p.uscita;
+      return spostato;
+    },
+    // Ogni uscita ha il suo volume e il suo muto, come nel sistema.
+    volume: async (p) => {
+      chiamate.push(['volume', p.livello ?? null]);
+      const u = inUso();
+      const era = { prima: u.volume, primaMuto: u.muto };
+      u.volume = p.livello ?? Math.max(0, Math.min(100, u.volume + (p.passo || 0)));
+      if (p.muto != null) u.muto = p.muto;
+      else if (p.livello > 0 || p.passo > 0) u.muto = false;
+      return { ok: true, volume: u.volume, muto: u.muto, ...era };
+    },
   });
+  Object.assign(lettura.uscite[0], { volume: 45, muto: false });
+  Object.assign(lettura.uscite[1], { volume: 60, muto: true });
 });
+const inUso = () => lettura.uscite.find((x) => x.attuale);
 after(() => { C._perProve.usaComputer(null); Schede._perProve.usaFinestre(() => []); });
 
 const comandi = () => chiamate.filter(([c]) => c !== 'elenco');
