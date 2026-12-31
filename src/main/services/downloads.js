@@ -1967,6 +1967,7 @@ module.exports = {
   resume,
   riprova,
   riscarica,
+  salvaDalMenu,
   quandoRiprovaStreaming,
   quandoRiprovaClip,
   trascina,
