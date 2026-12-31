@@ -411,10 +411,12 @@ async function main() {
       : salta === 'niente-di-urgente'
         ? `- Niente da fare: la priorità 3 per cui era partita questa corsa è già uscita. \`${verde}\` esce col prossimo giro.`
       : verde
-        ? `- Niente da pubblicare: il commit più nuovo con le prove importanti verdi è \`${verde}\`, non più nuovo di ${tag}.`
-        : '- Niente da pubblicare: nessun commit di main ha le prove importanti verdi fra le ultime corse riuscite.',
+        ? `- Niente da pubblicare: il commit più nuovo con le prove importanti verdi${nonLette ? ', fra quelli letti,' : ''} è \`${verde}\`, non più nuovo di ${tag}.`
+        : nonLette
+          ? '- Niente da pubblicare: se un commit di main ha le prove importanti verdi non si sa.'
+          : '- Niente da pubblicare: nessun commit di main ha le prove importanti verdi fra le ultime corse riuscite.',
     `- main adesso: \`${testa}\`.`,
-    `- Commit di main dopo il verde, non ancora verdi o non ancora provati: ${nonProvati === null ? 'tutti (nessun verde)' : nonProvati}.`,
+    `- Commit di main dopo il verde, non ancora verdi o non ancora provati: ${nonProvati ?? (nonLette ? 'non si sa' : 'tutti (nessun verde)')}.`,
     tag
       ? `- Ultima versione: ${tag}, ${Number.isFinite(oreDallUltima) ? `${Math.round(oreDallUltima)} ore fa` : 'età sconosciuta'}; commit di codice dopo di lei: ${commitDopoTag}.`
       : '- Nessuna versione ancora pubblicata.',
