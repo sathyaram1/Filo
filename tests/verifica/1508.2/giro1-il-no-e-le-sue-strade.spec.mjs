@@ -152,10 +152,14 @@ test('r0 Aiuto su Scaricamenti e su un sito: il no non promette una conversazion
       expect(r.error).not.toMatch(NUOVA);
     }
     const sito = await testServer.openReady(openTab, '<!doctype html><title>s</title><h1>ok</h1>');
-    const r = await sito.evaluate(() => 1).then(() => app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a, { assistente: true, sender: { url: 'https://blog.test/' } }), TETTO));
-    console.log('sito', r.output?.error);
-    expect(r.no).toBe(true);
-    expect(r.output.error).not.toMatch(NUOVA);
+    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true } }));
+    for (const azione of [TETTO, { type: 'CANCELLA_MEMORIA' }, { type: 'ESEGUI_COMANDO', comando: 'rm -rf cosa-1508' }]) {
+      const r = await app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a, { assistente: true, sender: { url: 'https://blog.test/' } }), azione);
+      console.log('sito', JSON.stringify(r));
+      expect(r.executed).toBe(false);
+      expect(JSON.stringify(r)).not.toMatch(NUOVA);
+    }
+    expect(await sito.title()).toBe('s');
   } finally { await ripristina(app); }
 });
 
