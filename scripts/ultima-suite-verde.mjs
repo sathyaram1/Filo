@@ -138,16 +138,17 @@ export function rigaCorsa(r) {
   return `${esito} · ${String(r?.head_sha || '').slice(0, 9)} · ${r?.created_at || '?'} · ${r?.html_url || ''}`.trim();
 }
 
-/** Titolo e testo del feedback della pubblicazione ferma. PURA. */
+/** Titolo e testo del feedback della pubblicazione ferma. Con `erroreApi` «nessun verde» sarebbe falso: non si è letto. PURA. */
 export function testoRilascioFermo({ tag, oreDallUltima, commitDopoTag, verde, corsaVerde, scartata, corse, esecuzione, erroreApi } = {}) {
   const giorni = Math.floor((oreDallUltima || 0) / 24);
+  const esito = erroreApi
+    ? `ma se uno ha le prove importanti verdi non si sa: le corse su GitHub non si sono lette (${erroreApi})`
+    : 'ma nessuno ha le prove importanti verdi';
   const righe = [
-    `Nessuna versione nuova di Filo da ${giorni} giorni: l'ultima è ${tag}, e da allora su main sono entrati ${commitDopoTag} commit, ma nessuno ha le prove importanti verdi (.github/workflows/${WORKFLOW_VERDE}: prove importanti e catena degli aggiornamenti su Linux, unit test su Windows). Il lavoro di pubblicazione pubblica solo un commit con quella corsa verde, quindi gli utenti restano fermi a ${tag}.`,
-    '',
-    verde
-      ? `Ultimo commit di main con le prove importanti verdi: ${verde}${corsaVerde?.html_url ? ` (${corsaVerde.html_url})` : ''}, che non è più nuovo di ${tag}.`
-      : 'Fra le ultime corse riuscite delle prove importanti su main non c\'è nessun commit verde.',
+    `Nessuna versione nuova di Filo da ${giorni} giorni: l'ultima è ${tag}, e da allora su main sono entrati ${commitDopoTag} commit, ${esito} (.github/workflows/${WORKFLOW_VERDE}: prove importanti e catena degli aggiornamenti su Linux, unit test su Windows). Il lavoro di pubblicazione pubblica solo un commit con quella corsa verde, quindi gli utenti restano fermi a ${tag}.`,
   ];
+  if (verde) righe.push('', `Ultimo commit di main con le prove importanti verdi${erroreApi ? ' fra quelli letti' : ''}: ${verde}${corsaVerde?.html_url ? ` (${corsaVerde.html_url})` : ''}, che non è più nuovo di ${tag}.`);
+  else if (!erroreApi) righe.push('', 'Fra le ultime corse riuscite delle prove importanti su main non c\'è nessun commit verde.');
   if (scartata?.head_sha) {
     righe.push(`La corsa riuscita più nuova, su ${scartata.head_sha}${scartata.html_url ? ` (${scartata.html_url})` : ''}, non ha passato gli unit test su Windows: il cancello di pubblicazione rifarebbe quei controlli su Windows, quindi non conta come verde.`);
   }
