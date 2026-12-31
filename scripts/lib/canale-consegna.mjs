@@ -364,6 +364,8 @@ export function testoConsegnaRiuscita(r, data = {}, intento = '') {
   }
   const provv = reply && (reply.outcome === 'provvisoria' ? reply.domanda : reply.domandaProvvisoria);
   if (typeof provv === 'string' && provv) return `${r.num ? ok : 'OK: consegnato'}. La domanda ${provv} non ferma il lavoro: vale la consigliata finché l'owner non risponde.`;
+  if (reply && reply.outcome === 'risposta') return `${ok}: NON chiuso. ${RISPOSTA_ARRIVATA} Il lavoro torna in coda, e chi lo riprende la riceve. Rilascia il biglietto.`;
+  if (reply && reply.rispostaArrivata) return `${ok}. ${RISPOSTA_ARRIVATA} Il lavoro resta in verifica, e chi verifica la riceve.`;
   if (reply && reply.outcome === 'server') return `${ok}: passato ai lavori server, che lo riprendono dal ramo. Rilascia il biglietto.`;
   if (conDomanda) return `${r && r.num ? ok : 'OK: consegnato'}. ATTENZIONE: la consegna portava ${cosa} ma il server non ha fermato il lavoro (server vecchio?).`;
   return r && r.num ? ok : 'OK: consegnato.';
