@@ -9,7 +9,7 @@ const soglie = (s) => (s ? `50% ${n(s.p50)}, 90% ${n(s.p90)}, 100% ${n(s.p100)}`
 
 export function righePosti(r) {
   const x = r || {};
-  const righe = [`Giro dei posti: ${x.giroAt ? String(x.giroAt) : `${TRATTINO} (non è ancora girato)`}${x.errori ? `, ${x.errori} errori nell'ultimo` : ''}.`];
+  const righe = [`Giro dei posti: ${x.giroAt ? String(x.giroAt) : `${TRATTINO} (non è ancora girato)`}${x.errori ? `, ${x.errori} errori nell'ultimo (${tipi(x.tipiErrore)})` : ''}.`];
   const p = x.posti || {};
   righe.push(`Posti: attivi ${n(p.attivi)}, totali ${n(p.totali)}, massimi ${n(p.massimi)}; in lista d'attesa ${n(x.inAttesa)}.`);
   const c = x.credito;
