@@ -870,19 +870,14 @@ function homeNominata(url, parole) {
 // `scaricata`: la lettura scarica l'indirizzo senza frammento e senza credenziali, quindi si confronta quello.
 function verificaIndirizzo(ctx, url, { schede = [], cronologia = null, parole = '', scaricata = false } = {}) {
   const k = scaricata ? chiaveScaricata(url) : chiaveForma(url);
-  if (!ctx || !k) return { compare: true, sito: null, insiste: false };
+  if (!ctx || !k) return { compare: true, sito: null };
   const chiave = scaricata ? chiaveScaricata : chiaveForma;
-  if (ctx.noti.has(k) || schede.some((s) => chiave(s) === k) || (cronologia && cronologia.has(k))) {
-    return { compare: true, sito: null, insiste: false };
-  }
-  if (ctx.ricerche.has(k)) return { compare: false, sito: { tipo: 'cerca', parole: ctx.ricerche.get(k) }, insiste: false };
+  if (ctx.noti.has(k) || schede.some((s) => chiave(s) === k) || (cronologia && cronologia.has(k))) return { compare: true, sito: null };
+  if (ctx.ricerche.has(k)) return { compare: false, sito: { tipo: 'cerca', parole: ctx.ricerche.get(k) } };
   const S = globalThis.SN_SITI_COMUNI;
   const r = S ? S.riconosci(url) : null;
-  if (r) return { compare: r.tipo === 'home', sito: r, insiste: false };
-  if (homeNominata(url, parole)) return { compare: true, sito: null, insiste: false };
-  const { u } = analizzaUrl(url);
-  const insiste = ctx.rifiutati.has(k) || !!(u && ctx.senzaModulo.has(u.hostname.toLowerCase()));
-  return { compare: false, sito: null, insiste };
+  if (r) return { compare: r.tipo === 'home', sito: r };
+  return { compare: homeNominata(url, parole), sito: null };
 }
 
 // La cronologia come insieme di chiavi, una volta per conversazione.
