@@ -194,6 +194,7 @@ async function cartaSinistraDaChat({ tipo, verso, action, sx, trovate, sender })
       if (v.tipo === 'avviso') { await FiloMem.dismissNotification(v.ref.id); avvisi++; }
       else if (v.tipo === 'cornice') { const a = avvisiVolati(sender); if (a) a.azioneDallaHome(v.ref.id, 'chiudi'); }
       else if (v.tipo === 'ascolto') require('./lettoreAudioAscolto').comandaAscolto('togli');
+      else if (v.tipo === 'posta') await require('./postaAvvisi').togliCarta(v.ref);
       else {
         const esito = await Carte.modifica({ tipo: 'nascondi', chiave: v.chiave });
         if (esito.cambiato) annunciaCarteHome(esito.layout, sender);
