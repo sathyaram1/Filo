@@ -735,7 +735,6 @@
 
   // Un comando senza gruppi: sequenze, pipeline e comandi singoli.
   function classificaPiatta(trimmed, c) {
-    if (!trimmed) return TRE;
     // Ogni passo che spezza o cerca separatori guarda il testo mascherato; i pezzi tornano col testo vero (#2986).
     const mascherato = mascheraSeparatori(trimmed, famigliaDi(c));
 
