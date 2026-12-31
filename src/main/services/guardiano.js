@@ -106,7 +106,7 @@ async function conversazione({ chatId = '', parole = '', azioni = [] } = {}) {
   for (const m of messaggi) {
     if (m.role !== 'user') {
       let fatte = [];
-      try { fatte = Contesto.esitiPerCompattare({ chat: chatId, ts: m.ts }).azioni.filter(globalThis.SN_ESITO.successa); } catch (_) {}
+      try { fatte = Contesto.esitiPerCompattare({ chat: chatId, ts: m.ts }).azioni; } catch (_) {}
       out.push(...dette(fatte.length ? fatte : (Array.isArray(m.actions) ? m.actions : []).map((type) => ({ type }))));
     }
     const v = voceDi(m);
