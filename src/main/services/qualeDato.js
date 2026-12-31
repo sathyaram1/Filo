@@ -28,7 +28,7 @@ function datiDi(testo) {
 
 // I primi cinque segni bastano: «codice» e «codici», «verifica» e «verificare».
 const radici = (s) => [...s.replace(/[^\x00-\x7f]/g, (c) => c.normalize('NFD')[0]).matchAll(/[\p{L}\p{N}]{3,}/gu)]
-  .map((m) => ({ r: m[0].slice(0, 5), da: m.index, a: m.index + m[0].length }));
+  .map((m) => ({ r: m[0].slice(0, 5).toLowerCase(), da: m.index, a: m.index + m[0].length }));
 
 // Ogni parola del testo è del dato più vicino, di preferenza quello che la segue nella stessa frase; vince il dato che ha
 // più parole fra quelle chieste. Torna i vincitori: più d'uno se non si distinguono, nessuno se le parole non ci sono.
