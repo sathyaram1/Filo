@@ -1221,6 +1221,9 @@
       key: s.key, label: s.label,
       state: i < idx ? 'done' : (i === idx ? 'current' : 'pending'),
     }));
+    // Il riallineamento prende il posto del controllo: rebase e sua verifica, prima di tornare all'audit.
+    const motivo = inRiallineamento(fb) ? MOTIVO_RIALLINEAMENTO : '';
+    if (motivo) steps[1].label = ETICHETTA_RIALLINEAMENTO;
     const now = (opts && opts.now) != null ? opts.now : Date.now();
     return {
       status,
@@ -1228,6 +1231,7 @@
       current: steps[idx],
       active: FS().isBeating(fb, now),
       by: String((fb && fb.claimedBy) || ''),
+      motivo,
     };
   }
 
