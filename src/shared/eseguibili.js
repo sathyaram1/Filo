@@ -22,9 +22,11 @@
     'theme', 'themepack', 'deskthemepack', 'ppkg', 'ade', 'adp', 'accda', 'mda',
     // Immagini disco che Windows monta al doppio clic: il programma sta dentro,
     // e il disco montato non porta la marca di file scaricato (#588.1).
-    'iso', 'img', 'vhd', 'vhdx',
-    // Mac: pacchetti, immagini disco e script che il Finder lancia.
-    'dmg', 'pkg', 'mpkg', 'app', 'command', 'term', 'terminal', 'workflow', 'action',
+    'iso', 'img', 'vhd', 'vhdx', 'vhds',
+    // Avvia Windows Sandbox con i comandi e le cartelle scritti nel file (#3781).
+    'wsb',
+    // Mac: pacchetti, immagini disco, profili di configurazione e script che il Finder lancia.
+    'dmg', 'sparseimage', 'pkg', 'mpkg', 'mobileconfig', 'app', 'command', 'tool', 'term', 'terminal', 'workflow', 'action',
     // Collegamenti che il Finder apre come `url` su Windows; .fileloc apre un file del disco (#1311.1).
     'webloc', 'inetloc', 'fileloc',
     'scpt', 'scptd', 'applescript', 'prefpane', 'kext', 'osax',
