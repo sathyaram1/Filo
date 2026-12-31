@@ -433,10 +433,10 @@
 
     window.addEventListener('scroll', onScroll, { passive: true });
 
-    setTimeout(() => {
-      lastSentScroll = Math.round(scrollPct());
-      send({ scrollPct: lastSentScroll });
-    }, 600);
+    setTimeout(() => misurato((pct) => {
+      lastSentScroll = pct;
+      send({ scrollPct: pct });
+    }), 600);
 
     // Fin dove è arrivato il video (o l'audio) più lungo della pagina: lo scroll di una pagina video non dice se è
     // stato visto a metà (#349.1). Sotto il minuto è un'anteprima o una pubblicità.
