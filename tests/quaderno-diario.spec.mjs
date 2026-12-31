@@ -408,7 +408,7 @@ test('in chat: di un giorno se ne va solo il pezzo; cancellato per sempre, da qu
   } finally { await ripristina(app); }
 });
 
-test('in chat: se dal diario se ne va più di quello che si è detto, Filo chiede; una correzione lunga passa', async ({ app }) => {
+test('in chat: se dal diario se ne va più di quello che si è detto, la riga dice tutto e «Annulla» lo rimette; una correzione lunga passa', async ({ app }) => {
   test.setTimeout(120_000);
   const casa = await home(app);
   await semina(app, [...DIARIO, { giorniFa: 3, h: 9, testo: 'mando la mail al notaio', riga: 'mandata la mail al notaio' }]);
