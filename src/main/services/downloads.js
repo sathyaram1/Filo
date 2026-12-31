@@ -859,7 +859,9 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
   const rifatto = prendiRiprova(scope, primo);
   const ripresa = rifatto && rifatto.vecchia;
   const origine = rifatto && rifatto.origine;
-  const eraPagina = origine ? require('./riprovaConPagina').eraPagina(origine) : null;
+  const dalMenu = (origine && origine._dalMenu) || null;
+  if (dalMenu) origine._presentata = PrimoClic.daPresentare(chain.concat(url), dalMenu.referer);
+  const eraPagina = origine && !dalMenu ? require('./riprovaConPagina').eraPagina(origine) : null;
   const paginaInvece = !!origine && require('./riprovaConPagina').paginaAlPosto({
     tipo: item.getMimeType(), disposizione: item.getContentDisposition(), eraPagina, puoPresentarla: PrimoClic.qualcosaDaPresentare(origine._presentata),
   });
