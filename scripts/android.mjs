@@ -448,6 +448,7 @@ const COMANDI = {
     try {
       await spegniLaRete({ adb: sulTelefono, attendi: pausa }).catch(fermo);
       await prove();
+      await eRimastaSpenta({ adb: sulTelefono }).catch(fermo);
       // Chi sceglie quali prove correre non aspetta un riavvio.
       if (args.length) return;
       const uscite = join(PROGETTO, 'app', 'build', 'outputs', 'apk');
