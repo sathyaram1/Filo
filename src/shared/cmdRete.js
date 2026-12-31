@@ -118,6 +118,7 @@
   function soloInnocue(prog, testi) {
     const { opzioni, ignota } = opzioniRete(prog, testi);
     return !ignota && opzioni.every(({ nome, valore }) => {
+      if (aSchermo(prog, { nome, valore })) return true;
       if (!DI[prog].innocue.has(nome)) return false;
       if (nome === 'request') return /^(?:get|head)$/i.test(valore);
       // Un protocollo che non è web (`file`, `scp`) apre una strada in più invece di chiuderne.
