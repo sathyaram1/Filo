@@ -113,7 +113,6 @@
   const RIMANDI_O_TESTO = new RegExp(String.raw`("(?:[^"\\]|\\.)*"|'[^']*')|${RIMANDI.source}`, 'g');
   const senzaRimandi = (t) => t.replace(RIMANDI_O_TESTO, (_, testo) => testo || ' ');
   const PER_OGNI = new Set(['xargs', 'find', 'fd', 'parallel', '%', 'foreach-object']);
-  const programma = (t) => nomeDi(String(t || '')).toLowerCase().replace(/\.(?:exe|com|cmd|bat)$/, '');
   const scaricano = (prog) => prog === 'curl' || prog === 'wget';
 
   // Il programma che scrive davvero: dopo `VAR=x`, dopo chi ne lancia un altro (`env`, `nice -n 5`), dopo `xargs` e `-exec`.
