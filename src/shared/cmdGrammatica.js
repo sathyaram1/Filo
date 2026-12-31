@@ -23,12 +23,14 @@
   const SOLO_NUMERI = /^[\d\s+\-*/%()]*$/;
 
   // `dash`: /bin/sh di Debian e Ubuntu, che di bash non conosce `$'…'`, `[[`, `&>`, `<<<`, `<(…)`.
+  // `zsh`: dopo il nome di una variabile `:h` ne cambia il valore e `[…]` calcola.
   class Lettore {
-    constructor(testo, { dash = false, prof = 0 } = {}) {
+    constructor(testo, { dash = false, zsh = false, prof = 0 } = {}) {
       if (prof > PROF_MAX) no();
       this.s = testo;
       this.i = 0;
       this.dash = dash;
+      this.zsh = zsh;
       this.prof = prof;
       this.documenti = [];
     }
