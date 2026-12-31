@@ -201,7 +201,7 @@ async function chiedi(vivo, t) {
   const host = vivo.host;
   if (!host || host.isDestroyed()) return nonPuo('La chat che contiene la pagina non è più aperta.');
   require('./impostazioniPerOrigine').spingiAllaScheda(host, {
-    type: MSG().PAGINE_BOLLE_CHIEDI, id: vivo.pagina.id, chatId: vivo.pagina.chatId || '', testo: c.testo,
+    type: MSG().PAGINE_BOLLE_CHIEDI, id: vivo.pagina.id, testo: c.testo,
     messaggio: PB().perIlModello(c.testo, vivo.pagina.titolo),
   });
   return { ok: true };
