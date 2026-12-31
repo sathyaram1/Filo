@@ -266,7 +266,7 @@
   // dare il clic alla pagina, così nessuno script lo usa per mandarli.
   function classifica(t) {
     const x = t && typeof t === 'object' ? t : {};
-    const scritta = norma([x.testo, x.valore].filter(Boolean).join(' '));
+    const scritta = scrittaDi(x);
     // Un link che resta sulla pagina («#», un gestore scritto) è un pulsante fatto a link: cosa manda lo decide lo script.
     const linkSemplice = norma(x.tag) === 'a' && /^https?:/i.test(String(x.href || '')) && linkAltraPagina(x);
     const media = norma(x.tag) === 'video' || norma(x.tag) === 'audio';
