@@ -1,9 +1,23 @@
-// routine-channel domanda | risposta: la domanda di fine sessione.
+// routine-channel domanda | risposta | chiusura: la fine della sessione, con la domanda o col solo rapporto.
 
 import { ROOT } from '../canale-chiamate.mjs';
 import {
-  EXIT_CHIUSURA, argomentiChiusura, comandoRisposta, domandaChiusura, rispostaChiusura, testoRifiutoChiusura,
+  EXIT_CHIUSURA, argomentiChiusura, comandoRisposta, domandaChiusura, rispostaChiusura, soloRapportoChiusura, testoRifiutoChiusura,
 } from '../canale-chiusura.mjs';
+import { LISTINO } from '../listino-modelli.mjs';
+
+/** Il rapporto della chiusura, con `nota` davanti alle altre: se non nasce, uno che dice perché. */
+async function rapportoDaMandare(nota = '') {
+  let rapporto;
+  try {
+    const { rapportoChiusura, riassuntoChiusura } = await import('../../session-report.mjs');
+    rapporto = await rapportoChiusura({ cwd: ROOT });
+    console.error(riassuntoChiusura(rapporto));
+  } catch (e) {
+    rapporto = { v: 3, listino: LISTINO, role: 'orchestrator', closing: true, notes: [`rapporto non generato: ${String((e && e.message) || e)}`] };
+  }
+  return nota ? { ...rapporto, notes: [nota, ...rapporto.notes] } : rapporto;
+}
 
 export async function comandoDomanda({ cmd, args, data, io }) {
   const a = argomentiChiusura(cmd, args, data);
