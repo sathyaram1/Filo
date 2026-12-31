@@ -17,6 +17,7 @@ dentro un sito. Stessa forma di [`PATTERNS.md`](PATTERNS.md), che dice anche com
 - **[Una credenziale si manda all'indirizzo esatto, non all'host](patterns/una-credenziale-si-manda-all-indirizzo-esatto-non-all-host.md)** — Si confronta la risorsa intera, bucket compreso, parsando l'URL.
 - **[Un file del computer in una scheda vive in una sessione sua](patterns/un-file-del-computer-in-una-scheda-vive-in-una-sessione-sua.md)** — Senza rete, e legge solo la cartella del file aperto.
 - **[Il lettore video è la scheda del video, vestita](patterns/il-lettore-video-e-la-scheda-del-video-vestita.md)** — L'indirizzo resta quello vero; dal lettore arrivano numeri e nomi da un elenco, mai un percorso.
+- **[Il codice scritto dal modello gira fuori dalla home](patterns/il-codice-scritto-dal-modello-gira-fuori-dalla-home.md)** — In una vista sua, senza rete; chiede a Filo solo dalla porta, col giudizio del turno che l'ha scritto.
 - **[Un collegamento dice dove porta](patterns/un-collegamento-dice-dove-porta.md)** — La scritta nomina il sito: si accorcia il percorso, mai la coda del sito.
 - **[Azioni di Filo: livello di sicurezza statico nel registro, mai deciso dall'LLM](patterns/azioni-di-filo-livello-di-sicurezza-statico-nel-registro.md)** — Controllo: `tests/unit/autonomia.test.mjs`.
 - **[Un potere che legge testo di altri si dichiara prima di leggere](patterns/un-potere-che-legge-testo-di-altri-si-dichiara-prima.md)** — Dopo la lettura partono da sé solo le uscite dichiarate; le altre chiedono.
