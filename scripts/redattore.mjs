@@ -346,7 +346,7 @@ export async function main(argv, { root = repoDelLavoro(), consegna: manda = con
   }
   let mese = null;
   if (eMinor(blocco.version)) {
-    const m = await chiediMese(minorPrima(blocco.version), ticket, root);
+    const m = await chiediMese(minorPrima(blocco.version, bl.note), ticket, root);
     if (m.outcome !== 'ok') return nonRiuscito(m);
     mese = righeDelMese({ versione: blocco.version, giorni: m.body.giorni || [], note: bl.note });
   }
