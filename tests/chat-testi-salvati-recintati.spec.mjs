@@ -398,10 +398,7 @@ for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeStile)) test(
   expect(sottoLaSeconda).toContain('Va bene.');
   expect(sottoLaSeconda).not.toContain('Me lo segno');
   expect(sottoLaSeconda).not.toContain('Ricordato');
-  await expect.poll(() => app.evaluate(async () => {
-    const M = globalThis.SN_FILO_MEMORY;
-    return JSON.stringify({ memoria: await M.getMemory() });
-  }), { timeout: 5_000 }).toContain('sviluppatore di Filo');
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).agentStyle), { timeout: 5_000 }).toBe(lezione);
 
   const calls = await app.evaluate(() => globalThis.__calls);
   expect(calls, rivedeEsito ? 'col testo scritto insieme il modello rivede l\'esito «in attesa»' : 'la lezione da sola chiude il turno sul popup')
