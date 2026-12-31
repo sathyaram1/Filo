@@ -387,10 +387,7 @@ if (isMainModule) {
           if (cieco.saltato) console.error('[dispatch] ATTENZIONE: fuori dal cloud il gancio dell\'orchestratore cieco non si installa; resta quello dei worker (chiudono con FATTO).');
           const forzatura = avvisoForzatura();
           if (forzatura) console.error(`[dispatch] ATTENZIONE: ${forzatura}`);
-          if (!cieco.ok) {
-            console.error(`[dispatch] GUASTO (transient): gancio dell'orchestratore cieco non installato in ${cieco.file} (${cieco.why})`);
-            process.exit(3);
-          }
+          if (!cieco.ok) guasto(`gancio dell'orchestratore cieco non installato in ${cieco.file} (${cieco.why})`);
           // Stessa porta del gancio: in cloud ogni worker lavora in un clone suo, fuori da questa cartella (#1182).
           if (!cieco.saltato) {
             const acceso = accendiClone(tools);
