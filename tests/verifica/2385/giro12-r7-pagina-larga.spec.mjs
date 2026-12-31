@@ -4,7 +4,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina } from '../../helpers/chatFinta.mjs';
 import { pagina, giri, aperte, nellaPagina, visibile, fotoComposta } from '../../helpers/pagineBolle.mjs';
 
-test('r5 una pagina più larga della colonna mostra tutte le sue righe', async ({ app }) => {
+test('r7 una pagina più larga della colonna mostra tutte le sue righe', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
   try {
