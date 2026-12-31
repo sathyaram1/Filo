@@ -93,6 +93,7 @@ test('chi sta scrivendo in un campo o ha il cursore in una password tiene le let
   const page = await testServer.openReady(openTab, pagina('<input id="t"><input id="p" type="password">'));
   await clicVero(app, page, '#t');
   await sopra(shell, '.scrivi');
+  await tastieraAllaPagina(app);
   await batti(app, ['c', 'i', 'a', 'o']);
   await expect(page.locator('#t')).toHaveValue('ciao');
   await expect(campo(shell)).toHaveValue('');
