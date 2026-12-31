@@ -577,9 +577,14 @@ function paginaGuidata() {
     };
   }
   // `prima` è il testo che Filo aveva scritto in questa bozza: quello si sostituisce, quello dell'utente resta sotto.
-  function compila({ a = '', oggetto = '', testo = '', prima = '' } = {}) {
-    const f = bozzaAperta();
-    if (!f || !f.corpo) return { ok: false, motivo: 'nessuna-bozza' };
+  function compila({ genere = '', a = '', oggetto = '', testo = '', prima = '' } = {}) {
+    const f = bozzaAperta(genere);
+    if (!f) return { ok: false, motivo: 'nessuna-bozza' };
+    mia = new WeakRef(f.corpo);
+    // Nel registro del clic nelle pagine (motorePagina.js): finché la bozza è aperta ogni clic che può farla partire,
+    // anche «Programma invio», chiede il sì.
+    const S = window.__filoMotore || (window.__filoMotore = { rif: [null], di: new WeakMap() });
+    S.scritti = [...(S.scritti || []).filter((r) => r.deref() !== f.corpo), mia];
     if (a) {
       if (!f.a) return { ok: false, motivo: 'nessun-destinatario' };
       // Una bozza ripresa ha già il destinatario fra le etichette: riscriverlo lo raddoppierebbe.
