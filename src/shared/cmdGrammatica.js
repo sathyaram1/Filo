@@ -308,6 +308,14 @@
     fino(...parole) { return this.lista((l) => parole.includes(l.riservata())); }
 
     comando() {
+      if (this.aperti >= PROF_MAX) no();
+      this.aperti += 1;
+      const n = this.unComando();
+      this.aperti -= 1;
+      return n;
+    }
+
+    unComando() {
       if (this.s[this.i] === '(') {
         if (this.s[this.i + 1] === '(') no(MOTIVI.calcolo);
         this.i += 1;
