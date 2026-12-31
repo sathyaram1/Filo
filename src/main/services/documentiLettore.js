@@ -1,6 +1,6 @@
-// Chi legge il testo dei documenti per l'indice: il processo a parte (documentiLettoreFiglio.js) quando c'è, il
-// processo stesso altrimenti (unit test, Electron che non lo avvia). Un file che lo tiene fermo troppo a lungo si
-// lascia stare e il lettore riparte. Le regole del testo: documentiTesto.js.
+// Chi legge il testo dei documenti: un processo a parte (documentiLettoreFiglio.js) quando c'è, il processo stesso
+// altrimenti (unit test, Electron che non lo avvia). Uno per l'indice e gli archivi, uno per ciò che l'utente ha appena
+// chiesto (chat, schede, nomi dei file), che così non aspetta l'indice. Le regole del testo: documentiTesto.js.
 
 'use strict';
 
@@ -12,82 +12,87 @@ const TEMPO_MAX_MS = 45_000;
 // Il lettore si spegne da sé quando non serve: pdf.js tiene memoria anche a riposo.
 const RIPOSO_MS = 60_000;
 
-let figlio = null;
-let senzaFiglio = false;
-let prossimo = 1;
-const attese = new Map();
-let riposo = null;
+const niente = (altro = {}) => ({ testo: '', pagine: 0, vuoto: false, errore: 'illeggibile', ...altro });
 
-function abbandona(motivo) {
-  const vecchio = figlio;
-  figlio = null;
-  for (const [id, a] of attese) {
-    attese.delete(id);
+function lettore({ tempoMs = TEMPO_MAX_MS } = {}) {
+  let figlio = null;
+  let senzaFiglio = false;
+  let riposo = null;
+  let prossimo = 1;
+  // Uno alla volta, e il tempo di ognuno parte quando tocca a lui: chi è in coda dietro un file lento non scade.
+  const coda = [];
+  let inCorso = null;
+
+  function avvia() {
+    let utilityProcess;
+    try { ({ utilityProcess } = require('electron')); } catch (_) { utilityProcess = null; }
+    if (!utilityProcess || typeof utilityProcess.fork !== 'function') { senzaFiglio = true; return null; }
+    try {
+      const f = utilityProcess.fork(path.join(__dirname, 'documentiLettoreFiglio.js'), [], { serviceName: 'Filo · lettura documenti' });
+      f.on('message', (msg) => { if (inCorso && msg && msg.id === inCorso.id) chiudi(msg.r || niente()); });
+      f.on('exit', () => { if (figlio === f) { figlio = null; chiudi(niente()); } });
+      return f;
+    } catch (_) {
+      senzaFiglio = true;
+      return null;
+    }
+  }
+
+  function spegni() {
+    const f = figlio;
+    figlio = null;
+    try { if (f) f.kill(); } catch (_) {}
+  }
+
+  // Il documento in corso ha il suo esito: tocca al prossimo.
+  function chiudi(r) {
+    const a = inCorso;
+    if (!a) return;
+    inCorso = null;
     clearTimeout(a.timer);
-    a.resolve({ testo: '', pagine: 0, vuoto: false, errore: motivo });
+    a.resolve(r);
+    avanti();
   }
-  try { if (vecchio) vecchio.kill(); } catch (_) {}
-}
 
-function avvia() {
-  let utilityProcess;
-  try { ({ utilityProcess } = require('electron')); } catch (_) { utilityProcess = null; }
-  if (!utilityProcess || typeof utilityProcess.fork !== 'function') { senzaFiglio = true; return null; }
-  try {
-    const f = utilityProcess.fork(path.join(__dirname, 'documentiLettoreFiglio.js'), [], { serviceName: 'Filo · lettura documenti' });
-    f.on('message', (msg) => {
-      const a = msg && attese.get(msg.id);
-      if (!a) return;
-      attese.delete(msg.id);
-      clearTimeout(a.timer);
-      a.resolve(msg.r || { testo: '', pagine: 0, vuoto: false, errore: 'illeggibile' });
-    });
-    f.on('exit', () => { if (figlio === f) abbandona('illeggibile'); });
-    return f;
-  } catch (_) {
-    senzaFiglio = true;
-    return null;
-  }
-}
-
-function programmaRiposo() {
-  clearTimeout(riposo);
-  riposo = setTimeout(() => {
-    if (!attese.size && figlio) { const f = figlio; figlio = null; try { f.kill(); } catch (_) {} }
-  }, RIPOSO_MS);
-  if (riposo.unref) riposo.unref();
-}
-
-/** Il testo di un documento: { testo, pagine, vuoto, errore, tagliato? }; `misure` di documentiTesto.js. Non rifiuta mai. */
-async function estrai(percorso, misure = {}) {
-  if (!senzaFiglio && !figlio) figlio = avvia();
-  if (!figlio) {
-    try { return await require('./documentiTesto').estrai(percorso, misure); } catch (_) {
-      return { testo: '', pagine: 0, vuoto: false, errore: 'illeggibile' };
+  function avanti() {
+    if (inCorso || !coda.length) return;
+    if (!senzaFiglio && !figlio) figlio = avvia();
+    inCorso = coda.shift();
+    const a = inCorso;
+    if (!figlio) {
+      require('./documentiTesto').estrai(a.percorso, a.misure).then(chiudi, () => chiudi(niente()));
+      return;
     }
+    clearTimeout(riposo);
+    riposo = setTimeout(() => { if (!inCorso) spegni(); }, Math.max(RIPOSO_MS, tempoMs + 1));
+    if (riposo.unref) riposo.unref();
+    // Fermo su questo file: il prossimo riparte da un lettore nuovo.
+    a.timer = setTimeout(() => { spegni(); chiudi(niente({ scaduto: true })); }, tempoMs);
+    try { figlio.postMessage({ id: a.id, percorso: a.percorso, misure: a.misure }); } catch (_) { spegni(); chiudi(niente()); }
   }
-  const f = figlio;
-  const id = prossimo++;
-  programmaRiposo();
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      if (!attese.has(id)) return;
-      // Fermo su un file: chi aspettava riceve «illeggibile», il prossimo file riparte da un lettore nuovo.
-      if (figlio === f) abbandona('illeggibile');
-    }, TEMPO_MAX_MS);
-    attese.set(id, { resolve, timer });
-    try { f.postMessage({ id, percorso: String(percorso), misure }); } catch (_) {
-      attese.delete(id);
-      clearTimeout(timer);
-      if (figlio === f) abbandona('illeggibile');
-      resolve({ testo: '', pagine: 0, vuoto: false, errore: 'illeggibile' });
-    }
+
+  /** Il testo di un documento: gli esiti di documentiTesto.js, più `scaduto`. Non rifiuta mai. */
+  const estrai = (percorso, misure = {}) => new Promise((resolve) => {
+    coda.push({ id: prossimo++, percorso: String(percorso), misure, resolve, timer: null });
+    avanti();
   });
+
+  function ferma() {
+    clearTimeout(riposo);
+    for (const a of coda.splice(0)) a.resolve(niente());
+    spegni();
+    chiudi(niente());
+  }
+
+  return { estrai, ferma };
 }
 
-function ferma() {
-  clearTimeout(riposo);
-  abbandona('illeggibile');
-}
+const sfondo = lettore();
+const subito = lettore();
 
-module.exports = { estrai, ferma, TEMPO_MAX_MS };
+module.exports = {
+  estrai: sfondo.estrai,
+  estraiSubito: subito.estrai,
+  ferma: () => { sfondo.ferma(); subito.ferma(); },
+  lettore, TEMPO_MAX_MS,
+};
