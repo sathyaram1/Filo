@@ -11,6 +11,7 @@ import { spawn, spawnSync } from './lib/lanci-nascosti.cjs';
 import { lottiPerRigaDiComando, costoArgomentoWindows } from './lib/riga-di-comando.mjs';
 import { conBashDiGit, senzaFirma } from './lib/git-senza-firma.cjs';
 import { passaAlNodeDelProgetto } from './lib/node-del-progetto.cjs';
+import { conReteChiusa } from './lib/prove-senza-rete.cjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
