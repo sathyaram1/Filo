@@ -851,7 +851,8 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
   // La fiducia si lega al PRIMO indirizzo della catena di rimandi, quello
   // cliccato; chi ha servito il file davvero va comunque nominato (#588.3).
   let primo = url;
-  try { const c = item.getURLChain(); if (Array.isArray(c) && c[0]) primo = c[0]; } catch (_) {}
+  let chain = [];
+  try { const c = item.getURLChain(); if (Array.isArray(c) && c[0]) { chain = c; primo = c[0]; } } catch (_) {}
   // «Riprova» riempie la stessa voce: avvisi, righe e carte che la nominano seguono il nuovo tentativo.
   // Una copia di «Ri-scarica» nasce nuova, ma prende pagina e paese dalla voce da cui è rifatta.
   const rifatto = prendiRiprova(scope, primo);
