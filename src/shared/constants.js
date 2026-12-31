@@ -308,8 +308,7 @@
     // Filtro semantico: la chat produce una query Scryfall volutamente larga per non
     // perdere carte, e questo LLM economico giudica carta per carta se rispetta l'intento.
     DECKS_SEARCH_FILTER: 'decks_search_filter_ai',
-    // Le funzioni di supporto hanno uno slot come le altre, così si vedono nell'editor dei
-    // modelli. Giudice dei siti pericolosi: solo metadati, mai il contenuto della pagina.
+    // Giudice dei siti pericolosi: solo metadati, mai il contenuto della pagina.
     SAFEBROWSE_JUDGE: 'safebrowse_judge',
     // #4500 — il guardiano: gli indirizzi scritti da Filo e i ricordi, giudicati da chi non ha letto le pagine.
     GUARDIANO: 'guardiano',
