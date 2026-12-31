@@ -7,7 +7,7 @@
 
   const MSG = window.SN_MSG.MSG;
   const ORDINI = window.SN_CONTENUTO_ELENCO.ORDINI;
-  const { DENTRO } = window.SN_CERCA_ARCHIVIO;
+  const { DENTRO, DOCUMENTI_MAX, GB_MAX } = window.SN_CERCA_ARCHIVIO;
   const $ = (id) => document.getElementById(id);
   const [passi, campo, corpo, casella, domanda, lettiEl, avvisi, fila] = ['passi', 'cerca', 'corpo', 'casella', 'domanda', 'letti', 'avvisi', 'colonna'].map($);
   const id = new URLSearchParams(location.search).get('id') || '';
