@@ -677,6 +677,43 @@
             <option value="mai">Mai (nessun costo, al clic compare in circa 0,3-1 s)</option>
           </select>
         </label>
+        <!-- #3491 — il lettore dei file video: nessuna di queste scelte chiama un modello. -->
+        <div class="sn-toggle-row">
+          <label title="I video del computer e i link diretti a un file video si aprono nel lettore di Filo, con ripeti, velocità, fotogramma e taglio. Spento, si aprono in quello del browser.">
+            <input type="checkbox" id="videoAttivo" />
+            <span>Lettore video di Filo</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Un video riaperto riparte dal punto in cui eri, se avevi passato il primo minuto, con la velocità, lo specchio e il pezzo da ripetere che avevi. Resta sul computer; in incognito non si tiene.">
+            <input type="checkbox" id="videoRiprendi" />
+            <span>Un video riaperto riparte da dove eri</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Mentre il video va, Filo prepara le figurine che vedi passando sulla barra del tempo. Usa un po' di processore, niente rete. Spento, ogni figurina si prepara quando ci passi sopra.">
+            <input type="checkbox" id="videoFigurine" />
+            <span>Prepara le figurine della barra del video</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Se torni indietro tre volte sullo stesso tratto di un video, sopra la barra compare «Ripeti da… a…».">
+            <input type="checkbox" id="videoProponiRipeti" />
+            <span>Nei video, proponi di ripetere il pezzo su cui torni</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Quando hai segnato un pezzo di video e lo hai rivisto, compare «Salva solo questo pezzo».">
+            <input type="checkbox" id="videoProponiPezzo" />
+            <span>Nei video, proponi di salvare il pezzo segnato</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Su un video di più di venti minuti aperto da un link e non finito compare «Tieni una copia»: il link potrebbe non funzionare più.">
+            <input type="checkbox" id="videoProponiCopia" />
+            <span>Nei video da un link, proponi di tenerne una copia</span>
+          </label>
+        </div>
         <!-- #3254 — stima: dieci giudizi al giorno da ~1600 token in e ~6 out, Haiku 5.5 senza ragionamento
              (0,10/0,50 $ per milione). Tempi e errori: tests/banco/schede-giudizio.mjs. -->
         <div class="sn-toggle-row">

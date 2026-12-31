@@ -55,7 +55,8 @@
         // Un blob: di MediaSource arriva a segmenti e non è un file: lo prende il main dalla pagina (sottotitoli o yt-dlp).
         richiesta = { streaming: true, indirizzo: aiuti.indirizzoDelVideo(el, link) || '' };
       }
-    } else if (/^https?:/i.test(src)) {
+    } else if (/^(https?|file):/i.test(src)) {
+      // Un video del computer lo legge il main, dalla scheda che lo mostra.
       richiesta = { url: src, politiche: aiuti.politicheReferrer(el) };
     }
     if (!richiesta) Popup.toastErrore(fallito);

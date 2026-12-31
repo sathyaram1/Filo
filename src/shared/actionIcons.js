@@ -51,6 +51,7 @@
     SCRIVI_NELLA_PAGINA: 'typeText',
     TRASCRIVI_MEDIA: 'transcribe',
     RITAGLIA_VIDEO: 'cut',
+    COMANDA_VIDEO: 'lettore',
     CERCA_DOCUMENTI: 'search',
     LEGGI_TRASPARENZA: 'transparency',
     LEGGI_IMPOSTAZIONI: 'options',

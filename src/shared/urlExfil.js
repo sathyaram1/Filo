@@ -939,10 +939,10 @@
       if (!link) return niente;
       action = { type: tipo, url: link, ...(tipo === 'BARRA_SITI' ? { operazione: 'aggiungi' } : {}) };
     }
-    // Aprire un file di questo computer, leggerne la scheda o tagliarne le clip non manda niente a nessuno (#1905,
-    // #3076.1): il percorso non esce.
+    // Aprire un file di questo computer, leggerne o trascriverne la scheda o tagliarne le clip non manda niente a nessuno
+    // (#1905, #3076.1, #3491): il percorso non esce.
     const N = global.SN_URL_NAV;
-    if ((tipo === 'NAVIGA' || tipo === 'LEGGI_PAGINA' || tipo === 'RITAGLIA_VIDEO') && N && N.fileDiQuestoComputer && N.fileDiQuestoComputer(global.SN_ACTION_LEVELS
+    if ((tipo === 'NAVIGA' || tipo === 'LEGGI_PAGINA' || tipo === 'TRASCRIVI_MEDIA' || tipo === 'RITAGLIA_VIDEO') && N && N.fileDiQuestoComputer && N.fileDiQuestoComputer(global.SN_ACTION_LEVELS
       ? global.SN_ACTION_LEVELS.indirizzoDi(action) : (action.url || ''))) return niente;
     // Una ricerca fra i documenti esce dal computer solo con una cartella su un altro computer: esce il suo nome.
     if (tipo === 'CERCA_DOCUMENTI') {

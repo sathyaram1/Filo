@@ -11,17 +11,21 @@ require('../../shared/lettoreAudio.js');
 const AUDIO = globalThis.SN_LETTORE_AUDIO.ESTENSIONI;
 const PARTIZIONE = 'file-del-computer';
 
+// I video si aprono nel lettore di Filo, che di un formato sconosciuto a Chromium prepara una copia (#3491).
+require('../../shared/lettoreVideo.js');
+const { ESTENSIONI: VIDEO, eVideo } = globalThis.SN_LETTORE_VIDEO;
+
 // Quello che Chromium mostra da sé; il resto (Word, archivi, programmi) in una scheda diventerebbe uno scaricamento.
 const VISIBILI = new Set([
   'html', 'htm', 'xhtml', 'svg', 'pdf', 'txt', 'log', 'json', 'xml',
   'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico', 'avif', 'apng',
-  'mp4', 'webm', 'ogv', ...AUDIO,
+  ...AUDIO, ...VIDEO,
 ]);
 // Fra questi, quelli che hanno il loro posto nel lettore (#3493): la scheda li mostra solo se il lettore non li regge.
 const TESTI_IN_SCHEDA = new Set(['txt', 'log', 'json', 'xml']);
-// I tipi per cui Filo si offre al sistema come programma che li apre (#2871): in una scheda, audio, fogli e documenti nel loro lettore.
+// I tipi per cui Filo si offre al sistema come programma che li apre (#2871): in una scheda, audio, video, fogli e documenti nel loro lettore.
 const OFFERTI_AL_SISTEMA = Object.freeze(['html', 'htm', 'xhtml', 'pdf', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'docx', 'odt',
-  ...AUDIO, ...globalThis.SN_FOGLIO_LETTURA.ESTENSIONI]);
+  ...AUDIO, ...VIDEO, ...globalThis.SN_FOGLIO_LETTURA.ESTENSIONI]);
 
 // Una pagina del computer si mostra senza rete: carica solo file della sua concessione (servi), così quello che riesce
 // a leggere non ha dove andare. Niente richieste di dati, worker né moduli inviati. I riquadri solo dalla concessione
@@ -38,6 +42,8 @@ const CSP_DOCUMENTO = [
   'connect-src data: blob:',
   "form-action 'none'",
 ].join('; ');
+// Il lettore video prende i suoi byte da filo://video-aperto (#3491): solo il documento di un video, che non ha script suoi.
+const CSP_VIDEO = CSP_DOCUMENTO.replace(`media-src ${LOCALI}`, `media-src ${LOCALI} filo://video-aperto`);
 // Il contenuto dei file accanto resta chiuso come in un browser (tela sporca, regole CSS chiuse, errori senza testo)
 // col fusibile dei privilegi file:// spento (scripts/lib/fusibili-electron.js), non con `sandbox`, che in Chromium non
 // mostra più le immagini file:. `nosniff`: un .txt o un .json non gira come script né si applica come stile.
@@ -223,14 +229,20 @@ const inUso = (s) => require('electron').webContents.getAllWebContents().some((w
 
 // Ogni risposta, di qualunque tipo: un XML o un file senza estensione che Chromium riconosce come HTML eseguono script.
 async function servi(partizione, req) {
-  if (!inUso(sessioni.get(partizione)) || !permesso(concessioni.get(partizione), percorsoDi(req.url))) return new Response('', { status: 403 });
-  let r;
+  const percorso = percorsoDi(req.url);
+  if (!inUso(sessioni.get(partizione)) || !permesso(concessioni.get(partizione), percorso)) return new Response('', { status: 403 });
+  let r = null;
   // Un file che non c'è fa fallire il caricamento, non una pagina bianca: la scheda mostra «File non trovato» (#1905.3).
-  try { r = await require('electron').net.fetch(req, { bypassCustomProtocolHandlers: true }); } catch (_) {
+  try {
+    // Audio e video a pezzi: con la risposta intera Chromium non trova la sorgente e il lettore resta fermo a zero.
+    // Un contenitore che Chromium non conosce va detto video lo stesso, o la scheda lo scarica invece di aprirlo.
+    r = await require('./rispostaAPezzi').risposta(req, percorso, eVideo(percorso) && !/\.(webm|ogv)$/i.test(percorso) ? { tipo: 'video/mp4' } : {});
+    if (!r) r = await require('electron').net.fetch(req, { bypassCustomProtocolHandlers: true });
+  } catch (_) {
     return Response.error();
   }
   const h = new Headers(r.headers);
-  h.set('Content-Security-Policy', CSP_DOCUMENTO);
+  h.set('Content-Security-Policy', eVideo(percorso) ? CSP_VIDEO : CSP_DOCUMENTO);
   h.set('X-Content-Type-Options', 'nosniff');
   return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
 }
@@ -361,8 +373,8 @@ async function apriOAvvisa(win, m, gesto) {
 
 // Un file chiesto da un clic dell'utente su una pagina di Filo (il collegamento in chat, il filo della home): si apre,
 // o un avviso dice perché no. Chi chiama ha già controllato pagina e gesto. `inFilo`: l'utente l'ha dato a Filo, e un
-// documento resta qui anche con «Aprili in Filo» spento. { ok, motivo? }.
-async function apriDaUnClic(win, url, { inFilo = false, attiva = true } = {}) {
+// documento resta qui anche con «Aprili in Filo» spento. `ancora`: il punto del file («#t=90»). { ok, motivo? }.
+async function apriDaUnClic(win, url, { inFilo = false, attiva = true, ancora = '' } = {}) {
   const g = await giudica(url);
   if (await diFoglio(g)) return { ok: (await require('./fogli').apriInSchede([g.percorso], win, { avvisa: true })) > 0 };
   if (diDocumento(g)) {
@@ -380,7 +392,7 @@ async function apriDaUnClic(win, url, { inFilo = false, attiva = true } = {}) {
     avvisaNonAperto(win, g);
     return { ok: false, motivo: g.motivo };
   }
-  return { ok: !!win._filoTabs.openTab(g.url, { activate: attiva, fileDelComputer: true, origine: { tipo: 'filo', gesto: true } }) };
+  return { ok: !!win._filoTabs.openTab(g.url + ancora, { activate: attiva, fileDelComputer: true, origine: { tipo: 'filo', gesto: true } }) };
 }
 
 const siMostra = (percorso) => VISIBILI.has(path.extname(String(percorso || '')).slice(1).toLowerCase());

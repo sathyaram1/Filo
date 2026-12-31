@@ -29,7 +29,8 @@ require('../../../shared/feedbackThread.js');
 // `perUnSito`: le regole più strette che valgono quando a chiedere è un sito (vedi IMAGE_BYTES qui sotto). `contesto`:
 // quello della scheda già letto (contestoDi), che «Riprova» riusa. `signal` ferma subito, anche se il sito tace
 // (`shouldStop` si guarda a ogni pezzo); `totaleMs`: solo per chi fa aspettare qualcuno, un salvataggio dura quanto serve.
-async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'image', onHeaders, onProgress, shouldStop, perUnSito = null, signal = null, totaleMs = 0 }) {
+// `file`: il video del computer che la scheda mostra (lettoreVideo.fileDellaScheda), letto dal disco al posto della rete.
+async function fetchToFile({ sender, contesto = null, url, file = '', politiche, kind = 'image', onHeaders, onProgress, shouldStop, perUnSito = null, signal = null, totaleMs = 0 }) {
   const fs = require('node:fs');
   const { Readable, Transform } = require('node:stream');
   const { pipeline } = require('node:stream/promises');
@@ -38,7 +39,9 @@ async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'im
   try {
     let res;
     try {
-      res = await sorveglianza.entro(perConto(contesto || contestoDi(sender), url, { ...opzioniPerByte({ kind, politiche, perUnSito }), signal: sorveglianza.signal }));
+      res = file ? await require('../rispostaAPezzi').risposta(null, file, { tipo: 'video/mp4' })
+        : await sorveglianza.entro(perConto(contesto || contestoDi(sender), url, { ...opzioniPerByte({ kind, politiche, perUnSito }), signal: sorveglianza.signal }));
+      if (!res) throw new Error('il file non c’è più');
     } catch (e) {
       throw new Error(interrotto() || (e && e.message) || 'richiesta fallita');
     }
@@ -72,7 +75,7 @@ async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'im
     try {
       await pipeline(Readable.fromWeb(res.body), conta, fs.createWriteStream(partPath), { signal: sorveglianza.signal });
     } catch (e) {
-      throw new Error(interrotto() || (e && e.message === 'annullato' ? 'annullato' : 'download interrotto'));
+      throw new Error(interrotto() || (e && e.message === 'annullato' ? 'annullato' : 'download interrotto'), { cause: e });
     }
     // Un Content-Length dichiarato e non raggiunto è una risposta troncata, non un file valido.
     if (total && received < total) throw new Error('download interrotto');
@@ -255,8 +258,10 @@ module.exports = function register(on, ctx) {
   // perché Chromium ignora `download` su un'altra origine e un download di Electron perde il Referer. Il trasferimento
   // sta nella barra degli scaricamenti come gli altri (#436) e l'utente sceglie dove salvare col dialogo nativo.
   const handleDownload = async (msg, sender) => {
-    const url = String(msg.url || '').trim();
-    if (!/^https?:/i.test(url)) return { ok: false, error: 'URL non scaricabile' };
+    const chiesto = String(msg.url || '').trim();
+    const file = /^https?:/i.test(chiesto) ? '' : require('../lettoreVideo').fileDellaScheda(sender);
+    if (!file && !/^https?:/i.test(chiesto)) return { ok: false, error: 'URL non scaricabile' };
+    const url = file ? require('../fileDelComputer').indirizzoDi(file) : chiesto;
     const kind = ['image', 'video', 'audio'].includes(msg.kind) ? msg.kind : 'image';
     const wc = sender && sender.wc;
     if (!wc || wc.isDestroyed?.()) return { ok: false, error: 'no sender' };
@@ -297,6 +302,7 @@ module.exports = function register(on, ctx) {
         sender,
         contesto,
         url,
+        file,
         politiche,
         kind,
         // Arrivati gli header sappiamo nome e peso: da qui in poi il
@@ -309,7 +315,7 @@ module.exports = function register(on, ctx) {
           // stessi di un download partito da un link.
           entry = downloads.beginManual({
             url, filename: name, totalBytes, scope: downloads.scopeOfWindow(sender.win), servedFrom: servito, webContents: wc,
-            perConto: { ...daRifare, politiche, kind },
+            ...(file ? {} : { perConto: { ...daRifare, politiche, kind } }),
           });
           // #1311 — un programma passa dalla domanda di Filo PRIMA del dialogo di sistema, che non dice né cos'è né da dove arriva.
           const via = entry.permesso(name);

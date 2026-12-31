@@ -206,7 +206,7 @@
     return g;
   }
   // Scritti qui per nome: il preload impacchettato porta solo i fogli che il file che li legge nomina.
-  const FOGLI_DEGLI_STRATI = ['theme.css', 'menu.css', 'popup.css', 'feedback.css', 'redteam-attack.css', 'spellcheck.css'];
+  const FOGLI_DEGLI_STRATI = ['theme.css', 'menu.css', 'popup.css', 'feedback.css', 'redteam-attack.css', 'spellcheck.css', 'colonnaStrumenti.css', 'lettore.css'];
   function fogliChiusi(nomi, { ambito = '' } = {}) {
     let testo = '';
     try {

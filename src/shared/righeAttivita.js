@@ -332,6 +332,20 @@
       const n = Array.isArray((a._output || {}).clip) ? a._output.clip.length : 0;
       return { text: n === 1 ? 'Salvata una clip nei Download' : `Salvate ${n} clip nei Download` };
     },
+    COMANDA_VIDEO: (a) => {
+      const o = a._output || {};
+      const testi = {
+        stato: 'Guardato a che punto è il video', riproduci: 'Video ripartito', pausa: 'Video in pausa', smetti: 'Smesso di ripetere',
+        vai: `Video portato a ${o.da || '-'}`, ripeti: o.da ? `Video ripetuto da ${o.da} a ${o.a}` : 'Pezzo ripetuto',
+        velocita: `Velocità del video ${o.velocita || 1}×`, specchia: o.specchio ? 'Video specchiato' : 'Specchio tolto al video',
+        ruota: o.ruota ? `Video ruotato di ${o.ruota}°` : 'Video rimesso dritto', audio: o.muto ? 'Video senza audio' : 'Audio del video acceso',
+        fotogramma: 'Fotogramma salvato nei Download',
+        salva_pezzo: o.uscita === 'preparo' ? 'Pezzo di video in preparazione: finirà nei Download' : 'Pezzo di video salvato nei Download',
+        salva_copia: { preparo: 'Copia del video in preparazione: finirà nei Download', chiede: 'Aperta la finestra che chiede dove salvare il video' }[o.uscita] || 'Copia del video salvata',
+        condividi: { appunti: 'Copiato l’indirizzo del video', cartella: 'Video mostrato nella sua cartella' }[o.uscita] || 'Aperta la finestra per condividere il video',
+      };
+      return { text: testi[o.cosa] || 'Comandato il video' };
+    },
     RINOMINA_FILE: (a) => ({ text: testoRinominati(a._output) }),
     ELIMINA_FILE: (a) => aPezzi(pezziEliminati(a._output)),
     RIMETTI_FILE: (a) => aPezzi(pezziRimessi(a._output)),
@@ -696,7 +710,7 @@
     LEGGI_PAGINA: 'Pagina non letta',
     ELEMENTI_PAGINA: 'Pagina non guardata', CLICCA: 'Non cliccato', SCRIVI_NELLA_PAGINA: 'Campo non scritto',
     TRASCRIVI_MEDIA: 'Audio non trascritto',
-    RITAGLIA_VIDEO: 'Clip non tagliate',
+    RITAGLIA_VIDEO: 'Clip non tagliate', COMANDA_VIDEO: 'Il video non ha risposto',
     VEDI_SCHERMO: 'Finestra non guardata',
     USA_COMPUTER: 'Gesto non fatto', LEGGI_COMPUTER: 'Computer non letto',
     CERCA_DOCUMENTI: 'Ricerca nei documenti non riuscita', APRI_FILE: 'File non mostrato',

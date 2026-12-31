@@ -1116,6 +1116,8 @@
     precarico: { visibili: true, paginaPronta: 'spina' },
     // #3254 — le schede che una pagina apre da sé le giudica un modello prima che compaiano.
     schedePagine: { giudizio: true },
+    // #3491 — il lettore dei file video. I suoi strumenti stanno coi pannelli delle altre app (pannelliApp.js).
+    lettoreVideo: { attivo: true, riprendi: true, figurine: true, proposte: { ripeti: true, salvaPezzo: true, tieniCopia: true } },
     // #1403 — L0: prima che un feedback parta, un modello lo rilegge in cerca di dati sensibili e invii per sbaglio.
     feedbackRilettura: { enabled: true },
     // D73 (#981) — F12 e «Ispeziona» sui siti, mai sulle pagine di Filo: spento di serie, accenderlo allenta una difesa.
@@ -1206,6 +1208,11 @@
   // Le regolazioni della barra laterale come le usa chi le legge: un valore fuori dai limiti torna
   // dentro, uno mancante o illeggibile prende il predefinito. Preferenze e chat rifiutano prima.
   const BARRA_LATERALE_LIMITI = Object.freeze({ attesaMs: [100, 3000], uscitaMs: [100, 5000] });
+  // Le velocità di un audio o di un video, uguali nei lettori di Filo e nel tasto destro sui media di un sito.
+  const VELOCITA_MEDIA = Object.freeze([0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]);
+  // Quella accanto a `v`, più svelta o più lenta (undefined in fondo alla fila), e come si legge.
+  const velocitaAccanto = (v, verso) => (verso > 0 ? VELOCITA_MEDIA.find((x) => x > v + 0.001) : VELOCITA_MEDIA.findLast((x) => x < v - 0.001));
+  const nomeVelocita = (v) => `${String(Math.round(Number(v) * 100) / 100).replace('.', ',')}×`;
   // Un'immagine allegata a una chat: nella home sopra il tetto entra come file col suo percorso, e senza percorso la
   // frase lo dice (#1298); l'Aiuto i file non li apre: oltre il tetto rimpicciolisce l'immagine (lato più lungo in
   // pixel), e solo oltre il tetto di lettura dice che non entra (#1623).
@@ -1870,9 +1877,6 @@
     ACTIONS,
     // Le chiamate di un giro tipico di un compito ricorrente (#3452): le leggono la stima al mese e la scelta dei modelli.
     COMPITO_CHIAMATE: 8,
-    // Le velocità d'ascolto, uguali nel lettore audio e nel tasto destro sui media di un sito.
-    VELOCITA_MEDIA: Object.freeze([0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]),
-    nomeVelocita: (v) => `${String(Math.round(Number(v) * 100) / 100).replace('.', ',')}×`,
     ...MODELLI,
     nascosteDellaTraduzione,
     NASCOSTE_TRADUZIONE,
@@ -1913,6 +1917,9 @@
     AGENT_STYLE_MAX,
     agentStyleLength,
     BARRA_LATERALE_LIMITI,
+    VELOCITA_MEDIA,
+    velocitaAccanto,
+    nomeVelocita,
     ALLEGATI_CHAT,
     opzioniBarraLaterale,
     opzioniPannelloDestro,

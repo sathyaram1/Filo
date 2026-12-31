@@ -274,6 +274,12 @@
     'pagineAlModello.enabled': { nome: 'invio delle pagine visitate al modello della chat', valore: ATTIVO, livello: 1 },
     'spiegaAnticipata.enabled': { nome: 'spiegazione preparata alla selezione', valore: ATTIVA, livello: 1 },
     'precarico.visibili': { nome: 'link preparati prima del clic', valore: ATTIVI, livello: 1 },
+    'lettoreVideo.attivo': { nome: 'lettore video di Filo', valore: ATTIVO, livello: 1 },
+    'lettoreVideo.riprendi': { nome: 'video che ripartono da dove eri', valore: ATTIVI, livello: 1 },
+    'lettoreVideo.figurine': { nome: 'figurine sulla barra dei video', valore: sino('attive', 'spente'), livello: 1 },
+    'lettoreVideo.proposte.ripeti': { nome: 'proposta di ripetere un pezzo di video', valore: ATTIVA, livello: 1 },
+    'lettoreVideo.proposte.salvaPezzo': { nome: 'proposta di salvare un pezzo di video', valore: ATTIVA, livello: 1 },
+    'lettoreVideo.proposte.tieniCopia': { nome: 'proposta di tenere una copia di un video', valore: ATTIVA, livello: 1 },
     'schedePagine.giudizio': { nome: 'riconoscimento delle schede pubblicitarie', valore: ATTIVO, livello: 1 },
     'precarico.paginaPronta': {
       nome: 'pagina già aperta sotto il mouse',

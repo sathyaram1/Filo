@@ -920,6 +920,8 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
   margin: 10px 0 4px 0; font-weight: 600; font-size: 1em;
 }
 .dash-bubble-md strong { font-weight: 600; }
+.dash-minuto { color: var(--sn-accent); cursor: pointer; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 2px; }
+.dash-minuto:hover, .dash-minuto:focus-visible { text-decoration-color: currentColor; }
 .dash-bubble-md ul, .dash-bubble-md ol { margin: 4px 0 8px 0; padding-left: 22px; }
 .dash-bubble-md li { margin: 2px 0; }
 .dash-bubble-md code {
