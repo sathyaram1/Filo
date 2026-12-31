@@ -98,7 +98,7 @@
   }
 
   // `esito`: 'mostrata' quando compare, 'seguita' quando l'utente la apre o fa quello che chiede, 'ignorata' quando
-  // la chiude senza aprirla.
+  // la chiude senza aprirla o la lascia lì finché scade.
   function registra(stato, cl, esito) {
     const st = normalizza(stato);
     const k = classe(cl);
