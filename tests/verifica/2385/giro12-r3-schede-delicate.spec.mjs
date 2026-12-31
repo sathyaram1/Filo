@@ -1,4 +1,4 @@
-// Verifica #2385 giro 11, rilievo 6: dove Filo chiede prima, una scheda arriva a una pagina nella chat (e da lì al modello)
+// Verifica #2385 giro 12, rilievo 3: dove Filo chiede prima, una scheda arriva a una pagina nella chat (e da lì al modello)
 // col solo nome del sito, come nello stato che il modello legge.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina, chiamateAlModello } from '../../helpers/chatFinta.mjs';
