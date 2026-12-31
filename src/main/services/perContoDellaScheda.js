@@ -366,6 +366,7 @@ module.exports = {
   // Usa la stessa porta di dip.richiesta: una prova che la sostituisce vale anche per il «Riprova» (riprovaConPagina.js).
   richiestaDiRete: (...a) => dip.richiesta(...a),
   refererPerConto,
+  refererDiUnClic,
   politicaDi,
   ricordaPoliticaDocumento,
   politicaDocumento,
