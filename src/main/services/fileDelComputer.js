@@ -367,6 +367,23 @@ function avvisaNonAperto(win, g) {
   try { win.webContents.send('shell:toast', { text: a.testo, opts: { unica: a.chiave, tipo: 'indirizzo_fermato', actions } }); } catch (_) {}
 }
 
+/**
+ * Il lettore di Filo per un file che la scheda non mostra da sé, che stia sul disco o dentro un archivio (#3496): una
+ * funzione (percorso, win, { avvisa }) → { ok, motivo?, frase? }, o null se il file tocca al suo programma. Decide il
+ * nome. Un lettore nuovo si aggiunge qui. `inFilo`: anche per chi ha spento l'apertura dei documenti in Filo.
+ */
+async function lettoreDi(percorso, { inFilo = false } = {}) {
+  const Fogli = require('./fogli');
+  const no = (e) => ({ ok: false, motivo: 'altro', frase: 'Filo non riesce ad aprire questo file. Riprova.', ...e });
+  if (await Fogli.inFilo(percorso)) return async (p, win, { avvisa = false } = {}) => ((await Fogli.apriInSchede([p], win, { avvisa })) ? { ok: true } : no());
+  const Documenti = require('./documentiAperti');
+  if (!Documenti.eDocumento(percorso) || !(inFilo || await Documenti.siApronoQui())) return null;
+  return async (p, win, { avvisa = false } = {}) => {
+    const r = await Documenti.apriInSchede([p], win, { avvisa });
+    return r.aperti.length ? { ok: true } : no(r.errori[0]);
+  };
+}
+
 // Un file che una scheda non mostra: un foglio va dove dice fogli.js (#3495), un archivio o un file sconosciuto ha la sua
 // pagina (#3496); per il resto l'avviso. Chi chiama ha già controllato che c'è il gesto dell'utente.
 async function apriOAvvisa(win, g, opzioni = {}) {
