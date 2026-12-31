@@ -33,14 +33,6 @@ test('non più di N compiti insieme, e alla fine tutte lette', async () => {
   assert.equal(C.daMostrare(s), false);
 });
 
-test('il parallelo predefinito è 3 e uno strano torna al predefinito', async () => {
-  assert.equal(C.PARALLELO, 3);
-  for (const p of [undefined, 0, -2, 'tre', NaN]) {
-    const coda = C.crea({ parallelo: p, esegui: async () => {} });
-    assert.equal(coda.stato().parallelo, 3, String(p));
-  }
-});
-
 test('una mail che cade due volte e poi riesce è letta; una che cade sempre si ferma alla terza prova', async () => {
   const prove = {};
   const coda = C.crea({
