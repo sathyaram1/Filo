@@ -785,7 +785,7 @@ function interpretaVolume(u) {
   const errore = u.primo('errore');
   const volume = intero(u.primo('volume'));
   if (volume == null) return { ok: false, errore: errore || 'sconosciuto' };
-  return { ok: true, volume: Math.max(0, Math.min(150, volume)), muto: bit(u.primo('muto')) === true, prima: intero(u.primo('prima')) };
+  return { ok: true, volume: Math.max(0, Math.min(150, volume)), muto: bit(u.primo('muto')) === true, prima: intero(u.primo('prima')), primaMuto: bit(u.primo('muto-prima')) };
 }
 
 function interpretaRadio(u, piattaforma, radio, voluto) {
