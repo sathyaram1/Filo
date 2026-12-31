@@ -63,10 +63,10 @@ test('col token admin: create autenticata con senderProof admin, e nient’altro
     assert.equal(f.create[0].headers.Authorization, 'Bearer tok-admin');
     assert.deepEqual(f.create[0].body.fields.senderProof, { stringValue: 'admin' });
     assert.equal(r.senderProof, 'admin');
-    assert.equal(r.seq, 6);
-    const col = f.richieste.filter((q) => JSON.stringify(q).includes('tok-admin'));
-    assert.deepEqual(col.map((q) => q.method), ['PATCH', 'POST'], 'il contatore lo muove solo l’owner (#1440)');
-    assert.ok(col.every((q) => new URL(q.url).host === 'firestore.googleapis.com'));
+    assert.equal(r.seq, null);
+    assert.ok(!('seq' in f.create[0].body.fields), 'un numero scelto da qui il server non lo cambierebbe');
+    assert.deepEqual(f.richieste.map((q) => q.method), ['POST'], 'il contatore non si tocca');
+    assert.equal(new URL(f.create[0].url).host, 'firestore.googleapis.com');
   } finally { f.restore(); }
 });
 
