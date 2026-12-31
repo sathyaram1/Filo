@@ -33,6 +33,7 @@ export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/cmdClassify.js', PROVE_COMANDI],
   ['src/shared/cmdBase.js', PROVE_COMANDI],
   ['src/shared/cmdGruppi.js', PROVE_COMANDI],
+  ['src/shared/cmdScarto.js', PROVE_COMANDI],
   ['src/shared/cmdGit.js', PROVE_COMANDI],
   ['src/shared/cmdPerimetro.js', PROVE_COMANDI],
   ['src/shared/cmdDestinazioni.js', PROVE_COMANDI],
