@@ -13,6 +13,7 @@ const { MONDO: MONDO_CONTENT_SCRIPT } = require('../../preload/mondo-esente.js')
 const { safeFetch, leggiTesto, conSegnale } = require('./safe-fetch');
 const { sorveglia, INATTIVITA_MS } = require('./scaricoSorvegliato');
 const Decodifica = require('./decodificaMedia');
+const { tag } = require('./markupLineare');
 
 const { entro } = Decodifica;
 const T = globalThis.SN_TRASCRIVI_MEDIA;
