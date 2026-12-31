@@ -527,8 +527,7 @@ class Motore internal constructor(
                     val davanti = telefono.davanti() ?: return@sbloccata Risposta(Esito.NON_SI_LEGGE, "Non riesco a leggere la schermata")
                     val foto = telefono.fotografa(davanti, l?.grezzo?.zona, letta.letti.filter { it.elemento.coperto }.map { it.grezzo.zona }) ?: return@sbloccata Risposta(Esito.NON_RIUSCITO, "Non sono riuscito a fare l'immagine")
                     // Fra la lettura e l'immagine può essere comparso altro, e non sarebbe coperto.
-                    val dopo = try { schermata(vivo) } catch (e: Throwable) { foto.delete(); throw e }
-                    if (dopo.letti.map { it.impronta to it.valore } != letta.letti.map { it.impronta to it.valore }) { foto.delete(); return@sbloccata Risposta(Esito.CAMBIATO, "La schermata si muove: l'immagine l'ho buttata") }
+                    if (schermata(vivo).letti.map { it.impronta to it.valore } != letta.letti.map { it.impronta to it.valore }) return@sbloccata Risposta(Esito.CAMBIATO, "La schermata si muove: niente immagine")
                     Risposta(Esito.FATTO, foto = foto)
                 }
             }
