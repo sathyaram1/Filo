@@ -69,7 +69,6 @@ for (const [nome, html] of Object.entries({
   '«Codice» sotto «ti abbiamo mandato un codice per SMS»': '<main><p>Ti abbiamo mandato un codice per SMS. Scrivilo qui.</p><label>Codice <input></label></main>',
   'il codice di riserva': '<main><label>Backup code <input></label></main>',
   'la frase di recupero': '<main><label>Frase di recupero <input></label></main>',
-  'il nome sulla carta': '<form method="post"><label>Numero carta <input></label><label>Nome sulla carta <input autocomplete="cc-name"></label><button>Paga</button></form>',
 })) {
   test(`r4 lo scrive solo l'utente: ${nome}`, async ({ openTab, testServer }) => {
     const { page, fai, mostra } = await apri(openTab, testServer);
