@@ -569,7 +569,7 @@
     b.type = 'button';
     if (iconaEl) b.appendChild(iconaEl);
     b.appendChild(el('span', 'dash-carta-voce-testo', testo));
-    if (coda) b.appendChild(el('span', 'dash-carta-voce-coda', coda));
+    if (coda) b.appendChild(el('span', `dash-carta-voce-coda${codaSito ? ' sito' : ''}`, coda));
     b.title = titolo || testo;
     b.addEventListener('click', (e) => {
       e.stopPropagation();
