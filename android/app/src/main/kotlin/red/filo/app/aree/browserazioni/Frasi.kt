@@ -1,5 +1,7 @@
 package red.filo.app.aree.browserazioni
 
+import red.filo.app.comune.lavoro.Andata
+import red.filo.app.comune.lavoro.Parole
 import red.filo.app.comune.pulito
 
 // Le righe di un compito le scrive il codice con le parole della pagina: il modello non può addolcire ciò che chiede un sì,
