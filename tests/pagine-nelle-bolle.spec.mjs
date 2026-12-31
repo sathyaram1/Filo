@@ -13,77 +13,7 @@ import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { home, modelloFinto, chiedi, ripristina, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { CONFIRM_HOST, confirmState, clickConfirm } from './helpers/confirm.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-
-const SHOTS = join(dirname(fileURLToPath(import.meta.url)), '.shots');
-
-const pagina = (id, html, titolo = 'Prova') => ({ id, name: 'home', arguments: JSON.stringify({ azione: 'pagina', html, titolo }) });
-const giri = (...calls) => [{ text: '', toolCalls: calls }, { text: 'Ecco.' }];
-
-// Le pagine aperte della prima finestra, coi loro dati per la prova.
-const aperte = (app) => app.evaluate(({ BrowserWindow }) => {
-  const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-  return w ? w._filoTabs.pagineBolle.aperte() : [];
-});
-const nellaPagina = (app, id, js) => app.evaluate(({ BrowserWindow }, [i, codice]) => {
-  const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-  const v = w && w._filoTabs.pagineBolle.vive.get(i);
-  return v && v.wc ? v.wc.executeJavaScript(codice) : null;
-}, [id, js]);
-const visibile = (app, id) => app.evaluate(({ BrowserWindow }, i) => {
-  const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-  const v = w && w._filoTabs.pagineBolle.vive.get(i);
-  return !!(v && v.cornice && v.cornice.getVisible() && v.cornice.getBounds().height > 0);
-}, id);
-// Un clic vero, come lo manda il sistema: il main lo vede fra gli eventi d'ingresso della pagina.
-const clic = (app, id, selettore) => app.evaluate(async ({ BrowserWindow }, [i, sel]) => {
-  const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-  const v = w && w._filoTabs.pagineBolle.vive.get(i);
-  const r = await v.wc.executeJavaScript(`(() => { const b = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2) }; })()`);
-  v.wc.focus();
-  v.wc.sendInputEvent({ type: 'mouseDown', x: r.x, y: r.y, button: 'left', clickCount: 1 });
-  v.wc.sendInputEvent({ type: 'mouseUp', x: r.x, y: r.y, button: 'left', clickCount: 1 });
-  return r;
-}, [id, selettore]);
-const scrivi = (app, id, testo) => app.evaluate(({ BrowserWindow }, [i, t]) => {
-  const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-  w._filoTabs.pagineBolle.vive.get(i).wc.insertText(t);
-}, [id, testo]);
-const esiti = (app, id) => nellaPagina(app, id, 'JSON.parse(JSON.stringify(window.__esiti || {}))');
-
-// La finestra com'è a schermo: la home, e sopra di lei ogni pagina dentro il suo ritaglio.
-async function fotoComposta(app, nome) {
-  mkdirSync(SHOTS, { recursive: true });
-  const png = await app.evaluate(async ({ BrowserWindow, nativeImage }) => {
-    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-    const tm = w._filoTabs;
-    const t = tm.tabs.find((x) => x.id === tm.activeId);
-    const hb = t.view.getBounds();
-    const base = await t.view.webContents.capturePage();
-    const { width: W, height: H } = base.getSize();
-    const scala = W / hb.width;
-    const buf = Buffer.from(base.toBitmap());
-    for (const v of tm.pagineBolle.vive.values()) {
-      if (!v.cornice || !v.cornice.getVisible()) continue;
-      const c = v.cornice.getBounds();
-      const vb = v.vista.getBounds();
-      let img = null;
-      try { img = await v.wc.capturePage(); } catch (_) { continue; }
-      const s = img.getSize();
-      const p = img.toBitmap();
-      for (let y = 0; y < s.height; y++) {
-        const gy = Math.round((c.y - hb.y + vb.y) * scala) + y;
-        if (gy < Math.round((c.y - hb.y) * scala) || gy >= Math.round((c.y - hb.y + c.height) * scala) || gy < 0 || gy >= H) continue;
-        for (let x = 0; x < s.width; x++) {
-          const gx = Math.round((c.x - hb.x + vb.x) * scala) + x;
-          if (gx < Math.round((c.x - hb.x) * scala) || gx >= Math.round((c.x - hb.x + c.width) * scala) || gx < 0 || gx >= W) continue;
-          p.copy(buf, (gy * W + gx) * 4, (y * s.width + x) * 4, (y * s.width + x) * 4 + 4);
-        }
-      }
-    }
-    return nativeImage.createFromBitmap(buf, { width: W, height: H }).toPNG().toString('base64');
-  });
-  writeFileSync(join(SHOTS, nome), Buffer.from(png, 'base64'));
-}
+import { pagina, giri, aperte, nellaPagina, visibile, clic, scrivi, esiti, fotoComposta } from './helpers/pagineBolle.mjs';
 
 const CELLULA = `<!doctype html><html><head><style>
 body{font:15px system-ui,sans-serif;margin:12px;color:#2b2118}
