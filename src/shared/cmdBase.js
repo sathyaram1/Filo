@@ -250,7 +250,7 @@
     const norm = String(seg).replace(/\{/g, ' { ').replace(/\}/g, ' } ');
     // Il primo token dev'essere il comando NUDO: senza `isBareName` un file su disco chiamato
     // come il cmdlet fidato verrebbe scambiato per lui.
-    if (!isBareName(tokens(norm)[0])) return false;
+    if (!isBareName(tokens(norm)[0]) || nomeConSpazi(norm)) return false;
     // I letterali fra virgolette sono inerti e diventano `0`: un confronto con una stringa passa
     // e un metacarattere dentro le virgolette non alza il livello. Ciò che invoca sta fuori.
     const noStr = norm.replace(/'[^']*'/g, ' 0 ').replace(/"[^"]*"/g, ' 0 ');
