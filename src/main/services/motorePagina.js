@@ -92,7 +92,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
   const RISPOSTA_SEGRETA = /\b(risposta|domanda|answer|question|respuesta|pregunta|reponse)\b.{0,12}\b(sicurezza|segret[ao]|security|secret|seguridad|secreta|securite)\b|\b(security|secret)\b.{0,6}\b(answer|question)\b/;
   // Com'è chiamata la scadenza di una carta lo sa chi propone le carte salvate (campoCredenziali.js): qui si aggiungono il
   // mese e l'anno detti da soli.
-  const scadenza = (c, label) => /^carta\.(scadenza|mese|anno)$/.test(globalThis.SN_CAMPO_CREDENZIALI.tipoDi({ ...ACC.trattiDi(c), label }, location.hostname).tipo);
+  const scadenza = (c, label) => /^carta\.(scadenza|mese|anno)$/.test(globalThis.SN_CAMPO_CREDENZIALI.tipoDi({ ...ACC.trattiDi(c), label, disabled: false, readOnly: false },location.hostname).tipo);
   const MESE_O_ANNO = /^(mese|anno|month|year|mm|aa|yy|aaaa|yyyy|monat|jahr|mes|ano|mois|annee)\W*$/;
   const segreto = (c) => {
     if (segretoDiSuo(c)) return true;
