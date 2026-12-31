@@ -98,6 +98,7 @@ test('chi sta scrivendo in un campo o ha il cursore in una password tiene le let
   // Fidato, come dopo «Continua»: l'avviso su una password in http coprirebbe la pagina.
   await impostazioni(app, { security: { safeBrowse: { trustedSites: ['127.0.0.1', 'localhost'] } } });
   const page = await testServer.openReady(openTab, pagina('<input id="t"><input id="p" type="password">'));
+  await tastieraAllaPagina(app);
   await page.locator('#t').click();
   await sopra(shell, '.scrivi');
   await battiNellaPagina(app, 'ciao');
