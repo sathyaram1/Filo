@@ -137,16 +137,7 @@ export async function releaseConRapporto(t, fault, report, opts, spedito = null)
     for (const k of CAMPI_FALLITI_E_ATTESE) delete out[k];
     return out;
   };
-  // Un server che non conosce ancora `listino` (#882) non deve costare il rapporto intero a ogni rilascio.
-  const conListino = async (rep, r) => {
-    if (!malformato(r) || !Object.prototype.hasOwnProperty.call(rep, 'listino')) return r;
-    const { listino, ...senza } = rep;
-    if (Array.isArray(rep.notes)) senza.notes = [...rep.notes, `listino ${listino}`];
-    const r2 = await tenta(senza);
-    if (malformato(r2)) return r;
-    if (r2.ok) avvisi.push(`il server non accetta il campo listino (report_malformed${dettaglioDi(r)}): ${senza.notes ? 'la versione è nelle note' : 'allegato senza la versione del listino'}.`);
-    return r2;
-  };
+  const conListino = (rep, r) => ritentaSenzaListino(tenta, rep, r, avvisi);
   // I dollari della cache (#2121) escono per primi: un server che non li conosce ancora non deve costare strumenti
   // falliti e attese, che ormai conosce.
   const tentaRapporto = async (completo) => {
