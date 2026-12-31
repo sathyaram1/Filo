@@ -30,7 +30,6 @@ function partita(ses, details, intestazioni) {
   while (m.size > MAX) m.delete(m.keys().next().value);
 }
 
-// All'inizio della risposta: la fine arriva dopo che lo scaricamento è già caduto.
 function arrivata(ses, details) {
   const m = mappaDi(ses);
   const r = m && details && m.get(chiave(details.url));
