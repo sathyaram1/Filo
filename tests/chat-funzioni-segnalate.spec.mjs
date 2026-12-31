@@ -391,14 +391,14 @@ test('«riapri l\'ultima» con la conferma: nomina quella che riapre, e se intan
     return globalThis.SN_EXECUTE_FILO_ACTION(azione, { ...opz, sender }).then((r) => ({ r: JSON.parse(JSON.stringify(r)), azione }));
   }, { azione, opz, homeId });
   await chiudi(a);
-  const chiesta = await esegui({ type: 'RIAPRI_SCHEDA' }, { ...DOPO_UNA_RICERCA, soloConferma: true, parole: 'riapri l\'ultima' });
+  const chiesta = await esegui({ type: 'RIAPRI_SCHEDA' }, { ...DOPO_UNA_RICERCA,parole: 'riapri l\'ultima' });
   expect(chiesta.azione._titolo).toBe('Chiusa per prima');
   await chiudi(b);
   const cambiata = await esegui({ ...chiesta.azione }, { confirmed: true, parole: 'riapri l\'ultima' });
   expect(cambiata.r.executed).toBeFalsy();
   expect(cambiata.r.output.error).toContain('è diventata un\'altra');
   expect((await schede(app)).filter((t) => t.url === a || t.url === b)).toEqual([]);
-  const nuova = await esegui({ type: 'RIAPRI_SCHEDA' }, { ...DOPO_UNA_RICERCA, soloConferma: true, parole: 'riapri l\'ultima' });
+  const nuova = await esegui({ type: 'RIAPRI_SCHEDA' }, { ...DOPO_UNA_RICERCA,parole: 'riapri l\'ultima' });
   expect(nuova.azione._titolo).toBe('Chiusa dopo');
   expect((await esegui(nuova.azione, { confirmed: true, parole: 'riapri l\'ultima' })).r.executed).toBe(true);
   expect((await schede(app)).map((t) => t.url).filter((u) => u === a || u === b)).toEqual([b]);
