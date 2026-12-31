@@ -197,7 +197,7 @@ internal class TelefonoVero(private val servizio: AccessibilityService, private 
             val ritaglio = Bitmap.createBitmap(foto, pezzo.left, pezzo.top, pezzo.width(), pezzo.height())
             val scala = minOf(1f, LATO.toFloat() / maxOf(ritaglio.width, ritaglio.height))
             val piccola = if (scala == 1f) ritaglio else Bitmap.createScaledBitmap(ritaglio, maxOf(1, (ritaglio.width * scala).toInt()), maxOf(1, (ritaglio.height * scala).toInt()), true)
-            return File.createTempFile("schermata", ".jpg", cartella).also { f -> f.outputStream().use { piccola.compress(Bitmap.CompressFormat.JPEG, 85, it) } }
+            return Foto(ByteArrayOutputStream().also { piccola.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray(), piccola.width, piccola.height)
         }
 
         private val PASSWORD = setOf(InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)
