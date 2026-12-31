@@ -110,8 +110,8 @@ export async function comandoRelease({ args, data, io }) {
       process.exit(1);
     }
     if (p.avviso) console.error(p.avviso);
-    console.error(p.skipped ? `push saltato: ${p.reason}` : `ramo '${p.branch}' spedito su origin${p.forced ? ' (storia riscritta: --force-with-lease)' : ''}`);
-    if (!p.skipped && p.punta) spedito = { branch: p.branch, sha: p.punta };
+    if (p.ok) console.error(p.skipped ? `push saltato: ${p.reason}` : `ramo '${p.branch}' spedito su origin${p.forced ? ' (storia riscritta: --force-with-lease)' : ''}`);
+    if (p.ok && !p.skipped && p.punta) spedito = { branch: p.branch, sha: p.punta };
   }
   // Le spinte in coda partono col biglietto ancora vivo: dopo il rilascio il server non le accetta più (#1362).
   const spinteRiga = rigaSpinte(await inviaSpinte({ root: ROOT }));
