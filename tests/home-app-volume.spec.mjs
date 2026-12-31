@@ -358,10 +358,36 @@ const contaMicrofono = (page, nega = false) => page.evaluate((no) => {
   navigator.mediaDevices.getUserMedia = async (c) => {
     window.__acceso += 1;
     if (no) throw new DOMException('Permission denied by system', 'NotAllowedError');
-    return vero(c);
+    const flusso = await vero(c);
+    window.__tracce = [...(window.__tracce || []), ...flusso.getTracks()];
+    return flusso;
   };
 }, nega);
 const acceso = (page) => page.evaluate(() => window.__acceso);
+// Quanti microfoni sono aperti adesso: quello che il computer mostra con la sua spia.
+const aperti = (page) => page.evaluate(() => (window.__tracce || []).filter((t) => t.readyState === 'live').length);
+// Porta davanti la home, o la scheda col testo dato nell'indirizzo.
+const vaiA = (app, dove = 'filo://newtab') => app.evaluate(({ BrowserWindow }, u) => {
+  for (const w of BrowserWindow.getAllWindows()) {
+    const t = w._filoTabs?.tabs.find((y) => y.view.webContents.getURL().includes(u));
+    if (t) w._filoTabs.activate(t.id);
+  }
+}, dove);
+// Il computer che impiega `ms` a dire chi suona, e quante letture ha cominciato e finito.
+const rallenta = (app, ms) => app.evaluate((_, n) => {
+  const veri = globalThis.__audio;
+  globalThis.__letture = { cominciate: 0, finite: 0 };
+  Object.defineProperty(globalThis, '__audio', { configurable: true, value: veri });
+  const c = globalThis.SN_COMANDI_SISTEMA._perProve.computer();
+  const era = c.audioElenco;
+  c.audioElenco = async (...a) => {
+    globalThis.__letture.cominciate += 1;
+    await new Promise((r) => setTimeout(r, n));
+    globalThis.__letture.finite += 1;
+    return era(...a);
+  };
+}, ms);
+const letture = (app) => app.evaluate(() => globalThis.__letture);
 const barra = (page, id) => riga(page, id).locator('.dash-vol-livello > span').evaluate((n) => Number((n.style.transform.match(/scaleX\(([\d.]+)\)/) || [])[1] || 0));
 
 test('#2406 un microfono Bluetooth non si accende da sé, che toglierebbe lo stereo alle cuffie: il livello parte col clic', async ({ app }) => {
