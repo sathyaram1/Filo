@@ -483,8 +483,7 @@ test('#2406 una scheda di Filo che suona è una riga col suo nome, e il suo curs
   }
   await r.locator('.dash-bt-piu').click();
   await m.voce('Vai alla scheda').first().click();
-  await expect.poll(() => sito.evaluate(() => document.visibilityState)).toBe('visible');
-  await expect.poll(() => page.evaluate(() => document.visibilityState)).toBe('hidden');
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().flatMap((w) => (w._filoTabs ? w._filoTabs.tabs.filter((t) => t.id === w._filoTabs.activeId).map((t) => t.title) : [])))).toEqual(['Lofi radio']);
 
   // Chiusa nel frattempo, lo dice, e la riga se ne va.
   await vaiA(app);
