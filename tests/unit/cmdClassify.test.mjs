@@ -42,6 +42,7 @@ test('contare i file di una cartella e buttare via gli errori sono letture; scri
       'ls x >/dev/null 2>&1', 'ls x &>/dev/null', 'ls "$HOME/Documenti" 2>/dev/null | wc -l']],
     [ps, ['Get-ChildItem x 2>$null', 'Get-ChildItem x *> $null', 'Get-ChildItem x 2>&1 | Measure-Object']],
     [cmd, ['dir x 2>nul', 'dir x >NUL 2>&1']],
+    [dash, ['ls x 2>/dev/null', 'ls x >/dev/null 2>&1']],
   ]) for (const r of righe) assert.equal(costo(r, ctx), 0, r);
   for (const [ctx, righe] of [
     [sh, ['ls x 2>err.txt', 'ls x 2>/dev/null >out.txt', 'ls x >/dev/sda', 'ls x >/dev/null.txt', 'echo a\\>/dev/null', 'rm x 2>/dev/null',
