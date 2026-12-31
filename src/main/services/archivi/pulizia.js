@@ -36,14 +36,21 @@ async function inVista() {
     const tabs = (!w.isDestroyed() && w._filoTabs && w._filoTabs.tabs) || [];
     for (const t of tabs) {
       const url = String(t.url || '');
-      if (url.startsWith('file:')) { const p = require('../fileDelComputer').percorsoDi(url); if (p) file.push(p); continue; }
-      if (!/^filo:\/\/(contenuto|editor)\//.test(url)) continue;
-      const q = new URL(url).searchParams;
-      if (url.startsWith(R.URL_PAGINA)) { const v = await R.voce(q.get('id')); if (v) archivi.add(R.radice(v).id); } else if (q.get('f')) file.push(await require('../fileCodice').percorsoDi(q.get('f')));
+      if (url.startsWith('file:')) { file.push(require('../fileDelComputer').percorsoDi(url)); continue; }
+      const lettore = LETTORI[(/^filo:\/\/([a-z]+)\//.exec(url) || [])[1]];
+      const q = lettore || url.startsWith(R.URL_PAGINA) ? new URL(url).searchParams : null;
+      if (lettore && q.get('f')) file.push(await lettore(q.get('f'), w));
+      else if (q && !lettore) { const v = await R.voce(q.get('id')); if (v) archivi.add(R.radice(v).id); }
     }
   }
   return { archivi, file: file.filter(Boolean) };
 }
+// Il file che una pagina di Filo sta mostrando, dal suo indirizzo.
+const LETTORI = {
+  editor: (id) => require('../fileCodice').percorsoDi(id),
+  documento: async (id, w) => ((await require('../documentiAperti').voceDi(id, !!w._filoIncognito)) || {}).percorso,
+  foglio: async (id, w) => { const F = require('../fogli'); return ((await F.voceDi(id, F.ambitoDi(w))) || {}).percorso; },
+};
 
 let attesa = null;
 /** Una scheda si è chiusa: poco dopo, le copie degli archivi con password che nessuna scheda usa più se ne vanno. */
