@@ -40,10 +40,6 @@ internal class UsaApp(private val compiti: () -> Compiti) : Azione {
         if (argomenti.has(MANDATO)) return EsitoAzione.Fatta("Aperto").also { c.servizi.navigazione.apri(SCHERMATA_MANDATO, "${argomenti.getLong(MANDATO)}") }
         if (argomenti.has(ACCENDI)) return accendi(c, daJson(argomenti) ?: return NON_SO)
         if (argomenti.has(RIPRENDI)) return parte(c, daJson(argomenti) ?: return NON_SO)
-        if (argomenti.has(RIFARE)) {
-            val r = c.ricordati.tutti().find { it.evento == argomenti.getLong(RIFARE) } ?: return EsitoAzione.NonRiuscita("Non ricordo più come l'avevo fatto: chiedilo di nuovo")
-            return parte(c, c.daRifare(r, "", "", puliti = true))
-        }
         val domanda = c.servizi.filo.domandaDi(argomenti)
         val parole = domanda?.testo.orEmpty()
         val compito = argomenti.optString("compito").trim().takeUnless { it == "null" }.orEmpty()
