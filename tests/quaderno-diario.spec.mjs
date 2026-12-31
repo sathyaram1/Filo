@@ -414,20 +414,23 @@ test('in chat: se dal diario se ne va più di quello che si è detto, la riga di
   await semina(app, [...DIARIO, { giorniFa: 3, h: 9, testo: 'mando la mail al notaio', riga: 'mandata la mail al notaio' }]);
   const lunga = `portato Pepe dal veterinario ${'e poi ancora '.repeat(90)}fine`;
   try {
-    // Fermo sulla conferma il turno finisce lì: ogni passo ha il suo modello.
     await modelloFinto(app, [usa('dimentica', { testo: 'mail' }), { text: 'Va bene.' }]);
+    await guardianoPassa(app);
     await chiedi(casa, 'dimentica le mail');
-    await expect.poll(() => confirmText(casa), { timeout: 15_000 }).toContain('mail al notaio');
-    expect(await confirmText(casa)).toContain('mail al relatore');
-    await clickConfirm(casa, 'cancel');
-    expect(await sezione(app)).toMatch(/mail al notaio[^]*mail al relatore/);
+    const ricordi = casa.locator('#bubbles .dash-ricordi .dash-imparato');
+    await expect(ricordi).toHaveCount(2, { timeout: 15_000 });
+    await expect(ricordi.filter({ hasText: 'mail al notaio' })).toHaveCount(1);
+    await expect(ricordi.filter({ hasText: 'mail al relatore' })).toHaveCount(1);
+    expect(await sezione(app)).not.toContain('mail');
+    for (const quale of ['mail al notaio', 'mail al relatore']) {
+      await ricordi.filter({ hasText: quale }).getByRole('button', { name: 'Annulla' }).click();
+      await expect.poll(() => sezione(app), { timeout: 10_000 }).toContain(quale);
+    }
 
     expect(lunga.length).toBeGreaterThan(1100);
     await modelloFinto(app, [usa('correggi', { testo: 'Pepe', nuovo: lunga }), { text: 'Corretta davvero.' }]);
+    await guardianoPassa(app);
     await chiedi(casa, 'correggi Pepe');
-    await expect.poll(() => confirmText(casa), { timeout: 15_000 }).toContain('e poi ancora');
-    await scrollConfirmToEnd(casa);
-    await clickConfirm(casa, 'ok');
     await expect.poll(() => sezione(app), { timeout: 15_000 }).toContain(`00:00 ${lunga}`);
     await bolla(casa, 'Corretta davvero.');
 
