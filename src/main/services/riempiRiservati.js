@@ -170,15 +170,13 @@ async function esegui(action, opzioni, fai, deps = {}) {
   return { ...res, ...conFonte({ describe: indietro(res.describe), parti: Array.isArray(res.parti) ? res.parti.map(indietro) : null }) };
 }
 
-// La ricerca nei documenti chiesta dall'Aiuto di una pagina, che non passa dalle azioni della chat: `{ testo, togli }`, o
-// null se nella pagina il dato da cercare non si trova.
-async function ricercaDallAiuto(cosa, pagina) {
-  const pulisci = (v) => togliMessi(v, 'CERCA_DOCUMENTI');
-  if (!haPosto(cosa) || !globalThis.SN_PAVIMENTO) return { testo: cosa, togli: pulisci };
+// La ricerca nei documenti chiesta dall'Aiuto di una pagina, che non passa dalle azioni della chat: le parole col dato vero,
+// o '' se nella pagina non si trova.
+async function cercaCol(cosa, pagina) {
   const r = await valoriPer('CERCA_DOCUMENTI', cosa, {}, { pagina });
-  if (r.errore) return null;
+  if (r.errore) return '';
   ricorda(r.dati);
-  return { testo: r.testo, togli: pulisci };
+  return r.testo;
 }
 
-module.exports = { esegui, ricercaDallAiuto };
+module.exports = { esegui, haPosto, cercaCol, togliMessi };
