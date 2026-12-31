@@ -94,6 +94,7 @@ async function archiviaGiaFatto(T, { conIlGiro = false } = {}) {
     role: 'filo', text: giaScritta, actions: successe, esiti: renderedActions, classeLetta, ...verdetti, ...(cambi.length ? { cambi } : {}),
     ...(citate.fonti.length ? { fonti: citate.fonti } : {}),
     ...(citate.immagini.length ? { immagini: citate.immagini } : {}),
+    ...(pagine.length ? { pagine } : {}),
   }, { onboarding: onbActive });
   const ultimo = dopo && Array.isArray(dopo.messages) ? dopo.messages[dopo.messages.length - 1] : null;
   if (ultimo && ultimo.role === 'filo') {
