@@ -162,8 +162,9 @@
       rischiose: ['script-shell', 'node-options', 'shell', 'editor', 'viewer', 'browser', 'git', 'logs-dir', 'userconfig', 'globalconfig'],
       registro: lista('--registry -reg'),
       proxy: lista('--proxy --https-proxy'),
-      // Vogliono una cartella, un file o un indirizzo, e ogni npm le conosce: la parola dopo è sempre loro.
-      sempre: lista(`-C --prefix --userconfig --globalconfig --cache --cafile --ca --cert --key --proxy --https-proxy --registry -reg
+      // Vogliono una cartella, un file o un indirizzo, e ogni npm le conosce: la parola dopo è sempre loro. `-C` no: npm 1 la
+      // ignora, e `npm -C test` lì lancia lo script.
+      sempre: lista(`--prefix --userconfig --globalconfig --cache --cafile --ca --cert --key --proxy --https-proxy --registry -reg
         --shell --editor --viewer --git`),
       // I comandi che fanno qualcosa, e i loro altri nomi. Un npm che non conosce un'opzione ne prende il valore come
       // comando, e quali conosca dipende dalla versione: di `--before run list` si paga il più caro dei due modi di leggerlo.
