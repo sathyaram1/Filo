@@ -384,9 +384,10 @@ async function apriInSchede(percorsi, win, { avvisa = true, da = null } = {}) {
 }
 
 /** Nel filo lo segna chi chiama, che sa da quale strada viene: `require('./accaduti').fileAperto(…)`. */
-async function colProgramma(percorso) {
-  try { if (!(await require('electron').shell.openPath(percorso))) return { ok: true }; } catch (_) {}
-  return { ok: false, frase: 'Il computer non ha un programma per aprire questo documento.' };
+const colProgramma = (percorso) => require('./archivi/colProgramma').apri(percorso, 'Il computer non ha un programma per aprire questo documento.');
+/** Se i documenti Word e LibreOffice si aprono in Filo: chi l'ha spento li vuole nel loro programma. */
+async function siApronoQui() {
+  try { const s = await globalThis.SN_STORAGE.getSettings(); return !(s && s.documenti && s.documenti.apriQui === false); } catch (_) { return true; }
 }
 /**
  * L'apertura chiesta da un bottone o da un avviso: { ok, frase? } nella forma di chi apriva col programma. Chi ha spento i
