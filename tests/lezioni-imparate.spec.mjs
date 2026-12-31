@@ -1,5 +1,5 @@
 // #592.5 (D101) — quando Filo si scrive da solo una memoria riassumendo la conversazione, in chat compare «Ho imparato: …»
-// con la × che la toglie subito dalla memoria. Dalla fase 6 (#1565) non c'è più l'agente delle lezioni dopo ogni turno:
+// con «Annulla» (nei titoli sotto: la ×) che la toglie subito dalla memoria. Dalla fase 6 (#1565) non c'è più l'agente delle lezioni dopo ogni turno:
 // la riga la scrive la compattazione, e le righe che il riordino di prima aveva unito ad altro (#1835) restano da
 // togliere con la stessa ×, anche nelle chat riaperte.
 
