@@ -23,6 +23,7 @@ import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.Pezzo
+import red.filo.app.comune.contratti.Richiesta
 import red.filo.app.comune.lavoro.Attrezzi
 import red.filo.app.comune.lavoro.Avvisi
 import red.filo.app.finti.ModelloACopione
