@@ -233,7 +233,8 @@
     const media = norma(x.tag) === 'video' || norma(x.tag) === 'audio';
     const pulsante = !linkSemplice && !media;
     const bottone = pulsante && !x.campo;
-    const esito = (genere, perche) => ({ genere, costo: COSTI[genere], perche });
+    // Entrare in un campo di testo non fa partire niente, qualunque cosa dica la sua etichetta.
+    const agisce = pulsante && !(x.campo && !scelta(x.campo)) && !AUDIO_E_SOTTOTITOLI.test(scritta);
     if (SCRITTE.acquisto.test(scritta) && !ORDINAMENTO.test(scritta)) return esito('acquisto', 'scritta');
     if (paginaDiPagamento(x.url) && pulsante) return esito('acquisto', 'pagina di pagamento');
     if (x.inviaModulo && conPagamento(x)) return esito('acquisto', 'campi della carta');
