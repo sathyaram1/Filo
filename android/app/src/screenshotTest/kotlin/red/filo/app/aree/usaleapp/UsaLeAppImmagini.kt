@@ -41,8 +41,8 @@ fun UnCompitoInUnApp() = Foglio {
 @Composable
 fun ComeEFinito() = Foglio {
     val fine = ComeAndata(listOf(PassoInApp(0, "Chat Finta", "Toccato «Invia»", EsitoDelGesto.FATTO, pesante = true)))
-    val seguiti = listOf(UsaApp.apri(TRENI), UsaApp.rifai(1), UsaApp.mandato(1))
     val r = CompitoApp.Richiesto("", "", true, TRENI, true)
+    val seguiti = listOf(UsaApp.apri(TRENI), UsaApp.rifai(r), UsaApp.mandato(1))
     Column {
         MessaggioDelFilo(CosaNelFilo.Azione(ComeAndata(emptyList()).inFine(null, "Il primo è il Regionale delle 7:52, arriva alle 9:10 e costa 9,85 €", null), tocco = seguiti[0], seguiti = seguiti), alSeguito = {})
         MessaggioDelFilo(CosaNelFilo.Azione(fine.inFine("arrivo alle 9:10", "", null), tocco = seguiti[0], seguiti = listOf(UsaApp.annulla(TRENI, "")) + seguiti), alSeguito = {})
