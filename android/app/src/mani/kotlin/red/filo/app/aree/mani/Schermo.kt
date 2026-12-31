@@ -61,8 +61,12 @@ internal class Letto(val grezzo: Grezzo, val ruolo: Ruolo, val nome: String?, va
  * Una schermata letta e ripulita. Tutto ciò che esce ([schermo]) è già coperto; le parole vere restano qui dentro, per il
  * peso dei gesti, e finiscono col compito.
  */
-internal class Lettura(val app: String, radice: Grezzo, private val regole: Regole, private val velo: Velo, tagliato: Boolean = false) {
+internal class Lettura(val app: String, private val radice: Grezzo, private val regole: Regole, private val velo: Velo, private val tagliato: Boolean = false) {
     val letti = mutableListOf<Letto>()
+
+    /** Come si leggerebbe con quei testi già nei campi. */
+    fun coi(testi: Map<Grezzo, String>) = Lettura(app, radice.coi(testi), regole, velo, tagliato)
+
     val altezza = radice.fondo
     private val tutte = scritte(radice)
 
