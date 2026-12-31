@@ -63,10 +63,13 @@ internal class Bilancia(private val regole: Regole, private val velo: Velo) {
 
     /** Parte senza un sì solo ciò che di sicuro guarda, sceglie o si sposta: un tasto che non si riconosce chiede. */
     private fun siSposta(l: Letto, dove: Lettura) = when {
-        l.ruolo == Ruolo.CAMPO || regole.rinuncia(l.nome) -> true
-        // Una spunta cambia un'impostazione, una scelta fra tante no.
-        l.ruolo == Ruolo.SPUNTA -> l.grezzo.classe.orEmpty().endsWith("RadioButton")
-        else -> l.riga || dove.tastierino && l.nome.orEmpty().all(Char::isDigit) || regole.siSposta(l.nome) || regole.prosegue(l.nome) && !dove.staPer
+        l.ruolo == Ruolo.CAMPO -> true
+        // In una chat una voce può essere una risposta pronta o un voto, che toccati partono.
+        dove.siScrive && (l.riga || regole.risponde(l.nome)) -> false
+        regole.rinuncia(l.nome) -> true
+        // Una spunta cambia un'impostazione subito, una scelta fra tante solo se nessun tasto la applica dopo.
+        l.ruolo == Ruolo.SPUNTA -> l.grezzo.classe.orEmpty().endsWith("RadioButton") && (dove.siApplicaDopo || regole.eUnPosto(l.nome))
+        else -> l.riga || dove.tastierino && l.nome.orEmpty().all(Char::isDigit) || regole.siSposta(l.nome) || regole.avanti(l.nome) && !dove.staPer
     }
 
     private fun impegno(l: Letto, dove: Lettura, chiesta: Richiesta): Richiesta {
