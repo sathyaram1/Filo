@@ -189,8 +189,10 @@ function segnaPaginaDiFiloNellAiuto(sender) {
   const url = String(sender?.tab?.url || sender?.url || '');
   const m = /^filo:\/\/([^/?#]+)/i.exec(url);
   if (!m || PAGINE_DI_FILO_SOLO_TUE.includes(m[1].toLowerCase())) return;
-  segnaFonteAiuto(sender, { classe: 5, campo: null, chiave: `aiuto:pagina-di-filo:${m[1].toLowerCase()}`, motivo: 'ho letto una pagina di Filo con nomi scritti da altri' });
+  segnaFonteAiuto(sender, { classe: 5, campo: null, chiave: `${DALLA_PAGINA_DI_FILO}${m[1].toLowerCase()}`, motivo: 'ho letto una pagina di Filo con nomi scritti da altri' });
 }
+const DALLA_PAGINA_DI_FILO = 'aiuto:pagina-di-filo:';
+const dellaPaginaDiFilo = (f) => String(f.chiave).startsWith(DALLA_PAGINA_DI_FILO);
 function segnaFonteAiuto(sender, f) {
   const wc = sender && sender.wc;
   if (!wc || !f) return;
