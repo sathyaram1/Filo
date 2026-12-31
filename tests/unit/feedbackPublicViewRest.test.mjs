@@ -1,11 +1,8 @@
-// Unit test del "filo" di rete della vista pubblica e del contatore dei numeri
-// (#583), in src/shared/feedback.js. La rete è finta (fetch sostituita): si
+// Unit test del "filo" di rete della vista pubblica (#583), in
+// src/shared/feedback.js. La rete è finta (fetch sostituita): si
 // verifica COSA viene chiesto e come si legge la risposta.
 //
-// Tre cose che senza il fix non esistono o si fanno diversamente:
-//   - il numero progressivo viene da `counters/feedbackSeq` con un
-//     avanzamento a controllo di versione, non più da una query sulla
-//     collezione feedback (che ora non si legge senza credenziali);
+// Due cose che senza il fix non esistono o si fanno diversamente:
 //   - la scheda pubblica si scrive con una maschera sui soli campi pubblici:
 //     né il testo, né i voti degli utenti;
 //   - una lettura con credenziali le allega davvero (Authorization Bearer).
