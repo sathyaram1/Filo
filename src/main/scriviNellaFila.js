@@ -504,7 +504,7 @@ class ScriviNellaFila {
       ...(dove.url ? [{ label: 'Copia l\'indirizzo', verbo: 'copy', action: 'scrivi:copia' }] : []),
     ], d, wc, (cosa) => {
       if (cosa === 'apri') this._invio(testo, d.daFuori === true, dove);
-      else if (cosa === 'copia') require('./services/copiaUnica').copia({ testo: dove.url });
+      else if (cosa === 'copia') require('./services/copiaUnica').copia({ testo: dove.url }, this.win);
     });
   }
 }
