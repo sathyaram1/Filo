@@ -82,12 +82,16 @@ test('le voci di prima del ridisegno ridanno i loro bottoni come allora', () => 
     { type: 'NAVIGA', esito: 'fatto', riga: 'Aperta', link: { url: 'https://posta.test/' } },
     { type: 'SALVA_APPUNTO', esito: 'fatto', riga: 'Appunto salvato' },
     { type: 'EVENTO_CALENDARIO', esito: 'proposto', riga: 'Proposto', evento: { data: '2026-12-01', titolo: 'Cena' } },
-    { type: 'ESEGUI_COMANDO', esito: 'chiesto', riga: 'Creo la cartella', azione: { comando: 'mkdir x' }, conferma: { livello: 2, testo: 'Creo la cartella' } },
+    { type: 'ESEGUI_COMANDO', esito: 'chiesto', riga: 'Creo la cartella', azione: { comando: 'mkdir x', _cwd: '~' }, conferma: { livello: 2, testo: 'Creo la cartella' } },
   ];
   for (const v of vecchie) {
     const r = E.azioneRiaperta(E.voceArchivio(v));
     assert.ok(r && RA.bottoneSotto(r), v.type);
   }
+  // Un comando salvato senza la cartella (#3783): il sì non saprebbe dove farlo girare.
+  const { _cwd, ...azione } = vecchie.at(-1).azione;
+  assert.equal(_cwd, '~');
+  assert.equal(E.azioneRiaperta(E.voceArchivio({ ...vecchie.at(-1), azione })), null);
 });
 
 test('una voce scritta altrove non apre più di quanto apriva il bottone', () => {
