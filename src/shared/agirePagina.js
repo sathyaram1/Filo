@@ -242,8 +242,10 @@
   }
 
   // Ciò che cambia solo la vista o porta altrove. Tutto il resto Filo non lo riconosce, e chiede. `vista`, `apreMenu` e
-  // `cookie` li legge il motore nella pagina; un ruolo da interruttore non diventa innocuo per la sua scritta.
+  // `cookie` li legge il motore nella pagina; un ruolo da interruttore non diventa innocuo per la sua scritta. Un'opzione
+  // disegnata dal sito vale quella del browser: fuori da un modulo sceglie fra le voci scritte.
   const INTERRUTTORE = /^(switch|checkbox|radio|menuitemcheckbox|menuitemradio)$/;
+  const OPZIONE = /^(radio|menuitemradio)$/;
   function soloVista(scritta, x) {
     if (x.campo || x.scarica || x.espande || x.apreMenu || x.vista === 'lettore' || x.vista === 'ancora') return true;
     const ruolo = norma(x.ruolo);
