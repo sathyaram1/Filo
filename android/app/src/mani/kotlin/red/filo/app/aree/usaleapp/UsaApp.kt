@@ -3,6 +3,7 @@ package red.filo.app.aree.usaleapp
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import red.filo.app.comune.contratti.AppInstallata
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.EsitoAzione
