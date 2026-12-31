@@ -617,6 +617,8 @@ export function verifierReplyText(reply, id = '<id>', proveDelGiro = null) {
     'L\'esito vero sta in dashboard, nella chat del feedback: leggilo lì prima di rilasciare il biglietto.',
   ].join('\n');
 }
+/** L'owner ha risposto mentre si lavorava (#1577.1): dirlo, o chi rilascia crede il lavoro andato avanti. */
+export const RISPOSTA_ARRIVATA = 'Mentre lavoravi l\'owner ha risposto a una domanda: il lavoro torna in verifica con la sua risposta.';
 /**
  * Cosa si stampa a consegna accettata: il lavoro si è fermato, torna in
  * verifica o va al controllo di sicurezza. `conDomanda` = la consegna portava una domanda (o il
