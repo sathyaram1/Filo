@@ -178,7 +178,7 @@ test('dalle Preferenze le mail lette si cercano, si dimenticano e si cancellano 
   await pref.locator('#postaSvuota').click();
   await expect.poll(() => confirmText(pref)).toContain('le 3 mail');
   await fillConfirmInput(pref, 'conferma');
-  await clickConfirm(pref);
+  await clickConfirm(pref, 'danger');
   await expect(righe).toHaveCount(0);
 
   // Quelle cancellate non tornano al giro dopo; da spenta non si legge niente.
