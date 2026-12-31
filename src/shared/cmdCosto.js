@@ -525,7 +525,9 @@
   const SPEDISCE = new Set(['curl', 'wget', 'nc', 'ncat', 'netcat', 'socat', 'telnet', 'ssh', 'http', 'https', 'xh',
     'invoke-webrequest', 'iwr', 'invoke-restmethod', 'irm', 'gh', 'mail', 'mailx', 'sendmail', 'mutt']);
   const GH_DA_STDIN = /--body-file(?:\s+|=)["']?(?:-|\/dev\/stdin)(?=[\s"']|$)|-F\s*["']?[^=\s]+=@-/;
-  // Il file mandato da curl e wget può essere lo standard input: `-`, `/dev/stdin`, e `.` per `curl -T`.
+  // Il file mandato da curl e wget può essere lo standard input: `-`, `/dev/stdin`, un canale aperto dalla shell
+  // (`/dev/fd/3`), e `.` per `curl -T`.
+  const CANALE = String.raw`\/dev\/(?:stdin|fd\/\d+)|\/proc\/(?:self|thread-self|\d+)\/fd\/\d+`;
   function mandaLoStdin(prog, testo, c) {
     if (prog !== 'curl' && prog !== 'wget') return false;
     const parole = argomenti(testo, c).map((a) => a.testo);
