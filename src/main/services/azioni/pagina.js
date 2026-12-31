@@ -114,7 +114,6 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
   }
   const g = r.giudizio || { genere: 'naviga', costo: 0 };
   action._bersaglio = { genere: g.genere, costo: g.costo, etichetta, sito, ...(g.verbo ? { verbo: g.verbo } : {}), ...(g.perche === 'consenso' ? { consenso: true } : {}) };
-  seSale(g);
   if (g.genere === 'invio' && r.tratti.destinatari) action._bersaglio.destinatari = r.tratti.destinatari;
   if (g.genere === 'acquisto') {
     const imp = await impostazioniAcquisti();
