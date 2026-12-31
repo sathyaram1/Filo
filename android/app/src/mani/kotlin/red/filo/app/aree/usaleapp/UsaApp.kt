@@ -96,7 +96,6 @@ internal class UsaApp(private val compiti: () -> Compiti) : Azione {
         // Non dichiarati fra i parametri: il modello non li può dare, li usano solo le righe scritte da qui.
         private const val APRI = "_apri"
         private const val ACCENDI = "_accendi"
-        private const val RIFARE = "_rifare"
         private const val MANDATO = "_mandato"
         private const val RIPRENDI = "_riprendi"
 
