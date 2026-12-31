@@ -39,6 +39,34 @@ function refererPerConto(pagina, destinazione, politiche = []) {
   return p.origin + '/';
 }
 
+// Oltre, Chromium manda la sola origine.
+const REFERER_MAX = 4096;
+
+// La provenienza che il clic su un collegamento della pagina presenterebbe a `destinazione`, con le regole del browser:
+// delle politiche dichiarate (intestazione, meta, elemento, in quest'ordine) vale l'ultima. Per «Salva file».
+function refererDiUnClic(pagina, destinazione, politiche = []) {
+  let p;
+  let d;
+  try { p = new URL(String(pagina || '')); d = new URL(String(destinazione || '')); } catch (_) { return ''; }
+  if (!/^https?:$/.test(p.protocol) || !/^https?:$/.test(d.protocol)) return '';
+  const politica = politiche.map(politicaDi).filter(Boolean).pop() || 'strict-origin-when-cross-origin';
+  const stessa = p.origin === d.origin;
+  const scende = p.protocol === 'https:' && d.protocol !== 'https:';
+  p.hash = ''; p.username = ''; p.password = '';
+  const origine = p.origin + '/';
+  const intero = p.href.length > REFERER_MAX ? origine : p.href;
+  switch (politica) {
+    case 'no-referrer': return '';
+    case 'same-origin': return stessa ? intero : '';
+    case 'origin': return origine;
+    case 'strict-origin': return scende ? '' : origine;
+    case 'origin-when-cross-origin': return stessa ? intero : origine;
+    case 'no-referrer-when-downgrade': return scende ? '' : intero;
+    case 'unsafe-url': return intero;
+    default: return stessa ? intero : (scende ? '' : origine);
+  }
+}
+
 // La politica che un documento ha ricevuto con l'intestazione Referrer-Policy: la pagina non la può leggere, il main la
 // vede arrivare (services/cookies.js, onCompleted). Per scheda e indirizzo del documento, senza il frammento.
 const MAX_DOCUMENTI = 1000;
