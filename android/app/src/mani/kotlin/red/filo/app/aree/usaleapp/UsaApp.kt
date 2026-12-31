@@ -55,11 +55,11 @@ internal class UsaApp(private val compiti: () -> Compiti) : Azione {
             }
         }
         if (app.isEmpty() || compito.isEmpty()) return EsitoAzione.NonRiuscita("Manca quale app, o cosa farci")
-        val trovate = c.trova(app)
-        val quale = trovate.singleOrNull() ?: return EsitoAzione.NonRiuscita(if (trovate.isEmpty()) "Su questo telefono $app non c'è" else "Quale: ${trovate.joinToString(", ") { it.nome }}?")
+        // Questa frase la legge solo il modello della chat, che dall'elenco può scegliere o proporre.
+        val trovata = c.trova(app)
+        val quale = trovata.app ?: return EsitoAzione.NonRiuscita(trovata.no)
         // L'ha detta lui, o la chat l'ha capita senza avere davanti testi di altri. Se no lo si chiede sulla striscia.
-        val dette = normalizza(parole).split(' ')
-        val nominata = puliti || normalizza(quale.nome).split(' ').all { it in dette }
+        val nominata = puliti || nominaApp(parole, quale.nome)
         return parte(c, CompitoApp.Richiesto(parole, compito, puliti, quale.pacchetto, nominata))
     }
 
