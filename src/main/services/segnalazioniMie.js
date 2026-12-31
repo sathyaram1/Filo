@@ -251,7 +251,8 @@
     if (Disco.inIncognito()) return;
     const senza = (await apri()).tutti().filter((v) => v.feedbackId && !v.num).map((v) => v.feedbackId);
     if (!senza.length) return;
-    for (const f of await leggi([...new Set(senza)])) if (f && f.num) await aggiorna(perFeedback(f._id), 'numero', { num: f.num });
+    // Le più recenti: stanno in cima, e una richiesta sola non ne regge quante se ne vuole.
+    for (const f of await leggi([...new Set(senza)].slice(0, 100))) if (f && f.num) await aggiorna(perFeedback(f._id), 'numero', { num: f.num });
   }
 
   async function togli(id) {
