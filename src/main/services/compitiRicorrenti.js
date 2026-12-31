@@ -206,6 +206,7 @@ async function webDi(nome, args, giro) {
   if (out && out.provider === 'tavily') giro.speso += globalThis.SN_WEB_SEARCH.USD_PER_CREDITO_TAVILY;
   if (nome === 'leggi' && out && out.ok) for (const u of [action.url, out.url]) { const k = C().chiaveUrl(u); if (k) giro.lette.add(k); }
   giro.eseguite.push({ ...action, _output: out, _executed: !!res.executed });
+  require('./pageRead').annotaAzione(giro.provenienza, giro.eseguite[giro.eseguite.length - 1]);
   return require('./osservazioniPerModello').observationsForPrompt(giro.eseguite.slice(-1)) || `Non riuscito: ${breve(res.error || (out && (out.reason || out.error)) || 'niente trovato')}`;
 }
 
