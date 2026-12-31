@@ -2255,7 +2255,6 @@
     publishPublicCard,
     unpublishPublicCard,
     ensureSeqCounter: (...a) => contatore().ensureSeqCounter(...a),
-    nextSeq: (...a) => contatore().nextSeq(...a),
     maxSeq: (...a) => contatore().maxSeq(...a),
     maxSeqProvato: (...a) => contatore().maxSeqProvato(...a),
     maxSeqVero: (...a) => contatore().maxSeqVero(...a),
