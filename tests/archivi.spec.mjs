@@ -369,9 +369,9 @@ test('ciò che la chat apre fuori da Filo aspetta il sì dell\'utente; ciò che 
   const dir = cartellaTemporanea('filo-arc-');
   await app.evaluate(({ shell }) => { globalThis.__aperti = []; shell.openPath = async (p) => { globalThis.__aperti.push(p); return ''; }; });
   const aperti = () => app.evaluate(() => globalThis.__aperti);
-  const docx = readFileSync(await archivio(join(dir, 'x', 'l.zip'), { '[Content_Types].xml': '<x/>', 'word/document.xml': '<w:document/>' }));
-  const page = await apri(app, await archivio(join(dir, 'a.zip'), { 'contratto.docm': docx, 'pianta.pdf': pdf([['Pianta']]) }));
-  await expect(riga(page, 'contratto.docm')).toBeVisible();
+  const pptx = readFileSync(await archivio(join(dir, 'x', 'l.zip'), { '[Content_Types].xml': '<x/>', 'ppt/presentation.xml': '<x/>' }));
+  const page = await apri(app, await archivio(join(dir, 'a.zip'), { 'lezione.pptx': pptx, 'pianta.pdf': pdf([['Pianta']]) }));
+  await expect(riga(page, 'lezione.pptx')).toBeVisible();
   // Le azioni che il modello manda alla pagina con la sua risposta.
   const chiede = (azione) => page.evaluate((a) => window.SN_AIUTO_APP.applica([a], new URLSearchParams(location.search).get('id')), azione);
   for (const op of ['apri', 'programma']) {
