@@ -893,14 +893,17 @@ function trova(testo, { sotto = false } = {}) {
   const out = [];
   const l = minuscolo(testo);
   if (!l.trim()) return [];
-  try { out.push(...formeLibere(l)); } catch (_) {}
+  // Una tabella con la colonna della password non è una richiesta né una risposta, e sotto «Le mie credenziali:» la prima
+  // riga non è «utente e password»: le sue celle le toglie il pavimento.
+  let chat = l;
+  try {
+    const t = minuscolo((globalThis.SN_PAVIMENTO || require('./pavimento.js')).senzaTabelle(String(testo)));
+    if (t.length === l.length) chat = t;
+  } catch (_) {}
+  try { out.push(...formeLibere(chat)); } catch (_) {}
   try {
     // Un testo lungo che ripete la stessa domanda e la stessa risposta si legge una volta sola.
     const viste = new Set();
-    // Una tabella con la colonna della password non è una richiesta né una risposta: le sue celle le toglie il pavimento.
-    const P = globalThis.SN_PAVIMENTO || require('./pavimento.js');
-    const t = richieste(l).length ? minuscolo(P.senzaTabelle(String(testo))) : l;
-    const chat = t.length === l.length ? t : l;
     for (const r of richieste(chat)) {
       if (sotto && (r.tipo !== 'password' || !(l[r.fine - 1] === '\n' || /^[^\S\n]*\n/.test(l.slice(r.fine, r.fine + 200))))) continue;
       const dopo = chat.slice(r.fine, r.fine + RISPOSTA_MAX);
