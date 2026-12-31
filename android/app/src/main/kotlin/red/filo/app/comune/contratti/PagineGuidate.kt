@@ -33,6 +33,7 @@ interface PaginaGuidata {
     /** Il valore dello script, che è una scritta. Nullo se la pagina non risponde. Una promessa non si aspetta. */
     suspend fun corri(script: String): String?
 
+    /** Solo a un indirizzo del web: gli altri non si aprono. */
     fun vai(indirizzo: String)
 
     /** → falso se prima di questa non c'è niente. */
