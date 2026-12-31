@@ -60,7 +60,7 @@ async function azionePosta(action, { sender }) {
 }
 
 // La memoria del giro in sottofondo (#535): non apre la scheda, e risponde anche a giro spento.
-const MAX_FONTI = 60;
+const SCONOSCIUTA = Object.freeze({ classe: 5, campo: 'posta', chiave: 'posta:?', motivo: 'ho letto la memoria della posta' });
 async function azioneMemoria(action) {
   const Archivio = require('../postaArchivio');
   const query = String(action.query ?? '').trim();
