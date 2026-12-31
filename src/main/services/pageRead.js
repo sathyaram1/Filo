@@ -820,16 +820,7 @@ function annotaAzione(ctx, azione) {
   annotaScritti(ctx, azione);
   const tipo = String(azione.type || '').toUpperCase();
   const out = azione._output || {};
-  if (out.nonCompare) {
-    const k = chiaveForma(out.url || '');
-    if (k) ctx.rifiutati.add(k);
-    return;
-  }
-  if (out.senzaModulo) {
-    const { u } = analizzaUrl(out.url || '');
-    if (u) ctx.senzaModulo.add(u.hostname.toLowerCase());
-    return;
-  }
+  if (out.blocked === 'guardiano' || out.senzaModulo) return;
   if (tipo === 'CERCA_WEB' && Array.isArray(out.results)) {
     for (const r of out.results) annotaLink(ctx, r && r.url);
   } else if (tipo === 'LEGGI_PAGINA' && out.ok) {
