@@ -232,6 +232,21 @@ async function eseguiAzioneFilo(action, {
       console.warn('[Filo] FILO_CONFIRM_ACTION senza conferma legittima: rifiutata', type);
       return { executed: false, kept: false, rejected: true };
     }
+  }
+  // Il sì vale per ciò che la domanda mostrava (#3783): se intanto è cambiato non parte niente, e la domanda si rifà.
+  const richiesta = confirmed && !hasBespokeConfirm ? (perEsecuzione.richiedi || (daChiedere && perEsecuzione.seChiede)
+    || (daChiedere && decisione.digita && livelloMostrato === 2 ? 'Rifaccio la domanda: intanto è cambiato qualcosa, e un OK non basta più.' : '')) : '';
+  if (richiesta) {
+    if (fuoriCompito) { action._compito = compitoVivo.id; action._uscita = vp.famiglia; }
+    action._livelloChiesto = decisione.digita ? 3 : 2;
+    recordPendingConfirm(sender, action);
+    const { CAMPI_MOSTRATI } = globalThis.SN_ESITO;
+    return {
+      ...sospesa(), richiesta,
+      ...(daPaginaDiFilo(sender) ? { mostrati: Object.fromEntries(Object.entries(action).filter(([k]) => CAMPI_MOSTRATI.includes(k))) } : {}),
+    };
+  }
+  if (daChiedere && confirmed && !hasBespokeConfirm) {
     contaSe('confermaRisposta', pendingConfirmKey(sender, action), 'approvata', { tipo: type, info: contati });
     ConsiglioAutonomia.risposta(pendingConfirmKey(sender, action), 'approvata').catch(() => {});
     if (fuoriCompito && P.allarga(compitoVivo, vp.famiglia).ok) Perimetro.salva(compitoVivo);
