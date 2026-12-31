@@ -496,10 +496,8 @@ test('#2406 una scheda di Filo che suona è una riga col suo nome, e il suo curs
   await expect(r).toHaveCount(0, { timeout: 8_000 });
 });
 
-test('#2406.2 il microfono si spegne chiudendo l\'app con Esc, con la X, aprendone un\'altra e passando a un\'altra scheda anche a metà di una lettura; tornando riparte', async ({ app, openTab, testServer }) => {
+test('#2406.2 il microfono si spegne chiudendo l\'app con Esc, con la X, aprendone un\'altra e passando a un\'altra scheda anche a metà di una lettura; tornando riparte', async ({ app }) => {
   await computerFinto(app);
-  await testServer.openReady(openTab, '<!doctype html><title>Altra</title><p>altro');
-  await vaiA(app);
   const page = await home(app);
   await contaMicrofono(page);
   const chiusure = {
