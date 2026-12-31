@@ -131,16 +131,24 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
 
 // Un gesto libero e mai domandato non ha niente da confrontare: una pagina viva può cambiare fra la lettura e il clic.
 const improntaDaTenere = (visto, ctx) => (visto && (ctx.confirmed || visto.costo > 0) ? visto.impronta : null);
-// Il sì vale per il pulsante e la pagina mostrati (#3783): se adesso c'è altro si dice cosa c'era e cosa c'è.
+// Il sì vale per il pulsante e la pagina mostrati (#3783): se adesso c'è altro si dice cosa c'era e cosa c'è. A pezzi: le
+// scritte sono del sito.
 function dettoCambiato(visto, r) {
   const era = visto && visto.impronta;
   const ora = r.adesso;
-  if (!era || !ora) return 'la pagina è cambiata: adesso quel comando chiede un\'altra conferma';
-  const nome = (x) => (x ? `«${x}»` : 'un pulsante senza scritta');
-  if (era.scritta !== ora.scritta) return `la pagina è cambiata: c'era ${nome(visto.etichetta)}, adesso c'è ${nome(ora.etichetta)}`;
-  if (era.indirizzo !== ora.indirizzo) return `la pagina è cambiata: ${nome(visto.etichetta)} era su ${era.indirizzo}, adesso è su ${ora.indirizzo}`;
-  return `la pagina è cambiata: ${nome(visto.etichetta)} adesso fa un'altra cosa`;
+  if (!era || !ora) return ['adesso quel comando chiede un\'altra conferma'];
+  const nome = (x) => globalThis.SN_ESITO.fra(x) || 'un pulsante senza scritta';
+  if (era.scritta !== ora.scritta) return ['c\'era ', nome(visto.etichetta), ', adesso c\'è ', nome(ora.etichetta)];
+  if (era.indirizzo !== ora.indirizzo) return [nome(visto.etichetta), ' era su ', { citazione: era.indirizzo, nuda: true }, ', adesso è su ', { citazione: ora.indirizzo, nuda: true }];
+  return [nome(visto.etichetta), ' adesso fa un\'altra cosa'];
 }
+// `errore` lo legge il modello, `perche` l'utente sul tasto e nel diario.
+function cambiata(visto, r, verbo) {
+  const pezzi = dettoCambiato(visto, r);
+  return errore(`la pagina è cambiata: ${globalThis.SN_ESITO.piatto(pezzi)}. ${verbo}: rileggila con scheda(guarda) e, se serve ancora, richiedi`,
+    { cambiata: true, perche: ['pagina cambiata: ', ...pezzi] });
+}
+const cifra = (n) => (typeof n === 'number' ? n.toFixed(2).replace('.', ',') : '—');
 
 const sitoDi = (url) => globalThis.SN_CONTESTO_AZIONI.hostDi(url);
 // Prima della porta delle uscite, che gira prima di `prepara`: il sito del campo, per sapere se il testo ci torna.
