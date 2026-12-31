@@ -36,7 +36,9 @@ function tentativi(piattaforma) {
 
 const esegui = (cmd, args) => new Promise((resolve) => {
   try {
-    execFile(cmd, args, { timeout: TEMPO_MS, windowsHide: true }, (err) => resolve(!err));
+    const programma = require('./programmaIntero').programmaIntero(cmd);
+    if (!programma) { resolve(false); return; }
+    execFile(programma, args, { timeout: TEMPO_MS, windowsHide: true }, (err) => resolve(!err));
   } catch (_) { resolve(false); }
 });
 
