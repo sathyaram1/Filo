@@ -191,10 +191,17 @@
     const n = Math.round(Number(v));
     return Number.isFinite(n) && String(v).trim() !== '' ? Math.max(min, Math.min(max, n)) : window.SN_CONST.DEFAULT_SETTINGS.posta.parallelo;
   };
-  const valoreSalvato = (s, k) => {
+  function valoreDelCampo(k) {
+    switch (k) {
+      case 'posta.sottofondo': return $('postaSottofondo').checked;
+      case 'posta.parallelo': return parallelo($('postaParallelo').value);
+      default: return undefined;
+    }
+  }
+  function valoreSalvato(s, k) {
     if (k === 'posta.sottofondo') return !(s.posta && s.posta.sottofondo === false);
     return k === 'posta.parallelo' ? parallelo((s.posta || {}).parallelo ?? '') : undefined;
-  };
+  }
 
   window.SN_PREF_POSTA = {
     init(deps) { ({ $, MSG, cifre, flashSaved, persist, salvaERiscrivi, limitiDelCampo } = deps); },
