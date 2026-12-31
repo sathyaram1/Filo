@@ -228,9 +228,11 @@ class PagineNelleBolle {
     require('./services/portaPagine').azione(v, 'NAVIGA', { url: String(url) }).catch(() => {});
   }
 
-  _dici(v, extra) {
-    if (!vivo(v.host)) return;
-    try { require('./services/impostazioniPerOrigine').spingiAllaScheda(v.host, { type: MSG().PAGINE_BOLLE_STATO, id: v.id, ...extra }); } catch (_) {}
+  _dici(v, extra, home = [...v.posti.keys()]) {
+    for (const h of home) {
+      if (!vivo(h)) continue;
+      try { require('./services/impostazioniPerOrigine').spingiAllaScheda(h, { type: MSG().PAGINE_BOLLE_STATO, id: v.id, ...extra }); } catch (_) {}
+    }
   }
 
   // Un ciclo infinito o la memoria piena fermano solo la pagina: si chiude, e la bolla offre di riprovare.
