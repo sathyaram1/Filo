@@ -104,7 +104,7 @@ test('chi sta scrivendo in un campo o ha il cursore in una password tiene le let
   await expect(page.locator('#t')).toHaveValue('ciao');
   await expect(campo(shell)).toHaveValue('');
 
-  await page.mouse.move(300, 300);
+  await sopra(shell, '.tab');
   await page.evaluate(() => document.getElementById('p').focus());
   await sopra(shell, '#tab-new');
   await battiNellaPagina(app, 'seg');
