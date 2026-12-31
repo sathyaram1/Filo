@@ -216,10 +216,12 @@ function fintoServer(status, risposta) {
 }
 
 // spawn ASINCRONO: il server finto vive in questo processo.
-function cli(port, args, stdin = '', extra = {}) {
-  const env = { ...senzaSessione(), FILO_ROUTINE_API: `http://127.0.0.1:${port}`, ...extra };
+const cli = (port, args, stdin = '', extra = {}) => lancia([CANALE, ...args], { FILO_ROUTINE_API: `http://127.0.0.1:${port}`, ...extra }, stdin);
+
+function lancia(argv, extra = {}, stdin = '') {
+  const env = { ...senzaSessione(), ...extra };
   return new Promise((risolvi) => {
-    const p = spawn(process.execPath, [CANALE, ...args], { env });
+    const p = spawn(process.execPath, argv, { env });
     let stdout = ''; let stderr = '';
     p.stdout.on('data', (c) => { stdout += c; });
     p.stderr.on('data', (c) => { stderr += c; });
