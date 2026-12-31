@@ -150,7 +150,9 @@
       v.peso += 5;
       if (a.nome) { v.nomi.add(a.nome); v.nome = a.nome; }
     }
-    return [...per.values()].map((v) => ({ ...v, nome: v.nome || v.host.replace(/^www\./, ''), nomi: [...v.nomi] }));
+    return [...per.values()].map(({ nomi, ...v }) => ({
+      ...v, nome: v.nome || v.host.replace(/^www\./, ''), forme: [...nomi].map((n) => ({ intero: attaccato(n), parole: paroleDi(n) })),
+    }));
   }
 
   global.SN_SITI_NOTI = Object.freeze({ cerca, elenco, somiglia });
