@@ -7,7 +7,9 @@
   // L'icona del sito se si carica, altrimenti quella del tipo di suggerimento.
   const ICONA_SUGGERIMENTO = { gmail: 'mailOpen', calendar: 'calendar', editor: 'editor', file: 'folder', note: 'note', link: 'globe', web: 'globe' };
 
-  function faviconDi(s, { el, d }) {
+  let d = null;
+
+  function faviconDi(s, el) {
     const tipo = String((s.action && s.action.type) || '').toUpperCase();
     const ico = el('span', 'dash-carta-voce-ico');
     ico.setAttribute('aria-hidden', 'true');
