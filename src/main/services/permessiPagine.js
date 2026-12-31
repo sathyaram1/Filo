@@ -448,10 +448,11 @@ function fineAttesa(wc) {
 }
 
 // La ricevuta vale per il documento in vista: quella di un documento lasciato (una sua pagina dentro compresa) no.
-function ricevutaDellaPagina(wc, frame) {
-  if (!wc || !wc._filoSenzaRicevuta || !delDocumentoInVista(wc, frame)) return;
-  const ora = Date.now();
-  for (const s of fineAttesa(wc)) if (ora - s.alle < RICEVUTA_MS) contaInput(wc, s, s.alle);
+// `da`: quanti ms fa è stato dato il gesto. Una pagina ferma sul suo codice lo riceve tardi, e il ritardo è suo.
+function ricevutaDellaPagina(wc, frame, da = 0) {
+  if (!wc || !(wc._filoSenzaRicevuta || (wc._filoInputSospesi || []).length) || !delDocumentoInVista(wc, frame)) return;
+  const dato = Date.now() - da;
+  for (const s of fineAttesa(wc)) if (dato - s.alle < RICEVUTA_MS) contaInput(wc, s, s.alle);
 }
 
 // Il clic dato (`da` ms fa) quando la scheda era ancora vuota non è del documento arrivato, anche se glielo consegnano
