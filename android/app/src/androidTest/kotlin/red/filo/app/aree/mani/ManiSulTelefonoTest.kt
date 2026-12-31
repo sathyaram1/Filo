@@ -44,32 +44,8 @@ class ManiSulTelefonoTest : ConLeMani() {
     }
     private suspend fun Compito.elemento(quale: (Elemento) -> Boolean) = leggi().schermo!!.elementi.first(quale)
 
-    /** Android lo viene a sapere con calma, e fino ad allora accenderlo non ha effetto. */
-    private fun inElenco() = app.getSystemService(AccessibilityManager::class.java).installedAccessibilityServiceList
-        .any { ComponentName.unflattenFromString(it.id)?.flattenToString() == servizio }
-
-    @Before
-    fun accendi() {
-        dita.serviceInfo = dita.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS }
-        assertTrue("manca l'app finta", PROVA in shell("pm list packages $PROVA"))
-        servizi.impostazioni.scrivi(Portineria.SCELTE, """{"$PROVA":"USA"}""")
-        // La pagina di Android non si apre: il resto è quello che succede toccando la sua riga.
-        InstrumentationRegistry.getInstrumentation().runOnMainSync { Accesso.accendi(servizi) {} }
-        finche("la riga di Filo è nella pagina di Android") { inElenco() }
-        shell("settings put secure enabled_accessibility_services $servizio")
-        shell("settings put secure accessibility_enabled 1")
-        finche("Android ha dato il permesso") { Mani.collegato.value != null }
-    }
-
     @After
-    fun spegni() {
-        ambito.cancel()
-        InstrumentationRegistry.getInstrumentation().runOnMainSync { Accesso.spegni(servizi) }
-        shell("settings delete secure enabled_accessibility_services")
-        finche("il permesso è tornato ad Android") { Mani.collegato.value == null && !inElenco() }
-        shell("am force-stop $PROVA")
-        servizi.impostazioni.azzera(Portineria.SCELTE)
-    }
+    fun lascia() = ambito.cancel()
 
     @Test
     fun leggeScriveEChiedePrimaDiMandare() {
