@@ -293,6 +293,8 @@ function messaggiDi(chats) {
         ...(Array.isArray(m.letti) ? { letti: m.letti } : {}),
         ...(typeof m.esterno === 'string' ? { esterno: m.esterno } : {}),
         ...(m.daModello ? { daModello: true } : {}),
+        // Il messaggio di una pagina nella chat (#2385) non è mai fra le parole dell'utente, nemmeno riletto dal filo.
+        ...(m.role === 'user' && m.dallaPagina === true ? { dallaPagina: true } : {}),
         ...(m.role === 'user' && typeof m.osservata === 'string' && m.osservata ? { osservata: m.osservata } : {}),
         ...(m.role === 'user' && m.osservata && typeof m.osservataDove === 'string' && m.osservataDove ? { osservataDove: m.osservataDove } : {}),
         ...(classe > 1 ? { classeLetta: classe } : {}),
