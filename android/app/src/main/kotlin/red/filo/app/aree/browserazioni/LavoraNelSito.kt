@@ -1,16 +1,14 @@
 package red.filo.app.aree.browserazioni
 
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import red.filo.app.comune.contratti.Azione
-import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.PULITA
 import red.filo.app.comune.contratti.Parametro
-import red.filo.app.comune.contratti.SCRITTA
 import red.filo.app.comune.contratti.Seguito
+import red.filo.app.comune.lavoro.domandaDi
 
 /**
  * «Prenotami il tavolo per due alle 21». Parte senza chiedere, perché chiede dopo: il compito domanda da sé prima di aprire un
