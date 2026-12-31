@@ -59,6 +59,7 @@
   function ferma(e, si) {
     if (e.a._chiusaAltrove) return;
     e.btn.disabled = si;
+    e.btn.hidden = false;
     e.btn.title = si ? 'Confermata in un\'altra scheda' : e.titolo;
   }
 
