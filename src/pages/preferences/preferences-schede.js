@@ -69,6 +69,7 @@
     if (vuole('tabPreview.size')) $('tabPreviewSize').value = misuraAnteprima(tp.size);
     if (vuole('tabPreview.ritardoMs')) $('tabPreviewRitardo').value = String(window.SN_CONST.ritardoAnteprimaSchede(tp));
     campiAnteprima();
+    if (vuole('scriviNellaFila')) $('scriviNellaFila').value = window.SN_CONST.scriviNellaFila(settings.scriviNellaFila);
     const ct = window.SN_CONST.ctrlTab(settings.ctrlTab);
     if (vuole('ctrlTab.modo')) $('ctrlTabModo').value = ct.modo;
     if (vuole('ctrlTab.elencoMs')) $('ctrlTabElenco').value = String(ct.elencoMs);
