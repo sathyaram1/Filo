@@ -63,31 +63,16 @@ internal class Lavori(servizi: Servizi, attrezzi: Attrezzi, private val nella: N
 
     // ---- Se Android chiude Filo
 
-    private fun segna(c: Compito) {
-        val fatti = JSONArray(c.registro.partiti.map { it.frase })
-        val r = c.richiesta
-        servizi.impostazioni.scrivi(
-            BrowserAzioni.IN_CORSO,
-            JSONObject().put("sito", c.sito).put("fatti", fatti).put("sta", c.staPer).put("parole", r.parole).put("compito", r.compito).put("indirizzo", c.indirizzo).toString(),
-        )
-    }
+    private val seSiChiude = SeSiChiude(servizi, BrowserAzioni.IN_CORSO)
 
-    suspend fun raccontaLUltimo() {
-        val scritto = servizi.impostazioni.leggi(BrowserAzioni.IN_CORSO).ifEmpty { return }
-        servizi.impostazioni.scrivi(BrowserAzioni.IN_CORSO, "")
-        val era = runCatching { JSONObject(scritto) }.getOrNull() ?: return
-        val fatti = era.optJSONArray("fatti")?.let { f -> (0 until f.length()).map { f.getString(it) } }.orEmpty()
-        val sta = era.optString("sta")
-        val testo = listOfNotNull(
-            "Filo si è chiuso mentre lavoravo su ${era.optString("sito")}",
-            if (fatti.isEmpty()) null else "Prima ${fatti.joinToString("; ")}",
-            if (sta.isEmpty()) null else "Stavo premendo $sta, e non so se è partito: controlla lì",
-            if (fatti.isEmpty() && sta.isEmpty()) "Non avevo ancora mandato, pagato o cancellato niente" else null,
-        ).joinToString(". ")
-        val torna = LavoraNelSito.apri("", era.optString("indirizzo"))
-        // Ricominciare rifarebbe ciò che forse è già partito.
-        val ancora = LavoraNelSito.ricomincia(era.optString("parole"), era.optString("compito"), era.optString("indirizzo")).takeIf { fatti.isEmpty() && sta.isEmpty() }
-        servizi.filo.aggiungi(CosaNelFilo.Azione(testo, tocco = torna, seguiti = listOfNotNull(ancora, torna), haLetto = true))
+    private fun segna(c: Compito) = seSiChiude.segna(
+        c, c.sito, c.registro.partiti.map { it.frase }, c.staPer,
+        JSONObject().put("parole", c.richiesta.parole).put("compito", c.richiesta.compito).put("indirizzo", c.indirizzo),
+    )
+
+    suspend fun raccontaLUltimo() = seSiChiude.racconta("lavoravo su", "premendo", "Non avevo ancora mandato, pagato o cancellato niente") { era, daCapo ->
+        val dove = era.optString("indirizzo")
+        listOfNotNull(LavoraNelSito.ricomincia(era.optString("parole"), era.optString("compito"), dove).takeIf { daCapo }, LavoraNelSito.apri("", dove))
     }
 
     companion object {
