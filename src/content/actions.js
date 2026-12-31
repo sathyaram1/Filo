@@ -1385,7 +1385,7 @@
     await condividiIndirizzo(indirizzoDellaPagina(), document.title);
   }
 
-  // L'indirizzo deve essere apribile: vale il discorso di «Copia URL» (#437).
+  // L'indirizzo deve essere apribile: vale il discorso di copyUrlToClipboard (#437).
   async function shareLink(linkEl) {
     await condividiIndirizzo(indirizzoDelLink(linkEl), nomeDelLink(linkEl));
   }
