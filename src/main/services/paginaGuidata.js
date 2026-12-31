@@ -331,7 +331,8 @@ function paginaGuidata() {
     return '';
   }
   function account() {
-    const t = emailIn(document.title)[0];
+    // «Oggetto - indirizzo - Gmail»: l'ultimo, perché un oggetto può contenere un indirizzo.
+    const t = emailIn(document.title).pop();
     if (t) return t;
     for (const el of document.querySelectorAll('[aria-label]')) {
       const v = el.getAttribute('aria-label') || '';
