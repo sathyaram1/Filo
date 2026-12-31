@@ -634,9 +634,9 @@ async function leggi(wc, { da = 0 } = {}) {
 async function tratti(wc, rif) {
   return nellaPagina(wc, { op: 'tratti', rif });
 }
-async function clicca(wc, rif, { costoMax = 0 } = {}) {
+async function clicca(wc, rif, { costoMax = 0, visto = null } = {}) {
   const dopo = seguiNavigazione(wc);
-  const r = await nellaPagina(wc, { op: 'clicca', rif, costoMax });
+  const r = await nellaPagina(wc, { op: 'clicca', rif, costoMax, visto });
   const navigata = await dopo();
   if (!r.ok) return r;
   const st = await nellaPagina(wc, { op: 'leggi', da: 0 });
