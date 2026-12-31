@@ -296,7 +296,7 @@ test('#1835.2 riga sua e riga unita: ×, «Rimetti», di nuovo ×, e la memoria 
   expect(memoriaNelPrompt(ultimo)).not.toMatch(/vegetarian/i);
 });
 
-test('#1835.2 unita ad altro prima dei pezzi: la riga lo dice e «Apri il quaderno» apre il quaderno', async ({ app, shell }) => {
+test('#1835.2 unita ad altro prima dei pezzi: la riga lo dice e «Apri nel Quaderno» apre il quaderno', async ({ app, shell }) => {
   test.setTimeout(150_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
