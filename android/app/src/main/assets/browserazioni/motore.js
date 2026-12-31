@@ -181,14 +181,15 @@
 
   // Una scelta (tendina, casella, opzione) che può far partire dati: sta in un modulo che non è una ricerca (uno script
   // può mandarla appena cambia, qualunque metodo dichiari), il sito l'ha legata al cambio, o nella pagina c'è altro
-  // scritto da Filo. Una casella fuori da un modulo è un interruttore, e cosa accende non si sa. → il giudizio, o null.
+  // scritto da Filo. Una casella fuori da un modulo è un interruttore, e cosa accende non si sa; una tendina o un'opzione
+  // scelgono fra le voci scritte, e restano un dato in sospeso per il clic dopo. → il giudizio, o null.
   function sceltaCheInvia(t) {
     const x = t && typeof t === 'object' ? t : {};
     if (!scelta(x.campo) || (x.modulo && moduloDiRicerca(x.modulo))) return null;
     // Un ordinamento in un modulo senza POST chiede solo una pagina.
     const ordina = norma(x.modulo && x.modulo.metodo) !== 'post' && ORDINA_CAMPO.test(norma(x.campo.nome));
     if (x.alCambio || (!!x.modulo && !ordina) || inSospeso(x).length > 0) return esito('invio', 'scelta che invia');
-    if (x.modulo || ordina || norma(x.campo.tipo) === 'select') return null;
+    if (x.modulo || ordina || /^(select|radio)$/.test(norma(x.campo.tipo))) return null;
     const scritta = norma(x.testo);
     if (verboDi(scritta) || SCRITTE.invio.test(scritta)) return esito('invio', 'scritta', verboDi(scritta));
     return esito('ignoto', 'interruttore');
