@@ -257,7 +257,8 @@
   /** Dove sta una voce: «file:riga», «file» o ''. PURA. */
   function doveVoce(voce) {
     var v = voce || {};
-    var file = caratteriVisibili(v.file || '');
+    // In un nome di file ogni spazio che non è quello normale inganna; nel codice lo spazio non divisibile è la norma.
+    var file = caratteriVisibili(v.file || '').replace(/[^\S ]/g, perEsteso);
     var riga = Math.floor(Number(v.riga) || 0);
     if (!file) return '';
     return riga > 0 ? file + ':' + riga : file;
