@@ -56,9 +56,13 @@ async function configura(app) {
 
 const memoria = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory());
 const memoriaNelPrompt = (prompt) => [...String(prompt).matchAll(/<<<MEMORIA_FILO>>>([\s\S]*?)<<<FINE_MEMORIA_FILO>>>/g)].map((m) => m[1]).join('\n');
-// Tutto il pezzo di conversazione ancora grezzo diventa diario, e le memorie che ci trova si scrivono con «Ho imparato».
-const compatta = (app) => app.evaluate(() => globalThis.SN_COMPATTAZIONE.compatta({ forza: true, grezzo: { ore: 0, turni: 0 } })
-  .then((r) => ({ fatto: r.fatto, scritte: r.scritte })));
+// Tutto il pezzo di conversazione ancora grezzo diventa diario, e le memorie che ci trova si scrivono con «Ho imparato»
+// quando il guardiano le ha guardate.
+const compatta = (app) => app.evaluate(async () => {
+  const r = await globalThis.SN_COMPATTAZIONE.compatta({ forza: true, grezzo: { ore: 0, turni: 0 } });
+  await r.esame;
+  return r.fatto;
+});
 
 async function scrivi(page, testo) {
   const prima = await page.locator('.dash-bubble-filo').count();
