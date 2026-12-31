@@ -594,6 +594,19 @@ test('#2406 in chat «abbassa Spotify» e «metti Zoom sulle casse» toccano sol
   await (await rigaChat('audio su LG HDR 4K')).click({ button: 'right' });
   await menuDi(page).voce('Annulla · Riporta l\'audio su «WH-1000XM4»').first().click();
   await expect.poll(async () => (await chiamate(app)).at(-1)).toEqual(['uscita', 'zoom', 'cuffie', 'uscita']);
+
+  // Uscita, volume e muto chiesti insieme tornano insieme, con un «Annulla» solo.
+  const zoom = () => app.evaluate(() => { const s = globalThis.__audio.sessioni.find((x) => x.id === 'zoom'); return [s.uscita, s.volume, s.muto]; });
+  await app.evaluate(() => { globalThis.__audio.sessioni.find((x) => x.id === 'zoom').muto = true; });
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'v3', name: 'VOLUME', arguments: JSON.stringify({ programma: 'zoom', uscita: 'monitor', livello: 30 }) }] },
+    { text: 'Zoom esce dal monitor, al 30%.' },
+  ]);
+  await chiedi(page, 'metti Zoom sul monitor al 30%');
+  await expect.poll(zoom).toEqual(['monitor', 30, false]);
+  await (await rigaChat('volume al 30%')).click({ button: 'right' });
+  await menuDi(page).voce('Annulla · Riporta l\'audio su «WH-1000XM4», rimetti il volume al 100%, muto').first().click();
+  await expect.poll(zoom).toEqual(['cuffie', 100, true]);
 });
 
 test('#2406 una riga trascinata nella chat porta nome, volume e stato', async ({ app }) => {
