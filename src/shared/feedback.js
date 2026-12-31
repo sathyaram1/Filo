@@ -830,14 +830,6 @@
     if (idToken) {
       // Quello che vale senza la prova, se il token viene rifiutato e si passa dalla funzione.
       const senzaProva = { ...doc.fields };
-      let seq = null;
-      // Best-effort: il feedback parte anche senza numero, invece di bloccare l'invio.
-      try { seq = await contatore().nextSeq({ idToken }); }
-      catch (e) { console.warn('[SN feedback] numerazione non disponibile:', e?.message || e); }
-      if (seq) {
-        doc.fields.seq = { integerValue: String(seq) };
-        doc.fields.subSeq = { integerValue: '0' };
-      }
       doc.fields.senderProof = toFsValue('admin');
       // L'impronta del biglietto della sessione locale (#1148): il server ne legge la fiducia alla nascita.
       const biglietto = opts && typeof opts.bigliettoLocale === 'string' && /^[0-9a-f]{64}$/.test(opts.bigliettoLocale) ? opts.bigliettoLocale : '';
