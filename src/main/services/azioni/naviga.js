@@ -400,6 +400,7 @@ async function azioneLeggiPagina(action, { sender, schedeViste, segnale, avanzam
   }
   if (!r) {
     r = await leggiPaginaDa(url, da, sender, { soloRete });
+    if (r.ok && Schede.vietata(r.url)) r = { pageRead: String(url), ok: false, errore: 'vietata', dettaglio: Schede.VIETATA, testo: '' };
     // I commenti raccolti qui sopra li scrive chiunque: un sito fidato (#534) non li copre.
     const fidato = r.ok ? await Fiducia.sitoFidato(r.url) : '';
     if (fidato) r.sitoFidato = fidato;
