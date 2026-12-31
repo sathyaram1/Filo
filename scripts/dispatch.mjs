@@ -352,10 +352,7 @@ if (isMainModule) {
           // Da adesso in poi il giro esegue la copia, che nessun cambio di ramo
           // può riportare indietro (lib/tools-pin.mjs).
           const scomodo = checkoutNonAdatto();
-          if (scomodo) {
-            console.error(`[dispatch] GUASTO (transient): ${scomodo}`);
-            process.exit(3);
-          }
+          if (scomodo) guasto(scomodo);
           const pin = pinTools(ROOT, { origine: origineDelCheckout(), commit: commitDelCheckout() });
           if (!pin.ok) {
             // FERMA IL GIRO, non prosegue. Proseguire vorrebbe dire eseguire gli
