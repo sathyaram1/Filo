@@ -89,7 +89,7 @@ object Mani : Area {
         _registri.update { it - registro }
     }
 
-    /** L'unico compito che si può far partire adesso: apre [pacchetto], lo legge una volta, e torna a dire cosa ha visto. */
+    /** Per vedere cosa leggerebbe, senza chiedergli niente: apre [pacchetto], lo legge una volta, e torna a dire cosa ha visto. */
     internal fun guarda(servizi: Servizi, pacchetto: String) {
         val motore = collegato.value ?: return
         val app = portineria(servizi).nome(pacchetto)
