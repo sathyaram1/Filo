@@ -1493,7 +1493,8 @@ function ripiegaSullaPagina(rec) {
   const indirizzo = indirizzoDaRifare(rec);
   if (!indirizzo || !rec._sessione) return false;
   require('./riprovaConPagina').riprova({
-    id: rec.id, scope: scopeOf(rec), ses: rec._sessione, indirizzo, pagina: rec._pagina, nome: rec.filename, paese: rec.paese || null, eraPagina: rec._eraPagina,
+    id: rec.id, scope: scopeOf(rec), ses: rec._sessione, indirizzo, pagina: rec._pagina, nome: nomeChiesto(rec), paese: rec.paese || null, eraPagina: rec._eraPagina,
+    presentata: rec._presentata,
   });
   return true;
 }
