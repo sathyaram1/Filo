@@ -72,7 +72,7 @@
         testo += `${riga}\n`;
       }
       if (d.crudo) return;
-      const dentro = new Lettore(testo, { dash: this.dash, prof: this.prof + 1 });
+      const dentro = this.interno(testo);
       d.rimando.parola = dentro.doppie('');
     }
 
