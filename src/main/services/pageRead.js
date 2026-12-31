@@ -813,7 +813,7 @@ function annotaScritti(ctx, azione) {
   }
 }
 
-// Gli indirizzi che le azioni hanno messo davanti al modello, e i rifiuti che ha già ricevuto. L'uscita di un comando e
+// Gli indirizzi che le azioni hanno messo davanti al modello. L'uscita di un comando e
 // la finestra di Filo vista sullo schermo non contano: le scrive il modello stesso (#553, giro 19).
 function annotaAzione(ctx, azione) {
   if (!ctx || !azione) return;
