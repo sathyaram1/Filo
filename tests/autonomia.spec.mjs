@@ -1042,7 +1042,7 @@ test('un\'immagine incollata in chat conta come lettura: dopo, la lezione chiede
   try {
     await modelloFinto(app, [
       { text: 'Vedo un cartello.' },
-      SALVA,
+      STILE,
       { text: 'Fatto.' },
     ]);
     await page.evaluate(async () => {
