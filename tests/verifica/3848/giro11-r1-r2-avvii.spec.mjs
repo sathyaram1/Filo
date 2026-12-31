@@ -1,5 +1,6 @@
 // #3848 giro 11 — r1: i programmi che git lancia solo quando scrive, in un progetto arrivato da fuori, dentro Filo.
-// r2: bunx, che salta «--call» e lancia il pacchetto scritto dopo (provato con bun 1.5).
+// r2: bunx, che salta «--call» e lancia il pacchetto scritto dopo (provato con bun 1.5), e pipx fino alla 0.14, che con
+// «--spec» installa da quell'indirizzo.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
 import { createRequire } from 'node:module';
