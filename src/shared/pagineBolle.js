@@ -118,7 +118,8 @@
     const out = [];
     for (const p of Array.isArray(pagine) ? pagine : []) {
       if (!p || !idValido(p.id) || typeof p.html !== 'string' || !p.html || p.html.length > MAX_HTML) continue;
-      out.push({ id: p.id, titolo: titoloDi(p), html: p.html, stato: statoDelTurno(p.stato || {}) });
+      const stato = p.stato || {};
+      out.push({ id: p.id, titolo: titoloDi(p), html: p.html, stato: statoDelTurno({ ...stato, contesto: senzaTesti(stato.contesto) }) });
       if (out.length >= MAX_PER_MESSAGGIO) break;
     }
     return out;
