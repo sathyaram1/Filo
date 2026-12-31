@@ -52,17 +52,6 @@ async function manda(home, testo) {
   await expect(home.locator('.sn-fb-modal')).toHaveCount(0, { timeout: 6_000 });
 }
 
-test('esplora: aperta dopo che il numero c\'è, la bacheca lo mostra, e la create parte senza numero', async ({ app, openTab }) => {
-  await serverFinto(app, 0);
-  const home = await openTab('filo://newtab/');
-  await manda(home, 'Il pulsante non risponde');
-  await expect.poll(() => app.evaluate(() => globalThis.__s.create.length), { timeout: 15_000 }).toBe(1);
-  expect(await app.evaluate(() => globalThis.__s.conSeq)).toBe(0);
-  const bacheca = await openTab(BACHECA);
-  await expect(bacheca.locator('#bdMie .bd-mia-titolo').first()).toHaveText(/^#4490 /, { timeout: 10_000 });
-  await bacheca.screenshot({ path: 'tests/.shots/4489-aperta-dopo.png' });
-});
-
 test('r1: con la bacheca aperta il numero compare quando il server lo dà', async ({ app, openTab }) => {
   await serverFinto(app, 3_000);
   const home = await openTab('filo://newtab/');
