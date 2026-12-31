@@ -49,7 +49,7 @@ private const val EMMA = "https://trattoriadaemma.it/"
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class CompitoTest {
-    /** Ciò che si tocca in una pagina. [porta]: dove va premendolo. */
+    /** Ciò che si tocca in una pagina. [porta]: dove va premendolo. [mente]: ciò che la pagina risponde al tocco al posto del motore. */
     private class Cosa(
         var nome: String, val genere: String = "naviga", var importo: String = "", val valori: List<Pair<String, String>> = emptyList(),
         val riservato: Boolean = false, val link: String = "", val scelta: Boolean = false, val porta: String? = null, val verso: String = "", val intorno: String = "",
