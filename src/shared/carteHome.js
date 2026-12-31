@@ -165,7 +165,13 @@
     const sinistra = unici(lista(r.sinistra).filter(chiaveValida)).slice(0, TETTO_ORDINE);
     const nascoste = unici(lista(r.nascoste).filter(chiaveValida)).slice(-TETTO_NASCOSTE);
     const assenti = unici(lista(r.assenti).filter((id) => DAL_COMPUTER.includes(id)));
-    return { versione: VERSIONE, destra, tolte, griglia, riposti, sinistra, nascoste, assenti };
+    // La disposizione dell'utente messa da parte da «ripristina» (#2556.1): una sola, l'ultima, senza la sua di prima.
+    const daParte = r.daParte && typeof r.daParte === 'object' ? { daParte: senzaDaParte(normalizza({ ...r.daParte, daParte: null })) } : {};
+    return { versione: VERSIONE, destra, tolte, griglia, riposti, sinistra, nascoste, assenti, ...daParte };
+  }
+  function senzaDaParte(l) {
+    const { daParte, ...resto } = l;
+    return resto;
   }
 
   // Le voci che il computer non dice (`assenti`, scritte dalla home a ogni lettura) tengono il loro posto nella griglia
