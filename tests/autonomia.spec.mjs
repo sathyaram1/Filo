@@ -291,7 +291,7 @@ test('una chat ripresa dall\'archivio ricorda cosa ha letto: lo stile chiede anc
     await expect(dash2.locator('.dash-bubble').filter({ hasText: 'domani sole' })).toBeVisible({ timeout: 10000 });
     await modelloFinto(app, [STILE, { text: 'Fatto.' }]);
     await chiedi(dash2, 'ricordatelo');
-    expect(await chiedeLoStile(dash2, app), 'la chat di ieri aveva letto una ricerca: la lezione chiede').toEqual({ popup: true, salvata: false });
+    expect(await chiedeLoStile(dash2, app), 'la chat di ieri aveva letto una ricerca: lo stile chiede').toEqual({ popup: true, salvata: false });
     expect(await confirmText(dash2)).toContain('ho fatto una ricerca sul web');
     await clickConfirm(dash2, 'cancel');
   } finally {
