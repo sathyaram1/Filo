@@ -34,7 +34,8 @@ test('fra gli archiviati il ritirato porta «ritirato», l’archiviato dall’o
   const page = await openTab(MANAGE);
   const ritirato = fb();
   const dellOwner = fb({ _id: 'arc-1', seq: 2990, name: 'Archiviato a mano', statusReason: '' });
-  await apri(page, [ritirato, dellOwner]);
+  const utente = fb({ _id: 'ute-1', seq: 3080, name: 'Il tasto non risponde', statusReason: 'ritirato_utente', clientId: 'FENC1:x', senderProof: '', fiducia: 'non_fidato' });
+  await apri(page, [ritirato, dellOwner, utente]);
 
   const riga = page.locator('.mg-item[data-id="rit-1"]');
   await expect(riga).toBeVisible();
@@ -42,5 +43,9 @@ test('fra gli archiviati il ritirato porta «ritirato», l’archiviato dall’o
   await expect(riga.locator('.mg-ritirato-badge')).toHaveAttribute('title', 'Ritirato dalla sessione che l’ha aperto, non da te');
   await expect(riga).toHaveAttribute('title', /— ritirato dalla sessione che l’ha aperto/);
   await expect(page.locator('.mg-item[data-id="arc-1"] .mg-ritirato-badge')).toHaveCount(0);
+  // #1400: ritirato dall'utente che l'ha mandato, il segno lo dice.
+  const dellUtente = page.locator('.mg-item[data-id="ute-1"] .mg-ritirato-badge');
+  await expect(dellUtente).toHaveText('ritirato');
+  await expect(dellUtente).toHaveAttribute('title', 'Ritirato da chi l’ha mandato, non da te');
   await page.screenshot({ path: 'tests/.shots/manage-ritirati.png' });
 });

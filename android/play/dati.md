@@ -31,7 +31,7 @@ OpenRouter lavorano la domanda per conto di chi la fa, quindi la risposta è **n
 | Navigazione sul web > Cronologia web | Sì | Facoltativo | Funzionalità dell'app | Con una domanda su una pagina aperta nel browser: il suo indirizzo, il titolo e il testo, che restano nel filo e possono tornare con le domande dei tre giorni dopo. Se si chiede a Filo di lavorare in un sito: il testo delle pagine di quel lavoro, senza password, codici e carte. L'elenco delle pagine viste no |
 | Attività nell'app > Altri contenuti generati dagli utenti | Sì | Facoltativo | Funzionalità dell'app, Prevenzione delle frodi e sicurezza | La risposta segnalata, con la sua domanda e il motivo |
 | Informazioni e prestazioni dell'app > Diagnostica | Sì | Obbligatorio | Prevenzione delle frodi e sicurezza | La versione di Filo e di Android; quale fornitore ha risposto, se non doveva |
-| ID dispositivo o altri ID | Sì | Obbligatorio | Funzionalità dell'app, Prevenzione delle frodi e sicurezza | L'identità anonima e casuale che tiene il posto |
+| ID dispositivo o altri ID | Sì | Obbligatorio | Funzionalità dell'app, Prevenzione delle frodi e sicurezza | L'identità anonima e casuale che tiene il posto e accompagna una risposta segnalata |
 
 A «I dati sono elaborati in modo temporaneo?» rispondi **no** per ogni riga: Anthropic tiene le richieste fino a un mese.
 

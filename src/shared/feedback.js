@@ -628,98 +628,11 @@
     return words.length > maxWords ? out + '…' : out;
   }
 
-  // Il numero viene da un contatore, non da una query: la collezione non si legge senza
-  // credenziali e l'invio resta anonimo. Torna `null` invece di lanciare: meglio senza numero.
-  const SEQ_RETRIES = 5;
-
-  async function nextSeq() {
-    const docUrl = `${FIRESTORE_BASE}/${COUNTERS_COLLECTION}/${SEQ_COUNTER}`;
-    for (let attempt = 0; attempt < SEQ_RETRIES; attempt++) {
-      const res = await fetch(`${docUrl}?key=${API_KEY}`);
-      if (res.status === 404) return null;      // contatore non ancora creato
-      if (!res.ok) throw new Error(`firestore nextSeq fallito (${res.status})`);
-      const doc = await res.json();
-      const current = Number(fromFsValue(doc.fields?.value));
-      const base = Number.isInteger(current) && current > 0 ? current : 0;
-      const next = base + 1;
-      const qs = [
-        'updateMask.fieldPaths=value',
-        `currentDocument.updateTime=${encodeURIComponent(doc.updateTime || '')}`,
-        `key=${API_KEY}`,
-      ].join('&');
-      const w = await fetch(`${docUrl}?${qs}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fields: { value: { integerValue: String(next) } } }),
-      });
-      if (w.ok) return next;
-      // 400/409/412: qualcun altro ha scritto nel frattempo, si rilegge e si riprova.
-      if (w.status === 400 || w.status === 409 || w.status === 412) continue;
-      throw new Error(`firestore nextSeq fallito (${w.status})`);
-    }
-    return null;
-  }
-
-  // La prova del mittente (#595) la scrivono solo l'owner e il server: gemello di SENDER_PROOFS in feedbackThread.js.
-  const PROVE_MITTENTE = ['admin', 'server'];
-
-  // Il `seq` più alto fra le righe con la prova del mittente: l'unico che può ALZARE il contatore (#923).
-  // Un `seq` anonimo lo sceglie chi manda, fino al tetto delle regole.
-  function maxSeqProvato(rows) {
-    let max = 0;
-    for (const r of Array.isArray(rows) ? rows : []) {
-      if (!r || !PROVE_MITTENTE.includes(r.senderProof)) continue;
-      const n = Number(r.seq);
-      if (Number.isInteger(n) && n > max) max = n;
-    }
-    return max;
-  }
-
-  // Rimette il contatore in pari; solo owner (token admin). Torna il valore in vigore.
-  // `provato` lo ALZA (o lo crea): un seq con la prova del mittente o assegnato da chi chiama, mai il
-  // massimo di tutti, che un anonimo porta a un milione, oltre il tetto delle regole (#923).
-  // `opts.pavimento` lo ABBASSA, contro chi lo gonfia di uno in uno: il seq più alto di TUTTI, esatto
-  // (maxSeq; mai i soli caricati), perché sotto si riuserebbero numeri già dati. Si scende solo oltre
-  // SEQ_LOWER_MARGIN: un invio fra lettura e scrittura è una corsa, e un numero saltato vale meno di due uguali.
-  const SEQ_LOWER_MARGIN = 10;
-
-  async function ensureSeqCounter(provato, opts = {}) {
-    const alza = Math.max(0, Math.trunc(Number(provato) || 0));
-    const p = Math.trunc(Number(opts.pavimento));
-    const pavimento = Number.isInteger(p) && p > 0 ? Math.max(p, alza) : null;
-    const docUrl = `${FIRESTORE_BASE}/${COUNTERS_COLLECTION}/${SEQ_COUNTER}`;
-    const headers = { 'Content-Type': 'application/json' };
-    if (opts.idToken) headers.Authorization = `Bearer ${opts.idToken}`;
-    // La lettura del contatore è pubblica: qui il token non serve.
-    const res = await fetch(`${docUrl}?key=${API_KEY}`);
-    let current = -1;
-    if (res.ok) {
-      const doc = await res.json();
-      const v = Number(fromFsValue(doc.fields?.value));
-      current = Number.isInteger(v) ? v : -1;
-    } else if (res.status !== 404) {
-      throw new Error(`firestore contatore non leggibile (${res.status})`);
-    }
-    let value = null;
-    if (current < 0) {
-      // Un contatore che manca rinasce oltre ogni numero in uso: dal solo provato i prossimi invii riprenderebbero
-      // numeri già dati a chi non ha la prova (#923). Senza il massimo vero non lo si crea.
-      const tetto = pavimento !== null ? pavimento : await maxSeq({ idToken: opts.idToken || '' });
-      value = Math.max(alza, Number.isInteger(tetto) ? tetto : 0);
-      if (!(value > 0)) return current;
-    } else if (alza > 0 && current < alza) value = alza;
-    else if (pavimento !== null && current - pavimento >= SEQ_LOWER_MARGIN) value = pavimento;
-    if (value === null) return current;
-    const w = await fetch(`${docUrl}?updateMask.fieldPaths=value&key=${API_KEY}`, {
-      method: 'PATCH',
-      headers,
-      body: JSON.stringify({ fields: { value: { integerValue: String(value) } } }),
-    });
-    if (!w.ok) {
-      const t = await w.text().catch(() => '');
-      throw new Error(`firestore contatore non scritto (${w.status}): ${t.slice(0, 200)}`);
-    }
-    return value;
+  // Il contatore dei numeri (feedbackContatore.js) serve solo a chi gestisce: si carica quando lo si chiama.
+  function contatore() {
+    if (!global.SN_FEEDBACK_CONTATORE && typeof require === 'function') require('./feedbackContatore.js');
+    if (!global.SN_FEEDBACK_CONTATORE) throw new Error('feedbackContatore.js non caricato');
+    return global.SN_FEEDBACK_CONTATORE;
   }
 
   // Invia un feedback. images: array di { dataUrl } (max ~5).
@@ -732,34 +645,43 @@
   // storico): il collegato nasce come un feedback normale (numero
   // proprio), `parentId` serve solo a far comparire "collegato a #N" in
   // dashboard e a far risalire chi triagia all'originale.
-  // `opts.idToken` (#595): solo il token admin. Create autenticata con `senderProof: 'admin'`;
-  // token rifiutato (401/403) → si riparte anonimi e il risultato lo dice (`authRefused`).
+  // Due strade: col token admin (`opts.idToken`, #595) la create diretta con `senderProof: 'admin'`; per tutti gli altri
+  // la funzione del server (SN_FEEDBACK_INGRESSO, #1400), che dà lei il numero. Token rifiutato (401/403) → si passa
+  // dalla funzione e il risultato lo dice (`authRefused`).
   // I nomi che valgono solo con la prova (gemello di RESERVED_SENDER_RE in feedbackThread.js).
   const NOME_RISERVATO_RE = /^(owner|routine|agent|local):/i;
-  // Il testo di versione ed errori ne fa al massimo una ventina di migliaia; cifrato sta sotto il tetto delle regole
-  // (firestore.rules, `diagnosi`) anche tutto in caratteri da tre byte.
+  // Il testo di versione ed errori ne fa al massimo una ventina di migliaia; cifrato sta sotto il tetto del server e
+  // delle regole (`diagnosi`) anche tutto in caratteri da tre byte.
   const DIAGNOSI_MAX = 30000;
-  // L'identità anonima dell'installazione (#1075), dal main (SN_FEEDBACK_IDENTITA): `{ idToken, uid }` o null. Mai un
-  // motivo per non far partire il feedback: senza rete, persa o lenta, si parte senza.
-  const IDENTITA_ATTESA_MS = 15000;
-  async function identitaAnonima() {
-    const fonte = global.SN_FEEDBACK_IDENTITA;
-    if (!fonte || typeof fonte.ottieni !== 'function') return null;
-    let timer = null;
-    try {
-      const r = await Promise.race([
-        fonte.ottieni(),
-        new Promise((ok) => { timer = setTimeout(() => ok(null), IDENTITA_ATTESA_MS); }),
-      ]);
-      const idToken = typeof (r && r.idToken) === 'string' ? r.idToken : '';
-      const uid = typeof (r && r.uid) === 'string' ? r.uid : '';
-      return idToken && uid && uid.length <= 128 ? { idToken, uid } : null;
-    } catch (_) {
-      return null;
-    } finally {
-      clearTimeout(timer);
+
+  // Il titolo e l'indirizzo della pagina non li sceglie chi scrive: un tetto superato non deve fermargli il feedback.
+  const URL_MAX = 8000;
+  const TITOLO_MAX = 500;
+  const conTetto = (s, max) => { const v = String(s || ''); return v.length > max ? `${v.slice(0, max - 1)}…` : v; };
+
+  // Un no del server che riprovare non cambia: la coda smette e lo dice (feedbackOutbox.js, `rifiutato`).
+  class ErroreRifiutato extends Error {
+    constructor(r) {
+      super(r && r.reason === 'campo_troppo_lungo' && r.campo === 'text'
+        ? 'La tua segnalazione non è partita: il testo è troppo lungo (il massimo è circa 7.000 caratteri). Accorcialo, o mettine una parte in un file allegato.'
+        : 'La tua segnalazione non è partita: il server non l’ha accettata. Aggiorna Filo e rimandala.');
+      this.rifiutato = true;
+      this.reason = String((r && r.reason) || '');
+      this.campo = String((r && r.campo) || '');
     }
   }
+
+  // Il documento com'è già pronto (valori di Firestore) → i campi semplici che la funzione accetta.
+  async function perIngresso(fields, id) {
+    const ing = global.SN_FEEDBACK_INGRESSO;
+    if (!ing || typeof ing.invia !== 'function') throw new Error('l’invio dei feedback non è pronto in questo processo');
+    const data = { id };
+    for (const [k, v] of Object.entries(fields)) if (k !== 'statusPublic') data[k] = fromFsValue(v);
+    const r = await ing.invia(data);
+    if (r && r.ok) return { seq: Number.isInteger(r.num) && r.num > 0 ? r.num : null };
+    throw new ErroreRifiutato(r);
+  }
+
   async function submit({ text, url, title, userAgent, clientId, clientIdHash, images, files, name, parentId, capabilityGapId, submissionId, diagnosi }, opts = {}) {
     const idToken = (opts && typeof opts.idToken === 'string') ? opts.idToken : '';
     // #908: un lavoro locale nasce solo con la prova; da anonimo diventerebbe un feedback d'utente.
@@ -823,11 +745,6 @@
     if (opts && opts.tuttiGliAllegati && failed.length) throw new ErroreAllegati(failed);
     if (!String(text || '').trim() && !uploaded.length && !uploadedFiles.length) throw new ErroreVuoto(failed);
 
-    // Best-effort: il feedback parte anche senza numero, invece di bloccare l'invio.
-    let seq = null;
-    try { seq = await nextSeq(); }
-    catch (e) { console.warn('[SN feedback] numerazione non disponibile:', e?.message || e); }
-
     // Si cifra SOLO il contenuto che nessun altro utente deve leggere: `text` e `url`.
     // `title`/`name` no: li mostra il popup ricompense, sulla macchina di chi ha inviato.
     // Versione ed errori (#2117): gli errori partono solo dal riquadro, dove chi scrive li vede; chi non la porta (chat,
@@ -839,7 +756,7 @@
     }
     const [encText, encUrl, encDiagnosi] = await Promise.all([
       maybeEncrypt(text || ''),
-      maybeEncrypt(url || ''),
+      maybeEncrypt(conTetto(url, URL_MAX)),
       maybeEncrypt(testoDiagnosi.length > DIAGNOSI_MAX ? `${testoDiagnosi.slice(0, DIAGNOSI_MAX)}… [tagliato]` : testoDiagnosi),
     ]);
 
@@ -869,7 +786,7 @@
       fields: {
         text: toFsValue(encText),
         url: toFsValue(encUrl),
-        title: toFsValue(title || ''),
+        title: toFsValue(conTetto(title, TITOLO_MAX)),
         name: toFsValue(String(name || '').slice(0, 200)),
         userAgent: toFsValue(userAgent || ''),
         clientId: toFsValue(encClientId),
@@ -879,13 +796,6 @@
         statusPublic: toFsValue('open'),
       },
     };
-    // Le due date le mette Firestore (REQUEST_TIME), come le regole chiedono alla create anonima (#1517). Su `updatedAt`
-    // la dashboard chiede «cosa è cambiato da allora?»: OGNI cammino che tocca un feedback lo rimette (`touchUpdatedAt`).
-    let dateDelServer = ['createdAt', 'updatedAt'];
-    if (seq) {
-      doc.fields.seq = { integerValue: String(seq) };
-      doc.fields.subSeq = { integerValue: '0' };
-    }
     if (parentId) {
       doc.fields.parentId = toFsValue(String(parentId));
     }
@@ -899,27 +809,35 @@
       doc.fields.capabilityGapId = toFsValue(String(capabilityGapId).slice(0, 100));
     }
 
-    // Idempotenza: vedi sanitizeDocId (#370). Senza un id d'invio valido il documento ne prende uno casuale: la
-    // create passa da `:commit` (le date di Firestore, sotto) e lì l'id lo sceglie chi scrive.
+    // Idempotenza: vedi sanitizeDocId (#370). Senza un id d'invio valido il documento ne prende uno casuale.
     const idInvio = sanitizeDocId(submissionId);
     const docId = idInvio || idCasuale();
-    const endpoint = `${FIRESTORE_BASE}:commit?key=${API_KEY}`;
-    // `exists: false` è la create: un id già scritto torna 409 ALREADY_EXISTS, come la POST di prima.
-    const scrivi = (headers) => fetch(endpoint, {
+    // Le due date le mette Firestore (REQUEST_TIME). Su `updatedAt` la dashboard chiede «cosa è cambiato da allora?»:
+    // OGNI cammino che tocca un feedback lo rimette (`touchUpdatedAt`).
+    // `exists: false` è la create: un id già scritto torna 409 ALREADY_EXISTS.
+    const scrivi = (headers) => fetch(`${FIRESTORE_BASE}:commit?key=${API_KEY}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(headers || {}) },
       body: JSON.stringify({
         writes: [{
           update: { name: `projects/${PROJECT_ID}/databases/(default)/documents/${COLLECTION}/${docId}`, fields: doc.fields },
           currentDocument: { exists: false },
-          updateTransforms: dateDelServer.map((fieldPath) => ({ fieldPath, setToServerValue: 'REQUEST_TIME' })),
+          updateTransforms: ['createdAt', 'updatedAt'].map((fieldPath) => ({ fieldPath, setToServerValue: 'REQUEST_TIME' })),
         }],
       }),
     });
-    let res = null;
-    let senderProof = '';
     let authRefused = 0;
     if (idToken) {
+      // Quello che vale senza la prova, se il token viene rifiutato e si passa dalla funzione.
+      const senzaProva = { ...doc.fields };
+      let seq = null;
+      // Best-effort: il feedback parte anche senza numero, invece di bloccare l'invio.
+      try { seq = await contatore().nextSeq({ idToken }); }
+      catch (e) { console.warn('[SN feedback] numerazione non disponibile:', e?.message || e); }
+      if (seq) {
+        doc.fields.seq = { integerValue: String(seq) };
+        doc.fields.subSeq = { integerValue: '0' };
+      }
       doc.fields.senderProof = toFsValue('admin');
       // L'impronta del biglietto della sessione locale (#1148): il server ne legge la fiducia alla nascita.
       const biglietto = opts && typeof opts.bigliettoLocale === 'string' && /^[0-9a-f]{64}$/.test(opts.bigliettoLocale) ? opts.bigliettoLocale : '';
@@ -944,80 +862,35 @@
         doc.fields.priority = { stringValue: await maybeEncrypt(String(prioritaScelta)) };
         doc.fields.priorityManual = { booleanValue: true };
       }
-      res = await scrivi({ Authorization: `Bearer ${idToken}` });
+      const res = await scrivi({ Authorization: `Bearer ${idToken}` });
       // #912: un nome riservato col token rifiutato non riparte da anonimo: sarebbe un utente che nessuno può dire suo.
       if ((soloAdmin || NOME_RISERVATO_RE.test(String(clientId || ''))) && (res.status === 401 || res.status === 403)) {
         throw Object.assign(new Error(`firestore create fallito (${res.status}): token admin rifiutato, e questo feedback non parte da anonimo`), { accessoOwner: true });
       }
       if (res.status === 401 || res.status === 403) {
         authRefused = res.status;
-        delete doc.fields.senderProof;
-        delete doc.fields.bigliettoLocale;
-        delete doc.fields.bigliettoDelSegno;
-        delete doc.fields.riservatoDichiarato;
-        delete doc.fields.priority;
-        delete doc.fields.priorityManual;
-        res = null;
+        doc.fields = senzaProva;
       } else {
-        senderProof = 'admin';
-      }
-    }
-    if (!res) {
-      // #912: un nome riservato senza token è un utente, nello stesso spazio in cui lo mette il server
-      // (senderOf in feedbackThread.js).
-      if (NOME_RISERVATO_RE.test(String(clientId || ''))) {
-        doc.fields.clientId = toFsValue(await maybeEncrypt('non-provato:' + String(clientId)));
-      }
-      // #1075: l'uid dell'installazione è il mittente su cui il server conta il tetto (le regole lo vogliono uguale al
-      // token). Senza, il feedback finisce nel secchio di chi non dice chi è, che una raffica altrui riempie.
-      const identita = await identitaAnonima();
-      if (identita) {
-        doc.fields.authUid = toFsValue(identita.uid);
-        res = await scrivi({ Authorization: `Bearer ${identita.idToken}` });
-        // Token scaduto o regole pubblicate dopo l'app: parte come prima, senza uid.
-        if (res.status === 401 || res.status === 403) {
-          delete doc.fields.authUid;
-          res = null;
+        const prova = { senderProof: 'admin', ...(localOnly ? { localOnly: true } : {}) };
+        // 409 ALREADY_EXISTS con l'id d'invio → l'ha già scritto un tentativo precedente (identico submissionId): successo
+        // idempotente, nessun duplicato.
+        if (idInvio && res.status === 409) {
+          return { id: docId, seq: null, images: uploaded, files: uploadedFiles, failed, deduped: true, ...prova };
         }
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          throw new Error(`firestore create fallito (${res.status}): ${errText.slice(0, 300)}`);
+        }
+        return { id: docId, seq, images: uploaded, files: uploadedFiles, failed, ...prova };
       }
-      if (!res) res = await scrivi();
     }
-    // Regole pubblicate dopo l'app (#2117): il feedback parte senza versione ed errori piuttosto che non partire.
-    if (!senderProof && res.status === 403 && doc.fields.diagnosi) {
-      delete doc.fields.diagnosi;
-      res = await scrivi();
+    // #912: un nome riservato senza token è un utente, nello stesso spazio in cui lo mette il server
+    // (senderOf in feedbackThread.js).
+    if (NOME_RISERVATO_RE.test(String(clientId || ''))) {
+      doc.fields.clientId = toFsValue(await maybeEncrypt('non-provato:' + String(clientId)));
     }
-    if (!senderProof && res.status === 403 && dateDelServer.includes('updatedAt')) {
-      // Regole senza `updatedAt` ancora in produzione: si toglie solo quello,
-      // non numero e titolo con tutto lo schema.
-      dateDelServer = dateDelServer.filter((f) => f !== 'updatedAt');
-      res = await scrivi();
-    }
-    if (!senderProof && res.status === 403) {
-      // Rules non ancora aggiornate ai campi nuovi (name/seq/subSeq/parentId/clientIdHash):
-      // meglio un feedback senza numero/titolo/collegamento che un invio
-      // fallito. Ritenta con il solo schema storico.
-      delete doc.fields.name;
-      delete doc.fields.seq;
-      delete doc.fields.subSeq;
-      delete doc.fields.parentId;
-      delete doc.fields.clientIdHash; // S1.F2.2: rules vecchie potrebbero rifiutarlo
-      delete doc.fields.walletPseudonym; // #652: idem, finché le regole non sono deployate
-      seq = null;
-      res = await scrivi();
-    }
-    // 409 ALREADY_EXISTS con l'id d'invio → il feedback è già stato scritto da un
-    // tentativo precedente (identico submissionId). Non è un errore: successo
-    // idempotente, nessun duplicato creato.
-    const prova = idToken ? { senderProof, ...(authRefused ? { authRefused } : {}), ...(localOnly ? { localOnly: true } : {}) } : {};
-    if (idInvio && res.status === 409) {
-      return { id: docId, seq: null, images: uploaded, files: uploadedFiles, failed, deduped: true, ...prova };
-    }
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      throw new Error(`firestore create fallito (${res.status}): ${errText.slice(0, 300)}`);
-    }
-    return { id: docId, seq, images: uploaded, files: uploadedFiles, failed, ...prova };
+    const { seq } = await perIngresso(doc.fields, docId);
+    return { id: docId, seq, images: uploaded, files: uploadedFiles, failed, ...(authRefused ? { senderProof: '', authRefused } : {}) };
   }
 
   // È un TETTO, non un totale: oltre la soglia i più vecchi restano fuori,
@@ -1064,7 +937,7 @@
     'resolvedInVersion', 'reviewDecision', 'reviewedAt',
     // Dicono a chi pubblica la scheda cosa non deve uscire (#3790): senza, un riservato chiuso andrebbe in bacheca.
     'riservato', 'sicurezza',
-    'senderProof', 'seq', 'stalls',
+    'senderProof', 'seq', 'seqDalServer', 'stalls',
     'starred', 'status', 'statusPublic', 'statusReason', 'subSeq', 'text',
     'title', 'url', 'userAgent', 'userNote', 'verifiedAt', 'votes',
     'updatedAt', 'waitsFor', 'walletPseudonym', 'workingResets', 'workingSince',
@@ -1358,55 +1231,6 @@
       out.push(fsDocToObject(row.document));
     }
     return out;
-  }
-
-  // Il numero più alto MAI assegnato, chiesto al server con una query sua
-  // (ordinata per `seq`, un documento solo). Serve il token dell'owner: la
-  // collezione non si legge senza.
-  //
-  // Perché non basta il massimo dei feedback caricati: il caricamento si ferma
-  // ai 500 più recenti PER DATA, e Filo quel numero l'ha passato. Chi guardava
-  // solo quella pagina non poteva sapere se il contatore era più alto del
-  // dovuto o solo più alto di quello che aveva visto, e per prudenza non lo
-  // toccava: la cura scritta per un contatore gonfiato non è mai partita.
-  // Questa domanda costa UNA lettura e la risposta è esatta.
-  // Conta anche i numeri scelti da chi manda: è il pavimento del contatore,
-  // mai il numero a cui alzarlo (vedi ensureSeqCounter, #923).
-  async function maxSeq({ idToken = '', timeoutMs = 0 } = {}) {
-    const endpoint = `${FIRESTORE_BASE}:runQuery?key=${API_KEY}`;
-    const headers = { 'Content-Type': 'application/json' };
-    if (idToken) headers.Authorization = `Bearer ${idToken}`;
-    const opts = {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        structuredQuery: {
-          from: [{ collectionId: COLLECTION }],
-          orderBy: [{ field: { fieldPath: 'seq' }, direction: 'DESCENDING' }],
-          limit: 1,
-        },
-      }),
-    };
-    let timer = null;
-    if (timeoutMs > 0 && typeof AbortController !== 'undefined') {
-      const controller = new AbortController();
-      opts.signal = controller.signal;
-      timer = setTimeout(() => { try { controller.abort(); } catch (_) {} }, timeoutMs);
-    }
-    let res;
-    try { res = await fetch(endpoint, opts); } finally { if (timer) clearTimeout(timer); }
-    if (!res.ok) {
-      const t = await res.text().catch(() => '');
-      throw new Error(`firestore maxSeq fallito (${res.status}): ${t.slice(0, 200)}`);
-    }
-    const arr = await res.json();
-    for (const row of Array.isArray(arr) ? arr : []) {
-      if (!row || !row.document) continue;
-      const n = Number(fromFsValue(row.document.fields?.seq));
-      if (Number.isInteger(n) && n >= 0) return n;
-    }
-    // `null`, non 0: «non lo so» non è «zero», o il contatore tornerebbe a zero.
-    return null;
   }
 
   // Id e `_updateTime`, niente campi: la dashboard si aggiorna senza riscaricare tutto.
@@ -2437,10 +2261,12 @@
     getPublic,
     publishPublicCard,
     unpublishPublicCard,
-    ensureSeqCounter,
-    nextSeq,
-    maxSeq,
-    maxSeqProvato,
+    ensureSeqCounter: (...a) => contatore().ensureSeqCounter(...a),
+    nextSeq: (...a) => contatore().nextSeq(...a),
+    maxSeq: (...a) => contatore().maxSeq(...a),
+    maxSeqProvato: (...a) => contatore().maxSeqProvato(...a),
+    maxSeqVero: (...a) => contatore().maxSeqVero(...a),
+    isRifiutato: (e) => !!(e && e.rifiutato),
     // Tetto del caricamento e resa onesta dei conteggi che ne derivano (#495).
     LIST_PAGE_SIZE,
     // La proiezione degli elenchi e il suo complemento: chi elenca chiede

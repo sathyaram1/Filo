@@ -150,10 +150,10 @@ export async function publishPublicView({ dryRun = false } = {}) {
     for (const id of plan.remove) await FB.unpublishPublicCard(id, { idToken: bearer });
   }
 
-  // Il contatore si alza solo fino a un numero provato (#923); il massimo di tutti fa da
+  // Il contatore si alza solo fino a un numero provato (#923); il più alto davvero dato fa da
   // pavimento per riportarlo giù, e solo se li abbiamo letti TUTTI.
   const maxSeq = FB.maxSeqProvato(feedbacks);
-  const pavimento = tuttiLetti ? feedbacks.reduce((m, f) => Math.max(m, Number(f && f.seq) || 0), 0) : 0;
+  const pavimento = tuttiLetti ? FB.maxSeqVero(feedbacks) : 0;
   let counter = null;
   if ((maxSeq > 0 || pavimento > 0) && !dryRun) {
     counter = await FB.ensureSeqCounter(maxSeq, { idToken: bearer, pavimento });

@@ -27,8 +27,15 @@ test('i dati esistono e hanno la forma attesa', () => {
   assert.ok(DATA, 'SN_FB_TRANSITIONS deve registrarsi su globalThis');
   assert.equal(DATA.STATUSES.length, 14, 'la lista canonica è chiusa (spec §2)');
   assert.ok(DATA.TRANSITIONS && typeof DATA.TRANSITIONS === 'object');
-  assert.deepEqual(DATA.ACTORS, ['owner', 'pipeline', 'routine']);
+  assert.deepEqual(DATA.ACTORS, ['owner', 'pipeline', 'routine', 'mittente']);
   assert.equal(DATA.CIPHER_PAD, 32);
+});
+
+test('chi ha mandato un feedback lo ritira da ogni stato non fuso, e non fa altro (#1742)', () => {
+  const mosse = Object.entries(DATA.TRANSITIONS)
+    .flatMap(([da, riga]) => Object.entries(riga).filter(([, attori]) => attori.includes('mittente')).map(([a]) => `${da}→${a}`));
+  assert.deepEqual(mosse.sort(), ['unlabeled', 'design', 'aligned', 'todo', 'working', 'revision_capability', 'revision_security']
+    .map((s) => `${s}→archived`).sort());
 });
 
 test('feedbackStatus consuma i DATI, non una copia propria', () => {

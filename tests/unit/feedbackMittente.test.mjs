@@ -103,6 +103,15 @@ test('la rete che manca resta un errore, e una voce che non si cifrerà non entr
   assert.deepEqual(accodati, []);
 });
 
+test('#1742 il segno accanto a una segnalazione partita: quella firmata dall’owner non ne ha, da qui non si ritira', async () => {
+  globalThis.SN_FEEDBACK_INGRESSO = { mittente: async () => 'segno-mio' };
+  assert.equal(await Mittente.segno({ id: 'x', senderProof: '' }), 'segno-mio');
+  assert.equal(await Mittente.segno({ id: 'x', senderProof: 'admin' }), '');
+  globalThis.SN_FEEDBACK_INGRESSO = { mittente: async () => { throw new Error('rete'); } };
+  assert.equal(await Mittente.segno({ id: 'x' }), '');
+  delete globalThis.SN_FEEDBACK_INGRESSO;
+});
+
 test('Filo per conto di chi: lo dice la prova, non il nome', () => {
   const TH = globalThis.SN_FEEDBACK_THREAD;
   const casi = [

@@ -11,10 +11,13 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import red.filo.app.comune.contratti.Segnalazioni
 
-/** Le segnalazioni scritte su disco, già chiuse, finché il server non le ha. [parti]: quando c'è rete chiama [lavora]. */
+/**
+ * Le segnalazioni scritte su disco, già chiuse, finché il server non le ha. [parti]: quando c'è rete chiama [lavora].
+ * [manda]: ciò che dice il server, `{ ok }`, o niente se non ci si è arrivati.
+ */
 internal class Coda(
     private val cartella: File,
-    private val posta: Posta,
+    private val manda: suspend (JSONObject) -> JSONObject?,
     private val lucchetto: Lucchetto,
     private val versione: String,
     private val dici: suspend (String) -> Unit,
@@ -26,10 +29,9 @@ internal class Coda(
         val (testo, intera) = componi(risposta, domanda, perche)
         val scritta = withContext(Dispatchers.IO) {
             runCatching {
-                fun campo(valore: String) = JSONObject().put("stringValue", valore)
-                val campi = JSONObject().put("text", campo(lucchetto.chiudi(testo))).put("url", campo(lucchetto.chiudi(""))).put("title", campo(""))
-                    .put("name", campo("Risposta segnalata dal telefono: ${perche.voce}"))
-                    .put("userAgent", campo("Filo per Android $versione, Android ${Build.VERSION.RELEASE}")).put("statusPublic", campo("open"))
+                val campi = JSONObject().put("text", lucchetto.chiudi(testo)).put("url", lucchetto.chiudi(""))
+                    .put("name", "Risposta segnalata dal telefono: ${perche.voce}")
+                    .put("userAgent", "Filo per Android $versione, Android ${Build.VERSION.RELEASE}")
                 cartella.mkdirs()
                 val id = UUID.randomUUID().toString().replace("-", "")
                 // Prima intera a parte: spento a metà, il telefono non ne lascia una rotta.
@@ -48,14 +50,25 @@ internal class Coda(
     suspend fun lavora(): Boolean = unoAllaVolta.withLock {
         var fatto = true
         for (f in withContext(Dispatchers.IO) { aspettano() }) {
-            val campi = runCatching { JSONObject(f.readText()) }.getOrNull()
-            when (if (campi == null) Posta.Esito.ARRIVATA else posta.manda(f.nameWithoutExtension, campi)) {
-                Posta.Esito.ARRIVATA -> f.delete()
-                Posta.Esito.RIPROVA -> fatto = false
-                Posta.Esito.RIFIUTATA -> Log.w("Filo", "Il server rifiuta una segnalazione")
+            val campi = withContext(Dispatchers.IO) { runCatching { JSONObject(f.readText()) }.getOrNull() }
+            if (campi == null) { f.delete(); continue }
+            // Con lo stesso id il server ritrova quella già arrivata, se a perdersi era stata la risposta.
+            val esito = manda(daMandare(campi).put("id", f.nameWithoutExtension))
+            when {
+                esito == null -> fatto = false
+                esito.optBoolean("ok") -> f.delete()
+                // Si dice una volta: riprova a ogni apertura.
+                !File(cartella, "${f.nameWithoutExtension}.detta").createNewFile() -> Unit
+                else -> dici("Una risposta che hai segnalato non è partita: il server non l'ha accettata. Aggiorna Filo, e ci riprovo.")
             }
+            if (!f.exists()) File(cartella, "${f.nameWithoutExtension}.detta").delete()
         }
         fatto
+    }
+
+    /** Quelle rimaste da prima che ci fosse la porta del server hanno ogni valore dentro `{ "stringValue": … }`. */
+    private fun daMandare(campi: JSONObject) = JSONObject().also { nuovi ->
+        campi.keys().forEach { nuovi.put(it, campi.optJSONObject(it)?.optString("stringValue") ?: campi.get(it)) }
     }
 
     internal companion object {

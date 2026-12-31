@@ -251,6 +251,13 @@ pagina, lo user agent e i nomi dei file allegati. "In chiaro" vuol dire non
 cifrato, non pubblico: chi può leggere il documento lo dicono le regole del
 §7.
 
+Il feedback parte da una funzione del server (`feedbackSubmit`), con l'identità
+anonima dell'installazione. Insieme viaggia un'impronta del computer
+(`src/main/services/identitaMacchina.js`): il codice che il sistema operativo
+gli dà resta sul computer, ne parte solo l'hash. Accanto al feedback il server
+tiene le impronte del computer e dell'indirizzo IP, rifatte con un segreto che
+sta solo lì; l'indirizzo in chiaro non lo scrive e non lo manda a nessuno.
+
 Questi dati vengono salvati su Google Firebase (Firestore + Storage) e ci
 servono solo per correggere bug e migliorare l'app. Oltre alle persone il
 testo lo leggono i **giudici automatici**, modelli scelti fra quelli ammessi
@@ -298,6 +305,9 @@ Le regole (Firebase Security Rules) dicono:
 
 - **Chiunque** può **inviare** un nuovo feedback (in forma anonima). Non serve
   loggarsi: vogliamo abbassare al massimo l'attrito per ricevere segnalazioni.
+  Nel database però non lo scrive l'app: passa dal server, che lo controlla e
+  gli dà il numero. Una scrittura diretta viene respinta, e così quella sul
+  contatore dei numeri. Chi l'ha mandato può ritirarlo finché non è risolto.
 - **Nessuno può LEGGERE i feedback**, a parte chi li gestisce: gli
   amministratori, il server che li lavora e gli agenti autorizzati che
   risolvono le segnalazioni (un elenco a parte, sul server). Quello che invii

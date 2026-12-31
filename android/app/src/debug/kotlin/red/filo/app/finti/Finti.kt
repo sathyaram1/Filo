@@ -214,6 +214,10 @@ class AccessoFinto(iniziale: StatoDelPosto = StatoDelPosto.InArrivo, var chiave:
         return chi == null || chi == "Anthropic"
     }
 
+    /** Il server, finto: senza, non ci si arriva. */
+    var server: (funzione: String, dati: JSONObject) -> JSONObject? = { _, _ -> null }
+    override suspend fun chiedi(funzione: String, dati: JSONObject) = server(funzione, dati)
+
     companion object {
         /** Lunedì 21 dicembre 2026, a mezzogiorno. */
         const val FRA_POCO = 1_797_854_400_000L

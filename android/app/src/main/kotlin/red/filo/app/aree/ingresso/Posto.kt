@@ -156,6 +156,8 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
         return false
     }
 
+    override suspend fun chiedi(funzione: String, dati: JSONObject): JSONObject? = servizio.chiama(funzione, dati)
+
     // ---- Gli inviti
 
     /**

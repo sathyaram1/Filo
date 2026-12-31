@@ -17,6 +17,7 @@
     SALVA_APPUNTO: 'note',
     SALVA_LEZIONE: 'pin',
     INVIA_FEEDBACK: 'feedback',
+    RITIRA_FEEDBACK: 'feedback',
     CERCA_WEB: 'searchWeb',
     IMMAGINI_WEB: 'image',
     GENERA_IMMAGINE: 'image',
@@ -154,8 +155,9 @@
     BLOCCATO: 'blocked',
     CHIESTO: 'question',
     FERMATA: 'blocked',
-    // Righe che non nascono da un'azione del modello: il ricordo ripescato da solo, la lezione scritta dopo il turno.
+    // Righe col nome loro: il ricordo ripescato da solo, la lezione scritta dopo il turno, l'elenco letto prima di ritirare.
     RICORDO_FILO: 'history',
+    ELENCO_SEGNALAZIONI: 'feedback',
     LEZIONE_IMPARATA: 'memory',
   };
 

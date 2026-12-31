@@ -50,7 +50,7 @@ I file sono sotto `android/app/src/main/kotlin/red/filo/app/`, tranne quelli che
 | I testi di quelle dichiarazioni | permessi | `comune/contratti/Permessi.kt` | `dichiarazione` |
 | Una risposta si segnala tenendola premuta | scheda, dati | `comune/componenti/MenuDelFilo.kt` | `perSegnalare` |
 | Una segnalazione parte cifrata | dati, informativa | `aree/edizioni/Lucchetto.kt` | `CHIAVE_DI_FILO` |
-| Con la segnalazione vanno solo le versioni di Filo e di Android | dati, informativa | `aree/edizioni/Coda.kt` | `Build.VERSION.RELEASE` |
+| Con la segnalazione vanno solo le versioni di Filo e di Android, e l'identità anonima | dati, informativa | `aree/edizioni/Coda.kt`, `aree/edizioni/Edizioni.kt` | `Build.VERSION.RELEASE`, `feedbackSubmit` |
 | Nessun account: un'identità anonima e casuale | scheda, dati | `aree/ingresso/Servizio.kt` | `accounts:signUp` |
 | Le chiavi sono cifrate con la sicurezza del telefono | informativa | `comune/Cifra.kt` | `AndroidKeyStore` |
 | I dati si salvano in un file | scheda | `aree/dati/Copia.kt` | `class Contenuto` |

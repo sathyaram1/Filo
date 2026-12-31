@@ -8,11 +8,9 @@ import androidx.test.core.app.takeScreenshot
 import androidx.test.core.graphics.writeToTestStorage
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
-import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
-import okhttp3.OkHttpClient
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -50,13 +48,12 @@ class EdizioniSulTelefonoTest {
     @Test
     fun senzaReteUnaSegnalazioneRestaScrittaGiàCifrata() = runBlocking {
         val cartella = File(schermo.activity.cacheDir, "segnalazioni-di-prova").apply { deleteRecursively() }
-        val nessuno = OkHttpClient.Builder().addInterceptor { throw IOException("senza rete") }.build()
-        val coda = Coda(cartella, Posta(http = nessuno), Lucchetto(), "prova", {}) {}
+        val coda = Coda(cartella, { null }, Lucchetto(), "prova", {}) {}
         try {
             coda.segnala("Una risposta di prova", "Una domanda di prova", Perche.ALTRO)
             assertEquals("resta da mandare", false, coda.lavora())
             val scritta = coda.aspettano().single().readText()
-            assertTrue(JSONObject(scritta).getJSONObject("text").getString("stringValue").startsWith("FENC1:"))
+            assertTrue(JSONObject(scritta).getString("text").startsWith("FENC1:"))
             assertTrue("di prova" !in scritta)
         } finally {
             cartella.deleteRecursively()

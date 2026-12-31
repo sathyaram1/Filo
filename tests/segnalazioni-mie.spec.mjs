@@ -1,5 +1,5 @@
 // «Le tue segnalazioni» (#986): chi manda una segnalazione la ritrova in Bacheca, con data e stato.
-// Dal punto di vista di chi la manda: compare «in partenza» e diventa «inviata» col numero sotto i suoi occhi,
+// Dal punto di vista di chi la manda: compare «in partenza» e diventa «in coda» col numero sotto i suoi occhi,
 // passa a «risolta» quando Filo fa l'annuncio all'avvio, resta dopo un riavvio, e una voce tolta non torna.
 // L'incognito non scrive e non vede l'elenco. La sola cosa finta è la rete (la submit e le schede pubbliche).
 
@@ -60,7 +60,7 @@ async function mandaDalRiquadro(page, testo, allegato) {
 
 const righe = (bacheca) => bacheca.locator('#bdMie .bd-mia');
 
-test('mandata dal riquadro compare in Bacheca, diventa «inviata» col numero e «risolta» all\'annuncio dell\'avvio', async ({ app, shell, openTab }) => {
+test('mandata dal riquadro compare in Bacheca, diventa «in coda» col numero e «risolta» all\'annuncio dell\'avvio', async ({ app, shell, openTab }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await reteFinta(app);
   const home = await paginaConContentScript(app, 'filo://newtab');
@@ -79,7 +79,7 @@ test('mandata dal riquadro compare in Bacheca, diventa «inviata» col numero e 
 
   // La coda la consegna: la bacheca aperta se ne accorge da sola.
   await svuota(app);
-  await expect(riga.locator('.bd-mia-stato')).toHaveText('inviata');
+  await expect(riga.locator('.bd-mia-stato')).toHaveText('in coda');
   await expect(riga.locator('.bd-mia-titolo')).toHaveText(/^#986 /);
 
   // Il testo intero, a capo e markup come li ha scritti, e i nomi degli allegati.
@@ -110,7 +110,7 @@ test('mandata dal riquadro compare in Bacheca, diventa «inviata» col numero e 
   await bacheca.screenshot({ path: 'tests/.shots/segnalazioni-mie-risolta.png' });
 });
 
-test('anche quella che Filo scrive in chat e l\'utente conferma finisce nell\'elenco, già inviata', async ({ app, openTab }) => {
+test('anche quella che Filo scrive in chat e l\'utente conferma finisce nell\'elenco, già in coda', async ({ app, openTab }) => {
   await reteFinta(app, { seq: 77 });
   const home = await openTab('filo://newtab/');
   await home.evaluate(() => window.SN_SIDEBAR.open());
@@ -124,7 +124,7 @@ test('anche quella che Filo scrive in chat e l\'utente conferma finisce nell\'el
   const bacheca = await openTab(BACHECA);
   await expect(righe(bacheca)).toHaveCount(1);
   await expect(righe(bacheca).first().locator('.bd-mia-titolo')).toHaveText('#77 Schermo intero');
-  await expect(righe(bacheca).first().locator('.bd-mia-stato')).toHaveText('inviata');
+  await expect(righe(bacheca).first().locator('.bd-mia-stato')).toHaveText('in coda');
 });
 
 test('con più di tre segnalazioni la sezione mostra le ultime e si apre su tutte; il cestino chiede conferma', async ({ app, openTab }) => {
@@ -307,7 +307,9 @@ test('«/feedback» nella home porta chi non gestisce i feedback alle sue segnal
 test('tasto destro su una riga: copia il testo, rimanda quella non partita già scritta, togli', async ({ app, openTab }) => {
   await app.evaluate(async () => {
     const M = globalThis.SN_SEGNALAZIONI_MIE;
-    await M.registra({ id: 'ok', testo: 'Il tasto Salva non salva', stato: 'inviata', num: '990', creataIl: '2026-10-04T10:00:00Z' });
+    // Mandata da questa copia di Filo: senza il suo segno «Ritira» non c'è.
+    globalThis.SN_FEEDBACK_INGRESSO.mittente = async () => 'segno-di-qui';
+    await M.registra({ id: 'ok', testo: 'Il tasto Salva non salva', stato: 'inviata', num: '990', creataIl: '2026-10-04T10:00:00Z', mittente: 'segno-di-qui' });
     await M.registra({ id: 'ferma', testo: 'Il video si blocca a metà', creataIl: '2026-10-03T10:00:00Z' });
     await M.nonPartita('ferma');
   });
@@ -316,11 +318,11 @@ test('tasto destro su una riga: copia il testo, rimanda quella non partita già 
   // A icone (#2555): le azioni della riga, nel loro ordine, accanto a quelle di ogni menu.
   const m = menuDi(bacheca);
   const menu = m.principale;
-  const azioni = async () => (await m.nomi()).filter((n) => ['Copia il testo', 'Rimanda', 'Togli dall’elenco'].includes(n));
+  const azioni = async () => (await m.nomi()).filter((n) => ['Copia il testo', 'Rimanda', 'Ritira', 'Togli dall’elenco'].includes(n));
 
   await righe(bacheca).first().locator('.bd-mia-titolo').click({ button: 'right' });
   await expect(menu).toBeVisible();
-  await expect.poll(azioni).toEqual(['Copia il testo', 'Togli dall’elenco']);
+  await expect.poll(azioni).toEqual(['Copia il testo', 'Ritira', 'Togli dall’elenco']);
   await m.scegli('Copia il testo');
   await expect(menu).toHaveCount(0);
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Il tasto Salva non salva');
@@ -363,7 +365,7 @@ test('rimandata dal tasto destro, la segnalazione «non partita» lascia il post
   await bacheca.locator('.sn-fb-send').click();
   await expect(bacheca.locator('.sn-fb-modal')).toHaveCount(0, { timeout: 6_000 });
   await svuota(app);
-  await expect(righe(bacheca).locator('.bd-mia-stato')).toHaveText(['inviata']);
+  await expect(righe(bacheca).locator('.bd-mia-stato')).toHaveText(['in coda']);
   await expect(righe(bacheca).first().locator('.bd-mia-titolo')).toHaveText(/^#1000 /);
 });
 
@@ -406,7 +408,7 @@ testSenzaFixture('dopo un riavvio l\'elenco c\'è ancora, e una voce tolta non t
     let bacheca = await apriBacheca(app, shell);
     await expect(righe(bacheca)).toHaveCount(2);
     const daTogliere = righe(bacheca).filter({ hasText: 'Questa la tolgo' });
-    await expect(daTogliere.locator('.bd-mia-stato')).toHaveText('inviata');
+    await expect(daTogliere.locator('.bd-mia-stato')).toHaveText('in coda');
     await daTogliere.locator('.bd-mia-togli').click();
     await daTogliere.locator('.bd-mia-togli').click();
     await expect(righe(bacheca)).toHaveCount(1);

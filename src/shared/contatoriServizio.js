@@ -64,7 +64,7 @@
   // La coda dei feedback (src/main/services/feedbackOutbox.js): voci e età della più vecchia, in fasce; le rinunce.
   const FASCE_VOCI_CODA = Object.freeze([['n0', 0], ['n1', 1], ['n5', 5], ['n20', 20], ['oltre', Infinity]]);
   const FASCE_ETA_CODA = Object.freeze([['h1', 1], ['h6', 6], ['h24', 24], ['oltre', Infinity]]);
-  const MOTIVI_RINUNCIA = Object.freeze(['cifratura', 'scaduta', 'troppe']);
+  const MOTIVI_RINUNCIA = Object.freeze(['cifratura', 'scaduta', 'troppe', 'rifiutata']);
   const ATTESE_ACCESSO = Object.freeze(['assente', 'rifiutato']);
 
   // Il nome di una funzione contata (#969) come lo tengono le regole: l'elenco lo tiene l'app, e cresce. Così l'id di

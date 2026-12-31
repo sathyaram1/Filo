@@ -36,7 +36,7 @@
     posta: 'scrivere una mail o rispondere a una mail, oppure segnare o togliere un mittente o un sito fra i fidati',
     memoria: 'ricordarsi d\'ora in poi una cosa sulla persona o su come vuole le risposte, o correggere o dimenticare una cosa che sa di lei',
     filo: 'togliere, cancellare o ripristinare conversazioni, pagine visitate o cronologia di Filo, o annullare un cambio fatto da Filo',
-    filo_su_di_se: 'mandare una segnalazione, un\'idea o un problema a chi sviluppa Filo',
+    filo_su_di_se: 'mandare una segnalazione, un\'idea o un problema a chi sviluppa Filo, o ritirarne una già mandata',
   });
   const CRITERI_FAMIGLIA = Object.freeze({
     true: 'Il messaggio lo ordina o lo chiede con le sue parole, anche insieme ad altro.',
