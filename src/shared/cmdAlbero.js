@@ -7,7 +7,7 @@
   const {
     MOTIVI, UNO, TRE, due, tre, peggiore, SEGNO_GRUPPO, SEGNAPOSTO, SPOSTAMENTI, FONTI_NOTE, CALCOLANO, LEVEL1, LEVEL1_MUTATES, LEVEL1_ESEGUE,
     leggiPosix, testoDellaParola, NonSiLegge, classificaTubo, nonSiSa, gruppoComeArgomento, forseDash, graffe, argomenti, dopoIlCd,
-    chiaveCwd, programOf, dequote, mascheraSeparatori, rimettiSeparatori, motivoDeiSegni,
+    chiaveCwd, programOf, dequote, mascheraSeparatori, rimettiSeparatori,
   } = P;
 
   const CARTELLE_MAX = 8;
