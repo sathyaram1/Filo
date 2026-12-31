@@ -45,7 +45,7 @@ const TIPI = {
   indd: t('noto', 'indd', 'un\'impaginazione di InDesign', 'Il file di lavoro di un libro, una rivista o un volantino.'),
   tiff: t('noto', 'tif', 'un\'immagine', 'Un formato usato per scansioni e stampa.'), heic: t('noto', 'heic', 'una foto', 'Il formato delle foto fatte con un iPhone.'),
   raw: t('noto', '', 'una foto non lavorata', 'La foto come l\'ha registrata la macchina, prima dello sviluppo.'),
-  mkv: t('noto', 'mkv', 'un video'), avi: t('noto', 'avi', 'un video'), mov: t('noto', 'mov', 'un video'), wmv: t('noto', 'wmv', 'un video'), mpg: t('noto', 'mpg', 'un video'),
+  mkv: t('scheda', 'mkv', 'un video'), avi: t('scheda', 'avi', 'un video'), mov: t('scheda', 'mov', 'un video'), wmv: t('scheda', 'wmv', 'un video'), mpg: t('scheda', 'mpg', 'un video'),
   aiff: t('noto', 'aiff', 'un audio'), wma: t('noto', 'wma', 'un audio'), midi: t('noto', 'mid', 'una musica', 'Le note di un brano, che un programma suona.'),
   font: t('noto', '', 'un carattere di scrittura', 'Installato, si può usare nei documenti.'), sqlite: t('noto', '', 'un archivio di dati', 'Lo usa un programma per tenere le sue informazioni.'),
   torrent: t('noto', 'torrent', 'un torrent', 'Le istruzioni con cui un programma apposta scarica altri file.'),
