@@ -3,33 +3,39 @@
 // Prove: tests/unit/riempiRiservati.test.mjs, tests/uscite-dopo-un-codice.spec.mjs.
 
 const SegretiLetti = require('./segretiLetti');
+const { qualeDato } = require('./qualeDato');
 
-const LINK = new Set(['NAVIGA', 'LEGGI_PAGINA', 'SALVA_PER_DOPO']);
-const CAMPI = { ESEGUI_COMANDO: ['comando', 'command', 'cmd'] };
+const apreUnLink = (tipo) => !!globalThis.SN_LINK_DEL_MITTENTE?.APRONO.has(tipo);
+// Dove il dato resta su questo computer. Un appunto e una ricerca nei documenti non passano da una shell.
+const CAMPI = {
+  ESEGUI_COMANDO: ['comando', 'command', 'cmd'],
+  CERCA_DOCUMENTI: ['cosa', 'query', 'testo', 'q'],
+  SALVA_APPUNTO: ['text', 'testo'],
+};
+// Gli esiti che possono ridare al modello il dato appena messo. Di un documento trovato restano nome e percorso: servono
+// al bottone che lo apre.
+const RIDANNO = new Set(['ESEGUI_COMANDO', 'LEGGI_DOCUMENTO', 'LEGGI_FILE', 'CERCA_DOCUMENTI']);
+const RESTANO = { CERCA_DOCUMENTI: new Set(['nome', 'percorso', 'cartella']) };
 // Le regole del pavimento coi nomi della porta delle uscite (urlExfil.js).
 const REGOLE = { password: 'password', chiave: 'chiave', token: 'chiave', iban: 'iban', carta: 'carta' };
 const MAX_CONFERME = 200;
 const MAX_MESSI = 500;
-// In un indirizzo il modello può scriverlo codificato.
-const POSTO = /(?:\[|%5B)dato(?: |%20|\+)riservato(?:\]|%5D)/gi;
+// In un indirizzo il modello può scriverlo codificato. Dopo i due punti, le parole che dicono quale dato è.
+const POSTO = /(?:\[|%5B)dato(?: |%20|\+)riservato(?:(?::|%3A)([^\][\n]{0,200}?))?(?:\]|%5D)/gi;
 const haPosto = (s) => typeof s === 'string' && s.search(POSTO) >= 0;
 
 const NON_SO = {
   niente: 'nelle cose lette adesso non trovo il dato da mettere al posto di [dato riservato]: rileggi la pagina o il documento e riprova',
-  troppi: 'in quello che hai letto per ultimo ci sono più dati riservati e non so quale mettere: di\' all\'utente di copiarlo a mano da lì',
+  troppi: 'in quello che hai letto per ultimo ci sono più dati riservati: rifai la stessa azione dicendo quale, con le parole che gli '
+    + 'stanno accanto nel testo, così: [dato riservato: codice di verifica]',
+  quale: 'da quelle parole non capisco quale dei dati riservati: usa quelle che nel testo letto stanno accanto a quello giusto e non agli '
+    + 'altri, così: [dato riservato: codice di verifica]. Se non bastano, di\' all\'utente di copiarlo a mano da lì',
   comando: 'al posto di [dato riservato] Filo mette il valore solo in un comando semplice che resta su questo computer: copiarlo negli '
     + 'appunti, scriverlo in un file di testo della cartella personale che non si sincronizza, cercarlo fra i file. Scrivilo fra '
     + 'virgolette semplici, da solo nel comando',
   link: 'nessun collegamento dei messaggi letti è uguale a questo, o ce n\'è più d\'uno: copialo tale e quale, con [dato riservato] al suo posto',
+  appunto: 'nell\'appunto scrivi accanto cos\'è, così: «codice di verifica: [dato riservato]»',
 };
-
-// Un valore che sta dentro un altro (il gruppo di un codice spezzato) è un suo pezzo, non un secondo dato.
-function interi(trovati) {
-  const nudo = (v) => String(v).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-  const out = new Map();
-  for (const x of trovati) if (x && x.valore && !out.has(nudo(x.valore))) out.set(nudo(x.valore), x);
-  return [...out].filter(([k]) => ![...out.keys()].some((j) => j !== k && j.includes(k))).map(([, x]) => x);
-}
 
 // I testi che il modello ha avuto davanti, dal più recente.
 async function letture({ contesto, pagina, parole }) {
@@ -44,7 +50,7 @@ async function letture({ contesto, pagina, parole }) {
 
 // Alla conferma le letture del compito non viaggiano: vale quello che il riquadro aveva davanti.
 const confermati = new Map();
-// I valori messi in un comando: se un comando dopo li stampa nudi, il modello non li deve leggere lì.
+// I valori messi in un'azione: se un esito dopo li riporta nudi, il modello non li deve leggere lì.
 const messi = new Set();
 function tieni(insieme, k, max, v) {
   insieme.delete(k);
@@ -52,38 +58,59 @@ function tieni(insieme, k, max, v) {
   while (insieme.size > max) insieme.delete(insieme.keys().next().value);
 }
 
-// Torna `{ testo, valore, fonte }` o `{ errore }`.
-async function valorePer(tipo, scritto, opzioni, { perimetro, pagina }) {
+function delLink(url, testi) {
   const P = globalThis.SN_PAVIMENTO;
-  const posto = P.SEGNAPOSTO;
-  const normale = scritto.replace(POSTO, () => posto);
+  for (const x of testi) {
+    if (!/https?:\/\//i.test(x.testo)) continue;
+    const trovati = P.trova(x.testo);
+    if (!trovati.length) continue;
+    const vero = globalThis.SN_LINK_DEL_MITTENTE.riempito(url.trim(), x.testo, trovati.map((t) => String(t.valore)), P.SEGNAPOSTO);
+    if (vero) return { testo: vero, dati: [], fonte: x.fonte };
+  }
+  return { errore: NON_SO.link };
+}
+
+// Le parole senza i segni che nel comando la shell leggerebbe.
+function parolePulite(p) {
+  let s = String(p || '');
+  try { s = decodeURIComponent(s.replace(/\+/g, ' ')); } catch (_) {}
+  return s.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+// Torna `{ testo, dati: [{ valore, regola, fonte }], fonte }` o `{ errore }`.
+async function valoriPer(tipo, scritto, opzioni, { perimetro, pagina }) {
+  const P = globalThis.SN_PAVIMENTO;
+  const link = apreUnLink(tipo);
+  const chiesti = new Map();
+  const normale = scritto.replace(POSTO, (_, p) => {
+    const parole = link ? '' : parolePulite(p);
+    const posto = parole ? `[dato riservato: ${parole}]` : P.SEGNAPOSTO;
+    chiesti.set(posto, parole);
+    return posto;
+  });
   const chiave = `${tipo}\n${normale}`;
   if (opzioni.confirmed === true && confermati.has(chiave)) return confermati.get(chiave);
   const testi = await letture({ contesto: opzioni.contesto, pagina, parole: opzioni.parole });
-  const link = LINK.has(tipo);
-  let esito = { errore: link ? NON_SO.link : NON_SO.niente };
-  for (const x of testi) {
-    if (link && !/https?:\/\//i.test(x.testo)) continue;
-    const trovati = P.trova(x.testo);
-    if (!trovati.length) continue;
-    if (link) {
-      const url = globalThis.SN_LINK_DEL_MITTENTE.riempito(normale.trim(), x.testo, trovati.map((t) => String(t.valore)), posto);
-      if (url) { esito = { testo: url, valore: '', fonte: x.fonte }; break; }
-      continue;
+  let esito = link ? delLink(normale, testi) : { testo: normale, dati: [] };
+  if (!link) {
+    for (const [posto, parole] of chiesti) {
+      const dato = qualeDato(testi, parole);
+      if (dato.errore) return { errore: NON_SO[dato.errore] };
+      const testo = tipo === 'ESEGUI_COMANDO' ? globalThis.SN_COMANDI_LOCALI.riempito(esito.testo, posto, dato.valore, await perimetro())
+        : esito.testo.split(posto).join(dato.valore);
+      if (!testo) return { errore: NON_SO.comando };
+      esito = { testo, dati: [...esito.dati, dato] };
     }
-    const dati = interi(trovati);
-    if (dati.length !== 1) { esito = { errore: NON_SO.troppi }; break; }
-    const valore = String(dati[0].valore);
-    const testo = globalThis.SN_COMANDI_LOCALI.riempito(normale, posto, valore, await perimetro());
-    esito = testo ? { testo, valore, regola: dati[0].regola, fonte: x.fonte } : { errore: NON_SO.comando };
-    break;
+    // Un appunto torna davanti al modello nei riassunti, anche dopo un riavvio: lì il dato lo nasconde solo il suo nome accanto.
+    if (tipo === 'SALVA_APPUNTO' && esito.dati.some((d) => P.oscura(esito.testo).includes(d.valore))) return { errore: NON_SO.appunto };
+    esito.fonte = [...new Set(esito.dati.map((d) => d.fonte))].join(' e ');
   }
   if (!esito.errore) tieni(confermati, chiave, MAX_CONFERME, esito);
   return esito;
 }
 
 // Lo stesso valore, ovunque l'esito lo ripeta, torna segnaposto.
-function togli(v, valori, n = 0) {
+function togli(v, valori, restano = null, n = 0) {
   if (typeof v === 'string') {
     let t = v;
     for (const x of valori) {
@@ -94,30 +121,33 @@ function togli(v, valori, n = 0) {
     return t;
   }
   if (n > 12 || !v || typeof v !== 'object') return v;
-  if (Array.isArray(v)) return v.map((y) => togli(y, valori, n + 1));
+  if (Array.isArray(v)) return v.map((y) => togli(y, valori, restano, n + 1));
   const o = Object.getPrototypeOf(v);
   if (o !== Object.prototype && o !== null) return v;
-  return Object.fromEntries(Object.entries(v).map(([k, y]) => [k, togli(y, valori, n + 1)]));
+  return Object.fromEntries(Object.entries(v).map(([k, y]) => [k, restano && restano.has(k) ? y : togli(y, valori, restano, n + 1)]));
 }
-const ordinati = (insieme) => [...insieme].sort((a, b) => b.length - a.length);
+const togliMessi = (v, tipo) => (messi.size ? togli(v, [...messi].sort((a, b) => b.length - a.length), RESTANO[tipo]) : v);
+
+function ricorda(dati) {
+  for (const d of dati) {
+    tieni(messi, d.valore, MAX_MESSI);
+    // Da qui il valore è in un file o negli appunti: la porta delle uscite deve conoscerlo anche se non l'aveva riconosciuto.
+    SegretiLetti.aggiungi({ valore: d.valore, regola: REGOLE[d.regola] || 'codice' }, d.fonte);
+  }
+}
 
 // Esegue `fai(azione, opzioni)` coi dati rimessi. L'azione che resta in chat, nel filo e davanti al modello tiene il segnaposto.
 async function esegui(action, opzioni, fai, deps = {}) {
   const tipo = String((action && action.type) || '').toUpperCase();
-  const campi = LINK.has(tipo) ? ['url'] : CAMPI[tipo] || [];
-  const campo = campi.find((c) => haPosto(action[c]));
+  const link = apreUnLink(tipo);
+  const campo = (link ? ['url'] : CAMPI[tipo] || []).find((c) => haPosto(action[c]));
   if (!campo || !globalThis.SN_PAVIMENTO) {
     const res = await fai(action, opzioni);
-    if (!messi.size || !res || !res.output || (tipo !== 'ESEGUI_COMANDO' && tipo !== 'LEGGI_DOCUMENTO')) return res;
-    return { ...res, output: togli(res.output, ordinati(messi)) };
+    return res && res.output && RIDANNO.has(tipo) ? { ...res, output: togliMessi(res.output, tipo) } : res;
   }
-  const r = await valorePer(tipo, action[campo], opzioni || {}, deps);
+  const r = await valoriPer(tipo, action[campo], opzioni || {}, deps);
   if (r.errore) return { executed: false, kept: true, rejected: true, error: r.errore, output: { error: r.errore } };
-  if (r.valore) {
-    tieni(messi, r.valore, MAX_MESSI);
-    // Da qui il valore è in un file o negli appunti: la porta delle uscite deve conoscerlo anche se non l'aveva riconosciuto.
-    SegretiLetti.aggiungi({ valore: r.valore, regola: REGOLE[r.regola] || 'codice' }, r.fonte);
-  }
+  ricorda(r.dati);
   const piena = { ...action, [campo]: r.testo };
   const res = await fai(piena, opzioni);
   // Quello che il main annota sull'azione (freni, perimetro) vale anche per quella che resta.
@@ -129,8 +159,8 @@ async function esegui(action, opzioni, fai, deps = {}) {
     ...(x.describe ? { describe: x.describe + fonte } : {}),
     ...(Array.isArray(x.parti) ? { parti: [...x.parti, fonte] } : {}),
   });
-  if (tipo === 'ESEGUI_COMANDO') {
-    const tolto = togli(res, ordinati(messi));
+  if (!link) {
+    const tolto = togliMessi(res, tipo);
     const pulito = { ...tolto, ...conFonte(tolto) };
     return pulito.output && !pulito.output.blocked ? { ...pulito, output: { ...pulito.output, riempitoDa: r.fonte } } : pulito;
   }
@@ -140,4 +170,15 @@ async function esegui(action, opzioni, fai, deps = {}) {
   return { ...res, ...conFonte({ describe: indietro(res.describe), parti: Array.isArray(res.parti) ? res.parti.map(indietro) : null }) };
 }
 
-module.exports = { esegui };
+// La ricerca nei documenti chiesta dall'Aiuto di una pagina, che non passa dalle azioni della chat: `{ testo, togli }`, o
+// null se nella pagina il dato da cercare non si trova.
+async function ricercaDallAiuto(cosa, pagina) {
+  const pulisci = (v) => togliMessi(v, 'CERCA_DOCUMENTI');
+  if (!haPosto(cosa) || !globalThis.SN_PAVIMENTO) return { testo: cosa, togli: pulisci };
+  const r = await valoriPer('CERCA_DOCUMENTI', cosa, {}, { pagina });
+  if (r.errore) return null;
+  ricorda(r.dati);
+  return { testo: r.testo, togli: pulisci };
+}
+
+module.exports = { esegui, ricercaDallAiuto };
