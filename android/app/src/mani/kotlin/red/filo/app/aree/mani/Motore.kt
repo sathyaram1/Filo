@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import red.filo.app.comune.contratti.Foto
 import red.filo.app.comune.contratti.SulGesto
+import red.filo.app.comune.contratti.TipoDiPasso
 
 /** Cosa dice la striscia. */
 sealed interface Stato {
