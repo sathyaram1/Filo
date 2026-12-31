@@ -253,9 +253,9 @@ test('le preferenze a parole e il filo: per tutti e per un dispositivo', () => {
   assert.match(String(K.fraseCambio({ chiave: 'bluetoothAccesi', prima: 'collega', dopo: 'chiedi' })), /Filo chiede prima di collegarlo/);
 });
 
-test('l\'uscita audio: lo script c\'è per ogni sistema, e solo uno spostamento rifiutato dice che l\'audio è rimasto indietro', () => {
-  for (const p of ['win32', 'linux', 'darwin']) {
-    const ind = p === 'win32' ? '0011223344aa' : p === 'darwin' ? '00-11-22-33-44-aa' : '00:11:22:33:44:AA';
+test('l\'uscita audio: Linux e Mac hanno il loro script, e solo uno spostamento rifiutato dice che l\'audio è rimasto indietro', () => {
+  for (const p of ['linux', 'darwin']) {
+    const ind = p === 'darwin' ? '00-11-22-33-44-aa' : '00:11:22:33:44:AA';
     const c = C.costruisci('bt-uscita', { indirizzo: ind, nome: 'i17' }, p);
     assert.ok(c.script.includes('uscita'), p);
     assert.equal(c.env.FILO_SIS_INDIRIZZO, ind);
