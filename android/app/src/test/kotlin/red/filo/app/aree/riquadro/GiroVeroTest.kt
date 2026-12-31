@@ -129,6 +129,17 @@ class GiroVeroTest {
     }
     private fun casa() { schermo.runOnUiThread { app.servizi.navigazione.allaBase() }; schermo.waitForIdle() }
 
+    @Test
+    fun `solo le impossibili`() {
+        assumeTrue(System.getenv("GIRO_VERO") != null)
+        shadowOf(app).grantPermissions(Manifest.permission.READ_CALENDAR)
+        for (f in listOf("mettimi in casa quanti passi ho fatto oggi", "metti in casa l'ultima mail che mi è arrivata", "tieni in casa il prezzo dell'oro")) {
+            casa(); manda(f)
+            scrivi("    mancanti: ${app.servizi.impostazioni.leggi(Riquadro.MANCANTI)}")
+            dump("dopo")
+        }
+    }
+
     @After fun chiudi() { if (System.getenv("GIRO_VERO") != null) app.ferma() }
 
     @Test
