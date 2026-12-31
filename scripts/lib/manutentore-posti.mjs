@@ -11,7 +11,7 @@ export function righePosti(r) {
   const x = r || {};
   const righe = [`Giro dei posti: ${x.giroAt ? String(x.giroAt) : `${TRATTINO} (non è ancora girato)`}${x.errori ? `, ${x.errori} errori nell'ultimo (${tipi(x.tipiErrore)})` : ''}.`];
   const p = x.posti || {};
-  righe.push(`Posti: attivi ${n(p.attivi)}, totali ${n(p.totali)}, massimi ${n(p.massimi)}; in lista d'attesa ${n(x.inAttesa)}.`);
+  righe.push(`Posti: attivi ${n(p.attivi)}, totali ${n(p.totali)}, massimi ${n(p.massimi)}; mai usati ${n(x.maiUsati)}, di cui da telefono ${n(x.maiUsatiTelefono)}; in lista d'attesa ${n(x.inAttesa)}.`);
   const c = x.credito;
   if (!c) righe.push(`Credito Anthropic del mese: ${TRATTINO} (la stima non si è ancora letta).`);
   else {
