@@ -12,10 +12,10 @@ const { dentro } = require('../dentroCartella');
 const togliCartella = (dir) => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} };
 const cartelle = () => { try { return fs.readdirSync(R.cartellaCopie()); } catch (_) { return []; } };
 
-/** Toglie le copie vecchie, tranne quelle aperte nell'Editor: ci può essere una modifica in sospeso. */
+/** Toglie le copie vecchie, tranne quelle in una scheda, e quelle aperte nell'Editor: ci può essere una modifica in sospeso. */
 async function pulisci({ giorni = 7 } = {}) {
   let aperti = [];
-  try { aperti = (await require('../fileCodice').elenco()).map((f) => f.percorso); } catch (_) {}
+  try { aperti = [...(await require('../fileCodice').elenco()).map((f) => f.percorso), ...(await inVista()).file]; } catch (_) {}
   for (const n of cartelle()) {
     const dir = path.join(R.cartellaCopie(), n);
     if (R.orfana(n) && !R.eModificata(dir)) { togliCartella(dir); continue; }
