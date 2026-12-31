@@ -266,7 +266,7 @@ class ScriviNellaFila {
     this.battuti += 1;
     const n = this.battuti;
     if (poi) this.poi = { n, comando: poi };
-    this._manda('scrivi:batti', { n, tasti }, this._fila());
+    this._manda('scrivi:batti', { n, tasti, daCapo },this._fila());
     this._fuoco();
     setTimeout(() => { if (this.confermati < n) this.confermati = this.battuti; }, CONFERMA_MS);
   }
