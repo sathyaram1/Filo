@@ -205,7 +205,8 @@ async function azioneClicca(action, ctx) {
   if (ctx.confirmed) {
     costoMax = visto ? visto.costo : 0;
     if (visto && visto.genere === 'acquisto' && action._scontrino && action._scontrino.importo !== visto.importo) {
-      return errore('l\'importo è cambiato dopo la tua conferma: non ho cliccato. Rileggi la pagina e richiedi', { cambiata: true });
+      return errore('l\'importo è cambiato dopo la tua conferma: non ho cliccato. Rileggi la pagina e richiedi',
+        { cambiata: true, perche: `importo cambiato: era ${cifra(visto.importo)}, adesso è ${cifra(action._scontrino.importo)}` });
     }
     if (visto && !globalThis.SN_DESTINATARI.uguali(visto.destinatari, b && b.destinatari)) {
       return errore('i destinatari sono cambiati dopo la tua conferma: non ho inviato. Rileggi la pagina e richiedi', { cambiata: true });
