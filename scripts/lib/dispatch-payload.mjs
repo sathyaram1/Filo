@@ -512,22 +512,11 @@ export function buildPayload(bucket, ctx = {}) {
         ...conRamoVuoto(ctx), ...conRiavvio(ctx),
       };
     case 'fixer': {
-      // La ripresa dopo la risposta dell'owner: il lavoro si era fermato su una
-      // domanda, e chi riprende riceve domanda, risposta, i rilievi fermi e
-      // la serie delle critiche (il lavoro può essere a metà di un giro).
-      const rip = ctx.ripresa && typeof ctx.ripresa === 'object' ? ctx.ripresa : null;
-      if (rip) {
-        return {
-          case: 'ripresa', branch: bucket.branch, id: bucket.id, num: bucket.num,
-          ...conBusta(ctx), feedback: ctx.feedback || null, ripresa: rip, ...conDecisioni(ctx), ...conImmagini(ctx), ...conPagina(ctx), ...conPiano(ctx), ...conRiavvio(ctx), ...conFusoRiaperto(ctx),
-          history: Array.isArray(ctx.history) ? ctx.history : [],
-          historyDropped: Number(ctx.historyDropped) || 0,
-        };
-      }
-      // Riallineamento del ramo: il lavoro era già verificato, quindi niente serie. Il perché (il conflitto) lo scrive il
-      // server: senza, chi riallinea non sa perché la fusione si è fermata.
+      // Riallineamento: il lavoro era già verificato, e la serie delle critiche va solo a chi riprende, che può essere a metà
+      // di un giro. Il perché (il conflitto) lo scrive il server: senza, chi riallinea non sa perché la fusione si è fermata.
+      const riprende = conRipresa(ctx);
       return {
-        case: 'riallineamento',
+        case: ctx.caso === 'correzione' ? 'correzione' : 'riallineamento',
         branch: bucket.branch,
         id: bucket.id,
         num: bucket.num,
