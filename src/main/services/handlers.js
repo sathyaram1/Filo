@@ -88,6 +88,8 @@ async function eseguiAzioneFilo(action, {
   // La preparazione di ogni tipo sta accanto alla sua esecuzione, in services/azioni/ (tabellaAzioni.js): qui niente
   // rami per tipo. Quello che scrive sull'azione lo scrive il main, mai l'LLM.
   const perEsecuzione = {};
+  // Se la domanda a cui si è detto sì chiedeva un OK (2) o la parola (3): letto prima che la preparazione riscriva l'azione.
+  const livelloMostrato = confirmed ? Number((bersagliMostrati(sender, action) || {}).livello) || 0 : 0;
   const opzioni = {
     confirmed, sender, contesto, provenienza, fontiLette, assistente, parole, avanzamento, chatId, richiesta, origine,
     dentroPerimetro, chiesta, accoglienza, segnale, nascostiDellaChat, domanda, soloConferma, capRilettura, schedeViste,
