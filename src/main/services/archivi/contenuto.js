@@ -294,11 +294,9 @@ const segna = (parametri, r, v) => {
   return r;
 };
 
-async function colSuoProgramma(percorso, v) {
-  let errore;
-  try { errore = await require('electron').shell.openPath(percorso); } catch (e) { errore = String((e && e.message) || e); }
-  return segna({ file: path.basename(percorso) }, errore
-    ? { ok: false, motivo: 'senza_programma', frase: 'Il computer non ha un programma per aprire questo file.' } : { ok: true, esterno: true }, v);
+async function colSuoProgramma(percorso, v, opzioni) {
+  const r = await require('./colProgramma').apri(percorso, undefined, opzioni);
+  return segna({ file: path.basename(percorso) }, r.ok ? { ...r, esterno: true } : r, v);
 }
 
 /**
