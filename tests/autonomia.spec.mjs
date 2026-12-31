@@ -364,7 +364,7 @@ test('la risposta di un\'altra chat nata da una pagina fa chiedere lo stile nell
   }
 });
 
-test('la risposta di un\'altra chat nata dalle sole parole dell\'utente non sporca: la lezione chiede senza dire di letture', async ({ app }) => {
+test('la risposta di un\'altra chat nata dalle sole parole dell\'utente non sporca: lo stile chiede senza dire di letture', async ({ app }) => {
   try {
     const page = await home(app);
     await rispostaDiUnAltraChat(app, 1);
