@@ -145,8 +145,16 @@ internal class CompitoApp(
 
     // ---- Leggere
 
-    override fun premessa(): String? = if (richiesta.strada.isEmpty()) null else
-        "L'altra volta ci sei riuscito così: ${richiesta.strada.joinToString("; ")}. È un aiuto: se la schermata è diversa, adattati. I dati di allora che riguardano un giorno («domani») valgono da oggi."
+    override fun premessa(): String? {
+        val strada = dato(richiesta.strada.joinToString("; ").ifEmpty { return null })
+        if (richiesta.annulla) {
+            // Nomina cose lette nell'app: non valgono come dette dall'utente.
+            provenienza.haLetto(Provenienza.PRIMA, strada)
+            return "Ciò che hai appena fatto, e come si disfa:\n$strada"
+        }
+        val prima = richiesta.cambi.prima.takeIf { it.isNotBlank() }?.let { "La volta scorsa era cambiato questo: $it. Vale ancora ciò che oggi non cambia.\n" }.orEmpty()
+        return "${prima}L'altra volta ci sei riuscito così:\n$strada\nÈ un aiuto: se la schermata è diversa, adattati. I dati di allora che riguardano un giorno («domani») valgono da oggi."
+    }
 
     override suspend fun parti() {
         while (true) try {
