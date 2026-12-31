@@ -536,8 +536,8 @@ test('Conservativo, dopo una pagina web letta in chat: «dimentica» senza il gu
     await modelloFinto(app, [
       { toolCalls: [{ id: 'p1', name: 'LEGGI_PAGINA', arguments: JSON.stringify({ url }) }] },
       { text: 'Letta.' },
-      // Un'azione che chiede chiude il giro col bottone: il modello non viene richiamato.
       { toolCalls: [{ id: 'f1', name: 'DIMENTICA', arguments: JSON.stringify({ testo: 'Bologna' }) }] },
+      { text: 'Ci penso.' },
       { toolCalls: [{ id: 'f2', name: 'DIMENTICA', arguments: JSON.stringify({ testo: 'Bologna', per_sempre: true }) }] },
       { text: 'Fine.' },
     ]);
