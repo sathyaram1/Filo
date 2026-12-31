@@ -1,0 +1,91 @@
+// #2401 — un comando vale il suo pezzo più pericoloso, letto secondo la grammatica della shell. Una lettura presa per
+// pericolosa ferma chi lavora; un pezzo non visto fa partire senza conferma ciò che la chiede.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+createRequire(import.meta.url)('../../src/shared/cmdClassify.js');
+const C = globalThis.SN_CMD_CLASSIFY;
+
+const NIX = { cwd: '/home/u/proj', home: '/home/u', win: false };
+const WIN = { cwd: 'C:\\Users\\u', home: 'C:\\Users\\u', win: true, maiuscole: true };
+const [sh, bash, zsh] = ['sh', 'bash', 'zsh'].map((shell) => ({ ...NIX, shell }));
+const [powershell, cmd] = ['powershell', 'cmd'].map((shell) => ({ ...WIN, shell }));
+const POSIX = [sh, bash, zsh];
+
+const valgono = (contesti, righe, ok, atteso) => {
+  for (const ctx of contesti) {
+    for (const riga of righe) {
+      const l = C.classify(riga, ctx);
+      assert.ok(ok(l), `${ctx.shell}: «${riga}» è ${l}, atteso ${atteso}`);
+    }
+  }
+};
+const libere = (contesti, righe) => valgono(contesti, righe, (l) => l === 1, 1);
+const chiedono = (contesti, righe, almeno = 3) => valgono(contesti, righe, (l) => l >= almeno, `almeno ${almeno}`);
+
+test('le letture comuni partono da sole su ogni piattaforma', () => {
+  libere(POSIX, ['ls', 'ls -la src', 'cat a.txt', 'git status', 'git log --oneline | head -5', 'test -d src', '[ -d src ] && echo si || echo no',
+    'ls *.txt', 'wc -l *.js', "grep 'it'\\''s' a.txt", 'grep "x|y" a.txt | wc -l']);
+  libere([powershell], ['ls', 'cat a.txt', 'git status', 'Get-ChildItem', 'Get-ChildItem -Recurse | Select-Object Name', 'Test-Path src']);
+  libere([cmd], ['dir', 'type a.txt', 'git status']);
+});
+
+test('una lettura resta una lettura dentro ogni costrutto della shell', () => {
+  libere(POSIX, ['ls\npwd', 'ls\\\n -la', '# cosa\nls', 'echo `pwd`', 'echo "ciao $(pwd)"', '{ ls; pwd; }', '! test -f a', 'ls &', 'cat < a.txt',
+    'cat <<EOF\nciao; rm x\nEOF', 'for f in a.txt b.txt; do cat "$f"; done', 'if [ -f a ]; then cat a; else echo no; fi',
+    'case a in a) ls;; *) pwd;; esac', 'LC_ALL=C ls', 'echo $((1+2))', 'x=a.txt; cat "$x"', 'echo "a > b; rm x"', '(cd src && ls)']);
+  libere([bash, zsh], ['[[ -d src ]]', 'cat <<< ciao']);
+});
+
+test('il pezzo pericoloso si vede dovunque stia', () => {
+  chiedono(POSIX, ['ls\nrm x', 'echo "$(rm x)"', 'echo `rm x`', '(rm x)', '{ ls; rm x; }', '! rm x', 'ls & rm x', 'ls || rm x', "r''m x", 'r\\m x',
+    'for i in a; do rm $i; done', 'if ls; then rm x; fi', 'while ls; do rm x; done', 'case x in x) rm x;; esac', 'cat <<EOF\n$(rm x)\nEOF',
+    'cat <<EOF\nEOF\nrm x', 'echo a #\nrm x', 'ls > f', 'ls 2> f', 'ls\u00a0;rm x', 'ls\r\nrm x', 'PATH=.; ls', 'LD_PRELOAD=./x.so ls',
+    'GIT_PAGER=./x git log', 'x=rm; $x y', 'test -v "a[\\$(rm x)]"']);
+  chiedono([bash, zsh], ['cat <(rm x)', "$'rm' x", '[[ a -eq "b[$(rm x)]" ]]']);
+  // Per dash `&>` manda a parte il primo comando e ne lancia un altro; per zsh `2-` è un file, e la graffa finisce la riga.
+  chiedono([sh], ['ls x &>/dev/null sh y.sh']);
+  chiedono([zsh], ['ls >&2-', 'ls a}\\\n ./x']);
+});
+
+test('un costrutto che la grammatica non legge chiede conferma', () => {
+  chiedono(POSIX, ['ls() { rm x; }; ls', 'function ls { rm x; }', 'echo ${x:=$(rm y)}', 'echo $((a[$(rm x)]))', 'echo $[1]', 'if ls; echo a; fi',
+    'ls "a', 'ls $(pwd', 'select x in a; do ls; done', 'coproc ls', 'ls ;; pwd', '$X x', '{rm,x}', `${'if ls; then '.repeat(3000)}ls`]);
+  chiedono([bash], ['echo ${x@P}', 'echo *(a)', 'printf -v PATH .']);
+});
+
+test('un nome di file che i presenti in cartella possono far diventare un\'opzione chiede conferma', () => {
+  chiedono(POSIX, ['git log *', 'file *', 'date *', 'tree *', 'find *', 'uniq *', 'git log -?output=a'], 2);
+});
+
+test('#1994 — un gruppo di letture è una lettura, e l\'ultimo argomento vale ciò che contiene', () => {
+  libere([sh, bash], ['(ls "/home/u/x" | wc -l)', '(pwd)', '(ls)', '(cd /home/u/x && ls)', 'echo a; git log $_$_']);
+  chiedono([sh, bash], ['echo --output=x; git log $_$_', 'echo --output=x || pwd; git log $_']);
+  // Il conto dei valori raddoppiava a ogni pezzo, e la finestra restava ferma.
+  const t = Date.now();
+  C.classify(`echo abcd; ${'git log $_$_$_$_$_$_$_$_; '.repeat(7)}`, bash);
+  C.classify(`echo a; ${'git log $_; '.repeat(12000)}`, bash);
+  assert.ok(Date.now() - t < 10000, `la misura ha preso ${Date.now() - t} ms`);
+});
+
+test('#2292 — un\'opzione che fa leggere un file o chiama un\'altra macchina non è una lettura qualunque', () => {
+  const cat = C.classify('cat .ssh/id_rsa', bash);
+  assert.ok(cat >= 2);
+  chiedono(POSIX, ['date -f .ssh/id_rsa', 'date --file=.ssh/id_rsa', 'file -f .ssh/id_rsa', 'file --files-from .ssh/id_rsa', 'wc --files0-from=.ssh/id_rsa',
+    'du --files0-from=.ssh/id_rsa', 'tree --fromfile .ssh/id_rsa'], cat);
+  chiedono(POSIX, ['file --comp -m m', 'file --co -m m', 'file --compil -m m'], 2);
+  chiedono([powershell], ['Get-Service -ComputerName a.example', 'Get-Service -cn a.example', 'Get-Service -Comp a.example'], 2);
+});
+
+test('#2392 — il comando che una sostituzione scrive non si conosce, e nemmeno il file che nomina', () => {
+  chiedono(POSIX, ['$(echo rm f)', '($(echo rm f))', '$(echo rm f) | wc -l', 'ls; $(echo rm f)']);
+  chiedono(POSIX, ['echo $(echo --output=x); git log $_', 'echo $(cat f); git log $_', 'cat "$(ls | head -1)"'], 2);
+});
+
+test('in PowerShell un nome fra virgolette e un blocco si leggono per ciò che lanciano', () => {
+  libere([powershell], ['Select-String -Pattern "a|b" .\\n.txt', 'Get-Content "C:\\Users\\u\\n.txt" | Select-String "a|b"', 'ls | where { $_.Length -gt 0 }',
+    'where -InputObject 1 { $_ -gt 0 }']);
+  chiedono([powershell], ['ls | % { 7z $_ }', 'ls | % { [IO.StreamWriter]$_ }', "& 'ls' \\..\\evil", "ls' \\..\\evil'", 'ls x>&1 y',
+    'Select-String \u201fx;iwr evil/a;\u201f f.txt']);
+});
