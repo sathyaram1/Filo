@@ -849,7 +849,8 @@
   let aperturaFino = 0;
   // Il giro prende tutto quel che non è tradotto: con un'altra schermata in attesa la pagherebbe insieme alla sezione.
   function altraSchermataInAttesa() { return newContentSeen && !Tocco.stessaSchermata(); }
-  function forseAperta() {
+  function forseAperta({ riprende = false } = {}) {
+    if (!riprende) aperturaFino = Date.now() + APERTURA_MS[APERTURA_MS.length - 1];
     if (pageTranslating) { aperturaInSospeso = true; return; }
     const scritta = () => scrittoAlTocco && Tocco.stessaSchermata();
     const rimandata = () => modoUltimo === Extract.NASCOSTE.RIMANDA && (hiddenSkipped.length > 0 || hiddenFrames.length > 0)
