@@ -130,7 +130,9 @@ async function apriFirmato(percorso, win, { da, madre, provenienza, qui, pagina 
   const r = await apri(dentro, win, { da: da || { id: (await R.registra(percorso, { ambito: ambitoDi(win), provenienza, da })).id, nome }, qui, forza: true });
   if (r.ok && win && !win.isDestroyed()) {
     const altri = x.firmatari.length - 10;
-    const chi = x.firmatari.length ? `Firmato da ${x.firmatari.slice(0, 10).join(', ')}${altri > 0 ? ` e altri ${altri}` : ''}.` : 'È un documento firmato.';
+    // Un nome lo scrive chi ha fatto il file, lungo quanto vuole.
+    const corto = (n) => (n.length > 80 ? `${n.slice(0, 79)}…` : n);
+    const chi = x.firmatari.length ? `Firmato da ${x.firmatari.slice(0, 10).map(corto).join(', ')}${altri > 0 ? ` e altri ${altri}` : ''}.` : 'È un documento firmato.';
     try { win.webContents.send('shell:toast', { text: `${chi} Filo non ha verificato la firma.`, opts: { durationSec: 12, unica: `firma:${nome}`, tipo: 'documento_firmato' } }); } catch (_) {}
   }
   return r;
