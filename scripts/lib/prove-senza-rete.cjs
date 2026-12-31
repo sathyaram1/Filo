@@ -56,6 +56,12 @@ function chiudiRete({ figli = true } = {}) {
       : typeof primo === 'string' && !/^\d+$/.test(primo) ? { path: primo }
         : { port: primo, host: typeof secondo === 'string' ? secondo : '' };
     if (o.path || (eQuestaMacchina(o.host) && !proxy.has(`${o.host || 'localhost'}:${o.port}`))) return connetti.apply(this, a);
+    // Un nome che la prova risolve da sé vale per dove porta: può essere un suo server finto.
+    if (typeof o.lookup === 'function' && !net.isIP(o.host)) {
+      const legata = { ...o, lookup: soloQui(o.lookup, `${o.host}:${o.port}`) };
+      if (Array.isArray(a[0])) a[0][0] = legata; else a[0] = legata;
+      return connetti.apply(this, a);
+    }
     const dove = `${o.host || 'localhost'}:${o.port}${eQuestaMacchina(o.host) ? ' (il proxy verso la rete)' : ''}`;
     process.nextTick(() => this.destroy(rifiuto(dove)));
     return this;
