@@ -89,7 +89,8 @@ nomina `SenzaAree`.
 **Una prova non fa partire l'area `ingresso` vera con Internet acceso**: chiederebbe un posto
 vero, e ne occuperebbe uno a ogni corsa. Chi vuole le aree vere usa `SenzaInternet` o
 `AREE_SENZA_INTERNET`; sul telefono finto lo fa già `FiloDiProva`, e gli script che aprono
-l'app vera spengono prima la rete.
+l'app vera usano `scripts/lib/android-rete.mjs`: aspetta che la rete sia spenta davvero (`svc`
+risponde prima), e la riaccende solo dopo aver tolto Filo (#4444).
 
 ## I contratti
 
