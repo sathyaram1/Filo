@@ -35,6 +35,8 @@
       apri: vedi,
       ...(c.inCorso ? {} : { togli: fai('congeda'), etichettaTogli: 'Togli dalla home' }),
       filo: `Lettura della posta: ${stato}.${cadute.length ? `\nNon lette da Filo:\n${cadute.map((x) => `- ${x}`).join('\n')}` : ''}`,
+      // Mittenti e oggetti li ha scritti chi manda.
+      ...(cadute.length ? { esterno: 'posta' } : {}),
     };
   }
 
