@@ -62,6 +62,21 @@ for (const livello of ['default', 'automatico']) {
   });
 }
 
+test('controllo — se il testo della risposta lo scrive lo strumento generale delle pagine, «Altre opzioni di invio» chiede', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await home(app);
+  const gmail = await openTab(testServer.html(paginaGmail().replace('</body>', PROGRAMMA)));
+  await gmail.evaluate(() => { location.hash = '#inbox/m1'; });
+  await gmail.locator('#rispondi').click();
+  const t = (await esegui(app, { type: 'ELEMENTI_PAGINA' })).output.testo;
+  const campo = Number((/\[(\d+) campo «Corpo del messaggio/.exec(t) || [])[1]);
+  const s = await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', elemento: campo, testo: 'Va bene' });
+  const n = Number((/\[(\d+)[^\]]*\] ?Altre opzioni di invio/.exec((await esegui(app, { type: 'ELEMENTI_PAGINA' })).output.testo) || [])[1]);
+  const r = await esegui(app, { type: 'CLICCA', elemento: n });
+  console.log('controllo', s.executed, n, r.executed, r.needsConfirm, r.describe);
+  expect(r.executed).not.toBe(true);
+});
+
 test('r2 — a interruttore spento nessuna via della chat legge o tocca la scheda', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   await home(app);
