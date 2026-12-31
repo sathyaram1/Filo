@@ -128,6 +128,8 @@ test('#3783 un interruttore o una casella fuori da un modulo chiede, premuto o c
 test('#3783 il sì vale per lo stesso pulsante nella stessa pagina; un contatore e la query non contano', () => {
   const firma = (testo, url = 'https://x.example/a?s=1') => A.impronta(bottone(testo, { url }), A.classifica(bottone(testo, { url })));
   assert.ok(A.stessaImpronta(firma('Invia (3)'), firma('invia (4)', 'https://x.example/a?s=2')));
+  for (const [a, b] of [['Condividi 12', 'Condividi 13'], ['Mi piace 1.234', 'Mi piace 1.235'], ['999 Like', '1K Like']]) assert.ok(A.stessaImpronta(firma(a), firma(b)), a);
+  assert.ok(!A.stessaImpronta(firma('Trasferisci 200'), firma('Trasferisci 900')), 'qui il numero è ciò che si trasferisce');
   assert.ok(!A.stessaImpronta(firma('Invia'), firma('Elimina')), 'stesso costo, altra azione');
   assert.ok(!A.stessaImpronta(firma('Invia'), firma('Invia', 'https://x.example/b')));
   assert.ok(!A.stessaImpronta(null, firma('Invia')));
