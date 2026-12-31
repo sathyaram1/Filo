@@ -80,7 +80,7 @@ test('withCritique lega il verdetto al server; un server con modifiche non salva
   assert.equal(sporco.state.r.verdict, undefined);
 });
 
-test('withFixed: una correzione solo sul server è una correzione (#715), e il giro dopo sa da dove parte', () => {
+test('withFixed: una correzione solo sul server è una correzione (#715)', () => {
   const s = VL.withRequest({}, 'r', { request: 'fai X', sha: A, server: ora() });
   const fix = VL.withCritique(s, 'r', { critique: 'Provato.\n[2i] il server non salva', sha: A, caps: CAPS, server: ora() });
   const soloServer = VL.withFixed(fix.state, 'r', { report: 'corretto il server', sha: A, server: ora({ sha: S2 }) });
