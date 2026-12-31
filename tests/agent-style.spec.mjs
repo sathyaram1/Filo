@@ -475,7 +475,7 @@ for (const [nome, testo] of [
     await expect.poll(async () => (await confirmState(page)).okDisabled).toBe(false);
     await clickConfirm(page, 'ok');
     await expect(page.locator(CONFIRM_HOST)).toHaveCount(0, { timeout: 5_000 });
-    if (azione === 'IMPOSTA_PREFERENZA') await expect.poll(() => storedStyle(app), { timeout: 5_000 }).toContain(NASCOSTO);
+    await expect.poll(() => storedStyle(app), { timeout: 5_000 }).toContain(NASCOSTO);
     await restore(app);
   });
 }
