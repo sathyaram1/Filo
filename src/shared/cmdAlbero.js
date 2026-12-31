@@ -353,8 +353,7 @@
       } catch (e) {
         if (!(e instanceof NonSiLegge)) throw e;
         // Non si sa leggere: chiede. I pezzi che si riconoscono si misurano lo stesso, per il costo.
-        const base = tre(e.motivo === MOTIVI.forma ? motivoDeiSegni(cmd) : e.motivo);
-        return P.costoDeiPezzi(mascheraSeparatori(cmd, 'posix').split(/&&|\|\||[;&|\r\n]/).map(rimettiSeparatori), cc, base);
+        return P.costoDeiPezzi(mascheraSeparatori(cmd, 'posix').split(/&&|\|\||[;&|\r\n]/).map(rimettiSeparatori), cc, tre(e.motivo));
       }
     }).reduce(peggiore);
   }
