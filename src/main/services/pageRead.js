@@ -976,7 +976,6 @@ const api = {
   testoDellaScheda,
   contestoChat,
   annotaLink,
-  linkVisti,
   linkNelTesto,
   annotaAzione,
   annotaRicerca,
