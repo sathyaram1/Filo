@@ -327,7 +327,7 @@ async function chiudiTurno(T) {
     if (risposta && risposta.role === 'filo' && !internal && giroReplicabile && filo && filo.haDomanda) {
       const dopoIlGiro = observationsForPrompt(renderedActions.slice(azioniNelGiro));
       ContestoFilo.ricordaGiro(chatId, risposta.ts, {
-        messaggi: [...threadMessages.slice(indiceDomanda + 1), ...(giroChiusura || [])].map(conFileNelTetto),
+        messaggi: senzaRicordi([...threadMessages.slice(indiceDomanda + 1), ...(giroChiusura || [])], inEsame).map(conFileNelTetto),
         testo: dopoIlGiro ? `${textReply}\n\n${dopoIlGiro}` : textReply,
         reasoningDetails: giroChiusura ? [] : reasoningDetails,
         azioni: renderedActions,
