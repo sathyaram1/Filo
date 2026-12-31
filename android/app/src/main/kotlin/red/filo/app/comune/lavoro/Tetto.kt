@@ -20,6 +20,12 @@ internal enum class Misura(val passi: Int, val spesa: Long) {
     }
 }
 
+/**
+ * Per dieci passi, per ogni modello: la velocità dichiarata, più un secondo a passo di pagina o di schermata, misurato sul
+ * telefono finto.
+ */
+internal val TEMPI_DI_UN_COMPITO = mapOf("HAIKU" to "mezzo minuto", "SONNET" to "un minuto", "OPUS" to "un minuto e mezzo", "FABLE" to "due minuti")
+
 /** I passi e la spesa di un compito, contro la sua [misura]. */
 internal class Tetto(private val misura: Misura) {
     var passi = 0
