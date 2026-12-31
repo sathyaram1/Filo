@@ -210,14 +210,27 @@ function segnaFonteAiuto(sender, f) {
 
 // La classe peggiore che il compito ha letto quando Filo risponde: la risposta la porta nell'archivio, e chi la rilegge
 // da un'altra conversazione la eredita (#1508). Gli spostamenti scelti dall'utente valgono come per lo stato.
-async function classeLettaDelCompito(sender, { contesto = null, fontiLette = null } = {}) {
+// `classeLetta`: ciò che ha letto questa conversazione. `ereditate`: ciò che le arriva dalle altre, con l'ora della lettura
+// vera (#1508.1). `altrui`: azione → ora, gli esiti di altre conversazioni fra quelli davanti al modello.
+async function classeLettaDelCompito(sender, { contesto = null, fontiLette = null, altrui = null } = {}) {
   try {
     const A = globalThis.SN_AUTONOMIA;
+    const P = globalThis.SN_PRUDENZA;
     let aut = {};
     try { aut = (await Storage.getSettings()).autonomia || {}; } catch (_) {}
-    const fonti = fontiDelCompito(sender, contesto, fontiLette);
-    return A.stato({ fonti, livello: A.livelloAttivo(aut.livello), spostamenti: aut.fonti, manopole: aut.manopole }).classe;
-  } catch (_) { return null; }
+    const classeDi = (fonti) => A.stato({ fonti, livello: A.livelloAttivo(aut.livello), spostamenti: aut.fonti, manopole: aut.manopole }).classe;
+    const davanti = Array.isArray(contesto) ? contesto : [];
+    const altrove = (a) => !!altrui && altrui.has(a);
+    const letture = davanti.flatMap((a) => {
+      const passate = P.ereditateDellAzione(a);
+      if (!altrove(a)) return passate;
+      const f = globalThis.SN_ACTION_LEVELS.fonteDi(P.senzaEreditate(a));
+      return f ? [...passate, { classe: classeDi([f]), ts: altrui.get(a) }] : passate;
+    });
+    const ereditate = P.unisciLetture(letture);
+    const sue = davanti.filter((a) => !altrove(a)).map(P.senzaEreditate);
+    return { classeLetta: classeDi(fontiDelCompito(sender, sue, fontiLette)), ...(ereditate.length ? { ereditate } : {}) };
+  } catch (_) { return { classeLetta: 5 }; }
 }
 
 // Un documento della cartella Download l'ha scritto qualcun altro: classe 5, non 4 (#530).
