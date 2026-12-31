@@ -1030,6 +1030,10 @@ class BarraLaterale {
         voci.push({ label: icona.etichetta, icon: icona.icona, action: 'barra:esegui', ...globalThis.SN_DISPOSIZIONE_ICONE.voceDellIcona(id, icona.etichetta) });
       }
       else if (!pagine.length && icona.motivo) voci.push({ label: icona.motivo, disabled: true, info: true });
+      // Come l'aeroplanino della pagina: solo dove Condividi non copia già (menuIcons.js).
+      if (id === 'share' && !icona.spenta && scheda && globalThis.SN_TASTI.suMac()) {
+        voci.push({ label: globalThis.SN_I18N.t('menu_copy_link'), verbo: 'copy', oggetto: 'l\'indirizzo', action: 'barra:copia-indirizzo' });
+      }
       voci.push(icona.riserva
         ? { label: 'Porta fra le icone in vista', verbo: 'move', action: 'barra:in-vista' }
         : { label: 'Sposta in «Altro…»', verbo: 'move', action: 'barra:in-altro' });
