@@ -25,7 +25,7 @@ export function rigaPulita(s, max) {
   const t = String(s == null ? '' : s)
     .replace(/<\/?tool_use_error>/g, '')
     .replace(/[\u0000-\u001f\u007f]+/g, ' ')
-    .replace(/[A-Za-z0-9_-]{32,}/g, '[…]')
+    .replace(/[A-Za-z0-9_-]{32,}/g, (m) => (eUnNome(m) ? m : '[…]'))
     .replace(/\s+/g, ' ')
     .trim();
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;
