@@ -524,30 +524,39 @@ function paginaGuidata() {
     const corpo = corpi.find((el) => R.corpo.test(norm(nomeDi(el)))) || corpi.sort((x, y) => area(y) - area(x))[0] || null;
     return { a, oggetto, corpo };
   }
-  function bozzaAperta() {
+  // L'ultima bozza scritta da Filo, e quelle già aperte quando ha premuto Scrivi o Rispondi: in una bozza dell'utente,
+  // che può avere un altro destinatario, non si scrive.
+  let mia = null;
+  let giaAperte = null;
+  function bozze() {
     const dialoghi = [...document.querySelectorAll('[role=dialog]')].filter(inVista).reverse();
-    for (const d of dialoghi) {
-      const c = campiBozza(d);
-      if (c.corpo) return { radice: d, ...c };
-    }
-    const c = campiBozza(principale());
-    return c.corpo ? { radice: principale(), ...c } : null;
+    const main = principale();
+    return [...dialoghi.map((d) => ({ radice: d, dialogo: true, ...campiBozza(d) })), { radice: main, dialogo: false, ...campiBozza(main) }]
+      .filter((x) => x.corpo && (x.dialogo || !x.corpo.closest('[role=dialog]')));
+  }
+  // `genere`: 'mia' la bozza di Filo ancora aperta, 'nuova' quella comparsa dopo Scrivi, 'risposta' quella dentro la
+  // conversazione, o in una finestra comparsa dopo Rispondi.
+  function bozzaAperta(genere) {
+    const tutte = bozze();
+    if (genere === 'mia') return tutte.find((x) => mia && x.corpo === mia.deref()) || null;
+    const comparsa = (x) => !!giaAperte && !giaAperte.has(x.corpo);
+    if (genere === 'risposta') return tutte.find((x) => !x.dialogo) || tutte.find(comparsa) || null;
+    return tutte.find(comparsa) || null;
+  }
+  function apriBozza(b) {
+    if (!b) return { ok: false };
+    giaAperte = new WeakSet(bozze().map((x) => x.corpo));
+    clic(b);
+    return { ok: true };
   }
   function apriScrivi() {
-    const b = conNome(R.scrivi)[0];
-    if (!b) return { ok: false };
-    clic(b);
-    return { ok: true };
+    return apriBozza(conNome(R.scrivi).find((el) => comando(el) && !nellaPosta(el)));
   }
   function apriRisposta(aTutti) {
-    const lista = conNome(aTutti ? R.tutti : R.rispondi, principale());
-    const b = lista[lista.length - 1] || (aTutti ? null : conNome(R.rispondi)[0]);
-    if (!b) return { ok: false };
-    clic(b);
-    return { ok: true };
+    return apriBozza(conNome(aTutti ? R.tutti : R.rispondi, principale()).filter(comando).pop());
   }
-  function letturaBozza() {
-    const f = bozzaAperta();
+  function letturaBozza(genere) {
+    const f = bozzaAperta(genere);
     if (!f) return { aperta: false };
     const destinatari = [];
     // Il riquadro della bozza, non la conversazione intorno: i mittenti dei messaggi sopra non sono destinatari.
