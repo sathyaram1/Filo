@@ -39,6 +39,34 @@ function refererPerConto(pagina, destinazione, politiche = []) {
   return p.origin + '/';
 }
 
+// Oltre, Chromium manda la sola origine.
+const REFERER_MAX = 4096;
+
+// La provenienza che il clic su un collegamento della pagina presenterebbe a `destinazione`, con le regole del browser:
+// delle politiche dichiarate (intestazione, meta, elemento, in quest'ordine) vale l'ultima. Per «Salva file».
+function refererDiUnClic(pagina, destinazione, politiche = []) {
+  let p;
+  let d;
+  try { p = new URL(String(pagina || '')); d = new URL(String(destinazione || '')); } catch (_) { return ''; }
+  if (!/^https?:$/.test(p.protocol) || !/^https?:$/.test(d.protocol)) return '';
+  const politica = politiche.map(politicaDi).filter(Boolean).pop() || 'strict-origin-when-cross-origin';
+  const stessa = p.origin === d.origin;
+  const scende = p.protocol === 'https:' && d.protocol !== 'https:';
+  p.hash = ''; p.username = ''; p.password = '';
+  const origine = p.origin + '/';
+  const intero = p.href.length > REFERER_MAX ? origine : p.href;
+  switch (politica) {
+    case 'no-referrer': return '';
+    case 'same-origin': return stessa ? intero : '';
+    case 'origin': return origine;
+    case 'strict-origin': return scende ? '' : origine;
+    case 'origin-when-cross-origin': return stessa ? intero : origine;
+    case 'no-referrer-when-downgrade': return scende ? '' : intero;
+    case 'unsafe-url': return intero;
+    default: return stessa ? intero : (scende ? '' : origine);
+  }
+}
+
 // La politica che un documento ha ricevuto con l'intestazione Referrer-Policy: la pagina non la può leggere, il main la
 // vede arrivare (services/cookies.js, onCompleted). Per scheda e indirizzo del documento, senza il frammento.
 const MAX_DOCUMENTI = 1000;
@@ -264,6 +292,7 @@ function opzioniPerByte({ kind = 'image', politiche = [], perUnSito = null } = {
 //   lanSeLaPaginaCiSta  la rete di casa si raggiunge solo per una pagina che ci sta già (le foto del NAS)
 //   cookieSoloSu      con 'include', i cookie vanno solo a quest'host: un rimando verso un altro parte senza
 //   cookieStessoSito  con 'include', solo al sito della pagina, sottodomini compresi, ricontrollato a ogni rimando
+//   refererDelClic    (verso) → il Referer già presentato dal clic su un link: la richiesta esce come quel clic
 async function perContoDellaScheda(sender, url, opzioni = {}) {
   return perConto(contestoDi(sender), url, opzioni);
 }
@@ -272,6 +301,7 @@ async function perContoDellaScheda(sender, url, opzioni = {}) {
 async function perConto(contesto, url, {
   credenziali = 'omit', accetta = '', signal, maxRedirect = 5, redirectAmmesso, conReferer = false, politiche = [],
   lanSeGiaDiPartenza = false, lanSeLaPaginaCiSta = false, cookieSoloSu = '', cookieStessoSito = false,
+  refererDelClic = null,
 } = {}) {
   const c = contesto || {};
   const ses = c.ses;
@@ -304,14 +334,15 @@ async function perConto(contesto, url, {
         else if (!(lanSeLaPaginaCiSta && await paginaInCasa())) throw e;
       }
     }
-    const referer = conReferer ? refererPerConto(pagina, u.href, dette) : '';
+    const referer = refererDelClic ? refererDelClic(u.href) : conReferer ? refererPerConto(pagina, u.href, dette) : '';
     const headers = { 'User-Agent': ua, Accept: accetta, Referer: referer };
     // La politica dichiarata deve dare lo stesso Referer che mandiamo: il servizio di rete di Chromium annulla le
     // richieste che non tornano.
     const conCookie = credenziali === 'include' && (!cookieSoloSu || u.hostname === cookieSoloSu)
       && (!cookieStessoSito || stessoSitoWeb(pagina, u.href)) ? 'include' : 'omit';
-    const iniziatore = conCookie === 'include' ? iniziatorePer(origine, u.href) : '';
-    const passo = await dip.richiesta(ses, u.href, { headers, credenziali: conCookie, iniziatore, referrerPolicy: referer ? 'strict-origin' : 'no-referrer', signal });
+    const iniziatore = conCookie === 'include' && !refererDelClic ? iniziatorePer(origine, u.href) : '';
+    const conPolitica = refererDelClic ? 'unsafe-url' : 'strict-origin';
+    const passo = await dip.richiesta(ses, u.href, { headers, credenziali: conCookie, iniziatore, referrerPolicy: referer ? conPolitica : 'no-referrer', signal });
     if (passo.rimando) {
       let prossimo;
       try { prossimo = new URL(passo.rimando, u.href); } catch (_) { throw new Error('bad-url'); }
@@ -335,6 +366,7 @@ module.exports = {
   // Usa la stessa porta di dip.richiesta: una prova che la sostituisce vale anche per il «Riprova» (riprovaConPagina.js).
   richiestaDiRete: (...a) => dip.richiesta(...a),
   refererPerConto,
+  refererDiUnClic,
   politicaDi,
   ricordaPoliticaDocumento,
   politicaDocumento,

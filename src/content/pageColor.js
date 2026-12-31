@@ -134,25 +134,19 @@
       try { return (typeof getParams === 'function' && getParams()) || null; } catch (_) { return null; }
     };
 
-    // Risolve qualsiasi stringa colore CSS (#hex, named, hsl…) in "rgb(r,g,b)".
+    // Risolve qualsiasi stringa colore CSS (#hex, named, hsl…) in "rgb(r,g,b)" su una tela fuori dalla pagina: un elemento
+    // di prova messo dentro le farebbe calcolare lo stile da qui.
     function toRGB(str) {
-      if (!str) return null;
+      const colore = String(str || '').trim();
+      if (!colore || !CSS.supports('color', colore)) return null;
       try {
-        const probe = document.createElement('span');
-        probe.style.display = 'none';
-        probe.style.color = '';
-        probe.style.color = String(str).trim();
-        if (!probe.style.color) return null; // valore non valido → ignora
-        (document.body || document.documentElement).appendChild(probe);
-        const resolved = getComputedStyle(probe).color;
-        probe.remove();
-        const m = /rgba?\(([^)]+)\)/.exec(resolved || '');
-        if (!m) return null;
-        const p = m[1].split(',').map((s) => parseFloat(s.trim()));
-        if (p.length < 3 || p.some((n) => Number.isNaN(n))) return null;
-        const a = p.length >= 4 ? p[3] : 1;
-        if (a < 0.5) return null;
-        return `rgb(${Math.round(p[0])}, ${Math.round(p[1])}, ${Math.round(p[2])})`;
+        const cv = document.createElement('canvas');
+        cv.width = 1; cv.height = 1;
+        const cx = cv.getContext('2d', { willReadFrequently: true });
+        cx.fillStyle = colore;
+        cx.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = cx.getImageData(0, 0, 1, 1).data;
+        return a < 128 ? null : `rgb(${r}, ${g}, ${b})`;
       } catch (_) { return null; }
     }
 

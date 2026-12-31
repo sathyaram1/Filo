@@ -539,6 +539,14 @@ function dueClic(app, quando, { tasto = false } = {}) {
   }, { q: quando, tasto });
 }
 
+const clicADisegnoFatto = (app) => app.evaluate(async ({ BrowserWindow }) => {
+  const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+  const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
+  if (wc.isLoading()) await new Promise((r) => wc.once('did-stop-loading', r));
+  await new Promise((r) => setTimeout(r, 800));
+  for (const type of ['mouseDown', 'mouseUp']) wc.sendInputEvent({ type, x: 80, y: 80, button: 'left', clickCount: 1 });
+});
+
 const chiedeDiCancellare = (app) => app.evaluate(async ({ BrowserWindow }) => {
   const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
   const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
@@ -656,6 +664,59 @@ for (const tasto of [false, true]) test(`un sito ancora vuoto non apre una fines
       else expect(sito.aperte, 'finestre aperte dal sito ancora vuoto').toBe(0);
     } finally { await sito.chiudi(); }
   }
+});
+
+// #2294.1 — né va a schermo pieno, che il motore del browser gli concederebbe da sé.
+test('un sito ancora vuoto non va a schermo pieno col clic dato alla pagina di prima; col clic dopo il disegno sì', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  const schermo = () => app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    return !!w._filoTabs.contentFullscreen || w.isFullScreen();
+  });
+  let ricevuti = 0;
+  for (let giro = 0; giro < 6 && !ricevuti; giro++) {
+    const sito = await sitoCheDisegnaTardi(5000, { intanto: '<script>addEventListener("mousedown", () => document.documentElement.requestFullscreen().catch(() => {}), true)</script>' });
+    try {
+      await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
+      await app.evaluate(({ BrowserWindow }) => {
+        globalThis.__pieno = false;
+        const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+        w.once('enter-full-screen', () => { globalThis.__pieno = true; });
+      });
+      await dueClic(app, 'ancora vuoto');
+      ricevuti = sito.ricevuti;
+      expect(await app.evaluate(() => globalThis.__pieno) || await schermo(), 'la finestra a schermo pieno col sito ancora vuoto').toBe(false);
+      if (!ricevuti) continue;
+      await clicADisegnoFatto(app);
+      await expect.poll(schermo, { message: 'lo schermo pieno chiesto col clic vero' }).toBe(true);
+      await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.setContentFullscreen(false); });
+    } finally { await sito.chiudi(); }
+  }
+  expect(ricevuti, 'i clic arrivati alla pagina').toBeGreaterThan(0);
+});
+
+// #2294.1 — la pagina si vede e poi resta ferma sul suo codice: il clic dato intanto le arriva tardi, ma è suo.
+test('il clic dato a una pagina che si vede bene ma sta lavorando vale quando le arriva', async ({ app, openTab, testServer }) => {
+  const sito = await sitoCheDisegnaTardi(50, {
+    fine: '<body><h1>nuova</h1><script>setTimeout(() => { const fine = performance.now() + 1700; while (performance.now() < fine); }, 1200)</script>',
+  });
+  try {
+    await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
+    await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
+    await app.evaluate(async ({ BrowserWindow }) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+      const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
+      const premi = () => { for (const type of ['mouseDown', 'mouseUp']) wc.sendInputEvent({ type, x: 80, y: 80, button: 'left', clickCount: 1 }); };
+      const arrivo = new Promise((r) => wc.once('did-navigate', r));
+      premi();
+      await arrivo;
+      await new Promise((r) => setTimeout(r, 1450));
+      premi();
+    });
+    await expect.poll(() => sito.ricevuti, { message: 'il clic arrivato alla pagina', timeout: 8000 }).toBe(1);
+    await chiedeDiCancellare(app);
+    expect(await app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null)), 'il dizionario che il sito ha chiesto di cancellare').toBe(null);
+  } finally { await sito.chiudi(); }
 });
 
 // #1822.3 giro 1 — il sito arrivato manda da solo il segno «clic sull'interfaccia di Filo» (#1822.1): non vale come ricevuta.

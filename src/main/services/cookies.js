@@ -215,6 +215,7 @@ function ensureHeaderHook(ses) {
       if (s && s.enabled && !senzaGpc(details.url) && !senzaGpc(urlDelFrame(details))) headers['Sec-GPC'] = '1';
       Yt.provenienza(details, headers);
       if (intestazioniFn) { try { intestazioniFn(details, headers); } catch (_) {} }
+      try { require('./primoClicDelFile').partita(ses, details, headers); } catch (_) {}
       callback({ requestHeaders: headers });
     });
   }
@@ -334,9 +335,13 @@ function ensureRequestHook(ses) {
     try { require('./perContoDellaScheda').ricordaPoliticaDocumento(details); } catch (_) {}
     // Da dove la pagina ha preso le sue risorse: cancellandola, la cache va via anche lì (#1810 r1).
     try { require('./cacheSiti').ricordaRichiesta(details); } catch (_) {}
+    try { require('./primoClicDelFile').arrivata(ses, details); } catch (_) {}
     avvisaOsservatori('esito', details, true);
   });
-  ses.webRequest.onErrorOccurred((details) => { avvisaOsservatori('esito', details, false); });
+  ses.webRequest.onErrorOccurred((details) => {
+    try { require('./primoClicDelFile').arrivata(ses, details); } catch (_) {}
+    avvisaOsservatori('esito', details, false);
+  });
   return state;
 }
 

@@ -12,6 +12,7 @@ const GeoBlock = require('../services/geoBlock');
 const GeoBlockRules = require('../services/geoBlockRules');
 const { installZoom, zoomDaTasto } = require('./tabZoom');
 const Permessi = require('../services/permessiPagine');
+const { MONDO: MONDO_CONTENT_SCRIPT } = require('../../preload/mondo-esente.js');
 const FileDelComputer = require('../services/fileDelComputer');
 const GuardiaAppunti = require('../services/guardiaAppunti');
 const ErroreSenzaRete = require('./erroreSenzaRete');
@@ -65,6 +66,14 @@ const HOVER_INPUT_TYPES = new Set([
 
 // Per le pagine visitate (#1525) vale come gesto un input vero sulla scheda o una navigazione chiesta a Filo.
 const gestoPerIlFilo = (tab) => Math.max(tab._userInputAt || 0, tab._gestoFiloAt || 0);
+// Quando il main sa dell'ingresso il documento può non esserci ancora: un'uscita chiesta in quell'istante cade.
+function spegniSchermoPieno(wc) {
+  const code = `{ let giri = 0, visto = false; const t = setInterval(() => {
+    if (document.fullscreenElement) { visto = true; document.exitFullscreen().catch(() => {}); }
+    else if (visto || giri++ > 40) clearInterval(t);
+  }, 50); }`;
+  try { wc.executeJavaScriptInIsolatedWorld(MONDO_CONTENT_SCRIPT, [{ code }]).catch(() => {}); } catch (_) {}
+}
 // Un modulo appena inviato che la pagina prosegue da sé (un accesso che rimbalza) non si copre (#985): il dato inviato si perderebbe.
 const INVIO_RECENTE_MS = 3_000;
 const CONTENT_STYLE_FILES = [
@@ -182,10 +191,12 @@ class EventiSchede {
     // non copriva davvero lo schermo. Riusiamo la stessa modalità del menu
     // (view a tutta finestra + fullscreen OS), marcandola come page-initiated.
     // Qui la richiesta è già passata: chi non doveva ottenerla si ferma prima,
-    // nel gestore dei permessi della sessione (#514, `installaPermessi`). Non
-    // si rifiuta da qui perché quando questo evento arriva la finestra è già a
-    // tutto schermo e la modalità è già stata adottata.
-    wc.on('enter-html-full-screen', () => {      this.pageFullscreen = true;
+    // nel gestore dei permessi della sessione (#514, `installaPermessi`).
+    // Tranne il sito che la chiede col clic dato quando era ancora vuoto: negata là resterebbe in sospeso per sempre,
+    // quindi passa e si spegne qui, senza che la finestra cambi (disableHtmlFullscreenWindowResize).
+    wc.on('enter-html-full-screen', () => {
+      if (Permessi.soloSulVuoto(wc)) { spegniSchermoPieno(wc); return; }
+      this.pageFullscreen = true;
       this.pageFullscreenTabId = tab.id;
       // Dentro lo schermo intero di Filo un video si prende tutto lo schermo: le schede scese tornano su.
       this.schedeInAlto.nascondi();
@@ -340,7 +351,7 @@ class EventiSchede {
       }
       // #985 — un rinvio fatto dalla pagina da sola (senza un clic, né un modulo appena inviato) verso un sito che nessun
       // elenco conosce resta coperto finché il modello decide.
-      const salto = (tab._catDaSito && !tab._userInputAt) || !Permessi.gestoRecente(wc);
+      const salto = this._catDecideIlSito(tab, wc) || !Permessi.gestoRecente(wc);
       if (this._catSaltoDaCoprire(tab, wc, url, salto && Date.now() - (tab._invioPagina || 0) > INVIO_RECENTE_MS, event)) return;
       // Un collegamento da una pagina di Filo a un'altra (#1468).
       const da = String(wc.getURL() || '');
@@ -738,6 +749,7 @@ class EventiSchede {
       if (this.pageFullscreen && tab.id === this.activeId && this.schermoPieno.sulBordoAlto(input)) this._ricompariSchermoPieno(tab);
       if (!type || HOVER_INPUT_TYPES.has(type)) return;
       tab._userInputAt = Date.now();
+      this._toccataLaVuota(tab, wc);
       // #514 — qui passa l'input VERO, che la pagina non può fabbricare: è il
       // posto dove il conto delle rivendicazioni dell'Esc riparte da zero.
       const esc = String(input.key || '') === 'Escape' || String(input.code || '') === 'Escape';

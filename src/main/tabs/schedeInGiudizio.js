@@ -10,6 +10,7 @@ const Scritto = require('../services/scrittoDallUtente');
 const ProxyTab = require('../services/proxyTab');
 const { popupConsentito } = require('../services/eccezioniSiti');
 const { riquadroArrivato } = require('../services/riquadroArrivato');
+const { siVedeOra } = require('../services/primoDisegno');
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
 require('../../shared/authPopup');
 require('../../shared/stessoSito');
@@ -184,20 +185,33 @@ class SchedeInGiudizio {
     tab.view.webContents.once('destroyed', () => { if (!this.tabs.includes(tab)) seguite.delete(tab); });
   }
 
+  // Un clic dato alla scheda ancora bianca non la rende dell'utente: se si vede qualcosa lo dice una foto al momento del
+  // clic, come per i gesti (primoDisegno.js).
+  _toccataLaVuota(tab, wc) {
+    const s = tab._vuotaSeguita;
+    if (!s || s.guarda) return;
+    s.guarda = true;
+    const prima = s.sguardo;
+    s.sguardo = siVedeOra(wc).catch(() => false).then((si) => { s.guarda = si; return si || prima || false; });
+  }
+
   // null se la richiesta può partire subito, se no una promessa vera per fermarla.
   _vuotaCheParte(tab, url) {
     const s = tab._vuotaSeguita;
     const toccata = () => { try { return tab.view.webContents._filoGestoVeroAlle || 0; } catch (_) { return 0; } };
     // Toccata dall'utente, o portata altrove da lui con la barra: da lì in poi è una scheda come le altre. Solo gesti
-    // caduti qui: `_sbGestoAlle` conta anche quello della pagina che l'ha aperta, che è il clic da giudicare.
-    const suo = () => Math.max(tab._userInputAt || 0, tab._gestoFiloAt || 0, toccata()) > s.alle;
-    tab._vuotaSeguita = null;
+    // caduti qui: `_sbGestoAlle` conta anche quello della pagina che l'ha aperta, che è il clic da giudicare. Un clic
+    // dentro un riquadro non dà lo sguardo, e vale: lì qualcosa si vede.
+    const suo = async () => (tab._gestoFiloAt || 0) > s.alle || (s.sguardo ? s.sguardo : toccata() > s.alle);
     seguite.delete(tab);
-    if (!this.tabs.includes(tab) || !SITO.test(url) || suo() || !Giudizio.attivo() || nonSiGiudica(s.pagina, url, s.gesto)) return null;
+    if (!this.tabs.includes(tab) || !SITO.test(url) || !Giudizio.attivo() || nonSiGiudica(s.pagina, url, s.gesto)) { tab._vuotaSeguita = null; return null; }
     const finestra = this.incognito ? this : null;
-    return entro(Giudizio.giudica({ pagina: s.pagina, titolo: s.titolo, gesto: s.gesto, url, scritte: s.scritte }, { finestra, wc: s.apritrice }), Giudizio.attesaMs())
-      .then((esito) => {
-        if (esito !== Giudizio.PUBBLICITA || !this.tabs.includes(tab) || suo()) return false;
+    const giudica = async () => (await suo() ? null : entro(Giudizio.giudica(
+      { pagina: s.pagina, titolo: s.titolo, gesto: s.gesto, url, scritte: s.scritte }, { finestra, wc: s.apritrice },
+    ), Giudizio.attesaMs()));
+    return giudica()
+      .then(async (esito) => {
+        if (esito !== Giudizio.PUBBLICITA || !this.tabs.includes(tab) || await suo()) return false;
         // Dopo che la rete ha avuto il suo no: distrutta prima, la richiesta resterebbe appesa.
         setImmediate(() => {
           this._dropTab(tab);
@@ -205,7 +219,8 @@ class SchedeInGiudizio {
         });
         return true;
       })
-      .catch(() => false);
+      .catch(() => false)
+      .finally(() => { if (tab._vuotaSeguita === s) tab._vuotaSeguita = null; });
   }
 
   _staccaGiudizio(tab) {

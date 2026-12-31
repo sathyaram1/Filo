@@ -982,11 +982,7 @@ const safebrowseMethods = {
   async _sbCopia(url) {
     const C = require('../services/copiaUnica');
     const win = this.win && !this.win.isDestroyed() ? this.win : null;
-    const scrivi = (u) => C.copia(C.link(u), win);
-    const { avviso } = await require('../services/condividi').copia(url, { scrivi });
-    const I18n = globalThis.SN_I18N;
-    const testo = avviso && I18n ? I18n.t(avviso) : '';
-    try { if (testo && win) win.webContents.send('shell:toast', { text: testo, opts: { unica: 'avviso-sito-copia', tipo: 'indirizzo_copiato' } }); } catch (_) {}
+    await require('../services/condividi').copiaDicendolo(() => C.copia(C.link(url), win), { win });
   },
 
   // Si conta la scelta che fa qualcosa: un «Procedi» senza «confermo» o un «Continua» su un pericoloso non sono scelte.

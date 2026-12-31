@@ -477,6 +477,21 @@ module.exports = function register(on, ctx) {
     return require('../../immagineTrascinata').scarica(url, sender, { perUnSito });
   });
 
+  // `downloadURL` non dice da dove si arriva né il nome che la pagina dà al file: il clic sì, e certi siti danno il file
+  // solo così. Il nome vale come per il clic, solo da una pagina della stessa origine del file.
+  const salvaComeIlClic = (sender, url, msg) => {
+    const P = require('../perContoDellaScheda');
+    const pagina = P.paginaDi(sender);
+    const politiche = [P.politicaDocumento(sender.wc.id, pagina), ...politicheDi(msg)];
+    let stessa = false;
+    try { stessa = new URL(pagina).origin === new URL(url).origin; } catch (_) {}
+    DL().salvaDalMenu(sender.wc, url, {
+      scope: ambito(sender),
+      nome: stessa && typeof msg.nome === 'string' ? msg.nome.slice(0, 1000) : '',
+      referer: (verso) => P.refererDiUnClic(pagina, verso, politiche),
+    });
+  };
+
   // "Salva file" su un link a un file (#410.2). A differenza di
   // DOWNLOAD_IMAGE/MEDIA (byte scaricati a mano nel main), qui facciamo partire
   // il download NATIVO della scheda: webContents.downloadURL emette
@@ -495,8 +510,7 @@ module.exports = function register(on, ctx) {
     if (!wc || wc.isDestroyed?.()) return { ok: false, error: 'no sender' };
     const scarica = () => {
       try {
-        require('../fogli').soloSalvare(url);
-        wc.downloadURL(url);
+        if (msg.diFilo) { require('../fogli').soloSalvare(url); wc.downloadURL(url); } else salvaComeIlClic(sender, url, msg);
         return { ok: true };
       } catch (e) {
         return { ok: false, error: e?.message || 'download non avviato' };

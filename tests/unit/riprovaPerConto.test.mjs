@@ -70,3 +70,11 @@ test('un rimando verso la rete di casa da una pagina pubblica si ferma: non part
   assert.deepEqual(passi.map((p) => p.url), ['https://cdn.example/c.png']);
   assert.equal(rec.state, 'interrupted');
 });
+
+test('anche il «Riprova» di un link si ferma se il sito lo rimanda verso la rete di casa', async () => {
+  rotte['https://cdn.example/d.pdf'] = { redirect: 'http://interno.example/d.pdf' };
+  const presentata = { 'https://cdn.example': 'https://pagina.example/' };
+  const rec = await riprovaFinita('', { indirizzo: 'https://cdn.example/d.pdf', nome: 'd.pdf', presentata });
+  assert.deepEqual(passi.map((p) => [p.url, p.headers.Referer]), [['https://cdn.example/d.pdf', 'https://pagina.example/']]);
+  assert.equal(rec.state, 'interrupted');
+});

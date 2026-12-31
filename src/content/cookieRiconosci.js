@@ -9,7 +9,14 @@
 
   function flat(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
 
+  // Chromium non calcola lo stile di una parte che non disegna: chiederlo farebbe partire da qui gli sfondi che la CSP
+  // della pagina vieta (shared/aStileFatto.js). Prima di ogni misura si passa di qui.
+  function rendered(el) {
+    try { return el.checkVisibility({ contentVisibilityAuto: true }); } catch (_) { return false; }
+  }
+
   function pinned(el) {
+    if (!rendered(el)) return false;
     try { const p = getComputedStyle(el).position; return p === 'fixed' || p === 'sticky'; } catch (_) { return false; }
   }
 
@@ -101,12 +108,14 @@
 
   // Un banner fatto dal sito, con classi generate (#2800): una barra ferma sullo schermo, corta, che parla di cookie.
   // Si ferma al primo contenitore fisso: quello che c'è fuori è un'altra cosa.
+  // Di un pulsante nascosto la forma non si può chiedere: bastano le parole, tanto lo si sorveglia e basta.
   function consentByShape(el) {
+    const shape = rendered(el);
     let n = el.parentElement;
     for (let i = 0; i < LEVELS && n && n !== document.body; i++, n = n.parentElement) {
-      if (!pinned(n)) continue;
+      if (shape && !pinned(n)) continue;
       if (saysCookies(n, el)) return true;
-      if (getComputedStyle(n).position === 'fixed') return false;
+      if (shape && getComputedStyle(n).position === 'fixed') return false;
     }
     return false;
   }
@@ -141,5 +150,5 @@
     return own === text;
   }
 
-  global.SN_COOKIE_RICONOSCI = { CLICKABLE, pinned, isRejectText, leavesPage, aboutConsent, looksLikeConsent, reopenLink };
+  global.SN_COOKIE_RICONOSCI = { CLICKABLE, rendered, pinned, isRejectText, leavesPage, aboutConsent, looksLikeConsent, reopenLink };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

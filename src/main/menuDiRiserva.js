@@ -40,12 +40,12 @@ function voci(params, wc, conSchede, spento = false) {
   if (/^https?:/i.test(params.linkURL || '')) {
     if (conSchede) out.push({ label: t('menu_open_in_new_tab', 'Apri in nuova tab'), action: 'link-apri' });
     out.push(urlImmagine
-      ? { label: t('menu_copy_link_of_link', 'Copia URL link'), action: 'link-copia' }
-      : { label: t('menu_copy_link', 'Copia URL'), action: 'link-copia' });
+      ? { label: t('menu_copy_link_of_link', 'Copia l\'indirizzo del link'), action: 'link-copia' }
+      : { label: t('menu_copy_link', 'Copia l\'indirizzo'), action: 'link-copia' });
   }
   if (params.mediaType === 'image') {
     out.push({ label: t('menu_copy_image', 'Copia immagine'), action: 'immagine-copia' });
-    if (urlImmagine) out.push({ label: t('menu_copy_image_link', 'Copia URL immagine'), action: 'immagine-url' });
+    if (urlImmagine) out.push({ label: t('menu_copy_image_link', 'Copia l\'indirizzo dell\'immagine'), action: 'immagine-url' });
   }
   if (out.length) out.push({ type: 'separator' });
   const h = wc.navigationHistory;
@@ -81,12 +81,18 @@ function esegui(azione, params, wc, schede, tab, { win = null, frame = '', incog
   if (['cut', 'copy', 'paste', 'selectAll'].includes(azione)) { wc[azione](); return; }
   // Come le stesse voci nel menu di Filo: tutte le forme insieme, e in cronologia (#2557).
   const C = require('./services/copiaUnica');
-  if (azione === 'link-copia') { C.copia(C.link(params.linkURL, params.linkText), win).catch(() => {}); return; }
+  const copia = (fa, detto = '') => require('./services/condividi').copiaDicendolo(fa, { win, wc, detto }).catch(() => {});
+  if (azione === 'link-copia') { copia(() => C.copia(C.link(params.linkURL, params.linkText), win)); return; }
   if (azione === 'immagine-copia') {
-    C.completaImmagine(() => wc.copyImageAt(params.x, params.y), { src: params.srcURL, alt: params.altText, dentro: params.linkURL }, win).catch(() => {});
+    copia(() => C.completaImmagine(() => wc.copyImageAt(params.x, params.y), { src: params.srcURL, alt: params.altText, dentro: params.linkURL }, win));
     return;
   }
-  if (azione === 'immagine-url') { C.copia(C.link(params.srcURL), win).catch(() => {}); return; }
+  if (azione === 'immagine-url') {
+    const src = String(params.srcURL || '');
+    copia(() => C.copia(C.link(src), win), /^data:/i.test(src)
+      ? globalThis.SN_I18N.t('toast_copied_inline_image', src.length.toLocaleString('it-IT', { useGrouping: true })) : '');
+    return;
+  }
   if (azione === 'link-apri') {
     let da = '';
     try { da = wc.getURL(); } catch (_) {}

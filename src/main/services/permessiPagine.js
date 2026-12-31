@@ -407,9 +407,9 @@ function contaInput(wc, { type, menu = false, tasto = false }, alle = Date.now()
   const avvio = tasto || AVVII_DI_UN_GESTO.has(type);
   if (avvio) wc._filoGestoDiFilo = false;
   else if (wc._filoGestoDiFilo) return;
-  wc._filoGestoAlle = alle;
+  wc._filoGestoAlle = Math.max(wc._filoGestoAlle || 0, alle);
   // Il conto dei download senza clic (#2294) vuole l'ultimo gesto anche dopo una navigazione, che azzera quello sopra.
-  if (avvio) wc._filoGestoVeroAlle = alle;
+  if (avvio) wc._filoGestoVeroAlle = Math.max(wc._filoGestoVeroAlle || 0, alle);
   // Un sito che annulla il `contextmenu` spegne il `context-menu` qui sopra, non il tasto destro vero (#589.4 giro 2).
   if (menu) segnaMenu(wc, wc.mainFrame);
 }
@@ -433,7 +433,8 @@ function inAttesaDellaRicevuta(wc) {
   wc._filoVuotaFinoA = fine;
   wc._filoInputSospesi = [];
   const suo = () => wc._filoDocumento === documento;
-  const timer = setTimeout(() => { if (suo()) fineAttesa(wc); }, PAGINA_DI_PRIMA_TENUTA_MS);
+  // Gli input tenuti restano: una pagina che si vede ma lavora ne dà la ricevuta quando finisce.
+  const timer = setTimeout(() => { if (suo()) wc._filoSenzaRicevuta = false; }, PAGINA_DI_PRIMA_TENUTA_MS);
   timer.unref?.();
   primoDisegno(wc, () => suo() && Date.now() < fine && !wc.isDestroyed())
     .then((alle) => { if (alle && suo()) wc._filoVuotaFinoA = alle; }).catch(() => {});
@@ -447,10 +448,11 @@ function fineAttesa(wc) {
 }
 
 // La ricevuta vale per il documento in vista: quella di un documento lasciato (una sua pagina dentro compresa) no.
-function ricevutaDellaPagina(wc, frame) {
-  if (!wc || !wc._filoSenzaRicevuta || !delDocumentoInVista(wc, frame)) return;
-  const ora = Date.now();
-  for (const s of fineAttesa(wc)) if (ora - s.alle < RICEVUTA_MS) contaInput(wc, s, s.alle);
+// `da`: quanti ms fa è stato dato il gesto. Una pagina ferma sul suo codice lo riceve tardi, e il ritardo è suo.
+function ricevutaDellaPagina(wc, frame, da = 0) {
+  if (!wc || !(wc._filoSenzaRicevuta || (wc._filoInputSospesi || []).length) || !delDocumentoInVista(wc, frame)) return;
+  const dato = Date.now() - da;
+  for (const s of fineAttesa(wc)) if (dato - s.alle < RICEVUTA_MS) contaInput(wc, s, s.alle);
 }
 
 // Il clic dato (`da` ms fa) quando la scheda era ancora vuota non è del documento arrivato, anche se glielo consegnano
@@ -469,6 +471,17 @@ function clicSulVuoto(wc, da) {
 function clicPrimaDelDisegno(wc) {
   const t = wc && wc._filoClicSulVuoto;
   return Boolean(t && (wc._filoSenzaRicevuta || Date.now() - t < RICEVUTA_MS));
+}
+
+// Il solo gesto avuto da questo documento è caduto su di lui ancora vuoto: per il motore è un'attivazione, per Filo no.
+function soloSulVuoto(wc) {
+  return Boolean(wc && wc._filoClicSulVuoto);
+}
+
+// Ciò che il motore concede al gesto e Filo nega. Lo schermo pieno negato qui resterebbe in sospeso, e la pagina non lo
+// avrebbe più nemmeno col clic vero: dopo un clic sul vuoto passa, e la scheda lo spegne (tabs/eventi.js).
+function gestoCheNonVale(wc, permission) {
+  return SOLO_COL_GESTO.has(permission) && (attivazioneDiFilo(wc) || (permission !== 'fullscreen' && soloSulVuoto(wc)));
 }
 
 function delDocumentoInVista(wc, frame) {
@@ -545,7 +558,7 @@ function gestoDellaPagina(wc, frame, tasto, punto = null, da = 0, su = null) {
     if (clicSulVuoto(wc, da)) return false;
     if (wc) wc._filoClicSulVuoto = 0;
     // Il clic di Filo arriva al preload come quello del mouse; un tasto premuto intanto è dell'utente.
-    ricevutaDellaPagina(wc, frame);
+    ricevutaDellaPagina(wc, frame, da);
     if (!wc || (!daTastiera && delClicDiFilo(wc, punto)) || (daTastiera && !tastoPerLaPagina(tasto))) return false;
     const menu = apreIlMenu({ pulsante: punto ? punto.pulsante : null, ctrl: Boolean(punto && punto.ctrl), tasto: daTastiera ? tasto : null });
     if (!menu) {
@@ -906,7 +919,7 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
         wc._filoInGiudizio.aspetta(() => ses._filoRichiesta(wc, permission, callback, details), () => callback(false));
         return;
       }
-      if (SOLO_COL_GESTO.has(permission) && attivazioneDiFilo(wc)) { callback(false); return; }
+      if (gestoCheNonVale(wc, permission)) { callback(false); return; }
       if (typeof prima === 'function' && prima(wc, permission, callback, details)) return;
       const chi = origineDi(wc, details && details.requestingUrl);
       if (chi.filo) { callback(true); return; }
@@ -949,7 +962,7 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
       if (chi.filo) return true;
       // Una notifica a un sito già consentito partirebbe da una scheda che nessuno vede.
       if (permission === 'notifications' && wc && wc._filoInGiudizio) return false;
-      if (SOLO_COL_GESTO.has(permission) && attivazioneDiFilo(wc)) return false;
+      if (gestoCheNonVale(wc, permission)) return false;
       if (SOLO_DALLA_PAGINA.has(permission) && riquadroDiAltri(wc, details, requestingOrigin)) return false;
       // #2406 — mentre Filo porta l'audio di una scheda su un'uscita, e solo allora, i nomi delle uscite: mai i microfoni,
       // che Chromium chiede come 'media'.
@@ -1516,7 +1529,7 @@ function siDato(ses, url, parte, wc = null) {
 module.exports = {
   installa, negaTutto, rispondi, scaricamentoSenzaGesto, chiScarica, navigazioneDiFilo, passaScheda, PERMESSI_DA_CHAT, chiediScaricamenti, sitoDegliScaricamenti, SCARICAMENTI_FINESTRA_MS, seguiGesti, segniDi, gestoRecente, gestoPerUnAvviso, gestoEntro, gestoPer, gestoDellUtente, gestoPerFilo, GESTO_FILO_MS, tastoGiu, navigazioneDaGesto, scelteDi, dimentica, dimenticaSessione, nomeDaMostrare, statoNotifiche, siDato,
   carica, scelteRicordate, togliScelta, righeRicordate, togliPerChat, classifica, gestoDellaPagina, gestoSullaScheda, schermoVecchio, gestoPerUnaFinestra, gestoPerLaNavigazione, clicDiFilo, delClicDiFilo, attivazioneDiFilo, ereditaGesto,
-  SOLO_COL_GESTO, vestitaDiFilo, gestoDiFilo, segnoDiFilo, gestoSulloStrato, gestoNelloStrato, gestoSuFilo, aperturaScelta, azioneDellApertura, perUnaFinestra, aperturaDichiarata, gestoSu, sceltaDallUtente, chiediScrittura,
+  SOLO_COL_GESTO, soloSulVuoto, vestitaDiFilo, gestoDiFilo, segnoDiFilo, gestoSulloStrato, gestoNelloStrato, gestoSuFilo, aperturaScelta, azioneDellApertura, perUnaFinestra, aperturaDichiarata, gestoSu, sceltaDallUtente, chiediScrittura,
   chiediApp, parteFile, comeLaPagina, riquadroDiAltri, sitoDaMostrare,
   TIPI, SECONDO_L_ACCESSO, INNOCUI, NON_DISPONIBILI, GESTO_MS, TASTI_SENZA_GESTO, tastoPerLaPagina, inputDellUtente,_inAttesa: inAttesa,
   _usaDisco: (d) => { disco = () => d; },
