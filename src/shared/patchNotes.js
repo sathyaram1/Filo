@@ -17,7 +17,7 @@
       ],
       fixes: [
         { testo: 'Nell\'Editor Ctrl+Z (Cmd+Z su Mac) annulla l\'ultima modifica anche dopo aver cliccato uno strumento, e non ti porta più alla pagina di prima. Commenta funziona tutto da tastiera, e se dai a uno strumento una combinazione che scrive un carattere, come «€», Filo te lo dice prima.', segnalazione: 1264, apri: 'filo://editor/editor.html' },
-        { testo: 'Se riporti le carte della home alla disposizione di partenza, le tue non si perdono: «Annulla» le rimette subito, e «Rimetti le mie carte», nel tasto destro del «+», anche nei giorni dopo. E quando dai una combinazione di tasti a un\'icona, una già presa te la dice appena la premi.', segnalazione: '2556.1', apri: 'filo://dashboard/dashboard.html' },
+        { testo: 'Se riporti le carte della home alla disposizione di partenza, le tue non si perdono: «Annulla» le rimette subito, e «Rimetti le mie carte», nel tasto destro del «+», anche nei giorni dopo. E quando dai una combinazione di tasti a un\'icona, una già presa te la dice appena la premi.', segnalazione: 2556, apri: 'filo://newtab/' },
         'Se un sito ti chiede il consenso per una firma, una chiamata registrata o una visita, la risposta resta a te: prima Filo poteva scambiarlo per un banner dei cookie e premere «Rifiuta».',
       ],
     },
