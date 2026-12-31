@@ -345,7 +345,7 @@ function alberoInTesto(nodi, { tetto = TETTO_ALBERO } = {}) {
 }
 
 module.exports = {
-  GESTI, gestoDi, trovaFinestra, risolviControllo, testoDelDialogo, bersaglio, classifica, classificaTasto, fuocoDi, frasePavimento, conUscita,
+  GESTI, gestoDi, trovaFinestra, risolviControllo, testoDelDialogo, bersaglio, eBrowser, classifica, classificaTasto, fuocoDi, frasePavimento, conUscita,
   scritturaDelTasto, testoDelGesto, destinatariDi,
   stessoBersaglio, impronta, alberoInTesto, diFilo, chiave, TETTO_ALBERO,
 };
