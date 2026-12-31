@@ -94,7 +94,7 @@ internal class ModelloAnthropic(private val qui: DomandeAFilo) : Modello {
         val pronte = preparate.iterator()
         for (m in da) when (m) {
             is Messaggio.DellUtente -> metti("user", pronte.next().blocchi())
-            is Messaggio.EsitoDiAzione -> metti("user", listOf(esito(m.id, m.testo, m.riuscita)))
+            is Messaggio.EsitoDiAzione -> metti("user", listOf(esito(m.id, m.testo, m.riuscita, m.foto)))
             is Messaggio.DiFilo -> metti("assistant", m.azioni.firstOrNull()?.let { interi[it.id] }?.oggetti() ?: rifatti(m))
         }
         return fatti.map { (ruolo, blocchi) -> messaggio(ruolo, blocchi) } to servizi.argomenti.pesoDi(domande.map { it.allegati }, preparate)
