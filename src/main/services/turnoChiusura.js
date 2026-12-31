@@ -112,24 +112,6 @@ async function chiudiTurno(T) {
   // Quello che l'ultimo giro ha letto vale per il messaggio dopo, che eredita da qui il perimetro dichiarato.
   await PerimetroCompiti.aggiorna(compito, { sender, contesto: azioniViste, fontiLette });
   PerimetroCompiti.salva(compito);
-  if (!fermato && lasciati.size) {
-    for (const a of lasciati.values()) {
-      let res = null;
-      try {
-        res = await executeFiloAction(a, {
-          sender, contesto: azioniViste, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, chatId, fontiLette, richiesta, soloConferma: true, turnoDellUtente, compito,
-        });
-      } catch (_) { res = null; }
-      if (!res || !res.needsConfirm) continue;
-      const rendered = { ...a };
-      delete rendered._argsError;
-      rendered._confirm = confermaDaEsito(res);
-      if (res.domanda) rendered._domanda = res.domanda;
-      rendered._executed = false;
-      renderedActions.push(rendered);
-      push('filo:action', { kind: 'done', action: rendered, kept: true, executed: false });
-    }
-  }
   if (fermato) {
     // Già scritto al clic (segnaStopAccoglienza); riscritto qui per uno stop che il turno ha visto da sé.
     if (onbActive) await saveOnboarding(Onboarding.segnaFermato(await FiloMem.getOnboarding()));
