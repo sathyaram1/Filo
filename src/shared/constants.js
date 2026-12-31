@@ -1512,6 +1512,8 @@
     const buono = Number.isFinite(n) && o.ritardoMs !== null && o.ritardoMs !== '' && typeof o.ritardoMs !== 'boolean';
     return buono ? Math.max(min, Math.min(max, n)) : DEFAULT_SETTINGS.tabPreview.ritardoMs;
   }
+  const SCRIVI_FILA_MODI = Object.freeze(['puntatore', 'clic', 'spento']);
+  const scriviNellaFila = (v) => (SCRIVI_FILA_MODI.includes(v) ? v : DEFAULT_SETTINGS.scriviNellaFila);
   // Ctrl+Tab (#2376): un modo sconosciuto prende quello di serie, l'attesa dell'elenco sta fra 0 e 2 s.
   const CTRL_TAB_MODI = Object.freeze(['recenti', 'barra', 'spento']);
   const CTRL_TAB_LIMITI = Object.freeze({ elencoMs: Object.freeze([0, 2000]) });
