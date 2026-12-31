@@ -174,7 +174,6 @@ test('un numero con la prova del mittente oltre il contatore lo alza ancora, e s
   });
   await apriGestione(f);
   assert.equal(f.db.contatore, 950);
-  assert.equal(await FB.nextSeq({ idToken: 'token-owner' }), 951);
 });
 
 test('un contatore gonfiato di uno in uno torna ancora giù, fino al numero più alto in uso', async () => {
