@@ -33,9 +33,7 @@ const radici = (s) => [...s.replace(/[^\x00-\x7f]/g, (c) => c.normalize('NFD')[0
 // Ogni parola del testo è del dato più vicino, di preferenza quello che la segue nella stessa frase; vince il dato che ha
 // più parole fra quelle chieste. Torna i vincitori: più d'uno se non si distinguono, nessuno se le parole non ci sono.
 function accanto(dati, testo, parole) {
-  const t = testo.normalize('NFC');
-  const posti = dati.flatMap((d) => globalThis.SN_LINK_DEL_MITTENTE.posizioni(d.valore, t).filter((p) => d.posti.length < 2 || t !== testo || d.posti.includes(p))
-    .map((da) => ({ d, da, a: da + d.valore.length }))).sort((x, y) => x.da - y.da);
+  const posti = dati.flatMap((d) => d.posti.map((da) => ({ d, da, a: da + d.valore.length }))).sort((x, y) => x.da - y.da);
   const chieste = new Set(radici(parole).map((x) => x.r));
   const sue = new Map(dati.map((d) => [d, new Set()]));
   const costo = (da, a, indietro) => {
