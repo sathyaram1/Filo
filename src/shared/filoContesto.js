@@ -612,6 +612,8 @@
     const ripreseOra = [...new Set(ripresi.indici.map((i) => lista[i].chat))].sort();
     const out = [];
     const azioni = [];
+    // Gli esiti delle altre conversazioni con l'ora della loro risposta: davanti al modello, ma letti là e allora (#1508.1).
+    const altrui = [];
     const visti = [];
     let prima = null;
     for (const i of indici) {
