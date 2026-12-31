@@ -106,6 +106,32 @@ test('una fusione ferma dice guardie, capacità e diff separati, con file, riga 
   await card.screenshot({ path: 'tests/.shots/merge-approvals-voci-chiaro.png' }).catch(() => {});
 });
 
+// #3793: una difesa tolta scritta con «+» si legge al contrario, proprio dove l'owner decide.
+test('una riga tolta si riconosce a voce chiusa e aperta, con o senza righe intorno; le altre restano col «+»', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  const voci = [
+    voce('src/main/auth/a.js', 7, 'if (!proprietario) return;', { tolta: true }),
+    voce('src/main/auth/b.js', 9, 'if (!token) return;', { tolta: true, prima: [], dopo: [] }),
+    voce('src/main/auth/c.js', 11, 'consenti();'),
+  ];
+  await apriGestione(page, { pending: [richiesta({ blocks: [{ gate: 'removed_check', gruppo: 'guardie', label: 'Toglie un controllo da un file di confine', voci, more: 0 }] })] });
+  const card = page.locator('#mgMergeApprovalsOrphans .sn-mac-card');
+  await expect(card).toBeVisible({ timeout: 8_000 });
+  const testa = card.locator('.sn-mac-voce-testo');
+  await expect(testa).toHaveText(['-if (!proprietario) return;', '-if (!token) return;', 'consenti();']);
+  for (const [i, riga] of [[0, 'line-through'], [1, 'line-through'], [2, 'none']]) await expect(testa.nth(i)).toHaveCSS('text-decoration-line', riga);
+  await testa.nth(0).click();
+  await testa.nth(2).click();
+  const scattate = card.locator('.is-voce');
+  await expect(scattate).toHaveText(['-if (!proprietario) return;', '+consenti();']);
+  await expect(scattate.nth(0)).toHaveAttribute('data-segno', 'meno');
+  await expect(scattate.nth(1)).toHaveAttribute('data-segno', 'piu');
+  for (const tema of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: tema });
+    await card.screenshot({ path: `tests/.shots/merge-approvals-tolta-${tema}.png` }).catch(() => {});
+  }
+});
+
 test('un indirizzo che non è di GitHub non diventa un collegamento, e il codice si legge come testo', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apriGestione(page, { pending: [richiesta()] });
