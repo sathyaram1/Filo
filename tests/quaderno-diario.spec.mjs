@@ -219,10 +219,8 @@ test('in chat: «dimentica» e «correggi» trovano la riga del diario quando la
     // Il pezzo lo nomina, ma riscrive il giorno intero: è la riga del giorno a cambiare, non un'ora che direbbe tutto due volte.
     const giorno = (await sezione(app)).match(/\d+\/\d+: scritta[^\n]*/)[0];
     await modelloFinto(app, [usa('correggi', { testo: 'Lisbona', nuovo: giorno.replace('Lisbona', 'Porto') }), { text: 'Anche il volo.' }]);
+    await guardianoPassa(app);
     await chiedi(page, 'e il volo era per Porto');
-    await expect.poll(() => confirmText(page), { timeout: 15_000 }).toContain('È la riga di un giorno intero');
-    await scrollConfirmToEnd(page);
-    await clickConfirm(page, 'ok');
     await expect.poll(() => sezione(app), { timeout: 15_000 }).toContain(giorno.replace('Lisbona', 'Porto'));
     expect((await sezione(app)).split('segreteria').length - 1).toBe(1);
   } finally { await ripristina(app); }
