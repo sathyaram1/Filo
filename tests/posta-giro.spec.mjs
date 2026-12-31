@@ -36,7 +36,7 @@ async function giroFinto(app, per) {
         if (per[chi].cade > 0) { per[chi].cade -= 1; throw new Error('risposta illeggibile'); }
         const n = messages.filter((m) => m.role === 'assistant').length;
         return { text: '', toolCalls: per[chi].giri[n] || [] };
-      },
+      } } : {}),
     });
   }, per);
 }
