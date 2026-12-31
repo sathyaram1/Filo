@@ -140,6 +140,17 @@ export function righeGiro(g) {
   ];
 }
 
+const STATI_DEL_GIRO = Object.freeze({ in_coda: 'in coda, lanciato', al_lavoro: 'al lavoro', fermo: 'fermo per un guasto finché non lo sblocchi,', chiuso: 'chiuso' });
+
+/** I giri lanciati, aperti o chiusi nell'ultimo giorno (#3321): un giro lento si distingue da uno morto. PURA. */
+export function righeLanciati(compiti) {
+  if (!Array.isArray(compiti)) return ['Giri lanciati: il server non lo dice ancora.'];
+  if (!compiti.length) return ['Giri lanciati: nessuno aperto, nessuno chiuso nell\'ultimo giorno.'];
+  return compiti.map((c) => `Giro ${c.compito}: ${STATI_DEL_GIRO[c.stato] || trattino(c.stato)} da ${trattino(c.daMin)} min`
+    + `${c.stato === 'al_lavoro' ? `, ultimo battito ${c.battitoMin === null || c.battitoMin === undefined ? '-' : `${c.battitoMin} min fa`}` : ''}, `
+    + `${c.consegnato ? 'esito consegnato' : c.stato === 'chiuso' ? 'SENZA esito consegnato' : 'esito non ancora consegnato'}.`);
+}
+
 /** Chi va in fila o a catalogo per la suite (#3411). Solo in sola lettura: in un giro vero sta nella nota del feedback. PURA. */
 export function righeSuite(dec) {
   return [
@@ -485,8 +496,8 @@ export async function manutentoreGiro(argv, chiama) {
   if (sotto) { console.error(USO); return 1; }
   const g = await chiama('giro', {});
   if (!g || g.ok === false) { console.error(`RIFIUTATO dal server: ${(g && g.reason) || 'nessuna risposta'}${g && g.detail ? `: ${g.detail}` : ''}`); return 4; }
-  console.log(righeGiro(g).join('\n'));
-  const consegne = Array.isArray(g.consegne) ? g.consegne : [];
+  console.log([...righeGiro(g), ...righeLanciati(g.compiti)].join('\n'));
+  const consegne =Array.isArray(g.consegne) ? g.consegne : [];
   if (!consegne.length) console.log('Nessun esito consegnato da applicare.');
   for (const c of consegne) {
     console.log(`Esito ${c.id} consegnato il ${trattino(c.consegnato)}: ${trattino(c.voci)} voci, ${trattino(c.schede)} schede${c.turno ? `, turno ${c.turno} della migrazione` : ''}.`);
