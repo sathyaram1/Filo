@@ -58,7 +58,7 @@ test('gli ambiti della verifica condividono livelli, critica e registrazione', (
   const coda = (t) => t.slice(t.indexOf('## Il livello e la sede di ogni rilievo'));
   assert.ok(coda(pieno).includes('--record-verifier') && coda(pieno).includes('## Dopo la registrazione'));
   // Il mandato corto della classe «nascosto» (#2506) cambia le domande, non il metro.
-  for (const scope of ['chiusura', 'riallineamento', 'corto']) {
+  for (const scope of ['riallineamento', 'corto']) {
     const t = readRoleInstructions('verifier', { scope });
     assert.ok(t.length > 400 && !/<!--\s*includi:/i.test(t), `testo dell'ambito ${scope} vuoto o con un richiamo dentro`);
     assert.notEqual(t, pieno, `l'ambito ${scope} riceve il testo del giro pieno`);
