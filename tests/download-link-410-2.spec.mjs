@@ -99,6 +99,7 @@ test('«Salva file» prende il nome dato dalla pagina e dice da dove si arriva q
         <p><a id="altrove" href="/via/listino.pdf">listino</a></p><p><a id="muto" rel="noreferrer" href="/get/muto.pdf">muto</a></p>`);
       return;
     }
+    if (u.pathname === '/favicon.ico') { res.writeHead(404); res.end(); return; }
     const da = req.headers.referer || '';
     (viste[req.url] ||= new Set()).add(da);
     if (u.pathname.startsWith('/via/')) { res.writeHead(302, { Location: `${deposito}/get/listino.pdf` }); res.end(); return; }
