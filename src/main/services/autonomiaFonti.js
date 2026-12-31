@@ -256,10 +256,8 @@ function decisioneAutonomia(ing, { sender = null, contesto = null, fontiLette = 
   }
   // `ingressi` senza livello né stato, con la classe peggiore letta: il consiglio sul livello (#811) rifà la regola a un altro livello.
   const { livello: _l, stato: _s, guardiano: _g, ...perAltroLivello } = ingressi;
-  return { ...d, livello, stato: st, perche, nuovaUguale, ingressi: { ...perAltroLivello, classe: st.classe }, conCosto:(c) => A.decide({ ...ingressi, costo: c, stato: statoPer(costoDi(c)).stato }) };
+  return { ...d, livello, stato: st, perche, nuova, ingressi: { ...perAltroLivello, classe: st.classe }, conCosto:(c) => A.decide({ ...ingressi, costo: c, stato: statoPer(costoDi(c)).stato }) };
 }
-// Il contesto di un turno della chat → le letture che avrebbe davanti una conversazione nuova (#1508).
-const LETTURE_DI_UNA_NUOVA = new WeakMap();
 
 // Le azioni che l'agente sulla pagina fa da sé nel content script (copia, cerca, condividi) dichiarano solo
 // il costo: la risposta è la stessa del dispatch, con la pagina web come fonte letta.
