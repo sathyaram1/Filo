@@ -1,4 +1,4 @@
-// Verifica #2385 giro 11, rilievo 1: le righe delle pagine visitate nella home restano righe sottili, senza il foglio
+// Verifica #2385 giro 12, rilievo 2: le righe delle pagine visitate nella home restano righe sottili, senza il foglio
 // bianco col bordo delle pagine che Filo scrive nelle bolle (stessa classe CSS per due cose).
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home } from '../../helpers/chatFinta.mjs';
