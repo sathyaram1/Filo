@@ -362,7 +362,7 @@ for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeStile)) test(
         try { if (testoDelGiro) onDelta && onDelta(testoDelGiro); } catch (_) {}
         return {
           ...base, text: testoDelGiro, finishReason: 'tool_calls',
-          toolCalls: [{ id: 'l1', name: 'SALVA_LEZIONE', arguments: JSON.stringify({ testo: lezione }) }],
+          toolCalls: [{ id: 'l1', name: 'IMPOSTA_PREFERENZA', arguments: JSON.stringify({ chiave: 'stile_agente', valore: lezione }) }],
         };
       }
       try { onDelta && onDelta(t); } catch (_) {}
