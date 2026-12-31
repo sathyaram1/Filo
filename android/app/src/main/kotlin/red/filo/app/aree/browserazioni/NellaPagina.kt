@@ -41,7 +41,7 @@ internal sealed interface Esito {
     data class Cambiata(val ora: Tasto) : Esito
     data object Riservato : Esito
 
-    /** [frase]: per il modello. */
+    /** [frase]: per il modello, dentro la busta: può portare parole della pagina. */
     data class No(val frase: String) : Esito
 }
 
