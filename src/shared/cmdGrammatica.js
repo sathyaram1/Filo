@@ -32,6 +32,7 @@
       this.dash = dash;
       this.zsh = zsh;
       this.prof = prof;
+      this.aperti = 0;
       this.documenti = [];
     }
 
