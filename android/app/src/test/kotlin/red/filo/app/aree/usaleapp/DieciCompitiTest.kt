@@ -109,7 +109,7 @@ class DieciCompitiTest {
     @Test
     fun `8 aggiunge due cose a una lista`() {
         val app = Spesa()
-        val t = TelefonoConLeApp(app, battute = listOf(compila("Cosa" to "latte", "Quanto" to "2", poi = "Aggiungi", altro = arrayOf("pesa" to true)), compila("Cosa" to "pane", "Quanto" to "1", poi = "Aggiungi", altro = arrayOf("pesa" to true)), finisce("", "1 pane")))
+        val t = TelefonoConLeApp(app, battute = listOf(compila("Cosa" to "latte", "Quanto" to "2", poi = "Aggiungi", pesa = true), compila("Cosa" to "pane", "Quanto" to "1", poi = "Aggiungi", pesa = true), finisce("", "1 pane")))
         t.chiede("aggiungi 2 latte e 1 pane su Lista Spesa", "app" to "lista spesa")
         assertEquals(listOf("2 latte", "1 pane"), app.cose)
         assertEquals(2, t.conferme.size)
