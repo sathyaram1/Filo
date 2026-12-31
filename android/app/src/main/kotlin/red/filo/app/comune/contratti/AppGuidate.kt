@@ -74,8 +74,17 @@ interface AppInMano {
     /** Il passo di adesso, nella striscia. */
     fun dice(passo: String)
 
-    /** Aspetta che l'utente faccia una cosa altrove: i suoi tocchi non fermano niente, e non si guarda. Finisce con `riprendi`. */
-    fun attende(frase: String)
+    /** Perché è fermo, o nullo se lavora: si ferma anche al primo tocco dell'utente sullo schermo. */
+    val fermo: StateFlow<String?>
+
+    /** Da qui non legge e non tocca niente, finché [riprendi]. */
+    fun pausa(perche: String)
+
+    /** Torna all'app in cui era. */
+    fun riprendi()
+
+    /** Lascia lo schermo all'utente, che deve rispondere altrove: i suoi tocchi non fermano niente. Finisce con [riprendi]. */
+    fun attende()
 
     /** Ciò che è successo davvero. */
     val passi: List<PassoInApp>
