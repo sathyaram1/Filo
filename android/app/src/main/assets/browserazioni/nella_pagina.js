@@ -88,7 +88,6 @@ const SOLO_UN_SEGNO = /^[\d\s.:/×✕✖x‹›<>«»←→+−–-]{1,12}$/;
 const SPIEGA_IL_SEGNO = new RegExp(`\\b(${R.QUANTI}|${R.MESE}|mese|month|giorno|day|settimana|week|anno|year|pagina|page|foto|photo|immagine|image|slide|tavol[oi]|tables?|disponibil[ei]|available|zoom|successiv[ao]|precedente|next|previous|finestra|menu|avviso|banner|popup|dialog|window|modal)\\b`);
 
 function siSposta(el, tr, scritta, visto, nomeDetto) {
-  if (tr.campo || /^(range|color|file)$/.test(tr.tag === 'input' ? tr.tipo : '')) return true;
   if (tr.tag === 'a' && !el.hasAttribute('onclick')) {
     const qui = location.href.split('#')[0];
     const [la, dentro] = tr.href.split('#');
