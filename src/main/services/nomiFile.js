@@ -7,7 +7,6 @@
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
-const zlib = require('node:zlib');
 
 const N = () => globalThis.SN_NOMI_FILE;
 
