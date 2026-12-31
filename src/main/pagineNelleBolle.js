@@ -97,7 +97,6 @@ class PagineNelleBolle {
     if (!v || !v.posti.has(host) || !v.ferma) return false;
     v.ferma = false;
     this._apri(v);
-    this._dici(v, { riaperta: true }, [...v.posti.keys()].filter((h) => h !== host));
     this.posa();
     return true;
   }
