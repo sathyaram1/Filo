@@ -501,6 +501,7 @@ export function buildPayload(bucket, ctx = {}) {
         ...conBusta(ctx),
         feedback: ctx.feedback || null,
         ...conDecisioni(ctx),
+        ...conRipresa(ctx),
         ...conImmagini(ctx),
         history: Array.isArray(ctx.history) ? ctx.history : [],
         historyDropped: Number(ctx.historyDropped) || 0,
