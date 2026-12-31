@@ -218,9 +218,9 @@ async function summarizeTab(title, content) {
 // è di più.
 // Un messaggio dell'utente entra nella conversazione da qui, che parta col turno o resti a scheda chiusa (#1700).
 // Le immagini restano accanto al loro messaggio: ai turni dopo tornano al modello con lui (#1166).
-// `incollati`, `daFuori`: ciò che nel messaggio non l'ha scritto lui, che al guardiano non arriva (#4500).
-async function archiviaDomanda(chatId, { testo, immagini = [], daModello = false, ref = null, schede = [], osservata = '', osservataDove = '', incollati = [], daFuori = false }, meta) {
-  const propria = globalThis.SN_GUARDIANO.parolePropie(testo, { incollati, daFuori });
+// `incollati`: i pezzi del messaggio che non ha scritto lui, che al guardiano non arrivano (#4500).
+async function archiviaDomanda(chatId, { testo, immagini = [], daModello = false, ref = null, schede = [], osservata = '', osservataDove = '', incollati = [] }, meta) {
+  const propria = globalThis.SN_GUARDIANO.parolePropie(testo, incollati);
   const archiviata = await appendToChatArchive(chatId, {
     role: 'user',
     text: String(testo || ''),
