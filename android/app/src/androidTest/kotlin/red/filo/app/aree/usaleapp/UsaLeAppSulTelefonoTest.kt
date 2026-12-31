@@ -70,7 +70,7 @@ class UsaLeAppSulTelefonoTest : ConLeMani() {
     @Test
     fun mandaUnMessaggioETornaNelFilo() {
         apri("chat")
-        val tempo = fai(
+        fai(
             PROVA, "scrivi a Giulia: arrivo alle 9",
             { s -> usa(COMPILA, "campi" to JSONObject().put("${s.rif("Messaggio")}", "arrivo alle 9").toString(), "poi_tocca" to s.rif("Invia")!!) },
             { usa(FINITO, "risposta" to "", "conferma" to "Mandato: arrivo alle 9") },
