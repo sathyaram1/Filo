@@ -234,8 +234,8 @@
       return null;
     }
     // A due colonne il valore senza la forma di una password conta solo coi nomi di campo conosciuti, o con almeno due
-    // righe sotto, e celle attaccate alla virgola («Password,Manager» e «Bitwarden,gratis» sono due parole e una frase); la
-    // prima colonna, coi nomi di campo.
+    // righe sotto, o con un punto e virgola, e celle attaccate al separatore («Password,Manager» e «Bitwarden,gratis» sono
+    // due parole e una frase); la prima colonna, coi nomi di campo.
     function righeCsv(s, tab) {
       const righe = [];
       let fine = tab.fine;
