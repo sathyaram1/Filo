@@ -161,6 +161,7 @@ const ALTROVE = `var altrove = (function () {
     var R = Reflect.apply, protoDi = Object.getPrototypeOf, inCorso = false;
     return function altrove(f, FP) {
       if (inCorso) return undefined;
+      inCorso = true;
       try {
         var casa = null;
         for (var p = protoDi(f), i = 0; p && i < 4096; p = protoDi(p), i++) {
