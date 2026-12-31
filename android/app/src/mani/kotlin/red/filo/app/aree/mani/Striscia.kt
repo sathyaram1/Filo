@@ -67,6 +67,8 @@ internal interface Comandi {
  */
 @Composable
 internal fun Striscia(stato: Stato, comandi: Comandi, conVoce: Boolean = false, coperta: Boolean = false, icona: Painter? = null, pronta: Boolean = false) {
+    // L'utente sta rispondendo in Filo, e niente guarda lo schermo.
+    if (stato == Stato.Aspetta) return
     // Un tocco partito verso l'app, o verso il tasto di prima, non risponde a ciò che è comparso adesso.
     var pronto by remember(stato) { mutableStateOf(pronta) }
     LaunchedEffect(stato) { delay(Motore.SVELTO); pronto = true }
