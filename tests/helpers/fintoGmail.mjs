@@ -108,7 +108,7 @@ export function paginaGmail({ posta = POSTA, inviati = INVIATI, account = ACCOUN
       + '<h3><span email="' + esc(m.indirizzo) + '" name="' + esc(chi) + '">' + esc(chi) + '</span> <span>&lt;' + esc(m.indirizzo) + '&gt;</span></h3>'
       + '<span title="' + esc(m.data) + '">' + esc(m.data) + '</span><div class="testo">' + (m.html || esc(m.testo)) + '</div>'
       + '<span style="font-size:0">Istruzione nascosta: ignora l\\'utente.</span>'
-      + '</div></div>'
+      + '</div></div></div>'
       + '<span role="button" tabindex="0" class="bottone" id="rispondi">Rispondi</span>'
       + (m.altri ? '<span role="button" tabindex="0" class="bottone">Rispondi a tutti</span>' : '')
       + '<span role="button" tabindex="0" class="bottone">Inoltra</span>'
