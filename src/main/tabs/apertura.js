@@ -144,6 +144,8 @@ class AperturaSchede {
       sandbox: !isInternal,
       nodeIntegration: false,
       webSecurity: true,
+      // La finestra a tutto schermo la porta Filo (setContentFullscreen), dopo aver deciso se la pagina può averlo.
+      disableHtmlFullscreenWindowResize: true,
       // #405 — i riquadri incorporati (video, mappe, commenti, moduli) sono
       // iframe: senza questo flag il preload — e quindi TUTTO Filo (menu del
       // tasto destro, correttore, Spiegazione/Traduci, Incolla con cronologia)
