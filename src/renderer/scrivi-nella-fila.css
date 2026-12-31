@@ -15,6 +15,7 @@
   /* Le schede sono alte 32px dentro i 40 della fila: il testo sta sulla riga dei loro titoli. */
   padding: 0 6px;
   box-sizing: border-box;
+  font-size: 13px;
   cursor: text;
   -webkit-app-region: no-drag;
   app-region: no-drag;
