@@ -76,7 +76,19 @@ function fidati(o) {
   return `${parte('Mittenti fidati', o.mittenti, 'indirizzo')}\n${parte('Siti fidati', o.siti, 'sito')}\nSi tolgono con posta(non_fidarti) o nelle Preferenze.`;
 }
 
+function memoria(o) {
+  const stato = `${o.inCorso ? ' Sto ancora leggendo le mail nuove.' : ''}${o.nonLette ? ` ${o.nonLette} non sono riuscito a leggerle: si vedono in Preferenze, «Schede aperte e posta».` : ''}`;
+  if (!o.totale) return `[Memoria della posta: nessuna mail letta finora.${stato}] Per rispondere guarda la scheda con posta(elenco) o posta(cerca).`;
+  return `[Memoria della posta: ${o.totale} mail lette.${stato}] Dove una cosa viene da una mail dillo («da una mail di X del giorno Y»). `
+    + `Se non basta richiama posta(memoria) con altre parole, poi la scheda.\n${E().imbusta({ tipo: 'POSTA_LETTA', testo: o.testo || '', conIntestazione: true, max: MAX_BUSTA_MAIL })}`;
+}
+
 function esito(type, o) {
+  if (type === 'POSTA_VECCHIE') {
+    if (o.ok !== true) return `Mail più vecchie: non partito. ${E().perCanaleSistema(o.dettaglio || '')}. Dillo all'utente.`;
+    return o.finite ? 'La posta in arrivo è già tutta in memoria: non ci sono mail più vecchie da leggere.'
+      : 'Sto leggendo in sottofondo un altro lotto di mail più vecchie: ci vuole qualche minuto, e il conto si vede nella home. Non aspettarlo adesso.';
+  }
   if (o.ok !== true) {
     const err = String(o.errore || '');
     if (ERRORI[err]) return `Posta: non riuscito. ${ERRORI[err]}`;
