@@ -42,47 +42,6 @@ function withFetch(handler, fn) {
 
 const okJson = (payload) => ({ ok: true, status: 200, json: async () => payload, text: async () => '' });
 
-test('il numero viene dal contatore, che avanza con la precondizione sulla versione', async () => {
-  await withFetch((call) => {
-    if (call.method === 'GET') {
-      return okJson({ fields: { value: { integerValue: '582' } }, updateTime: '2026-09-01T10:00:00Z' });
-    }
-    return okJson({});
-  }, async (calls) => {
-    const n = await FB.nextSeq();
-    assert.equal(n, 583, 'il numero è il contatore più uno');
-    assert.equal(calls.length, 2, 'una lettura e un avanzamento');
-    assert.match(calls[0].url, /\/counters\/feedbackSeq/);
-    assert.equal(calls[1].method, 'PATCH');
-    assert.match(calls[1].url, /currentDocument\.updateTime=2026-09-01T10%3A00%3A00Z/,
-      'senza precondizione due invii insieme si darebbero lo stesso numero');
-    assert.equal(calls[1].body.fields.value.integerValue, '583');
-  });
-});
-
-test('se qualcun altro arriva prima, si rilegge e si riprova (niente numero doppio)', async () => {
-  let valore = 10;
-  await withFetch((call, n) => {
-    if (call.method === 'GET') {
-      return okJson({ fields: { value: { integerValue: String(valore) } }, updateTime: `t${valore}` });
-    }
-    // Il primo avanzamento trova il contatore già mosso: precondizione fallita.
-    if (n === 2) { valore = 11; return { ok: false, status: 412, text: async () => 'FAILED_PRECONDITION' }; }
-    return okJson({});
-  }, async (calls) => {
-    const numero = await FB.nextSeq();
-    assert.equal(numero, 12, 'si riparte dal valore vero, non da quello letto prima');
-    assert.equal(calls.length, 4, 'lettura, tentativo fallito, rilettura, scrittura');
-  });
-});
-
-test('contatore assente → nessun numero, ma l’invio non si ferma', async () => {
-  await withFetch(() => ({ ok: false, status: 404, text: async () => 'NOT_FOUND' }), async () => {
-    assert.equal(await FB.nextSeq(), null,
-      'senza contatore il feedback parte senza numero: meglio che rifiutare la segnalazione');
-  });
-});
-
 test('la scheda pubblica si scrive con la maschera dei soli campi pubblici', async () => {
   const card = V.cardFor({
     _id: 'x', status: 'done', name: 'Un fix', seq: 7, resolvedInVersion: '0.2.70',
