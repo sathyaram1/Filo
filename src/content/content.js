@@ -409,6 +409,8 @@
       const y = window.scrollY || doc.scrollTop || 0;
       return Math.max(0, Math.min(100, (y / max) * 100));
     }
+    // A stile calcolato: lo sguardo parte da un timer, e gli sfondi vietati dalla CSP partirebbero da qui.
+    const misurato = (fatto) => self.SN_A_STILE_FATTO.subito(() => fatto(Math.round(scrollPct())));
 
     function send(extra) {
       try {
