@@ -943,8 +943,6 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
   // #412 — chiudi la scheda "vuota" aperta apposta da un link Scarica
   // target=_blank. Deferito così il ciclo di vita del download (già preso in
   // carico qui sopra) è completamente cablato prima di toccare l'albero delle view.
-  let chain = [];
-  try { chain = item.getURLChain(); } catch (_) {}
   setImmediate(() => notifyDownloadStarted(webContents, { url, chain, filename, exe }));
   if (!attesa && !paginaInvece) annunciaPartenza(rec, webContents);
 
