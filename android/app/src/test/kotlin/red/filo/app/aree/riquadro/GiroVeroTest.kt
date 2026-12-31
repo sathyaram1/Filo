@@ -112,8 +112,9 @@ class GiroVeroTest {
         schermo.onNodeWithContentDescription("Invia").performClick()
         scrivi("\n>>> $frase")
         // Finché la prima risposta è arrivata tutta.
-        runCatching { schermo.waitUntil(60_000) { Thread.sleep(50); app.servizi.aree.domande!!.inCorsoAdesso() } }
-        runCatching { schermo.waitUntil(90_000) { Thread.sleep(50); !app.servizi.aree.domande!!.inCorsoAdesso() } }
+        val vive = app.servizi.domandeAFilo.motore.vive
+        runCatching { schermo.waitUntil(5_000) { Thread.sleep(5); vive.value.isNotEmpty() } }.onFailure { scrivi("    non l'ho vista partire") }
+        runCatching { schermo.waitUntil(60_000) { Thread.sleep(20); vive.value.isEmpty() } }.onFailure { scrivi("    non finisce: ${vive.value}") }
         Thread.sleep(700)
         schermo.waitForIdle()
         scrivi("    ${(System.nanoTime() - da) / 1_000_000} ms")
