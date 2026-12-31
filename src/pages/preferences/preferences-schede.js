@@ -57,6 +57,10 @@
     }
   }
 
+  function campiAnteprima() {
+    for (const id of ['tabPreviewSize', 'tabPreviewRitardo']) $(id).disabled = !$('tabPreviewEnabled').checked;
+  }
+
   function riempi(settings, vuole) {
     const tp = settings.tabPreview || {};
     if (vuole('tabPreview.enabled')) $('tabPreviewEnabled').checked = tp.enabled !== false;
