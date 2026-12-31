@@ -329,6 +329,34 @@ test('solo quando apro: il riquadro incorporato in una sezione aperta col clic s
   expect((await toasts(page)).filter((t) => /tradott|aggiunta|parte/.test(t))).toEqual(['Pagina tradotta']);
 });
 
+// #2294.1 — la traduzione della sezione svelta non si porta via l'attesa di quella lenta, nella pagina e in un post.
+test('solo quando apro: due sezioni aperte in fretta, la prima lenta a comparire, si traducono tutte e due', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  await stubTranslationProvider(app);
+  await soloQuandoApro(app);
+  const lenta = (id, parola) => `<button id="apri-${id}" onclick="const s = document.getElementById('${id}'); s.style.display = 'block'; setTimeout(() => { s.style.opacity = 1; }, 850)">Slow</button>
+    <div id="${id}" style="display:none;opacity:0"><p>${parola} a paragraph that fades in almost a second after the click.</p></div>`;
+  const page = await testServer.openReady(openTab, framePage(`${lenta('uno', 'ZZUNO')}
+    <button id="svelto" onclick="document.getElementById('due').hidden = false">Quick</button>
+    <div id="due" hidden><p>ZZDUE a paragraph that shows up at once, long enough to be translated.</p></div>
+    ${lenta('tre', 'ZZTRE')}${postDiUnAltroSito(testServer, CON_SEZIONE)}`));
+  const dentro = page.frameLocator('#emb');
+  await expect(dentro.locator('#fbody')).toHaveText(/^ZZPOST /, { timeout: 30000 });
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+  await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
+
+  await page.locator('#apri-uno').click();
+  await page.locator('#svelto').click();
+  await expect(page.locator('#due p')).toHaveText(/^IT ZZDUE /, { timeout: 4000 });
+  await expect(page.locator('#uno p')).toHaveText(/^IT ZZUNO /, { timeout: 4000 });
+
+  await page.locator('#apri-tre').click();
+  await dentro.locator('#apri').click();
+  await expect(dentro.locator('#psez')).toHaveText(/^IT ZZSEZ /, { timeout: 4000 });
+  await expect(page.locator('#tre p')).toHaveText(/^IT ZZTRE /, { timeout: 4000 });
+});
+
 // #3463 — il ciclo che spendeva il limite settimanale: testo nuovo rivelato e clic fabbricato, nella pagina e in un riquadro.
 test('solo quando apro: testo rivelato con clic fabbricati in ciclo non fa partire nessuna richiesta', async ({ app, openTab, testServer }) => {
   test.setTimeout(120000);
