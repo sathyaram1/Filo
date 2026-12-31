@@ -108,7 +108,7 @@ test('un download scritto in un\'altra forma comune parte con l\'OK; il testo di
       [`{ ${curl} -H "Accept: */*" -w "%{http_code}" "${url}"; echo; }`, '200'],
       [`python3 -c "import urllib.request as u; r=u.Request('${url}', headers={'Accept':'*/*'}); print(len(u.urlopen(r).read()))"`, '13'],
     ]) {
-      const r = await conferma(page, { type: 'ESEGUI_COMANDO', comando });
+      const r = await conferma(page, { type: 'ESEGUI_COMANDO', comando }, dirname(dati));
       expect(r.executed, `${comando}: ${JSON.stringify(r)}`).toBe(true);
       expect(r.output.stdout, comando).toContain(esce);
     }
