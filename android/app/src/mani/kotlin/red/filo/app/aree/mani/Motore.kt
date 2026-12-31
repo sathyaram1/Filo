@@ -581,7 +581,7 @@ class Motore internal constructor(
                 }
                 if (trovato != null && Segno.SPENTO in trovato.grezzo.segni) return Risposta(Esito.NON_RIUSCITO, "È grigio: adesso non si può toccare")
                 trovato?.let { _inBasso.value = letta.altezza > 0 && it.grezzo.cima < letta.altezza / 4 }
-                val pesato = bilancia.pesa(gesto, trovato, letta)
+                val pesato = pesa(gesto, trovato, letta, sul)
                 if (pesato.peso == Peso.MAI) vietata(pesato.perche!!, Esito.NON_SI_PUO)
                 if (pesato.peso != Peso.PARTE && pesato.richiesta?.daApprovare() != approvata) {
                     // Il sì valeva per ciò che si leggeva: se è cambiato si richiede.
