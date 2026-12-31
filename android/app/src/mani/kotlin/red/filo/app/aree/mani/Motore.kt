@@ -649,8 +649,16 @@ class Motore internal constructor(
             chiestoA = fatti
         }
 
-        private fun segna(app: String?, cosa: String, risposta: Risposta, nota: String? = null, pesante: Boolean = false) {
-            _passi.value += Passo(adesso(), app ?: "Telefono", cosa, risposta.esito, listOfNotNull(risposta.perche, nota).joinToString(". ").ifEmpty { null }, pesante)
+        private fun segna(app: String?, parole: String, tipo: TipoDiPasso, risposta: Risposta, nota: String? = null, pesante: Boolean = false, cosa: String = parole) {
+            _passi.value += Passo(adesso(), app ?: "Telefono", cosa, risposta.esito, listOfNotNull(risposta.perche, nota).joinToString(". ").ifEmpty { null }, pesante, tipo, parole)
+        }
+
+        private fun nonFatto(app: String?, parole: String, tipo: TipoDiPasso, risposta: Risposta) = segna(app, parole, tipo, risposta, cosa = "Non fatto: ${parole.replaceFirstChar(Char::lowercase)}")
+
+        private fun tipo(gesto: Gesto) = when (gesto) {
+            is Gesto.Scrivi -> TipoDiPasso.SCRIVE
+            Gesto.Tocca, Gesto.ToccaALungo -> TipoDiPasso.TOCCA
+            else -> TipoDiPasso.ALTRO
         }
 
         override suspend fun apri(pacchetto: String): Risposta {
