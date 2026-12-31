@@ -53,7 +53,8 @@
     zona.classList.toggle('stretto', stretto);
     zona.classList.toggle('usato', usato);
     zona.classList.toggle('posato', usato && !aFuoco() && w < COMODO);
-    const aRiposo = Math.max(0, Math.min(360, Math.max(w * 0.6, w - 60)));
+    // A schermo intero la finestra non si sposta: lo spazio è tutto per scrivere.
+    const aRiposo = INTERO ? w : Math.max(w * 0.6, Math.min(w - 60, Math.max(360, w * 0.5)));
     zona.style.width = `${Math.round(stretto ? COMODO : usato ? Math.max(aRiposo, w - 40) : aRiposo)}px`;
     scorre();
   }
