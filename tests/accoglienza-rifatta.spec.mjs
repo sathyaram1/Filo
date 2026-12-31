@@ -29,6 +29,7 @@ async function useFakeKey(app) {
       models: {
         [C.ACTIONS.FILO_CHAT]: 'deepseek-flash',
         [C.ACTIONS.FILO_DASHBOARD]: 'deepseek-flash',
+        [C.ACTIONS.GUARDIANO]: 'deepseek-flash',
       },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
