@@ -72,9 +72,6 @@ internal class LavoraNelSito(private val lavori: () -> Lavori) : Azione {
         private const val APRI = "_apri"
         private const val PAROLE = "_parole"
 
-        /** Quante righe del filo possono essere arrivate dopo la frase che ha chiesto il lavoro. */
-        private const val RECENTI = 100
-
         fun apri(chiave: String, indirizzo: String) = Seguito("Apri", NOME, JSONObject().put(APRI, chiave).put("indirizzo", indirizzo).toString(), resta = true)
         fun ricomincia(parole: String, compito: String, indirizzo: String) =
             Seguito("Ricomincia", NOME, JSONObject().put(FARE, COMINCIA).put(PAROLE, parole).put("compito", compito).put("indirizzo", indirizzo).toString(), resta = true)
