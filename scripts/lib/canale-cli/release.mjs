@@ -84,7 +84,9 @@ export async function comandoRelease({ args, data, io }) {
   // contenitore. Se il push non riesce NON si rilascia: si stampa la causa e
   // si esce diverso da zero, il worker sistema e rilancia (il biglietto scade
   // da solo dopo 60 minuti se muore). `--senza-push` dove non c'è un repo.
+  // Oltre il tetto si rilascia comunque (#2705): un biglietto lasciato scadere rimetterebbe il compito in coda da capo.
   let spedito = null;
+  const NON_SALVATO = 'Rilascio lo stesso, è oltre il tetto di costo: ciò che non è arrivato su origin resta solo in questa cartella.';
   if (data['senza-push'] !== true && cartellaSua && !finito) {
     // Prima quello che è rimasto fuori dai commit (un file nato da una
     // shell non passa dall'hook): si committa qui, e si dice.
