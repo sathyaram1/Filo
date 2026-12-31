@@ -610,7 +610,7 @@ function paginaGuidata() {
     versione: VERSIONE,
     quiete, segnaliAutori,
     posta: {
-      stato, righe, apriRiga, espandi, conversazione, vaiA, cerca, inviaRicerca,
+      stato, righe, apriRiga, espandi, daLeggere, menoRecenti, conversazione, vaiA, cerca, inviaRicerca,
       apriScrivi, apriRisposta, compila, letturaBozza, bozzaAperta: (genere) => {
         const f = bozzaAperta(genere);
         return f ? { a: !!f.a, dialogo: f.dialogo } : null;
