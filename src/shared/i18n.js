@@ -587,6 +587,7 @@
     options_action_bluetooth_device: 'Icona e nome dei dispositivi Bluetooth (una volta per dispositivo)',
     options_action_wifi_network: 'Icona e nome delle reti Wi-Fi (una volta per rete)',
     options_action_riflessione: 'Riflessione sulla giornata (una volta al giorno)',
+    options_action_posta_giro: 'Posta letta in sottofondo (di solito una chiamata a mail)',
     options_action_compito_ricorrente: `Compiti ricorrenti e cerca bonus${global.SN_CONST ? ` (circa ${global.SN_CONST.COMPITO_CHIAMATE} chiamate a giro)` : ''}`,
     options_action_battery_advice: 'Suggerimento dell\'app Batteria (ad app aperta, al più ogni 5 minuti)',
     options_action_embed_cookie_check: 'Contenuti incorporati rotti dai cookie (guarda il riquadro)',
