@@ -1424,6 +1424,19 @@
     });
   }
 
+  // Le mosse che cambiano tutta la disposizione (#2556.1): dicono cosa è successo e si annullano intere.
+  const TORNATE = { ripristina: 'Le carte sono tornate alla disposizione di partenza.', riprendi: 'Le tue carte sono tornate al loro posto.' };
+  function avvisaTornate(tipo, prima, nelPiu) {
+    const poi = nelPiu ? ` ${nelPiu.charAt(0).toUpperCase()}${nelPiu.slice(1)}.` : '';
+    avviso(TORNATE[tipo] + poi, { etichetta: 'Annulla', fai: () => muovi({ tipo: 'riprendi', layout: prima }) });
+  }
+  function vociDisposizione() {
+    const voci = [];
+    if (layout && layout.daParte) voci.push({ etichetta: 'Rimetti le mie carte', fai: () => muovi({ tipo: 'riprendi' }) });
+    if (layout && !C.diPartenza(layout)) voci.push({ etichetta: 'Torna alla disposizione di partenza', fai: () => muovi({ tipo: 'ripristina' }) });
+    return voci;
+  }
+
   // Le carte che si spostano e si scavalcano: non quelle che stanno in cima per regola (i Crediti, ciò che suona).
   function mobili(host) {
     return [...host.querySelectorAll(':scope > .dash-carta')].filter((n) => n.dataset.fissa !== '1');
