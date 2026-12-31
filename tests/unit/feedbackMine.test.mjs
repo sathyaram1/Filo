@@ -53,8 +53,11 @@ test('l\'eredità guarda una volta al giorno e non scade: una segnalazione si ch
   assert.equal(M.toccaScansione(dopoUnGiro, ora + 3600_000), false);
   assert.equal(M.toccaScansione(dopoUnGiro, ora + M.EREDITA_GIRO_MS), true);
 
-  // Finita la finestra non si rilegge più niente, nemmeno passato un giorno.
-  assert.equal(M.toccaScansione(dopoUnGiro, ora + 6 * 24 * 3600_000), false);
+  assert.equal(M.toccaScansione(dopoUnGiro, ora + 90 * 24 * 3600_000), true);
+
+  // Il primo giro guarda tutto, i seguenti solo le schede cambiate.
+  assert.equal(M.scansioneDa(stato), '');
+  assert.equal(M.scansioneDa(dopoUnGiro), new Date(ora - M.EREDITA_GIRO_MS).toISOString());
 });
 
 test('il registro regge quello che trova su disco senza rompersi', () => {
