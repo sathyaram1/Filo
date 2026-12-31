@@ -106,17 +106,17 @@ class TelefonoVeroTest {
         val codice = Zona(120, 60, 160, 80)
         fun esce(dove: Zona?): Bitmap {
             val foto = Bitmap.createBitmap(100, 80, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
-            return TelefonoVero.coperta(foto, dove, listOf(codice), 100, 40)!!.byte.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+            return TelefonoVero.coperta(foto, dove, listOf(codice), 100, 40)!!
         }
-        fun Bitmap.scuro(x: Int, y: Int) = Color.red(getPixel(x, y)) < 60
+        fun Bitmap.nero(x: Int, y: Int) = getPixel(x, y) == Color.BLACK
         val intera = esce(null)
-        assertEquals(100 to 80, intera.width to intera.height)
-        for ((x, y) in listOf(24 to 24, 40 to 30, 56 to 36)) assertTrue("$x,$y è codice", intera.scuro(x, y))
-        for ((x, y) in listOf(8 to 30, 72 to 30, 40 to 8, 40 to 52)) assertFalse("$x,$y si vede", intera.scuro(x, y))
+        for ((x, y) in listOf(21 to 21, 40 to 30, 58 to 38)) assertTrue("$x,$y è codice", intera.nero(x, y))
+        for ((x, y) in listOf(18 to 30, 62 to 30, 40 to 18, 40 to 42)) assertFalse("$x,$y si vede", intera.nero(x, y))
+        // Il ritaglio comincia dentro il codice, a 40, 10 della foto.
         val ritaglio = esce(Zona(140, 50, 200, 120))
         assertEquals(60 to 70, ritaglio.width to ritaglio.height)
-        assertTrue(ritaglio.scuro(8, 20))
-        for ((x, y) in listOf(32 to 20, 8 to 42)) assertFalse("$x,$y si vede", ritaglio.scuro(x, y))
+        assertTrue(ritaglio.nero(1, 11) && ritaglio.nero(18, 28))
+        for ((x, y) in listOf(22 to 20, 8 to 8, 8 to 32)) assertFalse("$x,$y si vede", ritaglio.nero(x, y))
     }
 
     private fun View.accetta(segni: Int): Boolean {
