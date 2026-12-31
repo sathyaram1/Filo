@@ -568,6 +568,11 @@
     }
     // La classe peggiore che la conversazione aveva letto quando Filo ha risposto: riletta da un'altra chat, la porta (#1508).
     if (role === 'filo' && Number.isInteger(turn.classeLetta) && turn.classeLetta >= 1 && turn.classeLetta <= 5) out.classeLetta = turn.classeLetta;
+    // E quello che le arrivava da altre chat, con l'ora della lettura vera (#1508.1, src/shared/prudenza.js).
+    if (role === 'filo' && Array.isArray(turn.ereditate) && global.SN_PRUDENZA) {
+      const ereditate = global.SN_PRUDENZA.unisciLetture(turn.ereditate);
+      if (ereditate.length) out.ereditate = ereditate;
+    }
     // Da dove venivano i segreti che una frase di Filo ripete, o il testo stesso se l'ha scritto un comando (#810):
     // riaperta, la chat li tratta ancora da letti. Regole: src/shared/urlExfil.js (lettiNelTesto).
     if (role === 'filo') {
