@@ -113,7 +113,7 @@ internal class Scena(private val prova: TestScope, schermata: Grezzo = chat()) {
     /** Fa partire un compito e lo porta avanti fin dove può andare da solo. → dove finisce ciò che dà. */
     fun <T : Any> compito(guida: suspend Compito.() -> T): () -> T? {
         var dato: T? = null
-        ambito.launch { dato = motore.compito("Prova", guida) }
+        ambito.launch { dato = motore.compito("Prova", guida = guida) }
         passano(1_800)
         return { dato }
     }
