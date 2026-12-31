@@ -248,8 +248,6 @@
         const tratto = { da: i, a: Math.min(r.fine, s.length) };
         i = r.fine;
         if (r.celle.length === 1 && !r.celle[0].v.trim()) { vuota = righe.length > 0; continue; }
-        // Un elenco con uno spazio dopo ogni virgola è una tabella solo se la prima riga sotto ha le stesse celle.
-        if (!tab.stretta && !righe.length && r.celle.length !== tab.n) break;
         const cosa = cosaE(r.celle, tab, vuota || altre > 0);
         if (cosa === 'riga') { righe.push({ celle: r.celle, tratto }); tab.fitta = tab.fitta && strette(r.celle); fine = i; vuota = false; altre = 0; continue; }
         if (cosa === 'fine' || ++altre > MAX_ALTRE || !(righe.length || tab.stretta)) break;
