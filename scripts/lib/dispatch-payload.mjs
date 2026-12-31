@@ -309,7 +309,7 @@ export function puntaSuBaseVecchia(root = ROOT, margine = 12 * 3600) {
   return date.length > 0 && punta - Math.min(...date) > margine;
 }
 
-export function readRoleInstructions(role, { scope, caso } = {}) {
+export function readRoleInstructions(role, { scope, caso, ripresa = false } = {}) {
   const name = role === 'verifier' ? VERIFIER_SCOPE_FILE[verifierScope(scope).scope]
     : role === 'fixer' ? (Object.hasOwn(FIXER_CASE_FILE, String(caso || '')) ? FIXER_CASE_FILE[String(caso)] : ROLE_FILE.fixer)
       : role === 'halt' && Object.hasOwn(HALT_KIND_FILE, String(caso || '')) ? HALT_KIND_FILE[String(caso)]
