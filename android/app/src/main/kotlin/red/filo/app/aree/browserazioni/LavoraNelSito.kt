@@ -22,7 +22,7 @@ internal class LavoraNelSito(private val lavori: () -> Lavori) : Azione {
         "Va avanti da sola e chiede all'utente i sì che servono: qui di' solo che hai cominciato, in poche parole. Per rispondere a una sua domanda, correggerla o farla riprendere usa «continua»."
     override val parametri = listOf(
         Parametro(FARE, "Cosa", scelte = listOf(COMINCIA, CONTINUA, FERMA)),
-        Parametro("compito", "Cosa ottenere, coi dati che l'utente ha detto. Con «continua», la sua risposta", obbligatorio = false),
+        Parametro("compito", "Cosa ottenere, coi dati che l'utente ha detto. Con «continua», la sua risposta detta per intero", obbligatorio = false),
         Parametro("indirizzo", "La pagina iniziale del sito, con https. Senza, lavora sulla pagina che l'utente ha davanti", obbligatorio = false),
     )
     override val costo = Costo.IN_CHAT
