@@ -85,7 +85,7 @@ function importoAccanto(el) {
 
 // Un tasto con scritto solo «+», «›» o «14» lo spiega il nome per chi non vede: parla di quanti, di quando o di dove si guarda.
 const SOLO_UN_SEGNO = /^[\d\s.:/×✕✖x‹›<>«»←→+−–-]{1,12}$/;
-const SPIEGA_IL_SEGNO = new RegExp(`\\b(${QUANTI}|${MESI}|mese|month|giorno|day|settimana|week|anno|year|pagina|page|foto|photo|immagine|image|slide|tavol[oi]|tables?|disponibil[ei]|available|zoom|successiv[ao]|precedente|next|previous|${DI_COSA})\\b`);
+const SPIEGA_IL_SEGNO = new RegExp(`\\b(${R.QUANTI}|${R.MESE}|mese|month|giorno|day|settimana|week|anno|year|pagina|page|foto|photo|immagine|image|slide|tavol[oi]|tables?|disponibil[ei]|available|zoom|successiv[ao]|precedente|next|previous|finestra|menu|avviso|banner|popup|dialog|window|modal)\\b`);
 
 function siSposta(el, tr, scritta, visto, nomeDetto) {
   if (tr.campo || /^(range|color|file)$/.test(tr.tag === 'input' ? tr.tipo : '')) return true;
