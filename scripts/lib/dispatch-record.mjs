@@ -605,7 +605,8 @@ export function verifierReplyText(reply, id = '<id>', proveDelGiro = null) {
       budgets ? `Bilanci: ${budgets}` : null,
       // Il commit che le toglie lo spedisce il rilascio, che registra la punta (#1555, #2021).
       testoProveUscite(proveDelGiro),
-      'Il lavoro prosegue verso il controllo di sicurezza, o la fusione se non gli serve: rilascia il biglietto.',
+      r.rispostaArrivata === true ? `${RISPOSTA_ARRIVATA} Rilascia il biglietto.`
+        : 'Il lavoro prosegue verso il controllo di sicurezza, o la fusione se non gli serve: rilascia il biglietto.',
     ].filter((l) => l !== null).join('\n');
   }
   // Il server ha accettato la critica ma non ha detto l'esito: non è un pass,
