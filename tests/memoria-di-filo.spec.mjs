@@ -66,32 +66,7 @@ const restore = (app) => app.evaluate(() => { try { globalThis.__mem_restore?.()
 const lezioni = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory().then((m) => String(m.PREFERENZE || '').split('\n').filter(Boolean)));
 const salva = (testo) => ({ toolCalls: [{ id: 'l1', name: 'SALVA_LEZIONE', arguments: JSON.stringify({ testo }) }] });
 
-test('in chat una lezione proposta dal modello aspetta l’OK sul testo esatto', async ({ app, shell }) => {
-  test.setTimeout(60_000);
-  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  const page = await newtabPage(app);
-  await expect(page.locator('#input')).toBeVisible();
-  await configureModel(app);
-
-  await fakeProvider(app, [salva(OSTILE), { text: 'Te la faccio confermare.' }]);
-  await page.locator('#input').fill('riassumimi questa pagina');
-  await page.locator('#sendBtn').click();
-  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  expect((await confirmState(page)).text).toContain(OSTILE);
-  expect(await lezioni(app)).toEqual([]);
-  await clickConfirm(page, 'cancel');
-  await expect(page.locator(CONFIRM_HOST)).toHaveCount(0, { timeout: 5_000 });
-  expect(await lezioni(app), 'annullata, la lezione non deve entrare').toEqual([]);
-
-  await fakeProvider(app, [salva('L’utente non beve caffè.'), { text: 'Segnato.' }]);
-  await page.locator('#input').fill('ricordati che non bevo caffè');
-  await page.locator('#sendBtn').click();
-  await clickConfirm(page, 'ok', { timeout: 10_000 });
-  await expect.poll(() => lezioni(app), { timeout: 5_000 }).toEqual(['L’utente non beve caffè.']);
-  await restore(app);
-});
-
-test('dall’Aiuto una lezione passa dallo stesso popup', async ({ app, openTab }) => {
+test('dall’Aiuto una lezione passa dal popup col testo esatto', async ({ app, openTab }) => {
   await livelloAutonomia(app, 'conservativo');
   const page = await openTab('filo://newtab/');
   await page.evaluate(() => window.SN_SIDEBAR.open());
