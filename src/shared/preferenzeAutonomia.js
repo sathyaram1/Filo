@@ -51,7 +51,7 @@
         return {
           partial: { autonomia: { livello: lv.id } },
           label: `Autonomia di Filo → ${lv.nome}`,
-          fatto: `Autonomia: ${lv.nome}. ${lv.frase} ${A.FRASE_LETTURE} Si cambia anche in Preferenze.`,
+          fatto: `Autonomia: ${lv.nome}. ${lv.frase} Si cambia anche in Preferenze.`,
         };
       },
     },
