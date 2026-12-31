@@ -136,6 +136,8 @@ const PREPARA = {
 };
 
 module.exports = {
+  POSTA_MEMORIA: azioneMemoria,
+  POSTA_VECCHIE: azioneVecchie,
   POSTA_ELENCO: azionePosta,
   POSTA_CERCA: azionePosta,
   POSTA_LEGGI: azionePosta,
