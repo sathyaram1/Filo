@@ -200,6 +200,8 @@ let ripresaInAttesa = null;
 // #867 — il segno sulla bolla dell'utente per i cambi di stato che il suo messaggio ha chiesto.
 const Cambi = self.SN_DASH_CAMBI;
 Cambi.init({ send });
+const Pagine = self.SN_DASH_PAGINE; // #2385: il posto delle pagine nella colonna, e il messaggio che una pagina manda alla chat.
+Pagine.init({ send, area: bubblesEl, mandaInChat: (m) => inviaDallaPagina(m) });
 const Gomitolo = self.SN_DASH_GOMITOLO; // #1394: il gomitolo di fine risposta porta la sua conversazione, intera.
 Gomitolo.init({ storia: () => threadHistory, chatAttuale: () => chatId || '', send });
 // Le conversazioni delle altre app, righe ripiegate del filo a schermo (#974).
