@@ -1796,7 +1796,7 @@
       }
     });
     return Promise.all([caricaLayout(), caricaDownloads(), caricaEditor(), caricaMazzi(), caricaChatPura(), caricaScacchissimi(), caricaImpostazioni(), caricaLavori(),
-      caricaAperte(true), caricaCornice(), Ascolto.carica()]).catch(() => {});
+      caricaAperte(true), caricaCornice(), Ascolto.carica(), global.SN_DASH_POSTA.carica()]).catch(() => {});
   }
 
   global.SN_DASH_CARTE = {
