@@ -188,8 +188,8 @@ async function eseguiAzioneFilo(action, {
   const perimetroDentro = dentroPerimetro && ing.dentroPerimetro && !fuoriCompito;
   const contati = ingressiContati(ing, decisione, { origine, dentroPerimetro: perimetroDentro });
   if (decisione.risposta === 'no') {
-    contaSe('confermaDecisa', type, contati, 'negata');
-    segnaNelCompito('no');
+    if (!soloConferma) contaSe('confermaDecisa', type, contati, 'negata');
+    if (!soloConferma) segnaNelCompito('no');
     const no = fraseNo(ing, decisione);
     return { executed: false, kept: false, no: true, error: no.perModello, output: { error: no.breve, rifiuto: true, no: true } };
   }
