@@ -63,7 +63,7 @@
       stato: x ? `${testo}\nTi propongo${quante}: ${x.testo}` : testo, lungo: true,
       hover: `Da ${[a.da.nome, `<${indirizzo}>`].filter(Boolean).join(' ')}\n«${a.oggetto || 'senza oggetto'}»${a.giorno ? `, ${a.giorno}` : ''}\n\n${testo}${x ? `\nTi propongo${quante}: ${x.testo}` : ''}`,
       principale: x ? { etichetta: 'Sì, fallo', forte: true, verbo: 'apply', fai: () => accetta(a, x) } : { ...apriMail, forte: true },
-      secondaria: x ? { etichetta: 'No, grazie', fai: fai('proposta', { id: a.id, proposta: x.id, si: false }) } : via,
+      secondaria: x ? { etichetta: 'No, grazie', verbo: 'remove', fai: fai('proposta', { id: a.id, proposta: x.id, si: false }) } : via,
       altreVoci: x ? [apriMail] : [],
       apri: apriMail.fai, togli: via.fai, etichettaTogli: 'Chiudi l’avviso',
       filo: `Da una mail di ${indirizzo}${a.giorno ? ` del ${a.giorno}` : ''}: ${testo}`, esterno: 'posta',
