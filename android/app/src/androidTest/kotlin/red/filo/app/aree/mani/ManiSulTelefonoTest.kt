@@ -1,17 +1,9 @@
 package red.filo.app.aree.mani
 
-import android.accessibilityservice.AccessibilityServiceInfo
-import android.app.Application
-import android.app.UiAutomation
-import android.content.ComponentName
 import android.graphics.Rect
-import android.os.ParcelFileDescriptor
 import android.os.SystemClock
-import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
