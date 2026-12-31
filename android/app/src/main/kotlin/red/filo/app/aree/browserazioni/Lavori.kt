@@ -5,7 +5,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import org.json.JSONObject
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.CosaNelFilo
