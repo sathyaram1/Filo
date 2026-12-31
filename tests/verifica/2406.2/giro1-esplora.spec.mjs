@@ -250,6 +250,7 @@ test('Vai alla scheda: seconda finestra, incognito, colonna e menu', async ({ ap
   await app.evaluate(({ BrowserWindow }, u) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs && x._filoIncognito)._filoTabs.openTab(u, { activate: true }); }, testServer.html(html('Cosa segreta')));
   const attiva = (nome) => app.evaluate(({ BrowserWindow }, n) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs).map((w) => ({ f: w.id, inc: !!w._filoIncognito, attiva: (w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId) || {}).title, fuoco: w.isFocused() })), nome);
   await page.waitForTimeout(3000);
+  const seconda = await app.evaluate(() => globalThis.__seconda);
   const casa = () => app.evaluate(({ BrowserWindow }, s) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito && x.id !== s && x._filoTabs.tabs.some((t) => t.title === 'Lezione di chimica'));
     w._filoTabs.activate(w._filoTabs.tabs.find((t) => t.view.webContents.getURL().startsWith('filo://newtab')).id); w.focus();
