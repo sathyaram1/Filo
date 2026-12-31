@@ -288,6 +288,38 @@ test('CLI: la risposta dell\'orchestratore allega da sola i suoi turni dopo l\'u
   } finally { srv.close(); togliCartella(dir); }
 });
 
+test('#1170.1 accensione fermata dal controllo iniziale: il comando che stampa manda costo e motivo, senza domanda', async () => {
+  const { srv, richieste, port } = await fintoServer(200, { ok: true });
+  const dir = cartellaTemporanea('filo-preflight-fermo-');
+  try {
+    const principale = join(dir, 'orch.jsonl');
+    writeFileSync(principale, `${JSON.stringify({ type: 'assistant', timestamp: '2026-10-07T09:00:00.000Z', sessionId: 'orch', message: { id: 'p1', model: 'claude-opus-5-5', usage: { input_tokens: 0, cache_creation_input_tokens: 30000, cache_read_input_tokens: 0, output_tokens: 10 }, content: [{ type: 'text', text: 'x' }] } })}\n`);
+    for (const [caso, configurazione, uscita, motivo] of [
+      ['routine spente', { fields: { enabled: { booleanValue: false } } }, 2, /^fermata al controllo iniziale: spente: /],
+      ['partenza guasta', null, 3, /^fermata al controllo iniziale: guasto \w+: /],
+    ]) {
+      const cfg = await fintoServer(configurazione ? 200 : 403, configurazione || 'no');
+      const p = await lancia([resolve(ROOT, 'scripts', 'dispatch.mjs'), '--preflight'], {
+        FILO_ROUTINE_CONFIG_URL: `http://127.0.0.1:${cfg.port}/config`, FILO_ROUTINES_ENABLED: '', FILO_NO_BEAT: '1',
+      });
+      cfg.srv.close();
+      assert.equal(p.status, uscita, `${caso}: ${p.stderr}`);
+      const comando = /^node "([^"]+routine-channel\.mjs)" chiusura "<parola-d-ordine>" "([^"$`\\]+)"$/m.exec(p.stdout + p.stderr);
+      assert.ok(comando, `${caso}: ${p.stdout}${p.stderr}`);
+      richieste.length = 0;
+      const r = await lancia([comando[1], 'chiusura', 'parola', comando[2]], { FILO_ROUTINE_API: `http://127.0.0.1:${port}`, FILO_TRANSCRIPT: principale });
+      assert.equal(r.status, 0, r.stderr);
+      assert.match(r.stdout, /OK: rapporto di chiusura registrato/);
+      assert.deepEqual(richieste.map((x) => x.body.op), ['report'], `${caso}: nessuna domanda`);
+      const rap = richieste[0].body.report;
+      assert.ok(rap.costUsd > 0, caso);
+      assert.equal(rap.turns, 1);
+      assert.equal(rap.listino, LISTINO);
+      assert.match(rap.notes[0], motivo);
+    }
+  } finally { srv.close(); togliCartella(dir); }
+});
+
 test('CLI: answer_too_big → exit 4 coi numeri stampati', async () => {
   const { srv, port } = await fintoServer(413, { ok: false, reason: 'answer_too_big', bytes: 50001, max: 32768 });
   try {
