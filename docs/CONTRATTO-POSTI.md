@@ -52,7 +52,9 @@ In `config/credits`, scritte dall'admin come oggi: `limiteSettimanaleUsd` (11), 
 `invitesMaxUses` (persone per link, 3), `moltiplicatore` (3), `margineFinitoUsd` (5, in più: sotto questo il credito
 conta come finito). Il giro a orario porta il limite alle chiavi; `walletApplicaManopole` (solo owner) lo fa subito.
 
-Solo owner, in più: `walletLimitePersonale { pseudonym, usd | null }`; `walletOverview` dà `config`,
+Solo owner, in più: `walletLimitePersonale { pseudonym, usd | null }` dà `{ ok, limiteUsd, applicato, tettoUsd?, comune? }`:
+`limiteUsd` è già quello che resta dopo il giro, `tettoUsd` c'è se i limiti insieme lo superano e sono abbassati, `comune
+{ prima, dopo }` se il limite di tutti è cambiato; `walletOverview` dà `config`,
 `limiteProposto`, `budgetSettimanaUsd`, `posti { attivi, totali, massimi, inAttesa }`, `limiti { sommaUsd, tettoUsd,
 fattore }` (sotto 1 i limiti delle chiavi, personali compresi, sono abbassati di tanto), `credito`, `freno`,
 `guardrail`, `users[]` (`pseudonym`, `entrata`, `limiteUsd`, `limitePersonaleUsd`, `usoSettimanaUsd`, `ultimoUsoAt`,
