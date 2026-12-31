@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import red.filo.app.comune.Copertura
+import red.filo.app.comune.contratti.Foto
 
 internal const val CHAT = "finta.chat"
 
