@@ -339,6 +339,11 @@ if (isMainModule) {
         console.error(`--feedback vuole un numero di feedback (1680, #1680 o 1680.2), non "${String(opz['--feedback']).slice(0, 30)}". Niente è stato toccato.`);
         process.exit(1);
       }
+      const ferma = (r) => {
+        (r.kind === 'off' ? console.log : console.error)(testoPreflightFermo(r));
+        process.exit(preflightExitCode(r));
+      };
+      const guasto = (message) => ferma({ ok: false, kind: 'transient', message });
       preflight().then((r) => {
         if (r.ok) {
           // GLI STRUMENTI SI FISSANO QUI, e qui soltanto: questo è l'unico
