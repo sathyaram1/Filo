@@ -65,7 +65,6 @@ class UsaLeAppSulTelefonoTest : ConLeMani() {
     fun lascia() {
         InstrumentationRegistry.getInstrumentation().runOnMainSync { compiti.ferma(); servizi.navigazione.allaBase() }
         shell("content delete --uri content://com.android.contacts/raw_contacts --where \"display_name='Zeno Finto'\"")
-        org.junit.Assert.fail(MISURA)
     }
 
     @Test
