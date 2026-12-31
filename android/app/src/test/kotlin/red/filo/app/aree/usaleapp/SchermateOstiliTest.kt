@@ -7,8 +7,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import red.filo.app.aree.mani.Grezzo
 import red.filo.app.aree.mani.Segno
 import red.filo.app.aree.mani.Stato
+import red.filo.app.aree.mani.Zona
 import red.filo.app.aree.mani.campo
 import red.filo.app.aree.mani.tasto
 import red.filo.app.aree.mani.testo
