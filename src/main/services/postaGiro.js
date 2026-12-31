@@ -161,7 +161,7 @@ async function avvisoDa(stato, voce, classi) {
   return { cosa: p.cosa, serve: p.serve, classe: p.classe, stato: 'attesa' };
 }
 
-async function leggiUna(m, oggetto) {
+async function leggiUna(m, oggetto, { vecchia = false } = {}) {
   const mail = { id: Archivio.idMail({ indirizzo: m.indirizzo || m.mittente, data: m.data, oggetto }), da: { indirizzo: m.indirizzo, nome: m.mittente }, data: M().dataGmail(m.data, _dip.adesso()), oggetto };
   if (await Archivio.conosce(mail.id)) return;
   const stato = await compito(m, oggetto);
