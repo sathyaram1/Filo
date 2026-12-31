@@ -156,6 +156,26 @@ test('risposta dell\'orchestratore: un rapporto che il server non prende si togl
   assert.equal(corpi.length, 1);
 });
 
+test('#1170.2 chiusura: un server che non conosce il listino riceve il rapporto senza, con la versione nelle note', async () => {
+  const { listino, ...resto } = { v: 3, listino: '2026-12-27', role: 'orchestrator', closing: true, turns: 3, notes: ['una nota'] };
+  const rap = { ...resto, listino };
+  const corpi = [];
+  const fetchImpl = async (u, init) => {
+    const c = JSON.parse(init.body);
+    corpi.push(c);
+    return 'listino' in c.report ? reply(400, { ok: false, reason: 'report_malformed', detail: 'campo listino sconosciuto' }) : reply(200, { ok: true });
+  };
+  const cred = { passphrase: 'p', id: 'c1' };
+  for (const manda of [() => canale.rispostaChiusura(cred, 'niente', { fetchImpl, ...piano }, rap), () => canale.soloRapportoChiusura(cred, rap, { fetchImpl, ...piano })]) {
+    corpi.length = 0;
+    const r = await manda();
+    assert.equal(r.esito, 'ok');
+    assert.match(r.avviso, /listino.*la versione è nelle note/);
+    assert.doesNotMatch(r.avviso, /SENZA rapporto/);
+    assert.deepEqual(corpi.map((c) => c.report), [rap, { ...resto, notes: ['una nota', 'listino 2026-12-27'] }]);
+  }
+});
+
 // ─── parsing dei sottocomandi ───────────────────────────────────────────────
 
 test('argomenti: parola d\'ordine per l\'orchestratore, --biglietto per il worker, mai tutti e due', () => {
