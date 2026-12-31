@@ -38,7 +38,7 @@ test('r1 un audio di un archivio con password si ascolta ancora quando l\'archiv
   await page.locator('.ct-password input').fill('giusta');
   await page.keyboard.press('Enter');
   const a = await aspettaFinestra(app, (w) => w.url().startsWith('filo://audio/'), 'l\'audio non si è aperto nel lettore');
-  await expect.poll(() => a.evaluate(() => document.getElementById('suono').currentTime), { timeout: 15_000 }).toBeGreaterThan(0.2);
+  await expect.poll(() => a.evaluate(() => document.getElementById('suono')?.currentTime || 0), { timeout: 15_000 }).toBeGreaterThan(0.2);
   await a.waitForTimeout(1500);
   expect(copieDi(nome)).toHaveLength(1);
   await chiudi(shell, 'filo://contenuto/');
