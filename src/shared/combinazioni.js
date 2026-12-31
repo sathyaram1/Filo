@@ -178,6 +178,8 @@
         clearTimeout(timer);
         if (p.rifiuto) { azzera(); rifiuta(p.rifiuto); return; }
         premuti.push(p.passo);
+        const no = rifiuto(id, premuti.join(' '), mappa(), esplicita, { aMeta: true });
+        if (no) { azzera(); rifiuta(no); return; }
         cambia(`${nomePassi(premuti, esplicita)} …`);
         if (premuti.length >= PASSI_MASSIMI) { chiudi(); return; }
         if (premuti.length > 1 || !LETTERA.test(premuti[0])) timer = setTimeout(chiudi, attesaMs);
