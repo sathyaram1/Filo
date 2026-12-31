@@ -78,17 +78,26 @@ function chiudiBloccati({ ipcRenderer, webFrame }) {
     } catch (_) {}
   };
   const giroDentro = (frame, doc, livello) => {
-    let copre = false;
     let nodes = [];
-    try { nodes = doc.querySelectorAll(ELEMENTI); } catch (_) {}
+    try { nodes = [...doc.querySelectorAll(ELEMENTI)].filter((n) => fermato(n) && !dentro.has(n)); } catch (_) {}
     for (const n of nodes) {
-      if (!fermato(n) || dentro.has(n)) continue;
-      try { copre = copre || area(n.getBoundingClientRect()) >= 0.5 * area(frame.getBoundingClientRect()); } catch (_) {}
       dentro.add(n);
       if (dentro.size > MAX_BLOCCATI) dentro.delete(dentro.values().next().value);
-      if (acceso) nascondiDentro(n, true);
     }
-    if (copre && vuoto(doc)) chiudi(frame);
+    if (nodes.length) globalThis.SN_A_STILE_FATTO(doc.defaultView, () => {
+      let daChiudere = false;
+      try {
+        // La misura del documento interno: quella del riquadro da fuori chiederebbe lo stile alla pagina che lo ospita.
+        const { innerWidth, innerHeight } = doc.defaultView;
+        daChiudere = nodes.some((n) => area(n.getBoundingClientRect()) >= 0.5 * innerWidth * innerHeight)
+          && vuoto(doc, (n) => dentro.has(n));
+      } catch (_) {}
+      // Fuori dalla risposta dell'osservatore: cambiare la pagina da dentro le darebbe un errore di giro a vuoto.
+      setTimeout(() => {
+        if (acceso) for (const n of nodes) nascondiDentro(n, true);
+        if (daChiudere) chiudi(frame);
+      }, 0);
+    });
     if (livello < 3) cercaDentro(doc, livello + 1);
   };
   const cercaDentro = (root, livello) => {
