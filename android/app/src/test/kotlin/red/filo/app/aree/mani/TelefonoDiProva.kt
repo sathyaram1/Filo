@@ -52,15 +52,30 @@ internal class TelefonoFinto(var davanti: String = CHAT, var schermata: Grezzo) 
 
     override fun fai(elemento: Grezzo, gesto: Gesto): Riuscita {
         fatti += "${gesto::class.simpleName} ${elemento.testo ?: elemento.id}"
-        return riuscita.also { alFare() }
+        return riuscita.also { alFare(); app?.fai(elemento, gesto) }
     }
 
-    override fun indietro() = fatti.add("Indietro")
+    override fun indietro() = fatti.add("Indietro").also { app?.indietro() }
     override fun apri(pacchetto: String): Boolean {
         fatti += "Apri $pacchetto"
         davanti = pacchetto
+        app?.apri(pacchetto)
         return true
     }
+
+    /** Un'app che risponde ai gesti: è lì che si guarda com'è andata. */
+    var app: AppCheRisponde? = null
+    val foto = mutableListOf<Pair<Zona?, List<Zona>>>()
+    override suspend fun fotografa(davanti: Davanti, dove: Zona?, coperte: List<Zona>): Foto? {
+        foto += dove to coperte
+        return Foto(byteArrayOf(1), 100, 100)
+    }
+}
+
+internal interface AppCheRisponde {
+    fun fai(elemento: Grezzo, gesto: Gesto)
+    fun indietro() {}
+    fun apri(pacchetto: String) {}
 }
 
 internal class InsegnaFinta(var siVede: Boolean = true) : Insegna {
