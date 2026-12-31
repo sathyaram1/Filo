@@ -135,6 +135,7 @@ internal class Compito(
     /** Da chiamare prima di ogni passo: finché è fermo aspetta qui. */
     private suspend fun cancello() {
         if (pausa == null) return
+        passiFatti()
         while (true) (pausa ?: break).await()
         lavora("Riprendo")
         if (pagina != null) ritrova()
