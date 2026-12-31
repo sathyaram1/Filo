@@ -943,11 +943,10 @@ test('una memoria tolta dall\'utente non torna dalla compattazione dello stesso 
       assert.ok(nascosta);
       if (perSempre) assert.ok(await M.forgetHiddenForever(nascosta));
       assert.equal((await M.getMemory()).PREFERENZE, '');
-      return Comp.compatta({ incognito: false, ora, tetti: tettiDi() });
+      return compattaEGiudica({ incognito: false, ora, tetti: tettiDi() });
     };
-    const r = await prova(false);
-    assert.equal(r.scritte, 0, 'la compattazione non la riscrive');
-    assert.equal((await M.getMemory()).PREFERENZE, '');
+    await prova(false);
+    assert.equal((await M.getMemory()).PREFERENZE, '', 'la compattazione non la riscrive');
     await prova(true);
     const [p] = await Comp.inAttesa();
     assert.deepEqual(await Comp.decidi(p.id, true), { ok: true, scritta: false }, '«Non l\'ho scritta: somiglia a una riga che avevi tolto»');
