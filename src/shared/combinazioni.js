@@ -164,7 +164,8 @@
 
   // Chi sceglie preme: dopo un tasto coi modificatori si aspetta un attimo se ne arriva un altro; una lettera da sola
   // aspetta la seconda. `cambia(testo)`: quello premuto finora. `fine(valore)`: la scelta. `rifiuta(r)`: si ricomincia.
-  function registratore({ cambia, fine, rifiuta, esplicita, attesaMs = ATTESA_SCELTA_MS } = {}) {
+  // `id` e `mappa()`: di chi è la combinazione e le altre, per dire subito quella già presa.
+  function registratore({ id, mappa, cambia, fine, rifiuta, esplicita, attesaMs = ATTESA_SCELTA_MS } = {}) {
     let premuti = [];
     let timer = null;
     const azzera = () => { clearTimeout(timer); timer = null; premuti = []; };
