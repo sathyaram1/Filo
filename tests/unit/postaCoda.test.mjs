@@ -121,6 +121,24 @@ test('crediti finiti: il giro si ferma col motivo, nessuna mail risulta fallita,
   assert.deepEqual(fatte, ['m1', 'm2', 'm3', 'm4']);
 });
 
+test('servizio giù: il giro si ferma senza consumare le mail; una che cade solo lei non blocca le altre', async () => {
+  let giu = true;
+  const coda = C.crea({
+    parallelo: 1,
+    attendi: subito,
+    esegui: async (m) => { if (giu || m.id === 'm1') throw Object.assign(new Error('il servizio non risponde'), { ferma: true, servizio: true }); },
+  });
+  coda.aggiungi(mails(3));
+  let s = await coda.finito();
+  assert.equal(s.fermata, 'il servizio non risponde');
+  assert.equal(s.fallite, 0);
+  giu = false;
+  coda.riparti();
+  s = await coda.finito();
+  assert.deepEqual([s.fermata, s.lette, s.fallite], ['', 2, 1]);
+  assert.deepEqual(s.nonLette.map((x) => x.id), ['m1']);
+});
+
 test('la stessa mail aggiunta di nuovo durante il giro non diventa un secondo compito', async () => {
   let chiamate = 0;
   const coda = C.crea({ attendi: subito, esegui: async () => { chiamate++; await tick(); } });
