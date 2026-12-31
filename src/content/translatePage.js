@@ -1112,6 +1112,7 @@
     scrittoAlTocco = false;
     clearTimeout(aperturaTimer);
     aperturaInSospeso = false;
+    aperturaFino = 0;
     apertaInUnRiquadro = false;
     revealedDirty = true;
     revealedAnswer = false;
