@@ -41,9 +41,7 @@ function programmaIntero(nome, { env = process.env } = {}) {
       if (unFile(p)) return p;
     }
   }
-  const sistema = DI_SISTEMA[n.toLowerCase()];
-  const radice = env.SystemRoot || env.windir;
-  return sistema && radice ? path.join(radice, ...sistema, n) : null;
+  return diSistema;
 }
 
 // Come lo cerca cmd, che prova anche gli script (PATHEXT). null se nel PATH non c'è, o se il primo trovato non si sa
