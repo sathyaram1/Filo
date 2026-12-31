@@ -313,8 +313,7 @@ async function apriUna(v0, nome, win, { programma, daFilo, confermato }) {
   // Ciò che l'elenco dichiara basta a dirlo prima di estrarre gigabyte per niente.
   if (!programma && s.voce.byte > require('../fileCodiceFormato').MAX_BYTE && nomeDaTesto(suo) && !FC().daSistemaInScheda(suo)) return editorGrande(suo, s.voce.byte);
   const Estrazione = require('./estrazione');
-  if (!programma) fs.mkdirSync(R.cartellaCopie(), { recursive: true, mode: 0o700 });
-  const no = await Estrazione.controlla(v, [s.voce], programma ? path.dirname(R.radice(v).percorso) : R.cartellaCopie(), { confermato, perAprire: true });
+  const no = await (programma ? Estrazione.controlla(v, [s.voce], path.dirname(R.radice(v).percorso), conti) : contiCopia(v, [s.voce], conti));
   if (no) return no;
   const chiedi = (nomeVero, eUno) => chiediPrima(v, nomeVero, { programma: eUno, daFilo, confermato });
   let dentro = false;
