@@ -37,8 +37,12 @@ function conReteChiusa(base) {
   return { ...base, FILO_PROVE_SENZA_RETE: '1', NODE_OPTIONS: `${opzioni} --require "${fileDiQui}"`.trim() };
 }
 
-/** Chiude la rete in questo processo. Una prova che sostituisce `fetch` mette il suo finto qui sopra. */
-function chiudiRete() {
+/**
+ * Chiude la rete in questo processo e nei node che lancerà. Una prova che sostituisce `fetch` mette il suo finto qui sopra.
+ * `figli` falso per Playwright: i figli sono Filo, che chiude i servizi da sé e va provato sui siti serviti dalla prova.
+ */
+function chiudiRete({ figli = true } = {}) {
+  if (figli) Object.assign(process.env, conReteChiusa(process.env));
   if (globalThis[CHIUSA]) return;
   globalThis[CHIUSA] = true;
   const proxy = proxyDi(process.env);
