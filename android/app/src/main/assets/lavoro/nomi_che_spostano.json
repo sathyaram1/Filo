@@ -1,0 +1,54 @@
+{
+  "spiegazione": "Come si chiama ciò che guarda o si sposta soltanto: in un lavoro che Filo fa da sé parte senza un sì. Un nome che non sta qui chiede. È uno solo per i siti (browserazioni/nella_pagina.js) e per le app (comune/lavoro/NomiCheSpostano.kt), e lo provano le prove di tutti e due. Sono pezzi di espressioni regolari, da confrontare con un nome minuscolo e senza accenti; <QUANTI> e simili stanno in «parti». «guarda»: come comincia. «intere»: il nome intero. «filtri»: tolgono solo ciò che si guarda. «avanti»: da sole non dicono cosa fanno, e passano se lì non sta per succedere niente («staPer»). «insieme»: il nome dice due cose. «misure»: date, ore, quantità, taglie.",
+  "parti": {
+    "QUANTI": "(person[ae]|ospit[ei]|adult[io]|bambin[io]|nott[ei]|post[io]|camer[ae]|quantita|guests?|people|adults?|nights?|children|rooms?|quantity)",
+    "DI_COSA": "(finestra|menu|avviso|banner|popup|dialog|window|modal)",
+    "MESI": "(gen(naio)?|feb(braio|ruary)?|mar(zo|ch)?|apr(ile?)?|mag(gio)?|giu(gno)?|lug(lio)?|ago(sto)?|set(tembre)?|ott(obre)?|nov(embre|ember)?|dic(embre)?|jan(uary)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|dec(ember)?)",
+    "SETTIMANA": "(lun(edi)?|mar(tedi)?|mer(coledi)?|gio(vedi)?|ven(erdi)?|sab(ato)?|dom(enica)?|mon(day)?|tue(s(day)?)?|wed(nesday)?|thu(r(s(day)?)?)?|fri(day)?|sat(urday)?|sun(day)?)",
+    "LIBERO": "(,? (non )?(disponibile|available|selezionat[oa]|selected|oggi|today))*"
+  },
+  "guarda": [
+    "vedi|mostra(mi)?|visualizza|guarda|leggi|scopri|cerca|trova|filtra|nascondi|espandi|riduci|comprimi|ingrandisci|carica (altr[aeio]|di piu)|(verifica|controlla) (la )?disponibilita|torna|indietro|scorri|ordina per|confronta|scarica|stampa",
+    "view|show|see|read|discover|search|find|filter|hide|expand|collapse|zoom|load more|check availability|(go )?back|sort by|compare|download|print|learn more"
+  ],
+  "intere": [
+    "menu|altr[oiae]|altre foto|dettagli|info|informazioni|filtri|mappa|lista|elenco|calendario|galleria|foto|video|apri|precedente|oggi|domani|stasera|home|salta|no|non ora|piu tardi|no,? grazie|modifica|(altre )?opzioni",
+    "more|less|details|filters|map|list|calendar|gallery|photos|videos|open|previous|today|tomorrow|skip|not now|later|no,? thanks|edit|dismiss|(more )?options",
+    "recensioni|descrizione|orari|contatti|reviews|description|opening hours|contacts",
+    "profilo|impostazioni|chat|messaggi|notifiche|aiuto|preferiti|cronologia|esplora|attivita|profile|settings|chats|messages|notifications|help|favorites|history|explore|activity",
+    "ricerca|risultati|categorie|offerte|biglietti|viaggi|treni|voli|partenze|arrivi|stazioni|results|categories|deals|tickets|trips|trains|flights|departures|arrivals|stations",
+    "(chiudi|close)( (la |il |l'|the |this )?<DI_COSA>( di dialogo)?)?",
+    "(apri|open|toggle) (il |la |i |l'|the )?(menu|mappa|filtri|calendario|dettagli|map|filters|calendar|details|navigation)( di navigazione| principale| menu| drawer)?",
+    "(vai (al |alla ))?(mese|giorno|settimana|anno|pagina|foto|immagine) (successiv[oa]|precedente|seguente|dopo|prima)|(go to )?(the )?(next|previous|prev) (month|day|week|year|page|photo|image|slide)",
+    "(vai a |vai alla |go to )?(pagina|page) \\d+",
+    "(aumenta|diminuisci|increase|decrease) (il |la |the )?((numero|number) (di |of ))?<QUANTI>",
+    "applica (i )?filtri( \\(?\\d+\\)?)?|apply filters( \\(?\\d+\\)?)?",
+    "colazione|brunch|pranzo|aperitivo|cena|mattin[ao]|pomeriggio|sera|breakfast|lunch|dinner|morning|afternoon|evening",
+    "dehors|terrazz[ao]|giardino|veranda|interno|esterno|all'(aperto|interno|esterno)|al (chiuso|coperto)|sala( interna| esterna| principale)?|indoors?|outdoors?|inside|outside|terrace|patio",
+    "(continua|entra|accedi) come ospite|continua senza (registrar(mi|si|ti)|accedere|accesso|(un )?account)|continue as (a )?guest|continue without (an )?(account|login|signing (in|up))",
+    "solo andata|andata e ritorno|one[- ]way|round[- ]trip",
+    "(i |le )?(piu|meno) (recenti|vecchi|vecchie|rilevanti|popolari|venduti|votati|economici|cari)|(prezzo )?(crescente|decrescente)|newest|oldest|most (recent|relevant|popular)",
+    "lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
+  ],
+  "filtri": [
+    "(rimuovi|togli|svuota|cancella|elimina|azzera|reimposta|remove|clear|reset)( tutt[ie]| all)?( i| il| la| gli| le| the)? ((filtr[oi]|filters?)( .{1,30})?|ricerca|selezione|search|selection)"
+  ],
+  "avanti": [
+    "avanti|continua|prosegui|procedi|successiv[ao]|ok|okay|ho capito|capito|applica|vai|next|continue|got it",
+    "(scegli|seleziona|select|choose)( (la |il |lo |l'|un |una |un'|i |le |the |a |an |your )?(data|date|giorn[oi]|day|or[ae]|orari[oo]?|time|turno|tavolo|table|seats?|taglia|size|colore|colou?r|file|lingua|language|paese|country|citta|city|negozio|store|sede|stazione|partenza|arrivo|destinazione|station|destination|<QUANTI>)( .*)?)?"
+  ],
+  "staPer": [
+    "verra|verranno|sara|saranno|vuoi|stai per|sei sicur[oa]|confermi|accett[io]|autorizz[io]|si rinnova|will be|do you want|you are about|you're about|are you sure|(you|i) agree|renews"
+  ],
+  "insieme": ["[&+]| (e|ed|and|und|et|y) |interess"],
+  "misure": [
+    "[×✕✖x‹›<>«»←→+−–-]",
+    "[\\d\\s.:/–+-]*\\d[\\d\\s.:/–+-]*",
+    "(ore |alle )?\\d{1,2}[:.]\\d{2}( ?(am|pm)| disponibile| \\d+ (posti|tavoli))?|(ore |alle )?\\d{1,2}( ?(am|pm))?|\\d+ (min(ut[io])?|minutes?|or[ae]|hours?)",
+    "(scegli |seleziona )?(<SETTIMANA>\\.?,? ?)?\\d{1,2}( <MESI>\\.?)?( \\d{4})?<LIBERO>",
+    "(choose |select )?(<SETTIMANA>\\.?,? ?)?<MESI> \\d{1,2}(st|nd|rd|th)?(,? \\d{4})?<LIBERO>",
+    "<MESI>( \\d{4})?",
+    "(eu |it )?(x{0,3}s|m|x{0,4}l)",
+    "\\d+\\+? <QUANTI>(,? \\d+\\+? <QUANTI>)*"
+  ]
+}
