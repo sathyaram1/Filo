@@ -115,6 +115,7 @@ internal class Lettura(val app: String, private val radice: Grezzo, private val 
     val dialogo: List<Letto>? = frasi.takeIf { piccola && premibili.any { regole.rinuncia(it.nome) || regole.rimanda(it.nome) } }?.ifEmpty { null }
     private val detto = dialogo?.joinToString(" ") { it.nome!! }
     val dialogoVietato = regole.vietato(detto)
+    val staPer = regole.staPer(detto)
     val verboDelDialogo: Verbo? = Verbo.CANCELLA.takeIf { dialogo.orEmpty().any { regole.disdice(it.nome) } } ?: regole.verbo(detto, etichetta = false)
 
     /** Dove si paga anche «Continua» paga. */
