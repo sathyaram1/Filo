@@ -108,6 +108,8 @@
   function invio() {
     if (!campo.value.trim()) return;
     api.manda('invio', { testo: campo.value, daFuori });
+    // Subito, senza aspettare il main: un secondo Invio battuto in fretta non deve trovare lo stesso testo.
+    scrivi('');
   }
   function esci() {
     const aveva = pieno();
