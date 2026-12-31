@@ -34,6 +34,7 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 | `segnalazioni` | chi manda a chi fa Filo una risposta segnalata: il menu della risposta mostra «Segnala» solo se c'è. Lo porta un'area sola |
 | `riquadro` | il riquadro chiesto a parole: la casa gli dà lo spazio che avanza a riga, app e barra, e se non basta non si disegna. Lo porta un'area sola |
 | `pagineGuidate` | le pagine web in cui Filo può agire da sé: le porta il browser, le usa chi ci lavora |
+| `appGuidate` | le altre app in cui Filo può agire da sé, coi sì e la striscia: le porta `mani`, le usa chi ci lavora. Nullo dove l'edizione o il telefono non lo permettono |
 | `sotto` | cosa sta sotto un messaggio nato da un lavoro dell'area («Ferma», una conferma), finché dura: si unisce a quello di `domande` |
 | `avvia` | lavoro lanciato quando parte l'app, senza aspettarlo |
 
