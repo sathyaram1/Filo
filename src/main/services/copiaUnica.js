@@ -68,7 +68,7 @@ const fra = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * «Copia immagine» fatta dal browser (il menu di riserva, dove il content script non c'è): non dice quando ha finito e
- * non mette l'indirizzo. Si aspetta che gli appunti cambino, poi si riscrivono con tutte le forme.
+ * non mette l'indirizzo. Si aspetta che gli appunti cambino, poi si riscrivono con tutte le forme. true se l'immagine c'è.
  */
 async function completaImmagine(copiaNativa, { src = '', alt = '', dentro = '' } = {}, win = null) {
   const G = require('./guardiaAppunti');
