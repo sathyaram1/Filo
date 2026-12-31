@@ -153,6 +153,7 @@ setInterval(() => {
 }, 1000);
 window.addEventListener('DOMContentLoaded', () => {
   dici();
-  try { new ResizeObserver(dici).observe(document.body); } catch (_) {}
+  try { new ResizeObserver(() => { cambiata = true; dici(); }).observe(document.body); } catch (_) {}
+  osservaCambi.observe(document.documentElement, { childList: true, subtree: true, attributes: true, characterData: true });
 });
-window.addEventListener('load', dici);
+window.addEventListener('load', () => { cambiata = true; dici(); });
