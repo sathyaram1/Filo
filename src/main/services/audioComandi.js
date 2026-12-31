@@ -211,6 +211,12 @@ async function fai(q, a) {
   if (q.elenca) return elenca(q, a);
   if (q.programma || q.idProgramma) return programma(q, a);
   let r = null;
+  if (q.volumeDi) {
+    await leggi(a);
+    const u = ultimo.audio.uscite.find((x) => x.attuale);
+    if (u && u.id === q.volumeDi) { const v = await computerIntero(q, a); if (!v.ok) return v; }
+    return fai({ cosa: q.cosa, uscita: q.uscita, idUscita: q.idUscita, microfono: q.microfono, idMicrofono: q.idMicrofono }, a);
+  }
   for (const ingresso of [false, true]) {
     if (!(ingresso ? q.microfono || q.idMicrofono : sposta(q))) continue;
     const s = await dispositivo(q, a, ingresso);
