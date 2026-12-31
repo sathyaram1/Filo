@@ -47,7 +47,7 @@ async function siPuo() {
   if (typeof _dip.chiama !== 'function' || !(await Schede.abilitata())) return null;
   const c = await config();
   const K = globalThis.SN_CONST;
-  return c.acceso && !K.whyCannotServe(c.settings, [K.ACTIONS.POSTA_GIRO]) ? c : null;
+  return c.acceso && !K.whyCannotServe(c.settings, [K.funzioneDelModello(c.settings, K.ACTIONS.POSTA_GIRO)]) ? c : null;
 }
 
 // ── Un compito per mail ─────────────────────────────────────────────────────
