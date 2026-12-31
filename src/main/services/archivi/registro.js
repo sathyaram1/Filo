@@ -185,5 +185,5 @@ function orfana(nome) {
 
 module.exports = {
   registra, voce, salva, catena, radice, urlDi, dimenticaAmbito, cartelleScelte, ricordaCartella, cartellaCopie, nuovaCopia, copiaUna,
-  cartellaDi, eCopia, originaleDi, eModificata, segnaModificata, togliProtette, orfana, protette, URL_PAGINA, CHIAVE,
+  cartellaDi, eCopia, origineDi, eModificata, segnaModificata, togliProtette, orfana, protette, URL_PAGINA, CHIAVE,
 };
