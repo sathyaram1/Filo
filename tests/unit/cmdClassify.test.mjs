@@ -2290,7 +2290,7 @@ test('#2986 — ogni 2 e ogni 3 dice perché, con una frase fissa', () => {
   const casi = [['frobnicate --all', 'non conosco questo programma'], ['ls > x.txt', 'scrive in un file'], ['rm x', 'cancella dei file senza cestino'],
     ['gci | sort', 'unisce più comandi e uno non è una lettura'], ['curl -o x http://a', 'salva su disco quello che scarica'],
     ['cp -rf a b', "ha un'opzione che forza o cancella"], ['mkdir a', 'crea, copia, sposta o comprime dei file'],
-    ['git push', 'cambia i file o la storia di questa cartella git'], ['echo ${HOME}', 'ha un ${…}, che può leggere un file o una variabile']];
+    ['git push', 'cambia i file o la storia di questa cartella git'], ['echo ${x:-y}', 'ha un ${…}, che può leggere un file o una variabile']];
   for (const [cmd, motivo] of casi) assert.equal(C.classifyDetail(cmd, SHELL_2986.bash).motivo, motivo, cmd);
   // Tutti i comandi scritti in queste prove, in ogni shell: nessun 2 o 3 resta senza motivo.
   const sorgente = readFileSync(fileURLToPath(import.meta.url), 'utf8');
