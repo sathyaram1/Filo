@@ -108,7 +108,7 @@
       let ricordata = false;
       for (const id of ids()) {
         let r = null;
-        try { r = await send({ type: MSG.FILO_MEMORY_RESTORE, id, lezione, ...(Array.isArray(fonti) ? { fonti } : {}), da: 'chat' }); } catch (_) { r = null; }
+        try { r = await send({ type: MSG.FILO_MEMORY_RESTORE, id, lezione, da: 'chat' }); } catch (_) { r = null; }
         if (!r || !r.ok) { ok = false; break; }
         if (r.ricordata) ricordata = true;
       }
