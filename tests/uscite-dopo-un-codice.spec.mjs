@@ -96,6 +96,36 @@ test('il codice letto finisce nel file e si ritrova, il modello non lo vede mai,
   }
 });
 
+test('il link di verifica di una mail letta da Gmail si apre dopo il sì, e il modello non vede il codice', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  const verifica = `${testServer.html('<!doctype html><title>verifica</title><h1>Verificato</h1>')}?codice=${CODICE}`;
+  const messaggio = {
+    id: 'm1', da: 'Example', indirizzo: 'no-reply@example.com', oggetto: 'Conferma il tuo indirizzo', nuovo: true, data: 'ven 3 ott 2026, 10:12', breve: '3 ott',
+    testo: `Il tuo codice di verifica è ${CODICE}. Non condividerlo con nessuno. Oppure apri ${verifica} per confermare.`,
+  };
+  await app.evaluate((_e, o) => { process.env.FILO_GMAIL_ORIGIN = o; }, testServer.origin);
+  const gmail = await openTab(testServer.html(paginaGmail({ posta: [messaggio] })));
+  await expect(gmail).toHaveTitle(/Gmail/);
+  await shell.evaluate(async () => {
+    const s = await window.filoShell.tabs.snapshot();
+    await window.filoShell.tabs.activate(s.tabs.find((t) => t.url.startsWith('filo://newtab')).id);
+  });
+  const page = await home(app);
+  await prepara(app);
+  try {
+    await modelloFinto(app, [
+      { toolCalls: [chiama('p1', 'posta', { azione: 'leggi', parole: 'Conferma' })] },
+      { toolCalls: [chiama('p2', 'scheda', { azione: 'apri', url: verifica.replace(CODICE, POSTO) })] },
+      { text: 'Aperto.' },
+    ]);
+    await chiedi(page, 'apri il link di verifica nella mail di Example');
+    await diciSi(page, async () => (await schede(app)).includes(verifica));
+    expect(JSON.stringify(await chiamateAlModello(app))).not.toContain(CODICE);
+  } finally {
+    await ripristina(app);
+  }
+});
+
 test('il link scritto accanto al codice si apre intero; cambiato, no', async ({ app, testServer }) => {
   test.setTimeout(90_000);
   const verifica = `${testServer.html('<!doctype html><title>verifica</title><h1>Verificato</h1>')}?codice=${CODICE}`;
