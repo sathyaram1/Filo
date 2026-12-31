@@ -129,6 +129,9 @@
 
   async function run(ctx, a, consents) {
     if (!a || ctx.stopped) return;
+    // Un clic con una pausa guarda prima se il pulsante si vede.
+    if (a.type === 'slide' || (a.type === 'click' && a.noTimeout !== true)) await styled({ displayFilter: true });
+    else await styled(a);
     switch (a.type) {
       case 'list':
         for (const x of asList(a.actions)) await run(ctx, x, consents);
