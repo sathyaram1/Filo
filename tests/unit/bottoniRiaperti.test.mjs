@@ -276,7 +276,7 @@ test('sentinella: il no al bottone e il no al pannello si scrivono da una strada
   assert.match(noAlBottone, /scriviIlNo\(a, chat,/, 'il no al bottone');
   assert.match(corpo('pannelloSenzaEsito'), /if \(no\) \{ scriviIlNo\(a, chat,/, 'il no al pannello');
   assert.equal((src.match(/_rifiutata = true/g) || []).length, 1, 'il no si segna in un posto solo');
-  assert.equal((src.match(/proposta: primaRigaConferma\(a\)/g) || []).length, 1, 'un no o un guasto si archivia in un posto solo');
+  assert.equal((src.match(/proposta: a\._rigaChiesta \|\| primaRigaConferma\(a\)/g) || []).length, 1, 'un no o un guasto si archivia in un posto solo');
   for (const passo of ['archiviaAzione(', 'rigaDellaRisposta(', 'proseguiQuandoLibero(']) {
     assert.ok(!noAlBottone.includes(passo) && !corpo('pannelloSenzaEsito').includes(passo), `${passo} sta solo in chiudiLaDomanda`);
     assert.ok(corpo('chiudiLaDomanda').includes(passo));
