@@ -204,9 +204,20 @@
     const parziale = K.costoParziale(c);
     const costo = K.costoTesto(K.costoTotale(c), parziale);
     if (costo) sotto.append(span('', costo, parziale ? 'Solo le chiamate che dichiarano un costo' : 'La somma delle chiamate'));
+    else if (c.fermo) sotto.append(span('', '—', 'Quanto è costato non si sa'));
+    const fermo = K.fermoTesto(c);
+    if (fermo) {
+      const intero = [fermo.motivo, c.fermo.atMs ? quando(c.fermo.atMs) : '', 'Finché è fermo non spende'].filter(Boolean).join('\n');
+      sotto.append(span('mg-cp-guasto', fermo.riga, intero));
+      const errore = stato.erroreSblocco.get(c.id);
+      if (errore) sotto.append(span('mg-cp-guasto', `Non sbloccato: ${errore}`));
+      li.append(sopra, sotto, azioni(c, aperta));
+      if (aperta) li.append(dettaglio(c));
+      return li;
+    }
     sotto.append(span('', riassunto(c)));
     li.append(sopra, sotto);
-    if (aperta) li.append(dettaglio(c), azioni(c));
+    if (aperta) li.append(dettaglio(c), azioni(c, true));
     return li;
   }
 
