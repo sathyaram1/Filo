@@ -914,7 +914,7 @@ export function emit(bucket, ctx) {
   const serial = ambito.scope && ambito.scope !== 'pieno'
     ? perimetroNote(ambito.scope, ctx && ctx.perimetro, { scartato, mancante, baseVecchia, invariato, server: parteServer })
     : serialAwarenessNote(bucket.role, ctx && ctx.history, ctx && ctx.historyDropped);
-  const base = readRoleInstructions(bucket.role, { scope: ambito.scope, caso: bucket.role === 'halt' ? bucket.kind : pieno && pieno.case });
+  const base = readRoleInstructions(bucket.role, { scope: ambito.scope, caso: bucket.role === 'halt' ? bucket.kind : pieno && pieno.case, ripresa: !!(pieno && pieno.ripresa) });
   const server = ctx && ctx.lavoroServer
     ? [testoLavoroServer({ clone: cartellaCloneServer(), seServe: ctx.lavoroServer.seServe === true }).trim(),
       testoServerPronto(bucket.serverPronto, { canale: resolve(TOOLS_ROOT, 'scripts', 'routine-channel.mjs') })].filter(Boolean).join('\n\n')
