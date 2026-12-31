@@ -458,6 +458,58 @@ test('dopo il sì Filo non clicca se la pagina è cambiata: un importo diverso, 
   }
 });
 
+test('#3783 il sì a un pulsante vale per quella scritta: se diventa un\'altra non parte e Filo dice cosa c\'era e cosa c\'è; uguale, parte', async ({ app }) => {
+  test.setTimeout(60_000);
+  const s = await serverDelleProve();
+  try {
+    await home(app);
+    const url = `${s.base}/invia`;
+    await aperta(app, url);
+    const premi = (confirmed) => esegui(app, { type: 'CLICCA', url, elemento: 1 }, confirmed ? { confirmed: true } : {});
+    expect((await premi(false)).describe).toMatch(/^Inviare/);
+    await nellaScheda(app, '/invia', 'document.getElementById("b").textContent = "Elimina tutto"');
+    const altro = await premi(true);
+    expect([altro.executed, altro.output.cambiata]).toEqual([false, true]);
+    expect(altro.output.errore).toMatch(/c'era «Invia \(3\)», adesso c'è «Elimina tutto»/);
+    expect(postArrivati(s)).toEqual([]);
+
+    // Un interruttore fuori da un modulo Filo non sa cosa accende: chiede, e col sì a quello mostrato si accende.
+    const casella = { type: 'SCRIVI_NELLA_PAGINA', url, elemento: 2, testo: 'sì' };
+    expect((await esegui(app, casella)).describe).toContain('Non so cosa cambia questa scelta');
+    expect((await esegui(app, casella, { confirmed: true })).output.valore).toBe('scelta');
+
+    await nellaScheda(app, '/invia', 'document.getElementById("b").textContent = "Invia (3)"');
+    expect((await premi(false)).needsConfirm).toBeTruthy();
+    await nellaScheda(app, '/invia', 'document.getElementById("b").textContent = "Invia (4)"');
+    expect((await premi(true)).executed, 'un contatore che scorre non è un altro pulsante').toBe(true);
+    await expect.poll(() => postArrivati(s).length).toBe(1);
+  } finally {
+    s.chiudi();
+  }
+});
+
+test('#3783 Filo chiude ancora i banner che copre la pagina, anche con «Consenti tutti» e «OK», ma non invia moduli', async ({ app }) => {
+  test.setTimeout(60_000);
+  const s = await serverDelleProve();
+  try {
+    await home(app);
+    const url = `${s.base}/banner`;
+    await aperta(app, url);
+    const sgombra = () => app.evaluate(async (_e, u) => {
+      const rq = process.mainModule.require;
+      const M = rq(rq('node:path').join(process.cwd(), 'src/main/services/motorePagina.js'));
+      const { BrowserWindow } = rq('electron');
+      const t = BrowserWindow.getAllWindows().flatMap((w) => w._filoTabs?.tabs || []).find((x) => { try { return x.view.webContents.getURL() === u; } catch (_) { return false; } });
+      return (await M.sgombra(t.view.webContents)).cliccati;
+    }, url);
+    expect((await sgombra()).sort()).toEqual(['Consenti tutti', 'OK']);
+    expect(await nellaScheda(app, '/banner', 'document.querySelectorAll("[role=dialog]").length'), 'resta solo il riquadro che invia').toBe(1);
+    expect(postArrivati(s)).toEqual([]);
+  } finally {
+    s.chiudi();
+  }
+});
+
 test('dopo un acquisto confermato lo scontrino dice che il venditore è già usato', async ({ app }) => {
   test.setTimeout(60_000);
   const s = await serverDelleProve();
