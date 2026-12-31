@@ -223,7 +223,9 @@ test('6. la sonda vera trova un hook di scrittura, e quella delle letture no', {
     assert.equal(T.gitLanciaScrivendoIn(join(altro, 'dentro')), 'si', 'anche da una sottocartella');
     assert.equal(T.gitLanciaScrivendoIn(join(base, 'non-c-e')), 'ignoto');
     // Il costo con la sonda vera; che il main la dia davvero lo prova terminale-costi.spec.mjs.
-    const p = { cwd: altro, home: base, win: process.platform === 'win32', shell: 'sh', gitLancia: T.gitLanciaIn, gitLanciaScrivendo: T.gitLanciaScrivendoIn, fidati: [] };
+    const win = process.platform === 'win32';
+    // Come perimetroLettura: senza `maiuscole` su Windows «c:» e «C:» sono due posti, e il progetto arrivato non si ritrova.
+    const p = { cwd: altro, home: base, win, maiuscole: win || process.platform === 'darwin', shell: 'sh', gitLancia: T.gitLanciaIn, gitLanciaScrivendo: T.gitLanciaScrivendoIn, fidati: [] };
     costa(4, 'git commit -m prova', { ...p, arrivati: [{ percorso: altro, autore: 'github.com/tizio', cartella: true }] });
     costa(2, 'git commit -m prova', { ...p, arrivati: [] });
   } finally {
