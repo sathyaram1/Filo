@@ -23,6 +23,7 @@ internal data class Tasto(
     val impronta: String = "",
     /** Password, codici, carte: lo scrive solo l'utente. */
     val riservato: Boolean = false,
+    /** Solo del web: un «javascript:» aperto da Filo girerebbe nella pagina che c'è in quel momento, anche di un altro sito. */
     val link: String = "",
     /** Un campo in cui si sceglie invece di scrivere. */
     val scelta: Boolean = false,
