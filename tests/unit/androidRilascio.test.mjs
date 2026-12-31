@@ -203,8 +203,8 @@ describe('la release Android', () => {
 
 /**
  * Un Android in memoria: tiene l'app, la sua firma e i suoi dati. `file`: percorso → { versione, firma, siApre, vecchia }.
- * `davanti`: cosa si vede quando Filo ha una versione pronta, dalla riga alla conferma. `reteViva`: per quante letture la rete
- * resta accesa dopo che la si è spenta; `posti`: quante volte Filo, aperto con la rete, ne ha chiesto uno vero.
+ * `davanti`: cosa si vede quando Filo ha una versione pronta, dalla riga alla conferma. `letture`: cosa dice la rete
+ * a ogni lettura dopo che la si è spenta (1 accesa, 0 spenta), poi resta spenta; `posti`: quante volte Filo, aperto con la rete, ne ha chiesto uno vero.
  */
 function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false, accettaTutto = false, senzaConferma = false, senzaNota = false, reteViva = 3 } = {}) {
   let app = null; let tolta = null; let utente = 10000; let pronta = null; let davanti = 'casa';
