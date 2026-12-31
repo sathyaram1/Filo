@@ -733,9 +733,13 @@ async function preparaSpostaIcona(action) {
 }
 
 // Il livello di un annullo è quello del cambio che rimette: lo legge il main dal registro, sempre,
-// sopra qualunque valore arrivato con l'azione.
-async function preparaAnnullaCambio(action) {
-  const bersaglio = await Registro.livelloDi(idDelCambio(action));
+// sopra qualunque valore arrivato con l'azione. «L'ultimo» si cerca una volta sola: al sì vale il cambio che la domanda ha
+// nominato, anche se intanto ne è arrivato un altro (#3783).
+async function preparaAnnullaCambio(action, { sender, confirmed, perEsecuzione }) {
+  const nominato = String((confirmed && (bersagliMostrati(sender, action) || {}).idCambio) || '') || idDelCambio(action);
+  const bersaglio = await Registro.livelloDi(nominato);
+  if (confirmed && !nominato && bersaglio) perEsecuzione.richiedi = 'Rifaccio la domanda: quella di prima non diceva quale cambio avrei rimesso com\'era.';
+  action._idCambio = nominato || (bersaglio ? bersaglio.id : '');
   action._livelloCambio = bersaglio ? bersaglio.livello : 1;
   action._fraseCambio = bersaglio ? bersaglio.frase : '';
   action._fraseCambioParti = bersaglio && bersaglio.parti ? bersaglio.parti : null;
