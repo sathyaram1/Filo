@@ -176,7 +176,7 @@
   // /bin/sh su Debian e Ubuntu è dash, che non conosce `$'…'`: lì `\'` chiude la stringa e il resto diventa
   // altri argomenti. Dove sh può essere dash si misurano tutte e due le letture (#1511).
   function forseDash(c) {
-    return shellPosix(c) && !c.win && c.shell !== 'bash';
+    return shellPosix(c) && !c.win && c.shell !== 'bash' && c.shell !== 'zsh';
   }
   // Senza un `\'` le due letture hanno gli stessi confini, e quella di dash è un nome con `$` e backslash letterali.
   const APICE_CHE_DASH_CHIUDE = /\$'(?:[^'\\]|\\[^'])*\\'/;
