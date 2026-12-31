@@ -65,8 +65,9 @@ internal class ComeAndata(private val passi: List<PassoInApp>) {
     private val incerti = passi.filter { it.pesante && it.esito == EsitoDelGesto.NON_RIUSCITO }
     private val rifiutati = passi.filter { it.esito == EsitoDelGesto.RIFIUTATO }
 
-    /** Scritto dopo l'ultima cosa che pesa: è ancora lì. */
-    private val aMeta = passi.takeLastWhile { !it.pesante || it.cosa.startsWith(SCRITTO) }.any { it.cosa.startsWith(SCRITTO) && it.esito == EsitoDelGesto.FATTO }
+    /** Scritto dopo l'ultima cosa che pesa: è ancora lì. Arrivato in fondo, un tocco dopo lo ha già usato (una ricerca fatta). */
+    private fun aMeta(fermato: Boolean) = passi.takeLastWhile { (!it.pesante || it.cosa.startsWith(SCRITTO)) && (fermato || !it.cosa.startsWith(TOCCATO)) }
+        .any { it.cosa.startsWith(SCRITTO) && it.esito == EsitoDelGesto.FATTO }
 
     val frasi get() = (pesanti + incerti).map { it.detto() }
 
