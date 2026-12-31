@@ -51,6 +51,8 @@ function normalizza(q, { booleano, vero, nomeValido, passoVolume }) {
     out.muto = b;
   }
   if (out.livello != null) delete out.passo;
+  // L'annullo di «sul televisore al 30%»: il volume da rimettere è di quell'uscita, non di quella a cui si torna.
+  if (sposta(out) && regola(out) && testo(q.volumeDi)) out.volumeDi = testo(q.volumeDi);
   if (!regola(out) && !sposta(out) && !out.microfono && !out.idMicrofono) {
     return { errore: 'niente da cambiare: passa livello, verso, muto, uscita, microfono o elenca' };
   }
