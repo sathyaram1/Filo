@@ -119,6 +119,7 @@ test.beforeAll(async () => {
         limitiChiesti.push(body.data);
         limitePersonale = body.data.usd;
         const lim = limitePersonale == null ? configDoc.limiteSettimanaleUsd : limitePersonale;
+        if (rispostaLimite) return json(res, 200, { result: rispostaLimite });
         return json(res, 200, { result: { ok: true, limiteUsd: lim, applicato: true } });
       }
       if (url === '/walletUserDetail') {
