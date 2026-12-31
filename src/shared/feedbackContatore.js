@@ -144,5 +144,5 @@
     return value;
   }
 
-  global.SN_FEEDBACK_CONTATORE = { nextSeq, maxSeq, maxSeqProvato, maxSeqVero, ensureSeqCounter, VUOTO_MAX };
+  global.SN_FEEDBACK_CONTATORE = { maxSeq, maxSeqProvato, maxSeqVero, ensureSeqCounter, VUOTO_MAX };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
