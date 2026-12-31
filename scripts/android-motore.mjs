@@ -12,7 +12,7 @@ export function motorePerAndroid() {
   const richiedi = createRequire(join(RADICE, 'package.json'));
   for (const f of ['guardianoStatico', 'etichetteSegrete', 'campiSegreti']) richiedi(`./src/shared/${f}.js`);
   const { SN_GUARDIANO_STATICO: G, SN_CAMPI_SEGRETI: C } = globalThis;
-  const regole = ['agirePagina', 'ricercaCampo', 'campoAccesso', 'campoTesto', 'destinatari'].map((f) => readFileSync(join(RADICE, `src/shared/${f}.js`), 'utf8'));
+  const regole = ['agirePagina', 'ricercaCampo', 'campoAccesso', 'campoCredenziali', 'campoTesto', 'destinatari'].map((f) => readFileSync(join(RADICE, `src/shared/${f}.js`), 'utf8'));
   return [
     '// Nato da scripts/android-motore.mjs: si cambia il motore del PC e si rilancia quello.',
     ...regole,
