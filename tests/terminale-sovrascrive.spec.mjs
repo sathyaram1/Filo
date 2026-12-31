@@ -66,7 +66,8 @@ test('scritto a mano: la copia sopra un file che c\'è già chiede, quella su un
 test('proposto da Filo: sovrascrivere chiede col suo rischio, la copia su un file nuovo con un OK semplice', async ({ app, openTab }) => {
   const { dir, nuovo, vecchio } = dueFile();
   await openTab('filo://newtab/');
-  const esegui = (comando, opzioni = {}) => app.evaluate((_e, [a, o]) => globalThis.SN_EXECUTE_FILO_ACTION(a, o), [{ type: 'ESEGUI_COMANDO', comando }, opzioni]);
+  const esegui = (comando, opzioni = {}) => app.evaluate((_e, [a, o]) => globalThis.SN_EXECUTE_FILO_ACTION(a, o),
+    [{ type: 'ESEGUI_COMANDO', comando, ...(opzioni.confirmed ? { _cwd: '~' } : {}) }, opzioni]);
 
   const sopra = await esegui(copia(nuovo, vecchio));
   expect(sopra.executed, 'senza un sì non parte').toBe(false);
