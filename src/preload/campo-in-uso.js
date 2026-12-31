@@ -2,6 +2,8 @@
 // sulla fila delle schede resta alla pagina. Uno per riquadro; al main va solo un sì o un no, mai cosa c'è scritto.
 'use strict';
 
+if (!globalThis.SN_CAMPO_TESTO) require('../shared/campoTesto.js');
+
 const NON_SCRIVE = new Set(['button', 'checkbox', 'color', 'file', 'hidden', 'image', 'radio', 'range', 'reset', 'submit']);
 
 function ascolta(win, ipcRenderer, { diFilo = false } = {}) {
