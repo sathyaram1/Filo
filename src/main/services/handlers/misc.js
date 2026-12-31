@@ -477,6 +477,20 @@ module.exports = function register(on, ctx) {
     return require('../../immagineTrascinata').scarica(url, sender, { perUnSito });
   });
 
+  // `downloadURL` non dice da dove si arriva né il nome che la pagina dà al file: il clic sì, e certi siti danno il file
+  // solo così. Il nome vale come per il clic, solo da una pagina della stessa origine del file.
+  const comeIlClic = (sender, url, msg) => {
+    const P = require('../perContoDellaScheda');
+    const pagina = P.paginaDi(sender);
+    const politiche = [P.politicaDocumento(sender.wc.id, pagina), ...politicheDi(msg)];
+    let stessa = false;
+    try { stessa = new URL(pagina).origin === new URL(url).origin; } catch (_) {}
+    require('../primoClicDelFile').chiedi(sender.wc.session, url, {
+      nome: stessa && typeof msg.nome === 'string' ? msg.nome.slice(0, 1000) : '',
+      referer: (verso) => P.refererDiUnClic(pagina, verso, politiche),
+    });
+  };
+
   // "Salva file" su un link a un file (#410.2). A differenza di
   // DOWNLOAD_IMAGE/MEDIA (byte scaricati a mano nel main), qui facciamo partire
   // il download NATIVO della scheda: webContents.downloadURL emette
