@@ -214,6 +214,7 @@
       altrove: { documentiCercate: 'cartelleCercate', fidatiMittenti: 'mittentiFidati', fidatiSiti: 'sitiFidati' },
       fuori: {
         fidatiMittenteNuovo: 'aggiunge un indirizzo ai mittenti fidati, che non stanno nelle impostazioni: dalla chat è posta(fidati_di)',
+        postaFiltro: 'cerca fra le mail lette mostrate nella pagina: non salva niente',
         fidatiSitoNuovo: 'aggiunge un sito ai siti fidati, che non stanno nelle impostazioni: dalla chat è posta(fidati_di)',
         doppioToccoNuova: 'la lettera di una nuova assegnazione: si salva con «Aggiungi» insieme a dove porta, in doppioTocco.lettere',
         doppioToccoDove: 'dove porta la nuova lettera: si salva con «Aggiungi» insieme alla lettera, in doppioTocco.lettere',
