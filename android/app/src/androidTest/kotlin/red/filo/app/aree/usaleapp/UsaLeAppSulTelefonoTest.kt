@@ -95,7 +95,7 @@ class UsaLeAppSulTelefonoTest : ConLeMani() {
         assertTrue(fine.testo, "L'app mostra «Mandato: arrivo alle 9»" in fine.testo)
         finche("Filo è tornato davanti") { dita.rootInActiveWindow?.packageName == app.packageName }
         apri("chat")
-        Log.i("UsaLeAppProva", "chat: $tempo ms")
+        Log.i(DIARIO,"chat: $tempo ms")
     }
 
     @Test
@@ -115,7 +115,7 @@ class UsaLeAppSulTelefonoTest : ConLeMani() {
         }
         val tempo = fai(OROLOGIO, "un timer di 5 secondi", *Array(12) { passo })
         assertTrue(fine.testo, "Ho toccato «Start»" in fine.testo && "L'app mostra «Pause»" in fine.testo)
-        Log.i("UsaLeAppProva", "orologio: $tempo ms")
+        Log.i(DIARIO,"orologio: $tempo ms")
     }
 
     @Test
@@ -134,6 +134,6 @@ class UsaLeAppSulTelefonoTest : ConLeMani() {
         }
         val tempo = fai(RUBRICA, "salva il contatto Zeno Finto", *Array(12) { passo })
         assertTrue("${fine.testo} | ${shell("content query --uri content://com.android.contacts/contacts --projection display_name")}", "Zeno Finto" in shell("content query --uri content://com.android.contacts/contacts --projection display_name"))
-        Log.i("UsaLeAppProva", "rubrica: $tempo ms")
+        Log.i(DIARIO,"rubrica: $tempo ms")
     }
 }
