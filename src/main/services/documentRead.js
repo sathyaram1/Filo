@@ -531,7 +531,7 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
       if (firma !== 'PK') return { ...base, error: 'office_failed', detail: 'il documento è danneggiato o protetto da password' };
       return { ...base, ok: true, empty: true, text: '' };
     }
-    return { ...base, ok: true, ...capText(t, da) };
+    return { ...base, ok: true, parziale: !!r.parziale, ...capText(t, da) };
   }
 
   let buf;
