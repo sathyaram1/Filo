@@ -174,7 +174,7 @@ class Giro1Test {
         val app = Chiacchiera()
         val t = TelefonoConLeApp(app, battute = listOf(tocca("Anna Verdi"), compila("Messaggio" to lungo, poi = "Invia"), finisce("", "parola parola")))
         t.chiede("scrivi ad Anna Verdi su Chiacchiera: $lungo", "app" to "Chiacchiera")
-        println("LUNGO chieste=${t.conferme.size} mandati=${app.mandati.size} fine=${t.fine.testo.take(300)}")
+        println("LUNGO chieste=${t.conferme.size} mandati=${app.mandati.size} stato=${t.motore.stato.value.toString().take(300)} richieste=${t.modello.richieste.size} sotto=${t.sotto?.testo?.take(300)} filo=${t.filo.cose.map { it.toString().take(300) }}")
         assertEquals(1, app.mandati.size)
     }
 
