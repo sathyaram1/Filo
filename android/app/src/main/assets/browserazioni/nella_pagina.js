@@ -173,8 +173,11 @@ function guarda(rif, testo) {
   // Chi guarda legge ciò che c'è scritto, non il nome dato a chi non vede: se sono diversi contano tutti e due.
   const visto = tr.campo ? '' : nomeVisto(el).slice(0, 300);
   const nome = !visto || R.norma(tr.testo).includes(R.norma(visto)) ? tr.testo : tr.testo && !R.norma(visto).includes(R.norma(tr.testo)) ? `${visto} (${tr.testo})` : visto;
+  const nomeDetto = R.norma(tr.testo);
   tr.testo = nome;
-  if (R.PREZZO_TESTO.test(nome)) tr.prezzi.unshift(R.PREZZO_TESTO.exec(nome)[0]);
+  // Dal testo com'è a schermo: a capo comincia un'altra cosa.
+  const prezzo = tr.campo ? null : R.PREZZO_TESTO.exec(String(el.innerText || el.value || ''));
+  if (prezzo) tr.prezzi.unshift(prezzo[0]);
   const p = motore({ op: 'riassunto', rif });
   const valori = tr.campo ? [] : p.valori;
   const lunghi = document.querySelector('textarea, [contenteditable]') && valori.some((v) => v.valore.length > 40 || /\s\S+\s/.test(v.valore));
