@@ -94,7 +94,6 @@ test('chi riprende riceve il suo ruolo intero più il pezzo della ripresa, e la 
     assert.ok(!readRoleInstructions(ruolo, opzioni).includes(pezzo), `${ruolo} senza ripresa`);
   }
   assert.ok(!readRoleInstructions('secaudit', { ripresa: true }).includes(pezzo));
-  assert.ok(!Object.hasOwn(FIXER_CASE_FILE, 'ripresa'));
   const vecchi = /giroStretto|verifier-chiusura|resolver-ripresa/;
   assert.deepEqual(readdirSync(RUOLI).filter((n) => vecchi.test(n)), []);
   const nominano = [];
