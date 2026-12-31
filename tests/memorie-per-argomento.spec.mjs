@@ -53,6 +53,7 @@ async function configura(app) {
     globalThis.SN_PROVIDERS.completeWithFallback = rispondi;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = rispondi;
   });
+  await guardianoPassa(app);
 }
 const giri = (app, g) => app.evaluate((_e, x) => { globalThis.__m_giri = x; }, g);
 const chiama = (id, args) => ({ id, name: 'memoria', arguments: JSON.stringify(args) });
