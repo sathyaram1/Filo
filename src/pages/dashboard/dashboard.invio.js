@@ -78,6 +78,11 @@ function composizione(text, parti = {}) {
   return self.SN_COMPOSIZIONE_CHAT.nuova({ text: t, scritto: t, ...parti });
 }
 function bollaUtente(c) {
+  if (c.dallaPagina) {
+    const b = Pagine.bollaDallaPagina(makeBubble({ role: 'user', text: '' }), c.scritto);
+    composizioni.set(b, c);
+    return b;
+  }
   const userBubble = makeBubble({ role: 'user', text: c.text });
   if (c.schede && c.schede.length) {
     window.SN_SCHEDE_IN_CHAT.nellaBolla(userBubble, testoSenzaRiferimenti(c.text), c.schede, azioniGettone);
