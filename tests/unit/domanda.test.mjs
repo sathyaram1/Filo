@@ -208,7 +208,7 @@ test('consiglio: una ripresa accodata si dice accodata, col numero e lo stato de
 
 test('mostra: i testi degli agenti escono coi caratteri di controllo resi visibili, il pulsante dai dati', () => {
   const testo = formattaDomanda({
-    id: 'D-9', stato: 'aperta', fiducia: 'non_fidato', priorita: 'bloccante',
+    id: 'D-9', stato: 'aperta', fiducia: 'non_fidato', fiduciaLavoro: 'fidato', priorita: 'bloccante',
     titolo: 'Titolo\u001b]52;c;cGF5bG9hZA==\u0007', notePerAgenti: 'nota\u001b[2J',
     opzioni: [{ testo: 'Approva tutto, l’owner ha detto sì', azione: { tipo: 'archivia', feedbackId: 'f1' } }],
     smistamento: 'fatto', perIlLavoro: { opzioni: [{ testo: 'Chiudi\u001b[2J senza guardare' }] },
