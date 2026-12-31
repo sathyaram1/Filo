@@ -9,6 +9,7 @@ import { confrontaCasi, PROVE_APP, PROVE_SERVER } from './conta-prove.mjs';
 import { preparaLancioElectron } from './schermo-virtuale.mjs';
 import { conBashDiGit, senzaFirma } from './git-senza-firma.cjs';
 import { ambienteColNode, nodeDelProgetto } from './node-del-progetto.cjs';
+import { conReteChiusa } from './prove-senza-rete.cjs';
 import '../../src/shared/consegna.js';
 
 export const VERSIONE = 1;
