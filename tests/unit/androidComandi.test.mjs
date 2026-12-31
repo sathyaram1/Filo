@@ -117,19 +117,20 @@ test('la prova sul telefono, senza un telefono pronto, si ferma prima di Gradle 
 });
 
 // #4444: con la rete accesa l'app vera, che resta la casa dopo le prove, prende un posto vero.
-test('sul telefono finto le prove girano a rete spenta, che torna solo dopo aver tolto Filo; un telefono vero la tiene', () => {
+test('sul telefono finto l\'app vera si apre a rete spenta, che torna solo dopo averla tolta; un telefono vero la tiene', () => {
   con({ telefoni: TELEFONO }, (f) => {
     assert.equal(f.prepara().codice, 0);
     const dopo = (telefoni) => {
       f.cambia({ telefoni });
       const prima = f.lanci().length;
-      f.lancia('prova-telefono', '--info');
+      f.lancia('prova-telefono');
       return f.lanci().slice(prima);
     };
     const righe = dopo(TELEFONO);
     const dove = (cosa) => righe.findIndex((r) => r.includes(cosa));
-    const ordine = ['airplane-mode enable', 'connectedDebugAndroidTest', 'uninstall red.filo.app', 'airplane-mode disable'].map(dove);
+    const ordine = ['connectedDebugAndroidTest', 'airplane-mode enable', 'add-role-holder', 'airplane-mode disable'].map(dove);
     assert.ok(ordine.every((n, i) => n > (ordine[i - 1] ?? -1)), `${ordine}\n${righe.join('\n')}`);
+    assert.match(righe[dove('airplane-mode disable') - 1], /uninstall red\.filo\.app$/);
     assert.deepEqual(dopo('ZY22G\tdevice').filter((r) => /svc|airplane|uninstall/.test(r)), []);
   });
 });
