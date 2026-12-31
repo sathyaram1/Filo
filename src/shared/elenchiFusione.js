@@ -5,7 +5,8 @@
 (function (global) {
   'use strict';
 
-  // Le parti di messages.js (#2497): i tipi nuovi entrano lì.
+  // Le parti di messages.js (#2497): i tipi nuovi entrano lì. In .gitattributes non ci sono, il controllo di sicurezza
+  // ferma chi lo tocca: le uniscono il server e finish:check, nel rebase restano un conflitto di git.
   const PARTI_MESSAGGI = ['comuni', 'schede', 'siti', 'scaricamenti', 'documenti', 'chat', 'filo', 'wallet', 'giochi', 'feedback', 'gestione', 'redteam']
     .map((nome) => `src/shared/messages/${nome}.js`);
   const FILE = Object.freeze(['src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js', ...PARTI_MESSAGGI, 'PATTERNS.md', 'PATTERNS-SICUREZZA.md']);
