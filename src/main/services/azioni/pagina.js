@@ -54,13 +54,6 @@ async function schedaPerAgire(action, { sender, schedeViste }) {
   return { tab, tm: gestore, wc, url };
 }
 
-const chiaveMostrata = (wc, rif) => `${wc.id}|${rif}`;
-function ricordaMostrato(wc, rif, giudizio) {
-  const ora = Date.now();
-  for (const [k, v] of mostrati) if (ora - v.at > MOSTRATI_TTL_MS) mostrati.delete(k);
-  mostrati.set(chiaveMostrata(wc, rif), { ...giudizio, at: ora });
-}
-
 async function impostazioniAcquisti() {
   let s = {};
   try { s = (await Storage.getSettings()).acquistiPagina || {}; } catch (_) {}
