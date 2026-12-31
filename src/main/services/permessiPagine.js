@@ -473,6 +473,17 @@ function clicPrimaDelDisegno(wc) {
   return Boolean(t && (wc._filoSenzaRicevuta || Date.now() - t < RICEVUTA_MS));
 }
 
+// Il solo gesto avuto da questo documento è caduto su di lui ancora vuoto: per il motore è un'attivazione, per Filo no.
+function soloSulVuoto(wc) {
+  return Boolean(wc && wc._filoClicSulVuoto);
+}
+
+// Ciò che il motore concede al gesto e Filo nega. Lo schermo pieno negato qui resterebbe in sospeso, e la pagina non lo
+// avrebbe più nemmeno col clic vero: dopo un clic sul vuoto passa, e la scheda lo spegne (tabs/eventi.js).
+function gestoCheNonVale(wc, permission) {
+  return SOLO_COL_GESTO.has(permission) && (attivazioneDiFilo(wc) || (permission !== 'fullscreen' && soloSulVuoto(wc)));
+}
+
 function delDocumentoInVista(wc, frame) {
   try {
     if (frame && frame.detached) return false;
