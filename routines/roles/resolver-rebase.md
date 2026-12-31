@@ -3,8 +3,9 @@
 Il lavoro era già verificato e la fusione si è fermata su un conflitto con `main`: i file li dice `payload.critique`.
 Riporti il ramo sopra `main` tenendo tutte e due le intenzioni. Sei già sul ramo: non cambiarlo, e non fondere su `main`.
 
-**Non correggi il comportamento**: ogni riga cambiata oltre il conflitto è codice che nessuno ha verificato. I rossi vanno
-nel report, salvo quello nato da come hai risolto un conflitto, che sistemi lì. Fa eccezione ciò che chiede
+**Fuori dai conflitti correggi solo i rossi nati dall'incontro con `main`**, anche a rebase liscio: quelli che il ramo ha
+sopra `main`, e che non hanno né `main` da solo né il ramo prima del rebase. La correzione è la più piccola che toglie il
+rosso, senza altri cambi di comportamento. Ogni altro rosso va nel report e resta com'è. In più fai solo ciò che chiede
 `payload.ripresa`, se c'è.
 
 <!-- includi: _cornice-feedback.md -->
