@@ -44,7 +44,10 @@ async function stubAgents(app) {
     globalThis.__chatPrompts = [];
     const reply = (messages) => {
       const all = JSON.stringify(messages || []);
-      if (all.includes('Sei il guardiano di Filo')) return JSON.stringify({ esito: 'passa', motivo: '' });
+      if (all.includes('Sei il guardiano di Filo')) {
+        globalThis.__guardiano = [...(globalThis.__guardiano || []), all];
+        return JSON.stringify({ esito: 'passa', motivo: '' });
+      }
       if (all.includes('analizzare l')) return 'NESSUNA';
       if (all.includes('preparare la dashboard')) return JSON.stringify({ message: 'Buongiorno.', suggestions: [] });
       // Il correttore rilegge anche il campo della home: un testo incollato lo sveglia prima dell'invio.
