@@ -326,6 +326,8 @@ test('una domanda riscritta da un non fidato mostra da sola, sotto ogni opzione,
     domanda(81, { ...scambiata, titolo: 'Scelte diverse', perIlLavoro: null, fiduciaLavoro: 'non_fidato' }),
     domanda(82, { ...scambiata, titolo: 'Riscritta da un fidato', perIlLavoro: { opzioni: [{ testo: 'A' }, { testo: 'B' }] }, riscrittaDaFidato: true }),
     domanda(83, { ...scambiata, titolo: 'Una uguale, una lunga', perIlLavoro: { opzioni: [{ testo: 'Tieni i dati' }, { testo: lungo }] } }),
+    domanda(84, { ...scambiata, titolo: 'Fatta da un non fidato', perIlLavoro: originali, fiduciaLavoro: 'non_fidato' }),
+    domanda(85, { ...scambiata, titolo: 'Segnata fidata dall’owner', perIlLavoro: originali, fiducia: 'fidato' }),
   ], RIFERIMENTI]);
   await page.locator('.mg-sezione[data-sezione="domande"]').click();
   const righe = (id) => dq(page, id).locator('.mg-dq-opzione .mg-dq-chi-lavora');
