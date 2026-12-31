@@ -96,6 +96,12 @@ if (process.argv.includes('--filo-suppress-autoplay')) {
   } catch (_) { /* il blocco non deve MAI impedire il caricamento della pagina */ }
 }
 
+// #3491 — la scheda di un file video la veste il lettore di Filo (loadScripts): fino ad allora il video aspetta.
+const DOCUMENTO_VIDEO = !IS_SUBFRAME && /^video\//i.test(document.contentType || '');
+if (DOCUMENTO_VIDEO) try {
+  globalThis.__snVideoInAttesa = require('./video-in-attesa.js')(document, { fermo: process.argv.includes('--filo-suppress-autoplay') });
+} catch (e) { console.error('[Filo CS] video in attesa', e); }
+
 // Va registrato prima degli script di pagina: certi siti fermano il contextmenu in capture,
 // e a parità di fase vince chi si è registrato prima.
 let contextMenuHandler = null;
@@ -1248,6 +1254,22 @@ function loadScripts() {
   try { require(path.join(CONTENT_DIR, 'menuIcons.js')); } catch (e) { console.error('[Filo CS] menuIcons', e); }
   try { require(path.join(CONTENT_DIR, 'combinazioni.js')); } catch (e) { console.error('[Filo CS] combinazioni', e); }
   try { require(path.join(CONTENT_DIR, 'rigaARiposo.js')); } catch (e) { console.error('[Filo CS] rigaARiposo', e); }
+  // #3491 — PRIMA di content.js: il Ctrl+Z del lettore annulla l'ultimo comando, poi tocca a «torna indietro».
+  if (DOCUMENTO_VIDEO) try {
+    require(path.join(SHARED_DIR, 'lettoreVideo.js'));
+    require(path.join(SHARED_DIR, 'pannelliApp.js'));
+    require(path.join(SHARED_DIR, 'colonnaStrumenti.js'));
+    require(path.join(CONTENT_DIR, 'lettoreFotogrammi.js'));
+    require(path.join(CONTENT_DIR, 'lettorePannelli.js'));
+    require(path.join(CONTENT_DIR, 'lettoreBarra.js'));
+    require(path.join(CONTENT_DIR, 'lettoreUscite.js'));
+    require(path.join(CONTENT_DIR, 'lettoreVideo.js'));
+  } catch (e) { console.error('[Filo CS] lettore video', e); globalThis.__snVideoInAttesa?.lascia(true); }
+  // Il sito ha risposto con un errore, o non ha risposto: se l'indirizzo era quello di un video, lo dice Filo.
+  if ((PAGE_ONLY && !DOCUMENTO_VIDEO && performance.getEntriesByType('navigation')[0]?.responseStatus >= 400) || location.href.startsWith('filo://error/')) try {
+    require(path.join(CONTENT_DIR, 'lettorePannelli.js'));
+    require(path.join(CONTENT_DIR, 'lettoreAssente.js'));
+  } catch (e) { console.error('[Filo CS] lettoreAssente', e); }
   try { require(path.join(CONTENT_DIR, 'content.js')); } catch (e) { console.error('[Filo CS] content', e); }
 }
 

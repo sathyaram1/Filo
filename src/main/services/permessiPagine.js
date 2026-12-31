@@ -485,6 +485,15 @@ function gestiDellaPaginaNuova(wc, { ereditato = false } = {}) {
   if (!ereditato) wc._filoGestoAlle = 0;
   wc._filoGestoFinestraAlle = 0; wc._filoMenuAperto = null;
   wc._filoGestoUiAlle = 0; wc._filoGestoSuFiloAlle = 0; wc._filoScorciatoiaAlle = 0; wc._filoPaginaDal = Date.now();
+  wc._filoVestitaDal = 0;
+}
+
+// Filo ha coperto la pagina arrivata col suo lettore video (#3491): da qui un clic è per lui anche prima della ricevuta, e
+// alla pagina non dà niente. Senza, «Salva» premuto appena aperto un video non sarebbe un gesto di nessuno.
+function vestitaDiFilo(wc) { if (wc) wc._filoVestitaDal = Date.now(); }
+function inputSulVestito(wc) {
+  const dal = wc._filoVestitaDal || 0;
+  return dal ? Math.max(0, ...(wc._filoInputSospesi || []).map((s) => s.alle).filter((t) => t > dal)) : 0;
 }
 
 function gestoRecente(wc) {
@@ -645,7 +654,7 @@ function gestoDiFilo(wc, { perFilo = true, alle = Date.now() } = {}) {
 const SEGNO_DOPO_L_INPUT_MS = 2000;
 function segnoDiFilo(wc) {
   if (!wc) return false;
-  const visto = Math.max(wc._filoGestoVeroAlle || 0, (wc._filoMenuAperto && wc._filoMenuAperto.alle) || 0);
+  const visto = Math.max(wc._filoGestoVeroAlle || 0, (wc._filoMenuAperto && wc._filoMenuAperto.alle) || 0, inputSulVestito(wc));
   const vero = Boolean(visto > (wc._filoPaginaDal || 0) && Date.now() - visto < SEGNO_DOPO_L_INPUT_MS);
   const gia = wc._filoGestoAlle || 0;
   gestoDiFilo(wc, { perFilo: vero, alle: Math.max(visto, gia) });
@@ -1507,7 +1516,7 @@ function siDato(ses, url, parte, wc = null) {
 module.exports = {
   installa, negaTutto, rispondi, scaricamentoSenzaGesto, chiScarica, navigazioneDiFilo, passaScheda, PERMESSI_DA_CHAT, chiediScaricamenti, sitoDegliScaricamenti, SCARICAMENTI_FINESTRA_MS, seguiGesti, segniDi, gestoRecente, gestoPerUnAvviso, gestoEntro, gestoPer, gestoDellUtente, gestoPerFilo, GESTO_FILO_MS, tastoGiu, navigazioneDaGesto, scelteDi, dimentica, dimenticaSessione, nomeDaMostrare, statoNotifiche, siDato,
   carica, scelteRicordate, togliScelta, righeRicordate, togliPerChat, classifica, gestoDellaPagina, gestoSullaScheda, schermoVecchio, gestoPerUnaFinestra, gestoPerLaNavigazione, clicDiFilo, delClicDiFilo, attivazioneDiFilo, ereditaGesto,
-  SOLO_COL_GESTO, gestoDiFilo, segnoDiFilo, gestoSulloStrato, gestoNelloStrato, gestoSuFilo, aperturaScelta, azioneDellApertura, perUnaFinestra, aperturaDichiarata, gestoSu, sceltaDallUtente, chiediScrittura,
+  SOLO_COL_GESTO, vestitaDiFilo, gestoDiFilo, segnoDiFilo, gestoSulloStrato, gestoNelloStrato, gestoSuFilo, aperturaScelta, azioneDellApertura, perUnaFinestra, aperturaDichiarata, gestoSu, sceltaDallUtente, chiediScrittura,
   chiediApp, parteFile, comeLaPagina, riquadroDiAltri, sitoDaMostrare,
   TIPI, SECONDO_L_ACCESSO, INNOCUI, NON_DISPONIBILI, GESTO_MS, TASTI_SENZA_GESTO, tastoPerLaPagina, inputDellUtente,_inAttesa: inAttesa,
   _usaDisco: (d) => { disco = () => d; },

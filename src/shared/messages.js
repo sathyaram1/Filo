@@ -605,6 +605,12 @@
     // mia ({ si }: nessun'altra scheda ha aperto lo stesso file dopo; se no scrivere è rifiutato con motivo 'altrove').
     FOTO_FILE: 'foto_file',
     FOTO_FINISCI: 'foto_finisci',                   // spinta: la scheda si chiude, la foto finisca di scrivere la sua copia
+    // Il lettore dei file video (#3491): il video è quello della scheda che chiede, il messaggio non ne porta l'indirizzo.
+    LETTORE_VIDEO: 'lettore_video',                 // { op, … } → { ok, … } (handlers/lettoreVideo.js)
+    LETTORE_VIDEO_COMANDO: 'lettore_video_comando', // main → la scheda del video: { id, comando }; risponde con op «esito»
+    LETTORE_VIDEO_VAI: 'lettore_video_vai',         // solo pagine di Filo: { t } → il video della finestra ci va; senza t → { ok, durata } del video davanti
+    LETTORE_VIDEO_APRI: 'lettore_video_apri',       // { url, t } dal tasto destro su un video di una pagina → { ok }; con `prova` → { ok, si }: il sito lo dà anche da solo?
+    LETTORE_VIDEO_APRI_FILE: 'lettore_video_apri_file', // solo pagine di Filo: { percorsi } lasciati sulla home → { ok }
     SFONDO_HOME_IMPOSTA: 'sfondo_home_imposta',     // solo pagine di Filo (#2649): { dataUrl } o { voce } (un'immagine che Filo mostra già: src e chi è) → { ok, rif } | { ok, superata } | { ok: false, frase }
     SFONDO_CAROSELLO: 'sfondo_carosello',           // solo pagine di Filo (#3498): { fai: aggiungi|togli|spegni, voce, src } → { ok, immagini, ogni, inMoto } | { ok: false, frase }
     SFONDO_A_PAROLE: 'sfondo_a_parole',             // solo pagine di Filo (#3498): { testo } o { azione } confermata → { ok, immagini, avviso } | { conferma, azione } | { ok: false, frase, immagini }

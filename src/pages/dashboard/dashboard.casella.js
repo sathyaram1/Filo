@@ -251,8 +251,9 @@ function aggiungiRiferimento(v) {
   const r = self.SN_RIFERIMENTI_CHAT.forma(v);
   if (!r) return false;
   const carta = v && typeof v.carta === 'string' ? v.carta.slice(0, 200) : '';
-  // La stessa carta lasciata due volte resta una: è la stessa cosa.
-  if (!riferimenti.some((x) => (carta && x.carta === carta) || (x.titolo === r.titolo && x.testo === r.testo))) riferimenti.push({ ...r, carta });
+  // La stessa carta lasciata due volte resta una, com'è adesso: è la stessa cosa.
+  const gia = riferimenti.findIndex((x) => (carta && x.carta === carta) || (x.titolo === r.titolo && x.testo === r.testo));
+  if (gia < 0) riferimenti.push({ ...r, carta }); else riferimenti[gia] = { ...r, carta };
   renderImagePreviews();
   inputEl.focus();
   return true;

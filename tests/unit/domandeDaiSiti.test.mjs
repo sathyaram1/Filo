@@ -250,9 +250,20 @@ test('il segno di un clic sull\'interfaccia di Filo vale come gesto solo dopo un
   assert.equal(P.segnoDiFilo(clic), true, 'il clic vero sull\'interfaccia di Filo vale');
   assert.equal(P.gestoPerFilo(clic), true);
 
+  // #3491 — il clic prima della ricevuta aspetta di sapere di chi è: sul lettore video di Filo è di Filo, su un sito no.
+  const appenaAperta = (vestita) => {
+    const wc = nuova();
+    Object.assign(wc, { _filoSenzaRicevuta: true, _filoInputSospesi: [] });
+    if (vestita) { P.vestitaDiFilo(wc); wc._filoVestitaDal -= 5; }
+    wc.emetti('input-event', {}, { type: 'mouseDown', button: 'left' });
+    return P.segnoDiFilo(wc);
+  };
+  assert.equal(appenaAperta(true), true, 'un clic sulle icone del lettore appena aperto vale');
+  assert.equal(appenaAperta(false), false, 'lo stesso clic su un sito no');
+
   const destro = nuova();
   destro.emetti('context-menu', {}, { frame: { frameTreeNodeId: 9, origin: 'https://altro.example' } });
-  assert.equal(P.segnoDiFilo(destro), true, 'il tasto destro in un riquadro d\'altra origine vale');
+  assert.equal(P.segnoDiFilo(destro), true,'il tasto destro in un riquadro d\'altra origine vale');
 
   const vecchio = nuova();
   vecchio.emetti('input-event', {}, { type: 'mouseDown', button: 'left' });

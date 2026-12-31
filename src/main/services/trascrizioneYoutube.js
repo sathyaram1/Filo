@@ -2,6 +2,8 @@
 // (#1977), presa appena la pagina del video è pronta. Non trascrive l'audio e non legge i video di altri siti.
 // Prove: tests/unit/trascrizioneYoutube.test.mjs e tests/trascrizione-youtube.spec.mjs.
 
+require('../../shared/lettoreVideo.js');
+
 // Un video di tre ore (~30.000 parole, coi tempi ~200.000 caratteri) sta intero; oltre si tengono testa e coda.
 const TETTO_CARATTERI = 300000;
 const TEMPO_RICHIESTA_MS = 15000;
@@ -141,13 +143,7 @@ function segmentiDaPannello(j) {
   return out;
 }
 
-function tempo(ms) {
-  const s = Math.max(0, Math.floor(Number(ms) / 1000) || 0);
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const ss = String(s % 60).padStart(2, '0');
-  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
-}
+const tempo = (ms) => globalThis.SN_LETTORE_VIDEO.tempo(Math.max(0, Number(ms) || 0) / 1000);
 
 // Una riga ogni venti secondi circa, col suo tempo: i segmenti di YouTube durano un paio di secondi, e un tempo
 // per ognuno raddoppierebbe la lunghezza senza dire niente in più.

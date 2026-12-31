@@ -16,9 +16,11 @@
   //                      scritta?() → testo al posto dell'icona, riquadro?(host) → { fuoco?, chiudi?, aggiorna? } } }.
   // Con `riquadro` il clic lo apre e lo richiude. `apriMenu(x, y, voci, nodo)`: il menu della pagina, se ha voci che sono
   // valori da scegliere; allora `destro` può dare le voci nella forma di quel menu.
-  function crea({ app, colonna, fianco = document.createElement('div'), strumenti, suFianco = () => {}, apriMenu = null }) {
+  // Per chi sta in un'ombra chiusa sopra un sito (il lettore video): `radice` è l'ombra, `memoria` { stato, mossa(op) → stato }
+  // parla col main al posto suo, `vale(e)` scarta i gesti finti, `vesti(bottone, id)` aggiunge i segni della pagina.
+  function crea({ app, colonna, fianco = document.createElement('div'), strumenti, suFianco = () => {}, apriMenu = null, radice = document, memoria = null, vale = () => true, vesti = () => {} }) {
     const P = global.SN_PANNELLI_APP;
-    let stato = P.normalizza(app, null);
+    let stato = P.normalizza(app, memoria && memoria.stato);
     let aperto = '';
     let vivo = null;
     let piu = false;
@@ -38,9 +40,10 @@
     const fuori = () => P.catalogo(app).elementi.map((e) => e.id).filter((id) => pronto(id) && !stato.elementi.includes(id));
 
     async function mossa(op) {
-      const r = await manda({ type: M().PANNELLO_APP_MODIFICA, app, ...op });
+      const r = memoria ? { ok: true, stato: await memoria.mossa(op) } : await manda({ type: M().PANNELLO_APP_MODIFICA, app, ...op });
       if (r && r.ok && r.stato) { stato = P.normalizza(app, r.stato); disegna(true); }
     }
+    function apriPiu(si) { if (piu === !!si) return; piu = !!si; disegna(); }
 
     // ── il riquadro a fianco ────────────────────────────────────────────────
     function chiudi() {
@@ -108,6 +111,7 @@
       const scritta = !conNome && s.scritta ? s.scritta() : '';
       if (scritta) { const t = document.createElement('span'); t.className = 'cs-scritta'; t.textContent = scritta; b.appendChild(t); } else b.innerHTML = icona(typeof s.icona === 'function' ? s.icona() : s.icona, 20);
       if (conNome) { const n = document.createElement('span'); n.className = 'cs-nome'; n.textContent = nomeDi(id); b.appendChild(n); }
+      vesti(b, id);
       return b;
     }
 
@@ -121,7 +125,7 @@
       if (!forza && firma === disegnato) return;
       if (tira && tira.via) return;
       disegnato = firma;
-      const conFuoco = colonna.contains(document.activeElement) ? document.activeElement.dataset.elemento || '+' : '';
+      const conFuoco = colonna.contains(radice.activeElement) ? radice.activeElement.dataset.elemento || '+' : '';
       colonna.textContent = '';
       for (const id of dentro) colonna.appendChild(tasto(id, false));
       const altri = document.createElement('button');
@@ -132,7 +136,8 @@
       altri.setAttribute('aria-label', 'Altri strumenti');
       altri.setAttribute('aria-expanded', String(piu));
       altri.hidden = !resto.length;
-      altri.addEventListener('click', () => { piu = !piu; disegna(); });
+      altri.addEventListener('click', (e) => { if (vale(e)) apriPiu(!piu); });
+      vesti(altri, '');
       colonna.appendChild(altri);
       if (piu && resto.length) {
         const lista = document.createElement('div');
@@ -150,12 +155,14 @@
     }
 
     // ── tasto destro ────────────────────────────────────────────────────────
+    // La voce che sposta: lo strumento sotto il puntatore, o fuori da ognuno (`id` vuoto) la colonna intera.
+    function delPosto(id) {
+      if (!id) return ['Rimetti gli strumenti di partenza', () => mossa({ op: 'rimetti' })];
+      return stato.elementi.includes(id) ? ['Metti nel «+»', () => mossa({ op: 'togli', id })] : ['Aggiungi alla colonna', () => mossa({ op: 'posa', id })];
+    }
     function menu(e, id, nodo) {
-      const s = strumenti[id];
-      const dentro = stato.elementi.includes(id);
-      const voci = [...((s.destro && s.destro()) || [])];
-      if (dentro) voci.push(['Metti nel «+»', () => mossa({ op: 'togli', id })]);
-      else voci.push(['Aggiungi alla colonna', () => mossa({ op: 'posa', id })]);
+      const s = strumenti[id] || {};
+      const voci = [...((s.destro && s.destro()) || []), delPosto(id)];
       const pronte = voci.map((v) => (Array.isArray(v) ? { label: v[0], verbo: v[2], onClick: () => { try { v[1](); } catch (_) {} } } : v));
       const I = global.SN_MENU_ICONS;
       if (apriMenu) apriMenu(e.clientX, e.clientY, pronte, nodo);
@@ -165,7 +172,7 @@
       e.preventDefault();
       e.stopPropagation();
       const b = e.target.closest('[data-elemento]');
-      if (b) menu(e, b.dataset.elemento, b);
+      menu(e, b ? b.dataset.elemento : '', b || colonna);
     });
 
     // ── clic e trascinamento ────────────────────────────────────────────────
@@ -177,13 +184,15 @@
       tira = null;
     }
     const sotto = (x, y) => {
-      const el = document.elementFromPoint(x, y);
+      const el = radice.elementFromPoint(x, y);
       if (!el || !colonna.contains(el) || el.closest('.cs-altri')) return { fuori: !el || !colonna.contains(el) };
+      const nelPiu = el.closest('.cs-piu');
+      if (nelPiu) return { fuori: true, nodo: nelPiu };
       const b = el.closest('[data-elemento]');
       return { su: b ? b.dataset.elemento : '', nodo: b };
     };
     colonna.addEventListener('pointerdown', (e) => {
-      const b = e.button === 0 && e.target.closest('[data-elemento]');
+      const b = e.button === 0 && vale(e) && e.target.closest('[data-elemento]');
       if (!b) return;
       tira = { id: b.dataset.elemento, x: e.clientX, y: e.clientY, via: false, nodo: b };
       try { colonna.setPointerCapture(e.pointerId); } catch (_) {}
@@ -195,8 +204,8 @@
         tira.via = true;
         tira.ombra = document.createElement('div');
         tira.ombra.className = 'cs-ombra';
-        tira.ombra.innerHTML = tira.nodo.querySelector('svg, .cs-scritta').outerHTML;
-        document.body.appendChild(tira.ombra);
+        tira.ombra.appendChild(tira.nodo.querySelector('svg, .cs-scritta').cloneNode(true));
+        (radice === document ? document.body : colonna.parentNode).appendChild(tira.ombra);
         colonna.classList.add('cs-trascina');
       }
       tira.ombra.style.transform = `translate(${e.clientX - 18}px, ${e.clientY - 18}px)`;
@@ -219,17 +228,17 @@
     colonna.addEventListener('pointercancel', lascia);
     // Il clic del mouse passa dal pointerup; Invio e spazio arrivano come clic senza puntatore.
     colonna.addEventListener('click', (e) => {
-      const b = e.detail === 0 && e.target.closest('[data-elemento]');
+      const b = e.detail === 0 && vale(e) && e.target.closest('[data-elemento]');
       if (b) usa(b.dataset.elemento);
     });
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (tira) { lascia(); disegna(true); } else if (piu) { piu = false; disegna(); } else if (aperto && (fianco.contains(e.target) || e.target === document.body)) chiudi();
     });
-    document.addEventListener('mousedown', (e) => { if (piu && !colonna.contains(e.target)) { piu = false; disegna(); } });
+    radice.addEventListener('mousedown', (e) => { if (!colonna.contains(e.target)) apriPiu(false); });
 
     // La colonna c'è sempre: il main la sa aperta, così il bordo non prova a tirarla fuori come il pannello dell'Editor.
-    manda({ type: M().PANNELLO_APP_STATO, app, aperto: true, dentro: true, motivo: 'bloccato', transito: 0 });
+    if (!memoria) manda({ type: M().PANNELLO_APP_STATO, app, aperto: true, dentro: true, motivo: 'bloccato', transito: 0 });
     chrome.runtime.onMessage.addListener((msg) => {
       if (!msg) return;
       if (msg.type === M().PANNELLO_APP_CAMBIATO && msg.app === app && msg.stato) { stato = P.normalizza(app, msg.stato); disegna(true); }
@@ -239,10 +248,11 @@
         disegna();
       }
     });
-    manda({ type: M().PANNELLO_APP_LEGGI, app }).then((r) => { if (r && r.ok && r.stato) stato = P.normalizza(app, r.stato); disegna(true); });
+    // Con una `memoria` la disegna il primo `aggiorna()` di chi la usa, quando i suoi strumenti sanno rispondere.
+    if (!memoria) manda({ type: M().PANNELLO_APP_LEGGI, app }).then((r) => { if (r && r.ok && r.stato) stato = P.normalizza(app, r.stato); disegna(true); });
 
     return {
-      apri, chiudi, usa, aggiorna: () => { disegna(); if (vivo && vivo.aggiorna) vivo.aggiorna(); },
+      apri, chiudi, usa, apriPiu, delPosto, piuAperto: () => piu, aggiorna: () => { disegna(); if (vivo && vivo.aggiorna) vivo.aggiorna(); },
       aperto: () => aperto, elementi: () => stato.elementi.slice(), visibili: inColonna,
     };
   }

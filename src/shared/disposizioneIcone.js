@@ -51,7 +51,9 @@
     speed: v('Velocità', 'timer', 'e', 'cambiare la velocità'),
     loop: v('Ripeti', 'repeat', 'r', 'ripetere in continuo', ['ripeti']),
     pip: v('Finestra mobile', 'pip', 'i', 'staccare in una finestra mobile'),
-    controls: v('Controlli', 'sliders', 'w', 'mostrare i controlli'),
+    // Solo dove il filmato ha un file suo, raggiungibile fuori dalla pagina (#3491).
+    lettore: v('Lettore di Filo', 'lettore', 'v', 'aprire nel lettore di Filo'),
+    controls: v('Controlli','sliders', 'w', 'mostrare i controlli'),
     // La f del logo (#3069.7): il fumetto resta solo ai feedback.
     help: v('Chiedi a Filo', 'filoLogo', 'h', 'chiedere a Filo', ['aiuto', 'chiedi a filo']),
     stopReading: v('Ferma lettura', 'stopReading', 'q', 'fermare la lettura'),
@@ -188,7 +190,7 @@
     valuta: ['campo'], correggiTutti: ['campo'], controlla: ['campo'], annullaCorrezione: ['campo'], fill: ['credenziale'], add: ['credenziale'] };
   const DEL_LINK = { saveForLater: ['link'], share: ['link'], redeemInvite: ['link'] };
   const DEL_MEDIA = { ...DEL_LINK, playPause: ['media'], mute: ['media'], speed: ['media'], loop: ['media'], pip: ['media'],
-    controls: ['media'], save: ['media', 'file'], openTab: ['link', 'media'], share: ['media'], transcribe: ['media'] };
+    lettore: ['media'], controls: ['media'], save: ['media', 'file'], openTab: ['link', 'media'], share: ['media'], transcribe: ['media'] };
   const CONTESTI = Object.freeze({
     scrivibile: contesto('sul testo selezionato mentre scrivi',
       ['bold', 'italic', 'underline', 'link', 'highlight', 'cut', 'copy', 'paste', 'annullaCorrezione', 'correggiTutti'],
@@ -208,12 +210,12 @@
     link: contesto('su un collegamento', ['redeemInvite', 'openTab', 'save', 'saveForLater', 'share'], [],
       { ...DEL_LINK, openTab: ['link'], save: ['file'] }),
     media: contesto('su un filmato o un audio', ['playPause', 'mute', 'speed', 'transcribe', 'save', 'openTab', 'share'],
-      ['loop', 'pip', 'controls', 'redeemInvite', 'saveForLater'], DEL_MEDIA),
+      ['loop', 'pip', 'controls', 'lettore', 'redeemInvite', 'saveForLater'], DEL_MEDIA),
     // L'anteprima muta di un collegamento (#501): chi apre il menu lì vuole la cosa che si apre, non regolare il video.
     // Quando è lei lo decide Actions.eUnFilmatino.
     filmatino: contesto('sul filmatino muto di un collegamento',
       ['redeemInvite', 'openTab', 'saveForLater', 'share', 'save', 'playPause', 'mute', 'speed', 'transcribe'],
-      ['loop', 'pip', 'controls'], DEL_MEDIA),
+      ['loop', 'pip', 'controls', 'lettore'], DEL_MEDIA),
     cursore: contesto('in un campo dove scrivi, senza selezione', ['fill', 'add', 'paste', 'dictate', 'annullaCorrezione', 'correggiTutti'], ['valuta', 'controlla'],
       SCRITTURA),
     pagina: contesto('sulla pagina', [], [], {}),

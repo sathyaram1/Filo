@@ -93,6 +93,24 @@
         { id: 'originale', nome: 'Torna all\'originale', parole: ['originale', 'ripristina'] },
       ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
     }),
+    // Un video aperto (#3491): la stessa colonna, dentro la scheda del video. Icone e tasti: src/shared/lettoreVideo.js.
+    video: Object.freeze({
+      nome: 'Video',
+      etichetta: 'Strumenti del video',
+      partenza: Object.freeze(['ripeti', 'velocita', 'fotogramma', 'pezzo']),
+      elementi: Object.freeze([
+        { id: 'ripeti', nome: 'Ripeti un pezzo', parole: ['ripeti', 'ripetizione', 'giro'] },
+        { id: 'velocita', nome: 'Velocità', parole: ['rallenta', 'accelera'] },
+        { id: 'fotogramma', nome: 'Copia il fotogramma', parole: ['fotogramma', 'foto', 'schermata'] },
+        { id: 'pezzo', nome: 'Salva un pezzo', parole: ['taglia', 'ritaglia', 'clip', 'pezzo'] },
+        { id: 'specchia', nome: 'Specchia', parole: ['specchio'] },
+        { id: 'ruota', nome: 'Ruota', parole: ['gira', 'raddrizza'] },
+        { id: 'intero', nome: 'Schermo intero', parole: ['tutto schermo'] },
+        { id: 'mobile', nome: 'Finestra mobile', parole: ['in primo piano', 'picture in picture'] },
+        { id: 'copia', nome: 'Salva una copia', parole: ['salva', 'scarica'] },
+        { id: 'condividi', nome: 'Condividi', parole: ['manda', 'invia'] },
+      ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
+    }),
     // Il lettore audio (#3492): qui gli strumenti stanno in una colonna stretta sempre in vista (colonnaStrumenti.js).
     audio: Object.freeze({
       nome: 'Lettore audio',

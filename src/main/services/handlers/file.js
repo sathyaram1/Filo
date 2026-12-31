@@ -128,6 +128,12 @@ module.exports = function register(on, ctx) {
     // che non le fa partire; fuori di lì no, perché il percorso può averlo scritto un modello.
     const Fogli = require('../fogli');
     const foglio = await Fogli.inFilo(p);
+    // Un video si apre nel lettore di Filo (#3491), non in un programma: vale anche se il percorso l'ha scritto un modello.
+    const FD = require('../fileDelComputer');
+    if (!colProgramma && win && win._filoTabs && globalThis.SN_LETTORE_VIDEO.eVideo(p)) {
+      if (!esiste(p)) return nonTrovato();
+      if ((await FD.apriDaUnClic(win, FD.indirizzoDi(p))).ok) return { ok: true };
+    }
     if (!foglio && !apribile(p)) {
       return { ok: false, errore: 'tipo', frase: 'Da qui Filo apre solo documenti, immagini e audio: questo file aprilo dalla sua cartella' };
     }

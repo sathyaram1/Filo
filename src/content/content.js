@@ -1294,6 +1294,8 @@
     // Il documento trovato dall'Aiuto (#947.3): le azioni di un file, non quelle della pagina.
     const file = self.SN_SIDEBAR?.fileSotto?.(realTarget(e));
     if (file) { contaContesto(['file']); Menu.open({ x: e.clientX, y: e.clientY, items: file.map((a) => ({ type: 'item', label: a.label, onClick: () => a.fn() })) }); return; }
+    // I comandi del lettore video (#3491) hanno ognuno il suo menu; sul video restano le voci di ogni video.
+    if (self.SN_LETTORE_VIDEO_PAGINA?.menu(e, realTarget(e))) return;
 
     // Il correttore (#1446): su un segno, il menu del segno; nelle caselle di una riga, che Filo non segna, la parola
     // sotto il cursore. Il resto è il menu normale, che sul campo porta «Correggi tutti gli errori».
@@ -2358,7 +2360,8 @@
   function azioniComuni(sito, target = null) {
     const a = {};
     // #576.2 — un annuncio che le liste non conoscono si toglie da qui, e resta tolto su questo sito.
-    const box = !PAGINA_DI_FILO && !IS_SUBFRAME && self.SN_RIQUADRO_DA_NASCONDERE ? self.SN_RIQUADRO_DA_NASCONDERE.scegli(target) : null;
+    // Nel lettore video il documento è il video: di riquadri di un sito non ce ne sono.
+    const box = !PAGINA_DI_FILO && !IS_SUBFRAME && !self.SN_LETTORE_VIDEO_PAGINA && self.SN_RIQUADRO_DA_NASCONDERE ?self.SN_RIQUADRO_DA_NASCONDERE.scegli(target) : null;
     if (box) a.hideBox = { label: 'Nascondi questo riquadro', onClick: () => nascondiRiquadro(box) };
     else if (inRiquadroDelWeb()) {
       a.hideBox = {
@@ -2440,7 +2443,9 @@
   // Le voci che una pagina di Filo dà ai suoi elementi (il segno di un cambio sulla bolla, #867): ogni
   // fornitore in SN_VOCI_PAGINA riceve l'elemento cliccato. Mai sui siti: lì quel nome è della pagina.
   function vociDellaPagina(target) {
-    if (!PAGINA_DI_FILO || !target) return [];
+    // Il lettore video è di Filo anche se la scheda sta all'indirizzo del video.
+    if (!PAGINA_DI_FILO) return (target && self.SN_LETTORE_VIDEO_PAGINA?.voci(target)) || [];
+    if (!target) return [];
     const fornitori = Array.isArray(self.SN_VOCI_PAGINA) ? self.SN_VOCI_PAGINA : [];
     const out = [];
     for (const f of fornitori) {
@@ -2993,6 +2998,7 @@
       if (m.speed) azioni.speed = { label: m.speed.label, valore: m.speed.valore, onClick: m.speed.onClick, ...comandi };
       if (m.loop) azioni.loop = { label: m.loop.label, acceso: !!contesto.media.loop, onClick: m.loop.onClick, ...comandi };
       if (m.pip) azioni.pip = { label: m.pip.label, acceso: !!m.pip.acceso, onClick: m.pip.onClick, azione: 'video-pip' };
+      if (m.lettoreVideo) azioni.lettore = { label: m.lettoreVideo.label, onClick: m.lettoreVideo.onClick, azione: 'lettore-video' };
       if (m.controls) azioni.controls = { label: m.controls.label, acceso: !!contesto.media.controls, onClick: m.controls.onClick, ...comandi };
       suOggetto(azioni, 'transcribe', 'media', { label: m.transcribe.label, onClick: m.transcribe.onClick, azione: 'transcribe-media' });
       if (m.lettore) suOggetto(azioni, 'openTab', 'media', { label: m.lettore.label, onClick: m.lettore.onClick, azione: 'lettore-audio' });
@@ -3045,7 +3051,7 @@
       out.campo = rett(campoRicco(target) || (target && target.closest && target.closest('input, textarea, [contenteditable]')) || sigillato);
     }
     // Il riquadro che «Nascondi questo riquadro» toglierà: lo si vede contornato prima del clic.
-    if (!IS_SUBFRAME && !PAGINA_DI_FILO && self.SN_RIQUADRO_DA_NASCONDERE) out.riquadro = rett(self.SN_RIQUADRO_DA_NASCONDERE.scegli(target));
+    if (!IS_SUBFRAME && !PAGINA_DI_FILO && !self.SN_LETTORE_VIDEO_PAGINA && self.SN_RIQUADRO_DA_NASCONDERE) out.riquadro = rett(self.SN_RIQUADRO_DA_NASCONDERE.scegli(target));
     else if (inRiquadroDelWeb()) out.riquadro = [{ x: 0, y: 0, w: window.innerWidth, h: window.innerHeight }];
     for (const k of Object.keys(out)) if (!out[k]) delete out[k];
     return out;

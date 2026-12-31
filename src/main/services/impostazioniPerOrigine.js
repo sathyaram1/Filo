@@ -41,7 +41,7 @@ const DOMANDE_WEB = Object.freeze(new Set([
   'filo_confirm_rifiutata', 'filo_conversazione_app', 'filo_decidi_pagina', 'filo_run_action', 'filo_spento_imposta',
   'foto_apri', 'frame_translate_done', 'fullscreen_state', 'geo_propose_accept', 'geo_propose_dismiss', 'get_clipboard_history',
   'gettone_scheda', 'icon_layout_drop', 'icon_layout_get', 'icona_del_sito', 'icona_usata', 'image_bytes', 'image_copied',
-  'image_provenance', 'immagine_trascinata', 'key_fallback_shown', 'lettore_audio_apri', 'link_esame', 'link_fermato', 'menu_del_sito_imposta',
+  'image_provenance', 'immagine_trascinata', 'key_fallback_shown', 'lettore_audio_apri', 'lettore_video', 'lettore_video_apri', 'link_esame', 'link_fermato', 'menu_del_sito_imposta',
   'menu_del_sito_scelto', 'menu_in_un_riquadro', 'nav_back', 'open_home', 'open_new_tab', 'open_options', 'open_spellcheck_page', 'open_url',
   'path_collectable', 'precarico_giudica', 'precarico_pagina', 'precarico_stato', 'proposta_email', 'push_clipboard_entry', 'put_back_clipboard_entry', 'redteam_submit', 'redteam_visibility',
   'remove_clipboard_entry', 'replace_misspelling', 'riquadri_per_testo', 'riquadri_prepara', 'riquadro_apri', 'riquadro_cookie_cambia',
@@ -65,7 +65,7 @@ const DOMANDE_WEB_SCHEDA_IN_VISTA = Object.freeze(new Set([
   'open_spellcheck_page', 'auth_signin_clic', 'filo_run_action', 'filo_confirm_action', 'feedback_annotate',
   'feedback_clear_draw', 'tts_stop_reading', 'apri_collegamento_filo', 'apri_comunque', 'wallet_invite_open',
   'aiuto_apri_file', 'aiuto_mostra_file', 'fila_finestra_esegui', 'gettone_scheda', 'strumenti_ispeziona', 'share_address',
-  'chat_accanto', 'foto_apri', 'contagocce', 'lettore_audio_apri',
+  'chat_accanto', 'foto_apri', 'contagocce', 'lettore_audio_apri', 'lettore_video_apri',
 ]));
 // Spegnere l'ombra e nascondere la carta di una scheda restano liberi: li chiede anche una pagina che va in secondo piano.
 const vuoleLaScheda = (type, msg) => DOMANDE_WEB_SCHEDA_IN_VISTA.has(type)

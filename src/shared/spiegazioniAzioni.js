@@ -38,6 +38,7 @@
     speed: 'Cambia la velocità del filmato: la rotella sull\'icona la alza e la abbassa.',
     loop: 'Fa ricominciare il filmato da capo quando finisce, finché lo spegni.',
     pip: 'Stacca il filmato in una finestrella che resta sopra le altre.',
+    lettore: 'Apre il filmato nel lettore video di Filo, dallo stesso minuto.',
     controls: 'Mostra o nasconde i comandi del filmato.',
     help: 'Apre la chat di Filo accanto alla pagina.',
     stopReading: 'Ferma la lettura ad alta voce.',
