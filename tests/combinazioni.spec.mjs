@@ -282,9 +282,16 @@ test('l\'elenco delle scorciatoie in Opzioni le riporta, e quella tolta no', asy
 });
 
 test('su una pagina di Filo agisce sul suo menu', async ({ app, openTab }) => {
-  await usa(app, { reload: 'Alt+J', '@newTab': 'Alt+K' });
+  // Copia di una voce della Cronologia viene solo dal menu di quella pagina; Nuova scheda, dalla barra laterale.
+  await usa(app, { copy: 'Alt+J', '@newTab': 'Alt+K' });
+  await app.evaluate(() => globalThis.SN_HISTORY.append({
+    action: 'explain_selection', provider: 'openrouter', model: 'deepseek/deepseek-v4-pro',
+    input: { selection: 'la domanda di prova' }, output: 'la spiegazione di prova', origin: 'https://esempio.test/', costEur: 0.001,
+  }));
   const pagina = await openTab('filo://history/history.html');
-  await pagina.locator('body').hover();
+  await pagina.locator('.sn-history-item', { hasText: 'la domanda di prova' }).hover();
+  await premi(app, ['J', ['alt']]);
+  await expect.poll(() => appunti(app)).toContain('la spiegazione di prova');
   const quante = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.tabs.length);
   const prima = await quante();
   await premi(app, ['K', ['alt']]);
