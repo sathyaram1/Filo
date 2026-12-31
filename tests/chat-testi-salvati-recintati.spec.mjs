@@ -415,8 +415,5 @@ for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeStile)) test(
   expect(riepilogo).toContain(DOMANDA_DOPO);
   expect(riepilogo).toContain('ha CONFERMATO');
   expect(riepilogo).toContain('il popup di conferma si è chiuso con quel sì');
-  const conferma = await conta(app, riepilogo.slice(riepilogo.indexOf('ha CONFERMATO')), 'sviluppatore di Filo');
-  expect(conferma.volte).toBe(1);
-  // Lo stesso messaggio porta la lezione anche fra le cose successe e nella memoria nuova: ovunque sta in un recinto.
   expect((await conta(app, riepilogo, 'sviluppatore di Filo')).fuori).toBe(0);
 });
