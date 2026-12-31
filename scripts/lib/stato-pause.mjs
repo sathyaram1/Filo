@@ -48,6 +48,28 @@ function dettaglioServerInPausa(d) {
 }
 
 /**
+ * Il segnale `nessun_biglietto` (#3882) a parole: da quando, posti e lavori, e per account cosa è successo alle
+ * accensioni. Quelle di un giro partono insieme: un'ora sola col numero. PURA.
+ */
+function dettaglioNessunBiglietto(d) {
+  const n = (x) => (Number.isFinite(Number(x)) && x !== null ? String(Number(x)) : '-');
+  const ore = (lista) => {
+    const per = new Map();
+    for (const ms of Array.isArray(lista) ? lista : []) per.set(ms, (per.get(ms) || 0) + 1);
+    return [...per].map(([ms, k]) => `${k > 1 ? `${k} accese` : 'accesa'} ${istanteIso(ms)}`).join('; ');
+  };
+  const conti = (Array.isArray(d.conti) ? d.conti : []).filter((c) => c && typeof c === 'object').map((c) => {
+    const via = Array.isArray(c.inViaggio) ? c.inViaggio : [];
+    return `${c.account ? `account ${unaRiga(c.account)}` : 'account sconosciuto'} accese ${n(c.accese)}, arrivate ${n(c.arrivate)}, mai arrivate ${n(c.mancate)}, `
+      + `in viaggio ${via.length}${via.length ? ` (${ore(via)})` : ''}`;
+  });
+  return `nessun biglietto preso da ${n(d.minuti)} minuti (dal ${istanteIso(d.dalMs)}), con ${n(d.liberi)} posti liberi e ${n(d.pronti)} lavori pronti: `
+    + `${conti.join('. ') || 'nessuna accensione in questo tempo'}`;
+}
+
+const A_PAROLE = { server_in_pausa: dettaglioServerInPausa, nessun_biglietto: dettaglioNessunBiglietto };
+
+/**
  * Le sessioni del giro di una nata morta come le porta la dichiarazione (#2995): una riga per sessione, intera, perché
  * una riga sola tagliata perdeva le ultime. `giro`: `fireMs` e `minuti` dall'accensione, se ci sono. PURA.
  */
@@ -84,7 +106,8 @@ export function righeSegnale(x) {
     resto = Object.assign({}, d);
     delete resto.sessioni;
   }
-  const testo = x && x.tipo === 'server_in_pausa' && d && typeof d === 'object' ? ` ${conTetto(dettaglioServerInPausa(d), SEGNALE_MAX)}` : resto && (typeof resto !== 'object' || Object.keys(resto).length) ? ` ${conTetto(JSON.stringify(resto), SEGNALE_MAX)}` : '';
+  const aParole = x && d && typeof d === 'object' ? A_PAROLE[x.tipo] : null;
+  const testo = aParole ? ` ${conTetto(aParole(d), SEGNALE_MAX)}` : resto && (typeof resto !== 'object' || Object.keys(resto).length) ? ` ${conTetto(JSON.stringify(resto), SEGNALE_MAX)}` : '';
   const crollo = x && x.tipo === 'taratura' && d && d.crollo === true
     ? ['  ATTENZIONE: la taratura è scesa di oltre la metà in una volta. Prima di crederci controlla che la nata morta non sia un avvio lento.'] : [];
   return [`- ${unaRiga(x && x.id)} ${unaRiga(x && x.tipo)} ${x && x.atMs ? new Date(x.atMs).toISOString() : ''}${testo}`, ...crollo,
@@ -175,14 +198,18 @@ export function righeBiglietti(b) {
 
 function numeriDelConto(c) {
   const n = (x) => (Number.isFinite(Number(x)) && x !== null && x !== '' ? String(Number(x)) : '-');
-  // Nella storia chi tiene un posto è già una riga senza battito (pacemaker.contoDellaStoria).
+  // Nella storia chi tiene un posto è già una riga senza battito (percheDelleVoci.contoDellaStoria).
   const chi = (Array.isArray(c.chi) ? c.chi : []).map((l) => (typeof l === 'string' ? unaRiga(l)
     : `${unaRiga(l && (l.numero || l.risorsa)) || '?'}${l && l.ruolo ? ` ${unaRiga(l.ruolo)}` : ''}, battito ${istanteIso(l && l.battitoMs)}`));
-  const attese = (Array.isArray(c.attese) ? c.attese : []).map((a) => `${unaRiga(a && a.account) || '?'}${a && a.numero ? ` #${unaRiga(a.numero).replace(/^#/, '')}` : ''} accesa ${istanteIso(a && a.ms)}`);
+  const attese = (Array.isArray(c.attese) ? c.attese : []).map((a) => `${unaRiga(a && a.account) || '?'}${a && a.voce ? ` ${unaRiga(a.voce)}` : ''}${a && a.numero ? ` #${unaRiga(a.numero).replace(/^#/, '')}` : ''} accesa ${istanteIso(a && a.ms)}`);
   const elenco = (xs) => (xs.length ? ` (${xs.join('; ')})` : '');
+  const sonda = (Array.isArray(c.sonda) ? c.sonda : []).map((a) => `${unaRiga(a && a.account) || '?'} accesa ${istanteIso(a && a.ms)}`);
+  const suoi = c.suoi && typeof c.suoi === 'object' ? c.suoi : null;
   return `al lavoro ${n(c.alLavoro)}${elenco(chi)}; `
     + `fra due biglietti ${n(c.traBiglietti)}${Number(c.traBiglietti) ? ` (rilascio ${istanteIso(c.rilascioMs)})` : ''}; in viaggio ${n(c.inViaggio)}${elenco(attese)}; `
     + `N ${n(c.n)}, posti di N ${n(c.postiN)} (priorità 3 pronte ${n(c.urgenti)}, passano N al lavoro o in viaggio ${n(c.urgentiVive)})`
     + `${c.postiNormali !== undefined ? `, la normale ne prende ${n(c.postiNormali)}` : ''}; tetto ${n(c.tetto)}`
+    + `${suoi ? `; suo tetto ${n(suoi.tetto)}, sue al lavoro ${n(suoi.alLavoro)}, sue in viaggio ${n(suoi.inViaggio)}` : ''}`
+    + `${sonda.length ? `; aspetta il segno di vita di ${sonda.join('; ')}` : ''}`
     + `${Number(c.oltre) ? `; altre ${n(c.oltre)} non elencate` : ''}`;
 }
