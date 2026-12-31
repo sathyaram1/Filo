@@ -832,6 +832,7 @@ test('staccando il caricatore la voce non torna «collegata» per una lettura fa
   // Windows: l'avviso arriva subito, il PowerShell scrive la riga nuova al suo giro.
   const windows = simula(`
 Object.defineProperty(process, 'platform', { value: 'win32' });
+process.env.SystemRoot = process.env.SystemRoot || 'C:/Windows';
 const cp = require('node:child_process');
 const { PassThrough } = require('node:stream');
 let figlio;
