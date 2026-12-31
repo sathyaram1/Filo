@@ -31,6 +31,9 @@ internal open class Provenienza {
         return lette.entries.firstOrNull { (da, l) -> da != qui && pezzi.any { l.ha(it) } }?.key
     }
 
+    /** Un'app che ha nominato lui, con le sue parole. */
+    fun nomina(app: String) = nominaApp(scritte, app)
+
     /** Ogni parola l'ha scritta l'utente. */
     fun delUtente(testo: String) = normalizza(testo).split(' ').all { sue.ha(it) }
 
