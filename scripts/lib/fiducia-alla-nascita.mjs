@@ -22,9 +22,16 @@ export function nascitaDaCampi(fields) {
   return { fiducia: f, radici: (Array.isArray(v) ? v : []).map((x) => x && x.stringValue).filter((s) => typeof s === 'string' && s) };
 }
 
+/** { seq } se il server ha già dato il numero (#4489), altrimenti {}. PURA. */
+function numeroDaCampi(fields) {
+  const n = Number(fields && fields.seq && fields.seq.integerValue);
+  return Number.isInteger(n) && n > 0 ? { seq: n } : {};
+}
+
 /**
- * La fiducia di nascita del feedback `id`, aspettando il server fino a `attesaMs`. null se non arriva in tempo o non si
- * legge: chi chiama lo dice. Un rifiuto (permessi, documento sparito) non si riprova.
+ * La fiducia di nascita del feedback `id` e il suo numero, che il server scrive per primo, aspettandolo fino a
+ * `attesaMs`. Senza fiducia ma col numero: { fiducia: '', seq }. null se non arriva niente in tempo o non si legge: chi
+ * chiama lo dice. Un rifiuto (permessi, documento sparito) non si riprova.
  */
 export async function leggiNascita(id, idToken, { fetchImpl, base = FIRESTORE_BASE, attesaMs = ATTESA_MS, passoMs = PASSO_MS, dormi = dormiDavvero, ora = Date.now } = {}) {
   if (!id || !idToken) return null;
