@@ -14,14 +14,9 @@
   // (`ricordaId`), quindi chi ha appena agito non aspetta comunque.
   const INTERVALLO_MS = 4 * 60 * 60 * 1000;
 
-  // Quanto a lungo un'installazione che esisteva PRIMA del registro continua a
-  // cercarsi le proprie schede leggendole tutte. Il registro conosce solo i
-  // feedback mandati da quando esiste: quelli di prima, se erano ancora aperti,
-  // non li può conoscere. La scansione completa resta accesa per questo tempo
-  // (una volta al giorno, non a ogni apertura di pagina) e poi si spegne da
-  // sola: una segnalazione aperta oggi o si chiude entro un mese o non si
-  // chiude più. Le installazioni NUOVE non la fanno mai.
-  const EREDITA_MS = 30 * 24 * 60 * 60 * 1000;
+  // Il registro non conosce i feedback mandati prima che esistesse: chi ne aveva li cerca fra le schede una volta al
+  // giorno, senza scadenza, perché una segnalazione si può chiudere anche dopo mesi (#583.1). Dopo il primo giro
+  // guarda solo le schede cambiate. Le installazioni nuove non lo fanno mai.
   const EREDITA_GIRO_MS = 24 * 60 * 60 * 1000;
 
   // Quanti id si tengono. Un id sta in venti byte e chi manda mille
@@ -73,16 +68,19 @@
   }
 
   /**
-   * Questa installazione deve ancora cercarsi le schede leggendole tutte?
-   * PURA. Vero solo dentro la finestra dell'eredità e non più di una volta al
-   * giro: una scansione completa è la cosa che questo registro esiste per non
-   * fare più.
+   * Tocca cercare fra le schede quelle mandate prima del registro? PURA. `ereditaFinoA` diverso da zero dice solo che
+   * questa installazione segnalava già allora: la data che contiene non scade.
    */
   function toccaScansione(stato, now) {
     const s = normalizza(stato);
-    const t = Number(now) || 0;
-    if (!s.ereditaFinoA || t >= s.ereditaFinoA) return false;
-    return t - s.ereditaUltimoGiro >= EREDITA_GIRO_MS;
+    if (!s.ereditaFinoA) return false;
+    return (Number(now) || 0) - s.ereditaUltimoGiro >= EREDITA_GIRO_MS;
+  }
+
+  /** Da quando guardare le schede cambiate, o '' per guardarle tutte. PURA. Un giorno di margine copre orologi diversi. */
+  function scansioneDa(stato) {
+    const { ereditaUltimoGiro } = normalizza(stato);
+    return ereditaUltimoGiro > EREDITA_GIRO_MS ? new Date(ereditaUltimoGiro - EREDITA_GIRO_MS).toISOString() : '';
   }
 
   async function leggi() {
@@ -129,7 +127,7 @@
 
   /**
    * Il registro non esisteva e questa installazione aveva già mandato
-   * feedback: accende la finestra dell'eredità. Su un'installazione nuova
+   * feedback: accende la ricerca dell'eredità. Su un'installazione nuova
    * (nessun identificativo di segnalazione) non si accende, e la scansione
    * completa non parte mai.
    */
@@ -144,14 +142,13 @@
     try { raw = await S.getRaw(KEY, null); } catch (_) { return; }
     if (raw && typeof raw === 'object') return; // già inaugurato
     const s = vuoto();
-    s.ereditaFinoA = (Number(now) || 0) + EREDITA_MS;
+    s.ereditaFinoA = Number(now) || 1;
     await scrivi(s);
   }
 
   global.SN_FEEDBACK_MINE = {
     KEY,
     INTERVALLO_MS,
-    EREDITA_MS,
     EREDITA_GIRO_MS,
     MAX_ID,
     vuoto,
@@ -159,6 +156,7 @@
     conId,
     scaduto,
     toccaScansione,
+    scansioneDa,
     leggi,
     scrivi,
     ricordaId,

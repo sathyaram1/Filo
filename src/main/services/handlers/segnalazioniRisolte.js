@@ -62,6 +62,20 @@ module.exports = function register(on, ctx) {
     try { return require('electron').app.getVersion(); } catch (_) { return ''; }
   }
 
+  // Le schede fra cui cercare le segnalazioni di prima del registro: tutte la prima volta, poi le cambiate da `da` più
+  // le proprie già note. Troppe cambiate per una pagina sola: si rileggono tutte.
+  async function schedeEredita(da, note) {
+    if (da) {
+      const { rows, complete } = await FB.listPublicChangedSince({ since: da, pageSize: FB.LIST_PAGE_SIZE, timeoutMs: 15000 });
+      if (complete) {
+        const lette = new Set(rows.map((r) => r._id));
+        const mancano = note.filter((fid) => !lette.has(fid));
+        return mancano.length ? rows.concat(await FB.getManyPublic(mancano, { timeoutMs: 15000 })) : rows;
+      }
+    }
+    return FB.listAllPublic({ timeoutMs: 15000 });
+  }
+
   on(MSG.GET_FEEDBACK_REWARDS, async () => {
     const empty = { ok: true, rewards: [] };
     try {
@@ -85,8 +99,7 @@ module.exports = function register(on, ctx) {
       const dette = await annunciate();
       const registro = await MINE.leggi();
 
-      // L'eredità: un'installazione che segnalava già prima del registro si
-      // cerca le schede leggendole tutte, una volta al giorno e per un mese.
+      // L'eredità: chi segnalava già prima del registro si cerca le schede una volta al giorno.
       const scansione = MINE.toccaScansione(registro, adesso);
       if (!scansione && !aggiornato && !MINE.scaduto(registro, adesso)) return empty;
       // #1338 — sono proprie anche le voci dell'elenco «Le tue segnalazioni», qualunque strada le abbia
@@ -107,9 +120,9 @@ module.exports = function register(on, ctx) {
 
       let lette;
       try {
-        if (!scansione) lette = await FB.getManyPublic(daChiedere, { timeoutMs: 15000 });
-        else if (FB.listAllPublic) lette = await FB.listAllPublic({ timeoutMs: 15000 });
-        else lette = await FB.listPublic({ pageSize: FB.LIST_PAGE_SIZE, timeoutMs: 15000 });
+        lette = scansione
+          ? await schedeEredita(MINE.scansioneDa(registro), daChiedere)
+          : await FB.getManyPublic(daChiedere, { timeoutMs: 15000 });
       }
       catch (e) {
         // Il registro NON si segna come controllato: una rete caduta non è una
