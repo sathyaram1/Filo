@@ -99,7 +99,7 @@ test('riassumendo la conversazione «Ho imparato: …» compare sotto la rispost
   expect((await memoria(app)).PREFERENZE).toBe(LEZIONE);
   await page.screenshot({ path: 'tests/.shots/lezione-imparata.png' });
 
-  const x = riga.getByRole('button', { name: 'Non ricordarlo' });
+  const x = riga.getByRole('button', { name: 'Annulla' });
   await x.hover();
   await page.screenshot({ path: 'tests/.shots/lezione-imparata-x.png' });
   await x.click();
@@ -131,7 +131,7 @@ test('riassumendo la conversazione «Ho imparato: …» compare sotto la rispost
   const riaperta = page.locator('.dash-imparato');
   await expect(riaperta).toHaveCount(1, { timeout: 15_000 });
   await expect(riaperta).toContainText(`Non lo ricordo più: ${LEZIONE}`);
-  await expect(riaperta.getByRole('button', { name: 'Non ricordarlo' })).toBeHidden();
+  await expect(riaperta.getByRole('button', { name: 'Annulla' })).toBeHidden();
   await expect(riaperta.getByRole('button', { name: 'Rimetti' })).toBeVisible();
   // Ed è sotto la risposta del turno che l'ha insegnata, non dopo il messaggio seguente.
   await expect(page.locator('.dash-bubble-filo', { has: riaperta })).toContainText('Ne terrò conto.');
@@ -150,7 +150,7 @@ test('la × toglie la memoria anche dopo che il riordino l’ha spostata in una 
   await app.evaluate(() => { globalThis.__riordino = { sposta: [{ riga: 'R1', argomento: 'Cibo' }] }; });
   expect(await app.evaluate(() => globalThis.__filoHandlers.riordinaMemoria({ forza: true }))).toMatchObject({ spostate: 1 });
   expect(await memoria(app)).toMatchObject({ PREFERENZE: '', Cibo: LEZIONE });
-  await riga.getByRole('button', { name: 'Non ricordarlo' }).click();
+  await riga.getByRole('button', { name: 'Annulla' }).click();
   await expect(riga).toContainText(`Non lo ricordo più: ${LEZIONE}`);
   await expect.poll(async () => (await memoria(app)).Cibo, { timeout: 10_000 }).toBe('');
 });
@@ -168,7 +168,7 @@ test('tolta prima dal quaderno, la × in chat dice che non la ricorda più, non 
   expect(await q.evaluate((t) => chrome.runtime.sendMessage({ type: 'filo_memory_forget', modulo: 'PREFERENZE', riga: t }), LEZIONE)).toMatchObject({ ok: true, tolta: true });
   await q.close();
   await page.bringToFront();
-  await riga.getByRole('button', { name: 'Non ricordarlo' }).click();
+  await riga.getByRole('button', { name: 'Annulla' }).click();
   await expect(riga).toContainText(`Non lo ricordo più: ${LEZIONE}`);
   await expect(riga).not.toContainText('nel tuo profilo');
 });
@@ -188,7 +188,7 @@ test('#1835.1 unita dal riordino di prima a un’altra cosa imparata, la × togl
   await righeDiPrima(app, [{ testo: 'È vegetariano e non beve alcol', da: ['L’utente non beve alcol.', LEZIONE] }]);
 
   const inizio = Date.now();
-  await veg.getByRole('button', { name: 'Non ricordarlo' }).click();
+  await veg.getByRole('button', { name: 'Annulla' }).click();
   await expect(veg).toContainText(`Non lo ricordo più: ${LEZIONE}`);
   console.log(`[lezioni-imparate] × sulla riga unita: ${Date.now() - inizio} ms`);
   await expect(veg).not.toContainText('quaderno', { useInnerText: true });
@@ -206,7 +206,7 @@ test('#1835.1 unita dal riordino di prima a un’altra cosa imparata, la × togl
   // Un clic sbagliato sulla × si rimedia da lì: «Rimetti» la riporta in memoria e la riga torna com'era.
   await veg.getByRole('button', { name: 'Rimetti' }).click();
   await expect(veg).toContainText(`Ho imparato: ${LEZIONE}`);
-  await expect(veg.getByRole('button', { name: 'Non ricordarlo' })).toBeFocused();
+  await expect(veg.getByRole('button', { name: 'Annulla' })).toBeFocused();
   expect((await memoria(app)).PREFERENZE.split('\n')).toContain(LEZIONE);
   await expect.poll(() => app.evaluate(() => globalThis.SN_FILO_MEMORY.getFonti().then((m) => m.nascoste.length))).toBe(0);
 });
@@ -245,7 +245,7 @@ test('#1835.1 una memoria del cane scritta dal riassunto compare con «Ho impara
   const riga = page.locator('.dash-imparato', { hasText: 'Fido' });
   await expect(riga).toContainText('Ho imparato: L’utente ha un cane, Fido.', { timeout: 15_000 });
   await expect(page.locator('.dash-bubble-filo', { has: riga })).toContainText(risposta);
-  await riga.getByRole('button', { name: 'Non ricordarlo' }).click();
+  await riga.getByRole('button', { name: 'Annulla' }).click();
   await expect(riga).toContainText('Non lo ricordo più: L’utente ha un cane, Fido.');
   expect((await memoria(app)).PREFERENZE).not.toContain('Fido');
 });
@@ -273,7 +273,7 @@ test('#1835.2 riga sua e riga unita: ×, «Rimetti», di nuovo ×, e la memoria 
   const veg = await dueMemorieUnite(app, page, [
     { testo: 'È vegetariano', da: [LEZIONE] }, { testo: 'Non mangia carne e non beve alcol', da: [ALCOL, LEZIONE] },
   ]);
-  const x = veg.getByRole('button', { name: 'Non ricordarlo' });
+  const x = veg.getByRole('button', { name: 'Annulla' });
   await x.click();
   await expect(veg).toContainText(`Non lo ricordo più: ${LEZIONE}`);
   await veg.getByRole('button', { name: 'Rimetti' }).click();
@@ -302,7 +302,7 @@ test('#1835.2 unita ad altro prima dei pezzi: la riga lo dice e «Apri il quader
     for (const l of Object.values(meta.righe)) for (const r of l) delete r.pezzi;
     await globalThis.chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.FILO_MEMORY_FONTI]: meta });
   });
-  await veg.getByRole('button', { name: 'Non ricordarlo' }).click();
+  await veg.getByRole('button', { name: 'Annulla' }).click();
   await expect(veg).toContainText('L\'ho già unito ad altro che so di te, si toglie dal quaderno delle memorie');
   await expect(veg.getByRole('button', { name: 'Rimetti' })).toBeHidden();
   expect((await memoria(app)).PREFERENZE).toBe('È vegetariano e non beve alcol');
@@ -318,7 +318,7 @@ test('#1835.2 cancellata per sempre dal quaderno, «Rimetti» non la promette e 
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
   const veg = await dueMemorieUnite(app, page, [{ testo: 'È vegetariano', da: [LEZIONE] }, { testo: 'Non beve alcol', da: [ALCOL] }]);
-  await veg.getByRole('button', { name: 'Non ricordarlo' }).click();
+  await veg.getByRole('button', { name: 'Annulla' }).click();
   await expect(veg).toContainText(`Non lo ricordo più: ${LEZIONE}`);
   const rimetti = veg.getByRole('button', { name: 'Rimetti' });
   await expect(rimetti).toBeVisible();
@@ -332,7 +332,7 @@ test('#1835.2 cancellata per sempre dal quaderno, «Rimetti» non la promette e 
   await expect(veg).toContainText(`Non lo ricordo più: ${LEZIONE}`);
   await expect(veg).not.toContainText('Ho imparato');
   await expect(rimetti).toBeHidden();
-  await expect(veg.getByRole('button', { name: 'Non ricordarlo' })).toBeHidden();
+  await expect(veg.getByRole('button', { name: 'Annulla' })).toBeHidden();
   expect((await memoria(app)).PREFERENZE).not.toMatch(/vegetarian/i);
 });
 
@@ -352,7 +352,7 @@ async function tolta(app, page) {
   const veg = await dueMemorieUnite(app, page, [
     { testo: 'È vegetariano', da: [LEZIONE] }, { testo: 'Non mangia carne e non beve alcol', da: [ALCOL, LEZIONE] },
   ]);
-  await veg.getByRole('button', { name: 'Non ricordarlo' }).click();
+  await veg.getByRole('button', { name: 'Annulla' }).click();
   await expect(veg).toContainText(`Non lo ricordo più: ${LEZIONE}`);
   expect(await app.evaluate(() => globalThis.SN_FILO_MEMORY.getFonti().then((m) => m.nascoste.length)), 'due posti tolti').toBe(2);
   return veg;
@@ -360,7 +360,7 @@ async function tolta(app, page) {
 
 async function ricordataAlMessaggioDopo(app, page, veg) {
   await expect(veg).toContainText(`Ho imparato: ${LEZIONE}`);
-  await expect(veg.getByRole('button', { name: 'Non ricordarlo' })).toBeVisible();
+  await expect(veg.getByRole('button', { name: 'Annulla' })).toBeVisible();
   await expect(veg.getByRole('button', { name: 'Rimetti' })).toBeHidden();
   await scrivi(page, 'cosa mangio stasera?');
   const ultimo = await app.evaluate(() => globalThis.__chat[globalThis.__chat.length - 1]);
@@ -384,11 +384,11 @@ test('#1835.3 un posto cancellato per sempre dal quaderno, «Rimetti» riporta l
   await veg.getByRole('button', { name: 'Rimetti' }).click();
   await expect(veg).toContainText(`Ho imparato: ${LEZIONE}`);
   console.log(`[lezioni-imparate] «Rimetti» con un posto cancellato per sempre: ${Date.now() - inizio} ms`);
-  await expect(veg.getByRole('button', { name: 'Non ricordarlo' })).toBeFocused();
+  await expect(veg.getByRole('button', { name: 'Annulla' })).toBeFocused();
   await ricordataAlMessaggioDopo(app, page, veg);
 
   // La × torna a fare il suo lavoro: toglie quello che era tornato.
-  await veg.getByRole('button', { name: 'Non ricordarlo' }).click();
+  await veg.getByRole('button', { name: 'Annulla' }).click();
   await expect(veg).toContainText(`Non lo ricordo più: ${LEZIONE}`);
   await expect(veg.getByRole('button', { name: 'Rimetti' })).toBeVisible();
   expect((await memoria(app)).PREFERENZE).not.toMatch(/vegetarian/i);
