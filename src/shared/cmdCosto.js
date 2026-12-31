@@ -625,7 +625,9 @@
     const domanda = det.level === 1 && P.isVersionQuery(dequote(raw), c);
     const inst = domanda ? null : P.installazione(parole, P.incerteDi(raw, c));
     const lancio = domanda ? (prog === 'yarn' ? { argomenti: [], comandi: [] } : null) : inst ? (inst.lancio ? inst : null) : LANCIATORI.has(prog) ? { argomenti: parole.slice(1), comandi: [] } : P.lanciaDaQui(parole);
-    if (inst) d = costoInstallazione(d, inst, c);
+    // Scritto col percorso può essere un altro programma con quel nome (`./npm`): vale per quello che lancia, mai di meno.
+    const colPercorso = det.motivo === MOTIVI.percorso;
+    if (inst) d = colPercorso ? peggiore(d, costoInstallazione(d, inst, c)) : costoInstallazione(d, inst, c);
     else if (prog === 'git') d = costoGit(d, parole, c);
     else if ((prog === 'wget' || prog === 'curl') && (d.motivo === MOTIVI.salva || det.motivoPrima === MOTIVI.salva)) {
       d = P.soloInnocue(prog, parole.slice(1)) ? metti(d, 2, M.scarica) : metti(d, 3, M.scaricaOpzioni);
