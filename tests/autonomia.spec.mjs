@@ -272,7 +272,7 @@ test('una chat ripresa dall\'archivio ricorda cosa ha letto: lo stile chiede anc
     await expect(dash.locator('.dash-bubble').filter({ hasText: 'in maiuscolo' })).toBeVisible({ timeout: 10000 });
     await modelloFinto(app, [STILE, { text: 'Fatto.' }]);
     await chiedi(dash, 'ricordatelo');
-    expect(await chiedeLoStile(dash, app), 'la chat ripresa ha letto un documento: a Normale la lezione chiede').toEqual({ popup: true, salvata: false });
+    expect(await chiedeLoStile(dash, app), 'la chat ripresa ha letto un documento: a Normale lo stile chiede').toEqual({ popup: true, salvata: false });
     expect(await confirmText(dash)).toContain('ho letto un documento dal tuo disco');
     await clickConfirm(dash, 'cancel');
 
