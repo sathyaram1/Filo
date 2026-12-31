@@ -1,9 +1,7 @@
 package red.filo.app.aree.usaleapp
 
-import android.os.SystemClock
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
