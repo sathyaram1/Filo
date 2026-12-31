@@ -132,10 +132,14 @@ internal class Compiti(
         listOfNotNull(r?.let(UsaApp::continua).takeIf { daCapo }, r?.let { UsaApp.apri(it.app) })
     }
 
-    private companion object {
-        const val LETTE = 3_000L
+    companion object {
+        private const val LETTE = 3_000L
+        private const val UN_MESE = 30L * 24 * 3_600_000
 
         /** Dopo, chi accende sta facendo altro: non si vede partire un compito vecchio. */
-        const val PAZIENZA = 10 * 60_000L
+        private const val PAZIENZA = 10 * 60_000L
+
+        /** Come si dice un'app che ha un'omonima. */
+        fun distinta(app: AppInstallata) = "${app.nome} (${app.pacchetto})"
     }
 }
