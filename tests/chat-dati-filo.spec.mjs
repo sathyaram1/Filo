@@ -84,7 +84,7 @@ test('un download con formato e intestazioni chiede l\'OK e scarica; una ricerca
     expect(fatto.executed, JSON.stringify(fatto)).toBe(true);
     expect(fatto.output.stdout).toMatch(/^200 13 /);
 
-    const cerca = await conferma(page, { type: 'ESEGUI_COMANDO', comando: win ? 'Get-ChildItem -Recurse | Select-String openrouterKey' : 'rg openrouterKey' });
+    const cerca = await conferma(page, { type: 'ESEGUI_COMANDO', comando: win ? 'Get-ChildItem -Recurse | Select-String openrouterKey' : 'rg openrouterKey' }, dirname(dati));
     fermato(cerca);
     expect(cerca.output.frase).toContain('cerca in tutta la cartella in cui lavora il terminale');
   } finally { togliCartella(fuori); }
