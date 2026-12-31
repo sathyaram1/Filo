@@ -280,7 +280,8 @@ describe('la prova d\'aggiornamento', () => {
     await assert.rejects(provaSu(telefono({ ...FILE, nuova: { ...FILE.nuova, versione: 6 } })), /doveva essere la 7/);
   });
 
-  test('dalla riga: rossa se si aggiorna senza conferma, se nel filo non resta scritto, o se la nuova non sa più aggiornarsi', async () => {
+  test('dalla riga: rossa se si aggiorna senza conferma, se nel filo non resta scritto, se il tasto casa non porta più a Filo, o se la nuova non sa più aggiornarsi', async () => {
+    await assert.rejects(provaSu(telefono(FILE, { ruoloPerso: true })), /il tasto casa non porta a Filo/);
     await assert.rejects(provaSu(telefono(FILE, { senzaConferma: true })), /la conferma di Android non si apre|senza la conferma/);
     await assert.rejects(provaSu(telefono(FILE, { senzaNota: true })), /nel filo non c'è scritto/);
     await assert.rejects(provaSu(telefono({ ...FILE, nuova: { ...FILE.nuova, vecchia: true } })), /non sa aggiornarsi/);
