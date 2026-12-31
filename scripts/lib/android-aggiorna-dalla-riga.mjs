@@ -18,7 +18,7 @@ export function leggiSchermo(xml) {
 }
 
 /** Sul telefono c'è la versione nuova. `installata()` dà { versione, utente, nata }; `nome` è quello che si legge, 0.0.N. */
-export async function aggiornaDallaRiga({ adb, base, nuova, pacchetto, versione, nome, installata, log = console.log, attendi = pausa, diag }) {
+export async function aggiornaDallaRiga({ adb, base, nuova, pacchetto, versione, nome, installata, log = console.log, attendi = pausa }) {
   const shell = (comando) => adb(['shell', comando]).uscita.trim();
   const deve = (args, cosa) => { const r = adb(args); if (!r.ok) throw new Error(`${cosa}: ${r.uscita.trim()}`); };
   const saAggiornarsi = () => shell(`dumpsys package ${pacchetto}`).includes(RICEVITORE);
@@ -71,14 +71,16 @@ export async function aggiornaDallaRiga({ adb, base, nuova, pacchetto, versione,
     await finche(() => tocca(schermo().find((n) => n.testo.startsWith('Filo nuovo pronto'))), 'la riga non dice che c\'è una versione nuova');
     await finche(() => davanti().includes('packageinstaller'), 'toccando la riga la conferma di Android non si apre');
     if (installata().versione !== prima.versione) throw new Error('Filo si è aggiornato senza la conferma');
-    if (diag) return await diag(() => finche(() => tocca(schermo().find((n) => n.id === 'android:id/button1')), 'niente sì'));
     await finche(() => tocca(schermo().find((n) => n.id === 'android:id/button1')), 'la conferma di Android non ha il suo sì');
     await finche(() => installata().versione === versione, 'dopo il sì la versione non cambia');
 
     const dopo = installata();
     if (dopo.utente !== prima.utente || dopo.nata !== prima.nata || shell(`cat ${dati}/prova-aggiornamento.txt`) !== 'dati di prima') throw new Error('aggiornando dalla riga i dati si perdono');
-    await finche(() => davanti().includes(`${pacchetto}/`), 'dopo l\'aggiornamento Filo non torna a essere la casa');
+    // La nota la scrive la versione nuova appena parte: da qui Android ha finito di installare.
     await finche(() => adb(['shell', `cat ${dati}/databases/filo.db* | grep -aqF 'Ora hai Filo ${nome}'`]).ok, 'nel filo non c\'è scritto cosa è cambiato');
+    // Mentre installa, Android non può aprire Filo e mette davanti l'altra casa; a Filo non lascia tornare da sola (#4466).
+    shell('input keyevent KEYCODE_HOME');
+    await finche(() => davanti().includes(`${pacchetto}/`), 'dopo l\'aggiornamento il tasto casa non porta a Filo');
     log(`✓ dalla riga la ${prima.versione} diventa la ${versione} con la conferma di Android, e Filo torna casa coi suoi dati`);
   } finally {
     shell(`rm -f ${ARRIVO}`);
