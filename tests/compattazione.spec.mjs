@@ -307,8 +307,23 @@ const conversazioneTolta = (app, { chat, sospetta, oreFa }) => app.evaluate(asyn
   await M.hideLine({ lezione: { ts: w.riga.ts, text: w.riga.text } });
   const vero = C._dip.chiama;
   C._dip.chiama = async () => JSON.stringify({ ore: ['10:00 parlato dei gatti'], memorie: [{ testo: 'L\'utente ha due gatti, Miso e Pepe.', righe: [1] }] });
-  try { return await C.compatta({ incognito: false, motivo: 'prova', forza: true }); } finally { C._dip.chiama = vero; }
+  try {
+    const r = await C.compatta({ incognito: false, motivo: 'prova', forza: true });
+    await r.esame;
+    return { fatto: r.fatto };
+  } finally { C._dip.chiama = vero; }
 }, { chat, sospetta, oreFa });
+// Il guardiano che lascia passare tutto; `false` lo toglie, e le memorie aspettano.
+const guardianoPassa = (app, passa) => app.evaluate(async (_e, passa) => {
+  const C = globalThis.SN_CONST;
+  await globalThis.SN_STORAGE.updateSettings({
+    useDefaultModels: false, apiKeys: { openrouter: 'k-test' }, modelRegistry: globalThis.SN_TEST_MODELS.registry, models: { [C.ACTIONS.GUARDIANO]: 'deepseek-flash' },
+  });
+  globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts }) => {
+    if (!passa) throw new Error('503 fornitore giù');
+    return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: '{"esito":"passa","motivo":""}' };
+  };
+}, passa);
 
 test('una memoria tolta dal quaderno non torna dalla compattazione, e tenuta da una proposta il quaderno dice perché', async ({ app, openTab }) => {
   const r = await conversazioneTolta(app, { chat: 'gatti1', sospetta: false, oreFa: 5 });
