@@ -928,8 +928,7 @@ function moduloDiRicerca(html, home) {
     if (!dest || (dest.protocol !== 'https:' && dest.protocol !== 'http:') || radice(dest.hostname) !== radice(base.hostname)) continue;
     let campo = '';
     const nascosti = [];
-    for (const c of m[2].matchAll(/<input\b([^>]*)>/gi)) {
-      const a = c[1];
+    for (const { attr: a } of tag(testo.slice(fine, finito), 'input')) {
       const tipo = ((/\btype\s*=\s*["']?([a-z]+)/i.exec(a) || [])[1] || 'text').toLowerCase();
       const nome = (/\bname\s*=\s*["']([^"']+)["']/i.exec(a) || /\bname\s*=\s*([^\s>]+)/i.exec(a) || [])[1] || '';
       if (!nome) continue;
