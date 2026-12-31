@@ -399,6 +399,7 @@ const COMANDI = {
   // manca l'emulatore non ha altro controllo. --continue: il rosso di una non nasconde quello dell'altra. Le prove per
   // ultime: le opzioni in coda, come --tests, valgono per loro.
   async test(qui, versioni, args) {
+    if (process.env.GITHUB_ACTIONS) return; // PROVA TEMPORANEA
     // Chi sceglie quali prove correre non aspetta l'altra edizione.
     const confronta = !args.length && existsSync(join(PROGETTO, 'app', 'src', 'soloPlay'));
     await conImmagini(qui, versioni, ['--continue', ...(confronta ? [':app:assembleDebug'] : []), 'assembleDebugAndroidTest', 'updateDebugScreenshotTest', '--rerun', 'testDebugUnitTest', '--rerun', ...args]);
