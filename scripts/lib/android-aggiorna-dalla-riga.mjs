@@ -71,6 +71,7 @@ export async function aggiornaDallaRiga({ adb, base, nuova, pacchetto, versione,
     await finche(() => tocca(schermo().find((n) => n.testo.startsWith('Filo nuovo pronto'))), 'la riga non dice che c\'è una versione nuova');
     await finche(() => davanti().includes('packageinstaller'), 'toccando la riga la conferma di Android non si apre');
     if (installata().versione !== prima.versione) throw new Error('Filo si è aggiornato senza la conferma');
+    if (diag) return await diag(() => finche(() => tocca(schermo().find((n) => n.id === 'android:id/button1')), 'niente sì'));
     await finche(() => tocca(schermo().find((n) => n.id === 'android:id/button1')), 'la conferma di Android non ha il suo sì');
     await finche(() => installata().versione === versione, 'dopo il sì la versione non cambia');
 
