@@ -121,15 +121,16 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
         unoAllaVolta.withLock {
             val ora = attrezzi.adesso()
             if (chiave() == chiave && ora - rifiutoGuardato >= UN_MINUTO) {
-                rifiutoGuardato = ora
                 val s = servizio.chiama("walletState")
-                when {
-                    s == null || s.opt("configured") == false -> Unit
-                    s.optBoolean("disabled") -> sospeso()
-                    // Il server dice che va bene: il rifiuto ha un'altra causa, e una chiave nuova non la cura.
-                    s.optString("posto") == "si" && !s.optBoolean("chiaveDaRitirare") -> Unit
-                    else -> { impostazioni.azzera(CHIAVE_DEL_POSTO); riscatta() }
+                val risposto = when {
+                    s == null || s.opt("configured") == false -> false
+                    s.optBoolean("disabled") -> { sospeso(); true }
+                    // Per il server il posto c'è: la chiave nuova si è persa per strada, e qui resta quella di prima, spenta.
+                    s.optString("posto") == "si" && !s.optBoolean("chiaveDaRitirare") -> rifaiLaChiave() != EsitoInvito.SENZA_RETE
+                    else -> { impostazioni.azzera(CHIAVE_DEL_POSTO); riscatta() != EsitoInvito.SENZA_RETE }
                 }
+                // Un guasto non si ricorda: chi riprova appena il server torna deve riuscirci.
+                if (risposto) rifiutoGuardato = ora
                 riguarda()
             }
             chiave().let { it != null && it != chiave }
