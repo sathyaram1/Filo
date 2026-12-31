@@ -1,88 +1,43 @@
 package red.filo.app.aree.browserazioni
 
-import android.util.Log
 import kotlin.time.Duration.Companion.minutes
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Permesso
-import red.filo.app.comune.contratti.SottoIlMessaggio
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.lavoro.Attrezzi
+import red.filo.app.comune.lavoro.Finito
+import red.filo.app.comune.lavoro.Turno
 
-/** Il compito di adesso, uno alla volta: chi lo comincia, chi lo guarda da fuori, e cosa ne resta se Android chiude Filo. */
-internal class Lavori(val servizi: Servizi, val attrezzi: Attrezzi, private val nella: NellaPagina) {
-    private val ambito = CoroutineScope(servizi.ambito.coroutineContext + attrezzi.dove)
-    private val corrente = MutableStateFlow<Compito?>(null)
-    private var giro: Job? = null
-
+/** Il compito di adesso in un sito: chi lo guarda da fuori, e cosa ne resta se Android chiude Filo. */
+internal class Lavori(servizi: Servizi, attrezzi: Attrezzi, private val nella: NellaPagina) : Turno<Compito>(servizi, attrezzi) {
     /** Il compito va avanti con Filo chiuso: vedi [ContinuaDaFuori]. */
     val daFuori = MutableStateFlow(false)
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val sotto: Flow<Map<Long, SottoIlMessaggio>> = corrente.flatMapLatest { c -> c?.sotto?.map { s -> if (s == null) emptyMap() else mapOf(c.evento to s) } ?: flowOf(emptyMap()) }
-
-    /** Lascia ciò che non è partito, e scrive la riga di com'è andata. */
-    private class BastaCosi : CancellationException("basta così")
-
-    fun ferma(): Boolean = corrente.value?.also { giro?.cancel(BastaCosi()) } != null
+    override val niente = NIENTE
 
     /** → cosa non va, o niente se è partito. */
     suspend fun comincia(richiesta: Compito.Richiesto): String? = withContext(attrezzi.dove) {
         val guidate = servizi.aree.pagineGuidate ?: return@withContext "Qui le pagine non si aprono"
         if (corrente.value?.siLascia == false) return@withContext "Sto già lavorando su ${corrente.value?.sito}. Fermami lì, o aspetta che finisca"
         if (richiesta.indirizzo == null && guidate.davanti() == null) return@withContext "Non ho una pagina davanti: dimmi su quale sito"
-        if (ferma()) giro?.join()
+        libera()
         val evento = servizi.filo.aggiungi(CosaNelFilo.Gruppo("Filo lavora su un sito", 0, emptyList())).id
         val compito = Compito(servizi, attrezzi, guidate, nella, evento, richiesta, ::segna, { ferma() })
-        corrente.value = compito
         segna(compito)
-        giro = ambito.launch { fai(compito) }
+        parte(compito)
         null
     }
 
-    /** Ciò che l'utente ha scritto per il compito di adesso, vedi [Compito.rispondi]. → cosa non va, o niente se va avanti. */
-    suspend fun rispondi(parole: String, capito: String, puliti: Boolean): String? = withContext(attrezzi.dove) { corrente.value.let { if (it == null) NIENTE else it.rispondi(parole, capito, puliti) } }
-
-    private suspend fun fai(compito: Compito) {
-        val guardia = ambito.launch { guardaDaFuori(compito) }
-        var come: Finito? = null
-        try {
-            compito.lavora()
-        } catch (e: Finito) {
-            come = e
-        } catch (_: BastaCosi) {
-            come = Finito(perche = "Mi hai fermato")
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w("Filo", "Il compito si è rotto", e)
-            come = Finito(perche = "Non ci sono riuscito")
-        } finally {
-            withContext(NonCancellable) {
-                guardia.cancel()
-                come?.let { compito.chiudi(it); servizi.impostazioni.scrivi(BrowserAzioni.IN_CORSO, "") }
-                if (corrente.value === compito) corrente.value = null
-            }
-        }
-    }
+    override suspend fun finito(compito: Compito, come: Finito) = servizi.impostazioni.scrivi(BrowserAzioni.IN_CORSO, "")
 
     /** Chi esce da Filo lo ritrova al lavoro per un po', e una notifica lo dice finché dura. */
-    private suspend fun guardaDaFuori(compito: Compito) {
+    override suspend fun accanto(compito: Compito) {
         if (servizi.permessi.stato(Permesso.AVVISI) == StatoPermesso.MAI_CHIESTO) servizi.permessi.chiedi(Permesso.AVVISI)
         attrezzi.davanti.collectLatest { davanti ->
             if (davanti) return@collectLatest attrezzi.avvisi.togli()
