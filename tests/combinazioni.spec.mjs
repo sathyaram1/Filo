@@ -53,6 +53,10 @@ test('assegnata dal menu dell\'icona agisce sull\'elemento sotto il puntatore, e
   await condividi.click({ button: 'right' });
   await menu.sottomenu.locator('.sn-menu-combinazione').click();
   await expect(menu.sottomenu.locator('.sn-menu-combinazione')).toContainText('Premi i tasti');
+  // #2556.1 — una già presa si dice al tasto, prima del tempo di una sequenza, e la riga resta in ascolto.
+  await menu.tastiera.press('Control+t');
+  await expect(menu.sottomenu).toContainText('Ctrl+T è già', { timeout: 700 });
+  await menu.superficie.screenshot({ path: resolve(SHOTS, 'combinazioni-rifiuto-menu.png') });
   await menu.tastiera.press('Alt+J');
   await expect(menu.sottomenu.locator('.sn-menu-combinazione')).toContainText('Alt+J');
   await expect.poll(async () => (await impostazioni(app)).combinazioni).toEqual({ share: 'Alt+J' });
