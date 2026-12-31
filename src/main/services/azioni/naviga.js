@@ -2,6 +2,8 @@
 // Nata da handlers.js: esporta la tabella tipo -> funzione che eseguiAzioneFilo consulta dopo il preambolo.
 
 const PageRead = require('../pageRead');
+const Schede = require('../schedeAperte');
+const Fiducia = require('../fiduciaStore');
 const { daFilo, origineDi, paginaNonDiFilo } = require('../handlers/origine');
 const SempreAperte = require('../sempreAperte');
 const ChiudiSchede = require('../chiudiSchede');
@@ -380,19 +382,28 @@ async function azioneLeggiPagina(action, { sender, schedeViste, segnale, avanzam
   // indirizzo. Il numero si risolve qui, sullo stesso elenco nello stesso ordine.
   const numero = Number(action.scheda ?? action.tab ?? 0);
   let r = null;
+  const soloRete = !(await Schede.abilitata());
   if (!String(url || '').trim() && Number.isInteger(numero) && numero > 0) {
     const t = await schedaDelNumero(numero, sender, schedeViste);
     if (!t) r = { pageRead: `scheda ${numero}`, ok: false, errore: 'scheda', dettaglio: `nessuna scheda numero ${numero}`, testo: '' };
     else url = t.url || '';
+    // #534 — la scheda chiesta per numero non si apre altrove di nascosto: con l'interruttore spento lo si dice.
+    if (t && soloRete) r = { pageRead: `scheda ${numero}`, ok: false, errore: 'spenta', dettaglio: Schede.SPENTA, testo: '' };
   }
+  if (!r && Schede.vietata(url)) r = { pageRead: String(url), ok: false, errore: 'vietata', dettaglio: Schede.VIETATA, testo: '' };
   if (!r && siVero(action.commenti)) {
     r = await tuttiICommenti(url, {
-      sender, segnale, domanda, origin: 'chat',
+      sender, segnale, domanda, soloRete, origin: 'chat',
       avanzamento: avanzamento && ((n, totale, fase) => avanzamento(n, fase ? 0 : totale,
         fase ? `ne riassumo ${globalThis.SN_NUMERI.cifra(n)}` : totale || !n ? '' : `${globalThis.SN_NUMERI.cifra(n)} finora`)),
     });
   }
-  if (!r) r = await leggiPaginaDa(url, da, sender);
+  if (!r) {
+    r = await leggiPaginaDa(url, da, sender, { soloRete });
+    // I commenti raccolti qui sopra li scrive chiunque: un sito fidato (#534) non li copre.
+    const fidato = r.ok ? await Fiducia.sitoFidato(r.url) : '';
+    if (fidato) r.sitoFidato = fidato;
+  }
   return { executed: !!r.ok, kept: true, output: r };
 }
 

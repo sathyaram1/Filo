@@ -216,8 +216,46 @@
       const tolte = (a._output && Array.isArray(a._output.tolte)) ? a._output.tolte.map(pulito).filter(Boolean) : [];
       return aPezzi(['Permesso tolto · ', tolte.length ? tolte.join('; ') : suo(a.sito)]);
     },
+    // #534 — la posta: quante mail, da chi (per indirizzo) e quante di mittenti fidati; la classe la decide il main.
+    POSTA_ELENCO: (a) => {
+      const o = a._output || {};
+      const r = Array.isArray(o.righe) ? o.righe : [];
+      const nuovi = r.filter((x) => x && x.nuovo).length;
+      return { text: `Letta la posta in arrivo · ${cifra(r.length)} ${r.length === 1 ? 'messaggio' : 'messaggi'}, ${cifra(nuovi)} ${nuovi === 1 ? 'nuovo' : 'nuovi'}${daInviati(o)}` };
+    },
+    POSTA_CERCA: (a) => {
+      const o = a._output || {};
+      const n = Array.isArray(o.righe) ? o.righe.length : 0;
+      const query = o.query || a.query;
+      return aPezzi(['Cercato nella posta', ...(query ? [' · ', suo(query)] : []), ` · ${n === 1 ? '1 trovata' : `${cifra(n)} trovate`}${daInviati(o)}`]);
+    },
+    POSTA_LEGGI: (a) => {
+      const o = a._output || {};
+      const m = Array.isArray(o.messaggi) ? o.messaggi.filter(Boolean) : [];
+      const fidati = m.filter((x) => x.fonte && x.fonte.classe === 3).length;
+      const una = m.length === 1;
+      const oggetto = corto(o.oggetto, 50);
+      return aPezzi([
+        una ? 'Letta la mail' : `Letta la conversazione · ${cifra(m.length)} mail`, ...(oggetto ? [' · ', suo(oggetto)] : []),
+        ...(una && m[0].indirizzo ? [' · da ', suo(m[0].indirizzo)] : []),
+        fidati ? ` · ${fidati === m.length ? 'mittente fidato' : `${cifra(fidati)} di mittenti fidati`}` : '', daInviati(o),
+      ]);
+    },
+    POSTA_BOZZA: (a) => {
+      const o = a._output || {};
+      const per = (Array.isArray(o.destinatari) ? o.destinatari : []).map(suo).filter(Boolean);
+      return aPezzi(['Bozza pronta in Gmail, da inviare tu', ...(per.length ? [' · per ', ...unisci(per, ', ')] : []), daInviati(o)]);
+    },
+    SEGNA_FIDATO: (a) => aPezzi([a._output && a._output.gia ? 'Era già fidato · ' : 'Segnato come fidato · ', suo((a._output || {}).voce || a._voce)]),
+    TOGLI_FIDATO: (a) => aPezzi(['Tolto dai fidati · ', suo((a._output || {}).voce || a._voce)]),
+    ELENCA_FIDATI: (a) => {
+      const o = a._output || {};
+      const m = Array.isArray(o.mittenti) ? o.mittenti.length : 0;
+      const s = Array.isArray(o.siti) ? o.siti.length : 0;
+      return { text: `Riletti i fidati · ${m === 1 ? '1 mittente' : `${cifra(m)} mittenti`}, ${s === 1 ? '1 sito' : `${cifra(s)} siti`}` };
+    },
     LEGGI_FILE: (a) => {
-      const title = (a._output && a._output.title) || '';
+      const title =(a._output && a._output.title) || '';
       return title ? aPezzi(['Leggo: ', suo(title)]) : { text: 'Leggo un file' };
     },
     LEGGI_DOCUMENTO: (a) => {
@@ -749,7 +787,14 @@
     INVIA_FEEDBACK: 'Segnalazione non inviata',
     PULISCI_TAB: 'Riordino non riuscito', CANCELLA_ARCHIVIO: 'Archivio non svuotato',
     CHIUDI_SCHEDE: 'Nessuna scheda chiusa',
+    POSTA_ELENCO: 'Posta non letta', POSTA_CERCA: 'Ricerca nella posta non riuscita', POSTA_LEGGI: 'Mail non letta',
+    POSTA_BOZZA: 'Bozza non preparata', SEGNA_FIDATO: 'Non segnato', TOGLI_FIDATO: 'Non tolto', ELENCA_FIDATI: 'Elenco non letto',
   };
+  // Gli indirizzi entrati fra i fidati leggendo gli Inviati (#534).
+  function daInviati(o) {
+    const n = Array.isArray(o.fidatiNuovi) ? o.fidatiNuovi.length : 0;
+    return n ? ` · ${n === 1 ? '1 mittente fidato' : `${cifra(n)} mittenti fidati`} dagli Inviati` : '';
+  }
   function rigaRadio(a, radio) {
     const o = a._output || {};
     const detta = (quale) => globalThis.SN_SISTEMA.FRASI_LETTO[quale];
@@ -1006,9 +1051,9 @@
   // bottoni li disegna la home (dashboard-attivita-bottoni.js). Sentinella: tests/unit/bottoniRiaperti.test.mjs.
   // Aspetta una risposta dell'utente, da un popup o dal pannello dell'azione: non è un'azione fallita, e il suo bottone resta.
   const aspettaUtente = (a) => !!(a && (a._confirm || a._domanda));
-  // Riga e bottone che porta altrove: l'editor dell'appunto, il controllo della tinta esatta, i nomi di prima. Senza
-  // questa voce la riga si mangia il bottone e la funzione sparisce dalla chat.
-  const ROW_AND_BUTTON = ['SALVA_APPUNTO', 'IMPOSTA_ESTETICA', 'RINOMINA_FILE'];
+  // Riga e bottone che porta altrove: l'editor dell'appunto, il controllo della tinta esatta, i nomi di prima, la bozza
+  // da rileggere. Senza questa voce la riga si mangia il bottone e la funzione sparisce dalla chat.
+  const ROW_AND_BUTTON = ['SALVA_APPUNTO', 'IMPOSTA_ESTETICA', 'RINOMINA_FILE', 'POSTA_BOZZA'];
   // Lo stile proposto nell'intervista di benvenuto si imposta senza riquadro (#592.2): una riga col suo Annulla.
   function stileAccoglienza(a) {
     const o = a && a._output;

@@ -13,6 +13,7 @@
       features: [
         { testo: 'Gli archivi .zip, .7z e .rar si aprono in Filo: vedi subito i file, ne apri o trascini fuori uno senza estrarre il resto, cerchi anche nei testi e chiedi a Filo cosa c\'è dentro. «Estrai» mette tutto in una cartella lì accanto, e si annulla.', segnalazione: 3496 },
         { testo: 'Un file scaricato senza estensione o col nome sbagliato si apre lo stesso: Filo guarda cosa contiene. Un documento firmato .p7m mostra il documento, e di un file che non sa mostrare Filo ti dice cos\'è e con cosa si apre.', segnalazione: 3496 },
+        { testo: 'Filo legge la tua posta dalla scheda di Gmail dove hai già fatto l\'accesso, senza password né permessi. Chiedigli «quando ho l\'esame di fisica?» o «cerca la mail della banca di marzo»; con «rispondi a Marco che va bene giovedì» ti lascia la bozza pronta in Gmail, e Invia lo premi tu. Nelle Preferenze vedi di quali mittenti e siti si fida, e lì lo spegni se non lo vuoi.', segnalazione: 534 },
       ],
       fixes: [
         { testo: 'Nell\'Editor Ctrl+Z (Cmd+Z su Mac) annulla l\'ultima modifica anche dopo aver cliccato uno strumento, e non ti porta più alla pagina di prima. Commenta funziona tutto da tastiera, e se dai a uno strumento una combinazione che scrive un carattere, come «€», Filo te lo dice prima.', segnalazione: 1264, apri: 'filo://editor/editor.html' },

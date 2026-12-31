@@ -88,7 +88,7 @@ test('main: le schede del messaggio arrivano al modello come letture di pagina, 
   const nota = src.slice(src.indexOf('function notaDeiGettoni'), src.indexOf('function pageReadsForPrompt'));
   assert.match(nota, /pageReadsForPrompt\(letture\)/);
   // La stessa lettura di LEGGI_PAGINA.
-  assert.match(src, /async function azioneLeggiPagina\([\s\S]{0,2000}leggiPaginaDa\(url, da, sender\)/);
+  assert.match(src, /async function azioneLeggiPagina\([\s\S]{0,2000}leggiPaginaDa\(url, da, sender[,)]/);
   assert.match(pezzoDelTurno('turnoChat.js'), /lettiDaiGettoni = gettoni\.length \? lettureDeiGettoni\(gettoni, sender\)/);
   const contesto = pezzoDelTurno('turnoContesto.js');
   assert.match(contesto, /lettureGettoni = await lettiDaiGettoni/);

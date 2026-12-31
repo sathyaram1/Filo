@@ -444,6 +444,34 @@
       </div>
     </section>
 
+    <section id="sec-schede">
+      <h2>Schede aperte e posta</h2>
+      <p class="sn-muted">Chiedendoglielo in chat, Filo legge le schede che hai aperto e ci si muove come faresti tu. Così a «cosa mi ha scritto Marco?» risponde leggendo la tua Gmail, dove hai già fatto l'accesso, senza password né permessi sul tuo account. Le risposte le lascia in bozza: le rileggi e le mandi tu. Quello che legge in una pagina o in una mail lo tratta come scritto da altri.</p>
+      <div class="sn-toggle-row">
+        <label>
+          <input type="checkbox" id="schedeLeggere" />
+          <span>Filo può leggere le schede aperte</span>
+        </label>
+      </div>
+      <h3 class="fid-gruppo">Mittenti fidati <span class="fid-conto" id="fidatiMittentiConto"></span></h3>
+      <p class="sn-muted">Le loro mail non contano come scritte da uno sconosciuto. Ci sono gli indirizzi a cui hai scritto, che Filo trova nella cartella Inviati di Gmail, e quelli che segni tu.</p>
+      <div id="fidatiMittenti" class="mem-box fid-box"></div>
+      <form class="fid-aggiungi" id="fidatiMittenteForm" autocomplete="off">
+        <input type="text" id="fidatiMittenteNuovo" placeholder="indirizzo@esempio.it" aria-label="Indirizzo da segnare come fidato" />
+        <button type="submit" class="sn-btn sn-btn-secondary">Aggiungi</button>
+      </form>
+      <p class="fid-errore" id="fidatiMittenteErrore" hidden></p>
+      <h3 class="fid-gruppo">Siti fidati <span class="fid-conto" id="fidatiSitiConto"></span></h3>
+      <p class="sn-muted">Quello che Filo legge in questi siti non conta come scritto da uno sconosciuto. Va bene per un sito con un autore solo, come quello della tua banca.</p>
+      <div id="fidatiSiti" class="mem-box fid-box"></div>
+      <form class="fid-aggiungi" id="fidatiSitoForm" autocomplete="off">
+        <input type="text" id="fidatiSitoNuovo" placeholder="bancaesempio.it" aria-label="Sito da segnare come fidato" />
+        <button type="submit" class="sn-btn sn-btn-secondary">Aggiungi</button>
+      </form>
+      <p class="fid-errore" id="fidatiSitoErrore" hidden></p>
+      <span id="fidatiHint" class="sn-saved-indicator" aria-live="polite">Fatto</span>
+    </section>
+
     <section id="sec-terminal">
       <h2>Modalità terminale</h2>
       <p class="sn-muted">Filo usa il terminale del computer per le richieste che lo vogliono, come «quanto spazio ho sul disco?». Quello che legge parte subito. Per il resto vale il livello di autonomia che hai scelto. <span data-frase-terminale="normale"></span> <span data-frase-terminale="cancella"></span> Nella home, un messaggio che inizia con <code>/</code> seguito da un programma del computer va alla shell con lo stesso livello; il resto è un messaggio per Filo. <span data-frase-terminale="home"></span></p>
@@ -1466,6 +1494,7 @@
   <script src="preferences-computer.js"></script>
   <script src="preferences-contesto.js"></script>
   <script src="preferences-correttore.js"></script>
+  <script src="preferences-fidati.js"></script>
   <script src="preferences-funzioni.js"></script>
   <script src="preferences-intervista.js"></script>
   <script src="preferences-lettere.js"></script>

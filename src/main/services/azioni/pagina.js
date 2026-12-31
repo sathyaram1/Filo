@@ -6,6 +6,8 @@
 
 const Motore = require('../motorePagina');
 const PageRead = require('../pageRead');
+const Schede = require('../schedeAperte');
+const Fiducia = require('../fiduciaStore');
 const Storage = globalThis.SN_STORAGE;
 const { winOf, targetWebTab, schedeLeggibili, schedaDelWc } = require('../handlersComuni');
 const { schedaPerNumero } = require('../osservazioniPerModello');
@@ -24,6 +26,7 @@ function riferimento(action) {
 
 // La scheda su cui agire: per numero di TAB APERTE, per indirizzo (anche quello da cui è partita), o la web davanti.
 async function schedaPerAgire(action, { sender, schedeViste }) {
+  if (!(await Schede.abilitata())) return { errore: `${Schede.SPENTA}: se l'utente vuole, riaccendila con impostazioni(imposta) leggere_schede true` };
   const tm = winOf(sender)?._filoTabs;
   let tab = null;
   let gestore = tm;
@@ -49,6 +52,7 @@ async function schedaPerAgire(action, { sender, schedeViste }) {
   let url = '';
   try { url = wc.getURL(); } catch (_) {}
   if (!/^https?:/i.test(url)) return { errore: 'Filo agisce solo nelle pagine web (http o https)' };
+  if (Schede.vietata(url)) return { errore: Schede.VIETATA };
   return { tab, tm: gestore, wc, url };
 }
 
@@ -214,10 +218,19 @@ const PREPARA = {
   SCRIVI_NELLA_PAGINA: preparaNellaPagina,
 };
 
+// #534 — l'esito dice se il testo tornato viene da un sito fidato: il registro delle fonti legge solo questo segno.
+const conFiducia = (azione) => async (action, ctx) => {
+  const res = await azione(action, ctx);
+  const out = res && res.output;
+  const fidato = out && out.url ? await Fiducia.sitoFidato(out.url) : '';
+  if (fidato) out.sitoFidato = fidato;
+  return res;
+};
+
 module.exports = {
-  ELEMENTI_PAGINA: azioneGuarda,
-  CLICCA: azioneClicca,
-  SCRIVI_NELLA_PAGINA: azioneScrivi,
+  ELEMENTI_PAGINA: conFiducia(azioneGuarda),
+  CLICCA: conFiducia(azioneClicca),
+  SCRIVI_NELLA_PAGINA: conFiducia(azioneScrivi),
   primaDellUscita: { SCRIVI_NELLA_PAGINA: sitoDelCampo },
   prepara: PREPARA,
 };

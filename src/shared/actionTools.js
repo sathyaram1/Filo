@@ -513,6 +513,43 @@
       properties: { cosa: S({ enum: [...((modulo('SN_LETTORE_VIDEO', './lettoreVideo.js') || {}).COMANDI || [])] }), da: S(), a: S(), valore: S() }, required: ['cosa'],
     },
 
+    // ── posta ── (#534: la scheda di Gmail dell'utente; con la lettura delle schede spenta la ferma azioni/posta.js)
+    POSTA_ELENCO: {
+      via: ['posta', 'elenco'], risultato: true,
+      description: 'i messaggi in arrivo, numerati.',
+      properties: {}, required: [],
+    },
+    POSTA_CERCA: {
+      via: ['posta', 'cerca'], risultato: true,
+      description: 'con la sintassi di Gmail («from:banca after:2026/03/01»).',
+      properties: { query: S() }, required: ['query'],
+    },
+    POSTA_LEGGI: {
+      via: ['posta', 'leggi'], risultato: true,
+      description: 'la discussione intera: il numero in elenco, o parole che la trovano.',
+      properties: { numero: I(), parole: S() }, required: [],
+    },
+    POSTA_BOZZA: {
+      via: ['posta', 'bozza'], risultato: true,
+      description: 'la prepara nella scheda, Invia lo preme l\'utente. Risposta: rispondi (numero, parole o true: quella aperta; tutti); nuova: a (indirizzo) e oggetto. Richiamata cambia il testo.',
+      properties: { testo: S(), rispondi: { anyOf: [I(), S(), B()] }, tutti: B(), a: S(), oggetto: S() }, required: ['testo'],
+    },
+    SEGNA_FIDATO: {
+      via: ['posta', 'fidati_di'], risultato: true,
+      description: 'solo se l\'utente lo chiede: mittente (indirizzo, mai il nome) o sito; la conferma la chiede Filo.',
+      properties: { mittente: S(), sito: S() }, required: [],
+    },
+    TOGLI_FIDATO: {
+      via: ['posta', 'non_fidarti'], risultato: true,
+      description: 'lo toglie dai fidati.',
+      properties: { mittente: S(), sito: S() }, required: [],
+    },
+    ELENCA_FIDATI: {
+      via: ['posta', 'fidati'], risultato: true,
+      description: 'mittenti e siti fidati.',
+      properties: {}, required: [],
+    },
+
     // ── memoria ──
     SALVA_LEZIONE: {
       via: ['memoria', 'scrivi'],
@@ -671,6 +708,7 @@
     file: 'File del computer (percorsi come in IL COMPUTER DELL\'UTENTE, o con ~) e dell\'Editor.',
     computer: 'Il computer dell\'utente.',
     web: 'Il web.',
+    posta: 'La posta dell\'utente, dalla scheda di Gmail dove è già entrato.',
     memoria: 'Quello che Filo ricorda dell\'utente.',
     filo: 'Tutto quello che l\'utente ha fatto con Filo.',
     filo_su_di_se: 'Filo su di sé.',

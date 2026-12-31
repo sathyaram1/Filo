@@ -111,10 +111,16 @@
     ANNULLA_CAMBIO: 'undo',
     VEDI_SCHERMO: 'screenshot',
     USA_COMPUTER: 'click',
+    POSTA_ELENCO: 'mailOpen',
+    POSTA_CERCA: 'search',
+    POSTA_LEGGI: 'mailOpen',
+    POSTA_BOZZA: 'pencil',
+    SEGNA_FIDATO: 'lock',
+    TOGLI_FIDATO: 'lock',
+    ELENCA_FIDATI: 'lock',
   };
 
   const PREVISTE = {
-    LEGGI_POSTA: 'mailOpen',
     INVIA_POSTA: 'mailSend',
     SCREENSHOT: 'screenshot',
     MODIFICA_FILE: 'pencil',

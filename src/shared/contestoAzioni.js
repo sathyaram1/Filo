@@ -186,6 +186,15 @@
         nonFidato = true;
         if (out.url) linkNoti.add(chiaveLink(out.url));
         daFuori(t, fonteDallaPagina(out.url ? hostDi(out.url) : '', FONTI_DI_PAGINA.letta));
+      } else if (type === 'POSTA_ELENCO' || type === 'POSTA_CERCA' || type === 'POSTA_LEGGI') {
+        // #534 — una mail l'ha scritta qualcun altro anche quando il mittente è fidato: i suoi codici non escono.
+        for (const m of Array.isArray(out.messaggi) ? out.messaggi.filter(Boolean) : []) {
+          const t = [testo(out.oggetto), testo(m.mittente), testo(m.testo)].filter(Boolean).join('\n');
+          if (t.trim()) { nonFidato = true; daFuori(t, `da una mail di ${testo(m.indirizzo) || testo(m.mittente) || 'un mittente'}`); }
+        }
+        const righe = (Array.isArray(out.righe) ? out.righe : []).filter(Boolean)
+          .map((r) => `${testo(r.mittente)} ${testo(r.indirizzo)}\n${testo(r.oggetto)}\n${testo(r.anteprima)}`).join('\n');
+        if (righe.trim()) { nonFidato = true; daFuori(righe, 'dall\'elenco della posta'); }
       } else if (type === 'TRASCRIVI_MEDIA') {
         // Il parlato di un audio del web è testo di sconosciuti come una pagina letta (#519).
         if (!out.trascrizione) continue;

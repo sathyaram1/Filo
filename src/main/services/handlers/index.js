@@ -7,6 +7,7 @@ const DOMINI = [
   () => require('./stratoMenu'), // #1054 — il menu del tasto destro nello strato sopra la scheda
   () => require('./riquadri'), // #1509.1 — i riquadri di Filo su un sito nello strato sopra la scheda
   () => require('./tabs'),
+  () => require('./fiducia'), // #534 — mittenti e siti fidati nelle Preferenze
   () => require('./storage'),
   () => require('./pages'),
   () => require('./ai'),

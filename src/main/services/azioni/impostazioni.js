@@ -324,11 +324,18 @@ async function azioneLeggiImpostazioni(action) {
     cartelleCercate = (await require('../documentiIndice').stato()).occasionali
       .map((o) => `${o.nome} (${o.percorso}, ${o.documenti} documenti già letti${o.esiste ? '' : ', ora non c\'è'})`);
   } catch (_) {}
+  const fidati = {};
+  try {
+    const f = await require('../fiduciaStore').vista();
+    const via = (v) => globalThis.SN_FIDUCIA.nomeVia(v.via);
+    fidati.mittentiFidati = f.mittenti.map((m) => `${m.indirizzo} (${via(m)})`);
+    fidati.sitiFidati = f.siti.map((x) => `${x.sito} (${via(x)})`);
+  } catch (_) {}
   let modelli = {};
   let effettive = null;
   try { effettive = await getEffectiveSettings(); modelli = righeModelli(settings, effettive, null); } catch (_) {}
   // Il listino si aspetta solo se la lettura mostrerà il registro: lo decide la stessa ricerca che sceglie le righe.
-  const conRegistro = !!effettive && V.percorsiTrovati(settings, { cerca, altrove: { permessiSiti, cartelleCercate, ...modelli } }).includes('registroModelli');
+  const conRegistro = !!effettive && V.percorsiTrovati(settings, { cerca, altrove: { permessiSiti, cartelleCercate, ...fidati, ...modelli } }).includes('registroModelli');
   if (conRegistro) {
     try {
       // #1602 — i modelli che non partirebbero adesso non si propongono: la stessa regola del controllo prima dell'OK.
@@ -343,7 +350,7 @@ async function azioneLeggiImpostazioni(action) {
       modelli = righeModelli(settings, effettive, listino, fuori);
     } catch (_) {}
   }
-  const r = V.righePerModello(settings, { cerca, tema: resolveTheme(settings), sistema: process.platform, altrove: { permessiSiti, cartelleCercate, ...modelli } });
+  const r = V.righePerModello(settings, { cerca, tema: resolveTheme(settings), sistema: process.platform, altrove: { permessiSiti, cartelleCercate, ...fidati, ...modelli } });
   // `modelliUsabili`: fra le righe c'è il registro dei modelli, e la chat riceve con lui come proporne uno (#1602).
   return { executed: true, kept: true, output: { cerca, righe: r.righe, trovate: r.trovate, totale: r.totale, ...(conRegistro ? { modelliUsabili: true } : {}) } };
 }

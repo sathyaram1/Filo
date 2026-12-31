@@ -882,12 +882,13 @@ function documentReadsForPrompt(actions) {
 }
 
 // La lettura di LEGGI_PAGINA (#553): dalla scheda se è aperta, se no scaricata.
-async function leggiPaginaDa(url, da, sender) {
+// `soloRete`: la lettura delle schede è spenta (#534), e una scheda aperta su quell'indirizzo non si guarda.
+async function leggiPaginaDa(url, da, sender, { soloRete = false } = {}) {
   let r = null;
   // Un compito ricorrente (#3452) legge la pagina come la vede chiunque: né le schede dell'utente né i suoi login.
   const anonima = !!Registro.corrente()?.ricorrente;
   try {
-    r = await PageRead.leggiPagina(url, { da, schede: anonima ? [] : schedeLeggibili(sender), analizza: analizzaPer(sender), senzaAccessi: anonima });
+    r = await PageRead.leggiPagina(url, { da, schede: anonima || soloRete ? [] : schedeLeggibili(sender), analizza: analizzaPer(sender), senzaAccessi: anonima });
   } catch (e) {
     console.warn('[Filo] lettura pagina fallita', e?.message || e);
   }
@@ -895,8 +896,8 @@ async function leggiPaginaDa(url, da, sender) {
 }
 
 // #3063 — tutti i commenti di una pagina, chiesti dalla chat o dall'Aiuto. `wc`: la scheda già scelta (l'Aiuto sa la sua).
-async function tuttiICommenti(url, { sender, wc = null, ...resto }) {
-  const aperta = wc ? { wc } : PageRead.trovaScheda(url, schedeLeggibili(sender).filter((x) => x && !x.file));
+async function tuttiICommenti(url, { sender, wc = null, soloRete = false, ...resto }) {
+  const aperta = wc ? { wc } : soloRete ? null : PageRead.trovaScheda(url, schedeLeggibili(sender).filter((x) => x && !x.file));
   // Una scheda trovata per il rimando che l'ha aperta sta a un indirizzo suo.
   let indirizzoScheda = url;
   if (!wc && aperta) { try { indirizzoScheda = aperta.wc.getURL(); } catch (_) {} }
@@ -1299,6 +1300,7 @@ function observationsForPrompt(tutte) {
     pageReadsForPrompt(actions), pagineAgiteForPrompt(actions), require('./trascrizioniPerModello').esitiPerModello(actions, tagliaInteri), require('./clipVideo').esitiPerModello(actions),
     require('./lettoreVideo').esitiPerModello(actions),
     fileReadsForPrompt(actions), documentReadsForPrompt(actions), documentSearchesForPrompt(actions), salvateTrovateForPrompt(actions),
+    require('./postaPerModello').esitiPerModello(actions),
     schedeChiuseForPrompt(actions), immaginiForPrompt(actions),
     vediSchermoForPrompt(actions), lettureDelComputerForPrompt(actions),
     transparencyDocsForPrompt(actions),

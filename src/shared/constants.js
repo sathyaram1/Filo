@@ -140,6 +140,8 @@
     FILO_TERMINALE_SPIEGATO: 'filo_terminale_spiegato',
     // Gli autori di cui l'utente si è fidato e ciò che è arrivato da fuori col terminale (cloni, scaricati) (#1313).
     FILO_TERMINALE_FIDUCIA: 'filo_terminale_fiducia',
+    // Mittenti e siti fidati (#534, forma in src/shared/fiducia.js).
+    FILO_FIDUCIA: 'filo_fiducia',
     // I siti (dominio registrabile) dove Filo ha visto un campo password o carta: restano delicati anche dopo un
     // riavvio, quando la scheda riaperta è già dentro l'area riservata e il campo non c'è più (#1004).
     SITI_CON_CAMPI: 'filo_siti_con_campi',
@@ -823,6 +825,8 @@
     // #3496 — inFilo: un archivio si apre in Filo invece che col suo programma. leggiDentro: Filo ne legge i documenti,
     // sul computer, per cercarci e rispondere.
     archivi: { inFilo: true, leggiDentro: true },
+    // #534 — la chat legge il testo delle schede aperte e le guida (posta compresa). Spento, quelle azioni si rifiutano.
+    schedeAperte: { leggere: true },
     // #947 — le cartelle in cui Filo cerca i documenti per contenuto (l'indice resta sul computer). Le tre parole sono
     // le cartelle di sistema, risolte su ogni piattaforma; il resto sono percorsi aggiunti dall'utente.
     // #3494 — i documenti Word e LibreOffice: `apriQui` si aprono in Filo, `apriScaricati` da soli a fine download,
