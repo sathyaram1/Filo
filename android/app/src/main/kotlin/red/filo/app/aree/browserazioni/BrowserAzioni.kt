@@ -15,6 +15,7 @@ import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.dollari
+import red.filo.app.comune.lavoro.Misura
 
 /** Ciò che Filo fa da sé dentro una pagina del browser (6.19). */
 object BrowserAzioni : Area {
