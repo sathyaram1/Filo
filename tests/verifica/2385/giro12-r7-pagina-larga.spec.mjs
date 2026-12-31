@@ -1,4 +1,4 @@
-// Verifica #2385 giro 11, rilievo 5: una pagina più larga della colonna scorre di lato, ma il suo contenuto resta tutto in
+// Verifica #2385 giro 12, rilievo 7: una pagina più larga della colonna scorre di lato, ma il suo contenuto resta tutto in
 // vista in altezza: la barra orizzontale non ne copre l'ultima riga.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina } from '../../helpers/chatFinta.mjs';
