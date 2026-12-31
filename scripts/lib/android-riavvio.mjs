@@ -84,6 +84,7 @@ export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.
     log(`MISURA memoria di Filo: ${davanti} con la casa davanti, ${await memoria()} dietro un'altra app`);
     await percorso('dopoIlRiavvio');
     await nonRotta();
+    await eRimastaSpenta({ adb });
     log(`✓ Riavvio: prima del codice Filo non parte e il promemoria suona, dopo la casa è lei, coi dati di prima, e non si è rotta. Tutto il percorso: ${Math.round((Date.now() - inizio) / 1000)} s.`);
   } finally {
     await adb(['shell', `locksettings clear --old ${PIN}`]);
