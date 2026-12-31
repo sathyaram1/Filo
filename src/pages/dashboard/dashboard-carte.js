@@ -550,7 +550,7 @@
     return {
       timers: dati.timers, notifiche: dati.notifiche, downloads: dati.downloads, lavori: dati.lavori,
       crediti: !!suggerimentoCrediti(), chat: d.chatCorrente(), cornice: dati.cornice,
-      ascolto: global.SN_DASH_ASCOLTO.dati(),
+      ascolto: global.SN_DASH_ASCOLTO.dati(), posta: global.SN_DASH_POSTA.dati(),
     };
   }
   function carteSinistra() {
