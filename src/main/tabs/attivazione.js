@@ -214,6 +214,7 @@ class AttivazioneSchede {
     this.barra.posa();
     this.strato.posa();
     if (this.chatAccanto) this.chatAccanto.posa();
+    if (this.pagineBolle) this.pagineBolle.posa();
   }
 
   // ─── zoom da tastiera quando il focus è sulla barra di Filo ────────────
