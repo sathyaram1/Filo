@@ -1917,9 +1917,9 @@
     /* L'azione di una riga ferma: testo, non un tasto pieno, perché sta sempre in vista sotto lo stato. */
     .mg-cp-sblocca {
       appearance: none; background: none; border: 0; padding: 2px 4px; margin-left: -4px; font: inherit; font-size: 12.5px;
-      color: var(--sn-accent); cursor: pointer; border-radius: 4px;
+      color: var(--sn-accent); cursor: pointer; border-radius: 4px; text-decoration: underline; text-underline-offset: 3px;
     }
-    .mg-cp-sblocca:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+    .mg-cp-sblocca:hover:not(:disabled) { text-decoration-thickness: 2px; }
     .mg-cp-sblocca:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
     .mg-cp-sblocca:disabled { opacity: 0.5; cursor: default; }
     .mg-cp-non-fidato { color: var(--mg-urgente-color, #c0392b); }
