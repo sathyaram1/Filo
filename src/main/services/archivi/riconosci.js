@@ -73,7 +73,7 @@ const ANCHE = {
 const SENZA_TESTO = new Set(['doc', 'xls', 'ppt', 'rtf', 'ole', 'msg', 'pub', 'pages', 'numbers', 'key', 'epub', 'mobi']);
 // Un'immagine si mostra con qualunque nome da immagine, un audio o un video con qualunque nome da audio o video.
 const IMMAGINI = new Set(['png', 'apng', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif', 'ico']);
-const SUONI = new Set(['mp4', 'm4v', 'm4a', 'mov', 'webm', 'mkv', 'mp3', 'ogg', 'oga', 'ogv', 'opus', 'wav', 'flac', 'aac']);
+const SUONI = new Set([...globalThis.SN_LETTORE_AUDIO.ESTENSIONI, ...globalThis.SN_LETTORE_VIDEO.ESTENSIONI]);
 const nomeGiusto = (vera, ext) => !vera || vera === ext || (ANCHE[vera] || []).includes(ext) || [IMMAGINI, SUONI].some((s) => s.has(vera) && s.has(ext));
 // La pagina d'errore di un portale salvata come PDF: è un testo, e il lettore dei PDF ne farebbe una pagina vuota.
 // Un .xls invece lo è spesso: le banche ci scrivono una pagina o una tabella di testo, e il lettore dei fogli la sa leggere.
