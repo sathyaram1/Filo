@@ -241,8 +241,8 @@ async function bozza(win, { a = '', oggetto = '', testo = '', rispondi = null, t
         if (!ap.ok) return ap;
       }
       await assesta(wc);
-      const f = await chiama(wc, 'posta.bozzaAperta');
-      if (!f || !f.corpo || f.dialogo) {
+      const f = await chiama(wc, 'posta.bozzaAperta', [genere]);
+      if (!f || f.dialogo) {
         const c = await chiama(wc, 'posta.apriRisposta', [!!tutti]);
         if (!c || !c.ok) return { ok: false, errore: 'rispondi-mancante' };
       }
