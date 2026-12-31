@@ -1061,6 +1061,14 @@ class BarraLaterale {
     this._apriMenu(voci, b.x + numero(d.x, 0, 10000), b.y + numero(d.y, 0, 10000), scegli, riposo);
   }
 
+  // Della pagina d'errore, l'indirizzo del sito che non si è aperto.
+  _copiaIndirizzo(scheda) {
+    const C = require('./services/copiaUnica');
+    const errore = globalThis.SN_NET_ERROR.parse(scheda.url);
+    const url = (errore && errore.target) || scheda.url;
+    require('./services/condividi').copiaDicendolo(() => C.copia(C.link(url, errore ? '' : scheda.title), this.win), { win: this.win }).catch(() => {});
+  }
+
   // Tasto destro sulla linguetta nella fila delle schede: le stesse scelte della striscia (coordinate della finestra).
   menuDellaManiglia(dati) {
     if (!this.win || this.win.isDestroyed()) return;
