@@ -87,6 +87,9 @@ internal class Lettura(val app: String, private val radice: Grezzo, private val 
     }
 
     private val premibili = letti.filter { it.siPreme }
+
+    /** Con tutte e dieci le cifre un «5» è un tasto che scrive 5; da solo può essere il conto su un'icona. */
+    val tastierino = premibili.mapNotNull { it.nome?.singleOrNull()?.takeIf(Char::isDigit) }.toSet().size == 10
     private val frasi = letti.filter { (it.ruolo == Ruolo.TESTO || it.ruolo == Ruolo.TITOLO) && it.nome != null }
 
     /** Pochi tasti e nessun messaggio da scrivere: ciò che c'è scritto parla di loro. In una chat l'ha scritto un altro. */
