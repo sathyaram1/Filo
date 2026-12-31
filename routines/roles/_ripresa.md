@@ -13,9 +13,9 @@ che l'owner ha già deciso. `payload.ripresa` porta:
   - `processo`: in `domanda` c'è la nota del manutentore, da applicare.
 - `sblocco`: il lavoro era fermo per un guasto. Non è una risposta dell'owner.
 - `riallinea`: la base va rifatta prima di tutto, o la consegna è rifiutata: `git fetch origin main`, poi `git rebase
-  origin/main`, ognuno da solo nella sua chiamata, tenendo nei conflitti tutte e due le intenzioni. Dopo applichi la
-  risposta, e niente altro: il lavoro aveva passato la verifica, e ogni riga in più la fa ripartire. Nel report, dove erano
-  i conflitti e quali file hai cambiato per la risposta.
+  origin/main`, ognuno da solo nella sua chiamata, tenendo nei conflitti tutte e due le intenzioni. Dopo correggi i
+  rossi che il ruolo ti affida e applichi la risposta, e niente altro: il lavoro aveva passato la verifica, e ogni riga in
+  più la fa ripartire. Nel report, dove erano i conflitti e quali file hai cambiato, per un rosso o per la risposta.
 
 Da dove riparti, ruolo per ruolo:
 
