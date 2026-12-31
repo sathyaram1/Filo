@@ -5,7 +5,7 @@ module.exports = function register(on, ctx) {
   const { MSG } = ctx;
   const isFilo = (origin) => String(origin || '').startsWith('filo://');
   const pagineDi = (sender, origin) => {
-    if (!isFilo(origin) || !sender || !sender.wc || !sender.tab || sender.strato) return null;
+    if (!isFilo(origin) || !sender || !sender.wc || !(sender.tab || sender.accanto) || sender.strato) return null;
     const tabs = sender.win && sender.win._filoTabs;
     return (tabs && tabs.pagineBolle) || null;
   };
