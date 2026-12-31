@@ -131,6 +131,17 @@ input:disabled, select:disabled { opacity: 0.55; cursor: default; }
 .fid-aggiungi input { flex: 1 1 240px; min-width: 0; }
 .fid-errore { color: var(--sn-error); font-size: 12px; margin: 4px 0 0; }
 .fid-errore[hidden] { display: none; }
+/* La memoria della posta (#535): una mail per riga, l'oggetto apre la mail; i fatti sotto, come sono scritti. */
+#sec-posta [hidden] { display: none; }
+.posta-testa { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.posta-testa input { flex: 0 1 240px; margin-left: auto; min-width: 0; }
+.posta-voci { max-height: 520px; overflow-y: auto; }
+.posta-chi { display: block; font-size: 12px; color: var(--sn-muted); overflow-wrap: anywhere; }
+.posta-oggetto { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; text-align: left; padding: 0; cursor: pointer; overflow-wrap: anywhere; transition: color calc(0.15s * var(--sn-motion, 1)) ease; }
+.posta-oggetto:hover, .posta-oggetto:focus-visible { color: var(--sn-accent, inherit); }
+.posta-fatti { margin: 2px 0 0; padding-left: 18px; }
+.posta-azioni { flex: 0 0 auto; display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.posta-altre { align-self: flex-start; }
 /* Ricerca nei documenti (#947): cartelle come righe della memoria; quelle di serie tolte restano sbiadite. */
 .doc-dove { display: block; font-size: 12px; color: var(--sn-muted); overflow-wrap: anywhere; }
 .doc-tolta .mem-testo { opacity: 0.55; }
