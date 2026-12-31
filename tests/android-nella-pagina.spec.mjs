@@ -66,6 +66,34 @@ test('un tasto che impegna non parte senza un sì, e ciò che si limita a naviga
   expect(sbagliati).toEqual([]);
 });
 
+test('la domanda porta ciò che la pagina dice attorno al tasto, e il sì vale solo finché resta quello', async ({ openTab, testServer }) => {
+  const { page, mostra, fai } = await apri(openTab, testServer);
+  const cambia = (id, testo) => page.evaluate(([i, t]) => { document.getElementById(i).textContent = t; }, [id, testo]);
+  await mostra(`<nav>Conti Carte</nav><h2>Bonifico</h2><p>A: <b id="chi">Mario Rossi</b></p><p>Importo 500,00 €</p><p>Tempo rimasto <span id="tempo">04:59</span></p>${tasto('Esegui bonifico')}`);
+  const prima = await fai({ op: 'guarda', rif: 1 });
+  expect(prima.intorno).toBe('Bonifico · A: Mario Rossi · Importo 500,00 € · Tempo rimasto 04:59');
+  await cambia('chi', 'Luigi Neri');
+  expect(await fai({ op: 'premi', rif: 1, impronta: prima.impronta })).toMatchObject({ ok: false, cambiata: true, ora: { intorno: expect.stringContaining('Luigi Neri') } });
+  expect(await page.evaluate(() => window.premuto)).toBe(false);
+  // Un'ora che cambia è un'altra cosa; un conto alla rovescia no, se no non si finirebbe mai.
+  await cambia('chi', 'Mario Rossi');
+  await cambia('tempo', '03:10');
+  expect(await fai({ op: 'premi', rif: 1, impronta: prima.impronta })).toMatchObject({ cambiata: true });
+  await cambia('tempo', '04:58');
+  expect(await fai({ op: 'premi', rif: 1, impronta: prima.impronta })).toMatchObject({ ok: true });
+
+  await mostra(`<form method="post" action="/ok"><h2>Riepilogo</h2><p>Sabato 14 febbraio alle 21, a nome Rossi</p><label>Note <input name="n" value="finestra"></label><button>Conferma prenotazione</button></form>`);
+  expect(await fai({ op: 'guarda', rif: 2 })).toMatchObject({ intorno: 'Riepilogo · Sabato 14 febbraio alle 21, a nome Rossi', valori: [{ etichetta: 'Note', valore: 'finestra' }] });
+});
+
+test('l’importo della domanda è quello scritto, senza il numero che ha accanto', async ({ openTab, testServer }) => {
+  const { mostra, fai } = await apri(openTab, testServer);
+  for (const [scritta, importo] of [['14<br>120 €', '120,00 €'], ['21:00 25 €', '25,00 €'], ['Compra 2 125 €', '2 125 €'], ['Paga 1.234,50 €', '1234,50 €']]) {
+    await mostra(tasto(scritta));
+    expect((await fai({ op: 'guarda', rif: 1 })).importo, scritta).toBe(importo);
+  }
+});
+
 test('scadenza della carta e risposta di sicurezza le scrive solo l’utente, e un messaggio lungo si scrive intero', async ({ openTab, testServer }) => {
   const { mostra, fai, guarda } = await apri(openTab, testServer);
   const campi = (...nomi) => `<form method="post" action="/x">${nomi.map((n, i) => `<label>${n} <input name="c${i}"></label>`).join('')}<button>Continua</button></form>`;
