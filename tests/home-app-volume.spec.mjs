@@ -371,13 +371,17 @@ const contaMicrofono = (page, nega = false) => page.evaluate((no) => {
 const acceso = (page) => page.evaluate(() => window.__acceso);
 // Quanti microfoni sono aperti adesso: quello che il computer mostra con la sua spia.
 const aperti = (page) => page.evaluate(() => (window.__tracce || []).filter((t) => t.readyState === 'live').length);
-// Porta davanti la home, o la scheda col testo dato nell'indirizzo.
-const vaiA = (app, dove = 'filo://newtab') => app.evaluate(({ BrowserWindow }, u) => {
+// La home davanti o dietro un'altra scheda: Playwright tiene visibile ogni pagina, quindi lo si dice alla pagina.
+const inVista = (page, si) => page.evaluate((x) => {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (x ? 'visible' : 'hidden') });
+  document.dispatchEvent(new Event('visibilitychange'));
+}, si);
+const allaHome = (app) => app.evaluate(({ BrowserWindow }) => {
   for (const w of BrowserWindow.getAllWindows()) {
-    const t = w._filoTabs?.tabs.find((y) => y.view.webContents.getURL().includes(u));
+    const t = w._filoTabs?.tabs.find((y) => y.view.webContents.getURL().startsWith('filo://newtab'));
     if (t) w._filoTabs.activate(t.id);
   }
-}, dove);
+});
 // Il computer che impiega `ms` a dire chi suona, e quante letture ha cominciato e finito.
 const rallenta = (app, ms) => app.evaluate((_, n) => { globalThis.__letture = { ms: n, cominciate: 0, finite: 0 }; }, ms);
 const letture = (app) => app.evaluate(() => globalThis.__letture);
