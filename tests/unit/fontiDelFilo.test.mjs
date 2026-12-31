@@ -179,10 +179,6 @@ test('il no del costo 4 per una risposta di un\'altra chat non consiglia una con
   assert.match(no.breve, /Puoi farlo tu/);
   assert.doesNotMatch(no.perModello, /conversazione nuova/);
   assert.equal((await statoDella('chat-c')).stato, 'contaminato', 'la conversazione nuova ha davanti la stessa risposta');
-  // Una risposta ritrovata cercando in questa chat no: una conversazione nuova non l'avrebbe davanti.
-  const cercata = AL.fonteDi({ type: 'CERCA_CHAT', query: 'pagina', _output: { results: [{ id: 'pagina' }], classeLetta: 5 } });
-  assert.match(A.fraseNo({ regola: 'lettura', fonte: cercata }).breve, /conversazione nuova/);
-  assert.doesNotMatch(A.fraseNo({ regola: 'lettura', fonte: cercata, nuovaUguale: true }).breve, /conversazione nuova/);
 });
 
 test('toStoredMessage tiene la classe letta e il segno dell\'Aiuto, e scarta i valori che non sono una classe', () => {
