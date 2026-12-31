@@ -285,7 +285,7 @@ async function eseguiGiri(T) {
       const SP = globalThis.SN_PERIMETRO;
       if (r.corsia) SP.daMessaggio(compito, actions.map((a) => SP.classeDi(a).famiglia));
       await famiglie.primaDi(compito, actions);
-      const partite =await GiroAzioni.eseguiGiro(actions, {
+      const partite = await GiroAzioni.eseguiGiro(actions, {
         contesto: azioniViste, fonti: fontiLette, ...proposte.passi({ avvia, dopo, ritira }), fermo: () => turno.fermato,
         apertura: (a) => !!a && !a._argsError && String(a.type || '').toUpperCase() === 'NAVIGA',
         lettura: (a) => !!a && !a._argsError && globalThis.SN_ACTION_LEVELS.diSolaLettura(a),
