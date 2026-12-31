@@ -216,6 +216,7 @@
       },
       tabs,
       sempreAperte,
+      posta,
       // Filtra i timer scaduti (non in pausa): se Filo era chiuso alla scadenza
       // non c'è stata notifica, quindi mostrarli come "processi attivi" al boot
       // confonde l'LLM ("Il timer sta per suonare" in modo permanente).
