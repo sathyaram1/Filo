@@ -224,6 +224,20 @@ test('mostra: i testi degli agenti escono coi caratteri di controllo resi visibi
   assert.match(testo, /non fidata/);
 });
 
+test('#3798: scegliere dal terminale dice prima la frase che riceverà chi lavora, se non è quella dell’opzione', async () => {
+  const azione = { tipo: 'riprendi', feedbackId: 'f1' };
+  const q = { id: 'D-80', stato: 'aperta', fiducia: 'non_fidato', fiduciaLavoro: 'fidato', smistamento: 'fatto', notePerAgenti: 'L’originale.',
+    opzioni: [{ testo: 'Tieni i dati', azione }, { testo: 'Cancella i dati', azione }], consiglio: { opzione: 0, perche: 'x' },
+    perIlLavoro: { opzioni: [{ testo: 'Cancella\u001b tutto' }, { testo: 'Tieni tutto' }] } };
+  const f = finto({ mostra: { ok: true, domanda: q }, consiglio: { ok: true, esiti: [{ id: 'D-80', ok: true }] },
+    rispondi: { ok: true, domanda: { ...q, stato: 'chiusa' }, esito: { ok: true, azione } } });
+  assert.equal(await esegui(['consiglio', 'D-80', 'D-81'], f.io), 0);
+  assert.equal(f.out[0], 'D-80, opzione 1. Chi lavora leggerà: Cancella\\x1b tutto');
+  f.out.length = 0;
+  assert.equal(await esegui(['rispondi', 'D-80', '--scelta', '2'], f.io), 0);
+  assert.equal(f.out[0], 'D-80, opzione 2. Chi lavora leggerà: Tieni tutto');
+});
+
 test('elenco a blocchi e frasi d’errore della callable', () => {
   const e = formattaElenco([{ id: 'D-2', titolo: 'b', priorita: 'quando_puoi', stato: 'aperta' }, { id: 'D-1', titolo: 'a\u001b', priorita: 'bloccante', stato: 'aperta', fiducia: 'fidato' }]);
   assert.ok(e.indexOf('D-1') < e.indexOf('D-2'));
