@@ -41,6 +41,7 @@ async function configura(app) {
     globalThis.SN_PROVIDERS.completeWithFallback = rispondi;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = rispondi;
   }, { riga: RIGA });
+  await guardianoPassa(app);
 }
 
 const turno = (app, chatId, userMessage) => app.evaluate(
