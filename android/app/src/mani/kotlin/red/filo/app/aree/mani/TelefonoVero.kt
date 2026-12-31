@@ -114,12 +114,15 @@ internal class TelefonoVero(private val servizio: AccessibilityService, private 
      * Android non dice a un servizio se una finestra è protetta: lo dice solo negandole la fotografia. L'immagine, quando
      * arriva, si butta senza guardarla. → nullo se non lo si riesce a sapere, e allora non si legge.
      */
-    private suspend fun protetta(finestra: Int): Boolean? {
+    private suspend fun protetta(finestra: Int): Boolean? = scatta(finestra) {}
+
+    /** [prende] ha l'immagine solo finché non ritorna: dopo non c'è più. */
+    private suspend fun scatta(finestra: Int, prende: (AccessibilityService.ScreenshotResult) -> Unit): Boolean? {
         repeat(PROVE) {
             val esito = suspendCancellableCoroutine { fatto ->
                 servizio.takeScreenshotOfWindow(finestra, servizio.mainExecutor, object : AccessibilityService.TakeScreenshotCallback {
                     override fun onSuccess(foto: AccessibilityService.ScreenshotResult) {
-                        foto.hardwareBuffer.close()
+                        try { if (fatto.isActive) prende(foto) } finally { foto.hardwareBuffer.close() }
                         if (fatto.isActive) fatto.resume(0)
                     }
 
