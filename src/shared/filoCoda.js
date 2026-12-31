@@ -59,6 +59,9 @@
     if (m.role === 'filo' && Array.isArray(m.fonti) && m.fonti.length) v.fonti = m.fonti.slice();
     // Le immagini della risposta (#2272): riaperta, la bolla le rimette al loro posto.
     if (m.role === 'filo' && Array.isArray(m.immagini) && m.immagini.length) v.immagini = m.immagini.slice();
+    // Le pagine della risposta (#2385): alla home basta quale, il codice lo prende il main dall'archivio.
+    if (m.role === 'filo' && Array.isArray(m.pagine) && m.pagine.length) v.pagine = m.pagine.map((p) => ({ id: p.id, titolo: p.titolo }));
+    if (m.role === 'user' && m.dallaPagina === true) v.dallaPagina = true;
     // Sotto un rifiuto (#2923): riaperta, la bolla rimette la riga. I campi li ha già scelti perIlDisco all'archivio.
     if (m.role === 'filo' && m.uscitaRifiuto && typeof m.uscitaRifiuto.parole === 'string') v.uscitaRifiuto = { ...m.uscitaRifiuto };
     // Una cosa che arriva con l'aggiornamento (#3487): riaperta, la bolla rimette il tasto finché quella versione manca.
