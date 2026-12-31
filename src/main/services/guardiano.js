@@ -96,7 +96,7 @@ function voceDi(m) {
 // La conversazione dall'archivio, che ha già il messaggio di adesso e i seguiti. `azioni`: quelle del turno in corso.
 // Senza archivio (una pagina che non ne tiene) valgono le parole dell'utente e le azioni che il turno conosce.
 async function conversazione({ chatId = '', parole = '', azioni = [] } = {}) {
-  const dette = (l) => (Array.isArray(l) ? l : []).filter((a) => a && a.type).map((a) => ({ chi: 'azione', azione: a }));
+  const dette = (l) => (Array.isArray(l) ? l : []).filter((a) => a && a.type && (a._executed === undefined || globalThis.SN_ESITO.successa(a))).map((a) => ({ chi: 'azione', azione: a }));
   let chat = null;
   try { chat = chatId ? await globalThis.SN_FILO_CHATS.get(chatId) : null; } catch (_) { chat = null; }
   const messaggi = chat && Array.isArray(chat.messages) ? chat.messages : [];
