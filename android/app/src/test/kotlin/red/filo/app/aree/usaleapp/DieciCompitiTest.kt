@@ -74,7 +74,8 @@ class DieciCompitiTest {
         )
         t.chiede("guarda su Treni Facili quando arriva il primo intercity a Bologna e dillo a Marco Neri su Chiacchiera", "app" to "Treni Facili")
         assertEquals(listOf("Marco Neri: arrivo alle 9:02"), chat.mandati)
-        assertTrue(t.chieste.first() is Stato.AltraApp)
+        // Le ha nominate lui tutte e due: si chiede solo il dato che passa dall'una all'altra.
+        assertEquals(1, t.chieste.size)
         assertTrue(t.conferme.single().nota!!, "«arrivo alle 9:02» viene da Treni Facili: «IC 588 parte 8:15 arriva 9:02, 16,50 €»" in t.conferme.single().nota!!)
     }
 
