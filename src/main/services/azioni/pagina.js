@@ -148,7 +148,7 @@ function cambiata(visto, r, verbo) {
   return errore(`la pagina è cambiata: ${globalThis.SN_ESITO.piatto(pezzi)}. ${verbo}: rileggila con scheda(guarda) e, se serve ancora, richiedi`,
     { cambiata: true, perche: ['pagina cambiata: ', ...pezzi] });
 }
-const cifra = (n) => (typeof n === 'number' ? n.toFixed(2).replace('.', ',') : '—');
+const cifra = (n) => globalThis.SN_NUMERI.cifra(n, 2);
 
 const sitoDi = (url) => globalThis.SN_CONTESTO_AZIONI.hostDi(url);
 // Prima della porta delle uscite, che gira prima di `prepara`: il sito del campo, per sapere se il testo ci torna.
