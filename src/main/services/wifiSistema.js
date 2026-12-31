@@ -801,7 +801,7 @@ async function wifi(q, aiuti) {
     if (rete.protetta && !rete.chiedePassword) return male('rete-non-gestita');
     if (rete.chiedePassword && !q.password) {
       // Chiesta a parole: la home apre già l'app Wi-Fi sul campo della sua password (l'app stessa la chiede da sé).
-      try { require('./handlers').broadcastToFiloPages({ type: globalThis.SN_MSG.MSG.SISTEMA_WIFI_PASSWORD, rete: rete.nome }); } catch (_) {}
+      try { require('./handlers').broadcastToFiloPages({ type: globalThis.SN_MSG.MSG.SISTEMA_WIFI_CHIEDE, rete: rete.nome }); } catch (_) {}
       return { ...male('serve-password'), servePassword: true };
     }
     const errore = passwordValida(q.password, rete.protetta ? rete.sicurezza : 'aperta');
