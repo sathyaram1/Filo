@@ -49,6 +49,9 @@ function presentata(ses, catena) {
   return Object.keys(out).length ? out : null;
 }
 
+// Lo stesso per «Salva file», che parte dal main senza provenienza: `referer(verso)` è quella che darebbe il clic.
+const daPresentare = (catena, referer) => Object.fromEntries([].concat(catena).map((u) => [origineDi(u), referer(u)]));
+
 const statoDi = (ses, url) => { const m = mappaDi(ses); const r = m && m.get(chiave(url)); return r ? r.stato : 0; };
 
 const qualcosaDaPresentare = (dette) => !!dette && Object.values(dette).some(Boolean);
