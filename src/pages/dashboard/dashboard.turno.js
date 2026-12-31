@@ -60,6 +60,7 @@ const START_LABELS = {
   PARTENZA_PER_TUTTI: 'Cambio una partenza per tutti…',
   IMPOSTA_ESTETICA: 'Cambio l\'aspetto…',
   INVIA_FEEDBACK: 'Preparo una segnalazione…',
+  RITIRA_FEEDBACK: 'Guardo le tue segnalazioni…',
   RINOMINA_FILE: 'Leggo i file per dar loro un nome…',
   ELIMINA_FILE: 'Guardo i file da togliere…',
   RIMETTI_FILE: 'Guardo nel cestino…',

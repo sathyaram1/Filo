@@ -5,6 +5,7 @@
 const auth = require('../../auth/google-auth');
 const identita = require('../../auth/anon-auth');
 const Mittente = require('../feedbackMittente');
+const { ritiraSegnalazione, perLaPagina } = require('../ritiroSegnalazione');
 // #583 — queste porte non sono del proprietario: valgono per chiunque
 // abbia fatto l'accesso, e su una macchina con una sessione aperta «hai una
 // sessione?» è sempre sì. Senza guardare da dove arriva la richiesta, una
@@ -262,7 +263,7 @@ module.exports = function register(on, ctx) {
       if (typeof chiama !== 'function') throw new Error('SN_WALLET_MAIN non caricato nel main process');
       const r = await chiama('bachecaRiapri', { id, text });
       if (!r || r.ok !== true) return rifiutoRiapertura(r);
-      await ricordaSegnalazione(r.feedbackId, String(r.num || '').replace(/^#/, ''), text, original);
+      await ricordaSegnalazione(r.feedbackId, String(r.num || '').replace(/^#/, ''), text, original, await Mittente.segno(r));
       return { ok: true, feedbackId: r.feedbackId };
     } catch (e) {
       return esitoFallito(e, id, RIAPERTURA_NON_PARTITA, { installazione });
@@ -317,18 +318,19 @@ module.exports = function register(on, ctx) {
       try { await FB.clearReopenRequest(id, uid, { idToken }); } catch (_) {}
       throw e;
     }
-    await ricordaSegnalazione(created?.id, FB.formatNum ? FB.formatNum(created?.seq, 0) : '', text, original);
+    await ricordaSegnalazione(created?.id, FB.formatNum ? FB.formatNum(created?.seq, 0) : '', text, original,
+      await Mittente.segno(created));
     return { ok: true, feedbackId: created.id };
   }
 
   // #678 — la riapertura è una segnalazione di questa installazione: entra nel
   // registro, e la prossima apertura della home va a vedere subito se c'è una
   // risposta da mostrare.
-  async function ricordaSegnalazione(feedbackId, num, text, original) {
+  async function ricordaSegnalazione(feedbackId, num, text, original, mittente) {
     try { await globalThis.SN_FEEDBACK_MINE?.ricordaId?.(feedbackId); } catch (_) {}
     try {
       await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({
-        id: feedbackId, feedbackId, testo: text, stato: 'inviata', num,
+        id: feedbackId, feedbackId, testo: text, stato: 'inviata', num, mittente,
         titolo: original.name ? `Ancora rotto: ${original.name}` : 'Ancora rotto',
       });
     } catch (_) {}
@@ -338,9 +340,12 @@ module.exports = function register(on, ctx) {
   const Mie = () => globalThis.SN_SEGNALAZIONI_MIE;
   on(MSG.SEGNALAZIONI_MIE_LIST, soloFilo(async () => {
     const voci = await Mie().elenco();
-    return voci ? { ok: true, voci, precedenti: await Mie().haPrecedenti() } : { ok: true, voci: [], incognito: true };
+    return voci
+      ? { ok: true, voci: await perLaPagina(voci), precedenti: await Mie().haPrecedenti() }
+      : { ok: true, voci: [], incognito: true };
   }));
-  on(MSG.SEGNALAZIONI_MIE_TOGLI, soloFilo(async (msg) => ({ ok: true, voci: await Mie().togli(msg?.id) })));
+  on(MSG.SEGNALAZIONI_MIE_TOGLI, soloFilo(async (msg) => ({ ok: true, voci: await perLaPagina(await Mie().togli(msg?.id)) })));
+  on(MSG.SEGNALAZIONI_MIE_RITIRA, soloFilo((msg) => ritiraSegnalazione(msg?.id, { dallOwner: Mittente.dallOwner })));
 
   on(MSG.BOARD_CLEAR_VOTE, soloFilo(async (msg) => {
     const chiusa = await bachecaChiusa();

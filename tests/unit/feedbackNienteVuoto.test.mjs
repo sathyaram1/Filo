@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { ingressoFinto } from '../helpers/ingressoFinto.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -17,25 +18,20 @@ const FB = globalThis.SN_FEEDBACK;
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 const GRANDE = `data:image/png;base64,${'A'.repeat(Math.ceil((4 * 1024 * 1024 + 10) / 3) * 4)}`;
 
-// Il deposito risponde come dice `deposito` ('ok' | numero di stato | 'rete'); Firestore accetta.
+// Il deposito risponde come dice `deposito` ('ok' | numero di stato | 'rete'); la funzione del server accetta.
 function reteFinta(deposito) {
-  const scritture = [];
+  const ing = ingressoFinto();
   const prev = globalThis.fetch;
-  globalThis.fetch = async (url, opts) => {
+  globalThis.fetch = async (url) => {
     const u = String(url);
     if (u.startsWith('https://firebasestorage.googleapis.com/')) {
       if (deposito === 'rete') throw new TypeError('fetch failed');
       if (deposito !== 'ok') return { ok: false, status: deposito, text: async () => 'no' };
       return { ok: true, status: 200, json: async () => ({ downloadTokens: 'tok' }) };
     }
-    if (u.includes('/counters/')) {
-      if (opts && opts.method === 'PATCH') return { ok: true, status: 200, json: async () => ({}) };
-      return { ok: true, status: 200, json: async () => ({ fields: { value: { integerValue: '5' } }, updateTime: '2026-11-01T00:00:00Z' }) };
-    }
-    scritture.push(JSON.parse(opts.body));
-    return { ok: true, status: 200, json: async () => ({ writeResults: [{}] }) };
+    throw new Error(`domanda non prevista: ${u}`);
   };
-  return { scritture, restore() { globalThis.fetch = prev; } };
+  return { scritture: ing.ricevuti, restore() { globalThis.fetch = prev; ing.restore(); } };
 }
 
 test('senza testo, con la sola schermata rifiutata dal deposito: niente documento, e l’errore dice file e motivo', async () => {
@@ -50,7 +46,7 @@ test('senza testo, con la sola schermata rifiutata dal deposito: niente document
         return true;
       },
     );
-    assert.equal(r.scritture.length, 0, 'un feedback vuoto non arriva a Firestore');
+    assert.equal(r.scritture.length, 0, 'un feedback vuoto non arriva al server');
   } finally { r.restore(); }
 });
 

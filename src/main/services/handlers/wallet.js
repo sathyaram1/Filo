@@ -507,8 +507,9 @@ module.exports = function register(on, ctx) {
 
   globalThis.SN_WALLET_MAIN = {
     tettoRaggiunto, readState, keySource, haPortafoglio,
-    // Le funzioni del server che vogliono il posto, con l'identità dell'installazione: la riapertura (#1076).
-    chiama: (name, data) => callable(name, data),
+    // Le funzioni del server chiamate con l'identità dell'installazione: la riapertura (#1076), i feedback (#1400).
+    // `conGoogle`: con quella dell'accesso.
+    chiama: (name, data, { conGoogle = false } = {}) => callable(name, data, { asOwner: conGoogle }),
     // Lo pseudonimo di questa installazione, letto dal deposito locale (niente
     // rete): lo scrive chi manda un feedback (#652). Vuoto senza un posto.
     pseudonym: () => { try { return walletStore.pseudonym() || ''; } catch (_) { return ''; } },

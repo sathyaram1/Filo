@@ -33,6 +33,7 @@ import '../../src/shared/feedbackCrypto.js';
 import '../../src/shared/feedback.js';
 import { PUNTI_DI_CARICAMENTO } from '../helpers/puntiDiCaricamento.mjs';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { ingressoFinto } from '../helpers/ingressoFinto.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..');
@@ -367,11 +368,14 @@ const CARICATORI = {
   'src/shared/feedback.js': async () => {
     // L'invio di un feedback (immagine e documento), l'allegato di un commento,
     // e un ciphertext che si presenta con un tipo d'immagine.
-    await FB.submit({
-      text: 'con allegati',
-      images: [{ dataUrl: PNG_DATA_URL }],
-      files: [{ name: 'note.txt', type: 'text/plain', dataUrl: 'data:text/plain;base64,' + Buffer.from('ciao').toString('base64') }],
-    });
+    const ingresso = ingressoFinto();
+    try {
+      await FB.submit({
+        text: 'con allegati',
+        images: [{ dataUrl: PNG_DATA_URL }],
+        files: [{ name: 'note.txt', type: 'text/plain', dataUrl: 'data:text/plain;base64,' + Buffer.from('ciao').toString('base64') }],
+      });
+    } finally { ingresso.restore(); }
     await FB.uploadAttachment(new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' }), 'schermata.png');
     const sigillato = await FB.sealForUpload(new Blob([new Uint8Array([4, 5, 6])], { type: 'text/plain' }));
     await FB.uploadImage(new Blob([await sigillato.arrayBuffer()], { type: 'image/png' }));

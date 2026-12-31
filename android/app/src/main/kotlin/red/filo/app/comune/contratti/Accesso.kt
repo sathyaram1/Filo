@@ -6,6 +6,7 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlinx.coroutines.flow.StateFlow
+import org.json.JSONObject
 
 /**
  * Il posto: il diritto a usare Filo pagato dall'owner, con un limite a settimana. Lo porta un'area sola, e lo usa chi manda
@@ -34,6 +35,9 @@ interface Accesso {
 
     /** Chi ha risposto con [modello]. → falso se non doveva: allora è già stato segnalato all'owner. */
     fun haServito(chi: String?, modello: String): Boolean
+
+    /** Chiama [funzione] del server con l'identità anonima di questo telefono, anche senza un posto. Nullo: non è andata, e riprovare può bastare. */
+    suspend fun chiedi(funzione: String, dati: JSONObject): JSONObject?
 }
 
 sealed interface StatoDelPosto {

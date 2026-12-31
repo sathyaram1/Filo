@@ -1,12 +1,12 @@
 // #2117 — ogni feedback porta versione di Filo, di Electron e del sistema e gli ultimi errori dell'app (processo
-// principale e pagina da cui parte), limitati e ripuliti dai segreti, cifrati come il testo; con le regole vecchie parte
-// senza, invece di non partire.
+// principale e pagina da cui parte), limitati e ripuliti dai segreti, cifrati come il testo.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { ingressoFinto } from '../helpers/ingressoFinto.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -122,56 +122,24 @@ test('installa: console.error e le promesse rifiutate senza gestione finiscono n
   } finally { console.error = prima; }
 });
 
-// Firestore finto: `rifiuta(campi)` → true risponde 403 come le regole che non conoscono il campo.
-function reteFinta(rifiuta = () => false) {
-  const scritture = [];
-  const prev = globalThis.fetch;
-  globalThis.fetch = async (url, opts) => {
-    const u = String(url);
-    if (u.includes('/counters/')) {
-      if (opts && opts.method === 'PATCH') return { ok: true, status: 200, json: async () => ({}) };
-      return { ok: true, status: 200, json: async () => ({ fields: { value: { integerValue: '5' } }, updateTime: '2026-11-01T00:00:00Z' }) };
-    }
-    const campi = JSON.parse(opts.body).writes[0].update.fields;
-    scritture.push(campi);
-    if (rifiuta(campi)) return { ok: false, status: 403, text: async () => 'PERMISSION_DENIED' };
-    return { ok: true, status: 200, json: async () => ({ writeResults: [{}] }) };
-  };
-  return { scritture, restore() { globalThis.fetch = prev; } };
-}
-
 test('submit: la diagnosi parte cifrata verso l’owner; chi non la porta (chat, segnalazione automatica) parte con le sole versioni', async () => {
-  const r = reteFinta();
+  const r = ingressoFinto();
   const cifra = C.encryptForOwner;
   const inChiaro = [];
   C.encryptForOwner = async (t, ...resto) => { inChiaro.push(String(t)); return cifra.call(C, t, ...resto); };
   try {
     await FB.submit({ text: 'non va', diagnosi: 'Filo 9.9.9 · Electron 1 · Linux', submissionId: 'diagnosi-data-aaaaaaaa' });
-    const cifrata = r.scritture[0].diagnosi.stringValue;
-    assert.ok(C.isEncrypted(cifrata), 'la diagnosi non parte in chiaro');
-    assert.doesNotMatch(JSON.stringify(r.scritture[0]), /9\.9\.9/);
+    assert.ok(C.isEncrypted(r.ricevuti[0].diagnosi), 'la diagnosi non parte in chiaro');
+    assert.doesNotMatch(JSON.stringify(r.ricevuti[0]), /9\.9\.9/);
 
     globalThis.SN_FEEDBACK_DIAGNOSI = D;
     D.azzera();
     D.erroreDelPrincipale('[tab:abc123] did-fail-load -102 ERR_CONNECTION_REFUSED https://clinica.example/cartella?paziente=Rossi');
     inChiaro.length = 0;
     await FB.submit({ text: 'dalla chat', submissionId: 'diagnosi-chat-aaaaaaaa' });
-    assert.ok(C.isEncrypted(r.scritture[1].diagnosi.stringValue), 'senza diagnosi nel payload le versioni le mette il main');
+    assert.ok(C.isEncrypted(r.ricevuti[1].diagnosi), 'senza diagnosi nel payload le versioni le mette il main');
     const partita = inChiaro.find((t) => /^Filo /.test(t));
     assert.equal(partita, D.versioni(), 'parte la sola riga delle versioni');
     assert.doesNotMatch(inChiaro.join('\n'), /clinica\.example/, 'gli errori, con gli indirizzi delle pagine, restano a casa');
   } finally { r.restore(); C.encryptForOwner = cifra; }
-});
-
-test('submit: con le regole che non conoscono la diagnosi il feedback parte senza, col resto intatto', async () => {
-  const r = reteFinta((campi) => 'diagnosi' in campi);
-  try {
-    const out = await FB.submit({ text: 'regole vecchie', name: 'titolo', diagnosi: 'Filo 1', submissionId: 'diagnosi-403-aaaaaaaa' });
-    assert.ok(out.id);
-    assert.equal(r.scritture.length, 2);
-    const ultima = r.scritture[1];
-    assert.ok(!('diagnosi' in ultima));
-    assert.equal(ultima.name.stringValue, 'titolo', 'si toglie solo la diagnosi, non il titolo');
-    assert.ok(ultima.seq, 'né il numero');
-  } finally { r.restore(); }
 });

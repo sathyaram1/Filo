@@ -14,6 +14,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import red.filo.app.comune.Area
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.TelefonoVero
@@ -28,7 +29,7 @@ object Edizioni : Area {
     override fun segnalazioni(servizi: Servizi): Segnalazioni {
         val contesto = servizi.contesto
         return Coda(
-            File(contesto.filesDir, "segnalazioni"), Posta(), Lucchetto(),
+            File(contesto.filesDir, "segnalazioni"), servizi::mandaSegnalazione, Lucchetto(),
             versione = contesto.packageManager.getPackageInfo(contesto.packageName, 0).versionName.orEmpty(),
             dici = TelefonoVero(contesto)::dici,
         ) { runCatching { LavoroDelleSegnalazioni.metti(contesto) }.onFailure { Log.w("Filo", "La segnalazione non si programma", it) } }
@@ -53,6 +54,9 @@ object Edizioni : Area {
 internal const val INFORMATIVA = "https://filo.red/transparency/privacy-completa.html#filo-sul-telefono"
 
 internal val Servizi.coda get() = aree.segnalazioni as? Coda
+
+/** La stessa porta dei feedback del PC (`src/main/services/feedbackIngresso.js`): il numero lo dà il server. */
+internal suspend fun Servizi.mandaSegnalazione(dati: JSONObject): JSONObject? = aree.accesso?.chiedi("feedbackSubmit", dati)
 
 /** Manda ciò che aspetta la rete anche con Filo chiuso, o dopo un riavvio del telefono. */
 internal class LavoroDelleSegnalazioni(contesto: Context, parametri: WorkerParameters) : CoroutineWorker(contesto, parametri) {

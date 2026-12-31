@@ -24,7 +24,7 @@ function scritture() {
     if (!verbi.some((v) => ['create', 'update', 'write'].includes(v))) continue;
     out.push({ verbi, cond: m[2].replace(/\s+/g, ' ').trim() });
   }
-  assert.ok(out.length >= 4, 'rami di scrittura del feedback non riconosciuti');
+  assert.ok(out.length >= 3, 'rami di scrittura del feedback non riconosciuti');
   return out;
 }
 

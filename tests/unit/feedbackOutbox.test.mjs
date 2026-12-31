@@ -449,6 +449,85 @@ test('#1667 vuoto per sempre: rinuncia al primo tentativo e lo dice, vuoto per l
   assert.match(avvisi[0].motivo, /«foto\.png»: rifiutato dal deposito/);
 });
 
+test('#1400 il no del server è definitivo: rinuncia subito, e l’avviso dice la frase del rifiuto', async () => {
+  const { OB, state } = setup();
+  const avvisi = [];
+  OB.init({ onGiveUp: (item, motivo) => avvisi.push({ id: item.id, motivo }), backoffMin: 999999 });
+  globalThis.SN_FEEDBACK.isRifiutato = (e) => !!(e && e.rifiutato === true);
+  globalThis.SN_FEEDBACK.submit = async (p) => {
+    state.calls.push(p.submissionId);
+    throw Object.assign(new Error('Il testo è troppo lungo.'), { rifiutato: true });
+  };
+  await OB.enqueue({ submissionId: 'lunga', text: 'x' });
+  await OB.flush();
+  assert.equal(OB.size(), 0);
+  assert.deepEqual(state.calls, ['lunga']);
+  assert.match(avvisi[0].motivo, /troppo lungo/);
+});
+
+test('#1400 annullata prima di partire: esce dalla coda e dal disco, e non parte più', async () => {
+  const { OB, state, store } = setup();
+  await OB.enqueue({ submissionId: 'a1', text: 'ripensato' });
+  assert.deepEqual(await OB.annulla('a1'), { tolta: true, tentata: false });
+  assert.deepEqual(store.get('feedbackOutbox'), []);
+  await OB.enqueue({ submissionId: 'a2', text: 'ripensato' });
+  await OB.flush();
+  assert.deepEqual(await OB.annulla('a2'), { tolta: true, tentata: true }, 'un tentativo c’è stato: va ritirata anche dal server');
+  state.online = true;
+  await OB.flush();
+  assert.deepEqual(state.calls.map((p) => p.submissionId), ['a2']);
+  assert.deepEqual(await OB.annulla('mai-vista'), { tolta: false, tentata: false });
+});
+
+test('#1400 annullata mentre parte: si aspetta il tentativo, e se è arrivata lo dice', async () => {
+  const { OB, store } = setup();
+  let sblocca;
+  globalThis.SN_FEEDBACK.submit = () => new Promise((ok) => { sblocca = () => ok({ id: 'srv', failed: [] }); });
+  await OB.enqueue({ submissionId: 'v1', text: 'in volo' });
+  await OB.enqueue({ submissionId: 'v2', text: 'dopo' });
+  const giro = OB.flush();
+  while (!sblocca) await new Promise((ok) => setImmediate(ok));
+  // v2 si annulla mentre il giro è su v1: non deve partire.
+  assert.deepEqual(await OB.annulla('v2'), { tolta: true, tentata: false });
+  const annullo = OB.annulla('v1');
+  sblocca();
+  assert.deepEqual(await annullo, { tolta: false, tentata: true });
+  await giro;
+  assert.equal(OB.size(), 0);
+  assert.deepEqual(store.get('feedbackOutbox'), []);
+});
+
+test('#1742 un ritiro che il server non ha sentito si riprova finché risponde, anche dopo un riavvio', async () => {
+  const { OB, state, store } = setup();
+  state.online = true;
+  const chiesti = [];
+  let risponde = async () => { throw new Error('rete'); };
+  globalThis.SN_FEEDBACK_INGRESSO = { ritira: async (id) => { chiesti.push(id); return risponde(); } };
+  try {
+    await OB.ritiraAppenaPuo('doc-1');
+    await OB.ritiraAppenaPuo('doc-1');
+    assert.equal(await OB.flush(), false);
+    const [salvata] = store.get('feedbackOutbox');
+    assert.equal(store.get('feedbackOutbox').length, 1);
+    assert.equal(salvata.ritiro, 'doc-1');
+    assert.equal(salvata.payload, undefined, 'una versione vecchia che rilegge la coda non trova niente da mandare');
+
+    OB._reset();
+    OB._setAuto(false);
+    // Un invio dopo il ritiro parte lo stesso, e il ritiro non viaggia mai come una segnalazione.
+    await OB.enqueue({ submissionId: 'nuova', text: 'ciao' });
+    await OB.flush();
+    assert.deepEqual(state.calls.map((p) => p.submissionId), ['nuova']);
+    risponde = async () => ({ ok: false, reason: 'non_tuo' });
+    assert.equal(await OB.flush(), true, 'ogni risposta chiude il ritiro');
+    assert.deepEqual(chiesti, ['doc-1', 'doc-1', 'doc-1']);
+    assert.deepEqual(store.get('feedbackOutbox'), []);
+    risponde = async () => { throw Object.assign(new Error('x'), { rifiutato: true }); };
+    await OB.ritiraAppenaPuo('doc-2');
+    assert.equal(await OB.flush(), true, 'e un no definitivo pure');
+  } finally { delete globalThis.SN_FEEDBACK_INGRESSO; }
+});
+
 // #1667 — chi preme «Invia» aspetta il primo tentativo della sua voce: «inviato» solo a consegna avvenuta.
 test('#1667 il primo tentativo dice com’è andata: consegnato, in coda, rinuncia; e allo scadere dell’attesa in coda', async () => {
   const { OB, state } = setup();

@@ -417,6 +417,9 @@
       const t = suo(S ? S.campi(a).titolo : '');
       return aPezzi(['Segnalazione inviata', ...(t ? [' · ', t] : [])]);
     },
+    RITIRA_FEEDBACK: (a) => (a._output && Array.isArray(a._output.segnalazioni)
+      ? { text: 'Guardate le tue segnalazioni', tipo: 'ELENCO_SEGNALAZIONI' }
+      : aPezzi(['Segnalazione ritirata · ', suo(corto(a._titolo, 80)) || 'senza testo'])),
     ONBOARDING: (a) => {
       if (sceltaAutonomia(a)) {
         const o = a._output;
@@ -785,7 +788,7 @@
     PROGRAMMA_PREDEFINITO: 'Scelta del programma non aperta',
     REGISTRA_SCHERMO: 'Registrazione non avviata',
     ESEGUI_COMANDO: 'Comando non eseguito', CANCELLA_MEMORIA: 'Memoria non cancellata',
-    INVIA_FEEDBACK: 'Segnalazione non inviata',
+    INVIA_FEEDBACK: 'Segnalazione non inviata', RITIRA_FEEDBACK: 'Segnalazione non ritirata',
     PULISCI_TAB: 'Riordino non riuscito', CANCELLA_ARCHIVIO: 'Archivio non svuotato',
     CHIUDI_SCHEDE: 'Nessuna scheda chiusa',
     POSTA_ELENCO: 'Posta non letta', POSTA_CERCA: 'Ricerca nella posta non riuscita', POSTA_LEGGI: 'Mail non letta',

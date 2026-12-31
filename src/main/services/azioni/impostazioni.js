@@ -157,6 +157,7 @@ async function azioneInviaFeedback(action, {
         await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({
           id: r.id, feedbackId: r.id, testo, titolo, stato: 'inviata', daFilo: true,
           num: FB.formatNum ? FB.formatNum(r.seq, 0) : '',
+          mittente: await Mittente.segno(r),
         });
       } catch (_) {}
     }
@@ -164,6 +165,8 @@ async function azioneInviaFeedback(action, {
     return { executed: false, kept: false, output: { error: 'il server delle segnalazioni non l\'ha presa' } };
   } catch (e) {
     console.warn('[Filo] invio feedback fallito', e?.message || e);
+    // Il no del server ha già la sua frase (#1400): dice cosa cambiare, e riprovare uguale non serve.
+    if (e && e.rifiutato) return { executed: false, kept: false, output: { error: e.message } };
     // Il perché resta nel diario e arriva al modello (#1294): una frase, non il messaggio grezzo.
     const CE = globalThis.SN_CHAT_ERRORS;
     const frase = CE && typeof CE.friendly === 'function' ? CE.friendly(e) : '';
