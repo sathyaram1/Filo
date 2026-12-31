@@ -126,7 +126,12 @@ const cercaUscita = (q, a) => cerca(q, a, { id: q.idUscita, nome: q.uscita, list
 async function programma(q, a) {
   const c = await cerca(q, a, { id: q.idProgramma, nome: q.programma, lista: (x) => x.programmi, trova: trovaProgramma, errore: 'nessun-programma' });
   if (c.esito) return c.esito;
-  const p = c.d;
+  const r = await suProgramma(c.d, q, a);
+  // Su Linux ogni brano è un suono nuovo: quello dell'elenco di prima può essere finito mentre il programma suona ancora.
+  return !r.ok && c.vecchio ? programma({ ...q, riletto: true }, a) : r;
+}
+
+async function suProgramma(p, q, a) {
   // L'esito lo leggono anche il modello e il registro: il titolo vero sta solo nell'elenco che la home mostra.
   const nome = alModello(p);
   const male = (codice) => ({ ...a.fallito(codice, { ...q, nome }), programma: nome });
