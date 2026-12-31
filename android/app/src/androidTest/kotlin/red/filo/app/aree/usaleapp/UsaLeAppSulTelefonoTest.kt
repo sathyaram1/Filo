@@ -45,7 +45,6 @@ class UsaLeAppSulTelefonoTest : ConLeMani() {
         val coi = object : Servizi by servizi { override val modello: Modello = copione }
         compiti = Compiti(coi, Attrezzi(MutableStateFlow(true), flowOf(Unit), Avvisi.Nessuno), servizi.aree.appGuidate!!)
         UsaLeApp.usa(servizi, compiti)
-        val da = SystemClock.elapsedRealtime()
         // Il filo ne dà solo le ultime duecento, e le altre prove ne hanno già scritte: si guarda ciò che viene dopo questa.
         val gruppo = runBlocking { compiti.comincia(CompitoApp.Richiesto(compito, compito, true, pacchetto, true)) }.let { (id, no) -> assertEquals(null, no); id!! }
         var gia: Stato? = null
