@@ -314,7 +314,7 @@ test('#3043 doppioni: dopo un esito che promuove, un secondo agente legge la fil
     const doppi = a.lanci.filter((x) => x.args.includes('opus') && x.input.includes('## La fila'));
     assert.equal(doppi.length, 1, 'l\'agente dei doppioni parte una volta');
     assert.match(doppi[0].input, /# Doppioni e unioni sulla fila/);
-    assert.deepEqual(datiDelPrompt(doppi[0].input), { fila: filaDelServer, promossi: ['3030', '3031'] });
+    assert.deepEqual(datiDelPrompt(doppi[0].input), { fila: filaDelServer, promossi: ['3030', '3031'], fidati: ['11', '3030'] }, 'chi è fidato, fra i suoi numeri: un\'unione mista il server la rifiuta (#3798)');
     assert.deepEqual(s.chiamate.find((x) => x.op === 'giro.consegna').d.doppioni, dp);
     assert.match(r.testo, /Unioni: #10\+#3030\. Doppioni da archiviare: #3031 \(di #11\)\./);
     assert.match(r.testo, /1 unioni e 1 doppioni/);
