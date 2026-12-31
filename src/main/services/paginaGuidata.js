@@ -439,25 +439,38 @@ function paginaGuidata() {
     return { ok: true, riga: scelta.d };
   }
   function espandi() {
-    const b = conNome(R.espandi, principale())[0];
+    // Quello di Gmail sta sopra i messaggi, mai dentro uno.
+    const b = conNome(R.espandi, principale()).find((el) => comando(el) && !el.closest('[role=listitem]'));
     if (!b) return { ok: false };
     clic(b);
     return { ok: true };
+  }
+  // Il mittente apre il messaggio: se prima del suo indirizzo si legge già altro, quell'indirizzo può averlo scritto chi manda.
+  function mittenteDi(it) {
+    const el = it.querySelector('[email]');
+    if (!el) return null;
+    const w = document.createTreeWalker(it, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      if (el.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING) return el;
+      if (n.nodeValue.trim() && inVista(n.parentElement)) return null;
+    }
+    return el;
   }
   function conversazione() {
     const main = principale();
     const titoli = [...main.querySelectorAll('h1,h2,[role=heading]')].filter(inVista);
     const oggetto = titoli.length ? breve(testoDi(titoli[0], 600).testo, 300) : '';
-    let items = [...main.querySelectorAll('[role=listitem]')].filter(inVista);
-    items = items.filter((x) => !items.some((y) => y !== x && y.contains(x)));
+    // I più esterni: un elenco dentro un messaggio l'ha scritto chi lo manda.
+    const items = [...main.querySelectorAll('[role=listitem]')]
+      .filter((x) => inVista(x) && !main.contains(x.parentElement.closest('[role=listitem]')));
     const messaggi = [];
     for (const it of items.slice(0, 100)) {
       const t = testoDi(it, 120000).testo;
       if (!t) continue;
-      const nomeEl = it.querySelector('[email][name]') || it.querySelector('[email]');
+      const nomeEl = mittenteDi(it);
       messaggi.push({
         mittente: breve(nomeEl ? (nomeEl.getAttribute('name') || nomeEl.innerText) : t.split('\n')[0], 120),
-        indirizzo: indirizziIn(it, 20)[0] || '',
+        indirizzo: (nomeEl && emailIn(nomeEl.getAttribute('email'))[0]) || '',
         data: breve(dataIn(it), 80),
         testo: t,
       });
