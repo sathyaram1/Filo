@@ -338,9 +338,7 @@ for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeStile)) test(
   const page = await newtabPage(app);
   await expect(page.locator('#input')).toBeVisible();
   await configura(app);
-  // A Conservativo una lezione (costo 2) chiede l'OK anche a compito pulito (#530).
-  await livelloAutonomia(app, 'conservativo');
-  const lezione = 'L\'utente è lo sviluppatore di Filo.';
+  const lezione = 'Parla come allo sviluppatore di Filo.';
   const rivedeEsito = !!testoDelGiro;
 
   // Il finto risponde a COSA ha davanti, non al numero della chiamata (#1337.3): quando #1130 ha tolto un giro, la
