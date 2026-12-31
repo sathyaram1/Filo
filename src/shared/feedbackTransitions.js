@@ -13,6 +13,11 @@
     'archived', 'attack_confirmed', 'spam_confirmed',
   ];
 
+  // Gli stati in cui un feedback è lavoro delle routine: le revisioni (un ramo aspetta) e l'iter intero. Il segno della
+  // coda, la scelta del lavoro e Gestione li prendono da qui: uno stato nuovo aggiunto altrove uscirebbe dalla coda (#1515.2).
+  const STATI_REVISIONE = ['revision_capability', 'revision_security'];
+  const STATI_LAVORO = ['todo', 'working', ...STATI_REVISIONE];
+
   const ACTORS = ['owner', 'pipeline', 'routine', 'mittente'];
 
   // ── Transizioni legali (FEEDBACK-STATES.md §3) ─────────────────────────────
@@ -192,7 +197,7 @@
   };
 
   global.SN_FB_TRANSITIONS = {
-    STATUSES, ACTORS, TRANSITIONS, PUBLIC_MAP, CIPHER_PAD, VERIFIER_CAP_KEYS,
+    STATUSES, STATI_REVISIONE, STATI_LAVORO, ACTORS, TRANSITIONS, PUBLIC_MAP, CIPHER_PAD, VERIFIER_CAP_KEYS,
     POSTI, POSTO_SENZA_PRIORITA, POSTO_UNO_MOTIVI, CAMPI_FILA, FILA_CONFIG,
   };
 

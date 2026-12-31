@@ -139,6 +139,15 @@ test('fermo poco sotto il tetto: con la stima di un giudizio l\'avviso c\'è gi�
   await expect(page.locator('#mgJudgeSpesaNota')).toBeHidden();
 });
 
+// #1515.2: il server non comincia nessun giudizio se il tetto è sotto la sua prima stima, nemmeno a contatore vuoto.
+test('un tetto sotto il primo giudizio del giorno: l\'avviso c\'è a spesa zero, e non promette un\'ora', async ({ app, openTab }) => {
+  await preparaServer(app, { automation: { judgeBudgetUsd: 0.05 } });
+  const page = await apri(openTab);
+  await expect(page.locator('#mgJudgeSpesa')).toHaveClass(/is-pieno/);
+  await expect(page.locator('#mgJudgeSpesaNota')).toHaveText('Con questo tetto non parte nessun giudizio: i nuovi feedback dei non fidati aspettano te.');
+  await page.locator('#mgJudgeBudgetBlock').screenshot({ path: 'tests/.shots/1515-2-tetto-basso.png' });
+});
+
 test('un valore storto non parte e dice perché; uno vuoto chiede un numero', async ({ app, openTab }) => {
   await preparaServer(app, { contatore: { spesoUsd: 0 } });
   const page = await apri(openTab);
