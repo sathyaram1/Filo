@@ -148,6 +148,7 @@ internal class TelefonoConLeApp(private vararg val app: AppInventata, battute: L
 
     /** L'archivio risponde coi suoi tempi, che l'orologio delle prove non comanda. */
     private fun finche(esito: () -> EsitoAzione?): EsitoAzione {
+        esito()?.let { return it }
         repeat(200) { if (esito() == null) { Thread.sleep(10); avanti(1) } }
         avanti()
         return esito()!!
