@@ -85,9 +85,11 @@ async function rispostaPerConto(ses, indirizzo, perConto, signal) {
 }
 
 // `perConto`: il contesto di un «Salva immagine/video come…» (downloads.beginManual), che la voce nuova si tiene.
-async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = null, perConto = null, eraPagina: era = null }) {
+// `presentata`: per un link, la provenienza che il primo clic aveva detto a ogni sito (primoClicDelFile.js).
+async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = null, perConto = null, presentata = null, eraPagina: era = null }) {
   const D = require('./downloads');
-  const entry = D.beginManual({ url: indirizzo, filename: nome, scope, riusa: id, pagina, sessione: ses, annuncia: true, paese, perConto });
+  const entry = D.beginManual({ url: indirizzo, filename: nome, scope, riusa: id, pagina, sessione: ses, annuncia: true, paese, perConto, presentata });
+  let perche = '';
   const sorveglianza = sorveglia();
   let parte = '';
   const togliParte = async () => { if (parte) { try { await fs.promises.unlink(parte); } catch (_) {} } };
