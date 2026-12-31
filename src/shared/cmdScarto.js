@@ -11,7 +11,8 @@
   const SCARTI = {
     bash: new RegExp(String.raw`(?:(?<=^|[^\\]\s)\d|&)?>(?:&(?:\d|-)|[>|]?\s*/dev/null)${FINE}`, 'y'),
     dash: new RegExp(String.raw`(?:(?<=^|[^\\]\s)\d)?(?<!&\s*)>(?:&(?:\d|-)|[>|]?\s*/dev/null)${FINE}`, 'y'),
-    ps: new RegExp(String.raw`(?:(?<=^|\s)[\d*])?>(?:&1|>?\s*\$null)${FINE}`, 'iy'),
+    // Per PowerShell `>&1` senza il canale davanti non unisce niente: la `&` manda il comando in sottofondo.
+    ps: new RegExp(String.raw`(?:(?<=^|\s)[\d*]>&1|(?:(?<=^|\s)[\d*])?>>?\s*\$null)${FINE}`, 'iy'),
     cmd: new RegExp(String.raw`(?:(?<=^|\s)\d)?>(?:&\d|>?\s*nul)${FINE}`, 'iy'),
   };
   const FUGA = { posix: '\\', ps: '`', cmd: '^' };
