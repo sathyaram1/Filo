@@ -479,6 +479,7 @@
     options_models: 'Modelli per azione',
     options_chain_primary: 'modello principale',
     options_chain_come_chat: 'come la chat',
+    options_chain_come_titoli: 'come il titolo delle chat',
     options_chain_spenta: 'spenta',
     options_chain_fallback: 'fallback',
     options_chain_add: 'Aggiungi un modello di fallback',
