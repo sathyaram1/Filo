@@ -1,5 +1,5 @@
 // Ciò che Filo impara nel benvenuto, detto in chat col modo di toglierlo (dashboard-attivita.js): lo stile e le lezioni. I
-// ricordi delle altre chat: dashboard-ricordi.js.
+// ricordi delle altre chat: dashboard-attivita-ricordi.js.
 
 (function (global) {
   'use strict';
