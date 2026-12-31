@@ -36,6 +36,13 @@ internal fun nominaApp(frase: String, nome: String): Boolean {
     return parole.windowed(cercata.count { it == ' ' } + 1).any { p -> p.joinToString(" ").let { it == cercata || storpiato(it, cercata) } } || attaccate(cercata) in parole
 }
 
+/** Il più usato, se ce n'è uno: fra due alla pari sceglierebbe il caso, e allora si chiede. */
+internal suspend fun <T> List<T>.piuUsato(uso: suspend (T) -> Int): T? {
+    if (size < 2) return firstOrNull()
+    val conti = map { it to uso(it) }.sortedByDescending { it.second }
+    return conti[0].first.takeIf { conti[0].second > conti[1].second }
+}
+
 /** Cerca fra [tutte] le app quella che qualcuno ha nominato. */
 internal class NomiDiApp<A>(private val servizi: Servizi, private val nome: (A) -> String, private val pacchetto: (A) -> String) {
     /** Quelle che si chiamano proprio così, o che l'utente ha imparato a Filo a chiamare così. */
