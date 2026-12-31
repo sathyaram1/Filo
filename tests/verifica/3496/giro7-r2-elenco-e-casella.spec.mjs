@@ -59,7 +59,7 @@ test('r5 dopo un file trascinato fuori, un testo lasciato nella casella resta qu
   const d = cartellaInCasa('g7-');
   const page = await apri(app, await archivio(join(d, 'a.zip'), { 'uno.txt': '1', 'due.txt': '2' }));
   await expect(riga(page, 'uno.txt')).toBeVisible();
-  await app.evaluate(({ webContents }) => { for (const wc of webContents.getAllWebContents()) wc.startDrag = () => { globalThis.__trascinato = true; }; });
+  await app.evaluate(({ webContents }) => { for (const wc of webContents.getAllWebContents()) wc.startDrag = () => {}; });
   const b = await riga(page, 'uno.txt').boundingBox();
   await page.mouse.move(b.x + 60, b.y + 10);
   await page.mouse.down();
