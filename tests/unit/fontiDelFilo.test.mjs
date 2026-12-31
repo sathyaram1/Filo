@@ -11,10 +11,14 @@ import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-for (const f of ['constants.js', 'contenutoEsterno.js', 'capabilities.js', 'themeTokens.js', 'cmdClassify.js', 'zoomPagina.js',
-  'autonomia.js', 'preferences.js', 'actionLevels.js', 'urlExfil.js', 'chatArchive.js', 'filoEventi.js', 'filoApp.js', 'filoContesto.js']) {
-  require(join(ROOT, 'src', 'shared', f));
-}
+const userData = cartellaTemporanea('fonti-filo-dati-');
+process.env.FILO_USER_DATA = userData;
+const carica = Module._load;
+Module._load = function (request, parent, isMain) {
+  if (request === 'electron') return { app: { getPath: () => userData, isPackaged: false, on() {}, whenReady: () => new Promise(() => {}) }, session: {}, ipcMain: { on() {}, handle() {} }, BrowserWindow: { getAllWindows: () => [] } };
+  return carica.call(this, request, parent, isMain);
+};
+require(join(ROOT, 'src', 'main', 'services', 'loader.js'));
 globalThis.SN_CONST = { ...(globalThis.SN_CONST || {}), STORAGE_KEYS: { ...((globalThis.SN_CONST || {}).STORAGE_KEYS || {}), FILO_CHATS: 'filo_chats' } };
 globalThis.chrome = { storage: { local: { async get(k) { return { [k]: undefined }; }, async set() {}, async remove() {} } } };
 
