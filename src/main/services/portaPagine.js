@@ -13,6 +13,7 @@ const scritte = new Map();
 const SCRITTE_MAX = 500;
 
 function nuova({ html, titolo, stato, chatId = '' }) {
+  stato.indirizzi = indirizziVisti(html, stato);
   const p = { id: crypto.randomBytes(16).toString('hex'), titolo, html, stato, chatId };
   scritte.set(p.id, p);
   while (scritte.size > SCRITTE_MAX) scritte.delete(scritte.keys().next().value);
