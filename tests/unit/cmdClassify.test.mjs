@@ -1564,7 +1564,8 @@ test('#1314 — fuori da PowerShell, o con la shell ignota, le forme composte re
   const bash = { cwd: '/home/u', home: '/home/u', win: false, shell: 'bash' };
   const cmd = { ...WIN, shell: 'cmd' };
   for (const comando of COMPOSTE_1314.slice(1)) {
-    for (const ctx of [bash, cmd, undefined]) {
+    // Un tubo che continua sulla riga dopo è anche di bash.
+    for (const ctx of /^[\w-]+ x \|\n/.test(comando) ? [cmd, undefined] : [bash, cmd, undefined]) {
       assert.equal(C.classify(comando, ctx), 3, `${JSON.stringify(comando)} in ${JSON.stringify(ctx)}`);
     }
   }
