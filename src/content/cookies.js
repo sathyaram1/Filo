@@ -586,7 +586,7 @@
   // Tutti insieme e a misure finite: una misura dopo averne nascosto uno rifarebbe lo stile da qui.
   function hideAll(els) {
     let any = false;
-    for (const el of els) if (global.SN_COOKIE_BANNERS.hide(el)) any = true;
+    for (const el of els) if (!els.some((o) => o !== el && o.contains(el)) && global.SN_COOKIE_BANNERS.hide(el)) any = true;
     if (any) noteHidden();
     return any;
   }
