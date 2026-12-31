@@ -87,7 +87,14 @@
   const AUDIO_E_SOTTOTITOLI = /^(?:attiva|disattiva|riattiva|turn (?:on|off)|enable|disable) (?:l'|i |la |the )?(?:audio|volume|suono|sottotitoli|riproduzione automatica|sound|captions|subtitles|autoplay)\b/;
   function innocua(scritta) {
     if (SOLO_SEGNI.test(scritta) || AUDIO_E_SOTTOTITOLI.test(scritta)) return true;
-    return INNOCUE.test(senzaContatori(scritta).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''));
+    const nuda = senzaContatori(scritta).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+    return INNOCUE.test(nuda) || FILTRI.test(nuda);
+  }
+  // Ciò che c'è scritto su un comando: in un <input type="button"> etichetta e valore sono spesso la stessa parola.
+  function scrittaDi(x) {
+    const testo = norma(x.testo);
+    const valore = norma(x.valore);
+    return testo.includes(valore) ? testo : valore.includes(testo) ? valore : `${testo} ${valore}`;
   }
   // Un pulsante che nomina l'acquisto, l'ordine o il pagamento in qualunque forma e lingua compra; uno che dice di
   // concludere compra se la pagina ha un prezzo. Non comprano l'ordinamento, lo storico, i dettagli, l'annullamento.
