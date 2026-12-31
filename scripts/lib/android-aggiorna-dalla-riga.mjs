@@ -2,6 +2,7 @@
 // Si fa da fuori perché una prova di Android muore con l'app che si aggiorna. Solo su un emulatore, come amministratore.
 
 import { setTimeout as pausa } from 'node:timers/promises';
+import { spegniLaRete } from './android-rete.mjs';
 
 const RICEVITORE = 'EsitoInstallazione';
 const ARRIVO = '/data/local/tmp/filo-nuova.apk';
