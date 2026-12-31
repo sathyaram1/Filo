@@ -380,6 +380,9 @@ test('#2294.1: il secondo clic di un doppio clic, dato alla scheda del popup anc
   await modelloPagine(app, ['accorcia.test'], 800);
   rete.pagina('accorcia.test', '/film', '<title>Scene forti</title><h1>FILM DOPO IL RINVIO</h1>');
   const passaggio = rete.rimbalzo('libero.test', '/vai', 'http://accorcia.test/film', { ritardoMs: 4000 });
+  // Il sito di passaggio è già giudicato: il popup parte scoperto, e a coprire la pagina d'arrivo resta solo il rinvio.
+  await apri(app, shell, rete.pagina('libero.test', '/', '<h1>SITO DI PASSAGGIO</h1>'));
+  await expect.poll(() => app.evaluate(() => globalThis.SN_CATEGORIE_MAIN.daGiudicare('http://libero.test/vai')), { timeout: 10_000 }).toBe(false);
   await apri(app, shell, rete.pagina('sito.test', '/', `<button id="b" onclick="window.open('${passaggio}')">guarda</button>`));
   const viste = await seguiHost(app, 'accorcia.test');
   await app.windows().find((w) => w.url().includes('sito.test')).click('#b');
