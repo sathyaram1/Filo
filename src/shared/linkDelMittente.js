@@ -141,5 +141,5 @@
     return daRicordare(testo, { trovati: G.segretiNelTesto(testo), contiene: contienePer(porta) });
   }
 
-  global.SN_LINK_DEL_MITTENTE = { riempito, riportati, collegamentiDaRicordare, messaggiLetti, prepara };
+  global.SN_LINK_DEL_MITTENTE = { APRONO, posizioni, collegamentiDi, riempito, riportati, collegamentiDaRicordare, messaggiLetti, prepara };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
