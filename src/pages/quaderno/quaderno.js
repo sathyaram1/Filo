@@ -438,8 +438,7 @@
         else if ('tolta' in res) tolta(res, diario);
         else esito(res.corretta ? 'Corretta: vale dal prossimo messaggio' : 'Non c\'era più: ecco com\'è adesso');
         await carica();
-        const dopo = res.testo ? [...nodi.values()].find((x) => x.it && x.it.testo === res.testo) : null;
-        if (dopo) { dopo.el.classList.remove('qd-viva'); void dopo.el.offsetWidth; dopo.el.classList.add('qd-viva'); }
+        if (res.testo) illumina(res.testo);
         return;
       }
       smonta();
