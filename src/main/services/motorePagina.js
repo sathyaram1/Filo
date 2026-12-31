@@ -227,6 +227,24 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     }
     return out.slice(0, 6);
   };
+  // Dove sta un comando che cambia solo la vista: il lettore di un video, una paginazione, un calendario, un punto di questa
+  // stessa pagina. Cosa se ne fa lo dice la regola fissa.
+  const vistaDi = (el) => {
+    const h = tag(el) === 'a' && !el.hasAttribute('onclick') ? String(el.hash || '').slice(1) : '';
+    let nome = h;
+    try { nome = decodeURIComponent(h); } catch (_) {}
+    if (h && String(el.href).split('#')[0] === location.href.split('#')[0] && (document.getElementById(nome) || document.getElementById(h))) return 'ancora';
+    const lettore = el.closest('[class*="player" i], [id*="player" i], [class*="video-js" i]');
+    if (lettore && lettore !== document.body && lettore.querySelector('video, audio')) return 'lettore';
+    if (el.closest('[role="grid"], [class*="calendar" i], [class*="datepicker" i], [class*="date-picker" i]')) return 'calendario';
+    return el.closest('nav, [role="navigation"], [class*="pagin" i], [class*="pager" i]') ? 'paginazione' : '';
+  };
+  // Un avviso dei cookie è un riquadro corto che li nomina: solo lì «Accetta tutti» parla di loro.
+  const avvisoCookie = (el) => {
+    const x = el.closest('[id*="cookie" i], [class*="cookie" i], [id*="consent" i], [class*="consent" i], [role="dialog"], [aria-modal="true"], dialog');
+    const testo = x && x !== document.body ? String(x.innerText || '') : '';
+    return testo.length < 2500 && /cookie/i.test(testo);
+  };
   const tratti = (el) => {
     const form = moduloDi(el);
     const t = tag(el);
