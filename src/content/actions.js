@@ -1392,14 +1392,14 @@
 
   // Lo riempie lettoreVideo.js, solo sulla scheda di un video. Il nome va preso ovunque: libero, risponderebbe un elemento
   // del sito con quell'`id`, e il tasto destro di Filo si fermerebbe (#3491).
-  global.SN_LETTORE_PAGINA = null;
+  global.SN_LETTORE_VIDEO_PAGINA = null;
 
   // Un filmato si condivide da dove lo si guarda: il collegamento che lo apre, il suo file, o la pagina quando il file
   // non ha un indirizzo (uno streaming, blob:).
   async function shareMedia(el, link = null) {
     const src = mediaSrc(el);
     // Un file del computer aperto nel lettore: il suo indirizzo altrove non apre niente, si manda il file (#3491).
-    if (/^file:/i.test(src) && global.SN_LETTORE_PAGINA) { await global.SN_LETTORE_PAGINA.condividiVideo(); return; }
+    if (/^file:/i.test(src) && global.SN_LETTORE_VIDEO_PAGINA) { await global.SN_LETTORE_VIDEO_PAGINA.condividiVideo(); return; }
     const dalLink = link ? indirizzoDelLink(link) : '';
     const url = isAddress(dalLink) ? dalLink : src && !/^(blob:|data:)/i.test(src) && isAddress(src) ? src : indirizzoDellaPagina();
     await condividiIndirizzo(url, url === dalLink ? nomeDelLink(link) : '');
