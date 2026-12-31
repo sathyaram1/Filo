@@ -159,6 +159,7 @@ async function sitoDelCampo(action, ctx) {
 }
 
 const errore = (testo, extra = {}) => ({ executed: false, kept: true, output: { paginaAgita: true, errore: testo, ...extra } });
+const senzaScheda = (s) => errore(s.errore, s.perche ? { perche: s.perche } : {});
 const DETTI = {
   rif: 'quel numero non indica più niente: la pagina è cambiata o il numero è sbagliato. Rileggila con scheda(guarda)',
   tempo: 'la pagina non ha risposto in tempo',
