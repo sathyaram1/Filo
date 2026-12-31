@@ -48,6 +48,7 @@
   const LIBERO = `${STATO}*`;
   const SCEGLI = '(?:(?:scegli|seleziona|choose|select) )?';
   const ORARIO = '\\d{1,2}[:.]\\d{2}';
+  const SI_SCEGLIE = `(?:scegli|seleziona|select|choose) ${UN}(?:data|date|giorn[oi]|day|or[ae]|orari[oo]?|time|turno|tavolo|table|seats?|taglia|size|colore|colou?r|file|lingua|language|paese|country|citta|city|negozio|store|sede|${QUANTI})`;
   // Un filtro si mette e si toglie quante volte si vuole; «elimina il filtro» può essere la regola di una casella di posta.
   const IL = "(?: tutt[ie]| all| tous| todos)?(?: i| il| la| gli| le| the| les| los| os)?";
   const FILTRI = new RegExp(`^(?:${[
@@ -65,7 +66,7 @@
     `(?:carica|load|charger|cargar|carregar) (?:altr[aeio]|di piu|ancora|more|plus|mas|mais)${CON_COSA}|mehr (?:anzeigen|laden)|weiterlesen`,
     `(?:apri|open|toggle|offnen|ouvrir|abrir) ${UN}(?:menu|mappa|filtri|calendario|dettagli|galleria|navigazione|map|filters|calendar|details|gallery|navigation)(?: di navigazione| principale| menu)?`,
     `(?:verifica|controlla) (?:la )?disponibilita|check availability`,
-    `(?:aumenta|diminuisci|increase|decrease) ${UN}(?:(?:numero|number) (?:di |of )?)?${QUANTI}`, `\\d+\\+? ${QUANTI}`,
+    `(?:aumenta|diminuisci|increase|decrease) ${UN}(?:(?:numero|number) (?:di |of )?)?${QUANTI}`, `\\d+\\+? ${QUANTI}`, `${SI_SCEGLIE}${CON_COSA}`,
     `(?:ore |alle )?${ORARIO}(?: ?(?:am|pm)| disponibile| \\d+ (?:posti|tavoli))?`, '(?:eu |it )?(?:x{0,3}s|m|x{0,4}l)',
     `\\d{1,2}${STATO}+`, `${SCEGLI}${SETTIMANA}\\.?,? ?\\d{1,2}(?: ${MESE}\\.?)?(?: \\d{4})?${LIBERO}`, `${SCEGLI}\\d{1,2} ${MESE}\\.?(?: \\d{4})?${LIBERO}`,
     // «Set» in inglese è «imposta».
@@ -390,7 +391,7 @@
     COSTI, SCRITTE, PAGAMENTO, PAROLE_ARTICOLO, PREZZO_TESTO, classifica, sceltaCheInvia, credenziale, scontrino, prezzo,
     paginaDiPagamento, sitoDi, moduloDiRicerca, oltreIlTetto, fermoDalTetto, norma, generePrezzo, linkAltraPagina,
     TETTO_MAX, tettoValido, spegne, RIFIUTA_COOKIE, ACCETTA_COOKIE, impronta, stessaImpronta,
-    soloVista, senzaContatori, FILTRI, VA_AVANTI, INTERRUTTORE, QUANTI, MESE,
+    soloVista, senzaContatori, FILTRI, VA_AVANTI, INTERRUTTORE, QUANTI, MESE, SI_SCEGLIE,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
 

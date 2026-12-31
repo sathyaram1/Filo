@@ -481,6 +481,13 @@ test('#3783 il sì a un pulsante vale per quella scritta: se diventa un\'altra n
     // Un interruttore fuori da un modulo Filo non sa cosa accende: chiede, e col sì a quello mostrato si accende.
     const casella = { type: 'SCRIVI_NELLA_PAGINA', url, elemento: 2, testo: 'sì' };
     expect((await esegui(app, casella)).describe).toContain('Non so cosa cambia questa scelta');
+    const voce = (t) => nellaScheda(app, '/invia', `document.querySelector("label").lastChild.textContent = " ${t}"`);
+    await voce('Offerte dei partner');
+    const altra = await esegui(app, casella, { confirmed: true });
+    expect([altra.executed, altra.output.cambiata]).toEqual([false, true]);
+    expect(await nellaScheda(app, '/invia', 'document.querySelector("label input").checked'), 'la casella diventata un\'altra resta spenta').toBe(false);
+    await voce('Notifiche');
+    expect((await esegui(app, casella)).needsConfirm).toBeTruthy();
     expect((await esegui(app, casella, { confirmed: true })).output.valore).toBe('scelta');
 
     await nellaScheda(app, '/invia', 'document.getElementById("b").textContent = "Invia (3)"');
