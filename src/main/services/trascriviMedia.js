@@ -340,7 +340,7 @@ async function inStreaming({ payload, origin, signal, onDelta, onMeta }) {
     const avanza = (a) => meta({ avanzamento: a });
     const preso = voce.byte || (voce.streaming
       ? await audioDalloStreaming(voce.streaming, { wc, signal, avanza })
-      : await byteDallaScheda(voce, signal, avanza));
+      : voce.file ? await byteDelFile(voce.file, { signal, avanza }) : await byteDallaScheda(voce, signal, avanza));
     avanza({ fase: 'leggo' });
     const fine = await conDecodificatore(preso, async (audio) => {
       let primo = true;
