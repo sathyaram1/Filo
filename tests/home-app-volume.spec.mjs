@@ -5,7 +5,7 @@
 import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, superficieDelMenu } from './helpers/menuContestuale.mjs';
 
 test.use({ argomentiInPiu: ['--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
 
@@ -36,12 +36,17 @@ async function computerFinto(app, { audio = AUDIO, stato = PARTENZA } = {}) {
     globalThis.__pc = JSON.parse(JSON.stringify(a.stato));
     globalThis.__audio = { ok: true, porta: true, ...JSON.parse(JSON.stringify(a.audio)) };
     globalThis.__chiamate = [];
+    globalThis.__letture = null;
     const traccia = (...x) => globalThis.__chiamate.push(x);
     const A = () => globalThis.__audio;
     globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer({
       async btElenco() { return { ok: true, acceso: true, dispositivi: [] }; },
       async wifiElenco() { return { ok: true, acceso: true, attuale: null, reti: [], scansione: [] }; },
-      async audioElenco() { return JSON.parse(JSON.stringify(A())); },
+      async audioElenco() {
+        const l = globalThis.__letture;
+        if (l) { l.cominciate += 1; await new Promise((r) => setTimeout(r, l.ms)); l.finite += 1; }
+        return JSON.parse(JSON.stringify(A()));
+      },
       async volume(p) {
         traccia('volume', p.livello ?? null, p.muto ?? null);
         const pc = globalThis.__pc.volume;
@@ -56,7 +61,7 @@ async function computerFinto(app, { audio = AUDIO, stato = PARTENZA } = {}) {
         if (!s) return { ok: false, errore: 'programma-muto' };
         const prima = s.volume;
         if (p.livello != null) s.volume = p.livello;
-        if (p.muto != null) s.muto = p.muto;
+        if (p.muto != null) s.muto = p.muto; else if (p.livello > 0) s.muto = false;
         return { ok: true, volume: s.volume, muto: s.muto, prima };
       },
       async audioUscita(p) {
@@ -358,10 +363,28 @@ const contaMicrofono = (page, nega = false) => page.evaluate((no) => {
   navigator.mediaDevices.getUserMedia = async (c) => {
     window.__acceso += 1;
     if (no) throw new DOMException('Permission denied by system', 'NotAllowedError');
-    return vero(c);
+    const flusso = await vero(c);
+    window.__tracce = [...(window.__tracce || []), ...flusso.getTracks()];
+    return flusso;
   };
 }, nega);
 const acceso = (page) => page.evaluate(() => window.__acceso);
+// Quanti microfoni sono aperti adesso: quello che il computer mostra con la sua spia.
+const aperti = (page) => page.evaluate(() => (window.__tracce || []).filter((t) => t.readyState === 'live').length);
+// La home davanti o dietro un'altra scheda: Playwright tiene visibile ogni pagina, quindi lo si dice alla pagina.
+const inVista = (page, si) => page.evaluate((x) => {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (x ? 'visible' : 'hidden') });
+  document.dispatchEvent(new Event('visibilitychange'));
+}, si);
+const allaHome = (app) => app.evaluate(({ BrowserWindow }) => {
+  for (const w of BrowserWindow.getAllWindows()) {
+    const t = w._filoTabs?.tabs.find((y) => y.view.webContents.getURL().startsWith('filo://newtab'));
+    if (t) w._filoTabs.activate(t.id);
+  }
+});
+// Il computer che impiega `ms` a dire chi suona, e quante letture ha cominciato e finito.
+const rallenta = (app, ms) => app.evaluate((_, n) => { globalThis.__letture = { ms: n, cominciate: 0, finite: 0 }; }, ms);
+const letture = (app) => app.evaluate(() => globalThis.__letture);
 const barra = (page, id) => riga(page, id).locator('.dash-vol-livello > span').evaluate((n) => Number((n.style.transform.match(/scaleX\(([\d.]+)\)/) || [])[1] || 0));
 
 test('#2406 un microfono Bluetooth non si accende da sé, che toglierebbe lo stereo alle cuffie: il livello parte col clic', async ({ app }) => {
@@ -430,12 +453,7 @@ test('#2406 una scheda di Filo che suona è una riga col suo nome, e il suo curs
   for (let i = 0; i < n; i += 1) wav.writeInt16LE(Math.round(8000 * Math.sin(i / 3)), 44 + i * 2);
   const src = testServer.asset(wav, 'audio/wav');
   const sito = await testServer.openReady(openTab, `<!doctype html><title>Lofi radio</title><audio id="a" src="${src}" autoplay></audio>`);
-  await app.evaluate(({ BrowserWindow }) => {
-    for (const w of BrowserWindow.getAllWindows()) {
-      const t = w._filoTabs?.tabs.find((y) => y.view.webContents.getURL().startsWith('filo://newtab'));
-      if (t) w._filoTabs.activate(t.id);
-    }
-  });
+  await allaHome(app);
   await apri(page);
   const r = appVol(page).locator('.dash-vol-prog', { hasText: 'Lofi radio' });
   await expect(r).toBeVisible({ timeout: 8_000 });
@@ -445,6 +463,80 @@ test('#2406 una scheda di Filo che suona è una riga col suo nome, e il suo curs
   await r.locator('.dash-vol-muto').click();
   await expect(r.locator('.dash-vol-muto')).toHaveAttribute('aria-pressed', 'true');
   await expect(r, 'una scheda muta che suona resta fra chi suona').not.toHaveClass(/dash-vol-pausa/);
+
+  // «Vai alla scheda» c'è solo dove c'è una scheda, ed è la prima voce, dal tasto destro come dai tre puntini.
+  const m = menuDi(page);
+  await riga(page, 'spotify').locator('.dash-vol-nome').click({ button: 'right' });
+  await expect(m.voce('Volume al 50%').first()).toBeVisible();
+  await expect(m.voce('Vai alla scheda')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  for (const t of ['light', 'dark']) {
+    await page.evaluate((x) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: x } }), t);
+    await expect(page.locator('html')).toHaveAttribute('data-sn-theme', t);
+    await r.locator('.dash-vol-nome').click({ button: 'right' });
+    await expect(m.voce('Vai alla scheda').first()).toBeVisible();
+    await page.waitForTimeout(400);
+    await superficieDelMenu(page).screenshot({ path: join(SHOTS, `2406-vai-alla-scheda-${t}.png`) });
+    await page.keyboard.press('Escape');
+    await expect(m.voce('Vai alla scheda')).toHaveCount(0);
+  }
+  await r.locator('.dash-bt-piu').click();
+  await m.voce('Vai alla scheda').first().click();
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().flatMap((w) => (w._filoTabs ? w._filoTabs.tabs.filter((t) => t.id === w._filoTabs.activeId).map((t) => t.title) : [])))).toEqual(['Lofi radio']);
+
+  // Chiusa nel frattempo, lo dice, e la riga se ne va.
+  await allaHome(app);
+  await expect(r).toBeVisible();
+  await r.locator('.dash-bt-piu').click();
+  await expect(m.voce('Vai alla scheda').first()).toBeVisible();
+  await app.evaluate(({ BrowserWindow }) => {
+    for (const w of BrowserWindow.getAllWindows()) for (const t of [...(w._filoTabs?.tabs || [])]) if (t.title === 'Lofi radio') w._filoTabs.closeTab(t.id);
+  });
+  await m.voce('Vai alla scheda').first().click();
+  await expect(appVol(page).locator('.dash-sis-errore:visible')).toHaveText(/Quella scheda non c'è più/);
+  await page.mouse.move(400, 300);
+  await expect(r).toHaveCount(0, { timeout: 8_000 });
+});
+
+test('#2406.2 il microfono si spegne chiudendo l\'app con Esc, con la X, aprendone un\'altra e passando a un\'altra scheda anche a metà di una lettura; tornando riparte', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await contaMicrofono(page);
+  const chiusure = {
+    Esc: () => page.keyboard.press('Escape'),
+    'la X': () => appVol(page).locator('.dash-pannello-x').click(),
+    'un\'altra app': () => page.evaluate(() => window.SN_DASH_BLUETOOTH.apri()),
+  };
+  for (const [come, chiudi] of Object.entries(chiusure)) {
+    await apri(page);
+    await expect.poll(() => aperti(page), { message: `aperta, prima di: ${come}` }).toBe(1);
+    await chiudi();
+    await expect(appVol(page)).toBeHidden();
+    await expect.poll(() => aperti(page), { message: come }).toBe(0);
+  }
+  await page.keyboard.press('Escape');
+
+  await apri(page);
+  await expect.poll(() => aperti(page)).toBe(1);
+  await rallenta(app, 700);
+  await expect.poll(async () => { const l = await letture(app); return l.cominciate - l.finite; }, { timeout: 8_000, intervals: [30] }).toBe(1);
+  await inVista(page, false);
+  await page.waitForTimeout(1500);
+  expect(await aperti(page), 'finita la lettura, dietro un\'altra scheda').toBe(0);
+  await inVista(page, true);
+  await expect.poll(() => aperti(page), { timeout: 8_000 }).toBe(1);
+});
+
+test('#2406.2 il primo clic sulla voce trova l\'elenco già letto, anche se il computer ci mette secondi a darlo', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await rallenta(app, 3000);
+  await page.reload();
+  await expect(voce(page)).toBeVisible({ timeout: 8_000 });
+  await expect.poll(async () => (await letture(app)).finite, { timeout: 10_000, message: 'la home in vista legge da sé' }).toBeGreaterThan(0);
+  await page.waitForTimeout(200);
+  await voce(page).click();
+  await expect(riga(page, 'spotify')).toBeVisible({ timeout: 1_000 });
 });
 
 test('#2406 quando il sistema non risponde l\'app lo dice, tiene il volume del computer e «Rileggi» la riporta', async ({ app }) => {
@@ -490,15 +582,18 @@ test('#2406 in chat «abbassa Spotify» e «metti Zoom sulle casse» toccano sol
   await expect.poll(async () => (await chiamate(app)).at(-1)).toEqual(['programma', 'spotify', 70, null]);
   expect(await app.evaluate(() => globalThis.__pc.volume.livello), 'il computer resta com\'era').toBe(40);
 
+  // Uscita, volume e muto cambiati insieme tornano insieme, con un «Annulla» solo.
+  const zoom = () => app.evaluate(() => { const s = globalThis.__audio.sessioni.find((x) => x.id === 'zoom'); return [s.uscita, s.volume, s.muto]; });
+  await app.evaluate(() => { globalThis.__audio.sessioni.find((x) => x.id === 'zoom').muto = true; });
   await modelloFinto(app, [
-    { toolCalls: [{ id: 'v2', name: 'VOLUME', arguments: JSON.stringify({ programma: 'zoom', uscita: 'monitor' }) }] },
-    { text: 'Zoom esce dal monitor.' },
+    { toolCalls: [{ id: 'v2', name: 'VOLUME', arguments: JSON.stringify({ programma: 'zoom', uscita: 'monitor', livello: 30 }) }] },
+    { text: 'Zoom esce dal monitor, al 30%.' },
   ]);
-  await chiedi(page, 'metti Zoom sul monitor');
-  await expect.poll(async () => (await chiamate(app)).at(-1)).toEqual(['uscita', 'zoom', 'monitor', 'uscita']);
+  await chiedi(page, 'metti Zoom sul monitor al 30%');
+  await expect.poll(zoom).toEqual(['monitor', 30, false]);
   await (await rigaChat('audio su LG HDR 4K')).click({ button: 'right' });
-  await menuDi(page).voce('Annulla · Riporta l\'audio su «WH-1000XM4»').first().click();
-  await expect.poll(async () => (await chiamate(app)).at(-1)).toEqual(['uscita', 'zoom', 'cuffie', 'uscita']);
+  await menuDi(page).voce('Annulla · Riporta l\'audio su «WH-1000XM4», rimetti il volume al 100%, muto').first().click();
+  await expect.poll(zoom).toEqual(['cuffie', 100, true]);
 });
 
 test('#2406 una riga trascinata nella chat porta nome, volume e stato', async ({ app }) => {

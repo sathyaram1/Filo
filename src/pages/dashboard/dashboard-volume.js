@@ -144,7 +144,8 @@
 
   function vociProgramma(riga) {
     const { x } = riga;
-    const out = x.regolabile ? vociPronte((n) => riga.regola(n)) : [];
+    const out = x.tipo === 'scheda' ? [S().voceMenu('Vai alla scheda', 'openTab', () => vaiAllaScheda(riga))] : [];
+    if (x.regolabile) out.push(...vociPronte((n) => riga.regola(n)));
     out.push(voceMuto(x.muto, () => riga.zittisci()));
     if (x.portabile && ultimo) {
       const { uscite } = ultimo.audio;
@@ -154,6 +155,13 @@
       if (altrove) out.push(S().voceMenu('Riporta sull\'uscita del computer', 'undo', () => riga.comanda({ uscita: 'predefinita' })));
     }
     return [...out, ...voceSistema()];
+  }
+
+  async function vaiAllaScheda(riga) {
+    const r = await d.send({ type: d.MSG.FOCUS_TAB, id: riga.x.id.replace(/^scheda:/, '') }).catch(() => null);
+    if (r && r.ok) return;
+    await leggi();
+    if (vista) S().mostraErrore(vista.suona.errore, { frase: 'Quella scheda non c\'è più.' });
   }
 
   // Letto da src/content/content.js: il tasto destro su una riga dell'app.
@@ -505,6 +513,8 @@
 
     async function parti(x) {
       ferma();
+      // Una rilettura può finire con la home già dietro: tornando in vista l'app rilegge, e il livello riparte da lì.
+      if (!vista || document.visibilityState !== 'visible') return;
       const questo = giro;
       di = x.id;
       let r = null;

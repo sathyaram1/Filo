@@ -558,6 +558,7 @@
       if (o.microfono) parti.push(['microfono ', suo(o.microfono)]);
       if (volume) parti.push([volume]);
       if (!parti.length) return { text: 'Volume cambiato' };
+      if (o.gia) parti.push(['era già così']);
       const maiuscola = (t) => `${t[0].toUpperCase()}${t.slice(1)}`;
       if (!o.programma) parti[0][0] = maiuscola(parti[0][0]);
       return aPezzi([...(o.programma ? [suo(o.programma), ': '] : []), ...parti.flatMap((p, i) => (i ? [' · ', ...p] : p))]);

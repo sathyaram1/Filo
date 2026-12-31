@@ -71,6 +71,20 @@ test('«le cuffie», «il monitor», un nome a metà o con un errore trovano l\'
   assert.deepEqual(E.trovaUscita('il frullatore', uscite), {});
 });
 
+test('«bluetooth» fra le uscite è un dispositivo Bluetooth, e «cassa bluetooth» mai gli altoparlanti del computer', () => {
+  const trova = (detto, lettura, vicini = VICINI) => {
+    const r = E.trovaUscita(detto, E.costruisci({ lettura: { uscite: lettura }, vicini }).uscite);
+    return r.d ? r.d.id : r.candidati || null;
+  };
+  for (const detto of ['bluetooth', 'il bluetooth', 'dispositivo bluetooth', 'cuffie bluetooth', 'headset']) assert.equal(trova(detto, USCITE), detto === 'dispositivo bluetooth' ? null : 'u2', detto);
+  assert.equal(trova('vivavoce', USCITE), 'u3');
+  assert.equal(trova('cassa bluetooth', USCITE), null, 'senza una cassa Bluetooth non se ne sceglie un\'altra');
+  const jbl = { id: 'u5', nome: 'JBL Flip 5', breve: 'JBL Flip 5', icona: 'casse', bluetooth: true };
+  assert.equal(trova('la cassa bluetooth', [...USCITE, jbl]), 'u5');
+  assert.deepEqual(trova('bluetooth', [...USCITE, jbl]), ['Cuffie di Marta', 'JBL Flip 5'], 'fra due si chiede quale');
+  assert.equal(trova('bluetooth', [USCITE[0]]), null);
+});
+
 test('il vivavoce lo dice il driver, anche quando il nome non porta quelle parole', () => {
   const senzaParole = USCITE.map((u) => (u.id === 'u3' ? { ...u, nome: 'Cuffie (WH-1000XM4)', vivavoce: true } : u));
   const { uscite } = E.costruisci({ lettura: { uscite: senzaParole }, vicini: VICINI });

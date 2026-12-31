@@ -253,9 +253,9 @@ test('le preferenze a parole e il filo: per tutti e per un dispositivo', () => {
   assert.match(String(K.fraseCambio({ chiave: 'bluetoothAccesi', prima: 'collega', dopo: 'chiedi' })), /Filo chiede prima di collegarlo/);
 });
 
-test('l\'uscita audio: lo script c\'è per ogni sistema, e solo uno spostamento rifiutato dice che l\'audio è rimasto indietro', () => {
-  for (const p of ['win32', 'linux', 'darwin']) {
-    const ind = p === 'win32' ? '0011223344aa' : p === 'darwin' ? '00-11-22-33-44-aa' : '00:11:22:33:44:AA';
+test('l\'uscita audio: Linux e Mac hanno il loro script, e solo uno spostamento rifiutato dice che l\'audio è rimasto indietro', () => {
+  for (const p of ['linux', 'darwin']) {
+    const ind = p === 'darwin' ? '00-11-22-33-44-aa' : '00:11:22:33:44:AA';
     const c = C.costruisci('bt-uscita', { indirizzo: ind, nome: 'i17' }, p);
     assert.ok(c.script.includes('uscita'), p);
     assert.equal(c.env.FILO_SIS_INDIRIZZO, ind);
@@ -268,6 +268,27 @@ test('l\'uscita audio: lo script c\'è per ogni sistema, e solo uno spostamento 
   assert.equal(U.audioSpostato(U.interpretaUscita(u([['errore', 'rifiutata']]))), false);
   assert.equal(U.audioSpostato(U.interpretaUscita(u([['errore', 'manca-pactl']]))), null);
   assert.equal(U.audioSpostato(U.interpretaUscita(u([['errore', 'nessuna-uscita']]))), null);
+});
+
+test('su Windows le cuffie appena collegate si cercano nell\'elenco dell\'app Volume: si aspetta che compaiano, e vince lo stereo', async () => {
+  const casse = { id: 'casse', attuale: true };
+  const vivavoce = { id: 'viva', bluetooth: true, vivavoce: true, indirizzo: '0011223344aa' };
+  const stereo = { id: 'stereo', bluetooth: true, indirizzo: '0011223344aa' };
+  const altre = { id: 'altre', bluetooth: true, indirizzo: 'ffffffffffff' };
+  const prova = async (letture, sposta = { ok: true }) => {
+    const mosse = [];
+    let n = 0;
+    const r = await U.spostaDallElenco({ indirizzo: '0011223344AA' }, {
+      audioElenco: async () => ({ ok: true, uscite: letture[Math.min(n++, letture.length - 1)] }),
+      audioUscita: async (p) => { mosse.push(p.uscita); return sposta; },
+    }, { aspetta: 30, riprova: 1 });
+    return [r, mosse];
+  };
+  assert.deepEqual(await prova([[casse, altre], [casse, altre, vivavoce, stereo]]), [{ ok: true, uscita: 'spostata' }, ['stereo']]);
+  assert.deepEqual(await prova([[casse, vivavoce]]), [{ ok: true, uscita: 'spostata' }, ['viva']]);
+  assert.deepEqual(await prova([[{ ...stereo, attuale: true }]]), [{ ok: true, uscita: 'gia' }, []]);
+  assert.deepEqual(await prova([[casse, altre]]), [{ ok: false, errore: 'nessuna-uscita' }, []]);
+  assert.equal(U.audioSpostato((await prova([[casse, stereo]], { ok: false, errore: 'uscita-non-cambiata' }))[0]), false);
 });
 
 test('collegando cuffie dalla home o dalla chat l\'audio va lì; un mouse non tocca l\'uscita', async () => {

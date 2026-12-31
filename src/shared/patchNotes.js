@@ -18,6 +18,8 @@
       fixes: [
         { testo: 'Nell\'Editor Ctrl+Z (Cmd+Z su Mac) annulla l\'ultima modifica anche dopo aver cliccato uno strumento, e non ti porta più alla pagina di prima. Commenta funziona tutto da tastiera, e se dai a uno strumento una combinazione che scrive un carattere, come «€», Filo te lo dice prima.', segnalazione: 1264, apri: 'filo://editor/editor.html' },
         'Se un sito ti chiede il consenso per una firma, una chiamata registrata o una visita, la risposta resta a te: prima Filo poteva scambiarlo per un banner dei cookie e premere «Rifiuta».',
+        { testo: '«Annulla» su un cambio di volume dato in chat rimette tutto com\'era: il volume, il muto e da dove usciva l\'audio. Nell\'app Volume il tasto destro su una scheda che suona ha «Vai alla scheda», e in chat «audio sul bluetooth» trova le cuffie collegate.', segnalazione: 2406 },
+        { testo: 'Se spegni le cuffie su cui avevi portato una scheda, il suono torna in pochi secondi all\'uscita del computer, o subito se premi di nuovo play. Prima restava legato alle cuffie finché non riaprivi la home.', segnalazione: 2406 },
       ],
     },
     {

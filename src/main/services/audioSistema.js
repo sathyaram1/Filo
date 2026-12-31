@@ -496,7 +496,7 @@ function daWindows(u) {
     ...(filtro ? { bluetooth: true, indirizzo: indirizzoDa(filtro), ...(/bthhfenum/i.test(filtro) ? { vivavoce: true } : {}) } : {}), attuale: attuale === '1',
   });
   // Le cuffie Bluetooth danno due uscite, stereo e vivavoce, con lo stesso indirizzo: restano due, come in Windows. Quale
-  // è il vivavoce lo dice il driver, come in uscitaAudio.js: il nome dipende da chi le ha fatte.
+  // è il vivavoce lo dice il driver: il nome dipende da chi le ha fatte.
   return {
     uscite: di('uscita').map(dispositivo),
     ingressi: di('ingresso').map(dispositivo),

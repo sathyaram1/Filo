@@ -674,7 +674,7 @@ async function primaVoltaDelTerminale() {
 // nell'app Wi-Fi, mai nella chat che il modello legge. Lo stesso per gli id e i valori di passaggio dei tasti dell'app
 // Volume (#2406): il modello scriverebbe un nome nella riga e ne comanderebbe un altro, o resterebbe fuori dal filo.
 function richiestaDiSistema(type, action) {
-  const { _richiestaSistema, _nomeSistema, _nomeMostrato, _indirizzoSistema, indirizzo, password, idProgramma, idUscita, idMicrofono, intanto, ...resto } = action || {};
+  const { _richiestaSistema, _nomeSistema, _nomeMostrato, _indirizzoSistema, indirizzo, password, idProgramma, idUscita, idMicrofono, volumeDi, intanto, ...resto } = action || {};
   return { ...resto, cosa: { VOLUME: 'volume', WIFI: 'wifi', BATTERIA: 'batteria' }[type] || 'bluetooth' };
 }
 

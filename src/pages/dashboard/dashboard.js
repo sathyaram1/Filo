@@ -300,7 +300,7 @@ Wifi.init({ ICONS: self.SN_ICONS, host: $('wifiApp'), chat: inputEl });
 const Batteria = self.SN_DASH_BATTERIA;
 Batteria.init({ send, MSG, ICONS: self.SN_ICONS, host: $('batteriaApp'), chat: inputEl, chiedi: (t, opz) => chiediDallaColonna(t, opz) });
 const Volume = self.SN_DASH_VOLUME;
-Volume.init({ ICONS: self.SN_ICONS, host: $('volumeApp'), chat: inputEl });
+Volume.init({ send, MSG, ICONS: self.SN_ICONS, host: $('volumeApp'), chat: inputEl });
 Term.init({
   dashDir,
   inputEl,

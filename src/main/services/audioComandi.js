@@ -3,7 +3,7 @@
 'use strict';
 
 const Schede = require('./audioSchede');
-const { costruisci, trovaUscita, trovaMicrofono, trovaProgramma, alModello } =require('./audioElenco');
+const { costruisci, nuovoVolume, trovaUscita, trovaMicrofono, trovaProgramma, alModello } = require('./audioElenco');
 
 const PREDEFINITA = /^(predefinit[ao]|(quella |l'uscita )?del (computer|pc))$/i;
 const eScheda = (id) => String(id || '').startsWith('scheda:');
@@ -51,6 +51,8 @@ function normalizza(q, { booleano, vero, nomeValido, passoVolume }) {
     out.muto = b;
   }
   if (out.livello != null) delete out.passo;
+  // L'annullo di «sul televisore al 30%»: il volume da rimettere è di quell'uscita, non di quella a cui si torna.
+  if (sposta(out) && regola(out) && testo(q.volumeDi)) out.volumeDi = testo(q.volumeDi);
   if (!regola(out) && !sposta(out) && !out.microfono && !out.idMicrofono) {
     return { errore: 'niente da cambiare: passa livello, verso, muto, uscita, microfono o elenca' };
   }
@@ -59,7 +61,18 @@ function normalizza(q, { booleano, vero, nomeValido, passoVolume }) {
 const regola = (q) => q.livello != null || q.passo != null || q.muto != null;
 const sposta = (q) => !!(q.uscita || q.idUscita || q.predefinita);
 
+// Quello che rimette volume e muto com'erano, coi campi di una richiesta; {} se non è cambiato niente. Il muto di prima
+// si dice anche quando torna solo il numero: alzando, da solo si toglierebbe.
+function ritorno(era, ora) {
+  const livello = era.volume != null && ora.volume != null && era.volume !== ora.volume ? { livello: era.volume } : {};
+  const muto = era.muto != null && (era.muto !== ora.muto || (era.muto && livello.livello != null)) ? { muto: era.muto } : {};
+  return { ...livello, ...muto };
+}
+const cambiato = (o) => Object.keys(o).length > 0;
+
 const arrivi = new Map();
+// Un tasto dell'app arriva dall'elenco che si vede, riletto di continuo; più vecchio di così un brano può essere cambiato.
+const FRESCO_MS = 5000;
 let ultimo = null;
 
 function pidDiFilo() {
@@ -75,7 +88,7 @@ async function vicini() {
 async function leggi(a) {
   const letto = await a.computer.audioElenco();
   if (letto.ok && letto.uscite.length) Schede.riportaOrfane(letto.uscite);
-  ultimo = { letto, audio: costruisci({ lettura: letto.ok ? letto : {}, schede: await Schede.elenco(), propri: pidDiFilo(), vicini: await vicini(), arrivi }) };
+  ultimo = { letto, quando: Date.now(), audio: costruisci({ lettura: letto.ok ? letto : {}, schede: await Schede.elenco(), propri: pidDiFilo(), vicini: await vicini(), arrivi }) };
   return ultimo;
 }
 
@@ -96,9 +109,9 @@ async function elenca(q, a) {
 
 // Il bersaglio di un tasto (per id, dall'ultimo elenco se c'è ancora) o di una frase (per nome, da uno nuovo).
 async function cerca(q, a, { id, nome, lista, trova, errore }) {
-  if (id && ultimo) {
+  if (id && ultimo && !q.riletto && Date.now() - ultimo.quando < FRESCO_MS) {
     const d = lista(ultimo.audio).find((x) => x.id === id);
-    if (d && !eScheda(id)) return { d };
+    if (d && !eScheda(id)) return { d, vecchio: true };
   }
   const { letto, audio } = await leggi(a);
   const righe = lista(audio);
@@ -113,7 +126,12 @@ const cercaUscita = (q, a) => cerca(q, a, { id: q.idUscita, nome: q.uscita, list
 async function programma(q, a) {
   const c = await cerca(q, a, { id: q.idProgramma, nome: q.programma, lista: (x) => x.programmi, trova: trovaProgramma, errore: 'nessun-programma' });
   if (c.esito) return c.esito;
-  const p = c.d;
+  const r = await suProgramma(c.d, q, a);
+  // Su Linux ogni brano è un suono nuovo: quello dell'elenco di prima può essere finito mentre il programma suona ancora.
+  return !r.ok && c.vecchio ? programma({ ...q, riletto: true }, a) : r;
+}
+
+async function suProgramma(p, q, a) {
   // L'esito lo leggono anche il modello e il registro: il titolo vero sta solo nell'elenco che la home mostra.
   const nome = alModello(p);
   const male = (codice) => ({ ...a.fallito(codice, { ...q, nome }), programma: nome });
@@ -131,26 +149,25 @@ async function programma(q, a) {
     if (!r.ok) return male(r.errore);
     Object.assign(fuori, { uscita: u.d ? u.d.nome : '', idUscita: u.d ? u.d.id : '' });
     p.uscita = torna && eScheda(p.id) ? null : (u.d || {}).id || null;
-    Object.assign(annulla, prima && !prima.attuale ? { uscita: prima.nome, idUscita: prima.id } : { uscita: 'predefinita' });
+    const altrove = !!prima && !prima.attuale;
+    fuori.uscitaPrima = altrove ? prima.nome : '';
+    if (torna ? altrove : (prima || {}).id !== u.d.id) Object.assign(annulla, altrove ? { uscita: prima.nome, idUscita: prima.id } : { uscita: 'predefinita' });
   }
   if (regola(q)) {
     const r = eScheda(p.id) ? await Schede.regola(p.id, q) : await regolaProgramma(p, q, a);
     if (!r.ok) return { ...male(r.errore), ...(sposta(q) ? { spostato: fuori.uscita } : {}) };
-    const prima = r.prima ?? p.volume;
-    if (q.muto != null) annulla.muto = !q.muto;
-    if ((q.livello != null || q.passo != null) && prima != null && prima !== r.volume) annulla.livello = prima;
+    const era = { volume: r.prima ?? p.volume, muto: p.muto };
+    Object.assign(annulla, ritorno(era, r));
     Object.assign(p, { volume: r.volume, muto: r.muto });
-    Object.assign(fuori, { volume: r.volume, muto: r.muto, prima, limitato: !!q.limitato });
+    Object.assign(fuori, { volume: r.volume, muto: r.muto, prima: era.volume, primaMuto: era.muto, limitato: !!q.limitato });
   }
-  return Object.keys(annulla).length ? { ...fuori, annulla: { ...chi, ...annulla } } : fuori;
+  return cambiato(annulla) ? { ...fuori, annulla: { ...chi, ...annulla } } : { ...fuori, gia: true };
 }
 
-// PulseAudio non sposta di un passo un suono solo, e un cursore alzato toglie il muto come fa Windows.
+// PulseAudio non sposta di un passo un suono solo, e un cursore alzato non toglie il muto: su Windows lo fa lo script.
 function regolaProgramma(p, q, a) {
   if (a.piattaforma === 'win32') return a.computer.audioProgramma({ programma: p.id, livello: q.livello, passo: q.passo, muto: q.muto });
-  const livello = q.livello ?? (q.passo != null && p.volume != null ? Math.max(0, Math.min(100, p.volume + q.passo)) : undefined);
-  const muto = q.muto ?? (p.muto && livello > 0 && !(q.passo < 0) ? false : undefined);
-  return a.computer.audioProgramma({ programma: p.id, flussi: p.flussi, livello, muto });
+  return a.computer.audioProgramma({ programma: p.id, flussi: p.flussi, ...nuovoVolume(p, q) });
 }
 
 async function dispositivo(q, a, ingresso) {
@@ -168,7 +185,8 @@ async function dispositivo(q, a, ingresso) {
   if (!ingresso) a.annunciaCambio({});
   return {
     ok: true, cosa: 'volume', [nome]: c.d.nome, [id]: c.d.id,
-    ...(prima && prima.id === c.d.id ? { gia: true } : prima ? { annulla: { [nome]: prima.nome, [id]: prima.id } } : {}),
+    ...(prima ? { [`${nome}Prima`]: prima.nome } : {}),
+    ...(prima && prima.id !== c.d.id ? { annulla: { [nome]: prima.nome, [id]: prima.id } } : {}),
   };
 }
 
@@ -176,13 +194,17 @@ async function computerIntero(q, a) {
   const r = await a.computer.volume({ livello: q.livello, passo: q.passo, muto: q.muto });
   if (!r.ok) return a.fallito(r.errore, q);
   a.annunciaCambio({ volume: { livello: r.volume, muto: r.muto } });
-  return { ok: true, cosa: 'volume', volume: r.volume, muto: r.muto, prima: r.prima, limitato: !!q.limitato };
+  const annulla = ritorno({ volume: r.prima, muto: r.primaMuto }, r);
+  return {
+    ok: true, cosa: 'volume', volume: r.volume, muto: r.muto, prima: r.prima, limitato: !!q.limitato,
+    ...(r.primaMuto == null ? {} : { primaMuto: r.primaMuto }), ...(cambiato(annulla) ? { annulla } : {}),
+  };
 }
 
 // `trovati`: i nomi veri che la richiesta non diceva (il titolo di una scheda lo scrive il sito): SN_SISTEMA.nomiLetti.
 async function esegui(q, a) {
   const r = await fai(q, a);
-  const trovati = ['programma', 'uscita', 'microfono'].filter((k) => r[k] && r[k] !== q[k]).map((k) => r[k]);
+  const trovati = ['programma', 'uscita', 'microfono', 'uscitaPrima', 'microfonoPrima'].filter((k) => r[k] && r[k] !== q[k]).map((k) => r[k]);
   return trovati.length ? { ...r, trovati } : r;
 }
 
@@ -190,23 +212,37 @@ async function fai(q, a) {
   if (q.elenca) return elenca(q, a);
   if (q.programma || q.idProgramma) return programma(q, a);
   let r = null;
+  if (q.volumeDi) {
+    await leggi(a);
+    const u = ultimo.audio.uscite.find((x) => x.attuale);
+    if (u && u.id === q.volumeDi) { const v = await computerIntero(q, a); if (!v.ok) return v; }
+    return fai({ cosa: q.cosa, uscita: q.uscita, idUscita: q.idUscita, microfono: q.microfono, idMicrofono: q.idMicrofono }, a);
+  }
   for (const ingresso of [false, true]) {
     if (!(ingresso ? q.microfono || q.idMicrofono : sposta(q))) continue;
     const s = await dispositivo(q, a, ingresso);
     if (!s.ok) return s;
     r = { ...(r || {}), ...s, ...(r && r.annulla ? { annulla: { ...r.annulla, ...s.annulla } } : {}) };
   }
-  if (!regola(q)) return r;
-  const v = await computerIntero(q, a);
-  return v.ok && r ? { ...r, ...v } : v;
+  if (regola(q)) {
+    const v = await computerIntero(q, a);
+    if (!v.ok) return v;
+    const annulla = { ...(r && r.annulla), ...v.annulla };
+    if (v.annulla && annulla.idUscita) annulla.volumeDi = r.idUscita;
+    r = { ...r, ...v, ...(cambiato(annulla) ? { annulla } : {}) };
+  }
+  return r.annulla ? r : { ...r, gia: true };
 }
 
 // Nel registro delle azioni va il nome, non l'identificativo di un tasto.
 function perIlFilo(q, r) {
-  const { idProgramma, idUscita, idMicrofono, ...resto } = q;
+  const { idProgramma, idUscita, idMicrofono, volumeDi, ...resto } = q;
   for (const k of ['programma', 'uscita', 'microfono']) if (r && r[k]) resto[k] = r[k];
   return resto;
 }
+
+// Com'era prima, muto compreso: il modello lo rimette così quando l'utente dice «com'era prima».
+const primaEra = (o, al) => (typeof o.prima === 'number' ? ` (prima era ${al(o.prima)}${o.primaMuto ? ', in muto' : ''})` : '');
 
 // L'esito per il modello; `busta` chiude i nomi, che li ha scelti chi ha fatto la pagina o il dispositivo. null: è il
 // volume del computer, e lo dice chi chiama.
@@ -223,18 +259,24 @@ function perModello(o, busta, al) {
     ].join('\n');
   }
   const limite = o.limitato ? ' Il numero chiesto era fuori da 0-100: si è fermato al limite, dillo all\'utente.' : '';
-  const volume = typeof o.volume === 'number' ? `volume ${al(o.volume)}${o.muto ? ', in muto' : ''}${typeof o.prima === 'number' ? ` (prima era ${al(o.prima)})` : ''}`
+  const volume = typeof o.volume === 'number' ? `volume ${al(o.volume)}${o.muto ? ', in muto' : ''}${primaEra(o, al)}`
     : typeof o.muto === 'boolean' ? (o.muto ? 'in muto' : 'muto tolto') : '';
   if (o.programma) {
-    const dove = o.uscita != null ? (o.uscita ? 'ora esce dalla seconda voce' : 'segue di nuovo l\'uscita del computer') : '';
-    return `Fatto solo per questo programma o scheda: ${[volume, dove].filter(Boolean).join('; ')}.${limite}\n${busta([o.programma, ...(o.uscita ? [o.uscita] : [])])}`;
+    const voce = o.uscita ? 'terza' : 'seconda';
+    const era = o.uscitaPrima == null ? '' : o.uscitaPrima ? ` (prima dalla ${voce})` : ' (prima seguiva l\'uscita del computer)';
+    const dove = o.uscita != null ? `${o.uscita ? 'ora esce dalla seconda voce' : 'segue di nuovo l\'uscita del computer'}${era}` : '';
+    const testa = o.gia ? 'Era già così, non è cambiato niente per questo programma o scheda' : 'Fatto solo per questo programma o scheda';
+    return `${testa}: ${[volume, dove].filter(Boolean).join('; ')}.${limite}\n${busta([o.programma, o.uscita, o.uscitaPrima].filter(Boolean))}`;
   }
   if (!o.uscita && !o.microfono) return null;
   const righe = [];
-  if (o.uscita) righe.push(`${o.gia ? 'Era già lì: l' : 'L'}'audio del computer esce da:\n${busta([o.uscita])}`);
-  if (o.microfono) righe.push(`${o.gia ? 'Era già quello: i' : 'I'}l microfono del computer è:\n${busta([o.microfono])}`);
+  const riga = (ora, prima, gia, frase) => {
+    if (ora) righe.push(`${prima === ora ? gia : ''}${frase}:\n${busta([ora])}${prima && prima !== ora ? `\nPrima:\n${busta([prima])}` : ''}`);
+  };
+  riga(o.uscita, o.uscitaPrima, 'Era già lì. ', 'L\'audio del computer esce da');
+  riga(o.microfono, o.microfonoPrima, 'Era già quello. ', 'Il microfono del computer è');
   if (volume) righe.push(`Computer: ${volume}.${limite}`);
   return righe.join('\n');
 }
 
-module.exports = { normalizza, esegui, perIlFilo, perModello };
+module.exports = { normalizza, esegui, perIlFilo, perModello, primaEra };

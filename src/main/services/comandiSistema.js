@@ -322,6 +322,7 @@ const SCRIPT = {
   if ($p -notmatch '^-?[0-9]{1,3}$') { $p = '' }
   $prima = [FiloSistema.Volume]::Livello()
   Dice 'prima' $prima
+  Dice 'muto-prima' ([int][FiloSistema.Volume]::EMuto())
   $t = $null
   if ($l -ne '') { $t = [int]$l } elseif ($p -ne '') { $t = $prima + [int]$p }
   if ($null -ne $t) {
@@ -461,6 +462,7 @@ silenzia() {
 PRIMA=$(leggi)
 case "$PRIMA" in ''|*[!0-9]*) PRIMA= ;; esac
 dice prima "$PRIMA"
+dice muto-prima "$(muto)"
 T=
 if [ -n "$L" ]; then T=$L
 elif [ -n "$P" ] && [ -n "$PRIMA" ]; then T=$((PRIMA + P)); fi
@@ -549,6 +551,8 @@ set M to system attribute "FILO_SIS_MUTO"
 set s to get volume settings
 set prima to output volume of s
 if prima is missing value then return "FILO:errore=nessuna-uscita"
+set mutoPrima to 0
+if output muted of s then set mutoPrima to 1
 set T to missing value
 if L is not missing value then
   set T to L
@@ -570,7 +574,7 @@ end if
 set s to get volume settings
 set m to 0
 if output muted of s then set m to 1
-return "FILO:prima=" & prima & linefeed & "FILO:volume=" & (output volume of s) & linefeed & "FILO:muto=" & m
+return "FILO:prima=" & prima & linefeed & "FILO:muto-prima=" & mutoPrima & linefeed & "FILO:volume=" & (output volume of s) & linefeed & "FILO:muto=" & m
 FINE_APPLESCRIPT
 `,
     radio: SH_INIZIO + String.raw`A="$FILO_SIS_ACCESO"
@@ -636,8 +640,8 @@ if "$B" --paired --format json 2>/dev/null | grep -qi "$I"; then dice dimenticat
   const nuovi = require('./bluetoothNuovi').script({ PS_INIZIO, PS_ATTESA, SH_INIZIO, psCompila });
   const reti = Wifi.script({ PS_INIZIO, SH_INIZIO, psCompila });
   for (const p of PIATTAFORME) Object.assign(SCRIPT[p], nuovi[p], reti[p]);
-  // #2398 — l'uscita audio sul dispositivo appena collegato: uscitaAudio.js.
-  const uscita = require('./uscitaAudio').script({ PS_INIZIO, SH_INIZIO, psCompila });
+  // #2398 — l'uscita audio sul dispositivo appena collegato: uscitaAudio.js (su Windows senza uno script suo).
+  const uscita = require('./uscitaAudio').script({ SH_INIZIO });
   // #2407 — consumi, modalità di alimentazione e salute della batteria: batteriaSistema.js.
   const batteria = BatteriaSistema.script({ PS_INIZIO, SH_INIZIO, psCompila });
   // #2406 — uscite, microfoni e programmi che suonano: audioSistema.js.
@@ -781,7 +785,7 @@ function interpretaVolume(u) {
   const errore = u.primo('errore');
   const volume = intero(u.primo('volume'));
   if (volume == null) return { ok: false, errore: errore || 'sconosciuto' };
-  return { ok: true, volume: Math.max(0, Math.min(150, volume)), muto: bit(u.primo('muto')) === true, prima: intero(u.primo('prima')) };
+  return { ok: true, volume: Math.max(0, Math.min(150, volume)), muto: bit(u.primo('muto')) === true, prima: intero(u.primo('prima')), primaMuto: bit(u.primo('muto-prima')) };
 }
 
 function interpretaRadio(u, piattaforma, radio, voluto) {
@@ -989,7 +993,7 @@ const AVVIO_POWERSHELL_MS = 60 * 1000;
 
 // I comandi che su Windows esegue il PowerShell del lettore della home. Fuori: gli elenchi (hanno la loro strada), la
 // ricerca dei dispositivi nuovi, che per un minuto terrebbe fermi gli altri, e l'abbinamento, che parla mentre gira.
-const NEL_LETTORE = new Set(['volume', 'radio', 'bt-collega', 'bt-dimentica', 'bt-uscita', 'wifi-collega', 'wifi-nuova', 'wifi-dimentica',
+const NEL_LETTORE = new Set(['volume', 'radio', 'bt-collega', 'bt-dimentica', 'wifi-collega', 'wifi-nuova', 'wifi-dimentica',
   ...Object.keys(BatteriaSistema.AMBIENTE), ...Object.keys(Audio.AMBIENTE)]);
 
 let computerFinto = null;
@@ -1067,7 +1071,11 @@ const COMPUTER = {
   // #2396 — `aiuti.chiedi({ tipo, pin })` porta la domanda del codice alla home e ne aspetta la risposta.
   async btCerca() { return require('./bluetoothNuovi').cercaSulComputer(); },
   async btAbbina(p, aiuti) { return require('./bluetoothNuovi').abbinaSulComputer(p, aiuti); },
-  async btUscita(p) { return require('./uscitaAudio').interpretaUscita(await eseguiScript('bt-uscita', p)); },
+  async btUscita(p) {
+    const U = require('./uscitaAudio');
+    // Su Windows la regola per trovare e cambiare l'uscita è quella dell'app Volume.
+    return process.platform === 'win32' ? U.spostaDallElenco(p, COMPUTER) : U.interpretaUscita(await eseguiScript('bt-uscita', p));
+  },
   async audioElenco() { return Audio.interpretaElenco(await eseguiScript('audio-elenco', {}), process.platform); },
   async audioProgramma(p) { return Audio.interpretaProgramma(await eseguiScript('audio-programma', p), process.platform, p.flussi); },
   async audioUscita(p) { return Audio.interpretaSpostamento(await eseguiScript('audio-uscita', p)); },
