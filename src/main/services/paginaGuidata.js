@@ -483,7 +483,7 @@ function paginaGuidata() {
   }
   function vaiA(cartella) {
     const re = cartella === 'inviati' ? R.inviati : R.arrivo;
-    const b = conNome(re).find((el) => tipoDi(el) === 'link' || tipoDi(el) === 'pulsante' || tipoDi(el) === 'riga');
+    const b = conNome(re).find((el) => /^(link|pulsante|riga)$/.test(tipoDi(el)) && !nellaPosta(el) && restaQui(el));
     if (!b) return { ok: false };
     clic(b);
     return { ok: true, nome: nomeDi(b) };
