@@ -3,6 +3,7 @@
 // dal main (nome dalle intestazioni, spostamento fra dischi), che usa pure handlers/misc.js.
 
 const fs = require('node:fs');
+const path = require('node:path');
 const { sorveglia } = require('./scaricoSorvegliato');
 const PrimoClic = require('./primoClicDelFile');
 
