@@ -238,15 +238,19 @@
     return /^https:\/\/github\.com\/[^\s"'<>\\]+$/.test(s) ? s : '';
   }
 
-  // I caratteri di controllo e di formato (marche di direzione, larghezza zero, «tag») si mostrano come ⟨U+XXXX⟩:
-  // invisibili rigirerebbero o nasconderebbero ciò che l'owner approva (#1502). Li usano anche le domande non fidate.
-  var INVISIBILI_RE = /[\p{Cc}\p{Cf}]/gu;
+  // Ogni carattere che non si disegna si mostra come ⟨U+XXXX⟩: invisibile rigirerebbe o nasconderebbe ciò che l'owner
+  // approva (#1502, #3793). \p{DI} sono quelli che Unicode dice di non disegnare (riempitivi, selettori di variante);
+  // U+2800 manca lì. Il primo gruppo è il selettore solo di un'emoji o di un tasto (1️⃣), che resta: senza lookbehind,
+  // che un Safari vecchio non legge. La stessa regola sta nel server (routine/mergeApprovals.js).
+  var INVISIBILI_RE = /((?:\p{Extended_Pictographic}\p{Emoji_Modifier}?|[0-9#*](?=[\uFE0E\uFE0F]\u20E3))[\uFE0E\uFE0F](?![\uFE00-\uFE0F\u{E0100}-\u{E01EF}]))|[\p{Cc}\p{Cf}\p{DI}\p{Zl}\p{Zp}\u2800]/gu;
+  function perEsteso(c) {
+    var hex = c.codePointAt(0).toString(16).toUpperCase();
+    return '⟨U+' + ('0000' + hex).slice(-Math.max(4, hex.length)) + '⟩';
+  }
   /** Il testo coi caratteri invisibili scritti per esteso; tabulazione e a capo restano. PURA. */
   function caratteriVisibili(testo) {
-    return String(testo == null ? '' : testo).replace(INVISIBILI_RE, function (c) {
-      if (c === '\t' || c === '\n' || c === '\r') return c;
-      var hex = c.codePointAt(0).toString(16).toUpperCase();
-      return '⟨U+' + ('0000' + hex).slice(-Math.max(4, hex.length)) + '⟩';
+    return String(testo == null ? '' : testo).replace(INVISIBILI_RE, function (c, emoji) {
+      return emoji || c === '\t' || c === '\n' || c === '\r' ? c : perEsteso(c);
     });
   }
 
