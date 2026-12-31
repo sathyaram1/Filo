@@ -30,6 +30,15 @@ async function sopra(shell, sel) {
   await shell.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
 }
 
+// Il clic di Playwright non porta la tastiera nella vista cliccata, come fa quello vero: la si porta prima.
+async function clicVero(app, page, sel, opzioni) {
+  const fila = page.url().startsWith('filo://shell/');
+  if (fila) await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs).webContents.focus());
+  else await tastieraAllaPagina(app);
+  await page.locator(sel).click(opzioni);
+}
+const NELLO_SPAZIO = { position: { x: 40, y: 20 } };
+
 test.beforeEach(async ({ app }) => {
   // Nessuna pagina vera dalla rete: i siti intesi si riconoscono dall'indirizzo della scheda.
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs).focus());
