@@ -47,11 +47,12 @@ internal class Compiti(
     fun aspettaCheAccenda(richiesta: CompitoApp.Richiesto) { inAttesa = richiesta to attrezzi.ora() }
 
     /** Acceso, ciò che era stato chiesto parte da sé: non si riscrive. */
-    suspend fun quandoSiAccende() = guide.accese.collect { acceso ->
-        val (richiesta, da) = inAttesa ?: return@collect
-        if (!acceso) return@collect
-        inAttesa = null
-        if (attrezzi.ora() - da < PAZIENZA) annuncia(richiesta)
+    suspend fun quandoSiAccende() {
+        guide.accese.filter { it }.collect {
+            val (richiesta, da) = inAttesa ?: return@collect
+            inAttesa = null
+            if (attrezzi.ora() - da < PAZIENZA) annuncia(richiesta)
+        }
     }
 
     /** Senza una domanda a cui rispondere: la riga che dice cosa farà la scrive lui. → il gruppo coi passi. */
