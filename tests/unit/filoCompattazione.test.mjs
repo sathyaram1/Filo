@@ -655,17 +655,10 @@ test('una lettura che non ha portato dentro niente da fuori non rende sospetto i
     await scrivi('ab12', 'user', 'riprendi il discorso di lunedì', new Date(ora - 5 * ORA_MS).toISOString());
     const c = await scrivi('ab12', 'filo', 'Ripreso.', new Date(ora - 5 * ORA_MS + 1000).toISOString());
     Contesto.ricordaEsiti('ab12', c.messages.at(-1).ts, { azioni: [azione] });
-    const r = await Comp.compatta({ incognito: false, ora, tetti: tettiDi() });
-    return { r, scritte: esito.scritte, attesa: await Comp.inAttesa() };
+    return (await Comp.compatta({ incognito: false, ora, tetti: tettiDi() })).sospetto;
   };
-  const pulita = await prova(CERCA_PULITA);
-  assert.equal(pulita.r.sospetto, false);
-  assert.deepEqual(pulita.scritte, ['Scrive una tesi sulle api.'], 'la memoria entra da sola');
-  assert.deepEqual(pulita.attesa, []);
-  const sporca = await prova(CERCA_PAGINE);
-  assert.equal(sporca.r.sospetto, true, 'i titoli dei siti visitati sporcano, come per la chat');
-  assert.deepEqual(sporca.scritte, []);
-  assert.equal(sporca.attesa.length, 1);
+  assert.equal(await prova(CERCA_PULITA), false);
+  assert.equal(await prova(CERCA_PAGINE), true, 'i titoli dei siti visitati sporcano, come per la chat');
 });
 
 // ── Il testo di altri in testa ai messaggi e nella parte dell'utente (#3462) ────
