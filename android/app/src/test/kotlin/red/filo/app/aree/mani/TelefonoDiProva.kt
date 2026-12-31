@@ -48,7 +48,7 @@ internal class TelefonoFinto(var davanti: String = CHAT, var schermata: Grezzo) 
     override suspend fun leggi(davanti: Davanti, vivo: () -> Unit): Contenuto {
         letture++
         if (lenta > 0) delay(lenta)
-        return if (protetta) Contenuto.Protetto else Contenuto.Aperto(schermata)
+        return if (protetta) Contenuto.Protetto else Contenuto.Aperto(schermata, tagliato)
     }
 
     override fun fai(elemento: Grezzo, gesto: Gesto): Riuscita {
