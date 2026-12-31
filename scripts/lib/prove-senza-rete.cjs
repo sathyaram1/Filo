@@ -28,7 +28,15 @@ function rifiuto(dove) {
     + 'sostituisci la chiamata, o rispondi da un server su 127.0.0.1.'), { code: MARCA });
 }
 
-const fileDiQui = __filename.replace(/\\/g, '/');
+/** La risoluzione dei nomi `lookup`, che rifiuta ogni indirizzo fuori da questa macchina. */
+function soloQui(lookup, dove) {
+  return (nome, opzioni, fine) => lookup(nome, opzioni, (err, trovati, ...resto) => {
+    const fuori = !err && [trovati].flat().find((x) => !eQuestaMacchina((x && x.address) || x));
+    if (fuori) fine(rifiuto(dove)); else fine(err, trovati, ...resto);
+  });
+}
+
+const fileDiQui =__filename.replace(/\\/g, '/');
 
 /** L'ambiente per lanciare delle prove: ogni processo node che lo eredita ha la rete chiusa. PURA. */
 function conReteChiusa(base) {
