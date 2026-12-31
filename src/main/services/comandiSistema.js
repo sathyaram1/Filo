@@ -1071,7 +1071,11 @@ const COMPUTER = {
   // #2396 — `aiuti.chiedi({ tipo, pin })` porta la domanda del codice alla home e ne aspetta la risposta.
   async btCerca() { return require('./bluetoothNuovi').cercaSulComputer(); },
   async btAbbina(p, aiuti) { return require('./bluetoothNuovi').abbinaSulComputer(p, aiuti); },
-  async btUscita(p) { return require('./uscitaAudio').interpretaUscita(await eseguiScript('bt-uscita', p)); },
+  async btUscita(p) {
+    const U = require('./uscitaAudio');
+    // Su Windows la regola per trovare e cambiare l'uscita è quella dell'app Volume.
+    return process.platform === 'win32' ? U.spostaDallElenco(p, COMPUTER) : U.interpretaUscita(await eseguiScript('bt-uscita', p));
+  },
   async audioElenco() { return Audio.interpretaElenco(await eseguiScript('audio-elenco', {}), process.platform); },
   async audioProgramma(p) { return Audio.interpretaProgramma(await eseguiScript('audio-programma', p), process.platform, p.flussi); },
   async audioUscita(p) { return Audio.interpretaSpostamento(await eseguiScript('audio-uscita', p)); },
