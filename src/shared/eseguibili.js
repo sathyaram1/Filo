@@ -28,7 +28,7 @@
     // Mac: pacchetti, immagini disco, profili di configurazione e script che il Finder lancia.
     'dmg', 'sparseimage', 'pkg', 'mpkg', 'mobileconfig', 'app', 'command', 'tool', 'term', 'terminal', 'workflow', 'action',
     // Collegamenti che il Finder apre come `url` su Windows; .fileloc apre un file del disco (#1311.1).
-    'webloc', 'inetloc', 'fileloc',
+    'webloc', 'inetloc', 'fileloc', 'vncloc', 'afploc', 'ftploc',
     'scpt', 'scptd', 'applescript', 'prefpane', 'kext', 'osax',
     // Linux: installatori, immagini eseguibili e lanciatori. Snap e Flatpak li installa il centro software al
     // doppio clic, anche dalla rete (.flatpakref, .flatpakrepo) (#1399.4).
