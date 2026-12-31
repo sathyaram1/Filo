@@ -551,6 +551,8 @@ set M to system attribute "FILO_SIS_MUTO"
 set s to get volume settings
 set prima to output volume of s
 if prima is missing value then return "FILO:errore=nessuna-uscita"
+set mutoPrima to 0
+if output muted of s then set mutoPrima to 1
 set T to missing value
 if L is not missing value then
   set T to L
