@@ -370,6 +370,7 @@ class Motore internal constructor(
                     return giro(vivo)
                 } catch (_: DaCapo) {
                     // Fermato o messo in pausa: si riguarda in cima.
+                    if (guidato != null && frase == null && !chiuso) return partita() ?: Risposta(Esito.INTERROTTO, _fermo.value)
                 }
             }
         }
