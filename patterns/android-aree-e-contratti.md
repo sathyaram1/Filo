@@ -71,8 +71,8 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 ## Le due edizioni
 
 Dallo stesso codice nascono «file», che si scarica dal sito, e «play» (`-PfiloEdizione=play`), con
-lo stesso nome tecnico. In «play» mancano dal pacchetto, permessi compresi, le aree `mani`
-(`app/src/mani/`), `aggiornamenti` e `file` (`app/src/soloFile/`): Google le fa rifiutare anche spente.
+lo stesso nome tecnico. In «play» mancano dal pacchetto, permessi compresi, le aree `mani` e
+`usaleapp` (`app/src/mani/`), `aggiornamenti` e `file` (`app/src/soloFile/`): Google le fa rifiutare anche spente.
 
 - **Niente in `src/main` nomina un'area separabile**: entra da `aree/Separabili.kt`, che ha una versione
   per edizione. Una voce che dipende da un permesso assente sparisce da sé.
