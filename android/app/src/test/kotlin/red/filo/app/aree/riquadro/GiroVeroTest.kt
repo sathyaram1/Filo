@@ -39,7 +39,10 @@ import red.filo.app.FiloApp
 import red.filo.app.aree.azioni.Azioni
 import red.filo.app.aree.browser.Browser
 import red.filo.app.aree.casa.Casa
-import red.filo.app.aree.chiedi.Chiedi
+import red.filo.app.aree.chiedi.AreaChiedi
+import red.filo.app.aree.chiedi.Attrezzi
+import red.filo.app.aree.chiedi.attrezziVeri
+import red.filo.app.aree.chiedi.domandeAFilo
 import red.filo.app.aree.diventarecasa.DiventareCasa
 import red.filo.app.aree.filo.IlFilo
 import red.filo.app.aree.impegni.CalendarioDiProva
