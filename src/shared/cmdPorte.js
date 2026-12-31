@@ -230,7 +230,7 @@
           // Dopo un `cd` anche i nomi scritti per intero portano altrove: `cd ~; echo x | tee .zshrc`, `… > .zshrc`.
           if (cc !== c && cc.cwd) {
             const note = P.noteVuote();
-            if (P.redirezioni(t, cc, note).costo === 4 || P.classifyOneDet(t.replace(RIMANDI, ' '), { ...cc, note }).motivoCosto === M.ingresso) conta('ingresso');
+            if (P.redirezioni(t, cc, note).costo === 4 || P.classifyOneDet(senzaRimandi(t), { ...cc, note }).motivoCosto === M.ingresso) conta('ingresso');
           }
         }
         if (esito === 'ingresso') return esito;
