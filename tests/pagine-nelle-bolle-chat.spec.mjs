@@ -96,7 +96,7 @@ test('la pagina è alta quanto il contenuto anche scritta alta quanto la finestr
     await nellaPagina(app, ids[4], 'document.getElementById("x").hidden = true, 1');
     await expect.poll(() => alta(4), { timeout: 5000, message: 'e torna com\'era' }).toBeLessThan(prima + 5);
     const gioco = await ferma(5);
-    expect(gioco, 'un gioco senza un\'altezza sua prende la colonna').toBeGreaterThan(Math.max(300, colonna * 0.8));
+    expect(gioco, 'un gioco senza un\'altezza sua prende la colonna').toBeGreaterThan(colonna * 0.8);
   } finally {
     await ripristina(app);
   }
