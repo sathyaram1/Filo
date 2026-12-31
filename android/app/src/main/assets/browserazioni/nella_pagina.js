@@ -23,15 +23,9 @@ const AVANTI = new RegExp(`^((vai |go )?(avanti|successiv[ao]|seguente|prossim[a
 // Lì una scritta generica risponde a qualcosa che sta per succedere.
 const STA_PER = /\b(verra|verranno|sara|saranno|vuoi|stai per|sei sicur[oa]|confermi|si rinnova|will be|do you want|you are about|you're about|are you sure|renews)\b/;
 const DIALOGO = '[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog';
-const ALTRO_INSIEME = /[&+]| (e|ed|and|und|et|y) |interess/;
-const MESI = '(gen(naio)?|feb(braio|ruary)?|mar(zo|ch)?|apr(ile?)?|mag(gio)?|giu(gno)?|lug(lio)?|ago(sto)?|set(tembre)?|ott(obre)?|nov(embre|ember)?|dic(embre)?|jan(uary)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|dec(ember)?)';
-const SETTIMANA = '(lun|mar|mer|gio|ven|sab|dom|mon|tue|wed|thu|fri|sat|sun)[a-z]*';
-const LIBERO = '(,? (non )?(disponibile|available|selezionat[oa]|selected|oggi|today))*';
-const UNA_MISURA = new RegExp([
-  '[×✕✖x‹›<>«»←→+−–-]', '[\\d\\s.:/–+-]*\\d[\\d\\s.:/–+-]*', '(ore |alle )?\\d{1,2}[:.]\\d{2}( ?(am|pm)| disponibile| \\d+ (posti|tavoli))?',
-  `(scegli |seleziona )?(${SETTIMANA}\\.?,? ?)?\\d{1,2}( ${MESI}\\.?)?( \\d{4})?${LIBERO}`, `(choose |select )?(${SETTIMANA}\\.?,? ?)?${MESI} \\d{1,2}(st|nd|rd|th)?(,? \\d{4})?${LIBERO}`, `${MESI}( \\d{4})?`,
-  '(eu |it )?(x{0,3}s|m|x{0,4}l)', `\\d+\\+? ${QUANTI}`,
-].map((x) => `^${x}$`).join('|'));
+const ALTRO_INSIEME = /[&+]| (e|ed|and|und|et|y) /;
+// Sul telefono un giorno, un numero di persone o un «+» stanno spesso da soli: la casella è stretta.
+const UN_NUMERO = /^([×✕✖x‹›<>«»←→+−–-]|[\d\s.:/–+-]*\d[\d\s.:/–+-]*)$/;
 
 const testoDi = (el) => String((el && (el.innerText || el.textContent)) || '').replace(/\s+/g, ' ').trim();
 const nomeVisto = (el) => String(el.innerText || el.value || '').replace(/\s+/g, ' ').trim();
