@@ -455,8 +455,8 @@
     return { ...l, griglia, riposti };
   }
 
-  // I collegamenti che non stanno né nella griglia né nel «+», nel primo posto libero, poi nel «+».
-  function posaCollegamenti(l, ids) {
+  // Le app (collegamenti, voci del computer) che non stanno né nella griglia né nel «+», nel primo posto libero, poi nel «+».
+  function posaMancanti(l, ids) {
     let x = l;
     for (const id of ids) {
       if (x.griglia.includes(id) || x.riposti.includes(id)) continue;
