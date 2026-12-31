@@ -80,7 +80,7 @@
     zitta: (c) => ({
       stato: c.frase, lungo: true, filo: c.frase,
       principale: { etichetta: 'Ho capito', verbo: 'remove', fai: fai('classe', { classe: c.classe }) },
-      secondaria: { etichetta: 'Riaccendi', fai: fai('classe', { classe: c.classe, riaccendi: true }) },
+      secondaria: { etichetta: 'Riaccendi', verbo: 'switchOn', fai: fai('classe', { classe: c.classe, riaccendi: true }) },
       togli: fai('classe', { classe: c.classe }), etichettaTogli: 'Chiudi l’avviso',
     }),
   };
