@@ -322,7 +322,7 @@ async function chiudiTurno(T) {
       TurniVivi.segnaArchiviata(reasoningReqId);
       ContestoFilo.ricordaEsiti(chatId, risposta.ts, { azioni: renderedActions, reasoningDetails });
     }
-    if (risposta && risposta.role === 'filo' && typeof risposta.ts === 'string') rispostaTs = risposta.ts;
+    if (risposta && risposta.role === 'filo' && typeof risposta.ts === 'string') { rispostaTs = risposta.ts; volo.rispostaTs = rispostaTs; }
     // I turni passati non si riscrivono (SPEC-CONTESTO § La richiesta): il giro torna com'era, e con lui il ragionamento.
     if (risposta && risposta.role === 'filo' && !internal && giroReplicabile && filo && filo.haDomanda) {
       const dopoIlGiro = observationsForPrompt(renderedActions.slice(azioniNelGiro));
