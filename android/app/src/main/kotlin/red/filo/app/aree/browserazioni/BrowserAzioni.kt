@@ -61,7 +61,7 @@ object BrowserAzioni : Area {
                     "Prima di pagare, mandare, cancellare o accettare condizioni chiede sempre.",
                 impostazioni.flusso(ACCESO).onEach { speso = servizi.archivio.spesa().di(RigaSpesa.DEI_SITI, Mese(System.currentTimeMillis()).inizio) }.map { if (it) "Acceso" else "Spento" },
                 stato = { "Questo mese ha speso ${if (speso == 0L) "0 $" else dollari(speso)}." },
-                menu = { servizi.modello.offerti.map { m -> VoceDiMenu("${spunta(m.id == impostazioni.leggi(MODELLO))}${m.nome}: ${costoDetto(m)}" + TEMPI[m.id]?.let { ", circa $it" }.orEmpty()) { impostazioni.scrivi(MODELLO, m.id) } } },
+                menu = { servizi.modello.offerti.map { m -> VoceDiMenu("${spunta(m.id == impostazioni.leggi(MODELLO))}${m.nome}: ${costoDetto(m)}" + TEMPI_DI_UN_COMPITO[m.id]?.let { ", circa $it" }.orEmpty()) { impostazioni.scrivi(MODELLO, m.id) } } },
             ) { impostazioni.scrivi(ACCESO, !impostazioni.leggi(ACCESO)) },
             VoceDiPagina(
                 Posto.COSA_VEDE_FILO, tetto,
