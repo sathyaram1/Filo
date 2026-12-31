@@ -468,7 +468,7 @@ module.exports = function register(on, ctx) {
     return {
       ok: true, moduli, diario,
       sempreAperte: q.sempreAperte, nascoste: await Promise.all(q.nascoste.map(conFonti)),
-      inAttesa: await Promise.all(inAttesa.map(async (p) => ({ id: p.id, testo: p.testo, nata: p.ts, fonti: (await fontiNelFilo(p.fonti)) }))),
+      inAttesa: await Promise.all(inAttesa.map(async (p) => ({ id: p.id, testo: p.testo, mossa: p.mossa || 'scrivi', prima: p.prima || '', nata: p.ts, fonti: (await fontiNelFilo(p.fonti)) }))),
     };
   });
 
