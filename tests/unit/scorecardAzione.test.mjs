@@ -61,8 +61,6 @@ test('il lavoro ha solo i passi che l\'API del badge accetta, e nessun segreto',
   assert.match(W, /actions\/checkout@\S+.*\n\s+with:\n\s+persist-credentials: false/);
 });
 
-test('il badge nel README c\'è quando l\'automazione gira, non prima', () => {
-  const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
-  if (attiva) assert.ok(readme.includes(BADGE), `l'automazione è in .github/workflows: sotto il titolo del README va il badge\n${BADGE}`);
-  else assert.ok(!readme.includes('api.scorecard.dev'), 'il badge arriva con l\'automazione: senza risultati pubblicati darebbe un errore');
+test('il README mostra il badge', () => {
+  assert.ok(readFileSync(join(ROOT, 'README.md'), 'utf8').includes(BADGE), `sotto il titolo del README va il badge\n${BADGE}`);
 });
