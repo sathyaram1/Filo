@@ -1396,13 +1396,23 @@
 
   // Un filmato si condivide da dove lo si guarda: il collegamento che lo apre, il suo file, o la pagina quando il file
   // non ha un indirizzo (uno streaming, blob:).
-  async function shareMedia(el, link = null) {
+  // null per un file del computer aperto nel lettore: il suo indirizzo altrove non apre niente (#3491).
+  function indirizzoDelMedia(el, link = null) {
     const src = mediaSrc(el);
-    // Un file del computer aperto nel lettore: il suo indirizzo altrove non apre niente, si manda il file (#3491).
-    if (/^file:/i.test(src) && global.SN_LETTORE_VIDEO_PAGINA) { await global.SN_LETTORE_VIDEO_PAGINA.condividiVideo(); return; }
+    if (/^file:/i.test(src) && global.SN_LETTORE_VIDEO_PAGINA) return null;
     const dalLink = link ? indirizzoDelLink(link) : '';
-    const url = isAddress(dalLink) ? dalLink : src && !/^(blob:|data:)/i.test(src) && isAddress(src) ? src : indirizzoDellaPagina();
-    await condividiIndirizzo(url, url === dalLink ? nomeDelLink(link) : '');
+    if (isAddress(dalLink)) return { url: dalLink, nome: nomeDelLink(link) };
+    if (src && !/^(blob:|data:)/i.test(src) && isAddress(src)) return { url: src, nome: '' };
+    return { url: indirizzoDellaPagina(), nome: '', dellaPagina: true };
+  }
+  async function shareMedia(el, link = null) {
+    const suo = indirizzoDelMedia(el, link);
+    if (!suo) { await global.SN_LETTORE_VIDEO_PAGINA.condividiVideo(); return; }
+    await condividiIndirizzo(suo.url, suo.nome);
+  }
+  function copiaIndirizzoMedia(el, link = null) {
+    const suo = indirizzoDelMedia(el, link);
+    if (suo) copyUrlToClipboard(suo.url, suo.nome, suo.dellaPagina ? 'toast_copied_page_address' : undefined);
   }
 
   // Il costruttore sta in urlNav, dove la conferma riconosce la stessa ricerca (#1840).
