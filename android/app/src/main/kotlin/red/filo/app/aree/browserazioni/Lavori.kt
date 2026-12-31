@@ -55,8 +55,8 @@ internal class Lavori(val servizi: Servizi, val attrezzi: Attrezzi, private val 
         null
     }
 
-    /** Le parole dell'utente per il compito di adesso. → cosa non va, o niente se va avanti. */
-    suspend fun rispondi(parole: String): String? = withContext(attrezzi.dove) { corrente.value.let { if (it == null) NIENTE else it.rispondi(parole) } }
+    /** Ciò che l'utente ha scritto per il compito di adesso, vedi [Compito.rispondi]. → cosa non va, o niente se va avanti. */
+    suspend fun rispondi(parole: String, capito: String, puliti: Boolean): String? = withContext(attrezzi.dove) { corrente.value.let { if (it == null) NIENTE else it.rispondi(parole, capito, puliti) } }
 
     private suspend fun fai(compito: Compito) {
         val guardia = ambito.launch { guardaDaFuori(compito) }
