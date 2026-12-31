@@ -165,7 +165,7 @@ async function inviaComposto(c, { daModello = false, bolla = null } = {}) {
 
 // Il messaggio che una pagina nella chat manda (#2385): arriva imbustato dal main e vale come quello di un modello. Mentre
 // Filo risponde aspetta in vista, nella stessa fila dei seguiti dell'utente.
-const dallaPagina = (messaggio, testo) => composizione(messaggio, { scritto: testo, daModello: true, dallaPagina: true });
+const composizioneDaPagina = (messaggio, testo) => composizione(messaggio, { scritto: testo, daModello: true, dallaPagina: true });
 async function inviaDallaPagina({ testo, messaggio }) {
   if (!messaggio) return;
   const c = dallaPagina(messaggio, testo);
