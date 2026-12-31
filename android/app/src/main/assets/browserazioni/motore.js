@@ -30,37 +30,75 @@
     ['Eliminare', /\b(elimina(re)?|cancella(re)?|rimuovi|delete|remove|erase|loschen|entfernen|supprimer|supprimez|effacer|eliminar|borrar|excluir|apagar|remover)\b/],
   ]);
   const verboDi = (scritta) => (VERBI.find(([, r]) => r.test(scritta)) || [''])[0];
+  // Davanti ai campi di una carta questi concludono il pagamento, come «Conferma».
+  const CONCLUDE_IL_PAGAMENTO = Object.freeze(['Autorizzare', 'Approvare', 'Trasferire']);
 
   // Le scritte che cambiano solo ciò che si vede (#3783): valgono intere, mai come pezzo di un'altra, perché tutto ciò che
   // non sta qui chiede. Un complemento con «a», «e» o «con» può dire a chi si mostra, o un'altra azione.
   const UN = "(?:il |lo |la |i |gli |le |l'|un |una |un'|the |a |an |your |die |der |das |le |les |el |los |las |o |os |as )?";
-  const CON_COSA = "(?: (?!(?:e|ed|o|a|ai|al|agli|alle|con|and|or|to|with|und|oder|an|mit|et|ou|avec|y|con|com)\\b|pubblic|public|everyone|&|\\+)\\S+){0,8}";
+  const CON_COSA = "(?: (?!(?:e|ed|o|a|ai|al|agli|alle|con|and|or|to|with|und|oder|an|mit|et|ou|avec|y|con|com)\\b|pubblic|public|everyone|interess|interest|&|\\+)\\S+){0,8}";
   const DI_VISTA = '(?:pagina|passo|passaggio|mese|giorno|settimana|anno|foto|immagine|video|episodio|capitolo|slide|scheda|page|step|month|day|week|year|photo|image|picture|episode|chapter|seite|schritt|monat|tag|woche|jahr|bild|etape|mois|jour|semaine|annee|paso|mes|dia|semana|ano|imagen|imagem)';
   const PASSO = '(?:avanti|indietro|successiv[oa]|precedente|seguente|prossim[oa]|next|previous|prev|back|forward|weiter|zuruck|nachste[rsn]?|vorherige[rsn]?|suivante?|retour|siguiente|anterior|atras|volver|proxim[oa]|seguinte|voltar)';
   const RIQUADRO = '(?:finestra|menu|avviso|banner|popup|pop-up|riquadro|pannello|barra|notifica|messaggio|galleria|video|annuncio|dialog|dialogue|window|modal|panel|sidebar|notification|message|gallery|ad|fenster|meldung|fenetre|ventana|aviso|janela)';
+  // Cosa si chiede prenotando: quanti, quando, dove. Una scelta così si cambia finché non parte la richiesta.
+  const QUANTI = '(?:person[ae]|ospit[ei]|adult[io]|bambin[io]|nott[ei]|post[io]|camer[ae]|quantita|guests?|people|adults?|nights?|children|rooms?|quantity)';
+  const MESE = '(?:gen(?:naio)?|feb(?:braio|ruary)?|mar(?:zo|ch)?|apr(?:ile?)?|mag(?:gio)?|giu(?:gno)?|lug(?:lio)?|ago(?:sto)?|set(?:tembre)?|ott(?:obre)?|nov(?:embre|ember)?|dic(?:embre)?|jan(?:uary)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|dec(?:ember)?)';
+  const SETTIMANA = '(?:lun(?:edi)?|mar(?:tedi)?|mer(?:coledi)?|gio(?:vedi)?|ven(?:erdi)?|sab(?:ato)?|dom(?:enica)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)';
+  const STATO = '(?:,? (?:non )?(?:disponibile|available|selezionat[oa]|selected|oggi|today))';
+  const LIBERO = `${STATO}*`;
+  const SCEGLI = '(?:(?:scegli|seleziona|choose|select) )?';
+  const ORARIO = '\\d{1,2}[:.]\\d{2}';
+  // Un filtro si mette e si toglie quante volte si vuole; «elimina il filtro» può essere la regola di una casella di posta.
+  const IL = "(?: tutt[ie]| all| tous| todos)?(?: i| il| la| gli| le| the| les| los| os)?";
+  const FILTRI = new RegExp(`^(?:${[
+    `(?:applica|apply|rimuovi|togli|svuota|cancella|azzera|reimposta|ripristina|pulisci|resetta|remove|clear|reset|appliquer|reinitialiser|effacer|aplicar|borrar|limpiar|restablecer|quitar|limpar)${IL} (?:filtr[oi]|filters?|filtres?|filtros?)${CON_COSA}`,
+    `(?:svuota|cancella|azzera|reimposta|clear|reset)${IL} (?:ricerca|search)`, `(?:svuota|azzera|reimposta|deseleziona|clear|reset)${IL} (?:selezione|selection)`,
+    '(?:alle )?filter (?:anwenden|zurucksetzen|loschen|entfernen)',
+  ].join('|')})$`);
   const INNOCUE = new RegExp(`^(?:${[
-    PASSO, `${UN}${PASSO} ${DI_VISTA}`, `${DI_VISTA} ${PASSO}`, `(?:vai ${PASSO}|(?:continua|continue|continuer|continuar|prosegui|fortfahren)|vai|go)`,
+    PASSO,`${UN}${PASSO} ${DI_VISTA}`, `${DI_VISTA} ${PASSO}`, `(?:vai ${PASSO}|(?:continua|continue|continuer|continuar|prosegui|fortfahren)|vai|go)`,
     `(?:vai (?:a|al|alla|all'|alle|ai|agli)|torna(?: (?:a|al|alla|all'|alle|ai|agli|indietro|su))?|go to|back to|return to|scroll to|zuruck zu[mr]?|retour (?:a|au|aux)|volver (?:a|al)|voltar (?:a|ao|para))${CON_COSA}`,
     `(?:pagina|page|seite) \\d+(?: (?:di|of|von|de|sur) \\d+)?`,
     `(?:chiudi|close|dismiss|schliessen|fermer|cerrar|fechar)(?: ${UN}(?:this |questo |questa )?${RIQUADRO})?`,
-    `(?:salta|skip)(?: (?:intro|introduzione|annuncio|ad|ads))?|non ora|not now|piu tardi|(?:maybe )?later|no,? grazie|no,? thanks|ho capito|capito|got it`,
-    `(?:mostra(?:mi)?|vedi|visualizza|guarda|leggi|scopri|nascondi|espandi|comprimi|riduci|ingrandisci|rimpicciolisci|cerca|trova|filtra|ordina per|confronta|riproduci|ascolta|scarica|stampa|show|view|see|read|discover|learn|hide|expand|collapse|zoom|search|find|filter|sort by|compare|play|watch|listen|download|print|anzeigen|ansehen|lesen|ausblenden|suchen|herunterladen|abspielen|afficher|voir|lire|masquer|rechercher|chercher|telecharger|ver|leer|mostrar|ocultar|buscar|descargar|reproducir|ler|esconder|baixar|procurar|pesquisar|reproduzir)${CON_COSA}`,
+    `(?:salta|skip)(?: (?:intro|introduzione|annuncio|ad|ads))?|no|non ora|not now|piu tardi|(?:maybe )?later|no,? grazie|no,? thanks|ho capito|capito|got it`,
+    `(?:mostra(?:mi)?|vedi|visualizza|guarda|leggi|scopri|scorri|nascondi|espandi|comprimi|riduci|ingrandisci|rimpicciolisci|cerca|trova|filtra|ordina per|confronta|riproduci|ascolta|scarica|stampa|show|view|see|read|discover|learn|hide|expand|collapse|zoom|search|find|filter|sort by|compare|play|watch|listen|download|print|anzeigen|ansehen|lesen|ausblenden|suchen|herunterladen|abspielen|afficher|voir|lire|masquer|rechercher|chercher|telecharger|ver|leer|mostrar|ocultar|buscar|descargar|reproducir|ler|esconder|baixar|procurar|pesquisar|reproduzir)${CON_COSA}`,
     `(?:carica|load|charger|cargar|carregar) (?:altr[aeio]|di piu|ancora|more|plus|mas|mais)${CON_COSA}|mehr (?:anzeigen|laden)|weiterlesen`,
-    `(?:apri|open|toggle|offnen|ouvrir|abrir) ${UN}(?:menu|mappa|filtri|calendario|dettagli|galleria|navigazione|map|filters|calendar|details|gallery|navigation)`,
+    `(?:apri|open|toggle|offnen|ouvrir|abrir) ${UN}(?:menu|mappa|filtri|calendario|dettagli|galleria|navigazione|map|filters|calendar|details|gallery|navigation)(?: di navigazione| principale| menu)?`,
+    `(?:verifica|controlla) (?:la )?disponibilita|check availability`,
+    `(?:aumenta|diminuisci|increase|decrease) ${UN}(?:(?:numero|number) (?:di |of )?)?${QUANTI}`, `\\d+\\+? ${QUANTI}`,
+    `(?:ore |alle )?${ORARIO}(?: ?(?:am|pm)| disponibile| \\d+ (?:posti|tavoli))?`, '(?:eu |it )?(?:x{0,3}s|m|x{0,4}l)',
+    `\\d{1,2}${STATO}+`, `${SCEGLI}${SETTIMANA}\\.?,? ?\\d{1,2}(?: ${MESE}\\.?)?(?: \\d{4})?${LIBERO}`, `${SCEGLI}\\d{1,2} ${MESE}\\.?(?: \\d{4})?${LIBERO}`,
+    // «Set» in inglese è «imposta».
+    `${SCEGLI}(?:${SETTIMANA}\\.?,? ?)?(?!set\\b)${MESE} \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?${LIBERO}`, `(?!set$)${MESE}(?: \\d{4})?`,
+    'colazione|brunch|pranzo|aperitivo|cena|mattin[ao]|pomeriggio|sera|breakfast|lunch|dinner|morning|afternoon|evening|stasera',
+    "dehors|terrazz[ao]|giardino|veranda|interno|esterno|all'(?:aperto|interno|esterno)|al (?:chiuso|coperto)|sala(?: interna| esterna| principale)?|indoors?|outdoors?|inside|outside|terrace|patio",
+    'continua (?:come ospite|senza (?:registrar(?:mi|si|ti)|account))|continue as (?:a )?guest',
+    '(?:i |le )?(?:piu|meno) (?:recenti|vecchi|vecchie|rilevanti|popolari|venduti|votati|economici|cari)|(?:prezzo )?(?:crescente|decrescente)|newest|oldest|most (?:recent|relevant|popular)',
     'pausa|pause|riprendi|muto|mute|unmute|volume|schermo intero|esci da(?:llo)? schermo intero|(?:exit )?full ?screen|vollbild|plein ecran|pantalla completa|tela cheia|replay|rivedi|sottotitoli|captions|subtitles|velocita|speed|qualita|quality',
     "(?:copia|copy)(?: (?:il |the )?(?:link|codice|testo|indirizzo|code|text|url))?",
-    'menu|home|aiuto|help|altro|altre|altri|more|mehr|plus|mas|mais|info|informazioni|dettagli|details|filtri|filters|mappa|map|lista|list|griglia|grid|calendario|calendar|galleria|gallery|oggi|domani|today|tomorrow|panoramica|overview|descrizione|description|recensioni|reviews|crescente|decrescente|vista (?:mensile|settimanale|giornaliera|elenco|lista|griglia|mappa)|(?:list|grid|map|month|week|day) view',
+    'menu|home|aiuto|help|altro|altre|altri|more|less|mehr|plus|mas|mais|info|informazioni|dettagli|details|filtri|filters|mappa|map|lista|elenco|list|griglia|grid|calendario|calendar|galleria|gallery|foto|photos|oggi|domani|today|tomorrow|panoramica|overview|descrizione|description|recensioni|reviews|orari|contatti|opening hours|contacts|apri|open|modifica|edit|vista(?:mensile|settimanale|giornaliera|elenco|lista|griglia|mappa)|(?:list|grid|map|month|week|day) view',
   ].join('|')})$`);
   const SOLO_SEGNI = /^[\s‹›«»<>←→↑↓×✕✖⨯▶►▸▾▼▲⏸⏵⏮⏭❮❯☰≡⋮⋯…•.|]+$/;
   // «14», «lunedì 3 novembre 2026»: un giorno o una pagina, solo dove il motore vede un calendario o una paginazione.
   const PAROLA_DI_DATA = /^(?:\d{1,4}(?:st|nd|rd|th|er|[.oª°])?|di|de|del|of|the|disponibile|available|oggi|today|selezionat[oa]|selected|(?:gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic|jan|may|jun|jul|aug|sep|oct|dec|mai|okt|dez|fev|avr|jui|aou|ene|abr|out|lun|mer|gio|ven|sab|dom|mon|tue|wed|thu|fri|sat|sun|die|mit|don|fre|sam|son|jeu|dim|mie|jue|vie|seg|ter|qua|qui|sex)[a-z]*\.?)$/;
   const unaData = (scritta) => { const p = scritta.split(/[\s,/:-]+/).filter(Boolean); return p.length > 0 && p.length < 10 && /\d/.test(scritta) && p.every((w) => PAROLA_DI_DATA.test(w)); };
-  // Un contatore che scorre («Invia (3)», «Riprova (5s)») non cambia la scritta.
-  const senzaContatori = (s) => norma(s).replace(/[([]\s*\d+\s*(?:s|sec|secondi|seconds)?\s*[)\]]/g, ' ').replace(/\s+/g, ' ').trim();
+  // Un contatore che scorre («Invia (3)», «Riprova (5s)») non cambia la scritta. Senza parentesi lo è solo accanto a
+  // ciò che la gente fa su un post («Mi piace 1.234»): in «Trasferisci 200» il numero è la cosa.
+  const DELLA_GENTE = "(?:condividi|condivisioni|shares?|teilen|partager|compartir|compartilhar|mi piace|likes?|gefallt mir|j'aime|me gusta|curtir|curtidas|commenta|comment[oi]|comments?|kommentieren|kommentare|commenter|commentaires?|comentar|comentarios?|segui|follow|followers?|folgen|suivre|seguir|salva|save|rispondi|risposte|repl(?:y|ies)|vota|voti|votes?|upvote|repost|retweet|ritwitta|ripubblica|preferiti)";
+  const NUMERO_VIVO = '\\d[\\d.,\\u0020]*(?:k|m|mln|mila|mio|tsd)?';
+  const CONTEGGIO = new RegExp(`^(?:${NUMERO_VIVO}[ ·•|:-]*)?(${DELLA_GENTE})(?:[ ·•|:-]*${NUMERO_VIVO})?$`);
+  const senzaContatori = (s) => norma(s).replace(/[([]\s*\d+\s*(?:s|sec|secondi|seconds)?\s*[)\]]/g, ' ').replace(/\s+/g, ' ').trim().replace(CONTEGGIO, '$1');
   const AUDIO_E_SOTTOTITOLI = /^(?:attiva|disattiva|riattiva|turn (?:on|off)|enable|disable) (?:l'|i |la |the )?(?:audio|volume|suono|sottotitoli|riproduzione automatica|sound|captions|subtitles|autoplay)\b/;
   function innocua(scritta) {
     if (SOLO_SEGNI.test(scritta) || AUDIO_E_SOTTOTITOLI.test(scritta)) return true;
-    return INNOCUE.test(senzaContatori(scritta).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''));
+    const nuda = senzaContatori(scritta).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+    return INNOCUE.test(nuda) || FILTRI.test(nuda);
+  }
+  // Ciò che c'è scritto su un comando: in un <input type="button"> etichetta e valore sono spesso la stessa parola.
+  function scrittaDi(x) {
+    const testo = norma(x.testo);
+    const valore = norma(x.valore);
+    return testo.includes(valore) ? testo : valore.includes(testo) ? valore : `${testo} ${valore}`;
   }
   // Un pulsante che nomina l'acquisto, l'ordine o il pagamento in qualunque forma e lingua compra; uno che dice di
   // concludere compra se la pagina ha un prezzo. Non comprano l'ordinamento, lo storico, i dettagli, l'annullamento.
@@ -189,10 +227,10 @@
     // Un ordinamento in un modulo senza POST chiede solo una pagina.
     const ordina = norma(x.modulo && x.modulo.metodo) !== 'post' && ORDINA_CAMPO.test(norma(x.campo.nome));
     if (x.alCambio || (!!x.modulo && !ordina) || inSospeso(x).length > 0) return esito('invio', 'scelta che invia');
-    if (x.modulo || ordina || /^(select|radio)$/.test(norma(x.campo.tipo))) return null;
-    const scritta = norma(x.testo);
-    if (verboDi(scritta) || SCRITTE.invio.test(scritta)) return esito('invio', 'scritta', verboDi(scritta));
-    return esito('ignoto', 'interruttore');
+    if (x.modulo || ordina) return null;
+    const scritta = scrittaDi(x);
+    if (!AUDIO_E_SOTTOTITOLI.test(scritta) && !FILTRI.test(scritta) && (verboDi(scritta) || SCRITTE.invio.test(scritta))) return esito('invio', 'scritta', verboDi(scritta));
+    return /^(select|radio)$/.test(norma(x.campo.tipo)) ? null : esito('ignoto', 'interruttore');
   }
 
   // La pagina con cui un sito chiede di aprire un account a un'altra app: lì ogni pulsante che va avanti dà il consenso.
@@ -207,13 +245,15 @@
   }
 
   // Ciò che cambia solo la vista o porta altrove. Tutto il resto Filo non lo riconosce, e chiede. `vista`, `apreMenu` e
-  // `cookie` li legge il motore nella pagina; un ruolo da interruttore non diventa innocuo per la sua scritta.
+  // `cookie` li legge il motore nella pagina; un ruolo da interruttore non diventa innocuo per la sua scritta. Un'opzione
+  // disegnata dal sito vale quella del browser: fuori da un modulo sceglie fra le voci scritte.
   const INTERRUTTORE = /^(switch|checkbox|radio|menuitemcheckbox|menuitemradio)$/;
+  const OPZIONE = /^(radio|menuitemradio)$/;
   function soloVista(scritta, x) {
     if (x.campo || x.scarica || x.espande || x.apreMenu || x.vista === 'lettore' || x.vista === 'ancora') return true;
     const ruolo = norma(x.ruolo);
     if (x.modulo && (x.inviaModulo || INTERRUTTORE.test(ruolo)) && moduloDiRicerca(x.modulo)) return true;
-    if (/^(tab|option|slider)$/.test(ruolo) || (norma(x.tag) === 'input' && /^(range|color|file)$/.test(norma(x.tipo)))) return true;
+    if (/^(tab|option|slider)$/.test(ruolo) || (OPZIONE.test(ruolo) && !x.modulo) || (norma(x.tag) === 'input' && /^(range|color|file)$/.test(norma(x.tipo)))) return true;
     if (norma(x.tag) === 'a') {
       const a = uri(x.href);
       if (linkAltraPagina({ ...x, gestore: false }) || (a && (/^(mailto|tel):$/.test(a.protocol) || /^#[/!]/.test(a.hash)))) return true;
@@ -229,18 +269,18 @@
   // dare il clic alla pagina, così nessuno script lo usa per mandarli.
   function classifica(t) {
     const x = t && typeof t === 'object' ? t : {};
-    const scritta = norma([x.testo, x.valore].filter(Boolean).join(' '));
+    const scritta = scrittaDi(x);
     // Un link che resta sulla pagina («#», un gestore scritto) è un pulsante fatto a link: cosa manda lo decide lo script.
     const linkSemplice = norma(x.tag) === 'a' && /^https?:/i.test(String(x.href || '')) && linkAltraPagina(x);
     const media = norma(x.tag) === 'video' || norma(x.tag) === 'audio';
     const pulsante = !linkSemplice && !media;
     const bottone = pulsante && !x.campo;
     // Entrare in un campo di testo non fa partire niente, qualunque cosa dica la sua etichetta.
-    const agisce = pulsante && !(x.campo && !scelta(x.campo)) && !AUDIO_E_SOTTOTITOLI.test(scritta);
+    const agisce = pulsante && !(x.campo && !scelta(x.campo)) && !AUDIO_E_SOTTOTITOLI.test(scritta) && !FILTRI.test(scritta);
     if (SCRITTE.acquisto.test(scritta) && !ORDINAMENTO.test(scritta)) return esito('acquisto', 'scritta');
     if (paginaDiPagamento(x.url) && pulsante) return esito('acquisto', 'pagina di pagamento');
     if (x.inviaModulo && conPagamento(x)) return esito('acquisto', 'campi della carta');
-    if (pulsante && conPagamento(x) && (SCRITTE.invio.test(scritta) || x.inviaModulo)) return esito('acquisto', 'campi della carta');
+    if (pulsante && conPagamento(x) && (SCRITTE.invio.test(scritta) || x.inviaModulo || (bottone && CONCLUDE_IL_PAGAMENTO.includes(verboDi(scritta))))) return esito('acquisto', 'campi della carta');
     if (SCRITTE.carrello.test(scritta)) return esito('carrello', 'scritta');
     if (bottone && compraDallaScritta(scritta, x)) return esito('acquisto', 'scritta');
     if (SCRITTE.accesso.test(scritta) || accessoConGoogle(x.href)) return esito('accesso', 'scritta');
@@ -268,7 +308,7 @@
     const u = uri(x.url);
     return {
       genere: String((giudizio && giudizio.genere) || ''),
-      scritta: senzaContatori([x.testo, x.valore].filter(Boolean).join(' ')),
+      scritta: senzaContatori(scrittaDi(x)),
       indirizzo: u ? `${u.origin}${u.pathname}` : '',
     };
   }
@@ -350,6 +390,7 @@
     COSTI, SCRITTE, PAGAMENTO, PAROLE_ARTICOLO, PREZZO_TESTO, classifica, sceltaCheInvia, credenziale, scontrino, prezzo,
     paginaDiPagamento, sitoDi, moduloDiRicerca, oltreIlTetto, fermoDalTetto, norma, generePrezzo, linkAltraPagina,
     TETTO_MAX, tettoValido, spegne, RIFIUTA_COOKIE, ACCETTA_COOKIE, impronta, stessaImpronta,
+    soloVista, senzaContatori, FILTRI, VA_AVANTI, INTERRUTTORE, QUANTI, MESE,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
 

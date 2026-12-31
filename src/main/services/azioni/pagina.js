@@ -11,11 +11,9 @@ const Fiducia = require('../fiduciaStore');
 const Storage = globalThis.SN_STORAGE;
 const { winOf, targetWebTab, schedeLeggibili, schedaDelWc } = require('../handlersComuni');
 const { schedaPerNumero } = require('../osservazioniPerModello');
+const { bersagliMostrati } = require('../porteUscita');
 
 const R = () => globalThis.SN_AGIRE_PAGINA;
-// Quello che la conferma ha mostrato, per clic: al sì si clicca solo se la pagina dice ancora lo stesso.
-const MOSTRATI_TTL_MS = 30 * 60 * 1000;
-const mostrati = new Map();
 // I venditori da cui l'utente ha già comprato con Filo: lo scontrino lo dice. Un tetto largo, i più vecchi escono.
 const MAX_VENDITORI = 1000;
 
