@@ -14,7 +14,7 @@ const SHOTS = join(process.cwd(), 'tests', '.shots', 'gestione-da-chat');
 const ISTRUZIONI = 'Testo di partenza delle istruzioni.';
 const DOCS = {
   'config/credits': {
-    limiteSettimanaleUsd: 11, sogliaLeggeraPct: 90, postiMassimi: 25, giorniPostoAttivo: 14, postiNuoviPerRete: 3, sogliaFrenoComunePct: 10,
+    limiteSettimanaleUsd: 11, sogliaLeggeraPct: 90, postiMassimi: 25, giorniPostoAttivo: 14, giorniPostoMaiUsato: 1, postiNuoviPerRete: 3, sogliaFrenoComunePct: 10,
     invitesMaxUses: 3, moltiplicatore: 3, margineFinitoUsd: 5, chiaviAnthropic: [{ rinnovoGiorno: 13, importoUsd: 200 }], ripiegoPagamento: true,
   },
   'config/automation': { enabled: false, routinesEnabled: true },
