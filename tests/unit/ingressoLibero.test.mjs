@@ -71,6 +71,10 @@ test('frasi di chi torna e di chi è sospeso: il perché, e la strada della chia
   assert.equal(ritorno, 'Non usavi Filo da un po’ e il tuo posto si è liberato: sei in lista (posizione 2), ti avviso appena c\'è posto. Intanto puoi usare una tua chiave.');
   assert.equal(I.fraseSenzaChiave({ stato: 'fermo' }), I.FRASE_FERMO);
   assert.match(I.FRASE_FERMO, /sospeso.*tua chiave OpenRouter/);
+  const ora = new Date(2026, 11, 15, 10, 0).getTime();
+  assert.match(I.fraseNonAdesso(null, ora), /riprova fra poco\./);
+  assert.match(I.fraseNonAdesso(ora + 30 * MIN, ora), /riprova dopo le 10:30\./);
+  assert.match(I.fraseNonAdesso(ora + 23 * 60 * MIN, ora), /riprova domani dopo le 09:00\./);
 });
 
 test('frasi: una sola, con la posizione e la strada della chiave propria; senza posizione nessun numero inventato', () => {
