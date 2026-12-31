@@ -499,6 +499,7 @@ test('(13) all’avvio dopo la pausa Filo richiede il posto da solo, prima della
   await expect(await chiedi(await home(app), 'sono tornato')).toContainText('RISPOSTA-OK', { timeout: 30_000 });
   expect([...new Set(seen.completions.map((c) => c.key))]).toEqual([NUOVA_KEY]);
 });
+});
 
 test('(14) chiave propria e posto perso: la pagina dell’uso non mostra una settimana; tolta la propria, il posto di Filo si ritrova', async ({ app, shell, openTab }) => {
   test.setTimeout(120_000);
