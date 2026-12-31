@@ -28,7 +28,8 @@ internal class Compiti(
 ) : Turno<CompitoApp>(servizi, attrezzi) {
     public override val niente = "Adesso non sto usando nessuna app"
     val ricordati = Ricordati(servizi, adesso)
-    val mandati = Mandati()
+    val mandati = Mandati { codiceDellaBusta(servizi.impostazioni, "app") }
+    private val seSiChiude = SeSiChiude(servizi, UsaLeApp.IN_CORSO)
 
     // ---- Quale app
 
