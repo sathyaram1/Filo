@@ -86,7 +86,7 @@ class ManiSulTelefonoTest {
         finche("l'app finta davanti") { dita.rootInActiveWindow?.packageName == PROVA }
     }
 
-    private fun <T : Any> compito(guida: suspend Compito.() -> T): Deferred<T?> = ambito.async { motore.compito("Prova", guida) }
+    private fun <T : Any> compito(guida: suspend Compito.() -> T): Deferred<T?> = ambito.async { motore.compito("Prova", guida = guida) }
     private fun <T> Deferred<T>.esito(): T {
         finche("il compito finisce") { isCompleted }
         return runBlocking { await() }
