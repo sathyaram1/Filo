@@ -8,12 +8,17 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.contratti.CosaNelFilo
+import red.filo.app.comune.contratti.Filo
+import red.filo.app.comune.contratti.SCRITTA
 import red.filo.app.comune.contratti.SottoIlMessaggio
 
 /**
