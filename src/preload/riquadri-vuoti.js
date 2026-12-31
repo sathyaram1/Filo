@@ -5,14 +5,14 @@
 // `corpi`: espressioni che valgono ciascuna una funzione (finestra). Per indice (window[i]) un riquadro si prende senza
 // passare da niente di intercettabile: va sistemato appena nasce, dopo ogni via che lo crea e al suo load.
 const V = require('./vie-dei-riquadri.js');
-const { PULISCI, TRAVESTI } = require('./sembraNativa.js');
+const { PULISCI, TRAVESTI, ALTROVE } = require('./sembraNativa.js');
 
 function buildRiquadriVuotiSource(corpi) {
   return `(function(){
   'use strict';
   // Presi prima degli script della pagina: una pagina che riscrive call, apply o Object.prototype non deve far lanciare
   // i sostituti né vederli passare (#798). Per questo niente .call/.apply e descrittori senza prototipo.
-  var D = Object.getOwnPropertyDescriptor, def = Object.defineProperty, R = Reflect.apply, protoDi = Object.getPrototypeOf;
+  var D = Object.getOwnPropertyDescriptor, def = Object.defineProperty, R = Reflect.apply;
   var proprio = Object.prototype.hasOwnProperty, suEvento = EventTarget.prototype.addEventListener, allora = Promise.prototype.then;
   function campo(x, k) { return x && R(proprio, x, [k]) ? x[k] : undefined; }
   // I sostituti somigliano ai nativi a chi li ispeziona (#799): niente prototype né new, lunghezza e prototipo da
@@ -26,6 +26,7 @@ function buildRiquadriVuotiSource(corpi) {
   ${TRAVESTI}
   // Ogni sostituto rilancia i suoi errori con pulisci (#1616.1); anche i corpi.
   ${PULISCI}
+  ${ALTROVE}
   var corpi = [${corpi.join(',\n')}];
   var lungo = (D(window, 'length') || D(Window.prototype, 'length') || {}).get;
   var urlDi = (D(Document.prototype, 'URL') || {}).get;
@@ -173,15 +174,10 @@ function buildRiquadriVuotiSource(corpi) {
   function mascheraIn(w) {
     try {
       var FP = w.Function.prototype, t = FP.toString;
-      // Una funzione nata in un altro riquadro (la pagina, con le sue maschere) la racconta il toString del suo (#1616).
       var m = { toString() {
         try {
-          var f = typeof this === 'function' && finti.get(this);
-          if (f) return f;
-          if (typeof this === 'function') {
-            try { var casa = protoDi(this); if (typeof casa === 'function' && casa !== FP && casa.toString !== m) return R(casa.toString, this, []); } catch (e) {}
-          }
-          return R(t, this, arguments);
+          var f = typeof this === 'function' && (finti.get(this) || altrove(this, FP));
+          return f || R(t, this, arguments);
         } catch (e) { throw pulisci(e); }
       } }.toString;
       def(FP, 'toString', { __proto__: null, value: comeNativo(m, t, 'toString'), writable: true, enumerable: false, configurable: true });

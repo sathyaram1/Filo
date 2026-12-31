@@ -4,27 +4,24 @@
 
 'use strict';
 
-const { PULISCI } = require('./sembraNativa.js');
+const { PULISCI, ALTROVE } = require('./sembraNativa.js');
 
 function buildSource() {
   return `(function(){
   'use strict';
   try {
     ${PULISCI}
+    ${ALTROVE}
     var FP = Function.prototype, prev = FP.toString, originali = new WeakMap();
     // Prese adesso: un apply o un get riscritti dalla pagina vedrebbero ogni toString (#1439).
-    var R = Reflect.apply, oGetW = WeakMap.prototype.get, oSetW = WeakMap.prototype.set, protoDi = Object.getPrototypeOf;
+    var R = Reflect.apply, oGetW = WeakMap.prototype.get, oSetW = WeakMap.prototype.set;
     // Google respinge un browser con le API ritoccate: ogni funzione di Filo si presenta come quella nativa, e la
     // catena di toString regge le altre maschere di Filo (menu-del-sito.js), prima o dopo di questa.
     // Metodi, non funzioni: le native non hanno «prototype» e non si costruiscono, e la pagina lo controlla.
-    // Una funzione di un altro riquadro la racconta il toString del suo riquadro (regola gemella in riquadri-vuoti.js).
     var toString = ({ toString() {
       try {
         var o = R(oGetW, originali, [this]); if (typeof o === 'string') return o;
-        if (!o && typeof this === 'function') {
-          try { var casa = protoDi(this); if (typeof casa === 'function' && casa !== FP && casa.toString !== toString) return R(casa.toString, this, []); } catch (e) {}
-        }
-        return R(prev, o || this, arguments);
+        return (!o && typeof this === 'function' && altrove(this, FP)) || R(prev, o || this, arguments);
       } catch (e) { throw pulisci(e); }
     } }).toString;
     R(oSetW, originali, [toString, prev]);
