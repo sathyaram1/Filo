@@ -58,7 +58,19 @@
     const G = global.SN_GUARDIANO_STATICO;
     if (!p) return { blocca: true, regola: 'vuota', motivo: 'non diceva niente' };
     if (!G || typeof G.controlla !== 'function') return { blocca: true, regola: 'guardiano', motivo: 'non c\'era chi la controllasse' };
-    return G.controlla(testoDaControllare(p), { segreti, link });
+    return G.controlla(testoDaControllare(p, proposte), { segreti, link });
+  }
+
+  // Un avviso lasciato lì esce da solo, o le newsletter coprono le scadenze: dopo una settimana, o alla fine dell'ultimo
+  // giorno di cui la mail parla. Una scadenza ancora da venire resta fino al suo giorno.
+  function scaduto(voce, ora) {
+    const a = voce && voce.avviso;
+    if (!a || a.stato !== 'attesa') return false;
+    const letta = Date.parse(voce.letta) || 0;
+    const giorni = (voce.fatti || []).map((f) => Date.parse(`${testo(f.quando).slice(0, 10)}T23:59:59`)).filter((t) => t > letta);
+    const ultimo = giorni.length ? Math.max(...giorni) : 0;
+    if (ultimo && ultimo < ora) return true;
+    return !(ultimo && CON_DATA.includes(a.classe)) && ora - letta > GIORNI_LI * 86400e3;
   }
 
   function vuoto() {
