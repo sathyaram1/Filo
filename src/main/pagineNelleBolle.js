@@ -173,7 +173,7 @@ class PagineNelleBolle {
     wc.ipc.on('pagina-bolla:rotella', (e, d) => {
       if (e.sender !== wc) return;
       const dy = Math.max(-5000, Math.min(5000, Math.round(+(d && d.dy) || 0)));
-      if (dy) this._dici(v, { rotella: dy });
+      if (dy) this._dici(v, { rotella: dy }, [v.host]);
     });
     wc.on('render-process-gone', () => this._ferma(v));
     wc.on('unresponsive', () => this._ferma(v));
