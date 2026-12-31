@@ -104,7 +104,7 @@ test('chi sta scrivendo in un campo o ha il cursore in una password tiene le let
   await expect(page.locator('#t')).toHaveValue('ciao');
   await expect(campo(shell)).toHaveValue('');
 
-  await sopra(shell, '.tab');
+  await sopra(shell, '.tab.active');
   await page.evaluate(() => document.getElementById('p').focus());
   await sopra(shell, '#tab-new');
   await battiNellaPagina(app, 'seg');
@@ -113,7 +113,7 @@ test('chi sta scrivendo in un campo o ha il cursore in una password tiene le let
 
   // Senza un campo in uso le stesse lettere salgono: è la controprova.
   await page.evaluate(() => document.getElementById('p').blur());
-  await sopra(shell, '.tab');
+  await sopra(shell, '.tab.active');
   await sopra(shell, '#tab-new');
   await battiNellaPagina(app, 'x');
   await expect(campo(shell)).toHaveValue('x');
