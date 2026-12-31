@@ -414,6 +414,8 @@ document.getElementById('tema').onclick = async () => e('tema', await filo.azion
     await clickConfirm(page, 'cancel');
     await expect.poll(async () => (await esiti(app, id)).comando?.rifiutata, { timeout: 8000 }).toBe(true);
 
+    // Finché la conferma si chiude la pagina è nascosta: un clic vero ci arriva solo quando torna.
+    await expect.poll(() => visibile(app, id), { timeout: 5000 }).toBe(true);
     // Col livello di serie un cambio d'aspetto parte anche dopo una lettura.
     await clic(app, id, '#tema');
     await expect.poll(async () => (await sfondo()) || JSON.stringify((await esiti(app, id)).tema || null), { timeout: 8000 }).toBe('#305070');
