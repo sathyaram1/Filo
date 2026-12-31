@@ -1,5 +1,6 @@
 package red.filo.app.comune.contratti
 
+import kotlin.math.ceil
 import okio.utf8Size
 
 /**
