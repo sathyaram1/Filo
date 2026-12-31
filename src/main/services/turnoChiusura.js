@@ -122,6 +122,8 @@ async function chiudiTurno(T) {
     seguitiLetti, seguitiNelFilo, famiglie, noteDiLavoro, reasoningReqId,
   } = T;
   let { textReply } = T;
+  const inEsame = volo.ricordi.chiamate;
+  const reasoningDetails = inEsame.size ? [] : T.reasoningDetails;
 
   const azioniNelGiro = renderedActions.length;
   await famiglie.segnaPronte(compito);
