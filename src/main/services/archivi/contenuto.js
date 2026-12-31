@@ -111,6 +111,10 @@ async function apri(percorso, win, { da = null, provenienza = null, qui = false,
   return pagina();
 }
 
+// Documenti, fogli e tabelle vanno dove andrebbero col nome giusto fuori da un archivio (fileDelComputer.js, lettoreDi).
+// Un Word o un Excel con password è chiuso nella scatola dei documenti vecchi: lo dice il suo lettore.
+const lettoreDi = (percorso, r) => (r.come === 'documento' || r.come === 'editor' || r.tipo === 'ole' ? FC().lettoreDi(r.giusto ? percorso : `${percorso}.${r.ext}`) : null);
+
 // Ciò che ha già un suo programma col nome giusto, e gli archivi se l'utente li vuole fuori da Filo.
 const restaAlSistema = async (r) => (r.come === 'archivio' ? !(await impostazioni()).inFilo : r.giusto && (r.come === 'documento' || r.come === 'programma'));
 
