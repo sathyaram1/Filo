@@ -1039,6 +1039,7 @@ class BarraLaterale {
         : { label: 'Sposta in «Altro…»', verbo: 'move', action: 'barra:in-altro' });
       scegli = (a) => {
         if (a === 'barra:esegui') this.esegui(id, { daAltro: !!icona.riserva });
+        else if (a === 'barra:copia-indirizzo') this._copiaIndirizzo(scheda);
         else if (a === 'barra:in-altro') this._posa({ id, target: 'secondary', beforeId: null }, { via: 'rimessa_nel_menu' });
         else if (a === 'barra:in-vista') this._posa({ id, target: 'bar', beforeId: null }, { via: 'rimessa_nel_menu' });
         else if (a.startsWith('barra:voce:') && scheda) {
