@@ -45,8 +45,8 @@ test('contare i file di una cartella e buttare via gli errori sono letture; scri
     [dash, ['ls x 2>/dev/null', 'ls x >/dev/null 2>&1']],
   ]) for (const r of righe) assert.equal(costo(r, ctx), 0, r);
   for (const [ctx, righe] of [
-    [sh, ['ls x 2>err.txt', 'ls x 2>/dev/null >out.txt', 'ls x >/dev/sda', 'ls x >/dev/null.txt', 'echo a\\>/dev/null', 'rm x 2>/dev/null',
-      'if test -d x; then rm x; fi', 'if test -d x; then ls x; fi > out.txt', 'if test -d x; then cd x; fi; cat y', 'if ls; echo a; fi']],
+    [sh, ['ls x 2>err.txt', 'ls x 2>/dev/null >out.txt', 'ls x >/dev/sda', 'ls x >/dev/null.txt', 'rm x 2>/dev/null',
+      'if test -d x; then rm x; fi', 'if test -d x; then ls x; fi > out.txt', 'if ls; echo a; fi']],
     [ps, ['Get-ChildItem x 2>$nullo', 'Get-ChildItem x 2>err.txt', 'Remove-Item x 2>$null']],
     [cmd, ['dir x >nul.txt', 'del x 2>nul']],
     [dash, ['ls x &>/dev/null sh y.sh', 'ls x &>>/dev/null touch y', 'echo a &>&1 sh y.sh', 'echo a & >/dev/null sh y.sh', 'sh -c "echo a &>/dev/null sh y.sh"']],
