@@ -43,7 +43,9 @@
   const QUANTI = '(?:person[ae]|ospit[ei]|adult[io]|bambin[io]|nott[ei]|post[io]|camer[ae]|quantita|guests?|people|adults?|nights?|children|rooms?|quantity)';
   const MESE = '(?:gen(?:naio)?|feb(?:braio|ruary)?|mar(?:zo|ch)?|apr(?:ile?)?|mag(?:gio)?|giu(?:gno)?|lug(?:lio)?|ago(?:sto)?|set(?:tembre)?|ott(?:obre)?|nov(?:embre|ember)?|dic(?:embre)?|jan(?:uary)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|dec(?:ember)?)';
   const SETTIMANA = '(?:lun(?:edi)?|mar(?:tedi)?|mer(?:coledi)?|gio(?:vedi)?|ven(?:erdi)?|sab(?:ato)?|dom(?:enica)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)';
-  const LIBERO = '(?:,? (?:non )?(?:disponibile|available|selezionat[oa]|selected|oggi|today))*';
+  const STATO = '(?:,? (?:non )?(?:disponibile|available|selezionat[oa]|selected|oggi|today))';
+  const LIBERO = `${STATO}*`;
+  const SCEGLI = '(?:(?:scegli|seleziona|choose|select) )?';
   const ORARIO = '\\d{1,2}[:.]\\d{2}';
   // Un filtro si mette e si toglie quante volte si vuole; «elimina il filtro» può essere la regola di una casella di posta.
   const IL = "(?: tutt[ie]| all| tous| todos)?(?: i| il| la| gli| le| the| les| los| os)?";
