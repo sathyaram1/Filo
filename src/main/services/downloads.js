@@ -863,10 +863,8 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
   const paginaInvece = !!origine && require('./riprovaConPagina').paginaAlPosto({
     tipo: item.getMimeType(), disposizione: item.getContentDisposition(), eraPagina, puoPresentarla: PrimoClic.qualcosaDaPresentare(origine._presentata),
   });
-  const arrivato = item.getFilename() || (function () {
-    try { return decodeURIComponent(new URL(item.getURL()).pathname.split('/').pop() || ''); }
-    catch (_) { return ''; }
-  })();
+  const nomeNellIndirizzo = (u) => { try { return decodeURIComponent(new URL(u).pathname.split('/').pop() || ''); } catch (_) { return ''; } };
+  const arrivato = item.getFilename() || nomeNellIndirizzo(url);
   const chiesto = rifatto ? null : PrimoClic.chiestoDi(ses, primo);
   // Di un «Salva file» rifiutato il nome è quello del collegamento: quello arrivato è della pagina d'errore.
   const rifiutato = !!chiesto && PrimoClic.statoDi(ses, url) >= 400;
