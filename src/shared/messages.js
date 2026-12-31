@@ -1525,7 +1525,7 @@
     // Le pagine nelle bolle della chat (#2385), solo fra la home e il main. POSA home → { pagine: [{ id, chatId, x, y,
     // larghezza, altezza, ritaglio, coperta }] }: le pagine in vista o vicine; le altre si chiudono. RIPROVA { id }.
     // main → home: STATO { id, altezza?, ferma? }, CONFERMA { id, livello, testo, parti, avviso } (risposta con
-    // CONFERMA_ESITO { id, ok }), CHIEDI { id, chatId, testo, messaggio }.
+    // CONFERMA_ESITO { id, ok }), CHIEDI { id, testo, messaggio }.
     PAGINE_BOLLE_POSA: 'pagine_bolle_posa',
     PAGINE_BOLLE_RIPROVA: 'pagine_bolle_riprova',
     PAGINE_BOLLE_STATO: 'pagine_bolle_stato',
