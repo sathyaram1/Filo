@@ -243,7 +243,8 @@ internal abstract class Giro(
             if (!attrezzi.davanti.value) attrezzi.avvisi.serve(evento, chiesta)
             val risposta = try { withTimeoutOrNull(ATTESA) { arrivata.await() } } finally { domanda = null; libera = null }
             lavora(AVANTI)
-            if (risposta != null) return risposta
+            // Una risposta toccata vale quanto una scritta: dopo un no è la correzione, e la stessa cosa si può richiedere.
+            if (risposta != null) return risposta.also { negati.clear() }
             fermati("Aspettavo una tua risposta, e mi sono fermato")
         }
     }
