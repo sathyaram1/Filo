@@ -374,8 +374,10 @@ function spiegaFile(r, nome, scaricato) {
   if (r.tipo === 'interrotto') return { prima: `${virgolette(nome)} si è interrotto a metà mentre si scaricava.` };
   if (r.tipo === 'ignoto') return { prima: `Non riconosco ${virgolette(nome)}. Dentro non c'è testo leggibile.` };
   if (r.come === 'programma') return { prima: `${virgolette(nome)} è `, tipo: r.nome, spiega: 'Un file che il computer esegue: aprirlo può cambiare il computer.', dopo: '.' };
-  return { prima: `${virgolette(nome)} è `, tipo: r.nome, spiega: r.spiega, dopo: '. Filo non lo mostra.' };
+  // Arriva qui anche un documento che Filo mostra, se l'utente ha spento la sua apertura in Filo.
+  return { prima: `${virgolette(nome)} è `, tipo: r.nome, spiega: r.spiega, dopo: mostrabile(r) ? '.' : '. Filo non lo mostra.' };
 }
+const mostrabile = (r) => require('../documentiAperti').eDocumento(`x.${r.ext}`) || globalThis.SN_FOGLIO_LETTURA.eFoglio(`x.${r.ext}`);
 
 /** Tutto ciò che serve alla pagina per disegnarsi. `password`: quella appena scritta dall'utente. */
 async function stato(v, { password } = {}) {
