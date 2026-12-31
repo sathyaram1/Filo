@@ -61,6 +61,11 @@ test('sotto la colonna della password esce coperta solo la sua cella, e il resto
     ['Ecco: | Password | Utente |\n|---|---|\n| Nyckel!2024 | mario |', `Ecco: | Password | Utente |\n|---|---|\n| ${S} | mario |`],
     ['Utente | Password\n---|---\nmario | hunter22\n | Gatto!77', `Utente | Password\n---|---\nmario | ${S}\n | ${S}`],
     ['Password | gattonero\n---|---\nUtente | mario\nServer | imap.x.it', `Password | ${S}\n---|---\nUtente | mario\nServer | imap.x.it`],
+    ['utente,password\nmario,"kP7""xQ!2vR9"\nanna,"Zt5""$wLm8"', `utente,password\nmario,"${S}"\nanna,"${S}"`],
+    ['Le mie credenziali:\n\nsito;utente;password\na.it;mario;hunter22\nb.it;anna;Gatto!77', `Le mie credenziali:\n\nsito;utente;password\na.it;mario;${S}\nb.it;anna;${S}`],
+    ['Router;Password\nTP-Link;gattonero', `Router;Password\nTP-Link;${S}`],
+    ['utente,password\nmario,hunter22\nanna,Gatto!77\nCiao Filo, mi riordini queste righe per nome?', `utente,password\nmario,${S}\nanna,${S}\nCiao Filo, mi riordini queste righe per nome?`],
+    ['| Utente | Password |\n|---|---|\n| mario | Tuli|pano!88 |\n| anna | gattonero |', `| Utente | Password |\n|---|---|\n| mario | ${S} |\n| anna | ${S} |`],
   ]) {
     assert.equal(P.oscura(t), atteso);
     assert.equal(alCorrettore(t), atteso);
