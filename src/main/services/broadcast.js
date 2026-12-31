@@ -97,8 +97,13 @@ function annunciaIconaScheda(win, sito, dato) {
   const ambito = ambitoDellaFinestra(win);
   broadcastToFiloPages((a) => (a === ambito ? { type: MSG.ICONA_SCHEDA, sito, dato } : null));
 }
+// La memoria è cambiata: le pagine che la mostrano (Preferenze, quaderno) la rileggono.
+function memoriaCambiata() {
+  return globalThis.SN_FILO_MEMORY.viewForUser().then((v) => broadcastToFiloPages({ type: MSG.FILO_MEMORY_CHANGED, ...v })).catch(() => {});
+}
 
 module.exports = {
+  memoriaCambiata,
   cancelliAperti,
   cancelliDelModello,
   broadcastLiveUpdate,
