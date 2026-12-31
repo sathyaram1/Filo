@@ -125,13 +125,15 @@ function trovaUscita(chiesto, elenco) {
   const esatta = perNomeEsatto(chiesto, elenco);
   if (esatta) return { d: esatta };
   const parole = piega(chiesto).split(' ');
-  const tipi = parole.flatMap((w) => (TIPI.find(([re]) => re.test(w)) || [null, []])[1]);
-  return cercaFra(chiesto, parole.includes('vivavoce') ? elenco : elenco.filter((x) => !x.vivavoce), (x) => tipi.includes(x.icona));
+  const r = fraISenzaFili(parole, parole.includes('vivavoce') ? elenco : elenco.filter((x) => !x.vivavoce),
+    (x, detta) => (detta === 'vivavoce' ? x.vivavoce : x.bluetooth));
+  if (r) return r;
+  const tipi = tipiDi(parole);
+  return cercaFra(chiesto, elenco.filter((x) => !x.vivavoce), (x) => tipi.includes(x.icona));
 }
 
 const MICROFONO = /^(microfon[oi]|mic|mics|microphones?)$/;
 const DEL_COMPUTER = /^(computer|pc|portatile|notebook|laptop|intern[oi]|integrat[oi])$/;
-const DELLE_CUFFIE = /^(cuffi[ae]|cuffiette|auricolar[ei]|headphones?|headset|bluetooth|vivavoce)$/;
 
 // Un microfono detto a parole. Quello delle cuffie Bluetooth è sempre un vivavoce, quindi qui non si scarta. «Microfono»
 // non dice quale: conta il resto della frase, o «il microfono delle cuffie» sarebbe quello che si chiama «Microfono».
