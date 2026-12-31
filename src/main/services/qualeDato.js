@@ -38,7 +38,7 @@ function accanto(dati, testo, parole) {
   const sue = new Map(dati.map((d) => [d, new Set()]));
   const costo = (da, a, indietro) => {
     if (a - da > LONTANO) return Infinity;
-    const mezzo = t.slice(da, a);
+    const mezzo = testo.slice(da, a);
     return mezzo.length + (mezzo.match(/[.;!?\n]/g) || []).length * 40 + (mezzo.match(/,/g) || []).length * 20 + (indietro ? 15 : 0);
   };
   let i = 0;
