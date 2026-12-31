@@ -403,7 +403,7 @@ test('una proposta sola lo dice al singolare; una riga tolta non torna, e dopo i
   await cucina.locator('.qd-testo').click({ button: 'right' });
   const menu = menuDi(q);
   await menu.voce('Salva').click();
-  await expect(q.locator('#esito')).toHaveText('Tenuta in memoria.', { timeout: 10000 });
+  await expect(q.locator('#esito')).toHaveText('Salvata in memoria.', { timeout: 10000 });
   const tenuta = q.locator('[data-gruppo="m:PREFERENZE"] .qd-riga').filter({ hasText: 'Le piace cucinare.' });
   await expect(tenuta).toHaveCount(1, { timeout: 10000 });
   await tenuta.locator('.qd-testo').click({ button: 'right' });
