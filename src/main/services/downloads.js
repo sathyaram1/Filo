@@ -1477,7 +1477,7 @@ async function rifacimento(rec, riusa) {
   if (!ses || typeof ses.downloadURL !== 'function') return { errore: 'Non sono riuscito a far ripartire lo scaricamento' };
   if (rec._perConto) {
     require('./riprovaConPagina').riprova({
-      id: riusa, scope, ses, indirizzo, pagina: rec._pagina, nome: rec.filename, paese: uscita.paese || rec.paese || null, perConto: rec._perConto,
+      id: riusa, scope, ses, indirizzo, pagina: rec._pagina, nome: nomeChiesto(rec), paese: uscita.paese || rec.paese || null, perConto: rec._perConto,
       eraPagina: require('./riprovaConPagina').eraPagina(rec),
     });
     return { conPagina: true };
