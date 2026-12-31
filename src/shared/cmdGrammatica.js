@@ -221,7 +221,9 @@
     }
 
     finoAllaParentesi() {
-      const dentro = new Lettore(this.s, { dash: this.dash, prof: this.prof + 1 });
+      // Con un documento in sospeso un a capo qui dentro ne sposterebbe l'inizio.
+      if (this.documenti.length) no();
+      const dentro = this.interno(this.s);
       dentro.i = this.i;
       const lista = dentro.lista((l) => l.s[l.i] === ')');
       if (dentro.s[dentro.i] !== ')' || dentro.documenti.length) no();
