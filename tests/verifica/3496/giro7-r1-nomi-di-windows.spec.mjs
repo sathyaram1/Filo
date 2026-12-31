@@ -50,6 +50,6 @@ for (const [dove, sistema, voci] of casi) {
     expect.soft(readdirSync(join(d, 'pratica')).map((n) => n.normalize('NFC')).sort(), await avviso.innerText()).toEqual(['attività.txt', 'b.txt', 'perché no.txt']);
     await page.locator('.ct-riga').filter({ hasText: 'perch' }).click();
     const testo = await aspettaFinestra(app, (w) => w.url().startsWith('filo://editor/'), 'il clic non apre il file');
-    await expect(testo.locator('body')).toContainText('uno');
+    await expect.poll(() => testo.evaluate(() => [...document.querySelectorAll('textarea')].map((t) => t.value).join('\n'))).toContain('uno');
   });
 }
