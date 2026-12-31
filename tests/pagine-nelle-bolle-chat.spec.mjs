@@ -204,6 +204,8 @@ test('il testo letto nel turno non resta sul disco: riaperta, la pagina chiede l
   test.setTimeout(120_000);
   const LETTO = 'TESTO-DEL-DOCUMENTO-7731';
   const userData = cartellaTemporanea('filo-pagine-bolle-');
+  const appunti = cartellaTemporanea('filo-pagine-appunti-');
+  const documento = resolve(appunti, 'appunti.txt');
   const launch = () => electron.launch({
     args: [...argomentiScala, '.'],
     cwd: resolve(dirname(fileURLToPath(import.meta.url)), '..'),
