@@ -299,11 +299,10 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
   if (Number.isFinite(fontiDa) && !(Date.parse(s.fontiDa) < fontiDa)) s.fontiDa = new Date(fontiDa - 1).toISOString();
   s.guasto = 0;
   const inAttesa = [];
-  let scritte = 0;
-  // Da un tratto sospetto le memorie si propongono soltanto (§ Il sospetto, punto 4); dall'incognito nessuna.
-  // Ogni memoria tiene i messaggi che la dicono (`origine`: il controllo delle righe tolte guarda quelli); una proposta
-  // anche la lettura che l'ha resa sospetta, per chi decide. Senza messaggi citati le fonti sono tutto il pezzo e
-  // `origine` resta vuota: decide il testo.
+  // Ogni memoria passa dal guardiano (#4500), che ne vede le conversazioni (`chats`); dall'incognito non ne nasce nessuna.
+  // Ogni memoria tiene i messaggi che la dicono (`origine`: il controllo delle righe tolte guarda quelli) e, da un tratto
+  // sospetto, anche la lettura che lo rende tale. Senza messaggi citati le fonti sono tutto il pezzo e `origine` resta
+  // vuota: decide il testo.
   if (!incognito) {
     const lette = sospetto && letto.memorie.length ? await eventiDeiMessaggi(sospette) : [];
     let tuttoIlPezzo = null;
