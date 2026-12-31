@@ -219,7 +219,7 @@ async function riconosci(percorso) {
     await fh.read(b, 0, b.length, 0);
     if (b.length > 63 && b.every((x) => x === 0)) return con('zeri');
     let tipo = daiByte(b, ext);
-    if (!tipo && inizia(b, 0x50, 0x4b) && [3, 5, 7].includes(b[2])) tipo = (await tipoDiZip(fh, byte, b)) || PER_NOME[ext] || 'zip';
+    if (!tipo && inizia(b, 0x50, 0x4b) && [3, 5, 7].includes(b[2])) tipo = (await tipoDiZip(fh, byte, b, ext)) || PER_NOME[ext] || 'zip';
     if (!tipo && eFirmato(b)) tipo = 'p7m';
     // Una parte di un archivio diviso che non è la prima non ha l'intestazione: lo dice il nome.
     if (!tipo && /\.(7z|zip|rar)\.\d{3}$|\.[rz]\d\d$/i.test(percorso)) tipo = /zip|\.z\d\d$/i.test(path.basename(percorso)) ? 'zip' : /rar|\.r\d\d$/i.test(path.basename(percorso)) ? 'rar' : '7z';
