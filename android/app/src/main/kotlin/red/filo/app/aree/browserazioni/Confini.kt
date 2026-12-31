@@ -2,6 +2,7 @@ package red.filo.app.aree.browserazioni
 
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import red.filo.app.comune.lavoro.Provenienza
 import red.filo.app.comune.normalizza
 
 /** Il sito di un indirizzo: «prenota.trattoria.it» e «trattoria.it» sono lo stesso. Vuoto se non è una pagina del web. */
