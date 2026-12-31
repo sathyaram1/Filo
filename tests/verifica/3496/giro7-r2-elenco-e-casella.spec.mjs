@@ -19,8 +19,12 @@ const indirizzi = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.get
 
 test('r2 Ctrl+A sceglie anche le cartelle: Estrai le porta fuori', async ({ app }) => {
   const d = cartellaInCasa('g7-');
-  const page = await apri(app, await archivio(join(d, 'tanti.zip'), { 'primo.txt': '1', 'secondo.txt': '2', 'cartella/nota.txt': '3' }));
+  // Con pochi file le cartelle nascono aperte: il difetto si vede quando sono chiuse.
+  const file = { 'primo.txt': '1', 'secondo.txt': '2' };
+  for (let i = 0; i < 50; i++) file[`cartella/nota ${i}.txt`] = `n${i}`;
+  const page = await apri(app, await archivio(join(d, 'tanti.zip'), file));
   await expect(riga(page, 'cartella')).toBeVisible();
+  await expect(riga(page, 'cartella/nota 0.txt')).toHaveCount(0);
   await riga(page, 'primo.txt').focus();
   await page.keyboard.press('ControlOrMeta+a');
   await page.locator('[data-elemento="estrai"]').click();
