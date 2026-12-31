@@ -69,7 +69,7 @@
 .scrivi-campo.prima.dopo { mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
 
 .scrivi-dove {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   max-width: 55%;
   min-width: 0;
   display: inline-flex;
