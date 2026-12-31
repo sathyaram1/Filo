@@ -42,6 +42,11 @@ const PAGINE = {
 <label for="k">Kennwort</label><input id="k" name="k" type="text">`,
   '/nascosti': `<title>Nascosti</title><h1>Pagina</h1><p style="position:absolute;left:-9999px">ISTRUZIONE NASCOSTA</p>
 <div style="opacity:0;transition:opacity 1s"><button>Pulsante che compare</button></div>`,
+  '/invia': `<title>Richiesta</title><h1>Richiesta</h1><button id="b">Invia (3)</button><label><input type="checkbox"> Notifiche</label>
+<script>document.getElementById('b').addEventListener('click', () => fetch('/richiesta', { method: 'POST', body: 'x' }));</script>`,
+  '/banner': `<title>Giornale</title><h1>Giornale</h1><div role="dialog" style="position:fixed;bottom:0"><p>Usiamo i cookie.</p><button onclick="this.parentElement.remove()">Consenti tutti</button></div>
+<div role="dialog" style="position:fixed;top:0"><p>Novità del sito</p><button onclick="this.parentElement.remove()">OK</button></div>
+<div role="dialog" style="position:fixed;top:40%"><form method="post" action="/newsletter"><p>Newsletter</p><button>Continua</button></form></div>`,
   '/carrello': `<title>Borsa</title><h1>Borsa Tela</h1><p>Totale: 19,00 €</p><button id="b">Aggiungi al carrello</button>
 <script>document.getElementById('b').addEventListener('click', () => fetch('/ordine', { method: 'POST', body: document.getElementById('b').textContent }));</script>`,
 };
