@@ -925,7 +925,6 @@ module.exports = {
   controllaUscita,
   analizzaPer,
   chiamataPerModello,
-  rifiutoNonCompare,
   ricercaNelSito,
   SCHEMI_USCITA,
   sitoDaConfermare,
