@@ -45,19 +45,22 @@ class UsaLeAppSulTelefonoTest : ConLeMani() {
         val coi = object : Servizi by servizi { override val modello: Modello = copione }
         compiti = Compiti(coi, Attrezzi(MutableStateFlow(true), flowOf(Unit), Avvisi.Nessuno), servizi.aree.appGuidate!!)
         UsaLeApp.usa(servizi, compiti)
-        val prima = eventi().size
         val da = SystemClock.elapsedRealtime()
-        runBlocking { assertEquals(null, compiti.comincia(CompitoApp.Richiesto(compito, compito, true, pacchetto, true)).second) }
+        // Il filo ne dà solo le ultime duecento, e le altre prove ne hanno già scritte: si guarda ciò che viene dopo questa.
+        val gruppo = runBlocking { compiti.comincia(CompitoApp.Richiesto(compito, compito, true, pacchetto, true)) }.let { (id, no) -> assertEquals(null, no); id!! }
         var gia: Stato? = null
-        finche("«$compito» finisce", 90_000) {
-            val s = motore.stato.value
-            if (s is Stato.Domanda && s !== gia) { gia = s; si(s) }
-            eventi().drop(prima).any { it is CosaNelFilo.Azione }
+        val esito = runCatching {
+            finche("«$compito» finisce", 60_000) {
+                val s = motore.stato.value
+                if (s is Stato.Domanda && s !== gia) { gia = s; si(s) }
+                righe().any { it.id > gruppo && it.cosa is CosaNelFilo.Azione }
+            }
         }
-        val ultima = copione.richieste.last()
         val ms = SystemClock.elapsedRealtime() - da
-        MISURA = "MISURA $compito: $ms ms, ${copione.richieste.size} richieste, circa ${peso(copione.richieste)} token in entrata; fissi ${ultima.istruzioni.length} | " +
-            ultima.messaggi.joinToString(" ¶ ") { "$it".replace("\n", " | ").take(3_500) } + " | FINE: ${fine.testo}"
+        val ultima = copione.richieste.lastOrNull()
+        MISURA = "MISURA $compito: $ms ms, ${copione.richieste.size} richieste, circa ${peso(copione.richieste)} token in entrata; fissi ${ultima?.istruzioni?.length} | " +
+            ultima?.messaggi?.joinToString(" ¶ ") { "$it".replace("\n", " | ").take(3_500) } + " | RIGHE: ${righe().takeLast(3)} | SOTTO: ${runBlocking { compiti.sotto.first() }} | ${esito.exceptionOrNull()}"
+        esito.getOrThrow()
         return ms
     }
     private var MISURA = ""
