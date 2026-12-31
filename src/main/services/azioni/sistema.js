@@ -227,7 +227,7 @@ async function azioneComandoFinestra(action, { sender }) {
 
 // Modalità terminale: gate duro, indipendente dal livello (#146.6). Con la modalità spenta Filo non esegue ALCUN
 // comando, e il controllo viene prima del gate dei livelli: un terminale spento non fa comparire il box da digitare.
-async function preparaEseguiComando(action, { sender, confirmed, assistente }) {
+async function preparaEseguiComando(action, { sender, confirmed, assistente, perEsecuzione }) {
   const cmd = String(action.comando ?? action.command ?? action.cmd ?? '').trim();
   let s = {};
   try { s = await Storage.getSettings(); } catch (_) {}
