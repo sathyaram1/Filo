@@ -189,5 +189,5 @@
     return !!s && (!s.finito || s.fallite > 0 || !!s.fermata);
   }
 
-  global.SN_POSTA_CODA = Object.freeze({ PARALLELO, TENTATIVI, ATTESE_MS, crea, etichetta, daMostrare });
+  global.SN_POSTA_CODA = Object.freeze({ TENTATIVI, ATTESE_MS, crea, etichetta, daMostrare });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
