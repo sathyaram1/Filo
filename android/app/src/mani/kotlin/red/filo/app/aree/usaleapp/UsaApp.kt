@@ -111,6 +111,8 @@ internal class UsaApp(private val compiti: () -> Compiti) : Azione {
         private const val ACCENDI = "_accendi"
         private const val MANDATO = "_mandato"
         private const val RIPRENDI = "_riprendi"
+        private const val CAMBIA = "_cambia"
+        private const val SCELTE = "_scelte"
 
         private fun seguito(testo: String, argomenti: JSONObject) = Seguito(testo, NOME, argomenti.toString(), resta = true)
         fun apri(pacchetto: String, testo: String = "Apri") = seguito(testo, JSONObject().put(APRI, pacchetto))
