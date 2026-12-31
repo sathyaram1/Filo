@@ -140,7 +140,7 @@ internal class Lettura(val app: String, private val radice: Grezzo, private val 
     private fun titoloIn(g: Grezzo, quale: (Grezzo) -> Boolean): String? = g.testo.pieno()?.takeIf { quale(g) }
         ?: g.figli.firstNotNullOfOrNull { f -> if (f.segni.any { it in FA_QUALCOSA }) null else titoloIn(f, quale) }
 
-    private fun raccogli(g: Grezzo, elenco: Letto?, inBarra: Boolean, riga: Grezzo?, inCodici: Boolean) {
+    private fun raccogli(g: Grezzo, elenco: Letto?, inBarra: Boolean, riga: Grezzo?, inCodici: Boolean, inFila: Boolean) {
         val barra = inBarra || g.classe.orEmpty().let { "Toolbar" in it || "ActionBar" in it }
         val premibile = Segno.TOCCA in g.segni || Segno.LUNGO in g.segni || Segno.SPUNTABILE in g.segni
         val campo = Segno.SCRIVE in g.segni || Segno.PASSWORD in g.segni
