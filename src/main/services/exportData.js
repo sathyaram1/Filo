@@ -618,6 +618,8 @@ const REGOLE_IMPORT = {
   FILO_TERMINALE_FIDUCIA: 'stato',
   // Lo stesso per mittenti e siti fidati (#534): si aggiungono solo con una conferma.
   FILO_FIDUCIA: 'stato',
+  // A che punto è il giro della posta su questo computer; le mail lette viaggiano a parte (postaArchivio.js).
+  FILO_POSTA: 'stato',
   SITI_CON_CAMPI: 'contenuto',
   // Viaggia con la cronologia appunti, che porta le immagini stesse.
   IMMAGINI_DELICATE: 'contenuto',
