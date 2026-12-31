@@ -52,7 +52,7 @@ enum class EsitoDelGesto {
     FERMATO,
 }
 
-data class RispostaDelGesto(val esito: EsitoDelGesto, val perche: String? = null, val schermo: SchermoLetto? = null, val foto: File? = null)
+data class RispostaDelGesto(val esito: EsitoDelGesto, val perche: String? = null, val schermo: SchermoLetto? = null, val foto: Foto? = null)
 
 /** Un compito in corso: è l'unica strada per leggere e toccare un'altra app. */
 interface AppInMano {
