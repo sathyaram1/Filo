@@ -783,9 +783,11 @@ async function wifi(q, aiuti) {
     const f = fallito(s.candidati ? 'ambiguo' : letto.parziale ? 'elenco-parziale' : 'nessuna-rete', { ...q, nomi: tutte });
     return { ...f, ...candidatiDi(s, elenco, nuove), chiesto: q.nome || '' };
   }
+  // Il segno resta su ogni esito, anche andato male: chi lo rilegge sa che il nome è di una rete mai usata.
+  const segno = rete.nuova ? { nuova: true } : {};
   if (q.rinomina != null) {
     await segnaNome(rete.nome, q.rinomina);
-    return { ok: true, cosa: 'wifi', rete: rete.nome, rinominato: q.rinomina, prima: rete.mostrato || rete.nome };
+    return { ok: true, cosa: 'wifi', rete: rete.nome, rinominato: q.rinomina, prima: rete.mostrato || rete.nome, ...segno };
   }
   if (q.dimentica) {
     const r = await computer().wifiDimentica({ rete: rete.nome, uuid: rete.id });
