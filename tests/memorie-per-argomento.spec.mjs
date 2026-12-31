@@ -60,13 +60,8 @@ const turno = (app, chatId, userMessage) => app.evaluate(
   (_e, a) => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: a.userMessage, threadHistory: [], chatId: a.chatId }),
   { chatId, userMessage },
 );
-// Il sì nel riquadro col testo esatto, per ogni memoria che il turno ha lasciato da confermare: la strada della chat.
-const confermaLeMemorie = (app, risposta, chatId) => app.evaluate(async (_e, { azioni, chatId: chat }) => {
-  for (const a of azioni) await globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.FILO_CONFIRM_ACTION, action: a, chatId: chat }, { url: 'filo://newtab/' });
-  return azioni.length;
-}, { azioni: ((risposta && risposta.actions) || []).filter((a) => a && a._confirm && a.type === 'SALVA_LEZIONE'), chatId });
 
-test('memoria per argomento confermata in chat: gruppo nel quaderno, testo modificabile, indice nel messaggio seguente e memoria(leggi)',async ({ app, shell, openTab }) => {
+test('memoria per argomento scritta in chat: gruppo nel quaderno, testo modificabile, indice nel messaggio seguente e memoria(leggi)',async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await configura(app);
