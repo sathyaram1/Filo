@@ -140,6 +140,9 @@
           this.unisci(p, this.doppie('"'), '"');
         } else if (ch === '$' || ch === '`') this.espansione(p, false);
         else {
+          // zsh: una graffa che chiude senza la sua che apre finisce la parola, e a volte il comando.
+          graffe += (ch === '{') - (ch === '}');
+          if (this.zsh && graffe < 0) no();
           testo(ch, false, ch);
           this.i += 1;
         }
