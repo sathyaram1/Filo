@@ -16,13 +16,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import red.filo.app.comune.servizi
-
-private const val PROVA = "red.filo.prova"
 
 /** Le altre app vere: accendi, leggi, scrivi, conferma, ferma, su quella di `android/prova`. Il dito è quello di `input tap`. */
 @RunWith(AndroidJUnit4::class)
