@@ -53,7 +53,8 @@ test('`scegli` chiede al server se la minor è dovuta, e la corsa della minor no
 
 test('la minor esce anche senza codice nuovo, e il numero lo chiede lo script di questa corsa', () => {
   const r = job('release');
-  const check = r.slice(r.indexOf('id: check'), r.indexOf('- name: Install dipendenze'));
+  const cancello = job('cancello');
+  const check = cancello.slice(cancello.indexOf('id: check'), cancello.indexOf('- name: Install dipendenze'));
   const forza = check.indexOf('needs.scegli.outputs.stabile }}" = "true"');
   assert.ok(forza > 0, 'il controllo «c’è qualcosa di nuovo» lascia passare la minor');
   assert.ok(forza > check.indexOf('"$QUI" != "$PROVATO"'), 'mai prima del controllo sul commit provato');
