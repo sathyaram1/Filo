@@ -94,7 +94,7 @@ private fun InCasaMia(d: Descrizione) {
     val contesto = LocalContext.current
     val quattro = remember { listOf("Telefono", "Messaggi", "Fotocamera", "Internet").map { appFinta(it) } }
     val casa = remember {
-        val area = object : Area { override val nome = "riquadro"; override fun riquadro(servizi: Servizi) = DaGuardare(Miei[quale]) }
+        val area = object : Area { override val nome = "riquadro"; override fun riquadro(servizi: Servizi) = DaGuardare(d) }
         StatoDellaCasa(ServiziFinti(contesto, listOf(area), app = AppFinte(quattro)))
     }
     FotoDelTelefono { scuro -> AmbienteFilo(casa.servizi.bozza, sfondo = null) { DisegnoCasa(casa, VistaDellaCasa(quattro, null), scuro) } }
