@@ -1207,7 +1207,8 @@ function raccoltaConsegne() {
           const tipo = consegnaRapporto(b.input.command);
           if (!tipo) continue;
           if (b.id) attese.set(String(b.id), { tipo, ms });
-          if (!(ultima[tipo] >= ms)) ultima[tipo] = ms;
+          const chiave = tipo === 'veglia' ? 'rilascio' : tipo;
+          if (!(ultima[chiave] >= ms)) ultima[chiave] = ms;
         }
       } else if (e.type === 'user') {
         for (const b of blocchi) {
