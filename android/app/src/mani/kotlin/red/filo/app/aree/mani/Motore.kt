@@ -510,7 +510,7 @@ class Motore internal constructor(
                     Risposta(Esito.FATTO)
                 }
             }
-            if (chiesto.esito != Esito.FATTO) return chiesto.also { if (it.esito == Esito.RIFIUTATO) segna(sua?.let(portiere::nome), "Non fatto: scrivere in ${voluti.size} campi", it) }
+            if (chiesto.esito != Esito.FATTO) return chiesto.also { if (it.esito == Esito.RIFIUTATO) segna(sua?.let(portiere::nome), "Non fatto: scritto in ${if (voluti.size == 1) "un campo" else "${voluti.size} campi"}", it) }
             // Chi manda l'altra parte ha già avuto il suo sì.
             val senza = sul.copy(presi = emptyList())
             for ((e, testo) in campi) gesto(e, Gesto.Scrivi(testo), senza).let { if (it.esito != Esito.FATTO) return it }
