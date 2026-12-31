@@ -163,7 +163,9 @@ test('le prove chiudono i servizi in modalità test o su richiesta del pilota, i
   assert.equal(S.serviziChiusiRichiesti({ FILO_SERVIZI_CHIUSI: '1' }), true);
   // #2067: verifica-linux apre il pacchetto vero senza NODE_ENV=test, e ogni corsa creava un utente anonimo vero.
   assert.equal(S.serviziChiusiRichiesti({ GITHUB_ACTIONS: 'true', CI: 'true' }), true);
-  for (const env of [{}, { NODE_ENV: 'production' }, { FILO_SERVIZI_CHIUSI: '0' }, { FILO_SERVIZI_CHIUSI: '' },
+  // #4444: `npm start` di una routine, senza nient'altro, prenderebbe un posto vero.
+  assert.equal(S.serviziChiusiRichiesti({ CLAUDE_CODE_REMOTE: 'true' }), true);
+  for (const env of [{}, { CLAUDE_CODE_REMOTE: 'false' }, { NODE_ENV: 'production' }, { FILO_SERVIZI_CHIUSI: '0' }, { FILO_SERVIZI_CHIUSI: '' },
     { GITHUB_ACTIONS: 'false' }, { CI: 'true' }, null]) {
     assert.equal(S.serviziChiusiRichiesti(env), false, JSON.stringify(env));
   }
