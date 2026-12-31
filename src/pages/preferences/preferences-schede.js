@@ -100,6 +100,7 @@
       for (const o of $('ctrlTabModo').options) o.textContent = scritte[o.value] || o.value;
     }
     $('ctrlTabModo').addEventListener('change', persist);
+    $('scriviNellaFila').addEventListener('change', persist);
     salvaERiscrivi(['tabPreviewRitardo', 'ctrlTabElenco']);
     $('autoArchiveEnabled').addEventListener('change', persist);
     $('autoArchiveOnClose').addEventListener('change', persist);
