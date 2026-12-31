@@ -145,4 +145,11 @@ async function classe(quale, riaccendi) {
   return { ok: true };
 }
 
-module.exports = { home, pagina, chiudi, rimetti, apri, proposta, congeda, classe };
+// Una carta della home tolta dalla chat: quello che farebbe la sua ×. `false`: non si toglie (il giro è in corso).
+async function togliCarta(c) {
+  if (c.k === 'avviso') return (await chiudi(c.id)).ok;
+  if (c.k === 'zitta') return (await classe(c.classe, false)).ok;
+  return c.k === 'giro' && !c.inCorso ? (await congeda()).ok : false;
+}
+
+module.exports = { togliCarta, home, pagina, chiudi, rimetti, apri, proposta, congeda, classe };
