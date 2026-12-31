@@ -417,19 +417,23 @@ async function schedaDelNumero(numero, sender, schedeViste) {
 }
 
 // #519 — il parlato di un audio o un video: file diretto, pagina che lo contiene, o scheda aperta (per numero o indirizzo).
-// L'indirizzo di un media: quello scritto, o quello della scheda col numero del turno. → { url } o { esito } col perché.
+// L'indirizzo di un media: quello scritto, o quello della scheda col numero del turno. → { url, schede } o { esito } col
+// perché. `schede`: quelle in cui cercarlo, nessuna se l'utente ha spento la loro lettura (#534).
 async function indirizzoDelMedia(action, sender, schedeViste) {
   let url = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   const numero = Number(action.scheda ?? action.tab ?? 0);
+  const leggibili = await Schede.abilitata();
   if (!String(url || '').trim() && Number.isInteger(numero) && numero > 0) {
+    const no = (frase) => ({ esito: { executed: false, kept: true, output: { errore: 'scheda', frase } } });
     const t = await schedaDelNumero(numero, sender, schedeViste);
-    if (!t) return { esito: { executed: false, kept: true, output: { errore: 'scheda', frase: `Nell'elenco delle schede non c'è la numero ${numero}.` } } };
+    if (!t) return no(`Nell'elenco delle schede non c'è la numero ${numero}.`);
+    if (!leggibili) return no(`Non sono entrato nella scheda: ${Schede.SPENTA}.`);
     url = t.url || '';
   }
   const file = globalThis.SN_URL_NAV.fileDiQuestoComputer(url);
   if (file) url = file;
   else if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = PageRead.normalizzaUrl(url).url || url;
-  return { url };
+  return { url, schede: leggibili ? schedeLeggibili(sender) : [] };
 }
 
 async function azioneTrascriviMedia(action, { sender, schedeViste, assistente, segnale = null, avanzamento = null }) {
