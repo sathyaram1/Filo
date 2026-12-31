@@ -54,8 +54,12 @@ async function apri() {
   };
 }
 
-test('aprire una pagina in Filo non fa partire gli sfondi che la sua CSP vieta', async ({ openTab }) => {
+test('aprire una pagina in Filo non fa partire gli sfondi che la sua CSP vieta', async ({ app, openTab }) => {
   test.setTimeout(180000);
+  await app.evaluate(() => {
+    globalThis.__filoAdblock.setDomainsForTest(['blocked.test']);
+    globalThis.__filoAdblock.configureFromSettings({ security: { adblock: { enabled: true } } });
+  });
   const s = await apri();
   try {
     for (const dove of ['', '&riquadro']) {
