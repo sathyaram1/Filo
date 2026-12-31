@@ -476,6 +476,10 @@ test('(12) la chiave nuova si è persa per strada: la domanda dopo ne chiede un�
   expect(seen.reissues).toBe(1);
 });
 
+test.describe('avvio dopo la pausa', () => {
+let apriIdentita = () => {};
+// Prima che l'app parta: l'avvio aspetta l'identità, e intanto la prova mette in casa la chiave di prima.
+test.beforeEach(() => { attesaIdentita = new Promise((r) => { apriIdentita = r; }); });
 test('(13) all’avvio dopo la pausa Filo richiede il posto da solo, prima della prima domanda', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await prepara(app);
