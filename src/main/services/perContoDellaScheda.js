@@ -273,6 +273,7 @@ async function perContoDellaScheda(sender, url, opzioni = {}) {
 async function perConto(contesto, url, {
   credenziali = 'omit', accetta = '', signal, maxRedirect = 5, redirectAmmesso, conReferer = false, politiche = [],
   lanSeGiaDiPartenza = false, lanSeLaPaginaCiSta = false, cookieSoloSu = '', cookieStessoSito = false,
+  refererDelClic = null,
 } = {}) {
   const c = contesto || {};
   const ses = c.ses;
