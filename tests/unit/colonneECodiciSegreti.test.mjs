@@ -98,6 +98,10 @@ test('una riga vuota, un titolo o una nota fra le righe non fanno uscire le pass
   via('utente,password\nmario,sunflower\n## Ufficio\nluca,bluebird\nanna,tulipano', ['sunflower', 'bluebird', 'tulipano']);
   via('utente;password\nmario;hunter22\n\nCasa\nTitolo due\nluca;Gatto!77', ['hunter22', 'Gatto!77']);
   via('| Utente | Password |\n|---|---|\n| mario | hunter22 |\n\nCasa\n| luca | canebianco |', ['hunter22', 'canebianco']);
+  via('utente;password\nmario;hunter22\n\nluca;tulipano;vecchia\nanna;Gatto!77\npaolo;Mela!99', ['hunter22', 'tulipano', 'Gatto!77', 'Mela!99']);
+  via('sito,utente,password\na.it,mario,sunflower\n## Ufficio\nb.it,luca,tulipano,vecchia\nc.it,anna,Gatto!77', ['sunflower', 'tulipano', 'Gatto!77']);
+  via('utente;password\nmario;hunter22\n\nRossi; Luca;tulipano\nanna;Gatto!77', ['tulipano', 'Gatto!77']);
+  via('| Utente | Password |\n|---|---|\n| mario | sunflower |\n\n| luca | tulipano | vecchia |\n| Mela!99 |\n| anna | Gatto!77 |', ['tulipano', 'Mela!99', 'Gatto!77']);
   via('utente;password\nmario;hunter22\nLa password è:\nGatto2024\nluca;Mela!99', ['Gatto2024', 'Mela!99']);
 });
 
