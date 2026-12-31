@@ -919,7 +919,7 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
         wc._filoInGiudizio.aspetta(() => ses._filoRichiesta(wc, permission, callback, details), () => callback(false));
         return;
       }
-      if (SOLO_COL_GESTO.has(permission) && attivazioneDiFilo(wc)) { callback(false); return; }
+      if (gestoCheNonVale(wc, permission)) { callback(false); return; }
       if (typeof prima === 'function' && prima(wc, permission, callback, details)) return;
       const chi = origineDi(wc, details && details.requestingUrl);
       if (chi.filo) { callback(true); return; }
