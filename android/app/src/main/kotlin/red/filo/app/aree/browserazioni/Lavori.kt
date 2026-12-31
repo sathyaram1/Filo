@@ -34,7 +34,7 @@ internal class Lavori(servizi: Servizi, attrezzi: Attrezzi, private val nella: N
         null
     }
 
-    override suspend fun finito(compito: Compito, come: Finito) { servizi.impostazioni.scrivi(BrowserAzioni.IN_CORSO, "") }
+    override suspend fun finito(compito: Compito, come: Finito) = seSiChiude.finito()
 
     /** Chi esce da Filo lo ritrova al lavoro per un po', e una notifica lo dice finché dura. */
     override suspend fun accanto(compito: Compito) {
