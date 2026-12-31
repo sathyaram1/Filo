@@ -21,10 +21,7 @@ function buildSource() {
     var toString = ({ toString() {
       try {
         var o = R(oGetW, originali, [this]); if (typeof o === 'string') return o;
-        if (!o && typeof this === 'function') {
-          try { var casa = protoDi(this); if (typeof casa === 'function' && casa !== FP && casa.toString !== toString) return R(casa.toString, this, []); } catch (e) {}
-        }
-        return R(prev, o || this, arguments);
+        return (!o && typeof this === 'function' && altrove(this, FP)) || R(prev, o || this, arguments);
       } catch (e) { throw pulisci(e); }
     } }).toString;
     R(oSetW, originali, [toString, prev]);
