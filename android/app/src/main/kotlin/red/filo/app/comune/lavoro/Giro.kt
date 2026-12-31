@@ -261,7 +261,7 @@ internal abstract class Giro(
     /** Ciò che il modello deve sapere prima di cominciare, oltre alla richiesta. */
     protected open fun premessa(): String? = null
 
-    suspend fun lavora() {
+    open suspend fun lavora() {
         provenienza.haDetto(incarico.parole)
         senti(incarico.compito, incarico.puliti)
         parti()
