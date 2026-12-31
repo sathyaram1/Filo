@@ -1008,6 +1008,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
       // spazio finito): niente silenzio.
       rec.state = state === 'cancelled' ? 'cancelled' : 'interrupted';
       if (rec.state === 'interrupted' && ripiegaSullaPagina(rec)) return;
+      if (rec.state === 'interrupted' && !rec.receivedBytes) rec.nota = rifiuto();
       persist();
       broadcast('error', rec);
       contaFine(rec);
