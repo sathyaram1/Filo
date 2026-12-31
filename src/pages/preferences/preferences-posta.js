@@ -206,13 +206,7 @@
   window.SN_PREF_POSTA = {
     init(deps) { ({ $, MSG, cifre, flashSaved, persist, salvaERiscrivi, limitiDelCampo } = deps); },
     carica,
-    valoreDelCampo(k) {
-      switch (k) {
-        case 'posta.sottofondo': return $('postaSottofondo').checked;
-        case 'posta.parallelo': return parallelo($('postaParallelo').value);
-        default: return undefined;
-      }
-    },
+    valoreDelCampo,
     valoreSalvato,
     riempi(settings, vuole) {
       if (vuole('posta.sottofondo')) { $('postaSottofondo').checked = valoreSalvato(settings, 'posta.sottofondo'); disegna(); }
