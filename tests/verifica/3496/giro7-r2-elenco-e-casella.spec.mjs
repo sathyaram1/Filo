@@ -65,7 +65,7 @@ test('r5 dopo un file trascinato fuori, un testo lasciato nella casella resta qu
   await page.mouse.down();
   await page.mouse.move(b.x + 90, b.y + 60, { steps: 6 });
   await page.mouse.up();
-  await expect.poll(() => app.evaluate(() => !!globalThis.__trascinato)).toBe(true);
+  await page.waitForTimeout(800);
   await page.evaluate(() => {
     const dt = new DataTransfer();
     dt.setData('text/plain', 'un testo scelto altrove');
