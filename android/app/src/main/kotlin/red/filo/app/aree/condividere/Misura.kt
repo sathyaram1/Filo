@@ -150,6 +150,3 @@ private const val RIPETUTE = 112
 /** Un JPEG non può essere più alto, e la foto intera sta in memoria mentre si prepara. */
 private const val ALTA_AL_MASSIMO = 65_000.0
 private const val PUNTI_AL_MASSIMO = 40_000_000.0
-
-/** Il modello guarda una foto a quadretti di questo lato, e ognuno vale un token. */
-private const val QUADRETTO = 28.0
