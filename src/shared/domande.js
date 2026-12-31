@@ -869,6 +869,12 @@
       if (Array.isArray(domanda.opzioni)) {
         out.opzioni = domanda.opzioni.map((o) => (isOggetto(o) ? Object.assign({}, o, { testo: v(o.testo), pro: v(o.pro), contro: v(o.contro) }) : o));
       }
+      // Il testo di partenza si mostra accanto all'opzione (testiPerChiLavora): il confronto vale solo se si vede tutto.
+      if (isOggetto(domanda.perIlLavoro) && Array.isArray(domanda.perIlLavoro.opzioni)) {
+        out.perIlLavoro = Object.assign({}, domanda.perIlLavoro, {
+          opzioni: domanda.perIlLavoro.opzioni.map((o) => (isOggetto(o) ? Object.assign({}, o, { testo: v(o.testo) }) : o)),
+        });
+      }
       if (Array.isArray(domanda.passi)) out.passi = domanda.passi.map((p) => (isOggetto(p) ? Object.assign({}, p, { testo: v(p.testo) }) : p));
       if (isOggetto(domanda.consiglio)) out.consiglio = Object.assign({}, domanda.consiglio, { perche: v(domanda.consiglio.perche) });
     }
