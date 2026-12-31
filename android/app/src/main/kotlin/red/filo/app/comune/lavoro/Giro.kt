@@ -286,7 +286,7 @@ internal abstract class Giro(
                     dopoUnaFermata()
                 }
                 cambiata = cambiata || esito.lettura != null
-                storia += Messaggio.EsitoDiAzione(chiesta.id, listOfNotNull(esito.testo, esito.lettura).joinToString("\n"), esito.riuscito)
+                storia += Messaggio.EsitoDiAzione(chiesta.id, listOfNotNull(esito.testo, esito.lettura).joinToString("\n"), esito.riuscito, esito.foto)
             }
         }
     }
