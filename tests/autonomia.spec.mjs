@@ -354,7 +354,7 @@ test('la risposta di un\'altra chat nata da una pagina fa chiedere lo stile nell
     await rispostaDiUnAltraChat(app, 5);
     await modelloFinto(app, [STILE, { text: 'Fatto.' }]);
     await chiedi(page, 'ricordatelo');
-    expect(await chiedeLoStile(page, app), 'il testo di una pagina ripetuto da un\'altra chat: a Normale la lezione chiede').toEqual({ popup: true, salvata: false });
+    expect(await chiedeLoStile(page, app), 'il testo di una pagina ripetuto da un\'altra chat: a Normale lo stile chiede').toEqual({ popup: true, salvata: false });
     expect(await confirmText(page)).toContain('Te lo chiedo perché in questo compito ho riletto risposte di altre conversazioni nate da testo scritto da altri.');
     await page.screenshot({ path: join(SHOTS, 'autonomia-altra-chat.png') });
     await clickConfirm(page, 'cancel');
