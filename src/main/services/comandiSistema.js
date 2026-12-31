@@ -574,7 +574,7 @@ end if
 set s to get volume settings
 set m to 0
 if output muted of s then set m to 1
-return "FILO:prima=" & prima & linefeed & "FILO:volume=" & (output volume of s) & linefeed & "FILO:muto=" & m
+return "FILO:prima=" & prima & linefeed & "FILO:muto-prima=" & mutoPrima & linefeed & "FILO:volume=" & (output volume of s) & linefeed & "FILO:muto=" & m
 FINE_APPLESCRIPT
 `,
     radio: SH_INIZIO + String.raw`A="$FILO_SIS_ACCESO"
