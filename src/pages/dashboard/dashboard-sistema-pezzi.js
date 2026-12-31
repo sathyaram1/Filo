@@ -222,7 +222,6 @@
     }
     if (a.modalita) return `Rimetti ${global.SN_BATTERIA.nomeModalita(a.modalita).toLowerCase()}`;
     if (a.luminosita != null) return `Rimetti la luminosità al ${a.luminosita}%`;
-    if (a.muto != null) return a.muto ? 'Rimetti muto' : 'Togli il muto';
     if (a.dimentica) return 'Dimentica il dispositivo';
     if (a.collega != null) return a.collega ? 'Ricollega' : 'Scollega';
     return a.acceso != null ? `${a.acceso ? 'Riaccendi' : 'Rispegni'} ${a.cosa === 'wifi' ? 'il Wi-Fi' : 'il Bluetooth'}` : 'Annulla';
