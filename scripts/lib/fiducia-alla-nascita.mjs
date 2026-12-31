@@ -39,12 +39,16 @@ export async function leggiNascita(id, idToken, { fetchImpl, base = FIRESTORE_BA
   if (serverVeroInProva({ fetchImpl, url })) return null;
   const f = fetchImpl || fetch;
   const fine = ora() + attesaMs;
+  let soloNumero = null;
   for (;;) {
     try {
       const res = await f(url, { headers: { Authorization: `Bearer ${idToken}` } });
       if (res.ok) {
-        const n = nascitaDaCampi(((await res.json()) || {}).fields);
-        if (n) return n;
+        const { fields } = (await res.json()) || {};
+        const numero = numeroDaCampi(fields);
+        const n = nascitaDaCampi(fields);
+        if (n) return { ...n, ...numero };
+        if (numero.seq) soloNumero = { fiducia: '', radici: [], ...numero };
       } else if (res.status < 500 && res.status !== 429) {
         return null;
       }
