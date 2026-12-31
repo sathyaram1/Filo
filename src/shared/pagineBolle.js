@@ -98,6 +98,8 @@
     return {
       fonti: tenute.slice(0, MAX_FONTI), richiesta: coda(richiesta), parole: coda(parole == null ? richiesta : parole),
       contesto: contestoDelTurno(contesto),
+      // I collegamenti del codice che il turno aveva già visto: dopo il disco `contesto` non lo sa più dire.
+      indirizzi: (Array.isArray(indirizzi) ? indirizzi : []).filter((u) => typeof u === 'string' && u).slice(0, MAX_INDIRIZZI),
       ...(compito ? { compito: { perimetro: uscite(compito.perimetro), sempre: uscite(compito.sempre), dalMessaggio: uscite(compito.dalMessaggio) } } : {}),
     };
   }
