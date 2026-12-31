@@ -262,8 +262,8 @@ test('il bottone di un archivio trovato in chat lo apre in Filo', async ({ app }
   const dir = join(await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR), 'Pratiche');
   const zip = await archivio(join(dir, 'pratica_2231.zip'), PRATICA);
   await modelloFinto(app, [
-    { toolCalls: [{ id: 'd1', name: 'CERCA_DOCUMENTI', arguments: JSON.stringify({ cosa: 'pratica_2231' }) }] },
-    { text: 'È pratica_2231.zip, nei Download.' },
+    { text: 'È pratica_2231.zip, nei Download.', toolCalls: [{ id: 'd1', name: 'APRI_FILE', arguments: JSON.stringify({ percorso: zip }) }] },
+    { text: '' },
   ]);
   const chat = await home(app);
   await chiedi(chat, 'dov\'è la pratica_2231?');
