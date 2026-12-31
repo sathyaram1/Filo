@@ -241,7 +241,7 @@ async function eseguiAzioneFilo(action, {
     ConsiglioAutonomia.risposta(pendingConfirmKey(sender, action), 'approvata').catch(() => {});
     if (fuoriCompito && P.allarga(compitoVivo, vp.famiglia).ok) Perimetro.salva(compitoVivo);
   }
-  if (!soloConferma && !confirmed) {
+  if (!confirmed) {
     if (!daChiedere) contaSe('confermaDecisa', type, contati, 'automatica');
     // Il pannello chiede lui: la risposta della persona arriva da lì (dashboard-attivita-schede.js, `chiediSecondoRegola`).
     else if (hasBespokeConfirm) contaSe('confermaChiesta', `pannello:${type}`, type, contati);
