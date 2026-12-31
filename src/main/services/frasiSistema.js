@@ -271,7 +271,7 @@ function perModello(o) {
     if (suoni) return suoni;
     const prima = Audio.primaEra(o, al);
     const limite = o.limitato ? ' Il numero chiesto era fuori da 0-100: si è fermato al limite, dillo all\'utente.' : '';
-    return `Volume del computer ora ${al(o.volume)}${o.muto ? ', in muto' : ''}${prima}.${limite}`;
+    return `Volume del computer ${o.gia ? 'già' : 'ora'} ${al(o.volume)}${o.muto ? ', in muto' : ''}${prima}.${limite}`;
   }
   const radio = o.cosa === 'wifi' ? 'Wi-Fi' : 'Bluetooth';
   if (Array.isArray(o.nuovi)) {
