@@ -45,7 +45,7 @@ function voci(params, wc, conSchede, spento = false) {
   }
   if (params.mediaType === 'image') {
     out.push({ label: t('menu_copy_image', 'Copia immagine'), action: 'immagine-copia' });
-    if (urlImmagine) out.push({ label: t('menu_copy_image_link', 'Copia URL immagine'), action: 'immagine-url' });
+    if (urlImmagine) out.push({ label: t('menu_copy_image_link', 'Copia l\'indirizzo dell\'immagine'), action: 'immagine-url' });
   }
   if (out.length) out.push({ type: 'separator' });
   const h = wc.navigationHistory;
