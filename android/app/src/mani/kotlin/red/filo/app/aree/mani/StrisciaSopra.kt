@@ -35,9 +35,9 @@ import red.filo.app.AttivitaPrincipale
 import red.filo.app.comune.componenti.Icone
 import red.filo.app.comune.contratti.Icona
 
-/** La [Striscia] sopra le altre app. Vede anche quando il dito tocca altrove, e lì Filo lascia il posto. */
+/** La [Striscia] sopra le altre app. Vede anche quando il dito tocca altrove, e lì Filo lascia il posto. [suo]: il tocco è di Filo. */
 @RequiresApi(34)
-internal class StrisciaSopra(private val servizio: AccessibilityService) : Insegna, Comandi {
+internal class StrisciaSopra(private val servizio: AccessibilityService, private val suo: (MotionEvent) -> Boolean) : Insegna, Comandi {
     var motore: Motore? = null
     private val finestre = servizio.getSystemService(WindowManager::class.java)
     private val principale = Handler(Looper.getMainLooper())
