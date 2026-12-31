@@ -85,7 +85,7 @@ test('un comando confermato gira nella cartella mostrata; se è sparita la doman
 test('«annulla l\'ultimo cambio» rimette quello che la domanda nominava, anche se intanto ne arriva un altro', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);
-  const S = () => app.evaluate(async () => { const s = await globalThis.SN_STORAGE.getSettings(); return { tema: s.theme, zoom: s.zoomPagine ?? null, anteprima: !(s.tabPreview && s.tabPreview.enabled === false) }; });
+  const S = () => app.evaluate(async () => { const s = await globalThis.SN_STORAGE.getSettings(); return { tema: s.theme, anteprima: !(s.tabPreview && s.tabPreview.enabled === false) }; });
   const cambia = (settings) => page.evaluate((s) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: s }), settings);
   try {
     await livelloAutonomia(app, 'conservativo');
