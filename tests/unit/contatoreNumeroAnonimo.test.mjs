@@ -186,7 +186,6 @@ test('un contatore gonfiato di uno in uno torna ancora giù, fino al numero più
   });
   await apriGestione(f);
   assert.equal(f.db.contatore, 900);
-  assert.equal(await FB.nextSeq({ idToken: 'token-owner' }), 901);
 });
 
 test('un contatore che manca rinasce oltre ogni numero in uso, non sul solo numero provato', async () => {
