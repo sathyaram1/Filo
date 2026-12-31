@@ -134,7 +134,7 @@
   const nuovoLavoro = (cmd) => ({ passi: LAVORO_MAX + 10 * String(cmd).length, letti: new Map() });
 
   function cosaApre(comando, c, lavoro) {
-    const args = argomenti(comando.replace(RIMANDI, ' '), c).map((a) => (a.ignoto ? { ...a, testo: '$ignoto' } : a));
+    const args = argomenti(senzaRimandi(comando), c).map((a) => (a.ignoto ? { ...a, testo: '$ignoto' } : a));
     const testi = args.map((a) => a.testo);
     const i = doveComincia(testi);
     const prog = programma(testi[i]);
