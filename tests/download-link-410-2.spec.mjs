@@ -99,9 +99,10 @@ test('«Salva file» prende il nome dato dalla pagina e dice da dove si arriva q
         <p><a id="altrove" href="/via/listino.pdf">listino</a></p><p><a id="muto" rel="noreferrer" href="/get/muto.pdf">muto</a></p>`);
       return;
     }
-    viste[req.url] = req.headers.referer || '';
+    const da = req.headers.referer || '';
+    (viste[req.url] ||= new Set()).add(da);
     if (u.pathname.startsWith('/via/')) { res.writeHead(302, { Location: `${deposito}/get/listino.pdf` }); res.end(); return; }
-    if (u.search && !viste[req.url].endsWith('/p')) { res.writeHead(403, { 'Content-Type': 'text/plain' }); res.end('no'); return; }
+    if (!da) { res.writeHead(403, { 'Content-Type': 'text/plain' }); res.end('no'); return; }
     res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': FILE.length });
     res.end(FILE);
   });
