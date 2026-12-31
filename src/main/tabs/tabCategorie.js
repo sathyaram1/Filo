@@ -78,7 +78,7 @@ const metodi = {
   // un sito, salto senza clic): l'indirizzo scritto o il link cliccato dall'utente si vede e si giudica dopo.
   _catRinvioDaCoprire(tab, wc, url, event) {
     const nav = wc._catNav;
-    const delSito = (tab._catDaSito && !tab._userInputAt) || !!(nav && nav.delSito);
+    const delSito = this._catDecideIlSito(tab, wc) || !!(nav && nav.delSito);
     if (!delSito || (nav && Categorie.stessoSito(nav.url, url))) return false;
     return this._catCopriPrima(tab, url, event);
   },
