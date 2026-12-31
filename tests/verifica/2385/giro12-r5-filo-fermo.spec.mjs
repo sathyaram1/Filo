@@ -4,7 +4,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina } from '../../helpers/chatFinta.mjs';
 import { pagina, giri, aperte, nellaPagina, visibile, clic, scrivi } from '../../helpers/pagineBolle.mjs';
 
-test('r3 Filo fermo qualche secondo non chiude una pagina sana', async ({ app }) => {
+test('r5 Filo fermo qualche secondo non chiude una pagina sana', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
   try {
