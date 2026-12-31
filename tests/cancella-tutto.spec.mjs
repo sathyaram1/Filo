@@ -183,6 +183,7 @@ test('con «conferma» Filo si riapre come appena installato: niente memoria, ch
     await chiudiApp(metro);
     metro = null;
     expect(contengono(userData, 'ZQX')).toEqual([]);
+    expect(contengono(APPOGGIO, 'ZQX'), 'le copie dei file aperti da un archivio').toEqual([]);
     expect(existsSync(join(userData, 'cancella-tutto.json'))).toBe(false);
     expect(readdirSync(userData).some((n) => n.startsWith('identity.bin'))).toBe(true);
     await nienteInVista(app, shell);
