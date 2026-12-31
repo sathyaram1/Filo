@@ -252,6 +252,21 @@ test('i numeri dell\'elenco: tutte le voci partite, e a parte quelle ancora da c
   assert.deepEqual(await Disco.runIncognito(() => M.numeri()), { tutti: [], aperti: [] });
 });
 
+test('#4489 il numero che il server dà dopo l’invio arriva nell’elenco, e poi non si richiede più', async () => {
+  await M.svuota();
+  await M.registra({ id: 'sub-o', testo: 'dell’owner' });
+  await M.inviata('sub-o', { feedbackId: 'fbO', num: '' });
+  await M.registra({ id: 'fbN', feedbackId: 'fbN', testo: 'col numero', stato: 'inviata', num: '12' });
+  const chiesti = [];
+  const leggi = async (ids) => { chiesti.push(ids); return [{ _id: 'fbO', num: '4490' }]; };
+  await M.completaNumeri(leggi);
+  await M.completaNumeri(leggi);
+  assert.deepEqual(chiesti, [['fbO']]);
+  const v = (await M.elenco()).find((x) => x.id === 'sub-o');
+  assert.equal(v.num, '4490');
+  assert.equal(v.stato, 'inviata');
+});
+
 test('chi aveva già segnalato lo sa il registro dei numeri', async () => {
   globalThis.SN_FEEDBACK_MINE = { leggi: async () => ({ ids: [], ereditaFinoA: 0 }) };
   assert.equal(await M.haPrecedenti(), false);
