@@ -73,7 +73,7 @@ object UsaLeApp : Area {
         return listOf(
             VoceDiPagina(
                 Posto.COSA_VEDE_FILO, guide.titolo,
-                "Chiedilo dalla barra, come «scrivi ad Anna su Telegram che faccio tardi»: Filo apre l'app, legge e tocca, e lo fermi toccando lo schermo. Ciò che legge va ad Anthropic. Password, codici e carte no, e banche e salute non le apre. " +
+                "Chiedilo dalla barra, come «scrivi ad Anna su Telegram che faccio tardi»: Filo apre l'app, legge e tocca, e lo fermi toccando lo schermo. Ciò che legge va ad Anthropic. Password, codici e carte no. Le banche non le apre mai, le app di salute solo se lo decidi tu nella sua pagina. " +
                     "Prima di mandare, comprare, salvare o cancellare chiede sempre.",
                 guide.accese.map { if (it) "Acceso" else "Spento" },
                 sotto = combine(impostazioni.flusso(MODELLO), impostazioni.flusso(MISURE)) { modello, misure ->
