@@ -489,7 +489,9 @@ test('#2406 una scheda di Filo che suona è una riga col suo nome, e il suo curs
   await expect(r).toBeVisible();
   await r.locator('.dash-bt-piu').click();
   await expect(m.voce('Vai alla scheda').first()).toBeVisible();
-  await sito.close();
+  await app.evaluate(({ BrowserWindow }) => {
+    for (const w of BrowserWindow.getAllWindows()) for (const t of [...(w._filoTabs?.tabs || [])]) if (t.title === 'Lofi radio') w._filoTabs.closeTab(t.id);
+  });
   await m.voce('Vai alla scheda').first().click();
   await expect(appVol(page).locator('.dash-sis-errore:visible')).toHaveText(/Quella scheda non c'è più/);
   await page.mouse.move(400, 300);
