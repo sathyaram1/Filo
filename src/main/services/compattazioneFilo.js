@@ -311,25 +311,18 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
       if (!origine.length && !tuttoIlPezzo) tuttoIlPezzo = await eventiDeiMessaggi(pezzo.map((x) => FC().chiave(x)));
       if (svuotato()) break;
       const fonti = origine.length ? origine : tuttoIlPezzo;
-      const proponi = () => {
-        const p = {
-          id: id(), testo: m.testo, ts: new Date(ora).toISOString(), fonti: globalThis.SN_QUADERNO.unisci(fonti, lette), origine,
-          ...(m.argomento ? { argomento: m.argomento } : {}),
-        };
-        s.inAttesa.push(p);
-        inAttesa.push(p);
+      // La riga in chat sta al più recente dei messaggi che la dicono, o in fondo al pezzo (#1835.1).
+      const suoi = pezzo.filter((x) => m.fonti.includes(FC().chiave(x)));
+      const daDove = suoi.length ? suoi : pezzo;
+      const ultimo = daDove.reduce((a, b) => (Date.parse(b.ts) >= Date.parse(a.ts) ? b : a));
+      const p = {
+        id: id(), mossa: 'scrivi', testo: m.testo, ts: new Date(ora).toISOString(), fonti: globalThis.SN_QUADERNO.unisci(fonti, lette), origine,
+        chat: ultimo.chat, chats: [...new Set(daDove.map((x) => x.chat))], dopo: ultimo.ts,
+        ...(m.argomento ? { argomento: m.argomento } : {}),
       };
-      if (sospetto) { proponi(); continue; }
-      try {
-        // `annuncio`: dove la chat dice «Ho imparato» (#1835.1), al più recente dei messaggi che la dicono o in fondo al pezzo.
-        const suoi = pezzo.filter((x) => m.fonti.includes(FC().chiave(x)));
-        const ultimo = (suoi.length ? suoi : pezzo).reduce((a, b) => (Date.parse(b.ts) >= Date.parse(a.ts) ? b : a));
-        const annuncio = { chat: ultimo.chat, ts: ultimo.ts };
-        const dove = m.argomento ? { argomento: m.argomento } : {};
-        const w = await _dip.applicaMemoria(m.testo, { fonti, origine, daSola: true, annuncio, ...dove });
-        if (scritta(w)) scritte++;
-        else if (w && w.daConfermare && !svuotato()) proponi();
-      } catch (e) { console.warn('[Filo] memoria della compattazione non scritta:', e?.message || e); }
+      s.inAttesa.push(p);
+      inAttesa.push(p);
+      if (typeof _dip.esamina === 'function') inEsame.add(p.id);
     }
     // La parte dell'utente si rifotografa adesso: chi è e preferenze oltre il loro tetto si riordinano prima (§ Le memorie).
     if (typeof _dip.riordina === 'function') {
