@@ -65,6 +65,10 @@
 
   function aboutConsent(el) { return CONSENT_TEXT.test(textOf(el)); }
 
+  // Per premere «rifiuta» senza un nome che dica cos'è, «consenso» non basta: lo chiedono anche una firma, una chiamata
+  // registrata o una visita medica, e lì il rifiuto arriva a una persona e non si riprende (#2800.1).
+  const COOKIE_TEXT = /cookie|eväste/i;
+
   const LEVELS = 6;
   const SHAPE_TEXT_MAX = 400;
 
