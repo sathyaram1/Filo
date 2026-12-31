@@ -189,6 +189,7 @@ module.exports = function register(on, ctx) {
       cosa: msg.cosa,
       cartella: msg.cartella,
       origine,
+      pagina: () => require('../porteUscita').testoDellaPagina(sender),
       avanzamento: (fatti, totali) => {
         // Dall'Aiuto nello strato sopra il sito (#1509.3) l'avanzamento va a lui, non alla pagina.
         try { (sender.strato || sender.frame || wc).send('filo:broadcast', { type: MSG.AIUTO_DOCUMENTI_AVANZAMENTO, fatti, totali }); } catch (_) {}
