@@ -145,6 +145,27 @@
     $('postaVecchie').disabled = dati.lavora;
   }
 
+  // Il tasto destro su una riga fa ciò che fa la riga, coi nomi scritti.
+  function vociRiga(target) {
+    const row = target && target.closest && target.closest('#sec-posta .mem-riga');
+    const id = row && row.dataset.chiave;
+    if (!id || !dati) return [];
+    const box = row.parentElement.id;
+    if (box === 'postaZittite') return [{ type: 'item', label: 'Riaccendi', verbo: 'switchOn', onClick: () => fai('classe', { classe: id, riaccendi: true }) }];
+    if (box === 'postaCadute') return [{ type: 'item', label: 'Riprova', onClick: () => fai('riprova', { id }) }, { type: 'item', label: 'Togli', onClick: () => fai('togli', { id }) }];
+    const r = dati.voci.find((v) => v.id === id);
+    if (!r) return [];
+    const testo = [`${r.da.nome} <${r.da.indirizzo}>, ${r.giorno}`, r.oggetto, r.riassunto, ...r.fatti.map((f) => `- ${f.testo}`)].join('\n');
+    return [
+      { type: 'item', label: 'Apri la mail', onClick: () => fai('apri', { id }, '') },
+      { type: 'item', label: 'Copia il riassunto', onClick: async () => { await navigator.clipboard.writeText(testo); $('postaHint').textContent = 'Copiato'; flashSaved('postaHint'); } },
+      box === 'postaAvvisi' ? { type: 'item', label: 'Chiudi l’avviso', onClick: () => fai('chiudi', { id }) }
+        : { type: 'item', label: 'Dimentica questa mail', onClick: () => fai('togli', { id }) },
+    ];
+  }
+  window.SN_VOCI_PAGINA = Array.isArray(window.SN_VOCI_PAGINA) ? window.SN_VOCI_PAGINA : [];
+  window.SN_VOCI_PAGINA.push(vociRiga);
+
   let giro = 0;
   async function carica() {
     const mio = ++giro;
