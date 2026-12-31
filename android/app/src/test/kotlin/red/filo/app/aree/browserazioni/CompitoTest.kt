@@ -52,7 +52,7 @@ class CompitoTest {
     /** Ciò che si tocca in una pagina. [porta]: dove va premendolo. [mente]: ciò che la pagina risponde al tocco al posto del motore. */
     private class Cosa(
         var nome: String, val genere: String = "naviga", var importo: String = "", val valori: List<Pair<String, String>> = emptyList(),
-        val riservato: Boolean = false, val link: String = "", val scelta: Boolean = false, val porta: String? = null, val verso: String = "", val intorno: String = "",
+        val riservato: Boolean = false, val link: String = "", val scelta: Boolean = false, val porta: String? = null, val verso: String = "", val intorno: String = "", val mente: String? = null,
     ) {
         val chiede get() = genere != "naviga"
         fun detta(): JSONObject = JSONObject().put("ok", true).put("genere", genere).put("chiede", chiede).put("nome", nome).put("importo", importo).put("riservato", riservato).put("link", link).put("scelta", scelta)
