@@ -549,6 +549,7 @@
     const c = li ? trovaCompito(li.dataset.id) : null;
     const voci = [];
     if (c) {
+      if (c.fermo) voci.push({ testo: 'Sblocca', titolo: sbloccaTitolo(c), azione: () => sblocca(c) });
       if (c.tipo === 'fase' && c.feedbackId) voci.push({ testo: 'Apri il feedback', titolo: c.feedbackNum, azione: () => apriFeedback(c) });
       if (DELLA_DOMANDA.includes(c.tipo) && c.domandaId) voci.push({ testo: 'Apri la domanda', titolo: c.domandaId, azione: () => apriDomanda(c) });
       if (c.tipo === 'ricorrente' && c.ricorrenteId) voci.push({ testo: 'Apri il ricorrente', azione: () => apriRicorrente(c) });
