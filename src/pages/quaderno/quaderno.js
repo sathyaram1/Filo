@@ -287,7 +287,7 @@
   async function decidi(it, tieni) {
     const r = await send({ type: MSG.FILO_MEMORIA_PROPOSTA, id: it.id, tieni });
     const perche = r && r.rifiuto ? r.rifiuto : (it.mossa && it.mossa !== 'scrivi' ? 'quella riga non c\'è più' : 'somiglia a una riga che avevi tolto');
-    if (r && r.ok) esito(tieni ? (r.scritta ? (it.mossa === 'dimentica' ? 'Dimenticata.' : 'Salvata in memoria.') : `Non l'ho scritta: ${perche}.`) : 'Non la terrò.',tieni ? {} : { rimetti: () => rimettiCom({ proposta: it.id }) });
+    if (r && r.ok) esito(tieni ? (r.scritta ? (it.mossa === 'dimentica' ? 'Dimenticata.' : 'Salvata in memoria.') : `Non l'ho scritta: ${perche}.`) : 'Non la terrò.', tieni ? {} : { rimetti: () => rimettiCom({ proposta: it.id }) });
     else esito('Non ci sono riuscito: riprova.');
     await carica();
   }
