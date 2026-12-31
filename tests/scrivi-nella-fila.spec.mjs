@@ -86,10 +86,11 @@ test('una domanda va a Filo nella chat di una scheda nuova', async ({ app, shell
     await expect(campo(shell)).toHaveValue('quanto dura la garanzia');
     await expect(dove(shell)).toContainText('Chiedi a Filo');
     await batti(app, ['Enter']);
+    // Prima la scheda nuova: chiesta subito, `home` darebbe quella dell'avvio.
+    await expect.poll(async () => (await stato(app)).schede).toBe(3);
     const casa = await home(app);
     await expect(casa.getByText('Due anni.')).toBeVisible();
     expect(JSON.stringify(await chiamateAlModello(app))).toContain('quanto dura la garanzia');
-    expect((await stato(app)).schede).toBe(3);
   } finally { await ripristina(app); }
 });
 
