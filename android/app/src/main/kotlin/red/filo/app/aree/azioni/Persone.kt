@@ -15,6 +15,7 @@ import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Seguito
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.piuUsato
 import red.filo.app.comune.unaLetteraDiDifferenza
 
 internal data class Numero(val numero: String, val tipo: Int, val principale: Boolean) {
