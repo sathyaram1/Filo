@@ -2301,9 +2301,6 @@
     voceDocumento,
     isAttachmentUrl,
     attachmentFetchHeaders,
-    // La scritta di un collegamento che arriva da fuori: dice dove si va (#582).
-    linkLabel,
-    LINK_LABEL_MAX,
     formatNum,
     fallbackName,
     // L'API_KEY è la chiave web pubblica Firebase, già nel client: non è un segreto.
