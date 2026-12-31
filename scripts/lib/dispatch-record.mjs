@@ -354,7 +354,8 @@ export async function recordVerifier(id, testoScritto, domande = []) {
   next.verifierShaServer = (gemello && gemello.sha) || '';
   sealTransition(next, `verifier:${outcome}`);
   next.reply = reply;
-  if (outcome === 'pass') next.proveDelGiro = togliProveDi(base.num);
+  // Con una risposta dell'owner arrivata intanto un'altra verifica c'è, e le rilancia (#1577.1).
+  if (outcome === 'pass' && reply.rispostaArrivata !== true) next.proveDelGiro = togliProveDi(base.num);
   return next;
 }
 
