@@ -72,16 +72,4 @@ internal class Confini {
         return (valori + nomi).mapNotNull { cosa -> portato(cosa, qui)?.let { Portato(cosa, it) } }.distinct()
     }
 
-    private fun CharSequence.ha(parole: String) = contains(" ${normalizza(parole)} ")
-
-    companion object {
-        /** Ciò che Filo sapeva prima di cominciare: una pagina di prima, una notifica, un allegato. */
-        const val PRIMA = "ciò che avevo letto prima"
-
-        /** «Sì», «21», una taglia: stanno in ogni pagina, e chiedere per ognuna non direbbe niente. */
-        private const val CORTA = 4
-
-        /** Un codice o una mail dentro una frase nuova restano interi. */
-        private val FRA_LE_PAROLE = Regex("[^\\p{L}\\p{N}@._-]+")
-    }
 }
