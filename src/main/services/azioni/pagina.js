@@ -121,10 +121,11 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
     action._scontrino = sc;
     const fermo = A.fermoDalTetto(sc, imp.tetto);
     if (fermo) {
-      return { executed: false, kept: true, output: { paginaAgita: true, oltreTetto: true, motivo: fermo, tetto: imp.tetto, scontrino: sc } };
+      const perche = { valuta: 'il prezzo non è in euro, e hai messo un tetto di spesa', importo: 'non trovo il prezzo, e hai messo un tetto di spesa' }[fermo] || `supera il tuo tetto di ${imp.tetto} €`;
+      return { executed: false, kept: true, output: { paginaAgita: true, oltreTetto: true, motivo: fermo, tetto: imp.tetto, scontrino: sc, perche } };
     }
   }
-  if (!confirmed) ricordaMostrato(s.wc, rif, { genere: g.genere, costo: g.costo, importo: action._scontrino ? action._scontrino.importo : null, destinatari: action._bersaglio.destinatari || null, etichetta, impronta: A.impronta(r.tratti, g) });
+  confronta(action._bersaglio);
   return null;
 }
 
