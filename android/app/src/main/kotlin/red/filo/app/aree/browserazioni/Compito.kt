@@ -478,10 +478,7 @@ internal class Compito(
             vivo()
             var daPremere = tasto
             if (scelte.isNotEmpty()) {
-                for (s in scelte) {
-                    val esito = nella.scrivi(p, s.tasto, s.valore)
-                    if (esito !is Esito.Fatto) return no("Non ho potuto scegliere ${dato(s.tasto.nome)}", leggi())
-                }
+                for (s in scelte) if (!scegli(s)) return no("Non ho potuto scegliere ${dato(s.tasto.nome)}", leggi())
                 daPremere = nella.guarda(p, rif) ?: return no("$rif non indica più niente.", leggi())
                 val nuove = scelte.map { it.tasto.nome }
                 scelte = emptyList()
