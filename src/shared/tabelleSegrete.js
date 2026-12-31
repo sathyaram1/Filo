@@ -161,7 +161,7 @@
         let apre = inTesta;
         if (separata && !inTesta) {
           // «Ecco: | Utente | Password |»: la separazione ha la barra in testa e una colonna in meno.
-          apre = IN_TESTA.test(righe[r + 1]) && intere.length === celleDi(righe[r + 1], true).length;
+          apre = IN_TESTA.test(righe[r + 1]) && intere.length === celleDi(righe[r + 1], true, 0).length;
           intere = apre ? intere.slice(1) : [senzaPremessa(intere[0]), ...intere.slice(1)];
         }
         const celle = intere.map((c) => c.v.trim());
