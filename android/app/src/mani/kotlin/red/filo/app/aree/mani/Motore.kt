@@ -494,6 +494,7 @@ class Motore internal constructor(
             val chiesto = intera { vivo ->
                 sbloccata {
                     val letta = schermata(vivo)
+                    if (portiere.giudizio(letta.app).scelta != Scelta.USA) return@sbloccata Risposta(Esito.SOLO_GUARDARE, "Hai scelto che ${portiere.nome(letta.app)} si può solo guardare")
                     val qui = voluti.map { (l, testo) -> (letta.letti.find { it.impronta == l.impronta } ?: return@sbloccata Risposta(Esito.CAMBIATO, "Intanto è cambiato: non ho scritto niente")) to testo }
                     val pesi = qui.map { (l, testo) -> pesa(Gesto.Scrivi(testo), l, letta, sul) }
                     pesi.find { it.peso == Peso.MAI }?.let { vietata(it.perche!!, Esito.NON_SI_PUO) }
