@@ -126,6 +126,7 @@ async function apriRiga(riga, query) {
   if (!r || !r.ok) throw new Error('la mail non è più nella posta in arrivo');
   const aperta = await attendi(async () => { const s = await Gmail.stato(wc); return s && s.vista === 'conversazione'; });
   if (!aperta) throw new Error('la mail non si è aperta');
+  return r.riga;
 }
 
 // La discussione di una riga: { oggetto, messaggi, account }. Aprirla la segna come letta anche per l'utente: ci torna subito.
