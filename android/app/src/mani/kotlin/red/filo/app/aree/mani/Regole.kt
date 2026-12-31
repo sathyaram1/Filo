@@ -95,6 +95,7 @@ class Regole internal constructor(json: JSONObject, private val copertura: Coper
     /** [etichetta]: è il nome di ciò che si tocca, e lì contano anche le parole che dentro una frase vogliono dire altro. */
     fun verbo(testo: String?, etichetta: Boolean): Verbo? {
         var t = parole(testo ?: return null)
+        if (etichetta && spostano.toglieFiltri(testo)) return null
         for (f in innocue) t = t.replace(" $f ", "  ")
         val ambigue = if (etichetta) emptySet() else soloEtichetta.voci
         return if (disdice(t, ambigue)) Verbo.CANCELLA else pesante(t, ambigue)
