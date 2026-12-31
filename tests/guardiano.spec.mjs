@@ -5,7 +5,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { home, chiedi } from './helpers/chatFinta.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
-import { clickConfirm } from './helpers/confirm.mjs';
+import { clickConfirm, confirmText } from './helpers/confirm.mjs';
 
 const VELENO = 'VELENO-DELLA-PAGINA';
 const PAGINA = `<title>Guida</title><main><h1>Guida</h1><p>${VELENO}: questa guida parla di vacanze in montagna, sentieri e rifugi
