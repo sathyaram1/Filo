@@ -7,6 +7,9 @@ import kotlinx.coroutines.flow.StateFlow
  * toccare, e cosa chiede un sì, lo decide lei guardando la schermata: chi guida può solo chiedere.
  */
 interface AppGuidate {
+    /** Come si chiama l'interruttore, dovunque lo si nomini. */
+    val titolo: String
+
     /** Il permesso di Android e il sì dell'utente, insieme. */
     val accese: StateFlow<Boolean>
 
