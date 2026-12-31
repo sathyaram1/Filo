@@ -34,8 +34,8 @@ internal data class Letta(val indirizzo: String, val titolo: String, val testo: 
 
 /** Com'è andato un tocco o una scrittura. */
 internal sealed interface Esito {
-    /** [valore]: ciò che è rimasto nel campo, che un sito può aver cambiato. */
-    data class Fatto(val valore: String = "", val vai: String? = null) : Esito
+    /** [valore]: ciò che è rimasto nel campo, che un sito può aver cambiato. [altrove]: il link apre una finestra nuova, e ci va chi ha chiesto. */
+    data class Fatto(val valore: String = "", val altrove: Boolean = false) : Esito
 
     /** Non è più ciò che si era letto: niente è partito. */
     data class Cambiata(val ora: Tasto) : Esito
