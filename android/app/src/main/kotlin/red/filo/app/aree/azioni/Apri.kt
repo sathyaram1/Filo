@@ -46,26 +46,10 @@ internal class AppInstallate(private val telefono: Telefono) {
         }
     }
 
-    /** Quelle che si chiamano proprio così, o che l'utente ha imparato a Filo a chiamare così. */
-    suspend fun chiamate(detto: String): List<App> {
-        val cercata = chiave(detto).ifEmpty { return emptyList() }
-        val app = tutte()
-        return app.filter { chiave(it.nome) == cercata }.ifEmpty {
-            val imparate = telefono.servizi.ricerca.leggi().filter { v -> v.parole.any { it.origine != Origine.NOME && chiave(it.testo) == cercata } }
-                .mapNotNull { (it.apri as? Apertura.App)?.pacchetto }
-            app.filter { it.pacchetto in imparate }
-        }
-    }
-
-    /** Solo un nome lungo: fra due corti una lettera cambia l'app. */
-    suspend fun storpiate(detto: String): List<App> = chiave(detto).let { d -> tutte().filter { chiave(it.nome).length >= 6 && storpiata(d, chiave(it.nome)) } }
-
-    suspend fun cerca(detto: String): List<App> {
-        val parole = chiave(detto).split(" ").filter { it.isNotEmpty() }
-        return chiamate(detto).ifEmpty { storpiate(detto) }.ifEmpty {
-            tutte().filter { app -> parole.isNotEmpty() && chiave(app.nome).split(" ").let { sue -> parole.all { p -> sue.any { it == p || p.length >= 3 && it.startsWith(p) } } } }
-        }
-    }
+    private val nomi = NomiDiApp(telefono.servizi, App::nome, App::pacchetto)
+    suspend fun chiamate(detto: String): List<App> = nomi.chiamate(detto, tutte())
+    suspend fun storpiate(detto: String): List<App> = nomi.storpiate(detto, tutte())
+    suspend fun cerca(detto: String): List<App> = nomi.cerca(detto, tutte())
 }
 
 /** Fra gli argomenti di `apri_app`: cerca il nome nel negozio invece che nel telefono. */
