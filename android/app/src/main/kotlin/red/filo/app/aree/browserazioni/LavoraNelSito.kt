@@ -43,12 +43,12 @@ internal class LavoraNelSito(private val lavori: () -> Lavori) : Azione {
         // Le parole dell'utente le dà il filo: quelle che riporta il modello può averle prese da una pagina.
         val parole = argomenti.optString(PAROLE).ifEmpty { domanda?.testo.orEmpty() }
         val compito = argomenti.optString("compito").trim()
+        val puliti = domanda != null && argomenti.optBoolean(PULITA)
         when (argomenti.optString(FARE)) {
             FERMA -> return if (lavori.ferma()) EsitoAzione.Fatta("Fermato") else EsitoAzione.NonRiuscita(Lavori.NIENTE)
-            CONTINUA -> return lavori.rispondi(parole.ifEmpty { compito })?.let { EsitoAzione.NonRiuscita(it) } ?: EsitoAzione.Fatta("Vado avanti")
+            CONTINUA -> return lavori.rispondi(parole, compito, puliti)?.let { EsitoAzione.NonRiuscita(it) } ?: EsitoAzione.Fatta("Vado avanti")
         }
         if (compito.isEmpty()) return EsitoAzione.NonRiuscita("Manca cosa fare nel sito")
-        val puliti = domanda != null && argomenti.optBoolean(PULITA)
         val indirizzo = indirizzoDi(argomenti)
         if (indirizzo != null && sitoDi(indirizzo).isEmpty()) return EsitoAzione.NonRiuscita("Non è l'indirizzo di un sito")
         val no = lavori.comincia(Compito.Richiesto(parole, compito, indirizzo, puliti))
