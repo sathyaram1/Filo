@@ -111,7 +111,7 @@ async function byteDelFile(file, { signal = null, avanza = () => {} } = {}) {
 
 // Dalla chat si legge solo il video aperto in una scheda (come una pagina del computer, #1905.3): aprirne uno che l'utente
 // non ha nominato chiede già il suo OK. → { byte, da } o { esito }.
-async function delVideoAperto(url, schede, signal) {
+async function delVideoAperto(url, schede, signal, avanza) {
   const FD = require('./fileDelComputer');
   const percorso = FD.percorsoDi(url) || '';
   if (!globalThis.SN_LETTORE_VIDEO.eVideo(percorso) || !require('./pageRead').trovaScheda(url, (schede || []).filter((x) => x && x.file))) {
