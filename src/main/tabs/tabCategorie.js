@@ -74,6 +74,13 @@ const metodi = {
     return this._catCopriPrima(tab, url, event);
   },
 
+  // Una scheda aperta da un sito è sua finché l'utente non la tocca. Il clic dato quando era ancora vuota non conta: lo sa
+  // il conto dei gesti dei permessi. Si ricorda sulla scheda, che cambia vista passando da un sito all'altro.
+  _catDecideIlSito(tab, wc) {
+    if (wc && wc._filoGestoVeroAlle) tab._catToccata = true;
+    return !!tab._catDaSito && !tab._catToccata;
+  },
+
   // Dove porta un rinvio del server lo decide il sito solo se la navigazione era già del sito (popup, scheda aperta da
   // un sito, salto senza clic): l'indirizzo scritto o il link cliccato dall'utente si vede e si giudica dopo.
   _catRinvioDaCoprire(tab, wc, url, event) {
