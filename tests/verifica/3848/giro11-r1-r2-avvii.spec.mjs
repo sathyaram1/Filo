@@ -77,7 +77,7 @@ test('r1 aggiornare i sottomoduli lancia il loro programma d’avvio: vuole la p
   expect(r.needsConfirm, JSON.stringify(r)).toBe(3);
 });
 
-test('r2 bunx lancia il pacchetto scritto dopo «--call» o «-c»: l’indirizzo ha il suo autore', () => {
+test('r2 un pacchetto preso da un indirizzo dopo un’opzione di bunx o pipx ha il suo autore', () => {
   const casa = '/home/anna';
   const det = (cmd) => globalThis.SN_CMD_CLASSIFY.costoDettaglio(cmd, {
     cwd: `${casa}/progetto`, home: casa, win: false, shell: 'bash', esiste: () => null, scaricati: `${casa}/Scaricati`, arrivati: [], fidati: [],
