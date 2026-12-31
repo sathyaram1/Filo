@@ -49,7 +49,8 @@ async function apri() {
     const pagina = PAGINE[u.searchParams.get('pagina')];
     if (!pagina) { res.writeHead(404); res.end(); return; }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...(u.searchParams.has('csp') ? { 'Content-Security-Policy': CSP } : {}) });
-    const interno = u.searchParams.has('riquadro') && `<body><iframe src="${req.url.replace('riquadro', 'dentro')}"></iframe>`;
+    // Di un altro sito: lì Filo guarda anche se i cookie negati lo hanno rotto (content/riquadroRotto.js).
+    const interno = u.searchParams.has('riquadro') && `<body><iframe src="http://127.0.0.1:${sito.address().port}${req.url.replace('riquadro', 'dentro')}"></iframe>`;
     res.end(`<!doctype html><meta charset="utf-8">${interno || pagina((n) => `http://127.0.0.1:${altro.address().port}/foto-${encodeURIComponent(n)}`)}`);
   });
   for (const s of [altro, sito]) await new Promise((r) => s.listen(0, '127.0.0.1', r));
