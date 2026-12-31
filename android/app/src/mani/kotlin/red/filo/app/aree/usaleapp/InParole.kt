@@ -72,7 +72,7 @@ internal class ComeAndata(private val passi: List<PassoInApp>) {
     private val rifiutati = passi.filter { it.esito == EsitoDelGesto.RIFIUTATO }
 
     /** Scritto dopo l'ultima cosa che pesa: è ancora lì. Arrivato in fondo, un tocco dopo lo ha già usato (una ricerca fatta). */
-    private fun aMeta(fermato: Boolean) = passi.filter { it.esito == EsitoDelGesto.FATTO }
+    private fun aMeta(fermato: Boolean) = passi.filter { it.pesante || it.esito == EsitoDelGesto.FATTO }
         .takeLastWhile { (!it.pesante || it.tipo == TipoDiPasso.SCRIVE) && (fermato || it.tipo != TipoDiPasso.TOCCA) }.any { it.tipo == TipoDiPasso.SCRIVE }
 
     val frasi get() = (pesanti + incerti).map { it.detto() }
