@@ -130,6 +130,7 @@ class UsaLeAppSulTelefonoTest : ConLeMani() {
     @Test
     fun salvaUnContattoNellaRubrica() {
         assumeTrue(RUBRICA in shell("pm list packages $RUBRICA"))
+        for (p in listOf("POST_NOTIFICATIONS", "READ_CONTACTS", "WRITE_CONTACTS", "GET_ACCOUNTS")) shell("pm grant $RUBRICA android.permission.$p")
         var scritto = false
         val passo = { s: String ->
             val nome = s.rif("First name", "Name")
