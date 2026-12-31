@@ -535,5 +535,5 @@
     return out;
   }
 
-  Object.assign(P, { installazione, leggiGestore, lanciaDaQui, cartellaDelGestore, somigliaA, noto, autoreDi, usaPacchettiNoti, CATALOGO_DEI_GESTORI: CATALOGO });
+  Object.assign(P, { AUTORE_IGNOTO: IGNOTO, installazione, leggiGestore, lanciaDaQui, cartellaDelGestore, somigliaA, noto, autoreDi, usaPacchettiNoti, CATALOGO_DEI_GESTORI: CATALOGO });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
