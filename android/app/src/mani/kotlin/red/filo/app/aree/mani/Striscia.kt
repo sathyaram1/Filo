@@ -90,10 +90,10 @@ internal fun Striscia(stato: Stato, comandi: Comandi, conVoce: Boolean = false, 
             .padding(start = Tema.margine, end = 4.dp, top = 4.dp, bottom = 4.dp),
     ) {
         when (stato) {
-            Stato.Fermo -> Unit
+            Stato.Fermo, Stato.Aspetta -> Unit
             is Stato.Lavora -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Frase("Filo sta usando ${stato.app ?: "il telefono"}", Modifier.weight(1f))
-                Tasto("Ferma", conVoce, pieno = true, alTocco = comandi::ferma)
+                Frase(if (stato.passo == null) "Filo sta usando ${stato.app ?: "il telefono"}" else "${stato.app ?: "Filo"}: ${stato.passo}", Modifier.weight(1f))
+                Tasto("Ferma", conVoce, pieno = true, alTocco = comandi::alt)
             }
             is Stato.Finito -> Frase(stato.frase, Modifier.fillMaxWidth().padding(end = 12.dp))
             is Stato.Pausa -> {
