@@ -1413,6 +1413,7 @@ function sessioneDi(rec) {
 
 // Il nome con cui il file era arrivato la prima volta, senza il «(2)» e senza quello dato poi da Filo.
 const nomeChiesto = (rec) => (rec && (rec._nome || rec.nomeOriginale || rec.filename)) || '';
+const nomeNellIndirizzo = (u) => { try { return decodeURIComponent(new URL(u).pathname.split('/').pop() || ''); } catch (_) { return ''; } };
 
 // Chiave ambito+indirizzo → voci che aspettano il loro will-download. Un tentativo che non parte entro il tempo torna
 // «non riuscito», con «Riprova» di nuovo.
