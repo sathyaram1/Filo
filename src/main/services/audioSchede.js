@@ -111,7 +111,10 @@ async function porta(id, uscita) {
   const s = stato(x.tab);
   const prima = s.uscita;
   s.uscita = uscita || null;
-  if (almenoUno(await manda(wc, { uscita: uscita ? uscita.nome : null }, RISPOSTA_USCITA_MS))) return { ok: true, prima };
+  if (almenoUno(await manda(wc, { uscita: uscita ? uscita.nome : null }, RISPOSTA_USCITA_MS))) {
+    if (uscita) { s.partito = Date.now(); sorveglia(); }
+    return { ok: true, prima };
+  }
   s.uscita = prima;
   return { ok: false, errore: 'uscita-non-cambiata' };
 }
