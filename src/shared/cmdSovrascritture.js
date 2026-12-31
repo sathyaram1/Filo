@@ -330,7 +330,7 @@
     const elenchi = forsePowerShell(c);
     const prog = programOf(dequote(raw));
     // Il blocco di un cmdlet l'ha già giudicato il primo passaggio, e senza le sue variabili non sarebbe più quello.
-    const riga = elenchi && (P.PS_READ.has(prog) || P.PS_PIPE_ONLY.has(prog)) ? raw.replace(/\{[^{}]*\}/g, '{ 0 }') : raw;
+    const riga = elenchi && (P.PS_READ.has(prog) || P.PS_PIPE_ONLY.has(prog)) ? raw.replace(/"[^"]*"|'[^']*'|(?<!\$)\{[^{}]*\}/g, (t) => (t[0] === '{' ? '{ 0 }' : t)) : raw;
     let det = base;
     for (const vuote of [false, true]) {
       const parole = argomenti(riga, { ...c, vuote, elenchi }).map((a) => a.testo);
