@@ -272,7 +272,7 @@ test('una chat ripresa dall\'archivio ricorda cosa ha letto: lo stile chiede anc
     await expect(dash.locator('.dash-bubble').filter({ hasText: 'in maiuscolo' })).toBeVisible({ timeout: 10000 });
     await modelloFinto(app, [SALVA, { text: 'Fatto.' }]);
     await chiedi(dash, 'ricordatelo');
-    expect(await chiedeLaLezione(dash, app), 'la chat ripresa ha letto un documento: a Normale la lezione chiede').toEqual({ popup: true, salvata: false });
+    expect(await chiedeLoStile(dash, app), 'la chat ripresa ha letto un documento: a Normale la lezione chiede').toEqual({ popup: true, salvata: false });
     expect(await confirmText(dash)).toContain('ho letto un documento dal tuo disco');
     await clickConfirm(dash, 'cancel');
 
@@ -291,7 +291,7 @@ test('una chat ripresa dall\'archivio ricorda cosa ha letto: lo stile chiede anc
     await expect(dash2.locator('.dash-bubble').filter({ hasText: 'domani sole' })).toBeVisible({ timeout: 10000 });
     await modelloFinto(app, [SALVA, { text: 'Fatto.' }]);
     await chiedi(dash2, 'ricordatelo');
-    expect(await chiedeLaLezione(dash2, app), 'la chat di ieri aveva letto una ricerca: la lezione chiede').toEqual({ popup: true, salvata: false });
+    expect(await chiedeLoStile(dash2, app), 'la chat di ieri aveva letto una ricerca: la lezione chiede').toEqual({ popup: true, salvata: false });
     expect(await confirmText(dash2)).toContain('ho fatto una ricerca sul web');
     await clickConfirm(dash2, 'cancel');
   } finally {
@@ -320,7 +320,7 @@ test('una chat lunga ricorda cosa ha letto anche quando la lettura esce dagli ul
       await expect(page.locator('.dash-bubble').filter({ hasText: `Risposta ${i},` })).toBeVisible({ timeout: 15000 });
     }
     await chiedi(page, 'ricordatelo');
-    expect(await chiedeLaLezione(page, app), 'dieci scambi dopo, il compito ha letto lo stesso un documento').toEqual({ popup: true, salvata: false });
+    expect(await chiedeLoStile(page, app), 'dieci scambi dopo, il compito ha letto lo stesso un documento').toEqual({ popup: true, salvata: false });
     expect(await confirmText(page)).toContain('ho letto un documento dal tuo disco');
     await clickConfirm(page, 'cancel');
   } finally {
@@ -354,7 +354,7 @@ test('la risposta di un\'altra chat nata da una pagina fa chiedere la lezione ne
     await rispostaDiUnAltraChat(app, 5);
     await modelloFinto(app, [SALVA, { text: 'Fatto.' }]);
     await chiedi(page, 'ricordatelo');
-    expect(await chiedeLaLezione(page, app), 'il testo di una pagina ripetuto da un\'altra chat: a Normale la lezione chiede').toEqual({ popup: true, salvata: false });
+    expect(await chiedeLoStile(page, app), 'il testo di una pagina ripetuto da un\'altra chat: a Normale la lezione chiede').toEqual({ popup: true, salvata: false });
     expect(await confirmText(page)).toContain('Te lo chiedo perché in questo compito ho riletto risposte di altre conversazioni nate da testo scritto da altri.');
     await page.screenshot({ path: join(SHOTS, 'autonomia-altra-chat.png') });
     await clickConfirm(page, 'cancel');
@@ -372,7 +372,7 @@ test('la risposta di un\'altra chat nata dalle sole parole dell\'utente non spor
     await chiedi(page, 'ricordatelo');
     // Senza guardiano anche a compito pulito un salvataggio che dura chiede un OK (tabella del 30/09): il riquadro però
     // non nomina nessuna lettura, perché la risposta dell'altra chat è dell'utente.
-    expect(await chiedeLaLezione(page, app)).toEqual({ popup: true, salvata: false });
+    expect(await chiedeLoStile(page, app)).toEqual({ popup: true, salvata: false });
     expect(await confirmText(page)).not.toContain('Te lo chiedo perché in questo compito');
     await clickConfirm(page, 'cancel');
     await expect.poll(() => ultimaRisposta(app, 'ricordatelo'), { timeout: 15000 }).toBe(1);
@@ -1057,7 +1057,7 @@ test('un\'immagine incollata in chat conta come lettura: dopo, la lezione chiede
     await chiedi(page, 'cosa c\'è scritto qui?');
     await expect(page.locator('.dash-bubble').filter({ hasText: 'Vedo un cartello.' })).toBeVisible({ timeout: 15000 });
     await chiedi(page, 'ricordatelo');
-    expect(await chiedeLaLezione(page, app)).toEqual({ popup: true, salvata: false });
+    expect(await chiedeLoStile(page, app)).toEqual({ popup: true, salvata: false });
     expect(await confirmText(page)).toContain('ho guardato un\'immagine che hai incollato');
     await clickConfirm(page, 'cancel');
   } finally {
