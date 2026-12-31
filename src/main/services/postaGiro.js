@@ -98,7 +98,17 @@ function argomenti(t) {
   try { const o = JSON.parse(t.arguments || '{}'); return o && typeof o === 'object' ? o : null; } catch (_) { return null; }
 }
 
-const contieneSegreto = (t) => !!t && globalThis.SN_GUARDIANO_STATICO.controlla(t).blocca;
+// Il modello ha l'ordine di non ricopiare i codici; qui è garantito, perché la memoria finisce nella chat e nel backup.
+// I valori sono quelli che le porte riconoscono nella mail: nel riassunto un codice perde la frase che lo diceva segreto.
+function copri(t, segreti) {
+  const G = globalThis.SN_GUARDIANO_STATICO;
+  let out = String(t || '');
+  for (const { valore } of [...segreti, ...G.segretiNelTesto(out)]) {
+    const forma = [...String(valore).replace(/[\s.-]/g, '')].map((c) => c.replace(/[\\^$*+?()[\]{}|/]/g, '\\$&')).join('[\\s.-]*');
+    if (forma) out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${forma}(?![\\p{L}\\p{N}])`, 'giu'), '•••');
+  }
+  return G.controlla(out).blocca ? 'Contiene un codice o una password: qui non li tengo.' : out;
+}
 
 // Una mail, un compito. Torna la voce da registrare; se il modello non la scrive, è una mail non letta.
 async function compito(m, oggetto) {
