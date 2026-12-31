@@ -162,6 +162,6 @@ async function importa(lista) {
 }
 
 module.exports = {
-  CHIAVE_BACKUP, idMail, idRiga, voci, nonLette, conosce, prendi, registra, aggiorna, segnaVista, segnaNonLetta,
+  CHIAVE_BACKUP, idMail, idRiga, voci, nonLette, conosce, prendi, registra, aggiorna, segnaVista, rigaConosciuta, segnaNonLetta,
   dimenticaNonLetta, togli, svuota, stato, cambiaStato, perBackup, importa, annuncia,
 };
