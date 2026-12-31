@@ -125,6 +125,7 @@ test('più indirizzi col guardiano muto si chiedono in un riquadro solo, e un OK
   const page = await home(app);
   const data = testServer.html(PAGINA);
   const prezzi = testServer.html('<title>Prezzi</title><main><p>Il rifugio costa 41 euro a notte, colazione compresa, da maggio a ottobre.</p></main>');
+  const mappa = testServer.html('<title>Mappa</title><main><p>Il rifugio si raggiunge in due ore dal parcheggio, seguendo il sentiero segnato in rosso.</p></main>');
   const orari = testServer.html('<title>Orari</title><main><p>Il rifugio apre alle sette e chiude alle ventidue, tutti i giorni della settimana.</p></main>');
   await prepara(app, [{ toolCalls: [legge('a', data)] }, { toolCalls: [legge('p', prezzi), legge('o', orari), legge('m', mappa)] }, { text: 'Fatto.' }], [{ esito: 'muto' }]);
   await chiedi(page, `leggi ${data} e ${mappa}, e dimmi prezzi e orari del rifugio`);
