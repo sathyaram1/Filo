@@ -184,7 +184,7 @@
     try { list = document.querySelectorAll('dialog[open], [aria-modal="true"]'); } catch (_) {}
     const min = window.innerWidth * window.innerHeight * 0.05;
     for (const el of list) {
-      if (filoUi(el)) continue;
+      if (filoUi(el) || !global.SN_COOKIE_RICONOSCI.rendered(el)) continue;
       let r = null;
       let cs = null;
       try { r = el.getBoundingClientRect(); cs = getComputedStyle(el); } catch (_) { continue; }
