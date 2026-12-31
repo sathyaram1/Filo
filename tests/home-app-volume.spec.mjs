@@ -598,6 +598,7 @@ test('#2406 in chat «abbassa Spotify» e «metti Zoom sulle casse» toccano sol
     { text: 'Zoom esce dal monitor, al 30%.' },
   ]);
   await chiedi(page, 'metti Zoom sul monitor al 30%');
+  await page.waitForTimeout(4000); console.log('DEBUG', await page.locator('#bubbles').innerText(), JSON.stringify(await chiamate(app)), await app.evaluate(() => JSON.stringify(globalThis.__chatFinta_calls.map((c) => c.slice(-3)))).then((s) => s.slice(-3000)));
   await expect.poll(zoom).toEqual(['monitor', 30, false]);
   await (await rigaChat('volume al 30%')).click({ button: 'right' });
   await menuDi(page).voce('Annulla · Riporta l\'audio su «WH-1000XM4», rimetti il volume al 100%, muto').first().click();
