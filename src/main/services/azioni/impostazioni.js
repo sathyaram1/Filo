@@ -10,7 +10,7 @@ const Onboarding = globalThis.SN_ONBOARDING;
 const { cancelliDelModello, annunciaCarteHome, annunciaBarraSiti } = require('../broadcast');
 const { winOf, bannerDellaScheda, targetWebTab } = require('../handlersComuni');
 const { getEffectiveSettings, applySettingsUpdate, resolveTheme, righeModelli, modelliInUso } = require('../impostazioniEffettive');
-const { idDelCambio, testoDiAltriNelleAzioni } = require('../porteUscita');
+const { idDelCambio, bersagliMostrati, testoDiAltriNelleAzioni }= require('../porteUscita');
 const { daPaginaNonDiFilo } = require('../handlers/origine');
 const { compitoSenzaTestoDiAltri, segnalazioneConfermataPulita, segnalazioneSenzaPersona, eseguiAccount, immagineDataAllAiuto } = require('../autonomiaFonti');
 const {
