@@ -6,8 +6,8 @@ import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs
 import { electron } from './helpers/electronAlTurno.mjs';
 import { createServer } from 'node:http';
 import dgram from 'node:dgram';
-import { mkdirSync, existsSync, readdirSync, writeFileSync, rmSync } from 'node:fs';
-import { join, dirname, resolve } from 'node:path';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { home, modelloFinto, chiedi, ripristina, chiamateAlModello } from './helpers/chatFinta.mjs';
