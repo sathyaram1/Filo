@@ -80,6 +80,32 @@ describe('il valore vero arriva dove l’utente lo vuole', () => {
     }
   });
 
+  test('con più dati nella stessa mail, quello che dicono le parole accanto; quello di un link solo se è l’unico', async () => {
+    const due = [letta('La password provvisoria è Gatto!2024x, cambiala.\nIl tuo codice di verifica è 482913. Non condividere il codice con nessuno.')];
+    const copia = async (parole, contesto = due) => (await chiedi(comando(`wl-copy '[dato riservato${parole}]'`), { contesto })).fatta?.comando;
+    assert.equal(await copia(': codice di verifica'), "wl-copy '482913'");
+    assert.equal(await copia('%3A%20password'), "wl-copy 'Gatto!2024x'");
+    assert.equal(await copia(': codice di verifica', [...due, letta('Il pin del cancello è 73924.')]), "wl-copy '482913'", 'le parole portano alla lettura giusta');
+    for (const incerte of [': il codice o la password', ': bolletta della luce']) assert.equal(await copia(incerte), undefined, incerte);
+    const token = [letta('Il tuo codice di verifica è 482913. Oppure conferma qui: https://app.example.com/verify?token=Zk3xP9qLw7RtB2vN8mYc4HsD')];
+    assert.equal(await copia('', token), "wl-copy '482913'");
+    const insieme = await chiedi(comando("echo 'codice [dato riservato: codice di verifica], password [dato riservato: password]' > ~/tutti.txt"), { contesto: due });
+    assert.equal(insieme.fatta.comando, "echo 'codice 482913, password Gatto!2024x' > ~/tutti.txt");
+  });
+
+  test('nella ricerca fra i documenti e in un appunto, senza che l’esito lo ridia al modello', async () => {
+    const trovato = { risultati: [{ nome: 'ricevuta-482913.pdf', percorso: '/home/anna/ricevuta-482913.pdf', squarcio: 'pagato, n. 482913' }] };
+    const { res, fatta } = await chiedi({ type: 'CERCA_DOCUMENTI', cosa: '[dato riservato]' }, { esito: (a) => ({ cercato: a.cosa, ...trovato }) });
+    assert.equal(fatta.cosa, '482913');
+    assert.equal(res.output.cercato, '[dato riservato]');
+    assert.deepEqual(res.output.risultati, [{ ...trovato.risultati[0], squarcio: 'pagato, n. [dato riservato]' }], 'nome e percorso servono ad aprirlo');
+    const appunto = await chiedi({ type: 'SALVA_APPUNTO', testo: 'Codice di verifica: [dato riservato]', contesto: 'codici' });
+    assert.equal(appunto.fatta.testo, 'Codice di verifica: 482913');
+    const nudo = await chiedi({ type: 'SALVA_APPUNTO', testo: '[dato riservato]', contesto: 'codici' });
+    assert.equal(nudo.fatta, null, 'senza il suo nome accanto tornerebbe leggibile nei riassunti');
+    assert.match(nudo.res.error, /accanto/);
+  });
+
   test('dopo l’OK vale quello che il riquadro aveva davanti', async () => {
     const c = "echo '[dato riservato]' > ~/dopo-ok.txt";
     await chiedi(comando(c));
