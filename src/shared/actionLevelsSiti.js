@@ -373,10 +373,11 @@
     },
     SCRIVI_NELLA_PAGINA: {
       // Con dentro dati dell'utente che il modello aveva nel contesto (`_exfil`, dal main) chiede come un link che li porta fuori;
-      // una scelta che il sito manda appena cambia (`_bersaglio` invio, dalle regole fisse) chiede come un invio.
+      // una scelta che il sito manda appena cambia, o un interruttore che Filo non riconosce (`_bersaglio`, dalle regole
+      // fisse), chiede come il clic.
       costo: (a) => {
         const b = a && a._bersaglio;
-        const invio = b && b.genere === 'invio' && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 3 ? b.costo : 0;
+        const invio = b && /^(invio|ignoto)$/.test(b.genere) && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 3 ? b.costo : 0;
         return Math.max(a && a._exfil ? 2 : 0, invio);
       },
       campo: 'web',
