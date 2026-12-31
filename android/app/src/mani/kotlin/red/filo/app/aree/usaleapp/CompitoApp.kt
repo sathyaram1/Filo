@@ -11,7 +11,6 @@ import red.filo.app.comune.codiceDellaBusta
 import red.filo.app.comune.contratti.AppGuidate
 import red.filo.app.comune.contratti.AppInMano
 import red.filo.app.comune.contratti.Consumo
-import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.ElementoLetto
 import red.filo.app.comune.contratti.EsitoDelGesto
 import red.filo.app.comune.contratti.Messaggio
