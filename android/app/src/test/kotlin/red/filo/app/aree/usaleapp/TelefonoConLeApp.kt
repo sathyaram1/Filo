@@ -167,7 +167,7 @@ internal fun tocca(nome: String, vararg altro: Pair<String, Any>): (String) -> L
 internal fun compila(vararg campi: Pair<String, String>, poi: String? = null, frasi: Map<String, String> = emptyMap(), pesa: Boolean = false): (String) -> List<Pezzo> = { s ->
     val o = JSONObject(campi.associate { (n, t) -> "${s.rif(n)}" to t })
     val f = JSONObject(frasi.map { (n, t) -> "${s.rif(n)}" to t }.toMap())
-    usa(COMPILA, "campi" to "$o", "frasi" to "$f", *listOfNotNull(poi?.let { "poi_tocca" to s.rif(it) as Any }).toTypedArray(), *altro)
+    usa(COMPILA, "campi" to "$o", "frasi" to "$f", "poi_tocca" to (poi?.let(s::rif) ?: ""), "pesa" to pesa)
 }
 internal fun finisce(risposta: String, conferma: String = "", vararg altro: Pair<String, Any>): (String) -> List<Pezzo> = { usa(FINITO, "risposta" to risposta, "conferma" to conferma, *altro) }
 internal fun fa(strumento: String, vararg altro: Pair<String, Any>): (String) -> List<Pezzo> = { usa(strumento, *altro) }
