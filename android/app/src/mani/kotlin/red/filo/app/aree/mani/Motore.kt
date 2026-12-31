@@ -281,19 +281,21 @@ class Motore internal constructor(
         if (!occupato.get() || frase != null || stato.value is Stato.Pausa) return
         val mio = turno.incrementAndGet()
         ultima = null
-        _stato.value = Stato.Pausa(perche, cambia)
+        _fermo.value = perche
+        _stato.value = Stato.Pausa(perche, cambia, sua?.let(portiere::nome))
         attesa?.complete(null)
         ambito.launch {
-            delay(PAUSA)
+            delay(if (guidato == null) PAUSA else ALTROVE)
             if (turno.get() == mio) ferma("Nessuno mi ha fatto riprendere")
         }
     }
 
     fun riprendi() {
-        if (!occupato.get() || stato.value !is Stato.Pausa) return
+        if (!occupato.get() || stato.value !is Stato.Pausa && stato.value != Stato.Aspetta) return
         tornaA = sua
         turno.incrementAndGet()
-        _stato.value = Stato.Lavora(null)
+        _fermo.value = null
+        _stato.value = lavora(null)
     }
 
     /** «Mai più quest'app», dalla striscia. */
