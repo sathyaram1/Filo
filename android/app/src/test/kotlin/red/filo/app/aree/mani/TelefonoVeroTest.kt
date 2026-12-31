@@ -109,7 +109,8 @@ class TelefonoVeroTest {
         }
         fun Bitmap.nero(x: Int, y: Int) = getPixel(x, y) == Color.BLACK
         val intera = esce(null)
-        for ((x, y) in listOf(21 to 21, 40 to 30, 58 to 38)) assertTrue("$x,$y è codice", intera.nero(x, y))
+        // Di un rettangolo pieno Robolectric disegna il contorno: si guarda dove cadono i quattro lati.
+        for ((x, y) in listOf(20 to 30, 60 to 30, 40 to 20, 40 to 40)) assertTrue("$x,$y è il bordo del codice", intera.nero(x, y))
         for ((x, y) in listOf(18 to 30, 62 to 30, 40 to 18, 40 to 42)) assertFalse("$x,$y si vede", intera.nero(x, y))
         // Il ritaglio comincia dentro il codice, a 40, 10 della foto.
         val ritaglio = esce(Zona(140, 50, 200, 120))
