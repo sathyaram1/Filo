@@ -547,7 +547,7 @@ function gestoDellaPagina(wc, frame, tasto, punto = null, da = 0, su = null) {
     if (clicSulVuoto(wc, da)) return false;
     if (wc) wc._filoClicSulVuoto = 0;
     // Il clic di Filo arriva al preload come quello del mouse; un tasto premuto intanto è dell'utente.
-    ricevutaDellaPagina(wc, frame);
+    ricevutaDellaPagina(wc, frame, da);
     if (!wc || (!daTastiera && delClicDiFilo(wc, punto)) || (daTastiera && !tastoPerLaPagina(tasto))) return false;
     const menu = apreIlMenu({ pulsante: punto ? punto.pulsante : null, ctrl: Boolean(punto && punto.ctrl), tasto: daTastiera ? tasto : null });
     if (!menu) {
