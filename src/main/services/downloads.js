@@ -362,6 +362,13 @@ async function loadHistory() {
   } catch (_) { /* best-effort: senza cronologia si riparte da zero */ }
 }
 
+// Un percorso di rete scritto in un backup non si tiene: per dire se il file c'è ancora Windows si presenterebbe a
+// quel computer con l'identità dell'utente (#3781). In daDisco no: toglierebbe i file a chi scarica su un disco di rete.
+function percorsoDaBackup(p) {
+  if (typeof p !== 'string' || !path.isAbsolute(p)) return '';
+  try { return require('./documentRead').percorsoDiRete(p) ? '' : p; } catch (_) { return ''; }
+}
+
 // L'elenco unito dall'importazione (#1256) entra da qui, non dal disco: questa mappa è la fonte di verità, e un
 // salvataggio da qui avrebbe cancellato le voci del backup. Quelle di qui restano com'erano; oltre il tetto escono le
 // più vecchie, come la conferma ha già detto.
