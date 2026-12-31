@@ -578,6 +578,7 @@
         if (/^(?:http|https|xh)$/.test(prog)) for (const a of originali) { const m = /^(?:[^\s=@]*)@(.+)$/.exec(a); if (m && !a.includes('://')) out.push(m[1]); }
       });
     }
+    if (ingresso) for (const m of String(cmd || '').matchAll(INGRESSO)) if (m[1]) out.push(m[1].replace(/^["']|["']$/g, ''));
     // Una variabile resta se porta in un posto noto (`$HOME\.ssh\id_rsa`): le altre il posto non le trova.
     return [...new Set(out.filter((f) => f && f !== '-' && f !== '@-' && !/^[a-z][a-z0-9+.-]*:\/\//i.test(f) && !/^\$[\w:]+$/.test(f)))];
   }
