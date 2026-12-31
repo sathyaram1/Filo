@@ -255,19 +255,6 @@
       const intera = tab.n > 2 || (righe.length >= 2 && (tab.nomi || attaccate)) || (tab.noti && attaccate);
       return { righe, fine, intera, colonne: intera || tab.nomi ? tab.colonne : tab.colonne.filter((c) => c.i !== 0) };
     }
-    // I valori di una riga. Con le celle fuori misura non si sa quale è spezzata: dalla colonna segreta fino a quante ne
-    // restano dopo è un valore solo («luca,Tuli!pano,88»), se una di quelle celle lo è.
-    function valoriCsv(s, { celle }, tab, colonne, forma) {
-      if (celle.length === tab.n) return colonne.map(({ i, tipo }) => valoreDiColonna(tipo, celle[i].v, celle[i].a, forma)).filter(Boolean);
-      if (!colonne.length) return [];
-      const ultima = celle.length - 1;
-      const da = Math.min(colonne[0].i, ultima);
-      const a = Math.max(da, ultima - (tab.n - 1 - colonne[colonne.length - 1].i));
-      const pezzi = celle.slice(da, celle.length < tab.n ? ultima + 1 : a + 1);
-      if (!pezzi.some((c) => colonne.some(({ tipo }) => valoreDiColonna(tipo, c.v, c.a, forma)))) return [];
-      const grezzo = s.slice(pezzi[0].a, pezzi[pezzi.length - 1].b);
-      return [{ valore: grezzo.trim(), regola: 'password', inizio: pezzi[0].a + grezzo.search(/\S/) }];
-    }
     // `certa`: è una tabella e non una frase con le virgole seguita da una risposta («sono arrivato, password» e a capo
     // «Gatto2024, ci vediamo dopo»): celle attaccate alla virgola o tutte nomi di campo conosciuti, o un valore con la
     // forma di una password in ogni riga.
