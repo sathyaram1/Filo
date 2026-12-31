@@ -409,8 +409,7 @@ function corri(quale, { segnale = null, chiesto = false, giorno = null } = {}) {
   });
   return g.promessa;
 }
-// Un 402 con la chiave dell'utente è il credito del suo conto, non il limite della settimana.
-const tettoDetto = (e) => (!globalThis.SN_WALLET.isTettoRaggiunto(e) ? '' : e.keySource === 'own' ? 'la tua chiave OpenRouter non ha più credito' : 'hai raggiunto il limite di questa settimana');
+const tettoDetto = (e) => globalThis.SN_WALLET.tettoDetto(e);
 function perche(e, compito) {
   if (e instanceof Interrotto) return { esito: 'interrotto', error: '' };
   const tetto = tettoDetto(e);
