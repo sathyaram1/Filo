@@ -138,7 +138,7 @@ test('più indirizzi col guardiano muto si chiedono in un riquadro solo, e un OK
   expect(testo).toContain(orari);
   expect(testo).toContain('il controllo automatico non risponde');
   await clickConfirm(page);
-  await expect.poll(async () => (await scaricati(app)).slice().sort(), { timeout: 20_000 }).toEqual([data, prezzi, orari].sort());
+  await expect.poll(async () => (await scaricati(app)).slice().sort(), { timeout: 20_000 }).toEqual([data, mappa, prezzi, orari].sort());
 });
 
 const salva = (testo) => ({ id: 'm', name: 'SALVA_LEZIONE', arguments: JSON.stringify({ testo }) });
