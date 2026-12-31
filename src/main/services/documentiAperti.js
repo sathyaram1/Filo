@@ -415,6 +415,6 @@ function finestraPer(win) {
 
 module.exports = {
   CHIAVE, URL_VISTA, MAX_BYTE, eDocumento, urlDi, idDi, registra, leggi, salvaStato, togli, voceDi, salvaCopia, ultimaCopia: (id) => copie.get(id) || '', preparaCopia, percorsoPronto, buttaPronte,
-  pdf, rimanda, schedaDi, firme, salvaFirme, frase, apriInSchede, apriDaBottone, apriDaCollegamento, colProgramma, finestraPer, dimenticaIncognito, cartella, nomePulito,
+  pdf, rimanda, schedaDi, firme, salvaFirme, frase, apriInSchede, apriDaBottone, apriDaCollegamento, colProgramma, siApronoQui, finestraPer, dimenticaIncognito, cartella, nomePulito,
   elenco: elencoGrezzo, rinominato, ricordi, ricorda, dimenticaRicordo, rimetti, rimettiRicordo,
 };
