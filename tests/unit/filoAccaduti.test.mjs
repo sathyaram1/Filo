@@ -397,7 +397,7 @@ test('il registro dei cambi non scrive più in storage.json', () => {
 // interfaccia non divergono. Un'azione nuova si mette qui, e se ha un tasto suo il tasto la dichiara.
 const SEGNO_DAI_TASTI = {
   // Il messaggio del tasto la dichiara (GESTI in src/shared/filoAccaduti.js).
-  gesto: ['INVIA_FEEDBACK', 'TOGLI_PERMESSO_SITO', 'EVENTO_CALENDARIO', 'DIMENTICA', 'CORREGGI_MEMORIA',
+  gesto: ['INVIA_FEEDBACK', 'RITIRA_FEEDBACK','TOGLI_PERMESSO_SITO', 'EVENTO_CALENDARIO', 'DIMENTICA', 'CORREGGI_MEMORIA',
     'NON_TENERE_APERTA', 'CARTA_HOME', 'BARRA_SITI', 'INSTALLA_AGGIORNAMENTO', 'CANCELLA_ARCHIVIO', 'SVUOTA_CACHE'],
   // Chat e tasti passano dallo stesso punto, che scrive l'azione: aprire un file, dargli un nome, instradare una scheda.
   punto: ['VOLUME', 'BLUETOOTH', 'WIFI', 'BATTERIA', 'SPOSTA_ICONA', 'APRI_FILE', 'RINOMINA_FILE', 'RIMETTI_FILE', 'PROXY_TAB', 'RIMUOVI_PROXY', 'BLOCCA_PC', 'REGISTRA_SCHERMO',
@@ -412,15 +412,19 @@ const SEGNO_DAI_TASTI = {
     'RIMUOVI_REGOLA_PROXY', 'ANNULLA_CAMBIO', 'ZOOM_PAGINA', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE',
     'RIAPRI_SCHEDA', 'SALVA_PER_DOPO', 'CERCA_IMMAGINE', 'BLOCCA_SCHEDA', 'SBLOCCA_SCHEDA', 'OSSERVA_SCHEDA', 'COMPITO_RICORRENTE', 'CAROSELLO',
     // #3072 — dalla Gestione lascia la riga nel registro delle partenze.
-    'PARTENZA_PER_TUTTI'],
+    'PARTENZA_PER_TUTTI',
+    // #534 — dalle Preferenze lo stato è l'elenco stesso (filo_fiducia).
+    'SEGNA_FIDATO', 'TOGLI_FIDATO'],
   // I tasti della finestra, l'icona Traduci della pagina, il pannello degli strumenti delle app e «Vai a questo punto
   // del filo» della ricerca della home sono gesti, non azioni di Filo.
-  barra: ['COMANDO_FINESTRA', 'ACCOUNT', 'PANNELLO_APP', 'TRADUCI_PAGINA', 'VAI_ALLA_CHAT'],
+  barra: ['COMANDO_FINESTRA', 'ACCOUNT', 'PANNELLO_APP', 'TRADUCI_PAGINA', 'VAI_ALLA_CHAT', 'COMANDA_VIDEO'],
   // Nessun tasto la fa: letture, proposte e comandi che si chiedono solo a parole.
   soloFilo: ['SALVA_LEZIONE', 'ONBOARDING', 'DICHIARA_USCITE', 'CAPACITA_DETTAGLIO', 'LEGGI_IMPOSTAZIONI', 'CERCA_CHAT', 'ESPANDI_FILO', 'LEGGI_ESITO',
     'CERCA_SALVATE', 'LEGGI_FILE', 'LEGGI_DOCUMENTO', 'LEGGI_PAGINA', 'TRASCRIVI_MEDIA', 'RITAGLIA_VIDEO', 'VEDI_SCHERMO', 'CERCA_DOCUMENTI', 'LEGGI_TRASPARENZA',
     // #575 — dentro una pagina l'utente clicca e scrive da sé: è il sito, non un tasto di Filo.
     'ELEMENTI_PAGINA', 'CLICCA', 'SCRIVI_NELLA_PAGINA',
+    // #534 — la posta l'utente la usa dentro Gmail.
+    'POSTA_ELENCO', 'POSTA_CERCA', 'POSTA_LEGGI', 'POSTA_BOZZA', 'ELENCA_FIDATI',
     // #781 — nelle altre applicazioni l'utente fa da sé con mouse e tastiera: un tasto di Filo non c'è.
     'USA_COMPUTER', 'LEGGI_COMPUTER',
     'CANCELLA_MEMORIA', 'LEGGI_MEMORIA', 'ESEGUI_COMANDO', 'RIMUOVI_PROXY_TUTTE', 'TIENI_APERTA', 'STILE_PAGINA', 'RIPRISTINA_STILE_PAGINA',

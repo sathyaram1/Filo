@@ -4,10 +4,12 @@
 const ProxyTab = require('../services/proxyTab');
 const EditorDalCampo = require('../services/editorDalCampo');
 const GuardiaAppunti = require('../services/guardiaAppunti');
+const PuliziaArchivi = require('../services/archivi/pulizia');
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
 const ContatoriFinestra = require('../services/contatoriFinestra');
 const ContatoriHomePagina = require('../services/contatoriHomePagina');
 const Strade = require('../services/contatoriStrade');
+const AscoltoAudio = require('../services/lettoreAudioAscolto');
 // Come si chiude una scheda (#1470) → da quale strada parte la chiusura (#1468); le altre vie non sono un gesto su una scheda.
 const STRADA_DELLA_CHIUSURA = Object.freeze({
   pulsante_x: 'pulsante_scheda', clic_centrale: 'clic_centrale', ctrl_w: 'scorciatoia', barra: 'barra',
@@ -113,6 +115,7 @@ class ChiusuraSchede {
   _smontaScheda(tab, { daSola = false, motivo = '' } = {}) {
     const id = tab.id;
     GuardiaAppunti.lasciata(this.win, tab);
+    AscoltoAudio.schedaVia(tab);
     this._recentiSenza(id);
     Strade.misura('chiusa', this, tab);
     this._avvisaSorvegliante(tab, 'chiusa');
@@ -135,6 +138,7 @@ class ChiusuraSchede {
     // distruggere la vista, o non c'è più niente da leggere.
     this._archiveClosedTab(tab, 'manual', { daSola, motivo, voce: this._ricordaChiusa(tab) });
     ProxyTab.clearPartitionAuth(`proxy:${tab.id}`);
+    PuliziaArchivi.schedaChiusa();
     try { this.win.contentView.removeChildView(tab.view); } catch (_) {}
     ChiusuraConCaselle.chiudi(tab.view.webContents);
   }
@@ -238,6 +242,7 @@ class ChiusuraSchede {
       try { this.win.contentView.removeChildView(tab.view); } catch (_) {}
       ChiusuraConCaselle.chiudi(tab.view.webContents);
     }
+    PuliziaArchivi.schedaChiusa();
     this.tabs = [];
     this.activeId = null;
     this.openTab('filo://newtab/');
@@ -256,6 +261,7 @@ class ChiusuraSchede {
     try { this.win.contentView.removeChildView(tab.view); } catch (_) {}
     ChiusuraConCaselle.chiudi(tab.view.webContents);
     ProxyTab.clearPartitionAuth(`proxy:${tab.id}`);
+    PuliziaArchivi.schedaChiusa();
     this.tabs.splice(idx, 1);
     if (this.activeId === tab.id) {
       const next = this._mostRecentlyActiveTab() || this.tabs[idx] || this.tabs[idx - 1];

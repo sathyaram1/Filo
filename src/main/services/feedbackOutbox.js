@@ -37,6 +37,9 @@
 //   rilascia(id, { attendiMs }) -> { tentativo? }            — la voce trattenuta parte
 //   completa(id, campi) -> Promise<boolean>                  — aggiunge campi a una voce trattenuta
 //   ritira(id) -> Promise<boolean>                           — la voce trattenuta esce dalla coda senza partire
+//   annulla(id) -> Promise<{ tolta, tentata }>               — chi l'ha mandata la ritira prima che parta (#1400);
+//     `tentata`: un tentativo c'è stato e può essere arrivato lo stesso, quindi va ritirata anche dal server
+//   ritiraAppenaPuo(feedbackId)                              — il server non ha risposto al ritiro: la coda lo riprova
 //   flush() -> Promise<boolean>                             — tenta tutta la coda una volta (true se svuotata)
 //   accessoCambiato()                                       — l'owner è rientrato: riprova subito tutte le voci
 //   size()                                                  — voci in coda
@@ -81,6 +84,7 @@
       // mai): si persiste come le altre, così l'avviso sopravvive a un riavvio.
       rinuncia: !!it.rinuncia, motivoRinuncia: it.motivoRinuncia || '',
       attesaAccesso: !!it.attesaAccesso, avvisatoAccesso: it.avvisatoAccesso || '',
+      ...(it.ritiro ? { ritiro: it.ritiro } : {}),
     };
   }
 
@@ -96,7 +100,7 @@
       const raw = await storage()?.getRaw(key(), []);
       if (Array.isArray(raw)) {
         queue = raw
-          .filter((x) => x && x.payload)
+          .filter((x) => x && (x.payload || x.ritiro))
           .map((x) => ({
             id: x.id || `fb_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
             payload: x.payload,
@@ -109,6 +113,7 @@
             motivoRinuncia: x.motivoRinuncia || '',
             attesaAccesso: !!x.attesaAccesso,
             avvisatoAccesso: x.avvisatoAccesso === true ? 'assente' : String(x.avvisatoAccesso || ''),
+            ritiro: String(x.ritiro || ''),
           }));
       }
     } catch (e) { logFn('load fallito:', e?.message || e); }
@@ -224,6 +229,42 @@
     return true;
   }
 
+  // Una voce che sta partendo adesso non si ferma a metà: si aspetta il suo tentativo, che la manda o la lascia in coda.
+  async function annulla(id) {
+    await load();
+    const it = queue.find((x) => x.id === String(id));
+    if (!it) return { tolta: false, tentata: false };
+    if (it.inVolo) await it.inVolo;
+    if (!queue.includes(it)) return { tolta: false, tentata: true };
+    remove(it.id);
+    await persist();
+    rispondi(it.id, { esito: 'in_coda' });
+    return { tolta: true, tentata: it.attempts > 0 };
+  }
+
+  // Un ritiro che il server non ha ancora sentito (#1742): sta in coda come una voce sua e si riprova finché risponde.
+  // Senza `payload`, così una versione vecchia di Filo che rileggesse la coda la scarta invece di mandarla.
+  async function ritiraAppenaPuo(feedbackId) {
+    await load();
+    const id = `ritiro:${feedbackId}`;
+    if (!queue.some((it) => it.id === id)) queue.push({ id, ritiro: String(feedbackId), queuedAt: Date.now(), attempts: 0 });
+    await persist();
+    scheduleFlush(backoff);
+  }
+
+  // Ogni risposta chiude il ritiro: fatto, mai arrivata, già risolta (che la bacheca dirà da sé). Un guasto si riprova.
+  async function finisciRitiro(it) {
+    try {
+      await global.SN_FEEDBACK_INGRESSO.ritira(it.ritiro);
+      return true;
+    } catch (e) {
+      if (e && e.rifiutato) return true;
+      it.attempts = (it.attempts || 0) + 1;
+      logFn('ritiro non arrivato (riprovo):', it.ritiro, e?.message || e);
+      return false;
+    }
+  }
+
   function remove(id) { queue = queue.filter((it) => it.id !== id); }
 
   // #602 — DIRLO È PARTE DEL BUTTARE VIA.
@@ -280,7 +321,13 @@
     try {
       await load();
       for (const it of queue.slice()) {
-        if (it.trattenuta) continue;
+        // Annullata mentre il giro era sulle altre.
+        if (it.trattenuta || !queue.includes(it)) continue;
+        if (it.ritiro) {
+          if (await finisciRitiro(it)) remove(it.id);
+          else anyFail = true;
+          continue;
+        }
         // Voce già rinunciata: non si tenta più di spedirla e non scade, si
         // prova solo a dirlo. Detto, esce dalla coda.
         if (it.rinuncia) {
@@ -299,6 +346,8 @@
         if (it.tokenRifiutato) { rispondi(it.id, { esito: 'in_coda' }); continue; }
         const fb = feedback();
         if (!fb || typeof fb.submit !== 'function') { anyFail = true; break; }
+        let atterrata;
+        it.inVolo = new Promise((ok) => { atterrata = ok; });
         try {
           // Titolo calcolato UNA volta all'invio e riusato dai ritentativi (offline: ripiego).
           if (!it.prepared) {
@@ -335,11 +384,14 @@
           // Riprovare non cambia niente finché quella copia di Filo resta com'è,
           // e intanto chi ha mandato la segnalazione ha già letto «inviato»:
           // restava in coda un giorno intero e poi spariva senza una parola.
-          // Qui si smette subito e glielo si dice. Lo stesso per un feedback rimasto vuoto per sempre (#1667).
+          // Qui si smette subito e glielo si dice. Lo stesso per un feedback rimasto vuoto per sempre (#1667) e per
+          // uno che il server non accetta (#1400).
           const vuotoPerSempre = !!(e && e.vuoto && e.permanente);
-          if ((fb.isEncryptionError && fb.isEncryptionError(e)) || vuotoPerSempre) {
+          const rifiutata = !!(fb.isRifiutato && fb.isRifiutato(e));
+          if ((fb.isEncryptionError && fb.isEncryptionError(e)) || vuotoPerSempre || rifiutata) {
             logFn('rinuncio, non partirà mai:', it.id, e?.message || e);
-            if (!vuotoPerSempre) conta('rinuncia', 'cifratura');
+            if (rifiutata) conta('rinuncia', 'rifiutata');
+            else if (!vuotoPerSempre) conta('rinuncia', 'cifratura');
             it.rinuncia = true;
             it.motivoRinuncia = e?.message || String(e);
             // Chi aspetta il primo tentativo (il riquadro) lo dice lui e lo annuncia se nessuno lo legge più: un
@@ -360,6 +412,9 @@
           anyFail = true;
           rispondi(it.id, { esito: 'in_coda' });
           logFn('invio fallito (riprovo):', it.id, e?.message || e);
+        } finally {
+          it.inVolo = null;
+          atterrata();
         }
       }
       await persist();
@@ -384,13 +439,16 @@
     rilascia,
     completa,
     ritira,
+    annulla,
+    ritiraAppenaPuo,
     flush,
     accessoCambiato,
     size: () => queue.length,
-    // Per i contatori (#1472): quante voci aspettano e da quanto la più vecchia, solo numeri.
+    // Per i contatori (#1472): quante segnalazioni aspettano e da quanto la più vecchia, solo numeri.
     stato: () => {
-      const t = queue.map((it) => Number(it.queuedAt)).filter((x) => Number.isFinite(x));
-      return { voci: queue.length, piuVecchiaMs: t.length ? Math.max(0, Date.now() - Math.min(...t)) : null };
+      const voci = queue.filter((it) => !it.ritiro);
+      const t = voci.map((it) => Number(it.queuedAt)).filter((x) => Number.isFinite(x));
+      return { voci: voci.length, piuVecchiaMs: t.length ? Math.max(0, Date.now() - Math.min(...t)) : null };
     },
     // helper per i test (logica pura, nessun effetto in produzione)
     _peek: () => queue.map(serialize),

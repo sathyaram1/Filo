@@ -140,6 +140,8 @@
     FILO_TERMINALE_SPIEGATO: 'filo_terminale_spiegato',
     // Gli autori di cui l'utente si è fidato e ciò che è arrivato da fuori col terminale (cloni, scaricati) (#1313).
     FILO_TERMINALE_FIDUCIA: 'filo_terminale_fiducia',
+    // Mittenti e siti fidati (#534, forma in src/shared/fiducia.js).
+    FILO_FIDUCIA: 'filo_fiducia',
     // I siti (dominio registrabile) dove Filo ha visto un campo password o carta: restano delicati anche dopo un
     // riavvio, quando la scheda riaperta è già dentro l'area riservata e il campo non c'è più (#1004).
     SITI_CON_CAMPI: 'filo_siti_con_campi',
@@ -749,6 +751,10 @@
     // Il pannello di destra delle app di Filo (#1433): lo stesso meccanismo della barra laterale, sul bordo destro delle
     // pagine filo:// che ne hanno uno. `bloccato`: resta aperto e spinge il contenuto invece di coprirlo.
     pannelloDestro: { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, bloccato: false },
+    // Il lettore audio (#3492). `partenza`: cosa parte da solo all'apertura (musica, sempre, mai). `trascriviDaSolo` è
+    // spento: manderebbe a un modello la voce di altre persone senza un gesto. `spente`: le proposte «Non proporlo più».
+    // Limiti e lettura: SN_LETTORE_AUDIO.opzioni.
+    lettoreAudio: { attivo: true, partenza: 'musica', coda: true, pausaConAltri: true, trascriviDaSolo: false, spente: [] },
     // Il tasto destro a icone (#2555): grandezza delle icone (px) e colonne della griglia. `nome`: la riga del nome
     // sempre, o solo al passaggio su un'icona (#3069.3, una prova dell'owner). `chiusura`: subito al clic, o dopo un
     // attimo per far vedere la conferma dell'icona (#3136, un'altra prova). `ordineUso`: le più usate più vicine al
@@ -816,6 +822,11 @@
     // #950 — nome sensato da solo agli scaricamenti col nome che non dice niente. Spento: il contenuto del file
     // andrebbe a un modello senza che l'utente l'abbia chiesto per quel file.
     nomiSensati: { scaricamenti: false },
+    // #3496 — inFilo: un archivio si apre in Filo invece che col suo programma. leggiDentro: Filo ne legge i documenti,
+    // sul computer, per cercarci e rispondere.
+    archivi: { inFilo: true, leggiDentro: true },
+    // #534 — la chat legge il testo delle schede aperte e le guida (posta compresa). Spento, quelle azioni si rifiutano.
+    schedeAperte: { leggere: true },
     // #947 — le cartelle in cui Filo cerca i documenti per contenuto (l'indice resta sul computer). Le tre parole sono
     // le cartelle di sistema, risolte su ogni piattaforma; il resto sono percorsi aggiunti dall'utente.
     // #3494 — i documenti Word e LibreOffice: `apriQui` si aprono in Filo, `apriScaricati` da soli a fine download,
@@ -825,7 +836,8 @@
     // #1039 — `installa`: su Windows una versione scaricata si installa all'apertura, con la barra visibile ('avvio'), o
     // in silenzio alla chiusura ('chiusura'). Le regole per sistema: src/main/aggiornamentoRegole.js.
     // #3013 — `ogniOre`: a Filo aperto il controllo si ripete; ogni 3 ore, perché una priorità 3 esce appena fusa.
-    aggiornamenti: { automatici: true, installa: 'avvio', ogniOre: 3 },
+    // `canale`: 'veloce' ogni versione, 'stabile' solo la minor del lunedì (SPEC-DOMANDE.md §4.2).
+    aggiornamenti: { automatici: true, installa: 'avvio', ogniOre: 3, canale: 'veloce' },
     // #1124 — l'email dell'account Filo proposta nei campi di accesso dei siti; in incognito solo se l'utente lo chiede.
     propostaEmail: { attiva: true, incognito: false },
     // #1762 — cosa Filo propone nei campi dei siti fra ciò che è salvato, e `salva`: se chiede di salvare dopo un invio.
@@ -1112,6 +1124,8 @@
     precarico: { visibili: true, paginaPronta: 'spina' },
     // #3254 — le schede che una pagina apre da sé le giudica un modello prima che compaiano.
     schedePagine: { giudizio: true },
+    // #3491 — il lettore dei file video. I suoi strumenti stanno coi pannelli delle altre app (pannelliApp.js).
+    lettoreVideo: { attivo: true, riprendi: true, figurine: true, proposte: { ripeti: true, salvaPezzo: true, tieniCopia: true } },
     // #1403 — L0: prima che un feedback parta, un modello lo rilegge in cerca di dati sensibili e invii per sbaglio.
     feedbackRilettura: { enabled: true },
     // D73 (#981) — F12 e «Ispeziona» sui siti, mai sulle pagine di Filo: spento di serie, accenderlo allenta una difesa.
@@ -1202,6 +1216,11 @@
   // Le regolazioni della barra laterale come le usa chi le legge: un valore fuori dai limiti torna
   // dentro, uno mancante o illeggibile prende il predefinito. Preferenze e chat rifiutano prima.
   const BARRA_LATERALE_LIMITI = Object.freeze({ attesaMs: [100, 3000], uscitaMs: [100, 5000] });
+  // Le velocità di un audio o di un video, uguali nei lettori di Filo e nel tasto destro sui media di un sito.
+  const VELOCITA_MEDIA = Object.freeze([0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]);
+  // Quella accanto a `v`, più svelta o più lenta (undefined in fondo alla fila), e come si legge.
+  const velocitaAccanto = (v, verso) => (verso > 0 ? VELOCITA_MEDIA.find((x) => x > v + 0.001) : VELOCITA_MEDIA.findLast((x) => x < v - 0.001));
+  const nomeVelocita = (v) => `${String(Math.round(Number(v) * 100) / 100).replace('.', ',')}×`;
   // Un'immagine allegata a una chat: nella home sopra il tetto entra come file col suo percorso, e senza percorso la
   // frase lo dice (#1298); l'Aiuto i file non li apre: oltre il tetto rimpicciolisce l'immagine (lato più lungo in
   // pixel), e solo oltre il tetto di lettura dice che non entra (#1623).
@@ -1906,6 +1925,9 @@
     AGENT_STYLE_MAX,
     agentStyleLength,
     BARRA_LATERALE_LIMITI,
+    VELOCITA_MEDIA,
+    velocitaAccanto,
+    nomeVelocita,
     ALLEGATI_CHAT,
     opzioniBarraLaterale,
     opzioniPannelloDestro,

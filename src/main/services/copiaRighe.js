@@ -3,6 +3,7 @@
 // Non sa cosa c'è nelle righe. Prove: tests/unit/copiaRighe.test.mjs.
 'use strict';
 
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const Righe = require('./righeSuDisco');
 const { togliTemporanei } = require('./scritturaAtomica');
@@ -13,17 +14,51 @@ const SCARTO_MIN = 500;
 const { riga } = Righe;
 const rigaTesta = (testa) => riga({ v: 2, testa });
 
+// Un file cifrato comincia con la sua chiave, custodita dal portachiavi: togliere il file toglie anche lei (#3790).
+const INIZIO_CIFRATO = '{"v":3,"k":"';
+const IV = 12;
+const SIGILLO = 16;
+
+function cifraRiga(testo, chiave) {
+  const iv = crypto.randomBytes(IV);
+  const c = crypto.createCipheriv('aes-256-gcm', chiave, iv);
+  const corpo = Buffer.concat([c.update(testo, 'utf8'), c.final()]);
+  return riga(Buffer.concat([iv, c.getAuthTag(), corpo]).toString('base64'));
+}
+
+function decifraRiga(testo, chiave) {
+  const b = Buffer.from(testo, 'base64');
+  const d = crypto.createDecipheriv('aes-256-gcm', chiave, b.subarray(0, IV), { authTagLength: SIGILLO });
+  d.setAuthTag(b.subarray(IV, IV + SIGILLO));
+  return JSON.parse(Buffer.concat([d.update(b.subarray(IV + SIGILLO)), d.final()]).toString('utf8'));
+}
+
+/** Toglie il file se non è cifrato: le versioni prima di #3790 lo scrivevano in chiaro. */
+function togliSeInChiaro(file) {
+  let fd = null;
+  try {
+    fd = fs.openSync(file, 'r');
+    const b = Buffer.alloc(INIZIO_CIFRATO.length);
+    fs.readSync(fd, b, 0, b.length, 0);
+    if (b.toString('latin1') === INIZIO_CIFRATO) return;
+  } catch (_) { return; } finally { if (fd !== null) fs.closeSync(fd); }
+  try { fs.rmSync(file, { force: true }); } catch (_) {}
+}
+
 /**
  * `percorso()` → dove sta il file, '' se non si sa. `daVecchio(oggetto)` converte la copia di una versione prima, che era
  * un JSON solo, in { testa, righe }.
+ * `portachiavi` { disponibile(), custodisci(chiave) → testo, apri(testo) → chiave }: con lui le righe sono cifrate, e finché
+ * non è disponibile non si legge né si scrive niente.
  *   leggi()                             → { testa, righe: Map } | null
  *   scalda()                            → comincia la prima lettura prima che qualcuno la chieda: `leggi` riprende quella
  *   salva({ testa, righe, cambiate })   → `righe` è la Map viva, letta quando si scrive; `cambiate` gli id toccati (uno che
  *                                         non è più in `righe` si toglie), o null per riscriverle tutte
  *   togli()                             → subito, e nessuna scrittura partita prima rimette il file
  */
-function creaCopiaRighe({ percorso, daVecchio = () => null, mode = 0o600, scartoMin = SCARTO_MIN } = {}) {
+function creaCopiaRighe({ percorso, daVecchio = () => null, portachiavi = null, mode = 0o600, scartoMin = SCARTO_MIN } = {}) {
   let giro = 0;
+  let chiave = null;         // quella del file che c'è adesso
   let nelFile = -1;          // righe scritte nel file; -1: il file non c'è o va rifatto, la prossima scrittura è intera
   let attesa = null;         // { testa, righe, ids: Set | null }
   const fila = Righe.creaFila();
@@ -33,15 +68,21 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, mode = 0o600, scarto
 
   async function leggi() {
     const f = percorso();
-    if (!f) return null;
+    if (!f || (portachiavi && !portachiavi.disponibile())) return null;
     const mio = giro;
+    let sua = null;
     const righe = new Map();
     let testa = null;
     let viste = 0;
     let vecchia = null;
     let letto = null;
     try {
-      letto = await Righe.leggi(f, (v) => {
+      letto = await Righe.leggi(f, (scritta) => {
+        let v = scritta;
+        if (portachiavi) {
+          if (!sua) { if (v.v !== 3) return false; sua = portachiavi.apri(v.k); return true; }
+          try { v = decifraRiga(v, sua); } catch (_) { return false; }
+        }
         if (Array.isArray(v)) {
           viste += 1;
           if (v.length > 1) righe.set(String(v[0]), v[1]);
@@ -59,22 +100,29 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, mode = 0o600, scarto
       return vecchia;
     }
     if (!testa) return null;
+    chiave = sua;
     nelFile = letto.guasto ? -1 : viste;
     return { testa, righe };
   }
 
+  const chiudi = (testo) => (portachiavi ? cifraRiga(testo, chiave) : testo);
+
   function* tutto({ testa, righe }) {
-    yield rigaTesta(testa);
-    for (const [id, r] of righe) yield riga([id, r]);
+    if (portachiavi) {
+      chiave = crypto.randomBytes(32);
+      yield `${INIZIO_CIFRATO}${portachiavi.custodisci(chiave)}"}\n`;
+    }
+    yield chiudi(rigaTesta(testa));
+    for (const [id, r] of righe) yield chiudi(riga([id, r]));
   }
 
   // La testa in fondo: vale solo se prima ci sono tutte le righe.
   function* soloCambiate({ testa, righe, ids }) {
     for (const id of ids) {
       const r = righe.get(id);
-      yield riga(r === undefined ? [id] : [id, r]);
+      yield chiudi(riga(r === undefined ? [id] : [id, r]));
     }
-    yield rigaTesta(testa);
+    yield chiudi(rigaTesta(testa));
   }
 
   async function scriviAttesa(mio) {
@@ -83,6 +131,8 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, mode = 0o600, scarto
     attesa = null;
     const f = percorso();
     if (!a || !f) return;
+    // Le righe di questo giro non arrivano nel file: la prossima scrittura lo rifà intero.
+    if (portachiavi && !portachiavi.disponibile()) { nelFile = -1; return; }
     scritture += 1;
     try {
       const vive = a.righe.size;
@@ -142,4 +192,4 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, mode = 0o600, scarto
 /** La stessa forma senza un file: chi la usa tiene tutto in memoria. */
 const senzaCopia = () => ({ leggi: async () => null, scalda: async () => {}, salva() {}, togli() {}, scritto: async () => {}, scritture: () => 0 });
 
-module.exports = { creaCopiaRighe, senzaCopia };
+module.exports = { creaCopiaRighe, senzaCopia, togliSeInChiaro };

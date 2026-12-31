@@ -20,14 +20,12 @@ module.exports = function registra(on) {
   on(MSG.FOGLIO_STATO, da((msg, win) => Fogli.stato(msg.id, Fogli.ambitoDi(win))));
   on(MSG.FOGLIO_TIENI_VISTA, da((msg, win) => Fogli.tieniVista(msg.id, msg.vista, Fogli.ambitoDi(win))));
   on(MSG.FOGLIO_COL_PROGRAMMA, conVoce(async (v) => {
-    let errore = '';
-    try { errore = await require('electron').shell.openPath(v.percorso); } catch (_) { errore = 'no'; }
-    const r = errore ? { ok: false, motivo: 'programma' } : { ok: true };
+    const r = await require('../archivi/colProgramma').apri(v.percorso, 'Su questo computer non c\'è un programma che apre questo file.');
     if (!v.ambito) { try { require('../accaduti').fileAperto({ percorso: v.percorso }, r); } catch (_) {} }
     return r;
   }));
   on(MSG.FOGLIO_NELLA_CARTELLA, conVoce((v) => {
-    try { require('electron').shell.showItemInFolder(v.percorso); return { ok: true }; } catch (_) { return { ok: false, motivo: 'altro' }; }
+    try { require('electron').shell.showItemInFolder(require('../archivi/colProgramma').doveSta(v.percorso)); return { ok: true }; } catch (_) { return { ok: false, motivo: 'altro' }; }
   }));
   // «Mostra come testo»: solo CSV e simili, che la vista codice sa mostrare com'è scritto il file.
   on(MSG.FOGLIO_COME_TESTO, conVoce(async (v, win) => {

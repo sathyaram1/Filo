@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
   const P = global.SN_CMD_PARTI;
-  const { dove, nomeNorm, argomenti, graffe, programOf, dequote, puoEssere, stileDi, dopoIlCd, atterraggi, POSANO, nomeDi,
+  const { dove, nomeNorm, argomenti, graffe, programOf, dequote, puoEssere, stileDi, dopoIlCd, atterraggi, POSANO, nomeProgramma: programma,
     MOTIVI, PORTE, LANCIATORI } = P;
   const M = P.MOTIVI_COSTO;
 
@@ -27,7 +27,10 @@
   function porteDi(c) {
     const out = [];
     if (c.home) for (const p of PORTE.inCasa) if (c.win || !DI_WINDOWS.has(p[0])) out.push({ radice: c.home.radice, segs: c.home.segs.map(nomeNorm).concat(p) });
-    for (const p of PORTE.diSistema) if (DI_WINDOWS.has(p[0]) === !!c.win) out.push({ radice: c.win ? (c.home || c.cwd || {}).radice : '/', segs: p });
+    // La cartella Documenti vera, che Windows può tenere in OneDrive (#3782).
+    if (c.documenti) for (const p of PORTE.profiliPs) out.push({ radice: c.documenti.radice, segs: [...c.documenti.segs.map(nomeNorm), p] });
+    const radice = c.win ? (c.home || c.cwd || {}).radice : '/';
+    for (const p of PORTE.diSistema) if (DI_WINDOWS.has(p[0]) === !!c.win) out.push({ radice, segs: p });
     return out;
   }
 
@@ -105,9 +108,11 @@
 
   // ── Cosa apre un comando ──────────────────────────────────────────────────
   const DAVANTI = /^(?:(?:then|do|else|elif|if|while|until|!|time)\s+|(?:\[[\w.]+\]\s*)?\$[\w:]+\s*\+?=\s*)/i;
-  const RIMANDI = /(?:\d|&)?>>?[|&]?\s*(?:"[^"]*"|'[^']*'|[^\s;&|<>()]+)|<\s*(?:"[^"]*"|'[^']*'|[^\s;&|<>()]+)/g;
+  const RIMANDI = /(?:\d|&)?>>?[|&]?\s*(?:"[^"]*"|'[^']*'|[^\s;&|<>()]+)|<\s*(?:"[^"]*"|'[^']*'|[^\s;&|<>()]+)/;
+  // Un `>` fra virgolette non è una redirezione: `curl -w '%output{>>.bashrc}'` è curl che ci scrive.
+  const RIMANDI_O_TESTO = new RegExp(String.raw`("(?:[^"\\]|\\.)*"|'[^']*')|${RIMANDI.source}`, 'g');
+  const senzaRimandi = (t) => t.replace(RIMANDI_O_TESTO, (_, testo) => testo || ' ');
   const PER_OGNI = new Set(['xargs', 'find', 'fd', 'parallel', '%', 'foreach-object']);
-  const programma = (t) => nomeDi(String(t || '')).toLowerCase().replace(/\.(?:exe|com|cmd|bat)$/, '');
   const scaricano = (prog) => prog === 'curl' || prog === 'wget';
 
   // Il programma che scrive davvero: dopo `VAR=x`, dopo chi ne lancia un altro (`env`, `nice -n 5`), dopo `xargs` e `-exec`.
@@ -128,7 +133,7 @@
   const nuovoLavoro = (cmd) => ({ passi: LAVORO_MAX + 10 * String(cmd).length, letti: new Map() });
 
   function cosaApre(comando, c, lavoro) {
-    const args = argomenti(comando.replace(RIMANDI, ' '), c).map((a) => (a.ignoto ? { ...a, testo: '$ignoto' } : a));
+    const args = argomenti(senzaRimandi(comando), c).map((a) => (a.ignoto ? { ...a, testo: '$ignoto' } : a));
     const testi = args.map((a) => a.testo);
     const i = doveComincia(testi);
     const prog = programma(testi[i]);
@@ -142,6 +147,49 @@
       : POSANO.has(prog) ? atterraggi(prog, resto, c) : P.scaricatoDa(prog, [prog, ...resto], c).map((a) => a.percorso);
     const esiti = luoghi.map((l) => puoAprire(l, c));
     return esiti.includes('ingresso') ? 'ingresso' : esiti.includes('ignoto') ? 'ignoto' : '';
+  }
+
+  // ── Chi si trova nella cartella dei propri programmi ───────────────────────
+  // Due domande su un comando lanciato da ~/bin (#3848): `qui`, se può mettere un file nella cartella in cui si trova senza
+  // nominarla; `nomi`, se una sua parola può essere un file che scrive. Chi posa e chi scarica li legge già `cosaApre`.
+  const NON_LAVORA_SUI_FILE = new Set(['kill', 'killall', 'pkill', 'taskkill', 'stop-process', 'spps', 'shutdown', 'reboot', 'restart', 'halt', 'poweroff',
+    'net', 'systemctl', 'service', 'date', 'hostname', 'apt', 'apt-get', 'dnf', 'yum', 'pacman', 'zypper', 'apk']);
+  const SCRIVONO_CHI_NOMINANO = new Set([MOTIVI.modifica, MOTIVI.sistemaCambia, MOTIVI.cancella, MOTIVI.imposta, MOTIVI.forza]);
+  const GIT_SOLO_REGISTRO = new Set(['add', 'commit', 'push', 'fetch', 'tag', 'branch', 'remote', 'notes', 'gc', 'prune', 'reflog', 'reset']);
+  const GIT_NON_QUI = new Set(['clone', 'init', 'config', 'worktree', 'rm']);
+  // Fra chi posa, questi cambiano o creano anche il file che nominano per primo.
+  const NOMINANO_IL_LORO = /^(?:mv|move|move-item|mi|ren|rename|rename-item|rni|gzip|gunzip|new-item|ni)$/;
+  const PERCORSO_SCRITTO = /^(?:[~/\\$%]|\.{1,2}(?:[\\/]|$)|[A-Za-z]:)/;
+  // I pacchetti vanno in una cartella del sistema, o in quella del progetto in cui ci si trova?
+  function pacchettiQui(prog, parole) {
+    const c = (re) => parole.slice(1).some((t) => re.test(t));
+    if (/^(?:npm|pnpm|yarn|bun)$/.test(prog)) return !c(/^(?:-g|--global|global|config|c)$/i);
+    if (/^pip3?$/.test(prog)) return c(/^(?:download|wheel)$/i);
+    if (prog === 'uv') return !c(/^(?:tool|pip)$/i);
+    if (prog === 'cargo') return !c(/^install$/i);
+    return /^(?:poetry|pipenv|pdm)$/.test(prog);
+  }
+  function daiProgrammi(prog, parole, det, inst) {
+    const motivo = det.motivoPrima || det.motivo;
+    const mai = () => false;
+    const percorsi = (t) => PERCORSO_SCRITTO.test(t) && !(inst && inst.locali.includes(t));
+    // Non sono file il nome di un'opzione, un indirizzo, e la prima parola di chmod (il permesso), sed (il testo da cambiare)
+    // e git (il sotto-comando).
+    const prima = /^(?:chmod|chown|chgrp|sed|git)$/.test(prog) ? parole.slice(1).find((t) => !t.startsWith('-')) : null;
+    const parola = (t) => t !== prima && !/^(?:-.|--[\w-]+)$|^[a-z][a-z0-9+.-]+:\/\//i.test(t);
+    if (NON_LAVORA_SUI_FILE.has(prog)) return { qui: false, nomi: mai };
+    if (prog === 'git') {
+      const { sub, resto, cartelle } = P.gitParti(parole);
+      const soloIndice = sub === 'restore' && resto.some((t) => /^(?:-S|--staged)$/.test(t)) && !resto.some((t) => /^(?:-W|--worktree)$/.test(t));
+      if (soloIndice || GIT_SOLO_REGISTRO.has(sub)) return { qui: false, nomi: mai };
+      return { qui: !cartelle.length && !GIT_NON_QUI.has(sub), nomi: sub === 'config' ? mai : cartelle.length || sub === 'worktree' ? percorsi : parola };
+    }
+    const gestore = !!P.CATALOGO_DEI_GESTORI[prog];
+    // Una lettura di npm o pip che costa per un'opzione che non si sa leggere non mette niente.
+    if (motivo === MOTIVI.forma && gestore) return { qui: false, nomi: mai };
+    if (inst || motivo === MOTIVI.pacchetti || (gestore && motivo === MOTIVI.programma)) return { qui: pacchettiQui(prog, parole), nomi: percorsi };
+    if (POSANO.has(prog) || scaricano(prog) || P.SCARICANO_ALTRI.test(prog)) return { qui: false, nomi: NOMINANO_IL_LORO.test(prog) ? parola : mai };
+    return { qui: !SCRIVONO_CHI_NOMINANO.has(motivo), nomi: parola };
   }
 
   const CARTELLE_MAX = 8;
@@ -181,7 +229,7 @@
           // Dopo un `cd` anche i nomi scritti per intero portano altrove: `cd ~; echo x | tee .zshrc`, `… > .zshrc`.
           if (cc !== c && cc.cwd) {
             const note = P.noteVuote();
-            if (P.redirezioni(t, cc, note).costo === 4 || P.classifyOneDet(t.replace(RIMANDI, ' '), { ...cc, note }).motivoCosto === M.ingresso) conta('ingresso');
+            if (P.redirezioni(t, cc, note).costo === 4 || P.classifyOneDet(senzaRimandi(t), { ...cc, note }).motivoCosto === M.ingresso) conta('ingresso');
           }
         }
         if (esito === 'ingresso') return esito;
@@ -211,5 +259,5 @@
     return esiti.includes('ignoto') ? { costo: 4, motivo: M.metaIgnota } : { costo: 0, motivo: '' };
   }
 
-  Object.assign(P, { puoAprire, costoDellePorte });
+  Object.assign(P, { puoAprire, costoDellePorte, daiProgrammi });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

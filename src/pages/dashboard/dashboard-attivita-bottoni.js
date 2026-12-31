@@ -179,7 +179,7 @@
       // partirebbe a nome dell'utente. Il popup non invia nulla: mostra il testo
       // e aspetta l'OK, esattamente come nella sidebar (che già fa così).
       // Le azioni distruttive (livello 3) e i comandi restano a click esplicito.
-      const AUTO_CONFIRM_TYPES = ['IMPOSTA_PREFERENZA', 'IMPOSTA_GESTIONE','IMPOSTA_ESTETICA', 'INVIA_FEEDBACK', 'SALVA_LEZIONE', 'DIMENTICA', 'CORREGGI_MEMORIA', 'RINOMINA_FILE', 'ELIMINA_FILE', 'BLUETOOTH', 'WIFI', 'BATTERIA', 'INSTALLA_AGGIORNAMENTO', 'VEDI_SCHERMO', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE', 'OSSERVA_SCHEDA', 'USA_COMPUTER', 'PARTENZA_PER_TUTTI', 'CERCA_FOTO', 'CAROSELLO'];
+      const AUTO_CONFIRM_TYPES = ['IMPOSTA_PREFERENZA', 'IMPOSTA_GESTIONE','IMPOSTA_ESTETICA', 'INVIA_FEEDBACK', 'RITIRA_FEEDBACK', 'SALVA_LEZIONE', 'DIMENTICA', 'CORREGGI_MEMORIA', 'RINOMINA_FILE', 'ELIMINA_FILE', 'BLUETOOTH', 'WIFI', 'BATTERIA', 'INSTALLA_AGGIORNAMENTO', 'VEDI_SCHERMO', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE', 'OSSERVA_SCHEDA', 'USA_COMPUTER', 'PARTENZA_PER_TUTTI', 'CERCA_FOTO', 'CAROSELLO'];
       // Una difesa abbassata (#530) vuole la parola, ma non è distruttiva: il box si apre da solo come il popup.
       if (AUTO_CONFIRM_TYPES.includes(type) && (a._confirm.level === 2 || a._confirm.avviso)) {
         btn.dataset.autoConfirm = '1';
@@ -417,6 +417,21 @@
     if (type === 'RINOMINA_FILE') return tastiFile().rimettiNomi(a, chat);
     if (type === 'ELIMINA_FILE') return tastiFile().rimettiFile(a, chat);
     if (type === 'TOGLI_SALVATA') return bottoneRimettiSalvata(a, chat);
+    // #534 — la bozza è pronta nella scheda di Gmail: il bottone porta lì, dove l'utente la rilegge e preme Invia.
+    if (type === 'POSTA_BOZZA' && a._output && a._output.scheda) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dash-action-btn';
+      btn.textContent = 'Rivedi la bozza in Gmail';
+      btn.title = 'Apre la scheda di Gmail con la bozza: la invii tu';
+      btn.addEventListener('click', async () => {
+        const r = await send({ type: MSG.FOCUS_TAB, id: String(a._output.scheda.id || '') });
+        if (r && r.ok) return;
+        btn.disabled = true;
+        btn.textContent = 'Scheda di Gmail chiusa: la bozza è fra le Bozze';
+      });
+      return btn;
+    }
     if (type === 'CERCA_SALVATE') return bottoniSalvate(a);
     if (stileAccoglienza(a)) return rigaStileAccoglienza(a, chat);
     if (lezioneAccoglienza(a)) return rigaLezioneAccoglienza(a, chat);

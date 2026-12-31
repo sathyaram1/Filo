@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -66,6 +67,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import red.filo.app.AttivitaPrincipale
@@ -84,6 +86,7 @@ import red.filo.app.comune.componenti.sfondoDelTelefonoScuro
 import red.filo.app.comune.contratti.AppInstallata
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.RiquadroInCasa.Dove
 import red.filo.app.comune.contratti.Scorciatoia
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.VoceDiMenu
@@ -270,25 +273,55 @@ private fun InCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, slitta: Slitta, 
         if (colFilo) add(CustomAccessibilityAction("Apri il filo") { navigazione.apri(Navigazione.FILO); true })
         if (pagina) add(CustomAccessibilityAction("Apri le impostazioni di Filo") { navigazione.apri(Navigazione.PAGINA_DI_FILO); true })
     }
-    Box(modifier.fillMaxSize().then(if (slitta.lato != 0) Modifier.clearAndSetSemantics {} else Modifier)) {
+    val riquadro = casa.servizi.aree.riquadro
+    val dove by remember { riquadro?.dove ?: MutableStateFlow(null) }.collectAsState()
+    val altra = if (dove == Dove.SOPRA) Dove.SOTTO else Dove.SOPRA
+    val (nelVuoto, sulVuoto) = riceve { riquadro?.lasciata(it, Dove.SOPRA) }
+    val (sullaRiga, passaLaRiga) = riceve { riquadro?.lasciata(it, altra) }
+    val (sulleApp, vicinoAlleApp) = riceve { riquadro?.lasciata(it, Dove.SOTTO) }
+    val (suDiSe, fermo) = riceve {}
+    val meta = when {
+        fermo || LocalAmbiente.current.cosa?.let { riquadro?.eLui(it) } != true -> null
+        passaLaRiga -> altra
+        vicinoAlleApp -> Dove.SOTTO
+        sulVuoto -> Dove.SOPRA
+        else -> null
+    }.takeIf { it != dove }
+    Box(modifier.fillMaxSize().then(nelVuoto).then(if (slitta.lato != 0) Modifier.clearAndSetSemantics {} else Modifier)) {
         if (pagina) {
             Box(Modifier.fillMaxSize().pointerInput(Unit) {
                 detectTapGestures(onLongPress = { vibra.performHapticFeedback(HapticFeedbackType.LongPress); navigazione.apri(Navigazione.PAGINA_DI_FILO) })
             })
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            val disegnoDelRiquadro: @Composable () -> Unit = {
+                // Per ultimo, con ciò che avanza: su uno schermo basso cede lui il posto.
+                if (riquadro != null && dove != null) Box(Modifier.weight(1f, fill = false).then(suDiSe)) { riquadro.Disegno(Modifier.fillMaxWidth()) }
+            }
+            if (dove == Dove.SOPRA) disegnoDelRiquadro()
             // Il posto della riga c'è sempre: quando compare, le app e la barra non si muovono.
-            Box(Modifier.fillMaxWidth().heightIn(min = Tema.riga), contentAlignment = Alignment.BottomCenter) { Riga(casa, vista.riga, coperta = slitta.lato != 0) }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.Top) {
+            Box(Modifier.fillMaxWidth().heightIn(min = Tema.riga).then(sullaRiga).segna(meta, Tema.accento), contentAlignment = Alignment.BottomCenter) { Riga(casa, vista.riga, coperta = slitta.lato != 0) }
+            if (dove == Dove.SOTTO) disegnoDelRiquadro()
+            Row(Modifier.fillMaxWidth().then(sulleApp).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.Top) {
                 vista.quattro.forEachIndexed { posto, app -> Posto(casa, vista, posto, app, vie, volte, Modifier.weight(1f)) }
             }
         }
     }
 }
 
+/** Da che parte della riga andrebbe il riquadro lasciato adesso. */
+private fun Modifier.segna(meta: Dove?, colore: Color) = drawWithContent {
+    drawContent()
+    val y = when (meta) { Dove.SOPRA -> 0f; Dove.SOTTO -> size.height; null -> return@drawWithContent }
+    drawLine(colore, Offset(0f, y), Offset(size.width, y), 2.dp.toPx())
+}
+
 @Composable
 private fun Posto(casa: StatoDellaCasa, vista: VistaDellaCasa, posto: Int, app: AppInstallata?, vie: List<CustomAccessibilityAction>, volte: Int, modifier: Modifier) {
-    val (ricevente, sopra) = riceve { cosa -> (cosa.origine as? AppInstallata)?.let { casa.lasciata(it, posto) } }
+    val (ricevente, sopra) = riceve { cosa ->
+        val portata = cosa.origine as? AppInstallata
+        if (portata != null) casa.lasciata(portata, posto) else casa.servizi.aree.riquadro?.lasciata(cosa, Dove.SOTTO)
+    }
     val accesa = sopra && LocalAmbiente.current.cosa?.origine is AppInstallata
     val orlo = Modifier.border(2.dp, if (accesa) Tema.accento else Color.Transparent, RoundedCornerShape(Tema.raggio))
     if (app == null) return Spacer(modifier.then(ricevente).then(orlo).heightIn(min = 90.dp))

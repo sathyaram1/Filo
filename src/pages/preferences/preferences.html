@@ -356,6 +356,54 @@
       </div>
     </section>
 
+    <!-- #3492 — stima: un'ora di vocali al mese, ai prezzi OpenRouter del lavoro (da 0,03 $ l'ora di Whisper large v3 a
+         0,27 di GPT Transcribe; Voxtral Mini 0,21), due pezzi da mezzo minuto insieme. -->
+    <section id="sec-lettore-audio">
+      <h2>Lettore audio</h2>
+      <div class="sn-toggle-row">
+        <label id="lettoreRiga">
+          <input type="checkbox" id="lettoreAttivo" />
+          <span>Apri gli audio nel lettore di Filo</span>
+        </label>
+      </div>
+      <label for="lettorePartenza" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Fai partire l'audio all'apertura</label>
+      <select id="lettorePartenza">
+        <option value="musica">Solo la musica</option>
+        <option value="sempre">Sempre</option>
+        <option value="mai">Mai</option>
+      </select>
+      <div class="sn-toggle-row" style="margin-top:12px;">
+        <label title="Finito un brano parte il prossimo della stessa cartella. Il parlato e le registrazioni si saltano.">
+          <input type="checkbox" id="lettoreCoda" />
+          <span>Finito un brano, passa al prossimo della cartella</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row">
+        <label title="Se in un'altra scheda parte un video o un vocale, la musica si ferma e riprende quando finisce. Se la fai ripartire tu, suonano insieme.">
+          <input type="checkbox" id="lettorePausa" />
+          <span>Ferma la musica quando in Filo parte un altro suono</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row">
+        <label title="Acceso, un vocale o un'intervista va al modello scelto per «Detta» appena lo apri, senza chiederti niente: dentro c'è anche la voce di altre persone. Spento, serve un clic su «Trascrivi». Un file segnato «Non mandare ai modelli» non parte mai.">
+          <input type="checkbox" id="lettoreTrascrivi" />
+          <span>Trascrivi da solo il parlato quando lo apro (circa 0,20 $ al mese con un'ora di vocali, il testo di 6 minuti in circa 20 s)</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row">
+        <label title="Il tasto «Trascrivi» sopra la casella, quando un audio parlato non ha ancora un testo.">
+          <input type="checkbox" id="lettoreProponiTrascrivi" />
+          <span>Proponi di trascrivere il parlato</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row">
+        <label title="Se torni tre volte sullo stesso punto, Filo ti offre di farlo girare in tondo.">
+          <input type="checkbox" id="lettoreProponiRipeti" />
+          <span>Proponi di ripetere il pezzo su cui torno</span>
+        </label>
+      </div>
+    </section>
+
     <section>
       <h2>Notifiche</h2>
       <p class="sn-muted">Gli avvisi in basso a destra, nella barra e dentro le pagine.</p>
@@ -394,6 +442,34 @@
         <input type="range" id="timerRingtoneVolume" min="0" max="100" step="5" style="width:220px;" />
         <span id="timerRingtoneVolumeVal" class="sn-muted"></span>
       </div>
+    </section>
+
+    <section id="sec-schede">
+      <h2>Schede aperte e posta</h2>
+      <p class="sn-muted">Chiedendoglielo in chat, Filo legge le schede che hai aperto e ci si muove come faresti tu. Così a «cosa mi ha scritto Marco?» risponde leggendo la tua Gmail, dove hai già fatto l'accesso, senza password né permessi sul tuo account. Le risposte le lascia in bozza: le rileggi e le mandi tu. Quello che legge in una pagina o in una mail lo tratta come scritto da altri.</p>
+      <div class="sn-toggle-row">
+        <label>
+          <input type="checkbox" id="schedeLeggere" />
+          <span>Filo può leggere le schede aperte</span>
+        </label>
+      </div>
+      <h3 class="fid-gruppo">Mittenti fidati <span class="fid-conto" id="fidatiMittentiConto"></span></h3>
+      <p class="sn-muted">Le loro mail non contano come scritte da uno sconosciuto. Ci sono gli indirizzi a cui hai scritto, che Filo trova nella cartella Inviati di Gmail, e quelli che segni tu.</p>
+      <div id="fidatiMittenti" class="mem-box fid-box"></div>
+      <form class="fid-aggiungi" id="fidatiMittenteForm" autocomplete="off">
+        <input type="text" id="fidatiMittenteNuovo" placeholder="indirizzo@esempio.it" aria-label="Indirizzo da segnare come fidato" />
+        <button type="submit" class="sn-btn sn-btn-secondary">Aggiungi</button>
+      </form>
+      <p class="fid-errore" id="fidatiMittenteErrore" hidden></p>
+      <h3 class="fid-gruppo">Siti fidati <span class="fid-conto" id="fidatiSitiConto"></span></h3>
+      <p class="sn-muted">Quello che Filo legge in questi siti non conta come scritto da uno sconosciuto. Va bene per un sito con un autore solo, come quello della tua banca.</p>
+      <div id="fidatiSiti" class="mem-box fid-box"></div>
+      <form class="fid-aggiungi" id="fidatiSitoForm" autocomplete="off">
+        <input type="text" id="fidatiSitoNuovo" placeholder="bancaesempio.it" aria-label="Sito da segnare come fidato" />
+        <button type="submit" class="sn-btn sn-btn-secondary">Aggiungi</button>
+      </form>
+      <p class="fid-errore" id="fidatiSitoErrore" hidden></p>
+      <span id="fidatiHint" class="sn-saved-indicator" aria-live="polite">Fatto</span>
     </section>
 
     <section id="sec-terminal">
@@ -476,6 +552,22 @@
         <label title="L'immagine va intera al modello delle immagini, che ne scrive il nome del file e la riga nella cronologia degli appunti. Spento, lo screenshot si chiama con data e ora. Da una pagina delicata non parte mai.">
           <input type="checkbox" id="descriviImmagini" />
           <span>Dai un nome a screenshot e immagini copiate guardandole</span>
+        </label>
+      </div>
+    </section>
+
+    <section id="sec-archivi">
+      <h2>Archivi</h2>
+      <div class="sn-toggle-row">
+        <label title="Un archivio .zip, .7z o .rar mostra i suoi file in una scheda, senza estrarli. Spento, lo apre il programma del computer.">
+          <input type="checkbox" id="archiviInFilo" />
+          <span>Apri gli archivi in Filo</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row">
+        <label title="Appena apri un archivio Filo legge i documenti che contiene, per cercare anche nei testi e rispondere subito. Li legge sul computer: a un modello arrivano solo quando fai una domanda. Spento, vede solo i nomi.">
+          <input type="checkbox" id="archiviLeggiDentro" />
+          <span>Leggi i documenti dentro gli archivi (sul computer, 0 $ al mese)</span>
         </label>
       </div>
     </section>
@@ -629,6 +721,43 @@
             <option value="mai">Mai (nessun costo, al clic compare in circa 0,3-1 s)</option>
           </select>
         </label>
+        <!-- #3491 — il lettore dei file video: nessuna di queste scelte chiama un modello. -->
+        <div class="sn-toggle-row">
+          <label title="I video del computer e i link diretti a un file video si aprono nel lettore di Filo, con ripeti, velocità, fotogramma e taglio. Spento, si aprono in quello del browser.">
+            <input type="checkbox" id="videoAttivo" />
+            <span>Lettore video di Filo</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Un video riaperto riparte dal punto in cui eri, se avevi passato il primo minuto, con la velocità, lo specchio e il pezzo da ripetere che avevi. Resta sul computer; in incognito non si tiene.">
+            <input type="checkbox" id="videoRiprendi" />
+            <span>Un video riaperto riparte da dove eri</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Mentre il video va, Filo prepara le figurine che vedi passando sulla barra del tempo. Usa un po' di processore, niente rete. Spento, ogni figurina si prepara quando ci passi sopra.">
+            <input type="checkbox" id="videoFigurine" />
+            <span>Prepara le figurine della barra del video</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Se torni indietro tre volte sullo stesso tratto di un video, sopra la barra compare «Ripeti da… a…».">
+            <input type="checkbox" id="videoProponiRipeti" />
+            <span>Nei video, proponi di ripetere il pezzo su cui torni</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Quando hai segnato un pezzo di video e lo hai rivisto, compare «Salva solo questo pezzo».">
+            <input type="checkbox" id="videoProponiPezzo" />
+            <span>Nei video, proponi di salvare il pezzo segnato</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Su un video di più di venti minuti aperto da un link e non finito compare «Tieni una copia»: il link potrebbe non funzionare più.">
+            <input type="checkbox" id="videoProponiCopia" />
+            <span>Nei video da un link, proponi di tenerne una copia</span>
+          </label>
+        </div>
         <!-- #3254 — stima: dieci giudizi al giorno da ~1600 token in e ~6 out, Haiku 5.5 senza ragionamento
              (0,10/0,50 $ per milione). Tempi e errori: tests/banco/schede-giudizio.mjs. -->
         <div class="sn-toggle-row">
@@ -1293,6 +1422,23 @@
         </div>
         <label for="aggiornamentiOgniOre" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Cerca versioni nuove</label>
         <select id="aggiornamentiOgniOre"></select>
+        <p class="sn-muted" id="aggiornamentiCanaleTitolo" style="margin-top:12px;margin-bottom:0;">Quali versioni</p>
+        <div class="sn-cookie-modes" id="aggiornamentiCanale" role="radiogroup" aria-labelledby="aggiornamentiCanaleTitolo">
+          <label class="sn-cookie-mode">
+            <input type="radio" name="aggiornamenti-canale" value="veloce" />
+            <span>
+              <span class="sn-cookie-mode-label">Veloce</span>
+              <span class="sn-muted sn-cookie-mode-desc">Ogni versione appena esce, di solito una al giorno.</span>
+            </span>
+          </label>
+          <label class="sn-cookie-mode">
+            <input type="radio" name="aggiornamenti-canale" value="stabile" />
+            <span>
+              <span class="sn-cookie-mode-label">Stabile</span>
+              <span class="sn-muted sn-cookie-mode-desc">Una versione a settimana, il lunedì. Se c'è un problema di sicurezza ancora aperto, quella settimana non esce.</span>
+            </span>
+          </label>
+        </div>
         <!-- Solo su Windows: su Mac e Linux all'apertura non si installa niente (src/main/aggiornamentoRegole.js). -->
         <div id="aggiornamentiQuando" hidden>
           <p class="sn-muted" style="margin-top:12px;">Installata alla chiusura non si vede: se riapri Filo in quei dieci secondi, Windows dice che il collegamento non funziona.</p>
@@ -1333,6 +1479,8 @@
   <script src="preferences-dispositivi.js"></script>
   <script src="preferences-riflessione.js"></script>
   <script src="preferences-altreApp.js"></script>
+  <script src="filo://shared/lettoreAudio.js"></script>
+  <script src="preferences-lettoreAudio.js"></script>
   <script src="preferences-in-prova.js"></script>
   <script src="preferences-coloreSchede.js"></script>
   <script src="preferences-immagini.js"></script>
@@ -1346,6 +1494,7 @@
   <script src="preferences-computer.js"></script>
   <script src="preferences-contesto.js"></script>
   <script src="preferences-correttore.js"></script>
+  <script src="preferences-fidati.js"></script>
   <script src="preferences-funzioni.js"></script>
   <script src="preferences-intervista.js"></script>
   <script src="preferences-lettere.js"></script>

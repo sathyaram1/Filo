@@ -32,6 +32,7 @@ import { webcrypto } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { ingressoFinto } from '../helpers/ingressoFinto.mjs';
 import { PUNTI_DI_CARICAMENTO, chiCaricaNelDeposito } from '../helpers/puntiDiCaricamento.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -271,6 +272,7 @@ test('gli allegati della segnalazione salgono cifrati come quelli dei commenti',
   const rete = installaRete();
   const pubSalvata = globalThis.SN_FEEDBACK_PUBKEY;
   globalThis.SN_FEEDBACK_PUBKEY = pub;
+  const ing = ingressoFinto();
   try {
     const r = await FB.submit({
       text: 'con una schermata',
@@ -286,6 +288,7 @@ test('gli allegati della segnalazione salgono cifrati come quelli dei commenti',
     const note = await CRYPTO.decryptBytes(new Uint8Array(await rete.caricati[1].arrayBuffer()), priv);
     assert.equal(new TextDecoder().decode(note), 'riservato');
   } finally {
+    ing.restore();
     globalThis.SN_FEEDBACK_PUBKEY = pubSalvata;
     rete.restore();
   }

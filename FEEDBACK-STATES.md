@@ -18,7 +18,7 @@ Lista chiusa in `src/shared/feedbackTransitions.js`, nomi e colori in `src/share
 | `revision_capability` | corretto, da verificare |
 | `revision_security` | verificato: controllo di sicurezza se serve (§ 3a), poi fusione |
 | `done` | risolto su main, forse non ancora uscito |
-| `archived` | visto dall'owner, assorbito o da non fare |
+| `archived` | visto dall'owner, assorbito, ritirato o da non fare |
 | `attack_confirmed`, `spam_confirmed` | confermato dall'owner |
 
 In chiaro esce solo aperto o chiuso. Un attacco risulta aperto: chi l'ha mandato non deve sapersi scoperto.
@@ -31,7 +31,8 @@ In chiaro esce solo aperto o chiuso. Un attacco risulta aperto: chi l'ha mandato
 - I permessi li dà `fiducia`, mai il nome del mittente, che chiunque può scrivere.
 - Il giro fra verifica e correzione lo decide `decideRound` (`src/shared/verifierRound.js`). Ciò che resta fuori diventa un feedback, aperto dal server. I rilievi interni nascono a priorità 1 a ogni livello: a cominciare lo decide l'ordine del manutentore, o la fila (§ 3c).
 - Un lavoro fidato di classe visibile o nascosto ha una verifica sola: corretti i rilievi va in `revision_security`, sul commit corretto. Torna in verifica se il feedback o il biglietto di chi consegna non è fidato, se la classe ricalcolata è irreparabile o non si misura, se chi corregge lascia un rilievo aperto (`--riverifica`) o contesta una prova, se la consegna trova una prova del giro rossa o riparata o un rilievo spiegato in un commit vuoto (`scripts/lib/resta-aperto.mjs`), e se l'owner ha scelto per la classe le verifiche in catena.
-- Un conflitto di fusione non è una bocciatura: il ramo si riallinea e torna in verifica.
+- Un conflitto di fusione non è una bocciatura: il ramo si riallinea e torna in verifica. Il server lo scrive in `statusReason: riallineamento` col rientro in `revision_capability`, e il motivo resta finché un verdetto o un cambio di stato lo toglie. Scheda e registro dei worker (`motivo`) dicono «Riallineamento» leggendo quel segno (#532); `blockReason` resta vuoto, perché la pratica non è bloccata.
+- Chi l'ha mandato (`mittente`) può ritirarlo finché non è fuso: il server lo porta in `archived` con `statusReason: ritirato_utente` e ferma il lavoro in corso. Da `suspicious_file`, `attack` e `spam` lo stato non cambia, decide l'owner: resta solo il segno (`ritiratoAt` e la nota).
 
 ### 3a. Pacchetti, già risolto, piano, motivo del correttore
 
@@ -74,7 +75,7 @@ Decide le priorità e sblocca i guasti. Non scrive codice e non risponde al post
 Le decide `manageTabFor`, le azioni `ownerActions` (`src/shared/manageReview.js`). Ogni pagina usa quelle.
 
 - **Ricevuti**: da giudicare.
-- **Aspettano**: lavori fermi sull'owner.
+- **Aspettano**: lavori fermi sull'owner, compresi quelli del server che restano locali (`fermoLocale`).
 - **Fila**: gli altri lavori aperti e i `done` non ancora usciti.
 - **Risolti**: usciti.
 - **Archiviati**: si può solo ripristinare, o si perderebbe la conferma di un attacco.
@@ -105,11 +106,11 @@ Un guasto non porta in `design`: il lavoro resta in coda finché il manutentore,
 
 ## 6. Il lock di lavorazione
 
-È il permesso che dà il server, tenuto vivo dal battito. `working` lo mostra soltanto. Se GitHub non dà la punta del ramo, nemmeno ritentando, il biglietto non nasce: la sessione riceve il lavoro dopo, e il suo torna libero (#3883).
+È il permesso che dà il server, tenuto vivo dal battito. `working` lo mostra soltanto. Se GitHub non dà la punta del ramo, nemmeno ritentando, il biglietto non nasce: la sessione riceve il lavoro dopo, e il suo torna libero (#3883). Se non la dà quando si aprono una verifica o un controllo di sicurezza, il lavoro non si apre, perché il verdetto verrebbe rifiutato alla fine: torna in coda dopo cinque minuti, senza guasto (#3933).
 
 ### 6a. Gli arenati
 
-Senza permesso vivo e col ramo fermo da un'ora, il lavoro torna in coda. Alla terza volta va in `design`: un guasto ripetuto brucerebbe crediti. Il battito prova che la sessione è viva, non che lavora: quaranta minuti misurati senza segni di lavoro valgono come arenato. Se GitHub non risponde non si tocca niente. Lo stesso recupero (`functions/src/routine/stall.js`) riprende le fusioni mai partite e sblocca chi aspettava una fusione del server dal PC (#3476): chiuso se è già tutto su main, al cancello se è approvato, se no di nuovo in verifica.
+Senza permesso vivo e col ramo fermo da un'ora, il lavoro torna in coda. Alla terza volta esce dal giro: un guasto ripetuto brucerebbe crediti. Non conta la volta in cui si sono fermate insieme tutte le sessioni dell'account (`functions/src/routine/accountFermo.js`, #3875). Se è fidato e il manutentore è acceso si ferma come un guasto, che lo sveglia; se no va in `design`, motivo `arenato`, con una domanda all'owner. Vale anche per le fusioni che escono dal giro (#3881, `functions/src/routine/arenati.js`). Un fidato già in `design` lo rimette in moto lo sblocco del manutentore: alla fusione se i controlli valgono ancora per la punta del ramo, se no in lavorazione, e la domanda si chiude. Il battito prova che la sessione è viva, non che lavora: quaranta minuti misurati senza segni di lavoro valgono come arenato. Se GitHub non risponde non si tocca niente. Il biglietto della sessione morta si chiude come guasto, tranne quando si è fermato tutto l'account, quando è di più di un giorno o quando il lavoro era già passato ai lavori server: allora niente fermo e niente segnale al manutentore (#2449). Lo stesso recupero (`functions/src/routine/stall.js`) riprende le fusioni mai partite e sblocca chi aspettava una fusione del server dal PC (#3476): chiuso se è già tutto su main, al cancello se è approvato, se no di nuovo in verifica.
 
 ## 7. Dove si implementa
 

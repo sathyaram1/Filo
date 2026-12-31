@@ -362,9 +362,9 @@ async function apriNelFilo({ chat = null, testo = '', esterno = '' } = {}) {
   // La stessa carta aperta due volte non ripete la frase: è già l'ultima cosa che Filo ha detto qui.
   const ultimo = threadHistory[threadHistory.length - 1];
   if (ultimo && ultimo.role === 'filo' && ultimo.text === testo) { goHome(); return true; }
-  const DA_FUORI = { download: 'dal nome di un file scaricato' };
+  const daFuori = window.SN_CARTE_HOME.FRASI_DI_ALTRI[esterno];
   archiviaRiga(testo, 'filo', null, esterno);
-  threadHistory.push({ role: 'filo', text: testo, actions: [], ...(DA_FUORI[esterno] ? { esterno: DA_FUORI[esterno] } : {}) });
+  threadHistory.push({ role: 'filo', text: testo, actions: [], ...(daFuori ? { esterno: daFuori } : {}) });
   goThread();
   bubblesEl.appendChild(makeBubble({ role: 'filo', text: testo }));
   Coda.segnaGiorni();
@@ -598,11 +598,29 @@ async function refreshLive() {
 // Senza un modello servibile la frase che dice perché, con la strada alla pagina dell'uso, sta in fondo al filo.
 // `spiega`: la parola della frase che porta il perché al passaggio (la configurazione dei modelli non arrivata, #3305).
 // `configAssente`: la frase dice «riprova», quindi accanto c'è il tasto che rilegge subito la configurazione.
+let senzaModello = '';
+let erroreInFondo = '';
+let bolleOsservate = null;
 function mostraSenzaModello(testo, spiega = null, configAssente = false) {
+  senzaModello = testo || '';
   if (testo && spiega && self.SN_SPIEGAZIONI?.testoCon) homeMessageEl.replaceChildren(self.SN_SPIEGAZIONI.testoCon(document, testo, spiega));
   else homeMessageEl.textContent = testo || '';
   if (testo && configAssente) homeMessageEl.appendChild(tastoRiprovaConfigurazione());
-  homeMessageEl.hidden = !testo;
+  mostraONascondiSenzaModello();
+}
+// La risposta appena data dice già la stessa frase, col suo rimedio sotto: due volte nella stessa schermata no (#1908.2).
+// Quello che stampa il terminale non è una risposta: la frase sta ancora in quella prima.
+function mostraONascondiSenzaModello() {
+  if (!bolleOsservate) {
+    bolleOsservate = new MutationObserver(mostraONascondiSenzaModello);
+    bolleOsservate.observe(bubblesEl, { childList: true });
+  }
+  const ultima = [...bubblesEl.querySelectorAll('.dash-bubble:not(.dash-term)')].pop();
+  // Con un giro in corso non si sa ancora: la riga resta com'è, senza comparire e sparire a ogni «Riprova».
+  if (!ultima || !ultima.matches('.dash-bubble-user, .dash-bubble-pending, .dash-bubble-streaming')) {
+    erroreInFondo = (ultima && ultima._errore) || '';
+  }
+  homeMessageEl.hidden = !senzaModello || (!!erroreInFondo && senzaModello.startsWith(erroreInFondo));
 }
 function tastoRiprovaConfigurazione() {
   const row = document.createElement('div');

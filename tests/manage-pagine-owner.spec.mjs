@@ -122,7 +122,7 @@ function mainDaOwner({ config }) {
   window.__sent = [];
   const overview = {
     // La forma della vista del server dei posti (#3148).
-    config: { limiteSettimanaleUsd: 11, sogliaLeggeraPct: 90, postiMassimi: 25, giorniPostoAttivo: 14, postiNuoviPerRete: 3,
+    config: { limiteSettimanaleUsd: 11, sogliaLeggeraPct: 90, postiMassimi: 25, giorniPostoAttivo: 14, giorniPostoMaiUsato: 1, postiNuoviPerRete: 3,
       sogliaFrenoComunePct: 10, invitesMaxUses: 3, moltiplicatore: 3, margineFinitoUsd: 5,
       chiaviAnthropic: [{ rinnovoGiorno: 13, importoUsd: 200 }], ripiegoPagamento: true },
     limiteProposto: 11.08,

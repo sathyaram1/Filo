@@ -78,10 +78,49 @@ test('la scheda porta i campi pubblici e NIENTE altro', () => {
 test('col titolo ripulito dal server la scheda porta quello, anche quando si pubblica dalla lista (#3794)', () => {
   const fb = { ...PULITO, name: 'Mario Rossi perde le schede', titoloPubblico: 'Schede perse' };
   assert.equal(V.cardFor(fb).name, 'Schede perse');
+  assert.equal(V.cardFor(dallaLista(fb)).name, 'Schede perse');
+});
+
+// Com'è un documento per chi pubblica: solo i campi che il giro generale chiede.
+function dallaLista(fb) {
   require(join(ROOT, 'src', 'shared', 'feedback.js'));
   const { CAMPI_LISTA } = globalThis.SN_FEEDBACK;
-  const dallaLista = Object.fromEntries(Object.entries(fb).filter(([k]) => k === '_id' || CAMPI_LISTA.includes(k)));
-  assert.equal(V.cardFor(dallaLista).name, 'Schede perse');
+  return Object.fromEntries(Object.entries(fb).filter(([k]) => k === '_id' || CAMPI_LISTA.includes(k)));
+}
+
+test('#3790: il riservato di una sessione non ha scheda e perde quella che aveva; quello di un utente la tiene', () => {
+  const sessione = { ...PULITO, clientId: 'local:claude', senderProof: 'admin' };
+  for (const status of ['done', 'archived']) {
+    const uscita = { _id: 'fb-1', ...V.cardFor({ ...sessione, status }) };
+    const riservato = dallaLista({ ...sessione, status, riservato: true });
+    assert.equal(V.cardFor(riservato), null, status);
+    assert.deepEqual(V.planSync([uscita], [riservato]).remove, ['fb-1'], status);
+    // La prova c'è ma il nome non si legge: è comunque di un processo.
+    assert.equal(V.cardFor({ ...riservato, clientId: 'FENC1:blob' }), null, status);
+    // Il segno di un utente viene da una nota: senza scheda perderebbe l'avviso «risolta».
+    const diUtente = dallaLista({ ...PULITO, status, riservato: true });
+    assert.deepEqual(V.planSync([{ _id: 'fb-1', ...V.cardFor({ ...PULITO, status }) }], [diUtente]).remove, [], status);
+  }
+});
+
+test('#3790: col segno di sicurezza la scheda resta, col titolo fisso; tolto il segno il titolo torna', () => {
+  const fb = { ...PULITO, name: 'La pagina ruba il token con postMessage', titoloPubblico: 'Token rubato con postMessage' };
+  const prima = { _id: 'fb-1', ...V.cardFor(fb) };
+  const [dopo] = V.planSync([prima], [dallaLista({ ...fb, sicurezza: true })]).upsert;
+  assert.ok(dopo.card.name && !/token|postMessage/i.test(dopo.card.name), dopo.card.name);
+  assert.equal(dopo.card.status, 'done');
+  assert.equal(V.planSync([{ _id: 'fb-1', ...dopo.card }], [{ ...fb, sicurezza: false }]).upsert[0].card.name, fb.titoloPubblico);
+});
+
+test('#3790: un\'email nel titolo non arriva sulla scheda, nemmeno a cavallo del taglio o dal titolo di ripiego', () => {
+  const EMAIL = 'mario.bianchi@esempio.it';
+  dallaLista({});
+  for (const name of [
+    `Non scrivo a ${EMAIL}`,
+    `${'a'.repeat(185)} ${EMAIL}`,
+    globalThis.SN_FEEDBACK.fallbackName(`non riesco a scrivere a ${EMAIL} da ieri`),
+    globalThis.SN_FEEDBACK.fallbackName(`${'a'.repeat(45)} ${EMAIL}`),
+  ]) assert.doesNotMatch(V.cardFor({ ...PULITO, name }).name, /mario|bianchi/, name);
 });
 
 test('un feedback APERTO non ha scheda: la bacheca mostra solo i fix chiusi', () => {
@@ -205,6 +244,11 @@ test('la scheda è la stessa a qualunque priorità, senza premio', () => {
   for (const p of [3, 0, 'FENC1:ancora-cifrata', 99]) {
     assert.deepEqual(V.cardFor({ ...PULITO, priority: p }), senza, `priorità "${String(p)}"`);
   }
+});
+
+test('uno ritirato da chi l’ha mandato (#1400) non ha scheda: non c’è un esito da annunciare', () => {
+  assert.equal(V.cardFor({ ...PULITO, status: 'archived', statusReason: 'ritirato_utente' }), null);
+  assert.ok(V.cardFor({ ...PULITO, status: 'archived' }), 'un archiviato qualunque la scheda la ha');
 });
 
 test('un lavoro solo locale (#908) non ha scheda, e quella che aveva si toglie', () => {

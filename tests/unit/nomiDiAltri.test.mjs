@@ -32,7 +32,8 @@ const SCRITTI_DA_FILO = `avviso_crediti invito_prodotti_google prodotti_google_r
   appunti_non_scritti toast_cut_failed toast_not_an_address_save crediti_finiti tetto_automatiche pesi_aperti_violati
   fornitore_escluso non_dal_produttore accesso_non_riuscito mazzi_non_riuscito dati_illeggibili dati_non_salvati
   segnalazione_non_partita aggiornamento_non_avviato scheda_da_altro_paese editor_non_salvato titolo_non_generato
-  comando_sistema_non_riuscito tts_model_fallback tts_model_fallback_nokey combinazione_non_qui copia_troppo_grande`.split(/\s+/);
+  comando_sistema_non_riuscito tts_model_fallback tts_model_fallback_nokey combinazione_non_qui copia_troppo_grande
+  audio_rilasciati audio_vietato toast_media_apri_failed`.split(/\s+/);
 
 test('ogni tipo di avviso dice se la sua frase porta un nome scelto da altri', () => {
   const tipi = globalThis.SN_CONTATORI_FINESTRA.tipiNotifica();
@@ -82,6 +83,15 @@ test('l\'azione porta il nome di altri solo se la sua riga lo mostra', () => {
   assert.equal(di({ nome: 'BLUETOOTH', parametri: { nome: 'Cuffie' }, esito: {} }), 'bluetooth');
   assert.equal(di({ nome: 'WIFI', parametri: { collega: true }, esito: {}, esitoSistema: { ok: true, nome: 'Casa' } }), 'wifi');
   assert.equal(di({ nome: 'VOLUME', parametri: { livello: 40 }, esito: {}, esitoSistema: { ok: true, volume: 40 } }), '');
+  // Un nome mai usato pesa come uno sconosciuto anche quando si rilegge fra le cose successe (#3848).
+  for (const [nome, chiave, segno] of [['WIFI', 'rete', 'nuova'], ['BLUETOOTH', 'dispositivo', 'nuovo']]) {
+    for (const ok of [true, false]) {
+      const nomiDi = di({ nome, parametri: { nome: 'Bar' }, esito: {}, esitoSistema: { ok, [chiave]: 'Bar', [segno]: true } });
+      assert.equal(fonteDiAccaduto({ tipo: 'azione', nomiDi }).classe, 5, `${nome} ${ok}`);
+      const noto = di({ nome, parametri: { nome: 'Casa' }, esito: {}, esitoSistema: { ok, [chiave]: 'Casa' } });
+      assert.equal(fonteDiAccaduto({ tipo: 'azione', nomiDi: noto }).classe, 3, `${nome} ${ok}`);
+    }
+  }
   for (const k of ['programma', 'uscita', 'microfono']) {
     assert.equal(di({ nome: 'VOLUME', parametri: { [k]: 'evil' }, esito: {} }), 'volume', k);
     assert.equal(di({ nome: 'VOLUME', parametri: {}, esito: {}, esitoSistema: { ok: true, [k]: 'evil' } }), 'volume', k);

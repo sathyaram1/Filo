@@ -25,6 +25,7 @@ const START_LABELS = {
   SCRIVI_NELLA_PAGINA: 'Scrivo nel campo…',
   TRASCRIVI_MEDIA: 'Trascrivo l\'audio…',
   RITAGLIA_VIDEO: 'Taglio le clip: le vedi avanzare nei Download…',
+  COMANDA_VIDEO: 'Comando il video…',
   VEDI_SCHERMO: 'Guardo lo schermo…',
   CERCA_DOCUMENTI: 'Cerco fra i tuoi documenti…',
   CERCA_SALVATE: 'Cerco fra le pagine salvate…',
@@ -59,6 +60,7 @@ const START_LABELS = {
   PARTENZA_PER_TUTTI: 'Cambio una partenza per tutti…',
   IMPOSTA_ESTETICA: 'Cambio l\'aspetto…',
   INVIA_FEEDBACK: 'Preparo una segnalazione…',
+  RITIRA_FEEDBACK: 'Guardo le tue segnalazioni…',
   RINOMINA_FILE: 'Leggo i file per dar loro un nome…',
   ELIMINA_FILE: 'Guardo i file da togliere…',
   RIMETTI_FILE: 'Guardo nel cestino…',
@@ -77,6 +79,13 @@ const START_LABELS = {
   PULSANTE_PREFERENZE: 'Uso le Preferenze…',
   CHIUDI_SCHEDE: 'Chiudo le schede…',
   ACCOUNT: 'Sistemo l\'accesso…',
+  POSTA_ELENCO: 'Leggo la posta…',
+  POSTA_CERCA: 'Cerco nella posta…',
+  POSTA_LEGGI: 'Apro la mail…',
+  POSTA_BOZZA: 'Preparo la bozza in Gmail…',
+  SEGNA_FIDATO: 'Segno come fidato…',
+  TOGLI_FIDATO: 'Tolgo dai fidati…',
+  ELENCA_FIDATI: 'Rileggo i fidati…',
   // Gli strumenti generali (SPEC-CONTESTO § Gli strumenti): all'inizio arriva il nome, l'azione dopo con gli argomenti.
   IMPOSTAZIONI: 'Guardo le impostazioni…',
   SCHEDA: 'Mi occupo delle schede…',
@@ -85,6 +94,7 @@ const START_LABELS = {
   FILE: 'Guardo i tuoi file…',
   COMPUTER: 'Chiedo al computer…',
   WEB: 'Cerco sul web…',
+  POSTA: 'Guardo la posta…',
   MEMORIA: 'Guardo cosa ricordo…',
   FILO: 'Cerco nel filo…',
   FILO_SU_DI_SE: 'Verifico cosa so fare…',
@@ -399,6 +409,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       return r;
     }
     const err = makeBubble({ role: 'filo', text: (invito && invito.message) || r?.error || 'Errore.' });
+    if (!invito && r?.error) err._errore = String(r.error).trim();
     // #3305 — una parola dell'errore porta il perché al passaggio (la configurazione dei modelli non arrivata).
     if (!invito && r?.spiega && self.SN_SPIEGAZIONI?.testoCon) err.replaceChildren(self.SN_SPIEGAZIONI.testoCon(document, r.error, r.spiega));
     // #360 — la bolla d'errore dice "riprova": darglielo da fare a mano
@@ -426,7 +437,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     // scritto qui: un ostacolo nuovo restava col solo «Riprova», che finché
     // l'ostacolo c'è rimanda sempre la stessa risposta (#663).
     const CE = window.SN_CHAT_ERRORS;
-    const pagina = CE?.rimedioPagina ? CE.rimedioPagina({ code: r?.code, keyRefused, maxTokens: r?.maxTokens, finishReason: r?.finishReason, reason: r?.reason, configAssente: r?.configAssente }) : null;
+    const pagina = CE?.rimedioPagina ? CE.rimedioPagina({ code: r?.code, keyRefused, maxTokens: r?.maxTokens, finishReason: r?.finishReason, reason: r?.reason, configAssente: r?.configAssente, audio: r?.audio }) : null;
     // Il tasto in evidenza è quello che toglie l'ostacolo (#828.1): finché c'è, «Riprova» rimanda lo stesso messaggio
     // allo stesso muro, e resta accanto per dopo, quando l'ostacolo è tolto.
     // #1596 — finestra piena anche dopo i tagli: lo stesso messaggio, qui, sbatte di nuovo contro lo stesso limite; in
@@ -451,9 +462,11 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       const via = document.createElement('button');
       via.type = 'button';
       via.className = 'dash-action-btn dash-action-btn-primary';
-      via.textContent = pagina.label;
-      via.title = pagina.title;
-      via.addEventListener('click', () => chrome.tabs.create({ url: pagina.url }));
+      // L'audio vietato (#3492) si libera da qui e la domanda riparte; ogni altro rimedio è una pagina.
+      const tasto = pagina.audio ? window.SN_POPUP.tastoDelRimedio(pagina, riprova) : { ...pagina, fa: () => chrome.tabs.create({ url: pagina.url }) };
+      via.textContent = tasto.label;
+      via.title = tasto.title;
+      via.addEventListener('click', () => tasto.fa());
       row.appendChild(via);
     } else {
       retry.classList.add('dash-action-btn-primary');

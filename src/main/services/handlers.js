@@ -170,7 +170,7 @@ async function eseguiAzioneFilo(action, {
   if (decisione.risposta === 'no') {
     if (!soloConferma) contaSe('confermaDecisa', type, contati, 'negata');
     if (!soloConferma) segnaNelCompito('no');
-    const no = fraseNo(ing, decisione, sender);
+    const no = fraseNo(ing, decisione);
     return { executed: false, kept: false, no: true, error: no.perModello, output: { error: no.breve, rifiuto: true, no: true } };
   }
   // PULISCI_TAB e CANCELLA_ARCHIVIO lavorano in un pannello del client (bottone → RUN_TAB_TRIAGE / elenco
@@ -388,6 +388,7 @@ function ammessaDaUnSito(msg, sender) {
     indirizzi: indirizziDelMittente(sender),
   }, msg);
   if (!ammessa || !vuoleUnGesto(type, msg)) return ammessa;
+  if (type === MSG.DOWNLOAD_MEDIA && require('./lettoreVideo').copiaChiestaInChat(sender, msg.url)) return true;
   return require('./permessiPagine').gestoPerFilo(sender && sender.wc, DOMANDE_WEB_UNA_PER_GESTO.has(type) ? type : null);
 }
 

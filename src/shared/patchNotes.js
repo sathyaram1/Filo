@@ -9,6 +9,51 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.74', date: '2026-12-31',
+      fixes: [
+        { testo: 'Se riporti le carte della home alla disposizione di partenza, le tue non si perdono: «Annulla» le rimette subito, e «Rimetti le mie carte», nel tasto destro del «+», anche nei giorni dopo. E quando dai una combinazione di tasti a un\'icona, una già presa te la dice appena la premi.', segnalazione: 2556, apri: 'filo://newtab/' },
+      ],
+    },
+    {
+      version: '0.3.73', date: '2026-12-31',
+      features: [
+        { testo: 'Gli archivi .zip, .7z e .rar si aprono in Filo: vedi subito i file, ne apri o trascini fuori uno senza estrarre il resto, cerchi anche nei testi e chiedi a Filo cosa c\'è dentro. «Estrai» mette tutto in una cartella lì accanto, e si annulla.', segnalazione: 3496 },
+        { testo: 'Un file scaricato senza estensione o col nome sbagliato si apre lo stesso: Filo guarda cosa contiene. Un documento firmato .p7m mostra il documento, e di un file che non sa mostrare Filo ti dice cos\'è e con cosa si apre.', segnalazione: 3496 },
+        { testo: 'Filo legge la tua posta dalla scheda di Gmail dove hai già fatto l\'accesso, senza password né permessi. Chiedigli «quando ho l\'esame di fisica?» o «cerca la mail della banca di marzo»; con «rispondi a Marco che va bene giovedì» ti lascia la bozza pronta in Gmail, e Invia lo premi tu. Nelle Preferenze vedi di quali mittenti e siti si fida, e lì lo spegni se non lo vuoi.', segnalazione: 534 },
+        { testo: 'Se un feedback non riesce a partire, Filo te lo dice invece di perderlo, e in «Le tue segnalazioni» puoi ritirare quelli non ancora risolti.', segnalazione: [1400, 1440] },
+      ],
+      fixes: [
+        { testo: 'Nell\'Editor Ctrl+Z (Cmd+Z su Mac) annulla l\'ultima modifica anche dopo aver cliccato uno strumento, e non ti porta più alla pagina di prima. Commenta funziona tutto da tastiera, e se dai a uno strumento una combinazione che scrive un carattere, come «€», Filo te lo dice prima.', segnalazione: 1264, apri: 'filo://editor/editor.html' },
+        'Se un sito ti chiede il consenso per una firma, una chiamata registrata o una visita, la risposta resta a te: prima Filo poteva scambiarlo per un banner dei cookie e premere «Rifiuta».',
+        { testo: '«Annulla» su un cambio di volume dato in chat rimette tutto com\'era: il volume, il muto e da dove usciva l\'audio. Nell\'app Volume il tasto destro su una scheda che suona ha «Vai alla scheda», e in chat «audio sul bluetooth» trova le cuffie collegate.', segnalazione: 2406 },
+        { testo: 'Se spegni le cuffie su cui avevi portato una scheda, il suono torna in pochi secondi all\'uscita del computer, o subito se premi di nuovo play. Prima restava legato alle cuffie finché non riaprivi la home.', segnalazione: 2406 },
+      ],
+    },
+    {
+      version: '0.3.72', date: '2026-12-31',
+      features: [
+        { testo: 'I video del computer e i link a un file video si aprono nel lettore di Filo. Riparte da dove eri, ripete un pezzo quante volte vuoi, rallenta, copia un fotogramma, salva solo la parte che ti serve, e apre anche .mkv e .avi. Le stesse cose le chiedi a parole da «Chiedi a Filo», sotto il video.', segnalazione: 3491 },
+        { testo: 'Puoi scegliere quali versioni di Filo ricevere. «Veloce» le prende appena escono, di solito una al giorno. «Stabile» ne prende una a settimana, il lunedì, e quella settimana la salta se c\'è un problema di sicurezza ancora aperto. Lo trovi in Preferenze, sotto Aggiornamenti, oppure chiedilo a Filo. Le novità delle versioni saltate le leggi tutte insieme quando arriva quella del lunedì.', segnalazione: 1160 },
+      ],
+      fixes: [
+        { testo: 'Il sì che dai a un programma scaricato da internet vale per chi l\'ha scritto: uno che arriva da un altro sito ti chiede di nuovo la parola «conferma».', segnalazione: [1908, 3782] },
+        { testo: 'Nella chat della home, se Filo non può ancora rispondere, il motivo si legge una volta sola: prima compariva nella risposta e di nuovo sopra la casella.', segnalazione: 1908 },
+      ],
+    },
+    {
+      version: '0.3.70', date: '2026-12-31',
+      features: [
+        { testo: 'Un audio aperto in Filo ora ha un lettore suo. La musica mostra l\'onda: la rallenti, ne ripeti un pezzo, e la cartella continua da sola. Un vocale lo trascrivi con un clic e tocchi una frase per risentirla. Riparte da dove eri, e lo fermi dalla linguetta della scheda o dalla home.', segnalazione: 3492 },
+      ],
+    },
+    {
+      version: '0.3.69', date: '2026-12-31',
+      fixes: [
+        { testo: 'Una riga che togli dal quaderno delle memorie non torna più quando Filo riassume la conversazione da cui era nata. Prima a volte la riscriveva da solo.', segnalazione: 1563, apri: 'filo://quaderno/quaderno.html' },
+        { testo: 'Se cancelli una pagina visitata, dal diario escono solo le righe nate da lei. Prima poteva sparire anche una riga su un\'altra pagina.', segnalazione: 1563, apri: 'filo://quaderno/quaderno.html' },
+      ],
+    },
+    {
       version: '0.3.68', date: '2026-12-30',
       features: [
         { testo: 'Nella chat dei Mazzi chiedi a parole ciò che facevi col mouse: «togli quella col ragno», «raggruppa per costo», «chiamalo il mazzo della mamma», «esportalo». Sotto la risposta c\'è «Annulla», che vale anche dopo aver riavviato, e Ctrl+Z (Cmd+Z su Mac) disfa l\'ultima modifica.', segnalazione: 977, apri: 'filo://decks/decks.html' },

@@ -68,6 +68,16 @@ Il nome «Filo» e il logo NON sono coperti dalla licenza (è la sezione 6,
 "Trademarks"): un fork deve presentarsi con un altro nome. È la stessa
 distinzione di Firefox o VS Code: il codice è libero, l'identità no.
 
+Per leggere gli archivi Filo usa **7-Zip**, Copyright (C) Igor Pavlov, nella
+versione WebAssembly del pacchetto [`7z-wasm`](https://github.com/use-strict/7z-wasm)
+(il sorgente di 7-Zip sta su [7-zip.org](https://www.7-zip.org)). È coperto
+dalla [GNU LGPL 2.1 o successiva](src/vendor/7-zip/LICENSE) più la restrizione
+di unRAR: la parte che legge i .rar viene da unRAR di Alexander Roshal, e quel
+codice non si può usare per creare un programma che produce archivi .rar. Le
+due note originali viaggiano nel pacchetto (`License.txt`, `unRarLicense.txt`).
+Per usare un'altra versione di 7-Zip si sostituisce `7z-wasm` in
+`node_modules` e si ricostruisce Filo.
+
 ## Per chi sviluppa
 
 ### Avvio

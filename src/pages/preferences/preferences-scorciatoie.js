@@ -165,7 +165,7 @@
   function attesaTasti(mods) {
     if (!registrando) return;
     const el = registrando.tasti;
-    delete el.dataset.etichetta;
+    el.dataset.etichetta = '';
     if (mods && mods.length) { mostraTasti(el, [...mods, '…'].join('+')); return; }
     creaAttesa(el);
   }

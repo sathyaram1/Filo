@@ -188,7 +188,7 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
     assert.match(rossiDellePartiMancanti([2], 4)[0].titolo, /tetto del passo/, 'una parte senza esito può essere stata fermata dal tetto: si dice');
   });
 
-  // #1429: dalla cloud registro e allegati non si scaricano, e chi risolve «pubblicazione ferma» non vedeva i rossi.
+  // #1429: chi risolve «pubblicazione ferma» dalla cloud, dove gli allegati non si scaricano, non vedeva i rossi.
   test('i rossi nuovi restano leggibili con l\'API, come annotazioni, anche su un ramo', () => {
     const passo = elencoVerdetto.find((p) => /annotazioni-github\.mjs/.test(p.corpo));
     assert.ok(passo, 'senza annotazioni i rossi di una corsa li legge solo chi apre GitHub da un browser');
@@ -291,7 +291,7 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
     test('la credenziale sta solo in `avviso`, nell\'ambiente fisso, e lì il codice non si installa', () => {
       assert.match(allarme.corpo, /secrets\.FILO_BUILD_PASSPHRASE/);
       assert.match(allarmeUnit.corpo, /secrets\.FILO_BUILD_PASSPHRASE/);
-      assert.match(senzaCommenti(job('release')), /secrets\.FILO_BUILD_PASSPHRASE/, 'il cancello unit usa FILO_BUILD_PASSPHRASE');
+      assert.match(senzaCommenti(job('avviso-cancello')), /secrets\.FILO_BUILD_PASSPHRASE/, 'il feedback del cancello unit usa FILO_BUILD_PASSPHRASE');
       assert.match(avvisoJob, /^ {4}environment:\s*rilascio\s*$/m, 'la parola si legge solo nell\'ambiente `rilascio`, scritto fisso');
       for (const [nome, testo] of [['suite', suite], ['verdetto', verdettoJob], [LAVORO_UNIT_WINDOWS, unitJob], ['importanti', importantiJob], ['aggiornamenti', catenaJob]]) {
         assert.doesNotMatch(testo, /secrets\.|environment:/, `\`${nome}\` fa girare il codice provato: niente segreti né ambiente`);
@@ -529,7 +529,7 @@ describe('importanti.yml: gli unit test su Windows, gli stessi del cancello di p
   test('prova il commit della spinta, con lo stesso comando e lo stesso Node del cancello', () => {
     assert.match(lavoro, /ref:\s*\$\{\{\s*github\.sha\s*\}\}/);
     assert.match(lavoro, /fetch-depth:\s*0/, 'come il cancello di pubblicazione, che prova con la storia intera');
-    const cancello = passi(senzaCommenti(job('release'))).find((p) => p.id === 'gate');
+    const cancello = passi(senzaCommenti(job('cancello'))).find((p) => p.id === 'gate');
     const comando = 'node scripts/unit-con-riprova.mjs --registro unit.log';
     assert.ok(cancello.corpo.includes(comando), 'il cancello di pubblicazione è cambiato: questo lavoro va allineato');
     assert.ok(unit?.corpo.includes(comando));
@@ -537,7 +537,7 @@ describe('importanti.yml: gli unit test su Windows, gli stessi del cancello di p
       'senza la riprova un flaky su Windows butta un verde, o un giro di pubblicazione');
     assert.match(unit.corpo, /continue-on-error:\s*true/, 'il passo dopo deve poter aprire il feedback');
     const node = (testo, nome) => nodeDeiWorkflow(testo).filter((x) => x.lavoro === nome).map((x) => x.fonte);
-    assert.deepEqual(node(IMP_YML, LAVORO_UNIT_WINDOWS), node(YML, 'release'));
+    assert.deepEqual(node(IMP_YML, LAVORO_UNIT_WINDOWS), node(YML, 'cancello'));
     assert.deepEqual(node(YML, 'release'), [{ file: '.node-version' }]);
     assert.match(lavoro, /node scripts\/npm-ci-ritenta\.mjs/);
   });
@@ -666,6 +666,7 @@ describe('importanti.yml: gli unit test su Windows, gli stessi del cancello di p
 
 describe('release.yml: si pubblica il commit più nuovo di main con le prove importanti verdi', () => {
   const release = () => senzaCommenti(job('release'));
+  const cancello = () => senzaCommenti(job('cancello'));
   const scegli = senzaCommenti(job('scegli'));
 
   test('la suite non gira più qui, e `solo_suite` non c\'è più', () => {
@@ -737,33 +738,34 @@ describe('release.yml: si pubblica il commit più nuovo di main con le prove imp
     assert.doesNotMatch(scegli, /continue-on-error/, 'un `scegli` rosso che lascia la corsa verde tace');
   });
 
-  test('«codice nuovo dopo il tag» si conta come nel lavoro Windows', () => {
-    assert.match(release(), /git rev-list --count --invert-grep --grep='\^release: v\[0-9\]' "\$\{LAST_TAG\}\.\.HEAD"/,
+  test('«codice nuovo dopo il tag» si conta come nel cancello', () => {
+    assert.match(cancello(),/git rev-list --count --invert-grep --grep='\^release: v\[0-9\]' "\$\{LAST_TAG\}\.\.HEAD"/,
       'senza escludere il commit del server ogni corsa rilascerebbe di nuovo');
     assert.ok(SCEGLI_JS.includes("'--invert-grep', '--grep=^release: v[0-9]'"),
       'la guardia della pubblicazione ferma conterebbe come codice nuovo il commit del numero di versione');
   });
 
-  test('il lavoro Windows aspetta `scegli` e parte solo con uno sha (e il Mac dipende ancora da Windows)', () => {
-    const r = release();
-    assert.match(r, /needs:\s*scegli/, 'senza `needs: scegli` si pubblicherebbe senza sapere cosa è verde');
-    assert.match(r, /if:\s*\$\{\{\s*success\(\) && needs\.scegli\.outputs\.sha != ''\s*\}\}/,
-      'senza un commit verde nuovo il lavoro Windows non deve partire');
+  test('il cancello parte solo con uno sha scelto, e il Mac dipende ancora da Windows', () => {
+    const c = cancello();
+    assert.match(c, /needs:\s*scegli/, 'senza `needs: scegli` si proverebbe senza sapere cosa è verde');
+    assert.match(c, /if:\s*\$\{\{\s*success\(\) && needs\.scegli\.outputs\.sha != ''\s*\}\}/,
+      'senza un commit verde nuovo il cancello non deve partire');
     assert.match(senzaCommenti(job('release-mac')), /needs:\s*release/, 'il Mac resta appeso a Windows');
     assert.doesNotMatch(YML, /needs\.suite\./);
   });
 
-  test('il lavoro Windows fa il checkout del commit scelto, non di main, e non rilegge main nell\'albero', () => {
-    const r = release();
-    assert.match(r, /uses: actions\/checkout@\S+[^\n]*\n\s*with:\s*\n(?:\s*persist-credentials: false\n)?\s*ref:\s*\$\{\{\s*needs\.scegli\.outputs\.sha\s*\}\}/,
-      'il checkout deve partire dallo sha scelto');
-    assert.doesNotMatch(r, /ref:\s*main\b/, 'costruire la punta di main pubblicherebbe codice mai provato');
-    assert.doesNotMatch(r, /git (pull|merge|rebase|reset|checkout)\b/, 'niente deve spostare l\'albero dal commit provato');
+  test('cancello e lavoro Windows fanno il checkout del commit scelto, non di main, e non rileggono main nell\'albero', () => {
+    for (const r of [cancello(), release()]) {
+      assert.match(r, /uses: actions\/checkout@\S+[^\n]*\n\s*with:\s*\n(?:\s*persist-credentials: false\n)?\s*ref:\s*\$\{\{\s*needs\.scegli\.outputs\.sha\s*\}\}/,
+        'il checkout deve partire dallo sha scelto');
+      assert.doesNotMatch(r, /ref:\s*main\b/, 'costruire la punta di main pubblicherebbe codice mai provato');
+      assert.doesNotMatch(r, /git (pull|merge|rebase|reset|checkout)\b/, 'niente deve spostare l\'albero dal commit provato');
+    }
   });
 
-  test('senza lo sha scelto non si pubblica (il checkout cadrebbe sul ramo di default)', () => {
-    const r = release();
-    const check = r.slice(r.indexOf('id: check'), r.indexOf('git fetch --tags --force'));
+  test('senza lo sha scelto il cancello è rosso, e non si pubblica (il checkout cadrebbe sul ramo di default)', () => {
+    const r = cancello();
+    const check =r.slice(r.indexOf('id: check'), r.indexOf('git fetch --tags --force'));
     assert.match(check, /PROVATO="\$\{\{ needs\.scegli\.outputs\.sha \}\}"/);
     assert.match(check, /-z "\$PROVATO"/);
     assert.match(check, /"\$QUI" != "\$PROVATO"/);
@@ -824,7 +826,7 @@ describe('ogni allarme dice al server cosa è rotto', () => {
       }
     }
     assert.equal(chiamate, 3, 'le chiamate dirette sono tre: il cancello unit, le prove importanti rosse e gli unit rossi su Windows');
-    assert.match(senzaCommenti(job('release')), /build-alarm\.mjs [^\n]*--chiavi-unit unit\.log/, 'il cancello unit dà una chiave per file di test');
+    assert.match(senzaCommenti(job('avviso-cancello')), /build-alarm\.mjs [^\n]*--chiavi-unit esiti-cancello\/unit\.log/,'il cancello unit dà una chiave per file di test');
   });
 
   test('ogni chiamata a inviaAllarme o spedisciAllarme negli script passa le sue chiavi', () => {
@@ -1114,7 +1116,6 @@ test('prima di ogni caricamento, su ogni piattaforma, la versione ha una pagina 
     assert.ok(p.includes(`VERSIONE: \${{ ${versione} }}`), nomeJob);
     assert.doesNotMatch(p, /node scripts\//, `${nomeJob}: il codice della versione può essere più vecchio dello strumento`);
     if (nomeJob === 'release') {
-      assert.match(p, /if:\s*steps\.check\.outputs\.should_release == 'true'/);
       assert.match(p, /git show "\$\{GITHUB_SHA\}:scripts\/release-pagina\.mjs" > "\$\{RUNNER_TEMP\}\/release-pagina\.mjs"/);
     } else {
       assert.match(elenco.find((x) => x.id === 'riparo').corpo, /cp scripts\/release-pagina\.mjs "\$\{\{ runner\.temp \}\}\/strumenti\/"/, nomeJob);
@@ -1159,7 +1160,6 @@ describe('ogni metà scrive le impronte dei suoi file nella pagina della version
     assert.ok(iImpronte > iControllo && iImpronte < iPubblica,
       'le impronte vanno nella bozza dopo il controllo dei file e prima che diventi pubblica: una versione non esce senza «Verifica»');
     const p = elenco[iImpronte].corpo;
-    assert.match(p, /if:\s*steps\.check\.outputs\.should_release == 'true'/);
     assert.match(p, /GH_TOKEN:\s*\$\{\{\s*steps\.app\.outputs\.token\s*\|\|\s*secrets\.GITHUB_TOKEN\s*\}\}/, 'la bozza si scrive con il token che l\'ha creata');
     // Il commit provato può essere più vecchio dello script: lo strumento si prende dal commit di questa corsa.
     assert.match(p, /git show "\$\{GITHUB_SHA\}:scripts\/release-impronte\.mjs" > "\$\{RUNNER_TEMP\}\/release-impronte\.mjs"/);

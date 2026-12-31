@@ -1163,7 +1163,8 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     ...(perConto ? { _perConto: perConto } : {}),
     via: via === 'streaming' || via === 'clip' ? via : '',
     ...(via === 'clip' && clip ? {
-      clip: { da: Number(clip.da) || 0, a: Number(clip.a) || 0, formato: String(clip.formato || ''), titolo: String(clip.titolo || '').slice(0, 120) },
+      clip: { da: Number(clip.da) || 0, a: Number(clip.a) || 0, formato: String(clip.formato || ''), titolo: String(clip.titolo || '').slice(0, 120),
+        ...(clip.intero ? { intero: true } : {}), ...(clip.modifiche ? { modifiche: require('./videoModifiche').pulisci(clip.modifiche) } : {}) },
     } : {}),
     nota: '',
   };
@@ -1515,7 +1516,7 @@ function riprova(id, scope = '') {
     }
     rifai({
       id: rec.state === 'completed' ? '' : rec.id, url: rec.url, filename: rec.filename, scope: rec._scope || scope || '',
-      sessione: rec._sessione || null, paese: rec.paese || null, ...(rec.clip ? { clip: rec.clip } : {}),
+      sessione: rec._sessione || null, paese: rec.paese || null, ...(rec.clip ? { clip: rec.clip } : {}), ...(rec._perConto ? { perConto: rec._perConto } : {}),
     });
     return { ok: true, ...elenco(scope) };
   }
@@ -1814,26 +1815,40 @@ function apriScaricato(rec, opts) {
   // Aperto col sì alla domanda di prima: un «no» non arriva fin qui (si chiude, o si apre la cartella).
   if (rec.exe && opts && opts.confirmed && chiedeConferma(cliccatoDi(rec), rec.siteUncertain, servitoDi(rec))) contaProgramma(rec, 'aperto');
   if (globalThis.SN_FOGLIO_LETTURA?.eFoglio(rec.savePath)) {
-    return require('./fogli').apriDaiDownload(rec.savePath, scopeOf(rec)).then((si) => (si ? { ok: true } : colProgramma(rec, opts)), () => colProgramma(rec, opts));
+    return require('./fogli').apriDaiDownload(rec.savePath, scopeOf(rec)).then((si) => (si ? { ok: true } : fuoriDaiFogli(rec, opts)), () => fuoriDaiFogli(rec, opts));
   }
   if (!(opts && opts.colProgramma) && require('./documentiAperti').eDocumento(rec.savePath)) {
     return require('./documentiScaricati').apri(rec, scopeOf(rec)).then((r) => (r.ok ? r : { ok: false, error: r.frase }));
   }
-  return colProgramma(rec, opts);
+  // Un video si apre nel lettore di Filo (#3491), nella sua finestra; se lì non si può, col programma del computer.
+  if (!rec.exe && globalThis.SN_LETTORE_VIDEO?.eVideo(rec.savePath)) {
+    return require('./lettoreVideo').apriScaricato(rec.savePath, scopeOf(rec)).catch(() => false).then((si) => (si ? { ok: true } : fuoriDaiFogli(rec, { win: opts && opts.win })));
+  }
+  return fuoriDaiFogli(rec, opts);
 }
 
-function colProgramma(rec, opts) {
-  try {
-    // Una foto si apre nel lettore di Filo, come da ogni altra strada (#3489); se non la sa aprire, dal suo programma.
-    if (!rec.exe && opts && opts.inScheda && opts.inScheda(rec.savePath)) return { ok: true };
-    const r = electron().shell.openPath(rec.savePath);
-    // openPath ritorna una stringa d'errore (non vuota) se non riesce.
-    if (r && typeof r.then === 'function') {
-      // Se nessun programma lo apre e dentro è testo, si legge nel lettore.
-      return r.then(async (msg) => (!msg ? { ok: true } : await nelLettore(rec) ? { ok: true, lettore: true } : { ok: false, error: msg }));
-    }
-    return { ok: true };
-  } catch (e) { return { ok: false, error: e?.message || 'apertura fallita' }; }
+function fuoriDaiFogli(rec, opts) {
+  // Un audio si apre nel lettore di Filo (#3492), anche la registrazione col solo microfono; una foto nel suo (#3489).
+  const inScheda = (p) => {
+    try { if (require('./lettoreAudio').apriFile(p, { incognito: !!scopeOf(rec) })) return true; } catch (_) {}
+    return !!(opts && opts.inScheda && opts.inScheda(p));
+  };
+  const r = require('./archivi/daScaricamento').apriVoce(rec, { ...opts, inScheda }, provenienza(rec), (p) => electron().shell.openPath(p));
+  // Se nessun programma lo apre e dentro è testo, si legge nel lettore.
+  return r && typeof r.then === 'function' ? r.then(async (x) => (x.ok || !(await nelLettore(rec)) ? x : { ok: true, lettore: true })) : r;
+}
+
+// Da dove è arrivato un file, per la domanda sui programmi che contiene: come per un programma scaricato da solo.
+const provenienza = (rec) => ({ id: String(rec.id), sito: cliccatoDi(rec), incerto: !!rec.siteUncertain, servito: servitoDi(rec) });
+
+// Cancellato un file, un altro può prenderne il nome da un altro sito: vale l'ultimo arrivato.
+function provenienzaDi(percorso, scope = '') {
+  let ultimo = null;
+  for (const rec of records.values()) {
+    if (scopeOf(rec) !== scope || !rec.savePath || !stessoPercorso(rec.savePath, percorso)) continue;
+    if (!ultimo || String(rec.startedAt || '') > String(ultimo.startedAt || '')) ultimo = rec;
+  }
+  return ultimo && provenienza(ultimo);
 }
 
 function openFolder(id, scope = '', opts = {}) {
@@ -1903,6 +1918,8 @@ module.exports = {
   HISTORY_LIMIT,
   rinominato,
   percorsoDi,
+  provenienzaDi,
+  chiedeConferma,
   scaricamentoDi,
   rimettiNome,
   attachSession,

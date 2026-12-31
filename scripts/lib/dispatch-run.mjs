@@ -90,6 +90,20 @@ export function preflightExitCode(result) {
   return result && result.kind === 'off' ? 2 : 3;
 }
 
+/**
+ * Cosa stampa la prontezza che ferma l'accensione: il motivo, e il comando che ne manda il rapporto. Le istruzioni del
+ * ruolo escono solo a prontezza riuscita, quindi quel comando chi si ferma qui può averlo solo da qui (#1170.1).
+ * Nel motivo non resta niente che la shell legga fra virgolette. PURA.
+ */
+export function testoPreflightFermo({ kind, message }, root = ROOT) {
+  const spento = kind === 'off';
+  const motivo = `${spento ? 'spente' : `guasto ${kind}`}: ${message}`.replace(/\\/g, '/').replace(/["$`!\s]+/g, ' ').trim();
+  const canale = `${String(root).replace(/\\/g, '/')}/scripts/routine-channel.mjs`;
+  return `[dispatch] ${spento ? 'SPENTO' : `GUASTO (${kind})`}: ${message}\n`
+    + 'Prima di chiudere manda il rapporto di questa accensione, con la parola d\'ordine del prompt; poi chiudi comunque sia andata, senza domanda di fine sessione:\n'
+    + `node "${canale}" chiusura "<parola-d-ordine>" "${motivo}"`;
+}
+
 // ─── run() — il comando di default ────────────────────────────────────────────
 
 /**

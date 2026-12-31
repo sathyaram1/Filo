@@ -255,6 +255,11 @@ const tastieraSchermo = contata('on-screen-keyboard', async (_voce, _win, ev) =>
   if (win) require('./tastieraSchermo').comanda(win, { via: viaMenu(ev) }).catch(() => {});
 });
 
+const ascolto = (comando) => async () => {
+  const { win } = await finestraPerAgire();
+  try { if (win) require('./services/lettoreAudioAscolto').comandaDaTasto(win._filoTabs, comando); } catch (_) {}
+};
+
 async function lucchettoBarra() {
   const { win } = await finestraPerAgire();
   try { if (win) win._filoTabs.barra.blocca(!win._filoTabs.barra.opzioni.bloccata); } catch (_) {}
@@ -294,7 +299,7 @@ async function eraPerLaFoto(wc, verso) {
   } catch (_) { return false; }
 }
 
-// Una pagina di Filo con una storia sua (i documenti Word, #3494) riceve il tasto: su Mac la barra glielo toglierebbe, e
+// Una pagina di Filo con una storia sua (i documenti Word, #3494; il lettore audio, #3492) riceve il tasto: su Mac la barra glielo toglierebbe, e
 // l'annulla del browser lì non sa niente. true se l'ha preso lei.
 const tastoAllaPagina = (ripete) => `(() => {
   const a = document.activeElement || document.body;
@@ -446,6 +451,9 @@ function template(piattaforma, { registrando = false, aFuoco = contenutoAFuoco }
       { label: 'Schermo intero', accelerator: globalThis.SN_TASTI.etichettaSchermoIntero(MAC ? 'darwin' : 'win32'), click: schermoIntero, ...SOLO_SCRITTA },
       { label: 'Barra laterale', accelerator: 'CommandOrControl+Shift+B', click: barraLaterale, ...SOLO_SCRITTA },
       { label: 'Tastiera su schermo', accelerator: 'CommandOrControl+Shift+K', click: tastieraSchermo, ...SOLO_SCRITTA },
+      // Il tasto lo ascolta la scheda (shortcuts.js), e solo dalle pagine di Filo: sui siti resta loro.
+      { label: 'Ferma o riprendi l\'audio del lettore', accelerator: tasto(globalThis.SN_TASTI.ACCEL_ASCOLTO.alterna), click: ascolto('alterna'), registerAccelerator: false },
+      { label: 'Audio indietro di 3 secondi', accelerator: tasto(globalThis.SN_TASTI.ACCEL_ASCOLTO.indietro3), click: ascolto('indietro3'), registerAccelerator: false },
       { label: 'Tieni aperta o sblocca la barra laterale', accelerator: tasto(globalThis.SN_TASTI.ACCEL_LUCCHETTO_BARRA), click: lucchettoBarra, ...SOLO_SCRITTA },
       { label: 'Pannello degli strumenti', accelerator: tasto('Ctrl+\\'), click: pannelloStrumenti, registerAccelerator: false },
     ],

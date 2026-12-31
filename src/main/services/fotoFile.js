@@ -62,6 +62,8 @@ function registra(percorso, { privata = false } = {}) {
   const p = path.normalize(percorso);
   // I file interni di Filo e gli altri computer della rete restano chiusi qui come per ogni file aperto dall'utente.
   if (!adatta(p) || require('./datiFilo').dentro(p) || require('./documentRead').percorsoDiRete(p)) return null;
+  // Una copia uscita da un archivio (#3496) si butta: la versione modificata, che le nasce accanto, sparirebbe con lei.
+  if (require('./archivi/registro').eCopia(p)) return null;
   const st = stampa(p);
   if (!st || st.byte > TETTO_BYTE) return null;
   // In incognito la voce è un'altra: niente di ciò che si fa lì finisce in quella ricordata.

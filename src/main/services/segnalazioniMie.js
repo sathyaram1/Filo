@@ -11,7 +11,9 @@
 
   // Sotto questa chiave l'elenco entra nel backup di «Esporta dati» e ne riesce.
   const CHIAVE_BACKUP = 'sn_segnalazioni_mie';
-  const STATI = ['in_partenza', 'inviata', 'non_partita', 'risolta', 'chiusa'];
+  const STATI = ['in_partenza', 'inviata', 'non_partita', 'risolta', 'chiusa', 'ritirata'];
+  // Da questi non si torna: la segnalazione è finita, e l'avvio non la va più a guardare.
+  const FINITA = ['risolta', 'chiusa', 'ritirata'];
 
   function cartella() {
     const root = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ||require('electron').app.getPath('userData');
@@ -38,7 +40,7 @@
 
   /** La voce da scrivere, qualunque cosa arrivi. PURA. */
   // `daFilo`: l'ha scritta Filo in chat per l'utente. `versione`: quella in cui la risolta è uscita.
-  function voce({ id, testo, allegati, creataIl, stato, num, titolo, feedbackId, daFilo, versione } = {}) {
+  function voce({ id, testo, allegati, creataIl, stato, num, titolo, feedbackId, daFilo, versione, mittente } = {}) {
     const quando = new Date(creataIl || Date.now());
     return {
       id: String(id || ''),
@@ -49,6 +51,8 @@
       num: String(num || ''),
       titolo: String(titolo || ''),
       feedbackId: String(feedbackId || ''),
+      // Il segno di chi l'ha mandata (feedbackIngresso.mittente); viaggia nel backup, così un altro computer sa che non è sua.
+      mittente: String(mittente || ''),
       risposta: '',
       ...(daFilo === true ? { daFilo: true } : {}),
       ...(versione ? { versione: String(versione) } : {}),
@@ -62,14 +66,19 @@
    */
   function applica(attuale, evento, dati = {}) {
     if (!attuale) return null;
-    const chiusa = attuale.stato === 'risolta' || attuale.stato === 'chiusa';
     const patch = {};
     if (evento === 'inviata') {
-      if (!chiusa) patch.stato = 'inviata';
+      if (!FINITA.includes(attuale.stato)) patch.stato = 'inviata';
       if (dati.feedbackId) patch.feedbackId = String(dati.feedbackId);
+      if (dati.mittente) patch.mittente = String(dati.mittente);
     } else if (evento === 'non_partita') {
       if (attuale.stato !== 'in_partenza') return null;
       patch.stato = 'non_partita';
+    } else if (evento === 'ritirata') {
+      if (FINITA.includes(attuale.stato)) return null;
+      patch.stato = 'ritirata';
+    } else if (evento === 'chiusa' && attuale.stato === 'ritirata') {
+      return null; // l'ha chiusa chi l'ha mandata: «chiusa senza modifiche» sarebbe una risposta che nessuno ha dato
     } else if (evento === 'risolta' || evento === 'chiusa') {
       patch.stato = evento;
       if (dati.risposta) patch.risposta = String(dati.risposta);
@@ -184,6 +193,7 @@
 
   const inviata = (id, dati) => aggiorna(perId(id), 'inviata', dati);
   const nonPartita = (id) => aggiorna(perId(id), 'non_partita');
+  const ritirata = (id) => aggiorna(perId(id), 'ritirata');
   /**
    * L'annuncio all'avvio: `stato` è 'risolta' o 'chiusa' (archiviata o doppia, senza modifiche).
    * Una segnalazione mandata prima che l'elenco esistesse entra qui, coi dati dell'annuncio; una più recente che
@@ -226,7 +236,7 @@
   async function numeri() {
     if (Disco.inIncognito()) return { tutti: [], aperti: [] };
     const conNumero = (await apri()).tutti().filter((v) => v.feedbackId);
-    const aperte = conNumero.filter((v) => v.stato !== 'risolta' && v.stato !== 'chiusa');
+    const aperte = conNumero.filter((v) => !FINITA.includes(v.stato));
     return {
       tutti: [...new Set(conNumero.map((v) => v.feedbackId))],
       aperti: [...new Set(aperte.map((v) => v.feedbackId))],
@@ -268,7 +278,7 @@
   global.SN_SEGNALAZIONI_MIE = {
     CHIAVE_BACKUP, STATI,
     nomiAllegati, voce, applica, rimandate,
-    registra, inviata, nonPartita, chiusa, elenco, numeri, togli, svuota, importa, cartella, haPrecedenti,
+    registra, inviata, nonPartita, ritirata, chiusa, elenco, numeri, togli, svuota, importa, cartella, haPrecedenti,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
 

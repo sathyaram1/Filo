@@ -8,28 +8,19 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { spawn } = require('node:child_process');
 const Y = require('./ytdlp');
+require('../../shared/lettoreVideo.js');
 
-const t = (k, ...a) => { try { return globalThis.SN_I18N.t(k, ...a); } catch (_) { return k; } };
+const L = globalThis.SN_LETTORE_VIDEO;
+const t= (k, ...a) => { try { return globalThis.SN_I18N.t(k, ...a); } catch (_) { return k; } };
 
 // Tetti larghi, detti col numero: trenta momenti e venti minuti l'uno stanno oltre ogni Short, Reel o TikTok.
 const MAX_CLIP = 30;
 const MAX_DURATA_S = 20 * 60;
 
-// «1:20», «1:02:03», «80», «80.5», «[1:20]» → secondi; NaN se non è un tempo. I due punti o la virgola in coda sono
-// quelli prima del titolo («1:20-2:05: Il momento»), non un pezzo del tempo.
-function secondi(v) {
-  if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? v : NaN;
-  const s = String(v ?? '').trim().replace(/[:,.;]+$/, '').replace(/^\[|\]$/g, '').replace(',', '.');
-  if (/^\d+(\.\d+)?s?$/.test(s)) return Number(s.replace(/s$/, ''));
-  const m = /^(?:(\d+):)?(\d{1,2}):(\d{1,2})(\.\d+)?$/.exec(s);
-  if (!m) return NaN;
-  const [, h, mm, ss, fr] = m;
-  if (Number(ss) >= 60 || (h && Number(mm) >= 60)) return NaN;
-  return (Number(h) || 0) * 3600 + Number(mm) * 60 + Number(ss) + (fr ? Number(fr) : 0);
-}
-
-// Secondi → «1:20» come i tempi della trascrizione (stessa funzione), così una clip si ritrova nel testo da cui è nata.
-const tempo = (s) => require('./trascrizioneYoutube').tempo((Number(s) || 0) * 1000);
+// I tempi si leggono e si scrivono come nel lettore e nella trascrizione, così una clip si ritrova nel testo da cui è
+// nata; qui un tempo che non si legge è NaN.
+const secondi = (v) => L.secondi(v) ?? NaN;
+const tempo = (s) => L.tempo(Number(s) || 0);
 
 const formatoDi = (f) => (/^(originale|orizzontale|intero|16:9)$/i.test(String(f || '').trim()) ? 'originale' : 'verticale');
 
@@ -59,7 +50,7 @@ function daRighe(riga) {
 
 // I momenti come li manda il modello → { pezzi: [{ da, a, titolo }] } o { frase } col perché, prima di scaricare niente.
 // Un momento è una riga «da-a titolo» o un oggetto { da, a, titolo }; più righe in una stringa sola valgono come elenco.
-function normalizza(pezzi) {
+function normalizza(pezzi, { durataMax = MAX_DURATA_S } = {}) {
   const grezzi = typeof pezzi === 'string' ? pezzi.split(/[\n;]+/) : (Array.isArray(pezzi) ? pezzi : []);
   const lista = grezzi.filter((p) => p != null && String(typeof p === 'object' ? 'x' : p).trim())
     .flatMap((p) => (typeof p === 'object' ? [p] : daRighe(p)));
@@ -75,26 +66,11 @@ function normalizza(pezzi) {
     if (!Number.isFinite(da)) return { frase: `Nella clip ${i + 1} «${String(daGrezzo ?? '').slice(0, 40)}» non è un tempo: scrivilo come 1:20 o 1:02:03.` };
     if (!Number.isFinite(a)) return { frase: `Nella clip ${i + 1} «${String(aGrezzo ?? '').slice(0, 40)}» non è un tempo: scrivilo come 1:20 o 1:02:03.` };
     if (a <= da) return { frase: `La clip ${i + 1} finisce prima di cominciare (da ${tempo(da)} a ${tempo(a)}).` };
-    if (a - da > MAX_DURATA_S) return { frase: `La clip ${i + 1} dura ${tempo(a - da)}: una clip arriva al massimo a ${tempo(MAX_DURATA_S)}.` };
+    if (a - da > durataMax) return { frase: `La clip ${i + 1} dura ${tempo(a - da)}: una clip arriva al massimo a ${tempo(durataMax)}.` };
     const titolo = String(p.titolo ?? p.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
     out.push({ da, a, titolo });
   }
   return { pezzi: out };
-}
-
-// Verticale: il centro dell'inquadratura a 9:16, in 1080×1920; un video già più stretto si taglia in altezza.
-const VERTICALE = "crop='if(gt(iw/ih,9/16),trunc(ih*9/32)*2,iw)':'if(gt(iw/ih,9/16),ih,trunc(iw*8/9)*2)',scale=1080:1920,setsar=1";
-
-// Si ricodifica sempre: un taglio senza ricodifica parte dal fotogramma chiave prima, cioè fino a secondi prima del momento.
-function argomentiTaglio({ ingresso, uscita, da, a, formato }) {
-  return [
-    '-hide_banner', '-nostdin', '-y', '-loglevel', 'error',
-    '-ss', da.toFixed(3), '-protocol_whitelist', 'file', '-i', ingresso, '-t', (a - da).toFixed(3),
-    '-map', '0:v:0', '-map', '0:a:0?',
-    ...(formato === 'verticale' ? ['-vf', VERTICALE] : []),
-    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p',
-    '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', uscita,
-  ];
 }
 
 function durataDa(testo) {
@@ -102,14 +78,20 @@ function durataDa(testo) {
   return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0;
 }
 
-// → { codice, errore, avvio }; `fermato()` si guarda mentre gira, e ferma il programma.
-function eseguiFfmpeg(ffmpeg, argomenti, { fermato = () => false } = {}) {
+// → { codice, errore, avvio }; `fermato()` si guarda mentre gira, e ferma il programma. `avanza(secondi)`: quanto video è
+// già pronto, quando gli argomenti chiedono `-progress pipe:1`.
+function eseguiFfmpeg(ffmpeg, argomenti, { fermato = () => false, avanza = null } = {}) {
   return new Promise((risolvi) => {
     let figlio;
     try {
-      figlio = spawn(ffmpeg, argomenti, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+      figlio = spawn(ffmpeg, argomenti, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     } catch (e) { risolvi({ codice: -1, avvio: e, errore: '' }); return; }
     let errore = '';
+    figlio.stdout.setEncoding('utf8');
+    figlio.stdout.on('data', (d) => {
+      const m = [...String(d).matchAll(/out_time_(?:us|ms)=(\d+)/g)].pop();
+      if (m && avanza) { try { avanza(Number(m[1]) / 1e6); } catch (_) {} }
+    });
     figlio.stderr.setEncoding('utf8');
     figlio.stderr.on('data', (d) => { errore = (errore + d).slice(-4000); });
     const controlla = setInterval(() => { if (fermato()) { try { figlio.kill('SIGKILL'); } catch (_) {} } }, 300);
@@ -118,14 +100,15 @@ function eseguiFfmpeg(ffmpeg, argomenti, { fermato = () => false } = {}) {
   });
 }
 
-// ffmpeg apre solo file: un video del computer che fosse un elenco di riproduzione non lo porta in rete.
-async function durataDi(ffmpeg, file) {
-  const r = await eseguiFfmpeg(ffmpeg, ['-hide_banner', '-nostdin', '-protocol_whitelist', 'file', '-i', file]);
-  return durataDa(r.errore);
+async function rapportoDi(ffmpeg, file) {
+  return (await eseguiFfmpeg(ffmpeg, ['-hide_banner', '-nostdin', ...require('./videoModifiche').SOLO_IL_FILE, '-i', file])).errore;
 }
 
-// I video del computer che ffmpeg legge da sé; niente elenchi di riproduzione (.m3u8), che rimandano alla rete.
-const VIDEO_DEL_COMPUTER = new Set(['mp4', 'm4v', 'mov', 'mkv', 'webm', 'ogv', 'avi', 'wmv', 'mpg', 'mpeg', 'ts', 'mts', 'm2ts', '3gp', 'flv']);
+// ffmpeg pronto da usare, il primo che serve lo fa scendere (`avanza`: i byte). '' se qui non si può avere.
+async function trovaFfmpeg({ soloQuello = false, avanza = null, strumenti = () => require('./strumentiVideo').strumenti() } = {}) {
+  if (require('./salvaVideoStreaming').comandoDiProva() || process.env.FILO_FFMPEG) return process.env.FILO_FFMPEG || '';
+  return (await strumenti().pronti(soloQuello ? { ytdlp: false, ...(avanza ? { avanza } : {}) } : {})).ffmpeg;
+}
 
 // Un video del computer, scritto come percorso o come file:// → { percorso, url } o { frase } col perché; null se
 // l'indirizzo non è di questo computer. Il giudizio sul file è quello delle schede (fileDelComputer.js).
@@ -142,7 +125,7 @@ async function videoDelComputer(input) {
     return { frase: `Sul computer non c'è «${nome}».${simili.length > 1 ? ` Ci sono ${simili.join(', ')}: quale?` : ''}` };
   }
   if (!g.ok && g.motivo !== 'tipo') return { frase: `Non riesco ad aprire «${nome}».` };
-  if (!VIDEO_DEL_COMPUTER.has(path.extname(g.percorso).slice(1).toLowerCase())) return { frase: `«${nome}» non è un video.` };
+  if (!L.tagliabile(g.percorso)) return { frase: `«${nome}» non è un video.` };
   return { percorso: g.percorso, url: FD.indirizzoDi(g.percorso), ...(g.richiesto ? { richiesto: g.richiesto } : {}) };
 }
 
@@ -155,7 +138,7 @@ function videoScaricato(nome, scope = '', downloads = require('./downloads')) {
   let voci = [];
   try { voci = downloads.list(scope); } catch (_) { return ''; }
   const trovate = voci.filter((r) => r && r.state === 'completed' && !r.missing && r.savePath
-    && VIDEO_DEL_COMPUTER.has(path.extname(r.savePath).slice(1).toLowerCase())
+    && L.tagliabile(r.savePath)
     && [String(r.filename || ''), path.basename(r.savePath)].some((n) => n.toLowerCase() === chiave || n.toLowerCase().replace(/\.[^.]+$/, '') === chiave));
   trovate.sort((x, y) => String(y.endedAt || y.startedAt || '').localeCompare(String(x.endedAt || x.startedAt || '')));
   return trovate.length ? trovate[0].savePath : '';
@@ -170,21 +153,57 @@ function daTagliareQui(file, base) {
   return { uscito: { p: file }, lavoro, pulisci: () => { try { fs.rmSync(lavoro, { recursive: true, force: true }); } catch (_) {} } };
 }
 
+// Il video che una scheda mostra nel lettore si chiede come lo chiede lei, coi suoi accessi (#3491): yt-dlp esce senza, e
+// da un sito dove si entra riceve un no.
+async function scaricaPerLaScheda(url, contesto, base, { fermato, avanza }) {
+  const q = daTagliareQui('', base);
+  if (q.motivo) return q;
+  let nome = '';
+  try { nome = path.basename(new URL(url).pathname); } catch (_) {}
+  const file = path.join(q.lavoro, `video.${L.tagliabile(nome) ? L.estensione(nome) : 'mp4'}`);
+  try {
+    await require('./handlers/misc').fetchToFile({
+      contesto, url, kind: 'video', shouldStop: fermato, onProgress: avanza,
+      onHeaders: ({ contentType }) => {
+        if (/^text\/html/i.test(contentType)) throw new Error('HTTP 401'); // la pagina d'accesso al posto del video
+        return file;
+      },
+    });
+    return { ...q, uscito: { p: file } };
+  } catch (e) {
+    q.pulisci();
+    const detto = String((e && e.message) || '');
+    if (detto === 'annullato') return { annullato: true };
+    if (/^HTTP 40[13]$/.test(detto)) return { motivo: 'accesso', frase: t('clip_accesso'), dettaglio: detto };
+    const motivo = /^HTTP (404|410)$/.test(detto) ? 'non_disponibile' : e.cause && e.cause.code === 'ENOSPC' ? 'spazio' : 'rete';
+    return { motivo, dettaglio: detto };
+  }
+}
+
 // L'azione della chat: { url, pezzi, formato } → l'esito per il modello. `url` è l'indirizzo web del video o un suo file
 // del computer. `riusa`: la riga dei Download su cui l'utente ha premuto «Riprova» (una clip sola); `sessione` e `paese`:
 // quelli della prima volta, perché il sito veda la stessa connessione. Le dipendenze si cambiano nelle prove.
-async function perLaChat({ url, pezzi, formato, webContents = null, sessione = null, paese = null, scope = '', riusa = '',
+// Dal lettore video (#3491) arrivano anche le `modifiche` (videoModifiche.js), `intero`: il video tutto, col suo `titolo`, e
+// `durataMax`: il tetto è per i momenti scelti da un modello, un pezzo segnato dall'utente dura quanto vuole lui.
+async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false, titolo = '', suVoce = null, webContents = null, sessione = null, paese = null, scope = '', riusa = '',
+  durataMax = MAX_DURATA_S, contesto = null,
   downloads = require('./downloads'), strumenti = () => require('./strumentiVideo').strumenti(),
   uscita = (o) => require('./proxyTab').uscitaPerProgramma(o) }) {
   const SV = require('./salvaVideoStreaming');
   const no = (frase, extra = {}) => ({ executed: false, kept: true, output: { errore: 'clip', frase, ...extra } });
   const scritto = String(url || '').trim();
   const locale = scritto ? await videoDelComputer(scritto) : null;
-  if (locale && locale.frase) return no(locale.frase);
+  if (locale && locale.frase) return no(locale.frase, { sulFile: true });
   if (!locale && !/^https?:\/\//i.test(scritto)) return no(scritto ? `«${scritto.slice(0, 200)}» non è l'indirizzo di un video.` : 'Manca l\'indirizzo del video da tagliare.');
   const indirizzo = locale ? locale.url : scritto;
-  const n = normalizza(pezzi);
+  const n = intero ? { pezzi: [{ da: 0, a: 0, titolo: String(titolo || '').slice(0, 120) }] } : normalizza(pezzi, { durataMax });
   if (!n.pezzi) return no(n.frase);
+  const scheda = !locale && !contesto ? require('./lettoreVideo').schedaDelVideo(indirizzo, scope) : null;
+  if (scheda) { webContents = scheda.wc; contesto = scheda.contesto; }
+  const { ses: _ses, ...daRifare } = contesto || {};
+  const M = require('./videoModifiche');
+  const cambi = M.pulisci(modifiche);
+  const faseDelLavoro = t(intero ? 'copia_fase_lavoro' : 'clip_fase_taglio');
   if (!require('./funzioniBuild').salvaVideoInStreaming) {
     return no(locale ? 'Questa versione di Filo non taglia i video.' : 'Questa versione di Filo non scarica i video in streaming, quindi non ne taglia le clip.');
   }
@@ -195,9 +214,11 @@ async function perLaChat({ url, pezzi, formato, webContents = null, sessione = n
   const voci = n.pezzi.map((p, i) => {
     const v = downloads.beginManual({
       url: indirizzo, filename: SV.nomeSicuro(p.titolo || `Clip ${i + 1}`, '.mp4'), totalBytes: 0, scope, webContents,
-      sessione: ses, via: 'clip', clip: { ...p, formato: verso }, riusa: n.pezzi.length === 1 ? riusa : '',
+      sessione: ses, via: 'clip', clip: { ...p, formato: verso, ...(intero ? { intero } : {}), ...(Object.keys(cambi).length ? { modifiche: cambi } : {}) }, riusa: n.pezzi.length === 1 ? riusa : '',
+      ...(contesto ? { paese, perConto: { ...daRifare, kind: 'video' } } : {}),
     });
-    v.nota(t(locale ? 'clip_fase_taglio' : 'clip_fase_scarico'));
+    v.nota(locale ? faseDelLavoro : t('clip_fase_scarico'));
+    if (suVoce) suVoce(v);
     return v;
   });
   const vive = () => voci.filter((v) => !v.cancelled());
@@ -208,7 +229,9 @@ async function perLaChat({ url, pezzi, formato, webContents = null, sessione = n
     if (!annunciato) { annunciato = true; tutte((v) => v.nota(t('streaming_fase_programma'), { azzera: true })); }
     tutte((v) => v.progress(ricevuti, totale));
   };
-  const r = locale ? daTagliareQui(locale.percorso, voci[0].cartella()) : await SV.scaricaInLavoro({
+  const r = locale ? daTagliareQui(locale.percorso, voci[0].cartella()) : contesto ? await scaricaPerLaScheda(indirizzo, contesto, voci[0].cartella(), {
+    fermato: () => !vive().length, avanza: (ricevuti, totale) => tutte((v) => v.progress(ricevuti, totale)),
+  }) : await SV.scaricaInLavoro({
     url: indirizzo, audio: false, ses, paese, base: () => voci[0].cartella(), strumenti, uscita,
     su: {
       fermato: () => !vive().length,
@@ -235,7 +258,7 @@ async function perLaChat({ url, pezzi, formato, webContents = null, sessione = n
   if (!r.uscito) {
     if (r.annullato || !vive().length) return no('Hai annullato le clip prima che il video arrivasse.', { annullato: true });
     if (r.dettaglio) console.warn('[Filo video] clip: video non scaricato:', r.motivo, String(r.dettaglio).slice(0, 400));
-    const frase = SV.frase(r.motivo);
+    const frase = r.frase || SV.frase(r.motivo);
     tutte((v) => v.fail(frase, { riprovabile: false }));
     const causa = Y.causaBreve(r.dettaglio);
     return no(`${locale ? 'Non ho potuto preparare le clip.' : 'Non ho potuto scaricare il video.'} ${frase}.`, causa ? { causa } : {});
@@ -245,8 +268,7 @@ async function perLaChat({ url, pezzi, formato, webContents = null, sessione = n
     let ffmpeg = '';
     try {
       // Un video del computer non aspetta yt-dlp: serve solo ffmpeg, che la prima volta scende con la sua barra.
-      ffmpeg = SV.comandoDiProva() || process.env.FILO_FFMPEG ? (process.env.FILO_FFMPEG || '')
-        : (await strumenti().pronti(locale ? { ytdlp: false, avanza: ({ ricevuti, totale }) => programma(ricevuti, totale) } : {})).ffmpeg;
+      ffmpeg = await trovaFfmpeg({ soloQuello: !!(locale || contesto), avanza: ({ ricevuti, totale }) => programma(ricevuti, totale), strumenti });
     } catch (e) {
       const frase = SV.frase(e && e.motivo ? e.motivo : Y.motivoProgramma(e));
       tutte((v) => v.fail(frase, { riprovabile: false }));
@@ -257,7 +279,10 @@ async function perLaChat({ url, pezzi, formato, webContents = null, sessione = n
       tutte((v) => v.fail(frase, { riprovabile: false }));
       return no(frase);
     }
-    const durata = await durataDi(ffmpeg, r.uscito.p);
+    const rapporto = await rapportoDi(ffmpeg, r.uscito.p);
+    const durata = durataDa(rapporto);
+    let banda = 0;
+    try { banda = M.bandaDi(fs.statSync(r.uscito.p).size, durata); } catch (_) {}
     const lavoro = r.lavoro || path.dirname(r.uscito.p);
     const fatte = [];
     const errori = [];
@@ -265,18 +290,31 @@ async function perLaChat({ url, pezzi, formato, webContents = null, sessione = n
       const p = n.pezzi[i];
       const v = voci[i];
       const nome = `clip ${i + 1}${p.titolo ? ` «${p.titolo}»` : ''}`;
-      if (v.cancelled()) { errori.push({ clip: i + 1, frase: `Hai annullato la ${nome}.` }); continue; }
+      if (v.cancelled()) { errori.push({ clip: i + 1, perche: 'Salvataggio annullato', frase: `Hai annullato la ${nome}.` }); continue; }
       if (durata && p.da >= durata) {
         const frase = t('clip_oltre_la_fine', tempo(durata));
         v.fail(frase, { riprovabile: false });
-        errori.push({ clip: i + 1, frase: `La ${nome} comincia a ${tempo(p.da)}, ma il video dura ${tempo(durata)}.` });
+        errori.push({ clip: i + 1, perche: frase, frase: `La ${nome} comincia a ${tempo(p.da)}, ma il video dura ${tempo(durata)}.` });
         continue;
       }
-      const a = durata ? Math.min(p.a, durata) : p.a;
-      v.nota(t('clip_fase_taglio'), { azzera: true });
+      const a = intero ? durata : durata ? Math.min(p.a, durata) : p.a;
+      v.nota(faseDelLavoro, { azzera: true });
       const temporaneo = path.join(lavoro, `clip-${i + 1}.mp4`);
-      const e = await eseguiFfmpeg(ffmpeg, argomentiTaglio({ ingresso: r.uscito.p, uscita: temporaneo, da: p.da, a, formato: verso }), { fermato: v.cancelled });
-      if (v.cancelled()) { errori.push({ clip: i + 1, frase: `Hai annullato la ${nome}.` }); continue; }
+      const lungo = (a - p.da) / (cambi.velocita || 1);
+      let detto = -1;
+      const avanza = (s) => {
+        const quota = lungo > 0 ? Math.min(99, Math.floor((s / lungo) * 100)) : 0;
+        if (quota > detto) { detto = quota; if (quota) v.nota(`${faseDelLavoro} · ${quota}%`); }
+      };
+      const subito = intero ? M.argomentiSenzaRifare({ ingresso: r.uscito.p, uscita: temporaneo, modifiche: cambi, rapporto, banda }) : null;
+      let e = subito ? await eseguiFfmpeg(ffmpeg, subito, { fermato: v.cancelled }) : null;
+      // Un ffmpeg vecchio non sa scrivere il giro nel file: allora si gira ogni immagine.
+      if (!e || (e.codice !== 0 && !v.cancelled())) {
+        e = await eseguiFfmpeg(ffmpeg, M.argomentiTaglio({
+          ingresso: r.uscito.p, uscita: temporaneo, formato: verso, modifiche: cambi, banda, ...(intero ? {} : { da: p.da, a }),
+        }), { fermato: v.cancelled, avanza });
+      }
+      if (v.cancelled()) { errori.push({ clip: i + 1, perche: 'Salvataggio annullato', frase: `Hai annullato la ${nome}.` }); continue; }
       let peso = 0;
       try { peso = fs.statSync(temporaneo).size; } catch (_) {}
       if (e.codice !== 0 || !peso) {
@@ -284,7 +322,7 @@ async function perLaChat({ url, pezzi, formato, webContents = null, sessione = n
         const motivo = e.avvio ? Y.motivoProgramma(e.avvio) : '';
         const frase = motivo === 'bloccato' || motivo === 'spazio' ? SV.frase(motivo) : t('clip_non_tagliata');
         v.fail(frase, { riprovabile: false });
-        errori.push({ clip: i + 1, frase: `La ${nome} non si è tagliata: ${frase}.` });
+        errori.push({ clip: i + 1, perche: frase, frase: `La ${nome} non si è tagliata: ${frase}.` });
         continue;
       }
       try {
@@ -299,7 +337,7 @@ async function perLaChat({ url, pezzi, formato, webContents = null, sessione = n
       } catch (err) {
         const frase = SV.frase(Y.motivoErrore(err && err.message) === 'spazio' ? 'spazio' : 'generico');
         v.fail(frase, { riprovabile: false });
-        errori.push({ clip: i + 1, frase: `La ${nome} non si è salvata: ${frase}.` });
+        errori.push({ clip: i + 1, perche: frase, frase: `La ${nome} non si è salvata: ${frase}.` });
       }
     }
     return {
@@ -315,10 +353,14 @@ async function perLaChat({ url, pezzi, formato, webContents = null, sessione = n
 }
 
 // «Riprova» o «Ri-scarica» su una clip (downloads.js, quandoRiprovaClip): la ritaglia coi suoi tempi e il suo formato,
-// dalla sessione e dal paese della prima volta. `dip`: le dipendenze di perLaChat, nelle prove.
-function riprova({ id = '', url, scope = '', sessione = null, paese = null, clip }, dip = {}) {
+// dalla sessione e dal paese della prima volta. `perConto`: gli accessi della scheda da cui era partita, se il video era nel
+// lettore. `dip`: le dipendenze di perLaChat, nelle prove.
+async function riprova({ id = '', url, scope = '', sessione = null, paese = null, clip, perConto = null }, dip = {}) {
+  const uscita = perConto ? await require('./uscitaRifacimento').sessionePerRifare({ ses: sessione, url, paese, scope }) : null;
   return perLaChat({
-    url, pezzi: [{ da: clip.da, a: clip.a, titolo: clip.titolo }], formato: clip.formato, scope, riusa: id, sessione, paese, ...dip,
+    durataMax: Infinity, contesto: uscita && uscita.ses ? { ...perConto, ses: uscita.ses } : null,
+    url, pezzi: [{ da: clip.da, a: clip.a, titolo: clip.titolo }], formato: clip.formato, scope,
+    modifiche: clip.modifiche || null, intero: clip.intero === true, titolo: clip.titolo, riusa: id, sessione, paese, ...dip,
   });
 }
 
@@ -346,4 +388,4 @@ function esitiPerModello(actions) {
   return blocchi.join('\n\n');
 }
 
-module.exports = { perLaChat, riprova, videoDelComputer, videoScaricato, esitiPerModello, normalizza, secondi, tempo, formatoDi, argomentiTaglio, durataDa, eseguiFfmpeg, durataDi, MAX_CLIP, MAX_DURATA_S, VERTICALE };
+module.exports = { perLaChat, riprova, videoDelComputer, videoScaricato, esitiPerModello, normalizza, secondi, tempo, formatoDi, durataDa, eseguiFfmpeg, rapportoDi, trovaFfmpeg, MAX_CLIP, MAX_DURATA_S };

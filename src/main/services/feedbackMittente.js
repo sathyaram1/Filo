@@ -45,4 +45,11 @@ async function spedisciDallOwner(payload) {
   return { id: q.id, queued: true };
 }
 
-module.exports = { dallOwner, tokenOwner, firma, spedisciDallOwner };
+// Il segno da tenere accanto a una segnalazione partita (`esito` di submit): dice poi se da qui si può ritirare. Quella
+// firmata dall'owner non ne ha: il server la chiude da Gestione, non da qui.
+async function segno(esito) {
+  if (esito && esito.senderProof === 'admin') return '';
+  try { return (await globalThis.SN_FEEDBACK_INGRESSO.mittente()) || ''; } catch (_) { return ''; }
+}
+
+module.exports = { dallOwner, tokenOwner, firma, spedisciDallOwner, segno };

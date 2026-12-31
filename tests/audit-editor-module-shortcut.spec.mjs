@@ -423,7 +423,7 @@ test('Ctrl+Z annulla anche dopo un clic su uno strumento, come il clic su Indiet
   await expect(page.locator('#overlay')).toBeVisible();
   await page.locator('#overlay').click({ position: { x: 5, y: 5 } });
   await expect(page.locator('#overlay')).toBeHidden();
-  expect(await page.evaluate(() => document.activeElement && document.activeElement.id)).not.toBe('doc');
+  await page.evaluate(() => document.activeElement.blur());
 
   await page.keyboard.press('Control+KeyZ');
   await expect.poll(() => page.locator('#doc').innerText(), { timeout: 2000 }).not.toBe(scritto);
@@ -434,12 +434,6 @@ test('Ctrl+Z annulla anche dopo un clic su uno strumento, come il clic su Indiet
   await page.keyboard.press('Control+KeyZ');
   await page.waitForTimeout(200);
   expect(await page.locator('#doc').innerText()).toBe(doc);
-  // Tolta la scorciatoia, Ctrl+Z fuori dal testo torna alla regola di Filo.
-  await page.click('#cfgCancel');
-  await apriImpostazioni(page, 'undo');
-  await page.fill('#cfgShortcut', '');
-  await page.click('#cfgSave');
-  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.filoCtrlZ)).toBeUndefined();
 });
 
 // A riquadro aperto la tastiera è del riquadro: Esc lo chiude, e una combinazione
@@ -473,36 +467,39 @@ test('a riquadro aperto Esc chiude e i tasti non agiscono dietro', async ({ app,
   await expect(page.locator('#overlay h3', { hasText: 'Statistiche' })).toBeVisible();
 });
 
-// Fuori dal testo Ctrl+Z torna alla pagina precedente (#267): se Indietro l'ha
-// salvato, nell'Editor vince lo strumento; tolto, la regola di Filo torna (#545).
-test('con cronologia dietro, Ctrl+Z salvato su Indietro annulla e non porta via dall\'Editor', async ({ app, openTab }) => {
+// Fuori dal testo Ctrl+Z torna alla pagina precedente (#267), ma nell'Editor annulla nel foglio, che Indietro
+// l'abbia come scorciatoia o no (#1264).
+for (const [caso, config] of [['senza scorciatoie', {}], ['salvato su Indietro', { undo: scorciatoia('Ctrl+Z') }]]) test(`con cronologia dietro, Ctrl+Z ${caso} annulla nel foglio e non porta via dall'Editor`, async ({ app, openTab }) => {
   const page = await openTab('filo://newtab/');
   await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
   await page.evaluate((u) => { window.location.href = u; }, EDITOR);
   await page.waitForURL((u) => u.href.startsWith(EDITOR), { timeout: 10_000 });
-  await apriDocConStrumenti(app, page, [WC, 'undo'], { undo: scorciatoia('Ctrl+Z') });
+  await apriDocConStrumenti(app, page, [WC, 'undo'], config);
   await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+  const doc = page.locator('#doc');
+  const statistiche = async () => {
+    await apriPannello(page);
+    await strumento(page, WC).locator('.ed-wc').click();
+    await expect(page.locator('#overlay')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#overlay')).toBeHidden();
+  };
 
   await page.click('#doc');
   await page.keyboard.press('End');
   await page.keyboard.type(' ABC');
-  await page.waitForTimeout(300);
-  const scritto = await page.locator('#doc').innerText();
-  await apriPannello(page);
-  await strumento(page, WC).locator('.ed-wc').click();
-  await page.locator('#overlay').click({ position: { x: 5, y: 5 } });
-  await expect(page.locator('#overlay')).toBeHidden();
+  await statistiche();
   await page.keyboard.press('Control+KeyZ');
-  await expect.poll(() => page.locator('#doc').innerText(), { timeout: 2000 }).not.toBe(scritto);
+  await expect(doc).not.toHaveText('ciao mondo ABC');
+  // Dal fuori del foglio si rimedia all'annullo di troppo; finita la storia si dice, e si resta nell'Editor.
+  const daFuori = async (tasto) => { await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press(tasto); };
+  await daFuori('Control+KeyY');
+  await expect(doc).toHaveText('ciao mondo ABC');
+  const finita = page.locator('.ed-toast', { hasText: 'Niente da annullare' });
+  await expect.poll(async () => { await daFuori('Control+KeyZ'); return finita.count(); }).toBeGreaterThan(0);
+  await expect(doc).toHaveText('ciao mondo');
   await page.waitForTimeout(500);
   expect(page.url()).toContain('editor');
-
-  await apriImpostazioni(page, 'undo');
-  await page.fill('#cfgShortcut', '');
-  await page.click('#cfgSave');
-  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.filoCtrlZ)).toBeUndefined();
-  await page.keyboard.press('Control+KeyZ');
-  await page.waitForURL((u) => u.href.startsWith('filo://newtab'), { timeout: 8_000 });
 });
 
 // Su Mac il browser non ripete con Cmd+Y (lì i tasti di modifica passano dalla barra dei menu):

@@ -2,6 +2,8 @@
 // Nata da handlers.js: esporta la tabella tipo -> funzione che eseguiAzioneFilo consulta dopo il preambolo.
 
 const PageRead = require('../pageRead');
+const Schede = require('../schedeAperte');
+const Fiducia = require('../fiduciaStore');
 const { daFilo, origineDi, paginaNonDiFilo } = require('../handlers/origine');
 const SempreAperte = require('../sempreAperte');
 const ChiudiSchede = require('../chiudiSchede');
@@ -55,6 +57,11 @@ async function azioneNaviga(action, { sender, assistente, parole, schedeViste })
       if (r.aperti.length) return { executed: true, kept: true, output: { opened: true, documento: true, file: action._fileDelComputer } };
       const e = r.errori[0] || {};
       return { executed: false, kept: true, output: { blocked: 'file', motivo: e.motivo || 'tipo', percorso: action._fileDelComputer, avviso: e.frase || '' } };
+    }
+    if (action._fileContenuto === true) {
+      const r = await require('../archivi/contenuto').apri(action._fileDelComputer, winOf(sender));
+      if (r.ok) return { executed: true, kept: true, output: { opened: true, contenuto: true, file: action._fileDelComputer } };
+      return { executed: false, kept: true, output: { blocked: 'file', motivo: r.motivo === 'programma' ? 'tipo' : r.motivo, percorso: action._fileDelComputer, avviso: r.frase || '' } };
     }
     url = require('../fileDelComputer').indirizzoDi(action._fileDelComputer);
   } else {
@@ -259,6 +266,20 @@ async function azionePausaAudio(action, { sender, schedeViste }) {
   return { executed: true, kept: true, output: { titolo: fermate.join(', '), fermate: fermate.length } };
 }
 
+// #3491 — il lettore video della finestra, a parole: gli stessi comandi delle sue icone.
+async function azioneComandaVideo(action, { sender }) {
+  const no = (error) => ({ executed: false, kept: true, output: { error } });
+  const Lettore = require('../lettoreVideo');
+  const win = winOf(sender);
+  const a = win && Lettore.delLaFinestra(win);
+  if (!a) return no('nessun video aperto nel lettore di Filo in questa finestra: un file del computer o un link a un file video si apre con scheda(apri)');
+  const c = globalThis.SN_LETTORE_VIDEO.comando(action);
+  if (!c.ok) return no(c.frase);
+  const r = await Lettore.comanda(a, c.comando);
+  if (!r.ok) return no(r.frase || 'il lettore non ci è riuscito');
+  return { executed: true, kept: true, output: Lettore.perLaChat(c.comando, r) };
+}
+
 async function azioneMostraScheda(action, { sender, schedeViste }) {
   const tm = winOf(sender)?._filoTabs;
   if (!tm) return { executed: false, kept: true, output: { error: 'nessuna finestra con schede' } };
@@ -361,19 +382,29 @@ async function azioneLeggiPagina(action, { sender, schedeViste, segnale, avanzam
   // indirizzo. Il numero si risolve qui, sullo stesso elenco nello stesso ordine.
   const numero = Number(action.scheda ?? action.tab ?? 0);
   let r = null;
+  const soloRete = !(await Schede.abilitata());
   if (!String(url || '').trim() && Number.isInteger(numero) && numero > 0) {
     const t = await schedaDelNumero(numero, sender, schedeViste);
     if (!t) r = { pageRead: `scheda ${numero}`, ok: false, errore: 'scheda', dettaglio: `nessuna scheda numero ${numero}`, testo: '' };
     else url = t.url || '';
+    // #534 — la scheda chiesta per numero non si apre altrove di nascosto: con l'interruttore spento lo si dice.
+    if (t && soloRete) r = { pageRead: `scheda ${numero}`, ok: false, errore: 'spenta', dettaglio: Schede.SPENTA, testo: '' };
   }
+  if (!r && Schede.vietata(url)) r = { pageRead: String(url), ok: false, errore: 'vietata', dettaglio: Schede.VIETATA, testo: '' };
   if (!r && siVero(action.commenti)) {
     r = await tuttiICommenti(url, {
-      sender, segnale, domanda, origin: 'chat',
+      sender, segnale, domanda, soloRete, origin: 'chat',
       avanzamento: avanzamento && ((n, totale, fase) => avanzamento(n, fase ? 0 : totale,
         fase ? `ne riassumo ${globalThis.SN_NUMERI.cifra(n)}` : totale || !n ? '' : `${globalThis.SN_NUMERI.cifra(n)} finora`)),
     });
   }
-  if (!r) r = await leggiPaginaDa(url, da, sender);
+  if (!r) {
+    r = await leggiPaginaDa(url, da, sender, { soloRete });
+    if (r.ok && Schede.vietata(r.url)) r = { pageRead: String(url), ok: false, errore: 'vietata', dettaglio: Schede.VIETATA, testo: '' };
+    // I commenti raccolti qui sopra li scrive chiunque: un sito fidato (#534) non li copre.
+    const fidato = r.ok ? await Fiducia.sitoFidato(r.url) : '';
+    if (fidato) r.sitoFidato = fidato;
+  }
   return { executed: !!r.ok, kept: true, output: r };
 }
 
@@ -386,26 +417,35 @@ async function schedaDelNumero(numero, sender, schedeViste) {
 }
 
 // #519 — il parlato di un audio o un video: file diretto, pagina che lo contiene, o scheda aperta (per numero o indirizzo).
-// L'indirizzo di un media: quello scritto, o quello della scheda col numero del turno. → { url } o { esito } col perché.
+// L'indirizzo di un media: quello scritto, o quello della scheda col numero del turno. → { url, schede } o { esito } col
+// perché. `schede`: quelle in cui cercarlo, nessuna se l'utente ha spento la loro lettura (#534).
 async function indirizzoDelMedia(action, sender, schedeViste) {
   let url = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   const numero = Number(action.scheda ?? action.tab ?? 0);
+  const leggibili = await Schede.abilitata();
   if (!String(url || '').trim() && Number.isInteger(numero) && numero > 0) {
+    const no = (frase) => ({ esito: { executed: false, kept: true, output: { errore: 'scheda', frase } } });
     const t = await schedaDelNumero(numero, sender, schedeViste);
-    if (!t) return { esito: { executed: false, kept: true, output: { errore: 'scheda', frase: `Nell'elenco delle schede non c'è la numero ${numero}.` } } };
+    if (!t) return no(`Nell'elenco delle schede non c'è la numero ${numero}.`);
+    if (!leggibili) return no(`Non sono entrato nella scheda: ${Schede.SPENTA}.`);
     url = t.url || '';
   }
-  if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = PageRead.normalizzaUrl(url).url || url;
-  return { url };
+  const file = globalThis.SN_URL_NAV.fileDiQuestoComputer(url);
+  if (file) url = file;
+  else if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = PageRead.normalizzaUrl(url).url || url;
+  return { url, schede: leggibili ? schedeLeggibili(sender) : [] };
 }
 
-async function azioneTrascriviMedia(action, { sender, schedeViste, segnale = null, avanzamento = null }) {
-  const { url, esito } = await indirizzoDelMedia(action, sender, schedeViste);
+async function azioneTrascriviMedia(action, { sender, schedeViste, assistente, segnale = null, avanzamento = null }) {
+  const { url, schede, esito } = await indirizzoDelMedia(action, sender, schedeViste);
   if (esito) return esito;
+  if (assistente && globalThis.SN_URL_NAV.fileDiQuestoComputer(url)) {
+    return fermoDellAssistente(url, { errore: 'file', frase: 'Dall\'assistente di una pagina i file del computer non si toccano: chiedilo nella chat di Filo.' });
+  }
   const da = Number(action.da ?? action.offset ?? 0) || 0;
   const incognito = !!winOf(sender)?._filoTabs?.incognito;
   return require('../trascriviMedia').perLaChat({
-    url, da, vocale: action.vocale, origin: 'chat', schede: schedeLeggibili(sender), incognito, analizza: require('../porteUscita').analizzaPer(sender), signal: segnale,
+    url, da, vocale: action.vocale, origin: 'chat', schede, incognito, analizza: require('../porteUscita').analizzaPer(sender), signal: segnale,
     avanzamento: avanzamento && ((dettaglio, testo) => avanzamento(0, 0, dettaglio, testo)),
   });
 }
@@ -414,7 +454,7 @@ async function azioneTrascriviMedia(action, { sender, schedeViste, segnale = nul
 async function azioneRitagliaVideo(action, { sender, schedeViste, assistente }) {
   // Un file del computer arriva giudicato da preparaRitagliaVideo; quello di una scheda per numero lo giudica clipVideo.
   const locale = typeof action._fileDelComputer === 'string' && action._fileDelComputer ? action._fileDelComputer : '';
-  const { url, esito } = locale ? { url: locale } : await indirizzoDelMedia(action, sender, schedeViste);
+  const { url, schede = [], esito } = locale ? { url: locale } : await indirizzoDelMedia(action, sender, schedeViste);
   if (esito) return esito;
   if (assistente && url && globalThis.SN_URL_NAV.fileDiQuestoComputer(url)) {
     return fermoDellAssistente(url, { errore: 'clip', frase: 'Dall\'assistente di una pagina i file del computer non si toccano: chiedilo nella chat di Filo.' });
@@ -422,7 +462,7 @@ async function azioneRitagliaVideo(action, { sender, schedeViste, assistente }) 
   // Lo stesso fermo della lettura e della trascrizione: da un sito segnalato come pericoloso non si scarica.
   const p = url ? PageRead.pericoloso(url, require('../porteUscita').analizzaPer(sender)) : null;
   if (p) return { executed: false, kept: true, output: require('../trascriviMedia').PERICOLOSO(url, p) };
-  const aperta = url ? PageRead.trovaScheda(url, schedeLeggibili(sender).filter((x) => x && !x.file)) : null;
+  const aperta = url ? PageRead.trovaScheda(url, schede.filter((x) => x && !x.file)) : null;
   return require('../clipVideo').perLaChat({
     url, pezzi: action.pezzi ?? action.clip,
     formato: action.originale === true || /^(true|1|si|sì)$/i.test(String(action.originale ?? '')) ? 'originale' : action.formato,
@@ -749,6 +789,7 @@ async function preparaNaviga(action, opzioni) {
   delete action._fileInScheda;
   delete action._fileFoglio;
   delete action._fileDocumento;
+  delete action._fileContenuto;
   const indirizzo = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   if (!globalThis.SN_URL_NAV.fileDiQuestoComputer(indirizzo)) return null;
   const FileDelComputer = require('../fileDelComputer');
@@ -765,11 +806,15 @@ async function preparaNaviga(action, opzioni) {
     if (g.ok) action._fileInScheda = true;
     g.ok = true;
     action._fileCodice = true;
-  }
-  // Un documento Word o LibreOffice si apre nella sua pagina (#3494), con lo stesso gate.
-  if (!g.ok && FileDelComputer.diDocumento(g)) {
+  } else if (FileDelComputer.diDocumento(g)) {
+    // Un documento Word o LibreOffice si apre nella sua pagina (#3494), con lo stesso gate.
     g.ok = true;
     action._fileDocumento = true;
+  } else if (g.ok ? await require('../archivi/riconosci').nomeBugiardo(g.percorso)
+    : g.motivo === 'tipo' && await require('../archivi/contenuto').siApre(g.percorso)) {
+    // Un archivio, un file che la scheda non mostra o col nome sbagliato: la pagina del contenuto (#3496), stesso gate.
+    g.ok = true;
+    action._fileContenuto = true;
   }
   if (!g.ok) {
     const altri = g.ambigui ? { ambigui: g.ambigui, tipoAmbigui: g.tipoAmbigui } : {};
@@ -900,6 +945,7 @@ module.exports = {
   LEGGI_PAGINA: azioneLeggiPagina,
   TRASCRIVI_MEDIA: azioneTrascriviMedia,
   RITAGLIA_VIDEO: azioneRitagliaVideo,
+  COMANDA_VIDEO: azioneComandaVideo,
   PULISCI_TAB: azionePulisciTab,
   TIENI_APERTA: azioneTieniAperta,
   NON_TENERE_APERTA: azioneNonTenereAperta,

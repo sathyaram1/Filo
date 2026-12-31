@@ -349,6 +349,7 @@ function createIncognitoWindow() {
   win.on('closed', () => {
     try { require('./services/downloads').forgetScope(partition); } catch (_) {}
     try { require('./services/fogli').dimentica(partition); } catch (_) {}
+    try { require('./services/archivi/pulizia').dimenticaAmbito(partition); } catch (_) {}
     try { require('./services/cookies').chiudiIncognito(partition); } catch (_) {}
     const stillOpen = BrowserWindow.getAllWindows().some((w) => w !== win && w._filoIncognito && w._filoTabs);
     if (!stillOpen) {

@@ -11,7 +11,7 @@
       updateTabCounts, rimettiIntero, ridisegnaRispettandoLaBozza, dettaglioDaRileggere, completaDettaglio,
       statoLeggibile, formatDate, esc, senderLabel, senderKeyOf, leggiSegno, fermoRestaLocale, workStateHtml,
       aggiungiDichiara, reflectAssorbite, renderThread, renderActions, disegnaSegnoTestata, setClarifyMsg, collassaFrase,
-      riflettiFrase, setUserNoteMsg, rispostaOfferta, reflectAttese, reflectFiducia, sendToMain, renderList,
+      riflettiFrase, setUserNoteMsg, rispostaOfferta, reflectAttese, reflectFiducia, reflectSicurezza, sendToMain, renderList,
     } = pagina;
 
     const mgDetailHead  = document.getElementById('mgDetailHead');
@@ -78,7 +78,7 @@
       // Chi ha scritto, in chiaro (#443): l'identificativo grezzo diceva
       // "filo:chat" dove serviva leggere "Filo, per conto di un utente". Resta
       // ispezionabile passandoci sopra e nel pannello del mittente.
-      mgDetailHead.innerHTML = `Da <a class="mg-sender-link" id="senderLink" href="#" data-client="${esc(clientId)}" title="${esc(clientId)}">${esc(senderLabel(fb))}</a> il ${dateStr}<div class="mg-segno" id="mgSegnoTestata" hidden></div>`;
+      mgDetailHead.innerHTML = `Da <a class="mg-sender-link" id="senderLink" href="#" data-client="${esc(clientId)}" title="${esc(clientId)}">${esc(senderLabel(fb))}</a> il ${dateStr} <span id="mgSicurezzaTestata"></span><div class="mg-segno" id="mgSegnoTestata" hidden></div>`;
       document.getElementById('senderLink').addEventListener('click', (e) => {
         e.preventDefault();
         LIVELLI.openSidebarSender(senderKeyOf(fb));
@@ -90,7 +90,7 @@
       // Solo per i feedback nell'iter; stessi contenuti della card pinnata in lista.
       if (mgWorkState) {
         const progress = leggibile ? MR.workProgress(fb) : null;
-        const mostra = !!progress || (leggibile && !!fermoRestaLocale(fb, progress));
+        const mostra = !!progress || (leggibile && !!fermoRestaLocale(fb));
         mgWorkState.innerHTML = mostra ? workStateHtml(progress, fb) : '';
         // Anche fuori dall'iter: un'unita archiviata può tenere fermo il suo pacchetto.
         aggiungiDichiara(fb);
@@ -169,6 +169,7 @@
       mgStarBtn.title = starred ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti';
       reflectAttese(fb);
       reflectFiducia(fb);
+      reflectSicurezza(fb);
     }
 
     function setManageMsg(text, kind) {

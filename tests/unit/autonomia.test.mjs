@@ -258,15 +258,11 @@ test('il testo di un no: il costo 4 dopo una lettura dice le strade; nessun dopp
   assert.equal(d.regola, 'lettura');
   const no = A.fraseNo({ regola: d.regola, fonte, dove: 'Il livello si cambia anche in Preferenze, sotto «Autonomia di Filo».' });
   assert.match(no.breve, /ho fatto una ricerca sul web/);
-  assert.match(no.breve, /conversazione nuova/);
+  assert.match(no.breve, /Puoi farlo tu/);
   assert.match(no.perModello, /a nessun livello/);
-  assert.match(no.perModello, /sotto «Autonomia di Filo»; oppure chiederlo in una conversazione nuova/);
+  assert.match(no.perModello, /sotto «Autonomia di Filo»\)/);
   assert.doesNotMatch(no.perModello, /\.\./, 'la fine di `dove` si normalizza');
-  // Sulla pagina web, o col filo che sporca anche una conversazione nuova, la nuova non si consiglia.
-  for (const piu of [{ daPagina: true }, { nuovaUguale: true }, { fonte: { ...fonte, ereditata: true } }]) {
-    const x = A.fraseNo({ regola: 'lettura', fonte, ...piu });
-    assert.doesNotMatch(`${x.breve} ${x.perModello}`, /conversazione nuova/, JSON.stringify(piu));
-  }
+  assert.doesNotMatch(`${no.breve} ${no.perModello}`, /conversazione nuova/, 'la consiglia solo chi sa che nasce pulita');
   for (const dove of ['In Preferenze.', 'In Preferenze...', 'In Preferenze;  ', 'In Preferenze']) {
     assert.match(A.fraseNo({ regola: 'chiesta', dove }).perModello, /: In Preferenze\. Non riprovare/, dove);
   }
@@ -453,6 +449,10 @@ test('ogni tipo che contestoDaAzioni tratta come non fidato ha una fonte nel reg
     CLICCA: { elemento: 3, _output: { paginaAgita: true, ok: true, url: 'https://x.example/', testo: 'pagina' } },
     SCRIVI_NELLA_PAGINA: { elemento: 3, testo: 'Roma', _output: { paginaAgita: true, scritto: true, valore: 'Milano', url: 'https://x.example/' } },
     COMPITO_RICORRENTE: { operazione: 'elenca', _output: { operazione: 'elenca', compiti: [{ titolo: 'Concerti', novita: ['Concerto a Bari: https://x.example/'] }] } },
+    // Un mittente fidato è classe 3: noto, ma sempre un altro.
+    POSTA_ELENCO: { _output: { ok: true, righe: [{ i: 1, mittente: 'Marco', indirizzo: 'marco@x.example', oggetto: 'x' }], fonte: { classe: 3, campo: 'posta', chiave: 'posta:marco@x.example', motivo: 'ho letto la posta' } } },
+    POSTA_CERCA: { query: 'x', _output: { ok: true, righe: [{ i: 1, mittente: 'x', indirizzo: 'a@x.example', oggetto: 'x' }], fonte: { classe: 5, campo: 'posta', chiave: 'posta:a@x.example', motivo: 'ho letto la posta' } } },
+    POSTA_LEGGI: { numero: 1, _output: { ok: true, oggetto: 'x', messaggi: [{ mittente: 'x', indirizzo: 'a@x.example', testo: 'ciao' }], fonte: { classe: 5, campo: 'posta', chiave: 'posta:a@x.example', motivo: 'ho letto la posta' } } },
   };
   // Porta solo testo dell'utente (classe 2): non è di altri.
   const nostre = { LEGGI_FILE: { fileId: 'f1', _output: { text: 'appunti' } } };

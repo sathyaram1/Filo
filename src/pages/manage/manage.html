@@ -27,6 +27,8 @@
   <script src="filo://shared/paneLayout.js"></script>
   <!-- Prima di feedback.js: i campi della fila che la lista chiede sono un suo dato (CAMPI_FILA). -->
   <script src="filo://shared/feedbackTransitions.js"></script>
+  <!-- Toglie le email dal titolo di ripiego (feedback.js, fallbackName). -->
+  <script src="filo://shared/pathsSafety.js"></script>
   <script src="filo://shared/feedback.js"></script>
   <!-- Le caselle di risposta allegano: senza chi cifra ogni allegato si rifiuta (#1337). -->
   <script src="filo://shared/feedbackPublicKey.js"></script>
@@ -665,6 +667,10 @@
     }
     .mg-log-when { color: var(--sn-fg); }
     .mg-log-abs { margin-left: auto; color: var(--sn-muted); font-size: 12px; }
+    /* La colonna del ruolo prende la larghezza dell'etichetta più lunga («Verifica del riallineamento»): l'istante
+       resta allineato su tutte le righe. */
+    #mgLogList:not([hidden]) { display: grid; grid-template-columns: max-content max-content 1fr; column-gap: 12px; }
+    #mgLogList .mg-log-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
     /* Il canale autenticato delle routine, stessa griglia delle righe dei worker: cambia solo il colore del
        ruolo, che qui segnala un tentativo respinto. */
     .mg-log-section { margin-top: 32px; }
@@ -1037,6 +1043,8 @@
     .mg-fiducia-segno--fidata svg path { fill: currentColor; stroke: currentColor; }
     .mg-fiducia-segno--nonfidata { color: var(--mg-nonfidata-color); }
     .mg-fiducia-segno--nonfidata svg path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-dasharray: 3 2; }
+    /* Il segno di sicurezza (#3790): tinta spenta e non rossa, dice che il testo è protetto e non che c'è un allarme. */
+    .mg-sicurezza-segno { flex: 0 0 auto; align-self: center; display: inline-flex; vertical-align: -2px; color: var(--sn-muted); }
     .mg-item:hover { background: var(--sn-hover); }
     .mg-item--selected { background: var(--sn-hover); }
     /* Arrivata a pagina aperta: un punto caldo in testa finché non la si apre (con un ordinamento a scelta può
@@ -1620,6 +1628,8 @@
       transition: background calc(0.1s * var(--sn-motion, 1)), border-color calc(0.1s * var(--sn-motion, 1));
     }
     .mg-star-btn:hover { background: var(--sn-hover); }
+    /* Solo icona: alto quanto i vicini, che l'altezza la prendono dal testo. */
+    .mg-sicurezza-btn { display: inline-flex; align-items: center; align-self: stretch; }
     .mg-star-btn[aria-pressed="true"] {
       border-color: #e0a30b; color: #b9770a;
       background: color-mix(in srgb, #e0a30b 12%, var(--sn-bg, transparent));
@@ -2538,6 +2548,9 @@
                     <!-- «Segna fidato» (#1148): al posto di «Fondi senza chiedermelo» e di «È mio». Lo scrive il server;
                        premuto = fidato, e un clic la toglie. Testi e visibilità dal JS. -->
                     <button type="button" class="mg-star-btn mg-fiducia-btn" id="mgFiduciaBtn" data-larga="🤝 Segna fidato" aria-pressed="false" hidden>🤝 Segna fidato</button>
+                    <!-- Lo stesso gesto del tasto destro sulla riga (#3790): solo il lucchetto, perché il nome mandava a capo la
+                       riga (#1034). Icona, nome e hover dal JS. -->
+                    <button type="button" class="mg-star-btn mg-sicurezza-btn" id="mgSicurezzaBtn"></button>
                   </div>
                 </div>
                 </div>
@@ -3939,6 +3952,7 @@
   <script src="manageBlocco.js"></script>
   <script src="manageRicerca.js"></script>
   <script src="manageFiducia.js"></script>
+  <script src="manageSicurezza.js"></script>
   <script src="manageAttese.js"></script>
   <script src="manageMenuLista.js"></script>
   <script src="manageNatiFidati.js"></script>

@@ -14,17 +14,19 @@
     promemoria: 'mettere, spostare o togliere timer, sveglie ed eventi in calendario',
     file: 'mostrare, rinominare, eliminare o rimettere file, guardare fra le tue foto e scrivere appunti',
     computer: 'usare il computer: comandi, volume, rete, schermo',
-    web: 'disegnare immagini',
+    web: 'creare immagini o salvare pezzi, copie e fotogrammi di un video',
+    posta: 'preparare bozze in Gmail e cambiare di chi si fida Filo',
     memoria: 'scrivere o correggere quello che Filo ricorda di te',
     filo: 'togliere o cancellare chat, pagine e cambi di Filo',
-    filo_su_di_se: 'mandare segnalazioni a chi sviluppa Filo',
+    filo_su_di_se: 'mandare segnalazioni a chi sviluppa Filo, o ritirarle',
   });
   const DICHIARABILI = Object.freeze(Object.keys(FAMIGLIE));
   const DICHIARA = 'DICHIARA_USCITE';
   // Contabilità del motore e dell'intervista: non cambiano niente dell'utente, e non si dichiarano.
   const DEL_MOTORE = Object.freeze([DICHIARA, 'ONBOARDING']);
-  // Leggono senza stare fra le letture che il giro lancia insieme (SN_ACTION_LEVELS.LETTURE): guardare una pagina.
-  const INGRESSI_IN_PIU = Object.freeze(['ELEMENTI_PAGINA']);
+  // Leggono senza stare fra le letture che il giro lancia insieme (SN_ACTION_LEVELS.LETTURE): guardare una pagina e la
+  // posta, che muovono la scheda.
+  const INGRESSI_IN_PIU = Object.freeze(['ELEMENTI_PAGINA', 'POSTA_ELENCO', 'POSTA_CERCA', 'POSTA_LEGGI']);
 
   const tipoDi = (a) => String((a && typeof a === 'object' ? a.type : a) || '').trim().toUpperCase();
 

@@ -8,8 +8,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const PageRead = require('./pageRead');
 
-// Un mondo isolato suo: la pagina non vede i riferimenti né può ridefinire le funzioni del motore.
-const MONDO = 1575;
+// Un mondo isolato di Filo, lo stesso della posta: la pagina non vede i riferimenti né può ridefinire le funzioni del motore.
+const { MONDO } = require('./paginaGuidata');
 // Una lettura sta in un esito: oltre, il seguito si chiede con `da`, e il taglio si dice.
 const PEZZO = 12000;
 const SCADENZA_MS = 20000;
@@ -21,7 +21,7 @@ const ATTESA_NAVIGAZIONE_MS = 15000;
 let sorgenteRegole = null;
 function regole() {
   if (sorgenteRegole == null) {
-    sorgenteRegole = ['agirePagina.js', 'ricercaCampo.js', 'campoAccesso.js', 'campoTesto.js', 'destinatari.js']
+    sorgenteRegole = ['agirePagina.js', 'ricercaCampo.js', 'campoAccesso.js', 'campoCredenziali.js', 'campoTesto.js', 'destinatari.js']
       .map((f) => fs.readFileSync(path.join(__dirname, '..', '..', 'shared', f), 'utf8')).join('\n;');
   }
   return sorgenteRegole;
@@ -75,7 +75,8 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       const t = lb.split(/\s+/).map((id) => { const x = el.ownerDocument.getElementById(id); return x ? x.textContent : ''; }).join(' ');
       if (t.trim()) return t;
     }
-    if (el.labels && el.labels.length) return Array.from(el.labels).map((l) => l.textContent).join(' ');
+    // Una tendina dentro la sua etichetta non è parte del nome: «Persone», non «Persone Scegli124».
+    if (el.labels && el.labels.length) return Array.from(el.labels).map((l) => (S.segreti ? S.segreti.testoSenzaCampi(l) : l.textContent)).join(' ');
     const t = tag(el);
     if (t === 'input' && /^(submit|button|reset)$/.test(tipoDi(el))) return el.value || '';
     if (!campo(el)) {
@@ -86,7 +87,25 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     }
     return el.getAttribute('title') || el.getAttribute('placeholder') || el.getAttribute('name') || el.getAttribute('alt') || '';
   };
-  const segreto = (c) => { try { return !!(S.segreti && S.segreti.segretoDiSuo(c)); } catch (_) { return false; } };
+  const segretoDiSuo = (c) => { try { return !!(S.segreti && S.segreti.segretoDiSuo(c)); } catch (_) { return false; } };
+  // Due campi che da soli non dicono di essere riservati: la scadenza, se accanto c'è la carta, e la risposta di sicurezza.
+  const RISPOSTA_SEGRETA = /\b(risposta|domanda|answer|question|respuesta|pregunta|reponse)\b.{0,12}\b(sicurezza|segret[ao]|security|secret|seguridad|secreta|securite)\b|\b(security|secret)\b.{0,6}\b(answer|question)\b/;
+  // Com'è chiamata la scadenza di una carta lo sa chi propone le carte salvate (campoCredenziali.js): qui si aggiungono il
+  // mese e l'anno detti da soli.
+  const scadenza = (c, label) => /^carta\.(scadenza|mese|anno)$/.test(globalThis.SN_CAMPO_CREDENZIALI.tipoDi({ ...ACC.trattiDi(c), label, disabled: false, readOnly: false },location.hostname).tipo);
+  const MESE_O_ANNO = /^(mese|anno|month|year|mm|aa|yy|aaaa|yyyy|monat|jahr|mes|ano|mois|annee)\W*$/;
+  const segreto = (c) => {
+    if (segretoDiSuo(c)) return true;
+    if (!campo(c)) return false;
+    let vicina = '';
+    try { vicina = S.segreti ? S.segreti.etichettaVicina(c) : ''; } catch (_) {}
+    const detta = etichettaDi(c) || vicina;
+    const nomi = R.norma([detta, vicina, ...['name', 'id', 'placeholder'].map((a) => c.getAttribute(a) || '')].join(' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' '));
+    if (tag(c) !== 'select' && RISPOSTA_SEGRETA.test(nomi)) return true;
+    if (!scadenza(c, detta) && !MESE_O_ANNO.test(R.norma(detta))) return false;
+    return Array.from((moduloDi(c) || document).querySelectorAll('input')).slice(0, 300)
+      .some((x) => x !== c && !/^(password|hidden)$/.test(tipoDi(x)) && segretoDiSuo(x));
+  };
   const riempitoDaFilo = (c) => { try { return !!(S.segreti && S.segreti.riempitoDaFilo(c)); } catch (_) { return false; } };
   const datiCampo = (c) => {
     const acc = ACC.trattiDi(c);
@@ -380,7 +399,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     const vh = Math.max(1, window.innerHeight || 0);
     const COOKIE = /cookie|consens|consent|gdpr|tracciament|tracking|privacy/i;
     const SEGNO = /modal|overlay|popup|pop-up|consent|cookie|gdpr|paywall|interstitial|newsletter|banner|dialog/i;
-    const RIFIUTA = /^(?:rifiuta(?: tutt[io])?(?: i cookie)?|rifiuto|reject(?: all)?(?: cookies)?|decline(?: all)?|nega(?: tutt[io])?|non accetto|solo (?:i )?(?:cookie )?(?:necessari|essenziali|tecnici)|only (?:necessary|essential)(?: cookies)?|necessary only|continua senza accettare|continue without accepting|usa solo i cookie necessari)$/;
+    const RIFIUTA = R.RIFIUTA_COOKIE;
     const CHIUDE = /^(?:×|✕|✖|x|chiudi|close|dismiss|no,? grazie|no thanks|non ora|not now|più tardi|maybe later|later|salta|skip|continua|continue|ok|okay|ho capito|capito|got it)$/;
     const ACCETTA = /^(?:accett[ao](?: tutt[io])?(?: i cookie)?|accept(?: all)?(?: cookies)?|agree|i agree|acconsento|consenti tutt[io]|allow all)$/;
     const ESPANDE = /^(?:continua a leggere|leggi (?:tutto|di più|l'articolo(?: completo)?|ancora|il resto)|mostra (?:tutto|di più|altro|il resto)|vedi (?:tutto|di più|altro)|read more|continue reading|keep reading|show more|see more|view more|espandi|expand)$/;
@@ -447,6 +466,31 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
   }
   const el = elemento(cmd.rif);
   if (!el) return { ok: false, errore: 'rif' };
+  // Tutto ciò che partirebbe premendo `rif`, con le parole della pagina: Filo sul telefono lo scrive nella conferma.
+  if (op === 'riassunto') {
+    const form = moduloDi(el);
+    const valoreDi = (c) => {
+      const t = tag(c);
+      const k = tipoDi(c);
+      if (t === 'input' && /^(submit|button|reset|image|hidden)$/.test(k)) return '';
+      if (t === 'input' && /^(checkbox|radio)$/.test(k)) return c.checked ? 'sì' : '';
+      if (t === 'input' && k === 'file') return Array.from(c.files || []).map((f) => f.name).join(', ');
+      if (t === 'select') return Array.from(c.selectedOptions || []).filter((o) => o.value !== '').map((o) => corto(o.text, 200)).join(', ');
+      const v = String((t === 'input' || t === 'textarea' ? c.value : c.innerText) || '').trim();
+      return v && (segreto(c) || riempitoDaFilo(c)) ? 'quello che hai scritto tu' : v;
+    };
+    const valori = [];
+    for (const c of (form || document).querySelectorAll('input, select, textarea, [contenteditable]')) {
+      if (c === el || (c.isContentEditable && globalThis.SN_CAMPO_TESTO.radiceModificabile(c) !== c)) continue;
+      const valore = valoreDi(c);
+      if (!valore) continue;
+      const gruppo = tipoDi(c) === 'radio' && c.closest('fieldset') && c.closest('fieldset').querySelector('legend');
+      valori.push(gruppo ? { etichetta: corto(gruppo.textContent, 80), valore: corto(etichettaDi(c), 200) } : { etichetta: corto(etichettaDi(c), 200), valore });
+    }
+    let verso = '';
+    try { verso = form ? new URL(el.getAttribute('formaction') || form.getAttribute('action') || location.href, document.baseURI).href : ''; } catch (_) {}
+    return { ok: true, valori, verso };
+  }
   const tr = tratti(el);
   if (op === 'tratti') return { ok: true, tratti: tr, giudizio: R.classifica(tr), credenziale: R.credenziale(tr) };
   if (op === 'clicca') {
@@ -493,7 +537,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       if (!o) return { ok: false, errore: 'voce', voci: Array.from(el.options || []).slice(0, 30).map((x) => corto(x.text, 40)) };
       el.value = o.value;
     } else if (t === 'input' && /^(checkbox|radio)$/.test(tipoDi(el))) {
-      const vuole = !/^(no|false|0|togli|spegni)$/i.test(testo.trim());
+      const vuole = !R.spegne(testo);
       if (el.checked !== vuole) el.click();
       return { ok: true, valore: el.checked ? 'scelta' : 'non scelta' };
     } else if (el.isContentEditable && t !== 'input' && t !== 'textarea') {

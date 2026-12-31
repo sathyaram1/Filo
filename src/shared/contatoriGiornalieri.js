@@ -331,7 +331,7 @@
     'toast_color_solo_pagina_permesso', 'qr_error', 'toast_page_translate_failed', 'tts_model_fallback_reason',
     'toast_cannot_paste_image', 'toast_not_an_address', 'toast_media_stream_only', 'streaming_non_riuscito', 'tts_not_supported',
     'menu_dictate_not_supported', 'toast_transcribe_empty', 'download_failed',
-    'toast_media_transcribe_failed', 'toast_media_avvio_fallito', 'appunti_non_scritti', 'toast_cut_failed',
+    'toast_media_transcribe_failed', 'toast_media_apri_failed', 'toast_media_avvio_fallito', 'appunti_non_scritti', 'toast_cut_failed',
     'toast_not_an_address_save',
     // Quelli che Filo manda a tutte le schede dal main, e quelli delle sue pagine (la barra delle schede, i Mazzi).
     'crediti_finiti', 'tetto_automatiche', 'pesi_aperti_violati', 'fornitore_escluso', 'non_dal_produttore',
@@ -1369,7 +1369,7 @@
   const GESTI_CARTA = Object.freeze(['clic', 'invio', 'tasto_destro']);
   // Le carte di sinistra portano l'id di quello che accade (un download, un timer): di loro esce solo il tipo, il pezzo
   // della chiave prima dei due punti.
-  const TIPI_CARTA_SINISTRA = Object.freeze(['crediti', 'timer', 'download', 'avviso', 'lavoro']);
+  const TIPI_CARTA_SINISTRA = Object.freeze(['crediti', 'timer', 'download', 'avviso', 'lavoro', 'ascolto']);
   // Il ripristino delle carte com'erano tocca tutte le carte, non una.
   const TUTTE_LE_CARTE = 'tutte';
   const VOCI_SISTEMA = Object.freeze(['ora', 'batteria', 'rete', 'bluetooth', 'volume']);

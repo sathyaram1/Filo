@@ -170,7 +170,8 @@ jobs:
           set -o pipefail
           node scripts/suite-verdict.mjs suite-risultati.json --out rossi-nuovi.txt --chiavi chiavi-allarme.txt --parti ${{ needs.parti.outputs.totale || 1 }} --esiti blob-report --errori rossi-errori.txt 2>&1 | tee verdetto.log
 
-      # Dalla cloud registro e allegati non si scaricano: l'elenco si legge dalle annotazioni, con l'API.
+      # Dalla cloud delle routine passano, con l'API, le annotazioni (qui l'elenco, senza scorrere il registro) e i registri
+      # dei lavori (actions/jobs/<id>/logs); gli allegati no.
       - name: Rossi nuovi come annotazioni
         if: always() && steps.verdetto.outcome == 'failure'
         continue-on-error: true

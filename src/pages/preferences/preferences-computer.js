@@ -19,16 +19,26 @@
     }
   }
 
+  function canaleScelto() {
+    const r = document.querySelector('input[name="aggiornamenti-canale"]:checked');
+    return r && r.value === 'stabile' ? 'stabile' : 'veloce';
+  }
+
+  const canaleSalvato = (s) => (s.aggiornamenti && s.aggiornamenti.canale === 'stabile' ? 'stabile' : 'veloce');
+
   function valoreDelCampo(k) {
     switch (k) {
       case 'schermo.guarda': return $('schermoGuarda').checked;
       case 'schermo.fotoAllAssistente': return $('schermoFotoAssistente').checked;
       case 'fogli.inFilo': return $('fogliInFilo').checked;
       case 'nomiSensati.scaricamenti': return $('nomiSensatiScaricamenti').checked;
+      case 'archivi.inFilo': return $('archiviInFilo').checked;
+      case 'archivi.leggiDentro': return $('archiviLeggiDentro').checked;
       case 'altreApp.enabled': return $('altreAppEnabled').checked;
       case 'aggiornamenti.automatici': return $('aggiornamentiAutomatici').checked;
       case 'aggiornamenti.installa': return $('aggiornamentiInstalla').value === 'chiusura' ? 'chiusura' : 'avvio';
       case 'aggiornamenti.ogniOre': return window.SN_CONST.oreControlloAggiornamenti({ aggiornamenti: { ogniOre: Number($('aggiornamentiOgniOre').value) } });
+      case 'aggiornamenti.canale': return canaleScelto();
       case 'bluetoothSondaggio': return sondaggioBluetooth($('bluetoothSondaggio').value);
       case 'bluetoothSondaggioFuori': return sondaggioBluetooth($('bluetoothSondaggioFuori').value);
       case 'bluetoothAccesi': return sceltaAccesi($('bluetoothAccesi').value);
@@ -43,10 +53,13 @@
       case 'schermo.fotoAllAssistente': return !(s.schermo && s.schermo.fotoAllAssistente === false);
       case 'fogli.inFilo': return !(s.fogli && s.fogli.inFilo === false);
       case 'nomiSensati.scaricamenti': return !!(s.nomiSensati && s.nomiSensati.scaricamenti === true);
+      case 'archivi.inFilo': return !(s.archivi && s.archivi.inFilo === false);
+      case 'archivi.leggiDentro': return !(s.archivi && s.archivi.leggiDentro === false);
       case 'altreApp.enabled': return !!(s.altreApp && s.altreApp.enabled === true);
       case 'aggiornamenti.automatici': return !(s.aggiornamenti && s.aggiornamenti.automatici === false);
       case 'aggiornamenti.installa': return s.aggiornamenti && s.aggiornamenti.installa === 'chiusura' ? 'chiusura' : 'avvio';
       case 'aggiornamenti.ogniOre': return window.SN_CONST.oreControlloAggiornamenti(s);
+      case 'aggiornamenti.canale': return canaleSalvato(s);
       case 'bluetoothSondaggio': return sondaggioBluetooth(s.bluetoothSondaggio);
       case 'bluetoothSondaggioFuori': return sondaggioBluetooth(s.bluetoothSondaggioFuori);
       case 'bluetoothAccesi': return sceltaAccesi(s.bluetoothAccesi);
@@ -60,12 +73,18 @@
     if (vuole('schermo.fotoAllAssistente')) $('schermoFotoAssistente').checked = !(settings.schermo && settings.schermo.fotoAllAssistente === false);
     if (vuole('fogli.inFilo')) $('fogliInFilo').checked = !(settings.fogli && settings.fogli.inFilo === false);
     if (vuole('nomiSensati.scaricamenti')) $('nomiSensatiScaricamenti').checked = !!(settings.nomiSensati && settings.nomiSensati.scaricamenti === true);
-    if (vuole('altreApp.enabled')) $('altreAppEnabled').checked = !!(settings.altreApp && settings.altreApp.enabled === true);
+    if (vuole('archivi.inFilo')) $('archiviInFilo').checked = !(settings.archivi && settings.archivi.inFilo === false);
+    if (vuole('archivi.leggiDentro')) $('archiviLeggiDentro').checked = !(settings.archivi && settings.archivi.leggiDentro === false);
+    if (vuole('altreApp.enabled'))$('altreAppEnabled').checked = !!(settings.altreApp && settings.altreApp.enabled === true);
     if (vuole('aggiornamenti.automatici')) $('aggiornamentiAutomatici').checked = !(settings.aggiornamenti && settings.aggiornamenti.automatici === false);
     if (vuole('aggiornamenti.installa')) {
       $('aggiornamentiInstalla').value = settings.aggiornamenti && settings.aggiornamenti.installa === 'chiusura' ? 'chiusura' : 'avvio';
     }
     if (vuole('aggiornamenti.ogniOre')) $('aggiornamentiOgniOre').value = String(window.SN_CONST.oreControlloAggiornamenti(settings));
+    if (vuole('aggiornamenti.canale')) {
+      const canale = canaleSalvato(settings);
+      for (const r of document.querySelectorAll('input[name="aggiornamenti-canale"]')) r.checked = r.value === canale;
+    }
     if (vuole('bluetoothSondaggio')) $('bluetoothSondaggio').value = sondaggioBluetooth(settings.bluetoothSondaggio);
     if (vuole('bluetoothSondaggioFuori')) $('bluetoothSondaggioFuori').value = sondaggioBluetooth(settings.bluetoothSondaggioFuori);
     if (vuole('bluetoothAccesi')) $('bluetoothAccesi').value = sceltaAccesi(settings.bluetoothAccesi);
@@ -84,6 +103,8 @@
     $('schermoFotoAssistente').addEventListener('change', persist);
     $('fogliInFilo').addEventListener('change', persist);
     $('nomiSensatiScaricamenti').addEventListener('change', persist);
+    $('archiviInFilo').addEventListener('change', persist);
+    $('archiviLeggiDentro').addEventListener('change', persist);
     $('altreAppEnabled').addEventListener('change', persist);
     $('aggiornamentiAutomatici').addEventListener('change', persist);
     $('bluetoothSondaggio').addEventListener('change', persist);
@@ -92,6 +113,7 @@
     $('batteriaSuggerimenti').addEventListener('change', persist);
     $('aggiornamentiInstalla').addEventListener('change', persist);
     $('aggiornamentiOgniOre').addEventListener('change', persist);
+    $('aggiornamentiCanale').addEventListener('change', persist);
   }
 
   window.SN_PREF_COMPUTER = {

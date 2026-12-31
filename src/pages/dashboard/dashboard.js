@@ -140,7 +140,8 @@ const percorsiImmagini = new Map();
 //   SN_DASH_WIFI        l'app Wi-Fi della colonna: conosciute, nuove con la password, gestione (#2400)
 //   SN_DASH_BATTERIA    l'app Batteria della colonna: durata, consumi, modalità, salute (#2407)
 //   SN_DASH_VOLUME      l'app Volume della colonna: uscite, chi suona, microfono (#2406)
-//   SN_DASH_TASTIERA   un campo solo che prende la battitura, e il doppio tocco di una lettera (#2372)
+//   SN_DASH_ASCOLTO     la carta «In ascolto»: l'audio del lettore, comandato da qui (#3492)
+//   SN_DASH_TASTIERA  un campo solo che prende la battitura, e il doppio tocco di una lettera (#2372)
 //
 // Lo stato che due parti condividono non si copia: si chiede a chi lo
 // possiede — la cartella del terminale al terminale, "sto inviando" a questo
@@ -299,7 +300,7 @@ Wifi.init({ ICONS: self.SN_ICONS, host: $('wifiApp'), chat: inputEl });
 const Batteria = self.SN_DASH_BATTERIA;
 Batteria.init({ send, MSG, ICONS: self.SN_ICONS, host: $('batteriaApp'), chat: inputEl, chiedi: (t, opz) => chiediDallaColonna(t, opz) });
 const Volume = self.SN_DASH_VOLUME;
-Volume.init({ ICONS: self.SN_ICONS, host: $('volumeApp'), chat: inputEl });
+Volume.init({ send, MSG, ICONS: self.SN_ICONS, host: $('volumeApp'), chat: inputEl });
 Term.init({
   dashDir,
   inputEl,
@@ -419,6 +420,8 @@ Accoglienza.init({
     return true;
   },
 });
+const Ascolto = self.SN_DASH_ASCOLTO;
+Ascolto.init({ send, avviso: Carte.avviso, disegna: Carte.disegna, volume: () => Sistema.apri('volume') });
 Carte.init({
   send,
   accadeEl,
@@ -598,10 +601,17 @@ const spegniBersaglio = () => inputForm.classList.remove('dash-input-bersaglio')
 // partito da questa chat no: porterebbe la chat dentro sé stessa.
 const rifSullaChat = (e) => !!self.SN_TRASCINO_INTERNO?.porta(e.dataTransfer, 'riferimento') && !Gomitolo.inMano()
   && !!(e.target && e.target.closest && e.target.closest('.dash-bubbles'));
+// Sulla home a riposo un video si apre nel suo lettore (#3491); sul campo e in una conversazione resta un allegato.
+const videoAlLettore = (e) => !e.target?.closest?.('#inputForm') && !document.documentElement.classList.contains('dash-accanto')
+  && !document.querySelector('.dash-bubbles .dash-bubble');
+// Un audio diventa un allegato solo sulla casella; altrove la home non lo accetta, e il preload lo apre nel lettore (#3492).
+const perIlLettore = (e) => !inputForm.contains(e.target) && !!self.SN_TIPI_IMMAGINE?.soloAudio(e.dataTransfer);
 document.addEventListener('dragover', (e) => {
+  if (perIlLettore(e)) { spegniBersaglio(); return; }
   const file = portaFile(e.dataTransfer) || rifSullaChat(e);
   if (!file && !forseDaPagina(e.dataTransfer)) return;
-  if (file) inputForm.classList.add('dash-input-bersaglio');
+  if (self.SN_LETTORE_VIDEO?.inArrivo(e.dataTransfer) && videoAlLettore(e)) spegniBersaglio();
+  else if (file) inputForm.classList.add('dash-input-bersaglio');
   if (e.defaultPrevented) return;
   e.preventDefault();
   e.dataTransfer.dropEffect = 'copy';
@@ -617,6 +627,11 @@ document.addEventListener('drop', (e) => {
     return;
   }
   e.preventDefault();
+  if (videoAlLettore(e)) {
+    const files = Array.from(e.dataTransfer.files || []);
+    const percorsi = files.filter((f) => self.SN_LETTORE_VIDEO?.eVideo(f.name)).map(percorsoDelFile).filter(Boolean);
+    if (percorsi.length && percorsi.length === files.length) { send({ type: MSG.LETTORE_VIDEO_APRI_FILE, percorsi }).catch(() => {}); return; }
+  }
   if (fileNelCampo(e.dataTransfer)) contaNellaChat(e.dataTransfer, true);
 });
 inputForm.addEventListener('dragover', (e) => { e.preventDefault(); });

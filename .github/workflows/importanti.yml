@@ -182,7 +182,7 @@ jobs:
         shell: bash
         run: node scripts/unit-con-riprova.mjs --registro unit.log
 
-      # Dalla cloud il registro non si scarica, le annotazioni sì: ogni rosso col suo errore, atteso e arrivato (#1429.2).
+      # Ogni rosso col suo errore, atteso e arrivato (#1429.2), senza scorrere le trentamila righe del registro.
       - name: Unit rossi come annotazioni
         if: always() && steps.unit.outcome == 'failure'
         continue-on-error: true
@@ -334,22 +334,30 @@ jobs:
             [ -s "$f" ] && while read -r k; do [ -n "$k" ] && CHIAVI+=(--chiave "$k"); done < "$f"
           done
           [ ${#CHIAVI[@]} -gt 0 ] || CHIAVI=(--chiave importanti:rosse)
-          CODA_IMP=$(tail -c 3000 esiti-importanti/importanti.log 2>/dev/null || true)
-          CODA_CAT=$(tail -c 3000 esiti-catena/catena.log 2>/dev/null || true)
+          # Con tanti rossi l'elenco finale di Playwright riempie da solo la coda: l'errore si prende da prima, con uno spazio suo.
+          coda() {
+            [ -s "$1" ] || return 0
+            sed -E $'s/\e\\[[0-9;]*m//g' "$1" > "$1.pulito"
+            sed -E '/^  [0-9]+ failed$/,$d' "$1.pulito" | tail -c 2500
+            sed -nE '/^  [0-9]+ failed$/,$p' "$1.pulito" | tail -c 1000
+          }
+          CODA_IMP=$(coda esiti-importanti/importanti.log || true)
+          CODA_CAT=$(coda esiti-catena/catena.log || true)
           # Ogni controllo rosso coi suoi sospetti: quelli dell'altro, verde, allungherebbero l'elenco.
           ROSSI=()
           [ "$ESITO_IMPORTANTI" = "success" ] || ROSSI+=(importanti)
           [ "$ESITO_CATENA" = "success" ] || ROSSI+=(aggiornamenti)
           DOPO_VERDE=$(node scripts/ultima-suite-verde.mjs --commit-dopo "${ROSSI[@]}" || true)
+          # Gli errori prima dell'elenco dei commit: oltre il tetto del feedback si taglia in fondo, e l'elenco resta nel registro.
           TESTO="${PREMESSA}
-
-          ${DOPO_VERDE:-(commit entrati dopo l ultimo verde non letti: guarda il registro di questa esecuzione)}
 
           Coda delle prove importanti:
           ${CODA_IMP:-(verdi, o senza registro)}
 
           Coda della catena degli aggiornamenti:
-          ${CODA_CAT:-(verde, o senza registro)}"
+          ${CODA_CAT:-(verde, o senza registro)}
+
+          ${DOPO_VERDE:-(commit entrati dopo l ultimo verde non letti: guarda il registro di questa esecuzione)}"
           node scripts/build-alarm.mjs "Prove importanti rosse su main: commit non pubblicabile" "$TESTO" "${CHIAVI[@]}" --commit "$COMMIT_PROVATO" || { echo "::error::Allarme delle prove importanti non consegnato: nessun feedback per questo rosso."; exit 1; }
 
       - name: Registro degli unit su Windows

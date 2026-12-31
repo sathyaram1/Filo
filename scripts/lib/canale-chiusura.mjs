@@ -106,14 +106,30 @@ export function registrazioniDelRapporto(report) {
   return out;
 }
 
+const malformato = (r) => r.status === 400 && r.reason === 'report_malformed';
+// Il dettaglio è nella PRIMA risposta (quella che ha rifiutato il
+// rapporto), non nella seconda: letto dopo la ritentata si perdeva.
+const dettaglioDi = (r) => (r.body && r.body.detail ? `: ${r.body.detail}` : '');
+
+/**
+ * Un server che non conosce ancora `listino` (#882) non deve costare il rapporto intero: rifiutato (`r`) per la forma,
+ * il rapporto riparte una volta senza, con la versione nelle note. Una regola sola per rilascio e chiusura (#1170.2).
+ * `tenta(rep)` lo spedisce → { ok, status, reason, body }. Torna `r` com'era se non cambia niente.
+ */
+async function ritentaSenzaListino(tenta, rep, r, avvisi) {
+  if (!malformato(r) || !Object.prototype.hasOwnProperty.call(rep, 'listino')) return r;
+  const { listino, ...senza } = rep;
+  if (Array.isArray(rep.notes)) senza.notes = [...rep.notes, `listino ${listino}`];
+  const r2 = await tenta(senza);
+  if (malformato(r2)) return r;
+  if (r2.ok) avvisi.push(`il server non accetta il campo listino (report_malformed${dettaglioDi(r)}): ${senza.notes ? 'la versione è nelle note' : 'allegato senza la versione del listino'}.`);
+  return r2;
+}
+
 export async function releaseConRapporto(t, fault, report, opts, spedito = null) {
   const tenta = (rep) => release(t, fault, opts, rep, spedito);
   if (!report || typeof report !== 'object') return { ...(await tenta(null)), rapporto: 'assente' };
-  const malformato = (r) => r.status === 400 && r.reason === 'report_malformed';
   const troppoGrande = (r) => r.status === 413 && r.reason === 'report_too_big';
-  // Il dettaglio è nella PRIMA risposta (quella che ha rifiutato il
-  // rapporto), non nella seconda: letto dopo la ritentata si perdeva.
-  const dettaglioDi = (r) => (r.body && r.body.detail ? `: ${r.body.detail}` : '');
   const avvisi = [];
   const haDati = (rep) => CAMPI_FALLITI_E_ATTESE.some((k) => Object.prototype.hasOwnProperty.call(rep, k));
   const senzaDati = (rep) => {
@@ -121,16 +137,7 @@ export async function releaseConRapporto(t, fault, report, opts, spedito = null)
     for (const k of CAMPI_FALLITI_E_ATTESE) delete out[k];
     return out;
   };
-  // Un server che non conosce ancora `listino` (#882) non deve costare il rapporto intero a ogni rilascio.
-  const conListino = async (rep, r) => {
-    if (!malformato(r) || !Object.prototype.hasOwnProperty.call(rep, 'listino')) return r;
-    const { listino, ...senza } = rep;
-    if (Array.isArray(rep.notes)) senza.notes = [...rep.notes, `listino ${listino}`];
-    const r2 = await tenta(senza);
-    if (malformato(r2)) return r;
-    if (r2.ok) avvisi.push(`il server non accetta il campo listino (report_malformed${dettaglioDi(r)}): ${senza.notes ? 'la versione è nelle note' : 'allegato senza la versione del listino'}.`);
-    return r2;
-  };
+  const conListino = (rep, r) => ritentaSenzaListino(tenta, rep, r, avvisi);
   // I dollari della cache (#2121) escono per primi: un server che non li conosce ancora non deve costare strumenti
   // falliti e attese, che ormai conosce.
   const tentaRapporto = async (completo) => {
@@ -188,13 +195,16 @@ export async function releaseConRapporto(t, fault, report, opts, spedito = null)
 // ─── Domanda di fine sessione (endpoint routineClosing) ─────────────────────
 
 /** Il corpo della richiesta: una credenziale sola, il server ne rifiuta due o nessuna. PURA. */
-export function corpoChiusura(op, { passphrase = '', ticket = '', id = '', answer, requestId = '' } = {}) {
+export function corpoChiusura(op, { passphrase = '', ticket = '', id = '', answer, requestId = '', report = null } = {}) {
   if (!passphrase === !ticket) throw new Error('serve esattamente una fra parola d\'ordine e biglietto');
   const corpo = passphrase ? { passphrase: String(passphrase), op } : { ticket: String(ticket), op };
-  if (op === 'question' && passphrase && requestId) corpo.requestId = String(requestId);
+  if ((op === 'question' || op === 'report') && passphrase && requestId) corpo.requestId = String(requestId);
+  if (op === 'report') corpo.report = report;
   if (op === 'answer') {
     if (passphrase) corpo.id = String(id || '');
     corpo.answer = String(answer ?? '');
+    // Il rapporto della chiusura è dell'orchestratore: quello di un worker viaggia col suo rilascio.
+    if (passphrase && report && typeof report === 'object') corpo.report = report;
   }
   return corpo;
 }
@@ -243,17 +253,54 @@ export async function domandaChiusura(cred, opts) {
   return r;
 }
 
-export async function rispostaChiusura(cred, answer, opts) {
-  const { status, body } = await call('routineClosing', { ...corpoChiusura('answer', { ...cred, answer }), ...creditiDi(opts) }, opts);
-  return leggiRispostaChiusura(status, body);
+/** Una chiamata di chiusura col rapporto, e la ritentata senza `listino`. → { r, avvisi }: `r` è l'ultima risposta utile. */
+async function chiusuraConRapporto(op, dati, report, opts) {
+  const avvisi = [];
+  const tenta = async (rap) => {
+    const { status, body } = await call('routineClosing', { ...corpoChiusura(op, { ...dati, report: rap }), ...creditiDi(opts) }, opts);
+    return { ok: classifyReply(status, body) === 'ok', status, body, reason: String((body && body.reason) || '') };
+  };
+  const r = await tenta(report);
+  return { tenta, avvisi, r: report ? await ritentaSenzaListino(tenta, report, r, avvisi) : r };
+}
+
+const conAvviso = (r, avvisi) => ({ ...leggiRispostaChiusura(r.status, r.body), ...(avvisi.length ? { avviso: avvisi.join(' ') } : {}) });
+
+/**
+ * `report` (solo orchestratore): i suoi turni dopo l'ultimo rapporto arrivato. Se il server non lo prende nemmeno senza
+ * `listino`, la risposta riparte senza rapporto e lo si dice: la risposta conta più del rapporto.
+ */
+export async function rispostaChiusura(cred, answer, opts, report = null) {
+  const allegato = cred.passphrase ? report : null;
+  const { tenta, avvisi, r } = await chiusuraConRapporto('answer', { ...cred, answer }, allegato, opts);
+  if (allegato && (r.reason === 'report_too_big' || r.reason === 'report_malformed')) {
+    const b = r.body || {};
+    const motivo = `${r.reason}${b.bytes ? ` (${b.bytes} byte, massimo ${b.max ?? '?'})` : ''}${dettaglioDi(r)}`;
+    return conAvviso(await tenta(null), [`il server non ha preso il rapporto della chiusura (${motivo}): risposta mandata SENZA rapporto.`]);
+  }
+  return conAvviso(r, avvisi);
+}
+
+/**
+ * Il rapporto da solo, senza domanda di fine sessione: l'accensione fermata dal controllo iniziale (#1170.1). Una
+ * domanda per ognuna riempirebbe l'elenco dell'owner di risposte vuote.
+ */
+export async function soloRapportoChiusura(cred, report, opts) {
+  const { avvisi, r } = await chiusuraConRapporto('report', { ...cred, requestId: randomUUID() }, report, opts);
+  return conAvviso(r, avvisi);
 }
 
 /**
  * Le parole di `domanda` e `risposta`: la parola d'ordine (orchestratore) o
- * `--biglietto` (worker), mai tutte e due. PURA.
- * @returns {{ cred: object } | { errore: string }}
+ * `--biglietto` (worker), mai tutte e due. `chiusura` è solo dell'orchestratore. PURA.
+ * @returns {{ cred: object, motivo?: string } | { errore: string }}
  */
 export function argomentiChiusura(cmd, args, data = {}) {
+  if (cmd === 'chiusura') {
+    const uso = 'Uso: chiusura "<parola-d-ordine>" "<perché l\'accensione si è fermata>"';
+    if (Object.keys(data).length || args.length !== 2 || args.some((a) => !String(a).trim())) return { errore: uso };
+    return { cred: { passphrase: args[0] }, motivo: String(args[1]).trim() };
+  }
   const uso = cmd === 'risposta'
     ? 'risposta "<parola-d-ordine>" <id>  oppure  risposta --biglietto <biglietto>, col testo da stdin'
     : 'domanda "<parola-d-ordine>"  oppure  domanda --biglietto <biglietto>';

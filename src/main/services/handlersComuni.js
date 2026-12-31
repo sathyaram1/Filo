@@ -3,6 +3,7 @@
 
 const { BrowserWindow } = require('electron');
 
+const SchedeAperte = require('./schedeAperte');
 const Schermo = require('./schermo').crea();
 // Più chiamate che per chi usa Filo sono una richiesta sola (un messaggio coi suoi giri di strumenti, una dettatura
 // coi suoi ripieghi) contano un uso, con l'attesa da quando è partita la richiesta (#969).
@@ -44,6 +45,10 @@ function schedeLeggibili(sender) {
     if (!tm || !!tm.incognito !== incognito) continue;
     for (const t of tm.tabs || []) {
       const wc = t && t.view && t.view.webContents;
+      // Dov'è adesso, non l'indirizzo chiesto: un rimando può averla portata sulla pagina di accesso di Google (#534).
+      let qui = '';
+      try { qui = wc.getURL(); } catch (_) {}
+      if (SchedeAperte.vietata(qui)) continue;
       if (wc && /^https?:/i.test(String(t.url || ''))) out.push({ wc, url: t.url });
       else if (wc && schedaDiFile(t)) out.push({ wc, url: t.url, file: true });
     }

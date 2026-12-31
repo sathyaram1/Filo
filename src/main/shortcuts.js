@@ -84,6 +84,7 @@ function collegaScorciatoie(wc, finestra) {
     try { if (Lettere.tasto(wc, event, input, finestra)) return; } catch (e) { console.warn('[Filo] doppio Ctrl', e && e.message ? e.message : e); }
     if (tastoSchermoIntero(wc, event, input, finestra)) return;
     if (tastoTastiera(event, input, finestra)) return;
+    if (tastoAscolto(event, input, finestra)) return;
     try { if (Combinazioni.tasto(wc, event, input, finestra)) return; } catch (e) { console.warn('[Filo] combinazione di tasti', e && e.message ? e.message : e); }
     const command = comandoDaTasto(input);
     if (!command) return;
@@ -119,6 +120,18 @@ function tastoTastiera(event, input, finestra) {
     require('./tastieraSchermo').comanda(win, { via: 'scorciatoia' }).catch(() => {});
     return true;
   }, { incognito: !!win._filoIncognito });
+  return true;
+}
+
+// L'audio del lettore mentre si scrive nell'Editor (#3492). Solo con una pagina di Filo davanti e un audio da comandare:
+// altrimenti il tasto resta di chi c'è.
+function tastoAscolto(event, input, finestra) {
+  const comando = input && input.type === 'keyDown' ? globalThis.SN_TASTI.comandoAscolto(input) : null;
+  if (!comando) return false;
+  const tm = (typeof finestra === 'function' ? finestra() : finestra)?._filoTabs;
+  if (!tm || !isInternalTab(tm.tabs.find((t) => t.id === tm.activeId))) return false;
+  if (!require('./services/lettoreAudioAscolto').comandaDaTasto(tm, comando, { ripetuto: input.isAutoRepeat === true })) return false;
+  event.preventDefault();
   return true;
 }
 

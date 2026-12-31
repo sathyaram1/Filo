@@ -44,7 +44,13 @@ export function rigaSegnoServer(chiesto, r) {
 
 /** La riga dopo `nota` o `sblocca`: lo sblocco di un guasto nelle note non scrive (#2215). PURA. */
 export function rigaNotaOSblocco(x) {
+  if (x.sbloccato === 'arenato') {
+    const dove = x.riprende === 'fusione' ? 'torna in attesa della fusione, coi controlli che aveva già passato' : 'torna in lavorazione dal suo ramo, i controlli si rifanno';
+    return `#${x.numero}: sbloccato (arenato), ${dove}.${x.domandaChiusa ? ` ${x.domandaChiusa} è chiusa.` : ''}`;
+  }
   if (x.notaScritta === false) return `#${x.numero}: sbloccato (${x.sbloccato}), nelle note non ho scritto niente: il lavoro riparte con chi lo prende dopo.`;
+  // Il comando giusto lo dice l'avviso del server, che conosce la fiducia del lavoro (#3881).
+  if (x.resta) return `#${x.numero}: nota scritta, ma il lavoro resta fermo (${x.resta}).`;
   return `#${x.numero}: nota scritta${x.sbloccato ? `, il lavoro fermo (${x.sbloccato}) riparte con chi lo prende dopo` : ''}.`;
 }
 
@@ -94,7 +100,7 @@ export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <bigliet
   priorita <N> <0|1|2|3> [--fermo "<su cosa>"] | attesa <B> <A|C-12> [--togli] | pacchetto <N,M,…> [--server]
   ${USO_COMPITO}
                                            (istruzioni da stdin; data senza zona in ora italiana; risponde con l'id C-n)
-  nota <N> - | sblocca <N> [nota] | archivia <N> <originale> | dacapo <N>   (nota e sblocca fanno ripartire un lavoro fermo su un guasto o su una domanda per te; archivia: solo un doppione mai cominciato; dacapo: un lavoro in coda per la ripresa, anche fermo per un guasto, riparte su un ramo nuovo da main; uno che aspetta l'owner è rifiutato)
+  nota <N> - | sblocca <N> [nota] | archivia <N> <originale> | dacapo <N>   (nota e sblocca fanno ripartire un lavoro fermo su un guasto o su una domanda per te; un arenato fidato, fermo in design, lo muove solo sblocca; archivia: solo un doppione mai cominciato; dacapo: un lavoro in coda per la ripresa, anche fermo per un guasto, riparte su un ramo nuovo da main, e la nota porta la punta di quello lasciato; uno che aspetta l'owner è rifiutato, e la chiave da sola non basta)
                                            (al posto di <N> va anche l'id del documento: serve col rifiuto numero_ambiguo, che dà gli id fra cui scegliere)
   taccuino | taccuino scrivi - --versione <V> | taccuino sezione <nome> - --versione <V>
   indicazione "<testo>" | indicazione togli <id>   (con la chiave; --owner: dal canale dell'owner, il suo token a mano da stdin)
@@ -640,7 +646,8 @@ export const COMANDI = Object.freeze({
       const bozze = await (await import('./bozze.mjs')).conBozzeCaricate({ domanda });
       if (!bozze.ok) { console.error(`RIFIUTATO: ${bozze.errore}`); return 1; }
       const r = await chiama(cred, 'domanda', { domanda: bozze.data.domanda });
-      return esito(r, (x) => `Domanda ${x.domanda} aperta: la smista l'agente prima che arrivi all'owner.`);
+      return esito(r, (x) => (x.stato === 'aperta' ? `Da fare ${x.domanda} aperto: l'owner lo vede già, scritto così com'è.`
+        : `Domanda ${x.domanda} aperta: la smista l'agente prima che arrivi all'owner.`));
     },
   },
   'domanda-fine': {

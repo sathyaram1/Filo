@@ -45,8 +45,11 @@ export function righeFila(f, nowMs = Date.now()) {
   const giorni = ultimo && Number.isFinite(ultimo.giorni) ? `, la fila in giorni: ${circaGiorni(ultimo.giorni)}` : '';
   const testa = `Fila ${f.accesa ? 'accesa' : 'spenta (anteprima)'}: ${f.inFila ?? '-'} lavori a 2 su un tetto di ${f.tetto ?? '-'}, `
     + `${f.emergenze ?? '-'} a 3, posti liberi ${posti}${f.fusioniAlGiorno !== undefined ? `, fusioni al giorno ${numero(f.fusioniAlGiorno)}` : ''}${giorni}.`;
-  // I partiti con un perché sono quelli da controllare: il manutentore li sblocca.
+  // Un partito con un perché non lo lavora nessuno: il giro lo salta, o aspetta un controllo.
   const ferme = lavori.filter((l) => l && !l.parte && (!l.partito || l.perche));
+  const saltato = (l) => (Number.isFinite(l.daMs) && l.daMs > 0 ? `; il giro lo salta da ${eta(l.daMs, nowMs)}` : '');
+  const fuoriFila = (Array.isArray(f.fuoriFila) ? f.fuoriFila : []).filter(Boolean)
+    .map((l) => `- #${una(l.numero)} (iniziato, fuori dalla fila): ${una(l.perche) || '?'}${saltato(l)}`);
   const partono = lavori.filter((l) => l && l.parte).map((l) => `#${una(l.numero)}`);
   const corta = f.corta && typeof f.corta === 'object'
     ? [`Fila corta: ${f.corta.posti ?? '-'} posti liberi e nessun lavoro in fila può partire; a 1 da giudicare: ${f.corta.daGiudicare ?? '-'}.`] : [];
@@ -61,8 +64,9 @@ export function righeFila(f, nowMs = Date.now()) {
     ...(partono.length ? [`- partono: ${partono.join(', ')}`] : []),
     ...ferme.map((l) => {
       const dati = [l.priorita === 3 ? '3' : '2', ...(l.filaDal ? [`in fila dal ${una(l.filaDal).slice(0, 16)}`] : []), ...(quantoManca(l) ? [quantoManca(l)] : [])];
-      return `- #${una(l.numero)} (${dati.join(', ')}): ${una(l.perche) || '?'}${l.prenota ? '; prenota i suoi file' : ''}`;
+      return `- #${una(l.numero)} (${dati.join(', ')}): ${una(l.perche) || '?'}${saltato(l)}${l.prenota ? '; prenota i suoi file' : ''}`;
     }),
+    ...fuoriFila,
     ...incagliati,
     ...fermi,
   ];

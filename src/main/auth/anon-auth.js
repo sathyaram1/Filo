@@ -238,20 +238,14 @@ async function getUid() {
   return session?.uid || decodeJwtPayload(tok).user_id || null;
 }
 
-// Il mittente dei feedback (#1075): l'uid si legge dallo stesso token che la richiesta porta, perché le regole li
-// vogliono uguali.
-async function perFeedback() {
-  const idToken = await getIdToken();
-  const p = decodeJwtPayload(idToken);
-  const uid = String(p.user_id || p.sub || '');
-  return idToken && uid ? { idToken, uid } : null;
-}
-
 // L'idToken corrente SENZA fare rete (per il collegamento all'account Google:
 // se non c'è un'identità, non c'è niente da collegare).
 function currentIdTokenSync() {
   return session?.idToken && Date.now() < session.idTokenExp ? session.idToken : null;
 }
+
+// L'uid già noto, SENZA fare rete: chi disegna un elenco non aspetta il server. '' = non c'è, o non si usa più.
+function uidNoto() { return (!lost && session?.uid) || ''; }
 
 function hasIdentity() { return Boolean(session?.refreshToken); }
 
@@ -262,4 +256,4 @@ function segreti() { return [session?.refreshToken, session?.idToken].filter(Boo
 // token resta valido e punta allo stesso uid: nulla da fare. Esposto per i test.
 function _reset() { session = null; inflight = null; fileIntoccabile = false; }
 
-module.exports = { restore, segreti, getIdToken, getUid, perFeedback, currentIdTokenSync, hasIdentity, isLost, isUnreadable, resetIdentity, _reset, _expireToken };
+module.exports = { restore, segreti, getIdToken, getUid, uidNoto, currentIdTokenSync, hasIdentity, isLost, isUnreadable, resetIdentity, _reset, _expireToken };

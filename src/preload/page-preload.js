@@ -13,7 +13,7 @@
 // alla pagina, ma il DOM (document, window) è condiviso. Esattamente come
 // in Chrome con i content script.
 
-const { contextBridge, ipcRenderer, webFrame } = require('electron');
+const { contextBridge, ipcRenderer, webFrame, webUtils } = require('electron');
 const path = require('node:path');
 // Ogni sorgente nel mondo della pagina va firmato: i suoi passi non finiscono negli errori della pagina (#1616.1).
 const { firmato } = require('./sembraNativa.js');
@@ -95,6 +95,12 @@ if (process.argv.includes('--filo-suppress-autoplay')) {
     }
   } catch (_) { /* il blocco non deve MAI impedire il caricamento della pagina */ }
 }
+
+// #3491 — la scheda di un file video la veste il lettore di Filo (loadScripts): fino ad allora il video aspetta.
+const DOCUMENTO_VIDEO = !IS_SUBFRAME && /^video\//i.test(document.contentType || '');
+if (DOCUMENTO_VIDEO) try {
+  globalThis.__snVideoInAttesa = require('./video-in-attesa.js')(document, { fermo: process.argv.includes('--filo-suppress-autoplay') });
+} catch (e) { console.error('[Filo CS] video in attesa', e); }
 
 // Va registrato prima degli script di pagina: certi siti fermano il contextmenu in capture,
 // e a parità di fase vince chi si è registrato prima.
@@ -697,6 +703,10 @@ const chromeShim = {
   },
 };
 
+// Un collegamento diretto a un audio: la pagina che Chromium ci fa intorno è solo il suo lettore, Filo apre il proprio (#3492).
+// Costruita prima del clic non è ancora una scheda: lo dice quando si accende.
+if (!IS_SUBFRAME && /^audio\//i.test(document.contentType || '')) alBuio.dopo(() => { try { ipcRenderer.send('filo:audio-diretto', document.contentType); } catch (_) {} });
+
 globalThis.chrome = chromeShim;
 globalThis.self = globalThis; // i moduli IIFE controllano `self` come fallback
 
@@ -717,8 +727,9 @@ try {
     const url = String(t.currentSrc || t.src || '');
     if (/^https?:\/\//i.test(url)) { try { ipcRenderer.send('filo:trascino-immagine', url); } catch (_) {} }
   }, true);
+  const percorsoDi = (f) => webUtils.getPathForFile(f);
   require('./rilascio-file.js')(window, IS_SUBFRAME ? {
-    ipc: ipcRenderer,
+    ipc: ipcRenderer, percorsoDi,
     pronta: () => true,
     consegna: async (files) => {
       const voci = [];
@@ -730,7 +741,7 @@ try {
       if (voci.length) { try { ipcRenderer.send('filo:rilascio-riquadro', voci); } catch (_) {} }
     },
   } : {
-    ipc: ipcRenderer,
+    ipc: ipcRenderer, percorsoDi,
     pronta: () => globalThis.SN_SIDEBAR?.accoglieRilascio?.() === true,
     consegna: (files, come) => globalThis.SN_SIDEBAR.allega(files, come),
     pannello: (t) => globalThis.SN_SIDEBAR?.contiene?.(t) === true,
@@ -1241,8 +1252,25 @@ function loadScripts() {
   try { require(path.join(CONTENT_DIR, 'incolla.js')); } catch (e) { console.error('[Filo CS] incolla', e); } // #2557 — PRIMA di actions.js, che lo prepara
   try { require(path.join(CONTENT_DIR, 'actions.js')); } catch (e) { console.error('[Filo CS] actions', e); }
   try { require(path.join(CONTENT_DIR, 'menuIcons.js')); } catch (e) { console.error('[Filo CS] menuIcons', e); }
+  try { require(path.join(CONTENT_DIR, 'puntatoreQui.js')); } catch (e) { console.error('[Filo CS] puntatoreQui', e); }
   try { require(path.join(CONTENT_DIR, 'combinazioni.js')); } catch (e) { console.error('[Filo CS] combinazioni', e); }
   try { require(path.join(CONTENT_DIR, 'rigaARiposo.js')); } catch (e) { console.error('[Filo CS] rigaARiposo', e); }
+  // #3491 — PRIMA di content.js: il Ctrl+Z del lettore annulla l'ultimo comando, poi tocca a «torna indietro».
+  if (DOCUMENTO_VIDEO) try {
+    require(path.join(SHARED_DIR, 'lettoreVideo.js'));
+    require(path.join(SHARED_DIR, 'pannelliApp.js'));
+    require(path.join(SHARED_DIR, 'colonnaStrumenti.js'));
+    require(path.join(CONTENT_DIR, 'lettoreFotogrammi.js'));
+    require(path.join(CONTENT_DIR, 'lettorePannelli.js'));
+    require(path.join(CONTENT_DIR, 'lettoreBarra.js'));
+    require(path.join(CONTENT_DIR, 'lettoreUscite.js'));
+    require(path.join(CONTENT_DIR, 'lettoreVideo.js'));
+  } catch (e) { console.error('[Filo CS] lettore video', e); globalThis.__snVideoInAttesa?.lascia(true); }
+  // Il sito ha risposto con un errore, o non ha risposto: se l'indirizzo era quello di un video, lo dice Filo.
+  if ((PAGE_ONLY && !DOCUMENTO_VIDEO && performance.getEntriesByType('navigation')[0]?.responseStatus >= 400) || location.href.startsWith('filo://error/')) try {
+    require(path.join(CONTENT_DIR, 'lettorePannelli.js'));
+    require(path.join(CONTENT_DIR, 'lettoreAssente.js'));
+  } catch (e) { console.error('[Filo CS] lettoreAssente', e); }
   try { require(path.join(CONTENT_DIR, 'content.js')); } catch (e) { console.error('[Filo CS] content', e); }
 }
 
@@ -1393,7 +1421,11 @@ if (!IS_SUBFRAME) {
     vediCampiDelicati();
     testoDaRimettere();
   });
-  try { require('./puntatore-nel-riquadro.js')({ invia: (m) => { filoMessage(m).catch(() => {}); }, sveglio: () => contentScriptsStarted }); } catch (e) { console.error('[Filo CS] puntatore nel riquadro', e); }
+  // #2556 — una combinazione di tasti deve trovare il riquadro sotto il puntatore anche se nessuno ci ha ancora cliccato.
+  try {
+    require(path.join(CONTENT_DIR, 'puntatoreQui.js'));
+    globalThis.SN_PUNTATORE_QUI.segui((dentro) => { filoMessage({ type: 'combinazioni_stato', puntatore: dentro }).catch(() => {}); });
+  } catch (e) { console.error('[Filo CS] puntatore nel riquadro', e); }
   // Un clic, un tasto premuto o il fuoco su un campo dentro il riquadro dicono
   // "sto usando questa cosa": da lì in poi il riquadro deve rispondere come il
   // resto della pagina. Il tasto destro ha il suo cammino (il bridge qui sopra),

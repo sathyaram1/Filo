@@ -240,6 +240,7 @@ class TabManager {
         PaginaPrecostruita.finestraChiusa(this);
         this.chiudiSessione(); this.anteprime.chiudi(); for (const r of riserveDi(this)) r.spegni(); this.codaRiapertura.chiudi();
         for (const t of [...this.inGiudizio]) this._buttaInGiudizio(t);
+        require('./services/archivi/pulizia').schedaChiusa();
       });
     }
     this.avvisi = new AvvisiSopraPagina(window, {

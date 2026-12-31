@@ -79,7 +79,9 @@
       }
       function avvia() {
         const reg = C().registratore({
-          cambia: (t) => scegli.scrivi(t),
+          id: azione, mappa: () => ponte.combinazioni(),
+          // Il perché di un rifiuto resta fino al tasto dopo.
+          cambia: (t) => { if (!no.hidden) spiega(''); scegli.scrivi(t); },
           fine: (v) => assegna(v),
           rifiuta: (r) => { spiega(C().testoRifiuto(r)); disegna(); },
         });

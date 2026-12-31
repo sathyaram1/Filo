@@ -84,6 +84,8 @@ function annuncia(app, stato) {
       try { spingiAllaScheda(wc, { type: tipo, app, stato }, { inVista, soloFrame: soloFilo }); } catch (_) {}
     }
   }
+  // Il lettore video non è una pagina di Filo: è la scheda del video, anche sull'indirizzo di un sito.
+  if (app === 'video') require('./lettoreVideo').aiLettori({ type: tipo, app, stato });
   try { require('../shortcuts').seguiPannelli(); } catch (_) {}
 }
 

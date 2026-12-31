@@ -1390,10 +1390,16 @@
     await condividiIndirizzo(indirizzoDelLink(linkEl), nomeDelLink(linkEl));
   }
 
+  // Lo riempie lettoreVideo.js, solo sulla scheda di un video. Il nome va preso ovunque: libero, risponderebbe un elemento
+  // del sito con quell'`id`, e il tasto destro di Filo si fermerebbe (#3491).
+  global.SN_LETTORE_VIDEO_PAGINA = null;
+
   // Un filmato si condivide da dove lo si guarda: il collegamento che lo apre, il suo file, o la pagina quando il file
   // non ha un indirizzo (uno streaming, blob:).
   async function shareMedia(el, link = null) {
     const src = mediaSrc(el);
+    // Un file del computer aperto nel lettore: il suo indirizzo altrove non apre niente, si manda il file (#3491).
+    if (/^file:/i.test(src) && global.SN_LETTORE_VIDEO_PAGINA) { await global.SN_LETTORE_VIDEO_PAGINA.condividiVideo(); return; }
     const dalLink = link ? indirizzoDelLink(link) : '';
     const url = isAddress(dalLink) ? dalLink : src && !/^(blob:|data:)/i.test(src) && isAddress(src) ? src : indirizzoDellaPagina();
     await condividiIndirizzo(url, url === dalLink ? nomeDelLink(link) : '');
@@ -1429,7 +1435,7 @@
   // Il menu di Filo prende il posto di quello di Chromium ovunque: senza queste voci il
   // tasto destro su un filmato non offrirebbe nulla (#400).
 
-  const MEDIA_SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+  const { VELOCITA_MEDIA: MEDIA_SPEEDS, velocitaAccanto, nomeVelocita: formatSpeed } = global.SN_CONST;
 
   function isAudioEl(el) {
     return !!el && el.tagName === 'AUDIO';
@@ -1439,17 +1445,13 @@
   // multipli); prima del caricamento si ripiega sull'attributo e sul primo <source>.
   function mediaSrc(el) {
     if (!el) return '';
-    const direct = el.currentSrc || el.src || '';
+    // Il lettore di Filo può mostrare una copia di lavoro: chi condivide, salva o trascrive vuole il file vero (#3491).
+    const direct = el.__filoSorgente || el.currentSrc || el.src || '';
     if (direct) return direct;
     try {
       const s = el.querySelector('source[src]');
       return s ? s.src : '';
     } catch (_) { return ''; }
-  }
-
-  function formatSpeed(rate) {
-    const r = Math.round(Number(rate) * 100) / 100;
-    return `${String(r).replace('.', ',')}×`;
   }
 
   function toggleMediaPlay(el) {
@@ -1503,11 +1505,7 @@
 
   // Velocità successiva "in su" fra quelle >= 1 (il caso comune è accelerare);
   // dopo 2× si torna a 1×. Le velocità rallentate restano nel sotto-menu.
-  function nextMediaSpeed(rate) {
-    const up = MEDIA_SPEEDS.filter((s) => s >= 1);
-    for (const s of up) if (s > rate + 0.001) return s;
-    return 1;
-  }
+  const nextMediaSpeed = (rate) => (rate < 0.999 ? 1 : velocitaAccanto(rate, 1) || 1);
 
   function mediaPipAvailable(el) {
     if (!el || el.tagName !== 'VIDEO') return false;
@@ -1541,11 +1539,13 @@
     copyUrlToClipboard(src);
   }
 
+  // → { ok, annullato, percorso, annunciato }: il lettore video deve sapere com'è finita (#3491). `annunciato`: lo ha detto
+  // la riga della home, e qui nessun avviso.
   async function downloadMedia(el, link = null) {
     const audio = isAudioEl(el);
     const failToast = audio ? 'toast_audio_save_failed' : 'toast_video_save_failed';
     const src = mediaSrc(el);
-    if (!src) { Popup.toastErrore(failToast); return; }
+    if (!src) { Popup.toastErrore(failToast); return { ok: false }; }
 
     // Come in downloadImage, blob: e data: restano sul cammino anchor. Un blob: di
     // MediaSource non è leggibile: il file non esiste, e lo ricompone yt-dlp dalla pagina (#1488).
@@ -1565,8 +1565,9 @@
       } catch (_) {
         if (/^blob:/i.test(src)) await salvaInStreaming(audio, indirizzoDelVideo(el, link));
         else Popup.toastErrore('toast_media_stream_only');
+        return { ok: false };
       }
-      return;
+      return { ok: true };
     }
 
     // Come per le immagini (#274) scarica il main, con Referer e cookie della scheda: così
@@ -1578,11 +1579,14 @@
         kind: audio ? 'audio' : 'video',
         politiche: politicheReferrer(el),
       });
-      if (res?.annunciato) return;
-      if (res?.ok) Popup.showToast(I18n.t(audio ? 'toast_audio_saved' : 'toast_video_saved'));
-      else if (!res?.cancelled) Popup.toastErrore(failToast);
+      if (!res?.annunciato) {
+        if (res?.ok) Popup.showToast(I18n.t(audio ? 'toast_audio_saved' : 'toast_video_saved'));
+        else if (!res?.cancelled) Popup.toastErrore(failToast);
+      }
+      return { ok: !!res?.ok, annullato: !!res?.cancelled, percorso: res?.path || '', annunciato: !!res?.annunciato };
     } catch (_) {
       Popup.toastErrore(failToast);
+      return { ok: false };
     }
   }
 
@@ -1633,7 +1637,6 @@
   // uno scatto e il menu si ridisegna col valore nuovo.
   function velocitaDelMedia(el) {
     const rate = Number(el.playbackRate) || 1;
-    const vicina = (verso) => (verso > 0 ? MEDIA_SPEEDS.find((s) => s > rate + 0.001) : [...MEDIA_SPEEDS].reverse().find((s) => s < rate - 0.001));
     return {
       label: `${I18n.t('menu_media_speed')} ${formatSpeed(rate)}`,
       onClick: () => setMediaSpeed(el, nextMediaSpeed(rate)),
@@ -1645,13 +1648,41 @@
           onClick: () => setMediaSpeed(el, s),
         })),
         passo: (verso) => {
-          const s = vicina(verso);
+          const s = velocitaAccanto(rate, verso);
           if (s == null) return;
           setMediaSpeed(el, s);
           global.SN_MENU_ICONS?.aggiorna?.();
         },
       },
     };
+  }
+
+  // Il file di un video della pagina, se ne ha uno: un flusso a pezzi (blob:, una lista .m3u8 o .mpd) fuori dalla pagina non
+  // si apre, e una diretta non ha una durata.
+  function fileDelVideo(el) {
+    const u = el && el.tagName === 'VIDEO' && !el.__filoLettore && !el.srcObject ? mediaSrc(el) : '';
+    return /^https?:/i.test(u) && !/\.(?:m3u8|mpd)(?:[?#]|$)/i.test(u) && el.duration !== Infinity && !el.error && daSolo.get(u) !== false ? u : '';
+  }
+
+  // Certi siti danno il video solo dentro la loro pagina, e aperto da solo sarebbe un errore. Lo si chiede al sito quando
+  // si apre il tasto destro: se dice di no la voce se ne va. `daSolo`: true, false, o la domanda in viaggio.
+  const daSolo = new Map();
+  function siApreDaSolo(u) {
+    if (daSolo.has(u)) return daSolo.get(u);
+    const chiede = Promise.resolve(chrome.runtime.sendMessage({ type: MSG.LETTORE_VIDEO_APRI, url: u, prova: true })).then((r) => (r && r.ok ? r.si : null), () => null)
+      .then((si) => {
+        // Chi non ha risposto si richiede la prossima volta; intanto la voce resta.
+        if (si === null) daSolo.delete(u); else daSolo.set(u, si);
+        if (si === false) global.SN_MENU_ICONS?.aggiorna?.();
+        return si;
+      });
+    daSolo.set(u, chiede);
+    return chiede;
+  }
+  async function apriNelLettore(el, u) {
+    if (await siApreDaSolo(u) === false) { Popup.showToast(I18n.t('toast_media_solo_qui')); return; }
+    try { el.pause(); } catch (_) {}
+    chrome.runtime.sendMessage({ type: MSG.LETTORE_VIDEO_APRI, url: u, t: el.currentTime });
   }
 
   // Le azioni di un filmato o di un audio, una volta sola: le voci del menu e le icone della fila (#1434) le prendono da
@@ -1666,8 +1697,11 @@
     const transcribe = { label: I18n.t('menu_transcribe'), onClick: conFile((m) => trascriviMedia(m, link)) };
     // Un media suonato fuori dal documento (il vocale di WhatsApp) è solo il suo indirizzo: niente comandi del lettore.
     const solo = el.staccato;
+    const suo = solo ? '' : fileDelVideo(el);
+    if (suo) siApreDaSolo(suo);
     return {
       transcribe,
+      ...(audio ? { lettore: { label: I18n.t('menu_apri_lettore'), onClick: conFile((m) => global.SN_TRASCRIVI_MEDIA_PAGINA.apriNelLettore(m, aiutiMedia)) } } : {}),
       ...(solo ? {} : {
       playPause: { label: I18n.t(el.paused ? 'menu_media_play' : 'menu_media_pause'), icona: el.paused ? 'play' : 'pause', onClick: () => toggleMediaPlay(el) },
       mute: { label: I18n.t(el.muted ? 'menu_media_unmute' : 'menu_media_mute'), icona: el.muted ? 'volume' : 'volumeMute', onClick: () => toggleMediaMute(el) },
@@ -1675,8 +1709,10 @@
       ...(mediaPipAvailable(el)
         ? { pip: { label: I18n.t(isMediaInPip(el) ? 'menu_media_pip_exit' : 'menu_media_pip'), acceso: isMediaInPip(el), onClick: () => toggleMediaPip(el) } }
         : {}),
+      ...(suo ? { lettoreVideo: { label: I18n.t('menu_media_lettore'), onClick: () => apriNelLettore(el, suo) } } : {}),
       speed: velocitaDelMedia(el),
-      controls: { label: I18n.t(el.controls ? 'menu_media_hide_controls' : 'menu_media_show_controls'), onClick: () => toggleMediaControls(el) },
+      // Nel lettore di Filo i controlli del browser non ci sono (#3491).
+      ...(el.__filoLettore ? {} : { controls: { label: I18n.t(el.controls ? 'menu_media_hide_controls' : 'menu_media_show_controls'), onClick: () => toggleMediaControls(el) } }),
       }),
       share: { label: I18n.t('menu_share_media'), onClick: () => shareMedia(el, link) },
       save: { label: I18n.t(audio ? 'menu_save_audio_as' : 'menu_save_video_as'), onClick: conFile((m) => downloadMedia(m, link)) },

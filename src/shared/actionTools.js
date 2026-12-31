@@ -116,7 +116,7 @@
     // ── scheda ──
     NAVIGA: {
       via: ['scheda', 'apri'],
-      description: 'apre sito o file in una scheda nuova (background: dietro); per cercarci: url la home, cerca_nel_sito le parole. mailto: la manda l\'utente.',
+      description: 'apre sito o file, audio compresi, in una scheda nuova (background: dietro); un percorso mandato da solo: aprilo; per cercarci: url la home, cerca_nel_sito le parole. mailto: la manda l\'utente.',
       properties: { url: S(), etichetta: S(), background: B(), cerca_nel_sito: S() }, required: ['url'],
     },
     MOSTRA_SCHEDA: {
@@ -287,7 +287,7 @@
       // Posti e versi sono quelli della griglia e delle liste: una copia a mano proporrebbe al modello parole che non valgono.
       description: () => {
         const H = modulo('SN_CARTE_HOME', './carteHome.js');
-        return `togli|rimetti|sposta (verso ${H ? H.VERSI.join('|') : ''}, prima_di o posto 1-${H ? H.CELLE : ''})|ripristina. Destra: editor, suggerimenti, rapide, chatPura, scacchissimi, ora…; sinistra: timer, avvisi…`;
+        return `togli|rimetti|sposta (verso ${H ? H.VERSI.join('|') : ''}, posto 1-${H ? H.CELLE : ''})|ripristina|annulla_ripristino. Destra: editor,suggerimenti,rapide,chatPura,scacchissimi…; sinistra: timer,avvisi…`;
       },
       properties: { operazione: S(), carta: S(), verso: S(), prima_di: S(), posto: I() }, required: ['operazione'],
     },
@@ -506,6 +506,49 @@
       description: 'clip 9:16 di un video nei Download; pezzi «1:20-2:05 titolo»; originale: non verticali.',
       properties: { url: S(), scheda: I(), pezzi: LISTA(), originale: B() }, required: ['pezzi'],
     },
+    // #3491 — il lettore dei file video aperto nella finestra (lettoreVideo.js).
+    COMANDA_VIDEO: {
+      via: ['web', 'video'], risultato: true,
+      description: 'il video aperto nel lettore di Filo. da, a: «12:03». valore: velocità; specchia e audio, sì/no; ruota, gradi in tutto; ripeti, pausa in secondi; salva_pezzo, «verticale». Schermo intero (F) e finestra mobile («+»): solo l\'utente.',
+      properties: { cosa: S({ enum: [...((modulo('SN_LETTORE_VIDEO', './lettoreVideo.js') || {}).COMANDI || [])] }), da: S(), a: S(), valore: S() }, required: ['cosa'],
+    },
+
+    // ── posta ── (#534: la scheda di Gmail dell'utente; con la lettura delle schede spenta la ferma azioni/posta.js)
+    POSTA_ELENCO: {
+      via: ['posta', 'elenco'], risultato: true,
+      description: 'i messaggi in arrivo, numerati.',
+      properties: {}, required: [],
+    },
+    POSTA_CERCA: {
+      via: ['posta', 'cerca'], risultato: true,
+      description: 'con la sintassi di Gmail («from:banca after:2026/03/01»).',
+      properties: { query: S() }, required: ['query'],
+    },
+    POSTA_LEGGI: {
+      via: ['posta', 'leggi'], risultato: true,
+      description: 'la discussione intera: il numero in elenco, o parole che la trovano.',
+      properties: { numero: I(), parole: S() }, required: [],
+    },
+    POSTA_BOZZA: {
+      via: ['posta', 'bozza'], risultato: true,
+      description: 'la prepara nella scheda, Invia lo preme l\'utente. Risposta: rispondi (numero, parole o true: quella aperta; tutti); nuova: a (indirizzo) e oggetto. Richiamata cambia il testo.',
+      properties: { testo: S(), rispondi: { anyOf: [I(), S(), B()] }, tutti: B(), a: S(), oggetto: S() }, required: ['testo'],
+    },
+    SEGNA_FIDATO: {
+      via: ['posta', 'fidati_di'], risultato: true,
+      description: 'solo se l\'utente lo chiede: mittente (indirizzo, mai il nome) o sito; la conferma la chiede Filo.',
+      properties: { mittente: S(), sito: S() }, required: [],
+    },
+    TOGLI_FIDATO: {
+      via: ['posta', 'non_fidarti'], risultato: true,
+      description: 'lo toglie dai fidati.',
+      properties: { mittente: S(), sito: S() }, required: [],
+    },
+    ELENCA_FIDATI: {
+      via: ['posta', 'fidati'], risultato: true,
+      description: 'mittenti e siti fidati.',
+      properties: {}, required: [],
+    },
 
     // ── memoria ──
     SALVA_LEZIONE: {
@@ -629,6 +672,11 @@
       description: 'segnalazione a chi sviluppa Filo (titolo 2-6 parole), anche se Filo non sa fare una cosa.',
       properties: { testo: S(), titolo: S(), allegati: LISTA() }, required: ['testo', 'titolo'],
     },
+    RITIRA_FEEDBACK: {
+      via: ['filo_su_di_se', 'ritira_feedback'], risultato: true,
+      description: 'ritira una segnalazione dell\'utente per id; senza id le elenca.',
+      properties: { id: S() }, required: [],
+    },
     // #533 — le uscite si dichiarano prima della prima lettura: dopo, quello che non è dichiarato chiede all'utente.
     DICHIARA_USCITE: {
       via: ['filo_su_di_se', 'dichiara'],
@@ -665,6 +713,7 @@
     file: 'File del computer (percorsi come in IL COMPUTER DELL\'UTENTE, o con ~) e dell\'Editor.',
     computer: 'Il computer dell\'utente.',
     web: 'Il web.',
+    posta: 'La posta dell\'utente, dalla scheda di Gmail dove è già entrato.',
     memoria: 'Quello che Filo ricorda dell\'utente.',
     filo: 'Tutto quello che l\'utente ha fatto con Filo.',
     filo_su_di_se: 'Filo su di sé.',

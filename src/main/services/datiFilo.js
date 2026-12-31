@@ -105,7 +105,8 @@ const dentro = (percorso, opzioni) => relazione(percorso, opzioni) === 'dentro';
 // disco): i valori di comeToccaDatiFilo.
 function comeComandoLaTocca(comando, perimetro) {
   try {
-    return classificatore().comeToccaDatiFilo(String(comando || ''), { ...(perimetro || {}), ...perIlPerimetro() });
+    // Il perimetro si eredita, non si copia: la sonda del disco non è enumerabile.
+    return classificatore().comeToccaDatiFilo(String(comando || ''), Object.assign(Object.create(perimetro || null), perIlPerimetro()));
   } catch (_) {
     // Senza la regola non si sa: il comando non parte.
     return 'percorso';

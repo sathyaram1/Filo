@@ -28,10 +28,10 @@ OpenRouter lavorano la domanda per conto di chi la fa, quindi la risposta è **n
 | Attività nell'app > Cronologia delle ricerche in-app | Sì | Facoltativo | Funzionalità dell'app, Personalizzazione | Con «Impara di notte»: le ricerche a vuoto |
 | Attività nell'app > App installate | Sì | Facoltativo | Funzionalità dell'app, Personalizzazione | Con «Impara di notte»: i nomi delle app |
 | Attività nell'app > Altre azioni | Sì | Facoltativo | Funzionalità dell'app, Personalizzazione | Le app aperte chiedendolo a Filo, che restano nel filo. Con «Impara di notte»: cosa si apre dopo una ricerca a vuoto |
-| Navigazione sul web > Cronologia web | Sì | Facoltativo | Funzionalità dell'app | Con una domanda su una pagina aperta nel browser: il suo indirizzo, il titolo e il testo, che restano nel filo e possono tornare con le domande dei tre giorni dopo. L'elenco delle pagine viste no |
+| Navigazione sul web > Cronologia web | Sì | Facoltativo | Funzionalità dell'app | Con una domanda su una pagina aperta nel browser: il suo indirizzo, il titolo e il testo, che restano nel filo e possono tornare con le domande dei tre giorni dopo. Se si chiede a Filo di lavorare in un sito: il testo delle pagine di quel lavoro, senza password, codici e carte. L'elenco delle pagine viste no |
 | Attività nell'app > Altri contenuti generati dagli utenti | Sì | Facoltativo | Funzionalità dell'app, Prevenzione delle frodi e sicurezza | La risposta segnalata, con la sua domanda e il motivo |
 | Informazioni e prestazioni dell'app > Diagnostica | Sì | Obbligatorio | Prevenzione delle frodi e sicurezza | La versione di Filo e di Android; quale fornitore ha risposto, se non doveva |
-| ID dispositivo o altri ID | Sì | Obbligatorio | Funzionalità dell'app, Prevenzione delle frodi e sicurezza | L'identità anonima e casuale che tiene il posto |
+| ID dispositivo o altri ID | Sì | Obbligatorio | Funzionalità dell'app, Prevenzione delle frodi e sicurezza | L'identità anonima e casuale che tiene il posto e accompagna una risposta segnalata |
 
 A «I dati sono elaborati in modo temporaneo?» rispondi **no** per ogni riga: Anthropic tiene le richieste fino a un mese.
 
@@ -40,6 +40,8 @@ pagamenti, salute, video, musica, calendario. La posizione, la fotocamera e il m
 non arrivano: ciò che si dà a un sito navigando liberamente sul web, per quanto sappiamo delle regole di Google, qui non si dichiara. Se la
 Console dice altro, la posizione diventa **sì**: facoltativa, funzionalità dell'app. Le notifiche escono dal telefono solo con «Togli il rumore dalle notifiche»,
 che parte spento, o se chi usa Filo ne porta una in una domanda; quelle di banche, pagamenti e salute mai. Un codice QR letto esce solo se chi usa Filo lo porta in una domanda, e allora sta in «Altri messaggi in-app».
+Il riquadro di casa col meteo manda al servizio del meteo la zona di una città scritta da chi usa Filo, non dove si trova: non è la posizione. La frase
+con cui lo si chiede è una domanda, e sta anche lei in «Altri messaggi in-app».
 
 ## Pubblico di destinazione
 

@@ -114,7 +114,9 @@ module.exports = function register(on, ctx) {
   on(MSG.FILE_APRI, soloFilo(async (msg, sender) => {
     const p = await percorsoDi(msg);
     const colProgramma = !!(msg && msg.colProgramma);
-    const nelLettore = !colProgramma && p && esiste(p) && await require('../fileDelComputer').apriNelLettore(p, require('../../mittente').finestraPerMittente(sender), { prova: false });
+    // Un audio si apre nel suo lettore (#3492), un testo nel suo (#3493), come da ogni altra strada.
+    const nelLettore = !colProgramma && p && (require('../lettoreAudio').apriFile(p, { win: ctx.winOf(sender) })
+      || (esiste(p) && await require('../fileDelComputer').apriNelLettore(p, require('../../mittente').finestraPerMittente(sender), { prova: false })));
     const r = nelLettore ? { ok: true } : await apriDalBottone(p, sender && sender.win, colProgramma);
     const chiesto = p || (typeof msg?.percorso === 'string' ? msg.percorso.trim() : '');
     if (chiesto) { try { require('../accaduti').fileAperto({ percorso: chiesto }, r, dallaRisposta(msg)); } catch (_) {} }
@@ -126,8 +128,19 @@ module.exports = function register(on, ctx) {
     // che non le fa partire; fuori di lì no, perché il percorso può averlo scritto un modello.
     const Fogli = require('../fogli');
     const foglio = await Fogli.inFilo(p);
+    // Un video si apre nel lettore di Filo (#3491), non in un programma: vale anche se il percorso l'ha scritto un modello.
+    const FD = require('../fileDelComputer');
+    if (!colProgramma && win && win._filoTabs && globalThis.SN_LETTORE_VIDEO.eVideo(p)) {
+      if (!esiste(p)) return nonTrovato();
+      if ((await FD.apriDaUnClic(win, FD.indirizzoDi(p))).ok) return { ok: true };
+    }
     if (!foglio && !apribile(p)) {
-      return { ok: false, errore: 'tipo', frase: 'Da qui Filo apre solo documenti e immagini: questo file aprilo dalla sua cartella' };
+      // Un archivio, un documento firmato o un file sconosciuto ha la sua pagina, che non esegue niente (#3496).
+      const r = colProgramma ? { motivo: 'programma' } : await require('../archivi/contenuto').apri(p, win);
+      if (r.ok) return { ok: true };
+      if (r.motivo === 'assente') return nonTrovato();
+      if (r.motivo !== 'programma') return { ok: false, errore: r.motivo, frase: r.frase };
+      return { ok: false, errore: 'tipo', frase: 'Da qui Filo apre solo documenti, immagini e audio: questo file aprilo dalla sua cartella' };
     }
     if (!esiste(p)) return nonTrovato();
     if (foglio && await Fogli.apriInSchede([p], win)) return { ok: true };

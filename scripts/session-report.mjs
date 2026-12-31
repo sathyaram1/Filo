@@ -62,7 +62,8 @@ export {
   LISTINO, NOMI_TARIFFA, PREZZI, VELOCE, VELOCE_RIPIEGO, VERSIONI, confrontaVersioni, famigliaPrezzo, scrittureCache, ultimaVersione, valutaUso,
   velocitaPrezzo,
 } from './lib/listino-modelli.mjs';
-import { NOTA_RETE, chiamaLaRete, leggiNotaRete, notaRete, programmaDiRete } from './routine-rete-shell.mjs';
+import { NOTA_RETE, leggiNotaRete, notaRete, rifiutataDaUnGancio, vietatiNellaChiamata } from './routine-rete-shell.mjs';
+export { STRUMENTO_RAMI, STRUMENTO_RETE, chiamaLaRete, leggeIRamiDeiWorker } from './routine-rete-shell.mjs';
 import { marcatoreWorker } from './lib/dati-worker.mjs';
 import { confrontoDecisione, decisioneDelBiglietto, dirImpostazioniUtente, modelloForzato } from './lib/orchestratore-cieco.mjs';
 
@@ -74,21 +75,8 @@ export function slugProgetto(percorso) {
   return String(percorso || '').replace(/[^A-Za-z0-9]/g, '-');
 }
 
-// I comandi della shell che scaricano da un indirizzo, contati in `tools.byName` sotto questo nome (#2337).
-export const STRUMENTO_RETE = 'Bash_rete';
-export { chiamaLaRete };
 /** { curl: 2, gh: 1 }: quale programma ha fatto scattare il conto (#3500). Viaggia nella nota NOTA_RETE, come i rifiuti. */
 export const reteDi = (rep) => campoNascosto(rep, 'retePerNome', () => ({}));
-
-// Le letture a mano dei rami dei worker (commit, file, differenze), che il ruolo vieta al manutentore (#2337.5): il
-// server le conta come uno strumento fuori dall'elenco pulito. Elencare i rami (branch, ls-remote, fetch) non legge.
-export const STRUMENTO_RAMI = 'Bash_rami';
-const RE_LETTURA_RAMO = /\bgit\b(?:\s+-[Cc]\s+\S+|\s+--?[\w-]+(?:=\S+)?)*\s+(?:show|log|diff|cat-file|grep|blame|archive|checkout|switch|restore|merge|cherry-pick|rebase|worktree|format-patch|whatchanged|ls-tree|shortlog|range-diff)\b[^;&|\n]*\bworker\//i;
-
-/** Il comando legge il contenuto di un ramo di un worker? PURA. */
-export function leggeIRamiDeiWorker(comando) {
-  return RE_LETTURA_RAMO.test(String(comando || ''));
-}
 
 /** Una chiave ammessa da Firestore: solo [A-Za-z0-9_-], il resto diventa `_`. PURA. */
 export function chiaveSicura(nome) {
@@ -120,8 +108,8 @@ export function rapportoVuoto({ role = '', ticket = '' } = {}) {
     // Richieste pagate al listino alto perché il prompt passava la soglia, per
     // modello ({ 'claude-haiku-5-5': 3 }): un costo che si evita col contesto stretto.
     oltreSoglia: {},
-    // I turni dell'orchestratore fra il biglietto prima e questo (FUORI da
-    // costUsd): senza, un terzo del consumo vero non stava in nessun rapporto.
+    // I turni dell'orchestratore dall'ultimo rapporto consegnato a questo
+    // (FUORI da costUsd): senza, un terzo del consumo vero non stava in nessun rapporto.
     orchestrator: null,
     tools: { total: 0, byName: {}, timeouts: 0, errors: 0 },
     // Turni per sforzo dichiarato ({ xhigh: 40 }): dice se le definizioni degli
@@ -641,7 +629,7 @@ export function trovaTranscript({ explicit = '', env = process.env, cwd = proces
  * tool_use e il suo tool_result. `contestoPrima` = il contesto del turno
  * prima di queste righe, 0 se cominciano con la sessione.
  */
-export async function analizzaRighe(righe, { role = '', ticket = '', since = '', finestreAgent = null, contestoPrima = 0 } = {}) {
+export async function analizzaRighe(righe, { role = '', ticket = '', since = '', until = '', finestreAgent = null, contestoPrima = 0 } = {}) {
   const rep = rapportoVuoto({ role, ticket });
   // L'usage di ogni messaggio, per id: un messaggio su più righe (pensa, poi
   // chiama uno strumento) porta sulla PRIMA riga un output parziale (2, 5, 7
@@ -663,6 +651,13 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
   const tocchi = new Map();
   const comandi = [];
   let ultimaShell = -1;
+  const somma1 = (o, k, d) => { o[k] = (o[k] || 0) + d; if (o[k] <= 0) delete o[k]; };
+  const contaVietati = (voci, d) => {
+    for (const v of voci) {
+      somma1(rep.tools.byName, v.conto, d);
+      if (v.programma) somma1(reteDi(rep), v.programma, d);
+    }
+  };
   // #2869: i risultati letti, e per ogni turno il tratto che lo precede (cosa è arrivato, quando è finito il turno prima).
   const risultati = [];
   const nuovoTratto = () => ({ risultati: [], car: 0, pulito: true, ultimoMs: NaN });
@@ -674,6 +669,8 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
   // morto, il suo transcript è quello scelto, e senza finestra ci finirebbero
   // tutti i worker del giro.
   const sinceMs = since ? Date.parse(String(since)) : NaN;
+  // `until`: fin dove arriva la finestra dell'orchestratore (la consegna di questo rapporto); il resto è del prossimo.
+  const untilMs = until ? Date.parse(String(until)) : NaN;
   let primoMs = Infinity;
   let ultimoMs = -Infinity;
   let illeggibili = 0;
@@ -694,6 +691,7 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
     if (!rep.sessionId && typeof e.sessionId === 'string') rep.sessionId = e.sessionId;
     const ms = e.timestamp ? Date.parse(e.timestamp) : NaN;
     if (Number.isFinite(sinceMs) && Number.isFinite(ms) && ms < sinceMs) { osservaPrimaDelBiglietto(primaDelBiglietto, e, riga); continue; }
+    if (Number.isFinite(untilMs) && Number.isFinite(ms) && ms > untilMs) continue;
     if (Number.isFinite(ms)) { if (ms < primoMs) primoMs = ms; if (ms > ultimoMs) ultimoMs = ms; }
     const fornitore = attesaDichiarata(e);
     if (fornitore) {
@@ -754,22 +752,13 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
         const info = { nome, cosa: rigaPulita(typeof input.description === 'string' && input.description.trim() ? input.description : comando, RIGA_COSA_MAX), firma, etichetta: etichettaChiamata(input), aspetta: aspettaNelComando(input.command), msg: id };
         perMessaggio.chiamata(id, ms, { aspetta: info.aspetta > 0 });
         const ordine = rep.tools.total;
-        const conta = (n) => { rep.tools.byName[n] = (rep.tools.byName[n] || 0) + 1; };
-        const contaRete = (programma) => {
-          conta(STRUMENTO_RETE);
-          const per = reteDi(rep);
-          per[programma] = (per[programma] || 0) + 1;
-        };
-        // Monitor lancia un comando come la shell, o apre un indirizzo da sé (#2337.1).
         if ((b.name === 'Bash' || b.name === 'PowerShell' || b.name === 'Monitor') && typeof input.command === 'string') {
           comandi.push(input.command);
           ultimaShell = ordine;
-          // Il server ritira la fiducia del manutentore a ogni strumento fuori dall'elenco pulito (#2337): la rete della shell conta a parte.
-          const programma = programmaDiRete(input.command, { powershell: b.name === 'PowerShell' });
-          if (programma) contaRete(programma);
-          if (leggeIRamiDeiWorker(input.command)) conta(STRUMENTO_RAMI);
         }
-        if (b.name === 'Monitor' && input.ws && typeof input.ws === 'object' && input.ws.url) contaRete('Monitor');
+        // Il server ritira la fiducia del manutentore a ogni strumento fuori dall'elenco pulito (#2337): questi contano a parte.
+        info.vietati = vietatiNellaChiamata(b.name, input);
+        contaVietati(info.vietati, 1);
         const file = percorsoNorma(typeof input.file_path === 'string' ? input.file_path : input.notebook_path).join('/');
         if (file && (b.name === 'Read' || STRUMENTI_SCRITTURA.includes(b.name))) {
           Object.assign(info, { file, ordine });
@@ -802,6 +791,10 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
         if (b.is_error === true && /timed out/i.test(testoDi(b.content).split('\n')[0])) rep.tools.timeouts += 1;
         if (b.is_error === true) rep.tools.errors += 1;
         const chiamata = chiamate.get(b.tool_use_id) || { nome: '_', cosa: '', firma: '' };
+        if (chiamata.vietati && chiamata.vietati.length && rifiutataDaUnGancio(chiamata.nome, testoDi(b.content), b.is_error)) {
+          contaVietati(chiamata.vietati, -1);
+          chiamata.vietati = [];
+        }
         if (b.is_error === true) {
           const voce = { strumento: chiamata.nome, ...(chiamata.cosa ? { cosa: chiamata.cosa } : {}), errore: rigaErrore(b.content), dopo: '' };
           rep.falliti.push(voce);
@@ -1111,12 +1104,27 @@ export function sommaSottoAgente(rep, sub) {
 }
 
 /**
+ * Le parole di un comando di shell, virgolette tolte: si leggono le parole, non la grafia. Il testo di un heredoc
+ * non è del comando: una risposta che scrive «--biglietto» non diventa quella di un worker. PURA.
+ */
+function paroleDi(comando) {
+  const trovate = [...String(comando || '').matchAll(/"([^"]*)"|'([^']*)'|([^\s"']+)/g)];
+  const heredoc = trovate.findIndex((m) => m[3] !== undefined && m[3].startsWith('<<'));
+  return (heredoc >= 0 ? trovate.slice(0, heredoc) : trovate).map((m) => m[1] ?? m[2] ?? m[3]);
+}
+
+/** Il sottocomando del canale chiamato da `parole`, o ''. */
+function sottocomandoCanale(parole) {
+  const i = parole.findIndex((p) => /(^|[\\/])routine-channel\.mjs$/.test(p));
+  return i >= 0 ? String(parole[i + 1] || '') : '';
+}
+
+/**
  * Il comando chiama il rilascio del canale, comunque sia scritto: in cloud il preflight lo consegna col percorso
- * intero fra virgolette, e c'è chi mette davanti una variabile o un `cd`. Si leggono le parole, non la grafia. PURA.
+ * intero fra virgolette, e c'è chi mette davanti una variabile o un `cd`. PURA.
  */
 export function eRilascio(comando) {
-  const parole = [...String(comando || '').matchAll(/"([^"]*)"|'([^']*)'|([^\s"']+)/g)].map((m) => m[1] ?? m[2] ?? m[3]);
-  return parole.some((p, i) => /(^|[\\/])routine-channel\.mjs$/.test(p) && parole[i + 1] === 'release');
+  return sottocomandoCanale(paroleDi(comando)) === 'release';
 }
 
 /**
@@ -1140,80 +1148,137 @@ export function testaNotifica(e) {
 }
 
 /**
- * Le righe del thread principale che toccano al biglietto in corso: i turni
- * dell'orchestratore dopo la fine del worker di prima (o dopo un suo rilascio
- * di un biglietto morto, già contato lì) fino a adesso, cioè fino al rilascio
- * del worker che sta lavorando. Un worker lanciato in sottofondo (il default di
- * Claude Code) riceve subito «Async agent launched»: la sua fine è la notifica
- * col suo tool-use-id, non quel risultato. PURA.
+ * Che rapporto consegna un comando: 'rilascio' (il rilascio di un biglietto), 'veglia' (chi guida il giro aspetta il
+ * worker: se è morto la veglia rilascia per lui, col rapporto), 'chiusura' (la risposta dell'orchestratore alla
+ * domanda di fine sessione, con la parola d'ordine: quella col biglietto è di un worker e non ne porta; o il solo
+ * rapporto di un'accensione fermata dal controllo iniziale), o ''. Un rilascio con `--senza-rapporto` non ne porta. PURA.
  */
-export function finestraOrchestratore(linee) {
+export function consegnaRapporto(comando) {
+  const parole = paroleDi(comando);
+  const sotto = sottocomandoCanale(parole);
+  if (sotto === 'veglia') return 'veglia';
+  if (sotto === 'release') return parole.includes('--senza-rapporto') ? '' : 'rilascio';
+  if (sotto === 'chiusura') return 'chiusura';
+  if (sotto === 'risposta') return parole.some((p) => p === '--biglietto' || p.startsWith('--biglietto=')) ? '' : 'chiusura';
+  return '';
+}
+
+const CONFERMA = { rilascio: /OK: biglietto rilasciato/, veglia: /^(?:Worker|Compito) .*: biglietto rilasciato/m, chiusura: /OK: (?:risposta registrata|rapporto di chiusura registrato)/ };
+// Le righe con cui il canale dice che non ha consegnato, e un codice d'uscita diverso da zero stampato da chi chiama.
+const NON_CONSEGNATO = /rilascio non riuscito|LAVORO VIVO|NON è arrivato su origin|Non ho rilasciato niente|non ho mandato niente|risposta non arrivata|rapporto non arrivato|RIFIUTATO|NESSUN BIGLIETTO|Argomento non capito|Opzione non capita|^Uso:|\bexit(?:\s+code)?\s*[=:]?\s*[1-9]\d*\b/im;
+
+/**
+ * L'uscita di una consegna dice che il rapporto è arrivato al server. Un fallimento si vede (la riga del canale, il
+ * codice d'uscita, una ritentata partita senza rapporto); un esito che non si vede (uscita in un file, filtrata,
+ * comando in sottofondo) vale arrivato, come quasi sempre è: se no quei turni finirebbero in due rapporti (#1170.1).
+ * La veglia invece conta solo se lo dice: quasi sempre il worker lavora ancora e non ha rilasciato niente.
+ * `errore`: il risultato dello strumento segnato come errore. PURA.
+ */
+export function rapportoArrivato(tipo, testo, { errore = false } = {}) {
+  const t = String(testo || '');
+  if (!CONFERMA[tipo] || /SENZA rapporto/.test(t)) return false;
+  if (CONFERMA[tipo].test(t)) return true;
+  if (tipo === 'veglia' || errore || NON_CONSEGNATO.test(t)) return false;
+  return !Object.entries(CONFERMA).some(([altro, re]) => altro !== tipo && re.test(t));
+}
+
+/**
+ * Le consegne di un rapporto in un transcript, riga per riga: `arrivate` sono i momenti (ms della riga che le
+ * chiama) di quelle che il server ha preso; `ultima[tipo]` è l'ultima chiamata di quel tipo, arrivata o in corso.
+ * Il JSON si apre solo per le righe che possono contare: i transcript dei worker pesano decine di MB.
+ */
+function raccoltaConsegne() {
+  const attese = new Map();
+  const arrivate = [];
+  const ultima = { rilascio: NaN, chiusura: NaN };
+  return {
+    arrivate,
+    ultima,
+    leggi(linea) {
+      const l = String(linea || '');
+      if (!l.includes('routine-channel') && !(attese.size && [...attese.keys()].some((id) => l.includes(id)))) return;
+      let e;
+      try { e = JSON.parse(l); } catch (_) { return; }
+      const msg = e && e.message && typeof e.message === 'object' ? e.message : null;
+      const blocchi = msg && Array.isArray(msg.content) ? msg.content : [];
+      const ms = Date.parse(e && e.timestamp);
+      if (e.type === 'assistant' && Number.isFinite(ms)) {
+        for (const b of blocchi) {
+          if (!b || b.type !== 'tool_use' || !b.input) continue;
+          const tipo = consegnaRapporto(b.input.command);
+          if (!tipo) continue;
+          if (b.id) attese.set(String(b.id), { tipo, ms });
+          const chiave = tipo === 'veglia' ? 'rilascio' : tipo;
+          if (!(ultima[chiave] >= ms)) ultima[chiave] = ms;
+        }
+      } else if (e.type === 'user') {
+        for (const b of blocchi) {
+          const a = b && b.type === 'tool_result' ? attese.get(String(b.tool_use_id || '')) : null;
+          if (!a) continue;
+          attese.delete(String(b.tool_use_id));
+          if (rapportoArrivato(a.tipo, testoDi(b.content), { errore: b.is_error === true })) arrivate.push(a.ms);
+        }
+      }
+    },
+  };
+}
+
+async function consegneDelFile(file) {
+  const r = raccoltaConsegne();
+  for await (const l of righeDelFile(file)) r.leggi(l);
+  return r;
+}
+
+/**
+ * La finestra dell'orchestratore per il rapporto che si sta consegnando: le righe del thread principale dopo
+ * l'ultimo rapporto ARRIVATO al server (rilascio di un worker o dell'orchestratore, risposta di chiusura) e fino
+ * a `fine`, il momento di questa consegna. Il confine è dove il rapporto di prima ha smesso di contare, non la
+ * fine del worker: una notifica provvisoria, una consegna arrivata prima della notifica o un lancio fallito e
+ * riprovato spostavano la fine e lasciavano fuori da ogni rapporto i turni lì in mezzo (#1170).
+ * `confini`: i momenti delle consegne arrivate negli ALTRI transcript della sessione (i worker); quelle del thread
+ * principale si leggono qui. PURA.
+ */
+export function finestraOrchestratore(linee, { confini = [], fine = Infinity } = {}) {
   const voci = [];
+  const consegne = raccoltaConsegne();
   for (const l of linee) {
     let e;
     try { e = JSON.parse(l); } catch (_) { continue; }
+    consegne.leggi(l);
     const ms = e && e.timestamp ? Date.parse(e.timestamp) : NaN;
     voci.push({ l, e: e || {}, ms });
   }
-  const chiamate = new Map();
-  const rilasci = [];
+  let limite = Number.isFinite(fine) ? fine : Infinity;
+  const passati = [...(Array.isArray(confini) ? confini : []), ...consegne.arrivate].filter((t) => Number.isFinite(t) && t < limite);
+  let inizio = passati.length ? Math.max(...passati) : -Infinity;
+  // Un turno sta su più righe con la stessa usage: un confine che ne taglia uno va dopo la sua ultima riga (il
+  // turno resta tutto nella finestra di prima), o le righe scritte dopo lo farebbero contare due volte.
+  const messaggi = new Map();
   const turni = [];
   for (const { e, ms } of voci) {
-    const msg = e.message && typeof e.message === 'object' ? e.message : null;
+    const msg = e.type === 'assistant' && e.message && typeof e.message === 'object' ? e.message : null;
     if (!msg || !Number.isFinite(ms)) continue;
-    const blocchi = Array.isArray(msg.content) ? msg.content : [];
-    if (e.type === 'assistant') {
-      // Una richiesta fallita («<synthetic>», usage a zero) non ha toccato la cache: non accorcia l'attesa.
-      if (msg.usage && !rigaSintetica(msg)) turni.push({ ms, u: msg.usage, model: msg.model });
-      for (const b of blocchi) {
-        if (!b || b.type !== 'tool_use') continue;
-        if (b.name === 'Agent' || b.name === 'Task') chiamate.set(b.id, { inizio: ms, fine: NaN });
-        if (b.input && eRilascio(b.input.command)) rilasci.push(ms);
-      }
-    } else if (e.type === 'user') {
-      for (const b of blocchi) {
-        if (!b || b.type !== 'tool_result' || !chiamate.has(b.tool_use_id)) continue;
-        const testo = testoDi(b.content);
-        const c = chiamate.get(b.tool_use_id);
-        if (/^\s*Async agent launched/i.test(testo)) { c.sottofondo = true; c.agentId = (testo.match(/agentId:\s*([\w-]+)/) || [])[1] || ''; continue; }
-        c.fine = ms;
-      }
-    }
-  }
-  // Un worker in sottofondo finisce solo con la prima notifica dopo il lancio che lo NOMINA (tool-use-id della
-  // chiamata o task-id = agentId del lancio): un Monitor, un comando, un artefatto o un testo che ne parla non lo chiudono.
-  const aperta = (c, ms) => c.inizio <= ms && !(c.fine <= ms);
-  for (const { e, ms } of voci) {
-    const testa = Number.isFinite(ms) ? testaNotifica(e) : '';
-    if (!testa) continue;
-    const ids = [...testa.matchAll(/<tool-use-id>([^<]+)<\/tool-use-id>/g)].map((m) => m[1].trim());
-    const task = [...testa.matchAll(/<task-id>([^<]+)<\/task-id>/g)].map((m) => m[1].trim());
-    for (const [id, c] of chiamate) {
-      if (aperta(c, ms) && (ids.includes(id) || (c.agentId && task.includes(c.agentId)))) c.fine = ms;
-    }
-  }
-  // La finestra arriva fino a adesso: in primo piano dopo la chiamata aperta
-  // non c'è niente, in sottofondo i turni d'attesa dopo il lancio sono suoi.
-  const confini = [...[...chiamate.values()].map((c) => c.fine), ...rilasci].filter((t) => Number.isFinite(t));
-  let inizio = confini.length ? Math.max(...confini) : -Infinity;
-  // Un turno sta su più righe con la stessa usage: il confine che ne taglia uno va dopo la sua ultima riga,
-  // o le righe scritte dopo (un'altra chiamata nello stesso turno del rilascio) lo farebbero contare due volte.
-  const messaggi = new Map();
-  for (const { e, ms } of voci) {
-    const id = e.type === 'assistant' && e.message && typeof e.message.id === 'string' ? e.message.id : '';
-    if (!id || !Number.isFinite(ms)) continue;
+    // Una richiesta fallita («<synthetic>», usage a zero) non ha toccato la cache: non accorcia l'attesa.
+    if (msg.usage && !rigaSintetica(msg)) turni.push({ ms, u: msg.usage, model: msg.model });
+    const id = typeof msg.id === 'string' ? msg.id : '';
+    if (!id) continue;
     const m = messaggi.get(id) || { primo: ms, ultimo: ms };
     messaggi.set(id, { primo: Math.min(m.primo, ms), ultimo: Math.max(m.ultimo, ms) });
   }
-  for (const { primo, ultimo } of messaggi.values()) if (primo <= inizio && ultimo > inizio) inizio = ultimo;
+  for (const { primo, ultimo } of messaggi.values()) {
+    if (primo <= inizio && ultimo > inizio) inizio = ultimo;
+    if (primo <= limite && ultimo > limite) limite = ultimo;
+  }
+  const dentro = (t) => t > inizio && t <= limite;
   const prima = turni.filter((t) => t.ms <= inizio).reduce((m, t) => (!m || t.ms >= m.ms ? t : m), null);
-  const dentro = turni.filter((t) => t.ms > inizio).map((t) => t.ms);
+  const suoi = turni.map((t) => t.ms).filter(dentro);
   return {
     inizioMs: inizio,
-    righe: voci.filter((v) => Number.isFinite(v.ms) && v.ms > inizio).map((v) => v.l),
+    fineMs: limite,
+    righe: voci.filter((v) => Number.isFinite(v.ms) && dentro(v.ms)).map((v) => v.l),
     // Quanto è rimasto fermo il thread principale prima del primo turno: oltre
     // un'ora la sua cache (a un'ora) è scaduta e il turno riscrive tutto.
-    attesaPrimaS: prima && dentro.length ? Math.round((Math.min(...dentro) - prima.ms) / 1000) : 0,
+    attesaPrimaS: prima && suoi.length ? Math.round((Math.min(...suoi) - prima.ms) / 1000) : 0,
     // Il contesto del turno prima della finestra, 0 se comincia con la sessione: se il suo primo turno lo riscrive
     // dopo l'attesa, conta come riscaldata.
     contestoPrima: prima ? contestoDi(valutaUso(prima.u, prima.model)) : 0,
@@ -1226,17 +1291,48 @@ async function lineeDi(file) {
   return linee;
 }
 
-async function rapportoOrchestratore(principale, note = []) {
+/** Il transcript principale di una sessione, anche partendo da quello di un suo sotto-agente. PURA. */
+function principaleDi(file) {
+  return eSottoAgente(file) ? `${dirname(dirname(file))}.jsonl` : file;
+}
+
+/**
+ * La finestra dell'orchestratore per la consegna in corso: `corrente` è il transcript che la sta facendo (il
+ * worker, o il thread principale stesso) e `tipo` la consegna ('rilascio' | 'chiusura'). I confini arrivano da
+ * tutti i transcript della sessione. → { linee, finestra } o null senza thread principale.
+ */
+async function finestraPerConsegna(principale, { corrente = '', tipo = 'rilascio' } = {}) {
   if (!existsSync(principale)) return null;
-  const { righe, attesaPrimaS, contestoPrima } = finestraOrchestratore(await lineeDi(principale));
+  const linee = await lineeDi(principale);
+  const confini = [];
+  let fine = NaN;
+  for (const f of transcriptSottoAgenti(principale)) {
+    const c = await consegneDelFile(f);
+    confini.push(...c.arrivate);
+    if (corrente && resolve(f) === resolve(corrente)) fine = c.ultima[tipo];
+  }
+  if (corrente && resolve(corrente) === resolve(principale)) {
+    const c = raccoltaConsegne();
+    for (const l of linee) c.leggi(l);
+    fine = c.ultima[tipo];
+  }
+  return { linee, finestra: finestraOrchestratore(linee, { confini, fine: Number.isFinite(fine) ? fine : Infinity }) };
+}
+
+/**
+ * I numeri dei turni dell'orchestratore nella finestra, con le note della sua lettura: una tariffa di ripiego, e la
+ * sua spesa per modello, che nel rapporto del worker diventa «orchestratore: spesa per modello: …» (#2123).
+ */
+async function rapportoOrchestratore(principale, opzioni) {
+  const f = await finestraPerConsegna(principale, opzioni);
+  if (!f) return null;
+  const { righe, attesaPrimaS, contestoPrima } = f.finestra;
   const r = await analizzaRighe(righe, { role: 'orchestrator', contestoPrima });
-  // Le sue note (una tariffa di ripiego) vanno nel rapporto: il suo costo è stimato quanto quello del worker.
-  // La sua spesa per modello viaggia così, «orchestratore: spesa per modello: …» (#2123).
   const modelli = notaModelli(perModelloDi(r));
-  for (const n of [...r.notes, ...(modelli ? [modelli] : [])]) if (!note.includes(`orchestratore: ${n}`)) note.push(`orchestratore: ${n}`);
   return {
     costUsd: r.costUsd, turns: r.turns, coldTurns: r.coldTurns, rewarmTurns: r.rewarmTurns, rewarmTokens: r.rewarmTokens,
     maxContextTokens: r.maxContextTokens, attesaPrimaS, tokens: r.tokens, oltreSoglia: r.oltreSoglia, startedAt: r.startedAt, endedAt: r.endedAt,
+    notes: [...r.notes, ...(modelli ? [modelli] : [])],
   };
 }
 
@@ -1258,31 +1354,8 @@ export async function nascitaBiglietto(principale, ticket) {
   return '';
 }
 
-/** Il confine della finestra dell'orchestratore prima di `since`: { since: ISO, o '' = dall'inizio; contestoPrima }. */
-async function inizioFinestraPrima(principale, since) {
-  const sinceMs = Date.parse(String(since));
-  if (!Number.isFinite(sinceMs)) {
-    // Senza un momento del biglietto: dall'ultimo confine prima di questo rilascio, mai dall'inizio, che è già
-    // nei rapporti di prima. Il rilascio in corso è anche lui nel transcript, ed è un confine: si guarda prima.
-    const linee = await lineeDi(principale);
-    let ultimo = linee.length;
-    for (let i = linee.length - 1; i >= 0; i -= 1) {
-      let e;
-      try { e = JSON.parse(linee[i]); } catch (_) { continue; }
-      const blocchi = e && e.type === 'assistant' && e.message && Array.isArray(e.message.content) ? e.message.content : [];
-      if (blocchi.some((b) => b && b.type === 'tool_use' && b.input && eRilascio(b.input.command))) { ultimo = i; break; }
-    }
-    const { inizioMs, contestoPrima } = finestraOrchestratore(linee.slice(0, ultimo));
-    return { since: Number.isFinite(inizioMs) ? new Date(inizioMs + 1).toISOString() : '', contestoPrima, senzaBiglietto: true };
-  }
-  const prima = (await lineeDi(principale)).filter((l) => {
-    let ms = NaN;
-    try { ms = Date.parse(JSON.parse(l).timestamp); } catch (_) { /* riga illeggibile: la scarta finestraOrchestratore */ }
-    return !Number.isFinite(ms) || ms < sinceMs;
-  });
-  const { inizioMs, contestoPrima } = finestraOrchestratore(prima);
-  return { since: Number.isFinite(inizioMs) ? new Date(inizioMs + 1).toISOString() : '', contestoPrima };
-}
+const isoDopo = (ms) => (Number.isFinite(ms) ? new Date(ms + 1).toISOString() : '');
+const isoA = (ms) => (Number.isFinite(ms) ? new Date(ms).toISOString() : '');
 
 /**
  * Il rapporto di questa sessione, sotto-agenti compresi. Non lancia mai per
@@ -1299,17 +1372,19 @@ export async function generaRapporto({ transcript = '', role = '', ticket = '', 
   try {
     const finestre = [];
     const sottoAgente = eSottoAgente(trovato.file);
-    // L'orchestratore che rilascia per un worker morto: i suoi turni fra la fine del worker di prima e il
-    // biglietto (il primo riscrive la cache) non li porta nessun altro rapporto.
-    // I sotto-agenti restano dal biglietto: quelli di prima sono di altri biglietti. Il biglietto è quello
-    // rilasciato, nato nel transcript: il marcatore può essere del worker di prima, già contato (giro 5).
+    // L'orchestratore che rilascia per un worker morto: il rapporto è suo, coi turni dall'ultimo rapporto
+    // arrivato (il primo riscrive la cache), che nessun altro porta. I sotto-agenti restano dal biglietto:
+    // quelli di prima sono di altri biglietti. Il biglietto è quello rilasciato, nato nel transcript: il
+    // marcatore può essere del worker di prima, già contato (giro 5).
     const perMorto = !sottoAgente && role === 'orchestrator';
     const sinceBiglietto = perMorto ? ((await nascitaBiglietto(trovato.file, ticket)) || since) : since;
-    const finestra = perMorto ? await inizioFinestraPrima(trovato.file, sinceBiglietto) : { since, contestoPrima: 0 };
-    const sinceFigli = perMorto ? (sinceBiglietto || finestra.since) : since;
-    const rep = await analizzaRighe(righeDelFile(trovato.file), { role, ticket, since: finestra.since, contestoPrima: finestra.contestoPrima, finestreAgent: finestre });
+    const finestra = perMorto ? (await finestraPerConsegna(trovato.file, { corrente: trovato.file, tipo: 'rilascio' })).finestra : null;
+    const rep = await analizzaRighe(righeDelFile(trovato.file), finestra
+      ? { role, ticket, since: isoDopo(finestra.inizioMs), until: isoA(finestra.fineMs), contestoPrima: finestra.contestoPrima }
+      : { role, ticket, since, finestreAgent: finestre });
+    const sinceFigli = perMorto ? (sinceBiglietto || isoDopo(finestra.inizioMs)) : since;
     if (!rep.turns) rep.notes.push(`nessun turno nel transcript ${trovato.file}`);
-    if (finestra.senzaBiglietto) rep.notes.push('momento del biglietto non trovato: contato dalla fine dell\'ultimo worker');
+    if (perMorto && !sinceBiglietto) rep.notes.push('momento del biglietto non trovato: sotto-agenti contati dall\'ultimo rapporto arrivato');
     if (sottoAgente) rep.notes.push(`sotto-agente della sessione ${basename(dirname(dirname(trovato.file)))}`);
     // Modello e sforzo dei turni del worker contro la decisione del server, prima di sommare i figli, che hanno i loro (#2553).
     if (sottoAgente) {
@@ -1329,7 +1404,13 @@ export async function generaRapporto({ transcript = '', role = '', ticket = '', 
     }
     if (sottoAgente) {
       try {
-        rep.orchestrator = await rapportoOrchestratore(`${dirname(dirname(trovato.file))}.jsonl`, rep.notes);
+        const o = await rapportoOrchestratore(principaleDi(trovato.file), { corrente: trovato.file, tipo: 'rilascio' });
+        if (o) {
+          const { notes: noteOrch, ...numeri } = o;
+          rep.orchestrator = numeri;
+          // Il suo costo è stimato quanto quello del worker: una tariffa di ripiego va detta.
+          for (const n of noteOrch) if (!rep.notes.includes(`orchestratore: ${n}`)) rep.notes.push(`orchestratore: ${n}`);
+        }
       } catch (e) {
         rep.notes.push(`thread principale illeggibile: ${String((e && e.message) || e)}`);
       }
@@ -1340,6 +1421,32 @@ export async function generaRapporto({ transcript = '', role = '', ticket = '', 
     rep.notes.push(`transcript illeggibile (${trovato.file}): ${String((e && e.message) || e)}`);
     return rep;
   }
+}
+
+/**
+ * Il rapporto della chiusura dell'orchestratore: i suoi turni dopo l'ultimo rapporto arrivato (la cache
+ * riscritta dopo l'ultimo worker, il biglietto che risponde «niente da fare», la domanda e la risposta di fine
+ * sessione) o, in un'accensione senza worker, tutta la sessione. Nessun rilascio li porta: viaggia con la sua
+ * risposta alla domanda di fine sessione, o da solo se l'accensione si è fermata al controllo iniziale. Non lancia mai.
+ */
+export async function rapportoChiusura({ transcript = '', cwd = process.cwd(), env = process.env, configDir = '' } = {}) {
+  const base = { v: 3, listino: LISTINO, role: 'orchestrator', closing: true, sessionId: '', notes: [] };
+  const trovato = trovaTranscript({ explicit: transcript, env, cwd, configDir });
+  if (!trovato.file) return { ...base, notes: [trovato.note || 'transcript non trovato'] };
+  const principale = principaleDi(trovato.file);
+  try {
+    const o = await rapportoOrchestratore(principale, { corrente: principale, tipo: 'chiusura' });
+    if (!o) return { ...base, notes: [`thread principale assente: ${principale}`] };
+    return { ...base, sessionId: basename(principale, '.jsonl'), ...o };
+  } catch (e) {
+    return { ...base, notes: [`thread principale illeggibile: ${String((e && e.message) || e)}`] };
+  }
+}
+
+/** La riga per chi guarda lo schermo, alla risposta di chiusura. PURA. */
+export function riassuntoChiusura(rep) {
+  if (!rep || rep.turns === undefined) return `chiusura dell'orchestratore: nessun rapporto${rep && rep.notes && rep.notes.length ? ` (${rep.notes.join(' | ')})` : ''}`;
+  return `chiusura dell'orchestratore: $${Number(rep.costUsd || 0).toFixed(4)} (${rep.turns} turni, contesto ${rep.maxContextTokens}, ${rep.rewarmTurns} da riscaldare, fermo ${rep.attesaPrimaS}s)${rep.notes.length ? ` — note: ${rep.notes.join(' | ')}` : ''}`;
 }
 
 /** «claude-haiku-5-5 3, …», o '' se nessuna richiesta ha passato la soglia. PURA. */

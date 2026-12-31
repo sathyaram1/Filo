@@ -781,6 +781,10 @@
   const pip =
     `<rect x="3" y="5" width="18" height="14" rx="2"/>` +
     `<rect x="12" y="12" width="6" height="4.5" rx="1"/>`;
+  // Il lettore video di Filo: lo stesso schermo, col triangolo dentro.
+  const lettore =
+    `<rect x="3" y="5" width="18" height="14" rx="2"/>` +
+    `<path d="M10 9v6l5-3z"/>`;
 
   // PREVISTE: copia (due fogli sovrapposti).
   const copy =
@@ -798,6 +802,18 @@
     `<path d="M20 6H8a4 4 0 0 0-4 4v1"/>` +
     `<path d="M7 21l-3-3 3-3"/>` +
     `<path d="M4 18h12a4 4 0 0 0 4-4v-1"/>`;
+
+  // Specchia: la stessa sagoma di qua e di là da un asse.
+  const specchia =
+    `<path d="M9 6.5v11H3z"/>` +
+    `<path d="M15 6.5v11h6z"/>` +
+    `<path d="M12 3.5v2.5M12 10.75v2.5M12 18v2.5"/>`;
+
+  // Ruota: il riquadro in piedi e la freccia che lo gira di un quarto.
+  const ruota =
+    `<rect x="3.5" y="9" width="9" height="11.5" rx="1.5"/>` +
+    `<path d="M11 4.5h2.5a6 6 0 0 1 6 6V14"/>` +
+    `<path d="M16.3 11.2l3.2 3.2 2.5-3.2"/>`;
 
   // --- Aiuto (punto di domanda in un fumetto): la conversazione con Filo sulla pagina. Copia in ICON_PATHS.help
   //     (src/main/popup-menu.js), lo stesso disegno della voce «Aiuto» sulla scheda.
@@ -1012,6 +1028,14 @@
   const replace =
     `<path d="M4.5 8.5h13"/><path d="M14.5 5.5l3 3-3 3"/>` +
     `<path d="M19.5 15.5h-13"/><path d="M9.5 12.5l-3 3 3 3"/>`;
+  // Scatola aperta da cui esce una cosa: prendere i file da un archivio.
+  const extract =
+    `<path d="M5 12v6.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V12"/>` +
+    `<path d="M5 12L2.5 8.5"/><path d="M19 12l2.5-3.5"/>` +
+    `<path d="M12 16V4"/><path d="M8.5 7.5L12 4l3.5 3.5"/>`;
+  const sort =
+    `<path d="M4 6.5h9"/><path d="M4 12h7"/><path d="M4 17.5h4.5"/>` +
+    `<path d="M17 5v14"/><path d="M13.8 15.8L17 19l3.2-3.2"/>`;
   const undoCorrection =
     `<path d="M4 9h10a4.5 4.5 0 0 1 0 9h-3"/>` +
     `<path d="M7.5 5.5L4 9l3.5 3.5"/>` +
@@ -1054,7 +1078,7 @@
       openForLater, qrCode, feedback, credits, redteam, decks, scacchissimi, note, folder, alarmShift, posponi5, posponi10, calendar, archive,
       esci, terminal, boxOff, megaphone, globePinned, batteryPlugged, ethernet, windowFrame, desktopIcons, brush, mailOpen,
       readPage, typeText, testoGrezzo, fileNew, attach, memory, bold, italic, link, question, help, tabs, list, sparkles, warning,
-      blocked, rename, quote, sliders, power, remove, cookie, gift, run, cancel, reopen, resume, discuss, ticket, closeAll, filter, fillField, firma, stampa,
+      blocked, rename, quote, sliders, power, remove, cookie, gift, run, cancel, reopen, resume, discuss, ticket, closeAll, filter, fillField, firma, stampa, sort,
       // L'editor usa l'SVG degli appunti: l'editor È anche il posto degli appunti.
       // Copia dei path in `ICON_PATHS` (src/main/popup-menu.js): cambiando un'icona, aggiorna là.
       editor: note,
@@ -1066,6 +1090,7 @@
     install: [install, corso('scende', '. p p .')],
     redownload: [redownload, corso('scende', 'p p . .')],
     export: [exportIcon, corso('sale', 'p p .')],
+    extract: [extract, corso('sale', '. . . p p')],
     retry: [retry, corso('giraInv', 'p p . .')],
     mic: [mic, corso('pulsa', 'p . . .')],
     transcribe: [transcribe, corso('barre', 'p1 p2 p3 r1 r2 r3')],
@@ -1150,6 +1175,8 @@
     move: [move, clic('espande', '*')],
     options: [options, clic('sesto', '*')],
     repeat: [repeat, clic('striscia', '')],
+    specchia: [specchia, clic('opposti', 'p1 p2 .')],
+    ruota: [ruota, clic('sesto', 'p . .')],
     timer: [timer, clic('lancetteTimer', '. p . . .')],
     history: [history, clic('lancetteInv', '. . p')],
     pencil: [pencil, clic('scrittura', '*')],
@@ -1165,6 +1192,7 @@
     checkAll: [checkAll, clic('traccia2', 'p1 p2')],
     checklist: [checklist, clic('traccia3', 'p1 . p2 . p3 .')],
     pip: [pip, clic('fuori', '. p')],
+    lettore: [lettore, clic('fuori', '. p')],
     apps: [apps, clic('griglia', 'd0 d1 d2 d1 d2 d3 d2 d3 d4')],
     puntini: [puntini, clic('punti', 'd0 d1 d2')],
     zoomPagina: [zoomPagina, clic('piu', '. . p p')],

@@ -26,7 +26,7 @@ function scritture() {
     if (!verbi.some((v) => ['create', 'update', 'write'].includes(v))) continue;
     out.push({ verbi, cond: m[2].replace(/\s+/g, ' ').trim() });
   }
-  assert.ok(out.length >= 4, 'firestore.rules: rami di scrittura del feedback non riconosciuti');
+  assert.ok(out.length >= 3, 'firestore.rules: rami di scrittura del feedback non riconosciuti');
   return out;
 }
 
@@ -51,6 +51,16 @@ test('ogni altro ramo di scrittura ha la sua hasOnly, e nessuna ammette la fiduc
     for (const campo of VIETATI.concat(['bigliettoLocale'])) {
       assert.ok(!l.flat().includes(campo), `un ramo ammette ${campo}: ${s.cond.slice(0, 120)}`);
     }
+  }
+});
+
+test('#3790: il segno di sicurezza lo scrive solo l\'admin, e solo come sì o no', () => {
+  const booleano = "request.resource.data.get('sicurezza', false) is bool";
+  for (const s of scritture()) {
+    const admin = /^isAdmin\(\)/.test(s.cond);
+    if (admin) assert.ok(s.cond.includes(booleano), `un ramo admin accetta un segno che non è un sì o no: ${s.verbi}`);
+    if (admin && s.verbi.includes('create')) continue;
+    assert.equal(liste(s.cond).flat().includes('sicurezza'), admin, `segno di sicurezza, ramo sbagliato: ${s.cond.slice(0, 120)}`);
   }
 });
 

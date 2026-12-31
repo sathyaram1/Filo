@@ -69,6 +69,44 @@ export function chiamaLaRete(comando, opzioni) {
   return programmaDiRete(comando, opzioni) !== '';
 }
 
+// ─── Le chiamate vietate al manutentore ─────────────────────────────────────
+
+// I nomi con cui il rapporto le conta in `tools.byName`, dove il server le legge (#2337).
+export const STRUMENTO_RETE = 'Bash_rete';
+export const STRUMENTO_RAMI = 'Bash_rami';
+
+// Le letture a mano dei rami dei worker (commit, file, differenze): elencarli (branch, ls-remote, fetch) non legge (#2337.5).
+const RE_LETTURA_RAMO = /\bgit\b(?:\s+-[Cc]\s+\S+|\s+--?[\w-]+(?:=\S+)?)*\s+(?:show|log|diff|cat-file|grep|blame|archive|checkout|switch|restore|merge|cherry-pick|rebase|worktree|format-patch|whatchanged|ls-tree|shortlog|range-diff)\b[^;&|\n]*\bworker\//i;
+
+/** Il comando legge il contenuto di un ramo di un worker? PURA. */
+export function leggeIRamiDeiWorker(comando) {
+  return RE_LETTURA_RAMO.test(String(comando || ''));
+}
+
+/**
+ * Cosa ha di vietato una chiamata: `[{ conto, programma? }]`, vuoto se niente. È il criterio unico del rapporto, che
+ * conta dopo, e del gancio, che rifiuta prima (#4007). Monitor lancia un comando o apre un indirizzo da sé. PURA.
+ */
+export function vietatiNellaChiamata(nome, input) {
+  const i = input && typeof input === 'object' ? input : {};
+  const out = [];
+  if (['Bash', 'PowerShell', 'Monitor'].includes(nome) && typeof i.command === 'string') {
+    const programma = programmaDiRete(i.command, { powershell: nome === 'PowerShell' });
+    if (programma) out.push({ conto: STRUMENTO_RETE, programma });
+    if (leggeIRamiDeiWorker(i.command)) out.push({ conto: STRUMENTO_RAMI });
+  }
+  if (nome === 'Monitor' && i.ws && typeof i.ws === 'object' && i.ws.url) out.push({ conto: STRUMENTO_RETE, programma: 'Monitor' });
+  return out;
+}
+
+/**
+ * Il risultato di una chiamata che un gancio ha rifiutato: non è mai partita, quindi non si conta (#4007). Lo scrive
+ * Claude Code; l'uscita di un comando fallito comincia sempre con «Exit code» e non può imitarlo. PURA.
+ */
+export function rifiutataDaUnGancio(nome, testo, inErrore) {
+  return inErrore === true && String(testo || '').startsWith(`PreToolUse:${nome} hook error: `);
+}
+
 // ─── Il conto per programma ─────────────────────────────────────────────────
 export const NOTA_RETE = 'rete della shell';
 

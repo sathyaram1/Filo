@@ -8,6 +8,8 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { IMMAGINE_IN_LINEA: IN_LINEA } = require('./services/storiaAiuto');
 require('../shared/tipiImmagine.js');
+require('../shared/lettoreAudio.js');
+require('../shared/lettoreVideo.js');
 
 const CASA = /^filo:\/\/(newtab|dashboard)\b/i;
 
@@ -92,20 +94,48 @@ function inArrivo(voci, { casa }) {
 
 let lotti = 0;
 
-// Dalla fila delle schede o dalla barra laterale. File senza neanche un'immagine: l'utente li vuole aperti (#3494), con le
-// regole di «Apri con». Torna se qualcosa è arrivato.
-async function consegna(win, voci) {
-  const fogli = await soloFogli(voci);
+// Un video lasciato sulla fila, sulla barra o sulla home a riposo si apre nel suo lettore (#3491), uno per scheda.
+async function apriVideo(win, percorsi) {
+  const FD = require('./services/fileDelComputer');
+  let aperti = false;
+  for (const p of percorsi) aperti = (await FD.apriDaUnClic(win, FD.indirizzoDi(p))).ok || aperti;
+  return aperti;
+}
+
+// Quanti audio lasciati insieme si aprono: ognuno è una scheda. Gli altri della cartella stanno già nella coda.
+const AUDIO_MAX = 10;
+const suoDelLettore = (p) => typeof p === 'string' && path.isAbsolute(p) && (globalThis.SN_LETTORE_AUDIO.eAudio(p) || globalThis.SN_LETTORE_AUDIO.eAudioMuto(p));
+
+/** Gli audio lasciati nella finestra si aprono nel lettore (#3492): il primo davanti, gli altri dietro. */
+async function audio(win, percorsi) {
+  const F = require('./services/fileDelComputer');
+  const suoi = (Array.isArray(percorsi) ? percorsi : []).filter(suoDelLettore);
+  for (const [i, p] of suoi.slice(0, AUDIO_MAX).entries()) await F.apriDaUnClic(win, F.indirizzoDi(p), { attiva: i === 0 });
+  if (suoi.length > AUDIO_MAX) {
+    win.webContents.send('shell:toast', { text: `Aperti i primi ${AUDIO_MAX} audio di ${suoi.length}: gli altri della stessa cartella sono nella coda del lettore`, opts: { unica: 'rilascio-audio', tipo: 'audio_rilasciati' } });
+  }
+}
+
+// Dalla fila delle schede o dalla barra laterale. Audio e video vanno nel loro lettore. File senza neanche un'immagine:
+// l'utente li vuole aperti (#3494), con le regole di «Apri con». Torna se qualcosa è arrivato.
+async function consegna(win, tutte) {
+  const arrivate = Array.isArray(tutte) ? tutte : [];
+  const daAprire = win ? arrivate.filter((v) => v && suoDelLettore(v.percorso)) : [];
+  if (daAprire.length) await audio(win, daAprire.map((v) => v.percorso));
+  const tabs = win && win._filoTabs;
+  const video = arrivate.filter((v) => v && typeof v.percorso === 'string' && path.isAbsolute(v.percorso) && globalThis.SN_LETTORE_VIDEO.eVideo(v.percorso));
+  const aperti = tabs ? await apriVideo(win, video.map((v) => v.percorso)) : false;
+  const lista = arrivate.filter((v) => !daAprire.includes(v) && !video.includes(v));
+  if (!lista.length) return daAprire.length > 0 || aperti;
+  const fogli = await soloFogli(lista);
   if (fogli && await require('./services/fogli').apriInSchede(fogli, win)) return true;
-  const lista = Array.isArray(voci) ? voci : [];
   const file = lista.map((v) => (v && typeof v.percorso === 'string' && path.isAbsolute(v.percorso) ? v.percorso : '')).filter(Boolean);
   if (file.length && !inArrivo(lista, { casa: false })) {
     await require('./services/fileDelComputer').apriDalSistema(file.slice(0, 50), win);
     return true;
   }
-  const tabs = win && win._filoTabs;
   const tab = tabs && tabs.tabs.find((t) => t.id === tabs.activeId);
-  return allaScheda(tab, voci, { incognito: !!(win && win._filoIncognito) });
+  return allaScheda(tab, lista, { incognito: !!(win && win._filoIncognito) });
 }
 
 // Solo fogli di calcolo: sulla fila delle schede chiedono una scheda, non la chat (#3495). In mezzo ad altri file seguono loro.
@@ -171,4 +201,4 @@ async function consegnaAllaScheda(tab, wc, casa, voci) {
   return manda({ ...cosa, lotto, fine: true });
 }
 
-module.exports = { consegna, dalRiquadro, prepara };
+module.exports = { consegna, dalRiquadro, prepara, audio, apriVideo };

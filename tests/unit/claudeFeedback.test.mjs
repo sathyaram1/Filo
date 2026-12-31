@@ -20,6 +20,7 @@ import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
+import { ingressoFinto } from '../helpers/ingressoFinto.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -490,8 +491,9 @@ test('#914 la priorità scelta parte col documento, e senza scelta non se ne inv
   }
 });
 
-test('#914 la create admin porta priorità cifrata e priorityManual; la create anonima no', async () => {
+test('#914 la create admin porta priorità cifrata e priorityManual; un invio senza account no', async () => {
   const corpi = [];
+  const ing = ingressoFinto();
   const origFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
     // La create passa da `:commit` (#1517): il documento è la scrittura.
@@ -504,13 +506,45 @@ test('#914 la create admin porta priorità cifrata e priorityManual; la create a
   try {
     await FB.submit({ text: 't', clientId: 'local:claude', name: 'n' }, { idToken: 'tok', soloAdmin: true, priority: 2 });
     await FB.submit({ text: 't', clientId: 'utente', name: 'n' }, { priority: 2 });
-  } finally { globalThis.fetch = origFetch; }
-  const admin = corpi.find((c) => c.auth);
-  const anonimo = corpi.find((c) => !c.auth);
-  assert.ok(admin && anonimo, 'due create, una autenticata e una no');
+  } finally { globalThis.fetch = origFetch; ing.restore(); }
+  const admin = corpi[0];
+  assert.deepEqual([corpi.length, admin.auth, ing.ricevuti.length], [1, true, 1], 'una create dell’owner e un invio alla funzione');
   assert.match(admin.body.fields.priority.stringValue, /^FENC1:/, 'cifrata: il documento è pubblico');
   assert.equal(admin.body.fields.priorityManual.booleanValue, true);
-  assert.equal('priority' in anonimo.body.fields, false, 'il create anonimo non la ammette');
+  assert.equal('priority' in ing.ricevuti[0], false, 'la funzione non la ammette');
+});
+
+test('#3790 --sicurezza: il segno nasce col documento e l\'uscita lo conferma; col token rifiutato non parte niente', async () => {
+  const corpi = [];
+  const origFetch = globalThis.fetch;
+  const origLog = console.log;
+  const uscita = [];
+  let rifiuta = false;
+  globalThis.fetch = async (url, init = {}) => {
+    if (init.method === 'POST' && /:commit\?/.test(String(url))) {
+      corpi.push(JSON.parse(init.body).writes[0].update.fields);
+      if (rifiuta) return { ok: false, status: 403, json: async () => ({}), text: async () => '' };
+      return { ok: true, status: 200, json: async () => ({ writeResults: [{}] }), text: async () => '' };
+    }
+    return { ok: false, status: 404, json: async () => ({}), text: async () => '' };
+  };
+  const lancia = async (...extra) => {
+    uscita.length = 0;
+    console.log = (...a) => uscita.push(a.join(' '));
+    try { return await SCRIPT.main(['T', 'X', '--non-locale', ...extra]); } finally { console.log = origLog; }
+  };
+  try {
+    assert.equal(await lancia('--sicurezza'), SCRIPT.EXIT.FATTO);
+    assert.equal(corpi[0].sicurezza.booleanValue, true);
+    assert.match(uscita.join('\n'), /problema di sicurezza/);
+    assert.equal(await lancia(), SCRIPT.EXIT.FATTO);
+    assert.equal('sicurezza' in corpi[1], false);
+    assert.doesNotMatch(uscita.join('\n'), /problema di sicurezza/);
+    // Da anonimo il segno si perderebbe, e alla chiusura il testo andrebbe in bacheca.
+    rifiuta = true;
+    await conStderr(async () => { assert.equal(await lancia('--sicurezza'), SCRIPT.EXIT.RIFIUTATO); });
+    assert.equal(corpi.length, 3, 'nessun secondo tentativo senza segno');
+  } finally { globalThis.fetch = origFetch; console.log = origLog; }
 });
 
 test('#1211 un biglietto con una lettura esterna annotata solo in locale non firma il feedback: il server lo crederebbe pulito', async () => {
@@ -540,8 +574,9 @@ test('#2027.4 il segno riservato rimasto sul PC si dichiara: il biglietto pulito
   assert.deepEqual(SCRIPT.campiDelBiglietto({ fiducia: 'fidato' }), {}, 'senza impronta non c’è niente da indicare');
 });
 
-test('#2027.4 la create admin scrive il biglietto del solo segno e la dichiarazione; la anonima di ripiego no', async () => {
+test('#2027.4 la create admin scrive il biglietto del solo segno e la dichiarazione; l’invio di ripiego no', async () => {
   const corpi = [];
+  const ing = ingressoFinto();
   const origFetch = globalThis.fetch;
   let rifiuta = false;
   globalThis.fetch = async (url, init = {}) => {
@@ -560,13 +595,11 @@ test('#2027.4 la create admin scrive il biglietto del solo segno e la dichiarazi
     await FB.submit({ text: 't', clientId: 'local:claude', name: 'n' }, { idToken: 'tok', soloAdmin: true, bigliettoLocale: fp, bigliettoDelSegno: fp });
     rifiuta = true;
     await FB.submit({ text: 't', clientId: 'utente', name: 'n' }, { idToken: 'tok', bigliettoDelSegno: fp, riservatoDichiarato: true });
-  } finally { globalThis.fetch = origFetch; }
+  } finally { globalThis.fetch = origFetch; ing.restore(); }
   assert.equal(corpi[0].body.fields.bigliettoDelSegno.stringValue, fp);
   assert.equal(corpi[0].body.fields.riservatoDichiarato.booleanValue, true);
   assert.equal('bigliettoDelSegno' in corpi[1].body.fields, false);
   assert.equal(corpi[1].body.fields.bigliettoLocale.stringValue, fp);
-  const anonima = corpi.at(-1);
-  assert.equal(anonima.auth, false, 'col token rifiutato riparte da anonimo');
-  assert.equal('bigliettoDelSegno' in anonima.body.fields, false);
-  assert.equal('riservatoDichiarato' in anonima.body.fields, false);
+  assert.equal(ing.ricevuti.length, 1, 'col token rifiutato passa dalla funzione, senza account');
+  for (const c of ['bigliettoDelSegno', 'riservatoDichiarato', 'senderProof', 'seq']) assert.equal(c in ing.ricevuti[0], false, c);
 });

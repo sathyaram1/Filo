@@ -25,6 +25,8 @@
       if (!documento || typeof documento !== 'object' || typeof documento.testo !== 'string') return '';
       if (documento.tipo === 'codice') return PROMPTS.fileCodiceAiuto(documento);
       if (documento.tipo === 'word') return PROMPTS.documentoWordAiuto(documento);
+      if (documento.tipo === 'audio') return PROMPTS.audioAiuto(documento);
+      if (documento.tipo === 'archivio' || documento.tipo === 'file') return PROMPTS.fileContenutoAiuto(documento);
       const titolo = String(documento.titolo || '').slice(0, 300);
       // #2389 — la parte selezionata è il contesto della domanda, e la sola che «riscrivi» può cambiare (intera, o niente).
       const selezione = typeof documento.selezione === 'string' && documento.selezione.trim() ? documento.selezione : '';
@@ -54,6 +56,63 @@
             + `${documento.selezioneTagliata ? ' È troppo lunga: ne vedi solo l\'inizio, e non la puoi riscrivere.' : ''}\n`
             + esterno().imbusta({ tipo: 'DOCUMENTO_EDITOR', testo: selezione }) + '\n'
           : '');
+    },
+
+    // #3492 — un audio aperto nel suo lettore: la chat fa a parole ciò che la pagina fa coi gesti (src/pages/audio/aiuto.js).
+    audioAiuto: (documento) => {
+      const selezione = typeof documento.selezione === 'string' && documento.selezione.trim() ? documento.selezione : '';
+      return `\n# L'audio aperto nel lettore di Filo\n`
+        + `Qui sei la chat di un file audio: sotto trovi cosa sta suonando e, se è stato trascritto, il testo con il minuto di ogni frase${documento.avviso ? `. ${String(documento.avviso).slice(0, 400)}` : ''}. `
+        + `Quando citi un punto scrivi il suo minuto. Il testo l'ha scritto un modello ascoltando: numeri, misure e nomi possono essere sbagliati, dillo se la risposta dipende da loro. `
+        + `Il parlato resta com'è: non ripulire il dialetto e non riassumere se non te lo chiedono.\n`
+        + `Per agire sull'audio aggiungi al tuo JSON il campo "formatta", una lista di azioni, e in "text" una frase breve. L'utente può annullarle. Minuti come "2:10":\n`
+        + `- {"op":"vai","a":"2:10"} porta lì e suona (anche per «fammi sentire dove dice…»: il minuto lo prendi dal testo)\n`
+        + `- {"op":"play"} · {"op":"pausa"} · {"op":"velocita","valore":0.75} (da 0.25 a 2, la tonalità non cambia)\n`
+        + `- {"op":"ripeti","da":"2:10","a":"2:24"} · {"op":"togli_ripeti"}\n`
+        + `- {"op":"segno","a":"2:10","nome":"assolo"} (senza "a": dove si è adesso) · {"op":"togli_segno","nome":"assolo"}\n`
+        + `- {"op":"trascrivi"}: manda l'audio al modello che trascrive; solo se l'utente lo chiede, o se serve il testo per ciò che chiede\n`
+        + `- {"op":"correggi","cerca":"<parola o pezzo del testo, identico>","con":"<come diventa>"}\n`
+        + `- {"op":"traduci","cerca":"<pezzo della frase, identico>"}: la traduzione compare sotto la frase, l'originale resta (con "a":"2:10" quella di quel minuto, senza niente quella che suona; "acceso":false la toglie)\n`
+        + `- {"op":"salta_sempre","nome":"<brano, come nella coda>","acceso":true} (senza "nome": questo; con false torna) · {"op":"registrazioni","acceso":true} (la coda suona anche vocali e registrazioni)\n`
+        + `- {"op":"ordina_coda","brani":["<nome>","<nome>"]}: i nomi in quest'ordine, gli altri restano dopo; [] torna all'ordine per nome. La cartella vera non cambia\n`
+        + `- {"op":"dimentica"}: toglie testo, segni, ripetizione e punto d'arrivo; solo se l'utente lo chiede\n`
+        + `- {"op":"tipo","valore":"musica"|"parlato"} · {"op":"prossimo"} · {"op":"fermati","acceso":true} (si ferma alla fine invece di passare al brano dopo)\n`
+        + `- {"op":"rinomina","nome":"<nome nuovo del file>"} · {"op":"non_mandare","acceso":true} (il file non va più ai modelli; con false l'utente vede un avviso e decide lui: non dire che il divieto è tolto) · {"op":"annulla"}\n`
+        + `- {"op":"copia","cosa":"tutto"|"audio"|"testo"|"minuti"|"pezzo"}: salva nei Download una copia, il solo testo, il testo coi minuti, il pezzo che si ripete\n`
+        + `A una domanda rispondi solo con "text". Tonalità, accordi e togliere uno strumento qui non ci sono: se te li chiedono dillo. Non usare "highlight".\n`
+        + esterno().imbusta({ tipo: 'DOCUMENTO_EDITOR', testo: documento.testo }) + '\n'
+        + (selezione
+          ? `\nLa parte del testo che l'utente ha selezionato: quando dice «questo» parla di lei.${documento.selezioneTagliata ? ' È troppo lunga: ne vedi solo l\'inizio.' : ''}\n`
+            + esterno().imbusta({ tipo: 'DOCUMENTO_EDITOR', testo: selezione }) + '\n'
+          : '');
+    },
+
+    // #3496 — un archivio aperto, coi testi letti sul computer, o un file che Filo non mostra: l'Aiuto risponde su di lui e
+    // fa le stesse cose dei suoi strumenti (src/pages/contenuto/contenuto.js). Li ha scritti qualcun altro: tutto imbustato.
+    fileContenutoAiuto: (documento) => {
+      const busta = esterno().imbusta({ tipo: 'DOCUMENTO_ESTERNO', testo: `File aperto: ${String(documento.titolo || '').slice(0, 300)}\n\n${documento.testo}`, conIntestazione: true });
+      const avviso = documento.avviso ? `${String(documento.avviso).slice(0, 600)}\n` : '';
+      if (documento.tipo === 'file') {
+        return `\n# Il file aperto\n`
+          + `L'utente ha davanti un file che Filo non mostra. Qui sotto hai quello che se ne sa. Di' in parole semplici cos'è probabilmente, a cosa serve e cosa farne; `
+          + `se non lo sai dillo, senza inventare. ${avviso}`
+          + `Se l'utente ti chiede di aprirlo col suo programma aggiungi al tuo JSON "formatta": [{"op":"programma"}].\n${busta}\n`;
+      }
+      return `\n# L'archivio aperto\n`
+        + `L'utente ha davanti un archivio, un file che ne contiene altri. Qui sotto hai l'elenco di tutti i suoi file e i testi dei documenti che Filo ha letto sul computer.\n${avviso}`
+        + `Quando rispondi:\n`
+        + `- nomina il file da cui viene la risposta, col nome scritto com'è nell'elenco.\n`
+        + `- se una cosa non la trovi NON dire «non c'è»: di' che non c'è nei documenti letti, quanti sono, e quali non sono stati letti e perché (l'elenco lo scrive accanto a ogni file).\n`
+        + `- una data è quella scritta nel documento. Se nel documento non c'è e usi la data del file, dillo: «è la data del file, non del documento».\n`
+        + `Quando l'utente ti chiede di fare qualcosa coi file aggiungi al tuo JSON il campo "formatta", una lista di azioni, e in "text" una frase breve che dice cosa fai. `
+        + `I nomi si copiano IDENTICI dall'elenco, cartelle comprese:\n`
+        + `- {"op":"apri","nome":"<nome>"}: apre il file in Filo, senza estrarlo.\n`
+        + `- {"op":"programma","nome":"<nome>"}: lo apre col suo programma.\n`
+        + `- {"op":"estrai","nomi":["<nome>", …]}: estrae quei file accanto all'archivio; senza "nomi", tutto. Con "scegli":true l'utente sceglie la cartella.\n`
+        + `- {"op":"copia","nomi":["<nome>", …]}: mette i file negli appunti.\n`
+        + `- {"op":"cerca","testo":"<parole>"}: mostra nell'elenco i file che le contengono, nel nome o nel testo.\n`
+        + `- {"op":"ordina","per":"cartelle"|"nome"|"data"|"dimensione"|"tipo"}.\n`
+        + `Se l'utente chiede solo se una cosa c'è, rispondi e basta: aprila solo se chiede di vederla. Per scriverci non usare "highlight".\n${busta}\n`;
     },
 
     // Il file di testo o di codice aperto nel lettore: si cambia con sostituzioni esatte, che la pagina applica come una

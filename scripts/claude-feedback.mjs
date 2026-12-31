@@ -34,7 +34,10 @@
 //                                                         [--allega <file>]…
 //                                                         [--aspetta 676,663.2]
 //                                                         [--sostituisce 3070]
+//                                                         [--sicurezza]
 //                                                         [--dry-run]
+//
+//   `--sicurezza` (#3790): il testo spiega una falla. Alla chiusura in bacheca va solo un titolo senza dettagli.
 //
 //   Gli allegati salgono tutti prima che il feedback nasca: uno che manca dopo tre tentativi non lo fa nascere (#3137).
 //   `--sostituisce N`: nato il nuovo, ritira N (owner-feedback.mjs --ritira) e gli passa chi aspettava N.
@@ -192,7 +195,7 @@ export function motivoAllegatiMancanti(falliti) {
  * numerazione non risponde il feedback parte lo stesso, senza numero), quindi
  * qui può tornare null senza che sia un errore.
  */
-export async function apri({ titolo, testo, url = '', priorita = null, allegati = [], dryRun = false, idToken = '', locale = true, biglietto = null, attese = [] } = {}) {
+export async function apri({ titolo, testo, url = '', priorita = null, allegati = [], dryRun = false, idToken = '', locale = true, sicurezza = false, biglietto = null, attese = [] } = {}) {
   const name = String(titolo || '').trim();
   const text = String(testo || '').trim();
   if (!name) return { ok: false, uso: true, motivo: 'titolo mancante' };
@@ -229,6 +232,7 @@ export async function apri({ titolo, testo, url = '', priorita = null, allegati 
       ...(Number.isInteger(priorita) ? { priority: priorita } : {}),
       ...(locale ? { localOnly: { by: CLIENT_ID, at: Date.now() } } : {}),
       ...(Array.isArray(attese) && attese.length ? { waitsFor: attese } : {}),
+      ...(sicurezza ? { sicurezza: true } : {}),
       ...campiDelBiglietto(b),
     });
   } catch (e) {
@@ -242,6 +246,7 @@ export async function apri({ titolo, testo, url = '', priorita = null, allegati 
     ok: true, id: res.id, seq: res.seq, clientId: CLIENT_ID, name, allegati: caricati,
     senderProof: (res && res.senderProof) || '', locale: !!(res && res.localOnly), attese,
     priorita: Number.isInteger(priorita) && res && res.senderProof === 'admin' ? priorita : null,
+    sicurezza: !!(sicurezza && res && res.senderProof === 'admin'),
     biglietto: b && b.fp ? (b.fiducia === 'fidato' ? 'pulito' : 'sporco') : 'assente',
     datiBiglietto: b || null,
   };
@@ -364,7 +369,8 @@ export function rigaAperto({ soloLocale = false, server = false, r = {} } = {}) 
 }
 
 function uso() {
-  console.error('Uso: node scripts/claude-feedback.mjs "<titolo>" "<testo>" --locale|--non-locale [--server] [--priorita 0..3] [--url <indirizzo>] [--allega <file>]… [--aspetta 676,663.2] [--sostituisce 3070] [--dry-run]');
+  console.error('Uso: node scripts/claude-feedback.mjs "<titolo>" "<testo>" --locale|--non-locale [--server] [--priorita 0..3] [--url <indirizzo>] [--allega <file>]… [--aspetta 676,663.2] [--sostituisce 3070] [--sicurezza] [--dry-run]');
+  console.error('     --sicurezza: il testo spiega una falla, e in bacheca va solo un titolo senza dettagli.');
   console.error('     --sostituisce N: aperto il nuovo, con tutti gli allegati, ritira N (aperto da questa sessione) e gli passa chi aspettava N.');
   console.error('     Le unioni non si aprono da qui: le chiede il manutentore (npm run manutentore -- pacchetto 812,815).');
   console.error('     --non-locale lo apre per le routine; --locale è il lavoro di questa sessione, e nessuna routine lo prende.');
@@ -387,7 +393,7 @@ export async function main(argvIn) {
   // riga che chi l'ha scritta considera giusta.
   const { controllaArgomenti, argomentiDaNpm, espandiUguali, opzioneStorpiata, avvisoTrattinoDaNpm } = await import('./lib/argomenti.mjs');
   const OPZ = {
-    opzioni: ['--priorita', '--url', '--allega', '--locale', '--non-locale', '--server', '--lavoro-server', '--aspetta', '--pacchetto', '--sostituisce', '--dry-run'],
+    opzioni: ['--priorita', '--url', '--allega', '--locale', '--non-locale', '--server', '--lavoro-server', '--aspetta', '--pacchetto', '--sostituisce', '--sicurezza', '--dry-run'],
     conValore: ['--priorita', '--url', '--allega', '--aspetta', '--pacchetto', '--sostituisce'],
     ripetibili: ['--allega'],
   };
@@ -492,7 +498,8 @@ export async function main(argvIn) {
     if (!p.ok) { console.error(`RIFIUTATO: --sostituisce #${letto.numeri[0]}: ${p.motivo}. Non ho aperto niente.`); return p.rete ? EXIT.IRRAGGIUNGIBILE : EXIT.RIFIUTATO; }
     sostituito = { num: letto.numeri[0], token, prova: p };
   }
-  const r = await apri({ titolo, testo, url, priorita: p.valore, allegati, dryRun, idToken: cred.idToken, locale, attese: listaAttese });
+  const sicurezza = argv.includes('--sicurezza');
+  const r = await apri({ titolo, testo, url, priorita: p.valore, allegati, dryRun, idToken: cred.idToken, locale, sicurezza, attese: listaAttese });
   if (!r.ok) {
     console.error(`${r.uso ? 'USO' : 'RIFIUTATO'}: ${r.motivo}`);
     const daNpmSparito = r.uso && /mancante$/.test(r.motivo) ? avvisoTrattinoDaNpm(process.env) : '';
@@ -501,7 +508,7 @@ export async function main(argvIn) {
     return r.uso ? EXIT.USO : (r.codice || EXIT.RIFIUTATO);
   }
   if (r.dryRun) {
-    console.log(`(prova a vuoto) aprirei "${r.name}" come ${r.clientId}, ${soloLocale ? 'lavoro locale' : server ? 'lavoro server' : 'per le routine'}${p.valore != null ? `, priorità ${p.valore}` : ''}${r.allegati ? `, con ${r.allegati} allegati` : ''}${numeriAttesa.numeri.length ? `, che aspetta ${numeriAttesa.numeri.map((n) => `#${n}`).join(', ')}` : ''}.`);
+    console.log(`(prova a vuoto) aprirei "${r.name}" come ${r.clientId}, ${soloLocale ? 'lavoro locale' : server ? 'lavoro server' : 'per le routine'}${p.valore != null ? `, priorità ${p.valore}` : ''}${sicurezza ? ', col segno «problema di sicurezza»' : ''}${r.allegati ? `, con ${r.allegati} allegati` : ''}${numeriAttesa.numeri.length ? `, che aspetta ${numeriAttesa.numeri.map((n) => `#${n}`).join(', ')}` : ''}.`);
     if (sostituito) for (const riga of righeSostituzione(sostituito.num, sostituito.prova, { dryRun: true })) console.log(riga);
     return EXIT.FATTO;
   }
@@ -517,6 +524,7 @@ export async function main(argvIn) {
 
   if (r.attese && r.attese.length) console.log(`Aspetta ${globalThis.SN_FB_ATTESE.testoAttese(r.attese)}: nessuna routine lo prende finché non sono tutti fusi, poi entra in coda da solo.`);
   if (r.allegati) console.log(`Allegati caricati: ${r.allegati}.`);
+  if (r.sicurezza) console.log('Segnato come problema di sicurezza: in bacheca andrà solo un titolo senza dettagli.');
 
   // `!= null`, non un controllo di verità: lo 0 è una priorità da scrivere.
   if (r.priorita != null) console.log(`Priorità ${r.priorita} impostata.`);

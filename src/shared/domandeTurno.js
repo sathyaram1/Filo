@@ -32,10 +32,11 @@
     promemoria: 'mettere, spostare o togliere un timer, una sveglia, un promemoria o un appuntamento in calendario',
     file: 'mostrare, rinominare o eliminare un file del computer, salvare un appunto o un testo in un file, o cercare una foto fra quelle sue sul computer, anche da usare come sfondo',
     computer: 'regolare il volume, il wifi o il bluetooth del computer, spegnerlo o bloccarlo, registrare lo schermo, riordinare il desktop, o eseguire un comando di sistema (non un timer, una sveglia, un sito, un file o il tema)',
-    web: 'disegnare o creare un\'immagine, o ritagliare un video',
+    web: 'disegnare o creare un\'immagine, ritagliare un video, o salvarne un pezzo, una copia o un fotogramma',
+    posta: 'scrivere una mail o rispondere a una mail, oppure segnare o togliere un mittente o un sito fra i fidati',
     memoria: 'ricordarsi d\'ora in poi una cosa sulla persona o su come vuole le risposte, o correggere o dimenticare una cosa che sa di lei',
     filo: 'togliere, cancellare o ripristinare conversazioni, pagine visitate o cronologia di Filo, o annullare un cambio fatto da Filo',
-    filo_su_di_se: 'mandare una segnalazione, un\'idea o un problema a chi sviluppa Filo',
+    filo_su_di_se: 'mandare una segnalazione, un\'idea o un problema a chi sviluppa Filo, o ritirarne una già mandata',
   });
   const CRITERI_FAMIGLIA = Object.freeze({
     true: 'Il messaggio lo ordina o lo chiede con le sue parole, anche insieme ad altro.',

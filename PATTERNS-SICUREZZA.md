@@ -13,9 +13,11 @@ dentro un sito. Stessa forma di [`PATTERNS.md`](PATTERNS.md), che dice anche com
 - **[Un avviso su una pagina non sta dentro la pagina](patterns/un-avviso-su-una-pagina-non-sta-dentro-la-pagina.md)** — Una vista che copre la scheda, con lo stato nel main.
 - **[Una chiamata che spende parte da un gesto vero](patterns/una-chiamata-che-spende-parte-da-un-gesto-vero.md)** — Lo chiede a `SN_GESTO`: un gesto paga una chiamata sola, sulla cosa toccata.
 - **[Un clic vero dato a una pagina è un gesto regalato](patterns/un-clic-vero-dato-a-una-pagina-e-un-gesto-regalato.md)** — `sendInputEvent` lo decide il main, solo dove serve; `executeJavaScript(…, true)` mai.
+- **[Una pagina si guida coi nomi che vede chi la usa](patterns/una-pagina-si-guida-coi-nomi-che-vede-chi-la-usa.md)** — Testo visibile e nomi, mai le classi del sito; chi ha scritto una mail lo dice Filo, fuori dalla busta.
 - **[Un permesso si concede col verbo stretto: `read` è anche `list`](patterns/un-permesso-si-concede-col-verbo-stretto-read-e-anche-list.md)** — `get` e `create`, mai `read` e `write`: regalano elenco e sovrascrittura.
 - **[Una credenziale si manda all'indirizzo esatto, non all'host](patterns/una-credenziale-si-manda-all-indirizzo-esatto-non-all-host.md)** — Si confronta la risorsa intera, bucket compreso, parsando l'URL.
 - **[Un file del computer in una scheda vive in una sessione sua](patterns/un-file-del-computer-in-una-scheda-vive-in-una-sessione-sua.md)** — Senza rete, e legge solo la cartella del file aperto.
+- **[Il lettore video è la scheda del video, vestita](patterns/il-lettore-video-e-la-scheda-del-video-vestita.md)** — L'indirizzo resta quello vero; dal lettore arrivano numeri e nomi da un elenco, mai un percorso.
 - **[Un collegamento dice dove porta](patterns/un-collegamento-dice-dove-porta.md)** — La scritta nomina il sito: si accorcia il percorso, mai la coda del sito.
 - **[Azioni di Filo: livello di sicurezza statico nel registro, mai deciso dall'LLM](patterns/azioni-di-filo-livello-di-sicurezza-statico-nel-registro.md)** — Controllo: `tests/unit/autonomia.test.mjs`.
 - **[Un potere che legge testo di altri si dichiara prima di leggere](patterns/un-potere-che-legge-testo-di-altri-si-dichiara-prima.md)** — Dopo la lettura partono da sé solo le uscite dichiarate; le altre chiedono.

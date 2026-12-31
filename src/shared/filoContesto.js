@@ -316,7 +316,7 @@
     const altre = (Array.isArray(visti) ? visti : []).filter((m) => m && !m.riga && m.chat !== chatCorrente);
     const classe = classeDelleRisposte(altre);
     if (classe <= 1) return null;
-    return { type: 'CERCA_CHAT', _tratto: true, _executed: true, _output: { tratto: true, classeLetta: classe } };
+    return { type: 'CERCA_CHAT', _tratto: true, _executed: true, _output: { classeLetta: classe } };
   }
 
   // Cosa porta nel compito una conversazione dell'archivio riletta per intero (#1508): i testi da fuori, le parole
@@ -363,9 +363,11 @@
         : osservataIl(m) ? `[arrivato nella scheda osservata ${m.osservata}, scritto da altri: non è l'utente]\n${global.SN_ESTERNO.neutralizza(dove + conCitazioni(testo, m.rispostaA))}`
           : conCitazioni(testo, m.rispostaA);
       const pre = String(preambolo || '').trim();
+      // Un testo di più righe comincia sulla sua: con la data davanti, la prima riga di una tabella incollata non era più
+      // un'intestazione, e la colonna della password arrivava al modello (#2765).
       const detto = pre
         ? `${intestazione(m.ts, m.chat)}\n${pre}\n${corpo}`.trim()
-        : `${intestazione(m.ts, m.chat)} ${corpo}`.trim();
+        : `${intestazione(m.ts, m.chat)}${corpo.includes('\n') ? '\n' : ' '}${corpo}`.trim();
       const note = (Array.isArray(dopo) ? dopo : []).map((x) => String(x || '').trim()).filter(Boolean);
       const quante = numeroImmagini(m);
       if (!quante) return { role: 'user', content: note.length ? `${detto}\n\n${note.join('\n\n')}` : detto };
@@ -587,8 +589,6 @@
     const ripreseOra = [...new Set(ripresi.indici.map((i) => lista[i].chat))].sort();
     const out = [];
     const azioni = [];
-    // Gli esiti che avrebbe davanti anche una conversazione nuova: quelli fra gli ultimi messaggi di tutto il filo.
-    const perUnaNuova = [];
     const visti = [];
     let prima = null;
     for (const i of indici) {
@@ -596,7 +596,6 @@
       const e = m.role !== 'user' ? esitoDi(i) : null;
       out.push(...rendiIl(i, prima));
       if (e && Array.isArray(e.azioni)) azioni.push(...e.azioni);
-      if (e && Array.isArray(e.azioni) && n - i <= MESSAGGI_CON_ESITI) perUnaNuova.push(...e.azioni);
       visti.push(m);
       prima = m;
     }
@@ -604,7 +603,6 @@
       messaggi: out,
       visti,
       azioni,
-      perUnaNuova,
       inizio,
       ripresi: ripresi.indici.length,
       vecchi: lista.slice(0, inizio),

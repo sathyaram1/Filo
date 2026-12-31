@@ -722,6 +722,12 @@ test('#2215: dopo lo sblocco di un guasto la riga non dice «nota scritta»: nel
   assert.equal(M.rigaNotaOSblocco({ numero: '7' }), '#7: nota scritta.');
 });
 
+test('#3881: di un arenato la riga dice se resta fermo, o da dove riparte', () => {
+  assert.match(M.rigaNotaOSblocco({ numero: '3699', resta: 'arenato' }), /resta fermo/);
+  assert.match(M.rigaNotaOSblocco({ numero: '3699', sbloccato: 'arenato', riprende: 'fusione', notaScritta: false, domandaChiusa: 'D-9' }), /attesa della fusione.*D-9 è chiusa/);
+  assert.match(M.rigaNotaOSblocco({ numero: '3699', sbloccato: 'arenato', riprende: 'lavorazione', notaScritta: false }), /torna in lavorazione/);
+});
+
 test('sblocca anche un compito fermo per guasto (#2303), col suo C-n', () => {
   assert.deepEqual(M.richiestaSblocca(['C-3915', 'il', 'limite', 'è', 'passato']), { ok: true, compito: 'C-3915', testo: 'il limite è passato' });
   assert.deepEqual(M.richiestaSblocca(['c-12']), { ok: true, compito: 'C-12', testo: '' });

@@ -9,6 +9,7 @@ il sistema sono un programma solo.
 - Il titolo vero di una scheda lo vede solo la home: esiti e registro usano `alModello`. Un campo nuovo con un nome va fra
   i `CAMPI_NOME`.
 - Un cambio di uscita sposta solo chi stava su quella di prima (`LINUX_CAMBIA`).
+- «Annulla» porta lo stato vero di prima (volume, muto, uscita), non il contrario del chiesto; se niente è cambiato non c'è.
 - Il volume mosso dal sito vale come scelta solo dopo un gesto.
 - Mentre Filo legge i nomi delle uscite, l'elenco chiesto dal sito aspetta (`nomiUscite.js`).
 

@@ -118,12 +118,16 @@
     if (ascolta && ascolta.id === id) return;
     di.altroAscolto();
     ferma();
+    // Letti adesso, i tasti degli strumenti dell'Editor si rifiutano appena premuti.
+    di.prepara();
     const riga = rigaDi(id);
     if (!riga) return;
     const tasti = riga.querySelector('.sc-tasti');
-    const attesa = () => { delete tasti.dataset.etichetta; di.creaAttesa(tasti); };
+    // Vuota, non tolta: senza, il fumetto del tasto comparirebbe in ascolto, sopra il motivo di un rifiuto.
+    const attesa = () => { tasti.dataset.etichetta = ''; di.creaAttesa(tasti); };
     const reg = C.registratore({
-      cambia: (t) => { delete tasti.dataset.etichetta; tasti.textContent = t; },
+      id, mappa: () => salvate,
+      cambia: (t) => { spiega(riga, ''); tasti.dataset.etichetta = ''; tasti.textContent = t; },
       fine: async (v) => {
         const no = (await di.prepara(), C.rifiuto(id, v, salvate));
         if (!ascolta || ascolta.reg !== reg) { if (!no) salva(id, v); return; }

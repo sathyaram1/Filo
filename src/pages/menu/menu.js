@@ -279,7 +279,8 @@
         ? { x: d.menu.origine.x, y: d.menu.origine.y, zoom: Number(d.menu.origine.zoom) > 0 ? Number(d.menu.origine.zoom) : 1 } : null,
     };
     applicaTema(d.tema, d.tokens);
-    const cronologia = Array.isArray(d.cronologia) ? d.cronologia.filter((e) => e && typeof e === 'object') : [];
+    window.SN_TASTI.usaSceltePrese(d.tastiPresi);
+    const cronologia =Array.isArray(d.cronologia) ? d.cronologia.filter((e) => e && typeof e === 'object') : [];
     m.cronologia = cronologia;
     m.forme = Array.isArray(d.forme) ? d.forme.filter((f) => typeof f === 'string') : [];
     const questo = m;

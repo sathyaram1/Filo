@@ -62,7 +62,7 @@ function provenienzaDi(info) {
 // In questo file `ipcMain` è quello di Electron col cancello davanti. Sentinella: tests/unit/domandeDaiSiti.test.mjs.
 const CANALI_DELLA_BARRA = Object.freeze(new Set([
   'tabs:open', 'tabs:close', 'tabs:activate', 'tabs:navigate', 'tabs:move', 'tabs:reserve-top', 'tabs:set-chrome-compact',
-  'tabs:back', 'tabs:forward', 'tabs:reload', 'tabs:set-muted', 'tabs:duplicate', 'tabs:blocca', 'tabs:riapri-chiusa',
+  'tabs:back', 'tabs:forward', 'tabs:reload', 'tabs:set-muted', 'tabs:ascolto', 'tabs:duplicate', 'tabs:blocca', 'tabs:riapri-chiusa',
   'tabs:ci-sono-chiuse', 'tabs:scrivi-indirizzo', 'tabs:help', 'tabs:set-active-visible', 'tabs:snapshot',
   'tabs:permesso-risposta', 'tabs:permessi', 'tabs:permessi-dimentica', 'tabs:open-blocked-popup', 'tabs:set-proxy',
   'tabs:clear-proxy', 'tabs:resta-connesso', 'tabs:dimentica-sito', 'tabs:cookie-banners', 'tabs:proxy-status',
@@ -449,6 +449,21 @@ function registerIpcHandlers() {
     try { z = event.sender.getZoomFactor() || 1; } catch (_) {}
     try { SchedaTrascinata.riceve(win, dati, z); } catch (e) { console.warn('[Filo] scheda trascinata', e?.message || e); }
   });
+  // #3492 — audio lasciati sulla pagina, che non li ha voluti: si aprono nel lettore. Solo dalla scheda che si vede.
+  ipcMain.on('filo:rilascio-audio', (event, percorsi) => {
+    const wc = event.sender;
+    const win = BrowserWindow.getAllWindows().find((w) => { const t = w._filoTabs; return t?.tabs?.some((x) => x.id === t.activeId && x.view.webContents === wc); });
+    if (win) RilascioNellaChat.audio(win, percorsi).catch(() => {});
+  });
+  // #3492 — un collegamento diretto a un audio: la scheda passa al lettore. L'indirizzo lo legge il main, non chi scrive.
+  ipcMain.on('filo:audio-diretto', (event, tipo) => {
+    const wc = event.sender;
+    if (event.senderFrame !== wc.mainFrame) return;
+    setImmediate(() => {
+      const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs?.tabs?.some((t) => t.view.webContents === wc));
+      try { if (win && !wc.isDestroyed()) require('./services/lettoreAudio').daScheda(win._filoTabs, win._filoTabs.tabs.find((t) => t.view.webContents === wc), tipo); } catch (e) { console.warn('[Filo] audio diretto', e?.message || e); }
+    });
+  });
   // Da un riquadro incorporato in un sito: il pannello sta nel frame principale della sua scheda.
   ipcMain.on('filo:rilascio-riquadro', (event, voci) => {
     try {
@@ -538,7 +553,11 @@ function registerIpcHandlers() {
     // RAM invece che su disco. Copre TUTTE le azioni di memoria senza dover
     // gattare ogni singolo case.
     // Ogni stato che la richiesta salva diventa un evento del filo che dice da dove è venuto (#867).
-    const run = () => require('./services/registroCambi').con(provenienzaDi(info), () => handleMessage(msg, info));
+    const gestisci = () => handleMessage(msg, info);
+    // Le due richieste che portano a un modello ciò che si legge nella pagina: il lettore audio può averla vietata (#3492).
+    const { AI_REQUEST, TTS_SYNTH } = globalThis.SN_MSG.MSG;
+    const conPagina = [AI_REQUEST, TTS_SYNTH].includes(msg?.type) ? () => require('./services/lettoreAudioDivieto').perConto(info.url, gestisci) : gestisci;
+    const run = () => require('./services/registroCambi').con(provenienzaDi(info), conPagina);
     try {
       return info.isIncognito ? await DiskStorage.runIncognito(run) : await run();
     } catch (err) {
@@ -620,7 +639,8 @@ function registerIpcHandlers() {
         inFlightStreams.delete(requestId);
       }
     };
-    if (incognito) await DiskStorage.runIncognito(work); else await work();
+    const conPagina = () => require('./services/lettoreAudioDivieto').perConto(senderInfo(event).url, work);
+    if (incognito) await DiskStorage.runIncognito(conPagina); else await conPagina();
     return { ok: true };
   });
 
@@ -877,6 +897,11 @@ function registerIpcHandlers() {
       else win._filoTabs.setMuted(id, muted);
     }
     return { ok: true };
+  });
+  ipcMain.handle('tabs:ascolto', (event, { id, comando } = {}) => {
+    const tab = winFor(event)?._filoTabs?.tabs.find((t) => t.id === id);
+    if (!['alterna', 'indietro3', 'avanti'].includes(comando)) return { ok: false };
+    return { ok: require('./services/lettoreAudioAscolto').comandaScheda(tab, comando) };
   });
   ipcMain.handle('tabs:duplicate', async (event, { id } = {}) => {
     const win = winFor(event);

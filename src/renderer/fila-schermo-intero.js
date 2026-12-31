@@ -32,7 +32,7 @@
 
   const FILA = window.SN_FILA_SCHEDE.crea({
     striscia: schede,
-    azioni: { attiva: api.attiva, chiudi: api.chiudi, sblocca: api.sblocca, muta: api.muta, osserva: api.osserva },
+    azioni: { attiva: api.attiva, chiudi: api.chiudi, sblocca: api.sblocca, muta: api.muta, ascolto: api.ascolto, osserva: api.osserva },
     token: () => tokens,
     parametriColore: () => coloreSchede,
     // A ogni clic il fuoco torna subito alla pagina: qui perderlo non vuol dire che il tasto è stato rilasciato.

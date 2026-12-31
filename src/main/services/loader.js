@@ -97,6 +97,7 @@ require(path.join(SHARED, 'youtubeNocookie.js')); // #755 — gli embed di YouTu
 require(path.join(SHARED, 'precarico.js')); // #1985 — quali link si precaricano e quando (dopo stessoSito)
 require(path.join(SHARED, 'accessoFisso.js')); // #1808 — la password dell'accesso fisso, per la pulizia delle schede
 require(path.join(SHARED, 'nomiSito.js')); // #590 — quando un dominio scritto a mano è valido, e come si legge (prima di eseguibili)
+require(path.join(SHARED, 'fiducia.js')); // #534 — mittenti e siti fidati (dopo nomiSito)
 require(path.join(SHARED, 'categorieSiti.js')); // #984 — le categorie di siti bloccate a parole (prima di preferences)
 require(path.join(SHARED, 'riquadriNascosti.js')); // #576.2 — i riquadri nascosti per sito (prima di preferences e cambi)
 require(path.join(SHARED, 'restanoAperte.js')); // #1695 — perché una scheda resta aperta dopo una chiusura in blocco
@@ -105,6 +106,7 @@ require(path.join(SHARED, 'livelliPrivacy.js')); // #1589 — quanto parte da so
 require(path.join(SHARED, 'eseguibili.js')); // #588 — quali file il sistema ESEGUE (logica pura)
 require(path.join(SHARED, 'scaricamentiAvanzamento.js')); // #1287 — velocità e tempo che resta di uno scaricamento (logica pura)
 require(path.join(SHARED, 'nomiFile.js')); // #950 — nome sensato ai file dell'utente (logica pura)
+require(path.join(SHARED, 'cercaInArchivio.js')); // #3496 — come si confrontano le parole cercate in un archivio
 // #585 — pulizia e incapsulamento dei percorsi condivisi. Va PRIMA di paths.js
 // (che la usa in scrittura) e di handlers.js (che la usa in lettura).
 require(path.join(SHARED, 'pathsSafety.js'));
@@ -185,6 +187,7 @@ require(path.join(SHARED, 'preferenzeChat.js'));
 require(path.join(SHARED, 'preferenzeLettore.js')); // #3493 — le voci del lettore dei file: PRIMA di preferenzeComputer, che le unisce alle sue
 require(path.join(SHARED, 'preferenzeComputer.js'));
 require(path.join(SHARED, 'preferenzeCorrettore.js'));
+require(path.join(SHARED, 'preferenzeLettoreAudio.js'));
 require(path.join(SHARED, 'preferenzeModelli.js'));
 require(path.join(SHARED, 'preferenzePagine.js'));
 require(path.join(SHARED, 'preferenzePrivacy.js'));
@@ -213,6 +216,7 @@ require(path.join(SHARED, 'spiegaPassword.js')); // #2678.11 — quando le parol
 require(path.join(SHARED, 'nomiDiChiave.js')); // #2695.15 — dal nome di un campo se il valore è una password o un segreto
 require(path.join(SHARED, 'etichetteMaiuscole.js')); // #1834 — «Codice Abbonamento» e «Event code»: li dice comuni il dizionario
 require(path.join(SHARED, 'etichetteSegrete.js')); // #3183 — i nomi della password e del CVV: prima del pavimento
+require(path.join(SHARED, 'tabelleSegrete.js')); // #2668 — le tabelle e i CSV con una colonna di password: prima del pavimento
 require(path.join(SHARED, 'pavimento.js')); // #1589 — cosa non esce mai verso un modello, a nessun livello (dopo guardianoStatico)
 require(path.join(SHARED, 'sitiComuni.js')); // #553 — gli indirizzi che il modello può scrivere a memoria
 require(path.join(SHARED, 'fontiCitate.js')); // #2383 — le fonti citate nelle risposte, controllate (dopo sitiComuni)
@@ -265,6 +269,7 @@ require(path.join(SHARED, 'actionLevelsTempo.js'));
 require(path.join(SHARED, 'actionLevelsMemoria.js'));
 require(path.join(SHARED, 'actionLevelsImpostazioni.js'));
 require(path.join(SHARED, 'actionLevelsSchede.js'));
+require(path.join(SHARED, 'actionLevelsPosta.js'));
 require(path.join(SHARED, 'actionLevelsTerminale.js'));
 require(path.join(SHARED, 'actionLevelsHome.js'));
 require(path.join(SHARED, 'actionLevelsSistema.js'));
@@ -295,6 +300,8 @@ require(path.join(SHARED, 'elencoImpostazioni.js'));  // #3072 — ogni impostaz
 require(path.join(SHARED, 'partenze.js'));  // #3072 — codice, owner, scelta dell'utente: chi vince (logica pura)
 require(path.join(SHARED, 'dictationSegmenter.js'));
 require(path.join(SHARED, 'trascriviMedia.js'));  // #1815 — pezzi e tetti della trascrizione di un audio intero
+require(path.join(SHARED, 'lettoreAudio.js'));  // #3492 — il lettore audio: formati, musica o parlato, frasi, coda (logica pura)
+require(path.join(SHARED, 'lettoreVideo.js'));  // #3491 — il lettore dei file video: ripresa, proposte, strumenti, comandi della chat
 // Solo nei test: l'app non ha modelli scritti nel codice.
 if (process.env.NODE_ENV === 'test') {
   try { require(path.join(__dirname, '..', '..', '..', 'tests', 'fixtures', 'testModels.js')); } catch (e) { console.warn('[loader] testModels non caricato:', e.message); }

@@ -157,12 +157,12 @@ internal fun BarraSottile(testo: String, menu: Menu, alTocco: () -> Unit) = Box(
     Alignment.CenterStart,
 ) { BasicText(testo, style = Tema.testoTenue, maxLines = 3, overflow = TextOverflow.Ellipsis) }
 
-/** La riga sopra la barra: un avviso, uno scaricamento, o una domanda del sito con le sue risposte. */
+/** La riga sopra la barra: un avviso, uno scaricamento, o una domanda con le sue risposte. Una lunga scorre: le risposte vengono dopo averla letta. */
 @Composable
-internal fun RigaDellAvviso(avviso: Avviso, alVia: () -> Unit) {
+internal fun RigaDellAvviso(avviso: Avviso, alPiu: Dp = Dp.Unspecified, alVia: () -> Unit) {
     if (avviso.risposte.isEmpty()) return RigaDiTesto(avviso.testo, quanto = avviso.quanto, comando = avviso.alTocco != null, righe = 4, menu = avviso.menu, alVia = alVia, alTocco = avviso.alTocco)
     MessaggioDelFilo(
-        CosaNelFilo.Nota(avviso.di.orEmpty().ifEmpty { "Filo" }), Modifier.siMandaVia(avviso, alVia = alVia),
+        CosaNelFilo.Nota(avviso.di.orEmpty().ifEmpty { "Filo" }), Modifier.heightIn(max = alPiu).siMandaVia(avviso, alVia = alVia).verticalScroll(rememberScrollState()),
         menu = avviso.menu, sotto = SottoIlMessaggio(avviso.testo, avviso.risposte),
     )
 }

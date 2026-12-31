@@ -44,6 +44,8 @@ const ESEMPI = [
   { file: 'src/shared/constants.js', url: 'https://github.com/sathyaram1/Filo', perche: 'il link del codice che la chat dà o legge (#1658): lo contatta solo la lettura di una pagina (voce «pagine-lette»)' },
   { file: 'src/main/services/providers/openrouter.js', url: 'https://filo.local', perche: 'intestazione HTTP-Referer' },
   { file: 'src/main/services/scryfall.js', url: 'https://singolarita.com', perche: 'recapito nello User-Agent' },
+  { file: 'src/main/services/postaGmail.js', url: 'https://mail.google.com', perche: 'riconosce la scheda di Gmail aperta dall’utente: la guida, senza richieste sue (#534)' },
+  { file: 'src/main/services/postaPerModello.js', url: 'https://mail.google.com', perche: 'l’indirizzo che il modello apre in una scheda se l’utente dice sì (#534)' },
   { file: 'src/main/services/accessoGoogle.js', url: 'https://accounts.google.com/', perche: 'sceglie la sessione delle schede in cui vivono i cookie di Google' },
   { file: 'src/main/services/uscitaRifacimento.js', url: 'http://filo.invalid/', perche: 'un nome che non esiste, chiesto attraverso il proxy per dargli la password: arriva solo al fornitore (voce «proxy-altro-paese»)' },
   { file: 'src/main/services/decodificaMedia.js', url: 'https://decodifica.invalid/', perche: 'l’indirizzo della finestra nascosta che decodifica: nella sua sessione tutto l’https lo serve Filo, dal disco (#1815)' },
@@ -66,8 +68,11 @@ const COMPOSTI = [
   { file: 'src/shared/stessoSito.js', testo: '`http://${s}`', perche: 'ne estrae il nome del sito' },
   { file: 'src/shared/cmdPacchetti.js', testo: 'autoreDi(`https://${p.split', perche: 'il modulo di go come indirizzo, per sapere di chi è il codice (#1313)' },
   { file: 'src/shared/cmdCosto.js', testo: '`https://${m.split', perche: 'il modulo di `go run` come indirizzo, per sapere di chi è il codice (#1313)' },
-  { file: 'src/shared/cmdSovrascritture.js', testo: '`http://${t}`', perche: 'l’indirizzo che curl o wget scaricherebbero, per sapere con che nome atterra il file e di chi è (#1313)' },
+  { file: 'src/shared/indirizziDelComando.js', testo: 'new URL(`http://${h}`)', perche: 'il computer che una lettura contatta, per giudicarlo prima che parta (#3782)' },
+  { file: 'src/shared/cmdRete.js', testo: '`http://${u}`', perche: 'l’indirizzo che curl o wget scaricherebbero, per sapere con che nome atterra il file e di chi è (#1313)' },
   { file: 'src/shared/piattaformeCondivise.js', testo: '`http://${s}`', perche: 'ne estrae host e percorso, per dire di chi è il file' },
+  { file: 'src/shared/piattaformeCondivise.js', testo: 'pagePath(h, `https://${h}', perche: 'ne estrae il parametro che nomina il file, per dire di chi è (#3848)' },
+  { file: 'src/shared/cmdPacchetti.js', testo: '`https://${SCORCIATOIE[', perche: '`github:nome/progetto` come indirizzo, per sapere di chi è il codice (#3848)' },
   { file: 'src/shared/indirizziDelComando.js', testo: 'new URL(`http://${s}`)', perche: 'l’indirizzo che un comando contatta, per giudicarlo prima che parta (#2293)' },
   { file: 'src/main/services/proxyTab.js', testo: 'new URL(`http://${indirizzo}`)', perche: 'ne estrae host e porta del proxy da chiedere' },
   { file: 'src/main/services/proxyTab.js', testo: "require('net').connect({ host, port", servizio: 'proxy-altro-paese' },
@@ -98,6 +103,8 @@ const CHIAMATE_LOCALI = {
   'src/main/test-servizi-chiusi.js': 'la fetch finta delle prove',
   'src/shared/fotoRitocco.js': 'fetch solo su data:, blob: e filo: (la foto da ritoccare già nella pagina); una foto del web la scarica il main (IMAGE_BYTES)',
   'src/pages/foto/foto.js': 'fetch sul data: della foto che il main consegna col gettone, per farne un blob:',
+  'src/pages/audio/attrezzi.js': 'fetch su filo://audio-file/, i byte dell’audio aperto che serve il main (un audio del web lo chiede lui: voce «audio-del-web»)',
+  'src/pages/audio/esce.js': 'fetch su filo://audio-file/, per salvare la copia dell’audio aperto',
 };
 
 // Una pagina di Filo contatta un sito anche senza fetch: un'immagine il cui indirizzo viene dai dati (#849.6, #1273).
@@ -155,6 +162,9 @@ const IMMAGINI_DAI_DATI = [
   { file: 'src/pages/editor/editor-foto.js', funzione: 'rimettiInPari', testo: 'img.src = voluto;', servizio: 'immagini-nei-documenti' },
   { file: 'src/shared/fotoVista.js', funzione: 'apri', testo: 'img.src = url || src;', perche: 'la foto aperta: l’anteprima ritoccata (blob:) o l’indirizzo che la pagina le aveva già dato (la foto della chat, filo://icone/ o data:; il blob: della pagina delle foto)' },
   { file: 'src/shared/fotoRitocco.js', funzione: 'daImmagine', testo: 'im.src = url;', perche: 'un blob: fatto lì sopra dai byte della foto, per gli SVG che non diventano bitmap' },
+  { file: 'src/pages/audio/audio.js', funzione: 'mostraTitolo', testo: 'c.src = e.copertina;', perche: 'la copertina letta dal file audio dal main, un data:' },
+  { file: 'src/pages/audio/attrezzi.js', funzione: 'siSuona', testo: 'a.src = indirizzo(id);', perche: 'il brano dopo della cartella, servito dal main da filo://audio-file/' },
+  { file: 'src/pages/audio/audio.js', funzione: 'apri', testo: 'el.src = A.indirizzo(d.id);', perche: 'l’audio aperto, servito dal main da filo://audio-file/ (un audio del web lo chiede lui: voce «audio-del-web»)' },
   { file: 'src/shared/confirmUi.js', funzione: 'contenuto', testo: 'img.src = v.anteprima;', perche: 'la miniatura di un allegato di segnalazione, un data:image controllato sopra' },
 ];
 

@@ -248,6 +248,7 @@ html[data-filo-foto] .ed-topbar, html[data-filo-foto] .ed-toasts { right: calc(6
   max-width: 460px;
   max-height: 80vh;
   overflow-y: auto;
+  outline: none;
 }
 .ed-overlay-box h3 { margin: 0 0 14px; font-size: 16px; }
 .ed-stat-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--sn-border); font-size: 14px; }
@@ -263,8 +264,16 @@ html[data-filo-foto] .ed-topbar, html[data-filo-foto] .ed-toasts { right: calc(6
 .ed-field input:focus, .ed-field textarea:focus { border-color: var(--sn-accent); }
 .ed-field input.ed-field-invalid { border-color: var(--sn-error); }
 .ed-field-hint { margin-top: 6px; font-size: 12px; line-height: 1.35; color: var(--sn-error); }
-/* Un'informazione sul campo, non un errore: grigia come l'etichetta. */
-.ed-field-hint.ed-field-nota { color: var(--sn-muted); }
+/* Un nome di tasto lunghissimo va a capo dentro il riquadro. */
+.ed-field-hint { overflow-wrap: anywhere; }
+/* Un'informazione sul campo, non un errore: si può salvare, e il colore non dice il contrario. */
+.ed-field-hint.ed-field-nota { color: var(--sn-fg); }
+/* La combinazione proposta è un testo della frase che un clic mette nel campo. */
+.ed-libera {
+  padding: 0; border: none; background: none; font: inherit; color: inherit; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 2px; white-space: nowrap;
+}
+.ed-libera:hover, .ed-libera:focus-visible { text-decoration-thickness: 2px; }
 .ed-overlay-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .ed-btn {
   padding: 8px 14px; border-radius: 8px; font-size: 13px; cursor: pointer;

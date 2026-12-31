@@ -115,7 +115,7 @@ private fun Dentro(pezzi: Browser.Pezzi, pagina: Pagina) {
             intero != null -> pagina.allarga(null)
             risposta != null -> chiudiLaRisposta()
             cercando != null -> nonCercare()
-            pagina.indietro() -> Unit
+            pagina.indietro() -> pagina.toccata()
             pagina.incognito -> pagina.ambito.launch {
                 if (!pagina.aMeta || pagina.domanda("chiudi", "Chiudo l'incognito? Ciò che hai scritto si perde", listOf("Chiudi", "Resta")) == 0) pagine.esci(pagina)
             }
@@ -184,7 +184,7 @@ private fun Dentro(pezzi: Browser.Pezzi, pagina: Pagina) {
                     ) { id, seguito -> servizi.ambito.launch { servizi.segui(id, seguito) } }
                 }
                 val avviso = avvisi.firstOrNull() ?: rimetti(pagine).takeIf { tolta != null && !pagina.incognito } ?: scarichi.firstOrNull()
-                if (avviso != null) key(avviso.chi) { RigaDellAvviso(avviso) { pagina.togli(avviso.chi); avviso.alVia() } }
+                if (avviso != null) key(avviso.chi) { RigaDellAvviso(avviso, alPiu) { pagina.togli(avviso.chi); avviso.alVia() } }
             },
             barra = {
                 Box(Modifier.onGloballyPositioned { posto[1] = it.boundsInRoot() }) {

@@ -12,7 +12,7 @@ const ML = globalThis.SN_MANOPOLE_LIMITE;
 // Copiati dal contratto del server (#3147): se il server li cambia, cambiano qui e nella tabella.
 const SERVER = {
   limiteSettimanaleUsd: [0, 10000, false], sogliaLeggeraPct: [1, 100, false], postiMassimi: [0, 100000, true],
-  giorniPostoAttivo: [1, 365, true], postiNuoviPerRete: [0, 10000, true], sogliaFrenoComunePct: [0, 100, false],
+  giorniPostoAttivo: [1, 365, true], giorniPostoMaiUsato: [1, 365, true],postiNuoviPerRete: [0, 10000, true], sogliaFrenoComunePct: [0, 100, false],
   invitesMaxUses: [0, 10000, true], moltiplicatore: [0.01, 1000, false], margineFinitoUsd: [0, 10000, false],
 };
 

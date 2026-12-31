@@ -320,6 +320,12 @@
   // Gli avvisi di un aggiornamento da prendere a mano (#1039) portano dove si scarica: il tipo lo scrive solo il main.
   const AVVISI_AGGIORNAMENTO = ['aggiornamento-mac', 'aggiornamento-linux', 'aggiornamento-windows'];
   const URL_SCARICA_FILO = 'https://filo.red';
+  // Sul canale stabile il main ci mette la pagina della minor (il sito dà l'ultima patch): solo una release di Filo.
+  const RELEASE_DI_FILO = /^https:\/\/github\.com\/sathyaram1\/Filo\/releases\/tag\/v\d+\.\d+\.\d+$/;
+  function paginaDaScaricare(n) {
+    const u = n.action && n.action.scarica;
+    return typeof u === 'string' && RELEASE_DI_FILO.test(u) ? u : URL_SCARICA_FILO;
+  }
   function cartaAvviso(n) {
     const allarme = n.kind === 'alert';
     const chiudi = () => d.send({ type: MSG.FILO_DISMISS_NOTIFICATION, id: n.id }).then(() => d.refreshLive());
@@ -330,7 +336,7 @@
     const pagina = C.paginaDiAvviso(n);
     let principale = { etichetta: 'Chiudi', fai: chiudi };
     if (pagina) principale = { etichetta: pagina.etichetta, forte: true, fai: () => apri(pagina.url) };
-    if (scarica) principale = { etichetta: 'Scarica Filo', forte: true, fai: () => apri(URL_SCARICA_FILO) };
+    if (scarica) principale = { etichetta: 'Scarica Filo', forte: true, fai: () => apri(paginaDaScaricare(n)) };
     if (pronto) principale = { etichetta: 'Riavvia e aggiorna', forte: true, fai: () => d.send({ type: MSG.AGGIORNAMENTO_INSTALLA, avvisa: true }) };
     const titolo = n.action && typeof n.action.titolo === 'string' && n.action.titolo.trim();
     // Una versione pronta perché l'utente l'ha chiesta: chiuderla non la ferma, «Annulla» sì (#786.1).
@@ -538,11 +544,13 @@
   const PER_TIPO = {
     crediti: () => cartaCrediti(), timer: cartaTimer, sveglia: cartaTimer, download: cartaDownload,
     avviso: cartaAvviso, lavoro: cartaLavoro, cornice: cartaCornice,
+    ascolto: (a) => global.SN_DASH_ASCOLTO.carta(a),
   };
   function datiSinistra() {
     return {
       timers: dati.timers, notifiche: dati.notifiche, downloads: dati.downloads, lavori: dati.lavori,
       crediti: !!suggerimentoCrediti(), chat: d.chatCorrente(), cornice: dati.cornice,
+      ascolto: global.SN_DASH_ASCOLTO.dati(),
     };
   }
   function carteSinistra() {
@@ -971,7 +979,7 @@
   // Si rifà solo quando cambia quello che mostra: il conto alla rovescia ridisegna la home ogni secondo.
   // Il «+» sta nell'ultimo posto e tiene quello che l'utente ci ha messo, le voci del computer nascoste e le carte di
   // sinistra nascoste: ognuno si rimette da solo.
-  const ICONA_SINISTRA = { crediti: 'hourglass', download: 'download', lavoro: 'sparkles', timer: 'timer', sveglia: 'alarm', avviso: 'bell' };
+  const ICONA_SINISTRA = { crediti: 'hourglass', download: 'download', lavoro: 'sparkles', timer: 'timer', sveglia: 'alarm', avviso: 'bell', ascolto: 'volume' };
   let formaAltro = '';
   let fuoriAperto = false;
   const Sistema = () => global.SN_DASH_SISTEMA;
@@ -1268,7 +1276,7 @@
       apriMenu(e.clientX, e.clientY, [
         { etichetta: fuoriAperto ? 'Chiudi i tasti fuori vista' : 'Mostra i tasti fuori vista', fai: () => apriFuori(!fuoriAperto) },
         ...vociAggiungi(piu),
-        { etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) },
+        ...vociDisposizione(),
       ], piu);
     });
     cellaPiu.appendChild(piu);
@@ -1403,14 +1411,30 @@
   function muovi(mossa) {
     const prova = C.applica(layout, mossa);
     if (prova.errore) return Promise.resolve(false);
+    const prima = layout;
     layout = prova.layout;
     disegna();
     // L'app a cui un'altra ha preso il posto in una griglia piena è nel «+»: senza l'avviso sembrerebbe sparita.
-    if (prova.spinte) avviso(C.fraseNelPiu(prova.spinte.map((id) => (appDi(id) || { titolo: C.titoloDi(id) }).titolo)));
+    const nelPiu = prova.spinte ? C.fraseNelPiu(prova.spinte.map((id) => (appDi(id) || { titolo: C.titoloDi(id) }).titolo)) : '';
+    if (prova.cambiato && !mossa.layout && TORNATE[mossa.tipo]) avvisaTornate(mossa.tipo, prima, nelPiu);
+    else if (nelPiu) avviso(nelPiu);
     return d.send({ type: MSG.CARTE_HOME_MODIFICA, mossa }).then((r) => {
       if (r && r.layout) { layout = C.normalizza(r.layout); disegna(); }
       return !!(r && r.ok);
     });
+  }
+
+  // Le mosse che cambiano tutta la disposizione (#2556.1): dicono cosa è successo e si annullano intere.
+  const TORNATE = { ripristina: 'Le carte sono tornate alla disposizione di partenza.', riprendi: 'Le tue carte sono tornate al loro posto.' };
+  function avvisaTornate(tipo, prima, nelPiu) {
+    const poi = nelPiu ? ` ${nelPiu.charAt(0).toUpperCase()}${nelPiu.slice(1)}.` : '';
+    avviso(TORNATE[tipo] + poi, { etichetta: 'Annulla', verbo: 'undo', fai: () => muovi({ tipo: 'riprendi', layout: prima }) });
+  }
+  function vociDisposizione() {
+    const voci = [];
+    if (layout && layout.daParte) voci.push({ etichetta: 'Rimetti le mie carte', fai: () => muovi({ tipo: 'riprendi' }) });
+    if (layout && !C.diPartenza(layout)) voci.push({ etichetta: 'Disposizione di partenza', verbo: 'back', icona: 'apps', fai: () => muovi({ tipo: 'ripristina' }) });
+    return voci;
   }
 
   // Le carte che si spostano e si scavalcano: non quelle che stanno in cima per regola (i Crediti, ciò che suona).
@@ -1545,8 +1569,8 @@
     }];
   }
   function agganciaAltro() {
-    // Fuori da un'icona, il tasto destro sulla griglia aggiunge un sito (in quel posto, se è vuoto) o rimette la home
-    // com'era all'inizio.
+    // Fuori da un'icona, il tasto destro sulla griglia aggiunge un sito (in quel posto, se è vuoto) o cambia tutta la
+    // disposizione.
     altroEl.addEventListener('contextmenu', (e) => {
       if (e.target.closest('.dash-altro-app, .dash-altro-rimetti')) return;
       e.preventDefault();
@@ -1554,7 +1578,7 @@
       const vuota = c.el && c.el.classList.contains('vuota') ? c : { cella: null, el: null };
       apriMenu(e.clientX, e.clientY, [
         ...vociAggiungi(vuota.el || altroEl.querySelector('#altroPiu'), vuota.cella),
-        { etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) },
+        ...vociDisposizione(),
       ], vuota.el || altroEl);
     });
     // Un indirizzo, un collegamento o un programma portati da fuori diventano un'app: nel posto in cui li si lascia.
@@ -1620,11 +1644,11 @@
   }
 
   // Clic e Invio fanno la stessa cosa. A sinistra la carta è una conversazione che Filo ha cominciato: si apre nel
-  // filo. A destra si apre quello che la carta tiene (l'app), o nel filo se non tiene un'app.
+  // filo. La carta che tiene qualcosa (un'app a destra, l'audio in ascolto) apre quello.
   function usaCarta(art) {
     const c = art && art._carta;
     if (!c) return;
-    if (art.dataset.colonna === 'destra' && c.apri) c.apri();
+    if (c.apri) c.apri();
     else apriNelFilo(art);
   }
 
@@ -1732,9 +1756,16 @@
     if (Sistema() && Sistema().quandoInterruttori) Sistema().quandoInterruttori(() => disegna());
     // Un collegamento aggiunto, rinominato o eliminato: la griglia lo mostra com'è.
     if (Coll()) Coll().alCambio(() => { formaAltro = ''; disegna(); });
+    const Ascolto = global.SN_DASH_ASCOLTO;
     chrome.runtime.onMessage.addListener((msg) => {
       if (!msg) return;
-      if (msg.type === MSG.CARTE_HOME_CAMBIATE && msg.layout) { layout = C.normalizza(msg.layout); disegna(); }
+      if (msg.type === MSG.LETTORE_AUDIO_ASCOLTO_CAMBIATO) Ascolto.ricevi(msg.ascolto);
+      else if (msg.type === MSG.CARTE_HOME_CAMBIATE && msg.layout) {
+        layout = C.normalizza(msg.layout);
+        disegna();
+        // Chiesta a parole: la stessa strada per tornare indietro del tasto destro.
+        if (msg.tornate && TORNATE[msg.tornate.tipo] && document.visibilityState === 'visible') avvisaTornate(msg.tornate.tipo, msg.tornate.prima, '');
+      }
       else if (msg.type === MSG.DOWNLOADS_UPDATED) ricaricaDownloadsPresto();
       else if (msg.type === MSG.LAVORI_CAMBIATI && Array.isArray(msg.lavori)) { dati.lavori = msg.lavori; disegna(); }
       else if (msg.type === MSG.AVVISI_COLONNA && Array.isArray(msg.carte)) riceviCornice(msg.carte);
@@ -1755,6 +1786,7 @@
         caricaScacchissimi().catch(() => {});
         caricaDownloads().catch(() => {});
         caricaLavori().catch(() => {});
+        Ascolto.carica().catch(() => {});
         caricaAperte().catch(() => {});
         caricaPrimoIncontro().catch(() => {});
         // Tornata davanti: un avviso con la sua carta arrivato mentre era dietro adesso si fa notare.
@@ -1762,7 +1794,7 @@
       }
     });
     return Promise.all([caricaLayout(), caricaDownloads(), caricaEditor(), caricaMazzi(), caricaChatPura(), caricaScacchissimi(), caricaImpostazioni(), caricaLavori(),
-      caricaAperte(true), caricaCornice()]).catch(() => {});
+      caricaAperte(true), caricaCornice(), Ascolto.carica()]).catch(() => {});
   }
 
   global.SN_DASH_CARTE = {
@@ -1772,6 +1804,7 @@
     // Lo stesso menu e lo stesso avviso per le altre parti della home (i collegamenti, #1803).
     apriMenu,
     avviso,
+    disegna: () => disegna(),
     cellaSotto,
     aperta: (nome) => dati.aperte[nome] === true,
     rimettiVoce: (id) => rimettiInVista({ id, sistema: true }),

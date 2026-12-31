@@ -106,6 +106,15 @@
     'tabPreview.enabled': { nome: 'anteprima delle schede', valore: ATTIVA, livello: 1 },
     'tabPreview.size': { nome: 'dimensione dell\'anteprima delle schede', livello: 1 },
     'tabPreview.ritardoMs': { nome: 'attesa dell\'anteprima delle schede', valore: millisecondi, livello: 1 },
+    'lettoreAudio.attivo': { nome: 'lettore audio', valore: ATTIVO, livello: 1 },
+    'lettoreAudio.partenza': { nome: 'partenza dell\'audio all\'apertura', valori: { musica: 'solo la musica', sempre: 'sempre', mai: 'mai' }, livello: 1 },
+    'lettoreAudio.coda': { nome: 'passaggio al brano dopo della cartella', valore: ATTIVO, livello: 1 },
+    'lettoreAudio.pausaConAltri': { nome: 'pausa della musica quando parte un altro suono', valore: ATTIVA, livello: 1 },
+    'lettoreAudio.trascriviDaSolo': { nome: 'trascrizione automatica degli audio aperti', valore: ATTIVA, livello: 2 },
+    'lettoreAudio.spente': {
+      nome: 'proposte del lettore audio spente', livello: 1,
+      valore: (v) => (Array.isArray(v) && v.length ? v.map((p) => ({ trascrivi: 'trascrivi', ripeti: 'ripeti il pezzo' }[p] || p)).join(', ') : 'nessuna'),
+    },
     'ctrlTab.modo': { nome: 'il tasto che passa da una scheda all\'altra', valori: { recenti: 'la scheda usata prima', barra: 'la scheda dopo nella barra', spento: 'niente' }, livello: 1 },
     'ctrlTab.elencoMs': { nome: 'attesa dell\'elenco delle schede recenti', valore: millisecondi, livello: 1 },
     'tabColor.*': { nome: (k) => `colore delle tab, ${etichettaColoreTab(k)}`, insieme: 'colore delle tab', valore: numero, livello: 1 },
@@ -121,6 +130,9 @@
     'schermo.fotoAllAssistente': { nome: 'foto delle pagine di Filo all\'assistente', valore: ATTIVA, livello: 1 },
     'fogli.inFilo': { nome: 'fogli di calcolo aperti in Filo', valore: ATTIVO, livello: 1 },
     'nomiSensati.scaricamenti': { nome: 'nome sensato ai file scaricati', valore: ATTIVO, livello: 2 },
+    'archivi.inFilo': { nome: 'archivi aperti in Filo', valore: ATTIVO, livello: 1 },
+    'archivi.leggiDentro': { nome: 'lettura dei documenti dentro gli archivi', valore: ATTIVA, livello: 1 },
+    'schedeAperte.leggere': { nome: 'lettura delle schede aperte', valore: ATTIVA, livello: 2 },
     'altreApp.enabled': { nome: 'uso delle altre applicazioni', valore: ATTIVO, livello: 2 },
     'altreApp.applicazioni.*': {
       nome: (app) => `cosa può fare Filo in «${app}»`,
@@ -142,6 +154,9 @@
       nome: 'installazione degli aggiornamenti', valori: { avvio: 'all\'apertura, con la barra', chiusura: 'in silenzio alla chiusura' }, livello: 1,
     },
     'aggiornamenti.ogniOre': { nome: 'controllo delle versioni nuove', valore: (v) => (Number(v) === 1 ? 'ogni ora' : `ogni ${numero(v)} ore`), livello: 1 },
+    'aggiornamenti.canale': {
+      nome: 'canale degli aggiornamenti', valori: { veloce: 'veloce, ogni versione', stabile: 'stabile, una versione il lunedì' }, livello: 1,
+    },
     'terminal.shell': { nome: 'shell del terminale', valori: { powershell: 'PowerShell', cmd: 'Prompt dei comandi', bash: 'Bash' }, livello: 2 },
     'tts.voice': { nome: 'voce di riserva della lettura', valore: (v) => v || 'automatica', livello: 1 },
     'tts.rate': { nome: 'velocità di lettura', valore: (v) => `${numero(v)}×`, livello: 1 },
@@ -265,6 +280,12 @@
     'pagineAlModello.enabled': { nome: 'invio delle pagine visitate al modello della chat', valore: ATTIVO, livello: 1 },
     'spiegaAnticipata.enabled': { nome: 'spiegazione preparata alla selezione', valore: ATTIVA, livello: 1 },
     'precarico.visibili': { nome: 'link preparati prima del clic', valore: ATTIVI, livello: 1 },
+    'lettoreVideo.attivo': { nome: 'lettore video di Filo', valore: ATTIVO, livello: 1 },
+    'lettoreVideo.riprendi': { nome: 'video che ripartono da dove eri', valore: ATTIVI, livello: 1 },
+    'lettoreVideo.figurine': { nome: 'figurine sulla barra dei video', valore: sino('attive', 'spente'), livello: 1 },
+    'lettoreVideo.proposte.ripeti': { nome: 'proposta di ripetere un pezzo di video', valore: ATTIVA, livello: 1 },
+    'lettoreVideo.proposte.salvaPezzo': { nome: 'proposta di salvare un pezzo di video', valore: ATTIVA, livello: 1 },
+    'lettoreVideo.proposte.tieniCopia': { nome: 'proposta di tenere una copia di un video', valore: ATTIVA, livello: 1 },
     'schedePagine.giudizio': { nome: 'riconoscimento delle schede pubblicitarie', valore: ATTIVO, livello: 1 },
     'precarico.paginaPronta': {
       nome: 'pagina già aperta sotto il mouse',
@@ -846,10 +867,12 @@
     newtab: 'la home', dashboard: 'la home', preferences: 'le Preferenze', options: 'la pagina Modelli', altro: 'la pagina Altro',
     security: 'la pagina Sicurezza', credits: 'la pagina Uso di Filo', history: 'la Cronologia', downloads: 'i Download',
     editor: 'l\'Editor', decks: 'il Deck builder', board: 'le tue segnalazioni', foto: 'la pagina delle foto', foglio: 'il foglio di calcolo', documento: 'la pagina dei documenti',
+    audio: 'il lettore audio',
     manage: 'la Gestione', novita: 'le Novità', home: 'gli Aperti per dopo', archive: 'il Quaderno delle memorie',
     quaderno: 'il Quaderno delle memorie', spellcheck: 'il Correttore', transparency: 'la pagina Trasparenza',
     password: 'la pagina Password', redteam: 'la pagina Red Team', riquadri: 'i Riquadri', menu: 'il Menu', error: 'la pagina d\'errore',
     ricorrenti: 'la pagina Ricorrenti', registra: 'la Registrazione', chatpura: 'la Chat pura', scacchissimi: 'Scacchissimi', tastiera: 'la Tastiera su schermo',
+    contenuto: 'la pagina degli archivi',
   };
   const ARTICOLI = [['l\'', 'll\''], ['lo ', 'llo '], ['la ', 'lla '], ['le ', 'lle '], ['gli ', 'gli '], ['il ', 'l '], ['i ', 'i ']];
   // «da»/«di» + «la home» → «dalla home»/«della home».

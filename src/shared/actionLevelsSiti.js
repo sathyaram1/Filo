@@ -10,7 +10,7 @@
     cit, elenco, alPercento, RISCHIO_INVENTATO, costoIndirizzo, indirizzoCheEsce, proxyDomain, indirizzoDi,
     ricercaImmaginiDi, descrizioneImmagineDi, modoSfondo, alOriginale, destinatari,
   } = global.SN_LIVELLI_COMUNI;
-  const { fonteAgita } = global.SN_LIVELLI_FONTI;
+  const { fonteAgita, fonteFidata } = global.SN_LIVELLI_FONTI;
 
   // Lo scontrino ha cinque campi fissi, riempiti dal motore (src/shared/agirePagina.js): un numero ignoto è un trattino.
   function righeScontrino(s) {
@@ -49,6 +49,16 @@
     const code = String(c || '').trim().toLowerCase();
     if (!/^[a-z]{2}$/.test(code)) return '';
     return COUNTRY_LABELS[code] || code.toUpperCase();
+  }
+
+  // Il comando del lettore video che scrive un file o condivide, o ''. Senza il modulo vale come se scrivesse.
+  function salvaDalVideo(a) {
+    if (!global.SN_LETTORE_VIDEO && typeof require === 'function') { try { require('./lettoreVideo.js'); } catch (_) {} }
+    const L = global.SN_LETTORE_VIDEO;
+    if (!L) return 'comando';
+    const c = L.comando(a || {});
+    // Un comando scritto male non fa niente: il suo perché torna al modello, senza chiedere un OK per un errore.
+    return !c.ok ? '' : L.SCRIVONO.includes(c.comando.cosa) ? c.comando.cosa : '';
   }
 
   const REGISTRY = {
@@ -156,9 +166,9 @@
       costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),
       campo: 'web',
       uscita: indirizzoCheEsce,
-      // Chi scrive la pagina è un autore ignoto, anche quando la pagina è una scheda dell'utente.
+      // Chi scrive la pagina è un autore ignoto, anche quando la pagina è una scheda dell'utente, salvo un sito fidato.
       fonte: (a, out) => (out && (out.testo || out.text)
-        ? { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: out.fonte === 'scheda' ? 'ho letto una pagina aperta in una tua scheda' : 'ho letto una pagina web' }
+        ? fonteFidata(out) || { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: out.fonte === 'scheda' ? 'ho letto una pagina aperta in una tua scheda' : 'ho letto una pagina web' }
         : null),
       describe: (a) => {
         const url = indirizzoDi(a);
@@ -232,6 +242,14 @@
         const n = Array.isArray(a && a._output && a._output.clip) ? a._output.clip.length : 0;
         return n === 1 ? 'Salvata una clip nei Download' : n ? `Salvate ${n} clip nei Download` : 'Nessuna clip salvata';
       },
+    },
+    // #3491 — muovere il lettore aperto non cambia niente dell'utente: costo 0, così parte anche se la domanda porta con
+    // sé il nome di un file scritto da altri. Un file nuovo nei Download si annulla con Ctrl+Z, condividere scrive al più
+    // gli appunti: costo 1.
+    COMANDA_VIDEO: {
+      costo: (a) => (salvaDalVideo(a) ? 1 : 0),
+      campo: null,
+      describe: (a) => ({ fotogramma: 'Salvare un fotogramma del video nei Download', salva_pezzo: 'Salvare un pezzo del video nei Download', salva_copia: 'Salvare una copia del video nei Download', condividi: 'Condividere il video' })[salvaDalVideo(a)] || 'Comandare il video aperto',
     },
     // ── proxy per-tab via linguaggio naturale (#152) ──────────────────────────
     // Tutte costo 1: instradare una scheda da un altro paese (o salvare una

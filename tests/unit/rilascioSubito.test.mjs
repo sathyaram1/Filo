@@ -13,7 +13,8 @@ const RADICE = resolve(import.meta.dirname, '..', '..');
 const leggi = (p) => readFileSync(join(RADICE, p), 'utf8');
 
 test('due corse a notte, la prima all\'ora da cui la riserva conta una versione come già uscita', () => {
-  const cron = [...leggi('.github/workflows/release.yml').matchAll(/^\s*- cron: '([^']+)'/gm)].map((m) => m[1]);
+  const cron = [...leggi('.github/workflows/release.yml').matchAll(/^\s*- cron: '([^']+)'/gm)].map((m) => m[1])
+    .filter((c) => !c.endsWith(' 0')); // quello della domenica è la minor del canale stabile (canaleStabileRilascio.test.mjs)
   assert.equal(cron.length, 2);
   const [prima, riserva] = cron.map((c) => c.split(' '));
   for (const c of [prima, riserva]) assert.match(c.join(' '), /^\d+ \d+ \* \* \*$/, 'una volta al giorno');

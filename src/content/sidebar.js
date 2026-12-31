@@ -1323,15 +1323,13 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     const wrap = document.createElement('div');
     wrap.className = 'sn-sidebar-choices';
     if (pagina) {
+      const tasto = global.SN_POPUP.tastoDelRimedio(pagina, riprova);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'sn-sidebar-choice';
-      btn.textContent = pagina.label;
-      if (pagina.title) btn.title = pagina.title;
-      btn.addEventListener('click', (e) => {
-        if (!gestoVero(e)) return;
-        try { chrome.runtime.sendMessage({ type: MSG.OPEN_URL, url: pagina.url }); } catch (_) {}
-      });
+      btn.textContent = tasto.label;
+      if (tasto.title) btn.title = tasto.title;
+      btn.addEventListener('click', (e) => { if (gestoVero(e)) tasto.fa(); });
       wrap.appendChild(btn);
     }
     if (typeof riprova === 'function') {
@@ -2520,7 +2518,11 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     // Sui proseguimenti automatici si aspetta la pagina aggiornata prima dello screenshot:
     // senza, l'AI vede quella vecchia e chiede di ripetere il click.
     attesa?.azione('Leggo la pagina');
-    const letta = (await Pagina.leggi({ attendi: !!userAction, daUrl: preActionUrl || '', origine: !!userMessage }).catch(() => null)) || {};
+    // Un'app che ha promesso di non mandare ciò che mostra (il lettore audio col divieto, #3492) dà solo il documento:
+    // foto e testo della pagina porterebbero fuori la stessa cosa.
+    const riservata = !!(appPagina && appPagina.riservata && appPagina.riservata());
+    const letta = riservata ? { url: location.href, titolo: document.title }
+      : (await Pagina.leggi({ attendi: !!userAction, daUrl: preActionUrl || '', origine: !!userMessage }).catch(() => null)) || {};
     if (finito(mia)) return;
     attesa?.azione('');
     ricordaPagina(letta);
@@ -2539,6 +2541,9 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           ...(letto.tipo === 'codice' ? { tipo: 'codice', lingua: String(letto.lingua || '').slice(0, 40) } : {}),
           // #3494 — un documento Word o LibreOffice (promptsAiutoEditor.js, documentoWordAiuto).
           ...(letto.tipo === 'word' ? { tipo: 'word', cambiato: !!letto.cambiato } : {}),
+          ...(letto.tipo === 'audio' ? { tipo: 'audio' } : {}),
+          // #3496 — un archivio o un file che Filo non mostra: il suo prompt è fileContenutoAiuto.
+          ...(letto.tipo === 'archivio' || letto.tipo === 'file' ? { tipo: letto.tipo } : {}),
         };
       }
     };

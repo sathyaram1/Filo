@@ -23,6 +23,7 @@ import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Impostazione
+import red.filo.app.comune.contratti.PagineGuidate
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Proposta
 import red.filo.app.comune.contratti.StatoPermesso
@@ -57,6 +58,7 @@ object Browser : Area {
         val pagine = Pagine(servizi)
         val mosse = Mosse(pagine)
         val sullaPagina = SullaPagina(pagine)
+        val guidate = Guidate(pagine)
 
         /** Cresce a ogni ritorno in Filo: chi apre i link si cambia anche dalle impostazioni del telefono. */
         val ritorni = MutableStateFlow(0)
@@ -108,6 +110,7 @@ object Browser : Area {
         }
     }
 
+    override fun pagineGuidate(servizi: Servizi): PagineGuidate = di(servizi).guidate
     override fun fonti(servizi: Servizi): List<FonteDiRicerca> = listOf(di(servizi).mosse)
     override fun azioni(servizi: Servizi): List<Azione> = listOf(ApriScaricato { di(servizi).pagine })
 

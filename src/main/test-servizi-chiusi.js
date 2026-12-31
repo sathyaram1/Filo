@@ -77,11 +77,12 @@ function chiudiTuttaLaRete(target = globalThis) {
 
 /**
  * Vero in modalità test, quando chi apre Filo per una prova lo chiede a parte (il pilota degli agenti non è in modalità
- * test) e dentro GitHub Actions: lì Filo è sempre una prova, anche il pacchetto vero che verifica-linux apre (#2067).
+ * test), dentro GitHub Actions e nelle sessioni cloud delle routine: lì Filo è sempre una prova, anche il pacchetto vero che
+ * verifica-linux apre (#2067) e un `npm start` a mano (#4444).
  */
 function serviziChiusiRichiesti(env = process.env) {
   return require('./test-window-mode').inModalitaTest(env)
-    || (!!env && (env.FILO_SERVIZI_CHIUSI === '1' || env.GITHUB_ACTIONS === 'true'));
+    || (!!env && (env.FILO_SERVIZI_CHIUSI === '1' || env.GITHUB_ACTIONS === 'true' || env.CLAUDE_CODE_REMOTE === 'true'));
 }
 
 /**

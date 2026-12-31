@@ -116,6 +116,7 @@ class FilaSchermoIntero {
     }
     if (canale === 'fila-schermo-intero:sblocca') { if (scheda) tm.bloccaScheda(scheda.id, false); return; }
     if (canale === 'fila-schermo-intero:muta') { if (scheda) tm.toggleMute(scheda.id); return; }
+    if (canale === 'fila-schermo-intero:ascolto') { if (scheda) require('./services/lettoreAudioAscolto').comandaScheda(scheda, 'alterna'); return; }
     if (canale === 'fila-schermo-intero:osserva') { if (scheda) this._allaShell('osserva', scheda); return; }
     if (canale === 'fila-schermo-intero:nuova') { require('./tabs/gestiFila').apri(tm, 'filo://newtab/', 'pulsante_scheda'); return; }
     if (canale === 'fila-schermo-intero:esci') { tm.setContentFullscreen(false); return; }

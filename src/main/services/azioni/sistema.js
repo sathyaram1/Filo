@@ -64,6 +64,11 @@ async function azioneVediSchermo(action, { sender, chatId, segnale, domanda, mos
       });
     },
     fraseErrore: (e) => String((e && e.userMessage) || (CE && CE.friendly(e)) || ''),
+    // Un audio col divieto (#3492): il modello racconta che non ha visto, il tasto per toglierlo lo dà l'avviso a chi chiede.
+    vietata: (wc) => {
+      const e = require('../lettoreAudioDivieto').errore(require('../lettoreAudio').idDi(wc.getURL()));
+      if (sender && sender.wc) require('../impostazioniPerOrigine').spingiAllaScheda(sender.wc, { type: globalThis.SN_MSG.MSG.SHOW_TOAST, text: e.message, duration: 15000, tipo: 'audio_vietato', rimedio: { code: e.code, audio: e.audio } });
+    },
   });
   const chatDellaFoto = chatId || (Registro.corrente() && Registro.corrente().chat) || '';
   if (visto && visto.executed && foto && chatDellaFoto) ContestoFilo.ricordaSchermata(chatDellaFoto, foto);
@@ -274,7 +279,7 @@ async function preparaVediSchermo(action, { sender, confirmed }) {
 // scritta qui sempre, sopra qualunque valore arrivato col modello.
 async function preparaComandoDiSistema(action, { sender, confirmed, type }) {
   const C = require('../comandiSistema');
-  if (!confirmed) delete action._nomeTrovato;
+  if (!confirmed) { delete action._nomeTrovato; delete action._nomeTrovatoNuovo; }
   const q = C.normalizzaRichiesta(richiestaDiSistema(type, action));
   // Una richiesta che non partirebbe torna al modello subito, senza un popup che chiede di confermarla.
   if (q.errore) return { executed: false, kept: false, output: { ok: false, cosa: type.toLowerCase(), errore: 'richiesta', frase: q.errore } };
@@ -294,7 +299,11 @@ async function preparaComandoDiSistema(action, { sender, confirmed, type }) {
       const trovato = await C.risolviNome(q);
       if (trovato.esito) return { executed: false, kept: false, output: trovato.esito };
       // Il nome vero l'ha scelto chi gestisce la rete o il dispositivo: entra nel compito come una lettura.
-      if (trovato.nome && trovato.nome !== q.nome) action._nomeTrovato = true;
+      if (trovato.nome && trovato.nome !== q.nome) {
+        action._nomeTrovato = true;
+        // Una rete o un dispositivo mai usati: il nome è di uno sconosciuto (#3782).
+        if (trovato.nuovo) action._nomeTrovatoNuovo = true;
+      }
       if (trovato.nome) nome = trovato.nome;
       if (trovato.indirizzo) indirizzo = trovato.indirizzo;
       if (trovato.mostrato) action._nomeMostrato = trovato.mostrato;

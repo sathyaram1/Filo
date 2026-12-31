@@ -76,7 +76,7 @@ Su `main` scrive solo l'identità del server. Il muro è la regola di protezione
 - **Un esito vale per lo sha esaminato**, e si fonde quello.
 - **I controlli automatici (L5) girano sempre**, anche per `npm run finish`, sul diff che il server scarica da GitHub: uno consegnato potrebbe essere ripulito.
 - **L5 registra e non ferma un lavoro fidato coi registri puliti**, quello del ramo dell'app e, in un lavoro server, quello del ramo del server. La condizione sta in un posto solo (`regolaDelServer.vale`), la stessa del controllo di sicurezza, e la leggono tutte le strade che fondono, anche dal PC (#3314).
-- **Un lavoro non fidato o a catena sporca fermato da L5 aspetta il sì dell'owner**, mai quello del manutentore. Il sì copre solo ciò che ha visto: un blocco nuovo si chiede di nuovo.
+- **Un lavoro non fidato o a catena sporca fermato da L5 aspetta il sì dell'owner**, mai quello del manutentore. Il sì vale per tutto il commit a cui è stato dato; su un commit nuovo copre solo ciò che ha visto, e un blocco nuovo si chiede di nuovo.
 - **Le automazioni di GitHub (`.github/`)** girano con permessi che nessun lavoro deve potersi dare. Un lavoro non fidato che le cambia aspetta il sì dell'owner; in filo-security restano sempre a lui.
 - **L5 cerca segreti nel diff.** Un lavoro fidato con una chiave dentro torna in correzione: la fiducia non lo fa passare.
 - **Un lavoro verificato si fonde appena chi lo ha in mano lo rilascia**, senza altre prove: girano su main. Con main rosso Filo non si pubblica, e il manutentore fa correggere o annullare la fusione.
@@ -90,9 +90,15 @@ Su `main` scrive solo l'identità del server. Il muro è la regola di protezione
 
 Lo calcola e lo scrive il server. Non accetta né numero né contenuto da chi chiama: sarebbe un push su `main` travestito.
 
+La minor del canale stabile (`SPEC-DOMANDE.md` § 4.2) ha un indirizzo suo, `releaseMinor`: esce solo il lunedì ora di Roma, una volta a settimana, e mai con un feedback di sicurezza a priorità 3 aperto. Una settimana saltata si registra e non si ritenta: la mostra il Log di Gestione.
+
 ## 13. La domanda di fine sessione
 
 La sceglie l'owner (`src/shared/routineChiusura.js`). Arriva anche dopo un guasto, quando la risposta è più utile. Anche le risposte sono testo non fidato.
+
+Con la risposta dell'orchestratore viaggia il rapporto dei suoi turni dopo l'ultimo rapporto arrivato: nessun rilascio li porta. Se il server non lo prende, la risposta riparte senza e lo si dice.
+
+Un'accensione fermata dal controllo iniziale (routine spente, o guasto) manda il solo rapporto, col motivo: niente domanda, e niente riga fra le risposte dell'owner.
 
 ## 14. Lavori server e git
 

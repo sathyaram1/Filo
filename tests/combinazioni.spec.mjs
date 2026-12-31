@@ -53,6 +53,10 @@ test('assegnata dal menu dell\'icona agisce sull\'elemento sotto il puntatore, e
   await condividi.click({ button: 'right' });
   await menu.sottomenu.locator('.sn-menu-combinazione').click();
   await expect(menu.sottomenu.locator('.sn-menu-combinazione')).toContainText('Premi i tasti');
+  // #2556.1 — una già presa si dice al tasto, prima del tempo di una sequenza, e la riga resta in ascolto.
+  await menu.tastiera.press('Control+t');
+  await expect(menu.sottomenu).toContainText('Ctrl+T è già', { timeout: 700 });
+  await menu.superficie.screenshot({ path: resolve(SHOTS, 'combinazioni-rifiuto-menu.png') });
   await menu.tastiera.press('Alt+J');
   await expect(menu.sottomenu.locator('.sn-menu-combinazione')).toContainText('Alt+J');
   await expect.poll(async () => (await impostazioni(app)).combinazioni).toEqual({ share: 'Alt+J' });
@@ -89,7 +93,7 @@ test('in Preferenze una combinazione si cambia premendo i tasti, e una presa dic
     'sotto le quattro di Filo').toEqual(['search', 'share', 'translate']);
   await riga('share').locator('.sc-tasti').click();
   await pref.keyboard.press('Alt+K');
-  await expect(riga('share').locator('.sc-errore')).toContainText('«Cerca»');
+  await expect(riga('share').locator('.sc-errore')).toContainText('«Cerca»', { timeout: 700 });
   for (const tema of ['light', 'dark']) {
     await app.evaluate((_e, theme) => globalThis.__filoHandlers.applySettingsUpdate({ theme }), tema);
     await expect(pref.locator('html')).toHaveAttribute('data-sn-theme', tema).catch(() => {});
@@ -282,9 +286,16 @@ test('l\'elenco delle scorciatoie in Opzioni le riporta, e quella tolta no', asy
 });
 
 test('su una pagina di Filo agisce sul suo menu', async ({ app, openTab }) => {
-  await usa(app, { reload: 'Alt+J', '@newTab': 'Alt+K' });
+  // Copia di una voce della Cronologia viene solo dal menu di quella pagina; Nuova scheda, dalla barra laterale.
+  await usa(app, { copy: 'Alt+J', '@newTab': 'Alt+K' });
+  await app.evaluate(() => globalThis.SN_HISTORY.append({
+    action: 'explain_selection', provider: 'openrouter', model: 'deepseek/deepseek-v4-pro',
+    input: { selection: 'la domanda di prova' }, output: 'la spiegazione di prova', origin: 'https://esempio.test/', costEur: 0.001,
+  }));
   const pagina = await openTab('filo://history/history.html');
-  await pagina.locator('body').hover();
+  await pagina.locator('.sn-history-item', { hasText: 'la domanda di prova' }).hover();
+  await premi(app, ['J', ['alt']]);
+  await expect.poll(() => appunti(app)).toContain('la spiegazione di prova');
   const quante = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.tabs.length);
   const prima = await quante();
   await premi(app, ['K', ['alt']]);

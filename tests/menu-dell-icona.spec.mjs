@@ -350,9 +350,12 @@ test('l\'anteprima si spegne in Preferenze e chiedendolo a Filo, e si riaccende'
   const pref = await openTab('filo://preferences/preferences.html#sec-menu-icone');
   const casella = pref.locator('#menuIconeAnteprimaAccesa');
   await expect(casella).not.toBeChecked();
+  const attesa = pref.locator('#menuIconeAnteprima');
+  await expect(attesa).toBeDisabled();
   await casella.scrollIntoViewIfNeeded();
   await pref.screenshot({ path: resolve(SHOTS, 'preferenze-anteprima.png') });
   await casella.check();
+  await expect(attesa).toBeEnabled();
   await expect.poll(guarda).toBe(true);
   await davanti(app, pref);
   await casella.uncheck();

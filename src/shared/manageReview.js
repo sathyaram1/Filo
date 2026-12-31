@@ -341,12 +341,28 @@
     return verdicts.length > 0 && verdicts.every((v) => v.class === 'aligned');
   }
 
+  // Il rientro dopo un conflitto di fusione (#532): lo scrive il server col ritorno in `revision_capability`, e il
+  // verdetto dopo lo toglie. Rimasto su un altro stato (un'altra mano che sposta lo status) non dice più niente di vero.
+  const MOTIVO_RIALLINEAMENTO = 'riallineamento';
+  const ETICHETTA_RIALLINEAMENTO = 'Riallineamento';
+  function motivoDelloStato(status, statusReason) {
+    const r = statusReason || null;
+    return r === MOTIVO_RIALLINEAMENTO && status !== 'revision_capability' ? null : r;
+  }
+
+  /** La pratica è nel giro di riallineamento su main (rebase e sua verifica), non in una correzione? PURA. */
+  function inRiallineamento(fb) {
+    if (!fb || statusUnreadable(fb)) return false;
+    const { status, statusReason } = normalizeStatus(fb);
+    return status === 'revision_capability' && statusReason === MOTIVO_RIALLINEAMENTO;
+  }
+
   // normalizeStatus: la SOLA porta d'ingresso allo stato, torna sempre uno status CANONICO
   // (FEEDBACK-STATES.md §2) più statusReason. new/blocked/assente si derivano dai grezzi.
   function normalizeStatus(fb) {
     const fs = FS();
     const s = fb && fb.status;
-    if (fs.isCanonical(s)) return { status: s, statusReason: (fb && fb.statusReason) || null };
+    if (fs.isCanonical(s)) return { status: s, statusReason: motivoDelloStato(s, fb && fb.statusReason) };
 
     const simple = fs.LEGACY_SIMPLE[s];
     if (simple) return { status: simple.status, statusReason: (fb && fb.statusReason) || simple.statusReason };
@@ -619,6 +635,7 @@
     attesa_chiusa: 'un feedback che aspettava si è chiuso senza fusione',
     arenato: 'lavorazione arenata',
     guasto: 'fermo per un guasto',
+    riallineamento: 'main è andato avanti, non è una bocciatura',
     judges: 'verdetto dei giudici',
     duplicate: 'duplicato',
     // #1515: i due motivi con cui il server lascia un non fidato all'owner senza giudici.
@@ -626,15 +643,16 @@
     lunghezza_giudici: 'troppo lungo per i giudici',
     // #3137: lo archivia la sessione che l'ha aperto (owner-feedback.mjs --ritira), non l'owner.
     ritirato: 'ritirato dalla sessione che l’ha aperto',
+    ritirato_utente: 'ritirato da chi l’ha mandato',
   };
   function reasonText(statusReason) {
     const k = String(statusReason || '');
     return REASON_TEXTS[k] || k;
   }
-  /** Archiviato dalla sessione che l'ha aperto, non dall'owner (#3137). PURA. */
+  /** Archiviato da chi l'ha aperto (una sessione, #3137, o l'utente che l'ha mandato, #1400), non dall'owner. PURA. */
   function isRitirato(fb) {
     const { status, statusReason } = normalizeStatus(fb || {});
-    return status === 'archived' && statusReason === 'ritirato';
+    return status === 'archived' && ['ritirato', 'ritirato_utente'].includes(statusReason);
   }
 
   // «Allineato» = status `aligned` (badge blu, aspetta approvazione). Ma se anche un solo
@@ -687,14 +705,36 @@
     const { status, statusReason } = normalizeStatus(fb);
     if (status === 'design' && statusReason === 'l5') return 'L5';
     if (status === 'design' && statusReason === 'secaudit') return 'L4';
+    if (fermoLocale(fb, opts)) return 'locale';
     return base === 'inbox' && typeof fb.branch === 'string' && fb.branch.trim() ? 'decisione' : '';
   }
 
   /**
-   * Da quando un lavoro è fermo: l'istante che il server scrive quando lo ferma (`posto1.dalMs`), altrimenti l'ultima
-   * scrittura del documento (lo stop è di solito l'ultima). null se non si sa. PURA.
+   * Il lavoro server fermo «resta locale» che aspetta un gesto dell'owner (#2258, #3203): il segno dell'indice del server
+   * (`opts.locali`, id → segno; senza vale quello sulla scheda), coi lavori server accesi (`opts.lavoriServer`). Non
+   * quando un'istanza ci lavora, una domanda lo ferma o aspetta un altro feedback: lì vale quel motivo. PURA.
    */
-  function fermoDalMs(fb) {
+  function fermoLocale(fb, opts) {
+    const o = opts || {};
+    if (!fb) return null;
+    const conSegno = o.locali && typeof o.locali === 'object' ? Object.assign({}, fb, { restaLocale: o.locali[fb._id] || null }) : fb;
+    const fermo = restaLocale(conSegno, { lavoriServer: o.lavoriServer });
+    if (!fermo) return null;
+    const p = workProgress(fb, o.now != null ? { now: o.now } : undefined);
+    if ((p && p.active) || domandeBloccantiDi(fb).includes(aspettaDomanda(fb))) return null;
+    const att = global.SN_FB_ATTESE;
+    if (att && typeof o.trovaAtteso === 'function' && att.aspettaAncora(fb, o.trovaAtteso)) return null;
+    return fermo;
+  }
+
+  /**
+   * Da quando un lavoro è fermo: per un fermo «resta locale» quando il server l'ha visto così, altrimenti l'istante che
+   * il server scrive quando lo ferma (`posto1.dalMs`), o l'ultima scrittura del documento (lo stop è di solito
+   * l'ultima). null se non si sa. PURA.
+   */
+  function fermoDalMs(fb, opts) {
+    const loc = opts ? fermoLocale(fb, opts) : null;
+    if (loc && loc.atMs > 0) return loc.atMs;
     const p = fb && fb.posto1;
     const dal = p && typeof p === 'object' && p.motivo === 'fermo' ? Number(p.dalMs) : NaN;
     if (Number.isFinite(dal) && dal > 0) return dal;
@@ -1131,10 +1171,12 @@
       return { label: 'In attesa', color: null, hint: `Stato: In attesa (${reasonText(statusReason)})`, reason: statusReason, reasonText: reasonText(statusReason), showReason: true, encrypted: false };
     }
     const txt = statusReason ? reasonText(statusReason) : '';
+    // Un conflitto su main ha lo stato di una correzione ma non lo è: lo dice l'etichetta, non solo il sottotesto.
+    const label = inRiallineamento(fb) ? ETICHETTA_RIALLINEAMENTO : info.label;
     return {
-      label: info.label,
+      label,
       color: info.color || null,
-      hint: `Stato: ${info.label}${statusReason ? ` (${txt})` : ''}`,
+      hint: `Stato: ${label}${statusReason ? ` (${txt})` : ''}`,
       reason: statusReason || null,
       reasonText: txt,
       showReason: !!txt && txt !== String(statusReason),
@@ -1180,6 +1222,9 @@
       key: s.key, label: s.label,
       state: i < idx ? 'done' : (i === idx ? 'current' : 'pending'),
     }));
+    // Il riallineamento prende il posto del controllo: rebase e sua verifica, prima di tornare all'audit.
+    const motivo = inRiallineamento(fb) ? MOTIVO_RIALLINEAMENTO : '';
+    if (motivo) steps[1].label = ETICHETTA_RIALLINEAMENTO;
     const now = (opts && opts.now) != null ? opts.now : Date.now();
     return {
       status,
@@ -1187,6 +1232,7 @@
       current: steps[idx],
       active: FS().isBeating(fb, now),
       by: String((fb && fb.claimedBy) || ''),
+      motivo,
     };
   }
 
@@ -1208,7 +1254,7 @@
     if (tab === 'inbox') return sortReview(filtraLivelli(items, opts && opts.livelli, opts));
     // Aspettano (#3114): dal fermo più vecchio; senza istante in fondo.
     if (tab === 'waiting') {
-      const dal = (f) => { const ms = fermoDalMs(f); return ms === null ? Infinity : ms; };
+      const dal = (f) => { const ms = fermoDalMs(f, opts || {}); return ms === null ? Infinity : ms; };
       return MEMO().ordinaPer(sortReview(items), dal, (a, b) => (a === b ? 0 : (a < b ? -1 : 1)));
     }
     // Fila (prima «In coda»): priorità DESC come criterio primario tra i non-in-lavorazione.
@@ -2550,7 +2596,7 @@
 
   global.SN_MANAGE_REVIEW = {
     CORREZIONE,
-    normalizeStatus,
+    normalizeStatus, inRiallineamento, MOTIVO_RIALLINEAMENTO,
     tastoFrase,
     // Il guard "questo è passato dalle mani della sicurezza" letto dai campi
     // grezzi. Lo usa listBoardTab qui dentro, e lo usa feedbackPublicView.js
@@ -2558,7 +2604,7 @@
     // stessa domanda, quindi la stessa funzione — una seconda copia sarebbe la
     // copia che un giorno dice di sì dove questa dice di no.
     classifyLegacyBlock,
-    classifyBlock, sortReview, REASONS, NOMI_SCHEDE, manageTabFor, doveStaAtteso, schedaDiStato, fermoSullOwner, fermoDalMs, assorbito, assorbitiDi, listForManageTab, priorityOf, prioritaMaiScritta,
+    classifyBlock, sortReview, REASONS, NOMI_SCHEDE, manageTabFor, doveStaAtteso, schedaDiStato, fermoSullOwner, fermoLocale, fermoDalMs, assorbito, assorbitiDi, listForManageTab, priorityOf, prioritaMaiScritta,
     workProgress, WORK_STAGES,
     isStarred, listArchiveTab, manageTabCounts, isShipped, cmpVersion, listBoardTab,
     hasReopenRequest, canReopen, isApproved, isAligned, ALIGNED, ALIGNED_COLOR: ALIGNED.color,

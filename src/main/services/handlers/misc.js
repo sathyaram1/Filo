@@ -29,7 +29,8 @@ require('../../../shared/feedbackThread.js');
 // `perUnSito`: le regole più strette che valgono quando a chiedere è un sito (vedi IMAGE_BYTES qui sotto). `contesto`:
 // quello della scheda già letto (contestoDi), che «Riprova» riusa. `signal` ferma subito, anche se il sito tace
 // (`shouldStop` si guarda a ogni pezzo); `totaleMs`: solo per chi fa aspettare qualcuno, un salvataggio dura quanto serve.
-async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'image', onHeaders, onProgress, shouldStop, perUnSito = null, signal = null, totaleMs = 0 }) {
+// `file`: il video del computer che la scheda mostra (lettoreVideo.fileDellaScheda), letto dal disco al posto della rete.
+async function fetchToFile({ sender, contesto = null, url, file = '', politiche, kind = 'image', onHeaders, onProgress, shouldStop, perUnSito = null, signal = null, totaleMs = 0 }) {
   const fs = require('node:fs');
   const { Readable, Transform } = require('node:stream');
   const { pipeline } = require('node:stream/promises');
@@ -38,7 +39,9 @@ async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'im
   try {
     let res;
     try {
-      res = await sorveglianza.entro(perConto(contesto || contestoDi(sender), url, { ...opzioniPerByte({ kind, politiche, perUnSito }), signal: sorveglianza.signal }));
+      res = file ? await require('../rispostaAPezzi').risposta(null, file, { tipo: 'video/mp4' })
+        : await sorveglianza.entro(perConto(contesto || contestoDi(sender), url, { ...opzioniPerByte({ kind, politiche, perUnSito }), signal: sorveglianza.signal }));
+      if (!res) throw new Error('il file non c’è più');
     } catch (e) {
       throw new Error(interrotto() || (e && e.message) || 'richiesta fallita');
     }
@@ -72,7 +75,7 @@ async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'im
     try {
       await pipeline(Readable.fromWeb(res.body), conta, fs.createWriteStream(partPath), { signal: sorveglianza.signal });
     } catch (e) {
-      throw new Error(interrotto() || (e && e.message === 'annullato' ? 'annullato' : 'download interrotto'));
+      throw new Error(interrotto() || (e && e.message === 'annullato' ? 'annullato' : 'download interrotto'), { cause: e });
     }
     // Un Content-Length dichiarato e non raggiunto è una risposta troncata, non un file valido.
     if (total && received < total) throw new Error('download interrotto');
@@ -195,19 +198,20 @@ module.exports = function register(on, ctx) {
   // — l'invio non deve MAI fallire per colpa del titolo.
   async function generateFeedbackName(text) {
     const fallback = globalThis.SN_FEEDBACK?.fallbackName?.(text) || '';
-    const t = String(text || '').trim();
+    // Il titolo va in bacheca (#3790): le email si tolgono prima dei tagli, nomi e numeri li lascia fuori il modello.
+    const { redigiEmail } = globalThis.SN_PATHS_SAFETY;
+    const t = redigiEmail(String(text || '')).trim();
     if (!t) return fallback;
     try {
       const messages = [{
         role: 'user',
-        content: 'Genera un titolo brevissimo (2-6 parole, nella stessa lingua del testo) che riassuma questo feedback su un\'app. Rispondi SOLO col titolo, senza virgolette e senza punto finale.\n\nFeedback:\n' + t.slice(0, 1500),
+        content: 'Genera un titolo brevissimo (2-6 parole, nella stessa lingua del testo) che riassuma questo feedback su un\'app. Il titolo sarà pubblico: non riportare nomi di persone, indirizzi email né numeri presi dal testo. Rispondi SOLO col titolo, senza virgolette e senza punto finale.\n\nFeedback:\n' + t.slice(0, 1500),
       }];
       const r = await Promise.race([
         modelGate.text({ action: ACTIONS.FEEDBACK_TITLE, messages }),
         new Promise((_, rej) => setTimeout(() => rej(new Error('timeout titolo (8s)')), 8000)),
       ]);
-      const name = String(r || '').trim()
-        .split('\n')[0]
+      const name = redigiEmail(String(r || '').trim().split('\n')[0])
         .replace(/^["'«\s]+|["'»\s.]+$/g, '')
         .slice(0, 120);
       return name || fallback;
@@ -255,8 +259,10 @@ module.exports = function register(on, ctx) {
   // perché Chromium ignora `download` su un'altra origine e un download di Electron perde il Referer. Il trasferimento
   // sta nella barra degli scaricamenti come gli altri (#436) e l'utente sceglie dove salvare col dialogo nativo.
   const handleDownload = async (msg, sender) => {
-    const url = String(msg.url || '').trim();
-    if (!/^https?:/i.test(url)) return { ok: false, error: 'URL non scaricabile' };
+    const chiesto = String(msg.url || '').trim();
+    const file = /^https?:/i.test(chiesto) ? '' : require('../lettoreVideo').fileDellaScheda(sender);
+    if (!file && !/^https?:/i.test(chiesto)) return { ok: false, error: 'URL non scaricabile' };
+    const url = file ? require('../fileDelComputer').indirizzoDi(file) : chiesto;
     const kind = ['image', 'video', 'audio'].includes(msg.kind) ? msg.kind : 'image';
     const wc = sender && sender.wc;
     if (!wc || wc.isDestroyed?.()) return { ok: false, error: 'no sender' };
@@ -297,6 +303,7 @@ module.exports = function register(on, ctx) {
         sender,
         contesto,
         url,
+        file,
         politiche,
         kind,
         // Arrivati gli header sappiamo nome e peso: da qui in poi il
@@ -309,7 +316,7 @@ module.exports = function register(on, ctx) {
           // stessi di un download partito da un link.
           entry = downloads.beginManual({
             url, filename: name, totalBytes, scope: downloads.scopeOfWindow(sender.win), servedFrom: servito, webContents: wc,
-            perConto: { ...daRifare, politiche, kind },
+            ...(file ? {} : { perConto: { ...daRifare, politiche, kind } }),
           });
           // #1311 — un programma passa dalla domanda di Filo PRIMA del dialogo di sistema, che non dice né cos'è né da dove arriva.
           const via = entry.permesso(name);
@@ -544,7 +551,7 @@ module.exports = function register(on, ctx) {
       const id = schede && Foto.registra(percorso, { privata: !!ambito(s) });
       return !!id && !!schede.openTab(Foto.indirizzo(id), {});
     };
-    return DL().openFile(msg.id, { confirmed: !!msg.confirmed, inScheda }, ambito(s));
+    return DL().openFile(msg.id, { confirmed: !!msg.confirmed, inScheda, win: winOf(s) }, ambito(s));
   }));
   on(MSG.DOWNLOAD_CONFIRM, internalOnly(async (msg, s) => DL().confirmDownload(msg.id, !!msg.allow, ambito(s))));
   on(MSG.DOWNLOAD_OPEN_FOLDER, internalOnly(contata('apri_cartella', async (msg, s) => DL().openFolder(msg.id, ambito(s)))));
@@ -609,13 +616,12 @@ module.exports = function register(on, ctx) {
         // per cercarsi dentro. Best-effort: un registro mancato costa una
         // ricompensa in ritardo, non un feedback perso.
         try { globalThis.SN_FEEDBACK_MINE?.ricordaId?.(result?.id); } catch (_) {}
-        try {
-          globalThis.SN_SEGNALAZIONI_MIE?.inviata?.(_item?.id, {
-            feedbackId: result?.id,
-            num: globalThis.SN_FEEDBACK?.formatNum?.(result?.seq, 0) || '',
-            titolo: _item?.name || '',
-          })?.catch?.(() => {});
-        } catch (_) {}
+        Mittente.segno(result).then((mittente) => globalThis.SN_SEGNALAZIONI_MIE?.inviata?.(_item?.id, {
+          feedbackId: result?.id,
+          num: globalThis.SN_FEEDBACK?.formatNum?.(result?.seq, 0) || '',
+          titolo: _item?.name || '',
+          mittente,
+        })).catch(() => {});
         const failed = Array.isArray(result?.failed) ? result.failed : [];
         if (!failed.length) return;
         const elenco = globalThis.SN_FEEDBACK?.fraseAllegatiSaltati?.(failed) || failed.map((f) => f?.name || 'allegato').join(', ');
@@ -761,9 +767,11 @@ module.exports = function register(on, ctx) {
       let allApertura = '';
       try { allApertura = (sender?.strato || sender?.wc)?.getURL?.() || ''; } catch (_) {}
       // Il mittente lo decide il main, non il payload: il content script non sa di essere dell'owner (#595).
+      // Dal documento di un sito, senza lo strato di Filo, il gesto può essere della pagina (#3790): non fidato.
       let dallOwner = false;
       try {
-        const firmato = Mittente.firma(payload.clientId);
+        const nelSito = require('./origine').daUnSito(origin, sender) && !sender?.strato;
+        const firmato = Mittente.firma(payload.clientId, { perConto: nelSito });
         payload.clientId = firmato.clientId;
         dallOwner = firmato.dallOwner;
       } catch (_) {}

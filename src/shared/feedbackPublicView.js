@@ -12,6 +12,8 @@
       if (!global.SN_FB_STATUS) require('./feedbackStatus.js');
       if (!global.SN_MANAGE_REVIEW) require('./manageReview.js');
       if (!global.SN_FEEDBACK_CLIENT_ID_HASH) require('./feedbackClientIdHash.js');
+      if (!global.SN_MITTENTI) require('./mittenti.js');
+      if (!global.SN_PATHS_SAFETY) require('./pathsSafety.js');
     } catch (_) { /* in pagina: già inclusi dall'HTML */ }
   }
 
@@ -116,13 +118,35 @@
     return false;
   }
 
+  // Un testo nato da dati privati e scritto da un processo non ha scheda (#3790). Da un utente la scheda resta: il segno
+  // può venire dopo, da una nota, e senza scheda lui perde l'avviso «risolta». Gemella nel server (#3794): un mittente
+  // illeggibile è di un processo solo se porta la prova, che un utente non scrive.
+  function riservatoDiProcesso(fb) {
+    if (fb.riservato !== true) return false;
+    const M = global.SN_MITTENTI;
+    return M.mittenteDi(fb) ? M.diProcesso(fb) : M.PROVE.includes(fb.senderProof);
+  }
+
+  // Il titolo di una falla, anche ripulito, può bastare a rifarla: esce quello fisso, lo stesso che scrive il server.
+  const TITOLI_SICUREZZA = Object.freeze({
+    done: 'Corretto un problema di sicurezza', archived: 'Segnalazione su un problema di sicurezza',
+  });
+  function titoloPubblico(fb, status) {
+    if (fb.sicurezza === true) return TITOLI_SICUREZZA[status];
+    // Il titolo ripulito dal server (#3794); quello originale solo finché lui non è arrivato.
+    return str(global.SN_PATHS_SAFETY.redigiEmail(String(fb.titoloPubblico || fb.name || '')), 200);
+  }
+
   // Null se non deve averne una. Chi chiama passa il feedback già decifrato, e in `tutti` (elenco o indice per id) i
   // documenti fra cui cercare il pacchetto di un originale assorbito.
   function cardFor(fb, tutti) {
     if (isFlagged(fb)) return null;
     // #908: il lavoro locale dell'owner è una pratica interna, non un fix da mostrare (decisione owner); un utente approvato no (#913).
     if (MR().isPrivateLocalWork(fb)) return null;
-    const { status } = MR().normalizeStatus(fb);
+    if (riservatoDiProcesso(fb)) return null;
+    const { status, statusReason } = MR().normalizeStatus(fb);
+    // Ritirato da chi l'ha mandato (#1400): non c'è un esito da raccontare, né a lui né agli altri.
+    if (statusReason === 'ritirato_utente') return null;
     if (!PUBLISHABLE_STATUSES.includes(status)) return null;
     // Un originale assorbito in un pacchetto (#2270) non è chiuso per chi l'ha mandato: la scheda nasce quando la
     // fusione del pacchetto lo porta a risolto, con la frase, e l'avviso è «risolta» invece di un «chiusa» muto.
@@ -130,8 +154,7 @@
 
     const publicMap = FS().PUBLIC_MAP || {};
     const card = {
-      // Il titolo ripulito dal server (#3794); quello originale solo finché lui non è arrivato.
-      name: str(fb.titoloPubblico || fb.name, 200),
+      name: titoloPubblico(fb, status),
       seq: int(fb.seq, 1000000),
       subSeq: int(fb.subSeq, 100000),
       status,

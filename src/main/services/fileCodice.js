@@ -101,6 +101,10 @@ async function scrivi(id, testo, formato, { mtimeNoto = 0, incognito = false } =
   const v = await voceDi(id);
   if (!v) return { ok: false, motivo: 'ignoto' };
   if (typeof testo !== 'string') return { ok: false, motivo: 'altro' };
+  // Una copia aperta da dentro un archivio (#3496) si butta: scriverci farebbe credere salvata una modifica che si perde.
+  // La modifica vive solo nell'Editor: finché non esce, la copia non si toglie.
+  const R = require('./archivi/registro');
+  if (R.eCopia(v.percorso)) { R.segnaModificata(v.percorso); return { ok: false, motivo: 'archivio' }; }
   try {
     let prima = null;
     if (formato && formato.misti) prima = await fs.promises.readFile(v.percorso).catch(() => null);
@@ -139,18 +143,25 @@ async function dimentica(id, opz) {
 }
 
 // Una copia dove dice l'utente: il testo dato, o l'originale coi suoi byte. Il nome proposto dice quale dei due è.
-async function salvaCopia(id, { testo, formato, originale: orig = false, nome = '' } = {}, win, opz) {
+// `segui`: da lì in poi si modifica la copia, che entra nell'elenco (torna il suo `id`).
+async function salvaCopia(id, { testo, formato, originale: orig = false, nome = '', segui = false } = {}, win, opz) {
   const v = await voceDi(id);
   if (!v) return { ok: false, motivo: 'ignoto' };
   const o = orig ? (await Originali.leggi(v.percorso, opz)).originale : null;
   if (orig && !o) return { ok: false, motivo: 'assente' };
   const { name, ext } = path.parse(nome ? path.basename(String(nome)) : v.nome);
-  const proposto = path.join(path.dirname(v.percorso), `${name}${nome ? '' : (orig ? ' (originale)' : ' (copia)')}${ext}`);
-  const { dialog } = require('electron');
+  const { app, dialog } = require('electron');
+  const R = require('./archivi/registro');
+  // Accanto a una copia aperta da un archivio c'è una cartella di passaggio di Filo: si propone Documenti, col suo nome.
+  const daArchivio = R.eCopia(v.percorso);
+  const proposto = path.join(daArchivio ? app.getPath('documents') : path.dirname(v.percorso),
+    `${name}${nome || daArchivio ? '' : (orig ? ' (originale)' : ' (copia)')}${ext}`);
   const r = await dialog.showSaveDialog(win && !win.isDestroyed() ? win : undefined, { title: 'Salva una copia', defaultPath: proposto });
   if (!r || r.canceled || !r.filePath) return { ok: false, annullato: true };
   try {
     await fs.promises.writeFile(r.filePath, orig ? o.buffer : Formato.codifica(String(testo ?? ''), formato).buffer);
+    if (!orig) R.segnaModificata(v.percorso, false);
+    if (segui) return { percorso: r.filePath, ...(await registra(r.filePath)) };
     return { ok: true, percorso: r.filePath, nome: path.basename(r.filePath) };
   } catch (e) { return { ok: false, motivo: motivoDaErrore(e) }; }
 }

@@ -31,7 +31,7 @@ interface Azione {
 
     /**
      * La chiama solo comune/Esecuzione.kt: `Servizi.esegui` scrive la riga nel filo e ferma ciò che viene da un testo di
-     * altri. Fra gli argomenti c'è sempre [SCRITTA].
+     * altri. Fra gli argomenti ci sono sempre [SCRITTA] e [PULITA].
      */
     suspend fun esegui(argomenti: JSONObject): EsitoAzione
 
@@ -106,6 +106,9 @@ data class Anteprima(val frase: String, val invito: String, val argomenti: JSONO
 
 /** Fra gli argomenti: quando l'utente ha scritto la frase. «Fra dieci minuti» si conta da lì. */
 const val SCRITTA = "_scritta"
+
+/** Fra gli argomenti: vero se chi l'ha scelta non aveva davanti nessun testo di altri. Se manca, può averne avuti. */
+const val PULITA = "_pulita"
 
 /** L'azione come la vuole il modello: nome, descrizione e parametri in JSON Schema. */
 fun Azione.perIlModello(): JSONObject {

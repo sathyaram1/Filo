@@ -63,7 +63,9 @@ const tutti = corpo(src, 'loadScripts');
 const gruppi = [...tutti.matchAll(/suRichiesta\(\[([^\]]*)\],\s*\(\)\s*=>\s*\{([\s\S]*?)\}\);/g)]
   .map((m) => ({ nomi: [...m[1].matchAll(/'(\w+)'/g)].map((x) => x[1]), file: percorsi(m[2]) }));
 const pigri = gruppi.flatMap((g) => g.file);
-const subito = percorsi(tutti).filter((f) => !pigri.includes(f));
+// Il lettore di un file video si carica solo sulla scheda di un video, o su un errore del sito: le altre pagine non lo pagano.
+const senzaLettore = tutti.replace(/^  if \([^\n]*\bDOCUMENTO_VIDEO\b[^\n]*\) try \{\n[\s\S]*?\n  \} catch /gm, '');
+const subito = percorsi(senzaLettore).filter((f) => !pigri.includes(f));
 
 test('i moduli su richiesta sono quelli dell’elenco, e nessun altro', () => {
   assert.ok(subito.length >= 30, `letti solo ${subito.length} moduli caricati subito`);

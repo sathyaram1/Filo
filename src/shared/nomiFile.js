@@ -45,7 +45,9 @@
   // Caratteri che girano il testo o non si vedono: «fattura<RLO>fdp.exe» si leggerebbe al contrario.
   const INVISIBILI = /[​-‏‪-‮⁠-⁯﻿­]/g;
   const CONTROLLO = /[\u0000-\u001f\u007f-\u009f]/g;
-  const RISERVATI_WIN = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
+  // I nomi che Windows dà ai suoi dispositivi, con qualunque estensione: un file «NUL.txt» non si crea, o scrive altrove.
+  const RISERVATI_WIN = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\$|conout\$)(?=\.|$)/i;
+  const nonRiservato = (nome) => String(nome == null ? '' : nome).replace(RISERVATI_WIN, '$1 (file)');
   const ESTENSIONI_NOTE = new RegExp(`\\.(${['pdf', 'doc', 'ppt', 'xls', ...[...IMMAGINI, ...DOCUMENTI, ...TESTO].map((e) => e.slice(1))].join('|')})$`, 'i');
   const NESSUN_NOME = /^nessun\s+nome\b/i;
 
@@ -78,9 +80,7 @@
     s = s.replace(/\s+/g, ' ').replace(/\s*-\s*-+\s*/g, ' - ').trim();
     s = s.replace(/^[.\-\s]+/, '').replace(/[.\s]+$/, '');
     s = tagliaAllaParola(s, MAX_BASE).replace(/[.\s]+$/, '');
-    if (!s) return '';
-    if (RISERVATI_WIN.test(s)) s = `${s} (file)`;
-    return s;
+    return nonRiservato(s);
   }
 
   // Mai sovrascrivere: «Bolletta.pdf» c'è già → «Bolletta (2).pdf». `esiste(nome)` lo dice il disco.
@@ -143,5 +143,5 @@
     return percorsoLocale(s) || (inElenco === true && /^(?:[\\/]{2}[^\\/?.]|[a-z]:[\\/])/i.test(s));
   }
 
-  global.SN_NOMI_FILE = { MAX_BASE, DOCUMENTI, estensioneScritto, scomponi, tipoDi, pulisci, nomeLibero, nomeSenzaSenso, nomeVisibile, percorsoLocale, fileDelBottone };
+  global.SN_NOMI_FILE = { MAX_BASE, DOCUMENTI, estensioneScritto, scomponi, tipoDi, pulisci, nonRiservato, nomeLibero, nomeSenzaSenso, nomeVisibile, percorsoLocale, fileDelBottone };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

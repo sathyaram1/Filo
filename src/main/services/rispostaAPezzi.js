@@ -4,11 +4,12 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { Readable } = require('node:stream');
+require('../../shared/lettoreAudio.js');
 
+const { ESTENSIONI, TIPI } = globalThis.SN_LETTORE_AUDIO;
 const TIPI_MEDIA = Object.freeze({
   '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.ogv': 'video/ogg', '.mov': 'video/quicktime',
-  '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.oga': 'audio/ogg', '.ogg': 'audio/ogg', '.opus': 'audio/ogg',
-  '.wav': 'audio/wav', '.flac': 'audio/flac',
+  ...Object.fromEntries(ESTENSIONI.map((e) => [`.${e}`, TIPI[e]])),
 });
 
 const tipoMedia = (file) => TIPI_MEDIA[path.extname(String(file || '')).toLowerCase()] || null;
@@ -32,9 +33,8 @@ function intervallo(testa, dimensione) {
   return { inizio, fine };
 }
 
-/** La risposta per `file` se è audio o video; null per gli altri (chi chiama li serve com'era). */
-async function risposta(request, file) {
-  const tipo = tipoMedia(file);
+/** La risposta per `file` se è audio o video, o se chi chiama ne dice il tipo; null per gli altri (li serve com'era). */
+async function risposta(request, file, { tipo = tipoMedia(file) } = {}) {
   if (!tipo) return null;
   let size;
   try { ({ size } = await fs.promises.stat(file)); } catch (_) { return null; }

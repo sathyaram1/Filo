@@ -510,7 +510,7 @@ async function abbina(q, aiuti) {
   if (t.esito) return t.esito;
   if (!t.d) {
     const errore = t.candidati ? 'ambiguo' : 'nessun-nuovo';
-    return { ...fallito(errore, { ...q, nomi: t.nomi }), candidati: t.candidati || t.nomi, chiesto: q.nome || '' };
+    return { ...fallito(errore, { ...q, nomi: t.nomi }), candidati: t.candidati || t.nomi, candidatiNuovi: true, chiesto: q.nome || '' };
   }
   const d = t.d;
   const nome = d.mostrato || d.nome;
@@ -527,7 +527,7 @@ async function abbina(q, aiuti) {
     if (a) a.fatto({ si: false });
   }
   annuncia({ giro, fase: 'fine', ok: !!(r && r.ok), nome, indirizzo: d.indirizzo });
-  if (!r || !r.ok) return { ...fallito((r && r.errore) || 'sconosciuto', { ...q, nome }), dispositivo: d.nome };
+  if (!r || !r.ok) return { ...fallito((r && r.errore) || 'sconosciuto', { ...q, nome }), dispositivo: d.nome, nuovo: true };
   ultimaRicerca = { ...ultimaRicerca, nuovi: ultimaRicerca.nuovi.filter((x) => x.indirizzo !== d.indirizzo) };
   // Abbinato, si collega: cuffie e casse lo vogliono subito. Il resto Windows lo collega da sé (non-audio non è un guasto).
   let collegato = null;
@@ -537,7 +537,7 @@ async function abbina(q, aiuti) {
     if (c && !c.ok && c.errore === 'non-audio') collegato = null;
   } catch (_) { collegato = false; }
   annunciaCambio({ bluetooth: {} });
-  return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, indirizzo: d.indirizzo, abbinato: true, collegato, ...(nome !== d.nome ? { mostrato: nome } : {}) };
+  return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, indirizzo: d.indirizzo, abbinato: true, nuovo: true, collegato, ...(nome !== d.nome ? { mostrato: nome } : {}) };
 }
 
 const _perProve = {

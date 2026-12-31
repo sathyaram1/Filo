@@ -348,9 +348,10 @@ app.whenReady().then(async () => {
 
   // Le due identità: entrambe leggono solo file, niente rete all'avvio.
   try { require('./auth/google-auth').restore(); } catch (_) {}
+  try { require('./services/handlers/gestione/copie').copieAllAvvio(); } catch (_) {}
   try { require('./auth/anon-auth').restore(); } catch (_) {}
-  // Il mittente dei feedback (#1075): si chiede solo spedendone uno.
-  globalThis.SN_FEEDBACK_IDENTITA = { ottieni: () => require('./auth/anon-auth').perFeedback() };
+  // Prima che la coda dei feedback riprenda quelli rimasti dalla volta scorsa.
+  require('./services/feedbackIngresso');
   // Prima della lettura di rete qui sotto, che può cambiarla davvero (#663).
   try { require('./services/impostazioniEffettive').seminaProntezza().catch(() => {}); } catch (_) {}
 
@@ -395,6 +396,8 @@ app.whenReady().then(async () => {
 
   // Dopo la prima scheda: niente di questo cambia come si apre.
   pronti.then(() => {
+    // Le copie dei file aperti da dentro un archivio (#3496) si tolgono quando sono vecchie.
+    setTimeout(() => require('./services/archivi/pulizia').pulisci().catch(() => {}), 30_000).unref?.();
     // Qualche secondo dopo, per prendere anche i moduli che l'avvio carica in ritardo.
     setTimeout(() => cacheCodice.scrivi(), 5000).unref?.();
     // I cookie dei tracker rimasti da una chiusura brusca (quella normale li toglie uscendo).
@@ -482,6 +485,9 @@ app.on('before-quit', () => {
     else Storage?.flushSync?.();
   } catch (_) {}
 });
+
+// Le copie uscite da un archivio con password (#3496) non restano sul disco dopo Filo.
+app.on('will-quit', () => { try { require('./services/archivi/pulizia').allUscita(); } catch (_) {} });
 
 // L'ultimo istante dell'uscita: il segno «chiusa» con quanto è durata, letto dall'avvio dopo (#1466).
 app.on('will-quit', () => {

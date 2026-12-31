@@ -1,6 +1,6 @@
 // I rossi di un registro degli unit (TAP di `node --test` e righe del lanciatore), uno per riga con nome, file:riga e il
-// perché: errore, atteso e arrivato (#1429.2). Lo leggono le annotazioni e il feedback dei rossi su Windows, dalla cloud
-// dove il registro non si scarica. Non decide niente. Uso: node scripts/rossi-unit.mjs <registro>. Sentinella: tests/unit/rossiUnit.test.mjs.
+// perché: errore, atteso e arrivato (#1429.2). Lo leggono le annotazioni e il feedback dei rossi su Windows.
+// Non decide niente. Uso: node scripts/rossi-unit.mjs <registro>. Sentinella: tests/unit/rossiUnit.test.mjs.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

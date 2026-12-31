@@ -1,6 +1,6 @@
-// Quando l'ultima release pubblicata è ritirata (#2120), la versione buona che ne prende il posto.
-// Non scarica e non giudica: tag, percorsi e àncora della sostituta li controlla il cancello di updater.js, come sempre.
-// Prove: tests/unit/versioniRitirate.test.mjs.
+// La release da prendere quando non è l'ultima: la minor del canale stabile (#1160), o quella buona al posto di una ritirata (#2120).
+// Non scarica e non giudica: tag, percorsi e àncora li controlla il cancello di updater.js, come sempre.
+// Prove: tests/unit/versioniRitirate.test.mjs, tests/unit/canaleAggiornamenti.test.mjs.
 'use strict';
 
 const R = require('./aggiornamentoRegole');
@@ -15,23 +15,30 @@ function senzaSostituta(ritirata) {
 
 const nonPubblicata = (e) => !!e && (e.code === 'ERR_UPDATER_CHANNEL_FILE_NOT_FOUND' || e.statusCode === 404);
 
-// electron-updater legge solo «/latest»: un provider derivato dal suo risponde col tag della sostituta e il resto resta
-// suo. L'originale non si tocca: al controllo dopo «/latest» torna quello vero.
-async function cercaSostituta({ provider, ritirata, ritirate, versioneInUso, leggiPubblicate }) {
+// electron-updater legge solo «/latest»: un provider derivato dal suo risponde col tag chiesto e il resto resta suo.
+// L'originale non si tocca: al controllo dopo «/latest» torna quello vero. null se quella release non ha i file.
+async function leggiRelease(provider, tag) {
+  const derivato = Object.create(provider);
+  derivato.getLatestTagName = async () => tag;
+  try {
+    return { info: await derivato.getLatestVersion(), provider: derivato };
+  } catch (e) {
+    if (!nonPubblicata(e)) throw e;
+    return null;
+  }
+}
+
+async function cercaSostituta({ provider, ritirata, ritirate, versioneInUso, leggiPubblicate, canale }) {
   const ancorate = await leggiPubblicate();
   if (!ancorate) throw new Error('aggiornamento rimandato: l\'elenco delle versioni pubblicate adesso non si legge');
-  for (const v of R.sostituteDi({ ritirata, ancorate, ritirate, versioneInUso }).slice(0, PROVE)) {
-    const derivato = Object.create(provider);
-    derivato.getLatestTagName = async () => `v${v}`;
-    try {
-      const info = await derivato.getLatestVersion();
+  for (const v of R.sostituteDi({ ritirata, ancorate, ritirate, versioneInUso, canale }).slice(0, PROVE)) {
+    const r = await leggiRelease(provider, `v${v}`);
+    if (r) {
       console.log(`[updater] ${ritirata} è ritirata: al suo posto ${v}`);
-      return { info, provider: derivato };
-    } catch (e) {
-      if (!nonPubblicata(e)) throw e;
+      return r;
     }
   }
   throw senzaSostituta(ritirata);
 }
 
-module.exports = { cercaSostituta, senzaSostituta };
+module.exports = { cercaSostituta, senzaSostituta, leggiRelease };

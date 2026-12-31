@@ -203,6 +203,26 @@
       },
     },
     {
+      scrive: ['archivi.inFilo'],
+      aiuto: 'true | false (apre in Filo gli archivi .zip, .7z e .rar; spento li apre il loro programma)',
+      keys: ['archivi_in_filo', 'archivi in filo', 'apri gli archivi in filo', 'apri gli zip in filo', 'zip in filo'],
+      costo: 1,
+      build(v) {
+        const b = parsePrefBool(v);
+        return b === null ? null : { partial: { archivi: { inFilo: b } }, label: `Archivi aperti in Filo → ${b ? 'attivo' : 'spento'}` };
+      },
+    },
+    {
+      scrive: ['archivi.leggiDentro'],
+      aiuto: 'true | false (legge sul computer i documenti dentro un archivio aperto, per cercarci e rispondere)',
+      keys: ['archivi_leggi_dentro', 'leggi dentro gli archivi', 'leggi i documenti degli archivi', 'lettura degli archivi'],
+      costo: 1,
+      build(v) {
+        const b = parsePrefBool(v);
+        return b === null ? null : { partial: { archivi: { leggiDentro: b } }, label: `Lettura dei documenti dentro gli archivi → ${b ? 'attiva' : 'spenta'}` };
+      },
+    },
+    {
       scrive: ['aggiornamenti.automatici'],
       aiuto: 'true | false (scarica e installa da solo le versioni nuove; spento avvisa e aspetta «Installa»)',
       keys: ['aggiornamenti_automatici', 'aggiornamenti automatici', 'installa gli aggiornamenti da solo',
@@ -260,6 +280,33 @@
         if (h && h.rifiuto) return h;
         if (!ore.includes(h)) return { rifiuto: `Filo può cercare le versioni nuove ogni ${ore.join(', ')} ore: scegline uno.` };
         return { partial: { aggiornamenti: { ogniOre: h } }, label: `Cerca versioni nuove → ${h === 1 ? 'ogni ora' : `ogni ${h} ore`}` };
+      },
+    },
+    // Il canale (SPEC-DOMANDE.md §4.2): la scelta vale su ogni sistema, anche dove l'installazione è a mano.
+    {
+      scrive: ['aggiornamenti.canale'],
+      aiuto: '"veloce" | "stabile", o true per "stabile" (veloce prende ogni versione di Filo appena esce, di solito una al giorno, stabile una versione a settimana, il lunedì, che non esce se c\'è un problema di sicurezza ancora aperto)',
+      keys: ['canale_aggiornamenti', 'canale aggiornamenti', 'canale degli aggiornamenti', 'canale di aggiornamento',
+        'canale stabile', 'canale veloce', 'aggiornamenti stabili', 'versione stabile', 'aggiornamenti settimanali',
+        'quali versioni'],
+      costo: 1,
+      build(v, attuali, chiave) {
+        const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+        const map = {
+          veloce: 'veloce', rapido: 'veloce', subito: 'veloce', 'ogni versione': 'veloce', tutte: 'veloce', frequente: 'veloce',
+          predefinito: 'veloce', 'di serie': 'veloce',
+          stabile: 'stabile', settimanale: 'stabile', 'una a settimana': 'stabile', lunedì: 'stabile', lunedi: 'stabile',
+          'il lunedì': 'stabile', tranquillo: 'stabile', 'meno spesso': 'stabile',
+        };
+        // Il sì o il no vale per il canale che la chiave nomina: «canale veloce: sì» è il veloce, «canale stabile: sì» lo stabile.
+        const si = parsePrefBool(v);
+        const chiedeVeloce = /veloc|rapid/.test(String(chiave == null ? '' : chiave).toLowerCase());
+        const canale = map[s] || map[s.replace(/^canale /, '')] || (si === null ? null : (si !== chiedeVeloce ? 'stabile' : 'veloce'));
+        if (!canale) return null;
+        return {
+          partial: { aggiornamenti: { canale } },
+          label: `Canale degli aggiornamenti → ${canale === 'stabile' ? 'stabile, una versione il lunedì' : 'veloce, ogni versione'}`,
+        };
       },
     },
     {

@@ -419,7 +419,7 @@
       d.icona = t.loading ? null : (nota && nota.dato ? nota.giro : '');
       d.paese = t.proxy && t.proxy.country ? String(t.proxy.country).toUpperCase() : '';
       d.titolo = nome(t);
-      d.audio = t.muted ? 'muta' : suona ? 'suona' : '';
+      d.audio = t.muted ? 'muta' : t.ascolto ? (t.ascolto.suona ? 'pausa' : 'riprendi') : suona ? 'suona' : '';
       if (t.osservata) d.osservata = t.osservataChat ? `${t.osservata}, ${t.osservataChat}` : String(t.osservata);
       if (t.bloccata) d.bloccata = true;
       const pm = t.permessi;
@@ -523,16 +523,20 @@
         p.audio = null;
       }
       if (p.audio && p.audio.dataset.stato !== d.audio) {
-        const muta = d.audio === 'muta';
-        p.audio.dataset.stato = d.audio;
-        p.audio.className = 'tab-alert ' + (muta ? 'mute-ind' : 'audio-ind');
         // Ogni controllo dentro la scheda porta il suo data-tip (mai `title`): senza, il suggerimento
         // di Filo risale a quello della scheda e dice il titolo della pagina (#431).
-        p.audio.dataset.tip = muta ? 'Riattiva audio' : 'Silenzia';
-        p.audio.setAttribute('aria-label', muta
-          ? 'Audio mutato — clicca per riattivare'
-          : 'Audio in riproduzione — clicca per silenziare');
-        p.audio.innerHTML = muta ? MUTE_IND_SVG : AUDIO_IND_SVG;
+        const [classe, tip, voce, svg] = {
+          muta: ['mute-ind', 'Riattiva audio', 'Audio mutato — clicca per riattivare', MUTE_IND_SVG],
+          suona: ['audio-ind', 'Silenzia', 'Audio in riproduzione — clicca per silenziare', AUDIO_IND_SVG],
+          // Il lettore di Filo (#3492) si ferma davvero: zittito perderebbe il punto.
+          pausa: ['audio-ind', 'Pausa', 'Metti in pausa', ICONS.pause ? ICONS.pause(13) : AUDIO_IND_SVG],
+          riprendi: ['audio-ind', 'Riprendi', 'Riprendi l\'ascolto', ICONS.play ? ICONS.play(13) : AUDIO_IND_SVG],
+        }[d.audio];
+        p.audio.dataset.stato = d.audio;
+        p.audio.className = `tab-alert ${classe}`;
+        p.audio.dataset.tip = tip;
+        p.audio.setAttribute('aria-label', voce);
+        p.audio.innerHTML = svg;
       }
 
       if (d.osservata && !p.osserva) {
@@ -684,7 +688,8 @@
       if (!s) return;
       if (e.target.closest('.close')) { clicSullaCroce(s.t.id); return; }
       if (e.target.closest('.tab-osserva')) { azioni.osserva(s.t.id); return; }
-      if (e.target.closest('.tab-alert')) { azioni.muta(s.t.id); return; }
+      const avviso = e.target.closest('.tab-alert');
+      if (avviso) { (/^(pausa|riprendi)$/.test(avviso.dataset.stato) ? azioni.ascolto : azioni.muta)(s.t.id); return; }
       azioni.attiva(s.t.id);
     });
     striscia.addEventListener('auxclick', (e) => {

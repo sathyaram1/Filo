@@ -747,7 +747,14 @@ function scegliRete(chiesto, elenco, nuove, { dimentica = false, scegliDispositi
   if (esatte.length === 1) return { d: esatte[0] };
   const s = scegliDispositivo(chiesto, elenco);
   if (s.d || s.candidati || dimentica || !nuove.length) return s;
-  return scegliDispositivo(chiesto, nuove);
+  const n = scegliDispositivo(chiesto, nuove);
+  return n.candidati ? { ...n, nuovi: true } : n;
+}
+
+// I nomi che un esito senza una rete sola fa leggere, e se fra loro ce ne sono di mai usate (SN_SISTEMA.nomiDiSconosciuti).
+function candidatiDi(s, elenco, nuove) {
+  const conNuovi = s.candidati ? s.nuovi === true : nuove.length > 0;
+  return { candidati: s.candidati || [...elenco, ...nuove].map((x) => x.mostrato || x.nome), ...(conNuovi ? { candidatiNuovi: true } : {}) };
 }
 
 // `aiuti` da comandiSistema.js: il computer (vero o delle prove), la radio, le frasi, la scelta di un nome.
@@ -774,11 +781,13 @@ async function wifi(q, aiuti) {
   if (!rete) {
     const tutte = [...nomi, ...nuove.map((x) => x.mostrato || x.nome)];
     const f = fallito(s.candidati ? 'ambiguo' : letto.parziale ? 'elenco-parziale' : 'nessuna-rete', { ...q, nomi: tutte });
-    return { ...f, candidati: s.candidati || tutte, chiesto: q.nome || '' };
+    return { ...f, ...candidatiDi(s, elenco, nuove), chiesto: q.nome || '' };
   }
+  // Il segno resta su ogni esito, anche andato male: chi lo rilegge sa che il nome è di una rete mai usata.
+  const segno = rete.nuova ? { nuova: true } : {};
   if (q.rinomina != null) {
     await segnaNome(rete.nome, q.rinomina);
-    return { ok: true, cosa: 'wifi', rete: rete.nome, rinominato: q.rinomina, prima: rete.mostrato || rete.nome };
+    return { ok: true, cosa: 'wifi', rete: rete.nome, rinominato: q.rinomina, prima: rete.mostrato || rete.nome, ...segno };
   }
   if (q.dimentica) {
     const r = await computer().wifiDimentica({ rete: rete.nome, uuid: rete.id });
@@ -786,16 +795,17 @@ async function wifi(q, aiuti) {
     return { ok: true, cosa: 'wifi', rete: rete.nome, dimenticata: true };
   }
   if (rete.attiva) return { ok: true, cosa: 'wifi', rete: rete.nome, confermato: true, gia: true };
+  const male = (errore) => ({ ...fallito(errore, { ...q, nome: rete.nome }), rete: rete.nome, ...segno });
   if (rete.nuova) {
     // Protetta ma senza una password da scrivere nell'app (aziendale, WEP): si configura nelle impostazioni del sistema.
-    if (rete.protetta && !rete.chiedePassword) return { ...fallito('rete-non-gestita', { ...q, nome: rete.nome }), rete: rete.nome };
+    if (rete.protetta && !rete.chiedePassword) return male('rete-non-gestita');
     if (rete.chiedePassword && !q.password) {
       // Chiesta a parole: la home apre già l'app Wi-Fi sul campo della sua password (l'app stessa la chiede da sé).
       try { require('./handlers').broadcastToFiloPages({ type: globalThis.SN_MSG.MSG.SISTEMA_WIFI_PASSWORD, rete: rete.nome }); } catch (_) {}
-      return { ...fallito('serve-password', { ...q, nome: rete.nome }), rete: rete.nome, servePassword: true };
+      return { ...male('serve-password'), servePassword: true };
     }
     const errore = passwordValida(q.password, rete.protetta ? rete.sicurezza : 'aperta');
-    if (errore) return { ...fallito('password-non-valida', { ...q, nome: rete.nome }), rete: rete.nome, servePassword: true };
+    if (errore) return { ...male('password-non-valida'), servePassword: true };
   }
   let acceso = false;
   // Windows non dice la radio nell'elenco delle reti: la sa il lettore della home.
@@ -808,7 +818,7 @@ async function wifi(q, aiuti) {
   };
   if (radioSpenta) {
     const on = await accendi();
-    if (!on.ok) return fallito(on.errore, q);
+    if (!on.ok) return { ...fallito(on.errore, q), ...segno };
   }
   const collega = () => (rete.nuova
     ? computer().wifiNuova({ rete: rete.nome, password: rete.protetta ? q.password : '', sicurezza: rete.protetta ? rete.sicurezza : 'aperta' })
@@ -817,12 +827,12 @@ async function wifi(q, aiuti) {
   // Windows dice «radio spenta» solo provando: si accende e si riprova una volta.
   if (!r.ok && r.errore === 'radio-spenta' && !acceso) {
     const on = await accendi();
-    if (!on.ok) return fallito(on.errore, q);
+    if (!on.ok) return { ...fallito(on.errore, q), ...segno };
     r = await collega();
   }
   if (!r.ok) {
     const extra = rete.nuova && r.errore === 'nuova-non-collegata' && rete.chiedePassword ? { servePassword: true } : {};
-    return { ...fallito(r.errore, { ...q, nome: rete.nome }), rete: rete.nome, accesoPrima: acceso, ...extra };
+    return { ...male(r.errore), accesoPrima: acceso, ...extra };
   }
   annunciaCambio({ wifi: { acceso: true } });
   // Una rete aperta può avere davanti la sua pagina d'accesso: si apre in una scheda, e l'esito lo dice.
@@ -831,11 +841,11 @@ async function wifi(q, aiuti) {
     try { portale = await computer().portale(); } catch (_) { portale = null; }
     if (portale && !(computer().apriPortale || apriPortale)(portale)) portale = null;
   }
-  return { ok: true, cosa: 'wifi', rete: rete.nome, confermato: r.confermato, accesoPrima: acceso, ...(rete.nuova ? { nuova: true } : {}), ...(portale ? { portale } : {}) };
+  return { ok: true, cosa: 'wifi', rete: rete.nome, confermato: r.confermato, accesoPrima: acceso, ...segno, ...(portale ? { portale } : {}) };
 }
 
 module.exports = {
   CS_WLAN, CS_WLAN_ELENCO, script, campiNmcli, sicurezzaWindows, sicurezzaNmcli, scansioneMac, interpretaWifiElenco, elencoWifiWindows,
   erroreWlan, interpretaWifiCollega, interpretaWifiNuova, interpretaWifiDimentica, passwordValida, cercaPortale, apriPortale,
-  PROVA_PORTALE, CANONICO, scegliRete, wifi,
+  PROVA_PORTALE, CANONICO, scegliRete, candidatiDi, wifi,
 };

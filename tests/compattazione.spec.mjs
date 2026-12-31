@@ -11,19 +11,21 @@ const RIGA = '09:12 incollati quattro capitoli della tesi sulle api, discussi co
 // Ogni riga della memoria, di ogni modulo, con le sue fonti: dalla fase 6 una memoria tenuta è subito una riga (#1565).
 const righeInMemoria = (app) => app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.quaderno()).moduli.flatMap((m) => m.righe));
 
-// Tre scambi di tre ore fa in un'altra chat, ognuno da circa 23.000 token: insieme passano la soglia di serie e stanno
-// in una compattazione sola. Ognuno sta sotto il taglio di un messaggio lungo del tratto, e tutti e tre sopra la parte
-// fissa con qualche migliaio di token di margine: una riga in più nelle istruzioni non ne lascia fuori uno.
-const scriviVecchi = (app) => app.evaluate(async (_e, ore) => {
+// Tre scambi di tre ore fa in un'altra chat, in una compattazione sola. Con la parte fissa di oggi la richiesta sta fra gli
+// 80.000 token da cui la chat compatta e i 100.000 oltre i quali il tratto lascia fuori un capitolo: la misura viene da lì,
+// o uno strumento in più farebbe rossa la prova.
+const scriviVecchi = async (app) => app.evaluate(async (_e, { ore, token }) => {
   const Chats = globalThis.SN_FILO_CHATS;
   const t0 = Date.now() - 3 * ore;
-  const capitolo = (i) => `Capitolo ${i} della tesi sulle api. ${'Le api bottinatrici tornano all\'alveare e danzano. '.repeat(900)}`;
+  const frase = 'Le api bottinatrici tornano all\'alveare e danzano. ';
+  const volte = Math.round((token * globalThis.SN_FILO_CONTESTO.CARATTERI_PER_TOKEN) / 3 / frase.length);
+  const capitolo = (i) => `Capitolo ${i} della tesi sulle api. ${frase.repeat(volte)}`;
   for (let i = 0; i < 3; i++) {
     await Chats.append('vecchia1', { role: 'user', text: capitolo(i), ts: new Date(t0 + i * 60000).toISOString() });
     await Chats.append('vecchia1', { role: 'filo', text: `Letto il capitolo ${i}.`, ts: new Date(t0 + i * 60000 + 5000).toISOString() });
   }
   return (await globalThis.SN_IL_FILO.chat('vecchia1')).messages.length;
-}, ORA_MS);
+}, { ore: ORA_MS, token: 87000 - await base(app) });
 
 // Il modello che compatta: risponde con una riga delle ore e si segna cosa ha ricevuto.
 const compattatoreFinto = (app, riga) => app.evaluate((_e, riga) => {
@@ -70,7 +72,7 @@ test('una chat oltre la soglia compatta prima di rispondere: la richiesta sta so
     // Il filo non perde niente: la conversazione vecchia è intera, e la chat di adesso mostra domanda e risposta.
     const vecchia = await app.evaluate(async () => (await globalThis.SN_IL_FILO.chat('vecchia1')).messages.map((m) => m.text.length));
     expect(vecchia.length).toBe(6);
-    expect(vecchia[0]).toBeGreaterThan(45000);
+    expect(vecchia[0]).toBeGreaterThan(20000);
     await expect(page.locator('.dash-bubble').filter({ hasText: 'ti ricordi di cosa parlava la mia tesi?' })).toBeVisible();
 
     // Il turno dopo non ricompatta: il tratto riparte dal grezzo e sta sotto la soglia.
@@ -133,6 +135,25 @@ test('la soglia si cambia nelle Preferenze, con la stima accanto, e la chat la u
   const tetti = await app.evaluate(async () => globalThis.SN_FILO_CONTESTO.tetti((await globalThis.SN_STORAGE.getSettings()).contestoFilo, null));
   expect(tetti.soglia).toBe(40000);
   expect(tetti.da.soglia).toBe('utente');
+
+  // Dopo un messaggio i token fissi detti qui sono quelli che la chat ha mandato, non la stima di prima (#1563.6): con
+  // una parte fissa più bassa del vero prometterebbe compattazioni più rade.
+  const page = await home(app);
+  await modelloFinto(app, [{ text: 'Eccomi.' }]);
+  try {
+    // Una memoria più lunga di quella tipica: la stima di prima del messaggio e la misura distano migliaia di token.
+    await app.evaluate(() => globalThis.SN_FILO_MEMORY.patchMemory({ PROFILO: Array.from({ length: 400 }, (_, i) => `Appunto ${i} sulla sua vita`).join('\n') }));
+    await chiedi(page, 'ciao');
+    await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 20000 }).toBeGreaterThan(0);
+    const mandati = await tokenDi(app, (await chiamateAlModello(app))[0].filter((m) => m.role === 'system'));
+    await prefs.reload();
+    const stima = prefs.locator('#contestoSogliaStima');
+    await expect(stima).toContainText('token fissi', { timeout: 15000 });
+    const detti = Number(/circa ([\d.]+) token fissi/.exec(await stima.textContent())[1].replace(/\./g, ''));
+    expect(Math.abs(detti - mandati), `detti ${detti}, mandati ${mandati}`).toBeLessThanOrEqual(1000);
+  } finally {
+    await ripristina(app);
+  }
 });
 
 // Chi aggiunge uno strumento alla chat non tocca numeri a mano (#4022): le Preferenze misurano nel main, le Opzioni, che gli

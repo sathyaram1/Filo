@@ -85,12 +85,16 @@
     if (vuole('menuIcone.ordineUso')) $('menuIconeOrdineUso').checked = menuIcone.ordineUso;
     if (vuole('menuIcone.anteprima')) $('menuIconeAnteprimaAccesa').checked = menuIcone.anteprima;
     if (vuole('menuIcone.anteprimaMs')) $('menuIconeAnteprima').value = String(menuIcone.anteprimaMs);
+    attesaAnteprima();
     const tastiera = opzioniTastiera(settings.tastieraSchermo);
     if (vuole('tastieraSchermo.disposizione')) $('tastieraDisposizione').value = tastiera.disposizione;
     if (vuole('tastieraSchermo.tasto')) $('tastieraTasto').value = String(tastiera.tasto);
     if (vuole('tastieraSchermo.opacita')) $('tastieraOpacita').value = String(tastiera.opacita);
     if (vuole('menuNelloStrato.righeSelezione')) $('menuRigheSelezione').value = String(window.SN_CONST.righeSelezione(settings.menuNelloStrato && settings.menuNelloStrato.righeSelezione));
   }
+
+  // Con l'anteprima spenta la sua attesa non ha effetto: il numero resta, ma non si cambia.
+  function attesaAnteprima() { $('menuIconeAnteprima').disabled = !$('menuIconeAnteprimaAccesa').checked; }
 
   // Azzerati per sbaglio si rimettono dallo stesso tasto, finché la pagina è aperta.
   let usiDiPrima = null;
@@ -121,7 +125,7 @@
     $('menuIconeNome').addEventListener('change', persist);
     $('menuIconeChiusura').addEventListener('change', persist);
     $('menuIconeOrdineUso').addEventListener('change', persist);
-    $('menuIconeAnteprimaAccesa').addEventListener('change', persist);
+    $('menuIconeAnteprimaAccesa').addEventListener('change', () => { attesaAnteprima(); persist(); });
     $('menuIconeAzzera').addEventListener('click', azzeraUsiIcone);
     limitiDelCampo('menuRigheSelezione', window.SN_CONST.RIGHE_SELEZIONE_LIMITI);
     $('menuRigheSelezione').addEventListener('change', persist);

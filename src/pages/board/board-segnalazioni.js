@@ -1,5 +1,5 @@
 // «Le tue segnalazioni» in bacheca (#986): la copia locale di ciò che questo computer ha mandato, con data e stato.
-// Legge e toglie solo dal main (SEGNALAZIONI_MIE_*): niente rete. Le regole dell'elenco: src/main/services/segnalazioniMie.js.
+// Legge, toglie e ritira solo dal main (SEGNALAZIONI_MIE_*): niente rete da qui. Le regole dell'elenco: src/main/services/segnalazioniMie.js.
 
 (function () {
   'use strict';
@@ -11,10 +11,11 @@
   const CONFERMA_MS = 3000;
   const STATI = {
     in_partenza: { testo: 'in partenza', hover: 'Parte da sola appena c’è la rete' },
-    inviata: { testo: 'inviata', hover: 'È arrivata. Quando sarà risolta, Filo te lo dice all’avvio' },
+    inviata: { testo: 'in coda', hover: 'È arrivata. Quando sarà risolta, Filo te lo dice all’avvio' },
     non_partita: { testo: 'non partita', hover: 'Non è arrivata. Per rimandarla: tasto destro sulla riga → «Rimanda»' },
     risolta: { testo: 'risolta', hover: 'È stata sistemata' },
     chiusa: { testo: 'chiusa', hover: 'Chiusa senza modifiche' },
+    ritirata: { testo: 'ritirata', hover: 'L’hai ritirata. Per rimandarla: tasto destro sulla riga → «Rimanda»' },
   };
 
   // `#segnalazione=1956` porta a quella riga, aperta (ci arriva la pagina Novità); `#segnalazioni` all'elenco intero.
@@ -78,9 +79,45 @@
     allegati.className = 'bd-mia-allegati';
     const risposta = document.createElement('p');
     risposta.className = 'bd-mia-risposta';
-    corpo.append(testo, allegati, risposta);
+    const ritira = document.createElement('button');
+    ritira.type = 'button';
+    ritira.className = 'bd-mia-ritira';
+    ritira.title = 'Chi lavora su Filo smette di occuparsene';
+    const esito = document.createElement('p');
+    esito.className = 'bd-mia-esito';
+    esito.setAttribute('role', 'status');
+    esito.hidden = true;
+    corpo.append(testo, allegati, risposta, ritira, esito);
 
     el.append(testa, stato, togli, corpo);
+
+    const Conferma = window.SN_CONFERMA_SUL_POSTO;
+    let attesaRitiro = null;
+    const riposoRitiro = () => {
+      clearTimeout(attesaRitiro); attesaRitiro = null;
+      ritira.disabled = false;
+      Conferma.disarma(ritira, 'Ritira');
+    };
+    const armaRitiro = () => {
+      if (attesaRitiro || ritira.disabled) return;
+      Conferma.arma(ritira, 'Confermi?');
+      attesaRitiro = setTimeout(riposoRitiro, CONFERMA_MS);
+    };
+    riposoRitiro();
+    ritira.addEventListener('click', async (e) => {
+      // La coda di un doppio clic non conferma.
+      if (e.detail > 1) return;
+      if (!attesaRitiro) { esito.hidden = true; armaRitiro(); return; }
+      clearTimeout(attesaRitiro); attesaRitiro = null;
+      ritira.disabled = true;
+      ritira.textContent = 'Ritiro…';
+      let r = null;
+      try { r = await send({ type: 'segnalazioni_mie_ritira', id }); } catch (_) { r = null; }
+      riposoRitiro();
+      if (r && r.ok) { carica(); return; }
+      esito.textContent = (r && r.error) || 'Non sono riuscito a ritirarla: riprova fra poco.';
+      esito.hidden = false;
+    });
 
     function mostraCorpo(aperta) {
       corpo.hidden = !aperta;
@@ -122,7 +159,8 @@
       apriMenu(e.clientX, e.clientY, vociMenu(v), el);
     });
 
-    return { el, testa, titolo, sub, stato, testo, allegati, risposta, apri: () => mostraCorpo(true) };
+    return { el, testa, titolo, sub, stato, testo, allegati, risposta, ritira, esito, apri: () => mostraCorpo(true),
+      chiediRitiro: () => { mostraCorpo(true); armaRitiro(); ritira.focus(); } };
   }
 
   // Il tasto destro su una riga: quello che si fa con QUELLA segnalazione (filo_design, tasto destro).
@@ -136,9 +174,12 @@
       },
     }];
     // Il testo l'ha conservato Filo: rimandarla non vuol dire riscriverla (gli allegati vanno rimessi).
-    if (v.stato === 'non_partita' && testo) {
+    if ((v.stato === 'non_partita' || v.stato === 'ritirata') && testo) {
       out.push({ label: 'Rimanda', run: () => { try { window.SN_FEEDBACK_UI?.open?.({ testo }); } catch (_) {} } });
     }
+    // La conferma è sul pulsante della riga: dal menu partirebbe con un clic solo.
+    // Se si può ritirare lo dice il main (`siRitira`, ritiroSegnalazione.js), con la regola di chi poi la ritira.
+    if (v.siRitira) out.push({ label: 'Ritira', run: () => righe.get(v.id)?.chiediRitiro() });
     out.push({ label: 'Togli dall’elenco', run: () => togliChiedendo(v) });
     return out;
   }
@@ -244,6 +285,8 @@
     // Chiusa senza una frase: il motivo sta qui, perché la home non la annuncia (#3487).
     r.risposta.textContent = v.risposta ? `Risposta: ${v.risposta}` : (v.stato === 'chiusa' ? `${STATI.chiusa.hover}.` : '');
     r.risposta.hidden = !r.risposta.textContent;
+    r.ritira.hidden = !v.siRitira;
+    if (r.ritira.hidden) r.esito.hidden = true;
   }
 
   function ordinate() {

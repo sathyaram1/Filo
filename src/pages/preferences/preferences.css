@@ -1,4 +1,6 @@
 /* Gli stili propri della pagina Preferenze: quelli comuni stanno in filo://style/pages.css. */
+/* Un campo che ora non ha effetto si vede spento, e quello che c'è scritto si legge ancora. */
+input:disabled, select:disabled { opacity: 0.55; cursor: default; }
 /* Le scorciatoie di Filo (#842): i tasti hanno la forma di tasti veri, e la riga in ascolto si accende. */
 /* Colonne comuni alle righe (#1265): i ↺ stanno in fila, e il rifiuto va a capo invece di allargare i tasti. */
 .sc-lista { display: grid; grid-template-columns: 150px minmax(140px, max-content) 28px minmax(0, 1fr); column-gap: 10px; row-gap: 2px; max-width: 620px; }
@@ -120,6 +122,15 @@
 .mem-riga:hover .mem-via, .mem-via:focus-visible { opacity: 0.85; }
 .mem-via:hover { background: var(--sn-hover, rgba(127, 127, 127, 0.18)); color: var(--sn-error); }
 .mem-via:disabled { cursor: default; opacity: 0.2; }
+/* Mittenti e siti fidati (#534): stesse righe; tanti indirizzi scorrono nel loro riquadro. */
+.fid-gruppo { margin: 18px 0 4px; font-size: 14px; }
+.fid-conto { font-weight: 400; opacity: 0.6; }
+.fid-box { max-height: 260px; overflow-y: auto; }
+.fid-via { flex: 0 0 auto; font-size: 12px; color: var(--sn-muted); align-self: center; }
+.fid-aggiungi { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.fid-aggiungi input { flex: 1 1 240px; min-width: 0; }
+.fid-errore { color: var(--sn-error); font-size: 12px; margin: 4px 0 0; }
+.fid-errore[hidden] { display: none; }
 /* Ricerca nei documenti (#947): cartelle come righe della memoria; quelle di serie tolte restano sbiadite. */
 .doc-dove { display: block; font-size: 12px; color: var(--sn-muted); overflow-wrap: anywhere; }
 .doc-tolta .mem-testo { opacity: 0.55; }

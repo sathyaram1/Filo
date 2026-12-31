@@ -17,8 +17,10 @@ import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Microfono
 import red.filo.app.comune.contratti.Modello
+import red.filo.app.comune.contratti.PagineGuidate
 import red.filo.app.comune.contratti.RegistroDelleNotifiche
 import red.filo.app.comune.contratti.Risultati
+import red.filo.app.comune.contratti.RiquadroInCasa
 import red.filo.app.comune.contratti.Segnalazioni
 import red.filo.app.comune.contratti.SottoIlMessaggio
 import red.filo.app.comune.contratti.Trovatore
@@ -47,8 +49,9 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
 
     /** Cosa sta sotto ogni messaggio del filo, per id. Dove chi risponde ha già qualcosa da dire, il microfono sta nella pressione lunga. */
     val sotto: Flow<Map<Long, SottoIlMessaggio>> by lazy {
-        combine(listOf(domande?.stati, microfono?.sotto).map { (it ?: flowOf(emptyMap())).catch { emit(emptyMap()) } }) { (primi, suoi) ->
-            primi + suoi.mapValues { (id, suo) ->
+        combine((listOf(domande?.stati, microfono?.sotto) + aree.map { it.sotto(servizi) }).map { (it ?: flowOf(emptyMap())).catch { emit(emptyMap()) } }) { tutti ->
+            val (primi, suoi) = tutti
+            tutti.drop(2).fold(primi) { insieme, altri -> insieme + altri } + suoi.mapValues { (id, suo) ->
                 val primo = primi[id] ?: return@mapValues suo
                 if (primo.testo == null && primo.risposte.isEmpty()) primo.copy(risposte = suo.risposte, voci = primo.voci + suo.voci)
                 else primo.copy(voci = primo.voci + suo.risposte + suo.voci)
@@ -59,8 +62,10 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
     val accesso: Accesso? by lazy { unoSolo("l'accesso") { it.accesso(servizi) } }
     val registroNotifiche:RegistroDelleNotifiche? by lazy { unoSolo("il registro delle notifiche") { it.registroNotifiche(servizi) } }
     val filtro: FiltroDelleNotifiche? by lazy { unoSolo("il filtro delle notifiche") { it.filtro(servizi) } }
+    val pagineGuidate: PagineGuidate? by lazy { unoSolo("le pagine guidate") { it.pagineGuidate(servizi) } }
     val segnalazioni: Segnalazioni? by lazy { unoSolo("le segnalazioni") { it.segnalazioni(servizi) } }
     val copiaDeiDati: CopiaDeiDati? by lazy { unoSolo("la copia dei dati") { it.copiaDeiDati(servizi) } }
+    val riquadro: RiquadroInCasa? by lazy { unoSolo("il riquadro di casa") { it.riquadro(servizi) } }
 
     suspend fun capisci(frase: String): Intesa? = aree.firstNotNullOfOrNull { it.capisci(servizi, frase) }
 

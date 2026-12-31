@@ -60,7 +60,7 @@
   ];
   const INTERRUTTORI = { bluetooth: 'Bluetooth', wifi: 'Wi-Fi', muto: 'Muto' };
   // Le carte di sinistra per tipo, coi nomi che legge l'assistente.
-  const ACCADE = { timer: 'timer', sveglia: 'sveglie', download: 'scaricamenti', avviso: 'avvisi', cornice: 'avvisi', crediti: 'uso di Filo', lavoro: 'lavori' };
+  const ACCADE = { timer: 'timer', sveglia: 'sveglie', download: 'scaricamenti', avviso: 'avvisi', cornice: 'avvisi', crediti: 'uso di Filo', lavoro: 'lavori', ascolto: 'audio in ascolto' };
   // L'elenco a parole delle carte di sinistra: lo leggono la mappa dell'assistente e il manifesto delle capacità.
   function nomiSinistra() {
     return unici(Object.values(ACCADE)).join(', ');
@@ -165,7 +165,13 @@
     const sinistra = unici(lista(r.sinistra).filter(chiaveValida)).slice(0, TETTO_ORDINE);
     const nascoste = unici(lista(r.nascoste).filter(chiaveValida)).slice(-TETTO_NASCOSTE);
     const assenti = unici(lista(r.assenti).filter((id) => DAL_COMPUTER.includes(id)));
-    return { versione: VERSIONE, destra, tolte, griglia, riposti, sinistra, nascoste, assenti };
+    // La disposizione dell'utente messa da parte da «ripristina» (#2556.1): una sola, l'ultima, senza la sua di prima.
+    const daParte = r.daParte && typeof r.daParte === 'object' ? { daParte: senzaDaParte(normalizza({ ...r.daParte, daParte: null })) } : {};
+    return { versione: VERSIONE, destra, tolte, griglia, riposti, sinistra, nascoste, assenti, ...daParte };
+  }
+  function senzaDaParte(l) {
+    const { daParte, ...resto } = l;
+    return resto;
   }
 
   // Le voci che il computer non dice (`assenti`, scritte dalla home a ogni lettura) tengono il loro posto nella griglia
@@ -274,6 +280,10 @@
   const CARTA_DI_AVVISO = new RegExp(`^(${[chiaveTimer(''), chiaveDownload('')].join('|')})[A-Za-z0-9_-]{1,80}$`);
   const cartaDiAvviso = (k) => (typeof k === 'string' && CARTA_DI_AVVISO.test(k) ? k : '');
 
+  // Le carte la cui frase «Apri nel filo» ripete un nome scelto da un sito o da chi ha fatto il file: nella chat entra
+  // come testo di altri, non come parole di Filo. La home e il main leggono la provenienza da qui.
+  const FRASI_DI_ALTRI = Object.freeze({ download: 'dal nome di un file scaricato', audio: 'dal nome di un file audio' });
+
   // Gli avvisi volati nella colonna della home (#2390) stanno in cima, i più recenti per primi, finché li si chiude.
   // Quello che racconta una cosa che ha già la sua carta non è una carta in più: è quella.
   function avvisiVolati(cornice, chiavi) {
@@ -283,10 +293,10 @@
   }
 
   // Le carte di sinistra nell'ordine in cui si vedono, senza le nascoste: gli avvisi volati, i Crediti e ciò che
-  // suona in cima, poi le altre nell'ordine dell'utente (le nuove davanti, nell'ordine di Filo: lavori, scaricamenti
+  // suona in cima, poi le altre nell'ordine dell'utente (le nuove davanti, nell'ordine di Filo: ascolto, lavori, scaricamenti
   // in corso, timer per scadenza, avvisi, scaricamenti finiti). Ogni voce porta `ref`, la cosa da cui la carta nasce.
   // `chat`: la conversazione di chi guarda; `cornice`: gli avvisi volati nella colonna della sua finestra.
-  function sinistra({ timers = [], notifiche = [], downloads = [], lavori = [], crediti = false, chat = null, cornice = [] } = {}, layout, ora = Date.now()) {
+  function sinistra({ timers = [], notifiche = [], downloads = [], lavori = [], crediti = false, chat = null, cornice = [], ascolto = null } = {}, layout, ora = Date.now()) {
     const nascoste = new Set(normalizza(layout).nascoste);
     const voce = (chiave, tipo, titolo, ref) => ({ chiave, tipo, titolo, ref });
     const vT = (t) => voce(chiaveTimer(t.id), t.kind === 'alarm' ? 'sveglia' : 'timer', nomeTimer(t), t);
@@ -298,6 +308,7 @@
     for (const v of cima) v.fissa = true;
     const vis = lista(downloads).filter((r) => downloadVisibile(r, ora));
     const resto = [
+      ...(ascolto ? [voce('ascolto', 'ascolto', ascolto.titolo || 'audio', ascolto)] : []),
       ...lavoriAltrove(lavori, chat, ora).map((l) => voce(`lavoro:${l.id}`, 'lavoro', l.testo || 'lavoro in corso', l)),
       ...vis.filter(nonFinito).map(vD),
       ...lista(timers).filter((x) => x && !x.ringing).sort((a, b) => scadenza(a) - scadenza(b)).map(vT),
@@ -341,6 +352,7 @@
   const TIPI_SINISTRA = {
     timer: ['timer'], sveglia: ['sveglia', 'sveglie'], download: ['scaricamento', 'scaricamenti', 'download', 'file scaricato'],
     avviso: ['avviso', 'avvisi', 'notifica', 'notifiche'], lavoro: ['lavoro', 'lavori', 'comando'], crediti: ['crediti'],
+    ascolto: ['in ascolto', 'ascolto', 'musica', 'audio'],
   };
   // Per chi parla, un avviso volato nella colonna è un avviso come gli altri.
   const STESSO_NOME = { avviso: ['avviso', 'cornice'] };
@@ -443,8 +455,8 @@
     return { ...l, griglia, riposti };
   }
 
-  // I collegamenti che non stanno né nella griglia né nel «+», nel primo posto libero, poi nel «+».
-  function posaCollegamenti(l, ids) {
+  // Le app (collegamenti, voci del computer) che non stanno né nella griglia né nel «+», nel primo posto libero, poi nel «+».
+  function posaMancanti(l, ids) {
     let x = l;
     for (const id of ids) {
       if (x.griglia.includes(id) || x.riposti.includes(id)) continue;
@@ -452,6 +464,21 @@
       x = libero >= 0 ? posa(x, id, libero) : { ...x, riposti: [...x.riposti, id] };
     }
     return x;
+  }
+
+  // Quello che una disposizione porta e che non è una scelta dell'utente sul posto: le voci che il computer dice, poi i
+  // collegamenti. Tornando di partenza o alla propria disposizione restano.
+  function restano(l) {
+    const app = [...l.griglia, ...l.riposti].filter(Boolean);
+    return unici([...ID_SISTEMA.filter((id) => app.includes(id) && !l.assenti.includes(id)), ...app.filter(collegamento)]);
+  }
+  // Anche le carte di sinistra solo nascoste tornano a vedersi: «come all'inizio» vale per tutta la home.
+  const diSerie = (l) => normalizza(inVista({ ...predefinita(), assenti: l.assenti }, (v) => [posaMancanti(v, restano(l))])[0]);
+  // La disposizione è già quella di partenza? Si confronta quello che si vede: una voce assente tiene un posto solo salvato.
+  function diPartenza(raw) {
+    const cosa = (l) => [l.destra, l.tolte, vistaDi(l), l.riposti.filter((id) => !l.assenti.includes(id)), l.sinistra, l.nascoste];
+    const l = normalizza(raw);
+    return uguali(cosa(l), cosa(diSerie(l)));
   }
 
   // Le mosse sulle app della griglia (tasti, voci del computer, carte tolte): «togli» le mette nel «+», «aggiungi» le
@@ -553,13 +580,23 @@
       const spinte = daDire ? n.riposti.filter((x) => x !== chiestaNelPiu && !prima.riposti.includes(x)) : [];
       return { layout: n, cambiato: !uguali(n, prima), ...(spinte.length ? { spinte } : {}) };
     };
-    // «Come all'inizio» vale per tutta la home: anche le carte di sinistra solo nascoste tornano a vedersi.
-    // Quello che il computer dice non è una scelta dell'utente: resta.
-    // I collegamenti sono dati dell'utente: tornano nei primi posti liberi.
+    // La disposizione di partenza mette da parte quella dell'utente, che «riprendi» rimette (#2556.1).
     if (tipo === 'ripristina') {
       daDire = true;
-      const suoi = unici([...prima.griglia, ...prima.riposti].filter(collegamento));
-      return fine(inVista({ ...predefinita(), assenti: prima.assenti }, (v) => [posaCollegamenti(v, suoi)])[0]);
+      return fine({ ...diSerie(prima), daParte: diPartenza(prima) ? prima.daParte : prima });
+    }
+    // Rimette la disposizione messa da parte, o `layout`, quella di un attimo prima («Annulla»). Quella che c'era si mette
+    // da parte a sua volta, se era dell'utente. Un collegamento eliminato nel frattempo non torna.
+    if (tipo === 'riprendi') {
+      const torna = m.layout && typeof m.layout === 'object' ? normalizza(m.layout) : prima.daParte;
+      if (!torna) return fine(prima, 'non c\'è una disposizione messa da parte');
+      const ci = restano(prima);
+      const via = (id) => collegamento(id) && !ci.includes(id);
+      const l = {
+        ...torna, assenti: prima.assenti, daParte: m.layout ? torna.daParte : diPartenza(prima) ? null : prima,
+        griglia: torna.griglia.map((id) => (via(id) ? null : id)), riposti: torna.riposti.filter((id) => !via(id)),
+      };
+      return fine(inVista(l, (v) => [posaMancanti(v, ci)])[0]);
     }
     // Dal main, a ogni cambio dei collegamenti (#2711): `ids` sono quelli che esistono. Un nuovo prende il primo posto
     // libero, o il «+» se la griglia è piena; uno che non esiste più lascia il suo posto vuoto.
@@ -567,7 +604,7 @@
       const ids = unici(lista(m.ids).filter(collegamento));
       const via = (id) => collegamento(id) && !ids.includes(id);
       const pulita = { ...prima, griglia: prima.griglia.map((id) => (via(id) ? null : id)), riposti: prima.riposti.filter((id) => !via(id)) };
-      return fine(inVista(pulita, (v) => [posaCollegamenti(v, ids)])[0]);
+      return fine(inVista(pulita, (v) => [posaMancanti(v, ids)])[0]);
     }
     if (tipo === 'nascondi') {
       if (!chiaveValida(m.chiave)) return fine(prima, 'chiave della carta mancante');
@@ -675,8 +712,8 @@
     const gruppiCarte = new Map();
     for (const c of CARTE) gruppiCarte.set(clic(c.id), [...(gruppiCarte.get(clic(c.id)) || []), c.titolo]);
     return [
-      `- a sinistra le carte di quello che accade (${nomiSinistra()}): il clic la apre nel filo, la × la toglie;`,
-      `- a destra, sempre visibile, la griglia delle app (${quanti(COLONNE)} colonne, ${quanti(CELLE)} posti, più il «+» con le altre); il clic apre: `
+      `- a sinistra le carte di ciò che accade (${nomiSinistra()}): clic → si apre nel filo (l'audio nel lettore), × → via;`,
+      `- a destra, sempre visibile, la griglia delle app (${quanti(COLONNE)} colonne, ${quanti(CELLE)} posti, più il «+» con le altre); clic: `
         + `${[...gruppi].map(([cosa, chi]) => `${chi.join(', ')} → ${cosa}`).join('; ')}. `
         + `Sotto, le carte: ${[...gruppiCarte].map(([cosa, chi]) => `${chi.join(', ')} (${cosa})`).join(', ')};`,
     ].join('\n');
@@ -686,9 +723,9 @@
     PASTIGLIE, INTERRUTTORI, ACCADE, CLIC, mappa, nomiSinistra,
     CARTE, APP, TASTI, SISTEMA, SEGNALAZIONI, IDS, ID_TASTI, ID_SISTEMA, COLONNE, CELLE, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE,
     DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS, PREFISSO_COLLEGAMENTO, VERSI, postoInLista,
-    carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, risolviRiferimento, applica, leggiVerso, versoDi, rifiutoVerso,
+    carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, diPartenza, normalizza, vista, vociNelPiu, risolvi, risolviRiferimento, applica, leggiVerso, versoDi, rifiutoVerso,
     ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,
-    chiaveTimer, chiaveDownload, cartaDiAvviso,
+    chiaveTimer, chiaveDownload, cartaDiAvviso, FRASI_DI_ALTRI,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

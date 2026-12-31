@@ -93,6 +93,47 @@
         { id: 'originale', nome: 'Torna all\'originale', parole: ['originale', 'ripristina'] },
       ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
     }),
+    // Un video aperto (#3491): la stessa colonna, dentro la scheda del video. Icone e tasti: src/shared/lettoreVideo.js.
+    video: Object.freeze({
+      nome: 'Video',
+      etichetta: 'Strumenti del video',
+      partenza: Object.freeze(['ripeti', 'velocita', 'fotogramma', 'pezzo']),
+      elementi: Object.freeze([
+        { id: 'ripeti', nome: 'Ripeti un pezzo', parole: ['ripeti', 'ripetizione', 'giro'] },
+        { id: 'velocita', nome: 'Velocità', parole: ['rallenta', 'accelera'] },
+        { id: 'fotogramma', nome: 'Copia il fotogramma', parole: ['fotogramma', 'foto', 'schermata'] },
+        { id: 'pezzo', nome: 'Salva un pezzo', parole: ['taglia', 'ritaglia', 'clip', 'pezzo'] },
+        { id: 'specchia', nome: 'Specchia', parole: ['specchio'] },
+        { id: 'ruota', nome: 'Ruota', parole: ['gira', 'raddrizza'] },
+        { id: 'intero', nome: 'Schermo intero', parole: ['tutto schermo'] },
+        { id: 'mobile', nome: 'Finestra mobile', parole: ['in primo piano', 'picture in picture'] },
+        { id: 'copia', nome: 'Salva una copia', parole: ['salva', 'scarica'] },
+        { id: 'condividi', nome: 'Condividi', parole: ['manda', 'invia'] },
+      ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
+    }),
+    // Il lettore audio (#3492): qui gli strumenti stanno in una colonna stretta sempre in vista (colonnaStrumenti.js).
+    audio: Object.freeze({
+      nome: 'Lettore audio',
+      etichetta: 'Strumenti dell\'audio',
+      partenza: Object.freeze(['velocita', 'segno', 'trova']),
+      elementi: Object.freeze([
+        { id: 'velocita', nome: 'Velocità', parole: ['rallenta', 'accelera', 'più lento', 'più veloce'] },
+        { id: 'segno', nome: 'Segno', parole: ['segni', 'segnalibro', 'metti un segno'] },
+        { id: 'trova', nome: 'Cerca o coda', parole: ['cerca nel testo', 'coda', 'brani', 'cartella'] },
+        { id: 'copia', nome: 'Salva una copia', parole: ['salva', 'esporta', 'scarica'] },
+      ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
+    }),
+    // Un archivio aperto come cartella (#3496, src/pages/contenuto/).
+    contenuto: Object.freeze({
+      nome: 'Archivi',
+      etichetta: 'Strumenti dell\'archivio',
+      partenza: Object.freeze(['estrai', 'cerca']),
+      elementi: Object.freeze([
+        { id: 'estrai', nome: 'Estrai', parole: ['estrazione', 'scompatta', 'decomprimi', 'tira fuori'] },
+        { id: 'cerca', nome: 'Cerca', parole: ['trova', 'ricerca', 'cerca nell\'archivio'] },
+        { id: 'ordina', nome: 'Ordina', parole: ['ordine', 'ordinamento'] },
+      ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
+    }),
   });
 
   // I gruppi di prima (#2347) erano altri e più grossi: chi li aveva disposti a modo suo ritrova in vista quelli che aveva

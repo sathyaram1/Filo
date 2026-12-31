@@ -97,6 +97,8 @@
     'NO_ALLOWED_HOST', 'FEEDBACK_READ_DENIED',
     // La trascrizione di un audio intero (#1815): il messaggio dice il numero del tetto o cosa non si legge.
     'NO_TRANSCRIBE_HOST', 'MEDIA_TROPPO', 'MEDIA_ILLEGGIBILE', 'MEDIA_SCADUTO', 'MEDIA_STREAMING',
+    // «Non mandare ai modelli» nel lettore audio (#3492): dice chi l'ha chiesto e dove si toglie.
+    'VIETATO',
   ];
 
   // Dove chi usa Filo cambia il modello di una funzione. «Modelli predefiniti» è una scheda della Gestione: chi non
@@ -273,6 +275,8 @@
     TTS_VOICE_REQUIRED: 'voce',
     TTS_VOICE_UNKNOWN: 'voce',
   };
+  // L'audio col divieto (#3492): il suo id nel lettore, che è anche la coda dell'indirizzo.
+  const AUDIO = /^[0-9a-f]{32}$/;
   // Accetta il codice da solo o la risposta intera. Con la risposta si sa anche
   // se il servizio ha rifiutato la CHIAVE (credito finito compreso): lì la
   // strada è la pagina dell'uso, e il codice da solo non lo direbbe.
@@ -285,6 +289,7 @@
       // Un modello che la chiave di Filo non paga (#830): la frase propone prima la chiave propria.
       if (x.code === 'NO_ALLOWED_HOST' && x.reason === 'crediti') return 'crediti';
       if (x.code === 'RISPOSTA_TAGLIATA' && x.finishReason === 'error') return '';
+      if (x.code === 'VIETATO') return AUDIO.test(String(x.audio || '')) ? 'divieto' : '';
       return RIMEDIO[String(x.code || '')] || '';
     }
     return RIMEDIO[String(x || '')] || '';
@@ -317,6 +322,7 @@
   };
   function rimedioPagina(x) {
     const dove = rimedio(x);
+    if (dove === 'divieto') return { dove, audio: x.audio, url: `filo://audio/audio.html#${x.audio}`, label: 'Apri l\'audio', title: 'Da lì si toglie «Non mandare ai modelli»' };
     return dove ? { dove, ...RIMEDIO_PAGINE[dove] } : null;
   }
 
@@ -428,6 +434,7 @@
       // Il messaggio viaggia accorciato: il tipo letto dal testo intero va con lui.
       ...(err.ingresso ? { ingresso: String(err.ingresso) } : {}),
       ...(err.modelloScelto ? { modelloScelto: true } : {}),
+      ...(err.audio ? { audio: String(err.audio) } : {}),
     };
   }
 
@@ -449,6 +456,7 @@
     if (res && res.letture && typeof res.letture === 'object') e.letture = res.letture;
     if (res && typeof res.ingresso === 'string' && res.ingresso) e.ingresso = res.ingresso;
     if (res && res.modelloScelto) e.modelloScelto = true;
+    if (res && res.audio) e.audio = String(res.audio);
     return e;
   }
 
@@ -784,7 +792,7 @@
   function perIlRimedio(e) {
     const W = global.SN_WALLET;
     const rifiutata = Boolean(e && (e.keyRefused || (W && typeof W.keyRefusalOf === 'function' && W.keyRefusalOf(e))));
-    return { code: (e && e.code) || '', keyRefused: rifiutata, ...(e && e.reason === 'crediti' ? { reason: 'crediti' } : {}) };
+    return { code: (e && e.code) || '', keyRefused: rifiutata, ...(e && e.reason === 'crediti' ? { reason: 'crediti' } : {}), ...(e && e.audio ? { audio: String(e.audio) } : {}) };
   }
   // Tutto quello che di un errore del main viaggia in una risposta `{ ok: false }` verso una pagina: il rimedio e i
   // dettagli del tetto, senza i campi vuoti. Chi ne tiene una copia resta indietro alla prossima aggiunta (#1302.2).

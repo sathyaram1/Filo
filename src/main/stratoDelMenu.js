@@ -317,6 +317,7 @@ class StratoDelMenu {
     if (!this.mostra(r.wc, c.punto, {
       menu: { id: m.id, ...r.menu }, cronologia: conIncolla ? m.cronologia : null, forme: (cronologia && cronologia.forme) || [],
       ...tema, righeSelezione, combinazioni: (impostazioni && impostazioni.combinazioni) || {},
+      tastiPresi: globalThis.SN_TASTI.sceltePrese(),
     })) {
       this.menu = null;
       this._rifiuta(m);

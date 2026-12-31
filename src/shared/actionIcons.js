@@ -17,6 +17,7 @@
     SALVA_APPUNTO: 'note',
     SALVA_LEZIONE: 'pin',
     INVIA_FEEDBACK: 'feedback',
+    RITIRA_FEEDBACK: 'feedback',
     CERCA_WEB: 'searchWeb',
     IMMAGINI_WEB: 'image',
     GENERA_IMMAGINE: 'image',
@@ -51,6 +52,7 @@
     SCRIVI_NELLA_PAGINA: 'typeText',
     TRASCRIVI_MEDIA: 'transcribe',
     RITAGLIA_VIDEO: 'cut',
+    COMANDA_VIDEO: 'lettore',
     CERCA_DOCUMENTI: 'search',
     LEGGI_TRASPARENZA: 'transparency',
     LEGGI_IMPOSTAZIONI: 'options',
@@ -110,10 +112,16 @@
     ANNULLA_CAMBIO: 'undo',
     VEDI_SCHERMO: 'screenshot',
     USA_COMPUTER: 'click',
+    POSTA_ELENCO: 'mailOpen',
+    POSTA_CERCA: 'search',
+    POSTA_LEGGI: 'mailOpen',
+    POSTA_BOZZA: 'pencil',
+    SEGNA_FIDATO: 'lock',
+    TOGLI_FIDATO: 'lock',
+    ELENCA_FIDATI: 'lock',
   };
 
   const PREVISTE = {
-    LEGGI_POSTA: 'mailOpen',
     INVIA_POSTA: 'mailSend',
     SCREENSHOT: 'screenshot',
     MODIFICA_FILE: 'pencil',
@@ -147,8 +155,9 @@
     BLOCCATO: 'blocked',
     CHIESTO: 'question',
     FERMATA: 'blocked',
-    // Righe che non nascono da un'azione del modello: il ricordo ripescato da solo, la lezione scritta dopo il turno.
+    // Righe col nome loro: il ricordo ripescato da solo, la lezione scritta dopo il turno, l'elenco letto prima di ritirare.
     RICORDO_FILO: 'history',
+    ELENCO_SEGNALAZIONI: 'feedback',
     LEZIONE_IMPARATA: 'memory',
   };
 

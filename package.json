@@ -1,6 +1,6 @@
 {
   "name": "filo",
-  "version": "0.3.67",
+  "version": "0.3.74",
   "private": true,
   "license": "Apache-2.0",
   "author": {
@@ -129,6 +129,12 @@
       "extendInfo": {
         "CFBundleDocumentTypes": [
           {
+            "CFBundleTypeName": "Video",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["public.movie"]
+          },
+          {
             "CFBundleTypeName": "Codice",
             "CFBundleTypeRole": "Editor",
             "LSHandlerRank": "Alternate",
@@ -139,6 +145,24 @@
             "CFBundleTypeRole": "Editor",
             "LSHandlerRank": "Alternate",
             "CFBundleTypeExtensions": ["js", "mjs", "cjs", "jsx", "ts", "tsx", "mts", "cts", "py", "pyw", "pyi", "json", "jsonc", "json5", "webmanifest", "geojson", "xml", "xsl", "xslt", "xsd", "csproj", "css", "scss", "sass", "less", "md", "markdown", "mdx", "sh", "bash", "zsh", "ksh", "fish", "ps1", "psm1", "psd1", "c", "h", "cpp", "cc", "cxx", "c++", "hpp", "hh", "hxx", "ino", "cs", "csx", "java", "kt", "kts", "swift", "go", "rs", "php", "phtml", "rb", "rake", "gemspec", "pl", "pm", "lua", "sql", "yml", "yaml", "toml", "ini", "cfg", "conf", "properties", "r", "dart", "csv", "tsv", "log", "txt", "text"]
+          },
+          {
+            "CFBundleTypeName": "Audio",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["public.mp3", "public.mpeg-4-audio", "com.apple.m4a-audio", "public.aac-audio", "com.microsoft.waveform-audio", "org.xiph.flac", "org.xiph.ogg-audio", "org.xiph.opus"]
+          },
+          {
+            "CFBundleTypeName": "Audio (altre estensioni)",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["mp3", "m4a", "aac", "wav", "flac", "ogg", "oga", "opus", "weba"]
+          },
+          {
+            "CFBundleTypeName": "Archivio",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["zip", "7z", "rar", "p7m"]
           }
         ],
         "NSBluetoothAlwaysUsageDescription": "Filo usa il Bluetooth quando gli chiedi di accenderlo, di spegnerlo o di collegare un dispositivo.",
@@ -190,6 +214,7 @@
       "artifactName": "Filo-Linux.${ext}",
       "icon": "assets/icons/icon-1024.png",
       "category": "Network",
+      "mimeTypes": ["video/mp4", "video/webm", "video/quicktime", "video/x-matroska", "video/x-msvideo", "video/mpeg", "video/ogg", "video/3gpp", "video/x-ms-wmv", "video/x-flv"],
       "description": "Filo — browser AI-native cross-device. Layer di interazione, non solo finestra.",
       "desktop": {
         "entry": {
@@ -216,6 +241,7 @@
     "afterPack": "scripts/after-pack.js"
   },
   "dependencies": {
+    "7z-wasm": "1.2.0",
     "dictionary-en": "4.0.0",
     "dictionary-en-gb": "3.0.0",
     "electron-updater": "^6.8.12",

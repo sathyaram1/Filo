@@ -3,7 +3,7 @@ rules_version = '2';
 // Regole per l'alpha test di Filo.
 //
 // Modello di sicurezza (vedi Filo/SECURITY.md):
-// - Chiunque può CREARE un feedback (anonimo, nessun login).
+// - Un feedback si manda alla funzione `feedbackSubmit` del server (#1400): qui lo crea solo l'owner.
 // - La LETTURA dei documenti feedback NON è pubblica (audit pre-alpha, #583).
 //   Fino ad agosto 2026 era `allow read: if true`: testo e URL erano cifrati
 //   per l'owner, ma tutto il resto no — titolo, user agent, link agli
@@ -459,7 +459,7 @@ service cloud.firestore {
       // waitsFor nascono nella forma che l'update chiede: nati malformati, nessuno
       // li aggiornerebbe più (#939). La usano l'app dell'owner e
       // scripts/claude-feedback.mjs col token admin per scrivere `senderProof`
-      // (#595), la prova del mittente che il create anonimo sotto NON ammette, né un update dopo:
+      // (#595), la prova del mittente, che un update dopo non ammette:
       // la sentinella tests/unit/firestoreRulesSenderProof.test.mjs lo tiene vero.
       // La fiducia (SPEC-DOMANDE.md §1) e la classe del mittente (§10) le scrive solo l'Admin SDK: nessun client,
       // nemmeno l'admin, che è anche ogni sessione locale. `bigliettoLocale` (impronta
@@ -468,6 +468,7 @@ service cloud.firestore {
       allow create: if isAdmin() && localOnlyValido(request.resource.data) && localApprovalValido(request.resource.data)
         && localMergesValido(request.resource.data)
         && waitsForValido(request.resource.data)
+        && request.resource.data.get('sicurezza', false) is bool
         // `inCoda` (#1515): il segno che la coda delle routine legge. Lo scrive solo il server, a ogni cambio di stato.
         // `riservato`, `tipo`, `unisce` e `unitoIn`: il segno che segue il testo riservato, la segnalazione, gli originali
         // di un pacchetto e il loro rimando (#2270: il pacchetto lo fa nascere solo il server). Come la fiducia, li scrive
@@ -476,81 +477,18 @@ service cloud.firestore {
         // `filaDal`, `inFila`, `posto1`, `giroLettura` (#3033, #3042, SN_FB_TRANSITIONS.CAMPI_FILA): il posto in fila, il motivo di
         // un 1 e i rimandi del giro di lettura, del server.
         // `fidatoDallOwner` e `attesaManutentore` (#3139): chi decide i gesti di un lavoro fidato, del server.
-        && !request.resource.data.keys().hasAny(['fiducia', 'fiduciaDa', 'radici', 'radiciSuperate', 'genitori', 'mergePreapproved', 'mittenteClasse', 'mittenteRuolo', 'inCoda', 'programma', 'filaDal', 'inFila', 'posto1', 'giroLettura', 'riservato', 'tipo', 'noteFidate', 'fidatoDallOwner', 'attesaManutentore', 'unisce', 'unitoIn'])
+        && !request.resource.data.keys().hasAny(['fiducia', 'fiduciaDa', 'radici', 'radiciSuperate', 'genitori', 'mergePreapproved', 'mittenteClasse', 'mittenteRuolo', 'inCoda', 'programma', 'filaDal', 'inFila', 'posto1', 'giroLettura', 'riservato', 'tipo', 'noteFidate', 'fidatoDallOwner', 'attesaManutentore', 'unisce', 'unitoIn',
+          // Li scrive la funzione d'ingresso (#1400): da chi arriva, chi ha dato il numero, quando l'ha ritirato chi l'ha mandato.
+          'authUid', 'provenienza', 'seqDalServer', 'ritiratoAt'])
         && bigliettoLocaleValido(request.resource.data)
         && immaginiValide(request.resource.data.get('images', []))
         && documentiValidi(request.resource.data.get('files', []))
         // #676: una data, mai testo (anche qui il giro della Gestione la confronta).
         && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
 
-      // `name` = titolo breve generato da un LLM all'invio; `seq` = numero
-      // progressivo leggibile (#22) calcolato dal client. Un sotto-numero
-      // (#22.1) lo scrive solo il server, e l'id del documento non lo sceglie
-      // un anonimo a piacere (#1517). Sentinella: firestoreRulesFeedbackAnonimo.test.mjs.
-      // `parentId` (DC4): presente solo quando questo feedback è la riapertura
-      // di un fix "Risolti" — collega al doc originale (ID Firestore, stessa
-      // forma usata altrove nel repo: alfanumerico/`-`/`_`).
-      allow create: if
-        doc.matches('^[A-Za-z0-9_-]{20,128}$')
-        && request.resource.data.keys().hasOnly(
-          ['text', 'url', 'title', 'name', 'userAgent', 'clientId', 'clientIdHash', 'images',
-           'files', 'createdAt', 'seq', 'subSeq', 'parentId',
-           'statusPublic',   // S1.F2.1: aggiunto statusPublic (sempre in chiaro, nuovo nei submit)
-           'capabilityGapId', // F4: id gap capacità per dedup auto-feedback (F5)
-           'walletPseudonym', // #652: pseudonimo del portafoglio di chi segnala
-           'updatedAt',      // #676: l'ora dell'ultima scrittura — la dashboard ci chiede "cosa è cambiato?"
-           'diagnosi',       // #2117: versione ed errori recenti dell'app, cifrati come il testo
-           'authUid'         // #1075: il mittente per il tetto di frequenza, al posto del clientId che sceglie chi scrive
-          ]
-        )
-        // Le due date le mette Firestore (REQUEST_TIME, #1517): chi scrive senza account non sceglie
-        // dove cade nelle liste per data né si nasconde alle letture a delta su `updatedAt`.
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time
-        // #1075: facoltativo (le versioni uscite creano senza accesso), ma se c'è
-        // è l'uid di chi scrive: un uid altrui farebbe pagare a lui il tetto.
-        && (!('authUid' in request.resource.data)
-            || (request.auth != null
-                && request.resource.data.authUid == request.auth.uid))
-        // #652: se c'è, è uno pseudonimo di portafoglio (16 hex). Facoltativo:
-        // chi non ha un portafoglio manda il feedback e basta.
-        && request.resource.data.get('walletPseudonym', '') is string
-        && (request.resource.data.get('walletPseudonym', '') == ''
-            || request.resource.data.walletPseudonym.size() == 16)
-        // #1516: chi non è admin crea solo feedback aperti. Uno nato 'closed' accendeva la
-        // redazione del server (una chiamata al modello senza tetto) alla prima scrittura.
-        && request.resource.data.get('statusPublic', 'open') == 'open'
-        && request.resource.data.text is string
-        && request.resource.data.text.size() <= 10000
-        && request.resource.data.get('url', '') is string
-        && request.resource.data.get('url', '').size() <= 2000
-        && request.resource.data.get('title', '') is string
-        && request.resource.data.get('title', '').size() <= 500
-        && request.resource.data.get('name', '') is string
-        && request.resource.data.get('name', '').size() <= 200
-        && request.resource.data.get('userAgent', '') is string
-        && request.resource.data.get('userAgent', '').size() <= 500
-        // #2117: il tetto è quello del client (DIAGNOSI_MAX in src/shared/feedback.js) cifrato, coi caratteri più larghi.
-        && request.resource.data.get('diagnosi', '') is string
-        && request.resource.data.get('diagnosi', '').size() <= 130000
-        // S1.F2.2: clientId può essere raw (<=100) o cifrato FENC1: (<=300).
-        && request.resource.data.get('clientId', '') is string
-        && request.resource.data.get('clientId', '').size() <= 300
-        // S1.F2.2: clientIdHash — hash SHA-256 troncato in chiaro (32 char hex) per match C5.
-        && request.resource.data.get('clientIdHash', '') is string
-        && request.resource.data.get('clientIdHash', '').size() <= 64
-        && immaginiValide(request.resource.data.get('images', []))
-        && documentiValidi(request.resource.data.get('files', []))
-        && request.resource.data.get('seq', 0) is int
-        && request.resource.data.get('seq', 0) >= 0
-        && request.resource.data.get('seq', 0) <= 1000000
-        && request.resource.data.get('subSeq', 0) is int
-        && request.resource.data.get('subSeq', 0) == 0
-        && request.resource.data.get('parentId', '') is string
-        && request.resource.data.get('parentId', '').size() <= 128
-        // F4: capabilityGapId — opzionale, solo per auto-feedback (clientId 'auto:*').
-        && request.resource.data.get('capabilityGapId', '') is string
-        && request.resource.data.get('capabilityGapId', '').size() <= 100;
+      // Nessun'altra create (#1400): chi non è admin passa dalla funzione `feedbackSubmit` di filo-security, che ha
+      // preso i vincoli di forma che stavano qui e dà lei il numero (#1440). Le versioni uscite prima provano ancora a
+      // scrivere da sé: il 403 le fa riprovare dalla coda e poi dirlo. Sentinella: firestoreRulesFeedbackAnonimo.test.mjs.
 
       // Triage admin (pieno): campi di stato/note/priorità/timestamp, più
       // numero e titolo (per backfill/rinomina). Il resto resta immutabile.
@@ -595,6 +533,8 @@ service cloud.firestore {
                     'localApproval',
                     // #903: i feedback che aspetta (forma: waitsForValido).
                     'waitsFor',
+                    // #3790: il segno «problema di sicurezza», che tiene il testo fuori dalla bacheca.
+                    'sicurezza',
                     // `senderProof` no: la prova nasce col documento, dopo non la scrive nessun client (#1037).
                     'capabilityGapId']) // F4: permettere update del gap id (backfill)
         // S1.F2.1: status accetta l'enum esistente O un ciphertext FENC1: (gate on).
@@ -669,6 +609,7 @@ service cloud.firestore {
         // `starred` (DB2): flag ⭐ "preferito"/parcheggiato, settabile su
         // qualunque feedback dall'owner. Booleano puro.
         && request.resource.data.get('starred', false) is bool
+        && request.resource.data.get('sicurezza', false) is bool
         // `priorityManual` (P6): flag booleano — l'owner ha impostato la priorità
         // a mano. Il giudice automatico (filo-security) lo rispetta e non sovrascrive.
         && request.resource.data.get('priorityManual', false) is bool
@@ -883,16 +824,13 @@ service cloud.firestore {
     //
     // `counters/feedbackSeq` tiene il numero progressivo (#583, #584…). Prima
     // lo si ricavava con una query sulla collezione feedback ordinata per
-    // `seq`: una LETTURA, e l'invio di un feedback è anonimo per scelta. Con la
-    // lettura chiusa quella strada non c'è più, e senza numero un feedback
-    // nuovo arriverebbe senza il suo nome in dashboard e nelle routine.
+    // `seq`: una LETTURA della collezione, che adesso è chiusa.
     //
-    // Qui dentro c'è un intero e niente altro: quanti feedback sono arrivati.
-    // Chiunque può farlo avanzare DI UNO — è ciò che fa chi invia — e nessuno
-    // può farlo tornare indietro o riempirlo d'altro. Il caso peggiore è un
-    // numero saltato, che è un'etichetta, non una chiave; l'owner può
-    // rimetterlo in pari (ramo admin) e la dashboard lo fa da sola quando vede
-    // un `seq` più alto del contatore.
+    // Qui dentro c'è un intero e niente altro: l'ultimo numero dato. Lo fanno
+    // avanzare il server, nella stessa transazione che crea il feedback, e
+    // l'app dell'owner; nessun altro (#1440: aperto a chiunque, si spingeva al
+    // tetto e gli invii dopo restavano senza numero). La dashboard dell'owner
+    // lo rimette in pari col numero più alto davvero dato.
     match /counters/{name} {
       allow read: if true;
       allow create: if isAdmin()
@@ -903,10 +841,6 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['value'])
         && request.resource.data.value is int
         && request.resource.data.value >= 0;
-      allow update: if request.resource.data.keys().hasOnly(['value'])
-        && request.resource.data.value is int
-        && request.resource.data.value == resource.data.value + 1
-        && request.resource.data.value <= 1000000;
       allow delete: if false;
     }
 
@@ -1514,7 +1448,7 @@ service cloud.firestore {
           && conti(d.accesso, '^(((esito)[|](ok|rete|annullato|scaduto|browser|non_configurato|servizio)|(browser)[|](rete|disallowed_useragent|rifiutato|errore|senza_scheda)|(rinnovo)[|](rifiutato|irraggiungibile))(#((esito)[|](ok|rete|annullato|scaduto|browser|non_configurato|servizio)|(browser)[|](rete|disallowed_useragent|rifiutato|errore|senza_scheda)|(rinnovo)[|](rifiutato|irraggiungibile)))*)?$', 400, 200)
           && conti(d.f4, '^(((capability-gap|complaint|capability-uncommandable)[|][a-z][a-z0-9-]{0,39}[|](inviata|in_coda|fallita|annullata|sostituita|spenta))(#((capability-gap|complaint|capability-uncommandable)[|][a-z][a-z0-9-]{0,39}[|](inviata|in_coda|fallita|annullata|sostituita|spenta)))*)?$', 4500, 600)
           && conti(d.f4_proposta, '^(((mostrata|confermata))(#((mostrata|confermata)))*)?$', 100, 100)
-          && conti(d.coda_feedback, '^(((voci)[|](n0|n1|n5|n20|oltre)|(eta)[|](h1|h6|h24|oltre)|(rinuncia)[|](cifratura|scaduta|troppe)|(attesa_accesso)[|](assente|rifiutato))(#((voci)[|](n0|n1|n5|n20|oltre)|(eta)[|](h1|h6|h24|oltre)|(rinuncia)[|](cifratura|scaduta|troppe)|(attesa_accesso)[|](assente|rifiutato)))*)?$', 300, 200);
+          && conti(d.coda_feedback, '^(((voci)[|](n0|n1|n5|n20|oltre)|(eta)[|](h1|h6|h24|oltre)|(rinuncia)[|](cifratura|scaduta|troppe|rifiutata)|(attesa_accesso)[|](assente|rifiutato))(#((voci)[|](n0|n1|n5|n20|oltre)|(eta)[|](h1|h6|h24|oltre)|(rinuncia)[|](cifratura|scaduta|troppe|rifiutata)|(attesa_accesso)[|](assente|rifiutato)))*)?$', 300, 200);
       }
       allow get, list: if isAdmin();
       allow create: if request.auth != null && contatoriServizio(request.resource.data);
@@ -1585,8 +1519,8 @@ service cloud.firestore {
           && d.os in ['win', 'mac', 'linux', 'altro']
           && d.ram is string && d.ram.matches('^(g4|g8|g16|g32|oltre|ignota)$')
           && d.core is string && d.core.matches('^(c2|c4|c8|c16|oltre|ignota)$')
-          && conti(d.gesti, '^((shell|barra|menu|riquadri|avvisi|newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|password|ricorrenti|foglio|documento|altro)[.](altro|[a-z][a-z0-9_]{0,30}[.][A-Za-z0-9_-]{1,40})[:](clic|destro|tasto|rilascio)[:](ms50|ms100|ms200|ms500|s1|s2|oltre)(#(shell|barra|menu|riquadri|avvisi|newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|password|ricorrenti|foglio|documento|altro)[.](altro|[a-z][a-z0-9_]{0,30}[.][A-Za-z0-9_-]{1,40})[:](clic|destro|tasto|rilascio)[:](ms50|ms100|ms200|ms500|s1|s2|oltre))*)?$', 400000, 140000)
-          && conti(d.attese, '^((pagina[:](newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|password|ricorrenti|foglio|documento|altro)[:](prima|dopo)[:](nuova|riserva)[:](disegno|usabile)|(menu|riquadro)[:](apri|chiudi)|scheda_nuova[:](nuova|riserva)|cambio_scheda[:](m1|m10|h1|h6|g1|oltre)|barra_home)[:](ms50|ms100|ms200|ms500|s1|s2|oltre)(#(pagina[:](newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|password|ricorrenti|foglio|documento|altro)[:](prima|dopo)[:](nuova|riserva)[:](disegno|usabile)|(menu|riquadro)[:](apri|chiudi)|scheda_nuova[:](nuova|riserva)|cambio_scheda[:](m1|m10|h1|h6|g1|oltre)|barra_home)[:](ms50|ms100|ms200|ms500|s1|s2|oltre))*)?$', 140000, 40000);
+          && conti(d.gesti, '^((shell|barra|menu|riquadri|avvisi|newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|audio|password|ricorrenti|foglio|documento|contenuto|altro)[.](altro|[a-z][a-z0-9_]{0,30}[.][A-Za-z0-9_-]{1,40})[:](clic|destro|tasto|rilascio)[:](ms50|ms100|ms200|ms500|s1|s2|oltre)(#(shell|barra|menu|riquadri|avvisi|newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|audio|password|ricorrenti|foglio|documento|contenuto|altro)[.](altro|[a-z][a-z0-9_]{0,30}[.][A-Za-z0-9_-]{1,40})[:](clic|destro|tasto|rilascio)[:](ms50|ms100|ms200|ms500|s1|s2|oltre))*)?$', 400000, 140000)
+          && conti(d.attese, '^((pagina[:](newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|audio|password|ricorrenti|foglio|documento|contenuto|altro)[:](prima|dopo)[:](nuova|riserva)[:](disegno|usabile)|(menu|riquadro)[:](apri|chiudi)|scheda_nuova[:](nuova|riserva)|cambio_scheda[:](m1|m10|h1|h6|g1|oltre)|barra_home)[:](ms50|ms100|ms200|ms500|s1|s2|oltre)(#(pagina[:](newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|audio|password|ricorrenti|foglio|documento|contenuto|altro)[:](prima|dopo)[:](nuova|riserva)[:](disegno|usabile)|(menu|riquadro)[:](apri|chiudi)|scheda_nuova[:](nuova|riserva)|cambio_scheda[:](m1|m10|h1|h6|g1|oltre)|barra_home)[:](ms50|ms100|ms200|ms500|s1|s2|oltre))*)?$', 160000, 40000);
       }
       allow get, list: if isAdmin();
       allow create: if request.auth != null && contatoriTempi(request.resource.data);

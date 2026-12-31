@@ -220,6 +220,16 @@ function perimetroLettura(sender, cartella = null) {
     if (!gitVisti.has(dir)) gitVisti.set(dir, require('./terminal').gitLanciaIn(dir));
     return gitVisti.get(dir);
   } });
+  // #3782 — lo stesso per una scrittura di git, che fa partire anche gli hook di commit, checkout e push.
+  const gitScritti = new Map();
+  Object.defineProperty(perimetro, 'gitLanciaScrivendo', { value: (dir) => {
+    if (!gitScritti.has(dir)) gitScritti.set(dir, require('./terminal').gitLanciaScrivendoIn(dir));
+    return gitScritti.get(dir);
+  } });
+  // #3782 — i profili di PowerShell stanno nella cartella Documenti vera, che Windows può tenere in OneDrive.
+  let documenti = '';
+  try { documenti = require('electron').app.getPath('documents') || ''; } catch (_) {}
+  Object.defineProperty(perimetro, 'documenti', { value: documenti });
   return perimetro;
 }
 
@@ -664,7 +674,7 @@ async function primaVoltaDelTerminale() {
 // nell'app Wi-Fi, mai nella chat che il modello legge. Lo stesso per gli id e i valori di passaggio dei tasti dell'app
 // Volume (#2406): il modello scriverebbe un nome nella riga e ne comanderebbe un altro, o resterebbe fuori dal filo.
 function richiestaDiSistema(type, action) {
-  const { _richiestaSistema, _nomeSistema, _nomeMostrato, _indirizzoSistema, indirizzo, password, idProgramma, idUscita, idMicrofono, intanto, ...resto } = action || {};
+  const { _richiestaSistema, _nomeSistema, _nomeMostrato, _indirizzoSistema, indirizzo, password, idProgramma, idUscita, idMicrofono, volumeDi, intanto, ...resto } = action || {};
   return { ...resto, cosa: { VOLUME: 'volume', WIFI: 'wifi', BATTERIA: 'batteria' }[type] || 'bluetooth' };
 }
 

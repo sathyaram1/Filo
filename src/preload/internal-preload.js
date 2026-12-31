@@ -46,12 +46,18 @@ if (IS_FILO_ORIGIN) {
   try {
     require('./rilascio-file.js')(window, {
       ipc: ipcRenderer,
+      percorsoDi: (f) => webUtils.getPathForFile(f),
       pronta: () => globalThis.SN_SIDEBAR?.accoglieRilascio?.() === true,
       consegna: (files, come) => globalThis.SN_SIDEBAR.allega(files, come),
       pannello: (t) => globalThis.SN_SIDEBAR?.contiene?.(t) === true,
       nelPannello: (e) => globalThis.SN_SIDEBAR?.rilascio?.(e),
     });
   } catch (e) { console.error('[Filo internal] rilascio', e); }
+}
+
+// Il lettore audio (#3492) si regola dall'app Volume come una scheda che suona.
+if (IS_FILO_ORIGIN && location.hostname === 'audio') {
+  try { require('./volume-scheda.js').installa({ ipcRenderer, window }); } catch (e) { console.error('[Filo internal] volume', e); }
 }
 
 // Il tema scelto, per pageBootstrap.js: la lettura asincrona delle impostazioni arriva dopo il primo disegno (#3179).
@@ -243,6 +249,7 @@ function loadContentScripts() {
   safe(path.join(CONTENT, 'incolla.js')); // #2557 — PRIMA di actions.js, che lo prepara
   safe(path.join(CONTENT, 'actions.js'));
   safe(path.join(CONTENT, 'menuIcons.js'));
+  safe(path.join(CONTENT, 'puntatoreQui.js'));
   safe(path.join(CONTENT, 'combinazioni.js'));
   safe(path.join(CONTENT, 'rigaARiposo.js'));
   safe(path.join(CONTENT, 'content.js'));

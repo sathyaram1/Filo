@@ -882,12 +882,13 @@ function documentReadsForPrompt(actions) {
 }
 
 // La lettura di LEGGI_PAGINA (#553): dalla scheda se è aperta, se no scaricata.
-async function leggiPaginaDa(url, da, sender) {
+// `soloRete`: la lettura delle schede è spenta (#534), e una scheda aperta su quell'indirizzo non si guarda.
+async function leggiPaginaDa(url, da, sender, { soloRete = false } = {}) {
   let r = null;
   // Un compito ricorrente (#3452) legge la pagina come la vede chiunque: né le schede dell'utente né i suoi login.
   const anonima = !!Registro.corrente()?.ricorrente;
   try {
-    r = await PageRead.leggiPagina(url, { da, schede: anonima ? [] : schedeLeggibili(sender), analizza: analizzaPer(sender), senzaAccessi: anonima });
+    r = await PageRead.leggiPagina(url, { da, schede: anonima || soloRete ? [] : schedeLeggibili(sender), analizza: analizzaPer(sender), senzaAccessi: anonima });
   } catch (e) {
     console.warn('[Filo] lettura pagina fallita', e?.message || e);
   }
@@ -895,8 +896,8 @@ async function leggiPaginaDa(url, da, sender) {
 }
 
 // #3063 — tutti i commenti di una pagina, chiesti dalla chat o dall'Aiuto. `wc`: la scheda già scelta (l'Aiuto sa la sua).
-async function tuttiICommenti(url, { sender, wc = null, ...resto }) {
-  const aperta = wc ? { wc } : PageRead.trovaScheda(url, schedeLeggibili(sender).filter((x) => x && !x.file));
+async function tuttiICommenti(url, { sender, wc = null, soloRete = false, ...resto }) {
+  const aperta = wc ? { wc } : soloRete ? null : PageRead.trovaScheda(url, schedeLeggibili(sender).filter((x) => x && !x.file));
   // Una scheda trovata per il rimando che l'ha aperta sta a un indirizzo suo.
   let indirizzoScheda = url;
   if (!wc && aperta) { try { indirizzoScheda = aperta.wc.getURL(); } catch (_) {} }
@@ -1297,7 +1298,9 @@ function observationsForPrompt(tutte) {
   return [
     commandOutputsForPrompt(actions), capabilityDetailsForPrompt(actions), impostazioniLetteForPrompt(actions), memoriaLettaForPrompt(actions), webSearchResultsForPrompt(actions),
     pageReadsForPrompt(actions), pagineAgiteForPrompt(actions), require('./trascrizioniPerModello').esitiPerModello(actions, tagliaInteri), require('./clipVideo').esitiPerModello(actions),
+    require('./lettoreVideo').esitiPerModello(actions),
     fileReadsForPrompt(actions), documentReadsForPrompt(actions), documentSearchesForPrompt(actions), salvateTrovateForPrompt(actions),
+    require('./postaPerModello').esitiPerModello(actions),
     schedeChiuseForPrompt(actions), immaginiForPrompt(actions),
     vediSchermoForPrompt(actions), lettureDelComputerForPrompt(actions),
     transparencyDocsForPrompt(actions),
@@ -1616,7 +1619,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     const perche = {
       assente: 'il file non esiste a quel percorso. Controlla maiuscole, cartella e nome; se non lo trovi chiedi all\'utente il percorso giusto',
       cartella: 'è una cartella, non un file: chiedi all\'utente quale file dentro aprire',
-      tipo: 'una scheda mostra solo pagine HTML, PDF, immagini, testo, fogli di calcolo (se l\'impostazione è accesa), audio e video. Per leggerlo usa file(leggi); per farlo aprire col suo programma, file(mostra)',
+      tipo: 'un vecchio documento di Word (.doc), una presentazione, un programma, e un foglio di calcolo se la sua impostazione è spenta non si mostrano in una scheda. Per leggerlo usa file(leggi); per farlo aprire col suo programma, file(mostra)',
       assistente: 'l\'assistente sopra una pagina web non apre i file del computer: l\'utente può chiederlo dalla chat della home',
       rete: 'un percorso su un altro computer della rete non si apre in una scheda',
       incompleto: 'Filo non sa in quale cartella sta (manca il percorso intero). Trovalo con file(cerca) e riaprilo col percorso intero, o chiedilo all\'utente; non è un sito e non va cercato sul web',
@@ -1625,6 +1628,11 @@ function toolResultText({ action, res, rendered }, giro = null) {
     const quali = o.motivo === 'assente' && Array.isArray(o.ambigui) && o.ambigui.length > 1
       ? `${globalThis.SN_ESTERNO.perCanaleSistema(require('./documentRead').dettaglioNonTrovato(o.ambigui, o.tipoAmbigui))}. Chiedi all'utente quale aprire` : perche;
     return `File NON aperto${o.percorso ? ` (${o.percorso})` : ''}: ${quali}. Diglielo in una riga. Non riprovare con lo stesso percorso.`;
+  }
+  // #3496 — un archivio o un file che la scheda non mostra ha una pagina sua: lì l'utente guarda dentro ed estrae.
+  if (type === 'NAVIGA' && res.executed && res.output && res.output.contenuto) {
+    return `Aperto in Filo il file ${res.output.file}: se è un archivio l'utente ne vede l'elenco, può aprire un file senza estrarlo ed estrarre; `
+      + 'se è un file che Filo non mostra, la pagina dice cos\'è e come aprirlo. Dillo in una riga.';
   }
   if (type === 'NAVIGA' && res.executed && res.output && res.output.richiesto) {
     return `Aperto in una scheda il file ${res.output.file}: a ${res.output.richiesto} non c'era niente, e questo è l'unico `
@@ -1774,6 +1782,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     }
     return 'Cronologia degli appunti NON toccata.';
   }
+  if (type === 'RITIRA_FEEDBACK' && res.output && !res.needsConfirm) return require('./segnalazioniPerModello').esito(action, res.output, nomiSalvati);
   if (type === 'VAI_ALLA_CHAT' && res.output && !res.needsConfirm) {
     const o = res.output;
     if (o.trovata === false) return 'Nessuna conversazione con quell\'id nel filo. Se serve rifai filo(cerca) e usa un id preso da lì, mai inventato.';

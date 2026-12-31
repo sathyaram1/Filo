@@ -146,7 +146,7 @@ test('la risposta di chi compatta: righe delle ore con le fonti citate e l\'inte
   assert.equal(r.ore.length, 1);
   assert.deepEqual(r.ore[0].fonti, ['ab|t2']);
   assert.equal(r.ore[0].da, new Date('2026-11-04T10:05:00Z').toISOString());
-  assert.deepEqual(r.memorie, [{ testo: 'ha due gatti', fonti: ['ab|t1', 'ab|t2'] }], 'senza righe citate la memoria nasce da tutto il pezzo');
+  assert.deepEqual(r.memorie, [{ testo: 'ha due gatti', fonti: [] }], 'senza righe citate la memoria non dice da dove nasce');
   // Una memoria che cita le sue righe nasce solo da quei messaggi: il punto del filo nel quaderno.
   const citata = L.leggiRisposta('{"ore":["10:00 a"],"memorie":[{"testo":"ha due gatti","righe":[1]}]}', righe);
   assert.deepEqual(citata.memorie, [{ testo: 'ha due gatti', fonti: ['ab|t1'] }]);
@@ -300,16 +300,17 @@ test('una pagina visitata e poi cancellata porta via la riga del diario nata con
   assert.equal(await Comp.sezione(false), '', 'la pagina cancellata non torna dal diario');
 });
 
-test('la prima compattazione tiene la riga anche quando il modello non cita il saluto prima della pagina (#1563.3)', async () => {
+for (const [nome, citata] of [['non cita il saluto prima della pagina', /mangia|Una carbonara/], ['cita solo la risposta', /Una carbonara/]]) test(`la prima compattazione tiene la riga anche quando il modello ${nome}, e una pagina del giorno prima non la porta via (#1563.3, #1563.6)`, async () => {
   azzera({
     chiama: async ({ messages }) => {
-      const righe = [...messages[1].content.matchAll(/^\[(\d+)\] (.*)$/gm)].filter((m) => !/ciao/i.test(m[2])).map((m) => Number(m[1]));
+      const righe = [...messages[1].content.matchAll(/^\[(\d+)\] (.*)$/gm)].filter((m) => citata.test(m[2])).map((m) => Number(m[1]));
       return JSON.stringify({ ore: [{ testo: '20:00 chiesto cosa mangiare, letta la carbonara', righe }], memorie: [] });
     },
   });
   const ora = Date.now();
   const t0 = ora - 5 * ORA_MS;
   const iso = (t) => new Date(t).toISOString();
+  const ieri = await globalThis.SN_IL_FILO.registraVisita({ url: 'https://scarpe.example/', titolo: 'Scarpe', ts: iso(t0 - 24 * ORA_MS) }, { incognito: false });
   await scrivi('cd34', 'user', 'ciao', iso(t0));
   await scrivi('cd34', 'filo', 'Ciao!', iso(t0 + 1000));
   const visita = await globalThis.SN_IL_FILO.registraVisita({ url: 'https://ricette.example/carbonara', titolo: 'Carbonara', ts: iso(t0 + 10 * 60000) }, { incognito: false });
@@ -322,7 +323,9 @@ test('la prima compattazione tiene la riga anche quando il modello non cita il s
   assert.equal(Comp.compattato(false).da, iso(t0), 'il pezzo compattato comincia dal saluto');
   assert.match(await Comp.sezione(false), /letta la carbonara/, 'al messaggio dopo il CONTESTO ha la riga');
   assert.equal((await Comp.righe(false)).ore.length, 1, 'e il diario sul disco pure');
-  await globalThis.SN_IL_FILO.cancellaVisite([{ ts: visita.ts, url: 'https://ricette.example/carbonara' }], { incognito: false });
+  await togliVisita(ieri);
+  assert.match(await Comp.sezione(false), /letta la carbonara/, 'la pagina di ieri, davanti al saluto che nessuno cita, non la porta via');
+  await togliVisita(visita);
   assert.equal(await Comp.sezione(false), '', 'la pagina cancellata la porta ancora via');
 });
 
@@ -343,8 +346,8 @@ test('le memorie della compattazione portano i messaggi che le dicono, anche dop
   // `annuncio`: dove la chat annuncia «Ho imparato» (#1835.1), la chat e l'ora già in mano, senza chiavi da spezzare.
   const a0 = { chat: 'ab12', ts: new Date(t0).toISOString() };
   const a1 = { chat: 'ab12', ts: new Date(t0 + 1000).toISOString() };
-  assert.deepEqual(pulito.opzioniScritte[0], { fonti: [u1], origine: [u1], annuncio: a0 });
-  assert.deepEqual(pulito.opzioniScritte[1], { fonti: [u1, f1], origine: [u1, f1], annuncio: a1 }, 'senza righe citate: tutto il pezzo, il più recente');
+  assert.deepEqual(pulito.opzioniScritte[0], { fonti: [u1], origine: [u1], daSola: true, annuncio: a0 });
+  assert.deepEqual(pulito.opzioniScritte[1], { fonti: [u1, f1], origine: [], daSola: true, annuncio: a1 }, 'senza righe citate: tutto il pezzo, il più recente');
 
   const sosp = azzera({ chiama: citando([['Ha due gatti, Miso e Pepe.', /Utente: ho due gatti/]]) });
   await scrivi('ab12', 'user', 'ho due gatti, Miso e Pepe', new Date(t0).toISOString());
@@ -926,16 +929,23 @@ test('una memoria tolta dall\'utente non torna dalla compattazione dello stesso 
   try {
     const M = globalThis.SN_FILO_MEMORY;
     const ora = Date.now();
-    const prova = async (sospetta) => {
+    const GATTI = 'L\'utente ha due gatti, Miso e Pepe.';
+    const prova = async (sospetta, { memorie = [{ testo: GATTI, righe: [1] }], perSempre = false, meteo = false } = {}) => {
       disco.clear();
-      azzera({ memorie: [{ testo: 'L\'utente ha due gatti, Miso e Pepe.', righe: [1] }] });
+      azzera({ memorie });
       Comp.imposta({ applicaMemoria: Comp.scriviMemoria });
+      if (meteo) {
+        await scrivi('me01', 'user', 'che tempo fa domani?', new Date(ora - 6 * ORA_MS).toISOString());
+        await scrivi('me01', 'filo', 'Sole.', new Date(ora - 6 * ORA_MS + 1000).toISOString());
+      }
       await scrivi('ab12', 'user', 'ho due gatti, Miso e Pepe', new Date(ora - 5 * ORA_MS).toISOString());
       const c = await scrivi('ab12', 'filo', 'Che bei nomi.', new Date(ora - 5 * ORA_MS + 1000).toISOString());
       if (sospetta) Contesto.ricordaEsiti('ab12', c.messages.at(-1).ts, { azioni: [PAGINA] });
       // La memoria nata dallo scambio, come la scrive memoria(scrivi), e poi tolta dal quaderno.
-      const w = await M.scriviLezione('L\'utente ha due gatti, Miso e Pepe.', { fonti: (await globalThis.SN_IL_FILO.chat('ab12', { ids: true })).eids });
-      assert.ok(await M.hideLine({ lezione: { ts: w.riga.ts, text: w.riga.text } }));
+      const w = await M.scriviLezione(GATTI, { fonti: (await globalThis.SN_IL_FILO.chat('ab12', { ids: true })).eids });
+      const nascosta = await M.hideLine({ lezione: { ts: w.riga.ts, text: w.riga.text } });
+      assert.ok(nascosta);
+      if (perSempre) assert.ok(await M.forgetHiddenForever(nascosta));
       assert.equal((await M.getMemory()).PREFERENZE, '');
       return Comp.compatta({ incognito: false, ora, tetti: tettiDi() });
     };
@@ -946,6 +956,28 @@ test('una memoria tolta dall\'utente non torna dalla compattazione dello stesso 
     const [p] = await Comp.inAttesa();
     assert.deepEqual(await Comp.decidi(p.id, true), { ok: true, scritta: false }, '«Non l\'ho scritta: somiglia a una riga che avevi tolto»');
     assert.equal((await M.getMemory()).PREFERENZE, '');
+    // Il modello non cita le righe, o cita a vuoto: la memoria non passa per nata dal resto del pezzo (#1563.6).
+    for (const muta of [GATTI, { testo: GATTI, righe: [] }, { testo: GATTI, righe: [99] }]) {
+      for (const perSempre of [false, true]) {
+        await prova(false, { memorie: [muta], meteo: true, perSempre });
+        assert.equal((await M.getMemory()).PREFERENZE, '', JSON.stringify({ muta, perSempre }));
+      }
+      await prova(true, { memorie: [muta], meteo: true });
+      const [q] = await Comp.inAttesa();
+      assert.equal((await Comp.decidi(q.id, true)).scritta, false);
+      assert.equal((await M.getMemory()).PREFERENZE, '');
+    }
+    // Una memoria diversa entra comunque, col pezzo da cui viene; tolta per sempre un'altra, aspetta il sì e poi entra.
+    await prova(false, { memorie: ['Lavora da casa.'], meteo: true });
+    assert.equal((await M.getMemory()).PREFERENZE, 'Lavora da casa.');
+    assert.equal((await M.quaderno()).moduli.flatMap((m) => m.righe)[0].fonti.length, 4);
+    for (const sospetta of [false, true]) {
+      const { inAttesa } = await prova(sospetta, { memorie: ['Lavora da casa.'], meteo: true, perSempre: true });
+      assert.deepEqual(inAttesa.map((x) => x.testo), ['Lavora da casa.'], 'l\'avviso la conta');
+      const [altra] = await Comp.inAttesa();
+      assert.equal((await Comp.decidi(altra.id, true)).scritta, true);
+      assert.equal((await M.getMemory()).PREFERENZE, 'Lavora da casa.');
+    }
   } finally {
     globalThis.chrome = chromeVero;
   }

@@ -863,6 +863,7 @@
       chiudi: (id, via) => api.tabs.close(id, via),
       sblocca: (id) => api.tabs.blocca(id, false),
       muta: (id) => api.tabs.setMuted(id),
+      ascolto: (id) => api.tabs.ascolto(id, 'alterna'),
       osserva: (id) => osserva(id),
     },
     token: () => tokenShell,
@@ -1079,6 +1080,7 @@
       }
       if (action === 'tab-duplicate') api.tabs.duplicate(id);
       else if (action === 'tab-mute') api.tabs.setMuted(id);
+      else if (action.startsWith('tab-ascolto-')) api.tabs.ascolto(id, action.slice('tab-ascolto-'.length));
       else if (action === 'tab-blocca') api.tabs.blocca(id, true);
       else if (action === 'tab-sblocca') api.tabs.blocca(id, false);
       else if (action === 'tab-close') api.tabs.close(id, 'tasto_destro_scheda');

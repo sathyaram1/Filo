@@ -88,6 +88,9 @@
       'tabPreview.ritardoMs': numero('Millisecondi col mouse fermo prima che la carta compaia.', limiti(C.ANTEPRIMA_SCHEDE_LIMITI.ritardoMs), MS),
       'ctrlTab.modo': scelta('Dove porta il tasto che passa da una scheda all\'altra.', C.CTRL_TAB_MODI),
       'ctrlTab.elencoMs': numero('Millisecondi col tasto premuto prima che compaia l\'elenco delle schede.', limiti(C.CTRL_TAB_LIMITI.elencoMs), MS),
+      ...protette(PERMESSO, {
+        'schedeAperte.leggere': 'Dalla chat Filo può leggere le schede aperte e guidarle, la posta di Gmail compresa.',
+      }),
       'autoArchive.enabled': siNo('Filo mette in ordine da sé le schede lasciate aperte.'),
       'autoArchive.onIdle': siNo('Il riordino parte quando il computer resta fermo.'),
       'autoArchive.idleHours': numero('Ore senza usare Filo prima che il riordino parta.', { min: 1, max: 168 }),
@@ -156,6 +159,14 @@
       'dictation.ripulisci': siNo('Filo toglie ripetizioni ed esitazioni da quello che si detta.'),
       ...fuori(PERSONALE, { 'tts.voice': 'La voce del computer usata quando quella naturale manca.' }),
     } },
+    { nome: 'Lettore audio', voci: {
+      'lettoreAudio.attivo': siNo('Un audio aperto in Filo va nel lettore con l\'onda del suono e il testo.'),
+      'lettoreAudio.partenza': scelta('Quali audio partono da soli appena aperti.', ['musica', 'sempre', 'mai']),
+      'lettoreAudio.coda': siNo('Finito un brano parte il prossimo della cartella.'),
+      'lettoreAudio.pausaConAltri': siNo('La musica si ferma quando in Filo parte un altro suono.'),
+      ...protette(USCITA, { 'lettoreAudio.trascriviDaSolo': 'Il parlato di un audio aperto va a un modello senza chiedere.' }),
+      ...fuori(PERSONALE, { 'lettoreAudio.spente': 'Le proposte del lettore audio che una persona non vuole più.' }),
+    } },
     { nome: 'Correttore', voci: {
       'featureFlags.spellcheck': siNo('Filo segna gli errori mentre si scrive.'),
       'featureFlags.spellcheckContext': siNo('Filo suggerisce frasi migliori mentre si scrive.'),
@@ -178,6 +189,12 @@
       'creaImmagini.enabled': siNo('Filo può creare immagini in chat.'),
       'spiegaAnticipata.enabled': siNo('Filo prepara la spiegazione appena si seleziona un testo.'),
       'precarico.visibili': siNo('Filo prepara i link in vista, così si aprono subito.'),
+      'lettoreVideo.attivo': siNo('I video del computer e i link a un file video si aprono nel lettore di Filo.'),
+      'lettoreVideo.riprendi': siNo('Un video riaperto riparte da dove si era rimasti.'),
+      'lettoreVideo.figurine': siNo('Filo prepara prima le figurine della barra del video.'),
+      'lettoreVideo.proposte.ripeti': siNo('Nei video Filo propone di ripetere il pezzo su cui si torna.'),
+      'lettoreVideo.proposte.salvaPezzo': siNo('Nei video Filo propone di salvare il pezzo segnato.'),
+      'lettoreVideo.proposte.tieniCopia': siNo('Nei video lunghi aperti da un link Filo propone di tenerne una copia.'),
       'precarico.paginaPronta': scelta('Quando Filo apre già, di nascosto, la pagina del link sotto il mouse.', ['spina', 'sempre', 'mai']),
       'traduzionePagina.nascoste': scelta('Quando si traducono le parti chiuse di una pagina.', Object.values(C.NASCOSTE_TRADUZIONE)),
       'descriviImmagini.enabled': siNo('Filo descrive gli screenshot e le immagini copiate.'),
@@ -219,9 +236,14 @@
       'lettore.voci': siNo('I JSON si aprono a voci.'),
       'lettore.log': siNo('I log si aprono dal fondo, in sola lettura.'),
     } },
+    { nome: 'Archivi', voci: {
+      'archivi.inFilo': siNo('Un archivio .zip, .7z o .rar si apre in Filo invece che col suo programma.'),
+      'archivi.leggiDentro': siNo('Filo legge sul computer i documenti dentro un archivio aperto, per cercarci e rispondere.'),
+    } },
     { nome: 'Aggiornamenti', voci: {
       'aggiornamenti.installa': scelta('Quando si installa una versione nuova.', ['avvio', 'chiusura']),
       'aggiornamenti.ogniOre': scelta('Ogni quante ore Filo cerca una versione nuova.', C.AGGIORNAMENTI_ORE),
+      'aggiornamenti.canale': scelta('Quali versioni nuove prende Filo.', ['veloce', 'stabile']),
       ...protette(DIFESA, { 'aggiornamenti.automatici': 'Filo installa da sé le versioni nuove.' }),
     } },
     { nome: 'Permessi e autonomia', voci: {

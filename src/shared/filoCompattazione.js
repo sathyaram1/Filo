@@ -355,24 +355,23 @@
   }
 
   // La risposta di chi compatta → righe delle ore con le fonti e l'intervallo, memorie con le fonti (le chiavi dei
-  // messaggi citati: il quaderno ne fa il punto del filo, e una riga tolta dall'utente non torna da lì). null se non si
-  // legge: il tratto resta com'è, mai un pezzo perso perché il riassunto non è arrivato.
+  // messaggi citati: il quaderno ne fa il punto del filo, e una riga tolta dall'utente non torna da lì; nessuna citata,
+  // nessuna fonte: «tutto il pezzo» la farebbe sembrare nata da cose nuove). null se non si legge: il tratto resta com'è,
+  // mai un pezzo perso perché il riassunto non è arrivato.
   function leggiRisposta(testo, righe, { id = () => `o${Math.random().toString(36).slice(2, 10)}` } = {}) {
     const j = jsonDi(testo);
     if (!j || typeof j !== 'object' || !Array.isArray(j.ore)) return null;
     const perN = new Map((Array.isArray(righe) ? righe : []).map((r) => [r.n, r]));
     const tutte = [...perN.values()];
     if (!tutte.length) return null;
-    // Senza righe citate (o citate a vuoto) vale tutto il pezzo.
-    const daDove = (o) => {
-      const citate = (o && Array.isArray(o.righe) ? o.righe : []).map(Number).map((n) => perN.get(n)).filter(Boolean);
-      return citate.length ? citate : tutte;
-    };
+    const citate = (o) => (o && Array.isArray(o.righe) ? o.righe : []).map(Number).map((n) => perN.get(n)).filter(Boolean);
     const ore = [];
     for (const o of j.ore) {
       const t = typeof o === 'string' ? o : (o && o.testo);
       if (!stringa(t)) continue;
-      const da = daDove(o);
+      // Senza righe citate (o citate a vuoto) una riga delle ore vale per tutto il pezzo.
+      const sue = citate(o);
+      const da = sue.length ? sue : tutte;
       const tss = da.map((r) => ms(r.ts)).filter(Number.isFinite);
       ore.push({
         id: id(), testo: unaRiga(t, RIGA_MAX),
@@ -387,7 +386,7 @@
       const t = typeof m === 'string' ? m : (m && m.testo);
       if (!stringa(t) || memorie.length >= MAX_MEMORIE) continue;
       const argomento = m && typeof m.argomento === 'string' ? unaRiga(m.argomento, 60) : '';
-      memorie.push({ testo: unaRiga(t, 1000), fonti: [...new Set(daDove(m).map((r) => r.fonte))], ...(argomento ? { argomento } : {}) });
+      memorie.push({ testo: unaRiga(t, 1000), fonti: [...new Set(citate(m).map((r) => r.fonte))], ...(argomento ? { argomento } : {}) });
     }
     return { ore, memorie };
   }

@@ -15,10 +15,11 @@ async function leggi() {
 let coda = Promise.resolve();
 function modifica(mossa) {
   const giro = coda.then(async () => {
-    const esito = Carte().applica(await leggi(), mossa);
+    const prima = await leggi();
+    const esito = Carte().applica(prima, mossa);
     if (esito.cambiato) await chrome.storage.local.set({ [chiave()]: esito.layout });
     if (!esito.errore) contaMossa(mossa);
-    return esito;
+    return { ...esito, prima };
   });
   coda = giro.catch(() => {});
   return giro;

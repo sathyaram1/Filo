@@ -157,6 +157,7 @@ async function azioneInviaFeedback(action, {
         await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({
           id: r.id, feedbackId: r.id, testo, titolo, stato: 'inviata', daFilo: true,
           num: FB.formatNum ? FB.formatNum(r.seq, 0) : '',
+          mittente: await Mittente.segno(r),
         });
       } catch (_) {}
     }
@@ -164,6 +165,8 @@ async function azioneInviaFeedback(action, {
     return { executed: false, kept: false, output: { error: 'il server delle segnalazioni non l\'ha presa' } };
   } catch (e) {
     console.warn('[Filo] invio feedback fallito', e?.message || e);
+    // Il no del server ha già la sua frase (#1400): dice cosa cambiare, e riprovare uguale non serve.
+    if (e && e.rifiutato) return { executed: false, kept: false, output: { error: e.message } };
     // Il perché resta nel diario e arriva al modello (#1294): una frase, non il messaggio grezzo.
     const CE = globalThis.SN_CHAT_ERRORS;
     const frase = CE && typeof CE.friendly === 'function' ? CE.friendly(e) : '';
@@ -324,11 +327,18 @@ async function azioneLeggiImpostazioni(action) {
     cartelleCercate = (await require('../documentiIndice').stato()).occasionali
       .map((o) => `${o.nome} (${o.percorso}, ${o.documenti} documenti già letti${o.esiste ? '' : ', ora non c\'è'})`);
   } catch (_) {}
+  const fidati = {};
+  try {
+    const f = await require('../fiduciaStore').vista();
+    const via = (v) => globalThis.SN_FIDUCIA.nomeVia(v.via);
+    fidati.mittentiFidati = f.mittenti.map((m) => `${m.indirizzo} (${via(m)})`);
+    fidati.sitiFidati = f.siti.map((x) => `${x.sito} (${via(x)})`);
+  } catch (_) {}
   let modelli = {};
   let effettive = null;
   try { effettive = await getEffectiveSettings(); modelli = righeModelli(settings, effettive, null); } catch (_) {}
   // Il listino si aspetta solo se la lettura mostrerà il registro: lo decide la stessa ricerca che sceglie le righe.
-  const conRegistro = !!effettive && V.percorsiTrovati(settings, { cerca, altrove: { permessiSiti, cartelleCercate, ...modelli } }).includes('registroModelli');
+  const conRegistro = !!effettive && V.percorsiTrovati(settings, { cerca, altrove: { permessiSiti, cartelleCercate, ...fidati, ...modelli } }).includes('registroModelli');
   if (conRegistro) {
     try {
       // #1602 — i modelli che non partirebbero adesso non si propongono: la stessa regola del controllo prima dell'OK.
@@ -343,7 +353,7 @@ async function azioneLeggiImpostazioni(action) {
       modelli = righeModelli(settings, effettive, listino, fuori);
     } catch (_) {}
   }
-  const r = V.righePerModello(settings, { cerca, tema: resolveTheme(settings), sistema: process.platform, altrove: { permessiSiti, cartelleCercate, ...modelli } });
+  const r = V.righePerModello(settings, { cerca, tema: resolveTheme(settings), sistema: process.platform, altrove: { permessiSiti, cartelleCercate, ...fidati, ...modelli } });
   // `modelliUsabili`: fra le righe c'è il registro dei modelli, e la chat riceve con lui come proporne uno (#1602).
   return { executed: true, kept: true, output: { cerca, righe: r.righe, trovate: r.trovate, totale: r.totale, ...(conRegistro ? { modelliUsabili: true } : {}) } };
 }
@@ -456,7 +466,8 @@ async function azionePannelloApp(action, { sender }) {
 
 async function azioneCartaHome(action, { sender, chatId }) {
   const op = String(action.operazione ?? action.op ?? '').trim().toLowerCase();
-  const tipo = { togli: 'togli', rimetti: 'aggiungi', aggiungi: 'aggiungi', sposta: 'sposta', ripristina: 'ripristina' }[op];
+  const tipo = { togli: 'togli', rimetti: 'aggiungi', aggiungi: 'aggiungi', sposta: 'sposta', ripristina: 'ripristina', annulla_ripristino: 'riprendi' }[op];
+  const tutta = tipo === 'ripristina' || tipo === 'riprendi';
   if (!tipo) return { executed: false, kept: false, output: { error: 'operazione sconosciuta' } };
   const CH = globalThis.SN_CARTE_HOME;
   // Le parole del verso sono una tabella sola per la griglia, le carte di destra e quelle di sinistra.
@@ -492,7 +503,7 @@ async function azioneCartaHome(action, { sender, chatId }) {
     const rimessa = await rimettiSinistraDaChat({ action, sender, chatId });
     if (rimessa) return rimessa;
   }
-  if (tipo !== 'ripristina') {
+  if (!tutta) {
     const sx = await carteSinistraPerChat(sender, chatId);
     const perChiave = sx.find((v) => v.chiave === String(action.carta ?? '').trim());
     if (perChiave || !CH.risolvi(action.carta, { esatto: true })) {
@@ -511,7 +522,7 @@ async function azioneCartaHome(action, { sender, chatId }) {
   const prima = action.prima_di == null ? null : require('../barraSiti').riferimento(accanto, action.prima_di) ?? action.prima_di;
   const esito = await require('../carteHome').modifica({ tipo, carta: action.carta, verso, prima, ...(cella != null ? { cella } : {}) });
   if (esito.errore) return { executed: false, kept: false, output: { error: esito.errore, ...await descriviCarte(esito.layout) } };
-  if (esito.cambiato) annunciaCarteHome(esito.layout, sender);
+  if (esito.cambiato) annunciaCarteHome(esito.layout, sender, tutta ? { tipo, prima: esito.prima } : null);
   // Portata in un posto, una voce del computer nascosta torna a vedersi: come trascinata dal «+».
   const rimostrata = tipo === 'sposta' && CH.ID_SISTEMA.includes(voce)
     && globalThis.SN_SISTEMA.vociVisibili(await getEffectiveSettings())[voce] === false;

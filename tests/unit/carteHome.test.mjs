@@ -247,8 +247,8 @@ test('alla prima apertura le voci che il computer dice stanno una dopo l\'altra,
   assert.equal(C.applica(dopo.layout, { tipo: 'colloca', voci: C.ID_SISTEMA }).cambiato, false);
   // Solo voci del computer: un nome qualunque non entra.
   assert.equal(C.applica(p, { tipo: 'colloca', voci: ['boh', 'editor'] }).cambiato, false);
-  // «Come all'inizio» le riporta alla regola: tornano quando il computer le dice.
-  assert.deepEqual(C.applica(dopo.layout, { tipo: 'ripristina' }).layout.griglia, p.griglia);
+  // «Come all'inizio» le riporta al loro posto di partenza.
+  assert.deepEqual(C.applica(dopo.layout, { tipo: 'ripristina' }).layout.griglia.slice(8, 13), ['ora', 'rete', 'bluetooth', 'volume', 'batteria']);
 });
 
 test('la disposizione di prima ritrova tutto nella griglia: i tasti in vista, poi quelli che stavano nel «+»', () => {
@@ -318,7 +318,7 @@ test('un tasto si mette nel «+», si rimette nel primo posto libero o dove lo s
   assert.equal(ordine(via.layout), 'editor,mazzi,suggerimenti,rapide,chatPura,scacchissimi');
   assert.deepEqual(C.applica(C.predefinita(), { tipo: 'aggiungi', carta: 'mazzi', prima: 'cerca' }).layout.griglia, C.predefinita().griglia);
   // «Come all'inizio» rimette anche la griglia.
-  assert.deepEqual(C.applica(dalPiu, { tipo: 'ripristina' }).layout, C.predefinita());
+  assert.deepEqual(C.applica(dalPiu, { tipo: 'ripristina' }).layout, { ...C.predefinita(), daParte: dalPiu });
 });
 
 test('i tasti si nominano a parole; «impostazioni» è il tasto, le rapide sono la carta, «download» resta a sinistra', () => {
@@ -348,7 +348,28 @@ test('nascondere e ripristinare: «come all’inizio» rimette anche le carte di
   l = C.applica(l, { tipo: 'togli', carta: 'editor' }).layout;
   assert.deepEqual(l.nascoste, ['download:7', 'crediti']);
   const r = C.applica(l, { tipo: 'ripristina' });
-  assert.deepEqual(r.layout, C.predefinita());
+  assert.deepEqual(r.layout, { ...C.predefinita(), daParte: l });
+});
+
+// #2556.1 — chi torna alla disposizione di partenza non perde la sua.
+test('la disposizione di partenza mette da parte quella dell\'utente, che torna intera anche dopo un riavvio', () => {
+  const [A, B, N] = ['a', 'b', 'n'].map((x) => `${C.PREFISSO_COLLEGAMENTO}${x}`);
+  let mia = C.applica(C.predefinita(), { tipo: 'collegamenti', ids: [A, B] }).layout;
+  for (const m of [{ tipo: 'togli', carta: 'mazzi' }, { tipo: 'sposta', carta: 'cerca', cella: 17 }, { tipo: 'togli', carta: 'profilo' }, { tipo: 'nascondi', chiave: 'crediti' }]) mia = C.applica(mia, m).layout;
+  assert.equal(C.diPartenza(mia), false);
+  const parte = C.normalizza(JSON.parse(JSON.stringify(C.applica(mia, { tipo: 'ripristina' }).layout)));
+  assert.equal(C.diPartenza(parte), true);
+  assert.deepEqual(C.applica(parte, { tipo: 'riprendi', layout: mia }).layout, mia, '«Annulla»');
+  // Ripetuta su quella di partenza non butta via la disposizione messa da parte.
+  assert.deepEqual(C.applica(parte, { tipo: 'ripristina' }).layout.daParte, mia);
+  // Un collegamento eliminato nel frattempo non torna, uno nuovo resta.
+  const intanto = C.applica(parte, { tipo: 'collegamenti', ids: [A, N] }).layout;
+  const tornata = C.applica(intanto, { tipo: 'riprendi' }).layout;
+  assert.deepEqual([tornata.destra, tornata.tolte, tornata.nascoste, tornata.griglia[17]], [mia.destra, mia.tolte, mia.nascoste, 'cerca']);
+  const app = [...tornata.griglia, ...tornata.riposti];
+  assert.ok(app.includes(A) && app.includes(N) && !app.includes(B));
+  assert.equal(tornata.daParte, undefined, 'niente da rimettere: c\'era quella di partenza');
+  assert.match(C.applica(C.predefinita(), { tipo: 'riprendi' }).errore, /messa da parte/);
 });
 
 test('una carta di sinistra tolta si rimette da sola: la destra dell’utente non cambia', () => {

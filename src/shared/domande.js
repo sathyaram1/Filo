@@ -107,6 +107,7 @@
     postiMassimi: Object.freeze({ nome: 'Posti massimi', unita: '' }),
     sogliaLeggeraPct: Object.freeze({ nome: 'Soglia della modalità leggera', unita: '%' }),
     giorniPostoAttivo: Object.freeze({ nome: 'Giorni per contare un posto attivo', unita: '' }),
+    giorniPostoMaiUsato: Object.freeze({ nome: 'Giorni per un posto mai usato', unita: '' }),
     postiNuoviPerRete: Object.freeze({ nome: 'Posti nuovi per rete a settimana', unita: '' }),
     sogliaFrenoComunePct: Object.freeze({ nome: 'Soglia del freno comune', unita: '%' }),
     invitesMaxUses: Object.freeze({ nome: 'Persone per link', unita: '' }),

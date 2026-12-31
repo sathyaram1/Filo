@@ -7,7 +7,7 @@
 
   // Nel main le carica il loader; negli unit test che caricano solo questo file le porta require.
   const PARTI = ['Comuni', 'Elenchi', 'Aspetto', 'Autonomia', 'Bluetooth', 'Bordi', 'Campi', 'Cartelle', 'Categorie', 'Chat', 'Computer',
-    'Correttore', 'Modelli', 'Pagine', 'Privacy', 'Schede', 'Sicurezza', 'Siti', 'Suoni', 'Tasti', 'Voce'];
+    'Correttore', 'LettoreAudio', 'Modelli', 'Pagine', 'Privacy', 'Schede', 'Sicurezza', 'Siti', 'Suoni', 'Tasti', 'Voce'];
   for (const parte of PARTI) {
     if (!global[`SN_PREFERENZE_${parte.toUpperCase()}`] && typeof require === 'function') require(`./preferenze${parte}.js`);
   }
@@ -100,6 +100,7 @@
     ...global.SN_PREFERENZE_SCHEDE.VOCI_COLORE,
     ...global.SN_PREFERENZE_SUONI.VOCI,
     ...global.SN_PREFERENZE_SCHEDE.VOCI_ANTEPRIMA,
+    ...global.SN_PREFERENZE_LETTOREAUDIO.VOCI,
     ...global.SN_PREFERENZE_SCHEDE.VOCI_PARAMETRI_COLORE,
     ...global.SN_PREFERENZE_SITI.VOCI_BLOCCHI,
     ...global.SN_PREFERENZE_CATEGORIE.VOCI,
@@ -198,12 +199,12 @@
   // Queste per qualche voce sono un valore suo (il testo «normale», il suono «standard»): vince il valore.
   const PAROLE_AMBIGUE = /^(?:(?:torna|riporta|rimetti|metti)(?:l[aoie])? )?(?:(?:a|al|alla|il|la|come|quell[oa]) )*(?:normal[ei]|standard)$/;
   const chiedeLaPartenza = (v) => PAROLE_PARTENZA.test(pianoChiave(v));
-  function applicaSetter(setter, rawVal, attuali) {
+  function applicaSetter(setter, rawVal, attuali, rawKey) {
     const E = global.SN_ELENCO_IMPOSTAZIONI;
     const percorsi = Array.isArray(setter.scrive) ? setter.scrive : [];
     const segue = !!E && percorsi.length > 0 && percorsi.every((p) => E.aperta(p));
     if (segue && chiedeLaPartenza(rawVal)) return ritorno(percorsi, setter.tornaDetto);
-    return setter.build(rawVal, attuali) || (segue && PAROLE_AMBIGUE.test(pianoChiave(rawVal)) ? ritorno(percorsi, setter.tornaDetto) : null);
+    return setter.build(rawVal, attuali, rawKey) || (segue && PAROLE_AMBIGUE.test(pianoChiave(rawVal)) ? ritorno(percorsi, setter.tornaDetto) : null);
   }
 
   // Trova il setter giusto per una chiave e costruisce il partial. Ritorna { partial, label, costo, allenta, dove,
@@ -220,7 +221,7 @@
       };
     }
     const setter = r.setter;
-    const b = applicaSetter(setter, rawVal, attuali);
+    const b = applicaSetter(setter, rawVal, attuali, rawKey);
     if (b && b.rifiuto) return b.perModello ? { rifiuto: b.rifiuto, perModello: b.perModello } : { rifiuto: b.rifiuto };
     if (!b) return null;
     let allenta = false;

@@ -764,6 +764,9 @@
     CERCA_IMMAGINE: 'non ho cercato l\'immagine',
     // #575 — il testo che Filo scrive in un campo di un sito lo legge il sito, anche prima di un invio.
     SCRIVI_NELLA_PAGINA: 'non ho scritto nel campo',
+    // #534 — la ricerca e la bozza le riceve Gmail, anche senza un Invio.
+    POSTA_CERCA: 'non ho fatto la ricerca nella posta',
+    POSTA_BOZZA: 'non ho preparato la bozza',
     // #781 — quello che Filo scrive in un'altra applicazione lo riceve lei, e da lì può partire.
     USA_COMPUTER: 'non ho fatto il gesto nell\'altra applicazione',
   });
@@ -939,10 +942,10 @@
       if (!link) return niente;
       action = { type: tipo, url: link, ...(tipo === 'BARRA_SITI' ? { operazione: 'aggiungi' } : {}) };
     }
-    // Aprire un file di questo computer, leggerne la scheda o tagliarne le clip non manda niente a nessuno (#1905,
-    // #3076.1): il percorso non esce.
+    // Aprire un file di questo computer, leggerne o trascriverne la scheda o tagliarne le clip non manda niente a nessuno
+    // (#1905, #3076.1, #3491): il percorso non esce.
     const N = global.SN_URL_NAV;
-    if ((tipo === 'NAVIGA' || tipo === 'LEGGI_PAGINA' || tipo === 'RITAGLIA_VIDEO') && N && N.fileDiQuestoComputer && N.fileDiQuestoComputer(global.SN_ACTION_LEVELS
+    if ((tipo === 'NAVIGA' || tipo === 'LEGGI_PAGINA' || tipo === 'TRASCRIVI_MEDIA' || tipo === 'RITAGLIA_VIDEO') && N && N.fileDiQuestoComputer && N.fileDiQuestoComputer(global.SN_ACTION_LEVELS
       ? global.SN_ACTION_LEVELS.indirizzoDi(action) : (action.url || ''))) return niente;
     // Una ricerca fra i documenti esce dal computer solo con una cartella su un altro computer: esce il suo nome.
     if (tipo === 'CERCA_DOCUMENTI') {

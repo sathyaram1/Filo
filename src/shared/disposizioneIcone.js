@@ -47,10 +47,13 @@
     redeemInvite: v('Invito', 'ticket', 'u', 'usare l\'invito', ['usa']),
     playPause: v('Riproduci', 'play', 'k', 'riprodurre', ['riproduci']),
     mute: v('Audio', 'volume', 'm', 'accendere o spegnere l\'audio', ['metti muto', 'togli il muto']),
+    next: v('Avanti', 'forward', 'n', 'passare al brano dopo', ['avanti']),
     speed: v('Velocità', 'timer', 'e', 'cambiare la velocità'),
     loop: v('Ripeti', 'repeat', 'r', 'ripetere in continuo', ['ripeti']),
     pip: v('Finestra mobile', 'pip', 'i', 'staccare in una finestra mobile'),
-    controls: v('Controlli', 'sliders', 'w', 'mostrare i controlli'),
+    // Solo dove il filmato ha un file suo, raggiungibile fuori dalla pagina (#3491).
+    lettore: v('Lettore di Filo', 'lettore', 'v', 'aprire nel lettore di Filo'),
+    controls: v('Controlli','sliders', 'w', 'mostrare i controlli'),
     // La f del logo (#3069.7): il fumetto resta solo ai feedback.
     help: v('Chiedi a Filo', 'filoLogo', 'h', 'chiedere a Filo', ['aiuto', 'chiedi a filo']),
     stopReading: v('Ferma lettura', 'stopReading', 'q', 'fermare la lettura'),
@@ -78,6 +81,8 @@
     duplicate: v('Duplica', 'duplicate', 'u', 'duplicare', ['duplica']),
     move: v('Sposta', 'move', 'm', 'spostare', ['sposta', 'metti nel «+»', 'metti in fila', 'metti in catalogo']),
     export: v('Esporta', 'export', 'e', 'esportare', ['esporta']),
+    // I file di un archivio (#3496).
+    extract: v('Estrai', 'extract', 'e', 'estrarre', ['estrai']),
     stop: v('Ferma', 'stop', 's', 'fermare', ['ferma', 'annulla invio', 'interrompi', 'non aspettare più']),
     run: v('Esegui', 'run', 'g', 'eseguire', ['esegui', 'avvia', 'lancia']),
     reload: v('Rileggi', 'reload', 'l', 'rileggere', ['rileggi', 'ricarica', 'rigenera', 'aggiorna']),
@@ -115,7 +120,7 @@
     // #2555.2: verbi che una prima parola portava su un'azione diversa (Pausa su Ferma, Accendi su Spegni Filo, Riapri
     // su Apri). «Annulla» da solo è l'ultima azione: annullare uno scaricamento lo dice la voce con `verbo: 'cancel'`.
     pause: v('Pausa', 'pause', 'p', 'mettere in pausa', ['pausa', 'metti in pausa', 'sospendi']),
-    cancel: v('Annulla', 'cancel', 'x', 'annullare', ['annulla il compito', 'annulla lo scaricamento']),
+    cancel: v('Annulla', 'cancel', 'x', 'annullare', ['annulla il compito', 'annulla lo scaricamento', 'ritira']),
     reopen: v('Riapri', 'reopen', 'r', 'riaprire', ['riapri']),
     switchOn: v('Accendi', 'toggleOn', 'a', 'accendere', ['accendi']),
     switchOff: v('Spegni', 'toggleOff', 's', 'spegnere', ['spegni']),
@@ -187,7 +192,7 @@
     valuta: ['campo'], correggiTutti: ['campo'], controlla: ['campo'], annullaCorrezione: ['campo'], fill: ['credenziale'], add: ['credenziale'] };
   const DEL_LINK = { saveForLater: ['link'], share: ['link'], redeemInvite: ['link'] };
   const DEL_MEDIA = { ...DEL_LINK, playPause: ['media'], mute: ['media'], speed: ['media'], loop: ['media'], pip: ['media'],
-    controls: ['media'], save: ['media', 'file'], openTab: ['link'], share: ['media'], transcribe: ['media'] };
+    lettore: ['media'], controls: ['media'], save: ['media', 'file'], openTab: ['link', 'media'], share: ['media'], transcribe: ['media'] };
   const CONTESTI = Object.freeze({
     scrivibile: contesto('sul testo selezionato mentre scrivi',
       ['bold', 'italic', 'underline', 'link', 'highlight', 'cut', 'copy', 'paste', 'annullaCorrezione', 'correggiTutti'],
@@ -207,12 +212,12 @@
     link: contesto('su un collegamento', ['redeemInvite', 'openTab', 'save', 'saveForLater', 'share'], [],
       { ...DEL_LINK, openTab: ['link'], save: ['file'] }),
     media: contesto('su un filmato o un audio', ['playPause', 'mute', 'speed', 'transcribe', 'save', 'openTab', 'share'],
-      ['loop', 'pip', 'controls', 'redeemInvite', 'saveForLater'], DEL_MEDIA),
+      ['loop', 'pip', 'controls', 'lettore', 'redeemInvite', 'saveForLater'], DEL_MEDIA),
     // L'anteprima muta di un collegamento (#501): chi apre il menu lì vuole la cosa che si apre, non regolare il video.
     // Quando è lei lo decide Actions.eUnFilmatino.
     filmatino: contesto('sul filmatino muto di un collegamento',
       ['redeemInvite', 'openTab', 'saveForLater', 'share', 'save', 'playPause', 'mute', 'speed', 'transcribe'],
-      ['loop', 'pip', 'controls'], DEL_MEDIA),
+      ['loop', 'pip', 'controls', 'lettore'], DEL_MEDIA),
     cursore: contesto('in un campo dove scrivi, senza selezione', ['fill', 'add', 'paste', 'dictate', 'annullaCorrezione', 'correggiTutti'], ['valuta', 'controlla'],
       SCRITTURA),
     pagina: contesto('sulla pagina', [], [], {}),

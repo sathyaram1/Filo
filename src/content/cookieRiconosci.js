@@ -65,6 +65,10 @@
 
   function aboutConsent(el) { return CONSENT_TEXT.test(textOf(el)); }
 
+  // Per premere «rifiuta» senza un nome che dica cos'è, «consenso» non basta: lo chiedono anche una firma, una chiamata
+  // registrata o una visita medica, e lì il rifiuto arriva a una persona e non si riprende (#2800.1).
+  const COOKIE_TEXT = /cookie|eväste/i;
+
   const LEVELS = 6;
   const SHAPE_TEXT_MAX = 400;
 
@@ -84,11 +88,12 @@
     return false;
   }
 
-  function saysConsent(box, btn) {
-    if (flat(textOf(box)).length > SHAPE_TEXT_MAX || !aboutConsent(box)) return false;
+  function saysCookies(box, btn) {
+    const text = flat(textOf(box));
+    if (text.length > SHAPE_TEXT_MAX || !COOKIE_TEXT.test(text)) return false;
     const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) {
-      if (!CONSENT_TEXT.test(n.data) || n.parentElement.closest('script, style')) continue;
+      if (!COOKIE_TEXT.test(n.data) || n.parentElement.closest('script, style')) continue;
       if (!looseLink(n) && !inOtherBox(n, box, btn)) return true;
     }
     return false;
@@ -100,7 +105,7 @@
     let n = el.parentElement;
     for (let i = 0; i < LEVELS && n && n !== document.body; i++, n = n.parentElement) {
       if (!pinned(n)) continue;
-      if (saysConsent(n, el)) return true;
+      if (saysCookies(n, el)) return true;
       if (getComputedStyle(n).position === 'fixed') return false;
     }
     return false;

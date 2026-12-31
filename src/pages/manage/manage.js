@@ -65,6 +65,7 @@
   let searchMode    = false;      // true = la lista mostra i risultati di ricerca
   // #903: gli aspettati che l'elenco non ha caricato, letti a parte una volta (id → riga, o { missing: true }).
   const attesiFuori = new Map();
+  let localiLetti = null;       // l'indice «resta locale» del server (caricaLocali, manageLavorazione.js)
 
   // Etichette/testi vuoto per le tab-lista (DB1).
   const TAB_LABELS = window.SN_MANAGE_REVIEW.NOMI_SCHEDE;
@@ -169,6 +170,8 @@
     set rivalutaChiesto(v) { rivalutaChiesto = v; },
     get soloNonFidate() { return soloNonFidate; },
     set soloNonFidate(v) { soloNonFidate = v; },
+    get localiLetti() { return localiLetti; },
+    set localiLetti(v) { localiLetti = v; },
     get livelloAperto() { return livelloAperto; },
     set livelloAperto(v) { livelloAperto = v; },
     get giudiceAperto() { return giudiceAperto; },
@@ -205,7 +208,8 @@
     'stopCardEvaluating',
     'closeSearch', 'runSearch', 'injectSearchIcons',
     'fiduciaScritta', 'titoloFiducia', 'titoloTogliFiducia', 'reflectFiducia', 'impostaFiducia',
-    'caricaAttesiFuori', 'testoStatiAttese', 'attesaBadgeHtml', 'reflectAttese', 'accodaAttese', 'apriCasellaAttese',
+    'sicurezzaSegnoHtml', 'segnoSullaRiga', 'voceSicurezza', 'reflectSicurezza',
+    'caricaAttesiFuori', 'testoStatiAttese','attesaBadgeHtml', 'reflectAttese', 'accodaAttese', 'apriCasellaAttese',
     'reflectAssorbite',
     'apriMenu', 'closeSortMenu', 'menuRiga', 'descriviRiga', 'clicSuRiga', 'disegnaNatiFidati',
     'leggiSegno', 'disegnaSegnoTestata', 'aggiornaBottoneSegno', 'chiudiConfermaSegno', 'disegnaSegnoMittente',
@@ -420,7 +424,8 @@
     return feedbackConId(id) || attesiFuori.get(id);
   }
   function opzSezioni(extra) {
-    const o = Object.assign({ releasedVersion, fusioni: FUSIONI.fusioni, fusioniLette: FUSIONI.fusioniOk, statoRichiesta: FUSIONI.statoRichiesta, trovaAtteso }, extra);
+    const o = Object.assign({ releasedVersion, fusioni: FUSIONI.fusioni, fusioniLette: FUSIONI.fusioniOk, statoRichiesta: FUSIONI.statoRichiesta, trovaAtteso,
+      locali: localiLetti, lavoriServer: !!(mgLavoriServer && mgLavoriServer.checked) }, extra);
     o.memo = memoDelPassaggio(o);
     return o;
   }
@@ -486,6 +491,7 @@
   monta(window.SN_MANAGE_BLOCCO.init(pagina));
   monta(window.SN_MANAGE_RICERCA.init(pagina));
   monta(window.SN_MANAGE_FIDUCIA.init(pagina));
+  monta(window.SN_MANAGE_SICUREZZA.init(pagina));
   monta(window.SN_MANAGE_ATTESE.init(pagina));
   monta(window.SN_MANAGE_MENU_LISTA.init(pagina));
   monta(window.SN_MANAGE_NATI_FIDATI.init(pagina));

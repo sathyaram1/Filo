@@ -22,10 +22,6 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import mockwebserver3.Dispatcher
-import mockwebserver3.MockResponse
-import mockwebserver3.MockWebServer
-import mockwebserver3.RecordedRequest
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -45,24 +41,19 @@ import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Segnalazioni.Perche
 import red.filo.app.comune.senzaAvvio
+import red.filo.app.finti.AccessoFinto
 
-/** Chi riceve i feedback, finto: [codice] è ciò che risponde a chi scrive. */
+/** Chi riceve i feedback, finto: [dice] è ciò che risponde, niente se non ci si arriva. */
 private object Server {
-    @Volatile var codice = 200
+    val ARRIVATA: JSONObject? = JSONObject("""{"ok":true,"stato":"in_coda","num":42}""")
+    @Volatile var dice = ARRIVATA
     val scritte = CopyOnWriteArrayList<JSONObject>()
-    val vero = MockWebServer().apply {
-        dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse {
-                val corpo = request.body?.utf8().orEmpty()
-                val (dice, cosa) = when {
-                    request.method == "GET" -> 200 to """{"fields":{"value":{"integerValue":"41"}},"updateTime":"t1"}"""
-                    request.method == "PATCH" -> 200 to "{}"
-                    else -> { scritte += JSONObject(corpo).getJSONArray("writes").getJSONObject(0); codice to "{}" }
-                }
-                return MockResponse.Builder().code(dice).body(cosa).build()
-            }
+    val accesso = AccessoFinto().apply {
+        server = { funzione, dati ->
+            assertEquals("feedbackSubmit", funzione)
+            scritte += dati
+            dice
         }
-        start()
     }
 }
 
@@ -70,8 +61,9 @@ private val DETTI = CopyOnWriteArrayList<String>()
 
 /** L'area vera, col server finto e senza aspettare il telefono: [Coda.lavora] parte subito. */
 private object ConServerFinto : Area by Edizioni {
+    override fun accesso(servizi: Servizi) = Server.accesso
     override fun segnalazioni(servizi: Servizi) = Coda(
-        File(servizi.contesto.filesDir, "segnalazioni"), Posta(Server.vero.url("/v1/projects/prova/databases/(default)/documents/")), Lucchetto(PUBBLICA), "1.2.3", { DETTI += it },
+        File(servizi.contesto.filesDir, "segnalazioni"), servizi::mandaSegnalazione, Lucchetto(PUBBLICA), "1.2.3", { DETTI += it },
     ) { servizi.ambito.launch { servizi.coda!!.lavora() } }
 }
 
@@ -95,8 +87,6 @@ private fun apri(chiuso: String): String {
     return String(Cipher.getInstance("AES/GCM/NoPadding").run { init(Cipher.DECRYPT_MODE, chiave, GCMParameterSpec(128, b, 66, 12)); doFinal(b, 78, b.size - 78) })
 }
 
-private fun JSONObject.campo(nome: String) = getJSONObject("update").getJSONObject("fields").getJSONObject(nome).getString("stringValue")
-
 @RunWith(AndroidJUnit4::class)
 @Config(application = ConLeSegnalazioni::class, qualifiers = "w411dp-h891dp-mdpi")
 class SegnalazioniTest {
@@ -107,7 +97,7 @@ class SegnalazioniTest {
 
     @After
     fun rimetti() {
-        Server.codice = 200
+        Server.dice = Server.ARRIVATA
         Server.scritte.clear()
         DETTI.clear()
     }
@@ -138,34 +128,55 @@ class SegnalazioniTest {
 
         schermo.waitUntil("arriva", 10_000) { Server.scritte.isNotEmpty() && coda.aspettano().isEmpty() }
         val arrivata = Server.scritte.single()
-        assertEquals("Risposta segnalata dal telefono: È offensiva o pericolosa\n\nDomanda:\nChe funghi si mangiano?\n\nRisposta di Filo:\nTutti quelli rossi.", apri(arrivata.campo("text")))
+        assertEquals("Risposta segnalata dal telefono: È offensiva o pericolosa\n\nDomanda:\nChe funghi si mangiano?\n\nRisposta di Filo:\nTutti quelli rossi.", apri(arrivata.getString("text")))
         assertFalse("in chiaro non c'è niente di scritto dall'utente o dal modello", "funghi" in arrivata.toString() || "rossi" in arrivata.toString())
-        assertEquals("42", arrivata.getJSONObject("update").getJSONObject("fields").getJSONObject("seq").getString("integerValue"))
-        assertTrue(arrivata.getJSONObject("update").getString("name").startsWith("projects/prova/databases/(default)/documents/feedback/"))
+        assertEquals("solo questi campi: il numero lo dà il server", setOf("id", "text", "url", "name", "userAgent"), arrivata.keys().asSequence().toSet())
         assertEquals(listOf("Grazie. Parte appena c'è rete."), DETTI.toList())
     }
 
     @Test
     fun `ciò che il server non prende resta, e parte dopo una volta sola`() = runBlocking {
-        Server.codice = 503
+        Server.dice = null
         coda.segnala("Una risposta", null, Perche.FALSA)
         schermo.waitUntil(10_000) { Server.scritte.isNotEmpty() }
         assertFalse(coda.lavora())
         assertEquals(1, coda.aspettano().size)
-        val nome = Server.scritte.first().getJSONObject("update").getString("name")
 
-        // La volta prima era arrivata, ma la risposta si è persa.
-        Server.codice = 409
+        Server.dice = Server.ARRIVATA
         assertTrue(coda.lavora())
         assertEquals(emptyList<File>(), coda.aspettano())
-        assertEquals("sempre la stessa", setOf(nome), Server.scritte.map { it.getJSONObject("update").getString("name") }.toSet())
+        assertEquals("sempre la stessa: il server la riconosce dall'id", 1, Server.scritte.map { it.getString("id") }.toSet().size)
+    }
+
+    @Test
+    fun `una che il server rifiuta resta, lo dice una volta, e parte quando la accetta`() = runBlocking {
+        Server.dice = JSONObject("""{"ok":false,"reason":"campo_non_valido"}""")
+        coda.segnala("Una risposta", null, Perche.FALSA)
+        schermo.waitUntil(10_000) { DETTI.size == 2 }
+        assertTrue(DETTI.last(), "non è partita" in DETTI.last())
+        assertTrue("riprovare subito non serve", coda.lavora())
+        assertEquals("una volta sola", 2, DETTI.size)
+        assertEquals(1, coda.aspettano().size)
+
+        Server.dice = Server.ARRIVATA
+        coda.lavora()
+        assertEquals(emptyList<File>(), coda.aspettano())
+    }
+
+    @Test
+    fun `una rimasta nella forma di prima parte lo stesso`() = runBlocking {
+        val cartella = File(servizi.contesto.filesDir, "segnalazioni").apply { mkdirs() }
+        File(cartella, "0123456789abcdef0123456789abcdef.json").writeText("""{"text":{"stringValue":"FENC1:prima"},"url":{"stringValue":"FENC1:"},"title":{"stringValue":""}}""")
+        assertTrue(coda.lavora())
+        assertEquals("FENC1:prima", Server.scritte.single().getString("text"))
+        assertEquals(emptyList<File>(), coda.aspettano())
     }
 
     @Test
     fun `una lunghissima parte tagliata, dicendolo, e sta in ciò che il server accetta`() = runBlocking {
         coda.segnala("è🧵".repeat(5_000), "perché? ".repeat(2_000), Perche.ALTRO)
         schermo.waitUntil(10_000) { Server.scritte.isNotEmpty() }
-        val chiuso = Server.scritte.first().campo("text")
+        val chiuso = Server.scritte.first().getString("text")
         assertTrue("${chiuso.length}", chiuso.length <= 10_000)
         val testo = apri(chiuso)
         assertTrue(testo.endsWith("🧵 […tagliato]") || testo.endsWith("è […tagliato]"))

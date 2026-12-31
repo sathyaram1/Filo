@@ -33,21 +33,35 @@
   function apriRimedio(pagina) {
     try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.OPEN_URL, url: pagina.url })).catch(() => {}); } catch (_) {}
   }
-  function mostraRimedio(host, res, { dopo = null } = {}) {
+  // Un audio col divieto (#3492) su una pagina di Filo si libera qui, e la richiesta riparte: `qui` dice che non si va
+  // altrove. Un sito non può toglierlo, e porta al lettore.
+  function tastoDelRimedio(pagina, riprova = null) {
+    if (!pagina.audio || location.protocol !== 'filo:') return { label: pagina.label, title: pagina.title || '', fa: () => apriRimedio(pagina) };
+    return {
+      qui: true, label: 'Togli e continua', title: 'Togli «Non mandare ai modelli» da questo audio',
+      fa: async () => {
+        const r = await chrome.runtime.sendMessage({ type: MSG.LETTORE_AUDIO_SALVA, id: pagina.audio, cambi: { nonMandare: false } }).catch(() => null);
+        if (r && r.ok === false) apriRimedio(pagina);
+        else if (typeof riprova === 'function') riprova();
+      },
+    };
+  }
+  function mostraRimedio(host, res, { dopo = null, riprova = null } = {}) {
     const pagina = paginaDelRimedio(res);
     if (!host || !pagina) return null;
+    const tasto = tastoDelRimedio(pagina, riprova);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'sn-msg-rimedio';
-    btn.textContent = pagina.label;
-    if (pagina.title) btn.title = pagina.title;
+    btn.textContent = tasto.label;
+    if (tasto.title) btn.title = tasto.title;
     btn.addEventListener('click', (e) => {
       // Il tasto sta nel documento del sito: un clic finto della pagina non apre schede.
       const vero = global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted;
       if (!vero) return;
       e.stopPropagation();
-      apriRimedio(pagina);
-      if (typeof dopo === 'function') dopo();
+      tasto.fa();
+      if (typeof dopo === 'function' && !(tasto.qui && riprova)) dopo();
     });
     host.appendChild(btn);
     return btn;
@@ -1025,6 +1039,21 @@
     riga.appendChild(btn);
     return btn;
   }
+  // «Apri nel lettore» accanto a Copia (#3492): lo stesso audio, col testo già fatto.
+  function tastoLettore(copiaBtn, mediaId) {
+    const A = global.SN_AZIONI_MESSAGGIO;
+    const riga = copiaBtn && copiaBtn.parentElement;
+    if (!riga || !A || !mediaId) return;
+    const btn = A.tasto({ icona: 'openTab', etichetta: I18n.t('menu_apri_lettore') }, 'sn-msg-tasto sn-msg-lettore', 14);
+    btn.addEventListener('mousedown', (e) => e.preventDefault());
+    btn.addEventListener('click', async (e) => {
+      if (!e.isTrusted) return;
+      let r = null;
+      try { r = await chrome.runtime.sendMessage({ type: global.SN_MSG.MSG.LETTORE_AUDIO_APRI, mediaId }); } catch (_) {}
+      if (!r || !r.ok) { if (r && r.frase) showToast(r.frase, { duration: 9000 }); else toastErrore('toast_media_apri_failed'); }
+    });
+    riga.appendChild(btn);
+  }
 
   // Scrive modello e costo nella riga in basso. Quando lo spazio è così poco
   // che quella riga deve sparire (dentro un riquadro incorporato basso, vedi la
@@ -1155,6 +1184,7 @@
             bubble.text.innerHTML = renderMarkdown(daMostrare);
             const copiaBtn = tastoCopia(bubble.wrap, daMostrare, () => conta({ misura: 'riquadro', cosa: 'riquadro_uso', action: popup.action, uso: 'copia' }));
             tastoRispondi(copiaBtn, daMostrare, popup.inputEl);
+            if (trascrizione) tastoLettore(copiaBtn, popup.audio);
           }
           notaRipiego(bubble.text, m.keyFallback);
           notaInterrotta(bubble.text, m.finishReason, () => continuaRisposta(popup));
@@ -1256,6 +1286,7 @@
     installEscOnce();
     const popup = createPopup({ title, anchor });
     popup.action = action;
+    popup.audio = action === ACTIONS.TRANSCRIBE_AUDIO && payload?.audio === true ? String(payload.mediaId || '') : '';
 
     const initialPrompt = buildInitialPrompt(action, payload);
     popup.conversation.push({ role: 'user', content: initialPrompt });
@@ -1592,7 +1623,8 @@
     if (pagina) {
       mostraRimedio(t, opts.rimedio, { dopo: close });
       // Dal tasto destro sull'avviso la stessa strada: il clic che il menu girerebbe al tasto non è vero.
-      azioni = [{ label: pagina.label, fn: () => { apriRimedio(pagina); close(); } }];
+      const tasto = tastoDelRimedio(pagina);
+      azioni = [{ label: tasto.label, fn: () => { tasto.fa(); close(); } }];
       if (durata) durata = Math.max(durata, DURATA_CON_RIMEDIO_MS);
     }
     // `segnala`: la segnalazione già scritta da Filo (#1478). Un avviso che dice «Segnalalo» porta il tasto per farlo.
@@ -1703,6 +1735,7 @@
     scaricaCollegamento,
     frasePerLUtente,
     mostraRimedio,
+    tastoDelRimedio,
     scriviErrore,
     avvisoErrore,
     // C'è un riquadro aperto adesso? Lo chiede content.js per decidere di chi

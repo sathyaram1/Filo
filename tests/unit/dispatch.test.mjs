@@ -1469,6 +1469,33 @@ test('secaudit di un lavoro solo server: il diff dell’app vuoto non dice «nes
   }
 });
 
+test('secaudit con l’app piena e il server uguale a main: una frase, non un file vuoto; senza base o punta resta il guasto (#4249)', () => {
+  const bucket = { role: 'secaudit', id: 's', num: '#4249', branch: 'worker/s' };
+  const app = { diff: 'diff --git a/x b/x\n+app', base: { ref: 'origin/main', sha: '2'.repeat(40) }, head: 'b'.repeat(40) };
+  const buono = { diff: '', base: { ref: 'main di filo-security', sha: '1'.repeat(40) }, head: 'a'.repeat(40) };
+  const consegna = (diffServer) => {
+    let out = '';
+    const real = process.stdout.write;
+    process.stdout.write = (s) => { out += s; return true; };
+    try { emit(bucket, serverCtx(bucket, { payload: { diffServer } }, app)); } finally { process.stdout.write = real; }
+    const j = JSON.parse(out);
+    return { p: j.payload, ruolo: ruoloConsegnato(j) };
+  };
+  const { p, ruolo } = consegna(buono);
+  assert.match(p.diffServerVuoto, /ha confrontato[^]*nessuna differenza[^]*Resta da giudicare il diff dell'app/);
+  assert.equal(p.diffServerFile, undefined, 'nessun file vuoto');
+  assert.equal(readFileSync(p.diffFile, 'utf8'), app.diff);
+  assert.match(ruolo, /`diffServerVuoto`/, 'il ruolo dice cosa farne');
+  for (const rotto of [{ ...buono, base: null }, { ...buono, base: { ref: 'main' } }, { ...buono, head: '' }, { base: buono.base, head: buono.head }]) {
+    const r = consegna(rotto).p;
+    assert.equal(r.diffServerVuoto, undefined, JSON.stringify(rotto));
+    assert.equal(readFileSync(r.diffServerFile, 'utf8'), '');
+  }
+  const pieno = consegna({ ...buono, diff: '+server' }).p;
+  assert.equal(pieno.diffServerVuoto, undefined);
+  assert.equal(readFileSync(pieno.diffServerFile, 'utf8'), '+server');
+});
+
 test('secaudit.md: un diff vuoto passa solo senza un diff del server da giudicare, nella stessa frase (#1418)', () => {
   // Un modello piccolo si ferma alla prima regola che lo autorizza: la condizione sta lì, non in un paragrafo più sotto.
   const t = readFileSync(fileURLToPath(new URL('../../routines/roles/secaudit.md', import.meta.url)), 'utf8').replace(/\s+/g, ' ');

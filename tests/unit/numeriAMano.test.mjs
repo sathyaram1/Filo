@@ -17,7 +17,6 @@ const SET_ATTRIBUTE = new RegExp(`^setAttribute\\(\\s*['"](?:${GEOMETRIA})['"]\\
 
 // Quelle che il contorno da solo non dice: file, un pezzo della riga, il perché.
 const ECCEZIONI = [
-  ['src/main/services/clipVideo.js', "'-ss', da.toFixed(3)", 'argomenti di ffmpeg, che vuole il punto'],
   ['src/main/services/downloads.js', 'const firma = ', 'firma interna dello zoom, mai mostrata'],
   ['src/main/services/fxRates.js', 'String(parseFloat(n.toFixed(cifre)))', 'tassi scritti nel prompt del modello, col punto'],
   ['src/pages/manage/manageAndamento.js', 'tratto.push(', 'punti della linea SVG del grafico'],

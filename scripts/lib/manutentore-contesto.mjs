@@ -6,10 +6,11 @@ import { leggiTentativo } from './tentativi.mjs';
 import { righeFila } from './fila-stato.mjs';
 import { TIMBRATA, validaScheda } from '../schede.mjs';
 import { rigaRichiesteGithub } from './richieste-github.mjs';
-import { righePause, righeSegnale, righeMancate, righeAvvii, righeBiglietti } from './stato-pause.mjs';
+import { righePause, righeSegnale, righeMancate, righeAvvii, righeBiglietti, rigaGiro } from './stato-pause.mjs';
 import { righeAttese, righeCompitiAttese } from './stato-attese.mjs';
 import { rigaFermiStato } from './manutentore-fermi-costi.mjs';
 import { righeFusioni } from './manutentore-fusioni.mjs';
+import { righeTre } from './manutentore-tre.mjs';
 import { eCompito, unaRiga } from './manutentore-argomenti.mjs';
 import { chiama, rifiuto } from './manutentore-canale.mjs';
 import '../../src/shared/feedbackAttese.js';
@@ -449,6 +450,7 @@ export function righeStato(st) {
   return [
     // Le fusioni prima di tutto (#3843): da ferme niente altro esce.
     ...righeFusioni(s.fusioni),
+    ...righeTre(s.priorita3),
     rigaFermiStato(s.fermiOwner),
     ...rigaSenzaPriorita(s.senzaPriorita),
     `Accensione: ${s.accensione ? unaRiga(JSON.stringify(s.accensione)) : 'nessuna registrata'}.`,
@@ -462,6 +464,7 @@ export function righeStato(st) {
     `Account: primo ${acc.primo || 'alternanza'}; spenti da te ${spenti.join(', ') || 'nessuno'}; esclusi dall'owner ${esclusi.join(', ') || 'nessuno'}.`,
     `Sveglia chiesta: ${s.sveglia && s.sveglia.ms ? new Date(s.sveglia.ms).toISOString() : 'nessuna'}. Mattino: ${unaRiga(JSON.stringify(s.mattino ?? null))}.`,
     `Ultimo guasto: ${s.ultimoGuasto ? `${new Date(s.ultimoGuasto.ms).toISOString()}${s.ultimoGuasto.testo ? ` ${unaRiga(s.ultimoGuasto.testo).slice(0, 300)}` : ''}` : 'nessuno'}.`,
+    rigaGiro(s.giro),
     ...righePause(s.pause, s.voci),
     ...righeMancate(s.mancate),
     ...righeAvvii(s.avvii),

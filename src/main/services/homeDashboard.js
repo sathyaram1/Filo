@@ -123,7 +123,8 @@ async function carteSinistraPerChat(sender, chatId = null, { tolte = false } = {
   const lavori = require('./lavoriInCorso').elenco(ambito);
   const avvisi = avvisiVolati(sender);
   const cornice = avvisi ? avvisi.colonna() : [];
-  return (tolte ? CH.nascosteSinistra : CH.sinistra)({ timers, notifiche, downloads, lavori, chat: chatId, cornice }, layout);
+  const ascolto = ambito ? null : require('./lettoreAudioAscolto').ascolto();
+  return (tolte ? CH.nascosteSinistra : CH.sinistra)({ timers, notifiche, downloads, lavori, chat: chatId, cornice, ascolto }, layout);
 }
 
 // Gli avvisi volati nella colonna (#2390) li tiene la finestra di chi chiede: la chat li vede e li chiude come la home.
@@ -190,6 +191,7 @@ async function cartaSinistraDaChat({ tipo, verso, action, sx, trovate, sender })
     for (const v of voci) {
       if (v.tipo === 'avviso') { await FiloMem.dismissNotification(v.ref.id); avvisi++; }
       else if (v.tipo === 'cornice') { const a = avvisiVolati(sender); if (a) a.azioneDallaHome(v.ref.id, 'chiudi'); }
+      else if (v.tipo === 'ascolto') require('./lettoreAudioAscolto').comandaAscolto('togli');
       else {
         const esito = await Carte.modifica({ tipo: 'nascondi', chiave: v.chiave });
         if (esito.cambiato) annunciaCarteHome(esito.layout, sender);
@@ -226,7 +228,7 @@ function ordinaCome(sx, layout) {
   const per = (t) => sx.filter((x) => x.tipo === t).map((x) => x.ref);
   return CH.sinistra({
     timers: [...per('timer'), ...per('sveglia')], notifiche: per('avviso'), downloads: per('download'), lavori: per('lavoro'),
-    cornice: per('cornice'),
+    cornice: per('cornice'), ascolto: per('ascolto')[0] || null,
   }, layout);
 }
 

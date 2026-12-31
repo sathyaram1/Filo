@@ -67,10 +67,10 @@ test('un indirizzo che non è un nostro caricamento è rifiutato', async () => {
   for (const u of estranei) assert.ok(!re.test(u), `le regole accetterebbero: ${u}`);
 });
 
-test('entrambe le creazioni di un feedback controllano immagini e documenti', () => {
+test('la creazione di un feedback controlla immagini e documenti', () => {
   const blocco = RULES.slice(RULES.indexOf('match /feedback/{doc}'), RULES.indexOf('match /feedback-public/{doc}'));
   const crea = blocco.split(/allow create:/).slice(1);
-  assert.equal(crea.length, 2, 'le creazioni di un feedback sono due: admin e anonima');
+  assert.equal(crea.length, 1, 'da client crea solo l’owner (#1400)');
   for (const c of crea) {
     const corpo = c.slice(0, c.indexOf(';'));
     assert.match(corpo, /immaginiValide\(request\.resource\.data\.get\('images', \[\]\)\)/);

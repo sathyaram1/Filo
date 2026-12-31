@@ -96,7 +96,7 @@
     fila.className = 'dc-riq-fila';
     const tasto = (t, fa, pieno) => { const b = document.createElement('button'); b.type = 'button'; b.className = `dc-tasto${pieno ? ' pieno' : ''}`; b.textContent = t; b.addEventListener('click', fa); fila.append(b); };
     const conProgramma = !['ignoto', 'assente'].includes(motivo);
-    if (conProgramma) tasto('Apri col programma del computer', async () => { const r = await manda(MSG.DOCUMENTO_APRI_FUORI); if (r && !r.ok) avviso(r.frase); }, motivo === 'password' || motivo === 'grande');
+    if (conProgramma) tasto('Apri col programma del computer', async () => { const r = await manda(MSG.DOCUMENTO_APRI_FUORI); if (r && (r.frase || r.detto)) avviso(r.frase || r.detto); }, motivo === 'password' || motivo === 'grande');
     tasto('Riprova', () => location.reload());
     statoEl.replaceChildren(p, fila);
     statoEl.hidden = false;

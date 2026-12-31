@@ -80,12 +80,13 @@
     },
     {
       id: 'feedback', nome: 'Il server di Filo, per i feedback',
-      base: [FIRESTORE, STORAGE],
+      base: [FUNZIONI, FIRESTORE, STORAGE],
       quando: 'funzione',
-      occasione: 'quando mandi un feedback, o lasci partire la segnalazione che Filo ti propone',
-      riceve: 'il feedback: testo, indirizzo della pagina e allegati cifrati verso l’owner; in chiaro titolo della pagina, browser e sistema, titolo breve',
+      occasione: 'quando mandi o ritiri un feedback, o lasci partire la segnalazione che Filo ti propone',
+      riceve: 'il feedback: testo, indirizzo della pagina e allegati cifrati verso l’owner; in chiaro titolo della pagina, browser e sistema, titolo breve; con l’identità anonima dell’installazione e un’impronta del computer; del tuo indirizzo IP il server conserva solo un’impronta',
       frase: 'Quando mandi un feedback',
-      dove: ['src/shared/feedback.js'], prova: 'async function submit(',
+      dove: ['src/shared/feedback.js', 'src/main/services/feedbackIngresso.js', 'src/shared/feedbackContatore.js'],
+      prova: ['async function submit(', "chiama('feedbackSubmit'", 'async function nextSeq('],
     },
     {
       id: 'bacheca', nome: 'Il server di Filo, per la bacheca dei feedback',
@@ -246,10 +247,19 @@
       id: 'file-della-pagina', nome: 'Il sito di un’immagine o di un video',
       base: [], indirizzo: 'il sito che ospita il file',
       quando: 'funzione',
-      occasione: 'quando salvi, copi, fai descrivere o controlli l’origine di un’immagine o di un video della pagina',
+      occasione: 'quando salvi, copi, fai descrivere o controlli l’origine di un’immagine o di un video della pagina, quando apri il tasto destro su un video della pagina (Filo prova se si apre da solo nel suo lettore), e quando il lettore video ne mostra le figurine o il peso',
       riceve: 'la richiesta del file, con i soli cookie che quel sito concederebbe alla pagina e al massimo l’indirizzo del sito della pagina, dalla rete della scheda',
       frase: 'Filo lo chiede al sito che lo ospita',
-      dove: ['src/main/services/handlers/misc.js', 'src/content/actions.js', 'src/content/trascriviMediaPagina.js', 'src/main/services/perContoDellaScheda.js', 'src/main/services/riprovaConPagina.js'], prova: ["credenziali: 'include'", 'fetch(src)', 'useSessionCookies', 'opzioniPerByte('],
+      dove: ['src/main/services/handlers/misc.js', 'src/content/actions.js', 'src/content/trascriviMediaPagina.js', 'src/content/lettoreVideo.js', 'src/main/services/lettoreVideo.js', 'src/main/services/perContoDellaScheda.js', 'src/main/services/riprovaConPagina.js'], prova: ["credenziali: 'include'", 'fetch(src)', 'useSessionCookies', 'opzioniPerByte('],
+    },
+    {
+      id: 'audio-del-web', nome: 'Il sito di un audio che apri nel lettore',
+      base: [], indirizzo: 'il sito che ospita l’audio',
+      quando: 'funzione',
+      occasione: 'quando apri nel lettore di Filo il collegamento a un file audio, e quando lo riapri',
+      riceve: 'la richiesta del file, con i cookie che quel sito ti ha già dato in quella scheda, come aprendolo nel browser',
+      frase: 'Filo lo chiede al sito che lo ospita',
+      dove: ['src/main/services/lettoreAudio.js'], prova: 'ses.fetch(v.url',
     },
     {
       id: 'colore-del-sito', nome: 'Il sito che stai visitando, per il suo colore',
@@ -301,10 +311,11 @@
       id: 'aggiornamenti', nome: 'GitHub, per gli aggiornamenti',
       base: ['https://github.com/sathyaram1/Filo/releases'],
       quando: 'avvio',
-      occasione: 'all’avvio e quando chiedi se c’è una versione nuova; il file dell’aggiornamento arriva dall’archivio di GitHub',
+      occasione: 'all’avvio e quando chiedi se c’è una versione nuova; il file dell’aggiornamento arriva dall’archivio di GitHub. '
+        + 'Sul canale stabile, dove l’aggiornamento si scarica a mano, anche quando apri la pagina della versione',
       riceve: 'la richiesta della versione più recente',
       frase: "All'avvio GitHub riceve la richiesta della versione più recente",
-      dove: ['src/main/updater.js'], prova: "require('electron-updater')", nellaLibreria: true,
+      dove: ['src/main/updater.js', 'src/main/aggiornamentoRegole.js'], prova: "require('electron-updater')", nellaLibreria: true,
     },
     {
       id: 'ancora-aggiornamenti', nome: 'Il server di Filo, per controllare gli aggiornamenti',
@@ -507,7 +518,7 @@
       occasione: 'quando apri la pagina per scaricare Filo, o qualcuno apre un tuo link d’invito',
       riceve: 'la visita; dal link d’invito anche il codice',
       frase: "Se apri un link d'invito sul sito di Filo",
-      dove: ['src/main/updater.js', 'src/pages/dashboard/dashboard-carte.js', 'src/shared/wallet.js'],
+      dove: ['src/main/aggiornamentoRegole.js', 'src/pages/dashboard/dashboard-carte.js', 'src/shared/wallet.js'],
     },
   ];
 
