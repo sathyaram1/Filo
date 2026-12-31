@@ -72,8 +72,8 @@ test('la sezione porta la mail pertinente, i fatti con la provenienza (prima que
 
 test('una sezione troppo lunga lo dice, invece di tacere ciò che resta fuori', () => {
   const tante = Array.from({ length: 60 }, (_, i) => M.voce({ id: `n${i}`, da: `m${i}@x.it`, data: '2026-09-02T08:00:00', oggetto: `Oggetto ${i}` }, { riassunto: 'r'.repeat(300) }, ORA));
-  const s = M.sezioneChat(tante, { ora: ORA, max: 2000 });
-  assert.ok(s.length <= 2000);
+  const s = M.sezioneChat(tante, { ora: ORA, max: 1000 });
+  assert.ok(s.length <= 1000);
   assert.match(s, /la sezione continua/);
   assert.match(M.sezioneChat(tante, { ora: ORA }), /In tutto 60 mail lette: 20 non sono nell'indice/);
 });
