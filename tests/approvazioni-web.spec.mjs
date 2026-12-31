@@ -429,9 +429,9 @@ test('senza Filo: una bocciatura del controllo si salta col secondo clic, e la f
     await expect(page.locator('.ap-vuoto')).toBeHidden();
     await expect(card.locator('.sn-mac-origin')).toHaveText('automazione · feedback #7');
     await expect(card.locator('.sn-mac-branch')).toHaveText('worker/fid-7');
-    await expect(card.locator('.sn-mac-skip-reason')).toContainText('firestore.rules, riga 12');
-    // Il testo arriva da una segnalazione: si mostra com'è, mai come markup.
-    await expect(card.locator('.sn-mac-skip-title')).toHaveText('Il menu <b>si apre</b> due volte');
+    await expect(card.locator('.sn-mac-skip-reason')).toContainText('firestore.rules, riga 12⟨U+2028⟩: allow');
+    // Il testo arriva da una segnalazione: mai come markup, e ciò che non si vede è scritto per esteso (#3793).
+    await expect(card.locator('.sn-mac-skip-title')).toHaveText('Il menu⟨U+3164⟩ <b>si apre</b> due volte');
     await expect(card.locator('b')).toHaveCount(0);
     expect(finto.salti.find((c) => c.op === 'list').token, 'l’elenco lo chiede l’owner, col suo account').toBe('Bearer token-owner@example.com');
     await page.screenshot({ path: 'tests/.shots/approvazioni-web-salto.png', fullPage: true }).catch(() => {});
