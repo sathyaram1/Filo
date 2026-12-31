@@ -274,17 +274,4 @@ async function scegli(win) {
   return r && !r.canceled && Array.isArray(r.filePaths) ? r.filePaths : [];
 }
 
-// I file passati dal sistema all'avvio o a Filo già acceso («Apri con», doppio clic col programma predefinito): fra
-// gli argomenti, che portano anche le opzioni di Chromium e, in sviluppo, il punto d'ingresso di Filo stesso.
-function fileDaArgv(argv, { sviluppo = !!process.defaultApp } = {}) {
-  const out = [];
-  for (const a of (Array.isArray(argv) ? argv : []).slice(sviluppo ? 2 : 1)) {
-    const s = String(a || '');
-    if (!s || s.startsWith('-') || /^[a-z][\w+.-]*:\/\//i.test(s)) continue;
-    const p = path.resolve(s);
-    try { if (fs.statSync(p).isFile()) out.push(p); } catch (_) {}
-  }
-  return out;
-}
-
 module.exports = { CHIAVE, URL_VISTA, MAX_ELENCO, urlDi, registra, leggi, scrivi, originale, versione, dimentica, salvaCopia, stato, elenco, togli, rimetti, percorsoDi, frase, altrove, apriInSchede, scegli, fileDaArgv };
