@@ -57,7 +57,8 @@ export function rigaErrore(content) {
   const n = codiceUscita(content);
   if (Number.isFinite(n)) { codice = `exit ${n}`; righe.shift(); }
   const utili = righe.filter((r) => !RIGA_DI_CONTORNO.test(r) && !RIGA_PASSATA.test(r));
-  const scelta = utili.find((r) => RIGA_DI_FALLIMENTO.test(r)) || utili.find((r) => RIGA_DI_ERRORE.test(r)) || utili[0] || righe[0] || '';
+  const prima = (re) => utili.find((r) => re.test(r));
+  const scelta = prima(RIGA_DI_ROSSO) || prima(RIGA_DI_FALLIMENTO) || prima(RIGA_DI_ERRORE) || utili[0] || righe[0] || '';
   return rigaPulita([codice, scelta].filter(Boolean).join(': '), RIGA_ERRORE_MAX) || '(senza testo)';
 }
 
