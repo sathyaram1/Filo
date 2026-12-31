@@ -348,7 +348,8 @@
         }
       }
       btn._runConfirm = runConfirm;
-      btn.addEventListener('click', runConfirm);
+      btn.addEventListener('click', () => runConfirm());
+      if (aspetta && a._confirm.muto) gruppo.muti.push({ a, btn });
       return btn;
     }
     if (type === 'ESEGUI_COMANDO') {
