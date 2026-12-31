@@ -640,7 +640,7 @@
       return r;
     };
     prima.forEach(function (t) { pre.appendChild(riga(t, false)); });
-    pre.appendChild(riga('+' + testo, true));
+    pre.appendChild(riga((tolta ? '-' : '+') + testo, true));
     dopo.forEach(function (t) { pre.appendChild(riga(t, false)); });
     det.appendChild(pre);
     li.appendChild(det);
