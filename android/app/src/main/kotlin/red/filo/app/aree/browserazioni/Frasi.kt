@@ -39,7 +39,7 @@ internal const val CONDIZIONI = "condizioni"
 
 /** Ciò che ha avuto un sì ed è partito. */
 internal data class Partito(val sito: String, val tasto: String, val valori: List<Pair<String, String>>, val importo: String) {
-    val frase get() = "ho premuto $tasto su $sito" + (if (importo.isEmpty()) "" else ", $importo") + if (valori.isEmpty()) "" else " (${detti(valori).replace("\n", ", ")})"
+    val frase get() = "premuto $tasto su $sito" + (if (importo.isEmpty()) "" else ", $importo") + if (valori.isEmpty()) "" else " (${detti(valori).replace("\n", ", ")})"
 }
 
 /** Cosa è successo davvero, segnato mentre succede. */
