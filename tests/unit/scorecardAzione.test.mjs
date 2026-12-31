@@ -1,10 +1,9 @@
 // L'automazione di OpenSSF Scorecard (#1421): gira solo sul main vero, col minimo dei permessi, con azioni fissate per sha.
-// Finché l'owner non la sposta in .github/workflows (#1140) aspetta in routines/automazioni, e il README non ne mostra
-// il badge: senza risultati pubblicati il badge darebbe un errore sulla prima pagina del repo.
+// Il README ne mostra il badge.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { valutaCondizione } from '../helpers/azioniGithub.mjs';
