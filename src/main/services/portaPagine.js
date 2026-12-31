@@ -67,17 +67,35 @@ async function contesto(vivo) {
 
 const FRASE_NATA = 'Il valore che uscirebbe non l\'hai scritto tu e non era nella pagina com\'è stata scritta: l\'ha digitato '
   + 'qualcuno nella pagina o l\'ha calcolato il suo codice.';
+const FRASE_LETTO = 'Quando ha scritto la pagina Filo aveva letto testi di altri, e quei testi non li conserva: non può '
+  + 'controllare se questo valore viene da lì.';
 // Quello che il turno aveva letto più quello che la pagina ha letto dalla porta, come il modello l'avrebbe davanti:
 // le azioni coi loro esiti e gli indirizzi che ne vengono (regola dell'indirizzo scritto, #553).
-function davanti(vivo) {
-  const { stato } = vivo.pagina;
-  const azioni = [...(Array.isArray(stato.contesto) ? stato.contesto : []), ...vivo.letti];
+function davanti({ pagina: { stato, html }, letti }) {
+  const delTurno = Array.isArray(stato.contesto) ? stato.contesto : [];
   const parole = typeof stato.parole === 'string' ? stato.parole : String(stato.richiesta || '');
   const PageRead = require('./pageRead');
   const provenienza = PageRead.contestoChat();
   PageRead.annotaLink(provenienza, parole);
-  for (const a of azioni) PageRead.annotaAzione(provenienza, a);
-  return { azioni, parole, provenienza };
+  for (const a of delTurno) PageRead.annotaAzione(provenienza, a);
+  for (const u of Array.isArray(stato.indirizzi) ? stato.indirizzi : []) PageRead.annotaLink(provenienza, u);
+  // Il codice l'ha scritto il modello: un sito che la pagina legge e che ripete un suo indirizzo non lo rende visto.
+  PageRead.annotaAzione(provenienza, { type: 'MOSTRA_PAGINA', html: leggibile(html) });
+  for (const a of letti) PageRead.annotaAzione(provenienza, a);
+  return { azioni: [...delTurno, ...letti], parole, provenienza };
+}
+const leggibile = (html) => String(html || '').replace(/&amp;/gi, '&');
+function indirizziVisti(html, stato) {
+  const PageRead = require('./pageRead');
+  const { provenienza } = davanti({ pagina: { stato, html }, letti: [] });
+  return [...new Set(PageRead.linkNelTesto(leggibile(html)))].filter((u) => PageRead.verificaIndirizzo(provenienza, u).compare);
+}
+// Un valore che esce da una pagina riaperta dal disco, dove i testi letti non ci sono più: il freno sui dati letti non
+// ha con cosa confrontarlo, e decide l'utente. Restano fuori le sue parole e gli indirizzi già visti.
+function nonControllabile(action, valore, { azioni, parole, provenienza }) {
+  if (!valore || !azioni.some((a) => a && a.type === PB().SEGNO_TAGLIO.type) || parole.includes(valore)) return false;
+  const u = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
+  return !u || !require('./pageRead').verificaIndirizzo(provenienza, u).compare;
 }
 
 const LETTE_MAX = 100;
