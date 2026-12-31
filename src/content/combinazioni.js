@@ -43,23 +43,6 @@
     manda({ ...(inizio ? { inizio: true } : {}), fuoco: ultimoFuoco, ...(mouse.dentro ? { puntatore: true } : {}) });
   }
 
-  // Entrato in un riquadro incorporato il puntatore è suo: lo dice lui. Conta solo il mouse vero: chi fingesse un
-  // movimento si prenderebbe l'azione, e con «Incolla» gli appunti. Vale anche in src/preload/puntatore-nel-riquadro.js.
-  function passa(e) {
-    if (!e.isTrusted) return;
-    mouse.x = e.clientX;
-    mouse.y = e.clientY;
-    const suUnRiquadro = !!e.target && /^i?frame$/i.test(e.target.tagName || '');
-    if (mouse.dentro === !suUnRiquadro) return;
-    mouse.dentro = !suUnRiquadro;
-    if (mouse.dentro) manda({ puntatore: true });
-  }
-  function esce(e) {
-    if (!e.isTrusted || e.relatedTarget || !mouse.dentro) return;
-    mouse.dentro = false;
-    manda({ puntatore: false });
-  }
-
   // Il cammino di un clic vero, dall'elemento più interno alla finestra, attraverso i componenti.
   function cammino(el) {
     const out = [];
