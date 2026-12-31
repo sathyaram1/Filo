@@ -306,7 +306,7 @@
     const url = minuscolo(t.url).trim().replace(/^https?:\/\/(?:www\.)?/, '');
     // Una pagina del browser si riconosce dall'inizio: cercarne l'indirizzo in un motore non è esserci.
     for (const [k, elenco] of Object.entries(URL_PAVIMENTO)) if (url && elenco.some((u) => (k === 'password' ? url.startsWith(u) : url.includes(u)))) return k;
-    if (!url && eBrowser(t.app)) {
+    if ((!url || PAGINA_DEL_BROWSER.test(url)) && eBrowser(t.app)) {
       const pagine = titoliPagina(t.window);
       for (const [k, elenco] of Object.entries(PAROLE_PAGINA)) if (pagine.some((p) => elenco.includes(p))) return k;
     }
