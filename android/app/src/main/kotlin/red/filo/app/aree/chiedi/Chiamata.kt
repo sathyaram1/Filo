@@ -1,5 +1,6 @@
 package red.filo.app.aree.chiedi
 
+import android.util.Base64
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
