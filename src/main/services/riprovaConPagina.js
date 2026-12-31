@@ -4,6 +4,7 @@
 
 const fs = require('node:fs');
 const { sorveglia } = require('./scaricoSorvegliato');
+const PrimoClic = require('./primoClicDelFile');
 
 const MAX_RIMANDI = 10;
 
