@@ -81,12 +81,18 @@ function esegui(azione, params, wc, schede, tab, { win = null, frame = '', incog
   if (['cut', 'copy', 'paste', 'selectAll'].includes(azione)) { wc[azione](); return; }
   // Come le stesse voci nel menu di Filo: tutte le forme insieme, e in cronologia (#2557).
   const C = require('./services/copiaUnica');
-  if (azione === 'link-copia') { C.copia(C.link(params.linkURL, params.linkText), win).catch(() => {}); return; }
+  const copia = (fa, detto = '') => require('./services/condividi').copiaDicendolo(fa, { win, wc, detto }).catch(() => {});
+  if (azione === 'link-copia') { copia(() => C.copia(C.link(params.linkURL, params.linkText), win)); return; }
   if (azione === 'immagine-copia') {
-    C.completaImmagine(() => wc.copyImageAt(params.x, params.y), { src: params.srcURL, alt: params.altText, dentro: params.linkURL }, win).catch(() => {});
+    copia(() => C.completaImmagine(() => wc.copyImageAt(params.x, params.y), { src: params.srcURL, alt: params.altText, dentro: params.linkURL }, win));
     return;
   }
-  if (azione === 'immagine-url') { C.copia(C.link(params.srcURL), win).catch(() => {}); return; }
+  if (azione === 'immagine-url') {
+    const src = String(params.srcURL || '');
+    copia(() => C.copia(C.link(src), win), /^data:/i.test(src)
+      ? globalThis.SN_I18N.t('toast_copied_inline_image', src.length.toLocaleString('it-IT', { useGrouping: true })) : '');
+    return;
+  }
   if (azione === 'link-apri') {
     let da = '';
     try { da = wc.getURL(); } catch (_) {}
