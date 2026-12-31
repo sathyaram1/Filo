@@ -196,7 +196,7 @@
   };
 
   window.SN_PREF_POSTA = {
-    init(deps) { ({ $, MSG, flashSaved, persist, salvaERiscrivi, limitiDelCampo } = deps); },
+    init(deps) { ({ $, MSG, cifre, flashSaved, persist, salvaERiscrivi, limitiDelCampo } = deps); },
     carica,
     valoreDelCampo(k) {
       if (k === 'posta.sottofondo') return $('postaSottofondo').checked;
