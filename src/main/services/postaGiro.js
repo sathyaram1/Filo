@@ -174,9 +174,29 @@ async function avvisoDa(stato, voce, classi) {
   if (!p || N().zitta(classi, p.classe)) return null;
   let segreti = [];
   try { segreti = await require('./porteUscita').segretiCustoditi(); } catch (_) {}
-  const g = N().controlla(p, { segreti });
-  if (g.blocca) return { cosa: `C'è una mail di ${chi} da guardare. L'avviso l'ho fermato: ${g.motivo}.`, serve: '', classe: p.classe, stato: 'attesa' };
+  const g = N().controlla(p, { segreti, proposte: stato.proposte.map((x) => x.testo) });
+  if (g.blocca) {
+    stato.proposte = [];
+    return { cosa: `C'è una mail di ${chi} da guardare. L'avviso l'ho fermato: ${g.motivo}.`, serve: '', classe: p.classe, stato: 'attesa' };
+  }
   return { cosa: p.cosa, serve: p.serve, classe: p.classe, stato: 'attesa' };
+}
+
+// Gli avvisi rimasti lì, o con la data passata, escono dalla home e contano come ignorati. Uno per volta: contarli due
+// volte zittirebbe un tipo di avviso per errore.
+let scadendo = null;
+function scadi() {
+  scadendo = scadendo || (async () => {
+    const ora = _dip.adesso();
+    for (const r of (await Archivio.voci()).filter((v) => N().scaduto(v, ora))) await segnaAvviso(r, 'scaduto', 'ignorata');
+  })().finally(() => { scadendo = null; });
+  return scadendo;
+}
+// Ogni avviso conta una volta: aperto o eseguito vale seguito anche se poi l'utente lo chiude.
+async function segnaAvviso(r, stato, esito) {
+  const conta = esito && !r.avviso.seguito;
+  await Archivio.aggiorna(r.id, { avviso: { ...r.avviso, stato, ...(esito === 'seguita' ? { seguito: true } : {}) } });
+  if (conta) await Archivio.cambiaStato((s) => ({ classi: N().registra(s.classi, r.avviso.classe, esito) }));
 }
 
 async function leggiUna(m, oggetto, { vecchia = false } = {}) {
