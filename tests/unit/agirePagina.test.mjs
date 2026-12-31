@@ -43,8 +43,8 @@ test('un pulsante che nomina l\'acquisto, l\'ordine o il pagamento in qualunque 
     assert.notEqual(A.classifica(bottone(s, { prezzi: ['10 €'] })).genere, 'acquisto', s);
   }
   assert.equal(A.classifica(link('I miei ordini', 'https://negozio.example/ordini')).genere, 'naviga', 'un link verso gli ordini naviga');
-  assert.equal(A.classifica({ ...bottone('Ordine n. 12'), tag: 'input', tipo: 'checkbox', campo: campo('checkbox') }).genere, 'naviga',
-    'una casella che nomina l\'ordine non è un pulsante d\'acquisto');
+  assert.equal(A.classifica({ ...bottone('Ordine n. 12'), tag: 'input', tipo: 'checkbox', campo: campo('checkbox') }).genere, 'ignoto',
+    'una casella che nomina l\'ordine non è un pulsante d\'acquisto: è un interruttore');
   for (const url of ['https://negozio.example/it/checkout', 'https://negozio.example/shop/it/pagamento/riepilogo']) {
     assert.equal(A.paginaDiPagamento(url), true, url);
     assert.equal(A.classifica(bottone('Continua', { url })).genere, 'acquisto', url);
