@@ -151,6 +151,9 @@
 //   node scripts/routine-channel.mjs risposta <parola-d-ordine> <id> | risposta --biglietto <biglietto>   (testo da stdin)
 //       → registra la risposta. Exit come sopra; `answer_too_big` stampa i byte e il massimo. Con la parola
 //         d'ordine allega da solo il rapporto dei turni dell'orchestratore dopo l'ultimo rapporto arrivato.
+//   node scripts/routine-channel.mjs chiusura <parola-d-ordine> "<motivo>"
+//       → l'accensione fermata dal controllo iniziale: manda il solo rapporto col motivo, senza domanda. Lo stampa il
+//         preflight che si ferma. Exit 0 = registrato, 2 = server assente, 4 = rifiutato: si chiude comunque.
 //
 //   La FUSIONE su main non ha un sottocomando qui: la porta il SERVER da sé
 //   dopo il pass del controllo di sicurezza (#4058): L5 sul diff che scarica
