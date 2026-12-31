@@ -1332,16 +1332,6 @@ if (isMain) {
     const b = currentBranch();
     const srvStart = serverDelRamo(b);
     const state = statoDelGiro(readState(), b, { request, sha: headSha(), pratica, server: srvStart, richiestaOwner: richiestaOwnerStart });
-    const partenza = state[b].chiusura && state[b].chiusura.shaPrima;
-    if (partenza) {
-      const adesso = shaPrimaAllineato(partenza);
-      if (adesso !== partenza) {
-        state[b].chiusura = { ...state[b].chiusura, shaPrima: adesso };
-        console.error(adesso
-          ? `Il ramo è stato riallineato dopo la critica: il commit di partenza della correzione ora è ${adesso.slice(0, 8)}.`
-          : 'Il ramo è stato riallineato dopo la critica e il commit di partenza della correzione non si ritrova: il compito lo dice.');
-      }
-    }
     writeState(state);
     for (const riga of await registraNelRegistro({ ramo: b, sha: state[b].requestedSha || headSha(), feedbackId: state[b].feedbackId || '', server: srvStart })) console.error(riga);
     // La pratica racconta il lavoro: presa in carico al primo giro, e a ogni giro com'è andato quello prima.
