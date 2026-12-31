@@ -155,8 +155,38 @@ class CompitoTest {
         tocca("Sì")
         assertEquals(listOf("Prenota"), premuti)
         assertTrue(fine, "Ho premuto «Prenota» su trattoriadaemma.it (Persone: 2, Nome: Rossi)" in fine && "controlla lì" in fine)
-        assertFalse(fine, "dieci" in fine || "inventata" in fine)
+        assertFalse(fine, "inventata" in fine)
+        // Ciò che dice il modello si legge, ma dopo, e non come conferma del sito.
+        assertTrue(fine, "controlla lì. Dalle pagine ho capito questo: Prenotato per dieci persone" in fine)
         assertNull("finito, sotto non resta niente", sotto)
+    }
+
+    @Test
+    fun `dopo un sì a una scelta e al tasto, la riga non dice che non è partito niente`() {
+        cose[1] = Cosa("Accetto le condizioni", "condizioni", scelta = true)
+        cose[2] = Cosa("Continua")
+        prepara({ usa(COMPILA, "campi" to """{"1":"sì"}""", "poi_premi" to 2) })
+        davantiA(EMMA)
+        chiede("vai avanti")
+        tocca("Sì")
+        assertEquals(listOf("Continua"), premuti)
+        assertTrue(fine, "«Accetto le condizioni»" in fine && "«Continua»" in fine)
+        assertFalse(fine, "non ho mandato, pagato o cancellato niente" in fine)
+    }
+
+    @Test
+    fun `coi passi aperti quello di adesso si legge una volta sola, e quando Filo chiede ci sono tutti`() {
+        cose[1] = Cosa("Prenota", "invio")
+        prepara({ usa(ASPETTA, "testo" to "mai") }, { usa(TOCCA, "rif" to 1) })
+        fun passi() = filo.cose.filterIsInstance<CosaNelFilo.Gruppo>().single().righe
+        davantiA(EMMA)
+        servizi.ambito.launch { BrowserAzioni.di(servizi).comincia(Compito.Richiesto("prenota", "prenota", null, true)) }
+        avanti(5)
+        assertTrue(domanda, "Aspetto che compaia" in domanda)
+        assertFalse("${passi()}", passi().any { it in domanda })
+        avanti()
+        assertTrue(domanda, "Premo «Prenota»" in domanda)
+        assertTrue("${passi()}", passi().last().startsWith("Aspetto che compaia"))
     }
 
     @Test
