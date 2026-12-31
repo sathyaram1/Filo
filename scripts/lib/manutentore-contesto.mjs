@@ -10,6 +10,7 @@ import { righePause, righeSegnale, righeMancate, righeAvvii, righeBiglietti, rig
 import { righeAttese, righeCompitiAttese } from './stato-attese.mjs';
 import { rigaFermiStato } from './manutentore-fermi-costi.mjs';
 import { righeFusioni } from './manutentore-fusioni.mjs';
+import { righeTre } from './manutentore-tre.mjs';
 import { eCompito, unaRiga } from './manutentore-argomenti.mjs';
 import { chiama, rifiuto } from './manutentore-canale.mjs';
 import '../../src/shared/feedbackAttese.js';
@@ -449,6 +450,7 @@ export function righeStato(st) {
   return [
     // Le fusioni prima di tutto (#3843): da ferme niente altro esce.
     ...righeFusioni(s.fusioni),
+    ...righeTre(s.priorita3),
     rigaFermiStato(s.fermiOwner),
     ...rigaSenzaPriorita(s.senzaPriorita),
     `Accensione: ${s.accensione ? unaRiga(JSON.stringify(s.accensione)) : 'nessuna registrata'}.`,
