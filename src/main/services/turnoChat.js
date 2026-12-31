@@ -68,6 +68,7 @@ async function handleFiloChat(richiesta) {
     try { const fuori = volo.fuori.esito(); if (fuori && e && typeof e === 'object') e.fuori = fuori; } catch (_) {}
     throw e;
   } finally {
+    risolvi(volo.rispostaTs);
     volo.fuori.fine();
     try { conto.fine(volo.esito); } catch (_) {}
     if (volo.accoglienza) turnoAccoglienzaInVolo(-1);
