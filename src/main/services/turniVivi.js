@@ -69,7 +69,7 @@ async function conduci(richiesta, wc, esegui) {
   if (!reqId || wcId == null) return esegui();
   // Un messaggio nuovo: quello che la pagina di prima non ha ritirato non serve più.
   for (const [k, v] of [...vivi]) if (v.wcId === wcId && v.finito) vivi.delete(k);
-  const { userMessage, image, images, internal, dopoOk, daModello, daFuori, rispostaA, schede } = richiesta;
+  const { userMessage, image, images, internal, dopoOk, daModello, daFuori, incollati, rispostaA, schede } = richiesta;
   const voce = {
     wcId, chatId: richiesta.chatId ? String(richiesta.chatId) : '',
     richiesta: { userMessage, images: Array.isArray(images) && images.length ? images : (image ? [image] : []), internal: !!internal, dopoOk, daModello: !!daModello, daFuori: daFuori === true, rispostaA, schede },
