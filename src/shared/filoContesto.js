@@ -317,7 +317,7 @@
     const fuori = daFuoriDi(da);
     return {
       daFuori: fuori.length ? [{ testo: pezzo, fonte: fuori[0].fonte }] : [],
-      classeLetta: classeDelleRisposte(da.length ? da : msgs, chat && chat.fonti),
+      classeLetta: P.classeDelleRisposte(da.length ? da : msgs, chat && chat.fonti),
     };
   }
 
