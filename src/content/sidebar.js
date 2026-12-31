@@ -383,7 +383,7 @@
       allegati = { immagini: [], riferimenti: [] };
       disegnaAllegati();
       aggiornaTasto();
-      submit({ userMessage: text, immagini, riferimenti, schede });
+      submit({ userMessage: text, immagini, riferimenti, schede, incollato });
     };
     inviaQuandoPronte = invia;
     // Ctrl+V di un'immagine e un'immagine lasciata sul pannello entrano come quelle lasciate sulla pagina: solo dall'utente.
