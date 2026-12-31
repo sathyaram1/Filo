@@ -49,9 +49,7 @@ enum class Interruzione(val frase: String) {
     SCHERMO("Fermo: lo schermo si è spento"),
 }
 
-/** Un passo del compito, com'è andato davvero. Resta in memoria: su disco non ci va mai. */
-data class Passo(val quando: Long, val app: String, val cosa: String, val esito: Esito, val nota: String? = null, val pesante: Boolean = false)
-
+/** I passi di un compito restano in memoria: su disco non ci vanno mai. */
 data class Registro(val id: String, val nome: String, val passi: List<Passo>) {
     val app get() = passi.map { it.app }.distinct()
 }
