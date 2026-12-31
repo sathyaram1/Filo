@@ -11,6 +11,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { condividiComeSuMac } from './helpers/condividiComeSuMac.mjs';
 
 // Un PNG 1×1 come sorgente dell'immagine (data URI: nessuna rete).
 const PX = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
