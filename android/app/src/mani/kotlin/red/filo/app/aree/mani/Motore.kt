@@ -270,7 +270,11 @@ class Motore internal constructor(
         insegna.togli()
     }
 
-    private fun succede(cosa: Interruzione) = pausa(cosa.frase)
+    /** L'utente ci ha messo le mani, o è successo qualcosa. Mentre risponde altrove lo schermo è suo. */
+    fun succede(cosa: Interruzione) {
+        if (stato.value == Stato.Aspetta) return
+        pausa(if (guidato != null) comera(cosa.frase.substringAfter(": ").replaceFirstChar(Char::uppercase)) else cosa.frase)
+    }
 
     /** Da qui Filo non legge e non tocca, e dimentica la schermata. */
     fun pausa(perche: String, cambia: String? = null) {
