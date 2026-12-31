@@ -144,7 +144,7 @@
     password: [
       'chrome://password-manager', 'chrome://settings/passwords', 'edge://settings/passwords', 'edge://wallet', 'about:logins',
       'brave://password-manager', 'opera://settings/passwords', 'edge://password-manager', 'opera://password-manager',
-      'vivaldi://password-manager',
+      'vivaldi://password-manager', 'edge://settings/autofill/passwords', 'passwords.google.com',
     ],
     captcha: ['/recaptcha/', 'hcaptcha.com', 'challenges.cloudflare.com'],
   };
