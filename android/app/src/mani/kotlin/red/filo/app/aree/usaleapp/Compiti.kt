@@ -11,11 +11,11 @@ import red.filo.app.comune.codiceDellaBusta
 import red.filo.app.comune.contratti.AppGuidate
 import red.filo.app.comune.contratti.AppInstallata
 import red.filo.app.comune.contratti.CosaNelFilo
-import red.filo.app.comune.contratti.Seguito
 import red.filo.app.comune.lavoro.Attrezzi
 import red.filo.app.comune.lavoro.Finito
+import red.filo.app.comune.lavoro.SeSiChiude
 import red.filo.app.comune.lavoro.Turno
-import red.filo.app.comune.normalizza
+import red.filo.app.comune.nominaApp
 import red.filo.app.comune.tornaAlFilo
 
 /** Il compito di adesso in un'app: chi lo comincia, cosa ne resta alla fine, e se Android chiude Filo. */
