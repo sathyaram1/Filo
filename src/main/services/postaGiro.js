@@ -189,7 +189,11 @@ async function esegui(voce) {
   try {
     if (!(await siPuo())) throw Copia.fermo('la lettura è spenta', 1);
     let conv = testi.get(voce.id);
-    if (!conv) { conv = await _dip.copia.leggi(casella, voce.riga, voce.query); testi.set(voce.id, conv); }
+    if (!conv) {
+      // Gli errori della copia sono già frasi per l'utente.
+      conv = await _dip.copia.leggi(casella, voce.riga, voce.query).catch((e) => { throw Object.assign(e, { umano: true }); });
+      testi.set(voce.id, conv);
+    }
     let parziale = false;
     for (const m of conv.messaggi) {
       if (conv.account && m.indirizzo === conv.account) continue;
