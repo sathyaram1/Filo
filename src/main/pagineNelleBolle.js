@@ -147,7 +147,7 @@ class PagineNelleBolle {
     try { vista.setBorderRadius(8); } catch (_) {}
     const wc = vista.webContents;
     wc._filoPaginaBolla = true;
-    Object.assign(v, { vista, cornice, wc, fonti: [], letti: [], compito: null, gesti: PB().gesti(), gestoAlle: 0, tastoAlle: 0, battito: Date.now(), altezza: 0 });
+    Object.assign(v, { vista, cornice, wc, fonti: [], letti: [], compito: null, gesti: PB().gesti(), gestoAlle: 0, tastoAlle: 0, battito: Date.now(), altezza: 0, fuori: 0, fuoriPrima: null });
     try { wc.setWebRTCIPHandlingPolicy('disable_non_proxied_udp'); } catch (_) {}
     const link = (url) => { this._link(v, url); };
     wc.setWindowOpenHandler((d) => { link(d.url); return { action: 'deny' }; });
