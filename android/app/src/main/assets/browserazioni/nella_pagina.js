@@ -115,7 +115,11 @@ function rifiutaICookie(el, scritta) {
   return /cookie/i.test(scritta) || /cookie/i.test(testoDi(avviso));
 }
 
-function siSposta(el, tr, scritta) {
+// Un tasto con scritto solo «+», «›» o «14» lo spiega il nome per chi non vede: parla di quanti, di quando o di dove si guarda.
+const SOLO_UN_SEGNO = /^[\d\s.:/×✕✖x‹›<>«»←→+−–-]{1,12}$/;
+const SPIEGA_IL_SEGNO = new RegExp(`\\b(${QUANTI}|${MESI}|mese|month|giorno|day|settimana|week|anno|year|pagina|page|foto|photo|immagine|image|slide|tavol[oi]|tables?|disponibil[ei]|available|zoom|successiv[ao]|precedente|next|previous|${DI_COSA})\\b`);
+
+function siSposta(el, tr, scritta, visto, nomeDetto) {
   if (tr.campo || /^(range|color|file)$/.test(tr.tag === 'input' ? tr.tipo : '')) return true;
   if (tr.tag === 'a' && !el.hasAttribute('onclick')) {
     const qui = location.href.split('#')[0];
