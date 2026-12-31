@@ -108,7 +108,10 @@
 
   // ── Cosa apre un comando ──────────────────────────────────────────────────
   const DAVANTI = /^(?:(?:then|do|else|elif|if|while|until|!|time)\s+|(?:\[[\w.]+\]\s*)?\$[\w:]+\s*\+?=\s*)/i;
-  const RIMANDI = /(?:\d|&)?>>?[|&]?\s*(?:"[^"]*"|'[^']*'|[^\s;&|<>()]+)|<\s*(?:"[^"]*"|'[^']*'|[^\s;&|<>()]+)/g;
+  const RIMANDI = /(?:\d|&)?>>?[|&]?\s*(?:"[^"]*"|'[^']*'|[^\s;&|<>()]+)|<\s*(?:"[^"]*"|'[^']*'|[^\s;&|<>()]+)/;
+  // Un `>` fra virgolette non è una redirezione: `curl -w '%output{>>.bashrc}'` è curl che ci scrive.
+  const RIMANDI_O_TESTO = new RegExp(String.raw`("(?:[^"\\]|\\.)*"|'[^']*')|${RIMANDI.source}`, 'g');
+  const senzaRimandi = (t) => t.replace(RIMANDI_O_TESTO, (_, testo) => testo || ' ');
   const PER_OGNI = new Set(['xargs', 'find', 'fd', 'parallel', '%', 'foreach-object']);
   const programma = (t) => nomeDi(String(t || '')).toLowerCase().replace(/\.(?:exe|com|cmd|bat)$/, '');
   const scaricano = (prog) => prog === 'curl' || prog === 'wget';
