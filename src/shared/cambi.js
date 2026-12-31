@@ -889,6 +889,7 @@
       case 'assistente': return 'dall\'assistente della pagina';
       case 'importazione': return 'dall\'importazione dei dati';
       case 'riflessione': return 'dalla riflessione di fine giornata';
+      case 'posta': return 'da una proposta nata da una mail';
       case 'pagina': return 'da un menu di Filo in una pagina web';
       case 'interfaccia': return DOVE[e.dove] || 'dalle impostazioni';
       default: return 'da Filo';
