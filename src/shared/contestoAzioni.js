@@ -181,7 +181,7 @@
         if (!out.ok) continue;
         nonFidato = true;
         if (out.url) linkNoti.add(chiaveLink(out.url));
-        daFuori(`${testo(out.titolo)}\n${testo(out.testo)}`, fonteDallaPagina(out.url ? hostDi(out.url) : '', FONTI_DI_PAGINA.letta));
+        daFuori(`${testo(out.titolo)}\n${testo(out.testo)}`, fonteDallaPagina(out.url ? hostDi(out.url) : '', FONTI_DI_PAGINA.letta), delWeb(out.url));
       } else if (paginaAgita(type)) {
         // Una pagina guardata, cliccata o compilata l'ha scritta il sito quanto una letta (#3784).
         const t = testoDelSito(a, out);
