@@ -217,7 +217,8 @@ async function salvaCopia(id, { nome, bytes, wc, pri }) {
   const v = await voceDi(id, pri);
   if (!v) return { ok: false, motivo: 'ignoto' };
   const { scegliDestinazione } = require('./destinazioneFile');
-  const dir = path.dirname(v.percorso);
+  // Accanto a una copia uscita da un archivio c'è una cartella di Filo che si svuota da sé.
+  const dir = require('./archivi/registro').eCopia(v.percorso) ? require('electron').app.getPath('documents') : path.dirname(v.percorso);
   const d = await scegliDestinazione(wc, null, () => null, nomePulito(nome), { cartella: fs.existsSync(dir) ? dir : '' });
   if (d.cancelled) return { ok: false, annullata: true };
   if (!d.filePath) return { ok: false, motivo: 'altro' };
