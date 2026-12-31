@@ -637,5 +637,5 @@
     if (deps.pagina) paginaMia = deps.pagina;
   }
 
-  global.SN_DASH_ATT_BOTTONI = { init, bottoneApriComunque, bottoneChiudi, renderActionButton };
+  global.SN_DASH_ATT_BOTTONI = { init, bottoneApriComunque, bottoneChiudi, renderActionButton, unisciMuti };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
