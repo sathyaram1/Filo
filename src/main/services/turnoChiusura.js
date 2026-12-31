@@ -157,7 +157,8 @@ async function chiudiTurno(T) {
   const sepolta = exhausted || interrotta ? '' : GiroAzioni.rispostaFraLeNote(notes.slice(noteAllaRisposta), textReply, {
     diLavoro: (i) => noteDiLavoro.has(noteAllaRisposta + i),
   });
-  const mutoDopoLetture = !exhausted && !interrotta && !sepolta && !String(textReply || '').trim() && rawActions.length > 0 && soloLetture(renderedActions);
+  const soloRicordi = inEsame.size > 0 && !renderedActions.length;
+  const mutoDopoLetture = !soloRicordi && !exhausted && !interrotta && !sepolta && !String(textReply || '').trim() && rawActions.length > 0 && soloLetture(renderedActions);
   let nonDisponibile = false;
   if (exhausted) {
     senzaRisposta = { passi, motivo: 'tetto_giri' };
