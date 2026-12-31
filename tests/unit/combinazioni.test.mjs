@@ -87,7 +87,7 @@ test('detta in parole: «alt j», «G poi I», «Alt+K, c»', () => {
 
 test('scegliere premendo: una coi modificatori si chiude da sola, una lettera aspetta la seconda', async () => {
   const esiti = [];
-  const reg = () => C.registratore({ cambia: () => {}, fine: (v) => esiti.push(v), rifiuta: (r) => esiti.push(r.tipo), esplicita: PC, attesaMs: 20 });
+  const reg = () => C.registratore({ id: 'copy', mappa: () => ({}), cambia: () => {}, fine: (v) => esiti.push(v), rifiuta: (r) => esiti.push(r.tipo), esplicita: PC, attesaMs: 20 });
   const aspetta = () => new Promise((ok) => { setTimeout(ok, 60); });
   const a = reg();
   a.tasto(dom('Alt', { altKey: true }));
