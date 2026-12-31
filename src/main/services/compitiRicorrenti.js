@@ -396,7 +396,7 @@ function corri(quale, { segnale = null, chiesto = false, giorno = null } = {}) {
     const da = new Date(_dip.adesso()).toISOString();
     const partito = Date.now();
     const giro = {
-      compito, segnale: stop.signal, speso: 0, nuovi: 0, pagato: false, eseguite: [], lette: new Set(), provenienza: provenienzaDi(compito),
+      compito, segnale: stop.signal, speso: 0, nuovi: 0, pagato: false, eseguite: [], lette: new Set(), saltate: new Set(), provenienza: provenienzaDi(compito),
       passo: (t) => { g.passo = t; avvisa(); },
       tenta: () => cambiaUno(quale, (x) => ({ ...x, tentativi: { giorno: oggi(), n: C().tentati(x, oggi()) + 1 } })),
       mostra: async (voci) => { await Riflessione().aggiungiVoci(dove, da, voci.map((v) => ({ ...v, ...(chiesto ? { chiesto: true } : {}) }))); conta({ cosa: 'mostrati', tipo: compito.tipo, quanti: voci[0].quanti || voci.length }); },
