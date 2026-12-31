@@ -155,6 +155,25 @@ test('il messaggio di una pagina è testo da fuori ovunque si rilegga la chat: n
   assert.doesNotMatch(r.testo, /utente nella chat/);
 });
 
+test('una pagina riaperta dall\'archivio ha il perimetro del turno che l\'ha scritta (#533), senza i sì dati nel riquadro', () => {
+  require('../../src/shared/perimetroUscite.js');
+  const P = globalThis.SN_PERIMETRO;
+  const Compiti = require('../../src/main/services/perimetroCompiti.js');
+  const turno = { ...P.nuovo({ chatId: 'c1' }), perimetro: ['home'], dalMessaggio: ['promemoria'], allargamenti: ['impostazioni'] };
+  const riaperta = (compito) => {
+    const [p] = PB.perIlDisco([{ id: 'b'.repeat(32), html: 'x', stato: PB.statoDelTurno({ compito }) }]);
+    const c = Compiti.dellaPagina(JSON.parse(JSON.stringify(p)).stato.compito, 'Notizie');
+    P.contamina(c, { motivo: 'ho letto una pagina web' });
+    return (type) => P.verdetto(c, { type }).dentro;
+  };
+  const dentro = riaperta(turno);
+  assert.equal(dentro('CARTA_HOME'), true);
+  assert.equal(dentro('TIMER'), true);
+  assert.equal(dentro('IMPOSTA_ESTETICA'), false, 'il sì di allora valeva per quella richiesta');
+  assert.equal(riaperta(null)('CARTA_HOME'), false, 'senza un perimetro salvato chiede tutto');
+  assert.ok(PB.TIPI_ESCLUSI.includes(P.DICHIARA), 'il codice della pagina non si allarga il perimetro da sé');
+});
+
 test('la porta risolve lo strumento come una chiamata del modello e non accetta i segni del main', () => {
   const Porta = require('../../src/main/services/portaPagine.js');
   const a = Porta.azioneDa('impostazioni', { azione: 'aspetto', token: 'background', valore: '#202020', _confirm: { level: 0 }, _nonCompare: false });
