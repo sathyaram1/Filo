@@ -16,7 +16,6 @@ import { fileURLToPath } from 'node:url';
 const {
   checkVerdict, withRequest, withCritique: withCritiqueRaw, withFixed, buildVerifierBrief, codaText, historyFromRounds,
   realignPlan, afterRebase, leggiBilanciDalServer, numeroFirestore, bilanciText, SENZA_TOKEN_MSG,
-  ambitoLocale, readRecipe,
 } = await import('../../scripts/verify-local.mjs');
 
 // I bilanci di QUESTI test. Dal 2026-09-16 nel codice non c'è un default: lo
