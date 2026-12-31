@@ -247,7 +247,7 @@ class ScriviNellaFila {
     const barra = this.tm.barraIndirizzo;
     if (this.tm.pageFullscreen || (barra && barra.aperta) || this._spento(wc)) return false;
     if (this.tm.contentFullscreen && !(this.tm.filaSchermoIntero && this.tm.filaSchermoIntero.mostrata())) return false;
-    this._batti(incolla ? [] : [c], incolla ? 'paste' : '');
+    this._batti(incolla ? [] : [c], incolla ? 'paste' : '', true);
     return true;
   }
 
