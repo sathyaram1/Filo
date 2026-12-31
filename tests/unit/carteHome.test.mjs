@@ -348,7 +348,28 @@ test('nascondere e ripristinare: «come all’inizio» rimette anche le carte di
   l = C.applica(l, { tipo: 'togli', carta: 'editor' }).layout;
   assert.deepEqual(l.nascoste, ['download:7', 'crediti']);
   const r = C.applica(l, { tipo: 'ripristina' });
-  assert.deepEqual(r.layout, C.predefinita());
+  assert.deepEqual(r.layout, { ...C.predefinita(), daParte: l });
+});
+
+// #2556.1 — chi torna alla disposizione di partenza non perde la sua.
+test('la disposizione di partenza mette da parte quella dell\'utente, che torna intera anche dopo un riavvio', () => {
+  const [A, B, N] = ['a', 'b', 'n'].map((x) => `${C.PREFISSO_COLLEGAMENTO}${x}`);
+  let mia = C.applica(C.predefinita(), { tipo: 'collegamenti', ids: [A, B] }).layout;
+  for (const m of [{ tipo: 'togli', carta: 'mazzi' }, { tipo: 'sposta', carta: 'cerca', cella: 17 }, { tipo: 'togli', carta: 'profilo' }, { tipo: 'nascondi', chiave: 'crediti' }]) mia = C.applica(mia, m).layout;
+  assert.equal(C.diPartenza(mia), false);
+  const parte = C.normalizza(JSON.parse(JSON.stringify(C.applica(mia, { tipo: 'ripristina' }).layout)));
+  assert.equal(C.diPartenza(parte), true);
+  assert.deepEqual(C.applica(parte, { tipo: 'riprendi', layout: mia }).layout, mia, '«Annulla»');
+  // Ripetuta su quella di partenza non butta via la disposizione messa da parte.
+  assert.deepEqual(C.applica(parte, { tipo: 'ripristina' }).layout.daParte, mia);
+  // Un collegamento eliminato nel frattempo non torna, uno nuovo resta.
+  const intanto = C.applica(parte, { tipo: 'collegamenti', ids: [A, N] }).layout;
+  const tornata = C.applica(intanto, { tipo: 'riprendi' }).layout;
+  assert.deepEqual([tornata.destra, tornata.tolte, tornata.nascoste, tornata.griglia[17]], [mia.destra, mia.tolte, mia.nascoste, 'cerca']);
+  const app = [...tornata.griglia, ...tornata.riposti];
+  assert.ok(app.includes(A) && app.includes(N) && !app.includes(B));
+  assert.equal(tornata.daParte, undefined, 'niente da rimettere: c\'era quella di partenza');
+  assert.match(C.applica(C.predefinita(), { tipo: 'riprendi' }).errore, /messa da parte/);
 });
 
 test('una carta di sinistra tolta si rimette da sola: la destra dell’utente non cambia', () => {
