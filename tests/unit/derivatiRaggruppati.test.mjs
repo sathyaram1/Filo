@@ -7,7 +7,6 @@ import assert from 'node:assert/strict';
 
 const { derivatiAperti, verifierReplyText } = await import('../../scripts/dispatch.mjs');
 const VL = await import('../../scripts/verify-local.mjs');
-const { perimetroNote } = await import('../../scripts/lib/verifier-scope.mjs');
 
 const f = (level, sede, text, decision = false) => ({ level, sede, text, decision });
 
