@@ -62,7 +62,7 @@ internal class Registro {
         if (partiti.isEmpty()) { if (sito.isNotEmpty()) add("Su $sito non ho mandato, pagato o cancellato niente") } else {
             add(partiti.joinToString("; ") { it.frase }.replaceFirstChar { it.uppercase() })
             add(if (conferma != null) "Il sito dice ${fra(conferma)}" else "Il sito non dà una conferma che riesco a leggere: controlla lì")
-            if (conferma != null && perche == null && risposta.isNotBlank()) add(risposta.trim())
+            if (perche == null && risposta.isNotBlank()) add(if (conferma != null) risposta.trim() else "Dalle pagine ho capito questo: ${risposta.trim()}")
         }
         if (aMeta) add("Ciò che ho scritto nei campi è rimasto lì, non è partito")
         if (rifiutati.isNotEmpty()) add("Non ho premuto ${rifiutati.distinct().joinToString(", ")}: hai detto no")
