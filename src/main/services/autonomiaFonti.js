@@ -117,8 +117,10 @@ Compattazione.suCompattazione(({ incognito }) => {
     for (let i = fonti.length - 1; i >= 0; i--) if (fonteScaduta(fonti[i], chatId)) fonti.splice(i, 1);
   }
 });
+// Le risposte di altre conversazioni che il tratto o un ricordo portano non sono una lettura di questa (#1508.1).
 async function segnaFonteLetta(chatId, fontiLette, action) {
-  await segnaFonte(chatId, fontiLette, globalThis.SN_ACTION_LEVELS && globalThis.SN_ACTION_LEVELS.fonteDi(action));
+  const Levels = globalThis.SN_ACTION_LEVELS;
+  await segnaFonte(chatId, fontiLette, Levels && Levels.fonteDi(globalThis.SN_PRUDENZA.senzaEreditate(action)));
 }
 async function segnaFonte(chatId, fontiLette, f) {
   if (!f || !Array.isArray(fontiLette)) return;
