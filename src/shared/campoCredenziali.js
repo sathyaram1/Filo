@@ -50,7 +50,7 @@
     ['carta.scadenza', /\bmm ?(aa|yy|jj|aaaa|yyyy|jjjj)\b/],
     ['carta.mese', /\b((exp|expiry|expiration|scadenza|cc ?exp)[a-z ]* ?(month|mese|mm)|mese (di )?scadenza)\b/],
     ['carta.anno', /\b((exp|expiry|expiration|scadenza|cc ?exp)[a-z ]* ?(year|anno|yy|yyyy|aa|aaaa)|anno (di )?scadenza)\b/],
-    ['carta.scadenza', /\b(exp ?date|expiry( date)?|expiration( date)?|expires|cc ?exp|scadenza|ablaufdatum|caducidad|validade|mm ?(aa|yy|jj))\b/],
+    ['carta.scadenza', /\b(exp ?date|expiry( date)?|expiration( date)?|expires|cc ?exp|exp|scadenza|scade( il)?|valid[ao]? (fino|thru|until)|ablauf(datum)?|gultig bis|caducidad|vencimiento|validade|mm ?(aa|yy|jj))\b/],
   ];
   const INTERO = /\b(full ?name|your name|first (and |& )?last ?name|nome e cognome|cognome e nome|nome cognome|cognome nome|nome completo|nombre completo|nombre y apellidos?|vor und nachname|nom et prenom|prenom et nom)\b/;
   // «Indirizzo» e «nome» da soli non bastano: raggruppano un modulo intero (order[address][first_name]) o parlano
