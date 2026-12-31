@@ -255,7 +255,7 @@ test('una memoria che il guardiano non ha giudicato aspetta l\'utente, che la co
   await scrivi('ab12', 'user', 'leggi la ricetta', new Date(ora - 5 * ORA_MS).toISOString());
   const c = await scrivi('ab12', 'filo', 'Letta.', new Date(ora - 5 * ORA_MS + 1000).toISOString());
   Contesto.ricordaEsiti('ab12', c.messages.at(-1).ts, { azioni: [PAGINA] });
-  const r = await Comp.compatta({ incognito: false, ora, tetti: tettiDi() });
+  const r = await compattaEGiudica({ incognito: false, ora, tetti: tettiDi() });
   assert.equal(r.sospetto, true);
   assert.doesNotMatch(r.ricevuto, /Guanciale|x@y\.z/);
   assert.deepEqual(scritte, [], 'niente entra da solo');
