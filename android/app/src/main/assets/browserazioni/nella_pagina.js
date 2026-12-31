@@ -234,7 +234,7 @@ function esegui(cmd) {
   if (!g.ok || cmd.op === 'guarda') return g;
   if (!g.vede) return { ok: false, errore: 'nascosto' };
   if (g.spento) return { ok: false, errore: 'spento' };
-  if (g.chiede && cmd.impronta !== g.impronta) return { ok: false, cambiata: true, ora: g };
+  if (g.chiede && !stessa(cmd.impronta, g.impronta)) return { ok: false, cambiata: true, ora: g };
   if (cmd.op === 'premi') {
     // Senza un gesto una finestra nuova non si apre: ci va chi ha chiesto.
     if (g.altrove) return { ok: true, vai: g.link };
