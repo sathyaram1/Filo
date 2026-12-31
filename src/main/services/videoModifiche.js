@@ -123,7 +123,8 @@ function argomentiLavoro({ ingresso, uscita, rapporto = '' }) {
     '-hide_banner', '-nostdin', '-y', '-loglevel', 'error', '-progress', 'pipe:1', ...SOLO_IL_FILE, '-i', ingresso,
     '-map', '0:v:0','-map', '0:a:0?',
     ...(videoOk ? ['-c:v', 'copy'] : ['-vf', "scale='if(gt(iw,ih),min(1920,iw),-2)':'if(gt(iw,ih),-2,min(1920,ih))',crop=trunc(iw/2)*2:trunc(ih/2)*2:0:0", '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-g', '60', '-pix_fmt', 'yuv420p']),
-    ...(audioOk ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '160k', '-ac', '2']),
+    // L'AAC di una registrazione (.m2ts, .ts) ha un'intestazione per pezzo, che un mp4 rifiuta: senza toglierla la copia non esce.
+    ...(audioOk ? ['-c:a', 'copy', ...(/^aac\b/i.test(audio) ? ['-bsf:a', 'aac_adtstoasc'] : [])] : ['-c:a', 'aac', '-b:a', '160k', '-ac', '2']),
     '-movflags', 'frag_keyframe+empty_moov+default_base_moof', '-f', 'mp4', uscita,
   ];
 }
