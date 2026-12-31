@@ -91,6 +91,7 @@ async function archiviaGiaFatto(T, { conIlGiro = false } = {}) {
   if (ultimo && ultimo.role === 'filo') {
     TurniVivi.segnaArchiviata(reasoningReqId);
     ContestoFilo.ricordaEsiti(chatId, ultimo.ts, { azioni: successe });
+    T.volo.rispostaTs = ultimo.ts;
   }
   return verdetti;
 }
