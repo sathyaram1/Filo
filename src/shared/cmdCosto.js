@@ -137,11 +137,12 @@
     const chi = P.autoreDi(url);
     if (!senzaNome(chi)) return chi;
     if (file) return `file:${file}`;
-    const u = String(url || '').trim().toLowerCase();
-    return !u || conVariabile(u) ? IGNOTO : u;
+    const u = String(url || '').trim();
+    return chi === IGNOTO || !u || conVariabile(u) ? IGNOTO : u;
   }
-  const fidato = (autore, c) => !senzaNome(String(autore).toLowerCase()) && c.fiducia.fidati.includes(String(autore).toLowerCase());
-  const segnaFiducia = (autore, c, cosa) => { if (c.note && !senzaNome(String(autore).toLowerCase())) c.note.fiducia.set(String(autore).toLowerCase(), cosa); };
+  // Maiuscole comprese: `bit.ly/Abc` e `bit.ly/abc` sono di due persone. Dove non contano le ha già tolte `autoreDi`.
+  const fidato = (autore, c) => !senzaNome(autore) && c.fiducia.fidati.includes(autore);
+  const segnaFiducia = (autore, c, cosa) => { if (c.note && !senzaNome(autore)) c.note.fiducia.set(autore, cosa); };
   function conFiducia(det, autore, c, cosa) {
     if (fidato(autore, c)) return almeno(det, 3, M.fidato);
     segnaFiducia(autore, c, cosa);
