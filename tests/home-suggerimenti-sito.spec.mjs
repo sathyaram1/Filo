@@ -42,6 +42,6 @@ test('un suggerimento che apre un sito dice quale, con l\'indirizzo intero all\'
   ]);
   await expect(voce('Rinnovo carta')).toHaveAttribute('title', /comune\.milano\.it\/altro$/);
   await voce('Rinnovo carta').click({ button: 'right' });
-  await expect(page.getByText('https://www.comune.milano.it/altro', { exact: true })).toBeVisible({ timeout: 5_000 });
-  await page.screenshot({ path: 'tests/.shots/3783-suggerimenti-destro.png' });
+  await expect(superficieDelMenu(page).getByText('https://www.comune.milano.it/altro', { exact: true })).toBeVisible({ timeout: 5_000 });
+  await superficieDelMenu(page).screenshot({ path: 'tests/.shots/3783-suggerimenti-destro.png' });
 });
