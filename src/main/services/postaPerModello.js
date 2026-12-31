@@ -99,6 +99,7 @@ function esito(type, o) {
   const nuovi = n
     ? `\n[Dalla cartella Inviati: ${n === 1 ? '1 indirizzo a cui l\'utente ha scritto ora è un mittente fidato' : `${n} indirizzi a cui l'utente ha scritto ora sono mittenti fidati`}; si vedono e si tolgono nelle Preferenze.]`
     : '';
+  if (type === 'POSTA_MEMORIA') return memoria(o);
   if (type === 'POSTA_ELENCO') return elenco(o, '[Posta in arrivo dalla scheda di Gmail.]') + nuovi;
   if (type === 'POSTA_CERCA') {
     const forse = o.cambiata === false ? ' La pagina non è cambiata dopo la ricerca: questi potrebbero essere i messaggi che c\'erano già. Dillo all\'utente se non corrispondono.' : '';
