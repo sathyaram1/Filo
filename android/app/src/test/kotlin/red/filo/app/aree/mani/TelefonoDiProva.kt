@@ -33,6 +33,7 @@ internal fun chat(scritto: String? = "arrivo alle 9", conChi: String = "Giulia B
 internal class TelefonoFinto(var davanti: String = CHAT, var schermata: Grezzo) : Telefono {
     var letture = 0
     var protetta = false
+    var tagliato = false
     var lenta = 0L
     var riuscita = Riuscita.SI
     val fatti = mutableListOf<String>()
