@@ -1488,7 +1488,8 @@ async function rifacimento(rec, riusa) {
 // la stessa riga si rifà presentando la pagina da cui partiva il clic. Una volta: se fallisce anche così, la riga dice
 // «non riuscito» con «Riprova».
 function ripiegaSullaPagina(rec) {
-  if (!rec._rifatto || !rec._pagina || rec.receivedBytes > 0 || rec._cancelled) return false;
+  // Se il primo clic non diceva da dove arrivava, presentare la pagina direbbe al sito ciò che lei ha chiesto di tacere.
+  if (!rec._rifatto || !PrimoClic.qualcosaDaPresentare(rec._presentata) || rec.receivedBytes > 0 || rec._cancelled) return false;
   const indirizzo = indirizzoDaRifare(rec);
   if (!indirizzo || !rec._sessione) return false;
   require('./riprovaConPagina').riprova({
