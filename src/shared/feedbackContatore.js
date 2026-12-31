@@ -7,7 +7,6 @@
 
   const COUNTERS_COLLECTION = 'counters';
   const SEQ_COUNTER = 'feedbackSeq';
-  const SEQ_RETRIES = 5;
 
   const FB = () => global.SN_FEEDBACK;
   const urlContatore = () => `${FB().rest.FIRESTORE_BASE}/${COUNTERS_COLLECTION}/${SEQ_COUNTER}`;
