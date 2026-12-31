@@ -402,7 +402,7 @@ if (isMain) {
   }
   // Il biglietto a mano vale in OGNI comando con la stessa regola (#587): accettarlo per poi ignorarlo
   // faceva rilasciare in silenzio un biglietto diverso da quello passato.
-  if (cmd === 'domanda' || cmd === 'risposta') {
+  if (cmd === 'domanda' || cmd === 'risposta' || cmd === 'chiusura') {
     if (mano.ticket) data.biglietto = mano.ticket;
   } else {
     const conMano = bigliettoAMano(cmd, args, mano.ticket);
