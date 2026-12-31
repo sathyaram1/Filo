@@ -837,6 +837,8 @@ function annotaAzione(ctx, azione) {
     annotaLink(ctx, globalThis.SN_CONTESTO_AZIONI.testoDelSito(azione, out), { ripete: true });
   } else if (tipo === 'LEGGI_DOCUMENTO' && out.ok) {
     annotaLink(ctx, out.text, { ripete: true });
+  } else if (tipo === 'POSTA_LEGGI') {
+    for (const m of Array.isArray(out.messaggi) ? out.messaggi : []) annotaLink(ctx, m && m.testo, { ripete: true });
   } else if (tipo === 'VEDI_SCHERMO' && !out.filo) {
     annotaLink(ctx, out.testo, { ripete: true });
   } else if (tipo === 'CERCA_SALVATE' && Array.isArray(out.pagine)) {
