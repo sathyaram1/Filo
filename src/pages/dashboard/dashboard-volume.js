@@ -157,6 +157,13 @@
     return [...out, ...voceSistema()];
   }
 
+  async function vaiAllaScheda(riga) {
+    const r = await d.send({ type: d.MSG.FOCUS_TAB, id: riga.x.id.replace(/^scheda:/, '') }).catch(() => null);
+    if (r && r.ok) return;
+    await leggi();
+    if (vista) S().mostraErrore(vista.suona.errore, { frase: 'Quella scheda non c\'è più.' });
+  }
+
   // Letto da src/content/content.js: il tasto destro su una riga dell'app.
   function vociMenu(target) {
     if (!vista) return [];
