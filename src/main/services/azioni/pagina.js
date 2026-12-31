@@ -225,7 +225,7 @@ async function azioneScrivi(action, ctx) {
   const rif = riferimento(action);
   if (!rif) return errore('manca il numero del campo: lo dà scheda(guarda)');
   const s = await schedaPerAgire(action, ctx);
-  if (s.errore) return errore(s.errore);
+  if (s.errore) return senzaScheda(s);
   // La porta ha giudicato il testo per quel sito: se intanto la scheda è altrove, lì non si scrive.
   if (action._hostArrivo && action._hostArrivo !== sitoDi(s.url)) return errore('la scheda è passata a un altro sito: rileggila con scheda(guarda) e riprova', { cambiata: true });
   const b = action._bersaglio || null;
