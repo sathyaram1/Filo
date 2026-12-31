@@ -240,6 +240,9 @@ function perIlFilo(q, r) {
   return resto;
 }
 
+// Com'era prima, muto compreso: il modello lo rimette così quando l'utente dice «com'era prima».
+const primaEra = (o, al) => (typeof o.prima === 'number' ? ` (prima era ${al(o.prima)}${o.primaMuto ? ', in muto' : ''})` : '');
+
 // L'esito per il modello; `busta` chiude i nomi, che li ha scelti chi ha fatto la pagina o il dispositivo. null: è il
 // volume del computer, e lo dice chi chiama.
 function perModello(o, busta, al) {
