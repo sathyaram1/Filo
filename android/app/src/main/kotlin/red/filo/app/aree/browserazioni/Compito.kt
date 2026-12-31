@@ -168,13 +168,17 @@ internal class Compito(
         mostra(SottoIlMessaggio(listOfNotNull(cosa, quasi).joinToString("\n"), risposte, chiede = false), SottoIlMessaggio(cosa, listOf(ferma), chiede = false))
     }
 
+    /** Quello di adesso si legge sotto il gruppo: entra fra i passi quando sotto c'è altro. */
     private suspend fun passo(cosa: String) {
+        val fatti = passi.toList()
         passi += cosa
         lavora(cosa)
-        servizi.filo.aggiorna(evento, gruppo("Filo lavora"))
+        servizi.filo.aggiorna(evento, gruppo("Filo lavora", fatti))
     }
 
-    private fun gruppo(cosa: String) = CosaNelFilo.Gruppo(if (sito.isEmpty()) cosa else "$cosa su $sito", passi.size, passi.toList())
+    private suspend fun passiFatti() = servizi.filo.aggiorna(evento, gruppo("Filo lavora"))
+
+    private fun gruppo(cosa: String, quali: List<String> = passi.toList()) = CosaNelFilo.Gruppo(if (sito.isEmpty()) cosa else "$cosa su $sito", quali.size, quali)
 
     // ---- Le domande all'utente
 
