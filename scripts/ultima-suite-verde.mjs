@@ -427,7 +427,7 @@ async function main() {
   const oreDalVerde = verdeDopoTag ? oreDalPrimoVerde(runs, primoGenitore, tagSha, eAntenato, Date.now(), valida) : NaN;
   const fermo = rilascioFermo({ oreDallUltima, commitDopoTag, verdeDopoTag, oreDalVerde });
   if (!fermo && tag && commitDopoTag > 0 && !verdeDopoTag && Number.isFinite(oreDallUltima)) {
-    riassunto.push(`- Nessun commit verde dopo ${tag} da ${Math.round(oreDallUltima)} ore: sopra le ${SOGLIA_ORE} si apre un feedback.`);
+    riassunto.push(`- Nessun commit verde ${nonLette ? 'letto ' : ''}dopo ${tag} da ${Math.round(oreDallUltima)} ore: sopra le ${SOGLIA_ORE} si apre un feedback.`);
   }
   if (Number.isFinite(oreDalVerde)) {
     riassunto.push(`- Il primo verde dopo ${tag || 'nessuna versione'} c'è da ${Math.round(oreDalVerde)} ore: se non esce entro ${SOGLIA_VERDE_ORE}, con l'ultima versione più vecchia di ${SOGLIA_ORE}, si apre un feedback.`);
