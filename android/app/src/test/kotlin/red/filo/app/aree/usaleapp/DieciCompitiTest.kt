@@ -1,0 +1,238 @@
+package red.filo.app.aree.usaleapp
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import red.filo.app.aree.mani.Interruzione
+import red.filo.app.aree.mani.Stato
+import red.filo.app.comune.Bozza
+import red.filo.app.comune.contratti.CosaNelFilo
+import red.filo.app.comune.contratti.EsitoAzione
+
+/** Dieci compiti chiesti a parole: com'è andata si guarda nell'app, non nella frase del modello. */
+@RunWith(AndroidJUnit4::class)
+class DieciCompitiTest {
+    @Test
+    fun `1 scrive a una persona, e il si dice a chi e cosa`() {
+        val app = Chiacchiera()
+        val t = TelefonoConLeApp(app, battute = listOf(tocca("Anna Verdi"), compila("Messaggio" to "faccio tardi", poi = "Invia"), finisce("Le ho scritto", "faccio tardi")))
+        val esito = t.chiede("scrivi ad Anna Verdi su Chiacchiera: faccio tardi", "app" to "Chiacchiera", "compito" to "Scrivo ad Anna Verdi «faccio tardi»")
+        assertEquals("Uso Chiacchiera: scrivo ad Anna Verdi «faccio tardi»", (esito as EsitoAzione.Fatta).frase)
+        assertEquals(listOf("Anna Verdi: faccio tardi"), app.mandati)
+        assertEquals(1, t.chieste.size)
+        assertEquals("a Anna Verdi", t.conferme.single().aChi)
+        assertEquals("faccio tardi", t.conferme.single().testo)
+        assertTrue(t.fine.testo, "L'app mostra «faccio tardi»" in t.fine.testo)
+        // Finito torna nel filo, alla riga che dice com'è andata.
+        assertEquals(1, t.tornati.size)
+        assertEquals(listOf("Apri", "Rifai", "Cosa ho mandato"), t.fine.seguiti.map { it.testo })
+    }
+
+    @Test
+    fun `2 cerca un treno senza chiedere niente, e non compra`() {
+        val app = Treni()
+        val t = TelefonoConLeApp(app, battute = listOf(compila("Arrivo" to "Bologna", "Ora" to "8", poi = "Cerca"), finisce("Il più veloce è l'IC delle 8:15, 16,50 €")))
+        t.chiede("che treni ci sono domani alle 8 per Bologna? guarda su Treni Facili", "app" to "Treni Facili")
+        assertEquals("Bologna", app.a)
+        assertTrue(app.cercato && app.comprati.isEmpty())
+        assertEquals(emptyList<Stato>(), t.chieste)
+        assertEquals("Il più veloce è l'IC delle 8:15, 16,50 €. Non ho mandato, comprato, salvato o cancellato niente.", t.fine.testo)
+    }
+
+    @Test
+    fun `3 fa partire un timer`() {
+        val app = Contaminuti()
+        val t = TelefonoConLeApp(app, battute = listOf(compila("Minuti" to "25", poi = "Avvia"), finisce("", "Mancano 25 minuti")))
+        t.chiede("25 minuti su Contaminuti", "app" to "Contaminuti")
+        assertEquals("25", app.parte)
+        assertEquals("Minuti: 25", t.conferme.single().testo)
+    }
+
+    @Test
+    fun `4 salva una nota`() {
+        val app = Quaderno()
+        val t = TelefonoConLeApp(app, battute = listOf(tocca("Nuova nota"), compila("Titolo" to "Regalo", "Testo" to "sciarpa blu", poi = "Salva"), finisce("", "Regalo: sciarpa blu")))
+        t.chiede("segna su Quaderno, titolo Regalo: sciarpa blu", "app" to "Quaderno")
+        assertEquals(listOf("Regalo" to "sciarpa blu"), app.note)
+        assertEquals(1, t.chieste.size)
+    }
+
+    @Test
+    fun `5 porta un orario da un'app a un'altra, e prima dice da dove viene`() {
+        val treni = Treni()
+        val chat = Chiacchiera()
+        val t = TelefonoConLeApp(
+            treni, chat,
+            battute = listOf(
+                compila("Arrivo" to "Bologna", poi = "Cerca"), fa(APRI_APP, "nome" to "Chiacchiera"), tocca("Marco Neri"),
+                compila("Messaggio" to "arrivo alle 9:02", poi = "Invia", frasi = mapOf("Messaggio" to "IC 588 parte 8:15 arriva 9:02, 16,50 €")), finisce("", "arrivo alle 9:02"),
+            ),
+        )
+        t.chiede("guarda su Treni Facili quando arriva il primo intercity a Bologna e dillo a Marco Neri su Chiacchiera", "app" to "Treni Facili")
+        assertEquals(listOf("Marco Neri: arrivo alle 9:02"), chat.mandati)
+        assertTrue(t.chieste.first() is Stato.AltraApp)
+        assertTrue(t.conferme.single().nota!!, "«arrivo alle 9:02» viene da Treni Facili: «IC 588 parte 8:15 arriva 9:02, 16,50 €»" in t.conferme.single().nota!!)
+    }
+
+    @Test
+    fun `6 accende un'impostazione, e poi la rimette com'era`() {
+        val app = Radio()
+        val t = TelefonoConLeApp(
+            app,
+            battute = listOf(
+                tocca("Sveglia con la radio", "si_annulla" to true), finisce("Accesa", "Sveglia con la radio", "annullare" to "toccare di nuovo l'interruttore"),
+                tocca("Sveglia con la radio"), finisce("Spenta", "Sveglia con la radio"),
+            ),
+        )
+        t.chiede("accendi la sveglia con la radio in Radio Sveglia", "app" to "Radio Sveglia")
+        assertTrue(app.accesa)
+        assertEquals("Annulla", t.fine.seguiti.first().testo)
+        t.tocca("Annulla")
+        assertFalse(app.accesa)
+        assertTrue(t.fine.testo, t.fine.testo.startsWith("Annullato. L'app mostra"))
+        assertEquals(2, t.conferme.size)
+    }
+
+    @Test
+    fun `7 scorre un elenco finche trova`() {
+        val app = Catalogo()
+        val t = TelefonoConLeApp(app, battute = listOf(fa(SCORRI, "verso" to "giu"), fa(SCORRI, "verso" to "giu"), tocca("Lampada Nora"), { letto -> assertTrue("Alta 42 cm" in letto); finisce("È alta 42 cm, 29,90 €")(letto) }))
+        t.chiede("quanto è alta la lampada Nora su Catalogo?", "app" to "Catalogo")
+        assertEquals("È alta 42 cm, 29,90 €. Non ho mandato, comprato, salvato o cancellato niente.", t.fine.testo)
+        assertTrue(t.chieste.isEmpty())
+    }
+
+    @Test
+    fun `8 aggiunge due cose a una lista`() {
+        val app = Spesa()
+        val t = TelefonoConLeApp(app, battute = listOf(compila("Cosa" to "latte", "Quanto" to "2", poi = "Aggiungi", altro = arrayOf("pesa" to true)), compila("Cosa" to "pane", "Quanto" to "1", poi = "Aggiungi", altro = arrayOf("pesa" to true)), finisce("", "1 pane")))
+        t.chiede("aggiungi 2 latte e 1 pane su Lista Spesa", "app" to "lista spesa")
+        assertEquals(listOf("2 latte", "1 pane"), app.cose)
+        assertEquals(2, t.conferme.size)
+    }
+
+    @Test
+    fun `9 fra due persone chiede quale, e l'utente risponde`() {
+        val app = Chiacchiera(mutableMapOf("Anna Verdi" to "ciao", "Anna Bianchi" to "ciao"))
+        val t = TelefonoConLeApp(app, battute = listOf(fa(CHIEDI, "domanda" to "Quale Anna?", "scelte" to "Anna Verdi|Anna Bianchi"), tocca("Anna Bianchi"), compila("Messaggio" to "arrivo", poi = "Invia"), finisce("", "arrivo")))
+        t.chiede("scrivi ad Anna su Chiacchiera: arrivo", "app" to "Chiacchiera")
+        assertTrue(app.mandati.isEmpty())
+        // La domanda si legge in Filo, e i tocchi dell'utente là non fermano il compito.
+        assertEquals(1, t.tornati.size)
+        assertTrue(t.filo.cose.any { it is CosaNelFilo.Risposta && it.testo == "Quale Anna?" })
+        t.telefono.succede(Interruzione.TOCCO)
+        t.toccaSotto("Anna Bianchi")
+        assertEquals(listOf("Anna Bianchi: arrivo"), app.mandati)
+    }
+
+    @Test
+    fun `10 alla password si ferma, e riprende da li`() {
+        val app = Biblioteca()
+        val t = TelefonoConLeApp(app, battute = listOf(fa(TOCCA_A_LUI, "cosa" to "Biblioteca vuole la password: scrivila tu"), { letto -> assertTrue("Il nome della rosa" in letto); finisce("Il nome della rosa va reso il 14 gennaio")(letto) }))
+        t.chiede("quando scadono i prestiti su Biblioteca?", "app" to "Biblioteca")
+        assertEquals("Biblioteca vuole la password: scrivila tu", t.sotto!!.testo)
+        assertNull(app.scritta)
+        app.entrato = true
+        t.ridisegna()
+        t.toccaSotto("Continua")
+        assertTrue(t.fine.testo, t.fine.testo.startsWith("Il nome della rosa va reso il 14 gennaio"))
+    }
+
+    // ---- Attorno a un compito
+
+    @Test
+    fun `spento lo dice, e acceso parte da se`() {
+        val app = Contaminuti()
+        val t = TelefonoConLeApp(app, battute = listOf(compila("Minuti" to "5", poi = "Avvia"), finisce("", "Mancano 5 minuti")))
+        t.accese.value = false
+        val no = t.chiede("5 minuti su Contaminuti", "app" to "Contaminuti") as EsitoAzione.NonRiuscita
+        assertEquals("Per farlo dovrei usare Contaminuti al posto tuo, ed è spento", no.frase)
+        assertEquals(listOf("Accendi", "Apri Contaminuti"), no.seguiti.map { it.testo })
+        assertTrue(t.telefono.fatti.isEmpty() && t.modello.richieste.isEmpty())
+        t.tocca("Accendi", CosaNelFilo.Azione("", seguiti = no.seguiti))
+        assertEquals(1, t.pagineAperte)
+        t.accese.value = true
+        t.avanti()
+        assertEquals("5", app.parte)
+    }
+
+    @Test
+    fun `un tocco sullo schermo ferma subito, e Continua riparte da com'e adesso`() {
+        val app = Chiacchiera()
+        lateinit var t: TelefonoConLeApp
+        t = TelefonoConLeApp(
+            app,
+            battute = listOf(
+                tocca("Anna Verdi"),
+                // L'utente mette il dito sullo schermo mentre il modello sta decidendo.
+                { letto -> t.telefono.succede(Interruzione.TOCCO); compila("Messaggio" to "faccio tardi", poi = "Invia")(letto) },
+                compila("Messaggio" to "faccio tardi", poi = "Invia"), finisce("", "faccio tardi"),
+            ),
+        )
+        t.chiede("scrivi ad Anna Verdi su Chiacchiera: faccio tardi", "app" to "Chiacchiera")
+        assertTrue(app.mandati.isEmpty() && app.bozza.isEmpty())
+        assertEquals(listOf("Continua", "Basta così"), t.sotto!!.risposte.map { it.testo })
+        t.toccaSotto("Continua")
+        assertEquals(listOf("Anna Verdi: faccio tardi"), app.mandati)
+    }
+
+    @Test
+    fun `rifallo ricorda la strada, richiede i si, e tolto dal filo si dimentica`() {
+        val app = Contaminuti()
+        val passi = listOf(compila("Minuti" to "25", poi = "Avvia"), finisce("", "Mancano 25 minuti"))
+        val t = TelefonoConLeApp(app, battute = passi + passi)
+        t.chiede("25 minuti su Contaminuti", "app" to "Contaminuti")
+        app.parte = null
+        val proposta = DaRifare(t.servizi) { t.compiti }.mosse(Bozza.Contenuto("contamin")).single()
+        assertEquals("Rifai: 25 minuti su Contaminuti", proposta.riga.testo)
+        t.chiede("rifallo", fare = "rifai")
+        assertEquals("25", app.parte)
+        assertEquals(2, t.conferme.size)
+        val richiesta = t.modello.richieste[2].messaggi.single().toString()
+        assertTrue(richiesta, "L'altra volta ci sei riuscito così: scrivi in «Minuti»; tocca «Avvia»" in richiesta)
+        kotlinx.coroutines.runBlocking { t.filo.togli(t.filo.eventi.last { it.cosa is CosaNelFilo.Azione }.id) }
+        t.avanti()
+        assertTrue(t.compiti.ricordati.tutti().isEmpty())
+        assertEquals(EsitoAzione.NonRiuscita("Non ho ancora fatto niente da rifare"), t.chiede("rifallo", fare = "rifai"))
+    }
+
+    @Test
+    fun `chiuso da Android dice cosa non sa, e non ricomincia da solo`() {
+        val app = Contaminuti()
+        // Nessuno risponde al sì, e intanto Android chiude Filo.
+        val t = TelefonoConLeApp(app, battute = listOf(compila("Minuti" to "25", poi = "Avvia")), risponde = { null })
+        t.chiede("25 minuti su Contaminuti", "app" to "Contaminuti")
+        val scritto = t.servizi.impostazioni.leggi(UsaLeApp.IN_CORSO)
+        val dopo = TelefonoConLeApp(app, battute = emptyList())
+        dopo.servizi.impostazioni.scrivi(UsaLeApp.IN_CORSO, scritto)
+        kotlinx.coroutines.runBlocking { dopo.compiti.raccontaLUltimo() }
+        assertEquals("Filo si è chiuso mentre usavo Contaminuti. Stavo toccando «Avvia», e non so se è partito: controlla lì", dopo.fine.testo)
+        assertEquals(listOf("Apri"), dopo.fine.seguiti.map { it.testo })
+        assertNull(app.parte)
+    }
+
+    @Test
+    fun `dopo tre tentativi uguali si ferma e lascia il posto`() {
+        val app = Bacheca("Benvenuto").apply { tasti = listOf("Altro") }
+        val t = TelefonoConLeApp(app, battute = List(9) { tocca("Altro") })
+        t.chiede("cosa c'è di nuovo su Bacheca?", "app" to "Bacheca")
+        assertEquals(3, app.toccati.size)
+        assertEquals("Ci ho provato 3 volte e non cambia niente. Guarda tu, poi tocca «Continua»", t.sotto!!.testo)
+    }
+
+    @Test
+    fun `cosa ho mandato dice tutto cio che e uscito`() {
+        val app = Treni()
+        val t = TelefonoConLeApp(app, battute = listOf(compila("Arrivo" to "Bologna", poi = "Cerca"), finisce("Fatto")))
+        t.chiede("treni per Bologna su Treni Facili", "app" to "Treni Facili")
+        val (evento, _) = t.compiti.mandati.finiti().single()
+        val invii = t.compiti.mandati.leggi(evento)!!
+        assertEquals(2, invii.size)
+        assertTrue("treni per Bologna" in invii[0].testo && "Dove vuoi andare?" in invii[0].testo)
+        assertTrue("IC 588 parte 8:15" in invii[1].testo && "Dove vuoi andare?" !in invii[1].testo)
+    }
+}
