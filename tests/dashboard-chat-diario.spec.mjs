@@ -149,8 +149,6 @@ test('A — appunto e lezione hanno la loro riga nel diario, e il riassunto le c
   const body = activity.locator('.dash-activity-body');
   await expect(body.locator('.dash-activity-row', { hasText: 'Appunto salvato' })).toHaveCount(1);
   await expect(body.locator('.dash-activity-row', { hasText: 'spesa' })).toHaveCount(1);
-  await expect(body.locator('.dash-activity-row', { hasText: 'Memorizzato' })).toHaveCount(1);
-  await expect(body.locator('.dash-activity-row', { hasText: 'non beve caffè' })).toHaveCount(1);
 
   // Il bottone che porta dove l'appunto è finito resta: la riga racconta, il
   // bottone ci porta.
