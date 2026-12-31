@@ -216,7 +216,7 @@
       st.ultimi = null;
     }
     const ultimi = new Set();
-    let noti = !!forme;
+    let noti = !!forme && !r.ignoto;
     for (const f of forme || []) {
       for (const c of st.cands) {
         det = peggiore(det, P.classifyOneDet(f, conLetti(c)));
