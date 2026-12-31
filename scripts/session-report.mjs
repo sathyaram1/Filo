@@ -1162,7 +1162,7 @@ export function consegnaRapporto(comando) {
   return '';
 }
 
-const CONFERMA = { rilascio: /OK: biglietto rilasciato/, chiusura: /OK: risposta registrata/ };
+const CONFERMA = { rilascio: /OK: biglietto rilasciato/, veglia: /^(?:Worker|Compito) .*: biglietto rilasciato/m, chiusura: /OK: risposta registrata/ };
 // Le righe con cui il canale dice che non ha consegnato, e un codice d'uscita diverso da zero stampato da chi chiama.
 const NON_CONSEGNATO = /rilascio non riuscito|NON è arrivato su origin|Non ho rilasciato niente|non ho mandato niente|risposta non arrivata|RIFIUTATO|NESSUN BIGLIETTO|Argomento non capito|Opzione non capita|^Uso:|\bexit(?:\s+code)?\s*[=:]?\s*[1-9]\d*\b/im;
 
