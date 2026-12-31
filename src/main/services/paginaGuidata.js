@@ -614,7 +614,8 @@ function paginaGuidata() {
   };
 }
 
-const MONDO = 1534;
+// Lo stesso mondo di motorePagina.js: la bozza scritta qui deve vederla il suo registro.
+const MONDO = 1575;
 const CODICE = `(${paginaGuidata.toString()})();`;
 
 module.exports = { MONDO, CODICE };
