@@ -65,6 +65,7 @@ internal fun PaginaVietata() = Column(Modifier.fillMaxSize().padding(8.dp)) {
 internal fun PaginaSpenta(aiuto: String?, vai: () -> Unit) = Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         RigaDiTesto("Vedrà testi e pulsanti dell'app davanti, solo mentre fa una cosa che gli hai chiesto.", intera = true, alTocco = null)
+        RigaDiTesto("Quei testi vanno ad Anthropic, che decide il passo dopo. Mentre Filo lavora il telefono è occupato.", intera = true, alTocco = null)
         RigaDiTesto("Mai banche, password, codici, carte, impostazioni di sicurezza.", intera = true, alTocco = null)
         RigaDiTesto("Ti chiede prima di cambiare, inviare o pagare. Lo fermi toccando lo schermo.", intera = true, alTocco = null)
         RigaDiTesto(
