@@ -3,6 +3,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { batti, tastieraAllaPagina } from './helpers/barraIndirizzo.mjs';
+import { impostazioni } from './helpers/cassaforte.mjs';
 import { home, modelloFinto, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
 
 test.use({ riservaNuovaScheda: true });
