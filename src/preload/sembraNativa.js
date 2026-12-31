@@ -169,7 +169,6 @@ const ALTROVE = `var altrove = (function () {
           if (typeof p === 'function') casa = p;
         }
         if (!casa || p) return undefined;
-        inCorso = true;
         return R(casa.toString, f, []);
       } catch (e) { return undefined; } finally { inCorso = false; }
     };
