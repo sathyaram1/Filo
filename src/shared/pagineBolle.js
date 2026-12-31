@@ -211,6 +211,6 @@
     TIPI_ESCLUSI, LETTURE,
     MAX_AZIONI_LETTE, MAX_TESTO_LETTO, SEGNO_TAGLIO,
     idValido, controllaPagina, titoloDi, statoDelTurno, contestoDelTurno, perIlDisco, controllaChiedi, perIlModello,
-    testoDallaPagina, nataNellaPagina, eGesto, gesti,
+    testoDallaPagina, nataNellaPagina, eGesto, gesti, conDoctype, misura, cresciutaFuori,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
