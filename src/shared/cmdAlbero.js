@@ -88,7 +88,8 @@
     });
     return r;
   }
-  const fraApiciColJolly = (v) => (/^[\w./:=@%+,*?[\]-]*$/.test(v) ? v : fraApici(v));
+  const COL_JOLLY = /^[\w./:=@%+,*?[\]-]*$/;
+  const divisa = (v) => v.split(/[ \t\n]+/).map((x) => (COL_JOLLY.test(x) ? x : fraApici(x))).join(' ');
 
   // Una sostituzione che stampa solo ciò che si legge nella riga, non testo preso da un file.
   function valoreNoto(lista) {
