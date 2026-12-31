@@ -490,7 +490,7 @@ function contaProgramma(rec, evento) {
 // Un fallimento si dice con la strada per rimediare (#1287): «Riprova» rifà lo stesso indirizzo nella stessa voce.
 function avvisaNonRiuscito(rec) {
   const riprova = /^https?:/i.test(String(rec.url || '')) ? [{ label: 'Riprova', riprovaDownloadId: rec.id }] : [];
-  shellToast(`Scaricamento non riuscito: ${shortName(rec.filename)}`, {
+  shellToast(`Scaricamento non riuscito: ${shortName(rec.filename)}${rec.nota ? `. ${rec.nota}` : ''}`, {
     ...chiaveAvviso(rec), ...cartaDi(rec), durationSec: 8, tipo: 'download_failed', indirizzo: rec.url, ...(riprova.length ? { actions: riprova } : {}),
   }, scopeOf(rec));
 }
