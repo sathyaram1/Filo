@@ -227,17 +227,17 @@
   const PS_FOREACH = new Set(['foreach-object', 'foreach', '%']);
 
   // Uno scriptblock è il buco della pipeline: `gci | % { Remove-Item $_ }` è una cancellazione
-  // travestita. Non si interpreta il contenuto: si pretende INERTE, nessun token che invochi.
+  // travestita. Si pretende un'espressione, valori uniti da operatori: ogni altra parola in testa è un comando (`7z x`,
+  // #2401). Le stringhe arrivano già come `0`; si converte solo in tipi che non aprono niente.
+  const VALORE = String.raw`(?:\[(?:int|long|double|decimal|string|datetime|version|bool|char)\]\s*)?-?(?:\d+(?:\.\d+)?(?:[kmgtp]b)?|\$[A-Za-z_]\w*(?::\w+)?)(?:\.[A-Za-z_]\w*|\[-?\d+\])*`;
+  const OPERATORE = String.raw`(?:-[A-Za-z]+(?![\w-])|[+*/%,]|-(?=\s))`;
+  const TERMINE = String.raw`(?:(?:!|-not(?![\w-]))\s*)*${VALORE}(?![\w$[\]\\/.:-])`;
+  const ESPRESSIONE_RE = new RegExp(String.raw`^\s*(?:${TERMINE}(?:\s*${OPERATORE}\s*${TERMINE})*\s*)?$`, 'i');
   function scriptBlockIsInert(inner) {
-    const s = String(inner);
-    if (/[=(){}`;&|<>@]|::/.test(s)) return false;
-    for (const t of s.trim().split(/\s+/).filter(Boolean)) {
-      if (/^[A-Za-z_]/.test(t)) return false;              // parola nuda = comando
-      if (/^\.{1,2}$/.test(t)) return false;               // dot-sourcing
-      if (/[\\/]/.test(t) && !/^-/.test(t)) return false;  // percorso di un eseguibile
-    }
-    return true;
+    return ESPRESSIONE_RE.test(String(inner));
   }
+  // Il nome del programma è la parola intera, virgolette comprese: `ls' \..\evil'` lancia `evil`, non `ls` (#2401).
+  const nomeConSpazi = (cmd) => /\s/.test((/^(?:"[^"]*"|'[^']*'|[^\s"'])+/.exec(String(cmd).trim()) || [''])[0]);
 
   // Senza contesto: cartella di lavoro e home coincidono, un relativo si dà per interno.
   const SENZA_CONTESTO = { cwd: '/~', home: '/~', win: false, maiuscole: false };
