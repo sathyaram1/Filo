@@ -5,6 +5,7 @@
 
 const nomiUscite = require('./nomiUscite');
 const { nomeDellaScheda } = require('./nomeDellaScheda');
+const { nuovoVolume } = require('./audioElenco');
 
 // Una scheda ferma da poco è «in pausa»; una che ha suonato stamattina no.
 const IN_PAUSA_MS = 30 * 60 * 1000;
