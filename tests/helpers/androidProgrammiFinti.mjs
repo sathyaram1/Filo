@@ -97,4 +97,5 @@ if (programma === 'jar') {
   scrivi(join(process.cwd(), ...(versione ? [`gradle-${versione}`, 'lib', `gradle-gradle-cli-main-${versione}.jar`] : ['cmdline-tools', 'lib', 'sdkmanager-classpath.jar'])), '');
 }
 if (programma === 'curl') curl();
-if (programma === 'adb') { segna(`adb ${args.join(' ')}`); esce(0, `List of devices attached\n${scena.telefoni}\n`); }
+if (programma === 'adb') { segna(`adb ${args.join(' ')}`); esce(0, args[1]?.startsWith('dumpsys connectivity') ? 'Active default network: none\n' : ''); }
+if (false) { esce(0, `List of devices attached\n${scena.telefoni}\n`); }
