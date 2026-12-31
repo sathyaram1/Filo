@@ -490,7 +490,7 @@ test('#2406 una scheda di Filo che suona è una riga col suo nome, e il suo curs
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().flatMap((w) => (w._filoTabs ? w._filoTabs.tabs.filter((t) => t.id === w._filoTabs.activeId).map((t) => t.title) : [])))).toEqual(['Lofi radio']);
 
   // Chiusa nel frattempo, lo dice, e la riga se ne va.
-  await vaiA(app);
+  await allaHome(app);
   await expect(r).toBeVisible();
   await r.locator('.dash-bt-piu').click();
   await expect(m.voce('Vai alla scheda').first()).toBeVisible();
