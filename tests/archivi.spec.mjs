@@ -27,6 +27,10 @@ async function apri(app, file) {
 const indirizzi = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs)
   .flatMap((w) => w._filoTabs.tabs.map((t) => t.view.webContents.getURL())));
 
+// Le copie dei file aperti da un archivio: stanno fuori dalla cartella dei dati (archivi/registro.js, cartellaCopie).
+const COPIE = join(process.platform === 'linux' ? process.env.XDG_CACHE_HOME || join(homedir(), '.cache') : tmpdir(), 'filo-archivi');
+const copieDi = (nome) => (existsSync(COPIE) ? readdirSync(COPIE) : []).map((d) => join(COPIE, d, nome)).filter((p) => existsSync(p));
+
 const PRATICA = {
   'pratica/ALL_03_def_v2.pdf': pdf([['Relazione geologica del 14 marzo 2026, terreno argilloso']]),
   'pratica/lettera.txt': 'Gentile cliente, le mando la pratica.',
