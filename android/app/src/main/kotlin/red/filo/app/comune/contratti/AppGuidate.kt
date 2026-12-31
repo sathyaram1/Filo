@@ -68,7 +68,7 @@ interface AppInMano {
     suspend fun indietro(): RispostaDelGesto
     suspend fun apri(pacchetto: String): RispostaDelGesto
 
-    /** Un'immagine di quell'elemento, o della schermata, con le zone delicate già coperte. Il file lo cancella chi lo riceve. */
+    /** Un'immagine di quell'elemento, o della schermata, con le zone delicate già coperte. */
     suspend fun fotografa(elemento: ElementoLetto? = null): RispostaDelGesto
 
     /** Il passo di adesso, nella striscia. */
