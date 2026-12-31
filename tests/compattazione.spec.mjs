@@ -265,7 +265,7 @@ test('una memoria del riassunto che il guardiano non ha potuto guardare aspetta 
   await q.screenshot({ path: 'tests/.shots/compattazione-quaderno.png' });
   const tieni = gruppo.locator('.qd-riga').filter({ hasText: 'Le piace cucinare.' });
   await tieni.hover();
-  await tieni.getByRole('button', { name: 'Tienila in memoria' }).click();
+  await tieni.getByRole('button', { name: 'Salva', exact: true }).click();
   await expect.poll(async () => (await righeInMemoria(app)).map((l) => l.testo), { timeout: 10000 })
     .toContain('Le piace cucinare.');
   // Tenuta, la riga porta con sé il punto del filo da cui è nata, come la proposta.
@@ -321,7 +321,7 @@ test('una memoria tolta dal quaderno non torna dalla compattazione, e tenuta da 
   const proposta = q.locator('[data-gruppo="proposte"] .qd-riga').filter({ hasText: 'Miso e Pepe' });
   await expect(proposta).toBeVisible({ timeout: 10000 });
   await proposta.hover();
-  await proposta.getByRole('button', { name: 'Tienila in memoria' }).click();
+  await proposta.getByRole('button', { name: 'Salva', exact: true }).click();
   await expect(q.getByText('Non l\'ho scritta: somiglia a una riga che avevi tolto.')).toBeVisible({ timeout: 10000 });
   expect(JSON.stringify(await righeInMemoria(app))).not.toContain('Miso');
 });
@@ -392,7 +392,7 @@ test('una proposta sola lo dice al singolare; una riga tolta non torna, e dopo i
   const gatti = q.locator('[data-gruppo="proposte"] .qd-riga').filter({ hasText: 'Ha due gatti' });
   await expect(gatti).toHaveCount(1, { timeout: 10000 });
   await gatti.hover();
-  await gatti.getByRole('button', { name: 'Tienila in memoria' }).click();
+  await gatti.getByRole('button', { name: 'Salva', exact: true }).click();
   await expect(q.locator('#esito')).toHaveText('Non l\'ho scritta: somiglia a una riga che avevi tolto.', { timeout: 10000 });
   expect(JSON.stringify(await righeInMemoria(app))).not.toContain('gatti');
 
@@ -419,7 +419,7 @@ test('una proposta sola lo dice al singolare; una riga tolta non torna, e dopo i
   const troppo = q.locator('[data-gruppo="proposte"] .qd-riga').filter({ hasText: 'piatti della tradizione' });
   await expect(troppo).toHaveCount(1, { timeout: 10000 });
   await troppo.hover();
-  await troppo.getByRole('button', { name: 'Tienila in memoria' }).click();
+  await troppo.getByRole('button', { name: 'Salva', exact: true }).click();
   await expect(q.locator('#esito')).toHaveText(/^Non l'ho scritta: la lezione è lunga \d[\d.]* caratteri e il massimo è 800\.$/, { timeout: 10000 });
   expect(JSON.stringify(await righeInMemoria(app))).not.toContain('piatti della tradizione');
 });
