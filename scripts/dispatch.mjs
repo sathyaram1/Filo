@@ -359,8 +359,7 @@ if (isMainModule) {
             // strumenti del ramo di lavoro, cioè esattamente il guasto che
             // questa copia viene a togliere — e quel guasto non si vede: costa
             // un'ora di lavoro e la si scopre alla consegna rifiutata.
-            console.error(`[dispatch] GUASTO (transient): strumenti non fissati (${pin.why})`);
-            process.exit(3);
+            guasto(`strumenti non fissati (${pin.why})`);
           }
           const tools = pin.dir;
           const dirRuoli = resolve(tools, 'routines', 'roles');
