@@ -157,7 +157,7 @@
         const barre = inTesta || separata;
         if (!barre && !riga.includes('\t')) return;
         if (!nominaColonna(riga)) return;
-        let intere = senzaBarraInTesta(celleDi(riga, barre), riga, { apre: true });
+        let intere = senzaBarraInTesta(celleDi(riga, barre, inizio), riga, { apre: true });
         let apre = inTesta;
         if (separata && !inTesta) {
           // «Ecco: | Utente | Password |»: la separazione ha la barra in testa e una colonna in meno.
