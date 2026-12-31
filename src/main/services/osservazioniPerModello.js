@@ -844,6 +844,10 @@ function documentReadsForPrompt(actions) {
       meta.push(`${out.caratteriTolti} ${out.caratteriTolti === 1 ? 'carattere guasto (un byte nullo o di controllo) è stato tolto' : 'caratteri guasti (byte nulli o di controllo) sono stati tolti'} `
         + 'dal testo qui sotto senza lasciare segno: se una parola sembra mozzata può mancarle una lettera');
     }
+    if (out.parziale) {
+      meta.push('una parte del documento, aperta, è troppo grande e Filo non l\'ha letta: nel testo qui sotto non c\'è, '
+        + 'nemmeno nei pezzi che seguono. Se il dato non lo trovi, dillo all\'utente');
+    }
     if (out.separatori) meta.push('i campi del file erano divisi dai separatori di una volta, qui resi come tabulazioni');
     if (out.codificaIndovinata) {
       meta.push(`il file non dichiara la sua codifica: è letto ${out.codifica === 'due-byte' ? 'a due byte per carattere' : 'con la tabella di Windows'}, `
