@@ -500,7 +500,7 @@ class ScriviNellaFila {
     if (!dove) return;
     this._apriMenu([
       { type: 'griglia' },
-      { label: 'Apri', verbo: 'open', action: 'scrivi:apri' },
+      { label: 'Apri', verbo: 'openTab', action: 'scrivi:apri' },
       ...(dove.url ? [{ label: 'Copia l\'indirizzo', verbo: 'copy', action: 'scrivi:copia' }] : []),
     ], d, wc, (cosa) => {
       if (cosa === 'apri') this._invio(testo, d.daFuori === true, dove);
