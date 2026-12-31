@@ -416,7 +416,7 @@
       dentroLeVirgolette(t);
     });
     if (PER_LA_CODA.test(s) && c.cwd && c.cwd.segs) percorsi.add(P.assolutoDi(c.cwd, c));
-    return { rete, sospetto: INTERPRETI.test(s) || sincrona, primo: parole[0] || '', percorsi: [...percorsi], nomi: [...nomi], appunti: APPUNTI_LETTI.test(s) };
+    return { rete, sospetto: INTERPRETI.test(s) || sincrona, primo: parole[0] || '', percorsi: [...percorsi], arrivi: [...arrivi], nomi: [...nomi], appunti: APPUNTI_LETTI.test(s) };
   }
 
   global.SN_COMANDI_LOCALI = { comandoLocale, azioneLocale, riempito, nominati, comandoDi };
