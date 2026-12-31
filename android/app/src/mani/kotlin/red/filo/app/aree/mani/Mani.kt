@@ -32,7 +32,7 @@ internal const val SCHERMATA_MANI = "mani"
 internal const val SCHERMATA_PASSI = "mani_passi"
 internal const val SCHERMATA_VISTO = "mani_visto"
 
-internal const val INTERRUTTORE = "Filo può usare le altre app"
+internal const val INTERRUTTORE = "Usa le altre app al posto mio"
 
 /** Una schermata letta con «Cosa vede qui Filo», o perché non si è letta. Sta solo in memoria. */
 internal data class Visto(val app: String, val schermo: Schermo?, val perche: String?)
