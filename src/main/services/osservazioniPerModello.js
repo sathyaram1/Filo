@@ -1484,6 +1484,10 @@ function toolResultText({ action, res, rendered }, giro = null) {
   if (res && res.senzaModulo) return res.error;
   const nome = chiamataPerModello(type);
   if (res && res.output && res.output.blocked === 'guardiano') return fermatoDalGuardiano(nome, res.output);
+  if (res && res.output && res.output.inEsame) {
+    return `Azione ${nome} ricevuta: un controllo automatico la guarda in sottofondo, e una riga sotto la tua risposta dirà `
+      + 'all\'utente com\'è finita. Non dirgli che è già salvata, non ripetergliene il testo e non richiamarla: rispondi al resto.';
+  }
   if (res && res.ripetuta) {
     return `Azione ${nome} NON ripetuta: la stessa proposta aspetta già l'OK dell'utente, col suo pulsante in chat. Non `
       + 'riproporla: se non hai altro da fare, chiudi senza scrivere altro.';
