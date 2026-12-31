@@ -7,8 +7,8 @@ interface PagineGuidate {
     /** Quella che l'utente ha davanti, o aveva prima di aprire il filo. In incognito non c'è: lì niente resta scritto. */
     fun davanti(): PaginaGuidata?
 
-    /** Ne apre una e la mostra. */
-    fun apri(indirizzo: String): PaginaGuidata
+    /** Ne apre una e la mostra. Nullo se non è un indirizzo del web. */
+    fun apri(indirizzo: String): PaginaGuidata?
 
     /** Riaperta se intanto si era richiusa. Nullo se l'utente l'ha tolta. */
     suspend fun ritrova(chiave: String): PaginaGuidata?
