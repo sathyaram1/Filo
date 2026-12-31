@@ -76,12 +76,32 @@ function costruisci({ lettura = {}, schede = [], propri, vicini = [], arrivi = n
   return { uscite: dispositivi(lettura.uscite, vicini), ingressi: dispositivi(lettura.ingressi, vicini), programmi: righe };
 }
 
-// «Le cuffie», «il monitor»: il tipo, quando nessun nome lo dice.
+// Il volume e il muto che lascia una richiesta su un suono solo; `undefined`: non si tocca.
+function nuovoVolume({ volume, muto }, q) {
+  const livello = q.livello ?? (q.passo && volume != null ? Math.max(0, Math.min(100, volume + q.passo)) : undefined);
+  const alza = q.livello != null || q.passo > 0;
+  return { livello, muto: q.muto ?? (muto && alza && livello > 0 ? false : undefined) };
+}
+
+// «Le cuffie», «il monitor»: il tipo, quando nessun nome lo dice. Vale per uscite e microfoni.
 const TIPI = [
-  [/^(cuffi[ae]|cuffiette|auricolar[ei]|headphones?)$/, ['cuffie', 'inEar']],
+  [/^(cuffi[ae]|cuffiette|auricolar[ei]|headphones?|headset)$/, ['cuffie', 'inEar']],
   [/^(cass[ae]|altoparlant[ei]|speakers?|computer|pc|portatile)$/, ['casse', 'cassaPiccola', 'cassaGrande', 'hifi']],
   [/^(monitor|schermo|tv|televisore|televisione|hdmi)$/, ['schermo']],
 ];
+const tipiDi = (parole) => parole.flatMap((w) => (TIPI.find(([re]) => re.test(w)) || [null, []])[1]);
+
+// Come è collegato, non che cos'è: restringe l'elenco, e il resto della frase sceglie lì dentro.
+const SENZA_FILI = /^(bluetooth|vivavoce)$/;
+function fraISenzaFili(parole, elenco, vale) {
+  const detta = parole.find((w) => SENZA_FILI.test(w));
+  if (!detta) return null;
+  const lista = elenco.filter((x) => vale(x, detta) || piega(x.completo).split(' ').includes(detta));
+  const resto = parole.filter((w) => !SENZA_FILI.test(w) && !MICROFONO.test(w));
+  if (!resto.some((w) => !CONTORNO.has(w))) return scelta(lista);
+  const tipi = tipiDi(resto);
+  return cercaFra(resto.join(' '), lista, (x) => tipi.includes(x.icona));
+}
 
 const scelta = (r) => (r.length === 1 ? { d: r[0] } : r.length ? { candidati: r.map(alModello) } : {});
 
