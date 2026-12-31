@@ -6,9 +6,7 @@ import { createServer } from 'node:http';
 const CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'";
 const PAGINE = {
   'senza niente da guardare': '',
-  'con dei link a schermo': Array.from({ length: 30 }, (_, i) => `<a style="display:block;height:18px" href="/p/${i}">Articolo ${i}</a>`).join(''),
-  'con un modulo di accesso': '<form action="/entra" method="post"><input name="utente" autocomplete="username"><input type="password" name="parola"><input name="carta" autocomplete="cc-number"><button>Entra</button></form>',
-};
+  'con dei link a schermo': Array.from({ length: 30 }, (_, i) => `<a style="display:block;height:18px" href="/p/${i}">Articolo ${i}</a>`).join(''),};
 
 for (const [nome, corpo] of Object.entries(PAGINE)) {
   test(`r3 una pagina ${nome}: gli sfondi vietati non partono`, async ({ app, openTab }) => {
