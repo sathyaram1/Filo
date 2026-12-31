@@ -59,7 +59,7 @@ android.sourceSets.named("main") {
 }
 if (perIlPlayStore) {
     // Le prove di un'area che qui non c'è non si possono compilare.
-    tasks.withType<KotlinCompile>().configureEach { listOf("mani", "aggiornamenti", "file").forEach { exclude("red/filo/app/aree/$it/**") } }
+    tasks.withType<KotlinCompile>().configureEach { listOf("mani", "usaleapp", "aggiornamenti", "file").forEach { exclude("red/filo/app/aree/$it/**") } }
 } else {
     androidComponents.onVariants { v -> listOf("mani", "soloFile").forEach { v.sources.manifests.addStaticManifestFile("src/$it/AndroidManifest.xml") } }
 }
