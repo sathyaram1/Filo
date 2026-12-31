@@ -11,12 +11,13 @@ const RIQUADRO_FERMATO = 'filo:adblock-riquadro-fermato';
 const area = (r) => (r.width > 0 && r.height > 0 ? r.width * r.height : 0);
 
 // Un riquadro che mostra solo l'annuncio fermato è un rettangolo bianco. Senza testo né immagini visibili lo è.
-function vuoto(doc) {
+// `via(n)`: le parti che si stanno per nascondere, già da non contare.
+function vuoto(doc, via) {
   const b = doc && doc.body;
   if (!b || (b.innerText || '').trim()) return false;
   let media = [];
   try { media = b.querySelectorAll(MEDIA); } catch (_) {}
-  for (const n of media) if (area(n.getBoundingClientRect())) return false;
+  for (const n of media) if (!via(n) && area(n.getBoundingClientRect())) return false;
   return true;
 }
 
