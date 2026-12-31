@@ -38,7 +38,10 @@ async function handleFiloChat(richiesta) {
   // dell'intervista, che non chiama il modello) non si conta.
   const conto = contaSe('turnoChat', ACTIONS.FILO_CHAT) || TURNO_MUTO;
   const wc = richiesta && richiesta.sender && richiesta.sender.wc;
-  const volo = { accoglienza: false, turno: registraTurno(reqId, wc), conto, esito: '' };
+  const volo = { accoglienza: false, turno: registraTurno(reqId, wc), conto, esito: '', rispostaTs: '' };
+  // I ricordi in esame (#4500): le chiamate da non rimandare al modello, e quando la risposta è in archivio, con la sua ora.
+  let risolvi = null;
+  volo.ricordi = { chiamate: new Set(), finito: new Promise((ok) => { risolvi = ok; }) };
   // #782 — il compito che agisce nelle altre applicazioni: un messaggio dell'utente ne apre uno nuovo, un seguito lo continua.
   volo.fuori = LavoroFuori.turno(LavoroFuori.chiaveDi({ chatId: richiesta && richiesta.chatId, sender: richiesta && richiesta.sender }), {
     nuovo: !(richiesta && richiesta.internal),
