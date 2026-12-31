@@ -190,5 +190,5 @@ function sorveglia(subito = false) {
 
 module.exports = {
   lettore, apreUscite, leggePagina, fatto, elenco, regola, porta, riportaOrfane,
-  _perProve: { usaFinestre(fn) { finestre = fn; }, usaRilettura(fn) { rileggi = fn; } },
+  _perProve: { usaFinestre(fn) { finestre = fn; }, usaRilettura(fn) { rileggi = fn; riletto = 0; clearTimeout(guardia); guardia = null; } },
 };
