@@ -40,5 +40,20 @@
     perDocumento.get(d)(f);
   }
 
+  // Per chi non può aspettare il fotogramma (una scheda dietro non ne ha) o cambia la pagina, che da dentro un osservatore
+  // le darebbe un errore: lo stile si fa calcolare dal mondo della pagina, dove la sua CSP vale. Solo questo documento.
+  const CALCOLA = 'void document.documentElement.getBoundingClientRect()';
+  let nellaPagina = null;
+  aStileFatto.mondoDellaPagina = (esegui) => { nellaPagina = esegui; };
+  aStileFatto.subito = (f) => {
+    let fatto = false;
+    const una = () => { if (!fatto) { fatto = true; f(); } };
+    const alFotogramma = () => { if (!fatto) aStileFatto(window, una); };
+    if (!nellaPagina) { alFotogramma(); return; }
+    nellaPagina(CALCOLA).then(una, alFotogramma);
+    // Un riquadro senza script non risponde mai.
+    setTimeout(alFotogramma, 300);
+  };
+
   global.SN_A_STILE_FATTO = aStileFatto;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
