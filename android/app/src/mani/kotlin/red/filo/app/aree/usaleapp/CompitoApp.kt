@@ -366,7 +366,7 @@ internal class CompitoApp(
         val bene = come.perche == null && riuscito && (andata.pesanti.isEmpty() || visto != null)
         val testo = if (!richiesta.annulla) andata.inFine(visto, come.risposta, come.perche) else if (bene && visto != null) "Annullato. L'app mostra ${fra(visto!!)}." else "Non so se è annullato: controlla lì. " + andata.inFine(visto, come.risposta, come.perche)
         fine = Fine(testo, bene, annullare.takeIf { andata.pesanti.isNotEmpty() && !richiesta.annulla })
-        servizi.filo.aggiorna(evento, CosaNelFilo.Gruppo(titolo("Filo ha lavorato"), passi.size, passi.toList()))
+        servizi.filo.aggiorna(evento, gruppo("Filo ha lavorato"))
         sotto.value = null
     }
 
