@@ -16,7 +16,7 @@
     posix: /[$`;&(){}!#\\]/,
     cmd: /[%^&()!]/,
     // PowerShell prende le virgolette tipografiche per virgolette e le lineette lunghe per il trattino di un parametro.
-    powershell: /[$`;&(){}#@,\u2018-\u201e\u2013-\u2015]/,
+    powershell: /[$`;&(){}#@\u2018-\u201e\u2013-\u2015]/,
   };
   const FRA_DOPPIE = { posix: /[$`]|\\(?=")/, cmd: /[%!]/, powershell: /[$`\u201c-\u201e]/ };
   // eslint-disable-next-line no-control-regex
