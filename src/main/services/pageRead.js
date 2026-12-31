@@ -911,8 +911,15 @@ function moduloDiRicerca(html, home) {
   const base = analizzaUrl(home).u;
   if (!base) return null;
   const radice = (h) => h.toLowerCase().replace(/^www\./, '').split('.').slice(-2).join('.');
-  for (const m of String(html || '').slice(0, 2000000).matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
-    const attr = m[1];
+  const testo = String(html || '').slice(0, 2000000);
+  const chiusura = /<\/form>/gi;
+  let finito = 0;
+  for (const { attr, fine } of tag(testo, 'form')) {
+    if (fine <= finito) continue;
+    chiusura.lastIndex = fine;
+    const chiuso = chiusura.exec(testo);
+    if (!chiuso) break;
+    finito = chiuso.index;
     const metodo = (/\bmethod\s*=\s*["']?([a-z]+)/i.exec(attr) || [])[1] || 'get';
     if (metodo.toLowerCase() !== 'get') continue;
     const azione = (/\baction\s*=\s*["']([^"']*)["']/i.exec(attr) || /\baction\s*=\s*([^\s>]+)/i.exec(attr) || [])[1] || base.href;
