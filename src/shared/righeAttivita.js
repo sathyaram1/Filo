@@ -890,7 +890,7 @@
     return testo ? { ...r, title: testo } : r;
   }
   // Un indirizzo fermato dal guardiano (#4500): sito e perché in una riga, l'indirizzo intero sotto il puntatore.
-  const FERMATO = { LEGGI_PAGINA: 'Non ho letto una pagina di ', NAVIGA: 'Non ho aperto una pagina di ' };
+  const TENUTO_DA_PARTE = ['SALVA_PER_DOPO', 'BARRA_SITI'];
   function rigaIndirizzoFermato(a, type) {
     const url = pulito(a._output.url);
     let sito = '';
