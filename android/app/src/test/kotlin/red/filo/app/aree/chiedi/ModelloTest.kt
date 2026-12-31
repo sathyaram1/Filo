@@ -17,6 +17,7 @@ import red.filo.app.aree.chiedi.ServerFinto.Companion.rifiuto
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.ErroreModello
+import red.filo.app.comune.contratti.Foto
 import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.Pezzo
 import red.filo.app.comune.contratti.REGOLA_DEGLI_ARGOMENTI
