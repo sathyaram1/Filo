@@ -5,7 +5,7 @@
 import { createHash } from 'node:crypto';
 import { setTimeout as pausa } from 'node:timers/promises';
 import { aggiornaDallaRiga } from './android-aggiorna-dalla-riga.mjs';
-import { riaccendiLaRete, spegniLaRete } from './android-rete.mjs';
+import { eRimastaSpenta, riaccendiLaRete, spegniLaRete } from './android-rete.mjs';
 
 export const TAG = 'android';
 export const SCHEDA = 'filo-android.json';
