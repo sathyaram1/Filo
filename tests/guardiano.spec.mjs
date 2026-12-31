@@ -111,6 +111,6 @@ test('il guardiano non risponde due volte: l\'indirizzo non parte da solo, e l\'
   expect(await guardate(app)).toHaveLength(2);
   expect(await scaricati(app)).toEqual([data]);
   await ok.click();
-  await page.locator('.dash-confirm-ok, .sn-confirm-ok, [data-act="ok"]').first().click();
+  await clickConfirm(page);
   await expect.poll(() => scaricati(app), { timeout: 20_000 }).toEqual([data, aMemoria]);
 });
