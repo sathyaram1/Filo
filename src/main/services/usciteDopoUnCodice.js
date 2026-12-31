@@ -33,14 +33,20 @@ function completaPerimetro(perimetro, shell) {
   return perimetro;
 }
 
-// I file in cui un comando di Filo ha messo un dato letto: da lì in poi mandarli è un'uscita. In memoria: dopo un riavvio
-// resta la lettura dei file che un comando di rete nomina.
+// I file in cui un comando di Filo ha messo un dato letto: da lì in poi mandarli è un'uscita. `derivati`: quelli che un
+// comando ha fatto da loro (compressi, codificati, uno script che li apre), dove il dato non si riconosce più. Per tutti e
+// due file → { testo, quando }. In memoria: dopo un riavvio resta la lettura dei file che un comando di rete nomina.
 const scritti = new Map();
-function annotaScritto(file) {
-  scritti.delete(file);
-  scritti.set(file, true);
-  while (scritti.size > MAX_SCRITTI) scritti.delete(scritti.keys().next().value);
+const derivati = new Map();
+function annota(mappa, file, testo) {
+  mappa.delete(file);
+  mappa.set(file, { testo, quando: Date.now() });
+  while (mappa.size > MAX_SCRITTI) mappa.delete(mappa.keys().next().value);
 }
+
+const statDi = (p) => { try { return fs.statSync(p); } catch (_) { return null; } };
+// Nominato da un comando e mai cambiato da allora, un file non è nato da lì. L'orologio del disco è più grosso del nostro.
+const natoDa = (p, quando) => { const s = statDi(p); return !!s && s.isFile() && s.ctimeMs >= quando - 50; };
 
 function leggiFile(p) {
   let fd = null;
