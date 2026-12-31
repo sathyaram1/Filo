@@ -79,6 +79,7 @@ internal class StrisciaSopra(private val servizio: AccessibilityService) : Inseg
         runCatching { finestre.removeView(era) }
     }
 
+    override fun alt() { motore?.alt() }
     override fun ferma() { motore?.ferma() }
     override fun riprendi() { motore?.riprendi() }
     override fun mandaVia() { motore?.mandaVia() }
