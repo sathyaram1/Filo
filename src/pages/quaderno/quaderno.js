@@ -362,6 +362,15 @@
     try { chrome.tabs.create({ url: `filo://dashboard/dashboard.html?evento=${encodeURIComponent(fonte.id)}` }); } catch (_) {}
   }
 
+  function illumina(testo) {
+    const r = [...nodi.values()].find((x) => x.it && x.it.testo === testo);
+    if (!r) return null;
+    r.el.classList.remove('qd-viva');
+    void r.el.offsetWidth;
+    r.el.classList.add('qd-viva');
+    return r.el;
+  }
+
   // La correzione si scrive sul posto: Invio, ✓ o uscire dalla riga la salvano (vuota, la toglie); Esc o × lasciano
   // com'era. Un clic dentro la riga non porta via il fuoco dal campo, sennò salverebbe prima di fare quello che chiede.
   function correggi(r) {
