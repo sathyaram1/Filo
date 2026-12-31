@@ -205,7 +205,7 @@ class PagineNelleBolle {
       }
       return { ok: false, errore: 'Richiesta sconosciuta.' };
     });
-    codici.set(v.id, v.pagina.html);
+    codici.set(v.id, PB().conDoctype(v.pagina.html));
     ses._filoPagineSenzaRete.then(
       () => { if (v.wc === wc && vivo(wc)) wc.loadURL(`${PB().SCHEMA}:${v.id}`).catch(() => {}); },
       () => { if (v.wc === wc) this._ferma(v); },
