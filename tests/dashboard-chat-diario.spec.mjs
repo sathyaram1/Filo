@@ -38,7 +38,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
-import { clickConfirm, CONFIRM_HOST, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
+import { guardianoPassa } from './helpers/chatFinta.mjs';
+import { clickConfirm, CONFIRM_HOST,fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
 
 // Un evento vecchio piantato nella cartella: serve a G per vedere la ripulita.
 const VECCHIO = 'vecchio-di-ieri.ics';
