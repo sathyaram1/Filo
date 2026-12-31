@@ -149,7 +149,7 @@
   }
 
   // ── comandi semplici ──────────────────────────────────────────────────────────────────────────────────────
-  // Il comando come lo riceve chi lo classifica: { raw, det, ignoto, letto, jolly }.
+  // Il comando come lo riceve chi lo classifica, e ciò che valgono già le sue parole: { raw, det, ignoto, letto, strano }.
   function prepara(n, st) {
     const r = { raw: '', det: UNO, ignoto: false, letto: false, strano: false };
     const scritte = [];
