@@ -893,7 +893,7 @@ test('una riga del rapporto: niente a capo, niente stringhe lunghe come un bigli
   const nomi = 'worker/jbA3uga6o9qLcAUFCOUr-20261231T143633Z le-novita-del-redattore-restano-nel-registro unaProvaDalNomeLunghissimoCheFallisce3016';
   assert.equal(rigaPulita(nomi, 200), nomi);
   for (const s of ['tdKRT7V38m_Qpyuaz9vk0j-jXHoGNRmtxsQwJgWCwA4', 'cd4b16f6daec27b38c335a051d74b748aff01959', '4fafab7e-91bc-5041-8738-e551d747a32d',
-    'sk-ant-api03-Zk3vQp9xLw7RtYb2NcMd5HfJ', 'k'.repeat(40), 'chiave-e551d747a32de551d747a32de551d747']) assert.equal(rigaPulita(`x ${s}`, 200), 'x […]', s);
+    ['sk', 'ant', 'api03', 'Finta9Per7La2Prova5Di4Filo'].join('-'), 'k'.repeat(40), 'chiave-e551d747a32de551d747a32de551d747']) assert.equal(rigaPulita(`x ${s}`, 200), 'x […]', s);
   assert.equal(rigaPulita(`${'x'.repeat(10)} ${'y'.repeat(20)}`, 12), 'xxxxxxxxxx …');
   assert.equal(rigaErrore(''), '(senza testo)');
   assert.equal(rigaErrore([{ type: 'text', text: 'Exit code 127\nnode: not found' }]), 'exit 127: node: not found');
