@@ -57,7 +57,7 @@ La difesa poggia su una regola sola, applicata dappertutto: **ogni azione che Fi
 
 0. **Resta in chat.** Leggere, cercare, rispondere.
 1. **Si disfa.** Avviare un timer, cambiare un colore, aprire un link, riaccendere una protezione.
-2. **Dura o si vede fuori, ma si rimedia.** Inviare un feedback a tuo nome, archiviare le schede che non usi più, fissare una regola nella memoria di Filo, installare un pacchetto dal terminale.
+2. **Dura o si vede fuori, ma si rimedia.** Inviare un feedback a tuo nome, archiviare le schede che non usi più, installare un pacchetto dal terminale.
 3. **Non si disfa.** Cancellare file dal terminale, lanciare un comando che il codice non riconosce.
 4. **Toglie un freno che hai messo, o non torna più.** Alzare il livello di autonomia o il limite di spesa, aggiungere un sito fidato, spegnere una protezione, cambiare la chiave di un servizio, cancellare per sempre la memoria di Filo, le schede archiviate o le pagine visitate. A ogni livello devi scrivere la parola «conferma». Se nel lavoro in corso l'agente ha letto cose scritte da altri (una pagina, una ricerca, un testo incollato in chat), non lo fa nemmeno con la parola: lo fai tu a mano, dove sta la voce. Una conversazione nuova della home non basta, perché ha davanti quello che Filo ha letto negli ultimi giorni. Così una pagina non può chiederlo al posto tuo. Filo non riconosce la richiesta dalle parole che usi: a decidere è solo quello che il lavoro ha letto.
 
