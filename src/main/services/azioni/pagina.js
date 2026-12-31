@@ -197,12 +197,10 @@ async function azioneClicca(action, ctx) {
   const rif = riferimento(action);
   if (!rif) return errore('manca il numero dell\'elemento: lo dà scheda(guarda)');
   const s = await schedaPerAgire(action, ctx);
-  if (s.errore) return errore(s.errore);
+  if (s.errore) return senzaScheda(s);
   const b = action._bersaglio || null;
   let costoMax = b && Number.isInteger(b.costo) ? b.costo : 0;
-  const k = chiaveMostrata(s.wc, rif);
-  const visto = mostrati.get(k);
-  mostrati.delete(k);
+  const visto = ctx.visto || null;
   // Al sì vale quello che la domanda ha mostrato: un clic che adesso costa di più, o un importo cambiato, non parte.
   if (ctx.confirmed) {
     costoMax = visto ? visto.costo : 0;
