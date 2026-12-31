@@ -206,7 +206,7 @@ describe('la release Android', () => {
  * `davanti`: cosa si vede quando Filo ha una versione pronta, dalla riga alla conferma. `letture`: cosa dice la rete
  * a ogni lettura dopo che la si è spenta (1 accesa, 0 spenta), poi resta spenta; `posti`: quante volte Filo, aperto con la rete, ne ha chiesto uno vero.
  */
-function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false, accettaTutto = false, senzaConferma = false, senzaNota = false, reteViva = 3 } = {}) {
+function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false, accettaTutto = false, senzaConferma = false, senzaNota = false, letture = '1' } = {}) {
   let app = null; let tolta = null; let utente = 10000; let pronta = null; let davanti = 'casa';
   let rete = Infinity; let posti = 0;
   const chiede = () => { if (app && rete > 0) posti += 1; };
