@@ -78,8 +78,10 @@
   }
 
   // Lo stato del compito nel turno che ha scritto la pagina: le fonti lette, le azioni coi loro esiti, le parole
-  // dell'utente. Conta lui, non il contesto di adesso; il livello d'autonomia invece è sempre quello attuale.
-  function statoDelTurno({ fonti = [], richiesta = '', parole = null, contesto = [] } = {}) {
+  // dell'utente, le uscite del suo perimetro (#533; non i sì dati nel riquadro, che valevano per quella richiesta). Conta
+  // lui, non il contesto di adesso; il livello d'autonomia invece è sempre quello attuale.
+  function statoDelTurno({ fonti = [], richiesta = '', parole = null, contesto = [], compito = null } = {}) {
+    const uscite = (v) => (Array.isArray(v) ? v : []).filter((f) => typeof f === 'string').slice(0, 50).map((f) => f.slice(0, 40));
     const viste = new Set();
     const tenute = [];
     for (const f of Array.isArray(fonti) ? fonti : []) {
