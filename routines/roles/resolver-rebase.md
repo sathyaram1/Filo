@@ -24,7 +24,8 @@ rosso, senza altri cambi di comportamento. Ogni altro rosso va nel report e rest
    porta niente». Niente `git merge` al posto del rebase, e niente push: lo fa la consegna.
 2. `node scripts/novita-in-cima.mjs --commit` sposta le righe di novità rimaste sotto una versione già uscita.
 3. In sottofondo `npm run test:unit` e gli spec delle aree in conflitto.
-4. Nel report: dove erano i conflitti, se hai toccato la logica, e gli unit rossi dopo il rebase (o che non ce ne sono).
+4. Nel report: dove erano i conflitti, se hai toccato la logica, quali righe hai cambiato per togliere un rosso e quale, e
+   gli unit ancora rossi (o che non ce ne sono).
 
 <!-- includi: _libreria-nuova.md -->
 
