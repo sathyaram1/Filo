@@ -247,7 +247,7 @@ async function metti({ query, dal = 0, vecchie = false }, cfg) {
   const nuove = [];
   for (const riga of e.righe) {
     const idR = Archivio.idRiga(riga.firma);
-    if (!(await Archivio.rigaConosciuta(idR, { vecchie }))) nuove.push({ id: idR, riga, query, dal });
+    if (!(await Archivio.rigaConosciuta(idR, { vecchie }))) nuove.push({ id: idR, riga, query, dal, vecchia: vecchie });
   }
   const date = e.righe.map((r) => Date.parse(M().dataGmail(r.data, _dip.adesso()))).filter(Number.isFinite);
   if (nuove.length) codaViva(cfg.parallelo).aggiungi(nuove);
