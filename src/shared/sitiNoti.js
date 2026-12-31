@@ -120,7 +120,8 @@
       if (!per.has(k)) per.set(k, { url, host: u.hostname, nome: '', nomi: new Set(nomiDellHost(u.hostname)), peso: 0, visto: false });
       return per.get(k);
     };
-    for (const p of [...pagine, ...schede.map((s) => ({ ...s, ts: ora }))]) {
+    // Le più recenti bastano a sapere dove va: tutta una storia lunga fermerebbe Filo per mezzo secondo.
+    for (const p of [...pagine.slice(-PAGINE_MAX), ...schede.map((s) => ({ ...s, ts: ora }))]) {
       const u = leggi(p && p.url);
       if (!u) continue;
       const v = voce(u, `${u.origin}/`);
