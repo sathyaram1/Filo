@@ -214,6 +214,7 @@
       const m = graffa || /^\$([A-Za-z_]\w*|[0-9@*#?!$-])/.exec(resto);
       if (!m) { this.i += 1; testo('$', '$'); return; }
       this.i += m[0].length;
+      if (this.zsh && /[:[]/.test(s[this.i] || '')) no();
       p.pezzi.push({ tipo: 'variabile', nome: m[1], citato });
       // Senza graffe il nome si allungherebbe con le lettere dopo: le virgolette vuote lo chiudono.
       p.scritta += `$${m[1]}${graffa && /\w/.test(s[this.i] || '') ? '""' : ''}`;
