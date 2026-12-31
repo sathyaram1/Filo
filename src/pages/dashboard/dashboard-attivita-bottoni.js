@@ -135,12 +135,6 @@
       const isCmd = type === 'ESEGUI_COMANDO';
       const MAX_CMD = global.SN_ESITO.MAX_RIGA;
       const short = cmdText.length > MAX_CMD ? `${cmdText.slice(0, MAX_CMD - 1)}…` : cmdText;
-      // Il testo completo (cosa fa + rischi, #183) vive nel popup. Sul bottone —
-      // che resta solo come ripiego se l'utente annulla — basta la prima riga.
-      const fullText = String(a._confirm.text || '');
-      // I due punti finali annunciano il testo che segue nel popup ("…a tuo
-      // nome:"): sul bottone, dove quel testo non c'è, restano appesi nel vuoto.
-      const shortLabel = global.SN_ESITO.primaRigaConferma(fullText) || 'Esegui';
       // Un comando dice prima a parole cosa fa, e sotto il comando vero (#892).
       const cosa = isCmd ? spiegazioneDi(a) : '';
       const segnaComando = (simbolo) => {
