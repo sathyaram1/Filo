@@ -314,13 +314,32 @@
     return peggiore;
   }
 
+  // Quello che si eredita passa di risposta in risposta con l'ora della lettura vera, così la prudenza finisce tre giorni
+  // dopo di lei anche per chi usa Filo ogni giorno (#1508.1, decisione dell'owner). Una voce per classe, la più recente:
+  // con una sola per tutte, un file letto oggi allungherebbe la vita di una pagina letta l'altro ieri.
+  const PRUDENZA_MS = 3 * GIORNO_MS;
+  function unisciLetture(letture, { ora = Date.now() } = {}) {
+    const perClasse = new Map();
+    for (const l of Array.isArray(letture) ? letture : []) {
+      const classe = Number(l && l.classe);
+      const t = Date.parse(l && l.ts);
+      if (!Number.isInteger(classe) || classe < 2 || classe > 5 || !(t >= ora - PRUDENZA_MS)) continue;
+      if (!perClasse.has(classe) || t > Date.parse(perClasse.get(classe))) perClasse.set(classe, new Date(Math.min(t, ora)).toISOString());
+    }
+    return [...perClasse].sort((a, b) => b[0] - a[0]).map(([classe, ts]) => ({ classe, ts }));
+  }
+  // Le letture che una risposta porta fuori dalla sua conversazione: le sue, all'ora in cui è stata scritta, e le ereditate.
+  const lettureDi = (m) => [{ classe: classeSua(m), ts: m.ts }, ...(Array.isArray(m.ereditate) ? m.ereditate : [])];
+  const peggioreFra = (letture) => letture.reduce((c, l) => Math.max(c, l.classe), 1);
+
   // Le risposte di altre chat nel tratto (#1508) hanno la forma di una ricerca fra le chat, come i ricordi: stato, uscite e
-  // accoglienza le contano uguali. `classeLetta` è già risolta da src/main/services/contestoFilo.js (messaggiDi).
-  function trattoComeAzione(visti, { chatCorrente = null } = {}) {
-    const altre = (Array.isArray(visti) ? visti : []).filter((m) => m && !m.riga && m.chat !== chatCorrente);
-    const classe = classeDelleRisposte(altre);
-    if (classe <= 1) return null;
-    return { type: 'CERCA_CHAT', _tratto: true, _executed: true, _output: { classeLetta: classe } };
+  // accoglienza le contano uguali. `classeLetta` è già risolta da src/main/services/contestoFilo.js (messaggiDi). Della
+  // chat di adesso conta solo ciò che le sue risposte avevano ereditato: ciò che ha letto lei lo tiene il main.
+  function trattoComeAzione(visti, { chatCorrente = null, ora = Date.now() } = {}) {
+    const letture = unisciLetture((Array.isArray(visti) ? visti : []).filter((m) => m && !m.riga)
+      .flatMap((m) => (m.chat === chatCorrente ? m.ereditate || [] : lettureDi(m))), { ora });
+    if (!letture.length) return null;
+    return { type: 'CERCA_CHAT', _tratto: true, _executed: true, _output: { classeLetta: peggioreFra(letture), letture } };
   }
 
   // Cosa porta nel compito una conversazione dell'archivio riletta per intero (#1508): i testi da fuori, le parole
