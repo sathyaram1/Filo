@@ -148,6 +148,6 @@
 
   global.SN_POSTA_NOTIFICHE = Object.freeze({
     CLASSI, MAI_ZITTE, SOGLIA_IGNORATE,
-    classe, proposta, controlla, vuoto, normalizza, registra, zitta, daDire, detta, riattiva, frase, seguite,
+    classe, proposta, controlla, scaduto, vuoto, normalizza, registra, zitta, daDire, detta, riattiva, frase, seguite,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
