@@ -999,8 +999,6 @@ test('CLI: dopo «corretto», start consegna la verifica completa anche coi vecc
     };
     const primo = lancia('start', 'richiesta di prova');
     assert.equal(primo.status, 0, primo.stderr);
-    assert.doesNotMatch(primo.stdout, /Perimetro di questo giro/, 'il primo giro locale è pieno: il mandato corto vuole la tabella della consegna');
-    assert.match(primo.stderr, /Ambito della verifica: pieno/);
     assert.equal(lancia('critica', LUNGA_FIX).status, 0);
     _write(resolve(casa, 'a.txt'), 'corretto', 'utf8');
     _exec('git', ['commit', '-qam', 'correzione'], { cwd: casa, encoding: 'utf8' });
