@@ -48,7 +48,7 @@ test('r1 unire due rami lancia il programma di unione del progetto arrivato da f
   scrivi(dir, 'a.txt', 'tre\n');
   git(dir, 'commit', '-qam', 'tre');
   programma(path.join(dir, 'u.sh'), segno);
-  git(dir, 'config', 'merge.suo.driver', path.join(dir, 'u.sh'));
+  git(dir, 'config', 'merge.suo.driver', `"${path.join(dir, 'u.sh')}"`);
   await openTab('filo://newtab/');
   const comando = `git -C "${dir}" merge altro`;
   const r = await chiede(app, dir, comando);
