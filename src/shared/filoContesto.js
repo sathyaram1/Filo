@@ -861,7 +861,7 @@
     const eredita = P.comeEsito(lista.flatMap((r) => r.tratto.letture || []), ora);
     return {
       type: 'CERCA_CHAT', _auto: true, _callId: `ricordo_${Number(ora).toString(36)}`, _executed: true,
-      _output: { automatica: true, results, ...(daFuori.length ? { daFuori } : {}), ...(letture.length ? { classeLetta: peggioreFra(letture), letture } : {}) },
+      _output: { automatica: true, results, ...(daFuori.length ? { daFuori } : {}), ...eredita },
     };
   }
 
