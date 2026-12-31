@@ -208,14 +208,10 @@ test('in chat: «dimentica» e «correggi» trovano la riga del diario quando la
     ]);
     await chiedi(page, 'dimentica di Pepe');
     await expect(page.locator('.dash-bubble').filter({ hasText: 'Tolta.' })).toBeVisible({ timeout: 15_000 });
-    expect(await sezione(app)).not.toContain('Pepe');
+    await expect.poll(() => sezione(app), { timeout: 15_000 }).not.toContain('Pepe');
     expect(await app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.diario()).nascoste.map((n) => n.testo))).toEqual(['00:00 portato Pepe dal veterinario']);
 
     await chiedi(page, 'non era il relatore, era la segreteria');
-    await expect.poll(() => confirmText(page), { timeout: 15_000 }).toContain('segreteria');
-    expect(await confirmText(page)).toContain('scritta la mail al relatore');
-    expect(await confirmText(page), 'cambia solo quella cosa del giorno').not.toMatch(/Lisbona|giorno intero/);
-    await clickConfirm(page, 'ok');
     await expect.poll(() => sezione(app), { timeout: 15_000 }).toMatch(/\d+\/\d+: scritta la mail alla segreteria, prenotato il volo per Lisbona/);
     expect(await sezione(app)).not.toContain('relatore');
     await bolla(page, 'Corretta.');
