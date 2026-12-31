@@ -5,6 +5,7 @@
   'use strict';
 
   const PAGINA = 'filo://preferences/preferences.html#sec-posta';
+  const PROPOSTA_MAX = 500;
   let p = null;
   let carte = [];
 
