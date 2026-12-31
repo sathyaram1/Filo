@@ -4,7 +4,8 @@
 
 import { execFileSync } from './lanci-nascosti.cjs';
 import { createRequire } from 'node:module';
-import { idNelRamo, leggiTentativo, stampoDi, tentativiSuperati, viviInCima } from './tentativi.mjs';
+import { proveTolteFra } from './solo-tolte.mjs';
+import { idNelRamo,leggiTentativo, stampoDi, tentativiSuperati, viviInCima } from './tentativi.mjs';
 
 // Caricata solo da chi confronta file: dispatch importa questo modulo anche da una copia degli strumenti senza src/.
 const regoleSchede = () => globalThis.SN_SCHEDE || (createRequire(import.meta.url)('../../src/shared/schede.js'), globalThis.SN_SCHEDE);
