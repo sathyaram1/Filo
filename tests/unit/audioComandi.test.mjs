@@ -273,6 +273,27 @@ function registro(t) {
   return { eventi, scritti: () => new Promise((r) => { setImmediate(() => setImmediate(r)); }) };
 }
 
+test('un comando dato coi tasti entra nel registro col nome del programma, dell\'uscita o del microfono, mai con l\'identificativo', async (t) => {
+  const { eventi, scritti } = registro(t);
+  lettura.sessioni[0].id = 'spotify.exe';
+  await C.comanda({ cosa: 'volume', elenca: true });
+  const casi = [
+    [{ idProgramma: 'spotify.exe', livello: 30 }, { programma: 'Spotify', livello: 30 }],
+    [{ idProgramma: 'spotify.exe', muto: true }, { programma: 'Spotify', muto: true }],
+    [{ idProgramma: 'spotify.exe', idUscita: 'u2' }, { programma: 'Spotify', uscita: 'Cuffie' }],
+    [{ idUscita: 'u2' }, { uscita: 'Cuffie' }],
+    [{ idMicrofono: 'm2' }, { microfono: 'Microfono USB' }],
+  ];
+  for (const [q] of casi) assert.equal((await C.comanda({ cosa: 'volume', ...q })).ok, true, JSON.stringify(q));
+  await scritti();
+  assert.equal(eventi.length, casi.length);
+  for (const [i, [, atteso]] of casi.entries()) {
+    const testo = JSON.stringify(eventi[i]);
+    for (const [k, v] of Object.entries(atteso)) assert.ok(testo.includes(`${JSON.stringify(k)}:${JSON.stringify(v)}`), `${k}: ${testo}`);
+    assert.doesNotMatch(testo, /spotify\.exe|"u2"|"m2"|id(Programma|Uscita|Microfono)/);
+  }
+});
+
 test('di una pagina delicata il modello e il registro vedono solo il sito, la home il titolo; e quel nome la ritrova', async (t) => {
   const vero = globalThis.SN_DELICATE;
   globalThis.SN_DELICATE = { filtro: async () => (url) => (/salute\.example/.test(url) ? 'utente' : null) };
