@@ -85,7 +85,7 @@ internal class ComeAndata(private val passi: List<PassoInApp>) {
             add(if (conferma != null) "L'app mostra ${fra(conferma)}" else "Non vedo la conferma: controlla lì")
             if (risposta.isNotBlank()) add(if (conferma != null) risposta.trim() else "Dall'app ho capito questo: ${risposta.trim()}")
         }
-        if (aMeta) add("Ciò che ho scritto nei campi è rimasto lì")
+        if (aMeta(perche != null)) add("Ciò che ho scritto nei campi è rimasto lì")
         for (r in rifiutati.map { if (it.cosa.startsWith(NO)) it.cosa.removePrefix(NO) else "aperto ${it.app}" }.distinct()) add("Non ho $r: hai detto no")
     }.joinToString(". ") { it.trimEnd('.') } + "."
 
