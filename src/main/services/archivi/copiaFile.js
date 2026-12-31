@@ -30,7 +30,9 @@ async function suLinux(percorsi) {
 async function copiaFile(percorsi, piattaforma = process.platform) {
   if (!percorsi.length) return false;
   if (piattaforma === 'win32') {
-    return lancia('powershell.exe', ['-NoProfile', '-NonInteractive', '-STA', '-Command',
+    const powershell = require('../programmaIntero').programmaIntero('powershell.exe');
+    if (!powershell) return false;
+    return lancia(powershell, ['-NoProfile', '-NonInteractive', '-STA', '-Command',
       'Set-Clipboard -LiteralPath ($env:FILO_FILE_DA_COPIARE -split "`n")'], { FILO_FILE_DA_COPIARE: percorsi.join('\n') });
   }
   if (piattaforma === 'darwin') return lancia('/usr/bin/osascript', ['-l', 'JavaScript', '-e', MAC, ...percorsi]);
