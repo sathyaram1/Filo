@@ -18,9 +18,9 @@ internal class Guidate(private val servizi: Servizi, private val motore: StateFl
     override fun nome(pacchetto: String) = portiere.nome(pacchetto)
     override fun perNo(pacchetto: String) = if (portiere.giudizio(pacchetto).scelta == Scelta.MAI) portiere.perche(pacchetto) else null
 
-    override suspend fun <T : Any> guida(nome: String, prima: String?, mostra: () -> Unit, guida: suspend AppInMano.() -> T): T? {
+    override suspend fun <T : Any> guida(nome: String, nominata: (String) -> Boolean, mostra: () -> Unit, guida: suspend AppInMano.() -> T): T? {
         val m = motore.value ?: return null
         m.libera()
-        return m.compito(nome, Guidato(prima, mostra), guida)
+        return m.compito(nome, Guidato(nominata, mostra), guida)
     }
 }
