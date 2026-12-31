@@ -134,11 +134,12 @@ async function conversazione(id, { legge = [], ricordi = [], tetti = TETTI } = {
   const f = await Contesto.componi({ chatId: id, userMessage: 'ricordatelo', storia: [], tetti, osserva, incognito: false });
   const davanti = [...f.azioni, FC.trattoComeAzione(f.visti, { chatCorrente: id }), ...ricordi, ...legge].filter(Boolean);
   const altrui = new Map(f.altrui.map((x) => [x.azione, x.ts]));
-  const classeDi = (azioni) => A.stato({ fonti: azioni.map((a) => AL.fonteDi(a)), livello: 'default' }).classe;
-  const { sue, ereditate } = globalThis.SN_PRUDENZA.dividi(davanti, { altrui, classeDi: (a) => classeDi([a]) });
-  const c = await Chats.append(id, [{ role: 'filo', text: 'Fatto.', classeLetta: classeDi(sue), ereditate }]);
+  const fontiLette = await Fonti.fontiDellaChat(id);
+  for (const a of davanti) if (!altrui.has(a)) await Fonti.segnaFonteLetta(id, fontiLette, a);
+  const lette = await Fonti.classeLettaDelCompito(null, { contesto: davanti, fontiLette, altrui });
+  const c = await Chats.append(id, [{ role: 'filo', text: 'Fatto.', ...lette }]);
   Contesto.ricordaEsiti(id, c.messages.at(-1).ts, { azioni: legge });
-  return statoDi(davanti).stato;
+  return A.stato({ fonti: Fonti.fontiDelCompito(null, davanti, fontiLette), livello: 'default' }).stato;
 }
 async function colCalendario(fai) {
   azzera();
