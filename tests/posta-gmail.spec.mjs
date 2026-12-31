@@ -5,7 +5,7 @@
 import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
 import { home, chiedi } from './helpers/chatFinta.mjs';
-import { paginaGmail } from './helpers/fintoGmail.mjs';
+import { paginaGmail, POSTA } from './helpers/fintoGmail.mjs';
 
 // Ogni giro: `toolCalls`, oppure `text`, oppure `daEsito` = { re, testo }: il testo nasce da ciò che gli esiti del
 // giro prima contengono (il gruppo $1 della regex), come farebbe un modello che risponde con quello che ha letto.
