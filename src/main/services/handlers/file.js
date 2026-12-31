@@ -135,6 +135,10 @@ module.exports = function register(on, ctx) {
       if ((await FD.apriDaUnClic(win, FD.indirizzoDi(p))).ok) return { ok: true };
     }
     if (!foglio && !apribile(p)) {
+      // Un archivio, un documento firmato o un file sconosciuto ha la sua pagina, che non esegue niente (#3496).
+      const r = colProgramma ? { motivo: 'programma' } : await require('../archivi/contenuto').apri(p, win);
+      if (r.ok) return { ok: true };
+      if (r.motivo !== 'programma') return { ok: false, errore: r.motivo, frase: r.frase };
       return { ok: false, errore: 'tipo', frase: 'Da qui Filo apre solo documenti, immagini e audio: questo file aprilo dalla sua cartella' };
     }
     if (!esiste(p)) return nonTrovato();
