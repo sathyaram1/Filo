@@ -326,11 +326,39 @@ class Motore internal constructor(
         private var chiestoA = 0
         private var daAssestare = false
 
-        /** Ogni richiesta aspetta che si possa lavorare, e se la si interrompe ricomincia dall'inizio alla ripresa. */
-        private suspend fun intera(giro: suspend (vivo: () -> Unit) -> Risposta): Risposta {
+        /** Le app a cui l'utente ha detto sì per questo compito, oltre a quella nominata. */
+        private val ammesse = mutableSetOf<String>()
+
+        /** Ciò che ha scritto Filo: cambiarlo o lasciarlo non fa perdere niente all'utente. */
+        private val scritti = mutableSetOf<String>()
+
+        override val passi get() = _passi.value
+        override val fermo: StateFlow<String?> get() = _fermo
+        override fun pausa(perche: String) = this@Motore.pausa(perche)
+        override fun riprendi() = this@Motore.riprendi()
+
+        override fun dice(passo: String) {
+            this@Motore.passo = passo.replaceFirstChar(Char::lowercase)
+            _stato.update { if (it is Stato.Lavora) lavora(it.app) else it }
+        }
+
+        override fun attende() {
+            if (chiuso || frase != null) return
+            turno.incrementAndGet()
+            ultima = null
+            _fermo.value = null
+            _stato.value = Stato.Aspetta
+        }
+
+        /**
+         * Ogni richiesta aspetta che si possa lavorare, e se la si interrompe ricomincia dall'inizio alla ripresa. In un compito
+         * guidato torna indietro: chi guida deve decidere di nuovo, sapendolo.
+         */
+        private suspend fun intera(partita: () -> Risposta? = { null }, giro: suspend (vivo: () -> Unit) -> Risposta): Risposta {
             while (true) {
                 if (chiuso || frase != null) return Risposta(Esito.FERMATO, frase)
                 currentCoroutineContext().ensureActive()
+                if (guidato != null && (stato.value is Stato.Pausa || stato.value == Stato.Aspetta)) return partita() ?: Risposta(Esito.INTERROTTO, _fermo.value)
                 stato.first { it !is Stato.Pausa }
                 val mio = turno.get()
                 try {
