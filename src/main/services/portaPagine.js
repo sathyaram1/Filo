@@ -133,7 +133,7 @@ async function azione(vivo, tipo, parametri) {
   });
   const opzioni = {
     sender: ctx.sender, contesto: azioni, provenienza, fontiLette, compito, parole, richiesta, domanda: '', chatNelFilo: pagina.chatId || '',
-    origine: 'chat', chiesta: true, daPagina: true, confermaPerche: nata ? FRASE_NATA : '',
+    origine: 'chat', chiesta: true, daPagina: true, confermaPerche: perche,
   };
   const { executeFiloAction } = require('./autonomiaFonti');
   let r = await ctx.esegui(() => executeFiloAction({ ...action }, opzioni));
