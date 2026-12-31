@@ -160,7 +160,7 @@ async function inviaComposto(c, { daModello = false, bolla = null } = {}) {
   if (ignoto) Comandi.segnaNelFilo(ignoto, 0, ensureChatId());
   threadHistory.push(riga);
 
-  await runTurnAndContinue({ userMessage: domanda, images: c.immagini, daModello, daFuori: c.daFuori, ...(dallaPagina ? { dallaPagina } : {}), ...(rispostaA ? { rispostaA } : {}), composizione: c });
+  await runTurnAndContinue({ userMessage: domanda, images: c.immagini, daModello, daFuori: c.daFuori, ...(c.dallaPagina ? { dallaPagina: true } : {}), ...(rispostaA ? { rispostaA } : {}), composizione: c });
 }
 
 // Il messaggio che una pagina nella chat manda (#2385): arriva imbustato dal main e parte come quello di un modello,
