@@ -122,6 +122,11 @@ async function eseguiAzioneFilo(action, {
   const guardato = confirmed || daPaginaNonDiFilo(sender) ? null
     : await require('./indirizziGuardati').giudica(action, { type, chatId, parole, azioni: azioniDelTurno || contesto, provenienza, segnale });
   if (guardato && guardato.fermo) return guardato.fermo;
+  // Un ricordo non chiede a nessun livello: lo giudica il guardiano mentre Filo risponde, e la riga sotto la risposta
+  // dice com'è finita.
+  const ricordo = assistente || daPaginaNonDiFilo(sender) ? null
+    : await require('./ricordiGuardati').esamina(action, { type, chatId, parole, azioni: azioniDelTurno || contesto, confirmed, finito, perEsecuzione });
+  if (ricordo) return ricordo;
 
   // ── chi decide se parte (#530) ─────────────────────────────────────────────
   // Il registro dà costo, campo, freno tolto e segreti (src/shared/actionLevels.js), mai l'LLM; la risposta
