@@ -397,7 +397,7 @@ for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeStile)) test(
   const sottoLaSeconda = bolle.slice(ultimaUtente + 1).map((b) => b.testo).join('\n');
   expect(sottoLaSeconda).toContain('Va bene.');
   expect(sottoLaSeconda).not.toContain('Me lo segno');
-  expect(sottoLaSeconda).not.toContain('Ricordato');
+  expect(sottoLaSeconda).not.toContain('✓');
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).agentStyle), { timeout: 5_000 }).toBe(lezione);
 
   const calls = await app.evaluate(() => globalThis.__calls);
