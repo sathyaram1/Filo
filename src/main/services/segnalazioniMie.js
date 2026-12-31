@@ -83,7 +83,7 @@
       patch.stato = evento;
       if (dati.risposta) patch.risposta = String(dati.risposta);
       if (dati.versione) patch.versione = String(dati.versione);
-    } else {
+    } else if (evento !== 'numero') {
       return null;
     }
     if (dati.num) patch.num = String(dati.num);
