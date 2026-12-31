@@ -226,6 +226,8 @@ async function eseguiAzioneFilo(action, {
         : decisione.digita && type === 'ESEGUI_COMANDO' && Levels.avvisoDelComando(action) ? { avviso: Levels.avvisoDelComando(action) } : {}),
     };
   };
+  // Solo la domanda, per quello che una mail propone (#535): mai eseguita da qui.
+  if (soloConferma && (!daChiedere || confirmed || hasBespokeConfirm)) return { executed: false, kept: false };
   if (daChiedere && !confirmed && !hasBespokeConfirm) {
     // Il sì di questo riquadro allarga il compito di quella sola famiglia: i segni li scrive il main, fuori dalla firma.
     if (fuoriCompito) { action._compito = compitoVivo.id; action._uscita = vp.famiglia; segnaNelCompito('chiesta'); }
