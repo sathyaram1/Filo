@@ -904,7 +904,7 @@ test('le memorie della compattazione portano il punto del filo da cui nascono, a
   await scrivi('ab12', 'user', 'adoro la carbonara, leggi la ricetta', new Date(ora - 5 * ORA_MS).toISOString());
   const c = await scrivi('ab12', 'filo', 'Letta.', new Date(ora - 5 * ORA_MS + 1000).toISOString());
   Contesto.ricordaEsiti('ab12', c.messages.at(-1).ts, { azioni: [PAGINA] });
-  await Comp.compatta({ incognito: false, ora, tetti: tettiDi() });
+  await compattaEGiudica({ incognito: false, ora, tetti: tettiDi() });
   const [p] = await Comp.inAttesa();
   const [eDomanda, eRisposta] = await eids();
   assert.deepEqual(p.origine, [eDomanda]);
