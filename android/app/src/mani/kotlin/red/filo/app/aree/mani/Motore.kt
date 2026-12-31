@@ -78,6 +78,9 @@ interface Telefono {
     fun fai(elemento: Grezzo, gesto: Gesto): Riuscita
     fun indietro(): Boolean
     fun apri(pacchetto: String): Boolean
+
+    /** L'immagine di quella finestra, o del pezzo [dove], con un riquadro pieno su ogni zona di [coperte]. */
+    suspend fun fotografa(davanti: Davanti, dove: Zona?, coperte: List<Zona>): File?
 }
 
 /** La striscia sopra le app. Senza, un compito non parte. */
