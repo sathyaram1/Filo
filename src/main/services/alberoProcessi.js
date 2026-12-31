@@ -12,11 +12,12 @@ function fermaAlbero(figlio, { subito = false, gruppo = false, segnale = 'SIGTER
   if (!figlio || figlio.exitCode !== null || figlio.signalCode) return;
   const ripiego = () => { try { figlio.kill(segnale); } catch (_) {} };
   if (process.platform === 'win32') {
-    if (!figlio.pid) { ripiego(); return; }
+    const taskkill = programmaIntero('taskkill.exe');
+    if (!figlio.pid || !taskkill) { ripiego(); return; }
     const a = ['/pid', String(figlio.pid), '/T', '/F'];
     try {
       if (subito) {
-        const r = spawnSync('taskkill', a, { windowsHide: true, stdio: 'ignore' });
+        const r = spawnSync(taskkill, a, { windowsHide: true, stdio: 'ignore' });
         if (r.error || r.status !== 0) ripiego();
       } else {
         const t = spawn('taskkill', a, { windowsHide: true, stdio: 'ignore' });
