@@ -65,7 +65,7 @@ internal val PAGINE = mapOf(
     "/passo2" to "<h1>Iscrizione, 2 di 3</h1><form action=/passo3><input type=hidden name=prima value='DATI'><label>Città <input name=citta></label><button>Avanti</button></form>",
     "/passo3" to "<h1>Iscrizione, 3 di 3</h1><p>DATI</p><form method=post action=/iscritto><input type=hidden name=tutto value='DATI'><button>Invia l'iscrizione</button></form>",
     "/cerca" to "<h1>Vini</h1><form action=/risultati role=search><label>Cosa <input type=search name=q></label><label><input type=checkbox name=rosso> Solo rossi</label><button>Cerca</button></form>",
-    "/risultati" to "<h1>Risultati</h1><p>Cercato: DATI</p><ul><li><a href='/vino?n=7'>Barbera, 9,00 €</a><li><a href='/vino?n=8'>Barolo, 40,00 €</a></ul>",
+    "/risultati" to "<h1>Risultati</h1><p>Cercato: DATI</p><ul><li><a target=_blank href='/vino?n=7'>Barbera, 9,00 €</a><li><a href='/vino?n=8'>Barolo, 40,00 €</a></ul>",
     "/vino" to "<h1>Vino</h1><p>DATI</p>",
     "/negozio" to """<h1>Lampada da tavolo</h1><p>Prezzo 24,00 €</p><button onclick="fetch('/carrello',{method:'POST',body:'lampada'}).then(function(){document.getElementById('q').textContent='Nel carrello: 1'})">Aggiungi al carrello</button><p id=q>Nel carrello: 0</p>""",
     "/accesso" to "<h1>Accedi</h1><form method=post action=/bollette><label>Email <input type=email name=utente autocomplete=username></label><label>Password <input id=pw type=password name=pw></label><button id=entra>Entra</button></form>",
