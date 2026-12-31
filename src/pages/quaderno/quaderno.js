@@ -174,6 +174,9 @@
   }
 
   const siCorregge = (it) => it.tipo === 'riga' || it.tipo === 'diario';
+  // Un ricordo da controllare si può correggere prima di salvarlo: solo dal tasto destro, dove la voce dice che lo salva.
+  const siSalvaCorretta = (it) => it.tipo === 'proposta' && it.mossa !== 'dimentica';
+  const nomeSalva = (it) => (it.mossa === 'dimentica' ? 'Dimentica' : 'Salva');
   const nomeTogli = (it) => (it.tipo === 'diario' ? 'Togli dal diario' : 'Togli dalla memoria');
   const nomeRimetti = (it) => (it.diario ? 'Rimetti nel diario' : 'Rimetti in memoria');
 
