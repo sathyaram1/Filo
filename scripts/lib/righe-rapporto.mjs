@@ -11,6 +11,12 @@ export function testoDi(content) {
   return '';
 }
 
+// Una stringa lunga si legge solo se è un nome, che una chiave a caso non sembra mai: il ramo di un worker (id e ora),
+// o parole separate da - e _ o attaccate con le maiuscole, al più con un numero in fondo.
+const RAMO_DEL_WORKER = /^[A-Za-z0-9]{1,40}-\d{8}T\d{6}Z$/;
+const PAROLE = /^(?:\d{1,8}|[A-Z]?[a-z]{1,20}(?:[A-Z][a-z]{1,20})*\d{0,5})$/;
+const eUnNome = (s) => RAMO_DEL_WORKER.test(s) || s.split(/[-_]+/).every((p) => !p || PAROLE.test(p));
+
 /**
  * Una riga da mettere nel rapporto: una riga sola, corta, senza le stringhe lunghe che potrebbero essere un biglietto o
  * una chiave (anche un errore può citarli). PURA.
