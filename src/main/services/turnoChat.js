@@ -129,7 +129,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     if (sender && sender.wc && !onbActive) affidaChat(chatId, sender.wc);
     if (onbActive) await archiviaAperturaAccoglienza(chatId, onbBefore);
     if (!ripresa) await archiviaDomanda(chatId, {
-      testo: userMessage, immagini: imageList, daModello, ref: citazione.ref, schede: gettoni, osservata: sitoOsservato, osservataDove: doveOsservato,
+      testo: userMessage, immagini: imageList, daModello, dallaPagina: daUnaPagina, ref: citazione.ref, schede: gettoni, osservata: sitoOsservato, osservataDove: doveOsservato,
     }, { onboarding: onbActive });
   }
   // La conversazione dell'intervista viene tenuta da parte mano a mano: è così
