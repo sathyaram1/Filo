@@ -73,7 +73,7 @@ node scripts/routine-channel.mjs release <biglietto> --role manutentore
 
 Se un guasto ti ha impedito di lavorare, aggiungi al rilascio `--guasto "guasto: <cosa è rotto>: <il messaggio esatto>"`.
 
-I file si scrivono con Edit e Write, mai dalla shell, e un comando lungo va in sottofondo. Il tuo testo finale non lo legge nessuno: conta ciò che hai registrato.
+I file si scrivono con Edit e Write, mai dalla shell, e un comando lungo va in sottofondo. Conta solo ciò che registri.
 
 Nella chat con l'owner valgono gli stessi poteri e limiti, senza biglietto: ciò che ti indica lo scrivi
 nel taccuino con `indicazione`.
