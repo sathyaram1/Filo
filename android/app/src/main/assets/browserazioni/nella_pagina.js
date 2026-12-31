@@ -133,8 +133,9 @@ function siSposta(el, tr, scritta, visto, nomeDetto) {
   if (R.PREZZO_TESTO.test(scritta)) return false;
   // Un modulo che manda ha già il suo genere: qui arrivano solo le ricerche.
   if (tr.inviaModulo || UNA_MISURA.test(scritta) || rifiutaICookie(el, scritta)) return true;
+  if (visto && SOLO_UN_SEGNO.test(visto) && SPIEGA_IL_SEGNO.test(nomeDetto)) return true;
   if (ALTRO_INSIEME.test(scritta)) return false;
-  return GUARDA.test(scritta) || SI_SPOSTA.test(scritta) || (AVANTI.test(scritta) && !importoAccanto(el));
+  return GUARDA.test(scritta) || SI_SPOSTA.test(scritta) || (AVANTI.test(scritta) && !ultimoPasso(el));
 }
 
 function siVede(el) {
