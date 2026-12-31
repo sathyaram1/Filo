@@ -108,7 +108,7 @@ internal class Bilancia(private val regole: Regole, private val velo: Velo) {
         // Il testo di una finestra vieta solo il tasto che la conferma: se no chi l'ha scritto deciderebbe cosa si può toccare.
         if (regole.vietato(l.nome) || dove.dialogoVietato && (regole.rimanda(l.nome) || suo == Verbo.CANCELLA)) return Pesato(Peso.MAI, perche = "«${l.elemento.nome ?: "Questo pulsante"}» lo tocchi tu: Filo non chiude account, non toglie accessi e non svuota cestini")
         val nome = l.elemento.nome
-        val muto = nome == null || nome.none(Char::isLetter) || l.elemento.coperto
+        val muto = nome == null || nome.none(Char::isLetter) && !(dove.tastierino && nome.all(Char::isDigit)) || l.elemento.coperto
         val verbo = when {
             regole.telefona(dove.app) -> Verbo.CHIAMA
             rinuncia -> null
