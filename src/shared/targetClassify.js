@@ -148,8 +148,9 @@
     ],
     captcha: ['/recaptcha/', 'hcaptcha.com', 'challenges.cloudflare.com'],
   };
-  // Le stesse pagine delle password dal titolo, quando l'indirizzo non si legge: vale solo il titolo intero, in un browser.
-  // Un articolo che parla di password ha un titolo più lungo.
+  // Le stesse pagine delle password dal titolo, quando l'indirizzo non si legge o è una pagina del browser stesso, che ogni
+  // versione può spostare: vale solo il titolo intero. Un articolo che parla di password ha un titolo più lungo.
+  const PAGINA_DEL_BROWSER = /^(?:about:|(?!https?:|file:)[a-z-]+:\/\/)/;
   const TITOLI_PAGINA = {
     password: [
       'password manager', 'google password manager', 'gestore delle password', 'gestore password',
