@@ -425,6 +425,8 @@ const SEGNO_DAI_TASTI = {
     'ELEMENTI_PAGINA', 'CLICCA', 'SCRIVI_NELLA_PAGINA',
     // #534 — la posta l'utente la usa dentro Gmail.
     'POSTA_ELENCO', 'POSTA_CERCA', 'POSTA_LEGGI', 'POSTA_BOZZA', 'ELENCA_FIDATI',
+    // #535 — «Leggi le più vecchie» in Preferenze si vede dal contatore della home, non dal filo.
+    'POSTA_MEMORIA', 'POSTA_VECCHIE',
     // #781 — nelle altre applicazioni l'utente fa da sé con mouse e tastiera: un tasto di Filo non c'è.
     'USA_COMPUTER', 'LEGGI_COMPUTER',
     'CANCELLA_MEMORIA', 'LEGGI_MEMORIA', 'ESEGUI_COMANDO', 'RIMUOVI_PROXY_TUTTE', 'TIENI_APERTA', 'STILE_PAGINA', 'RIPRISTINA_STILE_PAGINA',
@@ -470,7 +472,7 @@ test('aprire un file, dargli un nome e instradare una scheda lasciano l\'azione 
   const tutti = sorgenti();
   const apronoFile = tutti.filter((s) => s.p.startsWith('src/main/') && /shell\.openPath\(/.test(s.testo)).map((s) => s.p);
   // Il calendario apre il suo .ics, la cartella di uno scaricamento è una cartella, i test non aprono niente.
-  const nonFile = ['src/main/services/handlers/filo.js', 'src/main/test-window-mode.js'];
+  const nonFile = ['src/main/services/calendarioDelComputer.js','src/main/test-window-mode.js'];
   for (const p of apronoFile.filter((x) => !nonFile.includes(x))) {
     assert.match(tutti.find((s) => s.p === p).testo, /\.fileAperto\(/, `${p} apre un file: lo segna nel filo`);
   }

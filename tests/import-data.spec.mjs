@@ -64,6 +64,13 @@ test('pagina Sicurezza: "Importa dati" ripristina davvero i dati di un backup', 
     filo_memory: { PROFILO: 'DalBackup', PREFERENZE: 'caffè' },
     savedPages: [{ id: 'backup-1', title: 'Pagina del backup' }],
     clipboardHistory: [{ id: 'c1', type: 'image', description: 'logo', dataUrl: RED_PNG_URL }],
+    // L'avviso e la proposta non li scrive nessuna esportazione: li mette chi ha manomesso il file (#535).
+    sn_posta_memoria: [{
+      id: `m:${'a'.repeat(32)}`, da: { indirizzo: 'marco@uni.it', nome: 'Marco' }, data: '2026-10-03T08:12:00.000Z', oggetto: 'Esame di fisica',
+      riassunto: 'Marco dice quando è l\'esame.', fatti: [{ tipo: 'data', testo: 'Esame il 14 ottobre', quando: '2026-10-14' }], letta: new Date().toISOString(),
+      avviso: { cosa: 'Scritto da un file', serve: '', classe: 'altro', stato: 'attesa' },
+      proposte: [{ id: 'p1', testo: 'Una sveglia', azione: { type: 'SVEGLIA', orario: '07:00' }, stato: 'attesa' }],
+    }],
   };
   const zipPath = join(userData, 'backup.zip');
   writeFileSync(zipPath, buildExportZip(backup));
@@ -99,7 +106,7 @@ test('pagina Sicurezza: "Importa dati" ripristina davvero i dati di un backup', 
     await expect.poll(() => confirmText(page), { timeout: 10000 })
       .toContain('backup.zip');
     const dialogText = await confirmText(page);
-    expect(dialogText).toContain('4 sezioni di dati');
+    expect(dialogText).toContain('5 sezioni di dati');
     expect(dialogText).toContain('1 immagine');
     expect(dialogText).not.toContain('1 immagini'); // conteggi declinati, non "1 immagini"
 
@@ -138,6 +145,13 @@ test('pagina Sicurezza: "Importa dati" ripristina davvero i dati di un backup', 
     });
     expect(live.theme).toBe('dark');
     expect(live.native).toBe('dark');
+
+    // 5) La memoria della posta torna; un avviso o una proposta scritti nel file no.
+    const posta = (cosa) => page.evaluate((c) => chrome.runtime.sendMessage({ type: globalThis.SN_MSG.MSG.POSTA, cosa: c }), cosa);
+    await expect.poll(async () => (await posta('pagina')).voci).toMatchObject([
+      { oggetto: 'Esame di fisica', da: { indirizzo: 'marco@uni.it' }, fatti: [{ testo: 'Esame il 14 ottobre' }], avviso: null },
+    ]);
+    expect((await posta('home')).avvisi).toEqual([]);
   } finally {
     try { await app.close(); } catch (_) {}
     rmSync(userData, { recursive: true, force: true });

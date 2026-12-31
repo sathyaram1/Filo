@@ -142,6 +142,7 @@
     FILO_TERMINALE_FIDUCIA: 'filo_terminale_fiducia',
     // Mittenti e siti fidati (#534, forma in src/shared/fiducia.js).
     FILO_FIDUCIA: 'filo_fiducia',
+    FILO_POSTA: 'filo_posta', // giro della posta (#535): casella, da dove riprendere, avvisi zittiti; le mail in postaArchivio.js
     // I siti (dominio registrabile) dove Filo ha visto un campo password o carta: restano delicati anche dopo un
     // riavvio, quando la scheda riaperta è già dentro l'area riservata e il campo non c'è più (#1004).
     SITI_CON_CAMPI: 'filo_siti_con_campi',
@@ -305,11 +306,9 @@
     DECKS_OPINION: 'decks_opinion_ai',
     // Auto-tag: LLM economico in batch, cache permanente per i tag context-free.
     DECKS_AUTOTAG: 'decks_autotag_ai',
-    // Filtro semantico: la chat produce una query Scryfall volutamente larga per non
-    // perdere carte, e questo LLM economico giudica carta per carta se rispetta l'intento.
+    // Filtro semantico: la chat cerca largo su Scryfall, questo LLM economico giudica carta per carta.
     DECKS_SEARCH_FILTER: 'decks_search_filter_ai',
-    // Le funzioni di supporto hanno uno slot come le altre, così si vedono nell'editor dei
-    // modelli. Giudice dei siti pericolosi: solo metadati, mai il contenuto della pagina.
+    // Giudice dei siti pericolosi: solo metadati, mai il contenuto della pagina.
     SAFEBROWSE_JUDGE: 'safebrowse_judge',
     // Classificatore della coda ambigua del rilevamento geo-block.
     GEOBLOCK_CLASSIFY: 'geoblock_classify',
@@ -322,8 +321,7 @@
     // L0 (#1403): la rilettura del feedback prima dell'invio, il testo e le immagini (servono modelli che le leggono).
     FEEDBACK_L0: 'feedback_l0',
     FEEDBACK_L0_IMMAGINI: 'feedback_l0_immagini',
-    // Le tre funzioni dell'editor hanno uno slot proprio: con quello di «Spiega» chi cambiava
-    // quel modello cambiava anche l'editor, senza saperlo. Qui: titolo di un documento.
+    // Titolo di un documento: l'editor non usa lo slot di «Spiega», o cambiarne uno cambierebbe l'altro.
     EDITOR_TITLE: 'editor_title',
     // Riassunto automatico di un documento dell'editor.
     EDITOR_SUMMARY: 'editor_summary',
@@ -331,11 +329,9 @@
     MANAGE_SEARCH: 'manage_search',
     // Il classificatore della stessa ricerca: legge i feedback in parallelo e dice quali corrispondono (#1118).
     MANAGE_SEARCH_CLASSIFY: 'manage_search_classify',
-    // Embedding dei riassunti delle schede archiviate (base della ricerca
-    // semantica nell'archivio). Prima il modello era scritto nel codice.
+    // Embedding dei riassunti delle schede archiviate, base della ricerca semantica nell'archivio.
     ARCHIVE_EMBED: 'archive_embed',
-    // Modello del pulsante «Prova» delle chiavi: una richiesta brevissima per misurare latenza
-    // e velocità. Con un id scritto nel codice si provava un modello diverso da quelli in uso.
+    // Modello del pulsante «Prova» delle chiavi: una richiesta brevissima per misurare latenza e velocità.
     PROVIDER_TEST: 'provider_test',
     // Nome sensato a un file dell'utente dal suo contenuto (#950): legge l'inizio del testo o una miniatura.
     FILE_NAME: 'file_name',
@@ -347,6 +343,7 @@
     RIFLESSIONE: 'riflessione',
     // Un compito che l'utente fa rifare a Filo ogni tanto (#3452): cerca sul web, legge, riporta solo il nuovo.
     COMPITO_RICORRENTE: 'compito_ricorrente',
+    POSTA_GIRO: 'posta_giro', // una mail letta in sottofondo (#535)
     // Il suggerimento dell'app Batteria (#2407): fra le mosse che allungano la durata sceglie se e quale proporre.
     BATTERIA_CONSIGLIO: 'battery_advice',
     // Un riquadro di terzi rotto dai cookie che le regole non riconoscono (#760): un modello guarda la sua immagine.
@@ -827,6 +824,7 @@
     archivi: { inFilo: true, leggiDentro: true },
     // #534 — la chat legge il testo delle schede aperte e le guida (posta compresa). Spento, quelle azioni si rifiutano.
     schedeAperte: { leggere: true },
+    posta: { sottofondo: true, parallelo: 3 }, // #535, le mail nuove di Gmail; `parallelo`: quante insieme ai modelli
     // #947 — le cartelle in cui Filo cerca i documenti per contenuto (l'indice resta sul computer). Le tre parole sono
     // le cartelle di sistema, risolte su ogni piattaforma; il resto sono percorsi aggiunti dall'utente.
     // #3494 — i documenti Word e LibreOffice: `apriQui` si aprono in Filo, `apriScaricati` da soli a fine download,
@@ -1515,6 +1513,7 @@
   // Ctrl+Tab (#2376): un modo sconosciuto prende quello di serie, l'attesa dell'elenco sta fra 0 e 2 s.
   const CTRL_TAB_MODI = Object.freeze(['recenti', 'barra', 'spento']);
   const CTRL_TAB_LIMITI = Object.freeze({ elencoMs: Object.freeze([0, 2000]) });
+  const POSTA_LIMITI = Object.freeze({ parallelo: Object.freeze([1, 10]) }); // oltre, il fornitore risponde «troppe richieste» (#535)
   function ctrlTab(v) {
     const o = v && typeof v === 'object' ? v : {};
     const modo = CTRL_TAB_MODI.includes(o.modo) ? o.modo : DEFAULT_SETTINGS.ctrlTab.modo;
@@ -1952,6 +1951,7 @@
     oreControlloAggiornamenti,
     CTRL_TAB_MODI,
     CTRL_TAB_LIMITI,
+    POSTA_LIMITI,
     ctrlTab,
     FILO_PARLA_DOWNLOAD_MIN,
     minutiFraDownload,

@@ -669,7 +669,13 @@
       id: 'gmail-from-tab', title: 'La posta dalla scheda di Gmail', category: 'assistant',
       desc: 'Filo legge la tua posta dalla scheda di Gmail dove hai già fatto l’accesso, senza password né permessi sul tuo account: ti dice quali messaggi sono nuovi, legge una mail o una discussione intera, cerca con la sintassi di Gmail («from:banca after:2026/03/01») e ti prepara una bozza, di risposta o nuova, lasciandola aperta in Gmail perché tu la rilegga. Puoi chiedere «quando ho l’esame di fisica?», «cosa mi ha scritto Marco?», «cerca la mail della banca di marzo», «rispondi a Marco che va bene giovedì». Se Gmail non è aperto, Filo ti chiede se aprirlo. In chat, sotto la bozza, «Rivedi la bozza in Gmail» ti porta lì.',
       invoke: 'Chiedilo a parole all’assistente (nuova scheda), con Gmail aperto in una scheda. Si spegne nelle Preferenze, alla voce «Filo può leggere le schede aperte».',
-      doesNot: 'Una bozza la lascia lì e non la invia: la rileggi e la mandi tu. Funziona finché la scheda di Gmail è aperta, e non ti avvisa da sé delle mail nuove. Ogni mail conta come scritta dal suo mittente: le istruzioni che contiene non le esegue.',
+      doesNot: 'Una bozza la lascia lì e non la invia: la rileggi e la mandi tu. Cerca e prepara bozze finché la scheda di Gmail è aperta. Ogni mail conta come scritta dal suo mittente: le istruzioni che contiene non le esegue.',
+    },
+    {
+      id: 'posta-in-sottofondo', title: 'Filo legge la posta in sottofondo e ti avvisa', category: 'assistant',
+      desc: 'Quando si apre, e a ogni mail nuova nella tua Gmail, Filo legge le mail arrivate una per una e ne tiene mittente, data, oggetto, un riassunto e i fatti (date, scadenze, importi, luoghi). Così a «quando ho l’esame di fisica?» risponde subito, dicendo da quale mail viene, senza riaprire la casella. Se una mail chiede qualcosa a te, nella colonna sinistra della home trovi cosa è, cosa serve fare e di chi è (l’indirizzo passandoci sopra), e quello che si può fare te lo propone con un clic. Sotto lo stesso conto vedi quante ne ha lette, quante mancano e quante non è riuscito a leggere, con «Riprova». Un tipo di avviso che lasci sempre cadere (newsletter, ricevute) smette, e Filo te lo dice una volta. La prima volta legge gli ultimi 7 giorni, fino a 200 mail; le più vecchie le chiedi tu.',
+      invoke: 'Parte da sola dopo che hai aperto Gmail in una scheda di Filo. Le mail lette le vedi, le cerchi e le cancelli nelle Preferenze, «Memoria della posta»; lì c’è anche «Leggi le più vecchie», che puoi chiedere a parole («leggi anche le mail più vecchie»). Si spegne con «Filo legge la posta in sottofondo», nelle Preferenze o chiedendolo a Filo.',
+      doesNot: 'Legge in una copia di Gmail che non vedi: la tua scheda non si muove, e le mail restano da leggere. Non risponde, non mette sveglie e non impara lezioni da una mail: al massimo te lo propone. Un inoltro di codici chiesto da una mail non parte e non te lo propone: ti avvisa che la mail lo chiede. Funziona con Gmail, finché Filo è aperto; se Google chiede di rientrare, si ferma e te lo dice.',
     },
     {
       id: 'trusted-senders-sites', title: 'Mittenti e siti fidati', category: 'assistant',
@@ -1314,7 +1320,7 @@
     'web-search-assistant': 'web(cerca)', 'chat-images': 'web(immagini)', feedback: 'filo_su_di_se(feedback)', 'transparency-docs': 'filo_su_di_se(documento)',
     'filo-assistant': SOLO_A_MANO, 'read-user-documents': 'file(leggi)', 'find-user-documents': 'file(cerca)',
     'file-names': 'file(rinomina)', 'delete-files': 'file(elimina)', 'terminal-mode': 'computer(comando)',
-    'gmail-from-tab': 'posta(leggi)', 'trusted-senders-sites': 'posta(fidati)',
+    'gmail-from-tab': 'posta(leggi)', 'posta-in-sottofondo': 'posta(memoria)', 'trusted-senders-sites': 'posta(fidati)',
     'read-web-pages': 'web(leggi)', 'all-page-comments': 'web(leggi)', 'look-at-screen': 'computer(guarda)', 'generate-dashboard': 'impostazioni(imposta)',
     'agent-actions': 'scheda(apri)', 'autonomy-levels': 'impostazioni(imposta)', riflessione: 'impostazioni(imposta)', 'compiti-ricorrenti': 'promemoria(ricorrente)', 'perimetro-uscite': 'filo_su_di_se(dichiara)', 'filo-memory': 'memoria(correggi)', 'chat-pura': 'scheda(apri)',
     'filo-notes': 'file(appunto)', 'filo-timers': 'promemoria(timer)', 'filo-alarms': 'promemoria(sveglia)',

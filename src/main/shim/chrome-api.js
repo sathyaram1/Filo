@@ -30,6 +30,7 @@ const chromeShim = {
         await globalThis.SN_SEGNALAZIONI_MIE?.svuota();
         await require('../services/cronologiaAppunti').svuota();
         await globalThis.SN_AI_CACHE?.clear();
+        await require('../services/postaArchivio').azzera();
         // Le copie delle icone delle voci appena cancellate (#1273).
         if (!storage.inIncognito()) await require('../services/copieIcone').pulisci();
       },

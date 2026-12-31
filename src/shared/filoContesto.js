@@ -948,6 +948,8 @@
       const sys = messages[0];
       return sys && sys.role === 'system' && haTesto(sys) && messages.length > 1 ? { punti: [{ indice: 0 }] } : null;
     }
+    // La posta (#535): regole e strumenti sono gli stessi per ogni mail, la mail cambia.
+    if (action === C.ACTIONS.POSTA_GIRO) return haTesto(messages[0]) ? { punti: [{ indice: 0 }] } : null;
     // La riflessione (#3450): le regole, uguali per ogni argomento, e la giornata, riletta a ogni giro dello stesso. In un
     // compito (#3452) quello che si rilegge sono le pagine: il punto sta anche sull'ultimo messaggio.
     if (action === C.ACTIONS.RIFLESSIONE || action === C.ACTIONS.COMPITO_RICORRENTE) {

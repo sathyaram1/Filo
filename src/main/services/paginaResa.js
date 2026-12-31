@@ -58,17 +58,18 @@ async function accessi() {
 
 // Senza accessi: una sessione di servizio in memoria (nega i permessi, nessuno risponde a una sua domanda). Con: quella
 // in cui l'utente aprirebbe il sito in una scheda, coi suoi login.
+async function sessioneDellUtente(E, url) {
+  try {
+    const Cookies = require('./cookies');
+    const s = await globalThis.SN_STORAGE.getSettings();
+    const { partition } = Cookies.partitionForTab(url, {
+      mode: Cookies.currentMode(false), incognito: false, trusted: Cookies.getTrustedSites(s),
+    });
+    return partition ? E.session.fromPartition(partition) : E.session.defaultSession;
+  } catch (_) { return E.session.defaultSession; }
+}
 async function sessionePer(E, url, senzaAccessi) {
-  if (!senzaAccessi && (await accessi()) === 'con') {
-    try {
-      const Cookies = require('./cookies');
-      const s = await globalThis.SN_STORAGE.getSettings();
-      const { partition } = Cookies.partitionForTab(url, {
-        mode: Cookies.currentMode(false), incognito: false, trusted: Cookies.getTrustedSites(s),
-      });
-      return partition ? E.session.fromPartition(partition) : E.session.defaultSession;
-    } catch (_) { return E.session.defaultSession; }
-  }
+  if (!senzaAccessi && (await accessi()) === 'con') return sessioneDellUtente(E, url);
   return require('./sessioni').diServizio(() => E.session.fromPartition(PARTIZIONE, { cache: false }));
 }
 
@@ -204,13 +205,9 @@ function caricamento(wc, url, iniziale) {
   });
 }
 
-async function apriELeggi(E, url, { lavoro = null, senzaAccessi = false } = {}) {
-  const t0 = Date.now();
-  let host = '';
-  try { host = new URL(url).hostname; } catch (_) { return { nonResa: 'indirizzo' }; }
-  const PR = require('./pageRead');
-  try { await PR._dip.pubblico(host); } catch (_) { return { nonResa: 'rete-locale' }; }
-  const ses = await sessionePer(E, url, senzaAccessi);
+// Una vista che nessuno vede: niente immagini, finestre, suoni, dialoghi né scaricamenti, e la rete di casa chiusa.
+function vistaNascosta(E, ses, host) {
+  installaCancello();
   senzaScaricamenti(ses);
   const view = new E.WebContentsView({
     webPreferences: {
@@ -231,16 +228,30 @@ async function apriELeggi(E, url, { lavoro = null, senzaAccessi = false } = {}) 
   const wc = view.webContents;
   wc._filoLetturaResa = true;
   wc._filoLetturaHost = host;
+  try { view.setBounds({ x: 0, y: 0, ...LATO }); } catch (_) {}
+  try { wc.setAudioMuted(true); } catch (_) {}
+  try { wc.setWindowOpenHandler(() => ({ action: 'deny' })); } catch (_) {}
+  // Una vista mai mostrata è grande 0×0: la pagina si impagina come in una finestra vera, se no tutto sembra nascosto.
+  wc.on('dom-ready', () => {
+    try {
+      wc.enableDeviceEmulation({ screenPosition: 'desktop', screenSize: LATO, viewSize: LATO, viewPosition: { x: 0, y: 0 }, deviceScaleFactor: 0, scale: 1 });
+    } catch (_) {}
+  });
+  return view;
+}
+function chiudiVista(wc) {
+  try { wc.close({ waitForBeforeUnload: false }); } catch (_) { try { wc.destroy(); } catch (_) {} }
+}
+
+async function apriELeggi(E, url, { lavoro = null, senzaAccessi = false } = {}) {
+  const t0 = Date.now();
+  let host = '';
+  try { host = new URL(url).hostname; } catch (_) { return { nonResa: 'indirizzo' }; }
+  const PR = require('./pageRead');
+  try { await PR._dip.pubblico(host); } catch (_) { return { nonResa: 'rete-locale' }; }
+  const view = vistaNascosta(E, await sessionePer(E, url, senzaAccessi), host);
+  const wc = view.webContents;
   try {
-    try { view.setBounds({ x: 0, y: 0, ...LATO }); } catch (_) {}
-    try { wc.setAudioMuted(true); } catch (_) {}
-    try { wc.setWindowOpenHandler(() => ({ action: 'deny' })); } catch (_) {}
-    // Una vista mai mostrata è grande 0×0: la pagina si impagina come in una finestra vera, se no tutto sembra nascosto.
-    wc.on('dom-ready', () => {
-      try {
-        wc.enableDeviceEmulation({ screenPosition: 'desktop', screenSize: LATO, viewSize: LATO, viewPosition: { x: 0, y: 0 }, deviceScaleFactor: 0, scale: 1 });
-      } catch (_) {}
-    });
     const rete = osservaRete(wc);
     const c = await caricamento(wc, url, hostLocale(url));
     if (c.locale) return { nonResa: 'rete-locale' };
@@ -273,7 +284,7 @@ async function apriELeggi(E, url, { lavoro = null, senzaAccessi = false } = {}) 
       ok: true, url: letto.url || finale, html: letto.html, tagliata: !!letto.tagliata, coperture: cop, cliccati: sg.cliccati, ms: Date.now() - t0,
     };
   } finally {
-    try { wc.close({ waitForBeforeUnload: false }); } catch (_) { try { wc.destroy(); } catch (_) {} }
+    chiudiVista(wc);
   }
 }
 
@@ -285,7 +296,6 @@ async function apriELeggi(E, url, { lavoro = null, senzaAccessi = false } = {}) 
 async function rendi(url, { lavoro = null, senzaAccessi = false, scadenza = SCADENZA_MS } = {}) {
   const E = electron();
   if (!E) return { nonResa: 'senza-electron' };
-  installaCancello();
   return turno(() => {
     let t;
     return Promise.race([
@@ -295,4 +305,4 @@ async function rendi(url, { lavoro = null, senzaAccessi = false, scadenza = SCAD
   });
 }
 
-module.exports = { rendi, accessi, PARTIZIONE, MAX_INSIEME };
+module.exports = { rendi, accessi, sessioneDellUtente, vistaNascosta, chiudiVista, PARTIZIONE, MAX_INSIEME };

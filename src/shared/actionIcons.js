@@ -112,6 +112,8 @@
     ANNULLA_CAMBIO: 'undo',
     VEDI_SCHERMO: 'screenshot',
     USA_COMPUTER: 'click',
+    POSTA_MEMORIA: 'mailOpen',
+    POSTA_VECCHIE: 'mailOpen',
     POSTA_ELENCO: 'mailOpen',
     POSTA_CERCA: 'search',
     POSTA_LEGGI: 'mailOpen',

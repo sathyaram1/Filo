@@ -1369,7 +1369,7 @@
   const GESTI_CARTA = Object.freeze(['clic', 'invio', 'tasto_destro']);
   // Le carte di sinistra portano l'id di quello che accade (un download, un timer): di loro esce solo il tipo, il pezzo
   // della chiave prima dei due punti.
-  const TIPI_CARTA_SINISTRA = Object.freeze(['crediti', 'timer', 'download', 'avviso', 'lavoro', 'ascolto']);
+  const TIPI_CARTA_SINISTRA = Object.freeze(['crediti', 'timer', 'download', 'avviso', 'lavoro', 'ascolto', 'posta']);
   // Il ripristino delle carte com'erano tocca tutte le carte, non una.
   const TUTTE_LE_CARTE = 'tutte';
   const VOCI_SISTEMA = Object.freeze(['ora', 'batteria', 'rete', 'bluetooth', 'volume']);

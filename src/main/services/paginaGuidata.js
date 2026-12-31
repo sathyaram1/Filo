@@ -5,7 +5,7 @@
 function paginaGuidata() {
   'use strict';
 
-  const VERSIONE = 6;
+  const VERSIONE = 7;
   if (window.__filoPagina && window.__filoPagina.versione === VERSIONE) return;
 
   const BLOCCHI = new Set(['block', 'flex', 'grid', 'list-item', 'table', 'table-row', 'table-caption', 'flow-root',
@@ -295,6 +295,8 @@ function paginaGuidata() {
     a: /^(a|destinatari|destinatari a|destinatario|to|recipients|to recipients)$/,
     oggetto: /^(oggetto|subject)$/,
     corpo: /(corpo del messaggio|message body|^corpo$|^messaggio$|^body$)/,
+    daLeggere: /^(segna come da leggere|segna come non letto|segna come non letta|mark as unread)$/,
+    menoRecenti: /^(meno recenti|precedenti|older)$/,
   };
   const emailIn = (s) => (String(s == null ? '' : s).match(EMAIL) || []).map((x) => x.toLowerCase());
   // Solo l'attributo che scrive Gmail: nomi mostrati, titoli e testo li sceglie chi manda la mail.
@@ -393,7 +395,12 @@ function paginaGuidata() {
     const c = [...r.querySelectorAll('[role=gridcell],[role=cell],td')].filter((x) => x.closest('[role=row]') === r);
     return c.length ? c : [...r.children];
   }
-  function firmaDi(d) { return norm(`${d.mittente}|${d.oggetto}|${d.data}`); }
+  // Il codice che Gmail dà a una discussione o a un messaggio: distingue due mail uguali in mittente, oggetto e minuto.
+  function codiceDi(el, nome) {
+    const x = el.closest(`[${nome}]`) || el.querySelector(`[${nome}]`);
+    return x ? String(x.getAttribute(nome)).slice(0, 80) : '';
+  }
+  function firmaDi(d, r) { return norm([d.mittente, d.oggetto, d.data, codiceDi(r, 'data-legacy-thread-id')].filter(Boolean).join('|')); }
   function rigaDa(r, i) {
     const conTesto = celleDi(r).map((c) => ({ c, t: breve(testoDi(c, 4000).testo, 600) })).filter((x) => x.t);
     if (!conTesto.length) return null;
@@ -407,7 +414,7 @@ function paginaGuidata() {
       i, mittente: breve(primo.t, 120), indirizzi, oggetto, anteprima,
       data: ultimo ? breve(dataIn(ultimo.c) || ultimo.t, 80) : '', nuovo: grassetto(primo.c),
     };
-    d.firma = firmaDi(d);
+    d.firma = firmaDi(d, r);
     return { d, bersaglio: mezzo ? mezzo.c : r };
   }
   function righeVive(max = 100) {
@@ -438,13 +445,16 @@ function paginaGuidata() {
     clic(scelta.bersaglio);
     return { ok: true, riga: scelta.d };
   }
-  function espandi() {
-    // Quello di Gmail sta sopra i messaggi, mai dentro uno.
-    const b = conNome(R.espandi, principale()).find((el) => comando(el) && !el.closest('[role=listitem]'));
+  // I comandi di Gmail stanno sopra i messaggi, mai dentro uno.
+  function premiSopra(re, radice) {
+    const b = conNome(re, radice).find((el) => comando(el) && !el.closest('[role=listitem],[role=row]'));
     if (!b) return { ok: false };
     clic(b);
     return { ok: true };
   }
+  const espandi = () => premiSopra(R.espandi, principale());
+  const daLeggere = () => premiSopra(R.daLeggere, null);
+  const menoRecenti = () => premiSopra(R.menoRecenti, null);
   // Il mittente apre il messaggio: se prima del suo indirizzo si legge già altro, quell'indirizzo può averlo scritto chi manda.
   function mittenteDi(it) {
     const el = it.querySelector('[email]');
@@ -472,6 +482,7 @@ function paginaGuidata() {
         mittente: breve(nomeEl ? (nomeEl.getAttribute('name') || nomeEl.innerText) : t.split('\n')[0], 120),
         indirizzo: (nomeEl && emailIn(nomeEl.getAttribute('email'))[0]) || '',
         data: breve(dataIn(it), 80),
+        id: codiceDi(it, 'data-legacy-message-id'),
         testo: t,
       });
     }
@@ -605,7 +616,7 @@ function paginaGuidata() {
     versione: VERSIONE,
     quiete, segnaliAutori,
     posta: {
-      stato, righe, apriRiga, espandi, conversazione, vaiA, cerca, inviaRicerca,
+      stato, righe, apriRiga, espandi, daLeggere, menoRecenti, conversazione, vaiA, cerca, inviaRicerca,
       apriScrivi, apriRisposta, compila, letturaBozza, bozzaAperta: (genere) => {
         const f = bozzaAperta(genere);
         return f ? { a: !!f.a, dialogo: f.dialogo } : null;

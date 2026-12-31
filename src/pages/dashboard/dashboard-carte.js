@@ -544,13 +544,13 @@
   const PER_TIPO = {
     crediti: () => cartaCrediti(), timer: cartaTimer, sveglia: cartaTimer, download: cartaDownload,
     avviso: cartaAvviso, lavoro: cartaLavoro, cornice: cartaCornice,
-    ascolto: (a) => global.SN_DASH_ASCOLTO.carta(a),
+    ascolto: (a) => global.SN_DASH_ASCOLTO.carta(a), posta: (x) => global.SN_DASH_POSTA.carta(x),
   };
   function datiSinistra() {
     return {
       timers: dati.timers, notifiche: dati.notifiche, downloads: dati.downloads, lavori: dati.lavori,
       crediti: !!suggerimentoCrediti(), chat: d.chatCorrente(), cornice: dati.cornice,
-      ascolto: global.SN_DASH_ASCOLTO.dati(),
+      ascolto: global.SN_DASH_ASCOLTO.dati(), posta: global.SN_DASH_POSTA.dati(),
     };
   }
   function carteSinistra() {
@@ -868,7 +868,7 @@
     if (c.stato != null) {
       const st = el('div', `dash-carta-stato${c.grande ? ' grande' : ''}${c.lungo ? ' lungo' : ''}`, c.stato);
       // Uno stato lungo si accorcia a qualche riga: intero sta al passaggio del puntatore, e nel filo.
-      if (!c.grande) st.title = c.stato;
+      if (!c.grande) st.title = c.hover || c.stato;
       art.appendChild(st);
     }
     if (c.avanza != null) {
@@ -944,7 +944,7 @@
     const st = art.querySelector('.dash-carta-stato');
     if (st && st.textContent !== c.stato) {
       st.textContent = c.stato;
-      if (!c.grande) st.title = c.stato;
+      if (!c.grande) st.title = c.hover || c.stato;
     }
     const i = art.querySelector('.dash-carta-avanza > i');
     if (i) {
@@ -979,7 +979,7 @@
   // Si rifà solo quando cambia quello che mostra: il conto alla rovescia ridisegna la home ogni secondo.
   // Il «+» sta nell'ultimo posto e tiene quello che l'utente ci ha messo, le voci del computer nascoste e le carte di
   // sinistra nascoste: ognuno si rimette da solo.
-  const ICONA_SINISTRA = { crediti: 'hourglass', download: 'download', lavoro: 'sparkles', timer: 'timer', sveglia: 'alarm', avviso: 'bell', ascolto: 'volume' };
+  const ICONA_SINISTRA = { crediti: 'hourglass', download: 'download', lavoro: 'sparkles', timer: 'timer', sveglia: 'alarm', avviso: 'bell', ascolto: 'volume', posta: 'mailOpen' };
   let formaAltro = '';
   let fuoriAperto = false;
   const Sistema = () => global.SN_DASH_SISTEMA;
@@ -1760,6 +1760,7 @@
     chrome.runtime.onMessage.addListener((msg) => {
       if (!msg) return;
       if (msg.type === MSG.LETTORE_AUDIO_ASCOLTO_CAMBIATO) Ascolto.ricevi(msg.ascolto);
+      else if (msg.type === MSG.POSTA_CAMBIATA) global.SN_DASH_POSTA.carica();
       else if (msg.type === MSG.CARTE_HOME_CAMBIATE && msg.layout) {
         layout = C.normalizza(msg.layout);
         disegna();
@@ -1787,6 +1788,7 @@
         caricaDownloads().catch(() => {});
         caricaLavori().catch(() => {});
         Ascolto.carica().catch(() => {});
+        global.SN_DASH_POSTA.carica();
         caricaAperte().catch(() => {});
         caricaPrimoIncontro().catch(() => {});
         // Tornata davanti: un avviso con la sua carta arrivato mentre era dietro adesso si fa notare.
@@ -1794,7 +1796,7 @@
       }
     });
     return Promise.all([caricaLayout(), caricaDownloads(), caricaEditor(), caricaMazzi(), caricaChatPura(), caricaScacchissimi(), caricaImpostazioni(), caricaLavori(),
-      caricaAperte(true), caricaCornice(), Ascolto.carica()]).catch(() => {});
+      caricaAperte(true), caricaCornice(), Ascolto.carica(), global.SN_DASH_POSTA.carica()]).catch(() => {});
   }
 
   global.SN_DASH_CARTE = {

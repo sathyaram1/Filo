@@ -453,6 +453,7 @@ test('ogni tipo che contestoDaAzioni tratta come non fidato ha una fonte nel reg
     POSTA_ELENCO: { _output: { ok: true, righe: [{ i: 1, mittente: 'Marco', indirizzo: 'marco@x.example', oggetto: 'x' }], fonte: { classe: 3, campo: 'posta', chiave: 'posta:marco@x.example', motivo: 'ho letto la posta' } } },
     POSTA_CERCA: { query: 'x', _output: { ok: true, righe: [{ i: 1, mittente: 'x', indirizzo: 'a@x.example', oggetto: 'x' }], fonte: { classe: 5, campo: 'posta', chiave: 'posta:a@x.example', motivo: 'ho letto la posta' } } },
     POSTA_LEGGI: { numero: 1, _output: { ok: true, oggetto: 'x', messaggi: [{ mittente: 'x', indirizzo: 'a@x.example', testo: 'ciao' }], fonte: { classe: 5, campo: 'posta', chiave: 'posta:a@x.example', motivo: 'ho letto la posta' } } },
+    POSTA_MEMORIA: { query: 'x', _output: { ok: true, memoria: true, totale: 1, testo: '- 3 ottobre 2026 · a@x.example · «x»: ciao', fonte: { classe: 5, campo: 'posta', chiave: 'posta:a@x.example', motivo: 'ho letto la posta' } } },
   };
   // Porta solo testo dell'utente (classe 2): non è di altri.
   const nostre = { LEGGI_FILE: { fileId: 'f1', _output: { text: 'appunti' } } };

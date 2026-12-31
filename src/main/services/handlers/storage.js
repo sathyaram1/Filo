@@ -349,7 +349,8 @@ module.exports = function register(on, ctx) {
         settings.monthlyLimitEur = stats.tettoSpesa.backup;
       }
       const rest = {};
-      const fuoriDalFile = new Set([SETTINGS_KEY, ARCHIVE_KEY, HISTORY_KEY, MIE_KEY, DOWNLOADS_KEY, CLIPBOARD_KEY, AI_CACHE_KEY]);
+      const Posta = require('../postaArchivio');
+      const fuoriDalFile = new Set([SETTINGS_KEY, Posta.CHIAVE_BACKUP, ARCHIVE_KEY, HISTORY_KEY, MIE_KEY, DOWNLOADS_KEY, CLIPBOARD_KEY, AI_CACHE_KEY]);
       for (const k of Object.keys(merged)) {
         if (fuoriDalFile.has(k)) continue;
         if (JSON.stringify(merged[k]) !== JSON.stringify(current[k])) rest[k] = merged[k];
@@ -372,6 +373,7 @@ module.exports = function register(on, ctx) {
         // L'elenco dei download vive nella memoria del suo modulo, che lo salva da lì: entra da lui (#1256).
         if (JSON.stringify(merged[DOWNLOADS_KEY]) !== JSON.stringify(current[DOWNLOADS_KEY])) require('../downloads').importa(merged[DOWNLOADS_KEY]);
         if (Mie) await Mie.importa(merged[MIE_KEY]);
+        await Posta.importa(merged[Posta.CHIAVE_BACKUP]);
         // Appunti e cache delle risposte hanno file loro (#1258): la fusione col backup è già fatta, entrano intere.
         if (scritte.has(CLIPBOARD_KEY)) await require('../cronologiaAppunti').importa(merged[CLIPBOARD_KEY]);
         if (cambiata(AI_CACHE_KEY)) await globalThis.SN_AI_CACHE.importa(merged[AI_CACHE_KEY]);
