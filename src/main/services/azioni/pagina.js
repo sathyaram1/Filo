@@ -210,14 +210,12 @@ async function azioneScrivi(action, ctx) {
   const b = action._bersaglio || null;
   let costoMax = b && Number.isInteger(b.costo) ? b.costo : 0;
   // Al sì vale quello che la domanda ha mostrato, come per il clic.
-  if (ctx.confirmed) {
-    const k = chiaveMostrata(s.wc, rif);
-    const visto = mostrati.get(k);
-    mostrati.delete(k);
-    costoMax = visto ? visto.costo : 0;
-  }
-  const r = await Motore.scrivi(s.wc, rif, String(action.testo ?? ''), { costoMax });
-  if (r.cambiata) return errore('la pagina è cambiata: quella scelta adesso chiede la tua conferma. Rileggila con scheda(guarda) e riprova', { cambiata: true });
+  const k = chiaveMostrata(s.wc, rif);
+  const visto = mostrati.get(k);
+  mostrati.delete(k);
+  if (ctx.confirmed) costoMax = visto ? visto.costo : 0;
+  const r = await Motore.scrivi(s.wc, rif, String(action.testo ?? ''), { costoMax, visto: improntaDaTenere(visto, ctx) });
+  if (r.cambiata) return errore(`${dettoCambiato(visto, r)}. Non ho scritto: rileggila con scheda(guarda) e, se serve ancora, richiedi`, { cambiata: true });
   if (r.credenziale) {
     try { s.tm.activate(s.tab.id); } catch (_) {}
     return { executed: false, kept: true, output: { paginaAgita: true, credenziale: true, etichetta: r.etichetta || '', mostrata: true } };
