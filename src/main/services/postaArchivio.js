@@ -130,6 +130,13 @@ async function svuota() {
   return togli(d.tutti().filter((r) => eMail(r) || r.nonLetta).map((r) => r.id));
 }
 
+// «Cancella tutti i dati»: vanno via anche le impronte.
+async function azzera() {
+  if (Disco.inIncognito()) return;
+  (await apri()).svuota();
+  cambiata();
+}
+
 // ── Lo stato piccolo ────────────────────────────────────────────────────────
 let codaStato = Promise.resolve();
 async function stato() {
