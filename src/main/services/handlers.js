@@ -34,7 +34,7 @@ const {
   openWeightsBlockReason, AvvisiFuoriPolitica, applySettingsUpdate,
 } = require('./impostazioniEffettive');
 const {
-  pendingConfirmKey, recordPendingConfirm, consumePendingConfirm, daPaginaDiFilo,
+  pendingConfirmKey, recordPendingConfirm, consumePendingConfirm, daPaginaDiFilo, bersagliMostrati,
   segretiCustoditi, ricordaLettoDallAiuto, ricordaLettoInChat, controllaUscita,
   rifiutoNonCompare, SCHEMI_USCITA, sitoDaConfermare, contattabilePrimaDelClic,
   ricordaVerdettiArchiviati, apriDaFilo,
