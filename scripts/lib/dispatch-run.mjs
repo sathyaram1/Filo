@@ -873,9 +873,9 @@ export function emit(bucket, ctx) {
   const ambito = bucket.role === 'verifier' ? verifierScope(ctx && ctx.scope) : { scope: '', sconosciuto: false };
   // `dal`: per chi verifica un riallineamento il commit verificato; per chi riallinea la base del confronto alla consegna
   // (SPEC-RIDISEGNO-LAVORO.md §3, regola 3): lo sha verificato se il server lo manda, sennò la punta che riceve.
-  // Una ripresa riallinea solo se il server lo dice (`ripresa.riallinea`, #4341).
+  // Un server di prima del #1203 non manda il caso: lì una ripresa riallinea solo se lo dice `ripresa.riallinea` (#4341).
   const inRipresa = ctx && ctx.ripresa && typeof ctx.ripresa === 'object' ? ctx.ripresa : null;
-  const riallinea = bucket.role === 'fixer' && (!inRipresa || inRipresa.riallinea === true);
+  const riallinea = bucket.role === 'fixer' && (ctx?.caso ? ctx.caso !== 'correzione' : !inRipresa || inRipresa.riallinea === true);
   // Un commit «verificato» che è già la punta darebbe a finish:check e a chi verifica un confronto vuoto (#1968).
   const verificato = ambito.scope === 'riallineamento' ? String(ctx?.perimetro?.shaVerificato || '') : '';
   const scartato = verificato ? esaminaShaVerificato(verificato) : '';
