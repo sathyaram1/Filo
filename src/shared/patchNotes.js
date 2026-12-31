@@ -12,6 +12,7 @@
       version: '0.3.74', date: '2026-12-31',
       fixes: [
         { testo: 'Se riporti le carte della home alla disposizione di partenza, le tue non si perdono: «Annulla» le rimette subito, e «Rimetti le mie carte», nel tasto destro del «+», anche nei giorni dopo. E quando dai una combinazione di tasti a un\'icona, una già presa te la dice appena la premi.', segnalazione: 2556, apri: 'filo://newtab/' },
+        { testo: 'GitHub e altri siti che restavano bloccati appena caricati ora si aprono e rispondono.', segnalazione: 4485 },
       ],
     },
     {
