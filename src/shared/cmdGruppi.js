@@ -657,16 +657,17 @@
   function classifyDetail(cmd, ctx, note = null) {
     if (typeof cmd !== 'string') return TRE;
     const c = { ...contesto(ctx), stampaLibera: true, misure: { n: 0 }, note: note || P.noteVuote() };
-    cmd = P.senzaForme(cmd, c);
     if ([...segniInterni()].some((s) => cmd.includes(s))) return TRE;
+    // In sh, bash e zsh si misura l'albero della riga (#2401); da qui in giù PowerShell, cmd e la shell che non si sa.
+    if (shellPosix(c)) return cmd.trim() ? P.misuraPosix(cmd, c) : TRE;
+    cmd = P.senzaForme(cmd, c);
     if (forsePowerShell(c) && PS_IMPOSTA_AUTOMATICA_RE.test(cmd)) return TRE;
     const letture = comeLaShell(cmd, c);
     if (letture == null) return TRE;
-    const contesti = forseDash(c) && APICE_CHE_DASH_CHIUDE.test(cmd) ? [c, { ...c, senzaAnsi: true }] : [c];
     const righe = psCerta(c) ? (l) => ambitiSemplici(graffeSemplici(unisciRighe(l))) : (l) => l;
-    const det = letture.flatMap((l) => contesti.map((cc) => classifica(righe(l), cc, 0))).reduce(peggiore);
+    const det = letture.map((l) => classifica(righe(l), c, 0)).reduce(peggiore);
     // Sulla riga intera: un calcolo dentro un gruppo, un tubo o una redirezione lo risolve la stessa shell (#3782).
-    return c.shell !== 'powershell' && c.shell !== 'cmd' && calcoloVecchio(cmd) ? peggiore(tre(MOTIVI.calcolo), det) : det;
+    return c.sistemaIgnoto && calcoloVecchio(cmd) ? peggiore(tre(MOTIVI.calcolo), det) : det;
   }
 
   // In una riga sola di PowerShell `$global:x` (e script, local, private, variable) legge la stessa `$x`: si misura
