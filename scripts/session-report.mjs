@@ -1158,6 +1158,7 @@ export function consegnaRapporto(comando) {
   const sotto = sottocomandoCanale(parole);
   if (sotto === 'veglia') return 'veglia';
   if (sotto === 'release') return parole.includes('--senza-rapporto') ? '' : 'rilascio';
+  if (sotto === 'chiusura') return 'chiusura';
   if (sotto === 'risposta') return parole.some((p) => p === '--biglietto' || p.startsWith('--biglietto=')) ? '' : 'chiusura';
   return '';
 }
