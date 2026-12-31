@@ -149,7 +149,7 @@
       apribile(r, testo, () => [
         ...(o.prima ? [voceDi('Prima', o.prima)] : []),
         voceDi(o.mossa === 'correggi' ? 'Dopo' : o.mossa === 'dimentica' ? 'Da dimenticare' : '', o.imparato.text),
-        elemento('div', 'dash-fermo-motivo', o.motivo || global.SN_GUARDIANO.MOTIVO_MANCANTE),
+        elemento('div', 'dash-fermo-motivo', o.motivo || ''),
         ...bottoni(),
       ]);
       return;
