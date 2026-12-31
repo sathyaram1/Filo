@@ -501,7 +501,7 @@
     // meglio: «Mac» intero, non «macchina» in un messaggio di prima (#1295.1).
     let scelto = null;
     for (const m of messages) {
-      const text = String((m && m.text) || '');
+      const text = testoVisto(m);
       if (!text.trim()) continue;
       const p = pagliaio(text);
       for (const t of terms) {
