@@ -47,30 +47,13 @@ class UsaLeAppSulTelefonoTest : ConLeMani() {
         UsaLeApp.usa(servizi, compiti)
         // Il filo ne dà solo le ultime duecento, e le altre prove ne hanno già scritte: si guarda ciò che viene dopo questa.
         val gruppo = runBlocking { compiti.comincia(CompitoApp.Richiesto(compito, compito, true, pacchetto, true)) }.let { (id, no) -> assertEquals(null, no); id!! }
-        var gia: Stato? = null
-        val esito = runCatching {
-            finche("«$compito» finisce", 60_000) {
-                val s = motore.stato.value
-                if (s is Stato.Domanda && s !== gia) { gia = s; si(s) }
-                righe().any { it.id > gruppo && it.cosa is CosaNelFilo.Azione }
-            }
+        val chieste = mutableListOf<Stato.Domanda>()
+        finche("«$compito» finisce", 60_000) {
+            val s = motore.stato.value
+            if (s is Stato.Domanda && s !== chieste.lastOrNull()) { chieste += s; si(s) }
+            righe().any { it.id > gruppo && it.cosa is CosaNelFilo.Azione }
         }
-        val ms = SystemClock.elapsedRealtime() - da
-        val ultima = copione.richieste.lastOrNull()
-        MISURA = "MISURA $compito: $ms ms, ${copione.richieste.size} richieste, circa ${peso(copione.richieste)} token in entrata; fissi ${ultima?.istruzioni?.length} | " +
-            ultima?.messaggi?.joinToString(" ¶ ") { "$it".replace("\n", " | ").take(3_500) } + " | RIGHE: ${righe().takeLast(3)} | SOTTO: ${runBlocking { compiti.sotto.first() }} | ${esito.exceptionOrNull()}"
-        esito.getOrThrow()
-        return ms
-    }
-    private var MISURA = ""
-
-    /** Come si pagano: il nuovo un quarto in più, il riletto un decimo. Un token, tre lettere e mezza. */
-    private fun peso(richieste: List<Richiesta>): Long {
-        var gia = 0
-        return richieste.sumOf { r ->
-            val lungo = r.istruzioni.length + r.azioni.sumOf { a -> a.nome.length + a.descrizione.length + a.parametri.sumOf { "$it".length } } + r.messaggi.sumOf { "$it".length }
-            ((lungo - gia) * 1.25 + gia * 0.1).also { gia = lungo }
-        }.div(3.5).toLong()
+        return chieste
     }
 
     private fun righe() = runBlocking { servizi.filo.flusso().first() }
