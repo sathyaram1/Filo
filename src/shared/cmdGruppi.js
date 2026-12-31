@@ -494,8 +494,6 @@
         out += 'Write-Output 0';
         i += a[0].length;
       } else if (/^(?:[@$]?\(|!|-not(?![\w-]))/i.test(resto) || (ps && TESTA_VALORE_RE.test(resto))) {
-        // In sh, bash e zsh `$(…)` in testa esegue come comando ciò che stampa, e `@(…)` è un nome da espandere (#2392).
-        if (shellPosix(c) && /^(?:(?:!|-not(?![\w-]))\s*)*[@$]\(/i.test(resto)) return TRE;
         const r = espressione(s, i, gruppo, ps);
         if (!r) return TRE;
         lasciato += r.lasciato;
