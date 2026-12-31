@@ -1976,6 +1976,10 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           action, assistente: true, parole: paroleUtente(), ...(tenute ? { immaginiAiuto: tenute, allegatiFermi: qui.filter((v) => v.avviso).map((v) => v.id) } : {}),
         });
       } catch (_) {}
+      if (c && c.ripensata) {
+        appendActionLog(`${label}: annullata`);
+        return false;
+      }
       if (c && c.output && c.output.blocked === 'segreto') {
         fermata(c.output.frase || `${label}: fermata`);
         return false;
