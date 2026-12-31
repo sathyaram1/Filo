@@ -283,5 +283,5 @@
     });
   }
 
-  global.SN_DASH_RICORDI = { init, per, aggiungi, sostituisci };
+  global.SN_DASH_ATT_RICORDI = { init, per, aggiungi, sostituisci };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
