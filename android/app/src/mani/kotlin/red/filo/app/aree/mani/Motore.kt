@@ -553,7 +553,7 @@ class Motore internal constructor(
                     prova(cercato?.impronta, solo, gesto, cosa, sul, si, vivo, { app = it }) { partito = it }
                 }
             }
-            if (partito == null && risposta.esito != Esito.FERMATO && risposta.esito != Esito.INTERROTTO) segna(app, "Non fatto: ${cosa.replaceFirstChar(Char::lowercase)}", risposta)
+            if (partito == null && risposta.esito != Esito.FERMATO && risposta.esito != Esito.INTERROTTO) nonFatto(app, cosa, tipo(gesto), risposta)
             return risposta
         }
 
