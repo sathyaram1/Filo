@@ -145,11 +145,13 @@ function siVede(el) {
   return V.stile(el).visibility === 'visible' && r.width > 0 && r.height > 0;
 }
 
-function genereDi(el, tr, nome, valori) {
+function genereDi(el, tr, nome, valori, visto, nomeDetto) {
   const g = R.classifica(tr);
   const scritta = R.norma(nome);
   const scrive = tr.campo && !/^(select|checkbox|radio)$/.test(tr.campo.tipo);
   if (g.genere === 'acquisto' || scrive || tr.tag === 'video' || tr.tag === 'audio') return g.genere;
+  // Se manda un modulo o ciò che Filo ha scritto, il motivo non è la scritta.
+  if (FILTRI.test(scritta) && !ALTRO_INSIEME.test(scritta) && (g.costo === 0 || g.perche === 'scritta')) return 'naviga';
   if (CANCELLA.test(scritta)) return 'cancella';
   if (tr.tag !== 'select' && CONDIZIONI.test(scritta) && !NON_ACCETTA.test(scritta)) return 'condizioni';
   if (g.genere === 'accesso') return 'accesso';
