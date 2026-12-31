@@ -102,7 +102,7 @@ function bollaUtente(c) {
 }
 // Un messaggio riletto dal filo: i file stanno in coda al testo (SN_RIFERIMENTI_CHAT.separaFile), le foto ancora in memoria a parte.
 function composizioneDalFilo(m, foto) {
-  if (m.dallaPagina) return dallaPagina(m.text, self.SN_PAGINE_BOLLE.testoDallaPagina(m.text) || m.text);
+  if (m.dallaPagina) return composizioneDaPagina(m.text, self.SN_PAGINE_BOLLE.testoDallaPagina(m.text) || m.text);
   const letto = self.SN_RIFERIMENTI_CHAT.separaFile(m.text, foto.length);
   const file = letto.file.map((p) => ({ percorso: p, nome: nomeDaPercorso(p) }));
   let scritto = letto.testo;
