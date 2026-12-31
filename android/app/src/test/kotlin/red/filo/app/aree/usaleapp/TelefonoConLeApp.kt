@@ -164,7 +164,7 @@ internal fun String.rif(nome: String): Int = Regex("\\[(\\d+)] [^«\\n]*«${Rege
 internal fun tocca(nome: String, vararg altro: Pair<String, Any>): (String) -> List<Pezzo> = { usa(TOCCA, "rif" to it.rif(nome), *altro) }
 
 /** [campi]: nome del campo e testo. */
-internal fun compila(vararg campi: Pair<String, String>, poi: String? = null, frasi: Map<String, String> = emptyMap(), vararg altro: Pair<String, Any>): (String) -> List<Pezzo> = { s ->
+internal fun compila(vararg campi: Pair<String, String>, poi: String? = null, frasi: Map<String, String> = emptyMap(), pesa: Boolean = false): (String) -> List<Pezzo> = { s ->
     val o = JSONObject(campi.associate { (n, t) -> "${s.rif(n)}" to t })
     val f = JSONObject(frasi.map { (n, t) -> "${s.rif(n)}" to t }.toMap())
     usa(COMPILA, "campi" to "$o", "frasi" to "$f", *listOfNotNull(poi?.let { "poi_tocca" to s.rif(it) as Any }).toTypedArray(), *altro)
