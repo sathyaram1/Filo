@@ -96,9 +96,8 @@ async function regola(id, { livello, passo, muto } = {}) {
       return { ok: false, errore: 'scheda-non-regolabile' };
     }
     s.letto = s.volume;
-    if (muto == null && x.tab.muted && nuovo > 0 && (livello != null || passo > 0)) zittire = false;
   }
-  if (zittire != null) x.win._filoTabs.setMuted(x.tab.id, zittire);
+  if (nuovo.muto != null) x.win._filoTabs.setMuted(x.tab.id, nuovo.muto);
   const v = s.volume ?? s.letto;
   return { ok: true, volume: v == null ? null : Math.round(v * 100), muto: !!x.tab.muted, prima };
 }
