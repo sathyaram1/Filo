@@ -26,6 +26,7 @@ const FASE_4 = {
     try {
       const r = await C.compatta({ incognito: false, motivo: 'prova', ora: Date.now() + 3 * 60 * 60 * 1000, forza: true });
       if (!r.fatto) throw new Error(`compattazione non fatta: ${r.motivo}`);
+      await r.esame;
       return { ricevuto, riassunto: (await C.righe(false)).ore.map((o) => o.testo).join('\n') };
     } finally { C._dip.chiama = vero; }
   }, { memorie, risposta }),
