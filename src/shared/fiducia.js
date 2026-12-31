@@ -126,6 +126,12 @@
     return p;
   }
 
+  // Una discussione ha più mittenti e non si sa di chi è l'anteprima: vale il peggiore, e senza indirizzi è di uno sconosciuto.
+  function fonteMittenti(stato, indirizzi) {
+    const l = Array.isArray(indirizzi) && indirizzi.length ? indirizzi : [''];
+    return peggiore(l.map((a) => fonteMittente(stato, a)));
+  }
+
   function aggiungi(stato, { mittente, sito: s, via = 'chat', ora = Date.now() } = {}) {
     const st = normalizza(stato);
     if (mittente != null) {
