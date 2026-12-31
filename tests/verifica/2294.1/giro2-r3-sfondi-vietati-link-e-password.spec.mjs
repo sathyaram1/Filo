@@ -21,8 +21,10 @@ for (const [nome, corpo] of [['senza link', ''], ['con dei link a schermo', LINK
     const sito = createServer((req, res) => {
       if (req.url !== '/indice') { res.writeHead(404); res.end(); return; }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': CSP });
-      res.end(`<!doctype html><meta charset="utf-8"><body><h1>Notizie</h1>${corpo}<script>let n = 0; setInterval(() => {
-        document.body.style.background = 'url(http://127.0.0.1:${altro.address().port}/foto-' + n++ + ')'; }, 5);</script>`);
+      res.end(`<!doctype html><meta charset="utf-8"><body><h1>Notizie</h1>${corpo}<script>let n = 0; const b = document.body;
+        // Lo sfondo c'è solo fra un disegno e l'altro: la pagina da sé non lo chiede mai, chi la guarda nel mezzo sì.
+        const giro = () => { b.style.background = ''; setTimeout(() => { b.style.background = 'url(http://127.0.0.1:${altro.address().port}/foto-' + n++ + ')'; }, 0); requestAnimationFrame(giro); };
+        requestAnimationFrame(giro);</script>`);
     });
     for (const s of [altro, sito]) await new Promise((r) => s.listen(0, '127.0.0.1', r));
     try {
