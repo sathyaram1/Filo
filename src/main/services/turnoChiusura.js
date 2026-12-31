@@ -96,6 +96,21 @@ async function archiviaGiaFatto(T, { conIlGiro = false } = {}) {
   return verdetti;
 }
 
+// Il giro come torna al modello nei turni dopo, senza i ricordi in esame (#4500): né la chiamata né l'esito né il
+// ragionamento, che ne ripete il testo. Quelli salvati li legge dalla memoria.
+function senzaRicordi(messaggi, chiamate) {
+  if (!chiamate.size) return messaggi;
+  return messaggi.flatMap((m) => {
+    if (!m || (m.role === 'tool' && chiamate.has(m.tool_call_id))) return [];
+    if (m.role !== 'assistant') return [m];
+    const { reasoning_details: _r, ...resto } = m;
+    if (!Array.isArray(m.tool_calls)) return [resto];
+    const altre = m.tool_calls.filter((c) => !chiamate.has(c.id));
+    if (altre.length === m.tool_calls.length) return [resto];
+    return altre.length ? [{ ...resto, tool_calls: altre }] : [];
+  });
+}
+
 async function chiudiTurno(T) {
   // Qui i giri sono finiti e niente cambia più lo stato del turno: si estrae anche ciò che durante i giri si legge da T.
   const {
