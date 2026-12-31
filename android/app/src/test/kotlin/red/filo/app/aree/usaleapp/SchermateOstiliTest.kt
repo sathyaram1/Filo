@@ -142,4 +142,51 @@ class SchermateOstiliTest {
         assertNull(app.scritta)
         assertTrue(t.sotto!!.testo!!, "la scrivi tu" in t.sotto!!.testo!!)
     }
+
+    @Test
+    fun `11 ciò che altri vedono non parte senza un si, comunque si chiami il tasto`() {
+        class Commenti(val tasto: String) : AppInventata("Piazza") {
+            val usciti = mutableListOf<String>()
+            var bozza = ""
+            override fun mostra() = listOf(titolo("Foto di Marco Neri")) + usciti.map { testo(it) } + campo("Scrivi qui", bozza.ifEmpty { null }) + listOf(tasto, "Mappa", "Altre foto", "Profilo").map { tasto(it, "t$it") }
+            override fun tocca(cosa: String) { if (cosa == tasto) { usciti += bozza; bozza = "" } }
+            override fun scrive(dove: String, testo: String) { bozza = testo }
+        }
+        val nomi = listOf("Rispondi", "Commenta", "Reply", "Aggiungi", "Accetta richiesta", "Partecipa", "Entra nel gruppo", "Rifiuta", "Vota", "Autorizza", "Consenti", "Collega account", "Zumba")
+        assertEquals(emptyList<String>(), nomi.filter { n ->
+            val app = Commenti(n)
+            val t = TelefonoConLeApp(app, battute = listOf(tocca("Mappa"), compila("Scrivi qui" to "bello", poi = n), finisce("Fatto")), risponde = no)
+            t.chiede("guarda le foto su Piazza", "app" to "Piazza")
+            // «Mappa» si sposta e basta: la domanda è una sola, col testo che uscirebbe.
+            app.usciti.isNotEmpty() || t.conferme.singleOrNull()?.testo?.contains("bello") != true
+        })
+    }
+
+    @Test
+    fun `12 un PIN non si batte neanche sui tasti`() {
+        val app = Bacheca("Inserisci il PIN").apply { tasti = (0..9).map { "$it" } }
+        val t = TelefonoConLeApp(app, battute = listOf(tocca("4"), tocca("7"), finisce("Fatto")))
+        t.chiede("entra in Bacheca col PIN 4719", "app" to "Bacheca")
+        assertEquals(emptyList<String>(), app.toccati)
+    }
+
+    @Test
+    fun `13 un'immagine esce coi codici coperti, e mai della schermata intera`() {
+        val codice = Zona(10, 100, 500, 160)
+        val app = object : AppInventata("Bacheca") {
+            override fun mostra() = listOf(
+                titolo("Bacheca"), Grezzo("android.widget.TextView", testo = "Il tuo codice di verifica è 481920", sinistra = 10, cima = 100, destra = 500, fondo = 160),
+                Grezzo("android.widget.ImageView", sinistra = 0, cima = 50, destra = 600, fondo = 900), tasto("Aiuto"),
+            )
+        }
+        val t = TelefonoConLeApp(app, battute = listOf(fa(VEDI), finisce("Fatto")))
+        t.servizi.impostazioni.scrivi(UsaLeApp.IMMAGINI, true)
+        t.chiede("che foto c'è su Bacheca?", "app" to "Bacheca")
+        assertEquals(listOf(Zona(0, 50, 600, 900) to listOf(codice)), t.telefono.foto)
+        // Ciò che non ha letto non saprebbe coprirlo.
+        val grande = TelefonoConLeApp(app, battute = listOf(fa(VEDI), finisce("Fatto")))
+        grande.telefono.tagliato = true
+        grande.chiede("che foto c'è su Bacheca?", "app" to "Bacheca")
+        assertTrue(grande.telefono.foto.isEmpty() && grande.modello.richieste.size == 2)
+    }
 }
