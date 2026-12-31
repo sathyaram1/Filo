@@ -223,9 +223,14 @@ async function fai(q, a) {
     if (!s.ok) return s;
     r = { ...(r || {}), ...s, ...(r && r.annulla ? { annulla: { ...r.annulla, ...s.annulla } } : {}) };
   }
-  if (!regola(q)) return r;
-  const v = await computerIntero(q, a);
-  return v.ok && r ? { ...r, ...v } : v;
+  if (regola(q)) {
+    const v = await computerIntero(q, a);
+    if (!v.ok) return v;
+    const annulla = { ...(r && r.annulla), ...v.annulla };
+    if (v.annulla && annulla.idUscita) annulla.volumeDi = r.idUscita;
+    r = { ...r, ...v, ...(cambiato(annulla) ? { annulla } : {}) };
+  }
+  return r.annulla ? r : { ...r, gia: true };
 }
 
 // Nel registro delle azioni va il nome, non l'identificativo di un tasto.
