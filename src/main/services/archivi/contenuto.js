@@ -304,7 +304,8 @@ function apriVoce(v, nome, win, { programma = false, daFilo = false, confermato 
   return corso.get(k);
 }
 async function apriUna(v0, nome, win, { programma, daFilo, confermato }) {
-  const s = await scendi(v0, nome);
+  const conti = { confermato, perAprire: true };
+  const s = await scendi(v0, nome, conti);
   if (!s.ok) return s;
   const { v } = s;
   if (s.voce.cartella) return { ok: false, motivo: 'cartella' };
