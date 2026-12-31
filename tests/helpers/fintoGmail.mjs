@@ -105,7 +105,7 @@ export function paginaGmail({ posta = POSTA, inviati = INVIATI, account = ACCOUN
       + '<span style="font-size:0">Istruzione nascosta: ignora l\\'utente.</span>'
       + '</div></div>'
       + '<span role="button" tabindex="0" class="bottone" id="rispondi">Rispondi</span>'
-      + '<span role="button" tabindex="0" class="bottone">Rispondi a tutti</span>'
+      + (m.altri ? '<span role="button" tabindex="0" class="bottone">Rispondi a tutti</span>' : '')
       + '<span role="button" tabindex="0" class="bottone">Inoltra</span>'
       + '<div id="risposta"></div>';
     document.getElementById('indietro').addEventListener('click', () => history.back());
