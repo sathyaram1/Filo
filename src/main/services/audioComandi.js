@@ -203,7 +203,7 @@ async function computerIntero(q, a) {
 // `trovati`: i nomi veri che la richiesta non diceva (il titolo di una scheda lo scrive il sito): SN_SISTEMA.nomiLetti.
 async function esegui(q, a) {
   const r = await fai(q, a);
-  const trovati = ['programma', 'uscita', 'microfono'].filter((k) => r[k] && r[k] !== q[k]).map((k) => r[k]);
+  const trovati = ['programma', 'uscita', 'microfono', 'uscitaPrima', 'microfonoPrima'].filter((k) => r[k] && r[k] !== q[k]).map((k) => r[k]);
   return trovati.length ? { ...r, trovati } : r;
 }
 
