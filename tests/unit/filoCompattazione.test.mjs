@@ -793,7 +793,7 @@ test('i titoli delle schede aperte nella fotografia non arrivano a chi compatta;
   }, { perChat: true });
   const sezioni = TV.sezioniUtente({ sistema: 'linux', preferenze: '- Risposte brevi.', filo: '10:00 parlato di gatti', statoSezioni });
   assert.match(Contesto.fotografa({ incognito: false, sezioni, ora }).testo, /Nota per Filo/, 'la chat li ha davanti');
-  await Comp.compatta({ incognito: false, ora, tetti: tettiDi(), forza: true });
+  await compattaEGiudica({ incognito: false, ora, tetti: tettiDi(), forza: true });
   const ricevuto = chiamate[0][1].content;
   assert.doesNotMatch(ricevuto, /Nota per Filo/);
   assert.match(ricevuto, /Risposte brevi/);
