@@ -928,6 +928,11 @@ export async function esegui(argv, io = {}) {
       scrivi(`OK: ${a.id} è ${visibile((r.domanda && r.domanda.stato) || '?')}.`);
       return 0;
     }
+    // L'opzione scelta e, se è un'altra, la frase che riceverà chi lavora: come la conferma di Gestione (#3798).
+    const diceChiLavora = (domanda, i) => {
+      const testo = (D.testiPerChiLavora(domanda) || { testi: [] }).testi[i];
+      if (testo) scrivi(`${visibile(domanda.id)}: opzione ${i + 1}, ${visibile(domanda.opzioni[i].testo)}\n${rientro(`${D.CHI_LAVORA} ${testo}`)}`);
+    };
     if (a.cmd === 'rispondi') {
       if (a.testo === '-') a.testo = await stdin();
       const conTesto = typeof a.testo === 'string' && a.testo.trim() !== '';
