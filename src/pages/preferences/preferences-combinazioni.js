@@ -127,7 +127,7 @@
     const attesa = () => { tasti.dataset.etichetta = ''; di.creaAttesa(tasti); };
     const reg = C.registratore({
       id, mappa: () => salvate,
-      cambia: (t) => { spiega(riga, ''); delete tasti.dataset.etichetta; tasti.textContent = t; },
+      cambia: (t) => { spiega(riga, ''); tasti.dataset.etichetta = ''; tasti.textContent = t; },
       fine: async (v) => {
         const no = (await di.prepara(), C.rifiuto(id, v, salvate));
         if (!ascolta || ascolta.reg !== reg) { if (!no) salva(id, v); return; }
