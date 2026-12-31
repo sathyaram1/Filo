@@ -90,8 +90,9 @@
 
   const prefisso = (a, b) => a.length <= b.length && a.every((p, i) => p === b[i]);
 
-  // Perché `valore` non può diventare la combinazione di `id`, o null. `mappa`: le altre combinazioni.
-  function rifiuto(id, valore, mappa = {}, esplicita = undefined) {
+  // Perché `valore` non può diventare la combinazione di `id`, o null. `mappa`: le altre combinazioni. `aMeta`: i tasti
+  // premuti finora, che un tasto dopo può ancora salvare: solo quello che nessun seguito renderebbe valido (#2556.1).
+  function rifiuto(id, valore, mappa = {}, esplicita = undefined, { aMeta = false } = {}) {
     if (!valida(id)) return { tipo: 'azione', nome: String(id || '') };
     const parti = String(valore == null ? '' : valore).trim().split(/\s+/).filter(Boolean);
     if (!parti.length) return null;
