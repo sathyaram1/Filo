@@ -177,7 +177,7 @@ async function cerca(wc, { cosa, cartella = '', origine = '', avanzamento = null
   }
   s.dati = {
     cercato: q,
-    risultati: risultati.map(({ percorso, cartella: _c, ...resto }, i) => ({ ...piena.togli(resto), n: primo + i })),
+    risultati: risultati.map(({ percorso, cartella: _c, ...resto }, i) => ({ ...Riservati.togliMessi(resto, 'CERCA_DOCUMENTI'), n: primo + i })),
     indice: indicePerLaPagina(r && r.indice),
     fermata: !!(r && r.fermata),
     cartellaMancante: (r && r.cartellaMancante) || '',
