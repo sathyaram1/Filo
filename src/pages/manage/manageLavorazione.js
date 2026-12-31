@@ -96,6 +96,8 @@
               ? 'Nessuna istanza al lavoro: riparte quando quelli che aspetta sono fusi'
               : progress.current.key === 'impl'
               ? 'Nessuna istanza al lavoro: rientra in coda da solo'
+              : progress.motivo === MR.MOTIVO_RIALLINEAMENTO
+              ? 'Nessuna istanza al lavoro: il riallineamento riparte da solo'
               : 'Nessuna istanza al lavoro: in attesa di un verificatore'
           }</span>`;
       return `<div class="mg-item-state">${steps}${who}</div>`;
