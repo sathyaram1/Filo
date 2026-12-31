@@ -895,8 +895,8 @@
     const url = pulito(a._output.url);
     let sito = '';
     try { sito = new URL(url).hostname.replace(/^www\./, ''); } catch (_) { sito = ''; }
-    const perche = pulito(a._output.motivo);
-    return aPezzi([FERMATO[type] || 'Non ho usato un indirizzo di ', suo(sito || url), ...(perche ? [': ', suo(perche)] : [])],
+    const perche = pulito(a._output.motivo).replace(/^(?:L'|(?:Il|Lo|La|Un|Una|Non) )/, (s) => s.toLowerCase());
+    return aPezzi([TENUTO_DA_PARTE.includes(type) ? 'Non ho usato un indirizzo di ' : 'Non ho aperto una pagina di ', suo(sito || url), ...(perche ? [': ', suo(perche)] : [])],
       { failed: true, ...(url ? { title: url } : {}) });
   }
   function rigaSenzaFumetto(a) {
