@@ -78,6 +78,7 @@
     else rigaAccanto(a, null);
     const r = E.rigaDellaVoce(voce);
     btn.disabled = true;
+    btn.hidden = false;
     btn.classList.remove('dash-cmd-btn');
     btn.title = r ? r.title || r.testo : '';
     const segno = riuscita ? '✓ ' : '✗ ';
