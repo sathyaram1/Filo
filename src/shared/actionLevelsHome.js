@@ -237,6 +237,14 @@
       describe: (a) => descriviPannello(a, false),
       describeDone: (a) => descriviPannello(a, true),
     },
+    // Una pagina scritta dal modello nella sua bolla (#2385): resta in chat, costo 0. Gira chiusa e senza rete; quello che
+    // chiede dopo passa dalla porta, giudicato col turno che l'ha scritta (src/main/services/portaPagine.js).
+    MOSTRA_PAGINA: {
+      costo: 0,
+      campo: null,
+      describe: (a) => ['Mostrare in chat la pagina ', cit(String((a && (a.titolo ?? a.title)) || 'senza titolo'))],
+      describeDone: (a) => ['Mostrata in chat la pagina ', cit(String((a && (a.titolo ?? a.title)) || 'senza titolo'))],
+    },
     // Le immagini del giro restano sul computer: costo 1, 2 se la cartella sta fuori da quella personale (#3498).
     CAROSELLO: {
       costo: (a) => (cartellaFotoFuori(a) ? 2 : 1),
