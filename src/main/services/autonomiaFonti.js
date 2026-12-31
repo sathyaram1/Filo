@@ -241,12 +241,9 @@ function decisioneAutonomia(ing, { sender = null, contesto = null, fontiLette = 
     difesa: ing.difesa, chiesta: chiesta && ing.chiesta !== false, parola: !!ing.parola, molti: !!ing.molti, origine, dentroPerimetro, guardiano: false,
   };
   const d = A.decideDettaglio(ingressi);
-  let nuovaUguale = false;
-  const diUnaNuova = d.risposta === 'no' && Array.isArray(contesto) ? LETTURE_DI_UNA_NUOVA.get(contesto) : null;
-  if (diUnaNuova) {
-    const stNuova = A.stato({ fonti: A.fontiPerCosto(fontiDelCompito(null, diUnaNuova), costo), livello, spostamenti: aut.fonti, manopole: aut.manopole });
-    nuovaUguale = A.decide({ ...ingressi, stato: stNuova.stato }) === 'no';
-  }
+  // L'Aiuto chiuso e riaperto dimentica ciò che ha letto, tranne la pagina su cui sta: quella la rilegge.
+  const nuova = d.risposta === 'no' && assistente
+    && A.decide({ ...ingressi, stato: statoPer(costo, [...fontiDelCompito(sender), ...fontiDellAiuto(sender).filter(dellaPaginaDiFilo)]).stato }) !== 'no';
   let perche = '';
   if (d.risposta !== 'si' && d.risposta !== 'no') {
     // La lettura è il perché quando, a compito pulito e col guardiano, la risposta sarebbe più larga.
