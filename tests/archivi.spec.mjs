@@ -394,10 +394,10 @@ test('ciò che la chat apre fuori da Filo aspetta il sì dell\'utente; ciò che 
   const altra = await aspettaFinestra(app, (w) => w !== page && w.url().startsWith('filo://contenuto/'), 'b.zip non si è aperto');
   await expect(riga(altra, 'allegato.zip')).toBeVisible();
   await altra.evaluate(() => { window.SN_AIUTO_APP.applica([{ op: 'apri', nome: 'allegato.zip' }], new URLSearchParams(location.search).get('id')); });
-  await expect.poll(() => confirmText(altra).catch(() => ''), { timeout: 15_000 }).toContain('accordo.docm');
+  await expect.poll(() => confirmText(altra).catch(() => ''), { timeout: 15_000 }).toContain('riunione.pptx');
   expect(await aperti()).toEqual([join(dir, 'lezione.pptx')]);
   await clickConfirm(altra);
-  await expect.poll(aperti).toEqual([join(dir, 'lezione.pptx'), join(dir, 'accordo.docm')]);
+  await expect.poll(aperti).toEqual([join(dir, 'lezione.pptx'), join(dir, 'riunione.pptx')]);
 });
 
 test('un file col nome sbagliato si apre lo stesso; uno sconosciuto dice cos\'è', async ({ app }) => {
