@@ -133,10 +133,10 @@ async function apriRiga(riga, query) {
 async function leggi(casella, riga, query) {
   return unoAllaVolta(async () => {
     const st = await pronta(casella);
-    await apriRiga(riga, query);
+    const aperta = await apriRiga(riga, query);
     let conv = null;
     try { conv = await Gmail.leggiConversazione(vista.wc); } finally {
-      if (riga.nuovo && viva()) {
+      if (aperta.nuovo && viva()) {
         const r = await chiama(vista.wc, 'posta.daLeggere').catch(() => null);
         if (!r || !r.ok) throw fermo('in Gmail non trovo il comando «Segna come da leggere»: mi fermo per non farti risultare lette le mail che non hai aperto', 24 * 60);
         await assesta(vista.wc);
