@@ -136,7 +136,8 @@ function genereDi(el, tr, nome, valori, visto, nomeDetto) {
   if (tr.tag !== 'select' && CONDIZIONI.test(scritta) && !NON_ACCETTA.test(scritta)) return 'condizioni';
   if (g.genere === 'accesso') return 'accesso';
   if (MANDA.test(scritta) && (MESSAGGIO.test(scritta) || valori.some((v) => v.lungo))) return 'messaggio';
-  if (g.costo > 0) return g.genere;
+  // Ciò che la regola del PC non riconosce lo giudica l'elenco del telefono, più lungo: qui sotto o va da sé o chiede.
+  if (g.costo > 0 && g.genere !== 'ignoto') return g.genere;
   if (tr.tag === 'a' && LINK_CHE_FA.test(scritta)) return 'invio';
   if (siSposta(el, tr, scritta, R.norma(visto), nomeDetto)) return 'naviga';
   // Un'icona senza nome può fare qualunque cosa: il modello la vede vuota, e l'utente deve saperlo.
