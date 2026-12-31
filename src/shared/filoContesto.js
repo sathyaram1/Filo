@@ -858,7 +858,7 @@
     const results = lista.map((r) => ({ id: r.tratto.chat, title: r.tratto.titolo || '', date: r.tratto.ts, snippet: testoRicordo(r.tratto) }));
     const daFuori = lista.flatMap((r) => (Array.isArray(r.tratto.daFuori) ? r.tratto.daFuori : []));
     // Ripescato da solo non è una lettura nuova: vale l'ora della lettura vera, come nel tratto (#1508.1).
-    const letture = unisciLetture(lista.flatMap((r) => r.tratto.letture || []), { ora });
+    const eredita = P.comeEsito(lista.flatMap((r) => r.tratto.letture || []), ora);
     return {
       type: 'CERCA_CHAT', _auto: true, _callId: `ricordo_${Number(ora).toString(36)}`, _executed: true,
       _output: { automatica: true, results, ...(daFuori.length ? { daFuori } : {}), ...(letture.length ? { classeLetta: peggioreFra(letture), letture } : {}) },
