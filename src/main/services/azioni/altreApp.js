@@ -63,8 +63,9 @@ function sintesi(finestra, nodo, gesto, c, fuoco = null, nodi = []) {
 
 // Legge l'albero e trova il controllo detto dal modello: { finestra, nodo, nodi, fuoco } o l'esito con cui fermarsi.
 async function risolvi(action, gesto, finestra) {
-  // Un tasto senza controllo va a quello col fuoco: senza l'albero non si sa quale.
-  if (!gesto.conControllo && gesto.nome !== 'tasto') return { nodo: null, nodi: [] };
+  // Un tasto senza controllo va a quello col fuoco: senza l'albero non si sa quale. In un browser l'albero dice anche in
+  // quale pagina si scorre (#3783); «leggi» lo guarda all'atto, sull'albero che ha letto.
+  if (!gesto.conControllo && gesto.nome !== 'tasto' && !(gesto.nome === 'scorri' && U.eBrowser(finestra))) return { nodo: null, nodi: [] };
   const t = await driver().tree(finestra.id);
   if (!t.ok) return { esito: no({ manca: t.codice, perche: 'la finestra non si lascia leggere', motivoDriver: t.motivo, applicazione: finestra.applicazione, finestra: finestra.titolo }) };
   if (!gesto.conControllo) return { nodo: null, nodi: t.nodi, fuoco: U.fuocoDi(t.nodi) };
