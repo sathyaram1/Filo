@@ -305,7 +305,7 @@
     const u = uri(x.url);
     return {
       genere: String((giudizio && giudizio.genere) || ''),
-      scritta: senzaContatori([x.testo, x.valore].filter(Boolean).join(' ')),
+      scritta: senzaContatori(scrittaDi(x)),
       indirizzo: u ? `${u.origin}${u.pathname}` : '',
     };
   }
