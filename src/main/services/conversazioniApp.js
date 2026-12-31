@@ -29,7 +29,7 @@ function pulisci(messaggi) {
       // Le schede lasciate nel messaggio (#2085): la riga ripiegata ridisegna i gettoni come il filo della home.
       const G = globalThis.SN_SCHEDE_IN_CHAT;
       const schede = m.role === 'user' && G ? G.perIlDisco(m.schede) : [];
-      return { role: m.role === 'user' ? 'user' : 'filo', text: m.text, ...(schede.length ? { schede } : {}) };
+      return { role: m.role === 'user' ? 'user' : 'filo', text: m.text, ...(schede.length ? { schede } : {}), ...(m.role === 'user' && m.incollato === true ? { propria: globalThis.SN_GUARDIANO.INCOLLATO } : {}) };
     });
 }
 
