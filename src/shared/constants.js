@@ -306,8 +306,7 @@
     DECKS_OPINION: 'decks_opinion_ai',
     // Auto-tag: LLM economico in batch, cache permanente per i tag context-free.
     DECKS_AUTOTAG: 'decks_autotag_ai',
-    // Filtro semantico: la chat produce una query Scryfall volutamente larga per non
-    // perdere carte, e questo LLM economico giudica carta per carta se rispetta l'intento.
+    // Filtro semantico: la chat cerca largo su Scryfall, questo LLM economico giudica carta per carta.
     DECKS_SEARCH_FILTER: 'decks_search_filter_ai',
     // Le funzioni di supporto hanno uno slot come le altre, così si vedono nell'editor dei
     // modelli. Giudice dei siti pericolosi: solo metadati, mai il contenuto della pagina.
