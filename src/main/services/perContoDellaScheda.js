@@ -306,7 +306,7 @@ async function perConto(contesto, url, {
         else if (!(lanSeLaPaginaCiSta && await paginaInCasa())) throw e;
       }
     }
-    const referer = conReferer ? refererPerConto(pagina, u.href, dette) : '';
+    const referer = refererDelClic ? refererDelClic(u.href) : conReferer ? refererPerConto(pagina, u.href, dette) : '';
     const headers = { 'User-Agent': ua, Accept: accetta, Referer: referer };
     // La politica dichiarata deve dare lo stesso Referer che mandiamo: il servizio di rete di Chromium annulla le
     // richieste che non tornano.
