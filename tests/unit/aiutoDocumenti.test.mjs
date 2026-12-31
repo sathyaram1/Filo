@@ -12,6 +12,7 @@ const require = createRequire(import.meta.url);
 require('../../src/shared/contenutoEsterno.js');
 require('../../src/shared/cmdClassify.js');
 require('../../src/shared/actionLevels.js');
+for (const f of ['guardianoStatico', 'riservatiNelTesto', 'pavimento', 'urlExfil']) require(`../../src/shared/${f}.js`);
 const { PROMPTS } = require('../../src/shared/constants.js') && globalThis.SN_CONST;
 const Aiuto = require('../../src/main/services/aiutoDocumenti.js');
 
