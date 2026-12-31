@@ -1,5 +1,5 @@
 // Le pagine nelle bolle della chat (#2385): la home dice dove stanno e risponde alle conferme. Solo pagine di Filo in una
-// scheda: un sito non posa pagine e non risponde per l'utente. Regole: src/main/pagineNelleBolle.js.
+// scheda o accanto a un sito: un sito non posa pagine e non risponde per l'utente. Regole: src/main/pagineNelleBolle.js.
 
 module.exports = function register(on, ctx) {
   const { MSG } = ctx;
