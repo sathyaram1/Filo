@@ -744,6 +744,11 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     const rese = rendiTardive(nuove);
     if (rese.length) memo.tardive = [...(memo.tardive || []), ...rese];
     for (const t of nuove) (t.memo.dette = t.memo.dette || new Set()).add(t.detta);
+    const fermi = ricordiFermi.get(chatId) || [];
+    if (fermi.length) {
+      ricordiFermi.delete(chatId);
+      memo.tardive = [...(memo.tardive || []), { m: null, azioni: null, testo: `Dopo la tua ultima risposta: ${[...new Set(fermi)].join('; ')}.` }];
+    }
     const pre = TV().preambolo({ eventi: visti.testo, stato: stato || '', turno: turnoDi(memo, onboarding) });
     // Oltre il tetto delle foto la domanda parte già come la rimanderà il tratto: le prime, e la nota sulle altre (#1562.2).
     const tutte = foto.get(FC().chiave(laDomanda)) || (Array.isArray(urls) && urls.length ? urls : null);
