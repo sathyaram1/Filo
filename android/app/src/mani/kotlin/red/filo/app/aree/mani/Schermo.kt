@@ -103,9 +103,13 @@ internal class Lettura(val app: String, private val radice: Grezzo, private val 
     /** «7», o «7 PQRS». */
     fun cifra(l: Letto) = l.nome?.takeIf { n -> n.first().isDigit() && n.drop(1).none(Char::isDigit) }?.first()
 
-    /** L'immagine più grande fra quelle che Android dice che ci sono, ma di cui non si legge niente. */
-    val figura: Grezzo? get() = mute(radice).filter { it.zona.area > 0 }.maxByOrNull { it.zona.area }
-    private fun mute(g: Grezzo): List<Grezzo> = if (g.figli.isNotEmpty()) g.figli.flatMap(::mute) else listOf(g).filter { it !== radice && Segno.SCRIVE !in it.segni && it.testo.pieno() == null && it.descrizione.pieno() == null }
+    private fun tutti(g: Grezzo): List<Grezzo> = listOf(g) + g.figli.flatMap(::tutti)
+
+    /** La figura più grande che Android dichiara, con ciò che non se ne legge. Un riquadro vuoto no: può averci dentro una parte riservata. */
+    val figura: Grezzo? get() = tutti(radice).filter { g -> g.figli.isEmpty() && FIGURE.any { it in g.classe.orEmpty() } && g.zona.area > 0 }.maxByOrNull { it.zona.area }
+
+    /** Le zone che in un'immagine non si devono vedere: ciò che il velo copre, e ciò che l'app dichiara riservato. */
+    val coperte: List<Zona> get() = letti.filter { it.elemento.coperto }.map { it.grezzo.zona } + tutti(radice).filter { Segno.RISERVATO in it.segni }.map { it.zona }
 
     /** Una finestra che chiede: il suo testo dice cosa fa l'«OK». */
     val dialogo: List<Letto>? = frasi.takeIf { piccola && premibili.any { regole.rinuncia(it.nome) || regole.rimanda(it.nome) } }?.ifEmpty { null }
