@@ -149,6 +149,40 @@
     const sorgente = testo(html).replace(/&amp;/gi, '&');
     return !sorgente.includes(v) && !testo(richiesta).includes(v);
   }
+  // Senza la prima riga il motore usa le regole di vent'anni fa, dove il corpo è alto quanto la finestra: chi scrive un
+  // frammento non le vuole.
+  function conDoctype(html) {
+    const s = testo(html);
+    return /^\s*(?:<!--[\s\S]*?-->\s*)*<!doctype/i.test(s) ? s : `<!doctype html>${s}`;
+  }
+
+  // Quello che una pagina tiene in un Blob o in una texture sta nei processi di Filo e della grafica, che non dicono di
+  // chi è: la crescita in un giro si mette in conto alla pagina che in quel giro ha lavorato più di ogni altra. KB.
+  const CRESCITA_MIN = 4096;
+  const LAVORO_MIN = 0.03;
+  function misura(metriche) {
+    const m = { fuori: 0, dentro: new Map(), lavoro: new Map() };
+    for (const x of Array.isArray(metriche) ? metriche : []) {
+      const kb = (x.memory && x.memory.workingSetSize) || 0;
+      if (x.type === 'Browser' || x.type === 'GPU') m.fuori += kb;
+      if (x.type !== 'Tab') continue;
+      m.dentro.set(x.pid, kb);
+      m.lavoro.set(x.pid, (x.cpu && x.cpu.cumulativeCPUUsage) || 0);
+    }
+    return m;
+  }
+  function cresciutaFuori(prima, ora) {
+    const cresciuta = ora.fuori - prima.fuori;
+    if (cresciuta < CRESCITA_MIN) return { cresciuta: 0, pid: 0 };
+    let pid = 0;
+    let massimo = LAVORO_MIN;
+    for (const [p, cpu] of ora.lavoro) {
+      const lavoro = cpu - (prima.lavoro.get(p) || 0);
+      if (lavoro > massimo) { massimo = lavoro; pid = p; }
+    }
+    return { cresciuta, pid };
+  }
+
   // Un gesto vero dell'utente nella pagina, dagli eventi d'ingresso che vede il main: 'clic' vale da sé; 'tasto' (Invio
   // o spazio) vale solo se la porta conferma che il fuoco sta su un bottone o un link, non su un campo dove si scrive.
   function eGesto(input) {
