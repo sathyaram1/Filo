@@ -23,7 +23,7 @@ async function apri(percorso, frase = senzaProgramma, { nome = '', accanto = '' 
   }
   let errore;
   try { errore = await require('electron').shell.openPath(m ? m.a : percorso); } catch (e) { errore = String((e && e.message) || e); }
-  if (!errore) return { ok: true, ...(m ? { copia: { nome: m.nome, cartella: path.basename(path.dirname(m.a)) } } : {}) };
+  if (!errore) return { ok: true, ...(m ? { copia: { nome: m.nome }, detto: `Ne ho messo una copia nella cartella «${path.basename(path.dirname(m.a))}»: «${m.nome}».` } : {}) };
   if (m) await fs.promises.rm(m.a, { force: true }).catch(() => {});
   return { ok: false, motivo: 'senza_programma', frase };
 }
