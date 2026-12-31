@@ -13,6 +13,9 @@ const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const C = require(join(ROOT, 'src', 'main', 'cancellaTutto.js'));
 
+// Quelle vere stanno fuori dalla cartella dei dati: una prova cancellerebbe i file di chi la lancia.
+C.dip.copie = () => join(cartellaTemporanea('filo-cancella-copie-'), 'filo-archivi');
+
 const cartelle = [];
 const ripristini = [];
 afterEach(() => {
