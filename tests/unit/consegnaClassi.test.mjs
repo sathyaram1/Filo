@@ -54,9 +54,9 @@ test('un bilancio della classe tolto prende quello generale, gli altri restano',
   assert.deepEqual(g.caps, { cap3: 3, cap2: 1, cap1: 0 });
 });
 
-test('ambito: mandato corto al primo giro della verifica, chiusura dopo una correzione; la catena sempre piena', () => {
+test('ambito: mandato corto al primo giro della verifica; dopo una correzione, e nella catena, sempre completa', () => {
   assert.equal(C.ambitoDellaVerifica('verifica', null), 'corto');
-  assert.equal(C.ambitoDellaVerifica('verifica', 'correzione'), 'chiusura');
+  assert.equal(C.ambitoDellaVerifica('verifica', 'correzione'), 'pieno');
   assert.equal(C.ambitoDellaVerifica('catena', null), 'pieno');
   assert.equal(C.ambitoDellaVerifica('catena', 'correzione'), 'pieno');
 });
