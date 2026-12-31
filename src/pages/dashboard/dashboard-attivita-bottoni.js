@@ -189,9 +189,11 @@
       // livello 2 nella stessa risposta (#183) — oltre che al click manuale.
       // Ritorna una Promise che si risolve quando il popup è chiuso, perché
       // l'auto-apertura sequenziale possa attendere l'una prima della successiva.
-      async function runConfirm() {
+      // `data`: la risposta già arrivata dal riquadro che chiedeva per più indirizzi.
+      async function runConfirm(data = '') {
         if (btn.disabled) return;
         const Conferma = window.SN_CONFERMA_AZIONE;
+        const insieme = btn._insieme;
         const opts = { title: 'Filo chiede conferma', text: a._confirm.text || '', parti: a._confirm.parti, avviso: a._confirm.avviso || '' };
         // #1668 — gli allegati di una segnalazione si vedono in miniatura prima del sì; li prende il main dalla chat.
         const preparati = {};
