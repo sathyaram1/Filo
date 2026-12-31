@@ -2485,7 +2485,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         if (elBolla && schede.length && !valuta) global.SN_SCHEDE_IN_CHAT?.nellaBolla(elBolla, bolla, schede, global.SN_SCHEDE_IN_CHAT.azioni());
         immaginiNellaBolla(elBolla, immagini, riferimenti);
         // Nel filo le immagini non si salvano, ma il messaggio c'è e dice quante erano.
-        nelFiloAiuto('user', [Allegati.testoNelFilo(bolla, immagini.length), ...riferimenti.map((r) => `Riferimento: ${r.titolo}`)].filter(Boolean).join('\n'), valuta ? [] : schede);
+        nelFiloAiuto('user', [Allegati.testoNelFilo(bolla, immagini.length), ...riferimenti.map((r) => `Riferimento: ${r.titolo}`)].filter(Boolean).join('\n'), valuta ? [] : schede, incollato);
       }
       // Il messaggio entra in cronologia prima della richiesta, anche col testo del campo di «Valuta»: la richiesta lo
       // compone da lì, con le immagini, come ai turni dopo (#1717.1). Le immagini restano per i passi fatti da solo.
