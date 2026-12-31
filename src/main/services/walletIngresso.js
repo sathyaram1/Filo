@@ -128,14 +128,16 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
 
   // ── La chiave personale rifiutata da OpenRouter (#3460) ────────────────────
   // Chi torna dopo una pausa trova la chiave spenta e il posto liberato: lo si richiede subito, e la chiamata rifiutata
-  // riparte con la chiave nuova. → { key } | { frase } (perché Filo non può rispondere) | null (il rifiuto è altro).
-  // Le chiamate insieme fanno una richiesta sola, e il verdetto vale un minuto.
+  // riparte con la chiave nuova. → { key } | { frase } (perché Filo non può rispondere) | null (l'ingresso è spento).
+  // Le chiamate insieme fanno una richiesta sola, e una risposta del server vale un minuto; un guasto non si ricorda.
   const RIFIUTO_VALE_MS = 60 * 1000;
   let rifiuto = null; // { key, at, esito }
   let rifiutoInVolo = null;
   async function chiaveRifiutata(key) {
-    if (rifiutoInVolo) { try { await rifiutoInVolo; } catch (_) {} }
+    let insieme = null;
+    if (rifiutoInVolo) { try { insieme = await rifiutoInVolo; } catch (_) {} }
     const adesso = walletStore.personalKey();
+    if (insieme && key === adesso) return insieme;
     if (key !== adesso) {
       // Una chiamata partita con la chiave di prima, mentre un'altra la cambiava.
       if (!rifiuto || rifiuto.key !== key) return null;
