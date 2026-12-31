@@ -131,15 +131,10 @@ test('A — appunto e lezione hanno la loro riga nel diario, e il riassunto le c
   await page.locator('#input').fill('ricordami di comprare il latte, e sappi che non bevo caffè');
   await page.locator('#sendBtn').click();
 
-  // La lezione entra in ogni conversazione: costo 2, che finché manca il guardiano
-  // passa dal popup col testo anche a Normale (#592, #1312). Il giro si chiude lì (#1130).
-  const host = page.locator(CONFIRM_HOST);
-  await expect(host).toBeVisible({ timeout: 10_000 });
-  await scrollConfirmToEnd(page);
-  await clickConfirm(page, 'ok');
-  await expect(host).toHaveCount(0, { timeout: 5_000 });
-  // Senza quest'attesa il diario si guarda mentre la ripresa ha ancora il suo blocco vuoto a schermo (#2830).
-  await ripresaChiusa(app, page, '__fake', 2);
+  // Il ricordo lo decide il guardiano (#4500): la sua riga sta sotto la risposta, senza riquadri.
+  await expect(page.locator('#bubbles .dash-ricordi')).toContainText('non beve caffè', { timeout: 15_000 });
+  await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
+  await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
 
   // Il blocco c'è (prima: nessun blocco, nessuna traccia) e il riassunto dice
   // l'appunto.
