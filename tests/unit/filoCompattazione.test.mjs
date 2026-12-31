@@ -40,7 +40,8 @@ const ORA_MS = 60 * 60 * 1000;
 
 const cartelle = [];
 after(() => { for (const c of cartelle) togliCartella(c); });
-function azzera({ chiama = null, memorie = [] } = {}) {
+// `guardiano`: 'passa' tiene ogni memoria, 'muto' le lascia all'utente (#4500).
+function azzera({ chiama = null, memorie = [], guardiano = 'passa' } = {}) {
   const cartella = cartellaTemporanea('compattazione-');
   cartelle.push(cartella);
   globalThis.SN_IL_FILO = creaFilo({ cartella });
