@@ -107,17 +107,6 @@ object Mani : Area {
         }
     }
 
-    override fun vociDiPagina(servizi: Servizi): List<VoceDiPagina> {
-        if (!Accesso.possibile) return emptyList()
-        return listOf(
-            VoceDiPagina(
-                VoceDiPagina.Posto.COSA_VEDE_FILO, INTERRUTTORE,
-                "Con questo permesso Filo può leggere e toccare le altre app al posto tuo, solo mentre fa una cosa che gli hai chiesto. Qui scegli in quali app.",
-                Accesso.come.map { if (it == Accesso.Come.ACCESO) "Acceso" else "Spento" },
-            ) { servizi.navigazione.apri(SCHERMATA_MANI) },
-        )
-    }
-
     private val guidate = WeakHashMap<Servizi, Guidate>()
     override fun appGuidate(servizi: Servizi): AppGuidate? =
         if (!Accesso.possibile) null else synchronized(guidate) { guidate.getOrPut(servizi) { Guidate(servizi, collegato, portineria(servizi)) } }
