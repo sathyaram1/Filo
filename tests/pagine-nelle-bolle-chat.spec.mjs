@@ -3,7 +3,7 @@
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
 import { electron } from './helpers/electronAlTurno.mjs';
-import { rmSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
