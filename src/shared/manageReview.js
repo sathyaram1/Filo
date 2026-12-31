@@ -2595,7 +2595,7 @@
 
   global.SN_MANAGE_REVIEW = {
     CORREZIONE,
-    normalizeStatus,
+    normalizeStatus, inRiallineamento, MOTIVO_RIALLINEAMENTO,
     tastoFrase,
     // Il guard "questo è passato dalle mani della sicurezza" letto dai campi
     // grezzi. Lo usa listBoardTab qui dentro, e lo usa feedbackPublicView.js
