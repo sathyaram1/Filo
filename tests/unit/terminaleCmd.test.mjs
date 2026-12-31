@@ -152,10 +152,10 @@ async function conCmdFinto(fn, { taskkill = 'funziona' } = {}) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'cmd.js'), CMD_FINTO);
   chmodSync(join(dir, 'cmd.js'), 0o755);
-  rmSync(join(dir, 'taskkill'), { force: true });
+  rmSync(join(dir, 'taskkill.exe'), { force: true });
   if (TASKKILL[taskkill]) {
-    writeFileSync(join(dir, 'taskkill'), TASKKILL[taskkill]);
-    chmodSync(join(dir, 'taskkill'), 0o755);
+    writeFileSync(join(dir, 'taskkill.exe'), TASKKILL[taskkill]);
+    chmodSync(join(dir, 'taskkill.exe'), 0o755);
   }
   const piattaforma = Object.getOwnPropertyDescriptor(process, 'platform');
   const prima = { PATH: process.env.PATH, ComSpec: process.env.ComSpec, NoDefaultCurrentDirectoryInExePath: process.env.NoDefaultCurrentDirectoryInExePath };
