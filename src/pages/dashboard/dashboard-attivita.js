@@ -166,6 +166,8 @@
       if (btn) wrap.appendChild(btn);
       if (String(a.type || '').toUpperCase() === 'SALVA_APPUNTO') hasAck = true;
     }
+    const fermati = Ricordi.per(actions, { chat });
+    if (fermati) container.appendChild(fermati);
     if (!wrap.childElementCount && !(hasAck && onAck)) return;
     // Per l'appunto salvato (già eseguito server-side) aggiungiamo un tasto ✓
     // che chiude la conversazione. Timer e sveglie non lo hanno più: la loro
