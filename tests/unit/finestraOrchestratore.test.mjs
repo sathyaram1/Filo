@@ -213,6 +213,30 @@ test('#1170.1 un rilascio arrivato con l\'esito fuori vista (in un file, filtrat
   assert.equal(rapportoArrivato('chiusura', 'exit 0'), true);
   assert.equal(rapportoArrivato('chiusura', 'Nessuna risposta su stdin — non ho mandato niente.'), false);
   assert.equal(rapportoArrivato('rilascio', `${OK}\nexit=0`, { errore: false }), true);
+  assert.equal(rapportoArrivato('rilascio', 'LAVORO VIVO: non ho rilasciato il biglietto'), false);
+});
+
+test('il rilascio fatto dalla veglia per un worker morto è un confine: la chiusura non riconta i suoi turni', async () => {
+  const VEGLIA = 'node "/tmp/filo-strumenti/scripts/routine-channel.mjs" veglia tkt';
+  const morto = [riga('w2', 'w2-a', H('11:32:10'), { cw: 25000 })];
+  const P = SOTTOFONDO.concat(
+    orch('v1', H('11:40:00'), { cr: 33100, tools: [bash('v1', VEGLIA)] }),
+    esito('v1', H('11:44:00'), 'Worker al lavoro (ultimo segno di vita 4 minuti fa, fermo dopo 20). Rilancia lo stesso comando.', { errore: true }),
+    orch('v2', H('11:44:10'), { cr: 33200, tools: [bash('v2', VEGLIA)] }),
+  );
+  const mentre = scena(P, { w1: W1, w2: morto });
+  const dopo = (testo) => scena(P.concat(
+    esito('v2', H('11:48:00'), testo, { errore: true }),
+    orch('v3', H('11:48:10'), { cr: 33300, tools: [bash('rs', RISPOSTA)] }),
+  ), { w1: W1, w2: morto });
+  const rilasciato = dopo('Worker fermo da 20 minuti senza segni di vita: biglietto rilasciato con un guasto dichiarato. Chiudi il giro come dopo un guasto: non chiedere biglietti e non lanciare altri worker.');
+  const fallito = dopo('Worker fermo da 20 minuti senza segni di vita: rilascio non riuscito (dead_ticket): battito spento, il biglietto scade da solo. Chiudi il giro come dopo un guasto: non chiedere biglietti e non lanciare altri worker.');
+  try {
+    const rep = await generaRapporto({ transcript: mentre.main, role: 'orchestrator', since: H('11:32:05') });
+    assert.equal(rep.turns, 6 + 1, 's4–s7, v1, v2 e il turno del worker morto');
+    assert.equal((await rapportoChiusura({ transcript: rilasciato.main })).turns, 1, 'v3');
+    assert.equal((await rapportoChiusura({ transcript: fallito.main })).turns, 7, 's4–s7, v1–v3: nessun rapporto li ha portati');
+  } finally { for (const s of [mentre, rilasciato, fallito]) togliCartella(s.base); }
 });
 
 test('worker in sottofondo: il turno d\'attesa dopo il lancio è del worker lanciato, il resto del rapporto dopo', async () => {
