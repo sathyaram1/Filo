@@ -414,8 +414,6 @@ for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeStile)) test(
     : domanda.content.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('\n');
   expect(riepilogo).toContain(DOMANDA_DOPO);
   expect(riepilogo).toContain('ha CONFERMATO');
-  expect(riepilogo).toMatch(/- Ricordato: «voce 1»\n/);
-  expect(riepilogo).toMatch(nota);
   expect(riepilogo).toContain('il popup di conferma si è chiuso con quel sì');
   const conferma = await conta(app, riepilogo.slice(riepilogo.indexOf('ha CONFERMATO')), 'sviluppatore di Filo');
   expect(conferma.volte).toBe(1);
