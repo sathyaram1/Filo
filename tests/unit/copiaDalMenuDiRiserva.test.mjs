@@ -24,21 +24,21 @@ const PX = 'data:image/png;base64,iVBORw0KGgo=';
 
 test('su un\'immagine dentro un collegamento le due copie dicono quale indirizzo copiano', () => {
   const l = etichette({ linkURL: 'https://sito.test/a', mediaType: 'image', srcURL: 'https://sito.test/foto.png' });
-  assert.ok(l.includes('Copia URL link'), l.join(' | '));
-  assert.ok(l.includes('Copia URL immagine'), l.join(' | '));
-  assert.ok(!l.includes('Copia URL'), l.join(' | '));
+  assert.ok(l.includes('Copia l\'indirizzo del link'), l.join(' | '));
+  assert.ok(l.includes(DELL_IMMAGINE), l.join(' | '));
+  assert.ok(!l.includes('Copia l\'indirizzo'), l.join(' | '));
 });
 
-test('su un collegamento da solo la voce resta «Copia URL»', () => {
+test('su un collegamento da solo la voce è «Copia l\'indirizzo»', () => {
   const l = etichette({ linkURL: 'https://sito.test/a' });
-  assert.ok(l.includes('Copia URL'), l.join(' | '));
-  assert.ok(!l.includes('Copia URL link'), l.join(' | '));
+  assert.ok(l.includes('Copia l\'indirizzo'), l.join(' | '));
+  assert.ok(!l.includes('Copia l\'indirizzo del link'), l.join(' | '));
 });
 
-test('un\'immagine scritta nella pagina ha «Copia URL immagine»; javascript: e blob: no', () => {
-  assert.ok(etichette({ mediaType: 'image', srcURL: PX }).includes('Copia URL immagine'));
-  assert.ok(!etichette({ mediaType: 'image', srcURL: 'blob:https://sito.test/1' }).includes('Copia URL immagine'));
-  assert.ok(!etichette({ mediaType: 'image', srcURL: 'javascript:void(0)' }).includes('Copia URL immagine'));
+test('un\'immagine scritta nella pagina ha la copia del suo indirizzo; javascript: e blob: no', () => {
+  assert.ok(etichette({ mediaType: 'image', srcURL: PX }).includes(DELL_IMMAGINE));
+  assert.ok(!etichette({ mediaType: 'image', srcURL: 'blob:https://sito.test/1' }).includes(DELL_IMMAGINE));
+  assert.ok(!etichette({ mediaType: 'image', srcURL: 'javascript:void(0)' }).includes(DELL_IMMAGINE));
 });
 
 test('il gestore di «Salva link per dopo» rifiuta ciò che non è un indirizzo e non tocca la lista', async () => {
