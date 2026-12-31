@@ -268,7 +268,7 @@
       // nostro, e toccarlo vorrebbe dire spegnere il lavoro di qualcun altro.
       if (myRun === runSeq) {
         segnaTraduzione(false);
-        if (aperturaInSospeso) { aperturaInSospeso = false; forseAperta(); }
+        if (aperturaInSospeso) { aperturaInSospeso = false; forseAperta({ riprende: true }); }
         avvisaOspite();
         // Nessuna traduzione in piedi: niente da continuare, e nessun motivo di
         // tenere una sentinella addosso alla pagina.
