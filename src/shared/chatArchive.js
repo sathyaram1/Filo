@@ -558,6 +558,8 @@
     if (typeof turn.osservata === 'string' && turn.osservata.trim()) out.osservata = turn.osservata.trim().slice(0, 200);
     // In un'app di messaggi anche chi l'ha scritto e in quale chat (#2984).
     if (out.osservata && typeof turn.osservataDove === 'string' && turn.osservataDove.trim()) out.osservataDove = turn.osservataDove.trim().slice(0, 300);
+    // Mandato da una pagina nella chat (#2385): il testo è la busta, e riletto non è voce dell'utente.
+    if (role === 'user' && turn.dallaPagina === true) out.dallaPagina = true;
     // Le schede lasciate nel messaggio (#2085): il filo ridisegna i gettoni anche a scheda chiusa.
     const G = global.SN_SCHEDE_IN_CHAT;
     if (role === 'user' && G && Array.isArray(turn.schede) && turn.schede.length) {
