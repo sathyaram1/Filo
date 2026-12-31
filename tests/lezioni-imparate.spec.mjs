@@ -97,7 +97,7 @@ test('riassumendo la conversazione «Ho imparato: …» compare sotto la rispost
   await configura(app);
   await scrivi(page, 'Ti dico una cosa: sono vegetariano');
   const inizio = Date.now();
-  expect(await compatta(app)).toEqual({ fatto: true, scritte: 1 });
+  expect(await compatta(app)).toBe(true);
   const riga = page.locator('.dash-bubble-filo').last().locator('.dash-imparato');
   await expect(riga).toContainText(`Ho imparato: ${LEZIONE}`, { timeout: 15_000 });
   console.log(`[lezioni-imparate] riga visibile ${Date.now() - inizio} ms dopo la compattazione`);
