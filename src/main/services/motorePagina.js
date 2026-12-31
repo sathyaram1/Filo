@@ -397,7 +397,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     const vh = Math.max(1, window.innerHeight || 0);
     const COOKIE = /cookie|consens|consent|gdpr|tracciament|tracking|privacy/i;
     const SEGNO = /modal|overlay|popup|pop-up|consent|cookie|gdpr|paywall|interstitial|newsletter|banner|dialog/i;
-    const RIFIUTA = /^(?:rifiuta(?: tutt[io])?(?: i cookie)?|rifiuto|reject(?: all)?(?: cookies)?|decline(?: all)?|nega(?: tutt[io])?|non accetto|solo (?:i )?(?:cookie )?(?:necessari|essenziali|tecnici)|only (?:necessary|essential)(?: cookies)?|necessary only|continua senza accettare|continue without accepting|usa solo i cookie necessari)$/;
+    const RIFIUTA = R.RIFIUTA_COOKIE;
     const CHIUDE = /^(?:×|✕|✖|x|chiudi|close|dismiss|no,? grazie|no thanks|non ora|not now|più tardi|maybe later|later|salta|skip|continua|continue|ok|okay|ho capito|capito|got it)$/;
     const ACCETTA = /^(?:accett[ao](?: tutt[io])?(?: i cookie)?|accept(?: all)?(?: cookies)?|agree|i agree|acconsento|consenti tutt[io]|allow all)$/;
     const ESPANDE = /^(?:continua a leggere|leggi (?:tutto|di più|l'articolo(?: completo)?|ancora|il resto)|mostra (?:tutto|di più|altro|il resto)|vedi (?:tutto|di più|altro)|read more|continue reading|keep reading|show more|see more|view more|espandi|expand)$/;
