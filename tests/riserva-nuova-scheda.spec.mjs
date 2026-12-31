@@ -332,7 +332,8 @@ test('con tasti veri, Ctrl+T e poi scrivo: le lettere vanno nella home nuova', a
   await scrivoNellaNuova(app);
 });
 
-test('con un clic vero sul «+» e poi scrivo: le lettere vanno nella home nuova', async ({ app, shell }) => {
+// #4023 — dopo il «+» il puntatore è ancora lì: si scrive nello spazio alla sua destra.
+test('con un clic vero sul «+» e poi scrivo: le lettere vanno accanto al «+»', async ({ app, shell }) => {
   test.skip(!xdotool, 'serve xdotool su X11');
   await finestraASchermo(app);
   const p = await shell.evaluate(() => { const r = document.getElementById('tab-new').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
