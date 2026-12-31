@@ -587,8 +587,6 @@
     const ripreseOra = [...new Set(ripresi.indici.map((i) => lista[i].chat))].sort();
     const out = [];
     const azioni = [];
-    // Gli esiti che avrebbe davanti anche una conversazione nuova: quelli fra gli ultimi messaggi di tutto il filo.
-    const perUnaNuova = [];
     const visti = [];
     let prima = null;
     for (const i of indici) {
