@@ -207,7 +207,7 @@
     const testo = typeof cmd === 'string' ? P.senzaForme(cmd.replace(/\$\{(HOME|USERPROFILE)\}/g, '$$$1'), c) : '';
     note.risponde.push(...P.proxyNellAmbiente(testo));
     try { note.arrivati.push(...P.scaricatiNelTubo(testo, c)); } catch (_) { /* senza, il lancio resta al costo del suo livello */ }
-    const det = classifyDetail(testo, ctx, note);
+    const det = classifyDetail(P.shellPosix(c) ? cmd : testo, ctx, note);
     let costo = P.costoDi(det);
     let motivo = costo === 0 ? '' : det.motivoCosto || det.motivo;
     let pezzo = (det.motivoCosto ? det.pezzoCosto : det.pezzo) || '';
