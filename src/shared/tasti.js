@@ -1230,7 +1230,7 @@
     tastoRiconosciuto, tipoModificatore, pezzoSconosciuto, soloModificatori, combacia, pressioneScritta, letturaScritta, codiceDelNome, delSistema,
     modificatoreCheCambiaSimbolo, chiLaPrende, rifiutoScritta,
     canonica: (accel) => daForma(forma(accel)), tastoDaPressione,
-    AZIONI_FILO, usaScorciatoieFilo, usaScorciatoiePannelli, scorciatoiaFilo, scorciatoieFilo, etichettaFilo, valoreDaSalvare,
+    AZIONI_FILO, usaScorciatoieFilo, usaScorciatoiePannelli, sceltePrese, usaSceltePrese, scorciatoiaFilo, scorciatoieFilo, etichettaFilo, valoreDaSalvare,
     scorciatoiaDaEvento, scorciatoiaDaScritta, rifiutoScorciatoiaFilo, applicaScorciatoieFilo, testoRifiutoFilo, combaciaFilo, azioneFiloDaTasto,
     tastoFunzione, tastoCheScrive: (code) => CODICI_SCRITTI.test(code),
     tastoValido, tastoFisicoDaEvento, tastoFisicoDaScritta, nomeTastoFisico, combaciaFisico, pressioneFisica, rifiutoFisico,
