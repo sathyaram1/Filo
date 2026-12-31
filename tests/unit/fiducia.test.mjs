@@ -32,6 +32,10 @@ test('la classe di una mail la decide l\'indirizzo del mittente, non il nome', (
   assert.equal(F.fonteMittente(st, 'Marco').classe, 5);
   const f = F.fonteMittente(st, 'marco@uni.it');
   assert.deepEqual([f.campo, f.chiave], ['posta', 'posta:marco@uni.it']);
+  // Una discussione vale quanto il suo partecipante peggiore, e senza indirizzi è di uno sconosciuto.
+  assert.equal(F.fonteMittenti(st, ['marco@uni.it']).classe, 3);
+  assert.equal(F.fonteMittenti(st, ['marco@uni.it', 'x@altrove.example']).chiave, 'posta:x@altrove.example');
+  assert.equal(F.fonteMittenti(st, []).classe, 5);
 });
 
 test('un sito fidato vale per i suoi sottodomini e per nessun altro', () => {
