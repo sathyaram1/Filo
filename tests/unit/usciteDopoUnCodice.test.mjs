@@ -127,6 +127,18 @@ describe('il collegamento di chi ha mandato il codice', () => {
     assert.equal(apre(LINK, { pagina: pagina(MAIL.replace(LINK, `[Verifica](${LINK}).`)) }).blocca, false);
   });
 
+  const POSTA = (testo = MAIL) => ({ type: 'POSTA_LEGGI', _output: { oggetto: 'Conferma', messaggi: [{ mittente: 'Example', indirizzo: 'no-reply@example.com', testo }] } });
+  test('anche nella mail letta dalla posta di Gmail, o guardando la scheda aperta', () => {
+    const scheda = { type: 'ELEMENTI_PAGINA', _output: { url: 'https://mail.example.org/1', titolo: 'Posta', testo: MAIL } };
+    // Un comando fatto prima non può aver scritto né una mail né una pagina.
+    const comando = { type: 'ESEGUI_COMANDO', comando: "echo 'x' > nota.txt", _output: { stdout: '', code: 0 } };
+    for (const a of [POSTA(), scheda]) assert.equal(apre(LINK, { pagina: null, azioni: [comando, a] }).blocca, false, a.type);
+    assert.equal(apre(`${LINK}&d=1`, { pagina: null, azioni: [POSTA()] }).blocca, true);
+    assert.equal(apre(LINK, { pagina: null, azioni: [POSTA('Il tuo codice monouso è 482913.'), POSTA(`Guarda ${LINK}`)] }).blocca, true);
+    const righe = [{ mittente: 'Banca', oggetto: 'Accesso', anteprima: 'Il tuo codice monouso è 482913.' }, { mittente: 'Altri', oggetto: 'Ciao', anteprima: `Guarda ${LINK}` }];
+    assert.equal(apre(LINK, { pagina: null, azioni: [{ type: 'POSTA_ELENCO', _output: { righe } }] }).blocca, true);
+  });
+
   const FERMI = {
     'un parametro in più': `${LINK}&d=1`,
     'un parametro in meno': LINK.replace('verifica?codice=482913', '?codice=482913'),
