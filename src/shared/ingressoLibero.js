@@ -83,7 +83,17 @@
   }
   const FRASE_FERMO = 'L’accesso di questa installazione è stato sospeso da chi gestisce Filo. Intanto puoi usare una tua chiave OpenRouter.';
   const FRASE_PREPARA = 'Filo sta ancora preparando il tuo accesso: riprova fra qualche minuto. Intanto puoi usare una tua chiave OpenRouter.';
-  const FRASE_POSTO = 'C’è posto: Filo è pronto.';
+  // Il posto o la chiave non si riescono a richiedere adesso (#3460.1). `riprovaIl`: prima di quell'ora non serve.
+  function fraseNonAdesso(riprovaIl = null, ora = Date.now()) {
+    const t = istante(riprovaIl == null ? null : new Date(riprovaIl).toISOString());
+    let quando = 'fra poco';
+    if (t != null && t > ora) {
+      const giorno = new Date(t).toDateString() === new Date(ora).toDateString() ? '' : 'domani ';
+      quando = `${giorno}dopo le ${new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`;
+    }
+    return `Adesso Filo non riesce a richiedere il tuo posto: riprova ${quando}. Intanto puoi usare una tua chiave OpenRouter.`;
+  }
+  const FRASE_POSTO ='C’è posto: Filo è pronto.';
   const FRASE_BENVENUTO = 'L’invito ha funzionato: Filo è pronto.';
 
   // Perché Filo non risponde senza chiave, detto a chi scrive: in lista, sospeso, o l'accesso non è ancora pronto.
