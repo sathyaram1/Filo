@@ -128,7 +128,7 @@ async function dopoIlLancio(dettaglio, { riuscito = false } = {}) {
   // I vecchi se ne vanno prima, tutti insieme: un file nuovo può avere più autori, e restano tutti.
   const rifatti = new Set(nuoviArrivati.map((a) => a.percorso));
   d.arrivati = d.arrivati.filter((x) => !rifatti.has(x.percorso));
-  for (const a of nuoviArrivati) d.arrivati.push({ percorso: a.percorso, autore: String(a.autore).toLowerCase(), cartella: a.cartella === true, quando: ora });
+  for (const a of nuoviArrivati) d.arrivati.push({ percorso: a.percorso, autore: String(a.autore), cartella: a.cartella === true, quando: ora });
   await scrivi(d);
 }
 
