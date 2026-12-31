@@ -69,33 +69,13 @@ internal class ComeAndata(private val passi: List<PassoInApp>) {
     private val rifiutati = passi.filter { it.esito == EsitoDelGesto.RIFIUTATO }
 
     /** Scritto dopo l'ultima cosa che pesa: è ancora lì. Arrivato in fondo, un tocco dopo lo ha già usato (una ricerca fatta). */
-    private fun aMeta(fermato: Boolean) = passi.takeLastWhile { (!it.pesante || it.cosa.startsWith(SCRITTO)) && (fermato || !it.cosa.startsWith(TOCCATO)) }
-        .any { it.cosa.startsWith(SCRITTO) && it.esito == EsitoDelGesto.FATTO }
+    private fun aMeta(fermato: Boolean) = passi.filter { it.esito == EsitoDelGesto.FATTO }
+        .takeLastWhile { (!it.pesante || it.tipo == TipoDiPasso.SCRIVE) && (fermato || it.tipo != TipoDiPasso.TOCCA) }.any { it.tipo == TipoDiPasso.SCRIVE }
 
     val frasi get() = (pesanti + incerti).map { it.detto() }
 
-    /**
-     * La frase di fine lavoro. [conferma]: parole rilette nell'app. [risposta]: del modello; se l'app non conferma si legge dopo,
-     * come cosa capita da Filo. [perche]: se si è fermato prima della fine.
-     */
-    fun inFine(conferma: String?, risposta: String, perche: String?): String = buildList {
-        val fatti = (pesanti + incerti).isNotEmpty()
-        if (perche != null) add(perche)
-        if (!fatti && risposta.isNotBlank()) add(risposta.trim())
-        if (!fatti) add("Non ho mandato, comprato, salvato o cancellato niente") else {
-            if (pesanti.isNotEmpty()) add("Ho " + pesanti.joinToString("; ") { it.detto() })
-            for (i in incerti) add("Non so se è partito: ${i.detto()}")
-            add(if (conferma != null) "L'app mostra ${fra(conferma)}" else "Non vedo la conferma: controlla lì")
-            if (risposta.isNotBlank()) add(if (conferma != null) risposta.trim() else "Dall'app ho capito questo: ${risposta.trim()}")
-        }
-        if (aMeta(perche != null)) add("Ciò che ho scritto nei campi è rimasto lì")
-        for (r in rifiutati.map { if (it.cosa.startsWith(NO)) it.cosa.removePrefix(NO) else "aperto ${it.app}" }.distinct()) add("Non ho $r: hai detto no")
-    }.joinToString(". ") { it.trimEnd('.') } + "."
-
-    private companion object {
-        // Come li scrive chi tocca: vedi `PassoInApp.cosa`.
-        const val SCRITTO = "Scritto"
-        const val TOCCATO = "Toccato"
-        const val NO = "Non fatto: "
-    }
+    /** [conferma]: parole rilette nell'app. Vedi [Andata.inFine]. */
+    fun inFine(conferma: String?, risposta: String, perche: String?): String = Andata(
+        pesanti.map { it.detto() }, incerti.map { it.detto() }, rifiutati = rifiutati.map { if (it.tipo == TipoDiPasso.APRE) "aperto ${it.app}" else it.gesto() }, aMeta = aMeta(perche != null),
+    ).inFine(IN_UN_APP, conferma?.let(::fra), risposta, perche)
 }
