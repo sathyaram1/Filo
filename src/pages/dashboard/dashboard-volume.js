@@ -505,6 +505,8 @@
 
     async function parti(x) {
       ferma();
+      // Una rilettura può finire con la home già dietro: tornando in vista l'app rilegge, e il livello riparte da lì.
+      if (!vista || document.visibilityState !== 'visible') return;
       const questo = giro;
       di = x.id;
       let r = null;
