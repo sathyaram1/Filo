@@ -168,7 +168,7 @@ async function inviaComposto(c, { daModello = false, bolla = null } = {}) {
 const composizioneDaPagina = (messaggio, testo) => composizione(messaggio, { scritto: testo, daModello: true, dallaPagina: true });
 async function inviaDallaPagina({ testo, messaggio }) {
   if (!messaggio) return;
-  const c = dallaPagina(messaggio, testo);
+  const c = composizioneDaPagina(messaggio, testo);
   if (sending) mettiInFila(c);
   else await inviaComposto(c);
 }
