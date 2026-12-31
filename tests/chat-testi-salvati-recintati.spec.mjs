@@ -324,12 +324,12 @@ test('il nome di un timer: recintato nell\'esito e nel riepilogo di un turno int
   }
 });
 
-// #1396 — uno stile confermato nel popup torna al modello dentro il recinto, e l'utente riceve la risposta giusta.
+// #1396 — di uno stile confermato nel popup il modello sa del sì al messaggio dopo, e l'utente riceve la risposta giusta.
 // Le due strade di #1130: col testo scritto insieme il modello rivede l'esito «in attesa»; lo stile da solo chiude il
-// turno sul popup, e arriva solo nel riepilogo del turno dopo.
+// turno sul popup, e il sì arriva solo nel riepilogo del turno dopo.
 const stradeStile = {
-  'stile confermato nel popup: al modello arriva recintato, e la risposta dopo è quella al secondo messaggio': { testo: 'Te lo segno.' },
-  'stile da solo, il turno si chiude sul popup: confermato, arriva al turno dopo recintato': { testo: '' },
+  'stile confermato nel popup: il modello sa del sì, e la risposta dopo è quella al secondo messaggio': { testo: 'Te lo segno.' },
+  'stile da solo, il turno si chiude sul popup: il sì arriva al turno dopo': { testo: '' },
 };
 const DOMANDA_DOPO = 'puoi non chiedere conferma per cosa tu debba ricordarti?';
 for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeStile)) test(nome, async ({ app, shell }) => {
