@@ -324,16 +324,15 @@ test('il nome di un timer: recintato nell\'esito e nel riepilogo di un turno int
   }
 });
 
-// #1396 — il caso dell'intervista di benvenuto: la lezione confermata nel popup torna al modello come «voce 1», e la
-// cornice gli dice che l'utente quell'etichetta non l'ha mai vista (nel popup ha letto il testo vero).
-// Le due strade di #1130: col testo scritto insieme il modello rivede l'esito «in attesa»; la lezione da sola chiude
-// il turno sul popup, e il segnaposto arriva solo nel riepilogo del turno dopo.
-const stradeLezione = {
-  'lezione confermata nel popup: «voce 1» arriva al modello come segnaposto da non dire all\'utente': { testo: 'Te lo segno.' },
-  'lezione da sola, il turno si chiude sul popup: confermata, «voce 1» arriva al turno dopo come segnaposto': { testo: '' },
+// #1396 — uno stile confermato nel popup torna al modello dentro il recinto, e l'utente riceve la risposta giusta.
+// Le due strade di #1130: col testo scritto insieme il modello rivede l'esito «in attesa»; lo stile da solo chiude il
+// turno sul popup, e arriva solo nel riepilogo del turno dopo.
+const stradeStile = {
+  'stile confermato nel popup: al modello arriva recintato, e la risposta dopo è quella al secondo messaggio': { testo: 'Te lo segno.' },
+  'stile da solo, il turno si chiude sul popup: confermato, arriva al turno dopo recintato': { testo: '' },
 };
 const DOMANDA_DOPO = 'puoi non chiedere conferma per cosa tu debba ricordarti?';
-for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeLezione)) test(nome, async ({ app, shell }) => {
+for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeStile)) test(nome, async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
