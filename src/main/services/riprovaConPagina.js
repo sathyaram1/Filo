@@ -144,7 +144,7 @@ async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = n
     await entry.done(finale);
   } catch (_) {
     await togliParte();
-    if (!entry.cancelled()) entry.fail();
+    if (!entry.cancelled()) entry.fail(perche);
   } finally {
     sorveglianza.chiudi();
   }
