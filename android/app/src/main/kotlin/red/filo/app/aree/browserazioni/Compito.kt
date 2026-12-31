@@ -499,7 +499,8 @@ internal class Compito(
                     else if (tasto.genere == "carrello") registro.nelCarrello += nomeDi(tasto)
                     registro.aMeta = false
                     segna(this)
-                    esito.vai?.let(p::vai)
+                    // Dove, lo dice il link già passato dai confini, non la risposta al tocco: quella la può scrivere la pagina.
+                    if (esito.altrove && tasto.link.isNotEmpty()) p.vai(tasto.link)
                     return Risultato("Premuto.", leggi())
                 }
                 is Esito.Cambiata -> cambiata = true
