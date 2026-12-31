@@ -209,9 +209,17 @@
 
   // Cosa fa l'Annulla di una riga di sistema nella chat, dal comando che la disfa.
   function fraseAnnulla(a) {
-    if (a.cosa === 'volume' && a.uscita) return a.uscita === 'predefinita' ? 'Riporta sull\'uscita del computer' : `Riporta l'audio su «${a.uscita}»`;
-    if (a.microfono) return `Rimetti il microfono «${a.microfono}»`;
-    if (a.livello != null) return `Rimetti il volume ${global.SN_SISTEMA.alPercento(a.livello)}`;
+    if (a.cosa === 'volume') {
+      // Tutto quello che il clic rimette: un «Annulla» che ne nomina metà sembra che lasci l'altra.
+      const muto = a.muto === true ? 'muto' : '';
+      const parti = [
+        a.uscita && (a.uscita === 'predefinita' ? 'riporta sull\'uscita del computer' : `riporta l'audio su «${a.uscita}»`),
+        a.microfono && `rimetti il microfono «${a.microfono}»`,
+        a.livello != null ? `rimetti il volume ${global.SN_SISTEMA.alPercento(a.livello)}${muto && `, ${muto}`}` : muto && 'rimetti muto',
+        a.muto === false && 'togli il muto',
+      ].filter(Boolean).join(', ');
+      return parti ? parti[0].toUpperCase() + parti.slice(1) : 'Annulla';
+    }
     if (a.modalita) return `Rimetti ${global.SN_BATTERIA.nomeModalita(a.modalita).toLowerCase()}`;
     if (a.luminosita != null) return `Rimetti la luminosità al ${a.luminosita}%`;
     if (a.muto != null) return a.muto ? 'Rimetti muto' : 'Togli il muto';
