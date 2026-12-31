@@ -78,7 +78,7 @@ export function paginaGmail({ posta = POSTA, inviati = INVIATI, account = ACCOUN
     return '<tr role="row" tabindex="-1" class="' + (m.nuovo ? 'nuovo' : '') + '" data-id="' + m.id + '">'
       + '<td role="gridcell"><div role="checkbox" aria-label="Seleziona" aria-checked="false"></div></td>'
       + '<td role="gridcell">' + chi + '</td>'
-      + '<td role="gridcell"><span>' + esc(m.oggetto) + '</span><span class="anteprima"> - ' + esc(m.testo.slice(0, 60)) + '</span></td>'
+      + '<td role="gridcell"><span data-legacy-thread-id="' + esc(m.id) + '">' + esc(m.oggetto) + '</span><span class="anteprima"> - ' + esc(m.testo.slice(0, 60)) + '</span></td>'
       + '<td role="gridcell"><span title="' + esc(m.data) + '">' + esc(m.breve || m.data) + '</span></td></tr>';
   }
   function elenco(lista, inviata) {
