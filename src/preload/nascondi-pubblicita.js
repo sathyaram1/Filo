@@ -40,21 +40,32 @@ function chiudiBloccati({ ipcRenderer, webFrame }) {
   const avvisaIlPadre = () => {
     if (avvisato || !annuncio) return;
     if (document.readyState !== 'complete') { window.addEventListener('load', avvisaIlPadre, { once: true }); return; }
-    if (!vuoto(document)) return;
-    avvisato = true;
-    try { window.parent.postMessage(RIQUADRO_FERMATO, '*'); } catch (_) {}
+    // Le misure solo a stile calcolato: fatte prima, gli sfondi vietati dalla CSP della pagina partirebbero da qui.
+    globalThis.SN_A_STILE_FATTO.subito(() => {
+      if (avvisato || !vuoto(document, () => false)) return;
+      avvisato = true;
+      try { window.parent.postMessage(RIQUADRO_FERMATO, '*'); } catch (_) {}
+    });
   };
 
-  const chiudi = (el) => {
+  const nascondi = (el) => {
     if (!regola) {
       regola = true;
       try { webFrame.insertCSS(`:root:not([${GATE}]) [${CHIUSO}]{display:none!important}`, { cssOrigin: 'user' }); } catch (_) {}
     }
-    if (inRiquadro && !annuncio) {
-      try { annuncio = area(el.getBoundingClientRect()) >= 0.5 * window.innerWidth * window.innerHeight; } catch (_) {}
-    }
     el.setAttribute(CHIUSO, '');
-    if (inRiquadro) avvisaIlPadre();
+  };
+  const misurati = new WeakSet();
+  const chiudi = (el) => {
+    if (!inRiquadro || annuncio) { nascondi(el); avvisaIlPadre(); return; }
+    if (misurati.has(el)) return;
+    misurati.add(el);
+    globalThis.SN_A_STILE_FATTO.subito(() => {
+      misurati.delete(el);
+      annuncio = annuncio || area(el.getBoundingClientRect()) >= 0.5 * window.innerWidth * window.innerHeight;
+      nascondi(el);
+      avvisaIlPadre();
+    });
   };
   const srcDi = (el) => [el.currentSrc, el.src, el.data].filter((s) => typeof s === 'string' && s);
   const fermato = (el) => !!el && el.nodeType === 1 && srcDi(el).some((s) => bloccati.has(s));
