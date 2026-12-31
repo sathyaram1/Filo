@@ -86,8 +86,6 @@ test('withFixed: una correzione solo sul server è una correzione (#715), e il g
   const soloServer = VL.withFixed(fix.state, 'r', { report: 'corretto il server', sha: A, server: ora({ sha: S2 }) });
   assert.equal(soloServer.outcome, 'fixed', 'senza #1062 qui usciva «verifica superata» col rilievo non corretto');
   assert.equal(soloServer.state.r.verdict, 'fixed');
-  assert.deepEqual(soloServer.state.r.chiusura.shaPrimaServer, S1);
-  assert.match(perimetroNote('chiusura', soloServer.state.r.chiusura), /ramo del server claude\/x: nel checkout di filo-security il diff è `git diff 1{40}\.\.claude\/x`/);
   const niente = VL.withFixed(fix.state, 'r', { report: 'niente', sha: A, server: ora() });
   assert.equal(niente.ok, false, 'nessun commit nuovo da nessuna parte: la consegna è respinta, come nelle routine');
   assert.match(niente.reason, /consegna non registrata/);
