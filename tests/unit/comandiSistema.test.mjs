@@ -170,7 +170,7 @@ case "$1" in
 esac`,
   });
   const r = C.interpretaVolume(C.leggiUscita(pc.esegui('volume', { livello: 40 }, 'linux')));
-  assert.deepEqual(r, { ok: true, volume: 40, muto: false, prima: 25 });
+  assert.deepEqual(r, { ok: true, volume: 40, muto: false, prima: 25, primaMuto: true });
   assert.ok(pc.chiamate('wpctl').some((a) => a.join(' ') === 'set-volume @DEFAULT_AUDIO_SINK@ 40%'));
   const giu = C.interpretaVolume(C.leggiUscita(pc.esegui('volume', { passo: -100 }, 'linux')));
   assert.equal(giu.volume, 0);
