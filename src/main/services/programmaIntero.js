@@ -29,6 +29,10 @@ function cartelleDelPath(env) {
 function programmaIntero(nome, { env = process.env } = {}) {
   const n = String(nome || '');
   if (process.platform !== 'win32' || !n || /[\\/]/.test(n) || path.isAbsolute(n)) return n;
+  const cartella = DI_SISTEMA[n.toLowerCase()];
+  const radice = env.SystemRoot || env.windir;
+  const diSistema = cartella && radice ? path.join(radice, ...cartella, n) : null;
+  if (diSistema && unFile(diSistema)) return diSistema;
   // Come la ricerca di Windows: il nome com'è se ha un'estensione, poi .com e .exe.
   const nomi = /\.[^.]+$/.test(n) ? [n, `${n}.com`, `${n}.exe`] : [`${n}.com`, `${n}.exe`];
   for (const d of cartelleDelPath(env)) {
