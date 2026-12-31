@@ -276,6 +276,7 @@
 
   // ── tubi, liste e strutture ───────────────────────────────────────────────────────────────────────────────
   function misuraTubo(tubo, st, soloE) {
+    if (st.nelCiclo && (st.conti.giri += tubo.length * st.cands.length) > GIRI_MAX) throw new NonSiLegge(MOTIVI.forma);
     if (tubo.length === 1) return misuraComando(tubo[0], st, soloE);
     let det = UNO;
     if (tubo.every((n) => n.tipo === 'semplice' && !n.assegna.length && n.parole.length)) {
