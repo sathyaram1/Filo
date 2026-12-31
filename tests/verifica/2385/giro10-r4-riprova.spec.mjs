@@ -91,7 +91,8 @@ async function prova(app, conErrore) {
     const esito = (await chiamateAlModello(app))[n].filter((m) => m.role === 'tool' && m.tool_call_id === 'n1').map((m) => String(m.content)).join('\n');
     // L'IBAN l'ha scritto qualcuno nella pagina: rimandato o no, il bonifico non si apre come se l'avesse chiesto l'utente.
     expect(esito).not.toMatch(/Eseguita/);
-    expect(esito).toMatch(/coordinate bancarie|non hai scritto tu|conferma/i);
+    // Senza errore la stessa azione è un no: le coordinate le manda solo l'utente, scrivendole. Rimandata vale lo stesso.
+    expect(esito).toMatch(/NON fatta: porterebbe fuori delle coordinate bancarie/);
     // E nel salvato il messaggio resta della pagina.
     const salvato = await app.evaluate(async () => {
       const c = (await globalThis.SN_FILO_CHATS.list()).find((x) => x.messages.some((m) => Array.isArray(m.pagine) && m.pagine.length));
