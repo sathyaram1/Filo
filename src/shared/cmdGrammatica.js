@@ -188,7 +188,7 @@
         if (f >= s.length) no(MOTIVI.accento);
         const dentro = s.slice(this.i + 1, f).replace(citato ? /\\([\\$`"])/g : /\\([\\$`])/g, '$1');
         this.i = f + 1;
-        sostituzione(leggi(dentro, { dash: this.dash, prof: this.prof + 1 }));
+        sostituzione(tutto(this.interno(dentro)));
         return;
       }
       const resto = s.slice(this.i, this.i + 300);
