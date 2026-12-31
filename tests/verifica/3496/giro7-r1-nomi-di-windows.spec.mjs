@@ -27,6 +27,7 @@ function zip(voci, sistema) {
   return Buffer.concat([...pezzi, dir, Buffer.from('PK\x05\x06', 'latin1'), fine]);
 }
 
+// Il Mac è il controllo: verde.
 const casi = [
   ['Windows', 0, [[Buffer.from('perch\x82 no.txt', 'latin1'), 'uno'], [Buffer.from('attivit\x85.txt', 'latin1'), 'due'], [Buffer.from('b.txt'), 'tre']]],
   ['Mac', 3, [[Buffer.from('perché no.txt'), 'uno'], [Buffer.from('attività.txt'), 'due'], [Buffer.from('b.txt'), 'tre']]],
@@ -41,22 +42,14 @@ for (const [dove, sistema, voci] of casi) {
     const page = await aspettaFinestra(app, (w) => w.url().startsWith('filo://contenuto/'), 'la pagina non si è aperta');
     await expect(page.locator('.ct-riga')).toHaveCount(3);
     const nomi = await page.locator('.ct-riga').evaluateAll((l) => l.map((x) => x.dataset.nome));
-    await page.screenshot({ path: `tests/.shots/g7-r1-${dove}.png` });
-    await page.locator('[data-elemento="estrai"]').click();
-    await expect(page.locator('.ct-avviso').first()).toBeVisible({ timeout: 15_000 });
-    const avvisi = (await page.locator('.ct-avviso').allInnerTexts()).join(' | ');
-    const usciti = existsSync(join(d, 'pratica')) ? readdirSync(join(d, 'pratica')) : [];
-    await page.screenshot({ path: `tests/.shots/g7-r1-${dove}-estratto.png` });
-    console.log('R1', dove, JSON.stringify({ nomi, avvisi, usciti }));
     expect.soft(nomi.map((n) => n.normalize('NFC')).sort()).toEqual(['attività.txt', 'b.txt', 'perché no.txt']);
-    expect.soft(usciti.map((n) => n.normalize('NFC')).sort(), avvisi).toEqual(['attività.txt', 'b.txt', 'perché no.txt']);
-    const strano = page.locator('.ct-riga').filter({ hasText: 'perch' });
-    await strano.click();
-    await page.waitForTimeout(2500);
-    const aperte = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs)
-      .flatMap((w) => w._filoTabs.tabs.map((t) => t.view.webContents.getURL())));
-    console.log('R1', dove, 'clic', JSON.stringify({ aperte, avvisi: await page.locator('.ct-avviso').allInnerTexts() }));
-    expect(aperte.some((u) => /perch/.test(decodeURIComponent(u))), 'il clic apre il file').toBe(true);
-    expect(readFileSync(file).length).toBeGreaterThan(100);
+    await page.locator('[data-elemento="estrai"]').click();
+    const avviso = page.locator('.ct-avviso').filter({ hasText: /Estratt[io] / });
+    await expect(avviso).toBeVisible({ timeout: 15_000 });
+    await page.screenshot({ path: `tests/.shots/g7-r1-${dove}.png` });
+    expect.soft(readdirSync(join(d, 'pratica')).map((n) => n.normalize('NFC')).sort(), await avviso.innerText()).toEqual(['attività.txt', 'b.txt', 'perché no.txt']);
+    await page.locator('.ct-riga').filter({ hasText: 'perch' }).click();
+    const testo = await aspettaFinestra(app, (w) => w.url().startsWith('filo://editor/'), 'il clic non apre il file');
+    await expect(testo.locator('body')).toContainText('uno');
   });
 }
