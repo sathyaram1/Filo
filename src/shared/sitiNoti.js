@@ -141,6 +141,7 @@
       const v = voce(u, c.home);
       v.nomi.add(c.nome);
       v.nome = c.nome;
+      v.daTitolo = false;
       if (!v.visto) v.url = c.home;
     }
     // Il nome e l'indirizzo che l'utente ha dato alla sua app vincono su tutto.
