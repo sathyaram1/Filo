@@ -21,6 +21,16 @@ test('r1 nella colonna della password esce coperta anche una password fatta di p
   }
 });
 
+test('r3 il nome della colonna accanto a «Password» arriva leggibile', () => {
+  for (const [t, nome] of [
+    ['Password\tNome utente\tNote\ngattonero\tmario9\tok\nbluebird\tanna9\tok', 'Password\tNome utente\tNote'],
+    ['| Utente | Password | Reparto |\n|---|---|---|\n| mario9 | gattonero | vendite |', '| Utente | Password | Reparto |'],
+  ]) for (const fuori of cancelli(t)) {
+    expect.soft(fuori, t).toContain(nome);
+    expect.soft(fuori, t).not.toContain('gattonero');
+  }
+});
+
 test('r2 il codice che nomina la password in un elenco arriva intero', () => {
   for (const t of [
     'import {\n  hashPassword, password, checkUser,\n  createSession, destroySession, refreshToken, logout,\n} from "./auth";',
