@@ -101,9 +101,9 @@ class UsaLeAppSulTelefonoTest : ConLeMani() {
                 else -> usa(GUARDA)
             }
         }
-        val tempo = fai(OROLOGIO, "un timer di 5 minuti e 55", *Array(12) { passo })
+        // Le cifre non chiedono: il sì serve solo per farlo partire.
+        assertEquals(listOf("Start"), fai(OROLOGIO, "un timer di 5 minuti e 55", *Array(12) { passo }).map { it.richiesta.tasto })
         assertTrue(fine.testo, "Ho toccato «Start»" in fine.testo && "L'app mostra «Pause»" in fine.testo)
-        Log.i(DIARIO,"orologio: $tempo ms")
     }
 
     @Test
