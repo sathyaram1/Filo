@@ -156,14 +156,17 @@ class Motore internal constructor(
     internal val tieneQualcosa get() = ultima != null || attesa != null
 
     /** → ciò che dà [guida], o nullo se il compito è stato fermato o non è potuto partire. */
-    suspend fun <T : Any> compito(nome: String, guida: suspend Compito.() -> T): T? {
+    suspend fun <T : Any> compito(nome: String, guidato: Guidato? = null, guida: suspend Compito.() -> T): T? {
         if (!occupato.compareAndSet(false, true)) return null
+        this.guidato = guidato
+        passo = if (guidato == null) null else "comincio"
         frase = null
+        _fermo.value = null
         _passi.value = emptyList()
         _inBasso.value = false
         sua = null
         tornaA = null
-        _stato.value = Stato.Lavora(null)
+        _stato.value = lavora(null)
         turno.incrementAndGet()
         val giro = InCorso()
         try {
