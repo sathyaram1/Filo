@@ -13,36 +13,6 @@
   const urlContatore = () => `${FB().rest.FIRESTORE_BASE}/${COUNTERS_COLLECTION}/${SEQ_COUNTER}`;
   const chiave = () => FB().rest.API_KEY;
 
-  // Il numero di un feedback creato dall'owner con la sua credenziale. `null` invece di un errore quando il contatore non
-  // c'è: meglio un feedback senza numero che un invio bloccato.
-  async function nextSeq({ idToken = '' } = {}) {
-    const docUrl = urlContatore();
-    const auth = idToken ? { Authorization: `Bearer ${idToken}` } : {};
-    for (let attempt = 0; attempt < SEQ_RETRIES; attempt++) {
-      const res = await fetch(`${docUrl}?key=${chiave()}`);
-      if (res.status === 404) return null;
-      if (!res.ok) throw new Error(`firestore nextSeq fallito (${res.status})`);
-      const doc = await res.json();
-      const current = Number(FB().fromFsValue(doc.fields?.value));
-      const next = (Number.isInteger(current) && current > 0 ? current : 0) + 1;
-      const qs = [
-        'updateMask.fieldPaths=value',
-        `currentDocument.updateTime=${encodeURIComponent(doc.updateTime || '')}`,
-        `key=${chiave()}`,
-      ].join('&');
-      const w = await fetch(`${docUrl}?${qs}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', ...auth },
-        body: JSON.stringify({ fields: { value: { integerValue: String(next) } } }),
-      });
-      if (w.ok) return next;
-      // 400/409/412: qualcun altro ha scritto nel frattempo, si rilegge e si riprova.
-      if (w.status === 400 || w.status === 409 || w.status === 412) continue;
-      throw new Error(`firestore nextSeq fallito (${w.status})`);
-    }
-    return null;
-  }
-
   // La prova del mittente (#595) la scrivono solo l'owner e il server: gemello di SENDER_PROOFS in feedbackThread.js.
   // `seqDalServer` lo scrive solo il server, sui numeri che ha dato lui a chi manda senza account (#1440).
   const PROVE_MITTENTE = ['admin', 'server'];
