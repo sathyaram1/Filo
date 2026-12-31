@@ -873,7 +873,7 @@
   }
   const DOVE = {
     ...Object.fromEntries(['preferences', 'options', 'altro', 'security', 'credits', 'newtab', 'dashboard']
-      .map((p) => [p, articolata('da', PAGINE_FILO[p])])),
+      .map((p) => [p, articolata('da', pagina(p))])),
     shell: 'dalla barra delle schede',
     'menu-scheda': 'dal menu della scheda',
     'proposta-accesso': 'dalla proposta dopo un accesso',
