@@ -347,6 +347,8 @@
     RIFLESSIONE: 'riflessione',
     // Un compito che l'utente fa rifare a Filo ogni tanto (#3452): cerca sul web, legge, riporta solo il nuovo.
     COMPITO_RICORRENTE: 'compito_ricorrente',
+    // Una mail letta in sottofondo (#535): riassunto, fatti e un avviso se serve.
+    POSTA_GIRO: 'posta_giro',
     // Il suggerimento dell'app Batteria (#2407): fra le mosse che allungano la durata sceglie se e quale proporre.
     BATTERIA_CONSIGLIO: 'battery_advice',
     // Un riquadro di terzi rotto dai cookie che le regole non riconoscono (#760): un modello guarda la sua immagine.
