@@ -203,8 +203,11 @@ function guarda(rif, testo) {
     cosa: genere === 'acquisto' ? conto.articolo : '',
   };
   const link = tr.tag === 'a' && /^https?:/i.test(tr.href) ? tr.href : '';
+  const impronta = JSON.stringify([qui, detto]);
+  if (cheOraEra.size > 200) cheOraEra.clear();
+  cheOraEra.set(impronta, Date.now());
   return {
-    ok: true, ...detto, qui, impronta: JSON.stringify([qui, detto]), riservato: r.credenziale, link,
+    ok: true, ...detto, qui, impronta,riservato: r.credenziale, link,
     altrove: !!link && /^_(blank|new)$|^[^_]/i.test(String(el.getAttribute('target') || '')), scelta: !!tr.campo && /^(select|checkbox|radio)$/.test(tr.campo.tipo),
     vede: siVede(el), spento: !!el.disabled || el.getAttribute('aria-disabled') === 'true',
   };
