@@ -354,7 +354,8 @@ export async function recordVerifier(id, testoScritto, domande = []) {
   next.verifierShaServer = (gemello && gemello.sha) || '';
   sealTransition(next, `verifier:${outcome}`);
   next.reply = reply;
-  if (outcome === 'pass') next.proveDelGiro = togliProveDi(base.num);
+  // Con una risposta dell'owner arrivata intanto un'altra verifica c'è, e le rilancia (#1577.1).
+  if (outcome === 'pass' && reply.rispostaArrivata !== true) next.proveDelGiro = togliProveDi(base.num);
   return next;
 }
 
@@ -605,7 +606,8 @@ export function verifierReplyText(reply, id = '<id>', proveDelGiro = null) {
       budgets ? `Bilanci: ${budgets}` : null,
       // Il commit che le toglie lo spedisce il rilascio, che registra la punta (#1555, #2021).
       testoProveUscite(proveDelGiro),
-      'Il lavoro prosegue verso il controllo di sicurezza, o la fusione se non gli serve: rilascia il biglietto.',
+      r.rispostaArrivata === true ? `${RISPOSTA_ARRIVATA} Rilascia il biglietto.`
+        : 'Il lavoro prosegue verso il controllo di sicurezza, o la fusione se non gli serve: rilascia il biglietto.',
     ].filter((l) => l !== null).join('\n');
   }
   // Il server ha accettato la critica ma non ha detto l'esito: non è un pass,
@@ -616,6 +618,8 @@ export function verifierReplyText(reply, id = '<id>', proveDelGiro = null) {
     'L\'esito vero sta in dashboard, nella chat del feedback: leggilo lì prima di rilasciare il biglietto.',
   ].join('\n');
 }
+/** L'owner ha risposto mentre si lavorava (#1577.1): dirlo, o chi rilascia crede il lavoro andato avanti. */
+export const RISPOSTA_ARRIVATA = 'Mentre lavoravi l\'owner ha risposto a una domanda: il lavoro torna in verifica con la sua risposta.';
 /**
  * Cosa si stampa a consegna accettata: il lavoro si è fermato, torna in
  * verifica o va al controllo di sicurezza. `conDomanda` = la consegna portava una domanda (o il
@@ -625,6 +629,7 @@ export function fixedReplyText(id, reply, conDomanda = false, proveDelGiro = nul
   const fermato = reply && reply.outcome === 'stop';
   if (fermato) return `stato ${id}: lavoro FERMATO, in attesa dell'owner (la domanda è consegnata). Rilascia il biglietto.`;
   if (reply && reply.chiuso) return `stato ${id}: consegnato; il lavoro non porta più niente su main e il server l'ha chiuso. Rilascia il biglietto.`;
+  if (reply && reply.rispostaArrivata === true) return `stato ${id}: consegnato. ${RISPOSTA_ARRIVATA}`;
   // Lavoro visibile o nascosto (#4245): la verifica era una sola, e lo decide il server sulla classe ricalcolata.
   if (reply && reply.controlloUnico) {
     const domanda = reply.outcome === 'provvisoria' ? ` La domanda ${reply.domanda || ''} non ferma il lavoro: vale la consigliata finché l'owner non risponde.`

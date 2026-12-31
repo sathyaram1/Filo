@@ -705,8 +705,8 @@ export function serverCtx(bucket, fromServer, diff = '') {
       // Quante critiche più vecchie il server ha tolto dalla serie: si stampa
       // nell'avvertenza, così i giri mancanti non passano per inesistenti.
       historyDropped: Number(payload && payload.historyDropped) || 0,
-      // La ripresa dopo la risposta dell'owner (solo per chi riprende: il
-      // server non la manda a chi verifica).
+      // Da dove riparte un lavoro fermo (#1203), e il caso di chi corregge.
+      ...(role === 'fixer' && payload && payload.caso ? { caso: String(payload.caso) } : {}),
       ripresa: payload && payload.ripresa && typeof payload.ripresa === 'object' ? payload.ripresa : null,
       ...(role === 'fixer' && typeof (payload && payload.critique) === 'string' ? { critique: payload.critique } : {}),
       ...(role === 'verifier' ? { scope: payload && payload.scope, perimetro: (payload && payload.perimetro) || null } : {}),
@@ -811,8 +811,8 @@ async function finalizeBucket(bucket, fromServer) {
   // «in coda» per tutta la lavorazione.
   const ripresa = !!(fromServer && fromServer.payload && fromServer.payload.ripresa);
   let statoVero = '';
-  if (bucket.id && (bucket.role === 'new-work' || (bucket.role === 'fixer' && ripresa))) {
-    const opzioni = { branch: bucket.branch || '', ripresa: bucket.role === 'fixer' && ripresa };
+  if (bucket.id && (bucket.role === 'new-work' || (ripresa && ['verifier', 'fixer'].includes(bucket.role)))) {
+    const opzioni = { branch: bucket.branch || '', ripresa };
     const presa = await deliverToChannel('status', {
       status: 'working', branch: bucket.branch || '',
       ...(bucket.ripartenzaPersa ? { notes: testoRipartenzaPersa(bucket.ripartenzaPersa), ripartenzaPersa: bucket.ripartenzaPersa.ramo } : {}),
@@ -873,9 +873,9 @@ export function emit(bucket, ctx) {
   const ambito = bucket.role === 'verifier' ? verifierScope(ctx && ctx.scope) : { scope: '', sconosciuto: false };
   // `dal`: per chi verifica un riallineamento il commit verificato; per chi riallinea la base del confronto alla consegna
   // (SPEC-RIDISEGNO-LAVORO.md §3, regola 3): lo sha verificato se il server lo manda, sennò la punta che riceve.
-  // Una ripresa riallinea solo se il server lo dice (`ripresa.riallinea`, #4341).
+  // Un server di prima del #1203 non manda il caso: lì una ripresa riallinea solo se lo dice `ripresa.riallinea` (#4341).
   const inRipresa = ctx && ctx.ripresa && typeof ctx.ripresa === 'object' ? ctx.ripresa : null;
-  const riallinea = bucket.role === 'fixer' && (!inRipresa || inRipresa.riallinea === true);
+  const riallinea = bucket.role === 'fixer' && (ctx?.caso ? ctx.caso !== 'correzione' : !inRipresa || inRipresa.riallinea === true);
   // Un commit «verificato» che è già la punta darebbe a finish:check e a chi verifica un confronto vuoto (#1968).
   const verificato = ambito.scope === 'riallineamento' ? String(ctx?.perimetro?.shaVerificato || '') : '';
   const scartato = verificato ? esaminaShaVerificato(verificato) : '';
@@ -906,15 +906,15 @@ export function emit(bucket, ctx) {
   // L'avvertenza di serie si ACCODA alle istruzioni, non vive solo nel
   // payload: un dato in più si può non guardare, un'istruzione no.
   if (ambito.sconosciuto) process.stderr.write(`[dispatch] ambito di verifica sconosciuto («${unaRiga(ctx.scope).slice(0, 40)}»): consegno la verifica piena\n`);
-  // Nei giri stretti la serie non si consegna: inviterebbe alla ricerca larga
-  // che il testo del ruolo dice di non rifare.
+  // Fuori dalla verifica piena la serie non si consegna: inviterebbe alla ricerca
+  // larga che il testo del ruolo dice di non rifare.
   // `assente`: il ramo sul server non c'è, il lavoro sta tutto nell'app. Senza saperlo la parte del server si dà per esistente.
   const parteServer = ctx?.lavoroServer && bucket.serverPronto?.stato?.partenza !== 'assente'
     ? { clone: cartellaCloneServer().split('\\').join('/') } : null;
   const serial = ambito.scope && ambito.scope !== 'pieno'
     ? perimetroNote(ambito.scope, ctx && ctx.perimetro, { scartato, mancante, baseVecchia, invariato, server: parteServer })
     : serialAwarenessNote(bucket.role, ctx && ctx.history, ctx && ctx.historyDropped);
-  const base = readRoleInstructions(bucket.role, { scope: ambito.scope, caso: bucket.role === 'halt' ? bucket.kind : pieno && pieno.case });
+  const base = readRoleInstructions(bucket.role, { scope: ambito.scope, caso: bucket.role === 'halt' ? bucket.kind : pieno && pieno.case, ripresa: !!(pieno && pieno.ripresa) });
   const server = ctx && ctx.lavoroServer
     ? [testoLavoroServer({ clone: cartellaCloneServer(), seServe: ctx.lavoroServer.seServe === true }).trim(),
       testoServerPronto(bucket.serverPronto, { canale: resolve(TOOLS_ROOT, 'scripts', 'routine-channel.mjs') })].filter(Boolean).join('\n\n')

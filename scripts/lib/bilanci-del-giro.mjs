@@ -9,7 +9,6 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const SHARED = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'shared');
 require(resolve(SHARED, 'feedbackTransitions.js'));
-require(resolve(SHARED, 'consegna.js'));
 const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
 
 // Fino al 2026-09-16 lo script ragionava con un default scritto nel codice mentre l'owner in dashboard aveva altri
@@ -33,7 +32,7 @@ export function numeroFirestore(campo) {
 /**
  * I bilanci come stanno nel documento del server, uno per livello. Lancia con
  * un messaggio che dice cosa manca; mai un numero al posto di quello dell'owner.
- * @returns {Promise<{cap3:number, cap2:number, cap1:number, fixInstructions:string, parteLocale:string}>}
+ * @returns {Promise<{cap3:number, cap2:number, cap1:number, fixInstructions:string}>}
  */
 export async function leggiBilanciDalServer({
   fetchImpl = fetch, env = process.env, trovaRefresh = null, copiaDir = null, now = Date.now(),
@@ -88,14 +87,7 @@ export function bilanciDaCampi(fields) {
   if (mancanti.length) {
     throw new Error(`config/routines sul server non ha ${mancanti.join(', ')}: l'owner li imposta in Gestione → Automazioni (un numero, 0 compreso), poi si riprova. Non c'è un default.`);
   }
-  if (fields.fixInstructions && typeof fields.fixInstructions.stringValue === 'string') out.fixInstructions = fields.fixInstructions.stringValue;
-  // Un giro locale non ha una consegna con la classe: segue quella dell'irreparabile, il percorso di oggi (#2506).
-  const C = globalThis.SN_CONSEGNA;
-  const classi = fields[C.CAMPO_CLASSI] && fields[C.CAMPO_CLASSI].mapValue && fields[C.CAMPO_CLASSI].mapValue.fields;
-  const irr = classi && classi.irreparabile && classi.irreparabile.mapValue && classi.irreparabile.mapValue.fields;
-  const parte = irr && irr.parte && typeof irr.parte.stringValue === 'string' ? irr.parte.stringValue : undefined;
-  out.parteLocale = C.regolaDelGiro({ irreparabile: { parte } }, '', {}).parte;
-  return out;
+  if (fields.fixInstructions && typeof fields.fixInstructions.stringValue === 'string') out.fixInstructions = fields.fixInstructions.stringValue;  return out;
 }
 
 /** Una riga per chi guarda lo schermo. PURA. */

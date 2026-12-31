@@ -262,14 +262,12 @@
   }
 
   /**
-   * L'ambito del verificatore: con la parte «verifica» il primo giro ha il mandato corto, e una correzione che torna in
-   * verifica lo stesso ha il controllo stretto sui rilievi (chiusura): un irreparabile a cui l'owner ha dato una verifica,
-   * un lavoro non fidato, una classe non calcolabile, il giro locale. La catena verifica sempre da capo. `ultima`: il tipo dell'ultima consegna
-   * `fixed` ('correzione', 'riallineamento', …). Il riallineamento lo decide prima chi chiama. PURA.
+   * L'ambito del verificatore: con la parte «verifica» il primo giro ha il mandato corto; la catena, e una correzione che
+   * torna in verifica, verificano sempre tutto (#1203). `ultima`: il tipo dell'ultima consegna `fixed` ('correzione',
+   * 'riallineamento', …). Il riallineamento lo decide prima chi chiama. PURA.
    */
   function ambitoDellaVerifica(parte, ultima) {
-    if (parte !== 'verifica') return 'pieno';
-    return ultima === 'correzione' ? 'chiusura' : 'corto';
+    return parte === 'verifica' && ultima !== 'correzione' ? 'corto' : 'pieno';
   }
 
   const CAMPI_CLASSE = Object.freeze(['parte', ...CAP_CLASSE]);

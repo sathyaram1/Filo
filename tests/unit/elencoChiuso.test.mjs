@@ -20,8 +20,8 @@ const pezzo = (t, inizio, fine) => {
   return t.slice(i, j);
 };
 
-const CHI_CHIEDE = [['new-work', {}], ['fixer', {}], ['fixer', { caso: 'ripresa' }], ['fixer', { caso: 'riallineamento' }],
-  ['verifier', { scope: 'pieno' }], ['verifier', { scope: 'corto' }], ['verifier', { scope: 'chiusura' }],
+const CHI_CHIEDE = [['new-work', {}], ['fixer', {}], ['fixer', { caso: 'correzione' }], ['fixer', { caso: 'riallineamento' }],
+  ['verifier', { scope: 'pieno' }], ['verifier', { scope: 'corto' }],
   ['secaudit', {}], ['risposta', {}], ['smistamento', {}], ['compito', {}], ['perizia', {}]];
 // Il passo di disegno riceve solo il suo prompt e non apre altri file: le materie gli si dicono lì.
 const NON_APRE_LA_SPEC = ['_passo-di-disegno.md'];

@@ -1,8 +1,6 @@
-// L'ambito di una verifica (pieno, corto, riallineamento, chiusura): quale testo di
-// ruolo riceve e come si scrive il suo perimetro. Lo usano dispatch (routine) e
-// verify-local (giro locale): una regola sola per le due strade.
-
-import { createRequire } from 'node:module';
+// L'ambito di una verifica (pieno, corto, riallineamento, lettura): quale testo di
+// ruolo riceve e come si scrive il suo perimetro. Lo usa dispatch (routine);
+// verify-local (giro locale) prende da qui il testo della verifica piena.
 
 // Un valore che non conosco vale «pieno»: mai meno verifica per un valore storto.
 export const VERIFIER_SCOPE_FILE = {
@@ -10,7 +8,6 @@ export const VERIFIER_SCOPE_FILE = {
   // Il mandato corto della classe «nascosto» (#2506).
   corto: 'verifier-corto.md',
   riallineamento: 'verifier-riallineamento.md',
-  chiusura: 'verifier-chiusura.md',
   // Solo la lettura del diff, che il server chiede prima di aprire una decisione sul manutentore (#3251).
   lettura: 'verifier-lettura.md',
 };
@@ -28,25 +25,8 @@ export function verifierScope(raw) {
 
 export const unaRiga = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
 
-// Lo sha finisce dentro un comando da copiare: solo esadecimale, o niente. Così il nome di un ramo.
+// Lo sha finisce dentro un comando da copiare: solo esadecimale, o niente.
 const soloSha = (v) => (/^[0-9a-f]{7,40}$/i.test(unaRiga(v)) ? unaRiga(v) : '');
-const soloRamo = (v) => (/^claude\/[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/.test(unaRiga(v)) ? unaRiga(v) : '');
-
-// Livello E sede, come il lettore della critica li pretende: un perimetro
-// scritto senza sede insegnerebbe a chi verifica una forma che poi viene respinta. Il modulo condiviso si carica solo
-// qui, quando chi chiama non passa il suo: la copia degli strumenti fissati importa questo file anche senza src/.
-function formatoMinimo(list) {
-  if (!globalThis.SN_VERIFIER_ROUND) createRequire(import.meta.url)('../../src/shared/verifierRound.js');
-  return list.map((f) => `- ${globalThis.SN_VERIFIER_ROUND.findingTag(f)} ${unaRiga(f.text)}`).join('\n');
-}
-
-// La correzione passata anche dal ramo omonimo del server (#1062): il suo diff sta nel checkout di filo-security.
-function lineaServer(ramo, sha) {
-  if (!ramo) return [];
-  return [sha
-    ? `La correzione è passata anche dal ramo del server ${ramo}: nel checkout di filo-security il diff è \`git diff ${sha}..${ramo}\`.`
-    : `Il ramo del server ${ramo} è nato con la correzione: nel checkout di filo-security il diff è \`git diff origin/main...${ramo}\`.`];
-}
 
 /**
  * La riga che la consegna di un riallineamento mette in testa al report quando la punta non si è mossa (`dal` = il
@@ -126,35 +106,15 @@ function righeRebaseMancante(mancante, scartato, baseVecchia, server) {
 }
 
 /**
- * Il perimetro di un giro stretto, scritto come testo in coda al compito: un
+ * Il perimetro di un giro che non è pieno, scritto come testo in coda al compito: un
  * JSON nel payload si può non guardare, un'istruzione no. '' per il giro
  * pieno. `scartato`: perché il commit verificato non fa da confronto ('punta', 'assente'); `mancante`: i commit di
  * main che il report dichiara e la punta non contiene; `baseVecchia`: la punta è nata su un main già superato;
  * `invariato`: il riallineamento ha lasciato la punta sul commit verificato; `server`: `{ clone }` se il lavoro ha, o può
  * avere, una parte in filo-security. PURA.
  */
-export function perimetroNote(scope, perimetro, formatFindings = formatoMinimo, { scartato = '', mancante = [], baseVecchia = false, invariato = false, server = null } = {}) {
+export function perimetroNote(scope, perimetro, { scartato = '', mancante = [], baseVecchia = false, invariato = false, server = null } = {}) {
   const p = perimetro && typeof perimetro === 'object' ? perimetro : {};
-  if (scope === 'chiusura') {
-    const rilievi = Array.isArray(p.rilievi) ? p.rilievi.filter((r) => r && unaRiga(r.text)) : [];
-    const sha = soloSha(p.shaPrima);
-    return [
-      '## Perimetro di questo giro',
-      '',
-      'Rilievi corretti nel giro prima:',
-      rilievi.length
-        ? formatFindings(rilievi)
-        : '  (non comunicati: ricavali dall\'ultima critica dei giri passati, e dillo nella tua)',
-      '',
-      sha
-        ? `Commit di partenza della correzione: \`${sha}\` — il diff da leggere è \`git diff ${sha}..HEAD\`.`
-        : 'Commit di partenza della correzione: non comunicato.',
-      // Un ramo riallineato fuori da qui (in cloud, o a mano) porta main nel diff: va detto.
-      ...(sha ? ['Se in quel diff trovi modifiche che non c\'entrano coi rilievi, dopo la correzione il ramo è stato',
-        'riallineato a `main`: ti interessano solo dove toccano la correzione.'] : []),
-      ...lineaServer(soloRamo(p.ramoServer), soloSha(p.shaPrimaServer)),
-    ].join('\n');
-  }
   if (scope === 'riallineamento') {
     const sha = soloSha(p.shaVerificato);
     const report = String(p.reportRebase ?? '').trim();
