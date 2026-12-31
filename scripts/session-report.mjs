@@ -62,7 +62,8 @@ export {
   LISTINO, NOMI_TARIFFA, PREZZI, VELOCE, VELOCE_RIPIEGO, VERSIONI, confrontaVersioni, famigliaPrezzo, scrittureCache, ultimaVersione, valutaUso,
   velocitaPrezzo,
 } from './lib/listino-modelli.mjs';
-import { NOTA_RETE, chiamaLaRete, leggiNotaRete, notaRete, programmaDiRete } from './routine-rete-shell.mjs';
+import { NOTA_RETE, leggiNotaRete, notaRete, rifiutataDaUnGancio, vietatiNellaChiamata } from './routine-rete-shell.mjs';
+export { STRUMENTO_RAMI, STRUMENTO_RETE, chiamaLaRete, leggeIRamiDeiWorker } from './routine-rete-shell.mjs';
 import { marcatoreWorker } from './lib/dati-worker.mjs';
 import { confrontoDecisione, decisioneDelBiglietto, dirImpostazioniUtente, modelloForzato } from './lib/orchestratore-cieco.mjs';
 
@@ -74,21 +75,8 @@ export function slugProgetto(percorso) {
   return String(percorso || '').replace(/[^A-Za-z0-9]/g, '-');
 }
 
-// I comandi della shell che scaricano da un indirizzo, contati in `tools.byName` sotto questo nome (#2337).
-export const STRUMENTO_RETE = 'Bash_rete';
-export { chiamaLaRete };
 /** { curl: 2, gh: 1 }: quale programma ha fatto scattare il conto (#3500). Viaggia nella nota NOTA_RETE, come i rifiuti. */
 export const reteDi = (rep) => campoNascosto(rep, 'retePerNome', () => ({}));
-
-// Le letture a mano dei rami dei worker (commit, file, differenze), che il ruolo vieta al manutentore (#2337.5): il
-// server le conta come uno strumento fuori dall'elenco pulito. Elencare i rami (branch, ls-remote, fetch) non legge.
-export const STRUMENTO_RAMI = 'Bash_rami';
-const RE_LETTURA_RAMO = /\bgit\b(?:\s+-[Cc]\s+\S+|\s+--?[\w-]+(?:=\S+)?)*\s+(?:show|log|diff|cat-file|grep|blame|archive|checkout|switch|restore|merge|cherry-pick|rebase|worktree|format-patch|whatchanged|ls-tree|shortlog|range-diff)\b[^;&|\n]*\bworker\//i;
-
-/** Il comando legge il contenuto di un ramo di un worker? PURA. */
-export function leggeIRamiDeiWorker(comando) {
-  return RE_LETTURA_RAMO.test(String(comando || ''));
-}
 
 /** Una chiave ammessa da Firestore: solo [A-Za-z0-9_-], il resto diventa `_`. PURA. */
 export function chiaveSicura(nome) {
@@ -663,6 +651,13 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
   const tocchi = new Map();
   const comandi = [];
   let ultimaShell = -1;
+  const somma1 = (o, k, d) => { o[k] = (o[k] || 0) + d; if (o[k] <= 0) delete o[k]; };
+  const contaVietati = (voci, d) => {
+    for (const v of voci) {
+      somma1(rep.tools.byName, v.conto, d);
+      if (v.programma) somma1(reteDi(rep), v.programma, d);
+    }
+  };
   // #2869: i risultati letti, e per ogni turno il tratto che lo precede (cosa è arrivato, quando è finito il turno prima).
   const risultati = [];
   const nuovoTratto = () => ({ risultati: [], car: 0, pulito: true, ultimoMs: NaN });
@@ -754,22 +749,13 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
         const info = { nome, cosa: rigaPulita(typeof input.description === 'string' && input.description.trim() ? input.description : comando, RIGA_COSA_MAX), firma, etichetta: etichettaChiamata(input), aspetta: aspettaNelComando(input.command), msg: id };
         perMessaggio.chiamata(id, ms, { aspetta: info.aspetta > 0 });
         const ordine = rep.tools.total;
-        const conta = (n) => { rep.tools.byName[n] = (rep.tools.byName[n] || 0) + 1; };
-        const contaRete = (programma) => {
-          conta(STRUMENTO_RETE);
-          const per = reteDi(rep);
-          per[programma] = (per[programma] || 0) + 1;
-        };
-        // Monitor lancia un comando come la shell, o apre un indirizzo da sé (#2337.1).
         if ((b.name === 'Bash' || b.name === 'PowerShell' || b.name === 'Monitor') && typeof input.command === 'string') {
           comandi.push(input.command);
           ultimaShell = ordine;
-          // Il server ritira la fiducia del manutentore a ogni strumento fuori dall'elenco pulito (#2337): la rete della shell conta a parte.
-          const programma = programmaDiRete(input.command, { powershell: b.name === 'PowerShell' });
-          if (programma) contaRete(programma);
-          if (leggeIRamiDeiWorker(input.command)) conta(STRUMENTO_RAMI);
         }
-        if (b.name === 'Monitor' && input.ws && typeof input.ws === 'object' && input.ws.url) contaRete('Monitor');
+        // Il server ritira la fiducia del manutentore a ogni strumento fuori dall'elenco pulito (#2337): questi contano a parte.
+        info.vietati = vietatiNellaChiamata(b.name, input);
+        contaVietati(info.vietati, 1);
         const file = percorsoNorma(typeof input.file_path === 'string' ? input.file_path : input.notebook_path).join('/');
         if (file && (b.name === 'Read' || STRUMENTI_SCRITTURA.includes(b.name))) {
           Object.assign(info, { file, ordine });
@@ -802,6 +788,10 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
         if (b.is_error === true && /timed out/i.test(testoDi(b.content).split('\n')[0])) rep.tools.timeouts += 1;
         if (b.is_error === true) rep.tools.errors += 1;
         const chiamata = chiamate.get(b.tool_use_id) || { nome: '_', cosa: '', firma: '' };
+        if (chiamata.vietati && chiamata.vietati.length && rifiutataDaUnGancio(chiamata.nome, testoDi(b.content), b.is_error)) {
+          contaVietati(chiamata.vietati, -1);
+          chiamata.vietati = [];
+        }
         if (b.is_error === true) {
           const voce = { strumento: chiamata.nome, ...(chiamata.cosa ? { cosa: chiamata.cosa } : {}), errore: rigaErrore(b.content), dopo: '' };
           rep.falliti.push(voce);

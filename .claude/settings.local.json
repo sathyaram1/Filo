@@ -51,6 +51,15 @@
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/attesa-in-primo-piano.sh\""
           }
         ]
+      },
+      {
+        "matcher": "Bash|PowerShell|Monitor",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/rete-manutentore.sh\""
+          }
+        ]
       }
     ],
     "PostToolUse": [
