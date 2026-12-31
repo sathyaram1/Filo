@@ -273,7 +273,7 @@
         const valori = [];
         let conForma = 0;
         for (const r of righe) {
-          const suoi = valoriCsv(s, r, tab, colonne, !intera);
+          const suoi = valoriDi(s, r.celle, tab, colonne, !intera);
           if (suoi.some((x) => x.regola !== 'password' || !(/\s/.test(x.valore) || senzaForma(x.valore)))) conForma++;
           valori.push(...suoi);
         }
