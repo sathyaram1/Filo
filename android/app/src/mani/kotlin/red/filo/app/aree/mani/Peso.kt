@@ -158,4 +158,9 @@ internal class Bilancia(private val regole: Regole, private val velo: Velo) {
         val accanto = if (i < 0) emptyList() else importi(frasi.subList(i, minOf(frasi.size, i + 2)))
         return accanto.singleOrNull() ?: importi(frasi).singleOrNull()
     }
+
+    private companion object {
+        /** Più lungo, sul tasto della conferma non ci sta. */
+        const val CORTO = 24
+    }
 }
