@@ -2418,7 +2418,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
 
   // `ripeti`: il «Riprova» di un turno fallito, il cui messaggio è già a schermo e in cronologia. `diValuta`: la
   // valutazione a cui si riferisce una scelta. `diPrima`: la catena del turno che questo prosegue.
-  async function turno({ userMessage: scritto = '', immagini = [], riferimenti = [], schede = [], userAction = '', esterno = null, preActionUrl = '', daScelta = false, dopoDocumenti = false, daGesto = false, valuta = '', ripeti = false, diValuta = null, catena: diPrima = null } = {}, mia = epoca, vivo = {}) {
+  async function turno({ userMessage: scritto = '', immagini = [], riferimenti = [], schede = [], incollato = false, userAction = '', esterno = null, preActionUrl = '', daScelta = false, dopoDocumenti = false, daGesto = false, valuta = '', ripeti = false, diValuta = null, catena: diPrima = null } = {}, mia = epoca, vivo = {}) {
     if (!root) return;
     // Dalla domanda all'ultimo passo che ne nasce: il campo valutato, la voce in cronologia, la bolla (#1449.1). Con due
     // domande in volo ognuna risponde al suo posto e scrive nel suo campo.
