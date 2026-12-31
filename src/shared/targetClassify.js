@@ -302,7 +302,8 @@
     for (const [k, elenco] of Object.entries(PAROLE_TITOLI)) if (finisceCon(titolo, elenco)) return k;
     const ruolo = compatto(t.role);
     for (const [k, insieme] of Object.entries(RUOLI_FONDO)) if (insieme.has(ruolo)) return k;
-    const url = minuscolo(t.url).trim();
+    // La barra di un browser mostra l'indirizzo senza lo schema.
+    const url = minuscolo(t.url).trim().replace(/^https?:\/\/(?:www\.)?/, '');
     // Una pagina del browser si riconosce dall'inizio: cercarne l'indirizzo in un motore non è esserci.
     for (const [k, elenco] of Object.entries(URL_PAVIMENTO)) if (url && elenco.some((u) => (k === 'password' ? url.startsWith(u) : url.includes(u)))) return k;
     if (!url && eBrowser(t.app)) {
