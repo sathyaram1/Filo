@@ -248,9 +248,11 @@ function dimentica(chat) {
     preamboli.clear();
     giri.clear();
     code.clear();
+    ricordiFermi.clear();
     for (const l of Object.keys(fotografie)) fotografie[l] = null;
     return;
   }
+  ricordiFermi.delete(chat);
   for (const mappa of [esiti, preamboli, giri, code]) for (const k of [...mappa.keys()]) if (k.startsWith(`${chat}|`)) mappa.delete(k);
   for (const [k, c] of [...code]) {
     const voci = c.voci.filter((v) => v.chat !== chat);
