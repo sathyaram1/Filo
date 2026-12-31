@@ -97,7 +97,7 @@
     const parti = String(valore == null ? '' : valore).trim().split(/\s+/).filter(Boolean);
     if (!parti.length) return null;
     if (parti.length > PASSI_MASSIMI) return { tipo: 'lunga' };
-    if (parti.length === 1 && LETTERA.test(parti[0])) return { tipo: 'unaLettera', nome: parti[0] };
+    if (parti.length === 1 && LETTERA.test(parti[0])) return aMeta ? null : { tipo: 'unaLettera', nome: parti[0] };
     for (const p of parti) {
       const r = LETTERA.test(p) ? null : T().rifiutoScorciatoiaFilo('', p, esplicita);
       if (r) return r;
