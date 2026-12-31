@@ -117,9 +117,18 @@ async function eseguiAzioneFilo(action, {
   const preparata = await TabellaAzioni.prepara(TABELLA, 'prepara', type, action, opzioni);
   if (preparata) return preparata;
 
-  // Un indirizzo scritto dal modello, o che porta dati dell'utente, lo giudica il guardiano (#4500). Le azioni di una
-  // pagina web chiedono come prima: chi la scrive sceglie anche le parole che arrivano da lì.
-  const guardato = confirmed || daPaginaNonDiFilo(sender) ? null
+  // Il registro dà costo, campo, freno tolto e segreti (src/shared/actionLevels.js), mai l'LLM.
+  const Levels = globalThis.SN_ACTION_LEVELS;
+  let impostazioni = {};
+  try { impostazioni = await Storage.getSettings(); } catch (_) {}
+  const letta = Levels ? await uscitaLetta(action) : null;
+  // Alla conferma la richiesta non viaggia: valgono le parole dell'utente che la pagina rimanda, come per la porta delle uscite.
+  const ingressiOra = () => (Levels ? Levels.ingressi(action, { richiesta: richiesta || parole, impostazioni, uscitaLetta: letta }) : null);
+
+  // Un indirizzo scritto dal modello, o che porta dati dell'utente, lo giudica il guardiano (#4500), mai uno che porta un
+  // segreto: lì vale la regola dei segreti. Le azioni di una pagina web chiedono come prima: chi la scrive sceglie anche
+  // le parole che arrivano da lì.
+  const guardato = confirmed || daPaginaNonDiFilo(sender) || ingressiOra()?.segreto ? null
     : await require('./indirizziGuardati').giudica(action, { type, chatId, parole, azioni: azioniDelTurno || contesto, provenienza, segnale });
   if (guardato && guardato.fermo) return guardato.fermo;
   // Un ricordo non chiede a nessun livello: lo giudica il guardiano mentre Filo risponde, e la riga sotto la risposta
