@@ -106,9 +106,11 @@
       const valore = o.scritta.includes('=') ? o.scritta.slice(o.scritta.indexOf('=') + 1) : String(testi[o.i + 1] ?? '');
       return puoVolerDire(DI[prog].valore, o.nome).map((nome) => ({ nome, valore }));
     });
+    const apreGruppi = !opzioni.some((o) => o.nome === 'globoff' && !o.no);
     return opzioni.concat(dubbie).flatMap(({ nome, valore }) => {
       // wget chiede alla rete ogni riga dell'elenco, anche quelle che non sono indirizzi.
       if (nome === 'input-file') return SCHEMA.test(valore) ? [] : [valore];
+      if (nome === 'upload-file' && apreGruppi) return gruppiDiCurl(valore);
       const r = valore ? valoreDiRete(prog, `--${nome}`, valore) : null;
       return r && r.manda ? r.file : [];
     });
