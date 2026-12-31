@@ -24,7 +24,7 @@ async function computer(app) {
     globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer({
       audioElenco: async () => ({ ok: true, porta: false, ingressi: [], sessioni: [], uscite: [
         { id: 'casse', nome: 'Fake Default Audio Output', breve: 'Casse', icona: 'casse', attuale: true },
-        { id: 'cuffie', nome: 'Fake Audio Output 1', breve: 'Cuffie', icona: 'cuffie' }] }),
+        { id: 'cuffie', nome: 'Fake Audio Output 1', breve: 'Cuffie', icona: 'cuffie' }].filter((u) => u.id !== 'cuffie' || !globalThis.__senzaCuffie) }),
     });
   });
 }
