@@ -106,14 +106,30 @@ export function registrazioniDelRapporto(report) {
   return out;
 }
 
+const malformato = (r) => r.status === 400 && r.reason === 'report_malformed';
+// Il dettaglio è nella PRIMA risposta (quella che ha rifiutato il
+// rapporto), non nella seconda: letto dopo la ritentata si perdeva.
+const dettaglioDi = (r) => (r.body && r.body.detail ? `: ${r.body.detail}` : '');
+
+/**
+ * Un server che non conosce ancora `listino` (#882) non deve costare il rapporto intero: rifiutato (`r`) per la forma,
+ * il rapporto riparte una volta senza, con la versione nelle note. Una regola sola per rilascio e chiusura (#1170.2).
+ * `tenta(rep)` lo spedisce → { ok, status, reason, body }. Torna `r` com'era se non cambia niente.
+ */
+async function ritentaSenzaListino(tenta, rep, r, avvisi) {
+  if (!malformato(r) || !Object.prototype.hasOwnProperty.call(rep, 'listino')) return r;
+  const { listino, ...senza } = rep;
+  if (Array.isArray(rep.notes)) senza.notes = [...rep.notes, `listino ${listino}`];
+  const r2 = await tenta(senza);
+  if (malformato(r2)) return r;
+  if (r2.ok) avvisi.push(`il server non accetta il campo listino (report_malformed${dettaglioDi(r)}): ${senza.notes ? 'la versione è nelle note' : 'allegato senza la versione del listino'}.`);
+  return r2;
+}
+
 export async function releaseConRapporto(t, fault, report, opts, spedito = null) {
   const tenta = (rep) => release(t, fault, opts, rep, spedito);
   if (!report || typeof report !== 'object') return { ...(await tenta(null)), rapporto: 'assente' };
-  const malformato = (r) => r.status === 400 && r.reason === 'report_malformed';
   const troppoGrande = (r) => r.status === 413 && r.reason === 'report_too_big';
-  // Il dettaglio è nella PRIMA risposta (quella che ha rifiutato il
-  // rapporto), non nella seconda: letto dopo la ritentata si perdeva.
-  const dettaglioDi = (r) => (r.body && r.body.detail ? `: ${r.body.detail}` : '');
   const avvisi = [];
   const haDati = (rep) => CAMPI_FALLITI_E_ATTESE.some((k) => Object.prototype.hasOwnProperty.call(rep, k));
   const senzaDati = (rep) => {
