@@ -309,7 +309,7 @@ const handlerCtx = {
   stimaSogliaCompattazione,
   stimaBudgetDelTurno,
   stimaMemoriaDelContesto,
-  memoriaCambiata: () => FiloMem.viewForUser().then((v) => broadcastToFiloPages({ type: MSG.FILO_MEMORY_CHANGED, ...v })).catch(() => {}),
+  memoriaCambiata,
   winOf,
   filoWin,
   broadcastToTabs,
