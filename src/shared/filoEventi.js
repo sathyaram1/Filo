@@ -595,7 +595,7 @@
   // `segnalazione`: la proposta o l'invio della segnalazione automatica, che non scrive l'assistente (#2371).
   function autoreDi(via) {
     if (via === 'chat' || via === 'assistente' || via === 'filo') return 'filo';
-    if (via === 'automazione' || via === 'segnalazione' || via === 'riflessione') return 'automazione';
+    if (via === 'automazione' || via === 'segnalazione' || via === 'riflessione' || via === 'posta') return 'automazione';
     return 'utente';
   }
 
