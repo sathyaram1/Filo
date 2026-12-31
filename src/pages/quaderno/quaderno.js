@@ -365,7 +365,8 @@
   // La correzione si scrive sul posto: Invio, ✓ o uscire dalla riga la salvano (vuota, la toglie); Esc o × lasciano
   // com'era. Un clic dentro la riga non porta via il fuoco dal campo, sennò salverebbe prima di fare quello che chiede.
   function correggi(r) {
-    if (!siCorregge(r.it)) return;
+    const proposta = siSalvaCorretta(r.it);
+    if (!siCorregge(r.it) && !proposta) return;
     if (inModifica === chiave(r.it)) { const c = r.el.querySelector('.qd-campo'); if (c) c.focus(); return; }
     if (inModifica) { const altra = nodi.get(inModifica); if (altra && altra.chiudi) altra.chiudi(true); }
     const k = chiave(r.it);
