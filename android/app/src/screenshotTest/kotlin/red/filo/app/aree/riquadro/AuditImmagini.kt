@@ -54,10 +54,43 @@ private class DaGuardare(val d: Descrizione) : RiquadroInCasa {
 
 class QualiMiei : PreviewParameterProvider<Int> { override val values = Miei.indices.asSequence() }
 
+/** Quello che il modello ha composto da «la lista della spesa» con dodici cose, e dicendo «ho diviso in due colonne da 6». */
+private val Spesa = leggiDescrizione("""{"nome":"Lista della spesa","righe":[[{"parte":"passi","passi":["Pane","Latte","Uova","Burro","Farina","Sale"]},{"parte":"passi","passi":["Zucchero","Caffè","Tè","Olio","Aceto","Pasta"]}]]}""")
+
+@PreviewTest
+@Preview(name = "normale", widthDp = 411, heightDp = 891)
+@Preview(name = "comune", widthDp = 360, heightDp = 800)
+@Preview(name = "piccolo", widthDp = 360, heightDp = 640)
+@Composable
+fun AuditSpesaInAnteprima() = FotoDelTelefono { scuro ->
+    val bozza = remember { Bozza() }
+    AmbienteFilo(bozza, sfondo = null) {
+        CompositionLocalProvider(LocalSfondoScuro provides scuro) {
+            Vista(Spesa, Quando, "Una lista tiene al massimo 8 voci: ho diviso le 12 in due colonne da 6.", false, eQuello = false) { Barra(bozza, {}, Modifier.padding(horizontal = 12.dp).padding(top = 4.dp, bottom = 8.dp), invito = "Cosa cambio?") }
+        }
+    }
+}
+
+@PreviewTest
+@Preview(name = "normale", widthDp = 411, heightDp = 891)
+@Preview(name = "comune", widthDp = 360, heightDp = 800)
+@Preview(name = "piccolo", widthDp = 360, heightDp = 640)
+@Composable
+fun AuditSpesaInCasa() = InCasaMia(Spesa)
+
+@PreviewTest
+@Preview(name = "comune", widthDp = 360, heightDp = 800)
+@Preview(name = "piccolo", widthDp = 360, heightDp = 640)
+@Composable
+fun AuditOttoInCasa() = InCasaMia(Miei[1])
+
 @PreviewTest
 @AspettiInteri
 @Composable
-fun AuditRiquadri(@PreviewParameter(QualiMiei::class) quale: Int) {
+fun AuditRiquadri(@PreviewParameter(QualiMiei::class) quale: Int) = InCasaMia(Miei[quale])
+
+@Composable
+private fun InCasaMia(d: Descrizione) {
     val contesto = LocalContext.current
     val quattro = remember { listOf("Telefono", "Messaggi", "Fotocamera", "Internet").map { appFinta(it) } }
     val casa = remember {
