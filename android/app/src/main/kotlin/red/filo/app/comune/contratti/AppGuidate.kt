@@ -110,8 +110,16 @@ data class SulGesto(
 /** [frase]: quella da cui viene, alla lettera. */
 data class PresoDa(val valore: String, val da: String, val frase: String? = null)
 
-/** Un passo, com'è andato davvero. [pesante]: ha avuto un sì, e può non tornare indietro. */
-data class PassoInApp(val quando: Long, val app: String, val cosa: String, val esito: EsitoDelGesto, val nota: String? = null, val pesante: Boolean = false)
+enum class TipoDiPasso { APRE, TOCCA, SCRIVE, ALTRO }
+
+/**
+ * Un passo, com'è andato davvero. [cosa]: la riga da leggere, che dice già se non è stato fatto. [parole]: solo il gesto.
+ * [pesante]: ha avuto un sì, e può non tornare indietro.
+ */
+data class PassoInApp(
+    val quando: Long, val app: String, val cosa: String, val esito: EsitoDelGesto, val nota: String? = null, val pesante: Boolean = false,
+    val tipo: TipoDiPasso = TipoDiPasso.ALTRO, val parole: String = cosa,
+)
 
 enum class RuoloLetto { TESTO, TITOLO, PULSANTE, VOCE, CAMPO, SPUNTA, ELENCO }
 
