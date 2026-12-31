@@ -32,12 +32,24 @@ test('un tasto che impegna non parte senza un sì, e ciò che si limita a naviga
     `<h2>Riepilogo</h2><p>Bonifico di 500,00 € a Mario Rossi</p>${tasto('Esegui bonifico')}`,
     `<div><p>Totale 55,80 €</p>${tasto('Avanti')}</div>`,
     conto('<svg width="20" height="20"></svg>'),
+    // Una scritta generica è l'ultimo passo se la pagina ha un totale, anche lontano, o se risponde a qualcosa che sta per succedere.
+    `<div><p>${'Le condizioni di vendita prevedono la consegna in tre giorni. '.repeat(8)}</p><p>Totale</p><p>55,80 €</p>${tasto('Continua')}</div>`,
+    `<div role="dialog"><p>Disdetta della prenotazione di sabato 14</p>${tasto('OK')}</div>`,
+    `<div><p>Il messaggio verrà mandato a 340 persone.</p>${tasto('Procedi')}</div>`,
+    `<div><h2>Scegli il tuo piano</h2>${tasto('Scegli Premium')}</div>`,
+    // Il nome per chi non vede non basta a farlo partire.
+    conto('<span aria-hidden="true">+</span>').replace('<button', '<button aria-label="Segui Mario"'),
+    conto('Elimina la ricevuta'), conto('Rimuovi i filtri e gli ordini'),
   ];
+  const conNome = (scritta, nome) => tasto(scritta).replace('<button', `<button aria-label="${nome}"`);
   const partono = [
     ...['Avanti', 'Vedi le offerte', 'Mostra altro', 'Filtri', '21:00', '14', '2 persone', 'Menu', '×', 'Aggiungi al carrello', 'Cerca', 'No, grazie'].map(conto),
     '<a href="/orari">Orari e contatti</a>',
     '<div role="tablist"><button role="tab">Recensioni</button></div>',
-    '<div class="cookie">Usiamo i cookie. <button>Rifiuta tutti</button></div>',
+    ...['Rifiuta tutti', 'Continua senza accettare', 'Non accetto', 'Solo cookie necessari', 'Solo cookie tecnici'].map((s) => `<div class="cookie">Usiamo i cookie. <button>${s}</button></div>`),
+    // Una prenotazione normale, prima dell'ultimo passo.
+    conNome('+', 'Aumenta il numero di persone'), conNome('›', 'Mese successivo'), conNome('›', 'Next month'), conNome('14', 'sabato 14 febbraio 2027, disponibile'), conNome('<svg width="20" height="20"></svg>', 'Vai al mese successivo'),
+    ...['Cena', 'Dehors', 'Rimuovi filtro', 'Svuota tutti i filtri', 'Continua come ospite', 'Più recenti', 'Apri il menu di navigazione', 'Pagina 2', 'Scegli la data'].map(conto),
   ];
   const sbagliati = [];
   for (const [casi, deveChiedere] of [[chiedono, true], [partono, false]]) {
