@@ -26,6 +26,17 @@ export function senzaOpzioni(args) {
 }
 export const numeriDiAccendi = senzaOpzioni;
 
+/** Le parole di un testo libero: via solo il biglietto. Ogni altro `--x` l'ha scritto chi detta («non usare --force»). PURA. */
+export function paroleDelTesto(args) {
+  const out = [];
+  for (let i = 0; i < (args || []).length; i++) {
+    const a = String(args[i]);
+    if (a === '--ticket') i += 1;
+    else if (!a.startsWith('--ticket=')) out.push(a);
+  }
+  return out;
+}
+
 /**
  * `pacchetto <N,M,…>` → { unisce } coi numeri; la forma di prima (`pacchetto <P> <N,M>`, più parole) va al server com'era,
  * che la rifiuta dicendo la nuova (#2270): letta come lista, assorbirebbe anche P. → { unisce, numero?, motivo? }. PURA.
