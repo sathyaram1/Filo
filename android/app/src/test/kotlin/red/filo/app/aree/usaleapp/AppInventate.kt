@@ -8,6 +8,9 @@ import red.filo.app.aree.mani.tasto
 import red.filo.app.aree.mani.testo
 import red.filo.app.aree.mani.titolo
 
+/** Una riga di un elenco: si tocca, e non è un pulsante. */
+private fun riga(t: String) = Grezzo("android.view.View", "finta:id/riga", t, segni = setOf(Segno.TOCCA))
+
 /** Conversazioni, e un campo con «Invia». [mandati]: «a chi: cosa». [ultimo]: l'ultimo messaggio ricevuto da ognuno. */
 internal open class Chiacchiera(val ultimo: MutableMap<String, String> = mutableMapOf("Anna Verdi" to "a che ora?", "Marco Neri" to "ciao")) : AppInventata("Chiacchiera") {
     val mandati = mutableListOf<String>()
