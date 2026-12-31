@@ -43,8 +43,8 @@ sealed interface Stato {
     data class Finito(val frase: String) : Stato
 }
 
-/** Un compito raccontato nel filo. [prima] e [mostra]: vedi `AppGuidate.guida`. */
-class Guidato(val prima: String?, val mostra: () -> Unit)
+/** Un compito raccontato nel filo. [nominata] e [mostra]: vedi `AppGuidate.guida`. */
+class Guidato(val nominata: (String) -> Boolean, val mostra: () -> Unit)
 
 enum class Interruzione(val frase: String) {
     TOCCO("Fermo: hai toccato lo schermo"),
