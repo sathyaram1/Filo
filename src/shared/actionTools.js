@@ -517,7 +517,7 @@
     // #535: la memoria di ciò che il giro in sottofondo ha già letto; risponde anche senza la scheda.
     POSTA_MEMORIA: {
       via: ['posta', 'memoria'], risultato: true,
-      description: 'le mail già lette in sottofondo, con fatti, date e importi: per una domanda sulla posta comincia da qui, e apri la scheda solo se non basta. query: parole da cercare.',
+      description: 'le mail già lette in sottofondo, coi fatti: per una domanda sulla posta comincia da qui, la scheda solo se non basta. query: parole.',
       properties: { query: S() }, required: [],
     },
     POSTA_VECCHIE: {
