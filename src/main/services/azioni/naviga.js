@@ -415,7 +415,7 @@ async function indirizzoDelMedia(action, sender, schedeViste) {
   return { url };
 }
 
-async function azioneTrascriviMedia(action, { sender, schedeViste, assistente, segnale = null }) {
+async function azioneTrascriviMedia(action, { sender, schedeViste, assistente, segnale = null, avanzamento = null }) {
   const { url, esito } = await indirizzoDelMedia(action, sender, schedeViste);
   if (esito) return esito;
   if (assistente && globalThis.SN_URL_NAV.fileDiQuestoComputer(url)) {
