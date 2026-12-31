@@ -288,9 +288,10 @@ async function contenuto(percorso) {
     return { errore: 'grande', dettaglio: `pesa ${mb} MB: per dare un nome Filo apre file fino a ${LETTURA_MAX / (1024 * 1024)} MB, scrivilo tu` };
   }
   if (tipo === 'documento') {
-    let t = '';
-    try { t = await testoDocumento(percorso); } catch (_) { t = ''; }
-    return t ? { testo: inizioDelTesto(t) } : { errore: 'vuoto' };
+    const r = await require('./documentiLettore').estraiSubito(percorso, { byte: LETTURA_MAX });
+    if (r.testo) return { testo: inizioDelTesto(r.testo) };
+    if (r.parziale) return { errore: 'grande', dettaglio: 'aperto, questo documento è troppo grande per leggerlo: scrivi tu il nome' };
+    return r.scaduto ? { errore: 'illeggibile', dettaglio: 'il documento è costruito male e non si riesce a leggerlo: scrivi tu il nome' } : { errore: 'vuoto' };
   }
   if (tipo === 'pdf') return contenutoPdf(percorso);
   const r = await DR.readDocument(percorso);
