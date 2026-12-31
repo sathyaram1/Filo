@@ -1310,7 +1310,7 @@
     if (b.atMs) head.appendChild(el('span', 'sn-mac-when', timeAgo(b.atMs, now)));
     card.appendChild(head);
 
-    if (String(b.titolo || '').trim()) card.appendChild(el('p', 'sn-mac-skip-title', b.titolo));
+    if (String(b.titolo || '').trim()) card.appendChild(segnaInvisibili(el('p', 'sn-mac-skip-title', caratteriVisibili(b.titolo))));
     card.appendChild(el('p', 'sn-mac-why', 'Cosa ha trovato il controllo:'));
     if (String(b.motivo || '').trim()) card.appendChild(el('p', 'sn-mac-skip-reason', b.motivo));
     var nota = skipReasonNote(b);
