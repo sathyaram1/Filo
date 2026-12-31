@@ -382,7 +382,11 @@ const compattaConProposte = (app, { chat, t0, utente, memorie }) => app.evaluate
     const citate = (re) => (re ? righe.filter((m) => m[2].includes(re)).map((m) => Number(m[1])) : []);
     return JSON.stringify({ ore: [{ testo: '10:00 letta una ricetta', righe: righe.map((m) => Number(m[1])) }], memorie: a.memorie.map(([testo, re]) => ({ testo, righe: citate(re) })) });
   };
-  try { return (await C.compatta({ incognito: false, motivo: 'prova', forza: true })).inAttesa.length; } finally { C._dip.chiama = vero; }
+  try {
+    const r = await C.compatta({ incognito: false, motivo: 'prova', forza: true });
+    await r.esame;
+    return r.inAttesa.length;
+  } finally { C._dip.chiama = vero; }
 }, { chat, t0, utente, memorie });
 
 test('una proposta sola lo dice al singolare; una riga tolta non torna, e dopo il sì la riga tiene il punto del filo', async ({ app, shell, avvisi, openTab }) => {
