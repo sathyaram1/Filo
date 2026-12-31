@@ -49,6 +49,7 @@ const HISTORY_LIMIT = 200;
 // download era in corso, poi l'app si è chiusa) il DownloadItem non esiste più,
 // quindi la voce va normalizzata a 'interrupted'.
 const { nonFinito } = require('../../shared/azioniScaricamento');
+const PrimoClic = require('./primoClicDelFile');
 
 // #588 — un file che il sistema ESEGUE non entra nella cartella Download senza
 // una risposta: scende in una cartella riservata (`quarantena` dentro i dati
