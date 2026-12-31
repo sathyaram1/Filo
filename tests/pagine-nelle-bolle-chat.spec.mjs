@@ -215,8 +215,7 @@ test('il testo letto nel turno non resta sul disco: riaperta, la pagina chiede l
   let chat = null;
   try {
     const page = await home(app);
-    const documento = resolve(userData, 'appunti.txt');
-    await app.evaluate((_e, [f, t]) => process.getBuiltinModule('node:fs').writeFileSync(f, t), [documento, `Appunti di biologia. ${LETTO}.`]);
+    writeFileSync(documento, `Appunti di biologia. ${LETTO}.`);
     await modelloFinto(app, [
       { text: '', toolCalls: [{ id: 'l1', name: 'LEGGI_DOCUMENTO', arguments: JSON.stringify({ percorso: documento }) }] },
       ...giri(pagina('p1', HTML)),
