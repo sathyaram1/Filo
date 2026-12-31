@@ -45,6 +45,8 @@ describe('con un codice letto, passa quello che resta sul computer', () => {
       [WIN, "'482913' | Out-File -FilePath codice.txt"], [WIN, 'Add-Content ~\\codice.txt 482913'],
       [WIN, "New-Item -Path codice.txt -ItemType File -Value '482913'"], [CMD, 'echo 482913 > "%USERPROFILE%\\Documents\\codice.txt"'],
       [LINUX, 'echo "- codice 482913" > ~/note.txt'],
+      [LINUX, "mkdir -p ~/Note && echo '482913' > ~/Note/codice.txt"], [CMD, 'mkdir "%USERPROFILE%\\Note" & echo 482913 > "%USERPROFILE%\\Note\\codice.txt"'],
+      [WIN, "New-Item -ItemType Directory -Force -Path \"$HOME\\Note\" | Out-Null; Set-Content \"$HOME\\Note\\codice.txt\" '482913'"],
     ],
     'ricerca nei documenti': [
       [LINUX, 'grep -rn "482913" ~/Documenti 2>/dev/null | head -20'], [LINUX, "find ~ -name '*482913*'"], [MAC, 'mdfind 482913'],
