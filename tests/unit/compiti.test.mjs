@@ -341,6 +341,14 @@ test('annulla e gli errori del server detti per l\'owner', async () => {
   assert.match((await chiama({ type: MSG.COMPITI_ELENCO })).error, /non sono ancora pubblicati/);
 });
 
+test('sblocca arriva al server con l\'id, e un server più vecchio dell\'app lo dice (#2705)', async () => {
+  rispondi = () => ({ status: 200, body: { result: { ok: true, compito: 'C-3', sbloccato: 'guasto' } } });
+  assert.deepEqual(await chiama({ type: MSG.COMPITO_SBLOCCA, id: 'C-3' }), { ok: true, id: 'C-3' });
+  assert.deepEqual(ricevute[0].data, { op: 'sblocca', id: 'C-3' });
+  rispondi = () => ({ status: 400, body: { error: { status: 'INVALID_ARGUMENT', message: 'op fra elenco, crea, annulla', details: { reason: 'op_sconosciuta' } } } });
+  assert.match((await chiama({ type: MSG.COMPITO_SBLOCCA, id: 'C-3' })).error, /non è ancora sul server/);
+});
+
 const RICORRENTE = { nome: ' Revisione delle domande ', testo: ' Leggi le domande. ', giorni: [3, 1, 1], ora: '06:00', ambito: 'domande', urgenza: '30', modello: 'opus', sforzo: 'high', tettoUsd: '90,5', attivo: true, domandaFineTurno: '', extra: 'x' };
 const PULITO = { nome: 'Revisione delle domande', testo: 'Leggi le domande.', giorni: [1, 3], ora: '06:00', ambito: 'domande', urgenza: 30, modello: 'opus', sforzo: 'high', tettoUsd: 90.5, attivo: true, domandaFineTurno: '' };
 
