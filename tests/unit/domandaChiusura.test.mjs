@@ -279,6 +279,7 @@ test('CLI: la risposta dell\'orchestratore allega da sola i suoi turni dopo l\'u
     assert.equal(rap.closing, true);
     assert.equal(rap.role, 'orchestrator');
     assert.equal(rap.turns, 3);
+    assert.equal(rap.listino, LISTINO);
     assert.match(r.stderr, /chiusura dell'orchestratore: \$\d+\.\d{4} \(3 turni/);
     // Col biglietto (il worker) il corpo resta quello di sempre: il suo rapporto è nel rilascio.
     const w = await cli(port, ['risposta', '--biglietto', TK], 'niente\n', { FILO_TRANSCRIPT: principale });
