@@ -17,6 +17,8 @@
       fixes: [
         { testo: 'Il sì che dai a un programma scaricato da internet vale per chi l\'ha scritto: uno che arriva da un altro sito ti chiede di nuovo la parola «conferma».', segnalazione: [1908, 3782] },
         { testo: 'Nella chat della home, se Filo non può ancora rispondere, il motivo si legge una volta sola: prima compariva nella risposta e di nuovo sopra la casella.', segnalazione: 1908 },
+        { testo: '«Annulla» su un cambio di volume dato in chat rimette tutto com\'era: il volume, il muto e da dove usciva l\'audio. Nell\'app Volume il tasto destro su una scheda che suona ha «Vai alla scheda», e in chat «audio sul bluetooth» trova le cuffie collegate.', segnalazione: 2406 },
+        { testo: 'Se spegni le cuffie su cui avevi portato una scheda, il suono torna in pochi secondi all\'uscita del computer, o subito se premi di nuovo play. Prima restava legato alle cuffie finché non riaprivi la home.', segnalazione: 2406 },
       ],
     },
     {
