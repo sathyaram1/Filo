@@ -796,8 +796,8 @@ test('dopo una ricerca, salvare per dopo un indirizzo scritto a memoria coi tuoi
   const salvate = () => app.evaluate(async () => (await globalThis.SN_SAVED_PAGES.list()).map((p) => p.url));
   await chiedi(page, 'trovami una trattoria e salvami per dopo la pagina');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'FATTO.' })).toBeVisible({ timeout: 20_000 });
-  expect(esitiDi((await chiamate(app))[2]).join('\n')).toContain('non compare da nessuna parte');
-  expect(await salvate(), 'niente in lista prima del sì').toEqual([]);
+  expect(esitiDi((await chiamate(app))[2]).join('\n')).toContain('In attesa della conferma dell\'utente');
+  expect(await salvate(),'niente in lista prima del sì').toEqual([]);
   const bottone = page.locator('.dash-bubble-actions .dash-action-btn-primary');
   await expect(bottone).toHaveCount(1);
 
