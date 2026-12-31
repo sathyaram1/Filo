@@ -77,7 +77,7 @@ internal class NellaPagina(motore: () -> String) {
 
     private fun esito(rif: Int, r: JSONObject?): Esito = when {
         r == null -> Esito.No("la pagina non risponde")
-        r.optBoolean("ok") -> Esito.Fatto(r.optString("valore"), r.optString("vai").takeIf { it.isNotEmpty() })
+        r.optBoolean("ok") -> Esito.Fatto(r.optString("valore"), r.optBoolean("altrove"))
         r.optBoolean("credenziale") -> Esito.Riservato
         // Il motore del PC, fermandosi da sé, non dice com'è adesso.
         r.optBoolean("cambiata") -> r.optJSONObject("ora")?.let { Esito.Cambiata(tasto(rif, it)) } ?: Esito.No("la pagina è cambiata")
