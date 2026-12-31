@@ -7,7 +7,7 @@ import { pagina, giri, aperte, visibile, clic } from '../../helpers/pagineBolle.
 const SANITA = 'www.fascicolosanitario.gov.it';
 test.use({ hostInPiu: [SANITA] });
 
-test('r6 il titolo di una scheda di sanità non passa dalla pagina al modello', async ({ app, openTab, testServer }) => {
+test('r3 il titolo di una scheda di sanità non passa dalla pagina al modello', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   const page = await home(app);
   const casa = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.activeId);
