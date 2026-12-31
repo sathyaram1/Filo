@@ -44,7 +44,8 @@
       confermato = await global.SN_CONFIRM_UI.confirmTyped({ title: 'Una proposta nata da una mail', text: `${x.testo}\n\nLa mail è di ${a.da.indirizzo || a.da.nome}.` }).catch(() => false);
       if (!confermato) return;
     }
-    if (await fai('proposta', { id: a.id, proposta: x.id, si: true, confermato })()) p.avviso('Fatto');
+    const r = await fai('proposta', { id: a.id, proposta: x.id, si: true, confermato })();
+    if (r) p.avviso(r.detto || 'Fatto');
   }
 
   async function chiudi(a) {
