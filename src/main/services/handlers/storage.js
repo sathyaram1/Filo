@@ -349,7 +349,8 @@ module.exports = function register(on, ctx) {
         settings.monthlyLimitEur = stats.tettoSpesa.backup;
       }
       const rest = {};
-      const fuoriDalFile = new Set([SETTINGS_KEY, ARCHIVE_KEY, HISTORY_KEY, MIE_KEY, DOWNLOADS_KEY, CLIPBOARD_KEY, AI_CACHE_KEY]);
+      const Posta = require('../postaArchivio');
+      const fuoriDalFile = new Set([SETTINGS_KEY, Posta.CHIAVE_BACKUP, ARCHIVE_KEY, HISTORY_KEY, MIE_KEY, DOWNLOADS_KEY, CLIPBOARD_KEY, AI_CACHE_KEY]);
       for (const k of Object.keys(merged)) {
         if (fuoriDalFile.has(k)) continue;
         if (JSON.stringify(merged[k]) !== JSON.stringify(current[k])) rest[k] = merged[k];
