@@ -312,7 +312,7 @@ test('#1835.2 unita ad altro prima dei pezzi: la riga lo dice e «Apri il quader
   await expect(veg.getByRole('button', { name: 'Rimetti' })).toBeHidden();
   expect((await memoria(app)).PREFERENZE).toBe('È vegetariano e non beve alcol');
 
-  await veg.getByRole('button', { name: 'Apri il quaderno' }).click();
+  await veg.getByRole('button', { name: 'Apri nel Quaderno' }).click();
   await expect(shell.locator('.tab')).toHaveCount(2, { timeout: 8_000 });
   await expect.poll(() => shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).tabs.map((t) => t.url)), { timeout: 10_000 })
     .toContainEqual(expect.stringContaining('filo://quaderno/'));
