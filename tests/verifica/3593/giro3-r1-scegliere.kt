@@ -19,7 +19,7 @@ class Giro3R1Scegliere {
             Grezzo(classe, "finta:id/x", t, descrizione = descr, segni = setOf(Segno.TOCCA) + s, figli = figli)
 
         /** Una casella che si tocca per scegliere: il nome sopra, il valore sotto. */
-        fun casella(nome: String, valore: String) = g("android.view.ViewGroup", null, figli = listOf(testo(nome), testo(valore)))
+        fun casella(nome: String, valore: String) = g("android.view.ViewGroup", nome, figli = listOf(testo(valore)))
 
         /** Il calendario di Android dice ogni giorno come numero e come data intera. */
         val giorni = (1..28).map { g("android.view.View", "$it", "$it febbraio 2027") }
