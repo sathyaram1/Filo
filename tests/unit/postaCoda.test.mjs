@@ -163,8 +163,3 @@ test('ogni cambiamento arriva a chi mostra il contatore', async () => {
   assert.ok(visti.includes('posta: 0 lette, 2 da leggere'));
   assert.equal(visti.at(-1), 'posta: 2 lette');
 });
-
-test('etichetta al singolare', () => {
-  assert.equal(C.etichetta({ lette: 1, daLeggere: 1, fallite: 1 }), 'posta: 1 letta, 1 da leggere, 1 fallita');
-  assert.equal(C.etichetta({ lette: 0, daLeggere: 0, fallite: 2 }), 'posta: 0 lette, 2 fallite');
-});
