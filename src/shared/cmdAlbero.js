@@ -377,13 +377,16 @@
     return out.length ? out : [null];
   }
 
-  // `[[ … ]]` chiede come `test`, ma calcola i termini dei confronti fra numeri: un nome lì dentro può eseguire comandi (#3782).
+  // `[[ … ]]` calcola i termini dei confronti fra numeri, e zsh anche quelli di `test`: un nome lì dentro può eseguire
+  // comandi (#3782).
   const CONFRONTI = new Set(['-eq', '-ne', '-lt', '-le', '-gt', '-ge']);
+  function calcola(parole) {
+    const testi = parole.map(testoDellaParola);
+    return testi.some((t, i) => CONFRONTI.has(t) && ![testi[i - 1], testi[i + 1]].every((x) => /^-?\d+$/.test(x ?? '')));
+  }
   function misuraProva(n, st) {
-    const testi = n.parole.map(testoDellaParola);
-    const calcola = testi.some((t, i) => CONFRONTI.has(t) && ![testi[i - 1], testi[i + 1]].every((x) => /^-?\d+$/.test(x ?? '')));
     const r = prepara({ parole: [{ scritta: 'test', pezzi: [{ tipo: 'testo', v: 'test', citato: false }] }, ...n.parole], rimandi: [] }, st);
-    let det = calcola ? peggiore(r.det, tre(MOTIVI.calcolo)) : r.det;
+    let det = calcola(n.parole) ? peggiore(r.det, tre(MOTIVI.calcolo)) : r.det;
     for (const c of st.cands) det = peggiore(det, P.classifyOneDet(r.raw.replace(ULTIMO_ARG_RE, '$'), r.letto ? { ...c, valoriIgnoti: true } : c));
     st.ultimi = null;
     return det;
