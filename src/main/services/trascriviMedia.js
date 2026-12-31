@@ -366,26 +366,6 @@ async function inStreaming({ payload, origin, signal, onDelta, onMeta }) {
     if (!signal || !signal.aborted) meta({ avanzamento: { fermata: true, ...(dove && dove.qualcosa ? { fatti: dove.fatti, durata: dove.durata } : {}) } });
     throw e;
   }
-  const { model, provider } = await require('./chiamateModello').controllaTrascrizione();
-  meta({ model, provider, avanzamento: { fase: 'leggo' } });
-  const byte = voce.byte || (voce.streaming
-    ? await audioDalloStreaming(voce.streaming, { wc, signal, avanza: (a) => meta({ avanzamento: a }) })
-    : voce.file ? await byteDelFile(voce.file, { signal, avanza: (a) => meta({ avanzamento: a }) }) : await byteDallaScheda(voce, signal));
-  return conDecodificatore(byte, async ({ secondi, pezzi, pezzo }) => {
-    const lunga = durata(secondi);
-    meta({ avanzamento: { fatti: 0, totale: pezzi, durata: lunga } });
-    let primo = true;
-    const r = await trascriviPezzi({
-      totale: pezzi, pezzo, origin, signal,
-      onAvanzamento: (fatti, totale) => meta({ avanzamento: { fatti, totale, durata: lunga } }),
-      onTesto: (t) => {
-        if (!t || !onDelta) return;
-        onDelta(primo ? t : `\n\n${t}`);
-        primo = false;
-      },
-    });
-    return { costEur: r.costEur, model, provider, vuota: !r.testo, secondi };
-  }, signal);
 }
 
 // ── La chat (#519) ───────────────────────────────────────────────────────────
