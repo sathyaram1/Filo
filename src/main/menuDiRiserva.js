@@ -40,8 +40,8 @@ function voci(params, wc, conSchede, spento = false) {
   if (/^https?:/i.test(params.linkURL || '')) {
     if (conSchede) out.push({ label: t('menu_open_in_new_tab', 'Apri in nuova tab'), action: 'link-apri' });
     out.push(urlImmagine
-      ? { label: t('menu_copy_link_of_link', 'Copia URL link'), action: 'link-copia' }
-      : { label: t('menu_copy_link', 'Copia URL'), action: 'link-copia' });
+      ? { label: t('menu_copy_link_of_link', 'Copia l\'indirizzo del link'), action: 'link-copia' }
+      : { label: t('menu_copy_link', 'Copia l\'indirizzo'), action: 'link-copia' });
   }
   if (params.mediaType === 'image') {
     out.push({ label: t('menu_copy_image', 'Copia immagine'), action: 'immagine-copia' });
