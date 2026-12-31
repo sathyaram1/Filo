@@ -3,7 +3,8 @@
 // cos'è. I conti e i limiti dell'estrazione: tests/unit/archivi.test.mjs.
 
 import { createServer } from 'node:http';
-import { existsSync, readFileSync, readdirSync, writeFileSync, appendFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync, appendFileSync, rmSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
