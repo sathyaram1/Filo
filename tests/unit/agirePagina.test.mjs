@@ -113,6 +113,9 @@ test('#3783 un interruttore o una casella fuori da un modulo chiede, premuto o c
   assert.equal(A.classifica(casella).costo, 2);
   assert.equal(A.sceltaCheInvia(casella).genere, 'ignoto');
   assert.equal(A.sceltaCheInvia({ ...casella, testo: 'Condividi la posizione' }).costo, 3);
+  const opzione = (testo) => ({ ...bottone(testo), tag: 'input', tipo: 'radio', campo: campo('radio') });
+  assert.equal(A.sceltaCheInvia(opzione('Condividi con tutti')).costo, 3, 'un\'opzione che agisce chiede anche scelta scrivendo');
+  assert.equal(A.sceltaCheInvia(opzione('Solo io')), null);
   assert.equal(A.sceltaCheInvia({ ...casella, modulo: { metodo: 'get', ruolo: 'search', campi: [] } }), null, 'un filtro di una ricerca resta libero');
   assert.equal(L.costoFor({ type: 'SCRIVI_NELLA_PAGINA', elemento: 1, testo: 'sì', _bersaglio: { genere: 'ignoto', costo: 2, scelta: true } }), 2);
   const consenso = { url: 'https://login.example/oauth2/authorize?client_id=1&scope=mail' };
