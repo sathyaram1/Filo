@@ -48,6 +48,10 @@ import red.filo.app.comune.componenti.siMandaVia
 
 /** Ciò che la striscia può chiedere. Un tocco sulla conferma arriva qui solo se è di un dito vero. */
 internal interface Comandi {
+    /** Il tasto «Ferma»: un compito chiesto a parole si può ancora riprendere. */
+    fun alt()
+
+    /** Chiude il compito. */
     fun ferma()
     fun riprendi()
     fun mandaVia()
