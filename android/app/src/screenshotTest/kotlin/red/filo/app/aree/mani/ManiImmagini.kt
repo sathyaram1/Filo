@@ -56,6 +56,12 @@ fun StrisciaDiUnCompito() = Strisce(
     Stato.Lavora("Treni Finti", "tocco «Bologna Centrale»"),
     Stato.Pausa("Hai toccato lo schermo. Fermo al passo 3. Non è partito niente", app = "Treni Finti"),
     Stato.AltraApp("Messaggi"),
+)
+
+@PreviewTest
+@Aspetti
+@Composable
+fun StrisciaColDatoDaUnAltraApp() = Strisce(
     Stato.Domanda(
         "Chat Finta",
         Richiesta(true, "Tocco «Invia»", "Manda a Giulia Bruni", "Il treno parte dal binario 4", "a Giulia Bruni", nota = "«Il treno parte dal binario 4» viene da Treni Finti: «Bologna 8:05, binario 4»\nNon so se dopo si può annullare", perche = PERCHE), 0,
