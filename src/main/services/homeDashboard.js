@@ -189,6 +189,7 @@ async function cartaSinistraDaChat({ tipo, verso, action, sx, trovate, sender })
       return no('un timer o una sveglia si tolgono con promemoria(cancella)');
     }
     let avvisi = 0;
+    if (voci.every((v) => v.tipo === 'posta' && (v.ref.k === 'altri' || v.ref.inCorso))) return no('questa carta della posta se ne va da sola: il giro sta finendo, o ci sono altri avvisi da vedere in Preferenze');
     for (const v of voci) {
       if (v.tipo === 'avviso') { await FiloMem.dismissNotification(v.ref.id); avvisi++; }
       else if (v.tipo === 'cornice') { const a = avvisiVolati(sender); if (a) a.azioneDallaHome(v.ref.id, 'chiudi'); }
