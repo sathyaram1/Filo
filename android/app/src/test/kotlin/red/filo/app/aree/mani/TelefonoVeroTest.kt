@@ -1,7 +1,6 @@
 package red.filo.app.aree.mani
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.media.AudioManager
 import android.os.Looper
