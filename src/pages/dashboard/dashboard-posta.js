@@ -10,7 +10,7 @@
 
   const manda = (cosa, altro = {}) => p.send({ type: global.SN_MSG.MSG.POSTA, cosa, ...altro });
   const male = (r) => p.avviso(`${String((r && r.error) || 'non è riuscito: riprova').replace(/^./, (c) => c.toUpperCase())}.`);
-  const fai = (cosa, altro) => async () => { const r = await manda(cosa, altro); if (!r || !r.ok) male(r); return !!(r && r.ok); };
+  const fai = (cosa, altro) => async () => { const r = await manda(cosa, altro); if (!r || !r.ok) male(r); return r && r.ok ? r : null; };
   const vedi = () => { try { chrome.tabs.create({ url: PAGINA }); } catch (_) {} };
 
   let giro = 0;
