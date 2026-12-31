@@ -111,7 +111,9 @@ async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = n
     entry.servito(servito);
     const atteso = parseInt(risposta.headers.get('content-length'), 10);
     const totale = Number.isFinite(atteso) && atteso > 0 ? atteso : 0;
-    const arrivato = filenameFromHeaders({ 'content-disposition': disposizione }, servito);
+    let arrivato = filenameFromHeaders({ 'content-disposition': disposizione }, servito);
+    // Una pagina accettata si chiama da pagina anche se l'indirizzo finisce in «.pdf», come fa Chromium.
+    if (!disposizione && HTML.test(risposta.headers.get('content-type') || '')) arrivato = `${path.basename(arrivato, path.extname(arrivato)) || 'pagina'}.html`;
     const scelto = D.safeName(PrimoClic.nomeDelRifatto(nome, arrivato, { dalSito: PrimoClic.nomeDettoDalSito(disposizione) }), nome);
     entry.nomina(scelto);
     // Un programma passa dalla domanda di Filo come al primo tentativo (#588): i byte crescono in quarantena.
