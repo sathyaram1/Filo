@@ -1148,13 +1148,15 @@ export function testaNotifica(e) {
 }
 
 /**
- * Che rapporto consegna un comando:'rilascio' (il rilascio di un biglietto), 'chiusura' (la risposta
- * dell'orchestratore alla domanda di fine sessione, con la parola d'ordine: quella col biglietto è di un worker e
- * non ne porta), o ''. Un rilascio con `--senza-rapporto` non ne porta. PURA.
+ * Che rapporto consegna un comando: 'rilascio' (il rilascio di un biglietto), 'veglia' (chi guida il giro aspetta il
+ * worker: se è morto la veglia rilascia per lui, col rapporto), 'chiusura' (la risposta dell'orchestratore alla
+ * domanda di fine sessione, con la parola d'ordine: quella col biglietto è di un worker e non ne porta), o ''. Un
+ * rilascio con `--senza-rapporto` non ne porta. PURA.
  */
 export function consegnaRapporto(comando) {
   const parole = paroleDi(comando);
   const sotto = sottocomandoCanale(parole);
+  if (sotto === 'veglia') return 'veglia';
   if (sotto === 'release') return parole.includes('--senza-rapporto') ? '' : 'rilascio';
   if (sotto === 'risposta') return parole.some((p) => p === '--biglietto' || p.startsWith('--biglietto=')) ? '' : 'chiusura';
   return '';
