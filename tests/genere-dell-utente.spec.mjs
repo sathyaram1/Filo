@@ -1,5 +1,5 @@
-// #1593 (D-65) — «sono stanca» in chat: Filo propone la riga con memoria(scrivi) e, col sì, la tiene in Memoria (da
-// vedere e da togliere); i modelli che rispondono hanno davanti la riga e la regola su come usarla; tolta la riga, un
+// #1593 (D-65) — «sono stanca» in chat: Filo scrive la riga con memoria(scrivi) e la tiene in Memoria (da vedere e da
+// togliere); i modelli che rispondono hanno davanti la riga e la regola su come usarla; tolta la riga, un
 // altro «sono stanca» non la ripropone e la regola li manda alle forme neutre. Chat finta: scrive il genere solo se il
 // prompt glielo chiede.
 
