@@ -462,6 +462,7 @@ silenzia() {
 PRIMA=$(leggi)
 case "$PRIMA" in ''|*[!0-9]*) PRIMA= ;; esac
 dice prima "$PRIMA"
+dice muto-prima "$(muto)"
 T=
 if [ -n "$L" ]; then T=$L
 elif [ -n "$P" ] && [ -n "$PRIMA" ]; then T=$((PRIMA + P)); fi
