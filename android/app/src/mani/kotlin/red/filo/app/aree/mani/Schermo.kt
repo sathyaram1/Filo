@@ -33,7 +33,9 @@ class Grezzo(
 }
 
 /** Un pezzo di schermo, in pixel. */
-data class Zona(val sinistra: Int, val cima: Int, val destra: Int, val fondo: Int)
+data class Zona(val sinistra: Int, val cima: Int, val destra: Int, val fondo: Int) {
+    val area get() = maxOf(0, destra - sinistra).toLong() * maxOf(0, fondo - cima)
+}
 
 /** Con cosa si riconosce un elemento da una lettura all'altra. [posto]: quale, fra [quanti] uguali in tutto. */
 internal data class Impronta(val ruolo: Ruolo, val classe: String?, val id: String?, val nome: String?, val acceso: Boolean?, val intorno: String?, val posto: Int = 0, val quanti: Int = 1) {
