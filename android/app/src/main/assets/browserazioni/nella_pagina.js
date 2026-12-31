@@ -158,7 +158,7 @@ function genereDi(el, tr, nome, valori, visto, nomeDetto) {
   if (MANDA.test(scritta) && (MESSAGGIO.test(scritta) || valori.some((v) => v.lungo))) return 'messaggio';
   if (g.costo > 0) return g.genere;
   if (tr.tag === 'a' && LINK_CHE_FA.test(scritta)) return 'invio';
-  if (siSposta(el, tr, scritta)) return 'naviga';
+  if (siSposta(el, tr, scritta, R.norma(visto), nomeDetto)) return 'naviga';
   // Un'icona senza nome può fare qualunque cosa: il modello la vede vuota, e l'utente deve saperlo.
   return scritta ? 'invio' : 'ignoto';
 }
