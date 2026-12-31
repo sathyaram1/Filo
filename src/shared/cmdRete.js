@@ -146,7 +146,7 @@
   // Le opzioni che fanno atterrare qualcosa sul disco, o lo possono fare da un file di configurazione.
   const SALVANO = new Set([...ACCESSORI.curl, 'output', 'remote-name', 'remote-name-all', 'remote-header-name', 'metalink', 'config']);
   // `%output{file}` nel formato di stampa scrive un file, e può arrivarci da una variabile di curl: si cerca in ogni parola.
-  const curlSalva = (testi) => testi.some((t) => /%output\{/i.test(t)) || opzioniRete('curl', testi).opzioni.some(({ nome }) => SALVANO.has(nome));
+  const curlSalva = (testi) => testi.some((t) => /%output\{/i.test(t)) || opzioniRete('curl', testi).opzioni.some((o) => SALVANO.has(o.nome) && !aSchermo('curl', o));
 
   // curl che MANDA qualcosa al server (dati, un file, una mail, comandi FTP) o gli chiede di cambiare (un metodo diverso da
   // GET/HEAD) non si disfa: un file uscito dal computer non torna indietro (#530).
