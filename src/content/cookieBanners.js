@@ -206,16 +206,17 @@
     }
     if (modalOpen() || veils.some(veilHasDialog)) return;
     const locked = contentOverflows(body);
-    for (const el of [html, body]) {
-      if (!el) continue;
-      let cs;
-      try { cs = getComputedStyle(el); } catch (_) { continue; }
-      if (locked && (cs.overflowY === 'hidden' || cs.overflowY === 'clip')) el.style.setProperty('overflow-y', 'auto', 'important');
-      if (cs.pointerEvents === 'none') el.style.setProperty('pointer-events', 'auto', 'important');
-      if (el === body && cs.position === 'fixed') {
-        const top = parseFloat(cs.top) || 0;
+    // Lo stile letto resta vivo: si legge tutto prima di scrivere, o la prima scrittura lo farebbe rifare da qui.
+    const letti = [html, body].filter(Boolean).map((el) => {
+      const { overflowY, pointerEvents, position, top } = getComputedStyle(el);
+      return { el, overflowY, pointerEvents, position, top: parseFloat(top) || 0 };
+    });
+    for (const { el, overflowY, pointerEvents, position, top } of letti) {
+      if (locked && (overflowY === 'hidden' || overflowY === 'clip')) el.style.setProperty('overflow-y', 'auto', 'important');
+      if (pointerEvents === 'none') el.style.setProperty('pointer-events', 'auto', 'important');
+      if (el === body && position === 'fixed') {
         el.style.setProperty('position', 'static', 'important');
-        if (top < 0) { try { window.scrollTo(0, -top); } catch (_) {} }
+        if (top < 0) global.SN_A_STILE_FATTO.subito(() => { try { window.scrollTo(0, -top); } catch (_) {} });
       }
     }
     for (const el of veils) { hidden.add(el); hiddenList.push(el); el.style.setProperty('display', 'none', 'important'); }
