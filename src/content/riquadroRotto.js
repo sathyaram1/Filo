@@ -80,7 +80,7 @@
       }
       prima = ora;
       setTimeout(giro, PAUSA_MS);
-    };
+    });
     setTimeout(giro, PAUSA_MS);
   }
 
