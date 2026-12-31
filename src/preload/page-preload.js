@@ -1252,6 +1252,7 @@ function loadScripts() {
   try { require(path.join(CONTENT_DIR, 'incolla.js')); } catch (e) { console.error('[Filo CS] incolla', e); } // #2557 — PRIMA di actions.js, che lo prepara
   try { require(path.join(CONTENT_DIR, 'actions.js')); } catch (e) { console.error('[Filo CS] actions', e); }
   try { require(path.join(CONTENT_DIR, 'menuIcons.js')); } catch (e) { console.error('[Filo CS] menuIcons', e); }
+  try { require(path.join(CONTENT_DIR, 'puntatoreQui.js')); } catch (e) { console.error('[Filo CS] puntatoreQui', e); }
   try { require(path.join(CONTENT_DIR, 'combinazioni.js')); } catch (e) { console.error('[Filo CS] combinazioni', e); }
   try { require(path.join(CONTENT_DIR, 'rigaARiposo.js')); } catch (e) { console.error('[Filo CS] rigaARiposo', e); }
   // #3491 — PRIMA di content.js: il Ctrl+Z del lettore annulla l'ultimo comando, poi tocca a «torna indietro».
