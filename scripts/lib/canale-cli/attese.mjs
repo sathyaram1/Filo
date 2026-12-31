@@ -37,7 +37,11 @@ export async function comandoVeglia({ args, data, canale }) {
       mio, { [ENV_QUADRO_FERMO]: String(quadro || '') }),
     // Il tetto di costo di un compito (#2303): i dollari dei transcript del worker dal biglietto, col listino del rapporto.
     costo: misuraDelTetto,
-    rilasciaOltre: (oltre, mio) => rilascioForzato(['--oltre-tetto', `${oltre.usd}:${oltre.tettoUsd}`], mio),
+    // Il segno sul biglietto prima del rilascio (#2705): se il rilascio non riesce, il server chiude l'istanza lo stesso.
+    rilasciaOltre: async (oltre, mio) => {
+      await heartbeat(ticket, { spesa: oltre, attempts: 1 }).catch(() => {});
+      return rilascioForzato(['--oltre-tetto', `${oltre.usd}:${oltre.tettoUsd}`], mio);
+    },
     segnaFermata: (o = {}) => segnaFermata({ ticket, ...o }),
     giaUscita: () => segnoDelBiglietto(ticket),
   });
