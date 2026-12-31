@@ -59,6 +59,20 @@ test('l\'esportazione sostituisce il backup di prima con un archivio intero, sen
   assert.deepEqual(readdirSync(dir), ['backup.zip']);
 });
 
+test('la memoria della posta entra nell\'archivio, senza gli avvisi e le proposte (#535)', async () => {
+  cartellaConBackup('posta');
+  const Posta = require(join(ROOT, 'src', 'main', 'services', 'postaArchivio.js'));
+  await Posta.registra({
+    id: `m:${'a'.repeat(32)}`, da: { indirizzo: 'marco@uni.it', nome: 'Marco' }, data: '2026-10-03T08:12:00.000Z', oggetto: 'Esame di fisica',
+    riassunto: 'Marco dice quando è l\'esame.', fatti: [], letta: '2026-10-03T09:00:00.000Z', avviso: { cosa: 'x', stato: 'attesa' }, proposte: [{ id: 'p' }],
+  });
+  assert.equal((await esportaInUnFile({})).ok, true);
+  const [voce, ...altre] = readExportZip(readFileSync(destinazione)).data[Posta.CHIAVE_BACKUP];
+  assert.equal(altre.length, 0);
+  assert.equal(voce.riassunto, 'Marco dice quando è l\'esame.');
+  assert.deepEqual([voce.avviso, voce.proposte], [undefined, undefined]);
+});
+
 test('un disco che si riempie a metà archivio lascia il backup di prima intatto e nessun archivio troncato', async () => {
   const dir = cartellaConBackup('disco-pieno');
   // Ogni strada di scrittura di un archivio (inizia con «PK») scrive metà e poi trova il disco pieno.
