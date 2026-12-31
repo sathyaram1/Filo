@@ -78,6 +78,7 @@ test('una frase con le virgole non è una tabella, e una scheda con la password 
   resta('Mi servono email, password\ne magari, se ce l\'hai, il codice cliente', 'se ce l\'hai, il codice');
   resta('Cose da fare: banca, password\nChiamare il dentista, comprare il pane, pagare la luce', 'comprare il pane, pagare la luce');
   resta('- credenziali: password, PIN, chiavi;\n- documento: numeri di documenti, codice fiscale, carte di pagamento, IBAN;', 'documento: numeri di documenti, codice fiscale, carte di pagamento, IBAN');
+  resta('- credenziali: password, PIN, chiavi;\n- recapito: indirizzo di casa, telefono, email personale;', 'recapito: indirizzo di casa, telefono, email personale');
   resta('Cambia queste cose: nome, password, foto.\nLa riunione è alle 15,30 in sala 2, porta il portatile, grazie.', '15,30 in sala 2, porta il portatile, grazie');
   via('| Password | gattonero |\n|---|---|\n| Server | imap.esempio.it |', ['gattonero']);
   via('| Password | Nyckel!2024 |\n|---|---|\n| Boh | x |', ['Nyckel!2024']);
