@@ -120,10 +120,17 @@ async function proposta({ id, proposta: quale, si, confermato = false }, sender)
         tm.openTab((await Giro.casellaUrl()) || 'https://mail.google.com/mail/u/0/', { activate: false, origine: { tipo: 'filo', gesto: true } });
         res = await Giro._dip.esegui({ ...azione }, opzioni);
       }
-      if (!res || !res.executed) return no(String((res && (res.error || (res.output && (res.output.dettaglio || res.output.error || res.output.frase)))) || 'non è riuscito: riprova'));
+      const o = (res && res.output) || {};
+      // Quello che in chat chiede ancora un bottone (l'evento, la bozza da rileggere) qui l'ha già chiesto il sì.
+      if (o.proposta && o.evento) {
+        const c = await require('./calendarioDelComputer').aggiungi(o.evento);
+        if (!c.ok) return no(c.error);
+        detto = c.aperto ? 'Il calendario ha l\'evento davanti: salvalo lì' : `Il computer non ha aperto nessun calendario. L'evento è nel file ${c.file}`;
+      } else if (!res || !res.executed) return no(String((res && res.error) || o.dettaglio || o.error || o.frase || 'non è riuscito: riprova'));
+      if (o.scheda && tm && tm.tabs.some((t) => t.id === o.scheda.id)) { tm.activate(o.scheda.id); detto = 'La bozza è pronta in Gmail: la rileggi e la invii tu'; }
     }
     const vivo = await conAvviso(id);
-    if (!vivo) return { ok: true };
+    if (!vivo) return { ok: true, detto };
     const proposte = vivo.proposte.map((x) => (x.id === quale ? { ...x, stato: si ? 'fatta' : 'no' } : x));
     await Archivio.aggiorna(id, { proposte });
     if (si) await Archivio.cambiaStato((s) => ({ classi: N().registra(s.classi, vivo.avviso.classe, 'seguita') }));
