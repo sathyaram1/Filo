@@ -8,6 +8,7 @@ import { electron } from './helpers/electronAlTurno.mjs';
 import { writeFileSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { guardianoPassa } from './helpers/chatFinta.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 
