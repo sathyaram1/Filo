@@ -692,10 +692,12 @@
   function scheduleScan() {
     if (scanScheduled) return;
     scanScheduled = true;
-    const run = () => { scanScheduled = false; scan(); };
+    const run = () => { scanScheduled = false; scanSoon(); };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
     else setTimeout(run, 16);
   }
+  // Il giro misura la pagina: mai a stile da calcolare, o gli sfondi vietati dalla sua CSP partirebbero da qui.
+  function scanSoon() { global.SN_A_STILE_FATTO.subito(scan); }
 
   function scheduleScanIn(ms) {
     if (scanLater) return;
