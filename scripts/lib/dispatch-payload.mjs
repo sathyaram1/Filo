@@ -253,9 +253,7 @@ export function testoLavoroServer({ clone, canale = resolve(TOOLS_ROOT, 'scripts
 
 // L'ambito della verifica (payload.scope) sceglie il testo: lib/verifier-scope.mjs.
 export { verifierScope };
-export function perimetroNote(scope, perimetro, opzioni = {}) {
-  return perimetroNoteBase(scope, perimetro, (l) => VERIFIER_ROUND.formatFindings(l), opzioni);
-}
+export { perimetroNote };
 
 /**
  * Se il commit verificato del perimetro fa da base al confronto di chi verifica un riallineamento (#1968): 'punta' se è
