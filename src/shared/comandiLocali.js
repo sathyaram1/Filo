@@ -278,6 +278,30 @@
       && altre.every((x) => x.nudo && /^(?:-(?:First|Last|Skip|Property|ExpandProperty|Unique|Descending|AutoSize)|[A-Za-z]+|\d+)$/i.test(x.t));
   }
 
+  // «Crea la cartella e scrivici il file» in un comando solo: torna quello che viene dopo la cartella, se la cartella è di
+  // quelle dove il file può stare; altrimenti il comando intero.
+  const CREA = {
+    posix: /^\s*(mkdir\s[^;&|<>\n]*?)\s*(?:&&|;)\s*([\s\S]+)$/,
+    cmd: /^\s*((?:mkdir|md)\s[^&|<>\n]*?)\s*&&?\s*([\s\S]+)$/i,
+    powershell: /^\s*((?:mkdir|md|new-item|ni)\s[^;&|<>\n]*?)(?:\s*\|\s*out-null)?\s*(?:&&|;)\s*([\s\S]+)$/i,
+  };
+  function dopoLaCartella(comando, fam, c, perimetro) {
+    const m = CREA[fam].exec(comando);
+    const p = m && leggi(m[1], fam, parti().assolutoDi(c.home, c));
+    if (!p) return comando;
+    const [w, ...altre] = p[0].parole;
+    let dove = altre;
+    if (fam === 'posix') dove = altre.filter((x) => !(x.nudo && x.t === '-p'));
+    if (fam === 'powershell') {
+      const q = parametri(altre, ['path', 'itemtype', 'type', 'erroraction'], ['force']);
+      const tipo = q && (q.nomi.itemtype || q.nomi.type);
+      if (!q || (tipo ? !/^dir/i.test(tipo.t) : /^n/i.test(w.t))) return comando;
+      dove = q.nomi.path ? [q.nomi.path, ...q.pos] : q.pos;
+    }
+    if (dove.length !== 1 || dove[0].t.startsWith('-')) return comando;
+    return fileInCasa({ t: `${dove[0].t.replace(/[\\/]+$/, '')}/x` }, '', c, perimetro) ? m[2] : comando;
+  }
+
   // null se il comando può far uscire quello che contiene; altrimenti `{ tipo: 'appunti' | 'file' | 'ricerca', file, testo }`
   // (`testo`: quello che finisce negli appunti o nel file, come lo legge la shell).
   function comandoLocale(comando, perimetro) {
@@ -285,7 +309,7 @@
     if (!P || !perimetro || typeof perimetro !== 'object') return null;
     const c = P.contesto(perimetro);
     const fam = famiglia(c);
-    const pezzi = fam && c.home ? leggi(comando, fam, P.assolutoDi(c.home, c)) : null;
+    const pezzi = fam && c.home ? leggi(dopoLaCartella(String(comando), fam, c, perimetro), fam, P.assolutoDi(c.home, c)) : null;
     if (!pezzi) return null;
     const ultimo = pezzi[pezzi.length - 1];
     if (pezzi.length <= 2) {
