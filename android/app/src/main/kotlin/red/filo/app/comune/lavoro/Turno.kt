@@ -16,6 +16,16 @@ import kotlinx.coroutines.withContext
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.SottoIlMessaggio
 
+/**
+ * La frase che ha chiesto il lavoro. Le parole dell'utente le dà il filo: quelle che riporta il modello può averle prese da un
+ * testo di altri.
+ */
+internal suspend fun Filo.domandaDi(argomenti: JSONObject): CosaNelFilo.Domanda? =
+    flusso(RECENTI).first().lastOrNull { it.quando == argomenti.optLong(SCRITTA) && it.cosa is CosaNelFilo.Domanda }?.cosa as? CosaNelFilo.Domanda
+
+/** Quante righe del filo possono essere arrivate dopo quella frase. */
+private const val RECENTI = 100
+
 /** Il compito di adesso, uno alla volta: chi lo comincia, chi lo ferma, e com'è finito. */
 internal abstract class Turno<G : Giro>(val servizi: Servizi, val attrezzi: Attrezzi) {
     protected val ambito = CoroutineScope(servizi.ambito.coroutineContext + attrezzi.dove)
