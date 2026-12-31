@@ -312,8 +312,9 @@ async function perConto(contesto, url, {
     // richieste che non tornano.
     const conCookie = credenziali === 'include' && (!cookieSoloSu || u.hostname === cookieSoloSu)
       && (!cookieStessoSito || stessoSitoWeb(pagina, u.href)) ? 'include' : 'omit';
-    const iniziatore = conCookie === 'include' ? iniziatorePer(origine, u.href) : '';
-    const passo = await dip.richiesta(ses, u.href, { headers, credenziali: conCookie, iniziatore, referrerPolicy: referer ? 'strict-origin' : 'no-referrer', signal });
+    const iniziatore = conCookie === 'include' && !refererDelClic ? iniziatorePer(origine, u.href) : '';
+    const conPolitica = refererDelClic ? 'unsafe-url' : 'strict-origin';
+    const passo = await dip.richiesta(ses, u.href, { headers, credenziali: conCookie, iniziatore, referrerPolicy: referer ? conPolitica : 'no-referrer', signal });
     if (passo.rimando) {
       let prossimo;
       try { prossimo = new URL(passo.rimando, u.href); } catch (_) { throw new Error('bad-url'); }
