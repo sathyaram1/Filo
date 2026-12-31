@@ -120,7 +120,7 @@
         const elenco = (Array.isArray(out.elenco) ? out.elenco : []).map((v) => testo(v && v.nome)).filter((n) => n.trim());
         const titoli = [testo(out.finestra), ...elenco].filter((t) => t.trim()).join('\n');
         const t = [testo(out.testo), titoli].filter((x) => x.trim()).join('\n');
-        if (t.trim()) { nonFidato = true; daFuori(t, 'da una finestra guardata sullo schermo'); }
+        if (t.trim()) { nonFidato = true; daFuori(t, 'da una finestra guardata sullo schermo', 'forse'); }
         // Di una cattura si sa la finestra, non l'applicazione: si rimette senza chiedere solo nella stessa finestra.
         const vista = [testo(out.testo), testo(out.finestra)].filter((x) => x.trim()).join('\n');
         const f = testo(out.finestra).trim();
