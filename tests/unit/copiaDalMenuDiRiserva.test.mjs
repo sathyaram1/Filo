@@ -1,5 +1,5 @@
-// #1714 (#434.1, #456) — il menu di riserva: accanto a «Copia URL immagine» la voce del collegamento si chiama «Copia URL
-// link»; su un collegamento da solo resta «Copia URL». Un'immagine scritta nella pagina (data:image/) ha la sua copia.
+// #1714 (#434.1, #456) — il menu di riserva: accanto a «Copia l'indirizzo dell'immagine» la voce del collegamento dice
+// «del link»; da sola è «Copia l'indirizzo». Un'immagine scritta nella pagina (data:image/) ha la sua copia.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
