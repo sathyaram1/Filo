@@ -88,6 +88,7 @@ async function archiviaGiaFatto(T, { conIlGiro = false } = {}) {
   const resta = successe.length || renderedActions.some(globalThis.SN_ESITO.trascrittaAMeta);
   if (!chatId || (!resta && !giaScritta && !citate.immagini.length)) return verdetti;
   const cambi = successe.flatMap((x) => (x && Array.isArray(x._cambi) ? x._cambi.map((c) => c.id) : []));
+  const pagine = pagineDelTurno(successe);
   const classeLetta = await classeLettaDelCompito(sender, { contesto: azioniViste, fontiLette });
   const dopo = await appendToChatArchive(chatId, {
     role: 'filo', text: giaScritta, actions: successe, esiti: renderedActions, classeLetta, ...verdetti, ...(cambi.length ? { cambi } : {}),
