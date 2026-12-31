@@ -108,7 +108,6 @@ private fun costoInFrase(allegato: Allegato, limiti: LimitiDelModello): String? 
 
 /** La misura a cui il modello guarda davvero una foto: oltre la rimpicciolirebbe lui, e sarebbe solo attesa. */
 internal fun misuraFoto(larga: Int, alta: Int, limiti: LimitiDelModello): Pair<Int, Int> {
-    fun token(l: Int, a: Int) = ceil(l / QUADRETTO).toLong() * ceil(a / QUADRETTO).toLong()
     var scala = minOf(1.0, limiti.latoFoto.toDouble() / max(larga, alta), sqrt(limiti.tokenFoto * QUADRETTO * QUADRETTO / (larga.toDouble() * alta)))
     while (true) {
         val l = max(1, (larga * scala).roundToInt())
