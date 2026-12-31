@@ -42,7 +42,7 @@ function accanto(dati, testo, parole) {
     return mezzo.length + (mezzo.match(/[.;!?\n]/g) || []).length * 40 + (mezzo.match(/,/g) || []).length * 20 + (indietro ? 15 : 0);
   };
   let i = 0;
-  for (const p of radici(t)) {
+  for (const p of radici(testo)) {
     if (!chieste.has(p.r)) continue;
     while (i < posti.length && posti[i].da < p.a) i++;
     const dopo = posti[i];
