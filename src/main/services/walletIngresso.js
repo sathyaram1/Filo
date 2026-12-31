@@ -146,7 +146,7 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
     if (!key) return null;
     if (rifiuto && rifiuto.key === key && Date.now() - rifiuto.at < RIFIUTO_VALE_MS) return rifiuto.esito;
     if (!rifiutoInVolo) {
-      rifiutoInVolo = rinnova().then((esito) => { rifiuto = { key, at: Date.now(), esito }; return esito; })
+      rifiutoInVolo = rinnova().then((esito) => { rifiuto = esito && esito.guasto ? null : { key, at: Date.now(), esito }; return esito; })
         .finally(() => { rifiutoInVolo = null; });
     }
     return rifiutoInVolo;
@@ -154,11 +154,13 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
   async function rinnova() {
     await caricamento;
     if (!attivo()) return null;
+    const guasto = (riprovaIl) => ({ frase: I.fraseNonAdesso(riprovaIl), guasto: true });
     let s = null;
-    try { s = await callable('walletState'); } catch (_) { return null; }
+    try { s = await callable('walletState'); } catch (_) { return guasto(); }
     try { globalThis.SN_LIMITE_MAIN?.dalServer(s); } catch (_) {}
     let d = I.dopoRifiuto(s);
     if (d.azione === 'riscatta') d = await chiediPosto();
+    if (d.azione === 'ritira') d = await chiediChiave();
     if (d.azione === 'salva') { await entra(d.r); return { key: d.r.key }; }
     if (d.azione === 'attesa') {
       walletStore.metteDaParte();
