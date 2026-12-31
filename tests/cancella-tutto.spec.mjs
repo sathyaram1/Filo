@@ -6,6 +6,7 @@ import { test, expect, chiudiApp, argomentiScala, aspettaFinestra } from './fixt
 import { electron } from './helpers/electronAlTurno.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { archivio } from './helpers/archivi.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, lstatSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
