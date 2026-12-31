@@ -85,7 +85,7 @@ module.exports = function registra(on, ctx) {
     const confermato = domandeFatte(msg.confermato);
     if (!nomi.length) return { ok: false, motivo: 'vuoto' };
     if (nomi.length === 1 && nomi[0].includes(Testi.DENTRO)) {
-      const x = await Contenuto.scendi(v, nomi[0]);
+      const x = await Contenuto.scendi(v, nomi[0], { confermato });
       if (!x.ok) return x;
       v = x.v;
       nomi = [x.nome];
