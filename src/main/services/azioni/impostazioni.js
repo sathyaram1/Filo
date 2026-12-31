@@ -463,7 +463,7 @@ async function azionePannelloApp(action, { sender }) {
 
 async function azioneCartaHome(action, { sender, chatId }) {
   const op = String(action.operazione ?? action.op ?? '').trim().toLowerCase();
-  const tipo = { togli: 'togli', rimetti: 'aggiungi', aggiungi: 'aggiungi', sposta: 'sposta', ripristina: 'ripristina', riprendi: 'riprendi' }[op];
+  const tipo = { togli: 'togli', rimetti: 'aggiungi', aggiungi: 'aggiungi', sposta: 'sposta', ripristina: 'ripristina', annulla_ripristino: 'riprendi' }[op];
   const tutta = tipo === 'ripristina' || tipo === 'riprendi';
   if (!tipo) return { executed: false, kept: false, output: { error: 'operazione sconosciuta' } };
   const CH = globalThis.SN_CARTE_HOME;
