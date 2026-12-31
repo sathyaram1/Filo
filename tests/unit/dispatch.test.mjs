@@ -717,18 +717,18 @@ test('riallineamento: i file in conflitto scritti dal server arrivano a chi rial
   assert.equal(serverCtx({ role: 'new-work' }, { payload: { critique: critica } }).critique, undefined, 'solo chi riallinea');
 });
 
-test('readRoleInstructions: il caso del correttore sceglie il testo (ripresa ≠ rebase), e un caso ignoto vale il rebase', () => {
+test('readRoleInstructions: il caso del correttore sceglie il testo, e un caso ignoto vale il rebase', () => {
   const dir = resolve(TMP, 'routines', 'roles');
   mkdirSync(dir, { recursive: true });
   writeFileSync(resolve(dir, 'resolver-rebase.md'), '# stai facendo un rebase\n');
-  writeFileSync(resolve(dir, 'resolver-ripresa.md'), '# stai riprendendo un lavoro fermo\n');
-  assert.match(readRoleInstructions('fixer', { caso: 'ripresa' }), /riprendendo un lavoro fermo/);
-  assert.match(readRoleInstructions('fixer', { caso: 'riallineamento' }), /stai facendo un rebase/);
-  assert.match(readRoleInstructions('fixer', {}), /stai facendo un rebase/);
-  assert.match(readRoleInstructions('fixer', { caso: 'constructor' }), /stai facendo un rebase/);
+  writeFileSync(resolve(dir, 'resolver-correzione.md'), '# correggi i rilievi aperti\n');
+  assert.match(readRoleInstructions('fixer', { caso: 'correzione' }), /correggi i rilievi aperti/);
+  for (const opzioni of [{ caso: 'riallineamento' }, {}, { caso: 'constructor' }, { caso: 'ripresa' }]) {
+    assert.match(readRoleInstructions('fixer', opzioni), /stai facendo un rebase/, JSON.stringify(opzioni));
+  }
 });
 
-// ─── L'ambito della verifica (pieno / riallineamento / chiusura) ─────────────
+// ─── L'ambito della verifica (pieno / corto / riallineamento / lettura) ──────
 
 test('verifierScope: un valore sconosciuto vale pieno, e lo dice', () => {
   assert.deepEqual(verifierScope(undefined), { scope: 'pieno', sconosciuto: false });
