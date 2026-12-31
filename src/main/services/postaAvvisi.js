@@ -108,6 +108,7 @@ async function proposta({ id, proposta: quale, si, confermato = false }, sender)
   if (!p || rispondendo.has(quale)) return no('questa proposta non c\'è più');
   if (si && p.digita && !confermato) return no('conferma', { digita: true });
   rispondendo.add(quale);
+  let detto = '';
   try {
     if (si) {
       // Dal disco torna solo ciò che il giro poteva proporre, coi soli campi del suo strumento.
