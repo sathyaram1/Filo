@@ -89,13 +89,15 @@
         v.esito = await esegui(v.mail, v.tentativi);
         v.stato = 'letta';
         v.errore = '';
+        riuscite++;
       } catch (err) {
         v.errore = messaggio(err);
-        if (ferma(err)) {
-          // La mail non ha colpa: torna in testa senza perdere un tentativo, e il giro si ferma col motivo.
+        // Servizio giù: se dopo la sua fermata ne sono passate altre, è quella mail a non passare, e non blocca il giro.
+        if (ferma(err) && !(err.servizio && riuscite > v.riusciteAllaFermata)) {
+          // La mail non ha colpa: si rimette in fila senza perdere un tentativo, e il giro si ferma col motivo.
           v.tentativi--;
           v.stato = 'attesa';
-          fila.unshift(v.id);
+          if (err.servizio) { v.riusciteAllaFermata = riuscite; fila.push(v.id); } else fila.unshift(v.id);
           fermata = v.errore;
         } else if (troppe(err) && v.troppe < ATTESE_TROPPE_MAX) {
           v.tentativi--;
