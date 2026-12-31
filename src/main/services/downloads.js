@@ -1538,7 +1538,7 @@ async function riprovaFile(rec, scope) {
   if (records.get(rec.id) !== rec || (rec.state !== 'interrupted' && rec.state !== 'cancelled')) return { ok: true, ...elenco(scope) };
   const k = accoda(scope, indirizzo, { id: rec.id, origine: rec });
   // La riga riparte subito: il server può metterci un attimo a rispondere, e un clic senza effetto sembra rotto.
-  Object.assign(rec, { state: 'progressing', receivedBytes: 0, totalBytes: 0, endedAt: null, paused: false, canResume: false });
+  Object.assign(rec, { state: 'progressing', receivedBytes: 0, totalBytes: 0, endedAt: null, paused: false, canResume: false, nota: '' });
   rec._campioni = [];
   rec._filoEsito = null;
   rec._riprovaTimer = setTimeout(() => {
