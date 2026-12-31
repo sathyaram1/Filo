@@ -48,9 +48,11 @@
   function posa() {
     const w = spazio.clientWidth;
     const usato = aFuoco() || pieno();
-    const stretto = usato && w < COMODO;
+    // Lasciato a metà torna nel suo spazio, per piccolo che sia: non copre il «+» e le schede a chi fa altro.
+    const stretto = aFuoco() && w < COMODO;
     zona.classList.toggle('stretto', stretto);
     zona.classList.toggle('usato', usato);
+    zona.classList.toggle('posato', usato && !aFuoco() && w < COMODO);
     const aRiposo = Math.max(0, Math.min(360, Math.max(w * 0.6, w - 60)));
     zona.style.width = `${Math.round(stretto ? COMODO : usato ? Math.max(aRiposo, w - 40) : aRiposo)}px`;
     scorre();
