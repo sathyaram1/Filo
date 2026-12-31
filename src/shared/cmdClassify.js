@@ -356,6 +356,8 @@
     const scritto = senzaSeparatori.replace(/[‘-„'"`^]/g, '');
     const t = scritto.toLowerCase();
     if (CANCELLA_IN_UNO_SCRIPT.test(t)) return true;
+    // In sh, bash e zsh anche il nome come lo riceve la shell: `r\m x` è `rm x` (#2401).
+    if (P.shellPosix(contesto(ctx)) && P.paroleDeiComandi(cmd).some((p) => cancellaDa(p.map((x) => x.toLowerCase()), 0))) return true;
     const PEZZI = /[;&|(){}\r\n]|\s-(?:exec|execdir|ok|okdir)\s/i;
     // Le opzioni di tar distinguono le maiuscole (`-I` lancia, `-i` no): i pezzi si guardano anche come scritti.
     const pezziScritti = scritto.split(PEZZI);
