@@ -1276,7 +1276,7 @@
       apriMenu(e.clientX, e.clientY, [
         { etichetta: fuoriAperto ? 'Chiudi i tasti fuori vista' : 'Mostra i tasti fuori vista', fai: () => apriFuori(!fuoriAperto) },
         ...vociAggiungi(piu),
-        { etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) },
+        ...vociDisposizione(),
       ], piu);
     });
     cellaPiu.appendChild(piu);
