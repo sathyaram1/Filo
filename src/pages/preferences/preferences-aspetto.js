@@ -85,6 +85,7 @@
     if (vuole('menuIcone.ordineUso')) $('menuIconeOrdineUso').checked = menuIcone.ordineUso;
     if (vuole('menuIcone.anteprima')) $('menuIconeAnteprimaAccesa').checked = menuIcone.anteprima;
     if (vuole('menuIcone.anteprimaMs')) $('menuIconeAnteprima').value = String(menuIcone.anteprimaMs);
+    attesaAnteprima();
     const tastiera = opzioniTastiera(settings.tastieraSchermo);
     if (vuole('tastieraSchermo.disposizione')) $('tastieraDisposizione').value = tastiera.disposizione;
     if (vuole('tastieraSchermo.tasto')) $('tastieraTasto').value = String(tastiera.tasto);
