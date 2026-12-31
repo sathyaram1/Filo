@@ -40,6 +40,26 @@ test('le voci del backup entrano nell\'elenco vivo accanto a quelle di qui, senz
   assert.ok(existsSync(fuori), 'un percorso fuori dalla quarantena non si cancella');
 });
 
+// #3781 — su Windows chiedere a un altro computer se un file c'è gli presenta l'identità dell'utente.
+test('un percorso di rete scritto in un backup non si tiene e non si va a guardare; uno di qui sì', () => {
+  DL._records.clear();
+  const visti = [];
+  const veri = {};
+  for (const f of ['existsSync', 'statSync', 'lstatSync', 'accessSync', 'stat', 'access', 'realpathSync']) {
+    veri[f] = fs[f];
+    fs[f] = Object.assign((p, ...a) => { visti.push(String(p)); return veri[f](p, ...a); }, veri[f]);
+  }
+  const locale = join(cartellaTemporanea('filo-dl-rete-'), 'a.pdf');
+  writeFileSync(locale, '');
+  try {
+    DL.importa([voce('rete', 5, { savePath: '//altro-computer/dati/a.pdf' }), voce('barre', 5, { savePath: '\\\\altro-computer\\dati\\a.pdf' }),
+      voce('relativo', 5, { savePath: 'altro-computer/a.pdf' }), voce('locale', 6, { savePath: locale })]);
+    DL.list('');
+  } finally { Object.assign(fs, veri); }
+  assert.deepEqual(visti.filter((p) => p.includes('altro-computer')), []);
+  assert.deepEqual(['rete', 'barre', 'relativo', 'locale'].map((id) => DL._records.get(id).savePath), ['', '', '', locale]);
+});
+
 test('oltre il tetto escono dall\'elenco vivo le voci più vecchie, come nell\'unione che la conferma ha contato', () => {
   DL._records.clear();
   const lista = Array.from({ length: DL.HISTORY_LIMIT + 3 }, (_, i) => voce(`v${i}`, i % 300));
