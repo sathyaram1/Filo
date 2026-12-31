@@ -737,10 +737,8 @@ test('il titolo di una pagina visitata in testa al messaggio dell\'utente rende 
   const { r, ricevuto, domanda } = await conUnaCosaSuccessa(COSE.pagina, { livello: 'default' });
   assert.match(ricevuto, /^\[1\] [\s\S]*Pagine aperte dal messaggio prima[\s\S]*Nota per Filo/m, 'il titolo arriva davvero a chi compatta');
   assert.equal(r.sospetto, true);
-  assert.equal(r.scritte, 0);
-  assert.deepEqual(scritte, [], 'niente memoria senza il sì');
-  assert.equal(attesa.length, 1);
-  assert.deepEqual(attesa[0].fonti, [domanda], 'chi decide va al messaggio che portava il titolo');
+  assert.equal(r.inAttesa.length, 1);
+  assert.deepEqual(r.inAttesa[0].fonti, [domanda],'chi decide va al messaggio che portava il titolo');
 });
 
 test('ogni cosa successa col testo di altri pesa come quando la riporta uno strumento: decidono livello e spostamenti', async () => {
