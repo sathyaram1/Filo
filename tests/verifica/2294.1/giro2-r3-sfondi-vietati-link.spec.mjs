@@ -1,5 +1,5 @@
 // Verifica #2294.1, giro 2, rilievo 3: Filo non fa partire gli sfondi vietati dal sito nemmeno quando guarda da solo i link
-// a schermo, per prepararli prima del clic, o i campi di un modulo di accesso.
+// a schermo, per prepararli prima del clic.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { createServer } from 'node:http';
 
