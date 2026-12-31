@@ -42,7 +42,7 @@ test('la chiusura di un già risolto e la domanda di fine sessione sono scritte 
   const chi = (re) => file.filter((n) => re.test(readFileSync(join(RUOLI, n), 'utf8')));
   assert.deepEqual(chi(/--reason gia_risolto/), ['_chiudi-gia-risolto.md']);
   assert.deepEqual(chi(/channel\.mjs domanda --biglietto/), ['_domanda-fine-sessione.md']);
-  for (const [r, opts] of [['new-work', {}], ['fixer', { caso: 'ripresa' }]]) assert.match(readRoleInstructions(r, opts),/--reason gia_risolto[\s\S]*--doppione-di[\s\S]*Se il server rifiuta/);
+  assert.match(readRoleInstructions('new-work', { ripresa: true }), /--reason gia_risolto[\s\S]*--doppione-di[\s\S]*Se il server rifiuta/);
   for (const n of file.filter((f) => f.startsWith('halt'))) assert.match(espandiInclusioni(readFileSync(join(RUOLI, n), 'utf8'), RUOLI), /domanda --biglietto[\s\S]*--role halt/, n);
 });
 
