@@ -210,6 +210,10 @@ async function webDi(nome, args, giro) {
     provenienza: giro.provenienza, segnale: giro.segnale,
   });
   const out = res && res.output;
+  if (res && res.muto) {
+    giro.saltate.add(action.url);
+    return 'Pagina saltata: il controllo automatico sugli indirizzi non risponde. Continua con le altre.';
+  }
   if (!res || res.needsConfirm) return 'Non si può fare senza la persona, e adesso non c\'è: prova un\'altra strada.';
   if (out && out.provider === 'tavily') giro.speso += globalThis.SN_WEB_SEARCH.USD_PER_CREDITO_TAVILY;
   if (nome === 'leggi' && out && out.ok) for (const u of [action.url, out.url]) { const k = C().chiaveUrl(u); if (k) giro.lette.add(k); }
