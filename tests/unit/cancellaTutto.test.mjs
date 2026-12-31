@@ -1,5 +1,5 @@
 // «Cancella tutti i dati di Filo» (#850): l'avvio dopo la richiesta svuota la cartella dei dati tranne ciò che non dice
-// niente di chi usa Filo e, se non si sceglie altro, l'identità dei crediti; la parola scritta è il cancello del main.
+// niente di chi usa Filo e, se non si sceglie altro, l'identità col suo posto; la parola scritta è il cancello del main.
 
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,7 +37,7 @@ const DATI_DI_FILO = [
 ];
 const IDENTITA = ['identity.bin', 'identity.bin.prev', 'wallet.bin', 'wallet.bin.illeggibile-2026', 'wallet-stato.bin'];
 const INFRA = ['Local State', 'Dictionaries/it-IT-3-0.bdic', 'adblock/lists.json', 'firmatari-c2pa/elenco.json',
-  'preload-pacchetto/page-preload.js', 'aggiornamento-pronto.json'];
+  'preload-pacchetto/page-preload.js', 'aggiornamento-pronto.json', 'codice-compilato/v24.22.2-x64-19d46f6e-0/de1a5a82'];
 
 function riempi(segno) {
   const dir = cartellaTemporanea('filo-cancella-');
@@ -74,15 +74,11 @@ const appFinta = (dir, { lucchetto = true } = {}) => ({
   requestSingleInstanceLock: () => lucchetto,
 });
 
-test('senza la scelta, restano solo i file di servizio e l\'identità dei crediti, col suo registro d\'uso', () => {
+test('senza la scelta, restano solo i file di servizio e l\'identità: storage.json non rinasce, nemmeno per la vecchia coda delle righe d\'uso', () => {
   const dir = riempi({ ancheIdentita: false });
   const esito = C.allAvvio(appFinta(dir));
   assert.deepEqual(esito.rimasti, []);
-  assert.deepEqual(restano(dir), [...IDENTITA, ...INFRA, 'storage.json'].sort());
-  // Le righe del registro d'uso ancora da scrivere sono dei crediti: storage.json rinasce con quelle sole.
-  assert.deepEqual(JSON.parse(fs.readFileSync(join(dir, 'storage.json'), 'utf8')), {
-    walletUsageQueue: [{ pseudonym: 'abcd', feature: 'chat', costUsd: 0.001 }],
-  });
+  assert.deepEqual(restano(dir), [...IDENTITA, ...INFRA].sort());
 });
 
 test('con la scelta se ne va anche l\'identità, e storage.json non rinasce', () => {
@@ -211,17 +207,17 @@ test('ogni file che Filo scrive nella cartella dei dati se ne va, tranne quelli 
   giro(join(ROOT, 'src', 'main'));
   assert.ok(trovati.has('storage.json') && trovati.has('identity.bin'), 'la lettura del codice trova i file veri');
   const tenuti = [...trovati].filter((n) => n in C.RESTA || C.IDENTITA.includes(n)).sort();
-  assert.deepEqual(tenuti, ['Dictionaries', 'adblock', 'firmatari-c2pa', 'identity.bin', 'preload-pacchetto', 'wallet-stato.bin', 'wallet.bin'],
+  assert.deepEqual(tenuti, ['Dictionaries', 'adblock', 'codice-compilato', 'firmatari-c2pa', 'identity.bin', 'preload-pacchetto', 'wallet-stato.bin', 'wallet.bin'],
     'un file nuovo tenuto dopo «Cancella tutto» va deciso qui, col suo perché in RESTA');
 });
 
 test('la chat porta al tasto che c\'è: stesso indirizzo nel prompt, nel manifesto e nella pagina', () => {
-  const prompt = fs.readFileSync(join(ROOT, 'src', 'shared', 'constants.js'), 'utf8');
+  const prompt = fs.readFileSync(join(ROOT, 'src', 'shared', 'promptsChat.js'), 'utf8');
   const caps = fs.readFileSync(join(ROOT, 'src', 'shared', 'capabilities.js'), 'utf8');
   const html = fs.readFileSync(join(ROOT, 'src', 'pages', 'security', 'security.html'), 'utf8');
   const js = fs.readFileSync(join(ROOT, 'src', 'pages', 'security', 'security.js'), 'utf8');
   const url = 'filo://security/security.html#cancella-tutto';
-  assert.ok(prompt.includes(`NAVIGA con {url: "${url}"`));
+  assert.ok(prompt.includes(`il tasto con cui l'utente cancella tutti i dati di Filo, che Filo non cancella mai da solo, è ${url}`));
   assert.ok(caps.includes(url));
   assert.ok(js.includes("'#cancella-tutto': { tasto: 'sec-wipe-btn', riga: 'sec-wipe-row' }"));
   assert.ok(html.includes('id="sec-wipe-btn"') && html.includes('id="sec-wipe-row"'));

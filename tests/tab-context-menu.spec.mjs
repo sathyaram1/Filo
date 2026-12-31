@@ -136,7 +136,7 @@ test('il tasto destro su una tab apre il menu Duplica/Muta/Chiudi e Duplica funz
   await expect.poll(async () => {
     for (const w of app.windows()) {
       try {
-        const has = await w.evaluate(() => document.body && /Duplica/.test(document.body.innerText));
+        const has = await w.evaluate(() => document.body && /Duplica/.test(document.body.textContent));
         if (has) { popup = w; return true; }
       } catch (_) {}
     }
@@ -144,7 +144,7 @@ test('il tasto destro su una tab apre il menu Duplica/Muta/Chiudi e Duplica funz
   }, { timeout: 8_000 }).toBe(true);
 
   // Le tre voci attese sono presenti.
-  const text = await popup.evaluate(() => document.body.innerText);
+  const text = await popup.evaluate(() => document.body.textContent);
   expect(text).toMatch(/Duplica/);
   expect(text).toMatch(/Muta/);
   expect(text).toMatch(/Chiudi/);
@@ -156,6 +156,52 @@ test('il tasto destro su una tab apre il menu Duplica/Muta/Chiudi e Duplica funz
     btn.click();
   });
   await expect(shell.locator('.tab')).toHaveCount(before + 1, { timeout: 8_000 });
+});
+
+// #2975 — la copia nasce subito dopo la scheda da cui viene, non in fondo alla fila.
+test('Duplica dal tasto destro su una scheda in mezzo apre la copia accanto a lei', async ({ app, shell, openTab, testServer }) => {
+  const urlA = testServer.html('<html><head><title>Prima</title></head><body>a</body></html>');
+  const urlB = testServer.html('<html><head><title>Seconda</title></head><body>b</body></html>');
+  await openTab(urlA);
+  await openTab(urlB);
+  const fila = () => shell.evaluate(() => [...document.querySelectorAll('.tab')].map((el) => el.dataset.id));
+  const idA = await shell.evaluate(async (u) => (await window.filoShell.tabs.snapshot()).tabs.find((t) => t.url === u).id, urlA);
+  const idB = await shell.evaluate(async (u) => (await window.filoShell.tabs.snapshot()).tabs.find((t) => t.url === u).id, urlB);
+  const prima = await fila();
+  expect(prima.indexOf(idB)).toBe(prima.indexOf(idA) + 1);
+
+  await shell.evaluate((id) => {
+    const el = document.querySelector(`.tab[data-id="${id}"]`);
+    const r = el.getBoundingClientRect();
+    el.dispatchEvent(new MouseEvent('contextmenu', {
+      bubbles: true, cancelable: true,
+      clientX: Math.round(r.left + r.width / 2),
+      clientY: Math.round(r.top + r.height / 2),
+    }));
+  }, idA);
+  let popup = null;
+  await expect.poll(async () => {
+    for (const w of app.windows()) {
+      try {
+        if (await w.evaluate(() => !!document.body && /Duplica/.test(document.body.textContent))) { popup = w; return true; }
+      } catch (_) {}
+    }
+    return false;
+  }, { timeout: 8_000 }).toBe(true);
+  await popup.evaluate(() => [...document.querySelectorAll('button.item')].find((b) => /Duplica/.test(b.textContent)).click());
+
+  await expect.poll(fila, { timeout: 8_000 }).toHaveLength(prima.length + 1);
+  const dopo = await fila();
+  const iA = dopo.indexOf(idA);
+  const copia = dopo[iA + 1];
+  expect(prima).not.toContain(copia);
+  expect(dopo[iA + 2]).toBe(idB);
+  const snap = await shell.evaluate(() => window.filoShell.tabs.snapshot());
+  expect(snap.tabs.map((t) => t.id)).toEqual(dopo);
+  expect(snap.tabs.find((t) => t.id === copia).url).toBe(urlA);
+  expect(snap.activeId).toBe(copia);
+  await expect(shell.locator(`.tab[data-id="${copia}"] .title`)).toHaveText('Prima', { timeout: 8_000 });
+  await shell.screenshot({ path: 'tests/.shots/2975-duplica-accanto.png' });
 });
 
 // Il menu della linguetta prende la tastiera appena si apre (#838): Esc lo
@@ -174,7 +220,7 @@ async function apriMenuLinguetta(app, shell) {
   await expect.poll(async () => {
     for (const w of app.windows()) {
       try {
-        if (await w.evaluate(() => !!document.body && /Duplica/.test(document.body.innerText))) { popup = w; return true; }
+        if (await w.evaluate(() => !!document.body && /Duplica/.test(document.body.textContent))) { popup = w; return true; }
       } catch (_) {}
     }
     return false;
@@ -213,15 +259,16 @@ test('nel menu della linguetta le frecce accendono una voce e Invio la esegue', 
   await setup(openTab, shell);
   const before = await shell.locator('.tab').count();
   const popup = await apriMenuLinguetta(app, shell);
-  // Freccia su da nessuna voce: l'ultima, «Chiudi». Poi Home torna in cima.
-  await tastoAlMenu(app, 'Up');
-  await expect.poll(() => voceAccesa(popup)).toBe('Chiudi');
-  await tastoAlMenu(app, 'Home');
+  // Freccia su da nessuna voce: l'ultima che si può scegliere. Poi Home torna in cima.
   const voci = await popup.evaluate(() => [...document.querySelectorAll('button.item')].map((b) => b.textContent.trim()));
+  await tastoAlMenu(app, 'Up');
+  await expect.poll(() => voceAccesa(popup)).toBe(voci[voci.length - 1]);
+  await tastoAlMenu(app, 'Home');
   await expect.poll(() => voceAccesa(popup)).toBe(voci[0]);
   const idx = voci.indexOf('Duplica');
   expect(idx).toBeGreaterThanOrEqual(0);
-  for (let k = 0; k < idx; k++) await tastoAlMenu(app, 'Down');
+  // Nella griglia la voce dopo sta a destra (Blocca, da #2087, viene prima di Duplica).
+  for (let k = 0; k < idx; k++) await tastoAlMenu(app, 'Right');
   await expect.poll(() => voceAccesa(popup)).toBe('Duplica');
   await tastoAlMenu(app, 'Enter');
   await expect(shell.locator('.tab')).toHaveCount(before + 1, { timeout: 8_000 });

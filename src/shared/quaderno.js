@@ -1,5 +1,5 @@
-// Il quaderno delle memorie (#872): da quali tratti del filo nasce ogni riga della memoria, come il compattatore le
-// cita e quando una riga tolta dall'utente non deve tornare. Logica pura: il disco lo tocca src/shared/filoMemory.js.
+// Il quaderno delle memorie (#872): da quali tratti del filo nasce ogni riga della memoria e quando una riga tolta
+// dall'utente non deve tornare. Logica pura: il disco lo tocca src/shared/filoMemory.js.
 // Sentinella tests/unit/quaderno.test.mjs.
 
 (function (global) {
@@ -57,6 +57,46 @@
 
   const contenute = (fonti, dentro) => fonti.length > 0 && fonti.every((id) => dentro.includes(id));
 
+  // Il segno di una memoria scritta da Filo (data e testo): la riga lo porta in `lezioni`, così la × di «Ho imparato»
+  // ritrova la riga nata da lei (#592.5).
+  function impronta(s) {
+    let h = 0x811c9dc5;
+    for (const c of String(s)) { h ^= c.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(16).padStart(8, '0');
+  }
+  const chiaveLezione = (l) => `L${impronta(`${l && l.ts}|${l && l.text}`)}`;
+
+  // Il testo di ogni origine (`pezzi`, chiave → { testo, nata }): tolta una lezione unita ad altro, la riga torna a dire
+  // il resto con le parole di prima (#1835.1). Un pezzo per chiave di `lezioni`, e mai più di quelle.
+  const PEZZO_MAX = 2000;
+  function pezziDi(pezzi, chiavi) {
+    const out = {};
+    if (!pezzi || typeof pezzi !== 'object') return out;
+    for (const k of Array.isArray(chiavi) ? chiavi : []) {
+      const p = pezzi[k];
+      if (!p || typeof p.testo !== 'string' || !p.testo.trim() || p.testo.length > PEZZO_MAX) continue;
+      out[k] = { testo: p.testo.trim(), nata: typeof p.nata === 'string' ? p.nata : null };
+    }
+    return out;
+  }
+
+  // Le righe che restano togliendo da `m` la lezione `chiave`: una per origine, senza quelle che dicono la lezione
+  // stessa. null se la riga non viene da lei, o se un'origine non ha il suo testo (una riga di prima dei pezzi).
+  function restoSenza(m, chiave, testoLezione) {
+    const lezioni = m && Array.isArray(m.lezioni) ? m.lezioni : [];
+    if (!lezioni.includes(chiave)) return null;
+    const altre = lezioni.filter((k) => k !== chiave);
+    const pezzi = pezziDi(m.pezzi, altre);
+    if (altre.some((k) => !pezzi[k])) return null;
+    const viste = new Set();
+    return altre.map((k) => ({ chiave: k, ...pezzi[k] })).filter((p) => {
+      const n = norma(p.testo);
+      if (viste.has(n) || stessoSenso(p.testo, testoLezione)) return false;
+      viste.add(n);
+      return true;
+    });
+  }
+
   // Una riga tolta dall'utente non torna dallo stesso tratto: torna solo se qualcosa di nuovo nel filo la ridice.
   // Senza fonti (una riga riscritta a memoria dal compattatore) la tiene fuori il testo uguale.
   function tornaDaTolta(riga, fonti, tolte) {
@@ -83,9 +123,15 @@
     if (m.righe && typeof m.righe === 'object') {
       for (const [nome, l] of Object.entries(m.righe)) {
         if (!Array.isArray(l)) continue;
-        out.righe[nome] = l.filter((r) => r && typeof r.testo === 'string')
-          .map((r) => ({ testo: r.testo, fonti: unisci(r.fonti), nata: typeof r.nata === 'string' ? r.nata : null,
-            ...(typeof r.corretta === 'string' ? { corretta: r.corretta } : {}) }));
+        out.righe[nome] = l.filter((r) => r && typeof r.testo === 'string').map((r) => {
+          const lezioni = Array.isArray(r.lezioni) && r.lezioni.length ? unisci(r.lezioni) : [];
+          const pezzi = pezziDi(r.pezzi, lezioni);
+          return {
+            testo: r.testo, fonti: unisci(r.fonti), nata: typeof r.nata === 'string' ? r.nata : null,
+            ...(typeof r.corretta === 'string' ? { corretta: r.corretta } : {}),
+            ...(lezioni.length ? { lezioni } : {}), ...(Object.keys(pezzi).length ? { pezzi } : {}),
+          };
+        });
       }
     }
     if (Array.isArray(m.nascoste)) {
@@ -106,82 +152,8 @@
     return String(testo || '').split(/\r?\n/).map((r) => r.trim()).filter(Boolean);
   }
 
-  // Il compattatore riceve ogni riga e ogni lezione con un segno ([R3], [L2]) e cita i segni da cui nasce ogni riga
-  // che scrive: così le fonti passano dalle lezioni alle note senza che il modello veda un id del filo.
-  function perCompattatore(memory, meta, lezioni) {
-    const rif = new Map();
-    const blocchi = [];
-    let r = 0;
-    for (const [nome, v] of Object.entries(memory || {})) {
-      if (typeof v !== 'string') continue;
-      const righe = righeDi(v);
-      const testo = righe.map((riga) => {
-        r += 1;
-        const m = metaDi(meta, nome, riga);
-        rif.set(`R${r}`, { riga: true, fonti: m ? m.fonti : [], nata: m ? m.nata : null, corretta: m && m.corretta ? m.corretta : null, testo: riga });
-        return `[R${r}] ${riga}${m && m.corretta ? ' (scritta dall\'utente)' : ''}`;
-      }).join('\n');
-      blocchi.push(`${nome}:\n${testo || '(vuoto)'}`);
-    }
-    const testoLezioni = (Array.isArray(lezioni) ? lezioni : []).map((l, i) => {
-      rif.set(`L${i + 1}`, { fonti: unisci(l && l.fonti), nata: l && typeof l.ts === 'string' ? l.ts : null, corretta: l && l.corretta ? l.corretta : null, testo: l && l.text });
-      return `[L${i + 1}] ${l && l.text}`;
-    }).join('\n');
-    return { moduli: blocchi.join('\n\n'), lezioni: testoLezioni, rif };
-  }
-
-  const CODA_FONTI = /\s*\(\s*fonti?\s*:\s*([^)]*)\)\s*$/i;
-
-  function primaData(...date) {
-    const ok = date.filter((d) => typeof d === 'string' && Number.isFinite(Date.parse(d)));
-    return ok.length ? ok.sort((a, b) => Date.parse(a) - Date.parse(b))[0] : null;
-  }
-
-  // Dalle righe che il compattatore ha scritto per un modulo: il testo pulito dai segni e, per ognuna, fonti e data di
-  // nascita prese dai segni citati (o dalla riga identica di prima). Le righe che una tolta copre restano fuori.
-  function leggiModulo(nome, testo, { rif, meta, tolte, ora }) {
-    const righe = [];
-    const scartate = [];
-    for (const grezza of String(testo || '').split(/\r?\n/)) {
-      let riga = grezza.trim();
-      if (!riga) continue;
-      const segni = [];
-      const coda = riga.match(CODA_FONTI);
-      if (coda) {
-        riga = riga.slice(0, coda.index).trim();
-        for (const s of coda[1].split(/[\s,;]+/)) if (/^[RL]\d+$/i.test(s)) segni.push(s.toUpperCase());
-      }
-      riga = riga.replace(/^\[[RL]\d+\]\s*/i, '').replace(/\s*\(scritta dall'utente\)\s*$/i, '').trim();
-      if (!riga) continue;
-      const citati = segni.map((s) => rif && rif.get(s)).filter(Boolean);
-      const prima = metaDi(meta, nome, riga);
-      const fonti = unisci(...citati.map((c) => c.fonti), prima ? prima.fonti : []);
-      const nata = primaData(...citati.map((c) => c.nata), prima ? prima.nata : null)
-        || (citati.length || prima ? null : ora);
-      const daUtente = citati.find((c) => c.corretta && norma(c.testo) === norma(riga)) || (prima && prima.corretta ? prima : null);
-      // Una riga che c'era già resta: il controllo vale per quelle che il compattatore scrive adesso.
-      const nuova = !prima && !citati.some((c) => c.riga && norma(c.testo) === norma(riga));
-      if (nuova && tornaDaTolta(riga, fonti, tolte)) { scartate.push(riga); continue; }
-      righe.push({ testo: riga, fonti, nata, ...(daUtente ? { corretta: daUtente.corretta } : {}) });
-    }
-    return { righe, scartate };
-  }
-
-  // L'uscita intera del compattatore: `patch` per i moduli (solo testo, come prima) e `righe` per il quaderno.
-  function leggiCompattatore(patch, { rif, meta, tolte, ora = new Date().toISOString() } = {}) {
-    const testi = {};
-    const righe = {};
-    const scartate = [];
-    for (const [nome, testo] of Object.entries(patch || {})) {
-      const r = leggiModulo(nome, testo, { rif, meta, tolte, ora });
-      testi[nome] = r.righe.map((x) => x.testo).join('\n');
-      righe[nome] = r.righe;
-      scartate.push(...r.scartate);
-    }
-    return { patch: testi, righe, scartate };
-  }
-
   global.SN_QUADERNO = {
-    FONTI_MAX, norma, simile, stessoSenso, contenute, unisci, tornaDaTolta, metaVuota, normaMeta, metaDi, righeDi, perCompattatore, leggiCompattatore,
+    FONTI_MAX, norma, simile, stessoSenso, contenute, unisci, tornaDaTolta, metaVuota, normaMeta, metaDi, righeDi,
+    chiaveLezione, restoSenza,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -1,0 +1,131 @@
+/* Pezzi disegnati sulla pagina
+ *
+ * Ogni pezzo è un disegno SVG (js/drawings) inchiostrato da js/ink.js:
+ * nastri di spessore variabile (.rib), strisce più chiare (.rib-s) e gocce
+ * (.blob). Qui stanno i colori e i filtri, che cambiano con il tema:
+ * penna sul Quaderno (tre penne a scelta), gesso sulla Lavagna.
+ */
+
+/* ── Quaderno: penna gel cancellabile (predefinita) ── */
+body {
+    --ink-white: #2f4fb0;
+    --ink-black: #d23a5a;
+    --ink-alpha: 0.82;
+    --streak-alpha: 0.5;
+    --blob-alpha: 0.55;
+    --ink-filter: url(#ink-gel);
+    --ink-filter-live: url(#ink-gel-live);
+    --text-filter: var(--ink-filter);
+    --energy: #d99a00;
+    --ghost-alpha: 0.28;
+}
+body[data-pen="biro"] {
+    --ink-white: #243f9c;
+    --ink-black: #2a2c31;
+    --ink-alpha: 0.9;
+    --streak-alpha: 0.42;
+    --blob-alpha: 0.5;
+    --ink-filter: url(#ink-biro);
+    --ink-filter-live: url(#ink-biro-live);
+}
+body[data-pen="pennarello"] {
+    --ink-white: #1f5fbf;
+    --ink-black: #d8342b;
+    --ink-alpha: 0.66;
+    --streak-alpha: 0;
+    --blob-alpha: 0.3;
+    --ink-filter: url(#ink-pennarello);
+    --ink-filter-live: url(#ink-pennarello-live);
+}
+/* ── Lavagna: gesso bianco contro gesso corallo (vince sulla penna scelta) ── */
+body.dark-theme {
+    --ink-white: #f3efe4;
+    --ink-black: #ff9a8c;
+    --ink-alpha: 0.9;
+    --streak-alpha: 0;
+    --blob-alpha: 0;
+    --ink-filter: url(#ink-chalk);
+    --ink-filter-live: url(#ink-chalk-live);
+    --text-filter: url(#ink-chalk-text);
+    --energy: #ffd75a;
+}
+
+/* ── Il disegno ── */
+.token.drawn {
+    --ink: var(--ink-white);
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+.token.drawn.black {
+    --ink: var(--ink-black);
+}
+.token__pose,
+.token__anim {
+    width: 100%;
+    height: 100%;
+    transform-origin: 50% 88%;
+}
+.token__pose {
+    transition: transform 0.2s ease;
+}
+.token__art {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    /* senza il gettone attorno il disegno può occupare più casella */
+    transform: scale(1.12);
+    transform-origin: 50% 58%;
+}
+.token__art .ink-g {
+    filter: var(--ink-filter);
+}
+body.ink-live .token__art .ink-g {
+    filter: var(--ink-filter-live);
+}
+.token__art g {
+    transform-box: view-box;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+.token__art .ln,
+.token__art .dt {
+    fill: none;
+    stroke: none;
+}
+.token__art .rib {
+    fill: var(--ink);
+    fill-opacity: var(--ink-alpha);
+}
+.token__art .rib-s {
+    fill: color-mix(in srgb, var(--ink) 45%, #fff);
+    fill-opacity: var(--streak-alpha);
+}
+.token__art .blob {
+    fill: color-mix(in srgb, var(--ink) 70%, #000);
+    fill-opacity: var(--blob-alpha);
+}
+.token__art .dot {
+    fill: var(--ink);
+    fill-opacity: var(--ink-alpha);
+}
+.token__art .glow {
+    fill: var(--energy);
+    opacity: 0;
+}
+.token__art .xeyes,
+.token__art .cracks {
+    opacity: 0;
+}
+.token.is-dead .xeyes,
+.token.is-cracked .cracks {
+    opacity: 1;
+}
+/* chi ha gli occhi a X li mostra al posto di quelli normali */
+.token.is-dead .eyes:has(~ .xeyes) {
+    opacity: 0;
+}
+.token.is-dead .eye {
+    transform: scaleY(0.12);
+}

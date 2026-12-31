@@ -1,5 +1,5 @@
-// #1296 — Un secondo gesto non annulla quello appena partito, e fermare vale da quando si preme. Regole:
-// patterns/il-filo-dell-attesa.md. Ogni prova asserisce il successo visto dall'utente, e senza il lavoro è rossa:
+// #1296 — Un secondo gesto non annulla quello appena partito, e fermare vale da quando si preme.
+// Ogni prova asserisce il successo visto dall'utente, e senza il lavoro è rossa:
 //  (A) doppio clic sul tasto d'invio o su «Riprendi»: il secondo clic cade sul quadrato appena comparso, che non ferma;
 //  (B) Invio con del testo mentre Filo lavora manda un seguito: il lavoro arriva in fondo e il seguito ha risposta,
 //      letto al passo dopo del turno o, se il turno non ne ha, appena finisce (due seguiti insieme, un comando con la
@@ -291,6 +291,8 @@ test('B3 — fermare con un seguito in attesa lo rimette nella casella; dal tast
   await page.locator('#input').fill('pensaci');
   await page.locator('#input').press('Enter');
   await quadratoPronto(page);
+  // Il quadrato compare prima che la chiamata parta: fermato lì, il conto di sotto partirebbe da zero.
+  await expect.poll(() => chiamate(app), { timeout: 5_000, intervals: [50] }).toBe(1);
   await page.locator('#input').fill('anzi, aggiungi questo');
   await page.locator('#input').press('Enter');
   await expect(page.locator('.dash-bubble-attesa')).toBeVisible({ timeout: 1_000 });
@@ -307,6 +309,7 @@ test('B3 — fermare con un seguito in attesa lo rimette nella casella; dal tast
   // Dal tasto destro sul seguito in attesa: «Rimetti nella casella», e non parte più.
   await page.locator('#input').press('Enter');
   await quadratoPronto(page);
+  await expect.poll(() => chiamate(app), { timeout: 5_000, intervals: [50] }).toBe(2);
   await page.locator('#input').fill('zebra viola quaranta');
   await page.locator('#input').press('Enter');
   const attesa = page.locator('.dash-bubble-attesa', { hasText: 'zebra viola quaranta' });
@@ -507,13 +510,11 @@ test.describe(() => {
     await copione(app, [{ pensa: ['Rispondo. '], ogni: 100, testo: 'Piacere Luca, non dovevi leggermi.' }]);
     await page.reload();
     await expect(page.locator('body')).toHaveAttribute('data-state', 'thread', { timeout: 15_000 });
-    // Prima del modello si leggono saldo, batteria e rete: qui tre secondi.
+    // Prima del modello si raccoglie lo STATO: qui ci mette tre secondi.
     await app.evaluate(() => {
-      const S = globalThis.SN_SISTEMA_MAIN;
-      const orig = S && S.statoPerChat;
-      globalThis.__statoOrig = orig;
-      const lento = async (...a) => { await new Promise((ok) => setTimeout(ok, 3_000)); return orig ? orig.apply(S, a) : null; };
-      if (S) S.statoPerChat = lento; else globalThis.SN_SISTEMA_MAIN = { statoPerChat: lento };
+      const S = globalThis.SN_FILO_STATE;
+      const orig = globalThis.__assembleOrig = S.assemble;
+      S.assemble = async (...a) => { await new Promise((ok) => setTimeout(ok, 3_000)); return orig.apply(S, a); };
     });
     await page.locator('#input').fill('mi chiamo Luca');
     await page.locator('#input').press('Enter');
@@ -526,7 +527,7 @@ test.describe(() => {
     await page.waitForTimeout(4_000);
     expect(await chiamate(app)).toBe(0);
     await expect(page.locator('.dash-bubble-filo', { hasText: 'non dovevi leggermi' })).toHaveCount(0);
-    await app.evaluate(() => { if (globalThis.SN_SISTEMA_MAIN && globalThis.__statoOrig) globalThis.SN_SISTEMA_MAIN.statoPerChat = globalThis.__statoOrig; });
+    await app.evaluate(() => { globalThis.SN_FILO_STATE.assemble = globalThis.__assembleOrig; });
     await ripristina(app);
   });
 });

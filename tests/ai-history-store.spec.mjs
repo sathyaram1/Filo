@@ -8,7 +8,8 @@
 // non resta su disco; il backup la riporta uguale.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron, test as testSenzaFixture } from '@playwright/test';
+import { test as testSenzaFixture } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, rmSync, mkdirSync } from 'node:fs';
 import { home, modelloFinto, ripristina, chiedi } from './helpers/chatFinta.mjs';
 import { join, resolve, dirname } from 'node:path';
@@ -75,6 +76,7 @@ test('dopo 300 richieste la pagina le mostra tutte, e storage.json non contiene 
   const voce = page.locator('.sn-history-item', { hasText: 'domanda 150' });
   await voce.hover();
   await voce.locator('.sn-history-remove').click();
+  await clickConfirm(page);
   await expect(page.locator('.sn-history-item')).toHaveCount(299);
   expect(fileCheContengono(dati, 'domanda 150"')).toEqual([]);
   await page.reload();
@@ -208,6 +210,7 @@ test('con 3000 voci la pagina si apre e cerca senza bloccarsi, e scorrendo e cer
   await voce.scrollIntoViewIfNeeded();
   await voce.hover();
   await voce.locator('.sn-history-remove').click();
+  await clickConfirm(page);
   await expect(page.locator('.sn-history-item')).toHaveCount(N - 1);
   await expect(page.locator('.sn-history-item', { hasText: /domanda 4(?!\d)/ })).toBeInViewport();
 });

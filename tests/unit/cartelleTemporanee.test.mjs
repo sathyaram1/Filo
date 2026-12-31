@@ -32,10 +32,14 @@ const TESTS = join(__dirname, '..');
 // Il file che DEFINISCE l'helper è l'unico che può costruirla a mano.
 const AMMESSO = join(TESTS, 'helpers', 'percorsi.mjs');
 
+// Le prove dei giri girano solo nel contenitore Linux e si cancellano: queste trappole sono di Windows e dell'owner,
+// e una prova usa e getta rimasta su main fermerebbe la pubblicazione (#4325).
+const GIRI = join(TESTS, 'verifica');
+
 function fileDiTest(dir = TESTS, out = [], estensioni = /\.mjs$/) {
   for (const nome of readdirSync(dir)) {
-    if (nome.startsWith('.') || nome === 'node_modules') continue;
     const p = join(dir, nome);
+    if (nome.startsWith('.') || nome === 'node_modules' || p === GIRI) continue;
     if (statSync(p).isDirectory()) fileDiTest(p, out, estensioni);
     else if (estensioni.test(nome)) out.push(p);
   }
@@ -82,6 +86,31 @@ test('nessun test o script ricava un percorso dal pathname di un URL di file', (
   assert.deepEqual(colpevoli, [],
     'questi file ricavano un percorso con `.pathname` da import.meta.url: usa '
     + '`fileURLToPath(new URL(..., import.meta.url))` da node:url');
+});
+
+// `import()` di un percorso su Windows legge la lettera di disco come schema (`d:`) e lancia
+// ERR_UNSUPPORTED_ESM_URL_SCHEME: verde su Linux, rosso solo al cancello (#2223). Si passa `pathToFileURL(p).href`.
+const IMPORT_DI_PERCORSO = /\bimport\(\s*(?:path\.)?(?:join|resolve)\s*\(/;
+
+test('la trappola dell\'import di un percorso si riconosce', () => {
+  assert.ok(IMPORT_DI_PERCORSO.test("await import(join(ROOT, 'src/shared/x.js'));"));
+  assert.ok(IMPORT_DI_PERCORSO.test("const m = await import( path.resolve(ROOT, 'scripts', 'a.mjs'));"));
+  assert.ok(!IMPORT_DI_PERCORSO.test("await import(pathToFileURL(join(ROOT, 'src/shared/x.js')).href);"));
+  assert.ok(!IMPORT_DI_PERCORSO.test("await import('node:fs');"));
+});
+
+test('nessun test o script importa un percorso invece di un URL di file', () => {
+  const RADICE = join(TESTS, '..');
+  const colpevoli = [];
+  for (const cartella of ['tests', 'scripts']) {
+    for (const p of fileDiTest(join(RADICE, cartella), [], /\.(mjs|cjs|js)$/)) {
+      if (p === fileURLToPath(import.meta.url)) continue;
+      if (IMPORT_DI_PERCORSO.test(readFileSync(p, 'utf8'))) colpevoli.push(relative(RADICE, p));
+    }
+  }
+  assert.deepEqual(colpevoli, [],
+    'questi file passano a import() un percorso: su Windows la lettera di disco diventa uno schema e l\'import fallisce; '
+    + 'usa `import(pathToFileURL(percorso).href)` da node:url');
 });
 
 // Un symlink su Windows vuole l'amministratore o la modalità sviluppatore: senza, EPERM, e la prova (o lo

@@ -3,53 +3,8 @@
 (function (global) {
   'use strict';
 
-  function isTextNodeVisible(textNode) {
-    let el = textNode.parentElement;
-    while (el) {
-      const tag = el.tagName;
-      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') return false;
-      if (el.getAttribute && el.getAttribute('aria-hidden') === 'true') return false;
-      const cs = window.getComputedStyle(el);
-      if (cs.display === 'none') return false;
-      if (cs.visibility === 'hidden' || cs.visibility === 'collapse') return false;
-      // Pattern sr-only: elemento clippato di 1×1px con overflow hidden
-      const r = el.getBoundingClientRect();
-      if (r.width <= 1 && r.height <= 1 && (cs.overflow === 'hidden' || cs.clip !== 'auto')) return false;
-      el = el.parentElement;
-    }
-    return true;
-  }
-
-  // Testo VISIBILE della selezione: i text node dentro elementi nascosti via CSS o aria-hidden non
-  // contano.
-  function getRenderedSelectionText(sel) {
-    sel = sel || window.getSelection();
-    if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return '';
-    const range = sel.getRangeAt(0);
-    const cac = range.commonAncestorContainer;
-    const root = cac.nodeType === Node.ELEMENT_NODE ? cac : cac.parentElement;
-    if (!root) return '';
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    let out = '';
-    let node;
-    while ((node = walker.nextNode())) {
-      const nr = document.createRange();
-      nr.selectNode(node);
-      if (range.compareBoundaryPoints(Range.END_TO_START, nr) >= 0) continue;
-      if (range.compareBoundaryPoints(Range.START_TO_END, nr) <= 0) continue;
-      if (!isTextNodeVisible(node)) continue;
-      let t = node.nodeValue;
-      if (node === range.startContainer && node === range.endContainer) {
-        t = t.slice(range.startOffset, range.endOffset);
-      } else if (node === range.startContainer) {
-        t = t.slice(range.startOffset);
-      } else if (node === range.endContainer) {
-        t = t.slice(0, range.endOffset);
-      }
-      out += t;
-    }
-    return out;
-  }
+  // Il testo visibile della selezione, a capo compresi, sta in testoDellaSelezione.js: caricato PRIMA di questo.
+  const getRenderedSelectionText = (sel) => global.SN_TESTO_SELEZIONE.testoReso(sel);
 
   // Il solo isCollapsed non basta: dentro uno shadow root Chromium lo riporta true anche
   // con del testo selezionato, quindi si guardano anche la range vera e il testo.
@@ -117,15 +72,20 @@
       }
     } catch (_) {}
 
-    return selezioneSegreta(target) ? { selection: text, sentence: text, segreto: true } : { selection: text, sentence };
+    const s = segretezza(target);
+    return s.segreto ? { selection: text, sentence: text, ...s } : { selection: text, sentence };
   }
 
   // Una selezione dentro un campo segreto resta all'utente: si copia e si taglia, ma non va a nessun modello (#810.7).
-  function selezioneSegreta(target) {
-    let el = target?.closest?.('input, textarea') || document.activeElement;
-    for (let i = 0; el?.shadowRoot?.activeElement && i < 8; i++) el = el.shadowRoot.activeElement;
-    return !!el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && campoSegreto(el);
+  // Se il campo la mostra coperta (una password) a schermo ci sono pallini: lì, come nel menu del sistema, non si taglia
+  // e non si copia (#1434.2). `campo`: l'elemento, quando chi chiede lo ha già.
+  function segretezza(target, campo = null) {
+    let el = campo || target?.closest?.('input, textarea') || document.activeElement;
+    for (let i = 0; !campo && el?.shadowRoot?.activeElement && i < 8; i++) el = el.shadowRoot.activeElement;
+    if (!el || !/^(INPUT|TEXTAREA)$/.test(el.tagName) || !campoSegreto(el)) return { segreto: false, coperto: false };
+    return { segreto: true, coperto: Segreti.copertoAschermo(el) };
   }
+  const selezioneSegreta = (target) => segretezza(target).segreto;
 
   // Euristiche semplici invece di Readability, per non gonfiare il bundle: <article>, <main>,
   // oppure il body filtrando nav, footer e aside.
@@ -169,16 +129,8 @@
   // «Traduci la pagina» vuol dire TUTTA la pagina: qualsiasi elemento con testo VISIBILE,
   // comunque il sito l'abbia scritto. Unità = elemento con un text node figlio DIRETTO.
 
-  // Sottoalberi mai traducibili: niente prosa, o testo che è codice o valore e tradurlo lo
-  // romperebbe. SELECT non c'è perché si scende fino alle OPTION; DATALIST sì.
-  const TRANSLATE_SKIP_TAGS = new Set([
-    'SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'SVG', 'MATH', 'CANVAS',
-    'IFRAME', 'OBJECT', 'EMBED', 'VIDEO', 'AUDIO', 'PRE', 'CODE', 'KBD',
-    'SAMP', 'VAR', 'TEXTAREA', 'INPUT', 'OPTION',
-    'DATALIST', 'HEAD', 'TITLE',
-  ]);
-
-  const HAS_LETTER = /\p{L}/u;
+  // Cosa è testo da tradurre e dove ci si ferma lo dice constants.js, perché lo legge anche la sonda dei componenti chiusi.
+  const { testoDaTradurre, testoProprio, letturaTraduzione, etichetteDaTradurre } = global.SN_CONST;
 
   // Valori di overflow che TAGLIANO quel che esce dal riquadro: con uno di
   // questi, misura zero vuol dire che dentro non si vede niente.
@@ -195,54 +147,18 @@
   // La riga di confine è netta: si traduce ciò che l'utente LEGGE, mai ciò che
   // il sito RIMANDA INDIETRO. Perciò niente `value` (viene inviato col modulo),
   // niente `href`/`src`/`name`/`id`, niente voci di `datalist` (finiscono
-  // dentro al campo come testo digitato).
-  const TRANSLATABLE_ATTRS_ANY = ['title', 'aria-label'];
-  const TRANSLATABLE_ATTRS_BY_TAG = {
-    INPUT: ['placeholder', 'alt'],
-    TEXTAREA: ['placeholder'],
-    IMG: ['alt'],
-    AREA: ['alt'],
-    // Una voce a tendina si traduce scrivendo `label`, mai il testo: quello di una <option>
-    // senza `value` è proprio ciò che il modulo invia.
-    OPTION: ['label'],
-    OPTGROUP: ['label'],
-  };
-
-  // Sui bottoni dei moduli la scritta è `value`: si traduce solo se il bottone non rimanda
-  // niente (niente `name`, o non è di quelli che inviano). `type=image` usa `alt`.
-  function inputValueIsLabel(el) {
-    const type = String(el.getAttribute('type') || '').toLowerCase();
-    if (type === 'button' || type === 'reset') return true;
-    if (type !== 'submit') return false;
-    return !el.hasAttribute('name');
-  }
-
-  // Valore di partenza di un attributo traducibile. Per l'etichetta di una
-  // <option> che non ce l'ha, il testo che si legge è il suo contenuto.
-  function attrSourceValue(el, attr, tag) {
-    const v = el.getAttribute(attr);
-    if (v !== null) return v;
-    if (attr === 'label' && tag === 'OPTION') return el.textContent || '';
-    return null;
-  }
+  // dentro al campo come testo digitato). Gli elenchi stanno in constants.js.
 
   // `canMirror`: l'elemento è uno di quelli in cui SCENDIAMO, quindi il suo testo verrà
   // tradotto — l'etichetta gemella si copia da lì invece di pagarla due volte.
   function attrTargetsOf(el, canMirror) {
-    if (!el.getAttribute) return null;
-    const tag = (el.tagName || '').toUpperCase();
-    const extra = TRANSLATABLE_ATTRS_BY_TAG[tag];
-    let names = extra ? TRANSLATABLE_ATTRS_ANY.concat(extra) : TRANSLATABLE_ATTRS_ANY;
-    if (tag === 'INPUT' && inputValueIsLabel(el)) names = names.concat('value');
+    const etichette = etichetteDaTradurre(el);
+    if (!etichette) return null;
     const done = (el.dataset && el.dataset.snTranslatedAttrs) || '';
     let out = null;
     let visible;
-    for (const attr of names) {
+    for (const { attr, text } of etichette) {
       if (done && done.split(',').indexOf(attr) >= 0) continue;
-      const raw = attrSourceValue(el, attr, tag);
-      if (raw === null) continue;
-      const text = raw.replace(/\s+/g, ' ').trim();
-      if (text.length < 2 || !HAS_LETTER.test(text)) continue;
       // `textContent` si paga solo quando un'etichetta c'è davvero: sulla
       // stragrande maggioranza degli elementi non si arriva fin qui.
       if (canMirror && visible === undefined) visible = visibleTextOf(el);
@@ -258,10 +174,6 @@
     try { return String(el.textContent || '').replace(/\s+/g, ' ').trim(); } catch (_) { return ''; }
   }
 
-  // Solo il namespace HTML è «testo di pagina»: in SVG e MathML rimpiazzare i testi
-  // interni romperebbe l'illustrazione o la formula.
-  const HTML_NS = 'http://www.w3.org/1999/xhtml';
-
   // La UI che Filo inietta si riconosce dal MARCHIO (SN_FILO_UI.mark), mai dal nome: una
   // classe «sn-» la usa anche il sito, e lì restava un riquadro non tradotto (#407).
   function isFiloOwnUi(el) {
@@ -272,24 +184,15 @@
   // 'tag': niente prosa dentro, ma le etichette esposte si traducono lo stesso. 'hard': non
   // si tocca niente. 'hidden': nascosto adesso, non per sempre — si segna e basta.
   function skipSubtreeForTranslation(el) {
-    // Confronto INSENSIBILE al maiuscolo: dentro SVG o MathML inline tagName è minuscolo, e
-    // un confronto secco non farebbe mai presa.
-    if (TRANSLATE_SKIP_TAGS.has((el.tagName || '').toUpperCase())) return 'tag';
-    // Tutto ciò che sta fuori dal namespace HTML si ferma qui, anche un tag radice non
-    // previsto nella lista sopra.
-    if (el.namespaceURI && el.namespaceURI !== HTML_NS) return 'tag';
-    const hard = hardSkipForTranslation(el);
-    if (hard === 'hidden' || hard === 'visibility') return hard;
-    return hard ? 'hard' : false;
+    const lettura = letturaTraduzione(el);
+    if (lettura !== 'tutto') return lettura === 'etichette' ? 'tag' : 'hard';
+    if (isFiloOwnUi(el)) return 'hard';
+    const nascosto = isVisibilityHidden(el);
+    return nascosto ? (nascosto === 'visibility' ? 'visibility' : 'hidden') : false;
   }
 
   function hardSkipForTranslation(el) {
-    if (el.isContentEditable) return true;                  // testo dell'utente
-    if (el.getAttribute && el.getAttribute('translate') === 'no') return true;
-    if (el.classList && el.classList.contains('notranslate')) return true;
-    if (isFiloOwnUi(el)) return true;
-    const nascosto = isVisibilityHidden(el);
-    return nascosto ? (nascosto === 'visibility' ? 'visibility' : 'hidden') : false;
+    return letturaTraduzione(el) === 'niente' || isFiloOwnUi(el) || !!isVisibilityHidden(el);
   }
 
   // Nascosto in questo momento: una fisarmonica chiusa, la scheda che non è in
@@ -300,9 +203,10 @@
   // di lasciare come unica strada tornare all'originale e ripagare la pagina.
   // Il sito sceglie COME ripiegare una sezione, e da quella scelta non possono
   // dipendere né il comportamento né il conto dell'utente (#505).
-  function isVisibilityHidden(el) {
+  // Il segno per i lettori di schermo (aria-hidden) non entra: non dice niente su cosa vede chi guarda (#503.3).
+  // `ovunque`: trasparente vale nascosto dovunque stia, così il giudizio non dipende dallo scorrimento (#503.3).
+  function isVisibilityHidden(el, ovunque) {
     if (el.hasAttribute && el.hasAttribute('hidden')) return true;
-    if (el.getAttribute && el.getAttribute('aria-hidden') === 'true') return true;
     // Prima dello stile: su una pagina di domande frequenti la risposta è quasi sempre questa, e chiedere lo stile
     // di migliaia di elementi per scoprirlo si sente all'apertura del menu.
     if (isInsideClosedDisclosure(el)) return true;
@@ -316,7 +220,7 @@
     // deve saperlo per scendere lo stesso, invece di lasciare in inglese del testo che si vede (#505).
     if (cs.visibility === 'hidden' || cs.visibility === 'collapse') return 'visibility';
     if (isFlattened(el)) return true;
-    if (isTransparentOnScreen(el, cs)) return true;
+    if (ovunque ? isFullyTransparent(cs) : isTransparentOnScreen(el, cs)) return true;
     if (isPushedOutOfPage(el, cs)) return true;
     if (isClippedAwayByPath(el, cs)) return true;
     return isClippedToNothing(el, cs);
@@ -486,22 +390,52 @@
         if (!el || !el.isConnected) continue;
         if (el.dataset && el.dataset.snTranslated) continue;
         if (own ? isOwnTextHidden(el) : isVisibilityHidden(el)) continue;
-        const txt = own ? ownTextOf(el) : (el.textContent || '');
-        if (!HAS_LETTER.test(txt)) continue;
-        return true;
+        if (testoDaTradurre(own ? testoProprio(el) : el.textContent)) return true;
       } catch (_) {}
     }
     return false;
   }
 
-  // Testo "proprio" dell'elemento: solo i text node figli DIRETTI (quelli più in
-  // profondità appartengono alle loro unità).
-  function ownTextOf(el) {
-    let out = '';
-    for (const c of el.childNodes) {
-      if (c.nodeType === Node.TEXT_NODE) out += c.nodeValue;
+  // Un nodo entrato adesso nella pagina, per chi la sorveglia dopo la traduzione: `testo` se porta qualcosa che la
+  // traduzione prenderebbe, `nascosti` le sezioni ancora chiuse che lo contengono (solo con RIMANDA, nella forma di
+  // hasRevealedText); null se niente. Un pezzo già tradotto non conta, quello nuovo dentro di lui sì (#1290.6).
+  function testoEntrato(node, nascoste) {
+    const el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+    if (!el || !el.isConnected) return null;
+    // La domanda che costa poco per prima: quasi ogni nodo che un sito aggiunge non ha testo.
+    if (node.nodeType === Node.ELEMENT_NODE ? !(testoDaTradurre(el.textContent) || haOmbra(el))
+      : (node.nodeType !== Node.TEXT_NODE || !testoDaTradurre(node.nodeValue))) return null;
+    const rimanda = nascoste === NASCOSTE.RIMANDA;
+    const body = el.ownerDocument.body;
+    let cima = null;
+    for (let su = el; su !== body; su = parentOrHost(su)) {
+      if (!su || letturaTraduzione(su) !== 'tutto' || isFiloOwnUi(su)) return null;
+      if (rimanda && su !== el && isVisibilityHidden(su)) cima = su;
     }
-    return out.replace(/\s+/g, ' ').trim();
+    const nascosti = cima ? [cima] : [];
+    const pila = [el];
+    while (pila.length && !cima) {
+      const e = pila.pop();
+      if (e !== el && (letturaTraduzione(e) !== 'tutto' || isFiloOwnUi(e))) continue;
+      if (rimanda && e !== body && isVisibilityHidden(e)) {
+        if (testoDaTradurre(e.textContent)) nascosti.push(e);
+        continue;
+      }
+      if (!(e.dataset && e.dataset.snTranslated) && testoDaTradurre(testoProprio(e))) {
+        if (!rimanda || !isOwnTextHidden(e)) return { testo: true, nascosti };
+        nascosti.push({ el: e, own: true });
+      }
+      if (node.nodeType === Node.TEXT_NODE) break;
+      if (e.shadowRoot) pila.push(...e.shadowRoot.children);
+      pila.push(...e.children);
+    }
+    return nascosti.length ? { testo: false, nascosti } : null;
+  }
+
+  function haOmbra(el) {
+    if (el.shadowRoot) return true;
+    for (const e of el.querySelectorAll('*')) if (e.shadowRoot) return true;
+    return false;
   }
 
   // Un «componente chiuso» (#439) non si traduce, ma accorgersene tiene onesto l'avviso
@@ -788,10 +722,17 @@
 
   // Un riquadro incorporato che l'utente non vede (#503): il metro delle sezioni ripiegate, su di lui e su ogni
   // antenato fino alla pagina, più il punto dove sta dipinto: fuori dall'area a cui si arriva scorrendo è nascosto
-  // comunque ce l'abbia spinto il sito. Più in basso della prima schermata no: ci si arriva scorrendo.
+  // comunque ce l'abbia spinto il sito. Più in basso della prima schermata no: ci si arriva scorrendo. Trasparente sì,
+  // dovunque stia: il conto dell'avviso non può cambiare con lo scorrimento (#503.2, #503.3).
+  // 'trasparente': nascosto solo da una trasparenza fuori dallo schermo, che per il testo vale visibile (#1290.2).
   function isHiddenFromUser(el) {
+    if (!nascostoAllUtente(el, true)) return false;
+    return nascostoAllUtente(el, false) ? true : 'trasparente';
+  }
+
+  function nascostoAllUtente(el, ovunque) {
     try {
-      if (isVisibilityHidden(el)) return true;
+      if (isVisibilityHidden(el, ovunque)) return true;
       if (el.ownerDocument === document) {
         const r = el.getBoundingClientRect();
         if ((r.width > 0 || r.height > 0) && !isReachableByUser(el, r, true)) return true;
@@ -801,14 +742,33 @@
       let cur = parentOrHost(el);
       for (let hops = 0; cur && cur.nodeType === 1 && cur !== stop && hops < REACH_MAX_HOPS; hops++) {
         // `visibility` l'ha già detta il riquadro, che la eredita: un antenato invisibile così non decide per lui.
-        if (isVisibilityHidden(cur) === true) return true;
+        if (isVisibilityHidden(cur, ovunque) === true) return true;
         cur = parentOrHost(cur);
       }
       return false;
     } catch (_) { return false; }
   }
 
-  function isClosedComponent(el) {
+  // Cosa c'è nell'albero chiuso di `el`, per la sonda (preload/ombre-chiuse.js): 'testo', 'incorporati' (riquadri di cui
+  // da lì non si legge niente), 'vuoto', o null se non lo conosce. La sonda annulla la domanda il cui sì è vero; la
+  // domanda esce dai componenti aperti, se no da lì non arriverebbe.
+  function ombraChiusa(el) {
+    const nome = global.SN_OMBRE_CHIUSE;
+    if (!nome) return null;
+    const si = (suffisso) => !el.dispatchEvent(new CustomEvent(nome + suffisso, { cancelable: true, composed: true }));
+    try {
+      if (si('')) return 'vuoto';
+      if (si('t')) return 'testo';
+      if (si('r')) return 'incorporati';
+    } catch (_) {}
+    return null;
+  }
+
+  // `fuoriConto`: un riquadro che chi lo ospita non vede non conta i suoi componenti chiusi, come lui non conta (#1290).
+  // `sezione`: la cima della sezione nascosta che il giro sta traducendo in sottofondo e che contiene `el`, o null.
+  // 'sezione': conta solo se la sezione ha anche testo che il giro traduce e un comando che la apre, e lo decide chi cammina.
+  function isClosedComponent(el, fuoriConto, sezione) {
+    if (fuoriConto) return false;
     const tag = (el.tagName || '').toLowerCase();
     if (tag.indexOf('-') < 0) return false;
     // La prova del cursore si fa sul documento della pagina: dentro un riquadro misurerebbe
@@ -819,11 +779,25 @@
     if ((el.textContent || '').trim()) return false;
     try {
       if (el.matches && !el.matches(':defined')) return false;
+      // Una decorazione non conta mai: la sonda nel mondo della pagina lo sa (#472).
+      const dentro = ombraChiusa(el);
+      if (dentro === 'vuoto') return false;
+      // Testo chiuso in una sezione che il giro traduce: aprendola, il resto sarebbe in italiano e lui no, comunque il
+      // sito l'abbia chiusa (#1290.2). Senza altro testo, o senza niente con cui aprirla, è lo spazio pubblicitario spento
+      // con la sua scritta o il banner già chiuso, che non contano (#503, #1290.5); la fisarmonica del browser si apre da sé.
+      if (dentro === 'testo' && sezione) {
+        const attorno = parentOrHost(sezione);
+        if (!attorno || isInvisibleToUser(attorno) || !isReachableByUser(attorno, attorno.getBoundingClientRect())) return false;
+        return attorno.tagName === 'DETAILS' ? true : 'sezione';
+      }
       const r = el.getBoundingClientRect();
       if (r.width < CLOSED_MIN_W || r.height < CLOSED_MIN_H) return false;
       if (isInvisibleToUser(el)) return false;
       if (!isReachableByUser(el, r)) return false;
-      // Serve la PROVA che lì dentro ci sia qualcosa: 'unknown' vale quanto un
+      // Testo, o un riquadro di cui da fuori non si legge niente: quel che la sonda sa vince sulla prova del punto, che
+      // vede solo lo schermo di adesso, così l'avviso non cambia con lo scorrimento (#1290).
+      if (dentro) return true;
+      // Dove la sonda non sa, serve la PROVA che lì dentro ci sia qualcosa: 'unknown' vale quanto un
       // no. Il prezzo è un componente chiuso che resta fuori dal conto quando
       // sta sotto il bordo dello schermo — l'avviso dirà "Pagina tradotta"
       // invece di "solo in parte". Tacere su un pezzo che forse non esiste
@@ -860,7 +834,8 @@
   const MAX_HIDDEN = 5000;
 
   // Figli della pagina e, se il componente è aperto, quelli del suo albero a parte: in ordine di lettura.
-  function pushKids(el, stack, shadowRoots) {
+  // `nascosti` segna i figli come parte della sezione nascosta `sezione`.
+  function pushKids(el, stack, shadowRoots, nascosti, sezione) {
     const kids = [];
     const shadow = el.shadowRoot;
     if (shadow) {
@@ -868,12 +843,30 @@
       for (const c of shadow.children) kids.push(c);
     }
     for (const c of el.children) kids.push(c);
-    for (let i = kids.length - 1; i >= 0; i--) stack.push(kids[i]);
+    for (let i = kids.length - 1; i >= 0; i--) {
+      if (nascosti) nascosti.set(kids[i], sezione);
+      stack.push(kids[i]);
+    }
   }
 
-  function extractTranslatableBlocks({ maxBlocks = 2000 } = {}) {
+  // Le due scelte per le sezioni nascoste (D61), i valori di constants.js: TRADUCI le prende tutte, segnate `nascosto`
+  // perché partano dopo quel che si vede; RIMANDA le lascia in `hidden`, e il menu offre di tradurle quando si aprono.
+  const NASCOSTE = global.SN_CONST.NASCOSTE_TRADUZIONE;
+
+  function extractTranslatableBlocks({ maxBlocks = 2000, nascoste = NASCOSTE.RIMANDA, fuoriConto = false } = {}) {
     const root = document.body || document.documentElement;
     if (!root) return Object.assign([], { unreachable: 0, truncated: 0, attrs: [], mirrors: [], shadowRoots: [], frameDocs: [], hidden: [] });
+    const tutto = nascoste === NASCOSTE.TRADUCI;
+    // Elemento → la cima della sezione nascosta che lo contiene.
+    const dentroNascosto = new WeakMap();
+    // Le sezioni nascoste con testo da tradurre, e quelle con un componente chiuso che ne ha (isClosedComponent).
+    const sezioniConTesto = new WeakSet();
+    const chiusiInSezione = [];
+    // Il tetto si applica a fine camminata, in ordine di priorità: quel che si vede prima delle sezioni nascoste.
+    const visti = [];
+    const vistiAttr = [];
+    const nascostiTesto = [];
+    const nascostiAttr = [];
     const out = [];
     // Gli alberi dei componenti aperti servono a chi sorveglia il testo che arriva DOPO: una
     // MutationObserver sul documento non vede lì dentro.
@@ -895,8 +888,7 @@
     const sottoInvisibile = new WeakSet();
     let unreachable = 0;
     let truncated = 0;
-    const room = () => out.length + attrs.length < maxBlocks;
-    const takeAttrs = (el, checkHard) => {
+    const takeAttrs = (el, checkHard, nascosto) => {
       // Qui arrivano gli elementi in cui NON si scende: il loro testo non verrà tradotto, e da
       // lì non c'è nessuna etichetta gemella da copiare.
       const targets = attrTargetsOf(el, !checkHard);
@@ -908,8 +900,8 @@
         // Le gemelle non consumano il tetto del giro e non contano come
         // "rimasto fuori": non sono lavoro da spedire, sono una copia.
         if (t.mirror) { if (mirrors.length < maxBlocks) mirrors.push(t); continue; }
-        if (room()) attrs.push(t);
-        else truncated++;
+        if (nascosto) t.nascosto = true;
+        (nascosto ? nascostiAttr : vistiAttr).push(t);
       }
     };
     // Pila esplicita invece del TreeWalker: deve poter saltare da un albero
@@ -917,29 +909,37 @@
     const stack = [root];
     while (stack.length) {
       const el = stack.pop();
+      let sezione = dentroNascosto.get(el) || null;
+      let nascosto = !!sezione;
       // La radice non passa dal filtro: un <body> translate=no o nascosto spegnerebbe tutta la
       // pagina. Il filtro vale da lì in giù.
       const skip = el !== root && skipSubtreeForTranslation(el);
+      // Si traduce tutto: la sezione nascosta si legge come il resto, solo dopo.
+      if (tutto && (skip === 'hidden' || skip === 'visibility')) {
+        if (!sezione) sezione = el;
+        nascosto = true;
+      }
       // Invisibile per `visibility`, che un figlio può riprendersi: si segna come ogni altra ripiegatura, ma la
       // camminata continua là sotto, se no il testo che si vede resta in inglese e il menu non lo offre (#505).
-      if (skip === 'visibility') {
+      else if (skip === 'visibility') {
         const p = el.parentElement;
         if (!(p && sottoInvisibile.has(p)) && hidden.length < MAX_HIDDEN
-            && HAS_LETTER.test(el.textContent || '')) hidden.push(el);
+            && testoDaTradurre(el.textContent)) hidden.push(el);
         sottoInvisibile.add(el);
         pushKids(el, stack, shadowRoots);
         continue;
       }
-      if (skip) {
+      else if (skip) {
         // Sottoalbero senza prosa: il contenuto resta intoccato, ma le sue etichette si leggono
         // sullo schermo e si traducono, salvo una barriera dura.
         if (skip === 'tag') {
-          takeAttrs(el, true);
+          takeAttrs(el, true, nascosto);
           // Riquadro riempito dalla pagina stessa: lì dentro non c'è nessun Filo a cui passare
           // parola, e il testo si legge da qui (#407).
           if (!hardSkipForTranslation(el)) {
             const inner = inlineFrameBody(el);
             if (inner) {
+              if (nascosto) dentroNascosto.set(inner, sezione);
               stack.push(inner);
               // Anche qui il sito può aggiungere testo dopo: chi sorveglia la
               // pagina deve tenere d'occhio pure questo documento.
@@ -950,27 +950,45 @@
         // Ripiegato o chiuso: si segna e si va avanti. Tradurlo adesso vorrebbe dire pagarlo per
         // una sezione che l'utente magari non aprirà mai.
         else if (skip === 'hidden' && hidden.length < MAX_HIDDEN
-                 && HAS_LETTER.test(el.textContent || '')) hidden.push(el);
+                 && testoDaTradurre(el.textContent)) hidden.push(el);
         continue;
       }
-      takeAttrs(el, false);
+      takeAttrs(el, false, nascosto);
       // Già tradotto: si salta l'elemento ma si scende lo stesso nei figli (#408), o i blocchi
       // annidati lasciati da una traduzione interrotta resterebbero irraggiungibili.
       if (!(el.dataset && el.dataset.snTranslated)) {
         // Serve almeno una lettera: numeri, bullet e simboli non si traducono.
-        const txt = ownTextOf(el);
-        if (txt.length >= 2 && HAS_LETTER.test(txt)) {
+        const txt = testoProprio(el);
+        if (testoDaTradurre(txt)) {
           // L'elemento si vede, il suo testo no: la fisarmonica chiusa con la risposta scritta senza riquadro
           // attorno. Si rimanda come ogni altra sezione ripiegata, segnandola perché il menu se ne accorga (#505).
-          if (isOwnTextHidden(el)) {
+          const proprioNascosto = isOwnTextHidden(el);
+          if (proprioNascosto && !tutto) {
             if (hidden.length < MAX_HIDDEN) hidden.push({ el, own: true });
-          } else if (room()) out.push({ el, text: txt });
-          else truncated++;
+          } else if (nascosto || proprioNascosto) {
+            nascostiTesto.push({ el, text: txt, nascosto: true });
+            if (sezione) sezioniConTesto.add(sezione);
+          } else visti.push({ el, text: txt });
         }
-      }
-      if (isClosedComponent(el) && !el.shadowRoot) unreachable++;
-      pushKids(el, stack, shadowRoots);
+      } else if (sezione) sezioniConTesto.add(sezione);
+      const chiuso = isClosedComponent(el, fuoriConto, sezione);
+      if (chiuso === 'sezione') chiusiInSezione.push(sezione);
+      else if (chiuso && !el.shadowRoot) unreachable++;
+      pushKids(el, stack, shadowRoots, nascosto ? dentroNascosto : null, sezione);
     }
+    for (const s of chiusiInSezione) {
+      if (sezioniConTesto.has(s) && global.SN_COMANDO_SEZIONE.siApre(s, (el) => !isInvisibleToUser(el))) unreachable++;
+    }
+    let posto = maxBlocks;
+    const prendi = (da, a) => {
+      for (const x of da) {
+        if (posto > 0) { a.push(x); posto--; } else truncated++;
+      }
+    };
+    prendi(visti, out);
+    prendi(vistiAttr, attrs);
+    prendi(nascostiTesto, out);
+    prendi(nascostiAttr, attrs);
     return Object.assign(out, { unreachable, truncated, attrs, mirrors, shadowRoots, frameDocs, hidden });
   }
 
@@ -998,27 +1016,6 @@
       }
     }
     return Object.assign(out, { attrCount });
-  }
-
-  function pageMeta() {
-    const og = (name) => document.querySelector(`meta[property="og:${name}"]`)?.content || '';
-    const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content || '';
-    return {
-      url: location.href,
-      title: document.title,
-      description: meta('description') || og('description'),
-    };
-  }
-
-  // ~500 caratteri di estratto del contenuto principale, per categorizer.
-  function pageExcerpt(maxChars = 500) {
-    const nodes = extractMainTextNodes();
-    let acc = '';
-    for (const n of nodes) {
-      acc += (acc ? ' ' : '') + n.text;
-      if (acc.length >= maxChars) break;
-    }
-    return acc.slice(0, maxChars);
   }
 
   // Outline per l'agente «Aiuto»: con lo screenshot della viewport ha anche ciò che sta
@@ -1113,44 +1110,21 @@
   }
 
   // Le regole dei campi segreti stanno in src/shared/campiSegreti.js, le stesse che il main porta nei riquadri.
-  const Segreti = global.SN_CAMPI_SEGRETI.crea(window, (t) => !!global.SN_GUARDIANO_STATICO?.cartaValida?.(t), { ricorda: true });
+  const Segreti = global.SN_CAMPI_SEGRETI.crea(window, (t) => !!global.SN_GUARDIANO_STATICO?.cartaValida?.(t),
+    { ricorda: true, etichette: global.SN_CAMPI_SEGRETI.etichette?.() || '' });
   const { campoSegreto, etichettaCollegata, etichettaVicina } = Segreti;
-  const campiSegretiInVista = Segreti.campiInVista;
-
-  // La foto per un modello coi campi segreti coperti dai puntini (#810.7); `ritaglio` se è un pezzo della finestra.
-  // `fattore` > 1 la rimpicciolisce dopo la copertura: il JPEG non sparge le cifre attorno.
-  async function fotoCoperta(dataUrl, campi, { fattore = 1, qualita = 85, ritaglio = null } = {}) {
-    // Decodificata qui e non caricata come <img>: la politica dei contenuti del sito può vietare le immagini data:.
-    const byte = Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(',') + 1)), (c) => c.charCodeAt(0));
-    const img = await createImageBitmap(new Blob([byte]));
-    const canvas = document.createElement('canvas');
-    canvas.width = img.width;
-    canvas.height = img.height;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0);
-    const vista = ritaglio || { x: 0, y: 0, w: window.innerWidth, h: window.innerHeight };
-    const sx = img.width / vista.w;
-    const sy = img.height / vista.h;
-    for (const c of campi) {
-      const x = (c.left - vista.x) * sx, y = (c.top - vista.y) * sy, w = c.width * sx, h = c.height * sy;
-      ctx.fillStyle = c.sfondo;
-      ctx.fillRect(Math.floor(x), Math.floor(y), Math.ceil(w + x - Math.floor(x)), Math.ceil(h + y - Math.floor(y)));
-      ctx.fillStyle = c.testo;
-      ctx.font = `${Math.round(Math.min(c.corpo * sy * 1.4, h * 0.9))}px sans-serif`;
-      ctx.textBaseline = 'middle';
-      ctx.fillText('••••••••', x + 3 * sx, y + h / 2, Math.max(1, w - 6 * sx));
-    }
-    const f = Number.isFinite(fattore) && fattore > 1 ? fattore : 1;
-    let uscita = canvas;
-    if (f > 1) {
-      uscita = document.createElement('canvas');
-      uscita.width = Math.max(1, Math.round(img.width / f));
-      uscita.height = Math.max(1, Math.round(img.height / f));
-      const u = uscita.getContext('2d');
-      u.imageSmoothingQuality = 'high';
-      u.drawImage(canvas, 0, 0, uscita.width, uscita.height);
-    }
-    return uscita.toDataURL('image/jpeg', Math.min(1, Math.max(0.1, qualita / 100)));
+  // Il main chiede a un riquadro cosa coprire nello screenshot del feedback (#2116.3): solo da qui si sa quale campo era
+  // una password prima che il sito la mostrasse, e nei riquadri coi loro script vietati è l'unica misura.
+  const MSG = global.SN_MSG?.MSG;
+  if (MSG && window !== window.top) {
+    try {
+      global.chrome.runtime.onMessage.addListener((msg) => {
+        if (msg?.type !== MSG.RIQUADRO_SEGRETI) return;
+        const { misuraConRipetuti, rettangoliRipetuti } = global.SN_CAMPI_SEGRETI;
+        const { campi, ripetuti } = misuraConRipetuti(window, Segreti, rettangoliRipetuti);
+        global.chrome.runtime.sendMessage({ type: MSG.RIQUADRO_SEGRETI_QUI, id: msg.id, campi, ripetuti }).catch(() => {});
+      });
+    } catch (_) {}
   }
   const CAMPO_CON_VALORE = /^(INPUT|TEXTAREA|SELECT)$/;
 
@@ -1299,20 +1273,22 @@
     getRenderedSelectionText,
     extractMainTextNodes,
     extractTranslatableBlocks,
+    NASCOSTE,
     findTranslatedElements,
     hasRevealedText,
+    testoEntrato,
+    MAX_HIDDEN,
     inlineFrameBody,
     isHiddenFromUser,
     clippedExtent,
     isFiloOwnUi,
-    pageMeta,
-    pageExcerpt,
     extractInteractiveOutline,
     nomeElemento,
     campoSegreto,
     selezioneSegreta,
-    campiSegretiInVista,
-    fotoCoperta,
+    segretezza,
+    // La foto per un modello la copre il main (services/fotoDellaPagina.js), che legge da qui i campi che ricordano.
+    segreti: Segreti,
     viewportInfo,
     expandAncestors,
     canRevealElement,

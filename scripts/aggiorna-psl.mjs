@@ -2,7 +2,7 @@
 // Le regole restano quelle dell'elenco, tradotte in ASCII come arrivano gli host; la licenza si copia accanto.
 // Chi le usa: src/shared/stessoSito.js, nel main e nelle pagine (per questo è uno script e non un .json).
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lib/lanci-nascosti.cjs';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';

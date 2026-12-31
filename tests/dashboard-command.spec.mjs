@@ -11,7 +11,8 @@
 // I body dei test sono identici agli originali (stessi assert): cambia solo da
 // dove arrivano `app`/`shell`/`openTab` (helper locali sull'app condivisa).
 
-import { _electron as electron, expect, test as base } from '@playwright/test';
+import { expect, test as base } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

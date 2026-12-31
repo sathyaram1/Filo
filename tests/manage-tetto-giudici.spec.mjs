@@ -3,10 +3,11 @@
 // config/automation e si ritrova riaprendo, un valore storto che non parte, una spesa ignota che non è uno zero.
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const URL = 'filo://manage/manage.html';
 
-async function preparaServer(app, { automation = {}, contatore = null, contatoreGiu = false } = {}) {
+async function preparaServer(app, { automation = {}, contatore = null, contatoreGiu = false, costi = null } = {}) {
   await app.evaluate(async (electron, cfg) => {
     const { createRequire } = process.getBuiltinModule('module');
     const path = process.getBuiltinModule('path');
@@ -25,6 +26,7 @@ async function preparaServer(app, { automation = {}, contatore = null, contatore
     const risposta = (status, corpo) => ({ ok: status < 300, status, headers: new Map(), async json() { return corpo; }, async text() { return JSON.stringify(corpo); } });
     globalThis.fetch = async (url, init = {}) => {
       const u = new globalThis.URL(String(url));
+      if (cfg.costi && u.pathname.endsWith('/ownerManutentore') && JSON.parse(init.body).data.op === 'costi.modelli') return risposta(200, { result: { ok: true, ...cfg.costi } });
       const percorso = decodeURIComponent(u.pathname.split('/documents/')[1] || '');
       if (!['config/automation', 'identities/spesa-giudici'].includes(percorso)) return risposta(503, {});
       if ((init.method || 'GET') === 'PATCH') {
@@ -44,7 +46,7 @@ async function preparaServer(app, { automation = {}, contatore = null, contatore
       for (const [k, v] of Object.entries(g.docs[percorso])) fields[k] = toFs(v);
       return risposta(200, { fields });
     };
-  }, { automation, contatore, contatoreGiu });
+  }, { automation, contatore, contatoreGiu, costi });
 }
 
 const sulServer = (app) => app.evaluate(() => globalThis.__g1515.docs['config/automation']);
@@ -120,6 +122,23 @@ test('tetto pieno: lo dice senza hover, con l\'ora in cui riparte', async ({ app
   await expect(page.locator('#mgJudgeSpesaNota')).toBeHidden();
 });
 
+// #1515.1: il server non prenota un giudizio che con la sua stima passerebbe il tetto, e la spesa si ferma poco sotto.
+test('fermo poco sotto il tetto: con la stima di un giudizio l\'avviso c\'è già a 1,95 su 2', async ({ app, openTab }) => {
+  await preparaServer(app, { automation: { judgeBudgetUsd: 2 }, contatore: { spesoUsd: 1.95, prenotatoUsd: 0, stimaUsd: 0.3 } });
+  const page = await apri(openTab);
+  await expect(page.locator('#mgJudgeSpesaTesto')).toHaveText('Oggi: 1,95 $ su 2,00 $');
+  await expect(page.locator('#mgJudgeSpesa')).toHaveClass(/is-pieno/);
+  await expect(page.locator('#mgJudgeSpesaNota')).toHaveText(/^Tetto raggiunto\. /);
+  await page.locator('#mgJudgeBudgetBlock').screenshot({ path: 'tests/.shots/1515-1-fermo-sotto-il-tetto.png' });
+
+  // Con posto per un giudizio intero il server giudica ancora, e l'avviso va via.
+  await page.locator('#mgJudgeBudget').fill('2.25');
+  await page.locator('#mgJudgeBudgetSave').click();
+  await expect(page.locator('#mgJudgeBudgetMsg')).toHaveText('Salvato.');
+  await expect(page.locator('#mgJudgeSpesa')).not.toHaveClass(/is-pieno/);
+  await expect(page.locator('#mgJudgeSpesaNota')).toBeHidden();
+});
+
 test('un valore storto non parte e dice perché; uno vuoto chiede un numero', async ({ app, openTab }) => {
   await preparaServer(app, { contatore: { spesoUsd: 0 } });
   const page = await apri(openTab);
@@ -135,12 +154,53 @@ test('un valore storto non parte e dice perché; uno vuoto chiede un numero', as
   expect(await scritture(app)).toEqual([]);
 });
 
+// #3435: il budget della settimana, con accanto lo speso e il previsto; sopra il budget cambia il colore del previsto.
+test('il budget della settimana: speso e previsto accanto, il colore sopra il budget, la spesa per posto e il ritorno a 20', async ({ app, openTab }) => {
+  const riga = (slot, nome, chiave, extra = {}) => ({ slot, nome, settimana: { chiamate: 5, spesa: chiave, chiave }, ...extra });
+  await preparaServer(app, {
+    costi: {
+      righe: [riga('judge1', 'giudice 1', 1.8), riga('judge2', 'giudice 2', 4.6), riga('menuSito', 'menu di filo.red', 3, { suaChiave: true })],
+      conto: { settimana: { spesa: 6.4, minimo: false, giudicati: 100, medio: 0.064, aMonte: 1.2 }, prima: {}, proiezione: 14.93 },
+    },
+  });
+  const page = await apri(openTab);
+  const blocco = page.locator('#mgModelBudgetBlock');
+  const previsto = page.locator('#mgModelBudgetPrevisto');
+  await expect(page.locator('#mgModelBudget')).toHaveValue('20');
+  await expect(page.locator('#mgModelBudgetSpesa')).toHaveText('Speso questa settimana: 6,40 $, previsto a domenica: 14,93 $');
+  await expect(page.locator('#mgModelBudgetSpesa')).toHaveAttribute('title', /circa 312 segnalazioni/);
+  await expect(previsto).not.toHaveClass(/is-sopra/);
+  await blocco.screenshot({ path: 'tests/.shots/3435-budget.png' });
+
+  // Un budget sotto la spesa già fatta si accetta, e si vede subito.
+  await page.locator('#mgModelBudget').fill('5');
+  await page.locator('#mgModelBudget').press('Enter');
+  await expect(page.locator('#mgModelBudgetMsg')).toHaveText('Salvato.');
+  await expect(previsto).toHaveClass(/is-sopra/);
+  expect((await sulServer(app)).modelsWeeklyBudgetUsd).toBe(5);
+  await blocco.screenshot({ path: 'tests/.shots/3435-budget-sopra.png' });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await blocco.screenshot({ path: 'tests/.shots/3435-budget-sopra-scuro.png' });
+
+  await page.locator('#mgModelBudgetBlock .mg-auto-field-label').click({ button: 'right' });
+  const menu = menuDi(page);
+  await expect(menu.principale).toContainText('giudice 2: 4,60 $');
+  await expect(menu.principale).toContainText('giudice 1: 1,80 $');
+  await expect(menu.principale).not.toContainText('menu di filo.red');
+  await menu.principale.screenshot({ path: 'tests/.shots/3435-budget-destro.png' });
+  await menu.scegli('Torna a 20');
+  await expect(page.locator('#mgModelBudget')).toHaveValue('20');
+  await expect(previsto).not.toHaveClass(/is-sopra/);
+  expect((await sulServer(app)).modelsWeeklyBudgetUsd).toBe(20);
+});
+
 test('la spesa che non si è potuta leggere è un trattino, non uno zero', async ({ app, openTab }) => {
   await preparaServer(app, { contatoreGiu: true });
   const page = await apri(openTab);
   await expect(page.locator('#mgJudgeSpesaTesto')).toHaveText('Oggi: — su 2,00 $');
   await expect(page.locator('#mgJudgeSpesaBarra')).toBeHidden();
   await expect(page.locator('#mgJudgeSpesaNota')).toHaveText('La spesa di oggi non si è potuta leggere.');
+  await expect(page.locator('#mgModelBudgetSpesa')).toHaveText('Speso questa settimana: —, previsto a domenica: —');
   // Il tetto si legge e si cambia lo stesso.
   await expect(page.locator('#mgJudgeBudget')).toHaveValue('2');
 });

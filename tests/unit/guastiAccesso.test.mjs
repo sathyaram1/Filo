@@ -99,7 +99,9 @@ test('l\'errore del servizio non raggiungibile non porta lo stato nel testo: un 
   for (const status of [400, 403, 407, 429, 500, 503]) {
     const e = guasti.nonRaggiungibile(status);
     assert.equal(e.code, 'servizio_non_raggiungibile');
-    assert.equal(e.httpStatus, status);
+    assert.equal(e.statoServizio, status);
+    // #1352: lo stato del rinnovo non sta nel campo degli errori delle chiamate, che i formattatori leggono.
+    assert.equal(e.httpStatus, undefined);
     assert.equal(/\d{3}/.test(e.message), false, `HTTP ${status}`);
     assert.equal(permissionDeniedHelp(e.message, { email: 'owner@prova.test' }, { serverAdmin: null }), e.message, `HTTP ${status}`);
   }
@@ -145,7 +147,7 @@ test('accesso Google: il refresh token rifiutato chiude la sessione, e l\'owner 
   accedi('sathyarampontillo@gmail.com');
   assert.equal(google.isAdmin(), true);
   risposte = [() => rifiuto('INVALID_REFRESH_TOKEN')];
-  await assert.rejects(google.getIdToken(), /refresh sessione fallito/);
+  await assert.rejects(google.getIdToken(), (e) => e.code === 'sessione_rifiutata' && /rifai l'accesso/.test(e.message) && !/\d{3}/.test(e.message));
   assert.equal(google.isSignedIn(), false);
   assert.equal(existsSync(file('auth.bin')), false);
   assert.equal(google.accessoOwnerCaduto(), true);
@@ -158,6 +160,51 @@ test('accesso Google: anche TOKEN_EXPIRED, USER_DISABLED e USER_NOT_FOUND chiudo
     await assert.rejects(google.getIdToken());
     assert.equal(google.isSignedIn(), false, m);
   }
+});
+
+// #1970: il server rifiuta il token (401). Coi moduli d'accesso veri: un rinnovo forzato, poi ferme senza bussare.
+const { creaCallable } = require(join(__dirname, '..', '..', 'src', 'main', 'services', 'callableConRinnovo.js'));
+const rinnovatoCon = (id) => () => json(200, { id_token: id, refresh_token: 'rt-1', expires_in: '3600', user_id: 'uid-1' });
+function funzioniCheRifiutano(accettati = []) {
+  const viste = [];
+  const fetchFn = async (url, init) => {
+    viste.push(init.headers.Authorization.replace(/^Bearer /, ''));
+    return accettati.includes(viste.at(-1)) ? json(200, { result: { ok: true } }) : json(401, { error: { message: 'Unauthenticated', status: 'UNAUTHENTICATED' } });
+  };
+  return { viste, callable: creaCallable({ base: 'https://funzioni.prova', fonti: { owner: google, identita: anon }, fetchFn }) };
+}
+
+test('accesso Google: il token che il server rifiuta si rinnova una volta, poi le chiamate si fermano senza bussare', async () => {
+  accedi();
+  risposte = [rinnovatoCon('id-primo'), rinnovatoCon('id-secondo')];
+  const { viste, callable } = funzioniCheRifiutano();
+  await assert.rejects(callable('walletOverview', {}, { asOwner: true }), (e) => e.code === 'sessione_rifiutata');
+  assert.deepEqual(viste, ['id-primo', 'id-secondo']);
+  assert.equal(chiamate.token, 2, 'il token all’avvio e un rinnovo forzato, non scaduto');
+  for (let i = 0; i < 5; i++) await assert.rejects(callable('walletOverview', {}, { asOwner: true }), (e) => e.code === 'sessione_rifiutata');
+  assert.equal(viste.length, 2);
+  assert.equal(chiamate.token, 2);
+  assert.equal(google.isSignedIn(), true, 'la sessione resta: è il server che rifiuta, il nuovo accesso lo decide l’owner');
+});
+
+test('accesso Google: chi chiede il token durante un rinnovo forzato aspetta quello, non ne fa partire un altro', async () => {
+  accedi();
+  risposte = [rinnovatoCon('id-primo'), rinnovatoCon('id-forzato'), rinnovatoCon('id-di-troppo')];
+  assert.equal(await google.getIdToken(), 'id-primo');
+  const [forzato, intanto] = await Promise.all([google.getIdToken({ forza: true }), google.getIdToken()]);
+  assert.deepEqual([forzato, intanto], ['id-forzato', 'id-forzato']);
+  assert.equal(chiamate.token, 2);
+});
+
+test('identità: il token che il server rifiuta si rinnova una volta, e col rinnovato la chiamata riesce', async () => {
+  identitaSuDisco();
+  portafoglioSuDisco();
+  assert.equal(anon.restore(), true);
+  risposte = [rinnovatoCon('anon-vecchio'), rinnovatoCon('anon-rinnovato')];
+  const { viste, callable } = funzioniCheRifiutano(['anon-rinnovato']);
+  assert.deepEqual(await callable('walletState'), { ok: true });
+  assert.deepEqual(viste, ['anon-vecchio', 'anon-rinnovato']);
+  assert.equal(chiamate.signUp, 0, 'nessuna identità nuova');
 });
 
 test('accesso Google: un auth.bin che non si decifra si mette da parte, non si cancella', () => {

@@ -5,7 +5,7 @@
 import { createServer } from 'node:http';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './electronAlTurno.mjs';
 import { test as filoTest, expect, chiudiApp } from '../fixtures/electron.mjs';
 import { cartellaTemporanea, togliCartella } from './percorsi.mjs';
 import { argomentiScala } from './scala.mjs';
@@ -21,20 +21,28 @@ export const HOSTS = [
   'xn--mnchen-3ya.de', 'xn--80aswg.xn--p1ai',
   // Le due schede dello stesso sito dell'Aiuto di una scheda (#826).
   'example.org',
+  // Due nomi dello stesso sito: la lista dei bloccati vale per il nome, le eccezioni per il sito intero (#1813.1).
+  'm.sito.test', 'www.sito.test',
+  // Due siti di una piattaforma che ospita i siti di chiunque: per l'«Apri comunque» sono due (#1811.1).
+  // jimdofree.com perché Chromium non lo porta da sé in https.
+  'uno.jimdofree.com', 'due.jimdofree.com',
 ];
 
 export const test = filoTest.extend({
   rete: async ({}, use) => {
     const pagine = new Map();
+    const colpi = new Map();
     const server = createServer((req, res) => {
       const host = String(req.headers.host || '').split(':')[0];
       const path = req.url.split('?')[0];
-      const r = pagine.get(`${host}${path}`);
+      const k = `${host}${path}`;
+      colpi.set(k, (colpi.get(k) || 0) + 1);
+      const r = pagine.get(k);
       if (!r) { res.writeHead(404); res.end('no'); return; }
       if (r.to) { res.writeHead(302, { Location: r.to }); res.end(); return; }
       setTimeout(() => {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end(r.html);
+        res.end(typeof r.html === 'function' ? r.html(colpi.get(k)) : r.html);
       }, r.ritardoMs || 0);
     });
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -42,7 +50,14 @@ export const test = filoTest.extend({
     await use({
       port,
       // `ritardoMs`: la risposta arriva dopo, per le prove su una navigazione ancora in corso.
-      pagina(host, path, html, { ritardoMs = 0 } = {}) { pagine.set(`${host}${path}`, { html: `<!doctype html><meta charset="utf-8">${html}`, ritardoMs }); return `http://${host}${path}`; },
+      // `html` può essere una funzione del numero della richiesta (1, 2…): una pagina che vale una volta sola.
+      pagina(host, path, html, { ritardoMs = 0 } = {}) {
+        const testa = '<!doctype html><meta charset="utf-8">';
+        pagine.set(`${host}${path}`, { html: typeof html === 'function' ? (n) => testa + html(n) : testa + html, ritardoMs });
+        return `http://${host}${path}`;
+      },
+      // Quante richieste ha ricevuto la pagina.
+      colpi: (host, path) => colpi.get(`${host}${path}`) || 0,
       rimbalzo(host, path, to) { pagine.set(`${host}${path}`, { to }); return `http://${host}${path}`; },
     });
     try { server.closeAllConnections?.(); } catch (_) {}

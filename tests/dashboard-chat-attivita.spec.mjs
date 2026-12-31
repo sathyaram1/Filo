@@ -143,6 +143,10 @@ test('A — mentre ragiona scorre la trama e un clic la apre; a fine lavoro il r
   const row = body.locator('.dash-activity-row', { hasText: 'Timer avviato' });
   await expect(row).toBeVisible();
   await expect(row).toContainText('Pasta');
+  // #1103 — il segno è un disegno di Filo, uguale su ogni sistema: nella riga non resta nessun simbolo del font.
+  await expect(row.locator('.dash-activity-row-icon svg')).toBeVisible();
+  await expect(row.locator('.dash-activity-row-icon')).toHaveAttribute('data-icona', 'timer');
+  await expect(row.locator('.dash-activity-row-icon')).toHaveText('');
   await page.screenshot({ path: 'tests/agent/.out/attivita-aperto.png' });
   await head.click();
   await expect(body).toBeHidden({ timeout: 3_000 });

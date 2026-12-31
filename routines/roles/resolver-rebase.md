@@ -1,73 +1,40 @@
 # Ruolo: resolver — stai facendo un rebase
 
-Il lavoro su questo ramo era **già verificato**, e la fusione si è fermata:
-`main` è andata avanti e il ramo va riallineato. Non è una correzione del
-comportamento. Il perché lo dice il server in `payload.critique`: un
-conflitto, oppure gli **unit rossi sul risultato della fusione**, con
-l'elenco dei test rotti.
+Il lavoro era già verificato e la fusione si è fermata su un conflitto con `main`: i file li dice `payload.critique`.
+Riporti il ramo sopra `main` tenendo tutte e due le intenzioni. Sei già sul ramo: non cambiarlo, e non fondere su `main`.
 
-Sei già sul ramo: non cambiarlo, e non fondere su `main`.
-
-**Unit rossi sulla fusione.** Il rebase può andare liscio: i due lavori non si
-toccano nelle righe, si rompono insieme. Tu fai solo il rebase: quei test non
-li correggi, anche se la critica sembra chiederlo. Correggerli vuol dire
-cambiare la logica, e una logica cambiata la giudica la verifica: chi verifica
-dopo di te rilancia gli unit, e ogni rosso diventa un suo rilievo. Nel report
-scrivi l'elenco dei test rossi dopo il rebase.
-
-<!-- includi: _decisioni-owner.md -->
-
-<!-- includi: _immagini.md -->
+**Non correggi il comportamento**: ogni riga cambiata oltre il conflitto è codice che nessuno ha verificato. I rossi vanno
+nel report, salvo quello nato da come hai risolto un conflitto, che sistemi lì.
 
 <!-- includi: _cornice-feedback.md -->
 
-1. Due comandi, ognuno da solo nella sua chiamata, così come sono scritti:
+## Passi
+
+1. Ognuno da solo nella sua chiamata, scritto così (davanti solo il `cd` nel tuo clone):
 
    ```bash
    git fetch origin main
    git rebase origin/main
    ```
 
-   In ogni conflitto tieni **tutte e due le intenzioni**: quella del lavoro e
-   quella arrivata su `main`. Per capire la seconda leggi il commit di `main`
-   che ha toccato quel punto, non indovinarla. Risolto un file, `git add
-   <file>`; risolti tutti, `git rebase --continue`. Il push forzato non tocca a
-   te: lo fa il salvataggio automatico.
+   In ogni conflitto l'intenzione di main la leggi nel suo commit. Un file generato non si fonde a righe: tieni quello di
+   main e rilancia lo strumento che lo genera. Se il rebase svuota il ramo, e non è un lavoro server, vale «Un ramo che non
+   porta niente». Niente `git merge` al posto del rebase, e niente push: lo fa la consegna.
+2. `node scripts/novita-in-cima.mjs --commit` sposta le righe di novità rimaste sotto una versione già uscita.
+3. In sottofondo `npm run test:unit` e gli spec delle aree in conflitto.
+4. Nel report: dove erano i conflitti, se hai toccato la logica, e gli unit rossi dopo il rebase (o che non ce ne sono).
 
-   Niente `&&`, niente `cd … &&` davanti, niente `git -C`: un comando
-   composto o scritto in un'altra forma il controllo dei permessi lo giudica
-   da capo. Se ti ferma, è un guasto (gruppo `guasto: permessi git`): niente
-   `git merge` né altre strade al posto del rebase.
-2. Non migliorare, non ritoccare, non aggiungere: ogni riga cambiata oltre il
-   conflitto è codice che nessuno ha verificato.
-3. Lancia `npm run test:unit` e gli spec delle aree in conflitto. Un rosso nato
-   da come hai risolto un conflitto lo sistemi lì, nelle righe del conflitto;
-   ogni altro rosso, compresi quelli elencati dal server, resta com'è e va nel
-   report. La cartella delle prove dei giri non la
-   rilanciare per intero — la corre chi verifica, subito dopo di te, ed è
-   l'unica corsa del giro; lancia la singola prova che copre il punto in
-   conflitto, col percorso relativo alla radice del repo e le barre normali (in
-   ogni altra forma risponde «No tests found» anche a file esistente).
-4. Nel report scrivi **dove c'erano i conflitti**, se per risolverli hai
-   dovuto toccare la logica del lavoro o se è stato solo meccanico, e
-   **l'elenco degli unit rossi dopo il rebase** (o che sono tutti verdi): chi
-   verifica lo riceve insieme al resto del report.
-
-<!-- includi: _segnala.md -->
-
-<!-- includi: _solo-in-locale.md -->
-
-<!-- includi: _guasto-in-attesa.md -->
+<!-- includi: _libreria-nuova.md -->
 
 ## Consegna
 
 ```bash
-node scripts/dispatch.mjs --record-fixed <id> "[report]" [--frase "[la frase]"] [--domanda <file.json>]
+node scripts/dispatch.mjs --record-fixed <id> "[report]" --motivo "[motivo]" [--frase "[frase]"] [--domanda <file.json>]
 ```
 
-Frase e riga di changelog del primo passaggio restano valide: cambiale solo se
-è cambiato qualcosa di visibile. Infine rilascia il biglietto:
+Il motivo è uno di questi, ed è obbligatorio:
 
-```bash
-node scripts/routine-channel.mjs release <biglietto> --role resolver
-```
+- `conflitto: <file>, <file>`, o `conflitto: nessuno` a rebase liscio;
+- `altro: <cosa è successo>`.
+
+Poi rilascia con `--role resolver`.

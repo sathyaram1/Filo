@@ -1,6 +1,6 @@
 // Cosa resta da mostrare quando «Spiega» rinuncia (#724).
 // La rinuncia non deve portarsi via la conversione scritta accanto.
-// Regola e prompt che la genera: src/shared/constants.js.
+// Regola: src/shared/constants.js; prompt che la genera: src/shared/prompts.js.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,5 +1,5 @@
-// Unit test per src/shared/decks.js — il modello dati dei mazzi Commander
-// (DECK-BUILDER-SPEC.md §13.1). Invariante centrale sotto test: `versione`
+// Unit test per src/shared/decks.js — il modello dati dei mazzi Commander.
+// Invariante centrale sotto test: `versione`
 // incrementa a OGNI modifica reale del mazzo (è la chiave di invalidazione dei
 // pareri LLM), e NON incrementa per le non-modifiche (rinomina uguale, carta
 // già presente).
@@ -23,7 +23,7 @@ test('decks si registra su globalThis con la sua API', () => {
   }
 });
 
-test('newDeck: mazzo vuoto conforme allo schema §13.1', () => {
+test('newDeck: mazzo vuoto conforme allo schema', () => {
   const d = D.newDeck({ nome: '  Mono Blu  ' });
   assert.ok(d.id);
   assert.equal(d.nome, 'Mono Blu');
@@ -67,7 +67,21 @@ test('removeCard rimuove e incrementa; su carta assente non incrementa', () => {
   assert.equal(d3.versione, d2.versione);
 });
 
-// ── importCards (§11): merge bulk usato dall'import testuale/chat ───────────
+test('restoreCard rimette una carta tolta al suo posto con copie e tag; rientrata da sola, resta quella', () => {
+  let d = D.newDeck();
+  for (const [id, qty] of [['a', 1], ['b', 10], ['c', 1]]) d = D.addCard(d, id, { qty }).deck;
+  d = D.addTagToCard(d, 'b', 'terra');
+  d = d.deck || d;
+  const voce = d.carte[1];
+  const senza = D.removeCard(d, 'b').deck;
+  const { deck, restored } = D.restoreCard(senza, voce, 1);
+  assert.equal(restored, true);
+  assert.deepEqual(deck.carte, d.carte);
+  assert.equal(D.restoreCard(deck, voce, 0).restored, false);
+  assert.equal(D.restoreCard(senza, null, 0).restored, false);
+});
+
+// ── importCards: merge bulk usato dall'import testuale/chat ───────────
 
 test('importCards: carte nuove si aggiungono con tags vuoti', () => {
   const d = D.newDeck();
@@ -255,7 +269,7 @@ test('sortForLibrary: ultima modifica in cima', () => {
   assert.equal(sorted[0].nome, 'recente');
 });
 
-// ─── Task 4: raggruppamento della colonna mazzo (§8.1) ────────────────────────
+// ─── Task 4: raggruppamento della colonna mazzo ────────────────────────
 
 // Carte finte minimali per i test di raggruppamento/legalità.
 const CARDS = {
@@ -438,7 +452,7 @@ test('groupDeck per cmc e per colore', () => {
   assert.deepEqual(byColor.map((g) => g.name), ['Rosso', 'Incolore']);
 });
 
-// ─── Task 4: legalità Commander (§8.4) ────────────────────────────────────────
+// ─── Task 4: legalità Commander ────────────────────────────────────────
 
 test('legalityChecks: singleton viola su duplicati ma NON sulle basic land', () => {
   const deck = deckWith([
@@ -532,6 +546,14 @@ test('parseBudgetInput tollera €, spazi e separatore delle migliaia', () => {
   assert.deepEqual(D.parseBudgetInput(' 40,50 € '), { ok: true, value: 40.5 });
   assert.deepEqual(D.parseBudgetInput('1.234,56'), { ok: true, value: 1234.56 });
   assert.deepEqual(D.parseBudgetInput('1,234.56'), { ok: true, value: 1234.56 });
+  // Il tetto ricopiato com'è scritto nell'intestazione (#1261): «1.500» sono millecinquecento euro, non 1,50.
+  assert.deepEqual(D.parseBudgetInput('1.500'), { ok: true, value: 1500 });
+  assert.deepEqual(D.parseBudgetInput('1.500.000 €'), { ok: true, value: 1500000 });
+  assert.deepEqual(D.parseBudgetInput('40.5'), { ok: true, value: 40.5 });
+  // #1261.1: un primo gruppo che comincia per zero non è migliaia, «0.500» è mezzo euro.
+  assert.deepEqual(D.parseBudgetInput('0.500'), { ok: true, value: 0.5 });
+  assert.deepEqual(D.parseBudgetInput('0.050 €'), { ok: true, value: 0.05 });
+  assert.deepEqual(D.parseBudgetInput("1'500"), { ok: true, value: 1500 });
 });
 
 test('parseBudgetInput: vuoto/null = nessun tetto (rimozione esplicita)', () => {

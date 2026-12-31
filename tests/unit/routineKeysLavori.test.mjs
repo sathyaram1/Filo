@@ -35,7 +35,7 @@ test('routine-keys: rete e lavori si scrivono sul server, si vedono nell’elenc
     const l = await corri(['lavori', 'server', 'server']);
     assert.equal(l.code, 0, l.err);
     assert.deepEqual(chiamate(l), [{ op: 'lavori', slug: 'server', lavori: 'server' }]);
-    assert.match(l.out, /solo lavori server/);
+    assert.match(l.out, /i lavori server fidati e il primo lavoro di ogni feedback fidato/, '#2500');
     const n = await corri(['lavori', 'server', 'normali']);
     assert.deepEqual(chiamate(n), [{ op: 'lavori', slug: 'server', lavori: 'normali' }]);
     const r = await corri(['rete', 'server', 'limitata']);
@@ -46,7 +46,7 @@ test('routine-keys: rete e lavori si scrivono sul server, si vedono nell’elenc
       const x = await corri(args);
       assert.equal(x.code, 1, args.join(' '));
       assert.deepEqual(chiamate(x), [], `${args.join(' ')}: nessuna chiamata`);
-      assert.match(x.err, /Uso: node scripts\/routine-keys\.mjs (lavori <nome> <server\|normali>|rete <nome> <limitata\|aperta>)/);
+      assert.match(x.err, /Uso: node scripts\/routine-keys\.mjs (lavori <nome> <normali\|server>|rete <nome> <limitata\|aperta>)/);
     }
 
     const e = await corri(['elenco']);

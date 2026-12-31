@@ -3,12 +3,12 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chiudiApp } from '../fixtures/electron.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 
 const RADICE = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -34,7 +34,7 @@ test('nessuno spec fa morire un renderer con forcefullyCrashRenderer', () => {
 
 test('chiudiApp ammazza anche i figli rimasti, così le pipe si chiudono', { skip: process.platform === 'win32' && 'su Windows il gruppo di processi non esiste: resta TerminateProcess' }, async () => {
   // Come lancia Playwright: capo di un gruppo, pipe su stdout/stderr. Il figlio eredita le pipe e non esce da solo.
-  const capo = spawn(process.execPath, ['-e', `
+  const capo = figlioDiProva(['-e', `
     const { spawn } = require('node:child_process');
     const figlio = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' });
     console.log('figlio ' + figlio.pid);

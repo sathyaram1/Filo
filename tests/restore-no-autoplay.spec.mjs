@@ -16,7 +16,8 @@
 // Senza il fix la tab ripristinata avrebbe la stessa policy permissiva della
 // tab nuova → l'assert sulla tab ripristinata diventa rosso.
 
-import { test, expect, _electron as electron } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

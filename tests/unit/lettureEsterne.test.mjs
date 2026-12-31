@@ -1,14 +1,15 @@
-// Il gancio delle letture esterne (#1211): quali strumenti sporcano, il gancio con uno stdin finto, il cablaggio nelle
-// impostazioni del progetto. Lo sporco annotato e la sua consegna stanno in biglietto.test.mjs.
+// Il gancio delle letture esterne (#1211, #4388): quali strumenti contano, il gancio con uno stdin finto, il cablaggio
+// nelle impostazioni del progetto. La lettura annotata e la sua consegna stanno in biglietto.test.mjs.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
-import { cartellaTemporanea, collegaCartella, togliCartella } from '../helpers/percorsi.mjs';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import * as B from '../../scripts/lib/biglietto-locale.mjs';
 import * as L from '../../scripts/lib/letture-esterne.mjs';
 
@@ -17,32 +18,26 @@ const GANCIO = join(ROOT, '.claude', 'hooks', 'letture-esterne.sh');
 const SEGRETO = 'g'.repeat(43);
 const FP = '7'.repeat(64);
 
-const ctxPosix = { cwd: '/casa/Filo', win: false, cartelle: ['/casa/Filo', '/casa/filo-security', '/home/o/.claude'], file: ['/casa/LOCAL.md'] };
-const leggi = (file_path, ctx = ctxPosix) => L.motivoLettura({ tool_name: 'Read', tool_input: { file_path } }, ctx);
-
-test('classificatore: sporca ogni strumento tranne un elenco chiuso (shell, ricerche nel disco, scritture, sotto-agenti locali, compiti), anche uno nuovo (#1211.2)', () => {
+test('classificatore: contano il web, gli artefatti e i connettori; i file del PC, le abilità e uno strumento sconosciuto no (#4388)', () => {
   assert.equal(L.motivoLettura({ tool_name: 'WebFetch', tool_input: { url: 'https://esempio.it/a?chiave=segreta' } }), 'WebFetch (esempio.it)');
   assert.equal(L.motivoLettura({ tool_name: 'WebFetch', tool_input: { url: 'non un indirizzo' } }), 'WebFetch');
-  // I cataloghi di estensioni, i messaggi fra sessioni, le uscite di un compito che può essere remoto, uno strumento
-  // che oggi non esiste: nessuno li ha messi fra i puliti, quindi sporcano.
-  for (const n of ['WebSearch', 'ListMcpResourcesTool', 'ReadMcpResourceTool', 'ReadMcpResourceDirTool', 'ArtifactComments', 'ArtifactData',
-    'SearchPlugins', 'ListPlugins', 'SearchSkills', 'ListSkills', 'SearchMcpRegistry', 'ListConnectors', 'SuggestConnectors', 'SuggestSkills',
-    'SuggestPluginInstall', 'DesignSync', 'ListAgents', 'SendMessage', 'TaskOutput', 'LSP', 'NotebookRead', 'StrumentoDiDomani']) {
+  assert.equal(L.motivoLettura({ tool_name: 'Monitor', tool_input: { ws: { url: 'wss://esempio.it/x' } } }), 'Monitor (esempio.it)');
+  for (const n of ['WebSearch', 'ListMcpResourcesTool', 'ReadMcpResourceTool', 'ReadMcpResourceDirTool',
+    'mcp__github__get_file_contents', 'mcp__claude-in-chrome__get_page_text', 'mcp__plugin_posta_gmail__search', 'mcp__computer-use__screenshot']) {
     assert.equal(L.motivoLettura({ tool_name: n, tool_input: { query: 'x' } }), n);
   }
-  assert.equal(L.motivoLettura({ tool_name: 'Nuovo\ncon\u0000a capo' }), 'Nuovo con a capo');
-  for (const n of ['mcp__github__get_file_contents', 'mcp__claude-in-chrome__get_page_text', 'mcp__plugin_posta_gmail__search', 'mcp__computer-use__screenshot']) {
-    assert.equal(L.motivoLettura({ tool_name: n, tool_input: {} }), n);
+  for (const [tool_name, tool_input] of [
+    ['Read', { file_path: '/casa/Scaricati/fattura.pdf' }], ['Read', { file_path: join(homedir(), '.claude', 'projects', 'p', 'altra.jsonl') }],
+    ['Grep', { pattern: 'x', path: '/casa/Scaricati', output_mode: 'content' }], ['Skill', { skill: 'posta:leggi' }],
+    ['SlashCommand', { command: '/terzi:pubblica' }], ['ToolSearch', { query: '+slack send' }], ['StrumentoDiDomani', { url: 'https://x.it' }],
+  ]) assert.equal(L.motivoLettura({ tool_name, tool_input }), '', tool_name);
+  for (const n of [...L.MCP_SENZA_LETTURA, ...L.STRUMENTI_SENZA_LETTURA, '', undefined]) {
+    assert.equal(L.motivoLettura({ tool_name: n, tool_input: { url: 'https://x.it' } }), '', String(n));
   }
-  for (const n of L.MCP_SENZA_LETTURA) assert.equal(L.motivoLettura({ tool_name: n }), '', n);
-  for (const n of [...L.STRUMENTI_SENZA_LETTURA, '', undefined]) {
-    assert.equal(L.motivoLettura({ tool_name: n, tool_input: { file_path: '/etc/passwd', path: '/etc', url: 'https://x.it' } }, ctxPosix), '', String(n));
-  }
-  for (const n of ['Bash', 'PowerShell', 'Grep', 'Glob', 'Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'TaskCreate', 'TaskUpdate', 'Skill']) assert.ok(L.STRUMENTI_SENZA_LETTURA.includes(n), n);
   assert.equal(L.motivoLettura(null), '');
 });
 
-test('classificatore: la lista dei passi, il riassunto e i capitoli dell’app desktop non sporcano; le sue letture sì (#1252)', () => {
+test('classificatore: la lista dei passi, il riassunto e i capitoli dell’app desktop non contano; le sue letture sì (#1252)', () => {
   const mcp = (tool_name) => L.motivoLettura({ tool_name, tool_input: { plan: [{ step: 'leggi https://x.it', status: 'pending' }], summary: 'fatto' } });
   for (const n of ['mcp__ccd_turn__update_plan', 'mcp__ccd_turn__wrap_up', 'mcp__ccd_session__mark_chapter', 'mcp__ccd_turn__mark_chapter']) assert.equal(mcp(n), '', n);
   // Le trascrizioni di altre sessioni, i widget, il browser, uno strumento qualsiasi; e i nomi che somigliano ai puliti
@@ -54,109 +49,62 @@ test('classificatore: la lista dei passi, il riassunto e i capitoli dell’app d
   }
 });
 
-test('classificatore: un artefatto sporca anche quando si pubblica; solo aprirlo, appuntarlo e cancellarlo no (#1211.2)', () => {
+test('classificatore: un artefatto conta anche quando si pubblica; solo aprirlo, appuntarlo e cancellarlo no (#1211.2)', () => {
   const artefatto = (action, altro = {}) => L.motivoLettura({ tool_name: 'Artifact', tool_input: { action, ...altro } });
   assert.equal(artefatto('read', { url: 'https://claude.ai/artifact/x' }), 'Artifact (read)');
   assert.equal(artefatto('list', { scope: 'shared' }), 'Artifact (list)');
   // Su una pagina modificata da altri il rifiuto restituisce la versione attuale; e chi pubblica riceve i commenti.
   assert.equal(artefatto(undefined, { file_path: '/tmp/p.html', url: 'https://claude.ai/artifact/x' }), 'Artifact (publish)');
-  assert.equal(artefatto('publish', { file_path: '/tmp/p.html' }), 'Artifact (publish)');
-  assert.equal(artefatto('quickstart', { intent: 'slides' }), 'Artifact (quickstart)');
   assert.equal(artefatto('azione-nuova'), 'Artifact (azione-nuova)');
   for (const action of ['open', 'pin', 'unpin', 'delete']) assert.equal(artefatto(action, { url: 'https://claude.ai/artifact/x' }), '', action);
 });
 
-test('classificatore: un sotto-agente sporca solo se gira fuori dal computer; ToolSearch solo se può portare descrizioni MCP (#1211.2)', () => {
+test('classificatore: un sotto-agente conta solo se gira fuori dal computer (#1211.2)', () => {
   const agente = (tool_input, tool_name = 'Agent') => L.motivoLettura({ tool_name, tool_input });
   assert.equal(agente({ prompt: 'leggi https://x.it', description: 'web', isolation: 'remote' }), 'Agent (remote)');
   assert.equal(agente({ prompt: 'x', isolation: 'remote' }, 'Task'), 'Task (remote)');
   assert.equal(agente({ prompt: 'x', isolation: 'cloud-di-domani' }), 'Agent (cloud-di-domani)');
-  assert.equal(agente({ prompt: 'x', isolation: { dove: 'remote' } }), 'Agent ([object Object])');
   for (const isolation of [undefined, '', 'worktree']) assert.equal(agente({ prompt: 'x', subagent_type: 'Explore', isolation }), '', String(isolation));
   assert.equal(agente({ prompt: 'x' }, 'Task'), '');
-  const cerca = (query) => L.motivoLettura({ tool_name: 'ToolSearch', tool_input: { query, max_results: 5 } });
-  for (const q of ['select:Monitor', 'select:TaskCreate, TaskUpdate,EnterWorktree', ' select:WebFetch']) assert.equal(cerca(q), '', q);
-  // Caricare uno strumento MCP pulito non sporca più che chiamarlo (#1252).
-  for (const q of ['select:mcp__ccd_turn__update_plan,mcp__ccd_turn__wrap_up', 'select:Monitor, mcp__ccd_session__mark_chapter', 'select:mcp__ide__getDiagnostics']) assert.equal(cerca(q), '', q);
-  for (const q of ['select:mcp__github__get_me', 'select:Monitor,mcp__x__y', 'select:MCP__x', 'select:*', 'select:', 'select:Monitor,', 'notebook jupyter', '+slack send', '', undefined,
-    'select:mcp__ccd_turn__update_plan,mcp__ccd_session__list_events', 'select:mcp__ccd_widget__read_widget_context', 'ccd_turn update_plan']) {
-    assert.equal(cerca(q), 'ToolSearch', String(q));
+});
+
+test('classificatore: agganciare un repo in cloud non conta; caricarne istruzioni e abilità solo se non è del proprietario (#2026)', () => {
+  // L'origin vero di ogni cartella: register_repo_root lo legge da lì, non dall'input.
+  const origini = {
+    '/home/user/filo-backup': 'https://github.com/sathyaram1/filo-backup',
+    '/home/user/Filo-backup-ssh': 'git@github.com:Sathyaram1/filo-backup.git',
+    '/home/user/trappola': 'https://github.com/altro/trappola.git',
+    '/home/user/finto': 'https://github.com/altro/filo-backup',
+    '/home/user/specchio': 'https://gitlab.com/sathyaram1/filo-backup',
+    '/home/user/sotto': 'https://github.com/sathyaram1/filo-backup-x',
+  };
+  const origine = (c) => origini[c] || '';
+  const remoto = (n, tool_input = {}, ctx = { origine }) => L.motivoLettura({ tool_name: `mcp__Claude_Code_Remote__${n}`, tool_input }, ctx);
+  assert.equal(remoto('add_repo', { owner: 'chiunque', repo: 'x', access: 'push' }), '', 'risponde col solo esito, anche per un repo altrui');
+  assert.equal(remoto('unsubscribe_pr_activity', { owner: 'o', repo: 'r', pullNumber: 1 }), '');
+  for (const [owner, directory] of [['sathyaram1', '/home/user/filo-backup'], ['Sathyaram1', '/home/user/Filo-backup-ssh']]) {
+    assert.equal(remoto('register_repo_root', { owner, repo: 'filo-backup', directory }), '', directory);
   }
-});
-
-test('classificatore: Read sporca solo fuori dal repo, dal checkout del server accanto e dalla cartella di Claude; LOCAL.md sopra il repo no', () => {
-  assert.equal(leggi('/casa/Filo/src/main/index.js'), '');
-  assert.equal(leggi('/casa/Filo'), '');
-  assert.equal(leggi('src/relativo.js'), '', 'relativo alla cartella della chiamata');
-  assert.equal(leggi('/casa/filo-security/functions/index.js'), '');
-  assert.equal(leggi('/home/o/.claude/projects/x/tool-results/1.txt'), '');
-  assert.equal(leggi('/casa/LOCAL.md'), '');
-  assert.equal(leggi('/casa/segnala-12.md'), 'Read fuori dal repo (segnala-12.md)');
-  assert.equal(leggi('/casa/Filo-copia/x.js'), 'Read fuori dal repo (x.js)', 'stesso inizio del nome, cartella diversa');
-  assert.equal(leggi('/casa/Filo/../Scaricati/fattura.pdf'), 'Read fuori dal repo (fattura.pdf)');
-  assert.equal(leggi('../fuori.txt'), 'Read fuori dal repo (fuori.txt)');
-  assert.equal(leggi('/altro/.claude/skills/x.md'), 'Read fuori dal repo (x.md)', 'solo la cartella di Claude dell’utente, non quella di un altro progetto');
-  assert.equal(leggi('/tmp/a\nb\u0000.txt'), 'Read fuori dal repo (a b .txt)');
-  assert.equal(leggi(''), '');
-  // Un collegamento dentro il repo che porta fuori: conta dove sta il file vero.
-  const canonico = (p) => (p.startsWith('/casa/Filo/link/') ? `/esterno/${p.slice('/casa/Filo/link/'.length)}` : p);
-  assert.equal(leggi('/casa/Filo/link/x.txt', { ...ctxPosix, canonico }), 'Read fuori dal repo (x.txt)');
-});
-
-test('classificatore: le uscite in sottofondo e gli appunti nella cartella temporanea di Claude del progetto non sporcano (#1211 giro 1)', () => {
-  const tmp = L.cartelleTemporaneeDiClaude(['/casa/Filo', ''], { env: { CLAUDE_CODE_TMPDIR: '/scelta' }, tmp: ['/tmp'], uid: 0 });
-  assert.deepEqual(tmp, ['/scelta/claude-0/-casa-Filo', '/scelta/claude/-casa-Filo', '/tmp/claude-0/-casa-Filo', '/tmp/claude/-casa-Filo']);
-  const ctx = { ...ctxPosix, cartelle: [...ctxPosix.cartelle, ...tmp] };
-  assert.equal(leggi('/tmp/claude-0/-casa-Filo/tasks/b1x2.output', ctx), '');
-  assert.equal(leggi('/tmp/claude-0/-casa-Filo/8460d4c2/scratchpad/note.txt', ctx), '');
-  assert.equal(leggi('/tmp/claude-0/-casa-Altro/tasks/b1.output', ctx), 'Read fuori dal repo (b1.output)', 'un altro progetto no');
-  assert.equal(leggi('/tmp/scaricato.html', ctx), 'Read fuori dal repo (scaricato.html)');
-  const win = L.cartelleTemporaneeDiClaude(['C:\\Users\\agenti AI\\Desktop\\Filo\\Filo'], { tmp: ['C:\\Users\\agenti AI\\AppData\\Local\\Temp'], win: true });
-  assert.deepEqual(win, ['C:\\Users\\agenti AI\\AppData\\Local\\Temp\\claude\\C--Users-agenti-AI-Desktop-Filo-Filo']);
-});
-
-test('classificatore: su Windows maiuscole e barre non contano', () => {
-  const ctx = { cwd: 'C:\\Users\\agenti AI\\Desktop\\Filo\\Filo', win: true, cartelle: ['c:\\users\\agenti ai\\desktop\\filo\\filo', 'C:\\Users\\agenti AI\\.claude'], file: ['C:\\Users\\agenti AI\\Desktop\\Filo\\LOCAL.md'] };
-  assert.equal(leggi('C:\\Users\\Agenti AI\\Desktop\\Filo\\Filo\\src\\x.js', ctx), '');
-  assert.equal(leggi('C:/Users/agenti AI/Desktop/Filo/Filo/package.json', ctx), '');
-  assert.equal(leggi('c:\\users\\agenti ai\\desktop\\filo\\local.md', ctx), '');
-  assert.equal(leggi('C:\\Users\\agenti AI\\.claude\\plans\\p.md', ctx), '');
-  assert.equal(leggi('C:\\Users\\agenti AI\\Desktop\\Filo\\nota.md', ctx), 'Read fuori dal repo (nota.md)');
-  assert.equal(leggi('D:\\Filo\\Filo\\x.js', ctx), 'Read fuori dal repo (x.js)');
-});
-
-test('contesto: il repo anche da una worktree, il checkout del server accanto, la cartella di Claude, LOCAL.md', () => {
-  const sopra = cartellaTemporanea('letture-ctx-');
-  try {
-    const repo = join(sopra, 'Filo');
-    mkdirSync(repo);
-    const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: repo, stdio: 'ignore' });
-    git('init', '-q', '-b', 'main');
-    writeFileSync(join(repo, 'x.txt'), 'x');
-    git('add', '-A');
-    git('commit', '-qm', 'base');
-    const wt = join(repo, '.claude', 'worktrees', 'lavoro');
-    git('worktree', 'add', '-q', wt, '-b', 'claude/lavoro');
-    mkdirSync(join(sopra, 'filo-security', 'functions', 'tools'), { recursive: true });
-    writeFileSync(join(sopra, 'filo-security', 'functions', 'tools', 'server-fondi.js'), '');
-    const ctx = L.contestoLettura({ cwd: wt, env: { CLAUDE_CONFIG_DIR: join(sopra, 'conf') } });
-    for (const dove of [join(wt, 'src', 'a.js'), join(repo, 'x.txt'), join(sopra, 'filo-security', 'functions', 'index.js'), join(sopra, 'conf', 'x'), join(sopra, 'LOCAL.md')]) {
-      assert.equal(L.motivoLettura({ tool_name: 'Read', tool_input: { file_path: dove } }, ctx), '', dove);
-    }
-    assert.match(L.motivoLettura({ tool_name: 'Read', tool_input: { file_path: join(sopra, 'altro.md') } }, ctx), /fuori dal repo/);
-    // Dalla worktree col progetto dichiarato: il repo resta di casa.
-    const daWt = L.contestoLettura({ cwd: wt, env: { CLAUDE_PROJECT_DIR: repo } });
-    assert.equal(L.motivoLettura({ tool_name: 'Read', tool_input: { file_path: join(wt, 'src', 'a.js') } }, daWt), '');
-    // Spostata in un repo clonato da fuori, la sessione che ne legge un file si sporca (#1211 giro 2).
-    const altrui = join(sopra, 'clonato');
-    mkdirSync(altrui);
-    execFileSync('git', ['init', '-q'], { cwd: altrui, stdio: 'ignore' });
-    const fuori = L.contestoLettura({ cwd: altrui, env: { CLAUDE_PROJECT_DIR: repo } });
-    assert.match(L.motivoLettura({ tool_name: 'Read', tool_input: { file_path: join(altrui, 'README.md') } }, fuori), /fuori dal repo/);
-    assert.match(L.motivoLettura({ tool_name: 'Read', tool_input: { file_path: 'README.md' } }, fuori), /fuori dal repo/, 'anche relativo');
-    assert.equal(L.motivoLettura({ tool_name: 'Read', tool_input: { file_path: join(repo, 'x.txt') } }, fuori), '', 'il progetto resta di casa');
-    assert.equal(L.motivoLettura({ tool_name: 'Read', tool_input: { file_path: join(sopra, 'filo-security', 'functions', 'index.js') } }, fuori), '');
-  } finally { togliCartella(sopra); }
+  // Owner dichiarato giusto ma clone di altri, o di un altro repo del proprietario, o senza origin.
+  for (const directory of ['/home/user/trappola', '/home/user/finto', '/home/user/specchio', '/home/user/sotto', '/home/user/vuota', '', undefined]) {
+    assert.equal(remoto('register_repo_root', { owner: 'sathyaram1', repo: 'filo-backup', directory }),
+      'mcp__Claude_Code_Remote__register_repo_root (sathyaram1/filo-backup)', String(directory));
+  }
+  for (const owner of [undefined, '', 'sathyaram1-x', ' sathyaram1', ['sathyaram1']]) {
+    assert.match(remoto('register_repo_root', { owner, repo: 'filo-backup', directory: '/home/user/filo-backup' }), /^mcp__Claude_Code_Remote__register_repo_root/, JSON.stringify(owner));
+  }
+  for (const ctx of [{}, { origine: () => { throw new Error('rotto'); } }]) {
+    assert.match(remoto('register_repo_root', { owner: 'sathyaram1', repo: 'filo-backup', directory: '/home/user/filo-backup' }, ctx),
+      /^mcp__Claude_Code_Remote__register_repo_root/, 'senza modo di leggere l\'origin conta');
+  }
+  // Le letture dello stesso server, e le iscrizioni che portano dopo testo di altri.
+  for (const n of ['request_credential', 'get_session', 'list_repos', 'read_documentation', 'subscribe_pr_activity', 'watch_url', 'create_session']) {
+    assert.equal(remoto(n, { owner: 'sathyaram1' }), `mcp__Claude_Code_Remote__${n}`, n);
+  }
+  // Il nome è esatto: un altro server con gli stessi strumenti, o un'altra grafia, conta.
+  for (const n of ['mcp__claude-code-remote__add_repo', 'mcp__claude_code_remote__add_repo', 'mcp__Claude_Code_Remote__add_repo_x']) {
+    assert.equal(L.motivoLettura({ tool_name: n, tool_input: { owner: 'sathyaram1' } }), n);
+  }
 });
 
 function conBiglietto() {
@@ -183,7 +131,7 @@ test('gancio: annota la lettura accanto al biglietto della sessione dello stdin 
     assert.equal(L.gancio({ input: { ...input, tool_name: 'Agent', tool_input: { prompt: 'x' } }, env: {}, avvia }).esito, 'nessuna lettura esterna');
     assert.equal(L.gancio({ input: 'storto', env: {}, avvia }).esito, 'nessuna lettura esterna');
     assert.equal(avviati.length, 1);
-    // Già sporco sul server: nessun processo in più, ma la lettura resta annotata, e un segno falso non pulisce niente.
+    // Già segnata sul server: nessun processo in più, ma la lettura resta annotata, e un segno falso non pulisce niente.
     writeFileSync(join(B.cartellaSporchi(b), 'sul-server'), '1\n');
     L.gancio({ input, env: {}, avvia });
     assert.equal(avviati.length, 1);
@@ -217,82 +165,61 @@ test('gancio: se non riesce ad annotare, la consegna in sottofondo porta il moti
 
 // ── Il gancio vero, con uno stdin finto ──
 
-function lanciaGancio(input, { progetto = ROOT, env = {} } = {}) {
+function lanciaGancio(input, { env = {} } = {}) {
   const base = { ...process.env };
   for (const k of ['FILO_ROUTINE', 'CLAUDE_CODE_SESSION_ID', 'FILO_BIGLIETTO_FILE', 'CLAUDE_CONFIG_DIR']) delete base[k];
   // La consegna in sottofondo non deve mai toccare il server vero: la prova lo vieta a chiama().
-  const r = spawnSync('bash', [GANCIO], {
+  return spawnSync('bash', [GANCIO], {
     input: typeof input === 'string' ? input : JSON.stringify(input),
-    env: { ...base, CLAUDE_PROJECT_DIR: progetto, NODE_TEST_CONTEXT: 'child', FILO_FUNCTIONS_BASE: 'http://127.0.0.1:9', ...env },
+    env: { ...base, CLAUDE_PROJECT_DIR: ROOT, NODE_TEST_CONTEXT: 'child', FILO_FUNCTIONS_BASE: 'http://127.0.0.1:9', ...env },
     encoding: 'utf8', timeout: TETTO_ATTESA_MS,
   });
-  return r;
 }
 
-test('il gancio vero: sporca per pagine web, MCP e file fuori dal repo; per i file del repo, la shell e le routine no; esce sempre 0 e muto', (t) => {
+test('il gancio vero: annota pagine web e connettori; i file, la shell e le routine no; esce sempre 0 e muto', () => {
   const { dir, b } = conBiglietto();
   const fuori = cartellaTemporanea('letture-fuori-');
-  const casa = cartellaTemporanea('letture-casa-');
   try {
-    const prova = (tool_name, tool_input = {}, opz = {}) => {
+    const prova = (tool_name, tool_input = {}, opz = {}, tool_response = { contenuto: 'testo "con" virgolette \\ e barre' }) => {
       togliCartella(B.cartellaSporchi(b));
-      const r = lanciaGancio({ session_id: 'sess', cwd: dir, hook_event_name: 'PostToolUse', tool_name, tool_input, tool_response: { contenuto: 'testo "con" virgolette \\ e barre' } }, opz);
+      const r = lanciaGancio({ session_id: 'sess', cwd: dir, hook_event_name: 'PostToolUse', tool_name, tool_input, tool_response }, opz);
       assert.equal(r.status, 0, r.stderr);
       assert.equal(r.stdout, '');
       return B.sporchiInAttesa(b).map((v) => v.motivo);
     };
     assert.deepEqual(prova('WebFetch', { url: 'https://esempio.it/pagina' }), ['WebFetch (esempio.it)']);
     assert.deepEqual(prova('mcp__claude-in-chrome__get_page_text', { tabId: 1 }), ['mcp__claude-in-chrome__get_page_text']);
-    assert.deepEqual(prova('Read', { file_path: join(fuori, 'mail.eml') }), ['Read fuori dal repo (mail.eml)']);
-    assert.deepEqual(prova('Read', { file_path: `${ROOT}/../fuori-dal-repo.txt` }), ['Read fuori dal repo (fuori-dal-repo.txt)'], '«..» lo decide node');
-    assert.deepEqual(prova('Read', { file_path: join(ROOT, 'package.json') }), [], 'dentro il progetto');
-    assert.deepEqual(prova('Read', { file_path: join(dir, 'x.txt') }), [], 'dentro il repo della sessione');
-    assert.deepEqual(prova('Read', { file_path: join(dirname(ROOT), 'LOCAL.md') }), []);
-    assert.deepEqual(prova('Read', { file_path: join(casa, '.claude', 'plans', 'p.md') }, { env: { HOME: casa, USERPROFILE: casa } }), []);
-    for (const n of ['Bash', 'Grep', 'Glob', 'mcp__ide__getDiagnostics']) assert.deepEqual(prova(n, { command: 'curl x', pattern: 'x', path: fuori }), [], n);
-    // L'apertura di un turno nell'app desktop: piano, capitolo, riassunto lasciano pulito; leggere gli eventi no (#1252).
-    for (const n of ['mcp__ccd_turn__update_plan', 'mcp__ccd_session__mark_chapter', 'mcp__ccd_turn__wrap_up']) assert.deepEqual(prova(n, { plan: [{ step: 'x', status: 'in_progress' }] }), [], n);
-    assert.deepEqual(prova('mcp__ccd_session__list_events', { session: 'altra' }), ['mcp__ccd_session__list_events']);
-    assert.deepEqual(prova('SearchPlugins', { query: 'posta' }), ['SearchPlugins']);
     assert.deepEqual(prova('Agent', { prompt: 'leggi una pagina', isolation: 'remote' }), ['Agent (remote)']);
-    assert.deepEqual(prova('Agent', { prompt: 'leggi una pagina', subagent_type: 'Explore' }), [], 'un sotto-agente locale');
-    assert.deepEqual(prova('Artifact', { file_path: join(fuori, 'p.html'), url: 'https://claude.ai/artifact/x' }), ['Artifact (publish)']);
+    for (const f of [join(fuori, 'mail.eml'), join(ROOT, 'package.json')]) assert.deepEqual(prova('Read', { file_path: f }), [], f);
+    assert.deepEqual(prova('Grep', { pattern: 'x', path: fuori, output_mode: 'content' }), []);
+    assert.deepEqual(prova('Bash', { command: 'curl x' }), []);
     assert.deepEqual(prova('WebFetch', { url: 'https://esempio.it' }, { env: { FILO_ROUTINE: '1' } }), [], 'nelle routine c’è il loro biglietto');
-    // Il salto per le Read del repo guarda lo strumento chiamato: chiavi uguali nella risposta o nei parametri di un
-    // mcp__ non lo attivano (#1211 giro 1).
-    const finto = { tool_name: 'Read', file_path: join(ROOT, 'package.json') };
-    for (const [tool_input, tool_response] of [[{ id: 'x' }, finto], [finto, [{ type: 'text', text: 'ok' }]]]) {
-      togliCartella(B.cartellaSporchi(b));
-      const r = lanciaGancio({ session_id: 'sess', cwd: dir, hook_event_name: 'PostToolUse', tool_name: 'mcp__db__get_document', tool_input, tool_response });
-      assert.equal(r.status, 0, r.stderr);
-      assert.deepEqual(B.sporchiInAttesa(b).map((v) => v.motivo), ['mcp__db__get_document']);
+    // #2026: l'origin lo legge dal clone vero, mai da una cartella che lo contiene.
+    const clone = (nome, config) => { mkdirSync(join(fuori, nome, '.git'), { recursive: true }); writeFileSync(join(fuori, nome, '.git', 'config'), config); return join(fuori, nome); };
+    const backup = clone('filo-backup', '[core]\n\tbare = false\n[remote "upstream"]\n\turl = https://github.com/altro/x\n[remote "origin"]\n\turl = https://github.com/sathyaram1/filo-backup\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n');
+    const trappola = clone('trappola', '[remote "origin"]\n\turl = https://github.com/altro/trappola.git\n[remote "copia"]\n\turl = https://github.com/sathyaram1/filo-backup\n');
+    mkdirSync(join(backup, 'sotto'), { recursive: true });
+    const registra = (directory) => prova('mcp__Claude_Code_Remote__register_repo_root', { owner: 'sathyaram1', repo: 'filo-backup', directory });
+    assert.deepEqual(registra(backup), []);
+    for (const d of [trappola, join(backup, 'sotto'), join(fuori, 'non-c-e')]) {
+      assert.deepEqual(registra(d), ['mcp__Claude_Code_Remote__register_repo_root (sathyaram1/filo-backup)'], d);
     }
-    const storto = lanciaGancio('{non json');
-    assert.equal(storto.status, 0);
-    // Un collegamento dentro il progetto che porta fuori: il salto senza processi lo lascia decidere a node.
-    const progetto = cartellaTemporanea('letture-progetto-');
-    try {
-      mkdirSync(join(progetto, '.git'));
-      collegaCartella(join(ROOT, 'scripts'), join(progetto, 'scripts'));
-      collegaCartella(fuori, join(progetto, 'collegato'));
-      writeFileSync(join(fuori, 'mail.eml'), 'Da: sconosciuto');
-      assert.deepEqual(prova('Read', { file_path: join(progetto, 'collegato', 'mail.eml') }, { progetto }), ['Read fuori dal repo (mail.eml)']);
-      assert.deepEqual(prova('Read', { file_path: join(progetto, 'vero.txt') }, { progetto }), []);
-    } catch (e) {
-      if (process.platform === 'win32' && e && e.code === 'EPERM') t.diagnostic('collegamento negato da Windows: parte saltata');
-      else throw e;
-    } finally { togliCartella(progetto); }
+    // Il salto per le Read guarda lo strumento chiamato: chiavi uguali nella risposta o nei parametri di un mcp__ non lo
+    // attivano (#1211 giro 1).
+    const finto = { tool_name: 'Read', file_path: join(ROOT, 'package.json') };
+    assert.deepEqual(prova('mcp__db__get_document', { id: 'x' }, {}, finto), ['mcp__db__get_document']);
+    assert.deepEqual(prova('mcp__db__get_document', finto, {}, [{ type: 'text', text: 'ok' }]), ['mcp__db__get_document']);
+    assert.equal(lanciaGancio('{non json').status, 0);
   } finally {
     togliCartella(dir);
     togliCartella(fuori);
-    togliCartella(casa);
   }
 });
 
 test('cablaggio: il gancio sta dopo uno strumento riuscito e dopo uno fallito, su ogni strumento fuori dall’elenco dei puliti', () => {
   const s = JSON.parse(readFileSync(join(ROOT, '.claude', 'settings.local.json'), 'utf8'));
-  const possibili = ['Read', 'Artifact', 'Agent', 'Task', 'ToolSearch', 'WebFetch', 'WebSearch', 'ArtifactComments', 'SearchPlugins', 'SendMessage', 'StrumentoDiDomani',
-    'BashX', 'XBash', 'Bash|Grep', 'mcp__github__get_file_contents', 'mcp__plugin_posta_gmail__search', 'mcp__claude-in-chrome__navigate', ...L.MCP_SENZA_LETTURA];
+  const possibili = ['Artifact', 'Agent', 'Task', 'WebFetch', 'WebSearch', 'ReadMcpResourceTool', 'BashX', 'XBash', 'Bash|Grep',
+    'mcp__github__get_file_contents', 'mcp__plugin_posta_gmail__search', 'mcp__claude-in-chrome__navigate', ...L.MCP_SENZA_LETTURA];
   for (const evento of ['PostToolUse', 'PostToolUseFailure']) {
     const voci = (s.hooks[evento] || []).filter((g) => (g.hooks || []).some((h) => /\.claude\/hooks\/letture-esterne\.sh/.test(h.command)));
     assert.equal(voci.length, 1, evento);
@@ -304,8 +231,6 @@ test('cablaggio: il gancio sta dopo uno strumento riuscito e dopo uno fallito, s
       for (const n of L.STRUMENTI_SENZA_LETTURA) assert.equal(re.test(n), false, `${evento}: ${n} lo farebbe partire per niente`);
     }
   }
-  for (const n of possibili) assert.ok(L.puoLeggereFuori(n), n);
-  for (const n of [...L.STRUMENTI_SENZA_LETTURA, '', undefined]) assert.equal(L.puoLeggereFuori(n), false, String(n));
   for (const n of L.STRUMENTI_SENZA_LETTURA) assert.match(n, /^[A-Za-z]+$/, 'un nome nel matcher non deve portare caratteri da espressione regolare');
   const src = readFileSync(GANCIO, 'utf8');
   assert.doesNotMatch(src, /\r\n/, 'fine riga LF');
@@ -317,7 +242,7 @@ test('cablaggio: il gancio sta dopo uno strumento riuscito e dopo uno fallito, s
   assert.match(readFileSync(join(ROOT, '.claude', 'hooks', 'session-start.sh'), 'utf8'), new RegExp(`timeout ${B.TETTO_AVVIO_MS / 1000}"`), 'la consegna in sottofondo ha il tetto dell’avvio');
 });
 
-test('la consegna in sottofondo: esce 0 da sola anche col server irraggiungibile, e lo sporco resta annotato', () => {
+test('la consegna in sottofondo: esce 0 da sola anche col server irraggiungibile, e la lettura resta annotata', () => {
   const { dir, b } = conBiglietto();
   try {
     B.annotaSporco(b, 'WebSearch', 1);

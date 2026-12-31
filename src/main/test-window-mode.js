@@ -98,6 +98,33 @@ function silenziaApertureDiSistema(shell, {
   return true;
 }
 
+// Niente notifiche di sistema durante i test (#453): la disegna il sistema operativo, non la finestra fuori schermo, e
+// arriverebbe davvero nell'angolo di chi lavora, col suono. `show()` di ogni Notification di Electron, chiunque la crei,
+// scrive in `notificheDiProva` e su stderr («[test] notifica soppressa: <titolo>»). Sentinella: notificheDiSistema.test.
+const notificheDiProva = [];
+
+/** Sostituisce show/close/isSupported della Notification di Electron. No-op fuori dalla modalità test. */
+function silenziaNotificheDiSistema(Notification, {
+  inTest = inModalitaTest(),
+  registro = notificheDiProva,
+  avvisa = (riga) => { try { process.stderr.write(riga + '\n'); } catch (_) {} },
+} = {}) {
+  if (!inTest || !Notification || !Notification.prototype) return false;
+  const proto = Notification.prototype;
+  const emetti = (n, ev) => { try { if (typeof n.emit === 'function') n.emit(ev); } catch (_) {} };
+  proto.show = function show() {
+    const voce = { titolo: this.title, testo: this.body, chiusa: false, clic: () => emetti(this, 'click'), n: this };
+    registro.push(voce);
+    avvisa(`[test] notifica soppressa: ${voce.titolo}`);
+  };
+  proto.close = function close() {
+    for (const r of registro) if (r.n === this && !r.chiusa) { r.chiusa = true; emetti(this, 'close'); }
+  };
+  // Il registro c'è sempre, anche dove il sistema non mostra notifiche (il contenitore senza desktop).
+  Notification.isSupported = () => true;
+  return true;
+}
+
 // Nelle macchine dei test non c'è una scheda grafica, e da Electron 44 Chromium non ripiega più da solo sul disegno
 // in software: WebGL mancherebbe, e le prove della protezione dal fingerprinting non avrebbero niente da provare.
 function webglAncheSenzaScheda(app, { inTest = inModalitaTest() } = {}) {
@@ -107,5 +134,5 @@ function webglAncheSenzaScheda(app, { inTest = inModalitaTest() } = {}) {
 
 module.exports = {
   HIDDEN, coordinataFuoriSchermo, posizioneFuoriSchermo, hideForTests, disegnaAncheFuoriSchermo,
-  inModalitaTest, silenziaApertureDiSistema, webglAncheSenzaScheda,
+  inModalitaTest, silenziaApertureDiSistema, silenziaNotificheDiSistema, notificheDiProva, webglAncheSenzaScheda,
 };

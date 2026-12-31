@@ -167,6 +167,39 @@
     return { inizio: a, fine: b, testo };
   }
 
+  // #968.1 — un file o una cartella lasciati sulla barra vanno nella riga come percorso solo a terminale acceso e con
+  // il cursore dentro un comando (`/…`): altrove sono un allegato, come sempre.
+  function rilascioNellaRiga({ terminale, riga, cursore } = {}) {
+    const s = String(riga == null ? '' : riga);
+    const fino = Number.isInteger(cursore) ? Math.max(0, Math.min(cursore, s.length)) : s.length;
+    return terminale === true && s.slice(0, fino).trimStart().startsWith('/');
+  }
+
+  // I percorsi rilasciati, ognuno fra virgolette e separati da spazio, da mettere fra `inizio` e `fine` della riga:
+  // { inizio, fine, testo }, o null se lì non vanno (allora restano allegati) o se questa shell non sa scriverne uno.
+  function percorsiTrascinati({ percorsi, riga, inizio, fine, shell, terminale = true } = {}) {
+    const s = String(riga == null ? '' : riga);
+    if (!ROMPONO[shell] || !Array.isArray(percorsi) || !percorsi.length) return null;
+    if (!Number.isInteger(inizio) || !Number.isInteger(fine) || inizio < 0 || fine < inizio || fine > s.length) return null;
+    if (!rilascioNellaRiga({ terminale, riga: s, cursore: inizio })) return null;
+    const prima = s.slice(0, inizio);
+    const interno = prima.trimStart().slice(1);
+    const { pezzi, aperto } = scomponi(interno, shell);
+    // Dentro virgolette aperte un percorso con le sue virgolette romperebbe la riga.
+    if (aperto) return null;
+    const attaccato = !!interno && !/\s$/.test(interno);
+    const { comando, chiamata } = attaccato ? { comando: false, chiamata: false } : posizione(pezzi[pezzi.length - 1], shell);
+    const scritti = [];
+    for (const [i, p] of percorsi.entries()) {
+      const q = quota(p, shell, { comando: i === 0 && comando && !chiamata });
+      if (!q) return null;
+      scritti.push(q);
+    }
+    const dopo = s.slice(fine);
+    const testo = `${attaccato ? ' ' : ''}${scritti.join(' ')}${dopo && !/^\s/.test(dopo) ? ' ' : ''}`;
+    return { inizio, fine, testo };
+  }
+
   // Un comando fallito: ogni tratto di parole nude che insieme fanno un percorso esistente torna fra virgolette.
   // { comando, pezzi: [{ testo, aggiunto }] } (aggiunto = il tratto riscritto), o null se non c'è niente da proporre.
   async function propostaVirgolette(comando, shell, esiste) {
@@ -235,5 +268,6 @@
 
   global.SN_VIRGOLETTE = {
     serveQuotare, quota, scomponi, virgoletteIncollando, propostaVirgolette, primoComando, forseDaQuotare,
+    rilascioNellaRiga, percorsiTrascinati,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

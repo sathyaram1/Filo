@@ -7,10 +7,11 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { EventEmitter } from 'node:events';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-for (const f of ['constants', 'tasti', 'modelUsage', 'wallet', 'capabilities', 'actionLevels', 'autonomia', 'onboarding', 'cambi', 'contatoriGiornalieri']) {
+for (const f of ['constants', 'tasti', 'modelUsage', 'wallet', 'capabilities', 'actionLevels', 'autonomia', 'onboarding', 'cambi', 'actionTools', 'contatoriGiornalieri']) {
   require(join(ROOT, 'src', 'shared', `${f}.js`));
 }
 require(join(ROOT, 'src', 'main', 'services', 'modelGate.js'));
@@ -32,11 +33,13 @@ function daFs(v) {
   throw new Error(`tipo inatteso ${JSON.stringify(v)}`);
 }
 
-function banco({ accesi = true, incognito = false, finestra = true, risposta = 200, disco = new Map() } = {}) {
+function banco({ accesi = true, incognito = false, finestra = true, risposta = 200, disco = new Map(), identita = 'token-anonimo' } = {}) {
   const inviati = [];
-  // Le chiamate ai modelli di un'ora (#1464) partono nella loro collezione: si contano a parte.
+  // Le chiamate ai modelli (#1464) e le attività (#1467) di un'ora partono nella loro collezione: si contano a parte.
   const chiamate = [];
-  const b = { t: T0, accesi, incognito, finestra, risposta, disco, inviati, chiamate, n: 0 };
+  const attivita = [];
+  // `identita`: l'idToken dell'installazione, un errore se non si ottiene (offline, persa); `identitaChieste` le volte.
+  const b = { t: T0, accesi, incognito, finestra, risposta, disco, inviati, chiamate, attivita, n: 0, identita, identitaChieste: 0 };
   b.s = Servizio.crea({
     contatori: C,
     storage: {
@@ -53,10 +56,15 @@ function banco({ accesi = true, incognito = false, finestra = true, risposta = 2
     esclusi: async () => ['abcdef0123456789'],
     casuale: () => `${'9'.repeat(18)}${String(++b.n).padStart(2, '0')}`,
     rest: () => ({ FIRESTORE_BASE: BASE, API_KEY: 'K' }),
+    idToken: async () => {
+      b.identitaChieste += 1;
+      if (b.identita instanceof Error) throw b.identita;
+      return b.identita;
+    },
     fetch: async (url, opt) => {
       if (b.risposta === 'rete') throw new TypeError('fetch failed');
       const doc = Object.fromEntries(Object.entries(JSON.parse(opt.body).fields).map(([k, v]) => [k, daFs(v)]));
-      (url.includes(`/${C.COLLEZIONE_CHIAMATE}?`) ? chiamate : inviati).push({ url, opt, doc });
+      (url.includes(`/${C.COLLEZIONE_CHIAMATE}?`) ? chiamate : url.includes(`/${C.COLLEZIONE_ATTIVITA}?`) ? attivita : inviati).push({ url, opt, doc });
       const st = typeof b.risposta === 'function' ? b.risposta(doc) : b.risposta;
       return { ok: st >= 200 && st < 300, status: st, json: async () => ({}) };
     },
@@ -91,7 +99,7 @@ test('un documento per ora, con la forma giusta e niente altro; un giorno senza 
   assert.equal(b.inviati.length, 1);
   const [{ url, opt, doc }] = b.inviati;
   assert.equal(opt.method, 'POST');
-  assert.ok(!opt.headers.Authorization, 'si spedisce senza login, come i feedback');
+  assert.equal(opt.headers.Authorization, 'Bearer token-anonimo', 'si spedisce con l’identità anonima dell’installazione (#1547)');
   assert.equal(url, `${BASE}/${C.COLLEZIONE}?documentId=99999999999999999901_2026-10-15_09&key=K`);
   assert.deepEqual(doc, {
     v: C.VERSIONE, pseudonimo: '99999999999999999901', giorno: '2026-10-15', mese: '2026-10', ora: '09', app: '0.2.243', os: 'mac', primo: 'mese',
@@ -235,6 +243,70 @@ test('le chiamate che il server non accetta ancora (#1464) si riprovano il giorn
   assert.equal(b.inviati[1].doc.primo, '', 'il segno del primo documento è già dell’ora arrivata');
 });
 
+// ── Le attività (#1467) ─────────────────────────────────────────────────
+test('le attività di un’ora partono accanto all’ora, con lo stesso id; un’ora senza attività non ha il terzo documento', async () => {
+  const b = banco({ finestra: false });
+  assert.equal(b.s.attivita('aiuto', { esito: 'fatto', passiDaSolo: 3, passiCliccati: 1, nonTrovati: 0, documenti: 0 }), true);
+  assert.equal(b.s.attivita('ricercaWeb', { da: 'chat', fornitore: 'duckduckgo', ripiego: true, risultati: 5 }), true);
+  assert.equal(b.s.attivita('pulizia', { trigger: 'idle', candidate: 8, archiviate: 2, duplicati: 1, giudizioMancato: false }), true);
+  assert.equal(b.s.memoriaCorretta('quaderno', 'togli', { modulo: 'PROFILO', lezione: false, nata: new Date(b.t - 3 * GIORNO).toISOString() }), true);
+  assert.equal(b.s.memoriaCorretta('chat', 'svuota', null), true);
+  assert.equal(b.s.memoriaCorretta('chat', 'togli', null), false, 'una riga che non si sa cos’era non si conta');
+  assert.equal(b.s.attivita('aiuto', { esito: 'cerca il volo per Roma' }), false, 'un esito fuori elenco non entra');
+  await attendi();
+  b.t += ORA;
+  assert.equal(await b.s.controlla(), 'inviati');
+  assert.equal(b.inviati.length, 1);
+  assert.equal(b.chiamate.length, 0, 'senza chiamate ai modelli non parte il loro documento');
+  assert.equal(b.attivita.length, 1);
+  assert.equal(b.attivita[0].url, `${BASE}/${C.COLLEZIONE_ATTIVITA}?documentId=99999999999999999901_2026-10-15_09&key=K`);
+  assert.deepEqual(b.attivita[0].doc, {
+    v: 1, pseudonimo: '99999999999999999901', giorno: '2026-10-15', mese: '2026-10', ora: '09', app: '0.2.243', os: 'mac',
+    aiuto: { 'fatto|p2_5|p1|n0|n0': '1' }, ricercaWeb: { 'chat|duckduckgo|si|r3_5': '1' }, dettatura: {}, lettura: {}, lezioni: {},
+    compattazioni: {}, compiti: {}, memoria: { 'quaderno|togli|profilo|settimana': '1', 'chat|svuota|tutte|nd': '1' },
+    pulizia: { 'idle|s6_20|s2_5|s1|no': '1' }, riaperte: {}, home: {}, suggerimenti: {},
+  });
+  assert.equal(C.validaAttivita(b.attivita[0].doc).ok, true);
+  // Un'ora con un solo uso e nessuna attività: niente terzo documento.
+  await usa(b, A.EXPLAIN);
+  b.t += ORA;
+  assert.equal(await b.s.controlla(), 'inviati');
+  assert.equal(b.inviati.length, 2);
+  assert.equal(b.attivita.length, 1);
+});
+
+test('le attività in incognito e a contatori spenti non si contano', async () => {
+  const b = banco({ incognito: true, finestra: false });
+  assert.equal(b.s.attivita('home', { esito: 'generata' }), false);
+  b.incognito = false;
+  assert.equal(b.s.attivita('riaperte', { chiusaDa: 'pulizia', etaMs: 1000 }, { incognito: true }), false, 'una finestra in incognito lo dice da sé');
+  b.accesi = false;
+  b.s.attivita('home', { esito: 'generata' });
+  await attendi();
+  b.accesi = true;
+  b.t += ORA;
+  await b.s.controlla();
+  assert.equal(b.inviati.length + b.attivita.length, 0);
+});
+
+test('le attività che il server non accetta ancora (#1467) si riprovano il giorno dopo, e l’ora già arrivata non si riscrive', async () => {
+  const b = banco({ finestra: false });
+  b.risposta = (doc) => ('aiuto' in doc ? 403 : 200);
+  b.s.attivita('home', { esito: 'senza_ai_chiave' });
+  await attendi();
+  b.t += ORA;
+  assert.equal(await b.s.controlla(), 'fallito');
+  assert.equal(b.inviati.length, 1, 'l’ora è partita');
+  assert.equal(b.attivita.length, 1, 'le sue attività sono state rifiutate');
+  assert.equal(Object.keys((await b.s.letto()).ore).length, 1, 'l’ora resta per le sue attività');
+  b.risposta = (doc) => ('primo' in doc ? 409 : 200);
+  b.t += 24 * ORA;
+  assert.equal(await b.s.controlla(), 'inviati');
+  assert.equal(b.attivita.length, 2);
+  assert.deepEqual(b.attivita[1].doc.home, { senza_ai_chiave: '1' });
+  assert.deepEqual(Object.keys((await b.s.letto()).ore), []);
+});
+
 test('in incognito non si conta niente e non parte nessun documento', async () => {
   const b = banco({ incognito: true, finestra: false });
   await usa(b, A.FILO_CHAT, { attesa: 900 });
@@ -332,6 +404,67 @@ test('un invio fallito riprova l’ora dopo, e al ritorno partono tutte le ore r
   assert.equal(await b.s.controlla(), 'inviati');
   assert.deepEqual(b.inviati.map((x) => x.doc.ora), ['09', '10', '11']);
   assert.equal(C.leggiMisura(b.inviati[0].doc.uso['translate-page']).n, 1);
+});
+
+test('ogni documento parte con l’identità anonima; senza, non parte niente, l’ora resta e parte quando torna (#1547)', async () => {
+  const offline = Object.assign(new Error('nessuna connessione a internet'), { code: 'offline' });
+  const b = banco({ identita: offline });
+  await usa(b, A.FILO_CHAT, { attesa: 900 });
+  b.s.gesto('trascinamento', { da: 'carta_home', a: 'chat_home', esito: 'posato' });
+  b.s.navigazione(C.NAV.navFallita(-105, true));
+  b.s.attivita('pulizia', { trigger: 'idle', candidate: 8, archiviate: 2, duplicati: 1, giudizioMancato: false });
+  await attendi();
+  assert.equal(await b.s.controlla(), 'niente');
+  assert.equal(b.identitaChieste, 0, 'senza niente da spedire l’identità non si chiede');
+
+  b.t += ORA;
+  assert.equal(await b.s.controlla(), 'fallito');
+  assert.deepEqual([b.inviati.length, b.chiamate.length, b.attivita.length], [0, 0, 0], 'senza identità non si bussa nemmeno');
+  assert.equal(await b.s.controlla(), 'rimandato', 'nella stessa ora non si riprova');
+  assert.deepEqual(Object.keys((await b.s.letto()).ore), ['2026-10-15T09'], 'l’ora resta in attesa');
+  b.identita = '';
+  b.t += ORA;
+  assert.equal(await b.s.controlla(), 'fallito', 'un token vuoto vale come nessuna identità');
+  assert.deepEqual([b.inviati.length, b.chiamate.length, b.attivita.length], [0, 0, 0]);
+
+  b.identita = 'token-anonimo';
+  b.t += ORA;
+  assert.equal(await b.s.controlla(), 'inviati');
+  const partiti = [...b.inviati, ...b.chiamate, ...b.attivita];
+  const collezioni = partiti.map((x) => new URL(x.url).pathname.split('/').slice(-1)[0]).sort();
+  assert.deepEqual(collezioni, [C.COLLEZIONE_CHIAMATE, C.COLLEZIONE, C.COLLEZIONE_GESTI, C.COLLEZIONE_NAVIGAZIONE, C.COLLEZIONE_ATTIVITA].sort());
+  for (const { opt } of partiti) assert.equal(opt.headers.Authorization, 'Bearer token-anonimo');
+  assert.equal(b.inviati.find((x) => x.url.includes(`/${C.COLLEZIONE}?`)).doc.ora, '09');
+  assert.ok(partiti.every(({ doc }) => !JSON.stringify(doc).includes('token-anonimo')), 'il documento non porta l’identità');
+  assert.deepEqual((await b.s.letto()).ore, {});
+
+  const spenti = banco({ accesi: false });
+  await usa(spenti, A.HELP);
+  spenti.t += ORA;
+  assert.equal(await spenti.s.controlla(), 'spenti');
+  assert.equal(spenti.identitaChieste, 0, 'a contatori spenti i contatori non chiedono né creano l’identità');
+});
+
+// Senza un'identità finta il servizio chiede quella vera a Google: a ogni corsa un account anonimo nel progetto, e senza
+// rete il banco diventa rosso.
+test('ogni banco che spedisce i contatori porta la sua identità finta, mai quella vera del server (#1547)', () => {
+  const cartella = join(ROOT, 'tests', 'unit');
+  const banchi = readdirSync(cartella).filter((f) => f.endsWith('.mjs'))
+    .map((f) => [f, readFileSync(join(cartella, f), 'utf8')])
+    .filter(([, t]) => /require\(join\([^)]*'services', 'contatori\.js'\)\)|require\([^)]*services\/contatori\.js'\)/.test(t));
+  assert.ok(banchi.length >= 5, `banchi trovati: ${banchi.map(([f]) => f).join(', ')}`);
+  for (const [f, t] of banchi) assert.match(t, /idToken: /, `${f}: il servizio dei contatori senza un’identità finta`);
+});
+
+// L'identità anonima la crea chiunque con la chiave web: la Privacy non promette che riconosca Filo, e lo scopo dello
+// pseudonimo resta attaccato allo pseudonimo, non alle frasi sull'identità.
+test('la Privacy dice dell’identità dei contatori solo quello che è vero, senza staccare lo pseudonimo dal suo scopo (#1547)', () => {
+  for (const f of ['transparency/privacy-completa.md', 'site/transparency/privacy-completa.html']) {
+    const t = readFileSync(join(ROOT, f), 'utf8');
+    assert.doesNotMatch(t, /accetta solo contatori che arrivano da una copia di Filo/, f);
+    assert.match(t, /una anonima se la può creare chiunque/, `${f}: l’identità non prova che i contatori vengano da Filo`);
+    assert.match(t, /e cambia ogni mese\. Serve a distinguere il problema di una persona sola/, `${f}: lo scopo dello pseudonimo subito dopo lo pseudonimo`);
+  }
 });
 
 test('un’ora che il server rifiuta non ferma le altre: si riprova il giorno dopo, e parte quando le regole la accettano', async () => {
@@ -635,10 +768,11 @@ test('a Filo si chiede a parole: «contatori» e i suoi sinonimi accendono e spe
   for (const chiave of ['contatori', 'contatori anonimi', 'telemetria', 'statistiche d\'uso']) {
     const r = P.buildPreferencePartial(chiave, 'no');
     assert.deepEqual(r && r.partial, { contatori: { attivi: false } }, chiave);
-    assert.equal(r.costo, 2);
+    assert.equal(r.costo, 1, 'spegnerli manda fuori meno: stringe (#1312)');
     assert.ok(r.risk);
   }
   assert.deepEqual(P.buildPreferencePartial('contatori', 'sì').partial, { contatori: { attivi: true } });
+  assert.equal(P.buildPreferencePartial('contatori', 'sì').costo, 2, 'riaccenderli chiede un OK');
   assert.deepEqual(globalThis.SN_CONST.DEFAULT_SETTINGS.contatori, { attivi: true }, 'accesi di serie (D52)');
 });
 
@@ -673,4 +807,168 @@ test('a contatori spenti l’intervista aperta non si ricorda e non si conta', a
   await b.s.controlla();
   assert.equal((await b.s.letto()).intervista, null);
   assert.equal(b.inviati.length, 0);
+});
+
+// ── La chat e l'agente (#1463) ──────────────────────────────────────────────
+// La chat dell'ora parte nel suo documento, dopo quello dell'ora.
+const ultimaOra = async (b) => { b.t += ORA; await b.s.controlla(); return b.inviati.filter((x) => x.doc.v === C.VERSIONE_CHAT).pop().doc; };
+
+test('un turno di chat si conta alla fine, col suo esito: giri, azioni per giro, strumenti e strade di riserva', async () => {
+  const b = banco();
+  const t = b.s.turnoChat(A.FILO_CHAT);
+  t.giro(); t.azioni(2); t.strumento('CERCA_WEB', 'eseguito'); t.strumento('naviga', 'rifiutato');
+  t.recupero('contesto_stretto'); t.recupero('contesto_stretto'); t.recupero('una strada inventata');
+  t.giro(); t.azioni(1); t.strumento('LEGGI_PAGINA', 'eseguito');
+  t.giro();
+  await attendi();
+  assert.equal(b.disco.has(Servizio.CHIAVE) && Object.keys(b.disco.get(Servizio.CHIAVE).ore).length, false, 'prima della fine non c’è niente');
+  t.fine('risposta');
+  t.fine('errore');
+  await attendi();
+  // Un turno senza esito (il congedo dell'intervista) e uno da una funzione che non gira con gli strumenti non contano.
+  b.s.turnoChat(A.FILO_CHAT).fine('');
+  b.s.turnoChat(A.EXPLAIN).fine('risposta');
+  const errore = b.s.turnoChat(A.FILO_CHAT);
+  errore.fine('errore');
+  await attendi();
+  const doc = await ultimaOra(b);
+  assert.deepEqual(doc.chatTurni, { 'filo-chat': 'risposta|g3|1;errore|g1|1' });
+  assert.deepEqual(doc.azioniPerGiro, { 'filo-chat': '1,1,0,0' });
+  assert.deepEqual(doc.strumenti, { 'filo-chat': 'NAVIGA|rifiutato|1;CERCA_WEB|eseguito|1;LEGGI_PAGINA|eseguito|1' });
+  assert.deepEqual(doc.chatRecuperi, { contesto_stretto: '1' }, 'una strada si conta una volta per turno');
+  assert.equal(C.valida(doc).ok, true, C.valida(doc).motivo);
+});
+
+test('un turno, una reazione o una copia in incognito non si contano', async () => {
+  const b = banco({ incognito: true, finestra: false });
+  const t = b.s.turnoChat(A.FILO_CHAT);
+  t.giro(); t.strumento('NAVIGA', 'eseguito');
+  b.incognito = false;
+  t.fine('risposta');
+  b.incognito = true;
+  assert.equal(b.s.reazione('riprova'), true);
+  assert.equal(b.s.copia('risposta'), true);
+  assert.equal(await b.s.chatChiusa('c1', { via: 'uscita', messaggi: 2, durataMs: 1000 }), false);
+  await attendi();
+  b.incognito = false;
+  b.t += GIORNO;
+  await b.s.controlla();
+  assert.equal(b.inviati.length, 0, JSON.stringify(b.inviati.map((x) => x.doc)));
+  assert.equal(b.s.reazione('fermato a metà'), false);
+  assert.equal(b.s.copia('la bolla di mario'), false);
+});
+
+test('reazioni e copie entrano nell’ora in cui succedono', async () => {
+  const b = banco();
+  for (const v of ['ferma_durante_azioni', 'riprendi', 'riprova', 'riprova']) b.s.reazione(v);
+  for (const r of ['risposta', 'utente']) b.s.copia(r);
+  await attendi();
+  const doc = await ultimaOra(b);
+  assert.deepEqual(doc.chatReazioni, { ferma_durante_azioni: '1', riprendi: '1', riprova: '2' });
+  assert.deepEqual(doc.chatCopie, { risposta: '1', utente: '1' });
+});
+
+test('una chat chiusa aspetta il suo tipo sul disco: si conta quando arriva, anche dopo un riavvio, e dopo due giorni senza', async () => {
+  const b = banco();
+  assert.equal(await b.s.chatChiusa('c-oggi', { via: 'chat_nuova', messaggi: 3, durataMs: 4 * 60 * 1000 }), true);
+  assert.equal(await b.s.chatChiusa('c-uscita', { via: 'uscita', messaggi: 1, durataMs: 0 }), true);
+  assert.equal(await b.s.chatChiusa('c-vuota', { via: 'uscita', messaggi: 0, durataMs: 0 }), false, 'senza messaggi della persona non è una chat');
+  assert.equal(await b.s.chatChiusa('c-strana', { via: 'chiusa da mario', messaggi: 2 }), false);
+  assert.ok(b.disco.get(Servizio.CHIAVE).chiuse['c-uscita'], 'la chiusa aspetta sul disco, subito');
+  assert.equal(await b.s.chatClassificata('c-oggi', 'conversazione'), true);
+  assert.equal(await b.s.chatClassificata('c-oggi', 'comando'), false, 'una chat si conta una volta');
+  assert.equal(await b.s.chatClassificata('mai-chiusa', 'comando'), false);
+  await attendi();
+
+  // Filo si chiude prima della classificazione: al riavvio la chat aspetta ancora, e si conta quando la classifica il giro dopo.
+  const dopo = banco({ disco: b.disco });
+  dopo.t = b.t;
+  assert.equal(await dopo.s.chatClassificata('c-uscita', 'comando'), true);
+  await attendi();
+  const doc = await ultimaOra(dopo);
+  assert.deepEqual(doc.chatChiuse, { chat_nuova: 'm3_5|min5|conversazione|1', uscita: 'm1|min1|comando|1' });
+  assert.equal(C.valida(doc).ok, true, C.valida(doc).motivo);
+  assert.equal(JSON.stringify(doc).includes('c-uscita'), false, 'l’id della chat resta sul disco di chi usa Filo');
+
+  // Una che il classificatore non raggiunge mai esce senza tipo dopo due giorni.
+  await dopo.s.chatChiusa('c-ferma', { via: 'appesa_all_avvio', messaggi: 2, durataMs: 0 });
+  dopo.t += 2 * GIORNO + ORA;
+  await dopo.s.controlla();
+  const tardi = await ultimaOra(dopo);
+  assert.deepEqual(tardi.chatChiuse, { appesa_all_avvio: 'm2|min1|nessuno|1' });
+  assert.deepEqual(dopo.disco.get(Servizio.CHIAVE).chiuse, {});
+});
+
+test('spenti, le chat chiuse in attesa si buttano e non se ne aggiungono', async () => {
+  const b = banco();
+  await b.s.chatChiusa('c1', { via: 'uscita', messaggi: 2, durataMs: 0 });
+  b.accesi = false;
+  assert.equal(await b.s.chatChiusa('c2', { via: 'uscita', messaggi: 2, durataMs: 0 }), false);
+  assert.deepEqual(b.disco.get(Servizio.CHIAVE).chiuse || {}, {});
+  b.accesi = true;
+  assert.equal(await b.s.chatClassificata('c1', 'comando'), false);
+});
+
+test('la chat dell’ora parte nel suo documento dopo l’ora; rifiutata, riparte il giorno dopo e l’ora già arrivata risponde 409', async () => {
+  const b = banco();
+  const fuori = (doc) => (doc.v === C.VERSIONE_CHAT ? 403 : 200);
+  b.risposta = fuori;
+  await usa(b, A.HELP, { attesa: 100 });
+  b.s.reazione('riprova');
+  await attendi();
+  b.t += ORA;
+  assert.equal(await b.s.controlla(), 'fallito');
+  assert.deepEqual(b.inviati.map((x) => x.doc.v), [C.VERSIONE, C.VERSIONE_CHAT]);
+  const [ora, chat] = b.inviati;
+  assert.equal(chat.url, `${BASE}/${C.COLLEZIONE}?documentId=${C.idDocumento(ora.doc)}_chat&key=K`);
+  assert.deepEqual(Object.keys(chat.doc), [...C.CAMPI_CHAT]);
+  assert.deepEqual([chat.doc.pseudonimo, chat.doc.giorno, chat.doc.ora], [ora.doc.pseudonimo, ora.doc.giorno, ora.doc.ora]);
+  assert.deepEqual(chat.doc.chatReazioni, { riprova: '1' });
+  assert.equal(Object.keys(b.disco.get(Servizio.CHIAVE).ore).length, 1, 'l’ora aspetta la sua chat');
+  assert.equal(ora.doc.primo, 'mese');
+
+  // Il giorno dopo le regole la conoscono: l'ora già arrivata risponde 409, la chat parte, e niente resta.
+  const gia = new Set([C.idDocumento(ora.doc)]);
+  b.risposta = (doc) => (gia.has(C.idDocumento(doc)) ? 409 : 200);
+  b.t += GIORNO;
+  await b.s.controlla();
+  const dopo = b.inviati.slice(2).filter((x) => x.doc.giorno === '2026-10-15');
+  assert.deepEqual(dopo.map((x) => x.doc.v), [C.VERSIONE, C.VERSIONE_CHAT]);
+  assert.deepEqual(Object.keys(b.disco.get(Servizio.CHIAVE).ore).filter((k) => k.startsWith('2026-10-15')), []);
+
+  // Un'ora senza niente della chat manda solo il suo documento.
+  await usa(b, A.HELP, { attesa: 100 });
+  const n = b.inviati.length;
+  b.t += ORA;
+  await b.s.controlla();
+  assert.deepEqual(b.inviati.slice(n).map((x) => x.doc.v), [C.VERSIONE]);
+});
+
+// Chiudere una scheda, una finestra o Filo non dà alla pagina nessun evento (#1467): quello che aveva aperto lo conta il
+// main, una volta, com'era all'ultimo aggiornamento; quello che la pagina ha già contato da sé non si riconta.
+test('le attività aperte in una pagina che se ne va si contano una volta, col loro ultimo stato', async () => {
+  const b = banco();
+  const aiuto = (esito, passi) => ({ esito, passiDaSolo: passi, passiCliccati: 0, nonTrovati: 0, documenti: 0 });
+  assert.equal(b.s.apertaInCorso('7|aiuto|a1', 'aiuto', aiuto('chiusa_prima', 0)), true);
+  b.s.apertaInCorso('7|aiuto|a1', 'aiuto', aiuto('fatto', 2));
+  b.s.apertaInCorso('7|lettura|l1', 'lettura', { voce: 'modello', motivo: 'nessuno', fino: 'q50' });
+  b.s.apertaInCorso('8|aiuto|a2', 'aiuto', aiuto('fatto', 1));
+  // La lettura l'ha chiusa la pagina: conta lei, e il main la dimentica.
+  b.s.finitaInCorso('7|lettura|l1');
+  b.s.chiudiInCorso('7|');
+  await attendi();
+  let ora = Object.values((await b.s.letto()).ore)[0];
+  assert.deepEqual(ora.aiuto, { 'fatto|p2_5|p0|n0|n0': 1 });
+  assert.deepEqual(ora.lettura, {});
+  b.s.chiudiInCorso('7|');
+  // Filo che si chiude conta le altre e salva sul disco prima di uscire.
+  const congedo = b.s.congeda();
+  assert.ok(congedo, 'c’era qualcosa da contare');
+  await congedo;
+  ora = Object.values(b.disco.get(Servizio.CHIAVE).ore)[0];
+  assert.deepEqual(ora.aiuto, { 'fatto|p2_5|p0|n0|n0': 1, 'fatto|p1|p0|n0|n0': 1 });
+  assert.equal(b.s.congeda(), null, 'niente più da contare né da salvare');
+  // In incognito non si tiene niente.
+  b.incognito = true;
+  assert.equal(b.s.apertaInCorso('9|aiuto|a3', 'aiuto', aiuto('fatto', 1)), false);
 });

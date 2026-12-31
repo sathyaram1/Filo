@@ -35,6 +35,7 @@ const mazzi = new Set();
 globalThis.SN_DECK_STORE = {
   get: async (id) => (mazzi.has(id) ? { id, carte: [] } : null),
   remove: async (id) => mazzi.delete(id),
+  suCambio: () => {},
 };
 globalThis.SN_DECK_OPINIONS_SVC = { dropDeck: async () => {} };
 
@@ -82,6 +83,18 @@ test('salvata e riletta: ogni mazzo ha la sua chat', async () => {
   assert.deepEqual(r2.messages.map((m) => m.text || m.reply), ['due', 'B']);
   // Le altre schede lo sanno, con chi l'ha scritto (quella non si rilegge da sola).
   assert.deepEqual(avvisi[0], { type: MSG.DECKS_CHAT_CHANGED, deckId: 'd1', clientId: 'tab1' });
+});
+
+test('nel filo entrano le domande dell\'utente, non la richiesta di «Continua» (#1302.1)', async (t) => {
+  require(join(ROOT, 'src', 'shared', 'chatErrors.js'));
+  const CE = globalThis.SN_CHAT_ERRORS;
+  const annotati = [];
+  globalThis.SN_CONVERSAZIONI_APP = { annota: async ({ messaggi }) => { annotati.push(...messaggi.map((m) => m.text)); }, dimentica: async () => {} };
+  t.after(() => { delete globalThis.SN_CONVERSAZIONI_APP; });
+  await aggiungi('d1', [{ who: 'user', text: 'che ne pensi?' }, { who: 'bot', turn: 't1', reply: `Servono\n${CE.rispostaInterrotta('length')}` }]);
+  await aggiungi('d1', [{ who: 'user', text: CE.CHIEDI_SEGUITO }, { who: 'bot', turn: 't2', reply: 'più pescate.' }]);
+  await aggiungi('d1', [{ who: 'user', text: 'e le terre?' }, { who: 'bot', turn: 't3', reply: 'Trentasei.' }]);
+  assert.deepEqual(annotati, ['che ne pensi?', 'e le terre?']);
 });
 
 test('due schede che scrivono nello stesso istante: restano tutte e due le domande', async () => {

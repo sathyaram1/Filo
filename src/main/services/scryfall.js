@@ -1,8 +1,8 @@
-// Client Scryfall (DECK-BUILDER-SPEC.md §13.2-§13.3) — parte I/O, main process.
+// Client Scryfall — parte I/O, main process.
 // La logica pura (query, semplificazione carte, TTL) è in SN_SCRYFALL_Q
 // (src/shared/scryfallQuery.js).
 //
-// Cache (§13.3):
+// Cache:
 //   - dati carta: permanenti per i campi statici, il PREZZO si considera
 //     stantio dopo PRICE_TTL_MS → chi vuole prezzi freschi passa maxAgeMs
 //   - simboli di mana (symbology): permanente (symbol → svg_uri; l'SVG lo
@@ -19,7 +19,7 @@
   const { STORAGE_KEYS } = global.SN_CONST;
   const Q = global.SN_SCRYFALL_Q;
 
-  const BASE = process.env.FILO_SCRYFALL_BASE || 'https://api.scryfall.com';
+  const BASE = require('../variabiliDiProva').variabileDiProva('FILO_SCRYFALL_BASE') ||'https://api.scryfall.com';
   const MIN_GAP_MS = 110;               // ~9 req/s, sotto il tetto di cortesia
   // Di norma Scryfall risponde in meno di un secondo: trenta sono il caso peggiore realistico con molto margine, e
   // oltre la chat lo dice invece di aspettare per sempre (#792).
@@ -128,7 +128,7 @@
     }
   }
 
-  // ── Ricerca (§4): il vincolo di identity lo aggiunge il chiamante via
+  // ── Ricerca: il vincolo di identity lo aggiunge il chiamante via
   //    buildSearchQuery; qui si esegue e si semplifica. ─────────────────────
   //    `maxCards` oltre la pagina (175) segue le pagine successive; `hasMore` + `total` dicono a chi mostra quante
   //    ne restano fuori (mai un taglio muto, #382). Una pagina successiva che non risponde nemmeno riprovata chiude
@@ -152,17 +152,18 @@
         break;
       }
       if (!data) break;
-      for (const c of (data.data || []).map(Q.simplifyCard).filter(Boolean)) cards.push(c);
+      const nuove = (data.data || []).map(Q.simplifyCard).filter(Boolean);
+      for (const c of nuove) cards.push(c);
       hasMore = !!data.has_more;
       total = Math.max(Number(data.total_cards) || 0, cards.length);
-      if (onPage) { try { onPage({ found: cards.length, total }); } catch (_) {} }
+      if (onPage) { try { onPage({ found: cards.length, total, cards: nuove, query: q }); } catch (_) {} }
       if (!hasMore || cards.length >= maxCards) break;
     }
     if (remember) cacheCards(cards).catch(() => {});
     return { cards, hasMore, total: Math.max(total, cards.length), query: q, broken };
   }
 
-  // Risoluzione nome fuzzy (§3.5): null se Scryfall non riconosce il nome.
+  // Risoluzione nome fuzzy: null se Scryfall non riconosce il nome.
   async function named(name, { signal = null } = {}) {
     const n = String(name || '').trim();
     if (!n) return null;
@@ -227,6 +228,20 @@
     return out;
   }
 
+  // Le carte di una ricerca già fatta, per id: rifare la ricerca costa poche pagine, chiederle una a una (sono anche
+  // centinaia) minuti. Quelle che la ricerca non ridà si chiedono da sole. Non entrano in cache: si guardano di rado.
+  async function cardsOfSearch(ids, query, { maxCards = 0 } = {}) {
+    const wanted = [...new Set((ids || []).map(String).filter(Boolean))];
+    const out = await cards(wanted, { cacheOnly: true });
+    if (wanted.some((id) => !out[id])) {
+      const r = await search(query, { maxCards, remember: false });
+      const trovate = new Map(r.cards.map((c) => [c.id, c]));
+      for (const id of wanted) if (!out[id] && trovate.has(id)) out[id] = trovate.get(id);
+    }
+    const mancano = wanted.filter((id) => !out[id]);
+    return mancano.length ? { ...out, ...await cards(mancano) } : out;
+  }
+
   async function card(id) {
     const map = await cards([id]);
     return map[String(id)] || null;
@@ -265,7 +280,7 @@
   }
 
   global.SN_SCRYFALL = {
-    search, named, card, cards, symbols, prints, remember: cacheCards, isTimeout,
+    search, named, card, cards, cardsOfSearch, symbols, prints, remember: cacheCards, isTimeout,
     PRICE_TTL_MS, REQUEST_TIMEOUT_MS, _setFetch, _setTimeoutMs,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

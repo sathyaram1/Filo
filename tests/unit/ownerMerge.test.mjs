@@ -1,4 +1,4 @@
-// Chiedere al server di fondere — SPEC-RIDISEGNO-MAX.md §10
+// Chiedere al server di fondere.
 //
 // Da qui passa la chiusura del buco del push diretto: `npm run finish` non
 // scrive più su main, lo CHIEDE. Quello che resta di delicato in locale è la
@@ -127,6 +127,26 @@ describe('cosa legge l’owner', () => {
       const msg = messageForOwnerMerge({ outcome, reason: 'motivo', sha: 'abcdef1234', headSha: 'ff00ff00' }, 'claude/x');
       assert.match(msg, re, `l’esito "${outcome}" non dice all’owner cosa sta succedendo`);
     }
+  });
+
+  test('un controllo che non si è letto dice cosa è successo e di rilanciare, non un codice (#3735)', () => {
+    for (const reason of ['l5_illeggibile', 'l5_threw']) {
+      const r = classifyOwnerMerge(200, risposta({ ok: false, reason, detail: 'il controllo automatico non ha dato un esito: si rifà da solo' }));
+      assert.equal(r.outcome, 'fault');
+      const msg = messageForOwnerMerge(r, 'claude/x');
+      assert.match(msg, /controllo automatico sulle modifiche non ha dato un esito leggibile/);
+      assert.match(msg, /Rilancia npm run finish/);
+      assert.match(msg, /Nessuna fusione/);
+      assert.doesNotMatch(msg, /l5_|da solo/, 'né il codice interno, né un «si rifà da solo» che qui non vale');
+    }
+  });
+
+  test('un guasto porta la frase del server intera, col codice in coda', () => {
+    const detail = `la pratica del lavoro non si legge: ${'x'.repeat(280)} fine`;
+    const msg = messageForOwnerMerge(classifyOwnerMerge(200, risposta({ ok: false, reason: 'feedback_inesistente', detail })), 'claude/x');
+    assert.ok(msg.includes(`${detail} (feedback_inesistente). Nessuna fusione`), msg);
+    // Un server che manda il solo codice: com'era.
+    assert.match(messageForOwnerMerge(classifyOwnerMerge(200, risposta({ ok: false, reason: 'boh' })), 'claude/x'), /non riuscita: boh\. Nessuna/);
   });
 
   test('bloccato con richiesta aperta: dice DOVE approvarla, non "decidi tu"', () => {
@@ -263,6 +283,23 @@ describe('la pratica del lavoro locale (#908)', () => {
     assert.match(msg, /Pratica #908 chiusa/);
     assert.doesNotMatch(msg, /NON si è registrata/);
     assert.equal(exitCodeForOwnerMerge(r), 0);
+  });
+
+  // D-101 (#1139.2): il lavoro fidato salta L5 anche sulla catena di pubblicazione; un fermo qui vuole una decisione nuova.
+  test('lavoro fidato che tocca la catena di pubblicazione: blocco registrato, fusione fatta senza il sì', () => {
+    const catena = { gate: 'guard_the_guards', label: 'Tocca aree protette (guardie, regole del database, chiavi, automatismi)', detail: 'scripts/release-bump.mjs, scripts/gen-feedback-keys.mjs, .github/workflows/release.yml' };
+    const corpo = { ...RISPOSTA_908, local: { ...RISPOSTA_908.local, fidato: true, blocks: [catena] } };
+    const r = classifyOwnerMerge(200, risposta(corpo));
+    assert.equal(r.outcome, 'merged');
+    assert.equal(r.skippedL5, true);
+    assert.equal(r.fidato, true);
+    assert.equal(exitCodeForOwnerMerge(r), 0);
+    assert.equal(richiestaForseInAttesa(r), false);
+    const msg = messageForOwnerMerge(r, 'claude/x', { feedbackId: 'fid908' });
+    assert.match(msg, /^✓/);
+    assert.match(msg, /L5 saltato: lavoro locale di #908, lavoro fidato/);
+    assert.match(msg, /Blocchi registrati \(1\)[^\n]*\n\s+· Tocca aree protette .*release-bump\.mjs.*release\.yml/);
+    assert.doesNotMatch(msg, /aspetta il tuo sì|BLOCCATA/);
   });
 
   test('blocchi col solo nome, o con un elenco lunghissimo: si stampano, e un taglio si dichiara', () => {
@@ -411,7 +448,8 @@ describe('una richiesta già decisa non si annuncia in attesa (#486)', () => {
     const lettura = chiamate.find((c) => String(c.url).endsWith('/ownerMergeApprovals'));
     assert.ok(lettura, 'lo stato della richiesta va riletto dal deposito');
     assert.equal(lettura.opts.headers.Authorization, 'Bearer id-finto');
-    assert.deepEqual(JSON.parse(lettura.opts.body), { data: { op: 'list' } });
+    // Le decise stanno nelle parti che il server dà solo a richiesta (#2468).
+    assert.deepEqual(JSON.parse(lettura.opts.body), { data: { op: 'list', parti: ['recent', 'preapproved'] } });
     const msg = messageForOwnerMerge(r, 'claude/x');
     assert.match(msg, /già stata SCARTATA/);
     assert.doesNotMatch(msg, /approvala da Filo/);
@@ -441,5 +479,23 @@ describe('una richiesta già decisa non si annuncia in attesa (#486)', () => {
     const senza = await conServer(async () => { throw new Error('non doveva chiamare'); }, { ok: true, result: 'blocked', reason: 'x', trips: [], requestId: '' });
     assert.equal(senza.chiamate.length, 1);
     assert.equal(senza.r.requestState, undefined);
+  });
+
+  test('il server dice da sé com’era decisa: il terminale gli crede e non rilegge l’elenco', async () => {
+    const nonRileggere = async () => { throw new Error('non doveva rileggere'); };
+    const scartata = await conServer(nonRileggere, { ok: true, result: 'blocked', reason: 'x', trips: [], requestId: ID, requestState: 'discarded' });
+    assert.equal(scartata.chiamate.length, 1);
+    assert.equal(scartata.r.requestState, 'discarded');
+    assert.match(messageForOwnerMerge(scartata.r, 'claude/x'), /già stata SCARTATA/);
+    const usata = await conServer(nonRileggere, { ok: true, result: 'blocked', reason: 'x', trips: [], requestId: ID, requestState: 'used', requestOutcome: 'conflict' });
+    assert.equal(usata.r.requestOutcome, 'conflict');
+    assert.match(messageForOwnerMerge(usata.r, 'claude/x'), /era finita in conflitto/);
+    const attesa = await conServer(nonRileggere, { ok: true, result: 'blocked', reason: 'x', trips: [], requestId: ID, requestState: 'pending' });
+    assert.match(messageForOwnerMerge(attesa.r, 'claude/x'), /L'ho messa IN ATTESA/);
+    // Uno stato che il terminale non conosce non vale come risposta: si rilegge l'elenco.
+    const strano = await conServer(async () => ({ status: 200, text: async () => JSON.stringify({ result: elenco({ recent: [vista({ discarded: true })] }) }) }),
+      { ok: true, result: 'blocked', reason: 'x', trips: [], requestId: ID, requestState: 'boh' });
+    assert.equal(strano.chiamate.length, 2);
+    assert.equal(strano.r.requestState, 'discarded');
   });
 });

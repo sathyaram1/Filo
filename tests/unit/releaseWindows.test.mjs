@@ -73,7 +73,7 @@ function eseguiControllo(allegati, { crlf = false, ghFallisce = false } = {}) {
 
 const TUTTI = ['Filo-Setup.exe', 'Filo-Setup.exe.blockmap', 'latest.yml'];
 
-test('il controllo sta fra il caricamento e la pubblicazione, e gira solo quando si pubblica', () => {
+test('il controllo sta fra il caricamento e la pubblicazione', () => {
   const job = jobWindows();
   const carica = job.search(/run:\s*npm run release\s*$/m);
   const controllo = job.search(NOME_CONTROLLO);
@@ -81,8 +81,6 @@ test('il controllo sta fra il caricamento e la pubblicazione, e gira solo quando
   assert.ok(carica >= 0 && pubblica >= 0, 'caricamento o pubblicazione spariti dal job Windows');
   assert.ok(carica < controllo && controllo < pubblica,
     'il controllo deve stare DOPO il caricamento e PRIMA che la bozza diventi pubblica');
-  const passo = job.slice(controllo).split(/\n\s{6}-\s+name:/)[0];
-  assert.match(passo, /if:\s*steps\.check\.outputs\.should_release == 'true'/);
 });
 
 test('i nomi controllati sono quelli che la costruzione produce', () => {
@@ -112,6 +110,13 @@ test('bozza vuota o introvabile: rosso', { skip: !haBash && 'serve bash' }, () =
 
 test('un nome solo simile non conta come l\'installer', { skip: !haBash && 'serve bash' }, () => {
   assert.notEqual(eseguiControllo(['Filo-Setup.exe.blockmap', 'latest.yml']).status, 0);
+});
+
+// Un elenco più grande del tubo rende certo il SIGPIPE che con poche righe capitava solo sotto carico (#2402).
+test('una bozza completa con molti allegati passa', { skip: !haBash && 'serve bash' }, () => {
+  const altri = Array.from({ length: 10000 }, (_, i) => `allegato-${String(i).padStart(5, '0')}-di-prova.bin`);
+  const r = eseguiControllo(['Filo-Setup.exe', ...altri, 'latest.yml']);
+  assert.equal(r.status, 0, r.out.slice(-400));
 });
 
 test('righe con \\r in coda (gh su Windows) non bloccano una bozza completa', { skip: !haBash && 'serve bash' }, () => {

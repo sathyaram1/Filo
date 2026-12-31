@@ -7,14 +7,18 @@
   <link rel="stylesheet" href="filo://style/theme.css" />
   <link rel="stylesheet" href="filo://style/pages.css" />
   <script src="filo://shared/themeTokens.js"></script>
+  <script src="filo://shared/avvisiTempo.js"></script>
   <script src="filo://shared/pageBootstrap.js"></script>
   <script src="filo://shared/politicaModelli.js"></script>
+  <script src="filo://shared/modelli.js"></script>
   <script src="filo://shared/constants.js"></script>
   <script src="filo://shared/messages.js"></script>
   <script src="filo://shared/i18n.js"></script>
   <script src="filo://shared/storage.js"></script>
   <script src="filo://shared/icons.js"></script>
+  <script src="filo://shared/iconeMoto.js"></script>
   <script src="filo://shared/confirmUi.js"></script>
+  <script src="filo://shared/memorie.js"></script>
   <style>
     /* Il quaderno (#872): pagine di carta a righe, una colonna per argomento, che si prendono tutta la larghezza. */
     .sn-page.qd { max-width: none; padding: 28px clamp(16px, 3vw, 40px) 64px; }
@@ -26,6 +30,10 @@
     .qd-esito button:hover { background: var(--sn-hover); }
     .qd-gruppi { columns: 360px; column-gap: 28px; }
     .qd-gruppo { break-inside: avoid; margin: 0 0 26px; }
+    /* Un gruppo lungo (il diario) può proseguire nella colonna dopo; una sua riga no. */
+    .qd-gruppo.qd-lungo { break-inside: auto; }
+    .qd-lungo .qd-riga { break-inside: avoid; }
+    .qd-lungo h2, .qd-lungo summary { break-after: avoid; }
     .qd-gruppo[hidden] { display: none; }
     .sn-page .qd-gruppo h2 { margin: 0 0 6px; font-size: 15px; display: flex; align-items: baseline; gap: 8px; }
     .qd-conto { font-size: 12px; font-weight: 400; color: var(--sn-muted); }

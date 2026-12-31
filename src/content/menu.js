@@ -1,5 +1,5 @@
-// Menu contestuale custom. Disegnato come elemento HTML nel DOM.
-// Posizionamento smart con flip vicino ai bordi.
+// Menu contestuale custom, disegnato come HTML nello strato del menu (src/pages/menu/) o in un documento di Filo: mai
+// nel documento di un sito (#1056), quindi qui niente difese contro la pagina. Posizionamento con flip vicino ai bordi.
 
 (function (global) {
   'use strict';
@@ -16,46 +16,8 @@
     else el.textContent = value;
   }
 
-  // In fullscreen HTML5 il browser disegna solo l'elemento a tutto schermo e i suoi
-  // discendenti: un menu appeso a <html> resterebbe nascosto dietro al video.
   function menuHost() {
-    if (document.fullscreenElement) return document.fullscreenElement;
-    const d = dialogoModale();
-    return (d && strato(d)) || document.documentElement;
-  }
-
-  // Una finestra modale del sito (<dialog> aperta con showModal) sta nello strato più alto e rende inerte tutto il
-  // resto: il menu va dentro di lei, in un nostro strato più alto ancora (popover), o resta sotto e non risponde.
-  function dialogoModale() {
-    let modali = [];
-    try { modali = [...document.querySelectorAll('dialog[open]')].filter((d) => d.matches(':modal')); } catch (_) {}
-    if (!modali.length) return null;
-    const attivo = document.activeElement;
-    return modali.find((d) => d.contains(attivo)) || modali[modali.length - 1];
-  }
-  let stratoEl = null;
-  function strato(dialogo) {
-    try {
-      if (!stratoEl) {
-        stratoEl = document.createElement('div');
-        global.SN_FILO_UI?.mark(stratoEl);
-        stratoEl.setAttribute('popover', 'manual');
-        stratoEl.style.cssText = 'all:initial!important;display:block!important;position:fixed!important;inset:0 auto auto 0!important;'
-          + 'width:0!important;height:0!important;overflow:visible!important;margin:0!important;padding:0!important;'
-          + 'border:0!important;background:transparent!important;';
-      }
-      const nuovo = stratoEl.parentNode !== dialogo;
-      if (nuovo) dialogo.appendChild(stratoEl);
-      // Sopra a ciò che il sito ha portato nello strato più alto prima di questo menu.
-      if (!activeMenu && stratoEl.matches(':popover-open')) stratoEl.hidePopover();
-      if (!stratoEl.matches(':popover-open')) stratoEl.showPopover();
-      return stratoEl;
-    } catch (_) {
-      return null;
-    }
-  }
-  function chiudiStrato() {
-    try { if (stratoEl && !activeMenu && stratoEl.matches(':popover-open')) stratoEl.hidePopover(); } catch (_) {}
+    return document.fullscreenElement || document.documentElement;
   }
 
   // Uno zoom del foglio di stile sul contenitore (html { zoom: 1.5 }) moltiplicherebbe le misure del menu, che sono
@@ -66,22 +28,12 @@
     else el.style.setProperty('zoom', String(1 / z), 'important');
   }
 
-  // Ogni pezzo entra nel documento del sito già chiuso ai gesti finti, nodo per nodo (#589.8), e sotto le sonde
-  // che dicono se l'utente lo vede (#589.11).
+  // Il menu non si disegna mai nel documento di un sito (#1056): i gesti sulle voci non hanno una pagina da cui tenersi
+  // fuori (#586.2 lo chiudeva solo per il menu nella pagina).
   function monta(el) {
-    global.SN_FILO_UI?.soloGestiVeri(el);
     const host = menuHost();
     annullaZoom(el, host);
-    return host.insertBefore(el, global.SN_VISTO?.prima(host, el) || null);
-  }
-
-  // Un clic su una voce che il sito copriva non parte: il menu si chiude e l'utente sa perché.
-  function bloccaMenu() {
-    close();
-    try { global.SN_POPUP?.showToast?.(I18n.t('menu_click_covered'), { duration: 4000 }); } catch (_) {}
-  }
-  function sorveglia(pannello, radice) {
-    global.SN_VISTO?.sorveglia(pannello, { radice, bloccato: bloccaMenu });
+    return host.appendChild(el);
   }
 
   let activeMenu = null;
@@ -104,23 +56,68 @@
   const etichettaDi = (b) => String(((b.querySelector('.sn-menu-label') || b).textContent) || '').trim()
     .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-  // Ritorna true se il tasto l'ha usato il menu. Solo i tasti veri: sul sito anche il suo script ne fabbrica.
+  // La voce più vicina nella riga sopra o sotto (`verso` 1 giù, -1 su), in una griglia di icone o in una lista.
+  function vicinaInVerticale(voci, i, verso) {
+    if (i < 0) return verso > 0 ? 0 : voci.length - 1;
+    const r = voci[i].getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    let meglio = -1, dy = Infinity, dx = Infinity;
+    voci.forEach((b, j) => {
+      if (j === i) return;
+      const q = b.getBoundingClientRect();
+      const d = (q.top + q.height / 2 - (r.top + r.height / 2)) * verso;
+      if (d < 4) return;
+      const ddx = Math.abs(q.left + q.width / 2 - cx);
+      if (d < dy - 4 || (Math.abs(d - dy) <= 4 && ddx < dx)) { meglio = j; dy = d; dx = ddx; }
+    });
+    if (meglio >= 0) return meglio;
+    return verso > 0 ? 0 : voci.length - 1;
+  }
+
+  // Il tasto singolo di un'icona (#2555): vale anche per quelle dietro il «+», mostrato nella riga del nome.
+  function tastoDellIcona(root, k) {
+    const c = String(k || '').toLowerCase();
+    if (!/^[a-z0-9]$/.test(c)) return null;
+    return [...root.querySelectorAll('[data-sn-tasto]')].find((b) => b.dataset.snTasto === c && b.dataset.snDisabled !== '1') || null;
+  }
+
+  // Vero se il tasto l'ha usato il menu.
   function tastoNelMenu(e, m) {
-    if (!e.isTrusted) return false;
-    const root = m.root;
     const attivo = document.activeElement;
-    // La cronologia degli appunti ha il suo campo e le sue frecce: lì il menu non si prende i tasti.
-    if (nelSub(attivo)) return false;
+    // La cronologia degli appunti ha il suo campo e le sue frecce: lì il menu non si prende i tasti. Nelle varianti e
+    // nei valori di un'icona le frecce si muovono fra le voci, e a sinistra si torna all'icona.
+    const inSub = nelSub(attivo);
+    if (inSub && m.subHost) return false;
+    const root = inSub ? m.subRoot : m.root;
     const dentro = root.contains(attivo);
     if (dentro && scrivibile(attivo)) return false;
     if (e.ctrlKey || e.metaKey || e.altKey) return false;
+    const k = e.key;
+    if (inSub && k === 'ArrowLeft') {
+      const torna = m.subAnchor;
+      closeSubmenu();
+      if (torna && torna.isConnected) { try { torna.focus({ preventScroll: true }); } catch (_) {} }
+      return true;
+    }
+    // Il menu dell'icona col fuoco, dalla tastiera: il tasto Menu o Maiusc+F10.
+    if (!inSub && dentro && (k === 'ContextMenu' || (k === 'F10' && e.shiftKey)) && menuDellIcona.has(attivo)) {
+      // Per chiamata diretta, mai con un evento: uno script del sito ne fabbricherebbe uno uguale.
+      menuDellIcona.get(attivo)?.();
+      return true;
+    }
+    if (!inSub && k.length === 1) {
+      const b = tastoDellIcona(root, k);
+      if (b && esecutori.has(b)) { esecutori.get(b)(); return true; }
+    }
     const voci = vociDaTastiera(root);
     if (!voci.length) return false;
     const i = dentro ? voci.indexOf(attivo) : -1;
     const vai = (j) => { const b = voci[(j + voci.length) % voci.length]; try { b.focus({ preventScroll: false }); } catch (_) { b.focus(); } };
-    const k = e.key;
-    if (k === 'ArrowDown') { vai(i < 0 ? 0 : i + 1); return true; }
-    if (k === 'ArrowUp') { vai(i < 0 ? voci.length - 1 : i - 1); return true; }
+    const inGriglia = i >= 0 && !!voci[i].closest('.sn-menu-griglia');
+    if (k === 'ArrowDown') { vai(inGriglia || i < 0 ? vicinaInVerticale(voci, i, 1) : i + 1); return true; }
+    if (k === 'ArrowUp') { vai(inGriglia || i < 0 ? vicinaInVerticale(voci, i, -1) : i - 1); return true; }
+    if (k === 'ArrowRight' && (inGriglia || i < 0)) { vai(i + 1); return true; }
+    if (k === 'ArrowLeft' && (inGriglia || i < 0)) { vai(i < 0 ? voci.length - 1 : i - 1); return true; }
     if (!dentro && !m.tastiera) return false;
     if (k === 'Home') { vai(0); return true; }
     if (k === 'End') { vai(voci.length - 1); return true; }
@@ -139,8 +136,7 @@
   // ── Il box come pannello in cui si cerca una voce, per i contatori (#1461) ──────────────────────────────────────
   // Dall'apertura alla prima scelta, a che posto era la voce fra quelle in vista (prima il pannello, poi il
   // sottomenu), o chiuso senza scegliere. Escono solo esiti e numeri, nella pagina e nello strato.
-  const VOCI = '.sn-menu-item, .sn-menu-split-main, .sn-menu-paste-main, .sn-menu-correction-main, .sn-menu-row-btn, '
-    + '.sn-menu-icon-btn, .sn-menu-history-item';
+  const VOCI = '.sn-menu-item, .sn-menu-split-main, .sn-menu-correction-main, .sn-menu-row-btn, .sn-menu-history-item';
   function contaNelMenu(evento) {
     try {
       if (global.SN_POPUP && typeof global.SN_POPUP.conta === 'function') global.SN_POPUP.conta(evento);
@@ -159,7 +155,8 @@
     for (const it of Array.isArray(items) ? items : []) {
       if (!it || typeof it !== 'object' || MISURATE.has(it)) continue;
       MISURATE.add(it);
-      for (const k of ['items', 'subItems']) if (Array.isArray(it[k])) misuraLeAzioni(it[k]);
+      for (const k of ['items', 'subItems', 'varianti']) if (Array.isArray(it[k])) misuraLeAzioni(it[k]);
+      if (it.altro && Array.isArray(it.altro.items)) misuraLeAzioni(it.altro.items);
       if (typeof it.azione !== 'string' || !it.azione) continue;
       for (const campo of ['onClick', 'onPickHistory']) {
         const fa = it[campo];
@@ -182,8 +179,7 @@
   function vociInVista(pannello) {
     if (!pannello) return [];
     return [...pannello.querySelectorAll(VOCI)].filter((b) => !b.classList.contains('sn-menu-row-overflow')
-      && !b.classList.contains('sn-menu-row-empty') && !b.classList.contains('sn-menu-history-gone')
-      && b.getClientRects().length > 0);
+      && !b.classList.contains('sn-menu-history-gone') && b.getClientRects().length > 0);
   }
   function sceltaNelMenu(voce) {
     const r = activeMenu && activeMenu.ricerca;
@@ -197,21 +193,31 @@
     }
     contaBox({ esito: 'scelta', attesaMs: Date.now() - r.t0, posizione: i >= 0 ? i + 1 : null });
   }
-  // In cattura, prima che la voce chiuda il menu. La cronologia degli appunti sta in un'ombra chiusa: lì la scelta la
-  // segna la riga stessa.
+  // In cattura, prima che la voce chiuda il menu. Nella cronologia degli appunti la scelta la segna la riga stessa.
   function sceltaDalClic(e) {
-    if (!e.isTrusted || !activeMenu) return;
+    if (!activeMenu) return;
     const percorso = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
     const voce = percorso.find((n) => n && n.nodeType === 1 && typeof n.matches === 'function' && n.matches(VOCI));
     if (!voce || voce.matches('.sn-menu-history-item')) return;
     if (voce.disabled || voce.dataset.snDisabled === '1' || voce.closest('.sn-disabled')) return;
-    if (voce.classList.contains('sn-menu-row-overflow') || voce.classList.contains('sn-menu-row-empty')) return;
+    if (voce.classList.contains('sn-menu-row-overflow')) return;
     if (!activeMenu.root.contains(voce) && !(activeMenu.subRoot && activeMenu.subRoot.contains(voce))) return;
     sceltaNelMenu(voce);
   }
 
-  function close() {
-    try { dismissTooltip?.(); } catch (_) {}
+  // Il menu chiuso di cui resta l'immagine finché l'icona premuta mostra la conferma (#3136): non riceve più niente.
+  let fantasma = null;
+  function togliFantasma() {
+    if (!fantasma) return;
+    clearTimeout(fantasma.tempo);
+    fantasma.root.remove();
+    fantasma = null;
+  }
+
+  function close({ resta = false } = {}) {
+    togliFantasma();
+    try { dismissTooltip(); } catch (_) {}
+    Anteprima?.via();
     lettura.via();
     clearSubCloseTimer();
     if (activeMenu) {
@@ -220,7 +226,12 @@
       document.removeEventListener('click', sceltaDalClic, true);
       const torna = activeMenu.opener;
       const eraDentro = activeMenu.root.contains(document.activeElement);
-      activeMenu.root.remove();
+      if (resta) {
+        const { root } = activeMenu;
+        if (eraDentro) document.activeElement.blur();
+        root.style.pointerEvents = 'none';
+        fantasma = { root, tempo: setTimeout(togliFantasma, Forma().RESTA_MS) };
+      } else activeMenu.root.remove();
       if (eraDentro && torna && torna.isConnected && typeof torna.focus === 'function') {
         try { torna.focus({ preventScroll: true }); } catch (_) {}
       }
@@ -232,18 +243,17 @@
       try { activeMenu.cleanupZoom?.(); } catch (_) {}
       try { activeMenu.cleanups?.forEach((fn) => { try { fn(); } catch (_) {} }); } catch (_) {}
       activeMenu = null;
-      chiudiStrato();
       try { allaChiusura?.(); } catch (_) {}
     }
     try { global.SN_POPUP?.sottoIlMenu?.(false); } catch (_) {}
-    // Pulisce zone di drop residue (vengono ri-registrate alla prossima apertura).
-    dropZones.length = 0;
+    // Le zone dove posare un'icona si registrano di nuovo alla prossima apertura.
+    Trascina?.viaLeZone();
   }
 
   // Lo strato sopra la scheda (#1054) sa così che il menu si è chiuso da sé: una voce, un clic fuori, Esc.
   let allaChiusura = null;
 
-  // La cronologia degli appunti non sta nel documento ma dentro un host suo (`subHost`): si stacca quello.
+  // La cronologia degli appunti si segna anche come `subHost`: è il pannello che ha il campo di ricerca e le sue frecce.
   function staccaSub() {
     if (!activeMenu) return;
     const allaChiusuraSub = activeMenu.subAllaChiusura;
@@ -254,7 +264,6 @@
     activeMenu.subHost = null;
   }
 
-  // Gli eventi di dentro uno shadow root arrivano al documento col suo host come bersaglio.
   function nelSub(t) {
     const s = activeMenu && (activeMenu.subHost || activeMenu.subRoot);
     return !!(s && t && s.contains(t));
@@ -262,6 +271,7 @@
 
   function closeSubmenu() {
     if (!activeMenu?.subRoot) return;
+    Anteprima?.via();
     staccaSub();
     activeMenu.subAnchor = null;
     activeMenu.subMode = null;
@@ -321,33 +331,93 @@
 
   // `keep: true` = il menu è già a schermo e ha cambiato altezza: si parte dalla posa corrente, non
   // dal cursore.
+  // La griglia si chiude con una riga sottile solo se sotto c'è qualcosa che si vede (una spiegazione).
+  function confineDellaGriglia(root) {
+    const g = root.querySelector(':scope > .sn-menu-griglia');
+    if (!g) return;
+    let seguito = false;
+    for (let n = g.nextElementSibling; n && !seguito; n = n.nextElementSibling) seguito = n.getClientRects().length > 0;
+    g.classList.toggle('sn-menu-griglia-con-seguito', seguito);
+  }
+
+  // Un separatore si vede solo fra due voci visibili (#2782.2), e la regola vive solo qui, sulle voci disegnate in ordine
+  // vero (#2782.3): l'elenco passa i separatori com'è. Si ricalcola a ogni posa, perché le righe compaiono dopo.
+  function separatoriFraVoci(root) {
+    let prima = null;
+    let inSospeso = null;
+    for (const n of root.children) {
+      if (n.classList.contains('sn-menu-sep')) {
+        n.classList.remove('sn-menu-sep-a-vuoto');
+        if (n.style.display === 'none') continue;
+        if (prima !== 'voce') { n.classList.add('sn-menu-sep-a-vuoto'); continue; }
+        prima = 'sep';
+        inSospeso = n;
+        continue;
+      }
+      if (n.getClientRects().length === 0) continue;
+      prima = n.classList.contains('sn-menu-griglia') ? null : 'voce';
+      inSospeso = null;
+    }
+    if (inSospeso) inSospeso.classList.add('sn-menu-sep-a-vuoto');
+  }
+
+  function confini(root) {
+    separatoriFraVoci(root);
+    confineDellaGriglia(root);
+  }
+
   function place(root, x, y, opts) {
+    confini(root);
     const keep = !!(opts && opts.keep);
     const { scale } = Place.applyCap(root);
     const vw = window.innerWidth, vh = window.innerHeight;
+    // Con la riga del nome al passaggio, sopra il menu deve restare il posto per lei: se manca, nasce più in basso.
+    const perIlNome = altezzaDelNome(root);
 
-    let from = null;
-    if (keep) {
-      const l = parseFloat(root.style.left);
-      const t = parseFloat(root.style.top);
-      if (Number.isFinite(l) && Number.isFinite(t)) from = { left: l, top: t };
+    let p = opts && opts.accanto ? posaAccanto(root, x, y, opts.accanto, { scale, vw, vh, perIlNome }) : null;
+    if (!p) {
+      let from = null;
+      if (keep) {
+        const l = parseFloat(root.style.left);
+        const t = parseFloat(root.style.top);
+        if (Number.isFinite(l) && Number.isFinite(t)) from = { left: l, top: t };
+      }
+      p = Place.computeOffset({
+        x, y,
+        visW: root.offsetWidth * scale,
+        visH: root.offsetHeight * scale,
+        vw, vh, from,
+      });
+      if (perIlNome && p.top < perIlNome + 8) p.top = perIlNome + 8;
     }
-    const p = Place.computeOffset({
-      x, y,
-      visW: root.offsetWidth * scale,
-      visH: root.offsetHeight * scale,
-      vw, vh, from,
-    });
     const primaLeft = parseFloat(root.style.left);
     const primaTop = parseFloat(root.style.top);
     root.style.left = `${p.left}px`;
     root.style.top = `${p.top}px`;
-    // L'etichetta si toglie solo se il menu si è mosso davvero: un menu che cresce restando
-    // fermo non deve farla sparire a chi la sta leggendo (#500).
+    // L'etichetta si toglie solo se il menu si è mosso davvero: un menu che cresce restando fermo non deve farla
+    // sparire a chi la sta leggendo (#500).
     const mosso = (Number.isFinite(primaTop) && Math.abs(p.top - primaTop) > 0.5)
       || (Number.isFinite(primaLeft) && Math.abs(p.left - primaLeft) > 0.5);
     if (mosso) dismissTooltip();
     repositionSub();
+  }
+
+  // Il menu su un testo selezionato, accanto e non sopra (#1450): il lato si sceglie alla prima posa e si tiene, e un
+  // menu che cresce oltre il lato libero scorre dentro. `lato: 'punto'`: alla prima posa stava al punto, e lì resta.
+  function posaAccanto(root, x, y, a, { scale, vw, vh, perIlNome }) {
+    if (a.lato === 'punto') return null;
+    const misura = () => Place.accantoAllaSelezione({
+      x, y, visW: root.offsetWidth * scale, visH: root.offsetHeight * scale, vw, vh,
+      sel: a.sel, distanza: a.distanza, lato: a.lato, sopraIlMenu: perIlNome,
+    });
+    let p = misura();
+    if (!p) { a.lato = 'punto'; return null; }
+    a.lato = p.lato;
+    if (root.offsetHeight * scale > p.limite) {
+      Place.applyCap(root, { limit: p.limite / scale });
+      p = misura() || p;
+    }
+    return p;
   }
 
   // 'anchor': a fianco della voce che l'ha aperto, a sinistra se a destra non ci sta.
@@ -395,25 +465,50 @@
     placeSub(sub, anchor, activeMenu.subMode);
   }
 
+  // L'evento «scroll» arriva al fotogramma dopo lo scorrimento: quello di uno scorrimento finito prima dell'apertura (la
+  // pagina portata sotto il puntatore appena prima del tasto destro) non sposta niente sotto il menu, e non lo chiude (#2452).
+  // Conta solo lo scorrimento che l'utente fa a menu aperto: quello che Filo o la pagina finiscono da soli (la colonna
+  // che sale dopo il «+», la chat che segue la risposta) non ha un gesto davanti, e il menu resta; premere una voce non
+  // è un gesto di scorrimento (#2798.1). Quale gesto conta lo dice src/content/gestoDiScorrimento.js.
+  // `suo`: il riquadro di chi chiede. L'elenco o il campo che scorre lì dentro non lo chiude (#2586.2).
+  function fotoDelloScorrimento(x, y, suo = null) {
+    const gesti = global.SN_SCORRIMENTO_DA_GESTO;
+    const posa = (n) => (n && n.nodeType === 1 ? `${n.scrollLeft},${n.scrollTop}` : `${global.scrollX},${global.scrollY}`);
+    const foto = new Map([[document, posa(document)]]);
+    const scattata = performance.now();
+    try {
+      for (let n = document.elementFromPoint(x, y); n; n = n.parentElement) foto.set(n, posa(n));
+    } catch (_) {}
+    return function scorsoDopo(e) {
+      const t = e && e.target;
+      if (suo && t && t.nodeType && suo.contains(t)) return false;
+      const chi = t && t.nodeType === 1 && t !== document.documentElement && t !== document.scrollingElement ? t : document;
+      if (gesti && !gesti.daGesto(chi, scattata)) return false;
+      return !foto.has(chi) || foto.get(chi) !== posa(chi);
+    };
+  }
+
   // items: { type: 'item'|'separator'|'row'|'inline'|'paste', label, shortcut, disabled,
-  // onClick, items? }. 'inline' mostra contenuto dinamico, 'paste' apre la cronologia.
+  // onClick, items? }. 'row' è la fila di icone in cima (#1434), 'inline' mostra contenuto dinamico, 'paste' apre la
+  // cronologia.
   // `alChiudere`: chi ha aperto il menu vuole sapere quando si chiude, da sé o con una voce.
-  function open({ x, y, items, keepOnScroll, alChiudere }) {
+  // `tastiera`: aperto da Maiusc+F10 in un altro documento (la scheda sotto lo strato, #1055.1).
+  // `accanto`: { sel, distanza } del testo selezionato, dallo strato (#1450).
+  function open({ x, y, items, keepOnScroll, alChiudere, tastiera: daUnTasto, accanto }) {
     misuraLeAzioni(items);
+    const vicino = accanto && accanto.sel && accanto.distanza > 0 ? { sel: accanto.sel, distanza: accanto.distanza, lato: null } : null;
     close();
-    const tastiera = daTastiera();
+    const tastiera = daTastiera() || daUnTasto === true;
     tastoMenuAlle = 0;
     const opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
     // Da tastiera il punto può mancare: il menu nasce sotto l'elemento che ha il fuoco.
     if (tastiera && opener && !(x > 0 || y > 0)) {
       try { const r = opener.getBoundingClientRect(); x = r.left + 8; y = r.bottom; } catch (_) {}
     }
+    const scorsoDopo = fotoDelloScorrimento(x, y);
     const root = document.createElement('div');
     root.className = 'sn-menu';
-    // UI di Filo dentro la pagina del sito, marcata alla nascita: la traduzione la salta senza
-    // indovinarla dal nome. In pieno schermo il menu finisce DENTRO l'elemento del sito.
     global.SN_FILO_UI?.mark(root);
-    global.SN_FILO_UI?.soloGestiVeri(root);
     root.setAttribute('role', 'menu');
     root.dataset.snTheme = document.documentElement.dataset.snTheme || '';
 
@@ -423,7 +518,12 @@
     // testo cambia.
     const crescite = [];
 
-    for (const it of items) {
+    // La fila sta sempre in cima, anche quando chi apre mette altro davanti (le correzioni del correttore).
+    for (const it of [...items.filter((x) => x && x.type === 'row'), ...items.filter((x) => !x || x.type !== 'row')]) {
+      if (it.type === 'row') {
+        root.appendChild(costruisciGriglia(it, cleanups));
+        continue;
+      }
       if (it.type === 'separator') {
         const sep = document.createElement('div');
         sep.className = 'sn-menu-sep';
@@ -434,15 +534,6 @@
           sep.dataset.snHiddenSep = '1';
         }
         root.appendChild(sep);
-        continue;
-      }
-      if (it.type === 'row') {
-        const row = document.createElement('div');
-        row.className = 'sn-menu-row';
-        if (it.dropTarget) row.dataset.snDropTarget = it.dropTarget;
-        populateRow(row, it.items, { dropTarget: it.dropTarget });
-        if (it.dropTarget) attachDropZone(row, { target: it.dropTarget, onDrop: it.onDrop });
-        root.appendChild(row);
         continue;
       }
       if (it.type === 'inline') {
@@ -491,6 +582,7 @@
                 const next = wrap.nextElementSibling;
                 if (next?.classList.contains('sn-menu-sep')) next.remove();
                 wrap.remove();
+                confini(root);
                 return;
               }
               if (Object.prototype.hasOwnProperty.call(newProps, 'hidden')) {
@@ -504,6 +596,7 @@
                 }
               }
               renderCorrection(wrap, { ...it, ...newProps }, cleanups);
+              confini(root);
             };
             const cleanup = it.onMount(wrap, update);
             if (typeof cleanup === 'function') cleanups.push(cleanup);
@@ -559,48 +652,6 @@
         root.appendChild(wrap);
         continue;
       }
-      if (it.type === 'paste') {
-        const wrap = document.createElement('div');
-        wrap.className = 'sn-menu-paste';
-        if (it.disabled) wrap.classList.add('sn-disabled');
-
-        const main = document.createElement('button');
-        main.type = 'button';
-        main.className = 'sn-menu-paste-main';
-        main.disabled = !!it.disabled;
-        const lbl = document.createElement('span');
-        lbl.className = 'sn-menu-label';
-        lbl.textContent = it.label;
-        main.appendChild(lbl);
-        if (it.shortcut) {
-          const sc = document.createElement('span');
-          sc.className = 'sn-menu-shortcut';
-          sc.textContent = it.shortcut;
-          main.appendChild(sc);
-        }
-        if (!it.disabled) {
-          main.addEventListener('click', () => {
-            close();
-            try { it.onClick && it.onClick(); } catch (e) { console.error(e); }
-          });
-        }
-
-        const arrow = document.createElement('button');
-        arrow.type = 'button';
-        arrow.className = 'sn-menu-paste-arrow';
-        arrow.title = I18n.t('menu_paste_history');
-        arrow.textContent = '▾';
-        setupArrowSubmenu(arrow, () => openSubmenu(arrow, it.history || [], {
-          onPick: it.onPickHistory,
-          onRemove: it.onRemoveHistory,
-          onClear: it.onClearHistory,
-        }), cleanups);
-
-        wrap.appendChild(main);
-        wrap.appendChild(arrow);
-        root.appendChild(wrap);
-        continue;
-      }
       const el = document.createElement('button');
       el.type = 'button';
       el.className = 'sn-menu-item';
@@ -639,6 +690,7 @@
       root.appendChild(el);
     }
 
+    if (items.some((x) => x && x.type === 'row' && x.sopra)) root.style.zIndex = '2147483647';
     monta(root);
     try { global.SN_POPUP?.sottoIlMenu?.(true); } catch (_) {}
 
@@ -653,12 +705,11 @@
     // Compensazione zoom (così il menu non scala con Ctrl+/-)
     const cleanupZoom = (global.SN_POPUP?.attachZoomCompensation || (() => () => {}))(root);
 
-    place(root, x, y);
-    sorveglia(root);
+    place(root, x, y, { accanto: vicino });
 
     // Posato, il menu non ha l'altezza definitiva: le sezioni dinamiche crescono quando
     // arriva la spiegazione, e misurando una volta sola l'ultima voce finiva tagliata (#500).
-    const riposa = () => place(root, x, y, { keep: true });
+    const riposa = () => place(root, x, y, { keep: true, accanto: vicino });
     cleanups.push(Place.observeGrowth(root, riposa));
     // Le sezioni che si riempiono dopo si guardano da vicino: la mutazione arriva subito,
     // senza il ciclo di disegno; più richieste nello stesso fotogramma fanno una misura sola.
@@ -675,12 +726,19 @@
       cleanups.push(() => { try { mo.disconnect(); } catch (_) {} });
     }
 
+    // La conferma che il menu apre (lo svuotamento della cronologia) sta nello stesso documento dello strato: i gesti
+    // fatti per risponderle non chiudono il menu, o la risposta non trova più a chi andare (#3094).
+    const inConferma = () => !!(activeMenu && activeMenu.root === root && activeMenu.inConferma);
     const onDocClick = (e) => {
+      if (inConferma()) return;
       if (root.contains(e.target)) return;
       if (nelSub(e.target)) return;
+      // La spiegazione di una parola del menu (#2388) si apre fuori dal suo riquadro, ma è sua.
+      if (e.target && e.target.closest && e.target.closest('.filo-spiega-riquadro, .filo-spiega-menu')) return;
       close();
     };
     const onKey = (e) => {
+      if (inConferma()) return;
       if (e.key !== 'Escape') {
         if (activeMenu && activeMenu.root === root && tastoNelMenu(e, activeMenu)) { e.preventDefault(); e.stopPropagation(); }
         return;
@@ -699,13 +757,13 @@
         if (root.contains(t)) {
           // Il menu ha scorso sotto al pannello ancorato: la freccetta si è spostata e il pannello
           // va con lei, o si chiude se è uscita dal bordo (#500).
-          try { dismissTooltip?.(); } catch (_) {}
+          try { dismissTooltip(); } catch (_) {}
           repositionSub();
           return;
         }
         if (nelSub(t)) return;
       }
-      if (keepOnScroll) return;
+      if (keepOnScroll || !scorsoDopo(e)) return;
       close();
     };
     // La finestra che si accorcia è lo stesso difetto dall'altro verso: il fondo del menu
@@ -747,6 +805,28 @@
     wrap.classList.toggle('sn-menu-correction-loading', !!props.loading);
     wrap.classList.toggle('sn-disabled', !!props.disabled);
 
+    // Il perché sta sotto la proposta, nella stessa voce (#2782): `perche` = { segno, righe: [{ testo, citazione }] }.
+    const perche = props.perche && Array.isArray(props.perche.righe) ? props.perche : null;
+    wrap.classList.remove('sn-menu-correction-errore', 'sn-menu-correction-suggerimento');
+    if (perche) wrap.classList.add(perche.segno === 'errore' ? 'sn-menu-correction-errore' : 'sn-menu-correction-suggerimento');
+    const motivo = () => {
+      const el = document.createElement('div');
+      el.className = 'sn-menu-segno';
+      for (const r of perche.righe) {
+        if (!r || !r.testo || (r.testo === props.label && !r.citazione)) continue;
+        const riga = document.createElement('div');
+        if (r.citazione) riga.className = 'sn-menu-segno-citazione';
+        riga.textContent = r.testo;
+        el.appendChild(riga);
+      }
+      return el.childNodes.length ? el : null;
+    };
+    if (!props.label && perche) {
+      const solo = motivo();
+      if (solo) { solo.classList.add('sn-menu-segno-solo'); wrap.appendChild(solo); }
+      return;
+    }
+
     const main = document.createElement('button');
     main.type = 'button';
     main.className = 'sn-menu-correction-main';
@@ -755,6 +835,8 @@
     lbl.className = 'sn-menu-label';
     lbl.textContent = props.label || '';
     main.appendChild(lbl);
+    const sotto = perche && motivo();
+    if (sotto) { main.classList.add('sn-menu-correction-con-motivo'); main.appendChild(sotto); }
     if (!props.loading && !props.disabled && typeof props.onClick === 'function') {
       main.addEventListener('click', () => {
         close();
@@ -772,17 +854,16 @@
       setupArrowSubmenu(arrow, () => openGenericSubmenu(arrow, props.subItems || []), cleanups);
       wrap.appendChild(arrow);
     }
-    global.SN_FILO_UI?.soloGestiVeri(wrap);
   }
 
-  // Sotto-menu generico (lista di {label, onClick}). Si ancora a `anchorEl`.
+  // Sotto-menu generico (lista di {label, onClick, bersaglio?}). Si ancora a `anchorEl`. Da tastiera il fuoco entra
+  // nella prima voce; passando su una voce che ha un `bersaglio` il suo oggetto si contorna nella pagina.
   function openGenericSubmenu(anchorEl, items) {
     if (!activeMenu) return;
     if (activeMenu.subRoot) staccaSub();
     const sub = document.createElement('div');
     sub.className = 'sn-menu sn-menu-sub';
     global.SN_FILO_UI?.mark(sub);
-    global.SN_FILO_UI?.soloGestiVeri(sub);
     sub.dataset.snTheme = document.documentElement.dataset.snTheme || '';
 
     if (!items || items.length === 0) {
@@ -798,6 +879,7 @@
           sub.appendChild(sep);
           continue;
         }
+        if (sit.type === 'nodo') { if (sit.el) sub.appendChild(sit.el); continue; }
         if (sit.type === 'info') {
           // Riga informativa: testo non cliccabile (es. spiegazione di un errore blu).
           const info = document.createElement('div');
@@ -823,6 +905,11 @@
             try { sit.onClick && sit.onClick(); } catch (e) { console.error(e); }
           });
         }
+        if (Anteprima && (sit.bersaglio || sit.schedaNuova)) {
+          b.addEventListener('mouseenter', () => Anteprima.passa(sit));
+          b.addEventListener('focus', () => Anteprima.passa(sit));
+          b.addEventListener('mouseleave', () => Anteprima.via());
+        }
         sub.appendChild(b);
       }
     }
@@ -834,48 +921,13 @@
     activeMenu.subAnchor = anchorEl;
     activeMenu.subMode = 'anchor';
 
+    separatoriFraVoci(sub);
     placeSub(sub, anchorEl, 'anchor');
-    sorveglia(sub);
     attachSubmenuHover(sub);
-  }
-
-  // La cronologia degli appunti arriva da altri siti e da altre app, password comprese: nel documento del sito
-  // entra solo un host vuoto, il pannello sta in uno shadow root chiuso che lo script della pagina non
-  // attraversa (#589.8). I fogli di stile del documento lì dentro non arrivano: si portano i nostri.
-  const HOST_CHIUSO = 'all:initial!important;display:block!important;position:fixed!important;'
-    + 'top:0!important;left:0!important;width:0!important;height:0!important;z-index:2147483646!important;';
-  // Un font chiamato per nome il sito lo ridefinisce col suo, e dai pezzi che il browser carica sa quali caratteri
-  // ha disegnato il pannello (#589.8): sui siti solo famiglie generiche, che nessun @font-face rimpiazza.
-  const PAGINA_DI_FILO = (() => { try { return location.protocol === 'filo:'; } catch (_) { return false; } })();
-  const FONT_SOLO_GENERICO = '\n.sn-menu, .sn-menu *, .sn-menu ::before, .sn-menu ::after, .sn-menu ::placeholder'
-    + ' { font-family: system-ui, sans-serif !important; }\n';
-  let fogli = null;
-  function fogliDelMenu() {
-    if (fogli) return fogli;
-    let testo = '';
-    try {
-      const fs = require('node:fs');
-      const path = require('node:path');
-      testo = ['theme.css', 'menu.css']
-        .map((f) => fs.readFileSync(path.join(__dirname, '..', 'styles', f), 'utf8')).join('\n');
-    } catch (_) {}
-    if (!PAGINA_DI_FILO) testo += FONT_SOLO_GENERICO;
-    const foglio = new CSSStyleSheet();
-    try { foglio.replaceSync(testo); } catch (_) {}
-    fogli = [foglio];
-    return fogli;
-  }
-  // Nello strato di Filo sopra la scheda (#1054) non c'è un sito da cui chiuderla: il pannello sta nel documento.
-  const NELLO_STRATO = (() => { try { return location.href.startsWith('filo://menu/'); } catch (_) { return false; } })();
-  function pannelloChiuso(contenuto) {
-    if (NELLO_STRATO) return contenuto;
-    const host = document.createElement('div');
-    global.SN_FILO_UI?.mark(host);
-    host.style.cssText = HOST_CHIUSO;
-    const ombra = global.SN_FILO_UI?.ombra ? global.SN_FILO_UI.ombra(host) : host.attachShadow({ mode: 'closed' });
-    try { ombra.adoptedStyleSheets = fogliDelMenu(); } catch (_) {}
-    ombra.appendChild(contenuto);
-    return host;
+    if (activeMenu.root.contains(document.activeElement)) {
+      const prima = sub.querySelector('button:not(.sn-disabled)');
+      if (prima) { try { prima.focus({ preventScroll: true }); } catch (_) {} }
+    }
   }
 
   // Il testo di una voce della cronologia (password e testi di altri siti) non diventa MAI un nodo di testo nel
@@ -899,19 +951,47 @@
     if (btnEl) btnEl.setAttribute('aria-label', s);
   }
 
-  // Sotto-menu cronologia incolla. Si ancora alla freccetta.
-  // `handlers` può essere una funzione (retrocompat: solo onPick) o un oggetto
-  // { onPick, onRemove, onClear }.
-  function openSubmenu(anchorEl, entries, handlers) {
-    const onPick = typeof handlers === 'function' ? handlers : (handlers && handlers.onPick);
-    const onRemove = handlers && typeof handlers === 'object' ? handlers.onRemove : null;
-    const onClear = handlers && typeof handlers === 'object' ? handlers.onClear : null;
+  // «Incolla come» (#2557): le altre forme che gli appunti hanno adesso, sopra la cronologia.
+  function righeIncollaCome(forme, onForma) {
+    const F = global.SN_FORME;
+    const note = F && onForma ? (Array.isArray(forme) ? forme : []).filter((f) => F.nome(f)) : [];
+    if (!note.length) return null;
+    const gruppo = document.createElement('div');
+    gruppo.className = 'sn-menu-come';
+    for (const f of note) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sn-menu-item';
+      b.dataset.snForma = f;
+      keepPageFocus(b);
+      const lbl = document.createElement('span');
+      lbl.className = 'sn-menu-label';
+      lbl.textContent = F.nome(f);
+      b.appendChild(lbl);
+      b.addEventListener('click', () => {
+        sceltaNelMenu(b);
+        close();
+        try { onForma(f); } catch (e) { console.error(e); }
+      });
+      gruppo.appendChild(b);
+    }
+    const sep = document.createElement('div');
+    sep.className = 'sn-menu-sep';
+    gruppo.appendChild(sep);
+    return gruppo;
+  }
+
+  // Il menu dell'icona Incolla: le altre forme e la cronologia. `handlers`: { onPick, onRemove, onRestore, onClear, forme,
+  // onForma, coda }.
+  function openSubmenu(anchorEl, entries, handlers = {}) {
+    const { onPick, onRemove, onRestore, onClear } = handlers;
     if (!activeMenu) return;
     if (activeMenu.subRoot) staccaSub();
     const sub = document.createElement('div');
     sub.className = 'sn-menu sn-menu-sub';
-    global.SN_FILO_UI?.soloGestiVeri(sub);
     sub.dataset.snTheme = document.documentElement.dataset.snTheme || '';
+    const come = righeIncollaCome(handlers.forme, handlers.onForma);
+    if (come) sub.appendChild(come);
 
     if (!entries || entries.length === 0) {
       const empty = document.createElement('div');
@@ -974,11 +1054,11 @@
       // ricerca/svuota (non c'è più nulla da cercare o svuotare). Le righe già
       // tolte restano a schermo barrate, quindi non contano.
       const refreshEmptyState = () => {
-        if (list.querySelector('.sn-menu-history-item:not(.sn-menu-history-gone)')) return;
-        noResults.style.display = 'none';
-        emptyMsg.style.display = '';
-        searchWrap.style.display = 'none';
-        if (clearWrap) clearWrap.style.display = 'none';
+        const vuota = !list.querySelector('.sn-menu-history-item:not(.sn-menu-history-gone)');
+        if (vuota) noResults.style.display = 'none';
+        emptyMsg.style.display = vuota ? '' : 'none';
+        searchWrap.style.display = vuota ? 'none' : '';
+        if (clearWrap) clearWrap.style.display = vuota ? 'none' : '';
       };
 
       // La rimozione deve valere anche per la LISTA che il menu tiene in mano,
@@ -1053,6 +1133,7 @@
         try { target.focus({ preventScroll: true }); } catch (_) { try { target.focus(); } catch (__) {} }
       };
 
+      const daMostrare = [];
       entries.forEach((entry) => {
         // Riga = zona "incolla" (a sinistra) + "×" rimuovi (a destra). Sono due
         // bottoni fratelli, non annidati: il "×" non fa scattare l'incolla.
@@ -1078,15 +1159,16 @@
           // miniatura c'è già nella pagina della Sicurezza ed è quella che
           // toglie il dubbio. Se la pagina ospite vieta le immagini `data:`
           // (CSP), l'`onerror` rimette l'iconcina di prima.
+          iconaGenerica();
           if (entry.dataUrl) {
-            const thumb = document.createElement('img');
-            thumb.className = 'sn-menu-history-thumb';
-            thumb.alt = '';
-            thumb.addEventListener('error', () => { thumb.remove(); iconaGenerica(); });
-            thumb.src = entry.dataUrl;
-            icon.appendChild(thumb);
-          } else {
-            iconaGenerica();
+            daMostrare.push({ dataUrl: entry.dataUrl, posto: icon, metti: (src) => {
+              const thumb = document.createElement('img');
+              thumb.className = 'sn-menu-history-thumb';
+              thumb.alt = '';
+              thumb.addEventListener('error', iconaGenerica);
+              thumb.src = src;
+              icon.replaceChildren(thumb);
+            } });
           }
           const desc = document.createElement('span');
           desc.className = 'sn-menu-label';
@@ -1100,6 +1182,8 @@
           testoNascosto(lbl, b, mostrato.length > 40 ? mostrato.slice(0, 40) + '…' : mostrato);
           b.appendChild(lbl);
         }
+        const da = Clip.origine(entry);
+        if (da) b.title = I18n.t('security_clipboard_da').replace('%s', () => da);
         b.addEventListener('click', () => {
           sceltaFatta(row);
           close();
@@ -1114,9 +1198,26 @@
           rm.textContent = '×';
           rm.title = I18n.t('menu_paste_remove');
           rm.setAttribute('aria-label', I18n.t('menu_paste_remove'));
+          // Tolta, la × diventa «Rimetti» finché il menu è aperto (#2556): il secondo clic di un doppio clic non conta.
+          let toltaAlle = 0;
+          const rimetti = () => {
+            if (!onRestore || Date.now() - toltaAlle < 500) return;
+            const righe = [...list.querySelectorAll('.sn-menu-history-item')];
+            const posto = righe.slice(0, righe.indexOf(row)).filter((r) => !r.classList.contains('sn-menu-history-gone')).length;
+            try { onRestore(entry, posto); } catch (e) { console.error(e); return; }
+            if (Array.isArray(entries)) entries.splice(posto, 0, entry);
+            row.classList.remove('sn-menu-history-gone');
+            b.disabled = false;
+            rm.textContent = '×';
+            rm.title = I18n.t('menu_paste_remove');
+            rm.setAttribute('aria-label', I18n.t('menu_paste_remove'));
+            applyFilter();
+            refreshEmptyState();
+          };
           rm.addEventListener('click', (ev) => {
             ev.stopPropagation();
-            if (row.classList.contains('sn-menu-history-gone')) return;
+            if (row.classList.contains('sn-menu-history-gone')) { rimetti(); return; }
+            toltaAlle = Date.now();
             try { onRemove(entry); } catch (e) { console.error(e); }
             forgetEntry(entry);
             // La riga NON sparisce: resta al suo posto barrata finché il
@@ -1138,12 +1239,14 @@
             for (const gemella of list.querySelectorAll('.sn-menu-history-item')) {
               if (gemella.dataset.snKey !== row.dataset.snKey) continue;
               gemella.classList.add('sn-menu-history-gone');
-              gemella.querySelectorAll('button').forEach((x) => { x.disabled = true; });
-              const x = gemella.querySelector('.sn-menu-history-remove');
-              if (x) {
-                x.title = I18n.t('menu_paste_removed');
-                x.setAttribute('aria-label', I18n.t('menu_paste_removed'));
-              }
+              // Di due voci uguali se ne rimette una: la × della gemella resta spenta.
+              const conRimetti = !!onRestore && gemella === row;
+              gemella.querySelectorAll('button').forEach((x) => { x.disabled = !(conRimetti && x === rm); });
+            }
+            if (onRestore) {
+              rm.innerHTML = global.SN_ICONS.undo(14);
+              rm.title = I18n.t('menu_paste_restore');
+              rm.setAttribute('aria-label', I18n.t('menu_paste_restore'));
             }
             applyFilter();
             refreshEmptyState();
@@ -1156,6 +1259,7 @@
       list.appendChild(noResults);
       list.appendChild(emptyMsg);
       sub.appendChild(list);
+      Clip.miniatureInFila(daMostrare);
 
       // Mentre l'utente cerca, non far chiudere il sotto-menu (mouse fuori).
       input.addEventListener('focus', () => {
@@ -1186,6 +1290,8 @@
         });
         clearBtn.addEventListener('click', async () => {
           const Ui = global.SN_CONFIRM_UI;
+          const menu = activeMenu;
+          if (menu) menu.inConferma = true;
           let ok = true;
           try {
             // La conferma dice QUANTE voci spariscono, e se la ricerca ne sta
@@ -1197,8 +1303,9 @@
             );
             ok = Ui
               ? await Ui.confirm({ title: I18n.t('menu_paste_clear'), text: testo })
-              : true;
+              : false;
           } catch (_) { ok = false; }
+          if (menu) menu.inConferma = false;
           if (activeMenu) activeMenu.subLocked = false;
           if (!ok) return;
           try { onClear(); } catch (e) { console.error(e); }
@@ -1212,194 +1319,399 @@
 
       setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (_) {} }, 0);
     }
+    // `coda`: le voci dell'icona Incolla che non sono da incollare (combinazione, blocca, spiegazione), anche a cronologia vuota.
+    if (handlers && Array.isArray(handlers.coda) && handlers.coda.length) {
+      const coda = document.createElement('div');
+      coda.className = 'sn-menu-coda';
+      coda.append(...handlers.coda);
+      sub.appendChild(coda);
+    }
 
-    const host = pannelloChiuso(sub);
-    monta(host);
+    monta(sub);
     // Compensazione zoom anche per il sub-menu
     const cleanupZoom = (global.SN_POPUP?.attachZoomCompensation || (() => () => {}))(sub);
     activeMenu.cleanups.push(cleanupZoom);
     activeMenu.subRoot = sub;
-    activeMenu.subHost = host;
+    activeMenu.subHost = sub;
 
     // La cronologia incolla è ATTACCATA al bordo del menu con un leggero overlap, non
     // ancorata alla freccetta con un gap: si leggono come un pezzo solo.
     activeMenu.subAnchor = anchorEl;
     activeMenu.subMode = 'edge';
     placeSub(sub, anchorEl, 'edge');
-    sorveglia(sub, host);
     attachSubmenuHover(sub);
   }
 
-  // Griglia del pannello «Altro…»: ancorata a un bottone ma NON chiude il menu padre, e
-  // regge il drag fra griglia secondaria e riga principale.
-  function openIconGridSubmenu(anchorEl, items, opts = {}) {
+  // L'indirizzo di un collegamento sul testo selezionato: un campo ancorato all'icona, Invio lo mette. Il menu resta
+  // aperto finché si scrive; `onApplica(indirizzo)` parte a menu chiuso, col fuoco rimesso dove si scriveva.
+  function openLinkSubmenu(anchorEl, { valore = '', onApplica } = {}) {
     if (!activeMenu) return;
-    if (activeMenu.subRoot) {
-      staccaSub();
-      return;
-    }
-    contaGesto('altro_del_menu', { aperto: true });
-    const cols = opts.cols || 4;
+    if (activeMenu.subRoot) staccaSub();
     const sub = document.createElement('div');
-    sub.className = 'sn-menu sn-menu-sub sn-menu-icon-grid';
+    sub.className = 'sn-menu sn-menu-sub sn-menu-link';
     global.SN_FILO_UI?.mark(sub);
-    global.SN_FILO_UI?.soloGestiVeri(sub);
     sub.dataset.snTheme = document.documentElement.dataset.snTheme || '';
-    sub.style.setProperty('--sn-icon-cols', String(cols));
-    if (opts.dropTarget) sub.dataset.snDropTarget = opts.dropTarget;
-
-    populateGrid(sub, items, { dropTarget: opts.dropTarget });
-    if (opts.dropTarget) attachDropZone(sub, { target: opts.dropTarget, onDrop: opts.onDrop });
-
+    const campo = document.createElement('input');
+    campo.type = 'text';
+    campo.className = 'sn-menu-link-campo';
+    campo.spellcheck = false;
+    campo.setAttribute('autocomplete', 'off');
+    campo.placeholder = I18n.t('fila_link_indirizzo');
+    campo.setAttribute('aria-label', I18n.t('fila_link_indirizzo'));
+    campo.value = String(valore || '');
+    const ok = document.createElement('button');
+    ok.type = 'button';
+    ok.className = 'sn-menu-link-ok';
+    ok.setAttribute('aria-label', I18n.t('fila_link'));
+    setIconContent(ok, global.SN_ICONS?.check ? global.SN_ICONS.check(16) : '✓');
+    const applica = () => {
+      const v = campo.value;
+      close();
+      try { onApplica && onApplica(v); } catch (er) { console.error(er); }
+    };
+    ok.addEventListener('click', (e) => { e.stopPropagation(); applica(); });
+    campo.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); applica(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSubmenu(); }
+    });
+    sub.append(campo, ok);
     monta(sub);
     const cleanupZoom = (global.SN_POPUP?.attachZoomCompensation || (() => () => {}))(sub);
     activeMenu.cleanups.push(cleanupZoom);
     activeMenu.subRoot = sub;
     activeMenu.subAnchor = anchorEl;
-    activeMenu.subMode = 'anchor';
-
-    placeSub(sub, anchorEl, 'anchor');
-    sorveglia(sub);
-    // Senza questo, il timer di mouseleave sull'ancora (overflow) chiude il
-    // sub-menu appena il cursore entra nella griglia (feedback alpha).
+    // Attaccato al bordo del menu, all'altezza della fila: accanto all'icona coprirebbe le altre della fila.
+    activeMenu.subMode = 'edge';
+    activeMenu.subLocked = true;
+    placeSub(sub, anchorEl, 'edge');
     attachSubmenuHover(sub);
+    try { campo.focus({ preventScroll: true }); campo.select(); } catch (_) {}
   }
 
-  // Tooltip custom in stile menu, singleton globale.
-  let tooltipEl = null;
-  let tooltipHideTimer = null;
-  function ensureTooltipEl() {
-    if (tooltipEl && document.documentElement.contains(tooltipEl)) return tooltipEl;
-    tooltipEl = document.createElement('div');
-    tooltipEl.className = 'sn-tooltip';
-    global.SN_FILO_UI?.mark(tooltipEl);
-    tooltipEl.style.display = 'none';
-    monta(tooltipEl);
-    return tooltipEl;
-  }
-  function showTooltip(target, text) {
-    if (!text) return;
-    const el = ensureTooltipEl();
-    // Sopra i pannelli aperti dopo di lei (stesso piano: vale l'ordine), sotto le sonde (#589.11).
-    const host = menuHost();
-    annullaZoom(el, host);
-    host.insertBefore(el, global.SN_VISTO?.prima(host, el) || null);
-    el.dataset.snTheme = document.documentElement.dataset.snTheme || '';
-    el.textContent = text;
-    el.style.display = '';
-    const r = target.getBoundingClientRect();
-    const tw = el.offsetWidth, th = el.offsetHeight;
-    let left = r.left + r.width / 2 - tw / 2;
-    let top = r.bottom + 6;
-    if (top + th + 8 > window.innerHeight) top = r.top - th - 6;
-    if (left + tw + 4 > window.innerWidth) left = window.innerWidth - tw - 4;
-    if (left < 4) left = 4;
-    el.style.left = `${left}px`;
-    el.style.top = `${top}px`;
-  }
-  function hideTooltip() {
-    if (!tooltipEl) return;
-    tooltipEl.style.display = 'none';
-  }
-  // Toglie l'etichetta e l'attesa che sta per farla comparire: se a muoversi è il menu,
-  // comparirebbe l'etichetta di un bottone che nel frattempo è altrove.
+  // Dentro il menu un'icona non ha il fumetto vicino al puntatore, che coprirebbe le icone accanto: il nome sta nella
+  // riga del nome (#2555, filo_design.txt § hover). Il fumetto resta per chi lo chiede da fuori (la griglia «Altro…»).
   function dismissTooltip() {
-    clearTimeout(tooltipHideTimer);
-    tooltipHideTimer = null;
-    hideTooltip();
+    global.SN_SUGGERIMENTO?.nascondi?.();
   }
   function attachTooltip(el, text) {
-    el.addEventListener('mouseenter', () => {
-      clearTimeout(tooltipHideTimer);
-      tooltipHideTimer = setTimeout(() => {
-        showTooltip(el, text);
-        if (el.dataset.snIconId) lettura.mostrato(el.dataset.snIconId, 'menu');
-      }, 250);
+    if (!text) return;
+    el.setAttribute('data-tip', text);
+    el.addEventListener('sn-fumetto-mostrato', () => {
+      if (el.dataset.snIconId) lettura.mostrato(el.dataset.snIconId, 'menu');
     });
-    el.addEventListener('mouseleave', () => {
-      dismissTooltip();
-      lettura.via();
-    });
-    el.addEventListener('mousedown', () => {
-      dismissTooltip();
-    });
+    el.addEventListener('mouseleave', () => lettura.via());
   }
 
-  // ============================================================================
-  // Costruzione bottoni della riga icone / griglia secondaria (estratti per
-  // poter rigenerare in-place dopo un drag senza chiudere il menu).
-  // ============================================================================
-  // Chi apre un pannello sostando sopra durante un trascinamento: chiamato da qui, perché un clic
-  // fabbricato da codice non passerebbe da `soloGestiVeri`.
+  // Chi apre un pannello sostando sopra durante un trascinamento, e chi esegue l'icona del tasto singolo: chiamati da qui.
   const apritori = new WeakMap();
+  const esecutori = new WeakMap();
+  const menuDellIcona = new WeakMap();
+  const disegniDelPiu = new WeakMap();
+
+  // Un tasto destro dentro il menu aperto (sui siti lo smista il ponte del preload prima che arrivi al bottone): su
+  // un'icona apre il suo menu, altrove (anche su una voce di quel menu) non fa niente. Vero se il clic era nel menu.
+  function tastoDestroDentro(e) {
+    if (!activeMenu || !e || !e.isTrusted) return false;
+    const percorso = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
+    const dentro = percorso.some((n) => n === activeMenu.root || (activeMenu.subRoot && n === activeMenu.subRoot));
+    if (!dentro) return false;
+    try { e.preventDefault(); } catch (_) {}
+    const b = percorso.find((n) => n && n.nodeType === 1 && menuDellIcona.has(n));
+    if (b) menuDellIcona.get(b)();
+    return true;
+  }
+
+  // I conti che danno l'ordine alle icone (#2556): una coppia (tipo di menu, icona).
+  let ponteUso = null;
+  function usata(contesto, id) {
+    if (!contesto || !id || !ponteUso) return;
+    try { ponteUso(String(contesto), String(id)); } catch (_) {}
+  }
 
   // Il suggerimento di un'icona nomina anche il suo tasto, se ne ha uno (`tasto`, chiesto a SN_TASTI).
   function conTasto(it) { return it.tasto ? `${it.label} (${it.tasto})` : it.label; }
 
+  // `tieneAperto`: l'icona apre qualcosa nel menu (il campo del collegamento) e riceve il bottone come ancora.
+  function premi(b, it, chiudi = true) {
+    if (it.id) lettura.clic(it.id);
+    // Prima di chiudere: dopo, la griglia che dice il tipo di menu non c'è più.
+    usata(b.closest('.sn-menu-griglia')?.__snContesto, it.id);
+    if (it.tieneAperto) {
+      try { it.onClick && it.onClick(b); } catch (er) { console.error(er); }
+      return;
+    }
+    if (chiudi) {
+      const g = b.closest('.sn-menu-griglia');
+      close({ resta: !!(g && g.__snConferma && activeMenu && activeMenu.root.contains(g)) && !!global.SN_MOTO?.conferma(b) });
+    }
+    try { it.onClick && it.onClick(); } catch (er) { console.error(er); }
+  }
+
+  // Un'icona che mette e toglie (Grassetto, l'audio, ripeti) dice com'è adesso: chi preme sa cosa farà.
+  function segnaAcceso(b, it) {
+    if (typeof it.acceso !== 'boolean') return;
+    b.setAttribute('aria-pressed', String(it.acceso));
+    b.classList.toggle('sn-menu-btn-acceso', it.acceso);
+  }
+
+  // ── La griglia del menu a icone (#2555) ─────────────────────────────────────────────────────────────────────────
+  // Una griglia sola: le azioni comuni, il «+» in fondo che apre le rare nello stesso menu, e la riga del nome che dice
+  // «nome · oggetto · tasto» dell'icona sotto il puntatore o col fuoco. Il contorno dell'oggetto su cui agirebbe
+  // l'icona si disegna sulla pagina mentre ci si passa sopra: è ciò che rende sicura un'icona sola per più oggetti.
+  // Cella, righe e riga del nome le dà la forma unica del menu a icone (disposizioneIcone.js), uguale nella finestra.
+  const Forma = () => global.SN_DISPOSIZIONE_ICONE;
+  function testoDelNome(it) {
+    return Forma().rigaDelNome({ nome: it.nome || it.label || '', oggetto: it.oggetto || '', tasto: it.tasto });
+  }
+
+  // Come il trascinamento: solo nello strato.
+  const Anteprima = global.SN_ANTEPRIMA_ICONA?.crea({ monta }) || null;
+
+  // La prima forma che ci sta nel menu largo quanto le icone (formeDelNome); accorciata, l'intera si legge al passaggio.
+  // Accanto al nome solo la combinazione di tasti di sempre (`tasti`): una riga in più spingerebbe il menu (#2782).
+  function scriviIlNome(riga, it) {
+    riga.classList.remove('sn-menu-nome-riposo');
+    const forme = Forma().formeDelNome({ nome: it.nome || it.label || '', oggetto: it.oggetto || '', tasto: it.tasto });
+    // La combinazione di tasti resta in ogni forma: il nome nudo con lei fa la larghezza minima (misuraDeiNomi).
+    let k = 0;
+    for (; k < forme.length; k++) {
+      riga.textContent = forme[k];
+      if (it.tasti) {
+        const n = document.createElement('span');
+        n.className = 'sn-menu-nome-nota';
+        n.textContent = String(it.tasti);
+        riga.appendChild(n);
+      }
+      if (k === forme.length - 1 || riga.scrollWidth <= riga.clientWidth + 0.5) break;
+    }
+    const accorciata = k > 0 || riga.scrollWidth > riga.clientWidth + 0.5;
+    riga.title = accorciata ? [forme[0], it.tasti].filter(Boolean).join('  ') : '';
+  }
+  // A riposo «titolo · durata»: si accorcia il titolo, mai la coda (#3069.2). Il testo arriva dalla pagina: solo testo.
+  function scriviARiposo(riga, testo) {
+    const t = String(testo || '');
+    const { testa, coda } = Forma().partiDelRiposo(t);
+    riga.textContent = '';
+    const a = document.createElement('span');
+    a.className = 'sn-menu-nome-testa';
+    a.textContent = testa;
+    riga.appendChild(a);
+    // La coda è testo nudo dopo la testa: nella riga flessibile non si stringe sotto la sua larghezza.
+    if (coda) riga.appendChild(document.createTextNode(coda));
+    riga.title = t;
+    riga.classList.add('sn-menu-nome-riposo');
+  }
+
+  function dettoNelNome(griglia, it) {
+    const riga = griglia && griglia.querySelector('.sn-menu-nome');
+    if (!riga) return;
+    if (!griglia.__snSegui) {
+      griglia.__snSegui = Forma().seguiIlNome(!!griglia.__snAlPassaggio, {
+        apri: () => spostaPerIlNome(griglia, riga, true),
+        chiudi: () => spostaPerIlNome(griglia, riga, false),
+        scrivi: (voce) => scriviIlNome(riga, voce),
+        riposo: () => scriviARiposo(riga, griglia.__snRiposo),
+      });
+    }
+    griglia.__snSegui(it || null);
+    fraseDellaVoce(griglia, it && it.nota);
+  }
+
+  // «Solo al passaggio» (#3069.3): la riga compare sopra le icone e il menu sale di quanto è alta, così le icone restano
+  // dove sono.
+  function spostaPerIlNome(g, riga, mostra) {
+    if (riga.hidden === !mostra) return;
+    const row = g.querySelector('.sn-menu-row:not(.sn-menu-altro)');
+    const root = g.closest('.sn-menu');
+    if (!row || row.hidden || !root) return;
+    const prima = row.getBoundingClientRect().top;
+    riga.hidden = !mostra;
+    const dopo = row.getBoundingClientRect().top;
+    const top = parseFloat(root.style.top);
+    if (Number.isFinite(top) && Math.abs(dopo - prima) > 0.1) root.style.top = `${top - (dopo - prima)}px`;
+  }
+  // Quanto sale il menu quando la riga compare: misurata accesa un istante, senza disegnarla.
+  function altezzaDelNome(root) {
+    const g = root && root.querySelector('.sn-menu-griglia-al-passaggio');
+    const riga = g && g.querySelector('.sn-menu-nome');
+    const row = g && g.querySelector('.sn-menu-row:not(.sn-menu-altro)');
+    if (!riga || !riga.hidden || !row || row.hidden) return 0;
+    const prima = row.getBoundingClientRect().top;
+    riga.hidden = false;
+    const h = row.getBoundingClientRect().top - prima;
+    riga.hidden = true;
+    return Math.max(0, h);
+  }
+
+  // Una nota che è una frase (un avvertimento prima di scegliere) si legge intera, a capo, in un riquadro attaccato
+  // sotto il menu, o sopra se sotto non ci sta: dentro, il menu crescerebbe e scivolerebbe sotto il puntatore (#2782.1).
+  function fraseDellaVoce(griglia, testo) {
+    const t = String(testo || '').trim();
+    let f = griglia.querySelector(':scope > .sn-menu-frase');
+    if (!t) { if (f) f.hidden = true; return; }
+    if (!f) {
+      f = document.createElement('div');
+      f.className = 'sn-menu-frase';
+      f.setAttribute('role', 'note');
+      f.setAttribute('aria-live', 'polite');
+      griglia.appendChild(f);
+    }
+    f.textContent = t;
+    f.hidden = false;
+    f.classList.remove('sn-menu-frase-sopra', 'sn-menu-frase-destra');
+    const r = f.getBoundingClientRect();
+    if (r.right > window.innerWidth - 4) f.classList.add('sn-menu-frase-destra');
+    if (r.bottom > window.innerHeight - 4) f.classList.add('sn-menu-frase-sopra');
+  }
+
+  // Il menu dell'icona (menuDellIcona.js): un sottomenu di testo che resta finché non si sceglie o si clicca altrove.
+  function fissaIlSub(b) { if (activeMenu) { activeMenu.subOwner = b; activeMenu.subLocked = true; } }
+  function riposaIlSub() {
+    const m = activeMenu;
+    if (m && m.subRoot && m.subRoot.isConnected && m.subAnchor && m.subAnchor.isConnected) placeSub(m.subRoot, m.subAnchor, m.subMode);
+  }
+  // La cronologia ha già il suo lavoro da fare alla chiusura: si aggiunge, non si sostituisce.
+  function alChiudersiDelSub(fn) {
+    if (!activeMenu) return;
+    const prima = activeMenu.subAllaChiusura;
+    activeMenu.subAllaChiusura = () => { try { prima?.(); } finally { fn(); } };
+  }
+  const DellIcona = global.SN_MENU_DELL_ICONA?.crea({
+    apriLista: (b, voci) => { openGenericSubmenu(b, voci); fissaIlSub(b); },
+    apriCronologia: (b, voci, h) => { openSubmenu(b, voci, h); fissaIlSub(b); },
+    chiudi: close, riposa: riposaIlSub, alChiudersi: alChiudersiDelSub, nomeDi: testoDelNome, usata, tieniIlFuoco: keepPageFocus,
+  }) || null;
+
   function makeRowButton(sub, opts = {}) {
     const b = document.createElement('button');
     b.type = 'button';
+    // Un'icona è una voce del menu come le altre (#2555): stessa classe e stesso ruolo, il disegno è suo.
     b.className = 'sn-menu-row-btn';
     if (sub.kind === 'overflow') b.classList.add('sn-menu-row-overflow');
-    if (sub.kind === 'empty') b.classList.add('sn-menu-row-empty');
-    // Disabilitazione «soft» con una classe: l'attributo `disabled` azzera i pointer event e
-    // impedirebbe di trascinare l'icona. Il click lo neutralizza il guard più sotto.
+    else { b.classList.add('sn-menu-item'); b.setAttribute('role', 'menuitem'); }
+    if (opts.classeVoce) b.classList.add(...String(opts.classeVoce).split(/\s+/).filter(Boolean));
+    // Spenta con una classe: l'attributo `disabled` azzera i pointer event e l'icona non si trascinerebbe più.
     if (sub.disabled) { b.classList.add('sn-menu-btn-disabled'); b.dataset.snDisabled = '1'; }
-    // L'overflow apre subito un sotto-menu su hover: non mostrare il tooltip
-    // "Altro…" che altrimenti coprirebbe/preannuncerebbe la stessa cosa.
-    if (sub.kind !== 'empty' && sub.kind !== 'overflow' && sub.label) attachTooltip(b, conTasto(sub));
-    setIconContent(b, sub.icon || sub.label);
-    // Il bottone contiene solo un disegno: senza nome accessibile è un bottone
-    // muto per chi legge lo schermo (e invisibile a chi lo cerca per etichetta).
-    if (sub.label) b.setAttribute('aria-label', sub.label);
+    segnaAcceso(b, sub);
+    if (sub.inCorso) b.setAttribute('data-in-corso', '');
+    const valore = sub.valore && typeof sub.valore === 'object' ? sub.valore : null;
+    if (valore) {
+      // Un'azione con un valore (velocità 1×, dimensione 119%) ha il valore come icona.
+      const t = document.createElement('span');
+      t.className = 'sn-menu-valore';
+      t.textContent = String(valore.testo || '');
+      b.appendChild(t);
+      b.dataset.snValore = '1';
+    } else if (typeof sub.iconaImg === 'string' && /^data:image\/(png|x-icon|vnd\.microsoft\.icon|gif|jpeg|webp|svg\+xml)[;,]/i.test(sub.iconaImg)) {
+      const img = document.createElement('img');
+      img.className = 'sn-menu-icona-img';
+      img.alt = '';
+      img.src = sub.iconaImg;
+      b.appendChild(img);
+    } else {
+      setIconContent(b, sub.icon || sub.label);
+    }
+    // Il nome resta nel bottone per chi legge lo schermo e per chi cerca la voce, senza farsi vedere.
+    if (sub.label) {
+      b.setAttribute('aria-label', sub.label);
+      const lbl = document.createElement('span');
+      lbl.className = 'sn-menu-label sn-menu-label-nascosta';
+      lbl.textContent = sub.label;
+      b.appendChild(lbl);
+    }
     if (sub.id) b.dataset.snIconId = sub.id;
+    if (sub.tasto) b.dataset.snTasto = String(sub.tasto).toLowerCase();
+    if (sub.verbo) b.dataset.snVerbo = String(sub.verbo);
+    // La cronologia degli appunti è il menu dell'icona Incolla: le altre cose da incollare.
+    const cronologia = sub.cronologia && typeof sub.cronologia === 'object' ? sub.cronologia : null;
+    const varianti = (Array.isArray(sub.varianti) && sub.varianti.length > 0) || !!cronologia;
+    if (varianti) b.dataset.snVarianti = '1';
+    if (sub.kind !== 'overflow') b.setAttribute('aria-haspopup', 'menu');
+    const griglia = () => b.closest('.sn-menu-griglia');
+    // Il nome letto su un'icona (#1471): chi ci resta sopra un attimo, non chi ci passa.
+    let letto = null;
+    // Il «+» aperto si chiama come quello che fa: richiude (#3069.4).
+    const nomeDelPiu = () => (b.getAttribute('aria-expanded') === 'true' ? sub.labelAperto || sub.label : sub.label);
+    const mostra = () => {
+      dettoNelNome(griglia(), sub.kind === 'overflow' ? { nome: nomeDelPiu(), tasto: '' } : sub);
+      Anteprima?.passa(sub.kind === 'overflow' ? null : sub);
+      clearTimeout(letto);
+      if (sub.id) letto = setTimeout(() => lettura.mostrato(sub.id, 'menu'), 600);
+    };
+    const via = () => { clearTimeout(letto); lettura.via(); dettoNelNome(griglia(), null); Anteprima?.via(); };
+    b.addEventListener('mouseenter', mostra);
+    b.addEventListener('focus', mostra);
+    b.addEventListener('mouseleave', () => { if (document.activeElement !== b) via(); });
+    b.addEventListener('blur', via);
     if (sub.kind === 'overflow') {
-      // L'overflow apre la griglia secondaria come sotto-menu ancorato, senza chiudere il menu
-      // principale; durante un drag è hover-target e si apre da sé.
       b.dataset.snDragHoverOpen = '1';
-      const openOverflow = () => {
-        if (sub.disabled) return;
-        try { sub.onClick && sub.onClick(b); } catch (er) { console.error(er); }
-        if (activeMenu) activeMenu.subOwner = b;
-      };
-      b.addEventListener('mouseenter', () => {
-        clearSubCloseTimer();
-        if (activeMenu?.subRoot && activeMenu.subOwner !== b) {
-          activeMenu.subLocked = false;
-          closeSubmenu();
+      b.setAttribute('aria-expanded', 'false');
+      const disegna = (apri) => {
+        b.setAttribute('aria-expanded', String(apri));
+        b.classList.toggle('sn-menu-row-overflow-aperto', apri);
+        setIconContent(b, global.SN_ICONS?.[apri ? 'collapse' : 'plus']?.(16) || (apri ? '−' : '+'));
+        const detto = nomeDelPiu();
+        if (detto) {
+          b.setAttribute('aria-label', detto);
+          const lbl = document.createElement('span');
+          lbl.className = 'sn-menu-label sn-menu-label-nascosta';
+          lbl.textContent = detto;
+          b.appendChild(lbl);
         }
-        if (!activeMenu?.subRoot) openOverflow();
-      });
-      b.addEventListener('mouseleave', () => {
-        if (activeMenu?.subLocked) return;
-        clearSubCloseTimer();
-        subCloseTimer = setTimeout(() => closeSubmenu(), 500);
-      });
+        // Sotto il puntatore il nome cambia subito, non al prossimo passaggio.
+        if (b.matches(':hover') || document.activeElement === b) dettoNelNome(griglia(), { nome: detto, tasto: '' });
+      };
+      disegniDelPiu.set(b, disegna);
       const apriFermo = () => {
-        clearSubCloseTimer();
-        if (activeMenu?.subRoot && activeMenu.subOwner === b) {
-          activeMenu.subLocked = true;
-        } else {
-          if (activeMenu?.subRoot) closeSubmenu();
-          openOverflow();
-          if (activeMenu) activeMenu.subLocked = true;
-        }
+        const g = griglia();
+        const altro = g && g.querySelector('.sn-menu-altro');
+        if (!altro) return;
+        const apri = altro.hidden;
+        altro.hidden = !apri;
+        disegna(apri);
+        contaGesto('altro_del_menu', { aperto: apri });
       };
-      apritori.set(b, apriFermo);
+      apritori.set(b, () => { const g = griglia(); if (g && g.querySelector('.sn-menu-altro')?.hidden) apriFermo(); });
+      esecutori.set(b, apriFermo);
       b.addEventListener('click', (e) => {
         e.stopPropagation();
         apriFermo();
       });
     } else {
-      b.addEventListener('click', () => {
-        if (sub.kind === 'empty') return;
-        if (sub.disabled) return; // greyed: niente azione (ma resta trascinabile)
-        if (sub.id) lettura.clic(sub.id);
-        close();
-        try { sub.onClick && sub.onClick(); } catch (er) { console.error(er); }
+      const esegui = () => {
+        if (sub.disabled) return;
+        if (valore && DellIcona?.apriValori(b, sub, griglia()?.__snContesto || '')) return;
+        // Quale icona rara si sceglie dal «+» (#1471): come prima dalla griglia «Altro…».
+        if (sub.id && b.closest('.sn-menu-altro')) contaGesto('altro_del_menu', { icona: sub.id });
+        premi(b, sub);
+      };
+      esecutori.set(b, esegui);
+      b.addEventListener('click', (e) => {
+        if (valore) e.stopPropagation();
+        esegui();
       });
+      if (valore && typeof valore.passo === 'function') {
+        // La rotella sopra l'icona cambia il valore senza aprire niente.
+        b.addEventListener('wheel', (e) => {
+          if (!e.deltaY) return;
+          e.preventDefault();
+          e.stopPropagation();
+          try { valore.passo(e.deltaY < 0 ? 1 : -1); } catch (er) { console.error(er); }
+        }, { passive: false });
+      }
+      b.addEventListener('contextmenu', (e) => {
+        // Il tasto destro su un'icona è il suo menu: mai un menu nuovo sopra quello aperto.
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.isTrusted) apriIlSuoMenu();
+      });
+      const apriIlSuoMenu = () => {
+        const g = griglia();
+        return !!DellIcona?.apri(b, sub, { contesto: g ? g.__snContesto : '', chiedi: g ? g.__snChiedi : null });
+      };
+      menuDellIcona.set(b, apriIlSuoMenu);
     }
-    if (sub.draggable && sub.id) attachDrag(b, { id: sub.id, source: opts.dropTarget || 'row' });
+    if (sub.draggable && sub.id) Trascina?.attacca(b, { id: sub.id, source: opts.dropTarget || 'row' });
     return b;
   }
 
@@ -1407,263 +1719,144 @@
     row.innerHTML = '';
     row.__snRowOpts = opts;
     for (const sub of items) row.appendChild(makeRowButton(sub, opts));
-    global.SN_FILO_UI?.soloGestiVeri(row);
   }
 
-  function makeGridButton(it, opts = {}) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'sn-menu-icon-btn';
-    // Vedi makeRowButton: disabilitazione via classe per restare trascinabile.
-    if (it.disabled) { b.classList.add('sn-menu-btn-disabled'); b.dataset.snDisabled = '1'; }
-    setIconContent(b, it.icon || it.label || '');
-    if (it.id) b.dataset.snIconId = it.id;
-    // Vedi makeRowButton: nome accessibile su un bottone di sola icona.
-    if (it.label) { b.setAttribute('aria-label', it.label); attachTooltip(b, conTasto(it)); }
-    b.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (it.disabled) return;
-      if (it.id) { lettura.clic(it.id); contaGesto('altro_del_menu', { icona: it.id }); }
-      close();
-      try { it.onClick && it.onClick(); } catch (er) { console.error(er); }
-    });
-    if (it.draggable !== false && it.id) attachDrag(b, { id: it.id, source: opts.dropTarget || 'grid' });
-    return b;
-  }
-
-  function populateGrid(sub, items, opts = {}) {
-    sub.innerHTML = '';
-    sub.__snGridOpts = opts;
-    if (!items || items.length === 0) {
-      const empty = document.createElement('div');
-      empty.className = 'sn-menu-empty';
-      empty.textContent = '—';
-      sub.appendChild(empty);
-    } else {
-      for (const it of items) sub.appendChild(makeGridButton(it, opts));
+  // La griglia, il blocco del «+» (chiuso di partenza) e la riga del nome. `it.altro`: { items, dropTarget, onDrop }.
+  // `it.aspetto`: { icona, colonne } dalle Preferenze.
+  function costruisciGriglia(it) {
+    const g = document.createElement('div');
+    g.className = 'sn-menu-griglia';
+    // Senza aspetto, quello di serie delle impostazioni (nello strato arriva sempre dalla scheda).
+    const a = it.aspetto && typeof it.aspetto === 'object' && Number.isFinite(it.aspetto.colonne) ? it.aspetto
+      : (global.SN_CONST?.opzioniMenuIcone?.({}) || {});
+    if (Number.isFinite(a.icona)) {
+      g.style.setProperty('--sn-icona', `${a.icona}px`);
+      g.style.setProperty('--sn-cella', `${Forma().cellaDelMenu(a.icona)}px`);
     }
-    global.SN_FILO_UI?.soloGestiVeri(sub);
+    g.__snColonne = Number.isFinite(a.colonne) ? a.colonne : null;
+    g.__snRiposo = String(it.oggetto || '');
+    g.__snConferma = a.chiusura === 'conferma';
+    // «Solo al passaggio» (#3069.3): a riposo niente riga; sopra un'icona il riquadro cresce verso l'alto.
+    g.__snAlPassaggio = a.nome === 'passaggio';
+    if (g.__snAlPassaggio) g.classList.add('sn-menu-griglia-al-passaggio');
+    // Il nome sta sopra le icone, sempre al suo posto (#2782): cambiare testo non sposta le icone né quello che segue.
+    const nome = document.createElement('div');
+    nome.className = 'sn-menu-nome sn-menu-nome-riposo';
+    nome.setAttribute('aria-live', 'polite');
+    scriviARiposo(nome, g.__snRiposo);
+    if (it.vuota || g.__snAlPassaggio) nome.hidden = true;
+    g.appendChild(nome);
+    const row = document.createElement('div');
+    row.className = 'sn-menu-row';
+    row.setAttribute('role', 'group');
+    if (it.dropTarget) row.dataset.snDropTarget = it.dropTarget;
+    // Senza icone e senza «+» la griglia non si vede: si apre solo per chi porta un'icona dalla barra.
+    if (it.vuota) { row.dataset.snVuota = '1'; row.hidden = true; }
+    keepPageFocus(row);
+    g.appendChild(row);
+    const altro = document.createElement('div');
+    altro.className = 'sn-menu-row sn-menu-altro';
+    altro.setAttribute('role', 'group');
+    altro.hidden = true;
+    keepPageFocus(altro);
+    g.appendChild(altro);
+    // La larghezza la danno le icone, al più il nome nudo più lungo (#3069.1): oggetto, tasto e riga a riposo si accorciano.
+    const misura = document.createElement('div');
+    misura.className = 'sn-menu-nome-misura';
+    misura.setAttribute('aria-hidden', 'true');
+    g.appendChild(misura);
+    g.__snContesto = String(it.contesto || '');
+    g.__snChiedi = typeof it.chiedi === 'function' ? it.chiedi : null;
+    Anteprima?.imposta({ accesa: a.anteprima, ms: a.anteprimaMs, sfondo: it.sfondo });
+    riempiGriglia(g, it);
+    if (it.dropTarget) Trascina?.zona(row, { target: it.dropTarget, onDrop: it.onDrop });
+    if (it.altro && it.altro.dropTarget) Trascina?.zona(altro, { target: it.altro.dropTarget, onDrop: it.altro.onDrop });
+    return g;
   }
 
-  function refreshIconRow(items) {
+  function riempiGriglia(g, it) {
+    const row = g.querySelector('.sn-menu-row:not(.sn-menu-altro)');
+    const altro = g.querySelector('.sn-menu-altro');
+    populateRow(row, it.items || [], { dropTarget: it.dropTarget });
+    const rare = it.altro && Array.isArray(it.altro.items) ? it.altro.items : [];
+    populateRow(altro, rare, { dropTarget: it.altro && it.altro.dropTarget });
+    // Il «+» c'è se ha qualcosa dietro, o durante un trascinamento (posa un'icona fra le rare).
+    const piu = row.querySelector('.sn-menu-row-overflow');
+    if (piu && !rare.length && !Trascina?.daFuori()) piu.hidden = true;
+    const n = Math.max(1, [...row.children].filter((b) => !b.hidden).length);
+    g.style.setProperty('--sn-colonne', String(Forma().colonneDelMenu(n, Number(g.__snColonne) || n)));
+    misuraDeiNomi(g, [...(it.items || []), ...rare]);
+  }
+
+  // Ogni nome nudo (senza oggetto né tasto, con la combinazione di tasti), invisibile e sovrapposto: con poche icone il
+  // menu è largo quanto il più lungo, così nome e combinazione si leggono, e passare da un'icona all'altra non lo cambia.
+  // I nomi li disegna il CSS da `data-t`: come testo ogni voce si troverebbe due volte (#3127).
+  function misuraDeiNomi(g, voci) {
+    const misura = g.querySelector(':scope > .sn-menu-nome-misura');
+    if (!misura) return;
+    misura.textContent = '';
+    const nomi = voci.flatMap((s) => (s.kind === 'overflow' ? [{ t: s.label }, { t: s.labelAperto }] : [{ t: s.nome || s.label || '', nota: s.tasti }]));
+    for (const x of nomi) {
+      if (!x.t) continue;
+      const r = document.createElement('div');
+      r.dataset.t = String(x.t);
+      if (x.nota) {
+        const s = document.createElement('span');
+        s.className = 'sn-menu-nome-nota';
+        s.dataset.t = String(x.nota);
+        r.appendChild(s);
+      }
+      misura.appendChild(r);
+    }
+  }
+
+  // Ridisegna sul posto, senza chiudere il menu: chi riordina continua a riordinare.
+  // `altro`: le icone dietro il «+». Il blocco aperto resta aperto, e l'icona che aveva il fuoco lo riprende: chi gira la
+  // rotella su un valore o riordina continua.
+  function refreshIconRow(items, { vuota = false, altro = null } = {}) {
     if (!activeMenu) return;
-    const row = activeMenu.root.querySelector('.sn-menu-row');
+    const g = activeMenu.root.querySelector('.sn-menu-griglia');
+    const row = g && g.querySelector('.sn-menu-row:not(.sn-menu-altro)');
     if (!row) return;
-    populateRow(row, items, row.__snRowOpts || {});
+    const blocco = g.querySelector('.sn-menu-altro');
+    const aperto = !!blocco && !blocco.hidden;
+    const fuoco = g.contains(document.activeElement) ? document.activeElement.dataset.snIconId : '';
+    riempiGriglia(g, { items, dropTarget: row.dataset.snDropTarget, altro: { items: Array.isArray(altro) ? altro : [], dropTarget: blocco && blocco.dataset.snDropTarget } });
+    if (aperto) { const piu = row.querySelector('.sn-menu-row-overflow'); if (piu) disegniDelPiu.get(piu)?.(true); }
+    if (vuota) row.dataset.snVuota = '1';
+    else delete row.dataset.snVuota;
+    row.hidden = !!vuota && !Trascina?.daFuori();
+    const nome = g.querySelector('.sn-menu-nome');
+    if (nome && (row.hidden || !g.__snAlPassaggio)) nome.hidden = row.hidden;
+    if (fuoco) {
+      const b = g.querySelector(`[data-sn-icon-id="${CSS.escape(fuoco)}"]`);
+      if (b) { try { b.focus({ preventScroll: true }); } catch (_) {} }
+    }
+    riancoraIlSub(g);
   }
 
-  function refreshIconGrid(items) {
-    if (!activeMenu || !activeMenu.subRoot) return;
-    populateGrid(activeMenu.subRoot, items, activeMenu.subRoot.__snGridOpts || {});
+  // Il pannello aperto da un'icona appena ridisegnata (bloccarla, dal suo menu, ridisegna la griglia) resta attaccato al
+  // bottone nuovo; se l'icona non c'è più si chiude con lei.
+  function riancoraIlSub(g) {
+    const vecchio = activeMenu.subAnchor;
+    if (!activeMenu.subRoot || !vecchio || vecchio.isConnected) return;
+    const { snIconId: id, snVerbo: verbo } = vecchio.dataset;
+    const b = id ? g.querySelector(`[data-sn-icon-id="${CSS.escape(id)}"]`)
+      : verbo ? g.querySelector(`[data-sn-verbo="${CSS.escape(verbo)}"]:not([data-sn-icon-id])`) : null;
+    if (!b || !b.getClientRects().length) { closeSubmenu(); return; }
+    if (activeMenu.subOwner === vecchio) activeMenu.subOwner = b;
+    activeMenu.subAnchor = b;
+    riposaIlSub();
   }
 
   function isSubMenuOpen() {
     return !!(activeMenu && activeMenu.subRoot && activeMenu.subRoot.isConnected);
   }
 
-  // Drag pointer-based: quello HTML5 non parte in modo affidabile con un transform sul
-  // menu o su un <button>, e l'immagine di trascinamento spesso non si vede.
-  const dropZones = [];
-
-  // La barra laterale come zona in più (#871): la installa menuIcons.js. Il puntatore resta della
-  // pagina per tutto il gesto, anche sopra la barra, quindi è da qui che si dice dove cade.
-  let ponteBarra = null;
-  function setPonteBarra(p) { ponteBarra = p || null; }
-  // Dove comincia il menu aperto: se sta dove si apre la barra, lei aspetta che il puntatore vada al bordo.
-  function sinistraDelMenu() {
-    const els = [activeMenu?.root, activeMenu?.subRoot].filter((e) => e && e.isConnected);
-    return els.length ? Math.min(...els.map((e) => e.getBoundingClientRect().left)) : null;
-  }
-
-  function attachDrag(el, { id, source }) {
-    el.dataset.snDraggable = '1';
-    el.addEventListener('pointerdown', (ev) => {
-      // Solo gesti veri: un trascinamento finto aprirebbe la barra a comando di un sito.
-      if (!ev.isTrusted || ev.button !== 0) return;
-      if (el.disabled) return;
-      const startX = ev.clientX, startY = ev.clientY;
-      let dragging = false;
-      let preview = null;
-      let lastHoverZone = null;
-      let lastHoverOpener = null;
-      let hoverOpenTimer = null;
-      const THRESHOLD = 4;
-      const HOVER_OPEN_DELAY = 350;
-
-      const updatePreview = (x, y) => {
-        if (!preview) return;
-        const w = preview.offsetWidth || 0;
-        const h = preview.offsetHeight || 0;
-        preview.style.left = (x - w / 2) + 'px';
-        preview.style.top = (y - h / 2) + 'px';
-      };
-
-      const setHover = (zone) => {
-        if (lastHoverZone === zone) return;
-        if (lastHoverZone) lastHoverZone.zoneEl.classList.remove('sn-drop-hover');
-        lastHoverZone = zone;
-        if (zone) zone.zoneEl.classList.add('sn-drop-hover');
-      };
-
-      const startDrag = (x, y) => {
-        dragging = true;
-        try { dismissTooltip?.(); } catch (_) {}
-        el.classList.add('sn-dragging');
-        preview = el.cloneNode(true);
-        preview.classList.add('sn-drag-preview');
-        const r = el.getBoundingClientRect();
-        preview.style.width = r.width + 'px';
-        preview.style.height = r.height + 'px';
-        monta(preview);
-        updatePreview(x, y);
-        try { ponteBarra?.inizio(id, sinistraDelMenu()); } catch (_) {}
-      };
-
-      const checkHoverOpen = (x, y) => {
-        // Apre automaticamente l'overflow (e simili) se l'utente sosta sopra
-        // il loro bottone durante un drag.
-        if (preview) preview.style.visibility = 'hidden';
-        const elAt = document.elementFromPoint(x, y);
-        if (preview) preview.style.visibility = '';
-        const opener = elAt && elAt.closest ? elAt.closest('[data-sn-drag-hover-open="1"]') : null;
-        if (opener === lastHoverOpener) return;
-        lastHoverOpener = opener;
-        if (hoverOpenTimer) { clearTimeout(hoverOpenTimer); hoverOpenTimer = null; }
-        if (opener && !isSubMenuOpen()) {
-          hoverOpenTimer = setTimeout(() => {
-            if (lastHoverOpener === opener && !isSubMenuOpen()) {
-              try { apritori.get(opener)?.(); } catch (_) {}
-            }
-          }, HOVER_OPEN_DELAY);
-        }
-      };
-
-      const onMove = (e) => {
-        if (!e.isTrusted) return;
-        if (!dragging) {
-          if (Math.hypot(e.clientX - startX, e.clientY - startY) < THRESHOLD) return;
-          startDrag(e.clientX, e.clientY);
-        }
-        e.preventDefault();
-        updatePreview(e.clientX, e.clientY);
-        let sopraBarra = false;
-        try { sopraBarra = !!ponteBarra?.sopra(e.clientX, e.clientY); } catch (_) {}
-        setHover(sopraBarra ? null : findZoneAt(e.clientX, e.clientY));
-        checkHoverOpen(e.clientX, e.clientY);
-      };
-
-      const cleanup = () => {
-        window.removeEventListener('pointermove', onMove, true);
-        window.removeEventListener('pointerup', onUp, true);
-        window.removeEventListener('pointercancel', onCancel, true);
-        if (hoverOpenTimer) { clearTimeout(hoverOpenTimer); hoverOpenTimer = null; }
-        el.classList.remove('sn-dragging');
-        setHover(null);
-        if (preview) { try { preview.remove(); } catch (_) {} preview = null; }
-        if (dragging) { try { ponteBarra?.fine(); } catch (_) {} }
-      };
-
-      const onUp = (e) => {
-        if (!e.isTrusted) return;
-        if (!dragging) { cleanup(); return; }
-        let inBarra = false;
-        try { inBarra = !!ponteBarra?.posa(id, e.clientX, e.clientY); } catch (_) {}
-        const zone = inBarra ? null : findZoneAt(e.clientX, e.clientY);
-        cleanup();
-        if (zone) {
-          const beforeBtn = findInsertBefore(zone.zoneEl, e.clientX, e.clientY, el);
-          const beforeId = beforeBtn?.dataset?.snIconId || null;
-          try { zone.onDrop && zone.onDrop({ id, source, target: zone.target, beforeId }); } catch (er) { console.error(er); }
-        } else if (!inBarra) contaGesto('trascinamento', { da: 'icona_menu', a: 'nessuna', esito: 'annullato' });
-        // Sopprime il click che segue il pointerup dopo un drag.
-        const swallow = (ce) => { ce.stopPropagation(); ce.preventDefault(); };
-        window.addEventListener('click', swallow, { capture: true, once: true });
-        setTimeout(() => { try { window.removeEventListener('click', swallow, true); } catch (_) {} }, 50);
-      };
-
-      const onCancel = () => {
-        if (dragging) contaGesto('trascinamento', { da: 'icona_menu', a: 'nessuna', esito: 'annullato' });
-        cleanup();
-      };
-
-      window.addEventListener('pointermove', onMove, true);
-      window.addEventListener('pointerup', onUp, true);
-      window.addEventListener('pointercancel', onCancel, true);
-    });
-  }
-
-  // Un'icona trascinata fuori dalla barra laterale, sopra questa pagina: il gesto è della barra,
-  // qui arrivano solo le coordinate. Se il menu è aperto, cade nelle sue zone.
-  let esterno = null;
-  function trascinaDaFuori({ fase, id, x, y, icon }) {
-    const via = () => {
-      if (!esterno) return;
-      if (esterno.zona) esterno.zona.zoneEl.classList.remove('sn-drop-hover');
-      try { esterno.preview.remove(); } catch (_) {}
-      esterno = null;
-    };
-    if (fase === 'muovi') {
-      if (!esterno || esterno.id !== id) {
-        via();
-        const preview = document.createElement('div');
-        preview.className = 'sn-drag-preview';
-        preview.style.width = '36px';
-        preview.style.height = '36px';
-        preview.innerHTML = icon || '';
-        monta(preview);
-        esterno = { id, preview, zona: null };
-      }
-      esterno.preview.style.left = (x - 18) + 'px';
-      esterno.preview.style.top = (y - 18) + 'px';
-      const zona = findZoneAt(x, y);
-      if (zona !== esterno.zona) {
-        if (esterno.zona) esterno.zona.zoneEl.classList.remove('sn-drop-hover');
-        if (zona) zona.zoneEl.classList.add('sn-drop-hover');
-        esterno.zona = zona;
-      }
-      return true;
-    }
-    if (fase === 'rilascia') {
-      const zona = findZoneAt(x, y);
-      via();
-      if (!zona) { contaGesto('trascinamento', { da: 'icona_barra', a: 'nessuna', esito: 'annullato' }); return false; }
-      const prima = findInsertBefore(zona.zoneEl, x, y, null);
-      try { zona.onDrop && zona.onDrop({ id, source: 'bar', target: zona.target, beforeId: prima?.dataset?.snIconId || null }); } catch (er) { console.error(er); }
-      return true;
-    }
-    via();
-    return false;
-  }
-
-  function attachDropZone(zoneEl, { target, onDrop }) {
-    dropZones.push({ zoneEl, target, onDrop });
-  }
-
-  function findZoneAt(x, y) {
-    for (let i = dropZones.length - 1; i >= 0; i--) {
-      const z = dropZones[i];
-      if (!document.documentElement.contains(z.zoneEl)) {
-        dropZones.splice(i, 1);
-        continue;
-      }
-      const r = z.zoneEl.getBoundingClientRect();
-      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return z;
-    }
-    return null;
-  }
-
-  // Trova il bottone davanti al quale inserire, in reading order (alto→basso, sinistra→destra).
-  // Salta l'elemento sorgente per non auto-collidere.
-  function findInsertBefore(zoneEl, x, y, skipEl) {
-    const btns = Array.from(zoneEl.querySelectorAll('[data-sn-icon-id]'))
-      .filter((b) => b !== skipEl);
-    for (const b of btns) {
-      const r = b.getBoundingClientRect();
-      if (y < r.top) return b;
-      if (y >= r.top && y <= r.bottom && x < r.left + r.width / 2) return b;
-    }
-    return null;
-  }
+  // Il trascinamento sta in menuTrascina.js, che carica solo lo strato: qui, nelle pagine, il menu non si disegna.
+  const Trascina = global.SN_MENU_TRASCINA?.crea({
+    menu: () => activeMenu, monta, sottomenuAperto: isSubMenuOpen, apriIlPiu: (b) => apritori.get(b)?.(), contaGesto, viaFumetto: dismissTooltip,
+  }) || null;
 
   // Per gli spec: lo shadow root chiuso della cronologia non lo attraversa nessun locator. Sui siti SN_MENU
   // vive nel mondo isolato dei content script, quindi la pagina da qui non passa.
@@ -1679,31 +1872,26 @@
     const r = sub.getBoundingClientRect();
     const lista = sub.querySelector('.sn-menu-history-list');
     const cerca = sub.querySelector('.sn-menu-history-search-input');
-    // Un clic conta solo su una voce che il browser ha già visto scoperta (#589.11): gli spec aspettano questo.
-    const pronta = (el) => !el || !global.SN_VISTO || global.SN_VISTO._test.pronta(el);
-    // Una voce scorsa fuori dalla lista non ha niente da dire: null. Con la guardia accesa decide lei cosa è a
-    // schermo, così una riga tagliata dal bordo sotto il pixel non resta «da aspettare» per sempre.
+    // Una voce scorsa fuori dalla lista non ha niente da dire: null.
     const nellaLista = (el) => {
-      if (global.SN_VISTO?.ATTIVO) return global.SN_VISTO._test.aSchermo(el);
       if (!lista) return true;
       const a = el.getBoundingClientRect(), b = lista.getBoundingClientRect();
       return a.bottom > b.top && a.top < b.bottom;
     };
     const svuota = sub.querySelector('.sn-menu-history-clear-btn');
     return {
+      forme: [...sub.querySelectorAll('.sn-menu-come .sn-menu-item')].map((b) => ({ forma: b.dataset.snForma, testo: b.textContent, centro: centro(b) })),
       voci: [...sub.querySelectorAll('.sn-menu-history-item')].filter(visibile).map((riga) => ({
+        da: riga.querySelector('.sn-menu-history-paste')?.title || '',
         testo: riga.querySelector('.sn-menu-history-paste')?.getAttribute('aria-label') || '',
         incolla: centro(riga.querySelector('.sn-menu-history-paste')),
         rimuovi: centro(riga.querySelector('.sn-menu-history-remove')),
-        pronta: ((bottoni) => (bottoni.length ? bottoni.every(pronta) : null))(
-          [riga.querySelector('.sn-menu-history-paste'), riga.querySelector('.sn-menu-history-remove')]
-            .filter((b) => b && nellaLista(b))),
-        libera: !global.SN_VISTO || !!global.SN_VISTO._test.libera(riga.querySelector('.sn-menu-history-paste')),
+        pronta: [riga.querySelector('.sn-menu-history-paste'), riga.querySelector('.sn-menu-history-remove')]
+          .some((b) => b && nellaLista(b)) ? true : null,
         tolta: riga.classList.contains('sn-menu-history-gone'),
         miniatura: riga.querySelector('.sn-menu-history-thumb')?.getAttribute('src') || null,
         fuocoRimuovi: sub.getRootNode().activeElement === riga.querySelector('.sn-menu-history-remove'),
       })),
-      svuotaPronta: pronta(svuota),
       vuoto: [...sub.querySelectorAll('.sn-menu-empty')].filter(visibile).map((e) => e.textContent).join(' '),
       cerca: cerca ? {
         centro: centro(cerca), valore: cerca.value, segnaposto: cerca.placeholder, fuoco: sub.getRootNode().activeElement === cerca,
@@ -1721,6 +1909,7 @@
     _test: { cronologia: statoCronologia },
     daTastiera,
     open,
+    fotoDelloScorrimento,
     misuraLeAzioni,
     azioneInCorso: () => azioneInCorso,
     close,
@@ -1728,17 +1917,21 @@
     computeOffset: Place.computeOffset,
     computeSubOffset,
     openGenericSubmenu,
-    openIconGridSubmenu,
+    openLinkSubmenu,
+    refreshIconRow,
+    isSubMenuOpen,
+    // Il menu dell'icona e i conti d'uso scrivono dal main; `uso(contesto, id)` conta, il resto è di menuDellIcona.js.
+    setPonteIcona: (p) => { ponteUso = p && typeof p.uso === 'function' ? p.uso : null; DellIcona?.setPonte(p); },
+    setPostoScheda: (fn) => Anteprima?.setPosto(fn),
+    setPonteBarra: (fn) => Trascina?.setPonteBarra(fn),
+    trascinaDaFuori: (d) => !!Trascina?.trascinaDaFuori(d),
     closeSubmenu,
     allaChiusura: (fn) => { allaChiusura = typeof fn === 'function' ? fn : null; },
-    refreshIconRow,
-    refreshIconGrid,
-    isSubMenuOpen,
-    setPonteBarra,
-    trascinaDaFuori,
+    tastoDestroDentro,
     testoNascosto,
     // C'è un menu aperto adesso? Lo chiede content.js per decidere di chi è
     // l'Esc quando si è a tutto schermo (#514).
     isOpen: () => !!activeMenu,
+    inConferma: () => !!fantasma,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

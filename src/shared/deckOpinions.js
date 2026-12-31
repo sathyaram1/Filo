@@ -148,7 +148,7 @@
     return { deck: touched, changed: true, taggedCount };
   }
 
-  // ── Filtro semantico dei risultati di ricerca (§4.1) ───────────────────────
+  // ── Filtro semantico dei risultati di ricerca ───────────────────────
   // La chat produce una query Scryfall LARGA (con sinonimi) + un "criterio" in
   // linguaggio naturale; il sistema tiene solo le carte che, giudicate da un
   // LLM economico, rispettano quel criterio. Cache: { carta come l'ha vista il giudice → { critKey → bool } }; chi la
@@ -233,7 +233,7 @@
     return next;
   }
 
-  // Riga della risposta in chat dopo il giudice (§4.1): una scartata non si mostra mai, una non controllata si dichiara
+  // Riga della risposta in chat dopo il giudice: una scartata non si mostra mai, una non controllata si dichiara
   // (la lista la segna con ?), e le carte trovate oltre quelle arrivate al giudice (`total` > `found`) pure (#382).
   // `broken`: le pagine dopo `found` non sono arrivate per un guasto, non per un tetto; si riprova, non si restringe.
   function searchFilterNote({ found, kept, unverified, criterion, why, total = 0, broken = false }) {
@@ -275,6 +275,12 @@
       : `Scryfall ne ha trovate ${num(total)} e qui sotto ci sono le prime ${num(seen)}, in ordine di costo. Per arrivare alle altre aggiungi un vincolo, per esempio un costo massimo o un tipo.`;
   }
 
+  // Le carte che il giudice ha tolto (#1269): la risposta dice quante, la bolla le fa aprire.
+  function searchDiscardNote(n) {
+    if (!(n > 0)) return '';
+    return n === 1 ? 'Ho scartato 1 carta che non rispetta la richiesta.' : `Ho scartato ${num(n)} carte che non rispettano la richiesta.`;
+  }
+
   // Ricerca che Scryfall non trova: la dice come quella che il giudice scarta tutta, mai una bolla muta.
   function searchEmptyNote({ identity = false } = {}) {
     return `Nessun risultato su Scryfall per questa ricerca${identity ? ', fra le carte nei colori del commander' : ''}. Prova a chiederlo con altre parole.`;
@@ -299,5 +305,6 @@
     searchFilterNote,
     searchCapNote,
     searchEmptyNote,
+    searchDiscardNote,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

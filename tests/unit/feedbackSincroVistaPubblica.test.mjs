@@ -2,7 +2,7 @@
 // feedback del tetto, quali schede si possono ancora togliere.
 // Non deve fermare: niente rete, la collezione è un doppio in memoria.
 // La regola narrata sta in `publishPublicView` e nel gemello dentro Filo
-// (src/main/services/handlers/auth.js).
+// (src/main/services/handlers/gestione/vista.js).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

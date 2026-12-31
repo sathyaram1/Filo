@@ -349,6 +349,66 @@ test('senza una finestra che la vede, la scadenza se ne fa aprire una', async ({
   await expect(suonante.locator('#ring-indicator')).toBeHidden({ timeout: 6_000 });
 });
 
+// #1877.2 — calmata la suoneria (#1267) non c'è più rumore da fermare: un timer dimenticato da ore non deve far uscire
+// dal tutto schermo chi guarda un video, né riaprire una finestra. Una scadenza fresca sì, nello stesso giro.
+const suonaDaMinuti = (app, minuti) => app.evaluate(async (_e, m) => {
+  const da = new Date(Date.now() - m * 60_000).toISOString();
+  await globalThis.SN_STORAGE.updateSettings({ suoneriaDurata: { minuti: 1, bipMinuti: 1 } });
+  await globalThis.SN_STORAGE.setRaw(globalThis.SN_CONST.STORAGE_KEYS.FILO_TIMERS,
+    [{ id: 't-quieto', kind: 'timer', label: 'Pasta', createdAt: da, endsAt: da, ringing: true, suonaDa: da }]);
+}, minuti);
+
+test('suoneria calmata: il tutto schermo resta, finché una scadenza fresca suona', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  const pieno = () => app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    return w._filoTabs.contentFullscreen;
+  });
+  const metti = () => app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    w._filoTabs.setContentFullscreen(true);
+  });
+  const passate = () => app.evaluate(async () => { for (let i = 0; i < 3; i++) await globalThis.__filoAlarmWatcher._tick(); });
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+
+  // Scaduto da tre ore: suoneria e bip finiti da un pezzo.
+  await suonaDaMinuti(app, 180);
+  await metti();
+  await passate();
+  expect(await pieno(), 'un timer calmato non interrompe il video').toBe(true);
+  // L'avviso per fermarlo resta, anche se tace.
+  await expect(shell.locator('#ring-indicator')).toBeVisible({ timeout: 10_000 });
+
+  // Nei bip si sente ancora: la pagina rientra.
+  await suonaDaMinuti(app, 1.5);
+  await passate();
+  expect(await pieno(), 'nei minuti dei bip il pulsante deve tornare a portata').toBe(false);
+});
+
+test('suoneria calmata: nessuna finestra si riapre da sola', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await suonaDaMinuti(app, 180);
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  await expect
+    .poll(() => app.windows().some((p) => { try { return p.url().includes('incognito=1'); } catch (_) { return false; } }), { timeout: 20_000 })
+    .toBe(true);
+  const normali = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+    .filter((w) => !w.isDestroyed() && w._filoTabs && !w._filoIncognito).length);
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito).close();
+  });
+  await expect.poll(normali, { timeout: 10_000 }).toBe(0);
+
+  await app.evaluate(async () => { for (let i = 0; i < 3; i++) await globalThis.__filoAlarmWatcher._tick(); });
+  expect(await normali(), 'un timer che non suona più non riapre la finestra').toBe(0);
+
+  // Una scadenza che suona davvero se ne fa aprire una, come prima.
+  await suonaDaMinuti(app, 0);
+  await app.evaluate(async () => { await globalThis.__filoAlarmWatcher._tick(); });
+  await expect.poll(normali, { timeout: 15_000 }).toBe(1);
+});
+
 // Garantire una finestra mentre qualcosa suona non deve impedire di uscire: chi
 // chiede di chiudere Filo con un timer che squilla se lo vedrebbe riaprire da
 // solo, e l'uscita non finirebbe mai.

@@ -131,7 +131,7 @@ test('i tetti delle regole reggono i valori cifrati', async () => {
   // gonfia oltre il tetto, l'owner si ritrova la conferma che non parte.
   const f = await scritturaDi({
     reviewDecision: 'rejected',
-    reviewComment: 'x'.repeat(2000),          // il massimo che l'owner può scrivere
+    reviewComment: 'x'.repeat(2000),          // il massimo esatto lo prova commentoRevisioneTetto.test.mjs
     reviewedAt: '2026-08-16T18:00:00.000Z',
   });
   assert.ok(f.reviewComment.stringValue.length <= 4000, 'commento cifrato oltre il tetto delle regole');

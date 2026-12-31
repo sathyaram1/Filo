@@ -1,12 +1,13 @@
-// I contatori anonimi (#969, #1461, #1464, #1466, #1471): misura usi e chiamate dei modelli, azioni, gesti e guasti di
-// elenco chiuso, li tiene per ora sul disco e spedisce ogni ora le ore chiuse. In incognito e a contatori spenti non conta e non
-// spedisce; spenti, butta quello che aveva, senza un ultimo segnale. Cosa esce: src/shared/contatoriGiornalieri.js.
+// I contatori anonimi (#969, #1461, #1463, #1464, #1465, #1466, #1467, #1468, #1469, #1471, #1472, #1473, #1474): usi e chiamate dei modelli, azioni, chat,
+// attività, navigazione, riquadri, gesti, servizio, sicurezza, home e automatismi, strade e guasti di elenco chiuso, per ora sul disco e spediti ogni ora a ore chiuse. In incognito
+// e a contatori spenti non conta e non spedisce; spenti, butta quello che aveva, senza un ultimo segnale. Cosa esce: src/shared/contatoriGiornalieri.js.
 
 const { AsyncLocalStorage } = require('node:async_hooks');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const Somme = require('./contatoriSomme');
+const TempiSomme = require('./contatoriTempiSomme');
 
 const CHIAVE = 'contatoriGiornalieri';
 // Il segno dell'uscita (#1466): «aperta» all'avvio, «chiusa» con la durata della chiusura all'ultimo istante, letto
@@ -35,8 +36,13 @@ const TETTO_PAGINE = 200;
 const LETTURA_VALE_MS = 10 * 60 * 1000;
 const LETTURE_TENUTE = 4;
 
+// Una chat chiusa aspetta il suo tipo al più due giorni (la classificazione ritenta all'avvio dopo): poi esce senza.
+const CHIUSA_ASPETTA_MS = 2 * 24 * 60 * 60 * 1000;
+const TETTO_CHIUSE_IN_ATTESA = 500;
+
 const MUTO = Object.freeze({ visto() {}, errore() {}, fine() {}, chiamata() {}, tardiva() {} });
 const AZIONE_MUTA = Object.freeze({ visto() {}, fine() {}, scheda() {} });
+const TURNO_MUTO = Object.freeze({ giro() {}, azioni() {}, strumento() {}, recupero() {}, fine() {} });
 
 function valoreFs(v) {
   if (v === null || v === undefined) return { nullValue: null };
@@ -48,7 +54,7 @@ function valoreFs(v) {
 }
 
 function statoVuoto() {
-  return { ore: {}, giorni: {}, pseudonimi: {}, mesi: {}, primi: {}, presenza: '', fallitoIl: '', rifiutati: {}, ultimo: null, errore: '', intervista: null };
+  return { ore: {}, giorni: {}, pseudonimi: {}, mesi: {}, primi: {}, presenza: '', fallitoIl: '', rifiutati: {}, ultimo: null, errore: '', intervista: null, chiuse: {}, uscite: {} };
 }
 
 const oggetto = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -73,17 +79,27 @@ function normale(s) {
     errore: typeof o.errore === 'string' ? o.errore : '',
     // L'intervista aperta: il passo dove è, quando è stata toccata l'ultima volta, e se il suo abbandono è già contato.
     intervista: oggetto(o.intervista) ? o.intervista : null,
+    // Le chat chiuse che aspettano il tipo dal classificatore, per id: restano sul disco, non partono mai così.
+    chiuse: oggetto(o.chiuse) ? o.chiuse : {},
+    // Le chat la cui scheda se n'è andata e che non si sono ancora contate: all'avvio dopo escono come «uscita».
+    uscite: oggetto(o.uscite) ? o.uscite : {},
   };
 }
 
 function crea(dip = {}) {
   const C = dip.contatori || globalThis.SN_CONTATORI;
   const F = dip.contatoriFinestra || globalThis.SN_CONTATORI_FINESTRA || null;
+  const S = dip.contatoriSicurezza || globalThis.SN_CONTATORI_SICUREZZA || null;
+  const H = dip.contatoriHomePagina || globalThis.SN_CONTATORI_HOME_PAGINA || null;
+  const R = dip.contatoriServizio || globalThis.SN_CONTATORI_SERVIZIO || null;
+  const T = dip.contatoriStrade || globalThis.SN_CONTATORI_STRADE || null;
+  const M = dip.contatoriTempi || globalThis.SN_CONTATORI_TEMPI || null;
   const disco = () => require('../shim/storage');
   const storage = dip.storage || globalThis.SN_STORAGE;
   const impostazioni = dip.impostazioni || (() => storage.getSettings());
   const inIncognito = dip.inIncognito || (() => disco().inIncognito());
   const runNormale = dip.runNormale || ((fn) => disco().runNormale(fn));
+  const scriviSubito = dip.scriviSubito || ((k, v) => disco().setSync({ [k]: v }));
   const fetchFn = dip.fetch || ((...a) => fetch(...a));
   const adesso = dip.adesso || (() => Date.now());
   const versione = dip.versione || (() => require('electron').app.getVersion());
@@ -92,6 +108,9 @@ function crea(dip = {}) {
   const esclusi = dip.esclusi || (async () => []);
   const casuale = dip.casuale || (() => crypto.randomBytes(10).toString('hex'));
   const rest = dip.rest || (() => (globalThis.SN_FEEDBACK && globalThis.SN_FEEDBACK.rest) || {});
+  // L'identità anonima dell'installazione, la stessa dei crediti: le regole non accettano un'ora senza (#1547). Si chiede
+  // solo spedendo, quindi a contatori accesi; il documento non la porta.
+  const idToken = dip.idToken || (() => require('../auth/anon-auth').getIdToken());
   const log = dip.log || ((...a) => console.warn('[contatori]', ...a));
   // L'ora conta come «Filo aperto» solo con una finestra normale: chi usa solo l'incognito non lascia traccia.
   const finestreDiFilo = () => {
@@ -105,7 +124,7 @@ function crea(dip = {}) {
   // che ci sia una finestra, all'avvio, sì.
   const soloIncognito = dip.soloIncognito || (() => { const f = finestreDiFilo(); return f.length > 0 && f.every((w) => w._filoIncognito); });
   // Il sistema (#1466): la cartella del segno, gli eventi del disco, la memoria dei processi e le schede delle finestre normali.
-  const cartella = dip.cartella || (() => process.env.FILO_USER_DATA || require('electron').app.getPath('userData'));
+  const cartella = dip.cartella || (() => require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ||require('electron').app.getPath('userData'));
   const contiDisco = dip.contiDisco || (() => require('../shim/storage').contiDisco());
   const dimensioneDisco = dip.dimensioneDisco || (() => require('../shim/storage').dimensioneDisco());
   const metriche = dip.metriche || (() => require('electron').app.getAppMetrics());
@@ -120,6 +139,8 @@ function crea(dip = {}) {
   let stato = null;
   let carico = null;
   let timerSalva = null;
+  // Da quando Filo esce ogni salvataggio è sincrono: un timer non arriverebbe più.
+  let inUscita = false;
   let giroInVolo = null;
   // Spegnere a metà di una registrazione la butta: quella partita prima non rientra dopo lo spegnimento.
   let generazione = 0;
@@ -135,6 +156,8 @@ function crea(dip = {}) {
   // L'ultima risposta dell'interruttore, per chi non può aspettarla (un campione al secondo, la chiusura). null: non
   // ancora letta, e quello che arriva intanto aspetta la prima lettura.
   let ultimoAccesi = null;
+  // Le ultime impostazioni lette dall'interruttore: l'istantanea dell'ora (#1472) non può aspettarne una lettura.
+  let ultimeImpostazioni = null;
   // Il sistema (#1466) si raccoglie qui, fuori dall'ora e senza scrivere: entra nell'ora alla prima scrittura che c'è
   // comunque (un conto, il giro dell'ora, la chiusura). Un campione al secondo o una chiamata sincrona per pagina non
   // diventano così una scrittura dello storage ciascuno.
@@ -158,9 +181,22 @@ function crea(dip = {}) {
   }
 
   function salvaPresto() {
+    if (inUscita) { scriviOra(); return; }
     if (timerSalva) return;
     timerSalva = setTimeout(() => { timerSalva = null; salva().catch(() => {}); }, SALVA_DOPO_MS);
     if (timerSalva && typeof timerSalva.unref === 'function') timerSalva.unref();
+  }
+
+  function scriviOra() {
+    if (timerSalva) { clearTimeout(timerSalva); timerSalva = null; }
+    if (!stato) return;
+    try { scriviSubito(CHIAVE, stato); } catch (e) { log('stato non salvato alla chiusura', String((e && e.message) || e)); }
+  }
+
+  // Alla chiusura di Filo (before-quit e will-quit): quello che aspettava il timer va sul disco adesso.
+  function alChiudere() {
+    inUscita = true;
+    scriviOra();
   }
 
   const spentiIn = (s) => Boolean(s && s.contatori && s.contatori.attivi === false);
@@ -168,6 +204,7 @@ function crea(dip = {}) {
   async function accesi() {
     try {
       const s = await impostazioni();
+      ultimeImpostazioni = s && typeof s === 'object' ? s : null;
       ultimoAccesi = Boolean(s) && !spentiIn(s);
     } catch (_) { ultimoAccesi = false; }
     return ultimoAccesi;
@@ -184,7 +221,8 @@ function crea(dip = {}) {
     await carica();
     const c = stato;
     const vuoto = !Object.keys(c.ore).length && !Object.keys(c.giorni).length && !Object.keys(c.pseudonimi).length
-      && !Object.keys(c.mesi).length && !c.ultimo && !c.fallitoIl && !c.presenza && !c.intervista;
+      && !Object.keys(c.mesi).length && !c.ultimo && !c.fallitoIl && !c.presenza && !c.intervista && !Object.keys(c.chiuse).length
+      && !Object.keys(c.uscite).length;
     if (vuoto) return false;
     stato = statoVuoto();
     await salva();
@@ -726,6 +764,115 @@ function crea(dip = {}) {
     return true;
   }
 
+  // La navigazione (#1469): `voce` la costruisce C.NAV coi suoi elenchi chiusi; una voce che non lo è non conta.
+  function navigazione(voce, { incognito = null } = {}) {
+    if (!oggetto(voce)) return false;
+    conta((ora) => C.registraNavigazione(ora, voce.misura, voce.chiave, voce.voci), { incognito }).catch(() => {});
+    return true;
+  }
+
+  // I riquadri AI e l'Editor (#1465): `voce` la costruisce C.voceRiquadro dal messaggio della pagina, o è null.
+  function riquadro(voce, { incognito = null } = {}) {
+    if (!oggetto(voce)) return false;
+    conta((ora) => C.registraRiquadro(ora, voce.misura, voce.chiave, voce.voci), { incognito }).catch(() => {});
+    return true;
+  }
+
+  // All'uscita il salvataggio non aspetta i suoi tre secondi, o l'ultima voce (la pulizia dei cookie) non arriverebbe
+  // sul disco: il main lo scrive tutto prima di chiudere.
+  async function allUscita(voce = null) {
+    if (oggetto(voce)) await conta((ora) => C.registraNavigazione(ora, voce.misura, voce.chiave, voce.voci), { incognito: false }).catch(() => false);
+    await salva();
+  }
+
+  // Un'attività di Filo (#1467): una sessione dell'Aiuto, una ricerca web, una dettatura, una lettura, una lezione, una
+  // riga di memoria corretta, un giro di pulizia, una scheda riaperta, la home. `info` passa solo per gli elenchi chiusi.
+  function attivita(misura, info, { incognito = null } = {}) {
+    try {
+      if (!C.chiaveAttivita(misura, info) || (incognito == null ? inIncognito() : incognito)) return false;
+      const p = conta((ora) => C.registraAttivita(ora, misura, info), { incognito }).catch(() => {});
+      inVolo.add(p);
+      p.finally(() => inVolo.delete(p));
+      return true;
+    } catch (_) { return false; }
+  }
+
+  // Le attività ancora aperte in una pagina (una sessione dell'Aiuto, una lettura, una dettatura in attesa d'invio),
+  // con quello che conterebbero se finissero adesso: chiudere una scheda, una finestra o Filo non dà alla pagina
+  // nessun evento, e allora le conta il main (`chiudiInCorso`, `congeda`). Chiave: «pagina|cosa|id».
+  const inCorso = new Map();
+  const inVolo = new Set();
+  const TETTO_IN_CORSO = 500;
+  function apertaInCorso(chiave, misura, info) {
+    if (!C.chiaveAttivita(misura, info) || inIncognito()) { inCorso.delete(chiave); return false; }
+    if (!inCorso.has(chiave) && inCorso.size >= TETTO_IN_CORSO) inCorso.delete(inCorso.keys().next().value);
+    inCorso.set(chiave, { misura, info });
+    return true;
+  }
+  // Un conto di un'altra famiglia ancora aperto in una pagina (#1473: i «risali» di fila, il sito non trovato): `fine` lo
+  // conta, e rende la scrittura perché l'uscita la aspetti.
+  function sospesaInCorso(chiave, fine) {
+    if (typeof fine !== 'function' || inIncognito()) { inCorso.delete(chiave); return false; }
+    if (!inCorso.has(chiave) && inCorso.size >= TETTO_IN_CORSO) inCorso.delete(inCorso.keys().next().value);
+    inCorso.set(chiave, { fine });
+    return true;
+  }
+  function haInCorso(chiave) { return inCorso.has(chiave); }
+  // La pagina l'ha chiusa lei, e conta da sé: quella in attesa non vale più.
+  function finitaInCorso(chiave) { inCorso.delete(chiave); }
+  function contaInCorso(v) {
+    if (typeof v.fine !== 'function') { attivita(v.misura, v.info, { incognito: false }); return; }
+    let p = null;
+    try { p = v.fine(); } catch (_) { p = null; }
+    if (!p || typeof p.then !== 'function') return;
+    const q = Promise.resolve(p).catch(() => {});
+    inVolo.add(q);
+    q.finally(() => inVolo.delete(q));
+  }
+  // La pagina dice che è finita: si conta adesso, una volta. Falso se non c'era niente in attesa.
+  function chiudiUnaInCorso(chiave) {
+    const v = inCorso.get(chiave);
+    if (!v) return false;
+    inCorso.delete(chiave);
+    contaInCorso(v);
+    return true;
+  }
+  // La pagina se n'è andata senza dirlo: si contano le sue, com'erano all'ultimo aggiornamento.
+  function chiudiInCorso(prefisso) {
+    for (const [k, v] of [...inCorso]) {
+      if (!k.startsWith(prefisso)) continue;
+      inCorso.delete(k);
+      contaInCorso(v);
+    }
+  }
+  // Filo che si chiude: le attività aperte si contano, e lo stato va sul disco prima dell'uscita. Null: niente da fare.
+  function congeda() {
+    chiudiInCorso('');
+    if (!inVolo.size && !timerSalva) return null;
+    return Promise.all([...inVolo]).then(() => salva(), () => salva());
+  }
+
+  // Una scheda chiusa riaperta (`voce` d'archivio): chi l'aveva chiusa e da quanto. Da ogni strada che la riapre, perché
+  // una chiusa dalla pulizia e riaperta subito è un suo errore.
+  function riaperta(voce, { incognito = null } = {}) {
+    if (!voce) return false;
+    const chiusa = Date.parse(voce.closedAt);
+    return attivita('riaperte', {
+      chiusaDa: C.chiusaDa(voce.reason, voce.chiusaDaSola),
+      etaMs: Number.isFinite(chiusa) ? Math.max(0, adesso() - chiusa) : null,
+    }, { incognito });
+  }
+
+  // Una riga di memoria corretta dalla persona: `riga` è quella di SN_FILO_MEMORY.descriviRiga, col modulo e la data.
+  function memoriaCorretta(via, operazione, riga) {
+    if (!riga && operazione !== 'svuota') return false;
+    const nata = riga && riga.nata ? Date.parse(riga.nata) : NaN;
+    return attivita('memoria', {
+      via, operazione, riga: operazione === 'svuota' ? 'tutte' : C.rigaMemoria(riga),
+      etaMs: Number.isFinite(nata) ? Math.max(0, adesso() - nata) : null,
+    });
+  }
+
   // La chat che cambia la richiesta per stare nella finestra del modello (#1464): `tipo` dall'elenco chiuso.
   function adattamento(action, modello, tipo) {
     const f = C.funzioneDi(action);
@@ -754,23 +901,31 @@ function crea(dip = {}) {
   }
 
   // Ogni scrittura dell'intervista: aperta resta col passo dove si trova; chiusa si dimentica. Chi la lascia lì senza
-  // chiuderla la ritrova `giro`, un giorno dopo.
-  async function intervistaToccata(passo, chiusa) {
+  // chiuderla la ritrova `giro`, un giorno dopo. `daCapo`: rifatta dalle Preferenze, che si conta a parte (#1473);
+  // `inizio`: quando è cominciata, perché l'abbandono già contato di quella di prima non valga per la nuova.
+  async function intervistaToccata(passo, chiusa, { daCapo = false, inizio = '' } = {}) {
     if (inIncognito() || !(await accesi())) return;
     await carica();
     const prima = stato.intervista;
-    stato.intervista = chiusa ? null : { passo: String(passo || ''), t: adesso(), contato: Boolean(prima && prima.contato) };
+    const stessa = !prima || !prima.inizio || !inizio || prima.inizio === String(inizio);
+    stato.intervista = chiusa ? null : {
+      passo: String(passo || ''), t: adesso(), contato: Boolean(prima && prima.contato && stessa),
+      ...(inizio ? { inizio: String(inizio) } : {}), ...(daCapo ? { daCapo: true } : {}),
+    };
     salvaPresto();
   }
   // Chiusa a metà con «Salta», una frase di stop o il tetto: l'abbandono, se non l'ha già contato un giorno di fermo.
-  function intervistaAbbandonata(passo) {
+  function intervistaAbbandonata(passo, { daCapo = false } = {}) {
     if (stato && stato.intervista && stato.intervista.contato) return false;
-    return intervista(passo, 'abbandono');
+    if (!daCapo) return intervista(passo, 'abbandono');
+    if (!H || !H.passi().includes(passo)) return false;
+    conta((ora) => H.registraIntervistaFine(ora, passo)).catch(() => {});
+    return true;
   }
   function abbandonoPerFermo() {
     const iv = stato.intervista;
     if (!oggetto(iv) || iv.contato || !C.passiIntervista().includes(iv.passo) || !(adesso() - Number(iv.t) >= INTERVISTA_FERMA_MS)) return;
-    C.registraIntervista(oraCorrente(), iv.passo, 'abbandono');
+    if (iv.daCapo) { if (H) H.registraIntervistaFine(oraCorrente(), iv.passo); } else C.registraIntervista(oraCorrente(), iv.passo, 'abbandono');
     iv.contato = true;
   }
 
@@ -855,6 +1010,14 @@ function crea(dip = {}) {
     return conta(scrivi, { incognito }).catch(() => false);
   }
   function primaDiOgniScrittura(fn) { if (typeof fn === 'function') primaDiScrivere.push(fn); }
+  // La sicurezza (#1474), il servizio (#1472), la home e gli automatismi sulla pagina (#1473), le strade (#1468) e i tempi
+  // di risposta (#3181) entrano dalla stessa porta.
+  const sicurezza = finestra;
+  const servizio = finestra;
+  const homePagina = finestra;
+  const strade = finestra;
+  const tempi = finestra;
+  const impostazioniViste = () => ultimeImpostazioni;
 
   // ── I gesti della personalizzazione (#1471) ─────────────────────────────
   // `dati` può venire da una pagina: ne passano solo le chiavi e le voci dei suoi elenchi.
@@ -888,16 +1051,135 @@ function crea(dip = {}) {
     } catch (_) { return false; }
   }
 
+  // ── La chat e l'agente (#1463) ───────────────────────────────────────────
+  // Un turno raccoglie giri, strumenti e strade di riserva mentre lavora, e li conta alla fine, col suo esito, in una
+  // scrittura sola. Un turno partito in incognito non conta niente.
+  function turnoChat(action) {
+    try {
+      const funzione = C.funzioneDi(action);
+      if (!C.AGENTI.includes(funzione) || inIncognito()) return TURNO_MUTO;
+      let giri = 0;
+      let chiuso = false;
+      const azioni = new Map();
+      const usati = new Map();
+      const recuperi = new Set();
+      const piu = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+      return {
+        giro() { giri += 1; },
+        azioni(n) { if (Number.isInteger(n) && n > 0) piu(azioni, n); },
+        strumento(nome, esito) { if (C.ESITI_STRUMENTO.includes(esito)) piu(usati, `${C.nomeStrumento(nome)}|${esito}`); },
+        recupero(voce) { if (C.RECUPERI.includes(voce)) recuperi.add(voce); },
+        fine(esito) {
+          if (chiuso || !C.ESITI_TURNO.includes(esito)) return;
+          chiuso = true;
+          conta((ora) => {
+            C.registraTurno(ora, funzione, { esito, giri });
+            for (const [n, volte] of azioni) C.registraAzioniDelGiro(ora, funzione, n, volte);
+            for (const [k, volte] of usati) { const [nome, e] = k.split('|'); C.registraStrumento(ora, funzione, nome, e, volte); }
+            for (const v of recuperi) C.registraRecupero(ora, v);
+          }, { incognito: false }).catch(() => {});
+        },
+      };
+    } catch (_) { return TURNO_MUTO; }
+  }
+
+  function reazione(voce) {
+    if (!C.REAZIONI.includes(voce)) return false;
+    conta((ora) => C.registraReazione(ora, voce)).catch(() => {});
+    return true;
+  }
+
+  // Non «copia»: il nome è già del clone dello stato, qui sopra.
+  function copiaDaBolla(ruolo) {
+    if (!C.RUOLI_COPIA.includes(ruolo)) return false;
+    conta((ora) => C.registraCopia(ora, ruolo)).catch(() => {});
+    return true;
+  }
+
+  // Una chat chiusa si conta col tipo che le dà il classificatore, dopo: fino ad allora aspetta sul disco, così una
+  // chiusa all'uscita di Filo si conta quando la classificazione riesce, al giro dopo.
+  async function chatChiusa(id, { via, messaggi, durataMs } = {}) {
+    try {
+      const k = String(id || '');
+      if (!k || inIncognito() || !C.VIE_CHIUSURA.includes(via) || !(Number(messaggi) >= 1)) return false;
+      const mia = generazione;
+      if (!(await accesi())) { await azzera(); return false; }
+      await carica();
+      if (mia !== generazione) return false;
+      stato.chiuse[k] = { via, messaggi: Number(messaggi), durataMs: Math.max(0, Number(durataMs) || 0), t: adesso() };
+      delete stato.uscite[k];
+      const ids = Object.keys(stato.chiuse);
+      if (ids.length > TETTO_CHIUSE_IN_ATTESA) {
+        ids.sort((a, b) => Number(stato.chiuse[a].t) - Number(stato.chiuse[b].t));
+        for (const vecchia of ids.slice(0, ids.length - TETTO_CHIUSE_IN_ATTESA)) chiusaContata(vecchia, C.SENZA_TIPO);
+      }
+      await salva();
+      return true;
+    } catch (_) { return false; }
+  }
+
+  // La scheda della chat se n'è andata: la chiusura vera è asincrona e, se Filo sta uscendo, non arriva in fondo. Il
+  // segno è sincrono, va sul disco con l'uscita, e all'avvio dopo la chat si conta come «uscita» (#1463).
+  function chatInUscita(id) {
+    const k = String(id || '');
+    if (!k || !stato || inIncognito()) return false;
+    stato.uscite[k] = adesso();
+    salvaPresto();
+    return true;
+  }
+
+  // La chiusura è arrivata in fondo senza contarla (chat vuota, di un'app, già chiusa, contatori spenti): il segno va via.
+  function uscitaFinita(id) {
+    const k = String(id || '');
+    if (!stato || !k || !Object.prototype.hasOwnProperty.call(stato.uscite, k)) return false;
+    delete stato.uscite[k];
+    salvaPresto();
+    return true;
+  }
+
+  async function usciteInSospeso() {
+    try { await carica(); return Object.keys(stato.uscite); } catch (_) { return []; }
+  }
+
+  function chiusaContata(id, tipo) {
+    const c = stato.chiuse[id];
+    delete stato.chiuse[id];
+    if (oggetto(c)) C.registraChatChiusa(oraCorrente(), { ...c, tipo: C.TIPI_CHAT.includes(tipo) ? tipo : C.SENZA_TIPO });
+  }
+
+  async function chatClassificata(id, tipo) {
+    try {
+      const k = String(id || '');
+      if (!k || inIncognito()) return false;
+      await carica();
+      if (!oggetto(stato.chiuse[k])) return false;
+      const fatto = await conta(() => { if (!oggetto(stato.chiuse[k])) return false; chiusaContata(k, tipo); return true; });
+      // Subito sul disco, insieme all'ora: un'uscita di Filo qui non la lascia in attesa da contare una seconda volta.
+      if (fatto) await salva();
+      return fatto;
+    } catch (_) { return false; }
+  }
+
+  function chiuseScadute() {
+    for (const [id, c] of Object.entries(stato.chiuse)) {
+      if (!oggetto(c) || !(adesso() - Number(c.t) < CHIUSA_ASPETTA_MS)) chiusaContata(id, C.SENZA_TIPO);
+    }
+  }
+
   // ── La spedizione ────────────────────────────────────────────────────────
   async function spedisci(doc, collezione = C.COLLEZIONE) {
     const { FIRESTORE_BASE, API_KEY } = rest();
     if (!FIRESTORE_BASE || !API_KEY) return { ok: false, motivo: 'server non configurato' };
     const url = `${FIRESTORE_BASE}/${collezione}?documentId=${encodeURIComponent(C.idDocumento(doc))}&key=${API_KEY}`;
     const fields = Object.fromEntries(Object.entries(doc).map(([k, v]) => [k, valoreFs(v)]));
+    // Senza identità (offline, persa, illeggibile) l'ora resta in attesa come per un server giù: niente avvisi.
+    let token = '';
+    try { token = await idToken(); } catch (_) { token = ''; }
+    if (!token) return { ok: false, motivo: 'identità dell\'installazione non pronta' };
     let res;
     try {
       res = await fetchFn(url, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }),
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ fields }),
         signal: AbortSignal.timeout(ATTESA_RETE_MS),
       });
     } catch (e) {
@@ -920,6 +1202,7 @@ function crea(dip = {}) {
     const oggi = C.giornoDi(adesso());
     scaduteLeConferme();
     abbandonoPerFermo();
+    chiuseScadute();
     segnaPresenza();
     // Ogni ora con una finestra normale aperta entrano il campione del sistema e quello che aspettava; con sole
     // finestre incognito, o nessuna, non entra niente.
@@ -968,21 +1251,61 @@ function crea(dip = {}) {
         delete mappa[k];
         continue;
       }
-      const chiamate = giorno ? null : documentoChiamate(k, { ...base, chiave: k });
-      const diFinestra = giorno ? null : documentoFinestra(k, { ...base, chiave: k });
+      const accanto = giorno ? [] : documentiAccanto(k, { ...base, chiave: k });
+      const diFinestra = giorno ? null : documentoDi(F, k, { ...base, chiave: k }, 'la finestra');
+      const diSicurezza = giorno ? null : documentoDi(S, k, { ...base, chiave: k }, 'la sicurezza');
+      const diServizio = giorno ? null : documentoDi(R, k, { ...base, chiave: k }, 'il servizio');
+      const diHomePagina = giorno ? null : documentoDi(H, k, { ...base, chiave: k }, 'la home e gli automatismi');
+      const diStrade = giorno ? null : documentoDi(T, k, { ...base, chiave: k }, 'le strade');
+      const diTempi = giorno ? null : documentoDi(M, k, { ...base, chiave: k }, 'i tempi di risposta');
       const gesti = giorno ? null : documentoGesti(k, { ...base, chiave: k });
+      const riquadri = giorno ? null : documentoRiquadri(k, { ...base, chiave: k });
+      // La chat della stessa ora parte nel suo documento, dopo l'ora (#1463). Rifiutata, l'ora resta: rispedita, quella
+      // già arrivata risponde 409 e la chat riparte con lei.
+      let chat = giorno ? null : C.documentoChat({ ...base, chiave: k });
+      if (chat && !C.haChat(chat)) chat = null;
+      if (chat && !C.valida(chat).ok) { log(`la chat di ${k} non parte: ${C.valida(chat).motivo}`); chat = null; }
       let r = await spedisci(doc);
       if (mia !== generazione) return 'spenti';
-      // L'ora è arrivata: il suo segno di primo documento vale anche se le sue chiamate partono al giro dopo, e
-      // allora l'ora rispedita risponde 409. Lo stesso per i gesti, dopo le chiamate.
+      // L'ora è arrivata: il suo segno di primo documento vale anche se i documenti accanto (gesti compresi) partono al giro
+      // dopo, e allora l'ora (e quelli già arrivati) rispediti rispondono 409.
       if (r.ok && primo) { stato.primi[g] = true; stato.primi[C.meseDi(g)] = true; }
-      for (const [altro, collezione] of [[chiamate, C.COLLEZIONE_CHIAMATE], [gesti, C.COLLEZIONE_GESTI]]) {
-        if (!r.ok || !altro) continue;
-        r = await spedisci(altro, collezione);
+      if (r.ok && chat) {
+        r = await spedisci(chat);
+        if (mia !== generazione) return 'spenti';
+      }
+      for (const [d, collezione] of gesti ? [...accanto, [gesti, C.COLLEZIONE_GESTI]] : accanto) {
+        if (!r.ok) break;
+        r = await spedisci(d, collezione);
         if (mia !== generazione) return 'spenti';
       }
       if (r.ok && diFinestra) {
         r = await spedisci(diFinestra, F.COLLEZIONE);
+        if (mia !== generazione) return 'spenti';
+      }
+      if (r.ok && diSicurezza) {
+        r = await spedisci(diSicurezza, S.COLLEZIONE);
+        if (mia !== generazione) return 'spenti';
+      }
+      if (r.ok && diServizio) {
+        r = await spedisci(diServizio, R.COLLEZIONE);
+        if (mia !== generazione) return 'spenti';
+      }
+      // Per ultimi: finché le regole pubblicate non conoscono la loro collezione, il rifiuto non tiene indietro gli altri.
+      if (r.ok && diHomePagina) {
+        r = await spedisci(diHomePagina, H.COLLEZIONE);
+        if (mia !== generazione) return 'spenti';
+      }
+      if (r.ok && riquadri) {
+        r = await spedisci(riquadri, C.COLLEZIONE_RIQUADRI);
+        if (mia !== generazione) return 'spenti';
+      }
+      if (r.ok && diStrade) {
+        r = await spedisci(diStrade, T.COLLEZIONE);
+        if (mia !== generazione) return 'spenti';
+      }
+      if (r.ok && diTempi) {
+        r = await spedisci(diTempi, M.COLLEZIONE);
         if (mia !== generazione) return 'spenti';
       }
       if (!r.ok && r.soloQuesto) {
@@ -1009,24 +1332,43 @@ function crea(dip = {}) {
     return esito;
   }
 
-  // Le chiamate ai modelli di un'ora (#1464), se ne ha: un documento che non passa la validazione non ferma l'ora.
-  function documentoChiamate(k, base) {
-    const d = C.documentoChiamate(base);
-    if (C.senzaChiamate(d)) return null;
-    const v = C.validaChiamate(d);
+  // Le chiamate ai modelli (#1464), la navigazione (#1469) e le attività (#1467) di un'ora, se ne ha: un documento che
+  // non passa la validazione non ferma l'ora.
+  function documentiAccanto(k, base) {
+    const out = [];
+    for (const [costruisci, vuoto, valida, collezione, cosa] of [
+      [C.documentoChiamate, C.senzaChiamate, C.validaChiamate, C.COLLEZIONE_CHIAMATE, 'le chiamate'],
+      [C.documentoNavigazione, C.senzaNavigazione, C.validaNavigazione, C.COLLEZIONE_NAVIGAZIONE, 'la navigazione'],
+      [C.documentoAttivita, C.senzaAttivita, C.validaAttivita, C.COLLEZIONE_ATTIVITA, 'le attività'],
+    ]) {
+      const d = costruisci(base);
+      if (vuoto(d)) continue;
+      const v = valida(d);
+      if (v.ok) out.push([d, collezione]);
+      else log(`${cosa} di ${k} non partono: ${v.motivo}`);
+    }
+    return out;
+  }
+
+  // Il documento di un'ora in una collezione sua (finestra #1470, sicurezza #1474, servizio #1472, home #1473, strade
+  // #1468, tempi #3181), se ne ha: come le chiamate, un documento fuori forma non ferma l'ora.
+  function documentoDi(mod, k, base, cosa) {
+    if (!mod) return null;
+    const d = mod.documento(base);
+    if (mod.senzaDati(d)) return null;
+    const v = mod.valida(d);
     if (v.ok) return d;
-    log(`le chiamate di ${k} non partono: ${v.motivo}`);
+    log(`${cosa} di ${k}: non parte (${v.motivo})`);
     return null;
   }
 
-  // La finestra di un'ora (#1470), se ne ha: come le chiamate, un documento fuori forma non ferma l'ora.
-  function documentoFinestra(k, base) {
-    if (!F) return null;
-    const d = F.documento(base);
-    if (F.senzaDati(d)) return null;
-    const v = F.valida(d);
+  // I riquadri di un'ora (#1465), se ne ha: come i gesti.
+  function documentoRiquadri(k, base) {
+    const d = C.documentoRiquadri(base);
+    if (C.senzaRiquadri(d)) return null;
+    const v = C.validaRiquadri(d);
     if (v.ok) return d;
-    log(`la finestra di ${k} non parte: ${v.motivo}`);
+    log(`i riquadri di ${k} non partono: ${v.motivo}`);
     return null;
   }
 
@@ -1160,8 +1502,11 @@ function crea(dip = {}) {
   // Le somme della scheda Contatori (#1462): i documenti di un intervallo, a pagine e coi soli campi che si sommano,
   // tenuti qualche minuto per la stessa richiesta. Alla pagina escono solo le somme di src/main/services/contatoriSomme.js.
   const letture = new Map();
+  // Da quale collezione e con quali campi: le ore (#1462) o i loro tempi di risposta (#3181).
+  const FONTE_ORE = { nome: 'somme', collezione: () => C.COLLEZIONE, campi: () => Somme.CAMPI_LETTI, da: (f) => Somme.documentoDa(f, C) };
+  const FONTE_TEMPI = { nome: 'tempi', collezione: () => M.COLLEZIONE, campi: () => TempiSomme.CAMPI_LETTI, da: (f) => TempiSomme.documentoDa(f, M) };
 
-  async function documentiFra(idToken, dal, al) {
+  async function documentiFra(idToken, dal, al, fonte = FONTE_ORE) {
     const { FIRESTORE_BASE, API_KEY } = rest();
     if (!FIRESTORE_BASE || !API_KEY) throw new Error('server non configurato');
     const docs = [];
@@ -1169,12 +1514,12 @@ function crea(dip = {}) {
     let letti = 0;
     for (let pagina = 0; pagina < TETTO_PAGINE; pagina++) {
       const structuredQuery = {
-        from: [{ collectionId: C.COLLEZIONE }],
+        from: [{ collectionId: fonte.collezione() }],
         where: { compositeFilter: { op: 'AND', filters: [
           { fieldFilter: { field: { fieldPath: 'giorno' }, op: 'GREATER_THAN_OR_EQUAL', value: { stringValue: dal } } },
           { fieldFilter: { field: { fieldPath: 'giorno' }, op: 'LESS_THAN_OR_EQUAL', value: { stringValue: al } } },
         ] } },
-        select: { fields: Somme.CAMPI_LETTI.map((f) => ({ fieldPath: f })) },
+        select: { fields: fonte.campi().map((f) => ({ fieldPath: f })) },
         orderBy: [{ field: { fieldPath: 'giorno' }, direction: 'ASCENDING' }, { field: { fieldPath: '__name__' }, direction: 'ASCENDING' }],
         limit: PAGINA_LETTURA,
         ...(dopo ? { startAt: { values: [{ stringValue: dopo.giorno }, { referenceValue: dopo.nome }], before: false } } : {}),
@@ -1193,24 +1538,24 @@ function crea(dip = {}) {
       const righe = ((await res.json()) || []).filter((r) => r && r.document);
       letti += righe.length;
       for (const r of righe) {
-        const d = Somme.documentoDa(r.document.fields || {}, C);
+        const d = fonte.da(r.document.fields || {});
         if (d) docs.push(d);
       }
       // Quanti documenti ci sono è quante ore le copie erano aperte: resta qui, nel registro, e non va alla pagina.
-      if (righe.length < PAGINA_LETTURA) { log(`somme: ${letti} documenti letti dal ${dal} al ${al}`); return { docs, completo: true }; }
+      if (righe.length < PAGINA_LETTURA) { log(`${fonte.nome}: ${letti} documenti letti dal ${dal} al ${al}`); return { docs, completo: true }; }
       const ultimo = righe[righe.length - 1].document;
       dopo = { nome: ultimo.name, giorno: String(Somme.daFs(ultimo.fields && ultimo.fields.giorno) || '') };
     }
-    log(`somme: ${letti} documenti letti dal ${dal} al ${al}, tetto raggiunto: lettura parziale`);
+    log(`${fonte.nome}: ${letti} documenti letti dal ${dal} al ${al}, tetto raggiunto: lettura parziale`);
     return { docs, completo: false };
   }
 
-  function lettura(idToken, dal, al, forza) {
-    const chiave = `${dal}|${al}`;
+  function lettura(idToken, dal, al, forza, fonte = FONTE_ORE) {
+    const chiave = `${fonte.nome}|${dal}|${al}`;
     const tenuta = letture.get(chiave);
     if (tenuta && !forza && (tenuta.promessa || adesso() - tenuta.at < LETTURA_VALE_MS)) return tenuta.promessa || Promise.resolve(tenuta);
     const voce = { at: 0, docs: [], completo: true };
-    voce.promessa = documentiFra(idToken, dal, al).then((r) => {
+    voce.promessa = documentiFra(idToken, dal, al, fonte).then((r) => {
       Object.assign(voce, r, { at: adesso() });
       delete voce.promessa;
       return voce;
@@ -1232,17 +1577,32 @@ function crea(dip = {}) {
     return Somme.somma(l.docs, { dal, al, app: app || '', os: os || '', completo: l.completo, lettoAlle: l.at, C });
   }
 
+  // I tempi di risposta per elemento (#3181), coi filtri della scheda più la classe del PC e una versione di confronto.
+  async function sommeTempi({ idToken, dal, al, app = '', os = '', confronto = '', classe = '', forza = false } = {}) {
+    if (!M) throw new Error('tempi non caricati');
+    const storta = TempiSomme.richiestaStorta({ dal, al, app, os, confronto, classe }, C, M);
+    if (storta) throw new Error(storta);
+    if (!idToken) throw new Error('Sessione scaduta: rifai l’accesso.');
+    const l = await lettura(idToken, dal, al, forza === true, FONTE_TEMPI);
+    return TempiSomme.somma(l.docs, { app, confronto, os, classe, completo: l.completo, lettoAlle: l.at, T: M });
+  }
+
   async function letto() { await carica(); return JSON.parse(JSON.stringify(stato)); }
 
   return {
     apri, unUso, parteDiUnUso, servitaDaCache, usoDallaPagina, azione, azioneMisurata, impostazioniCambiate, ricerca,
-    proposta, anticipoPronto, anticipoAperto, chiesto, adattamento, erroreVisto, intervista, intervistaToccata, intervistaAbbandonata, confermaDecisa, confermaChiesta, confermaRisposta,
-    azioneDiFilo, cambioAnnullato, tastoAnnulla, annullatoInPagina, finestra, primaDiOgniScrittura, gesto, disposizioneIcone, cambioRitirato,
-    controlla, avvia, seguiImpostazioni, installazioni, somme, accesi, letto, salva,
+    proposta, anticipoPronto, anticipoAperto, chiesto, adattamento, attivita, apertaInCorso, finitaInCorso, chiudiInCorso,
+    sospesaInCorso, haInCorso, chiudiUnaInCorso,
+    congeda, riaperta, memoriaCorretta, erroreVisto, intervista, intervistaToccata, intervistaAbbandonata, confermaDecisa,
+    confermaChiesta, confermaRisposta,
+    navigazione, riquadro, allUscita,
+    azioneDiFilo, cambioAnnullato, tastoAnnulla, annullatoInPagina, finestra, sicurezza, servizio, homePagina, strade, tempi, impostazioniViste, primaDiOgniScrittura, gesto, disposizioneIcone, cambioRitirato,
+    turnoChat, reazione, copia: copiaDaBolla, chatChiusa, chatClassificata, chatInUscita, uscitaFinita, usciteInSospeso,
+    controlla, avvia, seguiImpostazioni, installazioni, somme, sommeTempi, accesi, letto, salva, alChiudere,
     passoAvvio, passoAvvioFino, processoMorto, eccezione, ipcSincrono, aggiornamento, seguiFinestra, sessione,
     avvioProcesso, secondaIstanza, inizioChiusura, tettoChiusura, fineChiusura, perLaChiusura, salvaSubito,
     leggiFermo, sonno, avviaFermo, fermaFermo,
   };
 }
 
-module.exports = { crea, CHIAVE, MUTO, FILE_SEGNO };
+module.exports = { crea, CHIAVE, MUTO, FILE_SEGNO, TURNO_MUTO };

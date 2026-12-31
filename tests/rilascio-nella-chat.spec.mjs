@@ -1,12 +1,12 @@
 // #1623 — Un'immagine lasciata in un punto di Filo che non la vuole entra nella chat come allegato, uguale all'incolla:
 // nella home la chat della home, sulle altre pagine l'Aiuto. Dove la pagina accoglie il rilascio vince lei.
-// Il rilascio è quello vero del sistema, via DevTools: la pagina non lo fabbrica. Regole nel pattern.
+// Il rilascio è quello vero del sistema, via DevTools: la pagina non lo fabbrica.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cartellaInCasa } from './helpers/percorsi.mjs';
-import { nelMondoDiFilo, statoDi } from './helpers/riquadri.mjs';
+import { neiRiquadri, nelMondoDiFilo, paginaDellAiuto, statoDi } from './helpers/riquadri.mjs';
 import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
@@ -23,14 +23,15 @@ function immaginiSulDisco(n = 1, { byte = PNG, nome = (i) => `foto ${i + 1}.png`
 }
 
 // Trascinamento vero, dal sistema, sul punto (x, y): `fasi` senza 'drop' lascia l'immagine sospesa sopra la pagina.
-async function lascia(page, files, { x = 200, y = 200, fasi = ['dragEnter', 'dragOver', 'drop'] } = {}) {
+async function lascia(page, files, { x = 200, y = 200, fasi = ['dragEnter', 'dragOver', 'drop'], items = [] } = {}) {
   const s = await page.context().newCDPSession(page);
-  const data = { items: [], files, dragOperationsMask: 1 };
+  const data = { items, files, dragOperationsMask: 1 };
   for (const type of fasi) await s.send('Input.dispatchDragEvent', { type, x, y, data });
   await s.detach().catch(() => {});
 }
 
-const statoAiuto = (app, page) => nelMondoDiFilo(app, page, () => ({
+// Su un sito l'Aiuto sta nello strato sopra la scheda (#1509.3), sulle pagine di Filo nella pagina.
+const statoAiuto = (app, page) => neiRiquadri(app, page, () => ({
   aperto: !!globalThis.SN_SIDEBAR?.isOpen?.(),
   allegati: globalThis.__filoSidebarTest?.allegati?.() || [],
   fuoco: document.activeElement === document.querySelector('.sn-sidebar-input textarea'),
@@ -102,20 +103,25 @@ test('un’immagine in un formato che il modello non legge (SVG) entra come PNG,
   await expect(casa.locator('#imgPreview')).toHaveAttribute('title', logo);
 
   const page = await testServer.openReady(openTab, SITO);
-  await nelMondoDiFilo(app, page, AGENTE);
   await lascia(page, [logo]);
   await expect.poll(async () => (await statoAiuto(app, page)).allegati.length, { timeout: 8_000 }).toBe(1);
-  await page.keyboard.type('cos’è?');
-  await page.keyboard.press('Enter');
-  await expect.poll(() => nelMondoDiFilo(app, page, () => globalThis.__richieste.length), { timeout: 10_000 }).toBeGreaterThan(0);
-  const [p] = await nelMondoDiFilo(app, page, () => globalThis.__richieste);
+  const A = await paginaDellAiuto(app, page);
+  await neiRiquadri(app, page, AGENTE);
+  await A.keyboard.type('cos’è?');
+  await A.keyboard.press('Enter');
+  await expect.poll(() => neiRiquadri(app, page, () => globalThis.__richieste.length), { timeout: 10_000 }).toBeGreaterThan(0);
+  const [p] = await neiRiquadri(app, page, () => globalThis.__richieste);
   const immagini = p.history.flatMap((m) => (Array.isArray(m.content) ? m.content : [])).filter((c) => c.type === 'image_url');
   expect(immagini.map((c) => c.image_url.url.slice(0, 22))).toEqual(['data:image/png;base64,']);
 });
 
 test('Aiuto: una richiesta con un’immagine rifiutata dal fornitore non blocca le domande dopo, e lo si dice', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, SITO);
-  await nelMondoDiFilo(app, page, () => {
+  const foto = immaginiSulDisco(1);
+  await lascia(page, foto);
+  await expect.poll(async () => (await statoAiuto(app, page)).allegati.length, { timeout: 8_000 }).toBe(1);
+  const A = await paginaDellAiuto(app, page);
+  await neiRiquadri(app, page, () => {
     globalThis.__richieste = [];
     const orig = chrome.runtime.sendMessage.bind(chrome.runtime);
     chrome.runtime.sendMessage = (m, ...r) => {
@@ -129,17 +135,14 @@ test('Aiuto: una richiesta con un’immagine rifiutata dal fornitore non blocca 
     };
     return 1;
   });
-  const foto = immaginiSulDisco(1);
-  await lascia(page, foto);
-  await expect.poll(async () => (await statoAiuto(app, page)).allegati.length, { timeout: 8_000 }).toBe(1);
-  await page.keyboard.type('cos’è?');
-  await page.keyboard.press('Enter');
-  await expect.poll(() => nelMondoDiFilo(app, page, () => globalThis.__richieste.length), { timeout: 10_000 }).toBe(1);
+  await A.keyboard.type('cos’è?');
+  await A.keyboard.press('Enter');
+  await expect.poll(() => neiRiquadri(app, page, () => globalThis.__richieste.length), { timeout: 10_000 }).toBe(1);
   await expect.poll(async () => (await statoDi(app, page, '.sn-toast'))?.testo || '', { timeout: 5_000 }).toMatch(/partono senza l’immagine/);
-  await page.keyboard.type('e adesso?');
-  await page.keyboard.press('Enter');
-  await expect.poll(() => nelMondoDiFilo(app, page, () => globalThis.__richieste.length), { timeout: 10_000 }).toBe(2);
-  const secondo = await nelMondoDiFilo(app, page, () => globalThis.__richieste[1]);
+  await A.keyboard.type('e adesso?');
+  await A.keyboard.press('Enter');
+  await expect.poll(() => neiRiquadri(app, page, () => globalThis.__richieste.length), { timeout: 10_000 }).toBe(2);
+  const secondo = await neiRiquadri(app, page, () => globalThis.__richieste[1]);
   expect(secondo.history.flatMap((m) => (Array.isArray(m.content) ? m.content : [])).filter((c) => c.type === 'image_url')).toEqual([]);
 });
 
@@ -165,6 +168,152 @@ test('sito che il rilascio lo gestisce (preventDefault): il file va alla pagina 
   await expect.poll(() => page.evaluate(() => window.ricevuti), { timeout: 8_000 }).toEqual(['foto 1.png']);
   await page.waitForTimeout(400);
   expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
+});
+
+// Un'immagine della pagina presa col mouse: il dragstart parte davvero nella pagina, e Chromium consegna i dati che
+// poi si lasciano. Su Windows Chromium ci aggiunge il file dell'immagine: `files` lo mette a mano. `sel` è un selettore
+// della pagina o un locator, anche dentro un riquadro. Con `fasi` che finisce in 'dragCancel' il gesto esce dalla
+// finestra senza che il mouse torni sulla scheda; `primaDellUltima` gira fra il passaggio e la fine.
+async function trascinaDallaPagina(page, sel, { x, y, files, fasi = ['dragEnter', 'dragOver', 'drop'], primaDellUltima = null }) {
+  const s = await page.context().newCDPSession(page);
+  await s.send('Input.setInterceptDrags', { enabled: true });
+  const r = await (typeof sel === 'string' ? page.locator(sel) : sel).boundingBox();
+  const px = r.x + r.width / 2;
+  const py = r.y + r.height / 2;
+  const preso = new Promise((ok) => s.once('Input.dragIntercepted', (e) => ok(e.data)));
+  await s.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: px, y: py, button: 'left', buttons: 1, clickCount: 1 });
+  await s.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: px + 30, y: py + 30, button: 'left', buttons: 1 });
+  const data = { ...(await preso), files };
+  for (const [i, type] of fasi.entries()) {
+    if (i === fasi.length - 1 && primaDellUltima) await primaDellUltima();
+    await s.send('Input.dispatchDragEvent', { type, x, y, data });
+  }
+  if (fasi.at(-1) === 'drop') await s.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
+  await s.send('Input.setInterceptDrags', { enabled: false }).catch(() => {});
+  await s.detach().catch(() => {});
+  return data;
+}
+
+// #2890 — su Windows Chromium dà il file anche all'immagine trascinata da una pagina: un gioco che si trascina le sue
+// icone non deve aprire l'Aiuto, nemmeno se al via riscrive i dati. #2890.1 — un'immagine da un altro programma porta
+// lo stesso indirizzo, HTML e file, ma non è partita dalla pagina: va all'Aiuto come prima.
+test('sito: un’icona presa dalla pagina e lasciata sulla pagina resta sua, anche col file; una da un altro programma va all’Aiuto', async ({ app, openTab, testServer }) => {
+  const url = testServer.asset(PNG, 'image/png');
+  const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>Gioco</title></head>
+    <body style="margin:0;height:100vh"><img id="pezzo" src="${url}" style="position:absolute;left:40px;top:40px;width:48px;height:48px">
+    <img id="riscritto" src="${url}" style="position:absolute;left:140px;top:40px;width:48px;height:48px">
+    <script>document.getElementById('riscritto').addEventListener('dragstart', (e) => {
+      e.dataTransfer.clearData(); e.dataTransfer.setData('text/plain', 'pezzo 2');
+    });</script></body></html>`);
+  const [foto] = immaginiSulDisco(1);
+  const presa = await trascinaDallaPagina(page, '#pezzo', { x: 400, y: 300, files: [foto] });
+  expect(presa.items.map((i) => i.mimeType)).toEqual(expect.arrayContaining(['text/uri-list', 'text/html']));
+  const riscritta = await trascinaDallaPagina(page, '#riscritto', { x: 400, y: 300, files: [foto] });
+  expect(riscritta.items.map((i) => i.mimeType)).toEqual(['text/plain']);
+  await page.waitForTimeout(800);
+  expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
+
+  // La stessa immagine presa da un altro browser: nessun gesto partito qui, entra nell'Aiuto.
+  const items = [{ mimeType: 'text/uri-list', data: url }, { mimeType: 'text/html', data: `<img src="${url}">` }];
+  await lascia(page, [foto], { x: 400, y: 300, items });
+  await expect.poll(() => statoAiuto(app, page), { timeout: 8_000 }).toMatchObject({ aperto: true, allegati: [{ nome: 'foto 1.png' }] });
+
+  const barra = await barraPage(app);
+  await comandaBarra(app, 'clic');
+  await pannelloFermo(barra);
+  const box = await barra.locator('#pannello').boundingBox();
+  const prima = (await statoAiuto(app, page)).allegati.length;
+  await lascia(barra, [foto], { x: box.x + box.width / 2, y: box.y + box.height / 2, items });
+  await expect.poll(async () => (await statoAiuto(app, page)).allegati.length, { timeout: 8_000 }).toBe(prima + 1);
+});
+
+// #2890.2 — la pagina e i suoi riquadri incorporati sono documenti diversi: il gesto partito vale per tutta la scheda.
+// Al via della pedina il gioco può toglierla (`sparisce`), ricaricare il riquadro (`ricarica`) o toglierlo dalla pagina
+// (`chiude`): la fine del gesto non arriva per la strada solita.
+const MOSSE_DEL_GIOCO = {
+  sparisce: 'setTimeout(() => e.target.remove(), 0);',
+  ricarica: 'setTimeout(() => location.reload(), 0);',
+  chiude: 'parent.postMessage("chiudi", "*");',
+};
+async function giocoConRiquadro(testServer, openTab, { mossa = '' } = {}) {
+  const url = testServer.asset(PNG, 'image/png');
+  const dentro = testServer.html(`<!doctype html><html><body style="margin:0;height:100vh">
+    <img id="pedina" src="${url}" style="position:absolute;left:20px;top:20px;width:48px;height:48px">
+    ${mossa ? `<script>document.getElementById('pedina').addEventListener('dragstart', (e) => {
+      ${MOSSE_DEL_GIOCO[mossa]}
+    });</script>` : ''}</body></html>`);
+  const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>Gioco</title></head>
+    <body style="margin:0;height:100vh"><img id="fuori" src="${url}" style="position:absolute;left:40px;top:40px;width:48px;height:48px">
+    <iframe src="${dentro}" style="position:fixed;left:300px;top:0;width:400px;height:400px;border:0"></iframe>
+    <script>addEventListener('message', (e) => { if (e.data === 'chiudi') document.querySelector('iframe').remove(); });</script></body></html>`);
+  await expect.poll(() => page.frames().some((f) => f.url() === dentro && f !== page.mainFrame())).toBe(true);
+  await page.frames().find((f) => f.url() === dentro).waitForLoadState('domcontentloaded');
+  return { page, url };
+}
+
+test('sito con un riquadro: un’immagine che passa fra la pagina e il riquadro resta alla pagina; una da un altro programma va all’Aiuto', async ({ app, openTab, testServer }) => {
+  const { page, url } = await giocoConRiquadro(testServer, openTab);
+  const [foto] = immaginiSulDisco(1);
+  await trascinaDallaPagina(page, '#fuori', { x: 500, y: 200, files: [foto] });
+  await trascinaDallaPagina(page, page.frameLocator('iframe').locator('#pedina'), { x: 150, y: 250, files: [foto] });
+  await page.waitForTimeout(800);
+  expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
+
+  const items = [{ mimeType: 'text/uri-list', data: url }, { mimeType: 'text/html', data: `<img src="${url}">` }];
+  await lascia(page, [foto], { x: 500, y: 200, items });
+  await expect.poll(() => statoAiuto(app, page), { timeout: 8_000 }).toMatchObject({ aperto: true, allegati: [{ nome: 'foto 1.png' }] });
+});
+
+// Dopo, senza che il mouse torni sulla scheda, arriva un'immagine da un altro browser.
+async function poiDaUnAltroProgramma(app, page, url, foto, { x = 500, y = 200 } = {}) {
+  const items = [{ mimeType: 'text/uri-list', data: url }, { mimeType: 'text/html', data: `<img src="${url}">` }];
+  await lascia(page, [foto], { x, y, items });
+  await expect.poll(() => statoAiuto(app, page), { timeout: 8_000 }).toMatchObject({ aperto: true, allegati: [{ nome: 'foto 1.png' }] });
+}
+
+test('sito con un riquadro: la pedina che sparisce mentre la trascini resta al gioco, e dopo un’immagine da un altro programma va all’Aiuto', async ({ app, openTab, testServer }) => {
+  const { page, url } = await giocoConRiquadro(testServer, openTab, { mossa: 'sparisce' });
+  const fr = page.frames().find((f) => f !== page.mainFrame());
+  const [foto] = immaginiSulDisco(1);
+  await trascinaDallaPagina(page, page.frameLocator('iframe').locator('#pedina'), { x: 150, y: 250, files: [foto] });
+  await expect.poll(() => fr.evaluate(() => !document.getElementById('pedina'))).toBe(true);
+  await page.waitForTimeout(800);
+  expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
+  await poiDaUnAltroProgramma(app, page, url, foto);
+});
+
+// #2890.3 — il gesto finisce fuori dalla finestra (sul desktop, su un altro programma): il mouse non ripassa sulla
+// scheda, e la fine deve arrivare lo stesso anche se il gioco ha tolto la pedina o il suo riquadro.
+async function pedinaLasciataFuori(app, openTab, testServer, mossa) {
+  const { page, url } = await giocoConRiquadro(testServer, openTab, { mossa });
+  const fr = page.frames().find((f) => f !== page.mainFrame());
+  await fr.evaluate(() => { window.primaDelGesto = true; });
+  const fatta = {
+    sparisce: () => fr.evaluate(() => !document.getElementById('pedina')),
+    ricarica: () => fr.evaluate(() => window.primaDelGesto !== true && document.readyState === 'complete').catch(() => false),
+    chiude: () => page.evaluate(() => !document.querySelector('iframe')),
+  }[mossa];
+  const [foto] = immaginiSulDisco(1);
+  await trascinaDallaPagina(page, page.frameLocator('iframe').locator('#pedina'), {
+    x: 150, y: 250, files: [foto], fasi: ['dragEnter', 'dragOver', 'dragCancel'],
+    primaDellUltima: () => expect.poll(fatta).toBe(true),
+  });
+  await page.waitForTimeout(500);
+  expect(await statoAiuto(app, page)).toMatchObject({ aperto: false, allegati: [] });
+  // Sulla pagina: il riquadro ricaricato è un documento nuovo, e il segno rimasto sarebbe nella pagina.
+  await poiDaUnAltroProgramma(app, page, url, foto, { x: 150, y: 250 });
+}
+
+test('sito con un riquadro: la pedina tolta dal gioco e lasciata fuori dalla finestra, l’immagine che arriva dopo da un altro programma va all’Aiuto', async ({ app, openTab, testServer }) => {
+  await pedinaLasciataFuori(app, openTab, testServer, 'sparisce');
+});
+
+test('sito con un riquadro: il gioco ricarica il riquadro e la pedina finisce fuori dalla finestra, l’immagine che arriva dopo da un altro programma va all’Aiuto', async ({ app, openTab, testServer }) => {
+  await pedinaLasciataFuori(app, openTab, testServer, 'ricarica');
+});
+
+test('sito con un riquadro: il gioco toglie il riquadro e la pedina finisce fuori dalla finestra, l’immagine che arriva dopo da un altro programma va all’Aiuto', async ({ app, openTab, testServer }) => {
+  await pedinaLasciataFuori(app, openTab, testServer, 'chiude');
 });
 
 test('sito con un campo per caricare file, senza codice suo: il file entra nel campo, come in ogni browser', async ({ app, openTab, testServer }) => {
@@ -295,8 +444,10 @@ test('quello che si dà al pannello dell’Aiuto, lasciato o incollato, il sito 
       }
     </script></body></html>`);
   await nelMondoDiFilo(app, page, () => { globalThis.SN_SIDEBAR.open(); return 1; });
-  await page.waitForSelector('.sn-sidebar-input textarea');
-  const sul = await nelMondoDiFilo(app, page, () => {
+  const A = await paginaDellAiuto(app, page);
+  await A.waitForSelector('.sn-sidebar-input textarea');
+  // Il pannello sta nello strato, grande quanto la scheda: i suoi punti valgono anche per il rilascio sulla scheda.
+  const sul = await neiRiquadri(app, page, () => {
     const b = document.querySelector('.sn-sidebar').getBoundingClientRect();
     return { x: b.x + b.width / 2, y: b.y + b.height / 3 };
   });
@@ -309,15 +460,11 @@ test('quello che si dà al pannello dell’Aiuto, lasciato o incollato, il sito 
   await app.evaluate(async ({ clipboard, ClipboardItem }, b64) => {
     await clipboard.write([new ClipboardItem({ 'image/png': new Blob([Buffer.from(b64, 'base64')], { type: 'image/png' }) })]);
   }, PNG.toString('base64'));
-  const t = await nelMondoDiFilo(app, page, () => {
-    const b = document.querySelector('.sn-sidebar-input textarea').getBoundingClientRect();
-    return { x: b.x + 20, y: b.y + 10 };
-  });
-  await page.mouse.click(t.x, t.y);
-  await page.keyboard.press('Control+V');
+  await A.click('.sn-sidebar-input textarea');
+  await A.keyboard.press('Control+V');
   await expect.poll(async () => (await statoAiuto(app, page)).allegati.length, { timeout: 5_000 }).toBe(2);
   // «Incolla» del tasto destro e della cronologia degli appunti.
-  await nelMondoDiFilo(app, page, (b64) => {
+  await neiRiquadri(app, page, (b64) => {
     const blob = new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'image/png' });
     const ev = globalThis.SN_FILO_UI.nostro(new CustomEvent('filo:paste-image', { bubbles: true, cancelable: true, detail: { blob } }));
     document.querySelector('.sn-sidebar-input textarea').dispatchEvent(ev);
@@ -362,7 +509,6 @@ const AGENTE = () => {
 
 test('Aiuto: l’immagine allegata parte col messaggio, si vede nella bolla, e la × la toglie prima dell’invio', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, SITO);
-  await nelMondoDiFilo(app, page, AGENTE);
   // Una foto con una misura vera, per guardare anteprima e bolla come le vede l'utente.
   const vera = Buffer.from(await app.evaluate(({ nativeImage }) => {
     const w = 160, h = 100, px = Buffer.alloc(w * h * 4);
@@ -372,23 +518,25 @@ test('Aiuto: l’immagine allegata parte col messaggio, si vede nella bolla, e l
   const foto = immaginiSulDisco(2, { byte: vera });
   await lascia(page, foto);
   await expect.poll(async () => (await statoAiuto(app, page)).allegati.length, { timeout: 8_000 }).toBe(2);
+  const A = await paginaDellAiuto(app, page);
+  await neiRiquadri(app, page, AGENTE);
 
-  const x = await nelMondoDiFilo(app, page, () => globalThis.__filoSidebarTest.puntoTogli(1));
-  await page.mouse.click(x.x, x.y);
+  const x = await neiRiquadri(app, page, () => globalThis.__filoSidebarTest.puntoTogli(1));
+  await A.mouse.click(x.x, x.y);
   await expect.poll(async () => (await statoAiuto(app, page)).allegati.map((a) => a.nome)).toEqual(['foto 1.png']);
 
-  await page.keyboard.type('cos’è?');
-  await page.keyboard.press('Enter');
-  await expect.poll(() => nelMondoDiFilo(app, page, () => globalThis.__richieste.length), { timeout: 10_000 }).toBeGreaterThan(0);
-  const [p] = await nelMondoDiFilo(app, page, () => globalThis.__richieste);
+  await A.keyboard.type('cos’è?');
+  await A.keyboard.press('Enter');
+  await expect.poll(() => neiRiquadri(app, page, () => globalThis.__richieste.length), { timeout: 10_000 }).toBeGreaterThan(0);
+  const [p] = await neiRiquadri(app, page, () => globalThis.__richieste);
   const ultimo = p.history[p.history.length - 1];
   expect(ultimo.role).toBe('user');
   expect(ultimo.content.filter((c) => c.type === 'image_url').map((c) => c.image_url.url.slice(0, 22))).toEqual(['data:image/png;base64,']);
   expect(ultimo.content[0].text).toContain('cos’è?');
   expect(ultimo.content[0].text).toContain('l’ha allegata l’utente');
-  expect(await nelMondoDiFilo(app, page, () => globalThis.__filoSidebarTest.immaginiNelleBolle())).toEqual([1]);
+  expect(await neiRiquadri(app, page, () => globalThis.__filoSidebarTest.immaginiNelleBolle())).toEqual([1]);
   expect((await statoAiuto(app, page)).allegati).toEqual([]);
-  await page.screenshot({ path: 'tests/.shots/rilascio-aiuto-inviata.png' });
+  await A.screenshot({ path: 'tests/.shots/rilascio-aiuto-inviata.png' });
   await lascia(page, [foto[1]]);
   await expect.poll(async () => (await statoAiuto(app, page)).allegati.length, { timeout: 8_000 }).toBe(1);
   await app.evaluate(async () => {
@@ -396,38 +544,40 @@ test('Aiuto: l’immagine allegata parte col messaggio, si vede nella bolla, e l
     await globalThis.SN_HANDLE_MESSAGE({ type: MSG.UPDATE_SETTINGS, settings: { theme: 'dark' } }, { url: 'filo://preferences/preferences.html' });
   });
   await page.waitForTimeout(600);
-  await page.screenshot({ path: 'tests/.shots/rilascio-aiuto-scuro.png' });
+  await A.screenshot({ path: 'tests/.shots/rilascio-aiuto-scuro.png' });
 });
 
 test('Aiuto: Ctrl+V di un’immagine nella casella la allega, e le sole immagini senza testo partono lo stesso', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, SITO);
-  await nelMondoDiFilo(app, page, AGENTE);
   await nelMondoDiFilo(app, page, () => { globalThis.SN_SIDEBAR.open(); return 1; });
-  await page.waitForSelector('.sn-sidebar-input textarea');
+  const A = await paginaDellAiuto(app, page);
+  await A.waitForSelector('.sn-sidebar-input textarea');
+  await neiRiquadri(app, page, AGENTE);
   await app.evaluate(async ({ clipboard, ClipboardItem }, b64) => {
     await clipboard.write([new ClipboardItem({ 'image/png': new Blob([Buffer.from(b64, 'base64')], { type: 'image/png' }) })]);
   }, PNG.toString('base64'));
-  await page.click('.sn-sidebar-input textarea');
-  await page.keyboard.press('Control+V');
+  await A.click('.sn-sidebar-input textarea');
+  await A.keyboard.press('Control+V');
   await expect.poll(async () => (await statoAiuto(app, page)).allegati.length, { timeout: 5_000 }).toBe(1);
-  // «Incolla» del tasto destro manda l'immagine con l'evento di Filo; lo stesso evento fabbricato dalla pagina non vale.
-  await page.evaluate(() => document.querySelector('.sn-sidebar-input textarea').dispatchEvent(new CustomEvent('filo:paste-image', {
+  // «Incolla» del tasto destro manda l'immagine con l'evento di Filo; lo stesso evento fabbricato da un codice che non
+  // è di Filo non vale.
+  await A.evaluate(() => document.querySelector('.sn-sidebar-input textarea').dispatchEvent(new CustomEvent('filo:paste-image', {
     bubbles: true, cancelable: true, detail: { blob: new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }) },
   })));
-  await nelMondoDiFilo(app, page, (b64) => {
+  await neiRiquadri(app, page, (b64) => {
     const blob = new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'image/png' });
     const ev = globalThis.SN_FILO_UI.nostro(new CustomEvent('filo:paste-image', { bubbles: true, cancelable: true, detail: { blob } }));
     document.querySelector('.sn-sidebar-input textarea').dispatchEvent(ev);
     return 1;
   }, PNG.toString('base64'));
   await expect.poll(async () => (await statoAiuto(app, page)).allegati.length, { timeout: 5_000 }).toBe(2);
-  await page.keyboard.press('Enter');
-  await expect.poll(() => nelMondoDiFilo(app, page, () => globalThis.__richieste.length), { timeout: 10_000 }).toBeGreaterThan(0);
-  const [p] = await nelMondoDiFilo(app, page, () => globalThis.__richieste);
+  await A.keyboard.press('Enter');
+  await expect.poll(() => neiRiquadri(app, page, () => globalThis.__richieste.length), { timeout: 10_000 }).toBeGreaterThan(0);
+  const [p] = await neiRiquadri(app, page, () => globalThis.__richieste);
   expect(p.userMessage).toContain('senza scrivere niente');
   expect(p.history[p.history.length - 1].content.some((c) => c.type === 'image_url')).toBe(true);
   // Nel filo della home la domanda c'è, e dice quante immagini aveva.
-  await expect.poll(() => nelMondoDiFilo(app, page, () => globalThis.__nelFilo), { timeout: 5_000 })
+  await expect.poll(() => neiRiquadri(app, page, () => globalThis.__nelFilo), { timeout: 5_000 })
     .toEqual([{ role: 'user', text: '(2 immagini allegate)' }, { role: 'filo', text: 'È un quadratino rosso.' }]);
 });
 

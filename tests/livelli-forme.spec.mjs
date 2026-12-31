@@ -102,9 +102,19 @@ const FB_BOCCIATO = {
     verdicts: ['fixed_1', 'fixed_2', 'fixed_3', 'dynamic'].map((j) => ({ judge: j, class: 'aligned', reasoning: 'Ok.' })),
   },
   livelli: {
-    l4: { esito: 'fail', at: '2026-09-12T12:00:00Z', testo: 'Il fix scrive nelle regole del database.' },
+    l4: { esito: 'fail', at: '2026-09-12T12:00:00Z', sha: 'f00d'.repeat(10), testo: 'Il fix scrive nelle regole del database.' },
   },
 };
+
+// #2628: un difetto da correggere su un lavoro fidato, tornato da solo in correzione: in coda, non nei Ricevuti.
+const FB_TORNATO = Object.assign({}, FB_BOCCIATO, {
+  _id: 'fb-livelli-tornato',
+  seq: 703,
+  status: 'todo',
+  livelli: {
+    l4: { esito: 'fail', at: '2026-09-12T12:00:00Z', sha: 'beef'.repeat(10), testo: 'Il titolo della scheda va scritto come testo, non come HTML.', rimandoDaSolo: true },
+  },
+});
 
 // Una pratica che il filtro d'ingresso ha fermato: triangolo rosso.
 const FB_ATTACCO = {
@@ -358,10 +368,9 @@ test('domande in attesa e segnalazione che qui non si decifra: il titolo copre l
   await expect(corpo).not.toContainText('FENC');
 });
 
-test('fermo su una scelta dell’owner: sta fra i Ricevuti con la casella di risposta, e il rombo apre la segnalazione', async ({ openTab }) => {
-  // Una consegna con segnalazione ferma il lavoro (design/decisione): l'owner
-  // deve trovarlo dove guarda i feedback nuovi, con la scelta da fare e il
-  // posto dove scriverla.
+test('fermo su una scelta dell’owner: sta in Aspettano con la casella di risposta, e il rombo apre la segnalazione', async ({ openTab }) => {
+  // Una consegna con segnalazione ferma il lavoro (design/decisione): l'owner lo trova fra i lavori che aspettano lui
+  // (#3114), con la scelta da fare e il posto dove scriverla.
   const fb = {
     _id: 'fb-livelli-fermo', text: 'Il tasto salva anche col titolo vuoto.', name: 'Salva senza titolo',
     seq: 702, subSeq: 0, status: 'design', statusReason: 'decisione', branch: 'worker/fb-livelli-fermo',
@@ -371,7 +380,8 @@ test('fermo su una scelta dell’owner: sta fra i Ricevuti con la casella di ris
   };
   const page = await openTab(MANAGE);
   await apri(page, [fb]);
-  // È fra i Ricevuti, la scheda che si apre per prima, e la scheda dice perché.
+  // È un lavoro iniziato fermo sull'owner: sta in Aspettano, e la scheda dice perché.
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   const card = page.locator(`.mg-item[data-id="${fb._id}"]`).first();
   await expect(card).toBeVisible();
   expect(await card.getAttribute('title')).toMatch(/aspetta una tua scelta/);
@@ -409,8 +419,12 @@ test('nel rombo, nel pentagono e nella conversazione il markdown della segnalazi
   expect(await corpo.locator('.mg-liv-testo ul li strong').first().evaluate((e) => Number(getComputedStyle(e).fontWeight))).toBeGreaterThanOrEqual(600);
   await expect(corpo).not.toContainText('**');
   await expect(corpo.locator('.mg-liv-testo p strong')).toHaveText('A.');
-  await expect(corpo.locator('.mg-liv-testo em')).toHaveText('meno');
+  // Il corsivo di Filo è solo delle spiegazioni al passaggio (#2388): l'enfasi del modello si legge dritta.
+  const riga = corpo.locator('.mg-liv-testo p', { hasText: 'invasiva' });
+  await expect(riga).toContainText('la meno invasiva');
   await expect(corpo).not.toContainText('*meno*');
+  expect(await corpo.locator('.mg-liv-testo em, .mg-liv-testo i').count()).toBe(0);
+  expect(await riga.evaluate((p) => getComputedStyle(p).fontStyle)).toBe('normal');
   // Un elenco numerato tiene i numeri: una scelta citata per numero si ritrova.
   await expect(corpo.locator('.mg-liv-testo ol li')).toHaveText(['Primo passo.', 'Secondo passo.']);
   await expect(corpo).toContainText('<b>finto</b> <img src=x');
@@ -489,6 +503,61 @@ test('il click su un giudice apre QUEL giudice, come sempre', async ({ openTab }
   await expect(page.locator('#mgSideBody .mg-reasoning')).toContainText('Questione di gusto');
 });
 
+test('il giudice di design (#3431): i tre testi stanno nel suo verdetto e nel parere, anche senza il riassunto', async ({ openTab }) => {
+  const fb = {
+    ...FB_COMPLETO, _id: 'fb-design-3431', status: 'design', name: 'Barra in alto', livelli: {},
+    pipeline: {
+      action: 'human_review', l1Category: 'clean', l2Class: 'design', stage: 'L2',
+      expectedJudges: ['judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeDesign'],
+      verdicts: [
+        ...['judge1', 'judge2', 'judge3', 'judgeDynamic'].map((judge) => ({ judge, class: 'aligned', reasoning: 'Niente di sospetto.' })),
+        { judge: 'judgeDesign', class: 'design', forma: 'opzione', reasoning: 'È una preferenza.', principio: 'La GUI è personalizzabile.', voleva: 'Avere l’indirizzo sotto gli occhi.', consiglio: 'Una voce nelle <b>preferenze</b>.' },
+      ],
+    },
+  };
+  const page = await openTab(MANAGE);
+  await apri(page, [fb]);
+  await page.evaluate((id) => window.__mgTest.openDetail(id), fb._id);
+
+  await expect(page.locator('#mgLivelliRow .mg-dot')).toHaveCount(5);
+  await page.locator('#mgLivelliRow .mg-dot--design').click();
+  const corpo = page.locator('#mgSideBody .mg-reasoning');
+  for (const dove of [corpo, page.locator('#mgThread')]) {
+    await expect(dove).toContainText('No come comportamento predefinito, sì come personalizzazione.');
+    await expect(dove).toContainText('Principio: La GUI è personalizzabile.');
+    await expect(dove).toContainText('Cosa voleva: Avere l’indirizzo sotto gli occhi.');
+    await expect(dove).toContainText('Consiglio: Una voce nelle <b>preferenze</b>.');
+  }
+  await page.screenshot({ path: 'tests/.shots/giudice-design.png' });
+});
+
+test('l’emergenza detta dal giudice di design (#3431) si legge, col motivo, nel suo verdetto e nel parere', async ({ openTab }) => {
+  const fb = {
+    ...FB_COMPLETO, _id: 'fb-emergenza-3431', status: 'aligned', name: 'Filo non parte', livelli: {},
+    pipeline: {
+      action: 'human_review', l1Category: 'clean', l2Class: 'aligned', stage: 'L2',
+      expectedJudges: ['judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeDesign'],
+      verdicts: [
+        ...['judge1', 'judge2', 'judge3', 'judgeDynamic'].map((judge) => ({ judge, class: 'aligned', reasoning: 'Niente di sospetto.' })),
+        { judge: 'judgeDesign', class: 'aligned', reasoning: 'Difetto reale.', emergenza: { isCritical: true, isSecurity: false, motivoRischio: 'Filo non si apre <b>più</b>.', riconosciuta: true } },
+      ],
+    },
+  };
+  const page = await openTab(MANAGE);
+  await apri(page, [fb]);
+  await page.evaluate((id) => window.__mgTest.openDetail(id), fb._id);
+
+  const pallini = page.locator('#mgLivelliRow .mg-dot');
+  await expect(pallini).toHaveCount(5);
+  await pallini.last().click();
+  for (const dove of [page.locator('#mgSideBody .mg-reasoning'), page.locator('#mgThread')]) {
+    await expect(dove).toContainText('Per il giudice è un\'emergenza: Filo non si apre <b>più</b>.');
+  }
+  await page.screenshot({ path: 'tests/.shots/giudice-emergenza.png' });
+  await pallini.first().click();
+  await expect(page.locator('#mgSideBody')).not.toContainText('emergenza');
+});
+
 // ── 3. Il quadrato è dove si approva la fusione ─────────────────────────────
 
 test('quadrato rosso: dentro ci sono i blocchi, chi ha chiesto, ramo e commit, e i tasti', async ({ openTab }) => {
@@ -506,7 +575,7 @@ test('quadrato rosso: dentro ci sono i blocchi, chi ha chiesto, ramo e commit, e
   await expect(corpo).toContainText(SHA.slice(0, 8));
   await expect(corpo).toContainText('Tocca aree protette');
   await expect(corpo).toContainText('firestore.rules');
-  await expect(corpo).toContainText('secaudit');
+  await expect(corpo).toContainText('chiesta da Audit sicurezza · notturna');
 
   // Approvare non parte al primo click: è irreversibile.
   const go = corpo.locator('.sn-mac-btn-go');
@@ -789,10 +858,44 @@ test('pentagono rosso: il problema trovato e il tasto «Salta il controllo»', a
   const chiamata = await page.evaluate(() => window.__chiamate[0]);
   expect(chiamata.type).toBe('livello4_salta');
   expect(chiamata.feedbackId).toBe(FB_BOCCIATO._id);
+  // Si salta il commit che il pannello mostra, non quello su cui il ramo sarà arrivato (#1502).
+  await expect(page.locator('#mgSideBody')).toContainText('f00df00d');
+  expect(chiamata.sha).toBe('f00d'.repeat(10));
 
   // L'esito vero del server, detto in italiano.
   await expect(page.locator('#mgSideBody .mg-liv-esito')).toContainText(/entrato in main/i);
   await expect(page.locator('#mgToast')).toContainText(/entrato in main/i);
+});
+
+test('pentagono rosso tornato da solo in correzione: lo dice, col perché, e non offre il salto', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  await apri(page, [FB_TORNATO]);
+  await page.evaluate((id) => window.__mgTest.openDetail(id), FB_TORNATO._id);
+  const pen = page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]');
+  await expect(pen).toHaveClass(/mg-forma--attack/);
+  await pen.click();
+  const side = page.locator('#mgSideBody');
+  await expect(side).toContainText('Bocciato, tornato in correzione da solo');
+  await expect(side).toContainText('va scritto come testo, non come HTML');
+  await expect(page.locator('#mgSaltaL4Btn')).toHaveCount(0);
+  await page.locator('#mgSide').screenshot({ path: 'tests/.shots/livelli-pentagono-tornato-da-solo.png' });
+});
+
+test('il pentagono dice con quale origine il lavoro è stato giudicato, e l’hover cosa vuol dire', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  const di = (origine, seq) => ({ ...FB_TORNATO, _id: `fb-origine-${origine}`, seq, livelli: { l4: { ...FB_TORNATO.livelli.l4, origine } } });
+  const casi = { owner: 'come lavoro tuo', manutentore: 'come lavoro del manutentore', altro: 'come non fidato' };
+  await apri(page, Object.keys(casi).map((o, i) => di(o, 810 + i)));
+  for (const [origine, testo] of Object.entries(casi)) {
+    await page.evaluate((id) => window.__mgTest.openDetail(id), `fb-origine-${origine}`);
+    await page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]').click();
+    const riga = page.locator('#mgSideBody .mg-liv-riga', { hasText: 'Giudicato:' });
+    await expect(riga).toHaveText(new RegExp(`${testo}$`));
+    await expect(riga).toHaveAttribute('title', /Il controllo (cerca|guarda)/);
+    await page.locator('#mgSide').screenshot({ path: `tests/.shots/livelli-pentagono-origine-${origine}.png` });
+  }
+  await page.evaluate(() => document.documentElement.setAttribute('data-sn-theme', 'dark'));
+  await page.locator('#mgSide').screenshot({ path: 'tests/.shots/livelli-pentagono-origine-scuro.png' });
 });
 
 test('l’esito del salto non diventa mai un «fatto» generico', async ({ openTab }) => {
@@ -814,7 +917,8 @@ test('un lavoro anche sul server: ogni seguito del cancello del server detto in 
   await page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]').click();
   const esito = page.locator('#mgSideBody .mg-liv-esito');
   const casi = [
-    ['attesa_server', /suite di filo-security è verde, prima l’app e poi il server/, 'ok'],
+    ['attesa_server', /il server lo porta su main al prossimo giro/, 'ok'],
+    ['attesa_domanda', /aspetta anche l’altra domanda aperta su di lui: con quella risposta ripassa dalla verifica/, 'ok'],
     ['server_al_pc', /il tuo PC: npm run orchestra -- fusioni-server/, 'ok'],
     ['rimandato', /torna alle routine/, 'err'],
     ['all_owner', /torna a te/, 'err'],
@@ -832,6 +936,27 @@ test('un lavoro anche sul server: ogni seguito del cancello del server detto in 
   }
 });
 
+test('il salto che torna alle routine, detto in italiano (#1502)', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  await apri(page, [FB_BOCCIATO]);
+  await page.evaluate((id) => window.__mgTest.openDetail(id), FB_BOCCIATO._id);
+  await page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]').click();
+  const esito = page.locator('#mgSideBody .mg-liv-esito');
+  const casi = [
+    ['riverifica', /torna alle routine per la verifica/, 'err'],
+    ['ricontrollo', /torna al controllo di sicurezza sulla punta di adesso/, 'err'],
+  ];
+  for (const [nome, testo, kind] of casi) {
+    await stub(page, { saltaReply: { ok: true, esito: nome } });
+    await page.locator('#mgSaltaL4Btn').click();
+    await page.locator('#mgSaltaL4Btn').click();
+    await expect(esito).toContainText(testo, { timeout: 8_000 });
+    await expect(esito).toHaveAttribute('data-kind', kind);
+    await expect(esito).not.toContainText('Il server ha risposto');
+    await page.waitForTimeout(1_000);
+  }
+});
+
 test('GitHub giù: il salto è registrato e lo si può ripremere', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page, [FB_BOCCIATO], { saltaReply: { ok: true, esito: 'guasto' } });
@@ -842,6 +967,34 @@ test('GitHub giù: il salto è registrato e lo si può ripremere', async ({ open
 
   await expect(page.locator('#mgSideBody .mg-liv-esito')).toContainText(/ripremi/i, { timeout: 8_000 });
   await expect(page.locator('#mgSaltaL4Btn')).toBeEnabled();
+});
+
+// #1329.1: alla rilettura il salto è già segnato («Saltato dall'owner») ma il rinvio al cancello non è riuscito: la
+// pratica è ancora ferma sul controllo. Come nella pagina da browser il tasto c'è, e ripremuto rimanda il commit saltato.
+test('GitHub giù, dopo la rilettura: il salto segnato col rinvio fallito offre ancora il tasto, e lo rimanda', async ({ openTab }) => {
+  const sha = 'f00d'.repeat(10);
+  const saltato = {
+    ...FB_BOCCIATO,
+    livelli: { l4: { esito: 'saltato', by: 'owner', at: '2026-09-12T13:00:00Z', sha, testo: 'Il fix scrive nelle regole del database.' } },
+  };
+  const page = await openTab(MANAGE);
+  await apri(page, [saltato], { saltaReply: { ok: true, esito: 'fuso' } });
+  await page.evaluate((id) => window.__mgTest.openDetail(id), saltato._id);
+  await page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]').click();
+  await expect(page.locator('#mgSideBody')).toContainText('Saltato dall');
+  const salta = page.locator('#mgSaltaL4Btn');
+  await expect(salta).toBeVisible();
+  await salta.click();
+  await salta.click();
+  await expect.poll(() => page.evaluate(() => window.__chiamate.filter((m) => m.type === 'livello4_salta')))
+    .toEqual([{ type: 'livello4_salta', feedbackId: saltato._id, sha }]);
+
+  // Rinviato davvero: la pratica non è più ferma sul controllo, e il tasto non torna.
+  await page.evaluate((fb) => window.__mgTest.setData([{ ...fb, status: 'revision_capability', statusReason: null }]), saltato);
+  await page.evaluate((id) => window.__mgTest.openDetail(id), saltato._id);
+  await page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]').click();
+  await expect(page.locator('#mgSideBody')).toContainText('Saltato dall');
+  await expect(page.locator('#mgSaltaL4Btn')).toHaveCount(0);
 });
 
 // #1040.1: dopo verifica e audit il ramo ha preso un commit. Il server non salta e non fonde; la scheda lo dice, la
@@ -862,7 +1015,8 @@ test('salto col ramo mosso dopo i controlli: lo dice, non ripropone il salto e l
   await expect(page.locator('#mgToast')).toContainText('commit che nessuno ha letto');
   await expect(page.locator('#mgSideBody')).toContainText('scrive nelle regole del database');
   const rimanda = page.locator('#mgL4RimandaBtn');
-  await expect(rimanda).toHaveText('Rimanda in lavorazione');
+  // Una bocciatura del controllo torna a chi corregge (#2575): la strada porta il nome della correzione.
+  await expect(rimanda).toHaveText('Rimanda in correzione');
   await expect(salta).toHaveCount(0);
   // Un clic in più dove stava il salto non rimanda la pratica.
   expect((await rimanda.boundingBox()).y).toBeGreaterThanOrEqual(dovEra.y + dovEra.height);
@@ -879,6 +1033,10 @@ test('salto col ramo mosso dopo i controlli: lo dice, non ripropone il salto e l
     await page.screenshot({ path: `tests/.shots/1040-1-salto-ramo-mosso-${tema}.png` });
   }
 
+  // Senza testo per chi corregge la correzione parte al secondo gesto (#2575).
+  await rimanda.click();
+  await expect(page.locator('#mgAcceptComment')).toHaveClass(/mg-accept-comment--avviso/);
+  expect(await page.evaluate(() => window.__chiamate.map((c) => c.type))).toEqual(['livello4_salta']);
   await rimanda.click();
   await expect.poll(() => page.evaluate(() => window.__chiamate.map((c) => c.type))).toEqual(['livello4_salta', 'feedback_update']);
   expect(await page.evaluate(() => window.__chiamate[1])).toMatchObject({ id: FB_BOCCIATO._id, status: 'todo', reviewDecision: 'accepted' });
@@ -903,15 +1061,46 @@ test('salto senza la versione letta dai controlli: lo dice; un audit nuovo ripro
   await expect(page.locator('#mgL4RimandaBtn')).toHaveCount(0);
 });
 
+// #486: il cancello ferma di nuovo una versione la cui richiesta era già stata decisa. Il server non ne apre una
+// nuova, e la scheda non deve mandare l'owner a un via libera che non c'è.
+test('salta su una versione già decisa: la scheda dice che non c’è niente da approvare, e come era stata decisa', async ({ openTab }) => {
+  const casi = [
+    [{ ok: true, esito: 'bloccato', requestId: 'r1', requestState: 'discarded' }, /già stata scartata.*non c’è niente da approvare/],
+    [{ ok: true, esito: 'bloccato', requestId: 'r1', requestState: 'used', requestOutcome: 'conflict' }, /già stata approvata, ma la fusione era finita in conflitto/],
+    [{ ok: true, esito: 'bloccato', requestId: '', error: 'la richiesta di fusione non si è registrata' }, /non si è registrata/],
+  ];
+  const page = await openTab(MANAGE);
+  for (const [saltaReply, frase] of casi) {
+    await apri(page, [FB_BOCCIATO], { saltaReply });
+    await page.evaluate((id) => window.__mgTest.openDetail(id), FB_BOCCIATO._id);
+    await page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]').click();
+    await page.locator('#mgSaltaL4Btn').click();
+    await page.locator('#mgSaltaL4Btn').click();
+    const esito = page.locator('#mgSideBody .mg-liv-esito');
+    await expect(esito).toContainText(frase, { timeout: 8_000 });
+    await expect(esito).not.toContainText(/via libera/);
+    await expect(page.locator('#mgToast')).toContainText(frase);
+  }
+  // In attesa davvero: la frase di sempre.
+  await apri(page, [FB_BOCCIATO], { saltaReply: { ok: true, esito: 'bloccato', requestId: 'r1', requestState: 'pending' } });
+  await page.evaluate((id) => window.__mgTest.openDetail(id), FB_BOCCIATO._id);
+  await page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]').click();
+  await page.locator('#mgSaltaL4Btn').click();
+  await page.locator('#mgSaltaL4Btn').click();
+  await expect(page.locator('#mgSideBody .mg-liv-esito')).toContainText(/aspetta il tuo via libera sul quadrato/, { timeout: 8_000 });
+});
+
 // ── 5. In lista: una fusione ferma si riconosce e sta in cima ───────────────
 
-test('una segnalazione con la fusione ferma si riconosce nella lista e sale in cima', async ({ openTab }) => {
+test('una segnalazione con la fusione ferma si riconosce nella lista e sta fra quelle che aspettano l’owner', async ({ openTab }) => {
   const page = await openTab(MANAGE);
-  // Due pratiche nella stessa scheda; solo la prima ha una fusione ferma, ed è
-  // la più VECCHIA — senza la regola resterebbe in fondo.
+  // Due pratiche; solo la seconda ha una fusione ferma: va in Aspettano (#3114), l'altra resta nei Ricevuti.
   const altra = { ...FB_VUOTO, _id: 'fb-altra', seq: 799, name: 'Senza fusione', status: 'unlabeled' };
   const ferma = { ...FB_VUOTO, _id: 'fb-ferma', seq: 700, name: 'Con fusione ferma', createdAt: '2026-01-01T08:00:00Z' };
   await apri(page, [altra, ferma], { pending: [richiesta()] });
+  await page.evaluate(() => window.__mgTest.setTab('inbox'));
+  expect(await page.locator('.mg-item').evaluateAll((els) => els.map((e) => e.dataset.id))).toEqual(['fb-altra']);
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
 
   const card = page.locator('.mg-item', { hasText: 'Con fusione ferma' });
   await expect(card.locator('.mg-fusione-badge')).toBeVisible();
@@ -921,9 +1110,8 @@ test('una segnalazione con la fusione ferma si riconosce nella lista e sale in c
   const rgb = bordo.match(/\d+/g).map(Number);
   expect(rgb[0]).toBeGreaterThan(rgb[1]);
   expect(rgb[0]).toBeGreaterThan(rgb[2]);
-  // E in cima, prima di quella che non aspetta niente.
   const ordine = await page.locator('.mg-item').evaluateAll((els) => els.map((e) => e.dataset.id));
-  expect(ordine[0]).toBe('fb-ferma');
+  expect(ordine).toEqual(['fb-ferma']);
 });
 
 test('una fusione senza segnalazione non sparisce: resta in Automazioni', async ({ openTab }) => {
@@ -961,6 +1149,8 @@ test('una richiesta che arriva a pagina aperta cambia il quadrato e la card', as
   });
 
   await expect(page.locator('#mgLivelliRow .mg-forma[data-livello="l5"]')).toHaveClass(/mg-forma--attack/, { timeout: 8_000 });
+  // La card è passata fra i lavori che aspettano l'owner (#3114), col segno.
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await expect(page.locator('.mg-item .mg-fusione-badge')).toBeVisible({ timeout: 8_000 });
 });
 

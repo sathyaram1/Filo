@@ -3,8 +3,10 @@
 // Regole: patterns/la-shell-non-disegna-sopra-la-pagina.md
 
 import { test, expect } from './fixtures/electron.mjs';
-import { barraPage, statoBarra, comandaBarra, pannelloFermo, mettiNelMenu, puntatoreCheSegue } from './helpers/barra.mjs';
+import { barraPage, statoBarra, comandaBarra, pannelloFermo, mettiNellaBarra, puntatoreCheSegue } from './helpers/barra.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { nelloStrato } from './helpers/riquadri.mjs';
+import { serviSiti } from './helpers/reteChiusa.mjs';
 
 const SITO = `<!doctype html><html><body style="margin:0;height:4000px;font:16px sans-serif">
   <div id="z" style="position:fixed;left:0;top:0;width:240px;height:100%;background:#f3eee6">colonna del sito</div>
@@ -79,16 +81,10 @@ const SEGNALATA = '<title>Accedi</title><body style="margin:0;height:3000px"><bu
   + 'document.addEventListener("click",function(){__g.clic++},true);document.addEventListener("wheel",function(){__g.rotella++},true);</script></body>';
 
 async function apriSegnalata(app, shell) {
-  await app.evaluate(async ({ session, net }, html) => {
-    const risposta = (req) => (new URL(req.url).hostname === 'conto-paypa1.com'
-      ? new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } })
-      : net.fetch(req, { bypassCustomProtocolHandlers: true }));
-    for (const s of ['http', 'https']) {
-      try { session.defaultSession.protocol.unhandle(s); } catch (_) {}
-      session.defaultSession.protocol.handle(s, risposta);
-    }
+  await serviSiti(app, { 'conto-paypa1.com': SEGNALATA });
+  await app.evaluate(async () => {
     globalThis.SN_SAFEBROWSE.setProviders({ gsb: async () => ({ listed: true, category: 'phishing' }), rdap: null, ct: null, sandbox: null, llm: async () => ({ suspicious: false }) });
-  }, SEGNALATA);
+  });
   await shell.evaluate((u) => window.filoShell.tabs.open(u), 'https://conto-paypa1.com/login');
   let page = null;
   await expect.poll(() => { page = app.windows().find((w) => { try { return new URL(w.url()).hostname === 'conto-paypa1.com'; } catch (_) { return false; } }); return !!page; }).toBe(true);
@@ -149,10 +145,10 @@ test('sopra l\'avviso del sito pericoloso il vuoto della barra e degli avvisi è
   expect(await page.evaluate(() => window.__g)).toEqual({ giu: 0, clic: 0, rotella: 0 });
 });
 
-// Le icone della pagina portate nella barra agirebbero sulla pagina nascosta, e quello che mostrano resterebbe
+// Le icone della pagina nella barra agirebbero sulla pagina nascosta, e quello che mostrano resterebbe
 // dietro l'avviso: spente finché l'avviso copre la scheda, riaccese quando l'utente conferma.
 test('sopra l\'avviso del sito pericoloso le icone della pagina nella barra sono spente; dopo la conferma tornano', async ({ app, shell }) => {
-  await mettiNelMenu(app, ['qrCode', 'saveForLater'], 'bar');
+  await mettiNellaBarra(app, ['qrCode', 'saveForLater']);
   const { page, avviso } = await apriSegnalata(app, shell);
   const barra = await barraPage(app);
   const qr = barra.locator('#nav .ico[data-id="qrCode"]');
@@ -190,7 +186,7 @@ test('sopra l\'avviso del sito pericoloso l\'icona Aiuto fa la domanda a Filo su
   const barra = await barraPage(app);
   const help = barra.locator('#nav .ico[data-id="help"]');
   await expect(help).toHaveAttribute('aria-disabled', 'false');
-  await expect(help).toHaveAttribute('aria-label', 'Aiuto');
+  await expect(help).toHaveAttribute('aria-label', 'Chiedi a Filo');
   const schede = () => app.evaluate(({ BrowserWindow }) => {
     const tm = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs;
     return { n: tm.tabs.length, url: tm.tabs.find((t) => t.id === tm.activeId).url };
@@ -202,6 +198,7 @@ test('sopra l\'avviso del sito pericoloso l\'icona Aiuto fa la domanda a Filo su
   await expect.poll(async () => (await schede()).n, { timeout: 8000 }).toBe(prima + 1);
   expect((await schede()).url).toMatch(/^filo:\/\/newtab\//);
   expect(await page.locator('.sn-sidebar').count()).toBe(0);
+  expect(await nelloStrato(app, page, () => document.querySelectorAll('.sn-sidebar').length) || 0, 'Aiuto aperto sotto l\'avviso').toBe(0);
 });
 
 // Il puntatore sull'avviso conta come quello sulla pagina: un clic chiude la barra, uscendoci sopra si chiude.

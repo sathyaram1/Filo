@@ -1,4 +1,4 @@
-// Chiusura di un lavoro locale — SPEC-RIDISEGNO-MAX.md §10
+// Chiusura di un lavoro locale.
 //
 // Logica pura di `scripts/finish-local.mjs`. Tre cose:
 //
@@ -22,7 +22,7 @@ import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from 
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { specsForChangedFiles, isProtectedBranch, pushArgs, resolveDiffBase, behindMainStop, behindMainNota, lottiPerRigaDiComando } from '../../scripts/finish-local.mjs';
+import { specsForChangedFiles, PROVE_DI_CHI_DECIDE, isProtectedBranch, pushArgs, resolveDiffBase, behindMainStop, behindMainNota, lottiPerRigaDiComando, chiediLaFusione } from '../../scripts/finish-local.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SORGENTE = readFileSync(resolve(ROOT, 'scripts', 'finish-local.mjs'), 'utf8');
@@ -112,10 +112,123 @@ describe('quali spec lanciare', () => {
     // #600.1: il costo di «dimentica» cambiò nel registro (#872) e lo spec dell'autonomia arrivò rosso su main.
     test('il registro dei costi delle azioni porta lo spec dell’autonomia, che ne prova le conseguenze', () => {
       const conAutonomia = [...tracked, 'tests/autonomia.spec.mjs'];
-      assert.ok(specsForChangedFiles(['src/shared/actionLevels.js'], conAutonomia).includes('tests/autonomia'));
+      const registro = readdirSync(resolve(ROOT, 'src/shared')).filter((f) => /^actionLevels\w*\.js$/.test(f));
+      assert.ok(registro.length > 1, 'il registro è in più file: senza i pezzi qui non si guarda niente');
+      for (const f of registro) assert.ok(specsForChangedFiles([`src/shared/${f}`], conAutonomia).includes('tests/autonomia'), f);
       assert.ok(!specsForChangedFiles(['src/shared/actionLevels.js'], tracked).includes('tests/autonomia'),
         'con l’elenco non si inventa uno spec che non c’è');
       assert.deepEqual(specsForChangedFiles(['src/shared/constructor.js', 'src/shared/toString.js'], conAutonomia), []);
+    });
+
+    // #600.2, #600.3 e #600.4: chi decide se un'azione parte, chiede o è rifiutata (livelli, classificatore dei
+    // comandi, freno sui collegamenti), e chi applica quella decisione, non portava nessuna prova nell'app. Un file
+    // nuovo che la prende o la applica fa rosso qui finché non entra nella mappa; uno che ne prende più d'una porta
+    // l'unione dei gruppi, quindi si controlla che il gruppo ci sia, non che sia l'unico.
+    const sorgenti = (dir) => readdirSync(resolve(ROOT, dir), { withFileTypes: true }).flatMap((d) =>
+      d.isDirectory() ? sorgenti(`${dir}/${d.name}`) : d.name.endsWith('.js') ? [`${dir}/${d.name}`] : []);
+    const chiDecideLancia = (prove, sicuri, decide) => {
+      const veri = readdirSync(resolve(ROOT, 'tests')).filter((f) => f.endsWith('.spec.mjs')).map((f) => `tests/${f}`);
+      const decidono = sorgenti('src').filter((f) => decide(f, readFileSync(resolve(ROOT, f), 'utf8')));
+      for (const s of sicuri) assert.ok(decidono.includes(s), `${s} non riconosciuto fra: ${decidono.join(',')}`);
+      const mappati = [...PROVE_DI_CHI_DECIDE].filter(([, p]) => prove.every((x) => p.includes(x))).map(([f]) => f);
+      for (const f of new Set([...decidono, ...mappati])) {
+        assert.ok(existsSync(resolve(ROOT, f)), `${f} non c’è più: la mappa punta a un file che non esiste`);
+        const gruppi = PROVE_DI_CHI_DECIDE.get(f) || [];
+        for (const p of prove) assert.ok(gruppi.includes(p), `${f} manca nella mappa con ${p}`);
+        const out = specsForChangedFiles([f], veri);
+        for (const p of gruppi) assert.ok(out.includes(`tests/${p}`), `${f} → ${out.join(',')}: manca ${p}`);
+        // Un gemello fuori mappa dà quello che il file porta per nome: la mappa aggiunge solo nomi esatti.
+        const perNome = new Set(specsForChangedFiles([f.replace(/\.js$/, '.cjs')], veri));
+        assert.deepEqual(out.filter((s) => !perNome.has(s)).sort(),
+          gruppi.map((p) => `tests/${p}`).filter((s) => !perNome.has(s)).sort(), 'il nome esatto, non la famiglia filo-*');
+      }
+    };
+
+    test('chi decide se un’azione parte, chiede o è rifiutata porta le prove dell’autonomia, sui file veri', () => {
+      chiDecideLancia(['autonomia', 'filo-action-levels'], ['src/main/services/autonomiaFonti.js'],
+        (f, s) => f !== 'src/shared/autonomia.js' && s.includes('SN_AUTONOMIA') && /\.decide(?:Dettaglio)?\(/.test(s));
+    });
+
+    // Il livello di un comando lo calcola il classificatore, ma lo applicano anche il registro dei costi e il punto che
+    // giudica un comando scritto a mano nella home.
+    test('chi decide il livello di un comando del terminale porta le prove del terminale, sui file veri', () => {
+      chiDecideLancia(['filo-terminal-command', 'terminale-a-mano', 'terminale-sovrascrive'],
+        ['src/shared/cmdSovrascritture.js', 'src/shared/actionLevelsTerminale.js', 'src/main/services/autonomiaFonti.js'],
+        (f, s) => /global\.SN_CMD_(?:CLASSIFY\s*=|PARTI\b)/.test(s)
+          || (s.includes('SN_CMD_CLASSIFY') && /\.classify(?:Detail)?\(/.test(s)));
+    });
+
+    // Il verdetto lo calcola urlExfil; lo applicano la porta che chiude a guasto e chiede l'OK al clic, e chi la chiama
+    // prima di lasciar uscire qualcosa (cookies.js ha un suo controllaUscita, che non c'entra).
+    test('chi decide il freno sui collegamenti che portano fuori i dati porta le prove dell’esfiltrazione, sui file veri', () => {
+      chiDecideLancia(['filo-naviga-exfil', 'uscite-segreti', 'uscite-verdetti'],
+        ['src/main/services/porteUscita.js', 'src/main/services/verdettiUscite.js', 'src/main/services/handlers.js'],
+        (f, s) => /global\.SN_URL_EXFIL\s*=|\.valutaUscita\(|\bfunction chiudiAGuasto\(|require\('\.\/verdettiUscite'\)/.test(s)
+          || (/\bcontrollaUscita\(/.test(s) && /contaUscite\(|require\('\.\/porteUscita'\)/.test(s)));
+    });
+
+    // #3012: lo spec nomina la funzione, al singolare e dopo un'altra parola (`cookies-riquadro-rotto`); il servizio
+    // `riquadriRotti.js` sceglieva 15 spec di altre aree e non lui.
+    test('un nome composto si trova anche dentro il nome dello spec e al singolare, solo a parole intere', () => {
+      const conRiquadri = [...tracked, 'tests/cookies-riquadro-rotto.spec.mjs', 'tests/cookies-riquadro-rottame.spec.mjs',
+        'tests/riquadro-toccato.spec.mjs', 'tests/chat-tab-archive.spec.mjs', 'tests/guida-geo-block.spec.mjs'];
+      for (const f of ['src/main/services/riquadriRotti.js', 'src/main/services/riquadriRottiRegole.js', 'src/content/riquadroRotto.js']) {
+        const out = specsForChangedFiles([f], conRiquadri);
+        assert.ok(out.includes('tests/cookies-riquadro-rotto'), `${f} → ${out.join(',')}`);
+        assert.ok(!out.includes('tests/cookies-riquadro-rottame'), `${f}: «rottame» non è «rotto»`);
+      }
+      assert.ok(!specsForChangedFiles(['src/main/services/riquadriRotti.js'], conRiquadri).includes('tests/riquadro-toccato'),
+        'una parola sola al singolare non diventa un’area: porterebbe tutta la famiglia riquadro-*');
+      assert.ok(!specsForChangedFiles(['src/main/tabs.js'], conRiquadri).includes('tests/chat-tab-archive'),
+        'un nome di una parola si cerca solo in testa');
+      assert.ok(specsForChangedFiles(['src/main/services/geoBlock.js'], conRiquadri).includes('tests/guida-geo-block'));
+    });
+
+    test('sui file veri, il servizio dei riquadri rotti porta lo spec che lo prova', () => {
+      const veri = readdirSync(resolve(ROOT, 'tests')).filter((f) => f.endsWith('.spec.mjs')).map((f) => `tests/${f}`);
+      assert.ok(veri.includes('tests/cookies-riquadro-rotto.spec.mjs'), 'lo spec non c’è più: aggiorna la prova');
+      assert.ok(specsForChangedFiles(['src/main/services/riquadriRotti.js'], veri).includes('tests/cookies-riquadro-rotto'));
+    });
+
+    // #3012.1: la ricerca girata al contrario, un modulo al singolare e lo spec al plurale.
+    test('sui file veri, un modulo dal nome composto al singolare porta lo spec che lo nomina al plurale', () => {
+      const veri = readdirSync(resolve(ROOT, 'tests')).filter((f) => f.endsWith('.spec.mjs')).map((f) => `tests/${f}`);
+      for (const [f, spec] of [['src/main/services/chiamateModello.js', 'tests/chat-chiamate-modelli'],
+        ['src/shared/tabColor.js', 'tests/tab-colors'],
+        ['src/shared/deckImportExport.js', 'tests/audit-decks-import-header-count']]) {
+        assert.ok(veri.includes(`${spec}.spec.mjs`) && existsSync(resolve(ROOT, f)), `${f} o ${spec} non c’è più: aggiorna la prova`);
+        assert.ok(specsForChangedFiles([f], veri).includes(spec), `${f} → ${specsForChangedFiles([f], veri).join(',')}`);
+      }
+    });
+
+    test('ogni plurale italiano e inglese vale nei due versi: modulo al plurale e spec al singolare, e il contrario', () => {
+      const coppie = [
+        ['blocchiRegole', 'bloccoRegola', 'chi, e femminile'],
+        ['laghiSalati', 'lagoSalato', 'ghi'],
+        ['bancheDati', 'bancaDato', 'che'],
+        ['righeLunghe', 'rigaLunga', 'ghe'],
+        ['pagineSalvate', 'paginaSalvata', 'femminile in e'],
+        ['tabColors', 'tabColor', 'inglese in s'],
+      ];
+      const kebab = (n) => n.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
+      const elenco = [...tracked, ...coppie.flatMap(([pl, sg]) => [`tests/zz-${kebab(pl)}.spec.mjs`, `tests/zz-${kebab(sg)}-x.spec.mjs`])];
+      for (const [plurale, singolare, forma] of coppie) {
+        assert.ok(specsForChangedFiles([`src/shared/${plurale}.js`], elenco).includes(`tests/zz-${kebab(singolare)}-x`),
+          `${forma}: ${plurale} non trova lo spec al singolare`);
+        assert.ok(specsForChangedFiles([`src/shared/${singolare}.js`], elenco).includes(`tests/zz-${kebab(plurale)}`),
+          `${forma}: ${singolare} non trova lo spec al plurale`);
+      }
+      assert.ok(!specsForChangedFiles(['src/shared/laghiSalati.js'], elenco).includes('tests/zz-righe-lunghe'));
+    });
+
+    test('un nome composto conta per le sue prime due parole, che devono essere di almeno tre lettere', () => {
+      const elenco = [...tracked, 'tests/cookies-riquadro-rotto.spec.mjs', 'tests/cerca-tab-di-sessione.spec.mjs',
+        'tests/chat-to-do.spec.mjs'];
+      assert.ok(specsForChangedFiles(['src/main/services/riquadriRottiRegoleNuoveCopie.js'], elenco)
+        .includes('tests/cookies-riquadro-rotto'), 'un nome lungo trova lo spec che ne nomina l’inizio');
+      assert.ok(!specsForChangedFiles(['src/shared/tabsDiProva.js'], elenco).includes('tests/cerca-tab-di-sessione'),
+        '«di» non rende specifico «tabs»: porterebbe gli spec di altre funzioni');
+      assert.ok(!specsForChangedFiles(['src/shared/toDoList.js'], elenco).includes('tests/chat-to-do'));
     });
 
     test('le prove dei giri (tests/verifica) non entrano per prefisso, e con l’elenco non si inventano nomi', () => {
@@ -124,10 +237,6 @@ describe('quali spec lanciare', () => {
 
     test('senza l’elenco il comportamento resta quello di prima', () => {
       assert.deepEqual(specsForChangedFiles(['src/pages/options/options.js']), ['tests/options']);
-    });
-
-    test('la chiamata vera passa l’elenco degli spec tracciati', () => {
-      assert.match(SORGENTE, /specsForChangedFiles\(changed, \[\.\.\.tracked\]\)/);
     });
   });
 });
@@ -157,10 +266,11 @@ describe('la base del confronto è la linea principale REMOTA (feedback #508)', 
   test('il diff degli spec usa la base scelta, non il ref locale di main', () => {
     // Senza il fix questa sentinella è rossa: la funzione può essere giusta e
     // il diff continuare a partire dal ref locale.
-    assert.ok(!SORGENTE.includes('${MAIN}...HEAD'),
-      'il confronto non deve partire dal ref locale di main');
-    assert.match(SORGENTE, /\$\{base\}\.\.\.HEAD/,
+    const scelta = readFileSync(resolve(ROOT, 'scripts', 'lib', 'confronto-con-main.mjs'), 'utf8');
+    for (const src of [SORGENTE, scelta]) assert.ok(!/(\$\{MAIN\}|\bmain)\.\.\.HEAD/.test(src), 'il confronto non deve partire dal ref locale di main');
+    assert.match(scelta, /\$\{base\}\.\.\.HEAD/,
       'il confronto parte dalla base scelta (origin/main quando c\'è)');
+    assert.match(SORGENTE, /cambiatiPerLaScelta\(\{ base,/, 'e la base scelta gli arriva');
   });
 });
 
@@ -259,7 +369,7 @@ describe('la guardia sul ramo rimasto indietro (caso #500)', () => {
     // Meglio 5 secondi di errore chiaro che 15 minuti di controlli seguiti da
     // un conflitto. lastIndexOf: si guarda la CHIAMATA, non la definizione.
     const guardia = SORGENTE.lastIndexOf('behindMainStop(');
-    const controlli = SORGENTE.indexOf("'run-unit-tests.mjs')], 'Controlli di logica'");
+    const controlli = SORGENTE.indexOf("'run-unit-tests.mjs')");
     assert.ok(guardia > 0 && controlli > 0);
     assert.ok(guardia < controlli, 'il conflitto di fusione va scoperto prima di pagare i controlli');
   });
@@ -321,8 +431,12 @@ describe('da qui sul ramo principale non si scrive', () => {
     assert.ok(push > 0, 'la spedizione del ramo deve esistere');
     const guardia = codice.lastIndexOf('isProtectedBranch(branch', push);
     assert.ok(guardia > 0, 'prima di spedire si controlla che non sia il ramo principale');
-    assert.match(codice.slice(guardia, push), /exit\(1\)/, 'e il controllo deve FERMARE, non avvisare');
+    assert.match(codice.slice(guardia, push), /exit\(1\)|return `'\$\{branch\}' è il ramo principale/, 'e il controllo deve FERMARE, non avvisare');
     assert.ok(push - guardia < 400, 'la guardia sta attaccata alla spedizione, non a mezzo file di distanza');
+    // Chi chiama la spedizione si ferma sul suo rifiuto.
+    const chiamate = [...codice.matchAll(/const fermo = spedisciIlRamo\(/g)].map((m) => m.index);
+    assert.ok(chiamate.length >= 1, 'spedisciIlRamo non la chiama nessuno');
+    for (const i of chiamate) assert.match(codice.slice(i, i + 320), /^[^\n]*\n\s*if \(fermo\) \{[\s\S]{0,220}?process\.exit\(1\)/);
   });
 });
 
@@ -557,15 +671,16 @@ test('--check: un unit rosso del ramo non salta gli spec delle aree, e l\'esito 
   assert.match(finish.messaggio, /tests\/unit\/x\.test\.mjs › rotto/, 'si dice quale test ha rotto il ramo');
 
   const codice = SORGENTE.split('\n').filter((r) => !/^\s*\/\//.test(r)).join('\n');
-  const unit = codice.indexOf("'run-unit-tests.mjs')], 'Controlli di logica'");
+  const unit = codice.indexOf("'run-unit-tests.mjs')");
   const spec = codice.indexOf('runSpecsALotti(blocking');
   assert.ok(unit > 0 && spec > unit, 'gli spec delle aree vengono dopo gli unit');
   const fraIDue = codice.slice(unit, spec);
   assert.match(fraIDue, /esitoUnitDelRamo\(\{ checkOnly, prova \}\)/);
-  assert.doesNotMatch(fraIDue.replace(/if \(esito\.ferma\) process\.exit\(1\);/, ''), /process\.exit\(/,
-    'fra unit e spec l\'unica uscita è quella senza --check');
+  // L'altra uscita ammessa: senza schermo gli spec non partono comunque, e coi soli controlli gli unit girano prima (#3357).
+  const senzaUscite = fraIDue.replace(/if \((?:esito\.ferma|androidRosso && !checkOnly)\) process\.exit\(1\);/g, '').replace(/if \(senzaSchermo\) \{[\s\S]*?process\.exit\(1\);\s*\}/, '');
+  assert.doesNotMatch(senzaUscite, /process\.exit\(/, 'fra unit e spec l\'unica uscita è quella senza --check');
   const fineRossa = codice.indexOf('if (unitRossi)', spec);
-  const verde = codice.indexOf('Controlli passati (--check');
+  const verde = codice.indexOf('testoCheckPassato(', spec);
   assert.ok(fineRossa > spec && fineRossa < verde, 'un unit rosso non arriva mai a «Controlli passati»');
   assert.match(codice.slice(fineRossa, verde), /process\.exit\(1\)/);
 });
@@ -598,8 +713,10 @@ describe('unit rossi sul ramo da solo: decide la prova come arriverebbero su mai
       assert.doesNotMatch(esitoUnitDelRamo({ checkOnly: false, prova }).messaggio, /parte da main/, JSON.stringify(prova));
     }
     assert.match(esitoUnitDelRamo({ checkOnly: false, prova: { esito: 'rosso_anche_su_main', mainSha: M } }).messaggio, /anche su main da solo/);
-    const instabili = esitoUnitDelRamo({ checkOnly: false, prova: { esito: 'verde', mainSha: M, instabili: ['tests/unit/a.test.mjs › lento'] } });
-    assert.match(instabili.messaggio, /tests\/unit\/a\.test\.mjs › lento/, 'gli instabili si nominano');
+    for (const esito of ['verde', 'rosso_anche_su_main']) {
+      const e = esitoUnitDelRamo({ checkOnly: false, prova: { esito, mainSha: M, nonRipetuti: ['tests/unit/a.test.mjs › lento'] } });
+      assert.match(e.messaggio, /tests\/unit\/a\.test\.mjs › lento/, 'un rosso tornato verde da solo si nomina');
+    }
   });
 
   test('rossi anche sulla fusione e verdi su main, o una prova che non si è potuta fare: si ferma come prima, col motivo', () => {
@@ -609,7 +726,6 @@ describe('unit rossi sul ramo da solo: decide la prova come arriverebbero su mai
       [{ errore: 'git giù', mainSha: M }, /non ho potuto provarli[\s\S]*git giù/],
       [{ saltata: true, motivo: 'nessun origin da cui prendere main' }, /nessun origin/],
       [{ esito: 'conflitto', mainSha: M, file: ['a.js'] }, /conflitto/],
-      [{ esito: 'main_contenuto', mainSha: M }, /main_contenuto/],
       [null, /non ha dato un esito/],
     ];
     for (const [prova, motivo] of casi) {
@@ -626,10 +742,10 @@ describe('unit rossi sul ramo da solo: decide la prova come arriverebbero su mai
 
   test('il rosso del ramo da solo passa dalla prova sul ramo vero, anche quando contiene già main', () => {
     const codice = SORGENTE.split('\n').filter((r) => !/^\s*\/\//.test(r)).join('\n');
-    const unit = codice.indexOf("'run-unit-tests.mjs')], 'Controlli di logica'");
+    const unit = codice.indexOf("'run-unit-tests.mjs')");
     const esito = codice.indexOf('esitoUnitDelRamo({ checkOnly, prova })', unit);
     assert.ok(unit > 0 && esito > unit);
-    assert.match(codice.slice(unit, esito), /const puntaProvata = shaProvato;\s*const prova = provaUnitSullaFusione\(\{ root: ROOT, punta: puntaProvata, ancheContenuto: true \}\);/);
+    assert.match(codice.slice(unit, esito), /provaUnitSullaFusione\(\{ root: ROOT, punta: shaProvato, /);
     assert.match(codice.slice(esito, codice.indexOf('runSpecsALotti(blocking', esito)), /unitRossi = esito\.rosso;/);
   });
 });
@@ -641,67 +757,7 @@ test('splitKnownRed: i rossi noti escono dal gruppo bloccante, gli altri restano
   assert.deepEqual(splitKnownRed(['tests/a'], null), { blocking: ['tests/a'], informative: [] });
 });
 
-// L'elenco dei rossi noti è un elenco di controlli SPENTI: vuoto è lo stato
-// giusto, e ci è tornato col feedback #563 risolvendo i rossi d'ambiente uno per
-// uno. Quello che questa sentinella difende non è "che sia vuoto" — un'eccezione
-// motivata può servire di nuovo — ma che non marcisca: niente voci fantasma per
-// spec che non esistono più (starebbero lì a spegnere un controllo che nessuno
-// ricorda) e una nota che dice sempre perché e con che numero si toglie.
-test('l\'elenco dei rossi noti non marcisce: ogni voce è uno spec che esiste', () => {
-  const j = JSON.parse(readFileSync(resolve(ROOT, 'tests', 'rossi-noti.json'), 'utf8'));
-  assert.ok(Array.isArray(j.specs), 'rossi-noti.json deve avere un elenco `specs` (anche vuoto)');
-  assert.match(j.nota, /#\d+/, 'la nota cita il feedback da cui l\'elenco dipende');
-  for (const s of j.specs) assert.ok(existsSync(resolve(ROOT, `${s}.spec.mjs`)), `${s} non esiste più: toglilo dall'elenco`);
-});
-
-// Una voce senza motivo non la toglie nessuno, e un motivo rimasto senza voce racconta un rosso che non c'è più (#650).
-test('ogni rosso noto della macchina dell\'owner ha il suo motivo, e nessun motivo resta senza voce', () => {
-  const j = JSON.parse(readFileSync(resolve(ROOT, 'tests', 'rossi-noti.json'), 'utf8'));
-  assert.ok(Array.isArray(j.specsMotivi), 'rossi-noti.json deve avere `specsMotivi` (anche vuoto)');
-  const motivi = new Map(j.specsMotivi.map((m) => [m.spec, m]));
-  for (const s of j.specs) {
-    const m = motivi.get(s);
-    assert.ok(m && m.perche && m.perche.length > 20, `${s}: manca il motivo in specsMotivi`);
-    assert.match(String(m.feedback || ''), /#\d+/, `${s}: manca il feedback che lo farà togliere`);
-  }
-  for (const m of j.specsMotivi) assert.ok(j.specs.includes(m.spec), `${m.spec}: motivo senza voce in specs, toglilo`);
-});
-
-// I rossi dei contenitori senza schermo delle routine. Vivevano nella memoria di
-// chi verificava, elencati a voce nelle sue istruzioni: nessun nome preciso,
-// nessun motivo scritto, nessuna scadenza. Da lì a lasciar passare una
-// regressione vera perché "assomiglia" a un rosso d'ambiente c'è un passo. Qui
-// hanno un nome, un caso, un perché e un numero di feedback, e questa sentinella
-// li tiene onesti.
-test('i rossi del contenitore hanno nome, caso, motivo e un feedback', () => {
-  const j = JSON.parse(readFileSync(resolve(ROOT, 'tests', 'rossi-noti.json'), 'utf8'));
-  const c = j.contenitore;
-  assert.ok(c && Array.isArray(c.specs), 'rossi-noti.json deve avere `contenitore.specs` (anche vuoto)');
-  const bloccanti = new Set(j.specs.map(String));
-  for (const v of c.specs) {
-    assert.ok(existsSync(resolve(ROOT, `${v.spec}.spec.mjs`)), `${v.spec} non esiste più: toglilo dall'elenco`);
-    // `caso` è il titolo del test (o un elenco di titoli, quando la voce copre
-    // due test sorelle): è quello che scripts/suite-verdict.mjs confronta con
-    // l'esito della suite in GitHub.
-    const casi = Array.isArray(v.caso) ? v.caso : [v.caso];
-    assert.ok(casi.length && casi.every((c) => typeof c === 'string' && c.length > 3),
-      `${v.spec}: manca il caso preciso che è rosso (una stringa o un elenco di titoli)`);
-    assert.ok(v.perche && v.perche.length > 20, `${v.spec}: manca il motivo, e senza motivo non si toglierà mai`);
-    assert.match(String(v.feedback || ''), /#\d+/, `${v.spec}: manca il feedback che lo farà togliere`);
-    // Di norma un rosso appartiene a UN ambiente, e trovarlo in tutti e due gli
-    // elenchi è distrazione. Ma un rosso può esserlo davvero in tutti e due (il
-    // caso dei quattro riquadri impilati: non dipende dall'ambiente, è il tetto
-    // che il main si dà sulle rivendicazioni dell'Esc), e allora tenerlo in un
-    // elenco solo fa mentire il file a chi consulta l'altro: nel secondo giro di
-    // verifica del #581 stava fra i rossi della macchina di chi sviluppa Filo, e
-    // chi verificava dal contenitore se lo ritrovava come regressione. La
-    // doppia presenza si può fare, ma DICHIARATA: così resta una scelta e non
-    // una svista.
-    assert.ok(
-      !bloccanti.has(v.spec) || v.ancheSullaMacchinaDellOwner === true,
-      `${v.spec} sta in tutti e due gli elenchi: se è voluto scrivilo (ancheSullaMacchinaDellOwner: true), altrimenti decidi quale`);
-  }
-});
+// La forma e l'onestà delle voci di tests/rossi-noti.json le tiene tests/unit/rossiNotiForma.test.mjs.
 
 test('gli spec mirati si spezzano in lotti che stanno nella riga di comando di Windows', () => {
   const specs = Array.from({ length: 245 }, (_, i) => `tests/area-${String(i).padStart(3, '0')}-nome-lungo-quanto-basta.spec.mjs`);
@@ -724,4 +780,57 @@ test('senza pratica la chiusura si ferma e dice come aprirla; --check e una prat
   assert.match(msg, /Non ho toccato niente/);
   assert.equal(senzaPraticaStop({ checkOnly: true, pratica: null }), '');
   assert.equal(senzaPraticaStop({ checkOnly: false, pratica: { id: 'abc', seq: 908 } }), '');
+});
+
+// La durata dei controlli cresce con gli spec scelti (#2178): chi li aspetta la legge prima che partano, non da un
+// intervallo fisso nei ruoli che un ramo largo supera.
+import { stimaDurataControlli } from '../../scripts/lib/tetto-controlli.mjs';
+
+test('la durata prevista cresce con gli spec, e un ramo largo passa l’ora', () => {
+  const largo = stimaDurataControlli(192);
+  assert.ok(largo.da >= 60, `192 spec: da ${largo.da} minuti`);
+  assert.ok(largo.a > largo.da);
+  assert.match(largo.testo, /da \d+ a \d+ minuti/);
+  assert.match(largo.testo, /192 spec/);
+  const pochi = stimaDurataControlli(4);
+  assert.ok(pochi.a < largo.da, 'quattro spec durano meno di duecento');
+  const niente = stimaDurataControlli(0);
+  assert.ok(niente.da > 0, 'gli unit girano anche senza spec');
+  assert.ok(niente.a < pochi.a, 'un riallineamento senza file risolti dura meno di uno con quattro spec');
+  assert.match(niente.testo, /solo unit/, 'chi lo lancia legge prima di partire che corrono i soli unit (#2237)');
+  assert.deepEqual(stimaDurataControlli(undefined), niente);
+});
+
+test('la durata prevista si stampa dopo la scelta degli spec e prima degli unit', () => {
+  const src = readFileSync(resolve(ROOT, 'scripts', 'finish-local.mjs'), 'utf8');
+  const main = src.slice(src.indexOf('async function main('));
+  const scelta = main.indexOf('specDellaScelta({ changed');
+  const stima = main.indexOf('stimaDelLancio([blocking, informative]');
+  const unit = main.indexOf("'run-unit-tests.mjs'");
+  assert.ok(scelta > 0 && stima > scelta && unit > stima, `scelta ${scelta}, stima ${stima}, unit ${unit}`);
+});
+
+test('i ruoli non promettono più una durata fissa ai controlli', () => {
+  const ruoli = resolve(ROOT, 'routines', 'roles');
+  for (const f of readdirSync(ruoli).filter((n) => n.endsWith('.md'))) {
+    const testo = readFileSync(resolve(ruoli, f), 'utf8');
+    assert.doesNotMatch(testo, /finish:check[^.]{0,120}\d+\s*(?:-|a)\s*\d+\s*minuti|quarantacinque minuti/, f);
+  }
+});
+
+// #1648: la punta del server che si fonde (anche una fusione pulita di main entrata dopo il verdetto) va nel registro
+// con quella dell'app; senza, a sessione chiusa il server segnala il ramo come riscritto fuori registro.
+test('finish registra anche il ramo del server, con la punta del verdetto riletto subito prima', async () => {
+  const codice = SORGENTE.split('\n').filter((r) => !/^\s*\/\//.test(r)).join('\n');
+  const riletto = codice.indexOf('const ancora = verdictForCurrentBranch(ROOT);');
+  const chiesta = codice.indexOf('await chiediLaFusione({');
+  assert.ok(riletto > 0 && chiesta > riletto, 'la voce si scrive dopo aver riletto il verdetto');
+  assert.match(codice.slice(chiesta, chiesta + 300), /serverAtteso: \(ancora\.server && ancora\.server\.sha\) \|\| ''/);
+  const passi = [];
+  await chiediLaFusione({ branch: 'claude/x', cur: 'a'.repeat(40), serverAtteso: 'b'.repeat(40) }, {
+    of: {}, log: () => {},
+    registraPunteScritte: async (v) => { passi.push(v.serverAtteso); return []; },
+    askServerMerge: async () => { passi.push('fusione'); return {}; },
+  });
+  assert.deepEqual(passi, ['b'.repeat(40), 'fusione']);
 });

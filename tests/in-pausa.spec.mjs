@@ -7,6 +7,7 @@
 //   3. Accesa da Gestione, chi non è owner la rivede senza riavviare Filo; rimessa in pausa, la pagina aperta si chiude
 //      sulle sue segnalazioni. Ogni interruttore vale per la sua funzione.
 //   4. L'agente di chi non le vede non le racconta e non rimette la carta dei Mazzi.
+//   5. L'owner che perde l'accesso da qualunque porta (anche il rinnovo rifiutato) chiude le pagine aperte (#991.2).
 //
 // Firestore e identità sono un HTTP locale (come in redteam-pausa.spec.mjs).
 
@@ -29,6 +30,8 @@ let base = '';
 // I documenti config/bacheca e config/mazzi come su Firestore: null = non esiste.
 const docs = {};
 const patch = [];
+// `breve`: il token dura zero e ogni richiesta lo rinnova; `rifiutato`: il servizio non rinnova più la sessione.
+const rinnovo = { breve: false, rifiutato: false };
 
 function b64url(s) { return Buffer.from(s).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); }
 function jwt(uid, extra = {}) {
@@ -51,10 +54,11 @@ test.beforeAll(async () => {
         return json(res, 200, { idToken: jwt('anon-1'), refreshToken: 'rt-anon', expiresIn: '3600', localId: 'anon-1' });
       }
       if (url === '/token') {
+        if (rinnovo.rifiutato) return json(res, 400, { error: { code: 400, message: 'INVALID_REFRESH_TOKEN' } });
         const rt = new URLSearchParams(raw).get('refresh_token');
         const email = rt === 'rt-owner' ? OWNER_EMAIL : UTENTE_EMAIL;
         const uid = rt === 'rt-owner' ? 'owner-1' : 'utente-1';
-        return json(res, 200, { id_token: jwt(uid, { email }), refresh_token: rt, expires_in: '3600', user_id: uid });
+        return json(res, 200, { id_token: jwt(uid, { email }), refresh_token: rt, expires_in: rinnovo.breve ? '60' : '3600', user_id: uid });
       }
       if (url.includes('/databases/(default)/documents/')) {
         const doc = url.split('/databases/(default)/documents/')[1];
@@ -89,6 +93,8 @@ test.beforeEach(() => {
   docs['config/bacheca'] = { openToAll: false };
   docs['config/mazzi'] = { openToAll: false };
   patch.length = 0;
+  rinnovo.breve = false;
+  rinnovo.rifiutato = false;
 });
 
 // Firestore ha l'indirizzo scritto nel codice: nel main il `fetch` globale lo ridirige al finto.
@@ -163,7 +169,11 @@ test('#1592 — chi non è owner, in pausa: niente Bacheca né Deck builder, le 
   await preparaMain(app);
   expect(await entra(app, 'utente')).toEqual({ admin: false, bacheca: false, mazzi: false });
 
-  expect(await vociDelMenuApp(app, shell)).toEqual(['Editor', 'Aperti per dopo', 'Download', 'Memorie', 'Le tue segnalazioni']);
+  // Le altre voci vanno e vengono con le app di Filo (i giochi): qui contano le due in pausa e le segnalazioni.
+  const vociUtente = await vociDelMenuApp(app, shell);
+  expect(vociUtente).toEqual(expect.arrayContaining(['Editor', 'Aperti per dopo', 'Download', 'Memorie', 'Le tue segnalazioni']));
+  expect(vociUtente).not.toContain('Deck builder MTG');
+  expect(vociUtente).not.toContain('Bacheca');
   // La voce porta alle segnalazioni, come la cella della home e il comando /feedback.
   await popupAperti(app)[0].locator('.item', { hasText: 'Le tue segnalazioni' }).click();
   await expect.poll(() => app.windows().some((w) => { try { return w.url() === 'filo://board/board.html#segnalazioni'; } catch (_) { return false; } }),
@@ -214,7 +224,8 @@ test('#1592 — l’owner, in pausa, vede tutto come prima', async ({ app, shell
   expect(await entra(app, 'owner')).toEqual({ admin: true, bacheca: true, mazzi: true });
 
   const voci = await vociDelMenuApp(app, shell);
-  expect(voci.slice(0, 6)).toEqual(['Editor', 'Deck builder MTG', 'Aperti per dopo', 'Download', 'Memorie', 'Bacheca']);
+  expect(voci).toEqual(expect.arrayContaining(['Editor', 'Deck builder MTG', 'Aperti per dopo', 'Download', 'Memorie', 'Bacheca']));
+  expect(voci).not.toContain('Le tue segnalazioni');
 
   const h = await home(app);
   await expect(h.locator('#tieni .dash-carta[data-chiave="mazzi"]')).toBeVisible();
@@ -287,6 +298,98 @@ test('#1592 — aperta da Gestione la rivede chi non è owner, senza riavvio; ri
   await expect.poll(() => d.evaluate(() => document.body.innerText.trim()).catch(() => ''), { timeout: 10_000 }).toBe(PAUSA_MAZZI);
 });
 
+// La sessione salvata ricaricata dal disco, senza rinnovo né rilettura degli interruttori: la porta da sola.
+async function ricarica(app, chi) {
+  await app.evaluate(({}, o) => {
+    const Module = process.getBuiltinModule('module');
+    const path = process.getBuiltinModule('path');
+    const req = Module.createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'));
+    req('./auth/token-store').save({ refreshToken: o.chi === 'owner' ? 'rt-owner' : 'rt-utente', email: o.chi === 'owner' ? o.owner : o.utente, name: 'Prova', picture: '' });
+    req('./auth/google-auth').restore();
+  }, { chi, owner: OWNER_EMAIL, utente: UTENTE_EMAIL });
+}
+
+const avvisiDiAccesso = (shell) => shell.evaluate(() => window.__avvisiAccesso.map((m) => m.signedIn));
+
+test('#991.2 — rinnovo rifiutato all’owner: Bacheca e Deck builder già aperti tornano in pausa senza ricaricarli', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  await preparaMain(app);
+  rinnovo.breve = true;
+  expect(await entra(app, 'owner')).toEqual({ admin: true, bacheca: true, mazzi: true });
+  await shell.evaluate(() => { window.__avvisiAccesso = []; window.filoShell.auth.onChanged((m) => window.__avvisiAccesso.push(m)); });
+  const b = await openTab('filo://board/board.html');
+  await expect(b.locator('.bd-head h1')).toHaveText('Bacheca');
+  const d = await openTab('filo://decks/decks.html');
+  await expect(d.locator('h1').first()).toHaveText('Deck builder MTG');
+
+  rinnovo.rifiutato = true;
+  const dentro = await app.evaluate(async () => {
+    const Module = process.getBuiltinModule('module');
+    const path = process.getBuiltinModule('path');
+    const ga = Module.createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'))('./auth/google-auth');
+    await ga.getIdToken().catch(() => null);
+    return ga.isSignedIn();
+  });
+  expect(dentro, 'il rinnovo rifiutato non ha chiuso la sessione').toBe(false);
+
+  await expect(b.locator('body')).toHaveAttribute('data-bacheca-pausa', '1', { timeout: 10_000 });
+  await expect(b.locator('#bdMie')).toBeVisible();
+  await expect(b.locator('.bd-head')).toBeHidden();
+  await expect.poll(() => d.evaluate(() => document.body.innerText.trim()).catch(() => ''), { timeout: 10_000 }).toBe(PAUSA_MAZZI);
+  // Anche le altre pagine di Filo sanno che l'account non c'è più, con un avviso solo.
+  await expect.poll(() => avvisiDiAccesso(shell), { message: 'la finestra non ha saputo dell’uscita' }).toEqual([false]);
+  mkdirSync(SHOTS, { recursive: true });
+  await b.screenshot({ path: `${SHOTS}/991-2-bacheca-dopo-rinnovo-rifiutato.png` });
+
+  // La sessione dell'owner ricaricata dal disco riapre la Bacheca, sempre senza toccarla.
+  rinnovo.rifiutato = false;
+  await ricarica(app, 'owner');
+  await expect(b.locator('.bd-head h1')).toHaveText('Bacheca', { timeout: 10_000 });
+  await expect(b.locator('body')).not.toHaveAttribute('data-bacheca-pausa', /.*/);
+  await expect.poll(() => avvisiDiAccesso(shell)).toEqual([false, true]);
+
+  // L'uscita dal menu del Profilo avvisa una volta sola, anche se ora la sente pure la porta comune.
+  expect((await shell.evaluate(() => window.filoShell.auth.signOut())).ok).toBe(true);
+  await expect(b.locator('body')).toHaveAttribute('data-bacheca-pausa', '1', { timeout: 10_000 });
+  await shell.waitForTimeout(500);
+  expect(await avvisiDiAccesso(shell)).toEqual([false, true, false]);
+});
+
+test('#3002 — la pausa del Deck builder già aperta torna da sola la pagina vera quando lo si rivede', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  await preparaMain(app);
+  expect(await entra(app, 'owner')).toEqual({ admin: true, bacheca: true, mazzi: true });
+  const d = await openTab('filo://decks/decks.html#/');
+  await expect(d.locator('h1').first()).toHaveText('Deck builder MTG');
+  const testo = () => d.evaluate(() => document.body.innerText.trim()).catch(() => '');
+
+  // L'owner esce dal menu del Profilo: la scheda diventa la frase; rientra con la sessione ricaricata: torna il Deck builder.
+  expect((await shell.evaluate(() => window.filoShell.auth.signOut())).ok).toBe(true);
+  await expect.poll(testo, { timeout: 10_000 }).toBe(PAUSA_MAZZI);
+  await ricarica(app, 'owner');
+  await expect(d.locator('h1').first()).toHaveText('Deck builder MTG', { timeout: 10_000 });
+  await expect(d.locator('#mzPausa')).toHaveCount(0);
+
+  // Esce di nuovo e rientra con l'accesso completo (rinnovo e rilettura degli interruttori).
+  expect((await shell.evaluate(() => window.filoShell.auth.signOut())).ok).toBe(true);
+  await expect.poll(testo, { timeout: 10_000 }).toBe(PAUSA_MAZZI);
+  expect(await entra(app, 'owner')).toEqual({ admin: true, bacheca: true, mazzi: true });
+  await expect(d.locator('h1').first()).toHaveText('Deck builder MTG', { timeout: 10_000 });
+
+  // Chi non è owner ha la frase aperta; l'interruttore riacceso (qui da un'altra installazione) gli riapre la scheda.
+  expect(await entra(app, 'utente')).toEqual({ admin: false, bacheca: false, mazzi: false });
+  await expect.poll(testo, { timeout: 10_000 }).toBe(PAUSA_MAZZI);
+  docs['config/mazzi'] = { openToAll: true };
+  expect(await rileggi(app)).toEqual({ bacheca: false, mazzi: true });
+  await expect(d.locator('h1').first()).toHaveText('Deck builder MTG', { timeout: 10_000 });
+  await expect(d).toHaveURL(/^filo:\/\/decks\/decks\.html/);
+
+  // La pausa aperta per nome, con la funzione visibile, porta alla pagina vera invece di ricaricarsi su sé stessa.
+  const p = await openTab('filo://decks/pausa.html');
+  await expect(p).toHaveURL('filo://decks/decks.html', { timeout: 10_000 });
+  await expect(p.locator('h1').first()).toHaveText('Deck builder MTG');
+});
+
 test('#1592 — all’agente di chi non è owner, in pausa, non arrivano né la Bacheca né il Deck builder', async ({ app, shell }) => {
   void shell; // Filo avviato del tutto: il fetch del main si ridirige dopo che l'avvio ha messo il suo
   await preparaMain(app);
@@ -307,7 +410,14 @@ test('#1592 — all’agente di chi non è owner, in pausa, non arrivano né la 
     // L'esito dice che la carta non c'è e descrive la home senza i Mazzi (l'utente li ha nominati, l'agente no).
     const dati = JSON.parse(esito.match(/\{"error"[^]*?\}/)[0]);
     expect(dati.error).toBe('carta sconosciuta');
-    expect([...dati.destra, ...dati.altro]).toEqual(['Editor', 'Filo ti suggerisce', 'Impostazioni rapide']);
+    // Le altre carte vanno e vengono con le app di Filo: qui conta che i Mazzi non ci siano.
+    expect(dati.destra).toContain('Editor');
+    expect(dati.destra.filter((c) => /mazz|deck/i.test(c))).toEqual([]);
+    // Le app come le vede la home (#2593, #2781): la Bacheca in pausa è il tasto delle Segnalazioni, il Profilo sta nella griglia.
+    expect(dati.griglia).toContain('Segnalazioni');
+    expect(dati.griglia).toContain('Profilo');
+    expect([...dati.destra, ...dati.griglia, ...dati.altro]).not.toContain('Bacheca');
+    expect([...dati.destra, ...dati.griglia, ...dati.altro]).not.toContain('Mazzi');
     await page.reload();
     await expect(page.locator('#tieni .dash-carta[data-chiave="editor"]')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#tieni .dash-carta[data-chiave="mazzi"]')).toHaveCount(0);

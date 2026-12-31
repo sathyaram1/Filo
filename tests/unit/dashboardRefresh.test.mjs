@@ -2,7 +2,7 @@
 //
 // È il cuore della logica che evita di rigenerare la home (con l'LLM) a ogni
 // apertura di scheda. Due cose da garantire:
-//   1) la FIRMA cambia quando cambiano gli input "veri" (lezioni/memorie/appunti/
+//   1) la FIRMA cambia quando cambiano gli input "veri" (memorie/appunti/
 //      salvati/notifiche/timer/n.tab) e NON cambia per i campi temporali;
 //   2) lo SCHEDULER ricalcola al massimo una volta ogni intervallo, accorpando
 //      tutte le richieste nel mezzo (coalesce) e tenendo il contesto più recente.
@@ -31,7 +31,6 @@ const baseInputs = {
   profilo: 'PM di Filo',
   preferenze: 'risposte brevi',
   espansioni: '',
-  lezioni: 'lezione A',
   noteIds: ['n1', 'n2'],
   notificaIds: ['x1'],
   salvatiUrls: ['https://a.com', 'https://b.com'],
@@ -43,9 +42,9 @@ test('stessi input → stessa firma (stabile e deterministica)', () => {
   assert.equal(D.computeSignature(baseInputs), D.computeSignature({ ...baseInputs }));
 });
 
-test('cambiano le lezioni → la firma cambia (si ricalcola)', () => {
+test('cambiano le memorie per argomento (dove stanno anche le lezioni di prima) → la firma cambia (si ricalcola)', () => {
   const a = D.computeSignature(baseInputs);
-  const b = D.computeSignature({ ...baseInputs, lezioni: 'lezione A + B' });
+  const b = D.computeSignature({ ...baseInputs, espansioni: 'MEMORIE PER ARGOMENTO:\nAnimali:\nDue gatti' });
   assert.notEqual(a, b);
 });
 

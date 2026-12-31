@@ -1,14 +1,16 @@
 // I contatori dei gesti della personalizzazione (#1471) nell'app vera: la barra laterale (perché si apre, cosa ci si
-// fa, il nome letto su un'icona, l'icona rimessa nel menu), «Altro…» del tasto destro, le carte e il riquadro della
-// home, i moduli dell'Editor, i ripristini delle Preferenze, l'«annulla» su un cambio e i trascinamenti; l'incognito
+// fa, il nome letto su un'icona, l'icona spostata dal suo tasto destro, il suo «Altro…»), le carte e il riquadro della
+// home, gli strumenti dell'Editor, i ripristini delle Preferenze, l'«annulla» su un cambio e i trascinamenti; l'incognito
 // no. Forma e spedizione: tests/unit/contatoriGesti.test.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
 import { barraPage, statoBarra, comandaBarra, pannelloFermo, menuAperto, scegliNelMenu } from './helpers/barra.mjs';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cartellaInCasa } from './helpers/percorsi.mjs';
+import { EDITOR, aggiungiStrumento, strumento } from './helpers/strumentiEditor.mjs';
+import { menuDi, superficieDelMenu } from './helpers/menuContestuale.mjs';
+import { neiRiquadri, paginaDellAiuto } from './helpers/riquadri.mjs';
 
 const SHOTS = 'tests/.shots';
 
@@ -105,45 +107,42 @@ test('la barra laterale conta perché si apre e cosa ci si fa, e il nome letto s
   expect(await conto(app, 'barra_aperta', 'tasto', 'a_vuoto')).toBe(0);
 });
 
-test('un’icona rimessa nel menu dal tasto destro della barra: la posa con la sua via, e la barra non è più di serie', async ({ app, openTab, testServer }) => {
+test('un’icona spostata in «Altro…» dal tasto destro della barra: la posa con la sua via, e la barra non è più di serie', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   await paginaDiProva(openTab, testServer);
   const barra = await barraPage(app);
-  await expect.poll(async () => (await gesti(app)).disposizione_di_serie, { timeout: 8_000 }).toEqual({ primary: 'si', secondary: 'si', bar: 'si' });
+  await expect.poll(async () => (await gesti(app)).disposizione_di_serie, { timeout: 8_000 }).toEqual({ secondary: 'si', bar: 'si' });
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
   await barra.locator('#nav .ico[data-id="fullscreen"]').click({ button: 'right' });
   const menu = await menuAperto(app);
   expect(menu, 'il menu dell’icona deve aprirsi').toBeTruthy();
-  await scegliNelMenu(menu, 'Rimetti nel menu');
+  await scegliNelMenu(menu, 'Sposta in «Altro…»');
   await expect.poll(async () => (await statoBarra(app)).secondary.includes('fullscreen'), { timeout: 8_000 }).toBe(true);
   await expect.poll(() => conto(app, 'icona_spostata', 'fullscreen', 'bar|secondary|rimessa_nel_menu'), { timeout: 8_000 }).toBe(1);
-  expect((await gesti(app)).disposizione_di_serie).toEqual({ primary: 'si', secondary: 'no', bar: 'no' });
+  expect((await gesti(app)).disposizione_di_serie).toEqual({ secondary: 'no', bar: 'no' });
   await comandaBarra(app, 'chiudi');
   await expect.poll(() => conto(app, 'barra_aperta', 'clic', 'tasto_destro'), { timeout: 8_000 }).toBe(1);
 });
 
-test('«Altro…» del tasto destro conta le aperture e l’icona scelta lì; il nome letto nella riga prima del clic', async ({ app, openTab, testServer }) => {
+test('«Altro…» della barra laterale conta le aperture e l’icona scelta lì', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
-  const page = await paginaDiProva(openTab, testServer);
-  await page.locator('#p').click({ button: 'right' });
-  const menu = menuDi(page);
-  await expect(menu.principale).toBeVisible({ timeout: 8_000 });
-  await menu.locator('.sn-menu-row-overflow').click();
-  await expect(menu.griglia).toBeVisible({ timeout: 8_000 });
+  await paginaDiProva(openTab, testServer);
+  const barra = await barraPage(app);
+  await comandaBarra(app, 'clic');
+  await pannelloFermo(barra);
+  await barra.locator('#nav .ico.altro').click();
+  await expect(barra.locator('#nav .ico.riserva[data-id="openOptions"]')).toBeVisible({ timeout: 8_000 });
   await expect.poll(() => conto(app, 'altro_del_menu', 'aperture'), { timeout: 8_000 }).toBe(1);
-  await menu.griglia.locator('[data-sn-icon-id="openOptions"]').click();
+  await barra.locator('#nav .ico.riserva[data-id="openOptions"]').click();
   await expect.poll(() => conto(app, 'altro_del_menu', 'openOptions'), { timeout: 8_000 }).toBe(1);
-
-  await page.bringToFront();
-  await page.locator('#p').click({ button: 'right' });
-  await expect(menu.principale).toBeVisible({ timeout: 8_000 });
-  const share = menu.icona('share');
-  await share.hover();
-  await expect(menu.etichetta).toBeVisible({ timeout: 4_000 });
-  await menu.icona('qrCode').hover();
-  await expect.poll(() => conto(app, 'suggerimento_letto', 'share', 'menu|via'), { timeout: 8_000 }).toBe(1);
-  expect(JSON.stringify(await gesti(app))).not.toMatch(/Clic destro qui/);
+  // Un'icona in vista non è una scelta fatta in «Altro…».
+  await comandaBarra(app, 'clic');
+  await pannelloFermo(barra);
+  await barra.locator('#nav .ico[data-id="reload"]').click();
+  await comandaBarra(app, 'chiudi');
+  await expect.poll(() => conto(app, 'barra_aperta', 'clic', 'azione'), { timeout: 8_000 }).toBeGreaterThan(0);
+  expect(Object.keys((await gesti(app)).altro_del_menu).sort()).toEqual(['aperture', 'openOptions']);
 });
 
 test('le carte della home: l’uso per colonna e gesto, le mosse scritte dal main, il ripristino; il riquadro di sistema', async ({ app, shell }) => {
@@ -153,21 +152,21 @@ test('le carte della home: l’uso per colonna e gesto, le mosse scritte dal mai
   const editor = home.locator('#tieni .dash-carta[data-chiave="editor"]');
   await expect(editor).toBeVisible({ timeout: 10_000 });
   await editor.click({ button: 'right' });
-  await expect(home.locator('.dash-menu')).toBeVisible();
+  await expect(menuDi(home).principale).toBeVisible();
   await expect.poll(() => conto(app, 'carta_home', 'editor', 'destra|tasto_destro'), { timeout: 8_000 }).toBe(1);
-  await home.locator('.dash-menu-voce', { hasText: 'Togli dalla home' }).click();
+  await menuDi(home).scegli('Togli dalla home');
   await expect(editor).toHaveCount(0);
   await expect.poll(() => conto(app, 'carta_home', 'editor', 'togli'), { timeout: 8_000 }).toBe(1);
 
   const altro = home.locator('#altro');
   const box = await altro.boundingBox();
   await home.mouse.click(box.x + box.width - 4, box.y + 4, { button: 'right' });
-  await home.locator('.dash-menu-voce', { hasText: 'Rimetti le carte' }).click();
+  await menuDi(home).scegli('Rimetti le carte');
   await expect(editor).toBeVisible({ timeout: 8_000 });
   await expect.poll(() => conto(app, 'carta_home', 'tutte', 'ripristina'), { timeout: 8_000 }).toBe(1);
   expect(await conto(app, 'ripristino', 'carte_home')).toBe(1);
 
-  const ora = home.locator('#sistema .dash-sis-voce[data-voce="ora"]');
+  const ora = home.locator('#altro .dash-sis-voce[data-voce="ora"]');
   await expect(ora).toBeVisible({ timeout: 10_000 });
   await ora.click();
   await expect.poll(() => conto(app, 'riquadro_sistema', 'ora', 'clic'), { timeout: 8_000 }).toBe(1);
@@ -196,7 +195,7 @@ test('i trascinamenti nella home: da dove a dove e se è servito, e quelli lasci
     carta.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt2 }));
     carta.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: dt2 }));
     // La voce dell'ora presa dalla chat: trascinata in chat, e posata lì.
-    const ora = document.querySelector('#sistema .dash-sis-voce[data-voce="ora"]');
+    const ora = document.querySelector('#altro .dash-sis-voce[data-voce="ora"]');
     const dt4 = new DataTransfer();
     ora.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt4 }));
     campo.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt4 }));
@@ -236,22 +235,146 @@ test('un file dal disco lasciato nella home fuori dal campo entra in chat e si c
   expect(JSON.stringify(await app.evaluate(async () => globalThis.SN_CONTATORI_MAIN.letto()))).not.toContain('foto.png');
 });
 
-test('l’Editor conta la vista delle impostazioni, la griglia ridimensionata e il modulo aggiunto, per tipo', async ({ app, openTab }) => {
+// ── Un file dal disco portato in una chat da ogni strada (#1471.2): un rilascio, un conto ──────────────────────
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const foto = () => { const p = join(cartellaInCasa('filo-test-gesti-'), 'foto.png'); writeFileSync(p, PNG); return p; };
+// Il rilascio vero del sistema: la pagina non lo fabbrica.
+async function lascia(page, files, { x = 200, y = 200 } = {}) {
+  const s = await page.context().newCDPSession(page);
+  const data = { items: [], files, dragOperationsMask: 1 };
+  for (const type of ['dragEnter', 'dragOver', 'drop']) await s.send('Input.dispatchDragEvent', { type, x, y, data });
+  await s.detach().catch(() => {});
+}
+// Tutti i trascinamenti di file dal disco di oggi, per destinazione ed esito.
+const fileDalDisco = async (app) => (await gesti(app)).trascinamento?.file_disco || {};
+const SITO = '<!doctype html><html><head><meta charset="utf-8"><title>Sito</title></head>'
+  + '<body style="margin:0;height:100vh;font:16px sans-serif"><p>Una pagina che i file non li vuole.</p></body></html>';
+// Su un sito l'Aiuto sta nello strato sopra la scheda: i rilasci sulla sua casella e sul pannello arrivano lì.
+const allegatiAiuto = (app, page) => neiRiquadri(app, page, () => (globalThis.__filoSidebarTest?.allegati?.() || []).length);
+const puntoNellAiuto = (app, page, sel) => neiRiquadri(app, page, (s) => {
+  const b = document.querySelector(s).getBoundingClientRect();
+  return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) };
+}, sel);
+
+test('un’immagine dal disco lasciata sulla fila delle schede entra nella home e si conta posata, una volta', async ({ app, shell }) => {
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const home = await homeDi(app);
+  await expect(home.locator('#input')).toBeVisible({ timeout: 10_000 });
+  const box = await shell.locator('.tab').first().boundingBox();
+  await lascia(shell, [foto()], { x: box.x + box.width + 120, y: box.y + box.height / 2 });
+  await expect(home.locator('#imgPreviews .dash-img-preview img')).toHaveCount(1, { timeout: 5_000 });
+  await expect.poll(() => fileDalDisco(app), { timeout: 8_000 }).toEqual({ 'chat_home|posato': 1 });
+  await new Promise((r) => setTimeout(r, 500));
+  expect(await fileDalDisco(app)).toEqual({ 'chat_home|posato': 1 });
+});
+
+test('un’immagine dal disco lasciata su un sito, sulla casella dell’Aiuto o sul suo pannello si conta posata una volta per rilascio', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
-  const page = await openTab('filo://editor/editor.html');
-  await page.waitForLoadState('domcontentloaded');
-  await page.locator('.ed-module[data-type="settings"]').click();
-  await expect(page.locator('#settingsView')).toBeVisible();
-  await expect.poll(() => conto(app, 'modulo_editor', 'impostazioni'), { timeout: 8_000 }).toBe(1);
-  await page.locator('[data-gs="cols+"]').click();
-  await expect.poll(() => conto(app, 'modulo_editor', 'griglia', '8|10'), { timeout: 8_000 }).toBe(1);
-  await page.locator('.ed-cell-empty').first().click();
-  await page.locator('[data-add="word-count"]').click();
-  await expect.poll(() => conto(app, 'modulo_editor', 'word-count', 'aggiunto'), { timeout: 8_000 }).toBe(1);
-  await page.locator('.ed-module[data-type="settings"]').click();
-  await expect(page.locator('#settingsView')).toBeHidden();
-  await page.locator('.ed-module[data-type="word-count"]').first().click();
-  await expect.poll(() => conto(app, 'modulo_editor', 'word-count', 'usato'), { timeout: 8_000 }).toBe(1);
+  const page = await testServer.openReady(openTab, SITO);
+  await lascia(page, [foto()]);
+  await expect.poll(() => allegatiAiuto(app, page), { timeout: 8_000 }).toBe(1);
+  await expect.poll(() => fileDalDisco(app), { timeout: 8_000 }).toEqual({ 'chat_aiuto|posato': 1 });
+
+  const aiuto = await paginaDellAiuto(app, page);
+  await lascia(aiuto, [foto()], await puntoNellAiuto(app, page, '.sn-sidebar-input textarea'));
+  await expect.poll(() => allegatiAiuto(app, page), { timeout: 8_000 }).toBe(2);
+  await expect.poll(() => fileDalDisco(app), { timeout: 8_000 }).toEqual({ 'chat_aiuto|posato': 2 });
+
+  await lascia(aiuto, [foto()], await puntoNellAiuto(app, page, '.sn-sidebar-conv'));
+  await expect.poll(() => allegatiAiuto(app, page), { timeout: 8_000 }).toBe(3);
+  await expect.poll(() => fileDalDisco(app), { timeout: 8_000 }).toEqual({ 'chat_aiuto|posato': 3 });
+
+  await new Promise((r) => setTimeout(r, 500));
+  expect(await fileDalDisco(app)).toEqual({ 'chat_aiuto|posato': 3 });
+  expect(JSON.stringify(await app.evaluate(async () => globalThis.SN_CONTATORI_MAIN.letto()))).not.toContain('foto.png');
+});
+
+test('un clic su una pastiglia delle Impostazioni rapide è un uso della carta', async ({ app, shell }) => {
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const home = await homeDi(app);
+  const carta = home.locator('.dash-carta[data-chiave="rapide"]');
+  const pastiglia = carta.locator('.dash-pastiglia').first();
+  await expect(pastiglia).toBeVisible({ timeout: 10_000 });
+  const colonna = await carta.getAttribute('data-colonna');
+  const prima = await pastiglia.getAttribute('aria-pressed');
+  await pastiglia.click();
+  await expect(pastiglia).not.toHaveAttribute('aria-pressed', prima, { timeout: 8_000 });
+  await expect.poll(() => conto(app, 'carta_home', 'rapide', `${colonna}|clic`), { timeout: 8_000 }).toBe(1);
+});
+
+test('un’icona del tasto destro rilasciata al suo posto è un trascinamento annullato; portata altrove, uno spostamento', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const page = await paginaDiProva(openTab, testServer);
+  const riga = () => superficieDelMenu(page).locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia [data-sn-icon-id]')
+    .evaluateAll((els) => els.map((e) => e.dataset.snIconId).join(','));
+  const apri = async () => {
+    await page.locator('#p').click({ button: 'right' });
+    await expect(menuDi(page).principale).toBeVisible({ timeout: 8_000 });
+  };
+  const icone = () => superficieDelMenu(page).locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia [data-sn-icon-id]');
+  // La prima icona presa e lasciata sul punto `dove`, o accanto a dov'era.
+  const trascina = async (dove = null) => {
+    const sup = superficieDelMenu(page);
+    const b = await icone().first().boundingBox();
+    const cx = b.x + b.width / 2;
+    const cy = b.y + b.height / 2;
+    await sup.mouse.move(cx, cy);
+    await sup.mouse.down();
+    await sup.mouse.move(cx + 12, cy + 6, { steps: 6 });
+    await sup.mouse.move(dove ? dove.x : cx + 2, dove ? dove.y : cy, { steps: 6 });
+    await sup.mouse.up();
+  };
+  const spostate = async () => Object.values((await gesti(app)).icona_spostata || {})
+    .reduce((a, v) => a + Object.values(v).reduce((x, n) => x + n, 0), 0);
+
+  await apri();
+  const prima = await riga();
+  await trascina();
+  await expect.poll(() => conto(app, 'trascinamento', 'icona_menu', 'nessuna|annullato'), { timeout: 8_000 }).toBe(1);
+  await new Promise((r) => setTimeout(r, 500));
+  expect(await riga()).toBe(prima);
+  expect(await spostate()).toBe(0);
+  expect(await conto(app, 'trascinamento', 'icona_menu', 'riga_menu|posato')).toBe(0);
+
+  // Dietro l'ultima icona del «+»: la riga cambia, ed è uno spostamento posato.
+  await menuDi(page).piu.click();
+  const ultima = icone().last();
+  await expect(ultima).toBeVisible({ timeout: 8_000 });
+  const b = await ultima.boundingBox();
+  await trascina({ x: b.x + b.width - 3, y: b.y + b.height / 2 });
+  await expect.poll(riga, { timeout: 8_000 }).not.toBe(prima);
+  await expect.poll(async () => (await gesti(app)).trascinamento?.icona_menu, { timeout: 8_000 })
+    .toEqual({ 'nessuna|annullato': 1, 'altro_menu|posato': 1 });
+
+  // Un'icona del catalogo, che conta anche lo spostamento: la stessa regola per ogni posa, dalla barra o dal menu.
+  const bar = await app.evaluate(async () => (await globalThis.SN_LAYOUT_ICONE.leggi()).bar);
+  const posa = (d) => app.evaluate(async (_e, x) => !!(await globalThis.SN_LAYOUT_ICONE.posa(x, { origine: 'icona_barra' })), d);
+  expect(await posa({ id: bar[0], target: 'bar', beforeId: bar[1] })).toBe(true);
+  await expect.poll(() => conto(app, 'trascinamento', 'icona_barra', 'nessuna|annullato'), { timeout: 8_000 }).toBe(1);
+  expect(await spostate()).toBe(0);
+  expect(await conto(app, 'trascinamento', 'icona_barra', 'barra|posato')).toBe(0);
+  expect(await posa({ id: bar[0], target: 'bar', beforeId: null })).toBe(true);
+  await expect.poll(spostate, { timeout: 8_000 }).toBe(1);
+  expect(await conto(app, 'icona_spostata', bar[0], 'bar|bar|trascina')).toBe(1);
+  expect(await conto(app, 'trascinamento', 'icona_barra', 'barra|posato')).toBe(1);
+  expect(await conto(app, 'trascinamento', 'icona_barra', 'nessuna|annullato')).toBe(1);
+});
+
+test('l’Editor conta per tipo lo strumento aggiunto, spostato e tolto dal pannello, e quello usato', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const page = await openTab(EDITOR);
+  await page.waitForSelector('#doc');
+  await aggiungiStrumento(page, 'settings');
+  await expect.poll(() => conto(app, 'modulo_editor', 'settings', 'aggiunto'), { timeout: 8_000 }).toBe(1);
+  await strumento(page, 'comment').locator('.pd-contenuto').click({ button: 'right' });
+  await menuDi(page).scegli('Sposta su');
+  await expect.poll(() => conto(app, 'modulo_editor', 'comment', 'spostato'), { timeout: 8_000 }).toBe(1);
+  await strumento(page, 'word-count').locator('.pd-contenuto').click({ button: 'right' });
+  await menuDi(page).scegli('Togli dal pannello');
+  await expect(strumento(page, 'word-count')).toHaveCount(0);
+  await expect.poll(() => conto(app, 'modulo_editor', 'word-count', 'tolto'), { timeout: 8_000 }).toBe(1);
+  await strumento(page, 'comment').locator('.ed-cm-nuovo').click();
+  await expect.poll(() => conto(app, 'modulo_editor', 'comment', 'usato'), { timeout: 8_000 }).toBe(1);
 });
 
 test('le Preferenze contano cosa si rimette di serie, per nome e mai il valore, e le avanzate arrivate sullo schermo', async ({ app, openTab }) => {

@@ -6,26 +6,63 @@
   <link rel="icon" href="filo://asset/icons/icon-32.png" />
   <link rel="stylesheet" href="filo://style/theme.css" />
   <link rel="stylesheet" href="filo://style/pages.css" />
+  <link rel="stylesheet" href="filo://newtab/filo-attesa.css" />
+  <link rel="stylesheet" href="filo://style/voce.css" />
   <script src="filo://shared/themeTokens.js"></script>
   <script src="filo://shared/avvisiTempo.js"></script>
   <script src="filo://shared/pageBootstrap.js"></script>
   <script src="filo://shared/politicaModelli.js"></script>
+  <script src="filo://shared/modelli.js"></script>
   <script src="filo://shared/constants.js"></script>
   <script src="filo://shared/contenutoEsterno.js"></script>
   <script src="filo://shared/messages.js"></script>
   <script src="filo://shared/i18n.js"></script>
   <script src="filo://shared/timeFormat.js"></script>
+  <script src="filo://shared/numeri.js"></script>
   <script src="filo://shared/storage.js"></script>
   <script src="filo://shared/confirmUi.js"></script>
   <script src="filo://shared/chatErrors.js"></script>
+  <script src="filo://shared/filoMarkdown.js"></script>
+  <script src="filo://shared/indirizziIp.js"></script>
+  <script src="filo://shared/urlNav.js"></script>
+  <script src="filo://shared/entitaHtml.js"></script>
+  <script src="filo://shared/rifiutoModello.js"></script>
+  <script src="filo://shared/rigaRifiuto.js"></script>
+  <script src="filo://shared/formeAppunti.js"></script>
+  <script src="filo://shared/spiegazioni.js"></script>
   <script src="filo://shared/paneLayout.js"></script>
   <script src="filo://shared/decks.js"></script>
+  <script src="filo://shared/deckModifiche.js"></script>
   <script src="filo://shared/deckStats.js"></script>
   <script src="filo://shared/scryfallQuery.js"></script>
   <script src="filo://shared/deckChat.js"></script>
   <script src="filo://shared/icons.js"></script>
+  <script src="filo://shared/iconeMoto.js"></script>
+  <script src="filo://shared/actionIcons.js"></script>
+  <script src="filo://shared/azioniMessaggio.js"></script>
+  <!-- Il tasto microfono (#948.1): il componente delle altre chat. -->
+  <script src="filo://shared/tasti.js"></script>
+  <script src="filo://shared/dictationSegmenter.js"></script>
+  <script src="filo://shared/ascolto.js"></script>
+  <script src="filo://shared/voceChat.js"></script>
+  <!-- Il filo dell'attesa della chat (#1372): lo stesso blocco della home, coi moduli che gli servono. -->
+  <script src="filo://shared/esitoAzione.js"></script>
+  <script src="filo://shared/righeAttivita.js"></script>
+  <script src="filo://shared/puntiFinestra.js"></script>
+  <script src="filo://newtab/filo-attesa.js"></script>
+  <script src="filo://newtab/filo-tasti-file.js"></script>
+  <script src="filo://newtab/dashboard-attivita-verbi.js"></script>
+  <script src="filo://newtab/dashboard-attivita-righe.js"></script>
+  <script src="filo://newtab/dashboard-attivita-blocco.js"></script>
+  <script src="filo://newtab/dashboard-attivita-esiti.js"></script>
+  <script src="filo://newtab/dashboard-attivita-lezioni.js"></script>
+  <script src="filo://newtab/dashboard-attivita-file.js"></script>
+  <script src="filo://newtab/dashboard-attivita-salvate.js"></script>
+  <script src="filo://newtab/dashboard-attivita-schede.js"></script>
+  <script src="filo://newtab/dashboard-attivita-bottoni.js"></script>
+  <script src="filo://newtab/dashboard-attivita.js"></script>
   <style>
-    /* App deck builder Commander (DECK-BUILDER-SPEC.md): tre schermate su hash routing — libreria, builder,
+    /* App deck builder Commander: tre schermate su hash routing — libreria, builder,
        partita — e una sola .dk-screen visibile alla volta. */
     .dk-screen[hidden] { display: none; }
     .sn-toolbar .sn-btn[hidden] { display: none; }
@@ -41,7 +78,7 @@
       display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px;
       font-size: 12px; color: var(--sn-muted);
     }
-    /* Il prezzo è il dato su cui i mazzi si confrontano (§10): colore del testo, cifre allineate, mai spezzato. */
+    /* Il prezzo è il dato su cui i mazzi si confrontano: colore del testo, cifre allineate, mai spezzato. */
     .dk-price { color: var(--sn-fg); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .dk-price:empty { display: none; }
     .sn-card-title[hidden] { display: none; }
@@ -182,6 +219,12 @@
       background: color-mix(in srgb, var(--sn-accent) 12%, transparent);
       border-radius: 6px;
     }
+    /* La carta che una richiesta in chat ha appena toccato: si accende e sfuma, l'elenco non si muove. */
+    .dk-row.dk-toccata { animation: dk-toccata calc(2.6s * var(--sn-motion, 1)) ease-out; }
+    @keyframes dk-toccata {
+      0%, 35% { background-color: color-mix(in srgb, var(--sn-accent) 26%, transparent); }
+      100% { background-color: transparent; }
+    }
     .dk-row-qty { color: var(--sn-muted); font-size: 12px; flex: 0 0 auto; }
     .dk-row-name {
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -189,7 +232,7 @@
     }
     .dk-row-mana { margin-left: auto; display: inline-flex; gap: 1px; flex: 0 0 auto; }
     .dk-mana { width: 13px; height: 13px; display: block; }
-    /* Info extra per riga (prezzo) SOLO con l'attenzione sulla colonna (§8.1):
+    /* Info extra per riga (prezzo) SOLO con l'attenzione sulla colonna:
        comparsa via hover/focus della colonna, mai layout shift (larghezza fissa). */
     .dk-row-price {
       color: var(--sn-muted); font-size: 11px; flex: 0 0 auto;
@@ -209,20 +252,12 @@
     }
     .dk-msg-bot { align-self: stretch; }
     .dk-msg-text { white-space: pre-wrap; overflow-wrap: break-word; margin: 0 0 4px; }
+    .dk-msg-text.dk-md { white-space: normal; }
+    .dk-md p, .dk-md ul, .dk-md ol { margin: 0 0 6px; }
+    .dk-md ul, .dk-md ol { padding-left: 20px; }
     .dk-msg-pending, .dk-msg-error { color: var(--sn-muted); font-size: 12px; }
-    /* Fase della ricerca mentre Filo lavora: frase, conteggio e una barra sottile d'accento. */
-    .dk-progress { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-    .dk-progress-n { margin-left: auto; font-variant-numeric: tabular-nums; }
-    .dk-progress-bar {
-      flex: 1 0 100%; height: 3px; border-radius: 2px; overflow: hidden;
-      background: var(--sn-border);
-    }
-    .dk-progress-bar > span {
-      display: block; height: 100%; background: var(--sn-accent);
-      transition: width calc(.18s * var(--sn-motion, 1)) ease;
-    }
     /* Carta che il giudice non ha potuto guardare: nome attenuato e un ? col suo perché al passaggio. */
-    .dk-row-unchecked .dk-row-name { color: var(--sn-muted); font-style: italic; }
+    .dk-row-unchecked .dk-row-name { color: var(--sn-muted); }
     .dk-row-flag {
       flex: 0 0 auto; font-size: 11px; font-weight: 600; color: var(--sn-accent);
       padding: 0 3px; border-radius: 4px; cursor: help;
@@ -239,23 +274,53 @@
     /* Il tasto che toglie l'ostacolo è quello in evidenza: «Riprova» accanto resta per dopo (#828.1). */
     .dk-retry.dk-rimedio { margin-right: 6px; background: var(--sn-accent); border-color: var(--sn-accent); color: var(--sn-on-accent, #fff); }
     .dk-retry.dk-rimedio:hover, .dk-retry.dk-rimedio:focus-visible { filter: brightness(1.05); background: var(--sn-accent); }
+    /* «Annulla» e «Rifai» stanno a sinistra e larghi uguali: il testo accanto cambia, il tasto resta sotto il puntatore. */
+    .dk-esito { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+    .dk-esito .dk-retry { margin-top: 0; min-width: 66px; }
+    .dk-esito-testo { color: var(--sn-muted); font-size: 12px; }
+    .dk-file {
+      margin: 4px 0; padding: 8px 10px; border: 1px solid var(--sn-border); border-radius: 8px;
+      cursor: grab;
+    }
+    .dk-file-apri {
+      display: flex; align-items: center; gap: 8px; width: 100%; padding: 2px; border: 0; border-radius: 5px;
+      background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+    }
+    .dk-file-apri:hover, .dk-file-apri:focus-visible { background: var(--sn-hover); outline: none; }
+    .dk-file-ico { display: inline-flex; flex: 0 0 auto; color: var(--sn-accent); }
+    .dk-file-testi { display: flex; flex-direction: column; min-width: 0; }
+    .dk-file-nome { overflow-wrap: anywhere; }
+    .dk-file-dati { color: var(--sn-muted); font-size: 12px; }
+    .dk-file-piede { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
     .dk-chat-cap { color: var(--sn-muted); font-size: 12px; margin: 0; }
-    /* Il ragionamento del modello è aperto mentre Filo pensa, perché scorre in diretta, e poi si collassa a una
-       riga discreta riespandibile. */
-    .dk-cot {
-      display: block; font-size: 12px; color: var(--sn-muted);
-      border-left: 2px solid var(--sn-border);
-      padding: 2px 8px; margin: 0 0 4px; border-radius: 4px;
-      cursor: pointer; user-select: none;
+    /* Il filo dell'attesa della home (filo-attesa.css), coi colori del tema di questa pagina (#1372). */
+    :root {
+      --dash-accent: var(--sn-accent);
+      --dash-ink: var(--sn-fg);
+      --dash-ink-soft: color-mix(in srgb, var(--sn-fg) 75%, var(--sn-muted));
+      --dash-ink-mute: var(--sn-muted);
+      --dash-line: var(--sn-border);
+      --dash-paper: var(--sn-bg);
+      --dash-filo-nodo: 450ms;
+      --dash-filo-gomitolo: 850ms;
+      --dash-trama-opacity: 0.5;
     }
-    .dk-cot:hover { background: var(--sn-hover); }
-    .dk-cot-head { display: inline-flex; align-items: center; gap: 5px; }
-    .dk-cot-body {
-      margin-top: 3px; max-height: 180px; overflow: auto;
-      white-space: pre-wrap; overflow-wrap: break-word;
-      font-style: italic; user-select: text;
+    .dk-msg-bot .dash-activity { width: 100%; max-width: 100%; font-size: 12px; margin-bottom: 6px; }
+    .dk-msg-bot .dash-action-step { display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; line-height: 1.35; }
+    /* Un nome che non è parola di Filo sta nel suo riquadro, della stessa forma che ha nella home (#2648). */
+    .dash-altrui {
+      display: inline-block; max-width: 100%; box-sizing: border-box; padding: 0 6px; overflow-wrap: anywhere;
+      background: color-mix(in srgb, currentColor 5%, transparent);
+      border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+      border-left: 3px solid color-mix(in srgb, var(--sn-accent) 50%, currentColor);
+      border-radius: 6px;
     }
-    /* Nomi carta fuori dalle righe (prosa [[...]] §3.5, commander nell'intestazione): span hoverable. */
+    .dash-activity-seg-label:has(> .dash-altrui) { display: flex; align-items: baseline; white-space: pre; }
+    .dash-activity-seg-label > .dash-altrui { flex: 0 1 auto; min-width: 2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* Una bolla riaperta ridisegna il suo lavoro già avvolto: niente animazioni finché dura. */
+    .dk-attesa-ripresa { --dash-filo-nodo: 0ms; --dash-filo-gomitolo: 0ms; }
+    .dk-attesa-ripresa .dash-activity-seg { animation: none; }
+    /* Nomi carta fuori dalle righe (prosa [[...]], commander nell'intestazione): span hoverable. */
     .dk-prose-card {
       color: var(--sn-accent); cursor: default;
       text-decoration: underline dotted; text-underline-offset: 2px;
@@ -276,6 +341,16 @@
     }
     /* Solo l'ultima CardList resta aperta con scroll interno; le precedenti si collassano a una riga di sintesi. */
     .dk-cardlist { max-height: 232px; overflow: auto; }
+    /* Mentre le carte arrivano il riquadro ha già la sua altezza: le righe nuove si aggiungono in fondo e quelle già
+       lette restano ferme sullo schermo (#1269). */
+    .dk-cardlist.dk-list-arriving { height: 232px; }
+    .dk-discarded-toggle {
+      padding: 4px 6px; margin-top: 2px; border: none; border-radius: 5px; background: transparent;
+      font: inherit; font-size: 12px; color: var(--sn-muted); text-align: left; cursor: pointer;
+    }
+    .dk-discarded-toggle:hover, .dk-discarded-toggle:focus-visible { background: var(--sn-hover); color: var(--sn-fg); outline: none; }
+    .dk-discarded-toggle[aria-busy="true"] { cursor: progress; }
+    .dk-row-discarded .dk-row-name { color: var(--sn-muted); }
     .dk-list-summary {
       display: flex; align-items: center; gap: 6px;
       font-size: 12px; color: var(--sn-muted);
@@ -296,7 +371,7 @@
     .dk-add[data-in="1"], .dk-add[data-in="cmd"] { color: var(--sn-accent); border-color: var(--sn-accent); }
     /* Il commander nei risultati: già nel mazzo, nell'intestazione; il segno resta, il clic non fa niente. */
     .dk-add[data-in="cmd"] { cursor: default; }
-    /* Barra input in fondo alla colonna: la ricerca È la chat (§3.1). */
+    /* Barra input in fondo alla colonna: la ricerca È la chat. */
     .dk-chat-form { border-top: 1px solid var(--sn-border); padding: 8px; }
     #chatInput {
       width: 100%; font: inherit; font-size: 13px;
@@ -306,10 +381,12 @@
     }
     #chatInput:focus { border-color: var(--sn-accent); }
     /* L'attesa sta DENTRO il campo, a destra: il campo non cambia misura e si può già scrivere il messaggio dopo. */
-    .dk-chat-form { position: relative; }
+    /* Accanto al campo il microfono, della sua misura; l'attesa conta il posto che occupa. */
+    .dk-chat-form { position: relative; display: flex; align-items: center; gap: 6px; --sn-voce-size: 30px; --sn-voce-ink: var(--sn-muted); }
+    #chatInput { flex: 1 1 auto; min-width: 0; }
     .dk-chat-form.dk-busy #chatInput { padding-right: 112px; }
     .dk-chat-wait {
-      position: absolute; right: 13px; top: 50%; transform: translateY(-50%);
+      position: absolute; right: calc(19px + var(--sn-voce-size)); top: 50%; transform: translateY(-50%);
       display: flex; align-items: center; gap: 7px;
     }
     .dk-chat-wait[hidden] { display: none; }
@@ -323,9 +400,9 @@
     .dk-stop:hover, .dk-stop:focus-visible { border-color: var(--sn-accent); background: var(--sn-hover); outline: none; }
     .dk-stop:active { color: var(--sn-accent); }
     /* Invio a chat occupata: il tasto che la tiene si accende un attimo. */
-    .dk-stop.dk-nudge { animation: dk-stop-nudge calc(.9s * var(--sn-motion, 1)) ease; }
+    .dk-stop.dk-nudge { border-color: var(--sn-accent); color: var(--sn-accent); background: var(--sn-hover); animation: dk-stop-nudge calc(.9s * var(--sn-motion, 1)) ease; }
     @keyframes dk-stop-nudge {
-      0%, 100% { border-color: var(--sn-border); }
+      0%, 100% { border-color: var(--sn-border); color: var(--sn-fg); background: var(--sn-bg); }
       20%, 60% { border-color: var(--sn-accent); color: var(--sn-accent); background: var(--sn-hover); }
     }
 
@@ -418,7 +495,7 @@
     #carouselToggle[data-in="cmd"] { cursor: default; }
     .dk-carousel-hint { font-size: 11px; color: var(--sn-muted); margin: 4px 0 0; }
 
-    /* Grafici in puro HTML/CSS, niente librerie (PATTERNS.md): la curva è una riga di colonnine flex, i colori
+    /* Grafici in puro HTML/CSS, niente librerie: la curva è una riga di colonnine flex, i colori
        sono righe con pip e barra. */
     .dk-stat-card {
       border: 1px solid var(--sn-border); border-radius: 8px;
@@ -497,11 +574,11 @@
       content: ''; display: inline-block; margin-left: 6px;
       width: 6px; height: 6px; border-radius: 50%;
       background: var(--sn-accent); vertical-align: middle;
-      animation: dk-prob-pulse calc(0.9s * var(--sn-motion, 1)) ease-in-out infinite;
+      animation: dk-prob-pulse calc(0.9s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
     }
     @keyframes dk-prob-pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) {
-      .dk-prob-result.dk-prob-refining::after { animation: none; opacity: 0.6; }
+      .dk-prob-result.dk-prob-refining::after { animation-duration: calc(2.2s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); }
     }
 
     /* Il bottone "aggiungi tutte" affianca, non sostituisce, il toggle per riga già esistente. */
@@ -565,6 +642,12 @@
     /* Visibile prende il puntatore (sopra, il tempo aspetta; un clic lo chiude); nascosto torna trasparente. */
     .dk-toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; cursor: pointer; }
     .dk-toast.show:hover { background: var(--sn-hover, var(--sn-bg)); }
+
+    .dk-toast-azione {
+      margin-left: 6px; padding: 0; border: 0; background: none; color: var(--sn-accent);
+      font: inherit; font-weight: 600; cursor: pointer;
+    }
+    .dk-toast-azione:hover { text-decoration: underline; }
 
     .dk-back { margin-bottom: 12px; }
   </style>
@@ -705,6 +788,9 @@
                   <div class="dk-prob-actions">
                     <span class="dk-prob-result" id="probResult" aria-live="polite"></span>
                   </div>
+                  <p class="dk-stat-sub" id="probMullNote" hidden>
+                    Mulligan non contati: scegli nella colonna «per tenere» che mano terresti.
+                  </p>
                   <p class="dk-stat-sub" id="probHint" hidden>
                     Tagga le carte del mazzo per avere più categorie oltre alle terre.
                   </p>
@@ -759,6 +845,12 @@
     </section>
   </main>
 
+  <script src="probabilita.js"></script>
+  <script src="salvataggio.js"></script>
+  <script src="decks-attesa.js"></script>
+  <script src="decks-lista.js"></script>
+  <script src="decks-io.js"></script>
+  <script src="decks-esiti.js"></script>
   <script src="decks.js"></script>
 </body>
 </html>

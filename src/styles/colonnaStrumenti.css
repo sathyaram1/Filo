@@ -1,0 +1,91 @@
+/* La colonna di icone dei lettori (#3493), gemella della barra di sinistra: senza fondo suo, solo un filo che la
+   separa dal file. Il comportamento: src/shared/colonnaStrumenti.js. */
+
+.cs-colonna {
+  flex: 0 0 48px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  border-left: 1px solid var(--sn-border);
+  touch-action: none;
+  user-select: none;
+}
+.cs-strumento, .cs-piu, .cs-chiudi {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--sn-muted);
+  cursor: pointer;
+  transition: background calc(120ms * var(--sn-motion, 1)) ease, color calc(120ms * var(--sn-motion, 1)) ease;
+}
+.cs-piu[hidden] { display: none; }
+.cs-strumento:hover, .cs-piu:hover, .cs-chiudi:hover { background: var(--sn-hover); color: var(--sn-fg); }
+.cs-strumento:focus-visible, .cs-piu:focus-visible, .cs-chiudi:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: -2px; }
+.cs-strumento[aria-pressed="true"], .cs-piu[aria-expanded="true"] { color: var(--sn-accent); }
+.cs-strumento.cs-bersaglio { background: rgba(var(--sn-accent-rgb), 0.2); color: var(--sn-accent); }
+.cs-colonna.cs-trascina, .cs-colonna.cs-trascina * { cursor: grabbing; }
+
+.cs-altri {
+  position: fixed;
+  right: 54px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--sn-border);
+  border-radius: 10px;
+  background: var(--sn-bg);
+  box-shadow: var(--sn-shadow);
+  animation: cs-entra calc(120ms * var(--sn-motion, 1)) ease-out;
+}
+@keyframes cs-entra { from { opacity: 0; transform: translateX(6px); } to { opacity: 1; transform: none; } }
+.cs-altri .cs-strumento { width: 100%; justify-content: flex-start; gap: 10px; padding: 0 12px 0 8px; }
+.cs-nome { font-size: 13px; white-space: nowrap; }
+
+.cs-ombra {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--sn-hover);
+  color: var(--sn-accent);
+  box-shadow: var(--sn-shadow);
+  pointer-events: none;
+}
+
+.cs-fianco {
+  flex: 0 0 300px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-width: 45vw;
+  border-left: 1px solid var(--sn-border);
+  font-size: 13px;
+}
+.cs-fianco[hidden] { display: none; }
+.cs-testa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 4px 14px;
+  color: var(--sn-muted);
+}
+.cs-testa .cs-chiudi { width: 28px; height: 28px; }
+.cs-corpo { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 4px 14px 14px; }

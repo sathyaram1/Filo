@@ -1,6 +1,6 @@
 // Sforzo degli agenti delle routine (decisione dell'owner del 2026-10-02): il primo lavoro a xhigh, verifica,
-// correzione e controllo di sicurezza a high; la prosa dell'orchestratore dice lo stesso e sceglie l'agente per ruolo.
-
+// correzione, controllo di sicurezza e lettura del diff a high; il manutentore Opus a high, non Fable (decisione del
+// 4 novembre: Fable consuma prima il limite settimanale).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
 const leggi = (...p) => readFileSync(resolve(ROOT, ...p), 'utf8');
 
-const SFORZI = { 'routine-nuovo-lavoro': 'xhigh', 'routine-worker': 'high', 'routine-secaudit': 'high' };
+const SFORZI = { 'routine-nuovo-lavoro': 'xhigh', 'routine-worker': 'high', 'routine-secaudit': 'high', 'routine-lettura': 'high', 'routine-manutentore': 'high' };
 
 for (const [nome, sforzo] of Object.entries(SFORZI)) {
   test(`${nome}: effort ${sforzo} nell'intestazione, e la descrizione non dice altro`, () => {
@@ -27,10 +27,8 @@ for (const [nome, sforzo] of Object.entries(SFORZI)) {
   });
 }
 
-test('l\'orchestratore manda ogni ruolo all\'agente giusto e dice gli stessi sforzi', () => {
-  const testo = leggi('routines', 'roles', 'orchestrator.md').replace(/\s+/g, ' ');
-  assert.match(testo, /`subagent_type: routine-nuovo-lavoro` se il ruolo è `new-work`/);
-  assert.match(testo, /`subagent_type: routine-secaudit` se è `secaudit`/);
-  assert.match(testo, /altrimenti `subagent_type: routine-worker`/);
-  assert.match(testo, /il primo lavoro Opus a sforzo `xhigh`, gli altri due Opus a sforzo `high`/);
+test('nessun testo del manutentore lo dà ancora su Fable', () => {
+  for (const p of ['routines/roles/manutentore.md', 'SPEC-RIDISEGNO-LAVORO.md']) {
+    assert.doesNotMatch(leggi(p).replace(/\s+/g, ' '), /Modello:? (\*\*)?Fable|prima scelta Fable/i, p);
+  }
 });

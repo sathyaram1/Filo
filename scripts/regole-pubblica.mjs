@@ -4,6 +4,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,18 +16,9 @@ export const BERSAGLI = Object.freeze(['firestore:rules', 'firestore:indexes', '
 const OPZIONI = ['--dry-run', '--controlla'];
 // Il deploy lanciato da qui lo porta: il predeploy di firebase.json senza di esso è un firebase deploy a mano.
 export const SEGNO_GUARDIA = 'FILO_REGOLE_DALLA_GUARDIA';
-// Pubblicati anche loro: le intestazioni della pagina (CSP) stanno in firebase.json, il progetto in .firebaserc.
-export const CONFIGURAZIONE = Object.freeze(['firebase.json', '.firebaserc']);
-
-/** I file che i BERSAGLI pubblicano, letti da firebase.json. PURA. */
-export function fileDaPubblicare(firebaseJson) {
-  const fs = (firebaseJson && firebaseJson.firestore) || {};
-  const st = firebaseJson && firebaseJson.storage;
-  const storage = (Array.isArray(st) ? st : [st]).map((x) => x && x.rules);
-  const ho = firebaseJson && firebaseJson.hosting;
-  const pagine = (Array.isArray(ho) ? ho : [ho]).map((x) => x && x.public);
-  return [fs.rules, fs.indexes, ...storage, ...pagine].filter((f) => typeof f === 'string' && f.trim()).map((f) => f.trim());
-}
+// L'elenco di ciò che si pubblica sta in un posto solo, condiviso col server (src/shared/regolePubblicate.js).
+createRequire(import.meta.url)('../src/shared/regolePubblicate.js');
+export const { CONFIGURAZIONE, fileDaPubblicare, vociPubblicate } = globalThis.SN_REGOLE_PUBBLICATE;
 
 /** Il progetto di default di .firebaserc, '' se manca. PURA. */
 export function progettoDi(firebaserc) {
