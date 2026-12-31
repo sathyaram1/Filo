@@ -165,8 +165,15 @@ test('dalle Preferenze le mail lette si cercano, si dimenticano e si cancellano 
   await pref.locator('#sec-posta').scrollIntoViewIfNeeded();
   await pref.screenshot({ path: join(SHOTS, 'posta-giro-preferenze.png') });
 
+  // Quelle di prima dei sette giorni solo a richiesta, e senza avvisi.
+  await pref.locator('#postaVecchie').click();
+  await expect(righe).toHaveCount(4, { timeout: 30_000 });
+  await expect(righe.last()).toContainText('Saldo 1.250,40 euro');
+  await expect(pref.locator('#postaAvvisi .mem-riga')).toHaveCount(1);
+  await expect(pref.locator('#postaVecchie')).toBeHidden();
+
   await righe.filter({ hasText: 'Lia manda gli appunti' }).locator('.mem-via').click();
-  await expect(righe).toHaveCount(2);
+  await expect(righe).toHaveCount(3);
 
   await pref.locator('#postaSvuota').click();
   await expect.poll(() => confirmText(pref)).toContain('le 2 mail');
