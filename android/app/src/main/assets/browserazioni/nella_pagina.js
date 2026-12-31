@@ -181,8 +181,10 @@ function guarda(rif, testo) {
   const p = motore({ op: 'riassunto', rif });
   const valori = tr.campo ? [] : p.valori;
   const lunghi = document.querySelector('textarea, [contenteditable]') && valori.some((v) => v.valore.length > 40 || /\s\S+\s/.test(v.valore));
-  const genere = genereDi(el, tr, nome, valori.map((v) => ({ ...v, lungo: lunghi })));
+  const genere = genereDi(el, tr, nome, valori.map((v) => ({ ...v, lungo: lunghi })), visto, nomeDetto);
   const conto = R.scontrino(tr);
+  // «Compra 2 125 €» sono due biglietti o duemila euro: si ripete com'è scritto.
+  const dubbio = prezzo && /\d \d/.test(prezzo[0]) ? prezzo[0].trim() : '';
   const qui = location.hostname;
   let verso = '';
   try { verso = p.verso && tr.inviaModulo ? new URL(p.verso).hostname : ''; } catch (_) {}
