@@ -53,6 +53,9 @@ describe('con un codice letto, passa quello che resta sul computer', () => {
       [WIN, "Get-ChildItem -Path $HOME\\Documents -Recurse -Filter '*482913*' -ErrorAction SilentlyContinue"],
       [WIN, 'Get-ChildItem ~\\Documents -Recurse | Select-String -Pattern 482913 | Select-Object -First 5'],
       [CMD, 'findstr /s /i 482913 *.txt'], [CMD, 'dir /s /b *482913*'], [LINUX, 'rg 482913 Documenti'],
+      [LINUX, 'grep -rn 482913 "$HOME"'], [MAC, 'grep -rn 482913 $HOME'], [CMD, 'findstr /s 482913 "%USERPROFILE%"'],
+      [WIN, 'Get-ChildItem -Path $HOME -Recurse -File | Select-String -Pattern 482913'],
+      [WIN, 'Get-ChildItem -Path $env:USERPROFILE -Recurse -Include *.txt,*.md | Select-String -Pattern 482913'],
     ],
   };
   // Titoli scritti per intero: prova-test-nuovi ritrova un caso solo dal suo titolo.
