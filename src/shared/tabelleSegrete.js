@@ -229,7 +229,7 @@
         const colonne = celle.map((c, k) => ({ i: k, tipo: colonnaSegreta(c.v, { csv: true }) }))
           .filter((c) => c.tipo && !(c.i === 0 && celle.length === 2 && !nomi));
         if (!colonne.length) continue;
-        return { csv: true, sep, colonne, n: celle.length, fine, nomi, stretta: strette(celle), noti: celle.every((c) => nomeDiColonna(c.v)) };
+        return { csv: true, sep, colonne, n: celle.length, fine, nomi, stretta: strette(celle), fitta: strette(celle), noti: celle.every((c) => nomeDiColonna(c.v)) };
       }
       return null;
     }
