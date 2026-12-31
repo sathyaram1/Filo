@@ -90,7 +90,7 @@ async function apri(percorso, win, { da = null, provenienza = null, qui = false,
     }
     return { ok: true, come: 'pagina', vai, id: v.id };
   };
-  const lettore = await lettoreDi(percorso, r);
+  const lettore = senzaProgramma ? null : await lettoreDi(percorso, r);
   if (!lettore && !forza && !(da && r.come === 'archivio') && await restaAlSistema(r)) return { ok: false, motivo: 'programma', tipo: r };
   if (r.come === 'archivio') return pagina();
   const madre = (da && await R.voce(da.id, ambito)) || { ambito };
