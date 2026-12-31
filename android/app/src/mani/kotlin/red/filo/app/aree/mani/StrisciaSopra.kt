@@ -88,6 +88,7 @@ internal class StrisciaSopra(private val servizio: AccessibilityService) : Inseg
 
     /** L'elenco dei passi copre l'app: Filo si ferma, e riprende solo con un tocco. */
     override fun passi() {
+        if (motore?.toccata() == true) return
         motore?.pausa("Fermo mentre guardi i passi")
         apri(SCHERMATA_PASSI)
     }
