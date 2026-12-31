@@ -203,10 +203,13 @@ describe('la release Android', () => {
 
 /**
  * Un Android in memoria: tiene l'app, la sua firma e i suoi dati. `file`: percorso → { versione, firma, siApre, vecchia }.
- * `davanti`: cosa si vede quando Filo ha una versione pronta, dalla riga alla conferma.
+ * `davanti`: cosa si vede quando Filo ha una versione pronta, dalla riga alla conferma. `reteViva`: per quante letture la rete
+ * resta accesa dopo che la si è spenta; `posti`: quante volte Filo, aperto con la rete, ne ha chiesto uno vero.
  */
-function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false, accettaTutto = false, senzaConferma = false, senzaNota = false } = {}) {
+function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false, accettaTutto = false, senzaConferma = false, senzaNota = false, reteViva = 3 } = {}) {
   let app = null; let tolta = null; let utente = 10000; let pronta = null; let davanti = 'casa';
+  let rete = Infinity; let posti = 0;
+  const chiede = () => { if (app && rete > 0) posti += 1; };
   const VISTE = { casa: ['Telefono', ''], riga: ['Filo nuovo pronto · Installa', ''], conferma: ['Aggiorna', 'android:id/button1'] };
   const aggiorna = () => { app = { ...app, ...pronta, aggiornata: true }; pronta = null; davanti = 'casa'; };
   const ok = (uscita = '') => ({ ok: true, uscita });
