@@ -22,8 +22,9 @@ function cartella() {
 
 const impronta = (s) => createHash('sha256').update(String(s)).digest('hex').slice(0, 32);
 const norma = (s) => String(s == null ? '' : s).normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase();
-// Le parentesi della data («(3 ore fa)») cambiano a ogni lettura: la stessa mail avrebbe ogni volta un id nuovo.
-const idMail = ({ indirizzo, data, oggetto }) => `m:${impronta([indirizzo, String(data || '').replace(/\(.*?\)/g, ''), oggetto].map(norma).join('|'))}`;
+// `codice` è quello che Gmail dà al messaggio; senza, mittente, data e oggetto. Le parentesi della data («(3 ore fa)»)
+// cambiano a ogni lettura: la stessa mail avrebbe ogni volta un id nuovo.
+const idMail = ({ codice, indirizzo, data, oggetto }) => `m:${impronta(codice || [indirizzo, String(data || '').replace(/\(.*?\)/g, ''), oggetto].map(norma).join('|'))}`;
 const idRiga = (firma) => `r:${impronta(norma(firma))}`;
 
 const eMail = (r) => !!r && !r.tolta && !r.nonLetta && !r.vista && !!r.da;
