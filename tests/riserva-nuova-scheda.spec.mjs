@@ -340,5 +340,7 @@ test('con un clic vero sul «+» e poi scrivo: le lettere vanno accanto al «+»
   const o = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((v) => v._filoTabs && !v._filoIncognito).getContentBounds());
   xdo('mousemove', Math.round(o.x + p.x), Math.round(o.y + p.y));
   xdo('click', 1);
-  await scrivoNellaNuova(app);
+  xdo('type', '--delay', 30, 'ciao');
+  await expect.poll(async () => (await valoreCasella(app)).n).toBe(2);
+  await expect(shell.locator('.scrivi-campo')).toHaveValue('ciao');
 });
