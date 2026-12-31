@@ -104,6 +104,13 @@ test('schede aperte, segnalazioni annunciate, registro dei cambi, code, avvisi e
   assert.equal(stats.added, 1);
 });
 
+test('file aperti, programmi predefiniti e unità di rete restano quelli di questo computer (#3781)', () => {
+  const chiavi = ['sn_associazioni_codice', 'sn_editor_file_disco', 'sn_apertura_dal_sistema', 'filo_unita_collegate_da_filo'];
+  const di = (v) => Object.fromEntries(chiavi.map((k) => [k, { di: v }]));
+  assert.deepEqual(mergeImportedData(di('qui'), di('backup')).merged, di('qui'));
+  assert.deepEqual(mergeImportedData({}, di('backup')).merged, {});
+});
+
 test('dal backup esce solo ciò che è scaduto: una ricorrente punta sulla prossima volta, un timer passato non suona', () => {
   const adesso = Date.parse('2026-10-12T10:00:00');
   const backup = [
