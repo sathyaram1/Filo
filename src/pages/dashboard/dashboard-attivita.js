@@ -215,8 +215,16 @@
   const RIGHE_VISTE = 4;
   function esitiArchiviati(voci, { chat = '' } = {}) {
     const E = global.SN_ESITO;
-    const lista = (Array.isArray(voci) ? voci : []).filter((v) => v && v.type);
-    if (!lista.length) return { righe: null, nota: null };
+    const miei = [];
+    const lista = (Array.isArray(voci) ? voci : []).filter((v) => {
+      if (!v || !v.type) return false;
+      const a = E.azioneRiaperta(v);
+      const suo = !!a && (RA.lezioneImparata(a) || RA.indirizzoFermato(a));
+      if (suo) miei.push(a);
+      return !suo;
+    });
+    const ricordi = Ricordi.per(miei, { chat });
+    if (!lista.length) return { righe: ricordi, nota: null };
     const tutte = lista.length <= RIGHE_VISTE;
     const wrap = document.createElement('div');
     wrap.className = 'dash-bubble-actions dash-esiti-archiviati';
