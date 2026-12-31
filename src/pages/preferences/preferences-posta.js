@@ -26,7 +26,7 @@
     errore('');
     const r = await manda(cosa, altro);
     if (!r || !r.ok) { errore(`${maiuscola((r && r.error) || 'non è riuscito: riprova')}.`); return r; }
-    if (fatto) { $('postaHint').textContent = fatto; flashSaved('postaHint'); }
+    if (fatto) { $('postaHint').textContent = r.detto || fatto; flashSaved('postaHint'); }
     return r;
   }
 
