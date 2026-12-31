@@ -84,20 +84,24 @@ export async function comandoRelease({ args, data, io }) {
   // contenitore. Se il push non riesce NON si rilascia: si stampa la causa e
   // si esce diverso da zero, il worker sistema e rilancia (il biglietto scade
   // da solo dopo 60 minuti se muore). `--senza-push` dove non c'è un repo.
+  // Oltre il tetto si rilascia comunque (#2705): un biglietto lasciato scadere rimetterebbe il compito in coda da capo.
   let spedito = null;
+  const NON_SALVATO = 'Rilascio lo stesso, è oltre il tetto di costo: ciò che non è arrivato su origin resta solo in questa cartella.';
   if (data['senza-push'] !== true && cartellaSua && !finito) {
     // Prima quello che è rimasto fuori dai commit (un file nato da una
     // shell non passa dall'hook): si committa qui, e si dice.
     const c = commitRestante(ROOT);
     if (!c.ok) {
       console.error(`Modifiche fuori dai commit che non riesco a committare: ${c.reason}`);
-      console.error('Non ho rilasciato niente: porta la directory a un commit e rilancia lo stesso comando.');
-      process.exit(1);
-    }
-    for (const riga of righeCommitRestante(c)) console.error(riga);
+      if (!oltreTetto) {
+        console.error('Non ho rilasciato niente: porta la directory a un commit e rilancia lo stesso comando.');
+        process.exit(1);
+      }
+    } else for (const riga of righeCommitRestante(c)) console.error(riga);
     const p = pushRamoCorrente(ROOT);
-    if (!p.ok) {
-      console.error(`Il ramo${p.branch ? ` '${p.branch}'` : ''} NON è arrivato su origin: ${p.reason}`);
+    if (!p.ok) console.error(`Il ramo${p.branch ? ` '${p.branch}'` : ''} NON è arrivato su origin: ${p.reason}`);
+    if ((!c.ok || !p.ok) && oltreTetto) console.error(NON_SALVATO);
+    if (!p.ok && !oltreTetto) {
       // In una routine un push a mano resta fermo sul controllo dei permessi, che in cloud nessuno approva (#1797).
       const inRoutine = isRoutineInstance(ROOT) || !!marcatore;
       console.error(inRoutine
@@ -106,8 +110,8 @@ export async function comandoRelease({ args, data, io }) {
       process.exit(1);
     }
     if (p.avviso) console.error(p.avviso);
-    console.error(p.skipped ? `push saltato: ${p.reason}` : `ramo '${p.branch}' spedito su origin${p.forced ? ' (storia riscritta: --force-with-lease)' : ''}`);
-    if (!p.skipped && p.punta) spedito = { branch: p.branch, sha: p.punta };
+    if (p.ok) console.error(p.skipped ? `push saltato: ${p.reason}` : `ramo '${p.branch}' spedito su origin${p.forced ? ' (storia riscritta: --force-with-lease)' : ''}`);
+    if (p.ok && !p.skipped && p.punta) spedito = { branch: p.branch, sha: p.punta };
   }
   // Le spinte in coda partono col biglietto ancora vivo: dopo il rilascio il server non le accetta più (#1362).
   const spinteRiga = rigaSpinte(await inviaSpinte({ root: ROOT }));

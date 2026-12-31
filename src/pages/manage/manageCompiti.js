@@ -9,6 +9,7 @@
   const ELENCO = MSG.COMPITI_ELENCO || 'compiti_elenco';
   const CREA = MSG.COMPITO_CREA || 'compito_crea';
   const ANNULLA = MSG.COMPITO_ANNULLA || 'compito_annulla';
+  const SBLOCCA = MSG.COMPITO_SBLOCCA || 'compito_sblocca';
   const K = window.SN_COMPITI;
   const RM = window.SN_ROUTINE_MODELLI;
   const RV = window.SN_RIGHE_VIVE;
@@ -47,6 +48,8 @@
     aperte: new Set(),
     conferma: '',
     annullando: new Set(),
+    sbloccando: new Set(),
+    erroreSblocco: new Map(),
     erroreAzione: new Map(),
     creando: false,
   };
@@ -145,10 +148,19 @@
     return box;
   }
 
+  const sbloccaTitolo = (c) => (Number(c.tettoUsd) > 0 ? `Riparte da capo, con un tetto di ${K.costoTesto(Number(c.tettoUsd))}` : 'Riparte da capo');
+
   // I pulsanti stanno in un contenitore figlio diretto della riga: la riconciliazione lo tiene vivo se non cambia.
-  function azioni(c) {
+  // «Sblocca» si vede anche a riga chiusa, e resta il primo quando si apre.
+  function azioni(c, aperta) {
     const box = document.createElement('div');
     box.className = 'mg-cp-azioni';
+    if (c.fermo) {
+      const b = bottone('sblocca', stato.erroreSblocco.has(c.id) ? 'Riprova' : 'Sblocca', sbloccaTitolo(c), () => sblocca(c), stato.sbloccando.has(c.id));
+      b.className = 'mg-cp-sblocca';
+      box.append(b);
+    }
+    if (!aperta) return box;
     if (c.tipo === 'fase' && c.feedbackId) box.append(bottone('apri', 'Apri il feedback', c.feedbackNum, () => apriFeedback(c)));
     if (DELLA_DOMANDA.includes(c.tipo) && c.domandaId) box.append(bottone('apri', 'Apri la domanda', c.domandaId, () => apriDomanda(c)));
     if (c.tipo === 'ricorrente' && c.ricorrenteId) box.append(bottone('ricorrente', 'Apri il ricorrente', 'Cadenza, testo e rapporti', () => apriRicorrente(c)));
@@ -192,9 +204,20 @@
     const parziale = K.costoParziale(c);
     const costo = K.costoTesto(K.costoTotale(c), parziale);
     if (costo) sotto.append(span('', costo, parziale ? 'Solo le chiamate che dichiarano un costo' : 'La somma delle chiamate'));
+    else if (c.fermo) sotto.append(span('', '—', 'Quanto è costato non si sa'));
+    const fermo = K.fermoTesto(c);
+    if (fermo) {
+      const intero = [fermo.motivo, c.fermo.atMs ? quando(c.fermo.atMs) : '', 'Finché è fermo non spende'].filter(Boolean).join('\n');
+      sotto.append(span('mg-cp-guasto', fermo.riga, intero));
+      const errore = stato.erroreSblocco.get(c.id);
+      if (errore) sotto.append(span('mg-cp-guasto', `Non sbloccato: ${errore}`));
+      li.append(sopra, sotto, azioni(c, aperta));
+      if (aperta) li.append(dettaglio(c));
+      return li;
+    }
     sotto.append(span('', riassunto(c)));
     li.append(sopra, sotto);
-    if (aperta) li.append(dettaglio(c), azioni(c));
+    if (aperta) li.append(dettaglio(c), azioni(c, true));
     return li;
   }
 
@@ -210,7 +233,8 @@
     const li = root.querySelector(`.mg-cp-riga[data-id="${CSS.escape(f.id)}"]`);
     if (!li) return;
     const b = f.azione ? li.querySelector(`button[data-azione="${CSS.escape(f.azione)}"]`) : null;
-    (b || li).focus({ preventScroll: true });
+    // Un pulsante spento durante la chiamata non prende il fuoco: resta alla sua riga.
+    (b && !b.disabled ? b : li).focus({ preventScroll: true });
   }
 
   function disegnaParte(nome, lista) {
@@ -391,6 +415,32 @@
     await carica();
   }
 
+  async function sblocca(c) {
+    if (stato.sbloccando.has(c.id)) return;
+    stato.sbloccando.add(c.id);
+    stato.erroreSblocco.delete(c.id);
+    disegna();
+    let r;
+    try {
+      r = await send({ type: SBLOCCA, id: c.id });
+    } catch (e) {
+      r = { ok: false, error: String((e && e.message) || e) };
+    }
+    const fatto = !!r && r.ok !== false;
+    if (fatto) {
+      // Se la rilettura qui sotto non riesce, la riga dice comunque quello che il server ha appena fatto.
+      const suo = trovaCompito(c.id);
+      if (suo) Object.assign(suo, { fermo: null, attesa: '' });
+    }
+    await carica();
+    stato.sbloccando.delete(c.id);
+    const errore = K.frase((r && r.error) || 'il server non ha risposto');
+    const ora = trovaCompito(c.id);
+    if (!fatto && ora && ora.fermo) stato.erroreSblocco.set(c.id, errore);
+    // Rifiutato perché nel frattempo è cambiato: la riga è già quella nuova, il motivo lo dice l'avviso.
+    avvisa(fatto ? 'Sbloccato: riparte al prossimo giro' : ora && ora.fermo ? '' : errore);
+  }
+
   function apriForm(si) {
     el.form.hidden = !si;
     if (si) {
@@ -499,6 +549,7 @@
     const c = li ? trovaCompito(li.dataset.id) : null;
     const voci = [];
     if (c) {
+      if (c.fermo) voci.push({ testo: 'Sblocca', titolo: sbloccaTitolo(c), azione: () => sblocca(c) });
       if (c.tipo === 'fase' && c.feedbackId) voci.push({ testo: 'Apri il feedback', titolo: c.feedbackNum, azione: () => apriFeedback(c) });
       if (DELLA_DOMANDA.includes(c.tipo) && c.domandaId) voci.push({ testo: 'Apri la domanda', titolo: c.domandaId, azione: () => apriDomanda(c) });
       if (c.tipo === 'ricorrente' && c.ricorrenteId) voci.push({ testo: 'Apri il ricorrente', azione: () => apriRicorrente(c) });

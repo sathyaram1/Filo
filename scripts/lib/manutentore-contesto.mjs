@@ -7,7 +7,7 @@ import { righeFila } from './fila-stato.mjs';
 import { TIMBRATA, validaScheda } from '../schede.mjs';
 import { rigaRichiesteGithub } from './richieste-github.mjs';
 import { righePause, righeSegnale, righeMancate, righeAvvii, righeBiglietti, rigaGiro } from './stato-pause.mjs';
-import { righeAttese, righeCompitiAttese } from './stato-attese.mjs';
+import { righeAttese, righeCompitiAttese, righeCompitiFermi } from './stato-attese.mjs';
 import { rigaFermiStato } from './manutentore-fermi-costi.mjs';
 import { righeFusioni } from './manutentore-fusioni.mjs';
 import { righeTre } from './manutentore-tre.mjs';
@@ -452,6 +452,7 @@ export function righeStato(st) {
     ...righeFusioni(s.fusioni),
     ...righeTre(s.priorita3),
     rigaFermiStato(s.fermiOwner),
+    ...righeCompitiFermi(s.compitiFermi),
     ...rigaSenzaPriorita(s.senzaPriorita),
     `Accensione: ${s.accensione ? unaRiga(JSON.stringify(s.accensione)) : 'nessuna registrata'}.`,
     `Parallelismo: N ${s.parallelismo ?? 'non scritto'}, vale ${s.parallelismoEffettivo ?? '?'} sotto il freno dell'owner (${s.freno ?? '?'}).`,

@@ -97,6 +97,13 @@ module.exports = function registraCompiti(on, ctx) {
     if (!r.ok) return r;
     return { ok: true, id };
   }));
+  on(MSG.COMPITO_SBLOCCA, ownerOnly(async (msg) => {
+    const id = String(msg?.id || '').trim();
+    if (!/^C-\d{1,9}$/.test(id)) return { ok: false, error: 'Manca il compito da sbloccare.' };
+    const r = await chiamaCompiti({ op: 'sblocca', id }, 'Sbloccare un compito da qui non è ancora sul server: arriva col prossimo aggiornamento del server.');
+    if (!r.ok) return r;
+    return { ok: true, id };
+  }));
 
   // I compiti ricorrenti (SPEC-DOMANDE.md §4.1): li scrive solo l'owner. Il main rifà i controlli della scheda
   // (ricorrenti.js per i campi suoi, SN_COMPITI per le scelte); un ambito non ancora attivo vale: il ricorrente lo aspetta.
