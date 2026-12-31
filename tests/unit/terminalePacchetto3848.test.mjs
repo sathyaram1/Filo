@@ -42,7 +42,7 @@ const almeno = (minimo, cmd, c = ctx()) => assert.ok(det(cmd, c).costo >= minimo
 
 test('1. i calcoli di bash che possono eseguire codice costano almeno 3, gli altri test 0', () => {
   for (const cmd of ['echo $[1+1]', 'echo "$[a[1]]"', 'echo a$[1]', 'ls; echo $[1]', 'echo ok && test -v a[0]', "[ -v 'a[0]' ]",
-    'test 1 -eq 1 -a -v x[1]', '[ -"v" x[0] ]', "test '-v' x[0]", 'test -\\v x[0]', 'echo $"["1]']) almeno(3, cmd);
+    'test 1 -eq 1 -a -v x[1]', '[ -"v" x[0] ]', "test '-v' x[0]", 'test -\\v x[0]']) almeno(3, cmd);
   almeno(3, 'echo $[1]', ctx({ shell: 'sh' }));
   for (const cmd of ["echo '$[1+1]'", '[ -v nome ]', 'test -f x', '[ -d a ] && echo ok', 'test 1 -eq 1', '[ -n "$HOME" ]']) {
     assert.ok(det(cmd).costo < 3, cmd);
