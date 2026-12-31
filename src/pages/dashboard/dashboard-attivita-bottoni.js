@@ -114,7 +114,7 @@
     if (!muti || muti.length < 2) return;
     const [primo, ...altri] = muti;
     const quale = (p) => p && typeof p === 'object' && p.citazione;
-    const testa = `Filo vuole aprire ${muti.length} indirizzi scritti a memoria`;
+    const testa = `Filo vuole aprire ${muti.length} indirizzi${muti.every(({ a }) => a._nonCompare) ? ' scritti a memoria' : ''}`;
     const parti = [`${testa}:\n`];
     for (const { a } of muti) {
       if (a._exfilReason) parti.push(`Questo ${a._exfilReason}:\n`);
