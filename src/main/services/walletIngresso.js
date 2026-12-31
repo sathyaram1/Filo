@@ -348,13 +348,13 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
   }
   async function esegui(d) {
     const eraInAttesa = Boolean(posto && posto.stato === 'attesa');
+    if (d.azione === 'ritira') d = await chiediChiave();
     if (d.azione === 'salva') {
       await entra(d.r);
       if (eraInAttesa) await setNotice('posto', I.FRASE_POSTO);
       return 'ok';
     }
     if (d.azione === 'attesa') { tentativi = 0; await segnaAttesa(d); return 'attesa'; }
-    if (d.azione === 'ritira') return ritira(eraInAttesa);
     if (d.azione === 'fermo') { await segnaFermo(); return 'fermo'; }
     return ritenta(d.errore, d.ricontrollaTra);
   }
