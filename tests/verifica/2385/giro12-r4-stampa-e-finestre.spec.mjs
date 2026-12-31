@@ -4,7 +4,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina } from '../../helpers/chatFinta.mjs';
 import { pagina, giri, aperte, nellaPagina, visibile } from '../../helpers/pagineBolle.mjs';
 
-test('r2 una pagina che chiede la stampa al caricamento resta viva nella sua bolla', async ({ app }) => {
+test('r4 una pagina che chiede la stampa al caricamento resta viva nella sua bolla', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
   try {
