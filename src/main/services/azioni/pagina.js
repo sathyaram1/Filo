@@ -37,7 +37,7 @@ async function schedaPerAgire(action, { sender, schedeViste }) {
   } else if (globalThis.SN_ACTION_LEVELS.indirizzoDi(action)) {
     const s = PageRead.trovaScheda(globalThis.SN_ACTION_LEVELS.indirizzoDi(action), schedeLeggibili(sender));
     const x = s && schedaDelWc(s.wc);
-    if (!x) return { errore: 'nessuna scheda aperta su quell\'indirizzo: aprila con scheda(apri), anche con background: true' };
+    if (!x) return { errore: 'nessuna scheda aperta su quell\'indirizzo: aprila con scheda(apri), anche con background: true', perche: 'quella pagina non è più aperta' };
     tab = x.tab;
     gestore = x.tm;
   } else {
