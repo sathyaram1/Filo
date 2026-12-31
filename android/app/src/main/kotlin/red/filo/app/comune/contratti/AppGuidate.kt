@@ -19,29 +19,11 @@ interface AppGuidate {
     /** Perché quella app non si può usare, detto a chi legge. Nullo: si può, o la prima volta lo chiede. */
     fun perNo(pacchetto: String): String?
 
-    val stato: StateFlow<StatoDellaGuida>
-
     /**
      * Uno alla volta. [prima]: l'app che la richiesta nomina; per ogni altra si chiede, e il sì vale per questo compito.
-     * [mostra]: il tocco sulla striscia, da fermo. → ciò che dà [guida], o nullo se è stato fermato o non è potuto partire.
+     * [mostra]: il tocco sulla striscia, da fermo. → ciò che dà [guida], o nullo se è stato chiuso o non è potuto partire.
      */
     suspend fun <T : Any> guida(nome: String, prima: String?, mostra: () -> Unit, guida: suspend AppInMano.() -> T): T?
-
-    /** Da qui non legge e non tocca niente, finché [riprendi]. */
-    fun pausa(perche: String)
-    fun riprendi()
-}
-
-/** Cosa si legge nella striscia sopra le app. */
-sealed interface StatoDellaGuida {
-    data object Lavora : StatoDellaGuida
-
-    /** La striscia fa una domanda, e finché non c'è risposta non succede niente. */
-    data object Chiede : StatoDellaGuida
-    data class Pausa(val perche: String) : StatoDellaGuida
-
-    /** Nessun compito. */
-    data object Fermo : StatoDellaGuida
 }
 
 /** Com'è finita una richiesta. Chi guida il compito deve distinguerle, o riproverebbe a caso. */
