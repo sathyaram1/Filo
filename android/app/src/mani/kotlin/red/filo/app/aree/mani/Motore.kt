@@ -459,7 +459,7 @@ class Motore internal constructor(
             val prima = stato.value
             vivo()
             _stato.value = domanda
-            val detta = withTimeoutOrNull(ATTESA) { risposta.await() }
+            val detta = withTimeoutOrNull(if (guidato == null) ATTESA else ALTROVE) { risposta.await() }
             attesa = null
             vivo()
             if (detta == null) pausa("Aspettavo una risposta")
