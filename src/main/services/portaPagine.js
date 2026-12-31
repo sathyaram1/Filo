@@ -101,7 +101,7 @@ async function azione(vivo, tipo, parametri) {
   // Il resto lo giudica il dispatch come per il modello; qui solo la regola dei valori nati nella pagina, che il
   // modello non ha: un valore che esce e non sta né nel codice né nelle parole dell'utente vale scritto dal nulla.
   const L = globalThis.SN_ACTION_LEVELS;
-  const esce = L.uscitaDi(action);
+  const esce = L.testoInUscita(action);
   const valore = action.type === 'ESEGUI_COMANDO' ? String(action.comando ?? action.command ?? action.cmd ?? '') : esce;
   const nata = !!esce && PB().nataNellaPagina(valore, { html: pagina.html, richiesta: parole });
   if (nata) action._nonCompare = true;
