@@ -92,6 +92,16 @@ class EsitoInstallazione(private val di: (Context) -> Motore = { Motore.di(it) }
         }
     }
 
+    private fun diag(contesto: Context, intento: Intent) {
+        val modo = android.provider.Settings.Global.getInt(contesto.contentResolver, "filo_diag", 0)
+        val stato = intento.getIntExtra(PackageInstaller.EXTRA_STATUS, 99)
+        Log.i("Filo", "DIAG $modo ${intento.action} $stato")
+        val ora = (modo == 1 && intento.action == Intent.ACTION_MY_PACKAGE_REPLACED) || (modo == 2 && stato == PackageInstaller.STATUS_SUCCESS)
+        if (!ora) return
+        val esito = runCatching { contesto.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        Log.i("Filo", "DIAG lanciata la casa: $esito")
+    }
+
     companion object {
         const val ESITO = "red.filo.app.ESITO_INSTALLAZIONE"
 
