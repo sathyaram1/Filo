@@ -664,12 +664,7 @@
     try { frames = [...document.querySelectorAll('iframe')].filter(isVisible); } catch (_) {}
     const exact = frames.filter((f) => m.url && sameUrl(f.src, m.url));
     const hits = exact.length ? exact : frames.filter((f) => m.origin && originOf(f.src) === m.origin);
-    let any = false;
-    for (const f of hits) {
-      const box = frameBox(f);
-      if (box && B.hide(box)) any = true;
-    }
-    if (any) noteHidden();
+    hideAll(hits.map(frameBox).filter(Boolean));
   }
 
   // Banner che le regole riconoscono ma non sanno rifiutare («accetta o abbonati») e che la lista non nomina:
