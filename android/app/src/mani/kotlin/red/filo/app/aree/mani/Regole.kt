@@ -125,8 +125,19 @@ class Regole(json: JSONObject, private val copertura: Copertura) {
     /** «Avvia», «Salva»: comincia o cambia qualcosa che resta. In una frase lunga è un contenuto, non un comando. */
     fun impegna(nome: String?): Boolean = nome != null && parole(nome).let { p -> p in impegni && p.trim().split(' ').size <= COMANDO }
 
+    /** «Mappa», «Cerca», «12 marzo»: di sicuro guarda o si sposta. L'elenco di ciò che impegna non finirebbe mai. */
+    fun siSposta(nome: String?): Boolean {
+        val p = parole(nome ?: return false)
+        val una = p.trim().split(' ')
+        if (p.trim() in siSposta || una.all { it in misure || it.all(Char::isDigit) }) return true
+        return guarda.comincia(p, emptySet()) && nome.none { it in "&+" } && una.none { it in INSIEME }
+    }
+
+    fun prosegue(nome: String?): Boolean = nome != null && parole(nome).trim() in prosegue
+    fun staPer(testo: String?): Boolean = testo != null && parole(testo) in staPer
+
     /** Il suo significato sta in ciò che ha sopra. */
-    fun rimanda(nome: String?): Boolean = nome != null && (assenso(nome) || parole(nome).trim() in prosegue)
+    fun rimanda(nome: String?): Boolean = assenso(nome) || prosegue(nome)
 
     /** Chiudere un account, svuotare un cestino, togliere un accesso, un controllo «non sono un robot»: Filo non li tocca. */
     fun vietato(testo: String?): Boolean = testo != null && parole(testo) in vietate
