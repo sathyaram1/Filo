@@ -40,10 +40,6 @@ async function preparaOwner(app, rete) {
         if (t.rete === 'revocato') return J(400, { error: { message: 'TOKEN_EXPIRED' } });
         return J(200, { id_token: 'h.eyJ1c2VyX2lkIjoib3duZXIifQ.s', refresh_token: 'rt-finto', expires_in: 3600 });
       }
-      if (u.includes('/counters/')) {
-        if (m === 'PATCH') { t.numeri++; contatore++; return J(200, {}); }
-        return J(200, { fields: { value: { integerValue: String(contatore) } }, updateTime: `t${contatore}` });
-      }
       // La create passa da `:commit` (#1517).
       if (u.includes('/documents:commit') && m === 'POST') {
         const auth = !!(init.headers && init.headers.Authorization);
