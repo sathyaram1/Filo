@@ -117,16 +117,16 @@
     return true;
   }
 
-  function copyUrlToClipboard(url, nome = '') {
+  function copyUrlToClipboard(url, nome = '', detto = undefined) {
     if (!isAddress(url)) {
       Popup.toastErrore('toast_not_an_address');
       return false;
     }
-    copiaIndirizzo(String(url).trim(), nome);
+    copiaIndirizzo(String(url).trim(), nome, detto);
     return true;
   }
 
-  // «Copia URL immagine» e la sua variante in Condividi: un indirizzo vero si copia o condivide; un'immagine data: si
+  // «Copia l'indirizzo dell'immagine» e la sua variante in Condividi: un indirizzo vero si copia o condivide; un'immagine data: si
   // copia. Con l'elemento, la copia porta anche l'immagine e il collegamento che la contiene.
   function copiaIndirizzoImmagine(src, { condividi = false, imgEl = null } = {}) {
     const s = String(src || '').trim();
