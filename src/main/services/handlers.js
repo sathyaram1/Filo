@@ -70,6 +70,7 @@ async function eseguiAzioneFilo(action, {
   chatId = null, richiesta = '', origine = 'chat', dentroPerimetro = true, chiesta = true, accoglienza = false, segnale = null, nascostiDellaChat = null,
   domanda = '', soloConferma = false, capRilettura = null, schedeViste = null, intervista = false, senzaRilettura = false, chatNelFilo = '',
   turnoDellUtente = false, compito = null, via = '', mostraFoto = null, delRifiuto = false,
+  daPagina = false, confermaPerche = '',
 } = {}) {
   if (!action || typeof action !== 'object') return { executed: false, kept: false };
   const type = String(action.type || '').toUpperCase();
