@@ -210,7 +210,7 @@ function guarda(rif, testo) {
     aChi: uno || globalThis.SN_DESTINATARI.parti(d).map((x) => (typeof x === 'string' ? x.trim() : x.elenco.join(', '))).join('\n'),
     tutti: d ? d.indirizzi : [],
     genere, chiede, nome, valori: chiede ? valori : [], verso: verso === qui ? '' : verso,
-    intorno: chiede && !tr.campo ? intorno(el) : '',
+    intorno: tr.campo ? '' : intorno(el),
     importo: dubbio || conto.importo == null ? dubbio : `${conto.importo.toFixed(2).replace('.', ',')}${conto.valuta ? ` ${conto.valuta === 'EUR' ? '€' : conto.valuta}` : ''}`,
     cosa: genere === 'acquisto' ? conto.articolo : '',
   };
