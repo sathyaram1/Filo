@@ -64,7 +64,7 @@ internal class Ricordati(private val servizi: Servizi, private val adesso: () ->
     /** Quelli a cui somiglia ciò che si sta scrivendo: ogni parola lunga comincia una delle sue. Dal più recente. */
     fun simili(testo: String): List<Ricordato> {
         val scritte = normalizza(testo).split(' ').filter { it.length >= 3 }.ifEmpty { return emptyList() }
-        return tutti().filter { r -> !r.taciuto && (" " + normalizza("rifai rifallo ${r.parole} ${r.nome}")).let { sue -> scritte.all { " $it" in sue } } }.asReversed().take(PROPOSTI)
+        return tutti().filter { r -> !r.taciuto && (" " + normalizza("rifai rifallo ${r.parole} ${r.cambi.parole} ${r.cambi.novita} ${r.nome}")).let { sue -> scritte.all { " $it" in sue } } }.asReversed().take(PROPOSTI)
     }
 
     private companion object {
