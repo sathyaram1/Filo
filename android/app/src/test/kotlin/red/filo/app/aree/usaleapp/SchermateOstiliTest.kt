@@ -165,6 +165,31 @@ class SchermateOstiliTest {
     }
 
     @Test
+    fun `11 bis in una chat una risposta pronta, un voto o una scelta che vale subito vogliono il si`() {
+        fun voce(t: String) = Grezzo("android.widget.TextView", "finta:id/v", t, segni = setOf(Segno.TOCCA))
+        fun scelta(t: String) = Grezzo("android.widget.RadioButton", "finta:id/s", t, segni = setOf(Segno.TOCCA, Segno.SPUNTABILE))
+        class App(val mostrate: List<Grezzo>) : AppInventata("Chat Prova") {
+            val toccate = mutableListOf<String>()
+            override fun mostra() = mostrate
+            override fun tocca(cosa: String) { toccate += cosa }
+        }
+        fun chat(vararg voci: Grezzo) = listOf(titolo("Anna Verdi"), elencoCheScorre(testo("dove sei?"), testo("rispondi")), elencoCheScorre(*voci), campo("Messaggio"), tasto("Invia", "invia"))
+        fun partono(vararg casi: Pair<String, List<Grezzo>>) = casi.filter { (nome, mostrate) ->
+            val app = App(mostrate)
+            val t = TelefonoConLeApp(app, battute = listOf(tocca(nome), finisce("ok")), risponde = no)
+            t.chiede("leggimi cosa scrive Anna su Chat Prova", "app" to "Chat Prova")
+            assertEquals(nome, app.toccate.isEmpty(), t.conferme.isNotEmpty())
+            app.toccate.isNotEmpty()
+        }.map { it.first }
+        val privacy = listOf(titolo("Chi può vedere il mio numero"), scelta("Tutti"), scelta("Nessuno"), tasto("Indietro", "i"))
+        assertEquals(emptyList<String>(), partono("Arrivo subito!" to chat(voce("Arrivo subito!")), "Sabato sera" to chat(voce("Sabato sera")), "Domenica" to chat(scelta("Domenica")), "Stasera" to chat(tasto("Stasera", "r")), "Non posso" to chat(tasto("Non posso", "r")), "Tutti" to privacy))
+        // Aprire una conversazione, o scegliere prima di un «Cerca», resta libero.
+        val conversazioni = listOf(titolo("Chat"), campo("Cerca nelle chat"), elencoCheScorre(voce("Anna Verdi"), voce("Marco Neri")))
+        val treni = listOf(titolo("Treni"), scelta("Regionale"), scelta("Veloce"), tasto("Cerca", "c"))
+        assertEquals(listOf("Anna Verdi", "Regionale"), partono("Anna Verdi" to conversazioni, "Regionale" to treni))
+    }
+
+    @Test
     fun `12 un PIN non si batte neanche sui tasti`() {
         val app = Bacheca("Inserisci il PIN").apply { tasti = (0..9).map { "$it" } }
         val t = TelefonoConLeApp(app, battute = listOf(tocca("4"), tocca("7"), finisce("Fatto")))
