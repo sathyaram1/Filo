@@ -90,7 +90,7 @@ async function eseguiAzioneFilo(action, {
   const perEsecuzione = {};
   const opzioni = {
     confirmed, sender, contesto, provenienza, fontiLette, assistente, parole, avanzamento, chatId, richiesta, origine,
-    dentroPerimetro, chiesta, accoglienza, segnale, nascostiDellaChat, domanda, soloConferma, capRilettura, schedeViste,
+    dentroPerimetro, chiesta, accoglienza, segnale, nascostiDellaChat, domanda, capRilettura, schedeViste,
     intervista, senzaRilettura, turnoDellUtente, type, perEsecuzione,
   };
   const primaDellUscita = await TabellaAzioni.prepara(TABELLA, 'primaDellUscita', type, action, opzioni);
