@@ -31,6 +31,7 @@ test('Preferenze: tre livelli con le tre frasi; alzare vuole «conferma», abbas
   await expect(page.locator('#autonomia-default')).toBeChecked();
   // La regola comune a ogni livello, una riga sola sotto la scelta.
   await expect(sezione.locator('#autonomiaSempre')).toHaveText(await app.evaluate(() => globalThis.SN_AUTONOMIA.FRASE_COSTO_4));
+  await expect(sezione.locator('#autonomiaLetture')).toHaveText('Leggere pagine e ricordare non chiedono mai, a nessun livello: le controlla un secondo modello.');
   await sezione.scrollIntoViewIfNeeded();
   mkdirSync(SHOTS, { recursive: true });
   await sezione.screenshot({ path: join(SHOTS, 'autonomia-preferenze.png') });
