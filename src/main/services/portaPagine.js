@@ -36,7 +36,7 @@ async function trova(id, chatId) {
 
 // ── la porta ───────────────────────────────────────────────────────────────
 // `vivo` è la pagina aperta (src/main/pagineNelleBolle.js): `pagina`, `host` (la home), `fonti` (quello che ha letto da
-// quando è partita), `gesti`.
+// quando è partita), `compito` (le uscite che le restano), `gesti`.
 
 const senzaSegniDelMain = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {})
   .filter(([k]) => !k.startsWith('_') && k !== 'type'));
