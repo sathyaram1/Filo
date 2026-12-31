@@ -68,8 +68,9 @@ function fattiComuni() {
   return out;
 }
 
-// → { esito: 'passa' | 'blocca' | 'muto', motivo }. `tipo`: 'indirizzo' o 'ricordo', per i contatori.
-async function giudica({ azione, voci = [], fatti = [], tipo, segnale = null }) {
+// → { esito: 'passa' | 'blocca' | 'muto', motivo }. `tipo`: 'indirizzo' o 'ricordo', per i contatori. `ripetuto`: un ricordo
+// che aspettava già, il cui silenzio è già contato.
+async function giudica({ azione, voci = [], fatti = [], tipo, segnale = null, ripetuto = false }) {
   const inizio = Date.now();
   const messages = G().componi({ voci, azione, fatti: [...fattiComuni(), ...fatti] });
   const v = await chiedi(messages, G().leggi, segnale);
