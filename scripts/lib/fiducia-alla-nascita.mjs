@@ -53,7 +53,7 @@ export async function leggiNascita(id, idToken, { fetchImpl, base = FIRESTORE_BA
         return null;
       }
     } catch (_) { /* la rete: si riprova fino al tetto */ }
-    if (ora() + passoMs > fine) return null;
+    if (ora() + passoMs > fine) return soloNumero;
     await dormi(passoMs);
   }
 }
