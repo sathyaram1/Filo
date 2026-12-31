@@ -76,6 +76,20 @@ test('alla pagina tornano nomi, cartelle coi nomi di Filo e chiavi: nessun perco
   assert.ok(!JSON.stringify(modello).includes(CASA), 'nemmeno il modello, che risponde nella pagina, vede percorsi');
 });
 
+test('un codice della pagina, che il modello vede nascosto, si cerca col suo valore e al modello non torna', async () => {
+  const f = finto();
+  const wc = scheda();
+  const pagina = async () => ({ testo: 'Il tuo codice di verifica è 482913.', host: 'fornitore.example' });
+  const r = await Aiuto.cerca(wc, { cosa: '[dato riservato]', origine: 'https://fornitore.example/', pagina });
+  assert.equal(r.ok, true);
+  assert.equal(f.ricerche[0].cosa, '482913');
+  assert.match(f.domande[0].text, /«482913»/, 'chi dà il sì vede cosa si cerca');
+  assert.ok(!JSON.stringify(Aiuto.perIlModello(wc)).includes('482913'));
+  const senza = await Aiuto.cerca(scheda(), { cosa: '[dato riservato]', origine: 'https://fornitore.example/', pagina: async () => null });
+  assert.equal(senza.ok, false);
+  assert.equal(f.ricerche.length, 1, 'senza il dato non si cercano le parole «dato riservato»');
+});
+
 test('da una pagina di Filo non si chiede, se la cartella non esce dal perimetro; fuori dal perimetro sì, col perché', async () => {
   const f = finto();
   assert.equal((await Aiuto.cerca(scheda(), { cosa: 'bolletta', origine: 'filo://newtab/' })).ok, true);
