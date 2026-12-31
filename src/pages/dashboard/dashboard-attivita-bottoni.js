@@ -108,6 +108,36 @@
     return btn;
   }
 
+  // Col controllo automatico muto, gli indirizzi di una risposta si chiedono tutti in un riquadro: uno per uno il sì
+  // diventa un gesto a vuoto. Il primo bottone chiede per tutti; dopo la risposta ognuno ha il suo.
+  function unisciMuti(muti) {
+    if (!muti || muti.length < 2) return;
+    const [primo, ...altri] = muti;
+    const quale = (p) => p && typeof p === 'object' && p.citazione;
+    const testa = `Filo vuole aprire ${muti.length} indirizzi scritti a memoria`;
+    const parti = [`${testa}:\n`];
+    for (const { a } of muti) {
+      if (a._exfilReason) parti.push(`Questo ${a._exfilReason}:\n`);
+      parti.push(...a._confirm.parti.filter(quale));
+    }
+    const pezzi = primo.a._confirm.parti;
+    parti.push(...pezzi.slice(pezzi.findIndex(quale) + 1));
+    const { btn } = primo;
+    const suoi = [...btn.childNodes];
+    btn.textContent = testa;
+    for (const x of altri) x.btn.hidden = true;
+    btn._insieme = {
+      domanda: { text: '', parti },
+      risposta(r) {
+        btn._insieme = null;
+        for (const x of altri) x.btn.hidden = false;
+        if (r === 'superata') return;
+        btn.replaceChildren(...suoi);
+        for (const x of altri) x.btn._runConfirm(r);
+      },
+    };
+  }
+
   function renderActionButton(a, { onAck, activity = null, chat = '', gruppo = null } = {}) {
     const type = String(a.type || '').toUpperCase();
     // In attesa di conferma come le altre, ma la si dà dalla loro UI: il
