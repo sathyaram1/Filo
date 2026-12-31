@@ -844,6 +844,9 @@
   let aperturaTimer = null;
   // Un tocco a giro in corso si riguarda a giro finito: la sezione aperta mentre si traduce non resta in inglese.
   let aperturaInSospeso = false;
+  // Fino a quando una sezione aperta può ancora comparire. Un giro che parte prima, per un'altra sezione, non se la
+  // dimentica: si riguarda quando finisce (#2294.1). Lo allunga solo l'utente, così i giri non si rincorrono.
+  let aperturaFino = 0;
   // Il giro prende tutto quel che non è tradotto: con un'altra schermata in attesa la pagherebbe insieme alla sezione.
   function altraSchermataInAttesa() { return newContentSeen && !Tocco.stessaSchermata(); }
   function forseAperta() {
