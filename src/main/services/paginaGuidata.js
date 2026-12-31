@@ -414,7 +414,7 @@ function paginaGuidata() {
       i, mittente: breve(primo.t, 120), indirizzi, oggetto, anteprima,
       data: ultimo ? breve(dataIn(ultimo.c) || ultimo.t, 80) : '', nuovo: grassetto(primo.c),
     };
-    d.firma = firmaDi(d);
+    d.firma = firmaDi(d, r);
     return { d, bersaglio: mezzo ? mezzo.c : r };
   }
   function righeVive(max = 100) {
