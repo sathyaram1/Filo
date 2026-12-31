@@ -205,7 +205,9 @@ test('accedere costa 3: la scritta, il modulo con la password, il link di Google
 test('basta un segnale per l\'acquisto: campi della carta, riquadro di pagamento, pagina di pagamento dei negozi grandi', () => {
   const carta = { metodo: 'post', azione: '', ruolo: '', campi: [campo('text', { auto: 'cc-number' }), campo('text', { nome: 'cvc' })] };
   assert.equal(A.classifica(bottone('Continua', { inviaModulo: true, modulo: carta })).costo, 3);
-  assert.equal(A.classifica(bottone('Invia', { riquadri: ['https://js.stripe.com/v3/elements-inner-card.html'] })).genere, 'acquisto');
+  const riquadri = ['https://js.stripe.com/v3/elements-inner-card.html'];
+  for (const s of ['Invia', 'Autorizza', 'Approva']) assert.equal(A.classifica(bottone(s, { riquadri })).genere, 'acquisto', s);
+  assert.equal(A.classifica(bottone('Condividi', { riquadri })).genere, 'invio');
   for (const url of ['https://www.amazon.it/gp/buy/spc/handlers/display.html', 'https://www.paypal.com/checkoutnow?token=1',
     'https://checkout.stripe.com/c/pay/cs_1', 'https://negozio.example/checkouts/abc', 'https://www.zalando.it/checkout/confirm']) {
     assert.equal(A.paginaDiPagamento(url), true, url);
