@@ -241,6 +241,7 @@
 
   async function setConsent(ctx, c, enabled) {
     const matcher = c.matcher || null;
+    await styled(matcher);
     if (c.toggleAction) {
       if (!matcher) return;
       try { if (matches(ctx, matcher) !== enabled) await run(ctx, c.toggleAction, REJECT_ALL); } catch (_) {}
