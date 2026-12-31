@@ -3,5 +3,5 @@
 <resources>
     <string name="mani_nome" translatable="false">Filo: usare le altre app</string>
     <string name="mani_riassunto" translatable="false">Vede e tocca l\'app davanti solo mentre fa una cosa che gli hai chiesto.</string>
-    <string name="mani_descrizione" translatable="false">Vede testi e pulsanti dell\'app davanti, solo mentre fa una cosa che gli hai chiesto.\n\nMai banche, password, codici, carte e impostazioni di sicurezza.\n\nTi chiede prima di cambiare, inviare o pagare. Lo fermi toccando lo schermo.</string>
+    <string name="mani_descrizione" translatable="false">Vede testi e pulsanti dell\'app davanti, solo mentre fa una cosa che gli hai chiesto. Quei testi vanno ad Anthropic, che decide il passo dopo.\n\nMai banche, password, codici, carte e impostazioni di sicurezza.\n\nTi chiede prima di cambiare, inviare o pagare. Lo fermi toccando lo schermo.</string>
 </resources>
