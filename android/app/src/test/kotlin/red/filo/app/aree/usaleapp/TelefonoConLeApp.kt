@@ -166,7 +166,7 @@ internal class TelefonoConLeApp(private vararg val app: AppInventata, battute: L
         var esito: EsitoAzione? = null
         servizi.ambito.launch { esito = azione.esegui(JSONObject(seguito.argomenti)) }
         avanti()
-        return esito!!
+        return finche { esito }
     }
 
     val fine get() = filo.cose.last { it is CosaNelFilo.Azione } as CosaNelFilo.Azione
