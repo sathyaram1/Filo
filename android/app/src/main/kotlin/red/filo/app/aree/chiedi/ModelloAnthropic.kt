@@ -106,7 +106,7 @@ internal class ModelloAnthropic(private val qui: DomandeAFilo) : Modello {
     private fun Messaggio.peso() = when (this) {
         is Messaggio.DellUtente -> tokenDi(testo)
         is Messaggio.DiFilo -> tokenDi(testo + azioni.joinToString("") { it.argomenti.toString() })
-        is Messaggio.EsitoDiAzione -> tokenDi(testo)
+        is Messaggio.EsitoDiAzione -> tokenDi(testo) + Token(foto?.token ?: 0)
     }
 }
 
