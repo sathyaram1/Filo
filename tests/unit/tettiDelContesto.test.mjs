@@ -59,7 +59,8 @@ const TETTO_PARTE_FISSA = 10580;
 // +90 per rileggere adesso batteria, rete, Bluetooth o settimana (#3271): mezza riga e un parametro, nella parte in cache.
 // +640 per la posta dalla scheda di Gmail e i fidati (#534): uno strumento nuovo con sette righe e dieci parametri, in cache.
 // +70 per ritirare una segnalazione mandata (#1742): una riga e l'id facoltativo, nella parte in cache.
-const TETTO_STRUMENTI = 13380;
+// +115 per la memoria della posta e le mail più vecchie (#535): due righe nello strumento che c'era già, in cache.
+const TETTO_STRUMENTI = 13495;
 const token = (s) => FC.stimaToken(s);
 
 // Misure del 07/10 col contatore di Anthropic su claude-haiku-5-5 (circa 2,1 caratteri per token). Una stima più bassa
