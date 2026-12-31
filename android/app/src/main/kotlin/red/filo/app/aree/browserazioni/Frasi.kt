@@ -52,8 +52,8 @@ internal class Registro {
     var aMeta = false
 
     /**
-     * La riga di fine lavoro. [conferma]: parole ritrovate nella pagina. [risposta]: del modello, e si legge solo dove non può
-     * far credere partito ciò che il sito non conferma. [perche]: se si è fermato prima.
+     * La riga di fine lavoro. [conferma]: parole ritrovate nella pagina. [risposta]: del modello. Se il sito non conferma si
+     * legge dopo, come cosa capita da Filo: non può far credere partito ciò che non lo è. [perche]: se si è fermato prima.
      */
     fun inFine(sito: String, conferma: String?, risposta: String, perche: String?): String = buildList {
         if (perche != null) add(perche)
