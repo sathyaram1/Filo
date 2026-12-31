@@ -181,6 +181,7 @@
       r.det = peggiore(r.det, TRE);
       // Il livello è già il massimo: il costo si misura con un nome qualunque al posto di ciò che non si sa.
       r.raw = r.raw.split(SEGNAPOSTO).join('x');
+      r.finto = true;
     }
     return r;
   }
