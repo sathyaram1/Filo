@@ -663,7 +663,7 @@
 
     // Codice da fuori: un file scaricato, un progetto appena clonato. La prima volta per autore costa 4.
     let lanciato = null;
-    if (!inst && ESEGUONO.has(det.motivo) && d.motivoCosto !== M.nelCestino && d.motivoCosto !== M.clona) {
+    if ((!inst || colPercorso) && ESEGUONO.has(det.motivo) && d.motivoCosto !== M.nelCestino && d.motivoCosto !== M.clona) {
       // Le opzioni di Windows con la barra (`msiexec /i x.msi`) non sono il file lanciato.
       const opzione = (t) => t.startsWith('-') || (c.win && /^\/[a-z?]+(?::.*)?$/i.test(t) && !/[\\.]/.test(t.slice(1)));
       const file = det.motivo === MOTIVI.percorso ? parole[0] : parole.slice(1).find((t, i, a) => !opzione(t) && !/^-[mc]$/.test(a[i - 1] || ''));
