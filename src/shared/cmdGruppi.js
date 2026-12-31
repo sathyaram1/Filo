@@ -770,5 +770,5 @@
     return classifyOneDet(trimmed, c);
   }
 
-  Object.assign(P, { comeCmd, classifyDetail, famigliaDi, comeLaShell, classificaTubo, nonSiSa, gruppoComeArgomento, motivoDeiSegni });
+  Object.assign(P, { comeCmd, classifyDetail, famigliaDi, comeLaShell, classificaTubo, nonSiSa, gruppoComeArgomento });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
