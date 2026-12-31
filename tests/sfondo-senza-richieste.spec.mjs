@@ -20,7 +20,16 @@ const PAGINE = {
   'sfondo messo dopo': (foto) => `<body><div style="width:50px;height:50px"></div><script>let n = 0; const i = setInterval(() => {
     document.querySelector('div').style.background = 'url(${foto('dopo')}-' + n + ')'; if (++n > 20) clearInterval(i); }, 37)</script>`,
   'riquadro scritto dalla pagina': (foto) => `<body><iframe></iframe><script>document.querySelector('iframe').contentDocument.body.innerHTML = '<div style="width:50px;height:50px;background:url(${foto('scritto')})"></div>'</script>`,
+  // Filo cerca il «Rifiuta» nei banner, anche in quelli ancora nascosti, e chiude il buco di una pubblicità bloccata.
+  'banner dei cookie': (foto) => `<body><h1>Notizie</h1><div style="display:none;position:fixed;background:url(${foto('banner-nascosto')})">Usiamo i cookie <button>Rifiuta tutto</button></div>
+    <script>${SEMPRE_NUOVO(foto('banner'))}
+    for (const ms of [150, 400, 900, 1300]) setTimeout(() => { const b = document.createElement('div'); b.style.cssText = 'position:fixed;bottom:0;width:90%;height:90px';
+      b.innerHTML = 'Usiamo i cookie per le statistiche <button>Rifiuta tutto</button>'; b.querySelector('button').onclick = () => b.remove(); document.body.append(b); }, ms)</script>`,
+  'pubblicità bloccata': (foto) => `<body><script>${SEMPRE_NUOVO(foto('pubblicita'))}
+    for (let k = 0; k < 20; k++) setTimeout(() => { const i = new Image(600, 400); i.src = '${foto('annuncio').replace('127.0.0.1', 'blocked.test')}' + k; document.body.append(i); }, 80 + k * 50)</script>`,
 };
+// Uno sfondo diverso a ogni istante: lo stile è quasi sempre da rifare, quando Filo guarda.
+const SEMPRE_NUOVO = (url) => `let n = 0; setInterval(() => { document.body.style.background = 'url(${url}-' + n++ + ')'; }, 5);`;
 
 async function apri() {
   const chieste = [];
