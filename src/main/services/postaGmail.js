@@ -248,9 +248,8 @@ async function bozza(win, { a = '', oggetto = '', testo = '', rispondi = null, t
       }
     } else {
       // Si riusa solo la finestra aperta da Filo: quella dell'utente, con quello che ci ha scritto, non si tocca.
-      const f = await chiama(wc, 'posta.bozzaAperta');
-      const riusa = !!(f && f.corpo && f.dialogo && mia && mia.tipo === 'nuova');
-      if (!riusa) {
+      if (mia && mia.tipo === 'nuova' && await chiama(wc, 'posta.bozzaAperta', ['mia'])) genere = 'mia';
+      else {
         const c = await chiama(wc, 'posta.apriScrivi');
         if (!c || !c.ok) return { ok: false, errore: 'scrivi-mancante' };
       }
