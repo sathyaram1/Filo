@@ -319,10 +319,14 @@ export function readRoleInstructions(role, { scope, caso, ripresa = false } = {}
   const base = existsSync(f) ? espandiInclusioni(readFileSync(f, 'utf8'), ROLES_DIR) : '';
   // Il manutentore non lavora un feedback: il suo ruolo è una pagina e basta a sé (#4059).
   if (!base || role === 'manutentore' || !RUOLI_LAVORABILI.includes(role)) return absolutizeRecipe(base, TOOLS_ROOT, ROOT);
-  const c = resolve(ROLES_DIR, WORKER_CONTRACT_FILE);
-  // Il contratto ha pezzi in comune con halt (la domanda di fine sessione): si espande come i ruoli.
-  const contract = existsSync(c) ? espandiInclusioni(readFileSync(c, 'utf8'), ROLES_DIR) : '';
-  const testo = contract ? `${base.replace(/\s+$/, '')}\n\n${contract}` : base;
+  // I pezzi comuni si espandono come i ruoli: il contratto ne ha in comune con halt (la domanda di fine sessione).
+  const pezzo = (nome) => {
+    const p = resolve(ROLES_DIR, nome);
+    return existsSync(p) ? espandiInclusioni(readFileSync(p, 'utf8'), ROLES_DIR) : '';
+  };
+  const conRipresa = ripresa && RUOLI_CHE_RIPRENDONO.includes(role);
+  const testo = [base, conRipresa ? pezzo(RIPRESA_FILE) : '', pezzo(WORKER_CONTRACT_FILE)]
+    .filter(Boolean).map((t, i, tutti) => (i < tutti.length - 1 ? t.replace(/\s+$/, '') : t)).join('\n\n');
   // Le ricette dicono `node scripts/…`, che dalla cartella di lavoro porta agli
   // strumenti DEL RAMO. Quando gli strumenti sono la copia fissata, il percorso
   // va riscritto in assoluto qui, nel momento della consegna: è l'unico punto
