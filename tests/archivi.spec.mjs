@@ -285,6 +285,17 @@ test('ciò che la chat apre fuori da Filo aspetta il sì dell\'utente; ciò che 
   await expect.poll(aperti).toEqual([join(dir, 'contratto.docm')]);
   await chiede({ op: 'apri', nome: 'pianta.pdf' });
   await aspettaFinestra(app, (w) => /^file:.*pianta\.pdf/.test(w.url()), 'il PDF non si è aperto');
+
+  // Un archivio interno si apre in Filo, e il suo unico file da solo: la domanda resta.
+  const interno = readFileSync(await archivio(join(dir, 'x', 'i.zip'), { 'accordo.docm': docx }));
+  await app.evaluate(({ app: a }, p) => { a.emit('second-instance', {}, ['electron', '.', p], process.cwd()); }, await archivio(join(dir, 'b.zip'), { 'allegato.zip': interno, 'leggimi.txt': 'x' }));
+  const altra = await aspettaFinestra(app, (w) => w !== page && w.url().startsWith('filo://contenuto/'), 'b.zip non si è aperto');
+  await expect(riga(altra, 'allegato.zip')).toBeVisible();
+  await altra.evaluate(() => { window.SN_AIUTO_APP.applica([{ op: 'apri', nome: 'allegato.zip' }], new URLSearchParams(location.search).get('id')); });
+  await expect.poll(() => confirmText(altra).catch(() => ''), { timeout: 15_000 }).toContain('accordo.docm');
+  expect(await aperti()).toEqual([join(dir, 'contratto.docm')]);
+  await clickConfirm(altra);
+  await expect.poll(aperti).toEqual([join(dir, 'contratto.docm'), join(dir, 'accordo.docm')]);
 });
 
 test('un file col nome sbagliato si apre lo stesso; uno sconosciuto dice cos\'è', async ({ app }) => {
