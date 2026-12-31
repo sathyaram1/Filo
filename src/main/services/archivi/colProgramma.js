@@ -10,8 +10,8 @@ const senzaProgramma = 'Il computer non ha un programma per aprire questo file.'
 const nonScrive = 'Il computer non lascia scrivere accanto a questo file, e per aprirlo serve una copia.';
 
 /**
- * → { ok, copia? } | { ok: false, motivo, frase }. `copia`: { nome, cartella } di quella uscita. `nome`: come deve
- * chiamarsi, se non come adesso. `accanto`: la cartella dove metterla, se chi chiama la sa.
+ * → { ok, copia?, detto? } | { ok: false, motivo, frase }. `copia`: { nome } di quella uscita, `detto` la frase che lo
+ * dice. `nome`: come deve chiamarsi, se non come adesso. `accanto`: la cartella dove metterla, se chi chiama la sa.
  */
 async function apri(percorso, frase = senzaProgramma, { nome = '', accanto = '' } = {}) {
   let m = null;
