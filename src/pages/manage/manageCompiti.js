@@ -9,6 +9,7 @@
   const ELENCO = MSG.COMPITI_ELENCO || 'compiti_elenco';
   const CREA = MSG.COMPITO_CREA || 'compito_crea';
   const ANNULLA = MSG.COMPITO_ANNULLA || 'compito_annulla';
+  const SBLOCCA = MSG.COMPITO_SBLOCCA || 'compito_sblocca';
   const K = window.SN_COMPITI;
   const RM = window.SN_ROUTINE_MODELLI;
   const RV = window.SN_RIGHE_VIVE;
