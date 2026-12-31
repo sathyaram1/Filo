@@ -145,6 +145,11 @@ test('con «conferma» Filo si riapre come appena installato: niente memoria, ch
     await semina(app, shell);
     // Un'identità dei crediti finta: resta, perché la scelta non è spuntata.
     writeFileSync(join(userData, 'identity.bin'), 'identità finta');
+    const zipAperto = await archivio(join(dirname(zip), 'pratica.zip'), { 'nota.txt': SEGRETO, 'altro.txt': 'x' });
+    await app.evaluate(({ app: a }, p) => { a.emit('second-instance', {}, ['electron', '.', p], process.cwd()); }, zipAperto);
+    const contenuto = await aspettaFinestra(app, (w) => w.url().startsWith('filo://contenuto/'), 'lo zip non si è aperto');
+    await contenuto.locator('.ct-riga[data-nome="nota.txt"]').click();
+    await expect.poll(() => contengono(APPOGGIO, 'ZQX').length, { timeout: 15_000 }).toBeGreaterThan(0);
     expect(contengono(userData, 'ZQX').length).toBeGreaterThan(0);
 
     const page = await apriConferma(app, shell);
