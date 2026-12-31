@@ -470,8 +470,9 @@
     righe: '_righe', targetIds: '_targetIds', restano: '_restano', proposte: '_proposte',
     nome: '_nomeSistema', mostrato: '_nomeMostrato', indirizzo: '_indirizzoSistema', finestra: '_finestra', file: '_file',
     altraApp: '_altraApp', appunti: '_appunti',
-    // Dove gira il comando, quale cambio si rimette, e se bastava un OK (2) o serviva la parola (3) (#3783).
-    cartella: '_cwd', idCambio: '_idCambio', livello: '_livelloChiesto',
+    // Dove gira il comando, quale cambio si rimette, cosa si preme nella pagina, e se bastava un OK (2) o serviva la
+    // parola (3) (#3783).
+    cartella: '_cwd', idCambio: '_idCambio', clic: '_visto', livello: '_livelloChiesto',
   };
   const CAMPI_MOSTRATI = Object.values(MOSTRATI);
   function mostratiDi(action) {
