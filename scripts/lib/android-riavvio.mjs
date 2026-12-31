@@ -4,7 +4,7 @@
 
 import { eRimastaSpenta, riaccendiLaRete, spegniLaRete } from './android-rete.mjs';
 
-const PACCHETTO ='red.filo.app';
+const PACCHETTO = 'red.filo.app';
 const PROVE = `${PACCHETTO}.test`;
 const PIN = '1234';
 
