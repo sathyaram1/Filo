@@ -741,8 +741,9 @@ inputEl.addEventListener('input', (e) => {
   if (e.inputType === 'insertFromPaste') {
     const incollato = typeof e.data === 'string' ? e.data : testoIncollato;
     testoIncollato = null;
+    if (incollato) pezziDaFuori.push(incollato);
     Term.virgoletteSuInserito(incollato, inputEl.selectionEnd);
-  }
+  } else if (e.inputType === 'insertFromDrop' && typeof e.data === 'string') pezziDaFuori.push(e.data);
 });
 
 // Il tasto microfono: si parla, e la richiesta parte come col tasto d'invio (o resta da correggere).
