@@ -105,6 +105,7 @@
     return out;
   }
 
+  // Le azioni che aprono un indirizzo: qui si decide se lasciarlo aprire, riempiRiservati.js ci rimette il codice.
   const APRONO = new Set(['NAVIGA', 'LEGGI_PAGINA', 'SALVA_PER_DOPO']);
   const contienePer = ({ esce, formeDi }) => (x, dove) => esce(x.valore, x.regola, formeDi(dove), true);
 
