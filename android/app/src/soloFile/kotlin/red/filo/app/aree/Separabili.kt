@@ -11,7 +11,7 @@ import red.filo.app.aree.mani.Mani
 import red.filo.app.comune.Area
 
 /** Le aree che l'edizione per il Play Store non ha: lì al posto di questa cartella entra `src/soloPlay`. */
-val SEPARABILI: List<Area> = listOf(File, Aggiornamenti, Mani)
+val SEPARABILI: List<Area> = listOf(File, Aggiornamenti, Mani, UsaLeApp)
 
 /** Come si esce da una versione rotta, sotto l'elenco di app della casa di riserva. */
 fun usciteDiRiserva(attivita: ComponentActivity, scriviDati: (Context, OutputStream) -> Unit, elenco: () -> View?): View = UsciteDiRiserva(attivita, scriviDati, elenco = elenco)
