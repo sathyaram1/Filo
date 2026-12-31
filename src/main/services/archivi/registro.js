@@ -45,7 +45,7 @@ function salva() {
 }
 
 /** Il file entra (o torna in cima) e riceve il suo id. `da`: { id, nome } dell'archivio che lo contiene. */
-async function registra(percorso, { provenienza = null, da = null, ambito = '', firmatari = null } = {}) {
+async function registra(percorso, { provenienza = null, da = null, ambito = '' } = {}) {
   await carica();
   const p = path.resolve(percorso);
   const uguale = (v) => (v.ambito || '') === ambito && (da ? v.da && v.da.id === da.id && v.da.nome === da.nome : !v.da && chiave(v.percorso) === chiave(p));
