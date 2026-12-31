@@ -115,26 +115,6 @@ function righeRebaseMancante(mancante, scartato, baseVecchia, server) {
  */
 export function perimetroNote(scope, perimetro, { scartato = '', mancante = [], baseVecchia = false, invariato = false, server = null } = {}) {
   const p = perimetro && typeof perimetro === 'object' ? perimetro : {};
-  if (scope === 'chiusura') {
-    const rilievi = Array.isArray(p.rilievi) ? p.rilievi.filter((r) => r && unaRiga(r.text)) : [];
-    const sha = soloSha(p.shaPrima);
-    return [
-      '## Perimetro di questo giro',
-      '',
-      'Rilievi corretti nel giro prima:',
-      rilievi.length
-        ? formatFindings(rilievi)
-        : '  (non comunicati: ricavali dall\'ultima critica dei giri passati, e dillo nella tua)',
-      '',
-      sha
-        ? `Commit di partenza della correzione: \`${sha}\` — il diff da leggere è \`git diff ${sha}..HEAD\`.`
-        : 'Commit di partenza della correzione: non comunicato.',
-      // Un ramo riallineato fuori da qui (in cloud, o a mano) porta main nel diff: va detto.
-      ...(sha ? ['Se in quel diff trovi modifiche che non c\'entrano coi rilievi, dopo la correzione il ramo è stato',
-        'riallineato a `main`: ti interessano solo dove toccano la correzione.'] : []),
-      ...lineaServer(soloRamo(p.ramoServer), soloSha(p.shaPrimaServer)),
-    ].join('\n');
-  }
   if (scope === 'riallineamento') {
     const sha = soloSha(p.shaVerificato);
     const report = String(p.reportRebase ?? '').trim();
