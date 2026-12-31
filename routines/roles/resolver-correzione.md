@@ -8,6 +8,8 @@ I rilievi stanno in `payload.ripresa.rilievi`. Il `motivo` dice da dove vengono:
 
 - `verifica_interrotta`: chi verificava si è fermato mentre correggeva. Prima guarda cosa ha già corretto
   (`git log origin/main..HEAD`);
+- `processo`: i giri di verifica erano finiti, e il manutentore ha riaperto il lavoro. La sua nota sta in `domanda`: un
+  rilievo che la nota chiude non si corregge;
 - `secaudit`: l'ha bocciato il controllo di sicurezza. Correggi ciò che dicono `risposta` e `bocciatura.perche`; se sono
   vuoti rileggi il diff con gli occhi del controllo di sicurezza;
 - `segreto_nel_diff`: togli la riga che i `rilievi` indicano e non copiarne mai il valore. Se può essere una chiave vera,
