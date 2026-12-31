@@ -317,7 +317,7 @@ function paginaGuidata() {
     return [...document.querySelectorAll('[role=main]')].find(inVista) || document.querySelector('[role=main]') || document.body;
   }
   function campoRicerca() {
-    const cand = tutti('input,textarea,[role=searchbox],[role=combobox]').filter((el) => campo(el) && inVista(el));
+    const cand = tutti('input,textarea,[role=searchbox],[role=combobox]').filter((el) => campo(el) && inVista(el) && !nellaPosta(el));
     const per = (el) => /\b(cerca|search|ricerca)\b/.test(norm(nomeDi(el)));
     return cand.find((el) => el.closest('[role=search]') && per(el))
       || cand.find((el) => String(el.type || '').toLowerCase() === 'search')
