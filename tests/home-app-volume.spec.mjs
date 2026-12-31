@@ -61,7 +61,7 @@ async function computerFinto(app, { audio = AUDIO, stato = PARTENZA } = {}) {
         if (!s) return { ok: false, errore: 'programma-muto' };
         const prima = s.volume;
         if (p.livello != null) s.volume = p.livello;
-        if (p.muto != null) s.muto = p.muto;
+        if (p.muto != null) s.muto = p.muto; else if (p.livello > 0) s.muto = false;
         return { ok: true, volume: s.volume, muto: s.muto, prima };
       },
       async audioUscita(p) {
