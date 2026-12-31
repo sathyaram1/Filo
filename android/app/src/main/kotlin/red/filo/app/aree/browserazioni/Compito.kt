@@ -127,6 +127,9 @@ internal class Compito(
         return null
     }
 
+    /** Ciò che la chat ha capito vale come detto dall'utente solo se non aveva davanti testi di altri. */
+    private fun senti(capito: String, puliti: Boolean) { if (puliti) confini.haCapito(capito) else confini.haLetto(Confini.PRIMA, capito) }
+
     private val basta = VoceDiMenu("Basta così") { alBasta() }
 
     /** Da chiamare prima di ogni passo: finché è fermo aspetta qui. */
