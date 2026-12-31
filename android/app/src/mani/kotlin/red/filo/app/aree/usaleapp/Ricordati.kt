@@ -16,9 +16,10 @@ import red.filo.app.comune.contratti.TabellaDiRicerca
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.normalizza
 
-/** Un compito riuscito. [strada]: i passi, senza i dati letti. [riga]: quella che dice com'è finito. */
+/** Un compito riuscito. [strada]: i passi, senza i dati letti. [riga]: quella che dice com'è finito. [cambi]: vedi `CompitoApp.Richiesto`. */
 internal data class Ricordato(
     val evento: Long, val riga: Long, val parole: String, val compito: String, val app: String, val nome: String, val strada: List<String>, val puliti: Boolean, val quando: Long,
+    val cambi: CompitoApp.Cambi = CompitoApp.Cambi(),
     /** L'utente non vuole che glielo si proponga: a parole si rifà lo stesso. */
     val taciuto: Boolean = false,
 )
