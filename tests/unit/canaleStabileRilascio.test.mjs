@@ -21,9 +21,9 @@ function job(nome) {
   return senzaCommenti(fine >= 0 ? YML.slice(inizio, inizio + 1 + fine) : YML.slice(inizio));
 }
 
-const CRON_STABILE = [...COMANDI.matchAll(/- cron: '([^']+)'/g)].map((m) => m[1]).find((c) => c !== '0 */6 * * *');
+const CRON_STABILE = [...COMANDI.matchAll(/- cron: '([^']+)'/g)].map((m) => m[1]).find((c) => !c.endsWith('* * *'));
 
-test('c’è un secondo cron, e una delle sue ore è la mezzanotte del lunedì a Roma con e senza ora legale', () => {
+test('c’è un cron della minor, e una delle sue ore è la mezzanotte del lunedì a Roma con e senza ora legale', () => {
   assert.ok(CRON_STABILE, 'manca il cron del canale stabile');
   const m = CRON_STABILE.match(/^0 (\d+(?:,\d+)*) \* \* 0$/);
   assert.ok(m, `il cron della minor è di domenica, a ore piene UTC: ${CRON_STABILE}`);
