@@ -418,7 +418,8 @@ document.getElementById('tema').onclick = async () => e('tema', await filo.azion
     await expect.poll(() => visibile(app, id), { timeout: 5000 }).toBe(true);
     // Col livello di serie un cambio d'aspetto parte anche dopo una lettura.
     await clic(app, id, '#tema');
-    await expect.poll(async () => (await sfondo()) || JSON.stringify((await esiti(app, id)).tema || null), { timeout: 8000 }).toBe('#305070');
+    await expect.poll(async () => (await sfondo()) || ((await page.locator(CONFIRM_HOST).count()) ? (await confirmState(page)).text
+      : JSON.stringify((await esiti(app, id)).tema || null)), { timeout: 8000 }).toBe('#305070');
 
     // Abbassata l'autonomia, la stessa pagina riaperta dalla chat chiede.
     await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'conservativo' }, themeTokens: {} }));
