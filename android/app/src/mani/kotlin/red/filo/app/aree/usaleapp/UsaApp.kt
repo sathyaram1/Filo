@@ -10,6 +10,7 @@ import red.filo.app.comune.contratti.PULITA
 import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.Seguito
 import red.filo.app.comune.lavoro.domandaDi
+import red.filo.app.comune.nominaApp
 import red.filo.app.comune.normalizza
 
 /**
