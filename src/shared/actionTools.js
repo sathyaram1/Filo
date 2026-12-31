@@ -514,6 +514,17 @@
     },
 
     // ── posta ── (#534: la scheda di Gmail dell'utente; con la lettura delle schede spenta la ferma azioni/posta.js)
+    // #535: la memoria di ciò che il giro in sottofondo ha già letto; risponde anche senza la scheda.
+    POSTA_MEMORIA: {
+      via: ['posta', 'memoria'], risultato: true,
+      description: 'le mail già lette in sottofondo, con fatti, date e importi: per una domanda sulla posta comincia da qui, e apri la scheda solo se non basta. query: parole da cercare.',
+      properties: { query: S() }, required: [],
+    },
+    POSTA_VECCHIE: {
+      via: ['posta', 'vecchie'], risultato: true,
+      description: 'mette in memoria anche mail più vecchie, un lotto per volta, in sottofondo.',
+      properties: {}, required: [],
+    },
     POSTA_ELENCO: {
       via: ['posta', 'elenco'], risultato: true,
       description: 'i messaggi in arrivo, numerati.',
