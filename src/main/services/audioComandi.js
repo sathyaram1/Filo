@@ -184,7 +184,8 @@ async function dispositivo(q, a, ingresso) {
   if (!ingresso) a.annunciaCambio({});
   return {
     ok: true, cosa: 'volume', [nome]: c.d.nome, [id]: c.d.id,
-    ...(prima && prima.id === c.d.id ? { gia: true } : prima ? { annulla: { [nome]: prima.nome, [id]: prima.id } } : {}),
+    ...(prima ? { [`${nome}Prima`]: prima.nome } : {}),
+    ...(prima && prima.id !== c.d.id ? { annulla: { [nome]: prima.nome, [id]: prima.id } } : {}),
   };
 }
 
