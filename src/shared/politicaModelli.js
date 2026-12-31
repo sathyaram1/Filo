@@ -373,7 +373,7 @@
     commenti_riassunto: 'commenti-riassunto',
     decks_chat_ai: 'decks-chat', decks_opinion_ai: 'decks-opinion', decks_autotag_ai: 'decks-autotag',
     decks_search_filter_ai: 'decks-search-filter', safebrowse_judge: 'safebrowse-judge',
-    geoblock_classify: 'geoblock-classify', categoria_siti: 'categoria-siti', categoria_pagina: 'categoria-pagina',
+    guardiano: 'guardiano', geoblock_classify: 'geoblock-classify', categoria_siti: 'categoria-siti', categoria_pagina: 'categoria-pagina',
     embed_cookie_check: 'embed-cookie-check', feedback_title: 'feedback-title', feedback_l0: 'feedback-l0',
     feedback_l0_immagini: 'feedback-l0-immagini', manageSearch: 'manage-search',
     manageSearchClassifier: 'manage-search-classify', provider_test: 'provider-test',
