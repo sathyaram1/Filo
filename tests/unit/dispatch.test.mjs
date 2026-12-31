@@ -752,7 +752,6 @@ test('emit: il valore di scope sceglie il testo del ruolo e accoda il perimetro'
   const dir = resolve(TMP, 'routines', 'roles');
   mkdirSync(dir, { recursive: true });
   writeFileSync(resolve(dir, 'verifier.md'), '# verifica piena\n');
-  writeFileSync(resolve(dir, 'verifier-chiusura.md'), '# verifica di chiusura\n');
   writeFileSync(resolve(dir, 'verifier-riallineamento.md'), '# verifica dopo il riallineamento\n');
   const consegna = (payload) => {
     const bucket = { role: 'verifier', id: 'x', num: '#9', branch: 'worker/x' };
