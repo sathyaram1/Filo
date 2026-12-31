@@ -14,14 +14,9 @@
   // (`ricordaId`), quindi chi ha appena agito non aspetta comunque.
   const INTERVALLO_MS = 4 * 60 * 60 * 1000;
 
-  // Quanto a lungo un'installazione che esisteva PRIMA del registro continua a
-  // cercarsi le proprie schede leggendole tutte. Il registro conosce solo i
-  // feedback mandati da quando esiste: quelli di prima, se erano ancora aperti,
-  // non li può conoscere. La scansione completa resta accesa per questo tempo
-  // (una volta al giorno, non a ogni apertura di pagina) e poi si spegne da
-  // sola: una segnalazione aperta oggi o si chiude entro un mese o non si
-  // chiude più. Le installazioni NUOVE non la fanno mai.
-  const EREDITA_MS = 30 * 24 * 60 * 60 * 1000;
+  // Il registro non conosce i feedback mandati prima che esistesse: chi ne aveva li cerca fra le schede una volta al
+  // giorno, senza scadenza, perché una segnalazione si può chiudere anche dopo mesi (#583.1). Dopo il primo giro
+  // guarda solo le schede cambiate. Le installazioni nuove non lo fanno mai.
   const EREDITA_GIRO_MS = 24 * 60 * 60 * 1000;
 
   // Quanti id si tengono. Un id sta in venti byte e chi manda mille
