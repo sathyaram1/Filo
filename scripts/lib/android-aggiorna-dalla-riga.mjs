@@ -18,7 +18,7 @@ export function leggiSchermo(xml) {
 }
 
 /** Sul telefono c'è la versione nuova. `installata()` dà { versione, utente, nata }; `nome` è quello che si legge, 0.0.N. */
-export async function aggiornaDallaRiga({ adb, base, nuova, pacchetto, versione, nome, installata, log = console.log, attendi = pausa }) {
+export async function aggiornaDallaRiga({ adb, base, nuova, pacchetto, versione, nome, installata, log = console.log, attendi = pausa, diag }) {
   const shell = (comando) => adb(['shell', comando]).uscita.trim();
   const deve = (args, cosa) => { const r = adb(args); if (!r.ok) throw new Error(`${cosa}: ${r.uscita.trim()}`); };
   const saAggiornarsi = () => shell(`dumpsys package ${pacchetto}`).includes(RICEVITORE);
