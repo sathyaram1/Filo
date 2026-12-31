@@ -60,7 +60,7 @@ internal fun senzaDati(e: ElementoLetto) = if (e.ruolo == RuoloLetto.PULSANTE ||
 private fun PassoInApp.detto() = "${cosa.replaceFirstChar(Char::lowercase)} in $app"
 
 /** Ciò che è successo in un compito, coi passi veri. */
-internal class ComeAndata(passi: List<PassoInApp>) {
+internal class ComeAndata(private val passi: List<PassoInApp>) {
     val pesanti = passi.filter { it.pesante && it.esito == EsitoDelGesto.FATTO }
     private val incerti = passi.filter { it.pesante && it.esito == EsitoDelGesto.NON_RIUSCITO }
     private val rifiutati = passi.filter { it.esito == EsitoDelGesto.RIFIUTATO }
