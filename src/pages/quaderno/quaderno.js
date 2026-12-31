@@ -250,8 +250,8 @@
         : 'Togli dalla memoria\nResta fra le nascoste, così Filo non la reimpara. Per toglierla del tutto: «Cancella per sempre».';
       tasti.append(via);
     } else if (it.tipo === 'proposta') {
-      tasti.append(tasto('check', 'Tienila in memoria', () => decidi(it, true)));
-      tasti.append(tasto('close', 'Non tenerla', () => decidi(it, false), 'qd-via'));
+      tasti.append(tasto('check', nomeSalva(it), () => decidi(it, true)));
+      tasti.append(tasto('close', 'Lascia stare', () => decidi(it, false), 'qd-via'));
     } else if (it.tipo === 'sito') {
       tasti.append(tasto('close', 'Non tenerlo più aperto', () => togli(it), 'qd-via'));
     } else {
