@@ -92,6 +92,15 @@ internal class Lettura(val app: String, private val radice: Grezzo, private val 
 
     /** Con tutte e dieci le cifre un «5» è un tasto che scrive 5; da solo può essere il conto su un'icona. */
     val tastierino = premibili.mapNotNull { it.nome?.singleOrNull()?.takeIf(Char::isDigit) }.toSet().size == 10
+
+    /** Sette numeri di fila oltre il dieci sono giorni: un «14» lì è un nome. Da uno a dieci può essere un voto. */
+    val calendario = premibili.mapNotNull { it.nome?.takeIf { n -> n.length <= 2 && n.all(Char::isDigit) }?.toInt() }.toSet().let { n -> (5..25).any { da -> n.containsAll((da..da + 6).toList()) } }
+
+    /** Si scrive a qualcuno: ciò che si tocca può mandare, anche se sta in un elenco. */
+    val siScrive = letti.any { eMessaggio(it) && !regole.eRicerca(it.nome) && !regole.eRicerca(idDi(it.grezzo)) }
+
+    /** C'è un tasto che dopo applica ciò che si sceglie: finché non si preme, una scelta non cambia niente. */
+    val siApplicaDopo = premibili.any { it.ruolo == Ruolo.PULSANTE && !it.inBarra && it.nome.orEmpty().any(Char::isLetter) && !regole.rinuncia(it.nome) && !regole.eUnPosto(it.nome) }
     private val frasi = letti.filter { (it.ruolo == Ruolo.TESTO || it.ruolo == Ruolo.TITOLO) && it.nome != null }
 
     /** Pochi tasti e nessun messaggio da scrivere: ciò che c'è scritto parla di loro. In una chat l'ha scritto un altro. */
