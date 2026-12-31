@@ -83,12 +83,14 @@ const PORTE = {
   'node --test a mano, con l\'ingresso dei feedback finto': conAiuto('ingressoFinto.mjs'),
 };
 
-for (const [porta, corri] of Object.entries(PORTE)) {
-  test(`da ${porta}: fuori si rifiuta con l'indirizzo, questa macchina e i finti restano`, (t) => {
-    const { esiti, uscita } = corri(t);
-    assert.deepEqual(CASI.map((c) => [c, esiti.get(c)]), CASI.map((c) => [c, 'verde']), uscita);
-  });
-}
+test('da ogni porta fuori si rifiuta con l\'indirizzo, questa macchina e i finti restano', async (t) => {
+  for (const [porta, corri] of Object.entries(PORTE)) {
+    await t.test(porta, (s) => {
+      const { esiti, uscita } = corri(s);
+      assert.deepEqual(CASI.map((c) => [c, esiti.get(c)]), CASI.map((c) => [c, 'verde']), uscita);
+    });
+  }
+});
 
 test('sul codice vecchio la chiamata bloccata è un rosso atteso, non un errore della prova', (t) => {
   const dir = albero(t, "import { test } from 'node:test';\ntest('invia', async () => { await fetch('https://servizio-vero.invalid/'); });\n");
