@@ -141,6 +141,9 @@ class Regole(json: JSONObject, private val copertura: Copertura) {
         /** Quante parole possono stare fra «procedi» e «ordine». */
         private const val VICINE = 5
 
+        /** Le parole che può avere un comando. */
+        private const val COMANDO = 4
+
         fun da(contesto: Context, copertura: Copertura = Copertura.da(contesto)) =
             Regole(JSONObject(contesto.assets.open("mani/regole.json").bufferedReader().use { it.readText() }), copertura)
 
