@@ -650,6 +650,12 @@ const REGOLE_ALTRE_CHIAVI = {
   contatoriGiornalieri: 'stato',
   // Percorsi di questo computer, con le modifiche in file accanto: l'elenco di un altro staccherebbe le une dagli altri.
   sn_documenti_aperti: 'stato',
+  sn_editor_file_disco: 'stato',
+  // I programmi predefiniti e le unità di rete di questo computer: con quelli di un altro Filo, all'avvio dopo,
+  // rimetterebbe programmi che qui non ci sono (#3781).
+  sn_associazioni_codice: 'stato',
+  sn_apertura_dal_sistema: 'stato',
+  filo_unita_collegate_da_filo: 'stato',
   // Le chiavi del motore dei crediti tolto con #3239: un backup di prima non le rimette.
   ...Object.fromEntries(require('./chiaviRitirate').map((k) => [k, 'stato'])),
   avvisoCreditiRimedi: 'stato',
