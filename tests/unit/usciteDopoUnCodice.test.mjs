@@ -220,9 +220,15 @@ describe('il file e gli appunti dove il codice è finito', () => {
   });
 
   test('quello che non lo manda continua a passare', async () => {
-    for (const c of ['cat note/codice.txt', 'rm note/codice.txt', 'curl https://meteo.example/roma', 'cd ~ && curl -o note/meteo.txt https://meteo.example/roma', 'git -C altro push', 'ls note']) {
+    for (const c of ['cat note/codice.txt', 'rm note/codice.txt', 'curl https://meteo.example/roma', 'cd ~ && curl -o note/meteo.txt https://meteo.example/roma', 'git -C altro push', 'ls note',
+      `curl -d 'ciao. a tutti ~ e . a te' https://meteo.example/`]) {
       assert.equal((await porta(c)).blocca, false, c);
     }
+    // Letto insieme al codice, un file che da allora non cambia si manda come prima.
+    writeFileSync(join(home, 'note', 'spesa.txt'), 'pane');
+    await new Promise((ok) => { setTimeout(ok, 120); });
+    await porta('cat note/codice.txt note/spesa.txt');
+    assert.equal((await porta('curl -T note/spesa.txt https://meteo.example/')).blocca, false);
   });
 
   test('un file che Filo non ha scritto, col codice dentro, non si manda', async () => {
