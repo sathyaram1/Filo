@@ -255,8 +255,8 @@ async function bozza(win, { a = '', oggetto = '', testo = '', rispondi = null, t
       }
     }
     const pronta = await attendi(async () => {
-      const f = await chiama(wc, 'posta.bozzaAperta');
-      return f && f.corpo && (risposta ? true : f.a);
+      const f = await chiama(wc, 'posta.bozzaAperta', [genere]);
+      return f && (risposta || f.a);
     }, { tetto: 8000 });
     if (!pronta) return { ok: false, errore: 'bozza-non-aperta' };
     const r = await chiama(wc, 'posta.compila', [{
