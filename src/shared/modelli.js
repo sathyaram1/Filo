@@ -65,6 +65,7 @@
     [ACTIONS.WIFI_RETE]: 'Icona e nome delle reti Wi-Fi',
     [ACTIONS.RIFLESSIONE]: 'Riflessione sulla giornata',
     [ACTIONS.COMPITO_RICORRENTE]: 'Compiti ricorrenti',
+    [ACTIONS.POSTA_GIRO]: 'Posta letta in sottofondo',
     [ACTIONS.BATTERIA_CONSIGLIO]: 'Suggerimento della batteria',
     [ACTIONS.EMBED_COOKIE_CHECK]: 'Contenuti incorporati — cookie mancanti',
     [ACTIONS.IMAGE_GEN]: 'Immagini create in chat',
