@@ -866,8 +866,7 @@ function homeNominata(url, parole) {
   return detto.includes(nome.replace(/[^a-z0-9]/g, ''));
 }
 
-// { compare, sito, insiste }. `sito` = costruito dall'elenco o dal modulo di un sito: { tipo, parole }.
-// `insiste` = il modello l'aveva già chiesto e ricevuto il rifiuto, o la home del sito non aveva un modulo di ricerca.
+// { compare, sito }. `sito` = costruito dall'elenco o dal modulo di un sito: { tipo, parole }.
 // `scaricata`: la lettura scarica l'indirizzo senza frammento e senza credenziali, quindi si confronta quello.
 function verificaIndirizzo(ctx, url, { schede = [], cronologia = null, parole = '', scaricata = false } = {}) {
   const k = scaricata ? chiaveScaricata(url) : chiaveForma(url);
