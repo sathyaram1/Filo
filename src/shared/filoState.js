@@ -192,6 +192,7 @@
       conSistema ? cronometra('sistemaMs', readSistema({ subito })) : Promise.resolve(undefined),
       readAutonomia(),
       readSempreAperte(Mem),
+      readPosta(),
     ]);
     const tabs = schedaChat == null ? tabsLette : tabsLette.map((t) => (t.id === schedaChat ? { ...t, chat: true } : t));
 
