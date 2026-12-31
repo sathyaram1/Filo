@@ -118,6 +118,8 @@
     if (ascolta && ascolta.id === id) return;
     di.altroAscolto();
     ferma();
+    // Letti adesso, i tasti degli strumenti dell'Editor si rifiutano appena premuti.
+    di.prepara();
     const riga = rigaDi(id);
     if (!riga) return;
     const tasti = riga.querySelector('.sc-tasti');
