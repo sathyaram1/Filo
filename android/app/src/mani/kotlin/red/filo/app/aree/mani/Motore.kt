@@ -676,7 +676,7 @@ class Motore internal constructor(
                     partito
                 }
             }
-            if (risposta.esito != Esito.FERMATO && risposta.esito != Esito.INTERROTTO) segna(portiere.nome(pacchetto), if (risposta.esito == Esito.FATTO) "Aperta" else "Non aperta", risposta)
+            if (risposta.esito != Esito.FERMATO && risposta.esito != Esito.INTERROTTO) segna(portiere.nome(pacchetto), "Aperta", TipoDiPasso.APRE, risposta, cosa = if (risposta.esito == Esito.FATTO) "Aperta" else "Non aperta")
             return risposta
         }
 
