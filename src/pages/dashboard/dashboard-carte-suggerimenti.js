@@ -37,7 +37,7 @@
   function doveApre(s) {
     const a = s.action || {};
     const tipo = String(a.type || '').toUpperCase();
-    const url = tipo === 'NAVIGA' ? global.SN_URL_NAV.indirizzoChiesto(a.url) :tipo === 'APRI_FILE' ? a.url || a.path : '';
+    const url = tipo === 'NAVIGA' ? global.SN_URL_NAV.indirizzoChiesto(a.url) : tipo === 'APRI_FILE' ? a.url || a.path : '';
     try {
       const u = new URL(String(url || ''));
       return /^https?:$/.test(u.protocol) ? { sito: u.hostname.replace(/^www\./, ''), indirizzo: u.href } : null;
