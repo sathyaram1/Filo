@@ -198,7 +198,7 @@ internal class TelefonoVero(private val servizio: AccessibilityService, private 
         private const val LATO = 1_200
 
         /** Le zone sono in pixel dello schermo, e la finestra comincia a [x], [y]. Prima si copre, poi si ritaglia. */
-        internal fun coperta(foto: Bitmap, dove: Zona?, coperte: List<Zona>, x: Int, y: Int): Foto? {
+        internal fun coperta(foto: Bitmap, dove: Zona?, coperte: List<Zona>, x: Int, y: Int): Bitmap? {
             val tela = Canvas(foto)
             val nero = Paint().apply { color = Color.BLACK }
             for (z in coperte) tela.drawRect((z.sinistra - x).toFloat(), (z.cima - y).toFloat(), (z.destra - x).toFloat(), (z.fondo - y).toFloat(), nero)
