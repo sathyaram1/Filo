@@ -136,7 +136,13 @@
     curl: new Set(['dump-header', 'cookie-jar', 'etag-save', 'trace', 'trace-ascii', 'stderr', 'libcurl', 'hsts', 'alt-svc']),
     wget: new Set(['output-file', 'save-cookies', 'rejected-log', 'warc-file', 'hsts-file']),
   };
-  const LETTI_E_RISCRITTI = new Set(['cookie', 'load-cookies', 'etag-compare']);
+  // Un file accessorio può essere lo schermo: `-` (e `%`, lo standard error, per le tracce di curl). Delle memorie e degli
+  // archivi di wget no: `-` lì è un file con quel nome.
+  const SCHERMO = /^(?:-|\/dev\/(?:stdout|stderr|null|fd\/[12]))$/;
+  const SOLO_FILE = new Set(['hsts', 'alt-svc', 'save-cookies', 'rejected-log', 'warc-file', 'hsts-file']);
+  const aSchermo = (prog, { nome, valore }) => ACCESSORI[prog].has(nome)
+    && ((SCHERMO.test(valore) && (valore !== '-' || !SOLO_FILE.has(nome))) || (valore === '%' && /^trace/.test(nome)));
+  const LETTI_E_RISCRITTI =new Set(['cookie', 'load-cookies', 'etag-compare']);
   // Le opzioni che fanno atterrare qualcosa sul disco, o lo possono fare da un file di configurazione.
   const SALVANO = new Set([...ACCESSORI.curl, 'output', 'remote-name', 'remote-name-all', 'remote-header-name', 'metalink', 'config']);
   // `%output{file}` nel formato di stampa scrive un file, e può arrivarci da una variabile di curl: si cerca in ogni parola.
