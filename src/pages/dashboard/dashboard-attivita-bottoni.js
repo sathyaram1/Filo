@@ -379,7 +379,7 @@
       }
       btn._runConfirm = runConfirm;
       btn.addEventListener('click', () => runConfirm());
-      if (aspetta && a._confirm.muto) gruppo.muti.push({ a, btn });
+      if (aspetta && a._confirm.muto && (type === 'LEGGI_PAGINA' || type === 'NAVIGA')) gruppo.muti.push({ a, btn });
       return btn;
     }
     if (type === 'ESEGUI_COMANDO') {
