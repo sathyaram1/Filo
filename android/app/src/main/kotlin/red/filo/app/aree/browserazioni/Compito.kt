@@ -509,6 +509,17 @@ internal class Compito(
         return no("La pagina continua a cambiare.", leggi())
     }
 
+    /** Una scelta che ha avuto il sì: il sito può mandarla appena cambia. → se c'è riuscito. */
+    private suspend fun scegli(s: Scelta): Boolean {
+        staPer = nomeDi(s.tasto)
+        segna(this)
+        val esito = nella.scrivi(pagina!!, s.tasto, s.valore)
+        staPer = null
+        if (esito is Esito.Fatto) registro.partiti += Partito(sito, nomeDi(s.tasto), emptyList(), "")
+        segna(this)
+        return esito is Esito.Fatto
+    }
+
     private val siPortano = mutableSetOf<String>()
 
     private suspend fun compila(campi: String, poi: Int?): Risultato {
