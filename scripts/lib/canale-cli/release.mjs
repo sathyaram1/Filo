@@ -93,13 +93,15 @@ export async function comandoRelease({ args, data, io }) {
     const c = commitRestante(ROOT);
     if (!c.ok) {
       console.error(`Modifiche fuori dai commit che non riesco a committare: ${c.reason}`);
-      console.error('Non ho rilasciato niente: porta la directory a un commit e rilancia lo stesso comando.');
-      process.exit(1);
-    }
-    for (const riga of righeCommitRestante(c)) console.error(riga);
+      if (!oltreTetto) {
+        console.error('Non ho rilasciato niente: porta la directory a un commit e rilancia lo stesso comando.');
+        process.exit(1);
+      }
+    } else for (const riga of righeCommitRestante(c)) console.error(riga);
     const p = pushRamoCorrente(ROOT);
-    if (!p.ok) {
-      console.error(`Il ramo${p.branch ? ` '${p.branch}'` : ''} NON è arrivato su origin: ${p.reason}`);
+    if (!p.ok) console.error(`Il ramo${p.branch ? ` '${p.branch}'` : ''} NON è arrivato su origin: ${p.reason}`);
+    if ((!c.ok || !p.ok) && oltreTetto) console.error(NON_SALVATO);
+    if (!p.ok && !oltreTetto) {
       // In una routine un push a mano resta fermo sul controllo dei permessi, che in cloud nessuno approva (#1797).
       const inRoutine = isRoutineInstance(ROOT) || !!marcatore;
       console.error(inRoutine
