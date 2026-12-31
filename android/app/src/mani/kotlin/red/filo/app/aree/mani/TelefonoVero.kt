@@ -26,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import red.filo.app.comune.contratti.Foto
 
 private const val SISTEMA = "com.android.systemui"
 
