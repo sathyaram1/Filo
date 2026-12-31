@@ -104,6 +104,15 @@
     };
   }
 
+  // Il testo letto non va sul disco (Filo promette che resta com'è andata, non il contenuto): al suo posto il segno che
+  // c'era, e la porta chiede l'OK dove le servirebbe il testo.
+  function senzaTesti(contesto) {
+    const lista = Array.isArray(contesto) ? contesto : [];
+    const C = global.SN_CONTESTO_AZIONI;
+    const c = C ? C.contestoDaAzioni(lista) : { nonFidato: lista.some((a) => a && a._output) };
+    return c.nonFidato || c.letto ? [SEGNO_TAGLIO] : [];
+  }
+
   // Le pagine di una risposta come stanno nell'archivio, insieme al messaggio: codice e stato del turno.
   function perIlDisco(pagine) {
     const out = [];
