@@ -487,12 +487,14 @@ internal class Compito(
                 if (!uguale) { cambiata = true; return@repeat }
             }
             passo("Premo ${nomeDi(tasto)}")
-            if (tasto.chiede) { staPer = nomeDi(tasto); segna(this) }
+            // Il sì dato insieme a una scelta vale anche per un tasto che da solo partirebbe libero.
+            val colSi = tasto.chiede || daScegliere.isNotEmpty()
+            if (colSi) { staPer = nomeDi(tasto); segna(this) }
             val esito = nella.premi(p, daPremere)
             staPer = null
             when (esito) {
                 is Esito.Fatto -> {
-                    if (daPremere.chiede) registro.partiti += Partito(sito, nomeDi(daPremere), daPremere.valori, daPremere.importo)
+                    if (colSi) registro.partiti += Partito(sito, nomeDi(daPremere), daPremere.valori, daPremere.importo)
                     else if (tasto.genere == "carrello") registro.nelCarrello += nomeDi(tasto)
                     registro.aMeta = false
                     segna(this)
