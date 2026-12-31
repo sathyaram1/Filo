@@ -264,7 +264,7 @@ async function bozza(win, { a = '', oggetto = '', testo = '', rispondi = null, t
     }]);
     if (!r || !r.ok) return { ok: false, errore: (r && r.motivo) || 'bozza-non-scritta' };
     await assesta(wc);
-    const v = (await chiama(wc, 'posta.letturaBozza')) || {};
+    const v = (await chiama(wc, 'posta.letturaBozza', [genere])) || {};
     const scritto = norm(v.testo).replace(/\s+/g, '').includes(norm(corpo).replace(/\s+/g, '').slice(0, 300));
     if (scritto) BOZZE.set(wc, { tipo: risposta ? 'risposta' : 'nuova', testo: corpo });
     return {
