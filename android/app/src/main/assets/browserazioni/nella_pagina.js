@@ -164,6 +164,18 @@ function genereDi(el, tr, nome, valori, visto, nomeDetto) {
 }
 const LIBERI = ['naviga', 'carrello'];
 
+// Un conto alla rovescia («hai 09:58 per finire») cambia mentre l'utente legge: vale lo stesso se è sceso quanto il tempo passato.
+const cheOraEra = new Map();
+const OROLOGIO = /\b(?:\d{1,2}:)?\d{1,2}:\d{2}\b/g;
+function stessa(chiesta, ora) {
+  if (chiesta === ora || !cheOraEra.has(chiesta)) return chiesta === ora;
+  const passati = (Date.now() - cheOraEra.get(chiesta)) / 1000;
+  const secondi = (t) => t.split(':').reduce((s, x) => s * 60 + Number(x), 0);
+  const adesso = ora.match(OROLOGIO) || [];
+  return chiesta.replace(OROLOGIO, '') === ora.replace(OROLOGIO, '')
+    && (chiesta.match(OROLOGIO) || []).every((t, i) => t === adesso[i] || Math.abs(secondi(t) - secondi(adesso[i]) - passati) <= 2);
+}
+
 // Cosa fa premere `rif`, o scriverci `testo`: tutto ciò che va scritto nella conferma, e la sua impronta.
 function guarda(rif, testo) {
   const r = motore({ op: 'tratti', rif });
