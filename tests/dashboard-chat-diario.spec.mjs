@@ -111,7 +111,7 @@ async function ripresaChiusa(app, page, nome, chiamate) {
   await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
 }
 
-test('A — appunto e lezione hanno la loro riga nel diario, e il riassunto le conta', async ({ app, shell }) => {
+test('A — appunto e ricordo hanno ciascuno la sua riga, e il riassunto conta l\'appunto', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
