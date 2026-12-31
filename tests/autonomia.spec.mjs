@@ -545,15 +545,11 @@ test('Conservativo, dopo una pagina web letta in chat: «dimentica» senza il gu
     await expect(page.locator('.dash-bubble').filter({ hasText: 'Letta.' })).toBeVisible({ timeout: 15000 });
 
     await chiedi(page, 'dimentica che vivo a Bologna');
-    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15000 });
-    const testo = await confirmText(page);
-    expect(testo).toContain('Vive a Bologna.');
-    // Una riga sola, al singolare fino in fondo (#592.23).
-    mkdirSync(SHOTS, { recursive: true });
-    await page.screenshot({ path: join(SHOTS, 'autonomia-dimentica-una-riga.png') });
-    expect(testo).toContain('Non entrerà più nelle conversazioni. La ritrovi nascosta nel quaderno delle memorie, se vuoi rimetterla.');
-    expect(testo).toContain('Te lo chiedo perché in questo compito ho letto una pagina web.');
-    await clickConfirm(page, 'cancel');
+    // Il guardiano qui non c'è: la riga resta in memoria finché non decide l'utente, e nessun riquadro si apre da solo.
+    const attesa = page.locator('#bubbles .dash-ricordi');
+    await expect(attesa).toContainText('Vive a Bologna.', { timeout: 20000 });
+    await expect(attesa.getByRole('button', { name: 'Dimentica' })).toBeVisible();
+    await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
     expect(await lezioni(app)).toContain('Vive a Bologna.');
     expect(await nascoste(app)).toBe(0);
 
