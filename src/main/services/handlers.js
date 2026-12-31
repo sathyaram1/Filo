@@ -36,7 +36,7 @@ const {
 const {
   pendingConfirmKey, recordPendingConfirm, consumePendingConfirm, daPaginaDiFilo,
   segretiCustoditi, ricordaLettoDallAiuto, ricordaLettoInChat, controllaUscita,
-  rifiutoNonCompare, SCHEMI_USCITA, sitoDaConfermare, contattabilePrimaDelClic,
+  SCHEMI_USCITA, sitoDaConfermare, contattabilePrimaDelClic,
   ricordaVerdettiArchiviati, apriDaFilo,
 } = require('./porteUscita');
 const {
