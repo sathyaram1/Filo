@@ -651,7 +651,7 @@ test('una lettura che non ha portato dentro niente da fuori non rende sospetto i
   const CERCA_PAGINE = { type: 'CERCA_CHAT', _executed: true, params: { query: 'lunedì' }, _output: { ok: true, pagine: [{ titolo: 'Un sito' }] } };
   const ora = Date.now();
   const prova = async (azione) => {
-    const esito = azzera({ memorie: ['Scrive una tesi sulle api.'] });
+    azzera();
     await scrivi('ab12', 'user', 'riprendi il discorso di lunedì', new Date(ora - 5 * ORA_MS).toISOString());
     const c = await scrivi('ab12', 'filo', 'Ripreso.', new Date(ora - 5 * ORA_MS + 1000).toISOString());
     Contesto.ricordaEsiti('ab12', c.messages.at(-1).ts, { azioni: [azione] });
