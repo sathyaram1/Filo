@@ -93,7 +93,7 @@ export function nienteDaScegliere(blocco, uscita = '') {
  * anche le altre novità. Dal server arrivano solo impronte e numeri di segnalazione (#3487): le parole sono del registro. PURA.
  */
 export function righeDelMese({ versione, giorni = [], note = [] }) {
-  const da = minorPrima(versione);
+  const da = minorPrima(versione, note);
   const delMese = note.filter((n) => PN.cmpVersion(n.version, da) > 0 && PN.cmpVersion(n.version, versione) < 0);
   const scelte = new Set();
   for (const g of giorni) {
