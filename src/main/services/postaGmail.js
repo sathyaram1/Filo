@@ -260,7 +260,7 @@ async function bozza(win, { a = '', oggetto = '', testo = '', rispondi = null, t
     }, { tetto: 8000 });
     if (!pronta) return { ok: false, errore: 'bozza-non-aperta' };
     const r = await chiama(wc, 'posta.compila', [{
-      a: risposta ? '' : String(a), oggetto: risposta ? '' : String(oggetto || ''), testo: corpo, prima: mia ? mia.testo : '',
+      genere, a: risposta ? '' : String(a), oggetto: risposta ? '' : String(oggetto || ''), testo: corpo, prima: mia ? mia.testo : '',
     }]);
     if (!r || !r.ok) return { ok: false, errore: (r && r.motivo) || 'bozza-non-scritta' };
     await assesta(wc);
