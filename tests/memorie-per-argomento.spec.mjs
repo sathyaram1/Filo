@@ -75,9 +75,7 @@ test('memoria per argomento scritta in chat: gruppo nel quaderno, testo modifica
     { text: 'Che bei nomi!' },
   ]);
   const inizio = Date.now();
-  const risposta = await turno(app, 'chat-gatti', 'ho due gatti, Miso e Pepe, e Miso mangia solo crocchette al salmone');
-  expect((await memoria(app)).Animali, 'prima del sì nel riquadro la memoria non c’è').toBeUndefined();
-  expect(await confermaLeMemorie(app, risposta, 'chat-gatti')).toBe(2);
+  await turno(app, 'chat-gatti', 'ho due gatti, Miso e Pepe, e Miso mangia solo crocchette al salmone');
   await expect.poll(async () => (await memoria(app)).Animali, { timeout: 10_000 })
     .toBe('Ha due gatti, Miso e Pepe.\nMiso mangia solo crocchette al salmone.');
   expect((await memoria(app)).PREFERENZE, 'un argomento detto con altre maiuscole è la stessa memoria').toBe('Risposte brevi');
