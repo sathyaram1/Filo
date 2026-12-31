@@ -942,8 +942,13 @@
       return ` (${chi}; testo intero: «${corpo}»)`;
     };
     return (Array.isArray(voci) ? voci : []).map((voce) => {
-      // La lezione imparata il modello la legge dalla memoria: dalla storia tornerebbe anche dopo la × (#592.5).
-      if (!voce || !voce.type || voce.type === 'LEZIONE_IMPARATA') return '';
+      if (!voce || !voce.type) return '';
+      // Il ricordo il modello lo legge dalla memoria: dalla storia tornerebbe anche dopo «Annulla» (#592.5). Di uno fermato
+      // sa solo che è fermo (#4500).
+      if (voce.type === 'LEZIONE_IMPARATA') {
+        const o = voce.ridisegno && voce.ridisegno.output;
+        return o && o.stato === 'bloccato' ? `- ${global.SN_RIGHE_ATTIVITA.fraseRicordoFermo(o.mossa)}` : '';
+      }
       const v = comeInDiretta(voce);
       const cosa = campo(v.riga) || v.type;
       if (v.type === 'FERMATA') return `- NON fatta, fermata da Filo (un segreto non esce): ${cosa}`;
