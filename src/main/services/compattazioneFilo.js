@@ -341,19 +341,27 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
   CF().riparti(incognito);
   for (const fn of ascoltatori) { try { fn({ incognito, fino: s.a, motivo, inAttesa: inAttesa.length }); } catch (_) {} }
   diarioCambiato();
-  // Una proposta che aspetta e nessuno la vede aspetterebbe per sempre: lo si dice una volta, col salto al quaderno.
-  if (inAttesa.length) {
-    try {
-      require('./avvisoFinestra').avvisoQuandoPronta(
-        inAttesa.length === 1 ? 'Ho una cosa da ricordare che aspetta il tuo sì: è nel quaderno delle memorie.' : `Ho ${inAttesa.length} cose da ricordare che aspettano il tuo sì: sono nel quaderno delle memorie.`,
-        { chiave: 'memorie-in-attesa', tipo: 'memorie_in_attesa', azioni: [{ label: 'Apri il quaderno', openUrl: 'filo://quaderno/quaderno.html' }] },
-      );
-    } catch (_) {}
-  }
+  // Il giudizio non trattiene la compattazione: chi ha bisogno dell'esito aspetta `esame`.
+  const esame = (async () => {
+    if (!inAttesa.length) return;
+    if (typeof _dip.esamina === 'function') await _dip.esamina(inAttesa);
+    const ferme = (await module.exports.inAttesa()).filter((p) => inAttesa.some((x) => x.id === p.id)).length;
+    if (ferme) avvisaInAttesa(ferme);
+  })().catch((e) => console.warn('[Filo] memorie del riassunto:', e?.message || e));
   return {
-    fatto: true, motivo, ricevuto: messages.map((x) => x.content).join('\n\n'), ore: letto.ore, memorie: letto.memorie.map((m) => m.testo), inAttesa, scritte,
+    fatto: true, motivo, ricevuto: messages.map((x) => x.content).join('\n\n'), ore: letto.ore, memorie: letto.memorie.map((m) => m.testo), inAttesa, esame,
     fino: s.a, sospetto,
   };
+}
+
+// Una memoria che aspetta e nessuno la vede aspetterebbe per sempre: lo si dice una volta, col salto al quaderno.
+function avvisaInAttesa(n) {
+  try {
+    require('./avvisoFinestra').avvisoQuandoPronta(
+      n === 1 ? 'Ho una cosa da ricordare che aspetta il tuo sì: è nel quaderno delle memorie.' : `Ho ${n} cose da ricordare che aspettano il tuo sì: sono nel quaderno delle memorie.`,
+      { chiave: 'memorie-in-attesa', tipo: 'memorie_in_attesa', azioni: [{ label: 'Apri il quaderno', openUrl: 'filo://quaderno/quaderno.html' }] },
+    );
+  } catch (_) {}
 }
 
 // Chi tiene copie di quello che il tratto ha letto (le fonti delle chat) le pota quando il tratto si chiude.
