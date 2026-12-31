@@ -322,6 +322,7 @@ const SCRIPT = {
   if ($p -notmatch '^-?[0-9]{1,3}$') { $p = '' }
   $prima = [FiloSistema.Volume]::Livello()
   Dice 'prima' $prima
+  Dice 'muto-prima' ([int][FiloSistema.Volume]::EMuto())
   $t = $null
   if ($l -ne '') { $t = [int]$l } elseif ($p -ne '') { $t = $prima + [int]$p }
   if ($null -ne $t) {
