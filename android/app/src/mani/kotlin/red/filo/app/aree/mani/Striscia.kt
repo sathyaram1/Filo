@@ -107,6 +107,10 @@ internal fun Striscia(stato: Stato, comandi: Comandi, conVoce: Boolean = false, 
                 Frase("Ho già fatto ${stato.passi} passi. Continuo?", Modifier.padding(end = 12.dp))
                 Tasti({ Tasto("No", conVoce) { comandi.rispondi(stato, false) } }, { Tasto("Continua", conVoce, attivo = pronto) { comandi.rispondi(stato, true) } })
             }
+            is Stato.AltraApp -> {
+                Frase("Per farlo dovrei usare anche ${stato.app}. Posso?", Modifier.padding(end = 12.dp))
+                Tasti({ Tasto("No", conVoce) { comandi.rispondi(stato, false) } }, { Tasto("Va bene", conVoce, attivo = pronto) { comandi.rispondi(stato, true) } })
+            }
             is Stato.AppNuova -> {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (icona != null) Image(icona, null, Modifier.size(32.dp))
