@@ -39,7 +39,7 @@ internal fun strumentiDelleApp(immagini: Boolean) = listOfNotNull(
     Strumento(ASPETTA, "Aspetta, al massimo venti secondi, che compaia una scritta.", listOf(Parametro("testo", "La scritta"))),
     Strumento(INDIETRO, "Torna alla schermata di prima."),
     Strumento(APRI_APP, "Apre un'app: quella del lavoro, o un'altra se serve davvero. Per un'altra Filo chiede all'utente.", listOf(Parametro("nome", "Il nome dell'app"))),
-    if (!immagini) null else Strumento(VEDI, "Guarda un'immagine della schermata, o di un elemento. Costa di più: solo se dai testi non si capisce.", listOf(RIF.copy(obbligatorio = false))),
+    if (!immagini) null else Strumento(VEDI, "Guarda l'immagine di un elemento, o la figura più grande che si vede. La schermata intera no. Costa di più: solo se dai testi non si capisce.", listOf(RIF.copy(descrizione = "Il numero dell'elemento; senza, la figura più grande", obbligatorio = false))),
     Strumento(
         CHIEDI, "Fa una domanda all'utente e aspetta. Solo se manca qualcosa che non puoi scegliere tu; se mancano più cose, chiedile insieme.",
         listOf(Parametro("domanda", "Una frase sola"), Parametro("scelte", "Le risposte più probabili, brevi, separate da |", obbligatorio = false)),
