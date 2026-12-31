@@ -12,6 +12,8 @@
   });
   // Un accesso sospetto ignorato dieci volte resta da dire all'undicesima.
   const MAI_ZITTE = Object.freeze(['sicurezza']);
+  const CON_DATA = Object.freeze(['scadenza', 'appuntamento', 'pagamento', 'consegna']);
+  const GIORNI_LI = 7;
   const SOGLIA_IGNORATE = 5;
   const QUOTA_SEGUITE = 0.2;
   const COSA_MAX = 160;
