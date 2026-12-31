@@ -45,13 +45,8 @@ function ascolta(win, ipcRenderer, { diFilo = false } = {}) {
     gesto = true;
     const el = e.type === 'pointerdown' ? (e.composedPath ? e.composedPath()[0] : e.target) : aFuoco();
     const campo = el && el.closest ? (el.closest('input, textarea') || el) : null;
-    if (campo) usati.add(campo.isContentEditable ? radice(campo) : campo);
+    if (campo) usati.add(globalThis.SN_CAMPO_TESTO.radiceModificabile(campo) || campo);
     dillo();
-  }
-  function radice(el) {
-    let r = el;
-    while (r.parentElement && r.parentElement.isContentEditable) r = r.parentElement;
-    return r;
   }
   for (const t of ['pointerdown', 'input']) win.addEventListener(t, usato, { capture: true, passive: true });
   win.addEventListener('keydown', (e) => { if (e.isTrusted && !gesto) { gesto = true; dillo(); } }, { capture: true, passive: true });
