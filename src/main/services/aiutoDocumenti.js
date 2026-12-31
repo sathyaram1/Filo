@@ -104,12 +104,15 @@ function indicePerLaPagina(ind) {
 
 /**
  * La ricerca chiesta dall'Aiuto della scheda `wc`. `origine`: l'indirizzo della scheda. `avanzamento(fatti, totali)`.
+ * `pagina`: come leggere il testo che l'Aiuto ha davanti, dove sta un codice che il modello vede nascosto (D-24).
  * → { ok, cercato, candidati, indice, fermata, cartellaMancante } | { ok:false, annullata } | { ok:false, errore }
  */
-async function cerca(wc, { cosa, cartella = '', origine = '', avanzamento = null } = {}) {
+async function cerca(wc, { cosa, cartella = '', origine = '', avanzamento = null, pagina = null } = {}) {
   if (!wc || (typeof wc.isDestroyed === 'function' && wc.isDestroyed())) return { ok: false, errore: 'scheda' };
   const q = unaRiga(cosa, COSA_MAX);
   if (!q) return { ok: false, errore: 'vuota' };
+  const piena = await require('./riempiRiservati').ricercaDallAiuto(q, pagina);
+  if (!piena) return { ok: false, errore: 'dato' };
   const c = String(cartella == null ? '' : cartella).trim().slice(0, CARTELLA_MAX);
   let ch = null;
   if (c) { try { ch = await deps.cartellaChiesta(c); } catch (_) { ch = null; } }
