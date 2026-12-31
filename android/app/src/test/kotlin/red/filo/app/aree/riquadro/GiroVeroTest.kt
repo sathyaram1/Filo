@@ -111,7 +111,7 @@ class GiroVeroTest {
         schermo.waitForIdle()
         scrivi("    ${(System.nanoTime() - da) / 1_000_000} ms")
     }
-    private fun red.filo.app.comune.contratti.Domande.inCorsoAdesso() = kotlinx.coroutines.runBlocking { kotlinx.coroutines.withTimeoutOrNull(200) { kotlinx.coroutines.flow.first(inCorso) } }?.isNotEmpty() == true
+    private fun red.filo.app.comune.contratti.Domande.inCorsoAdesso() = runBlocking { withTimeoutOrNull(200) { inCorso.first() } }?.isNotEmpty() == true
 
     private fun cambia(frase: String) {
         barra.performTextInput(frase)
