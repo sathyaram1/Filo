@@ -231,8 +231,8 @@ internal class CompitoApp(
             }
             INDIETRO -> { passo("Torno indietro"); dopo(m.indietro(), "Ecco.") }
             APRI_APP -> {
-                val detto = chiesta.testo("nome")
-                val pacchetto = vie.trova(detto) ?: return no("Sul telefono non c'è un'app che si chiama così, o ce n'è più d'una.")
+                val trovata = vie.trova(chiesta.testo("nome"))
+                val pacchetto = trovata.app?.pacchetto ?: return no(dato(trovata.no))
                 guide.perNo(pacchetto)?.let { return no("$it.") }
                 passo("Apro ${guide.nome(pacchetto)}")
                 strada += "apri ${guide.nome(pacchetto)}"
