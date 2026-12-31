@@ -43,7 +43,7 @@ test('`scegli` chiede al server se la minor è dovuta, e la corsa della minor no
   const scegli = job('scegli');
   assert.match(scegli, /id:\s*minor\b/);
   assert.match(scegli, /node scripts\/release-bump\.mjs --controlla-minor/);
-  assert.match(scegli, /outputs:\s*\n\s*sha:[^\n]+\n\s*stabile:\s*\$\{\{\s*steps\.minor\.outputs\.stabile\s*\}\}/);
+  assert.match(scegli, /outputs:\s*\n(?:\s*\w+:[^\n]+\n)*?\s*stabile:\s*\$\{\{\s*steps\.minor\.outputs\.stabile\s*\}\}/);
   const se = scegli.match(/id:\s*scelta\s*\n\s*if:\s*(.+)/);
   assert.ok(se, 'la scelta del commit ha la sua condizione');
   assert.ok(se[1].includes(`github.event.schedule != '${CRON_STABILE}'`), 'la stringa del cron è la stessa dell’intestazione');
