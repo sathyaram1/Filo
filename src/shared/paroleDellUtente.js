@@ -5,9 +5,10 @@
   'use strict';
 
   // Ha il ruolo dell'utente ma non è sua: un suggerimento scritto da un modello, un messaggio interno (può ripetere parole
-  // del modello, come «Riprova» sotto un disegno), la riga di un'altra app, l'Aiuto sopra un sito, una scheda osservata.
+  // del modello, come «Riprova» sotto un disegno), la riga di un'altra app, l'Aiuto sopra un sito, una scheda osservata,
+  // il messaggio di una pagina nella chat (#2385).
   function scritta(m) {
-    return !!m && m.role === 'user' && !m.daModello && !m.interno && !m.riga && m.daPagina !== true
+    return !!m && m.role === 'user' && !m.daModello && !m.interno && !m.riga && m.daPagina !== true && m.dallaPagina !== true
       && !(typeof m.osservata === 'string' && m.osservata);
   }
   const testo = (m) => String(m.text == null ? '' : m.text);
