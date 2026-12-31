@@ -125,12 +125,13 @@
     L4: 'Aspetta la tua decisione sul controllo di sicurezza (L4)',
     L5: 'Aspetta il tuo via libera alla fusione (L5)',
     decisione: 'Aspetta una tua decisione',
+    locale: 'Aspetta che tu lo dichiari fidato: nessuna routine lo prende così com’è',
   };
   const DATA = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
   /** L'età di un lavoro fermo sull'owner (Aspettano): «da 3 giorni», col motivo e la data nell'hover. */
   function etaHtml(fb, opts) {
-    const ms = MR.fermoDalMs(fb);
+    const ms = MR.fermoDalMs(fb, opts);
     const giorni = ms === null ? null : Math.max(0, Math.floor((Date.now() - ms) / GIORNO_MS));
     const testo = giorni === null ? 'da -' : (giorni === 0 ? 'da oggi' : (giorni === 1 ? 'da ieri' : `da ${giorni} giorni`));
     const perche = PERCHE_FERMO[MR.fermoSullOwner(fb, opts)] || '';

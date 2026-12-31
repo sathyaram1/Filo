@@ -175,7 +175,8 @@ test('#2036: un lavoro server che nessuna routine prende sta fermo sulla scheda,
     'srv-8': { motivi: ['contenuto scritto da un biglietto sporco'], ruolo: 'new-work', atMs: Date.parse('2026-11-01T12:00:00Z') },
   });
   await page.evaluate((l) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(l); }, [fermo, sanato, sporco]);
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  // Fermi sull'owner finché non li dichiara fidati: stanno in Aspettano (#3203).
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   const riga = page.locator('.mg-item[data-id="srv-6"] .mg-attesa-server');
   await expect(riga).toHaveText('Fermo: resta locale');
   await expect(riga).toHaveAttribute('title', /biglietto nascerebbe non fidato \(ramo non pulito, <b>ramo del server non pulito<\/b>\)/);
@@ -193,16 +194,21 @@ test('#2036: un lavoro server che nessuna routine prende sta fermo sulla scheda,
   await expect(rigaSporca).toHaveAttribute('title', /non torna pulito da solo: se l’hai letto, «Dichiara fidato com’è»/);
   await expect(rigaSporca).not.toHaveAttribute('title', /riparte da solo|sanatoria/i);
   await expect(page.locator('.mg-item[data-id="srv-6"] b')).toHaveCount(0);
-  await expect(page.locator('.mg-item[data-id="srv-7"]')).toBeVisible();
-  await expect(page.locator('.mg-item[data-id="srv-7"] .mg-attesa-server')).toHaveCount(0);
+  await expect(page.locator('.mg-item[data-id="srv-7"]')).toHaveCount(0);
   await page.locator('.mg-item[data-id="srv-6"]').screenshot({ path: 'tests/.shots/manage-resta-locale-2036.png' });
   // L'indice cambia senza che cambi una scheda (il giro del server l'ha sanato): al giro dopo della pagina il fermo sparisce.
   await page.evaluate(() => {
     window.__locali = Object.fromEntries(Object.entries(window.__locali).filter(([k]) => k !== 'srv-6'));
     return window.__mgTest.caricaLocali();
   });
-  await expect(page.locator('.mg-item[data-id="srv-6"] .mg-attesa-server')).toHaveCount(0);
+  await expect(page.locator('.mg-item[data-id="srv-6"]')).toHaveCount(0);
   await expect(rigaSporca).toHaveText('Fermo: resta locale');
+  // Sanati, tornano all'iter nella Fila.
+  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  for (const id of ['srv-6', 'srv-7']) {
+    await expect(page.locator(`.mg-item[data-id="${id}"]`)).toBeVisible();
+    await expect(page.locator(`.mg-item[data-id="${id}"] .mg-attesa-server`)).toHaveCount(0);
+  }
 });
 
 test('#2826: senza l’indice dei locali (server di prima) vale il segno sulla scheda; una lettura fallita non toglie il fermo', async ({ openTab }) => {
@@ -217,12 +223,12 @@ test('#2826: senza l’indice dei locali (server di prima) vale il segno sulla s
     restaLocale: { motivi: ['ramo non pulito'], ruolo: 'secaudit', atMs: Date.parse('2026-11-01T12:00:00Z') } });
   const nuovo = fb({ _id: 'srv-11', seq: 1908, status: 'revision_security', branch: 'worker/srv-11-20261101T090000Z' });
   await page.evaluate((l) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(l); }, [vecchio, nuovo]);
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await expect(page.locator('.mg-item[data-id="srv-10"] .mg-attesa-server')).toHaveText('Fermo: resta locale');
   // Il server nuovo scrive l'indice: vale lui, e il segno rimasto sulla scheda non conta più.
   await page.evaluate(() => { window.__locali = { 'srv-11': { motivi: ['ramo non pulito'], ruolo: 'secaudit', atMs: 1 } }; return window.__mgTest.caricaLocali(); });
   await expect(page.locator('.mg-item[data-id="srv-11"] .mg-attesa-server')).toHaveText('Fermo: resta locale');
-  await expect(page.locator('.mg-item[data-id="srv-10"] .mg-attesa-server')).toHaveCount(0);
+  await expect(page.locator('.mg-item[data-id="srv-10"]')).toHaveCount(0);
   // Una lettura che fallisce non fa sparire un fermo per un guasto di rete.
   await page.evaluate(() => {
     const orig = window.filo.message.bind(window.filo);
@@ -242,11 +248,13 @@ test('#2036.1: coi lavori server spenti il segno di fermo rimasto non copre la s
   const fermo = fb({ _id: 'srv-9', seq: 1906, status: 'revision_security', branch: 'worker/srv-9-20261101T090000Z' });
   await stubLocali(page, { 'srv-9': { motivi: ['ramo non pulito'], ruolo: 'secaudit', atMs: Date.parse('2026-11-01T12:00:00Z') } });
   await page.evaluate((l) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(l); }, [fermo]);
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   const scheda = page.locator('.mg-item[data-id="srv-9"]');
   await expect(scheda.locator('.mg-attesa-server')).toHaveText('Fermo: resta locale');
-  // L'owner spegne i lavori server: il lavoro torna in mano locale e la scheda lo dice subito.
+  // L'owner spegne i lavori server: il lavoro torna in mano locale, non lo aspetta più, e la scheda lo dice subito.
   await page.evaluate(() => { window.__auto.lavoriServer = false; return window.__mgTest.loadAutoMode(); });
+  await expect(scheda).toHaveCount(0);
+  await page.evaluate(() => window.__mgTest.setTab('queue'));
   await expect(scheda.locator('.mg-attesa-server')).toHaveCount(0);
   await expect(scheda).toContainText('In verifica in una sessione locale');
 });
@@ -311,7 +319,7 @@ async function apriFermo(page, opzioni) {
   const fermo = fb({ _id: 'srv-8', seq: 1160, status: 'todo', branch: 'worker/srv-8-20261029T090000Z' });
   await stubLocali(page, { 'srv-8': { motivi: ['ramo non pulito', 'contenuto scritto da un biglietto sporco'], ruolo: 'new-work', atMs: Date.parse('2026-11-07T10:00:00Z') } });
   await page.evaluate((l) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(l); }, [fermo]);
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await expect(page.locator('.mg-item[data-id="srv-8"] .mg-attesa-server')).toHaveText('Fermo: resta locale');
   await page.evaluate(() => window.__mgTest.openDetail('srv-8'));
 }
@@ -411,7 +419,31 @@ test('#2267.2: un pacchetto fermo per le sue unite dice quale e perché, e ognun
   await expect(page.locator('#mgWorkState')).toBeHidden();
 });
 
-test('#2258: senza essere l’owner il tasto non c’è',async ({ openTab }) => {
+test('#3203: in Aspettano un clic sulla riga apre cosa diventa fidato, e confermato il lavoro esce dai fermi', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  await apriFermo(page);
+  const riga = page.locator('.mg-item[data-id="srv-8"]');
+  // Da quando il server l'ha visto così, e cosa aspetta: sotto il puntatore, come gli altri fermi.
+  const eta = riga.locator('.mg-posto--eta');
+  await expect(eta).toHaveText(/^da \d+ giorni$/);
+  await expect(eta).toHaveAttribute('title', /Aspetta che tu lo dichiari fidato[\s\S]*Fermo dal 7 novembre/);
+  const t0 = Date.now();
+  await riga.locator('.mg-item-title').click();
+  const cosa = page.locator('#mgWorkState .mg-dichiara-cosa li');
+  await expect(cosa).toHaveCount(3);
+  console.log(`[#3203] dal clic sulla riga al riepilogo: ${Date.now() - t0} ms`);
+  expect(await page.evaluate(() => window.__dichiara)).toEqual([{ feedbackId: 'srv-8', prova: true }]);
+  await page.screenshot({ path: 'tests/.shots/manage-aspettano-locale-3203.png' });
+  // Aperta per leggere: Spazio per scorrere o Invio non dichiarano niente, solo un gesto sulla conferma.
+  for (const tasto of ['Space', 'Enter']) await page.keyboard.press(tasto);
+  await expect(cosa).toHaveCount(3);
+  expect((await page.evaluate(() => window.__dichiara)).filter((d) => !d.prova)).toEqual([]);
+  await page.locator('#mgDichiaraSi').click();
+  await expect(page.locator('#mgManageMsg')).toHaveText(/sono fidati: riparte al prossimo giro/);
+  await expect(riga).toHaveCount(0);
+});
+
+test('#2258: senza essere l’owner il tasto non c’è', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apriFermo(page);
   await page.evaluate(() => { window.__mgTest.setAdmin(false); window.__mgTest.openDetail('srv-8'); });

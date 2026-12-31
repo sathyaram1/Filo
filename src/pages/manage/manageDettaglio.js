@@ -90,7 +90,7 @@
       // Solo per i feedback nell'iter; stessi contenuti della card pinnata in lista.
       if (mgWorkState) {
         const progress = leggibile ? MR.workProgress(fb) : null;
-        const mostra = !!progress || (leggibile && !!fermoRestaLocale(fb, progress));
+        const mostra = !!progress || (leggibile && !!fermoRestaLocale(fb));
         mgWorkState.innerHTML = mostra ? workStateHtml(progress, fb) : '';
         // Anche fuori dall'iter: un'unita archiviata può tenere fermo il suo pacchetto.
         aggiungiDichiara(fb);
