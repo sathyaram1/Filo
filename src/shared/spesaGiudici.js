@@ -13,6 +13,9 @@
   // tests/unit/spesaGiudici.test.mjs).
   const MOTIVI = Object.freeze({ tetto: 'budget_giudici', lunghezza: 'lunghezza_giudici' });
 
+  // La prima stima del giorno di un giudizio: poi vale il più caro visto oggi per un non fidato.
+  const STIMA_INIZIALE_USD = 0.10;
+
   // Oltre 130.000 caratteri il numero non dice niente: il server non accetta più di 10.000 di testo e 120.000 di
   // documenti. Sotto i 1.000 nessun feedback con un allegato arriverebbe più ai giudici.
   const REGOLE = Object.freeze({
@@ -84,28 +87,24 @@
 
   /**
    * La spesa di oggi dal documento del contatore. `null` = non letto (si mostra un trattino, non uno zero); un
-   * documento assente o di un altro giorno = niente speso oggi. `stimaUsd`, il costo di un giudizio che il server
-   * prenota, è null se manca o non vale.
-   * @returns {{spesoUsd:number, prenotatoUsd:number, stimaUsd:number|null}|null}
+   * documento assente o di un altro giorno = niente speso oggi. `stimaUsd` è il costo di un giudizio che il server
+   * prenota, mai sotto quello iniziale.
+   * @returns {{spesoUsd:number, prenotatoUsd:number, stimaUsd:number}|null}
    */
   function spesaDiOggi(doc, oraMs) {
     if (doc === null || doc === undefined) return null;
     const d = typeof doc === 'object' ? doc : {};
-    if (d.giorno !== giorno(oraMs)) return { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: null };
+    if (d.giorno !== giorno(oraMs)) return { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: STIMA_INIZIALE_USD };
     const pos = (v) => { const n = numero(v); return n !== null && n > 0 ? n : 0; };
-    const stima = numero(d.stimaUsd);
-    return { spesoUsd: pos(d.spesoUsd), prenotatoUsd: pos(d.prenotatoUsd), stimaUsd: stima !== null && stima > 0 ? stima : null };
+    return { spesoUsd: pos(d.spesoUsd), prenotatoUsd: pos(d.prenotatoUsd), stimaUsd: Math.max(STIMA_INIZIALE_USD, pos(d.stimaUsd)) };
   }
 
   /**
-   * Il server giudica ancora? Lo stesso confronto con cui prenota (spesa, prenotato e un giudizio stimato non oltre il
-   * tetto, al milionesimo); senza stima, come prima: fermo solo a tetto pieno. PURA.
+   * Un altro giudizio non ci sta: spesa, prenotato e la sua stima passano il tetto (al milionesimo). La chiedono il
+   * server prima di prenotare e Gestione per la riga: una risposta sola. PURA.
    */
   function tettoRaggiunto(spesa, tettoUsd) {
-    const impegnato = spesa.spesoUsd + spesa.prenotatoUsd;
-    const stima = numero(spesa.stimaUsd);
-    if (stima === null || stima <= 0) return impegnato >= tettoUsd;
-    return Math.round((impegnato + stima) * 1e6) / 1e6 > tettoUsd;
+    return Math.round((spesa.spesoUsd + spesa.prenotatoUsd + spesa.stimaUsd) * 1e6) / 1e6 > tettoUsd;
   }
 
   /** Dollari come li legge l'owner: «1,95 $». */
@@ -127,9 +126,11 @@
     const pieno = tettoRaggiunto(spesa, tetto);
     const riparte = new Date(prossimoGiornoMs(oraMs)).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
     const prenotato = spesa.prenotatoUsd > 0 ? `, più ${usd(spesa.prenotatoUsd)} prenotati per i giudizi in corso` : '';
-    const dettaglio = pieno
-      ? `Tetto raggiunto. I nuovi feedback dei non fidati aspettano te fino alle ${riparte}.`
-      : `Il contatore riparte da zero alle ${riparte}.`;
+    // Un tetto sotto il primo giudizio del giorno resta fermo anche quando il contatore riparte: niente ora da promettere.
+    const sempre = STIMA_INIZIALE_USD > tetto;
+    const dettaglio = !pieno ? `Il contatore riparte da zero alle ${riparte}.`
+      : sempre ? 'Con questo tetto non parte nessun giudizio: i nuovi feedback dei non fidati aspettano te.'
+        : `Tetto raggiunto. I nuovi feedback dei non fidati aspettano te fino alle ${riparte}.`;
     return {
       testo: `Oggi: ${usd(spesa.spesoUsd)} su ${usd(tetto)}${prenotato}`,
       quota: tetto > 0 ? Math.min(1, impegnato / tetto) : 1,
@@ -176,7 +177,7 @@
   }
 
   global.SN_SPESA_GIUDICI = Object.freeze({
-    CAMPI, CHIAVI, DOC_SPESA, MOTIVI, REGOLE, REGOLE_CAMPO,
+    CAMPI, CHIAVI, DOC_SPESA, MOTIVI, STIMA_INIZIALE_USD, REGOLE, REGOLE_CAMPO,
     leggiImpostazioni, valida, giorno, prossimoGiornoMs, spesaDiOggi, tettoRaggiunto, usd, rigaSpesa, rigaBudget, perPosto,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

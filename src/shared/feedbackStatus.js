@@ -44,6 +44,10 @@
     if (a !== b) {
       throw new Error(`feedbackStatus.js e feedbackTransitions.js non coprono gli stessi stati: [${a}] vs [${b}]`);
     }
+    // «In coda» in Gestione è ciò che le routine lavorano, più il risolto non ancora uscito.
+    const fila = CANONICAL.filter((s) => STATUSES[s].tab === 'queue' && s !== 'done').sort().join(',');
+    const lavoro = DATA.STATI_LAVORO.slice().sort().join(',');
+    if (fila !== lavoro) throw new Error(`feedbackStatus.js: in coda in Gestione [${fila}], lavoro delle routine [${lavoro}]`);
   }
 
   function isCanonical(status) {
@@ -168,7 +172,7 @@
   }
 
   global.SN_FB_STATUS = {
-    STATUSES, CANONICAL, isCanonical,
+    STATUSES, CANONICAL, isCanonical, STATI_LAVORO: DATA.STATI_LAVORO,
     tabFor,
     TRANSITIONS, ACTORS, canTransition, transitionsFrom, canReach,
     LEGACY_SIMPLE, LEGACY_STATUSES, isLegacy,

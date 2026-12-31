@@ -16,9 +16,6 @@ già sul ramo del lavoro: non cambiarlo, e non fondere su `main`.
   non sulla punta di adesso: riprovalo prima di lavorarci.
 - **C'è già del lavoro?** `payload.piano` e `payload.ripartenza` sono di una sessione che si è fermata: il suo ramo è già
   nel tuo (`git log origin/main..HEAD`), prosegui. Se `conflittiConMain` ha dei file, prima `git merge origin/main`.
-- **Riprendi dopo una fermata?** `payload.ripresa` porta la domanda e la risposta dell'owner (vuota: vale ciò che era
-  proposto).
-  <!-- includi: _ripresa-bocciatura.md -->
 - **È ambiguo, o serve una scelta per cominciare?** Decidi tu con l'opzione che consiglieresti e scrivila nel report. Solo
   se tocca l'elenco chiuso (`SPEC-DOMANDE.md` § 3.1) fermati con la domanda del contratto:
   `node scripts/routine-channel.mjs deliver status --status design --reason clarify --notes "[in breve]" --domanda <file.json>`.

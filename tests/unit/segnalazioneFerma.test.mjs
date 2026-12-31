@@ -9,7 +9,6 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { buildVerifierBrief } from '../../scripts/verify-local.mjs';
 import { verifierReplyText } from '../../scripts/dispatch.mjs';
-import { perimetroNote } from '../../scripts/lib/verifier-scope.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -57,7 +56,7 @@ test('la nota per la chat e la risposta stampata dicono che i sospesi restano da
 });
 
 test('il compito della verifica locale insegna il formato che il lettore accetta', () => {
-  const brief = buildVerifierBrief({ request: 'Prova.', branch: 'claude/prova', recipe: '', history: [], scope: 'pieno', perimetro: [] });
+  const brief = buildVerifierBrief({ request: 'Prova.', branch: 'claude/prova', recipe: '', history: [] });
   const esempi = brief.split('\n').filter((l) => /^\s*\[(\d|e\b)/.test(l));
   assert.ok(esempi.length >= 2, 'il compito porta righe d\'esempio');
   for (const riga of esempi) {
@@ -69,12 +68,6 @@ test('il compito della verifica locale insegna il formato che il lettore accetta
   // La scala vecchia non s'insegna più (#2339): niente 0, niente vicino, niente esterno col livello.
   assert.doesNotMatch(brief, /\[0[iev]|\[\d[ev]\]|`v`/);
   assert.match(brief, /sede/);
-});
-
-test('il perimetro del giro stretto scrive i rilievi con la sede, nella forma di ripiego', () => {
-  const nota = perimetroNote('chiusura', { rilievi: [{ level: 2, sede: 'e', text: 'x', decision: true }, { level: 1, text: 'y' }] });
-  assert.match(nota, /- \[e\?\] x/, 'un esterno non porta livello, nemmeno se lo stato vecchio ne ha uno');
-  assert.match(nota, /- \[1i\] y/);
 });
 
 test('rombo di una pratica ferma per una scelta: la segnalazione si legge una volta sola', () => {

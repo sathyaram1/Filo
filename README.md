@@ -175,7 +175,7 @@ un file JSON, `storage.json`, nella cartella dati dell'app
 (`app.getPath('userData')`), che cambia da un sistema all'altro.
 
 Un messaggio IPC nuovo:
-1. si definisce in `src/shared/messages.js` (costante `MSG.*`);
+1. si definisce in `src/shared/messages/<dominio>.js` (costante `MSG.*`);
 2. si gestisce nel modulo di dominio giusto sotto `src/main/services/handlers/`,
    registrandolo con `on(MSG.X, fn)` (il registro sta in `handlers.js`);
 3. se va dal main a tutte le pagine, parte con `broadcastToTabs` o

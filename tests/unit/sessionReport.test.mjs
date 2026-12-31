@@ -889,6 +889,11 @@ test('le attese dichiarate dal fornitore sopra 30 s stanno fra le attese, e arri
 test('una riga del rapporto: niente a capo, niente stringhe lunghe come un biglietto, tetto di lunghezza', () => {
   assert.equal(rigaPulita('a\n\tb\u0007c', 50), 'a b c');
   assert.equal(rigaPulita(`chiave ${FINTO_BIGLIETTO} fine`, 80), 'chiave […] fine');
+  // Un ramo e il nome di una prova si leggono (#1959.3); un biglietto, uno sha, un id di sessione e una chiave a prefisso no.
+  const nomi = 'worker/jbA3uga6o9qLcAUFCOUr-20261231T143633Z le-novita-del-redattore-restano-nel-registro unaProvaDalNomeLunghissimoCheFallisce3016';
+  assert.equal(rigaPulita(nomi, 200), nomi);
+  for (const s of ['tdKRT7V38m_Qpyuaz9vk0j-jXHoGNRmtxsQwJgWCwA4', 'cd4b16f6daec27b38c335a051d74b748aff01959', '4fafab7e-91bc-5041-8738-e551d747a32d',
+    ['sk', 'ant', 'api03', 'Finta9Per7La2Prova5Di4Filo'].join('-'), 'k'.repeat(40), 'chiave-e551d747a32de551d747a32de551d747']) assert.equal(rigaPulita(`x ${s}`, 200), 'x […]', s);
   assert.equal(rigaPulita(`${'x'.repeat(10)} ${'y'.repeat(20)}`, 12), 'xxxxxxxxxx …');
   assert.equal(rigaErrore(''), '(senza testo)');
   assert.equal(rigaErrore([{ type: 'text', text: 'Exit code 127\nnode: not found' }]), 'exit 127: node: not found');
@@ -904,6 +909,9 @@ test('la riga d\'errore è quella del fallimento: mai una prova passata che si c
   assert.equal(rigaErrore("Exit code 1\n/tmp/x.mjs:3\n  throw new Error('boom');\n  ^\n\nError: boom\n    at file:///tmp/x.mjs:3:9"), 'exit 1: Error: boom');
   assert.equal(rigaErrore('Exit code 1\nTo https://github.com/o/r.git\n ! [rejected]        claude/x -> claude/x (non-fast-forward)\nerror: failed to push some refs'), 'exit 1: ! [rejected] claude/x -> claude/x (non-fast-forward)');
   assert.equal(rigaErrore('Exit code 1\n  ✓  1 tests/a.spec.mjs:3:1 › apre (1s)\n  ✘  2 tests/b.spec.mjs:22:3 › salva (5s)'), 'exit 1: ✘ 2 tests/b.spec.mjs:22:3 › salva (5s)');
+  // Una prova che passa scrive un Error suo prima del rosso (#1959.3).
+  assert.equal(rigaErrore('Exit code 1\n[updater] errore Error: rete caduta\n✔ senza rete si riprova (2ms)\n✖ la somma (1.2ms)\n✖ failing tests:\n✖ la somma (1.2ms)'), 'exit 1: ✖ la somma (1.2ms)');
+  assert.equal(rigaErrore('Exit code 1\n# [updater] errore Error: rete caduta\nok 1 - senza rete\nnot ok 2 - la somma'), 'exit 1: not ok 2 - la somma');
 });
 
 // #2121: i dollari della cache li scrive il rapporto, ogni richiesta col suo listino; il conto della cache a un'ora li

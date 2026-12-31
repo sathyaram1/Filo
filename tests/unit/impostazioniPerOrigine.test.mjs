@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync, readdirSync } from 'node:fs';
+import { definisceMessaggi } from '../helpers/sorgenteMessaggi.mjs';
 import { sorgenteDeiPrompt } from '../helpers/sorgentePrompt.mjs';
 
 const require = createRequire(import.meta.url);
@@ -477,8 +478,8 @@ test('sentinella: ogni spinta a tutte le schede che un content script ascolta è
     for (const m of src.matchAll(/broadcastToTabs\(\s*\{\s*type:\s*MSG\.([A-Z_]+)/g)) spinti.add(m[1]);
   }
   assert.ok(spinti.has('SETTINGS_UPDATED') && spinti.size > 5, 'la sentinella non vede più le spinte del main');
-  // messages.js definisce i nomi di tutti i messaggi: non è un ascoltatore.
-  const siti = scriptDeiSiti().filter((x) => !x.f.endsWith('/messages.js')).map((x) => x.src).join('\n');
+  // messages.js e le sue parti definiscono i nomi di tutti i messaggi: non sono ascoltatori.
+  const siti = scriptDeiSiti().filter((x) => !definisceMessaggi(x.f)).map((x) => x.src).join('\n');
   const ascoltati = [...spinti].filter((k) => new RegExp(`MSG\\.${k}\\b|['"]${MSG[k]}['"]`).test(siti));
   assert.ok(ascoltati.includes('SETTINGS_UPDATED'), 'la sentinella non vede più chi ascolta le impostazioni');
   const mancanti = ascoltati.filter((k) => !W.SPINTE_WEB.has(MSG[k]));

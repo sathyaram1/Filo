@@ -8,13 +8,16 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { readFileSync, readdirSync } from 'node:fs';
+import { ENTRATA, sorgenteDeiMessaggi } from '../helpers/sorgenteMessaggi.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SRC = join(ROOT, 'src');
 
 const compilati = new Map();
+// messages.js arriva alla pagina con le sue parti davanti: le mette il protocollo (messaggiParti.test.mjs).
+const comeArriva = (file) => (file === join(ROOT, ENTRATA) ? sorgenteDeiMessaggi() : readFileSync(file, 'utf8'));
 function compilato(file) {
-  if (!compilati.has(file)) compilati.set(file, new vm.Script(readFileSync(file, 'utf8'), { filename: file }));
+  if (!compilati.has(file)) compilati.set(file, new vm.Script(comeArriva(file), { filename: file }));
   return compilati.get(file);
 }
 

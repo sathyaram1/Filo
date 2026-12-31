@@ -19,7 +19,7 @@ import { istanteIso } from './stato-pause.mjs';
 import { USO_MODELLI, comandoModelli } from './manutentoreModelli.mjs';
 import { USO_COMPITO, richiestaCompito, rigaCompito } from './manutentore-compito.mjs';
 import { tutteLePagine } from './rapporti-pagine.mjs';
-import { datiBilanci, datiDelPacchetto, datiSblocca, eCompito, filtroDaArgomenti, leggiOrdine, nomeRif, numeriDiAccendi, numeroDi, OPZIONI_DI, OPZIONI_SERVER, opzione, opzioniIgnote, richiestaIndicazione, richiestaSblocca, rifDi, senzaOpzioni, titoloDelCompito, unaRiga, voceDi, vuoleServer } from './manutentore-argomenti.mjs';
+import { datiBilanci, datiDelPacchetto, datiSblocca, eCompito, filtroDaArgomenti, leggiOrdine, nomeRif, numeriDiAccendi, numeroDi, OPZIONI_DI, OPZIONI_SERVER, opzione, opzioniIgnote, paroleDelTesto, richiestaIndicazione, richiestaSblocca, rifDi, senzaOpzioni, titoloDelCompito, unaRiga, voceDi, vuoleServer } from './manutentore-argomenti.mjs';
 import { canaleIndicazione, chiama, controlloPriorita, prioritaAttuali, rifiuto, SENZA_CREDENZIALE, tutteLeSchede } from './manutentore-canale.mjs';
 import { contoCache, contoRifiuti, contoSessioni, richiestaRapporti, righeCache, righeCosto, righeRifiuti, righeSessioni } from './manutentore-rapporti.mjs';
 import { bloccatiNellOrdine, conAtteseLocali, conNonFidati, conNumeri, domandeFerme, indiceDalServer, nomeCanale, numeriDellIndice, rifiutatiNellOrdine, rigaBloccato, rigaFuori, rigaLavoro, rigaOrdine, rigaRamo, rigaSchedaServer, righeProgramma, righeSpesa, righeStato, senzaChiusi, testoIncroci, testoIntero, testoPiccolo, testoTaccuino, titoloRami } from './manutentore-contesto.mjs';
@@ -521,7 +521,7 @@ export const COMANDI = Object.freeze({
     // Tutta qui: con --owner si scrive anche senza chiave, e chi non ha né l'una né l'altro legge un rifiuto suo.
     async primaDellaChiave({ argv, cred, stdin, proprietario }) {
       const q = richiestaIndicazione(argv.slice(1));
-      const canale = canaleIndicazione({ owner: argv.includes('--owner'), cred });
+      const canale = canaleIndicazione({ owner: q.owner === true, cred });
       if (!canale) { console.error(`RIFIUTATO: ${SENZA_CREDENZIALE}. Dal canale dell'owner solo con --owner e il suo token sullo standard input. Non ho chiamato il server.`); return 1; }
       const riga = (x) => (q.togli ? `Indicazione ${x.id || q.togli} tolta dall'elenco.` : rigaIndicazioneScritta(x));
       if (canale === 'owner') {
@@ -663,7 +663,7 @@ export const COMANDI = Object.freeze({
   },
   registro: {
     async esegui({ argv, cred }) {
-      const r = await chiama(cred, 'registro', { parole: senzaOpzioni(argv.slice(1)).join(' ') });
+      const r = await chiama(cred, 'registro', { parole: paroleDelTesto(argv.slice(1)).join(' ') });
       if (r.ok === false) return esito(r);
       const voci = Array.isArray(r.voci) ? r.voci : [];
       if (r.assente || r.errore) console.error(`AVVISO: ${unaRiga(r.assente || r.errore)}`);
@@ -696,7 +696,7 @@ export const COMANDI = Object.freeze({
   passa: {
     vuoleArg: true,
     async esegui({ argv, arg, cred }) {
-      const testo = senzaOpzioni(argv.slice(2)).join(' ').trim();
+      const testo = paroleDelTesto(argv.slice(2)).join(' ').trim();
       const r = await chiama(cred, 'passa', { numero: rifDi(arg), ...(testo ? { testo } : {}) });
       return esito(r, (x) => `#${x.numero} passa al controllo di sicurezza${x.figli && x.figli.length ? `; quello che resta va in ${x.figli.join(', ')}` : ''}.`);
     },

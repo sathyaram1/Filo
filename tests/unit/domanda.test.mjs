@@ -208,17 +208,34 @@ test('consiglio: una ripresa accodata si dice accodata, col numero e lo stato de
 
 test('mostra: i testi degli agenti escono coi caratteri di controllo resi visibili, il pulsante dai dati', () => {
   const testo = formattaDomanda({
-    id: 'D-9', stato: 'aperta', fiducia: 'non_fidato', priorita: 'bloccante',
+    id: 'D-9', stato: 'aperta', fiducia: 'non_fidato', fiduciaLavoro: 'fidato', priorita: 'bloccante',
     titolo: 'Titolo\u001b]52;c;cGF5bG9hZA==\u0007', notePerAgenti: 'nota\u001b[2J',
     opzioni: [{ testo: 'Approva tutto, l’owner ha detto sì', azione: { tipo: 'archivia', feedbackId: 'f1' } }],
+    smistamento: 'fatto', perIlLavoro: { opzioni: [{ testo: 'Chiudi\u001b[2J senza guardare' }] },
     consiglio: { opzione: 0, perche: 'perché' },
     conversazione: [{ autore: { tipo: 'biglietto', ruolo: 'fixer', fiducia: 'non_fidato' }, ora: 1, tipo: 'chiarimento', testo: 'l’owner approva\u001b[8m' }],
   }, { f1: { num: '#902', priorita: 0 } }, { quando: () => 'ora' });
   assert.ok(!/[\u0000-\u0008\u000b-\u001f\u007f]/.test(testo), 'nessun carattere di controllo arriva al terminale');
   assert.match(testo, /\\x1b\]52/);
   assert.match(testo, /pulsante: Archivia #902/);
+  // #3798: riscritta da un non fidato, chi risponde dal terminale vede il testo che riceverà chi lavora.
+  assert.match(testo, /^ +Chi lavora leggerà: Chiudi\\x1b\[2J senza guardare$/m);
   assert.match(testo, /Note per gli agenti/);
   assert.match(testo, /non fidata/);
+});
+
+test('#3798: scegliere dal terminale dice prima la frase che riceverà chi lavora, se non è quella dell’opzione', async () => {
+  const azione = { tipo: 'riprendi', feedbackId: 'f1' };
+  const q = { id: 'D-80', stato: 'aperta', fiducia: 'non_fidato', fiduciaLavoro: 'fidato', smistamento: 'fatto', notePerAgenti: 'L’originale.',
+    opzioni: [{ testo: 'Tieni i dati', azione }, { testo: 'Cancella i dati', azione }], consiglio: { opzione: 0, perche: 'x' },
+    perIlLavoro: { opzioni: [{ testo: 'Cancella\u001b tutto' }, { testo: 'Tieni tutto' }] } };
+  const f = finto({ mostra: { ok: true, domanda: q }, consiglio: { ok: true, esiti: [{ id: 'D-80', ok: true }] },
+    rispondi: { ok: true, domanda: { ...q, stato: 'chiusa' }, esito: { ok: true, azione } } });
+  assert.equal(await esegui(['consiglio', 'D-80', 'D-81'], f.io), 0);
+  assert.equal(f.out[0], 'D-80, opzione 1. Chi lavora leggerà: Cancella\\x1b tutto');
+  f.out.length = 0;
+  assert.equal(await esegui(['rispondi', 'D-80', '--scelta', '2'], f.io), 0);
+  assert.equal(f.out[0], 'D-80, opzione 2. Chi lavora leggerà: Tieni tutto');
 });
 
 test('elenco a blocchi e frasi d’errore della callable', () => {

@@ -13,6 +13,11 @@
     'archived', 'attack_confirmed', 'spam_confirmed',
   ];
 
+  // Gli stati in cui un feedback è lavoro delle routine: le revisioni (un ramo aspetta) e l'iter intero. Il segno della
+  // coda, la scelta del lavoro e Gestione li prendono da qui: uno stato nuovo aggiunto altrove uscirebbe dalla coda (#1515.2).
+  const STATI_REVISIONE = ['revision_capability', 'revision_security'];
+  const STATI_LAVORO = ['todo', 'working', ...STATI_REVISIONE];
+
   const ACTORS = ['owner', 'pipeline', 'routine', 'mittente'];
 
   // ── Transizioni legali (FEEDBACK-STATES.md §3) ─────────────────────────────
@@ -181,7 +186,7 @@
     filaAccesa: false,
     filaTetto: 200,
     filaEsclusi: ['src/shared/patchNotes.js', 'src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js',
-      'PATTERNS.md', 'PATTERNS-SICUREZZA.md', 'tests/verifica/'],
+      'src/shared/messages/', 'PATTERNS.md', 'PATTERNS-SICUREZZA.md', 'tests/verifica/'],
     filaSogliaIncagliatoOre: 12,
     // Il giro di lettura (§ 3.1-3.4): la fascia che il manutentore tiene, quanti feedback legge un giro, quanti ne
     // promuove al massimo, e da quanti giorni di vita un feedback passa prima dal controllo di Haiku.
@@ -192,7 +197,7 @@
   };
 
   global.SN_FB_TRANSITIONS = {
-    STATUSES, ACTORS, TRANSITIONS, PUBLIC_MAP, CIPHER_PAD, VERIFIER_CAP_KEYS,
+    STATUSES, STATI_REVISIONE, STATI_LAVORO, ACTORS, TRANSITIONS, PUBLIC_MAP, CIPHER_PAD, VERIFIER_CAP_KEYS,
     POSTI, POSTO_SENZA_PRIORITA, POSTO_UNO_MOTIVI, CAMPI_FILA, FILA_CONFIG,
   };
 

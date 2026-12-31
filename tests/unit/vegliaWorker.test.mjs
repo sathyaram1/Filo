@@ -302,6 +302,30 @@ describe('veglia da riga di comando', () => {
     } finally { srv.close(); }
   });
 
+  // #2705: il rilascio oltre il tetto dipendeva dalla spedizione del ramo; fallita quella, il compito ripartiva da capo.
+  test('un compito oltre il tetto col ramo che non parte: il server riceve il segno e poi il rilascio lo stesso', async () => {
+    const { srv, port, ricevute } = await fintoServer();
+    const { base, work } = clone();
+    togliCartella(resolve(base, 'origin.git'));
+    const m = resolve(work, '.claude', 'routine-ticket.json');
+    writeFileSync(m, JSON.stringify({ ...JSON.parse(readFileSync(m, 'utf8')), tettoUsd: 1 }));
+    writeFileSync(resolve(work, '.claude', 'routine-role.json'), JSON.stringify({ role: 'compito', since: new Date().toISOString() }));
+    const configDir = claude({ fa: 1 });
+    const spesa = { type: 'assistant', timestamp: new Date(Date.now() - MIN).toISOString(), requestId: 'r1', message: { id: 'm1', model: 'claude-opus-5-5', usage: { input_tokens: 1000, output_tokens: 1_000_000 }, content: [{ type: 'text', text: 'x' }] } };
+    appendFileSync(join(configDir, 'projects', '-home-user-Filo', SID, 'subagents', 'agent-w1.jsonl'), righe(spesa));
+    try {
+      const r = await cli(['veglia', B], {
+        FILO_ROUTINE_API: `http://127.0.0.1:${port}`, FILO_REPO_ROOT: work, FILO_NO_BEAT: '1',
+        CLAUDE_CONFIG_DIR: configDir, CLAUDE_CODE_SESSION_ID: SID,
+      });
+      const arrivate = ricevute.filter((x) => /routine(Heartbeat|Release)$/.test(x.url));
+      assert.deepEqual(arrivate.map((x) => x.url.split('/').pop()), ['routineHeartbeat', 'routineRelease'], `stdout: ${r.so}\nstderr: ${r.se}`);
+      assert.equal(arrivate[0].body.spesa.tettoUsd, 1);
+      assert.ok(arrivate[0].body.spesa.usd > 1, JSON.stringify(arrivate[0].body.spesa));
+      assert.deepEqual(arrivate[1].body.oltreTetto, arrivate[0].body.spesa);
+    } finally { srv.close(); }
+  });
+
   test('un worker che lavora: exit 5 a fine fetta, e il server non sente niente', async () => {
     const { srv, port, ricevute } = await fintoServer();
     const { work } = clone();

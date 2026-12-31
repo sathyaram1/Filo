@@ -403,6 +403,8 @@ export function formattaDomanda(d, riferimenti = {}, { quando = dataOra, assorbi
   if (x.contesto) righe.push('', 'Contesto', rientro(x.contesto));
   if (x.problema) righe.push('', 'Problema', rientro(x.problema));
   const opzioni = Array.isArray(x.opzioni) ? x.opzioni : [];
+  // Le opzioni riscritte da un non fidato, accanto a quelle che riceverà chi lavora; non allineate, l'originale è nelle note.
+  const diPartenza = (x.stato === 'aperta' && D.testiPerChiLavora(x) || { testi: [] }).testi;
   if (opzioni.length) {
     righe.push('', 'Opzioni');
     opzioni.forEach((o, i) => {
@@ -411,6 +413,7 @@ export function formattaDomanda(d, riferimenti = {}, { quando = dataOra, assorbi
       if (soloDaFilo(o.azione)) segni.push('solo dalla finestra di Filo');
       if (x.consiglio && x.consiglio.opzione === i) segni.push('consigliata');
       righe.push(`  ${i + 1}. ${visibile(o.testo)}  [${segni.join(' · ')}]`);
+      if (diPartenza[i]) righe.push(rientro(`${D.CHI_LAVORA} ${diPartenza[i]}`, '     '));
       if (o.pro) righe.push(rientro(`Pro: ${o.pro}`, '     '));
       if (o.contro) righe.push(rientro(`Contro: ${o.contro}`, '     '));
       if (o.bozza) righe.push('     Bozza: ha una schermata, che l\'owner vede in Gestione');
@@ -925,6 +928,12 @@ export async function esegui(argv, io = {}) {
       scrivi(`OK: ${a.id} è ${visibile((r.domanda && r.domanda.stato) || '?')}.`);
       return 0;
     }
+    // La frase che riceverà chi lavora, se l'opzione scelta era un'altra: come la conferma di Gestione (#3798). Quella
+    // riscritta non si stampa: è di un non fidato, e qui la sessione non si sporca.
+    const diceChiLavora = (domanda, i) => {
+      const testo = (D.testiPerChiLavora(domanda) || { testi: [] }).testi[i];
+      if (testo) scrivi(`${visibile(domanda.id)}, opzione ${i + 1}. ${D.CHI_LAVORA} ${visibile(testo)}`);
+    };
     if (a.cmd === 'rispondi') {
       if (a.testo === '-') a.testo = await stdin();
       const conTesto = typeof a.testo === 'string' && a.testo.trim() !== '';
@@ -939,6 +948,7 @@ export async function esegui(argv, io = {}) {
           return 1;
         }
         riferimenti = m.riferimenti || {};
+        diceChiLavora(m.domanda, a.scelta);
       }
       const data = Object.assign({ op: 'rispondi', id: a.id }, await daSessione());
       if (a.scelta !== undefined) data.scelta = a.scelta;
@@ -966,6 +976,7 @@ export async function esegui(argv, io = {}) {
         const o = c && Array.isArray(domanda.opzioni) ? domanda.opzioni[c.opzione] : null;
         if (!o) { errore(`${id}: nessun consiglio da applicare.`); rifiutate++; continue; }
         if (soloDaFilo(o.azione)) { errore(`${id}: il consiglio vale solo dalla finestra di Filo (Gestione, Domande).`); rifiutate++; continue; }
+        diceChiLavora(domanda, c.opzione);
         daMandare.push(id);
       }
       if (!daMandare.length) { errore('RIFIUTATO: nessun consiglio applicabile da qui.'); return 1; }

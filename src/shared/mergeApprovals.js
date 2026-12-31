@@ -238,22 +238,27 @@
     return /^https:\/\/github\.com\/[^\s"'<>\\]+$/.test(s) ? s : '';
   }
 
-  // I caratteri di controllo e di formato (marche di direzione, larghezza zero, «tag») si mostrano come ⟨U+XXXX⟩:
-  // invisibili rigirerebbero o nasconderebbero ciò che l'owner approva (#1502). Li usano anche le domande non fidate.
-  var INVISIBILI_RE = /[\p{Cc}\p{Cf}]/gu;
+  // Ogni carattere che non si disegna si mostra come ⟨U+XXXX⟩: invisibile rigirerebbe o nasconderebbe ciò che l'owner
+  // approva (#1502, #3793). \p{DI} sono quelli che Unicode dice di non disegnare (riempitivi, selettori di variante);
+  // U+2800 manca lì. Il primo gruppo è il selettore solo di un'emoji o di un tasto (1️⃣), che resta: senza lookbehind,
+  // che un Safari vecchio non legge. La stessa regola sta nel server (routine/mergeApprovals.js).
+  var INVISIBILI_RE = /((?:\p{Extended_Pictographic}\p{Emoji_Modifier}?|[0-9#*](?=[\uFE0E\uFE0F]\u20E3))[\uFE0E\uFE0F](?![\uFE00-\uFE0F\u{E0100}-\u{E01EF}]))|[\p{Cc}\p{Cf}\p{DI}\p{Zl}\p{Zp}\u2800]/gu;
+  function perEsteso(c) {
+    var hex = c.codePointAt(0).toString(16).toUpperCase();
+    return '⟨U+' + ('0000' + hex).slice(-Math.max(4, hex.length)) + '⟩';
+  }
   /** Il testo coi caratteri invisibili scritti per esteso; tabulazione e a capo restano. PURA. */
   function caratteriVisibili(testo) {
-    return String(testo == null ? '' : testo).replace(INVISIBILI_RE, function (c) {
-      if (c === '\t' || c === '\n' || c === '\r') return c;
-      var hex = c.codePointAt(0).toString(16).toUpperCase();
-      return '⟨U+' + ('0000' + hex).slice(-Math.max(4, hex.length)) + '⟩';
+    return String(testo == null ? '' : testo).replace(INVISIBILI_RE, function (c, emoji) {
+      return emoji || c === '\t' || c === '\n' || c === '\r' ? c : perEsteso(c);
     });
   }
 
   /** Dove sta una voce: «file:riga», «file» o ''. PURA. */
   function doveVoce(voce) {
     var v = voce || {};
-    var file = caratteriVisibili(v.file || '');
+    // In un nome di file ogni spazio che non è quello normale inganna; nel codice lo spazio non divisibile è la norma.
+    var file = caratteriVisibili(v.file || '').replace(/[^\S ]/g, perEsteso);
     var riga = Math.floor(Number(v.riga) || 0);
     if (!file) return '';
     return riga > 0 ? file + ':' + riga : file;
@@ -581,7 +586,7 @@
       if (!pezzo) return;
       if (i % 2 === 0) { nodo.appendChild(document.createTextNode(pezzo)); return; }
       var m = el('span', 'sn-mac-invisibile', pezzo);
-      m.title = 'Un carattere che non si vede: nel file c’è, qui è scritto per esteso.';
+      m.title = 'Un carattere che non si vede: nel testo c’è, qui è scritto per esteso.';
       nodo.appendChild(m);
     });
     return nodo;
@@ -610,7 +615,13 @@
     var dove = doveVoce(v);
     if (dove) testa.appendChild(segnaInvisibili(linkEsterno('sn-mac-voce-dove', dove, v.url, 'Apri questa riga nel diff su GitHub')));
     var testo = v.testo ? caratteriVisibili(v.testo) : '';
-    if (testo) testa.appendChild(segnaInvisibili(el('code', 'sn-mac-voce-testo', testo)));
+    // Una difesa tolta si riconosce anche a voce chiusa: è ciò che si legge senza aprire (#3793).
+    var tolta = v.tolta === true;
+    if (testo) {
+      var code = segnaInvisibili(el('code', 'sn-mac-voce-testo', (tolta ? '-' : '') + testo));
+      if (tolta) code.dataset.segno = 'meno';
+      testa.appendChild(code);
+    }
     var prima = Array.isArray(v.prima) ? v.prima.map(caratteriVisibili) : [];
     var dopo = Array.isArray(v.dopo) ? v.dopo.map(caratteriVisibili) : [];
     if (!v.testo || (!prima.length && !dopo.length)) {
@@ -629,7 +640,7 @@
       return r;
     };
     prima.forEach(function (t) { pre.appendChild(riga(t, false)); });
-    pre.appendChild(riga('+' + testo, true));
+    pre.appendChild(riga((tolta ? '-' : '+') + testo, true));
     dopo.forEach(function (t) { pre.appendChild(riga(t, false)); });
     det.appendChild(pre);
     li.appendChild(det);
@@ -1299,9 +1310,9 @@
     if (b.atMs) head.appendChild(el('span', 'sn-mac-when', timeAgo(b.atMs, now)));
     card.appendChild(head);
 
-    if (String(b.titolo || '').trim()) card.appendChild(el('p', 'sn-mac-skip-title', b.titolo));
+    if (String(b.titolo || '').trim()) card.appendChild(segnaInvisibili(el('p', 'sn-mac-skip-title', caratteriVisibili(b.titolo))));
     card.appendChild(el('p', 'sn-mac-why', 'Cosa ha trovato il controllo:'));
-    if (String(b.motivo || '').trim()) card.appendChild(el('p', 'sn-mac-skip-reason', b.motivo));
+    if (String(b.motivo || '').trim()) card.appendChild(segnaInvisibili(el('p', 'sn-mac-skip-reason', caratteriVisibili(b.motivo))));
     var nota = skipReasonNote(b);
     if (nota) card.appendChild(el('p', 'sn-mac-status', nota));
 

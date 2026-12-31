@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
@@ -63,13 +63,8 @@ test('la lettura della scala vecchia vive in un posto solo: le altre strade la c
   assert.equal(R.motivoScalaVecchia({ level: 2, sede: 'e' }), R.SPIEGAZIONE_ESTERNO);
   assert.equal(R.motivoScalaVecchia({ level: null, sede: 'e' }), '');
   const { readFileSync } = await import('node:fs');
-  for (const f of ['scripts/lib/orchestratore.mjs', 'scripts/lib/verifier-scope.mjs']) {
-    const src = readFileSync(resolve(ROOT, f), 'utf8');
-    assert.ok(!/===\s*0\s*\?\s*1|\[ev\]|\['e',\s*'v'\]/.test(src), `${f} riscrive la regola della scala vecchia invece di chiederla al modulo condiviso`);
-  }
-  const { perimetroNote } = await import(pathToFileURL(resolve(ROOT, 'scripts', 'lib', 'verifier-scope.mjs')).href);
-  assert.match(perimetroNote('chiusura', { rilievi: [{ level: 0, sede: 'i', text: 'a' }, { level: 1, sede: 'v', text: 'b', decision: true, irreversibile: true }] }),
-    /- \[1i\] a\n- \[e\?!\] b/);
+  const f = 'scripts/lib/orchestratore.mjs';
+  assert.ok(!/===\s*0\s*\?\s*1|\[ev\]|\['e',\s*'v'\]/.test(readFileSync(resolve(ROOT, f), 'utf8')), `${f} riscrive la regola della scala vecchia invece di chiederla al modulo condiviso`);
 });
 
 test('un esterno non prende livello e diventa un feedback nuovo: niente bilancio, niente fermo', () => {

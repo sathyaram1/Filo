@@ -494,6 +494,16 @@ export async function spesaDelCompito({ root, ticket, ...resto } = {}) {
   return { usd: Number(m.usd) || 0, tettoUsd: s.tettoUsd };
 }
 
+/**
+ * La spesa del compito che il battito porta al server (#2705), dai segni già letti: { usd, tettoUsd }, 0 senza tetto. Se
+ * la sessione muore senza rilasciare è l'unica traccia di quanto è costata. null se non c'è niente di misurato.
+ */
+export async function spesaPerBattito(s) {
+  if (!s || !s.mio || s.finito || !(s.tracce && s.tracce.file && s.tracce.file.length)) return null;
+  const usd = Number((await misuraDelTetto(s)).usd);
+  return Number.isFinite(usd) ? { usd: Math.round(usd * 100) / 100, tettoUsd: s.tettoUsd > 0 ? s.tettoUsd : 0 } : null;
+}
+
 // Passata questa parte del tetto il worker deve aver consegnato un rapporto parziale: la veglia misura ogni 90 secondi.
 export const SOGLIA_PARZIALE = 0.5;
 

@@ -7,14 +7,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fusioniCheCitano, numeroFeedback, segnaProprie } from './su-main.mjs';
 import { espandiInclusioni } from './role-text.mjs';
-import { perimetroNote as perimetroNoteBase, VERIFIER_SCOPE_FILE, verifierScope } from './verifier-scope.mjs';
+import { perimetroNote, VERIFIER_SCOPE_FILE, verifierScope } from './verifier-scope.mjs';
 import { absolutizeRecipe, TOOLS_ROOT } from './tools-pin.mjs';
 import { LOCKFILE, rimettiLockfile, sporcoSoloDalLockfile } from './lockfile-del-commit.mjs';
 import { contestoSecaudit } from './contesto-secaudit.mjs';
 import { sottoLaCartella } from './dentro-il-repo.mjs';
 import { cartellaCloneServer } from './git-server.mjs';
 import { attesePerLaConsegna, filaPerLaConsegna } from './consegna-manutentore.mjs';
-import { MAIN_BRANCH, ROLES_DIR, ROOT, VERIFIER_ROUND } from './dispatch-config.mjs';
+import { MAIN_BRANCH, ROLES_DIR, ROOT } from './dispatch-config.mjs';
 import { RUOLI_LAVORABILI, testoRipartenzaPersa } from './dispatch-run.mjs';
 
 // ─── Payload per-ruolo + inlining del file-ruolo ──────────────────────────────
@@ -46,12 +46,15 @@ const HALT_KIND_FILE = {
   strumenti_vecchi: 'halt-strumenti-vecchi.md',
   [HALT_RAMO_PERSO]: 'halt-ramo-perso.md',
 };
-// Il correttore ha due casi (payload.case), e la ripresa dopo la risposta
-// dell'owner non è un rebase: un caso sconosciuto vale il riallineamento.
+// Il correttore ha due casi (payload.case), e una correzione rimasta a metà
+// non è un rebase: un caso sconosciuto vale il riallineamento.
 const FIXER_CASE_FILE = {
   riallineamento: ROLE_FILE.fixer,
-  ripresa: 'resolver-ripresa.md',
+  correzione: 'resolver-correzione.md',
 };
+// Chi riprende un lavoro fermo è il ruolo che si era fermato (#1203): al suo testo si accoda da dove riparte.
+const RIPRESA_FILE = '_ripresa.md';
+const RUOLI_CHE_RIPRENDONO = ['new-work', 'verifier', 'fixer'];
 
 // Il contratto comune dei worker (testo di ritorno non è un canale,
 // rifiuto ≠ guasto): UNA copia, accodata qui a ogni ruolo lavorante — prima
@@ -250,9 +253,7 @@ export function testoLavoroServer({ clone, canale = resolve(TOOLS_ROOT, 'scripts
 
 // L'ambito della verifica (payload.scope) sceglie il testo: lib/verifier-scope.mjs.
 export { verifierScope };
-export function perimetroNote(scope, perimetro, opzioni = {}) {
-  return perimetroNoteBase(scope, perimetro, (l) => VERIFIER_ROUND.formatFindings(l), opzioni);
-}
+export { perimetroNote };
 
 /**
  * Se il commit verificato del perimetro fa da base al confronto di chi verifica un riallineamento (#1968): 'punta' se è
@@ -306,7 +307,7 @@ export function puntaSuBaseVecchia(root = ROOT, margine = 12 * 3600) {
   return date.length > 0 && punta - Math.min(...date) > margine;
 }
 
-export function readRoleInstructions(role, { scope, caso } = {}) {
+export function readRoleInstructions(role, { scope, caso, ripresa = false } = {}) {
   const name = role === 'verifier' ? VERIFIER_SCOPE_FILE[verifierScope(scope).scope]
     : role === 'fixer' ? (Object.hasOwn(FIXER_CASE_FILE, String(caso || '')) ? FIXER_CASE_FILE[String(caso)] : ROLE_FILE.fixer)
       : role === 'halt' && Object.hasOwn(HALT_KIND_FILE, String(caso || '')) ? HALT_KIND_FILE[String(caso)]
@@ -316,10 +317,13 @@ export function readRoleInstructions(role, { scope, caso } = {}) {
   const base = existsSync(f) ? espandiInclusioni(readFileSync(f, 'utf8'), ROLES_DIR) : '';
   // Il manutentore non lavora un feedback: il suo ruolo è una pagina e basta a sé (#4059).
   if (!base || role === 'manutentore' || !RUOLI_LAVORABILI.includes(role)) return absolutizeRecipe(base, TOOLS_ROOT, ROOT);
-  const c = resolve(ROLES_DIR, WORKER_CONTRACT_FILE);
-  // Il contratto ha pezzi in comune con halt (la domanda di fine sessione): si espande come i ruoli.
-  const contract = existsSync(c) ? espandiInclusioni(readFileSync(c, 'utf8'), ROLES_DIR) : '';
-  const testo = contract ? `${base.replace(/\s+$/, '')}\n\n${contract}` : base;
+  // I pezzi comuni si espandono come i ruoli: il contratto ne ha in comune con halt (la domanda di fine sessione).
+  const pezzo = (nome) => {
+    const p = resolve(ROLES_DIR, nome);
+    return existsSync(p) ? espandiInclusioni(readFileSync(p, 'utf8'), ROLES_DIR) : '';
+  };
+  const testo = [base, ripresa && RUOLI_CHE_RIPRENDONO.includes(role) ? pezzo(RIPRESA_FILE) : '', pezzo(WORKER_CONTRACT_FILE)]
+    .filter(Boolean).map((t, i, tutti) => (i < tutti.length - 1 ? t.replace(/\s+$/, '') : t)).join('\n\n');
   // Le ricette dicono `node scripts/…`, che dalla cartella di lavoro porta agli
   // strumenti DEL RAMO. Quando gli strumenti sono la copia fissata, il percorso
   // va riscritto in assoluto qui, nel momento della consegna: è l'unico punto
@@ -334,6 +338,7 @@ export function readRoleInstructions(role, { scope, caso } = {}) {
  *   - fixer    (caso `riallineamento`): il feedback, per capire le intenzioni
  *              in conflitto, e il perché scritto dal server (`critique`): i
  *              file del conflitto.
+ *   - fixer    (caso `correzione`): il feedback e i rilievi rimasti aperti, in `ripresa`.
  *   - new-work (resolver, caso `primo-passaggio`): il feedback decifrato.
  *
  * @param {object} bucket  bucket costruito dalla busta del server
@@ -406,7 +411,12 @@ function conPiano(ctx) {
   return typeof ctx.piano === 'string' && ctx.piano.trim() ? { piano: ctx.piano } : {};
 }
 
-// La pagina di disegno del primo lavoro (#3488): a chi la riprende e a chi verifica, mai a chi riallinea.
+// Domanda, risposta e rilievi di un lavoro fermo: gli stessi campi a chiunque lo riprenda (#1203).
+function conRipresa(ctx) {
+  return ctx.ripresa && typeof ctx.ripresa === 'object' ? { ripresa: ctx.ripresa } : {};
+}
+
+// La pagina di disegno del primo lavoro (#3488): a chi la riprende e a chi verifica, mai a chi riallinea e basta.
 function conPagina(ctx) {
   return typeof ctx.pagina === 'string' && ctx.pagina.trim() ? { pagina: ctx.pagina } : {};
 }
@@ -488,6 +498,7 @@ export function buildPayload(bucket, ctx = {}) {
         ...conBusta(ctx),
         feedback: ctx.feedback || null,
         ...conDecisioni(ctx),
+        ...conRipresa(ctx),
         ...conImmagini(ctx),
         history: Array.isArray(ctx.history) ? ctx.history : [],
         historyDropped: Number(ctx.historyDropped) || 0,
@@ -498,38 +509,30 @@ export function buildPayload(bucket, ctx = {}) {
         ...conRamoVuoto(ctx), ...conRiavvio(ctx),
       };
     case 'fixer': {
-      // La ripresa dopo la risposta dell'owner: il lavoro si era fermato su una
-      // domanda, e chi riprende riceve domanda, risposta, i rilievi fermi e
-      // la serie delle critiche (il lavoro può essere a metà di un giro).
-      const rip = ctx.ripresa && typeof ctx.ripresa === 'object' ? ctx.ripresa : null;
-      if (rip) {
-        return {
-          case: 'ripresa', branch: bucket.branch, id: bucket.id, num: bucket.num,
-          ...conBusta(ctx), feedback: ctx.feedback || null, ripresa: rip, ...conDecisioni(ctx), ...conImmagini(ctx), ...conPagina(ctx), ...conPiano(ctx), ...conRiavvio(ctx), ...conFusoRiaperto(ctx),
-          history: Array.isArray(ctx.history) ? ctx.history : [],
-          historyDropped: Number(ctx.historyDropped) || 0,
-        };
-      }
-      // Riallineamento del ramo: il lavoro era già verificato, quindi niente serie. Il perché (il conflitto) lo scrive il
-      // server: senza, chi riallinea non sa perché la fusione si è fermata.
+      // Riallineamento: il lavoro era già verificato, e la serie delle critiche va solo a chi riprende, che può essere a metà
+      // di un giro. Il perché (il conflitto) lo scrive il server: senza, chi riallinea non sa perché la fusione si è fermata.
+      const riprende = conRipresa(ctx);
       return {
-        case: 'riallineamento',
+        case: ctx.caso === 'correzione' ? 'correzione' : 'riallineamento',
         branch: bucket.branch,
         id: bucket.id,
         num: bucket.num,
         ...conBusta(ctx),
         feedback: ctx.feedback || null,
         ...(typeof ctx.critique === 'string' && ctx.critique.trim() ? { critique: ctx.critique } : {}),
+        ...riprende,
         ...conDecisioni(ctx),
         ...conImmagini(ctx),
+        ...(riprende.ripresa ? {
+          ...conPagina(ctx), ...conPiano(ctx), ...conFusoRiaperto(ctx),
+          history: Array.isArray(ctx.history) ? ctx.history : [],
+          historyDropped: Number(ctx.historyDropped) || 0,
+        } : {}),
         ...conRamoVuoto(ctx), ...conRiavvio(ctx),
       };
     }
     case 'new-work': {
-      const out = { case: 'primo-passaggio', id: bucket.id, num: bucket.num, ...conBusta(ctx), feedback: ctx.feedback || null, ...conDecisioni(ctx), ...conImmagini(ctx) };
-      // Chi lo ha preceduto aveva chiesto prima di avere un ramo, e l'owner ha
-      // risposto: la domanda e la risposta viaggiano col lavoro, o si richiede.
-      if (ctx.ripresa && typeof ctx.ripresa === 'object') out.ripresa = ctx.ripresa;
+      const out = { case: 'primo-passaggio', id: bucket.id, num: bucket.num, ...conBusta(ctx), feedback: ctx.feedback || null, ...conDecisioni(ctx), ...conImmagini(ctx), ...conRipresa(ctx) };
       if (bucket.ripartenza) out.ripartenza = bucket.ripartenza;
       if (bucket.ripartenzaPersa) out.ripartenzaPersa = { ...bucket.ripartenzaPersa, nota: testoRipartenzaPersa(bucket.ripartenzaPersa) };
       return { ...out, ...conPagina(ctx), ...conPiano(ctx), ...conRiavvio(ctx), ...(Array.isArray(ctx.suMain) && ctx.suMain.length ? { suMain: ctx.suMain } : {}), ...conCommitProvato(ctx), ...conFusoRiaperto(ctx), ...conRossoDaCorsa(ctx) };

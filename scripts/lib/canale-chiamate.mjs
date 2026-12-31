@@ -484,9 +484,14 @@ export async function attivitaDi(t, opts = {}) {
   const o = opts || {};
   try {
     if (o.attivitaDi) return o.attivitaDi(t);
-    const { segniDiVita, attivitaPerBattito } = await import('./veglia-worker.mjs');
+    const { segniDiVita, attivitaPerBattito, spesaPerBattito } = await import('./veglia-worker.mjs');
     const { corsaPerBattito } = await import('./corsa-controlli.mjs');
-    const out = attivitaPerBattito(segniDiVita({ root: o.root || ROOT, ticket: t }));
+    const { readRole } = await import('./routine-role.mjs');
+    const segni = segniDiVita({ root: o.root || ROOT, ticket: t });
+    const out = attivitaPerBattito(segni);
+    // Solo un compito riparte da capo: per lui il server deve sapere la spesa anche se la sessione muore (#2705).
+    const spesa = readRole(o.root || ROOT) === 'compito' ? await spesaPerBattito(segni).catch(() => null) : null;
+    if (spesa) out.spesa = spesa;
     // La fase di finish:check (#3248): il pid serve solo a chi osserva le uscite, al server no.
     const corsa = corsaPerBattito(o.root || ROOT);
     if (corsa) { const { pid, ...finishCheck } = corsa; out.finishCheck = finishCheck; }
@@ -498,14 +503,14 @@ export async function attivitaDi(t, opts = {}) {
 
 /**
  * Un battito. `uscita` ({ eventi }) è la riga d'uscita dell'osservatore (#3248); `soloUscita` il commiato del gestore di
- * un segnale: porta solo lei, un tentativo, entro `entro`.
+ * un segnale: porta solo lei, un tentativo, entro `entro`. `spesa` è quella già misurata da chi ferma un compito (#2705).
  */
 export async function heartbeat(t, opts = {}) {
   const o = opts || {};
   const uscita = o.uscita && Array.isArray(o.uscita.eventi) ? { uscita: { eventi: o.uscita.eventi } } : {};
   const corpo = o.soloUscita === true
     ? { ticket: t, ...uscita, soloUscita: true }
-    : { ticket: t, ...statoContenitore(opts), ...creditiDi(opts), ...(await attivitaDi(t, opts)), ...uscita };
+    : { ticket: t, ...statoContenitore(opts), ...creditiDi(opts), ...(await attivitaDi(t, opts)), ...(o.spesa ? { spesa: o.spesa } : {}), ...uscita };
   const { status, body } = await call('routineHeartbeat', corpo, o.soloUscita === true ? { ...o, attempts: 1 } : opts);
   if (status === 200 && body && body.ok) return { ok: true, expiresAt: body.expiresAt, avvisi: Array.isArray(body.avvisi) ? body.avvisi : [] };
   const reason = String((body && body.reason) || `http_${status}`);

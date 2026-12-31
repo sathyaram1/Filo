@@ -4,7 +4,8 @@ Il lavoro era già verificato e la fusione si è fermata su un conflitto con `ma
 Riporti il ramo sopra `main` tenendo tutte e due le intenzioni. Sei già sul ramo: non cambiarlo, e non fondere su `main`.
 
 **Non correggi il comportamento**: ogni riga cambiata oltre il conflitto è codice che nessuno ha verificato. I rossi vanno
-nel report, salvo quello nato da come hai risolto un conflitto, che sistemi lì.
+nel report, salvo quello nato da come hai risolto un conflitto, che sistemi lì. Fa eccezione ciò che chiede
+`payload.ripresa`, se c'è.
 
 <!-- includi: _cornice-feedback.md -->
 

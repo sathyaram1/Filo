@@ -797,7 +797,7 @@ chrome.runtime.onMessage.addListener((msg) => {
     Sistema.aggiornato(msg.stato);
   } else if (msg?.type === MSG.SISTEMA_ELENCO) {
     Sistema.elencoArrivato(msg);
-  } else if (msg?.type === MSG.SISTEMA_WIFI_PASSWORD && typeof msg.rete === 'string') {
+  } else if (msg?.type === MSG.SISTEMA_WIFI_CHIEDE &&typeof msg.rete === 'string') {
     Wifi.chiediPasswordDi(msg.rete);
   } else if (msg?.type === MSG.SISTEMA_ABBINA) {
     Bluetooth.codice(msg);

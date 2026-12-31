@@ -668,7 +668,7 @@
   // Non si ricalcola da reviewDecision/pipeline/autoMode: chi approva SCRIVE `todo`.
   function isApproved(fb) {
     const { status } = normalizeStatus(fb);
-    return ['todo', 'working', 'revision_capability', 'revision_security', 'done'].includes(status);
+    return status === 'done' || FS().STATI_LAVORO.includes(status);
   }
 
   // ── Dashboard unificata (DB1): mappatura feedback → tab ───────────────────

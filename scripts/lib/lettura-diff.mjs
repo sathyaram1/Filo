@@ -3,7 +3,7 @@
 // critica pretende. Non scrive mai nel repo. Regole: tests/unit/letturaDiff.test.mjs.
 
 import { execFileSync } from './lanci-nascosti.cjs';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cartellaConsegna } from './consegna-file.mjs';
 import { assicuraStoria } from './unit-sulla-fusione.mjs';
@@ -170,11 +170,6 @@ export function leggiRichiesta(root, { ramo = '', dir = '' } = {}) {
   const r = leggiJson(join(cartella(root, dir), FILE_RICHIESTA));
   if (!r || typeof r !== 'object' || !('richiesta' in r)) return null;
   return !ramo || !r.ramo || r.ramo === ramo ? r : null;
-}
-
-// Un giro che la lettura non la chiede (la chiusura, in locale dove niente svuota la cartella) toglie quella vecchia.
-export function togliRichiesta(root, { dir = '' } = {}) {
-  rmSync(join(cartella(root, dir), FILE_RICHIESTA), { force: true });
 }
 
 export function scriviRicevuta(root, ricevuta, { dir = '' } = {}) {
