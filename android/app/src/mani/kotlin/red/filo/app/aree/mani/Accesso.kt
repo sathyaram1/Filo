@@ -89,7 +89,7 @@ internal object Accesso {
 
     fun spegni(servizi: Servizi) {
         inViaggio = false
-        Mani.collegato.value?.ferma("Hai spento «Filo può usare le altre app»")
+        Mani.collegato.value?.ferma("Hai spento «$INTERRUTTORE»")
         restituisci(servizi)
         _come.value = if (protezioneAvanzata(servizi.contesto)) Come.VIETATO else Come.SPENTO
     }
