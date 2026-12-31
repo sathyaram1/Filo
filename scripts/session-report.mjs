@@ -1150,8 +1150,8 @@ export function testaNotifica(e) {
 /**
  * Che rapporto consegna un comando: 'rilascio' (il rilascio di un biglietto), 'veglia' (chi guida il giro aspetta il
  * worker: se è morto la veglia rilascia per lui, col rapporto), 'chiusura' (la risposta dell'orchestratore alla
- * domanda di fine sessione, con la parola d'ordine: quella col biglietto è di un worker e non ne porta), o ''. Un
- * rilascio con `--senza-rapporto` non ne porta. PURA.
+ * domanda di fine sessione, con la parola d'ordine: quella col biglietto è di un worker e non ne porta; o il solo
+ * rapporto di un'accensione fermata dal controllo iniziale), o ''. Un rilascio con `--senza-rapporto` non ne porta. PURA.
  */
 export function consegnaRapporto(comando) {
   const parole = paroleDi(comando);
