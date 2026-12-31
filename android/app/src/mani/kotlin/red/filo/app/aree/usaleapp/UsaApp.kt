@@ -117,7 +117,7 @@ internal class UsaApp(private val compiti: () -> Compiti) : Azione {
         fun daJson(o: JSONObject): CompitoApp.Richiesto? {
             val app = o.optString("app").ifEmpty { return null }
             val strada = o.optJSONArray("strada")?.let { s -> (0 until s.length()).map(s::getString) }.orEmpty()
-            return CompitoApp.Richiesto(o.optString("parole"), o.optString("compito"), o.optBoolean("puliti"), app, o.optBoolean("nominata"), strada, o.optBoolean("annulla"))
+            return CompitoApp.Richiesto(o.optString("parole"), o.optString("compito"), o.optBoolean("puliti"), app, o.optBoolean("nominata"), strada, o.optBoolean("annulla"), cambi(o))
         }
     }
 }
