@@ -77,7 +77,7 @@ function fidati(o) {
 }
 
 function memoria(o) {
-  const stato = `${o.inCorso ? ' Sto ancora leggendo le mail nuove.' : ''}${o.nonLette ? ` ${o.nonLette} non sono riuscito a leggerle: si vedono in Preferenze, «Schede aperte e posta».` : ''}`;
+  const stato = `${o.inCorso ? ' Sto ancora leggendo le mail nuove.' : ''}${o.nonLette ? ` ${o.nonLette} non sono riuscito a leggerle: si vedono in Preferenze, «Memoria della posta».` : ''}`;
   if (!o.totale) return `[Memoria della posta: nessuna mail letta finora.${stato}] Per rispondere guarda la scheda con posta(elenco) o posta(cerca).`;
   return `[Memoria della posta: ${o.totale} mail lette.${stato}] Dove una cosa viene da una mail dillo («da una mail di X del giorno Y»). `
     + `Se non basta richiama posta(memoria) con altre parole, poi la scheda.\n${E().imbusta({ tipo: 'POSTA_LETTA', testo: o.testo || '', conIntestazione: true, max: MAX_BUSTA_MAIL })}`;
