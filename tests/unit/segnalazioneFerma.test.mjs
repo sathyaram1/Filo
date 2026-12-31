@@ -9,7 +9,6 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { buildVerifierBrief } from '../../scripts/verify-local.mjs';
 import { verifierReplyText } from '../../scripts/dispatch.mjs';
-import { perimetroNote } from '../../scripts/lib/verifier-scope.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
