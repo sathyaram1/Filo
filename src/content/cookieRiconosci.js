@@ -105,7 +105,7 @@
     let n = el.parentElement;
     for (let i = 0; i < LEVELS && n && n !== document.body; i++, n = n.parentElement) {
       if (!pinned(n)) continue;
-      if (saysConsent(n, el)) return true;
+      if (saysCookies(n, el)) return true;
       if (getComputedStyle(n).position === 'fixed') return false;
     }
     return false;
