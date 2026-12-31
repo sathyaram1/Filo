@@ -24,31 +24,6 @@ class Grezzo(
     val nodo: Any? = null,
 )
 
-enum class Ruolo { TESTO, TITOLO, PULSANTE, VOCE, CAMPO, SPUNTA, ELENCO }
-
-/** Un elemento come lo vede chi guida il compito. [numero] vale per questa lettura; [coperto]: c'era un codice, una carta, un IBAN. */
-data class Elemento(
-    val numero: Int,
-    val ruolo: Ruolo,
-    val nome: String?,
-    val valore: String? = null,
-    val coperto: Boolean = false,
-    /** Le spunte: accesa o spenta. */
-    val acceso: Boolean? = null,
-    /** Falso se è grigio. */
-    val attivo: Boolean = true,
-    /** Non si legge e non si scrive. */
-    val segreto: Segreto? = null,
-    /** Il numero dell'elenco che lo contiene. */
-    val elenco: Int? = null,
-)
-
-/** La schermata letta. [tagliato]: era troppo grande per leggerla tutta. */
-data class Schermo(val app: String, val titolo: String?, val elementi: List<Elemento>, val tagliato: Boolean = false) {
-    /** I pulsanti che chi ha fatto l'app non ha chiamato in nessun modo. */
-    val senzaNome get() = elementi.count { it.nome == null && it.ruolo != Ruolo.ELENCO }
-}
-
 /** Con cosa si riconosce un elemento da una lettura all'altra. [posto]: quale, fra [quanti] uguali in tutto. */
 internal data class Impronta(val ruolo: Ruolo, val classe: String?, val id: String?, val nome: String?, val acceso: Boolean?, val intorno: String?, val posto: Int = 0, val quanti: Int = 1) {
     /** Lo stesso pulsante, anche se intanto ha cambiato nome o stato. */
