@@ -321,11 +321,12 @@ test('cancellato per sempre un testo che un\'altra riga dice ancora, i turni pas
   test.setTimeout(120_000);
   const casa = await home(app);
   await semina(app, DIARIO);
-  const passato = /"role":"tool"[^}]*Dimenticate [^}]*portato Pepe dal veterinario/;
   try {
     await modelloFinto(app, [usa('dimentica', { testo: 'Pepe' }), { text: 'Tolta.' }, { text: 'Uno.' }, { text: 'Due.' }]);
+    await guardianoPassa(app);
     await chiedi(casa, 'dimentica di Pepe');
     await bolla(casa, 'Tolta.');
+    await expect.poll(() => app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.carica()).nascoste.length), { timeout: 15_000 }).toBe(1);
     // La stessa cosa detta in un'altra conversazione: una riga uguale, nata da lì.
     await app.evaluate(async () => {
       const C = globalThis.SN_COMPATTAZIONE;
