@@ -114,7 +114,7 @@ internal class CompitoApp(
     private suspend fun giro() = super.lavora()
 
     override suspend fun lavora() {
-        val come = guide.guida(richiesta.compito, richiesta.app.takeIf { richiesta.nominata }, { vie.tornaAlFilo(evento) }) {
+        val come = guide.guida(richiesta.compito, { it == richiesta.app && richiesta.nominata || provenienza.nomina(guide.nome(it)) }, { vie.tornaAlFilo(evento) }) {
             mano = this
             withContext(attrezzi.dove) {
                 coroutineScope {
