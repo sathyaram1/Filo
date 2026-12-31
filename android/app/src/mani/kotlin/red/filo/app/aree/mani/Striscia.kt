@@ -159,7 +159,8 @@ private fun AltreScelte(stato: Stato, comandi: Comandi, conVoce: Boolean) {
     val spiegazione = when (stato) {
         is Stato.Domanda -> stato.richiesta.perche
         is Stato.AppNuova -> "Usala: leggo e tocco, e chiedo prima di cambiare qualcosa. Solo guardarla: leggo e scorro. Mai: non la apro."
-        is Stato.Pausa -> "Finché non tocchi «Riprendi» non leggo e non tocco niente."
+        is Stato.AltraApp -> "La tua richiesta non la nomina. Il sì vale solo per questo compito."
+        is Stato.Pausa -> "Finché non tocchi «Continua» non leggo e non tocco niente."
         is Stato.Ancora -> "Lo chiedo ogni ${Motore.PASSI} passi, perché un compito non giri a vuoto."
         else -> null
     }
