@@ -311,6 +311,7 @@ function testoNelCampo(testo) {
   const pezzo = `${prima && !/\s$/.test(prima) ? ' ' : ''}${testo}${spazioDopo}`;
   inputEl.setRangeText(pezzo, inputEl.selectionStart, inputEl.selectionEnd, 'end');
   segnaDaFuori();
+  pezziDaFuori.push(testo);
   inputEl.focus();
   autoGrowInput();
   Comandi.updateInputClass();
