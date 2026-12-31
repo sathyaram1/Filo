@@ -502,7 +502,7 @@
     DOCUMENTO_STAMPA: 'documento_stampa',         // {} → { ok }
     DOCUMENTO_DESTINAZIONE: 'documento_destinazione', // { id } → { ok, nome, titolo, aperta }
     DOCUMENTO_RIMANDA: 'documento_rimanda',       // { id, chiave, testo } → { ok }
-    DOCUMENTO_APRI_FUORI: 'documento_apri_fuori', // { id, chiave? } → { ok, frase? }: la copia, o l'originale, nel suo programma
+    DOCUMENTO_APRI_FUORI: 'documento_apri_fuori', // { id, copia? } → { ok, frase?, detto? }: la copia, o l'originale, nel suo programma
     DOCUMENTO_MOSTRA: 'documento_mostra',         // { id, percorso? } → { ok }: nella sua cartella
     DOCUMENTO_FIRME: 'documento_firme',           // { firme? } → { ok, firme: [{ id, png, w, h }] }: le legge, o le riscrive
     DOCUMENTO_APRI: 'documento_apri',             // { percorsi } → { ok, errori }: un file lasciato sul foglio
