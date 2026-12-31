@@ -55,7 +55,8 @@ private const val ORA = 3_600_000L
 
 class TuttaLApp : FiloApp() {
     override val elenco: List<Area> = listOf(
-        Casa, DiventareCasa, Ricerca, IlFilo, Chiedi, Azioni, Impegni, Browser, Riquadro,
+        // La sveglia vera chiede ad Android un lavoro in sottofondo, che qui non c'è.
+        Casa, DiventareCasa, Ricerca, IlFilo, AreaChiedi { s -> attrezziVeri(s).run { Attrezzi(anthropic, openRouter, cifra, tornaLaRete, {}, avvisi, davanti, telefono) } }, Azioni, Impegni, Browser, Riquadro,
         object : Area {
             override val nome = "ingresso"
             val posto = AccessoFinto(StatoDelPosto.Dentro(leggera = false, riparte = System.currentTimeMillis() + 90 * ORA), System.getenv("OPENROUTER_API_KEY"))
