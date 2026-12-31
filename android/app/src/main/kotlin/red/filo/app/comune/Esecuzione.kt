@@ -10,6 +10,7 @@ import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.Evento
+import red.filo.app.comune.contratti.PULITA
 import red.filo.app.comune.contratti.SCRITTA
 import red.filo.app.comune.contratti.Seguito
 
@@ -25,19 +26,19 @@ class Eseguita(val evento: Evento, val esito: EsitoAzione)
  */
 suspend fun Servizi.esegui(azione: Azione, argomenti: JSONObject, daFuori: Boolean, scritta: Long = System.currentTimeMillis(), domanda: Long? = null): Eseguita {
     val esito = when (regola(azione, diAltriQui = daFuori, diAltri = daFuori)) {
-        Regola.FA -> azione.fai(argomenti, scritta)
+        Regola.FA -> azione.fai(argomenti, scritta, !daFuori)
         Regola.MAI -> EsitoAzione.NonRiuscita("Non l'ho fatto: dopo un testo scritto da altri questo non può partire")
-        Regola.CHIEDE, Regola.CHIEDE_PER_INTERO -> azione.anteprima(azione.puliti(argomenti, scritta))?.cheAspetta(azione.nome) ?: EsitoAzione.NonRiuscita(NON_CAPITO)
+        Regola.CHIEDE, Regola.CHIEDE_PER_INTERO -> azione.anteprima(azione.puliti(argomenti, scritta, !daFuori))?.cheAspetta(azione.nome) ?: EsitoAzione.NonRiuscita(NON_CAPITO)
     }
     return Eseguita(filo.aggiungi(esito.nelFilo(azione.nome, domanda, daFuori)), esito)
 }
 
 /** Solo per chi porta `domande`: ha già deciso se può partire, e la riga la scrive lui, all'ora della domanda. */
-suspend fun Azione.fai(argomenti: JSONObject, scritta: Long): EsitoAzione = prova(puliti(argomenti, scritta))
+suspend fun Azione.fai(argomenti: JSONObject, scritta: Long, pulita: Boolean = false): EsitoAzione = prova(puliti(argomenti, scritta, pulita))
 
-/** Solo i parametri dichiarati: gli altri li usano i seguiti, e chi scrive da fuori non deve poterli dare. */
-fun Azione.puliti(argomenti: JSONObject, scritta: Long): JSONObject {
-    val puliti = JSONObject().put(SCRITTA, scritta)
+/** Solo i parametri dichiarati: gli altri li usano i seguiti, e chi scrive da fuori non deve poterli dare. [pulita]: vedi [PULITA]. */
+fun Azione.puliti(argomenti: JSONObject, scritta: Long, pulita: Boolean = false): JSONObject {
+    val puliti = JSONObject().put(SCRITTA, scritta).put(PULITA, pulita)
     for (p in parametri) argomenti.opt(p.nome)?.takeIf { it != JSONObject.NULL }?.let { puliti.put(p.nome, it) }
     return puliti
 }

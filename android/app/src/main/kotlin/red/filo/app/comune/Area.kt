@@ -15,11 +15,13 @@ import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Microfono
 import red.filo.app.comune.contratti.Modello
+import red.filo.app.comune.contratti.PagineGuidate
 import red.filo.app.comune.contratti.PassoDiAvvio
 import red.filo.app.comune.contratti.RegistroDelleNotifiche
 import red.filo.app.comune.contratti.Risultati
 import red.filo.app.comune.contratti.RiquadroInCasa
 import red.filo.app.comune.contratti.Segnalazioni
+import red.filo.app.comune.contratti.SottoIlMessaggio
 import red.filo.app.comune.contratti.Trovatore
 import red.filo.app.comune.contratti.VoceDiMenu
 
@@ -66,6 +68,12 @@ interface Area {
     /** Chi legge e conserva le notifiche, e chi decide se devono suonare: ognuno lo porta un'area sola. */
     fun registroNotifiche(servizi: Servizi): RegistroDelleNotifiche? = null
     fun filtro(servizi: Servizi): FiltroDelleNotifiche? = null
+
+    /** Le pagine web in cui Filo può agire da sé: le porta un'area sola, quella che le mostra. */
+    fun pagineGuidate(servizi: Servizi): PagineGuidate? = null
+
+    /** Cosa sta sotto i messaggi del filo scritti da quest'area, per id: un lavoro ancora in corso, e cosa ci si può fare. */
+    fun sotto(servizi: Servizi): Flow<Map<Long, SottoIlMessaggio>>? = null
 
     /** A chi si segnala una risposta: lo porta un'area sola. */
     fun segnalazioni(servizi: Servizi): Segnalazioni? = null

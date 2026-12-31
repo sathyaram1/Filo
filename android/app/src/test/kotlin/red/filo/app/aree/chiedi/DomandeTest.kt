@@ -34,6 +34,7 @@ import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.EsitoAzione
+import red.filo.app.comune.contratti.PULITA
 import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.SCRITTA
 import red.filo.app.comune.contratti.Seguito
@@ -208,7 +209,7 @@ class DomandeTest {
             aspetta("che parta quella che aspettava la chiave") { aperte().isEmpty() }
             server.poi(pezzi(azione("luce", mapOf("a" to "sala", "_scelta" to "x")), perche = "tool_use"))
             chiediEAspetta("accendi in sala")
-            assertEquals(setOf("a", SCRITTA), luce.fatte.last().keys().asSequence().toSet())
+            assertEquals(setOf("a", SCRITTA, PULITA), luce.fatte.last().keys().asSequence().toSet())
         }
     }
 

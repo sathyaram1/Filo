@@ -81,6 +81,7 @@ class ModelloTest {
             val (_, sua, esito) = server.richieste[1].getJSONArray("messages").oggetti().map { it.getJSONArray("content").oggetti() }
             assertEquals("firma-1", sua[0].getString("signature"))
             assertEquals(chiesta.id to "Fatto", esito.single().let { it.getString("tool_use_id") to it.getString("content") })
+            assertTrue("al passo dopo tutto questo si rilegge a un decimo", esito.single().has("cache_control"))
         }
     }
 

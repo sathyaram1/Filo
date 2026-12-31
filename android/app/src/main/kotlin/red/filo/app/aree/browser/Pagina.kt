@@ -161,7 +161,26 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     /** Una che suona non si richiude. Dentro i riquadri di altri siti Filo non vede: lì basta che il telefono stia suonando. */
     val suona get() = stato.suona || stato.riquadri && pagine.contesto.getSystemService(AudioManager::class.java).isMusicActive
 
+    /** Filo ci sta lavorando da sé: chi avvisare se l'utente ci mette le mani. */
+    private var guida: (() -> Unit)? = null
+
+    /** → ciò che la lascia andare. Finché è presa resta viva anche dietro. */
+    internal fun prendi(alTocco: () -> Unit): () -> Unit {
+        guida = alTocco
+        prepara().onResume()
+        return {
+            if (guida === alTocco) {
+                guida = null
+                togli(GUIDA)
+                if (!davanti && !suona) _vista.value?.onPause()
+            }
+        }
+    }
+
+    internal fun toccata() { guida?.invoke() }
+
     private val dita = object : Dita {
+        override fun toccata() = this@Pagina.toccata()
         override fun tira(quanto: Float) { schermo?.tira(quanto) }
         override fun ricarica() = this@Pagina.ricarica()
         override fun qualcosaECambiato() {
@@ -368,7 +387,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     }
 
     /** Lo script di Filo e la sua risposta. Nullo se la pagina è bloccata, o non c'è più. */
-    private suspend fun chiedi(script: String): String? = crudo(script)?.let(::testoDa)
+    internal suspend fun chiedi(script: String): String? = crudo(script)?.let(::testoDa)
 
     private suspend fun crudo(script: String): String? {
         val vista = _vista.value ?: return null
@@ -523,7 +542,8 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
 
     // --- Avvisi, domande, video ---
 
-    internal fun mostra(avviso: Avviso) = _avvisi.update { tutti -> (tutti.filter { it.chi != avviso.chi } + avviso).sortedBy { it.ordine } }
+    /** Ciò che dice Filo mentre ci lavora sta sotto le domande del sito: finché non hanno risposta il sito è fermo. */
+    internal fun mostra(avviso: Avviso) = _avvisi.update { tutti -> (tutti.filter { it.chi != avviso.chi } + avviso).sortedWith(compareBy({ it.ordine }, { it.chi == GUIDA })) }
 
     fun togli(vararg chi: String) = _avvisi.update { tutti -> tutti.filter { it.chi !in chi } }
 
@@ -578,14 +598,14 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         _vista.value?.run {
             sta(pagine.contesto)
             // Il suono continua; tutto il resto, se nessuno guarda, è batteria.
-            if (!suona) ambito.launch { delay(PAUSA + RISPOSTA); if (!davanti && !this@Pagina.suona) onPause() }
+            if (!suona) ambito.launch { delay(PAUSA + RISPOSTA); if (!davanti && !this@Pagina.suona && guida == null) onPause() }
         }
         pagine.dietro(this)
     }
 
     /** → vero se si è potuta chiudere: niente a metà, niente che suona, e una pagina che non risponde non si sa. */
     internal suspend fun siPuoRichiudere(): Boolean {
-        if (davanti) return false
+        if (davanti || guida != null) return false
         _vista.value?.onResume()
         val risponde = guarda()
         if (davanti || !risponde || aMeta || suona) { if (!davanti && !suona) _vista.value?.onPause(); return false }
@@ -662,6 +682,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         internal const val ROTTA = "rotta"
         internal const val BLOCCATA = "bloccata"
         internal const val SCRITTE = "scritte"
+        internal const val GUIDA = "guida"
 
         private const val PAUSA = 1_000L
         private const val RISPOSTA = 3_000L

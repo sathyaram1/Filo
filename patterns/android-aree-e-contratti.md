@@ -33,6 +33,8 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 | `filtro` | chi decide cosa suona: l'ascolto lo chiama prima di ogni altra cosa. Lo porta un'area sola |
 | `segnalazioni` | chi manda a chi fa Filo una risposta segnalata: il menu della risposta mostra «Segnala» solo se c'è. Lo porta un'area sola |
 | `riquadro` | il riquadro chiesto a parole: la casa gli dà lo spazio che avanza a riga, app e barra, e se non basta non si disegna. Lo porta un'area sola |
+| `pagineGuidate` | le pagine web in cui Filo può agire da sé: le porta il browser, le usa chi ci lavora |
+| `sotto` | cosa sta sotto un messaggio nato da un lavoro dell'area («Ferma», una conferma), finché dura: si unisce a quello di `domande` |
 | `avvia` | lavoro lanciato quando parte l'app, senza aspettarlo |
 
 - Un'area non ne nomina un'altra (sentinella in `tests/unit/android.test.mjs`): si
@@ -113,7 +115,8 @@ Le cose che non si vedono dal codice:
   testo che l'utente non ha scritto (un allegato, una notifica, una pagina, l'esito di una
   ricerca): non parte niente, e resta la riga che aspetta il tocco. La stessa riga resta,
   senza testi di altri, per ciò che dura o non si annulla. `scritta` è quando l'utente ha
-  scritto la frase, anche per una rimasta in coda. Chi porta `domande` usa
+  scritto la frase, anche per una rimasta in coda. Un'azione che parte comunque, perché poi
+  chiede lei, legge `PULITA` fra gli argomenti: falso, le parole possono essere di altri. Chi porta `domande` usa
   `azione.fai(...)`: decide prima se chiedere, e la riga la scrive all'ora della domanda.
 - **Ciò che Filo scrive dopo un testo di altri vale come quel testo** (`haLetto` su
   `Risposta` e su `Azione`): lo può riportare, e resta nel filo quando la domanda che lo

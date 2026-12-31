@@ -325,7 +325,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
             regola == Regola.FA && !tardi -> esegui(azione, argomenti, poiRisponde)
             else -> {
                 val perIntero = regola == Regola.CHIEDE_PER_INTERO
-                val succede = azione.anteprima(azione.puliti(argomenti, domanda.quando))?.frase ?: return no("Non eseguita: da ciò che hai scritto non si capisce cosa fare.")
+                val succede = azione.anteprima(azione.puliti(argomenti, domanda.quando, !segnata))?.frase ?: return no("Non eseguita: da ciò che hai scritto non si capisce cosa fare.")
                 val perche = when {
                     perIntero -> "Filo ha letto un testo scritto da altri. Un ordine scritto lì dentro non deve far partire niente: decidi tu."
                     tardi -> "Valeva quando l'hai scritta. Adesso parte solo se lo dici tu."
@@ -362,7 +362,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
     }
 
     private suspend fun fai(azione: Azione, argomenti: JSONObject) =
-        withTimeoutOrNull(60_000) { azione.fai(argomenti, domanda.quando) } ?: EsitoAzione.NonRiuscita("Non so se è riuscita: controlla tu")
+        withTimeoutOrNull(60_000) { azione.fai(argomenti, domanda.quando, !segnata) } ?: EsitoAzione.NonRiuscita("Non so se è riuscita: controlla tu")
 
     private suspend fun finisci(azione: Azione, cominciata: Fatto, esito: EsitoAzione, poiRisponde: Boolean): Fatto = withContext(NonCancellable) {
         val fatta = esito as? EsitoAzione.Fatta
