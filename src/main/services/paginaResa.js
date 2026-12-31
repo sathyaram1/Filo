@@ -295,7 +295,6 @@ async function apriELeggi(E, url, { lavoro = null, senzaAccessi = false } = {}) 
 async function rendi(url, { lavoro = null, senzaAccessi = false, scadenza = SCADENZA_MS } = {}) {
   const E = electron();
   if (!E) return { nonResa: 'senza-electron' };
-  installaCancello();
   return turno(() => {
     let t;
     return Promise.race([
