@@ -145,6 +145,13 @@ test('pagina Sicurezza: "Importa dati" ripristina davvero i dati di un backup', 
     });
     expect(live.theme).toBe('dark');
     expect(live.native).toBe('dark');
+
+    // 5) La memoria della posta torna; un avviso o una proposta scritti nel file no.
+    const posta = (cosa) => page.evaluate((c) => chrome.runtime.sendMessage({ type: globalThis.SN_MSG.MSG.POSTA, cosa: c }), cosa);
+    await expect.poll(async () => (await posta('pagina')).voci).toMatchObject([
+      { oggetto: 'Esame di fisica', da: { indirizzo: 'marco@uni.it' }, fatti: [{ testo: 'Esame il 14 ottobre' }], avviso: null },
+    ]);
+    expect((await posta('home')).avvisi).toEqual([]);
   } finally {
     try { await app.close(); } catch (_) {}
     rmSync(userData, { recursive: true, force: true });
