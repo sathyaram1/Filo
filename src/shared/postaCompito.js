@@ -76,8 +76,25 @@
     ];
   }
 
+  // Cosa farebbe la proposta, per intero: nasce dalla mail di un altro, e l'utente dice sì leggendo solo questa riga.
+  function testoProposta(a) {
+    const cit = (v) => (String(v ?? '').trim() ? `«${String(v).trim()}»` : '');
+    const dettagli = {
+      TIMER: () => [global.SN_TIME.fmtDurationLabel(Number(a.secondi))],
+      SVEGLIA: () => [cit(a.etichetta), a.ripeti ? global.SN_FILO_MEMORY.formatRepeat(a.ripeti) : ''],
+      EVENTO_CALENDARIO: () => {
+        const e = global.SN_CALENDAR.normalize(a);
+        return e ? [e.quando, e.luogo && `luogo ${cit(e.luogo)}`, cit(e.dettagli)] : [];
+      },
+      POSTA_BOZZA: () => [a.rispondi ? '' : a.oggetto && `oggetto ${cit(a.oggetto)}`, `testo ${cit(a.testo)}`],
+      SALVA_APPUNTO: () => [cit(a.testo)],
+    }[a.type];
+    const altro = dettagli ? dettagli().filter(Boolean).join(', ') : '';
+    return `${global.SN_ACTION_LEVELS.describe(a)}${altro ? `: ${altro}` : ''}`.replace(/\s+/g, ' ').trim();
+  }
+
   global.SN_POSTA_COMPITO = Object.freeze({
-    LETTURE, PROPONIBILI, MAIL_MAX, strumenti, messaggi,
+    LETTURE, PROPONIBILI, MAIL_MAX, strumenti, messaggi, testoProposta,
     SOLLECITO: 'Manca posta_letta: chiamala adesso col riassunto e i fatti di questa mail.',
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
