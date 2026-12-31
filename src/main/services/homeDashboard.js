@@ -124,7 +124,8 @@ async function carteSinistraPerChat(sender, chatId = null, { tolte = false } = {
   const avvisi = avvisiVolati(sender);
   const cornice = avvisi ? avvisi.colonna() : [];
   const ascolto = ambito ? null : require('./lettoreAudioAscolto').ascolto();
-  return (tolte ? CH.nascosteSinistra : CH.sinistra)({ timers, notifiche, downloads, lavori, chat: chatId, cornice, ascolto }, layout);
+  const posta = ambito ? [] : CH.cartePosta(await require('./postaAvvisi').home().catch(() => null));
+  return (tolte ? CH.nascosteSinistra : CH.sinistra)({ timers, notifiche, downloads, lavori, chat: chatId, cornice, ascolto, posta }, layout);
 }
 
 // Gli avvisi volati nella colonna (#2390) li tiene la finestra di chi chiede: la chat li vede e li chiude come la home.
