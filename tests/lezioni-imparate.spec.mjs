@@ -33,6 +33,7 @@ async function configura(app) {
     const rispondi = async ({ attempts, messages }) => {
       const joined = messages.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
+      if (joined.startsWith('Sei il guardiano di Filo')) return { ...base, text: '{"esito":"passa","motivo":""}' };
       if (joined.includes('Tieni il diario di quello che')) {
         const righe = [...joined.matchAll(/^\[(\d+)\] (.*)$/gm)].map((m) => ({ n: Number(m[1]), testo: m[2] }));
         const memorie = [];
