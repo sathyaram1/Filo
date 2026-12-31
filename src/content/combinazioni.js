@@ -8,7 +8,7 @@
   const MSG = global.SN_MSG && global.SN_MSG.MSG;
   const MenuIcons = global.SN_MENU_ICONS;
   const Menu = global.SN_MENU;
-  if (!MSG || !MenuIcons || !Menu || typeof chrome === 'undefined' || !chrome.runtime) return;
+  if (!MSG || !MenuIcons || !Menu || !global.SN_PUNTATORE_QUI || typeof chrome === 'undefined' || !chrome.runtime) return;
 
   // Meno di RISPOSTA_MS nel main: scaduta quella il cenno l'ha già dato lui, e l'azione non deve partire dopo.
   const ATTESA_MENU_MS = 1500;
