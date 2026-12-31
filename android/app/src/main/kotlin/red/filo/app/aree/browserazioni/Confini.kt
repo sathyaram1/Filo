@@ -10,27 +10,12 @@ internal fun sitoDi(indirizzo: String): String = indirizzo.toHttpUrlOrNull()?.le
 /** Ciò che un indirizzo si porta dietro, e da dove Filo l'aveva letto. */
 internal data class Portato(val cosa: String, val da: String)
 
-/**
- * Dove un compito può andare senza chiedere, e da dove vengono le parole che scrive. Lo tiene il codice, perché deve reggere
- * anche quando una pagina ha ingannato il modello (`filo_design.txt` § CHI DECIDE, la sicurezza).
- */
-internal class Confini {
+/** I siti in cui un compito può andare senza chiedere, oltre a [Provenienza]. */
+internal class Confini : Provenienza() {
     private val permessi = mutableSetOf<String>()
 
-    /** Come le ha scritte l'utente: gli indirizzi si cercano qui. */
-    private var scritte = ""
-
-    /** Le parole dell'utente: ciò che ha detto lui può andare dove serve. */
-    private var sue = " "
-    private val lette = linkedMapOf<String, StringBuilder>()
-
-    fun haDetto(parole: String) { scritte += parole + "\n"; haCapito(parole) }
-
-    /** Il compito come l'ha riscritto il modello: può andare dove serve, ma un indirizzo che c'è solo qui l'ha scelto lui. */
-    fun haCapito(compito: String) { sue += normalizza(compito) + " " }
     fun permetti(indirizzo: String) { sitoDi(indirizzo).takeIf { it.isNotEmpty() }?.let { permessi += it } }
     fun dentro(indirizzo: String) = sitoDi(indirizzo).let { it.isEmpty() || it in permessi }
-    fun haLetto(da: String, testo: String) { lette.getOrPut(da) { StringBuilder(" ") }.append(normalizza(testo)).append(' ') }
 
     /**
      * Si apre senza chiedere solo ciò che l'utente ha scritto per intero: un nome qualunque chi attacca se lo compra. Se ha
