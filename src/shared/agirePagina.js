@@ -31,7 +31,7 @@
   const verboDi = (scritta) => (VERBI.find(([, r]) => r.test(scritta)) || [''])[0];
 
   // Le scritte che cambiano solo ciò che si vede (#3783): valgono intere, mai come pezzo di un'altra, perché tutto ciò che
-  // non sta qui chiede. Un complemento con «a», «e», «con» o «tutti» può dire a chi si mostra, o un'altra azione.
+  // non sta qui chiede. Un complemento con «a», «e» o «con» può dire a chi si mostra, o un'altra azione.
   const UN = "(?:il |lo |la |i |gli |le |l'|un |una |un'|the |a |an |your |die |der |das |le |les |el |los |las |o |os |as )?";
   const CON_COSA = "(?: (?!(?:e|ed|o|a|ai|al|agli|alle|con|and|or|to|with|und|oder|an|mit|et|ou|avec|y|con|com)\\b|pubblic|public|everyone|&|\\+)\\S+){0,8}";
   const DI_VISTA = '(?:pagina|passo|passaggio|mese|giorno|settimana|anno|foto|immagine|video|episodio|capitolo|slide|scheda|page|step|month|day|week|year|photo|image|picture|episode|chapter|seite|schritt|monat|tag|woche|jahr|bild|etape|mois|jour|semaine|annee|paso|mes|dia|semana|ano|imagen|imagem)';
