@@ -5,6 +5,7 @@
 'use strict';
 
 const { spawn, spawnSync } = require('node:child_process');
+const { programmaIntero } = require('./programmaIntero');
 
 // `subito`: Filo sta uscendo e chi chiama aspetta il comando. `gruppo`: il processo è stato lanciato staccato, e fuori
 // da Windows si ferma tutto il suo gruppo.
