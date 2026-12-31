@@ -1,28 +1,19 @@
 // L'automazione di OpenSSF Scorecard (#1421): gira solo sul main vero, col minimo dei permessi, con azioni fissate per sha.
-// Finché l'owner non la sposta in .github/workflows (#1140) aspetta in routines/automazioni, e il README non ne mostra
-// il badge: senza risultati pubblicati il badge darebbe un errore sulla prima pagina del repo.
+// Il README ne mostra il badge.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { valutaCondizione } from '../helpers/azioniGithub.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const ATTIVA = join(ROOT, '.github', 'workflows', 'scorecard.yml');
-const IN_ATTESA = join(ROOT, 'routines', 'automazioni', 'scorecard.yml');
 const BADGE = '[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/sathyaram1/Filo/badge)](https://scorecard.dev/viewer/?uri=github.com/sathyaram1/Filo)';
-const attiva = existsSync(ATTIVA);
-const testo = existsSync(attiva ? ATTIVA : IN_ATTESA) ? readFileSync(attiva ? ATTIVA : IN_ATTESA, 'utf8') : '';
+const testo = readFileSync(join(ROOT, '.github', 'workflows', 'scorecard.yml'), 'utf8');
 const W = testo.split(/\r?\n/).filter((r) => !/^\s*#/.test(r)).join('\n');
 const blocco = (re) => (re.exec(`${W}\n`) || [])[1] || '';
 const chiavi = (b, rientro) => b.split('\n').filter((r) => new RegExp(`^ {${rientro}}\\S`).test(r)).map((r) => r.trim());
-
-test('una copia sola: in attesa in routines/automazioni, o spostata in .github/workflows', () => {
-  assert.ok(testo, 'manca l\'automazione di Scorecard: né in .github/workflows né in routines/automazioni');
-  assert.ok(!(attiva && existsSync(IN_ATTESA)), 'portata in .github/workflows: la copia in routines/automazioni si toglie (git mv, non una copia)');
-});
 
 test('parte solo da main: niente pull_request, niente rami, niente tag', () => {
   const on = blocco(/^on:\n((?: {2}.*\n|\n)+)/m);
@@ -70,8 +61,6 @@ test('il lavoro ha solo i passi che l\'API del badge accetta, e nessun segreto',
   assert.match(W, /actions\/checkout@\S+.*\n\s+with:\n\s+persist-credentials: false/);
 });
 
-test('il badge nel README c\'è quando l\'automazione gira, non prima', () => {
-  const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
-  if (attiva) assert.ok(readme.includes(BADGE), `l'automazione è in .github/workflows: sotto il titolo del README va il badge\n${BADGE}`);
-  else assert.ok(!readme.includes('api.scorecard.dev'), 'il badge arriva con l\'automazione: senza risultati pubblicati darebbe un errore');
+test('il README mostra il badge', () => {
+  assert.ok(readFileSync(join(ROOT, 'README.md'), 'utf8').includes(BADGE), `sotto il titolo del README va il badge\n${BADGE}`);
 });

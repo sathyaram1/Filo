@@ -268,11 +268,15 @@ describe('la pubblicazione ferma', () => {
     assert.match(testoFermoDopoIlVerde({ tag: 'v0.2.301', oreDallUltima: 100 }).titolo, /alla v0\.2\.301 da 4 giorni/);
   });
 
-  test('senza un verde, e senza corse lette, lo dice invece di tacere', () => {
-    const { testo } = testoRilascioFermo({ tag: 'v1.0.0', oreDallUltima: 72, commitDopoTag: 2, verde: '', corse: [], erroreApi: 'HTTP 403' });
-    assert.match(testo, /nessun commit verde/);
+  test('corse lette e nessun verde: lo dice; corse non lette: dice quello e il motivo, non che il verde manca', () => {
+    const fermo = (erroreApi) => testoRilascioFermo({ tag: 'v1.0.0', oreDallUltima: 72, commitDopoTag: 2, verde: '', corse: [], erroreApi });
+    assert.match(fermo('').testo, /nessun commit verde/);
+    assert.match(fermo('').titolo, /nessun commit di main con le prove importanti verdi/);
+    const { titolo, testo } = fermo('HTTP 403');
+    assert.match(titolo, /non si sono lette/);
+    assert.match(testo, /non si sono lette \(HTTP 403\)/);
     assert.match(testo, /\(nessuna letta\)/);
-    assert.match(testo, /HTTP 403/);
+    assert.doesNotMatch(`${titolo}\n${testo}`, /nessun commit|nessuno ha/);
   });
 
   test('una corsa senza dati si scrive lo stesso, senza «undefined»', () => {
@@ -291,6 +295,7 @@ const fs = require('fs');
 const p = process.argv.find((a) => a.startsWith('repos/')) || '';
 const s = JSON.parse(fs.readFileSync(process.env.FAKE_GH_STATO, 'utf8'));
 fs.appendFileSync(process.env.FAKE_GH_ARGV, JSON.stringify(process.argv) + '\\n');
+if ((s.illeggibili || []).some((x) => p.includes(x))) { process.stderr.write('gh: Server Error (HTTP 502)'); process.exit(1); }
 if (p.includes('/actions/workflows/importanti.yml/runs')) {
   const runs = s.runs.filter((r) => !p.includes('status=success') || r.conclusion === 'success')
     .map((r) => (s.zavorra ? { ...r, head_commit: { message: 'z'.repeat(s.zavorra) } } : r));
@@ -303,7 +308,7 @@ if (p.includes('/actions/workflows/importanti.yml/runs')) {
 else { process.stderr.write('percorso non previsto ' + p); process.exit(1); }
 `;
 
-  async function scegli({ oreVersione, oreVerde, senzaWindows = false, zavorra = 0, corpo = '', ambiente = {} }) {
+  async function scegli({ oreVersione, oreVerde, senzaWindows = false, zavorra = 0, corpo = '', illeggibili = [], ambiente = {} }) {
     const tmp = cartellaTemporanea('filo-scelta-vera-');
     const repo = join(tmp, 'main');
     const ricevute = [];
@@ -342,8 +347,8 @@ else { process.stderr.write('percorso non previsto ' + p); process.exit(1); }
       const corsaDi = (s, conclusion, ore) => ({ id: ore * 10, head_sha: s, conclusion, status: 'completed', event: 'push',
         head_branch: 'main', created_at: oreFa(ore + 1), updated_at: oreFa(ore), html_url: `https://github.com/o/r/actions/runs/${ore}` });
       writeFileSync(join(tmp, 'stato.json'), JSON.stringify({
-        pubblicata: oreFa(oreVersione), runs: [corsaDi(sha[2], 'failure', 0.5), corsaDi(sha[1], 'success', oreVerde)],
-        senzaWindows: senzaWindows ? [oreVerde * 10] : [], zavorra,
+        pubblicata: oreFa(oreVersione), runs: [corsaDi(sha[2], 'failure', 0.5), corsaDi(sha[1], 'success', oreVerde), corsaDi(sha[0], 'success', oreVersione)],
+        senzaWindows: senzaWindows ? [oreVerde * 10] : [], zavorra, illeggibili,
       }));
       const env = {
         ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, FAKE_GH_STATO: join(tmp, 'stato.json'),
@@ -415,6 +420,21 @@ else { process.stderr.write('percorso non previsto ' + p); process.exit(1); }
     assert.ok(r.riassunto.includes(r.verde), 'anche il riassunto della corsa dice perché quel verde non conta');
     assert.equal(r.codice, 1);
   });
+
+  // Il secondo caso trova il verde dell'ultima versione, ma i lavori della corsa più nuova restano ignoti.
+  for (const [cosa, illeggibili] of [['le corse', ['importanti.yml/runs']], ['i lavori della corsa più nuova', ['runs/680/jobs']]]) {
+    test(`#1139.4: GitHub non risponde per ${cosa}: il fermo dice che non si sono letti, non che nessun commit è verde`, async () => {
+      const r = await scegli({ oreVersione: 100, oreVerde: 68, illeggibili });
+      assert.equal(r.output.trim(), 'sha=');
+      assert.equal(r.ricevute.length, 1);
+      const [{ name, text }] = r.ricevute;
+      assert.match(name, /non si sono lette/);
+      assert.match(text, /non si sono lette \([^)]*HTTP 502/);
+      assert.match(r.riassunto, /non si sono lette: .*HTTP 502/);
+      assert.doesNotMatch(`${name}\n${text}\n${r.riassunto}`, /nessuno ha le prove|nessun commit di main|nessun verde/);
+      assert.equal(r.codice, 1);
+    });
+  }
 });
 
 // Il caso di #569: il feedback di un fermo resta aperto (parcheggiato) anche dopo che una versione è uscita. Il server
