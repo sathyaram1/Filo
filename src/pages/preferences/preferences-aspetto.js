@@ -93,6 +93,9 @@
     if (vuole('menuNelloStrato.righeSelezione')) $('menuRigheSelezione').value = String(window.SN_CONST.righeSelezione(settings.menuNelloStrato && settings.menuNelloStrato.righeSelezione));
   }
 
+  // Con l'anteprima spenta la sua attesa non ha effetto: il numero resta, ma non si cambia.
+  function attesaAnteprima() { $('menuIconeAnteprima').disabled = !$('menuIconeAnteprimaAccesa').checked; }
+
   // Azzerati per sbaglio si rimettono dallo stesso tasto, finché la pagina è aperta.
   let usiDiPrima = null;
   async function azzeraUsiIcone() {
