@@ -11,7 +11,7 @@
 //
 // Ogni test asserisce il successo dal punto di vista dell'utente, e senza il
 // fix sarebbe rosso:
-//  (A) appunto e lezione hanno la loro riga e il riassunto le conta; il
+//  (A) appunto e ricordo hanno la loro riga e il riassunto conta l'appunto; il
 //      bottone che porta all'editor resta;
 //  (B) una lettura fallita lo DICE, e il riassunto non se ne vanta; un link a
 //      un indirizzo non ammesso non lascia un bottone che al click non fa nulla;
