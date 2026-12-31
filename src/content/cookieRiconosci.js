@@ -150,5 +150,5 @@
     return own === text;
   }
 
-  global.SN_COOKIE_RICONOSCI = { CLICKABLE, pinned, isRejectText, leavesPage, aboutConsent, looksLikeConsent, reopenLink };
+  global.SN_COOKIE_RICONOSCI = { CLICKABLE, rendered, pinned, isRejectText, leavesPage, aboutConsent, looksLikeConsent, reopenLink };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
