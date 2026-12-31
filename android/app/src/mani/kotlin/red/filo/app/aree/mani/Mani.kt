@@ -117,6 +117,10 @@ object Mani : Area {
         )
     }
 
+    private val guidate = WeakHashMap<Servizi, Guidate>()
+    override fun appGuidate(servizi: Servizi): AppGuidate? =
+        if (!Accesso.possibile) null else synchronized(guidate) { guidate.getOrPut(servizi) { Guidate(servizi, collegato, portineria(servizi)) } }
+
     override fun fonti(servizi: Servizi): List<FonteDiRicerca> = if (!Accesso.possibile) emptyList() else listOf(object : FonteDiRicerca {
         override val nome = "mani"
         override suspend fun aggiorna(tabella: TabellaDiRicerca) = tabella.scrivi(
