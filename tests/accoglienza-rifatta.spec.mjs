@@ -292,7 +292,7 @@ test.describe('utente già accolto', () => {
     const memoria = () => app.evaluate(async () => JSON.stringify(await globalThis.SN_FILO_MEMORY.getMemory()));
     await expect.poll(memoria, { timeout: 30_000 }).not.toContain('Pepe');
     expect(await memoria(), 'il resto resta').toContain('geometra');
-    await expect(intervista.locator('.dash-activity').last()).toContainText('Dimenticato');
+    await expect(intervista.locator('.dash-imparato')).toContainText('Ho dimenticato: Ha un gatto, Pepe.');
     mkdirSync(SHOTS, { recursive: true });
     await intervista.screenshot({ path: join(SHOTS, 'accoglienza-rifatta-memoria-letta-e-tolta.png') });
   });
