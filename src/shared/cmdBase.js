@@ -361,11 +361,9 @@
   }
   const rimettiSeparatori = (s) => String(s).replace(/[-]/g, (x) => SEPARATORI[SEGNI_SEPARATORI.indexOf(x)]);
 
-  function programOf(cmd) {
-    const first = tokens(cmd)[0] || '';
-    const bare = unquote(first);
-    return bare.split(/[\\/]/).pop().toLowerCase().replace(/\.(exe|cmd|bat|ps1|com|msi)$/i, '');
-  }
+  // Il nome di un programma da una parola già letta, senza percorso né estensione: uno per tutti (#3848).
+  const nomeProgramma = (parola) => String(parola || '').split(/[\\/]/).pop().toLowerCase().replace(/\.(exe|cmd|bat|ps1|com|msi)$/i, '');
+  const programOf = (cmd) => nomeProgramma(unquote(tokens(cmd)[0] || ''));
 
   // Se il primo token ha un'estensione eseguibile è un FILE su disco, non il comando di
   // sistema che ne condivide il nome.
