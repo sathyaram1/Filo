@@ -13,7 +13,8 @@ const ALTRE = new Set(['SALVA_PER_DOPO', 'BARRA_SITI']);
 async function giudica(action, { type, chatId = '', parole = '', azioni = null, provenienza = null, segnale = null } = {}) {
   if (!LETTURE.has(type) && !ALTRE.has(type)) return null;
   const indirizzo = String(globalThis.SN_URL_EXFIL.indirizzoInUscita(action) || '');
-  if (!indirizzo || globalThis.SN_URL_NAV.fileDiQuestoComputer(indirizzo)) return null;
+  // Un file del computer, una mail o un telefono non sono pagine: chiedono come prima.
+  if (!indirizzo || globalThis.SN_URL_NAV.fileDiQuestoComputer(indirizzo) || /^(?!https?:)[a-z][a-z0-9+-]*:/i.test(indirizzo)) return null;
   const libero = LETTURE.has(type);
   if (!action._nonCompare && !action._exfil) return libero ? { libero } : null;
   const fatti = [
