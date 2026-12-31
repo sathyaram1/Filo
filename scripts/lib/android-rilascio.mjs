@@ -242,6 +242,7 @@ export async function provaAggiornamento({ adb, base, nuova, altraFirma, pacchet
     log('✓ un file con un\'altra firma viene rifiutato, e l\'app resta com\'era');
 
     await aggiornaDallaRiga({ adb, base, nuova, pacchetto, versione, nome: nomeVersione(versione), installata, log, attendi });
+    await eRimastaSpenta({ adb });
   } finally {
     await riaccendiLaRete({ adb, pacchetto });
   }
