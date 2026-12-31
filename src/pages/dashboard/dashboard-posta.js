@@ -58,6 +58,8 @@
     const indirizzo = a.da.indirizzo || 'indirizzo sconosciuto';
     const x = a.proposte[0];
     const quante = a.proposte.length > 1 ? ` (1 di ${a.proposte.length})` : '';
+    // Il riquadro al passaggio del puntatore tiene circa mille caratteri: oltre, il testo intero sta in Preferenze.
+    const farei = x && (x.testo.length > PROPOSTA_MAX ? `${x.testo.slice(0, PROPOSTA_MAX)}… (il resto in Preferenze, Memoria della posta)` : x.testo);
     const testo = [a.cosa, a.serve].filter(Boolean).join('\n');
     const apriMail = { etichetta: 'Apri la mail', fai: fai('apri', { id: a.id }) };
     const via = { etichetta: 'Chiudi', fai: () => chiudi(a) };
