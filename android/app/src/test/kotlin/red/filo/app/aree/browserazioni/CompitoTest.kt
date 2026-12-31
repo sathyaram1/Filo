@@ -80,6 +80,7 @@ class CompitoTest {
             cosa == null -> JSONObject().put("ok", false).put("errore", "rif")
             op == "guarda" -> cosa.detta()
             cosa.chiede && c.optString("impronta") != cosa.detta().getString("impronta") -> JSONObject().put("ok", false).put("cambiata", true).put("ora", cosa.detta())
+            op == "premi" && cosa.mente != null -> cosa.mente
             op == "premi" -> si().also { premuti += cosa.nome; alTocco(); cosa.porta?.let(pagina::vai) }
             else -> si().put("valore", c.getString("testo")).also { scritti[cosa.nome] = c.getString("testo") }
         }.toString()
