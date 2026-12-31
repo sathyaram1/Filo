@@ -31,6 +31,8 @@
     },
     daFuori: segno,
     daModello: segno,
+    // Mandato da una pagina nella chat (#2385): `text` è la busta per il modello, `scritto` le parole della pagina.
+    dallaPagina: segno,
     incollato: segno,
     citata: { vuoto: () => null, leggi: (v) => (v && typeof v === 'object' ? copia(v) : null) },
     schede: { vuoto: () => [], leggi: (v) => lista(v).map((s) => global.SN_SCHEDE_IN_CHAT.normalizza(s)).filter(Boolean) },
