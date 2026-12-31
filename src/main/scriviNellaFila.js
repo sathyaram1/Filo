@@ -2,7 +2,6 @@
 // testo e cosa apre Invio. Uno per finestra. Il campo sta in src/renderer/scrivi-nella-fila.js, nella fila della shell e
 // in quella a schermo intero. Prove: tests/scrivi-nella-fila.spec.mjs.
 
-const { clipboard } = require('electron');
 const { modifica } = require('./stratoDeiRiquadri');
 const { staRegistrandoTasti } = require('./shortcuts');
 
