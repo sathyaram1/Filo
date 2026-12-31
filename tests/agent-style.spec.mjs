@@ -460,8 +460,8 @@ for (const [nome, testo] of [
     const page = await newtabPage(app);
     await expect(page.locator('#input')).toBeVisible();
     await configureModel(app);
-    const args = azione === 'SALVA_LEZIONE' ? { testo } : { chiave: 'stile_agente', valore: testo };
-    await fakeProvider(app, [{ toolCalls: [{ id: 's1', name: azione, arguments: JSON.stringify(args) }] }, { text: 'Ti chiedo conferma.' }]);
+    const args = { chiave: 'stile_agente', valore: testo };
+    await fakeProvider(app, [{ toolCalls: [{ id: 's1', name: 'IMPOSTA_PREFERENZA',arguments: JSON.stringify(args) }] }, { text: 'Ti chiedo conferma.' }]);
     await page.locator('#input').fill('riassumimi la pagina');
     await page.locator('#sendBtn').click();
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
