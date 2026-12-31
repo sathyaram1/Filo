@@ -21,7 +21,7 @@ function pulisci(v) {
     ? [...new Set(x.fidati.filter((a) => typeof a === 'string' && a.trim()).map((a) => a.trim()))].filter((a) => a !== 'ignoto') : [];
   const arrivati = Array.isArray(x.arrivati)
     ? x.arrivati.filter((a) => a && typeof a.percorso === 'string' && a.percorso && typeof a.autore === 'string' && a.autore)
-      .map((a) => ({ percorso: a.percorso, autore: a.autore.toLowerCase(), cartella: a.cartella === true, quando: Number(a.quando) || 0 }))
+      .map((a) => ({ percorso: a.percorso, autore: a.autore, cartella: a.cartella === true, quando: Number(a.quando) || 0 }))
     : [];
   return { fidati, arrivati };
 }
