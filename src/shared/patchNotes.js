@@ -9,6 +9,13 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.69', date: '2026-12-31',
+      fixes: [
+        { testo: 'Una riga che togli dal quaderno delle memorie non torna più quando Filo riassume la conversazione da cui era nata. Prima a volte la riscriveva da solo.', segnalazione: 1563, apri: 'filo://quaderno/quaderno.html' },
+        { testo: 'Se cancelli una pagina visitata, dal diario escono solo le righe nate da lei. Prima poteva sparire anche una riga su un\'altra pagina.', segnalazione: 1563, apri: 'filo://quaderno/quaderno.html' },
+      ],
+    },
+    {
       version: '0.3.68', date: '2026-12-30',
       features: [
         { testo: 'Nella chat dei Mazzi chiedi a parole ciò che facevi col mouse: «togli quella col ragno», «raggruppa per costo», «chiamalo il mazzo della mamma», «esportalo». Sotto la risposta c\'è «Annulla», che vale anche dopo aver riavviato, e Ctrl+Z (Cmd+Z su Mac) disfa l\'ultima modifica.', segnalazione: 977, apri: 'filo://decks/decks.html' },

@@ -89,8 +89,10 @@
   // ritrovarla (#592.5). `fonti`: gli eventi del filo da cui nasce (#872). Una memoria che ridice una riga tolta
   // dall'utente, dallo stesso tratto del filo, non entra. `origine`: i soli messaggi che la dicono, quando `fonti` porta
   // anche il resto (la lettura che ha reso sospetta una memoria della compattazione); [] = non si sa, e decide il testo.
-  // → { scritta, rifiuto, gia, riga: { ts, text, fonti, modulo } }; `scritta` false senza rifiuto = tolta o già detta.
-  async function scriviLezione(testo, { fonti = [], origine, argomento = '' } = {}) {
+  // Di una riga cancellata per sempre il testo non c'è più: una memoria che nessuno ha confermato (`daSola`) e non dice da
+  // dove nasce aspetta il sì (`daConfermare`), se fra le `fonti` possibili c'è il tratto di quella riga: potrebbe essere lei.
+  // → { scritta, rifiuto, gia, daConfermare, riga: { ts, text, fonti, modulo } }; `scritta` false e basta = tolta.
+  async function scriviLezione(testo, { fonti = [], origine, argomento = '', daSola = false } = {}) {
     const P = global.SN_PREF;
     const l = P ? P.lezioneDaAzione({ testo }) : { testo: String(testo || '').trim() };
     if (l.rifiuto) return { scritta: false, rifiuto: l.rifiuto, riga: null };
@@ -104,6 +106,7 @@
     const { modulo } = M() ? M().moduloDi(argomento, mem) : { modulo: 'PREFERENZE' };
     const righe = Q() ? Q().righeDi(mem[modulo]) : String(mem[modulo] || '').split('\n').filter(Boolean);
     if (Q() && righe.some((r) => Q().norma(r) === Q().norma(text))) return { scritta: false, gia: true, riga: null };
+    if (daSola && !o.length && meta.nascoste.some((n) => !n.testo && n.fonti.some((id) => fonti.includes(id)))) return { scritta: false, daConfermare: true, riga: null };
     const ts = new Date().toISOString();
     const chiave = Q() ? Q().chiaveLezione({ ts, text }) : null;
     await setMemory({ ...mem, [modulo]: [...righe, text].join('\n') });

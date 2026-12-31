@@ -250,32 +250,41 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
     return { fatto: false, motivo: 'illeggibile' };
   }
   // Le cose successe (pagine, azioni fuori dalla chat) vanno con le righe del messaggio in testa al quale il modello le
-  // legge, anche se accadute prima del pezzo: tolte dal filo, quelle righe escono con loro. Quelle che nessun messaggio
-  // porta (dentro un turno) vanno con la riga della loro ora; quelle oltre il limite dei giorni, mai lette, con nessuna.
+  // legge, o con quelle della sua risposta, anche se accadute prima del pezzo: tolte dal filo, quelle righe escono con
+  // loro. Se nessuna cita quel turno, o nessun messaggio le porta, vanno con la riga che copre la loro ora, se c'è: la più
+  // vicina uscirebbe cancellando una cosa che non racconta. Quelle oltre il limite dei giorni, mai lette, con nessuna.
   let fontiDa = Infinity;
   try {
-    const rigaDellOra = (t) => letto.ore.find((o) => t <= Date.parse(o.a)) || letto.ore[letto.ore.length - 1];
-    const lega = (ev, righe) => {
+    const lega = (ev, delTurno = []) => {
       const t0 = Date.parse(ev && ev.ts);
       if (!ev || !ev.id || !Number.isFinite(t0) || ev.tipo === 'cambio') return;
-      for (const r of righe) if (!r.fonti.includes(ev.id)) r.fonti.push(ev.id);
+      const sue = delTurno.length ? delTurno : letto.ore.filter((o) => t0 >= Date.parse(o.da) && t0 <= Date.parse(o.a)).slice(0, 1);
+      if (!sue.length) return;
+      for (const r of sue) if (!r.fonti.includes(ev.id)) r.fonti.push(ev.id);
       fontiDa = Math.min(fontiDa, t0);
+    };
+    const cheCitano = (chiavi) => letto.ore.filter((o) => chiavi.some((k) => o.fonti.includes(k)));
+    const risposteA = (i) => {
+      const dopo = pezzo.slice(i + 1).filter((m) => m.chat === pezzo[i].chat);
+      const altra = dopo.findIndex((m) => m.role === 'user');
+      return (altra < 0 ? dopo : dopo.slice(0, altra)).map((m) => FC().chiave(m));
     };
     const inizio = Date.parse(pezzo[0].ts);
     const { perMessaggio, eventi, saltati } = await CF().eventiDavanti({ dal: inizio, giorni: t.giorni, incognito });
     const davanti = new Set([...perMessaggio.values()].flat());
-    for (const m of pezzo) {
+    pezzo.forEach((m, i) => {
       const k = FC().chiave(m);
       const suoi = perMessaggio.get(k) || [];
-      if (!suoi.length) continue;
-      const sue = letto.ore.filter((o) => o.fonti.includes(k));
-      for (const ev of suoi) lega(ev, sue.length ? sue : [rigaDellOra(Date.parse(m.ts))]);
-    }
+      if (!suoi.length) return;
+      const citano = cheCitano([k]);
+      const sue = citano.length ? citano : cheCitano(risposteA(i));
+      for (const ev of suoi) lega(ev, sue);
+    });
     const limite = Date.parse(lista[fine] ? lista[fine].ts : pezzo[pezzo.length - 1].ts);
     for (const ev of eventi) {
       const t0 = Date.parse(ev && ev.ts);
       if (davanti.has(ev) || saltati.has(ev) ||!(t0 >= inizio && t0 < limite)) continue;
-      lega(ev, [rigaDellOra(t0)]);
+      lega(ev);
     }
   } catch (_) {}
   if (svuotato()) return { fatto: false, motivo: 'svuotato' };
@@ -293,30 +302,34 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
   let scritte = 0;
   // Da un tratto sospetto le memorie si propongono soltanto (§ Il sospetto, punto 4); dall'incognito nessuna.
   // Ogni memoria tiene i messaggi che la dicono (`origine`: il controllo delle righe tolte guarda quelli); una proposta
-  // anche la lettura che l'ha resa sospetta, per chi decide. Senza messaggi citati, le fonti sono tutto il pezzo.
+  // anche la lettura che l'ha resa sospetta, per chi decide. Senza messaggi citati le fonti sono tutto il pezzo e
+  // `origine` resta vuota: decide il testo.
   if (!incognito) {
     const lette = sospetto && letto.memorie.length ? await eventiDeiMessaggi(sospette) : [];
     let tuttoIlPezzo = null;
     for (const m of letto.memorie) {
       const origine = m.fonti.length ? await eventiDeiMessaggi(m.fonti) : [];
+      if (!origine.length && !tuttoIlPezzo) tuttoIlPezzo = await eventiDeiMessaggi(pezzo.map((x) => FC().chiave(x)));
       if (svuotato()) break;
-      if (sospetto) {
+      const fonti = origine.length ? origine : tuttoIlPezzo;
+      const proponi = () => {
         const p = {
-          id: id(), testo: m.testo, ts: new Date(ora).toISOString(), fonti: globalThis.SN_QUADERNO.unisci(origine, lette), origine,
+          id: id(), testo: m.testo, ts: new Date(ora).toISOString(), fonti: globalThis.SN_QUADERNO.unisci(fonti, lette), origine,
           ...(m.argomento ? { argomento: m.argomento } : {}),
         };
         s.inAttesa.push(p);
         inAttesa.push(p);
-        continue;
-      }
-      if (!origine.length && !tuttoIlPezzo) tuttoIlPezzo = await eventiDeiMessaggi(pezzo.map((x) => FC().chiave(x)));
+      };
+      if (sospetto) { proponi(); continue; }
       try {
         // `annuncio`: dove la chat dice «Ho imparato» (#1835.1), al più recente dei messaggi che la dicono o in fondo al pezzo.
         const suoi = pezzo.filter((x) => m.fonti.includes(FC().chiave(x)));
         const ultimo = (suoi.length ? suoi : pezzo).reduce((a, b) => (Date.parse(b.ts) >= Date.parse(a.ts) ? b : a));
         const annuncio = { chat: ultimo.chat, ts: ultimo.ts };
         const dove = m.argomento ? { argomento: m.argomento } : {};
-        if (scritta(await _dip.applicaMemoria(m.testo, { fonti: origine.length ? origine : tuttoIlPezzo, origine, annuncio, ...dove }))) scritte++;
+        const w = await _dip.applicaMemoria(m.testo, { fonti, origine, daSola: true, annuncio, ...dove });
+        if (scritta(w)) scritte++;
+        else if (w && w.daConfermare && !svuotato()) proponi();
       } catch (e) { console.warn('[Filo] memoria della compattazione non scritta:', e?.message || e); }
     }
     // La parte dell'utente si rifotografa adesso: chi è e preferenze oltre il loro tetto si riordinano prima (§ Le memorie).
@@ -759,9 +772,11 @@ async function decidi(idProposta, tieni) {
   if (!tieni) ultimaScartata = { p, i };
   let w = false;
   if (tieni) {
-    // Tenuta, la riga resta legata al punto del filo da cui è nata (le proposte di prima ne hanno solo le fonti).
-    const fonti = Array.isArray(p.origine) ? p.origine : (Array.isArray(p.fonti) ? p.fonti : []);
-    try { w = await _dip.applicaMemoria(p.testo, { fonti, ...(p.argomento ? { argomento: p.argomento } : {}) }); } catch (e) { s.inAttesa.splice(i, 0, p); throw e; }
+    // Tenuta, la riga resta legata al punto del filo da cui è nata, o alle fonti se nessuno l'ha citato (`origine` vuota: decide
+    // il testo). Le proposte di prima hanno solo le fonti.
+    const senzaPunto = Array.isArray(p.origine) && !p.origine.length;
+    const fonti = !senzaPunto && Array.isArray(p.origine) ? p.origine : (Array.isArray(p.fonti) ? p.fonti : []);
+    try { w = await _dip.applicaMemoria(p.testo, { fonti, ...(senzaPunto ? { origine: [] } : {}), ...(p.argomento ? { argomento: p.argomento } : {}) }); } catch (e) { s.inAttesa.splice(i, 0, p); throw e; }
   }
   await salva(false);
   return { ok: true, scritta: scritta(w), ...(w && w.rifiuto ? { rifiuto: w.rifiuto } : {}) };
