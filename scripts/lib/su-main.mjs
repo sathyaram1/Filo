@@ -146,9 +146,11 @@ export function fileRiscritti(root, { prima, dopo = 'HEAD', base = 'origin/main'
     const baseDopo = git(root, ['merge-base', dopo, base]).trim();
     const rifatto = mergeTree(root, [`--merge-base=${basePrima}`, baseDopo, prima]).split('\n')[0].trim();
     if (!/^[0-9a-f]{40,64}$/.test(rifatto)) throw new Error(`git merge-tree non ha dato un albero («${rifatto.slice(0, 40)}»)`);
+    const tolte = new Set(proveTolteFra(rifatto, dopo, root));
     const file = git(root, ['diff', '--name-only', '--no-renames', '--no-ext-diff', rifatto, dopo])
-      .split('\n').map((r) => r.trim()).filter(Boolean).sort();
-    return { ok: true, file, conflitti: fileInConflitto(root, { prima, base }), basi: { prima: basePrima, dopo: baseDopo } };
+      .split('\n').map((r) => r.trim()).filter((f) => f && !tolte.has(f)).sort();
+    const conflitti = fileInConflitto(root, { prima, base }).filter((f) => !tolte.has(f));
+    return { ok: true, file, conflitti, basi: { prima: basePrima, dopo: baseDopo } };
   } catch (e) {
     return { ok: false, errore: String((e && (e.stderr || e.message)) || e).trim().split('\n')[0] };
   }
