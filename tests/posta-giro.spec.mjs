@@ -28,7 +28,7 @@ async function giroFinto(app, per) {
       attendi: async () => {},
       // Resta viva a giro finito: la prova guarda in che stato ha lasciato le mail.
       copia: { ...copia, leggi: (...a) => { globalThis.__letture += 1; return copia.leggi(...a); }, chiudi: () => {} },
-      chiama: async ({ messages }) => {
+      ...(per ? { chiama: async ({ messages }) => {
         const mail = messages[1].content;
         const chi = Object.keys(per).find((k) => mail.includes(k));
         if (!chi) throw new Error(`mail inattesa: ${mail.slice(0, 200)}`);
