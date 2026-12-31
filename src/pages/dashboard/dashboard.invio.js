@@ -449,7 +449,7 @@ async function riagganciaTurno() {
   sending = true;
   aggiornaTasto();
   goThread();
-  const { userMessage, images = [], internal, dopoOk, daModello, daFuori, rispostaA, schede } = r.turno.richiesta;
+  const { userMessage, images = [], internal, dopoOk, daModello, daFuori, dallaPagina: daPagina, rispostaA, schede } = r.turno.richiesta;
   // Quello che c'era nella casella, per un errore che rimette il messaggio: dalla sua bolla, coi file e la citazione.
   const bolla = [...bubblesEl.querySelectorAll('.dash-bubble-user')].reverse().find((b) => composizioni.get(b)?.text === userMessage);
   const c = composizione(userMessage, { ...(bolla ? composizioni.get(bolla) : {}), immagini: images, daModello, daFuori, schede: Array.isArray(schede) ? schede : [] });
