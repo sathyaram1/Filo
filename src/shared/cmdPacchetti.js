@@ -354,9 +354,7 @@
       .replace(/^(https?|ftp|git|ssh):[\\/]*/i, '$1://');
     if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s) || /^file:/i.test(s)) return '';
     const m = LEGGIBILE.exec(s);
-    let percorso = '';
-    try { percorso = m ? decodeURIComponent(m[2] || '') : ''; } catch (_) { return IGNOTO; }
-    if (!m || INDIETRO.test(percorso)) return IGNOTO;
+    if (!m || INDIETRO.test(String(m[2] || '').replace(/%2e/gi, '.').replace(/%2f|%5c/gi, '/'))) return IGNOTO;
     const host = m[1].toLowerCase().replace(/\.+$/, '');
     const PC = piattaforme();
     return (PC && PC.autoreDelFile(host, m[2] || '', m[3] || '')) || host || IGNOTO;
