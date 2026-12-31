@@ -18,11 +18,12 @@ async function getWorkerLog(idToken, { severo = false } = {}) {
   const raw = doc && Array.isArray(doc.workerLog) ? doc.workerLog : [];
   return raw
     .filter((e) => e && typeof e === 'object')
-    .map((e) => ({
+    .map((e) => Object.assign({
       role: typeof e.role === 'string' ? e.role : '',
       startedAt: typeof e.startedAt === 'string' ? e.startedAt : '',
       num: e.num == null ? '' : String(e.num),
-    }))
+    // Il motivo del lancio (#532): il rebase dopo un conflitto non si legge come una correzione.
+    }, typeof e.motivo === 'string' && e.motivo.trim() ? { motivo: e.motivo.trim().slice(0, 40) } : {}))
     .sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
 }
 
