@@ -409,7 +409,7 @@ function corri(quale, { segnale = null, chiesto = false, giorno = null } = {}) {
     }
     const corso = ['fatto', 'tetto', 'giri'].includes(esito);
     if (corso) conta({ cosa: 'giro', tipo: compito.tipo });
-    const ultimo = { ts: new Date(_dip.adesso()).toISOString(), esito, nuovi: giro.nuovi, usd: giro.speso, ms: Date.now() - partito, ...(error ? { error } : {}) };
+    const ultimo = { ts: new Date(_dip.adesso()).toISOString(), esito, nuovi: giro.nuovi, usd: giro.speso, ms: Date.now() - partito, ...(giro.saltate.size ? { saltate: giro.saltate.size } : {}), ...(error ? { error } : {}) };
     // Senza aver chiamato il modello e fermato dall'utente non è un giro: resta l'ultimo vero.
     if (corso || esito !== 'interrotto') {
       // Il cerca bonus cancellato durante il giro è tornato spento: non gli si riscrive niente addosso.
