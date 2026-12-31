@@ -241,6 +241,7 @@ test('smista guasto: i feedback recenti si guardano prima di aprirne uno, e si r
   const recenti = [
     { num: '#3699', titolo: 'Oltre 50 in attesa\u001b[2J', testo: 'La lettura\nsi ferma a 50.', tagliato: true },
     { num: '#3700.2', riservato: true },
+    { num: '#3701', nonFidato: true },
   ];
   const f = finto({ smistamento: { outcome: 'ok', reply: { outcome: 'da_confrontare', recenti } } });
   assert.equal(await esegui(guasto, f.io), 0);
@@ -249,7 +250,8 @@ test('smista guasto: i feedback recenti si guardano prima di aprirne uno, e si r
   assert.match(testo, /#3699 Oltre 50 in attesa.*\n {2}La lettura\n {2}si ferma a 50\. \[…tagliato\]/);
   assert.match(testo, /#3700\.2 riservato/);
   assert.match(testo, /smista guasto --di <numero> --resoconto/);
-  assert.match(testo, /--visti 3699,3700\.2$/);
+  assert.match(testo, /#3701 non fidato/);
+  assert.match(testo, /--visti 3699,3700\.2,3701$/);
   assert.doesNotMatch(testo, /Hai finito/, 'il compito resta aperto');
   assert.ok(!/[\u0000-\u0008\u000b-\u001f\u007f]/.test(testo));
 
@@ -263,7 +265,7 @@ test('smista guasto: i feedback recenti si guardano prima di aprirne uno, e si r
   assert.deepEqual(visti.canale[0].data.visti, ['3699', '3700.2']);
 
   assert.match(leggiArgomenti(['smista', 'guasto', '--di', '3699']).errore, /smista guasto vuole --resoconto/);
-  assert.match(leggiArgomenti(['smista', 'guasto', '--di', 'D-12', '--resoconto', 'r']).errore, /numero di uno dei feedback recenti/);
+  assert.match(leggiArgomenti(['smista', 'guasto', '--di', 'D-12', '--resoconto', 'r']).errore, /numero di un feedback aperto/);
   assert.match(leggiArgomenti([...guasto, '--visti', 'tutti']).errore, /separati da virgole/);
   assert.match(leggiArgomenti([...guasto, '--di', '1', '--visti', '1']).errore, /non vanno insieme/);
 });
