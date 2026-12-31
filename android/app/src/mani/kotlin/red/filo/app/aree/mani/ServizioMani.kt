@@ -28,7 +28,7 @@ class ServizioMani : AccessibilityService() {
         smonta()
         val qui = CoroutineScope(SupervisorJob() + Dispatchers.Default).also { ambito = it }
         val occhi = TelefonoVero(this, Mani.portineria(servizi)::apri).also { telefono = it }
-        val sopra = StrisciaSopra(this).also { striscia = it }
+        val sopra = StrisciaSopra(this, occhi::suo).also { striscia = it }
         val motore = Mani.motore(servizi, occhi, sopra, qui)
         sopra.motore = motore
         Mani.collegato.value = motore
