@@ -37,16 +37,7 @@ export async function comandoDomanda({ cmd, args, data, io }) {
     process.exit(1);
   }
   // I turni dell'orchestratore dopo l'ultimo rapporto arrivato viaggiano con la sua risposta: nessun rilascio li porta.
-  let rapporto = null;
-  if (a.cred.passphrase) {
-    try {
-      const { rapportoChiusura, riassuntoChiusura } = await import('../../session-report.mjs');
-      rapporto = await rapportoChiusura({ cwd: ROOT });
-      console.error(riassuntoChiusura(rapporto));
-    } catch (e) {
-      rapporto = { v: 3, role: 'orchestrator', closing: true, notes: [`rapporto non generato: ${String((e && e.message) || e)}`] };
-    }
-  }
+  const rapporto = a.cred.passphrase ? await rapportoDaMandare() : null;
   const r = await rispostaChiusura(a.cred, testo, undefined, rapporto);
   if (r.avviso) console.error(r.avviso);
   if (r.esito === 'ok') { console.log('OK: risposta registrata.'); process.exit(0); }
