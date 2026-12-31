@@ -206,6 +206,7 @@ test('in chat: «dimentica» e «correggi» trovano la riga del diario quando la
       { toolCalls: [{ id: 'c1', name: 'memoria', arguments: JSON.stringify({ azione: 'correggi', testo: 'relatore', nuovo: 'scritta la mail alla segreteria' }) }] },
       { text: 'Corretta.' },
     ]);
+    await guardianoPassa(app);
     await chiedi(page, 'dimentica di Pepe');
     await expect(page.locator('.dash-bubble').filter({ hasText: 'Tolta.' })).toBeVisible({ timeout: 15_000 });
     await expect.poll(() => sezione(app), { timeout: 15_000 }).not.toContain('Pepe');
