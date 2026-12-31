@@ -771,7 +771,7 @@ test('dopo una ricerca, l\'indirizzo scritto a memoria, anche richiesto di nuovo
 });
 
 // #1282.1 — salvare per dopo un link lo lascia apribile con un clic, e il sito si sente chiedere l'icona subito: un
-// indirizzo scritto a memoria coi dati dell'utente, ripetuto, chiede l'OK come per aprirlo, e prima niente va in lista.
+// indirizzo scritto a memoria coi dati dell'utente chiede l'OK come per aprirlo, e prima niente va in lista.
 test('dopo una ricerca, salvare per dopo un indirizzo scritto a memoria coi tuoi dati chiede l\'OK come aprirlo', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const page = await openTab(NEWTAB);
