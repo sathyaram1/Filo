@@ -52,6 +52,12 @@ async function database(app, { clientId, quante, mie }) {
       globalThis.__conta.documenti += out.length;
       return out.map((s) => ({ ...s }));
     };
+    // Le schede pubblicate dopo `since`: qui la data di pubblicazione è quella d'invio, salvo `__ripubblicata`.
+    FB.listPublicChangedSince = async ({ since }) => {
+      const out = schede.filter((s) => (globalThis.__ripubblicata?.[s._id] || s.createdAt) > since);
+      globalThis.__conta.documenti += out.length;
+      return { rows: out.map((s) => ({ ...s })), complete: true };
+    };
     FB.getManyPublic = async (ids) => {
       globalThis.__conta.mirate += 1;
       const voluti = new Set((ids || []).map(String));
