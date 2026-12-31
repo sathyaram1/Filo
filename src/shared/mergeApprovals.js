@@ -1312,7 +1312,7 @@
 
     if (String(b.titolo || '').trim()) card.appendChild(segnaInvisibili(el('p', 'sn-mac-skip-title', caratteriVisibili(b.titolo))));
     card.appendChild(el('p', 'sn-mac-why', 'Cosa ha trovato il controllo:'));
-    if (String(b.motivo || '').trim()) card.appendChild(el('p', 'sn-mac-skip-reason', b.motivo));
+    if (String(b.motivo || '').trim()) card.appendChild(segnaInvisibili(el('p', 'sn-mac-skip-reason', caratteriVisibili(b.motivo))));
     var nota = skipReasonNote(b);
     if (nota) card.appendChild(el('p', 'sn-mac-status', nota));
 
