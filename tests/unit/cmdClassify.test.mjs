@@ -2225,6 +2225,10 @@ test('#2986 — restano 3: separatori veri, stringhe ambigue e programmi che ese
       'zip -T -TT "rm x;y" a.zip b', 'git grep "a" "b" > out.txt', 'git grep "a\r\n|b"', 'git --% grep "a|b"']) {
       assert.equal(C.classify(cmd, ctx), 3, `${cmd} in ${nome}`);
     }
+    // Per bash la stringa finisce dove sembra, e il separatore è testo: resta la ricerca in una cartella intera.
+    for (const cmd of ['git grep "a\\"|rm x"', 'git grep "a""|rm x"', 'git grep "a${x}|b"']) {
+      assert.equal(C.classify(cmd, ctx), nome === 'bash' ? 2 : 3, `${cmd} in ${nome}`);
+    }
   }
   // In cmd `%` e `^` si espandono anche fra virgolette.
   for (const cmd of ['git grep "a%x%|b"', 'git grep "a^|b"', 'git grep "a!x!|b"']) assert.equal(C.classify(cmd, SHELL_2986.cmd), 3, cmd);
