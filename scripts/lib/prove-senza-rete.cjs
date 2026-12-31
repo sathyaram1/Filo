@@ -36,7 +36,7 @@ function soloQui(lookup, dove) {
   });
 }
 
-const fileDiQui =__filename.replace(/\\/g, '/');
+const fileDiQui = __filename.replace(/\\/g, '/');
 
 /** L'ambiente per lanciare delle prove: ogni processo node che lo eredita ha la rete chiusa. PURA. */
 function conReteChiusa(base) {
