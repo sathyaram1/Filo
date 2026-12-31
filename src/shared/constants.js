@@ -331,8 +331,7 @@
     MANAGE_SEARCH_CLASSIFY: 'manage_search_classify',
     // Embedding dei riassunti delle schede archiviate, base della ricerca semantica nell'archivio.
     ARCHIVE_EMBED: 'archive_embed',
-    // Modello del pulsante «Prova» delle chiavi: una richiesta brevissima per misurare latenza
-    // e velocità. Con un id scritto nel codice si provava un modello diverso da quelli in uso.
+    // Modello del pulsante «Prova» delle chiavi: una richiesta brevissima per misurare latenza e velocità.
     PROVIDER_TEST: 'provider_test',
     // Nome sensato a un file dell'utente dal suo contenuto (#950): legge l'inizio del testo o una miniatura.
     FILE_NAME: 'file_name',
