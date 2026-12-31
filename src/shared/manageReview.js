@@ -341,12 +341,28 @@
     return verdicts.length > 0 && verdicts.every((v) => v.class === 'aligned');
   }
 
+  // Il rientro dopo un conflitto di fusione (#532): lo scrive il server col ritorno in `revision_capability`, e il
+  // verdetto dopo lo toglie. Rimasto su un altro stato (un'altra mano che sposta lo status) non dice più niente di vero.
+  const MOTIVO_RIALLINEAMENTO = 'riallineamento';
+  const ETICHETTA_RIALLINEAMENTO = 'Riallineamento';
+  function motivoDelloStato(status, statusReason) {
+    const r = statusReason || null;
+    return r === MOTIVO_RIALLINEAMENTO && status !== 'revision_capability' ? null : r;
+  }
+
+  /** La pratica è nel giro di riallineamento su main (rebase e sua verifica), non in una correzione? PURA. */
+  function inRiallineamento(fb) {
+    if (!fb || statusUnreadable(fb)) return false;
+    const { status, statusReason } = normalizeStatus(fb);
+    return status === 'revision_capability' && statusReason === MOTIVO_RIALLINEAMENTO;
+  }
+
   // normalizeStatus: la SOLA porta d'ingresso allo stato, torna sempre uno status CANONICO
   // (FEEDBACK-STATES.md §2) più statusReason. new/blocked/assente si derivano dai grezzi.
   function normalizeStatus(fb) {
     const fs = FS();
     const s = fb && fb.status;
-    if (fs.isCanonical(s)) return { status: s, statusReason: (fb && fb.statusReason) || null };
+    if (fs.isCanonical(s)) return { status: s, statusReason: motivoDelloStato(s, fb && fb.statusReason) };
 
     const simple = fs.LEGACY_SIMPLE[s];
     if (simple) return { status: simple.status, statusReason: (fb && fb.statusReason) || simple.statusReason };
