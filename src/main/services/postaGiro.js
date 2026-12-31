@@ -54,7 +54,7 @@ async function siPuo() {
 function traduci(e) {
   if (e && (e.ferma || e.troppe)) return e;
   const code = e && e.code;
-  if (globalThis.SN_WALLET.isTettoRaggiunto(e)) return Copia.fermo('hai finito i crediti', ATTESE.crediti);
+  if (globalThis.SN_WALLET.isTettoRaggiunto(e)) return Copia.fermo('hai raggiunto il limite di questa settimana', ATTESE.crediti);
   if (require('./riflessione').CONFIG.has(code)) return Copia.fermo('il modello scelto per la posta non si può usare: cambialo in Preferenze, Modelli', ATTESE.config);
   if (e && (e.status === 429 || e.code === 429)) return Object.assign(new Error('troppe richieste insieme'), { troppe: true });
   if (/ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|fetch failed|ERR_INTERNET|ERR_NAME/i.test(String((e && e.message) || ''))) return Copia.fermo('manca la rete', ATTESE.rete);
