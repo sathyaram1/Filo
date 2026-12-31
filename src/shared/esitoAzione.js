@@ -688,6 +688,12 @@
     if (x._auto) return null;
     const o = x._output || {};
     if (o.blocked === 'segreto') return senzaVuoti({ type: 'FERMATA', esito: FALLITO, riga: breve(o.frase || '', MAX_RIGA) });
+    // L'indirizzo fermato dal guardiano (#4500): la riga della diretta, e l'indirizzo nel perché.
+    if (o.blocked === 'guardiano') {
+      const r = rigaDelDiario(x);
+      const d = r && r.parti ? rigaDellaDomanda({ text: r.text, parti: r.parti }) : { riga: (r && r.text) || '', parti: null };
+      return senzaVuoti({ type, esito: FALLITO, riga: breve(d.riga, MAX_RIGA), parti: d.parti, senzaEffetto: true, motivo: breve(o.url || '', MAX_MOTIVO) });
+    }
     const L = global.SN_ACTION_LEVELS;
     // Un no alla conferma è un esito: chi rilegge sa che l'utente ha rifiutato, e il modello non la ripropone (#1373). Al
     // bottone o al pannello che chiede col suo `_domanda` (#1685.5).
