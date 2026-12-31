@@ -151,7 +151,7 @@ internal class StrisciaSopra(private val servizio: AccessibilityService) : Inseg
 
         override fun dispatchTouchEvent(evento: MotionEvent): Boolean {
             if (evento.actionMasked == MotionEvent.ACTION_OUTSIDE) {
-                motore?.succede(Interruzione.TOCCO)
+                if (!suo(evento)) motore?.succede(Interruzione.TOCCO)
                 return true
             }
             toccata = SystemClock.uptimeMillis()
