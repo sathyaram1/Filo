@@ -13,6 +13,9 @@
       features: [
         { testo: 'Filo legge da solo le mail che arrivano nella tua Gmail e ti avvisa nella home quando una chiede qualcosa a te. Di ogni mail tiene un riassunto sul tuo computer, così a «quando ho l\'esame di fisica?» risponde subito. La tua scheda non si muove e le mail restano da leggere. Nelle Preferenze vedi quello che ha letto, lo cancelli e lo spegni.', segnalazione: 535, apri: 'filo://preferences/preferences.html#sec-posta' },
       ],
+      fixes: [
+        { testo: 'Se torni dopo una pausa e Filo non riesce subito a ridarti il posto, te lo dice e «Riprova» funziona appena può. Prima diceva che la tua chiave era sbagliata, anche se non ne avevi messa una.', segnalazione: 3460 },
+      ],
     },
     {
       version: '0.3.75', date: '2026-12-31',
