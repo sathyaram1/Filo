@@ -2626,6 +2626,27 @@
     suOggetto(azioni, 'share', 'link', { label: I18n.t('menu_share_link'), onClick: a.share, azione: 'share-copy-link' });
   }
 
+  // Su Mac Condividi apre il riquadro del sistema: chi vuole solo l'indirizzo lo trova fra le varianti dell'icona. Altrove
+  // Condividi copia già.
+  function copieSuMac(contesto, azioni) {
+    const su = azioni.share && azioni.share.su;
+    if (!su || !Tasti.suMac()) return;
+    const { link, img, media } = contesto;
+    if (su.link) {
+      su.link.copia = {
+        label: I18n.t(su.indirizzoImmagine ? 'menu_copy_link_of_link' : 'menu_copy_link'),
+        onClick: () => Actions.copyUrlToClipboard(Actions.indirizzoDelLink(link), Actions.nomeDelLink(link)),
+      };
+    }
+    // Un'immagine scritta nella pagina la copia già la voce di Condividi.
+    const src = su.indirizzoImmagine ? String(Actions.indirizzoDellImmagine(img) || '') : '';
+    if (src && !/^data:/i.test(src)) {
+      su.indirizzoImmagine.copia = { label: I18n.t('menu_copy_image_link'), onClick: () => Actions.copiaIndirizzoImmagine(src, { imgEl: img }) };
+    }
+    const delMedia = su.media ? Actions.indirizzoDelMedia(media, link || null) : null;
+    if (delMedia) su.media.copia = { label: I18n.t('menu_copy_link'), onClick: () => Actions.copiaIndirizzoMedia(media, link || null) };
+  }
+
   // Le azioni di un'immagine e di un collegamento, una volta sola: le voci del menu e le icone della fila (#1434) fanno
   // la stessa cosa. Un'immagine senza un indirizzo del web (creata da Filo, #2272) non ha indirizzo da copiare o cercare.
   function azioniDellImmagine(imgEl) {
