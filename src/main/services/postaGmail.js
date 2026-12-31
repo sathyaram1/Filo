@@ -10,7 +10,7 @@ const { chiama, attendi, assesta, lavoraSu, pausa } = Schede;
 
 // Le prove servono un Gmail finto da un'altra origine; quello vero sta sempre su mail.google.com/mail.
 function origine() {
-  try { return new URL(process.env.FILO_GMAIL_ORIGIN || 'https://mail.google.com'); } catch (_) { return new URL('https://mail.google.com'); }
+  try { return new URL(variabileDiProva('FILO_GMAIL_ORIGIN') || 'https://mail.google.com'); } catch (_) { return new URL('https://mail.google.com'); }
 }
 
 function eGmail(url) {
