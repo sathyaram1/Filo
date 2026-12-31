@@ -76,7 +76,7 @@
 
   function ascolta() {
     $('tabPreviewEnabled').addEventListener('change', () => {
-      $('tabPreviewSize').disabled = !$('tabPreviewEnabled').checked;
+      campiAnteprima();
       persist();
     });
     $('tabPreviewSize').addEventListener('change', persist);
