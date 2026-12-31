@@ -22,7 +22,6 @@ const IMMAGINE_GREZZA_MAX = 4 * 1024 * 1024;
 const LETTURA_MAX = 256 * 1024 * 1024;
 const TESTA_TESTO = 256 * 1024;
 const PAGINE_TESTO = 10;
-const XML_MAX = 16 * 1024 * 1024;
 
 const deps = {
   chiamaModello: null,     // async (messages) → testo
