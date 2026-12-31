@@ -148,10 +148,19 @@
     return box;
   }
 
+  const sbloccaTitolo = (c) => (Number(c.tettoUsd) > 0 ? `Riparte da capo, con un tetto di ${K.costoTesto(Number(c.tettoUsd))}` : 'Riparte da capo');
+
   // I pulsanti stanno in un contenitore figlio diretto della riga: la riconciliazione lo tiene vivo se non cambia.
-  function azioni(c) {
+  // «Sblocca» si vede anche a riga chiusa, e resta il primo quando si apre.
+  function azioni(c, aperta) {
     const box = document.createElement('div');
     box.className = 'mg-cp-azioni';
+    if (c.fermo) {
+      const b = bottone('sblocca', stato.erroreSblocco.has(c.id) ? 'Riprova' : 'Sblocca', sbloccaTitolo(c), () => sblocca(c), stato.sbloccando.has(c.id));
+      b.className = 'mg-cp-sblocca';
+      box.append(b);
+    }
+    if (!aperta) return box;
     if (c.tipo === 'fase' && c.feedbackId) box.append(bottone('apri', 'Apri il feedback', c.feedbackNum, () => apriFeedback(c)));
     if (DELLA_DOMANDA.includes(c.tipo) && c.domandaId) box.append(bottone('apri', 'Apri la domanda', c.domandaId, () => apriDomanda(c)));
     if (c.tipo === 'ricorrente' && c.ricorrenteId) box.append(bottone('ricorrente', 'Apri il ricorrente', 'Cadenza, testo e rapporti', () => apriRicorrente(c)));
