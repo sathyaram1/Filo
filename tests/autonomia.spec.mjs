@@ -1037,7 +1037,7 @@ test('#2255: un link al computer stesso con una password si apre, e il curl con 
   }
 });
 
-test('un\'immagine incollata in chat conta come lettura: dopo, la lezione chiede e il riquadro dice dell\'immagine', async ({ app }) => {
+test('un\'immagine incollata in chat conta come lettura: dopo, lo stile chiede e il riquadro dice dell\'immagine', async ({ app }) => {
   const page = await home(app);
   try {
     await modelloFinto(app, [
