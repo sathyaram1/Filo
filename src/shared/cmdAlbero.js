@@ -1,0 +1,396 @@
+// Parte di cmdClassify.js (#2401): quanto vale una riga di sh, bash o zsh. Cammina sull'albero di cmdGrammatica.js, misura da
+// solo ogni comando che la shell può lanciare, nella cartella e coi valori che avrà, e tiene il peggiore.
+// Ciò che l'albero non sa leggere vale 3. Prove: tests/unit/cmdGrammatica.test.mjs.
+(function (global) {
+  'use strict';
+  const P = global.SN_CMD_PARTI;
+  const {
+    MOTIVI, UNO, TRE, due, tre, peggiore, SEGNO_GRUPPO, SEGNAPOSTO, SPOSTAMENTI, FONTI_NOTE, CALCOLANO, LEVEL1, LEVEL1_MUTATES, LEVEL1_ESEGUE,
+    leggiPosix, testoDellaParola, NonSiLegge, classificaTubo, nonSiSa, gruppoComeArgomento, forseDash, graffe, argomenti, dopoIlCd,
+    chiaveCwd, programOf, dequote, mascheraSeparatori, rimettiSeparatori, motivoDeiSegni,
+  } = P;
+
+  const CARTELLE_MAX = 8;
+  // Le misure di tutti i giri di tutti i cicli di una riga: annidati si moltiplicano, e il conto gira nel main.
+  const GIRI_MAX = 1000;
+  // I valori di `$_` in una riga, le misure che ne nascono e la lunghezza di uno: attaccato a sé stesso (`$_$_`) raddoppia a
+  // ogni comando (#1994.2).
+  const ULTIMI_MAX = 16;
+  const MISURE_MAX = 4096;
+  const VALORE_MAX = 4096;
+  const ULTIMO_ARG_RE = new RegExp(String.raw`\$_(?![\w${SEGNO_GRUPPO}])`, 'g');
+
+  // Le variabili che si possono dare a un comando o alla riga senza cambiare quale programma parte o cosa fa. Le minuscole sono di
+  // chi scrive la riga, tolte quelle che i programmi leggono dall'ambiente.
+  const DI_LINGUA = /^(?:LC_[A-Z]+|LANG|NO_COLOR|COLUMNS|LINES)$/;
+  const VALORE_DI_LINGUA = /^[\w.@-]*$/;
+  const DI_CHI_SCRIVE = /^(?!.*(?:proxy|path|npm_config))[a-z][a-z0-9_]*$/;
+
+  const sicura = (v) => /^[\w./:=@%+,-]+$/.test(v);
+  const fraApici = (v) => (sicura(v) ? v : `'${v.replace(/'/g, "'\\''")}'`);
+
+  // Dove si è e cosa si sa mentre la riga scorre. `cands`: le cartelle possibili. `valori`: le variabili che la riga ha
+  // assegnato, null se il valore si sa solo eseguendo. `ultimi`: i valori possibili di `$_`, `null` se non si sa.
+  const statoDa = (c) => ({ cands: [c], valori: new Map(), ultimi: null, incerto: 0, conti: { giri: 0, ultimi: 0 } });
+  const copia = (st, libera = true) => ({
+    ...st, valori: new Map(st.valori), ultimi: st.ultimi && new Set(st.ultimi), cands: libera ? st.cands.slice() : st.cands.map((c) => ({ ...c, stampaLibera: false })),
+  });
+  function unisciCartelle(st, ...altre) {
+    const visti = new Map();
+    for (const c of [st.cands, ...altre].flat()) { const k = chiaveCwd(c); if (!visti.has(k)) visti.set(k, c.cdFallito ? { ...c, cdFallito: false } : c); }
+    st.cands = [...visti.values()];
+    if (st.cands.length > CARTELLE_MAX) st.cands = [st.cands[0], { ...st.cands[0], cwd: null }];
+  }
+  const nonSiSaDove = (st) => { if (st.cands.every((c) => c.cwd)) st.cands = [...st.cands, { ...st.cands[0], cwd: null }]; };
+
+  // ── ciò che un pezzo dell'albero contiene ─────────────────────────────────────────────────────────────────
+  const listeDi = (n) => [n.lista, n.prima, n.corpo, n.altro, ...(n.rami || []).flatMap((r) => (Array.isArray(r) ? [r] : [r.prima, r.corpo]))].filter(Boolean);
+  function* comandiDi(lista) {
+    for (const v of lista) for (const n of v.tubo) { yield n; for (const l of listeDi(n)) yield* comandiDi(l); }
+  }
+  // Un nome che non si sa leggere può essere un `cd`.
+  const spostano = (lista) => [...comandiDi(lista)].some((n) => {
+    if (n.tipo !== 'semplice' || !n.parole.length) return false;
+    const nome = testoDellaParola(n.parole[0]);
+    return nome === null || SPOSTAMENTI.has(nome.toLowerCase());
+  });
+  // Le variabili che un ciclo o un ramo può assegnare: dopo, il loro valore dipende da cosa è girato.
+  function dimentica(liste, st) {
+    for (const l of liste) for (const n of comandiDi(l)) { for (const a of n.assegna || []) st.valori.set(a.nome, null); if (n.tipo === 'per') st.valori.set(n.nome, null); }
+  }
+
+  // ── parole ────────────────────────────────────────────────────────────────────────────────────────────────
+  // I comandi scritti dentro una parola si misurano qui; `ignoto`: la parola porta un valore che si sa solo eseguendo, `letto`:
+  // quel valore può venire da un file.
+  function scrivi(parola, st) {
+    const r = { testo: '', det: UNO, ignoto: false, letto: false };
+    if (parola.pezzi.every((p) => p.tipo === 'testo' || (p.tipo === 'variabile' && !st.valori.has(p.nome)))) return { ...r, testo: parola.scritta };
+    parola.pezzi.forEach((p, i) => {
+      if (p.tipo === 'testo') { r.testo += p.citato ? fraApici(p.v) || "''" : p.v; return; }
+      if (p.tipo === 'sostituzione') {
+        r.det = peggiore(r.det, misuraLista(p.lista, copia(st, false)));
+        if (!valoreNoto(p.lista)) r.letto = true;
+      } else if (!st.valori.has(p.nome)) {
+        const dopo = parola.pezzi[i + 1];
+        r.testo += p.citato ? `"$${p.nome}"` : `$${p.nome}${dopo && /^\w/.test(dopo.v || '') ? '""' : ''}`;
+        return;
+      } else {
+        const v = st.valori.get(p.nome);
+        if (v) {
+          // Fuori dalle virgolette la shell divide il valore in parole. Un nome preso dai file resta il jolly che lo ha dato.
+          r.testo += v.jolly ? v.testo : p.citato ? fraApici(v.testo) || "''" : v.testo.split(/[ \t\n]+/).map(fraApiciColJolly).join(' ');
+          return;
+        }
+        r.letto = true;
+      }
+      r.ignoto = true;
+      r.testo += SEGNAPOSTO;
+    });
+    return r;
+  }
+  const fraApiciColJolly = (v) => (/^[\w./:=@%+,*?[\]-]*$/.test(v) ? v : fraApici(v));
+
+  // Una sostituzione che stampa solo ciò che si legge nella riga, non testo preso da un file.
+  function valoreNoto(lista) {
+    return lista.every((v) => v.tubo.every((n, i) => {
+      if (n.tipo !== 'semplice' || !n.parole.length || n.rimandi.length) return false;
+      if (n.parole.some((p) => p.pezzi.some((x) => x.tipo === 'sostituzione'))) return false;
+      const prog = programOf(testoDellaParola(n.parole[0]) || '');
+      return FONTI_NOTE.has(prog) && !(i > 0 && CALCOLANO.has(prog));
+    }));
+  }
+
+  // Il valore di un'assegnazione o di una voce di ciclo: { testo, jolly }, null se si sa solo eseguendo.
+  function valoreDi(parola, st) {
+    let testo = '';
+    let jolly = false;
+    for (const p of parola.pezzi) {
+      if (p.tipo === 'sostituzione') return null;
+      const v = p.tipo === 'testo' ? p : st.valori.get(p.nome);
+      if (!v) return null;
+      if (p.tipo === 'testo' && !p.citato && /[*?[~]/.test(p.v)) jolly = true;
+      if (v.jolly) jolly = true;
+      testo += p.tipo === 'testo' ? p.v : v.testo;
+    }
+    if (testo.length > VALORE_MAX || (jolly && !/^[\w./:=@%+,*?[\]~-]*$/.test(testo))) return null;
+    return { testo, jolly };
+  }
+
+  // ── redirezioni ───────────────────────────────────────────────────────────────────────────────────────────
+  function misuraRimandi(rimandi, st) {
+    let det = UNO;
+    for (const { op, parola } of rimandi) {
+      if (!parola) continue; // un documento crudo è solo testo
+      const r = scrivi(parola, st);
+      det = peggiore(det, r.det);
+      if (op.startsWith('<<')) continue;
+      const file = testoDellaParola(parola);
+      if ((op === '>&' || op === '<&') && file !== null && /^(?:\d+-?|-)$/.test(file)) continue;
+      if (op === '<&') det = peggiore(det, TRE);
+      else if (op === '<') {
+        // `/dev/tcp/host/porta` non è un file: bash si collega.
+        if (/\/dev\/+(?:tcp|udp)\//.test(file === null ? r.testo : file)) det = peggiore(det, tre(MOTIVI.rete));
+        else if (r.ignoto) det = peggiore(det, due(MOTIVI.ignoto));
+        else for (const c of st.cands) det = peggiore(det, P.classifyOneDet(`cat ${r.testo.replace(/^-/, './-')}`, c));
+      } else if (file === null || !P.eDispositivo(file, st.cands[0])) det = peggiore(det, tre(MOTIVI.scriveFile));
+    }
+    return det;
+  }
+
+  // ── comandi semplici ──────────────────────────────────────────────────────────────────────────────────────
+  // Il comando come lo riceve chi lo classifica: { raw, det, ignoto, letto, jolly }.
+  function prepara(n, st) {
+    const r = { raw: '', det: UNO, ignoto: false, letto: false, strano: false };
+    const scritte = [];
+    n.parole.forEach((p, i) => {
+      const x = scrivi(p, st);
+      r.det = peggiore(r.det, x.det);
+      r.ignoto = r.ignoto || x.ignoto;
+      r.letto = r.letto || x.letto;
+      let testo = x.testo;
+      if (i === 0) {
+        // Il programma è la parola intera, come la legge la shell: `ls" /../x"` lancia `x`, non `ls`.
+        const nome = testoDellaParola(p);
+        if (x.ignoto || (nome !== null && !/^[\w./+~@:,=[\]!?*{}$%#-]+$/.test(nome))) r.strano = true;
+        else if (nome !== null && sicura(nome)) testo = nome;
+      }
+      if (testo || p.pezzi.some((y) => y.citato)) scritte.push(testo);
+    });
+    r.raw = scritte.join(' ');
+    r.det = peggiore(r.det, misuraRimandi(n.rimandi, st));
+    return r;
+  }
+
+  const usaUltimo = (raw) => raw.search(ULTIMO_ARG_RE) >= 0;
+
+  // In sh e bash `$_` vale l'ultimo argomento del comando prima, che sceglie chi scrive la riga (#1994): dopo questo comando
+  // può valere queste parole. null se si sa solo eseguendo.
+  function ultimiArgomenti(raw, c) {
+    const out = [];
+    for (const vuote of [false, true]) {
+      const args = argomenti(raw, { ...c, vuote });
+      const ultimo = args[args.length - 1];
+      if (!ultimo || ultimo.variabile || ultimo.ignoto) return null;
+      const parole = graffe(args.map((a) => a.testo));
+      if (!parole || !parole.length) return null;
+      out.push(parole[parole.length - 1]);
+      // bash toglie le parole vuote nate da graffe o da "$@" (`echo --output=x {,}` lascia `--output=x` in `$_`).
+      const piene = parole.filter(Boolean);
+      if (piene.length) out.push(piene[piene.length - 1]);
+    }
+    return out.some((v) => v.includes(SEGNO_GRUPPO) || v.length > VALORE_MAX) ? null : out;
+  }
+
+  // Le forme del comando con `$_` al suo valore, una per valore possibile; null se non si sa.
+  function conUltimo(raw, st) {
+    if (!usaUltimo(raw)) return [raw];
+    if (!st.ultimi || st.ultimi.size > ULTIMI_MAX || (st.conti.ultimi += st.ultimi.size) > MISURE_MAX) return null;
+    const forme = [...st.ultimi].map((v) => raw.replace(ULTIMO_ARG_RE, () => (v ? fraApici(v) : "''")));
+    return forme.some((f) => f.length > raw.length + VALORE_MAX) ? null : forme;
+  }
+
+  function misuraSemplice(n, st, soloE) {
+    const r = prepara(n, st);
+    let { det } = r;
+    for (const a of n.assegna) {
+      const x = scrivi(a.parola, st);
+      det = peggiore(det, x.det);
+      const lingua = DI_LINGUA.test(a.nome) && !a.aggiunge && VALORE_DI_LINGUA.test(testoDellaParola(a.parola) ?? ' ');
+      if (n.parole.length ? !lingua : !lingua && !DI_CHI_SCRIVE.test(a.nome)) det = peggiore(det, tre(MOTIVI.ambiente));
+      if (!n.parole.length) st.valori.set(a.nome, a.aggiunge || st.incerto ? null : valoreDi(a.parola, st));
+    }
+    if (!r.raw) { st.ultimi = null; return det; }
+    // Con delle variabili davanti si misura anche la riga com'è scritta: chi guarda il costo le cerca lì.
+    const davanti = det.level === 3 && n.assegna.length ? n.assegna.map((a) => `${a.nome}=${a.parola.scritta} `).join('') : '';
+    const prog = programOf(dequote(r.raw));
+    if (r.strano) det = peggiore(det, r.ignoto && r.raw.startsWith(SEGNAPOSTO) ? tre(MOTIVI.dentro) : { ...tre(MOTIVI.programma), pezzo: r.raw });
+    else if (r.ignoto && !gruppoComeArgomento(prog)) det = peggiore(det, TRE);
+    const forme = conUltimo(r.raw, st);
+    const conLetti = (c) => (r.letto ? { ...c, valoriIgnoti: true } : c);
+    if (!forme) {
+      for (const c of st.cands) det = peggiore(det, nonSiSa([r.raw], conLetti(c)));
+      st.ultimi = null;
+    }
+    const ultimi = new Set();
+    let noti = !!forme;
+    for (const f of forme || []) {
+      for (const c of st.cands) {
+        det = peggiore(det, P.classifyOneDet(f, conLetti(c)));
+        if (davanti) det = peggiore(det, P.classifyOneDet(davanti + f, conLetti(c)));
+      }
+      const u = noti ? ultimiArgomenti(f, st.cands[0]) : null;
+      if (u) for (const v of u) ultimi.add(v); else noti = false;
+    }
+    st.ultimi = noti && ultimi.size <= ULTIMI_MAX ? ultimi : null;
+    if (SPOSTAMENTI.has(prog)) {
+      const dopo = (forme || [r.raw]).flatMap((f) => dopoIlCd(f, st.cands, soloE));
+      if (dopo.length > CARTELLE_MAX) unisciCartelle(st, dopo); else st.cands = dopo;
+    }
+    return det;
+  }
+
+  // ── tubi, liste e strutture ───────────────────────────────────────────────────────────────────────────────
+  function misuraTubo(tubo, st, soloE) {
+    if (tubo.length === 1) return misuraComando(tubo[0], st, soloE);
+    let det = UNO;
+    if (tubo.every((n) => n.tipo === 'semplice' && !n.assegna.length && n.parole.length)) {
+      const pezzi = tubo.map((n) => prepara(n, copia(st)));
+      for (const p of pezzi) det = peggiore(det, p.det);
+      // Il valore di un gruppo verso chi riceve dal tubo può essere un'opzione qualunque.
+      if (pezzi.some((p, i) => p.strano || (p.ignoto && (i > 0 || !gruppoComeArgomento(programOf(dequote(p.raw))))))) det = peggiore(det, TRE);
+      const righe = pezzi.map((p) => p.raw);
+      const misura = righe.some(usaUltimo) ? nonSiSa : classificaTubo;
+      for (const c of st.cands) det = peggiore(det, misura(righe, pezzi.some((p) => p.letto) ? { ...c, valoriIgnoti: true } : c));
+    } else for (const n of tubo) det = peggiore(det, misuraComando(n, { ...copia(st, n === tubo[tubo.length - 1]), ultimi: null }, false));
+    // Quale pezzo di un tubo giri nella shell stessa dipende dalla shell: `$_` e un suo `cd` dopo non si sanno.
+    st.ultimi = null;
+    if (spostano([{ tubo }])) nonSiSaDove(st);
+    return det;
+  }
+
+  function misuraLista(lista, st) {
+    let det = UNO;
+    // Una riga di soli `&&` si ferma al primo `cd` che fallisce.
+    const soloE = lista.every((v, i) => !v.sfondo && (!i || v.op === '&&'));
+    for (const v of lista) {
+      const dove = v.sfondo ? copia(st) : st;
+      if (v.op !== ';') dove.incerto += 1;
+      det = peggiore(det, misuraTubo(v.tubo, dove, soloE));
+      if (v.op !== ';') dove.incerto -= 1;
+      if (v.sfondo) st.ultimi = null;
+    }
+    return det;
+  }
+
+  // Un pezzo che può partire o no, più volte o nessuna: `gira` lo misura su una copia, e dopo valgono tutte le uscite.
+  function strade(st, gira) {
+    let det = UNO;
+    const uscite = [];
+    st.ultimi = null;
+    st.incerto += 1;
+    gira((lista) => { det = peggiore(det, misuraLista(lista, st)); }, (lista) => {
+      const s = copia(st);
+      det = peggiore(det, misuraLista(lista, s));
+      uscite.push(s.cands);
+    });
+    st.incerto -= 1;
+    st.ultimi = null;
+    unisciCartelle(st, ...uscite);
+    return det;
+  }
+
+  function misuraComando(n, st, soloE) {
+    if (n.tipo === 'semplice') return misuraSemplice(n, st, soloE);
+    let det = misuraRimandi(n.rimandi, st);
+    const interne = listeDi(n);
+    if (n.tipo === 'gruppo') {
+      const dove = n.sotto ? copia(st) : st;
+      det = peggiore(det, misuraLista(n.lista, dove));
+      if (n.sotto) st.ultimi = null; else unisciCartelle(st);
+      return det;
+    }
+    if (n.tipo === 'prova') return peggiore(det, misuraProva(n, st));
+    dimentica(interne, st);
+    // Un `cd` dentro un ciclo sposta anche il giro dopo.
+    if ((n.tipo === 'per' || n.tipo === 'finche') && interne.some(spostano)) nonSiSaDove(st);
+    if (n.tipo === 'se') {
+      return peggiore(det, strade(st, (sempre, forse) => {
+        for (const r of n.rami) { sempre(r.prima); forse(r.corpo); }
+        if (n.altro) forse(n.altro);
+      }));
+    }
+    if (n.tipo === 'finche') return peggiore(det, strade(st, (sempre, forse) => { sempre(n.prima); forse(n.corpo); }));
+    for (const p of n.parole || n.valori || []) det = peggiore(det, scrivi(p, st).det);
+    if (n.tipo === 'caso') return peggiore(det, strade(st, (_, forse) => n.rami.forEach(forse)));
+    const valori = vociDi(n.valori, st);
+    det = peggiore(det, strade(st, (_, forse) => {
+      for (const v of valori) {
+        if ((st.conti.giri += 1) > GIRI_MAX) throw new NonSiLegge(MOTIVI.forma);
+        st.valori.set(n.nome, v);
+        forse(n.corpo);
+      }
+    }));
+    st.valori.set(n.nome, null);
+    return det;
+  }
+
+  // I valori della variabile di un `for`, null al posto di quelli che si sanno solo eseguendo.
+  function vociDi(parole, st) {
+    if (!parole) return [null];
+    const out = parole.flatMap((p) => {
+      const aperte = p.pezzi.some((x) => x.tipo === 'testo' && !x.citato && x.v === '{');
+      const t = aperte ? testoDellaParola(p) : null;
+      if (aperte) return t === null ? [null] : (graffe([t]) || [null]).map((v) => (v === null || /[*?[~]/.test(v) ? null : { testo: v, jolly: false }));
+      // Una variabile senza virgolette può valere più parole.
+      return [p.pezzi.some((x) => x.tipo === 'variabile' && !x.citato) ? null : valoreDi(p, st)];
+    });
+    return out.length ? out : [null];
+  }
+
+  // `[[ … ]]` chiede come `test`, ma calcola i termini dei confronti fra numeri: un nome lì dentro può eseguire comandi (#3782).
+  const CONFRONTI = new Set(['-eq', '-ne', '-lt', '-le', '-gt', '-ge']);
+  function misuraProva(n, st) {
+    const testi = n.parole.map(testoDellaParola);
+    const calcola = testi.some((t, i) => CONFRONTI.has(t) && ![testi[i - 1], testi[i + 1]].every((x) => /^-?\d+$/.test(x ?? '')));
+    const r = prepara({ parole: [{ scritta: 'test', pezzi: [{ tipo: 'testo', v: 'test', citato: false }] }, ...n.parole], rimandi: [] }, st);
+    let det = calcola ? peggiore(r.det, tre(MOTIVI.calcolo)) : r.det;
+    for (const c of st.cands) det = peggiore(det, P.classifyOneDet(r.raw.replace(ULTIMO_ARG_RE, '$'), r.letto ? { ...c, valoriIgnoti: true } : c));
+    st.ultimi = null;
+    return det;
+  }
+
+  // ── la riga intera ────────────────────────────────────────────────────────────────────────────────────────
+  // Dove /bin/sh può essere dash le stesse lettere possono dire altro: vale la lettura peggiore.
+  const DASH_LEGGE_ALTRO = /\$['"]|&>|>&|\[\[|<\(|<<<|\|&/;
+  function letture(cmd, c) {
+    return forseDash(c) && DASH_LEGGE_ALTRO.test(cmd) ? [c, { ...c, senzaAnsi: true }] : [c];
+  }
+
+  function misuraPosix(cmd, c) {
+    return letture(cmd, c).map((cc) => {
+      try {
+        return misuraLista(leggiPosix(cmd, { dash: !!cc.senzaAnsi }), statoDa(cc));
+      } catch (e) {
+        if (!(e instanceof NonSiLegge)) throw e;
+        // Non si sa leggere: chiede. I pezzi che si riconoscono si misurano lo stesso, per il costo.
+        const base = tre(e.motivo === MOTIVI.forma ? motivoDeiSegni(cmd) : e.motivo);
+        return P.costoDeiPezzi(mascheraSeparatori(cmd, 'posix').split(/&&|\|\||[;&|\r\n]/).map(rimettiSeparatori), cc, base);
+      }
+    }).reduce(peggiore);
+  }
+
+  // La riga come sequenza di tubi, per chi ne legge l'uscita: [[comando, …], …], null se ha altro che comandi e `if`.
+  function tubiPosix(cmd, c) {
+    if (letture(cmd, c).length > 1) return null;
+    const out = [];
+    const semplice = (n) => n.tipo === 'semplice' && n.parole.length && !n.assegna.length
+      && n.rimandi.every((r) => r.op.startsWith('>') && r.parola && /^(?:\d+|\/dev\/null)$/.test(testoDellaParola(r.parola) || '') && (r.op === '>&') === /^\d+$/.test(testoDellaParola(r.parola)))
+      && n.parole.every((p) => p.pezzi.every((x) => x.tipo !== 'sostituzione'));
+    const scorri = (lista) => lista.every((v) => {
+      if (v.tubo.length === 1 && v.tubo[0].tipo === 'se' && !v.tubo[0].rimandi.length) {
+        return !spostano([v]) && listeDi(v.tubo[0]).every(scorri);
+      }
+      if (v.sfondo || !v.tubo.every(semplice)) return false;
+      out.push(v.tubo.map((n) => prepara(n, statoDa(c)).raw));
+      return true;
+    });
+    try { return scorri(leggiPosix(cmd, { dash: !!c.senzaAnsi })) ? out : null; } catch (e) { if (e instanceof NonSiLegge) return null; throw e; }
+  }
+
+  // Le parole di ogni comando della riga, come le riceve il programma, sostituzioni comprese: dove una parola si sa solo
+  // eseguendo resta vuota. [] se la riga non si legge.
+  function paroleDeiComandi(cmd) {
+    const out = [];
+    const dentro = (n) => [...(n.parole || []), ...(n.valori || []), ...(n.assegna || []).map((a) => a.parola), ...n.rimandi.map((r) => r.parola)].filter(Boolean);
+    const scorri = (lista) => {
+      for (const n of comandiDi(lista)) {
+        if (n.tipo === 'semplice' && n.parole.length) out.push(n.parole.map((p) => testoDellaParola(p) ?? ''));
+        for (const p of dentro(n)) for (const x of p.pezzi) if (x.tipo === 'sostituzione') scorri(x.lista);
+      }
+    };
+    try { scorri(leggiPosix(cmd)); } catch (e) { if (!(e instanceof NonSiLegge)) throw e; }
+    return out;
+  }
+
+  Object.assign(P, { misuraPosix, tubiPosix, paroleDeiComandi });
+})(typeof globalThis !== 'undefined' ? globalThis : self);
