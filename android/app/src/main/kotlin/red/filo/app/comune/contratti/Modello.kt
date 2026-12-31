@@ -69,8 +69,8 @@ sealed interface Messaggio {
 
 /** Un'immagine JPEG che sta solo in memoria. [larga] e [alta]: in pixel. */
 class Foto(val byte: ByteArray, val larga: Int, val alta: Int) {
-    /** Come li conta Anthropic, che oltre un milione di pixel la rimpicciolisce. */
-    val token get() = minOf(larga.toLong() * alta / 750, LimitiDelModello().tokenFoto)
+    /** Una più grande la rimpicciolisce il modello, e vale al più il suo massimo. */
+    val token get() = minOf(tokenDiFoto(larga, alta), LimitiDelModello().tokenFoto)
 }
 
 sealed interface Pezzo {
