@@ -896,7 +896,7 @@ test('le memorie della compattazione portano il punto del filo da cui nascono, a
   const pulito = azzera({ memorie: [{ testo: 'Ha due gatti, Miso e Pepe.', righe: [1] }] });
   await scrivi('ab12', 'user', 'ho due gatti, Miso e Pepe', new Date(ora - 5 * ORA_MS).toISOString());
   await scrivi('ab12', 'filo', 'Che bei nomi.', new Date(ora - 5 * ORA_MS + 1000).toISOString());
-  await Comp.compatta({ incognito: false, ora, tetti: tettiDi() });
+  await compattaEGiudica({ incognito: false, ora, tetti: tettiDi() });
   assert.deepEqual(pulito.scritte, ['Ha due gatti, Miso e Pepe.']);
   assert.deepEqual(pulito.fontiScritte, [[(await eids())[0]]], 'la memoria nasce dal messaggio dell\'utente');
 
