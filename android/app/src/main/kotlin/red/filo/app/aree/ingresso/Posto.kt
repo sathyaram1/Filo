@@ -354,7 +354,7 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
         val r = servizio.chiama("walletReissue") ?: return fallito()
         val nuova = r.optString("key").ifEmpty { null }
         return when {
-            r.optString("status") == "ok" && nuova != null -> { dentro(nuova, conInvito = false); EsitoInvito.DENTRO }
+            r.optString("status") == "ok" && nuova != null -> { cambia { it.copy(rifatta = ora) }; dentro(nuova, conInvito = false); EsitoInvito.DENTRO }
             r.optString("status") == "disabled" -> { sospeso(); EsitoInvito.SOSPESO }
             // Passa da solo in dieci minuti e nessuna chiave è stata data (#1503): il giorno non è consumato.
             r.optString("status") in setOf("busy", "too_soon", "conflict") -> fallito(ora + UN_QUARTO)
