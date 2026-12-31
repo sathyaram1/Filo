@@ -46,6 +46,8 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 - Un'area nuova è una cartella e una riga nell'elenco.
 - **Ciò che il Play Store non ammette sta fuori da `src/main`**, col suo pezzo di manifesto: vedi
   «Le due edizioni». Le prove di `mani` usano l'app finta in `android/prova/`.
+- **Un compito che Filo fa da sé** (in un sito, in un'app) è un `Giro` di `comune/lavoro/`: fermarsi, chiedere,
+  raccontare, tetto e provenienza stanno lì una volta sola, e l'area porta solo come si legge e come si tocca.
 - **La pagina di Filo** si apre con `Navigazione.PAGINA_DI_FILO`: la casa lo fa con la
   pressione lunga su un punto vuoto. Se una voce porta in una pagina di Android, `prima`
   dice cosa toccare lì. Uso delle app, notifiche e persone hanno già la loro voce, che
