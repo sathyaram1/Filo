@@ -674,12 +674,18 @@ test('CLI: --record-fixed --ferma senza --domanda si ferma prima del server, e d
 
 const RIPRESA = { motivo: 'decisione', ruolo: 'verifier', domanda: 'A o B?', risposta: 'B.', rilievi: [{ level: 2, text: 'non salva', decision: false }], at: '2026-09-23T08:00:00.000Z' };
 
-test('buildPayload: il correttore che riprende riceve domanda, risposta, rilievi e la serie; il riallineamento resta com\'era', () => {
+test('buildPayload: chi corregge al posto di un altro riceve domanda, risposta, rilievi e la serie; il riallineamento resta com\'era', () => {
   const history = [{ verdict: 'critica', findings: [{ level: 2, text: 'non salva' }] }];
-  const rip = buildPayload({ role: 'fixer', id: 'A', num: '#1', branch: 'worker/A' }, { feedback: { text: 's' }, history, ripresa: RIPRESA });
-  assert.equal(rip.case, 'ripresa');
+  const rip = buildPayload({ role: 'fixer', id: 'A', num: '#1', branch: 'worker/A' }, { feedback: { text: 's' }, history, ripresa: RIPRESA, caso: 'correzione' });
+  assert.equal(rip.case, 'correzione');
   assert.equal(rip.ripresa.risposta, 'B.');
   assert.deepEqual(rip.history, history, 'chi riprende a metà di un giro deve vedere le porte già trovate');
+  const fermo = buildPayload({ role: 'fixer', id: 'A', num: '#1', branch: 'worker/A' }, { feedback: { text: 's' }, history, ripresa: RIPRESA });
+  assert.equal(fermo.case, 'riallineamento', 'un riallineamento fermato riparte come riallineamento');
+  assert.equal(fermo.ripresa.risposta, 'B.');
+  const ver = buildPayload({ role: 'verifier', id: 'A', num: '#1', branch: 'worker/A' }, { feedback: { text: 's' }, history, ripresa: RIPRESA });
+  assert.equal(ver.ripresa.rilievi[0].text, 'non salva', 'chi verifica conosce la risposta e i rilievi aperti');
+  assert.equal(ver.scope, 'pieno');
   const rb = buildPayload({ role: 'fixer', id: 'A', num: '#1', branch: 'worker/A' }, { feedback: { text: 's' }, history, ripresa: null });
   assert.equal(rb.case, 'riallineamento');
   assert.ok(!('ripresa' in rb));
