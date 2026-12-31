@@ -41,7 +41,11 @@ internal class Compiti(
     /** Le app di lavoro stanno in un altro profilo: Filo non ci arriva. */
     suspend fun trova(detto: String): Trovata {
         val tutte = withTimeoutOrNull(LETTE) { servizi.app.tutte.filterNotNull().first() }.orEmpty().filter { it.profilo == null }.distinctBy { it.pacchetto }
-        val trovate = tutte.filter { it.pacchetto == detto }.ifEmpty { nomi.cerca(detto, tutte) }.ifEmpty { tutte.filter { nominaApp(detto, it.nome) } }
+        val trovate = tutte.filter { it.pacchetto == detto || distinta(it) == detto }.ifEmpty { nomi.cerca(detto, tutte) }.ifEmpty { tutte.filter { nominaApp(detto, it.nome) } }
+        if (trovate.size > 1 && trovate.distinctBy { normalizza(it.nome) }.size == 1) {
+            val aperte = servizi.usoVisibile(adesso() - UN_MESE)
+            return Trovata(trovate.piuUsato { app -> aperte.count { it.pacchetto == app.pacchetto } }, "Quale: ${trovate.joinToString(", ", transform = ::distinta)}?", trovate)
+        }
         fun detti(quali: List<AppInstallata>) = quali.map { it.nome }.distinct().sorted().joinToString(", ")
         return Trovata(trovate.singleOrNull(), if (trovate.isEmpty()) "Su questo telefono non trovo «$detto». Le app che ci sono: ${detti(tutte)}" else "Quale: ${detti(trovate)}?")
     }
