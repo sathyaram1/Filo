@@ -35,8 +35,6 @@ cambiato.
 Il taccuino è la tua sola memoria e porta le indicazioni dell'owner: valgono finché ci sono.
 Un lavoro fermo per un guasto, o su una domanda fatta a te, riparte solo con una tua nota o un tuo sblocco.
 
-Le archiviazioni di feedback fidati che il giro di lettura propone nel recap le decide l'owner.
-
 I comandi li elenca `npm run manutentore`. Un rifiuto del server dice il perché e non si aggira.
 
 ## Cosa non puoi
