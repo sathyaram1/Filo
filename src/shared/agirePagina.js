@@ -47,6 +47,7 @@
   const LIBERO = `${STATO}*`;
   const SCEGLI = '(?:(?:scegli|seleziona|choose|select) )?';
   const ORARIO = '\\d{1,2}[:.]\\d{2}';
+  const SI_SCEGLIE = `(?:scegli|seleziona|select|choose) ${UN}(?:data|date|giorn[oi]|day|or[ae]|orari[oo]?|time|turno|tavolo|table|seats?|taglia|size|colore|colou?r|file|lingua|language|paese|country|citta|city|negozio|store|sede|${QUANTI})`;
   // Un filtro si mette e si toglie quante volte si vuole; «elimina il filtro» può essere la regola di una casella di posta.
   const IL = "(?: tutt[ie]| all| tous| todos)?(?: i| il| la| gli| le| the| les| los| os)?";
   const FILTRI = new RegExp(`^(?:${[
