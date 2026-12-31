@@ -230,7 +230,7 @@ test('budget di un messaggio e tetto di un esito si cambiano nelle Preferenze, c
   expect(tetti.da.budget).toBe('utente');
 });
 
-test('una memoria proposta da un tratto sospetto aspetta nel quaderno, e si tiene o si scarta', async ({ app, shell, avvisi, openTab }) => {
+test('una memoria del riassunto che il guardiano non ha potuto guardare aspetta nel quaderno, e si tiene o si scarta', async ({ app, shell, avvisi, openTab }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8000 });
   await app.evaluate(async () => {
     const C = globalThis.SN_COMPATTAZIONE;
