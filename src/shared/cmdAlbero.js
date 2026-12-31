@@ -258,9 +258,14 @@
     const soloE = lista.every((v, i) => !v.sfondo && (!i || v.op === '&&'));
     for (const v of lista) {
       const dove = v.sfondo ? copia(st) : st;
+      const prima = dove.ultimi;
       if (v.op !== ';') dove.incerto += 1;
       det = peggiore(det, misuraTubo(v.tubo, dove, soloE));
-      if (v.op !== ';') dove.incerto -= 1;
+      if (v.op !== ';') {
+        dove.incerto -= 1;
+        // Dopo `&&` e `||` può non partire: `$_` allora è ancora quello di prima.
+        dove.ultimi = prima && dove.ultimi && new Set([...prima, ...dove.ultimi]);
+      }
       if (v.sfondo) st.ultimi = null;
     }
     return det;
