@@ -39,8 +39,8 @@ class UsaLeAppSulTelefonoTest : ConLeMani() {
     override val altre = listOf(OROLOGIO, RUBRICA)
     private lateinit var compiti: Compiti
 
-    /** → i millisecondi che ci ha messo. [si]: ogni conferma sulla striscia. */
-    private fun fai(pacchetto: String, compito: String, vararg battute: (String) -> List<Pezzo>, si: (Stato.Domanda) -> Unit = { Thread.sleep(Motore.SVELTO + 100); motore.rispondi(it, true) }): Long {
+    /** → le conferme chieste sulla striscia. [si]: come si risponde. */
+    private fun fai(pacchetto: String, compito: String, vararg battute: (String) -> List<Pezzo>, si: (Stato.Domanda) -> Unit = { Thread.sleep(Motore.SVELTO + 100); motore.rispondi(it, true) }): List<Stato.Domanda> {
         val copione = ModelloACopione(*battute)
         val coi = object : Servizi by servizi { override val modello: Modello = copione }
         compiti = Compiti(coi, Attrezzi(MutableStateFlow(true), flowOf(Unit), Avvisi.Nessuno), servizi.aree.appGuidate!!)
