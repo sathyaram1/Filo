@@ -979,7 +979,7 @@
   // Si rifà solo quando cambia quello che mostra: il conto alla rovescia ridisegna la home ogni secondo.
   // Il «+» sta nell'ultimo posto e tiene quello che l'utente ci ha messo, le voci del computer nascoste e le carte di
   // sinistra nascoste: ognuno si rimette da solo.
-  const ICONA_SINISTRA = { crediti: 'hourglass', download: 'download', lavoro: 'sparkles', timer: 'timer', sveglia: 'alarm', avviso: 'bell', ascolto: 'volume' };
+  const ICONA_SINISTRA = { crediti: 'hourglass', download: 'download', lavoro: 'sparkles', timer: 'timer', sveglia: 'alarm', avviso: 'bell', ascolto: 'volume', posta: 'mailOpen' };
   let formaAltro = '';
   let fuoriAperto = false;
   const Sistema = () => global.SN_DASH_SISTEMA;
