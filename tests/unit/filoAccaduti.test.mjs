@@ -425,6 +425,8 @@ const SEGNO_DAI_TASTI = {
     'ELEMENTI_PAGINA', 'CLICCA', 'SCRIVI_NELLA_PAGINA',
     // #534 — la posta l'utente la usa dentro Gmail.
     'POSTA_ELENCO', 'POSTA_CERCA', 'POSTA_LEGGI', 'POSTA_BOZZA', 'ELENCA_FIDATI',
+    // #535 — «Leggi le più vecchie» in Preferenze si vede dal contatore della home, non dal filo.
+    'POSTA_MEMORIA', 'POSTA_VECCHIE',
     // #781 — nelle altre applicazioni l'utente fa da sé con mouse e tastiera: un tasto di Filo non c'è.
     'USA_COMPUTER', 'LEGGI_COMPUTER',
     'CANCELLA_MEMORIA', 'LEGGI_MEMORIA', 'ESEGUI_COMANDO', 'RIMUOVI_PROXY_TUTTE', 'TIENI_APERTA', 'STILE_PAGINA', 'RIPRISTINA_STILE_PAGINA',
