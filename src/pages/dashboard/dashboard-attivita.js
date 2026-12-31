@@ -177,7 +177,7 @@
       ok.classList.add('dash-action-btn-primary');
       wrap.appendChild(ok);
     }
-    container.appendChild(wrap);
+    container.insertBefore(wrap, fermati);
     // #159/#183 — le modifiche alle impostazioni di livello 2 NON sono chip
     // inerti da cliccare: il popup di conferma (che spiega cosa Filo sta per
     // fare e i rischi) si apre DA SOLO. Se nella stessa risposta ci sono più
