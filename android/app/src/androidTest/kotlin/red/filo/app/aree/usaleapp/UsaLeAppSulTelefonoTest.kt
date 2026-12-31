@@ -30,6 +30,7 @@ import red.filo.app.finti.ModelloACopione.Companion.usa
 
 private const val OROLOGIO = "com.google.android.deskclock"
 private const val RUBRICA = "com.google.android.contacts"
+private const val DIARIO = "UsaLeAppProva"
 
 /** Compiti interi su app vere, con un modello che segue un copione: tutto il resto è quello che gira sul telefono di chi usa Filo. */
 @RunWith(AndroidJUnit4::class)
