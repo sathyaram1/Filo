@@ -115,7 +115,7 @@ class TelefonoVeroTest {
         // Il ritaglio comincia dentro il codice, a 40, 10 della foto.
         val ritaglio = esce(Zona(140, 50, 200, 120))
         assertEquals(60 to 70, ritaglio.width to ritaglio.height)
-        assertTrue(ritaglio.nero(1, 11) && ritaglio.nero(18, 28))
+        for ((x, y) in listOf(5 to 10, 20 to 20, 5 to 30)) assertTrue("$x,$y è il bordo del codice", ritaglio.nero(x, y))
         for ((x, y) in listOf(22 to 20, 8 to 8, 8 to 32)) assertFalse("$x,$y si vede", ritaglio.nero(x, y))
     }
 
