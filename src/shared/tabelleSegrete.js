@@ -92,7 +92,7 @@
     function valoriDi(s, celle, tab, colonne, forma) {
       const mie = colonne.filter(({ i, scheda }) => !(scheda && celle[i] && campoNoto(celle[i].v)));
       if (!mie.length) return [];
-      if (celle.length === tab.n) {
+      if (celle.length === tab.n || (tab.tabulata && celle.length > tab.n)) {
         return mie.flatMap(({ i, tipo }) => {
           const c = celle[i];
           const x = valoreDiColonna(tipo, c.v, c.a, forma);
