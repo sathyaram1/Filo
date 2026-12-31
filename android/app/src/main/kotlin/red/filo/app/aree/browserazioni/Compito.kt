@@ -580,6 +580,7 @@ internal class Compito(
         const val CARICA = 20_000L
         const val COMPARE = 15_000L
         const val ANCORA = 3_000L
+        const val AVANTI = "Vado avanti"
 
         val SPAZI = Regex("[\\s\\p{Z}\\uFEFF\\u200B]+")
 
