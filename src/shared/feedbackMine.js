@@ -142,7 +142,7 @@
     try { raw = await S.getRaw(KEY, null); } catch (_) { return; }
     if (raw && typeof raw === 'object') return; // già inaugurato
     const s = vuoto();
-    s.ereditaFinoA = (Number(now) || 0) + EREDITA_MS;
+    s.ereditaFinoA = Number(now) || 1;
     await scrivi(s);
   }
 
