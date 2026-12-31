@@ -61,7 +61,18 @@ function normalizza(q, { booleano, vero, nomeValido, passoVolume }) {
 const regola = (q) => q.livello != null || q.passo != null || q.muto != null;
 const sposta = (q) => !!(q.uscita || q.idUscita || q.predefinita);
 
+// Quello che rimette volume e muto com'erano, coi campi di una richiesta; {} se non è cambiato niente. Il muto di prima
+// si dice anche quando torna solo il numero: alzando, da solo si toglierebbe.
+function ritorno(era, ora) {
+  const livello = era.volume != null && ora.volume != null && era.volume !== ora.volume ? { livello: era.volume } : {};
+  const muto = era.muto != null && (era.muto !== ora.muto || (era.muto && livello.livello != null)) ? { muto: era.muto } : {};
+  return { ...livello, ...muto };
+}
+const cambiato = (o) => Object.keys(o).length > 0;
+
 const arrivi = new Map();
+// Un tasto dell'app arriva dall'elenco che si vede, riletto di continuo; più vecchio di così un brano può essere cambiato.
+const FRESCO_MS = 5000;
 let ultimo = null;
 
 function pidDiFilo() {
