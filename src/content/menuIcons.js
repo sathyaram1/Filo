@@ -235,6 +235,10 @@
         }));
       }
       if (Array.isArray(a.varianti)) v.varianti = [...(v.varianti || []), ...a.varianti];
+      const copie = scelte.filter((x) => x.copia).map((x) => ({
+        ...x.copia, bersaglio: x.bersaglio || bersaglioDi(x.oggetto), ...(x.azione ? { azione: x.azione } : {}),
+      }));
+      if (copie.length) v.varianti = [...(v.varianti || []), ...copie];
       return v;
     }
     if (IS_SUBFRAME) return null;
