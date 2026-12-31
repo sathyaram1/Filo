@@ -211,6 +211,9 @@
   const PAROLE_CAPTCHA = frasi(CAPTCHA);
   const PAROLE_AZIONI = Object.fromEntries(Object.entries(AZIONI_PAVIMENTO).map(([k, v]) => [k, frasi(v)]));
   const PAROLE_TITOLI = Object.fromEntries(Object.entries(TITOLI_PAVIMENTO).map(([k, v]) => [k, frasi(v)]));
+  const PAROLE_PAGINA = Object.fromEntries(Object.entries(TITOLI_PAGINA).map(([k, v]) => [k, frasi(v)]));
+  const PAROLE_BROWSER = frasi(BROWSER);
+  const NOMI_BROWSER = new Set(BROWSER.map(compatto));
   const APP_COMPATTE = Object.fromEntries(Object.entries(APP_PAVIMENTO).map(([k, v]) => [k, new Set(v.map(compatto))]));
   const FILE_MANAGER = new Set(FILE_MANAGER_LOCALI.map(compatto));
   const set = (elenco) => new Set(elenco.map(compatto));
