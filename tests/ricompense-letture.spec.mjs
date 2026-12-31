@@ -121,7 +121,7 @@ test('una segnalazione di prima del registro, risolta dopo mesi, riceve il suo g
     const ultimo = Date.now() - 60 * giorno;
     globalThis.__ripubblicata = { 'scheda-0007': new Date().toISOString() };
     await globalThis.SN_FEEDBACK_MINE.scrivi({
-      ids: [], checkedAt: ultimo, ereditaFinoA: ultimo + giorno, ereditaUltimoGiro: Date.UTC(2027, 0, 1) < ultimo ? ultimo : Date.now() - 2 * giorno,
+      ids: [], checkedAt: ultimo, ereditaFinoA: ultimo + giorno, ereditaUltimoGiro: ultimo,
     });
   });
   await page.reload();
