@@ -415,6 +415,32 @@
     await carica();
   }
 
+  async function sblocca(c) {
+    if (stato.sbloccando.has(c.id)) return;
+    stato.sbloccando.add(c.id);
+    stato.erroreSblocco.delete(c.id);
+    disegna();
+    let r;
+    try {
+      r = await send({ type: SBLOCCA, id: c.id });
+    } catch (e) {
+      r = { ok: false, error: String((e && e.message) || e) };
+    }
+    const fatto = !!r && r.ok !== false;
+    if (fatto) {
+      // Se la rilettura qui sotto non riesce, la riga dice comunque quello che il server ha appena fatto.
+      const suo = trovaCompito(c.id);
+      if (suo) Object.assign(suo, { fermo: null, attesa: '' });
+    }
+    await carica();
+    stato.sbloccando.delete(c.id);
+    const errore = K.frase((r && r.error) || 'il server non ha risposto');
+    const ora = trovaCompito(c.id);
+    if (!fatto && ora && ora.fermo) stato.erroreSblocco.set(c.id, errore);
+    // Rifiutato perché nel frattempo è cambiato: la riga è già quella nuova, il motivo lo dice l'avviso.
+    avvisa(fatto ? 'Sbloccato: riparte al prossimo giro' : ora && ora.fermo ? '' : errore);
+  }
+
   function apriForm(si) {
     el.form.hidden = !si;
     if (si) {
