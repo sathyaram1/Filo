@@ -316,6 +316,7 @@ function giro() {
     const ora = _dip.adesso();
     const st = await Archivio.stato();
     if (st.riprovaDopo > ora) return null;
+    await scadi();
     const giorni = st.ultimoGiro ? Math.min(GIORNI_MAX, Math.max(PRIMI_GIORNI, Math.ceil((ora - st.ultimoGiro) / GIORNO) + 1)) : PRIMI_GIORNI;
     try {
       if (coda && coda.stato().fermata) coda.riparti();
