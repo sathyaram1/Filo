@@ -159,4 +159,33 @@ function riportaOrfane(uscite) {
   }
 }
 
-module.exports = { lettore, apreUscite, leggePagina, fatto, elenco, regola, porta, riportaOrfane, _perProve: { usaFinestre(fn) { finestre = fn; } } };
+// Le cuffie si spengono senza avvisare, e chi guarda un video non ha la home aperta: finché suona una scheda portata su
+// un'uscita sua, e a ogni suo play, le uscite si rileggono da qui. Chi rilegge passa da riportaOrfane.
+const RICONTROLLA_MS = 5000;
+const APPENA_LETTO_MS = 1500;
+const APPENA_PARTITO_MS = 60 * 1000;
+let rileggi = () => require('./comandiSistema').comanda({ cosa: 'volume', elenca: true });
+let guardia = null;
+let riletto = 0;
+
+const daGuardare = () => tutte().some(({ tab }) => {
+  const s = tab._audio;
+  return !!(s && s.uscita) && (!!tab.audible || tab._mediaInCorso > 0 || Date.now() - (s.partito || 0) < APPENA_PARTITO_MS);
+});
+function sorveglia(subito = false) {
+  const adesso = subito && Date.now() - riletto > APPENA_LETTO_MS;
+  if (guardia && !adesso) return;
+  clearTimeout(guardia);
+  guardia = setTimeout(async () => {
+    guardia = null;
+    riletto = Date.now();
+    try { await rileggi(); } catch (_) {}
+    if (daGuardare()) sorveglia();
+  }, adesso ? 0 : RICONTROLLA_MS);
+  if (guardia.unref) guardia.unref();
+}
+
+module.exports = {
+  lettore, apreUscite, leggePagina, fatto, elenco, regola, porta, riportaOrfane,
+  _perProve: { usaFinestre(fn) { finestre = fn; }, usaRilettura(fn) { rileggi = fn; } },
+};
