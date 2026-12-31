@@ -230,6 +230,15 @@ async function eseguiGiri(T) {
           push('filo:action', { kind: 'ritirata', callId: a._callId || '' });
           return;
         }
+        // Un ricordo in esame (#4500) non è fra le cose fatte: chiamata ed esito restano solo in questo turno, perché un
+        // testo che il guardiano ferma non torni davanti al modello.
+        if (res.output && res.output.inEsame) {
+          rawActions.push(a);
+          volo.ricordi.chiamate.add(GiroAzioni.perIlModello(a));
+          results.push({ action: a, res, rendered: { ...a, _output: res.output, _executed: false } });
+          push('filo:action', { kind: 'ritirata', callId: a._callId || '' });
+          return;
+        }
         rawActions.push(a);
         conto.strumento(a.type, globalThis.SN_CONTATORI.esitoStrumento({ argomenti: a._argsError, tagliati: a._argsError === ARGOMENTI_TAGLIATI }, res));
         // Fermata (#810): l'archivio la salva come tale.
