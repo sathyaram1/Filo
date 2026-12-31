@@ -142,6 +142,8 @@
     FILO_TERMINALE_FIDUCIA: 'filo_terminale_fiducia',
     // Mittenti e siti fidati (#534, forma in src/shared/fiducia.js).
     FILO_FIDUCIA: 'filo_fiducia',
+    // Il giro della posta (#535): la casella, da dove riprendere, i tipi di avviso zittiti. Le mail stanno in postaArchivio.js.
+    FILO_POSTA: 'filo_posta',
     // I siti (dominio registrabile) dove Filo ha visto un campo password o carta: restano delicati anche dopo un
     // riavvio, quando la scheda riaperta è già dentro l'area riservata e il campo non c'è più (#1004).
     SITI_CON_CAMPI: 'filo_siti_con_campi',
