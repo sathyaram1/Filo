@@ -729,6 +729,7 @@
     const ops = Array.isArray(d.opzioni) ? d.opzioni : [];
     const sue = isOggetto(d.perIlLavoro) && Array.isArray(d.perIlLavoro.opzioni) ? d.perIlLavoro.opzioni : [];
     if (!ops.length || sue.length !== ops.length) return { allineate: false, testi: [] };
+    if (!riceveOriginale(d)) return null;
     return { allineate: true, testi: ops.map((o, i) => (testo(sue[i]) === testo(o) ? '' : testo(sue[i]))) };
   }
 
