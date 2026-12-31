@@ -49,7 +49,7 @@ test('una fetch sostituita', async () => {
   assert.equal(await fetch('https://servizio-vero.invalid/'), 'finta');
 });
 `;
-const CASI = ['fetch', 'http', 'https', 'un programma lanciato dalla prova', 'questa macchina risponde', 'una fetch sostituita'];
+const CASI = ['fetch', 'http', 'https', 'un nome risolto dalla prova vale per dove porta', 'un programma lanciato dalla prova', 'questa macchina risponde', 'una fetch sostituita'];
 
 /** L'ambiente di chi lancia a mano: questa prova stessa gira già con la rete chiusa, e la porta provata deve chiuderla da sé. */
 function ambienteAperto() {
