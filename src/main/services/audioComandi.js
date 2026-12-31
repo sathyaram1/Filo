@@ -278,4 +278,4 @@ function perModello(o, busta, al) {
   return righe.join('\n');
 }
 
-module.exports = { normalizza, esegui, perIlFilo, perModello };
+module.exports = { normalizza, esegui, perIlFilo, perModello, primaEra };
