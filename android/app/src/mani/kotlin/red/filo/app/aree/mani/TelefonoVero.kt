@@ -236,6 +236,8 @@ internal class TelefonoVero(private val servizio: AccessibilityService, private 
                 fondo = dove.bottom,
                 figli = figli,
                 nodo = n,
+                sinistra = dove.left,
+                destra = dove.right,
             )
         }
     }
