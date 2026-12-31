@@ -147,7 +147,7 @@
         if (n && n.length <= 40 && !leggi(n) && !presi.has(attaccato(n))) { v.nomi.add(n); if (!v.nome) { v.nome = n; v.daTitolo = true; } }
       }
     }
-    for (const c of comuni) {
+    for (const c of famosi) {
       const u = leggi(c.home);
       if (!u) continue;
       const v = voce(u, c.home);
