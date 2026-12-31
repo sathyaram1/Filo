@@ -535,10 +535,7 @@ export function buildPayload(bucket, ctx = {}) {
       };
     }
     case 'new-work': {
-      const out = { case: 'primo-passaggio', id: bucket.id, num: bucket.num, ...conBusta(ctx), feedback: ctx.feedback || null, ...conDecisioni(ctx), ...conImmagini(ctx) };
-      // Chi lo ha preceduto aveva chiesto prima di avere un ramo, e l'owner ha
-      // risposto: la domanda e la risposta viaggiano col lavoro, o si richiede.
-      if (ctx.ripresa && typeof ctx.ripresa === 'object') out.ripresa = ctx.ripresa;
+      const out = { case: 'primo-passaggio', id: bucket.id, num: bucket.num, ...conBusta(ctx), feedback: ctx.feedback || null, ...conDecisioni(ctx), ...conImmagini(ctx), ...conRipresa(ctx) };
       if (bucket.ripartenza) out.ripartenza = bucket.ripartenza;
       if (bucket.ripartenzaPersa) out.ripartenzaPersa = { ...bucket.ripartenzaPersa, nota: testoRipartenzaPersa(bucket.ripartenzaPersa) };
       return { ...out, ...conPagina(ctx), ...conPiano(ctx), ...conRiavvio(ctx), ...(Array.isArray(ctx.suMain) && ctx.suMain.length ? { suMain: ctx.suMain } : {}), ...conCommitProvato(ctx), ...conFusoRiaperto(ctx), ...conRossoDaCorsa(ctx) };
