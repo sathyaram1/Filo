@@ -520,6 +520,7 @@ class Motore internal constructor(
 
         override suspend fun fotografa(elemento: Elemento?): Risposta {
             val cercato = elemento?.let { cerca(it) ?: return Risposta(Esito.NON_TROVATO, "La schermata va riletta") }
+            if (cercato?.ruolo == Ruolo.ELENCO) return Risposta(Esito.NON_SI_PUO, "Un elenco intero no: di' di quale elemento la vuoi")
             return intera { vivo ->
                 sbloccata {
                     val letta = schermata(vivo)
