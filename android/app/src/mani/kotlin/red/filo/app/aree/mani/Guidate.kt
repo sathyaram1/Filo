@@ -11,7 +11,7 @@ import red.filo.app.comune.contratti.AppInMano
 /** Il [Motore] visto da chi guida un compito: tutto ciò che si può chiedere passa dalle sue difese. */
 internal class Guidate(private val servizi: Servizi, private val motore: StateFlow<Motore?>, private val portiere: Portiere) : AppGuidate {
     override val titolo = INTERRUTTORE
-    override val accese= combine(Accesso.come, motore) { come, m -> come == Accesso.Come.ACCESO && m != null }
+    override val accese = combine(Accesso.come, motore) { come, m -> come == Accesso.Come.ACCESO && m != null }
         .stateIn(servizi.ambito, SharingStarted.Eagerly, false)
 
     override fun apriLaPagina() { servizi.navigazione.apri(SCHERMATA_MANI) }
