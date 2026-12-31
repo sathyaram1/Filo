@@ -58,6 +58,8 @@
     // scambiate restano un errore solo.
     if (!t || (q[0] !== chiave[0] && !(q[0] === chiave[1] && q[1] === chiave[0]))) return 0;
     if (distanza(q, chiave, t) <= t) return 2;
+    // L'inizio di un nome scritto male: con quattro lettere ogni parola somiglia all'inizio di qualcosa («come», «Camera»).
+    if (q.length < 5) return 0;
     for (let n = Math.max(3, q.length - t); n <= q.length + t && n < chiave.length; n++) {
       if (distanza(q, chiave.slice(0, n), t) <= t) return 1;
     }
