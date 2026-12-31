@@ -241,6 +241,7 @@ function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false,
     if (c.startsWith('dumpsys connectivity')) return ok(`Active default network: ${rete > 0 ? (rete -= 1, '100') : 'none'}\n`);
     if (c.startsWith('dumpsys')) return ok(app ? `    userId=${app.utente}\n    versionCode=${app.versione} minSdk=26\n    firstInstallTime=${app.nata}\n${app.vecchia ? '' : '  red.filo.app/.aree.aggiornamenti.EsitoInstallazione\n'}` : '');
     if (c.startsWith('cmd package resolve-activity')) return ok(app?.senzaIcona ? 'No activity found\n' : 'priority=0 preferredOrder=0\nred.filo.app/.AttivitaPrincipale\n');
+    if (c.startsWith('am start')) chiede();
     if (c.startsWith('am start')) return ok(c.endsWith('-n red.filo.app/.AttivitaPrincipale') ? 'Status: ok\nComplete\n' : 'Error: Activity not started\n');
     if (c.startsWith('pidof'))return app?.siApre ? ok('4242\n') : no('');
     if (c.startsWith('echo')) { app.dati = 'dati di prima'; return ok(); }
