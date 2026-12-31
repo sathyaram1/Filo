@@ -65,6 +65,32 @@ test('r2 un audio di un archivio, dato al suo programma, ne esce come copia acca
   await expect.poll(() => app.evaluate(() => globalThis.__aperti)).toEqual([join(dir, 'nota.wav')]);
 });
 
+test('r2 «Mostra nella cartella» su un audio e su un video di un archivio mostra l\'archivio', async ({ app }) => {
+  const dir = cartellaTemporanea('filo-arc-');
+  const mp4 = videoDiProva(ffmpeg, join(dir, 'x', 'x.mp4'), { secondi: 10, w: 320, h: 180 });
+  await app.evaluate(({ shell }) => { globalThis.__mostrati = []; shell.showItemInFolder = (p) => { globalThis.__mostrati.push(p); }; });
+  const zip = await archivio(join(dir, 'a.zip'), { 'nota.wav': brano(), 'gita.mp4': readFileSync(mp4) });
+  const page = await apri(app, zip);
+  await riga(page, 'gita.mp4').click();
+  const v = await aspettaFinestra(app, (w) => w.url().includes('gita.mp4'), 'il video non si è aperto');
+  await v.waitForTimeout(2500);
+  const m = await v.evaluate(() => ({ x: innerWidth / 2, y: innerHeight / 2 }));
+  await v.mouse.click(m.x, m.y, { button: 'right' });
+  await v.waitForTimeout(500);
+  await v.screenshot({ path: 'tests/.shots/g8-video-menu.png' });
+  await menuDi(v).scegli('Mostra nella cartella');
+  await expect.poll(() => app.evaluate(() => globalThis.__mostrati)).toHaveLength(1);
+  await riga(page, 'nota.wav').click();
+  const a = await aspettaFinestra(app, (w) => w.url().startsWith('filo://audio/'), 'l\'audio non si è aperto nel lettore');
+  await expect.poll(() => a.evaluate(() => window.SN_LETTORE_PAGINA?.tipo?.() || ''), { timeout: 20_000 }).not.toBe('');
+  await a.evaluate(async () => { const { MSG } = window.SN_MSG; const id = location.hash.slice(1); const r = await chrome.runtime.sendMessage({ type: MSG.LETTORE_AUDIO_APRI || 'x', id }); return r; }).catch(() => {});
+  await a.locator('#nome, h1').first().click({ button: 'right' });
+  await a.waitForTimeout(500);
+  await a.screenshot({ path: 'tests/.shots/g8-audio-menu2.png' });
+  await menuDi(a).scegli('Mostra nella cartella');
+  await expect.poll(() => app.evaluate(() => globalThis.__mostrati)).toEqual([zip, zip]);
+});
+
 test('p1 un .avi, un .3gp e un .weba dentro un archivio vanno nei lettori', async ({ app }) => {
   test.setTimeout(120_000);
   const dir = cartellaTemporanea('filo-arc-');
