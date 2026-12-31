@@ -234,7 +234,7 @@ async function eseguiAzioneFilo(action, {
     }
   }
   // Il sì vale per ciò che la domanda mostrava (#3783): se intanto è cambiato non parte niente, e la domanda si rifà.
-  const richiesta = confirmed && !hasBespokeConfirm ? (perEsecuzione.richiedi || (daChiedere && perEsecuzione.seChiede)
+  const daRifare = confirmed && !hasBespokeConfirm ? (perEsecuzione.richiedi || (daChiedere && perEsecuzione.seChiede)
     || (daChiedere && decisione.digita && livelloMostrato === 2 ? 'Rifaccio la domanda: intanto è cambiato qualcosa, e un OK non basta più.' : '')) : '';
   if (richiesta) {
     if (fuoriCompito) { action._compito = compitoVivo.id; action._uscita = vp.famiglia; }
