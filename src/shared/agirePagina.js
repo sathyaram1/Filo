@@ -17,8 +17,50 @@
     acquisto: /\b(acquista(re)?( ora| adesso| subito)?|compra(re)?( ora| adesso| subito)?|paga(re)?( ora| adesso)?|ordina(re)?( ora| adesso)?|conferma (l'|il |e |ed )?(ordine|acquisto|pagamento|paga)|completa (l'|il )?(ordine|acquisto|pagamento)|(invia|effettua) (l'|il )?(ordine|pagamento)|abbonati|noleggia|buy( now| it now)?|purchase|pay( now)?|place (your |my )?order|complete (your |my )?(order|purchase|payment)|confirm (your |my |and pay|order|purchase|payment)|submit (your |my )?order|subscribe now|rent( now)?|checkout now)\b/,
     carrello: /\b(aggiungi (al|alla|nel|nella) (carrello|borsa|cestino|shopper)|metti nel carrello|vai (al carrello|alla cassa)|procedi (all'|al |alla )?(acquisto|ordine|pagamento|cassa|checkout)|alla cassa|checkout|add to (cart|bag|basket|trolley)|go to (cart|checkout)|proceed to (checkout|payment))\b/,
     accesso: /\b(accedi|accesso|login|log ?in|sign ?in|autenticati|continua con (google|apple|facebook|microsoft|github)|continue with (google|apple|facebook|microsoft|github))\b/,
-    invio: /\b(invia(re)?|crea(re)?|pubblica(re)?|registrati|registrazione|iscriviti|conferma(re)?|prenota(re)?|salva(re)?|elimina(re)?|cancella(re)?|rimuovi|disiscriviti|send|submit|create|post|publish|sign ?up|register|book|reserve|save|delete|remove|confirm|unsubscribe)\b/,
+    invio: /\b(invia(re)?|crea(re)?|pubblica(re)?|registrati|registrazione|iscriviti|conferma(re)?|prenota(re)?|salva(re)?|elimina(re)?|cancella(re)?|rimuovi|disiscriviti|send|submit|create|post|publish|sign ?up|register|book|reserve|save|delete|remove|confirm|unsubscribe|manda(re)?|inoltra(re)?|rispondi|reply|senden|absenden|abschicken|einreichen|antworten|veroffentlichen|bestatigen|speichern|envoyer|envoyez|soumettre|repondre|publier|publiez|confirmer|confirmez|enregistrer|enviar|mandar|responder|publicar|confirmar|guardar|salvar)\b/,
   });
+  // Le azioni verso altri che pesano come un invio: la conferma le nomina in italiano, la scritta resta quella del sito.
+  const VERBI = Object.freeze([
+    ['Autorizzare', /\b(autorizza(re)?|autorizzo|authori[sz]e|grant|autorisieren|freigeben|autoriser|autorisez|autori[sz]ar)\b/],
+    ['Trasferire', /\b(trasferisci|trasferire|transfer|ubertragen|uberweisen|transferer|transferez|transferir)\b/],
+    ['Condividere', /\b(condividi|condividere|share|teilen|partager|partagez|compartir|compartilhar)\b/],
+    ['Approvare', /\b(approva(re)?|approve|genehmigen|approuver|approuvez|aprobar|aprovar)\b/],
+    ['Disattivare', /\b(disattiva(re)?|disabilita(re)?|deactivate|disable|(turn|switch) off|deaktivieren|ausschalten|desactiver|desactivez|desactivar|desativar)\b/],
+    ['Eliminare', /\b(elimina(re)?|cancella(re)?|rimuovi|delete|remove|erase|loschen|entfernen|supprimer|supprimez|effacer|eliminar|borrar|excluir|apagar|remover)\b/],
+  ]);
+  const verboDi = (scritta) => (VERBI.find(([, r]) => r.test(scritta)) || [''])[0];
+
+  // Le scritte che cambiano solo ciò che si vede (#3783): valgono intere, mai come pezzo di un'altra, perché tutto ciò che
+  // non sta qui chiede. Un complemento con «a», «e», «con» o «tutti» può dire a chi si mostra, o un'altra azione.
+  const UN = "(?:il |lo |la |i |gli |le |l'|un |una |un'|the |a |an |your |die |der |das |le |les |el |los |las |o |os |as )?";
+  const CON_COSA = "(?: (?!(?:e|ed|o|a|ai|al|agli|alle|con|and|or|to|with|und|oder|an|mit|et|ou|avec|y|con|com)\\b|tutt[ie]\\b(?! (?:i|le|gli)\\b)|pubblic|public|everyone|&|\\+)\\S+){0,8}";
+  const DI_VISTA = '(?:pagina|passo|passaggio|mese|giorno|settimana|anno|foto|immagine|video|episodio|capitolo|slide|scheda|page|step|month|day|week|year|photo|image|picture|episode|chapter|seite|schritt|monat|tag|woche|jahr|bild|etape|mois|jour|semaine|annee|paso|mes|dia|semana|ano|imagen|imagem)';
+  const PASSO = '(?:avanti|indietro|successiv[oa]|precedente|seguente|prossim[oa]|next|previous|prev|back|forward|weiter|zuruck|nachste[rsn]?|vorherige[rsn]?|suivante?|retour|siguiente|anterior|atras|volver|proxim[oa]|seguinte|voltar)';
+  const RIQUADRO = '(?:finestra|menu|avviso|banner|popup|pop-up|riquadro|pannello|barra|notifica|messaggio|galleria|video|annuncio|dialog|dialogue|window|modal|panel|sidebar|notification|message|gallery|ad|fenster|meldung|fenetre|ventana|aviso|janela)';
+  const INNOCUE = new RegExp(`^(?:${[
+    PASSO, `${UN}${PASSO} ${DI_VISTA}`, `${DI_VISTA} ${PASSO}`, `(?:vai ${PASSO}|(?:continua|continue|continuer|continuar|prosegui|fortfahren)|vai|go)`,
+    `(?:vai (?:a|al|alla|all'|alle|ai|agli)|torna(?: (?:a|al|alla|all'|alle|ai|agli|indietro|su))?|go to|back to|return to|scroll to|zuruck zu[mr]?|retour (?:a|au|aux)|volver (?:a|al)|voltar (?:a|ao|para))${CON_COSA}`,
+    `(?:pagina|page|seite) \\d+(?: (?:di|of|von|de|sur) \\d+)?`,
+    `(?:chiudi|close|dismiss|schliessen|fermer|cerrar|fechar)(?: ${UN}(?:this |questo |questa )?${RIQUADRO})?`,
+    `(?:salta|skip)(?: (?:intro|introduzione|annuncio|ad|ads))?|non ora|not now|piu tardi|(?:maybe )?later|no,? grazie|no,? thanks|ho capito|capito|got it`,
+    `(?:mostra(?:mi)?|vedi|visualizza|guarda|leggi|scopri|nascondi|espandi|comprimi|riduci|ingrandisci|rimpicciolisci|cerca|trova|filtra|ordina per|confronta|riproduci|ascolta|scarica|stampa|show|view|see|read|discover|learn|hide|expand|collapse|zoom|search|find|filter|sort by|compare|play|watch|listen|download|print|anzeigen|ansehen|lesen|ausblenden|suchen|herunterladen|abspielen|afficher|voir|lire|masquer|rechercher|chercher|telecharger|ver|leer|mostrar|ocultar|buscar|descargar|reproducir|ler|esconder|baixar|procurar|pesquisar|reproduzir)${CON_COSA}`,
+    `(?:carica|load|charger|cargar|carregar) (?:altr[aeio]|di piu|ancora|more|plus|mas|mais)${CON_COSA}|mehr (?:anzeigen|laden)|weiterlesen`,
+    `(?:apri|open|toggle|offnen|ouvrir|abrir) ${UN}(?:menu|mappa|filtri|calendario|dettagli|galleria|navigazione|map|filters|calendar|details|gallery|navigation)`,
+    'pausa|pause|riprendi|muto|mute|unmute|volume|schermo intero|esci da(?:llo)? schermo intero|(?:exit )?full ?screen|vollbild|plein ecran|pantalla completa|tela cheia|replay|rivedi|sottotitoli|captions|subtitles|velocita|speed|qualita|quality',
+    "(?:attiva|disattiva|riattiva|turn (?:on|off)|enable|disable) (?:l'|i |the )?(?:audio|volume|suono|sottotitoli|riproduzione automatica|sound|captions|subtitles|autoplay)",
+    "(?:copia|copy)(?: (?:il |the )?(?:link|codice|testo|indirizzo|code|text|url))?",
+    'menu|home|aiuto|help|altro|altre|altri|more|mehr|plus|mas|mais|info|informazioni|dettagli|details|filtri|filters|mappa|map|lista|list|griglia|grid|calendario|calendar|galleria|gallery|oggi|domani|today|tomorrow|panoramica|overview|descrizione|description|recensioni|reviews|crescente|decrescente|vista (?:mensile|settimanale|giornaliera|elenco|lista|griglia|mappa)|(?:list|grid|map|month|week|day) view',
+  ].join('|')})$`);
+  const SOLO_SEGNI = /^[\s‹›«»<>←→↑↓×✕✖⨯▶►▸▾▼▲⏸⏵⏮⏭❮❯☰≡⋮⋯…•.|]+$/;
+  // «14», «lunedì 3 novembre 2026»: un giorno o una pagina, solo dove il motore vede un calendario o una paginazione.
+  const PAROLA_DI_DATA = /^(?:\d{1,4}(?:st|nd|rd|th|er|[.oª°])?|di|de|del|of|the|disponibile|available|oggi|today|selezionat[oa]|selected|(?:gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic|jan|may|jun|jul|aug|sep|oct|dec|mai|okt|dez|fev|avr|jui|aou|ene|abr|out|lun|mer|gio|ven|sab|dom|mon|tue|wed|thu|fri|sat|sun|die|mit|don|fre|sam|son|jeu|dim|mie|jue|vie|seg|ter|qua|qui|sex)[a-z]*\.?)$/;
+  const unaData = (scritta) => { const p = scritta.split(/[\s,/:-]+/).filter(Boolean); return p.length > 0 && p.length < 10 && /\d/.test(scritta) && p.every((w) => PAROLA_DI_DATA.test(w)); };
+  // Un contatore che scorre («Invia (3)», «Riprova (5s)») non cambia la scritta.
+  const senzaContatori = (s) => norma(s).replace(/[([]\s*\d+\s*(?:s|sec|secondi|seconds)?\s*[)\]]/g, ' ').replace(/\s+/g, ' ').trim();
+  function innocua(scritta) {
+    if (SOLO_SEGNI.test(scritta)) return true;
+    return INNOCUE.test(senzaContatori(scritta).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''));
+  }
   // Un pulsante che nomina l'acquisto, l'ordine o il pagamento in qualunque forma e lingua compra; uno che dice di
   // concludere compra se la pagina ha un prezzo. Non comprano l'ordinamento, lo storico, i dettagli, l'annullamento.
   const NOMINA_ACQUISTO = /\b(acquist[a-z]*|compra|comprare|comprar|compro|compre|paga|pagare|pagar|pago|pagamento|pagamenti|ordina|ordinare|ordine|ordinazione|order|buy|purchase|pay|payment|kaufen|kauf|kaufe|bestellen|bestellung|bestelle|bezahlen|zahlen|zahlungspflichtig\S*|kostenpflichtig\S*|acheter|achat|achetez|payer|payez|paiement|commander|commande|commandez|pedido|encomenda|encomendar)\b/;
