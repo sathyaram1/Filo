@@ -106,7 +106,7 @@ module.exports = function registra(on, ctx) {
     return { ok: true, percorsi, cambiati: r.cambiati, collegamenti: r.collegamenti };
   }
   on(MSG.CONTENUTO_PREPARA, con(async (v, msg) => {
-    const r = msg.intero === true ? { ok: true, percorsi: [v.percorso], cambiati: [], collegamenti: [] } : await copie(v, msg.nomi, 'trascinarlo fuori');
+    const r = msg.intero === true ? { ok: true, percorsi: [v.percorso], cambiati: [], collegamenti: [] } : await copie(v, msg, 'trascinarlo fuori');
     if (!r.ok) return r;
     v.pronti = { gettone: randomUUID(), percorsi: r.percorsi };
     return { ok: true, gettone: v.pronti.gettone, cambiati: r.cambiati, collegamenti: r.collegamenti };
