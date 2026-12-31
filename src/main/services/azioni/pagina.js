@@ -234,7 +234,7 @@ async function azioneScrivi(action, ctx) {
   const visto = ctx.visto || null;
   if (ctx.confirmed) costoMax = visto ? visto.costo : 0;
   const r = await Motore.scrivi(s.wc, rif, String(action.testo ?? ''), { costoMax, visto: improntaDaTenere(visto, ctx) });
-  if (r.cambiata) return errore(`${dettoCambiato(visto, r)}. Non ho scritto: rileggila con scheda(guarda) e, se serve ancora, richiedi`, { cambiata: true });
+  if (r.cambiata) return cambiata(visto, r, 'Non ho scritto');
   if (r.credenziale) {
     try { s.tm.activate(s.tab.id); } catch (_) {}
     return { executed: false, kept: true, output: { paginaAgita: true, credenziale: true, etichetta: r.etichetta || '', mostrata: true } };
