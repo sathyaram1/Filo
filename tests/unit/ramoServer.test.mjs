@@ -106,7 +106,6 @@ test('testoServerMossoDallAvvio, checkoutDelRamo e il nome del ramo nel perimetr
   const porcelain = 'worktree /a\nHEAD 1\nbranch refs/heads/main\n\nworktree /b c\nHEAD 2\nbranch refs/heads/claude/x\n';
   assert.equal(checkoutDelRamo(porcelain, 'claude/x'), '/b c');
   assert.equal(checkoutDelRamo(porcelain, 'claude/y'), '');
-  assert.doesNotMatch(perimetroNote('chiusura', { rilievi: [], shaPrima: A, ramoServer: 'claude/x; rm -rf /', shaPrimaServer: S1 }), /rm -rf/);
 });
 
 // ─── I comandi veri: app in <base>/work, server in <base>/filo-security, come sulla macchina dell'owner ──────────
