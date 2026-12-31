@@ -51,6 +51,8 @@ object BrowserAzioni : Area {
     override fun vociDiPagina(servizi: Servizi): List<VoceDiPagina> {
         val impostazioni = servizi.impostazioni
         var speso = 0L
+        // Dove le altre app non si usano, non si nominano.
+        val QUANTO = if (servizi.aree.appGuidate == null) "Quanto può fare in un sito" else "Quanto può fare in un sito o in un'app"
         fun spunta(scelta: Boolean) = if (scelta) "✓ " else ""
         return listOf(
             VoceDiPagina(
