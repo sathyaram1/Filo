@@ -123,6 +123,8 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
   return null;
 }
 
+// Un gesto libero e mai domandato non ha niente da confrontare: una pagina viva può cambiare fra la lettura e il clic.
+const improntaDaTenere = (visto, ctx) => (visto && (ctx.confirmed || visto.costo > 0) ? visto.impronta : null);
 // Il sì vale per il pulsante e la pagina mostrati (#3783): se adesso c'è altro si dice cosa c'era e cosa c'è.
 function dettoCambiato(visto, r) {
   const era = visto && visto.impronta;
