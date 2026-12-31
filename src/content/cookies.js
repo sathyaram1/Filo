@@ -536,6 +536,7 @@
 
   function shows(el) {
     if (isVisible(el)) return true;
+    if (!rendered(el)) return false;
     try {
       const s = getComputedStyle(el);
       if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity || '1') < 0.1) return false;
