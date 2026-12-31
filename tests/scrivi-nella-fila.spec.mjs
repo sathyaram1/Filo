@@ -36,7 +36,6 @@ async function clicNellaFila(app, shell, sel, opzioni) {
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs).webContents.focus());
   await shell.locator(sel).click(opzioni);
 }
-// Coi tasti mandati proprio alla scheda: l'avviso di una pagina con una password http si dice a fuoco pure lui.
 const battiNellaPagina = (app, parola) => app.evaluate(({ BrowserWindow }, p) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
   const wc = tm.tabs.find((t) => t.id === tm.activeId).view.webContents;
