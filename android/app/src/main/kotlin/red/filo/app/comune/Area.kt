@@ -72,6 +72,9 @@ interface Area {
     /** Le pagine web in cui Filo può agire da sé: le porta un'area sola, quella che le mostra. */
     fun pagineGuidate(servizi: Servizi): PagineGuidate? = null
 
+    /** Le altre app in cui Filo può agire da sé: le porta un'area sola, quella che le guarda e le tocca. */
+    fun appGuidate(servizi: Servizi): AppGuidate? = null
+
     /** Cosa sta sotto i messaggi del filo scritti da quest'area, per id: un lavoro ancora in corso, e cosa ci si può fare. */
     fun sotto(servizi: Servizi): Flow<Map<Long, SottoIlMessaggio>>? = null
 
