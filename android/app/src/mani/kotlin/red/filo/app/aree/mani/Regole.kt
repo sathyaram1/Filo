@@ -4,6 +4,7 @@ import android.content.Context
 import org.json.JSONObject
 import red.filo.app.comune.Copertura
 import red.filo.app.comune.archivio.RigaNotifica.Riservata
+import red.filo.app.comune.lavoro.NomiCheSpostano
 
 /** Cosa può fare Filo in un'app. */
 enum class Scelta(val parola: String) { USA("Usala"), GUARDA("Solo guardarla"), MAI("Mai") }
