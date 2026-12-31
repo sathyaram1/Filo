@@ -35,8 +35,8 @@ internal class Compiti(
 
     private val nomi = NomiDiApp(servizi, AppInstallata::nome, AppInstallata::pacchetto)
 
-    /** [no]: se non è una sola, cosa può scegliere chi l'ha chiesta. */
-    class Trovata(val app: AppInstallata?, val no: String)
+    /** [no]: se non è una sola, cosa può scegliere chi l'ha chiesta. [uguali]: più app con lo stesso nome; [app] allora è la più usata. */
+    class Trovata(val app: AppInstallata?, val no: String, val uguali: List<AppInstallata> = emptyList())
 
     /** Le app di lavoro stanno in un altro profilo: Filo non ci arriva. */
     suspend fun trova(detto: String): Trovata {
