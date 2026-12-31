@@ -123,6 +123,14 @@
     } catch (_) { return []; }
   }
 
+  // La memoria della posta (#535): solo quante mail ci sono. Una riga scritta da una mail, qui, terrebbe ogni
+  // conversazione «dopo il testo di uno sconosciuto»: il contenuto lo chiede il modello con posta(memoria).
+  async function readPosta() {
+    const G = global.SN_POSTA_GIRO_MAIN;
+    if (!G || typeof G.inBreve !== 'function') return null;
+    try { return await G.inBreve(); } catch (_) { return null; }
+  }
+
   // I cambi di stato recenti (#867): li tiene il registro del main, che qui c'è solo nel main.
   async function readCambi() {
     try {
