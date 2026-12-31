@@ -74,8 +74,8 @@ class UsaLeAppSulTelefonoTest : ConLeMani() {
         }.div(3.5).toLong()
     }
 
-    private fun eventi() = runBlocking { servizi.filo.flusso().first() }.map { it.cosa }
-    private val fine get() = eventi().last { it is CosaNelFilo.Azione } as CosaNelFilo.Azione
+    private fun righe() = runBlocking { servizi.filo.flusso().first() }
+    private val fine get() = righe().last { it.cosa is CosaNelFilo.Azione }.cosa as CosaNelFilo.Azione
 
     private fun String.rif(vararg nomi: String): Int? = nomi.firstNotNullOfOrNull { n -> Regex("\\[(\\d+)] [^«\\n]*«$n»").find(this)?.groupValues?.get(1)?.toInt() }
 
