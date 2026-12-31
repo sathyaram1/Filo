@@ -262,8 +262,8 @@
   // Il costo di un'installazione è quello della sua parte peggiore; può stare sotto il livello (un pacchetto noto con yarn).
   function costoInstallazione(det, inst, c) {
     const voci = [];
-    const autore = (a, cosa) => (fidato(a, c) ? [3, M.fidato] : (segnaFiducia(a, c, cosa), [4, M.fiducia]));
-    for (const a of inst.registro ? inst.indirizzi.concat(inst.registro) : inst.indirizzi) voci.push(a ? autore(a, 'pacchetto') : [4, M.fiducia]);
+    const autore = (a, cosa) => (fidato(a, c) ? [3, M.fidato] : (segnaFiducia(a, c, cosa), [4, senzaNome(a) ? M.senzaAutore : M.fiducia]));
+    for (const a of inst.registro ? inst.indirizzi.concat(inst.registro) : inst.indirizzi) voci.push(autore(a, 'pacchetto'));
     if (inst.progetto) {
       const locali = inst.locali.concat(inst.cartella ? [inst.cartella] : []).map((l) => posto(senzaFile(l), c)).filter(Boolean).map((p) => p.assoluto);
       const da = [...locali, cartellaDiLavoro(c)].map((p) => p && arrivato(p, c)).find(Boolean);
