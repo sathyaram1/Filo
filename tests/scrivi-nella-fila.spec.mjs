@@ -31,11 +31,9 @@ async function sopra(shell, sel) {
 }
 
 // Il clic di Playwright non porta la tastiera nella vista cliccata, come fa quello vero: la si porta prima.
-async function clicVero(app, page, sel, opzioni) {
-  const fila = page.url().startsWith('filo://shell/');
-  if (fila) await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs).webContents.focus());
-  else await tastieraAllaPagina(app);
-  await page.locator(sel).click(opzioni);
+async function clicNellaFila(app, shell, sel, opzioni) {
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs).webContents.focus());
+  await shell.locator(sel).click(opzioni);
 }
 // Coi tasti mandati proprio alla scheda: l'avviso di una pagina con una password http si dice a fuoco pure lui.
 const battiNellaPagina = (app, parola) => app.evaluate(({ BrowserWindow }, p) => {
