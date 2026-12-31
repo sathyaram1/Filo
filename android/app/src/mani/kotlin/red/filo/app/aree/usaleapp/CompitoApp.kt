@@ -268,7 +268,16 @@ internal class CompitoApp(
 
     private suspend fun dopo(r: RispostaDelGesto, fatto: String): Risultato {
         sentita(r)
-        return if (r.esito == EsitoDelGesto.FATTO) Risultato(listOfNotNull(fatto, r.perche?.let { "$it." }).joinToString(" "), leggi()) else no("Non fatto. ${r.perche?.let { "$it." }.orEmpty()}", leggi())
+        return if (r.esito == EsitoDelGesto.FATTO) Risultato(listOfNotNull(fatto, r.perche?.let { "$it." }).joinToString(" "), leggi())
+        // Dentro ci può essere il nome di un tasto, e l'ha scritto l'app.
+        else no("Non fatto. ${r.perche?.let { if (r.esito == EsitoDelGesto.NON_SI_PUO) "\n${dato(it)}" else "$it." }.orEmpty()}", leggi())
+    }
+
+    /** Lo stesso «Elimina» su un'altra riga, o lo stesso «Invia» con un altro testo, è un'altra cosa: un no vale per quella sola. */
+    private fun cheCosa(e: ElementoLetto?): String {
+        val tutti = schermo?.elementi.orEmpty()
+        val sopra = tutti.takeWhile { it != e }.lastOrNull { it.ruolo == RuoloLetto.TESTO || it.ruolo == RuoloLetto.TITOLO || it.ruolo == RuoloLetto.VOCE }
+        return listOf(qui, schermo?.titolo, sopra?.nome, e?.ruolo, e?.nome, tutti.filter { it.ruolo == RuoloLetto.CAMPO }.map { it.valore }).joinToString("|")
     }
 
     private suspend fun pesante(chi: String, gesto: suspend () -> RispostaDelGesto): RispostaDelGesto {
