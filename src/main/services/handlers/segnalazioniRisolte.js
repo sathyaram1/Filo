@@ -85,8 +85,7 @@ module.exports = function register(on, ctx) {
       const dette = await annunciate();
       const registro = await MINE.leggi();
 
-      // L'eredità: un'installazione che segnalava già prima del registro si
-      // cerca le schede leggendole tutte, una volta al giorno e per un mese.
+      // L'eredità: chi segnalava già prima del registro si cerca le schede una volta al giorno.
       const scansione = MINE.toccaScansione(registro, adesso);
       if (!scansione && !aggiornato && !MINE.scaduto(registro, adesso)) return empty;
       // #1338 — sono proprie anche le voci dell'elenco «Le tue segnalazioni», qualunque strada le abbia
