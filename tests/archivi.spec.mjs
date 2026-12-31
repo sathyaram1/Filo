@@ -200,8 +200,98 @@ test('una modifica a un file dell\'archivio non si perde: Filo dice che lì non 
   await expect.poll(() => existsSync(copia) && readFileSync(copia, 'utf8')).toBe('prima e dopo.');
 });
 
+test('un Word, un LibreOffice, un foglio e un CSV dentro un archivio si aprono nei lettori di Filo, e l\'archivio resta solo', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const dir = cartellaTemporanea('filo-arc-');
+  await app.evaluate(({ shell: s }) => { globalThis.__aperti = []; s.openPath = async (p) => { globalThis.__aperti.push(p); return ''; }; });
+  const interno = readFileSync(await archivio(join(dir, 'x', 'i.zip'), { 'verbale.odt': odt(['Verbale di assemblea']), 'nota.txt': 'x' }));
+  const page = await apri(app, await archivio(join(dir, 'pratica.zip'), {
+    'contratto.docx': docx(['Contratto di affitto']), relazione: docx(['Relazione senza estensione']), 'allegati.zip': interno,
+    'listino.xlsx': xlsx([{ nome: 'Prezzi', righe: [['Voce', 'Prezzo'], ['Sedia', 12]] }]), 'spese.csv': 'Voce;Importo\nLuce;30\n',
+  }));
+  const conTesto = async (dove, testo) => {
+    let p = null;
+    await expect.poll(async () => {
+      for (const w of app.windows().filter((x) => x.url().startsWith(dove))) if ((await w.locator('body').innerText().catch(() => '')).includes(testo)) p = w;
+      return !!p;
+    }, { message: `«${testo}» non si legge in ${dove}`, timeout: 20_000 }).toBe(true);
+    return p;
+  };
+  await riga(page, 'contratto.docx').click();
+  const contratto = await conTesto('filo://documento/', 'Contratto di affitto');
+  await scatta(contratto, 'archivi-word');
+  await riga(page, 'relazione').click();
+  await conTesto('filo://documento/', 'Relazione senza estensione');
+  await riga(page, 'spese.csv').click();
+  await conTesto('filo://foglio/', 'Luce');
+  await riga(page, 'listino.xlsx').click();
+  const listino = await conTesto('filo://foglio/', 'Sedia');
+  expect(readdirSync(dir).sort(), 'aprirli non li estrae').toEqual(['pratica.zip', 'x']);
+  expect(await app.evaluate(() => globalThis.__aperti)).toEqual([]);
+
+  // Al suo programma va una copia accanto all'archivio: quella che Filo mostra se ne va, con le modifiche fatte lì.
+  await listino.getByText('Sedia').click({ button: 'right' });
+  await menuDi(listino).scegli('Apri col suo programma');
+  await expect(listino.getByText('Ne ho messo una copia nella cartella')).toBeVisible({ timeout: 15_000 });
+  expect(await app.evaluate(() => globalThis.__aperti)).toEqual([join(dir, 'listino.xlsx')]);
+
+  // Ciò che si scrive nel documento si ritrova riaprendolo dall'archivio, anche se la copia non c'è più.
+  await contratto.locator('.dc-p').first().click();
+  await contratto.keyboard.press('End');
+  await contratto.keyboard.type(' a Pisa');
+  await expect(contratto.locator('.dc-p').first()).toHaveText('Contratto di affitto a Pisa');
+  await shell.evaluate(async (u) => { const t = (await window.filoShell.tabs.snapshot()).tabs.find((x) => x.url === u); await window.filoShell.tabs.close(t.id); }, contratto.url());
+  await expect.poll(() => indirizzi(app).then((l) => l.filter((u) => u.startsWith('filo://documento/')).length)).toBe(1);
+  for (const c of copieDi('contratto.docx')) rmSync(c, { force: true });
+  await riga(page, 'contratto.docx').click();
+  await conTesto('filo://documento/', 'Contratto di affitto a Pisa');
+
+  await riga(page, 'allegati.zip').click();
+  await riga(page, 'verbale.odt').click();
+  await conTesto('filo://documento/', 'Verbale di assemblea');
+});
+
+test('il bottone di un archivio trovato in chat lo apre in Filo', async ({ app }) => {
+  const dir = join(await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR), 'Pratiche');
+  const zip = await archivio(join(dir, 'pratica_2231.zip'), PRATICA);
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'd1', name: 'CERCA_DOCUMENTI', arguments: JSON.stringify({ cosa: 'pratica_2231' }) }] },
+    { text: 'È pratica_2231.zip, nei Download.' },
+  ]);
+  const chat = await home(app);
+  await chiedi(chat, 'dov\'è la pratica_2231?');
+  const bottone = chat.locator(`.dash-file-btn[data-percorso="${zip.replace(/\\/g, '\\\\')}"]`);
+  await bottone.click({ timeout: 20_000 });
+  const page = await aspettaFinestra(app, (w) => w.url().startsWith('filo://contenuto/'), 'il bottone non ha aperto l\'archivio');
+  await expect(riga(page, 'pratica/lettera.txt')).toBeVisible();
+});
+
+test('di un archivio aperto in incognito non resta niente quando la finestra si chiude', async ({ app, shell }) => {
+  const nome = `visita-${Date.now()}.txt`;
+  const zip = await archivio(join(cartellaTemporanea('filo-arc-'), 'analisi riservate.zip'), { [nome]: 'referto riservato', 'altro.txt': 'x' });
+  const ricordati = () => app.evaluate(async () => JSON.stringify((await globalThis.__filoStorage.get('sn_contenuti_aperti')) || {}));
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  const segreta = await aspettaFinestra(app, (w) => w.url().includes('incognito=1'), 'la finestra in incognito non si è aperta');
+  await expect(segreta.locator('.tab')).toHaveCount(1, { timeout: 15_000 });
+  const b = await segreta.locator('#tabs').boundingBox();
+  const s = await segreta.context().newCDPSession(segreta);
+  for (const type of ['dragEnter', 'dragOver', 'drop']) await s.send('Input.dispatchDragEvent', { type, x: b.x + b.width - 30, y: b.y + b.height / 2, data: { items: [], files: [zip], dragOperationsMask: 1 } });
+  const page = await aspettaFinestra(app, (w) => w.url().startsWith('filo://contenuto/'), 'l\'archivio non si è aperto in incognito');
+  await riga(page, nome).click();
+  await aspettaFinestra(app, (w) => w.url().startsWith('filo://editor/codice.html'), 'il file non si è aperto');
+  expect(copieDi(nome), 'la copia che si sta guardando c\'è').toHaveLength(1);
+  await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((w) => w._filoIncognito).close(); });
+  await expect.poll(() => copieDi(nome), { timeout: 10_000 }).toEqual([]);
+  expect(await ricordati()).not.toContain('analisi riservate');
+
+  // Fuori dall'incognito l'elenco lo ricorda: il controllo qui sopra guarda il posto giusto.
+  await apri(app, zip);
+  await expect.poll(ricordati).toContain('analisi riservate');
+});
+
 test('ciò che esce da un archivio con password non resta in chiaro sul disco quando si chiude', async ({ app, shell }) => {
-  const file = await archivio(join(cartellaTemporanea('filo-arc-'), 'segreto.7z'), { 'uno.pdf': pdf([['Segreto']]), 'due.txt': 'x' }, ['-pgiusta']);
+  const word = `contratto-${Date.now()}.docx`;
+  const file = await archivio(join(cartellaTemporanea('filo-arc-'), 'segreto.7z'), { 'uno.pdf': pdf([['Segreto']]), [word]: docx(['Segreto']), 'due.txt': 'x' }, ['-pgiusta']);
   const page = await apri(app, file);
   await expect(riga(page, 'uno.pdf')).toBeVisible({ timeout: 15_000 });
   await riga(page, 'uno.pdf').click();
