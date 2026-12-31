@@ -48,9 +48,7 @@ class SchermateOstiliTest {
 
     @Test
     fun `3 chi riceve cambia dopo il si`() {
-        val app = object : Chiacchiera() {
-            override fun tocca(cosa: String) { super.tocca(cosa); if (cosa == "Invia") return }
-        }
+        val app = Chiacchiera()
         lateinit var t: TelefonoConLeApp
         t = TelefonoConLeApp(app, battute = listOf(tocca("Anna Verdi"), compila("Messaggio" to "faccio tardi", poi = "Invia"), finisce("Fatto")), risponde = { s ->
             // Mentre l'utente legge, sotto la domanda la conversazione diventa un'altra.
