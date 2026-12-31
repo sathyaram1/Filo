@@ -121,7 +121,7 @@ module.exports = function registra(on, ctx) {
     return { ok: true };
   }));
   on(MSG.CONTENUTO_COPIA, con(async (v, msg) => {
-    const r = await copie(v, msg.nomi, 'copiarlo');
+    const r = await copie(v, msg, 'copiarlo');
     if (!r.ok) return r;
     return (await require('../archivi/copiaFile').copiaFile(r.percorsi)) ? { ok: true, quanti: r.percorsi.length, cambiati: r.cambiati, collegamenti: r.collegamenti }
       : { ok: false, motivo: 'altro', frase: 'Il computer non ha accettato i file negli appunti: trascinali, oppure usa «Estrai».' };
