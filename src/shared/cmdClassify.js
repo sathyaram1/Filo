@@ -16,6 +16,10 @@
 // sotto-comandi) esplicitamente riconosciuti come sicuri; tutto il resto è 3.
 //
 // Sicurezza by-design:
+//   • in SH, BASH e ZSH il comando diventa un albero secondo la grammatica della
+//     shell (cmdGrammatica.js) e vale il suo pezzo peggiore (cmdAlbero.js); ciò
+//     che la grammatica non legge è 3. I punti su sequenze e pipeline qui sotto
+//     valgono per PowerShell e cmd, e per ogni comando semplice dell'albero.
 //   • una SEQUENZA pura di comandi o pipeline separati da `&&`, `||` o `;` — e
 //     composta solo da pezzi a loro volta riconoscibili — prende il livello MASSIMO
 //     dei suoi pezzi. Così `cd Desktop && ls` (due letture) resta livello 1 invece
