@@ -122,7 +122,7 @@ class UsaLeAppSulTelefonoTest : ConLeMani() {
                 else -> usa(GUARDA)
             }
         }
-        val tempo = fai(OROLOGIO, "un timer di 5 secondi", *Array(12) { passo })
+        val tempo = fai(OROLOGIO, "un timer di 5 minuti e 55", *Array(12) { passo })
         assertTrue(fine.testo, "Ho toccato «Start»" in fine.testo && "L'app mostra «Pause»" in fine.testo)
         Log.i(DIARIO,"orologio: $tempo ms")
     }
