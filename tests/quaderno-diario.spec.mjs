@@ -438,10 +438,9 @@ test('in chat: se dal diario se ne va più di quello che si è detto, la riga di
     const id = await app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.diario()).giorni.find((g) => g.testo.includes('Lisbona')).id);
     await app.evaluate((_e, id) => globalThis.SN_COMPATTAZIONE.correggiRiga(id, 'mail alla segreteria, volo per Porto'), id);
     await modelloFinto(app, [usa('dimentica', { testo: 'Porto' }), { text: 'Va bene.' }]);
+    await guardianoPassa(app);
     await chiedi(casa, 'dimentica Porto');
-    await expect.poll(() => confirmText(casa), { timeout: 15_000 }).toContain('Dice anche altro');
-    expect(await confirmText(casa)).toContain('mail alla segreteria');
-    await clickConfirm(casa, 'ok');
+    await expect(ricordi.filter({ hasText: 'mail alla segreteria, volo per Porto' })).toHaveCount(1, { timeout: 15_000 });
     await expect.poll(() => sezione(app), { timeout: 15_000 }).not.toContain('Porto');
   } finally { await ripristina(app); }
 });
