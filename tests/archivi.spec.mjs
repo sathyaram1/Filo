@@ -300,7 +300,9 @@ test('ciò che esce da un archivio con password non resta in chiaro sul disco qu
   const doc = await aspettaFinestra(app, (w) => /^file:.*uno\.pdf/.test(w.url()), 'il PDF non si è aperto');
   const copia = fileURLToPath(doc.url().split('#')[0]);
   expect(existsSync(copia)).toBe(true);
-  const chiudi = (che) => shell.evaluate(async (c) => { for (const t of (await window.filoShell.tabs.snapshot()).tabs) if (t.url.includes(c)) await window.filoShell.tabs.close(t.id); }, che);
+  await riga(page, word).click();
+  await aspettaFinestra(app, (w) => w.url().startsWith('filo://documento/'), 'il Word non si è aperto');
+  const chiudi =(che) => shell.evaluate(async (c) => { for (const t of (await window.filoShell.tabs.snapshot()).tabs) if (t.url.includes(c)) await window.filoShell.tabs.close(t.id); }, che);
   await chiudi('filo://contenuto/');
   await expect.poll(() => indirizzi(app).then((l) => l.some((u) => u.includes('filo://contenuto/')))).toBe(false);
   await new Promise((r) => setTimeout(r, 1500));
