@@ -107,9 +107,9 @@ module.exports = function register(on, ctx) {
 
       let lette;
       try {
-        if (!scansione) lette = await FB.getManyPublic(daChiedere, { timeoutMs: 15000 });
-        else if (FB.listAllPublic) lette = await FB.listAllPublic({ timeoutMs: 15000 });
-        else lette = await FB.listPublic({ pageSize: FB.LIST_PAGE_SIZE, timeoutMs: 15000 });
+        lette = scansione
+          ? await schedeEredita(MINE.scansioneDa(registro), daChiedere)
+          : await FB.getManyPublic(daChiedere, { timeoutMs: 15000 });
       }
       catch (e) {
         // Il registro NON si segna come controllato: una rete caduta non è una
