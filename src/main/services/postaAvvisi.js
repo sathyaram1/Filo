@@ -24,6 +24,7 @@ function vistaAvviso(r) {
 
 // La colonna della home. `null` dove non c'è niente da mostrare.
 async function home() {
+  await Giro.scadi();
   const [voci, nonLette, st] = await Promise.all([Archivio.voci(), Archivio.nonLette(), Archivio.stato()]);
   const g = Giro.stato();
   const congedate = new Set(st.congedate || []);
