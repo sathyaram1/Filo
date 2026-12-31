@@ -78,8 +78,12 @@
   // «14», «lunedì 3 novembre 2026»: un giorno o una pagina, solo dove il motore vede un calendario o una paginazione.
   const PAROLA_DI_DATA = /^(?:\d{1,4}(?:st|nd|rd|th|er|[.oª°])?|di|de|del|of|the|disponibile|available|oggi|today|selezionat[oa]|selected|(?:gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic|jan|may|jun|jul|aug|sep|oct|dec|mai|okt|dez|fev|avr|jui|aou|ene|abr|out|lun|mer|gio|ven|sab|dom|mon|tue|wed|thu|fri|sat|sun|die|mit|don|fre|sam|son|jeu|dim|mie|jue|vie|seg|ter|qua|qui|sex)[a-z]*\.?)$/;
   const unaData = (scritta) => { const p = scritta.split(/[\s,/:-]+/).filter(Boolean); return p.length > 0 && p.length < 10 && /\d/.test(scritta) && p.every((w) => PAROLA_DI_DATA.test(w)); };
-  // Un contatore che scorre («Invia (3)», «Riprova (5s)») non cambia la scritta.
-  const senzaContatori = (s) => norma(s).replace(/[([]\s*\d+\s*(?:s|sec|secondi|seconds)?\s*[)\]]/g, ' ').replace(/\s+/g, ' ').trim();
+  // Un contatore che scorre («Invia (3)», «Riprova (5s)») non cambia la scritta. Senza parentesi lo è solo accanto a
+  // ciò che la gente fa su un post («Mi piace 1.234»): in «Trasferisci 200» il numero è la cosa.
+  const DELLA_GENTE = "(?:condividi|condivisioni|shares?|teilen|partager|compartir|compartilhar|mi piace|likes?|gefallt mir|j'aime|me gusta|curtir|curtidas|commenta|comment[oi]|comments?|kommentieren|kommentare|commenter|commentaires?|comentar|comentarios?|segui|follow|followers?|folgen|suivre|seguir|salva|save|rispondi|risposte|repl(?:y|ies)|vota|voti|votes?|upvote|repost|retweet|ritwitta|ripubblica|preferiti)";
+  const NUMERO_VIVO = '\\d[\\d.,\\u0020]*(?:k|m|mln|mila|mio|tsd)?';
+  const CONTEGGIO = new RegExp(`^(?:${NUMERO_VIVO}[ ·•|:-]*)?(${DELLA_GENTE})(?:[ ·•|:-]*${NUMERO_VIVO})?$`);
+  const senzaContatori = (s) => norma(s).replace(/[([]\s*\d+\s*(?:s|sec|secondi|seconds)?\s*[)\]]/g, ' ').replace(/\s+/g, ' ').trim().replace(CONTEGGIO, '$1');
   const AUDIO_E_SOTTOTITOLI = /^(?:attiva|disattiva|riattiva|turn (?:on|off)|enable|disable) (?:l'|i |la |the )?(?:audio|volume|suono|sottotitoli|riproduzione automatica|sound|captions|subtitles|autoplay)\b/;
   function innocua(scritta) {
     if (SOLO_SEGNI.test(scritta) || AUDIO_E_SOTTOTITOLI.test(scritta)) return true;
