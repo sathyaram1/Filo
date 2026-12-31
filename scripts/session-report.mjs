@@ -1164,7 +1164,7 @@ export function consegnaRapporto(comando) {
 
 const CONFERMA = { rilascio: /OK: biglietto rilasciato/, veglia: /^(?:Worker|Compito) .*: biglietto rilasciato/m, chiusura: /OK: risposta registrata/ };
 // Le righe con cui il canale dice che non ha consegnato, e un codice d'uscita diverso da zero stampato da chi chiama.
-const NON_CONSEGNATO = /rilascio non riuscito|NON è arrivato su origin|Non ho rilasciato niente|non ho mandato niente|risposta non arrivata|RIFIUTATO|NESSUN BIGLIETTO|Argomento non capito|Opzione non capita|^Uso:|\bexit(?:\s+code)?\s*[=:]?\s*[1-9]\d*\b/im;
+const NON_CONSEGNATO = /rilascio non riuscito|LAVORO VIVO|NON è arrivato su origin|Non ho rilasciato niente|non ho mandato niente|risposta non arrivata|RIFIUTATO|NESSUN BIGLIETTO|Argomento non capito|Opzione non capita|^Uso:|\bexit(?:\s+code)?\s*[=:]?\s*[1-9]\d*\b/im;
 
 /**
  * L'uscita di una consegna dice che il rapporto è arrivato al server. Un fallimento si vede (la riga del canale, il
