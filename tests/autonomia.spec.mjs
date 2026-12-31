@@ -754,9 +754,14 @@ test('l\'Aiuto chiuso e riaperto è una conversazione nuova: non porta con sé l
   expect(prima.no).toBeFalsy();
   expect(prima.needsConfirm).toBe(3);
   expect(prima.describe).toContain('ricerca sul web');
+  // Un no qui consiglia la conversazione nuova, e quella strada funziona (#1508.2).
+  const no = await lancia({ type: 'CANCELLA_MEMORIA' });
+  expect(no.no).toBe(true);
+  expect(no.output.error).toContain('chiedermelo in una conversazione nuova');
 
   // Chiuso e riaperto, l'Aiuto non ha letto niente: un OK, e il riquadro non parla più della ricerca.
   await page.evaluate(() => { window.SN_SIDEBAR.close(); window.SN_SIDEBAR.open(); });
+  expect((await lancia({ type: 'CANCELLA_MEMORIA' })).needsConfirm).toBe(3);
   const dopo = await lancia();
   expect(dopo.no).toBeFalsy();
   expect(dopo.needsConfirm).toBe(2);
