@@ -204,7 +204,10 @@ internal class TelefonoVero(private val servizio: AccessibilityService, private 
             for (z in coperte) tela.drawRect((z.sinistra - x).toFloat(), (z.cima - y).toFloat(), (z.destra - x).toFloat(), (z.fondo - y).toFloat(), nero)
             val pezzo = Rect(0, 0, foto.width, foto.height)
             if (dove != null && !pezzo.intersect(dove.sinistra - x, dove.cima - y, dove.destra - x, dove.fondo - y)) return null
-            val ritaglio = Bitmap.createBitmap(foto, pezzo.left, pezzo.top, pezzo.width(), pezzo.height())
+            return Bitmap.createBitmap(foto, pezzo.left, pezzo.top, pezzo.width(), pezzo.height())
+        }
+
+        private fun daMandare(ritaglio: Bitmap): Foto {
             val scala = minOf(1f, LATO.toFloat() / maxOf(ritaglio.width, ritaglio.height))
             val piccola = if (scala == 1f) ritaglio else Bitmap.createScaledBitmap(ritaglio, maxOf(1, (ritaglio.width * scala).toInt()), maxOf(1, (ritaglio.height * scala).toInt()), true)
             return Foto(ByteArrayOutputStream().also { piccola.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray(), piccola.width, piccola.height)
