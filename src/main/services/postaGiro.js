@@ -53,11 +53,20 @@ async function siPuo() {
 // ── Un compito per mail ─────────────────────────────────────────────────────
 function traduci(e) {
   if (e && (e.ferma || e.troppe)) return e;
+  const W = globalThis.SN_WALLET;
   const code = e && e.code;
-  if (globalThis.SN_WALLET.isTettoRaggiunto(e)) return Copia.fermo('hai raggiunto il limite di questa settimana', ATTESE.crediti);
-  if (require('./riflessione').CONFIG.has(code)) return Copia.fermo('il modello scelto per la posta non si può usare: cambialo in Preferenze, Modelli', ATTESE.config);
-  if (e && (e.status === 429 || e.code === 429)) return Object.assign(new Error('troppe richieste insieme'), { troppe: true });
-  if (/ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|fetch failed|ERR_INTERNET|ERR_NAME/i.test(String((e && e.message) || ''))) return Copia.fermo('manca la rete', ATTESE.rete);
+  const status = Number(e && e.status) || 0;
+  const detto = String((e && e.message) || '');
+  // Ciò che non dipende dalla mail ferma il giro: con la mail dopo il servizio risponderebbe uguale.
+  const tetto = W.tettoDetto(e);
+  if (tetto) return Copia.fermo(tetto, ATTESE.crediti);
+  if (W.keyRefusalOf(e)) return Copia.fermo('il servizio AI non accetta la tua chiave: controllala nella pagina Uso', ATTESE.config);
+  const rifiuto = globalThis.SN_CHAT_ERRORS.rifiutoDelFornitore(status, detto);
+  if (rifiuto === 'CREDITO_FORNITORE') return Copia.fermo('chi fa girare il modello della posta ha finito il credito: aspetta, o cambialo in Preferenze, Modelli', ATTESE.crediti);
+  if (require('./riflessione').CONFIG.has(code) || status === 404 || rifiuto === 'PARAMETRO_RIFIUTATO' || /not a valid model/i.test(detto)) return Copia.fermo('il modello scelto per la posta non si può usare: cambialo in Preferenze, Modelli', ATTESE.config);
+  if (status === 429 || code === 429) return Object.assign(new Error('troppe richieste insieme'), { troppe: true });
+  if (status === 408 || status >= 500) return Object.assign(Copia.fermo('il servizio AI in questo momento non risponde', ATTESE.rete), { servizio: true });
+  if (/ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|fetch failed|ERR_INTERNET|ERR_NAME/i.test(detto)) return Copia.fermo('manca la rete', ATTESE.rete);
   return e instanceof Error && e.umano ? e : Object.assign(new Error('Filo non è riuscito a capirla'), { causa: e });
 }
 
