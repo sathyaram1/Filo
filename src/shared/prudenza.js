@@ -67,17 +67,28 @@
     return esito.letture ? { type: 'CERCA_CHAT', _tratto: true, _executed: true, _output: esito } : null;
   }
 
-  // Un'azione divisa fra ciò che la conversazione ha letto adesso e ciò che le arriva da letture passate (`letture`): il
-  // tratto e i ricordi non sono letture nuove, il testo da fuori che un ricordo porta sì.
+  // Il tratto e un ricordo ripescato da solo non sono una lettura di questa conversazione; il testo da fuori che un ricordo
+  // porta sì.
+  const passata = (a) => !!a && !!(a._tratto || a._auto) && !!a._output;
   function senzaEreditate(a) {
-    if (!a || !(a._tratto || a._auto) || !a._output) return a;
+    if (!passata(a)) return a;
     const { classeLetta: _c, letture: _l, ...resto } = a._output;
     return { ...a, _output: resto };
   }
-  const ereditateDellAzione = (a) => (a && (a._tratto || a._auto) && a._output && Array.isArray(a._output.letture) ? a._output.letture : []);
+
+  // Le azioni davanti al modello divise fra ciò che ha letto questa conversazione (`sue`) e ciò che la sua risposta eredita.
+  // `altrui`: azione → ora, gli esiti di altre conversazioni; `classeDi(a)`: la classe di ciò che un'azione ha letto.
+  function dividi(davanti, { altrui = null, classeDi = () => 1, ora = Date.now() } = {}) {
+    const lista = Array.isArray(davanti) ? davanti : [];
+    const altrove = (a) => !!altrui && altrui.has(a);
+    const letture = lista.flatMap((a) => [
+      ...(passata(a) && Array.isArray(a._output.letture) ? a._output.letture : []),
+      ...(altrove(a) ? [{ classe: classeDi(senzaEreditate(a)), ts: altrui.get(a) }] : []),
+    ]);
+    return { sue: lista.filter((a) => !altrove(a)).map(senzaEreditate), ereditate: unisciLetture(letture, { ora }) };
+  }
 
   global.SN_PRUDENZA = {
-    PRUDENZA_MS, unisciLetture, classeDelMessaggio, classeDelleRisposte, classeSua, lettureDi, comeEsito, trattoComeAzione,
-    senzaEreditate, ereditateDellAzione,
+    PRUDENZA_MS, unisciLetture, classeDelMessaggio, classeDelleRisposte, classeSua, lettureDi, comeEsito, trattoComeAzione, senzaEreditate, dividi,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
