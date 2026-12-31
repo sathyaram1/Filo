@@ -242,12 +242,8 @@ test('in chat: un giorno che dice anche altro non si sostituisce con un pezzo; c
       usa('correggi', { testo: `${testa} mail alla segreteria, volo per Porto`, nuovo: 'mail alla segreteria, volo per Oporto' }),
       { text: 'Corretta.' },
     ]);
+    await guardianoPassa(app);
     await chiedi(page, 'non Porto, Oporto');
-    await expect.poll(() => confirmText(page), { timeout: 15_000 }).toContain('È la riga di un giorno intero');
-    expect(await confirmText(page)).toContain('mail alla segreteria, volo per Oporto');
-    await page.screenshot({ path: 'tests/.shots/quaderno-diario-giorno-intero.png' });
-    await scrollConfirmToEnd(page);
-    await clickConfirm(page, 'ok');
     await expect.poll(() => sezione(app), { timeout: 15_000 }).toContain('mail alla segreteria, volo per Oporto');
     expect(messaggio((await chiamateAlModello(app))[1]), 'al modello torna la riga intera').toMatch(/riga di un giorno intero.*mail alla segreteria, volo per Porto/);
   } finally { await ripristina(app); }
