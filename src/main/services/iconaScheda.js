@@ -146,8 +146,8 @@ const attributo = (attr, nome) => {
 function iconeDichiarate(html, pagina) {
   const testo = String(html || '');
   let base = pagina;
-  const b = /<base\b[^>]*>/i.exec(testo);
-  try { if (b && attributo(b[0], 'href')) base = new URL(attributo(b[0], 'href'), pagina).href; } catch (_) {}
+  const b = tag(testo, 'base').next().value;
+  try { if (b && attributo(b.attr, 'href')) base = new URL(attributo(b.attr, 'href'), pagina).href; } catch (_) {}
   const icone = [];
   const telefoni = [];
   for (const [tag] of testo.matchAll(/<link\b[^>]*>/gi)) {
