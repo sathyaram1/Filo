@@ -145,7 +145,9 @@ function piano(piattaforma, acceso, ctx) {
 function esegui(file, args) {
   return new Promise((risolvi) => {
     try {
-      execFile(file, args, { timeout: 15000, windowsHide: true, maxBuffer: 1024 * 1024 }, (err, stdout, stderr) => {
+      const programma = require('./services/programmaIntero').programmaIntero(file);
+      if (!programma) { risolvi({ ok: false, stdout: '', errore: `${file} non trovato` }); return; }
+      execFile(programma, args, { timeout: 15000, windowsHide: true, maxBuffer: 1024 * 1024 }, (err, stdout, stderr) => {
         risolvi({ ok: !err, stdout: String(stdout || ''), errore: err ? String(stderr || err.message || '').slice(0, 400) : '' });
       });
     } catch (e) { risolvi({ ok: false, stdout: '', errore: String(e && e.message || e) }); }
