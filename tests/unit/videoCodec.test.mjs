@@ -12,7 +12,7 @@ import { ffmpegDiProva } from '../helpers/ffmpegDiProva.mjs';
 const require = createRequire(import.meta.url);
 const C = require('../../src/main/services/clipVideo.js');
 const M = require('../../src/main/services/videoModifiche.js');
-const { TAGLIABILI } = globalThis.SN_LETTORE_VIDEO;
+const { ESTENSIONI, tagliabile } = globalThis.SN_LETTORE_VIDEO;
 const ffmpeg = await ffmpegDiProva();
 const base = cartellaTemporanea('filo-codec-');
 process.on('exit', () => { try { togliCartella(base); } catch (_) {} });
