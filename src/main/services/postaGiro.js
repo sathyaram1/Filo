@@ -145,11 +145,8 @@ async function compito(m, oggetto) {
   return stato;
 }
 
-// Il modello ha l'ordine di non ricopiare i codici; qui è garantito, perché la memoria finisce nella chat e nel backup.
-function senzaSegreti(v) {
-  const fatti = v.fatti.filter((f) => !contieneSegreto(f.testo));
-  const riassunto = contieneSegreto(v.riassunto) ? 'Contiene un codice o una password: in memoria non li tengo.' : v.riassunto;
-  return { ...v, riassunto, fatti };
+function senzaSegreti(v, segreti) {
+  return { ...v, oggetto: copri(v.oggetto, segreti), riassunto: copri(v.riassunto, segreti), fatti: v.fatti.map((f) => ({ ...f, testo: copri(f.testo, segreti) })) };
 }
 
 // Dalla risposta del compito all'avviso che si vede, o null. Il guardiano fisso guarda tutto il testo prima.
