@@ -24,7 +24,7 @@ object BrowserAzioni : Area {
 
     /** Costa la metà del più preciso, e i sì li chiede comunque il codice. */
     internal val MODELLO = Impostazione.testo("browserazioni.modello", "SONNET")
-    internal val MISURA = Impostazione.scelta("browserazioni.misura", Misura.MEDIA)
+    internal val MISURA = Misura.SCELTA
     internal val FUORI = Impostazione.scelta("browserazioni.fuori", Fuori.TANTO)
 
     /** Il compito a metà, per dirlo dopo che Android ha chiuso Filo. Ha dentro parole dell'utente: non esce coi dati. */
