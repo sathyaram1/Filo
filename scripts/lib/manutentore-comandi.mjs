@@ -521,7 +521,7 @@ export const COMANDI = Object.freeze({
     // Tutta qui: con --owner si scrive anche senza chiave, e chi non ha né l'una né l'altro legge un rifiuto suo.
     async primaDellaChiave({ argv, cred, stdin, proprietario }) {
       const q = richiestaIndicazione(argv.slice(1));
-      const canale = canaleIndicazione({ owner: argv.includes('--owner'), cred });
+      const canale = canaleIndicazione({ owner: q.owner === true, cred });
       if (!canale) { console.error(`RIFIUTATO: ${SENZA_CREDENZIALE}. Dal canale dell'owner solo con --owner e il suo token sullo standard input. Non ho chiamato il server.`); return 1; }
       const riga = (x) => (q.togli ? `Indicazione ${x.id || q.togli} tolta dall'elenco.` : rigaIndicazioneScritta(x));
       if (canale === 'owner') {
