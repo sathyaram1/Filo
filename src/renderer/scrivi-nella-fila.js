@@ -141,6 +141,7 @@
     if (([...e.key].length === 1 && /[\p{L}\p{N}]/u.test(e.key) && (altGr || !(e.ctrlKey || e.metaKey || e.altKey)))
       || ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'v')) allaFine();
   }, true);
+  zona.addEventListener('mousedown', (e) => { if (e.target === zona && e.button === 0) { e.preventDefault(); allaFine(); } });
   function allaFine() {
     campo.focus();
     campo.setSelectionRange(campo.value.length, campo.value.length);
