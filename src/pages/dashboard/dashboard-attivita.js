@@ -26,7 +26,7 @@
   const Ricordi = global.SN_DASH_ATT_RICORDI;
   const { iconaDellaScheda } = global.SN_DASH_ATT_SALVATE;
   const { esitoRiordino, riordinaSchede } = global.SN_DASH_ATT_SCHEDE;
-  const { bottoneApriComunque, bottoneChiudi, renderActionButton } = global.SN_DASH_ATT_BOTTONI;
+  const { bottoneApriComunque, bottoneChiudi, renderActionButton, unisciMuti } = global.SN_DASH_ATT_BOTTONI;
   const RA = global.SN_RIGHE_ATTIVITA;
   const { apribileComunque, esitoDiComando } = RA;
 
