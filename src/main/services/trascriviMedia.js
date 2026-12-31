@@ -470,12 +470,15 @@ const NON_MEDIA = (url) => ({
 // Il primo audio o video diretto che una pagina dichiara (og:audio/og:video, <audio>, <video>, <source>).
 function mediaNellaPagina(html, base) {
   const trovati = [];
-  const meta = /<meta\b[^>]*(?:property|name)\s*=\s*["'](?:og:(?:audio|video)(?::(?:url|secure_url))?|twitter:player:stream)["'][^>]*>/gi;
-  for (const m of String(html).matchAll(meta)) {
-    const c = /\bcontent\s*=\s*["']([^"']+)["']/i.exec(m[0]);
+  for (const { attr } of tag(html, 'meta')) {
+    const c = /(?:property|name)\s*=\s*["'](?:og:(?:audio|video)(?::(?:url|secure_url))?|twitter:player:stream)["']/i.test(attr)
+      && /\bcontent\s*=\s*["']([^"']+)["']/i.exec(attr);
     if (c) trovati.push(c[1]);
   }
-  for (const m of String(html).matchAll(/<(?:audio|video|source)\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)) trovati.push(m[1]);
+  for (const { attr } of tag(html, 'audio|video|source')) {
+    const m = /\bsrc\s*=\s*["']([^"']+)["']/i.exec(attr);
+    if (m) trovati.push(m[1]);
+  }
   for (const t of trovati) {
     try {
       const u = new URL(t.replace(/&amp;/g, '&'), base);
