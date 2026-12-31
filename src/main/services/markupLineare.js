@@ -50,4 +50,23 @@ function dopoPreambolo(testo, { doctype = false } = {}) {
   }
 }
 
-module.exports = { tag, conTag, dopoPreambolo };
+/** Il titolo e la descrizione che una pagina dà di sé: { ogTitle, ogDescription }, vuoti se non li dichiara. */
+function descrizioneDellaPagina(html) {
+  const t = String(html || '');
+  const dichiarati = {};
+  for (const { attr } of tag(t, 'meta')) {
+    const nome = /(?:property|name)=["'](og:title|og:description|description)["']/i.exec(attr);
+    const valore = nome && /content=["']([^"']+)["']/i.exec(attr);
+    if (valore) dichiarati[nome[1].toLowerCase()] ||= valore[1].trim();
+  }
+  let titolo = '';
+  for (const { fine } of tag(t, 'title')) {
+    const chiude = t.indexOf('<', fine);
+    if (chiude < 0) break;
+    titolo = /^<\/title>/i.test(t.slice(chiude, chiude + 8)) ? t.slice(fine, chiude).trim() : '';
+    if (titolo) break;
+  }
+  return { ogTitle: dichiarati['og:title'] || titolo, ogDescription: dichiarati['og:description'] || dichiarati.description || '' };
+}
+
+module.exports = { tag, conTag, dopoPreambolo, descrizioneDellaPagina };
