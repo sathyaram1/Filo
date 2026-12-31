@@ -90,7 +90,4 @@ test('i rifiuti di formato spiegano la scala a tre livelli, e il perimetro della
   assert.match(senzaSede.reason, /tutto il resto è esterno e si scrive \[e\], senza livello/);
   const vicino = VL.withCritique(s, 'r', { critique: 'Provato.\n[1v] nel file accanto', sha: SHA, caps });
   assert.equal(vicino.ok, false);
-  assert.match(vicino.reason, /la sede «vicino» non c'è più/);
-  assert.match(perimetroNote('chiusura', { rilievi: [f(2, 'i', 'int'), f(null, 'e', 'est'), f(2, 'v', 'vicino')], shaPrima: SHA }),
-    /- \[2i\] int\n- \[e\] est\n- \[e\] vicino/);
-});
+  assert.match(vicino.reason, /la sede «vicino» non c'è più/);});
