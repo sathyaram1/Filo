@@ -729,7 +729,7 @@ function materialeRiservato(indirizzo) {
 
 // La regola dell'indirizzo scritto (#553, decisione dell'owner su D-20): un indirizzo che il modello chiede dalla chat
 // «compare» se sta così com'è nelle parole dell'utente, nei risultati, nelle pagine lette e nei loro link, nelle schede o
-// nella cronologia; se no l'ha scritto lui, e vale costo 3. Nessuna analisi della forma. Prove: tests/unit/pageRead.test.mjs.
+// nella cronologia; se no l'ha scritto lui, e lo giudica il guardiano (#4500). Nessuna analisi della forma. Prove: tests/unit/pageRead.test.mjs.
 function contestoChat() {
   return { noti: new Set(), ricerche: new Map(), scritti: new Set(), cronologia: null };
 }
