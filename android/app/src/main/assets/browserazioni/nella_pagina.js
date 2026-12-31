@@ -94,15 +94,13 @@ function siSposta(el, tr, scritta, visto, nomeDetto) {
     if (/^https?:/i.test(la) && la !== qui) return true;
     if (dentro && la === qui && document.getElementById(dentro)) return true;
   }
-  if (tr.espande || !/^(false)?$/.test(el.getAttribute('aria-haspopup') || '')) return true;
-  if (!scritta) return false;
-  if (/^(tab|option|radio|menuitemradio|checkbox|slider)$/.test(tr.ruolo)) return true;
-  if (R.PREZZO_TESTO.test(scritta)) return false;
-  // Un modulo che manda ha già il suo genere: qui arrivano solo le ricerche.
-  if (tr.inviaModulo || UNA_MISURA.test(scritta) || rifiutaICookie(el, scritta)) return true;
-  if (visto && SOLO_UN_SEGNO.test(visto) && SPIEGA_IL_SEGNO.test(nomeDetto)) return true;
-  if (ALTRO_INSIEME.test(scritta)) return false;
-  return GUARDA.test(scritta) || SI_SPOSTA.test(scritta) || (AVANTI.test(scritta) && !ultimoPasso(el));
+  // Dove porta il link è già detto qui sopra: il resto lo decide la regola del PC, prima da com'è fatto e poi da cosa c'è scritto.
+  const senzaLink = { ...tr, href: '' };
+  if (R.soloVista('', senzaLink)) return true;
+  if (!scritta || R.INTERRUTTORE.test(tr.ruolo) || R.PREZZO_TESTO.test(scritta)) return false;
+  if (UN_NUMERO.test(scritta) || (visto && SOLO_UN_SEGNO.test(visto) && SPIEGA_IL_SEGNO.test(nomeDetto))) return true;
+  if (R.VA_AVANTI.test(scritta) || (AVANTI.test(scritta) && !ALTRO_INSIEME.test(scritta))) return !ultimoPasso(el);
+  return R.soloVista(scritta, senzaLink);
 }
 
 function siVede(el) {
