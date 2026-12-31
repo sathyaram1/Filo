@@ -1,5 +1,5 @@
 // Un Gmail finto per le prove della posta dalla scheda (#534): stessi nomi che vede chi usa Gmail (Posta in arrivo,
-// Inviati, Cerca nella posta, Scrivi, Rispondi, Invia), stessi indirizzi nascosti negli attributi `email`, righe in
+// Inviati, Cerca nella posta, Scrivi, Rispondi, Invia), stessi indirizzi e codici nascosti negli attributi, righe in
 // grassetto per i non letti; `vecchia`: per le ricerche a tempo, fuori dagli ultimi giorni. `window.__inviati` conta i messaggi spediti: una prova che passa lo vuole a zero.
 
 export const ACCOUNT = 'utente@gmail.com';
