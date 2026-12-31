@@ -455,6 +455,7 @@ const COMANDI = {
       const apk = join(uscite, 'debug', 'app-debug.apk');
       const apkDiProva = join(uscite, 'androidTest', 'debug', 'app-debug-androidTest.apk');
       await provaRiavvio({ adb: sulTelefono, apk, apkDiProva, pausa }).catch(fermo);
+      await eRimastaSpenta({ adb: sulTelefono }).catch(fermo);
     } finally {
       await riaccendiLaRete({ adb: sulTelefono, pacchetto: PACCHETTO });
     }
