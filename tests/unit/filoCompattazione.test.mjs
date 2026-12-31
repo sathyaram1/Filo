@@ -265,7 +265,7 @@ test('una memoria che il guardiano non ha giudicato aspetta l\'utente, che la co
   assert.deepEqual(await Comp.inAttesa(), []);
   // Scartata per sbaglio torna com'era, una volta sola (#2556).
   assert.equal(await Comp.rimettiProposta('altra'), false);
-  assert.equal(await Comp.rimettiProposta(attesa[0].id), true);
+  assert.equal((await Comp.rimettiProposta(attesa[0].id)).id, attesa[0].id);
   assert.deepEqual(await Comp.inAttesa(), attesa);
   assert.equal(await Comp.rimettiProposta(attesa[0].id), false);
   await Comp.decidi(attesa[0].id, false);
