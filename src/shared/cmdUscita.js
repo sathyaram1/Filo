@@ -319,7 +319,7 @@
     const c = contesto(ctx);
     const d = dove(String(ctx.scaricati), { ...c, cwd: null });
     if (!d || typeof d !== 'object') return null;
-    const righe = comeLaShell(cmd, c);
+    const righe = shellPosix(c) ? [cmd] : comeLaShell(cmd, c);
     if (!righe) return null;
     let disco = null;
     if (typeof ctx.esiste === 'function' && fs) {
