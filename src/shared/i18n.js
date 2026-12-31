@@ -368,6 +368,7 @@
     toast_save_not_web: 'Per dopo si salvano solo le pagine web: questa resta aperta',
     toast_link_saved: 'Link salvato',
     toast_copied: 'Copiato negli appunti',
+    toast_copied_page_address: 'Copiato l\'indirizzo della pagina: questo qui non ne ha uno suo',
     appunti_non_scritti: 'Gli appunti non si sono lasciati scrivere: riprova',
     menu_help_senza_immagine: 'Chiedi a Filo senza l\'immagine',
     menu_share_image_link: 'Condividi l\'indirizzo dell\'immagine',
