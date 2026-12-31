@@ -32,13 +32,17 @@ internal class Compiti(
 
     // ---- Quale app
 
-    /** Quelle che si chiamano così; senza, quelle che hanno tutte le parole dette. Le app di lavoro stanno in un altro profilo: Filo non ci arriva. */
-    suspend fun trova(detto: String): List<AppInstallata> {
+    private val nomi = NomiDiApp(servizi, AppInstallata::nome, AppInstallata::pacchetto)
+
+    /** [no]: se non è una sola, cosa può scegliere chi l'ha chiesta. */
+    class Trovata(val app: AppInstallata?, val no: String)
+
+    /** Le app di lavoro stanno in un altro profilo: Filo non ci arriva. */
+    suspend fun trova(detto: String): Trovata {
         val tutte = withTimeoutOrNull(LETTE) { servizi.app.tutte.filterNotNull().first() }.orEmpty().filter { it.profilo == null }.distinctBy { it.pacchetto }
-        val cercata = normalizza(detto).ifEmpty { return emptyList() }
-        fun parole(testo: String) = normalizza(testo).split(' ')
-        return tutte.filter { it.pacchetto == detto || normalizza(it.nome) == cercata }
-            .ifEmpty { parole(cercata).let { p -> tutte.filter { a -> parole(a.nome).let { sue -> p.all(sue::contains) || sue.all(p::contains) } } } }
+        val trovate = tutte.filter { it.pacchetto == detto }.ifEmpty { nomi.cerca(detto, tutte) }.ifEmpty { tutte.filter { nominaApp(detto, it.nome) } }
+        fun detti(quali: List<AppInstallata>) = quali.map { it.nome }.distinct().sorted().joinToString(", ")
+        return Trovata(trovate.singleOrNull(), if (trovate.isEmpty()) "Su questo telefono non trovo «$detto». Le app che ci sono: ${detti(tutte)}" else "Quale: ${detti(trovate)}?")
     }
 
     // ---- Cominciare
