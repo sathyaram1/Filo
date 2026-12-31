@@ -129,6 +129,7 @@ function lettore(event, { volume, scelto } = {}) {
     s.letto = volume;
     if (scelto === true && s.volume != null) s.volume = volume;
   }
+  if (s.uscita) { s.partito = Date.now(); sorveglia(true); }
   return { volume: s.volume, uscita: s.uscita ? s.uscita.nome : null };
 }
 function apreUscite(event, { apri } = {}) {
