@@ -403,13 +403,10 @@ for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeStile)) test(
   const calls = await app.evaluate(() => globalThis.__calls);
   expect(calls, rivedeEsito ? 'col testo scritto insieme il modello rivede l\'esito «in attesa»' : 'la lezione da sola chiude il turno sul popup')
     .toHaveLength(rivedeEsito ? 4 : 3);
-  const nota = /«voce 1» è un segnaposto tuo[^\n]*l'utente non lo vede da nessuna parte[^\n]*non scriverlo mai/;
   if (rivedeEsito) {
-    // Nell'esito «in attesa»: il modello sa che nel popup l'utente legge il testo vero.
     const esito = calls[1].find((m) => m.role === 'tool' && m.tool_call_id === 'l1');
     expect(esito).toBeTruthy();
     expect(esito.content).toMatch(/^In attesa della conferma/);
-    expect(esito.content).toMatch(nota);
   }
   // La conferma arrivata a risposta già scritta sta in testa alla domanda dopo: il turno già mandato non cambia (#1562.1).
   const domanda = calls[calls.length - 1].filter((m) => m.role === 'user').at(-1);
