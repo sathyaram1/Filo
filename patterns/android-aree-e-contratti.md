@@ -48,6 +48,7 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
   «Le due edizioni». Le prove di `mani` usano l'app finta in `android/prova/`.
 - **Un compito che Filo fa da sé** (in un sito, in un'app) è un `Giro` di `comune/lavoro/`: fermarsi, chiedere,
   raccontare, tetto e provenienza stanno lì una volta sola, e l'area porta solo come si legge e come si tocca.
+  Quali nomi passano senza un sì lo dice `assets/lavoro/nomi_che_spostano.json`, per i siti e per le app insieme.
 - **La pagina di Filo** si apre con `Navigazione.PAGINA_DI_FILO`: la casa lo fa con la
   pressione lunga su un punto vuoto. Se una voce porta in una pagina di Android, `prima`
   dice cosa toccare lì. Uso delle app, notifiche e persone hanno già la loro voce, che
