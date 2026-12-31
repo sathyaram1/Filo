@@ -361,20 +361,8 @@ async function apriCosi(v, { daFilo = false, confermato = [] } = {}) {
   if (!r) return { ok: false, motivo: 'assente', frase: FRASI.assente };
   const domanda = chiediPrima(v, nome, { programma: Destinazione.eProgramma(nome) || r.come === 'programma', daFilo, confermato });
   if (domanda) return domanda;
-  // Senza l'estensione giusta il sistema non sa con cosa aprirlo: ne riceve una copia che ce l'ha, accanto. Accanto va
-  // anche una copia di Filo (un documento uscito da un .p7m): quella di appoggio si butta, con le modifiche.
-  const senzaEstensione = !r.giusto && r.come === 'documento';
-  if (senzaEstensione || R.eCopia(v.percorso)) {
-    let m;
-    try { m = await require('./estrazione').copiaAccanto(v.percorso, senzaEstensione ? `${nome}.${r.ext}` : nome, path.dirname(R.radice(v).percorso)); } catch (_) {
-      return { ok: false, motivo: 'permessi', frase: 'Il computer non lascia scrivere accanto a questo file, e per aprirlo serve una copia.' };
-    }
-    const x = await colSuoProgramma(m.a, v);
-    if (x.ok) return { ...x, copia: { nome: m.nome } };
-    await fs.promises.rm(m.a, { force: true }).catch(() => {});
-    return x;
-  }
-  return colSuoProgramma(v.percorso, v);
+  // Senza l'estensione giusta il sistema non sa con cosa aprirlo: ne riceve una copia che ce l'ha.
+  return colSuoProgramma(v.percorso, v, { nome: !r.giusto && r.come === 'documento' ? `${nome}.${r.ext}` : '', accanto: path.dirname(R.radice(v).percorso) });
 }
 
 // ── ciò che la pagina mostra ────────────────────────────────────────────────
