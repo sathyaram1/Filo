@@ -49,7 +49,7 @@ test('un tasto che impegna non parte senza un sì, e ciò che si limita a naviga
     ...['Rifiuta tutti', 'Continua senza accettare', 'Non accetto', 'Solo cookie necessari', 'Solo cookie tecnici'].map((s) => `<div class="cookie">Usiamo i cookie. <button>${s}</button></div>`),
     // Una prenotazione normale, prima dell'ultimo passo.
     conNome('+', 'Aumenta il numero di persone'), conNome('›', 'Mese successivo'), conNome('›', 'Next month'), conNome('14', 'sabato 14 febbraio 2027, disponibile'), conNome('<svg width="20" height="20"></svg>', 'Vai al mese successivo'),
-    ...['Cena', 'Dehors', 'Rimuovi filtro', 'Svuota tutti i filtri', 'Continua come ospite', 'Più recenti', 'Apri il menu di navigazione', 'Pagina 2', 'Scegli la data'].map(conto),
+    ...['Cena', 'Dehors', 'Rimuovi filtro', 'Svuota tutti i filtri', 'Continua come ospite', 'Più recenti', 'Apri il menu di navigazione', 'Pagina 2', 'Scegli la data', 'Continua senza accedere', 'Solo andata', '15 set'].map(conto),
   ];
   const sbagliati = [];
   for (const [casi, deveChiedere] of [[chiedono, true], [partono, false]]) {
