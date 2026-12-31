@@ -414,8 +414,12 @@
     'node', 'nodejs', 'deno', 'bun', 'perl', 'ruby', 'php', 'pwsh', 'powershell', 'cmd']);
   const ESEGUE_IL_TESTO = new Set(['iex', 'invoke-expression', 'eval', 'source', '.', '&']);
   const DAVANTI = new Set(['sudo', 'doas', 'env', 'command', 'exec', 'nice', 'time', 'nohup']);
+  // Una redirezione può stare anche davanti (`< dati curl …`): non è lei il programma.
+  const RIMANDO_DAVANTI = /^([\s({]*(?:\w+=\S*\s+)*)(?:\d*|&)(?:<(?![<(])|>>?\|?)\s*(?:"[^"]*"|'[^']*'|[^\s;&|<>()]+)/;
   const prima = (s) => {
-    const o = String(s).trim().replace(/^[("'`]+/, '').split(/\s+/).map((x) => x.replace(/^["'(]+|["')]+$/g, ''));
+    let testo = String(s);
+    while (RIMANDO_DAVANTI.test(testo)) testo = testo.replace(RIMANDO_DAVANTI, '$1 ');
+    const o = testo.trim().replace(/^[("'`{\s]+/, '').split(/\s+/).map((x) => x.replace(/^["'(]+|["')]+$/g, ''));
     const t = o.map((x) => x.toLowerCase());
     let i = 0;
     while (i < t.length - 1 && (DAVANTI.has(t[i]) || (i > 0 && t[i].startsWith('-')) || /^\w+=/.test(t[i]))) i += 1;
