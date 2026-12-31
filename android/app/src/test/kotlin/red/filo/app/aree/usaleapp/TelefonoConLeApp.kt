@@ -36,6 +36,7 @@ import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.PULITA
 import red.filo.app.comune.contratti.Pezzo
 import red.filo.app.comune.contratti.SCRITTA
+import red.filo.app.comune.contratti.Seguito
 import red.filo.app.comune.lavoro.Attrezzi
 import red.filo.app.comune.lavoro.Avvisi
 import red.filo.app.finti.AppFinte
