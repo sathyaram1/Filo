@@ -145,7 +145,7 @@
 
     user('safebrowse-judge', 'Giudizio sui siti pericolosi', 'Sicurezza', A.SAFEBROWSE_JUDGE),
     { ...user('guardiano', 'Guardiano: indirizzi e ricordi', 'Sicurezza', A.GUARDIANO,
-      'Controlla gli indirizzi che Filo scrive a memoria e i ricordi, prima che partano. Vede le tue parole e le azioni, non le pagine. Parte da Haiku 5.5 comprato da Anthropic, con il ragionamento basso: senza ragionamento sbaglia molto di più, e un modello diverso non è stato provato. Vuoto, o senza risposta: Filo ti chiede prima di aprire quegli indirizzi, e i ricordi aspettano il tuo sì.'),
+      'Controlla gli indirizzi che Filo scrive a memoria e i ricordi, prima che partano. Vede le tue parole e le azioni, non le pagine. Parte da Haiku 5.5 comprato da Anthropic, con il ragionamento basso: senza ragionamento sbaglia molto di più, e un modello diverso non è stato provato. Vuoto: è spenta, e Filo ti chiede prima di aprire quegli indirizzi, e i ricordi aspettano il tuo sì.'),
     facoltativa: true },
     user('geoblock-classify','Riconoscimento dei blocchi geografici', 'Sicurezza', A.GEOBLOCK_CLASSIFY),
     user('categoria-siti', 'Categorie di siti bloccate: elenco della categoria scritta', 'Sicurezza', A.CATEGORIA_SITI,
