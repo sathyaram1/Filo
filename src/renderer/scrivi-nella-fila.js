@@ -11,6 +11,7 @@
 
   // Sotto questa misura il testo e la sua destinazione non si leggono: il campo si allarga verso sinistra.
   const COMODO = 300;
+  const INTERO = !!document.getElementById('esci');
 
   const zona = document.createElement('div');
   zona.className = 'scrivi';
