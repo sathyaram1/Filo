@@ -483,8 +483,9 @@ internal class Compito(
                 val nuove = scelte.map { it.tasto.nome }
                 scelte = emptyList()
                 // Il sì era per ciò che c'era scritto, più queste scelte: se la pagina ha aggiunto altro si richiede.
-                val uguale = daPremere.copy(valori = daPremere.valori.filter { it.first !in nuove }, impronta = "") == tasto.copy(valori = tasto.valori.filter { it.first !in nuove }, impronta = "")
-                if (!uguale) { cambiata = true; return@repeat }
+                // «Invio» lo diventa ogni tasto, appena Filo ha scritto qualcosa.
+                fun Tasto.senza() = copy(valori = valori.filter { it.first !in nuove }, impronta = "", chiede = true, genere = genere.takeUnless { it == "naviga" } ?: "invio")
+                if (daPremere.senza() != tasto.senza()) { cambiata = true; return@repeat }
             }
             passo("Premo ${nomeDi(tasto)}")
             // Il sì dato insieme a una scelta vale anche per un tasto che da solo partirebbe libero.
