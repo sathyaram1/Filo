@@ -144,10 +144,10 @@ test('la config: idempotente, e il comando è quello del modulo', () => {
   assert.equal(git(s.work, ['config', '--get', `merge.${NOME}.driver`]).out.trim(), COMANDO);
 });
 
-test('il repo dichiara il driver sui quattro elenchi della regola, e lo imposta solo il passo unico della copia', () => {
+test('il repo dichiara il driver sugli elenchi della regola tranne le parti dei messaggi, e lo imposta solo il passo unico della copia', () => {
   const attributi = readFileSync(join(REPO, '.gitattributes'), 'utf8');
   const dichiarati = [...attributi.matchAll(new RegExp(`^(\\S+) merge=${NOME}$`, 'gm'))].map((m) => m[1]);
-  assert.deepEqual(dichiarati.sort(), [...E.FILE].sort());
+  assert.deepEqual(dichiarati.sort(), E.FILE.filter((f) => !f.startsWith('src/shared/messages/')).sort());
   assert.match(readFileSync(join(REPO, 'scripts/lib/prepara-copia.mjs'), 'utf8'), /ensureDriverElenchi\(root\)/);
   const visti = [];
   const giro = (dir) => {
