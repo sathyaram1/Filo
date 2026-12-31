@@ -251,6 +251,6 @@ test('il testo letto nel turno non resta sul disco: riaperta, la pagina chiede l
     await clickConfirm(page, 'cancel');
   } finally {
     await chiudiApp(app);
-    try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
+    for (const c of [userData, appunti]) try { rmSync(c, { recursive: true, force: true }); } catch (_) {}
   }
 });
