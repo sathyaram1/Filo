@@ -464,6 +464,82 @@ test('#2406 una scheda di Filo che suona è una riga col suo nome, e il suo curs
   await r.locator('.dash-vol-muto').click();
   await expect(r.locator('.dash-vol-muto')).toHaveAttribute('aria-pressed', 'true');
   await expect(r, 'una scheda muta che suona resta fra chi suona').not.toHaveClass(/dash-vol-pausa/);
+
+  // «Vai alla scheda» c'è solo dove c'è una scheda, ed è la prima voce, dal tasto destro come dai tre puntini.
+  const m = menuDi(page);
+  await riga(page, 'spotify').locator('.dash-vol-nome').click({ button: 'right' });
+  await expect(m.voce('Volume al 50%').first()).toBeVisible();
+  await expect(m.voce('Vai alla scheda')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  for (const t of ['light', 'dark']) {
+    await page.evaluate((x) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: x } }), t);
+    await expect(page.locator('html')).toHaveAttribute('data-sn-theme', t);
+    await r.locator('.dash-vol-nome').click({ button: 'right' });
+    await expect(m.voce('Vai alla scheda').first()).toBeVisible();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: join(SHOTS, `2406-vai-alla-scheda-${t}.png`) });
+    await page.keyboard.press('Escape');
+    await expect(m.voce('Vai alla scheda')).toHaveCount(0);
+  }
+  await r.locator('.dash-bt-piu').click();
+  await m.voce('Vai alla scheda').first().click();
+  await expect.poll(() => sito.evaluate(() => document.visibilityState)).toBe('visible');
+  await expect.poll(() => page.evaluate(() => document.visibilityState)).toBe('hidden');
+
+  // Chiusa nel frattempo, lo dice, e la riga se ne va.
+  await vaiA(app);
+  await expect(r).toBeVisible();
+  await r.locator('.dash-bt-piu').click();
+  await expect(m.voce('Vai alla scheda').first()).toBeVisible();
+  await sito.close();
+  await m.voce('Vai alla scheda').first().click();
+  await expect(appVol(page).locator('.dash-sis-errore:visible')).toHaveText(/Quella scheda non c'è più/);
+  await page.mouse.move(400, 300);
+  await expect(r).toHaveCount(0, { timeout: 8_000 });
+});
+
+test('#2406.2 il microfono si spegne chiudendo l\'app con Esc, con la X, aprendone un\'altra e passando a un\'altra scheda anche a metà di una lettura; tornando riparte', async ({ app, openTab, testServer }) => {
+  await computerFinto(app);
+  await testServer.openReady(openTab, '<!doctype html><title>Altra</title><p>altro');
+  await vaiA(app);
+  const page = await home(app);
+  await contaMicrofono(page);
+  const chiusure = {
+    Esc: () => page.keyboard.press('Escape'),
+    'la X': () => appVol(page).locator('.dash-pannello-x').click(),
+    'un\'altra app': () => page.evaluate(() => window.SN_DASH_BLUETOOTH.apri()),
+  };
+  for (const [come, chiudi] of Object.entries(chiusure)) {
+    await apri(page);
+    await expect.poll(() => aperti(page), { message: `aperta, prima di: ${come}` }).toBe(1);
+    await chiudi();
+    await expect(appVol(page)).toBeHidden();
+    await expect.poll(() => aperti(page), { message: come }).toBe(0);
+  }
+  await page.keyboard.press('Escape');
+
+  await apri(page);
+  await expect.poll(() => aperti(page)).toBe(1);
+  await rallenta(app, 700);
+  await expect.poll(async () => { const l = await letture(app); return l.cominciate - l.finite; }, { timeout: 8_000, intervals: [30] }).toBe(1);
+  await vaiA(app, testServer.origin);
+  await expect.poll(() => page.evaluate(() => document.visibilityState)).toBe('hidden');
+  await page.waitForTimeout(1500);
+  expect(await aperti(page), 'finita la lettura, dietro un\'altra scheda').toBe(0);
+  await vaiA(app);
+  await expect.poll(() => aperti(page), { timeout: 8_000 }).toBe(1);
+});
+
+test('#2406.2 il primo clic sulla voce trova l\'elenco già letto, anche se il computer ci mette secondi a darlo', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await rallenta(app, 3000);
+  await page.reload();
+  await expect(voce(page)).toBeVisible({ timeout: 8_000 });
+  await expect.poll(async () => (await letture(app)).finite, { timeout: 10_000, message: 'la home in vista legge da sé' }).toBeGreaterThan(0);
+  await page.waitForTimeout(200);
+  await voce(page).click();
+  await expect(riga(page, 'spotify')).toBeVisible({ timeout: 1_000 });
 });
 
 test('#2406 quando il sistema non risponde l\'app lo dice, tiene il volume del computer e «Rileggi» la riporta', async ({ app }) => {
