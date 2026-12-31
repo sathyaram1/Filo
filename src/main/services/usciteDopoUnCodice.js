@@ -146,8 +146,15 @@ async function delComando(action, base, shell, { appunti = async () => await req
   const perimetro = completaPerimetro(base, shell);
   if (globalThis.SN_LINK_DEL_MITTENTE.prepara(action)) preparabile = true;
   const locale = L.azioneLocale(action, perimetro);
-  if (locale && locale.file) annotaScritto(locale.file);
-  return { perimetro, allegati: locale ? [] : await allegatiDi(L.comandoDi(action), perimetro, { appunti }) };
+  const negliAppunti = async () => { try { return String((await appunti()) || ''); } catch (_) { return ''; } };
+  const allegati = [];
+  for (const comando of L.comandoDi(action)) {
+    const n = L.nominati(comando, perimetro, { scritti: scritti.size > 0 });
+    if (!locale) allegati.push(...await allegatiDi(n, perimetro, negliAppunti));
+    if (!locale || locale.file) await segnaDerivati(n, perimetro, negliAppunti);
+  }
+  if (locale && locale.file) annota(scritti, locale.file, `${leggiFile(locale.file)}\n${locale.testo}`);
+  return { perimetro, allegati };
 }
 
 module.exports = { completaPerimetro, delComando, delleLetture, ricordaDalleAzioni, ricordaCollegamenti };
