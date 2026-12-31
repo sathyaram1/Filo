@@ -1272,7 +1272,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     try {
       chrome.runtime.sendMessage({
         type: MSG.FILO_CONVERSAZIONE_APP, ...(conv || { app: 'aiuto', rif: convFilo, soggetto: paginaOra().titolo }),
-        messaggi: [{ role: role === 'user' ? 'user' : 'filo', text: String(text), ...(schede.length ? { schede } : {}) }],
+        messaggi: [{ role: role === 'user' ? 'user' : 'filo', text: String(text), ...(schede.length ? { schede } : {}), ...(incollato ? { incollato: true } : {}) }],
       }).catch(() => {});
     } catch (_) {}
   }
