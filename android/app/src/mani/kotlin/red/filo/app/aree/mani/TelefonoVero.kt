@@ -170,6 +170,7 @@ internal class TelefonoVero(private val servizio: AccessibilityService, private 
         if (!n.refresh() || !n.isVisibleToUser) return Riuscita.CAMBIATO
         val ora = grezzo(n, emptyList())
         if (ora.testo != elemento.testo || ora.descrizione != elemento.descrizione || ora.id != elemento.id || ora.segni != elemento.segni) return Riuscita.CAMBIATO
+        if (gesto == Gesto.Tocca || gesto == Gesto.ToccaALungo) premuto = SystemClock.uptimeMillis()
         val fatto = when (gesto) {
             Gesto.Tocca -> n.performAction(AccessibilityNodeInfo.ACTION_CLICK)
             Gesto.ToccaALungo -> n.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)
