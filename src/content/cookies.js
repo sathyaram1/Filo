@@ -576,9 +576,19 @@
       if (!seenHidden() && (el.matches('iframe') || el.querySelector('iframe'))) wait = Math.max(wait, FRAME_GRACE_MS - age);
       if (knownCmp && !seenHidden()) wait = Math.max(wait, CMP_GRACE_MS - age);
       if (wait > 0) { recheck = recheck ? Math.min(recheck, wait + 20) : wait + 20; continue; }
-      if (B.hide(el)) noteHidden();
+      via.push(el);
     }
+    if (hideAll(via)) scheduleScan();
     if (recheck) scheduleScanIn(recheck);
+    return via.length > 0;
+  }
+
+  // Tutti insieme e a misure finite: una misura dopo averne nascosto uno rifarebbe lo stile da qui.
+  function hideAll(els) {
+    let any = false;
+    for (const el of els) if (global.SN_COOKIE_BANNERS.hide(el)) any = true;
+    if (any) noteHidden();
+    return any;
   }
 
   // ─── banner senza «rifiuta» dentro un riquadro: lo nasconde la pagina ───────
