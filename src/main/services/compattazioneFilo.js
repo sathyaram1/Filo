@@ -797,10 +797,11 @@ async function decidi(idProposta, tieni, { testo = '', daSola = false } = {}) {
     // il testo). Le proposte di prima hanno solo le fonti.
     const senzaPunto = Array.isArray(p.origine) && !p.origine.length;
     const fonti = !senzaPunto && Array.isArray(p.origine) ? p.origine : (Array.isArray(p.fonti) ? p.fonti : []);
-    try { w = await _dip.applicaMemoria(p.testo, { fonti, ...(senzaPunto ? { origine: [] } : {}), ...(p.argomento ? { argomento: p.argomento } : {}) }); } catch (e) { s.inAttesa.splice(i, 0, p); throw e; }
+    try { w = await _dip.applicaMemoria(p.testo, { fonti, ...(senzaPunto ? { origine: [] } : {}), ...(p.argomento ? { argomento: p.argomento } : {}), ...(daSola ? { daSola } : {}) }); } catch (e) { s.inAttesa.splice(i, 0, vecchia); throw e; }
+    if (w && w.daConfermare) s.inAttesa.splice(i, 0, { ...p, soloUtente: true });
   }
   await salva(false);
-  return { ok: true, scritta: scritta(w), ...(w && w.rifiuto ? { rifiuto: w.rifiuto } : {}) };
+  return { ok: true, scritta: scritta(w), ...(w && w.rifiuto ? { rifiuto: w.rifiuto } : {}), p, w };
 }
 function scritta(w) { return w === true || !!(w && w.scritta); }
 
