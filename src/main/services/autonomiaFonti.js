@@ -338,8 +338,7 @@ function fraseNo(ing, decisione, sender) {
   return globalThis.SN_AUTONOMIA.fraseNo({
     regola: decisione.regola, segreto: ing.segreto, dove: ing.dove,
     fonte: decisione.stato && decisione.stato.fonte,
-    daPagina: daPaginaNonDiFilo(sender),
-    nuovaUguale: !!decisione.nuovaUguale,
+    nuova: !!decisione.nuova,
   });
 }
 
