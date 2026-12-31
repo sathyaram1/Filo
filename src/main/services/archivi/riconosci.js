@@ -81,7 +81,7 @@ const nomeGiusto = (vera, ext) => !vera || vera === ext || (ANCHE[vera] || []).i
 // Un .xls invece lo è spesso: le banche ci scrivono una pagina o una tabella di testo, e il lettore dei fogli la sa leggere.
 const eFoglio = (ext) => (globalThis.SN_FOGLIO_LETTURA || (require('../../../shared/foglioLettura'), globalThis.SN_FOGLIO_LETTURA)).eFoglio(`x.${ext}`);
 // Un brano o un video rovinato lo dice il suo lettore (#3491, #3492).
-const nonEUnTesto = (ext) => IMMAGINI.has(ext) || (!SUONI.has(ext) &&ext in TIPI && TIPI[ext].come !== 'editor' && !eFoglio(ext));
+const nonEUnTesto = (ext) => IMMAGINI.has(ext) || (!SUONI.has(ext) && ext in TIPI && TIPI[ext].come !== 'editor' && !eFoglio(ext));
 
 const estensione = (nome) => path.extname(String(nome || '')).slice(1).toLowerCase();
 /** Un nome da testo o da codice, che si apre nell'Editor: anche vuoto, per scriverci. */
