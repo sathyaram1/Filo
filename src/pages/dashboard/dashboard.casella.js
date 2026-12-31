@@ -445,7 +445,7 @@ function filoParla(msg) {
 // (SN_ESITO.rispostaDelTurno, #1835.1). Le bolle del filo portano la loro chat; quelle del turno in diretta sono della
 // chat di questa scheda.
 function lezioniImparate(msg, prove = 0) {
-  if (msg.alPosto) { window.SN_DASH_RICORDI.sostituisci(bubblesEl, msg.voci, { chat: msg.chat }); return; }
+  if (msg.alPosto) { window.SN_DASH_ATT_RICORDI.sostituisci(bubblesEl, msg.voci, { chat: msg.chat }); return; }
   const bolle = [...bubblesEl.querySelectorAll('.dash-bubble-filo')]
     .filter((b) => (b.dataset.chat ? b.dataset.chat === msg.chat : msg.chat === chatId));
   const turno = String(msg.turno || '');
@@ -454,6 +454,6 @@ function lezioniImparate(msg, prove = 0) {
   const bolla = bolle[window.SN_ESITO.rispostaDelTurno(bolle.map((b) => b.dataset.ts || ''), turno)];
   if (!bolla) return;
   const inFondo = bubblesEl.scrollHeight - bubblesEl.scrollTop - bubblesEl.clientHeight < 40;
-  window.SN_DASH_RICORDI.aggiungi(bolla, msg.voci, { chat: msg.chat });
+  window.SN_DASH_ATT_RICORDI.aggiungi(bolla, msg.voci, { chat: msg.chat });
   if (inFondo) bubblesEl.scrollTop = bubblesEl.scrollHeight;
 }
