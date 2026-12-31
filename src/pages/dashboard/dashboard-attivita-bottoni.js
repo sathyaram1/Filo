@@ -151,8 +151,8 @@
       // Il bottone da premere, e di nuovo da premere dopo un no alla domanda rifatta, che può dire un'altra cosa (#3783).
       const daPremere = () => {
         const domanda = global.SN_ESITO.rigaDellaDomanda(a._confirm);
-        a._rigaChiesta = domanda.riga;
-        a._rigaChiestaParti = domanda.parti;
+        // Resta la prima: è con lei che l'archivio ritrova la voce da chiudere.
+        if (!a._rigaChiesta) { a._rigaChiesta = domanda.riga; a._rigaChiestaParti = domanda.parti; }
         if (isCmd) {
           // Un comando che non sta su una riga va a capo: la pillola si fa riquadro come col «cosa fa».
           if (cosa || short.length > 60) btn.classList.add('dash-cmd-btn');
