@@ -79,9 +79,10 @@ module.exports = function registra(on, ctx) {
   })));
 
   // Le copie che escono da Filo: scrivibili, col nome giusto, in una cartella di appoggio.
-  async function copie(v0, nomi0, perCosa) {
+  async function copie(v0, msg, perCosa) {
     let v = v0;
-    let nomi = nomiValidi(nomi0) || [];
+    let nomi = nomiValidi(msg.nomi) || [];
+    const confermato = domandeFatte(msg.confermato);
     if (!nomi.length) return { ok: false, motivo: 'vuoto' };
     if (nomi.length === 1 && nomi[0].includes(Testi.DENTRO)) {
       const x = await Contenuto.scendi(v, nomi[0]);
