@@ -106,6 +106,7 @@ internal class Bilancia(private val regole: Regole, private val velo: Velo) {
     private fun tocca(l: Letto, dove: Lettura, aLungo: Boolean): Pesato {
         val segreto = l.segreto
         if (segreto != null) return Pesato(Peso.MAI, perche = segreto.scriviTu)
+        dove.battuto?.takeIf { dove.cifra(l) != null }?.let { return Pesato(Peso.MAI, perche = it.scriviTu) }
         val rinuncia = regole.rinuncia(l.nome)
         val suo = regole.verbo(l.nome, etichetta = true)
         val assenso = regole.assenso(l.nome)
