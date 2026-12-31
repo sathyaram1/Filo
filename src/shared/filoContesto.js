@@ -620,7 +620,10 @@
       const m = lista[i];
       const e = m.role !== 'user' ? esitoDi(i) : null;
       out.push(...rendiIl(i, prima));
-      if (e && Array.isArray(e.azioni)) azioni.push(...e.azioni);
+      if (e && Array.isArray(e.azioni)) {
+        azioni.push(...e.azioni);
+        if (m.chat !== chatCorrente) altrui.push(...e.azioni.map((azione) => ({ azione, ts: m.ts })));
+      }
       visti.push(m);
       prima = m;
     }
