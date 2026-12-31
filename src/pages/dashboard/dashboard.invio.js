@@ -63,7 +63,11 @@ function prendiComposizione(text) {
   clearImagePreviews();
   if (daScrivere.length) text = self.SN_RIFERIMENTI_CHAT.conFile(text || (immagini.length ? DOMANDA_SOLO_IMMAGINI : ''), daScrivere);
   // #870.1 — i riferimenti in coda al messaggio: il modello li legge interi anche nei turni dopo, la bolla li disegna.
-  if (rif.length) text = self.SN_RIFERIMENTI_CHAT.inCoda(text, rif);
+  if (rif.length) {
+    const prima = String(text || '');
+    text = self.SN_RIFERIMENTI_CHAT.inCoda(text, rif);
+    incollati.push(text.startsWith(prima) ? text.slice(prima.length) : text);
+  }
   // Svuota subito la textarea: la bolla utente è già visibile, niente attesa.
   inputEl.value = '';
   bozzaPartita();
