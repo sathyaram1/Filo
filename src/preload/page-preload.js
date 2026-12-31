@@ -343,6 +343,12 @@ try {
   if (/^https?:/i.test(loc)) require('./ombre-chiuse.js').installa({ webFrame });
 } catch (_) { /* mai bloccare il caricamento */ }
 
+// Prima di chi guarda la pagina da sé: il colore della scheda, i banner dei cookie, la pubblicità bloccata.
+try {
+  require('../shared/aStileFatto.js');
+  globalThis.SN_A_STILE_FATTO.mondoDellaPagina((js) => webFrame.executeJavaScript(js, false));
+} catch (e) { console.error('[Filo CS] aStileFatto', e); }
+
 // #576 — i riquadri della pubblicità che il blocco di rete lascia vuoti o che il sito serve da sé: regole in preload/nascondi-pubblicita.js.
 // Ciò che il blocco ferma si chiude in ogni frame, riquadri compresi: lì può stare l'annuncio.
 try {
