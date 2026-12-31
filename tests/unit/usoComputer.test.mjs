@@ -96,6 +96,41 @@ test('il livello dal controllo: scorrere 1, un pulsante 2, «Elimina» e l\'OK d
   assert.equal(livello('leggi', {}, terminale).livello, 'floor');
 });
 
+// #3783 — l'indirizzo lo legge `bersaglio` dalla barra; se la barra non si legge vale il titolo intero della finestra.
+test('la pagina delle password di un browser è pavimento per leggere, cliccare, scorrere e premere tasti; le altre pagine no', () => {
+  const pagina = (valore, { barra = 'ComboBox', nome = 'Barra degli indirizzi e di ricerca' } = {}) => [
+    { id: 'w', ruolo: 'Window', nome: 'Browser' },
+    { id: 'u', genitore: 'w', profondita: 1, ruolo: barra, nome, valore },
+    { id: 'doc', genitore: 'w', profondita: 1, ruolo: 'Document', nome: 'Pagina' },
+    { id: 'c', genitore: 'doc', profondita: 2, ruolo: 'Edit', nome: 'Cerca', valore: 'about:logins' },
+    { id: 'b', genitore: 'doc', profondita: 2, ruolo: 'Button', nome: 'Copia' },
+  ].map(nodoNormale);
+  const livelli = (f, albero) => {
+    const tasto = U.gestoDi({ gesto: 'tasto', tasto: 'PagGiù' });
+    return [livello('leggi', {}, f, albero), livello('scorri', {}, f, albero), livello('clic', { nome: 'Copia' }, f, albero),
+      U.classificaTasto(f, tasto, null, albero)].map((x) => x.livello);
+  };
+  const tutti = ['floor', 'floor', 'floor', 'floor'];
+  const f = (applicazione, titolo) => ({ id: '5:5', applicazione, titolo });
+  for (const [app, url, opz] of [
+    ['chrome.exe', 'chrome://password-manager/passwords'], ['Microsoft Edge', 'edge://wallet/passwords', { barra: 'Edit', nome: 'Address and search bar' }],
+    ['firefox', 'about:logins', { nome: 'Suche oder Adresse eingeben' }], ['Brave Browser', 'brave://password-manager/passwords'],
+  ]) assert.deepEqual(livelli(f(app, 'Qualunque titolo'), pagina(url, opz)), tutti, url);
+  // Senza la barra: il titolo intero, senza il nome del browser e il resto che ci mette attorno.
+  for (const [app, titolo] of [
+    ['chrome.exe', 'Gestore delle password - Google Chrome'], ['msedge', 'Password - Personale - Microsoft​ Edge'],
+    ['msedge', 'Password e altre 2 pagine - Personale - Microsoft Edge'], ['Google Chrome', 'Google Password Manager'],
+    ['firefox', 'Passwords — Mozilla Firefox (Private Browsing)'],
+  ]) assert.deepEqual(livelli(f(app, titolo), pagina('')), tutti, titolo);
+  // Un articolo, una ricerca e la stessa parola in un'altra applicazione restano leggibili.
+  for (const [fin, url] of [
+    [f('chrome.exe', 'Il miglior gestore delle password - Google Chrome'), ''],
+    [f('chrome.exe', 'Password manager - Google Chrome'), 'it.wikipedia.org/wiki/Password_manager'],
+    [f('chrome.exe', 'about:logins - Cerca con Google - Google Chrome'), 'google.com/search?q=chrome://password-manager'],
+    [f('Blocco note', 'Password'), 'chrome://password-manager'],
+  ]) assert.deepEqual(livelli(fin, pagina(url)).slice(0, 3), [1, 1, 2], fin.titolo);
+});
+
 test('all\'atto vale il bersaglio mostrato: un altro controllo o un livello più alto fermano il gesto', () => {
   const m = { idFinestra: '1:1', controllo: 's1:1', chi: 'pulsante|grassetto||1', ruolo: 'pulsante', nome: 'Grassetto', livello: 2 };
   assert.ok(U.stessoBersaglio(m, { ...m }).ok);
