@@ -563,7 +563,7 @@
   // ===== Le carte di destra =====
   // Il clic chiede alla carta di adesso cosa fare: due documenti con lo stesso titolo che si scambiano di
   // posto non rifanno la carta, e il pulsante deve aprire quello che mostra.
-  function voceLista({ testo, coda, titolo, iconaEl }, art, i) {
+  function voceLista({ testo, coda, codaSito, titolo, iconaEl }, art, i) {
     const li = el('li');
     const b = el('button', 'dash-carta-voce');
     b.type = 'button';
