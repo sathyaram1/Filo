@@ -586,7 +586,7 @@
       if (!pezzo) return;
       if (i % 2 === 0) { nodo.appendChild(document.createTextNode(pezzo)); return; }
       var m = el('span', 'sn-mac-invisibile', pezzo);
-      m.title = 'Un carattere che non si vede: nel file c’è, qui è scritto per esteso.';
+      m.title = 'Un carattere che non si vede: nel testo c’è, qui è scritto per esteso.';
       nodo.appendChild(m);
     });
     return nodo;
