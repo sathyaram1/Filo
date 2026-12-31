@@ -131,7 +131,7 @@ function genereDi(el, tr, nome, valori, visto, nomeDetto) {
   const scrive = tr.campo && !/^(select|checkbox|radio)$/.test(tr.campo.tipo);
   if (g.genere === 'acquisto' || scrive || tr.tag === 'video' || tr.tag === 'audio') return g.genere;
   // Se manda un modulo o ciò che Filo ha scritto, il motivo non è la scritta.
-  if (FILTRI.test(scritta) && !ALTRO_INSIEME.test(scritta) && (g.costo === 0 || g.perche === 'scritta')) return 'naviga';
+  if (FILTRI.test(scritta) && !ALTRO_INSIEME.test(scritta) && (g.costo === 0 || /^(scritta|non riconosciuto)$/.test(g.perche))) return 'naviga';
   if (CANCELLA.test(scritta)) return 'cancella';
   if (tr.tag !== 'select' && CONDIZIONI.test(scritta) && !NON_ACCETTA.test(scritta)) return 'condizioni';
   if (g.genere === 'accesso') return 'accesso';
