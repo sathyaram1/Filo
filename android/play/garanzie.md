@@ -30,6 +30,8 @@ I file sono sotto `android/app/src/main/kotlin/red/filo/app/`, tranne quelli che
 | La riga dei codici QR letti non arriva al modello | dati, informativa | `aree/qr/Codici.kt` | `soloQui = true` |
 | Un codice QR esce solo se lo si porta in una domanda, trascinandolo o con «Chiedi a Filo» | dati, informativa | `aree/qr/Elenco.kt` | `mossa.cosa` |
 | Un sito usa fotocamera, microfono e posizione solo dopo un sì a quel sito | permessi, dati, informativa | `aree/browser/Clienti.kt` | `consente` |
+| Del meteo nel riquadro di casa esce solo la zona della città detta, con un decimale | dati, informativa | `aree/riquadro/Descrizione.kt` | `lat.zona()` |
+| Meteo, cambi e criptovalute del riquadro vengono da MET Norway, Frankfurter e Coinbase, e solo da loro | informativa | `aree/riquadro/Fonti.kt` | `api.met.no`, `api.frankfurter.dev`, `api.coinbase.com` |
 | Il testo di una pagina esce solo con una domanda su di lei | dati, informativa | `aree/browser/Risposta.kt` | `SullaPagina` |
 | Su banche, sanità, pagine con una password e in incognito Filo chiede prima di mandarlo | informativa | `aree/browser/Delicate.kt` | `chiedePrima` |
 | La riga delle pagine viste non arriva al modello | dati, informativa | `aree/browser/Ricordo.kt` | `soloQui = true` |

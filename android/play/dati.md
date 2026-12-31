@@ -40,6 +40,8 @@ pagamenti, salute, video, musica, calendario. La posizione, la fotocamera e il m
 non arrivano: ciò che si dà a un sito navigando liberamente sul web, per quanto sappiamo delle regole di Google, qui non si dichiara. Se la
 Console dice altro, la posizione diventa **sì**: facoltativa, funzionalità dell'app. Le notifiche escono dal telefono solo con «Togli il rumore dalle notifiche»,
 che parte spento, o se chi usa Filo ne porta una in una domanda; quelle di banche, pagamenti e salute mai. Un codice QR letto esce solo se chi usa Filo lo porta in una domanda, e allora sta in «Altri messaggi in-app».
+Il riquadro di casa col meteo manda al servizio del meteo la zona di una città scritta da chi usa Filo, non dove si trova: non è la posizione. La frase
+con cui lo si chiede è una domanda, e sta anche lei in «Altri messaggi in-app».
 
 ## Pubblico di destinazione
 
