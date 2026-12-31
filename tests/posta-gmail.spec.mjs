@@ -277,7 +277,7 @@ test('con la lettura delle schede spenta, né la posta né la pagina di una sche
   const { page } = await gmailDietro(app, shell, openTab, testServer);
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ schedeAperte: { leggere: false } }));
   await modello(app, [
-    { toolCalls: [{ id: 'x1', name: 'posta', arguments: { azione: 'elenco' } }, { id: 'x2', name: 'web', arguments: { azione: 'leggi', scheda: 2 } }, { id: 'x3', name: 'scheda', arguments: { azione: 'guarda', scheda: 2 } }] },
+    { toolCalls: [{ id: 'x1', name: 'posta', arguments: { azione: 'elenco' } }, { id: 'x2', name: 'web', arguments: { azione: 'leggi', scheda: 2 } }, { id: 'x3', name: 'scheda', arguments: { azione: 'guarda', scheda: 2 } }, { id: 'x4', name: 'web', arguments: { azione: 'trascrivi', scheda: 2 } }] },
     { text: 'Va riaccesa nelle Preferenze.' },
   ]);
   await chiedi(page, 'ho mail nuove?');
