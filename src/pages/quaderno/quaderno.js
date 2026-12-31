@@ -473,8 +473,9 @@
     const it = r.it;
     const voci = [];
     if (it.tipo === 'proposta') {
-      voci.push({ type: 'item', icon: icona('check', 16), label: 'Tienila in memoria', onClick: () => { decidi(it, true).catch(() => {}); } });
-      voci.push({ type: 'item', icon: icona('close', 16), label: 'Non tenerla', onClick: () => { decidi(it, false).catch(() => {}); } });
+      voci.push({ type: 'item', icon: icona('check', 16), label: nomeSalva(it), onClick: () => { decidi(it, true).catch(() => {}); } });
+      if (siSalvaCorretta(it)) voci.push({ type: 'item', icon: icona('pencil', 16), label: 'Correggi e salva', onClick: () => correggi(r) });
+      voci.push({ type: 'item', icon: icona('close', 16), label: 'Lascia stare', onClick: () => { decidi(it, false).catch(() => {}); } });
     } else if (siCorregge(it)) {
       voci.push({ type: 'item', icon: icona('pencil', 16), label: 'Correggi', onClick: () => correggi(r) });
       voci.push({ type: 'item', icon: icona('close', 16), label: nomeTogli(it), onClick: () => { togli(it).catch(() => {}); } });
