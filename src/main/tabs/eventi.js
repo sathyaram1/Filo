@@ -182,10 +182,12 @@ class EventiSchede {
     // non copriva davvero lo schermo. Riusiamo la stessa modalità del menu
     // (view a tutta finestra + fullscreen OS), marcandola come page-initiated.
     // Qui la richiesta è già passata: chi non doveva ottenerla si ferma prima,
-    // nel gestore dei permessi della sessione (#514, `installaPermessi`). Non
-    // si rifiuta da qui perché quando questo evento arriva la finestra è già a
-    // tutto schermo e la modalità è già stata adottata.
-    wc.on('enter-html-full-screen', () => {      this.pageFullscreen = true;
+    // nel gestore dei permessi della sessione (#514, `installaPermessi`).
+    // Tranne il sito che la chiede col clic dato quando era ancora vuoto: negata là resterebbe in sospeso per sempre,
+    // quindi passa e si spegne qui, senza che la finestra cambi (disableHtmlFullscreenWindowResize).
+    wc.on('enter-html-full-screen', () => {
+      if (Permessi.soloSulVuoto(wc)) { spegniSchermoPieno(wc); return; }
+      this.pageFullscreen = true;
       this.pageFullscreenTabId = tab.id;
       // Dentro lo schermo intero di Filo un video si prende tutto lo schermo: le schede scese tornano su.
       this.schedeInAlto.nascondi();
