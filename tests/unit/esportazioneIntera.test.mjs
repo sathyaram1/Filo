@@ -31,7 +31,7 @@ Module._load = function (request, parent, isMain) {
 };
 
 globalThis.self = globalThis;
-require(join(ROOT, 'src', 'shared', 'constants.js'));
+for (const f of ['constants.js', 'postaMemoria.js']) require(join(ROOT, 'src', 'shared', f));
 globalThis.SN_I18N = { t: (k) => k };
 globalThis.SN_ARCHIVED_TABS = { list: async () => [] };
 globalThis.SN_HISTORY = { list: async () => [] };
