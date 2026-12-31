@@ -203,6 +203,26 @@
       },
     },
     {
+      scrive: ['archivi.inFilo'],
+      aiuto: 'true | false (apre in Filo gli archivi .zip, .7z e .rar; spento li apre il loro programma)',
+      keys: ['archivi_in_filo', 'archivi in filo', 'apri gli archivi in filo', 'apri gli zip in filo', 'zip in filo'],
+      costo: 1,
+      build(v) {
+        const b = parsePrefBool(v);
+        return b === null ? null : { partial: { archivi: { inFilo: b } }, label: `Archivi aperti in Filo → ${b ? 'attivo' : 'spento'}` };
+      },
+    },
+    {
+      scrive: ['archivi.leggiDentro'],
+      aiuto: 'true | false (legge sul computer i documenti dentro un archivio aperto, per cercarci e rispondere)',
+      keys: ['archivi_leggi_dentro', 'leggi dentro gli archivi', 'leggi i documenti degli archivi', 'lettura degli archivi'],
+      costo: 1,
+      build(v) {
+        const b = parsePrefBool(v);
+        return b === null ? null : { partial: { archivi: { leggiDentro: b } }, label: `Lettura dei documenti dentro gli archivi → ${b ? 'attiva' : 'spenta'}` };
+      },
+    },
+    {
       scrive: ['aggiornamenti.automatici'],
       aiuto: 'true | false (scarica e installa da solo le versioni nuove; spento avvisa e aspetta «Installa»)',
       keys: ['aggiornamenti_automatici', 'aggiornamenti automatici', 'installa gli aggiornamenti da solo',

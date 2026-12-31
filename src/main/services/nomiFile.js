@@ -98,7 +98,8 @@ function vociZip(buf, voluti) {
   return out;
 }
 
-async function testoDocumento(percorso) {
+/** `intero`: anche le diapositive dopo la terza e i numeri dei fogli di calcolo, che per dare un nome non servono. */
+async function testoDocumento(percorso, { intero = false } = {}) {
   const buf = await fsp.readFile(percorso);
   const ext = path.extname(percorso).toLowerCase();
   const titoloDi = (core) => {
@@ -113,8 +114,8 @@ async function testoDocumento(percorso) {
     return [titolo, corpo].filter(Boolean).join('\n');
   }
   const cerca = scritto ? (n) => n === 'word/document.xml' : {
-    '.pptx': (n) => /^ppt\/slides\/slide[1-3]\.xml$/.test(n),
-    '.xlsx': (n) => n === 'xl/sharedStrings.xml' || n === 'xl/workbook.xml',
+    '.pptx': (n) => (intero ? /^ppt\/slides\/slide\d+\.xml$/ : /^ppt\/slides\/slide[1-3]\.xml$/).test(n),
+    '.xlsx': (n) => n === 'xl/sharedStrings.xml' || n === 'xl/workbook.xml' || (intero && /^xl\/worksheets\/sheet\d+\.xml$/.test(n)),
   }[ext];
   if (!cerca) return '';
   const v = vociZip(buf, (n) => cerca(n) || n === 'docProps/core.xml');
@@ -122,12 +123,15 @@ async function testoDocumento(percorso) {
   let corpo = '';
   if (scritto) corpo = testoDaXml(v['word/document.xml'] || '', /<\/w:p>/g);
   if (ext === '.pptx') {
-    corpo = Object.keys(v).filter((n) => n.startsWith('ppt/slides/')).sort()
+    corpo = Object.keys(v).filter((n) => n.startsWith('ppt/slides/')).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
       .map((n) => testoDaXml(v[n], /<\/a:p>/g)).join('\n');
   }
   if (ext === '.xlsx') {
     const fogli = Array.from(String(v['xl/workbook.xml'] || '').matchAll(/<sheet\b[^>]*\bname="([^"]*)"/g)).map((m) => m[1]);
-    corpo = [fogli.length ? `Fogli: ${fogli.join(', ')}` : '', testoDaXml(v['xl/sharedStrings.xml'] || '', /<\/si>/g)]
+    // Le celle col testo rimandano a sharedStrings (t="s"): qui restano i numeri.
+    const numeri = Object.keys(v).filter((n) => n.startsWith('xl/worksheets/'))
+      .map((n) => Array.from(v[n].matchAll(/<c\b(?![^>]*\bt="s")[^>]*>(?:<f\b[^>]*>[^<]*<\/f>|<f\b[^>]*\/>)?<v>([^<]*)<\/v>/g), (m) => m[1]).join(' '));
+    corpo = [fogli.length ? `Fogli: ${fogli.join(', ')}` : '', testoDaXml(v['xl/sharedStrings.xml'] || '', /<\/si>/g), ...numeri]
       .filter(Boolean).join('\n');
   }
   return [titolo, corpo].filter(Boolean).join('\n');

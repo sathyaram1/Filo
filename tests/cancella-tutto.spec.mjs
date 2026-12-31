@@ -6,6 +6,7 @@ import { test, expect, chiudiApp, argomentiScala, aspettaFinestra } from './fixt
 import { electron } from './helpers/electronAlTurno.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { archivio } from './helpers/archivi.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, lstatSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,12 +15,16 @@ import { campoRicerca } from './helpers/tastiHome.mjs';
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = join(APP_ROOT, 'tests', '.shots');
 const SEGRETO = 'Taccuino segreto ZQX';
+// La cancellazione svuota anche le copie dei file aperti da un archivio, che stanno fuori dalla cartella dei dati: con
+// quella di tutti toglierebbe i file alle prove che girano insieme.
+const APPOGGIO = cartellaTemporanea('filo-cancella-appoggio-');
+const SUA = process.platform === 'linux' ? { XDG_CACHE_HOME: APPOGGIO } : { TMPDIR: APPOGGIO, TEMP: APPOGGIO, TMP: APPOGGIO };
 
 async function avvia(userData) {
   const app = await electron.launch({
     args: [...argomentiScala, '.'],
     cwd: APP_ROOT,
-    env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
+    env: { ...process.env, ...SUA, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
   });
   const shell = await primaFinestra(app);
   await shell.waitForLoadState('domcontentloaded');
@@ -141,6 +146,11 @@ test('con «conferma» Filo si riapre come appena installato: niente memoria, ch
     await semina(app, shell);
     // Un'identità dei crediti finta: resta, perché la scelta non è spuntata.
     writeFileSync(join(userData, 'identity.bin'), 'identità finta');
+    const zipAperto = await archivio(join(dirname(zip), 'pratica.zip'), { 'nota.txt': SEGRETO, 'altro.txt': 'x' });
+    await app.evaluate(({ app: a }, p) => { a.emit('second-instance', {}, ['electron', '.', p], process.cwd()); }, zipAperto);
+    const contenuto = await aspettaFinestra(app, (w) => w.url().startsWith('filo://contenuto/'), 'lo zip non si è aperto');
+    await contenuto.locator('.ct-riga[data-nome="nota.txt"]').click();
+    await expect.poll(() => contengono(APPOGGIO, 'ZQX').length, { timeout: 15_000 }).toBeGreaterThan(0);
     expect(contengono(userData, 'ZQX').length).toBeGreaterThan(0);
 
     const page = await apriConferma(app, shell);
@@ -174,6 +184,7 @@ test('con «conferma» Filo si riapre come appena installato: niente memoria, ch
     await chiudiApp(metro);
     metro = null;
     expect(contengono(userData, 'ZQX')).toEqual([]);
+    expect(contengono(APPOGGIO, 'ZQX'), 'le copie dei file aperti da un archivio').toEqual([]);
     expect(existsSync(join(userData, 'cancella-tutto.json'))).toBe(false);
     expect(readdirSync(userData).some((n) => n.startsWith('identity.bin'))).toBe(true);
     await nienteInVista(app, shell);

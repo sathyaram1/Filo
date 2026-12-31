@@ -12,10 +12,12 @@ import { home, modelloFinto, chiedi, ripristina, chiamateAlModello } from './hel
 import { paginaDellaScheda } from './helpers/schede.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
-import { docx, pdf } from './helpers/documentiFinti.mjs';
+import { docx, pdf, zip } from './helpers/documentiFinti.mjs';
 
 const FOTO = join(process.cwd(), 'tests', 'fixtures', 'provenienza', 'c2pa-ufficiale-ai.png');
 const REPORT = '2026-10-30-riquadro.html';
+// Filo guarda dentro: un contenuto finto risulterebbe un file col nome sbagliato (#3496).
+const PRESENTAZIONE = zip({ '[Content_Types].xml': '<x/>', 'ppt/presentation.xml': '<x/>' });
 const href = (...p) => pathToFileURL(join(...p)).href;
 const aspetta = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -37,7 +39,7 @@ function preparaReport() {
     <h1 id="t">Riquadro di conferma</h1><img id="i" src="foto.png" width="120"><img id="o" src="${href(fuori, 'privata.png')}" width="10">
     <p><a id="due" href="pagina2.html">seconda</a></p>
     <script>document.body.dataset.js = 'si';</script></body></html>`);
-  writeFileSync(join(dir, 'conti.pptx'), 'PK finto');
+  writeFileSync(join(dir, 'conti.pptx'), PRESENTAZIONE);
   return { file: join(dir, REPORT), dir, fuori };
 }
 
@@ -50,7 +52,7 @@ function preparaIndice() {
   mkdirSync(join(dir, '.privata'), { recursive: true });
   mkdirSync(fuori, { recursive: true });
   copyFileSync(FOTO, join(dir, 'foto.png'));
-  writeFileSync(join(dir, 'spese.pptx'), 'PK finto');
+  writeFileSync(join(dir, 'spese.pptx'), PRESENTAZIONE);
   writeFileSync(join(dir, 'lettera.docx'), docx(['Gentile signora']));
   writeFileSync(join(dir, '.privata', 'conti.docx'), 'PK finto');
   for (let n = 1; n <= 6; n++) {
@@ -213,7 +215,7 @@ test('un percorso non scritto dall\'utente chiede il suo OK; un file che non si 
   await chiedi(page, `aprimi ${percorsi.map(([p]) => p).join(' e ')}`);
   await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
   const visto = JSON.stringify((await chiamateAlModello(app))[1]);
-  for (const t of ['il file non esiste a quel percorso', 'è una cartella, non un file', 'una scheda mostra solo pagine HTML, PDF']) expect(visto).toContain(t);
+  for (const t of ['il file non esiste a quel percorso', 'è una cartella, non un file', 'non si mostrano in una scheda']) expect(visto).toContain(t);
   await ripristina(app);
 
   // Un nome quasi giusto apre l'unico file che gli somiglia; con due simili si chiede quale.

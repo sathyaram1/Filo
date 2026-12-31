@@ -325,9 +325,9 @@ module.exports = function register(on, ctx) {
       msg.payload.schedaApertaIl = (sender && sender.tab && sender.tab.openedAt) || null;
       msg.payload.paginaDal = (sender && sender.tab && sender.tab.paginaDal) || null;
       msg.payload.paginaIgnota = !!(sender && sender.tab && sender.tab.paginaIgnota === true);
-      // Il documento aperto (#1433, #3494), o l'audio del lettore (#3492), entra nel prompt solo se lo manda la sua pagina:
-      // da un sito sarebbe testo di fuori con le istruzioni per cambiarlo.
-      if ('documento' in msg.payload && !/^filo:\/\/(?:editor|documento|audio)\//i.test(String(origin || ''))) delete msg.payload.documento;
+      // Il documento (#1433, #3494), l'audio (#3492) o l'archivio aperto (#3496) entra nel prompt solo se lo manda la sua
+      // pagina: da un sito sarebbe testo di fuori con le istruzioni per cambiarlo.
+      if ('documento' in msg.payload && !/^filo:\/\/(?:editor|documento|audio|contenuto)\//i.test(String(origin || ''))) delete msg.payload.documento;
       msg.payload.percorsiNoti = !(await chiedePrima(msg, sender, 'testo'));
       try { segnaPaginaDiFiloNellAiuto && segnaPaginaDiFiloNellAiuto(sender); } catch (_) {}
       require('../autonomiaFonti').segnaImmaginiNellAiuto(sender, msg.payload.history);

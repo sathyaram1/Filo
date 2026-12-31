@@ -53,6 +53,8 @@ function filoSingletonKey(url) {
   if (u.hostname === 'documento') return `${u.hostname}?${u.searchParams.get('f') || ''}`;
   // Nel lettore audio l'hash è il file: due file sono due schede, lo stesso torna sulla sua.
   if (u.hostname === 'audio') return u.hostname + u.pathname + u.hash;
+  // Un archivio non prende il posto di un altro (#3496).
+  if (u.hostname === 'contenuto') return `${u.hostname}?${u.searchParams.get('id') || ''}`;
   const file = u.hostname === 'editor' && u.pathname === '/codice.html' ? u.searchParams.get('f') : '';
   return u.hostname + u.pathname + (file ? `?f=${file}` : '');
 }

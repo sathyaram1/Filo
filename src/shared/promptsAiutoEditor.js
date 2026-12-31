@@ -26,6 +26,7 @@
       if (documento.tipo === 'codice') return PROMPTS.fileCodiceAiuto(documento);
       if (documento.tipo === 'word') return PROMPTS.documentoWordAiuto(documento);
       if (documento.tipo === 'audio') return PROMPTS.audioAiuto(documento);
+      if (documento.tipo === 'archivio' || documento.tipo === 'file') return PROMPTS.fileContenutoAiuto(documento);
       const titolo = String(documento.titolo || '').slice(0, 300);
       // #2389 — la parte selezionata è il contesto della domanda, e la sola che «riscrivi» può cambiare (intera, o niente).
       const selezione = typeof documento.selezione === 'string' && documento.selezione.trim() ? documento.selezione : '';
@@ -84,6 +85,34 @@
           ? `\nLa parte del testo che l'utente ha selezionato: quando dice «questo» parla di lei.${documento.selezioneTagliata ? ' È troppo lunga: ne vedi solo l\'inizio.' : ''}\n`
             + esterno().imbusta({ tipo: 'DOCUMENTO_EDITOR', testo: selezione }) + '\n'
           : '');
+    },
+
+    // #3496 — un archivio aperto, coi testi letti sul computer, o un file che Filo non mostra: l'Aiuto risponde su di lui e
+    // fa le stesse cose dei suoi strumenti (src/pages/contenuto/contenuto.js). Li ha scritti qualcun altro: tutto imbustato.
+    fileContenutoAiuto: (documento) => {
+      const busta = esterno().imbusta({ tipo: 'DOCUMENTO_ESTERNO', testo: `File aperto: ${String(documento.titolo || '').slice(0, 300)}\n\n${documento.testo}`, conIntestazione: true });
+      const avviso = documento.avviso ? `${String(documento.avviso).slice(0, 600)}\n` : '';
+      if (documento.tipo === 'file') {
+        return `\n# Il file aperto\n`
+          + `L'utente ha davanti un file che Filo non mostra. Qui sotto hai quello che se ne sa. Di' in parole semplici cos'è probabilmente, a cosa serve e cosa farne; `
+          + `se non lo sai dillo, senza inventare. ${avviso}`
+          + `Se l'utente ti chiede di aprirlo col suo programma aggiungi al tuo JSON "formatta": [{"op":"programma"}].\n${busta}\n`;
+      }
+      return `\n# L'archivio aperto\n`
+        + `L'utente ha davanti un archivio, un file che ne contiene altri. Qui sotto hai l'elenco di tutti i suoi file e i testi dei documenti che Filo ha letto sul computer.\n${avviso}`
+        + `Quando rispondi:\n`
+        + `- nomina il file da cui viene la risposta, col nome scritto com'è nell'elenco.\n`
+        + `- se una cosa non la trovi NON dire «non c'è»: di' che non c'è nei documenti letti, quanti sono, e quali non sono stati letti e perché (l'elenco lo scrive accanto a ogni file).\n`
+        + `- una data è quella scritta nel documento. Se nel documento non c'è e usi la data del file, dillo: «è la data del file, non del documento».\n`
+        + `Quando l'utente ti chiede di fare qualcosa coi file aggiungi al tuo JSON il campo "formatta", una lista di azioni, e in "text" una frase breve che dice cosa fai. `
+        + `I nomi si copiano IDENTICI dall'elenco, cartelle comprese:\n`
+        + `- {"op":"apri","nome":"<nome>"}: apre il file in Filo, senza estrarlo.\n`
+        + `- {"op":"programma","nome":"<nome>"}: lo apre col suo programma.\n`
+        + `- {"op":"estrai","nomi":["<nome>", …]}: estrae quei file accanto all'archivio; senza "nomi", tutto. Con "scegli":true l'utente sceglie la cartella.\n`
+        + `- {"op":"copia","nomi":["<nome>", …]}: mette i file negli appunti.\n`
+        + `- {"op":"cerca","testo":"<parole>"}: mostra nell'elenco i file che le contengono, nel nome o nel testo.\n`
+        + `- {"op":"ordina","per":"cartelle"|"nome"|"data"|"dimensione"|"tipo"}.\n`
+        + `Se l'utente chiede solo se una cosa c'è, rispondi e basta: aprila solo se chiede di vederla. Per scriverci non usare "highlight".\n${busta}\n`;
     },
 
     // Il file di testo o di codice aperto nel lettore: si cambia con sostituzioni esatte, che la pagina applica come una

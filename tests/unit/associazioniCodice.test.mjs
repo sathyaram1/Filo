@@ -98,6 +98,9 @@ test('la ricetta del Mac dichiara gli stessi tipi dell\'elenco unico, come progr
   const codice = tipiDoc.filter((t) => t.CFBundleTypeName.startsWith('Codice'));
   assert.deepEqual(codice.flatMap((t) => t.LSItemContentTypes || []).sort(), a.uti.slice().sort());
   assert.deepEqual(codice.flatMap((t) => t.CFBundleTypeExtensions || []).sort(), a.ext.slice().sort());
+  const { OFFERTI_AL_SISTEMA } = require('../../src/main/services/fileDelComputer.js');
+  const archivi = tipiDoc.filter((t) => t.CFBundleTypeName === 'Archivio').flatMap((t) => t.CFBundleTypeExtensions);
+  assert.ok(archivi.includes('zip') && archivi.every((e) => OFFERTI_AL_SISTEMA.includes(e)));
   assert.ok(!(pkg.build.nsis && pkg.build.nsis.fileAssociations) && !pkg.build.fileAssociations,
     'l\'installatore non associa niente: lo fa la scelta in Preferenze');
   require(join(ROOT, 'src', 'shared', 'lettoreAudio.js'));

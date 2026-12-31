@@ -3108,7 +3108,7 @@
     if (!aiutoAcceso()) { Popup.showToast(I18n.t('help_disabled')); return; }
     Sidebar.open(context);
   }
-  // #2259 — l'Aiuto è la chat della home accanto alla pagina; dove il main dice di no (home, Editor) resta il pannello.
+  // #2259 — l'Aiuto è la chat della home accanto alla pagina; dove il main dice di no (alPostoDellAiuto) resta il pannello.
   function chiediAiuto(context) {
     if (!aiutoAcceso()) { Popup.showToast(I18n.t('help_disabled')); return; }
     const riferimento = context && context.riferimento;

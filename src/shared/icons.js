@@ -1028,6 +1028,14 @@
   const replace =
     `<path d="M4.5 8.5h13"/><path d="M14.5 5.5l3 3-3 3"/>` +
     `<path d="M19.5 15.5h-13"/><path d="M9.5 12.5l-3 3 3 3"/>`;
+  // Scatola aperta da cui esce una cosa: prendere i file da un archivio.
+  const extract =
+    `<path d="M5 12v6.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V12"/>` +
+    `<path d="M5 12L2.5 8.5"/><path d="M19 12l2.5-3.5"/>` +
+    `<path d="M12 16V4"/><path d="M8.5 7.5L12 4l3.5 3.5"/>`;
+  const sort =
+    `<path d="M4 6.5h9"/><path d="M4 12h7"/><path d="M4 17.5h4.5"/>` +
+    `<path d="M17 5v14"/><path d="M13.8 15.8L17 19l3.2-3.2"/>`;
   const undoCorrection =
     `<path d="M4 9h10a4.5 4.5 0 0 1 0 9h-3"/>` +
     `<path d="M7.5 5.5L4 9l3.5 3.5"/>` +
@@ -1070,7 +1078,7 @@
       openForLater, qrCode, feedback, credits, redteam, decks, scacchissimi, note, folder, alarmShift, posponi5, posponi10, calendar, archive,
       esci, terminal, boxOff, megaphone, globePinned, batteryPlugged, ethernet, windowFrame, desktopIcons, brush, mailOpen,
       readPage, typeText, testoGrezzo, fileNew, attach, memory, bold, italic, link, question, help, tabs, list, sparkles, warning,
-      blocked, rename, quote, sliders, power, remove, cookie, gift, run, cancel, reopen, resume, discuss, ticket, closeAll, filter, fillField, firma, stampa,
+      blocked, rename, quote, sliders, power, remove, cookie, gift, run, cancel, reopen, resume, discuss, ticket, closeAll, filter, fillField, firma, stampa, sort,
       // L'editor usa l'SVG degli appunti: l'editor È anche il posto degli appunti.
       // Copia dei path in `ICON_PATHS` (src/main/popup-menu.js): cambiando un'icona, aggiorna là.
       editor: note,
@@ -1082,6 +1090,7 @@
     install: [install, corso('scende', '. p p .')],
     redownload: [redownload, corso('scende', 'p p . .')],
     export: [exportIcon, corso('sale', 'p p .')],
+    extract: [extract, corso('sale', '. . . p p')],
     retry: [retry, corso('giraInv', 'p p . .')],
     mic: [mic, corso('pulsa', 'p . . .')],
     transcribe: [transcribe, corso('barre', 'p1 p2 p3 r1 r2 r3')],

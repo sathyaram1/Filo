@@ -502,7 +502,7 @@
     DOCUMENTO_STAMPA: 'documento_stampa',         // {} → { ok }
     DOCUMENTO_DESTINAZIONE: 'documento_destinazione', // { id } → { ok, nome, titolo, aperta }
     DOCUMENTO_RIMANDA: 'documento_rimanda',       // { id, chiave, testo } → { ok }
-    DOCUMENTO_APRI_FUORI: 'documento_apri_fuori', // { id, chiave? } → { ok, frase? }: la copia, o l'originale, nel suo programma
+    DOCUMENTO_APRI_FUORI: 'documento_apri_fuori', // { id, copia? } → { ok, frase?, detto? }: la copia, o l'originale, nel suo programma
     DOCUMENTO_MOSTRA: 'documento_mostra',         // { id, percorso? } → { ok }: nella sua cartella
     DOCUMENTO_FIRME: 'documento_firme',           // { firme? } → { ok, firme: [{ id, png, w, h }] }: le legge, o le riscrive
     DOCUMENTO_APRI: 'documento_apri',             // { percorsi } → { ok, errori }: un file lasciato sul foglio
@@ -1483,7 +1483,7 @@
     CODICE_ORIGINALE: 'codice_originale',         // { id } → { ok, originale: { quando, testo } | null, versioni: [{ id, quando, byte, come }] }
     CODICE_VERSIONE: 'codice_versione',           // { id, versione } → { ok, testo }
     CODICE_DIMENTICA: 'codice_dimentica',         // { id } → { ok }: via originale e versioni, il file resta
-    CODICE_SALVA_COPIA: 'codice_salva_copia',     // { id, testo, formato, nome? } | { id, originale: true } → { ok, nome } | { annullato }
+    CODICE_SALVA_COPIA: 'codice_salva_copia',     // { id, testo, formato, nome?, segui? } | { id, originale: true } → { ok, nome } | { annullato }; `segui`: anche l'`id` della copia
     CODICE_APRI_VICINO: 'codice_apri_vicino',     // { id, relativo } → { ok }: un file nominato da quello aperto, da un clic
     CODICE_APRI_FUORI: 'codice_apri_fuori',       // { id } → { ok }: col programma del sistema, mai un tipo che si esegue
     CODICE_TRASCINA: 'codice_trascina',           // { id } → { ok }: il file sotto il puntatore, verso un sito o una cartella
@@ -1499,9 +1499,26 @@
     FOGLIO_LEGGI: 'foglio_leggi',                 // { id } → { ok, nome, percorso, mtimeMs, vista, diTesto, dati | testo } | { ok: false, motivo }
     FOGLIO_STATO: 'foglio_stato',                 // { id } → { ok, mtimeMs } | { ok: false, motivo }
     FOGLIO_TIENI_VISTA: 'foglio_tieni_vista',     // { id, vista } → { ok }: filtri, ordine e punto, per la prossima apertura
-    FOGLIO_COL_PROGRAMMA: 'foglio_col_programma', // { id } → { ok } | { ok: false, motivo }
+    FOGLIO_COL_PROGRAMMA: 'foglio_col_programma', // { id } → { ok, detto? } | { ok: false, motivo, frase }
     FOGLIO_NELLA_CARTELLA: 'foglio_nella_cartella', // { id } → { ok }
     FOGLIO_COME_TESTO: 'foglio_come_testo',       // { id } → { ok }: un CSV nella vista codice dell'Editor
+    // Un archivio o un file che Filo non mostra, aperto in filo://contenuto (#3496): solo da quella pagina, che nomina il
+    // file col suo id. Un esito { ok: false } porta `frase`; `chiede` ({ titolo, testo, parti, okLabel }) vuole un sì, e
+    // si rimanda con `confermato`: l'elenco dei `chiede` già accettati. Regole: services/archivi/contenuto.js, estrazione.js.
+    CONTENUTO_STATO: 'contenuto_stato',           // { id, password? } → { ok, tipo: 'archivio' | 'password' | 'file', … }
+    CONTENUTO_APRI: 'contenuto_apri',             // { id, nome, programma?, daFilo?, confermato? } → { ok, vai?, copia? }. `daFilo`: lo chiede il modello
+    CONTENUTO_APRI_COSI: 'contenuto_apri_cosi',   // { id, daFilo?, confermato? } → il file della pagina col suo programma
+    CONTENUTO_ESTRAI: 'contenuto_estrai',         // { id, nomi?, scegli?, dove?, confermato? } → { ok, nome, file, gettone, … }
+    CONTENUTO_FERMA: 'contenuto_ferma',           // { id } → { ok }
+    CONTENUTO_ANNULLA: 'contenuto_annulla',       // { id, gettone } → { ok, tolti, rimasti }
+    CONTENUTO_AVANZA: 'contenuto_avanza',         // { id } → { ok, lavoro: { fatti, totale } | null, testi: { letti, totale, finito } | null, mancano, perche }
+    CONTENUTO_PREPARA: 'contenuto_prepara',       // { id, nomi | intero } → { ok, gettone }: le copie per il trascinamento
+    CONTENUTO_TRASCINA: 'contenuto_trascina',     // { id, gettone } → { ok }
+    CONTENUTO_COPIA: 'contenuto_copia',           // { id, nomi } → { ok }: i file negli appunti
+    CONTENUTO_CERCA: 'contenuto_cerca',           // { id, testo } → { ok, file: [{ nome, brano }], testi, mancano: { [motivo]: { quanti, nomi } }, perche }: dentro i testi letti
+    CONTENUTO_TESTI: 'contenuto_testi',           // { id, max } → { ok, testo, letti, totale, nonLetti, finito, tagliato }: ciò che legge l'Aiuto
+    CONTENUTO_POSTO: 'contenuto_posto',           // { id, posto } → { ok }: dove si era, per ritrovarlo
+    CONTENUTO_MOSTRA: 'contenuto_mostra',         // { id, estratto? } → { ok }: nella cartella del sistema
     // I documenti dell'Editor dal più recente, per la sua carta nella home. Solo pagine filo://.
     EDITOR_RECENTI: 'editor_recenti',            // {} → { ok, totale, file: [{ id, titolo, modificato }] }
     EDITOR_DOCUMENTI_CAMBIATI: 'editor_documenti_cambiati', // broadcast {}: la collezione è cambiata, si rilegge

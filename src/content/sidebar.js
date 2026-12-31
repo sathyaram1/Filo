@@ -2542,6 +2542,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           // #3494 — un documento Word o LibreOffice (promptsAiutoEditor.js, documentoWordAiuto).
           ...(letto.tipo === 'word' ? { tipo: 'word', cambiato: !!letto.cambiato } : {}),
           ...(letto.tipo === 'audio' ? { tipo: 'audio' } : {}),
+          // #3496 — un archivio o un file che Filo non mostra: il suo prompt è fileContenutoAiuto.
+          ...(letto.tipo === 'archivio' || letto.tipo === 'file' ? { tipo: letto.tipo } : {}),
         };
       }
     };

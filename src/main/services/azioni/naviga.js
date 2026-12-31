@@ -56,6 +56,11 @@ async function azioneNaviga(action, { sender, assistente, parole, schedeViste })
       const e = r.errori[0] || {};
       return { executed: false, kept: true, output: { blocked: 'file', motivo: e.motivo || 'tipo', percorso: action._fileDelComputer, avviso: e.frase || '' } };
     }
+    if (action._fileContenuto === true) {
+      const r = await require('../archivi/contenuto').apri(action._fileDelComputer, winOf(sender));
+      if (r.ok) return { executed: true, kept: true, output: { opened: true, contenuto: true, file: action._fileDelComputer } };
+      return { executed: false, kept: true, output: { blocked: 'file', motivo: r.motivo === 'programma' ? 'tipo' : r.motivo, percorso: action._fileDelComputer, avviso: r.frase || '' } };
+    }
     url = require('../fileDelComputer').indirizzoDi(action._fileDelComputer);
   } else {
     // Si apre quello che diventa caricandolo, come dalla barra («localhost:3000» è una pagina), e mai una ricerca data per
@@ -768,6 +773,7 @@ async function preparaNaviga(action, opzioni) {
   delete action._fileInScheda;
   delete action._fileFoglio;
   delete action._fileDocumento;
+  delete action._fileContenuto;
   const indirizzo = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   if (!globalThis.SN_URL_NAV.fileDiQuestoComputer(indirizzo)) return null;
   const FileDelComputer = require('../fileDelComputer');
@@ -784,11 +790,15 @@ async function preparaNaviga(action, opzioni) {
     if (g.ok) action._fileInScheda = true;
     g.ok = true;
     action._fileCodice = true;
-  }
-  // Un documento Word o LibreOffice si apre nella sua pagina (#3494), con lo stesso gate.
-  if (!g.ok && FileDelComputer.diDocumento(g)) {
+  } else if (FileDelComputer.diDocumento(g)) {
+    // Un documento Word o LibreOffice si apre nella sua pagina (#3494), con lo stesso gate.
     g.ok = true;
     action._fileDocumento = true;
+  } else if (g.ok ? await require('../archivi/riconosci').nomeBugiardo(g.percorso)
+    : g.motivo === 'tipo' && await require('../archivi/contenuto').siApre(g.percorso)) {
+    // Un archivio, un file che la scheda non mostra o col nome sbagliato: la pagina del contenuto (#3496), stesso gate.
+    g.ok = true;
+    action._fileContenuto = true;
   }
   if (!g.ok) {
     const altri = g.ambigui ? { ambigui: g.ambigui, tipoAmbigui: g.tipoAmbigui } : {};

@@ -71,6 +71,20 @@ function svuota(dir, segno) {
   return rimasti;
 }
 
+// Le copie dei file aperti da dentro un archivio (#3496) stanno fuori dalla cartella dei dati, e sono dati dell'utente.
+function buttaCopie(segno) {
+  let copie = '';
+  try {
+    copie = dip.copie();
+    if (Array.isArray(segno.soli) && !segno.soli.includes(copie)) return [];
+    fs.rmSync(copie, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    return [];
+  } catch (e) {
+    console.warn('[Filo] cancella tutto: copie degli archivi non cancellate', e?.code || e?.message || e);
+    return copie ? [copie] : [];
+  }
+}
+
 // L'esito dell'ultimo avvio, per l'avviso nella finestra: storage.json è appena nato, non lo può tenere lui.
 let esito = null;
 
@@ -82,7 +96,7 @@ function allAvvio(app) {
   if (!segno) return null;
   // Una seconda copia aperta mentre la prima esce svuoterebbe la cartella sotto i suoi piedi: svuota chi tiene il lucchetto.
   try { if (!app.requestSingleInstanceLock()) return null; } catch (_) {}
-  const rimasti = svuota(dir, segno);
+  const rimasti = [...svuota(dir, segno), ...buttaCopie(segno)];
   const tentativi = (Number(segno.tentativi) || 0) + 1;
   if (rimasti.length && tentativi < TENTATIVI_MASSIMI) {
     try { scriviSegno(dir, { ancheIdentita: segno.ancheIdentita === true, soli: rimasti, tentativi }); } catch (_) {}
@@ -114,6 +128,7 @@ function annuncia() {
 // Le dipendenze che le prove sostituiscono: in test il riavvio aprirebbe un Filo che nessuno chiude.
 const dip = {
   cartella: () => require('electron').app.getPath('userData'),
+  copie: () => require('./services/archivi/registro').cartellaCopie(),
   riapri: () => {
     if (process.env.NODE_ENV === 'test') return;
     const { app } = require('electron');

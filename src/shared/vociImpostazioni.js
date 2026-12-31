@@ -64,6 +64,8 @@
         fogliInFilo: 'fogli.inFilo',
         terminalShell: 'terminal.shell',
         nomiSensatiScaricamenti: 'nomiSensati.scaricamenti',
+        archiviInFilo: 'archivi.inFilo',
+        archiviLeggiDentro: 'archivi.leggiDentro',
         altreAppEnabled: 'altreApp.enabled',
         barraSpinta: 'barraLaterale.spinta',
         barraStriscia: 'barraLaterale.striscia',

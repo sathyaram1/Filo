@@ -4,6 +4,7 @@
 const ProxyTab = require('../services/proxyTab');
 const EditorDalCampo = require('../services/editorDalCampo');
 const GuardiaAppunti = require('../services/guardiaAppunti');
+const PuliziaArchivi = require('../services/archivi/pulizia');
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
 const ContatoriFinestra = require('../services/contatoriFinestra');
 const ContatoriHomePagina = require('../services/contatoriHomePagina');
@@ -137,6 +138,7 @@ class ChiusuraSchede {
     // distruggere la vista, o non c'è più niente da leggere.
     this._archiveClosedTab(tab, 'manual', { daSola, motivo, voce: this._ricordaChiusa(tab) });
     ProxyTab.clearPartitionAuth(`proxy:${tab.id}`);
+    PuliziaArchivi.schedaChiusa();
     try { this.win.contentView.removeChildView(tab.view); } catch (_) {}
     ChiusuraConCaselle.chiudi(tab.view.webContents);
   }
@@ -240,6 +242,7 @@ class ChiusuraSchede {
       try { this.win.contentView.removeChildView(tab.view); } catch (_) {}
       ChiusuraConCaselle.chiudi(tab.view.webContents);
     }
+    PuliziaArchivi.schedaChiusa();
     this.tabs = [];
     this.activeId = null;
     this.openTab('filo://newtab/');
@@ -258,6 +261,7 @@ class ChiusuraSchede {
     try { this.win.contentView.removeChildView(tab.view); } catch (_) {}
     ChiusuraConCaselle.chiudi(tab.view.webContents);
     ProxyTab.clearPartitionAuth(`proxy:${tab.id}`);
+    PuliziaArchivi.schedaChiusa();
     this.tabs.splice(idx, 1);
     if (this.activeId === tab.id) {
       const next = this._mostRecentlyActiveTab() || this.tabs[idx] || this.tabs[idx - 1];

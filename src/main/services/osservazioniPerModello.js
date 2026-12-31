@@ -1617,7 +1617,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     const perche = {
       assente: 'il file non esiste a quel percorso. Controlla maiuscole, cartella e nome; se non lo trovi chiedi all\'utente il percorso giusto',
       cartella: 'è una cartella, non un file: chiedi all\'utente quale file dentro aprire',
-      tipo: 'una scheda mostra solo pagine HTML, PDF, immagini, testo, fogli di calcolo (se l\'impostazione è accesa), audio e video. Per leggerlo usa file(leggi); per farlo aprire col suo programma, file(mostra)',
+      tipo: 'un vecchio documento di Word (.doc), una presentazione, un programma, e un foglio di calcolo se la sua impostazione è spenta non si mostrano in una scheda. Per leggerlo usa file(leggi); per farlo aprire col suo programma, file(mostra)',
       assistente: 'l\'assistente sopra una pagina web non apre i file del computer: l\'utente può chiederlo dalla chat della home',
       rete: 'un percorso su un altro computer della rete non si apre in una scheda',
       incompleto: 'Filo non sa in quale cartella sta (manca il percorso intero). Trovalo con file(cerca) e riaprilo col percorso intero, o chiedilo all\'utente; non è un sito e non va cercato sul web',
@@ -1626,6 +1626,11 @@ function toolResultText({ action, res, rendered }, giro = null) {
     const quali = o.motivo === 'assente' && Array.isArray(o.ambigui) && o.ambigui.length > 1
       ? `${globalThis.SN_ESTERNO.perCanaleSistema(require('./documentRead').dettaglioNonTrovato(o.ambigui, o.tipoAmbigui))}. Chiedi all'utente quale aprire` : perche;
     return `File NON aperto${o.percorso ? ` (${o.percorso})` : ''}: ${quali}. Diglielo in una riga. Non riprovare con lo stesso percorso.`;
+  }
+  // #3496 — un archivio o un file che la scheda non mostra ha una pagina sua: lì l'utente guarda dentro ed estrae.
+  if (type === 'NAVIGA' && res.executed && res.output && res.output.contenuto) {
+    return `Aperto in Filo il file ${res.output.file}: se è un archivio l'utente ne vede l'elenco, può aprire un file senza estrarlo ed estrarre; `
+      + 'se è un file che Filo non mostra, la pagina dice cos\'è e come aprirlo. Dillo in una riga.';
   }
   if (type === 'NAVIGA' && res.executed && res.output && res.output.richiesto) {
     return `Aperto in una scheda il file ${res.output.file}: a ${res.output.richiesto} non c'era niente, e questo è l'unico `

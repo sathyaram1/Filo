@@ -73,6 +73,7 @@
       if (D.modificato() && !(await salva(proposto(), D.formato))) return;
       const r = await manda(MSG.DOCUMENTO_APRI_FUORI, { copia: D.modificato() });
       if (!r || !r.ok) D.avviso((r && r.frase) || 'Il programma non si è aperto.');
+      else if (r.detto) D.avviso(r.detto);
     }
 
     // ── gli avvisi, solo se veri ──────────────────────────────────────────

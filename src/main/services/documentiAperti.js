@@ -85,9 +85,12 @@ async function registra(percorso, { da = null, pri = false } = {}) {
   return inFila(async () => {
     const files = await elencoGrezzo(pri);
     const esiste = (f) => { try { return fs.statSync(f.percorso).isFile(); } catch (_) { return false; } };
-    const gia = files.find((f) => stessoPercorso(f.percorso, p)) || files.find((f) => f.hash === hash && !esiste(f));
+    // Riaperto dal suo archivio, un documento è una copia nuova dello stesso: ritrova le modifiche.
+    const dentro = (require('./archivi/registro').origineDi(p) || {}).chiave || '';
+    const gia = files.find((f) => stessoPercorso(f.percorso, p))
+      || files.find((f) => f.hash === hash && (dentro && f.dentro ? f.dentro === dentro : !esiste(f)));
     const voce = {
-      ...(gia || {}), id: gia ? gia.id : crypto.randomUUID(), percorso: p, nome,
+      ...(gia || {}), id: gia ? gia.id : crypto.randomUUID(), percorso: p, nome, ...(dentro ? { dentro } : {}),
       // L'impronta è quella su cui sono state fatte le modifiche: se il file è cambiato fuori lo si scopre leggendolo.
       hash: gia && gia.modificato ? gia.hash : hash,
       da: pulisciDa(da) || (gia && gia.da) || null, apertoAlle: new Date().toISOString(),
@@ -217,7 +220,8 @@ async function salvaCopia(id, { nome, bytes, wc, pri }) {
   const v = await voceDi(id, pri);
   if (!v) return { ok: false, motivo: 'ignoto' };
   const { scegliDestinazione } = require('./destinazioneFile');
-  const dir = path.dirname(v.percorso);
+  // Accanto a una copia uscita da un archivio c'è una cartella di Filo che si svuota da sé.
+  const dir = require('./archivi/registro').eCopia(v.percorso) ? require('electron').app.getPath('documents') : path.dirname(v.percorso);
   const d = await scegliDestinazione(wc, null, () => null, nomePulito(nome), { cartella: fs.existsSync(dir) ? dir : '' });
   if (d.cancelled) return { ok: false, annullata: true };
   if (!d.filePath) return { ok: false, motivo: 'altro' };
@@ -384,18 +388,17 @@ async function apriInSchede(percorsi, win, { avvisa = true, da = null } = {}) {
 }
 
 /** Nel filo lo segna chi chiama, che sa da quale strada viene: `require('./accaduti').fileAperto(…)`. */
-async function colProgramma(percorso) {
-  try { if (!(await require('electron').shell.openPath(percorso))) return { ok: true }; } catch (_) {}
-  return { ok: false, frase: 'Il computer non ha un programma per aprire questo documento.' };
+const colProgramma = (percorso) => require('./archivi/colProgramma').apri(percorso, 'Il computer non ha un programma per aprire questo documento.');
+/** Se i documenti Word e LibreOffice si aprono in Filo: chi l'ha spento li vuole nel loro programma. */
+async function siApronoQui() {
+  try { const s = await globalThis.SN_STORAGE.getSettings(); return !(s && s.documenti && s.documenti.apriQui === false); } catch (_) { return true; }
 }
 /**
  * L'apertura chiesta da un bottone o da un avviso: { ok, frase? } nella forma di chi apriva col programma. Chi ha spento i
  * documenti in Filo li apre lì: qui soltanto, perché «Apri con Filo» tornerebbe a chiedere a Filo.
  */
 async function apriDaBottone(percorso, win, { da = null } = {}) {
-  let s = null;
-  try { s = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
-  if (s && s.documenti && s.documenti.apriQui === false) return colProgramma(percorso);
+  if (!(await siApronoQui())) return colProgramma(percorso);
   const r = await apriInSchede([percorso], win, { avvisa: false, da });
   return r.aperti.length ? { ok: true, inFilo: true } : { ok: false, motivo: (r.errori[0] || {}).motivo, frase: (r.errori[0] || {}).frase || 'Non riesco ad aprire il documento.' };
 }
@@ -416,6 +419,6 @@ function finestraPer(win) {
 
 module.exports = {
   CHIAVE, URL_VISTA, MAX_BYTE, eDocumento, urlDi, idDi, registra, leggi, salvaStato, togli, voceDi, salvaCopia, ultimaCopia: (id) => copie.get(id) || '', preparaCopia, percorsoPronto, buttaPronte,
-  pdf, rimanda, schedaDi, firme, salvaFirme, frase, apriInSchede, apriDaBottone, apriDaCollegamento, colProgramma, finestraPer, dimenticaIncognito, cartella, nomePulito,
+  pdf, rimanda, schedaDi, firme, salvaFirme, frase, apriInSchede, apriDaBottone, apriDaCollegamento, colProgramma, siApronoQui, finestraPer, dimenticaIncognito, cartella, nomePulito,
   elenco: elencoGrezzo, rinominato, ricordi, ricorda, dimenticaRicordo, rimetti, rimettiRicordo,
 };

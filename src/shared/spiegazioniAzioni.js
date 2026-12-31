@@ -63,6 +63,7 @@
     duplicate: 'Ne fa un\'altra uguale.',
     move: 'Porta la cosa in un altro posto.',
     export: 'Ne fa un file, da tenere o da portare altrove.',
+    extract: 'Tira fuori i file dall\'archivio in una cartella. L\'archivio resta com\'è.',
     stop: 'Ferma quello che è in corso.',
     run: 'Fa partire l\'azione.',
     reload: 'Legge di nuovo la cosa, per averla aggiornata.',

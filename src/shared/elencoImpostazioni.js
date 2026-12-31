@@ -233,6 +233,10 @@
       'lettore.voci': siNo('I JSON si aprono a voci.'),
       'lettore.log': siNo('I log si aprono dal fondo, in sola lettura.'),
     } },
+    { nome: 'Archivi', voci: {
+      'archivi.inFilo': siNo('Un archivio .zip, .7z o .rar si apre in Filo invece che col suo programma.'),
+      'archivi.leggiDentro': siNo('Filo legge sul computer i documenti dentro un archivio aperto, per cercarci e rispondere.'),
+    } },
     { nome: 'Aggiornamenti', voci: {
       'aggiornamenti.installa': scelta('Quando si installa una versione nuova.', ['avvio', 'chiusura']),
       'aggiornamenti.ogniOre': scelta('Ogni quante ore Filo cerca una versione nuova.', C.AGGIORNAMENTI_ORE),
