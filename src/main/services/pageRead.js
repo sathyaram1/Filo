@@ -731,7 +731,11 @@ function materialeRiservato(indirizzo) {
 // «compare» se sta così com'è nelle parole dell'utente, nei risultati, nelle pagine lette e nei loro link, nelle schede o
 // nella cronologia; se no l'ha scritto lui, e vale costo 3. Nessuna analisi della forma. Prove: tests/unit/pageRead.test.mjs.
 function contestoChat() {
-  return { noti: new Set(), ricerche: new Map(), rifiutati: new Set(), senzaModulo: new Set(), scritti: new Set(), cronologia: null };
+  return { noti: new Set(), ricerche: new Map(), scritti: new Set(), cronologia: null };
+}
+// Un indirizzo che il guardiano ha lasciato partire: richiamato, o cliccato nella risposta, non torna in esame (#4500).
+function annotaPassato(ctx, url) {
+  if (ctx) for (const k of [chiaveForma(url), chiaveScaricata(url)]) if (k) ctx.noti.add(k);
 }
 
 // Qui conta tutto quello che l'indirizzo porta fuori: anche il frammento, che la pagina aperta legge, e le credenziali.
