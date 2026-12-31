@@ -519,7 +519,7 @@ async function azioneCartaHome(action, { sender, chatId }) {
   const prima = action.prima_di == null ? null : require('../barraSiti').riferimento(accanto, action.prima_di) ?? action.prima_di;
   const esito = await require('../carteHome').modifica({ tipo, carta: action.carta, verso, prima, ...(cella != null ? { cella } : {}) });
   if (esito.errore) return { executed: false, kept: false, output: { error: esito.errore, ...await descriviCarte(esito.layout) } };
-  if (esito.cambiato) annunciaCarteHome(esito.layout, sender);
+  if (esito.cambiato) annunciaCarteHome(esito.layout, sender, tutta ? { tipo, prima: esito.prima } : null);
   // Portata in un posto, una voce del computer nascosta torna a vedersi: come trascinata dal «+».
   const rimostrata = tipo === 'sposta' && CH.ID_SISTEMA.includes(voce)
     && globalThis.SN_SISTEMA.vociVisibili(await getEffectiveSettings())[voce] === false;
