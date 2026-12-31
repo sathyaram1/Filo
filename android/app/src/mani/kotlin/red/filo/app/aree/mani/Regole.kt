@@ -14,14 +14,6 @@ data class Giudizio(val scelta: Scelta?, val fissa: Boolean = false, val motivo:
 /** Il verbo che pesa di più dentro un nome, e com'è scritto sul tasto della conferma. */
 enum class Verbo(val tasto: String) { PAGA("Paga"), CANCELLA("Cancella"), PUBBLICA("Pubblica"), MANDA("Manda"), CHIAMA("Chiama") }
 
-/** Ciò che non si legge e non si scrive, in nessuna app. */
-enum class Segreto(private val nome: String, private val va: String, private val lo: String) {
-    PASSWORD("la password", "va", "la"), CODICE("il codice", "va", "lo"), CARTA("i dati della carta", "vanno", "li"), IBAN("l'IBAN", "va", "lo");
-
-    val scriviTu get() = "Qui $va $nome: $lo scrivi tu"
-    val nonLeggo get() = "Ci $va $nome: non $lo leggo"
-}
-
 /**
  * Le regole di sicurezza: le app chiuse, le parole che pesano, i campi segreti. Decide il codice e non il modello, perché
  * devono reggere anche quando una schermata lo ha ingannato (filo_design.txt § CHI DECIDE).
