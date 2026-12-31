@@ -669,7 +669,7 @@ async function sgombra(wc, { giri = 3 } = {}) {
     let navigata = false;
     for (const c of cop.candidati) {
       const dopo = seguiNavigazione(wc);
-      const r = await nellaPagina(wc, { op: 'clicca', rif: c.rif, costoMax: 0 });
+      const r = await nellaPagina(wc, { op: 'clicca', rif: c.rif, generi: ['naviga', 'ignoto'] });
       navigata = await dopo();
       if (r && r.ok) cliccati.push(c.etichetta);
       if (navigata) break;
