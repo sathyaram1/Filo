@@ -635,6 +635,7 @@
     attesa_chiusa: 'un feedback che aspettava si è chiuso senza fusione',
     arenato: 'lavorazione arenata',
     guasto: 'fermo per un guasto',
+    riallineamento: 'main è andato avanti, non è una bocciatura',
     judges: 'verdetto dei giudici',
     duplicate: 'duplicato',
     // #1515: i due motivi con cui il server lascia un non fidato all'owner senza giudici.
