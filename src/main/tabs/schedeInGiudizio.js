@@ -10,6 +10,7 @@ const Scritto = require('../services/scrittoDallUtente');
 const ProxyTab = require('../services/proxyTab');
 const { popupConsentito } = require('../services/eccezioniSiti');
 const { riquadroArrivato } = require('../services/riquadroArrivato');
+const { siVedeOra } = require('../services/primoDisegno');
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
 require('../../shared/authPopup');
 require('../../shared/stessoSito');
