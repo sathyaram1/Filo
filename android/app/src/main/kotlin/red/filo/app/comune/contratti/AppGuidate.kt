@@ -22,10 +22,10 @@ interface AppGuidate {
     fun perNo(pacchetto: String): String?
 
     /**
-     * Uno alla volta. [prima]: l'app che la richiesta nomina; per ogni altra si chiede, e il sì vale per questo compito.
-     * [mostra]: il tocco sulla striscia, da fermo. → ciò che dà [guida], o nullo se è stato chiuso o non è potuto partire.
+     * Uno alla volta. [nominata]: se l'app con quel pacchetto l'ha nominata l'utente; per ogni altra si chiede, e il sì vale per
+     * questo compito. [mostra]: il tocco sulla striscia, da fermo. → ciò che dà [guida], o nullo se è stato chiuso o non è potuto partire.
      */
-    suspend fun <T : Any> guida(nome: String, prima: String?, mostra: () -> Unit, guida: suspend AppInMano.() -> T): T?
+    suspend fun <T : Any> guida(nome: String, nominata: (String) -> Boolean, mostra: () -> Unit, guida: suspend AppInMano.() -> T): T?
 }
 
 /** Com'è finita una richiesta. Chi guida il compito deve distinguerle, o riproverebbe a caso. */
