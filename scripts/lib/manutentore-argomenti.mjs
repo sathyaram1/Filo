@@ -116,7 +116,7 @@ export const voceDi = (v) => (eCompito(String(v || '').trim().toUpperCase()) ? S
  * fermo per guasto (#2303). Testo '' = quello di default del server. PURA.
  */
 export function richiestaSblocca(args) {
-  const [n, ...resto] = senzaOpzioni(args);
+  const [n, ...resto] = paroleDelTesto(args);
   const testo = resto.join(' ').trim();
   const c = /^C-(\d{1,9})$/i.exec(String(n || '').trim());
   if (c) return { ok: true, compito: `C-${c[1]}`, testo };
