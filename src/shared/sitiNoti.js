@@ -110,6 +110,7 @@
     return pezzi.sort((a, b) => a.length - b.length)[0] || '';
   }
 
+  const PAGINE_MAX = 20000;
   const GIORNO = 24 * 60 * 60 * 1000;
   // app: [{ nome, url }] della home; pagine: [{ url, titolo, ts }] visitate; schede: [{ url, titolo }]; comuni: SN_SITI_COMUNI.SITI.
   function elenco({ app = [], pagine = [], schede = [], comuni = [], ora = Date.now() } = {}) {
