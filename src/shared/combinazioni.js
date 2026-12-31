@@ -104,8 +104,8 @@
     const miei = passi(valore);
     if (!miei) return { tipo: 'tasto', nome: String(valore).slice(0, 20) };
     for (const c of lista(mappa, esplicita)) {
-      // `aMeta`: l'inizio di una sequenza d'altri può ancora diventare un'altra cosa.
-      if (c.id === id || (!(prefisso(miei, c.passi) && !(aMeta && c.passi.length > miei.length)) && !prefisso(c.passi, miei))) continue;
+      if (c.id === id) continue;
+      if (!prefisso(c.passi, miei) && (aMeta || !prefisso(miei, c.passi))) continue;
       return { tipo: c.passi.length === miei.length ? 'combinazione' : 'prefisso', nome: nomePassi(miei, esplicita), azione: c.nome, altra: c.etichetta };
     }
     return null;
