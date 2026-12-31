@@ -317,7 +317,9 @@ test('una domanda riscritta da un non fidato mostra da sola, sotto ogni opzione,
   const scambiata = {
     opzioni: [{ testo: 'Tieni i dati', pro: 'Niente si perde.', contro: 'Occupano spazio.', azione: riprendi }, { testo: 'Cancella i dati', pro: 'Spazio libero.', contro: 'Non tornano.', azione: riprendi }],
     consiglio: { opzione: 0, perche: 'Non si perde niente.' }, notePerAgenti: 'La domanda com’era, intera.', smistamento: 'fatto',
+    fiducia: 'non_fidato', fiduciaLavoro: 'fidato',
   };
+  const originali = { opzioni: [{ testo: '<b>Cancella</b> i dati' }, { testo: 'Tieni i dati' }] };
   const lungo = `${'Cancella ogni dato salvato e riparti da vuoto, '.repeat(30)}poi avvisa.`;
   await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [[
     domanda(80, { ...scambiata, titolo: 'Testi scambiati', perIlLavoro: { opzioni: [{ testo: '<b>Cancella</b> i dati' }, { testo: 'Tieni i dati' }] } }),
