@@ -324,16 +324,28 @@ class PostoTest {
     }
 
     @Test
-    fun `una chiave rifiutata si cambia se il server ne ha un'altra, e se va bene quella di prima si tiene`() = conPosto {
+    fun `una chiave rifiutata si cambia se il server ne ha un'altra`() = conPosto {
         apri()
         dentro()
-        assertFalse("per il server va bene: il rifiuto ha un'altra causa", posto.rifiutata(CHIAVE))
-        assertEquals(CHIAVE, posto.chiave())
-        ora += 120_000
         server.daRitirare = true
         server.chiave = NUOVA
         assertTrue(posto.rifiutata(CHIAVE))
         assertEquals(NUOVA, posto.chiave())
+    }
+
+    @Test
+    fun `persa per strada la chiave nuova se ne chiede un'altra, al più una al giorno, e un server giù non si ricorda`() = conPosto {
+        apri()
+        dentro()
+        server.chiave = NUOVA
+        server.rete = false
+        assertFalse("il server non risponde", posto.rifiutata(CHIAVE))
+        server.rete = true
+        assertTrue("appena torna, senza aspettare un minuto", posto.rifiutata(CHIAVE))
+        assertEquals(NUOVA, posto.chiave())
+        ora += 120_000
+        assertFalse(posto.rifiutata(NUOVA))
+        assertEquals("una sola al giorno", 1, server.quante("walletReissue"))
     }
 
     @Test
