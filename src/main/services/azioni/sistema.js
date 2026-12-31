@@ -10,7 +10,7 @@ const { Schermo, winOf } = require('../handlersComuni');
 const { Gate } = require('../impostazioniEffettive');
 const Storage = globalThis.SN_STORAGE;
 const {
-  getAssistantCwd, setAssistantCwd, chiaveSchermo, shellDeiComandi, richiestaDaEseguire, cartellaDelComando, displayCwd,
+  getAssistantCwd, setAssistantCwd, chiaveSchermo, shellDeiComandi, richiestaDaEseguire, cartellaDelComando, displayCwd, cartellaMostrata,
   primaVoltaDelTerminale, perimetroLettura, bersagliMostrati, richiestaDiSistema,
 } = require('../porteUscita');
 const { dallaChat } = require('../autonomiaFonti');
