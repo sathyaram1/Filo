@@ -423,9 +423,9 @@ internal class Compito(
             }
             TOCCA_A_LUI -> {
                 val cosa = testo("cosa").pulito().trimEnd('.').ifEmpty { "Qui tocca a te" }
-                passi += cosa
                 fermati("$cosa. Poi tocca «Riprendi»")
                 cancello()
+                passi += cosa
                 vivo()
                 Risultato("L'utente dice di aver finito.", leggi())
             }
