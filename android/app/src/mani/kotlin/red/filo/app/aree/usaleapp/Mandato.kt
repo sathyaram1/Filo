@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.apreBusta
+import red.filo.app.comune.chiudeBusta
 import red.filo.app.comune.componenti.RigaDiTesto
 import red.filo.app.comune.contratti.Consumo
 import red.filo.app.comune.contratti.Foto
