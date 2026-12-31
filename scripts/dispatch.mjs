@@ -391,10 +391,7 @@ if (isMainModule) {
           // Stessa porta del gancio: in cloud ogni worker lavora in un clone suo, fuori da questa cartella (#1182).
           if (!cieco.saltato) {
             const acceso = accendiClone(tools);
-            if (!acceso.ok) {
-              console.error(`[dispatch] GUASTO (transient): clone dei worker non acceso in ${tools} (${acceso.why})`);
-              process.exit(3);
-            }
+            if (!acceso.ok) guasto(`clone dei worker non acceso in ${tools} (${acceso.why})`);
           }
           const partenza = rigaCartellaDiPartenza(process.cwd(), ROOT);
           if (partenza) console.log(`\n${partenza}`);
