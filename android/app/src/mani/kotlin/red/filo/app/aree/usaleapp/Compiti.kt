@@ -25,7 +25,7 @@ internal class Compiti(
     private val tornaAlFilo: (Long) -> Unit = servizi::tornaAlFilo,
     private val adesso: () -> Long = System::currentTimeMillis,
 ) : Turno<CompitoApp>(servizi, attrezzi) {
-    override val niente = "Adesso non sto usando nessuna app"
+    public override val niente = "Adesso non sto usando nessuna app"
     val ricordati = Ricordati(servizi, adesso)
     val mandati = Mandati()
 
