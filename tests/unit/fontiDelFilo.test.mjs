@@ -34,7 +34,9 @@ const CA = globalThis.SN_CHAT_ARCHIVE;
 const X = globalThis.SN_URL_EXFIL;
 const Chats = globalThis.SN_FILO_CHATS;
 
-const cartelle = [];
+const Fonti = require(join(ROOT, 'src', 'main', 'services', 'autonomiaFonti.js'));
+
+const cartelle = [userData];
 after(() => { for (const c of cartelle) togliCartella(c); });
 function azzera() {
   const cartella = cartellaTemporanea('fonti-filo-');
