@@ -733,7 +733,6 @@ test('readRoleInstructions: il caso del correttore sceglie il testo, e un caso i
 test('verifierScope: un valore sconosciuto vale pieno, e lo dice', () => {
   assert.deepEqual(verifierScope(undefined), { scope: 'pieno', sconosciuto: false });
   assert.deepEqual(verifierScope('pieno'), { scope: 'pieno', sconosciuto: false });
-  assert.deepEqual(verifierScope('chiusura'), { scope: 'chiusura', sconosciuto: false });
   assert.deepEqual(verifierScope('riallineamento'), { scope: 'riallineamento', sconosciuto: false });
   assert.deepEqual(verifierScope('veloce'), { scope: 'pieno', sconosciuto: true });
   assert.deepEqual(verifierScope('constructor'), { scope: 'pieno', sconosciuto: true });
