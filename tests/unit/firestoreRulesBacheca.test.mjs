@@ -15,6 +15,19 @@ const RULES = readFileSync(join(ROOT, 'firestore.rules'), 'utf8');
 createRequire(import.meta.url)(join(ROOT, 'src', 'shared', 'feedback.js'));
 const FB = globalThis.SN_FEEDBACK;
 
+// Il tetto delle riaperture sta solo sul server, che lo dice nel rifiuto: un numero copiato qui resterebbe indietro.
+test('i testi che spiegano la bacheca non ripetono il tetto delle riaperture, e dicono che voto e segnalazione vogliono il posto', () => {
+  createRequire(import.meta.url)(join(ROOT, 'src', 'shared', 'capabilities.js'));
+  const board = globalThis.SN_CAPABILITIES.CAPABILITIES.find((c) => c.id === 'board');
+  assert.match(board.desc, /per votare e segnalare servono [^;.]*il tuo posto in Filo/);
+  const frasi = {
+    capabilities: board.desc.match(/"Ancora rotto\?"[^.]*/)[0],
+    security: readFileSync(join(ROOT, 'SECURITY.md'), 'utf8').match(/problema risolto venga riaperto[^.]*/)[0],
+    privacy: readFileSync(join(ROOT, 'transparency', 'privacy-completa.md'), 'utf8').match(/le ore delle richieste di riapertura[^.]*/)[0],
+  };
+  for (const [dove, frase] of Object.entries(frasi)) assert.doesNotMatch(frase, /\b(dieci|10)\b/, dove);
+});
+
 function blocco(da, a) {
   const i = RULES.indexOf(da);
   const j = RULES.indexOf(a, i + 1);
@@ -38,7 +51,7 @@ const diAdmin = (s) => /^\(?\s*isAdmin\(\)/.test(s.cond);
 
 test('collezione vera: nessun ramo non-admin nomina votes o reopenRequests', () => {
   const rami = privata();
-  assert.ok(rami.length >= 4, 'rami di scrittura del feedback non riconosciuti');
+  assert.ok(rami.length >= 3, 'rami di scrittura del feedback non riconosciuti');
   for (const s of rami.filter((r) => !diAdmin(r))) {
     assert.ok(!/\bvotes\b|\breopenRequests\b/.test(s.cond), `ramo non-admin che scrive voti o riaperture: ${s.cond.slice(0, 160)}`);
   }

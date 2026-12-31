@@ -16,10 +16,6 @@
     'remove-item', 'ri', 'clear-recyclebin', 'format', 'diskpart',
   ]);
 
-  // I programmi che si collegano a un altro computer: un elenco solo per gli indirizzi che un comando contatta
-  // (urlExfil) e per la sua uscita, che arriva dalla rete (actionLevels, #2293).
-  const PROGRAMMI_RETE = /\b(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|aria2c|lynx|w3m|links|nc|ncat|netcat|telnet|ssh|scp|sftp|ftp|rsync|http|https|xh|ping|nslookup|dig|host|resolve-dnsname|test-netconnection|start-bitstransfer|certutil|bitsadmin|tracert|traceroute|whois|socat|smbclient|git\s+(?:clone|fetch|pull|push|ls-remote|archive))\b/i;
-
   // Codice arbitrario o distruzione di stato: SEMPRE 3, controllati per primi, backstop
   // anche se finissero in una whitelist.
   const ALWAYS_3 = new Set([
@@ -45,19 +41,55 @@
     'code', 'rustup', 'rbenv', 'pyenv', 'nvm', 'composer', 'bundle', 'gem',
   ]);
 
-  // Token che da soli rendono il comando una pura interrogazione. `-v`/`-V` qui valgono
+  // Opzioni che da sole rendono il comando una pura interrogazione. `-v`/`-V` qui valgono
   // «version»: un `cmd -v` senza operandi non compie nessuna azione.
-  const VERSION_TOKENS = new Set([
-    '--version', '-version', '-v', '-V', 'version', '--help', '-help', '-h',
-    'help', '/?', '/version', '--usage', '-?',
-  ]);
+  const VERSION_TOKENS = new Set(['--version', '-version', '-v', '-V', '--help', '-help', '-h', '--usage', '-?']);
+  // Una parola nuda chiede l'aiuto solo a chi ce l'ha come sotto-comando: per make è un obiettivo, per un interprete un
+  // file, per mkdir un nome (#3782).
+  const AIUTO_SENZA_TRATTINO = new Set(['go', 'cargo', 'docker', 'kubectl', 'helm']);
 
   // Serve almeno un token di versione o aiuto: un programma nudo come `node` apre un REPL
   // e non è lettura sicura.
-  function isVersionQuery(cmd) {
-    const rest = tokens(cmd).slice(1);
+  function isVersionQuery(cmd, c) {
+    const rest = tokens(cmd).slice(1).map((t) => t.toLowerCase());
     if (!rest.length) return false;
-    return rest.every((t) => VERSION_TOKENS.has(t.toLowerCase()));
+    const nude = AIUTO_SENZA_TRATTINO.has(programOf(cmd));
+    return rest.every((t) => VERSION_TOKENS.has(t) || (t === '/?' && !!(c && c.win)) || (nude && (t === 'version' || t === 'help')));
+  }
+
+  // `test -v nome[indice]` valuta l'indice come un calcolo, che in bash può eseguire comandi (#3782): legge solo con un
+  // nome semplice. Una variabile o un gruppo prima di un nome con l'indice può valere `-v`; un jolly fuori dalle
+  // virgolette può diventare un file che si chiama `-v`, e da solo (`test *`) anche il nome che lo segue.
+  function provaCalcola(cmd) {
+    const parole = tokens(cmd).slice(1);
+    const t = parole.map((x) => unquote(x).replace(/\\/g, ''));
+    return t.some((x, i) => {
+      if (/[*?[]/.test(parole[i].replace(/'[^']*'|"[^"]*"/g, '')) && P.puoEssere(x, '-v')) return true;
+      const n = t[i + 1];
+      if (n === undefined || n === ']') return false;
+      return x === '-v' ? !/^\w+$/.test(n) : x.includes('$') && n.includes('[');
+    });
+  }
+
+  // `$[…]`, la vecchia forma di `$((…))`: vale fuori dagli apici singoli, anche fra virgolette doppie. Si guarda il testo
+  // com'è e quello senza virgolette né barre rovesce; un apice che non si chiude non protegge niente.
+  function calcoloVecchio(testo) {
+    const s = String(testo);
+    let fuori = '';
+    let doppie = false;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch === '\\') { fuori += ch + (s[i + 1] || ''); i += 1; continue; }
+      if (ch === '"') { doppie = !doppie; fuori += ch; continue; }
+      if (ch === "'" && !doppie) {
+        const j = s.indexOf("'", i + 1);
+        // In `$'…\'…'` l'apice chiude o no secondo la shell e cosa c'è prima del dollaro: lì nessun apice protegge.
+        if (s[i - 1] === '$' && s[j - 1] === '\\') return s.includes('$[');
+        if (j > 0) { i = j; fuori += "'"; continue; }
+      }
+      fuori += ch;
+    }
+    return fuori.includes('$[') || fuori.replace(/["'\\]/g, '').includes('$[');
   }
 
   // Sola lettura, nessun effetto sullo stato: livello 1.
@@ -248,28 +280,18 @@
     return inPipeline && classifyOneLetto(seg, c).level === 1;
   }
 
-  // Pura pipeline (solo `|`), senza sequenze, background, redirezioni o sostituzioni:
-  // i segmenti, altrimenti null. `||` produce un segmento vuoto e non passa di qui.
-  function splitSafePipeline(cmd) {
-    if (/[`<>;&]|\$\(|\$\{|\r|\n/.test(cmd)) return null;
-    if (cmd.indexOf('|') === -1) return null;
-    const parts = cmd.split('|').map((p) => p.trim());
-    if (parts.length < 2 || parts.some((p) => !p)) return null;
-    return parts;
-  }
-
-  // Sequenza pura (`&&`/`||`/`;`) senza pipe, background, redirezioni o sostituzioni → i
-  // singoli comandi: si prende il massimo, concatenare due letture non le rende un'azione.
-  function splitSafeSequence(cmd) {
-    // Metacaratteri che non sono sequenziamento: redirezioni, sostituzioni, backtick, newline.
-    if (/[`<>]|\$\(|\$\{|\r|\n/.test(cmd)) return null;
-    const parts = cmd.split(/\s*(?:&&|\|\||;)\s*/).filter(Boolean);
-    // Un `&` o `|` solitario rimasto dopo aver tolto `&&`/`||`/`;` è background o pipe:
-    // non è una sequenza sicura.
-    for (const p of parts) {
-      if (/[&|]/.test(p)) return null;
+  // Una riga (già mascherata) in sequenze (`&&`, `||`, `;`) di tubi: [[pezzo, …], …]; un comando solo è un tubo di un
+  // pezzo. null davanti a redirezioni, sostituzioni, a capo, `&` da solo e pezzi vuoti: non è una sequenza sicura.
+  function sequenzaDiTubi(riga) {
+    if (/[`<>]|\$\(|\$\{|\r|\n/.test(riga)) return null;
+    const out = [];
+    for (const p of riga.split(/\s*(?:&&|\|\||;)\s*/).filter(Boolean)) {
+      if (p.includes('&')) return null;
+      const segs = p.split('|').map((s) => rimettiSeparatori(s.trim()));
+      if (segs.some((s) => !s)) return null;
+      out.push(segs);
     }
-    return parts;
+    return out;
   }
 
   // Flag che alzano a 3 un comando altrimenti ≤2.
@@ -281,49 +303,6 @@
   // robocopy usa lo slash, che DANGEROUS_FLAG_RE non vede: `/MIR` e `/PURGE` cancellano la
   // destinazione, `/MOVE` la sorgente. Check a sé e case-insensitive, o falsi positivi Unix.
   const ROBOCOPY_DESTRUCTIVE_RE = /(^|\s)\/(MIR|PURGE|MOVE|MOV)(\s|$)/i;
-
-  // curl con un flag di output-su-file scrive dove decide chi compone il comando e può
-  // sovrascrivere chiavi SSH o script d'avvio: un «download» diventa una backdoor → 3.
-  const CURL_OUTPUT_RE = /(^|\s)(--output|--remote-name|--remote-header-name|-[a-z]*o)/i;
-
-  // curl con `-D`/`--dump-header <file>` scrive gli header della risposta in un
-  // percorso arbitrario: il contenuto lo decide il server (quindi l'attaccante
-  // che pilota l'assistente da una pagina ostile), rendendolo un altro primitivo
-  // di scrittura-su-file arbitraria → 3. Meno potente di `-o`/`-O` (byte header,
-  // non corpo scelto liberamente) ma stessa classe: over-cautela = solo attrito.
-  // Check curl-specifico e case-SENSITIVE sulla `D`: la `D` maiuscola in curl è
-  // solo `--dump-header`, anche in bundle (`-sD file`); `-d` è CURL_SEND_SHORT_RE.
-  const CURL_DUMP_RE = /(^|\s)(--dump-header|-[a-zA-Z]*D)/;
-
-  // Altri flag curl che salvano dati influenzati dal server in un percorso scelto: stessa
-  // classe di --dump-header → 3. Case-SENSITIVE: `-C`/--continue-at non deve salire.
-  const CURL_ACCESSORY_WRITE_RE = /(^|\s)(--cookie-jar|--etag-save|--trace(-ascii)?|--stderr|--libcurl|--hsts|--alt-svc|--metalink)(=|\s|$)|(^|\s)-[a-zA-Z]*c/;
-
-  // curl `-w` è un formato di stampa, ma da 8.3 `%output{FILE}` lo fa atterrare su un file →
-  // stessa classe di `-o` → 3. Si cerca la direttiva, non il flag: `-w` da solo resta 2.
-  const CURL_WRITE_OUT_FILE_RE = /%output\{/i;
-
-  // curl `-K`/`--config` legge le opzioni da un file, dove può esserci `output = …`: stesso
-  // primitivo di `-o` ma invisibile nel comando → 3. `-k`/`--insecure` non scrive niente.
-  const CURL_CONFIG_RE = /(^|\s)(--config(=|\s|$)|-[a-zA-Z]*K)/;
-
-  // curl che MANDA qualcosa al server (dati, un file, una mail, comandi FTP) o gli chiede di cambiare (un metodo
-  // diverso da GET/HEAD) non si disfa: un file uscito dal computer non torna indietro → 3 (#530). Case-sensitive:
-  // -d/-F/-T/-Q/-X in curl sono solo quelli, anche in un bundle; -x minuscolo è il proxy. Un'opzione lunga vale
-  // anche accorciata (`--uplo`): curl accetta un prefisso che non è ambiguo.
-  const CURL_SEND_SHORT_RE = /(^|\s)-[a-zA-Z]*[dFTQ]/;
-  const CURL_SEND_LONG = ['data', 'form', 'form-string', 'upload-file', 'json', 'mail-rcpt', 'mail-from', 'quote'];
-  const CURL_METHOD_RE = /(?:^|\s)(?:--request(?:=|\s+)|-[a-zA-Z]*X\s*)["']?([A-Za-z]*)/g;
-  function curlCambiaIlServer(cmd) {
-    if (CURL_SEND_SHORT_RE.test(cmd)) return true;
-    for (const m of cmd.matchAll(/(?:^|\s)--([a-z][a-z-]*)/g)) {
-      const w = m[1];
-      if (w.startsWith('data') || CURL_SEND_LONG.some((n) => opzioneLunga(`--${w}`, n, 1) != null)) return true;
-      if (w !== 'request' && opzioneLunga(`--${w}`, 'request', 3) != null) return true;
-    }
-    for (const m of cmd.matchAll(CURL_METHOD_RE)) if (!/^(GET|HEAD)$/i.test(m[1])) return true;
-    return false;
-  }
 
   function tokens(cmd) {
     // Spezzare sugli spazi basta per leggere programma e flag: i comandi con quoting
@@ -382,11 +361,9 @@
   }
   const rimettiSeparatori = (s) => String(s).replace(/[-]/g, (x) => SEPARATORI[SEGNI_SEPARATORI.indexOf(x)]);
 
-  function programOf(cmd) {
-    const first = tokens(cmd)[0] || '';
-    const bare = unquote(first);
-    return bare.split(/[\\/]/).pop().toLowerCase().replace(/\.(exe|cmd|bat|ps1|com|msi)$/i, '');
-  }
+  // Il nome di un programma da una parola già letta, senza percorso né estensione: uno per tutti (#3848).
+  const nomeProgramma = (parola) => String(parola || '').split(/[\\/]/).pop().toLowerCase().replace(/\.(exe|cmd|bat|ps1|com|msi)$/i, '');
+  const programOf = (cmd) => nomeProgramma(unquote(tokens(cmd)[0] || ''));
 
   // Se il primo token ha un'estensione eseguibile è un FILE su disco, non il comando di
   // sistema che ne condivide il nome.
@@ -413,11 +390,11 @@
   }
 
   Object.assign(P, {
-    CHAIN_RE, CANCELLANO, PROGRAMMI_RETE, ALWAYS_3, ARBITRARY_CODE, VERSION_TOKENS, isVersionQuery, LEVEL1, LEVEL1_MUTATES, LEVEL1_ESEGUE,
+    CHAIN_RE, CANCELLANO, ALWAYS_3, ARBITRARY_CODE, VERSION_TOKENS, isVersionQuery, provaCalcola, calcoloVecchio, LEVEL1,
+    LEVEL1_MUTATES, LEVEL1_ESEGUE,
     treeUscita, opzioneLunga, uniqUscita, LEVEL2, PS_READ, PS_PIPE_ONLY, eWhereExe, qualeWhere, SENZA_CONTESTO,
-    segmentIsRead, splitSafePipeline, splitSafeSequence, DANGEROUS_FLAG_RE, LUNGHE_PERICOLOSE, lungaPericolosa, ROBOCOPY_DESTRUCTIVE_RE,
-    CURL_OUTPUT_RE, CURL_DUMP_RE, CURL_ACCESSORY_WRITE_RE, CURL_WRITE_OUT_FILE_RE, CURL_CONFIG_RE, curlCambiaIlServer,
-    tokens, unquote, dequote, programOf, isBareName, subcommandOf, SEGNI_SEPARATORI, stringheChiuse, mascheraSeparatori,
+    segmentIsRead, sequenzaDiTubi, DANGEROUS_FLAG_RE, LUNGHE_PERICOLOSE, lungaPericolosa, ROBOCOPY_DESTRUCTIVE_RE,
+    tokens, unquote, dequote, nomeProgramma, programOf, isBareName, subcommandOf, SEGNI_SEPARATORI, stringheChiuse, mascheraSeparatori,
     rimettiSeparatori,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

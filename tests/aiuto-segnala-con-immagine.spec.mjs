@@ -101,6 +101,43 @@ test('dall’Aiuto un file o una schermata indicati dal modello non partono, e l
   expect(p.files || []).toHaveLength(0);
 });
 
+// #1664.2 — nelle pagine di Filo l'Aiuto sta nella pagina e non nello strato: senza i suoi moduli partirebbe il solo
+// testo. Il main accetta le immagini che l'utente ha dato all'Aiuto, e non una che compare solo nella conferma.
+test('nelle Preferenze parte l’immagine data all’Aiuto, e una che l’Aiuto non ha mai avuto no', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await prepara(app, ['1']);
+  const foto = join(cartellaInCasa('filo-aiuto-preferenze-'), 'scritta-tagliata.png');
+  writeFileSync(foto, PNG);
+  const page = await openTab('filo://preferences/preferences.html');
+  await page.waitForFunction(() => typeof window.SN_SIDEBAR?.open === 'function', null, { timeout: 8_000 });
+  await page.evaluate(() => window.SN_SIDEBAR.open());
+  await lascia(page, [foto]);
+  await expect.poll(() => page.evaluate(() => (window.__filoSidebarTest?.allegati?.() || []).length), { timeout: 8_000 }).toBe(1);
+  const casella = page.locator('.sn-sidebar-input textarea');
+  await casella.fill('manda questa immagine come segnalazione');
+  await casella.press('Enter');
+  await expect.poll(async () => (await confirmState(page))?.allegati?.length, { timeout: 20_000 }).toBe(1);
+  expect((await confirmState(page)).allegati[0]).toMatchObject({ id: 'immagine:1', tolto: false, immagine: true });
+  await page.screenshot({ path: 'tests/.shots/aiuto-segnala-preferenze.png' });
+
+  const estranea = await page.evaluate(() => chrome.runtime.sendMessage({
+    type: window.SN_MSG.MSG.FILO_CONFIRM_ACTION, assistente: true, parole: [],
+    action: { type: 'INVIA_FEEDBACK', titolo: 'x', testo: 'Una segnalazione qualunque.', allegati: ['1'] },
+    immaginiAiuto: { 'immagine:1': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC' },
+  }));
+  expect(estranea.executed).toBeFalsy();
+  expect(JSON.stringify(estranea.output)).toContain('non è fra quelle che hai dato all’Aiuto');
+  expect(await depositati(app)).toHaveLength(0);
+
+  await aspettaConfermaPronta(page);
+  await scrollConfirmToEnd(page);
+  await clickConfirm(page, 'ok');
+  await expect.poll(async () => (await depositati(app)).length, { timeout: 20_000 }).toBe(1);
+  const [p] = await depositati(app);
+  expect(p.images).toHaveLength(1);
+  expect(p.images[0].dataUrl).toMatch(/^data:image\/png;base64,/);
+});
+
 test('un’immagine tolta nella conferma dell’Aiuto non parte, la segnalazione sì', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   await prepara(app, ['1']);

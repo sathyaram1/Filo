@@ -216,7 +216,7 @@ const AZIONI = {
   },
   async cuffie(win) {
     const S = require('./services/comandiSistema');
-    const preferiti = (await globalThis.SN_STORAGE.getSettings()).bluetoothPreferiti || [];
+    const preferiti = globalThis.SN_SISTEMA.preferitiBluetooth((await globalThis.SN_STORAGE.getSettings()).bluetoothPreferiti);
     if (!preferiti.length) { avvisa(win, 'Nessuna cuffia preferita: sceglila nelle Preferenze, o chiedilo a Filo.'); return; }
     const el = await S.comanda({ cosa: 'bluetooth', elenca: true });
     if (!el || !el.ok) { avvisa(win, (el && el.frase) || 'Il Bluetooth non risponde.'); return; }
@@ -258,4 +258,4 @@ function esegui(id, da) {
   } catch (e) { console.warn('[Filo] doppio Ctrl', id, e && e.message ? e.message : e); }
 }
 
-module.exports = { configura, tasto, mouse, esegui, AZIONI, PORTATA, _perProve: { fase: () => tocchi.fase(), dimenticaUsate() { usate = null; } } };
+module.exports = { configura, tasto, mouse, esegui, spentoSu, AZIONI, PORTATA, _perProve: { fase: () => tocchi.fase(), dimenticaUsate() { usate = null; } } };

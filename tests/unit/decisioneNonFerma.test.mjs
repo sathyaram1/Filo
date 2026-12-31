@@ -143,9 +143,10 @@ test('verifica locale: stessa regola, e la prova del 2 col ? non esce con la pul
   assert.deepEqual(VL.numeriMessiDaParte(r.state.r), [2], 'solo l\'esterno: il 2 col ? si corregge');
   const coda = VL.codaText({ findings: r.decision.fix, derived: r.decision.derived, external: r.decision.external, budgets: r.decision.budgets, branch: 'r', instructions: 'CODA' });
   assert.match(coda, /applica l'opzione che il\nverificatore consiglia/);
-  // Nessun commit dopo la critica: il 2 non è stato corretto, e un 2 interno lasciato lì ferma, come sempre.
+  // Nessun commit dopo la critica: il 2 non è stato corretto, e la consegna non si registra.
   const c = VL.withFixed(r.state, 'r', { report: 'niente di nuovo', sha: SHA });
-  assert.equal(c.outcome, 'stop');
+  assert.equal(c.ok, false);
+  assert.match(c.reason, /nessun commit nuovo dopo la critica/);
   // Un esterno da solo non fa partire niente nemmeno qui, anche con un cap0 rimasto dalla scala vecchia.
   const v = VL.withCritique(VL.withRequest({}, 'v', { request: 'x', sha: SHA }), 'v', { critique: 'Provato.\n[e] nel file che il ramo modifica', sha: SHA, caps: { ...CAPS, cap0: 3 } });
   assert.equal(v.outcome, 'pass');

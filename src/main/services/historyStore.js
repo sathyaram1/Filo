@@ -107,6 +107,7 @@
 
   // Si apre fuori dall'incognito anche se a chiederlo è una sua finestra: lì la vista di storage.json è vuota.
   let apertura = null;
+  let aperto = null;
   function apri() {
     if (!apertura) {
       apertura = (async () => {
@@ -116,6 +117,7 @@
         });
         await d.carica();
         await Disco.fuoriDaIncognito(() => migra(d));
+        aperto = d;
         return d;
       })();
       apertura.catch(() => { apertura = null; });
@@ -325,6 +327,15 @@
     return Disco.inIncognito() ? Promise.resolve() : apri().then(() => {});
   }
 
+  // Le voci da cui si misurano gli host (#1371), le stesse da ogni finestra: da un incognito se ne leggono tempi e
+  // token, mai un testo. `vociPronte` non aspetta: null finché i file non sono letti.
+  function vociPronte() {
+    if (aperto) return aperto.tutti();
+    apri().catch(() => {});
+    return null;
+  }
+  const vociMisurate = async () => (await apri()).tutti();
+
   // La pagina mostra dell'ingresso un estratto (gli stessi campi di formatInput in pages/history/history.js):
   // il testo della pagina e i messaggi interi non attraversano l'IPC.
   const ESTRATTO = 1000;
@@ -359,6 +370,6 @@
 
   global.SN_HISTORY = {
     list, listaPagina, dettaglio, append, patch, remove, clear, redigi, importa, prepara, resetIncognito, vistaPagina, cartella,
-    memoriaDi, senzaMemoria,
+    memoriaDi, senzaMemoria, vociPronte, vociMisurate,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -1,4 +1,4 @@
-// Il manutentore dal terminale (docs/SPEC-MANUTENTORE.md § 3, § 4, § 9), verso il suo endpoint con la sua chiave (o il
+// Il manutentore dal terminale, verso il suo endpoint con la sua chiave (o il
 // biglietto della sua sessione), mai col token admin. Qui la riga di comando e i nomi pubblici; il resto sta nei pezzi di
 // scripts/lib/manutentore-*.mjs, un sottocomando nuovo in COMANDI (manutentore-comandi.mjs). Regole: tests/unit/manutentore.test.mjs.
 
@@ -15,13 +15,11 @@ export * from './lib/manutentore-argomenti.mjs';
 export * from './lib/manutentore-canale.mjs';
 export * from './lib/manutentore-rapporti.mjs';
 export * from './lib/manutentore-contesto.mjs';
-export * from './lib/manutentore-novita.mjs';
 export * from './lib/manutentore-comandi.mjs';
 export { cloneDelServer, rigaCloneComEra, rigaClonePreparazioneFallita, rigaServerAssente } from './lib/clone-del-server.mjs';
 export { RAPPORTI_PAGINE_MAX, tutteLePagine } from './lib/rapporti-pagine.mjs';
 export { SCADENZA_CACHE_S, ATTESA_BLOCCANTE_MAX_S } from './session-report.mjs';
-export { righeCorseFerme, pezzoAnnullo } from './lib/corse-ferme.mjs';
-export { righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale, righeAvvii } from './lib/stato-pause.mjs';
+export { righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale, righeAvvii, righeBiglietti, rigaGiro } from './lib/stato-pause.mjs';
 export { righeAttese, righeCompitiAttese } from './lib/stato-attese.mjs';
 
 // Dalla copia fissata degli strumenti git e i marcatori del giro stanno nel progetto che la copia ricorda (#2340.2).
@@ -36,8 +34,9 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
   const argv = daNpm.args.length ? [...argvIn, ...daNpm.args] : argvIn;
   const [cmd, arg] = argv;
   if (!SOTTOCOMANDI.includes(cmd) || (COMANDI[cmd].vuoleArg && !arg)) {
-    console.error(USO);
-    return 1;
+    // Senza argomenti è l'elenco che il ruolo gli dice di chiedere, non un errore.
+    (cmd ? console.error : console.log)(USO);
+    return cmd ? 1 : 0;
   }
   const comando = COMANDI[cmd];
   const cartella = resolve(opzione(argv, '--cartella') || CARTELLA_PREDEFINITA);
@@ -63,10 +62,4 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
 }
 
 const isMain = resolve(process.argv[1] || '') === resolve(fileURLToPath(import.meta.url));
-// L'uscita si chiude dopo che stdout e stderr hanno scritto tutto: in una pipe un exit subito tagliava ai primi 64 KB
-// proprio le righe in coda (rami del server, avvisi). Sentinella: tests/unit/manutentore.test.mjs.
-if (isMain) {
-  const codice = await main(process.argv.slice(2));
-  await Promise.all([process.stdout, process.stderr].map((s) => new Promise((fatto) => s.write('', fatto))));
-  process.exit(codice);
-}
+if (isMain) process.exit(await main(process.argv.slice(2)));

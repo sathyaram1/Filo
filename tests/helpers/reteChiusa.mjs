@@ -4,8 +4,19 @@
 
 // Mette nel main `globalThis.__reteChiusa`: `resto(req)` è dove un gestore http/https di una prova manda quello che
 // non serve lui, e `richieste` conta ogni indirizzo passato da lì o da serviSiti. Ogni chiamata riparte da zero.
+// Un sito finto ha anche un indirizzo finto, pubblico: chi chiede per conto di una pagina (icone, anteprime) risolve prima
+// il nome, e un nome senza indirizzo non parte.
 export async function chiudiLaRete(app) {
-  await app.evaluate(({ net }) => {
+  await app.evaluate(({ net, session }) => {
+    const proto = Object.getPrototypeOf(session.defaultSession);
+    if (!proto.__nomiFinti) {
+      const vera = proto.resolveHost;
+      proto.__nomiFinti = true;
+      proto.resolveHost = function resolveHost(h, o) {
+        if (/^(localhost|[\d.]+|.*:.*)$/.test(h)) return vera.call(this, h, o);
+        return Promise.resolve({ endpoints: [{ address: '93.184.216.34', family: 'ipv4' }] });
+      };
+    }
     const richieste = [];
     globalThis.__reteChiusa = {
       richieste,

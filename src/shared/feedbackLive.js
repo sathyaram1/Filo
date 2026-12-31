@@ -1,7 +1,6 @@
 // Aggiornamento continuo di Gestione: la logica pura (confronto, fusione,
 // quando girare, cosa è arrivato, dove tenere lo scorrimento), senza rete; il giro della pagina sta in feedbackLivePagina.js.
-// Le regole: patterns/dati-che-cambiano-altrove-cloud-si-chiede-la-versione.md
-// e patterns/chi-guarda-in-continuo-chiede-cosa-e-cambiato.md (#676).
+// Le regole: patterns/chi-guarda-in-continuo-chiede-cosa-e-cambiato.md (#676).
 
 (function (global) {
   'use strict';
@@ -25,7 +24,7 @@
   const FERMA_DOPO_MS = 3 * POLL_MS;
 
   // Chi sta puntando la lista non se la vede rimescolare sotto il cursore
-  // (patterns/un-clic-una-scheda-nessuna-azione-ricompone-la-lista.md).
+  // (patterns/una-lista-che-si-rilegge-da-sola-aggiorna-le-righe-al-loro-posto.md).
   const LISTA_IN_USO_MS = 1500;
 
   // Il riallineamento completo, raro: è l'unica domanda che vede le scritture di chi non firma `updatedAt`.

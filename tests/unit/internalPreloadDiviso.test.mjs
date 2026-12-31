@@ -45,8 +45,13 @@ test('flussi del modello e comandi della shell contano con lo stesso numero', ()
   const numeri = ipc.inviati.filter(([, c]) => c === 'ai-stream:start' || c === 'shell:start')
     .map(([, , d]) => (d.requestId || d.execId).split('_')[1]);
   assert.deepEqual(numeri, ['1', '2', '3']);
-  const avvio = ipc.inviati.find(([, c]) => c === 'shell:start')[2];
-  assert.equal(avvio.daFuori, false);
+});
+
+test('la shell riceve com\'è chi ha scritto la riga: chi non lo dichiara non passa per scritto a mano (#1909.7)', () => {
+  const ipc = ipcFinto();
+  const api = require(join(PRELOAD, 'filo-api.js'))(ipc, null);
+  for (const daFuori of [undefined, false, true]) api.shellExec({ command: 'ls', daFuori });
+  assert.deepEqual(ipc.inviati.filter(([, c]) => c === 'shell:start').map(([, , d]) => d.daFuori), [undefined, false, true]);
 });
 
 test('lo shim chrome.* passa da window.filo', async () => {

@@ -2,7 +2,7 @@
 // dopo rifiuta la cartella sporca (#2040). Lì nessuno lo cambia apposta; non tocca altri file né un lockfile in
 // conflitto. Prove: tests/unit/lockfileDelCommit.test.mjs.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 
 export const LOCKFILE = 'package-lock.json';
 

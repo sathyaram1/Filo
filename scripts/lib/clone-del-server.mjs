@@ -2,7 +2,7 @@
 // prepara se manca (sola lettura, niente file sul disco), come si aggiorna, e le righe che dicono cosa non va.
 // Sentinella: tests/unit/manutentore.test.mjs (i casi #2340 e #3168).
 
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from './lanci-nascosti.cjs';
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { dentroIlRepo } from './dentro-il-repo.mjs';

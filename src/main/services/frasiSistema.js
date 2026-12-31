@@ -18,6 +18,8 @@ const IMPOSTAZIONI = {
   'win-fotocamera': 'ms-settings:privacy-webcam',
   'win-wifi': 'ms-settings:network-wifi',
   'win-audio': 'ms-settings:sound',
+  'win-energia': 'ms-settings:powersleep',
+  'mac-batteria': 'x-apple.systempreferences:com.apple.Battery-Settings.extension',
   'mac-bluetooth-dispositivi': 'x-apple.systempreferences:com.apple.BluetoothSettings',
   'mac-audio': 'x-apple.systempreferences:com.apple.Sound-Settings.extension',
 };
@@ -43,7 +45,7 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
   const oggetto = cosa === 'volume' ? 'il volume' : radio;
   const chi = nome ? `«${nome}»` : 'il dispositivo';
   const Chi = `${chi[0].toUpperCase()}${chi.slice(1)}`;
-  const elenco = cerca ? 'i dispositivi in vista' : cosa === 'wifi' ? 'le reti conosciute' : 'i dispositivi abbinati';
+  const elenco = cosa === 'volume' ? 'le uscite audio e i programmi che suonano' : cerca ? 'i dispositivi in vista' : cosa === 'wifi' ? 'le reti conosciute' : 'i dispositivi abbinati';
   const pannello = (PANNELLI[piattaforma] || {})[cosa === 'volume' ? 'audio' : cosa === 'wifi' ? 'wifi' : 'bluetooth'];
   const dalSistema = pannello ? 'Riprova; se non va ancora, si fa dalle impostazioni del sistema.' : 'Riprova fra qualche secondo.';
   const T = {
@@ -99,6 +101,25 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
       dove: 'Serve uno fra wpctl, pactl e amixer: arrivano con PipeWire, PulseAudio o alsa-utils.',
     },
     'nessuna-uscita': { frase: 'Il computer non ha un\'uscita audio di cui cambiare il volume, o il sistema non la dice.' },
+    // #2406 — uscite, microfono e chi suona.
+    'manca-pactl': {
+      frase: 'Su questo Linux manca pactl, il comando con cui Filo vede uscite, microfoni e programmi che suonano.',
+      dove: 'Arriva col pacchetto pulseaudio-utils (su alcune distribuzioni libpulse).',
+    },
+    'manca-switchaudio': {
+      frase: 'Su Mac uscita e microfono si cambiano con un piccolo programma che qui non c\'è: SwitchAudioSource.',
+      dove: 'Si installa con Homebrew, scrivendo nel Terminale: brew install switchaudio-osx. Intanto si cambiano dalle impostazioni Suono del Mac.',
+      apri: piattaforma === 'darwin' ? 'mac-audio' : undefined,
+    },
+    'uscita-non-cambiata': { frase: `L'audio non si è spostato${cosa === 'volume' && nome ? ` (${chi})` : ''}: può essersi appena scollegato qualcosa.`, dove: dalSistema, apri: pannello },
+    'programma-muto': { frase: `${nome ? Chi : 'Quel programma'} non sta più suonando: il suo volume si regola quando riparte.` },
+    'programma-non-portabile': { frase: `Il sistema non lascia dare a ${nome ? chi : 'questo programma'} un'uscita sua: si può spostare tutto l'audio del computer.` },
+    'scheda-non-regolabile': { frase: `${nome ? Chi : 'Quella scheda'} suona in un modo che Filo sa solo zittire, non regolare.` },
+    'nessun-programma': {
+      frase: nome ? `Fra i programmi e le schede che suonano nessuno si chiama «${nome}».` : pieno ? 'Non si sa quale programma si intende.' : 'Adesso non suona niente.',
+    },
+    'nessuna-uscita-cosi': { frase: nome ? `Nessuna uscita audio collegata si chiama «${nome}».` : pieno ? 'Quell\'uscita audio non è più collegata.' : 'Il computer non ha uscite audio.' },
+    'nessun-microfono': { frase: nome ? `Nessun microfono collegato si chiama «${nome}».` : pieno ? 'Quel microfono non è più collegato.' : 'Il computer non ha microfoni.' },
     'manca-blueutil': {
       frase: 'Su Mac il Bluetooth si comanda con un piccolo programma che qui non c\'è: blueutil.',
       dove: 'Si installa con Homebrew, scrivendo nel Terminale: brew install blueutil. Intanto i dispositivi nuovi si abbinano dalle impostazioni Bluetooth del Mac.',
@@ -200,9 +221,34 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
   return fuori;
 }
 
+// #3234 — quello che di un elenco non si è potuto leggere, e perché: senza, Filo risponde che una rete a 5 GHz non c'è.
+function nonLetto(o) {
+  const wifi = o.cosa === 'wifi';
+  const righe = [];
+  const s = o.senzaNome;
+  if (s) {
+    const come = [s.banda ? `a ${s.banda} GHz` : '', s.segnale != null ? `segnale ${s.segnale}%` : ''].filter(Boolean).join(', ');
+    righe.push(`Il computer è collegato a una rete di cui il sistema nasconde il nome${come ? `: adesso ${come}` : ''}.`);
+  }
+  const PERCHE = {
+    posizione: `Windows non le dà senza il permesso della posizione. ${spiega('posizione', { cosa: 'wifi' }).dove}`,
+    'posizione-mac': 'macOS nasconde i nomi delle reti in vista alle app senza il permesso della posizione.',
+    'radio-spenta': 'il Wi-Fi è spento.',
+    'non-date': 'il sistema non le ha date. Riprovando fra qualche secondo possono arrivare.',
+  };
+  if (o.nonViste) {
+    righe.push(`Le reti in vista adesso, col loro segnale e la loro banda, non si sono potute leggere: ${PERCHE[o.nonViste] || PERCHE['non-date']} Se ce n'è una a 5 GHz non si sa: dillo, non dire che non c'è.`);
+  } else if ([...o.elenco, ...(Array.isArray(o.nuove) ? o.nuove : [])].some((x) => x.segnale != null && !x.bande)) {
+    righe.push('Dove la banda manca, il sistema non l\'ha detta: non si sa quale sia.');
+  }
+  if (o.parziale) righe.push(`La lettura si è fermata prima della fine: ne può mancare qualcun${wifi ? 'a' : 'o'}.`);
+  return righe.map((r) => `\n${r}`).join('');
+}
+
 // L'esito col numero e i nomi VERI, per il modello. I nomi di reti e dispositivi li sceglie chi li gestisce: tornano in
 // busta, e la frase per un errore si compone senza di loro. Il nome CHIESTO (`chiesto`) sì: senza, la frase dice il falso (#874.2).
 function perModello(o) {
+  if (o.cosa === 'batteria') return require('./batteria').perModello(o);
   const E = globalThis.SN_ESTERNO;
   const busta = (righe) => E.imbusta({ tipo: 'NOMI_DISPOSITIVI', testo: righe.map((r) => `- ${E.neutralizza(r, { unaRiga: true })}`).join('\n') });
   if (!o.ok) {
@@ -213,15 +259,19 @@ function perModello(o) {
     const nomi = Array.isArray(o.candidati) && o.candidati.length
       ? `\nI nomi che il sistema conosce:\n${busta(o.candidati)}\nSe uno è quello che l'utente intende, richiama con quel nome; altrimenti chiediglielo.`
       : '';
-    const quale = o.dispositivo || o.rete ? `\nRiguarda:\n${busta([o.dispositivo || o.rete])}` : '';
+    const chi = o.dispositivo || o.rete || o.programma || o.uscita || o.microfono;
+    const quale = chi ? `\nRiguarda:\n${busta([chi])}` : '';
     const acceso = o.accesoPrima ? ` Prima ho acceso ${o.cosa === 'wifi' ? 'il Wi-Fi' : 'il Bluetooth'}, che era spento.` : '';
     return `Non fatto: ${s.frase}${s.dove ? ` ${s.dove}` : ''}${acceso}${apri} Riporta all'utente queste parole; non riprovare uguale.${quale}${nomi}`;
   }
   if (o.cosa === 'volume') {
     const al = (n) => globalThis.SN_SISTEMA.alPercento(n);
-    const prima = typeof o.prima === 'number' ? ` (prima era ${al(o.prima)})` : '';
+    const Audio = require('./audioComandi');
+    const suoni = Audio.perModello(o, busta, al);
+    if (suoni) return suoni;
+    const prima = Audio.primaEra(o, al);
     const limite = o.limitato ? ' Il numero chiesto era fuori da 0-100: si è fermato al limite, dillo all\'utente.' : '';
-    return `Volume del computer ora ${al(o.volume)}${o.muto ? ', in muto' : ''}${prima}.${limite}`;
+    return `Volume del computer ${o.gia ? 'già' : 'ora'} ${al(o.volume)}${o.muto ? ', in muto' : ''}${prima}.${limite}`;
   }
   const radio = o.cosa === 'wifi' ? 'Wi-Fi' : 'Bluetooth';
   if (Array.isArray(o.nuovi)) {
@@ -237,15 +287,20 @@ function perModello(o) {
   if (Array.isArray(o.elenco)) {
     const stato = o.acceso === true ? ` (${radio} acceso)` : o.acceso === false ? ` (${radio} spento)` : '';
     // Il nome mostrato nella home è quello con cui l'utente ne parla; il vero lo aiuta a riconoscerlo (#2395).
+    // #3234 — segnale e banda: senza, a «il Wi-Fi è lento» o «ho una rete a 5 GHz?» Filo non sa rispondere.
+    const bande = (x) => (Array.isArray(x.bande) && x.bande.length ? `trasmette a ${x.bande.join(' e ')} GHz` : '');
+    const radioDi = (x) => [x.segnale != null ? `segnale ${x.segnale}%` : '', bande(x)].filter(Boolean).join(', ');
     const riga = (x) => `${x.mostrato || x.nome}${x.mostrato && x.mostrato !== x.nome ? ` (nome vero: ${x.nome})` : ''}`
-      + `${x.collegato === true || x.attiva ? ' (collegato)' : ''}${x.gruppo === 'lontani' ? ' (non in vista)' : ''}`
+      + `${x.collegato === true || x.attiva ? ` (collegato${x.banda ? `, adesso a ${x.banda} GHz` : ''})` : ''}${x.gruppo === 'lontani' ? ' (non in vista)' : ''}`
+      + `${radioDi(x) ? ` (${radioDi(x)})` : ''}`
       + `${x.nuova ? (x.protetta ? ' (con password)' : x.sicurezza === 'aperta' ? ' (aperta)' : '') : ''}`;
     // #2400 — le reti nuove in vista: ci si collega col loro nome; quelle con la password la chiedono nell'app Wi-Fi.
     const nuove = Array.isArray(o.nuove) && o.nuove.length
       ? `\nReti nuove in vista, mai usate (ci si collega col loro nome; la password, se serve, l'utente la scrive nell'app Wi-Fi della home):\n${busta(o.nuove.map(riga))}`
       : '';
-    if (!o.elenco.length) return (o.cosa === 'wifi' ? `Il computer non conosce nessuna rete Wi-Fi${stato}.` : `Nessun dispositivo Bluetooth abbinato${stato}.`) + nuove;
-    return `${o.cosa === 'wifi' ? 'Reti Wi-Fi conosciute' : 'Dispositivi Bluetooth abbinati'}${stato}:\n${busta(o.elenco.map(riga))}${nuove}`;
+    const manca = nonLetto(o);
+    if (!o.elenco.length) return (o.cosa === 'wifi' ? `Il computer non conosce nessuna rete Wi-Fi${stato}.` : `Nessun dispositivo Bluetooth abbinato${stato}.`) + nuove + manca;
+    return `${o.cosa === 'wifi' ? 'Reti Wi-Fi conosciute' : 'Dispositivi Bluetooth abbinati'}${stato}:\n${busta(o.elenco.map(riga))}${nuove}${manca}`;
   }
   if (typeof o.acceso === 'boolean') return `${radio} ${o.acceso ? 'acceso' : 'spento'}.`;
   const nome = o.dispositivo || o.rete;

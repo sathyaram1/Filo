@@ -147,6 +147,24 @@ test('#1830.1: «una scorciatoia», «un\'opzione», «esiste un modo», «sai f
   assert.equal(AF._isHowtoQuestion('c\'è una funzione che non va'), false);
 });
 
+// #1830.3 — conta la forma della domanda, non il verbo: anche accanto a un desiderio, e anche se il modello segna [[chiesto]].
+test('#1830.3: «come lo ingrandisco», «posso», «si riesce a», «sapresti» sono domande con qualunque verbo', () => {
+  for (const q of ['come inquadro il qr code della pagina?', 'come lo inquadro il qr code della pagina', 'posso inquadrare il qr code della pagina?',
+    'si riesce a inquadrare il qr code della pagina?', 'sapresti inquadrare il qr code della pagina?',
+    'sai dirmi come inquadrare il qr code della pagina?', 'è  possibile inquadrare il qr code della pagina?',
+    'vorrei sapere come inquadrare il qr code della pagina', 'puoi spiegarmi come inquadro il qr code della pagina?',
+    'vorrei vedere il qr code della pagina, come lo inquadro?', 'vorrei vedere il qr code della pagina: si riesce a inquadrarlo?']) {
+    for (const segnale of ['', 'chiesto']) assert.equal(AF.analyzeReply(QR_A_PAROLE, [], q, CAPS, { segnale }).kind, null, `${q} ${segnale}`);
+  }
+  for (const u of ['mostrami il qr code della pagina, sapresti farlo?', 'mostrami il qr code della pagina, si riesce a farlo?',
+    'non posso vedere il qr code della pagina', 'la pagina è lunga, non la posso leggere: mostrami il qr code della pagina',
+    'vorrei vedere il qr code della pagina, come dico io', 'come detto, mostrami il qr code della pagina',
+    'puoi mostrarmi il qr code della pagina?']) {
+    assert.equal(AF.analyzeReply(QR_A_PAROLE, [], u, CAPS).capabilityId, 'qr-code', u);
+  }
+  assert.equal(AF.analyzeReply(QR_A_PAROLE, [], 'posso chiederti di mostrarmi il qr code della pagina?', CAPS, { segnale: 'chiesto' }).capabilityId, 'qr-code');
+});
+
 test('#1830.1: la cortesia attorno a una richiesta non la fa diventare una domanda', () => {
   const richieste = [
     'mostrami il qr code della pagina, se è possibile', 'mostrami il qr code della pagina se è possibile',

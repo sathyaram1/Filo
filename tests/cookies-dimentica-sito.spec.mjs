@@ -5,6 +5,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { tastoDestro, aspettaMenu, scegli, fotoDelMenu } from './helpers/menuLinguetta.mjs';
+import { confermaSopraPagina, confirmText, clickConfirm } from './helpers/confirm.mjs';
 
 let server;
 let port;
@@ -67,7 +68,14 @@ const chiudi = (app, id) => app.evaluate(({ BrowserWindow }, i) => {
   BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.closeTab(i);
 }, id);
 
-test('dal tasto destro sulla scheda: il sito si dimentica subito e la pagina riparte senza i suoi cookie', async ({ app, shell }) => {
+// Dal menu si chiede prima (#2556): i cookie buttati non tornano.
+async function rispondi(app, come) {
+  const domanda = await confermaSopraPagina(app);
+  expect(await confirmText(domanda)).toMatch(/Dimenticare .*127\.0\.0\.1/);
+  await clickConfirm(domanda, come);
+}
+
+test('dal tasto destro sulla scheda: chiede, poi il sito si dimentica subito e la pagina riparte senza i suoi cookie', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await privacy(app, shell);
   const primo = await apri(app, sito('/p?set'));
@@ -81,8 +89,15 @@ test('dal tasto destro sulla scheda: il sito si dimentica subito e la pagina rip
   await tastoDestro(shell, `.tab[data-id="${id}"]`);
   await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Dimentica questo sito adesso'));
   await fotoDelMenu(app, 'tests/.shots/menu-dimentica-sito.png');
-  const t0 = Date.now();
   await scegli(app, 'Dimentica questo sito adesso');
+  await rispondi(app, 'cancel');
+  await shell.waitForTimeout(500);
+  expect(await partizione(app, id), 'detto di no, resta tutto').toBe(prima);
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Dimentica questo sito adesso'));
+  await scegli(app, 'Dimentica questo sito adesso');
+  const t0 = Date.now();
+  await rispondi(app, 'ok');
   await expect.poll(() => partizione(app, id), { timeout: 10_000 }).not.toBe(prima);
   expect(await titolo(app, id), 'la pagina è ancora dentro coi cookie buttati').toBe('C=-');
   test.info().annotations.push({ type: 'tempo', description: `dimentica e ricarica: ${Date.now() - t0} ms` });
@@ -131,6 +146,7 @@ test('in incognito con Privacy massima: dal tasto destro il sito riparte senza c
   await fotoDelMenu(app, 'tests/.shots/menu-dimentica-sito-incognito.png');
   const t0 = Date.now();
   await scegli(app, 'Dimentica questo sito adesso');
+  await rispondi(app, 'ok');
   await expect.poll(() => titolo(app, id), { timeout: 15_000 }).toBe('C=-');
   test.info().annotations.push({ type: 'tempo', description: `dimentica e ricarica in incognito: ${Date.now() - t0} ms` });
   expect(await scelte(), 'il sito tiene il permesso dato prima di «Dimentica»').toEqual([]);

@@ -221,6 +221,7 @@
 
   // Un indirizzo cancellato non deve restare nemmeno fra le «schede aperte insieme» delle altre,
   // a meno che un'altra scheda archiviata abbia quello stesso indirizzo.
+  const senzaVideo = (quali) => { try { require('./lettoreVideo').dimentica(quali); } catch (e) { console.error('[Filo] video della visita cancellata:', e?.message || e); } };
   function togli(d, ids) {
     const via = new Set(ids);
     const urlVia = new Set();
@@ -235,6 +236,8 @@
     // Ogni strada che toglie schede passa di qui: le copie dei loro siti escono dalla cache con loro (#825.1).
     senzaCache([...urlVia], terzi);
     for (const t of d.tutti()) if (!via.has(t.id) && urlVia.has(t.url)) urlVia.delete(t.url);
+    // Il punto e i pezzi ricordati di un video se ne vanno con la visita (#3491).
+    senzaVideo({ indirizzi: [...urlVia] });
     uscita([...via]);
     const tolte = d.togli([...via], (t) => {
       if (!urlVia.size || !Array.isArray(t.coOpenUrls) || !t.coOpenUrls.some((u) => urlVia.has(u))) return t;
@@ -300,6 +303,9 @@
     const d = await apri();
     const ids = d.tutti().filter((t) => coperta(t, r)).map((t) => t.id);
     const tolte = ids.length ? togli(d, ids) : 0;
+    // Anche i video visti in una scheda ancora aperta, che qui non è ancora entrata.
+    if (r.url) senzaVideo({ indirizzi: [r.url] });
+    else senzaVideo({ t0: r.t0, t1: r.t1, sito: r.sito });
     if (r.sito || r.url) {
       const cambia = (t) => t.storia && JSON.stringify(storiaSenza(t.storia, [r])) !== JSON.stringify(perConservare(t.storia));
       if (d.tutti().some(cambia)) {
@@ -340,6 +346,7 @@
     const d = await apri();
     const icone = d.tutti().map((t) => t.favicon);
     senzaCache(d.tutti().map((t) => t.url), d.tutti().flatMap((t) => (Array.isArray(t.originiTerze) ? t.originiTerze : [])));
+    senzaVideo({ indirizzi: d.tutti().map((t) => t.url) });
     d.svuota();
     uscita(null);
     Copie.togliSeOrfane(icone);

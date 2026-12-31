@@ -11,6 +11,7 @@ import { mkdirSync, writeFileSync, utimesSync, readFileSync, appendFileSync } fr
 import { resolve, join } from 'node:path';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { senzaSessione } from '../helpers/sessione.mjs';
+import { sorgenteCanale } from '../helpers/sorgenteCanale.mjs';
 
 const REPO = resolve(import.meta.dirname, '..', '..');
 const {
@@ -73,11 +74,13 @@ describe('il giudizio', () => {
 
   test('il guasto ha il gruppo davanti, dice il silenzio e lo strumento, e nessun carattere che rompa la riga di comando', () => {
     const g = testoGuasto({ fermoMs: 23 * MIN, attesa: { nome: 'Bash', comando: `${PUSH} "$HOME" \`x\`` }, tracceViste: true });
-    assert.match(g, /^guasto: permessi git: permesso in attesa: il worker non dà segni di vita da 23 minuti/);
+    // Il server riconosce questo inizio, e un «permesso» manderebbe il lavoro all'owner (#4274).
+    assert.match(g, /^guasto: strumento worker: strumento senza risposta: il worker non dà segni di vita da 23 minuti/);
+    assert.doesNotMatch(g, /permess/i);
     assert.match(g, /git push --dry-run/);
     assert.doesNotMatch(g, /["`$\\]/);
     assert.ok(!g.includes(B), 'un codice lungo si accorcia');
-    assert.match(testoGuasto({ fermoMs: 21 * MIN, attesa: { nome: 'WebFetch', comando: 'https://x.test' } }), /^guasto: permessi webfetch: /);
+    assert.match(testoGuasto({ fermoMs: 21 * MIN, attesa: { nome: 'WebFetch', comando: 'https://x.test' } }), /^guasto: strumento worker: strumento senza risposta: .*WebFetch «https:\/\/x\.test»/);
     assert.match(testoGuasto({ fermoMs: 21 * MIN, attesa: null, tracceViste: false }), /^guasto: strumento worker: worker fermo da 21 minuti .*transcript non visibile/);
   });
 });
@@ -102,6 +105,9 @@ describe('la veglia', () => {
     let n = 0;
     const e = await veglia({ ...o, leggi: () => s({ finito: (n += 1) > 2, tempi: [o.adesso()] }), rilascia: () => assert.fail('non si rilascia') });
     assert.deepEqual(e, { uscita: USCITA_FINITO, testo: TESTO_FINITO });
+    // Il punto del ruolo a cui il testo rimanda esiste (#4060).
+    const punto = /«([^»]+)»/.exec(TESTO_FINITO)[1];
+    assert.match(readFileSync(join(import.meta.dirname, '..', '..', 'routines', 'roles', 'orchestrator.md'), 'utf8'), new RegExp(`^${punto}`, 'm'));
   });
 
   test('un worker fermo: rilascio col guasto, 3, e a chi guida solo la riga fissa', async () => {
@@ -112,7 +118,7 @@ describe('la veglia', () => {
     assert.equal(e.uscita, USCITA_FERMO);
     assert.equal(visti.length, 1);
     assert.equal(visti[0].mio, true);
-    assert.match(visti[0].g, /^guasto: permessi git: permesso in attesa/);
+    assert.match(visti[0].g, /^guasto: strumento worker: strumento senza risposta/);
     assert.match(e.testo, /^Worker fermo da 25 minuti senza segni di vita: biglietto rilasciato con un guasto dichiarato\. Chiudi il giro/);
     assert.doesNotMatch(e.testo, /git|push|dry-run/, 'il comando del worker non arriva a chi guida');
     const ko = await veglia({ ...o, leggi: () => s({ tempi: [ADESSO - 25 * MIN] }), rilascia: () => ({ ok: false, motivo: 'dead_ticket' }) });
@@ -270,7 +276,7 @@ function cli(args, env) {
 }
 
 describe('veglia da riga di comando', () => {
-  test('il caso di #1776: worker fermo su un push a mano → biglietto rilasciato col guasto «permesso in attesa», exit 3', async () => {
+  test('il caso di #1776: worker fermo su un push a mano → biglietto rilasciato col guasto «strumento senza risposta», exit 3', async () => {
     const { srv, port, ricevute } = await fintoServer();
     const { work } = clone();
     try {
@@ -284,7 +290,7 @@ describe('veglia da riga di comando', () => {
       const rilascio = ricevute.find((x) => x.url.includes('routineRelease'));
       assert.ok(rilascio, 'il server ha ricevuto il rilascio');
       assert.equal(rilascio.body.ticket, B);
-      assert.match(rilascio.body.fault, /^guasto: permessi git: permesso in attesa: il worker non dà segni di vita da 30 minuti/);
+      assert.match(rilascio.body.fault, /^guasto: strumento worker: strumento senza risposta: il worker non dà segni di vita da 30 minuti/);
       assert.match(rilascio.body.fault, /git push --dry-run --force-with-lease/);
       // #2182: il quadro sta nel guasto e, uguale, nelle note del rapporto di fine sessione.
       assert.match(rilascio.body.fault, new RegExp(`Ultimo strumento: Bash alle \\d\\d:\\d\\d:\\d\\d UTC, senza risposta\\. .*Processi nella cartella: ${PROCESSI_DEL_SISTEMA}\\. .*Rilasciato dalla veglia`));
@@ -464,14 +470,14 @@ describe('il quadro del worker fermo', () => {
 
   test('l\'ultimo passo: lo strumento chiamato per ultimo con la sua risposta, il tipo dell\'ultima riga, il modello', () => {
     const l = [conModello(uso('a', 'Bash', { command: 'npm run test:unit' }, ORA), 'claude-opus-5-5'), risposta('a', ORA + 2000)];
-    assert.deepEqual(ultimoPasso(l), { strumento: { nome: 'Bash', ms: ORA, risposta: true }, passo: { cosa: 'risposta a Bash', ms: ORA + 2000 }, modello: 'claude-opus-5-5', attesa: null });
+    assert.deepEqual(ultimoPasso(l), { strumento: { nome: 'Bash', ms: ORA, risposta: true }, passo: { cosa: 'risposta a Bash', ms: ORA + 2000 }, modello: 'claude-opus-5-5', attesa: null, rigaMs: ORA + 2000 });
     const p = ultimoPasso([...l, testo('segreto del worker', ORA + 5000), { type: 'system', subtype: 'api_error', timestamp: new Date(ORA + 6000).toISOString() }]);
     assert.deepEqual(p.passo, { cosa: 'sistema api_error', ms: ORA + 6000 });
     assert.equal(p.attesa, null, 'un errore senza ritentativo dichiarato non è un\'attesa');
     const ritenta = { type: 'system', subtype: 'api_error', timestamp: new Date(ORA + 7000).toISOString(), retryInMs: 90_000, retryAttempt: 2, maxRetries: 10 };
     assert.deepEqual(ultimoPasso([...l, ritenta]).attesa, { inizioMs: ORA + 7000, finoMs: ORA + 97_000, tentativo: 2, di: 10 });
     assert.equal(ultimoPasso([testo('x', ORA)]).passo.cosa, 'testo del modello');
-    assert.deepEqual(ultimoPasso([]), { strumento: null, passo: null, modello: '', attesa: null });
+    assert.deepEqual(ultimoPasso([]), { strumento: null, passo: null, modello: '', attesa: null, rigaMs: NaN });
   });
 
   test('un transcript che finisce dopo una risposta di strumento: il guasto dice quale, a che ora, con risposta, e il modello', () => {
@@ -712,13 +718,13 @@ describe('il tetto di costo di un compito', () => {
       costo: async () => ({ usd: 80 }), rilasciaOltre: () => assert.fail('sotto il tetto'), segnaFermata: () => assert.fail('sotto il tetto nessun segno'),
     });
     assert.equal(sotto.uscita, USCITA_LAVORA);
-    const canale = readFileSync(join(REPO, 'scripts', 'routine-channel.mjs'), 'utf8');
+    const canale = sorgenteCanale(REPO);
     assert.match(canale, /segnaFermata: \(o = \{\}\) => segnaFermata\(\{ ticket, \.\.\.o \}\)/, 'il comando veglia scrive il segno del suo biglietto');
     assert.match(canale, /giaUscita: \(\) => segnoDelBiglietto\(ticket\)/, 'e rilanciata lo rilegge');
   });
 
   // #3107.1: dopo un'uscita 3 per un worker fermo il biglietto è rilasciato, e la veglia rilanciata diceva «Worker
-  // finito, riparti dal passo 0»: chi guida il giro lanciava un altro worker accanto a quello ancora acceso.
+  // finito»: chi guida il giro lanciava un altro worker accanto a quello ancora acceso.
   test('un\'uscita 3 per un worker fermo lascia il segno senza fermata, e la veglia rilanciata ripete di chiudere il giro', async () => {
     const segni = [];
     let rilasciato = false;
@@ -749,10 +755,8 @@ describe('il tetto di costo di un compito', () => {
     assert.deepEqual(finito, { uscita: USCITA_FINITO, testo: TESTO_FINITO });
   });
 
-  test('le istruzioni di chi guida il giro dicono di fermare il worker oltre il tetto, e con cosa', async () => {
+  test('il gancio di chi guida il giro dice di fermare il worker oltre il tetto, e con cosa', async () => {
     const { AL_POSTO_VIVO } = await import('../../scripts/lib/orchestratore-cieco.mjs');
-    const ruolo = readFileSync(join(REPO, 'routines', 'roles', '_veglia.md'), 'utf8');
-    assert.match(ruolo, /oltre\s+il tetto di costo[\s\S]{0,200}Ferma il worker prima di chiudere, con lo strumento TaskStop/);
     assert.match(AL_POSTO_VIVO, /oltre il tetto di costo\): se ti dice di fermare il worker fermalo con TaskStop/);
   });
 

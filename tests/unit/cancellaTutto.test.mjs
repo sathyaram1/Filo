@@ -1,5 +1,5 @@
 // «Cancella tutti i dati di Filo» (#850): l'avvio dopo la richiesta svuota la cartella dei dati tranne ciò che non dice
-// niente di chi usa Filo e, se non si sceglie altro, l'identità dei crediti; la parola scritta è il cancello del main.
+// niente di chi usa Filo e, se non si sceglie altro, l'identità col suo posto; la parola scritta è il cancello del main.
 
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,6 +12,9 @@ import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const C = require(join(ROOT, 'src', 'main', 'cancellaTutto.js'));
+
+// Quelle vere stanno fuori dalla cartella dei dati: una prova cancellerebbe i file di chi la lancia.
+C.dip.copie = () => join(cartellaTemporanea('filo-cancella-copie-'), 'filo-archivi');
 
 const cartelle = [];
 const ripristini = [];
@@ -74,15 +77,11 @@ const appFinta = (dir, { lucchetto = true } = {}) => ({
   requestSingleInstanceLock: () => lucchetto,
 });
 
-test('senza la scelta, restano solo i file di servizio e l\'identità dei crediti, col suo registro d\'uso', () => {
+test('senza la scelta, restano solo i file di servizio e l\'identità: storage.json non rinasce, nemmeno per la vecchia coda delle righe d\'uso', () => {
   const dir = riempi({ ancheIdentita: false });
   const esito = C.allAvvio(appFinta(dir));
   assert.deepEqual(esito.rimasti, []);
-  assert.deepEqual(restano(dir), [...IDENTITA, ...INFRA, 'storage.json'].sort());
-  // Le righe del registro d'uso ancora da scrivere sono dei crediti: storage.json rinasce con quelle sole.
-  assert.deepEqual(JSON.parse(fs.readFileSync(join(dir, 'storage.json'), 'utf8')), {
-    walletUsageQueue: [{ pseudonym: 'abcd', feature: 'chat', costUsd: 0.001 }],
-  });
+  assert.deepEqual(restano(dir), [...IDENTITA, ...INFRA].sort());
 });
 
 test('con la scelta se ne va anche l\'identità, e storage.json non rinasce', () => {
@@ -216,7 +215,7 @@ test('ogni file che Filo scrive nella cartella dei dati se ne va, tranne quelli 
 });
 
 test('la chat porta al tasto che c\'è: stesso indirizzo nel prompt, nel manifesto e nella pagina', () => {
-  const prompt = fs.readFileSync(join(ROOT, 'src', 'shared', 'prompts.js'), 'utf8');
+  const prompt = fs.readFileSync(join(ROOT, 'src', 'shared', 'promptsChat.js'), 'utf8');
   const caps = fs.readFileSync(join(ROOT, 'src', 'shared', 'capabilities.js'), 'utf8');
   const html = fs.readFileSync(join(ROOT, 'src', 'pages', 'security', 'security.html'), 'utf8');
   const js = fs.readFileSync(join(ROOT, 'src', 'pages', 'security', 'security.js'), 'utf8');

@@ -130,9 +130,10 @@ test('la parola d’ordine della costruzione perde spazi e a capo ai bordi, e se
 test('ogni strumento legge FILO_BUILD_PASSPHRASE da parolaDellaCostruzione, non dall’ambiente nudo', () => {
   const cartella = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'scripts');
   const nudi = [];
-  for (const f of [...readdirSync(cartella), ...readdirSync(join(cartella, 'lib')).map((x) => `lib/${x}`)]) {
+  for (const f of readdirSync(cartella, { recursive: true })) {
     if (!f.endsWith('.mjs') || f === 'build-alarm.mjs') continue;
-    if (/env(\?\.|\[['"])FILO_BUILD_PASSPHRASE/.test(readFileSync(join(cartella, f), 'utf8'))) nudi.push(f);
+    // release-ancora.mjs è senza import locali: i bordi se li toglie da sé.
+    if (/env(\?\.|\.|\[['"])FILO_BUILD_PASSPHRASE(?! \|\| ''\)\.trim\(\))/.test(readFileSync(join(cartella, f), 'utf8'))) nudi.push(f);
   }
   assert.deepEqual(nudi, [], 'con gli spazi ai bordi il server la rifiuta: si passa dal pulitore');
 });

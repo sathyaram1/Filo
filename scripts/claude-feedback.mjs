@@ -18,7 +18,7 @@
 //   Si usa la STESSA strada dell'app (`src/shared/feedback.js`), testo cifrato
 //   verso l'owner, con la create autenticata che porta `senderProof: 'admin'`:
 //   senza quella prova il prefisso `local:` lo può scrivere chiunque. Porta l'impronta del biglietto della sessione
-//   (`bigliettoLocale`, #1148): la fiducia la decide il server da lì, e senza biglietto nasce non fidato. Com'è nato
+//   (`bigliettoLocale`, #1148): la fiducia la decide il server da lì; senza, nasce fidato ma non come scritto dall'owner. Com'è nato
 //   lo rilegge dal documento e lo dice col perché, prima di uscire (#3143, lib/fiducia-alla-nascita.mjs). Chi lo
 //   lavora si sceglie ogni volta: `--locale` mette il segno `localOnly` (il
 //   lavoro di questa sessione: nessuna routine lo prende), `--non-locale` lo apre per le routine. Fidati,
@@ -34,7 +34,10 @@
 //                                                         [--allega <file>]…
 //                                                         [--aspetta 676,663.2]
 //                                                         [--sostituisce 3070]
+//                                                         [--sicurezza]
 //                                                         [--dry-run]
+//
+//   `--sicurezza` (#3790): il testo spiega una falla. Alla chiusura in bacheca va solo un titolo senza dettagli.
 //
 //   Gli allegati salgono tutti prima che il feedback nasca: uno che manca dopo tre tentativi non lo fa nascere (#3137).
 //   `--sostituisce N`: nato il nuovo, ritira N (owner-feedback.mjs --ritira) e gli passa chi aspettava N.
@@ -157,16 +160,16 @@ export function exitCodeForError(err) {
 export { PRIORITA_AMMESSE, parsePriorita };
 
 /**
- * Cosa il feedback porta del biglietto della sessione `b`. PURA. Uno sporco rimasto solo in locale il server non lo
- * vede, e `nonFidato` porta scritti di chi non è fidato (SPEC-DOMANDE § 1.3): lì il biglietto va per il solo segno
- * riservato, che non dà fiducia. Il segno rimasto sul PC si dichiara: il server ancora non ce l'ha (#2027.4).
+ * Cosa il feedback porta del biglietto della sessione `b`. PURA. Un testo forse non fidato rimasto solo in locale il
+ * server non lo vede, e `nonFidato` porta scritti di chi non è fidato (SPEC-DOMANDE § 1.3): lì il biglietto va per il
+ * solo segno riservato, che non dà fiducia. Col web rimasto in locale il biglietto non parte: darebbe il segno
+ * dell'owner (#4388). Il segno riservato che il server non può leggere si dichiara (#2027.4).
  */
 export function campiDelBiglietto(b, { nonFidato = '' } = {}) {
   if (!b || !b.fp) return {};
-  return Object.assign(
-    b.inAttesa || nonFidato ? { bigliettoDelSegno: b.fp } : { bigliettoLocale: b.fp },
-    b.riservatoInAttesa ? { riservatoDichiarato: true } : {},
-  );
+  if (b.inAttesa || nonFidato) return Object.assign({ bigliettoDelSegno: b.fp }, b.riservatoInAttesa ? { riservatoDichiarato: true } : {});
+  if (b.esterneInAttesa) return b.riservatoInAttesa || !b.stato || b.stato.riservato === true ? { riservatoDichiarato: true } : {};
+  return Object.assign({ bigliettoLocale: b.fp }, b.riservatoInAttesa ? { riservatoDichiarato: true } : {});
 }
 
 /**
@@ -188,11 +191,10 @@ export function motivoAllegatiMancanti(falliti) {
 /**
  * Deposita il feedback. Ritorna { ok, id, seq } oppure { ok:false, ... }.
  *
- * `seq` è il numero leggibile (#N): è best-effort già nell'app (se la query di
- * numerazione non risponde il feedback parte lo stesso, senza numero), quindi
- * qui può tornare null senza che sia un errore.
+ * `seq`, il numero leggibile (#N), qui è null: lo dà il server dopo la nascita
+ * (#4489), e `main` lo legge con `nascita.leggi`.
  */
-export async function apri({ titolo, testo, url = '', priorita = null, allegati = [], dryRun = false, idToken = '', locale = true, biglietto = null, attese = [] } = {}) {
+export async function apri({ titolo, testo, url = '', priorita = null, allegati = [], dryRun = false, idToken = '', locale = true, sicurezza = false, biglietto = null, attese = [] } = {}) {
   const name = String(titolo || '').trim();
   const text = String(testo || '').trim();
   if (!name) return { ok: false, uso: true, motivo: 'titolo mancante' };
@@ -205,7 +207,7 @@ export async function apri({ titolo, testo, url = '', priorita = null, allegati 
     return { ok: false, codice: EXIT.RIFIUTATO, motivo: 'manca il token admin: senza la prova del mittente il feedback sarebbe di un utente. Rigenera le credenziali: node scripts/admin-login.mjs' };
   }
 
-  // Il biglietto della sessione; senza, o col server giù, il feedback nasce non fidato.
+  // Il biglietto della sessione: col server giù le letture rimaste qui decidono cosa porta il feedback.
   const b = biglietto || await trovaBiglietto().catch(() => null);
   let res;
   try {
@@ -229,6 +231,7 @@ export async function apri({ titolo, testo, url = '', priorita = null, allegati 
       ...(Number.isInteger(priorita) ? { priority: priorita } : {}),
       ...(locale ? { localOnly: { by: CLIENT_ID, at: Date.now() } } : {}),
       ...(Array.isArray(attese) && attese.length ? { waitsFor: attese } : {}),
+      ...(sicurezza ? { sicurezza: true } : {}),
       ...campiDelBiglietto(b),
     });
   } catch (e) {
@@ -242,6 +245,7 @@ export async function apri({ titolo, testo, url = '', priorita = null, allegati 
     ok: true, id: res.id, seq: res.seq, clientId: CLIENT_ID, name, allegati: caricati,
     senderProof: (res && res.senderProof) || '', locale: !!(res && res.localOnly), attese,
     priorita: Number.isInteger(priorita) && res && res.senderProof === 'admin' ? priorita : null,
+    sicurezza: !!(sicurezza && res && res.senderProof === 'admin'),
     biglietto: b && b.fp ? (b.fiducia === 'fidato' ? 'pulito' : 'sporco') : 'assente',
     datiBiglietto: b || null,
   };
@@ -358,13 +362,14 @@ export function rigaAperto({ soloLocale = false, server = false, r = {} } = {}) 
   const ref = r.seq || r.id;
   if (soloLocale) return `Lavoro locale: nessuna routine lo prende. Legalo al ramo con verify-local start --feedback ${ref} (o npm run finish -- --feedback ${ref}).`;
   if (!server) return 'Aperto per le routine.';
-  return r.biglietto === 'pulito'
+  return r.biglietto !== 'sporco'
     ? 'Aperto come lavoro server: lo prendono le routine dei lavori server, se in Automazioni sono accese.'
     : 'Aperto come lavoro server, non fidato: dopo i giudici va nei Ricevuti a chiedere la fiducia, e col tuo timbro lo prendono i lavori server.';
 }
 
 function uso() {
-  console.error('Uso: node scripts/claude-feedback.mjs "<titolo>" "<testo>" --locale|--non-locale [--server] [--priorita 0..3] [--url <indirizzo>] [--allega <file>]… [--aspetta 676,663.2] [--sostituisce 3070] [--dry-run]');
+  console.error('Uso: node scripts/claude-feedback.mjs "<titolo>" "<testo>" --locale|--non-locale [--server] [--priorita 0..3] [--url <indirizzo>] [--allega <file>]… [--aspetta 676,663.2] [--sostituisce 3070] [--sicurezza] [--dry-run]');
+  console.error('     --sicurezza: il testo spiega una falla, e in bacheca va solo un titolo senza dettagli.');
   console.error('     --sostituisce N: aperto il nuovo, con tutti gli allegati, ritira N (aperto da questa sessione) e gli passa chi aspettava N.');
   console.error('     Le unioni non si aprono da qui: le chiede il manutentore (npm run manutentore -- pacchetto 812,815).');
   console.error('     --non-locale lo apre per le routine; --locale è il lavoro di questa sessione, e nessuna routine lo prende.');
@@ -387,7 +392,7 @@ export async function main(argvIn) {
   // riga che chi l'ha scritta considera giusta.
   const { controllaArgomenti, argomentiDaNpm, espandiUguali, opzioneStorpiata, avvisoTrattinoDaNpm } = await import('./lib/argomenti.mjs');
   const OPZ = {
-    opzioni: ['--priorita', '--url', '--allega', '--locale', '--non-locale', '--server', '--lavoro-server', '--aspetta', '--pacchetto', '--sostituisce', '--dry-run'],
+    opzioni: ['--priorita', '--url', '--allega', '--locale', '--non-locale', '--server', '--lavoro-server', '--aspetta', '--pacchetto', '--sostituisce', '--sicurezza', '--dry-run'],
     conValore: ['--priorita', '--url', '--allega', '--aspetta', '--pacchetto', '--sostituisce'],
     ripetibili: ['--allega'],
   };
@@ -492,7 +497,8 @@ export async function main(argvIn) {
     if (!p.ok) { console.error(`RIFIUTATO: --sostituisce #${letto.numeri[0]}: ${p.motivo}. Non ho aperto niente.`); return p.rete ? EXIT.IRRAGGIUNGIBILE : EXIT.RIFIUTATO; }
     sostituito = { num: letto.numeri[0], token, prova: p };
   }
-  const r = await apri({ titolo, testo, url, priorita: p.valore, allegati, dryRun, idToken: cred.idToken, locale, attese: listaAttese });
+  const sicurezza = argv.includes('--sicurezza');
+  const r = await apri({ titolo, testo, url, priorita: p.valore, allegati, dryRun, idToken: cred.idToken, locale, sicurezza, attese: listaAttese });
   if (!r.ok) {
     console.error(`${r.uso ? 'USO' : 'RIFIUTATO'}: ${r.motivo}`);
     const daNpmSparito = r.uso && /mancante$/.test(r.motivo) ? avvisoTrattinoDaNpm(process.env) : '';
@@ -501,27 +507,30 @@ export async function main(argvIn) {
     return r.uso ? EXIT.USO : (r.codice || EXIT.RIFIUTATO);
   }
   if (r.dryRun) {
-    console.log(`(prova a vuoto) aprirei "${r.name}" come ${r.clientId}, ${soloLocale ? 'lavoro locale' : server ? 'lavoro server' : 'per le routine'}${p.valore != null ? `, priorità ${p.valore}` : ''}${r.allegati ? `, con ${r.allegati} allegati` : ''}${numeriAttesa.numeri.length ? `, che aspetta ${numeriAttesa.numeri.map((n) => `#${n}`).join(', ')}` : ''}.`);
+    console.log(`(prova a vuoto) aprirei "${r.name}" come ${r.clientId}, ${soloLocale ? 'lavoro locale' : server ? 'lavoro server' : 'per le routine'}${p.valore != null ? `, priorità ${p.valore}` : ''}${sicurezza ? ', col segno «problema di sicurezza»' : ''}${r.allegati ? `, con ${r.allegati} allegati` : ''}${numeriAttesa.numeri.length ? `, che aspetta ${numeriAttesa.numeri.map((n) => `#${n}`).join(', ')}` : ''}.`);
     if (sostituito) for (const riga of righeSostituzione(sostituito.num, sostituito.prova, { dryRun: true })) console.log(riga);
     return EXIT.FATTO;
   }
 
-  // Il numero è quello che l'owner userà per parlarne. Se manca lo si dice:
-  // fingere che ci sia manderebbe a cercare un "#" che non esiste.
+  // Numero e fiducia li scrive il server appena il feedback nasce. Il numero è quello che l'owner userà per parlarne: se
+  // manca lo si dice, fingere che ci sia manderebbe a cercare un "#" che non esiste.
+  const nato = await nascita.leggi(r.id, cred.idToken).catch(() => null);
+  if (!r.seq && nato && nato.seq) r.seq = nato.seq;
   console.log(r.seq
     ? `OK: feedback #${r.seq} aperto (${r.id}), mittente ${r.clientId}.`
-    : `OK: feedback aperto (${r.id}), mittente ${r.clientId}. Numero non assegnato (la numerazione non ha risposto).`);
+    : `OK: feedback aperto (${r.id}), mittente ${r.clientId}. Il server non gli ha ancora dato il numero: arriva da solo entro una decina di minuti, e lo leggi con npm run feedback -- ${r.id}`);
   console.log(rigaAperto({ soloLocale, server, r }));
   // Detto alla nascita, non al clic dell'owner su «Segna fidato» (#3143).
-  console.log(avvisoDiNascita({ nato: await nascita.leggi(r.id, cred.idToken).catch(() => null), biglietto: r.datiBiglietto }));
+  console.log(avvisoDiNascita({ nato, biglietto: r.datiBiglietto }));
 
   if (r.attese && r.attese.length) console.log(`Aspetta ${globalThis.SN_FB_ATTESE.testoAttese(r.attese)}: nessuna routine lo prende finché non sono tutti fusi, poi entra in coda da solo.`);
   if (r.allegati) console.log(`Allegati caricati: ${r.allegati}.`);
+  if (r.sicurezza) console.log('Segnato come problema di sicurezza: in bacheca andrà solo un titolo senza dettagli.');
 
   // `!= null`, non un controllo di verità: lo 0 è una priorità da scrivere.
   if (r.priorita != null) console.log(`Priorità ${r.priorita} impostata.`);
   else if (p.valore != null) console.log(`Priorità ${p.valore} NON impostata: mettila con npm run feedback -- ${r.seq || r.id} --priorita ${p.valore}`);
-  else if (!locale) console.log('Priorità: la decide il giudice di priorità, come per ogni feedback che entra in coda.');
+  else if (!locale) console.log('Priorità: 1 «da giudicare», come per ogni feedback che entra in coda; la mette il giro di lettura.');
   if (!sostituito) return EXIT.FATTO;
   let rr;
   try { rr = await sostituzione.ritira(sostituito.prova.id, sostituito.token, { id: r.id, num: r.seq ? String(r.seq) : '' }); }

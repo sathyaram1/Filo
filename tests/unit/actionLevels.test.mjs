@@ -367,9 +367,11 @@ test('#592.7 — in ogni popup il testo del modello sta nei riquadri, mai fra le
 // del modello, a ogni costo: un campo nuovo è coperto da sé, o va dichiarato qui sotto come parole di Filo.
 const SCRITTI_DA_FILO = {
   _exfil: 'bandiera del main', _illegible: 'bandiera del main', _riavvio: 'bandiera del main', _perimetro: 'perimetro del main',
+  _sconsiglio: 'frase del main su un sito, con al più il suo nome già ripulito (fiducia.sconsiglio)',
   _livelloCambio: 'numero del main', _oltre: 'numero del main', _n: 'numero del main', tutte: 'bandiera', tutti: 'bandiera',
   all: 'bandiera', tieni: 'bandiera', fine: 'bandiera', chiudi: 'bandiera', done: 'bandiera',
-  _costoModello: 'frase del main sul costo', _versione: 'versione dal canale degli aggiornamenti',
+  _costoModello: 'frase del main sul costo', _avviso: 'frase fissa di preferences.js', _versione: 'versione dal canale degli aggiornamenti',
+  _quali: 'conto e ora delle voci degli appunti, mai il loro testo (appuntiScelti.nomina)', _tutto: 'bandiera del main',
   _exfilReason: 'frase del main, con al più lettere e cifre dell’indirizzo',
 };
 const ELENCHI = new Set(['_targets', '_righe', '_voci', 'spunta', 'ids']);
@@ -529,6 +531,18 @@ test('zoom e volume da confermare dicono «all\'80%» e «allo 0%», non «al 80
   assert.equal(AL.describe({ type: 'ZOOM_PAGINA', percentuale: 80 }), 'Portare lo zoom della pagina all\'80%');
   assert.equal(AL.describe({ type: 'ZOOM_PAGINA', percentuale: 150 }), 'Portare lo zoom della pagina al 150%');
   assert.equal(AL.describe({ type: 'VOLUME', _richiestaSistema: { livello: 0 } }), 'Portare il volume del computer allo 0%');
+});
+
+// #2406: la frase dice di chi: un programma solo non è «il computer». E un elenco non chiude il turno.
+test('il volume di un programma, un\'uscita e il microfono si nominano nella frase da confermare', () => {
+  const D = (r) => AL.describe({ type: 'VOLUME', _richiestaSistema: r });
+  assert.match(D({ programma: 'Spotify', livello: 20 }), /Portare il volume di .*Spotify.* al 20%/);
+  assert.match(D({ programma: 'Spotify', uscita: 'cuffie' }), /Portare l'audio di .*Spotify.* su .*cuffie/);
+  assert.match(D({ uscita: 'monitor' }), /Portare l'audio del computer su .*monitor/);
+  assert.match(D({ microfono: 'webcam' }), /microfono .*webcam/);
+  assert.equal(D({ muto: true }), 'Mettere muto il computer');
+  assert.equal(D({ muto: false }), 'Togliere il muto al computer');
+  assert.equal(D({ passo: -10 }), 'Abbassare il volume del computer');
 });
 
 // #1840: dopo una lettura un cancellare per sempre è un no, e il no deve dire all'utente dove farlo a mano.

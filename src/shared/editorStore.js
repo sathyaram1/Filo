@@ -101,6 +101,31 @@
     return f;
   }
 
+  // Un foglio su cui non è passato niente: righe vuote, nessun commento, il nome di partenza.
+  function foglioIntatto(file) {
+    if (!file) return false;
+    const titolo = file.meta && file.meta.title;
+    if (titolo && titolo !== DEFAULT_TITLE) return false;
+    if (Array.isArray(file.comments) && file.comments.length) return false;
+    if (Array.isArray(file.modules) && file.modules.length) return false;
+    const vuoto = (n) => {
+      if (!n || typeof n !== 'object') return true;
+      if (n.type === 'text') return !String(n.text || '').trim();
+      if (!['doc', 'paragraph', 'hardBreak', undefined].includes(n.type)) return false;
+      return !Array.isArray(n.content) || n.content.every(vuoto);
+    };
+    return vuoto(file.content);
+  }
+
+  // La collezione da salvare: il foglio che l'editor apre da sé non è un documento finché è intatto (#3436). Il primo
+  // segno lo rende un documento per sempre, e il suo id esce da `fogli`.
+  function daSalvare(collection, fogli) {
+    for (const id of [...fogli]) if (!foglioIntatto(findFile(collection, id))) fogli.delete(id);
+    if (!fogli.size) return collection;
+    const files = collection.files.filter((f) => !fogli.has(f.id));
+    return { ...collection, activeId: findFile({ files }, collection.activeId) ? collection.activeId : null, files };
+  }
+
   global.SN_EDITOR_STORE = {
     COLLECTION_VERSION,
     DEFAULT_TITLE,
@@ -112,5 +137,7 @@
     replaceFile,
     removeFile,
     renameFile,
+    foglioIntatto,
+    daSalvare,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

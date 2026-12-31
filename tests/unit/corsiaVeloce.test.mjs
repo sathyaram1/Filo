@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { pezzoDelTurno, sorgenteDelTurno } from '../helpers/sorgenteTurno.mjs';
 
 const require = createRequire(import.meta.url);
 require('../../src/shared/constants.js');
@@ -140,7 +141,23 @@ test('la soglia si chiede anche a Filo, e il registro dei cambi la nomina', () =
   assert.deepEqual(P.buildPreferencePartial('corsiaveloce.soglia', 'predefinito').partial, { corsiaVeloce: { soglia: null } });
   assert.equal(P.buildPreferencePartial('soglia della corsia veloce', '20'), null, 'fuori dai limiti: rifiutato, non stretto di nascosto');
   assert.match(globalThis.SN_CAMBI.fraseCambio({ chiave: 'corsiaVeloce.soglia', prima: null, dopo: 0.95 }), /95%/);
-  assert.deepEqual(K.DEFAULT_SETTINGS.corsiaVeloce, { soglia: null });
+  assert.deepEqual(K.DEFAULT_SETTINGS.corsiaVeloce, { soglia: null, bozza: true });
+});
+
+test('la preparazione mentre si scrive e i ricordi automatici si cambiano anche a parole (#3271)', () => {
+  const P = globalThis.SN_PREF;
+  const frase = (partial) => globalThis.SN_CAMBI.fraseCambio(partial);
+  assert.deepEqual(P.buildPreferencePartial('corsiaVeloce.bozza', 'no').partial, { corsiaVeloce: { bozza: false } });
+  assert.deepEqual(P.buildPreferencePartial('ricordi.soglia', '50').partial, { ricordi: { soglia: 0.5 } });
+  assert.deepEqual(P.buildPreferencePartial('ricordi.soglia', 'predefinito').partial, { ricordi: { soglia: null } });
+  assert.deepEqual(P.buildPreferencePartial('ricordi.massimo', '3').partial, { ricordi: { massimo: 3 } });
+  assert.deepEqual(P.buildPreferencePartial('ricordi.massimo', '0').partial, { ricordi: { massimo: 0 } });
+  assert.equal(P.buildPreferencePartial('ricordi.massimo', '50'), null);
+  assert.equal(P.buildPreferencePartial('ricordi.soglia', '2'), null);
+  assert.deepEqual(K.DEFAULT_SETTINGS.ricordi, { soglia: null, massimo: null });
+  for (const c of [{ chiave: 'corsiaVeloce.bozza', prima: true, dopo: false }, { chiave: 'ricordi.soglia', prima: null, dopo: 0.5 }, { chiave: 'ricordi.massimo', prima: null, dopo: 3 }]) {
+    assert.ok(frase(c) && !frase(c).includes(c.chiave), `${c.chiave}: una frase, non il nome interno`);
+  }
 });
 
 test('durate e orari in inglese (#3178)', () => {
@@ -159,6 +176,17 @@ test('durate e orari in inglese (#3178)', () => {
   // Le italiane restano com'erano.
   assert.deepEqual(v(C.candidati.orari('svegliami alle 7:30')), ['07:30']);
   assert.deepEqual(v(C.candidati.orari('sveglia alle 7 di sera')), ['19:00']);
+});
+
+// L'ora della riflessione detta in chat (#3450) si legge come quella di una sveglia.
+test('un’ora detta da sola, a cifre o a parole; più ore, o altro, non sono un’ora', () => {
+  for (const [v, a] of Object.entries({
+    22: '22:00', '22:30': '22:30', 'alle 21:30': '21:30', 'le 10 di sera': '22:00', 'alle 9 e mezza di sera': '21:30',
+    'alle dieci di sera': '22:00', 'dopo le 21': '21:00', mezzanotte: '00:00', '11 di notte': '23:00', 'le 2 di notte': '02:00', '12 di notte': '00:00',
+  })) assert.equal(C.oraSola(v), a, v);
+  for (const v of ['', null, '25', '22:75', 'tardi', '7 o 8', 'alle 22 il tema scuro']) assert.equal(C.oraSola(v), null, String(v));
+  assert.deepEqual(C.candidati.orari('sveglia alle 9 e mezza di sera').map((x) => x.valore), ['21:30']);
+  assert.deepEqual(globalThis.SN_PREF.buildPreferencePartial('ora_riflessione', 'alle dieci di sera').partial, { riflessione: { ora: '22:00' } });
 });
 
 test('i pezzi: un candidato solo si prende, più candidati li sceglie il classificatore', () => {
@@ -231,7 +259,8 @@ test('al classificatore vanno solo le parole scritte dall\'utente, da sole', () 
   // Il turno della chat la chiede con i suoi dati veri, e non parte per altre strade.
   const turno = readFileSync(new URL('../../src/main/services/turnoChat.js', import.meta.url), 'utf8');
   assert.match(turno, /Corsia\.parte\(\{ turnoDellUtente, messaggioDaFuori, accoglienza: onbActive, gettoni, citazione \}\)/);
-  assert.equal((turno.match(/Corsia\.avvia\(/g) || []).length, 1);
+  assert.match(turno, /turno\.ctrl && soloParole && !ripresa\s*\? Bozza\.delTurno\(scheda, userMessage/);
+  assert.equal((sorgenteDelTurno().match(/Corsia\.avvia\(|Bozza\.delTurno\(/g) || []).length, 1);
 });
 
 test('in Opzioni il campo vuoto della corsia dice che è spenta', () => {
@@ -368,6 +397,38 @@ test('«solo pesi aperti»: il classificatore non viene chiamato e il turno è q
   assert.equal(gate.viste.length, 0);
 });
 
+// #3273: il classificatore in uso ha i pesi pubblici e la config lo dichiara, ma si compra da Perplexity.
+test('«solo pesi aperti»: pplx-decider dichiarato aperto non viene chiamato lo stesso; a interruttore spento sì', async () => {
+  const reg = { decisore: { provider: 'openrouter', model: 'perplexity/pplx-decider-v1.2', weights: 'open' } };
+  const prova = async (openWeightsOnly) => {
+    const gate = cancelloFinto(conSicuro('tema_scuro'));
+    const esito = await Corsia.crea({
+      gate, impostazioni: async () => ({ models: { [AZIONE]: 'decisore' }, openWeightsOnly }), modelloPer: (s, a) => s.models[a],
+      catena: (s, ref, a) => {
+        const refs = s.openWeightsOnly ? K.applyOpenWeightsPolicy([ref], reg, a).refs : [ref];
+        return K.buildModelAttempts(refs, reg, ['openrouter'], { openrouter: 'k' });
+      },
+    }).avvia('metti il tema scuro');
+    return { esito, chiamate: gate.viste.length };
+  };
+  assert.deepEqual(await prova(true), { esito: null, chiamate: 0 });
+  const spento = await prova(false);
+  assert.equal(spento.chiamate, 1);
+  assert.equal(spento.esito.intenzione, 'tema_scuro');
+});
+
+test('la pagina sulla privacy nomina il classificatore in uso, e col modello cambiato il nome cambia (#3273)', () => {
+  const doc = readFileSync(new URL('../../transparency/privacy-completa.md', import.meta.url), 'utf8');
+  assert.equal(doc.split(C.NEL_DOCUMENTO).length - 1, 1, 'pagina e chat sostituiscono questa frase: nel documento c’è una volta');
+  assert.doesNotMatch(doc, /\bJev\b|TypeSafe/, 'il classificatore di prima non riceve più i messaggi della chat');
+  // La frase del documento è del modello per cui la corsia ha una soglia provata: cambiato quello, si riscrive.
+  assert.ok(Object.keys(C.SOGLIE_PROVATE).some((m) => C.nomeNelDocumento(m) === C.NEL_DOCUMENTO), 'il documento nomina un modello provato sulla corsia');
+  assert.equal(C.nomeNelDocumento(['perplexity/pplx-decider-v1.3']), C.NEL_DOCUMENTO, 'una versione nuova della stessa famiglia non lo rende falso');
+  assert.equal(C.nomeNelDocumento('typesafe/jev-1.14'), 'il modello jev-1.14 di TypeSafe');
+  assert.equal(C.nomeNelDocumento(['perplexity/pplx-decider-v1.2', 'typesafe/jev-1.14']), `${C.NEL_DOCUMENTO} o il modello jev-1.14 di TypeSafe`);
+  assert.equal(C.nomeNelDocumento([]), C.NEL_DOCUMENTO, 'corsia spenta: resta il testo del documento');
+});
+
 test('la soglia cambiata in Modelli predefiniti vale dal turno dopo, e quella delle Preferenze vince', async () => {
   let owner = 0.95;
   const gate = cancelloFinto((r) => sicuro({ questions: r.questions }, 'tema_scuro', { p: 0.93 }));
@@ -404,9 +465,9 @@ test('il classificatore che cade non rompe il turno, e la Cronologia AI lo regis
 });
 
 test('il turno della chat usa la corsia, con le dipendenze vere', () => {
-  const turno = readFileSync(new URL('../../src/main/services/turnoChat.js', import.meta.url), 'utf8');
-  assert.match(turno, /Corsia\.avvia\(userMessage/);
-  assert.match(turno, /Corsia\.gareggia\(corsia, conRipiego/);
+  const bozza = readFileSync(new URL('../../src/main/services/bozzaChat.js', import.meta.url), 'utf8');
+  assert.match(bozza, /const corsia = b \? b\.esito : Corsia\.avvia\(testo/);
+  assert.match(pezzoDelTurno('turnoGiro.js'), /Corsia\.gareggia\(corsia, conRipiego/);
   const main = readFileSync(new URL('../../src/main/services/corsiaVeloce.js', import.meta.url), 'utf8');
   assert.match(main, /catena: Eff\.buildAttemptChain/, 'la catena vera: è lei che toglie il classificatore coi soli pesi aperti');
   assert.match(main, /gate: Eff\.Gate/, 'passa dal cancello: spesa, segreti oscurati, chi ha servito');

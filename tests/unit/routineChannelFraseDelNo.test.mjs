@@ -19,10 +19,10 @@ const TETTO = { ok: false, reason: 'rate_limited', detail: DETTAGLIO, riprovaFra
 const frena = async () => ({ status: 429, ok: false, text: async () => JSON.stringify(TETTO) });
 const quiet = { sleep: async () => {}, fetchImpl: frena };
 
-async function conServerCheFrena(fn) {
+async function conServerCheFrena(fn, no = TETTO) {
   const srv = createServer((req, res) => {
     req.resume();
-    req.on('end', () => { res.writeHead(429, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(TETTO)); });
+    req.on('end', () => { res.writeHead(429, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(no)); });
   });
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
   try { return await fn(`http://127.0.0.1:${srv.address().port}`); } finally { srv.close(); }
@@ -38,9 +38,11 @@ function lancia(base, args) {
   });
 }
 
-test('chi chiede un biglietto oltre il tetto della routine legge il numero e fra quanto riprovare', async () => {
-  const r = await conServerCheFrena((base) => lancia(base, ['ticket', 'parola-finta', '--json']));
-  assert.match(r.testo, /rate_limited: oltre 6 biglietti al minuto per questa routine: riprova fra 10 s/, r.testo);
+test('un biglietto rifiutato da un tetto che non si aspetta stampa il motivo del server, ed esce come guasto', async () => {
+  const totale = { ok: false, reason: 'rate_limited', detail: 'oltre 6 biglietti in tutto: aspettare non le rinnova' };
+  const r = await conServerCheFrena((base) => lancia(base, ['ticket', 'parola-finta', '--json']), totale);
+  assert.equal(r.code, 3, r.testo);
+  assert.match(r.testo, /rate_limited: oltre 6 biglietti in tutto: aspettare non le rinnova/, r.testo);
 });
 
 test('chi segna sporco il biglietto oltre il tetto legge il numero e fra quanto riprovare', async () => {

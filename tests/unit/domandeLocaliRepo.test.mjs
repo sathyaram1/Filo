@@ -102,7 +102,7 @@ test('orchestra togli, lavoro non fuso: dice quali domande non arriveranno, e no
 test('domande: con la parte del server ancora fuori da main si rifiuta; fuso anche quella, apre e se la ricorda', () => {
   const s = scena('fuso');
   const server = repo(join(s.base, 'filo-security'));
-  scrivi(join(server, 'functions', 'tools', 'server-fondi.js'), '');
+  scrivi(join(server, 'functions', 'tools', 'server-pubblica.js'), '');
   commit(server, 'base');
   g(server, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
   g(server, 'checkout', '-q', '-b', 'claude/sette');

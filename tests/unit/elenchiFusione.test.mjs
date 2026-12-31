@@ -16,8 +16,8 @@ const CAP = 'src/shared/capabilities.js';
 
 const messaggi = (righe) => `(function (global) {\n  const MSG = {\n${righe.map((r) => `    ${r},\n`).join('')}  };\n  global.SN_MSG = MSG;\n})(globalThis);\n`;
 
-test('i quattro elenchi della spec, e nessun altro', () => {
-  assert.deepEqual([...E.FILE], ['src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js', 'PATTERNS.md']);
+test('i quattro elenchi della spec e l\'indice di sicurezza, nessun altro', () => {
+  assert.deepEqual([...E.FILE], ['src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js', 'PATTERNS.md', 'PATTERNS-SICUREZZA.md']);
   assert.equal(E.uniscaElenco({ file: 'src/shared/patchNotes.js', base: '', main: 'a', ramo: 'b' }).ok, false);
 });
 

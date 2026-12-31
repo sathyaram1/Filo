@@ -24,21 +24,7 @@
   const ACTIVE = new Set(['progressing', 'paused']);
   const isActive = (r) => r && ACTIVE.has(r.state);
 
-  function fmtBytes(n) { return window.SN_NUMERI.byte(n); }
-  function pct(r) {
-    if (r.totalBytes > 0) return Math.min(100, Math.round((r.receivedBytes / r.totalBytes) * 100));
-    return null; // indeterminato (server senza Content-Length)
-  }
-  function stateLabel(r) {
-    switch (r.state) {
-      case 'completed': return 'Completato';
-      case 'cancelled': return 'Annullato';
-      case 'interrupted': return 'Interrotto';
-      case 'paused': return 'In pausa';
-      case 'pending': return 'In attesa di conferma';
-      default: return 'In corso';
-    }
-  }
+  const { peso: fmtBytes, percentuale: pct, statoAParole: stateLabel } = window.SN_SCARICAMENTI_AVANZAMENTO;
   function formatDate(iso) {
     if (!iso) return '';
     try {
@@ -53,6 +39,7 @@
   // Un errore letto qui si conta come nella barra delle schede, per chiave dell'elenco chiuso (#1461): mai il testo.
   function flashErrore(text, chiave) {
     try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.CONTATORI_EVENTO, misura: 'avviso', chiave })).catch(() => {}); } catch (_) {}
+    globalThis.SN_MOTO.errore();
     flash(text);
   }
   // Tempi e puntatore come ogni altro avviso (#1289): nascosto non prende il puntatore, visibile sì.
@@ -122,12 +109,10 @@
     // Cartella aperta ma senza il file dentro: dillo, invece di lasciarlo cercare.
     if (res.missing) { if (res.avviso) flashErrore(res.avviso, 'file_non_aperto'); reload(); }
   }
-  async function copyPath(r) {
-    const p = r.savePath || '';
-    if (!p) { flash('Percorso non disponibile'); return; }
+  async function copiaTesto(p, fatto) {
     try {
       await navigator.clipboard.writeText(p);
-      flash('Percorso copiato', window.SN_AVVISI.CONFERMA_MS);
+      flash(fatto, window.SN_AVVISI.CONFERMA_MS);
     } catch (_) {
       // Ripiego per contesti senza clipboard API.
       try {
@@ -135,9 +120,17 @@
         ta.value = p; ta.style.position = 'fixed'; ta.style.opacity = '0';
         document.body.appendChild(ta); ta.select();
         document.execCommand('copy'); ta.remove();
-        flash('Percorso copiato', window.SN_AVVISI.CONFERMA_MS);
+        flash(fatto, window.SN_AVVISI.CONFERMA_MS);
       } catch (e) { flash('Copia non riuscita'); }
     }
+  }
+  function copyPath(r) {
+    if (!r.savePath) { flash('Percorso non disponibile'); return; }
+    return copiaTesto(r.savePath, 'Percorso copiato');
+  }
+  function copiaLink(r) {
+    if (!/^https?:/i.test(String(r.url || ''))) { flash('Collegamento non disponibile'); return; }
+    return copiaTesto(r.url, 'Collegamento copiato');
   }
   async function redownload(r) {
     if (!window.SN_AZIONI_SCARICAMENTO.rifacibile(r)) { flash('Sorgente non disponibile per il ri-scaricamento'); return; }
@@ -220,6 +213,7 @@
       daiNome: () => daiNome(r),
       rimettiNome: () => rimettiNome(r),
       copiaPercorso: () => copyPath(r),
+      copiaLink: () => copiaLink(r),
       riprova: () => riprova(r),
       riscarica: () => redownload(r),
       rimuovi: () => removeItem(r),
@@ -231,11 +225,11 @@
     return legaRiga(r, window.SN_AZIONI_SCARICAMENTO.tasto(r, { rinominabile })).map((v) => [v.label, v.fn, v.verbo]);
   }
 
-  function openCtxMenu(x, y, r) {
+  function openCtxMenu(x, y, r, elemento) {
     closeCtxMenu();
     // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
     const I = window.SN_MENU_ICONS;
-    if (I && I.apriVoci && I.apriVoci({ x, y, voci: menuActionsFor(r).map(([label, fn, verbo]) => ({ label, onClick: fn, verbo })) })) return;
+    if (I && I.apriVoci && I.apriVoci({ x, y, elemento, voci: menuActionsFor(r).map(([label, fn, verbo]) => ({ label, onClick: fn, verbo })) })) return;
     const menu = document.createElement('div');
     scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(x, y, menu) || (() => true);
     menu.className = 'sn-select-pop dl-ctxmenu';
@@ -280,6 +274,7 @@
     const icon = document.createElement('div');
     icon.className = 'dl-icon';
     icon.innerHTML = typeof ICONS.download === 'function' ? ICONS.download(22) : '';
+    globalThis.SN_MOTO.inCorso(icon, r.state === 'progressing');
     row.appendChild(icon);
 
     const name = document.createElement('div');
@@ -381,7 +376,7 @@
     }
     row.addEventListener('contextmenu', (e) => {
       e.preventDefault();
-      openCtxMenu(e.clientX, e.clientY, attuale());
+      openCtxMenu(e.clientX, e.clientY, attuale(), row);
     });
     // Tastiera: Invio/Spazio = primaria (apri se completato); Menu/Shift+F10 = menu.
     row.addEventListener('keydown', (e) => {
@@ -390,7 +385,7 @@
       } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
         e.preventDefault();
         const rect = row.getBoundingClientRect();
-        openCtxMenu(rect.left, rect.bottom, attuale());
+        openCtxMenu(rect.left, rect.bottom, attuale(), row);
       }
     });
     return row;
@@ -442,11 +437,24 @@
     aggiornaDisponibilita();
     await reload();
     // Il tasto destro del pannello degli scaricamenti in alto porta qui, col riquadro aperto su quel file.
-    const daRinominare = new URLSearchParams(location.search).get('rinomina');
+    const q = new URLSearchParams(location.search);
+    const daRinominare = q.get('rinomina');
     if (daRinominare) {
       try { history.replaceState(null, '', location.pathname); } catch (_) {}
       const r = items.find((x) => x.id === daRinominare);
       if (r) daiNome(r);
+    }
+    // «Mostra negli Scaricamenti» dal pannello (#2097): la riga di quel file in vista, col fuoco.
+    const daMostrare = q.get('mostra');
+    if (daMostrare) {
+      try { history.replaceState(null, '', location.pathname); } catch (_) {}
+      const r = items.find((x) => x.id === daMostrare);
+      const el = r && rigaDi(r);
+      if (el) {
+        el.scrollIntoView({ block: 'center' });
+        if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
+        el.focus({ preventScroll: true });
+      }
     }
   }
 

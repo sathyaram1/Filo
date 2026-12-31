@@ -9,6 +9,7 @@ const SegretiLetti = require('./segretiLetti');
 const VerdettiUscite = require('./verdettiUscite');
 const DopoUnCodice = require('./usciteDopoUnCodice');
 const ContatoriSicurezza = require('./contatoriSicurezza');
+const { uscitaLetta } = require('./pavimentoIsolato');
 const { SN_CONST, SN_MSG } = globalThis;
 const { MSG } = SN_MSG;
 const Storage = globalThis.SN_STORAGE;
@@ -220,6 +221,16 @@ function perimetroLettura(sender, cartella = null) {
     if (!gitVisti.has(dir)) gitVisti.set(dir, require('./terminal').gitLanciaIn(dir));
     return gitVisti.get(dir);
   } });
+  // #3782 — lo stesso per una scrittura di git, che fa partire anche gli hook di commit, checkout e push.
+  const gitScritti = new Map();
+  Object.defineProperty(perimetro, 'gitLanciaScrivendo', { value: (dir) => {
+    if (!gitScritti.has(dir)) gitScritti.set(dir, require('./terminal').gitLanciaScrivendoIn(dir));
+    return gitScritti.get(dir);
+  } });
+  // #3782 — i profili di PowerShell stanno nella cartella Documenti vera, che Windows può tenere in OneDrive.
+  let documenti = '';
+  try { documenti = require('electron').app.getPath('documents') || ''; } catch (_) {}
+  Object.defineProperty(perimetro, 'documenti', { value: documenti });
   return perimetro;
 }
 
@@ -322,6 +333,8 @@ async function ricordaLettoDallAiuto(sender, payload = null) {
     const t = documenti.filter(Boolean).map((r) => `${r.nome || ''}\n${r.inizio || ''}\n${r.squarcio || ''}`).join('\n');
     fonti.push({ testo: t, fonte: 'dai documenti trovati sul disco' });
   }
+  const commenti = payload && payload.esterno && payload.esterno.commenti && payload.esterno.commenti.testo;
+  if (typeof commenti === 'string') fonti.push({ testo: commenti, fonte: dallaPagina });
   let reg = LETTI_DALL_AIUTO.get(wc);
   if (!reg) {
     reg = SegretiLetti.registro(MAX_LETTI_AIUTO);
@@ -376,14 +389,18 @@ const controllaUscita = ContatoriSicurezza.contaUscite(VerdettiUscite.chiudiAGua
 // Trascrivere un indirizzo (#519) o tagliarne le clip (#3076) lo scarica come leggerlo: stessa regola d'uscita.
 const comeLettura = (tipo) => tipo === 'LEGGI_PAGINA' || tipo === 'TRASCRIVI_MEDIA' || tipo === 'RITAGLIA_VIDEO';
 // Un link salvato per dopo dalla chat si riapre con un clic e intanto il sito si sente chiedere l'icona (#845.1).
-const comeApertura = (tipo) => tipo === 'NAVIGA' || tipo === 'SALVA_PER_DOPO';
+// Così un sito messo fra le app della home.
+const comeApertura = (tipo) => tipo === 'NAVIGA' || tipo === 'SALVA_PER_DOPO' || tipo === 'BARRA_SITI';
 async function giudicaUscita(action, { sender = null, contesto = null, provenienza = null, parole = '', domanda = '' } = {}) {
   const Exfil = globalThis.SN_URL_EXFIL;
   const tipo = String((action && action.type) || '').toUpperCase();
   if (!Exfil || !Exfil.verboUscita(tipo)) return { blocca: false, exfil: false };
   const daPagina = daPaginaNonDiFilo(sender);
-  const indirizzo = (comeApertura(tipo) || comeLettura(tipo)) ? globalThis.SN_ACTION_LEVELS.indirizzoDi(action) : '';
-  const delComando = tipo === 'ESEGUI_COMANDO' ? Exfil.indirizziDelComando(action) : [];
+  const indirizzo = (comeApertura(tipo) || comeLettura(tipo)) ? Exfil.indirizzoInUscita(action) : '';
+  // La porta viene prima della preparazione del comando: la shell che lo eseguirà la chiede qui, o lo dividerebbe a caso.
+  const letto = tipo === 'ESEGUI_COMANDO'
+    ? globalThis.SN_INDIRIZZI_COMANDO.leggi({ ...action, _perimetro: { win: process.platform === 'win32', shell: await shellDeiComandi() } }) : null;
+  const delComando = letto ? letto.indirizzi : [];
   let memoria = '';
   // #783 — il testo scritto in un'altra applicazione si confronta anche con quello che Filo sa dell'utente.
   const scriveAltrove = tipo === 'USA_COMPUTER' && !!String(action.testo ?? action.text ?? '').trim();
@@ -406,18 +423,21 @@ async function giudicaUscita(action, { sender = null, contesto = null, provenien
     domanda: typeof domanda === 'string' ? domanda : '',
     memoria,
     daPagina,
+    letto,
   });
   if (v.blocca || !provenienza) return v;
   // Un comando che va in rete: la stessa regola per ogni indirizzo che contatta (#2293). Il peggiore decide.
   if (tipo === 'ESEGUI_COMANDO') {
     const lista = Array.isArray(v.indirizzi) ? v.indirizzi : [];
-    if (!lista.length || !testoDiSconosciuti(azioni)) return v;
+    if (!testoDiSconosciuti(azioni)) return v;
+    // Un sito che non si legge, o un testo che va al sito oltre all'indirizzo, chiede anche quando l'indirizzo è noto (#2293.1).
+    const oltre = v.oltre ? { uscitaComando: v.oltre } : {};
     const esiti = [];
     for (const x of lista) esiti.push(await indirizzoScritto(tipo, x.url, { ...v, exfil: x.exfil, reason: x.reason }, { sender, azioni, provenienza, testoParole, memoria }));
     const mai = esiti.find((e) => e.nonCompare);
     const dati = esiti.find((e) => e.exfil || (e.nonCompare && e.datiReason));
-    if (mai) return { ...v, exfil: false, reason: '', nonCompare: true, insiste: esiti.some((e) => e.insiste), datiReason: dati ? (dati.datiReason || dati.reason) : '' };
-    return { ...v, exfil: !!dati, reason: dati ? dati.reason : '' };
+    if (mai) return { ...v, ...oltre, exfil: false, reason: '', nonCompare: true, insiste: esiti.some((e) => e.insiste), datiReason: dati ? (dati.datiReason || dati.reason) : '' };
+    return { ...v, ...oltre, exfil: !!dati, reason: dati ? dati.reason : '' };
   }
   if (!indirizzo) return v;
   // Si giudica l'indirizzo che partirà: senza «https://», fra virgolette o con due barre, lettura e apertura lo completano.
@@ -482,7 +502,7 @@ const chiamataPerModello = (type) => (globalThis.SN_ACTION_TOOLS ? globalThis.SN
 
 // Cosa sente il modello quando l'indirizzo che ha scritto non compare da nessuna parte (#553).
 function rifiutoNonCompare(type) {
-  const verbo = { LEGGI_PAGINA: 'letto', TRASCRIVI_MEDIA: 'trascritto', RITAGLIA_VIDEO: 'scaricato', SALVA_PER_DOPO: 'salvato' }[type] || 'aperto';
+  const verbo = { LEGGI_PAGINA: 'letto', TRASCRIVI_MEDIA: 'trascritto', RITAGLIA_VIDEO: 'scaricato', SALVA_PER_DOPO: 'salvato', BARRA_SITI: 'messo nella home' }[type] || 'aperto';
   return `Azione ${chiamataPerModello(type)} NON fatta: l'indirizzo l'hai scritto tu e non compare da nessuna parte (nelle parole dell'utente, `
     + 'nei risultati, nelle pagine lette o nei loro link, nelle schede, nella cronologia). Non l\'ho ' + verbo + '. Trovalo: '
     + 'cercalo con web(cerca) o segui un link di una pagina letta, e usa l\'indirizzo esatto. Per un sito comune puoi '
@@ -592,7 +612,8 @@ async function linkCheChiedonoOk(testo, { sender = null, contesto = null, proven
       if (sempre || !Levels) return true;
       if (!impostazioni) { try { impostazioni = await Storage.getSettings(); } catch (_) { impostazioni = {}; } }
       const verdetto = u.nonCompare ? { _nonCompare: true } : { _exfil: true };
-      const ing = Levels.ingressi({ type: 'NAVIGA', url, ...verdetto, _exfilReason: u.reason }, { richiesta, impostazioni });
+      const action = { type: 'NAVIGA', url, ...verdetto, _exfilReason: u.reason };
+      const ing = Levels.ingressi(action, { richiesta, impostazioni, uscitaLetta: await uscitaLetta(action) });
       return !ing || decisioneAutonomia(ing, { sender, contesto, fontiLette, assistente: false, origine, dentroPerimetro: ing.dentroPerimetro, impostazioni }).risposta !== 'si';
     },
   });
@@ -609,7 +630,8 @@ async function exfilChiedeOk(indirizzo, u, { wc = null, pagina = '' } = {}) {
   const Levels = globalThis.SN_ACTION_LEVELS;
   let impostazioni = {};
   try { impostazioni = await Storage.getSettings(); } catch (_) {}
-  const ing = Levels ? Levels.ingressi({ type: 'NAVIGA', url: indirizzo, _exfil: true, _exfilReason: u.reason }, { impostazioni }) : null;
+  const action = { type: 'NAVIGA', url: indirizzo, _exfil: true, _exfilReason: u.reason };
+  const ing = Levels ? Levels.ingressi(action, { impostazioni, uscitaLetta: await uscitaLetta(action) }) : null;
   return !ing || decisioneAutonomia(ing, { sender: { wc, url: pagina }, assistente: true, dentroPerimetro: ing.dentroPerimetro, impostazioni }).risposta !== 'si';
 }
 
@@ -656,10 +678,11 @@ async function primaVoltaDelTerminale() {
 // #874 — l'azione della chat nella forma che capiscono i tasti della home: il tipo dice cosa, il resto passa.
 // L'indirizzo Bluetooth no: vale solo per i tasti di Filo, e a scriverlo qui sarebbe il modello, che sceglie un
 // dispositivo mentre la conferma ne nomina un altro (#2394.1). Nemmeno la password di una rete (#2400): si scrive solo
-// nell'app Wi-Fi, mai nella chat che il modello legge.
+// nell'app Wi-Fi, mai nella chat che il modello legge. Lo stesso per gli id e i valori di passaggio dei tasti dell'app
+// Volume (#2406): il modello scriverebbe un nome nella riga e ne comanderebbe un altro, o resterebbe fuori dal filo.
 function richiestaDiSistema(type, action) {
-  const { _richiestaSistema, _nomeSistema, _nomeMostrato, _indirizzoSistema, indirizzo, password, ...resto } = action || {};
-  return { ...resto, cosa: type === 'VOLUME' ? 'volume' : type === 'WIFI' ? 'wifi' : 'bluetooth' };
+  const { _richiestaSistema, _nomeSistema, _nomeMostrato, _indirizzoSistema, indirizzo, password, idProgramma, idUscita, idMicrofono, volumeDi, intanto, ...resto } = action || {};
+  return { ...resto, cosa: { VOLUME: 'volume', WIFI: 'wifi', BATTERIA: 'batteria' }[type] || 'bluetooth' };
 }
 
 // Parte la rete o il dispositivo che la conferma ha nominato: il nome vero, non le parole del modello, e per il
@@ -668,6 +691,7 @@ function richiestaDaEseguire(type, action) {
   const r = richiestaDiSistema(type, action);
   const nome = action && action._nomeSistema;
   if (nome && type === 'WIFI') return { ...r, rete: nome };
+  if (nome && type === 'BATTERIA') return { cosa: r.cosa, [(action._richiestaSistema || {}).chiudi ? 'chiudi' : 'sospendi']: nome };
   if (nome && type === 'BLUETOOTH') {
     const ind = action._indirizzoSistema;
     return { ...r, dispositivo: nome, ...(typeof ind === 'string' && ind ? { indirizzo: ind } : {}) };

@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { valutaCondizione } from '../helpers/azioniGithub.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CARTELLA = resolve(ROOT, '.github', 'workflows');
@@ -98,8 +99,98 @@ describe('i segreti si leggono solo dentro l\'ambiente rilascio', () => {
     const rel = WORKFLOW.find((w) => w.nome === 'release.yml');
     assert.ok(rel, 'manca release.yml');
     const per = Object.fromEntries(jobs(rel.testo).map((j) => [j.nome, ambiente(j.testo)]));
-    for (const n of ['scegli', 'release', 'release-mac', 'release-linux']) {
+    for (const n of ['scegli', 'avviso-cancello', 'release', 'release-mac', 'release-linux']) {
       assert.equal(per[n], AMBIENTE, `il job ${n} di release.yml deve stare nell'ambiente ${AMBIENTE}`);
+    }
+  });
+});
+
+// #1139.1: le prove sono codice che nessuna fusione legge per intero. Dove girano possono riscrivere i file che girano
+// dopo e leggere quello che il job ha in mano: lì niente segreti, ambiente o scrittura.
+// Gli strumenti si riconoscono dal file; i comandi generici solo a inizio comando, perché il testo di un avviso li nomina.
+const STRUMENTI_DI_PROVA = /scripts\/(?:unit-con-riprova|run-unit-tests|rossi-sulla-punta|test-importanti)\.mjs/;
+const COMANDO_DI_PROVA = new RegExp(String.raw`(?:^|&&|\|\||[;|(\x60!]|\b(?:then|do|else|if|while|until|exec|time)\b|\brun:)\s*` +
+  String.raw`(?:[A-Za-z_]\w*=(?:\$\{\{[^}]*\}\}|\S)*\s+)*(?:xvfb-run(?:\s+-\S+)*\s+)?(?:npx\s+)?` +
+  String.raw`(?:playwright test|npm (?:run )?test|node --test)\b`, 'm');
+
+/** Le righe di permesso che un job vede: le sue se le dichiara, se no quelle del workflow. */
+function permessi(testoWorkflow, testoJob) {
+  const blocco = (testo, rientro) => {
+    const righe = senzaCommenti(testo).split('\n');
+    const i = righe.findIndex((r) => new RegExp(`^ {${rientro}}permissions:`).test(r));
+    if (i < 0) return null;
+    const fine = righe.slice(i + 1).findIndex((r) => !new RegExp(`^ {${rientro + 2}}\\S`).test(r));
+    return [righe[i].replace(/^\s*permissions:/, ''), ...righe.slice(i + 1, fine < 0 ? undefined : i + 1 + fine)]
+      .map((r) => r.replace(/\s+#.*$/, '').trim()).filter(Boolean);
+  };
+  return blocco(testoJob, 4) ?? blocco(testoWorkflow.split(/^jobs:\s*$/m)[0], 0) ?? ['predefinito del repo: write'];
+}
+
+function proveScoperte(testo) {
+  return jobs(testo).filter((j) => {
+    const t = senzaCommenti(j.testo);
+    return STRUMENTI_DI_PROVA.test(t) || COMANDO_DI_PROVA.test(t);
+  }).flatMap((j) => {
+    const problemi = [...new Set(segreti(j.testo))].map((s) => `legge ${s}`);
+    if (ambiente(j.testo) !== null) problemi.push(`sta nell'ambiente «${ambiente(j.testo)}»`);
+    problemi.push(...permessi(testo, j.testo).filter((p) => /\bwrite\b|write-all/.test(p)).map((p) => `può scrivere (${p})`));
+    return problemi.map((x) => `${j.nome} fa girare prove e ${x}`);
+  });
+}
+
+describe('le prove girano dove non ci sono chiavi né permessi di scrittura', () => {
+  for (const { nome, testo } of WORKFLOW) {
+    test(`${nome}: chi fa girare prove non ha segreti, ambiente né scrittura`, () => {
+      assert.deepEqual(proveScoperte(testo), [],
+        `in ${nome} una prova potrebbe riscrivere quello che gira dopo con le chiavi, o leggerle: le prove vanno in un job a parte`);
+    });
+  }
+
+  test('la regola riconosce le prove accanto alle chiavi, e non il testo di un avviso che le nomina', () => {
+    const wf = (cima, lavoro, run) => `on: workflow_dispatch\n${cima}jobs:\n  lavoro:\n    runs-on: windows-latest\n${lavoro}    steps:\n      - name: x\n        run: |\n          ${run}\n`;
+    const UNIT = 'node scripts/unit-con-riprova.mjs --registro unit.log';
+    const LEGGE = 'permissions:\n  contents: read\n';
+    const SCRIVE = 'permissions:\n  contents: write            # pubblicare\n';
+    const conta = (...a) => proveScoperte(wf(...a)).length;
+    assert.equal(conta(SCRIVE, '    environment: rilascio\n', UNIT), 2, 'ambiente e scrittura ereditata');
+    assert.equal(conta('', '', UNIT), 1, 'senza permessi dichiarati vale il predefinito del repo');
+    assert.equal(conta('', '    permissions: write-all\n', UNIT), 1);
+    assert.equal(conta(LEGGE, '    env:\n      K: ${{ secrets.FILO_BUILD_PASSPHRASE }}\n', UNIT), 1);
+    assert.equal(conta(SCRIVE, '    permissions:\n      contents: read\n', UNIT), 0, 'i permessi del job valgono su quelli del workflow');
+    for (const comando of ['npm run test:unit', 'if npm test; then echo ok; fi', 'OUT=$(node --test tests/unit/a.test.mjs)',
+      'A=1 xvfb-run -a npx playwright test --shard=1/4', 'VERDI="$(node scripts/rossi-sulla-punta.mjs unit.log)"']) {
+      assert.equal(conta(LEGGE, '    environment: rilascio\n', comando), 1, `non vista: ${comando}`);
+    }
+    assert.equal(conta(LEGGE, '    environment: rilascio\n', 'P="Le prove (i cammini, npm run test:importanti) sono rosse"'), 0);
+  });
+
+  const rel = WORKFLOW.find((w) => w.nome === 'release.yml').testo;
+  const per = Object.fromEntries(jobs(rel).map((j) => [j.nome, senzaCommenti(j.testo)]));
+  const condizione = (n) => (per[n].match(/^ {4}if:\s*(.+)$/m) || [])[1] || '';
+  const corsa = (result, outputs, cancellata = false) => ({ cancellata, needs: { scegli: { result: 'success', outputs: { sha: 'a'.repeat(40) } }, cancello: { result, outputs } } });
+
+  test('release.yml: si pubblica solo col cancello verde e qualcosa di nuovo', () => {
+    assert.match(per.cancello, /unit-con-riprova\.mjs/);
+    assert.match(per.release, /^ {4}needs:\s*\[[^\]]*\bcancello\b/m);
+    const parte = (...a) => valutaCondizione(condizione('release'), corsa(...a));
+    assert.equal(parte('success', { should_release: 'true', unit: 'success' }), true);
+    assert.equal(parte('success', { should_release: 'true', unit: 'failure' }), false, 'unit rossi tollerati: si pubblicherebbe');
+    assert.equal(parte('failure', { should_release: 'true', unit: 'success' }), false);
+    assert.equal(parte('success', { should_release: 'false', unit: 'skipped' }), false, 'niente di nuovo: niente numero di versione');
+    assert.equal(parte('skipped', {}), false);
+  });
+
+  test('release.yml: il cancello rosso apre il feedback in un job che non installa niente', () => {
+    const avvisa = (...a) => valutaCondizione(condizione('avviso-cancello'), corsa(...a));
+    assert.equal(avvisa('failure', { unit: 'failure' }), true, 'un cancello rosso senza feedback ferma le pubblicazioni in silenzio');
+    assert.equal(avvisa('success', { unit: 'success' }), false);
+    assert.equal(avvisa('failure', { unit: 'failure' }, true), false);
+    assert.doesNotMatch(per['avviso-cancello'], /npm-ci-ritenta|^\s*(?:run:\s*)?(?:npm|npx|yarn|pnpm)\s/m, 'chi legge la parola d\'ordine non esegue dipendenze');
+  });
+
+  test('release.yml: quello che esce dal cancello non entra nei comandi dei job con le chiavi', () => {
+    for (const [n, testo] of Object.entries(per).filter(([, t]) => segreti(t).length)) {
+      assert.doesNotMatch(testo.slice(testo.search(/^ {4}steps:/m)), /needs\.cancello\.outputs/, `${n}: un'uscita del job delle prove scritta in un comando diventa codice`);
     }
   });
 });
@@ -108,6 +199,84 @@ test('ogni workflow dichiara i propri permessi: il predefinito del repo può sta
   for (const { nome, testo } of WORKFLOW) {
     assert.match(testo, /^permissions:/m,
       `${nome} non dichiara \`permissions:\`: con il predefinito del repo su sola lettura perderebbe quello che gli serve`);
+  }
+});
+
+describe('chi costruisce la versione non tiene in mano più del necessario (#3779)', () => {
+  const rel = WORKFLOW.find((w) => w.nome === 'release.yml').testo;
+  const lavori = Object.fromEntries(jobs(rel).map((j) => [j.nome, j.testo]));
+  const SCRIVONO = ['release', 'release-linux', 'release-mac'];
+  const valore = (p, chiave) => (p.match(new RegExp(`^ {8}${chiave}:\\s*(.*)$`, 'm')) || [])[1];
+  const comando = (p) => p.slice(p.search(/^ {8}run:/m));
+  const idDi = (n) => passi(lavori[n]).map((p) => valore(p, 'id') || '');
+
+  test('il token non resta sul disco dopo un checkout, e scrive solo dove si caricano i file', () => {
+    const checkout = Object.values(lavori).flatMap(passi).filter((p) => /uses:\s*actions\/checkout@/.test(p));
+    assert.ok(checkout.length >= 6);
+    for (const p of checkout) assert.match(p, /^ {10}persist-credentials: false$/m, p);
+    assert.match(senzaCommenti(rel.split(/^jobs:/m)[0]), /^permissions:\n {2}contents: read\s*$/m);
+    const scrivono = Object.entries(lavori).filter(([, t]) => /^ {6}contents: write\s*$/m.test(senzaCommenti(t))).map(([n]) => n);
+    assert.deepEqual(scrivono.sort(), SCRIVONO);
+  });
+
+  test('ogni azione che gira nell\'ambiente rilascio è fissata a un commit intero, con la versione accanto', () => {
+    const usate = WORKFLOW.flatMap((w) => jobs(w.testo).filter((j) => ambiente(j.testo) === AMBIENTE)
+      .flatMap((j) => [...senzaCommenti(j.testo).matchAll(/uses:\s*(.*)$/gm)].map((m) => `${w.nome}, ${j.nome}: ${m[1]}`)));
+    assert.ok(usate.length >= 20, 'non trovo più le azioni');
+    assert.deepEqual(usate.filter((u) => !/: [\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/.test(u)), [],
+      'un tag come @v4 si sposta: chi lo sposta gira accanto ai segreti del rilascio');
+  });
+
+  test('a ogni scelta si guarda se Electron è indietro, e un errore del controllo non ferma la scelta', () => {
+    const ps = passi(lavori.scegli);
+    const i = ps.findIndex((p) => /node scripts\/motore-ultima-patch\.mjs \|\| echo "::warning::/.test(p));
+    assert.ok(i >= 0, 'nessuno lancia il controllo: Electron resta indietro in silenzio');
+    assert.ok(i < ps.findIndex((p) => /ultima-suite-verde\.mjs/.test(p)), 'la scelta può fermare il lavoro prima');
+    assert.match(ps[i], /FILO_BUILD_PASSPHRASE:\s*\$\{\{\s*secrets\.FILO_BUILD_PASSPHRASE\s*\}\}/);
+  });
+
+  // La prima impronta registrata accende il controllo per tutti: una piattaforma senza il passo non aggiornerebbe più.
+  test('Windows registra le impronte subito dopo la pubblicazione, senza fermare il lavoro ma avvisando', () => {
+    const ps = passi(lavori.release);
+    const i = ps.findIndex((p) => valore(p, 'id') === 'ancora');
+    assert.ok(i > 0, 'nessun passo registra le impronte');
+    assert.match(ps[i - 1], /gh release edit[^\n]*--draft=false/, 'il server rifiuta le bozze');
+    assert.match(ps[i], /git show "\$\{GITHUB_SHA\}:scripts\/release-ancora\.mjs"/);
+    assert.match(ps[i], /release-ancora\.mjs" --piattaforma Windows --cartella dist --versione "\$VERSIONE"/);
+    assert.match(ps[i], /FILO_BUILD_PASSPHRASE:/);
+    assert.equal(valore(ps[i], 'continue-on-error'), 'true', 'con Windows rosso Mac e Linux non partono');
+    assert.match(valore(ps[i + 1], 'if'), /steps\.ancora\.outcome == 'failure'/);
+    assert.match(ps[i + 1], /release-platform-alarm\.mjs"/);
+    assert.equal(valore(ps[i + 1], 'continue-on-error'), 'true');
+    assert.doesNotMatch(ps[i + 1], /toJSON\(\s*steps/, 'negli esiti c\'è il token dell\'app di pubblicazione');
+  });
+
+  for (const [n, piattaforma] of [['release-mac', 'Mac'], ['release-linux', 'Linux']]) {
+    test(`${n}: registra le impronte dopo la pagina e prima dell'avviso, anche se la pagina non si è scritta`, () => {
+      const ids = idDi(n);
+      const i = ids.indexOf('ancora');
+      assert.equal(ids[i - 1], 'impronte');
+      assert.equal(ids[i + 1], 'allarme');
+      const p = passi(lavori[n])[i];
+      assert.match(p, new RegExp(`strumenti/release-ancora\\.mjs" --piattaforma ${piattaforma} --cartella dist --versione "\\$VERSIONE"`));
+      assert.match(p, /FILO_BUILD_PASSPHRASE:/);
+      assert.equal(valore(p, 'if'), "${{ !cancelled() && steps.controllo.outcome == 'success' }}");
+      assert.match(passi(lavori[n])[ids.indexOf('riparo')], /cp [^\n]*scripts\/release-ancora\.mjs[^\n]*strumenti\//);
+    });
+
+    test(`${n}: la versione da costruire si controlla prima di scaricarla e di installare, e non entra mai in un comando`, () => {
+      const ids = idDi(n);
+      const ps = passi(lavori[n]);
+      const b = ids.indexOf('bersaglio');
+      assert.match(ps[b], /run: node scripts\/release-bersaglio\.mjs$/m, 'le regole: tests/unit/releaseBersaglio.test.mjs');
+      assert.match(ps[b], new RegExp(`PIATTAFORMA: ${piattaforma}$`, 'm'));
+      assert.ok(b < ids.indexOf('checkout') && b < ids.indexOf('dipendenze'));
+      assert.match(ps[ids.indexOf('strumento')], /fetch-depth: 0/, 'senza storia e tag il controllo non trova la versione');
+      assert.match(ps[ids.indexOf('checkout')], /ref: \$\{\{ steps\.bersaglio\.outputs\.codice \}\}/);
+      for (const p of ps.filter((x) => /^ {8}run:/m.test(x))) {
+        assert.doesNotMatch(comando(p), /\$\{\{\s*(steps\.bersaglio|inputs)\./, 'il testo della casella diventerebbe un comando');
+      }
+    });
   }
 });
 

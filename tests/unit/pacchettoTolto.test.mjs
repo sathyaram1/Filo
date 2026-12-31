@@ -33,15 +33,10 @@ test('pacchetto: la lista scritta con lo spazio dopo la virgola è la forma nuov
   assert.equal(datiDelPacchetto(['812', '815,816']).numero, '812', 'la forma vecchia va al server, che la rifiuta col motivo');
 });
 
-test('chi lavora un pacchetto sa che la riga di changelog porta i numeri delle unite', () => {
-  const unite = readFileSync(new URL('../../routines/roles/_unite.md', import.meta.url), 'utf8');
-  assert.match(unite, /segnalazione: \[/);
-});
-
 test('il client non scrive `unisce`, e le regole lo vietano alla creazione come `unitoIn`', () => {
   const src = readFileSync(new URL('../../src/shared/feedback.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /fields\.unisce/);
   const regole = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
   assert.doesNotMatch(regole, /unisceValido/);
-  assert.match(regole, /allow create: if isAdmin\(\)[\s\S]*?hasAny\(\[[^\]]*'unisce', 'unitoIn'\]\)/);
+  assert.match(regole, /allow create: if isAdmin\(\)[\s\S]*?hasAny\(\[[^\]]*'unisce', 'unitoIn',[^\]]*\]\)/);
 });

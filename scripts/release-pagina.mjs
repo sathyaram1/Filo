@@ -1,6 +1,6 @@
 // release-pagina.mjs — una versione ha UNA pagina sola nelle release: `--bozza` la apre prima della costruzione per Windows,
 // `--pubblicata` toglie le bozze doppie prima che Mac e Linux ci attacchino i loro file. Non pubblica niente e non crea tag.
-// Perché: patterns/mac-e-linux-si-rompono-in-silenzio.md; garanzie in tests/unit/releasePagina.test.mjs.
+// Perché: electron-builder può aprire due bozze, e Mac e Linux finire in quella nascosta. Prove: tests/unit/releasePagina.test.mjs.
 
 // Il workflow lo copia accanto all'avviso e alle impronte, che importano da qui: non importa niente dal repo.
 
@@ -149,6 +149,7 @@ export const ghVero = (args, { su } = {}) => {
   try {
     return execFileSync('gh', args, {
       encoding: 'utf8', stdio: ['ignore', uscita, 'pipe'], timeout: 60_000, maxBuffer: 64 * 1024 * 1024,
+      windowsHide: true,
     });
   } finally {
     if (su) closeSync(uscita);

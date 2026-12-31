@@ -23,7 +23,7 @@ export function moduloAllegati() {
 }
 
 /** Una schermata cifrata per l'owner e caricata: l'URL col codice di scarico. Lancia col motivo. */
-async function caricaSchermata(byte, nome) {
+export async function caricaSchermata(byte, nome) {
   const FB = moduloAllegati();
   const est = (IMMAGINE_RE.exec(nome) || [])[1] || 'png';
   const sigillato = await FB.sealForUpload(new Blob([byte], { type: TIPO[est.toLowerCase()] }));

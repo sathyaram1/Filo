@@ -17,6 +17,7 @@ const SHA = 'f00d'.repeat(10);
 let server;
 let handlers;
 let MSG;
+let esitoDelServer = 'fuso';
 const arrivate = [];
 
 before(async () => {
@@ -28,7 +29,7 @@ before(async () => {
       try { data = JSON.parse(raw).data || {}; } catch (_) {}
       arrivate.push({ url: req.url, data });
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ result: { ok: true, esito: 'fuso' } }));
+      res.end(JSON.stringify({ result: { ok: true, esito: esitoDelServer } }));
     });
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -86,4 +87,17 @@ test('senza sha (un pannello che non l’ha avuto dal server) parte la sola segn
   arrivate.length = 0;
   await salta({});
   assert.deepEqual(arrivate[0].data, { feedbackId: 'fb1502' });
+});
+
+test('un salto che aspetta un’altra domanda arriva alla scheda com’è, e lì è detto in italiano (#3735)', async () => {
+  require(join(ROOT, 'src', 'shared', 'mergeApprovals.js'));
+  esitoDelServer = 'attesa_domanda';
+  try {
+    const r = await salta({ sha: SHA });
+    assert.equal(r.esito, 'attesa_domanda');
+    const detto = globalThis.SN_MERGE_APPROVALS.skipOutcomeMessage(r);
+    assert.equal(detto.kind, 'ok');
+    assert.match(detto.text, /altra domanda/);
+    assert.match(detto.text, /ripassa dalla verifica/, 'la seconda risposta non fonde: il lavoro torna prima in verifica');
+  } finally { esitoDelServer = 'fuso'; }
 });

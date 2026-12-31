@@ -63,10 +63,34 @@
     box.hidden = !lista.length;
   }
 
+  /**
+   * Perché un feedback è non fidato, in una frase: di ciò da cui discende vale il testo più lontano da noi.
+   * `trova(id)` → il feedback con quell'id, se la pagina ce l'ha. PURA.
+   */
+  function perche(fb, trova) {
+    const M = window.SN_MITTENTI;
+    const FB = window.SN_FEEDBACK;
+    const utente = (x) => !!x && !!M.mittenteDi(x) && !M.diProcesso(x);
+    const chi = (x) => { const n = x && FB.formatNum(x.seq, x.subSeq); return n ? ` #${n}` : ''; };
+    if (utente(fb)) return 'Viene da un utente.';
+    const radici = (Array.isArray(fb.radici) ? fb.radici : []).map(String);
+    const id = String(fb._id);
+    const altri = radici.filter((r) => r.startsWith('feedback:')).map((r) => r.slice('feedback:'.length)).filter((x) => x !== id);
+    const suo = altri.map(trova).find(utente);
+    if (suo) return `Viene dalla segnalazione${chi(suo)} di un utente.`;
+    for (const [tipo, cosa] of [['web', 'il web'], ['posta', 'la posta'], ['mcp', 'un servizio collegato']]) {
+      if (radici.some((r) => r.startsWith(`${tipo}:`))) return `Chi l’ha scritto aveva letto ${cosa}.`;
+    }
+    if (altri.length) return `Viene dal feedback${chi(trova(altri[0]))}, che non era fidato.`;
+    if (radici.some((r) => r.startsWith(`esterno:feedback ${id} `) && r.endsWith(' fiducia tolta'))) return 'La fiducia gliel’hai tolta tu.';
+    if (radici.length && radici.every((r) => r.startsWith('file:'))) return 'Chi l’ha scritto aveva letto un file del PC.';
+    return 'Non sappiamo da dove viene.';
+  }
+
   // Un timbro ricalcola feedback e domande insieme: le radici lette prima, da qualunque sezione, valgono fino al prossimo.
   let epoca = 0;
   const invalida = () => { epoca += 1; };
   const firma = (id, fiducia) => `${epoca}|${id}|${fiducia || ''}`;
 
-  window.SN_MANAGE_RADICI = { etichetta, titolo, disegna, invalida, firma };
+  window.SN_MANAGE_RADICI = { etichetta, titolo, disegna, perche,invalida, firma };
 })();

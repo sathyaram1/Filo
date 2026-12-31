@@ -89,8 +89,10 @@
   // ritrovarla (#592.5). `fonti`: gli eventi del filo da cui nasce (#872). Una memoria che ridice una riga tolta
   // dall'utente, dallo stesso tratto del filo, non entra. `origine`: i soli messaggi che la dicono, quando `fonti` porta
   // anche il resto (la lettura che ha reso sospetta una memoria della compattazione); [] = non si sa, e decide il testo.
-  // → { scritta, rifiuto, gia, riga: { ts, text, fonti, modulo } }; `scritta` false senza rifiuto = tolta o già detta.
-  async function scriviLezione(testo, { fonti = [], origine, argomento = '' } = {}) {
+  // Di una riga cancellata per sempre il testo non c'è più: una memoria che nessuno ha confermato (`daSola`) e non dice da
+  // dove nasce aspetta il sì (`daConfermare`), se fra le `fonti` possibili c'è il tratto di quella riga: potrebbe essere lei.
+  // → { scritta, rifiuto, gia, daConfermare, riga: { ts, text, fonti, modulo } }; `scritta` false e basta = tolta.
+  async function scriviLezione(testo, { fonti = [], origine, argomento = '', daSola = false } = {}) {
     const P = global.SN_PREF;
     const l = P ? P.lezioneDaAzione({ testo }) : { testo: String(testo || '').trim() };
     if (l.rifiuto) return { scritta: false, rifiuto: l.rifiuto, riga: null };
@@ -104,6 +106,7 @@
     const { modulo } = M() ? M().moduloDi(argomento, mem) : { modulo: 'PREFERENZE' };
     const righe = Q() ? Q().righeDi(mem[modulo]) : String(mem[modulo] || '').split('\n').filter(Boolean);
     if (Q() && righe.some((r) => Q().norma(r) === Q().norma(text))) return { scritta: false, gia: true, riga: null };
+    if (daSola && !o.length && meta.nascoste.some((n) => !n.testo && n.fonti.some((id) => fonti.includes(id)))) return { scritta: false, daConfermare: true, riga: null };
     const ts = new Date().toISOString();
     const chiave = Q() ? Q().chiaveLezione({ ts, text }) : null;
     await setMemory({ ...mem, [modulo]: [...righe, text].join('\n') });
@@ -176,27 +179,23 @@
 
   // Toglie una riga dalla memoria senza buttarla: finisce fra le nascoste del quaderno, con le sue fonti, e da lì si
   // rimette o si cancella per sempre. Il prompt non la vede più dal messaggio dopo. Torna l'id della nascosta, o null.
-  // `fonti`: come per editLine, per ritrovare la riga sotto un campo rimasto aperto mentre il riordino la spostava.
+  // `fonti`: gli eventi che chi chiama mostrava per la riga (doveSta).
   async function hideLine(via, { fonti = [] } = {}) {
     const ora = new Date().toISOString();
     if (via && via.lezione && typeof via.lezione === 'object') return (await hideLesson(via.lezione, { fonti }))[0] || null;
     if (via && typeof via.modulo === 'string' && typeof via.riga === 'string') {
+      const dove = await doveSta(via, fonti);
+      if (!dove) return null;
+      const { modulo } = dove;
       const mem = await getMemory();
-      const testo = typeof mem[via.modulo] === 'string' ? mem[via.modulo] : null;
-      if (!via.riga.trim()) return null;
-      const righe = testo == null ? [] : testo.split(/\r?\n/);
-      const i = righe.findIndex((r) => r.trim() === via.riga.trim());
-      if (i < 0) {
-        const e = await erede(via.riga, fonti);
-        return e ? hideLine(e) : null;
-      }
-      const [tolta] = righe.splice(i, 1);
-      await setMemory({ ...mem, [via.modulo]: righe.join('\n').trim() });
+      const righe = mem[modulo].split(/\r?\n/);
+      const [tolta] = righe.splice(righe.findIndex((r) => r.trim() === dove.riga), 1);
+      await setMemory({ ...mem, [modulo]: righe.join('\n').trim() });
       const meta = await getFonti();
-      const m = Q() ? Q().metaDi(meta, via.modulo, tolta) : null;
-      if (m) meta.righe[via.modulo] = meta.righe[via.modulo].filter((x) => x !== m);
+      const m = Q() ? Q().metaDi(meta, modulo, tolta) : null;
+      if (m) meta.righe[modulo] = meta.righe[modulo].filter((x) => x !== m);
       const n = {
-        id: uuid(), testo: tolta.trim(), modulo: via.modulo, fonti: m ? m.fonti : [], nata: m ? m.nata : null, tolta: ora,
+        id: uuid(), testo: tolta.trim(), modulo, fonti: m ? m.fonti : [], nata: m ? m.nata : null, tolta: ora,
         ...(m && m.lezioni ? { lezioni: m.lezioni } : {}), ...(m && m.pezzi ? { pezzi: m.pezzi } : {}),
       };
       meta.nascoste.push(n);
@@ -207,11 +206,12 @@
   }
 
   // Che riga è e quando è nata, per i contatori (#1467): il modulo e la data, mai il testo.
-  async function descriviRiga(via) {
+  async function descriviRiga(via, { fonti = [] } = {}) {
     if (via && via.lezione && typeof via.lezione === 'object') return { modulo: '', lezione: true, nata: via.lezione.ts || null };
     if (!via || typeof via.modulo !== 'string' || typeof via.riga !== 'string') return null;
-    const m = Q() ? Q().metaDi(await getFonti(), via.modulo, via.riga) : null;
-    return { modulo: via.modulo, lezione: false, nata: (m && m.nata) || null };
+    const { modulo, riga } = await doveSta(via, fonti) || via;
+    const m = Q() ? Q().metaDi(await getFonti(), modulo, riga) : null;
+    return { modulo, lezione: false, nata: (m && m.nata) || null };
   }
   async function descriviNascosta(id) {
     const n = (await getFonti()).nascoste.find((x) => x.id === id);
@@ -251,6 +251,23 @@
       : meta.nascoste.filter((x) => x !== n);
     await setFonti(meta);
     return true;
+  }
+
+  // Dove sta adesso la riga vista in `via`: chi l'ha mostrata può non sapere ancora che il riordino l'ha spostata in un
+  // altro argomento (#3202). La stessa riga altrove, se è una sola; se no l'erede dalle fonti. → { modulo, riga } o null.
+  async function doveSta(via, fonti = []) {
+    const cercata = via.riga.trim();
+    if (!cercata) return null;
+    const norma = (r) => (Q() ? Q().norma(r) : r);
+    const uguali = [];
+    for (const [modulo, v] of Object.entries(await getMemory())) {
+      if (typeof v !== 'string') continue;
+      for (const riga of v.split(/\r?\n/).map((r) => r.trim())) {
+        if (modulo === via.modulo && riga === cercata) return { modulo, riga };
+        if (riga === cercata || (norma(riga) && norma(riga) === norma(cercata))) uguali.push({ modulo, riga });
+      }
+    }
+    return uguali.length === 1 ? uguali[0] : erede(cercata, fonti);
   }
 
   // La riga che il compattatore ha appena fatto da una lezione o da una riga sotto un campo ancora aperto: stesse fonti
@@ -365,7 +382,7 @@
 
   // La correzione dell'utente prende il posto della riga e tiene le sue fonti: vale dal messaggio dopo, e il riordino
   // la sposta com'è. `testo` arriva già controllato (tetto e caratteri, SN_PREF.lezioneDaAzione).
-  // `fonti`: gli eventi che il quaderno mostrava per la riga, per ritrovarla se nel frattempo è stata riordinata.
+  // `fonti`: gli eventi che il quaderno mostrava per la riga (doveSta).
   async function editLine(via, testo, { fonti = [] } = {}) {
     const nuovo = String(testo || '').trim();
     if (!nuovo || /[\r\n]/.test(nuovo)) return false;
@@ -376,34 +393,31 @@
       return dove ? editLine({ modulo: dove.modulo, riga: dove.riga }, nuovo) : false;
     }
     if (via && typeof via.modulo === 'string' && typeof via.riga === 'string') {
+      const dove = await doveSta(via, fonti);
+      if (!dove) return false;
+      const { modulo } = dove;
       const mem = await getMemory();
-      const testoMod = typeof mem[via.modulo] === 'string' ? mem[via.modulo] : null;
-      if (testoMod == null) return false;
-      const righe = testoMod.split(/\r?\n/);
-      const i = righe.findIndex((r) => r.trim() === via.riga.trim());
-      if (i < 0) {
-        const e = await erede(via.riga, fonti);
-        return e ? editLine(e, nuovo) : false;
-      }
+      const righe = mem[modulo].split(/\r?\n/);
+      const i = righe.findIndex((r) => r.trim() === dove.riga);
       const meta = await getFonti();
-      const m = Q() ? Q().metaDi(meta, via.modulo, via.riga) : null;
-      const lista = (meta.righe[via.modulo] || []).filter((x) => x !== m);
+      const m = Q() ? Q().metaDi(meta, modulo, dove.riga) : null;
+      const lista = (meta.righe[modulo] || []).filter((x) => x !== m);
       // Corretta in una riga che c'è già: ne resta una, con le fonti di tutte e due (due righe uguali il quaderno non
       // le sa distinguere).
       const doppia = righe.findIndex((r, j) => j !== i && Q().norma(r) && Q().norma(r) === Q().norma(nuovo));
       let riga;
       if (doppia >= 0) {
-        const altra = Q().metaDi(meta, via.modulo, righe[doppia]);
+        const altra = Q().metaDi(meta, modulo, righe[doppia]);
         const nate = [altra && altra.nata, m && m.nata].filter(Boolean).sort();
         riga = { testo: righe[doppia].trim(), fonti: Q().unisci(altra ? altra.fonti : [], m ? m.fonti : []), nata: nate[0] || null, corretta: ora };
         righe.splice(i, 1);
-        meta.righe[via.modulo] = [...lista.filter((x) => x !== altra), riga];
+        meta.righe[modulo] = [...lista.filter((x) => x !== altra), riga];
       } else {
         righe[i] = nuovo;
         riga = { testo: nuovo, fonti: m ? m.fonti : [], nata: m ? m.nata : null, corretta: ora };
-        meta.righe[via.modulo] = [...lista, riga];
+        meta.righe[modulo] = [...lista, riga];
       }
-      await setMemory({ ...mem, [via.modulo]: righe.join('\n').trim() });
+      await setMemory({ ...mem, [modulo]: righe.join('\n').trim() });
       await setFonti(toccata(meta));
       return true;
     }
@@ -613,6 +627,8 @@
       startedAt: new Date().toISOString(),
       endsAt: new Date(Date.now() + sec * 1000).toISOString(),
       paused: false,
+      // La durata chiesta: una pausa sposta `endsAt` e lascia `startedAt`, e «Ripeti» la vuole vera (#2097).
+      durataMs: sec * 1000,
     };
     if (chatValida(chat)) entry.chat = chat;
     list.unshift(entry);
@@ -620,11 +636,22 @@
     return entry;
   }
 
+  // Tolto per sbaglio si rimette dall'avviso (#2556): basta l'ultimo, e solo finché Filo è aperto.
+  let ultimoTolto = null;
   async function deleteTimer(id) {
     const list = await listTimers();
     const filtered = list.filter((t) => t.id !== id);
+    ultimoTolto = list.find((t) => t.id === id) || ultimoTolto;
     await setRaw(KEYS.FILO_TIMERS, filtered);
     return filtered;
+  }
+  async function rimettiTimer(id) {
+    const list = await listTimers();
+    if (!ultimoTolto || ultimoTolto.id !== id || list.some((t) => t.id === id)) return list;
+    const dopo = [...list, ultimoTolto];
+    ultimoTolto = null;
+    await setRaw(KEYS.FILO_TIMERS, dopo);
+    return dopo;
   }
 
   // In pausa il tempo si congela in `remainingMs` e `endsAt` non è più affidabile:
@@ -913,7 +940,7 @@
     const now = Number.isFinite(nowMs) ? nowMs : Date.now();
     const list = await listTimers();
     const targets = resolveTimerRefs(list, ref);
-    if (!targets.length) return { updated: [], list };
+    if (!targets.length) return { updated: [], trovati: [], list };
     const ids = new Set(targets.map((t) => t.id));
     const updated = [];
     const next = list.map((t) => {
@@ -936,17 +963,17 @@
       }
       const sec = Math.round(Number(seconds ?? time) || 0);
       if (sec <= 0) return t;
-      const e = { ...t, endsAt: new Date(now + sec * 1000).toISOString(), paused: false };
+      const e = { ...t, endsAt: new Date(now + sec * 1000).toISOString(), paused: false, durataMs: sec * 1000 };
       delete e.ringing;
       delete e.suonaDa;
       delete e.remainingMs;
       updated.push(e);
       return e;
     });
-    if (!updated.length) return { updated: [], list };
+    if (!updated.length) return { updated: [], trovati: targets, list };
     await setRaw(KEYS.FILO_TIMERS, next);
     await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
-    return { updated, list: next };
+    return { updated, trovati: targets, list: next };
   }
 
   // I timer scaduti si marcano `ringing` invece di sparire, così la UI suona e mostra «Ferma».
@@ -994,28 +1021,90 @@
     return result;
   }
 
+  // Una sveglia che si ripete, zitta e pronta per la volta dopo: null se non si ripete o la volta dopo non si calcola.
+  // Mentre suona `endsAt` è già sulla volta dopo; `salta` è per chi consuma quella che deve ancora suonare.
+  function allaVoltaDopo(t, now, { salta = false } = {}) {
+    if (!isRecurring(t)) return null;
+    const fine = new Date(t.endsAt).getTime();
+    const next = !(fine > now) ? nextAlarmOccurrence(t, now) : salta && !t.ringing ? nextAlarmOccurrence(t, fine + 1000) : fine;
+    if (!next) return null;
+    const e = { ...t, ringing: false, endsAt: new Date(next).toISOString() };
+    delete e.suonaDa;
+    return e;
+  }
+
   // ECCEZIONE: una sveglia RICORRENTE non si cancella con «Ferma» — fermare quella di
   // stamattina non disdice quella di mercoledì. Per toglierla davvero c'è la ×.
   async function stopTimerAlarm(id) {
     const list = await listTimers();
     const idx = list.findIndex((t) => t.id === id);
-    if (idx >= 0 && isRecurring(list[idx])) {
-      const t = list[idx];
-      const now = Date.now();
-      const next = new Date(t.endsAt).getTime() > now ? new Date(t.endsAt).getTime() : nextAlarmOccurrence(t, now);
-      if (next) {
-        const kept = list.slice();
-        kept[idx] = { ...t, ringing: false, endsAt: new Date(next).toISOString() };
-        delete kept[idx].suonaDa;
-        await setRaw(KEYS.FILO_TIMERS, kept);
-        await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
-        return kept;
-      }
+    const resta = idx >= 0 ? allaVoltaDopo(list[idx], Date.now()) : null;
+    if (resta) {
+      const kept = list.slice();
+      kept[idx] = resta;
+      await setRaw(KEYS.FILO_TIMERS, kept);
+      await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
+      return kept;
     }
     const filtered = list.filter((t) => t.id !== id);
     await setRaw(KEYS.FILO_TIMERS, filtered);
     await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
     return filtered;
+  }
+
+  const POSPONI_MAX_MS = 7 * 24 * 3600 * 1000;
+
+  // La durata vera di un timer; uno nato prima di `durataMs` la ricava dalla partenza (giusta se non è mai stato in pausa).
+  function durataTimer(t) {
+    const d = Number(t && t.durataMs);
+    if (Number.isFinite(d) && d > 0) return d;
+    const s = new Date(t && t.startedAt).getTime();
+    const e = new Date(t && t.endsAt).getTime();
+    return Number.isFinite(s) && Number.isFinite(e) && e > s ? e - s : 0;
+  }
+
+  // #2097 — «Posponi» (di `ms`) e «Ripeti con la stessa durata» (`ripeti`): la scadenza riparte al suo posto e smette di
+  // suonare. Chi suona risuona fra `ms`; chi conta ancora si sposta più avanti di `ms`, mai più vicino. Una sveglia che si
+  // ripete resta per la volta dopo (`resta`), e la posposta nasce a parte, una volta. Senza `timer`, `motivo` dice perché.
+  async function ripartiTimer(id, { ms = 0, ripeti = false } = {}) {
+    const list = await listTimers();
+    const idx = list.findIndex((t) => t.id === id);
+    if (idx < 0) return { timer: null, motivo: 'assente', list };
+    const t = list[idx];
+    if (ripeti && t.kind === 'alarm') return { timer: null, motivo: 'orario', list };
+    const dur = ripeti ? durataTimer(t) : Math.round(Number(ms) || 0);
+    if (!(dur > 0)) return { timer: null, motivo: ripeti ? 'durata' : 'minuti', list };
+    // Oltre una settimana «posponi» non è più una pausa della suoneria: è una sveglia nuova, da chiedere come tale.
+    if (!ripeti && dur > POSPONI_MAX_MS) return { timer: null, motivo: 'settimana', list };
+    const now = Date.now();
+    const fine = new Date(t.endsAt).getTime();
+    const next = list.slice();
+    if (!ripeti && t.paused && !t.ringing && t.kind !== 'alarm') {
+      const resta = Number.isFinite(t.remainingMs) ? t.remainingMs : Math.max(0, fine - now);
+      const e = { ...t, remainingMs: resta + dur, durataMs: durataTimer(t) || dur };
+      next[idx] = e;
+      await setRaw(KEYS.FILO_TIMERS, next);
+      await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
+      return { timer: e, list: next };
+    }
+    const base = !ripeti && !t.ringing && Number.isFinite(fine) && fine > now ? fine : now;
+    const e = { ...t, endsAt: new Date(base + dur).toISOString(), paused: false };
+    delete e.ringing;
+    delete e.suonaDa;
+    delete e.remainingMs;
+    if (t.kind !== 'alarm') e.durataMs = ripeti ? dur : durataTimer(t) || dur;
+    if (ripeti) e.startedAt = new Date(now).toISOString();
+    // Posposta prima di suonare, la volta di oggi diventa la posposta: quella di sempre salta alla volta dopo.
+    const resta = allaVoltaDopo(t, now, { salta: true });
+    if (isRecurring(t)) {
+      delete e.repeat;
+      delete e.atTime;
+    }
+    if (resta) e.id = uuid();
+    next.splice(idx, 1, e, ...(resta ? [resta] : []));
+    await setRaw(KEYS.FILO_TIMERS, next);
+    await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
+    return { timer: e, resta, list: next };
   }
 
   async function listNotifications({ includeDismissed = false } = {}) {
@@ -1134,12 +1223,13 @@
     return r;
   }
 
-  function addKeepOpen(host) {
+  // `ts`: la data di prima, quando si rimette una voce appena tolta.
+  function addKeepOpen(host, ts = '') {
     const h = normProxyDomain(host);
     if (!h) return Promise.resolve(null);
     return inCodaKeepOpen(async () => {
       const voci = await listKeepOpen();
-      voci[h] = { ts: (voci[h] && voci[h].ts) || new Date().toISOString() };
+      voci[h] = { ts: (voci[h] && voci[h].ts) || (Number.isNaN(Date.parse(ts)) ? new Date().toISOString() : String(ts)) };
       await setRaw(KEYS.FILO_KEEP_OPEN, voci);
       return h;
     });
@@ -1198,7 +1288,8 @@
     forgetHiddenForever: inFila(forgetHiddenForever), editLine: inFila(editLine), applicaRiordino: inFila(applicaRiordino),
     // onboarding (#524)
     getOnboarding, setOnboarding,
-    listTimers, addTimer, addAlarm, resolveAlarmTime, deleteTimer, pauseTimer, resumeTimer, gcTimers, stopTimerAlarm,
+    listTimers, addTimer, addAlarm, resolveAlarmTime, deleteTimer, rimettiTimer, pauseTimer, resumeTimer, gcTimers, stopTimerAlarm,
+    ripartiTimer, durataTimer,
     normalizeRepeat, parseClock, nextRecurrence, nextAlarmOccurrence, formatRepeat, isRecurring,
     resolveTimerRefs, removeTimersByRef, updateTimersByRef,
     // notifications

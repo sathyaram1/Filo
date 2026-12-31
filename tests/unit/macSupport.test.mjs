@@ -176,8 +176,7 @@ test('la versione Mac si costruisce dallo stesso codice di quella Windows', () =
     'il lavoro Mac non prende più il codice dal passo che lo sceglie');
   assert.match(macJob, /COMMIT_APPENA_USCITO:\s*\$\{\{\s*needs\.release\.outputs\.sha\s*\}\}/,
     'il lavoro Mac non parte dal commit costruito per Windows: due file con lo stesso numero di versione e dentro codice diverso');
-  assert.match(macJob, /CODICE="\$CHIESTA"/,
-    'riattaccando a mano si deve costruire il codice DI QUELLA versione, non main');
+  // A mano il codice è quello del tag chiesto: tests/unit/releaseBersaglio.test.mjs.
 });
 
 // ── Sentinella sul codice: le scorciatoie devono valere anche su Mac ────────
@@ -672,6 +671,11 @@ const TASTI_DI_FILO = {
   // Lo schermo intero ha il tasto abituale di ogni sistema (src/shared/tasti.js), e Filo lo ascolta ovunque.
   F11: 'mette e toglie lo schermo intero',
   'Ctrl+Cmd+F': 'mette e toglie lo schermo intero (la forma del Mac: F11 lì è del sistema)',
+  // Il lettore audio (#3492): li ascolta la scheda (src/main/shortcuts.js), solo dalle pagine di Filo.
+  'Ctrl+Shift+H': 'ferma e riprende l\'audio del lettore',
+  'Cmd+Shift+H': 'ferma e riprende l\'audio del lettore (la forma del Mac)',
+  'Ctrl+Shift+G': 'riporta l\'audio del lettore indietro di 3 secondi',
+  'Cmd+Shift+G': 'riporta l\'audio del lettore indietro di 3 secondi (la forma del Mac)',
 };
 
 // I `role` che, su Mac, farebbero la cosa sbagliata al posto di Filo.

@@ -27,14 +27,16 @@ async function banco(app, { admin }) {
   }, { admin, TOKEN });
 }
 
-async function invia(app, submissionId) {
-  return app.evaluate(async (_e, { submissionId, mittente }) => {
+// `da`: il riquadro nello strato di Filo sopra un sito, lo stesso disegnato nel documento del sito, una pagina di Filo.
+async function invia(app, submissionId, da = 'strato', text = 'Il pulsante non risponde') {
+  return app.evaluate(async (_e, { submissionId, mittente, da, text }) => {
     const MSG = globalThis.SN_MSG.MSG;
+    const wc = { _filoGestoUiAlle: Date.now() }; // il clic su «Invia»
     return globalThis.SN_HANDLE_MESSAGE({
       type: MSG.SUBMIT_FEEDBACK,
-      payload: { submissionId, text: 'Il pulsante non risponde', images: [] },
-    }, { ...mittente, wc: { _filoGestoUiAlle: Date.now() } }); // il clic su «Invia»
-  }, { submissionId, mittente: SITO });
+      payload: { submissionId, text, images: [] },
+    }, { ...mittente, wc, ...(da === 'strato' ? { strato: wc } : {}) });
+  }, { submissionId, mittente: da === 'filo' ? { url: 'filo://newtab/' } : SITO, da, text });
 }
 
 const banco$ = (app) => app.evaluate(() => globalThis.__banco);
@@ -70,6 +72,49 @@ test('l’owner spedisce col token fresco e la coda su disco non lo contiene mai
   // #912: con la prova o niente, mai il ripiego anonimo.
   expect(ultimo.opts).toEqual({ idToken: TOKEN, soloAdmin: true });
   expect(b.tokenChiesti).toBeGreaterThanOrEqual(2);
+});
+
+// #3790: una pagina che controlla il proprio processo può fingere il riquadro disegnato nel suo documento.
+test('un invio partito dal documento di un sito non è mai firmato dall’owner; dallo strato e da una pagina di Filo sì', async ({ app, shell }) => {
+  void shell;
+  await banco(app, { admin: true });
+  await app.evaluate(() => { globalThis.__banco.rete = true; });
+  const attesi = { sito: 'abc123', strato: 'owner:abc123', filo: 'owner:abc123' };
+  let n = 0;
+  for (const [da, clientId] of Object.entries(attesi)) {
+    const r = await invia(app, `spec-da-${da}`, da);
+    expect(r.ok, `${da}: ${JSON.stringify(r)}`).toBe(true);
+    n += 1;
+    await expect.poll(async () => (await banco$(app)).inviati.length, { timeout: 20_000 }).toBe(n);
+    expect((await banco$(app)).inviati[n - 1].clientId, da).toBe(clientId);
+  }
+});
+
+// #3790: il titolo va in bacheca. L'email non arriva al modello che lo scrive, e se il modello la riporta non parte.
+test('un’email scritta nel feedback non finisce nel titolo generato', async ({ app, shell }) => {
+  void shell;
+  await banco(app, { admin: false });
+  await app.evaluate(() => {
+    const path = process.getBuiltinModule('path');
+    const req = process.getBuiltinModule('module').createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'));
+    const { Gate } = req('./services/impostazioniEffettive');
+    const orig = Gate.text.bind(Gate);
+    Gate.text = async (a) => {
+      if (a.action !== globalThis.SN_CONST.ACTIONS.FEEDBACK_TITLE) return orig(a);
+      globalThis.__banco.chiesto = JSON.stringify(a.messages);
+      return 'Non parte la posta a mario.bianchi@esempio.it';
+    };
+    const invia = globalThis.SN_FEEDBACK.submit;
+    globalThis.SN_FEEDBACK.submit = (p, o) => { globalThis.__banco.titolo = p.name; return invia(p, o); };
+    globalThis.__banco.rete = true;
+  });
+  const r = await invia(app, 'spec-titolo', 'strato', 'Non riesco a scrivere a mario.bianchi@esempio.it');
+  expect(r.ok, JSON.stringify(r)).toBe(true);
+  await expect.poll(async () => (await banco$(app)).titolo || '', { timeout: 20_000 }).toMatch(/^Non parte la posta a /);
+  const b = await banco$(app);
+  expect(b.titolo).not.toContain('bianchi');
+  expect(b.chiesto).toContain('Non riesco a scrivere a');
+  expect(b.chiesto).not.toContain('bianchi');
 });
 
 test('chi non è l’owner spedisce anonimo come prima, senza che si chieda un token', async ({ app, shell }) => {

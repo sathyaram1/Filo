@@ -280,12 +280,14 @@ test('IBAN, codice fiscale e telefoni con gli spazi non escono dagli elementi to
       { selector: '[data-cf="RSSMRA85M01H501Z"]', action: 'click' },
       { selector: '[aria-label="Chiama 333 123 456"]', action: 'click' },
       { selector: '[aria-label="carta 4111 1111 1111 1111"]', action: 'click' },
+      { selector: '[aria-label="Tessera RSSMRA 85M10 H501U"]', action: 'click' },
     ],
   });
   assert.equal(r.ok, true);
   const tutti = r.doc.steps.map((s) => s.selector).join(' | ');
   assert.ok(!tutti.includes('IT60X0542811101000000123456'), 'un IBAN è uscito nella raccolta pubblica');
   assert.ok(!tutti.includes('RSSMRA85M01H501Z'), 'un codice fiscale è uscito nella raccolta pubblica');
+  assert.ok(!/85M10|H501U/.test(tutti), 'un codice fiscale a gruppi è uscito nella raccolta pubblica');
   assert.ok(!tutti.includes('333 123 456'), 'un telefono è uscito nella raccolta pubblica');
   assert.ok(!tutti.includes('4111 1111 1111 1111'), 'un numero di carta è uscito nella raccolta pubblica');
   assert.match(tutti, /\[IBAN\]/);

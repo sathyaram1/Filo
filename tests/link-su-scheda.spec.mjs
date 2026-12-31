@@ -188,8 +188,15 @@ test('a schermo intero, con le schede scese dal bordo alto, il collegamento lasc
   await sito.mouse.move(400, 200);
   await sito.mouse.move(400, 0, { steps: 4 });
   await expect.poll(scese, { timeout: 4_000 }).toBe(true);
+  // #2097 — scese, le schede stanno nella vista sopra la pagina: il collegamento si lascia lì.
+  let fila = null;
+  await expect.poll(() => {
+    fila = app.windows().find((w) => { try { return w.url().startsWith('filo://shell/fila-schermo-intero.html'); } catch (_) { return false; } });
+    return !!fila;
+  }).toBe(true);
+  await expect(fila.locator('.tab')).toHaveCount(3);
   const video = testServer.html(pagina('Video'));
-  await trascina(shell, video, await punto(shell.locator('.tab').nth(1)));
+  await trascina(fila, video, await punto(fila.locator('.tab').nth(1)));
   await expect.poll(async () => (await stato(shell)).schede[1].url, { timeout: 8_000 }).toBe(video);
   expect((await stato(shell)).attiva).toBe(davanti.schede[1].id);
   expect((await stato(shell)).schede).toHaveLength(3);

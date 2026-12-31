@@ -8,7 +8,7 @@ const { registerFiloProtocolForSession } = require('../protocol');
 
 class ProxySchede {
 
-  // ─── proxy per-tab ("Apri da un altro paese", vedi docs/proxy-per-tab-spec.md) ──
+  // ─── proxy per-tab ("Apri da un altro paese") ──
 
   // «Apri da un altro paese» esiste solo con un fornitore: ogni porta della
   // funzione (chat, regole, livello 2 del riconoscimento) chiede qui (#771).
@@ -33,7 +33,7 @@ class ProxySchede {
   }
 
   async _instradaScheda(id, country, { tier } = {}) {
-    const tab = this.tabs.find((t) => t.id === id);
+    const tab = this._schedaPerId(id);
     if (!tab) return { ok: false, error: 'no_tab' };
     let settings = null;
     try { settings = await this._readSettings(); } catch (_) {}
@@ -60,6 +60,7 @@ class ProxySchede {
     // Senza filo:// qui la pagina d'errore non si carica e un proxy muto lascia la scheda vuota.
     if (!ses.protocol.isProtocolHandled('filo')) registerFiloProtocolForSession(ses);
     tab.proxy = { country: code, tier: resolved.tier };
+    require('../services/lettoreAudio').cambiaUscita(tab.url, ses, this.incognito ? this.partition : '');
     // La ricreazione applica anche l'anti-leak WebRTC. Vale pure per il cambio
     // paese: stessa partizione, proxy aggiornato, ricarica dal nuovo endpoint.
     this._recreateView(tab, tab.url || 'filo://newtab/');
@@ -76,6 +77,8 @@ class ProxySchede {
     tab.proxy = null;
     ProxyTab.clearPartitionAuth(`proxy:${tab.id}`);
     this._recreateView(tab, tab.url || 'filo://newtab/');
+    // In incognito l'audio resta nella sessione della finestra, non in quella di tutti.
+    require('../services/lettoreAudio').cambiaUscita(tab.url, this.incognito ? tab.view.webContents.session : null, this.incognito ? this.partition : '');
     return { ok: true };
   }
 

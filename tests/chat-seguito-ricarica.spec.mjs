@@ -1,11 +1,15 @@
 // #1296.1 — Un seguito in attesa sembra già mandato: non si perde con la pagina. Ricaricata la scheda torna nella
 // casella com'era (testo e immagine); chiusa la scheda resta nella conversazione, dopo la risposta alla domanda di prima.
-// Il modello è finto e lento (helpers/copione.mjs): il seguito si scrive mentre Filo lavora.
+// Il modello è finto (helpers/copione.mjs): il seguito si scrive mentre Filo lavora.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { newtabPage, configureModel, copione, ripristina } from './helpers/copione.mjs';
+import { newtabPage, configureModel, copione, lascia, quadratoPronto, ripristina } from './helpers/copione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 
+// Il primo turno lavora finché la prova non lo lascia andare: a tempo, su una macchina carica finiva prima che la foto
+// fosse incollata, e il seguito partiva da sé invece di aspettare (#3118).
+const TRATTENUTO = { pensa: ['Ci penso. '], trattieni: ['pensa'], testo: 'Prima risposta.' };
 const LENTO = { pensa: ['Ci penso. ', 'Ancora. ', 'Quasi. ', 'Ecco. '], ogni: 700, testo: 'Prima risposta.' };
 
 async function incollaFoto(page) {
@@ -25,12 +29,12 @@ async function incollaFoto(page) {
 async function seguitoMentreLavora(page, testo, { foto = false } = {}) {
   await page.locator('#input').fill('prima domanda');
   await page.locator('#input').press('Enter');
-  await expect(page.locator('#stopBtn')).toBeVisible({ timeout: 5_000 });
-  await expect(page.locator('.dash-activity-trama').first()).toContainText('Ci penso', { timeout: 5_000 });
+  await expect(page.locator('#stopBtn')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.dash-activity-trama').first()).toContainText('Ci penso', { timeout: 15_000 });
   if (foto) await incollaFoto(page);
   await page.locator('#input').fill(testo);
   await page.locator('#input').press('Enter');
-  await expect(page.locator('.dash-bubble-user.dash-bubble-attesa', { hasText: testo })).toBeVisible({ timeout: 2_000 });
+  await expect(page.locator('.dash-bubble-user.dash-bubble-attesa', { hasText: testo })).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('#input')).toHaveValue('');
 }
 
@@ -57,7 +61,7 @@ test('ricaricata la pagina, il seguito con un\'immagine torna nella casella com\
     await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
     const page = await newtabPage(app);
     await configureModel(app);
-    await copione(app, [LENTO, { testo: 'Risposta al seguito.' }]);
+    await copione(app, [TRATTENUTO,{ testo: 'Risposta al seguito.' }]);
     await seguitoMentreLavora(page, 'seguito importante', { foto: true });
     await page.reload();
     await page.waitForLoadState('domcontentloaded');
@@ -65,7 +69,9 @@ test('ricaricata la pagina, il seguito con un\'immagine torna nella casella com\
     await expect(page.locator('#imgPreviews .dash-img-preview img')).toHaveCount(1);
     await page.screenshot({ path: 'tests/.shots/chat-seguito-ricarica.png' });
     // Ripreso una volta: un altro ricaricamento non lo raddoppia, e la casella lo tiene finché c'è la pagina.
-    await page.waitForTimeout(4_000);
+    await lascia(app, 'pensa');
+    await expect.poll(() => messaggiDellaChat(app, 'prima domanda'), { timeout: 15_000 }).toContain('filo: Prima risposta.');
+    await page.waitForTimeout(1_500);
     expect(await app.evaluate(() => globalThis.__messaggi.length)).toBe(1);
     await page.locator('#input').fill('');
     await page.reload();
@@ -83,15 +89,90 @@ test('ricaricata la pagina, un seguito di sole parole torna nella casella e non 
     await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
     const page = await newtabPage(app);
     await configureModel(app);
-    await copione(app, [LENTO, { testo: 'Risposta al seguito.' }]);
+    await copione(app, [TRATTENUTO,{ testo: 'Risposta al seguito.' }]);
     await seguitoMentreLavora(page, 'e anche il meteo');
     await page.reload();
     await page.waitForLoadState('domcontentloaded');
     await expect(page.locator('#input')).toHaveValue('e anche il meteo', { timeout: 10_000 });
     // La prima risposta arriva nell'archivio; il seguito, ripreso dalla pagina, non entra in quel turno.
+    await lascia(app, 'pensa');
     await expect.poll(() => messaggiDellaChat(app, 'prima domanda'), { timeout: 15_000 }).toContain('filo: Prima risposta.');
     expect(await messaggiDellaChat(app, 'prima domanda')).not.toContain('user: e anche il meteo');
     expect(await app.evaluate(() => globalThis.__messaggi.length)).toBe(1);
+  } finally {
+    await ripristina(app);
+  }
+});
+
+// #1700.1 — Un seguito tornato nella casella è di nuovo dell'utente: chiusa la scheda la conversazione non lo ha.
+const chiudiLaScheda = async (app, shell) => {
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().map((w) => w._filoTabs).find(Boolean);
+    tm.closeTab(tm.activeId);
+  });
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await new Promise((ok) => setTimeout(ok, 1_500));
+};
+const FERMATO = { passo: LENTO, fai: async (page) => {
+  await quadratoPronto(page);
+  await page.locator('#stopBtn').click();
+} };
+const FALLITO = {
+  passo: { ...LENTO, errore: 'guasto di prova' },
+  fai: (page) => expect(page.locator('button', { hasText: 'Riprova' })).toBeVisible({ timeout: 15_000 }),
+};
+// Il turno continua anche a scheda chiusa, e i seguiti si scrivono quando finisce: prima si aspetta la sua risposta.
+const RIMESSO = { passo: LENTO, dopo: 'filo: Prima risposta.', fai: async (page) => {
+  await page.locator('.dash-bubble-attesa').click({ button: 'right' });
+  await menuDi(page).locator('.sn-menu').getByText('Rimetti nella casella').click();
+} };
+const tornaENonResta = async ({ app, shell, openTab }, { passo, fai, dopo = 'user: prima domanda' }, foto = false) => {
+  test.setTimeout(60_000);
+  try {
+    await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+    await configureModel(app);
+    await copione(app, [passo, { testo: 'Risposta al seguito.' }]);
+    const page = await openTab('filo://newtab/');
+    await seguitoMentreLavora(page, 'seguito ripensato', { foto });
+    await fai(page);
+    await expect(page.locator('#input')).toHaveValue('seguito ripensato', { timeout: 10_000 });
+    await expect(page.locator('#imgPreviews .dash-img-preview img')).toHaveCount(foto ? 1 : 0);
+    await chiudiLaScheda(app, shell);
+    await expect.poll(() => messaggiDellaChat(app, 'prima domanda'), { timeout: 15_000 }).toContain(dopo);
+    await new Promise((ok) => setTimeout(ok, 1_000));
+    expect((await messaggiDellaChat(app, 'prima domanda')).filter((m) => m.includes('seguito ripensato'))).toEqual([]);
+  } finally {
+    await ripristina(app);
+  }
+};
+// Titoli e funzioni scritti per intero: scripts/lib/conta-prove.mjs riconosce solo così un caso.
+test('fermato il turno, il seguito torna nella casella e a scheda chiusa non resta nella conversazione',
+  async ({ app, shell, openTab }) => tornaENonResta({ app, shell, openTab }, FERMATO));
+test('fermato il turno, il seguito con la foto torna nella casella e a scheda chiusa non resta nella conversazione',
+  async ({ app, shell, openTab }) => tornaENonResta({ app, shell, openTab }, FERMATO, true));
+test('fallito il turno, il seguito torna nella casella e a scheda chiusa non resta nella conversazione',
+  async ({ app, shell, openTab }) => tornaENonResta({ app, shell, openTab }, FALLITO));
+test('fallito il turno, il seguito con la foto torna nella casella e a scheda chiusa non resta nella conversazione',
+  async ({ app, shell, openTab }) => tornaENonResta({ app, shell, openTab }, FALLITO, true));
+test('con «Rimetti nella casella» il seguito a scheda chiusa non resta nella conversazione',
+  async ({ app, shell, openTab }) => tornaENonResta({ app, shell, openTab }, RIMESSO));
+test('con «Rimetti nella casella» il seguito con la foto a scheda chiusa non resta nella conversazione',
+  async ({ app, shell, openTab }) => tornaENonResta({ app, shell, openTab }, RIMESSO, true));
+
+test('un seguito tornato nella casella e rimandato sta nella conversazione una volta sola, anche a scheda chiusa', async ({ app, shell, openTab }) => {
+  test.setTimeout(60_000);
+  try {
+    await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+    await configureModel(app);
+    await copione(app, [LENTO, { testo: 'Risposta al seguito.' }]);
+    const page = await openTab('filo://newtab/');
+    await seguitoMentreLavora(page, 'seguito ripensato', { foto: true });
+    await FERMATO.fai(page);
+    await expect(page.locator('#input')).toHaveValue('seguito ripensato', { timeout: 10_000 });
+    await page.locator('#input').press('Enter');
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'Risposta al seguito.' })).toBeVisible({ timeout: 15_000 });
+    await chiudiLaScheda(app, shell);
+    expect((await messaggiDellaChat(app, 'prima domanda')).filter((m) => m.includes('seguito ripensato'))).toEqual(['user: seguito ripensato [1]']);
   } finally {
     await ripristina(app);
   }
@@ -102,7 +183,7 @@ test('chiusa la scheda, il seguito resta nella conversazione dopo la risposta di
   try {
     await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
     await configureModel(app);
-    await copione(app, [LENTO, { testo: 'Risposta al seguito.' }]);
+    await copione(app, [TRATTENUTO,{ testo: 'Risposta al seguito.' }]);
     const page = await openTab('filo://newtab/');
     await seguitoMentreLavora(page, 'seguito con la foto', { foto: true });
     const foto = await page.locator('.dash-bubble-attesa img.dash-bubble-img').getAttribute('src');
@@ -111,6 +192,7 @@ test('chiusa la scheda, il seguito resta nella conversazione dopo la risposta di
       tm.closeTab(tm.activeId);
     });
     await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+    await lascia(app, 'pensa');
     await expect.poll(() => messaggiDellaChat(app, 'prima domanda'), { timeout: 20_000 })
       .toEqual(['user: prima domanda', 'filo: Prima risposta.', 'user: seguito con la foto [1]']);
     // Come un messaggio mandato: riaperta la conversazione, la foto è nella sua bolla, non «non conservata».
@@ -130,10 +212,11 @@ test('un seguito partito a turno finito non torna nella casella al ricaricamento
   try {
     await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
     await configureModel(app);
-    await copione(app, [LENTO, { testo: 'Risposta al seguito.' }]);
+    await copione(app, [TRATTENUTO,{ testo: 'Risposta al seguito.' }]);
     const page = await openTab('filo://newtab/');
     // Con la foto il turno non lo legge: parte dalla pagina quando il turno finisce.
     await seguitoMentreLavora(page, 'seguito che parte dopo', { foto: true });
+    await lascia(app, 'pensa');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Risposta al seguito.' })).toBeVisible({ timeout: 15_000 });
     await page.reload();
     await page.waitForLoadState('domcontentloaded');

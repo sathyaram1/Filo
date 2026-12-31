@@ -5,19 +5,30 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+require('../../shared/foglioLettura.js');
+require('../../shared/lettoreAudio.js');
 
+const AUDIO = globalThis.SN_LETTORE_AUDIO.ESTENSIONI;
 const PARTIZIONE = 'file-del-computer';
+
+// I video si aprono nel lettore di Filo, che di un formato sconosciuto a Chromium prepara una copia (#3491).
+require('../../shared/lettoreVideo.js');
+const { ESTENSIONI: VIDEO, eVideo } = globalThis.SN_LETTORE_VIDEO;
 
 // Quello che Chromium mostra da sé; il resto (Word, archivi, programmi) in una scheda diventerebbe uno scaricamento.
 const VISIBILI = new Set([
   'html', 'htm', 'xhtml', 'svg', 'pdf', 'txt', 'log', 'json', 'xml',
   'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico', 'avif', 'apng',
-  'mp4', 'webm', 'ogv', 'ogg', 'mp3', 'wav', 'm4a', 'flac', 'opus',
+  ...AUDIO, ...VIDEO,
 ]);
-// Dal sistema («Apri con», doppio clic) testo e codice vanno nell'Editor, che li modifica (#1435); il resto in una scheda.
-const DAL_SISTEMA_NELL_EDITOR = new Set(['txt', 'log', 'json', 'xml']);
-// I tipi per cui Filo si offre al sistema come programma che li apre (#2871): tutti si aprono in una scheda.
-const OFFERTI_AL_SISTEMA = Object.freeze(['html', 'htm', 'xhtml', 'pdf', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp']);
+// Fra questi, quelli che hanno il loro posto nel lettore (#3493): la scheda li mostra solo se il lettore non li regge.
+const TESTI_IN_SCHEDA = new Set(['txt', 'log', 'json', 'xml']);
+// Archivi e documenti firmati: la loro pagina è quella del contenuto (#3496).
+const CONTENITORI = Object.freeze(['zip', '7z', 'rar', 'p7m']);
+// I tipi per cui Filo si offre al sistema come programma che li apre (#2871): in una scheda, audio, video, fogli e
+// documenti nel loro lettore, i contenitori nella pagina del contenuto.
+const OFFERTI_AL_SISTEMA = Object.freeze(['html', 'htm', 'xhtml', 'pdf', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'docx', 'odt',
+  ...AUDIO, ...VIDEO, ...globalThis.SN_FOGLIO_LETTURA.ESTENSIONI, ...CONTENITORI]);
 
 // Una pagina del computer si mostra senza rete: carica solo file della sua concessione (servi), così quello che riesce
 // a leggere non ha dove andare. Niente richieste di dati, worker né moduli inviati. I riquadri solo dalla concessione
@@ -34,6 +45,8 @@ const CSP_DOCUMENTO = [
   'connect-src data: blob:',
   "form-action 'none'",
 ].join('; ');
+// Il lettore video prende i suoi byte da filo://video-aperto (#3491): solo il documento di un video, che non ha script suoi.
+const CSP_VIDEO = CSP_DOCUMENTO.replace(`media-src ${LOCALI}`, `media-src ${LOCALI} filo://video-aperto`);
 // Il contenuto dei file accanto resta chiuso come in un browser (tela sporca, regole CSS chiuse, errori senza testo)
 // col fusibile dei privilegi file:// spento (scripts/lib/fusibili-electron.js), non con `sandbox`, che in Chromium non
 // mostra più le immagini file:. `nosniff`: un .txt o un .json non gira come script né si applica come stile.
@@ -122,11 +135,10 @@ function scrittoDallUtente(percorso, parole) {
   return forme.some((f) => testo.includes(f));
 }
 
-// Ogni scheda di un file ha la sua sessione e la sua concessione, che si toglie quando la scheda si chiude: una pagina
-// non legge le cartelle aperte da un'altra. `PARTIZIONE` da sola non concede niente.
+// Una sessione per ogni cartella concessa, che resta sul disco: una pagina non legge le cartelle aperte da un'altra, e
+// riaperta ritrova quello che aveva salvato per sé (#1905.5). `PARTIZIONE` da sola non concede niente.
 const concessioni = new Map();
-let progressivo = 0;
-const chiave = (p) => (process.platform === 'win32' || process.platform === 'darwin' ? p.toLowerCase() : p);
+const { comeSulDisco: chiave } = require('./stessoPercorso');
 const { dentro } = require('./dentroCartella');
 
 // La cartella di casa (o una che la contiene) e la radice di un disco non si concedono intere: lì ci sono chiavi,
@@ -204,19 +216,36 @@ function concessioneDi(percorso) {
     cartelle: larga ? [] : cartelleDi(cartella),
     file: new Set([chiave(percorso), chiave(vero(percorso)), ...(larga ? nominati(percorso, cartella) : [])]),
     base: percorso,
+    memoria: chiave(vero(larga ? percorso : cartella)),
   };
 }
 
+// La partizione dove le pagine di una concessione salvano le loro cose. In incognito vive nella finestra `finestra`, in
+// memoria, e se ne va con lei.
+function partizioneDi(c, finestra = '') {
+  const nome = require('node:crypto').createHash('sha256').update(c.memoria).digest('hex').slice(0, 32);
+  return finestra ? `${finestra}-${PARTIZIONE}-${nome}` : `persist:${PARTIZIONE}-${nome}`;
+}
+
+// La cartella si legge solo finché una sua pagina è aperta: chiusa l'ultima, la sessione non dà più niente.
+const inUso = (s) => require('electron').webContents.getAllWebContents().some((wc) => !wc.isDestroyed() && wc.session === s);
+
 // Ogni risposta, di qualunque tipo: un XML o un file senza estensione che Chromium riconosce come HTML eseguono script.
 async function servi(partizione, req) {
-  if (!permesso(concessioni.get(partizione), percorsoDi(req.url))) return new Response('', { status: 403 });
-  let r;
+  const percorso = percorsoDi(req.url);
+  if (!inUso(sessioni.get(partizione)) || !permesso(concessioni.get(partizione), percorso)) return new Response('', { status: 403 });
+  let r = null;
   // Un file che non c'è fa fallire il caricamento, non una pagina bianca: la scheda mostra «File non trovato» (#1905.3).
-  try { r = await require('electron').net.fetch(req, { bypassCustomProtocolHandlers: true }); } catch (_) {
+  try {
+    // Audio e video a pezzi: con la risposta intera Chromium non trova la sorgente e il lettore resta fermo a zero.
+    // Un contenitore che Chromium non conosce va detto video lo stesso, o la scheda lo scarica invece di aprirlo.
+    r = await require('./rispostaAPezzi').risposta(req, percorso, eVideo(percorso) && !/\.(webm|ogv)$/i.test(percorso) ? { tipo: 'video/mp4' } : {});
+    if (!r) r = await require('electron').net.fetch(req, { bypassCustomProtocolHandlers: true });
+  } catch (_) {
     return Response.error();
   }
   const h = new Headers(r.headers);
-  h.set('Content-Security-Policy', CSP_DOCUMENTO);
+  h.set('Content-Security-Policy', eVideo(percorso) ? CSP_VIDEO : CSP_DOCUMENTO);
   h.set('X-Content-Type-Options', 'nosniff');
   return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
 }
@@ -275,19 +304,24 @@ function motivoDelFileNonCaricato(url) {
 // Da chiamare prima di caricare il file, da ogni strada che lo apre: dà la partizione della scheda nuova, o null.
 // `come`: la partizione della scheda da cui viene (collegamento, copia); se quella legge il file, la nuova legge lo stesso.
 // `base`: il file da cui la scheda chiusa aveva la concessione (baseDi), che riaperta riprende se copre il file (#1905.11).
-function concedi(input, { come = null, base = null } = {}) {
+// `finestra`: la partizione della finestra incognito che lo apre, '' in una normale.
+function concedi(input, { come = null, base = null, finestra = '' } = {}) {
   const percorso = percorsoDi(input);
   if (!percorso || require('./documentRead').percorsoDiRete(percorso)) return null;
-  progressivo += 1;
-  const partizione = `${PARTIZIONE}:${progressivo}`;
-  concessioni.set(partizione, concessionePer(percorso, { madre: come ? concessioni.get(come) : null, base }));
+  const c = concessionePer(percorso, { madre: come ? concessioni.get(come) : null, base });
+  const partizione = partizioneDi(c, finestra);
+  // Un'altra scheda può già usarla, arrivata per un altro nome della stessa cartella: tiene quello che leggeva.
+  const prima = concessioni.get(partizione);
+  concessioni.set(partizione, prima
+    ? { ...c, cartelle: [...new Set([...c.cartelle, ...prima.cartelle])], file: new Set([...c.file, ...prima.file]) } : c);
+  if (finestra) require('./cookies').nasceNellIncognito(partizione, finestra);
   preparaSessione(partizione);
   return partizione;
 }
 
 // Quella della madre se legge il file, quella della base se lo copre, altrimenti la sua: mai più larga di una delle tre.
 function concessionePer(percorso, { madre = null, base = null } = {}) {
-  if (madre && permesso(madre, percorso)) return { cartelle: [...madre.cartelle], file: new Set(madre.file), base: madre.base };
+  if (madre && permesso(madre, percorso)) return madre;
   const pb = base ? percorsoDi(base) : null;
   if (pb && pb !== percorso && !require('./documentRead').percorsoDiRete(pb)) {
     const daBase = concessioneDi(pb);
@@ -304,10 +338,6 @@ function baseDella(c, url) {
   return p && chiave(p) === chiave(c.base) ? null : indirizzoDi(c.base);
 }
 const baseDi = (partizione, url) => baseDella(partizione ? concessioni.get(partizione) : null, url);
-
-function revoca(partizione) {
-  if (partizione) concessioni.delete(partizione);
-}
 
 // Un collegamento da un file aperto a un altro che la sua scheda può leggere si segue come sul web.
 function concessoDaLink(partizione, input) {
@@ -337,42 +367,127 @@ function avvisaNonAperto(win, g) {
   try { win.webContents.send('shell:toast', { text: a.testo, opts: { unica: a.chiave, tipo: 'indirizzo_fermato', actions } }); } catch (_) {}
 }
 
-// Un file chiesto da un clic dell'utente su una pagina di Filo (il collegamento in chat, il filo della home): si apre,
-// o un avviso dice perché no. Chi chiama ha già controllato pagina e gesto. { ok, motivo? }.
-async function apriDaUnClic(win, url) {
-  const g = await giudica(url);
-  if (diCodice(g)) {
-    const r = await require('./fileCodice').apriInSchede([g.percorso], win);
-    return r.aperti.length ? { ok: true } : { ok: false, motivo: (r.errori[0] || {}).motivo || 'tipo' };
-  }
-  if (!g.ok) {
-    avvisaNonAperto(win, g);
-    return { ok: false, motivo: g.motivo };
-  }
-  return { ok: !!win._filoTabs.openTab(g.url, { fileDelComputer: true, origine: { tipo: 'filo', gesto: true } }) };
+/**
+ * Il lettore di Filo per un file che la scheda non mostra da sé, che stia sul disco o dentro un archivio (#3496): una
+ * funzione (percorso, win, { avvisa }) → { ok, motivo?, frase? }, o null se il file tocca al suo programma. Decide il
+ * nome. Un lettore nuovo si aggiunge qui. `inFilo`: anche per chi ha spento l'apertura dei documenti in Filo.
+ */
+async function lettoreDi(percorso, { inFilo = false } = {}) {
+  const Fogli = require('./fogli');
+  const no = (e) => ({ ok: false, motivo: 'altro', frase: 'Filo non riesce ad aprire questo file. Riprova.', ...e });
+  if (await Fogli.inFilo(percorso)) return async (p, win, { avvisa = false } = {}) => ((await Fogli.apriInSchede([p], win, { avvisa })) ? { ok: true } : no());
+  const Documenti = require('./documentiAperti');
+  if (!Documenti.eDocumento(percorso) || !(inFilo || await Documenti.siApronoQui())) return null;
+  return async (p, win, { avvisa = false } = {}) => {
+    const r = await Documenti.apriInSchede([p], win, { avvisa });
+    return r.aperti.length ? { ok: true } : no(r.errori[0]);
+  };
 }
 
+// Un file che una scheda non mostra: un foglio va dove dice fogli.js (#3495), un archivio o un file sconosciuto ha la sua
+// pagina (#3496); per il resto l'avviso. Chi chiama ha già controllato che c'è il gesto dell'utente.
+async function apriOAvvisa(win, g, opzioni = {}) {
+  if (await diFoglio({ ok: false, ...g })) return { ok: (await require('./fogli').apriInSchede([g.percorso], win, { avvisa: true })) > 0 };
+  if (g.motivo === 'tipo') {
+    const r = await require('./archivi/contenuto').apri(g.percorso, win, opzioni);
+    if (r.ok) return r;
+    if (r.motivo !== 'programma') {
+      try { win.webContents.send('shell:toast', { text: r.frase || 'Il file non si è aperto. Riprova.', opts: { unica: `file:${g.percorso}`, tipo: 'indirizzo_fermato' } }); } catch (_) {}
+      return { ok: false, motivo: r.motivo };
+    }
+  }
+  avvisaNonAperto(win, g);
+  return { ok: false, motivo: g.motivo };
+}
+
+// Un file chiesto da un clic dell'utente su una pagina di Filo (il collegamento in chat, il filo della home): si apre,
+// o un avviso dice perché no. Chi chiama ha già controllato pagina e gesto. `inFilo`: l'utente l'ha dato a Filo, e un
+// documento resta qui anche con «Aprili in Filo» spento. `ancora`: il punto del file («#t=90»). { ok, motivo? }.
+async function apriDaUnClic(win, url, { inFilo = false, attiva = true, ancora = '' } = {}) {
+  const g = await giudica(url);
+  const lettore = !g.ok && g.motivo === 'tipo' ? await lettoreDi(g.percorso, { inFilo }) : null;
+  if (lettore) return lettore(g.percorso, win, { avvisa: true });
+  if (diDocumento(g)) return require('./documentiAperti').apriDaCollegamento(g.percorso, win);
+  if (await perIlLettore(g)) {
+    const r = await require('./fileCodice').apriInSchede([g.percorso], win, { avvisa: !g.ok });
+    if (r.aperti.length) return { ok: true };
+    if (!g.ok) return { ok: false, motivo: (r.errori[0] || {}).motivo || 'tipo' };
+  }
+  if (!g.ok) return apriOAvvisa(win, g);
+  // «fattura.pdf» vuota, o che è un'altra cosa: il lettore del nome mostrerebbe una pagina bianca.
+  if (await require('./archivi/riconosci').nomeBugiardo(g.percorso)) return apriOAvvisa(win, { motivo: 'tipo', percorso: g.percorso }, { forza: true });
+  return { ok: !!win._filoTabs.openTab(g.url + ancora, { activate: attiva, fileDelComputer: true, origine: { tipo: 'filo', gesto: true } }) };
+}
+
+const siMostra = (percorso) => VISIBILI.has(path.extname(String(percorso || '')).slice(1).toLowerCase());
 function daSistemaInScheda(percorso) {
   const e = path.extname(String(percorso || '')).slice(1).toLowerCase();
-  return VISIBILI.has(e) && !DAL_SISTEMA_NELL_EDITOR.has(e);
+  return (VISIBILI.has(e) && !TESTI_IN_SCHEDA.has(e)) || require('./documentiAperti').eDocumento(String(percorso || ''));
 }
 
-// I file che il sistema dà a Filo, nell'ordine in cui arrivano: in una scheda con le regole della chat (#2871), o
-// nell'Editor. Chi chiama ha la finestra.
+// I file dati a Filo dal sistema o lasciati sulla barra laterale, nell'ordine in cui arrivano: in una scheda con le
+// regole della chat (#2871), o nel lettore. Chi chiama ha la finestra.
 async function apriDalSistema(percorsi, win) {
   for (const p of Array.isArray(percorsi) ? percorsi : []) {
     try {
-      if (daSistemaInScheda(p)) await apriDaUnClic(win, indirizzoDi(p));
-      else await require('./fileCodice').apriInSchede([p], win);
+      // Un audio che Filo non sa suonare lo dice l'avviso, col suo programma: come testo sarebbe rumore.
+      if (daSistemaInScheda(p) || globalThis.SN_FOGLIO_LETTURA.eFoglio(p) || globalThis.SN_LETTORE_AUDIO?.eAudioMuto(p)) { await apriDaUnClic(win, indirizzoDi(p), { inFilo: true }); continue; }
+      const g = { motivo: 'tipo', percorso: String(p) };
+      const r = await perIlLettore(g) ? await require('./fileCodice').apriInSchede([p], win, { avvisa: false }) : null;
+      if (r && r.aperti.length) continue;
+      // Il sistema l'ha già dato a Filo: il resto si riconosce dal contenuto, e va alla pagina che lo spiega invece che
+      // a un rimando al suo programma. Un vecchio .doc ha già il suo avviso, che dice cosa apre Filo (#3494).
+      if (siMostra(p)) await apriDaUnClic(win, indirizzoDi(p));
+      else await apriOAvvisa(win, g, { forza: !require('./indirizzoFermato').fraseFormatoVecchio(p) });
     } catch (e) { console.warn('[Filo] file dal sistema non aperto:', e?.message || e); }
   }
 }
 
-// Un file che la scheda non mostra ma è codice: il suo posto è la vista codice dell'Editor (#1435, fileCodice.js).
-function diCodice(g) {
-  const L = globalThis.SN_LINGUAGGI_CODICE;
-  return !!(g && !g.ok && g.motivo === 'tipo' && g.percorso && L && L.riconosci(g.percorso).codice);
+const TESTA_PROVA = 64 * 1024;
+async function sembraTesto(percorso) {
+  let fh = null;
+  try {
+    fh = await fs.promises.open(percorso, 'r');
+    const buf = Buffer.alloc(TESTA_PROVA);
+    const { bytesRead } = await fh.read(buf, 0, TESTA_PROVA, 0);
+    return bytesRead > 0 && require('./fileCodiceFormato').decodifica(buf.subarray(0, bytesRead)).ok;
+  } catch (_) { return false; } finally { if (fh) await fh.close().catch(() => {}); }
 }
 
-module.exports = { PARTIZIONE, VISIBILI, OFFERTI_AL_SISTEMA, daSistemaInScheda, apriDalSistema, percorsoDi, indirizzoDi, titoloDelFile, giudica, diCodice, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, revoca, concessoDaLink, motivoDaLink, motivoNella, avvisaNonAperto, preparaSessione, senzaConcessione,
+// Un foglio di calcolo o un CSV che Filo apre, nel lettore o come testo (#3495, fogli.js).
+async function diFoglio(g) {
+  return !!(g && !g.ok && g.motivo === 'tipo' && g.percorso) && require('./fogli').inFilo(g.percorso);
+}
+
+// Il lettore dei file di testo e di codice (#3493), una regola per ogni strada: i tipi che conosce; un tipo ignoto se
+// dentro è testo (`prova`), purché non abbia un programma suo. Una pagina HTML e un SVG restano pagina e immagine.
+async function nelLettore(percorso, { prova = true } = {}) {
+  const e = path.extname(String(percorso || '')).slice(1).toLowerCase();
+  if (TESTI_IN_SCHEDA.has(e)) return true;
+  // Un .p7m in base64 sembra testo: mostrerebbe la firma, non il documento.
+  if (VISIBILI.has(e) || CONTENITORI.includes(e)) return false;
+  const L = globalThis.SN_LINGUAGGI_CODICE;
+  if (L.riconosci(percorso).codice || L.LINGUE.testo.ext.includes(e)) return true;
+  if (require('./documentiTesto').apribileColProgramma(percorso)) return false;
+  if ((!prova && e) || !(await sembraTesto(percorso))) return false;
+  // Un PDF o un archivio senza estensione può cominciare con dei caratteri leggibili: lì vince ciò che è (#3496).
+  const r = await require('./archivi/riconosci').riconosci(percorso).catch(() => null);
+  return !r || ['testo', 'ignoto'].includes(r.tipo);
+}
+const perIlLettore = async (g) => !!(g && g.percorso && (g.ok || g.motivo === 'tipo')) && nelLettore(g.percorso);
+
+// Da una porta che oggi dà il file al suo programma (Scaricamenti, i bottoni dei file trovati): vero se è finito nel
+// lettore, falso se resta a lei (un foglio o un CSV, che apre fogli.js). Aprire qui non esegue niente, nemmeno uno
+// script scaricato.
+async function apriNelLettore(percorso, win, opz) {
+  if (!win || win.isDestroyed?.() || !win._filoTabs || !percorso) return false;
+  if (require('./documentRead').percorsoDiRete(percorso) || require('./datiFilo').dentro(percorso)) return false;
+  if (await require('./fogli').inFilo(percorso) || !(await nelLettore(percorso, opz))) return false;
+  return (await require('./fileCodice').apriInSchede([percorso], win, { avvisa: false })).aperti.length > 0;
+}
+
+// Un documento Word o LibreOffice: si legge nella sua pagina (#3494, documentiAperti.js).
+const diDocumento = (g) => !!(g && !g.ok && g.motivo === 'tipo' && require('./documentiAperti').eDocumento(g.percorso));
+
+module.exports = { lettoreDi, diDocumento, siMostra, PARTIZIONE, VISIBILI, OFFERTI_AL_SISTEMA, daSistemaInScheda, apriDalSistema, percorsoDi, indirizzoDi, titoloDelFile, giudica, diFoglio, nelLettore, perIlLettore, apriNelLettore, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, concessoDaLink, motivoDaLink, motivoNella, avvisaNonAperto, apriOAvvisa, preparaSessione, senzaConcessione,
   concessioneDi, permesso, inSessioneDiFile, fileDellErrore, riprovaDellErrore, motivoDelFileNonCaricato, apriDaUnClic, chiave, CSP_DOCUMENTO };

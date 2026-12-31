@@ -131,12 +131,10 @@ test('ripresa di un lavoro in verifica: il resolver riceve il lavoro con lo stat
   await conServer(bustaRipresa, 'revision_capability', async (r, consegne) => {
     assert.equal(r.json && r.json.role, 'fixer', `il resolver lavora (uscita ${r.code}): ${r.se}`);
     assert.equal(r.code, 0);
-    const istruzioni = r.json.istruzioniFile ? '' : r.json.instructions;
     assert.equal(r.json.payload.ripresa.statoDelFeedback, 'revision_capability');
     assert.equal(r.json.payload.ripresa.domanda, RIPRESA.domanda, 'il resto della ripresa resta quello del server');
     assert.doesNotMatch(r.se, /RIFIUTATA/, 'il rifiuto atteso non si presenta come una decisione persa');
     assert.match(r.se, /ripresa di un lavoro in verifica \(revision_capability\)/);
-    if (istruzioni) assert.match(istruzioni, /statoDelFeedback/);
     assert.deepEqual(consegne, ['working']);
   });
 });

@@ -37,7 +37,6 @@
   padding: 20px 22px;
   margin-top: 8px;
 }
-.rt-gate-msg { font-size: 15px; margin: 0 0 4px; }
 .rt-redeem { margin-top: 12px; max-width: 360px; }
 .rt-redeem label { margin-top: 10px; }
 .rt-redeem .sn-btn { margin-top: 14px; }
@@ -127,17 +126,10 @@
   color: var(--rt-cell-color, var(--sn-accent));
   font-weight: 700;
 }
-/* Sblocco appena rivelato: un tocco celebrativo. */
-.rt-cell--justunlocked {
-  animation: rt-pop calc(600ms * var(--sn-motion, 1)) ease;
-}
 @keyframes rt-pop {
   0% { transform: scale(0.9); }
   50% { transform: scale(1.06); }
   100% { transform: scale(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rt-cell--justunlocked { animation: none; }
 }
 
 .rt-badges {

@@ -1,7 +1,7 @@
 /* Copia di src/shared/mergeApprovals.js, scritta da scripts/build-approvazioni.mjs: si cambia la sorgente, non questa. */
 // L'AVVISO DELLE FUSIONI IN ATTESA — superficie dell'owner, un pezzo solo.
 //
-// PERCHÉ ESISTE (docs/SPEC-RIDISEGNO-MAX.md §10)
+// PERCHÉ ESISTE
 //   Il controllo deterministico di sicurezza del server blocca le fusioni che
 //   toccano le aree protette: le guardie, gli automatismi, le regole del
 //   database, le chiavi, l'aggiunta di dipendenze. È giusto per il lavoro delle
@@ -134,11 +134,15 @@
     prober: 'Esplorazione',
     idle: 'Fermo',
     off: 'Routine spente',
+    // Le chiavi `ruolo/motivo` (SN_FEEDBACK_STATS.mestiereDi): il rebase dopo un conflitto non è una correzione (#532).
+    'fixer/riallineamento': 'Riallineamento',
+    'verifier/riallineamento': 'Verifica del riallineamento',
   };
-  /** Il nome di un ruolo per l'owner; '' se manca. PURA. */
+  /** Il nome di un ruolo per l'owner; '' se manca. Un motivo sconosciuto non cancella il mestiere. PURA. */
   function etichettaRuolo(role) {
     var r = String(role == null ? '' : role).trim();
-    return Object.prototype.hasOwnProperty.call(RUOLI, r) ? RUOLI[r] : r;
+    var nota = [r, r.split('/')[0]].filter(function (k) { return Object.prototype.hasOwnProperty.call(RUOLI, k); })[0];
+    return nota ? RUOLI[nota] : r;
   }
 
   // Chi ha chiesto la fusione: la superficie esiste per SEPARARE chi chiede da chi approva.
@@ -353,6 +357,7 @@
     bad_sha: 'il commit approvato non ha la forma di uno sha',
     github_unreachable: 'GitHub non rispondeva',
     github_limite: 'GitHub aveva finito le richieste concesse al server',
+    github_pausa: 'GitHub aveva chiesto al server una pausa per troppe richieste ravvicinate',
     github_no_token: 'il server non aveva la credenziale con cui scrive',
     github_404: 'GitHub non ha trovato il commit',
   };
@@ -361,12 +366,19 @@
     if (!r || String(r.reason || '') !== 'github_limite') return '';
     var d = new Date(Date.parse(String(r.riparteAlle || '')) + 59999); // al minuto dopo: ripremere prima darebbe lo stesso no
     var quando = isNaN(d) ? 'fra qualche minuto' : 'dopo le ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
-    return 'GitHub ha finito le richieste concesse al server: riprova ' + quando + '.';
+    // Il no per richieste troppo ravvicinate arriva anche a conto pieno (#3850): la causa la dice il server in `limiteTipo`.
+    var causa = r.limiteTipo === 'secondario'
+      ? 'GitHub ha chiesto al server una pausa per troppe richieste ravvicinate'
+      : 'GitHub ha finito le richieste concesse al server';
+    return causa + ': riprova ' + quando + '.';
   }
 
   function realignReasonText(reason) {
     // Il dettaglio del limite ripete la frase con l'ora in formato tecnico, e qui l'ora non serve: il lavoro riparte da sé.
-    var s = String(reason == null ? '' : reason).trim().replace(/\bgithub_limite \([^)]*\)/g, 'github_limite');
+    // Solo il dettaglio dice se era una pausa: questo motivo è una riga di testo, non porta `limiteTipo`.
+    var s = String(reason == null ? '' : reason).trim().replace(/\bgithub_limite \(([^)]*)\)/g, function (_, d) {
+      return /\bpausa\b/.test(d) ? 'github_pausa' : 'github_limite';
+    });
     if (!s) return '';
     return s.replace(/[a-z][a-z0-9_]*/g, function (tok) {
       return Object.prototype.hasOwnProperty.call(REALIGN_REASONS, tok) ? REALIGN_REASONS[tok] : tok;
@@ -388,25 +400,6 @@
     var from = r.realigned && r.realigned.from ? shortSha(r.realigned.from) : '';
     return 'Punta riallineata su main dal server' + (from ? ' (era ' + from + ')' : '')
       + ': qui solo ciò che non avevi ancora visto.';
-  }
-
-  /**
-   * Gli unit sul risultato della fusione (#929): su quale main sono girati, e quando. Al clic non si rifanno, quindi
-   * chi approva giorni dopo deve sapere quanto è vecchia la prova. PURA: null per una richiesta senza prova.
-   */
-  function provaNote(req, nowMs) {
-    var p = req && req.provaUnit;
-    if (!p || typeof p !== 'object') return null;
-    var t = timeAgo(p.atMs, nowMs);
-    var quando = t ? (t === 'adesso' ? ' di adesso' : ' di ' + t) : '';
-    var titolo = 'Gli unit test sono girati sul risultato della fusione con main com’era allora (' + shortSha(p.mainSha)
-      + '). Approvando non si rifanno, quindi se main nel frattempo è andato avanti la combinazione che fondi non l’ha provata nessuno.';
-    if (p.esito === 'verde' || p.esito === 'main_contenuto') return { testo: 'Unit verdi sulla fusione con main' + quando, titolo: titolo };
-    if (p.esito === 'rosso_anche_su_main') {
-      return { testo: 'Unit già rossi su main da solo' + (t ? ' ' + t : '') + ', la fusione non ne rompeva altri', titolo: titolo };
-    }
-    if (p.esito === 'conflitto') return { testo: 'Unit non provati, la fusione con main' + quando + ' andava in conflitto', titolo: titolo };
-    return null;
   }
 
   /**
@@ -439,7 +432,7 @@
   function rispostaPerCard(r, ripiego) {
     if (!r) return { ok: false, error: 'Il server non ha risposto.' };
     var limite = r.ok === false ? fraseDelLimite(r) : '';
-    if (limite) return { ok: false, error: limite, reason: String(r.reason), riparteAlle: String(r.riparteAlle || '') };
+    if (limite) return { ok: false, error: limite, reason: String(r.reason), riparteAlle: String(r.riparteAlle || ''), limiteTipo: String(r.limiteTipo || '') };
     if (r.ok === false) return { ok: false, error: String(r.detail || r.reason || ripiego || 'Non è riuscita.') };
     var out = { ok: true };
     // `detail` a esito riuscito è il seguito del sì (il comando da lanciare sul PC, #2199.10).
@@ -454,6 +447,8 @@
       };
     }
     if (Array.isArray(r.newBlocks)) out.newBlocks = r.newBlocks;
+    // Le domande che tengono fermo il lavoro dopo il sì (#3218.1): solo i loro numeri.
+    if (Array.isArray(r.aspetta)) out.aspetta = r.aspetta.map(String).filter(function (id) { return /^D-[1-9]\d{0,8}$/.test(id); });
     return out;
   }
 
@@ -511,17 +506,20 @@
     // Un lavoro locale il giro delle fusioni dal PC non lo prende: il server dice il comando da lanciare.
     // `resta`: è un passo dell'owner, la card non si rilegge via con la frase (#2199.10).
     if (r.result === 'server' && r.esito === 'al_pc') return chiusa({ kind: 'ok', resta: true, text: r.detail ? 'Approvata. ' + String(r.detail) : 'Approvata: il lavoro lo porta su main il tuo PC, alla prossima fusione dei lavori del server.' });
-    // Un'app che cambia regole del server entra in main solo insieme al server (#2199.2).
+    if (r.result === 'server' && r.esito === 'attesa_domanda') {
+      var domande = (r.aspetta || []).join(' e a ');
+      return chiusa({ kind: 'warn', text: 'Approvata, ma il lavoro è fermo finché non rispondi ' + (domande ? 'a ' + domande : 'alla domanda aperta su di lui')
+        + '. Dopo la risposta ripassa dalla verifica, e se la supera entra in main.' });
+    }
+    // L'app di un lavoro server delle routine entra in main solo insieme al server (#2199.2, #3218).
     if (r.result === 'server' && r.esito === 'rimandato') return chiusa({ kind: 'warn', text: 'Approvata, ma la parte del server non si può fondere adesso e l’app non entra da sola: il lavoro torna alle routine, poi entrano in main insieme.' });
     if (r.result === 'server' && r.esito === 'all_owner') return chiusa({ kind: 'warn', text: 'Approvata, ma il server non lo fonde ancora e l’app non entra da sola: la pratica torna a te, col motivo nella conversazione.' });
-    if (r.result === 'server') return chiusa({ kind: 'ok', text: 'Approvata: il server riprende e porta il lavoro su main appena i suoi controlli sono verdi.' });
+    if (r.result === 'server') return chiusa({ kind: 'ok', text: 'Approvata: il server porta il lavoro su main al prossimo giro.' });
     return { kind: 'warn', text: 'Esito inatteso: nessuna fusione è avvenuta.' };
   }
 
   // «Salta il controllo»: ogni esito del server in italiano, uguale nella scheda di Filo e nella pagina da browser.
   var SALTA_ESITI = {
-    // Il salto segue la strada di un controllo passato: unit sulla fusione da GitHub, poi il cancello (#1502).
-    attesa_unit: { kind: 'ok', text: 'Saltato. GitHub prova gli unit sulla fusione con main, poi il cancello fonde il ramo o lo ferma per il tuo via libera.' },
     riverifica: { kind: 'err', text: 'Non c’era più un controllo da saltare, perché i verdetti erano stati azzerati. Il lavoro torna alle routine per la verifica e un controllo nuovo.' },
     ricontrollo: { kind: 'err', text: 'Questo controllo non dice su quale commit è stato fatto, quindi non si può saltare. Il lavoro torna al controllo di sicurezza sulla punta di adesso: se boccia ancora, potrai saltare quello.' },
     fuso: { kind: 'ok', text: 'Saltato: il lavoro è entrato in main.' },
@@ -531,8 +529,8 @@
     non_saltabile: { kind: 'err', text: 'Qui non c’è un controllo da saltare: l’audit non ha bocciato niente.' },
     non_owner: { kind: 'err', text: 'Questo lo può fare solo il proprietario.' },
     guasto: { kind: 'err', text: 'GitHub non risponde. Il salto è registrato: ripremi quando torna su.' },
-    // Un lavoro anche sul server passa dal cancello del server: prima l'app, poi il server.
-    attesa_server: { kind: 'ok', text: 'Saltato. Il lavoro tocca anche il server: entra in main quando la suite di filo-security è verde, prima l’app e poi il server.' },
+    attesa_server: { kind: 'ok', text: 'Saltato: il server lo porta su main al prossimo giro, entro cinque minuti, o lo ferma per il tuo via libera.' },
+    attesa_domanda: { kind: 'ok', text: 'Saltato. Il lavoro aspetta anche l’altra domanda aperta su di lui: con quella risposta ripassa dalla verifica, e se la supera entra in main.' },
     server_al_pc: { kind: 'ok', text: 'Saltato. La parte del server la porta su main il tuo PC: npm run orchestra -- fusioni-server.' },
     rimandato: { kind: 'err', text: 'Saltato, ma il lavoro torna alle routine per un altro giro prima di entrare in main.' },
     all_owner: { kind: 'err', text: 'Saltato, ma il cancello del server non lo fonde: la pratica torna a te, col motivo nella conversazione.' },
@@ -822,13 +820,6 @@
       ria.title = 'L’avevi già approvata, ma main era andato avanti: il server ha fuso main nel ramo e ha rifatto i controlli. '
         + 'Sotto ci sono solo i blocchi che quella approvazione non copriva.';
       card.appendChild(ria);
-    }
-
-    var prova = provaNote(req, now);
-    if (prova) {
-      var pr = el('p', 'sn-mac-prova', prova.testo);
-      pr.title = prova.titolo;
-      card.appendChild(pr);
     }
 
     var blocks = Array.isArray(req.blocks) ? req.blocks : [];
@@ -1662,7 +1653,6 @@
     realignReasonText: realignReasonText,
     realignFailureText: realignFailureText,
     realignedNote: realignedNote,
-    provaNote: provaNote,
     recentOutcome: recentOutcome,
     timeAgo: timeAgo,
     expiresIn: expiresIn,

@@ -1,4 +1,4 @@
-// Chiedere al server di fondere — docs/SPEC-RIDISEGNO-MAX.md §10
+// Chiedere al server di fondere.
 //
 // Da qui passa la chiusura del buco del push diretto: `npm run finish` non
 // scrive più su main, lo CHIEDE. Quello che resta di delicato in locale è la
@@ -127,6 +127,26 @@ describe('cosa legge l’owner', () => {
       const msg = messageForOwnerMerge({ outcome, reason: 'motivo', sha: 'abcdef1234', headSha: 'ff00ff00' }, 'claude/x');
       assert.match(msg, re, `l’esito "${outcome}" non dice all’owner cosa sta succedendo`);
     }
+  });
+
+  test('un controllo che non si è letto dice cosa è successo e di rilanciare, non un codice (#3735)', () => {
+    for (const reason of ['l5_illeggibile', 'l5_threw']) {
+      const r = classifyOwnerMerge(200, risposta({ ok: false, reason, detail: 'il controllo automatico non ha dato un esito: si rifà da solo' }));
+      assert.equal(r.outcome, 'fault');
+      const msg = messageForOwnerMerge(r, 'claude/x');
+      assert.match(msg, /controllo automatico sulle modifiche non ha dato un esito leggibile/);
+      assert.match(msg, /Rilancia npm run finish/);
+      assert.match(msg, /Nessuna fusione/);
+      assert.doesNotMatch(msg, /l5_|da solo/, 'né il codice interno, né un «si rifà da solo» che qui non vale');
+    }
+  });
+
+  test('un guasto porta la frase del server intera, col codice in coda', () => {
+    const detail = `la pratica del lavoro non si legge: ${'x'.repeat(280)} fine`;
+    const msg = messageForOwnerMerge(classifyOwnerMerge(200, risposta({ ok: false, reason: 'feedback_inesistente', detail })), 'claude/x');
+    assert.ok(msg.includes(`${detail} (feedback_inesistente). Nessuna fusione`), msg);
+    // Un server che manda il solo codice: com'era.
+    assert.match(messageForOwnerMerge(classifyOwnerMerge(200, risposta({ ok: false, reason: 'boh' })), 'claude/x'), /non riuscita: boh\. Nessuna/);
   });
 
   test('bloccato con richiesta aperta: dice DOVE approvarla, non "decidi tu"', () => {

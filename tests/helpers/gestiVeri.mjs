@@ -2,9 +2,11 @@
 // sistema, e Playwright, che parla a un documento solo, non lo prova. Solo su Linux con un display X (lo schermo
 // virtuale delle prove); altrove `disponibili()` è false e la prova si salta dicendolo.
 
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { bersaglioDi } from './schede.mjs';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'gestiVeri.py');
@@ -56,6 +58,20 @@ export async function sulloSchermo(app, scheda, doc, sel) {
 export function trascina(da, a, ...tappe) {
   const punti = [da, a, ...tappe].flatMap((p) => [p.x, p.y]);
   execFileSync('python3', ['-I', SCRIPT, 'trascina', ...punti].map(String), { env: process.env });
+}
+
+// Come `trascina`, ma la prova va avanti mentre il gesto è in corso: la promessa si chiude al rilascio.
+export function trascinaIntanto(da, a, ...tappe) {
+  const punti = [da, a, ...tappe].flatMap((p) => [p.x, p.y]);
+  return promisify(execFile)('python3', ['-I', SCRIPT, 'trascina', ...punti].map(String), { env: process.env });
+}
+
+// Lo schermo intero, finestre figlie comprese (ImageMagick, dove c'è): `page.screenshot` vede una vista sola.
+export function fotografaSchermo(file) {
+  try {
+    mkdirSync(dirname(file), { recursive: true });
+    execFileSync('import', ['-window', 'root', file], { env: process.env, stdio: 'ignore' });
+  } catch (_) {}
 }
 
 // Un clic vero in `p` (px dello schermo); `ms`: quanto resta giù il tasto, per un tasto tenuto premuto; `tasto` 3 è il destro.

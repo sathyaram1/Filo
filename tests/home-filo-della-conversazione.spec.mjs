@@ -4,6 +4,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync } from 'node:fs';
 import { home, modelloFinto, chiamateAlModello, ripristina, chiedi } from './helpers/chatFinta.mjs';
+import { htmlNegliAppunti } from './helpers/cronologiaAppunti.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { campoRicerca, homeIntera } from './helpers/tastiHome.mjs';
 
@@ -168,7 +169,7 @@ test('#869.2 «Copia il testo» di un messaggio trovato copia il messaggio inter
   const lungo = [inizio, ...Array.from({ length: 12 }, (_, k) => `Riga di mezzo numero ${k} con dettagli sulle abitudini del branco.`), fine].join(' ');
   await app.evaluate(async (_e, testo) => {
     await globalThis.SN_FILO_CHATS.append('chat-orche', { role: 'user', text: 'raccontami delle orche' });
-    await globalThis.SN_FILO_CHATS.append('chat-orche', { role: 'filo', text: testo });
+    await globalThis.SN_FILO_CHATS.append('chat-orche', { role: 'filo', text: testo.replace('Riga di mezzo', '[Riga](https://orche.test/) di mezzo') });
   }, lungo);
   await (await campoRicerca(page)).fill('balletto');
   const trovato = page.locator('#cercaRisultati .dash-cerca-msg').first();
@@ -178,6 +179,7 @@ test('#869.2 «Copia il testo» di un messaggio trovato copia il messaggio inter
   const menu = menuDi(page);
   await menu.voce('Copia il testo').click();
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(lungo);
+  expect(await htmlNegliAppunti(app)).toContain('<a href="https://orche.test/">Riga</a> di mezzo');
 });
 
 test('#974.1 la conversazione dell’Editor di dieci giorni fa, riaperta dalla Cronologia, arriva al modello', async ({ app, openTab }) => {

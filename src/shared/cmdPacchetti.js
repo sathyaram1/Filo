@@ -90,7 +90,7 @@
   const INSTALLANO = Object.freeze({
     npm: ['install', 'i', 'in', 'ins', 'inst', 'insta', 'instal', 'isnt', 'isnta', 'isntal', 'isntall', 'add', 'ci',
       'clean-install', 'install-clean', 'install-test', 'it', 'install-ci-test', 'cit', 'update', 'up', 'upgrade',
-      'udpate', 'exec', 'x', 'rebuild', 'rb'],
+      'udpate', 'exec', 'exe', 'x', 'rebuild', 'rb'],
     yarn: ['add', 'install', 'dlx', 'upgrade', 'up'],
     pnpm: ['add', 'install', 'i', 'dlx', 'update', 'up', 'upgrade'],
     bun: ['add', 'a', 'install', 'i', 'x', 'update'],
@@ -107,15 +107,160 @@
   const CANALI_DI_SERIE = new Set(['defaults', 'conda-forge', 'bioconda', 'pytorch', 'nvidia', 'flathub', 'fedora']);
   // Le opzioni che dicono in quale cartella sta il progetto che si installa (`npm --prefix p install`, `yarn --cwd p`).
   const CARTELLA = new Set(['--prefix', '--cwd', '-C', '--dir', '--project', '--directory']);
+  const eCartella = (prog, nome) => CARTELLA.has(nome) && !(nome === '-C' && CATALOGO[prog] === 'pypi' && prog !== 'uv' && prog !== 'poetry');
+  // Quelle che il gestore riconosce anche prima del sotto-comando: con un'altra non si sa quale parola sia il sotto-comando.
+  const CARTELLA_PRIMA = { yarn: ['--cwd'], pnpm: ['-C', '--dir', '--prefix'], bun: ['--cwd'], uv: ['--directory', '--project'], poetry: ['-C', '--directory', '--project'] };
+  // La cartella in cui un gestore lavora, se il comando la dice con un'opzione, ovunque sia scritta; '' altrimenti.
+  function cartellaDelGestore(parole) {
+    const prog = P.nomeProgramma(parole[0]);
+    let cartella = '';
+    if (!CATALOGO[prog]) return cartella;
+    for (let i = 1; i < parole.length && parole[i] !== '--'; i++) {
+      const [nome, ...v] = parole[i].split('=');
+      if (eCartella(prog, nome)) cartella = v.length ? v.join('=') : String(parole[i + 1] || '');
+    }
+    return cartella;
+  }
   // Opzioni che prendono un valore nella parola dopo: il valore non è un pacchetto.
   const CON_VALORE = new Set([
     '--prefix', '--tag', '--workspace', '-w', '--omit', '--include', '--cache', '--userconfig', '--globalconfig',
     '--target', '-t', '--root', '--python-version', '--platform', '--implementation', '--abi', '--upgrade-strategy',
     '-c', '--constraint', '--src', '--cache-dir', '--log', '--proxy', '--cert', '--client-cert', '--python', '-p',
     '--version', '--scope', '--location', '--architecture', '-a', '--override', '--log-level', '--with',
-    '--source', '-s', '--manifest', '-m', '--filter', '--dir', '-C', '--cwd', '--modules-folder', '--jobs', '-j',
+    '--source', '--manifest', '-m', '--filter', '--dir', '-C', '--cwd', '--modules-folder', '--jobs', '-j',
     '--features', '--profile', '--bin', '--branch', '--tag', '--rev', '--config', '--install-dir', '-i', '-n', '--name',
   ]);
+  // `-s` è una sorgente per questi, «silenzioso» per gli altri: con un valore di troppo il pacchetto dopo spariva (#3782).
+  const S_CON_VALORE = new Set(['winget', 'choco', 'gem']);
+  // Yarn, pnpm e bun: quasi tutte le loro opzioni corte non prendono un valore.
+  const JS_ALTRI = new Set(['yarn', 'pnpm', 'pnpx', 'bun', 'bunx']);
+  // npm e pip come leggono loro le proprie opzioni (nopt con le sue definizioni, optparse): quale prende un valore
+  // decide qual è il sotto-comando. Un'opzione che manca qui non si sa leggere e vale 3. `recenti` mancano anche a npm 6:
+  // prima del sotto-comando valgono 3 con qualunque valore. `rischiose` scelgono un programma, una configurazione o un file
+  // da scrivere anche in una lettura; `registro` scelgono da chi arrivano i pacchetti, `proxy` il computer da cui si passa:
+  // tutti e due sono un altro computer contattato.
+  const lista = (s) => new Set(s.split(/\s+/).filter(Boolean));
+  const PROPRIE = {
+    npm: {
+      valore: lista(`-C --prefix -m --message --registry -reg --userconfig --globalconfig --cache --cache-max --cache-min --tag
+        --loglevel --scope --otp --access --auth-type --audit-level --before --depth --fetch-retries --fetch-retry-factor
+        --fetch-retry-maxtimeout --fetch-retry-mintimeout --cafile --ca --cert --key --proxy --https-proxy --noproxy --save-prefix
+        --tag-version-prefix --searchlimit --searchopts --searchexclude --searchstaleness --maxsockets --umask --user-agent --cidr
+        --logs-max --heading --local-address --preid --only --also --script-shell --node-options --shell --editor --viewer --git`),
+      recenti: lista(`-w --workspace -L --location -c --call --omit --include --package --install-strategy --fetch-timeout
+        --pack-destination --os --cpu --libc --lockfile-version --diff --replace-registry-host --sbom-format --sbom-type
+        --expect-result-count --logs-dir`),
+      senza: lista(`-g --global -D --save-dev -S --save -O --save-optional -P --save-prod -E --save-exact -B --save-bundle --save-peer
+        -y --yes -n -f --force -a --all -l --long -p --parseable --json -s --silent -q --quiet -d -dd -ddd --verbose -h --help -H -?
+        --usage -v --version --versions --audit --fund --progress --timing --unicode --dry-run --offline --prefer-offline
+        --prefer-online --prefer-dedupe --legacy-peer-deps --strict-peer-deps --strict-ssl --package-lock --package-lock-only
+        --shrinkwrap --engine-strict --production --optional --dev --link --bin-links --ignore-scripts --foreground-scripts
+        --if-present --install-links --global-style --legacy-bundling --rebuild-bundle -ws --workspaces -iwr
+        --include-workspace-root --workspaces-update --update-notifier --description --desc --local`),
+      // Solo le opzioni sì/no: `--no-browser`, `--no-diff` e simili prendono lo stesso la parola dopo.
+      nega: (n) => n.startsWith('--no-') && (PROPRIE.npm.senza.has(`--${n.slice(5)}`) || /^--no-(?:color|proxy|git-tag-version|commit-hooks)$/.test(n)),
+      rischiose: ['script-shell', 'node-options', 'shell', 'editor', 'viewer', 'browser', 'git', 'logs-dir', 'userconfig', 'globalconfig'],
+      registro: lista('--registry -reg'),
+      proxy: lista('--proxy --https-proxy'),
+      // Vogliono una cartella, un file o un indirizzo, e ogni npm le conosce: la parola dopo è sempre loro. `-C` no: npm 1 la
+      // ignora, e `npm -C test` lì lancia lo script.
+      sempre: lista(`--prefix --userconfig --globalconfig --cache --cafile --ca --cert --key --proxy --https-proxy --registry -reg
+        --shell --editor --viewer --git`),
+      // I comandi che fanno qualcosa, e i loro altri nomi. Un npm che non conosce un'opzione ne prende il valore come
+      // comando, e quali conosca dipende dalla versione: di `--before run list` si paga il più caro dei due modi di leggerlo.
+      agiscono: lista(`access add adduser author build bugs cache ci cit cleaninstall completion config create ddp dedupe deprecate
+        disttags docs edit exec explore finddupes fund get home hook init innit install installcitest installtest isntall issues link
+        ln login logout org ogr owner pack pkg profile prune publish rb rebuild remove repo restart rm rum runscript set shrinkwrap
+        sit star stars start stop team test tst token udpate unbuild uninstall unlink unpublish unstar update upgrade urn verison
+        version audit xmas substack visnup ic installclean isntallclean`),
+    },
+    pip: {
+      valore: lista(`--log --log-file --local-log --python --proxy --retries --timeout --default-timeout --exists-action --trusted-host
+        --cert --client-cert --cache-dir --keyring-provider --use-feature --use-deprecated -r --requirement -c --constraint
+        -e --editable -t --target --platform --python-version --implementation --abi --root --prefix --src --upgrade-strategy
+        -C --config-settings --config-setting --global-option --install-option --build-option --no-binary --only-binary
+        --progress-bar --root-user-action --report --group -i --index-url --pypi-url --extra-index-url -f --find-links
+        -d --dest --destination-dir -w --wheel-dir --path --format --exclude`),
+      senza: lista(`-h --help --debug --isolated --require-virtualenv --verbose -V --version --quiet --no-input --no-cache-dir
+        --disable-pip-version-check --no-color --no-python-version-warning --no-deps --pre --dry-run --user -U --upgrade
+        --force-reinstall -I --ignore-installed --ignore-requires-python --no-build-isolation --use-pep517 --no-use-pep517
+        --check-build-dependencies --break-system-packages --compile --no-compile --no-warn-script-location --no-warn-conflicts
+        --prefer-binary --require-hashes --no-clean --no-index -y --yes -o --outdated -u --uptodate -l --local
+        --not-required --include-editable --exclude-editable --files --all`),
+      recenti: new Set(),
+      nega: (n) => /^-(?:v+|q+)$/.test(n),
+      rischiose: ['log-file', 'local-log', 'python'],
+      registro: lista('-i --index-url --pypi-url --extra-index-url -f --find-links'),
+      proxy: lista('--proxy'),
+    },
+  };
+  const proprieDi = (prog) => (prog === 'npm' || prog === 'npx' ? PROPRIE.npm : /^pip3?$/.test(prog) ? PROPRIE.pip : null);
+  // Il valore staccato di quest'opzione, per un'altra versione del gestore, può essere una parola a sé: pip invece rifiuta il
+  // comando intero se non conosce un'opzione.
+  const puoEssereUnaParola = (sue, nome) => !!sue.sempre && !sue.sempre.has(nome);
+  // Un indirizzo di questo computer non contatta nessuno. urlNav.js si carica dopo: senza, ogni indirizzo è di un altro.
+  const altrove = (indirizzo) => !(global.SN_URL_NAV && global.SN_URL_NAV.restaSulComputer(indirizzo));
+  // npm accetta i nomi dei comandi accorciati, e `runScript` per `run-script`.
+  function fa(sue, parola) {
+    const n = String(parola).replace(/-/g, '').toLowerCase();
+    return n.length < 2 ? /^[cirtx]$/.test(n) : [...sue.agiscono].some((c) => c.startsWith(n));
+  }
+  // Le parole di npm e pip dopo il programma: { posizionali, indice (del sotto-comando), ignota (un'opzione non letta
+  // prima di lui), ignotaDopo, rischiosa, contatta (un'opzione o un argomento nomina un altro computer) }. `incerte`: per ogni
+  // parola, se la shell può dividerla o toglierla (`incerteDi`); fino al sotto-comando ne basta una e non si sa quale sia.
+  function leggiGestore(prog, parole, incerte = []) {
+    const sue = proprieDi(prog);
+    const out = { posizionali: [], indice: -1, ignota: false, ignotaDopo: false, rischiosa: false, contatta: false };
+    let fine = false;
+    for (let i = 0; i < parole.length; i++) {
+      const t = parole[i];
+      if (!fine && t === '--') { fine = true; continue; }
+      if (fine || !t.startsWith('-') || t === '-') {
+        if (out.indice < 0) out.indice = i;
+        else if (eIndirizzo(CATALOGO[prog], t) && altrove(t)) out.contatta = true;
+        out.posizionali.push(t);
+        continue;
+      }
+      const nome = t.split('=')[0];
+      if (sue.rischiose.some((n) => P.opzioneLunga(nome, n, 3) != null) && !sue.senza.has(nome) && nome !== '--loglevel') out.rischiosa = true;
+      const attaccato = t.includes('=');
+      const v = attaccato ? t.slice(nome.length + 1) : String(parole[i + 1] || '');
+      if ((sue.registro.has(nome) || sue.proxy.has(nome)) && altrove(v)) out.contatta = true;
+      const recente = sue.recenti.has(nome);
+      const conValore = recente || sue.valore.has(nome);
+      // npm rilegge come opzione un valore che comincia col trattino, e come parola a sé quello dato a un sì/no (`--json=x`).
+      const capita = conValore ? !v.startsWith('-') : (sue.senza.has(nome) || sue.nega(nome)) && /^(?:true|false)$/.test(v) === attaccato;
+      const sub = String(out.posizionali[0] || '').toLowerCase();
+      const altraParola = conValore && !attaccato && puoEssereUnaParola(sue, nome);
+      if (!capita || (altraParola && (sub ? sub === 'config' : recente || fa(sue, v)))) out[sub ? 'ignotaDopo' : 'ignota'] = true;
+      // Dopo il sotto-comando, per un npm che non la conosce il valore è un altro argomento. `list -w cartella/pacchetto`
+      // è la forma di sempre: `utente/progetto` conta solo dove npm lo andrebbe a cercare.
+      if (altraParola && sub && eIndirizzo(CATALOGO[prog], v) && altrove(v) && (INDIRIZZO.test(v) || /^(?:view|show)$/.test(sub))) out.contatta = true;
+      if (conValore && !attaccato && capita) i += 1;
+    }
+    if (incerte.slice(0, out.indice < 0 ? undefined : out.indice + 1).some(Boolean)) out.ignota = true;
+    return out;
+  }
+  function prendeValore(prog, nome) {
+    const sue = proprieDi(prog);
+    if (sue) return sue.valore.has(nome) || sue.recenti.has(nome) || (prog === 'npx' && nome === '-p');
+    if (nome === '-s') return S_CON_VALORE.has(prog);
+    if (JS_ALTRI.has(prog) && /^-[a-zA-Z]$/.test(nome)) return nome === '-C' || (nome === '-p' && prog !== 'pnpm') || nome === '-F';
+    return CON_VALORE.has(nome) || PACCHETTO_DEL_LANCIO.has(nome);
+  }
+  // I sotto-comandi che scaricano e lanciano subito, e le opzioni che nominano il pacchetto da cui viene il comando.
+  const LANCIA = Object.freeze({ npm: ['exec', 'exe', 'x'], yarn: ['dlx'], pnpm: ['dlx'], bun: ['x'], pipx: ['run'], uv: ['tool run'] });
+  const PACCHETTO_DEL_LANCIO = new Set(['--package', '--from', '--with', '--spec', '--with-editable']);
+  // Lanciano un comando del progetto o già installato, senza scaricare: contano le loro parole come da sole.
+  const LANCIA_DA_QUI = Object.freeze({ yarn: ['exec', 'node'], pnpm: ['exec'], bun: ['run'], deno: ['run'], go: ['run'], uv: ['run'], poetry: ['run'], pipenv: ['run'], pdm: ['run'], pipx: ['runpip'] });
+  function lanciaDaQui(parole) {
+    const prog = P.nomeProgramma(parole[0]);
+    const sub = LANCIA_DA_QUI[prog];
+    if (!sub) return null;
+    let i = 1;
+    while (i < parole.length && parole[i].startsWith('-')) i += !parole[i].includes('=') && prendeValore(prog, parole[i]) ? 2 : 1;
+    return sub.includes(String(parole[i] || '').toLowerCase()) ? { argomenti: parole.slice(i + 1), comandi: [] } : null;
+  }
   // Le sole opzioni che lasciano un pacchetto noto al costo 2: le altre (`--script-shell`, `--userconfig`…) possono
   // scegliere cosa parte durante l'installazione, e il pacchetto resta al 3.
   const SICURE = new Set(['-D', '--save-dev', '-S', '--save', '-E', '--save-exact', '-g', '--global', '-O',
@@ -133,6 +278,12 @@
   // Opzioni che installano il progetto della cartella (le sue dipendenze, i suoi script).
   const PROGETTO = new Set(['-r', '--requirement', '-e', '--editable', '--path', '--manifest', '-m']);
   const SOLO_PIP = new Set(['-r', '--requirement', '-e', '--editable']);
+  function eRegistro(prog, nome) {
+    const sue = proprieDi(prog);
+    if (sue) return sue.registro.has(nome);
+    if (nome === '-s') return S_CON_VALORE.has(prog);
+    return REGISTRO.has(nome) && !(JS_ALTRI.has(prog) && /^-[if]$/.test(nome));
+  }
 
   function normalizzaNome(catalogo, nome) {
     const n = String(nome || '').trim().toLowerCase();
@@ -183,39 +334,39 @@
     return !!set && set.has(normalizzaNome(catalogo, nome));
   }
 
-  // L'autore di un indirizzo: chi lo tiene. Su un servizio di codice anche il proprietario (github.com/nome); su una
-  // piattaforma che serve i file di chiunque, il proprietario che dice l'elenco unico (piattaformeCondivise.js).
-  const SERVIZI_DI_CODICE = /^(?:www\.)?(?:github\.com|gitlab\.com|bitbucket\.org|codeberg\.org|gist\.github\.com|sourceforge\.net)$/;
-  const GITHUB_PER_PROPRIETARIO = /^codeload\.github\.com$/;
+  // L'autore di un indirizzo: chi lo tiene, o il proprietario che dice l'elenco delle piattaforme di tutti
+  // (piattaformeCondivise.js). '' se non è un indirizzo di rete.
+  // Una regola sola per tutti i programmi (#3848): si legge solo un indirizzo scritto in modo che curl, wget, npm, git e
+  // PowerShell lo leggano uguale. Con una barra rovescia, due chiocciole o un passo all'indietro ognuno contatta un sito o
+  // un proprietario diverso: l'autore è `ignoto`, che nessun sì copre.
+  const IGNOTO = 'ignoto';
+  const LEGGIBILE = /^[a-z][a-z0-9+.-]*:\/\/(?:[^\s@/\\?#]*@)?(\[[0-9a-f:.]+\]|(?:[\w.-]|[^\x00-\x7f])+)(?::\d*)?(\/[^?#\s\\]*)?(\?[^#\s]*)?(?:#.*)?$/i;
+  const INDIETRO = /(?:^|[\\/])\.{1,2}(?=[\\/]|$)/;
+  const SCORCIATOIE = { github: 'github.com', gitlab: 'gitlab.com', bitbucket: 'bitbucket.org', gist: 'gist.github.com' };
   const piattaforme = () => global.SN_PIATTAFORME_CONDIVISE
     || (typeof require === 'function' ? (() => { try { return require('./piattaformeCondivise.js'); } catch (_) { return null; } })() : null);
   function autoreDi(indirizzo) {
-    let s = String(indirizzo || '').trim().replace(/^git\+/, '');
-    const scorciatoia = /^(github|gitlab|bitbucket|gist):([^/\s]+)/i.exec(s);
-    if (scorciatoia) return `${scorciatoia[1].toLowerCase() === 'gist' ? 'gist.github' : scorciatoia[1].toLowerCase()}.${scorciatoia[1].toLowerCase() === 'bitbucket' ? 'org' : 'com'}/${scorciatoia[2].toLowerCase()}`;
-    // `git@github.com:nome/progetto.git`
-    const ssh = /^[\w.-]+@([\w.-]+):\/?([^/\s]+)/.exec(s);
-    if (ssh) s = `ssh://${ssh[1]}/${ssh[2]}`;
-    const m = /^[a-z][a-z0-9+.-]*:\/\/(?:[^@/\s]*@)?([^/:?#\s]+)(?::\d+)?(\/[^?#\s]*)?/i.exec(s);
-    if (!m) return '';
-    const host = m[1].toLowerCase();
-    const percorso = m[2] || '/';
-    const primo = (percorso.split('/').filter(Boolean)[0] || '').toLowerCase().replace(/\.git$/, '');
-    if (SERVIZI_DI_CODICE.test(host)) return primo ? `${host.replace(/^www\./, '')}/${primo}` : host;
-    // Gli archivi di GitHub portano il proprietario in testa al percorso: è lo stesso autore del suo repo.
-    if (GITHUB_PER_PROPRIETARIO.test(host)) return primo ? `github.com/${primo}` : host;
+    // Col nome del pacchetto davanti (`nome@https://…`, `nome@github:…`) l'autore è quello dell'indirizzo.
+    const s = String(indirizzo || '').trim().replace(/^@?[\w./-]+@(?=[a-z][a-z0-9+.-]*:\/\/|(?:github|gitlab|bitbucket|gist):)/i, '').replace(/^git\+/i, '')
+      .replace(/^(github|gitlab|bitbucket|gist):\/*/i, (_, n) => `https://${SCORCIATOIE[n.toLowerCase()]}/`)
+      // `git@github.com:nome/progetto.git`, anche dopo `ssh://`.
+      .replace(/^(?:ssh:\/\/)?([\w.-]+@[\w.-]+):(?!\d+(?:\/|$))\/?/i, 'ssh://$1/')
+      // I gestori accettano anche una barra o nessuna (`http:sito/x`).
+      .replace(/^(https?|ftp|git|ssh):[\\/]*/i, '$1://');
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s) || /^file:/i.test(s)) return '';
+    const m = LEGGIBILE.exec(s);
+    if (!m || INDIETRO.test(String(m[2] || '').replace(/%2e/gi, '.').replace(/%2f|%5c/gi, '/'))) return IGNOTO;
+    const host = m[1].toLowerCase().replace(/\.+$/, '');
     const PC = piattaforme();
-    const v = PC && PC.voce(host, percorso);
-    if (v) {
-      const proprio = PC.hostedOwner(host, percorso);
-      // Un server di file di tutti senza un proprietario nel percorso: ogni file è un autore a sé, mai il server intero.
-      if (!proprio && v.intero) return `${host}${percorso.replace(/\/+$/, '')}`.toLowerCase();
-      return `${host}${(proprio || (primo ? `/${primo}` : '')).toLowerCase()}`;
-    }
-    return host;
+    return (PC && PC.autoreDelFile(host, m[2] || '', m[3] || '')) || host || IGNOTO;
   }
-  const INDIRIZZO = /^(?:[a-z][a-z0-9+.-]*:\/\/|git\+|(?:github|gitlab|bitbucket|gist):|[\w.-]+@[\w.-]+:)/i;
+  const INDIRIZZO = /^(?:@?[\w./-]+@)?(?:[a-z][a-z0-9+.-]*:\/\/|git\+|(?:https?|ftp|git|ssh|github|gitlab|bitbucket|gist):)|^[\w.-]+@[\w.-]+:/i;
   const LOCALE = /^(?:\.{1,2}(?:[\\/]|$)|[\\/]|~|[A-Za-z]:[\\/]|file:)|\.(?:tgz|tar\.gz|tar|zip|whl)$/i;
+  // `nome@file:cartella` somiglia a `utente@computer:percorso`: come indirizzo l'autore era «file» per ogni cartella.
+  const DA_CARTELLA = /^(?:@?[\w./-]+@)?file:/i;
+  // Per npm `utente/progetto` è un progetto di GitHub.
+  const eDiGithub = (catalogo, p) => catalogo === 'npm' && !LOCALE.test(p) && /^[\w.-]+\/[\w.-]+(?:#.*)?$/.test(p);
+  const eIndirizzo = (catalogo, p) => !DA_CARTELLA.test(p) && (INDIRIZZO.test(p) || eDiGithub(catalogo, p));
 
   // Toglie la versione: `express@4`, `@scope/nome@1`, `requests==2.0`, `requests[socks]>=2`, `nome@npm:altro`.
   function nomeDi(catalogo, spec) {
@@ -231,27 +382,70 @@
     return s;
   }
 
+  // Il valore di un'opzione che per qualche versione del gestore è un pacchetto in più da installare: quello di un'opzione
+  // recente (`--omit x` per npm 6) e quello attaccato a un sì/no (`--save=x`).
+  const VALORE_DI_SEMPRE = /^(?:dev|optional|peer|prod|global|user|project|true|false)$/;
+  function eAncheUnPacchetto(prog, nome, valore, conValore, attaccato, sicura) {
+    const sue = proprieDi(prog);
+    const spazio = !!sue && /^(?:-w|--workspace)$/.test(nome);
+    const dubbio = attaccato ? !conValore && (sicura || nome.startsWith('--no-') || !!sue && sue.senza.has(nome))
+      : sue ? sue.recenti.has(nome) || (conValore && puoEssereUnaParola(sue, nome) && eIndirizzo('npm', valore)) : JS_ALTRI.has(prog) && conValore;
+    if (!dubbio || VALORE_DI_SEMPRE.test(valore)) return false;
+    // Un nome conta solo dove l'opzione avrebbe lasciato lo sconto; un indirizzo sempre, perché dice di chi è il codice.
+    return eIndirizzo('npm', valore) ? !spazio || INDIRIZZO.test(valore) : sicura && !spazio;
+  }
+
   // Cosa installa un comando: null se non installa niente; altrimenti
-  // { catalogo, nomi, indirizzi: [autore], registro: autore|'', progetto, locali }.
-  function installazione(parole) {
+  // { catalogo, nomi, indirizzi: [autore], registro: autore|'', progetto, locali }. `incerte` come in `leggiGestore`.
+  function installazione(parole, incerte = []) {
     const t = parole.map((x) => String(x));
-    let prog = String(t[0] || '').toLowerCase().replace(/\.(?:exe|cmd|bat|ps1)$/, '');
+    let prog = P.nomeProgramma(t[0]);
     let resto = t.slice(1);
+    let divise = incerte.slice(1);
     // `python -m pip install …`, `py -m pip …`
-    if (/^(?:python[\d.]*|py)$/.test(prog) && resto[0] === '-m' && /^pip3?$/.test(resto[1] || '')) { prog = 'pip'; resto = resto.slice(2); }
+    if (/^(?:python[\d.]*|py)$/.test(prog) && resto[0] === '-m' && /^pip3?$/.test(resto[1] || '')) { prog = 'pip'; resto = resto.slice(2); divise = divise.slice(2); }
     const catalogo = CATALOGO[prog];
     if (!catalogo) return null;
     const lanciaSubito = prog === 'npx' || prog === 'pnpx' || prog === 'bunx' || prog === 'uvx';
     let i = 0;
     let prima = false;
     let cartella = '';
+    let registro = '';
+    let lancio = lanciaSubito;
+    const sicura = (nome) => SICURE.has(nome) || (nome === '-s' && !S_CON_VALORE.has(prog));
+    const sue = proprieDi(prog);
+    // Il valore dopo un'opzione; uno che comincia col trattino resta lì, e si legge come opzione. Certe opzioni di npm e pip
+    // lo prendono lo stesso: da lì in poi un indirizzo può essere un pacchetto anche dove sembra un valore. `diviso`: la
+    // shell può farne più parole, e la seconda essere un pacchetto.
+    let sfasato = false;
+    let diviso = false;
+    const prossimo = () => {
+      if (divise[i + 1]) diviso = true;
+      if (!String(resto[i + 1] || '').startsWith('-')) return String(resto[++i] || '');
+      sfasato = true;
+      return '';
+    };
     if (!lanciaSubito) {
-      // Le opzioni prima del sotto-comando (`npm --prefix x install`, `brew --cask install`) si saltano.
-      while (i < resto.length && resto[i].startsWith('-')) {
+      // Le opzioni prima del sotto-comando (`npm --prefix x install`, `brew --cask install`) si saltano. Se non si è certi
+      // che prendano (o non prendano) la parola dopo, il sotto-comando può essere un altro: niente sconto.
+      prima = !!sue && leggiGestore(prog, resto, divise).ignota;
+      for (; i < resto.length && resto[i].startsWith('-'); i++) {
         const [nome, ...v] = resto[i].split('=');
-        if (CARTELLA.has(nome)) { cartella = v.length ? v.join('=') : String(resto[i + 1] || ''); i += v.length ? 1 : 2; continue; }
-        if (!SICURE.has(nome)) prima = true;
-        i += CON_VALORE.has(resto[i]) ? 2 : 1;
+        const diCartella = eCartella(prog, nome);
+        const diRegistro = eRegistro(prog, nome);
+        const conValore = diCartella || diRegistro || prendeValore(prog, nome);
+        const valore = v.length ? v.join('=') : conValore ? prossimo() : '';
+        if (diCartella) cartella = valore;
+        else if (diRegistro) registro = valore;
+        else if (!sicura(nome)) prima = true;
+        if (conValore ? !valore || valore.startsWith('-') : v.length) prima = true;
+        if (!sue && conValore && !diRegistro && !(CARTELLA_PRIMA[prog] || []).includes(nome)) prima = true;
+      }
+      // Col sotto-comando incerto vale il primo che installa, ovunque sia scritto: così un indirizzo dopo dice di chi è.
+      if (prima && sue) {
+        const parti = resto.flatMap((p) => (/^-[^=]*=/.test(p) ? [p, p.slice(p.indexOf('=') + 1)] : [p]));
+        const k = parti.findIndex((p) => INSTALLANO[prog].includes(p.toLowerCase()));
+        if (k >= 0) { resto = parti; i = k; divise = []; }
       }
       // `yarn` da solo installa il progetto; `yarn global add x` aggiunge in globale, come `yarn add x`.
       if (prog === 'yarn' && String(resto[i] || '').toLowerCase() === 'global') i += 1;
@@ -261,18 +455,37 @@
       if (elenco.includes(due)) i += 2;
       else if (elenco.includes(sub)) i += 1;
       else if (!(prog === 'yarn' && !sub)) return null;
+      lancio = (LANCIA[prog] || []).some((l) => l === sub || l === due);
     }
-    const out = { catalogo, nomi: [], indirizzi: [], registro: '', progetto: false, locali: [], lanciaSubito, opzioniIgnote: prima, cartella };
+    // `lancio`: scarica e lancia subito. `argomenti` sono le parole del comando lanciato, lui compreso; `comandi` i testi
+    // che una shell esegue (`npx -c "…"`).
+    const out = { catalogo, nomi: [], indirizzi: [], registro: registro && (autoreDi(registro) || registro), progetto: false, locali: [], lancio, argomenti: [], comandi: [], opzioniIgnote: prima, cartella };
+    const aggiungi = (p) => {
+      if (eIndirizzo(catalogo, p)) out.indirizzi.push(eDiGithub(catalogo, p) ? `github.com/${p.split('/')[0].toLowerCase()}` : autoreDi(p));
+      else if (DA_CARTELLA.test(p) || LOCALE.test(p)) { out.progetto = true; out.locali.push(p); }
+      else out.nomi.push(nomeDi(catalogo, p));
+    };
+    let daOpzione = false;
     const subVisto = String(resto[i - 1] || '').toLowerCase();
     const condaLike = /^(?:conda|mamba|micromamba)$/.test(prog);
     let remotoVisto = false;
-    let fine = false;
+    let fine = !!sue && resto.slice(0, i).includes('--');
     for (; i < resto.length; i++) {
       const p = resto[i];
-      if (!fine && p === '--') { fine = true; if (lanciaSubito || subVisto === 'run' || subVisto === 'exec' || subVisto === 'x') break; continue; }
+      if (!fine && p === '--') { fine = true; continue; }
       if (!fine && p.startsWith('-') && p.length > 1) {
         const [nome, ...v] = p.split('=');
-        if (CARTELLA.has(nome)) { out.cartella = v.length ? v.join('=') : String(resto[++i] || ''); continue; }
+        if (lancio && (PACCHETTO_DEL_LANCIO.has(nome) || (nome === '-p' && (catalogo === 'npm')))) {
+          daOpzione = daOpzione || nome !== '--with' && nome !== '--with-editable';
+          for (const q of (v.length ? v.join('=') : prossimo()).split(',')) if (q) aggiungi(q);
+          continue;
+        }
+        if (lancio && catalogo === 'npm' && (nome === '-c' || nome === '--call' || nome === '--shell-mode')) {
+          if (nome !== '--shell-mode') out.comandi.push(v.length ? v.join('=') : prossimo());
+          daOpzione = true;
+          continue;
+        }
+        if (eCartella(prog, nome)) { out.cartella = v.length ? v.join('=') : prossimo(); continue; }
         // Il canale di conda: uno di quelli di sempre resta il catalogo, un altro (o un indirizzo) è chi lo tiene.
         if (condaLike && (nome === '-c' || nome === '--channel')) {
           const ch = v.length ? v.join('=') : String(resto[++i] || '');
@@ -282,9 +495,12 @@
         }
         // `-e` è il progetto modificabile solo per pip e uv: per winget, brew e gli altri è «nome esatto».
         const delProgetto = PROGETTO.has(nome) && (catalogo === 'pypi' || !SOLO_PIP.has(nome));
-        const valore = v.length ? v.join('=') : (CON_VALORE.has(nome) || REGISTRO.has(nome) || delProgetto ? resto[++i] : null);
-        if (!SICURE.has(nome) && !REGISTRO.has(nome) && !delProgetto && !(prog === 'winget' && /^(?:--id|--name|-q|--query|--source|-s)$/.test(nome))) out.opzioniIgnote = true;
-        if (REGISTRO.has(nome) && valore != null && !(prog === 'winget' && /^(?:winget|msstore)$/i.test(valore))) {
+        const cambiaRegistro = eRegistro(prog, nome);
+        const conValore = prendeValore(prog, nome) || cambiaRegistro || delProgetto;
+        const valore = v.length ? v.join('=') : conValore ? prossimo() : null;
+        if (valore && catalogo === 'npm' && !cambiaRegistro && eAncheUnPacchetto(prog, nome, valore, conValore, v.length > 0, sicura(nome))) aggiungi(valore);
+        if (!sicura(nome) && !cambiaRegistro && !delProgetto && !(prog === 'winget' && /^(?:--id|--name|-q|--query)$/.test(nome))) out.opzioniIgnote = true;
+        if (cambiaRegistro && valore != null && !(prog === 'winget' && /^(?:winget|msstore)$/i.test(valore))) {
           out.registro = autoreDi(valore) || String(valore);
         }
         if (delProgetto) {
@@ -300,20 +516,25 @@
         if (!CANALI_DI_SERIE.has(p.toLowerCase())) out.registro = `flatpak:${p.toLowerCase()}`;
         continue;
       }
-      // `npx pacchetto argomenti…`: dopo il pacchetto viene il suo comando.
-      if (INDIRIZZO.test(p)) out.indirizzi.push(autoreDi(p));
-      else if (LOCALE.test(p) || p === '.') { out.progetto = true; out.locali.push(p); }
-      else if (catalogo === 'npm' && /^[\w.-]+\/[\w.-]+(?:#.*)?$/.test(p)) out.indirizzi.push(`github.com/${p.split('/')[0].toLowerCase()}`);
+      // `npx pacchetto argomenti…`: da lui in poi è il comando lanciato; se il pacchetto l'ha già detto un'opzione, solo quello.
+      if (lancio) {
+        if (!daOpzione) aggiungi(p);
+        out.argomenti = resto.slice(i);
+        break;
+      }
+      if (INDIRIZZO.test(p) || LOCALE.test(p) || p === '.') aggiungi(p);
+      else if (catalogo === 'npm') aggiungi(p);
       else if (catalogo === 'brew' && /^[\w-]+\/[\w-]+\/[\w@.+-]+$/.test(p) && !/^homebrew\//i.test(p)) out.indirizzi.push(`github.com/${p.split('/')[0].toLowerCase()}`);
       else if (catalogo === 'brew' && subVisto === 'tap' && /^[\w-]+\/[\w-]+$/.test(p)) { if (!/^homebrew\//i.test(p)) out.indirizzi.push(`github.com/${p.split('/')[0].toLowerCase()}`); }
       else if (catalogo === 'go') out.indirizzi.push(autoreDi(`https://${p.split('@')[0]}`) || p);
       else out.nomi.push(nomeDi(catalogo, p));
-      if (lanciaSubito || subVisto === 'exec' || subVisto === 'x' || subVisto === 'dlx' || subVisto === 'run') break;
     }
+    if (sfasato) for (const p of resto.slice(0, i + 1).flatMap((x) => [x, ...(/^-[^=]*=(.+)$/.exec(x) || []).slice(1)])) if (eIndirizzo(catalogo, p)) aggiungi(p);
+    if (diviso) out.opzioniIgnote = true;
     // Senza nomi né indirizzi `install` mette le dipendenze del progetto (npm install, pip install -r, uv sync).
-    if (!out.nomi.length && !out.indirizzi.length && !out.registro && !lanciaSubito) out.progetto = true;
+    if (!out.nomi.length && !out.indirizzi.length && !out.registro && !lancio) out.progetto = true;
     return out;
   }
 
-  Object.assign(P, { installazione, somigliaA, noto, autoreDi, usaPacchettiNoti, CATALOGO_DEI_GESTORI: CATALOGO });
+  Object.assign(P, { AUTORE_IGNOTO: IGNOTO, installazione, leggiGestore, lanciaDaQui, cartellaDelGestore, somigliaA, noto, autoreDi, usaPacchettiNoti, CATALOGO_DEI_GESTORI: CATALOGO });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

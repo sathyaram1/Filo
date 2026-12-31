@@ -124,9 +124,12 @@ test('la vista pubblica ammette SOLO i campi della scheda (le regole sono la ret
   // E l'elenco delle regole deve combaciare con quello del codice che le
   // scrive: se divergono, o una scrittura legittima viene respinta, o un campo
   // nuovo passa senza che nessuno l'abbia deciso.
-  const attesi = [...VIEW.CARD_FIELDS, ...VIEW.USER_FIELDS, ...VIEW.SERVER_FIELDS].slice().sort();
+  // `reward` non lo scrive più nessuno, ma le schede già pubblicate lo hanno a zero (#988).
+  const attesi = [...VIEW.CARD_FIELDS, ...VIEW.USER_FIELDS, ...VIEW.SERVER_FIELDS, 'reward'].sort();
   assert.deepEqual(ammessi.slice().sort(), attesi,
     'i campi ammessi dalle regole e quelli di SN_FEEDBACK_PUBLIC_VIEW devono essere gli stessi');
+  assert.deepEqual(VISTA.match(/get\('reward', 0\)[^;\n]*/g), ["get('reward', 0) == 0"],
+    'una cifra di premio sulla scheda direbbe a tutti la priorità');
 });
 
 test('il testo ripulito del server (#987) ha nelle regole il tetto della vista, ed è una stringa', () => {
@@ -185,11 +188,9 @@ test('gli allegati dei feedback non si elencano e non si scaricano col solo indi
     'serve un `get` negato: è ciò che rende di nuovo revocabile il token di un link scappato');
 });
 
-test('il contatore dei numeri: pubblico in lettura, e si può solo far avanzare di uno', () => {
-  assert.deepEqual(letture(CONTATORI), ['true'],
-    'chi invia un feedback non ha credenziali: il contatore deve potersi leggere');
-  assert.ok(/request\.resource\.data\.value\s*==\s*resource\.data\.value\s*\+\s*1/.test(CONTATORI),
-    'senza il vincolo "+1" chiunque potrebbe riscrivere il contatore a piacere');
+// Chi lo muove lo tiene firestoreRulesContatori.test.mjs (#1440).
+test('il contatore dei numeri: pubblico in lettura, e non si cancella', () => {
+  assert.deepEqual(letture(CONTATORI), ['true'], 'le versioni già uscite lo leggono senza credenziali');
   assert.ok(/allow delete: if false/.test(CONTATORI),
     'il contatore non si cancella: ricrearlo da zero rimetterebbe i numeri a 1');
 });

@@ -83,6 +83,10 @@ const NEGATIVE = [
   barra('abbonati', '<p>We use cookies.</p><button>Reject and subscribe</button>'),
   barra('lungo', `<p>We use cookies. ${'Terms of the service, clause by clause. '.repeat(15)}</p><button>Decline</button>`),
   barra('flusso', '<p>A recipe for cookies.</p><button>Decline</button>', 'position:static'),
+  // Un consenso chiesto da una persona (#2800.1): il rifiuto le arriva e non si riprende.
+  barra('firma', '<p>Lease agreement from Mario Rossi. By signing you consent to use electronic signatures.</p><button>Decline to sign</button><button>Sign</button>'),
+  barra('chiamata', '<p>Anna wants to record this call. Do you consent?</p><button>Decline</button><button>Allow</button>'),
+  barra('visita', '<p>Consenso informato per la visita di domani</p><button>Rifiuta</button><button>Firma</button>'),
   // Un'app a tutto schermo col banner dei cookie dentro: la scheda della chiamata è un'altra cosa.
   `<div style="position:fixed;inset:0;pointer-events:none"><div><p>Call from Anna</p><button data-nome="app">Decline</button></div>
     <div style="position:fixed;top:0">We use cookies. <button data-nome="ok">OK</button></div></div>`,

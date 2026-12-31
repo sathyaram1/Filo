@@ -1,6 +1,6 @@
 // Il costo di un'operazione in unità di un lavoro di riferimento misurato accanto, nello stesso processo: una macchina
 // carica rallenta tutti e due, e il rapporto resta. Non dà millisecondi da confrontare con un numero fisso.
-// Regola e racconto: patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md (#943).
+// Sentinella: tests/unit/tempiSottoCarico.test.mjs.
 
 export const GIRI = 5;
 

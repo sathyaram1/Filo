@@ -40,11 +40,26 @@ export function fileFascicolo(root, base) {
   return join(cartellaConsegna(root, base), '00-fascicolo.json');
 }
 
+// Una riga oltre 2.000 caratteri chi legge il file può vederla tagliata: un gruppo più lungo di così va a capo per voce.
+const RIGA_JSON_MAX = 1800;
+
+/**
+ * Il JSON di un file della consegna: senza rientri, che costano a ogni lettura (#3506), e una voce per riga dove il
+ * gruppo non sta in una riga leggibile. PURA.
+ */
+export function jsonPerFile(v) {
+  const corto = JSON.stringify(v);
+  if (typeof v !== 'object' || v === null || corto.length <= RIGA_JSON_MAX) return corto;
+  if (Array.isArray(v)) return `[\n${v.map((x) => jsonPerFile(x) ?? 'null').join(',\n')}\n]`;
+  const voci = Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => `${JSON.stringify(k)}:${jsonPerFile(x)}`);
+  return `{\n${voci.join(',\n')}\n}`;
+}
+
 // Dopo una compattazione il worker rilegge da qui ruolo e payload interi (#2792): si scrivono sempre, non solo quando
 // sforano la stampa. `giaScritto` è il ruolo già uscito in file col rimando.
 export function conservaConsegna({ root, base, istruzioni, payload, giaScritto = '' } = {}) {
   const ruolo = giaScritto || scriviRuolo(fileRuolo(root, base), String(istruzioni || ''));
-  const fascicolo = scriviRuolo(fileFascicolo(root, base), `${JSON.stringify(payload ?? {}, null, 2)}\n`);
+  const fascicolo = scriviRuolo(fileFascicolo(root, base), `${jsonPerFile(payload ?? {})}\n`);
   return { ruolo, fascicolo };
 }
 
@@ -166,7 +181,7 @@ export function scaricaPayload(payload, { root, base, sempre = [], max = PAYLOAD
     }
     if (!p || p.len < PEZZO_MIN) break;
     const nome = p.percorso.join('.');
-    const testo = json ? JSON.stringify(p.nodo[p.chiave], null, 2) : p.nodo[p.chiave];
+    const testo = json ? jsonPerFile(p.nodo[p.chiave]) : p.nodo[p.chiave];
     const f = scrivi(nome, testo);
     p.nodo[p.chiave] = `[nel file ${f}, ${testo.length} caratteri${json ? ' di JSON' : ''}: leggilo per intero, è il contenuto di questo campo]`;
     out.fileEsterni = { ...(out.fileEsterni || {}), [nome]: f };

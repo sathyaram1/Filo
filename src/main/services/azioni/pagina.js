@@ -6,6 +6,8 @@
 
 const Motore = require('../motorePagina');
 const PageRead = require('../pageRead');
+const Schede = require('../schedeAperte');
+const Fiducia = require('../fiduciaStore');
 const Storage = globalThis.SN_STORAGE;
 const { winOf, targetWebTab, schedeLeggibili, schedaDelWc } = require('../handlersComuni');
 const { schedaPerNumero } = require('../osservazioniPerModello');
@@ -24,6 +26,7 @@ function riferimento(action) {
 
 // La scheda su cui agire: per numero di TAB APERTE, per indirizzo (anche quello da cui è partita), o la web davanti.
 async function schedaPerAgire(action, { sender, schedeViste }) {
+  if (!(await Schede.abilitata())) return { errore: `${Schede.SPENTA}: se l'utente vuole, riaccendila con impostazioni(imposta) leggere_schede true` };
   const tm = winOf(sender)?._filoTabs;
   let tab = null;
   let gestore = tm;
@@ -49,6 +52,7 @@ async function schedaPerAgire(action, { sender, schedeViste }) {
   let url = '';
   try { url = wc.getURL(); } catch (_) {}
   if (!/^https?:/i.test(url)) return { errore: 'Filo agisce solo nelle pagine web (http o https)' };
+  if (Schede.vietata(url)) return { errore: Schede.VIETATA };
   return { tab, tm: gestore, wc, url };
 }
 
@@ -103,6 +107,7 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
   }
   const g = r.giudizio || { genere: 'naviga', costo: 0 };
   action._bersaglio = { genere: g.genere, costo: g.costo, etichetta, sito };
+  if (g.genere === 'invio' && r.tratti.destinatari) action._bersaglio.destinatari = r.tratti.destinatari;
   if (g.genere === 'acquisto') {
     const imp = await impostazioniAcquisti();
     const sc = A.scontrino(r.tratti, { venditori: imp.venditori });
@@ -112,8 +117,16 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
       return { executed: false, kept: true, output: { paginaAgita: true, oltreTetto: true, motivo: fermo, tetto: imp.tetto, scontrino: sc } };
     }
   }
-  if (!confirmed) ricordaMostrato(s.wc, rif, { genere: g.genere, costo: g.costo, importo: action._scontrino ? action._scontrino.importo : null });
+  if (!confirmed) ricordaMostrato(s.wc, rif, { genere: g.genere, costo: g.costo, importo: action._scontrino ? action._scontrino.importo : null, destinatari: action._bersaglio.destinatari || null });
   return null;
+}
+
+const sitoDi = (url) => globalThis.SN_CONTESTO_AZIONI.hostDi(url);
+// Prima della porta delle uscite, che gira prima di `prepara`: il sito del campo, per sapere se il testo ci torna.
+async function sitoDelCampo(action, ctx) {
+  delete action._hostArrivo;
+  const s = await schedaPerAgire(action, ctx);
+  if (!s.errore) action._hostArrivo = sitoDi(s.url);
 }
 
 const errore = (testo, extra = {}) => ({ executed: false, kept: true, output: { paginaAgita: true, errore: testo, ...extra } });
@@ -126,7 +139,8 @@ const DETTI = {
   voce: 'la tendina non ha quella voce',
   media: 'il video non è partito',
 };
-const fallito = (r) => errore(DETTI[r && r.errore] || 'non riuscito', r && r.voci ? { voci: r.voci } : {});
+// Le voci di una tendina le scrive il sito: l'esito dice quale, come una lettura.
+const fallito = (r, url = '') => errore(DETTI[r && r.errore] || 'non riuscito', r && r.voci ? { voci: r.voci, url } : {});
 
 const VERSI = Object.freeze({ giu: 'giu', 'giù': 'giu', su: 'su', inizio: 'inizio', fine: 'fine' });
 
@@ -161,6 +175,9 @@ async function azioneClicca(action, ctx) {
     if (visto && visto.genere === 'acquisto' && action._scontrino && action._scontrino.importo !== visto.importo) {
       return errore('l\'importo è cambiato dopo la tua conferma: non ho cliccato. Rileggi la pagina e richiedi', { cambiata: true });
     }
+    if (visto && !globalThis.SN_DESTINATARI.uguali(visto.destinatari, b && b.destinatari)) {
+      return errore('i destinatari sono cambiati dopo la tua conferma: non ho inviato. Rileggi la pagina e richiedi', { cambiata: true });
+    }
   }
   try { require('../segretiLetti').primaDiLeggere(s.wc); } catch (_) {}
   const r = await Motore.clicca(s.wc, rif, { costoMax });
@@ -175,6 +192,8 @@ async function azioneScrivi(action, ctx) {
   if (!rif) return errore('manca il numero del campo: lo dà scheda(guarda)');
   const s = await schedaPerAgire(action, ctx);
   if (s.errore) return errore(s.errore);
+  // La porta ha giudicato il testo per quel sito: se intanto la scheda è altrove, lì non si scrive.
+  if (action._hostArrivo && action._hostArrivo !== sitoDi(s.url)) return errore('la scheda è passata a un altro sito: rileggila con scheda(guarda) e riprova', { cambiata: true });
   const b = action._bersaglio || null;
   let costoMax = b && Number.isInteger(b.costo) ? b.costo : 0;
   // Al sì vale quello che la domanda ha mostrato, come per il clic.
@@ -190,7 +209,7 @@ async function azioneScrivi(action, ctx) {
     try { s.tm.activate(s.tab.id); } catch (_) {}
     return { executed: false, kept: true, output: { paginaAgita: true, credenziale: true, etichetta: r.etichetta || '', mostrata: true } };
   }
-  if (!r.ok) return fallito(r);
+  if (!r.ok) return fallito(r, s.url);
   return { executed: true, kept: true, output: { paginaAgita: true, scritto: true, valore: r.valore, url: s.url } };
 }
 
@@ -199,9 +218,19 @@ const PREPARA = {
   SCRIVI_NELLA_PAGINA: preparaNellaPagina,
 };
 
+// #534 — l'esito dice se il testo tornato viene da un sito fidato: il registro delle fonti legge solo questo segno.
+const conFiducia = (azione) => async (action, ctx) => {
+  const res = await azione(action, ctx);
+  const out = res && res.output;
+  const fidato = out && out.url ? await Fiducia.sitoFidato(out.url) : '';
+  if (fidato) out.sitoFidato = fidato;
+  return res;
+};
+
 module.exports = {
-  ELEMENTI_PAGINA: azioneGuarda,
-  CLICCA: azioneClicca,
-  SCRIVI_NELLA_PAGINA: azioneScrivi,
+  ELEMENTI_PAGINA: conFiducia(azioneGuarda),
+  CLICCA: conFiducia(azioneClicca),
+  SCRIVI_NELLA_PAGINA: conFiducia(azioneScrivi),
+  primaDellUscita: { SCRIVI_NELLA_PAGINA: sitoDelCampo },
   prepara: PREPARA,
 };

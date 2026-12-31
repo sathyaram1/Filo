@@ -19,6 +19,8 @@
   const TARATURA_PREDEFINITA = 2150;
   // La soglia della prova quando l'owner non ne ha scritta una (crediti.PROVA_FINO_PCT del server, #2884).
   const PROVA_FINO_PREDEFINITA = 170;
+  // Quando si rinnova la settimana di un account senza un rinnovo scritto dall'owner (crediti.js del server), ora di Roma.
+  const RINNOVI_PREDEFINITI = Object.freeze({ rinnovoA: 'martedì alle 19', rinnovoB: 'mercoledì alle 9' });
 
   function numero(v) {
     if (typeof v === 'number') return Number.isFinite(v) ? v : null;
@@ -183,7 +185,7 @@
   }
 
   global.SN_ROUTINE_CREDITI = Object.freeze({
-    CHIAVI, RINNOVI, REGOLE, TARATURA_PREDEFINITA, PROVA_FINO_PREDEFINITA,
+    CHIAVI, RINNOVI, REGOLE, TARATURA_PREDEFINITA, RINNOVI_PREDEFINITI, PROVA_FINO_PREDEFINITA,
     leggiNumeri, valida, aOraLocale, daOraLocale, rigaAccount, testoMisure, resetAnnullabile,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

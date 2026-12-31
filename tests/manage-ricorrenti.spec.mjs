@@ -216,6 +216,25 @@ test('il tetto di costo per corsa: automatico dalla mediana, scritto dall\'owner
   expect((await inviati(page, 'ricorrente_salva')).pop().ricorrente.tettoUsd).toBeNull();
 });
 
+test('#2184: un ricorrente passa più volte al giorno, si scrive e si legge, e la stima al mese le conta tutte', async ({ openTab }) => {
+  const page = await apri(openTab);
+  const r = riga(page, 'rev-domande');
+  await r.getByRole('button', { name: 'Modifica' }).click();
+  const form = r.locator('form.mg-rc-form');
+  const ora = form.locator('[data-campo="ora"]');
+  await ora.fill('6:30, 25:00');
+  await expect(form.locator('.mg-rc-anteprima--no')).toContainText('più ore si separano con la virgola');
+  await ora.fill('18:30, 6:30');
+  await expect(form.locator('.mg-rc-anteprima')).toContainText('ogni giorno alle 06:30 e 18:30 · la prossima');
+  await expect(form.locator('.mg-rc-anteprima--no')).toHaveCount(0);
+  await page.screenshot({ path: 'tests/.shots/manage-ricorrenti-ore.png', fullPage: true });
+  await form.getByRole('button', { name: 'Salva' }).click();
+  await expect(form).toHaveCount(0);
+  expect((await inviati(page, 'ricorrente_salva')).pop().ricorrente.ora).toBe('06:30, 18:30');
+  await expect(r).toContainText('ogni giorno alle 06:30 e 18:30');
+  await expect(r.locator('.mg-rc-tetto')).toHaveAttribute('title', /circa 3\.743 \$ al mese\./);
+});
+
 // #2303.1: la corsa fermata oltre il tetto lascia il suo rapporto parziale, e la scheda lo dice; il tetto automatico
 // conta solo le corse finite col rapporto.
 test('il rapporto parziale di una corsa fermata si legge come tale, e la regola del tetto lo dice', async ({ openTab }) => {

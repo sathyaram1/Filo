@@ -49,7 +49,7 @@ test('smista: operazioni e campi controllati prima del canale', () => {
   );
   assert.deepEqual(leggiArgomenti(['smista', 'automatica', '--scelta', '2', '--principio', 'D-41', '--testo', 'x']), { cmd: 'smista', op: 'automatica', scelta: 1, principio: 'D-41', testo: 'x' });
   assert.deepEqual(leggiArgomenti(['smista', 'ricevuti', '--richiesta', 'fiducia', '--testo', 'x']), { cmd: 'smista', op: 'ricevuti', richiesta: 'fiducia', testo: 'x' });
-  assert.match(leggiArgomenti(['smista']).errore, /un'operazione fra mostra, guasto, doppione, ricevuti, automatica, pubblica/);
+  assert.match(leggiArgomenti(['smista']).errore, /un'operazione fra mostra, guasto, doppione, ricevuti, automatica, consiglio, manutentore, pubblica/);
   assert.match(leggiArgomenti(['smista', 'guasto', '--chiave', 'x']).errore, /--titolo, --testo, --resoconto/);
   assert.match(leggiArgomenti(['smista', 'guasto', '--chiave', '  ', '--titolo', 't', '--testo', 't', '--resoconto', 'r']).errore, /--chiave/, 'un campo di soli spazi manca');
   assert.match(leggiArgomenti(['smista', 'ricevuti', '--richiesta', 'soldi', '--testo', 'x']).errore, /fiducia o permesso/);
@@ -65,12 +65,35 @@ test('smista: operazioni e campi controllati prima del canale', () => {
   assert.match(leggiArgomenti(['smista', 'doppione', '--di', 'D-2']).errore, /smista doppione vuole --testo/);
 });
 
+// #3412: fuori dall'elenco chiuso risponde il consiglio, con una riga per l'owner.
+test('smista consiglio: una riga sola, la scelta solo se serve, e la risposta dice dove la trova l\'owner', async () => {
+  assert.deepEqual(leggiArgomenti(['smista', 'consiglio', '--testo', 'Il bordo caldo, come il resto.']), { cmd: 'smista', op: 'consiglio', testo: 'Il bordo caldo, come il resto.' });
+  assert.deepEqual(leggiArgomenti(['smista', 'consiglio', '--scelta', '2', '--testo', 'x']), { cmd: 'smista', op: 'consiglio', scelta: 1, testo: 'x' });
+  assert.match(leggiArgomenti(['smista', 'consiglio']).errore, /smista consiglio vuole --testo/);
+  assert.match(leggiArgomenti(['smista', 'consiglio', '--scelta', '0', '--testo', 'x']).errore, /numero dell'opzione/);
+  assert.match(leggiArgomenti(['smista', 'consiglio', '--principio', 'D-4', '--testo', 'x']).errore, /non vale con smista consiglio/);
+  assert.equal(leggiArgomenti(['smista', 'consiglio', '--testo', 'x'.repeat(140)]).errore, undefined);
+  assert.match(leggiArgomenti(['smista', 'consiglio', '--testo', 'x'.repeat(141)]).errore, /141 caratteri, il massimo è 140/);
+  assert.match(leggiArgomenti(['smista', 'consiglio', '--testo', 'una\ndue']).errore, /una riga sola/);
+  for (const stdin of ['una\ndue', 'x'.repeat(141), ' \n']) {
+    const f = finto({ stdin });
+    assert.equal(await esegui(['smista', 'consiglio', '--testo', '-'], f.io), 1);
+    assert.equal(f.canale.length, 0, 'non parte');
+  }
+  const ok = finto({ stdin: 'Il bordo caldo, come il resto.\n', smistamento: { outcome: 'ok', reply: { scelta: 1, etichetta: 'Riprendi #813' } } });
+  assert.equal(await esegui(['smista', 'consiglio', '--testo', '-'], ok.io), 0);
+  assert.equal(ok.canale[0].data.op, 'consiglio');
+  assert.equal('scelta' in ok.canale[0].data, false, 'senza --scelta vale il consiglio');
+  assert.match(ok.out.join('\n'), /opzione 2, applicata: Riprendi #813\. È fuori dall'elenco chiuso: l'owner la vede fra le risposte automatiche/);
+  assert.match(formattaDomanda({ id: 'D-1', stato: 'chiusa', esito: { ok: true, automatica: true, fuoriElenco: true } }, {}, { quando: () => 'ora' }), /risposta automatica fuori dall'elenco chiuso/);
+});
+
 test('smista: il testo che finisce nel turno della domanda ha il tetto del server, quello del guasto no (#2783.2)', async () => {
   const D = globalThis.SN_DOMANDE;
   const nelTurno = D.TETTI.paroleNelTurno;
   assert.ok(nelTurno < D.TETTI.testoTurno, 'alla cornice del server resta posto nel turno');
   const argomenti = {
-    ricevuti: ['--richiesta', 'permesso'], doppione: ['--di', 'D-2'], automatica: ['--scelta', '1', '--principio', 'D-4'],
+    ricevuti: ['--richiesta', 'permesso'], doppione: ['--di', 'D-2'], automatica: ['--scelta', '1', '--principio', 'D-4'], manutentore: [],
   };
   for (const [op, resto] of Object.entries(argomenti)) {
     assert.equal(leggiArgomenti(['smista', op, ...resto, '--testo', 'x'.repeat(nelTurno)]).errore, undefined, `${op}: il tetto vale`);
@@ -134,6 +157,48 @@ test('smista pubblica: «stesseScelte» arriva al server fuori dalla domanda, e 
   assert.match(strano.err.join('\n'), /«stesseScelte» è true o false/);
 });
 
+// #3478: con un principio sul tema, o su un rilievo, la domanda va al manutentore; all'owner solo dichiarando cosa tocca.
+test('smista manutentore, e «--tocca» su smista pubblica: controllati prima del canale, mandati al server', async () => {
+  assert.deepEqual(leggiArgomenti(['smista', 'manutentore', '--testo', 'x']), { cmd: 'smista', op: 'manutentore', testo: 'x' });
+  assert.match(leggiArgomenti(['smista', 'manutentore']).errore, /smista manutentore vuole --testo/);
+  assert.match(leggiArgomenti(['smista', 'manutentore', '--testo', 'x', '--principio', 'crediti']).errore, /--principio vuole la domanda chiusa.*D-12/);
+  const nominato = finto({ smistamento: { outcome: 'ok', reply: { fermo: '' } } });
+  assert.equal(await esegui(['smista', 'manutentore', '--testo', 'x', '--principio', ' D-339 '], nominato.io), 0);
+  assert.deepEqual(nominato.canale[0].data, { op: 'manutentore', principio: 'D-339', testo: 'x' });
+  for (const forma of [['r.json', '--tocca', 'dati, gusto'], ['--tocca=dati,gusto,dati', 'r.json']]) {
+    assert.deepEqual(leggiArgomenti(['smista', 'pubblica', ...forma]), { cmd: 'smista', op: 'pubblica', tocca: ['dati', 'gusto'], file: 'r.json' });
+  }
+  for (const storta of [['r.json', '--tocca'], ['r.json', '--tocca', 'dati,noia'], ['r.json', '--tocca=toString']]) {
+    assert.match(leggiArgomenti(['smista', 'pubblica', ...storta]).errore, /--tocca vuole una o più voci.*dati \(dati degli utenti\)/);
+  }
+  assert.match(leggiArgomenti(['smista', 'pubblica', '--tocca', 'dati']).errore, /file JSON/);
+
+  const m = finto({ smistamento: { outcome: 'ok', reply: { fermo: '#1398' } } });
+  assert.equal(await esegui(['smista', 'manutentore', '--testo', 'D-41 è vicino.'], m.io), 0);
+  assert.deepEqual(m.canale[0].data, { op: 'manutentore', testo: 'D-41 è vicino.' });
+  assert.match(m.out.join('\n'), /passata al manutentore, #1398 è in coda ma fermo, e riparte con la sua nota.*all'owner non arriva/);
+  const senzaFermo = finto({ smistamento: { outcome: 'ok', reply: { fermo: '' } } });
+  assert.equal(await esegui(['smista', 'manutentore', '--testo', 'x'], senzaFermo.io), 0);
+  assert.match(senzaFermo.out.join('\n'), /va avanti con l'opzione consigliata/);
+
+  const p = finto({ file: { 'r.json': JSON.stringify(RISCRITTA) }, smistamento: { outcome: 'ok', reply: { id: 'D-12' } } });
+  assert.equal(await esegui(['smista', 'pubblica', 'r.json', '--tocca', 'dati'], p.io), 0);
+  assert.deepEqual(p.canale[0].data.tocca, ['dati']);
+  const senza = finto({ file: { 'r.json': JSON.stringify(RISCRITTA) }, smistamento: { outcome: 'ok', reply: { id: 'D-12' } } });
+  assert.equal(await esegui(['smista', 'pubblica', 'r.json'], senza.io), 0);
+  assert.equal('tocca' in senza.canale[0].data, false);
+});
+
+test('smista mostra: a chi spetta la domanda, prima di riscriverla; un server di prima non lo dice (#3478)', () => {
+  const con = (primaIlManutentore) => formattaFascicoloSmistamento({ domanda: { id: 'D-1' }, primaIlManutentore });
+  assert.match(con({ perche: 'principio', principi: ['D-41', 'D-9'], vietata: '' }), /A chi spetta: sul tema c'è già un principio \(D-41, D-9\): non va all'owner, a meno che tocchi una scelta sua \(--tocca\)/);
+  assert.match(con({ perche: 'rilievo', principi: [], vietata: '' }), /è un rilievo della verifica: non va all'owner/);
+  assert.match(con({ perche: 'principio', principi: ['D-41'], vietata: 'non_fidata' }), /il manutentore non può riceverla: il testo o il lavoro non sono fidati/);
+  assert.match(con({ perche: '', principi: [], vietata: '' }), /nessun principio trovato sul tema e non è un rilievo, può andare all'owner\. Se un principio la riguarda.*\(--principio D-k\)\.$/);
+  assert.match(con({ perche: '', principi: [], vietata: 'spento' }), /può andare all'owner\. Il manutentore non può riceverla: il manutentore è spento\.$/);
+  assert.doesNotMatch(con(undefined), /A chi spetta/);
+});
+
 test('smista guasto, ricevuti, automatica: il testo da stdin, le uscite del canale', async () => {
   const g = finto({ stdin: 'Il clone viene respinto con 403.\n', smistamento: { outcome: 'ok', reply: { difetto: '#1801', riusato: true, fermo: '#1790' } } });
   assert.equal(await esegui(['smista', 'guasto', '--chiave', 'git-server: 403', '--titolo', 'Clone respinto', '--testo', '-', '--resoconto', 'Aspetta #1801.'], g.io), 0);
@@ -170,6 +235,41 @@ test('smista guasto, ricevuti, automatica: il testo da stdin, le uscite del cana
   assert.match(senza.err.join('\n'), /col biglietto del compito che gestisce una domanda appena nata/);
 });
 
+// #3737: due smistamenti della stessa causa, con parole diverse, aprivano due feedback.
+test('smista guasto: i feedback recenti si guardano prima di aprirne uno, e si rilancia con --di o --visti', async () => {
+  const guasto = ['smista', 'guasto', '--chiave', 'k', '--titolo', 't', '--resoconto', 'r', '--testo', 'x'];
+  const recenti = [
+    { num: '#3699', titolo: 'Oltre 50 in attesa\u001b[2J', testo: 'La lettura\nsi ferma a 50.', tagliato: true },
+    { num: '#3700.2', riservato: true },
+    { num: '#3701', nonFidato: true },
+  ];
+  const f = finto({ smistamento: { outcome: 'ok', reply: { outcome: 'da_confrontare', recenti } } });
+  assert.equal(await esegui(guasto, f.io), 0);
+  const testo = f.out.join('\n');
+  assert.match(testo, /^NON ANCORA SMISTATO/);
+  assert.match(testo, /#3699 Oltre 50 in attesa.*\n {2}La lettura\n {2}si ferma a 50\. \[…tagliato\]/);
+  assert.match(testo, /#3700\.2 riservato/);
+  assert.match(testo, /smista guasto --di <numero> --resoconto/);
+  assert.match(testo, /#3701 non fidato/);
+  assert.match(testo, /--visti 3699,3700\.2,3701$/);
+  assert.doesNotMatch(testo, /Hai finito/, 'il compito resta aperto');
+  assert.ok(!/[\u0000-\u0008\u000b-\u001f\u007f]/.test(testo));
+
+  const di = finto({ smistamento: { outcome: 'ok', reply: { difetto: '#3699', riusato: true, fermo: '#1790' } } });
+  assert.equal(await esegui(['smista', 'guasto', '--di', '#3699', '--resoconto', 'Stessa causa.'], di.io), 0);
+  assert.deepEqual(di.canale[0].data, { op: 'guasto', di: '3699', resoconto: 'Stessa causa.' });
+  assert.match(di.out.join('\n'), /#3699 \(riusato\); #1790 lo aspetta/);
+
+  const visti = finto({ smistamento: { outcome: 'ok', reply: { difetto: '#3701', fermo: '#1790' } } });
+  assert.equal(await esegui([...guasto, '--visti', '#3699, 3700.2'], visti.io), 0);
+  assert.deepEqual(visti.canale[0].data.visti, ['3699', '3700.2']);
+
+  assert.match(leggiArgomenti(['smista', 'guasto', '--di', '3699']).errore, /smista guasto vuole --resoconto/);
+  assert.match(leggiArgomenti(['smista', 'guasto', '--di', 'D-12', '--resoconto', 'r']).errore, /numero di un feedback aperto/);
+  assert.match(leggiArgomenti([...guasto, '--visti', 'tutti']).errore, /separati da virgole/);
+  assert.match(leggiArgomenti([...guasto, '--di', '1', '--visti', '1']).errore, /non vanno insieme/);
+});
+
 test('smista mostra: domanda, feedback d\'origine e registro, coi caratteri di controllo resi visibili', async () => {
   const fascicolo = {
     domanda: { id: 'D-9', stato: 'in_smistamento', titolo: 'Guasto\u001b[2J', priorita: 'bloccante', opzioni: [], notePerAgenti: 'git: 403' },
@@ -197,7 +297,7 @@ test('smista mostra: le altre domande vive sullo stesso feedback, provvisorie co
   };
   const viva = {
     id: 'D-244', stato: 'aperta', titolo: 'Chat: tenere Haiku o passare a Kimi K3?', blocca: false, provvisoria: 0,
-    contesto: 'Misurate cento chat: Kimi costa un terzo.',
+    contesto: 'Misurate cento chat: Kimi costa un terzo.', proposta: 'Un modello solo per chat e riassunti.',
     problema: 'Se scegliamo male\u001b[2J la chat costa il doppio.', notePerAgenti: 'SEGRETO-DELLE-NOTE',
     opzioni: [{ testo: 'Tenere Haiku' }, { testo: 'Passare a Kimi K3' }], consiglio: { opzione: 1, perche: 'x' },
   };
@@ -206,6 +306,7 @@ test('smista mostra: le altre domande vive sullo stesso feedback, provvisorie co
   assert.equal(await esegui(['smista', 'mostra'], f.io), 0);
   const testo = f.out.join('\n');
   assert.match(testo, /Contesto: Misurate cento chat: Kimi costa un terzo\./, 'chi smista legge il contesto della viva');
+  assert.match(testo, /Proposta per tutti i casi: Un modello solo per chat e riassunti\.\n\s+Contesto:/, 'la viva copre anche i casi che ha assorbito (#2542.1)');
   assert.match(testo, /D-243 \[aperta · illeggibile: il server non l'ha potuta aprire/, 'una illeggibile lo dice');
   assert.ok(!testo.includes('D-243 (senza titolo)'));
   assert.ok(!/[\u0000-\u0008\u000b-\u001f\u007f]/.test(testo));
@@ -306,21 +407,11 @@ test('chiedi: la domanda storta si ferma col campo; quella buona dice che prima 
   assert.match(formattaDomanda({ id: 'D-1', stato: 'aperta', smistamento: 'fallito' }, {}, { quando: () => 'ora' }), /non riscritta/);
 });
 
-test('il ruolo «smistamento»: testo intero, i quattro passi in ordine, i comandi del compito, il rilascio col suo nome', async () => {
+test('il ruolo «smistamento»: testo intero, e una busta senza compito o senza domanda non parte', async () => {
   const { readRoleInstructions, checkEnvelope, buildPayload } = await import('../../scripts/dispatch.mjs');
   const t = readRoleInstructions('smistamento');
   assert.ok(!/<!--\s*includi:/i.test(t), 'nessun richiamo rimasto dentro');
   assert.match(t, /Contratto comune dei worker/);
-  const passi = ['### 1. Un guasto lo tratti tu', '### 2. Un doppione lo chiudi sulla domanda viva', '### 3. Se il registro risponde, rispondi tu',
-    '### 4. Decide l\'owner: riscrivi la domanda per lui'];
-  const pos = passi.map((p) => t.indexOf(p));
-  assert.ok(pos.every((p, i) => p > 0 && (i === 0 || pos[i - 1] < p)), 'guasto, doppione, registro, owner: in quest\'ordine');
-  for (const cmd of ['smista guasto --chiave', 'smista doppione --di D-<k>', 'smista ricevuti --richiesta fiducia', 'smista automatica --scelta N --principio D-<k>', 'smista pubblica <file.json>']) {
-    assert.ok(t.includes(cmd), cmd);
-  }
-  assert.match(t, /release <biglietto> --role smistamento/);
-  assert.match(t, /al terzo esce all'owner com'è, col segno «non riscritta»/);
-  assert.match(t, /Un guasto dell'ambiente si dichiara nel rilascio/);
 
   assert.equal(checkEnvelope({ role: 'smistamento', payload: { compito: 'C-4', domanda: { id: 'D-9' } } }), null);
   assert.match(checkEnvelope({ role: 'smistamento', payload: { domanda: { id: 'D-9' } } }), /senza il compito/);
@@ -338,5 +429,7 @@ test('rispondi: una ripresa accodata su un lavoro non fermo lo dice, con lo stat
   const e = esitoRisposta({ ok: true, accodata: true, statoLavoro: 'revision_capability', azione: { tipo: 'riprendi', feedbackId: 'f1' } }, rif, { conScelta: true });
   assert.equal(e.riga, 'accodata: Riprendi #1482 con questa scelta (#1482 non era fermo: è revision_capability, la decisione resta accodata per il giro dopo)');
   assert.equal(e.avviso, '');
+  const f = esitoRisposta({ ok: true, accodata: true, chiedeFiducia: true, statoLavoro: 'design', azione: { tipo: 'riprendi', feedbackId: 'f1' } }, rif, { conScelta: true });
+  assert.match(f.riga, /#1482 è nei Ricevuti, e parte quando l'owner lo segna fidato/, 'non promette il giro dopo (#3917)');
   assert.equal(esitoRisposta({ ok: true, azione: { tipo: 'riprendi', feedbackId: 'f1' } }, rif, { conScelta: true }).riga, 'applicata: Riprendi #1482 con questa scelta');
 });

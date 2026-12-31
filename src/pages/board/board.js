@@ -40,7 +40,7 @@
     'createdAt', 'publishedAt',
     'votes', 'reopenRequests',
   ];
-  // La copia su disco vale solo per la stessa domanda (patterns/una-cache-scade-con-la-richiesta-non-solo-con-l-orologio.md).
+  // La copia su disco vale solo per la stessa domanda.
   const CAMPI_FIRMA = CAMPI.join(',');
 
   // La copia su disco fa comparire la bacheca SUBITO, senza aspettare la rete.

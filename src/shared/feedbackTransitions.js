@@ -13,7 +13,7 @@
     'archived', 'attack_confirmed', 'spam_confirmed',
   ];
 
-  const ACTORS = ['owner', 'pipeline', 'routine'];
+  const ACTORS = ['owner', 'pipeline', 'routine', 'mittente'];
 
   // ── Transizioni legali (FEEDBACK-STATES.md §3) ─────────────────────────────
   // from → { to: [attori autorizzati] }. Attori:
@@ -21,7 +21,8 @@
   //              ogni azione di ownerActions (manageReview.js), sentinella in
   //              tests/unit/ownerActionsTransizioni.test.mjs; mai → done;
   //   'pipeline' filo-security (giudici + gate file);
-  //   'routine'  routine Claude via canale autenticato (iter di lavorazione).
+  //   'routine'  routine Claude via canale autenticato (iter di lavorazione);
+  //   'mittente' chi l'ha mandato, che lo ritira finché non è fuso (#1742): lo scrive il server, solo → archived.
   // Una coppia (from,to) assente = transizione ILLEGALE: il writer la rifiuta.
   const TRANSITIONS = {
     unlabeled: {
@@ -31,8 +32,9 @@
       design:          ['pipeline'],
       todo:            ['pipeline', 'owner'], // pipeline: sicuro + automatica ON; owner: «→ In coda» dai Ricevuti
       aligned:         ['pipeline'], // sicuro + automatica OFF
-      archived:        ['owner'],
+      archived:        ['owner', 'mittente'],
     },
+    // Da qui e da `attack` e `spam` il mittente non archivia: la decisione è dell'owner, e il ritiro resta un segno.
     suspicious_file: {
       todo:             ['owner'],
       attack_confirmed: ['owner'],
@@ -54,14 +56,14 @@
     design: {
       // 'pipeline': solo un derivato fermo con la sua origine (origine_bloccata), che la segue quando l'owner la libera.
       todo:      ['owner', 'pipeline'],  // l'owner risponde in chat e rimette in coda
-      archived:  ['owner'],  // oppure decide che non si fa
+      archived:  ['owner', 'mittente'],  // oppure decide che non si fa
       unlabeled: ['pipeline'],
       aligned:   ['pipeline'],
     },
     aligned: {
       // 'pipeline': solo un derivato tornato qui con l'origine chiusa (origine_chiusa), che la segue quando l'owner la ripristina.
       todo:      ['owner', 'pipeline'],  // approvazione manuale (anche bulk)
-      archived:  ['owner'],  // un doppione, o una cosa che non si farà: si chiude qui, senza approvarla prima
+      archived:  ['owner', 'mittente'],  // un doppione, o una cosa che non si farà: si chiude qui, senza approvarla prima
       unlabeled: ['pipeline'],
     },
     todo: {
@@ -69,7 +71,7 @@
       design:   ['routine'], // la routine ha domande → chat + statusReason clarify
       // routine: il riordino della coda (#1153) e il pacchetto del manutentore che assorbe gli originali (#2270), su un
       // lavoro non iniziato.
-      archived: ['owner', 'routine'], // un doppione, o una cosa che non si farà più
+      archived: ['owner', 'routine', 'mittente'], // un doppione, o una cosa che non si farà più
       // Il worker che l'ha letto da vicino lo giudica attacco o spam (statusReason worker): Ricevuti L3 (#1358).
       attack:   ['routine'],
       spam:     ['routine'],
@@ -88,21 +90,21 @@
       // Arenato: il ramo fermo da un'ora torna in coda da solo (FEEDBACK-STATES.md §6a).
       // Alla terza volta va in `design`.
       todo:                ['routine'],
-      archived:            ['owner'],
+      archived:            ['owner', 'mittente'],
       attack:              ['routine'],
       spam:                ['routine'],
     },
     revision_capability: {
       revision_security: ['routine'], // PASS verifica comportamentale
       design:            ['routine'], // fail cap raggiunto → statusReason loop
-      archived:          ['owner'],
+      archived:          ['owner', 'mittente'],
       attack:            ['routine'],
       spam:              ['routine'],
     },
     revision_security: {
       done:     ['routine'], // PASS secaudit + merge-gate fonde su main
       design:   ['routine'], // FAIL fixer-loop → statusReason loop
-      archived: ['owner'],
+      archived: ['owner', 'mittente'],
       // Conflitto di fusione: main è andato avanti mentre il lavoro aspettava
       // e le modifiche non si incastrano più da sole. Non è una bocciatura di
       // qualità: il ramo torna in lavorazione per il RIALLINEAMENTO (rifare la
@@ -179,7 +181,7 @@
     filaAccesa: false,
     filaTetto: 200,
     filaEsclusi: ['src/shared/patchNotes.js', 'src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js',
-      'PATTERNS.md', 'tests/verifica/'],
+      'PATTERNS.md', 'PATTERNS-SICUREZZA.md', 'tests/verifica/'],
     filaSogliaIncagliatoOre: 12,
     // Il giro di lettura (§ 3.1-3.4): la fascia che il manutentore tiene, quanti feedback legge un giro, quanti ne
     // promuove al massimo, e da quanti giorni di vita un feedback passa prima dal controllo di Haiku.
@@ -188,13 +190,10 @@
     giroMaxFila: 20,
     giroControlloDopoGiorni: 30,
   };
-  // Quanto una 3 fuori dall'ordine aspetta che il manutentore ce la metta (#2970), in config/routines: assente vale
-  // `minuti`; fuori da min..max il server la fa partire subito, mai un'attesa senza fine.
-  const TRE_ATTESA = { campo: 'treAttesaMinuti', minuti: 30, min: 0, max: 1440 };
 
   global.SN_FB_TRANSITIONS = {
     STATUSES, ACTORS, TRANSITIONS, PUBLIC_MAP, CIPHER_PAD, VERIFIER_CAP_KEYS,
-    POSTI, POSTO_SENZA_PRIORITA, POSTO_UNO_MOTIVI, CAMPI_FILA, FILA_CONFIG, TRE_ATTESA,
+    POSTI, POSTO_SENZA_PRIORITA, POSTO_UNO_MOTIVI, CAMPI_FILA, FILA_CONFIG,
   };
 
 })(typeof globalThis !== 'undefined' ? globalThis : self);

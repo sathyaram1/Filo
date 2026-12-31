@@ -4,7 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { fileDelleAttivita } from '../helpers/sorgenteAttivita.mjs';
 import { sorgenteHandlers } from '../helpers/sorgenteHandlers.mjs';
+import { fileDeiLivelli } from '../helpers/sorgenteLivelli.mjs';
 
 const require = createRequire(import.meta.url);
 const R = require('../../src/shared/restanoAperte.js');
@@ -26,12 +28,12 @@ test('la frase nomina ogni motivo col suo numero', () => {
 test('diario, riga dopo l\'OK e esito per il modello usano lo stesso modulo, senza copie', () => {
   // Le parole del diario, in diretta e nella chat riaperta, le dice SN_ESITO (#1294).
   const diario = readFileSync(new URL('../../src/shared/esitoAzione.js', import.meta.url), 'utf8');
-  const livelli = readFileSync(new URL('../../src/shared/actionLevels.js', import.meta.url), 'utf8');
+  const livelli = readFileSync(new URL('../../src/shared/actionLevelsSchede.js', import.meta.url), 'utf8');
   const handlers = sorgenteHandlers();
   assert.match(diario, /SN_RESTANO_APERTE/);
   assert.match(livelli, /SN_RESTANO_APERTE/);
-  for (const f of ['../../src/shared/esitoAzione.js', '../../src/shared/righeAttivita.js', '../../src/pages/dashboard/dashboard-attivita.js',
-    '../../src/shared/actionLevels.js']) {
+  for (const f of ['../../src/shared/esitoAzione.js', '../../src/shared/righeAttivita.js',
+    ...fileDelleAttivita().map((n) => `../../src/pages/dashboard/${n}`), ...fileDeiLivelli().map((n) => `../../src/shared/${n}`)]) {
     assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /restano aperte col testo|bloccata e l'ho lasciata/, f);
   }
   assert.match(handlers, /restanoAperte\.js'\)\.conto/);
@@ -67,7 +69,7 @@ test('le bloccate chiuse si dicono con una frase sola, uguale in conferma, diari
   // La risposta al modello vive nel main: la prende dallo stesso modulo, e nessuno dei tre ne tiene una copia.
   const modello = readFileSync(new URL('../../src/main/services/osservazioniPerModello.js', import.meta.url), 'utf8');
   assert.match(modello, /restanoAperte\.js'\)\.bloccateChiuse\(o\)/);
-  for (const f of ['../../src/shared/actionLevels.js', '../../src/shared/righeAttivita.js', '../../src/main/services/osservazioniPerModello.js']) {
+  for (const f of [...fileDeiLivelli().map((n) => `../../src/shared/${n}`), '../../src/shared/righeAttivita.js', '../../src/main/services/osservazioniPerModello.js']) {
     assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /erano bloccate`|una era bloccata'|era bloccata\)'/, f);
   }
 });

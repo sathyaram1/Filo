@@ -6,12 +6,14 @@ const n = (v) => (v === null || v === undefined || !Number.isFinite(Number(v)) ?
 const soldi = (v) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? TRATTINO : `${Number(v).toFixed(2)} $`);
 const giorno = (s) => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : TRATTINO);
 const soglie = (s) => (s ? `50% ${n(s.p50)}, 90% ${n(s.p90)}, 100% ${n(s.p100)}` : TRATTINO);
+// Una parola sola per tipo: anche un server sbagliato non fa arrivare qui il testo di un errore.
+const tipi = (v) => (Array.isArray(v) ? v.filter((t) => /^[a-z]{1,20}$/.test(t)).join(', ') : '') || TRATTINO;
 
 export function righePosti(r) {
   const x = r || {};
-  const righe = [`Giro dei posti: ${x.giroAt ? String(x.giroAt) : `${TRATTINO} (non è ancora girato)`}${x.errori ? `, ${x.errori} errori nell'ultimo` : ''}.`];
+  const righe = [`Giro dei posti: ${x.giroAt ? String(x.giroAt) : `${TRATTINO} (non è ancora girato)`}${x.errori ? `, ${x.errori} errori nell'ultimo (${tipi(x.tipiErrore)})` : ''}.`];
   const p = x.posti || {};
-  righe.push(`Posti: attivi ${n(p.attivi)}, totali ${n(p.totali)}, massimi ${n(p.massimi)}; in lista d'attesa ${n(x.inAttesa)}.`);
+  righe.push(`Posti: attivi ${n(p.attivi)}, totali ${n(p.totali)}, massimi ${n(p.massimi)}; mai usati ${n(x.maiUsati)}, di cui da telefono ${n(x.maiUsatiTelefono)}; in lista d'attesa ${n(x.inAttesa)}.`);
   const c = x.credito;
   if (!c) righe.push(`Credito Anthropic del mese: ${TRATTINO} (la stima non si è ancora letta).`);
   else {

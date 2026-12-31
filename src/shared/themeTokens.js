@@ -133,6 +133,48 @@
       shellCss: ['--sn-motion'],
       default: '1',
     },
+    // Le icone che si muovono (#3136): le legge il motore, src/shared/iconeMoto.js. `sistema` segue il «riduci il
+    // movimento» del computer; i tre moltiplicatori valgono 1 alle durate decise, e si moltiplicano per `motion`.
+    // In Preferenze `voce` è il nome sotto il titolo della sezione, che dice già «delle icone», e `aiuto` l'hover.
+    'icone.movimento': {
+      label: 'Movimento delle icone',
+      voce: 'Si muovono',
+      aiuto: 'Le icone si muovono mentre una cosa è in corso, quando le premi e quando cambiano stato. «Come il sistema» le tiene ferme se il computer è impostato per ridurre le animazioni. Da ferme cambiano disegno di colpo, e mentre aspetti torna la rotella.',
+      type: 'scelta',
+      scelte: Object.freeze([
+        { valore: 'sistema', nome: 'Come il sistema' }, { valore: 'acceso', nome: 'Acceso' }, { valore: 'spento', nome: 'Spento' },
+      ]),
+      css: '--sn-icone-movimento',
+      shellCss: ['--sn-icone-movimento'],
+      default: 'sistema',
+    },
+    'icone.corso.durata': {
+      label: 'Durata del movimento delle icone mentre una cosa è in corso',
+      voce: 'Durata mentre una cosa è in corso',
+      aiuto: 'Quanto dura un giro dell\'icona mentre una cosa è in corso: 1 è la durata di serie, 2 il doppio, con 0 resta ferma.',
+      type: 'factor',
+      css: '--sn-icone-corso',
+      shellCss: ['--sn-icone-corso'],
+      default: '1',
+    },
+    'icone.clic.durata': {
+      label: 'Durata del movimento delle icone al clic',
+      voce: 'Durata al clic',
+      aiuto: 'Quanto dura la conferma di un\'icona appena premuta: 1 è la durata di serie, 2 il doppio, con 0 resta ferma. L\'azione parte comunque subito.',
+      type: 'factor',
+      css: '--sn-icone-clic',
+      shellCss: ['--sn-icone-clic'],
+      default: '1',
+    },
+    'icone.stato.durata': {
+      label: 'Durata del passaggio delle icone fra due stati',
+      voce: 'Durata fra due stati',
+      aiuto: 'Quanto ci mette un\'icona a passare da uno stato all\'altro, come acceso e spento: 1 è la durata di serie, 2 il doppio, con 0 cambia di colpo.',
+      type: 'factor',
+      css: '--sn-icone-stato',
+      shellCss: ['--sn-icone-stato'],
+      default: '1',
+    },
     // Alfa dell'ombra di menu e popup; le altre ombre ne seguono la proporzione (--sn-ombra in theme.css).
     shadow: {
       label: 'Intensità delle ombre',
@@ -299,6 +341,13 @@
       dashCss: ['--dash-sfondo-opacita'],
       default: '0.6',
     },
+    'home.sfondo.dissolvenza': {
+      label: 'Durata del passaggio da uno sfondo della home all\'altro',
+      type: 'time',
+      css: '--sn-home-sfondo-dissolvenza',
+      dashCss: ['--dash-sfondo-dissolvenza'],
+      default: '1200ms',
+    },
     // #1448 — il valore trovato per un segnaposto, sopra le x: la sua grandezza rispetto al testo del campo.
     'correttore.segnaposti.scala': {
       label: 'Grandezza del valore che il correttore propone sopra un segnaposto, rispetto al testo',
@@ -345,6 +394,19 @@
       css: '--sn-fumetto-ritardo',
       default: '350ms',
     },
+    // Il lettore dei video (#3491): scuro e caldo in tutti e due i temi, perché attorno a un'immagine il chiaro abbaglia.
+    'lettore.sfondo': {
+      label: 'Sfondo del lettore dei video',
+      type: 'color',
+      css: '--sn-lettore-sfondo',
+      default: '#16120e',
+    },
+    'lettore.testo': {
+      label: 'Icone e testo del lettore dei video',
+      type: 'color',
+      css: '--sn-lettore-testo',
+      default: '#f1e7d6',
+    },
     // Le parole spiegate al passaggio (#2388, src/shared/spiegazioni.js): senza override il colore resta l'accento.
     'spiega.colore': {
       label: 'Colore della parola spiegata quando ci passi sopra',
@@ -387,6 +449,7 @@
   const FACTOR_MAX = 3;
   // Un'immagine è solo una copia di Filo (filo://icone, src/main/services/copieIcone.js): finisce dentro url("…").
   const RE_IMMAGINE = /^filo:\/\/icone\/[0-9a-f]{40}\.(?:png|jpg|gif|webp|avif|bmp)$/;
+  const eImmagine = (v) => typeof v === 'string' && RE_IMMAGINE.test(v);
   // Le parole con cui la chat chiede il valore di serie (#949): le leggono l'azione e la frase della conferma.
   const chiedeIlPredefinito = (v) => /^(predefinit[oa]|default|di serie|originale|ripristina(lo|la)?)$/i.test(String(v ?? '').trim());
 
@@ -405,6 +468,7 @@
       if (typeof value === 'number') return Number.isFinite(value) ? String(value) : value;
       if (typeof value === 'string') return value.trim().replace(/^(\d*),(\d+)$/, '$1.$2');
     }
+    if (t && t.type === 'scelta' && typeof value === 'string') return value.trim().toLowerCase();
     return typeof value === 'string' ? value.trim() : value;
   }
 
@@ -423,9 +487,10 @@
       case 'size': return RE_SIZE.test(v);
       case 'font': return RE_FONT.test(v);
       case 'linea': return STILI_LINEA.includes(v);
+      case 'scelta': return t.scelte.some((s) => s.valore === v);
       case 'time': return durataMs(v) >= 0;
       case 'factor': return RE_FACTOR.test(v) && Number(v) <= FACTOR_MAX;
-      case 'immagine': return RE_IMMAGINE.test(v);
+      case 'immagine': return eImmagine(v);
       case 'pixel': {
         const m = v.match(/^(\d{1,4})px$/);
         return Boolean(m) && Number(m[1]) >= t.min && Number(m[1]) <= t.max;
@@ -453,6 +518,7 @@
       case 'time': return 'Durata non valida: millisecondi o secondi fino a 10 s, es. 450ms o 0.8s.';
       case 'font': return 'Font non valido: solo nomi di famiglie separati da virgola.';
       case 'linea': return 'Stile non valido: dotted, dashed, wavy, solid o double.';
+      case 'scelta': return `Valore non valido: ${t.scelte.map((s) => s.valore).join(', ')}.`;
       case 'factor': return `Valore non valido: un numero fra 0 e ${FACTOR_MAX}, es. 0 (nessuna animazione), 1 (normale) o 1,5.`;
       case 'pixel': return `Misura non valida: pixel interi fra ${t.min} e ${t.max}, es. ${t.default}.`;
       case 'immagine': return 'Immagine non valida: sceglila nelle Preferenze, alla voce «Sfondo della home», o allegala in chat.';
@@ -471,24 +537,27 @@
       return Number.isFinite(n) ? Math.min(FACTOR_MAX, Math.max(0, n)) : 1;
     } catch (_) { return 1; }
   }
+  // Le animazioni sono tolte? La risposta sta solo qui: lo dicono le Preferenze o il sistema operativo, le due cose che
+  // fermano anche quelle CSS (#2786.2, #3927). Chi dice «sto lavorando» non si ferma e guarda motionFactor (#1270).
+  function animazioniTolte(doc) {
+    if (!motionFactor(doc)) return true;
+    try {
+      const w = (doc && doc.defaultView) || (typeof window !== 'undefined' ? window : null);
+      return !!w && typeof w.matchMedia === 'function' && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (_) { return false; }
+  }
   function motionMs(ms, doc) {
-    return Math.round(Number(ms) * motionFactor(doc)) || 0;
+    return animazioniTolte(doc) ? 0 : Math.round(Number(ms) * motionFactor(doc)) || 0;
   }
   // Un token di tempo letto dal CSS per un'animazione fatta in JS: formato e tetto di durataMs, moltiplicatore di
-  // motionFactor. Quello che le Preferenze non accetterebbero vale `base`.
+  // motionMs. Quello che le Preferenze non accetterebbero vale `base`.
   function durataAnimazione(valore, base, doc) {
     const ms = durataMs(String(valore == null ? '' : valore));
     return motionMs(Number.isFinite(ms) ? ms : base, doc);
   }
-  // Lo scorrimento morbido è un'animazione anche lui: si salta con le animazioni tolte nelle Preferenze o nel sistema
-  // operativo, le due cose che fermano anche le animazioni CSS (#2786.2).
+  // Lo scorrimento morbido è un'animazione anche lui.
   function scrollBehavior(doc) {
-    if (!motionFactor(doc)) return 'auto';
-    try {
-      const w = (doc && doc.defaultView) || (typeof window !== 'undefined' ? window : null);
-      if (w && typeof w.matchMedia === 'function' && w.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'auto';
-    } catch (_) {}
-    return 'smooth';
+    return animazioniTolte(doc) ? 'auto' : 'smooth';
   }
 
   // Tiene solo gli override validi: { clean, rejected: [nomi] }.
@@ -596,6 +665,7 @@
     ['text', 'background'],
     ['button.fg', 'button.bg'],
     ['fumetto.testo', 'fumetto.sfondo'],
+    ['lettore.testo', 'lettore.sfondo'],
   ];
 
   // Vero se l'override rende illeggibile una coppia testo/sfondo. Calcolato sul valore
@@ -666,13 +736,19 @@
     try {
       const css = shell ? shellCss(overrides) : pageCss(overrides, { filo });
       let el = doc.getElementById(STYLE_ID);
-      if (!css) { if (el) el.remove(); return; }
-      if (!el) {
-        el = doc.createElement('style');
-        el.id = STYLE_ID;
-        (doc.head || doc.documentElement).appendChild(el);
+      if (!css && !el) return;
+      if (!css) el.remove();
+      else {
+        if (!el) {
+          el = doc.createElement('style');
+          el.id = STYLE_ID;
+          (doc.head || doc.documentElement).appendChild(el);
+        }
+        if (el.textContent === css) return;
+        el.textContent = css;
       }
-      if (el.textContent !== css) el.textContent = css;
+      // Dal descrittore: sui siti il motore si carica alla prima richiesta, e uno non ancora chiesto non ha niente da fermare.
+      Object.getOwnPropertyDescriptor(global, 'SN_MOTO')?.value?.aggiorna();
     } catch (_) {}
   }
 
@@ -682,10 +758,12 @@
     names,
     get,
     validate,
+    eImmagine,
     normalize,
     errorMessage,
     durataMs,
     motionFactor,
+    animazioniTolte,
     motionMs,
     durataAnimazione,
     scrollBehavior,

@@ -1,6 +1,6 @@
 // Le conversazioni delle altre app (Editor, Mazzi, Aiuto) nel filo (#974): una riga ripiegata ciascuna. Logica pura:
 // le scrive solo src/main/services/conversazioniApp.js, le mostra la home. Regole:
-// patterns/il-filo-cresce-solo-in-coda-e-cancellare-e-un-evento.md (§ chat delle altre app), sentinella tests/unit/filoApp.test.mjs.
+// patterns/il-filo-cresce-solo-in-coda-e-cancellare-e-un-evento.md, sentinella tests/unit/filoApp.test.mjs.
 
 (function (global) {
   'use strict';
@@ -9,6 +9,7 @@
   const APP = Object.freeze({
     editor: Object.freeze({ nome: 'Editor', nel: "nell'Editor", icona: 'editor' }),
     mazzi: Object.freeze({ nome: 'Mazzi', nel: 'nei Mazzi', icona: 'decks' }),
+    documento: Object.freeze({ nome: 'Documento', nel: 'in un documento', icona: 'readDocument' }),
     aiuto: Object.freeze({ nome: 'Aiuto', nel: "nell'Aiuto", icona: 'question' }),
   });
   // Oltre un'ora di silenzio quello che si scrive nella stessa chat dell'app è una conversazione nuova: una riga sua.

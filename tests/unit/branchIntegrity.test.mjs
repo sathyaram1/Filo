@@ -1,7 +1,6 @@
-// Integrità del ramo nelle routine — spec: docs/ROUTINE-BRANCH-INTEGRITY.md
+// Integrità del ramo nelle routine.
 //
-// Ogni test corrisponde a un punto della spec (A/B/C/D/E) e alla sezione
-// "Verifica". Girano su repo git temporanei con un finto `origin` (un bare
+// Girano su repo git temporanei con un finto `origin` (un bare
 // repo): niente rete, niente Electron, millisecondi.
 //
 // Perché questi assert e non altri (CLAUDE.md § "Test che servono davvero"):
@@ -82,7 +81,7 @@ describe('A — nomi di branch unici per tentativo', () => {
   });
 
   test('un lavoro nuovo nasce dalla linea principale, dal suo tentativo precedente o dal ramo legato (niente basi feature/N)', () => {
-    // I sotto-feedback e il Modello B sono aboliti (docs/SPEC-RIDISEGNO-MAX.md §1):
+    // I sotto-feedback e il Modello B sono aboliti:
     // se preferredBase o le basi feature/* riappaiono, questo diventa rosso.
     const src = sorgenteDispatch(ROOT);
     assert.ok(!src.includes('preferredBase'), 'dispatch non deve più calcolare basi dal numero del feedback');
@@ -746,7 +745,7 @@ describe('B — l’identità attesa esposta alla guardia', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 describe('E — un guasto non si traveste da giornata tranquilla', () => {
   // La distinzione "coda vuota ≠ coda illeggibile" (incidente #310+) vive nel
-  // SERVER dal ridisegno (docs/SPEC-RIDISEGNO-MAX.md §1): la coda si legge solo là,
+  // SERVER dal ridisegno: la coda si legge solo là,
   // functions/src/routine/queue.js + select.js. Qui resta il presidio locale.
   test('dispatch senza biglietto dichiara il guasto invece di scegliere da sé', () => {
     const src = sorgenteDispatch(ROOT);

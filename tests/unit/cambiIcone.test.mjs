@@ -79,6 +79,32 @@ test('annullare rimette solo l\'icona di quel cambio: quelle spostate dopo resta
   assert.deepEqual(C.annulloIcone(cambio, b), a);
 });
 
+// #2556 — trascinare un'icona su un'altra le scambia: il registro contava solo l'inserimento, e «rimetti come prima»
+// lasciava la griglia diversa ogni volta che in mezzo c'era una sola icona.
+test('annullare uno scambio rimette ogni griglia com\'era, blocchi compresi, e nomina l\'icona trascinata', () => {
+  const partenze = [D.migra(undefined).layout];
+  partenze.push(D.conBlocco(partenze[0], 'testo:search', true));
+  let quanti = 0;
+  for (const a of partenze) {
+    for (const ctx of Object.keys(D.CONTESTI)) {
+      const tutte = [...a[D.zonaFila(ctx)], ...a[D.zonaAltro(ctx)]];
+      for (const id of tutte) {
+        for (const altra of tutte) {
+          if (id === altra) continue;
+          const b = D.applicaPosa(a, { id, target: D.posizione(a, altra).zona, scambiaCon: altra });
+          const cambi = C.cambiIcone(a, b, { mossa: id });
+          assert.equal(cambi[0].chiave, `icona:${id}`, `${id} su ${altra}`);
+          assert.deepEqual(C.annulloIcone({ cambi }, b), a, `${id} su ${altra}`);
+          // Annullare l'annullo non sa chi era stato trascinato: deve tornare lo stesso.
+          assert.deepEqual(vicina(C.annulloIcone({ cambi: C.cambiIcone(b, a) }, a), id), vicina(b, id), `di nuovo ${id} su ${altra}`);
+          quanti++;
+        }
+      }
+    }
+  }
+  assert.ok(quanti > 272, `provati solo ${quanti} scambi`);
+});
+
 test('la riga di prima che entra nella barra non è un cambio; uno spostamento dalla barra sì, e si annulla da solo', async () => {
   const migrata = await Layout.leggi();
   assert.deepEqual(migrata.bar.slice(-7), ['translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab']);

@@ -153,6 +153,27 @@ const TRAVESTI = `var travesti = (function () {
     };
   })();`;
 
+// `altrove(f, FP)`: il testo di una funzione nata in un'altra finestra, detto dal toString di lì, che ne conosce le
+// maschere (#1616); undefined se è di questa, dove FP è Function.prototype. Lo dice tutta la catena dei prototipi: quello
+// di una sottoclasse è la sua classe (#4485). Un toString di lì che riporta qui trova `inCorso` e si ferma; il tetto è
+// per un Proxy che si dà per prototipo sé stesso.
+const ALTROVE = `var altrove = (function () {
+    var R = Reflect.apply, protoDi = Object.getPrototypeOf, inCorso = false;
+    return function altrove(f, FP) {
+      if (inCorso) return undefined;
+      inCorso = true;
+      try {
+        var casa = null;
+        for (var p = protoDi(f), i = 0; p && i < 4096; p = protoDi(p), i++) {
+          if (p === FP) return undefined;
+          if (typeof p === 'function') casa = p;
+        }
+        if (!casa || p) return undefined;
+        return R(casa.toString, f, []);
+      } catch (e) { return undefined; } finally { inCorso = false; }
+    };
+  })();`;
+
 // Dà alla sonda `maschera(fn, orig, nome)`, `mascheraToString()` (da chiamare dopo aver mascherato le sue funzioni) e
 // `pulisci`. La sonda va iniettata firmata. Solo funzioni prese adesso: apply o i metodi di WeakMap riscritti dalla
 // pagina vedrebbero ogni chiamata a un sostituto (#1439).
@@ -176,4 +197,4 @@ const SORGENTE = `${PULISCI}
     }, oStr, 'toString');
   }`;
 
-module.exports = { SORGENTE, PULISCI, TRAVESTI, MARCA, firmato };
+module.exports = { SORGENTE, PULISCI, TRAVESTI, ALTROVE, MARCA, firmato };

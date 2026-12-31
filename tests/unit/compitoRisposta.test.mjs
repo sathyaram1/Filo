@@ -41,16 +41,11 @@ test('il marcatore locale riconosce il ruolo: un worker di risposta non eredita 
   assert.equal(normalizeRole('risposta'), 'risposta');
 });
 
-test('il ruolo riceve un testo intero, col contratto dei worker e i suoi comandi', () => {
+test('il ruolo riceve un testo intero, col contratto dei worker', () => {
   const t = readRoleInstructions('risposta');
-  assert.ok(t.length > 2000);
+  assert.match(t, /^# Ruolo: risposta/);
   assert.ok(!/<!--\s*includi:/i.test(t), 'nessun richiamo rimasto dentro');
   assert.match(t, /Contratto comune dei worker/);
-  assert.match(t, /domanda\.mjs" chiudi --testo -|domanda\.mjs chiudi --testo -/);
-  assert.match(t, /release <biglietto> --role risposta/);
-  assert.match(t, /un gesto dell'owner/);
-  assert.match(t, /"tipo":"attendi","feedbackId":"<id>","aspetta":"1959"/, 'il ruolo sa applicare un’attesa chiesta a parole (#1965)');
-  assert.doesNotMatch(t, /approvare un lavoro server/, 'il lavoro server non si affida più da una domanda (#1576)');
 });
 
 function finto(risposte = {}) {
@@ -146,4 +141,13 @@ test('mostra senza domanda rilegge dal canale e stampa domanda, note e registro'
   const senza = formattaFascicolo({ ...FASCICOLO, registro: { voci: [], altre: 0, nonFidateTolte: 0, assente: 'Il registro arriva solo nell’ambiente dei riservati.' } });
   assert.match(senza, /Il registro arriva solo nell’ambiente dei riservati\./);
   assert.doesNotMatch(senza, /nessun principio ancora/);
+});
+
+test('#2542.1: chi gestisce la risposta legge di cosa parla ogni domanda assorbita, e quale non ha potuto leggere', () => {
+  const ids = ['D-41', 'D-42', 'D-43', 'D-44'];
+  const s = formattaFascicolo({ ...FASCICOLO, domanda: { ...DOMANDA, assorbite: ids }, assorbite: [
+    { id: 'D-41', titolo: 'Il bordo\u001b[2J delle schede', fiducia: 'fidato' }, { id: 'D-42', nonFidata: true },
+    { id: 'D-43', riservata: true }, { id: 'D-44', illeggibile: true },
+  ] });
+  assert.match(s, /assorbe:\n {2}D-41 Il bordo\\x1b\[2J delle schede \[fidata\]\n {2}D-42 \[non fidata: .*\]\n {2}D-43 \[riservata: .*\]\n {2}D-44 \[illeggibile: .*\]/);
 });

@@ -35,6 +35,15 @@
     const tab = t || {};
     const gruppi = [];
     const conChat = chat ? { subAction: 'tab-osserva-chat' } : {};
+    // Il lettore audio (#3492) si comanda da ogni pagina, senza tornare alla sua.
+    if (tab.ascolto) {
+      gruppi.push([
+        tab.ascolto.suona ? { label: 'Pausa', verbo: 'pause', oggetto: 'l\'audio', action: 'tab-ascolto-alterna' }
+          : { label: 'Riprendi', icon: 'play', action: 'tab-ascolto-alterna' },
+        { label: '3 secondi indietro', icon: 'undo', action: 'tab-ascolto-indietro3' },
+        ...(tab.ascolto.prossimo ? [{ label: 'Avanti', icon: 'forward', action: 'tab-ascolto-avanti' }] : []),
+      ]);
+    }
     gruppi.push([
       tab.bloccata
         ? { label: 'Sblocca', verbo: 'lock', icon: 'lockOpen', oggetto: SCHEDA, action: 'tab-sblocca' }
@@ -48,9 +57,19 @@
         ? [{ label: 'Smetti di osservare', verbo: 'observe', icon: 'eyeOff', oggetto: SCHEDA, action: 'tab-osserva', ...conChat }]
         : tab.osservabile ? [{ label: 'Osserva questa scheda', verbo: 'observe', oggetto: SCHEDA, action: 'tab-osserva', ...conChat }] : []),
     ]);
+    // Un file del computer, nel lettore o in una scheda sua (#3493); la pagina e il disegno si leggono anche come codice.
+    const url = String(tab.url || '');
+    const nelLettore = /^filo:\/\/editor\/codice\.html\?(?:.*&)?f=/i.test(url);
+    if (nelLettore || /^file:/i.test(url)) {
+      gruppi.push([
+        ...(/^file:[^?#]*\.(?:html?|xhtml|svg)(?:[?#]|$)/i.test(url) ? [{ label: 'Vedi il codice', verbo: 'show', action: 'tab-file-codice' }] : []),
+        { label: 'Mostra nella cartella', verbo: 'folder', action: 'tab-file-cartella' },
+        { label: 'Copia il percorso', verbo: 'copy', oggetto: 'il percorso', action: 'tab-file-percorso' },
+      ]);
+    }
     // Le voci del paese solo con un fornitore configurato: una voce che non può funzionare non compare.
     const paese = [];
-    if (proxy && proxy.configured) {
+    if (proxy && proxy.configured && !nelLettore) {
       if (tab.proxy) {
         paese.push({ label: 'Cambia paese', verbo: 'country', action: 'tab-proxy-pick' });
         paese.push({ label: 'Torna in Italia', verbo: 'back', action: 'tab-proxy-clear' });

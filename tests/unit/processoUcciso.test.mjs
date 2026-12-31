@@ -348,8 +348,8 @@ describe('il guasto di un processo ucciso', () => {
     // Un'uscita 1 è un rosso qualunque: il fermo resta quello di prima.
     const rosso = testoGuasto({ fermoMs: 21 * 60000, ultimo: { ...ultimo, uscita: 1 } });
     assert.match(rosso, /^guasto: strumento worker: worker fermo da 21 minuti .*forse un permesso, forse il modello/);
-    // Uno strumento ancora senza risposta resta un permesso in attesa.
-    assert.match(testoGuasto({ fermoMs: 21 * 60000, attesa: { nome: 'Bash', comando: 'git push' }, corsa: segno, ultimo }), /^guasto: permessi git:/);
+    // Uno strumento ancora senza risposta resta quello, non un processo ucciso.
+    assert.match(testoGuasto({ fermoMs: 21 * 60000, attesa: { nome: 'Bash', comando: 'git push' }, corsa: segno, ultimo }), /^guasto: strumento worker: strumento senza risposta:/);
   });
 
   test('la veglia passa l\'autopsia al guasto che rilascia', async () => {
@@ -430,9 +430,9 @@ describe('il guasto di un processo ucciso', () => {
     assert.match(g, /^guasto: strumento npm: processo interrotto durante Bash delle 18:45:00 UTC: la sessione di Claude Code è ripartita alle 18:50:00 UTC/);
     assert.match(g, /Da lì il worker non dà segni di vita da 21 minuti .*: la sua sessione non è tornata\. Processi nella cartella: nessuno\./);
     assert.doesNotMatch(g, /permess|137/);
-    // Con la stessa sessione lo strumento senza risposta resta un permesso in attesa.
+    // Con la stessa sessione lo strumento resta senza risposta.
     const stessa = letturaMemoria(leggiDa(conClaude(contenitore(), 226, 11000)), { CLAUDE_PID: '226' });
-    assert.match(testoGuasto({ fermoMs: 21 * 60000, attesa, memoria: stessa }), /^guasto: permessi npm:/);
+    assert.match(testoGuasto({ fermoMs: 21 * 60000, attesa, memoria: stessa }), /^guasto: strumento worker: strumento senza risposta:/);
   });
 
   test('#2571.1 la veglia: dopo un 137 con la stessa sessione viva si è fermato il worker, non la sessione', () => {

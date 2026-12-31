@@ -43,6 +43,19 @@ test('right-click su sito ostile (handler su body) apre il menu Filo, non quello
   await expect(page.locator('#site-menu')).toHaveCount(0);
 });
 
+// Il browser cerca un nome libero di `window` fra gli `id` della pagina, anche nel mondo isolato di Filo (#3491).
+test('un elemento col nome del lettore video non spegne il menu di Filo su quel sito', async ({ openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, `<!doctype html><body><a id="SN_LETTORE_VIDEO_PAGINA"></a>
+    <video id="player" width="320" height="180" style="background:#000"></video>
+    <div id="annuncio" style="width:360px;height:80px;background:#fc0">Offerta del giorno</div></body>`);
+  await page.locator('#player').click({ button: 'right' });
+  await expect(menuDi(page).voce('Condividi').first()).toBeAttached();
+  await page.keyboard.press('Escape');
+  await page.locator('#annuncio').click({ button: 'right' });
+  await menuDi(page).scegli('Nascondi questo riquadro');
+  await expect(page.locator('#annuncio')).toBeHidden();
+});
+
 test('Shift + right-click su sito ostile resta escape hatch (nessun menu Filo)', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, mkHTML('document'));
   await page.keyboard.down('Shift');

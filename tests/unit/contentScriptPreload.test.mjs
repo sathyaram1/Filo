@@ -33,11 +33,17 @@ const DIFFERENZE = {
     'src/shared/campoAccesso.js': 'campi di accesso dei siti a cui proporre l\'email: le pagine interne sono di Filo',
     'src/content/campoCoperto.js': 'quali campi l\'utente non vede, per la proposta dell\'email: niente proposte sulle pagine di Filo',
     'src/content/propostaEmail.js': 'l\'email dell\'account proposta nei campi di accesso: niente proposte sulle pagine di Filo',
+    'src/shared/campoCredenziali.js': 'quale dato salvato chiede un campo di un sito: le pagine di Filo non ne ricevono',
+    'src/content/campiDelModulo.js': 'quale dato salvato chiede un campo di un sito: le pagine di Filo non ne ricevono',
+    'src/content/credenziali.js': 'un accesso appena fatto su un sito, da proporre di salvare: sulle pagine di Filo non si propone',
     'src/shared/testoDeiCampi.js': 'il testo scritto nei campi dei siti che non si perde: si conserva solo su http e https',
+    'src/content/firmaDeiCampi.js': 'come si riconosce un campo, per il testo che non si perde: si conserva solo su http e https',
     'src/content/testoDeiCampi.js': 'il testo scritto nei campi dei siti che non si perde: si conserva solo su http e https',
     'src/content/riquadriSopraLaScheda.js': 'i riquadri nello strato sopra la scheda: sulle pagine di Filo restano nella pagina',
     'src/shared/precarico.js': 'il precarico dei link (#1985): solo le pagine dei siti, quelle di Filo sono già sul computer',
     'src/content/precarico.js': 'il precarico dei link (#1985): solo le pagine dei siti, quelle di Filo sono già sul computer',
+    ...Object.fromEntries(['shared/lettoreVideo.js', 'shared/pannelliApp.js', 'shared/colonnaStrumenti.js', 'content/lettoreFotogrammi.js', 'content/lettorePannelli.js', 'content/lettoreBarra.js','content/lettoreUscite.js', 'content/lettoreVideo.js', 'content/lettoreAssente.js']
+      .map((f) => [`src/${f}`, 'il lettore video (#3491) veste il documento di un file video, che non è mai una pagina di Filo'])),
   },
   soloPagineInterne: {
     'tests/fixtures/testModels.js': 'modelli di prova, caricati solo con NODE_ENV=test',
@@ -49,11 +55,16 @@ const DIFFERENZE = {
 // e in coda chi lo comanda.
 const FUORI_DALLO_STRATO = {
   'src/shared/tabColor.js': 'il colore della scheda: lo strato parla come la pagina ma non la descrive',
+  'src/shared/aStileFatto.js': 'lo usa il colore della scheda: lo strato parla come la pagina ma non la descrive',
   'src/content/pageColor.js': 'il colore della scheda: lo strato parla come la pagina ma non la descrive',
   'tests/fixtures/testModels.js': 'modelli di prova delle pagine interne',
   'src/shared/trascinoInterno.js': 'l’Aiuto nello strato serve un sito: lì un riferimento trascinato entra come testo',
+  'src/shared/datiPersonali.js': 'i dati di una cattura li cerca la pagina catturata: lo strato non fotografa niente',
+  'src/shared/pathsSafety.js': 'la forma del codice fiscale serve a datiPersonali.js, che lo strato non carica',
   'src/shared/menuDescritto.js': 'lo strato dei riquadri non è una scheda: il main non gli apre lo strato del menu',
   'src/content/menuNelloStrato.js': 'lo strato dei riquadri non è una scheda: il main non gli apre lo strato del menu',
+  'src/content/puntatoreQui.js': 'serve solo alle combinazioni di tasti, che lo strato non carica',
+  'src/content/combinazioni.js': 'le combinazioni di tasti agiscono sulla scheda sotto il puntatore, non sui riquadri di Filo',
 };
 const SOLO_NELLO_STRATO = ['src/content/stratoRiquadri.js'];
 

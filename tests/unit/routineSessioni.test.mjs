@@ -15,7 +15,7 @@ const A = globalThis.SN_CONST.AUTOMATION;
 // La fila alla partenza (#3033): spenta, 200, gli esclusi di SPEC-FILA § 2.4, 12 ore; il giro di lettura (#3042).
 const FILA = {
   filaAccesa: false, filaTetto: 200,
-  filaEsclusi: ['src/shared/patchNotes.js', 'src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js', 'PATTERNS.md', 'tests/verifica/'],
+  filaEsclusi: ['src/shared/patchNotes.js', 'src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js', 'PATTERNS.md', 'PATTERNS-SICUREZZA.md', 'tests/verifica/'],
   filaSogliaIncagliatoOre: 12,
   filaMinimo: 150, giroQuanti: 50, giroMaxFila: 20, giroControlloDopoGiorni: 30,
 };
@@ -31,7 +31,7 @@ test('l\'intervallo delle sessioni è suo, non quello dei bilanci', () => {
 test('un documento senza i campi vale come il comportamento di oggi', () => {
   assert.deepEqual(RS.leggiDoc({}), {
     maxSessions: 20, priorityAccount: '', accountAOff: false, accountBOff: false, manutentoreAcceso: false, riservatiOff: false, riservatiTetto: 20,
-    unitWindows: 'toccati', ...FILA,
+    ...FILA,
   });
   assert.deepEqual(RS.leggiDoc(null), RS.leggiDoc({}));
   assert.deepEqual(RS.leggiDoc(undefined), RS.leggiDoc({}));
@@ -40,7 +40,7 @@ test('un documento senza i campi vale come il comportamento di oggi', () => {
 test('il documento si legge com\'è, e un valore storto non fa esplodere la pagina', () => {
   assert.deepEqual(RS.leggiDoc({
     maxSessions: 7, priorityAccount: 'B', accountAOff: true, accountBOff: false, riservatiOff: true, riservatiTetto: 3,
-  }), { maxSessions: 7, priorityAccount: 'B', accountAOff: true, accountBOff: false, manutentoreAcceso: false, riservatiOff: true, riservatiTetto: 3, unitWindows: 'toccati', ...FILA });
+  }), { maxSessions: 7, priorityAccount: 'B', accountAOff: true, accountBOff: false, manutentoreAcceso: false, riservatiOff: true, riservatiTetto: 3, ...FILA });
   assert.equal(RS.leggiDoc({ manutentoreAcceso: true }).manutentoreAcceso, true);
   assert.equal(RS.leggiDoc({ manutentoreAcceso: 'sì' }).manutentoreAcceso, false, 'solo un vero booleano lo accende');
   assert.deepEqual(RS.valida({ manutentoreAcceso: true }), { ok: true, valori: { manutentoreAcceso: true } });
@@ -166,25 +166,26 @@ test('pause lunghe: domani, o la data; scadute o sporche non diventano una riga'
   assert.match(RS.pausaInParole('La routine server (account B)', { finoMs: ORA + ORE, perche: 'http_429', account: 'B', oggi: 4 }, ORA).dettaglio, /oggi su quell'account: 4/);
 });
 
-test('gli unit su Windows al cancello (#2225): tre scelte, i toccati senza il campo, e il workflow le capisce tutte', async () => {
-  assert.ok(RS.CHIAVI.includes('unitWindows'), 'il main la inoltra e la rilegge');
-  assert.deepEqual([...RS.UNIT_WINDOWS], ['toccati', 'tutti', 'spento']);
-  for (const m of RS.UNIT_WINDOWS) {
-    assert.equal(RS.leggiDoc({ unitWindows: m }).unitWindows, m);
-    assert.deepEqual(RS.valida({ unitWindows: m }), { ok: true, valori: { unitWindows: m } });
+test('un errore di rete da solo dice che riprova al giro dopo; dal terzo di fila la pausa cresce (#2560)', () => {
+  const rete = (strikes) => RS.pausaInParole('Account A', { finoMs: ORA + 5 * 60000, perche: 'network', strikes, oggi: 1 }, ORA).dettaglio;
+  for (const n of [1, 2]) {
+    assert.match(rete(n), /^Riprova da sola al prossimo giro, entro dieci minuti\. La pausa si allunga dal 3º errore di rete di fila\./);
+    assert.doesNotMatch(rete(n), /raddoppia|rifiut/);
   }
-  for (const storto of ['', 'TUTTI', 'tutti ', 1, true, '<b>spento</b>']) {
-    assert.equal(RS.leggiDoc({ unitWindows: storto }).unitWindows, 'toccati', String(storto));
-    const r = RS.valida({ unitWindows: storto });
-    assert.equal(r.ok, false, String(storto));
-    assert.match(r.testo, /^Unit su Windows: vale «toccati», «tutti», «spento»\. Non salvato\.$/);
+  assert.match(rete(3), /^3 errori di rete di fila: la pausa raddoppia a ogni errore, fino a un giorno\./);
+  // La prima pausa di una routine server è corta: l'hover non promette il raddoppio di una pausa di ore.
+  const server = (strikes) => RS.pausaInParole('La routine server', { finoMs: ORA + 15 * 60000, perche: 'dead_round', strikes }, ORA, { primaCorta: true }).dettaglio;
+  assert.match(server(1), /^La prima pausa è corta: dal secondo fallimento di fila dura ore/);
+  assert.match(server(2), /^2 accensioni di fila senza sessione: la pausa raddoppia/);
+});
+
+test('i lavori del server che aspettano con le sue routine tutte in pausa, in una riga (#2560)', () => {
+  assert.equal(RS.fermoInParole({ ripresaMs: ORA + 2 * ORE, pronti: 3, urgenti: 1 }, ORA), '3 lavori del server pronti, 1 a priorità 3, aspettano: si riparte alle 12:00.');
+  assert.equal(RS.fermoInParole({ ripresaMs: ORA + 2 * ORE, pronti: 2, urgenti: 0 }, ORA), '2 lavori del server pronti aspettano: si riparte alle 12:00.');
+  assert.equal(RS.fermoInParole({ ripresaMs: ORA + 24 * ORE, pronti: 1, urgenti: 1 }, ORA), 'Un lavoro del server pronto, a priorità 3, aspetta: si riparte domani alle 10:00.');
+  for (const vuoto of [null, undefined, {}, { ripresaMs: ORA - 1, pronti: 3 }, { ripresaMs: ORA + ORE, pronti: 0 }, { ripresaMs: 'x', pronti: 2 }]) {
+    assert.equal(RS.fermoInParole(vuoto, ORA), '');
   }
-  const { readFileSync } = await import('node:fs');
-  const wf = readFileSync(new URL('../../.github/workflows/unit-fusione.yml', import.meta.url), 'utf8');
-  assert.match(wf, /if: github\.event\.client_payload\.windows != 'spento'/, '«spento» toglie la parte Windows');
-  const { modoUnit } = await import('../../scripts/unit-fusione-azione.mjs');
-  assert.equal(modoUnit('tutti'), 'tutti');
-  assert.equal(modoUnit('toccati'), 'toccati');
 });
 
 test('la routine riservati (#2069): spenta solo con un vero booleano, e un tetto intero da 1 al massimo', () => {
@@ -215,6 +216,7 @@ test('lo stato della routine riservati in una riga: cosa ha deciso il pacemaker 
   assert.equal(RS.statoRiservati({ perche: 'motivo_nuovo' }), 'Ferma: stato non leggibile; mai accesa oggi.');
   // #2774: il perché che il pacemaker scrive quando lascia il posto ai lavori dell'ordine (pacemaker.POSTI_ALLA_SEQUENZA).
   assert.equal(RS.statoRiservati({ perche: 'posti_alla_sequenza', oggi: 0 }), 'Ferma: i posti liberi vanno ai lavori che vengono prima nell’ordine; mai accesa oggi.');
+  assert.equal(RS.statoRiservati({ perche: 'tetto_giro', oggi: 15 }), 'Ferma: il giro ha già acceso il massimo, riparte al prossimo; accesa 15 volte oggi.');
   // La sua pausa conta le accensioni sue, non quelle dell'account.
   const ora = Date.parse('2026-11-01T10:00:00Z');
   const p = RS.pausaInParole('La routine riservati dell’account A', { finoMs: ora + 3600000, perche: 'http_402', strikes: 1, account: 'A', oggi: 2 }, ora, { contoDi: 'routine' });

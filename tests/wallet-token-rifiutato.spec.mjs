@@ -43,10 +43,10 @@ test.beforeAll(async () => {
         if (corpoDi(token).rt !== 'rt-owner-nuovo') return json(res, 401, { error: { message: 'Unauthenticated', status: 'UNAUTHENTICATED' } });
         return json(res, 200, {
           result: {
-            config: { invitesRemaining: 9, entryCredits: 5000, dailyCredits: 100, eurUsd: 1.2, eurUsdAt: '2026-09-10', maxGrantUsd: 50 },
-            totals: { users: 1, totalLimitUsd: 4.2, maxGrantUsd: 50 },
+            config: { limiteSettimanaleUsd: 11, sogliaLeggeraPct: 90, postiMassimi: 25, giorniPostoAttivo: 14 },
+            posti: { attivi: 1, totali: 1, massimi: 25, inAttesa: 0 },
             ownerInvites: [],
-            users: [{ pseudonym: 'abcdef0123456789', balance: { credits: 5000, creditsGranted: 5000, usageUsd: 0 }, invitedBy: 'owner', createdAt: '2026-09-10T08:00:00.000Z', usage: { rows: 0 } }],
+            users: [{ pseudonym: 'abcdef0123456789', limiteUsd: 11, usoUsd: 3, attivo: true, entrata: 'libero', createdAt: '2026-09-10T08:00:00.000Z' }],
           },
         });
       }

@@ -24,6 +24,8 @@ const DiskStorage = require('./shim/storage');
 const { chiediConferma, ritiraConferma } = require('./confermeSopraPagina');
 const AzioniContate = require('./services/azioniContate');
 const Strade = require('./services/contatoriStrade');
+const GestiFila = require('./tabs/gestiFila');
+const ComandiFinestra = require('./services/comandiFinestra');
 const VociMenuUsate = require('./services/vociMenuUsate');
 const { CANALI_WEB, richiestaAIDaUnSito } = require('./services/impostazioniPerOrigine');
 const { daFilo, origineDi, daUnSito } = require('./services/handlers/origine');
@@ -60,7 +62,7 @@ function provenienzaDi(info) {
 // In questo file `ipcMain` è quello di Electron col cancello davanti. Sentinella: tests/unit/domandeDaiSiti.test.mjs.
 const CANALI_DELLA_BARRA = Object.freeze(new Set([
   'tabs:open', 'tabs:close', 'tabs:activate', 'tabs:navigate', 'tabs:move', 'tabs:reserve-top', 'tabs:set-chrome-compact',
-  'tabs:back', 'tabs:forward', 'tabs:reload', 'tabs:set-muted', 'tabs:duplicate', 'tabs:blocca', 'tabs:riapri-chiusa',
+  'tabs:back', 'tabs:forward', 'tabs:reload', 'tabs:set-muted', 'tabs:ascolto', 'tabs:duplicate', 'tabs:blocca', 'tabs:riapri-chiusa',
   'tabs:ci-sono-chiuse', 'tabs:scrivi-indirizzo', 'tabs:help', 'tabs:set-active-visible', 'tabs:snapshot',
   'tabs:permesso-risposta', 'tabs:permessi', 'tabs:permessi-dimentica', 'tabs:open-blocked-popup', 'tabs:set-proxy',
   'tabs:clear-proxy', 'tabs:resta-connesso', 'tabs:dimentica-sito', 'tabs:cookie-banners', 'tabs:proxy-status',
@@ -68,7 +70,7 @@ const CANALI_DELLA_BARRA = Object.freeze(new Set([
   'shell:rilascio-nella-chat', 'shell:link-su-scheda', 'shell:scheda-fuori', 'shell:rettangoli-schede',
   'avvisi:stato', 'avvisi:davanti', 'avvisi:sistema', 'barra:dalla-shell', 'barra:commuta', 'barra:chiudi',
   'barra:menu-maniglia', 'anteprima:mostra', 'anteprima:prepara', 'anteprima:nascondi',
-  'window:minimize', 'window:toggle-maximize', 'window:close', 'window:open-incognito',
+  'window:minimize', 'window:toggle-maximize', 'window:close', 'window:open-incognito', 'window:open-normal', 'window:quit',
 ]));
 const RIFIUTO = Object.freeze({ ok: false, code: 'forbidden', error: 'forbidden' });
 function passaDa(canale, event) {
@@ -142,17 +144,12 @@ const RISPOSTE_DI_AVVIO = {
     try {
       const wc = event.sender;
       const top = event.senderFrame && wc.mainFrame && event.senderFrame.frameTreeNodeId === wc.mainFrame.frameTreeNodeId;
-      if (top) {
-        for (const w of BrowserWindow.getAllWindows()) {
-          const tm = w._filoTabs;
-          if (tm && tm.tabs && tm.tabs.some((t) => t.view && t.view.webContents === wc)) {
-            out = tm.takeCookieWipe(String(href || ''));
-            // La memoria della pagina che «Resta connesso» ha portato nel jar nuovo (tabs/tabRestaConnesso.js).
-            const semina = tm.takeSemina(wc, String(href || ''));
-            if (semina) out = { ...(out || {}), semina: semina.locale, seminaSessione: semina.sessione, seminaDb: semina.database };
-            break;
-          }
-        }
+      const { tm } = (top && require('./schedaDellaPagina').trova(wc)) || {};
+      if (tm) {
+        out = tm.takeCookieWipe(String(href || ''));
+        // La memoria della pagina che «Resta connesso» ha portato nel jar nuovo (tabs/tabRestaConnesso.js).
+        const semina = tm.takeSemina(wc, String(href || ''));
+        if (semina) out = { ...(out || {}), semina: semina.locale, seminaSessione: semina.sessione, seminaDb: semina.database };
       }
     } catch (_) { out = null; }
     return out;
@@ -242,6 +239,13 @@ function registerIpcHandlers() {
 
   // #3179 — il tema delle pagine interne prima del loro primo disegno.
   require('./sfondoDelTema').ascolta(ipcMain);
+
+  // #1986 — la pagina costruita prima del clic sa se è ancora al buio, prima dei suoi script.
+  const PaginaPrecostruita = require('./tabs/paginaPrecostruita');
+  ipcMain.on('filo:pagina-al-buio', (event, href) => {
+    try { event.returnValue = PaginaPrecostruita.statoPerIlFrame(event, indirizzoDelFrame(event, href)); } catch (_) { event.returnValue = { buio: false }; }
+  });
+  ipcMain.on('filo:pagina-al-buio-scarta', (event, motivo) => { PaginaPrecostruita.scartaDi(event.sender, motivo === 'notifica' ? 'notifica' : 'dialogo'); });
 
   // #1974 — le regole che tolgono le pubblicità di YouTube: SINCRONO, devono girare prima degli script del sito.
   ipcMain.on('filo:youtube-regole', (event, href) => {
@@ -340,10 +344,10 @@ function registerIpcHandlers() {
   });
 
   // Sincroni: devono arrivare prima della finestra che la pagina chiede nello stesso clic (#737.1 giri 6 e 7).
-  ipcMain.on('filo:gesto-pagina', (event, tasto, proprio, punto) => {
+  ipcMain.on('filo:gesto-pagina', (event, tasto, proprio, punto, da, su) => {
     const p = punto && typeof punto === 'object'
       ? { x: Number(punto.x), y: Number(punto.y), pulsante: Number(punto.pulsante), ctrl: punto.ctrl === true } : null;
-    const vero = require('./services/permessiPagine').gestoDellaPagina(event.sender, event.senderFrame, tasto, p);
+    const vero = require('./services/permessiPagine').gestoDellaPagina(event.sender, event.senderFrame, tasto, p, Number(da) || 0, su);
     if (vero) gestoVeroNelFrame(event, proprio === true);
     // Vale anche per il rilevatore dei siti pericolosi, riquadri compresi: uno scaricamento che segue l'ha chiesto l'utente (#814).
     // Lo stesso gesto dei permessi: il clic che Filo dà da sé (il «Salta» delle pubblicità) non è dell'utente.
@@ -388,6 +392,16 @@ function registerIpcHandlers() {
     } catch (_) {}
     event.returnValue = fermo;
   });
+  const memoriaPagine = require('./services/memoriaPagineLocali');
+  memoriaPagine.scriviAllaChiusura(require('electron').app);
+  ipcMain.on('filo:memoria-locale', (event) => {
+    let r = null;
+    try { r = memoriaPagine.tutto(event.sender); } catch (e) { console.warn('[Filo] memoria delle pagine del computer:', e?.message || e); }
+    event.returnValue = r;
+  });
+  ipcMain.on('filo:memoria-locale-cambia', (event, quale, k, v) => {
+    try { memoriaPagine.cambia(event, quale, k, v); } catch (e) { console.warn('[Filo] memoria delle pagine del computer:', e?.message || e); }
+  });
   // Lo dice solo per una pagina che sta davvero nella sessione di un file: un sito qualunque non lo fa comparire.
   ipcMain.on('filo:senza-rete', (event, url) => {
     try {
@@ -401,6 +415,15 @@ function registerIpcHandlers() {
   ipcMain.on('shell:rilascio-nella-chat', (event, voci) => {
     const win = finestraDellaBarra(event.sender);
     if (win) RilascioNellaChat.consegna(win, voci).catch(() => {});
+  });
+  // #3493 — un file lasciato sulla fila si apre come quello cliccato in chat, con le stesse regole.
+  ipcMain.on('shell:file-sulla-fila', async (event, percorsi) => {
+    const win = finestraDellaBarra(event.sender);
+    if (!win) return;
+    const F = require('./services/fileDelComputer');
+    for (const p of (Array.isArray(percorsi) ? percorsi : []).filter((x) => typeof x === 'string' && x).slice(0, 50)) {
+      try { await F.apriDaUnClic(win, F.indirizzoDi(p), { inFilo: true }); } catch (e) { console.warn('[Filo] file sulla fila', e?.message || e); }
+    }
   });
   // #1623.1 — una pagina ha cominciato a trascinare una sua immagine: chi la riceve in chat la scarica per conto suo.
   ipcMain.on('filo:trascino-immagine', (event, url) => {
@@ -425,6 +448,21 @@ function registerIpcHandlers() {
     let z = 1;
     try { z = event.sender.getZoomFactor() || 1; } catch (_) {}
     try { SchedaTrascinata.riceve(win, dati, z); } catch (e) { console.warn('[Filo] scheda trascinata', e?.message || e); }
+  });
+  // #3492 — audio lasciati sulla pagina, che non li ha voluti: si aprono nel lettore. Solo dalla scheda che si vede.
+  ipcMain.on('filo:rilascio-audio', (event, percorsi) => {
+    const wc = event.sender;
+    const win = BrowserWindow.getAllWindows().find((w) => { const t = w._filoTabs; return t?.tabs?.some((x) => x.id === t.activeId && x.view.webContents === wc); });
+    if (win) RilascioNellaChat.audio(win, percorsi).catch(() => {});
+  });
+  // #3492 — un collegamento diretto a un audio: la scheda passa al lettore. L'indirizzo lo legge il main, non chi scrive.
+  ipcMain.on('filo:audio-diretto', (event, tipo) => {
+    const wc = event.sender;
+    if (event.senderFrame !== wc.mainFrame) return;
+    setImmediate(() => {
+      const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs?.tabs?.some((t) => t.view.webContents === wc));
+      try { if (win && !wc.isDestroyed()) require('./services/lettoreAudio').daScheda(win._filoTabs, win._filoTabs.tabs.find((t) => t.view.webContents === wc), tipo); } catch (e) { console.warn('[Filo] audio diretto', e?.message || e); }
+    });
   });
   // Da un riquadro incorporato in un sito: il pannello sta nel frame principale della sua scheda.
   ipcMain.on('filo:rilascio-riquadro', (event, voci) => {
@@ -470,8 +508,8 @@ function registerIpcHandlers() {
     try {
       if (!event.senderFrame || event.senderFrame.parent) return;
       const wc = event.sender;
-      const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs?.tabs?.some((t) => t.view.webContents === wc));
-      if (win) { win._filoTabs.chiusaDallaPagina(wc); return; }
+      const sua = require('./schedaDellaPagina').trova(wc);
+      if (sua) { sua.tm.chiusaDallaPagina(wc); return; }
       const propria = BrowserWindow.fromWebContents(wc);
       // Chi segue la finestrella deve sapere che l'ha chiusa la pagina, non l'utente (tabs/tabRestaConnesso.js).
       if (propria && !propria._filoTabs && propria.webContents === wc) { propria._chiusaDallaPagina = true; propria.close(); }
@@ -515,7 +553,11 @@ function registerIpcHandlers() {
     // RAM invece che su disco. Copre TUTTE le azioni di memoria senza dover
     // gattare ogni singolo case.
     // Ogni stato che la richiesta salva diventa un evento del filo che dice da dove è venuto (#867).
-    const run = () => require('./services/registroCambi').con(provenienzaDi(info), () => handleMessage(msg, info));
+    const gestisci = () => handleMessage(msg, info);
+    // Le due richieste che portano a un modello ciò che si legge nella pagina: il lettore audio può averla vietata (#3492).
+    const { AI_REQUEST, TTS_SYNTH } = globalThis.SN_MSG.MSG;
+    const conPagina = [AI_REQUEST, TTS_SYNTH].includes(msg?.type) ? () => require('./services/lettoreAudioDivieto').perConto(info.url, gestisci) : gestisci;
+    const run = () => require('./services/registroCambi').con(provenienzaDi(info), conPagina);
     try {
       return info.isIncognito ? await DiskStorage.runIncognito(run) : await run();
     } catch (err) {
@@ -597,7 +639,8 @@ function registerIpcHandlers() {
         inFlightStreams.delete(requestId);
       }
     };
-    if (incognito) await DiskStorage.runIncognito(work); else await work();
+    const conPagina = () => require('./services/lettoreAudioDivieto').perConto(senderInfo(event).url, work);
+    if (incognito) await DiskStorage.runIncognito(conPagina); else await conPagina();
     return { ok: true };
   });
 
@@ -622,13 +665,13 @@ function registerIpcHandlers() {
   ipcMain.handle('shell:vaglia', async (event, { command, cwd, shell, daFuori } = {}) => {
     if (!(event.sender.getURL() || '').startsWith('filo://')) return { ok: false, error: 'forbidden' };
     if (typeof command !== 'string') return { ok: false, error: 'bad-args' };
-    const v = await decisioneComandoAMano({ comando: command, cwd: cartellaDellaSessione(event.sender.id, shell, cwd), shell: resolveShell(shell), daFuori: daFuori === true });
+    const v = await decisioneComandoAMano({ comando: command, cwd: cartellaDellaSessione(event.sender.id, shell, cwd), shell: resolveShell(shell), daFuori });
     if (v.risposta === 'si') { contaSe('confermaDecisa', 'ESEGUI_COMANDO', v.contati, 'automatica'); return { ok: true, risposta: 'si' }; }
     if (v.risposta === 'no') { contaSe('confermaDecisa', 'ESEGUI_COMANDO', v.contati, 'negata'); return { ok: true, risposta: 'no', no: v.no }; }
     const gettone = `comando:${require('node:crypto').randomBytes(12).toString('hex')}`;
     const ora = Date.now();
     for (const [g, c] of comandiDaConfermare) if (c.scade < ora) comandiDaConfermare.delete(g);
-    comandiDaConfermare.set(gettone, { chi: event.sender.id, comando: command.trim(), daFuori: daFuori === true, scade: ora + CONFERMA_COMANDO_MS });
+    comandiDaConfermare.set(gettone, { chi: event.sender.id, comando: command.trim(), daFuori, scade: ora + CONFERMA_COMANDO_MS });
     contaSe('confermaChiesta', gettone, 'ESEGUI_COMANDO', v.contati);
     return { ok: true, risposta: v.risposta, digita: v.digita === true, parti: v.parti, gettone, ...(v.avviso ? { avviso: v.avviso } : {}) };
   });
@@ -648,8 +691,8 @@ function registerIpcHandlers() {
     };
     const key = event.sender.id;
     // Un comando incollato resta incollato fino alla partenza: il gettone ricorda com'era quando è stato chiesto.
-    const daFuoriAllaDomanda = !!(gettone && comandiDaConfermare.get(gettone)?.daFuori);
-    const v = await decisioneComandoAMano({ comando: command, cwd: cartellaDellaSessione(key, shell, cwd), shell: resolveShell(shell), daFuori: daFuori === true || daFuoriAllaDomanda });
+    const daFuoriAllaDomanda = !!gettone && comandiDaConfermare.get(gettone)?.daFuori === true;
+    const v = await decisioneComandoAMano({ comando: command, cwd: cartellaDellaSessione(key, shell, cwd), shell: resolveShell(shell), daFuori: daFuoriAllaDomanda || daFuori });
     if (v.risposta !== 'si') {
       const c = gettone ? comandiDaConfermare.get(gettone) : null;
       const valido = v.risposta !== 'no' && !!c && c.chi === key && c.comando === command.trim() && c.scade >= Date.now();
@@ -792,23 +835,15 @@ function registerIpcHandlers() {
   // I gesti della barra delle schede sono azioni contate (#1461): fino alla pagina visibile e caricata.
   const gesto = (win, azione, fn) => AzioniContate.azione(azione, fn, { incognito: !!(win && win._filoIncognito) });
   // `via` (#1468): la shell dice se la scheda nuova viene dal suo pulsante o dal tasto.
+  // Le stesse strade della fila a schermo intero (tabs/gestiFila.js); «aperta da Filo» lo dice solo la barra di Filo.
   ipcMain.handle('tabs:open', (event, { url, via } = {}) => {
     const win = winFor(event);
     if (!win || !win._filoTabs) return { ok: false };
-    if ((!url || url === 'filo://newtab/') && ['pulsante_scheda', 'scorciatoia'].includes(via) && finestraDellaBarra(event.sender)) {
-      Strade.misura('azione', 'newTab', via, { incognito: !!win._filoIncognito });
-    }
-    // Per il giudizio sui siti «aperta da Filo» lo dice solo la barra di Filo.
-    const daShell = Boolean(finestraDellaBarra(event.sender));
-    const origine = daShell ? { tipo: 'filo', gesto: win._filoTabs.gestoSullaBarra() } : null;
-    const apri = () => win._filoTabs.openTab(url || 'filo://newtab/', origine ? { origine } : {});
-    // Una pagina di Filo la conta l'apertura della scheda, da qualunque strada (src/main/tabs.js).
-    const id = !url || url === 'filo://newtab/' ? gesto(win, 'new-tab', apri) : apri();
-    return { ok: true, id };
+    return { ok: true, id: GestiFila.apri(win._filoTabs, url, via) };
   });
   ipcMain.handle('tabs:close', (event, { id, via } = {}) => {
     const win = winFor(event);
-    if (win?._filoTabs) gesto(win, 'close-tab', () => win._filoTabs.closeTab(id, { via: typeof via === 'string' ? via : 'altro' }));
+    if (win?._filoTabs) GestiFila.chiudi(win._filoTabs, id, via);
     return { ok: true };
   });
   ipcMain.handle('tabs:activate', (event, { id }) => {
@@ -863,6 +898,11 @@ function registerIpcHandlers() {
     }
     return { ok: true };
   });
+  ipcMain.handle('tabs:ascolto', (event, { id, comando } = {}) => {
+    const tab = winFor(event)?._filoTabs?.tabs.find((t) => t.id === id);
+    if (!['alterna', 'indietro3', 'avanti'].includes(comando)) return { ok: false };
+    return { ok: require('./services/lettoreAudioAscolto').comandaScheda(tab, comando) };
+  });
   ipcMain.handle('tabs:duplicate', async (event, { id } = {}) => {
     const win = winFor(event);
     if (!win?._filoTabs) return { ok: false };
@@ -893,10 +933,10 @@ function registerIpcHandlers() {
     const win = finestraDellaBarra(event.sender);
     return !!(win && await win._filoTabs.ciSonoChiuse());
   });
-  ipcMain.handle('tabs:scrivi-indirizzo', async (event, { id } = {}) => {
+  ipcMain.handle('tabs:scrivi-indirizzo', async (event) => {
     const win = finestraDellaBarra(event.sender);
     if (!win) return { ok: false };
-    await gesto(win, 'address-bar', () => win._filoTabs.vaiAScrivereUnIndirizzo(id, { tasto: 'ctrl_l' }));
+    await gesto(win, 'address-bar', () => win._filoTabs.vaiAScrivereUnIndirizzo({ tasto: 'ctrl_l' }));
     return { ok: true };
   });
   ipcMain.handle('tabs:help', (event, { id } = {}) => {
@@ -923,6 +963,11 @@ function registerIpcHandlers() {
     return win._filoTabs.snapshot();
   });
   require('./services/microfonoDiFilo').registra({ ipcMain: elettrone.ipcMain, BrowserWindow });
+  const audioSchede = require('./services/audioSchede');
+  ipcMain.handle('filo:volume-lettore', audioSchede.lettore);
+  ipcMain.handle('filo:volume-uscite', audioSchede.apreUscite);
+  ipcMain.on('filo:volume-legge', audioSchede.leggePagina);
+  ipcMain.on('filo:volume-fatto', audioSchede.fatto);
   // Solo la cornice risponde a una domanda di permesso: è l'unico posto dove l'ha vista l'utente (#591.1).
   ipcMain.handle('tabs:permesso-risposta', (event, { id, si, fonte, unaVolta } = {}) => {
     if (!finestraDellaBarra(event.sender) || !id) return { ok: false };
@@ -991,7 +1036,7 @@ function registerIpcHandlers() {
   ipcMain.handle('tabs:dimentica-sito', async (event, { id } = {}) => {
     const win = finestraDellaBarra(event.sender);
     if (!win || !win._filoTabs) return { ok: false, error: 'forbidden' };
-    return win._filoTabs.dimenticaSito(id);
+    return win._filoTabs.dimenticaSito(id, { chiedi: true });
   });
   // #2876 — l'osservazione di una scheda, accesa o spenta dal menu o dall'occhio della linguetta. Solo dalla shell.
   ipcMain.handle('tabs:osserva', async (event, { id } = {}) => {
@@ -1098,7 +1143,8 @@ function registerIpcHandlers() {
     return win._filoTabs?.barra || null;
   };
   ipcMain.on('barra:dalla-shell', (event, dati) => { barraDellaShell(event)?.dallaShell(dati); });
-  ipcMain.on('barra:commuta', (event) => { barraDellaShell(event)?.commuta('clic'); });
+  // La maniglia non è una strada contata, la voce del tasto destro sulla fila sì (#2097).
+  ipcMain.on('barra:commuta', (event, dati) => { barraDellaShell(event)?.commuta('clic', dati?.via === 'tasto_destro_altro' ? dati.via : ''); });
   ipcMain.on('barra:chiudi', (event) => { barraDellaShell(event)?.chiudi(); });
   ipcMain.on('barra:menu-maniglia', (event, dati) => { barraDellaShell(event)?.menuDellaManiglia(dati); });
 
@@ -1114,18 +1160,13 @@ function registerIpcHandlers() {
   // In coordinate della barra (px CSS), per dirle se è ancora sulla fila delle schede.
   ipcMain.handle('shell:puntatore', (event) => {
     const win = finestraDellaBarra(event.sender);
-    if (!win || win.isDestroyed()) return null;
-    const { screen } = require('electron');
-    const p = screen.getCursorScreenPoint();
-    const b = win.getContentBounds();
-    const z = event.sender.getZoomFactor() || 1;
-    return { x: (p.x - b.x) / z, y: (p.y - b.y) / z };
+    return require('./puntoNellaBarra').nellaBarra(require('electron').screen.getCursorScreenPoint(), win);
   });
 
-  // #3059 — dove stanno le schede, per riconoscere un clic che il sistema ha dato alla cornice.
+  // #3059 — le zone della fila che si cliccano, per riconoscere un clic che il sistema ha dato alla cornice.
   ipcMain.on('shell:rettangoli-schede', (event, dati) => {
     const win = finestraDellaBarra(event.sender);
-    if (win) require('./clicNellaCornice').rettangoli(win, dati);
+    if (win) require('./clicNellaCornice').zone(win, dati);
   });
 
   // #430 — solo la barra della finestra chiede la carta, e solo per le sue schede.
@@ -1161,19 +1202,16 @@ function registerIpcHandlers() {
     return { ok: true };
   });
   ipcMain.handle('window:toggle-maximize', (event) => {
-    const win = winFor(event);
-    if (win) {
-      // A schermo intero il quadrato (scoperto con le schede dal bordo alto) non ha niente da massimizzare: ne esce.
-      const tabs = win._filoTabs;
-      if (tabs && tabs.contentFullscreen) tabs.setContentFullscreen(false);
-      else if (win.isMaximized()) win.unmaximize(); else win.maximize();
-    }
+    const win = winFor(event); if (win) ComandiFinestra.alterna(win);
     return { ok: true };
   });
   ipcMain.handle('window:close', (event) => {
-    const win = winFor(event); if (win) win.close();
+    ComandiFinestra.esegui(winFor(event), 'close');
     return { ok: true };
   });
+  // #2097 — dal tasto destro sulla fila: la finestra normale (dall'incognito) e l'uscita, come la barra dei menu.
+  ipcMain.handle('window:open-normal', (event) => ComandiFinestra.esegui(winFor(event), 'normal_window'));
+  ipcMain.handle('window:quit', (event) => ComandiFinestra.esegui(winFor(event), 'quit'));
 
   // Require pigro: window.js richiede questo file, e al boot sarebbe un ciclo.
   ipcMain.handle('window:open-incognito', () => {

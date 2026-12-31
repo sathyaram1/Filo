@@ -1,7 +1,7 @@
 // La consegna con la prova accanto dal lato di chi consegna (#2505): legge il JSON, lo controlla come il server e ci
 // attacca l'esito della prova dei test nuovi. Regole: src/shared/consegna.js; prove: tests/unit/consegnaCanale.test.mjs.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import '../../src/shared/consegna.js';
@@ -41,7 +41,7 @@ export function leggiConsegna(file, root, { prova = null, percorsi = null, log =
   if (!esito) {
     log('Prova dei test nuovi: per questa punta non ce n\'è una salvata (o dopo è cambiato del codice), la faccio qui, senza '
       + 'il lavoro e con: con degli spec nuovi dura minuti. La prossima volta lanciala dopo l\'ultimo commit di codice: '
-      + 'la riga delle novità e i .md dopo non la invalidano.');
+      + 'la riga delle novità e i .md che nessuna prova legge, dopo, non la invalidano.');
     // Il clone del server della prova di prima, o quello del lavoro server: la parte del server non si perde.
     esito = provaDelRamo(root, { log, server: cloneDellUltimaProva(root) });
     if (esito.errore) return { errore: `la prova dei test nuovi non è riuscita: ${esito.errore}` };

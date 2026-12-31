@@ -196,17 +196,9 @@ test('la segnalazione automatica parte con la versione e senza gli errori, che p
     const Cr = globalThis.SN_FEEDBACK_CRYPTO;
     const cifra = Cr.encryptForOwner.bind(Cr);
     Cr.encryptForOwner = async (t, ...resto) => { globalThis.__inChiaro.push(String(t)); return cifra(t, ...resto); };
-    const rete = globalThis.fetch;
-    globalThis.fetch = async (url, opz) => {
-      const u = String(url);
-      if (u.includes('firestore.googleapis.com')) {
-        if (u.includes(':commit')) {
-          globalThis.__scritte.push(String((opz && opz.body) || ''));
-          return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
-        }
-        return new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } });
-      }
-      return rete(url, opz);
+    globalThis.SN_FEEDBACK_INGRESSO.invia = async (data) => {
+      globalThis.__scritte.push(data);
+      return { ok: true, stato: 'in_coda', id: data.id, num: 42 };
     };
     return globalThis.SN_FEEDBACK_DIAGNOSI.versioni();
   });
@@ -222,7 +214,7 @@ test('la segnalazione automatica parte con la versione e senza gli errori, che p
   const inChiaro = await app.evaluate(() => globalThis.__inChiaro);
   expect(inChiaro, 'la segnalazione parte con la riga delle versioni').toContain(versioni);
   expect(inChiaro.join('\n'), 'la segnalazione automatica porta l\'indirizzo di una pagina aperta').not.toContain('cartella-clinica');
-  expect(JSON.parse(await app.evaluate(() => globalThis.__scritte[0])).writes[0].update.fields.diagnosi, 'la versione parte cifrata').toBeTruthy();
+  expect((await app.evaluate(() => globalThis.__scritte[0])).diagnosi, 'la versione parte cifrata').toMatch(/^FENC1/);
 });
 
 // Un riquadro che vive nel documento di un sito (lo strato non c'era) riceve il conto degli errori ma non il loro testo:

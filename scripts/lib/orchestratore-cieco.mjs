@@ -48,7 +48,7 @@ export const MOTIVO_NOTIFICA = 'Notifica rifiutata: le routine non mandano notif
 // Fermare il worker vivo butta il suo lavoro e passa per un guasto del contenitore (#3107): chi guida il giro lo ferma
 // solo dopo il segno che la veglia scrive uscendo 3 oltre il tetto di costo. I worker fermano i loro figli come vogliono.
 // Ogni altra uscita 3 lascia un segno con ferma false: il biglietto è già rilasciato, e rilanciare la veglia direbbe
-// «riparti dal passo 0» con il worker ancora acceso (#3107.1). Senza segno il rifiuto nomina tutti e due i casi.
+// «worker finito» con il worker ancora acceso (#3107.1). Senza segno il rifiuto nomina tutti e due i casi.
 export const FILE_FERMATA = 'filo-ferma-worker.json';
 export const MOTIVO_FERMATA = 'TaskStop rifiutato: chi guida il giro ferma il worker solo quando la veglia lo chiede (uscita 3 per un compito oltre il tetto di costo). Se la veglia è già uscita con 3, il biglietto è già rilasciato: non rilanciarla e non fermare il worker, chiudi il giro senza chiedere biglietti né lanciare altri worker. Se invece la veglia ti ha dato 5, il worker lavora ancora e fermarlo a metà butta il suo lavoro: rilancia la veglia col suo biglietto, in primo piano, e segui la sua uscita.';
 export const MOTIVO_GIRO_CHIUSO = 'TaskStop rifiutato: la veglia è già uscita con 3 e ha rilasciato il biglietto di questo worker, senza chiedere di fermarlo. Non fermare il worker e non rilanciare la veglia: chiudi il giro come dopo un guasto, senza chiedere biglietti né lanciare altri worker.';
@@ -115,9 +115,22 @@ export function regoleGit(clone = '') {
 }
 // Strumenti della piattaforma che nessun ruolo usa: una regola di deny senza argomento li toglie dalla prima richiesta
 // di ogni sotto-agente lanciato dopo, anche a sessione avviata. Artifact da solo pesa 13 mila token (#3246).
+// Il server di controllo delle sessioni cloud si presenta con due grafie, e una regola di deny vuole il nome esatto: con
+// una sola, dall'altra passavano 27 mila token a turno (#3441.1). Si spegne per nome e non intero, perché un deny vince su
+// ogni allow: restano add_repo e register_repo_root, che agganciano un repository.
+export const NOMI_SERVER_SESSIONI = Object.freeze(['claude-code-remote', 'Claude_Code_Remote']);
+export const SESSIONI_SPENTI = Object.freeze([
+  'subscribe_pr_activity', 'unsubscribe_pr_activity', 'watch_url', 'unwatch_url',
+  'create_session', 'get_session', 'list_sessions', 'list_events', 'send_message', 'interrupt_session', 'archive_session',
+  'unarchive_session', 'set_session_tags', 'set_session_title',
+  'create_trigger', 'get_trigger', 'list_triggers', 'update_trigger', 'delete_trigger', 'fire_trigger', 'send_later',
+  'create_environment', 'get_environment', 'list_environments', 'update_environment', 'switch_environment',
+  'request_credential', 'confirm_repository_trust', 'audience_information', 'read_documentation', 'list_repos',
+  'list_computer_folders', 'request_computer_folder',
+]);
 export const STRUMENTI_SPENTI = Object.freeze([
   'Artifact', 'ArtifactComments', 'ArtifactData', 'ReportFindings', 'ShowOnboardingRolePicker', 'PushNotification',
-  'SendUserFile', 'mcp__claude-code-remote__subscribe_pr_activity', 'mcp__claude-code-remote__unsubscribe_pr_activity',
+  'SendUserFile', ...NOMI_SERVER_SESSIONI.flatMap((s) => SESSIONI_SPENTI.map((n) => `mcp__${s}__${n}`)),
 ]);
 
 // La voce viva del registro per un biglietto, dal gancio e dal rapporto di fine sessione. Finisce nel corpo del gancio come

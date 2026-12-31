@@ -1,10 +1,10 @@
-// Parere LLM + box modulare + auto-tag (task 8, docs/DECK-BUILDER-SPEC.md §5.2, §6,
-// §7). Provider LLM e Scryfall MOCKATI nel main (niente rete), messaggi sul
+// Parere LLM + box modulare + auto-tag (task 8).
+// Provider LLM e Scryfall MOCKATI nel main (niente rete), messaggi sul
 // cammino IPC reale. Si asserisce il SUCCESSO:
 // - il box modulare si sceglie col tasto destro e il modulo "Parere di Filo"
 //   mostra il giudizio contestuale della carta in hover;
 // - dopo un edit del mazzo il parere resta visibile ma STANTIO (pallino +
-//   "Aggiorna"), e il refresh on-demand lo rigenera (§6.2);
+//   "Aggiorna"), e il refresh on-demand lo rigenera;
 // - "valuta il mazzo" in chat prepara i pareri in batch + sintesi, e l'hover
 //   successivo NON rifà chiamate LLM (cache per carta/versione);
 // - "tagga il mazzo con removal" applica i tag alle carte giuste e il
@@ -163,7 +163,7 @@ async function addBoltViaChat(page) {
 }
 
 // Apre la preview in hover su una riga del mazzo e sceglie un modulo dal menu
-// del tasto destro sul box (il "sistema moduli" di §5.2).
+// del tasto destro sul box (il "sistema moduli").
 async function chooseModule(page, cardId, label) {
   await page.hover(`#deckList .dk-row[data-card-id="${cardId}"]`);
   await expect(page.locator('#statePreview')).toBeVisible();
@@ -183,7 +183,7 @@ test('parere di Filo in hover; stantio dopo un edit; Aggiorna lo rigenera', asyn
   await deckWithCommander(page);
   await addBoltViaChat(page);
 
-  // Modulo "Parere di Filo" scelto col tasto destro sul box (§5.2).
+  // Modulo "Parere di Filo" scelto col tasto destro sul box.
   await chooseModule(page, 'bolt-1', 'Parere di Filo');
   await expect(page.locator('#previewModule .dk-module-title')).toHaveText('Parere di Filo');
   // Il parere della carta arriva (calcolato all'aggiunta o all'hover) ed è
@@ -192,7 +192,7 @@ test('parere di Filo in hover; stantio dopo un edit; Aggiorna lo rigenera', asyn
   await expect(page.locator('#previewModule .dk-stale-dot')).toHaveCount(0);
 
   // EDIT del mazzo (aggiunta di un'altra carta): il parere di Bolt resta
-  // visibile ma è marcato stantio — pallino discreto + "Aggiorna" (§6.2).
+  // visibile ma è marcato stantio — pallino discreto + "Aggiorna".
   await page.locator('.dk-msg-bot').last().locator('[data-add="crasher-1"]').click();
   await expect(page.locator('#deckList .dk-row[data-card-id="crasher-1"]')).toBeVisible();
   await page.hover('#deckList .dk-row[data-card-id="bolt-1"]');
@@ -200,7 +200,7 @@ test('parere di Filo in hover; stantio dopo un edit; Aggiorna lo rigenera', asyn
   await expect(page.locator('#previewModule .dk-stale-dot')).toBeVisible();
   const staleText = await page.locator('#previewModule .dk-op-text').textContent();
 
-  // Refresh on-demand della singola carta (§6.2): parere nuovo, pallino via.
+  // Refresh on-demand della singola carta: parere nuovo, pallino via.
   const callsBefore = await app.evaluate(() => globalThis.__calls.opinion);
   await page.locator('#previewModule [data-op-refresh]').click();
   await expect(page.locator('#previewModule .dk-op-text')).not.toHaveText(staleText);
@@ -220,7 +220,7 @@ test('"valuta il mazzo" prepara i pareri in batch; l\'hover poi legge la cache s
   await page.locator('.dk-msg-bot').last().locator('[data-add="crasher-1"]').click();
   await expect(page.locator('#deckCount')).toHaveText('2/100 carte');
 
-  // Batch esplicito (§6.1): sintesi in chat + pareri pronti in cache.
+  // Batch esplicito: sintesi in chat + pareri pronti in cache.
   await page.fill('#chatInput', 'valuta il mazzo');
   await page.press('#chatInput', 'Enter');
   const bubble = page.locator('.dk-msg-bot').last();
@@ -246,19 +246,19 @@ test('gli altri moduli del box: mini curva con la colonna della carta, prezzo co
   await deckWithCommander(page);
   await addBoltViaChat(page);
 
-  // Mini curva (§5.2.1): Bolt (cmc 1, nel mazzo) evidenzia la colonna "1".
+  // Mini curva: Bolt (cmc 1, nel mazzo) evidenzia la colonna "1".
   await chooseModule(page, 'bolt-1', 'Mini curva di mana');
   await expect(page.locator('#previewModule .dk-curve-mini')).toBeVisible();
   await expect(page.locator('#previewModule .dk-curve-hit')).toHaveAttribute('data-cmc', '1');
   await expect(page.locator('#previewModule')).toContainText('Conta nella colonna 1');
   // Una carta NON nel mazzo mostra dove CADREBBE (segmento fantasma). L'hover
-  // parte dalla riga risultati della chat (stesso sistema di preview, §5.1).
+  // parte dalla riga risultati della chat (stesso sistema di preview).
   await page.hover('.dk-msg-bot .dk-cardlist .dk-row[data-card-id="crasher-1"]');
   await expect(page.locator('#previewModule .dk-curve-hit')).toHaveAttribute('data-cmc', '4');
   await expect(page.locator('#previewModule .dk-curve-ghost')).toBeVisible();
   await expect(page.locator('#previewModule')).toContainText('Cadrebbe nella colonna 4');
 
-  // Prezzo e dati (§5.2.2): prezzo, ristampe (lazy da Scryfall), legalità.
+  // Prezzo e dati: prezzo, ristampe (lazy da Scryfall), legalità.
   await chooseModule(page, 'bolt-1', 'Prezzo e dati');
   await expect(page.locator('#previewModule')).toContainText('1,10 €');
   await expect(page.locator('#previewModule [data-prints]')).toContainText('42 stampe');
@@ -276,7 +276,7 @@ test('auto-tag dalla chat: applica i tag e riusa la cache (carta, tag) in un alt
   await page.locator('.dk-msg-bot').last().locator('[data-add="crasher-1"]').click();
   await expect(page.locator('#deckCount')).toHaveText('2/100 carte');
 
-  // "tagga il mazzo con removal" (§7): il giudizio lo fa il SISTEMA in batch.
+  // "tagga il mazzo con removal": il giudizio lo fa il SISTEMA in batch.
   await page.fill('#chatInput', 'tagga il mazzo con removal');
   await page.press('#chatInput', 'Enter');
   await expect(page.locator('.dk-msg-bot').last()).toContainText('Ho taggato 1 carta');
@@ -294,7 +294,7 @@ test('auto-tag dalla chat: applica i tag e riusa la cache (carta, tag) in un alt
   await page.locator('.sn-select-pop .sn-select-option', { hasText: 'per tag' }).click();
   await expect(page.locator('#deckList .dk-group[data-group="removal"] .dk-row[data-card-id="bolt-1"]')).toBeVisible();
 
-  // Cache cross-mazzo (§7): in un SECONDO mazzo con le stesse carte, lo stesso
+  // Cache cross-mazzo: in un SECONDO mazzo con le stesse carte, lo stesso
   // tag si applica SENZA una nuova chiamata LLM (giudizi già in cache).
   const autotagCalls = await app.evaluate(() => globalThis.__calls.autotag);
   expect(autotagCalls).toBe(1);

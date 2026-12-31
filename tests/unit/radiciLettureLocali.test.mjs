@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 import { sporca, rigaSporco, cartellaSporchi, ENV_FILE, LETTI_PER_CHIAMATA } from '../../scripts/lib/biglietto-locale.mjs';
 import { radiceLettura } from '../../scripts/lib/letture-esterne.mjs';
-import { lettiDi } from '../../scripts/domanda.mjs';
+import { lettiDi } from '../../scripts/lib/domande-lette.mjs';
 
 function biglietto() {
   const dir = cartellaTemporanea('radici-locali-');
@@ -40,7 +40,7 @@ test('chi legge nomina cosa ha letto: al server vanno le letture e le radici, ma
 
 test('se il server dice che era tutto fidato la sessione non si dice sporca, e non resta il segno di sporco', async () => {
   const { dir, file, b } = biglietto();
-  const s = server({ fiducia: 'fidato', pulito: true });
+  const s = server({ fiducia: 'fidato' });
   const riga = await rigaSporco('letto #1500', ['conversazione con scritti di routine o sessioni'], {
     env: { [ENV_FILE]: file }, cwd: dir, letti: [{ tipo: 'feedback', id: 'abc' }], deps: s.deps,
   });
@@ -56,12 +56,11 @@ test('una lettura che non dice cosa ha letto lo dichiara: il server le dà la ra
   assert.equal(s.mandati.find((x) => x.op === 'sporca').senzaCosa, true);
 });
 
-test('il gancio sa dire la radice di una pagina, di una ricerca, di un server MCP e di un file fuori dal repo', () => {
+test('il gancio sa dire la radice di una pagina, di una ricerca e di un server MCP', () => {
   assert.equal(radiceLettura({ tool_name: 'WebFetch', tool_input: { url: 'https://esempio.it/a?b=1' } }), 'web:https://esempio.it/a?b=1');
   assert.equal(radiceLettura({ tool_name: 'WebFetch', tool_input: { url: 'file:///etc/passwd' } }), '');
   assert.equal(radiceLettura({ tool_name: 'WebSearch', tool_input: { query: 'prezzo pizza' } }), 'web:ricerca prezzo pizza');
   assert.equal(radiceLettura({ tool_name: 'mcp__claude-in-chrome__navigate', tool_input: {} }), 'mcp:claude-in-chrome');
-  assert.equal(radiceLettura({ tool_name: 'Read', tool_input: { file_path: '/altrove/nota.txt' } }, { cwd: '/' }), 'file:/altrove/nota.txt');
   assert.equal(radiceLettura({ tool_name: 'Artifact', tool_input: { action: 'read' } }), '');
 });
 
@@ -118,7 +117,7 @@ test('il gancio annota la radice della pagina letta accanto al biglietto, non so
 
 test('mille domande lette in una volta partono a pezzi sotto il tetto del server, e pulito vale solo se lo sono tutti', async () => {
   const { file } = biglietto();
-  const { mandati, deps } = server({ fiducia: 'fidato', pulito: true });
+  const { mandati, deps } = server({ fiducia: 'fidato' });
   const letti = Array.from({ length: 1000 }, (_, i) => ({ tipo: 'domanda', id: `D-${i + 1}` }));
   const r = await sporca('elenco delle domande', { env: { [ENV_FILE]: file }, deps, letti });
   assert.equal(mandati.length, Math.ceil(1000 / LETTI_PER_CHIAMATA));

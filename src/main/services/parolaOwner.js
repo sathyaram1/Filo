@@ -42,7 +42,8 @@ function depositoDiSistema() {
 }
 
 function appuntiDiSistema() {
-  return { scrivi(testo) { require('electron').clipboard.writeText(testo); } };
+  // Porta la parola: segnata come fanno i gestori di password, e fuori dalla cronologia.
+  return { scrivi(testo) { require('./copiaUnica').scrivi({ testo, riservata: true }).catch(() => {}); } };
 }
 
 // `deposito` { cifra(), leggi(), scrivi(parola), togli() } e `appunti` { scrivi(testo) }: quelli veri fuori dai test.

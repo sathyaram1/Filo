@@ -49,7 +49,7 @@ test('su Mac la marca passa da xattr sul file finale; un xattr che manca non rom
   const chiamate = [];
   const ok = await DL.marcaOrigine('/Users/a b/Downloads/setup.exe', { hostUrl: HOST }, {
     platform: 'darwin',
-    execFile: (cmd, args, cb) => { chiamate.push([cmd, args]); cb(null); },
+    execFile: (cmd, args, _o, cb) => { chiamate.push([cmd, args]); cb(null); },
   });
   assert.equal(ok, true);
   assert.equal(chiamate.length, 1);
@@ -59,7 +59,7 @@ test('su Mac la marca passa da xattr sul file finale; un xattr che manca non rom
   assert.match(args[2], /^0081;[0-9a-f]+;Filo;$/);
   assert.equal(args[3], '/Users/a b/Downloads/setup.exe');
 
-  const fallita = await DL.marcaOrigine('/x', {}, { platform: 'darwin', execFile: (_c, _a, cb) => cb(new Error('ENOENT')) });
+  const fallita = await DL.marcaOrigine('/x', {}, { platform: 'darwin', execFile: (_c, _a, _o, cb) => cb(new Error('ENOENT')) });
   assert.equal(fallita, false);
   const esplosa = await DL.marcaOrigine('/x', {}, { platform: 'darwin', execFile: () => { throw new Error('spawn'); } });
   assert.equal(esplosa, false);
@@ -89,6 +89,28 @@ test('su Windows lo stream Zone.Identifier sta davvero sul file', { skip: proces
 
   // Una cartella che non c'è: nessuna eccezione, e chi chiama sa che la marca non c'è.
   assert.equal(await DL.marcaOrigine(join(dir, 'manca', 'x.exe'), { hostUrl: HOST }), false);
+});
+
+test('i file usciti da un archivio scaricato prendono la sua marca, su Windows e su Mac', async () => {
+  const { propagaMarca } = require(join(ROOT, 'src', 'main', 'services', 'marcaOrigine.js'));
+  const dir = cartellaTemporanea('filo-marca-');
+  const [zip, exe, doc] = ['giochi.zip', 'setup.exe', 'macro.docm'].map((n) => join(dir, n));
+  for (const f of [zip, exe, doc]) writeFileSync(f, 'x');
+  assert.equal(await propagaMarca(zip, [exe], { platform: 'win32' }), false, 'un archivio fatto qui non ne ha');
+  // Fuori da NTFS lo stream è un file col suo nome: la strada è la stessa.
+  writeFileSync(`${zip}:Zone.Identifier`, '[ZoneTransfer]\r\nZoneId=3\r\n');
+  assert.equal(await propagaMarca(zip, [exe, doc], { platform: 'win32' }), true);
+  for (const f of [exe, doc]) assert.match(readFileSync(`${f}:Zone.Identifier`, 'utf8'), /ZoneId=3/);
+
+  const marche = new Map([['/a.zip', '0081;abc;Filo;']]);
+  const execFile = (_c, [verbo, , ...resto], _o, fatto) => {
+    if (verbo === '-p') { const m = marche.get(resto[0]); fatto(m ? null : new Error('No such xattr'), m ? `${m}\n` : ''); return; }
+    for (const f of resto.slice(1)) marche.set(f, resto[0]);
+    fatto(null, '');
+  };
+  const tanti = Array.from({ length: 450 }, (_, i) => `/a/${i}.app`);
+  assert.equal(await propagaMarca('/a.zip', tanti, { platform: 'darwin', execFile }), true);
+  assert.deepEqual(tanti.filter((f) => marche.get(f) !== '0081;abc;Filo;'), []);
 });
 
 test('su Linux non si scrive niente accanto al file e non si lancia', { skip: process.platform !== 'linux' && 'ramo Linux' }, async () => {

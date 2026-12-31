@@ -46,11 +46,14 @@
       'copia url', 'copia l\'url', 'copia il collegamento']),
     redeemInvite: v('Invito', 'ticket', 'u', 'usare l\'invito', ['usa']),
     playPause: v('Riproduci', 'play', 'k', 'riprodurre', ['riproduci']),
-    mute: v('Audio', 'volume', 'm', 'accendere o spegnere l\'audio'),
+    mute: v('Audio', 'volume', 'm', 'accendere o spegnere l\'audio', ['metti muto', 'togli il muto']),
+    next: v('Avanti', 'forward', 'n', 'passare al brano dopo', ['avanti']),
     speed: v('Velocità', 'timer', 'e', 'cambiare la velocità'),
     loop: v('Ripeti', 'repeat', 'r', 'ripetere in continuo', ['ripeti']),
     pip: v('Finestra mobile', 'pip', 'i', 'staccare in una finestra mobile'),
-    controls: v('Controlli', 'sliders', 'w', 'mostrare i controlli'),
+    // Solo dove il filmato ha un file suo, raggiungibile fuori dalla pagina (#3491).
+    lettore: v('Lettore di Filo', 'lettore', 'v', 'aprire nel lettore di Filo'),
+    controls: v('Controlli','sliders', 'w', 'mostrare i controlli'),
     // La f del logo (#3069.7): il fumetto resta solo ai feedback.
     help: v('Chiedi a Filo', 'filoLogo', 'h', 'chiedere a Filo', ['aiuto', 'chiedi a filo']),
     stopReading: v('Ferma lettura', 'stopReading', 'q', 'fermare la lettura'),
@@ -76,12 +79,14 @@
     putBack: v('Rimetti', 'putBack', 'b', 'rimettere', ['rimetti', 'riavvolgi']),
     rename: v('Rinomina', 'rename', 'n', 'rinominare', ['rinomina', 'dai un nome']),
     duplicate: v('Duplica', 'duplicate', 'u', 'duplicare', ['duplica']),
-    move: v('Sposta', 'move', 'm', 'spostare', ['sposta', 'metti nel «+»']),
+    move: v('Sposta', 'move', 'm', 'spostare', ['sposta', 'metti nel «+»', 'metti in fila', 'metti in catalogo']),
     export: v('Esporta', 'export', 'e', 'esportare', ['esporta']),
+    // I file di un archivio (#3496).
+    extract: v('Estrai', 'extract', 'e', 'estrarre', ['estrai']),
     stop: v('Ferma', 'stop', 's', 'fermare', ['ferma', 'annulla invio', 'interrompi', 'non aspettare più']),
-    run: v('Esegui', 'run', 'g', 'eseguire', ['esegui', 'avvia']),
+    run: v('Esegui', 'run', 'g', 'eseguire', ['esegui', 'avvia', 'lancia']),
     reload: v('Rileggi', 'reload', 'l', 'rileggere', ['rileggi', 'ricarica', 'rigenera', 'aggiorna']),
-    keep: v('Tieni', 'pin', 'p', 'tenere', ['tieni', 'tienila']),
+    keep: v('Tieni', 'pin', 'p', 'tenere', ['tieni', 'tienila', 'metti fra i preferiti']),
     add: v('Aggiungi', 'plus', 'w', 'aggiungere', ['aggiungi', 'nuovo', 'nuova']),
     // Verbi che una prima parola condivisa portava altrove («Riprendi» non è «Riproduci», «Regala» non è «Invito»):
     // la sentinella tiene la tabella di quale verbo vuole ogni etichetta scritta.
@@ -89,8 +94,9 @@
     retry: v('Riprova', 'retry', 'r', 'riprovare', ['riprova']),
     redownload: v('Riscarica', 'redownload', 's', 'scaricare di nuovo', ['ri-scarica', 'riscarica']),
     topUp: v('Ricarica conto', 'credits', 'c', 'ricaricare il conto', ['ricarica il conto']),
-    setAs: v('Imposta', 'target', 'i', 'impostare', ['imposta come']),
-    put: v('Metti', 'attach', 'm', 'mettere', ['metti']),
+    setAs: v('Imposta', 'target', 'i', 'impostare', ['imposta come', 'metti come']),
+    // «Metti» da solo non basta: la graffetta è solo di ciò che si allega («Metti muto» non lo fa).
+    put: v('Metti', 'attach', 'm', 'mettere', ['metti nel messaggio']),
     apply: v('Applica', 'check', 'a', 'applicare', ['applica']),
     archive: v('Archivia', 'archive', 'v', 'archiviare', ['archivia']),
     trust: v('Fiducia', 'user', 'f', 'segnare fidato', ['segna fidata', 'segna fidato']),
@@ -106,15 +112,15 @@
     lock: v('Blocca', 'lock', 'k', 'tenere aperto', ['tieni aperto', 'blocca', 'sblocca']),
     sendIt: v('Invia', 'mailSend', 'i', 'inviare da solo', ['✓ invia', 'invia da solo']),
     leaveText: v('Lascia', 'typeText', 'l', 'lasciare il testo', ['lascia']),
-    later: v('Rimanda', 'alarm', 'd', 'rimandare', ['rimanda', 'riprendi dopo']),
+    later: v('Rimanda', 'alarm', 'd', 'rimandare', ['rimanda', 'riprendi dopo', 'posponi']),
     gift: v('Regala', 'gift', 'g', 'regalare', ['regala']),
     ignore: v('Ignora', 'blocked', 'i', 'ignorare', ['ignora']),
     history: v('Storico', 'history', 'v', 'vedere le versioni', ['storico']),
     bin: v('Cestino', 'binOpen', 'k', 'aprire il cestino', ['cestino']),
     // #2555.2: verbi che una prima parola portava su un'azione diversa (Pausa su Ferma, Accendi su Spegni Filo, Riapri
     // su Apri). «Annulla» da solo è l'ultima azione: annullare uno scaricamento lo dice la voce con `verbo: 'cancel'`.
-    pause: v('Pausa', 'pause', 'p', 'mettere in pausa', ['pausa', 'metti in pausa']),
-    cancel: v('Annulla', 'cancel', 'x', 'annullare', ['annulla il compito', 'annulla lo scaricamento']),
+    pause: v('Pausa', 'pause', 'p', 'mettere in pausa', ['pausa', 'metti in pausa', 'sospendi']),
+    cancel: v('Annulla', 'cancel', 'x', 'annullare', ['annulla il compito', 'annulla lo scaricamento', 'ritira']),
     reopen: v('Riapri', 'reopen', 'r', 'riaprire', ['riapri']),
     switchOn: v('Accendi', 'toggleOn', 'a', 'accendere', ['accendi']),
     switchOff: v('Spegni', 'toggleOff', 's', 'spegnere', ['spegni']),
@@ -133,11 +139,18 @@
     only: v('Solo', 'filter', 's', 'tenere solo', ['solo']),
     replace: v('Sostituisci', 'replace', 's', 'sostituire', ['sostituisci']),
     insertEmail: v('Inserisci', 'mailOpen', 'i', 'inserire l\'email', ['inserisci l\'email']),
+    // #1762: scrivere nel campo una voce salvata (password, indirizzo, carta).
+    fill: v('Inserisci', 'fillField', 'i', 'inserire'),
     // #1813: le eccezioni per sito, dal tasto destro della pagina, della scheda e dall'avviso del popup.
     hideBox: v('Nascondi', 'boxOff', '5', 'nascondere il riquadro', ['nascondi questo riquadro']),
     ads: v('Pubblicità', 'megaphone', '4', 'decidere la pubblicità', ['consenti la pubblicità', 'blocca la pubblicità']),
     blockSite: v('Blocca il sito', 'globeOff', 'b', 'bloccare il sito', ['blocca questo sito']),
     allow: v('Consenti', 'allow', 'a', 'consentire', ['consenti sempre', 'consenti']),
+    // #2097: la finestra dal tasto destro sui suoi pulsanti e sul segno dell'incognito.
+    minimize: v('Riduci', 'minimize', 'n', 'ridurre la finestra', ['riduci la finestra', 'minimizza']),
+    maximize: v('Ingrandisci', 'maximize', 'g', 'ingrandire la finestra', ['ingrandisci', 'massimizza']),
+    newWindow: v('Finestra', 'windowFrame', 'f', 'aprire una finestra', ['apri una finestra normale', 'nuova finestra']),
+    quit: v('Esci', 'esci', 'q', 'uscire da Filo', ['esci da filo']),
   });
 
   // Le etichette che da sole nominano due azioni: chi le scrive dice quale con `verbo` (la sentinella lo pretende).
@@ -152,6 +165,8 @@
     scheda: 'la scheda', schedaNuova: 'la scheda nuova', icona: 'l\'icona', barra: 'la barra laterale', ora: 'l\'ora',
     avviso: 'l\'avviso', avvisi: 'gli avvisi', schermoIntero: 'lo schermo intero', email: 'l\'email proposta',
     scaricamento: 'lo scaricamento', domandaPermesso: 'la domanda del sito', tastiera: 'la tastiera su schermo',
+    suoneria: 'la suoneria', fila: 'la fila delle schede', finestra: 'la finestra', incognito: 'la finestra in incognito',
+    credenziale: 'la voce salvata',
   });
 
   // Su ogni elemento, quando possono servire: compaiono solo se qui si possono fare (Aiuto acceso, una lettura in corso…).
@@ -167,22 +182,24 @@
   // Un contesto per ogni tipo di elemento sotto il mouse (#1434): `fila` la griglia di partenza, `altro` il suo «+».
   // `oggetti`: per verbo, su cosa agisce in ordine di probabilità; il primo è il clic, gli altri le varianti nel menu
   // dell'icona (quando l'elemento le ha). Un'azione di un contesto resta nel suo contesto; un'icona della barra va ovunque,
-  // in un posto solo. `su`: come lo dice una frase. L'ordine è fisso (quello dall'uso è il pacchetto 2).
+  // in un posto solo. `su`: come lo dice una frase. È l'ordine di partenza: poi vale l'uso (ordineIcone.js).
   const contesto = (su, fila, altro, oggetti) => Object.freeze({
     su, fila: Object.freeze([...fila, ...COMUNI.fila]), altro: Object.freeze([...altro, ...COMUNI.altro]),
     oggetti: Object.freeze({ ...COMUNI.oggetti, ...oggetti }),
   });
   const SEL = ['selezione'];
   const SCRITTURA = { cut: SEL, copy: SEL, paste: ['campo'], search: SEL, readAloud: SEL, dictate: ['campo'], edit: SEL,
-    valuta: ['campo'], correggiTutti: ['campo'], controlla: ['campo'], annullaCorrezione: ['campo'] };
+    valuta: ['campo'], correggiTutti: ['campo'], controlla: ['campo'], annullaCorrezione: ['campo'], fill: ['credenziale'], add: ['credenziale'] };
   const DEL_LINK = { saveForLater: ['link'], share: ['link'], redeemInvite: ['link'] };
+  const DEL_MEDIA = { ...DEL_LINK, playPause: ['media'], mute: ['media'], speed: ['media'], loop: ['media'], pip: ['media'],
+    lettore: ['media'], controls: ['media'], save: ['media', 'file'], openTab: ['link', 'media'], share: ['media'], transcribe: ['media'] };
   const CONTESTI = Object.freeze({
     scrivibile: contesto('sul testo selezionato mentre scrivi',
       ['bold', 'italic', 'underline', 'link', 'highlight', 'cut', 'copy', 'paste', 'annullaCorrezione', 'correggiTutti'],
       ['strike', 'clear', 'search', 'readAloud', 'dictate', 'edit', 'valuta', 'controlla'],
       { ...SCRITTURA, bold: SEL, italic: SEL, underline: SEL, link: SEL, highlight: SEL, strike: SEL, clear: SEL }),
     campo: contesto('sul testo selezionato in una casella',
-      ['cut', 'copy', 'paste', 'dictate', 'edit', 'annullaCorrezione', 'correggiTutti'],
+      ['fill', 'add', 'cut', 'copy', 'paste', 'dictate', 'edit', 'annullaCorrezione', 'correggiTutti'],
       ['search', 'readAloud', 'valuta', 'controlla'], SCRITTURA),
     testo: contesto('sul testo selezionato', ['copy', 'translate', 'search', 'readAloud'], [],
       { copy: SEL, translate: SEL, search: SEL, readAloud: SEL }),
@@ -195,10 +212,13 @@
     link: contesto('su un collegamento', ['redeemInvite', 'openTab', 'save', 'saveForLater', 'share'], [],
       { ...DEL_LINK, openTab: ['link'], save: ['file'] }),
     media: contesto('su un filmato o un audio', ['playPause', 'mute', 'speed', 'transcribe', 'save', 'openTab', 'share'],
-      ['loop', 'pip', 'controls', 'redeemInvite', 'saveForLater'],
-      { ...DEL_LINK, playPause: ['media'], mute: ['media'], speed: ['media'], loop: ['media'], pip: ['media'], controls: ['media'],
-        save: ['media', 'file'], openTab: ['link'], share: ['media'], transcribe: ['media'] }),
-    cursore: contesto('in un campo dove scrivi, senza selezione', ['paste', 'dictate', 'annullaCorrezione', 'correggiTutti'], ['valuta', 'controlla'],
+      ['loop', 'pip', 'controls', 'lettore', 'redeemInvite', 'saveForLater'], DEL_MEDIA),
+    // L'anteprima muta di un collegamento (#501): chi apre il menu lì vuole la cosa che si apre, non regolare il video.
+    // Quando è lei lo decide Actions.eUnFilmatino.
+    filmatino: contesto('sul filmatino muto di un collegamento',
+      ['redeemInvite', 'openTab', 'saveForLater', 'share', 'save', 'playPause', 'mute', 'speed', 'transcribe'],
+      ['loop', 'pip', 'controls', 'lettore'], DEL_MEDIA),
+    cursore: contesto('in un campo dove scrivi, senza selezione', ['fill', 'add', 'paste', 'dictate', 'annullaCorrezione', 'correggiTutti'], ['valuta', 'controlla'],
       SCRITTURA),
     pagina: contesto('sulla pagina', [], [], {}),
   });
@@ -276,6 +296,8 @@
 
   // La forma del menu a icone, una per le pagine e per la finestra (linguetta, barra laterale, avvisi): cella almeno 32
   // px, l'icona più 14; righe pareggiate (sette icone in sei colonne: quattro e tre); riga «nome · oggetto · tasto».
+  // Quanto resta il menu dopo il clic con `menuIcone.chiusura: 'conferma'` (#3136).
+  const RESTA_MS = 200;
   const cellaDelMenu = (icona) => Math.max(32, (Math.round(Number(icona)) || 0) + 14);
   function colonneDelMenu(n, massimo) {
     const quante = Math.max(1, Math.round(Number(n)) || 1);
@@ -457,7 +479,10 @@
   // Fra le aggiunte, quelle che arrivano in fondo a «Altro…»: le icone che l'utente già vede lì non scendono di un posto.
   const IN_FONDO = Object.freeze(['tastiera']);
 
-  const copia = (l) => Object.fromEntries(TUTTE.map((z) => [z, [...(Array.isArray(l[z]) ? l[z] : [])]]));
+  const copia = (l) => ({
+    ...Object.fromEntries(TUTTE.map((z) => [z, [...(Array.isArray(l[z]) ? l[z] : [])]])),
+    bloccate: [...(Array.isArray(l.bloccate) ? l.bloccate : [])],
+  });
   const uguali = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]);
   const tiene = (o, id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(o, id);
   // `noto`: un'icona della barra. `esiste`: anche un'azione di contesto della fila.
@@ -496,6 +521,12 @@
     return zonaDaDove(a && a.dove, ctx);
   }
 
+  // «Blocca» e «sblocca» stanno al posto della zona (#2556): true, false, o null se l'azione sposta davvero.
+  function bloccoDellAzione(a) {
+    const d = parolaDove(a && a.dove);
+    return d === 'blocca' ? true : d === 'sblocca' ? false : null;
+  }
+
   // Il verso opposto: la zona come la scrive il filo, `{ dove, contesto? }`.
   function doveDaZona(z) {
     if (z === 'bar') return { dove: 'barra' };
@@ -517,11 +548,11 @@
 
   // L'icona detta col nome del menu («Screenshot», «Chiudi pagina») o col suo id: il modello gli id non li vede (tetto
   // degli strumenti, SPEC-CONTESTO). Un nome di più azioni del tasto destro vale con il contesto; ambiguo, nessuna.
+  const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[«»"'’.…]/g, '')
+    .replace(/\s+/g, ' ').trim().toLowerCase();
   function risolvi(detta, contesto = '') {
     const t = String(detta ?? '').trim();
     if (esiste(t)) return t;
-    const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[«»"'’.…]/g, '')
-      .replace(/\s+/g, ' ').trim().toLowerCase();
     const q = norm(t);
     if (!q) return '';
     const ctx = String(contesto || '').trim().toLowerCase();
@@ -530,7 +561,21 @@
     if (delContesto.length === 1) return delContesto[0];
     const dellaBarra = uguali.filter((id) => !tiene(AZIONI, id));
     if (!ctx && dellaBarra.length === 1) return dellaBarra[0];
-    return uguali.length === 1 ? uguali[0] : '';
+    // Il filmatino ripete le azioni del filmato: detta senza dire dove («Velocità»), vale quella del filmato.
+    const senzaDoppie = uguali.filter((id) => !(tiene(AZIONI, id) && AZIONI[id].contesto === 'filmatino'));
+    return senzaDoppie.length === 1 ? senzaDoppie[0] : '';
+  }
+  // Le icone del tasto destro che un nome può dire, anche quando da solo è quello di un'icona della barra («Condividi»):
+  // per bloccarle conta solo il tasto destro (#2556).
+  function nelTastoDestro(detta, contesto = '') {
+    const t = String(detta ?? '').trim();
+    if (tiene(AZIONI, t)) return [t];
+    const q = norm(t);
+    if (!q) return [];
+    const ctx = String(contesto || '').trim().toLowerCase();
+    const trovate = Object.keys(AZIONI).filter((id) => norm(nome(id)) === q || norm(id.slice(id.indexOf(':') + 1)) === q);
+    if (ctx) return trovate.filter((id) => AZIONI[id].contesto === ctx);
+    return trovate.filter((id) => AZIONI[id].contesto !== 'filmatino');
   }
 
   // Come una frase dice una zona: «nella barra laterale», «nella fila del tasto destro sul testo selezionato».
@@ -593,21 +638,58 @@
       }
     }
     const layout = { bar: barra, secondary, ...file };
-    const cambiata = Array.isArray(originale.primary) || TUTTE.some((z) => !uguali(layout[z], originale[z]));
+    layout.bloccate = bloccateDi(layout, originale.bloccate, salvato);
+    const cambiata = Array.isArray(originale.primary) || [...TUTTE, 'bloccate'].some((z) => !uguali(layout[z], originale[z]));
     return { layout, scrivi: cambiata };
   }
 
-  // Sposta `id` davanti a `beforeId` (null: in fondo) nella zona `target`.
-  function applicaPosa(layout, { id, target, beforeId = null } = {}) {
+  // ── Le icone messe a mano (#2556) ───────────────────────────────────────────────────────────────────────────────────
+  // `bloccate`: quelle che l'uso non sposta. Solo nel tasto destro: la barra non si riordina da sé. Un salvato nato
+  // prima dei blocchi li ricava: ciò che non sta al posto di partenza ce l'ha messo una persona.
+  function bloccateDi(layout, salvate, originale = null) {
+    if (Array.isArray(salvate)) return [...new Set(salvate)].filter((id) => ZONE_FILA.some((z) => layout[z].includes(id)));
+    // Solo le icone che il salvato aveva: una nata dopo l'ha aggiunta Filo.
+    const messe = (z) => (Array.isArray(originale && originale[z]) ? layout[z].filter((id) => originale[z].includes(id)) : []);
+    return ZONE_FILA.flatMap((z) => {
+      const qui = messe(z);
+      const ferme = sottosequenza(DEFAULT[z].filter((id) => qui.includes(id)), qui);
+      return qui.filter((id) => !ferme.has(id));
+    });
+  }
+  const bloccata = (layout, id) => !!layout && Array.isArray(layout.bloccate) && layout.bloccate.includes(id);
+  // La disposizione con `id` bloccata o sbloccata; null se non sta nel tasto destro.
+  function conBlocco(layout, id, si) {
+    const out = migra(layout).layout;
+    if (!ZONE_FILA.some((z) => out[z].includes(id))) return null;
+    out.bloccate = out.bloccate.filter((x) => x !== id);
+    if (si) out.bloccate.push(id);
+    return out;
+  }
+
+  // Sposta `id` davanti a `beforeId` (null: in fondo) nella zona `target`, o la scambia con `scambiaCon`. Chi si muove
+  // nel tasto destro resta bloccata dov'è; `blocca` lo dice chi rimette una posizione di prima.
+  function applicaPosa(layout, { id, target, beforeId = null, scambiaCon = null, blocca = true } = {}) {
     if (!esiste(id) || !ammessa(id, target)) return null;
     const out = migra(layout).layout;
-    // Davanti a sé stessa, nella zona dove già sta: resta dov'è.
-    if (beforeId === id && out[target].includes(id)) return out;
-    for (const z of TUTTE) out[z] = out[z].filter((x) => x !== id);
-    const zona = out[target];
-    const i = beforeId ? zona.indexOf(beforeId) : -1;
-    if (i >= 0) zona.splice(i, 0, id);
-    else zona.push(id);
+    // Su sé stessa, nella zona dove già sta: resta dov'è, e non si blocca.
+    if ((beforeId === id || scambiaCon === id) && out[target].includes(id)) return out;
+    const prima = posizione(out, id);
+    const da = prima && prima.zona;
+    const j = scambiaCon ? out[target].indexOf(scambiaCon) : -1;
+    if (j >= 0 && da && ammessa(scambiaCon, da)) {
+      out[da][prima.posto - 1] = scambiaCon;
+      out[target][j] = id;
+    } else {
+      for (const z of TUTTE) out[z] = out[z].filter((x) => x !== id);
+      const zona = out[target];
+      const i = scambiaCon || beforeId ? zona.indexOf(scambiaCon || beforeId) : -1;
+      if (i >= 0) zona.splice(i, 0, id);
+      else zona.push(id);
+    }
+    const dopo = posizione(out, id);
+    const ferma = da === dopo.zona && prima.posto === dopo.posto;
+    if (!ferma || !blocca) out.bloccate = [...out.bloccate.filter((x) => x !== id), ...(blocca ? [id] : [])];
+    out.bloccate = bloccateDi(out, out.bloccate);
     return out;
   }
 
@@ -617,7 +699,7 @@
     for (const z of TUTTE) {
       const arr = layout && Array.isArray(layout[z]) ? layout[z] : [];
       const i = arr.indexOf(id);
-      if (i >= 0) return { zona: z, davanti: arr[i + 1] || null, posto: i + 1 };
+      if (i >= 0) return { zona: z, davanti: arr[i + 1] || null, posto: i + 1, ...(bloccata(layout, id) ? { bloccata: true } : {}) };
     }
     return null;
   }
@@ -645,6 +727,14 @@
       return !!(pa && pb) && (pa.zona !== pb.zona || pa.posto !== pb.posto || pa.davanti !== pb.davanti);
     };
     if (esiste(mossa) && senza(a, mossa) === senza(b, mossa)) return cambiata(mossa) ? [mossa] : [];
+    // Uno scambio come lo fa applicaPosa sposta due icone, e l'annullo le rimette tutte e due. Anche senza `mossa`: chi
+    // annulla l'annullo non la dice. Due vicine restano una mossa sola.
+    const diverse = TUTTE.flatMap((z) => (a[z].length === b[z].length ? a[z].map((x, i) => [x, b[z][i]]) : [[null, null]]))
+      .filter(([x, y]) => !x || x !== y);
+    if (diverse.length === 2 && diverse[0][0] && diverse[0][0] === diverse[1][1] && diverse[0][1] === diverse[1][0]) {
+      const [x, y] = diverse[0];
+      if (senza(a, x) !== senza(b, x)) return y === mossa ? [y, x] : [x, y];
+    }
     const out = [];
     for (const z of TUTTE) {
       const comuni = (l) => l[z].filter((id) => posizione(a, id)?.zona === z && posizione(b, id)?.zona === z);
@@ -664,7 +754,7 @@
     const zona = migra(layout).layout[p.zona].filter((x) => x !== id);
     let beforeId = p.davanti && zona.includes(p.davanti) ? p.davanti : null;
     if (!beforeId && p.davanti && Number.isFinite(p.posto)) beforeId = zona[Math.max(0, p.posto - 1)] || null;
-    return { id, target: p.zona, beforeId };
+    return { id, target: p.zona, beforeId, blocca: p.bloccata === true };
   }
 
   // L'icona Aiuto dice cosa farà il clic (#1432): chiuso o ridotto apre, aperto detta, mentre detta ferma (anche
@@ -705,9 +795,9 @@
   global.SN_DISPOSIZIONE_ICONE = {
     ZONE, ZONE_FILA, TUTTE, GLOBALI, ICONE, AZIONI, CONTESTI, DEFAULT, RITIRATE, AGGIUNTE, IN_CIMA, DOVE, VERBI, OGGETTI, COMUNI,
     AMBIGUE, verboDellEtichetta, voceScritta, unDisegnoUnIcona, tastiUnici, voceDellIcona, cellaDelMenu, colonneDelMenu, rigaDelNome, formeDelNome, partiDelRiposo,
-    seguiIlNome,
+    seguiIlNome, RESTA_MS,
     dettoARiposo, SOSTITUITE,
-    noto, esiste, descrizione, ammessa, nome, risolvi, nomeZona, parolaDove, zonaDaDove, zonaDellAzione, doveDaZona, contestoDiZona, zonaFila, zonaAltro, filaDi,
-    valida, migra, applicaPosa, aspettoAiuto, posizione, spostate, posaPer,
+    noto, esiste, descrizione, ammessa, nome, risolvi, nelTastoDestro, nomeZona, parolaDove, zonaDaDove, zonaDellAzione, bloccoDellAzione, doveDaZona, contestoDiZona, zonaFila, zonaAltro, filaDi,
+    valida, migra, applicaPosa, bloccata, conBlocco, aspettoAiuto, posizione, spostate, posaPer,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

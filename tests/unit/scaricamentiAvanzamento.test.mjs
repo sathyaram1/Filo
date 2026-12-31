@@ -74,3 +74,14 @@ test('#1684.1 — a meno di 30 s da un numero tondo di ore si legge l’ora tond
   assert.equal(A.testoResto(3540), 'ancora 59 min');
   for (let s = 60; s < 48 * 3600; s += 7) assert.doesNotMatch(A.testoResto(s), /\b60 min/, `${s} s`);
 });
+
+test('#1103 — percentuale e stato: senza totale non si inventa, oltre il totale si ferma a 100', () => {
+  assert.equal(A.percentuale({ receivedBytes: MB, totalBytes: 3 * MB }), 33);
+  assert.equal(A.percentuale({ receivedBytes: 5 * MB, totalBytes: 3 * MB }), 100);
+  assert.equal(A.percentuale({ receivedBytes: 0, totalBytes: MB }), 0);
+  assert.equal(A.percentuale({ receivedBytes: MB, totalBytes: 0 }), null);
+  assert.equal(A.percentuale({ receivedBytes: MB, totalBytes: -1 }), null);
+  const stati = ['completed', 'cancelled', 'interrupted', 'paused', 'pending', 'progressing', 'toString'];
+  assert.deepEqual(stati.map((state) => A.statoAParole({ state })),
+    ['Completato', 'Annullato', 'Interrotto', 'In pausa', 'In attesa di conferma', 'In corso', 'In corso']);
+});

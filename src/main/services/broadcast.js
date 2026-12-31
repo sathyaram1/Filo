@@ -29,14 +29,15 @@ function broadcastLiveUpdate() {
   broadcastToTabs({ type: MSG.FILO_LIVE_UPDATED });
 }
 
-function broadcastToTabs(message, { soloNormali = false } = {}) {
+// `incognito` (true o false) tiene l'annuncio dal lato dove è nato; `soloFrame(url)` lo tiene ai siti che lo meritano.
+function broadcastToTabs(message, { soloNormali = false, incognito = soloNormali ? false : null, soloFrame = null } = {}) {
   try {
     for (const win of BrowserWindow.getAllWindows()) {
-      if (soloNormali && win._filoIncognito) continue;
+      if (incognito !== null && !!win._filoIncognito !== incognito) continue;
       for (const { wc, inVista } of vistePerAnnunci(win._filoTabs)) {
-        try { spingiAllaScheda(wc, message, { inVista }); } catch (_) {}
+        try { spingiAllaScheda(wc, message, { inVista, soloFrame }); } catch (_) {}
       }
-      spingiAllaFinestra(win, message);
+      spingiAllaFinestra(win, message, { soloFrame });
     }
   } catch (_) {}
 }
@@ -79,10 +80,11 @@ function annunciaAlLato(incognito, message) {
   broadcastToFiloPages((ambito) => (!!ambito === !!incognito ? message : null));
 }
 // Le carte della home si annunciano solo alle finestre dell'ambito di chi le ha mosse: in incognito la
-// disposizione vive in memoria, e la finestra normale non deve vederla cambiare.
-function annunciaCarteHome(layout, sender) {
+// disposizione vive in memoria, e la finestra normale non deve vederla cambiare. `tornate`: { tipo, prima } di una mossa
+// chiesta a parole che ha cambiato tutta la disposizione, per l'«Annulla» della home.
+function annunciaCarteHome(layout, sender, tornate = null) {
   const ambito = ambitoDellaFinestra(sender && sender.win);
-  broadcastToFiloPages((a) => (a === ambito ? { type: MSG.CARTE_HOME_CAMBIATE, layout } : null));
+  broadcastToFiloPages((a) => (a === ambito ? { type: MSG.CARTE_HOME_CAMBIATE, layout, ...(tornate ? { tornate } : {}) } : null));
 }
 // La barra dei siti (#1803) come le carte: in incognito vive in memoria e la finestra normale non la vede cambiare.
 function annunciaBarraSiti(voci, sender) {

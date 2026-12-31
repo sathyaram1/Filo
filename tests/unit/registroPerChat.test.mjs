@@ -104,6 +104,7 @@ const REGISTRO = {
 test('#1602: chi serve un modello e quanto ragiona, con le regole della politica sui modelli', () => {
   assert.equal(R.fornitore(REGISTRO.haiku), 'Anthropic, il produttore');
   assert.equal(R.fornitore(REGISTRO.deepseek), 'host indipendenti ammessi da Filo');
+  assert.equal(R.fornitore({ provider: 'openrouter', model: 'perplexity/pplx-decider-v1.2', weights: 'open' }), 'Perplexity, il produttore');
   // Un modello chiuso di un produttore escluso non lo servono host ammessi: lo dice, e con la chiave propria che lo
   // ammette dice da chi passa.
   assert.equal(R.fornitore(REGISTRO.gpt), 'solo il suo produttore, che Filo esclude');
@@ -145,7 +146,7 @@ test('#1804.1: «mazzi: di serie» con catene diverse dice il modello di ogni fu
 // #1804.1 — il modello di adesso si conta in un posto: un modello ritirato si legge col sostituto che parte davvero.
 test('#1804.1: un modello ritirato si legge col suo sostituto, coi ripieghi e da dove viene', () => {
   const inUso = { modelli: { [A.FILO_CHAT]: 'anthropic/claude-3.5-haiku, deepseek' }, scelti: {}, predefiniti: false };
-  assert.equal(V.modelloLeggibile(A.FILO_CHAT, inUso), 'anthropic/claude-haiku-4.5, ripiego deepseek (nella tua configurazione)');
+  assert.equal(V.modelloLeggibile(A.FILO_CHAT, inUso), 'anthropic/claude-haiku-5.5, ripiego deepseek (nella tua configurazione)');
   assert.equal(V.modelloLeggibile(A.TTS, { modelli: {}, predefiniti: true }), 'nessuno (i Modelli predefiniti non ne danno uno)');
 });
 

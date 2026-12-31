@@ -150,16 +150,27 @@ export async function publishPublicView({ dryRun = false } = {}) {
     for (const id of plan.remove) await FB.unpublishPublicCard(id, { idToken: bearer });
   }
 
-  // Il contatore si alza solo fino a un numero provato (#923); il massimo di tutti fa da
+  // Il contatore si alza solo fino a un numero provato (#923); il più alto davvero dato fa da
   // pavimento per riportarlo giù, e solo se li abbiamo letti TUTTI.
   const maxSeq = FB.maxSeqProvato(feedbacks);
-  const pavimento = tuttiLetti ? feedbacks.reduce((m, f) => Math.max(m, Number(f && f.seq) || 0), 0) : 0;
+  const pavimento = tuttiLetti ? FB.maxSeqVero(feedbacks) : 0;
   let counter = null;
   if ((maxSeq > 0 || pavimento > 0) && !dryRun) {
     counter = await FB.ensureSeqCounter(maxSeq, { idToken: bearer, pavimento });
   }
 
   return { letti: feedbacks.length, complete, tuttiLetti, plan, maxSeq, pavimento, counter, dryRun };
+}
+
+// Solo id e numero: un titolo lo scrive chiunque, e chi lancia questo comando può essere un agente (#3790). Per il titolo
+// c'è `feedback:leggi`, che segna la sessione come non fidata.
+export function righeDelPiano(plan, prefisso = '') {
+  return [
+    `${prefisso}Schede da scrivere: ${plan.upsert.length}`,
+    ...plan.upsert.map((u) => `  + ${u.id} — #${u.card.seq || '?'}`),
+    `${prefisso}Schede da togliere: ${plan.remove.length}`,
+    ...plan.remove.map((id) => `  - ${id}`),
+  ];
 }
 
 const isMain = resolve(process.argv[1] || '') === resolve(fileURLToPath(import.meta.url));
@@ -184,10 +195,7 @@ if (isMain) {
     const prefisso = dryRun ? '[dry-run] ' : '';
     console.log(`Feedback letti: ${r.letti}${r.tuttiLetti ? '' : ` (tetto di ${FB.LIST_PAGE_SIZE} raggiunto: i più vecchi per data d'invio non sono in questa lettura)`}`);
     if (!r.complete) console.log('Schede orfane: non si toccano (non tutte le schede in bacheca hanno potuto essere confrontate).');
-    console.log(`${prefisso}Schede da scrivere: ${r.plan.upsert.length}`);
-    for (const u of r.plan.upsert) console.log(`  + ${u.id} — #${u.card.seq || '?'} ${u.card.name || '(senza titolo)'}`);
-    console.log(`${prefisso}Schede da togliere: ${r.plan.remove.length}`);
-    for (const id of r.plan.remove) console.log(`  - ${id}`);
+    for (const riga of righeDelPiano(r.plan, prefisso)) console.log(riga);
     if (r.counter !== null) console.log(`Contatore dei numeri: ${r.counter}`);
     else if (dryRun) console.log(`Contatore dei numeri: si alzerebbe al più a ${r.maxSeq}${r.pavimento ? `, mai sotto ${r.pavimento}` : ''}`);
   } catch (e) {

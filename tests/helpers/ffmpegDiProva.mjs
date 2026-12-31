@@ -37,8 +37,8 @@ export async function ffmpegDiProva() {
 }
 
 // Un video vero di `secondi`, con audio, largo `w`×`h`: barre di prova e un tono.
-export function videoDiProva(ffmpeg, file, { secondi = 12, w = 1280, h = 720 } = {}) {
-  execFileSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', `testsrc=size=${w}x${h}:rate=25`,
+export function videoDiProva(ffmpeg, file, { secondi = 12, w = 1280, h = 720, fps = 25 } = {}) {
+  execFileSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', `testsrc=size=${w}x${h}:rate=${fps}`,
     '-f', 'lavfi', '-i', 'sine=frequency=440', '-t', String(secondi), '-c:v', 'libx264', '-preset', 'ultrafast',
     '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', file], { stdio: 'ignore', timeout: 120000 });
   return file;

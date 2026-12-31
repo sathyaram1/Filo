@@ -152,6 +152,34 @@ test('«metti il tema scuro» con una domanda: il tema cambia e la domanda ha la
   expect((await app.evaluate(() => globalThis.SN_STORAGE.getSettings())).theme).toBe('dark');
 });
 
+test('un\'altra richiesta a parole nella stessa frase del comando ha la sua risposta; il seguito del comando non costa una chiamata (#2371.2)', async ({ app }) => {
+  test.setTimeout(90_000);
+  const chat = await home(app);
+  const tema = () => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).theme);
+  let n = 0;
+  for (const frase of ['metti il tema scuro e spiega il feedback di prima', 'metti il tema scuro e consigliami un film',
+    'metti il tema scuro e fammi una lista di film', 'metti il tema scuro e la ricetta della carbonara',
+    'metti il tema scuro e in breve spiega il feedback', 'modalità notte e racconta una barzelletta', 'meti il tema scuro e crea un quiz']) {
+    n += 1;
+    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'light' }));
+    await modelloFinto(app, [chiama(`t${n}`, 'IMPOSTA_PREFERENZA', { chiave: 'tema', valore: 'scuro' }), { text: `Risposta numero ${n}.` }]);
+    await chiedi(chat, frase);
+    await expect(chat.locator('.dash-bubble-filo', { hasText: `Risposta numero ${n}` }), frase).toBeVisible({ timeout: 15_000 });
+    expect(await tema(), frase).toBe('dark');
+  }
+  // Due comandi serviti nello stesso giro, e uno solo con la cortesia in mezzo: niente da aggiungere, una chiamata (#3760).
+  const scuro = chiama('t9', 'IMPOSTA_PREFERENZA', { chiave: 'tema', valore: 'scuro' }).toolCalls[0];
+  const timer = chiama('t10', 'TIMER', { secondi: 600, etichetta: 'Pasta' }).toolCalls[0];
+  for (const [frase, toolCalls] of [['metti il tema scuro e un timer di 10 minuti', [scuro, timer]],['mi metti, se riesci, il tema scuro?', [scuro]]]) {
+    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'light' }));
+    await modelloFinto(app, [{ toolCalls }, { text: 'Di troppo.' }]);
+    await chiedi(chat, frase);
+    await expect.poll(tema, { timeout: 15_000, message: frase }).toBe('dark');
+    await chat.waitForTimeout(1_500);
+    expect((await chiamateAlModello(app)).length, `una chiamata in più per «${frase}»`).toBe(1);
+  }
+});
+
 test('la segnalazione automatica: una sola per voce, e il turno dopo l\'assistente la legge intera col suo autore', async ({ app, avvisi }) => {
   test.setTimeout(90_000);
   const chat = await home(app);
@@ -396,13 +424,14 @@ test('una domanda di discussione non fa nascere la proposta; il segno del modell
   expect(await chat.locator('body').innerText()).not.toMatch(/\[\[/);
 });
 
-test('«una finestra in incognito per favore», spiegata a parole, fa nascere la proposta', async ({ app }) => {
+// Come lavora un modello vero (#2371.3): legge il manifesto, poi dice che non può con parole sue, e chiude col segno.
+test('«mi apri una finestra anonima?», spiegata a mano dopo aver letto il manifesto, fa nascere la proposta', async ({ app }) => {
   test.setTimeout(60_000);
   const chat = await home(app);
   await spiaSegnalazioni(app);
-  await modelloFinto(app, [{ text: 'Per aprire una finestra in incognito premi Ctrl+Shift+N oppure clicca l\'icona Nuova finestra '
-    + 'incognito nella barra laterale: lì quello che visiti non resta.' }]);
-  await chiedi(chat, 'una finestra in incognito per favore');
+  await modelloFinto(app, [chiama('c1', 'CAPACITA_DETTAGLIO', { ids: ['incognito'] }),
+    { text: 'Non c\'è ancora un comando diretto dalla chat per aprirla, ma puoi farlo tu: barra laterale, Nuova finestra incognito. [[chiesto]]' }]);
+  await chiedi(chat, 'mi apri una finestra anonima?');
   await expect.poll(() => confirmText(chat), { timeout: 15_000 }).toContain('«Finestra in incognito»');
   await clickConfirm(chat, 'cancel');
 });

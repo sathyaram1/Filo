@@ -34,7 +34,9 @@ export function datiDelPacchetto(args) {
   const parole = senzaOpzioni(args);
   // «812, 815»: una virgola in fondo alla prima parola dice che è già la lista, scritta con lo spazio.
   if (parole.length > 1 && !/,$/.test(parole[0])) return { numero: numeroDi(parole[0]), unisce: leggiOrdine(parole.slice(1).join(','), { compiti: false }).numeri };
-  const l = leggiOrdine(parole.join(','), { compiti: false });
+  const pezzi = parole.join(',').split(/[\s,]+/).filter(Boolean);
+  const conId = pezzi.some((x) => !numeroDi(x) && rifDi(x)) && pezzi.every(rifDi);
+  const l = conId ? { numeri: [...new Set(pezzi.map(rifDi))] } : leggiOrdine(parole.join(','), { compiti: false });
   if (l.motivo) return { unisce: [], motivo: l.motivo };
   return l.numeri.length >= 2 ? { unisce: l.numeri } : { unisce: l.numeri, motivo: 'pacchetto vuole almeno due numeri, separati da virgole: pacchetto 812,815' };
 }
@@ -87,6 +89,12 @@ export function filtroDaArgomenti(argv) {
 
 const NUMERO_RE = /^#?[1-9]\d{0,6}(?:\.[1-9]\d{0,3})?$/;
 export const numeroDi = (v) => (NUMERO_RE.test(String(v || '').trim()) ? String(v).trim().replace(/^#/, '') : '');
+// L'id del documento, più lungo di ogni numero: quando due feedback portano lo stesso numero il server li distingue così.
+const ID_RE = /^[A-Za-z0-9_-]{20,128}$/;
+/** Un feedback come lo prende il server: il numero senza «#», o l'id del documento; '' se non è né l'uno né l'altro. PURA. */
+export const rifDi = (v) => numeroDi(v) || (ID_RE.test(String(v || '').trim()) ? String(v).trim() : '');
+/** Lo stesso, da stampare: «#812», o l'id com'è. PURA. */
+export const nomeRif = (v) => (numeroDi(v) ? `#${numeroDi(v)}` : String(v));
 // Un compito senza feedback nell'ordine e nelle attese (#2269): il suo id, come lo dà il comando `compito`.
 export const eCompito = (v) => globalThis.SN_FB_ATTESE.eCompito(v);
 /** Un numero di feedback senza «#», o l'id di un compito (`C-12`, anche scritto `c-12`); '' se non è né l'uno né l'altro. PURA. */
@@ -101,8 +109,8 @@ export function richiestaSblocca(args) {
   const testo = resto.join(' ').trim();
   const c = /^C-(\d{1,9})$/i.exec(String(n || '').trim());
   if (c) return { ok: true, compito: `C-${c[1]}`, testo };
-  if (!numeroDi(n)) return { ok: false, motivo: 'sblocca vuole il numero del feedback fermo o il compito (sblocca 812 [nota], sblocca C-3915 [nota])' };
-  return { ok: true, numero: numeroDi(n), testo };
+  if (!rifDi(n)) return { ok: false, motivo: 'sblocca vuole il numero del feedback fermo o il compito (sblocca 812 [nota], sblocca C-3915 [nota])' };
+  return { ok: true, numero: rifDi(n), testo };
 }
 
 /** I dati di `sblocca` per il server: il feedback col suo numero, o il compito. PURA. */

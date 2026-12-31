@@ -18,12 +18,17 @@ const DURATA_MIN_S = 30;
 // Un gesto dell'utente o una pubblicità appena finita spiegano da soli un salto.
 const GESTO_MS = 1500;
 const PUBBLICITA_MS = 2000;
+// Dopo tanti secondi di fila un video regge le regole che ha: spento il blocco per tutte, non si interrompe.
+const ANDATO_S = 3;
 
 const inPubblicita = (v) => {
   try { return !!(v.closest && v.closest(R.IN_PUBBLICITA)); } catch (_) { return false; }
 };
 
-/** I sintomi, su una finestra qualunque: `segnala(motivo)` parte al più una volta. */
+/**
+ * I sintomi, su una finestra qualunque: `segnala(motivo)` parte al più una volta. `spegni()`: il main ha spento il blocco
+ * per tutte le schede.
+ */
 function guarda({ window: w, segnala, partenzaMs = PARTENZA_MS, ora = () => Date.now() }) {
   const doc = w.document;
   let detto = false;
@@ -49,6 +54,15 @@ function guarda({ window: w, segnala, partenzaMs = PARTENZA_MS, ora = () => Date
     return ora() - ultimaPub < PUBBLICITA_MS || ora() - ultimoGesto < GESTO_MS;
   };
 
+  // Il blocco è spento per tutte le schede: un video che qui non è ancora andato avanti non aspetta di rompersi, uno che
+  // va non si interrompe (tocca al prossimo). Dopo una pubblicità no: ricaricare la farebbe rivedere.
+  let spento = false;
+  const andati = new Set();
+  const lascia = () => {
+    const id = spento ? videoDellaPagina(w) : '';
+    if (id && !andati.has(id) && ora() - ultimaPub >= PUBBLICITA_MS) di('spento');
+  };
+
   // Una scheda dietro può non caricare il video finché non la guardi: lì si ricomincia a contare quando torna davanti.
   const attendi = (v) => {
     const t0 = v.currentTime;
@@ -66,6 +80,7 @@ function guarda({ window: w, segnala, partenzaMs = PARTENZA_MS, ora = () => Date
   doc.addEventListener('play', (e) => {
     const v = video(e);
     if (!v || inPubblicita(v)) { if (v) ultimaPub = ora(); return; }
+    lascia();
     attendi(v);
   }, true);
 
@@ -88,6 +103,28 @@ function guarda({ window: w, segnala, partenzaMs = PARTENZA_MS, ora = () => Date
   };
   doc.addEventListener('timeupdate', allaFine, true);
   doc.addEventListener('ended', allaFine, true);
+
+  // Passando al video dopo l'indirizzo cambia mentre quello di prima suona ancora: contano solo i secondi di fila visti
+  // sotto lo stesso indirizzo.
+  let corsa = null;
+  doc.addEventListener('timeupdate', (e) => {
+    const v = video(e);
+    if (!v || inPubblicita(v)) return;
+    const id = videoDellaPagina(w);
+    if (!corsa || corsa.v !== v || corsa.id !== id || v.currentTime < corsa.da) corsa = { v, id, da: v.currentTime };
+    else if (v.currentTime - corsa.da >= ANDATO_S) andati.add(id);
+  }, true);
+
+  return { spegni() { spento = true; lascia(); } };
+}
+
+// Quale video mostra la pagina, '' dove non ce n'è uno suo (la home, coi riquadri d'anteprima e il lettore piccolo).
+function videoDellaPagina(w) {
+  try {
+    const u = new URL(w.location.href);
+    if (u.pathname === '/watch') return u.searchParams.get('v') || '';
+    return /^\/(?:shorts|live|embed)\/[^/]+/.exec(u.pathname)?.[0] || '';
+  } catch (_) { return ''; }
 }
 
 /**
@@ -105,7 +142,8 @@ function avvia({ ipcRenderer, webFrame, window: w, href }) {
     const src = sorgente(regole);
     if (!src) return false;
     webFrame.executeJavaScript(firmato(src), false).catch(() => {});
-    guarda({ window: w, segnala: (motivo) => { try { ipcRenderer.send('filo:youtube-rotto', motivo); } catch (_) {} } });
+    const guardia = guarda({ window: w, segnala: (motivo) => { try { ipcRenderer.send('filo:youtube-rotto', motivo); } catch (_) {} } });
+    try { ipcRenderer.on(R.CANALE_SPENTE, () => guardia.spegni()); } catch (_) {}
     return true;
   };
   if (prova()) return true;

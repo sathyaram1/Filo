@@ -8,6 +8,7 @@ const R = require('../../shared/testoDeiCampi.js');
 const PD = globalThis.SN_PAGINE_DELICATE || require('../../shared/pagineDelicate.js');
 const LP = globalThis.SN_LIVELLI_PRIVACY || require('../../shared/livelliPrivacy.js');
 const N = require('../../shared/nomiSito.js');
+const TestoPartito = require('./testoPartito');
 const Delicate = () => globalThis.SN_DELICATE || require('./pagineDelicate');
 
 const NOME_FILE = 'testo-dei-campi.json';
@@ -19,6 +20,10 @@ let timer = null;
 let sporco = false;
 // Pagina → la scheda che ne ha il testo davanti: finché è aperta lì, un'altra scheda sulla stessa pagina non lo riceve.
 const padroni = new Map();
+// [{ pagina, firma, valore, t }]: i testi che un campo svuotato ha tolto, finché il sito può ancora respingerne l'invio.
+// Un no rimette solo uno di questi: un testo mai conservato (una carta) non entra nel file da quella strada.
+let tolti = [];
+const TOLTI_MAX = 50;
 let fileFisso = null;
 
 function file() {
@@ -115,17 +120,20 @@ function esclusa(pagina, settings) {
   return false;
 }
 
-// La pagina del frame che parla, se qui il testo si conserva; '' altrimenti. Un riquadro incorporato (una chat
-// d'assistenza, un questionario) vale anche quanto la pagina che lo ospita (#2378.1), come nel resto di Filo.
-function paginaAmmessa(sender, settings) {
-  if (!R.opzioni(settings).attivo || !sessioneCheResta(sender)) return '';
-  const ospite = String((sender && sender.url) || '');
-  if (ospite.startsWith('filo:')) return '';
-  const pagina = R.chiavePagina(urlDel(sender));
-  if (!pagina || esclusa(pagina, settings)) return '';
+// Vero se con le impostazioni di adesso il testo di `pagina` si conserva. Un riquadro incorporato (una chat d'assistenza,
+// un questionario) vale anche quanto la pagina che lo ospita (#2378.1), come nel resto di Filo.
+function siConserva(pagina, ospite, settings) {
+  if (!R.opzioni(settings).attivo || !pagina || esclusa(pagina, settings)) return false;
   const sopra = R.chiavePagina(ospite);
-  if (sopra && sopra !== pagina && esclusa(sopra, settings)) return '';
-  return pagina;
+  return !(sopra && sopra !== pagina && esclusa(sopra, settings));
+}
+
+// La pagina del frame che parla, se qui il testo si conserva; '' altrimenti.
+function paginaAmmessa(sender, settings) {
+  const ospite = String((sender && sender.url) || '');
+  if (!sessioneCheResta(sender) || ospite.startsWith('filo:')) return '';
+  const pagina = R.chiavePagina(urlDel(sender));
+  return siConserva(pagina, ospite, settings) ? pagina : '';
 }
 
 function padroneAltrove(pagina, wc) {
@@ -165,13 +173,50 @@ async function scrivi(sender, settings, campi) {
 }
 
 // Un messaggio inviato mentre il sito passava a un altro indirizzo (da «nuova conversazione» alla sua): il testo se ne va
-// dalla pagina di partenza. Si toglie soltanto, e solo una pagina dello stesso sito di chi parla.
-async function partito(sender, settings, da, firme) {
+// dalla pagina di partenza. Si toglie soltanto, e solo una pagina dello stesso sito di chi parla. Con `valore` (la prova
+// dell'invio è arrivata tardi) solo se è ancora quel testo: intanto l'utente può averne scritto un altro. Con `attesa`
+// { da, testo, mandato, tolto } lo decide la risposta del sito (testoPartito.js).
+async function partito(sender, settings, { pagina: da, firme: tutte, valore, attesa }) {
   const pagina = R.chiavePagina(da);
   if (!paginaAmmessa(sender, settings) || !pagina || new URL(pagina).origin !== new URL(urlDel(sender)).origin) return { ok: false };
   await carica();
-  if (pagine[pagina]) metti(pagina, (Array.isArray(firme) ? firme : []).map((firma) => ({ firma, valore: '' })));
+  const firme = (Array.isArray(tutte) ? tutte : []).map(R.firmaPulita).filter(Boolean);
+  const tenuto = (firma) => ((pagine[pagina] && pagine[pagina].campi) || []).find((c) => R.stessaFirma(c.firma, firma));
+  const togli = () => {
+    const via = firme.filter((f) => typeof valore !== 'string' || tenuto(f)?.valore === valore);
+    if (via.length && pagine[pagina]) metti(pagina, via.map((firma) => ({ firma, valore: '' })));
+  };
+  if (!attesa) { togli(); return { ok: true }; }
+  if (typeof attesa.testo !== 'string' || typeof valore !== 'string' || !sender.wc) return { ok: false };
+  const ospite = String(sender.url || '');
+  // Il no può arrivare minuti dopo: valgono le impostazioni di allora, e quello che l'utente ha cancellato resta cancellato.
+  const rimetti = async () => {
+    const adesso = await impostazioniAdesso();
+    await carica();
+    if (!siConserva(pagina, ospite, adesso)) return;
+    const suoi = firme.filter((f) => (f.tag !== R.EDITOR || R.editorAmmesso(pagina)) && !tenuto(f)
+      && tolti.some((x) => x.pagina === pagina && x.valore === valore && R.stessaFirma(x.firma, f)));
+    if (suoi.length) metti(pagina, suoi.map((firma) => ({ firma, valore })));
+  };
+  TestoPartito.attende(sender.wc.id, {
+    da: Number(attesa.da) || ora(), testo: attesa.testo, mandato: attesa.mandato === true, tolto: attesa.tolto === true, togli,
+    rimetti: () => { rimetti().catch(() => {}); },
+  });
   return { ok: true };
+}
+
+// L'utente ha cancellato i testi o spento la funzione: niente di quello che aspettava una risposta può più tornare.
+function dimentica() {
+  tolti = [];
+  TestoPartito.annulla();
+}
+
+// La scheda ha in mano un testo tenuto, anche rimesso dal sito e mai ritoccato, o ne ha uno appena tolto che il sito può
+// ancora respingere: le sue richieste si guardano (#3727).
+function tiene(idScheda) {
+  if (TestoPartito.aspetta(idScheda)) return true;
+  if (pagine) for (const [pagina, id] of padroni) if (id === idScheda && pagine[pagina]) return true;
+  return false;
 }
 
 // Scrive i campi della pagina coi tetti; `troppo` quanti non si sono tenuti, `motivo` il tetto dell'ultimo.
@@ -188,6 +233,9 @@ function metti(pagina, campi) {
     const vecchi = ((p && p.campi) || []).filter((x) => R.stessaFirma(x.firma, firma));
     const valore = /\S/.test(c.valore) ? c.valore : '';
     for (const v of vecchi) peso -= v.valore.length;
+    if (!valore && vecchi.length) {
+      tolti = [...tolti.filter((x) => t - x.t < TestoPartito.ATTESA_MS), ...vecchi.map((v) => ({ pagina, firma: v.firma, valore: v.valore, t }))].slice(-TOLTI_MAX);
+    }
     // Oltre un tetto quel campo non si tiene (nemmeno la sua versione di prima, superata) e la pagina lo dice: mai un
     // testo tagliato a metà, mai il testo di un altro campo buttato per fargli posto.
     const oltre = !valore ? '' : valore.length > R.VALORE_MAX ? 'campo' : peso + valore.length > R.TOTALE_MAX ? 'totale'
@@ -216,12 +264,14 @@ async function daRimettere(sender, settings) {
 }
 
 async function daContenuto(msg, sender) {
+  // La pagina che parla può essere già andata via quando le impostazioni sono lette.
+  if (msg && msg.fase === 'partito') sender = { ...sender, frame: { url: urlDel(sender) } };
   const settings = await impostazioniAdesso();
   giorniCorrenti = R.opzioni(settings).giorni;
   const fase = msg && msg.fase;
   if (fase === 'leggi') return leggi(sender, settings);
   if (fase === 'ce') return daRimettere(sender, settings);
-  if (fase === 'partito') return partito(sender, settings, msg.pagina, msg.firme);
+  if (fase === 'partito') return partito(sender, settings, msg);
   if (fase === 'sospeso') {
     const si = !!paginaAmmessa(sender, settings);
     inSospeso(sender, si);
@@ -260,6 +310,7 @@ async function togli(pagina, firma) {
   await carica();
   const f = R.firmaPulita(firma);
   const p = typeof pagina === 'string' ? pagine[pagina] : null;
+  if (f) tolti = tolti.filter((x) => x.pagina !== pagina || !R.stessaFirma(x.firma, f));
   if (!f || !p || !p.campi.some((c) => R.stessaFirma(c.firma, f))) return { ok: true, tolto: false, ...conta() };
   const resto = R.aggiorna(p, f, '', ora());
   if (resto) pagine[pagina] = resto; else delete pagine[pagina];
@@ -272,8 +323,7 @@ async function rimetti(pagina, firma, valore) {
   const settings = await impostazioniAdesso();
   const f = R.firmaPulita(firma);
   const chiave = R.chiavePagina(pagina);
-  if (!R.opzioni(settings).attivo || !f || !chiave || chiave !== pagina || typeof valore !== 'string' || !/\S/.test(valore)
-    || esclusa(chiave, settings)) return { ok: false, ...conta() };
+  if (!f || chiave !== pagina || typeof valore !== 'string' || !/\S/.test(valore) || !siConserva(chiave, '', settings)) return { ok: false, ...conta() };
   await carica();
   const p = pagine[chiave];
   if (p && p.campi.some((c) => R.stessaFirma(c.firma, f))) return { ok: true, rimesso: false, ...conta() };
@@ -284,6 +334,7 @@ async function rimetti(pagina, firma, valore) {
 async function cancellaTutto() {
   await carica();
   pagine = {};
+  dimentica();
   padroni.clear();
   sporco = true;
   if (timer) { clearTimeout(timer); timer = null; }
@@ -298,6 +349,7 @@ function impostazioni(merged) {
   const prima = giorniCorrenti;
   giorniCorrenti = o.giorni;
   if (!o.attivo) {
+    dimentica();
     carica().then((p) => (Object.keys(p).length ? cancellaTutto() : null)).catch(() => {});
     return;
   }
@@ -308,6 +360,6 @@ function impostazioni(merged) {
 }
 
 module.exports = {
-  daContenuto, stato, elenco, togli, rimetti, cancellaTutto, impostazioni, scriviSubito,
-  _test: { paginaAmmessa, sessioneCheResta, usaFile: (f) => { fileFisso = f; pagine = null; padroni.clear(); } },
+  daContenuto, tiene, stato, elenco, togli, rimetti, cancellaTutto, impostazioni, scriviSubito,
+  _test: { paginaAmmessa, sessioneCheResta, usaFile: (f) => { fileFisso = f; pagine = null; tolti = []; padroni.clear(); } },
 };

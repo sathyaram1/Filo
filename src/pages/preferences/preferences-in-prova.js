@@ -63,7 +63,10 @@
 
   // Dopo che la pagina ha riscritto i comandi da impostazioni lette o cambiate altrove (senza eventi).
   function aggiorna() {
-    for (const r of righe.values()) r.segui();
+    for (const [div, r] of righe) {
+      r.segui();
+      div.title = window.SN_PROVE.spiegazione(r.prova);
+    }
   }
 
   function vaiAllImpostazione(orig) {
@@ -76,7 +79,7 @@
   }
 
   // Il tasto destro su una riga: spiega la prova e porta all'impostazione in Avanzate; le altre voci sono quelle
-  // dell'impostazione stessa (Rimetti di serie, Chiedi a Filo), con la sua spiegazione al posto di «Spiega cosa fa».
+  // dell'impostazione stessa (Torna alla partenza, Chiedi a Filo), con la sua spiegazione al posto di «Spiega cosa fa».
   function vociMenu(target) {
     const el = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
     const label = el && el.closest ? el.closest('.prova-riga') : null;

@@ -292,6 +292,7 @@ test('Sicurezza col puntatore fermo sulla lista: uno svuotamento fatto altrove n
     await sec.mouse.move(box.x + box.width / 2 + 2, box.y + box.height / 2 + 1);
     await sec.waitForTimeout(300);
     const top0 = await sec.evaluate(() => document.querySelectorAll('#sec-clip-list .sn-clip-item')[1].getBoundingClientRect().top);
+    const altezza0 = await sec.evaluate(() => document.getElementById('sec-clip-list').getBoundingClientRect().height);
 
     // Da un sito il menu «Incolla» risponde solo nella scheda in vista (#589.4): con la Sicurezza davanti
     // lo svuotamento arriva al main come da un'altra finestra.
@@ -306,11 +307,15 @@ test('Sicurezza col puntatore fermo sulla lista: uno svuotamento fatto altrove n
       return {
         hover: document.getElementById('sec-clip-list').matches(':hover'),
         n: righe.length,
+        barrate: righe.filter((r) => getComputedStyle(r.querySelector('.sn-clip-text')).textDecorationLine === 'line-through').length,
+        altezza: document.getElementById('sec-clip-list').getBoundingClientRect().height,
         top1: righe[1] ? righe[1].getBoundingClientRect().top : null,
       };
     });
-        test.skip(!stato.hover, 'il puntatore non risulta sulla lista: la prova non dice niente');
+    test.skip(!stato.hover, 'il puntatore non risulta sulla lista: la prova non dice niente');
     expect(stato.n, 'le righe sono sparite sotto il puntatore').toBe(4);
+    expect(stato.barrate, 'le righe tolte altrove restano, barrate').toBe(4);
+    expect(stato.altezza).toBe(altezza0);
     expect(stato.top1).toBe(top0);
   } finally { await c.chiudi(); }
 });

@@ -33,10 +33,15 @@ export function unici(derived) {
   return [...per.values()];
 }
 
-/** I messi da parte senza i corretti con la consigliata che poi nessuno ha corretto (`pendenti`). PURA. */
-export function senzaNonCorretti(derived, pendenti) {
-  const no = new Set((Array.isArray(pendenti) ? pendenti : []).map(chiaveRilievo));
-  return (Array.isArray(derived) ? derived : []).filter((f) => !(f && f.inCorrezione === true && no.has(chiaveRilievo(f))));
+const primaFraseNuda = (f) => ROUND.primaFrase(f && f.text, 400).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/**
+ * I messi da parte dei giri prima senza quelli che questo giro ha corretto: fra un giro e l'altro livello, sede e passi
+ * cambiano, la prima frase dice il difetto. Resta il corretto con la consigliata, che porta la domanda del lavoro. PURA.
+ */
+export function senzaCorretti(derived, corretti) {
+  const si = new Set((Array.isArray(corretti) ? corretti : []).map(primaFraseNuda).filter(Boolean));
+  return (Array.isArray(derived) ? derived : []).filter((f) => f && (f.inCorrezione === true || !si.has(primaFraseNuda(f))));
 }
 
 /** Quello che l'owner legge quando il lavoro si ferma: i rilievi con le loro scelte, da ogni strada che ferma. PURA. */

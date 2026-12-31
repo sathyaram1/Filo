@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dietro il bottone, uguale di giorno e di notte. È anche il FONDO di scripts/lib/icone-logo.mjs. -->
+<resources>
+    <color name="fondo_icona">#2A241D</color>
+</resources>

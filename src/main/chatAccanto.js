@@ -102,16 +102,18 @@ class ChatAccanto {
     vista.setVisible(true);
   }
 
-  // { riferimento: { titolo, testo }, spiega }: la selezione entra come riferimento, testo di altri; `spiega` la manda.
-  apri({ riferimento = null, spiega = false } = {}) {
+  // { riferimento: { titolo, testo }, spiega, invia }: la selezione entra come riferimento, testo di altri; `spiega` la
+  // manda, `invia` manda una domanda che l'utente ha scritto altrove (la casella del lettore video), intera come dalla
+  // chat: la decide il main.
+  apri({ riferimento = null, spiega = false, invia = '' } = {}) {
     const vista = this._vista();
     if (!vista) return { ok: false };
     const prima = this.aperta;
     this.aperta = true;
     this.tm.layout();
     const r = riferimento && typeof riferimento === 'object' && testo(riferimento.testo, 1).trim()
-      ? { titolo: testo(riferimento.titolo, TITOLO_MAX) || 'Selezione', testo: testo(riferimento.testo, 90000) } : null;
-    if (r || spiega) this._manda({ riferimento: r, invia: r && spiega ? SPIEGA : '' });
+      ? { titolo: testo(riferimento.titolo, TITOLO_MAX) || 'Selezione', testo: testo(riferimento.testo, 90000), carta: testo(riferimento.carta, 200) } : null;
+    if (r || spiega) this._manda({ riferimento: r, invia: testo(invia) ||(r && spiega ? SPIEGA : '') });
     this._fuoco();
     return { ok: true, aperta: true, gia: prima };
   }
@@ -192,11 +194,10 @@ class ChatAccanto {
   }
 }
 
-// Dove si apre la chat al posto del vecchio Aiuto: ovunque tranne la home (è già lei) e l'Editor, dove l'Aiuto è la chat
-// del documento aperto e lo modifica.
+// Dove si apre la chat al posto del vecchio Aiuto: ovunque tranne la home (è già lei), l'Editor, i documenti (#3494) e la
+// pagina di un archivio o di un file (#3496), dove l'Aiuto è la chat di ciò che è aperto.
 function alPostoDellAiuto(url) {
-  const u = String(url || '');
-  return !u.startsWith('filo://newtab') && !u.startsWith('filo://editor');
+  return !/^filo:\/\/(newtab|editor|documento|contenuto)/.test(String(url || ''));
 }
 
-module.exports = { ChatAccanto, alPostoDellAiuto, INDIRIZZO, SPIEGA, LARGHEZZA };
+module.exports = { ChatAccanto, alPostoDellAiuto, eventiDi, INDIRIZZO, SPIEGA, LARGHEZZA };

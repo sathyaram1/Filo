@@ -212,8 +212,9 @@ class BarraLaterale {
     const gia = !!this.opzioni.bloccata === v;
     await this.blocca(v, null);
     // Già bloccata ma chiusa col tasto: chiederlo a parole la riapre.
-    if (v && this._tiene() && !this.aperta) this.apri('bloccata');
-    return { op, gia };
+    const riaperta = v && this._tiene() && !this.aperta;
+    if (riaperta) this.apri('bloccata');
+    return { op, gia: gia && !riaperta };
   }
 
   // Bloccata, finita una scelta da tastiera: la tastiera torna alla pagina e la barra resta.
@@ -630,6 +631,7 @@ class BarraLaterale {
     const t = this._attiva();
     return {
       scheda: !!t,
+      carica: !!(t && t.loading),
       // Sotto l'avviso del sito pericoloso la pagina non si vede: le sue azioni aspettano la conferma (regola del vuoto).
       pagina: !!t && this.tabs.paginaScoperta(t),
       azioniFerme: this._azioniFerme(t),
@@ -741,6 +743,7 @@ class BarraLaterale {
     return {
       id, icona, etichetta, tasto, spenta, motivo, pagina: d.tipo === 'pagina',
       accesa: (id === 'fullscreen' && nav.schermoIntero) || (!!d.inCorso && nav.registrando) || (id === 'tastiera' && nav.tastiera),
+      inCorso: (id === 'reload' && nav.carica) || (!!sp && sp.inCorso === true),
     };
   }
 
@@ -754,7 +757,7 @@ class BarraLaterale {
     for (const id of Object.keys(D.ICONE)) {
       if (D.ICONE[id].tipo !== 'finestra') continue;
       const it = this._descrivi(id, { nav, owner });
-      if (it) out[id] = { icona: it.icona, etichetta: it.etichetta, tasto: it.tasto, spenta: !!it.spenta, accesa: !!it.accesa };
+      if (it) out[id] = { icona: it.icona, etichetta: it.etichetta, tasto: it.tasto, spenta: !!it.spenta, accesa: !!it.accesa, inCorso: !!it.inCorso };
     }
     return out;
   }
@@ -770,7 +773,7 @@ class BarraLaterale {
     return {
       id, icona: aspetto.icona, etichetta: t(aspetto.etichetta), tasto, spenta,
       motivo: spenta ? t(MOTIVI_AIUTO_SPENTO[a.spenta] || MOTIVI_AIUTO_SPENTO.pagina) : '',
-      accesa: !spenta && aspetto.ascolta, ascolta: !spenta && aspetto.ascolta, risposta: !spenta && !!a.risposta, pagina: false,
+      accesa: !spenta && aspetto.ascolta, ascolta: !spenta && aspetto.ascolta, inCorso: !spenta && aspetto.ascolta, risposta: !spenta && !!a.risposta, pagina: false,
     };
   }
 
@@ -806,7 +809,7 @@ class BarraLaterale {
       if (!d || d.tipo !== 'pagina' || !this._inBarra().includes(id)) continue;
       const ammesse = ICONE_DELLA_PAGINA[id];
       const icona = ammesse && ammesse.has(testo(v.icona)) ? testo(v.icona) : d.icona;
-      mappa[id] = { etichetta: testo(v.etichetta).slice(0, 200), icona };
+      mappa[id] = { etichetta: testo(v.etichetta).slice(0, 200), icona, inCorso: v.inCorso === true };
     }
     this.etichettePagina = { tabId, url: t.url || '', voci: mappa };
     this._invia();
@@ -844,27 +847,36 @@ class BarraLaterale {
     try { this.vista.webContents.send('barra:stato', { ...this._stato(), ...extra }); } catch (_) {}
   }
 
+  // Un avviso d'errore in questa finestra: se l'ultima icona premuta è della barra, si scuote.
+  errore() {
+    if (!this.pronta || !this.vista || this.vista.webContents.isDestroyed()) return;
+    try { this.vista.webContents.send('barra:errore'); } catch (_) {}
+  }
+
   // ── azioni ──────────────────────────────────────────────────────────────
 
   // `daAltro`: scelta dentro «Altro…», per i contatori (#1471).
   // `via` 'fila': premuta nella fila del tasto destro della scheda davanti, dove sta un'icona della finestra (#1434.2);
-  // lì è spenta come nella barra, e non conta come una scelta fatta nella barra.
+  // lì è spenta come nella barra, e non conta come una scelta fatta nella barra. 'scorciatoia': la sua combinazione di
+  // tasti (#2556), ovunque stia l'icona. Torna false se adesso non si può fare.
   esegui(id, { daAltro = false, via = 'barra' } = {}) {
     const D = globalThis.SN_DISPOSIZIONE_ICONE;
     const d = D && D.noto(id) ? D.ICONE[id] : null;
-    const dallaFila = via === 'fila';
-    if (!d || !this.layout || !(dallaFila ? this.inFila && this.inFila.has(id) && d.tipo === 'finestra' : this._inBarra().includes(id))) return;
-    if (d.soloOwner && !this._owner()) return;
+    const daiTasti = via === 'scorciatoia';
+    const dallaFila = via === 'fila' || daiTasti;
+    if (!d || !this.layout) return false;
+    if (d.soloOwner && !this._owner()) return false;
+    if (!(dallaFila ? d.tipo === 'finestra' && (daiTasti || (this.inFila && this.inFila.has(id))) : this._inBarra().includes(id))) return false;
     if (dallaFila) {
       const it = this._descrivi(id, { nav: this._nav(), owner: this._owner() });
-      if (!it || it.spenta) return;
+      if (!it || it.spenta) return false;
     } else {
       if (daAltro && Array.isArray(this.layout.secondary) && this.layout.secondary.includes(id)) this._contaGesto('altro_del_menu', { icona: id });
       this._lettura().clic(id);
       this._esito('azione');
       this._sceltaRicerca(this._icone().findIndex((i) => i.id === id) + 1);
     }
-    const strada = dallaFila ? 'tasto_destro_riga' : 'barra';
+    const strada = daiTasti ? 'scorciatoia' : dallaFila ? 'tasto_destro_riga' : 'barra';
     const tabs = this.tabs;
     const attiva = this._attiva();
     const incognito = this._incognito();
@@ -1100,7 +1112,7 @@ class BarraLaterale {
     ];
     const scegli = (a) => {
       if (a === 'barra:copia-ora') {
-        try { Promise.resolve(require('electron').clipboard.writeText(`${data} ${orario}`)).catch(() => {}); } catch (_) {}
+        require('./services/copiaUnica').copia({ testo: `${data} ${orario}` }, this.win).catch(() => {});
       }
     };
     return { voci, scegli };

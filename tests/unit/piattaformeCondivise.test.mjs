@@ -83,3 +83,14 @@ test('safebrowse vede anche gli allegati di Discord, Backblaze, Drive e i file d
   }
   assert.equal(SB.evaluate('https://googleusercontent.com/', {}, {}).level, 'safe');
 });
+
+test('i siti che contano solo per i programmi lanciati non cambiano il giudizio sulle pagine', () => {
+  for (const [url, autore] of [['https://github.com/Tizio/p', 'github.com/tizio'], ['https://bit.ly/Uno', 'bit.ly/Uno'],
+    ['https://www.dropbox.com/s/uno/i.sh', 'www.dropbox.com/s/uno/i.sh'], ['https://sourceforge.net/projects/uno/files', 'sourceforge.net/projects/uno']]) {
+    const u = new URL(url);
+    assert.equal(P.autoreDelFile(u.hostname, u.pathname, u.search), autore, url);
+    assert.equal(W.hostedPlatform(u.hostname, u.pathname), null, url);
+    assert.equal(P.condiviso(url), false, url);
+  }
+  assert.equal(P.autoreDelFile('sito.example', '/x'), null);
+});

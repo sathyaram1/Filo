@@ -25,8 +25,9 @@ async function conversazione(chatId) {
 
 // Un file della conversazione letto dal disco, col tetto controllato PRIMA di leggerlo. Un'immagine oltre il tetto o
 // fuori elenco (una foto del telefono, un AVIF) parte solo ridisegnata dal riquadro di conferma (#1664): qui non c'è
-// un canvas. Finché non lo è, porta il suo problema.
-async function leggiFile(v) {
+// un canvas. Finché non lo è, porta il suo problema, e oltre il tetto i suoi byte si leggono solo con `intera`: la
+// conferma si apre senza aspettare decine di MB.
+async function leggiFile(v, { intera = false } = {}) {
   const Tipi = globalThis.SN_FEEDBACK_ATTACH;
   const ext = path.extname(v.nome).slice(1).toLowerCase();
   const fuoriElenco = !!(Tipi && ((Tipi.RIDISEGNABILI_EXT && Tipi.RIDISEGNABILI_EXT.has(ext))
@@ -44,6 +45,7 @@ async function leggiFile(v) {
   const troppo = AS().problemaDi({ ...v, dataUrl: 'x', byte: st.size });
   const daPreparare = tipo === 'immagine' && (st.size > tetto || fuoriElenco);
   if (st.size > (daPreparare ? tettoLettura() : tetto)) return { ...v, tipo, type, byte: st.size, problema: troppo };
+  if (st.size > tetto && !intera) return { ...v, tipo, type, byte: st.size, daPreparare: true, problema: troppo };
   try {
     const buf = await fs.promises.readFile(v.percorso);
     const letta = { ...v, tipo, type, byte: buf.length, dataUrl: `data:${type};base64,${buf.toString('base64')}` };
@@ -54,11 +56,13 @@ async function leggiFile(v) {
 }
 
 // Le voci che partirebbero con l'azione, già pronte (byte compresi), e gli id indicati che nella chat non ci sono.
-async function voci(action, chatId) {
+async function scelteDi(action, chatId) {
   const { messaggi, fotoDi } = await conversazione(chatId);
   const inv = AS().inventario(messaggi, fotoDi);
-  const CF = require('./contestoFilo');
-  const { voci: scelte, scartati } = AS().scegli(action, inv, CF.schermataDi(chatId));
+  return AS().scegli(action, inv, require('./contestoFilo').schermataDi(chatId));
+}
+async function voci(action, chatId) {
+  const { voci: scelte, scartati } = await scelteDi(action, chatId);
   const pronte = [];
   for (const v of scelte) pronte.push(v.tipo === 'file' ? await leggiFile(v) : v);
   return { voci: AS().senzaDoppioni(pronte, require('./misureFoto').puoEssereIlRidisegno), scartati };
@@ -71,4 +75,11 @@ async function anteprima(action, chatId) {
   return { allegati: AS().anteprime(v), scartati, limiti: { immagini: L.immagini, file: L.file, byte: L.byte } };
 }
 
-module.exports = { voci, anteprima };
+// I byte di una foto da ridisegnare, chiesti dal riquadro una per volta: solo un file che l'azione indica e la chat ha.
+async function daRidisegnare(action, chatId, id) {
+  const v = (await scelteDi(action, chatId)).voci.find((x) => x.tipo === 'file' && x.id === id);
+  const letta = v ? await leggiFile(v, { intera: true }) : null;
+  return letta && letta.daPreparare ? letta.dataUrl : '';
+}
+
+module.exports = { voci, anteprima, daRidisegnare };

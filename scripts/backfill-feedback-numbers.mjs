@@ -86,15 +86,16 @@ export function ordinaPerArrivo(docs) {
 // si stampa. Il testo della segnalazione — cifrato, qualche KB, più note e
 // allegati — qui non serve a niente, e moltiplicato per la collezione intera
 // era il conto di Firestore di settembre 2026 (#680).
-export const CAMPI_NUMERAZIONE = ['name', 'createdAt', 'seq', 'subSeq', 'senderProof'];
+export const CAMPI_NUMERAZIONE = ['name', 'createdAt', 'seq', 'subSeq', 'senderProof', 'seqDalServer'];
 
 // I numeri nuovi partono oltre il contatore (ogni numero dato da un invio ne è uscito) e oltre i
-// numeri provati; non oltre il massimo di tutti, che un anonimo porta a un milione (#923).
-// Senza contatore si riparte oltre ogni numero in uso: dal solo provato si ridarebbero numeri già presi.
+// numeri provati; non oltre il massimo di tutti, che un anonimo ha potuto portare a un milione (#923).
+// Senza contatore si riparte oltre il più alto davvero dato: dal solo provato si ridarebbero numeri già presi.
 function ultimoNumeroBuono(contatore, docs) {
-  if (!Number.isInteger(contatore)) return docs.reduce((m, d) => Math.max(m, intField(d, 'seq')), 0);
-  const provato = FB.maxSeqProvato(docs.map((d) => ({ seq: intField(d, 'seq'), senderProof: strField(d, 'senderProof') })));
-  return Math.max(contatore, provato);
+  const righe = docs.map((d) => ({
+    seq: intField(d, 'seq'), senderProof: strField(d, 'senderProof'), seqDalServer: d?.fields?.seqDalServer?.booleanValue === true,
+  }));
+  return Number.isInteger(contatore) ? Math.max(contatore, FB.maxSeqProvato(righe)) : FB.maxSeqVero(righe);
 }
 
 // Il nome con cui la lettura si mette da parte fra la prova a secco e

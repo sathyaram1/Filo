@@ -100,7 +100,8 @@ test('negli script di Linux e Mac un parametro si cita solo fra virgolette, e ne
         const dentroApplescript = /system attribute "$/.test(script.slice(0, m.index));
         assert.ok(prima === '"' || dentroApplescript, `${piattaforma}/${comando}: ${m[0]} senza virgolette`);
       }
-      assert.ok(!/\beval\b|\bsh -c\b|\bbash -c\b|\bsource\b|(^|\s)\.\s/m.test(script), `${piattaforma}/${comando}: esegue testo`);
+      // `source` come comando: per pactl è anche il nome di un microfono.
+      assert.ok(!/\beval\b|\bsh -c\b|\bbash -c\b|(^|[;&|({]|\b(then|do|else)\b)\s*source\b|(^|\s)\.\s/m.test(script), `${piattaforma}/${comando}: esegue testo`);
     }
   }
   for (const [comando, script] of Object.entries(C.SCRIPT.win32)) {
@@ -169,7 +170,7 @@ case "$1" in
 esac`,
   });
   const r = C.interpretaVolume(C.leggiUscita(pc.esegui('volume', { livello: 40 }, 'linux')));
-  assert.deepEqual(r, { ok: true, volume: 40, muto: false, prima: 25 });
+  assert.deepEqual(r, { ok: true, volume: 40, muto: false, prima: 25, primaMuto: true });
   assert.ok(pc.chiamate('wpctl').some((a) => a.join(' ') === 'set-volume @DEFAULT_AUDIO_SINK@ 40%'));
   const giu = C.interpretaVolume(C.leggiUscita(pc.esegui('volume', { passo: -100 }, 'linux')));
   assert.equal(giu.volume, 0);
@@ -364,7 +365,7 @@ test('«alza il volume al 40%» porta il volume a 40 e lo riferisce; il numero o
   const pc = finto();
   C._perProve.usaComputer(pc);
   try {
-    assert.deepEqual(await C.comanda({ cosa: 'volume', livello: 40 }), { ok: true, cosa: 'volume', volume: 40, muto: false, prima: 25, limitato: false });
+    assert.deepEqual(await C.comanda({ cosa: 'volume', livello: 40 }), { ok: true, cosa: 'volume', volume: 40, muto: false, prima: 25, limitato: false, annulla: { livello: 25 } });
     const troppo = await C.comanda({ cosa: 'volume', livello: '250%' });
     assert.equal(troppo.volume, 100);
     assert.equal(troppo.limitato, true);
@@ -607,7 +608,7 @@ esac`,
 // #2394 — ogni codice che uno script o un interprete può scrivere ha la sua frase, non quella di riserva: lo
 // sentinella legge i codici dal sorgente, così uno nuovo senza frase fa rosso qui.
 test('ogni codice d\'errore dei comandi e degli elenchi ha una frase propria, diversa da quella di riserva', () => {
-  const sorgenti = ['comandiSistema.js', 'statoSistema.js', 'bluetoothNuovi.js'].map((f) => readFileSync(join(ROOT, 'src', 'main', 'services', f), 'utf8')).join('\n');
+  const sorgenti = ['comandiSistema.js', 'statoSistema.js', 'bluetoothNuovi.js', 'audioSistema.js', 'audioComandi.js', 'audioSchede.js'].map((f) => readFileSync(join(ROOT, 'src', 'main', 'services', f), 'utf8')).join('\n');
   const codici = new Set();
   for (const re of [/Dice 'errore' '([a-z][a-z-]*)'/g, /dice errore ([a-z][a-z-]*)/g, /FILO:errore=([a-z][a-z-]*)/g,
     /errore: '([a-z][a-z-]*)'/g, /errore = '([a-z][a-z-]*)'/g, /fallito\('([a-z][a-z-]*)'/g,

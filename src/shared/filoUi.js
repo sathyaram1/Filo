@@ -65,8 +65,13 @@
     return () => osservatori.delete(fn);
   }
 
+  // Le icone dei pezzi di Filo si muovono anche nei siti: il motore guarda solo le nostre radici, mai il documento.
+  function icone(radice) {
+    try { if (radice.localName !== 'style') global.SN_MOTO?.guarda(radice); } catch (_) {}
+  }
+
   function mark(el) {
-    try { if (el && el.setAttribute) el.setAttribute(ATTR, '1'); } catch (_) {}
+    try { if (el && el.setAttribute) { el.setAttribute(ATTR, '1'); icone(el); } } catch (_) {}
     try {
       if (el && typeof el === 'object') {
         let r = rifDi.get(el);
@@ -163,6 +168,7 @@
     const radice = host.attachShadow({ mode: 'closed' });
     ombre.set(host, radice);
     if (riquadro) try { host.setAttribute(RIQUADRO, ''); } catch (_) {}
+    icone(radice);
     return radice;
   }
   function ombraDi(el) {
@@ -200,7 +206,7 @@
     return g;
   }
   // Scritti qui per nome: il preload impacchettato porta solo i fogli che il file che li legge nomina.
-  const FOGLI_DEGLI_STRATI = ['theme.css', 'menu.css', 'popup.css', 'feedback.css', 'redteam-attack.css', 'spellcheck.css'];
+  const FOGLI_DEGLI_STRATI = ['theme.css', 'menu.css', 'popup.css', 'feedback.css', 'redteam-attack.css', 'spellcheck.css', 'colonnaStrumenti.css', 'lettore.css'];
   function fogliChiusi(nomi, { ambito = '' } = {}) {
     let testo = '';
     try {

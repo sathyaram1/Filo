@@ -51,7 +51,7 @@
     } else if (d.tipo === 'aiuto') {
       const SB = global.SN_SIDEBAR;
       // Il campo da valutare resta nella pagina sotto: qui arriva il suo testo e il numero con cui chiederle il resto.
-      if (dati.valuta) SB?.valuta({ campo: { sotto: String(dati.valuta.campo) }, testo: String(dati.valuta.testo || '') });
+      if (dati.valuta) SB?.valuta({ campo: { sotto: String(dati.valuta.campo) }, testo: String(dati.valuta.testo || ''), blocchi: !!dati.valuta.blocchi });
       else SB?.open(dati.invocazione || undefined);
       if (dati.allegati) Promise.resolve(SB?.allegaDaFuori?.(dati.allegati)).catch(() => {});
     }
@@ -63,6 +63,8 @@
 
   // Dalla pagina sotto al suo Aiuto, che sta qui (#1509.3).
   S.onAiuto?.((d) => global.SN_SIDEBAR?.dallaPagina?.(d));
+
+  S.onAddio?.(() => global.SN_FEEDBACK_UI?.paginaVia());
 
   // Esc premuto sulla pagina: si chiude il riquadro più in alto, come se il tasto fosse arrivato qui.
   S.onEsc(() => {

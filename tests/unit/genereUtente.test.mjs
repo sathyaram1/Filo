@@ -103,7 +103,8 @@ const A_FILO = {
   'src/content/popup.js': ['da dove ti sei interrotto'],
   'src/content/sidebar.js': ['da dove ti eri fermato'],
   'src/pages/dashboard/dashboard.js': ['da dove ti eri fermato'],
-  'src/shared/prompts.js': ['anche se non sei sicuro', 'o non ne sei sicuro', 'solo se sei sicuro'],
+  'src/shared/promptsAiuto.js': ['anche se non sei sicuro'],
+  'src/shared/promptsCorrettore.js': ['o non ne sei sicuro', 'solo se sei sicuro'],
 };
 // Frasi passive dove chi «è» qualcosa non è l'utente, valide in ogni testo. Ognuna deve esistere ancora.
 const ALTRO_SOGGETTO = [

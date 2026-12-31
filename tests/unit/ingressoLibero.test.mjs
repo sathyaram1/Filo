@@ -20,11 +20,13 @@ test('riscatto: la chiave si salva, la lista si ricontrolla ogni quarto d\'ora, 
   assert.equal(I.dopoRiscatto({ status: 'ok' }).azione, 'ritenta');
 });
 
-test('in lista per la rete: si richiede dopo l\'ora detta dal server, non prima', () => {
-  const riapre = '2026-12-15T13:00:00Z';
-  const d = I.dopoRiscatto({ status: 'attesa', posizione: 1, motivo: 'rete', riapreIl: riapre }, { ora: ORA });
-  assert.equal(d.motivo, 'rete');
-  assert.equal(d.ricontrollaTra, Date.parse(riapre) - ORA + 30 * 1000);
+test('in lista per la rete: si rilegge ogni quarto d\'ora, e appena passata l\'ora detta dal server', () => {
+  const traMinuti = (m) => I.dopoStato({ posto: 'attesa', posizione: 1, motivo: 'rete', riapreIl: new Date(ORA + m * MIN).toISOString() }, { ora: ORA });
+  assert.equal(traMinuti(5).motivo, 'rete');
+  assert.equal(traMinuti(5).ricontrollaTra, 5 * MIN + 30 * 1000);
+  // Il posto può arrivare prima: l'owner alza il tetto per rete (#3799).
+  assert.equal(traMinuti(7 * 24 * 60).azione, 'attesa');
+  assert.equal(traMinuti(7 * 24 * 60).ricontrollaTra, 15 * MIN);
 });
 
 test('errori del server o della rete: si ritenta presto, poi ogni quarto d\'ora; mai a ogni chiamata', () => {
@@ -47,6 +49,26 @@ test('stato mentre si aspetta: posto arrivato con la chiave da ritirare → si r
   assert.equal(I.dopoStato({ posto: 'attesa', motivo: 'rete' }, { ora: ORA }).azione, 'riscatta');
   assert.equal(I.dopoStato(null).azione, 'ritenta');
   assert.equal(I.dopoStato({ configured: false }).azione, 'ritenta');
+});
+
+// #3460 — OpenRouter rifiuta la chiave personale: chi torna dopo una pausa richiede il posto, chi è sospeso no.
+test('chiave rifiutata: il posto liberato si richiede, l\'accesso sospeso si dice, il resto non è affar nostro', () => {
+  for (const s of [{ posto: 'no' }, { posto: 'attesa', posizione: 2 }, { posto: 'si', chiaveDaRitirare: true }]) {
+    assert.deepEqual(I.dopoRifiuto(s), { azione: 'riscatta' }, JSON.stringify(s));
+  }
+  for (const posto of ['si', 'no']) assert.deepEqual(I.dopoRifiuto({ posto, disabled: true }), { azione: 'fermo' });
+  // Il posto c'è e la chiave è quella consegnata, o il server non sa dire: niente posti chiesti a caso.
+  for (const s of [{ posto: 'si', hasWallet: true }, { posto: 'no', configured: false }, {}, null]) {
+    assert.deepEqual(I.dopoRifiuto(s), { azione: 'niente' }, JSON.stringify(s));
+  }
+  assert.deepEqual(I.dopoRiscatto({ status: 'disabled' }), { azione: 'fermo' });
+});
+
+test('frasi di chi torna e di chi è sospeso: il perché, e la strada della chiave propria', () => {
+  const ritorno = I.fraseSenzaChiave({ stato: 'attesa', posizione: 2, ritorno: true });
+  assert.equal(ritorno, 'Non usavi Filo da un po’ e il tuo posto si è liberato: sei in lista (posizione 2), ti avviso appena c\'è posto. Intanto puoi usare una tua chiave.');
+  assert.equal(I.fraseSenzaChiave({ stato: 'fermo' }), I.FRASE_FERMO);
+  assert.match(I.FRASE_FERMO, /sospeso.*tua chiave OpenRouter/);
 });
 
 test('frasi: una sola, con la posizione e la strada della chiave propria; senza posizione nessun numero inventato', () => {

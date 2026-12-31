@@ -84,15 +84,11 @@ test('un lavoro fermato porta all\'owner le scelte insieme al rilievo', async ()
   assert.match(r.state.r.critique, /\[3i\?\] Cancella i dati[\s\S]*Scelte per «Tenere i dati\?»:[\s\S]*2\. Lasciarlo grigio/);
 });
 
-test('un lavoro fermato perché nessuno ha corretto porta le stesse scelte, e la domanda non si riapre a lavoro fuso', async () => {
+test('una correzione consegnata senza un commit è rifiutata; corretto davvero, la domanda resta da chiedere a lavoro fuso', async () => {
   const r = await critica(`${CRITICA}\n[1i] Manca un a capo.`);
   assert.equal(L.daAprire(r.state.r).corretti.length, 1);
   const f = VL.withFixed(r.state, 'r', { report: 'niente', sha: SHA });
-  assert.equal(f.outcome, 'stop');
-  assert.match(f.state.r.critique, /\[2i\?\] Il bordo è grigio[\s\S]*\[1i\] Manca un a capo[\s\S]*Scelte per «Bordo caldo o freddo\?»:[\s\S]*Consigliata: la 1/);
-  assert.deepEqual(L.daAprire(f.state.r).corretti, [], 'l\'owner ha già davanti la scelta: nessuna opzione è stata applicata');
-  assert.equal(L.daAprire(f.state.r).aParte.length, 1, 'la domanda del rilievo messo da parte resta');
-  // Corretto davvero, invece, resta da chiedere.
+  assert.equal(f.ok, false);
   assert.equal(L.daAprire(VL.withFixed(r.state, 'r', { report: 'fatto', sha: 'b'.repeat(40) }).state.r).corretti.length, 1);
 });
 

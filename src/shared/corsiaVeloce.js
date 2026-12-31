@@ -121,7 +121,10 @@
     const sera = SERA.test(s);
     if (sera && MATTINA.test(s)) return [];
     const notte = NOTTE.test(s);
-    const allaParte = (h) => (sera && h >= 1 && h <= 11 && !(notte && h <= 5) ? h + 12 : h);
+    const allaParte = (h) => {
+      if (notte) return h === 12 ? 0 : (h >= 8 && h <= 11 ? h + 12 : h);
+      return sera && h >= 1 && h <= 11 ? h + 12 : h;
+    };
     const out = [];
     for (const x of s.matchAll(ORA_DETTA)) {
       let h = numeroDetto(x[1]);
@@ -145,6 +148,16 @@
     for (const x of s.matchAll(/(?<!\p{L})mezzogiorno(?!\p{L})/giu)) out.push({ testo: x[0], valore: '12:00' });
     for (const x of s.matchAll(/(?<!\p{L})mezzanotte(?!\p{L})/giu)) out.push({ testo: x[0], valore: '00:00' });
     return unici(out);
+  }
+  // Un testo che dice solo un'ora («22», «dopo le 21», «le dieci di sera»), letto come l'orario di una sveglia (#3450):
+  // null se dice altro o più di un'ora.
+  const PRIMA_DELL_ORA = /^(?:(?:dopo|dalle|alle|verso|per|le|ore|at|a)\s+|(?:dall|all|l)['’]\s*)+/i;
+  const INTORNO_ALL_ORA = /(?<!\p{L})(?:alle|di|del|della|sera|stasera|pomeriggio|notte|stanotte|mattin[ao]|mattinata|stamattina|stamani|domattina)(?!\p{L})/giu;
+  function oraSola(testo) {
+    const s = `alle ${String(testo == null ? '' : testo).trim().replace(PRIMA_DELL_ORA, '')}`;
+    const trovate = orari(s);
+    if (trovate.length !== 1) return null;
+    return s.replace(trovate[0].testo, '').replace(INTORNO_ALL_ORA, '').trim() ? null : trovate[0].valore;
   }
 
   // Solo un indirizzo scritto per intero («apri wikipedia.org»), letto come lo legge l'apertura di sempre: un nome di file
@@ -180,11 +193,11 @@
       id: 'zoom_percentuale', famiglia: 'zoom', domanda: 'Chiede di mettere lo zoom (la grandezza) della pagina che ha davanti, non il volume (anche scritto «vol»), a una percentuale precisa?', tipo: 'ZOOM_PAGINA',
       pezzo: { ruolo: 'la percentuale di zoom chiesta', candidati: (m) => fra(25, 500)(numeri(m)) }, argomenti: (v) => ({ percentuale: v }),
     },
-    { id: 'volume_su', famiglia: 'volume', domanda: 'Chiede di alzare un po\' il volume del computer, senza dire a quanto?', tipo: 'VOLUME', argomenti: () => ({ verso: 'su' }) },
-    { id: 'volume_giu', famiglia: 'volume', domanda: 'Chiede di abbassare un po\' il volume del computer, senza toglierlo del tutto e senza dire a quanto?', tipo: 'VOLUME', argomenti: () => ({ verso: 'giu' }) },
-    { id: 'volume_muto', famiglia: 'volume', domanda: 'Chiede di togliere del tutto l\'audio del computer (muto, silenzio)?', tipo: 'VOLUME', argomenti: () => ({ muto: true }) },
+    { id: 'volume_su', famiglia: 'volume', domanda: 'Chiede di alzare un po\' il volume di tutto il computer (non di un programma o di un sito che nomina), senza dire a quanto?', tipo: 'VOLUME', argomenti: () => ({ verso: 'su' }) },
+    { id: 'volume_giu', famiglia: 'volume', domanda: 'Chiede di abbassare un po\' il volume di tutto il computer (non di un programma o di un sito che nomina), senza toglierlo del tutto e senza dire a quanto?', tipo: 'VOLUME', argomenti: () => ({ verso: 'giu' }) },
+    { id: 'volume_muto', famiglia: 'volume', domanda: 'Chiede di togliere del tutto l\'audio di tutto il computer (muto, silenzio), non di un programma o di un sito che nomina?', tipo: 'VOLUME', argomenti: () => ({ muto: true }) },
     {
-      id: 'volume_livello', famiglia: 'volume', domanda: 'Chiede di mettere il volume del computer (l\'audio, non lo zoom) a un livello preciso?', tipo: 'VOLUME',
+      id: 'volume_livello', famiglia: 'volume', domanda: 'Chiede di mettere il volume di tutto il computer (l\'audio, non lo zoom; non di un programma o di un sito che nomina) a un livello preciso?', tipo: 'VOLUME',
       pezzo: { ruolo: 'il livello di volume chiesto', candidati: (m) => fra(0, 100)(numeri(m)) }, argomenti: (v) => ({ livello: v }),
     },
     {
@@ -272,13 +285,13 @@
 
   // La soglia di chi la decide, in quest'ordine: l'utente (Preferenze), l'owner (Modelli predefiniti), il valore di
   // partenza del modello che ha risposto, SOGLIA. Un valore fuori dai limiti non conta.
-  function sogliaIn(v) {
+  function sogliaIn(v, limiti = LIMITI_SOGLIA) {
     if (v == null || v === '' || typeof v === 'boolean') return null;
     let n = typeof v === 'number' ? v : Number(String(v).trim().replace('%', '').replace(',', '.'));
     if (!Number.isFinite(n)) return null;
     if (n > 1 && n <= 100) n /= 100;
     n = Math.round(n * 1000) / 1000;
-    return n >= LIMITI_SOGLIA[0] && n <= LIMITI_SOGLIA[1] ? n : null;
+    return n >= limiti[0] && n <= limiti[1] ? n : null;
   }
   function sogliaDiPartenza(modello) {
     const id = String(modello || '').trim().toLowerCase();
@@ -299,6 +312,22 @@
     if (u != null) return u;
     const o = sogliaIn(owner);
     return o != null ? o : sogliaDiPartenza(modello);
+  }
+
+  // Il classificatore come lo scrive la pagina sulla privacy, che si genera col pacchetto mentre il modello si cambia
+  // dalla configurazione: pagina e chat mettono al suo posto `nomeNelDocumento` dei modelli in uso (#3273). La frase del
+  // documento e il modello provato sul banco restano insieme: tests/unit/corsiaVeloce.test.mjs.
+  const NEL_DOCUMENTO = 'il modello di decisione di Perplexity';
+  const FAMIGLIA_NEL_DOCUMENTO = 'perplexity/pplx-decider';
+  function nomeNelDocumento(modelli) {
+    const K = global.SN_CONST || {};
+    const nomi = (Array.isArray(modelli) ? modelli : [modelli]).map((m) => String(m || '').trim()).filter(Boolean).map((id) => {
+      const stretto = K.narrowModelRule ? K.narrowModelRule(id) : null;
+      if (stretto && stretto.prefix === FAMIGLIA_NEL_DOCUMENTO) return NEL_DOCUMENTO;
+      const chi = stretto || (K.modelProducer ? K.modelProducer(id) : null);
+      return `il modello ${id.split('/').pop()}${chi ? ` di ${chi.nome}` : ''}`;
+    });
+    return [...new Set(nomi)].join(' o ') || NEL_DOCUMENTO;
   }
 
   // Le risposte del classificatore → { intenzione, confidenza, chiamata | soloTesto }; `intenzione: 'nessuna'` vuol dire
@@ -332,8 +361,8 @@
   }
 
   global.SN_CORSIA_VELOCE = {
-    SOGLIA, AMBIGUA, LIMITI_SOGLIA, SOGLIE_PROVATE, MAX_MESSAGGIO, INTENZIONI, NESSUNA, EQUIVALENTI, richiesta, leggi,
-    numeroDetto, sogliaIn, sogliaDiPartenza, sogliaDiPartenzaDelRef, sogliaPer,
+    CONTESTO, SOGLIA, AMBIGUA, LIMITI_SOGLIA, SOGLIE_PROVATE, MAX_MESSAGGIO, INTENZIONI, NESSUNA, EQUIVALENTI, richiesta, leggi,
+    numeroDetto, oraSola, sogliaIn, sogliaDiPartenza, sogliaDiPartenzaDelRef, sogliaPer, NEL_DOCUMENTO, nomeNelDocumento,
     candidati: { numeri, durate, orari, domini },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

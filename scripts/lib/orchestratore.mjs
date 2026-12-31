@@ -37,10 +37,10 @@ export const OPZIONI_BASE = Object.freeze({
 // filo-security/functions/src/l5/fontiBake.js (il confronto gira nelle prove del server a ogni sua spinta).
 export const INCORPORATI_DAL_SERVER = Object.freeze([
   'src/shared/feedbackTransitions.js', 'src/shared/verifierRound.js', 'src/shared/domande.js', 'filo_filosofia.txt',
-  'src/shared/mittenti.js', 'src/shared/politicaModelli.js', 'src/shared/ambiti.js', 'src/shared/ricorrenti.js',
+  'filo_design.txt', 'src/shared/mittenti.js', 'src/shared/politicaModelli.js', 'src/shared/ambiti.js', 'src/shared/ricorrenti.js',
   'src/shared/feedbackAttese.js', 'src/shared/schede.js', 'src/shared/prioritaTre.js', 'src/shared/novitaFusione.js',
   'src/shared/consegna.js', 'src/shared/elenchiFusione.js', 'src/shared/rigaVersioni.js', 'src/shared/fusionePropria.js',
-  'src/shared/regolePubblicate.js',
+  'src/shared/regolePubblicate.js', 'src/shared/spesaGiudici.js',
 ]);
 
 const TRANSITORIO = /usciteSegreti|2FA|EBUSY|Process failed to launch|0xC0000142|ETIMEDOUT|ECONNRESET|fetch failed|socket hang up|timed? ?out|overloaded|rate.?limit|\b529\b|\b503\b/i;
@@ -477,7 +477,7 @@ export function creaMotore(dep, opzioni = {}) {
 
   const salva = (p) => { p.aggiornato = dep.ora(); dep.store.salvaPratica(p); };
   const git = (cwd, ...args) => dep.esegui('git', args, { cwd });
-  const node = (cwd, args, timeoutMs, env) => dep.esegui('node', args, Object.assign({ cwd, timeoutMs }, env ? { env } : {}));
+  const node = (cwd, args, timeoutMs) => dep.esegui('node', args, { cwd, timeoutMs });
   const numero = (r) => (r.code === 0 ? Number(String(r.out).trim()) || 0 : 0);
 
   function ferma(p, motivo, domanda = '', altro = {}) {
@@ -741,11 +741,15 @@ export function creaMotore(dep, opzioni = {}) {
       // di Filo che ha già la parte dell'app (#1222), come dal cancello.
       const serverDaFondere = nSrv && !p.fusa.server;
       if (serverDaFondere) await git(P.serverRadice, 'push', 'origin', `refs/heads/${ramoDi(p)}:refs/heads/${ramoDi(p)}`);
+      // La voce della punta spinta subito, non a fine finish: una chiusura ferma prima lascerebbe il ramo fuori registro (#1648).
+      if (serverDaFondere) {
+        const reg = await node(wt, ['scripts/verify-local.mjs', 'registra'], 5 * 60_000);
+        for (const riga of String(reg.out || '').split('\n').filter((x) => x.trim())) dep.log(`#${p.num} ${riga.trim()}`);
+      }
       if (nApp && !p.fusa.app) {
-        // L'app va su main solo se il server la può seguire: un ramo che non contiene main del server server:fondi lo rifiuta.
-        if (serverDaFondere && /^claude\//.test(ramoDi(p))
-          && (await git(P.serverRadice, 'merge-base', '--is-ancestor', 'refs/remotes/origin/main', `refs/heads/${ramoDi(p)}`)).code !== 0) {
-          return ferma(p, `il ramo ${ramoDi(p)} del server non contiene main di filo-security, e server:fondi non lo fonderebbe: l’app non è andata su main. Nel worktree del server git merge origin/main, prove, push; poi npm run orchestra -- riprendi ${p.num}`);
+        // L'app va su main solo se il server la può seguire. merge-tree esce 1 sui conflitti.
+        if (serverDaFondere && (await git(P.serverRadice, 'merge-tree', '--write-tree', 'refs/remotes/origin/main', `refs/heads/${ramoDi(p)}`)).code === 1) {
+          return ferma(p, `il ramo ${ramoDi(p)} del server va in conflitto con main di filo-security: l’app non è andata su main. Nel worktree del server git merge origin/main, risolvi, push; poi npm run orchestra -- riprendi ${p.num}`);
         }
         dep.log(`#${p.num} finish`);
         const e = await fondiApp(p, wt);
@@ -756,9 +760,7 @@ export function creaMotore(dep, opzioni = {}) {
       if (serverDaFondere) {
         const args = ['scripts/server-fondi-pratica.mjs', ramoDi(p), '--feedback', String(p.num), ...(nApp || p.fusa.app ? [] : ['--solo-server'])];
         dep.log(`#${p.num} server:fondi`);
-        // Le prove del server leggono il ramo del lavoro, con la parte dell'app, come la suite di GitHub.
-        const env = Object.assign({}, process.env, { FILO_PUBLIC_REPO: wt });
-        const r = await conRitenta(p, () => node(wt, args, 60 * 60_000, env), 'server:fondi');
+        const r = await conRitenta(p, () => node(wt, args, 60 * 60_000), 'server:fondi');
         if (r.code !== 0) return ferma(p, `${nApp ? 'la parte dell’app è già su main di Filo, il server no: ' : ''}server:fondi non ha fuso:\n${coda(r.out)}`);
         p.fusa.server = true;
         p.serverDopoApp = true;

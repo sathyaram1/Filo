@@ -80,7 +80,29 @@ test('tasto destro diretto su un campo sigillato in cui non si scriveva: Incolla
   }
 });
 
-const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC';
+// #3436 — su una parola che il correttore segna: nel blocco sigillato la segna il browser, e il menu porta insieme la
+// correzione e Incolla, che scrive sulla parola cliccata.
+test('tasto destro su una parola sbagliata del campo sigillato: ci sono la correzione e Incolla, che scrive in quel punto', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, PAGINA.replaceAll('Ciao,</div>', 'Ciao qwertzuiop mondo</div>').replaceAll('value=\\"Riga \\"', 'value=\\"Ciao qwertzuiop mondo\\"'));
+  const menu = menuDi(page);
+  for (const id of ['ce', 'in']) {
+    await app.evaluate(({ clipboard }) => clipboard.writeText('caro'));
+    const p = await page.evaluate((x) => window.__rect(x), id);
+    const x = p.x - 220;
+    await page.mouse.click(x, p.y);
+    // Il browser segna la parola quando il dizionario è pronto: finché non c'è, il tasto destro si ripete.
+    await expect.poll(async () => {
+      await page.keyboard.press('Escape');
+      await page.mouse.click(x, p.y, { button: 'right' });
+      await expect(menu.principale).toBeVisible();
+      return menu.primaCorrezione.waitFor({ state: 'visible', timeout: 1000 }).then(() => true, () => false);
+    }, { timeout: 20000 }).toBe(true);
+    await menu.incolla.click();
+    await expect.poll(() => page.evaluate((k) => window.__dentro()[k], id), { timeout: 5000 }).toBe('Ciao caro mondo');
+  }
+});
+
+const PNG ='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC';
 
 test('un\'immagine negli appunti entra nel campo ricco del blocco sigillato come fuori; la casella sigillata lo dice', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, PAGINA.replace(

@@ -3,6 +3,7 @@
 
 const { BrowserWindow } = require('electron');
 
+const SchedeAperte = require('./schedeAperte');
 const Schermo = require('./schermo').crea();
 // Più chiamate che per chi usa Filo sono una richiesta sola (un messaggio coi suoi giri di strumenti, una dettatura
 // coi suoi ripieghi) contano un uso, con l'attesa da quando è partita la richiesta (#969).
@@ -44,6 +45,10 @@ function schedeLeggibili(sender) {
     if (!tm || !!tm.incognito !== incognito) continue;
     for (const t of tm.tabs || []) {
       const wc = t && t.view && t.view.webContents;
+      // Dov'è adesso, non l'indirizzo chiesto: un rimando può averla portata sulla pagina di accesso di Google (#534).
+      let qui = '';
+      try { qui = wc.getURL(); } catch (_) {}
+      if (SchedeAperte.vietata(qui)) continue;
       if (wc && /^https?:/i.test(String(t.url || ''))) out.push({ wc, url: t.url });
       else if (wc && schedaDiFile(t)) out.push({ wc, url: t.url, file: true });
     }
@@ -94,17 +99,7 @@ async function bannerDellaScheda(elenco, sender) {
   return !!(r && r.ok);
 }
 
-// Il nome di una scheda come lo vede il modello in TAB APERTE: il titolo, e di una pagina delicata solo il sito (#1004).
-async function nomeDellaScheda() {
-  let delicata = () => null;
-  try { if (globalThis.SN_DELICATE) delicata = await globalThis.SN_DELICATE.filtro(); } catch (_) {}
-  return (t) => {
-    let sito = '';
-    try { sito = new URL(t.url || '').hostname.replace(/^www\./, ''); } catch (_) {}
-    if (delicata(t.url || '')) return `${sito || 'sito'} (pagina delicata)`;
-    return String(t.title || '').replace(/\s+/g, ' ').trim().slice(0, 80) || sito || 'scheda senza titolo';
-  };
-}
+const { nomeDellaScheda } = require('./nomeDellaScheda');
 
 // Risincronizza la cache delle regole proxy in TUTTE le finestre dopo un
 // cambio (la scrittura su storage è condivisa, le cache in-memory no).

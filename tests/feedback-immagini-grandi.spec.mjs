@@ -2,7 +2,13 @@
 // rimpicciolita invece di essere rifiutata: nel riquadro «Invia feedback» e nelle caselle di Gestione. Un formato
 // che non si apre (HEIC) si rifiuta dicendo cosa fare.
 
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
+import { gifAnimataGrande } from './helpers/gifGrande.mjs';
+import { spiaAvvisiDellaBarra } from './helpers/avvisiDellaBarra.mjs';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { nelMondoDiFilo, paginaDelloStrato } from './helpers/riquadri.mjs';
 
 const TETTO = 4 * 1024 * 1024;
 
@@ -121,26 +127,90 @@ test('riquadro: una foto grande incollata entra anche lei', async ({ app, shell 
   expect(m.size).toBeLessThanOrEqual(TETTO);
 });
 
-// Una GIF di due fotogrammi gonfiata oltre il tetto da un commento: animata e valida, come una registrazione dello schermo.
-function gifAnimataGrande() {
-  const fotogramma = [0x21, 0xf9, 0x04, 0x00, 0x0a, 0x00, 0x00, 0x00, 0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0x00, 0x02, 0x02, 0x44, 0x01, 0x00];
-  const blocchi = Math.ceil((TETTO + 64 * 1024) / 255);
-  const commento = Buffer.alloc(2 + blocchi * 256 + 1, 0x41);
-  commento[0] = 0x21; commento[1] = 0xfe;
-  for (let k = 0; k < blocchi; k++) commento[2 + k * 256] = 255;
-  commento[commento.length - 1] = 0;
-  return Buffer.concat([
-    Buffer.from([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 1, 0, 1, 0, 0x80, 0, 0, 0, 0, 0, 0xff, 0xff, 0xff]),
-    commento, Buffer.from(fotogramma), Buffer.from(fotogramma), Buffer.from([0x3b]),
-  ]);
-}
-
-test('riquadro: una GIF animata oltre i 4 MB entra ferma, e il riquadro lo dice', async ({ app, shell }) => {
+// #1664.2 — «Invia» premuto subito dopo aver lasciato le foto: prima partiva il solo testo, senza dirlo.
+test('riquadro: «Invia» premuto mentre le foto si preparano le aspetta, e partono tutte', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await app.evaluate(() => {
+    globalThis.__depositati = [];
+    globalThis.SN_FEEDBACK.submit = async (p) => { globalThis.__depositati.push(JSON.parse(JSON.stringify(p))); return { id: 'fb-1' }; };
+  });
   const page = await newtabPage(app);
   await page.evaluate(() => window.SN_FEEDBACK_UI.open());
-  await expect(page.locator('.sn-fb-modal')).toBeVisible();
+  await page.locator('.sn-fb-text').fill('Il foglio si è stampato male.');
+  await preparaFoto(page);
+  // Una foto tolta mentre si prepara non parte; le altre sì.
+  const subito = await page.evaluate(() => {
+    const dt = new DataTransfer();
+    for (const n of ['a.jpg', 'b.jpg', 'c.jpg']) dt.items.add(new File([window.__foto], n, { type: 'image/jpeg' }));
+    document.querySelector('.sn-fb-modal').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+    const posti = Array.from(document.querySelectorAll('.sn-fb-thumb--attesa'));
+    const nomi = posti.map((p) => p.title);
+    posti[1].click();
+    return nomi;
+  });
+  expect(subito).toEqual(['a.jpg', 'b.jpg', 'c.jpg']);
+  await page.locator('.sn-fb-send').click();
+  await expect(page.locator('.sn-fb-status')).toContainText(/Preparo le foto: \d di 2/);
+  await page.screenshot({ path: 'tests/.shots/feedback-preparo-le-foto.png' });
+
+  await expect(page.locator('.sn-toast', { hasText: 'con 2 immagini' })).toHaveCount(1, { timeout: 30_000 });
+  const [p] = await app.evaluate(() => globalThis.__depositati);
+  expect(p.text).toContain('Il foglio si è stampato male.');
+  expect(p.images.map((i) => i.name)).toEqual(['a.jpg', 'c.jpg']);
+  for (const im of p.images) expect(im.dataUrl).toMatch(/^data:image\/(jpeg|png);base64,/);
+});
+
+// #1664.2 — la pagina che cambia porta via lo strato e le foto a metà: prima non partiva niente, e nessuno lo diceva.
+test('riquadro su un sito: cambiando pagina mentre le foto si preparano parte ciò che è pronto, e la finestra dice cosa manca', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await app.evaluate(() => {
+    globalThis.__depositati = [];
+    globalThis.SN_FEEDBACK.submit = async (p) => { globalThis.__depositati.push(String(p.text)); return { id: 'fb-1' }; };
+  });
+  const avvisi = await spiaAvvisiDellaBarra(app);
+  const page = await testServer.openReady(openTab, '<!doctype html><title>Sito</title><p>Un sito.</p>');
+  await nelMondoDiFilo(app, page, () => { globalThis.SN_FEEDBACK_UI.open(); });
+  const strato = await paginaDelloStrato(app, page);
+  await strato.locator('.sn-fb-text').fill('Il sito si vede male.');
+  const foto = Buffer.from(await strato.evaluate(async () => {
+    const c = document.createElement('canvas');
+    c.width = 3000; c.height = 2000;
+    const g = c.getContext('2d');
+    const im = g.createImageData(c.width, c.height);
+    for (let i = 0; i < im.data.length; i++) im.data[i] = (Math.random() * 256) | 0;
+    g.putImageData(im, 0, 0);
+    return c.toDataURL('image/jpeg', 1).split(',')[1];
+  }), 'base64');
+  const dir = cartellaTemporanea('filo-foto-');
+  const file = ['a.jpg', 'b.jpg', 'c.jpg'].map((n) => join(dir, n));
+  for (const f of file) writeFileSync(f, foto);
+  await strato.locator('.sn-fb-file').setInputFiles(file);
+  await strato.locator('.sn-fb-send').click();
+  await expect(strato.locator('.sn-fb-status')).toContainText('Preparo le foto');
+  await page.evaluate(() => { location.href = `${location.pathname}?due`; }).catch(() => {});
+
+  await expect.poll(() => app.evaluate(() => globalThis.__depositati), { timeout: 20_000 }).toEqual(['Il sito si vede male.']);
+  expect((await avvisi.testi()).join(' ')).toMatch(/il tuo feedback parte senza (un allegato|\d allegati|gli allegati)/);
+  // Partita: riaprendo il riquadro il testo non è più lì, pronto per una seconda copia.
+  await page.waitForFunction(() => location.search === '?due' && document.documentElement.dataset.filoReady === '1', null, { timeout: 10_000 });
+  await nelMondoDiFilo(app, page, () => { globalThis.SN_FEEDBACK_UI.open(); });
+  const nuovo = await paginaDelloStrato(app, page);
+  await nuovo.waitForTimeout(500);
+  await expect(nuovo.locator('.sn-fb-text')).toHaveValue('');
+});
+
+test('riquadro: una GIF animata oltre i 4 MB entra ferma, e non parte finché chi manda non l\'ha letto', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await app.evaluate(() => {
+    globalThis.__depositati = [];
+    globalThis.SN_FEEDBACK.submit = async (p) => { globalThis.__depositati.push(p.images.map((i) => i.name)); return { id: 'fb-1' }; };
+  });
+  const page = await newtabPage(app);
+  await page.evaluate(() => window.SN_FEEDBACK_UI.open());
+  await page.locator('.sn-fb-text').fill('Il menu trema.');
+  await preparaFoto(page);
   const gif = gifAnimataGrande();
   expect(gif.length).toBeGreaterThan(TETTO);
   await page.evaluate((b64) => {
@@ -149,9 +219,23 @@ test('riquadro: una GIF animata oltre i 4 MB entra ferma, e il riquadro lo dice'
     for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     window.__gif = new Blob([u], { type: 'image/gif' });
   }, gif.toString('base64'));
+  // «Invia» arriva prima che l'avviso della GIF si possa leggere.
   await rilascia(page, '__gif', 'difetto.gif', 'image/gif');
-  await expect(page.locator('.sn-fb-thumb img')).toHaveCount(1, { timeout: 20_000 });
-  await expect(page.locator('.sn-fb-status')).toContainText('«difetto.gif» entrata ferma');
+  await page.locator('.sn-fb-send').click();
+  const stato = page.locator('.sn-fb-status');
+  await expect(stato).toContainText(/Non è ancora partito[^]*«difetto\.gif» parte ferma/, { timeout: 20_000 });
+  await page.screenshot({ path: 'tests/.shots/feedback-gif-ferma.png' });
+  // Un altro allegato non toglie l'avviso: la GIF è ancora lì.
+  await rilascia(page, '__piccola', 'schermata.webp', 'image/webp');
+  await expect(page.locator('.sn-fb-thumb img')).toHaveCount(2, { timeout: 20_000 });
+  await expect(stato).toContainText('«difetto.gif» parte ferma');
+  expect(await app.evaluate(() => globalThis.__depositati)).toEqual([]);
+
+  // Il tempo di leggere: un clic attaccato all'avviso non vale come sì.
+  await page.waitForTimeout(1200);
+  await page.locator('.sn-fb-send').click();
+  await expect(page.locator('.sn-toast', { hasText: 'con 2 immagini' })).toHaveCount(1, { timeout: 30_000 });
+  expect(await app.evaluate(() => globalThis.__depositati)).toEqual([['difetto.gif', 'schermata.webp']]);
 });
 
 test('Gestione: una foto oltre i 4 MB allegata a una risposta sale rimpicciolita', async ({ openTab }) => {

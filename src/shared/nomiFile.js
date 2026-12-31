@@ -10,7 +10,9 @@
   const MAX_BASE = 120;
 
   const IMMAGINI = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
-  const DOCUMENTI = new Set(['.docx', '.odt', '.pptx', '.odp', '.xlsx', '.ods']);
+  // I documenti di testo di Word e LibreOffice: chi li apre, li legge, li cerca o ne fa una copia usa questo elenco.
+  const SCRITTI = new Set(['.docx', '.docm', '.dotx', '.odt', '.ott']);
+  const DOCUMENTI = new Set([...SCRITTI, '.pptx', '.odp', '.xlsx', '.ods']);
   // I file di configurazione (.ini, .env, .conf…) restano fuori: un programma li cerca per nome.
   const TESTO = new Set(['.txt', '.md', '.markdown', '.csv', '.tsv', '.log', '.json', '.xml', '.srt', '.vtt', '.tex']);
 
@@ -19,6 +21,12 @@
     const i = s.lastIndexOf('.');
     if (i <= 0 || i === s.length - 1) return { base: s, ext: '' };
     return { base: s.slice(0, i), ext: s.slice(i) };
+  }
+
+  // L'estensione di un documento di testo di Word o LibreOffice, minuscola; '' per tutto il resto.
+  function estensioneScritto(nome) {
+    const e = /\.[a-z]+$/i.exec(String(nome == null ? '' : nome));
+    return e && SCRITTI.has(e[0].toLowerCase()) ? e[0].toLowerCase() : '';
   }
 
   // 'pdf' | 'immagine' | 'documento' | 'testo' | null (Filo non sa leggerlo).
@@ -37,8 +45,10 @@
   // Caratteri che girano il testo o non si vedono: «fattura<RLO>fdp.exe» si leggerebbe al contrario.
   const INVISIBILI = /[​-‏‪-‮⁠-⁯﻿­]/g;
   const CONTROLLO = /[\u0000-\u001f\u007f-\u009f]/g;
-  const RISERVATI_WIN = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
-  const ESTENSIONI_NOTE = /\.(pdf|png|jpe?g|webp|gif|docx?|odt|pptx?|odp|xlsx?|ods|txt|md|markdown|csv|tsv|log|json|xml|srt|vtt|tex)$/i;
+  // I nomi che Windows dà ai suoi dispositivi, con qualunque estensione: un file «NUL.txt» non si crea, o scrive altrove.
+  const RISERVATI_WIN = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\$|conout\$)(?=\.|$)/i;
+  const nonRiservato = (nome) => String(nome == null ? '' : nome).replace(RISERVATI_WIN, '$1 (file)');
+  const ESTENSIONI_NOTE = new RegExp(`\\.(${['pdf', 'doc', 'ppt', 'xls', ...[...IMMAGINI, ...DOCUMENTI, ...TESTO].map((e) => e.slice(1))].join('|')})$`, 'i');
   const NESSUN_NOME = /^nessun\s+nome\b/i;
 
   function nomeVisibile(nome) {
@@ -70,9 +80,7 @@
     s = s.replace(/\s+/g, ' ').replace(/\s*-\s*-+\s*/g, ' - ').trim();
     s = s.replace(/^[.\-\s]+/, '').replace(/[.\s]+$/, '');
     s = tagliaAllaParola(s, MAX_BASE).replace(/[.\s]+$/, '');
-    if (!s) return '';
-    if (RISERVATI_WIN.test(s)) s = `${s} (file)`;
-    return s;
+    return nonRiservato(s);
   }
 
   // Mai sovrascrivere: «Bolletta.pdf» c'è già → «Bolletta (2).pdf». `esiste(nome)` lo dice il disco.
@@ -135,5 +143,5 @@
     return percorsoLocale(s) || (inElenco === true && /^(?:[\\/]{2}[^\\/?.]|[a-z]:[\\/])/i.test(s));
   }
 
-  global.SN_NOMI_FILE = { MAX_BASE, scomponi, tipoDi, pulisci, nomeLibero, nomeSenzaSenso, nomeVisibile, percorsoLocale, fileDelBottone };
+  global.SN_NOMI_FILE = { MAX_BASE, DOCUMENTI, estensioneScritto, scomponi, tipoDi, pulisci, nonRiservato, nomeLibero, nomeSenzaSenso, nomeVisibile, percorsoLocale, fileDelBottone };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -14,13 +14,12 @@ function fermaAlbero(figlio, { subito = false, gruppo = false, segnale = 'SIGTER
   if (process.platform === 'win32') {
     if (!figlio.pid) { ripiego(); return; }
     const a = ['/pid', String(figlio.pid), '/T', '/F'];
-    const opzioni = { windowsHide: true, stdio: 'ignore' };
     try {
       if (subito) {
-        const r = spawnSync('taskkill', a, opzioni);
+        const r = spawnSync('taskkill', a, { windowsHide: true, stdio: 'ignore' });
         if (r.error || r.status !== 0) ripiego();
       } else {
-        const t = spawn('taskkill', a, opzioni);
+        const t = spawn('taskkill', a, { windowsHide: true, stdio: 'ignore' });
         t.on('error', ripiego);
         t.on('exit', (codice) => { if (codice) ripiego(); });
       }

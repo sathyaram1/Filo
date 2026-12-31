@@ -92,11 +92,14 @@ test('git-server push vero: i commit del worker si leggono prima della spinta e 
     const lancia = (argv, o) => (argv.includes('get-url')
       ? { status: 0, stdout: `${URL_SERVER}\n` }
       : spawnSync('git', argv, { ...o, stdio: ['ignore', 'pipe', 'pipe'] }));
+    const registrati = [];
+    const registra = async (b, ramo, sha, _opts, commits) => { registrati.push([b, ramo, sha, (commits || []).some((c) => c.sha === w)]); return { outcome: 'ok', sha, ramoFidato: true }; };
     const exit = await eseguiGitServer({
       azione: 'push', cartella: server.dir, ramo: RAMO, biglietto: BIGLIETTO, root: app.dir, env: {},
-      lancia, token: async () => ({ outcome: 'ok', token: 'ghs_finto' }), scrivi: (r) => righe.push(r), eco: () => {},
+      lancia, token: async () => ({ outcome: 'ok', token: 'ghs_finto' }), registra, scrivi: (r) => righe.push(r), eco: () => {},
     });
     assert.equal(exit, 0, righe.join('\n'));
+    assert.deepEqual(registrati, [[BIGLIETTO, RAMO, w, true]], 'la voce della punta porta i commit del ramo, come ramo-server');
     assert.equal(g(server.origin, ['rev-parse', `refs/heads/${RAMO}`]), w, 'la spinta è arrivata');
     const voci = coda(server.dir);
     assert.deepEqual(voci.map((v) => [v.tipo, v.repo, v.commits]), [['routine', 'server', [w]]], 'la spinta è in coda per il server, col commit del worker');
@@ -149,7 +152,7 @@ test('l’avvio della sessione locale mette il controllo prima della spinta nel 
     const app = join(casa, 'Filo');
     const server = join(casa, 'filo-security');
     mkdirSync(join(server, 'functions', 'tools'), { recursive: true });
-    writeFileSync(join(server, 'functions', 'tools', 'server-fondi.js'), '\n');
+    writeFileSync(join(server, 'functions', 'tools', 'server-pubblica.js'), '\n');
     g(casa, ['init', '-q', server]);
     g(casa, ['init', '-q', app]);
     const prese = [];

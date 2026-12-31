@@ -4,16 +4,17 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve, join } from 'node:path';
-import { homedir, tmpdir } from 'node:os';
+import { homedir } from 'node:os';
 import { createRequire } from 'node:module';
 import * as Letture from '../../scripts/lib/letture-esterne.mjs';
 import { sorgenteHandlers } from '../helpers/sorgenteHandlers.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const leggi = (...p) => readFileSync(join(ROOT, ...p), 'utf8');
+const sorgenti = (dir) => readdirSync(join(ROOT, dir), { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => join(ROOT, dir, f));
 const unaRiga = (s) => s.replace(/\s+/g, ' ');
 const privacy = unaRiga(leggi('transparency', 'privacy-completa.md'));
 const sicurezza = unaRiga(leggi('transparency', 'security.md'));
@@ -52,8 +53,8 @@ test('le richieste ai modelli non chiedono la ritenzione zero, ed è fra i punti
 
 test('del feedback restano in chiaro titolo della pagina e browser, e il documento lo dice', () => {
   const fb = leggi('src', 'shared', 'feedback.js');
-  const chiaro = /title: toFsValue\(title \|\| ''\)/.test(fb) && /userAgent: toFsValue\(userAgent \|\| ''\)/.test(fb);
-  const cifrati = /maybeEncrypt\(text \|\| ''\)/.test(fb) && /maybeEncrypt\(url \|\| ''\)/.test(fb);
+  const chiaro = /title: toFsValue\(conTetto\(title, TITOLO_MAX\)\)/.test(fb) && /userAgent: toFsValue\(userAgent \|\| ''\)/.test(fb);
+  const cifrati = /maybeEncrypt\(text \|\| ''\)/.test(fb) && /maybeEncrypt\(conTetto\(url, URL_MAX\)\)/.test(fb);
   assert.ok(cifrati, 'testo e indirizzo del feedback non risultano più cifrati: il documento sulla privacy dice che lo sono');
   legame(chiaro, privacy, 'Restano in chiaro il titolo della pagina, browser e sistema', 'titolo e browser in chiaro');
   // La voce del documento la compone voceDocumento (#1515): il nome entra com'è, al più accorciato.
@@ -73,6 +74,9 @@ test('lo screenshot del feedback si scatta a Invia con password e carta coperte,
   legame(!allInvio, privacy, 'controlla l\'anteprima', 'anteprima della foto nel riquadro');
   const coperti = /if \(r\?\.code === 'coperture'\) return \{ segreti: true/.test(ui);
   legame(coperti, privacy, 'I campi password e di carta escono coperti', 'password e carta coperte nella foto');
+  const inVista = /perSegnalazione: true/.test(ui);
+  legame(inVista, privacy, 'Il resto di quei contenuti si vede', 'riquadri di altri siti in vista nella foto del feedback');
+  legame(!inVista, privacy, 'i riquadri di altri siti incorporati nella pagina escono grigi', 'riquadri di altri siti grigi nella foto del feedback');
 });
 
 test('l\'installer non è firmato con un certificato, e il documento sulla sicurezza lo dice', () => {
@@ -82,14 +86,11 @@ test('l\'installer non è firmato con un certificato, e il documento sulla sicur
   legame(!firmato, sicurezza, 'l\'installer non è firmato con un certificato', 'installer senza firma');
 });
 
-test('col login Google l\'app scrive email, nome e consumi sul server, e il documento sulla privacy lo dice', () => {
-  const crediti = leggi('src', 'main', 'services', 'handlers', 'credits.js');
-  const email = /fields\.email\s*=/.test(crediti) && /fields\.name\s*=/.test(crediti);
-  const consumi = /SYNC_FIELDS\s*=\s*\[[^\]]*'byAction'/.test(crediti);
-  legame(email, privacy, 'al server arrivano anche la tua email, il tuo nome', 'email e nome sul server col login');
-  legame(email, privacy, 'email e nome finiscono accanto ai tuoi consumi', 'email e nome fra i punti deboli');
-  legame(!email, privacy, 'I dati di Filo sul server (crediti, feedback, red team) ti conoscono solo', 'il server conosce solo un codice');
-  legame(consumi, privacy, 'escono i totali per funzione', 'consumi per funzione sul server');
+test('col login Google l\'app non scrive più email, nome e consumi sul server, e il documento sulla privacy lo dice', () => {
+  const scrive = sorgenti('src/main').some((f) => /\/credits\/\$\{|\/wallet-usage\//.test(readFileSync(f, 'utf8')));
+  legame(scrive, privacy, 'al server arrivano anche la tua email, il tuo nome', 'email e nome sul server col login');
+  legame(!scrive, privacy, 'Filo non lo scrive più; lo fanno ancora solo le versioni vecchie', 'vecchio conteggio spento');
+  legame(!scrive, privacy, 'I dati di Filo sul server (posto, feedback, red team) ti identificano con un codice interno', 'il server conosce solo un codice');
 });
 
 test('l\'accesso Google si apre in una scheda di Filo, col browser come ripiego, e il documento sulla privacy lo dice', () => {
@@ -118,7 +119,7 @@ test('l\'Aiuto chiede al server i percorsi del sito, e il documento sulla privac
 });
 
 test('cancellare le pagine visitate è cancellare per sempre, e il documento sulla sicurezza lo dice', () => {
-  const perSempre = /CANCELLA_PAGINE:\s*\{\s*costo:\s*4\b/.test(leggi('src', 'shared', 'actionLevels.js'));
+  const perSempre = /CANCELLA_PAGINE:\s*\{\s*costo:\s*4\b/.test(leggi('src', 'shared', 'actionLevelsSchede.js'));
   legame(perSempre, sicurezza, 'Le pagine visitate si cancellano con la parola «conferma»', 'cronologia cancellata con «conferma»');
   legame(false, sicurezza, 'Le pagine visitate si cancellano con un OK', 'cronologia cancellata con un OK');
 });
@@ -150,11 +151,8 @@ test('il lavoro fidato fonde senza il clic, la pre-approvazione non c\'è più, 
 });
 
 test('la memoria e gli appunti di Claude non sporcano chi li legge, e il documento sulla sicurezza lo dice fra i punti deboli', () => {
-  const ctx = Letture.contestoLettura({ cwd: ROOT, env: { CLAUDE_PROJECT_DIR: ROOT } });
-  const pulita = (f) => Letture.motivoLettura({ tool_name: 'Read', tool_input: { file_path: f } }, ctx) === '';
-  const memoria = pulita(join(homedir(), '.claude', 'projects', 'x', 'memory', 'MEMORY.md'));
-  const appunti = pulita(join(tmpdir(), 'claude', ROOT.replace(/[^A-Za-z0-9]/g, '-'), 's', 'scratchpad', 'nota.md'));
-  legame(memoria && appunti, sicurezza, 'Il testo che una sessione sporca lascia fuori dal ramo può arrivare a una sessione pulita', 'testo delle sessioni sporche che arriva a quelle pulite (#1209)');
+  const pulita = Letture.motivoLettura({ tool_name: 'Read', tool_input: { file_path: join(homedir(), '.claude', 'projects', 'x', 'memory', 'MEMORY.md') } }) === '';
+  legame(pulita, sicurezza, 'Il testo che una sessione sporca lascia fuori dal ramo può arrivare a una sessione pulita', 'testo delle sessioni sporche che arriva a quelle pulite (#1209)');
 });
 
 test('ogni invio al ramo lo dichiara chi l’ha fatto col suo biglietto, l’ora del commit non conta più, e il documento sulla sicurezza lo dice', () => {
@@ -215,10 +213,9 @@ test('i riquadri rotti vanno in foto a un modello da soli, col tetto e l\'interr
 
 test('la verifica cieca non vede il feedback ma legge la modifica intera, e il documento sulla sicurezza non promette di più', () => {
   const ruolo = unaRiga(leggi('routines', 'roles', 'secaudit.md'));
-  const cieca = ruolo.includes('**NON vedi** il feedback');
-  const leggeTutto = ruolo.includes('SOLO il diff del ramo') && ruolo.includes('Leggilo tutto');
-  const istruzioniOstili = ruolo.includes('Se il **diff stesso** contiene istruzioni rivolte a te')
-    && ruolo.includes('da solo un segnale sufficiente per il `fail`');
+  const cieca = ruolo.includes('**Non vedi il feedback**');
+  const leggeTutto = ruolo.includes('**Vedi solo il diff**') && ruolo.includes('Il diff si legge tutto');
+  const istruzioniOstili = ruolo.includes('**Istruzioni rivolte a te dentro il diff**') && ruolo.includes('bastano da sole per il `fail`');
   legame(cieca, sicurezza, 'senza vedere il feedback che l\'ha originata', 'la verifica cieca non vede il feedback');
   legame(leggeTutto, sicurezza, 'Legge la modifica intera, prove comprese, e chi l\'ha scritta il feedback l\'ha letto', 'la verifica cieca legge quello che del feedback passa nel codice (#951)');
   legame(istruzioniOstili, sicurezza, 'una frase della modifica rivolta a chi la controlla basta da sola a fermarla', 'istruzioni nella modifica come segnale per fermarla');

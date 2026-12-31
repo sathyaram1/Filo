@@ -1,5 +1,4 @@
-// Unit test di src/shared/wallet.js (SN_WALLET) — crediti sul server e chiave
-// personale (#598). Logica pura: node:test, niente Electron.
+// Unit test di src/shared/wallet.js (SN_WALLET) — invito e chiave personale (#598). Logica pura: niente Electron.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,14 +13,14 @@ require('../../src/shared/chatErrors.js');
 const W = globalThis.SN_WALLET;
 const CE = globalThis.SN_CHAT_ERRORS;
 
-test('402 è «crediti finiti», in tutte le forme in cui arriva; 429 e 500 no', () => {
+test('402 è il tetto raggiunto, in tutte le forme in cui arriva; 429 e 500 no', () => {
   const e402 = Object.assign(new Error('OpenRouter 402: {"error":{"code":402}}'), { status: 402, provider: 'openrouter' });
-  assert.equal(W.isOutOfCredits(e402), true);
-  assert.equal(W.isOutOfCredits(new Error('OpenRouter 402: insufficient')), true, 'anche senza status strutturato');
-  assert.equal(W.isOutOfCredits(new Error('Key limit exceeded')), true);
-  assert.equal(W.isOutOfCredits(Object.assign(new Error('x'), { status: 429 })), false);
-  assert.equal(W.isOutOfCredits(Object.assign(new Error('x'), { status: 500 })), false);
-  assert.equal(W.isOutOfCredits(null), false);
+  assert.equal(W.isTettoRaggiunto(e402), true);
+  assert.equal(W.isTettoRaggiunto(new Error('OpenRouter 402: insufficient')), true, 'anche senza status strutturato');
+  assert.equal(W.isTettoRaggiunto(new Error('Key limit exceeded')), true);
+  assert.equal(W.isTettoRaggiunto(Object.assign(new Error('x'), { status: 429 })), false);
+  assert.equal(W.isTettoRaggiunto(Object.assign(new Error('x'), { status: 500 })), false);
+  assert.equal(W.isTettoRaggiunto(null), false);
 });
 
 test('402 in chat diventa una frase che dice cosa fare, senza il codice nudo', () => {
@@ -38,104 +37,20 @@ test('402 non è un guasto di rete passeggero: non si ritenta', () => {
   assert.equal(CE.isTransientNetwork(e), false);
 });
 
-test('dollari → crediti coi parametri del server, per eccesso al decimo', () => {
-  // 0,00084 $ a 1,20 = 1 credito esatto (0,0007 € × 1,2)
-  assert.equal(W.creditsForUsd(0.00084, { eurPerCredit: 0.0007, eurUsd: 1.2 }), 1);
-  assert.equal(W.creditsForUsd(0.001, { eurPerCredit: 0.0007, eurUsd: 1.2 }), 1.2);
-  assert.equal(W.creditsForUsd(0, {}), 0);
-  assert.equal(W.creditsForUsd('x', {}), 0);
-  assert.ok(W.creditsForUsd(0.01, {}) > 0, 'senza parametri usa un ripiego, non zero');
-});
-
-test('la riga del registro ha SOLO i campi del contratto, nell\'ordine, con tipi sani', () => {
-  const row = W.usageRow({
-    pseudonym: 'abc', action: 'CHAT', model: 'm', servedBy: 'Fireworks',
-    usage: { promptTokens: 12.7, completionTokens: -3, costUsd: 0.002, cachedPromptTokens: 5, extra: 'no' },
-    credits: 2.4, at: '2026-09-08T10:00:00.000Z',
-  });
-  assert.deepEqual(Object.keys(row), [...W.USAGE_FIELDS]);
-  assert.equal(row.promptTokens, 12);
-  assert.equal(row.completionTokens, 0);
-  assert.equal(row.costUsd, 0.002);
-  assert.equal(row.credits, 2.4);
-  assert.equal(row.at, '2026-09-08T10:00:00.000Z');
-  assert.equal(W.usageRow({ action: 'CHAT' }), null, 'senza pseudonimo non c\'è riga');
-  assert.equal(W.usageRow({ pseudonym: 'p', costUsd: 'boh' }).costUsd, 0);
-});
-
-// #3147: col limite settimanale il registro d'uso non si scrive più. Un'app di prima riceve il rifiuto delle regole e
-// scarta la riga, senza ritentarla per sempre.
-test('il registro d\'uso è chiuso: la regola rifiuta ogni scrittura, e l\'app tratta il rifiuto come una riga scartata', () => {
+// #3147: il registro d'uso non si scrive più, nemmeno da un'app di prima.
+test('il registro d\'uso è chiuso: la regola rifiuta ogni scrittura', () => {
   const regole = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8').replace(/\/\/[^\n]*/g, '');
   const inizio = regole.indexOf('match /wallet-usage/{id}');
   const blocco = regole.slice(inizio, regole.indexOf('}', inizio + 'match /wallet-usage/{id}'.length));
   assert.match(blocco, /allow write: if false;/);
   assert.doesNotMatch(blocco, /allow (create|update)/);
-  assert.equal(W.rifiutoDellaRigaUso(403, '{"error":{"code":403,"message":"Missing or insufficient permissions.","status":"PERMISSION_DENIED"}}'), true);
   assert.match(regole, /match \/wallet-attesa\/\{uid\} \{\s*allow read, write: if false;/, 'la lista d\'attesa la tocca solo il server');
 });
 
-test('una riga che il server rifiuta non ferma le altre: il lotto si divide finché resta sola (#1601)', async () => {
-  const righe = ['a', 'b', 'CATTIVA', 'c', 'd'].map((id) => ({ id }));
-  const visti = [];
-  const commit = async (lotto) => {
-    visti.push(lotto.map((r) => r.id));
-    return lotto.some((r) => r.id === 'CATTIVA') ? { ok: false, motivo: '403: Missing or insufficient permissions.' } : { ok: true };
-  };
-  const esito = await W.scriviIsolando(righe, commit);
-  assert.deepEqual(esito.scritte.map((r) => r.id), ['a', 'b', 'c', 'd'], 'le buone passano, nell\'ordine');
-  assert.deepEqual(esito.rifiutate.map((x) => x.riga.id), ['CATTIVA']);
-  assert.match(esito.rifiutate[0].motivo, /403/);
-  assert.deepEqual(esito.rimaste, []);
-  assert.equal(esito.errore, null);
-  assert.ok(visti.length <= 7, `troppi commit: ${JSON.stringify(visti)}`);
-
-  const tutteCattive = await W.scriviIsolando(righe, async () => ({ ok: false, motivo: 'no' }));
-  assert.equal(tutteCattive.rifiutate.length, righe.length);
-  assert.equal(tutteCattive.scritte.length, 0);
-
-  assert.deepEqual(await W.scriviIsolando([], commit), { scritte: [], rifiutate: [], rimaste: [], errore: null });
-});
-
-test('rifiuto della riga o guasto: la regola che dice no sì, la chiave API ruotata o la rete no', () => {
-  const regola = '{ "error": { "code": 403, "message": "Missing or insufficient permissions.", "status": "PERMISSION_DENIED" } }';
-  assert.equal(W.rifiutoDellaRigaUso(403, regola), true);
-  assert.equal(W.rifiutoDellaRigaUso(400, '{ "error": { "code": 400, "message": "Invalid value at \'writes[0].update.fields[1].value\'", "status": "INVALID_ARGUMENT" } }'), true);
-  assert.equal(W.rifiutoDellaRigaUso(400, '{ "error": { "code": 400, "message": "API key not valid. Please pass a valid API key.", "status": "INVALID_ARGUMENT" } }'), false);
-  assert.equal(W.rifiutoDellaRigaUso(403, '{ "error": { "code": 403, "message": "Requests to this API firestore.googleapis.com method google.firestore.v1.Firestore.Commit are blocked.", "status": "PERMISSION_DENIED", "details": [{ "reason": "API_KEY_SERVICE_BLOCKED" }] } }'), false);
-  for (const st of [401, 404, 429, 500, 503]) assert.equal(W.rifiutoDellaRigaUso(st, regola), false, `${st}`);
-});
-
-test('un guasto passeggero a metà ferma gli invii e tiene tutto ciò che non è passato, nell\'ordine', async () => {
-  const righe = ['a', 'CATTIVA', 'b', 'c'].map((id) => ({ id }));
-  let n = 0;
-  const commit = async (lotto) => {
-    n += 1;
-    if (n === 4) throw new Error('fetch failed');
-    return lotto.some((r) => r.id === 'CATTIVA') ? { ok: false, motivo: '403' } : { ok: true };
-  };
-  const esito = await W.scriviIsolando(righe, commit);
-  const contate = [...esito.scritte, ...esito.rifiutate.map((x) => x.riga), ...esito.rimaste].map((r) => r.id).sort();
-  assert.deepEqual(contate, ['CATTIVA', 'a', 'b', 'c'], 'nessuna riga persa né doppia');
-  assert.match(String(esito.errore && esito.errore.message), /fetch failed/);
-  assert.ok(esito.rimaste.length > 0);
-  const ordine = righe.map((r) => r.id).filter((id) => esito.rimaste.some((r) => r.id === id));
-  assert.deepEqual(esito.rimaste.map((r) => r.id), ordine);
-});
-
-test('la riga della pagina Crediti sui consumi non registrati: numero, motivo, singolare e plurale', () => {
-  assert.equal(W.registroScartateTesto(null), '');
-  assert.equal(W.registroScartateTesto({ rifiutata: 0 }), '');
-  assert.equal(W.registroScartateTesto({ rifiutata: 1 }), 'Un consumo non è stato registrato: rifiutato dal server.');
-  assert.equal(W.registroScartateTesto({ altra_identita: 3 }), '3 consumi non sono stati registrati: di un portafoglio di prima.');
-  const misto = W.registroScartateTesto({ rifiutata: 1, altra_identita: 2, coda_piena: 4, ignoto: 9 });
-  assert.equal(misto, '7 consumi non sono stati registrati: 1 rifiutato dal server, 2 di un portafoglio di prima, 4 persi perché ce n\'erano troppi in attesa.');
-});
-
 test('il messaggio del 402 distingue chiave di Filo (limite della settimana) e chiave propria (#3148)', () => {
-  assert.match(W.outOfCreditsMessage({ usingOwnKey: true }), /tua chiave OpenRouter/);
-  assert.match(W.outOfCreditsMessage({ usingOwnKey: true }), /toglila/);
-  const mine = W.outOfCreditsMessage({ ora: Date.parse('2026-12-15T10:00:00Z') });
+  assert.match(W.tettoRaggiuntoMessage({ usingOwnKey: true }), /tua chiave OpenRouter/);
+  assert.match(W.tettoRaggiuntoMessage({ usingOwnKey: true }), /toglila/);
+  const mine = W.tettoRaggiuntoMessage({ ora: Date.parse('2026-12-15T10:00:00Z') });
   assert.match(mine, /^hai raggiunto il limite di questa settimana\. Si riparte \S+\./);
   assert.doesNotMatch(mine, /crediti|domani/);
 });
@@ -414,21 +329,6 @@ test('un codice storto non arriva nemmeno al server: lo dice la frase', () => {
   assert.equal(W.entryNoticeText({}), W.entryNoticeText({ credits: 5000 }));
 });
 
-// #652 — i movimenti del portafoglio. Il `why` che arriva dal server è un
-// codice, a volte con l'id del feedback attaccato: chi legge la pagina Crediti
-// deve trovarci una frase.
-test('un movimento del portafoglio si legge in italiano, anche con l’id attaccato', () => {
-  assert.equal(W.grantLabel('entry'), 'Invito riscattato');
-  assert.equal(W.grantLabel('daily'), 'Quota del giorno');
-  assert.equal(W.grantLabel('owner'), 'Regalo di Filo');
-  assert.equal(W.grantLabel('gift'), 'Regalo di Filo');
-  assert.equal(W.grantLabel('feedback_sent:aBc123'), 'Segnalazione inviata');
-  assert.equal(W.grantLabel('feedback_closed:aBc123'), 'Segnalazione risolta');
-  assert.equal(W.grantLabel('qualcosa_di_nuovo'), 'Crediti ricevuti', 'un motivo sconosciuto non lascia la riga vuota');
-  assert.equal(W.grantLabel(''), 'Crediti ricevuti');
-  assert.equal(W.grantLabel(null), 'Crediti ricevuti');
-});
-
 // #1120 — chi trova il tetto per rete deve sapere quando riprovare, coi numeri del server, e che il codice resta buono.
 test('tetto per rete: la frase dice quante persone, in quante ore, e l\'ora in cui riprovare', () => {
   const ora = (iso) => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
@@ -449,52 +349,6 @@ test('tetto per rete: la frase dice quante persone, in quante ore, e l\'ora in c
   assert.match(W.redeemMessage('inviter_not_linked'), /Google/);
 });
 
-// ── #816: le cifre dette fuori dalla pagina Crediti ─────────────────────────
-
-test('formatCredits scrive il saldo come la pagina Crediti: un decimale al più, alla italiana', () => {
-  assert.equal(W.formatCredits(4321.5), new Intl.NumberFormat('it-IT', { useGrouping: true, maximumFractionDigits: 1 }).format(4321.5));
-  assert.equal(W.formatCredits(4321.5), '4.321,5');
-  assert.equal(W.formatCredits(12345.44), '12.345,4');
-  assert.equal(W.formatCredits(0.3), '0,3');
-  assert.equal(W.formatCredits(null), '0');
-});
-
-const ORA = Date.parse('2026-09-28T12:00:00.000Z');
-const scheda = (extra = {}) => ({
-  _id: 'fbX', status: 'done', statusPublic: 'closed',
-  createdAt: '2026-09-20T10:00:00.000Z', resolvedAt: '2026-09-28T11:00:00.000Z', ...extra,
-});
-
-test('risoluzione premiata dal server: si annuncia la cifra del suo movimento', () => {
-  const grants = [
-    { at: '2026-09-28T11:00:05.000Z', credits: 50, why: 'feedback_closed:fbX' },
-    { at: '2026-09-20T10:00:05.000Z', credits: 10, why: 'feedback_sent:fbX' },
-  ];
-  assert.deepEqual(W.resolutionReward({ card: scheda(), grants, grantsFresh: true, now: ORA }), { announce: true, credits: 50 });
-  // Il premio d'invio della stessa segnalazione non è quello di risoluzione.
-  assert.deepEqual(W.resolutionReward({ card: scheda(), grants: grants.slice(1), grantsFresh: true, now: ORA }), { announce: false, credits: 0 });
-});
-
-test('movimento non ancora arrivato: si aspetta, e dopo un giorno si annuncia senza cifra', () => {
-  assert.deepEqual(W.resolutionReward({ card: scheda(), grants: [], grantsFresh: true, now: ORA }), { announce: false, credits: 0 });
-  const dopo = ORA + W.PREMIO_ATTESA_MS;
-  assert.deepEqual(W.resolutionReward({ card: scheda(), grants: [], grantsFresh: true, now: dopo }), { announce: true, credits: 0 });
-  // Con i movimenti di una lettura vecchia (server muto) quello che manca può
-  // solo non essere ancora letto: si aspetta comunque.
-  assert.deepEqual(W.resolutionReward({ card: scheda(), grants: [], grantsFresh: false, now: dopo }), { announce: false, credits: 0 });
-  assert.deepEqual(W.resolutionReward({ card: scheda(), grants: null, grantsFresh: false, now: ORA }), { announce: false, credits: 0 });
-});
-
-test('archiviata o doppione: il server non la premia, si annuncia senza cifra e senza aspettare', () => {
-  assert.deepEqual(W.resolutionReward({ card: scheda({ status: 'archived' }), grants: [], grantsFresh: true, now: ORA }), { announce: true, credits: 0 });
-  assert.deepEqual(W.resolutionReward({ card: scheda({ status: 'archived' }), grants: null, grantsFresh: false, now: ORA }), { announce: true, credits: 0 });
-});
-
-test('segnalazione mandata prima del riscatto: il server non sa a chi darlo, niente attesa', () => {
-  const r = W.resolutionReward({ card: scheda(), grants: [], grantsFresh: true, redeemedAt: '2026-09-25T00:00:00.000Z', now: ORA });
-  assert.deepEqual(r, { announce: true, credits: 0 });
-});
-
 // Il preload delle pagine manda il clic sull'invito prima che SN_MSG esista,
 // col valore letterale: se il nome del messaggio cambia, il clic non arriva più.
 test('il clic sull\'invito dal preload delle pagine usa il messaggio giusto', async () => {
@@ -503,36 +357,6 @@ test('il clic sull\'invito dal preload delle pagine usa il messaggio giusto', as
   const preload = readFileSync(new URL('../../src/preload/page-preload.js', import.meta.url), 'utf8');
   assert.ok(globalThis.SN_MSG.MSG.WALLET_INVITE_OPEN, 'il messaggio esiste');
   assert.ok(preload.includes(`type: '${globalThis.SN_MSG.MSG.WALLET_INVITE_OPEN}'`), 'il preload lo chiama col suo nome');
-});
-
-// #1077 — il server paga al più N premi d'invio al giorno (UTC) per portafoglio: il messaggio d'invio non
-// promette un premio oltre il tetto. Contano i premi già arrivati oggi più gli invii di oggi ancora senza premio.
-test('premio d\'invio: oltre il tetto del giorno non si promette, e la frase dice perché', () => {
-  const ORA = Date.parse('2026-10-06T19:00:00Z');
-  const oggi = (h) => `2026-10-06T${String(h).padStart(2, '0')}:00:00.000Z`;
-  const arrivati = (n) => Array.from({ length: n }, (_, i) => ({ at: oggi(8 + i), credits: 10, why: `feedback_sent:f${i}` }));
-  assert.deepEqual(W.premioInvio({ grants: arrivati(4), perDay: 5, now: ORA }), { esaurito: false, perDay: 5 });
-  assert.deepEqual(W.premioInvio({ grants: arrivati(5), perDay: 5, now: ORA }), { esaurito: true, perDay: 5 });
-  // Gli invii il cui premio non è ancora arrivato contano; quelli già pagati non contano due volte.
-  const invii = [{ id: 'f2', at: ORA - 3000 }, { id: 'n1', at: ORA - 2000 }, { id: 'n2', at: ORA - 1000 }];
-  assert.equal(W.premioInvio({ grants: arrivati(3), perDay: 5, invii, now: ORA }).esaurito, true, '3 pagati + 2 in attesa');
-  assert.equal(W.premioInvio({ grants: arrivati(3), perDay: 6, invii, now: ORA }).esaurito, false, 'f2 è già fra i pagati');
-  assert.equal(W.premioInvio({ grants: arrivati(3), perDay: 5, invii: [{ at: ORA - 1000 }, { id: '', at: ORA - 500 }], now: ORA }).esaurito, true, 'un invio senza id conta come in attesa');
-  // Ieri non conta, né i premi che non sono d'invio.
-  const ieri = [
-    ...Array.from({ length: 5 }, (_, i) => ({ at: '2026-10-05T10:00:00.000Z', credits: 10, why: `feedback_sent:v${i}` })),
-    { at: oggi(3), credits: 100, why: 'daily' }, { at: oggi(4), credits: 50, why: 'feedback_closed:x' }, null,
-  ];
-  assert.equal(W.premioInvio({ grants: ieri, perDay: 5, invii: [{ id: 'y', at: Date.parse('2026-10-05T23:00:00Z') }, null], now: ORA }).esaurito, false);
-  // Senza tetto noto (server vecchio, stato mai letto) non si nega niente.
-  for (const perDay of [undefined, null, 'cinque', -1, 2.5]) {
-    assert.deepEqual(W.premioInvio({ grants: arrivati(9), perDay, now: ORA }), { esaurito: false, perDay: null }, String(perDay));
-  }
-  // Tetto a zero: nessun invio paga.
-  assert.equal(W.premioInvio({ grants: [], perDay: 0, now: ORA }).esaurito, true);
-  assert.equal(W.premioInvioEsauritoTesto(5), 'Il premio vale per i primi 5 feedback del giorno. Questo non ne riceve.');
-  assert.equal(W.premioInvioEsauritoTesto(1), 'Il premio vale solo per il primo feedback del giorno. Questo non ne riceve.');
-  assert.equal(W.premioInvioEsauritoTesto(0), 'Per ora i feedback inviati non ricevono premi.');
 });
 
 // #3148 — la chat risponde dal manifesto: le segnalazioni non hanno più premi, e il manifesto non deve prometterne.

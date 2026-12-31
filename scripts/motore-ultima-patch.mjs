@@ -2,7 +2,7 @@
 // Avvisa e non ferma: rete giù o risposta di npm illeggibile lasciano un avviso nel registro ed escono 0. Solo moduli di Node.
 // Regole: patterns/il-motore-si-tiene-fra-le-ultime-tre-major-di-electron.md; sentinella tests/unit/motoreUltimaPatch.test.mjs.
 
-import { execFile } from 'node:child_process';
+import { execFile } from './lib/lanci-nascosti.cjs';
 import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -79,9 +79,9 @@ export function allarme({ major, attuale, ultima }) {
       + `all'allarme era la ${ultima}): \`npm install --save-dev electron@${ultima}\`. In cloud il binario arriva con `
       + '`node scripts/ensure-electron.mjs`.',
     '2. Leggere i cambi fra le due versioni e lanciare gli spec delle aree che toccano, come dice '
-      + '`patterns/il-motore-si-tiene-fra-le-ultime-tre-major-di-electron.md` (sezione «Le patch della stessa major»).',
+      + '`patterns/il-motore-si-tiene-fra-le-ultime-tre-major-di-electron.md`.',
     '',
-    `Lo apre \`scripts/motore-ultima-patch.mjs\`, ogni sei ore, dal lavoro «scegli» della pubblicazione. Finché questo `
+    `Lo apre \`scripts/motore-ultima-patch.mjs\`, a ogni pubblicazione, dal lavoro «scegli» della pubblicazione. Finché questo `
       + `feedback è aperto, le altre patch della ${major} non ne aprono un secondo.`,
   ].join('\n');
   return { titolo, testo, chiavi: [chiaveDelMotore(major)] };

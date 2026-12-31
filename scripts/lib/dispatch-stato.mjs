@@ -2,7 +2,7 @@
 // Non parla col server e non stampa: lo fanno dispatch-record e dispatch-run.
 // Il contratto di dispatch sta nell'intestazione di scripts/dispatch.mjs, che riesporta ogni nome di qui.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { lastCheckpoint } from './branch-integrity.mjs';
@@ -10,6 +10,8 @@ import { testoPuliziaFuoriNumero } from './prove-tolte.mjs';
 import { leggiTestoLivello, MAX_LIVELLO_BYTES, SEGNALA_TOLTA } from './livelli.mjs';
 import { MAX_CRITIQUE_BYTES } from './tetto-critica.mjs';
 import { sembraOpzioneNelReport } from './argomenti.mjs';
+import { puntoSenzaModifiche } from './confronto-con-main.mjs';
+import { gitIn } from './git-main.mjs';
 import { refspecMain } from './unit-sulla-fusione.mjs';
 import { MAIN_BRANCH, ROOT, STATE_DIR, VERIFIER_ROUND } from './dispatch-config.mjs';
 import { SEMBRA_OPZIONE } from './dispatch-run.mjs';
@@ -38,7 +40,7 @@ export function defaultState(id, branch) {
 
 // (Qui vivevano classifyReview, reconcileState e chooseBucket: il "vecchio
 // cervello" che leggeva la coda e sceglieva il lavoro da questa macchina. È
-// stato smontato col ridisegno (docs/SPEC-RIDISEGNO-MAX.md §1): il lavoro arriva
+// stato smontato col ridisegno: il lavoro arriva
 // SOLO dal server col biglietto, e la copia viva di quelle regole è
 // filo-security/functions/src/routine/select.js.)
 
@@ -176,7 +178,7 @@ export function secauditPassato(verdict) {
 // La lettura del file (intera, mai tosata, col tetto del server) sta in lib/livelli.mjs. Ri-esportata da qui per chi
 // la importava da dispatch.
 export { MAX_LIVELLO_BYTES, leggiTestoLivello };
-export const SECAUDIT_VERDICTS = ['pass', 'fail'];
+export { SECAUDIT_VERDICTS, secauditSenzaNota } from './secaudit-canale.mjs';
 
 // Si tolgono tutte PRIMA di leggere comando, identificativo e testo, come il biglietto: rimasta fra i
 // posizionali, la frase finiva nel report e il suo nome faceva da identificativo (#879).
@@ -188,11 +190,9 @@ export const OPZIONI_REGISTRAZIONE = {
   '--nota': { tipo: 'file', comandi: ['--record-secaudit'] },
   // I motivi di un fail in forma chiusa (#3142, lib/motiviSecaudit.mjs).
   '--motivi': { tipo: 'file', forma: ' <file.json>', comandi: ['--record-secaudit'] },
-  // Il tipo di un fail (#2628): «difetto» torna da solo in correzione, «decisione» va all'owner (lib/motiviSecaudit.mjs).
-  '--tipo': { tipo: 'testo', comandi: ['--record-secaudit'], manca: 'il tipo della bocciatura (difetto o decisione)' },
   '--frase': { tipo: 'testo', comandi: ['--record-fixed'], manca: 'la riga per chi ha segnalato' },
   // Perché il correttore è stato chiamato (SPEC-RIDISEGNO-LAVORO.md §3, regola 4): senza, la consegna non parte.
-  '--motivo': { tipo: 'testo', comandi: ['--record-fixed'], manca: 'il motivo della correzione ("conflitto: <file>", "prove rosse: <prove>", "ripresa" o "altro: <testo>")' },
+  '--motivo': { tipo: 'testo', comandi: ['--record-fixed'], manca: 'il motivo della correzione ("conflitto: <file>", "ripresa" o "altro: <testo>")' },
   '--ferma': { tipo: 'bandiera', comandi: ['--record-fixed'] },
   // La cartella della prova da utente, allegata al report (#2539).
   '--prova': { tipo: 'cartella', comandi: ['--record-fixed'] },
@@ -200,6 +200,8 @@ export const OPZIONI_REGISTRAZIONE = {
   '--consegna': { tipo: 'file', forma: ' <file.json>', comandi: ['--record-fixed'] },
   // Una prova del giro che chi corregge dichiara sbagliata: resta com'era e la giudica chi verifica dopo (#1553).
   '--contesta': { tipo: 'coppia', forma: ' <prova> "<perché>"', comandi: ['--record-fixed'], manca: 'la prova del giro e, fra virgolette, perché controlla la cosa sbagliata' },
+  // Un rilievo resta aperto: un'altra verifica anche dove basterebbe una (#4245). Una contestazione lo chiede da sé.
+  '--riverifica': { tipo: 'bandiera', comandi: ['--record-fixed'] },
   // La sessione accesa per UN feedback (SPEC-RIDISEGNO-LAVORO.md § 2): riceve il ruolo della sessione, non dell'orchestratore.
   '--feedback': { tipo: 'testo', comandi: ['--preflight'], manca: 'il numero del feedback' },
 };
@@ -267,14 +269,16 @@ export function leggiOpzioniRegistrazione(list) {
 
 /**
  * Il payload della consegna «corretto», con la domanda se c'è. `sha`: la punta della cartella, che il registro del
- * ramo confronta con quella che troverà dopo (#1148; senza, il server segna il buco). PURA.
+ * ramo confronta con quella che troverà dopo (#1148; senza, il server segna il buco). `contestate`: le prove del giro
+ * contestate, che da sole chiedono un'altra verifica (#4245). PURA.
  */
-export function fixedPayload({ report, frase, branch, ferma, sha, domanda, motivo, riallineamento, prova, consegna } = {}) {
+export function fixedPayload({ report, frase, branch, ferma, sha, domanda, motivo, riallineamento, prova, consegna, riverifica, contestate } = {}) {
   const p = { report: String(report || ''), userNote: String(frase || ''), branch: String(branch || '') };
   if (domanda && typeof domanda === 'object') p.domanda = domanda;
   if (prova && typeof prova === 'object') p.prova = prova;
   if (consegna && typeof consegna === 'object') p.consegna = consegna;
   if (ferma === true) p.stop = true;
+  if (riverifica === true || (Array.isArray(contestate) && contestate.length)) p.riverifica = true;
   if (/^[0-9a-f]{40}$/.test(String(sha || ''))) p.sha = String(sha);
   if (motivo && typeof motivo === 'object' && motivo.tipo) p.motivo = motivo;
   // Il confronto fatto qui è un'indicazione: il server rifà il suo prima di decidere se serve un giro nuovo.
@@ -309,20 +313,15 @@ export function esitoRiallineamento(confronto, motivo) {
   }
   const regola = typeof VERIFIER_ROUND.giroDopoRiallineamento === 'function' ? VERIFIER_ROUND.giroDopoRiallineamento : null;
   if (!regola) return { riallineamento: { fileRiscritti: confronto.file, fileInConflitto: confronto.conflitti || [], giro: 'pieno' }, riga: '' };
-  // I conflitti dichiarati contano quanto quelli che dice git: un conflitto in un file di codice chiede la verifica.
-  const dichiarati = motivo && Array.isArray(motivo.file) ? motivo.file : [];
-  const conflitti = [...new Set([...(confronto.conflitti || []), ...dichiarati])];
-  const { giro, codice, proveRosse } = regola(confronto.file, { conflitti, motivo });
+  const { giro, codice } = regola(confronto.file);
   const elenco = (l) => `${l.slice(0, 5).join(', ')}${l.length > 5 ? ', …' : ''}`;
-  const toccati = [...new Set([...confronto.file, ...conflitti])];
-  const righe = [proveRosse
-    ? 'Riallineamento per prove rosse: serve la verifica, che le rilancia e ne fa un rilievo per il correttore del giro dopo.'
-    : giro === 'nessuno'
-      ? `Riallineamento pulito${toccati.length ? ` (toccati solo file di servizio: ${elenco(toccati)})` : ''}: per la regola non serve un giro nuovo di verifica, bastano le prove del server.`
-      : `Il riallineamento tocca ${codice.length === 1 ? 'un file di codice' : `${codice.length} file di codice`} (${elenco(codice)}): serve la verifica intera.`];
+  const righe = [giro === 'nessuno'
+    ? `Le modifiche del lavoro sono rimaste uguali${confronto.file.length ? ` (cambiati solo file di servizio: ${elenco(confronto.file)})` : ''}: niente giro nuovo di verifica, il lavoro torna alla fusione.`
+    : codice.every((f) => (confronto.conflitti || []).includes(f)) ? `Conflitti risolti in ${elenco(codice)}: se le modifiche del lavoro sono rimaste uguali torna alla fusione, se no alla verifica. Lo decide il server.`
+    : `Il riallineamento cambia ${codice.length === 1 ? 'un file di codice' : `${codice.length} file di codice`} (${elenco(codice)}): serve la verifica intera.`];
+  const dichiarati = motivo && Array.isArray(motivo.file) ? motivo.file : [];
   const taciuti = motivo && motivo.tipo === 'conflitto' ? (confronto.conflitti || []).filter((f) => !dichiarati.includes(f)) : [];
   if (taciuti.length) righe.push(`Git trova in conflitto anche ${elenco(taciuti)}, che il motivo non nomina: il server confronta da sé, e nel report va cosa hai toccato lì.`);
-  // Al server il perché arriva già col motivo «prove rosse»: il campo resta quello che il server conosce.
   return { riallineamento: { fileRiscritti: confronto.file, fileInConflitto: confronto.conflitti || [], giro }, riga: righe.join(' ') };
 }
 
@@ -352,12 +351,7 @@ export function mainAllaPresa(root = ROOT, main = MAIN_BRANCH, dalServer = undef
 
 /** Il ramo non porta niente rispetto alla sua base con main (#1363): false anche se git non risponde. */
 export function ramoSenzaModifiche(root = ROOT, main = MAIN_BRANCH) {
-  try {
-    execFileSync('git', ['diff', '--quiet', `refs/remotes/origin/${main}...HEAD`], { cwd: root, stdio: 'ignore' });
-    return true;
-  } catch (_) {
-    return false;
-  }
+  return !!puntoSenzaModifiche({ base: `refs/remotes/origin/${main}`, sha: 'HEAD', git: gitIn(root) });
 }
 
 // Un lavoro server porta le sue modifiche nel diff del server: lì un'app senza modifiche non dice niente.
@@ -389,28 +383,11 @@ export function fermaSenzaDomanda(ferma, domanda) {
  * Il campo c'è sempre: un verdetto senza il commit controllato non si
  * distingue da uno dato su un contenuto qualunque.
  */
-export function secauditPayload({ verdict, branch, testo, sha, motivi, tipo } = {}) {
+export function secauditPayload({ verdict, branch, testo, sha, motivi } = {}) {
   const p = { verdict: String(verdict || ''), branch: String(branch || ''), sha: String(sha || '') };
   if (String(testo || '').trim()) p.testo = String(testo).trim();
   if (Array.isArray(motivi) && motivi.length) p.motivi = motivi;
-  if (tipo) p.bocciatura = String(tipo);
   return p;
-}
-
-/**
- * Un `pass` senza nota non si consegna: il server lo respingerebbe, e prima
- * ancora un «passato» senza cosa è stato guardato non si distingue da un
- * controllo mai fatto. Ritorna la frase che ferma, '' se si può consegnare.
- * Su `fail` la nota resta dovuta (è quello che l'owner legge per decidere),
- * ma senza il server mette una frase standard: non si ferma qui. PURA.
- */
-export function secauditSenzaNota(verdict, testo) {
-  if (verdict !== 'pass' || String(testo || '').trim()) return '';
-  return [
-    'Un «pass» senza nota non si registra: il server lo respinge, e un controllo passato senza dire cosa è stato guardato non si distingue da un controllo mai fatto.',
-    'Scrivi un file .md con cosa hai controllato (i pattern cercati, le parti del diff lette) e cosa hai trovato, in breve e senza nomi di file o funzioni: è quello che l\'owner legge cliccando il pentagono in dashboard.',
-    'Poi rilancia: node scripts/dispatch.mjs --record-secaudit <id> pass --nota <file.md>',
-  ].join('\n');
 }
 
 // ─── Stato su disco ───────────────────────────────────────────────────────────

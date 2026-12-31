@@ -363,6 +363,17 @@
   }
   function etichettaTastiera(esplicita) { return etichetta(ACCEL_TASTIERA, esplicita); }
 
+  // ── L'audio del lettore, mentre si scrive in una pagina di Filo (#3492) ────
+  // Due tasti vicini e liberi ovunque: H ferma e riprende, G, alla sua sinistra, torna indietro. Sui siti non sono presi.
+  const ACCEL_ASCOLTO = Object.freeze({ alterna: 'Ctrl+Shift+H', indietro3: 'Ctrl+Shift+G' });
+  function comandoAscolto(ev) {
+    if (!ev || modificatore(ev, 'alt') || !modificatore(ev, 'shift')) return null;
+    if (!(modificatore(ev, 'ctrl') || modificatore(ev, 'meta'))) return null;
+    const tasto = String(ev.code || ev.key || '').toLowerCase();
+    return tasto === 'keyh' || tasto === 'h' ? 'alterna' : tasto === 'keyg' || tasto === 'g' ? 'indietro3' : null;
+  }
+  function etichettaAscolto(comando, esplicita) { return etichetta(ACCEL_ASCOLTO[comando], esplicita); }
+
   // ── Il pannello di destra delle app di Filo (#1433) ───────────────────────
   // Ctrl+\ era già il tasto che nell'Editor mostrava e nascondeva gli strumenti: ora li apre dal bordo destro in
   // ogni app di Filo che ha il pannello. Sui siti non è preso. Il tasto fisico cambia con la tastiera: vale il carattere.
@@ -480,7 +491,7 @@
     // La shell del browser se li prende prima della pagina, con Shift o senza (src/main/tabs.js, #545.5).
     ['Ctrl+T', 'apre una scheda nuova'], ['Ctrl+Shift+T', 'riapre l\'ultima scheda chiusa'],
     ['Ctrl+W', 'chiude la scheda'], ['Ctrl+Shift+W', 'chiude la scheda'],
-    ['Ctrl+L', 'porta alla home per scrivere un indirizzo'], ['Ctrl+Shift+L', 'porta alla home per scrivere un indirizzo'],
+    ['Ctrl+L', 'mostra l\'indirizzo della pagina'], ['Ctrl+Shift+L', 'mostra l\'indirizzo della pagina'],
     ['Ctrl+R', 'ricarica la pagina'], ['Ctrl+Shift+R', 'ricarica la pagina'],
     // Indietro e avanti: Alt+freccia qui, Cmd+[ e Cmd+] su Mac (la riscrittura
     // la fa `etichetta`, e con lei il fatto che su Mac Alt+freccia resti libera
@@ -491,6 +502,8 @@
     [ACCEL_LUCCHETTO_BARRA, 'tiene aperta la barra laterale accanto alla pagina, o la sblocca'],
     // La tastiera su schermo (src/main/tastieraSchermo.js), da qualunque vista abbia il fuoco.
     [ACCEL_TASTIERA, 'apre e chiude la tastiera su schermo'],
+    [ACCEL_ASCOLTO.alterna, 'ferma e riprende l\'audio del lettore, dalle pagine di Filo'],
+    [ACCEL_ASCOLTO.indietro3, 'riporta l\'audio del lettore indietro di 3 secondi, dalle pagine di Filo'],
   ];
   const PRESI_SU_MAC = [
     // Le voci della barra dei menu (src/main/menu.js), anche col tasto che un role di Electron
@@ -523,6 +536,7 @@
     lista.push([etichettaSchedaInBarra('prima'), 'porta alla scheda a sinistra nella barra']);
     if (!senzaFilo) {
       for (const a of AZIONI_FILO) lista.push([etichettaFilo(scorciatoiaFilo(a.id), esplicita), `«${a.nome}»`]);
+      for (const [a, cosa] of combinazioniPrese) lista.push([etichettaFilo(a, esplicita), cosa]);
     }
     return lista;
   }
@@ -654,23 +668,34 @@
   }
 
   // Combinazioni che il sistema operativo intercetta prima di Filo: il menu Start, il cambio
-  // finestra o app, Spotlight, le istantanee dello schermo, l'uscita forzata, la sessione.
+  // finestra o app, Spotlight, le istantanee dello schermo, l'uscita forzata, la sessione. Con cosa fanno: lo dice il rifiuto.
+  const ISTANTANEA = 'fotografa lo schermo';
   const PRESI_DAL_SISTEMA = {
-    win32: ['Ctrl+Escape', 'Ctrl+Shift+Escape', 'Alt+Tab', 'Alt+Shift+Tab', 'Alt+Escape', 'Alt+F4',
-      'Ctrl+Alt+Delete'],
+    win32: [['Ctrl+Escape', 'apre il menu Start'], ['Ctrl+Shift+Escape', 'apre Gestione attività'],
+      ['Alt+Tab', 'cambia finestra'], ['Alt+Shift+Tab', 'cambia finestra'], ['Alt+Escape', 'cambia finestra'],
+      ['Ctrl+Alt+Tab', 'mostra le finestre aperte'], ['Ctrl+Alt+Shift+Tab', 'mostra le finestre aperte'],
+      ['Alt+F4', 'chiude la finestra'], ['Ctrl+Alt+Delete', 'apre le opzioni di sicurezza']],
     // F11 da solo mostra la scrivania.
-    darwin: ['Ctrl+Space', 'Ctrl+Alt+Space', 'Ctrl+Shift+3', 'Ctrl+Shift+4', 'Ctrl+Shift+5',
-      'Ctrl+Tab', 'Ctrl+Shift+Tab', 'Ctrl+Alt+Escape', 'Ctrl+Shift+Q', 'F11'],
-    linux: ['Alt+Tab', 'Alt+Shift+Tab', 'Alt+F4', 'Ctrl+Alt+Delete'],
+    darwin: [['Ctrl+Space', 'apre Spotlight'], ['Ctrl+Alt+Space', 'cerca nel Finder'],
+      ['Ctrl+Shift+3', ISTANTANEA], ['Ctrl+Shift+4', ISTANTANEA], ['Ctrl+Shift+5', ISTANTANEA],
+      ['Ctrl+Tab', 'cambia app'], ['Ctrl+Shift+Tab', 'cambia app'], ['Ctrl+`', 'cambia finestra'],
+      ['Ctrl+Alt+D', 'mostra e nasconde il Dock'], ['Ctrl+F5', 'accende VoiceOver, che legge lo schermo'],
+      ['Ctrl+Alt+Escape', 'apre l\'uscita forzata'], ['Ctrl+Shift+Q', 'esce dalla sessione'], ['F11', 'mostra la scrivania']],
+    linux: [['Alt+Tab', 'cambia finestra'], ['Alt+Shift+Tab', 'cambia finestra'], ['Alt+F4', 'chiude la finestra'],
+      ['Alt+F2', 'apre la finestra dei comandi'], ['Ctrl+Alt+T', 'apre il terminale'], ['Ctrl+Alt+Delete', 'esce dalla sessione']],
   };
-  function delSistema(accel, esplicita) {
-    const f = forma(accel);
-    if (!f) return false;
-    // Stamp lo cattura il sistema (istantanea dello schermo) con qualunque modificatore.
-    if (f.endsWith('|printscreen')) return true;
+  // Cosa fa il sistema con quella combinazione, '' se non è sua. `prende`: come si confronta con una voce dell'elenco.
+  function cosaFaIlSistema(prende, esplicita) {
     const lista = PRESI_DAL_SISTEMA[piattaforma(esplicita)] || PRESI_DAL_SISTEMA.linux;
-    return lista.some((a) => forma(a) === f);
+    return (lista.find(([a]) => prende(a)) || [])[1] || '';
   }
+  function presaDalSistema(accel, esplicita) {
+    const f = forma(accel);
+    if (!f) return '';
+    // Stamp lo cattura il sistema (istantanea dello schermo) con qualunque modificatore.
+    return f.endsWith('|printscreen') ? ISTANTANEA : cosaFaIlSistema((a) => forma(a) === f, esplicita);
+  }
+  function delSistema(accel, esplicita) { return !!presaDalSistema(accel, esplicita); }
 
   // ── Una scorciatoia scelta dall'utente: perché non partirebbe ─────────────
   // La regola comune a chi fa scegliere un tasto (i moduli dell'Editor, le quattro
@@ -713,7 +738,8 @@
     const r = rifiutoDiForma(testo, esplicita);
     if (r) return r;
     const nome = etichettaScritta(testo, esplicita);
-    if (delSistema(testo, esplicita)) return { tipo: 'sistema', nome };
+    const delSo = presaDalSistema(testo, esplicita);
+    if (delSo) return { tipo: 'sistema', nome, cosa: delSo };
     const f = forma(testo);
     const cosa = chiLaPrende(testo, esplicita, opzioni) || (USATI_IN_OGNI_PAGINA.find(([x]) => forma(x) === f) || [])[1];
     if (cosa) return { tipo: 'presa', nome, cosa };
@@ -772,9 +798,13 @@
   }
 
   let sceltaFilo = {};
+  // Le combinazioni date alle azioni del tasto destro (#2556), coi tasti da cui partono: [[accel, chi la usa]].
+  let combinazioniPrese = [];
 
-  // La scelta salvata (settings.scorciatoie): una voce vuota o illeggibile vale il tasto di serie.
-  function usaScorciatoieFilo(mappa) {
+  // La scelta salvata (settings.scorciatoie): una voce vuota o illeggibile vale il tasto di serie. `combinazioni`:
+  // settings.combinazioni, che chi sceglie un altro tasto deve trovare già prese.
+  function usaScorciatoieFilo(mappa, combinazioni) {
+    if (combinazioni !== undefined) combinazioniPrese = (global.SN_COMBINAZIONI && global.SN_COMBINAZIONI.presi(combinazioni)) || [];
     const nuova = {};
     for (const a of AZIONI_FILO) {
       const v = mappa && typeof mappa === 'object' ? mappa[a.id] : null;
@@ -888,7 +918,8 @@
     const di = (x) => (altre && typeof altre[x] === 'string' ? altre[x] : scorciatoiaFilo(x));
     const altra = AZIONI_FILO.find((a) => a.id !== id && forma(di(a.id)) === f);
     if (altra) return { tipo: 'filo', nome, azione: altra.nome };
-    const usata = [...USATI_NELLE_PAGINE, ...moduliPresi].find(([x]) => forma(x) === f);
+    // Senza `id` chiede una combinazione del tasto destro, che le altre le confronta da sé (SN_COMBINAZIONI.rifiuto).
+    const usata = [...USATI_NELLE_PAGINE, ...moduliPresi, ...(id ? combinazioniPrese : [])].find(([x]) => forma(x) === f);
     if (usata) return { tipo: 'presa', nome, cosa: usata[1] };
     return null;
   }
@@ -941,6 +972,13 @@
     }
     moduliPresi = lista;
   }
+  // Le scelte qui sopra come dati, dal main allo strato del menu: lì le impostazioni non arrivano, e una combinazione già
+  // presa si rifiuta appena premuta (#2556.1).
+  const sceltePrese = () => ({ scorciatoie: { ...sceltaFilo }, moduli: moduliPresi.map((x) => [...x]) });
+  function usaSceltePrese(s) {
+    usaScorciatoieFilo(s && s.scorciatoie);
+    moduliPresi = (s && Array.isArray(s.moduli) ? s.moduli : []).filter((x) => Array.isArray(x) && x.every((t) => typeof t === 'string'));
+  }
 
   // La frase che l'utente legge per un rifiuto di `rifiutoScorciatoiaFilo` o di `scorciatoiaDa*`.
   function testoRifiutoFilo(r, esplicita) {
@@ -952,7 +990,7 @@
       case 'senzaTasto': return `Manca il tasto da premere insieme a ${r.nome}.`;
       case 'senzaModificatore': return `Tieni premuto anche ${ctrl} o Alt, così il tasto non scatta mentre scrivi.`;
       case 'tasto': return `Non riconosco il tasto «${r.nome}»: usa una lettera, una cifra o un tasto come Spazio, Invio, F1.`;
-      case 'sistema': return `${r.nome} se la prende il sistema operativo: ${altra}.`;
+      case 'sistema': return `${r.nome} se la prende il sistema operativo (${r.cosa}): ${altra}.`;
       case 'presa': return `${r.nome} è già in uso (${r.cosa}): ${altra}.`;
       case 'browser': return `${r.nome} nei browser ${r.cosa}, e chi lo preme si aspetta quello: ${altra}.`;
       case 'simbolo': return r.modificatore === 'Shift'
@@ -1173,8 +1211,8 @@
     const ev = pressioneFisica(tasto, layout, esplicita, car);
     if (!ev) return null;
     const nome = dato || etichettaScritta(nomeTastoFisico(tasto, layout), esplicita);
-    const sistema = PRESI_DAL_SISTEMA[piattaforma(esplicita)] || PRESI_DAL_SISTEMA.linux;
-    if (ev.code === 'PrintScreen' || sistema.some((a) => premutoCome(ev, a))) return { tipo: 'sistema', nome };
+    const delSo = ev.code === 'PrintScreen' ? ISTANTANEA : cosaFaIlSistema((a) => premutoCome(ev, a), esplicita);
+    if (delSo) return { tipo: 'sistema', nome, cosa: delSo };
     const preso = [...presi(esplicita), ...USATI_IN_OGNI_PAGINA].find(([a]) => premutoCome(ev, a));
     if (preso) return { tipo: 'presa', nome, cosa: preso[1] };
     const delBrowser = usatiDaiBrowser(esplicita).find(([a]) => premutoCome(ev, a));
@@ -1186,14 +1224,15 @@
     indiceSaltoScheda, etichettaSaltoScheda, descrizioneSaltoScheda, indiceSchedaVicina, schedaNelVerso, etichettaSchedaVicina,
     versoCtrlTab, versoCtrlPagina, indiceSchedaInBarra, etichettaSchedaInBarra,
     comandoNavigazione, comandoNavigazioneFuoriDalCampo, etichettaIndietro, etichettaAvanti,
-    comandoBarra, etichettaBarra, ACCEL_BARRA, comandoTastiera, etichettaTastiera, ACCEL_TASTIERA, comandoLucchettoBarra, etichettaLucchettoBarra, ACCEL_LUCCHETTO_BARRA, comandoPannello, etichettaPannello, ACCEL_PANNELLO, comandoSchermoIntero, etichettaSchermoIntero,
+    comandoBarra, etichettaBarra, ACCEL_BARRA, comandoTastiera, etichettaTastiera, ACCEL_TASTIERA, comandoAscolto, etichettaAscolto, ACCEL_ASCOLTO, comandoLucchettoBarra, etichettaLucchettoBarra, ACCEL_LUCCHETTO_BARRA, comandoPannello, etichettaPannello, ACCEL_PANNELLO, comandoSchermoIntero, etichettaSchermoIntero,
     accelStrumentiSviluppo, etichetteStrumentiSviluppo, comandoStrumentiSviluppo,
     tastiRiservati, riservato,
     tastoRiconosciuto, tipoModificatore, pezzoSconosciuto, soloModificatori, combacia, pressioneScritta, letturaScritta, codiceDelNome, delSistema,
     modificatoreCheCambiaSimbolo, chiLaPrende, rifiutoScritta,
-    AZIONI_FILO, usaScorciatoieFilo, usaScorciatoiePannelli, scorciatoiaFilo, scorciatoieFilo, etichettaFilo, valoreDaSalvare,
+    canonica: (accel) => daForma(forma(accel)), tastoDaPressione,
+    AZIONI_FILO, usaScorciatoieFilo, usaScorciatoiePannelli, sceltePrese, usaSceltePrese, scorciatoiaFilo, scorciatoieFilo, etichettaFilo, valoreDaSalvare,
     scorciatoiaDaEvento, scorciatoiaDaScritta, rifiutoScorciatoiaFilo, applicaScorciatoieFilo, testoRifiutoFilo, combaciaFilo, azioneFiloDaTasto,
-    tastoFunzione,
+    tastoFunzione, tastoCheScrive: (code) => CODICI_SCRITTI.test(code),
     tastoValido, tastoFisicoDaEvento, tastoFisicoDaScritta, nomeTastoFisico, combaciaFisico, pressioneFisica, rifiutoFisico,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

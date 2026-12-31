@@ -4,6 +4,7 @@
 // parte e il riquadro dice perché.
 // Finta è solo la rete (la submit nel main).
 
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { test, expect } from './fixtures/electron.mjs';
 import { vistaAvviso, copertura } from './helpers/avvisoSito.mjs';
 import { nelMondoDiFilo, nelloStrato, paginaDelloStrato } from './helpers/riquadri.mjs';
@@ -241,6 +242,134 @@ test('nello screenshot del feedback è coperto il numero scritto nel riquadro di
   const f = await page.locator('#f').boundingBox();
   expect(await pixelDiversi(page, immagini, { left: f.x + 4, top: f.y + 4, width: 300, height: f.height - 8 }),
     'il numero scritto nel riquadro di pagamento si legge nello screenshot del feedback').toBe(0);
+});
+
+// ─── #2116.3: i contenuti di altri siti si vedono, e dentro restano coperti solo password e carta ──────────────────
+
+const ROSA = [255, 0, 200];
+const GRIGIO = [128, 128, 128];
+const tinta = ([r, g, b]) => `rgb(${r},${g},${b})`;
+
+// La parte del rettangolo r (px della pagina) che nella foto ha il colore dato, da 0 a 1.
+async function quota(page, url, r, colore) {
+  return page.evaluate(async ([url, r, c]) => {
+    const byte = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (x) => x.charCodeAt(0));
+    const img = await createImageBitmap(new Blob([byte]));
+    const cv = document.createElement('canvas');
+    cv.width = img.width; cv.height = img.height;
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const sx = img.width / window.innerWidth, sy = img.height / window.innerHeight;
+    const d = ctx.getImageData(Math.round(r.left * sx), Math.round(r.top * sy), Math.round(r.width * sx), Math.round(r.height * sy)).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (c.every((v, k) => Math.abs(d[i + k] - v) <= 30)) n++;
+    return n / (d.length / 4);
+  }, [url, r, colore]);
+}
+
+async function schermataDi(app, page, testo) {
+  const prima = await app.evaluate(() => globalThis.__rete.payload.length);
+  const strato = await mandaConSchermata(app, page, testo);
+  await expect.poll(() => app.evaluate(() => globalThis.__rete.payload.length), { timeout: 20_000 }).toBe(prima + 1);
+  await expect(strato.locator('.sn-fb-modal')).toHaveCount(0, { timeout: 8_000 });
+  const img = await app.evaluate(() => globalThis.__rete.payload.at(-1).images.map((x) => x.dataUrl));
+  expect(img, 'lo screenshot deve partire').toHaveLength(1);
+  return img[0];
+}
+
+test('#2116.3: nello screenshot del feedback i contenuti di altri siti si vedono, anche quelli rotti o coi loro script vietati', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const colorato = testServer.html(`<!doctype html><body style="margin:0;background:${tinta(ROSA)}">Il video non parte</body>`, { pubblico: true });
+  const riquadro = (id, attributi) => `<iframe id="${id}" ${attributi} style="width:220px;height:120px;border:0;background:${tinta(ROSA)}"></iframe>`;
+  const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>Articolo</title></head><body style="margin:0">
+    <h1>Articolo</h1>${riquadro('video', `src="${colorato}"`)} ${riquadro('muto', `sandbox src="${colorato}"`)} ${riquadro('rotto', 'src="http://127.0.0.1:9/x"')}
+    <div id="ospite"></div><script>document.getElementById('ospite').attachShadow({ mode: 'closed' }).innerHTML = '${riquadro('chiuso', `src="${colorato}"`)}';</script></body></html>`);
+  await expect.poll(() => page.frames().filter((f) => f.url().includes('sito-pubblico.test')).length, { timeout: 10_000 }).toBe(3);
+  await expect(page.frameLocator('#video').locator('body')).toContainText('Il video', { timeout: 10_000 });
+  await reteFinta(app);
+  const foto = await schermataDi(app, page, 'Il video non parte');
+  mkdirSync('tests/.shots', { recursive: true });
+  writeFileSync('tests/.shots/2116.3-riquadri-in-vista.png', Buffer.from(foto.slice(foto.indexOf(',') + 1), 'base64'));
+  for (const id of ['#video', '#muto', '#ospite']) {
+    expect(await quota(page, foto, dentro(id === '#ospite' ? { ...(await page.locator(id).boundingBox()), width: 220, height: 120 } : await page.locator(id).boundingBox()), ROSA),
+      `il contenuto di ${id} non si vede`).toBeGreaterThan(0.8);
+  }
+  expect(await quota(page, foto, dentro(await page.locator('#rotto').boundingBox()), GRIGIO), 'il riquadro rotto è coperto').toBeLessThan(0.5);
+});
+
+test('#2116.3: dentro un contenuto di un altro sito restano coperti la password resa visibile e il numero ripetuto nell’anteprima', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  // Il campo mostrato non dice più di essere una password: lo ricorda solo Filo, che l'ha visto scrivere coi puntini.
+  const accesso = testServer.html(`<!doctype html><html><body style="margin:0;background:${tinta(ROSA)}">
+    <p style="margin:0;height:30px">Mario Rossi</p>
+    <input id="k" type="password" style="width:300px;font-size:20px;border:0;outline:0;caret-color:transparent"></body></html>`, { pubblico: true });
+  const anteprima = testServer.html(`<!doctype html><html><body style="margin:0;background:${tinta(ROSA)}">
+    <span id="a" style="display:inline-block;padding:6px 10px;background:#fff;font:20px monospace">#### #### #### ####</span></body></html>`, { pubblico: true });
+  const carta = testServer.html(`<!doctype html><html><body style="margin:0;background:#fff">
+    <input id="n" autocomplete="cc-number" style="width:300px;font-size:20px;border:0;outline:0;caret-color:transparent">
+    <script>document.getElementById('n').addEventListener('input', (e) => { parent.frames[2].document.getElementById('a').textContent = e.target.value; });</script></body></html>`, { pubblico: true });
+  const cornice = (id, src, h) => `<div><iframe id="${id}" src="${src}" style="width:340px;height:${h}px;border:0"></iframe></div>`;
+  const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>Cassa</title></head><body>
+    ${cornice('accesso', accesso, 80)}${cornice('carta', carta, 40)}${cornice('anteprima', anteprima, 60)}</body></html>`);
+  await superaAvviso(app, { obbligatorio: false });
+  await reteFinta(app);
+  const k = page.frameLocator('#accesso').locator('#k');
+  const n = page.frameLocator('#carta').locator('#n');
+  const a = page.frameLocator('#anteprima').locator('#a');
+  const foto = [];
+  for (const [password, numero] of [['Gatto.Rosso.77', '4111 1111 1111 1111'], ['Cane!Blu!4242', '5500 0000 0000 0004']]) {
+    await k.evaluate((el) => { el.type = 'password'; el.value = ''; });
+    await k.click();
+    await page.keyboard.type(password, { delay: 60 });
+    await k.evaluate((el) => { el.type = 'text'; });
+    await n.fill(numero);
+    await expect(a).toHaveText(numero);
+    foto.push(await schermataDi(app, page, `Il pagamento non parte (${numero.slice(0, 4)})`));
+  }
+  for (const [chi, cosa] of [[k, 'la password resa visibile'], [n, 'il numero della carta'], [a, 'il numero ripetuto nell’anteprima']]) {
+    expect(await pixelDiversi(page, foto, dentro(await chi.boundingBox())), `${cosa} si legge nello screenshot del feedback`).toBe(0);
+  }
+  const f = await page.locator('#accesso').boundingBox();
+  expect(await quota(page, foto[0], { left: f.x + 150, top: f.y + 3, width: 180, height: 22 }, ROSA), 'il resto del riquadro si deve vedere').toBeGreaterThan(0.9);
+});
+
+// Dove il segreto si sa che c'è ma non in che punto (riquadro ruotato, o che coi suoi script vietati non si fa
+// ritrovare) esce coperto tutto il riquadro; ruotato e senza niente di riservato resta in vista.
+test('#2116.3: un contenuto ruotato si vede finché non ripete la carta, e uno coi suoi script vietati che la mostra esce grigio', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  const girato = testServer.html(`<!doctype html><body style="margin:0;background:${tinta(ROSA)}"><b id="a">Anteprima</b></body>`);
+  const vietato = testServer.html(`<!doctype html><body style="margin:0;background:${tinta(ROSA)}"><input autocomplete="cc-number" value="4111 1111 1111 1111"></body>`, { pubblico: true });
+  const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>Cassa</title></head><body>
+    <iframe id="girato" src="${girato}" style="width:300px;height:100px;border:0;margin:60px;transform:rotate(10deg)"></iframe>
+    <iframe id="vietato" sandbox src="${vietato}" style="width:300px;height:100px;border:0"></iframe>
+    <p><label for="c">Numero della carta</label> <input id="c" autocomplete="cc-number"></p></body></html>`);
+  await superaAvviso(app, { obbligatorio: false });
+  await reteFinta(app);
+  const g = await page.locator('#girato').boundingBox();
+  const centro = { left: g.x + g.width / 2 - 60, top: g.y + g.height / 2 - 15, width: 120, height: 30 };
+  // Con un riquadro che non si riesce a coprire nel punto giusto tornano grigi tutti: quello ruotato si guarda da solo.
+  let foto = await schermataDi(app, page, 'La cassa non va (1)');
+  expect(await quota(page, foto, dentro(await page.locator('#vietato').boundingBox()), GRIGIO), 'la carta nel riquadro coi suoi script vietati è scoperta').toBe(1);
+  await page.locator('#vietato').evaluate((el) => el.remove());
+  foto = await schermataDi(app, page, 'La cassa non va (2)');
+  expect(await quota(page, foto, centro, ROSA), 'il contenuto ruotato non si vede').toBeGreaterThan(0.9);
+  await page.fill('#c', '5500 0000 0000 0004');
+  await page.frameLocator('#girato').locator('#a').evaluate((el) => { el.textContent = '5500 0000 0000 0004'; });
+  foto = await schermataDi(app, page, 'La cassa non va (3)');
+  expect(await quota(page, foto, centro, GRIGIO), 'il numero ripetuto nel contenuto ruotato è scoperto').toBe(1);
+});
+
+// Un riquadro piantato non dice se dentro c'è una password: resta grigio, e la foto parte lo stesso.
+test('#2116.3: un contenuto di un altro sito che non risponde esce grigio e lo screenshot parte', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const piantato = testServer.html(`<!doctype html><body style="margin:0;background:${tinta(ROSA)}">Mappa
+    <script>setTimeout(() => { for (;;); }, 2500)</script></body>`, { pubblico: true });
+  const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>Dove siamo</title></head><body>
+    <h1>Dove siamo</h1><iframe id="f" src="${piantato}" style="width:300px;height:200px;border:0"></iframe></body></html>`);
+  await reteFinta(app);
+  await new Promise((r) => setTimeout(r, 3500));
+  const foto = await schermataDi(app, page, 'La mappa si blocca');
+  expect(await quota(page, foto, dentro(await page.locator('#f').boundingBox()), GRIGIO), 'il riquadro che non risponde è rimasto scoperto').toBe(1);
 });
 
 // Dalle pagine di Filo (la home) la foto passa per la stessa copertura: se la misura non riuscisse lì, non partirebbe.

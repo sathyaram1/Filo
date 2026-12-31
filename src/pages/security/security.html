@@ -20,9 +20,11 @@
   <!-- #256 — cronologia appunti: chiave di una voce, etichetta e testo della
        conferma, gli stessi che usa il menu "Incolla" del tasto destro. -->
   <script src="filo://shared/clipboardHistory.js"></script>
+  <script src="filo://shared/numeri.js"></script>
   <!-- Icone di Filo: serve il ripiego dell'immagine copiata che non si riesce a
        disegnare, lo stesso che usa il menu "Incolla". -->
   <script src="filo://shared/icons.js"></script>
+  <script src="filo://shared/iconeMoto.js"></script>
   <script src="filo://shared/storage.js"></script>
   <script src="filo://shared/nomiSito.js"></script>
   <script src="filo://shared/categorieSiti.js"></script>
@@ -40,6 +42,7 @@
   <script src="filo://shared/livelliPrivacy.js"></script>
   <script src="filo://shared/caselleAlSicuro.js"></script>
   <script src="filo://shared/vociImpostazioni.js"></script>
+  <script src="filo://shared/pagineFilo.js"></script>
   <script src="filo://shared/cambi.js"></script>
   <script src="filo://shared/menuImpostazioni.js"></script>
   <script src="filo://shared/perimetroUscite.js"></script>
@@ -412,7 +415,17 @@
 
       <section id="sec-clipboard" style="margin-top:28px">
         <h2 id="sec-clip-title" style="font-size:1.05rem;margin-bottom:4px"></h2>
-        <p class="sn-muted" id="sec-clip-desc" style="margin-top:0"></p>
+        <div class="sn-toggle-row" style="margin:8px 0 12px">
+          <label>
+            <input type="checkbox" id="sec-clip-tieni">
+            <span id="sec-clip-tieni-label"></span>
+          </label>
+          <span class="sn-muted" id="sec-clip-desc"></span>
+        </div>
+        <div class="sn-privacy-riga" id="sec-clip-scelta-riga" style="margin-bottom:12px">
+          <label class="sn-muted" id="sec-clip-scelta-label" for="sec-clip-scelta"></label>
+          <select id="sec-clip-scelta"></select>
+        </div>
         <div class="sn-muted" id="sec-clip-empty" style="display:none"></div>
         <div class="sn-clip-search" id="sec-clip-search-row" style="display:none">
           <input type="text" id="sec-clip-search" autocomplete="off" spellcheck="false">
@@ -424,6 +437,7 @@
         <div class="sn-muted sn-clip-pending" id="sec-clip-pending" style="display:none"></div>
         <div class="sn-clip-actions" id="sec-clip-actions">
           <button type="button" class="sn-btn sn-btn-secondary" id="sec-clip-clear"></button>
+          <button type="button" class="sn-btn sn-btn-secondary" id="sec-clip-hidden-btn" style="display:none"></button>
           <span class="sn-saved-indicator" id="sec-clip-hint"></span>
         </div>
       </section>
@@ -487,6 +501,7 @@
   </main>
 
   <script src="security-eccezioni.js"></script>
+  <script src="security-appunti.js"></script>
   <script src="security.js"></script>
   <script src="security-compiti.js"></script>
   <script src="security-acquisti.js"></script>

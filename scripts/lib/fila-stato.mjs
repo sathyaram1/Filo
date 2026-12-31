@@ -23,6 +23,16 @@ export function righeQuanto(q) {
   return q.voce ? [`#${una(q.voce.numero)} ${testoVoce(q.voce) || 'senza posto'}.`, conti] : [conti];
 }
 
+/** I posti rimasti vuoti perché un giro del pacemaker accende al più tante sessioni per routine (#4034). PURA. */
+function righeTettoGiro(t, nowMs) {
+  if (!t || typeof t !== 'object') return [];
+  const n = (x) => (Number.isFinite(Number(x)) && x !== null && x !== '' ? String(Number(x)) : '-');
+  const voci = Object.entries(t.voci && typeof t.voci === 'object' ? t.voci : {}).map(([k, v]) => `${una(k)} ${n(v)}`);
+  const minuti = Number.isFinite(t.atMs) && nowMs >= t.atMs ? `${Math.floor((nowMs - t.atMs) / 60000)} min fa` : '-';
+  return [`Posti rimasti vuoti per il tetto del giro (${minuti}): ${n(t.vuoti)}; un giro accende al più ${n(t.tetto)} sessioni per routine, il resto parte al prossimo`
+    + `${voci.length ? `. Accensioni rimandate per voce: ${voci.join(', ')}` : ''}.`];
+}
+
 /** Le righe della fila: niente se il server non la manda (spenta e non chiesta). PURA. */
 export function righeFila(f, nowMs = Date.now()) {
   if (f === undefined) return [];
@@ -35,23 +45,28 @@ export function righeFila(f, nowMs = Date.now()) {
   const giorni = ultimo && Number.isFinite(ultimo.giorni) ? `, la fila in giorni: ${circaGiorni(ultimo.giorni)}` : '';
   const testa = `Fila ${f.accesa ? 'accesa' : 'spenta (anteprima)'}: ${f.inFila ?? '-'} lavori a 2 su un tetto di ${f.tetto ?? '-'}, `
     + `${f.emergenze ?? '-'} a 3, posti liberi ${posti}${f.fusioniAlGiorno !== undefined ? `, fusioni al giorno ${numero(f.fusioniAlGiorno)}` : ''}${giorni}.`;
-  // I partiti con un perché sono quelli da controllare: il manutentore li sblocca.
+  // Un partito con un perché non lo lavora nessuno: il giro lo salta, o aspetta un controllo.
   const ferme = lavori.filter((l) => l && !l.parte && (!l.partito || l.perche));
+  const saltato = (l) => (Number.isFinite(l.daMs) && l.daMs > 0 ? `; il giro lo salta da ${eta(l.daMs, nowMs)}` : '');
+  const fuoriFila = (Array.isArray(f.fuoriFila) ? f.fuoriFila : []).filter(Boolean)
+    .map((l) => `- #${una(l.numero)} (iniziato, fuori dalla fila): ${una(l.perche) || '?'}${saltato(l)}`);
   const partono = lavori.filter((l) => l && l.parte).map((l) => `#${una(l.numero)}`);
   const corta = f.corta && typeof f.corta === 'object'
     ? [`Fila corta: ${f.corta.posti ?? '-'} posti liberi e nessun lavoro in fila può partire; a 1 da giudicare: ${f.corta.daGiudicare ?? '-'}.`] : [];
   const fermi = Array.isArray(f.fermi) && f.fermi.length
     ? [`Fermi della fila (a 1, rientrano da soli): ${f.fermi.map((x) => `#${una(x.numero)} (${una(x.su) || '?'}, da ${eta(x.dalMs, nowMs)})`).join('; ')}.`] : [];
-  const incagliati = (Array.isArray(f.incagliati) ? f.incagliati : []).map((x) => `- incagliato #${una(x.numero)}: tiene i suoi file da ${x.ore ?? '-'} ore, `
+  const incagliati = (Array.isArray(f.incagliati) ? f.incagliati : []).map((x) => `- incagliato #${una(x.numero)}: ${una(x.perche) ? `${una(x.perche)}, ` : ''}tiene i suoi file da ${x.ore ?? '-'} ore, `
     + `fermi dietro: ${(Array.isArray(x.dietro) ? x.dietro : []).map((n) => `#${una(n)}`).join(', ') || '-'} (solo segnalato: niente si ferma).`);
   return [
     testa,
+    ...righeTettoGiro(f.tettoGiro, nowMs),
     ...corta,
     ...(partono.length ? [`- partono: ${partono.join(', ')}`] : []),
     ...ferme.map((l) => {
       const dati = [l.priorita === 3 ? '3' : '2', ...(l.filaDal ? [`in fila dal ${una(l.filaDal).slice(0, 16)}`] : []), ...(quantoManca(l) ? [quantoManca(l)] : [])];
-      return `- #${una(l.numero)} (${dati.join(', ')}): ${una(l.perche) || '?'}${l.prenota ? '; prenota i suoi file' : ''}`;
+      return `- #${una(l.numero)} (${dati.join(', ')}): ${una(l.perche) || '?'}${saltato(l)}${l.prenota ? '; prenota i suoi file' : ''}`;
     }),
+    ...fuoriFila,
     ...incagliati,
     ...fermi,
   ];

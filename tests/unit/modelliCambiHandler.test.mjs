@@ -61,17 +61,18 @@ function chiama(type, extra = {}) {
   return h(Object.assign({ type }, extra), { isShell: true }, 'filo://manage/manage.html');
 }
 
-test('il registro arriva alla pagina: solo le funzioni, coi valori e il motivo', async () => {
+test('il registro arriva alla pagina: le funzioni e le voci riscritte, coi valori e il motivo', async () => {
   const righe = [
     { id: 'r2', campo: 'models.filo_chat', tipo: 'cambio', chi: 'manutentore', atMs: 5, prima: 'a', dopo: 'b', motivo: 'Meglio.', misura: { casi: 3 } },
     { id: 'r1', campo: 'modelRegistry.nuovo', tipo: 'cambio', chi: 'manutentore', atMs: 4, prima: null, dopo: { model: 'x/y' }, motivo: '' },
     { id: 'r0', campo: 'profiloLeggero.filo_chat', tipo: 'annullo', chi: 'owner', atMs: 3, prima: { model: 'x/y' }, dopo: null, motivo: 'Torna a prima, da Gestione.' },
+    { id: 'rv', campo: 'modelRegistry.opus', tipo: 'cambio', chi: 'manutentore', atMs: 2, prima: { model: 'x/y-1' }, dopo: { model: 'x/y-2' }, motivo: 'È uscita la versione dopo.' },
   ];
   rispondi = () => ({ status: 200, body: { result: { ok: true, righe } } });
   const r = await chiama(MSG.MODELLI_CAMBI_GET);
   assert.deepEqual(ricevute.map((x) => [x.path, x.data]), [['/ownerManutentore', { op: 'modelli.registro', limite: 500 }]]);
   assert.equal(r.ok, true);
-  assert.deepEqual(r.righe.map((x) => x.campo), ['models.filo_chat', 'profiloLeggero.filo_chat']);
+  assert.deepEqual(r.righe.map((x) => x.campo), ['models.filo_chat', 'profiloLeggero.filo_chat', 'modelRegistry.opus'], 'una voce riscritta sì, una solo aggiunta no');
   assert.equal(r.righe[0].motivo, 'Meglio.');
   assert.deepEqual(r.righe[1].prima, { model: 'x/y' });
 });
@@ -80,7 +81,7 @@ test('«Torna a prima» chiede l’annullo di quel campo; un campo storto non pa
   rispondi = () => ({ status: 200, body: { result: { ok: true, campo: 'models.filo_chat', prima: 'b', dopo: 'a' } } });
   assert.deepEqual(await chiama(MSG.MODELLI_CAMBI_ANNULLA, { campo: 'models.filo_chat' }), { ok: true, campo: 'models.filo_chat', prima: 'b', dopo: 'a' });
   assert.deepEqual(ricevute[0].data, { op: 'modelli.annulla', campo: 'models.filo_chat' });
-  for (const campo of ['excludedProviders', 'excludedProviders.x', 'modelRegistry.nuovo', '', 'models.']) {
+  for (const campo of ['excludedProviders', 'excludedProviders.x', '', 'models.']) {
     assert.equal((await chiama(MSG.MODELLI_CAMBI_ANNULLA, { campo })).ok, false, campo);
     assert.equal(ricevute.length, 0, campo);
   }

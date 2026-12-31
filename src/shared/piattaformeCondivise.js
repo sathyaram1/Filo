@@ -52,7 +52,49 @@
     { host: /^(www\.)?(pastebin\.com|paste\.ee|hastebin\.com|dpaste\.org|rentry\.co)$/, path: FILE, owner: /^\/((raw|r|dl|p)\/)?[^/]+/, platform: 'testi incollati', intero: true },
   ];
 
+  // Chi conta solo per un programma preso da lì e lanciato (`curl … | sh`): la pagina aperta nel browser resta del sito, e
+  // safebrowse non guarda queste voci. `come`: il sito di cui è una porta, con gli stessi proprietari. `a`: senza maiuscole.
+  const PROPRIETARIO = /^\/(?!(?:-|!?api|projects|snippets|explore|search|raw|gists)(?:\/|$))[^/]+/;
+  const SOLO_PROGRAMMI = [
+    { host: /^(www\.)?(github\.com|gitlab\.com|bitbucket\.org|codeberg\.org|gist\.github\.com|gitee\.com|gitea\.com|notabug\.org|framagit\.org|git\.sr\.ht)$/, owner: PROPRIETARIO, a: true },
+    { host: /^codeload\.github\.com$/, owner: PROPRIETARIO, come: 'github.com', a: true },
+    { host: /^api\.github\.com$/, path: /^\/(repos|users|orgs)\/[^/]/, owner: (p) => `/${p.split('/')[2]}`, come: 'github.com', a: true },
+    { host: /^api\.github\.com$/ },
+    { host: /(^|\.)sourceforge\.net$/, owner: /^\/(projects?|p|sourceforge)\/[^/]+/, a: true },
+    { host: /^deno\.land$/, owner: /^\/(x\/[^/@]+|std(?=[/@]))/ },
+    { host: /^((raw|rawcdn|gl|glcdn|bb|bbcdn)\.githack\.com|(cdn\.)?rawgit\.com)$/, owner: PROPRIETARIO },
+    { host: /^cdn\.statically\.io$/, owner: /^\/(gh|gl|bb)\/[^/]+/ },
+    // I cataloghi dei pacchetti dati per indirizzo, i pacchetti serviti come codice, i file per impronta.
+    { host: /^(registry\.(npmjs\.org|yarnpkg\.com)|files\.pythonhosted\.org|pypi\.org|(static\.)?crates\.io|rubygems\.org|proxy\.golang\.org|gopkg\.in)$/ },
+    { host: /^(esm\.sh|cdn\.skypack\.dev|ga\.jspm\.io|ipfs\.io|dweb\.link|cloudflare-ipfs\.com|gateway\.pinata\.cloud|web\.archive\.org|archive\.(ph|today|is))$/ },
+    // Gli indirizzi accorciati: dietro ognuno può esserci chiunque.
+    { host: /^(www\.)?(bit\.ly|bitly\.com|j\.mp|tinyurl\.com|is\.gd|v\.gd|t\.co|t\.ly|goo\.gl|git\.io|ow\.ly|buff\.ly|rebrand\.ly|cutt\.ly|rb\.gy|shorturl\.at|tiny\.cc|tiny\.one|lnkd\.in|dub\.sh|s\.id|adf\.ly|bl\.ink|qr\.ae|short\.gy|soo\.gd|urlz\.fr)$/ },
+    // I file e i testi caricati da chiunque.
+    { host: /^(www\.|dl\.)?dropbox\.com$/ },
+    { host: /^(onedrive\.live\.com|api\.onedrive\.com|1drv\.ms|(app\.)?box\.com|(www\.)?icloud\.com|(www\.)?mega\.nz|(www\.|download\d*\.)?mediafire\.com|(www\.)?wetransfer\.com|we\.tl)$/ },
+    { host: /^(transfer\.sh|0x0\.st|temp\.sh|bashupload\.com|(files|litter)\.catbox\.moe|(www\.|store\d*\.)?gofile\.io|(www\.)?file\.io|(www\.)?pixeldrain\.com|tmpfiles\.org|oshi\.at|([a-z]\.)?uguu\.se)$/ },
+    { host: /^(paste\.rs|termbin\.com|(www\.)?dpaste\.com|ix\.io|sprunge\.us|clbin\.com|(www\.)?controlc\.com|(www\.)?ghostbin\.com|paste\.debian\.net|pastes\.dev|paste\.mozilla\.org)$/ },
+  ];
+
   const normaleHost = (h) => String(h || '').toLowerCase().replace(/\.+$/, '');
+
+  // Chi pubblica un programma preso da qui: null se il sito è di uno solo; il sito col proprietario; e dove l'indirizzo non
+  // lo dice l'indirizzo intero coi suoi parametri, così il sì a un file non vale per un altro (#3848). `percorso` e
+  // `ricerca` come nell'indirizzo.
+  function autoreDelFile(host, percorso, ricerca = '') {
+    const h = normaleHost(host);
+    const intero = `${h}${String(percorso || '').replace(/\/+$/, '')}${ricerca}`;
+    let p = String(percorso || '/');
+    try { p = decodeURIComponent(p); } catch (_) { return intero; }
+    const v = SOLO_PROGRAMMI.find((x) => x.host.test(h) && (!x.path || x.path.test(p))) || voce(h, p);
+    if (!v) return ELENCO.some((x) => x.intero && x.host.test(h)) ? intero : null;
+    const pagina = v.query ? pagePath(h, `https://${h}${percorso || '/'}${ricerca}`) : p;
+    const di = typeof v.owner === 'function' ? v.owner(pagina) : v.owner && (v.owner.exec(pagina) || [])[0];
+    // Un proprietario che è tutto il percorso, con dei parametri che la voce non conosce (`raw.php?i=…`): il file lo dicono loro.
+    if (!di || (ricerca && di === p)) return intero;
+    const nome = v.a ? di.toLowerCase().replace(/\.git$/, '') : di;
+    return `${v.come || (SOLO_PROGRAMMI.includes(v) ? h.replace(/^www\./, '') : h)}${nome}`;
+  }
 
   function voce(host, path) {
     const h = normaleHost(host);
@@ -111,7 +153,7 @@
     return /(^|\.)hf\.space$/.test(host) || hostedPlatform(host, u.pathname) === 'Hugging Face Spaces';
   }
 
-  const api = { S3, ELENCO, voce, pagePath, hostedPlatform, hostedOwner, condiviso, spazioHF };
+  const api = { S3, ELENCO, voce, pagePath, hostedPlatform, hostedOwner, autoreDelFile, condiviso, spazioHF };
   global.SN_PIATTAFORME_CONDIVISE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

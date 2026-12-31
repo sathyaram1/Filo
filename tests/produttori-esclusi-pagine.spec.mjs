@@ -93,7 +93,7 @@ test('Modelli dei giudici: la riga dice quando il produttore resta fra gli host 
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.renderSupportModelsEditor);
   await page.evaluate(() => window.__mgTest.setTab('automation'));
   await page.evaluate((m) => window.__mgTest.renderSupportModelsEditor(m), {
-    judge1: 'mimo', judge2: '', judge3: '', judgeDynamic: '', judgeRedTeam: '', judgePriority: '', sanitizer: '',
+    judge1: 'mimo', judge2: '', judge3: '', judgeDynamic: '', judgeRedTeam: '', judgeDesign: '', sanitizer: '',
     judgeRegistry: {
       mimo: { provider: 'openrouter', model: 'xiaomi/mimo-v2.6-flash' },
       ignoto: { provider: 'openrouter', model: 'acme-labs/giudice-1' },

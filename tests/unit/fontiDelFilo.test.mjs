@@ -159,8 +159,7 @@ test('l\'Aiuto su una pagina di Filo: le parole restano dell\'utente', async () 
   assert.deepEqual(FC.provenienzaDelFrammento(chat, CA.snippetFor(chat, 'zafferano')).daFuori, []);
 });
 
-// Il «no» consiglia una conversazione nuova solo se nascerebbe pulita: le risposte del tratto e gli esiti recenti del
-// filo li avrebbe davanti anche lei.
+// Una conversazione nuova ha davanti le stesse risposte del filo: il «no» in chat non la consiglia.
 test('il no del costo 4 per una risposta di un\'altra chat non consiglia una conversazione nuova, che nascerebbe uguale', async () => {
   azzera();
   await Chats.append('pagina', [
@@ -179,25 +178,6 @@ test('il no del costo 4 per una risposta di un\'altra chat non consiglia una con
   assert.match(no.breve, /Puoi farlo tu/);
   assert.doesNotMatch(no.perModello, /conversazione nuova/);
   assert.equal((await statoDella('chat-c')).stato, 'contaminato', 'la conversazione nuova ha davanti la stessa risposta');
-  // Una risposta ritrovata cercando in questa chat no: una conversazione nuova non l'avrebbe davanti.
-  const cercata = AL.fonteDi({ type: 'CERCA_CHAT', query: 'pagina', _output: { results: [{ id: 'pagina' }], classeLetta: 5 } });
-  assert.match(A.fraseNo({ regola: 'lettura', fonte: cercata }).breve, /conversazione nuova/);
-  assert.doesNotMatch(A.fraseNo({ regola: 'lettura', fonte: cercata, nuovaUguale: true }).breve, /conversazione nuova/);
-});
-
-test('la finestra dice quali esiti avrebbe davanti una conversazione nuova: gli ultimi del filo, anche di questa chat', () => {
-  const ora = Date.parse('2026-10-21T12:00:00Z');
-  const msg = (chat, i, role) => ({ chat, role, text: `${role} ${i}`, ts: new Date(ora - (100 - i) * 60000).toISOString(), actions: [] });
-  const lista = [];
-  // La chat di adesso parla per prima, poi un'altra scheda scrive trenta messaggi.
-  for (let i = 0; i < 40; i++) lista.push(msg(i < 10 ? 'questa' : 'altra', i, i % 2 ? 'filo' : 'user'));
-  const esito = (m) => (m.role === 'filo' ? { azioni: [{ type: 'CERCA_WEB', _output: { results: [{ url: `https://x.example/${m.text.replace(' ', '-')}` }] }, _da: m.text }] } : null);
-  const f = FC.finestra(lista, { ora, giorni: 3, token: 1e6, chatCorrente: 'questa', esiti: esito, osserva: () => '' });
-  const da = (azioni) => azioni.map((a) => a._da);
-  assert.ok(da(f.azioni).includes('filo 9'), 'la chat di adesso ha davanti i suoi ultimi venti messaggi');
-  assert.ok(!da(f.perUnaNuova).includes('filo 9'), 'una conversazione nuova no: sono fuori dagli ultimi venti del filo');
-  assert.ok(da(f.perUnaNuova).includes('filo 39'), 'gli ultimi del filo li avrebbe davanti anche una conversazione nuova');
-  assert.ok(da(f.perUnaNuova).every((x) => da(f.azioni).includes(x)));
 });
 
 test('toStoredMessage tiene la classe letta e il segno dell\'Aiuto, e scarta i valori che non sono una classe', () => {

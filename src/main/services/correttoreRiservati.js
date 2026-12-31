@@ -504,7 +504,9 @@ function riservatiIn(testo) {
     if (!detti.has(k)) detti.set(k, aGruppi(v) || anno(v) || orario(v));
     return detti.get(k);
   };
-  for (const t of [l, ...RT().lettureDelNome(testo).map((x) => x.toLowerCase())]) {
+  // «| Password | Utente |» in testa a una tabella: accanto c'è un'altra colonna, non il valore (#2765).
+  const senzaColonne = PAV().senzaNomiDiColonna(testo);
+  for (const t of [senzaColonne, ...RT().lettureDelNome(senzaColonne)].map((x) => x.toLowerCase())) {
     try { if (X && X.segretiDetti) out.push(...X.segretiDetti(t, { spiega }).filter((v) => !quando(v))); } catch (_) {}
   }
   out.push(...vecchiaENuova(testo));
@@ -643,11 +645,9 @@ function pezziOscurati(pezzi, campo, campoDa, sopra = '') {
       aperta.chiesta || (aperta.senzaValore && R.unaParola(base)), aperta.data, comuniNella(base))) : []),
   ])].sort((x, y) => y.length - x.length);
   const coperti = [];
-  for (const valore of valori) for (const m of base.matchAll(formaDi(valore))) coperti.push([m.index - scarto, m.index - scarto + m[0].length]);
-  let a = 0;
-  const out = pezzi.map((pezzo) => {
-    const da = a;
-    a += pezzo.length;
+  for (const valore of valori) for (const m of base.matchAll(formaDi(valore))) coperti.push([m.index, m.index + m[0].length]);
+  const tratto = (da, a) => {
+    const pezzo = base.slice(da, a);
     const qui = coperti.map(([x, y]) => [Math.max(x, da) - da, Math.min(y, a) - da]).filter(([x, y]) => y > x).sort((p, q) => p[0] - q[0]);
     const uniti = [];
     for (const [x, y] of qui) {
@@ -658,8 +658,26 @@ function pezziOscurati(pezzi, campo, campoDa, sopra = '') {
     let i = 0;
     for (const [x, y] of uniti) { v += pezzo.slice(i, x) + SEGNAPOSTO; i = y; }
     return v + pezzo.slice(i);
-  });
-  return { pezzi: out, valori, base };
+  };
+  let a = scarto;
+  const out = pezzi.map((pezzo) => { a += pezzo.length; return tratto(a - pezzo.length, a); });
+  // Una parola del campo ripetuta a parte (un candidato, una data) può essere solo un pezzo del valore nascosto, che da
+  // sola nessuna regola riconosce («gattinno» di «gattinno.ma», #1690.3): vale com'è nascosta al suo posto. Resta in chiaro
+  // solo se si legge da un'altra parte dei pezzi che partono. Non arriva la posizione: si guardano tutti i suoi posti.
+  const alSuoPosto = (testo) => {
+    const t = String(testo == null ? '' : testo);
+    // Una riga accorciata porta i puntini, che nel campo non ci sono (src/content/coerenza.js, rigaDi).
+    const [, prima, nudo, dopo] = /^(…?)([^]*?)(…?)$/.exec(t);
+    if (!nudo.trim() || !coperti.length) return t;
+    const intera = new RegExp(`${/^[\p{L}\p{N}]/u.test(nudo) ? '(?<![\\p{L}\\p{N}])' : ''}${esc(nudo)}${/[\p{L}\p{N}]$/u.test(nudo) ? '(?![\\p{L}\\p{N}])' : ''}`, 'gu');
+    const posti = [...base.matchAll(intera)].map((m) => m.index);
+    if (!posti.length && base.includes(nudo)) posti.push(base.indexOf(nudo));
+    const partono = posti.filter((i) => i >= scarto && i + nudo.length <= scarto + unito.length);
+    const letti = partono.length ? partono : posti;
+    const scoperto = letti.some((i) => !coperti.some(([x, y]) => x < i + nudo.length && y > i));
+    return scoperto || !letti.length ? t : prima + tratto(letti[0], letti[0] + nudo.length) + dopo;
+  };
+  return { pezzi: out, valori, base, alSuoPosto };
 }
 
 // Il dizionario di Filo dice quali parole di una frase sulla password sono aggettivi o participi (#2695.6): una parola
@@ -732,14 +750,26 @@ async function lessicoPer(payload, { sbagliate = null, attesaMaxMs = ATTESA_MAX_
   const r = await Promise.race([Promise.resolve().then(() => domanda(chiedi)).catch(() => null), scaduto]);
   clearTimeout(timer);
   if (!Array.isArray(r) || r.length !== chiedi.length) return null;
-  const nota = new Set(chiedi.filter((_, i) => !r[i]));
+  return lessicoDi(chiedi.filter((_, i) => !r[i]));
+}
+// Dalle parole che il dizionario conosce: `note` è la parte che passa al thread (pavimentoIsolato.js), le funzioni no.
+function lessicoDi(note) {
+  const nota = new Set(note);
   const ingannevole = (w, f) => /[cg]issim[oa]$/u.test(f) && nota.has(colSuonoDolce(w));
   return {
-    descrive: (w) => nota.has(w) && (forme.get(w) || []).some((f) => nota.has(f) && !ingannevole(w, f)),
+    note,
+    descrive: (w) => nota.has(w) && formeDescrittive(w).some((f) => nota.has(f) && !ingannevole(w, f)),
     conosce: (w) => nota.has(w),
     aggettivo: (w) => avverbiDa(w).some((f) => nota.has(f)),
   };
 }
+
+// Le stesse letture di richiestaSenzaRiservati e oscura, fuori dal processo principale: sono queste che usa Filo.
+async function preparaRichiesta(payload) {
+  const lessico = await lessicoPer(payload);
+  return require('./pavimentoIsolato').leggi('correttore', { payload, note: lessico && lessico.note });
+}
+const oscuraTesti = (testi) => require('./pavimentoIsolato').leggi('correttoreTesti', testi);
 
 // Le parti di una richiesta del correttore che portano testo: quello del campo, i candidati, la pagina intorno. Il campo
 // intero e il testo sopra servono solo qui: non partono. `lessico` (lessicoPer) dice quali parole descrivono.
@@ -755,11 +785,13 @@ function senzaRiservati(payload) {
   delete out.sopra;
   const sopra = sopraIlCampo(p);
   const chiavi = ['prima', 'nuovo', 'dopo'];
-  const { pezzi, valori, base } = pezziOscurati(chiavi.map((k) => (typeof p[k] === 'string' ? p[k] : '')), p.campo, p.campoDa, sopra);
+  const { pezzi, valori, base, alSuoPosto } = pezziOscurati(chiavi.map((k) => (typeof p[k] === 'string' ? p[k] : '')), p.campo, p.campoDa, sopra);
   chiavi.forEach((k, i) => { if (typeof p[k] === 'string') out[k] = pezzi[i]; });
   // Un pezzo del campo (un candidato, una data) è già letto col campo intero; quello che viene da fuori si legge da solo.
   const delCampo = (t) => oscura(oscura(t, valori), base.includes(t) ? numeriDi(t) : null);
-  if (Array.isArray(p.candidati)) out.candidati = p.candidati.map((c) => (c && typeof c === 'object' ? { ...c, pezzo: delCampo(c.pezzo) } : c));
+  // Nascosto al suo posto è finito: riletto per intero, il segnaposto dopo «la password è» passerebbe per la password.
+  const ripetuto = (t) => { const v = alSuoPosto(t); return v === t ? delCampo(t) : oscura(v, numeriDi(t)); };
+  if (Array.isArray(p.candidati)) out.candidati = p.candidati.map((c) => (c && typeof c === 'object' ? { ...c, pezzo: ripetuto(c.pezzo) } : c));
   if (p.luogo && typeof p.luogo === 'object') {
     out.luogo = { ...p.luogo };
     for (const k of ['titolo', 'conversazione']) if (typeof p.luogo[k] === 'string') out.luogo[k] = delCampo(p.luogo[k]);
@@ -770,7 +802,7 @@ function senzaRiservati(payload) {
   }
   // Le date da giudicare portano il pezzo del campo e le righe della pagina (o del titolo) che dicono l'anno. Escono solo
   // i campi che il prompt legge: un testo in un campo in più partirebbe senza passare dal segnaposto.
-  const testo = (t) => (typeof t === 'string' ? delCampo(t) : '');
+  const testo = (t) => (typeof t === 'string' ? ripetuto(t) : '');
   const oggetti = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
   if (Array.isArray(p.date)) {
     out.date = oggetti(p.date).map((d) => ({
@@ -787,4 +819,4 @@ function senzaRiservati(payload) {
 
 const formeLibere = (testo) => RT().formeLibere(testo);
 
-module.exports = { SEGNAPOSTO, oscura, pezziOscurati, richiestaSenzaRiservati, lessicoPer, formeLibere };
+module.exports = { SEGNAPOSTO, oscura, pezziOscurati, richiestaSenzaRiservati, lessicoPer, lessicoDi, preparaRichiesta, oscuraTesti, formeLibere };

@@ -1,0 +1,245 @@
+/* Il lettore video di Filo (#3491), nel suo strato chiuso sopra il video. Scuro in tutti e due i temi: i colori sono i
+   token lettore.*, il resto li mescola con loro. Niente sta sopra l'immagine: il video si stringe (lettoreVideo.js). */
+
+.lv-quadro {
+  --lv-fondo: var(--sn-lettore-sfondo, #16120e);
+  --lv-testo: var(--sn-lettore-testo, #f1e7d6);
+  --lv-piano: color-mix(in srgb, var(--lv-testo) 72%, var(--lv-fondo));
+  --lv-velo: color-mix(in srgb, var(--lv-testo) 12%, transparent);
+  --lv-velo-forte: color-mix(in srgb, var(--lv-testo) 22%, transparent);
+  --lv-rialzo: color-mix(in srgb, var(--lv-testo) 8%, var(--lv-fondo));
+  /* La colonna è quella degli altri lettori (colonnaStrumenti.css): qui prende i colori scuri. */
+  --sn-bg: var(--lv-rialzo);
+  --sn-fg: var(--lv-testo);
+  --sn-muted: var(--lv-piano);
+  --sn-border: var(--lv-velo);
+  --sn-hover: var(--lv-velo);
+  position: absolute;
+  inset: 0;
+  color: var(--lv-testo);
+  font-family: var(--sn-font);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.lv-quadro *, .lv-quadro *::before, .lv-quadro *::after { box-sizing: border-box; }
+.lv-quadro [hidden] { display: none !important; }
+.lv-quadro ::selection { background: rgba(var(--sn-accent-rgb), 0.4); color: var(--lv-testo); }
+
+.lv-basso, .lv-destra { transition: opacity calc(180ms * var(--sn-motion, 1)) ease; }
+.lv-via .lv-basso, .lv-via .lv-destra { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity calc(180ms * var(--sn-motion, 1)) ease, visibility 0s linear calc(180ms * var(--sn-motion, 1)); }
+
+/* ── Sotto: proposte, barra, casella ── */
+.lv-basso {
+  position: absolute;
+  bottom: 0;
+  right: 48px;
+  padding: 8px 8px 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: auto;
+}
+.lv-lato .lv-basso { padding-left: 24px; }
+.lv-senza-video .lv-barra, .lv-senza-video .lv-sopra { display: none; }
+
+.lv-sopra { position: relative; }
+.lv-proposte { display: flex; flex-wrap: wrap; gap: 8px; }
+.lv-proposta {
+  all: unset;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--lv-velo-forte);
+  color: var(--lv-testo);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: background calc(120ms * var(--sn-motion, 1)) ease;
+}
+.lv-proposta:hover { background: var(--lv-velo); }
+.lv-anteprima {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  padding: 8px;
+  border-radius: var(--sn-radius, 10px);
+  background: var(--lv-rialzo);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, calc(0.45 * var(--sn-ombra, 1)));
+  pointer-events: none;
+}
+.lv-anteprima .lv-bordi { margin-bottom: 6px; }
+.lv-anteprima-testo { font-variant-numeric: tabular-nums; }
+
+.lv-barra { display: flex; align-items: center; gap: 10px; height: 36px; }
+.lv-tempo { font-variant-numeric: tabular-nums; color: var(--lv-piano); min-width: 34px; text-align: center; white-space: nowrap; }
+.lv-barra[data-prepara]::after { content: attr(data-prepara); color: var(--lv-piano); font-variant-numeric: tabular-nums; }
+.lv-traccia { position: relative; flex: 1; min-width: 60px; height: 28px; cursor: pointer; touch-action: none; outline: none; }
+.lv-binario {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: var(--lv-velo-forte);
+  overflow: hidden;
+  transition: height calc(120ms * var(--sn-motion, 1)) ease, margin calc(120ms * var(--sn-motion, 1)) ease;
+}
+.lv-traccia:hover .lv-binario, .lv-presa-barra .lv-binario { height: 8px; margin-top: -4px; border-radius: 4px; }
+.lv-caricato, .lv-fatto, .lv-tratto { position: absolute; top: 0; bottom: 0; left: 0; }
+.lv-caricato { background: var(--lv-velo); }
+.lv-fatto { background: var(--lv-testo); opacity: 0.85; }
+.lv-tratto { background: var(--sn-accent); }
+.lv-proposto { opacity: 0.7; }
+.lv-pomo {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: var(--lv-testo);
+  pointer-events: none;
+}
+.lv-traccia:focus-visible .lv-pomo { box-shadow: 0 0 0 3px var(--sn-accent); }
+/* Il segno è sottile, la presa no. Ognuna sta dalla sua parte del pezzo: su un video lungo inizio e fine cadono sullo
+   stesso punto, e si prendono lo stesso tutti e due. */
+.lv-segno { position: absolute; top: 0; bottom: 0; width: 14px; cursor: ew-resize; z-index: 1; }
+.lv-segno-da { margin-left: -12px; }
+.lv-segno-a { margin-left: -2px; }
+.lv-segno::before { content: ''; position: absolute; top: 4px; bottom: 4px; width: 4px; border-radius: 2px; background: var(--sn-accent); }
+.lv-segno-da::before { right: 0; }
+.lv-segno-a::before { left: 0; }
+.lv-segno:hover::before { top: 1px; bottom: 1px; }
+
+.lv-figurina {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  transform: translateX(-50%);
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--lv-rialzo);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, calc(0.45 * var(--sn-ombra, 1)));
+  text-align: center;
+  pointer-events: none;
+  z-index: 2;
+}
+.lv-figurina canvas { display: block; max-width: 192px; max-height: 192px; border-radius: 5px; margin-bottom: 3px; }
+.lv-minuto { font-variant-numeric: tabular-nums; padding: 0 4px; }
+
+.lv-casella > * {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 14px;
+  border-radius: 18px;
+  background: var(--lv-velo);
+  color: var(--lv-testo);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  cursor: text;
+  transition: background calc(120ms * var(--sn-motion, 1)) ease;
+}
+.lv-casella textarea::placeholder { color: var(--lv-piano); }
+.lv-casella button { color: var(--lv-piano); cursor: pointer; }
+.lv-casella > :hover, .lv-casella > :focus { background: var(--lv-velo-forte); }
+
+/* ── A destra: la colonna, e ciò che si apre da lei ── */
+.lv-destra { position: absolute; top: 0; right: 0; bottom: 0; display: flex; align-items: flex-start; justify-content: flex-end; }
+.lv-destra > * { pointer-events: auto; }
+.lv-destra .cs-colonna { align-self: stretch; }
+.lv-senza-video .lv-destra { display: none; }
+.lv-play {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--lv-testo);
+  cursor: pointer;
+  transition: background calc(120ms * var(--sn-motion, 1)) ease;
+}
+.lv-play:hover { background: var(--lv-velo); }
+.lv-play:focus-visible, .lv-proposta:focus-visible, .lv-tasto:focus-visible, .lv-freccia:focus-visible, .lv-nota-tasto:focus-visible { box-shadow: 0 0 0 2px var(--sn-accent); }
+
+.lv-mini, .lv-pannello {
+  margin: 10px 4px 0 0;
+  padding: 8px;
+  border-radius: var(--sn-radius, 10px);
+  background: var(--lv-rialzo);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, calc(0.45 * var(--sn-ombra, 1)));
+}
+.lv-mini-quadro { display: block; max-width: 200px; max-height: 200px; border-radius: 6px; cursor: grab; }
+.lv-mini-riga { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 4px; }
+.lv-freccia {
+  all: unset;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 17px;
+  line-height: 24px;
+  color: var(--lv-piano);
+  cursor: pointer;
+}
+.lv-freccia:hover { background: var(--lv-velo); color: var(--lv-testo); }
+.lv-freccia:disabled { opacity: 0.35; cursor: default; background: none; }
+.lv-bordi { display: flex; gap: 8px; }
+.lv-bordo-quadro { display: block; width: auto; height: auto; max-width: 150px; max-height: 150px; border-radius: 6px; background: var(--lv-velo); }
+.lv-bordo { display: flex; flex-direction: column; justify-content: flex-end; }
+.lv-pannello-nota { margin-top: 6px; color: var(--lv-piano); max-width: 308px; }
+.lv-pannello-riga { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.lv-pannello-quanto { font-variant-numeric: tabular-nums; }
+.lv-tasto {
+  all: unset;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--lv-velo-forte);
+  color: var(--lv-testo);
+  cursor: pointer;
+  transition: background calc(120ms * var(--sn-motion, 1)) ease;
+}
+.lv-tasto:hover { background: var(--lv-velo-forte); }
+
+/* La riga che passa sta sempre in alto a sinistra: i comandi in basso vanno e vengono, e il suo tasto non deve spostarsi
+   sotto il mouse. Stretta quanto basta a non finire sotto il riquadro del pezzo. */
+.lv-nota {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  max-width: max(240px, min(560px, calc(100% - 420px)));
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 16px;
+  background: var(--lv-rialzo);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, calc(0.4 * var(--sn-ombra, 1)));
+  pointer-events: auto;
+  font-variant-numeric: tabular-nums;
+}
+.lv-nota-testo { padding-right: 6px; }
+.lv-nota-tasto { all: unset; padding: 2px 10px; border-radius: 999px; color: var(--lv-testo); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.lv-nota-tasto:hover { background: var(--lv-velo-forte); }
+.lv-centro {
+  position: absolute;
+  inset: 0 0 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  font-size: 15px;
+}
+.lv-assente { background: var(--lv-fondo); }
+.lv-centro-tasti { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; pointer-events: auto; font-size: 13px; }
+.lv-avanza { width: min(280px, 60vw); height: 4px; border-radius: 2px; background: var(--lv-velo-forte); overflow: hidden; }
+.lv-avanza-fatto { height: 100%; background: var(--lv-testo); }

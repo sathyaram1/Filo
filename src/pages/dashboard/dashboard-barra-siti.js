@@ -6,7 +6,6 @@
   'use strict';
 
   const { MSG } = global.SN_MSG;
-  const ATTESA_RIMETTI_MS = 8000;
 
   let d = null;
   let voci = [];
@@ -38,7 +37,7 @@
       // A griglia piena il nuovo va nel «+» chiuso, o ci va l'app a cui ha preso il posto: senza l'avviso il gesto
       // sembrerebbe non riuscito, o l'app sparita.
       const CH = global.SN_CARTE_HOME;
-      if (r && r.ok && r.nelPiu && r.voce) avviso(CH.fraseNelPiu([r.voce.nome]));
+      if (r && r.ok && r.nelPiu && !r.gia && r.voce) avviso(CH.fraseNelPiu([r.voce.nome]));
       if (r && r.ok && Array.isArray(r.spinte) && r.spinte.length) avviso(CH.fraseNelPiu(r.spinte.map((id) => (voce(id) || {}).nome || CH.titoloDi(id))));
       return r || { ok: false };
     });
@@ -106,11 +105,10 @@
       f.appendChild(i);
       document.body.appendChild(f);
       const r = ancora && ancora.isConnected ? ancora.getBoundingClientRect() : { left: global.innerWidth / 2, top: global.innerHeight / 2, bottom: global.innerHeight / 2 };
-      const w = f.offsetWidth;
-      f.style.left = `${Math.max(8, Math.min(r.left, global.innerWidth - w - 8))}px`;
       // Sotto l'icona, o sopra se in fondo alla finestra non ci sta.
+      const { h } = global.SN_PUNTI_FINESTRA.misura(f);
       const sotto = r.bottom + 6;
-      f.style.top = `${sotto + f.offsetHeight + 8 <= global.innerHeight ? sotto : Math.max(8, r.top - f.offsetHeight - 6)}px`;
+      global.SN_PUNTI_FINESTRA.posa(f, r.left, sotto + h + 8 <= global.innerHeight ? sotto : r.top - h - 6, 8);
       let finito = false;
       const fine = (v) => { if (finito) return; finito = true; f.remove(); resolve(v); };
       f.addEventListener('submit', (e) => { e.preventDefault(); fine(i.value.trim() || null); });
@@ -139,20 +137,17 @@
       if (!r || !r.ok) return;
       avviso(`${v.nome} eliminato`, {
         etichetta: 'Rimetti',
-        durata: ATTESA_RIMETTI_MS,
         fai: () => muovi({ tipo: 'aggiungi', ...(v.tipo === 'app' ? { percorso: v.percorso } : { url: v.url }), nome: v.nome, icona: v.icona })
           .then((x) => { if (x && x.ok && x.voce && typeof rimesso === 'function') rimesso(idGriglia(x.voce)); }),
       });
     });
   }
-  function copia(testo) {
-    try { navigator.clipboard.writeText(testo).then(() => avviso('Indirizzo copiato'), () => {}); } catch (_) {}
-  }
+  const copia = async (v) => { if (await window.SN_ACTIONS.scriviIndirizzo(v.url, v.nome)) avviso('Indirizzo copiato'); };
   // Le voci del tasto destro di un collegamento, oltre a quelle di ogni app della griglia.
   function vociMenu(v, ancora, rimesso) {
     const lista = [{ etichetta: v.tipo === 'app' ? `Avvia ${v.nome}` : `Apri ${v.nome}`, fai: () => apri(v) }];
     lista.push({ etichetta: 'Rinomina…', fai: () => rinomina(v, ancora) });
-    if (v.tipo === 'sito') lista.push({ etichetta: 'Copia l\'indirizzo', fai: () => copia(v.url) });
+    if (v.tipo === 'sito') lista.push({ etichetta: 'Copia l\'indirizzo', fai: () => copia(v) });
     return { prima: lista, ultima: { etichetta: 'Elimina', fai: () => elimina(v, rimesso) } };
   }
 

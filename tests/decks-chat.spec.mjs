@@ -1,4 +1,4 @@
-// Chat unificata del Builder (task 5, docs/DECK-BUILDER-SPEC.md §3-§4): la barra di
+// Chat unificata del Builder (task 5): la barra di
 // ricerca È la chat. Il provider LLM è MOCKATO nel main (niente rete: traduce
 // "haste" in una query Scryfall) e Scryfall pure (SN_SCRYFALL._setFetch), ma i
 // messaggi viaggiano sul cammino IPC reale della pagina. Si asserisce il
@@ -59,7 +59,7 @@ async function mockScryfall(app) {
       globalThis.__scryRequests.push(String(url));
       const u = new URL(String(url));
       let body = null;
-      // Ordine volutamente NON per cmc: la UI deve riordinare per CMC (§3.4).
+      // Ordine volutamente NON per cmc: la UI deve riordinare per CMC.
       if (u.pathname === '/cards/search') body = { data: [CRASHER, BOLT], has_more: false };
       else if (u.pathname === '/cards/named') body = BOLT;
       else if (BY_ID[u.pathname.replace('/cards/', '')]) body = BY_ID[u.pathname.replace('/cards/', '')];
@@ -148,22 +148,22 @@ test('la ricerca in chat produce una CardList e il toggle aggiunge la carta al m
   const bubble = page.locator('.dk-msg-bot').last();
   await expect(bubble.locator('.dk-cardlist .dk-row')).toHaveCount(2);
 
-  // Righe ordinate per CMC crescente (§3.4) anche se Scryfall risponde sparso.
+  // Righe ordinate per CMC crescente anche se Scryfall risponde sparso.
   await expect(bubble.locator('.dk-row-name').nth(0)).toHaveText('Lightning Bolt');
   await expect(bubble.locator('.dk-row-name').nth(1)).toHaveText('Embercleave Crasher');
 
-  // Filtro color identity AUTOMATICO (§4): la richiesta a Scryfall porta
+  // Filtro color identity AUTOMATICO: la richiesta a Scryfall porta
   // id<=UR anche se né l'utente né il mock LLM l'hanno scritto.
   const searchReq = await app.evaluate(() =>
     (globalThis.__scryRequests || []).find((u) => u.includes('/cards/search')));
   expect(searchReq, 'la ricerca Scryfall deve partire').toBeTruthy();
   expect(decodeURIComponent(searchReq)).toContain('id<=UR');
 
-  // Il nome in prosa [[Lightning Bolt]] è uno span hoverable (§3.5).
+  // Il nome in prosa [[Lightning Bolt]] è uno span hoverable.
   await expect(bubble.locator('.dk-prose-card')).toHaveText('Lightning Bolt');
 
-  // Toggle "aggiungi al mazzo" (§3.4): la carta compare nella colonna centrale
-  // nel gruppo giusto e il conteggio avanza — feedback immediato (§5.3).
+  // Toggle "aggiungi al mazzo": la carta compare nella colonna centrale
+  // nel gruppo giusto e il conteggio avanza — feedback immediato.
   await bubble.locator('[data-add="bolt-1"]').click();
   await expect(page.locator('#deckList .dk-row[data-card-id="bolt-1"]')).toBeVisible();
   await expect(page.locator('#deckCount')).toHaveText('1/100 carte');
@@ -190,7 +190,7 @@ test('le bolle precedenti collassano a riga di sintesi riespandibile', async ({ 
   await expect(first.locator('.dk-cardlist')).toBeVisible();
 
   // Secondo scambio (solo conversazione): la PRIMA bolla collassa alla riga
-  // di sintesi (§3.3), la nuova bolla non ha CardList.
+  // di sintesi, la nuova bolla non ha CardList.
   await page.fill('#chatInput', 'che ne pensi del mazzo?');
   await page.press('#chatInput', 'Enter');
   await expect(page.locator('.dk-msg-bot')).toHaveCount(2);
@@ -200,7 +200,7 @@ test('le bolle precedenti collassano a riga di sintesi riespandibile', async ({ 
   await expect(first.locator('.dk-cardlist')).toBeHidden();
   await expect(first.locator('.dk-list-summary')).toContainText('2 risultati');
 
-  // Riespandibile al click, dai DATI salvati (§3.2): le righe ricompaiono.
+  // Riespandibile al click, dai DATI salvati: le righe ricompaiono.
   await page.locator('.dk-msg-bot').first().locator('.dk-list-summary').click();
   await expect(page.locator('.dk-msg-bot').first().locator('.dk-cardlist')).toBeVisible();
   await expect(page.locator('.dk-msg-bot').first().locator('.dk-cardlist .dk-row')).toHaveCount(2);
@@ -490,7 +490,7 @@ test('il triangolino apre e chiude anche l\'ultima lista, col titolo in italiano
   const misure = await lungo.evaluate((el) => ({ h: el.getBoundingClientRect().height, sw: el.scrollWidth, cw: el.clientWidth, lh: parseFloat(getComputedStyle(el).lineHeight) || 20 }));
   expect(misure.sw).toBeGreaterThan(misure.cw);
   expect(misure.h).toBeLessThan(misure.lh * 1.5);
-  // La lista di prima si è chiusa all'arrivo della nuova (§3.3).
+  // La lista di prima si è chiusa all'arrivo della nuova.
   await expect(page.locator('.dk-msg-bot').first().locator('.dk-cardlist')).toBeHidden();
 });
 

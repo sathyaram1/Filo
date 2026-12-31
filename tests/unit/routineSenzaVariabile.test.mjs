@@ -4,10 +4,10 @@
 import '../helpers/senzaSessione.mjs';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
-import { ROOT, git, scene, togliScene, runHookRaw, stdinEdit } from '../helpers/scenaHook.mjs';
+import { ROOT, git, mettiControlli, scene, togliScene, runHookRaw, stdinEdit } from '../helpers/scenaHook.mjs';
 
 const { isRoutineInstance } = await import('../../scripts/lib/routine-role.mjs');
 const { commitRestante, pushRamoCorrente } = await import('../../scripts/routine-channel.mjs');
@@ -73,8 +73,7 @@ test('il commit del rilascio firma da routine col solo biglietto nella cartella'
 test('la spedizione che toglie una copia dei dati firma da routine col solo biglietto nella cartella', () => {
   const { work, origin } = scene();
   git(work, ['checkout', '-q', '-b', 'worker/1966']);
-  mkdirSync(join(work, 'scripts', 'lib'), { recursive: true });
-  for (const f of ['scripts/copie-in-scena.mjs', 'scripts/lib/copie-di-dati.mjs']) copyFileSync(join(ROOT, f), join(work, f));
+  mettiControlli(work);
   git(work, ['add', '-A']);
   git(work, ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'strumenti']);
   git(work, ['push', '-q', 'origin', 'worker/1966']);
@@ -94,7 +93,7 @@ const SALTO_LOCALE = 'biglietto della sessione locale: senza la credenziale dell
 const LETTORI_AMMESSI = {
   'scripts/lib/routine-role.mjs': [1, 'la regola'],
   '.claude/hooks/auto-commit-merge.sh': [1, 'la stessa regola senza processi, col biglietto della cartella'],
-  'scripts/routine-channel.mjs': [1, 'il ripiego sul transcript più recente vuole la cartella di un worker, non una routine qualunque'],
+  'scripts/lib/canale-chiamate.mjs': [1, 'il ripiego sul transcript più recente vuole la cartella di un worker, non una routine qualunque'],
   'scripts/dispatch.mjs': [1, 'la spinta prima di un riallineamento, che il #1964 toglie'],
   'scripts/lib/biglietto-locale.mjs': [3, SALTO_LOCALE],
   'scripts/lib/letture-esterne.mjs': [1, SALTO_LOCALE],

@@ -7,6 +7,7 @@ const FileDelComputer = require('../services/fileDelComputer');
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./riservaNuovaScheda');
 const { AvvisoSchermoPieno, partiDellAvviso } = require('../avvisoSchermoPieno');
 const Finestrelle = require('../finestrelle');
+const { schede } = require('../schedaDellaPagina');
 const EscAiPezziDiFilo = require('../escAiPezziDiFilo');
 
 // #514 — quanto aspettiamo la pagina prima di uscire dallo schermo intero per
@@ -83,9 +84,7 @@ class CorniceSchede {
     this.cookieMode = Cookies.getMode({ security: { cookies } });
     this.trustedSites = Cookies.getTrustedSites({ security: { cookies } });
     this._connessoImpostazioni(cookies);
-    for (const tab of this.tabs) {
-      this._applySecurity(tab);
-    }
+    for (const tab of schede(this)) this._applySecurity(tab);
   }
 
   // Idempotente: si può richiamare quante volte serve.
@@ -109,10 +108,11 @@ class CorniceSchede {
     return this.chromeCompact ? this.tabRowHeight : this.shellHeight;
   }
 
-  // A schermo intero la cornice sale, salvo con le schede scese dal bordo alto o con una domanda che aspetta sopra la
-  // pagina (topInset: a schermo intero lo chiede solo una domanda): coperta dalla pagina, nessuno la vedrebbe (#2595).
+  // A schermo intero la cornice sale, salvo con una domanda che aspetta sopra la pagina (topInset: a schermo intero lo
+  // chiede solo una domanda): coperta dalla pagina, nessuno la vedrebbe (#2595). Le schede scese dal bordo alto stanno
+  // in una vista sopra la pagina, che non si sposta (#2097, filaSchermoIntero.js).
   _corniceSalita() {
-    return !!this.contentFullscreen && !(this.schedeInAlto && this.schedeInAlto.visibili) && !(this.topInset > 0);
+    return !!this.contentFullscreen && !(this.topInset > 0);
   }
 
   setTopInset(px) {
@@ -131,6 +131,7 @@ class CorniceSchede {
     if (this.contentFullscreen === on) return on;
     this.contentFullscreen = on;
     this.schedeInAlto.azzera();
+    if (on && this.filaSchermoIntero) this.filaSchermoIntero.prepara();
     this.strato.nascondi();
     Finestrelle.chiudiTutte(this.win);
     this.layout();
@@ -256,6 +257,12 @@ class CorniceSchede {
       if (mf && !mf.detached) mf.send('filo:broadcast', { type });
       else wc.send('filo:broadcast', { type });
     } catch (_) {}
+  }
+
+  // Il menu nello strato non nasce nella pagina, che non lo sa aperto e non chiederebbe il tasto: il browser si
+  // prenderebbe l'Esc per uscire dallo schermo pieno del sito.
+  chiediEscSopraLoSchermoPieno(wc) {
+    if (this.schermoPienoDi(wc)) this.chiediEscAlFramePrincipale(this.pageFullscreenTabId);
   }
 
   // Lo chiama chi vede l'input VERO, mai la pagina: è ciò che rende il tetto
@@ -392,7 +399,7 @@ class CorniceSchede {
     const tab = this.tabs.find((t) => t.id === this.activeId);
     if (!tab || this.win.isDestroyed() || !this.win.isFocused()) return;
     const avviso = this.avvisoSito.coperta() === tab ? this.avvisoSito.webContents() : null;
-    const dest = avviso || this.riquadri.tastieraPer(tab.view.webContents) || tab.view.webContents;
+    const dest = this.barraIndirizzo.webContents() || avviso || this.riquadri.tastieraPer(tab.view.webContents) || tab.view.webContents;
     const col = require('electron').webContents.getFocusedWebContents();
     if ((col === this.win.webContents && !ancheDallaShell) || col === dest) return;
     try { dest.focus(); } catch (_) {}

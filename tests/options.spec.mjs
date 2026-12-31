@@ -872,6 +872,28 @@ test.describe('options-open-weights', () => {
     await expect(impact).toBeHidden();
   });
 
+  // #3273: la configurazione dichiara aperti i pesi di pplx-decider, che però si compra da Perplexity.
+  test('Opzioni: acceso, la corsia veloce della chat è fra le funzioni che si fermano', async ({ app, openTab }) => {
+    await app.evaluate(() => {
+      const T = globalThis.SN_TEST_MODELS;
+      T.registry.decisore = { label: 'PPLX Decider', provider: 'openrouter', model: 'perplexity/pplx-decider-v1.2', weights: 'open' };
+      T.models.filo_chat_corsia = 'decisore';
+    });
+    try {
+      const page = await openTab(OPTIONS_URL);
+      await page.waitForSelector('#defaultModelsList .sn-default-model-row', { timeout: 8_000 });
+      await page.check('#openWeightsOnly');
+      const ferme = page.locator('#openWeightsImpact p', { hasText: /Si fermano/i });
+      await expect(ferme).toContainText('corsia veloce della chat');
+      await ferme.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: 'tests/.shots/opzioni-pesi-aperti-corsia.png' });
+      await page.uncheck('#openWeightsOnly');
+      await expect(page.locator('#openWeightsImpact')).toBeHidden();
+    } finally {
+      await app.evaluate(() => { const T = globalThis.SN_TEST_MODELS; delete T.registry.decisore; delete T.models.filo_chat_corsia; });
+    }
+  });
+
   test('Opzioni: acceso, i «Prova» dei modelli proprietari non sono premibili', async ({ openTab }) => {
     // Il criterio è "nessuna chiamata a un fornitore escluso": questi pulsanti
     // mandano una richiesta VERA, e stanno sulla stessa pagina dell'interruttore.

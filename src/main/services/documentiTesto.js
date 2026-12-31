@@ -6,6 +6,7 @@
 
 const fsp = require('node:fs/promises');
 const path = require('node:path');
+require('../../shared/lettoreAudio.js');
 
 // Per ritrovare un documento basta l'inizio: una bolletta dice cos'è nella prima pagina, un contratto nelle prime
 // dieci. Il tetto tiene fermo il costo di un libro di trecento pagine, non quello di una bolletta.
@@ -16,11 +17,14 @@ const MAX_PAGINE = 40;
 const MAX_BYTE = 64 * 1024 * 1024;
 const TESTA_TESTO = 1024 * 1024;
 
+require('../../shared/nomiFile.js');
 const PDF = new Set(['.pdf']);
-const OFFICE = new Set(['.docx', '.odt', '.xlsx', '.ods', '.pptx', '.odp']);
+const OFFICE = globalThis.SN_NOMI_FILE.DOCUMENTI;
 const TESTO = new Set(['.txt', '.md', '.markdown', '.csv', '.tsv']);
 // Documenti che Filo non sa ancora leggere dentro: si trovano per nome, e l'esito dice perché il testo manca.
 const SOLO_NOME = new Set(['.doc', '.xls', '.ppt', '.rtf', '.pages', '.numbers', '.key']);
+// Un vocale si ritrova per nome e data (#3492).
+for (const e of [...globalThis.SN_LETTORE_AUDIO.ESTENSIONI, ...globalThis.SN_LETTORE_AUDIO.SENZA_SUONO]) SOLO_NOME.add(`.${e}`);
 
 function tipoDi(percorso) {
   const ext = path.extname(String(percorso || '')).toLowerCase();
@@ -38,38 +42,42 @@ function apribileColProgramma(percorso) {
   return !!tipoDi(percorso) || IMMAGINI.has(path.extname(String(percorso || '')).toLowerCase());
 }
 
-function taglia(t) {
+// { testo, tagliato }: chi cerca una parola deve sapere se il testo è intero.
+function taglia(t, max) {
   const s = String(t || '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
-  if (s.length <= MAX_CARATTERI) return s;
-  let n = MAX_CARATTERI;
+  if (s.length <= max) return { testo: s, tagliato: false };
+  let n = max;
   const c = s.charCodeAt(n - 1);
   if (c >= 0xD800 && c <= 0xDBFF) n -= 1;
-  return s.slice(0, n);
+  return { testo: s.slice(0, n), tagliato: true };
 }
 
-async function testoPdf(buf) {
+async function testoPdf(buf, max, pagineMax) {
   const { getDocumentProxy } = require('unpdf');
   const pdf = await getDocumentProxy(new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength));
   try {
     let t = '';
     const pagine = Number(pdf.numPages) || 0;
-    for (let n = 1; n <= Math.min(pagine, MAX_PAGINE) && t.length < MAX_CARATTERI; n++) {
+    let n = 1;
+    for (; n <= Math.min(pagine, pagineMax) && t.length < max; n++) {
       const page = await pdf.getPage(n);
       const c = await page.getTextContent();
       t += `${c.items.map((it) => (it.str || '') + (it.hasEOL ? '\n' : '')).join('')}\n`;
       try { page.cleanup(); } catch (_) {}
     }
-    return { testo: taglia(t), pagine };
+    const x = taglia(t, max);
+    return { ...x, tagliato: x.tagliato || n <= pagine, pagine };
   } finally {
     try { await pdf.loadingTask.destroy(); } catch (_) {}
   }
 }
 
 /**
- * → { testo, pagine, vuoto, errore } — `vuoto`: un PDF senza testo (una scansione); `errore`: perché il testo manca
- * ('grande' | 'illeggibile' | 'tipo' | 'non_trovato').
+ * → { testo, pagine, vuoto, errore, tagliato } — `vuoto`: un PDF senza testo (una scansione); `errore`: perché il testo
+ * manca ('grande' | 'illeggibile' | 'tipo' | 'non_trovato'); `tagliato`: ne è uscita solo una parte. `caratteri` e
+ * `paginePdf`: di più, per chi ci cerca dentro (gli archivi).
  */
-async function estrai(percorso) {
+async function estrai(percorso, { caratteri = MAX_CARATTERI, paginePdf = MAX_PAGINE } = {}) {
   const tipo = tipoDi(percorso);
   if (!tipo) return { testo: '', pagine: 0, vuoto: false, errore: 'tipo' };
   if (tipo === 'nome') return { testo: '', pagine: 0, vuoto: false, errore: 'tipo' };
@@ -89,15 +97,16 @@ async function estrai(percorso) {
       // La regola di chi legge il documento, una sola: l'indice non segna illeggibile un file che la lettura apre (#1317).
       const letto = DR.testoDiUnFile(buf);
       if (!letto.ok) return { testo: '', pagine: 0, vuoto: false, errore: 'illeggibile' };
-      return { testo: taglia(letto.text), pagine: 0, vuoto: false, errore: '' };
+      const x = taglia(letto.text, caratteri);
+      return { testo: x.testo, pagine: 0, vuoto: false, errore: '', tagliato: x.tagliato || st.size > buf.length };
     }
     if (tipo === 'office') {
-      const t = await require('./nomiFile').testoDocumento(percorso);
-      return { testo: taglia(t), pagine: 0, vuoto: !String(t || '').trim(), errore: '' };
+      const t = await require('./nomiFile').testoDocumento(percorso, { intero: caratteri > MAX_CARATTERI });
+      return { ...taglia(t, caratteri), pagine: 0, vuoto: !String(t || '').trim(), errore: '' };
     }
     const buf = await fsp.readFile(percorso);
-    const r = await testoPdf(buf);
-    return { testo: r.testo, pagine: r.pagine, vuoto: !r.testo.trim(), errore: '' };
+    const r = await testoPdf(buf, caratteri, paginePdf);
+    return { testo: r.testo, pagine: r.pagine, vuoto: !r.testo.trim(), errore: '', tagliato: r.tagliato };
   } catch (_) {
     return { testo: '', pagine: 0, vuoto: false, errore: 'illeggibile' };
   }

@@ -51,6 +51,47 @@ export const strumentiSalvati = (app) => app.evaluate(async () => {
   return (v && v.editor) || null;
 });
 
+// Le tastiere e i sistemi finti: valgono dal prossimo caricamento della pagina (apriDocConStrumenti).
+const lettere = Object.fromEntries([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c) => [`Key${c}`, c.toLowerCase()]));
+const cifre = Object.fromEntries([...'1234567890'].map((d) => [`Digit${d}`, d]));
+export const US = { ...lettere, ...cifre, Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\',
+  Semicolon: ';', Quote: '\'', Backquote: '`', Comma: ',', Period: '.', Slash: '/', IntlBackslash: '<' };
+export const IT = { ...lettere, ...cifre, Minus: '\'', Equal: 'ì', BracketLeft: 'è', BracketRight: '+', Backslash: 'ù',
+  Semicolon: 'ò', Quote: 'à', Backquote: '\\', Comma: ',', Period: '.', Slash: '-', IntlBackslash: '<' };
+export const FR = { ...lettere, KeyQ: 'a', KeyA: 'q', KeyW: 'z', KeyZ: 'w', KeyM: ',', Semicolon: 'm',
+  Digit1: '&', Digit2: 'é', Digit3: '"', Digit4: '\'', Digit5: '(', Digit6: '-', Digit7: 'è', Digit8: '_', Digit9: 'ç', Digit0: 'à',
+  Minus: ')', Equal: '=', BracketLeft: '^', BracketRight: '$', Backslash: '*', Quote: 'ù', Backquote: '²',
+  Comma: ';', Period: ':', Slash: '!', IntlBackslash: '<' };
+
+export async function tastiera(page, layout) {
+  await page.addInitScript((voci) => {
+    const mappa = new Map(voci);
+    Object.defineProperty(navigator.keyboard, 'getLayoutMap', { configurable: true, value: async () => mappa });
+  }, Object.entries(layout));
+}
+
+// L'Editor chiede il sistema a SN_TASTI.piattaforma() e lo passa alle regole: basta cambiare quella.
+export async function sistema(page, plat) {
+  await page.addInitScript((p) => {
+    let tasti;
+    Object.defineProperty(window, 'SN_TASTI', {
+      configurable: true,
+      get: () => tasti,
+      set: (v) => { tasti = v; if (v) { v.piattaforma = () => p; v.suMac = () => p === 'darwin'; } },
+    });
+  }, plat);
+}
+
+// Un tasto come lo manda quella tastiera: key e code scelti, modificatori Alt=1, Ctrl=2, Meta=4, Shift=8. Con `text`
+// (solo senza Ctrl né Cmd) lo scrive anche, come un tasto vero.
+export async function premi(page, { key, code, modifiers, text }) {
+  const s = await page.context().newCDPSession(page);
+  try {
+    await s.send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, code, modifiers, ...(text ? { text } : {}) });
+    await s.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, modifiers });
+  } finally { await s.detach().catch(() => {}); }
+}
+
 // Dal «+»: la voce del catalogo cliccata va in fondo al pannello; il secondo clic sul «+» chiude il catalogo.
 export async function aggiungiStrumento(page, id) {
   await apriPannello(page);

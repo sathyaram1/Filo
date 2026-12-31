@@ -156,7 +156,7 @@ function run() {
 function finder(ambiente = {}) {
   return new Promise((risolvi) => {
     require('node:child_process').execFile('osascript', ['-l', 'JavaScript', '-e', JXA_CESTINO],
-      { env: { ...process.env, ...ambiente }, timeout: 120000, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }, (err, stdout) => {
+      { env: { ...process.env, ...ambiente }, timeout: 120000, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, windowsHide: true }, (err, stdout) => {
         let r = null;
         try { r = JSON.parse(String(stdout || '').trim()); } catch (_) { r = null; }
         risolvi(r || { errore: 'eccezione', dettaglio: String((err && err.message) || '') });
@@ -186,9 +186,7 @@ const PERCHE = {
 
 // ── Rimettere ───────────────────────────────────────────────────────────────
 
-const senzaMaiuscole = process.platform === 'win32' || process.platform === 'darwin';
-const comeIlDisco = (p) => (senzaMaiuscole ? String(p).toLowerCase() : String(p));
-const stessoPercorso = (a, b) => comeIlDisco(path.normalize(a)) === comeIlDisco(path.normalize(b));
+const stessoPercorso = (a, b) => require('./stessoPercorso').stessoPercorso(path.normalize(a), path.normalize(b));
 
 // Il numero di un file cancellato passa al prossimo che nasce: chi è nato dopo lo spostamento è un altro file.
 async function eLui(p, f) {

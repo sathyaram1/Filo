@@ -2,7 +2,7 @@
 // file) e quelle contestate (righe in un commit vuoto, perché il report non arriva al verificatore). Non rilancia
 // niente: il rilancio sta in prove-tolte.mjs. Regola: patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 import { rossiPersi } from './casi-delle-prove.mjs';
 
 const PROVE_GIRO = 'tests/verifica/';

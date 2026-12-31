@@ -295,6 +295,13 @@
 
   const numero = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : formatInt(n));
 
+  // I limiti dati superano il tetto di tutti insieme (#3460): il server li ha abbassati, e i numeri della tabella non
+  // tornano con la manopola finché non lo si dice.
+  const fattoreLimiti = (l) => (l && Number(l.fattore) > 0 && Number(l.fattore) < 1 ? Number(l.fattore) : 1);
+  const abbassati = (l) => (fattoreLimiti(l) < 1
+    ? ` I limiti dati sommano ${soldi(l.sommaUsd)} e il tetto è ${soldi(l.tettoUsd)} (budget della settimana × moltiplicatore): il server li abbassa tutti in proporzione, anche i personali.`
+    : '');
+
   function renderNumeri(o) {
     const lista = $('ownerNumeri');
     lista.innerHTML = '';
@@ -302,7 +309,8 @@
     const massimi = Number(p.massimi);
     lista.appendChild(riquadroAttivi(p, massimi));
     lista.appendChild(riquadro(numero(p.totali), Number(p.totali) === 1 ? 'installazione con un posto' : 'installazioni con un posto',
-      'Chi ha un posto, attivo o fermo. I fermi non contano nei posti massimi.'));
+      `Chi ha un posto. Uno fermo oltre i giorni della manopola si libera e la sua chiave si spegne.${abbassati(o.limiti)}`,
+      { nota: fattoreLimiti(o.limiti) < 1 ? `limiti abbassati al ${Math.min(99, Math.round(fattoreLimiti(o.limiti) * 100))}%` : '' }));
     lista.appendChild(riquadro(numero(p.inAttesa), 'in lista d’attesa',
       'Installazioni che aspettano un posto. Entrano da sole, in ordine di arrivo, quando un posto si libera.'));
     const f = o.freno;
@@ -339,7 +347,7 @@
       apriMenu([
         [filtro ? 'Mostra tutte le persone' : 'Mostra solo i posti attivi', scegli],
         ...(noto ? [['Copia il numero', () => copia(String(n))]] : []),
-      ], ev.clientX, ev.clientY);
+      ], ev.clientX, ev.clientY, null, { elemento: li });
     });
     return li;
   }
@@ -483,14 +491,14 @@
         ...(n != null ? [['Copia il numero', () => copia(String(n))]] : []),
         ...(noto ? [['Apri i contatori', apriContatori]] : []),
         ['Rileggi', () => { loadInstallazioni().catch(() => {}); }],
-      ], ev.clientX, ev.clientY);
+      ], ev.clientX, ev.clientY, null, { elemento: li });
     });
     return li;
   }
 
   // ── Gli account anonimi (#2067) ────────────────────────────────────────────
   // Il server li conta una volta al giorno e mette le nascite contro le corse delle prove su GitHub. La pulizia dei mai
-  // tornati senza portafoglio parte solo da qui, dopo un secondo sì, e la fa il server a fette.
+  // tornati senza posto parte solo da qui, dopo un secondo sì, e la fa il server a fette.
   const PULIZIA_OGNI_MS = 30 * 1000;
   const NOMI_WORKFLOW = { 'suite.yml': 'suite delle prove', 'verifica-linux.yml': 'verifica Linux', 'release.yml': 'rilasci' };
   let letturaAnonimi = 0;
@@ -515,7 +523,7 @@
       apriMenu([
         ...(copiabile != null ? [['Copia il numero', () => copia(String(copiabile))]] : []),
         ['Rileggi', () => { loadAnonimi().catch(() => {}); }],
-      ], ev.clientX, ev.clientY);
+      ], ev.clientX, ev.clientY, null, { elemento: li });
     });
     return li;
   }
@@ -547,8 +555,8 @@
       const almeno = c.completo === false ? 'almeno ' : '';
       lista.appendChild(riquadroAnonimi(`${almeno}${formatInt(c.anonimi)}`, 'account anonimi',
         `Senza accesso Google né email, su ${formatInt(c.totale)} account in tutto. Contati ${formatDateTime(c.at)}.`, c.anonimi));
-      lista.appendChild(riquadroAnonimi(`${almeno}${formatInt(c.maiRientrati)}`, 'mai tornati, senza portafoglio',
-        `Nessun accesso dopo ${finestraRientro(c)} e nessun portafoglio: account che nessuno usa.`, c.maiRientrati));
+      lista.appendChild(riquadroAnonimi(`${almeno}${formatInt(c.maiRientrati)}`, 'mai tornati, senza posto',
+        `Nessun accesso dopo ${finestraRientro(c)} e nessun posto in Filo: account che nessuno usa.`, c.maiRientrati));
       const o = c.origine || null;
       if (o) {
         const per = o.perWorkflow || {};
@@ -588,7 +596,7 @@
       if (p && p.stato === 'finita') riga.appendChild(testo(`Cancellati ${formatInt(p.cancellati)} il ${formatDateTime(p.finitaIl)}.`));
       if (p && p.stato === 'fermata') {
         riga.appendChild(testo(p.motivo === 'portafogli'
-          ? `Pulizia fermata dal server dopo ${formatInt(p.cancellati)}: ha letto ${formatInt(p.portafogliLetti)} portafogli invece di ${formatInt(p.portafogli)}, e non sapeva più chi salvare.`
+          ? `Pulizia fermata dal server dopo ${formatInt(p.cancellati)}: ha letto ${formatInt(p.portafogliLetti)} posti invece di ${formatInt(p.portafogli)}, e non sapeva più chi salvare.`
           : `Pulizia fermata dopo ${formatInt(p.cancellati)}.`));
       }
       if (c && c.superato) riga.appendChild(testo('Il server li riconta a breve.'));
@@ -621,7 +629,7 @@
     const n = Number(c.cancellabili);
     const soglia = c.criteri && c.criteri.natiPrimaDi ? ` e nati prima del ${formatDate(c.criteri.natiPrimaDi)}` : '';
     return bottone(`Cancella ${formatInt(n)} account`, 'sn-btn-danger',
-      `Anonimi, senza portafoglio, mai tornati dopo ${finestraRientro(c)}${soglia}. Non si torna indietro.`, () => {
+      `Anonimi, senza posto, mai tornati dopo ${finestraRientro(c)}${soglia}. Non si torna indietro.`, () => {
         const riga = $('ownerAnonimiPulizia');
         const no = bottone('No', 'sn-btn-secondary', '', () => renderAnonimi(null));
         const si = bottone('Cancella', 'sn-btn-danger', '', (b) => {
@@ -697,7 +705,7 @@
         }
       }],
       ...(personale ? [['Torna al limite di tutti', () => salvaLimite(r, null)]] : []),
-    ], x, y, r);
+    ], x, y, r, { elemento: r.tr });
   }
 
   // `di` è la riga a cui il menu appartiene: se la riga sparisce in una rilettura, il menu se ne va con lei.
@@ -800,9 +808,11 @@
 
   function vociPersona(u) {
     const pct = ML.percentualeSettimana(u);
+    const abbassato = u.limitePersonaleUsd != null && Number(u.limiteUsd) < Number(u.limitePersonaleUsd);
     return [
       ['Questa settimana', pct == null ? '—' : `${pct}% (${soldi(u.usoSettimanaUsd)} di ${soldi(u.limiteUsd)})`],
-      ['Limite', u.limitePersonaleUsd != null ? `${soldi(u.limiteUsd)}, personale` : `${soldi(u.limiteUsd)}, quello di tutti`],
+      ['Limite', u.limitePersonaleUsd == null ? `${soldi(u.limiteUsd)}, quello di tutti`
+        : `${soldi(u.limiteUsd)}, personale${abbassato ? ` (abbassato da ${soldi(u.limitePersonaleUsd)})` : ''}`],
       ['Posto', `${u.attivo ? 'attivo' : 'fermo'}${u.disabled ? ', chiave spenta' : ''}${u.chiaveDaRitirare ? ', chiave da ritirare' : ''}`],
       ['Entrata', ML.entrataDi(u)],
       ['Con un posto dal', formatDate(u.createdAt) || '—'],
@@ -1113,7 +1123,10 @@
     aMostra();
   });
   if (window.filo && window.filo.onBroadcast) {
-    window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed') && mostrata()) aMostra(); });
+    window.filo.onBroadcast((m) => {
+      if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed') && mostrata()) aMostra();
+      if (m && m.type === MSG.GESTIONE_CAMBIATA && m.scheda === 'utenti' && letta) loadOverview().catch(() => {});
+    });
   }
   if (mostrata()) aMostra();
 })();

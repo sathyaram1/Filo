@@ -428,24 +428,49 @@ test('#561 verifica: il giro dopo vede il TESTO della critica precedente, mai il
   assert.ok(!/REPORT SEGRETO/.test(brief));
 });
 
-test('#561 verifica: «corretto» senza un commit nuovo non chiede un\'altra verifica', () => {
-  // Con solo un 1 in sospeso: il lavoro passa e il rilievo va nel report.
-  const uno = withCritique(withRequest({}, 'r', { request: 'fai X', sha: SHA }), 'r', { critique: '[1i] bordo grigio', sha: SHA });
-  const c1 = withFixed(uno.state, 'r', { report: 'non ci sono riuscito', sha: SHA });
-  assert.equal(c1.ok, true);
-  assert.equal(c1.outcome, 'pass');
-  assert.equal(checkVerdict(c1.state.r, SHA).ok, true);
-  assert.equal(c1.state.r.derived.length, 1);
-  assert.equal(c1.state.r.rounds.at(-1).outcome, 'non corretto');
-  // Con un 2 in sospeso: non correggibile, il lavoro si ferma.
-  const due = withCritique(withRequest({}, 'r', { request: 'fai X', sha: SHA }), 'r', { critique: '[2i] rotto', sha: SHA });
-  const c2 = withFixed(due.state, 'r', { report: 'non ci sono riuscito', sha: SHA });
-  assert.equal(c2.outcome, 'stop');
-  assert.equal(c2.state.r.verdict, 'fail');
-  assert.match(checkVerdict(c2.state.r, SHA).reason, /rotto/);
-  // Con modifiche non salvate: rifiutata, la consegna vale per un commit.
-  const c3 = withFixed(due.state, 'r', { report: 'x', sha: ALTRO_SHA, dirty: true });
-  assert.equal(c3.ok, false);
+test('#565: «corretto» senza un commit nuovo è rifiutata a ogni livello, e il giro resta aperto', () => {
+  for (const critique of ['[1i] bordo grigio', '[2i] rotto']) {
+    const s = withCritique(withRequest({}, 'r', { request: 'fai X', sha: SHA }), 'r', { critique, sha: SHA }).state;
+    const c = withFixed(s, 'r', { report: 'non ci sono riuscito', sha: SHA });
+    assert.equal(c.ok, false, critique);
+    assert.match(c.reason, /nessun commit nuovo dopo la critica/);
+    assert.match(c.reason, /git commit --allow-empty/, 'dice come contestare un rilievo');
+    assert.equal(s.r.verdict, 'fix-pending');
+    // Solo la pulizia delle prove non è una correzione; un commit dopo di lei sì, e un commit sul solo server anche.
+    const pulito = { r: { ...s.r, pending: { ...s.r.pending, shaPulizia: ALTRO_SHA } } };
+    assert.equal(withFixed(pulito, 'r', { report: 'x', sha: ALTRO_SHA }).ok, false);
+    assert.equal(withFixed(pulito, 'r', { report: 'x', sha: 'c'.repeat(40) }).outcome, 'fixed');
+    assert.equal(withFixed(s, 'r', { report: 'x', sha: SHA, server: { ramo: 'r', sha: ALTRO_SHA } }).outcome, 'fixed');
+    // Con modifiche non salvate: rifiutata, la consegna vale per un commit.
+    assert.equal(withFixed(s, 'r', { report: 'x', sha: ALTRO_SHA, dirty: true }).ok, false);
+  }
+});
+
+test('#565: il report della correzione oltre il tetto è rifiutato col numero, sotto resta intero', () => {
+  const s = withCritique(withRequest({}, 'r', { request: 'fai X', sha: SHA }), 'r', { critique: '[2i] rotto', sha: SHA }).state;
+  const c = withFixed(s, 'r', { report: 'è'.repeat(6001), sha: ALTRO_SHA });
+  assert.equal(c.ok, false);
+  assert.match(c.reason, /report della correzione troppo lungo: 12002 byte, il massimo è 12000/);
+  const intero = 'è'.repeat(6000);
+  assert.equal(withFixed(s, 'r', { report: intero, sha: ALTRO_SHA }).state.r.fixedReport, intero);
+});
+
+test('#565: l\'elenco dei non corretti perde quelli che un giro dopo ha corretto', () => {
+  // Bilancio dell'1 finito: il bordo esce da parte. Al giro dopo torna, coi passi riscritti, insieme a un 2: si corregge.
+  const s = withRequest({}, 'r', { request: 'fai X', sha: SHA });
+  s.r.derived = [
+    { level: 1, sede: 'i', text: 'Il bordo è grigio freddo. Passi: apri.', priority: 1 },
+    { level: null, sede: 'e', text: 'Preferenze cancella le modifiche.' },
+    { level: 2, sede: 'i', text: 'Quale formato? Consiglio A.', decision: true, inCorrezione: true, domanda: { titolo: 'Quale formato' } },
+  ];
+  const due = withCritique(s, 'r', { critique: 'P.\n[2i] Il titolo non si salva.\n[1i] il bordo è grigio freddo. Passi: tema scuro.', sha: SHA });
+  assert.deepEqual(due.decision.fix.map((f) => f.level), [2, 1]);
+  const c = withFixed(due.state, 'r', { report: 'corretti tutti e due', sha: ALTRO_SHA });
+  const testi = c.state.r.derived.map((f) => f.text);
+  assert.equal(testi.length, 2, testi.join(' | '));
+  assert.ok(!testi.some((t) => /bordo/.test(t)), 'il bordo è corretto');
+  assert.ok(testi.some((t) => /Preferenze/.test(t)), 'quello mai toccato resta');
+  assert.ok(testi.some((t) => /formato/.test(t)), 'la domanda del corretto con la consigliata resta');
 });
 
 // ── Verifica del giro 2 (2026-09-05) su #561 ─────────────────────────────────
@@ -513,10 +538,6 @@ test('#561 giro 3: quando il lavoro si ferma i bilanci si azzerano (come sul ser
   const rifatto = withCritique(withRequest(sesto.state, 'r', { request: 'fai X', sha: SHA }), 'r', { critique: 'P.\n[3i] rotto 7', sha: SHA });
   assert.equal(rifatto.outcome, 'fix');
   assert.equal(historyFromRounds(rifatto.state.r.rounds).length, 7);
-  // Anche lo stop da «corretto» senza commit nuovo azzera.
-  const c = withFixed(rifatto.state, 'r', { report: 'non ci riesco', sha: SHA });
-  assert.equal(c.outcome, 'stop');
-  assert.deepEqual(c.state.r.counts, {});
 });
 
 test('#561 giro 3: «[4] gravissimo» a inizio riga non è un pass silenzioso', () => {
@@ -606,7 +627,12 @@ test('CLI: un report di correzione a elenco puntato passa; la critica resta sull
   assert.equal(critica.code, 1, 'cosa accetta il verificatore non cambia');
   assert.match(critica.out, /Argomento non capito/);
   assert.equal(vl(casa, 'critica', LUNGA_FIX).code, 0);
-  const r = vl(casa, 'corretto', '- Corretto il pulsante che non salvava col titolo vuoto.\n- Lasciato stare il resto, che era già a posto.');
+  const REPORT = '- Corretto il pulsante che non salvava col titolo vuoto.\n- Lasciato stare il resto, che era già a posto.';
+  const fermo = vl(casa, 'corretto', REPORT);
+  assert.equal(fermo.code, 1, fermo.out);
+  assert.match(fermo.out, /nessun commit nuovo dopo la critica/);
+  _exec('git', ['commit', '-q', '--allow-empty', '-m', 'il pulsante resta com\'è: non è un difetto'], { cwd: casa });
+  const r = vl(casa, 'corretto', REPORT);
   assert.doesNotMatch(r.out, /Argomento non capito/, r.out);
   assert.doesNotMatch(vl(casa, 'status').out, /giro di correzione aperto/, 'la consegna è arrivata');
 });
@@ -757,9 +783,15 @@ test('#561 giro 10: la STESSA critica rimandata a correzione in sospeso ridà la
   assert.equal(JSON.stringify(ridata.state), snap, 'niente scritto');
   // La barra-n letterale è la stessa critica.
   assert.equal(withCritique(s, 'b', { critique: 'Provato.\n[2i] rotto\n[1i] raro', sha: SHA }).replayed, true);
-  // Un testo diverso, o un altro commit, non è un replay.
+  // Un testo diverso non è un replay; lo stesso testo dopo un commit della correzione, o a file ancora aperti, sì (#565).
   assert.equal(withCritique(s, 'b', { critique: 'Provato.\n[2i] rotto in un altro modo', sha: SHA }).ok, false);
-  assert.equal(withCritique(s, 'b', { critique: testo, sha: ALTRO_SHA }).ok, false);
+  const oltre = withCritique(s, 'b', { critique: testo, sha: ALTRO_SHA, dirtyFiles: ['src/x.js'] });
+  assert.equal(oltre.replayed, true);
+  assert.deepEqual(oltre.decision.fix.map((f) => f.level), [2, 1]);
+  assert.equal(JSON.stringify(oltre.state), snap, 'niente scritto');
+  // La riga che lo strumento mette davanti alla critica cambia col diff: non è un altro testo.
+  const riga = 'Prove dei giri passati cambiate o tolte da questa verifica: tests/verifica/1/a.spec.mjs (cambiata).';
+  assert.equal(withCritique(s, 'b', { critique: `${riga}\n${testo}`, sha: ALTRO_SHA }).replayed, true);
   // Consegnata la correzione, la stessa critica non si ridà più.
   const dopo = withFixed(s, 'b', { report: 'ok', sha: ALTRO_SHA }).state;
   assert.equal(withCritique(dopo, 'b', { critique: testo, sha: SHA }).ok, false);
@@ -783,6 +815,14 @@ test('CLI giro 10: la risposta persa si rilegge (stessa critica, o status); un p
   assert.match(ridata.out, /ristampo la fase 2/);
   assert.match(ridata.out, /Rilievi da correggere in questo giro[\s\S]*\[2i\] rotto/);
   assert.match(ridata.out, /cap2: 4 giri residui su 5/, 'il giro non si ripaga');
+  // Anche dopo il primo commit della correzione, con un file ancora aperto (#565).
+  _write(resolve(casa, 'a.txt'), 'metà correzione', 'utf8');
+  _exec('git', ['commit', '-qam', 'metà'], { cwd: casa });
+  _write(resolve(casa, 'a.txt'), 'ancora aperto', 'utf8');
+  const tardi = vl(casa, 'critica', testo);
+  assert.equal(tardi.code, 0, tardi.out);
+  assert.match(tardi.out, /Rilievi da correggere in questo giro[\s\S]*\[2i\] rotto/);
+  _exec('git', ['checkout', '-q', '--', '.'], { cwd: casa });
   const altra = vl(casa, 'critica', LUNGA_FIX.replace('rotto', 'rotto diversamente'));
   assert.equal(altra.code, 1);
   assert.match(altra.out, /già registrata/);

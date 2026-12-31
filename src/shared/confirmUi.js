@@ -4,7 +4,8 @@
 //   SN_CONFIRM_UI.confirm({ title, text, parti, okLabel, cancelLabel, altroLabel }) → Promise<bool | 'altro'>
 //     Livello 2: popup che SPIEGA in chiaro la modifica, con OK e Annulla.
 //     `parti` (facoltativo, vince su `text`): stringhe di Filo e riquadri
-//     { citazione } / { elenco } col testo che non è suo (#592.7).
+//     { citazione } / { elenco } col testo che non è suo (#592.7). Con `correggibile` la citazione è un campo: ciò che
+//     l'utente ci scrive resta nel suo `citazione`. Solo dove il popup lo disegna Filo, mai dal documento di un sito.
 //     `altroLabel`: un secondo sì, diverso da OK, che risolve 'altro'; solo nelle pagine di Filo.
 //     `allegati`/`scartati`/`limiti`: le miniature di quello che parte (#1668); il `tieni` di ogni voce dice cosa resta.
 //
@@ -147,7 +148,20 @@
 .sn-confirm-allegato.sn-tolto > img,
 .sn-confirm-allegato.sn-tolto > .sn-confirm-allegato-nome { opacity: 0.35; }
 .sn-confirm-allegato[aria-disabled="true"] { cursor: not-allowed; transform: none; }
+/* Una foto che si prepara: la rotella sta nel posto della miniatura, così all'arrivo niente si sposta. */
+.sn-confirm-allegato.sn-attesa::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--sn-border, #e0dcd4);
+  border-top-color: var(--sn-accent, #c45a3b);
+  border-radius: 50%;
+  animation: sn-confirm-gira calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
+}
+.sn-confirm-allegato.sn-attesa.sn-tolto::before { opacity: 0.35; }
+@keyframes sn-confirm-gira { to { transform: rotate(360deg); } }
 .sn-confirm-allegati-nota {
+  white-space: pre-line;
   margin: -4px 0 12px;
   font-size: 12px;
   line-height: 1.4;
@@ -169,6 +183,15 @@
   outline: none;
 }
 .sn-confirm-input:focus { border-color: var(--sn-accent, #c45a3b); }
+/* Un testo che si corregge qui: cresce con quello che c'è scritto, e scorre il riquadro intero. */
+.sn-confirm-campo {
+  margin: 6px 0 10px;
+  min-height: 96px;
+  line-height: 1.5;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+}
 .sn-confirm-row {
   display: flex;
   flex-wrap: wrap;
@@ -416,6 +439,15 @@
         el.appendChild(t);
         return;
       }
+      if (x.correggibile === true) {
+        const campo = doc.createElement('textarea');
+        campo.className = 'sn-confirm-input sn-confirm-campo';
+        campo.value = String(x.citazione);
+        campo.setAttribute('aria-label', 'Il testo che parte: puoi correggerlo');
+        campo.addEventListener('input', () => { x.citazione = campo.value; });
+        el.appendChild(campo);
+        return;
+      }
       const q = doc.createElement('div');
       q.className = 'sn-confirm-quote';
       for (const v of Array.isArray(x.elenco) ? x.elenco : [x.citazione]) {
@@ -513,10 +545,10 @@
     return { visto: visto_, avanti };
   }
 
-  function inAttesa(btn, attesa) {
+  function inAttesa(btn, attesa, prepara = '') {
     if (attesa) btn.setAttribute('aria-disabled', 'true');
     else btn.removeAttribute('aria-disabled');
-    btn.title = attesa ? 'Scorri fino in fondo per confermare' : '';
+    btn.title = prepara || (attesa ? 'Scorri fino in fondo per confermare' : '');
   }
 
   function buttonRow(box) {
@@ -536,15 +568,19 @@
   }
 
   // Le miniature di quello che partirebbe (#1668). Ogni voce porta `tieni`, che un clic cambia: chi ha aperto la
-  // conferma lo legge dopo l'OK. Una voce con `problema` non parte e non si rimette. `oltre()`: la frase dei tetti superati.
+  // conferma lo legge dopo l'OK. Una voce con `problema` non parte e non si rimette; `avviso` dice come parte. `oltre()`: la
+  // frase dei tetti superati. `attesa`: la promessa { anteprima?, problema?, avviso? } di una foto che si prepara, e finché
+  // una tenuta non si vede il sì aspetta (`prepara()`: la frase col conto): le ha scelte Filo, non chi conferma.
   function allegatiIn(box, { allegati, scartati, limiti }, onCambio) {
     const doc = global.document;
     const voci = (Array.isArray(allegati) ? allegati : []).filter((v) => v && typeof v === 'object');
     const via = (Array.isArray(scartati) ? scartati : []).map(String).filter(Boolean);
-    for (const v of voci) v.tieni = !v.problema;
+    const daFare = voci.filter((v) => v.attesa);
+    for (const v of voci) v.tieni = !!v.attesa || !v.problema;
     // Lo stesso conto dell'invio: chi passa degli allegati ha già caricato il modulo.
     const oltre = () => (voci.length ? global.SN_ALLEGATI_SEGNALAZIONE.fraseDeiTetti(voci.filter((v) => v.tieni), limiti) : '');
-    if (!voci.length && !via.length) return { oltre };
+    const prepara = () => (daFare.length ? global.SN_ALLEGATI_SEGNALAZIONE.contoFoto(daFare.filter((v) => v.tieni)) : '');
+    if (!voci.length && !via.length) return { oltre, prepara };
     if (voci.length) {
       const fila = doc.createElement('div');
       fila.className = 'sn-confirm-allegati';
@@ -553,33 +589,48 @@
         t.type = 'button';
         t.className = 'sn-confirm-allegato';
         t.dataset.id = String(v.id || '');
-        if (typeof v.anteprima === 'string' && /^data:image\//i.test(v.anteprima)) {
-          const img = doc.createElement('img');
-          img.src = v.anteprima;
-          img.alt = String(v.nome || '');
-          t.appendChild(img);
-        } else {
-          const n = doc.createElement('span');
-          n.className = 'sn-confirm-allegato-nome';
-          n.textContent = String(v.nome || 'allegato');
-          t.appendChild(n);
-        }
         const segno = doc.createElement('span');
         segno.className = 'sn-confirm-allegato-segno';
         t.appendChild(segno);
+        const contenuto = () => {
+          if (typeof v.anteprima === 'string' && /^data:image\//i.test(v.anteprima)) {
+            const img = doc.createElement('img');
+            img.src = v.anteprima;
+            img.alt = String(v.nome || '');
+            return img;
+          }
+          const n = doc.createElement('span');
+          n.className = 'sn-confirm-allegato-nome';
+          n.textContent = String(v.nome || 'allegato');
+          return n;
+        };
+        const rotta = () => !v.attesa && !!v.problema;
         const mostra = () => {
           t.classList.toggle('sn-tolto', !v.tieni);
+          t.classList.toggle('sn-attesa', !!v.attesa);
           segno.textContent = v.tieni ? '×' : '+';
-          t.title = v.problema ? `${v.nome}: ${v.problema}` : `${v.nome}: ${v.tieni ? 'parte, clic per toglierlo' : 'tolto, clic per rimetterlo'}`;
+          t.title = rotta() ? `${v.nome}: ${v.problema}` : `${v.nome}: ${v.tieni ? 'parte, clic per toglierlo' : 'tolto, clic per rimetterlo'}`;
+          t.setAttribute('aria-label', t.title);
           t.setAttribute('aria-pressed', v.tieni ? 'true' : 'false');
+          if (rotta()) t.setAttribute('aria-disabled', 'true');
         };
-        if (v.problema) t.setAttribute('aria-disabled', 'true');
         t.addEventListener('click', () => {
-          if (v.problema) return;
+          if (rotta()) return;
           v.tieni = !v.tieni;
           mostra();
           onCambio();
         });
+        const pronta = (r) => {
+          delete v.attesa;
+          delete v.problema;
+          Object.assign(v, r);
+          if (v.problema) v.tieni = false;
+          t.insertBefore(contenuto(), segno);
+          mostra();
+          onCambio();
+        };
+        if (v.attesa) v.attesa.then(pronta, () => pronta({ problema: 'non si legge' }));
+        else t.insertBefore(contenuto(), segno);
         mostra();
         fila.appendChild(t);
       }
@@ -588,19 +639,19 @@
     const nota = doc.createElement('div');
     nota.className = 'sn-confirm-allegati-nota';
     box.appendChild(nota);
-    const rotti = voci.filter((v) => v.problema);
-    const fisse = [
-      ...rotti.map((v) => `«${v.nome}» non parte: ${v.problema}.`),
+    const righe = () => [
+      ...voci.filter((v) => v.tieni && v.avviso).map((v) => `«${v.nome}» ${v.avviso}.`),
+      ...voci.filter((v) => v.problema && !v.attesa).map((v) => `«${v.nome}» non parte: ${v.problema}.`),
       ...(via.length ? [`${via.length === 1 ? `«${via[0]}» non è` : `${via.map((x) => `«${x}»`).join(', ')} non sono`} in questa chat: non ${via.length === 1 ? 'parte' : 'partono'}.`] : []),
     ];
     const aggiornaNota = () => {
       const o = oltre();
       nota.classList.toggle('sn-oltre', !!o);
-      nota.textContent = [o ? `${o}.` : '', ...fisse].filter(Boolean).join(' ');
+      nota.textContent = [o ? `${o}.` : '', ...righe()].filter(Boolean).join('\n');
       nota.hidden = !nota.textContent;
     };
     aggiornaNota();
-    return { oltre, aggiornaNota };
+    return { oltre, prepara, aggiornaNota };
   }
 
   // Livello 2 — popup di conferma con spiegazione + OK/Annulla.
@@ -611,6 +662,8 @@
       const { box, done, troppoPresto } = buildOverlay(resolve, ospite, opts);
       header(box, { title, parti: partiDi(text, parti) });
       const allegati = allegatiIn(box, opts || {}, () => { allegati.aggiornaNota(); aggiorna(); });
+      const campo = box.querySelector('.sn-confirm-campo');
+      const spento = () => !!(allegati.oltre() || allegati.prepara()) || !!(campo && !campo.value.trim());
       const row = buttonRow(box);
       const cancel = makeBtn(row, cancelLabel, 'sn-confirm-btn-cancel');
       // Anche il secondo sì aspetta il testo letto e il mezzo secondo, come OK.
@@ -619,15 +672,16 @@
       const bottoni = si.map(([label, classe, esito]) => {
         const b = makeBtn(row, label, classe);
         b.addEventListener('click', (e) => {
-          if (allegati.oltre()) return;
+          if (spento()) return;
           if (!visto()) avanti();
           else if (!troppoPresto(e)) done(esito);
         });
         return b;
       });
       // Oltre i tetti degli allegati il sì non c'è: la nota dice quanti togliere, e sceglie l'utente.
-      const aggiorna = () => { for (const b of bottoni) { inAttesa(b, !visto()); b.disabled = !!allegati.oltre(); } };
+      const aggiorna = () => { for (const b of bottoni) { inAttesa(b, !visto(), allegati.prepara()); b.disabled = spento(); } };
       const { visto, avanti } = tuttoVisto(box, aggiorna);
+      if (campo) campo.addEventListener('input', aggiorna);
       cancel.addEventListener('click', () => done(false));
       aggiorna();
       // Mai il fuoco su OK, nemmeno se nessuno scriveva: il popup si apre anche
@@ -663,10 +717,12 @@
       const ok = makeBtn(row, okLabel, 'sn-confirm-btn-danger');
       ok.disabled = true;
 
-      const parola = () => input.value.trim().toLowerCase() === String(word).toLowerCase() && !allegati.oltre();
+      const campo = box.querySelector('.sn-confirm-campo');
+      const parola = () => input.value.trim().toLowerCase() === String(word).toLowerCase() && !allegati.oltre() && !allegati.prepara()
+        && !(campo && !campo.value.trim());
       const aggiorna = () => {
         ok.disabled = !parola();
-        inAttesa(ok, parola() && !visto());
+        inAttesa(ok, parola() && !visto(), allegati.prepara());
       };
       const { visto, avanti } = tuttoVisto(box, aggiorna);
       const premi = (e) => {
@@ -675,6 +731,7 @@
         else if (!troppoPresto(e)) done(true);
       };
       input.addEventListener('input', aggiorna);
+      if (campo) campo.addEventListener('input', aggiorna);
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); premi(e); }
       });
@@ -725,7 +782,7 @@
       const box = q('.sn-confirm-box');
       return {
         title: (q('.sn-confirm-title') && q('.sn-confirm-title').textContent) || '',
-        text: pezzi.map((n) => (n.nodeType === 1 && n.classList.contains('sn-confirm-quote') ? voci(n) : n.textContent)).join('\n'),
+        text: pezzi.map((n) => (n.nodeType === 1 && n.classList.contains('sn-confirm-quote') ? voci(n) : n.value ?? n.textContent)).join('\n'),
         citazioni: quote.map(voci),
         // Per ogni voce dei riquadri: quante righe occupa a schermo, se è tagliata e dove puntare per il suo hover (#1317).
         vociAVista: quote.flatMap((n) => Array.from(n.children)).map((c) => {
@@ -760,7 +817,7 @@
         allegati: Array.from(active.root.querySelectorAll('.sn-confirm-allegato')).map((t) => {
           const img = t.querySelector('img');
           return {
-            id: t.dataset.id || '', tolto: t.classList.contains('sn-tolto'), immagine: !!img,
+            id: t.dataset.id || '', tolto: t.classList.contains('sn-tolto'), attesa: t.classList.contains('sn-attesa'), immagine: !!img,
             caricata: !!(img && img.complete && img.naturalWidth > 0), larghezza: t.getBoundingClientRect().width,
           };
         }),
@@ -818,8 +875,27 @@
     if (active) active.done(false);
   }
 
+  // La conferma di un'azione di Filo, una sola per la chat della home, l'Aiuto e la riga sotto un rifiuto: la domanda del
+  // suo livello, e un no lo si dice al main. `vale()`: falso se intanto si è risposto altrove. → 'si' | 'no' | 'superata'
+  // Il popup lo prende dal registro: le prove ci mettono il loro, per vedere cosa avrebbe letto l'utente.
+  async function chiedi({ livello, opts, action, manda, vale = () => true }) {
+    const Ui = global.SN_CONFIRM_UI;
+    const si = await (livello >= 3 ? Ui.confirmTyped(opts) : Ui.confirm(opts));
+    if (!vale()) return 'superata';
+    if (si) return 'si';
+    try { Promise.resolve(manda({ type: global.SN_MSG.MSG.FILO_CONFIRM_RIFIUTATA, action })).catch(() => {}); } catch (_) {}
+    return 'no';
+  }
+  // Manda l'azione confermata. La rilettura può fermare una segnalazione: il riquadro lo dice, e un secondo sì la manda.
+  async function mandaDopoIlSi(manda, conferma) {
+    const messaggio = { type: global.SN_MSG.MSG.FILO_CONFIRM_ACTION, ...conferma };
+    const r = await manda(messaggio);
+    const riletta = r && !r.executed && r.output && r.output.rilettura;
+    return riletta && await dopoRilettura(riletta) ? manda({ ...messaggio, senzaRilettura: true }) : r;
+  }
+
   // La rilettura L0 (#1403.1) ha fermato una segnalazione già confermata: le sue frasi, e il sì che la manda com'è.
-  // → Promise<bool>. Lo usano la chat della home e l'Aiuto, con le stesse parole del riquadro del feedback.
+  // → Promise<bool>, con le stesse parole del riquadro del feedback.
   function dopoRilettura(rilettura, ospite = null) {
     const r = rilettura && typeof rilettura === 'object' ? rilettura : {};
     const frasi = (Array.isArray(r.frasi) ? r.frasi : []).map((f) => String(f ?? '')).filter(Boolean);
@@ -832,5 +908,6 @@
     }, ospite).then((x) => x === true);
   }
 
+  global.SN_CONFERMA_AZIONE = { chiedi, manda: mandaDopoIlSi };
   global.SN_CONFIRM_UI = { confirm, confirmTyped, dopoRilettura, notify, chiudi, _test };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

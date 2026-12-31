@@ -2,6 +2,8 @@
 // (#1977), presa appena la pagina del video è pronta. Non trascrive l'audio e non legge i video di altri siti.
 // Prove: tests/unit/trascrizioneYoutube.test.mjs e tests/trascrizione-youtube.spec.mjs.
 
+require('../../shared/lettoreVideo.js');
+
 // Un video di tre ore (~30.000 parole, coi tempi ~200.000 caratteri) sta intero; oltre si tengono testa e coda.
 const TETTO_CARATTERI = 300000;
 const TEMPO_RICHIESTA_MS = 15000;
@@ -141,13 +143,7 @@ function segmentiDaPannello(j) {
   return out;
 }
 
-function tempo(ms) {
-  const s = Math.max(0, Math.floor(Number(ms) / 1000) || 0);
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const ss = String(s % 60).padStart(2, '0');
-  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
-}
+const tempo = (ms) => globalThis.SN_LETTORE_VIDEO.tempo(Math.max(0, Number(ms) || 0) / 1000);
 
 // Una riga ogni venti secondi circa, col suo tempo: i segmenti di YouTube durano un paio di secondi, e un tempo
 // per ognuno raddoppierebbe la lunghezza senza dire niente in più.
@@ -189,6 +185,16 @@ function nomeLingua(codice) {
   try { return new Intl.DisplayNames(['it'], { type: 'language' }).of(c) || c; } catch (_) { return c; }
 }
 
+// Come si chiama l'endpoint interno di YouTube: chiave e contesto della pagina, o quelli del lettore web se mancano.
+function chiamataInterna(html) {
+  const chiave = (/"INNERTUBE_API_KEY"\s*:\s*"([A-Za-z0-9_-]+)"/.exec(html) || [])[1] || '';
+  const versione = (/"INNERTUBE_CLIENT_VERSION"\s*:\s*"([0-9.]+)"/.exec(html) || [])[1] || '2.20240101.00.00';
+  return {
+    indirizzo: (nome) => `${ORIGINE}/youtubei/v1/${nome}?prettyPrint=false${chiave ? `&key=${chiave}` : ''}`,
+    contesto: estraiJson(html, '"INNERTUBE_CONTEXT"') || { client: { clientName: 'WEB', clientVersion: versione } },
+  };
+}
+
 /**
  * La trascrizione del video `id`. `scarica(url, { metodo, corpo })` → `{ ok, stato, testo }`: dalla pagina (coi suoi
  * accessi) o dal main. Esito `{ stato: 'ok', testo, lingua, automatica, salto }`, `{ stato: 'assente' }` (YouTube non
@@ -203,7 +209,7 @@ async function prendi(scarica, id) {
   let traccia = scegliTraccia(renderer);
   const m = /"getTranscriptEndpoint"\s*:\s*\{\s*"params"\s*:\s*"([^"]+)"/.exec(html);
   const parametri = m ? m[1] : '';
-  const chiave = (/"INNERTUBE_API_KEY"\s*:\s*"([A-Za-z0-9_-]+)"/.exec(html) || [])[1] || '';
+  const interna = chiamataInterna(html);
   let segmenti = [];
   const u = traccia && urlDiYoutube(traccia.baseUrl);
   if (u) {
@@ -213,17 +219,15 @@ async function prendi(scarica, id) {
   }
   // YouTube a volte consegna la traccia vuota senza un gettone che solo il suo lettore sa fare: il pannello no.
   if (!righeDa(segmenti).length && parametri) {
-    const versione = (/"INNERTUBE_CLIENT_VERSION"\s*:\s*"([0-9.]+)"/.exec(html) || [])[1] || '2.20240101.00.00';
-    const contesto = estraiJson(html, '"INNERTUBE_CONTEXT"') || { client: { clientName: 'WEB', clientVersion: versione } };
-    const r = await scarica(`${ORIGINE}/youtubei/v1/get_transcript?prettyPrint=false${chiave ? `&key=${chiave}` : ''}`,
-      { metodo: 'POST', corpo: JSON.stringify({ context: contesto, params: parametri }) });
+    const r = await scarica(interna.indirizzo('get_transcript'),
+      { metodo: 'POST', corpo: JSON.stringify({ context: interna.contesto, params: parametri }) });
     if (r && r.ok) {
       try { segmenti = segmentiDaPannello(JSON.parse(r.testo)); } catch (_) { segmenti = []; }
     }
   }
   // Gli Shorts non hanno il pannello, e i sottotitoli che il tasto CC promette arrivano vuoti senza quel gettone.
   if (!righeDa(segmenti).length && traccia) {
-    const r = await scarica(`${ORIGINE}/youtubei/v1/player?prettyPrint=false${chiave ? `&key=${chiave}` : ''}`,
+    const r = await scarica(interna.indirizzo('player'),
       { metodo: 'POST', anonima: true, corpo: JSON.stringify({ context: { client: CLIENTE_APP }, videoId: id }) });
     let app = null;
     try { app = r && r.ok ? JSON.parse(r.testo) : null; } catch (_) { app = null; }
@@ -318,11 +322,15 @@ function perScheda(wc, indirizzo, { scaricaRete = null } = {}) {
 function dallaRete(indirizzo, scaricaGet) {
   const id = idVideo(indirizzo);
   if (!id || typeof scaricaGet !== 'function') return Promise.resolve(null);
-  return inCorso(id, () => prendi(async (url, { metodo = 'GET', corpo = '', anonima = false } = {}) => {
+  return inCorso(id, () => prendi(soloAnonime(scaricaGet), id));
+}
+
+function soloAnonime(scaricaGet) {
+  return async (url, { metodo = 'GET', corpo = '', anonima = false } = {}) => {
     const u = urlDiYoutube(url);
     if (!u || (metodo !== 'GET' && !(metodo === 'POST' && anonima === true))) return { ok: false, stato: 0, testo: '' };
     try { return await scaricaGet(u.href, metodo === 'POST' ? { metodo, corpo } : {}); } catch (_) { return { ok: false, stato: 0, testo: '' }; }
-  }, id));
+  };
 }
 
 // L'unico adattatore fra `dallaRete` e uno scaricatore come safeFetch, per la lettura della pagina e per «Trascrivi»
@@ -410,5 +418,5 @@ async function perLAiuto(wc) {
 module.exports = {
   idVideo, estraiJson, scegliTraccia, segmentiDaTraccia, segmentiDaPannello, righeDa, componi, tempo, prendi,
   perScheda, dallaRete, scaricatoreRete, precarica, notaPerModello, unisciAllaPagina, perLAiuto, comeTrascrizione,
-  TETTO_CARATTERI, _cache: cache,
+  chiamataInterna, scaricaDallaPagina, sullaPaginaDiYoutube, soloAnonime, ORIGINE, TETTO_CARATTERI, _cache: cache,
 };

@@ -202,11 +202,12 @@ const GIRI_JS = [
   { file: 'src/pages/dashboard/filo-attesa.js', nome: 'disegna', attesa: true, perche: 'il filo della chat che dice «Filo sta lavorando»' },
   { file: 'src/pages/dashboard/dashboard-editor-campo.js', nome: 'passo', attesa: false, perche: 'il velo del campo: una corsa che finisce, non un\'attesa' },
   { file: 'src/shared/schedeInChat.js', nome: 'veglia', attesa: false, perche: 'controlla il testo scritto dal codice, non disegna movimento' },
+  { file: 'src/content/lettoreVideo.js', nome: 'tic', attesa: false, perche: 'il pallino della barra segue il video mentre va: è il tempo vero, non un\'attesa' },
 ];
 const SEGNO_ATTESA_JS = /\|\|\s*2\.5\b/;
 
 export function giriCheLeggonoIlMoto(js) {
-  if (!/motionFactor\(|prefers-reduced-motion|--sn-motion/.test(js)) return [];
+  if (!/motionFactor\(|durataAnimazione\(|animazioniTolte\(|prefers-reduced-motion|--sn-motion/.test(js)) return [];
   const nomi = new Set([...js.matchAll(/requestAnimationFrame\(\s*([A-Za-z_$][\w$]*)\s*\)/g)].map((m) => m[1]));
   return [...nomi].filter((n) => new RegExp(`function\\s+${n}\\s*\\(|(?:const|let)\\s+${n}\\s*=`).test(js));
 }

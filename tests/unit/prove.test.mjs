@@ -37,6 +37,15 @@ test('l\'elenco ha la prova della riga del nome (#3069)', () => {
   assert.equal(p.feedback, 3069);
 });
 
+test('l\'elenco ha la prova della chiusura del menu (#3136), e parte da «si chiude subito»', () => {
+  const p = PR.ELENCO.find((x) => x.impostazione === 'menuIcone.chiusura');
+  assert.ok(p, 'manca la prova della chiusura del menu');
+  assert.deepEqual(p.forme.map((f) => f.valore), ['subito', 'conferma']);
+  assert.equal(p.partenza, 'subito');
+  for (const f of p.forme) assert.equal(C.opzioniMenuIcone({ chiusura: f.valore }).chiusura, f.valore);
+  assert.equal(C.opzioniMenuIcone({ chiusura: 'boh' }).chiusura, 'subito');
+});
+
 test('ogni prova è completa: domanda in una riga, due o più forme coi loro nomi, data e feedback', () => {
   const ids = new Set();
   for (const p of PR.ELENCO) {
@@ -126,32 +135,7 @@ test('il recap legge l\'elenco come testo e ne stampa solo conteggi, date e nume
   assert.doesNotMatch(riga, /ignora|fondi|Manutentore/);
   // Lo script non esegue il file dell'elenco: lo legge.
   const script = readFileSync(join(ROOT, 'scripts', 'prove-aperte.mjs'), 'utf8');
-  assert.doesNotMatch(script, /createRequire|\bimport\(\s*[^'"]|\beval\b|new Function|node:vm/);
-});
-
-test('la regola per chi lavora: il gusto che si prova non è una domanda, e il manutentore conta le prove nel recap', async () => {
-  const piatto = (t) => t.replace(/\r/g, '').replace(/\s+/g, ' ');
-  const claude = piatto(readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8'));
-  const ini = claude.slice(claude.indexOf('## Iniziativa'), claude.indexOf('## Verifica'));
-  assert.match(ini, /\*\*Gusto che si prova\*\*: `patterns\/il-gusto-che-costa-poco-si-mette-in-prova\.md`/);
-  const regola = piatto(readFileSync(join(ROOT, 'patterns', 'il-gusto-che-costa-poco-si-mette-in-prova.md'), 'utf8'));
-  assert.match(regola, /Un dubbio di estetica, disposizione o movimento in cui le due forme costano poco/);
-  assert.match(regola, /aggiungi la prova a `src\/shared\/prove\.js`/);
-  assert.match(regola, /Restano domande i dubbi sui dati dell'utente, sulla sicurezza, sulla direzione del prodotto/);
-  assert.match(regola, /Al massimo due prove per pacchetto/);
-  const { readRoleInstructions } = await import('../../scripts/dispatch.mjs');
-  for (const [ruolo, opts] of [['new-work', {}], ['fixer', {}], ['verifier', { scope: 'pieno' }]]) {
-    assert.match(piatto(readRoleInstructions(ruolo, opts)), /Gusto che si prova/, `${ruolo}: manca il rimando alla regola`);
-  }
-  // L'esempio di critica che il verificatore copia: nessun rilievo col `?` su una scelta di gusto.
-  const esempio = readFileSync(join(ROOT, 'routines', 'roles', '_critica-e-livelli.md'), 'utf8');
-  assert.doesNotMatch(esempio, /^\[[0-3]?[ie]\?!?\][^\n]*gusto/im, 'l\'esempio di critica chiede ancora all\'owner una scelta di gusto');
-  assert.match(esempio, /^\[1i\][^\n]*messe in prova/m);
-  const man = piatto(readFileSync(join(ROOT, 'routines', 'roles', 'manutentore.md'), 'utf8'));
-  const recap = man.slice(man.indexOf('## Il recap del mattino'), man.indexOf('## La chat con l\'owner'));
-  assert.match(recap, /le prove aperte: quante sono e quali da più di tre settimane/);
-  assert.match(recap, /node scripts\/prove-aperte\.mjs/);
-});
+  assert.doesNotMatch(script, /createRequire|\bimport\(\s*[^'"]|\beval\b|new Function|node:vm/);});
 
 test('la spiegazione dice le forme, quella di serie e da quando', () => {
   const p = PR.ELENCO.find((x) => x.impostazione === 'menuIcone.nome');

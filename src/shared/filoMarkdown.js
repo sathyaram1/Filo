@@ -24,6 +24,7 @@
   const POSTO_FONTE = /\uE002(\d+)\uE003|[\uE002\uE003]/g;
   // I posti delle gallerie (E006/E007, src/shared/immaginiRisposta.js): un posto vale solo da riga a s\u00E9.
   const POSTI_GALLERIA = /[\uE006\uE007]/g;
+  const PRIVATI = /[\uE000-\uE008]/g;
 
   function escapeHtml(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
@@ -76,9 +77,9 @@
 
   // Grassetto poi enfasi: l'ordine evita che ** venga letto come due *. L'enfasi esce dritta: in Filo il corsivo
   // è solo delle spiegazioni (#2388).
-  const enfasi = (s) => s
-    .replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/(^|[^*\w])\*(?!\s)([^*\n]+?)\*(?!\*)/g, '$1$2');
+  const GRASSETTO = /\*\*([^*\n]+?)\*\*/g;
+  const ENFASI = /(^|[^*\w])\*(?!\s)([^*\n]+?)\*(?!\*)/g;
+  const enfasi = (s) => s.replace(GRASSETTO, '<strong>$1</strong>').replace(ENFASI, '$1$2');
 
   // Un disegno del modello entra solo come <img> con data: (#2388): da immagine un SVG non esegue script e non
   // carica indirizzi esterni. Senza xmlns il browser non lo disegnerebbe.
@@ -122,15 +123,14 @@
     const p = /^pagina:\s*/i.exec(termine);
     if (p) { tipo = 'pagina'; termine = termine.slice(p[0].length).trim(); }
     if (!termine || !spiegazione) return null;
-    return { fine: fine + 1, termine, spiegazione, tipo };
+    const prima = corpo.slice(0, barra);
+    const da = i + 2 + (prima.length - prima.trimStart().length) + (p ? p[0].length : 0);
+    return { da, fine: fine + 1, termine, spiegazione, tipo };
   }
 
-  // Ogni marcatore della riga diventa un segnaposto; la spiegazione si disegna come una riga di Filo (con i suoi
-  // marcatori: una spiegazione dentro una spiegazione) e va fra le definizioni del testo.
-  // Oltre PROFONDITA_MAX livelli il marcatore resta scritto com'è: il testo si legge, e la pila non scoppia.
-  const PROFONDITA_MAX = 8;
-  function marcatori(s, ctx, stash) {
-    if (s.indexOf('{{') < 0 || ctx.prof >= PROFONDITA_MAX) return s;
+  // La riga con ogni marcatore al posto di quello che `fa(marcatore, dove comincia)` torna; il codice resta com'è.
+  function perMarcatori(s, fa) {
+    if (s.indexOf('{{') < 0) return s;
     const g = graffe(s);
     let out = '';
     for (let i = 0; i < s.length;) {
@@ -140,16 +140,41 @@
       }
       const m = marcatoreIn(s, i, g);
       if (!m) { out += s[i]; i++; continue; }
+      out += fa(m, i);
+      i = m.fine;
+    }
+    return out;
+  }
+
+  // Ogni marcatore della riga diventa un segnaposto; la spiegazione si disegna come una riga di Filo (con i suoi
+  // marcatori: una spiegazione dentro una spiegazione) e va fra le definizioni del testo.
+  // Oltre PROFONDITA_MAX livelli il marcatore resta scritto com'è: il testo si legge, e la pila non scoppia.
+  const PROFONDITA_MAX = 8;
+  function marcatori(s, ctx, stash) {
+    if (ctx.prof >= PROFONDITA_MAX) return s;
+    return perMarcatori(s, (m) => {
       const n = ctx.defs.length;
       ctx.defs.push(null);
       const termineHtml = enfasi(m.termine);
       ctx.prof++;
       ctx.defs[n] = { tipo: m.tipo, termine: termineHtml.replace(/<[^>]*>/g, ''), html: inlineMd(m.spiegazione, ctx) };
       ctx.prof--;
-      out += stash('<span class="' + SPIEGA_CLASS + '" data-spiega="' + n + '" tabindex="0">' + termineHtml + '</span>');
-      i = m.fine;
-    }
-    return out;
+      return stash('<span class="' + SPIEGA_CLASS + '" data-spiega="' + n + '" tabindex="0">' + termineHtml + '</span>');
+    });
+  }
+
+  // Il marcatore ancora aperto in coda a un testo: dove comincia, la sua barra e dove comincia il termine. Null se non c'è.
+  function marcatoreAperto(t) {
+    const riga = t.lastIndexOf('\n') + 1;
+    const coda = t.slice(riga);
+    const { aperte } = graffe(coda);
+    const insieme = new Set(aperte);
+    const prima = aperte.find((i) => coda[i + 1] === '{' && insieme.has(i + 1));
+    if (prima == null) return null;
+    const barra = coda.indexOf('|', prima + 2);
+    if (barra <= prima + 2) return null;
+    const pagina = /^pagina:\s*/i.exec(coda.slice(prima + 2, barra));
+    return { inizio: riga + prima, da: riga + prima + 2 + (pagina ? pagina[0].length : 0), barra: riga + barra };
   }
 
   // Le immagini vanno via prima delle righe (un SVG va a capo), e in coda a un testo che arriva un marcatore
@@ -161,17 +186,8 @@
       if (!/<\/svg\s*>$/i.test(m)) return '';
       return S2 + (ctx.immagini.push(immagineSvg(m)) - 1) + S3;
     });
-    const ultimoCapo = t.lastIndexOf('\n');
-    const coda = t.slice(ultimoCapo + 1);
-    const { aperte } = graffe(coda);
-    const insieme = new Set(aperte);
-    const prima = aperte.find((i) => coda[i + 1] === '{' && insieme.has(i + 1));
-    if (prima != null) {
-      const resto = coda.slice(prima + 2);
-      const barra = resto.indexOf('|');
-      if (barra > 0) t = t.slice(0, ultimoCapo + 1) + coda.slice(0, prima) + resto.slice(0, barra).replace(/^pagina:\s*/i, '');
-    }
-    return t;
+    const aperto = marcatoreAperto(t);
+    return aperto ? t.slice(0, aperto.inizio) + t.slice(aperto.da, aperto.barra) : t;
   }
 
   const nuovoCtx = (fonti = null) => ({ defs: [], immagini: [], prof: 0, fonti });
@@ -183,6 +199,8 @@
   // Dove finisce un URL nudo lo decide separaCoda; qui si ferma ai caratteri che in un URL
   // non stanno mai (" < > già escapati, virgolette tipografiche) e al codice che gli sta attaccato.
   const URL_NUDO = /\bhttps?:\/\/(?:&amp;|&#39;|[^\s&«»“”\uE000\uE001])+/gi;
+
+  const CODICE = /`([^`\n]+)`/g;
 
   // Formattazione inline su testo GIA' escapato. Codice e link si mettono da parte
   // con segnaposto, così autolink ed enfasi non ne toccano il contenuto; il testo
@@ -201,7 +219,7 @@
     const F = global.SN_FONTI_CITATE;
     const fonti = c.fonti;
     t = t.replace(POSTO_FONTE, (m, i) => (F && fonti && fonti[Number(i)] ? stash(F.html(fonti[Number(i)])) : ''));
-    t = t.replace(/`([^`\n]+)`/g, (m, code) => stash('<code>' + code + '</code>'));
+    t = t.replace(CODICE, (m, code) => stash('<code>' + code + '</code>'));
 
     t = t.replace(LINK_MD, (m, label, url) => {
       const safe = safeLinkUrl(url);
@@ -219,6 +237,9 @@
 
   // I blocchi del testo (paragrafi, titoli, elenchi, codice ```), con le righe GIA' escapate. Li leggono sia
   // render sia testo: «Copia» copia la stessa lettura che si vede a schermo (#846).
+  const TITOLO = /^(#{1,6})\s+(.+)$/;
+  const PUNTO = /^[-*]\s+(.+)$/;
+  const NUMERO = /^(\d+)\.\s+(.+)$/;
   function blocchi(text) {
     if (!text) return [];
     const lines = escapeHtml(text).split('\n');
@@ -255,14 +276,14 @@
         continue;
       }
       let m;
-      if ((m = trimmed.match(/^(#{1,6})\s+(.+)$/))) {
+      if ((m = trimmed.match(TITOLO))) {
         flushPara(); flushList();
         out.push({ k: 'h', livello: Math.min(m[1].length + 2, 6), riga: m[2] });
-      } else if ((m = trimmed.match(/^[-*]\s+(.+)$/))) {
+      } else if ((m = trimmed.match(PUNTO))) {
         flushPara();
         if (!lista || lista.k !== 'ul') { flushList(); lista = { k: 'ul', voci: [] }; }
         lista.voci.push(m[1]);
-      } else if ((m = trimmed.match(/^(\d+)\.\s+(.+)$/))) {
+      } else if ((m = trimmed.match(NUMERO))) {
         flushPara();
         // Il numero scritto vale: un elenco spezzato da un paragrafo riprende da dove era, non da 1.
         if (!lista || lista.k !== 'ol') { flushList(); lista = { k: 'ol', da: Math.min(Number(m[1]), 1e6), voci: [] }; }
@@ -335,22 +356,64 @@
     let inCodice = false;
     return s.split('\n').map((riga) => {
       if (/^\s*```/.test(riga)) { inCodice = !inCodice; return riga; }
-      if (inCodice || riga.indexOf('{{') < 0) return riga;
-      const g = graffe(riga);
-      let out = '';
-      for (let i = 0; i < riga.length;) {
-        if (riga[i] === '`') {
-          const j = riga.indexOf('`', i + 1);
-          if (j > i + 1) { out += riga.slice(i, j + 1); i = j + 1; continue; }
-        }
-        const m = marcatoreIn(riga, i, g);
-        if (!m) { out += riga[i]; i++; continue; }
-        out += m.termine;
-        i = m.fine;
-      }
-      return out;
+      return inCodice ? riga : perMarcatori(riga, (m) => m.termine);
     }).join('\n');
   }
+
+  // ── Lo scritto con un velo su ciò che non si legge ──────────────────────────
+  // Lo stesso testo, lungo uguale, con VELO al posto di ogni carattere che il render non mostra (l'indirizzo di un link, la
+  // spiegazione di un termine, un disegno, i segni): una posizione nel testo velato vale nello scritto. `schermo` è
+  // quello che sta nella pagina; `letto` ha in più i numeri e i pallini degli elenchi, che disegna il CSS. Segue i passi di
+  // prepara, blocchi e inlineMd con le stesse forme; che dicano lo stesso lo prova tests/unit/filoMarkdown.test.mjs.
+  const VELO = '\uE008';
+  const vela = (n) => VELO.repeat(Math.max(0, n));
+  const velaEnfasi = (s) => s.replace(GRASSETTO, `${VELO}${VELO}$1${VELO}${VELO}`).replace(ENFASI, `$1${VELO}$2${VELO}`);
+  function velaRiga(riga) {
+    const posti = [];
+    let t = '';
+    for (const c of riga.split('')) { posti.push(t.length); t += escapeHtml(c); }
+    // Ciò che inlineMd mette da parte: qui occupa il suo posto, e torna alla fine dall'ultimo al primo (uno sta nell'altro).
+    const fermi = [];
+    const ferma = (p, pezzo) => { fermi.push([p, pezzo]); return S0.repeat(pezzo.length); };
+    t = perMarcatori(t, (m, i) => ferma(i, vela(m.da - i) + velaEnfasi(m.termine) + vela(m.fine - m.da - m.termine.length)));
+    t = t.replace(CODICE, (m, code, p) => ferma(p, VELO + code + VELO));
+    t = t.replace(LINK_MD, (m, label, url, p) => {
+      const resto = vela(m.length - 1 - label.length);
+      return safeLinkUrl(url) ? ferma(p, VELO + velaEnfasi(label) + resto) : VELO + label + resto;
+    });
+    t = t.replace(URL_NUDO, (m, p) => {
+      const [url, trail] = separaCoda(m);
+      return safeLinkUrl(url) ? ferma(p, url) + trail : m;
+    });
+    t = velaEnfasi(t);
+    for (const [p, pezzo] of fermi.reverse()) t = t.slice(0, p) + pezzo + t.slice(p + pezzo.length);
+    return riga.split('').map((c, i) => (t[posti[i]] === VELO ? VELO : c)).join('');
+  }
+  function velato(text) {
+    let t = String(text == null ? '' : text).replace(PRIVATI, VELO)
+      .replace(SVG_O_CODICE, (m, codice) => (codice ? m : vela(m.length)));
+    const aperto = marcatoreAperto(t);
+    if (aperto) t = t.slice(0, aperto.inizio) + vela(aperto.da - aperto.inizio) + t.slice(aperto.da, aperto.barra) + vela(t.length - aperto.barra);
+    const schermo = [];
+    const letto = [];
+    let inCodice = false;
+    for (const raw of t.split('\n')) {
+      const pulita = raw.trim();
+      let riga = raw;
+      let segno = '';
+      if (pulita.startsWith('```')) { inCodice = !inCodice; riga = vela(raw.length); } else if (!inCodice && pulita) {
+        const m = TITOLO.exec(pulita) || PUNTO.exec(pulita) || NUMERO.exec(pulita);
+        const testa = raw.length - raw.trimStart().length;
+        const da = m ? testa + pulita.length - m[m.length - 1].length : 0;
+        riga = vela(da) + velaRiga(raw.slice(da));
+        if (m && pulita[0] !== '#') segno = raw.slice(0, da).replace(/[-*]/, '•');
+      }
+      schermo.push(riga);
+      letto.push(segno + riga.slice(segno.length));
+    }
+    return { schermo: schermo.join('\n'), letto: letto.join('\n') };
+  }
+  const senzaVelo = (s) => String(s || '').split(VELO).join('');
 
   // Aggancio comune per il click sui link renderizzati. Ogni superficie passa il
   // proprio "opener" (nuova scheda via IPC sulle pagine filo://, window.open sui
@@ -377,5 +440,5 @@
     return !!(el && el.closest && (el.closest('a.' + LINK_CLASS) || el.closest('[data-filo-verdetti]')));
   }
 
-  global.SN_MARKDOWN = { render, testo, senzaSpiegazioni, inlineMd, escapeHtml, disescapa, safeLinkUrl, bindLinks, scrittoDaUnModello, LINK_CLASS, SPIEGA_CLASS };
+  global.SN_MARKDOWN = { render, testo, velato, senzaVelo, VELO, senzaSpiegazioni, inlineMd, escapeHtml, disescapa, safeLinkUrl, bindLinks, scrittoDaUnModello, LINK_CLASS, SPIEGA_CLASS };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

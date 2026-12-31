@@ -58,11 +58,11 @@ function programmaRiposo() {
   if (riposo.unref) riposo.unref();
 }
 
-/** Il testo di un documento: { testo, pagine, vuoto, errore }. Non rifiuta mai. */
-async function estrai(percorso) {
+/** Il testo di un documento: { testo, pagine, vuoto, errore, tagliato? }; `misure` di documentiTesto.js. Non rifiuta mai. */
+async function estrai(percorso, misure = {}) {
   if (!senzaFiglio && !figlio) figlio = avvia();
   if (!figlio) {
-    try { return await require('./documentiTesto').estrai(percorso); } catch (_) {
+    try { return await require('./documentiTesto').estrai(percorso, misure); } catch (_) {
       return { testo: '', pagine: 0, vuoto: false, errore: 'illeggibile' };
     }
   }
@@ -76,7 +76,7 @@ async function estrai(percorso) {
       if (figlio === f) abbandona('illeggibile');
     }, TEMPO_MAX_MS);
     attese.set(id, { resolve, timer });
-    try { f.postMessage({ id, percorso: String(percorso) }); } catch (_) {
+    try { f.postMessage({ id, percorso: String(percorso), misure }); } catch (_) {
       attese.delete(id);
       clearTimeout(timer);
       if (figlio === f) abbandona('illeggibile');

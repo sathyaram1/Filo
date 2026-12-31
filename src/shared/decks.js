@@ -150,6 +150,24 @@
     return { deck: touch({ ...deck, carte }), removed: true };
   }
 
+  // Toglie `n` copie; quando finiscono la carta esce dal mazzo.
+  function removeCopies(deck, scryfallId, n) {
+    const entry = deck.carte.find((c) => c.scryfall_id === scryfallId);
+    const via = Math.floor(Number(n));
+    if (!entry || !(via > 0)) return { deck, removed: 0 };
+    if (via >= entry.qty) return { deck: removeCard(deck, scryfallId).deck, removed: entry.qty };
+    const carte = deck.carte.map((c) => (c === entry ? { ...c, qty: c.qty - via } : c));
+    return { deck: touch({ ...deck, carte }), removed: via };
+  }
+
+  // Rimette una carta tolta con le sue copie, tag e gruppo; rientrata nel frattempo da un'altra strada, resta quella.
+  function restoreCard(deck, voce, posto) {
+    const id = String((voce && voce.scryfall_id) || '').trim();
+    if (!id || id === deck.commander || deck.carte.some((c) => c.scryfall_id === id)) return { deck, restored: false };
+    const i = Math.max(0, Math.min(deck.carte.length, Number(posto) || 0));
+    return { deck: touch({ ...deck, carte: [...deck.carte.slice(0, i), voce, ...deck.carte.slice(i)] }), restored: true };
+  }
+
   // Le carte già presenti aggiornano la qty e TENGONO i loro tag: reimportare non li perde.
   // UN solo touch, e solo se c'è almeno una modifica reale.
   function importCards(deck, entries) {
@@ -269,6 +287,18 @@
     return deck.carte.reduce((n, c) => n + (Number(c.qty) || 1), 0);
   }
 
+  // Le carte col commander, che non sta nell'elenco: il numero da confrontare con 100.
+  function totale(deck) {
+    return deckCount(deck) + (deck.commander ? 1 : 0);
+  }
+
+  // Porta una carta in un altro mazzo coi suoi tag e le sue copie; con `sposta` esce da questo.
+  function portaCarta(da, a, scryfallId, { sposta = false } = {}) {
+    const entry = da.carte.find((c) => c.scryfall_id === scryfallId);
+    const r = mergeCard(a, scryfallId, entry ? { qty: entry.qty, tags: entry.tags } : {});
+    return { da: sposta ? removeCard(da, scryfallId).deck : da, a: r.deck, merged: r.merged };
+  }
+
   // Nuovo id e versione da 1: i pareri cacheati dell'originale non valgono per la copia.
   function duplicateDeck(deck) {
     const t = nowIso();
@@ -293,7 +323,11 @@
 
   const TIPO_ORDINE = ['Comandante', 'Creature', 'Istantanei', 'Stregonerie', 'Artefatti', 'Incantesimi', 'Planeswalker', 'Battaglie', 'Terre', 'Altro'];
   const COLORE_ORDINE = ['Bianco', 'Blu', 'Nero', 'Rosso', 'Verde', 'Multicolore', 'Incolore'];
+  const CMC_ORDINE = ['0', '1', '2', '3', '4', '5', '6', '7+'];
   const COLORE_NOME = { W: 'Bianco', U: 'Blu', B: 'Nero', R: 'Rosso', G: 'Verde' };
+
+  // I gruppi di ogni vista, nel loro ordine. Quelli della vista per tag sono i tag del mazzo.
+  const GRUPPI = { tipo: TIPO_ORDINE, colore: COLORE_ORDINE, cmc: CMC_ORDINE };
 
   function tipoOf(card) {
     const t = String((card && card.typeLine) || '');
@@ -366,10 +400,7 @@
         return String(a.card && a.card.name || '').localeCompare(String(b.card && b.card.name || ''));
       });
     }
-    const canon = view === 'tipo' ? TIPO_ORDINE
-      : view === 'colore' ? COLORE_ORDINE
-      : view === 'cmc' ? ['0', '1', '2', '3', '4', '5', '6', '7+']
-      : [...tagOrder, 'Senza tag'];
+    const canon = GRUPPI[view] || [...tagOrder, 'Senza tag'];
     const names = [...buckets.keys()].sort((a, b) => {
       const ia = canon.indexOf(a); const ib = canon.indexOf(b);
       if (ia >= 0 && ib >= 0) return ia - ib;
@@ -415,7 +446,7 @@
     }
 
     return {
-      count: deckCount(deck) + (deck.commander ? 1 : 0),
+      count: totale(deck),
       singleton: { ok: !singletonViolations.length, violations: singletonViolations },
       identity: { ok: !identityViolations.length, violations: identityViolations },
       banned: { ok: !bannedViolations.length, violations: bannedViolations },
@@ -499,12 +530,15 @@
   global.SN_DECKS = {
     RAGGRUPPAMENTI,
     TIPO_ORDINE,
+    GRUPPI,
     newDeck,
     sanitizeDeck,
     touch,
     addCard,
     mergeCard,
     removeCard,
+    removeCopies,
+    restoreCard,
     importCards,
     renameDeck,
     setCommander,
@@ -513,6 +547,8 @@
     budgetTesto,
     setBudget,
     deckCount,
+    totale,
+    portaCarta,
     duplicateDeck,
     sortForLibrary,
     tipoOf,

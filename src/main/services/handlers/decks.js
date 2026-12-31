@@ -1,8 +1,12 @@
 // Deck builder Commander: CRUD dei mazzi su storage locale.
 // La logica di modello (versione, invarianti) sta in SN_DECKS: qui arriva il mazzo intero.
 
+const { soloFilo } = require('./origine');
+const Annulla = require('../deckAnnulla');
+
 module.exports = function register(on, ctx) {
   const { MSG, handleAIRequest, broadcastToFiloPages } = ctx;
+  const Decks = globalThis.SN_DECKS;
   const Store = globalThis.SN_DECK_STORE;
   const Opinions = globalThis.SN_DECK_OPINIONS_SVC;
   const Chats = globalThis.SN_DECK_CHATS_SVC;
@@ -42,7 +46,7 @@ module.exports = function register(on, ctx) {
     return { ok: removed, ...(removed ? {} : { error: 'not_found' }) };
   });
 
-  // ── Chat per mazzo (§3.2) ─────────────────────────────────────────────────
+  // ── Chat per mazzo ─────────────────────────────────────────────────
   // Solo le pagine filo:// (la chat la scrive la pagina dei mazzi); un sito non ha niente da leggere né da scrivere qui.
   const isFilo = (origin) => String(origin || '').startsWith('filo://');
   const changed = (deckId, clientId) => broadcastToFiloPages({
@@ -74,6 +78,32 @@ module.exports = function register(on, ctx) {
     changed(deckId, msg?.clientId);
     return { ok: true };
   });
+
+  // Annulla e Rifai dal tasto sotto la risposta e da Ctrl/Cmd+Z (#977): la stessa regola di «annulla» scritto in chat.
+  on(MSG.DECKS_ANNULLA, soloFilo(async (msg) => {
+    const deckId = String(msg?.deckId || '');
+    const r = await Annulla.esegui({ deckId, id: String(msg?.id || ''), verso: msg?.verso === 'rifai' ? 'rifai' : 'annulla' });
+    if (r.ok) for (const id of new Set([deckId, ...Object.keys(r.decks)])) changed(id, id === deckId ? msg?.clientId : '');
+    return r;
+  }));
+
+  // Una carta copiata o spostata in un altro mazzo, in una scrittura sola: annullandola tornano tutti e due (#977).
+  on(MSG.DECKS_PORTA, soloFilo(async (msg) => {
+    const [da, a, cardId] = [msg?.id, msg?.a, msg?.cardId].map((v) => String(v || ''));
+    let merged = null;
+    const r = await Store.cambia((mondo) => {
+      const [x, y] = [mondo.get(da), mondo.get(a)];
+      if (!x || !y || da === a || !cardId) return;
+      const p = Decks.portaCarta(x, y, cardId, { sposta: !!msg?.sposta });
+      merged = p.merged;
+      mondo.set(da, p.da);
+      mondo.set(a, p.a);
+    });
+    return merged === null ? { ok: false, error: 'not_found' } : { ok: true, deck: r.mondo.get(da), merged };
+  }));
+
+  // Un mazzo cambiato da qualunque strada: le pagine che lo mostrano si aggiornano da sole.
+  Store.suCambio((deck) => broadcastToFiloPages({ type: MSG.DECKS_CAMBIATO, id: deck.id, versione: deck.versione }));
 
   on(MSG.DECKS_DUPLICATE, async (msg) => {
     const copy = await Store.duplicate(String(msg?.id || ''));

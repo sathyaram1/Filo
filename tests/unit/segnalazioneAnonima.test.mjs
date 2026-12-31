@@ -24,6 +24,8 @@ test('la regola sta nel prompt della chat e in quello dell\'Aiuto', () => {
   assert.match(regola, /terza persona/);
   assert.match(regola, /«utente»/);
   for (const parola of ['nome', 'email', 'città', 'persone', 'dispositivi', 'percorsi', 'note']) assert.ok(regola.includes(parola), parola);
+  // #1627: col tono da agente i giudici all'ingresso bloccano la segnalazione.
+  assert.match(regola, /senza nomi interni di strumenti, azioni o chiavi e senza ordini a chi legge/);
   assert.ok(C.PROMPTS.filoChatStatic().includes(regola), 'chat');
   assert.ok(C.PROMPTS.helpStatic().includes(regola), 'Aiuto sopra una pagina');
   assert.match(C.PROMPTS.filoChatStatic(), /nome dell'utente con parsimonia, e mai in una segnalazione/);

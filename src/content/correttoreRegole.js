@@ -409,11 +409,14 @@
   function senzaSovrapposti(lista) {
     const ordinati = lista.map((it, i) => ({ it, i })).sort((a, b) => a.it.start - b.it.start || a.i - b.i);
     const out = [];
+    // In ordine di inizio e senza sovrapposti, l'ultimo tenuto è quello che finisce più in là: basta lui. Confrontarli
+    // tutti, su un testo lungo di un'altra lingua, fermava la pagina per minuti.
     for (const { it } of ordinati) {
-      if (out.some((o) => it.start < o.end && it.end > o.start)) continue;
+      const o = out[out.length - 1];
+      if (o && it.start < o.end && it.end > o.start) continue;
       out.push(it);
     }
-    return out.sort((a, b) => a.start - b.start);
+    return out;
   }
 
   // La parola su cui sta il cursore mentre si scrive: { start, end }, o null se il cursore segue uno spazio.

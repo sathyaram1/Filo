@@ -1,15 +1,31 @@
 // Le righe dei comandi `fermi`, `costi` e `interventi` del manutentore (#3116): numeri del server, mai testi d'altri.
 // Funzioni pure; un numero che il server non sa (null) si scrive col trattino, mai come zero.
 
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+createRequire(import.meta.url)(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'shared', 'domande.js'));
+const D = globalThis.SN_DOMANDE;
 const TRATTINO = '–';
 const ore = (h) => (h === null || h === undefined || !Number.isFinite(Number(h)) ? TRATTINO : `${Math.round(Number(h))} h`);
 const soldi = (v, valuta = '$') => (v === null || v === undefined || !Number.isFinite(Number(v)) ? TRATTINO
   : `${Number(v).toFixed(2)} ${valuta === 'USD' ? '$' : valuta === 'EUR' ? '€' : valuta || '$'}`);
 const pulito = (s, max = 120) => String(s ?? '').replace(/[\r\n\t]+/g, ' ').slice(0, max);
-// La riga dei fermi la compone il server coi suoi numeri: quattro tipi, mai oltre qualche centinaio di caratteri.
+// La riga dei fermi la compone il server coi suoi numeri: cinque tipi, mai oltre qualche centinaio di caratteri.
 const RIGA_MAX = 600;
 
-const NOMI_TIPO = Object.freeze({ domanda: 'domanda', sicurezza: 'controllo di sicurezza bocciato', fusione: 'approvazione di fusione', altro: 'altro' });
+const NOMI_TIPO = Object.freeze({
+  domanda: 'domanda', sicurezza: 'controllo di sicurezza bocciato', fusione: 'approvazione di fusione',
+  locale: 'lavoro server da dichiarare fidato', altro: 'altro',
+});
+// I codici dei motivi di un lavoro che resta locale (fermiOwner.CODICI_LOCALI nel server, #3203).
+const NOMI_LOCALI = Object.freeze({
+  feedback_non_fidato: 'feedback non fidato', testo_non_fidato: 'testo del feedback non fidato',
+  scritto_sporco: 'note scritte da un biglietto sporco', ramo_app: 'ramo dell\'app non pulito', ramo_server: 'ramo del server non pulito',
+  note_di_domanda: 'note di una domanda non fidata', domanda_aperta: 'domanda aperta non fidata', rete_aperta: 'chiave a rete aperta',
+  unita_non_fidata: 'unita non fidata', altro: 'altro motivo',
+});
 const NOMI_SOTTO = Object.freeze({
   da_fare: 'da fare', fiducia: 'da rendere fidato', conflitto: 'fusione approvata e non riuscita',
   senza_richiesta: 'fermo dal cancello senza richiesta viva', permesso: 'chiede un permesso', origine_bloccata: 'aspetta un\'origine bloccata',
@@ -51,7 +67,8 @@ export function righeFermi(r) {
     righe.push('', 'Una per una (dalla più vecchia):');
     for (const c of x.cose) {
       const tipo = NOMI_TIPO[c.tipo] || 'altro';
-      const sotto = c.sotto ? ` (${NOMI_SOTTO[c.sotto] || pulito(c.sotto)})` : '';
+      const motivi = Array.isArray(c.motivi) && c.motivi.length ? c.motivi.map((m) => NOMI_LOCALI[m] || NOMI_LOCALI.altro).join(', ') : '';
+      const sotto = c.sotto ? ` (${NOMI_SOTTO[c.sotto] || pulito(c.sotto)})` : motivi ? ` (${motivi})` : '';
       righe.push(`- ${c.numero ? `#${pulito(c.numero)}` : TRATTINO} ${tipo}${sotto}, da ${ore(c.ore)} [${pulito(c.id)}]`);
     }
   }
@@ -73,15 +90,82 @@ export function righeCosti(r) {
     if (f.chiavi && f.chiavi.motivo) righe.push(`    per chiave: ${TRATTINO} (${motivo(f.chiavi.motivo, f.chiavi.n)})`);
   }
   righe.push(...righeGiorni(x.giorni));
+  righe.push(...righeSlot(x.modelli));
+  righe.push(...righeStimaGoogle(x.stimaGoogle));
   righe.push(`Tetto dell'owner al giorno: ${x.tetto ? soldi(x.tetto) : 'nessuno (vale solo l\'allarme sulla crescita)'}.`);
   const rs = Array.isArray(x.risveglio) ? x.risveglio : null;
   if (!rs) righe.push(`Costo di un risveglio: ${TRATTINO} (i biglietti della settimana non si sono letti).`);
   else if (!rs.length) righe.push(`Costo di un risveglio: ${TRATTINO} (nessun biglietto del manutentore negli ultimi 7 giorni).`);
   else {
     righe.push('Costo di un risveglio, ultimi 7 giorni, per motivo:');
-    for (const v of rs) righe.push(`- ${pulito(v.motivo)}: ${v.n} accensioni, media ${soldi(v.usdMedio)}, mediana ${soldi(v.usdMediana)}`);
+    for (const v of rs) {
+      righe.push(`- ${pulito(v.motivo)}: ${v.n} accensioni, media ${soldi(v.usdMedio)}, mediana ${soldi(v.usdMediana)}`);
+      // Un'accensione con più tipi di segnale conta in ognuno (#3501): `soli` sono quelle di quel tipo e basta.
+      for (const t of Array.isArray(v.perTipo) ? v.perTipo : []) {
+        righe.push(`    ${t.tipo ? pulito(t.tipo) : 'tipo non registrato (prima del conto per tipo)'}: ${t.n}${t.tipo ? ` (${t.soli} da solo)` : ''}, media ${soldi(t.usdMedio)}, mediana ${soldi(t.usdMediana)}`);
+      }
+    }
   }
   return righe;
+}
+
+/** Quante chiamate non hanno dato un verdetto e quanto si è aspettato, per la settimana di uno slot (#3435). PURA. */
+function risposte(c) {
+  const m = c && c.mute;
+  const attesa = c && Number.isFinite(c.attesaMs) ? `${(c.attesaMs / 1000).toFixed(1)} s` : TRATTINO;
+  return `senza verdetto ${m ? `errore ${m.errore}, tempo scaduto ${m.scaduto}, illeggibile ${m.illeggibile}` : TRATTINO}; attesa media ${attesa}`;
+}
+
+/** Il budget della settimana sulla chiave del server: spesa, segnalazioni giudicate, media, proiezione (#3435). PURA. */
+function righeConto(c) {
+  if (!c || !c.settimana) return [`Budget dei modelli del server: ${TRATTINO} (il server non lo dà ancora).`];
+  const intero = (n) => (Number.isFinite(n) ? n : TRATTINO);
+  const medio = (n) => (Number.isFinite(n) ? `${n.toFixed(4)} $` : TRATTINO);
+  const periodo = (p) => `${p && p.minimo ? 'almeno ' : ''}${soldi(p && p.spesa)}, ${intero(p && p.giudicati)} segnalazioni giudicate, in media ${medio(p && p.medio)} l'una; fuori dal budget (Opus sulla chiave dell'owner) ${soldi(p && p.aMonte)}`;
+  return [
+    `Budget dei modelli del server, settimana dal ${pulito(c.lunedi || TRATTINO, 10)}: ${soldi(c.budgetUsd)}, previsto a domenica ${soldi(c.proiezione)}.`,
+    `- settimana in corso: ${periodo(c.settimana)}`,
+    `- settimana prima: ${periodo(c.prima)}`,
+  ];
+}
+
+/** Le chiamate del server ai modelli, una riga per slot (#3431): la spesa conta anche il costo a monte. PURA. */
+function righeSlot(m) {
+  if (!m || !m.ok || !Array.isArray(m.righe)) return [`Chiamate del server ai modelli, per slot: ${TRATTINO} (${m ? 'la lettura è fallita' : 'il server non le conta ancora'}).`];
+  if (!m.righe.length) return ['Chiamate del server ai modelli, per slot: nessuna nelle ultime due settimane.'];
+  const cella = (c) => {
+    const p = c || {};
+    const mute = Number(p.senzaCosto) > 0 ? `, ${Number(p.senzaCosto)} senza costo` : '';
+    return `${soldi(p.spesa)} (${Number.isFinite(Number(p.chiamate)) ? Number(p.chiamate) : TRATTINO} chiamate${mute})`;
+  };
+  return [...righeConto(m.conto), 'Chiamate del server ai modelli, per slot:', ...m.righe.flatMap((s) => [
+    `- ${pulito(s.nome || s.slot, 60)}: ieri ${cella(s.ieri)}; settimana in corso ${cella(s.settimana)}; settimana prima ${cella(s.prima)}`
+      + `${Array.isArray(s.modelli) && s.modelli.length ? `; modelli ${s.modelli.map((x) => pulito(x, 80)).join(', ')}` : ''}`,
+    `    settimana in corso: ${risposte(s.settimana)}`,
+    `    settimana prima: ${risposte(s.prima)}`,
+  ])];
+}
+
+const MOTIVI_STIMA = Object.freeze({
+  permesso: 'il server non ha il permesso di leggere i consumi',
+  api_spenta: 'il servizio di Google è spento nel progetto',
+  prezzo_assente: 'nel listino manca un prezzo: va corretto il server',
+  giorno_vuoto: 'Google non ha ancora dato i consumi del giorno',
+  errore: 'Google non ha risposto',
+});
+
+/** La stima del conto Google da Monitoring e listino (#2824): il giorno, i 30 giorni, le più care, la soglia. PURA. */
+function righeStimaGoogle(s) {
+  if (!s || typeof s !== 'object') return [`Stima del conto Google: ${TRATTINO} (il server non la dà ancora).`];
+  const t = s.trenta || {};
+  const conta = (n) => (Number.isFinite(n) ? n.toLocaleString('it-IT', { useGrouping: true }) : TRATTINO);
+  const care = (Array.isArray(s.piuCare) ? s.piuCare : []).map((f) => `${pulito(f && f.nome, 80)} ${soldi(f && f.euro, 'EUR')}`);
+  return [
+    `Stima del conto Google (${pulito(s.giorno || TRATTINO, 10)}): ${soldi(s.euro, 'EUR')}; ultimi 30 giorni ${soldi(t.euro, 'EUR')} (${conta(t.giorni)} misurati); soglia dell'owner ${s.soglia ? `${soldi(s.soglia, 'EUR')} al giorno` : 'nessuna'}.`,
+    `    letture ${conta(s.letture)}, scritture ${conta(s.scritture)}, modifiche ai feedback ${conta(s.modificheFeedback)}`,
+    ...(care.length ? [`    le più care, prima delle quote gratuite: ${care.join('; ')}`] : []),
+    ...(Array.isArray(s.errori) ? s.errori : []).map((e) => `    manca: ${MOTIVI_STIMA[e && e.motivo] || pulito(e && e.motivo)}${e && e.comando ? `; un «da fare» per l'owner: ${pulito(e.comando, 400)}` : ''}`),
+  ];
 }
 
 /** Una classifica del server ([{ nome, importo } | { altri, importo }]) in una riga. PURA. */
@@ -118,12 +202,14 @@ const NOMI_ORIGINE = Object.freeze({
 });
 const RUOLI = Object.freeze(['new-work', 'fixer', 'verifier', 'secaudit', 'risposta', 'smistamento', 'compito', 'perizia', 'manutentore', 'server', 'sessione']);
 const AZIONI = Object.freeze(['riprendi', 'priorita', 'archivia', 'attendi', 'automazione', 'manopola', 'ambito', 'esperimento', 'compito', 'nessuna', 'altro']);
+const VERSO_OWNER = Object.freeze({ ...D.TOCCA_OWNER, ...D.NIENTE_MANUTENTORE });
 const DA = Object.freeze(['owner', 'chiave', 'sessione']);
 const daElenco = (elenco, v, altrimenti = '') => (typeof v === 'string' && elenco.includes(v) ? v : altrimenti);
 
 /**
  * Una risposta di `interventi` ridotta a valori da elenco e numeri: `origine`, `ruolo` (null se non si sa), `consigliata`
- * (true, false o null), `principi` (intero o null). Un server vecchio senza i campi dà null, che si stampa col trattino. PURA.
+ * (true, false o null), `principi` (intero o null), `versoOwner` (perché è arrivata a lui e non al manutentore, #3478).
+ * Un server vecchio senza i campi dà null, che si stampa col trattino. PURA.
  */
 export function formaRisposta(d) {
   const x = d && typeof d === 'object' ? d : {};
@@ -139,6 +225,7 @@ export function formaRisposta(d) {
     ruolo: daElenco(RUOLI, x.ruolo) || null,
     consigliata: typeof x.consigliata === 'boolean' ? x.consigliata : null,
     principi: intero(x.principi),
+    versoOwner: Array.isArray(x.versoOwner) ? x.versoOwner.filter((v) => typeof v === 'string' && Object.hasOwn(VERSO_OWNER, v)) : null,
   };
 }
 
@@ -150,8 +237,11 @@ function contoRisposte(rs) {
   const origini = Object.entries(perOrigine).map(([o, n]) => `${NOMI_ORIGINE[o]} ${n}`).join(', ');
   const cons = note((d) => d.consigliata);
   const pri = note((d) => d.principi);
+  // La misura di #3478, che deve restare a zero: l'owner ha solo confermato quello che un suo principio diceva già.
+  const tutte = rs.filter((d) => d.consigliata !== null && d.principi !== null);
   return `Per origine: ${origini || TRATTINO}. Consigliata scelta: ${cons.length ? `${cons.filter((d) => d.consigliata).length} su ${cons.length}` : TRATTINO}. `
-    + `Con un principio già nel registro sul tema: ${pri.length ? `${pri.filter((d) => d.principi > 0).length} su ${pri.length}` : TRATTINO}.`;
+    + `Con un principio già nel registro sul tema: ${pri.length ? `${pri.filter((d) => d.principi > 0).length} su ${pri.length}` : TRATTINO}. `
+    + `Consigliata scelta con un principio già scritto (attese che toccavano a me): ${tutte.length ? `${tutte.filter((d) => d.consigliata && d.principi > 0).length} su ${tutte.length}` : TRATTINO}.`;
 }
 
 /** `interventi`: cosa ha chiesto, sbloccato o fatto notare l'owner nella finestra. PURA. */
@@ -163,6 +253,9 @@ export function righeInterventi(r) {
   const gesti = Array.isArray(x.gesti) ? x.gesti : [];
   const giorno = (ms) => (Number(ms) > 0 ? new Date(Number(ms)).toISOString().slice(0, 10) : TRATTINO);
   const righe = [`Interventi dell'owner negli ultimi ${x.giorni ?? TRATTINO} giorni: ${risposte.length} risposte, ${appr.length} approvazioni di fusione, ${gesti.length} gesti sulle schede, ${fb.length} feedback suoi.`];
+  // #3412: il dato che dice se l'elenco chiuso di SPEC-DOMANDE § 3.1 è giusto; un server vecchio non lo manda.
+  const conta = (v) => (Number.isInteger(v) && v >= 0 ? v : TRATTINO);
+  righe.push(`Risposte automatiche fuori dall'elenco chiuso: ${conta(x.fuoriElenco?.date)}, riaperte da lui: ${conta(x.fuoriElenco?.riaperte)}.`);
   if (gesti.length) {
     righe.push('Gesti sulla scheda di un lavoro (rimanda in correzione, in coda, archivia, fiducia): potevo farlo io?');
     for (const g of gesti) {
@@ -175,7 +268,8 @@ export function righeInterventi(r) {
     const si = (v) => (v === null ? TRATTINO : v ? 'sì' : 'no');
     for (const d of risposte) {
       righe.push(`- ${d.id || TRATTINO} ${d.tipo === 'da_fare' ? 'da fare' : 'domanda'} su ${d.numero ? `#${d.numero}` : TRATTINO}, azione ${d.azione || TRATTINO}, da ${d.da || TRATTINO}, il ${giorno(d.il)}`
-        + `; origine ${d.origine ? NOMI_ORIGINE[d.origine] : TRATTINO}, aperta da ${d.ruolo || TRATTINO}, consigliata ${si(d.consigliata)}, principi già nel registro ${d.principi ?? TRATTINO}`);
+        + `; origine ${d.origine ? NOMI_ORIGINE[d.origine] : TRATTINO}, aperta da ${d.ruolo || TRATTINO}, consigliata ${si(d.consigliata)}, principi già nel registro ${d.principi ?? TRATTINO}`
+        + `${d.versoOwner && d.versoOwner.length ? `, arrivata a lui perché: ${d.versoOwner.map((v) => VERSO_OWNER[v]).join(', ')}` : ''}`);
     }
   }
   if (appr.length) righe.push(`Approvazioni di fusione date da lui: ${appr.map((a) => `#${pulito(a.numero)} (${giorno(a.il)})`).join(', ')}`);

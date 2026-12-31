@@ -43,7 +43,8 @@ function fileTracciati() {
 // Le estensioni che sono testo per davvero. I binari (.png, .ico, .pdf) restano
 // fuori: lì un `\r` è un byte come un altro e non vuol dire niente.
 const TESTO = ['.mjs', '.js', '.cjs', '.md', '.json', '.html', '.css', '.yml',
-  '.yaml', '.txt', '.sh', '.rules', '.gitignore', '.gitattributes', '.firebaserc'];
+  '.yaml', '.txt', '.sh', '.rules', '.gitignore', '.gitattributes', '.firebaserc',
+  '.kt', '.kts', '.xml', '.toml', '.properties'];
 
 const diTesto = (f) => TESTO.some((e) => f.endsWith(e)) || f.split('/').pop().startsWith('.git');
 
@@ -117,6 +118,18 @@ describe('fine riga: LF in ogni copia di lavoro', () => {
       + `qualunque cosa abbia configurato chi clona. Attributi di \`*\`: ${JSON.stringify([...attributi(testo, '*')])}`);
     assert.ok(shLf(testo),
       'manca `*.sh text eol=lf`: gli hook vengono eseguiti da bash, lì un CRLF è uno script che non parte');
+  });
+
+  test('nessun programma compilato è dichiarato opaco: un jar o un apk nel confronto si devono vedere', () => {
+    for (const f of ['altro.jar', 'android/gradle/wrapper/gradle-wrapper.jar', 'android/app/libs/altro.aar', 'android/app.apk']) {
+      const dice = execFileSync('git', ['check-attr', 'binary', '--', f], { cwd: ROOT, encoding: 'utf8' }).trim().split(': ').pop();
+      assert.equal(dice, 'unspecified', f);
+    }
+  });
+
+  test('i file del progetto Android sono fra quelli controllati', () => {
+    for (const f of ['android/app/src/main/kotlin/A.kt', 'android/app/build.gradle.kts', 'android/app/src/main/AndroidManifest.xml',
+      'android/gradle/libs.versions.toml', 'android/gradle.properties']) assert.equal(diTesto(f), true, f);
   });
 
   test('la regola si riconosce dagli attributi, non dall\'ordine in cui sono scritti', () => {

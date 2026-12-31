@@ -78,12 +78,6 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   });
 
-  on(MSG.OPEN_HISTORY, async (msg, sender) => {
-    const win = winOf(sender);
-    if (win?._filoTabs) contata('history', () => win._filoTabs.openTab('filo://history/history.html'));
-    return { ok: true };
-  });
-
   on(MSG.OPEN_OPTIONS, async (msg, sender, origin) => {
     const win = winOf(sender);
     if (win?._filoTabs && isFilo(origin)) contaPagina('filo://options/options.html', msg && msg.via, win);
@@ -172,8 +166,11 @@ module.exports = function register(on, ctx) {
 
   on(MSG.AGGIORNAMENTO_INSTALLA, soloFilo(async (msg) => {
     const U = require('../../updater');
+    // Dalla risposta della chat vale «aggiornati»: scarica se manca ancora, riavvia se è pronta, e la frase dice cosa succede.
+    if (msg && msg.daChat === true) return U.aggiornaDaChat();
     return msg && msg.avvisa === true ? U.riavviaDallaHome() : U.riavviaEAggiorna();
   }));
+  on(MSG.AGGIORNAMENTO_PULSANTE, soloFilo(async (msg) => require('../../updater').pulsantePerLaChat(msg && msg.versione)));
 
   on(MSG.NAV_BACK, async (msg, sender) => {
     // Ctrl/Cmd+Z fuori da un campo subito dopo un'azione di Filo la annulla (#1461).
@@ -366,6 +363,7 @@ module.exports = function register(on, ctx) {
       type: MSG.FRAME_TRANSLATE,
       mode: String(msg?.mode || 'translate'),
       runId: String(msg?.runId || ''),
+      ...(msg?.daSola === true ? { daSola: true } : {}),
     };
     // #2656 — il riquadro di un sito dove l'utente ha spento Filo non si traduce: lo decide il main dall'indirizzo vero
     // del riquadro, che il riquadro non sceglie. Riceve lo stesso la parola, per rispondere al conto e dire perché.
@@ -396,6 +394,7 @@ module.exports = function register(on, ctx) {
     phase: String(msg?.phase || 'end'),
     frames: Number(msg?.frames) || 0,
     n: Number(msg?.n) || 0,
+    caricato: msg?.caricato ? 1 : 0,
     applied: Number(msg?.applied) || 0,
     left: Number(msg?.left) || 0,
     fuoriConto: msg?.fuoriConto ? 1 : 0,

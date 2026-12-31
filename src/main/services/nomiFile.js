@@ -98,36 +98,40 @@ function vociZip(buf, voluti) {
   return out;
 }
 
-async function testoDocumento(percorso) {
+/** `intero`: anche le diapositive dopo la terza e i numeri dei fogli di calcolo, che per dare un nome non servono. */
+async function testoDocumento(percorso, { intero = false } = {}) {
   const buf = await fsp.readFile(percorso);
   const ext = path.extname(percorso).toLowerCase();
   const titoloDi = (core) => {
     const m = /<dc:title>([^<]*)<\/dc:title>/.exec(core || '');
     return m ? testoDaXml(m[1], /$^/) : '';
   };
-  if (ext === '.odt' || ext === '.ods' || ext === '.odp') {
+  const scritto = N().estensioneScritto(percorso);
+  if (/^\.o/.test(scritto || ext)) {
     const v = vociZip(buf, (n) => n === 'content.xml' || n === 'meta.xml');
     const corpo = testoDaXml(v['content.xml'] || '', /<\/text:(p|h)>|<\/table:table-row>/g);
     const titolo = titoloDi(v['meta.xml']);
     return [titolo, corpo].filter(Boolean).join('\n');
   }
-  const cerca = {
-    '.docx': (n) => n === 'word/document.xml',
-    '.pptx': (n) => /^ppt\/slides\/slide[1-3]\.xml$/.test(n),
-    '.xlsx': (n) => n === 'xl/sharedStrings.xml' || n === 'xl/workbook.xml',
+  const cerca = scritto ? (n) => n === 'word/document.xml' : {
+    '.pptx': (n) => (intero ? /^ppt\/slides\/slide\d+\.xml$/ : /^ppt\/slides\/slide[1-3]\.xml$/).test(n),
+    '.xlsx': (n) => n === 'xl/sharedStrings.xml' || n === 'xl/workbook.xml' || (intero && /^xl\/worksheets\/sheet\d+\.xml$/.test(n)),
   }[ext];
   if (!cerca) return '';
   const v = vociZip(buf, (n) => cerca(n) || n === 'docProps/core.xml');
   const titolo = titoloDi(v['docProps/core.xml']);
   let corpo = '';
-  if (ext === '.docx') corpo = testoDaXml(v['word/document.xml'] || '', /<\/w:p>/g);
+  if (scritto) corpo = testoDaXml(v['word/document.xml'] || '', /<\/w:p>/g);
   if (ext === '.pptx') {
-    corpo = Object.keys(v).filter((n) => n.startsWith('ppt/slides/')).sort()
+    corpo = Object.keys(v).filter((n) => n.startsWith('ppt/slides/')).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
       .map((n) => testoDaXml(v[n], /<\/a:p>/g)).join('\n');
   }
   if (ext === '.xlsx') {
     const fogli = Array.from(String(v['xl/workbook.xml'] || '').matchAll(/<sheet\b[^>]*\bname="([^"]*)"/g)).map((m) => m[1]);
-    corpo = [fogli.length ? `Fogli: ${fogli.join(', ')}` : '', testoDaXml(v['xl/sharedStrings.xml'] || '', /<\/si>/g)]
+    // Le celle col testo rimandano a sharedStrings (t="s"): qui restano i numeri.
+    const numeri = Object.keys(v).filter((n) => n.startsWith('xl/worksheets/'))
+      .map((n) => Array.from(v[n].matchAll(/<c\b(?![^>]*\bt="s")[^>]*>(?:<f\b[^>]*>[^<]*<\/f>|<f\b[^>]*\/>)?<v>([^<]*)<\/v>/g), (m) => m[1]).join(' '));
+    corpo = [fogli.length ? `Fogli: ${fogli.join(', ')}` : '', testoDaXml(v['xl/sharedStrings.xml'] || '', /<\/si>/g), ...numeri]
       .filter(Boolean).join('\n');
   }
   return [titolo, corpo].filter(Boolean).join('\n');
@@ -414,13 +418,13 @@ async function sposta(da, a) {
 // «Annulla», Filo da sé (`daSola`). Dalla chat lo scrive la sua azione, coi file tutti insieme. `chat` e
 // `conversazione`: «Rimetti i nomi» dentro una risposta, che se ne va con la sua chat (#1561.7).
 async function rinomina(percorso, nome, { esatto = false, daSola, chat, conversazione = false } = {}) {
-  let url = '';
-  try { url = require('./accaduti').indirizzoDelFile({ percorso: String(percorso || '') }); } catch (_) {}
+  let delFile;
+  try { delFile = require('./accaduti').provenienzaDelFile({ percorso: String(percorso || '') }); } catch (_) {}
   const r = await rinominaFile(percorso, nome, { esatto });
   if (!r.invariato) {
     const parametri = { file: path.basename(String(r.da || percorso || '')), nome: String(r.ok ? r.nome : (nome || '')) };
     const esito = r.ok ? { eseguita: true, fatto: `«${parametri.file}» ora si chiama «${r.nome}»` } : { eseguita: false, errore: r.frase || r.errore || 'non riuscito' };
-    try { require('./accaduti').azioneDalPunto('RINOMINA_FILE', parametri, esito, { daSola, url, chat, conversazione }); } catch (_) {}
+    try { require('./accaduti').azioneDalPunto('RINOMINA_FILE', parametri, esito, { daSola, delFile, chat, conversazione }); } catch (_) {}
   }
   return r;
 }
@@ -445,6 +449,8 @@ async function rinominaFile(percorso, nome, { esatto = false } = {}) {
   const r = await spostaLibero(da, path.dirname(da), voluto);
   if (!r.ok) return { ok: false, errore: codiceDi(r.causa), frase: frase(codiceDi(r.causa)) };
   try { deps.dopoRinomina(da, r.a); } catch (_) {}
+  // Una cattura aperta mentre il modello le dà il nome tiene passi e copia.
+  try { require('./fotoFile').rinominata(da, r.a); } catch (_) {}
   return { ok: true, da, a: r.a, nome: r.nome, prima: vecchio, cambiato: r.nome !== voluto };
 }
 

@@ -37,6 +37,49 @@
     return esito;
   }
 
+  // ── I nomi scelti da altri nella riga di un'azione o di un avviso (#3462) ──
+  // `nomiDi` sull'evento: di chi è il nome che la riga mostra, quando non l'ha scelto l'utente né Filo. Lo decide chi
+  // scrive l'evento, che sa da dove viene; quanto pesa lo dice SN_ACTION_LEVELS.fonteDiAccaduto.
+  const NOMI_DI = Object.freeze(['scaricati', 'bluetooth', 'bluetooth-nuovi', 'wifi', 'wifi-nuove', 'volume', 'batteria', 'pagine', 'etichette', 'timer']);
+  // Per il tipo dell'avviso (contatoriFinestra.js). Un tipo nuovo si dichiara qui, o fra quelli scritti tutti da Filo in
+  // tests/unit/nomiDiAltri.test.mjs. `doppio_ctrl` nomina le cuffie, `osserva` le chat, `indirizzo_fermato` il percorso.
+  const AVVISI_COI_NOMI = Object.freeze({
+    download_avviato: 'scaricati', download_finito: 'scaricati', download_failed: 'scaricati', download_nome_dato: 'scaricati',
+    download_senza_nome: 'scaricati', nome_rimesso: 'scaricati', nome_non_rimesso: 'scaricati', file_ritrovato: 'scaricati', download_tolto: 'scaricati',
+    documento_firmato: 'scaricati', file_non_aperto: 'scaricati', cartella_non_aperta: 'scaricati', allegati_non_caricati: 'scaricati',
+    bluetooth_acceso: 'bluetooth', doppio_ctrl: 'bluetooth',
+    scheda_ponte_chiusa: 'pagine', pagine_salvate_tetto: 'pagine', indirizzo_fermato: 'pagine', osserva: 'pagine',
+    timer_scaduto: 'timer',
+    // La domanda di salvare ripete i campi del modulo, che può aver compilato il sito (#1762).
+    dati_salvati: 'etichette',
+  });
+  const nomiNellAvviso = (tipo) => (Object.hasOwn(AVVISI_COI_NOMI, String(tipo)) ? AVVISI_COI_NOMI[tipo] : '');
+
+  const CAMPI_NOME = ['nome', 'dispositivo', 'rete', 'ssid', 'indirizzo', 'programma', 'uscita', 'microfono', 'candidati'];
+  // `titolo` ed `etichetta`: il titolo della pagina e il testo del pulsante che il main ha trovato, con le loro parole
+  // nella riga. Il titolo di una conversazione non è di un sito. `esitoSistema`: la risposta di una porta del sistema.
+  function nomiNellAzione({ nome, parametri, esito, titolo, etichetta, esitoSistema } = {}) {
+    if (nome === 'BLUETOOTH' || nome === 'WIFI' || nome === 'VOLUME') {
+      const p = { ...(oggetto(parametri) ? parametri : {}) };
+      const r = oggetto(esitoSistema) ? esitoSistema : {};
+      if (!CAMPI_NOME.some((k) => stringa(p[k]) || stringa(r[k]) || (Array.isArray(r[k]) && r[k].length))) return '';
+      // Riletto fra le cose successe, il nome di una rete mai usata è di uno sconosciuto come appena letto (#3782).
+      if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
+      const nuovo = nome !== 'VOLUME' && global.SN_SISTEMA.nomiDiSconosciuti(r);
+      return nuovo ? { BLUETOOTH: 'bluetooth-nuovi', WIFI: 'wifi-nuove' }[nome] : nome.toLowerCase();
+    }
+    // Il programma chiuso o la scheda sospesa (#2407): nei parametri c'è già il nome vero, letto dal computer.
+    if (nome === 'BATTERIA') return oggetto(parametri) && (parametri.chiudi || parametri.sospendi) ? 'batteria' : '';
+    const e =oggetto(esito) ? esito : {};
+    const detto = `${e.fatto || ''} ${e.errore || ''}`.replace(/\s+/g, ' ');
+    const mostra = (s) => {
+      const t = String(s || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      return !!t && detto.includes(t);
+    };
+    if (mostra(etichetta)) return 'etichette';
+    return mostra(titolo) && !/_CHAT$/.test(String(nome)) ? 'pagine' : '';
+  }
+
   // La ricerca scritta nell'indirizzo di un motore o di un sito («cercato orche su YouTube»). Null se non è una ricerca.
   const MOTORI = [
     { host: /(^|\.)google\.[a-z.]+$/, percorso: /^\/search$/, chiavi: ['q'], nome: 'Google', marchio: 'google' },
@@ -222,6 +265,7 @@
       },
       riuscita: riuscito,
     },
+    segnalazioni_mie_ritira: { azione: (m) => (stringa(m.id) ? { type: 'RITIRA_FEEDBACK', id: m.id } : null), riuscita: riuscito },
   };
 
   // L'azione e il suo esito nella forma di executeFiloAction, o null se il messaggio non è un gesto del catalogo o il
@@ -239,6 +283,6 @@
 
   global.SN_FILO_ACCADUTI = {
     parametriAzione, esitoAzione, ricercaNellIndirizzo, cambiSistema, SOGLIE_BATTERIA, cambiEditor, RAFFICA_MS,
-    GESTI, gestoComeAzione,
+    GESTI, gestoComeAzione, NOMI_DI, AVVISI_COI_NOMI, nomiNellAvviso, nomiNellAzione,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -1,5 +1,5 @@
 // Unit test dell'handler di import/export testuale e dell'import via chat
-// (src/main/services/handlers/scryfall.js, docs/DECK-BUILDER-SPEC.md §11). Stesso
+// (src/main/services/handlers/scryfall.js). Stesso
 // harness di tests/unit/testDefaultModel.test.mjs: si registra l'handler con
 // `on`/`ctx` finti e si stubbano SN_SCRYFALL/SN_DECK_STORE — niente rete, niente
 // Electron. Copre il percorso reale (main→handler→modello) che gli unit test di
@@ -11,6 +11,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { chiamateDaiCampi } from '../helpers/mazziFinti.mjs';
+import { mazziSuDisco } from '../helpers/mazziSuDisco.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -47,20 +48,7 @@ globalThis.SN_SCRYFALL = {
   search: async () => ({ cards: [], hasMore: false, query: '' }),
 };
 
-// Store in-memory: get/put/edit/list, come deckStore.js reale ma senza disco.
-const db = new Map();
-globalThis.SN_DECK_STORE = {
-  get: async (id) => db.get(id) || null,
-  put: async (deck) => { db.set(deck.id, deck); return deck; },
-  edit: async (id, fn) => {
-    const d = db.get(id);
-    if (!d) return null;
-    const next = fn(d);
-    if (next !== d) db.set(id, next);
-    return next;
-  },
-  list: async () => [...db.values()],
-};
+const { db } = mazziSuDisco();
 
 // Cosa decide il modello, coi campi di una volta: il primo giro li chiama come strumenti, quello dopo gli esiti scrive.
 let aiReply = '{}';
@@ -138,7 +126,7 @@ test('DECKS_IMPORT_APPLY: imposta il commander SOLO se il mazzo non ne ha uno; n
   assert.equal(r.ok, true);
   assert.equal(r.deck.commander, 'niv-1');
   assert.equal(r.deck.commanderMeta.name, 'Niv-Mizzet, Parun');
-  assert.ok(!r.deck.carte.some((c) => c.scryfall_id === 'niv-1'), 'il commander non deve comparire come riga del mazzo (§8.4)');
+  assert.ok(!r.deck.carte.some((c) => c.scryfall_id === 'niv-1'), 'il commander non deve comparire come riga del mazzo');
 });
 
 test('DECKS_IMPORT_APPLY: re-importare aggiorna la qty di una carta già presente', async () => {
@@ -176,7 +164,7 @@ test('DECKS_EXPORT: stesso formato testuale dell\'import, round trip completo', 
   assert.deepEqual(preview.dirtyLines, []);
 });
 
-// ── DECKS_CHAT: import via LLM (§11.2) ───────────────────────────────────────
+// ── DECKS_CHAT: import via LLM ───────────────────────────────────────
 
 test('DECKS_CHAT: una lista incollata risolta dall\'LLM torna come CardList di conferma, mai aggiunta da sola', async () => {
   const deck = seedDeck();

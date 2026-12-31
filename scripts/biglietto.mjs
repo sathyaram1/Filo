@@ -1,5 +1,5 @@
-// biglietto.mjs — il biglietto della sessione locale (SPEC-DOMANDE.md §1.2). Lo prende l'hook di avvio; da qui ci si
-// dichiara sporchi, si legge lo stato, si chiude. Nessuna strada per tornare puliti né per «segna fidato» (§1.4).
+// biglietto.mjs — il biglietto della sessione locale (SPEC-DOMANDE.md §1.2). Lo prende l'hook di avvio; da qui si
+// dichiara una lettura esterna, si legge lo stato, si chiude. Nessuna strada per tornare puliti né per «segna fidato» (§1.4).
 // Le op stanno in scripts/lib/biglietto-locale.mjs; `gancio`/`consegna`, `fine`/`chiusura` e `scadenze` sono dei ganci.
 
 import { realpathSync } from 'node:fs';
@@ -90,13 +90,14 @@ async function main() {
   if (args.cmd === 'sporca') {
     const r = await B.sporca(args.motivo);
     if (r.senzaBiglietto) {
-      console.error('Nessun biglietto trovato da qui, quindi niente sporcato: ciò che scrivi da questo repo nasce non fidato, ma se la sessione ne ha uno in un altro repo dichiaralo da lì.');
+      console.error('Nessun biglietto trovato da qui: ciò che scrivi da questo repo già non vale come scritto dall’owner. Se la sessione ne ha uno in un altro repo dichiaralo da lì.');
       return 1;
     }
-    if (r.sporcati) console.log(`Biglietto sporcato (${r.sporcati}): da qui ciò che scrivi nasce non fidato.`);
-    if (r.inAttesa) console.log(`Server non raggiunto (${r.errori.join('; ')}): lo sporco è annotato in locale e parte alla prossima occasione; intanto ciò che scrivi nasce non fidato.`);
-    else if (r.errori.length) console.error(`Non sporcati: ${r.errori.join('; ')}`);
-    return r.sporcati || r.inAttesa ? 0 : 1;
+    if (r.sporcati) console.log(`Biglietto sporco (${r.sporcati}): ciò che scrivi da qui nasce non fidato.`);
+    else if (r.puliti) console.log('Annotato: la sessione resta fidata, ma ciò che apre da qui non vale come scritto dall’owner.');
+    if (r.inAttesa) console.log(`Server non raggiunto (${r.errori.join('; ')}): la lettura è annotata in locale e parte alla prossima occasione; intanto ciò che scrivi non vale come scritto dall’owner.`);
+    else if (r.errori.length) console.error(`Non annotato: ${r.errori.join('; ')}`);
+    return r.sporcati || r.puliti || r.inAttesa ? 0 : 1;
   }
   if (args.cmd === 'riservato') {
     const r = await B.segnaRiservato(args.motivo);
@@ -108,11 +109,12 @@ async function main() {
   }
   if (args.cmd === 'stato') {
     const trovati = B.trovaBiglietti();
-    if (!trovati.length) { console.log('Nessun biglietto trovato da qui: ciò che la sessione scrive da questo repo vale non fidato, e i compiti e le domande riservati.'); return 0; }
+    if (!trovati.length) { console.log('Nessun biglietto trovato da qui: ciò che la sessione scrive da questo repo non vale come scritto dall’owner, e i compiti e le domande nascono riservati.'); return 0; }
     const b = await B.trovaBiglietto();
     console.log(`${b.fiducia === 'fidato' ? 'Pulito' : 'Sporco'}: ${b.path}`);
     if (b.errore) console.log(`Stato non letto: ${b.errore}`);
-    if (b.inAttesa) console.log(`Letture esterne annotate solo in locale, non ancora ricevute dal server: ${b.inAttesa}.`);
+    if (b.stato && b.stato.lettureEsterne === true) console.log(`Ha letto il web, la posta o un connettore${b.stato.lettureEsterneMotivo ? ` (${String(b.stato.lettureEsterneMotivo).replace(/[\u0000-\u001f\u007f]/g, ' ')})` : ''}: ciò che apre non vale come scritto dall’owner.`);
+    if (b.inAttesa || b.esterneInAttesa) console.log(`Letture annotate solo in locale, non ancora ricevute dal server: ${(b.inAttesa || 0) + (b.esterneInAttesa || 0)}.`);
     if (b.riservatoInAttesa) console.log(`Letture di dati privati annotate solo in locale, non ancora ricevute dal server: ${b.riservatoInAttesa}.`);
     const motivi = (b.stato && Array.isArray(b.stato.sporcatoDa)) ? b.stato.sporcatoDa : [];
     for (const m of motivi) console.log(`  - ${new Date(Number(m.at) || 0).toISOString()} ${String(m.motivo || '').replace(/[\u0000-\u001f\u007f]/g, ' ')}`);

@@ -5,11 +5,12 @@
 import { resolve } from 'node:path';
 import { allineaAMain, clearExpectation, currentBranch, headSha, lastCheckpoint, lavoroVivo, newWorkBranch, prepareBranch, ramoLegatoDaRiprendere, tentativiPrecedenti, testoLavoroVivo, USCITA_LAVORO_VIVO, withCheckpoint, writeExpectation } from './branch-integrity.mjs';
 import { clearRole, isRoutineInstance, writeRole } from './routine-role.mjs';
+import { baseDopoIlDaCapo } from './tentativi.mjs';
 import { proveAltruiDelRamo, proveRiparateNelGiro, riferimentoPrincipale, testoProveAltrui, testoRiparatePerChiVerifica } from './prove-tolte.mjs';
 import { contestazioniNelGiro, testoContestatePerChiVerifica } from './dichiarazioni-del-giro.mjs';
 import { numeroFeedback } from './su-main.mjs';
 import { preparaIntestazione } from './worker-nel-clone.mjs';
-import { AMBITI_CON_LETTURA, unaRiga, verifierScope } from './verifier-scope.mjs';
+import { AMBITI_CON_LETTURA, riallineamentoInvariato, unaRiga, verifierScope } from './verifier-scope.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
 import { annotaTetto, leggiBigliettoAMano, leggiMarcatoreBiglietto, looksLikeTicket, readTicket as readRoutineTicket } from './routine-ticket.mjs';
 import { TOOLS_ROOT } from './tools-pin.mjs';
@@ -21,9 +22,10 @@ import { cartellaCloneServer } from './git-server.mjs';
 import { reteDalCanale, serverPerIlRuolo, testoServerPronto } from './server-pronto.mjs';
 import { ramoCorrente, richiestaDalPayload, scriviRichiesta } from './lettura-diff.mjs';
 import { preparaLettura, testoLetturaPronta } from '../lettura-diff.mjs';
+import { passoDaPreparare, preparaDisegno, testoDisegnoPronto } from './dispatch-disegno.mjs';
 import { fetchRoutineConfig, MAIN_BRANCH, resolveRoutinesEnabled, ROOT } from './dispatch-config.mjs';
 import { clearState, defaultState, mainAllaPresa, puntaDellaCartella, readState, segnaRamoVuoto, writeState } from './dispatch-stato.mjs';
-import { buildPayload, conBusta, conCommitProvato, esaminaShaVerificato, HALT_RAMO_PERSO, perimetroNote, puntaSuBaseVecchia, readRoleInstructions, riallineamentoMancante, serialAwarenessNote, suMainDi, testoDelCompito, testoLavoroServer } from './dispatch-payload.mjs';
+import { buildPayload, conBusta, conCommitProvato, conFusoRiaperto, conRossoDaCorsa, esaminaShaVerificato, HALT_RAMO_PERSO, perimetroNote, puntaSuBaseVecchia, readRoleInstructions, riallineamentoMancante, serialAwarenessNote, suMainDi, testoDelCompito, testoLavoroServer } from './dispatch-payload.mjs';
 import { diffForBranch, tryGit } from './dispatch-git.mjs';
 import { deliverToChannel, esitoDellaPresa, fermataRamoSparito, haltDelRamoSparito } from './dispatch-record.mjs';
 
@@ -86,6 +88,20 @@ export async function preflight(_unused = null, readConfig = fetchRoutineConfig)
 export function preflightExitCode(result) {
   if (result && result.ok) return 0;
   return result && result.kind === 'off' ? 2 : 3;
+}
+
+/**
+ * Cosa stampa la prontezza che ferma l'accensione: il motivo, e il comando che ne manda il rapporto. Le istruzioni del
+ * ruolo escono solo a prontezza riuscita, quindi quel comando chi si ferma qui può averlo solo da qui (#1170.1).
+ * Nel motivo non resta niente che la shell legga fra virgolette. PURA.
+ */
+export function testoPreflightFermo({ kind, message }, root = ROOT) {
+  const spento = kind === 'off';
+  const motivo = `${spento ? 'spente' : `guasto ${kind}`}: ${message}`.replace(/\\/g, '/').replace(/["$`!\s]+/g, ' ').trim();
+  const canale = `${String(root).replace(/\\/g, '/')}/scripts/routine-channel.mjs`;
+  return `[dispatch] ${spento ? 'SPENTO' : `GUASTO (${kind})`}: ${message}\n`
+    + 'Prima di chiudere manda il rapporto di questa accensione, con la parola d\'ordine del prompt; poi chiudi comunque sia andata, senza domanda di fine sessione:\n'
+    + `node "${canale}" chiusura "<parola-d-ordine>" "${motivo}"`;
 }
 
 // ─── run() — il comando di default ────────────────────────────────────────────
@@ -241,16 +257,18 @@ export function usageText() {
     '                         più tardi, per una prova dimenticata, il commit è l\'ultimo e da solo',
     '  --record-fixed    <id> "<report>" [--frase "…"] [--domanda <file.json>] [--prova <cartella>] [--consegna <file.json>] [--ticket <b>]',
     '                         il report non è facoltativo: da qui esce un esito, e l’owner legge questo',
-    '  --record-secaudit <id> <pass|fail> --nota <file.md> [--motivi <file.json> --tipo <difetto|decisione>] [--ticket <b>]',
+    '  --record-secaudit <id> <pass|fail> --nota <file.md> [--motivi <file.json>] [--ticket <b>]',
     '                         su fail --motivi è dovuto: i motivi in forma chiusa (ruolo secaudit);',
     '                         la nota dice cosa hai controllato e cosa hai trovato;',
     '                         su pass è obbligatoria (senza, il verdetto non parte)',
     '',
-    '  --domanda <file.json>  un trade-off vero o una scelta di design trovati lavorando: NON',
-    '                         deciderlo, chiedilo (SPEC-DOMANDE §3.1: titolo fino a 10 parole,',
+    '  --domanda <file.json>  una scelta dell\'elenco chiuso di SPEC-DOMANDE § 3.1 trovata lavorando: NON',
+    '                         deciderla, chiedila; ogni altra la decidi tu (titolo fino a 10 parole,',
     '                         contesto, problema, almeno due opzioni con pro e contro, consiglio,',
-    '                         notePerAgenti). Una domanda che blocca FERMA il lavoro: aspetta',
+    '                         passi se l\'owner deve fare qualcosa di persona, notePerAgenti). Una domanda che blocca FERMA il lavoro: aspetta',
     '                         l\'owner, e riprende da lì quando ha risposto. Un difetto non è una domanda',
+    '  --riverifica           un rilievo resta da correggere: il lavoro torna in verifica anche se la sua',
+    '                         classe (visibile o nascosto) lo manderebbe al controllo di sicurezza',
     '  --ferma                accettato per chi lo scrive ancora: non serve, è la domanda',
     '                         che ferma il lavoro; da solo non consegna niente',
     '  --clear-state     <id> rimuove la copia locale dello stato',
@@ -321,8 +339,8 @@ export async function run() {
   // Niente controllo dell'interruttore master qui: lo guarda il preflight
   // (prima del setup) e lo applica il SERVER, che da spento non emette
   // biglietti nuovi. Un biglietto già in mano si porta a termine: il feedback
-  // in corso finisce e viene consegnato, mai troncato (docs/SPEC-RIDISEGNO-MAX.md
-  // §6) — e un worker con un lavoro valido non deve morire perché il
+  // in corso finisce e viene consegnato, mai troncato
+  // — e un worker con un lavoro valido non deve morire perché il
   // documento di config è momentaneamente illeggibile.
 
   // ── Il lavoro lo sceglie il SERVER, col biglietto ──────────────────────────
@@ -382,6 +400,7 @@ export async function run() {
     num: w.num || '',
     branch: w.branch || '',
     ramoLegato: w.role === 'new-work' && w.payload && typeof w.payload.ramoLegato === 'string' ? w.payload.ramoLegato : '',
+    daCapoMs: w.role === 'new-work' && w.payload && w.payload.daCapo ? Number(w.payload.daCapo.atMs) || 0 : 0,
   };
   if (bucket.id) {
     // Lo stato locale resta il ripiego quando il server non risponde: si
@@ -456,11 +475,14 @@ function positionOnBranch(bucket) {
 
   // Un lavoro nuovo nasce dalla punta del tentativo precedente rimasto su origin, se c'è, se no dalla linea principale:
   // così non si rifà, e il ramo superato diventa antenato del nuovo e se ne va con lui alla fusione (#2152).
-  // Le basi feature/N del Modello B restano abolite (docs/SPEC-RIDISEGNO-MAX.md §1).
-  const precedenti = isNew ? tentativiPrecedenti({ root: ROOT, id: bucket.id, num: bucket.num, mainBranch: MAIN_BRANCH, escludi: branch }) : { ok: true, scelto: null, altri: [] };
+  // Le basi feature/N del Modello B restano abolite.
+  // Rifatto da capo dal manutentore (#2712): i tentativi nati prima restano su origin, ma non fanno da base.
+  const daCapoMs = isNew ? Number(bucket.daCapoMs) || 0 : 0;
+  if (daCapoMs) process.stderr.write(`[dispatch] ${bucket.id}: rifatto da capo dal manutentore, i tentativi nati prima di ${new Date(daCapoMs).toISOString()} non fanno da base\n`);
+  const precedenti = isNew ? tentativiPrecedenti({ root: ROOT, id: bucket.id, num: bucket.num, mainBranch: MAIN_BRANCH, escludi: branch, daCapoMs }) : { ok: true, scelto: null, altri: [] };
   if (!precedenti.ok) return { ok: false, kind: 'transient', message: `non riesco a chiedere a origin i tentativi precedenti di ${bucket.id}, e senza si rifarebbe da main il lavoro già spinto: ${precedenti.errore}` };
   // Il ramo legato al feedback prima della fermata (#2516): base se nessun tentativo lo supera, e se manca si dice.
-  const legato = isNew && !dalBiglietto
+  const legato = isNew && !dalBiglietto && (!daCapoMs || baseDopoIlDaCapo(bucket.ramoLegato, daCapoMs))
     ? ramoLegatoDaRiprendere({ root: ROOT, legato: bucket.ramoLegato, mainBranch: MAIN_BRANCH, escludi: branch })
     : { ok: true, stato: 'nessuno', ramo: '' };
   if (!legato.ok) return { ok: false, kind: 'transient', message: `non riesco a chiedere a origin il ramo ${bucket.ramoLegato} a cui era legato ${bucket.id}, e senza si rifarebbe da main il lavoro già spinto: ${legato.errore}` };
@@ -630,12 +652,18 @@ export function serverCtx(bucket, fromServer, diff = '') {
   const role = bucket && bucket.role;
   const payload = (fromServer && fromServer.payload) || null;
   // Il controllo di sicurezza: il diff se lo calcola da git, che è pubblico e
-  // non chiede nessuna chiave. Del feedback non riceve niente, e non è più una
-  // consegna da rispettare — senza chiave, il testo cifrato per lui è un blob.
+  // non chiede nessuna chiave. Del feedback non riceve nessun testo, e non è più
+  // una consegna da rispettare — senza chiave, il testo cifrato per lui è un blob.
   if (role === 'secaudit') {
     // Un lavoro server porta anche il diff del server: lo scarica il server, perché qui il clone non c'è (#1159 fase 2).
-    const server = payload && payload.diffServer && typeof payload.diffServer === 'object' ? { diffServer: payload.diffServer } : {};
-    if (diff && typeof diff === 'object') {
+    const server = {
+      ...(payload && payload.diffServer && typeof payload.diffServer === 'object' ? { diffServer: payload.diffServer } : {}),
+      // La forma la controlla buildPayload (contesto-secaudit.mjs), l'ultimo passo prima del fascicolo (#3802).
+      ...(payload && payload.controlloPrecedente ? { controlloPrecedente: payload.controlloPrecedente } : {}),
+      ...(payload && payload.soloFile ? { soloFile: payload.soloFile } : {}),
+      ...(payload && payload.origine ? { origine: payload.origine } : {}),
+    };
+    if (diff&& typeof diff === 'object') {
       return {
         diff: diff.diff || '', diffBase: diff.base || null, diffHead: diff.head || '',
         ...(diff.comando ? { diffComando: diff.comando } : {}),
@@ -685,8 +713,13 @@ export function serverCtx(bucket, fromServer, diff = '') {
       // SPEC-RIDISEGNO-LAVORO.md: il piano di chi c'era prima, le fusioni su main che il server ha trovato, e per chi
       // riallinea lo sha che aveva passato la verifica (la base del confronto alla consegna).
       ...(role !== 'verifier' && typeof (payload && payload.piano) === 'string' ? { piano: payload.piano } : {}),
+      ...(typeof (payload && payload.pagina) === 'string' ? { pagina: payload.pagina } : {}),
+      ...(role === 'verifier' && Array.isArray(payload && payload.scostamenti) ? { scostamenti: payload.scostamenti } : {}),
+      // Il contenitore ripartito sotto chi lavorava prima (#4028): dov'era e i controlli già verdi.
+      ...(payload && payload.riavvio && typeof payload.riavvio === 'object' ? { riavvio: payload.riavvio } : {}),
       ...(role === 'new-work' && Array.isArray(payload && payload.suMain) ? { suMain: payload.suMain } : {}),
-      ...(role === 'new-work' ? conCommitProvato(payload) : {}),
+      ...(role === 'new-work' ? { ...conCommitProvato(payload), ...conRossoDaCorsa(payload) } : {}),
+      ...(role !== 'verifier' ? conFusoRiaperto(payload) : {}),
       ...(role === 'fixer' && /^[0-9a-f]{40}$/i.test(String((payload && payload.shaVerificato) || '')) ? { shaVerificato: payload.shaVerificato } : {}),
       ...(role === 'fixer' && typeof (payload && payload.mainAllaPresa) === 'string' ? { mainAllaPresa: payload.mainAllaPresa } : {}),
       // Il lavoro tocca anche filo-security (busta del server, #1159): le istruzioni del clone si accodano al ruolo.
@@ -697,7 +730,7 @@ export function serverCtx(bucket, fromServer, diff = '') {
 }
 
 async function finalizeBucket(bucket, fromServer) {
-  // Il ruolo `idle` non esiste più (docs/SPEC-RIDISEGNO-MAX.md §12): coda vuota o
+  // Il ruolo `idle` non esiste più: coda vuota o
   // interruttore spento sono un exit 2 alla richiesta di biglietto, PRIMA che
   // un worker venga spawnato. Qui arrivano solo buste con un lavoro dentro.
 
@@ -743,13 +776,15 @@ async function finalizeBucket(bucket, fromServer) {
       }
       return emitHalt('transient', pos.message, { vivo: !!pos.vivo });
     }
-    // I controlli già verdi di una sessione finita arrivano solo nel piano: la sua macchina non c'è più (#3108).
-    const piano = fromServer && fromServer.payload && fromServer.payload.piano;
-    if (typeof piano === 'string' && piano) {
+    // I controlli già verdi di una sessione finita arrivano solo nel piano (#3108), o nel testo di un contenitore ripartito
+    // (#4028): la sua macchina non c'è più.
+    const { piano, riavvio } = (fromServer && fromServer.payload) || {};
+    for (const [da, testo] of [['dal piano', piano], ['da prima della ripartenza del contenitore', riavvio && riavvio.testo]]) {
+      if (typeof testo !== 'string' || !testo) continue;
       try {
         const { seminaVerdiDalPiano } = await import('./spec-verdi.mjs');
-        const n = seminaVerdiDalPiano(ROOT, piano);
-        if (n) process.stderr.write(`[dispatch] ${bucket.id}: ${n} spec già verdi su questo contenuto, dal piano: finish:check non li rifà\n`);
+        const n = seminaVerdiDalPiano(ROOT, testo);
+        if (n) process.stderr.write(`[dispatch] ${bucket.id}: ${n} spec già verdi su questo contenuto, ${da}: finish:check non li rifà\n`);
       } catch (_) { /* senza i verdi i controlli si rifanno tutti, come prima */ }
     }
   }
@@ -838,14 +873,21 @@ export function emit(bucket, ctx) {
   const ambito = bucket.role === 'verifier' ? verifierScope(ctx && ctx.scope) : { scope: '', sconosciuto: false };
   // `dal`: per chi verifica un riallineamento il commit verificato; per chi riallinea la base del confronto alla consegna
   // (SPEC-RIDISEGNO-LAVORO.md §3, regola 3): lo sha verificato se il server lo manda, sennò la punta che riceve.
-  const riallinea = bucket.role === 'fixer' && !(ctx && ctx.ripresa && typeof ctx.ripresa === 'object');
+  // Una ripresa riallinea solo se il server lo dice (`ripresa.riallinea`, #4341).
+  const inRipresa = ctx && ctx.ripresa && typeof ctx.ripresa === 'object' ? ctx.ripresa : null;
+  const riallinea = bucket.role === 'fixer' && (!inRipresa || inRipresa.riallinea === true);
   // Un commit «verificato» che è già la punta darebbe a finish:check e a chi verifica un confronto vuoto (#1968).
   const verificato = ambito.scope === 'riallineamento' ? String(ctx?.perimetro?.shaVerificato || '') : '';
   const scartato = verificato ? esaminaShaVerificato(verificato) : '';
-  if (scartato) process.stderr.write(`[dispatch] il commit verificato del perimetro (${unaRiga(verificato).slice(0, 12)}) ${scartato === 'punta' ? 'è la punta del ramo' : 'qui non c\'è'}: chi verifica il riallineamento non ha il confronto\n`);
   const mancante = ambito.scope === 'riallineamento' ? riallineamentoMancante(ctx?.perimetro?.reportRebase) : [];
   if (mancante.length) process.stderr.write(`[dispatch] il report del riallineamento nomina ${mancante.map((s) => s.slice(0, 10)).join(', ')} di main, che la punta del ramo non contiene: il rebase non è arrivato su origin\n`);
   const baseVecchia = scartato === 'punta' && !mancante.length && puntaSuBaseVecchia();
+  // La punta verificata è un confronto vero, vuoto, solo se la consegna ha visto che il rebase non l'ha mossa (#3723).
+  const invariato = scartato === 'punta' && !mancante.length && !baseVecchia && riallineamentoInvariato(ctx?.perimetro?.reportRebase, verificato);
+  if (scartato) {
+    const perche = scartato === 'punta' ? 'è la punta del ramo' : 'qui non c\'è';
+    process.stderr.write(`[dispatch] il commit verificato del perimetro (${unaRiga(verificato).slice(0, 12)}) ${perche}: ${invariato ? 'nell\'app il riallineamento non ha cambiato niente, restano gli unit' : 'chi verifica il riallineamento non ha il confronto'}\n`);
+  }
   if (baseVecchia) process.stderr.write('[dispatch] la punta verificata poggia su un main già superato quando è stata scritta: il rebase non è arrivato su origin\n');
   // Dopo un salto il server rimanda a chi riallinea il commit approvato, che un rebase ha già tolto dai rami: si scarica
   // come per chi verifica, o il confronto alla consegna fallisce.
@@ -855,7 +897,7 @@ export function emit(bucket, ctx) {
   if (bucket.role === 'halt') { if (!bucket.lavoroVivo) clearRole(ROOT); }
   else {
     writeRole(ROOT, bucket.role, {
-      dal: ambito.scope === 'riallineamento' ? (scartato === 'punta' ? '' : verificato) : riallinea ? (ctx?.shaVerificato || puntaDellaCartella()) : '',
+      dal: ambito.scope === 'riallineamento' ? (scartato === 'punta' && !invariato ? '' : verificato) : riallinea ? (ctx?.shaVerificato || puntaDellaCartella()) : '',
       main: riallinea ? mainAllaPresa(ROOT, MAIN_BRANCH, ctx?.mainAllaPresa) : '',
     });
   }
@@ -866,8 +908,11 @@ export function emit(bucket, ctx) {
   if (ambito.sconosciuto) process.stderr.write(`[dispatch] ambito di verifica sconosciuto («${unaRiga(ctx.scope).slice(0, 40)}»): consegno la verifica piena\n`);
   // Nei giri stretti la serie non si consegna: inviterebbe alla ricerca larga
   // che il testo del ruolo dice di non rifare.
+  // `assente`: il ramo sul server non c'è, il lavoro sta tutto nell'app. Senza saperlo la parte del server si dà per esistente.
+  const parteServer = ctx?.lavoroServer && bucket.serverPronto?.stato?.partenza !== 'assente'
+    ? { clone: cartellaCloneServer().split('\\').join('/') } : null;
   const serial = ambito.scope && ambito.scope !== 'pieno'
-    ? perimetroNote(ambito.scope, ctx && ctx.perimetro, { scartato, mancante, baseVecchia })
+    ? perimetroNote(ambito.scope, ctx && ctx.perimetro, { scartato, mancante, baseVecchia, invariato, server: parteServer })
     : serialAwarenessNote(bucket.role, ctx && ctx.history, ctx && ctx.historyDropped);
   const base = readRoleInstructions(bucket.role, { scope: ambito.scope, caso: bucket.role === 'halt' ? bucket.kind : pieno && pieno.case });
   const server = ctx && ctx.lavoroServer
@@ -884,8 +929,10 @@ export function emit(bucket, ctx) {
   const contese = bucket.role === 'verifier' ? testoContestatePerChiVerifica(contestazioniNelGiro(numGiro, ROOT, riferimentoPrincipale(ROOT))) : '';
   const conLettura = bucket.role === 'verifier' && AMBITI_CON_LETTURA.includes(ambito.scope);
   const lettura = conLettura ? testoLetturaPronta(ROOT, { tools: TOOLS_ROOT }) : '';
-  const corpo = server || serial || compito || riparate || altrui || contese || lettura
-    ? [base.replace(/\s+$/, ''), server, serial, compito, riparate, altrui, contese, lettura].filter(Boolean).join('\n\n') : base;
+  const conDisegno = passoDaPreparare(bucket.role, pieno);
+  const disegno = conDisegno ? testoDisegnoPronto(ROOT) : '';
+  const corpo = server || serial || compito || riparate || altrui || contese || lettura || disegno
+    ? [base.replace(/\s+$/, ''), server, serial, compito, riparate, altrui, contese, lettura, disegno].filter(Boolean).join('\n\n') : base;
   const cartella = preparaIntestazione(ROOT, { strumenti: TOOLS_ROOT, ruolo: bucket.role });
   const instructions = cartella ? `${cartella}\n\n${corpo}` : corpo;
   const stampaCon = (payload, istr = instructions, file = '') => ({
@@ -928,6 +975,11 @@ export function emit(bucket, ctx) {
       if (!pronta.ok) process.stderr.write(`[dispatch] il fascicolo della lettura del diff non si prepara: ${pronta.errore}\n`);
     } catch (e) {
       process.stderr.write(`[dispatch] la lettura del diff non si prepara (${e.message}): la lettura non si potrà fare\n`);
+    }
+  }
+  if (conDisegno) {
+    try { preparaDisegno(ROOT, payload, { tools: TOOLS_ROOT }); } catch (e) {
+      process.stderr.write(`[dispatch] il fascicolo del passo di disegno non si prepara (${e.message}): se la pagina serve la scrivi tu, dalla richiesta\n`);
     }
   }
   const out = stampaCon(payload, istr, fileIstr);

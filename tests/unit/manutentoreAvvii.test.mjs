@@ -25,6 +25,19 @@ test('il quadro del manutentore porta i tempi d\'avvio per voce sotto le pause',
   ]);
 });
 
+test('#4034: gli stessi tempi per quante sessioni ha acceso il giro, coi respinti; da un server che non li manda niente riga', () => {
+  const righe = M.righeAvvii({ ...AVVII, insieme: [
+    { da: 1, a: 5, giri: 9, accese: 30, arrivate: 30, mediana: 4, massimo: 8, oltreSoglia: 0, respinte: 0 },
+    { da: 21, a: null, giri: 1, accese: 24, arrivate: 17, mediana: 6.5, massimo: 12, oltreSoglia: 0, respinte: 3 },
+  ] });
+  assert.deepEqual(righe.slice(4), [
+    'Gli stessi, per quante sessioni ha acceso il giro (#4034):',
+    '- da 1 a 5, giri 9: accese 30, arrivate 30, mediana 4 min, massimo 8 min, oltre la soglia 0, respinte per troppe richieste al minuto 0',
+    '- da 21 in su, giri 1: accese 24, arrivate 17, mediana 6.5 min, massimo 12 min, oltre la soglia 0, respinte per troppe richieste al minuto 3',
+  ]);
+  assert.equal(M.righeAvvii(AVVII).length, 4);
+});
+
 test('senza misura, con la lettura fallita o senza accensioni il quadro lo dice', () => {
   assert.deepEqual(M.righeAvvii(undefined), ['Tempi d\'avvio: il server non li misura ancora.']);
   assert.deepEqual(M.righeAvvii(null), ['Tempi d\'avvio: non letti.']);

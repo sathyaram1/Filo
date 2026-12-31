@@ -26,7 +26,7 @@ export const COMANDO = `if [ -f ${SCRIPT} ]; then node ${SCRIPT} %O %A %B %L; r=
 const VOCI = Object.freeze({ [`merge.${NOME}.name`]: 'registro delle novità: le righe dei due lati (#2224)', [`merge.${NOME}.driver`]: COMANDO });
 
 export function gitIn(cwd, args) {
-  const r = spawnSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024, windowsHide: true });
   return { ok: r.status === 0, status: r.status, out: String(r.stdout || ''), err: String(r.stderr || (r.error && r.error.message) || '').trim() };
 }
 

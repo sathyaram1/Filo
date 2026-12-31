@@ -35,11 +35,11 @@ module.exports = function register(on, ctx) {
   });
 
   // «Incolla» di Filo legge qui, e il sito resta senza permesso; chi può chiederlo lo decide appuntiDaiSiti.js (#1056).
-  on(MSG.APPUNTI_DI_FILO, async (_msg, sender, origin) => {
+  on(MSG.APPUNTI_DI_FILO, async (msg, sender, origin) => {
     if (!sender || !sender.tab || !sender.wc) return { ok: false };
     const A = require('../appuntiDaiSiti');
     if (!A.appuntiDiSistemaLeggibili(sender, origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
-    return { ok: true, ...(await A.leggiAppuntiDiSistema()) };
+    return { ok: true, ...(await require('../copiaUnica').perIncollare(msg || {}, winOf(sender) || null)) };
   });
 
   // Le scelte ricordate stanno solo nelle pagine di Filo: un sito non le legge e non le cambia.
@@ -56,8 +56,10 @@ module.exports = function register(on, ctx) {
     return { ok: true, inVista: tabs.inVista(sender.tab.id), riserva: !!sender.riserva };
   });
 
+  const finisciFoto = (wc) => { wc.send('filo:broadcast', { type: MSG.FOTO_FINISCI }); };
   on(MSG.CASELLE_IN_SOSPESO, soloFilo(async (msg, sender) => {
-    if (sender && sender.wc) require('../../tabs/chiusuraConCaselle').segna(sender.wc, Boolean(msg && msg.inSospeso));
+    const foto = !!msg && msg.motivo === 'foto';
+    if (sender && sender.wc) require('../../tabs/chiusuraConCaselle').segna(sender.wc, Boolean(msg && msg.inSospeso), ...(foto ? ['foto', finisciFoto] : []));
     return { ok: true };
   }));
 
@@ -81,8 +83,12 @@ module.exports = function register(on, ctx) {
   on(MSG.RUN_TAB_TRIAGE, soloFilo(async (msg, sender) => {
     const win = winOf(sender);
     if (win && win._filoTabs) {
-      // Il bottone del riordino in chat dice `da: 'chat'`, come la stessa azione partita senza chiedere.
-      const res = await win._filoTabs.runAutoTriage({ trigger: 'manual', da: msg && msg.da === 'chat' ? 'chat' : '' });
+      // Il bottone del riordino in chat dice `da: 'chat'`, come la stessa azione partita senza chiedere. Lo stesso
+      // bottone in due home fa un riordino solo (#1685.2); non riuscito, si può riprovare.
+      const res = await require('../confermeDate').unaVolta(sender, { id: msg && msg.alla, pagina: msg && msg.pagina },
+        () => win._filoTabs.runAutoTriage({ trigger: 'manual', da: msg && msg.da === 'chat' ? 'chat' : '' }),
+        (r) => !(r.giudizioMancato || r.giaInCorso || r.incognito));
+      if (res && res.giaRisposta) return res;
       return {
         ok: true,
         archived: (res && res.archived) || 0,
@@ -111,13 +117,13 @@ module.exports = function register(on, ctx) {
   // Solo pagine filo://: spostare il primo piano non è mai legittimo per un sito esterno.
   on(MSG.FOCUS_TAB, async (msg, sender, origin) => {
     if (!String(origin || '').startsWith('filo://')) return { ok: false };
-    const win = winOf(sender);
-    const tm = win && win._filoTabs;
     const id = String(msg?.id || '');
-    if (!tm || !id) return { ok: false };
-    const exists = (tm.tabs || []).some((t) => t.id === id);
-    if (!exists) return { ok: false };
-    tm.activate(id);
+    const { BrowserWindow } = require('electron');
+    // «Chi suona» (#2406) elenca le schede di tutte le finestre.
+    const win = [winOf(sender), ...BrowserWindow.getAllWindows()].find((w) => w && !w.isDestroyed() && (w._filoTabs?.tabs || []).some((t) => t.id === id));
+    if (!id || !win) return { ok: false };
+    win._filoTabs.activate(id);
+    if (win !== winOf(sender)) { if (win.isMinimized()) win.restore(); win.focus(); }
     return { ok: true };
   });
 

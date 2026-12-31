@@ -13,12 +13,12 @@
   const ESTENSIONI_APP = ['lnk', 'exe', 'url', 'appref-ms', 'app', 'desktop', 'appimage'];
 
   // Le regole che Filo ha già: indirizzi della navigazione (urlNav.js) ed estensioni dei file che eseguono (eseguibili.js).
-  const modulo = (nome, file) => {
-    if (!global[nome] && typeof require === 'function') { try { require(file); } catch (_) {} }
+  const modulo = (nome, carica) => {
+    if (!global[nome] && typeof require === 'function') { try { carica(); } catch (_) {} }
     return global[nome] || null;
   };
-  const nav = () => modulo('SN_URL_NAV', './urlNav.js');
-  const ese = () => modulo('SN_ESEGUIBILI', './eseguibili.js');
+  const nav = () => modulo('SN_URL_NAV', () => require('./urlNav.js'));
+  const ese = () => modulo('SN_ESEGUIBILI', () => require('./eseguibili.js'));
 
   const testo = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
   // Un nome si mostra senza i segni che ne capovolgono la lettura (#588).
@@ -178,9 +178,17 @@
     const prima = dato('prima_di') ? { prima: dato('prima_di') } : {};
     if (tipo === 'aggiungi') {
       const percorso = dato('percorso') || (assoluto(cosa) ? cosa : '');
-      return { tipo, ...(percorso ? { percorso } : { url: dato('indirizzo') || dato('url') || cosa }), nome: dato('nome'), ...prima };
+      return { tipo, ...(percorso ? { percorso } : { url: dato('indirizzo') || dato('url') || cosa }), nome: dato('nome'), ...(dato('verso') ? { verso: dato('verso') } : {}), ...prima };
     }
     return { tipo, voce: cosa || dato('indirizzo') || (tipo === 'rinomina' ? '' : dato('nome')), nome: dato('nome'), verso: dato('verso'), ...prima };
+  }
+
+  // Il sito del web che quella mossa metterebbe fra le app, o '': la home gli chiede subito l'icona, quindi il suo
+  // indirizzo esce dal computer come un'apertura. Una pagina di Filo e un programma no.
+  function sitoDaMettere(a) {
+    const m = mossaDaChat(a);
+    const n = m.tipo === 'aggiungi' && !m.percorso ? indirizzoNavigato(m.url) : null;
+    return n && n.tipo === 'sito' ? n.url : '';
   }
 
   // Quello che la chat legge della barra: nome e indirizzo, mai le icone.
@@ -192,10 +200,10 @@
   // l'OK e l'esito che torna a Filo: tutti dall'esito della mossa, mai dalla richiesta.
   function giaCosi(op, esito) {
     const o = esito && typeof esito === 'object' ? esito : {};
-    if (o.gia) return 'È già fra le app della home';
+    if (o.gia) return o.nelPiu ? 'È già nel «+»: le app della home sono piene' : 'È già fra le app della home';
     if (!o.invariata) return '';
     return { rinomina: 'Ha già quel nome fra le app della home', sposta: 'È già a quel posto fra le app della home' }[op] || 'App della home già così';
   }
 
-  global.SN_BARRA_SITI = { MAX_VOCI, MAX_NOME, ESTENSIONI_APP, estensione, nomeDelProgramma, normalizzaIndirizzo, normalizza, trova, applica, operazione, mossaDaChat, descrivi, giaCosi };
+  global.SN_BARRA_SITI = { MAX_VOCI, MAX_NOME, ESTENSIONI_APP, estensione, nomeDelProgramma, normalizzaIndirizzo, normalizza, trova, applica, operazione, mossaDaChat, sitoDaMettere, descrivi, giaCosi };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

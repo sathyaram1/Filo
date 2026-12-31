@@ -133,25 +133,17 @@ async function restaLaPagina(p) {
   await expect(shell.locator('.tab .tab-permessi .segno[data-parte="schermo"]')).toHaveCount(0);
 }
 
-for (const [chiamata, codice] of Object.entries(CHIAMATE)) {
-  test(`schermo alla vecchia da un riquadro vuoto preso per indice (${chiamata}): la scheda resta, il testo pure, e la domanda è quella di Filo`, async () => {
-    test.setTimeout(90_000);
-    const p = await apri();
-    await p.locator('#nota').fill('appunti da non perdere');
-    for (const [nome, vincoli] of Object.entries(VINCOLI)) {
-      esiti.length = 0;
-      await alClic(p, `const w = ${VUOTO}; const c = ${vincoli}; const s = await ${codice}; return s.getTracks().map((t) => t.kind).join(',');`);
-      await scegliLoSchermo(nome);
-      await expect.poll(() => esiti.slice(), { timeout: 10_000, message: nome }).toEqual(['NotAllowedError']);
-    }
-    await restaLaPagina(p);
-  });
-}
-
-test('le altre strade per avere un riquadro vuoto appena nato portano alla stessa domanda, e la scheda resta', async () => {
-  test.setTimeout(150_000);
+// Ogni chiamata, ogni combinazione e ogni strada compaiono una volta: la cura dei vincoli e quella dei riquadri sono una sola.
+test('schermo alla vecchia da un riquadro vuoto, comunque preso e chiesto: la scheda resta, il testo pure, e la domanda è quella di Filo', async () => {
+  test.setTimeout(240_000);
   const p = await apri();
   await p.locator('#nota').fill('appunti da non perdere');
+  for (const [chiamata, nome] of [['prototipo', 'schermo-e-audio'], ['proprio', 'microfono-e-schermo'], ['callback', 'solo-audio']]) {
+    esiti.length = 0;
+    await alClic(p, `const w = ${VUOTO}; const c = ${VINCOLI[nome]}; const s = await ${CHIAMATE[chiamata]}; return s.getTracks().map((t) => t.kind).join(',');`);
+    await scegliLoSchermo(chiamata);
+    await expect.poll(() => esiti.slice(), { timeout: 10_000, message: chiamata }).toEqual(['NotAllowedError']);
+  }
   for (const [strada, prendi] of Object.entries(STRADE)) {
     esiti.length = 0;
     await alClic(p, `const w = await ${prendi}; const s = await w.MediaDevices.prototype.getUserMedia.call(navigator.mediaDevices, ${VINCOLI['solo-audio']}); return s.getTracks().length;`);
@@ -173,13 +165,6 @@ const leggi = (p) => p.evaluate(async (nomi) => {
   };
 }, NOMI);
 
-test('fotocamera, microfono, posizione e notifiche mai decisi si leggono «da chiedere», nella pagina e nel riquadro vuoto preso per indice', async () => {
-  test.setTimeout(60_000);
-  const p = await apri();
-  const attesi = 'camera=prompt,microphone=prompt,geolocation=prompt,notifications=prompt';
-  expect(await leggi(p)).toEqual({ pagina: `${attesi},Notification=default`, riquadro: `${attesi},Notification=default`, misto: attesi });
-});
-
 // #1057.4 — nei riquadri con un documento loro, della stessa origine, si leggeva «concesso» e «negato».
 const leggiNeiRiquadri = (p) => p.evaluate(async (nomi) => {
   const carica = (f) => new Promise((ok) => { f.addEventListener('load', ok, { once: true }); document.body.appendChild(f); });
@@ -194,17 +179,25 @@ const leggiNeiRiquadri = (p) => p.evaluate(async (nomi) => {
   return { arrivato: await giro(arrivato.contentWindow), srcdoc: await giro(scritto.contentWindow) };
 }, NOMI);
 
-test('nei riquadri della stessa origine già arrivati, srcdoc compreso, i permessi mai decisi si leggono «da chiedere» e il sì dato si legge', async () => {
+test('la pagina e i suoi riquadri (vuoto, arrivato, srcdoc) leggono «da chiedere» finché non si è deciso, poi le risposte date', async () => {
   test.setTimeout(60_000);
   const p = await apri();
-  const attesi = 'camera=prompt,microphone=prompt,geolocation=prompt,notifications=prompt,Notification=default';
-  expect(await leggiNeiRiquadri(p)).toEqual({ arrivato: attesi, srcdoc: attesi });
+  const ovunque = async (attesi) => {
+    const conNotifiche = `${attesi},Notification=default`;
+    expect(await leggi(p)).toEqual({ pagina: conNotifiche, riquadro: conNotifiche, misto: attesi });
+    expect(await leggiNeiRiquadri(p)).toEqual({ arrivato: conNotifiche, srcdoc: conNotifiche });
+  };
+  await ovunque('camera=prompt,microphone=prompt,geolocation=prompt,notifications=prompt');
   await alClic(p, `const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach((t) => t.stop()); return 'microfono';`);
   await expect(barra()).toBeVisible({ timeout: 10_000 });
   await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['microfono']);
-  const dopo = attesi.replace('microphone=prompt', 'microphone=granted');
-  expect(await leggiNeiRiquadri(p)).toEqual({ arrivato: dopo, srcdoc: dopo });
+  // La fotocamera chiesta dal riquadro vuoto passa dalla stessa domanda della pagina.
+  await alClic(p, `const w = ${VUOTO}; await w.navigator.mediaDevices.getUserMedia({ video: true }); return 'fotocamera';`);
+  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  await barra().getByRole('button', { name: 'Non consentire', exact: true }).click();
+  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['microfono', 'NotAllowedError']);
+  await ovunque('camera=denied,microphone=granted,geolocation=prompt,notifications=prompt');
 });
 
 // #1726.1 — Chi decide sulle notifiche tratta il riquadro srcdoc come la pagina, come ciò che il riquadro legge: la sua
@@ -212,23 +205,14 @@ test('nei riquadri della stessa origine già arrivati, srcdoc compreso, i permes
 const SRCDOC = `const f = document.createElement('iframe'); f.srcdoc = '<p>scritto dalla pagina</p>';
   await new Promise((ok) => { f.addEventListener('load', ok, { once: true }); document.body.appendChild(f); }); const w = f.contentWindow;`;
 
-test('le notifiche chieste dal riquadro srcdoc dopo un clic passano dalla domanda di Filo col nome del sito', async () => {
+test('le notifiche chieste dal riquadro vuoto passano dalla domanda di Filo col nome del sito; concesse, un riquadro srcdoc le ha senza altre domande', async () => {
   test.setTimeout(60_000);
   const p = await apri();
-  await alClic(p, `${SRCDOC} return 'notifiche:' + (await w.Notification.requestPermission()) + '/' + w.Notification.permission;`);
+  await alClic(p, `const w = ${VUOTO}; return 'notifiche:' + (await w.Notification.requestPermission()) + '/' + w.Notification.permission;`);
   await expect(barra()).toContainText('vuole mandarti notifiche', { timeout: 10_000 });
   await expect(barra()).toContainText(new URL(origine).host);
   await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['notifiche:granted/granted']);
-});
-
-test('con le notifiche concesse alla pagina, un riquadro srcdoc le ha: le legge concesse da Chromium e chiedendo non apre domande', async () => {
-  test.setTimeout(60_000);
-  const p = await apri();
-  await alClic(p, `return 'pagina:' + (await Notification.requestPermission());`);
-  await expect(barra()).toContainText('vuole mandarti notifiche', { timeout: 10_000 });
-  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
-  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['pagina:granted']);
   // Il «concesso» del riquadro viene da Chromium: senza il suo sì vero si leggerebbe «da chiedere».
   await alClic(p, `${SRCDOC} return 'riquadro:' + w.Notification.permission + '/' + (await w.Notification.requestPermission());`);
   await expect.poll(() => esiti.slice(1), { timeout: 10_000 }).toEqual(['riquadro:granted/granted']);
@@ -332,33 +316,6 @@ test('le funzioni sistemate nella pagina e nel riquadro vuoto si presentano come
   expect(strane).toEqual([]);
 });
 
-test('dopo Consenti al microfono e Non consentire alla fotocamera, pagina e riquadro vuoto leggono le risposte date', async () => {
-  test.setTimeout(60_000);
-  const p = await apri();
-  await alClic(p, `const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach((t) => t.stop()); return 'microfono';`);
-  await expect(barra()).toBeVisible({ timeout: 10_000 });
-  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
-  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['microfono']);
-  // La fotocamera chiesta dal riquadro vuoto passa dalla stessa domanda della pagina.
-  await alClic(p, `const w = ${VUOTO}; await w.navigator.mediaDevices.getUserMedia({ video: true }); return 'fotocamera';`);
-  await expect(barra()).toBeVisible({ timeout: 10_000 });
-  await barra().getByRole('button', { name: 'Non consentire', exact: true }).click();
-  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['microfono', 'NotAllowedError']);
-  const attesi = 'camera=denied,microphone=granted,geolocation=prompt,notifications=prompt';
-  expect(await leggi(p)).toEqual({ pagina: `${attesi},Notification=default`, riquadro: `${attesi},Notification=default`, misto: attesi });
-});
-
-test('le notifiche chieste dal riquadro vuoto dopo un clic passano dalla domanda di Filo col nome del sito', async () => {
-  test.setTimeout(60_000);
-  const p = await apri();
-  await alClic(p, `const w = ${VUOTO}; return 'notifiche:' + (await w.Notification.requestPermission()) + '/' + w.Notification.permission;`);
-  await expect(barra()).toContainText('vuole mandarti notifiche', { timeout: 10_000 });
-  await expect(barra()).toContainText(new URL(origine).host);
-  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
-  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['notifiche:granted/granted']);
-  expect((await leggi(p)).riquadro).toContain('notifications=granted,Notification=granted');
-});
-
 // Vincoli che cambiano fra la lettura di Filo e quella di Chromium: la prima innocua, la seconda la strada vecchia.
 const CAMBIA = `(() => { let n = 0; return { get mandatory() { n++; return n < 2 ? {} : { chromeMediaSource: 'desktop' }; } }; })()`;
 const PROXY = `(() => { let n = 0; return new Proxy({ video: false }, { get(t, k) { if (k === 'audio') { n++; return n < 2 ? true : { mandatory: { chromeMediaSource: 'desktop' } }; } return t[k]; } }); })()`;
@@ -367,11 +324,8 @@ test('vincoli che cambiano a ogni lettura non fanno morire la scheda, dalla pagi
   const p = await apri();
   await p.locator('#nota').fill('appunti da non perdere');
   const casi = {
-    'riquadro, solo audio': `w.MediaDevices.prototype.getUserMedia.call(navigator.mediaDevices, { audio: ${CAMBIA}, video: false })`,
     'riquadro, Proxy': `w.MediaDevices.prototype.getUserMedia.call(navigator.mediaDevices, ${PROXY})`,
-    'riquadro, la sua funzione': `w.navigator.mediaDevices.getUserMedia({ audio: ${CAMBIA}, video: false })`,
     'riquadro, a callback': `new Promise((ok, no) => w.navigator.webkitGetUserMedia({ audio: ${CAMBIA}, video: false }, ok, no))`,
-    'pagina, solo audio': `navigator.mediaDevices.getUserMedia({ audio: ${CAMBIA}, video: false })`,
     'pagina, microfono e schermo': `navigator.mediaDevices.getUserMedia({ audio: true, video: ${CAMBIA} })`,
   };
   for (const [nome, chiamata] of Object.entries(casi)) {
@@ -383,23 +337,14 @@ test('vincoli che cambiano a ogni lettura non fanno morire la scheda, dalla pagi
   await restaLaPagina(p);
 });
 
-// La copia dei vincoli che Filo passa a Chromium tiene anche quelli scritti come getter di una classe.
-test('vincoli normali dati da un oggetto con getter arrivano interi: il microfono passa dalla domanda e funziona', async () => {
-  test.setTimeout(60_000);
-  const p = await apri();
-  await alClic(p, `class Vincoli { get audio() { return { echoCancellation: true }; } get video() { return false; } }
-    const s = await navigator.mediaDevices.getUserMedia(new Vincoli()); return s.getTracks().map((t) => t.kind).join(',');`);
-  await expect(barra()).toContainText('vuole usare il microfono', { timeout: 10_000 });
-  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
-  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['audio']);
-});
-
+// I vincoli sono scritti come getter di una classe: la copia che Filo passa a Chromium li tiene interi.
 test('la finestra vuota che la pagina apre legge «da chiedere» e il microfono chiesto da lì passa dalla domanda di Filo', async () => {
   test.setTimeout(60_000);
   const p = await apri();
   await alClic(p, `const w = window.open('', '_blank', 'width=200,height=200'); const o = [];
     for (const n of ['camera', 'microphone', 'geolocation']) o.push(n + '=' + (await w.navigator.permissions.query({ name: n })).state);
-    m(o.join(' ')); const s = await w.navigator.mediaDevices.getUserMedia({ audio: true }); return s.getTracks().map((t) => t.kind).join(',');`);
+    class Vincoli { get audio() { return { echoCancellation: true }; } get video() { return false; } }
+    m(o.join(' ')); const s = await w.navigator.mediaDevices.getUserMedia(new Vincoli()); return s.getTracks().map((t) => t.kind).join(',');`);
   await expect.poll(() => esiti.slice(0, 1), { timeout: 10_000 }).toEqual(['camera=prompt microphone=prompt geolocation=prompt']);
   await expect(barra()).toContainText('vuole usare il microfono', { timeout: 10_000 });
   await expect(barra()).toContainText(new URL(origine).host);

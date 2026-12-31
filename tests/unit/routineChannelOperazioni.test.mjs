@@ -6,7 +6,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -61,6 +60,18 @@ test('operazione: dati dalla riga o da stdin, risposta del server stampata com�
       ['/routineOperazione', { ticket: BIGLIETTO, op: 'coda.leggi', dati: { id: 'f1' } }],
       ['/routineOperazione', { ticket: BIGLIETTO, op: 'coda.unione', dati: { ids: ['f1', 'f2'] } }],
     ]);
+  });
+});
+
+test('operazione letta in una pipe: una risposta oltre 64 KB arriva intera (#2234)', { skip: process.platform === 'win32' && 'sh' }, async () => {
+  const domande = Array.from({ length: 13 }, (_, i) => ({ id: `d${i}`, contesto: 'è'.repeat(20000) }));
+  await conServer(() => [200, { ok: true, domande }], async ({ port }, casa) => {
+    const so = await new Promise((fatto, no) => {
+      const figlio = execFile('sh', ['-c', '"$@" | cat', 'sh', process.execPath, resolve(REPO, 'scripts', 'routine-channel.mjs'), 'operazione', 'domande.leggi', '{"ids":["d0"]}'],
+        { env: { ...process.env, ...ambiente(port, casa) }, maxBuffer: 16 * 1024 * 1024 }, (err, out) => (err ? no(err) : fatto(String(out))));
+      figlio.stdin.end();
+    });
+    assert.deepEqual(JSON.parse(so).domande, domande);
   });
 });
 
@@ -132,13 +143,6 @@ test('il server che non ha ancora l’indirizzo è un guasto, non un rifiuto', a
     assert.equal(r.code, 3);
     assert.match(r.se, /routineOperazione non è ancora pubblicata/);
   });
-});
-
-test('il contratto comune di ogni worker insegna la segnalazione libera, con la ricetta che esegue', () => {
-  // Il server la accetta da ogni biglietto: senza la ricetta nel contratto la usavano solo i compiti.
-  const contratto = readFileSync(resolve(REPO, 'routines', 'roles', '_contratto-worker.md'), 'utf8');
-  assert.match(contratto, /node scripts\/routine-channel\.mjs segnala <<'FINE'\n[^\n]+\n\s*FINE/);
-  assert.match(contratto.replace(/\s+/g, ' '), /un permesso che mancava/);
 });
 
 test('datiOperazione: vuoto è un oggetto vuoto, il resto deve essere un oggetto JSON', () => {

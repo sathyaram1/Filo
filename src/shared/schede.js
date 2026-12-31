@@ -88,7 +88,10 @@
   // La risposta del sotto-agente Haiku sui feedback vecchi, e la conclusione del controllo che l'agente rifà da sé.
   const CONTROLLI = Object.freeze(['ancora_valido', 'gia_risolto', 'superato']);
   const VERIFICHE = Object.freeze(['ancora_valido', 'gia_risolto', 'superato', 'doppione']);
-  const CHIAVI_VOCE = Object.freeze(['numero', 'esito', 'ordine', 'controllo', 'verifica', 'doppione_di']);
+  // `suite` e `corsa` (#3411): cosa dicono le corse della suite di una segnalazione «rosso su main». Li scrive il comando
+  // del giro, non l'agente; `corsa` è l'id della corsa di GitHub in cui la prova è rossa.
+  const CHIAVI_VOCE = Object.freeze(['numero', 'esito', 'ordine', 'controllo', 'verifica', 'doppione_di', 'suite', 'corsa']);
+  const SUITE_GIRO = Object.freeze(['rossa', 'verde']);
   const NON_PIU_DA_FARE = Object.freeze(['gia_risolto', 'superato']);
   // Perché una voce resta a 1 «da giudicare» invece dell'esito chiesto: testi fissi, li legge il manutentore.
   const DECLASSATI = Object.freeze({
@@ -145,6 +148,13 @@
         if (v.controllo === undefined) errori.push(`${qui}: manca «controllo», la risposta del controllo sui feedback vecchi`);
         else fuori('controllo', CONTROLLI);
       } else if (v.controllo !== undefined) errori.push(`${qui}: «controllo» c'è, ma su un feedback giovane il controllo non parte`);
+      if (v.suite !== undefined) {
+        fuori('suite', SUITE_GIRO);
+        if (!c.rossi || !c.rossi.length) errori.push(`${qui}: «suite» vale solo per una segnalazione che segue un rosso su main`);
+      }
+      if (v.suite === 'rossa' ? !(Number.isSafeInteger(v.corsa) && v.corsa > 0) : v.corsa !== undefined) {
+        errori.push(`${qui}: «corsa» è l'id della corsa rossa, e c'è solo con «suite: rossa»`);
+      }
       if (v.verifica !== undefined) fuori('verifica', VERIFICHE);
       else if (v.esito === 'archivia') errori.push(`${qui}: un'archiviazione vuole «verifica», la conclusione del controllo rifatto`);
       else if (NON_PIU_DA_FARE.indexOf(v.controllo) >= 0) errori.push(`${qui}: col controllo che dice «${v.controllo}» serve «verifica», il controllo rifatto da capo`);
@@ -158,14 +168,27 @@
   }
 
   /**
+   * L'esito di una voce dopo il confronto con la suite (#3411): un «rosso su main» verde nelle ultime corse va a catalogo,
+   * uno ancora rosso entra in fila anche se l'agente lo rimandava. Un'archiviazione resta (la correzione può essere più
+   * nuova dell'ultima corsa), e così un fermo ancora rosso, che aspetta l'owner. PURA.
+   */
+  function esitoConSuite(v) {
+    if (v.suite === 'verde' && v.esito !== 'archivia') return 'catalogo';
+    if (v.suite === 'rossa' && (v.esito === 'rimandato' || v.esito === 'catalogo')) return 'fila';
+    return v.esito;
+  }
+
+  /**
    * Cosa si applica di una risposta già valida (validaEsitoGiro): in fila al massimo `maxFila` e `posti`, nell'ordine
-   * dell'agente; gli altri meritevoli restano rimandati. Un'archiviazione passa con un doppione, o con la conclusione
+   * dell'agente, poi chi ci entra per la suite (esitoConSuite); gli altri meritevoli restano rimandati. Un'archiviazione passa con un doppione, o con la conclusione
    * dell'agente che un feedback vecchio ha anche dal controllo. `conDomanda`: i numeri dei fermi con la domanda pronta.
-   * → { fila, rimandati, catalogo, fermi, archivia: [{ numero, motivo, doppioneDi? }], declassati, nonGiudicati }. PURA.
+   * → { fila, rimandati, catalogo, fermi, archivia: [{ numero, motivo, doppioneDi? }], declassati, nonGiudicati,
+   * rosse: [{ numero, corsa }], verdi: [numero] } (le ultime due: chi in fila o a catalogo ci va dalla suite). PURA.
    */
   function decidiGiro(e, candidati, { maxFila = 20, posti = Infinity, conDomanda = null } = {}) {
     const perNum = new Map((candidati || []).map((c) => [numeroPulito(c.numero), c]));
-    const out = { fila: [], rimandati: [], catalogo: [], fermi: [], archivia: [], declassati: [], nonGiudicati: [] };
+    const out = { fila: [], rimandati: [], catalogo: [], fermi: [], archivia: [], declassati: [], nonGiudicati: [], rosse: [], verdi: [] };
+    const corse = new Map();
     const declassa = (numero, da, motivo) => { out.declassati.push({ numero, da, motivo }); out.rimandati.push(numero); };
     const inFila = [];
     const giudicati = new Set();
@@ -174,24 +197,32 @@
       const c = perNum.get(numero);
       if (!c || giudicati.has(numero)) continue;
       giudicati.add(numero);
-      if (v.esito === 'fila') inFila.push({ numero, ordine: v.ordine });
-      else if (v.esito === 'catalogo') out.catalogo.push(numero);
-      else if (v.esito === 'rimandato') out.rimandati.push(numero);
-      else if (v.esito === 'fermo') {
+      const esito = esitoConSuite(v);
+      if (esito === 'fila') {
+        inFila.push({ numero, ordine: v.esito === 'fila' ? v.ordine : Infinity });
+        if (v.suite === 'rossa') corse.set(numero, v.corsa);
+      } else if (esito === 'catalogo') {
+        out.catalogo.push(numero);
+        if (v.suite === 'verde') out.verdi.push(numero);
+      } else if (esito === 'rimandato') out.rimandati.push(numero);
+      else if (esito === 'fermo') {
         if (conDomanda && !conDomanda.has(numero)) declassa(numero, 'fermo', 'fermo_senza_domanda');
         else out.fermi.push(numero);
-      } else if (v.esito === 'archivia') {
+      } else if (esito === 'archivia') {
         if (v.verifica === 'doppione') out.archivia.push({ numero, motivo: 'doppione', doppioneDi: numeroDellaVoce(v.doppione_di) });
         else if (NON_PIU_DA_FARE.indexOf(v.verifica) < 0) declassa(numero, 'archivia', 'archivio_senza_verifica');
         else if (c.controllo && NON_PIU_DA_FARE.indexOf(v.controllo) < 0) declassa(numero, 'archivia', 'archivio_senza_controllo');
         else out.archivia.push({ numero, motivo: v.verifica });
       }
     }
-    inFila.sort((a, b) => a.ordine - b.ordine);
+    // Chi entra per la suite non ha un ordine: dopo gli altri, come li ha letti l'agente (Infinity meno Infinity non ordina).
+    inFila.sort((a, b) => (a.ordine === b.ordine ? 0 : a.ordine - b.ordine));
     const entrano = Math.max(0, Math.min(maxFila, posti));
     inFila.forEach((x, i) => {
-      if (i < entrano) out.fila.push(x.numero);
-      else declassa(x.numero, 'fila', i < maxFila ? 'fila_piena' : 'oltre_il_massimo');
+      if (i < entrano) {
+        out.fila.push(x.numero);
+        if (corse.has(x.numero)) out.rosse.push({ numero: x.numero, corsa: corse.get(x.numero) });
+      } else declassa(x.numero, 'fila', i < maxFila ? 'fila_piena' : 'oltre_il_massimo');
     });
     for (const n of perNum.keys()) if (!giudicati.has(n)) out.nonGiudicati.push(n);
     return out;
@@ -310,7 +341,7 @@
     VERSIONE, STATI_CHIUSI, VALIDI, TIPI, AREE, MAX_BYTE, RIASSUNTO_TOKEN, RIASSUNTO_MAX,
     FILE_MAX, TESTER, GRANDEZZE, CAMPI_DELLA_LETTURA,
     validaScheda, sceltaFissa, campiDellAgente, perIlDocumento, dalDocumento, numeroPulito, fileNormale, fileStorto,
-    VERSIONE_GIRO, ESITI_GIRO, CONTROLLI, VERIFICHE, DECLASSATI, validaEsitoGiro, decidiGiro, numeroDellaVoce,
+    VERSIONE_GIRO, ESITI_GIRO, CONTROLLI, VERIFICHE, DECLASSATI, validaEsitoGiro, decidiGiro, esitoConSuite, numeroDellaVoce,
     VERSIONE_DOPPIONI, UNIONE_MAX, validaDoppioni,
   };
 

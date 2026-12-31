@@ -121,6 +121,9 @@ describe('dal commit alla scheda', () => {
     await b.esci();
     assert.equal(b.scheda().novita, 'Nuova.');
     assert.equal(b.scheda().versione, 4);
+    b.fondi('merge-gate: #10 via server');
+    await b.esci();
+    assert.deepEqual(b.scheda().scritte, [{ versione: 4, novita: 'Nuova.' }, { versione: 2, novita: 'Vecchia.' }], 'chi ne salta una trova anche le sue');
   });
 
   test('un file pubblicato che non è più quello della sua scheda, o che manca, ferma tutto', async () => {

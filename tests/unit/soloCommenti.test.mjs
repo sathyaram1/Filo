@@ -9,7 +9,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { codiceSenzaCommenti, soloNeiCommenti } from '../../scripts/lib/solo-commenti.mjs';
-import { cambiatiPerLaScelta, specDellaScelta, motivoDellaScelta } from '../../scripts/finish-local.mjs';
+import { cambiatiPerLaScelta } from '../../scripts/lib/confronto-con-main.mjs';
+import { specDellaScelta, motivoDellaScelta } from '../../scripts/finish-local.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TRANSIZIONI = readFileSync(join(ROOT, 'src', 'shared', 'feedbackTransitions.js'), 'utf8');
@@ -127,6 +128,6 @@ test('finish:check sceglie gli spec con la stessa catena che provano questi test
   const testo = readFileSync(join(ROOT, 'scripts', 'finish-local.mjs'), 'utf8');
   const main = testo.slice(testo.indexOf('async function main()'));
   assert.ok(main.includes('specDellaScelta({ changed, base, root: albero.dir })'));
-  assert.ok(main.includes('motivoDellaScelta({ changed, soloCommenti, troppoLarghi, specs: specs.length })'));
+  assert.ok(main.includes('motivoDellaScelta({ changed, soloCommenti, troppoLarghi, lasciati, specs: specs.length })'));
   assert.ok(!/specsForChangedFiles\(/.test(main), 'nessuna seconda scelta degli spec dentro main()');
 });

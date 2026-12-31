@@ -59,19 +59,12 @@ async function depositoConLeRegole(app, { pub, priv }) {
         if (o && o.token === m[2]) return new Response(o.byte, { status: 200 });
         return new Response('', { status: 403 });
       }
-      if (u.startsWith('https://firestore.googleapis.com/') && u.includes('/counters/')) {
-        if (opts.method === 'PATCH') return new Response('{}', { status: 200 });
-        return new Response(JSON.stringify({ fields: { value: { integerValue: '41' } }, updateTime: '2026-10-01T00:00:00Z' }), { status: 200 });
-      }
-      // La create passa da `:commit` (#1517): il documento è la scrittura su `feedback/`.
-      if (u.startsWith('https://firestore.googleapis.com/') && opts.method === 'POST' && u.includes('/documents:commit')) {
-        const w = (JSON.parse(opts.body).writes || []).find((x) => x.update && /\/documents\/feedback\/[^/]+$/.test(x.update.name));
-        if (w) {
-          D.documenti.push({ fields: w.update.fields });
-          return new Response(JSON.stringify({ writeResults: [{ updateTime: '2026-10-01T00:00:00Z' }], commitTime: '2026-10-01T00:00:00Z' }), { status: 200 });
-        }
-      }
       return fetchVero(url, opts);
+    };
+    // Il documento lo riceve la funzione del server (#1400).
+    globalThis.SN_FEEDBACK_INGRESSO.invia = async (data) => {
+      D.documenti.push(data);
+      return { ok: true, stato: 'in_coda', id: data.id, num: 42 };
     };
   }, { pub, priv, nomeAmmesso: NOME_AMMESSO, tipoAmmesso: TIPO_AMMESSO });
 }
@@ -106,16 +99,7 @@ async function trascina(page, { name, type, base64 }) {
   }, { name, type, base64 });
 }
 
-/** I campi di un documento Firestore che servono qui, in chiaro. */
-function allegatiDelDocumento(doc) {
-  const f = doc.fields || {};
-  const images = ((f.images && f.images.arrayValue && f.images.arrayValue.values) || []).map((v) => v.stringValue);
-  const files = ((f.files && f.files.arrayValue && f.files.arrayValue.values) || []).map((v) => {
-    const m = v.mapValue.fields;
-    return { url: m.url.stringValue, name: m.name.stringValue, type: m.type.stringValue };
-  });
-  return { images, files };
-}
+const allegatiDelDocumento = (doc) => ({ images: doc.images || [], files: doc.files || [] });
 
 test('un’immagine e un .txt arrivano nel deposito come blob cifrati e Gestione li riapre; un .zip non parte', async ({ app, shell, openTab }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });

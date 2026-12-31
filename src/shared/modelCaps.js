@@ -84,6 +84,8 @@
     switch (action) {
       case A.DESCRIBE_IMAGE:
       case A.TRANSCRIBE_IMAGE:
+      case A.PHOTO_DATA:
+      case A.PHOTO_EDIT:
       case A.FILE_NAME:
       case A.EMBED_COOKIE_CHECK:
       case A.FEEDBACK_L0_IMMAGINI:

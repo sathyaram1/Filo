@@ -9,6 +9,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { fileNelLettore } from './helpers/lettore.mjs';
 import { barraPage, comandaBarra, pannelloFermo, statoBarra } from './helpers/barra.mjs';
 import { createServer } from 'node:http';
 
@@ -265,8 +266,10 @@ test('rete caduta, un avviso, un timer che suona, un download e un documento scr
     await ed.keyboard.type(', pane');
     await ed.keyboard.press('Control+s');
     await expect(ed.locator('.ed-save-state')).toHaveText('Salvato');
-    await expect.poll(async () => (await accaduti(app, ['file'])).filter((e) => e.azione === 'scritto').length).toBe(1);
-    const [scritto] = (await accaduti(app, ['file'])).filter((e) => e.azione === 'scritto');
+    // Il foglio bianco non è un documento (#3436): la prima scrittura è la sua nascita, e la sessione non ne aggiunge altre.
+    const scritture = async (id = null) => (await accaduti(app, ['file'])).filter((e) => ['creato', 'scritto'].includes(e.azione) && (!id || e.file === id));
+    await expect.poll(async () => (await scritture()).map((e) => e.azione)).toEqual(['creato']);
+    const [scritto] = await scritture();
     expect(scritto).toMatchObject({ autore: 'utente', via: 'interfaccia' });
 
     // Tornare a un documento solo per leggerlo, anche subito, è un'apertura.
@@ -285,7 +288,7 @@ test('rete caduta, un avviso, un timer che suona, un download e un documento scr
     await expect(ed.locator('#doc')).toContainText('Lista della spesa');
     await expect.poll(aperture).toBe(primaDelRitorno + 1);
     // Leggerla non la scrive.
-    expect((await accaduti(app, ['file'])).filter((e) => e.azione === 'scritto' && e.file === spesa)).toHaveLength(1);
+    expect(await scritture(spesa)).toHaveLength(1);
 
     // Il timer che continua a suonare non scatta di nuovo nel filo.
     await new Promise((r) => setTimeout(r, 6_000));
@@ -689,9 +692,15 @@ test('tolta la chat, dal filo se ne vanno la segnalazione proposta, il file aper
     await expect.poll(async () => (await azioni()).filter((e) => e.via === 'chat' && e.nome === 'APRI_FILE').length).toBe(1);
     const { chat } = (await azioni()).find((e) => e.via === 'chat' && e.nome === 'APRI_FILE');
     expect(typeof chat).toBe('string');
+    // Un testo si apre nel lettore, in una scheda davanti alla chat (#3493): si torna alla home per il resto.
     await page.locator('.dash-bubble-filo .dash-file-btn').first().click();
+    await expect.poll(() => fileNelLettore(app), { timeout: 10_000 }).toEqual([referto]);
+    await app.evaluate(({ BrowserWindow }) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      tm.activate(tm.tabs.find((t) => String(t.url).startsWith('filo://newtab')).id);
+    });
     await page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Aggiungi al calendario' }).click();
-    await expect.poll(() => app.evaluate(() => globalThis.__aperti.length), { timeout: 10_000 }).toBe(2);
+    await expect.poll(() => app.evaluate(() => globalThis.__aperti.length), { timeout: 10_000 }).toBe(1);
     const daiBottoni = async () => (await azioni()).filter((e) => e.via === 'interfaccia' && /^(APRI_FILE|EVENTO_CALENDARIO)$/.test(e.nome))
       .map((e) => [e.nome, e.chat]).sort();
     await expect.poll(daiBottoni).toEqual([['APRI_FILE', chat], ['EVENTO_CALENDARIO', chat]]);

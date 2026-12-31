@@ -23,6 +23,9 @@ export const SOGLIA_LIBERO = 0.05;
 export const RIGENERABILI = Object.freeze([
   /^(functions\/)?node_modules(\/|$)/,
   /^(dist|generato|test-results|blob-report|tests\/\.report|tests\/\.shots|tests\/\.smoke|tests\/agent\/\.out)\//,
+  /^android\/(.+\/)?(build|\.gradle|\.kotlin|\.idea)\//,
+  /^android\/(.+\/)?(local\.properties|[^/]+\.iml)$/,
+  /^android\/(gradle\/wrapper\/gradle-wrapper\.jar|gradlew(\.bat)?)$/,
   /^suite-risultati\.json$/,
   /^tests\/\.fb\/[^/]+\.png$/,
   /^tests\/_audit[^/]*\.spec\.mjs$/,

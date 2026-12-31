@@ -17,12 +17,35 @@ const R = globalThis.SN_RIGHE_ATTIVITA;
 
 const senzaModello = (dove) => O.observationsForPrompt([{ type: 'GENERA_IMMAGINE', descrizione: 'un drago', _output: { descrizione: 'un drago', immagini: [], senzaModello: true, dove } }]);
 
-test('coi modelli predefiniti (i crediti) il modello dice che serve una chiave propria e di togliere i predefiniti', () => {
+test('coi modelli predefiniti senza un pittore il modello manda alla voce da aggiungere, senza chiedere una chiave', () => {
   const s = senzaModello('predefiniti');
   assert.match(s, /Immagine NON creata/);
-  assert.match(s, /serve una sua chiave/);
-  assert.match(s, /toglie «Usa modelli predefiniti»/);
-  assert.match(s, /alla voce «Immagini create in chat»/);
+  assert.match(s, /aggiungendo la voce «Immagini create in chat»/);
+  assert.doesNotMatch(s, /chiave/);
+});
+
+test('un errore che può passare: al modello va il motivo, e il bottone lo mette la pagina; spenta, dove si riaccende (#3497)', () => {
+  const con = (out) => O.observationsForPrompt([{ type: 'GENERA_IMMAGINE', _output: { descrizione: 'un drago', immagini: [], ...out } }]);
+  const s = con({ riprova: true, reason: 'non sono riuscito a disegnarla: il modello non ha finito in tempo.' });
+  assert.match(s, /il modello non ha finito in tempo/);
+  assert.match(s, /«Riprova»/);
+  assert.match(con({ spenta: true, reason: 'x' }), /Preferenze, «Crea immagini in chat»/);
+});
+
+test('chi voleva più disegni del massimo lo viene a sapere, e una ricerca caduta non passa per «non esiste» (#3498)', () => {
+  const g = (n) => ({ id: `g${n}`, src: `filo://icone/${String(n).repeat(40)}.png`, titolo: 'un drago', generata: true });
+  const disegni = O.observationsForPrompt([{ type: 'GENERA_IMMAGINE', _output: { descrizione: 'un drago', sfondo: 'alternative', immagini: [1, 2, 3, 4].map(g), chieste: 6, massimo: 4 } }]);
+  assert.match(disegni, /ne voleva 6, ma il massimo è 4/);
+  const web = O.observationsForPrompt([{ type: 'IMMAGINI_WEB', query: 'lago', _output: { cerca: 'lago', immagini: [], guasto: true, reason: 'non sono riuscito a cercare le immagini.' } }]);
+  assert.match(web, /non sono riuscito a cercare.*non riprovare con altre parole/);
+});
+
+test('lo strumento chiede le parole dell\'utente e offre le proporzioni che Filo sa mandare (#3497)', () => {
+  const testo = JSON.stringify(globalThis.SN_ACTION_TOOLS.TOOLS.GENERA_IMMAGINE);
+  const esempi = testo.match(/\b\d+:\d+\b/g) || [];
+  assert.ok(esempi.length >= 2);
+  for (const p of esempi) assert.ok(globalThis.SN_IMMAGINI_MODELLI.PROPORZIONI.includes(p), p);
+  assert.match(testo, /con le sue parole, nella sua lingua/);
 });
 
 test('con i modelli scelti da sé il modello manda alla voce, senza parlare dei predefiniti', () => {

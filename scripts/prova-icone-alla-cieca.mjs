@@ -3,7 +3,7 @@
 // e dice cosa farebbe il tasto; un secondo giro gli mostra le icone di un menu e chiede quali due si scambierebbero.
 // Strumento di revisione, non blocca niente. Regole pure: scripts/lib/iconeAllaCieca.mjs; regole del disegno: ICONS.md.
 
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from './lib/lanci-nascosti.cjs';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';

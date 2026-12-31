@@ -1,5 +1,4 @@
-// Il compito di verify-local start sta anche in un file del repo, da dare a chi verifica (#3293): letto con Read non
-// sporca il biglietto della sessione, come invece gli appunti della sessione fuori dal repo.
+// Il compito di verify-local start sta anche in un file del repo, da dare a chi verifica (#3293).
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +8,6 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { avviaConfigRoutinesFinto } from '../helpers/server-finto.mjs';
-import * as L from '../../scripts/lib/letture-esterne.mjs';
 
 const VERIFY = resolve(fileURLToPath(import.meta.url), '..', '..', '..', 'scripts', 'verify-local.mjs');
 const FINTO = await avviaConfigRoutinesFinto({ FINTO_CAPS: JSON.stringify({ cap3: 5, cap2: 5, cap1: 2 }) });
@@ -37,7 +35,7 @@ const start = (work, ...args) => spawnSync(process.execPath, [VERIFY, 'start', .
   encoding: 'utf8',
 });
 
-test('start scrive il compito che stampa in un file del repo, ne dice il percorso, e leggerlo non sporca', () => {
+test('start scrive il compito che stampa in un file del repo, e ne dice il percorso', () => {
   const { base, work } = repoDiProva();
   try {
     const r = start(work, 'la richiesta vera dell’owner');
@@ -50,9 +48,6 @@ test('start scrive il compito che stampa in un file del repo, ne dice il percors
     assert.match(scritto, /^Sei la VERIFICA/);
     assert.match(scritto, /la richiesta vera dell’owner/);
     assert.ok(String(r.stderr).includes(file), 'start dice dove sta il file');
-    // Il verificatore che lo legge con Read resta pulito, dalla cartella del repo.
-    const ctx = L.contestoLettura({ cwd: work, env: {} });
-    assert.equal(L.motivoLettura({ tool_name: 'Read', tool_input: { file_path: file } }, ctx), '');
     // Il file non finisce nel ramo.
     assert.equal(g(work, ['status', '--porcelain']), '');
   } finally { togliCartella(base); }

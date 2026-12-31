@@ -109,11 +109,7 @@ function banco({ pratiche = [nuovaPratica({ num: 7, slug: 'sette', richiesta: 'f
 const indice = (righe, re) => righe.findIndex((r) => re.test(r));
 
 test('giro intero: lavoratore, due verifiche, app su main, poi server, deploy, rilievi aperti come feedback, worktree tolti', async () => {
-  let filo = null;
-  const b = banco({
-    verdetti: ['fixed', 'pass'], derived: [{ level: null, sede: 'e', text: 'altro lavoro Z' }],
-    risposte: [[/server-fondi-pratica/, (riga, o) => { filo = o.env && o.env.FILO_PUBLIC_REPO; }]],
-  });
+  const b = banco({ verdetti: ['fixed', 'pass'], derived: [{ level: null, sede: 'e', text: 'altro lavoro Z' }] });
   const fine = await b.motore.avvia();
   const p = fine.pratiche[7];
   assert.equal(p.fase, 'fuso', JSON.stringify(p.fermo));
@@ -121,8 +117,6 @@ test('giro intero: lavoratore, due verifiche, app su main, poi server, deploy, r
   assert.deepEqual(p.fusa, { app: true, server: true, deploy: true });
   assert.deepEqual(p.derivatiAperti.map((d) => d.num), [1001]);
   assert.equal(p.costo, 1.5);
-  // Le prove di server:fondi leggono il ramo del lavoro, con la parte dell'app, come la suite di GitHub (#1222).
-  assert.equal(filo, '/r/.claude/worktrees/sette');
   const r = b.righe();
   // Prima l'app, poi il server, come dal cancello: la pubblicazione incorpora main di Filo con la parte dell'app (#1222).
   const ordine = [/claude lavoratore/, /verify-local\.mjs start fai X --richiesta-owner --feedback 7/, /claude verificatore/, /verify-local\.mjs start$/, /claude verificatore/, /claude-feedback\.mjs altro lavoro Z - --non-locale$/, /finish-local\.mjs --feedback 7/, /server-fondi-pratica\.mjs claude\/sette --feedback 7$/, /server:pubblica/, /scollega/, /worktree remove/];
@@ -170,7 +164,29 @@ test('solo server: --solo-server, niente finish', async () => {
   assert.equal(fine.pratiche[7].fase, 'fuso');
   assert.ok(indice(b.righe(), /server-fondi-pratica\.mjs claude\/sette --feedback 7 --solo-server/) >= 0);
   assert.equal(indice(b.righe(), /finish-local/), -1);
+  // #1648: senza finish la voce della punta spinta la scrive registra, dopo la spinta e prima di server:fondi.
+  const spinta = indice(b.righe(), /^git push origin refs\/heads\/claude\/sette:refs\/heads\/claude\/sette$/);
+  const voce = indice(b.righe(), /^node scripts\/verify-local\.mjs registra$/);
+  assert.ok(spinta >= 0 && voce > spinta && voce < indice(b.righe(), /server-fondi-pratica/), b.righe().join('\n'));
 });
+
+// #1648: la spinta del server precede finish, che può fermarsi prima della sua voce: la voce si scrive subito dopo la spinta.
+for (const [nome, risposte] of [
+  ['finish fuso', []],
+  ['finish rosso', [[/finish-local/, { code: 1, out: 'unit rossi' }]]],
+  ['ramo del server senza main del server', [[/merge-base --is-ancestor refs\/remotes\/origin\/main refs\/heads\/claude\/sette/, { code: 1, out: '' }]]],
+]) {
+  test(`app e server, ${nome}: la punta del server spinta entra nel registro prima di finish`, async () => {
+    const b = banco({ risposte, opz: { ritenta: 0 } });
+    await b.motore.avvia();
+    const righe = b.righe();
+    const spinta = indice(righe, /^git push origin refs\/heads\/claude\/sette:refs\/heads\/claude\/sette$/);
+    const voce = indice(righe, /^node scripts\/verify-local\.mjs registra$/);
+    assert.ok(spinta >= 0 && voce > spinta, righe.join('\n'));
+    const finish = indice(righe, /finish-local/);
+    assert.ok(finish === -1 || voce < finish, righe.join('\n'));
+  });
+}
 
 test('deploy.yml su main di filo-security: la spinta del server la pubblica GitHub, il PC non lancia un secondo deploy insieme', async () => {
   const soloScript = [/diff --name-only/, { code: 0, out: 'scripts/a.mjs' }];
@@ -454,11 +470,11 @@ test('app ferma al finish: il server non va su main', async () => {
   assert.equal(indice(b.righe(), /server-fondi/), -1);
 });
 
-test('ramo del server che non contiene main di filo-security: ci si ferma prima che l’app vada su main', async () => {
-  const b = banco({ risposte: [[/merge-base --is-ancestor refs\/remotes\/origin\/main refs\/heads\/claude\/sette/, { code: 1, out: '' }]] });
+test('ramo del server in conflitto con main di filo-security: ci si ferma prima che l’app vada su main', async () => {
+  const b = banco({ risposte: [[/merge-tree --write-tree refs\/remotes\/origin\/main refs\/heads\/claude\/sette/, { code: 1, out: '' }]] });
   const p = (await b.motore.avvia()).pratiche[7];
   assert.equal(p.fase, 'fermo');
-  assert.match(p.fermo.motivo, /non contiene main di filo-security.*l’app non è andata su main.*riprendi 7/);
+  assert.match(p.fermo.motivo, /va in conflitto con main di filo-security.*l’app non è andata su main.*riprendi 7/);
   assert.equal(indice(b.righe(), /finish-local/), -1);
   assert.equal(indice(b.righe(), /server-fondi/), -1);
 });
@@ -485,9 +501,9 @@ test('regole toccate: avviso per la pubblicazione a Filo chiuso, il lavoro si ch
 // Il confronto con l'elenco del bake sta nelle prove del server (fonti-bake-elenco-del-pc-1937), che girano a ogni sua spinta.
 test('il PC conosce tutte le fonti che il server incorpora: con una sola mancante pubblicherebbe GitHub col main di Filo di prima', () => {
   const attese = ['src/shared/feedbackTransitions.js', 'src/shared/verifierRound.js', 'src/shared/domande.js', 'filo_filosofia.txt',
-    'src/shared/mittenti.js', 'src/shared/politicaModelli.js', 'src/shared/ambiti.js', 'src/shared/ricorrenti.js', 'src/shared/feedbackAttese.js',
+    'filo_design.txt', 'src/shared/mittenti.js', 'src/shared/politicaModelli.js', 'src/shared/ambiti.js', 'src/shared/ricorrenti.js', 'src/shared/feedbackAttese.js',
     'src/shared/schede.js', 'src/shared/prioritaTre.js', 'src/shared/novitaFusione.js', 'src/shared/consegna.js', 'src/shared/elenchiFusione.js', 'src/shared/rigaVersioni.js',
-    'src/shared/fusionePropria.js', 'src/shared/regolePubblicate.js'];
+    'src/shared/fusionePropria.js', 'src/shared/regolePubblicate.js', 'src/shared/spesaGiudici.js'];
   assert.deepEqual([...INCORPORATI_DAL_SERVER].sort(), [...attese].sort());
   // Il confronto col diff è per percorso esatto: un nome sbagliato non farebbe mai ripubblicare, anche senza il server accanto.
   assert.deepEqual(INCORPORATI_DAL_SERVER.filter((f) => !existsSync(join(ROOT, f))), [], 'fonti incorporate che nel repo non esistono');

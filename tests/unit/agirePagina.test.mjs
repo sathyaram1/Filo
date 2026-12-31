@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { sorgenteModulo } from '../helpers/sorgentePreferenze.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -205,7 +206,9 @@ test('il tetto per acquisto: oltre si ferma; con un tetto si ferma anche un prez
 
 test('i prezzi nella pagina si raccolgono con le stesse valute con cui si legge l\'importo', () => {
   for (const [s, atteso] of [['¥1,200', { importo: 1200, valuta: 'JPY' }], ['euro 49,90', { importo: 49.9, valuta: 'EUR' }],
-    ['49,90 EUR', { importo: 49.9, valuta: 'EUR' }], ['CHF 12.50', { importo: 12.5, valuta: 'CHF' }], ['$899.00', { importo: 899, valuta: 'USD' }]]) {
+    ['49,90 EUR', { importo: 49.9, valuta: 'EUR' }], ['CHF 12.50', { importo: 12.5, valuta: 'CHF' }], ['$899.00', { importo: 899, valuta: 'USD' }],
+    ['14\n120 €', { importo: 120, valuta: 'EUR' }], ['21:00 25 €', { importo: 25, valuta: 'EUR' }], ['nel 2027 120 €', { importo: 120, valuta: 'EUR' }],
+    ['1.234,50 €', { importo: 1234.5, valuta: 'EUR' }], ['1 234,50 €', { importo: 1234.5, valuta: 'EUR' }]]) {
     const m = A.PREZZO_TESTO.exec(`Prezzo: ${s} con spedizione`);
     assert.ok(m, s);
     assert.deepEqual(A.prezzo(m[0]), atteso, s);
@@ -309,7 +312,7 @@ test('il tetto per acquisto si sceglie con una regola sola: cifra storta o negat
   assert.equal(A.tettoValido('abc'), null);
   assert.equal(A.tettoValido(1e9), A.TETTO_MAX);
   const pagina = readFileSync(join(__dirname, '..', '..', 'src', 'pages', 'security', 'security-acquisti.js'), 'utf8');
-  const prefs = readFileSync(join(SHARED, 'preferences.js'), 'utf8');
+  const prefs = sorgenteModulo();
   for (const [nome, src] of [['Sicurezza', pagina], ['chat', prefs]]) {
     assert.match(src, /tettoValido/, nome);
     assert.doesNotMatch(src, /Math\.min\(100000|TETTO_MAX = /, nome);

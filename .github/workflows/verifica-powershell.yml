@@ -9,6 +9,8 @@ on:
   push:
     paths:
       - '.github/workflows/verifica-powershell.yml'
+      - 'src/main/services/batteriaSistema.js'
+      - 'src/main/services/audioSistema.js'
       - 'src/main/services/bluetoothNuovi.js'
       - 'src/main/services/comandiSistema.js'
       - 'src/main/services/iconeDesktop.js'
@@ -53,7 +55,6 @@ jobs:
           set -o pipefail
           node --test --test-reporter=tap tests/unit/scriptPowerShell.test.mjs 2>&1 | tee script-ps.log
 
-      # Dalla cloud il registro non si scarica, le annotazioni sì.
       - name: Errori come annotazioni
         if: failure()
         run: |

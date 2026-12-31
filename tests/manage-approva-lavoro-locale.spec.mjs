@@ -123,7 +123,9 @@ test('su ogni altra pratica dei Ricevuti il tasto non c’è, né nel dettaglio 
   for (const p of altre) {
     await page.evaluate((id) => window.__mgTest.openDetail(id), p._id);
     await expect(page.locator('#mgAcceptBtn'), p._id).toBeVisible();
-    await expect(page.locator('#mgAcceptBtn'), p._id).not.toHaveClass(/sn-btn-secondary/);
+    // Chi chiede la fiducia ha pieno «Fidato e in coda» (#3225.2), gli altri «→ Fila».
+    const pieno = page.locator(p.statusReason === 'fidato' ? '#mgFidatoInCodaBtn' : '#mgAcceptBtn');
+    await expect(pieno, p._id).not.toHaveClass(/sn-btn-secondary/);
     await expect(page.locator('#mgAcceptLocalBtn'), p._id).toHaveCount(0);
     await page.locator(`.mg-item[data-id="${p._id}"]`).click({ button: 'right' });
     // A icone (#2555): i nomi delle icone e delle varianti nei loro menu.

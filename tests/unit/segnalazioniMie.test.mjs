@@ -96,6 +96,41 @@ test('mandata, inviata, risolta: la voce cambia stato e lo dice alle pagine aper
   assert.equal((await M.elenco()).find((x) => x.id === 'sub-2').stato, 'chiusa');
 });
 
+test('una segnalazione scritta da Filo in chat resta sua, e chi la risolve dice in quale versione: B6 le cerca lì (#3487)', async () => {
+  await M.registra({ id: 'sub-filo', testo: 'Schermo intero', daFilo: true });
+  await M.registra({ id: 'sub-mia', testo: 'Il tasto Salva' });
+  await M.inviata('sub-filo', { feedbackId: 'fbFilo' });
+  await M.chiusa('fbFilo', { stato: 'risolta', risposta: 'Premi F11.', versione: '0.3.31' });
+  M = avvia();
+  const voci = await M.elenco();
+  const filo = voci.find((x) => x.id === 'sub-filo');
+  assert.equal(filo.daFilo, true);
+  assert.equal(filo.versione, '0.3.31');
+  const mia = voci.find((x) => x.id === 'sub-mia');
+  assert.equal(mia.daFilo, undefined);
+  assert.equal(mia.versione, undefined);
+  for (const id of ['sub-filo', 'sub-mia']) await M.togli(id);
+});
+
+test('#1400 ritirata: resta scritto che l’ha chiusa chi l’ha mandata, e non si va più a chiederne lo stato', async () => {
+  await M.registra({ id: 'sub-rit', testo: 'ripensato' });
+  await M.inviata('sub-rit', { feedbackId: 'fbRit', mittente: 'segno-1' });
+  // #1742: il segno di chi l'ha mandata regge un riavvio, o domani «Ritira» sparirebbe.
+  M = avvia();
+  assert.equal((await M.elenco()).find((x) => x.id === 'sub-rit').mittente, 'segno-1');
+  assert.ok((await M.numeri()).aperti.includes('fbRit'));
+  await M.ritirata('sub-rit');
+  const stato = async () => (await M.elenco()).find((x) => x.id === 'sub-rit').stato;
+  assert.equal(await stato(), 'ritirata');
+  assert.ok(!(await M.numeri()).aperti.includes('fbRit'));
+  await M.chiusa('fbRit', { stato: 'chiusa' });
+  await M.inviata('sub-rit', { feedbackId: 'fbRit' });
+  assert.equal(await stato(), 'ritirata');
+  const v = M.voce({ id: 'z', testo: 'x', stato: 'risolta' });
+  assert.equal(M.applica(v, 'ritirata'), null, 'una già risolta non si ritira');
+  await M.togli('sub-rit');
+});
+
 test('un invio che non parte resta scritto come «non partito», mai «in partenza» per sempre', async () => {
   await M.registra({ id: 'sub-3', testo: 'senza rete' });
   await M.nonPartita('sub-3');
@@ -215,6 +250,21 @@ test('i numeri dell\'elenco: tutte le voci partite, e a parte quelle ancora da c
   await M.togli('fbChat');
   assert.deepEqual([...(await M.numeri()).tutti].sort(), ['fbBox', 'fbRiap'], 'una voce tolta non è più seguita');
   assert.deepEqual(await Disco.runIncognito(() => M.numeri()), { tutti: [], aperti: [] });
+});
+
+test('#4489 il numero che il server dà dopo l’invio arriva nell’elenco, e poi non si richiede più', async () => {
+  await M.svuota();
+  await M.registra({ id: 'sub-o', testo: 'dell’owner' });
+  await M.inviata('sub-o', { feedbackId: 'fbO', num: '' });
+  await M.registra({ id: 'fbN', feedbackId: 'fbN', testo: 'col numero', stato: 'inviata', num: '12' });
+  const chiesti = [];
+  const leggi = async (ids) => { chiesti.push(ids); return [{ _id: 'fbO', num: '4490' }]; };
+  await M.completaNumeri(leggi);
+  await M.completaNumeri(leggi);
+  assert.deepEqual(chiesti, [['fbO']]);
+  const v = (await M.elenco()).find((x) => x.id === 'sub-o');
+  assert.equal(v.num, '4490');
+  assert.equal(v.stato, 'inviata');
 });
 
 test('chi aveva già segnalato lo sa il registro dei numeri', async () => {

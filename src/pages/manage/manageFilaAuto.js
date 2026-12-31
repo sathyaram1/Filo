@@ -75,7 +75,7 @@
       const p = document.createElement('p');
       p.className = 'mg-auto-warn';
       const dietro = x.dietro && x.dietro.length ? `: lo aspettano ${x.dietro.map((k) => `#${k}`).join(', ')}` : '';
-      p.textContent = `#${x.numero} tiene i suoi file da ${Q.conta(x.ore, 'ora', 'ore')}${dietro}.`;
+      p.textContent = `#${x.numero} tiene i suoi file da ${Q.conta(x.ore, 'ora', 'ore')}${x.perche ? ` (${x.perche})` : ''}${dietro}.`;
       incagliati.appendChild(p);
     }
     incagliati.hidden = !lista.length;
@@ -173,7 +173,7 @@
 
   document.addEventListener('mg-scheda', (e) => { if (e.detail && e.detail.tab === 'automation') carica(); });
   if (window.filo && window.filo.onBroadcast) {
-    window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed')) carica(); });
+    window.filo.onBroadcast((m) => { if (m && (m.type === (MSG.AUTH_CHANGED || 'auth_changed') || (m.type === MSG.GESTIONE_CAMBIATA && m.scheda === 'automation'))) carica(); });
   }
 
   window.__mgFilaAuto = { carica, spiegazione: (k) => SPIEGA[k] || '' };

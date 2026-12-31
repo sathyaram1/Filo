@@ -435,6 +435,10 @@ await prova('la chat più carica che l’app costruisce passa', () => {
 });
 await prova('un anonimo crea le attività della sua ora', () => assertSucceeds(setDoc(doc(anon, `${COLL_ATTIVITA}/${idBuono}`), ATTIVITA)));
 await prova('ma non le riscrive', () => assertFails(setDoc(doc(anon, `${COLL_ATTIVITA}/${idBuono}`), ATTIVITA)));
+await prova('una copia vecchia, senza i compiti ricorrenti, crea ancora le sue', () => {
+  const { compiti: _c, ...vecchie } = { ...ATTIVITA, pseudonimo: 'e'.repeat(20) };
+  return assertSucceeds(setDoc(doc(anon, `${COLL_ATTIVITA}/${C.idDocumento(vecchie)}`), vecchie));
+});
 await prova('l’admin legge le attività', () => assertSucceeds(getDoc(doc(owner, `${COLL_ATTIVITA}/${idBuono}`))));
 await prova('le attività più cariche che l’app costruisce (ogni combinazione di ogni misura, ai tetti) passano', () => {
   const dati = C.oraVuota();

@@ -17,7 +17,7 @@ const SCRIPT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'scr
 const ghExeFinto = (bin) => copyFileSync(process.execPath, join(bin, 'gh.exe'));
 
 const {
-  scegliUltimoVerde, corseVerdi, rilascioFermo, testoRilascioFermo, rigaCorsa, verdePiuNuovoDelTag, SOGLIA_ORE, CHIAVE_FERMO,
+  scegliUltimoVerde, corseVerdi, rilascioFermo, testoRilascioFermo, rigaCorsa, verdePiuNuovoDelTag, shaDaPubblicare, SOGLIA_ORE, CHIAVE_FERMO,
   oreDalPrimoVerde, testoFermoDopoIlVerde, SOGLIA_VERDE_ORE, CHIAVE_FERMO_DOPO_VERDE, chiaveDelFermo,
   passaIlCancello, LAVORO_UNIT_WINDOWS, CAMPI_CORSA, CAMPI_LAVORO, testoDopoIlVerde,
 } = await import('../../scripts/ultima-suite-verde.mjs');
@@ -70,6 +70,15 @@ describe('il commit più nuovo di main con la suite verde', () => {
     assert.equal(verdePiuNuovoDelTag('c2', 'c3', antenato), false, 'un verde vecchio (una corsa rifatta) ripubblicherebbe codice vecchio');
     assert.equal(verdePiuNuovoDelTag('c2', '', antenato), true, 'senza versioni precedenti ogni verde è nuovo');
     assert.equal(verdePiuNuovoDelTag('', 'c3', antenato), false);
+  });
+
+  test('la minor del canale stabile esce anche sul commit dell\'ultima versione, mai su uno più vecchio', () => {
+    const antenato = (a, b) => MAIN.indexOf(a) >= MAIN.indexOf(b);
+    assert.equal(shaDaPubblicare({ verde: 'c3', tagSha: 'c3', eAntenato: antenato }), '', 'il veloce non ripubblica');
+    assert.equal(shaDaPubblicare({ verde: 'c3', tagSha: 'c3', eAntenato: antenato, stabile: true }), 'c3');
+    assert.equal(shaDaPubblicare({ verde: 'c4', tagSha: 'c3', eAntenato: antenato, stabile: true }), 'c4');
+    assert.equal(shaDaPubblicare({ verde: 'c2', tagSha: 'c3', eAntenato: antenato, stabile: true }), '', 'a chi sta sul veloce tornerebbe indietro');
+    assert.equal(shaDaPubblicare({ verde: '', tagSha: 'c3', eAntenato: antenato, stabile: true }), '');
   });
 
   test('di più corse verdi sullo stesso commit si tiene la prima (la più nuova)', () => {
@@ -162,14 +171,15 @@ describe('di corse e lavori si leggono solo i campi chiesti a GitHub', () => {
 // Il comando intero (`--commit-dopo`) gira nei passi di importanti.yml, in tests/unit/releaseSuite.test.mjs.
 describe('i commit entrati dopo l\'ultimo verde, per il feedback di un rosso su main', () => {
   test('tutti se ci stanno; tagliati, dice quanti ne restano fuori e come leggerli', () => {
-    assert.equal(testoDopoIlVerde({ verde: 'c1', righe: ['c3 b', 'c2 a'], totale: 2 }),
-      'Commit entrati su main dopo l ultimo verde (c1), 2:\nc3 b\nc2 a');
-    assert.equal(testoDopoIlVerde({ verde: 'c1', righe: ['c9 z'], totale: 8 }),
-      'Commit entrati su main dopo l ultimo verde (c1), 8:\nc9 z\n… elenco tagliato: altri 7 commit, git log --first-parent c1..HEAD');
+    const controlli = ['unit-windows'];
+    assert.match(testoDopoIlVerde({ controlli, verde: 'c1', righe: ['c3 b', 'c2 a'], totale: 2 }), /\(c1\), 2:\nc3 b\nc2 a$/);
+    assert.match(testoDopoIlVerde({ controlli, verde: 'c1', righe: ['c9 z'], totale: 8 }),
+      /\(c1\), 8:\nc9 z\n… elenco tagliato: altri 7 commit, git log --first-parent c1\.\.HEAD$/);
   });
 
-  test('senza un verde lo si dice, invece di un elenco vuoto', () => {
-    assert.match(testoDopoIlVerde({ verde: '' }), /^Nessun commit verde su main/);
+  test('senza un verde lo si dice, e con le corse non lette non si dice che non c\'è', () => {
+    assert.match(testoDopoIlVerde({ controlli: ['unit-windows'] }), /^Nessun verde degli unit su Windows/);
+    assert.doesNotMatch(testoDopoIlVerde({ controlli: ['unit-windows'], errore: 'HTTP 403' }), /^Nessun verde/);
   });
 });
 
@@ -181,7 +191,7 @@ describe('la pubblicazione ferma', () => {
   test(`ferma anche con un verde, se da più di ${SOGLIA_VERDE_ORE} ore non esce: il guasto sta dopo la scelta`, () => {
     // Il caso che ha fermato i rilasci per tre settimane: cancello unit rosso su Windows, allarme assorbito.
     assert.equal(rilascioFermo({ oreDallUltima: 100, commitDopoTag: 3, verdeDopoTag: true, oreDalVerde: 68 }), 'dopo-il-verde');
-    assert.equal(rilascioFermo({ oreDallUltima: 400, commitDopoTag: 3, verdeDopoTag: true, oreDalVerde: 13 }), 'dopo-il-verde');
+    assert.equal(rilascioFermo({ oreDallUltima: 400, commitDopoTag: 3, verdeDopoTag: true, oreDalVerde: 31 }), 'dopo-il-verde');
   });
 
   test('non ferma: entro la soglia, senza codice nuovo, o con un verde appena arrivato da pubblicare', () => {
@@ -258,11 +268,15 @@ describe('la pubblicazione ferma', () => {
     assert.match(testoFermoDopoIlVerde({ tag: 'v0.2.301', oreDallUltima: 100 }).titolo, /alla v0\.2\.301 da 4 giorni/);
   });
 
-  test('senza un verde, e senza corse lette, lo dice invece di tacere', () => {
-    const { testo } = testoRilascioFermo({ tag: 'v1.0.0', oreDallUltima: 72, commitDopoTag: 2, verde: '', corse: [], erroreApi: 'HTTP 403' });
-    assert.match(testo, /nessun commit verde/);
+  test('corse lette e nessun verde: lo dice; corse non lette: dice quello e il motivo, non che il verde manca', () => {
+    const fermo = (erroreApi) => testoRilascioFermo({ tag: 'v1.0.0', oreDallUltima: 72, commitDopoTag: 2, verde: '', corse: [], erroreApi });
+    assert.match(fermo('').testo, /nessun commit verde/);
+    assert.match(fermo('').titolo, /nessun commit di main con le prove importanti verdi/);
+    const { titolo, testo } = fermo('HTTP 403');
+    assert.match(titolo, /non si sono lette/);
+    assert.match(testo, /non si sono lette \(HTTP 403\)/);
     assert.match(testo, /\(nessuna letta\)/);
-    assert.match(testo, /HTTP 403/);
+    assert.doesNotMatch(`${titolo}\n${testo}`, /nessun commit|nessuno ha/);
   });
 
   test('una corsa senza dati si scrive lo stesso, senza «undefined»', () => {
@@ -281,6 +295,7 @@ const fs = require('fs');
 const p = process.argv.find((a) => a.startsWith('repos/')) || '';
 const s = JSON.parse(fs.readFileSync(process.env.FAKE_GH_STATO, 'utf8'));
 fs.appendFileSync(process.env.FAKE_GH_ARGV, JSON.stringify(process.argv) + '\\n');
+if ((s.illeggibili || []).some((x) => p.includes(x))) { process.stderr.write('gh: Server Error (HTTP 502)'); process.exit(1); }
 if (p.includes('/actions/workflows/importanti.yml/runs')) {
   const runs = s.runs.filter((r) => !p.includes('status=success') || r.conclusion === 'success')
     .map((r) => (s.zavorra ? { ...r, head_commit: { message: 'z'.repeat(s.zavorra) } } : r));
@@ -293,7 +308,7 @@ if (p.includes('/actions/workflows/importanti.yml/runs')) {
 else { process.stderr.write('percorso non previsto ' + p); process.exit(1); }
 `;
 
-  async function scegli({ oreVersione, oreVerde, senzaWindows = false, zavorra = 0 }) {
+  async function scegli({ oreVersione, oreVerde, senzaWindows = false, zavorra = 0, corpo = '', illeggibili = [], ambiente = {} }) {
     const tmp = cartellaTemporanea('filo-scelta-vera-');
     const repo = join(tmp, 'main');
     const ricevute = [];
@@ -313,7 +328,7 @@ else { process.stderr.write('percorso non previsto ' + p); process.exit(1); }
       git(repo, ['config', 'user.email', 'p@f']);
       git(repo, ['config', 'user.name', 'p']);
       const sha = [];
-      for (const [ore, msg] of [[oreVersione, 'release: v0.2.228 [skip ci]'], [oreVerde + 2, 'merge-gate: #1 via server'], [1, 'merge-gate: #2 via server']]) {
+      for (const [ore, msg] of [[oreVersione, 'release: v0.2.228 [skip ci]'], [oreVerde + 2, `merge-gate: #1 via server${corpo}`], [1, 'merge-gate: #2 via server']]) {
         writeFileSync(join(repo, 'f.txt'), `${msg}\n`, { flag: 'a' });
         git(repo, ['add', 'f.txt']);
         git(repo, ['commit', '-qm', msg], { GIT_AUTHOR_DATE: oreFa(ore), GIT_COMMITTER_DATE: oreFa(ore) });
@@ -332,12 +347,12 @@ else { process.stderr.write('percorso non previsto ' + p); process.exit(1); }
       const corsaDi = (s, conclusion, ore) => ({ id: ore * 10, head_sha: s, conclusion, status: 'completed', event: 'push',
         head_branch: 'main', created_at: oreFa(ore + 1), updated_at: oreFa(ore), html_url: `https://github.com/o/r/actions/runs/${ore}` });
       writeFileSync(join(tmp, 'stato.json'), JSON.stringify({
-        pubblicata: oreFa(oreVersione), runs: [corsaDi(sha[2], 'failure', 0.5), corsaDi(sha[1], 'success', oreVerde)],
-        senzaWindows: senzaWindows ? [oreVerde * 10] : [], zavorra,
+        pubblicata: oreFa(oreVersione), runs: [corsaDi(sha[2], 'failure', 0.5), corsaDi(sha[1], 'success', oreVerde), corsaDi(sha[0], 'success', oreVersione)],
+        senzaWindows: senzaWindows ? [oreVerde * 10] : [], zavorra, illeggibili,
       }));
       const env = {
         ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, FAKE_GH_STATO: join(tmp, 'stato.json'),
-        FAKE_GH_ARGV: join(tmp, 'argv.log'),
+        FAKE_GH_ARGV: join(tmp, 'argv.log'), GITHUB_EVENT_NAME: 'workflow_dispatch', SOLO_URGENTI: '', ...ambiente,
         GITHUB_REPOSITORY: 'o/r', GITHUB_OUTPUT: join(tmp, 'output.txt'), GITHUB_STEP_SUMMARY: join(tmp, 'riassunto.md'),
         FILO_BUILD_PASSPHRASE: 'prova', FILO_ROUTINE_API: `http://127.0.0.1:${srv.address().port}`,
         NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localhost',
@@ -384,6 +399,17 @@ else { process.stderr.write('percorso non previsto ' + p); process.exit(1); }
     assert.equal(r.output.trim(), `sha=${r.verde}`);
   });
 
+  test('#3487: la corsa della notte pubblica la versione nuova; quella lanciata da una priorità 3 solo se la 3 c\'è ancora', async () => {
+    const notte = await scegli({ oreVersione: 40, oreVerde: 3, ambiente: { GITHUB_EVENT_NAME: 'schedule' } });
+    assert.equal(notte.output.trim(), `sha=${notte.verde}`);
+    const urgente = await scegli({ oreVersione: 3, oreVerde: 0.7, corpo: '\n\nRilascio: subito', ambiente: { SOLO_URGENTI: 'true' } });
+    assert.equal(urgente.output.trim(), `sha=${urgente.verde}`);
+    const uscita = await scegli({ oreVersione: 3, oreVerde: 0.7, ambiente: { SOLO_URGENTI: 'true' } });
+    assert.equal(uscita.output.trim(), 'sha=', 'la 3 è già uscita: una seconda versione non serve');
+    assert.match(uscita.riassunto, /è già uscita/);
+    assert.equal(uscita.codice, 0);
+  });
+
   test('#1184: un verde della sola suite Playwright non si sceglie, e il fermo dice che è senza verde e perché', async () => {
     const r = await scegli({ oreVersione: 112, oreVerde: 108, senzaWindows: true });
     assert.equal(r.output.trim(), 'sha=', 'il cancello su Windows lo rifiuterebbe a ogni giro: non si prova nemmeno');
@@ -394,6 +420,21 @@ else { process.stderr.write('percorso non previsto ' + p); process.exit(1); }
     assert.ok(r.riassunto.includes(r.verde), 'anche il riassunto della corsa dice perché quel verde non conta');
     assert.equal(r.codice, 1);
   });
+
+  // Il secondo caso trova il verde dell'ultima versione, ma i lavori della corsa più nuova restano ignoti.
+  for (const [cosa, illeggibili] of [['le corse', ['importanti.yml/runs']], ['i lavori della corsa più nuova', ['runs/680/jobs']]]) {
+    test(`#1139.4: GitHub non risponde per ${cosa}: il fermo dice che non si sono letti, non che nessun commit è verde`, async () => {
+      const r = await scegli({ oreVersione: 100, oreVerde: 68, illeggibili });
+      assert.equal(r.output.trim(), 'sha=');
+      assert.equal(r.ricevute.length, 1);
+      const [{ name, text }] = r.ricevute;
+      assert.match(name, /non si sono lette/);
+      assert.match(text, /non si sono lette \([^)]*HTTP 502/);
+      assert.match(r.riassunto, /non si sono lette: .*HTTP 502/);
+      assert.doesNotMatch(`${name}\n${text}\n${r.riassunto}`, /nessuno ha le prove|nessun commit di main|nessun verde/);
+      assert.equal(r.codice, 1);
+    });
+  }
 });
 
 // Il caso di #569: il feedback di un fermo resta aperto (parcheggiato) anche dopo che una versione è uscita. Il server

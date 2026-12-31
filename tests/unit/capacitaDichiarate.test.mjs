@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { sorgenteDeiPrompt } from '../helpers/sorgentePrompt.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -31,12 +32,12 @@ test('#1658 — il contesto della chat porta il link del codice, dalla costante 
   const sezioni = globalThis.SN_TRATTO_VIVO.sezioniUtente({ sistema: 'win32', capacita: CAP.renderIndexForPrompt({}) });
   const capacita = sezioni.find((s) => s.chiave === 'CAPACITA').testo;
   assert.match(capacita, /codice di Filo[^.]*github\.com\/sathyaram1\/Filo[^.]*chi lo chiede[^.]*leggendolo/);
-  // Scritto una volta: prompts.js lo riceve, non lo ripete.
-  assert.doesNotMatch(leggi('src/shared/prompts.js'), /sathyaram1/);
+  // Scritto una volta: i prompt lo ricevono, non lo ripetono.
+  assert.doesNotMatch(sorgenteDeiPrompt(), /sathyaram1/);
   assert.equal((leggi('src/shared/constants.js').match(/github\.com\/sathyaram1\/Filo/g) || []).length, 1);
 });
 
-// Come lo compone turnoChat (terminaleDelPrompt): la shell risolta dalla preferenza del terminale e le sue regole.
+// Come lo compone turnoRichiesta (terminaleDelPrompt): la shell risolta dalla preferenza del terminale e le sue regole.
 function computer(piattaforma, preferita) {
   const vera = process.platform;
   Object.defineProperty(process, 'platform', { value: piattaforma });
@@ -104,7 +105,7 @@ test('#771.2 — col fornitore la voce torna disponibile, con come si usa e lo s
 });
 
 test('#771.2 — la chat e il dettaglio leggono il cancello con le impostazioni di adesso', () => {
-  assert.match(leggi('src/main/services/turnoChat.js'), /renderIndexForPrompt\(await cancelliDelModello\(\)\)/);
+  assert.match(leggi('src/main/services/turnoRichiesta.js'), /renderIndexForPrompt\(await cancelliDelModello\(\)\)/);
   assert.match(leggi('src/main/services/azioni/impostazioni.js'), /renderDetailForPrompt\(ids, await cancelliDelModello\(\)\)/);
   assert.match(leggi('src/main/tabs/proxy.js'), /ProxyTab\.isConfigured\(await this\._readSettings\(\)\)/, 'la scheda decide con la stessa regola');
 });

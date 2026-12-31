@@ -1,5 +1,5 @@
-// Le righe di un file (i rossi di una corsa) stampate come annotazioni d'errore di GitHub. Dalla cloud delle routine
-// registri e allegati di una corsa non si scaricano; le annotazioni si leggono con l'API (check-runs/<lavoro>/annotations).
+// Le righe di un file (i rossi di una corsa) stampate come annotazioni d'errore di GitHub: dalla cloud delle routine si
+// leggono con l'API (check-runs/<lavoro>/annotations), senza scorrere il registro. Gli allegati di una corsa da lì non si scaricano.
 // Non decide niente: esce 0 sempre. Uso: node scripts/annotazioni-github.mjs <file> "<titolo>". Regole: tests/unit/annotazioniGithub.test.mjs.
 
 import { existsSync, readFileSync } from 'node:fs';

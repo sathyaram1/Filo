@@ -15,7 +15,7 @@ const { MSG } = SN_MSG;
 const Storage = globalThis.SN_STORAGE;
 const Costs = globalThis.SN_COSTS;
 const I18n = globalThis.SN_I18N;
-const { broadcastToTabs } = require('./broadcast');
+const { broadcastToTabs, annunciaAlLato } = require('./broadcast');
 // Questi vivono in moduli che caricano questo: si chiedono al momento della chiamata, non al caricamento.
 const segretiCustoditi = (...a) => require('./porteUscita').segretiCustoditi(...a);
 const wireSafebrowse = (...a) => require('./handlers').wireSafebrowse(...a);
@@ -36,6 +36,7 @@ const Gate = globalThis.SN_MODEL_GATE.create({
   // Lo crea handlers/contatori.js, registrato più sotto: lo si chiede a ogni chiamata.
   contatore: () => globalThis.SN_CONTATORI_MAIN,
   durataCache: (s) => globalThis.SN_FILO_CONTESTO.tetti(s && s.contestoFilo, Defaults.get().contestoFilo).cache,
+  ordinaHost: (a, action) => globalThis.SN_VELOCITA_HOST.applica(a, { misuraSola: action === ACTIONS.PROVIDER_TEST }),
 });
 
 // Chiave GSB effettiva: la condivisa (build, o quella dell'admin finché è dentro) vince sulla personale.
@@ -489,10 +490,16 @@ async function riportaSceltePerse() {
   return perse;
 }
 
+// Una partenza dell'owner cambiata (#3072) vale subito, nelle pagine aperte e nei moduli del main.
+async function seguiPartenze(prima, dopo) {
+  if (JSON.stringify(prima.partenze) !== JSON.stringify(dopo.partenze)) await applySettingsUpdate({});
+}
+
 try {
-  Defaults.onChanged(() => {
+  Defaults.onChanged((dopo, prima) => {
     avvisaSeLaProntezzaCambia().catch(() => {});
     riportaSceltePerse().catch(() => {});
+    seguiPartenze(prima || {}, dopo || {}).catch(() => {});
     // La pagina Modelli ha già risposto con la copia in memoria: il dato nuovo arriva così (#1094).
     try { require('./broadcast').broadcastToFiloPages({ type: MSG.DEFAULT_MODELS_CHANGED }); } catch (_) {}
   });
@@ -533,7 +540,9 @@ function senzaRaccolti(parziale) {
 // `ripristino`: le pagine aperte scartano quello che avevano scritto e non ancora spedito (#1343.8).
 // `scelta`: l'ha cambiata l'utente (una pagina di impostazioni, la chat). L'incognito non ricorda le visite, non le
 // scelte (#590.13): da lì va anche sul disco, senza i campi raccolti navigando.
-async function applySettingsUpdate(partial, { mentreScrive = false, ripristino = false, scelta = false } = {}) {
+// `detti`, `partenza`: le voci scelte per nome e quelle che tornano a seguire la partenza (src/shared/partenze.js).
+async function applySettingsUpdate(partial, { mentreScrive = false, ripristino = false, scelta = false, detti = [], partenza = [] } = {}) {
+  const scelte = { detti, partenza };
   // Gli override dei token estetici finiscono dentro <style> iniettati in
   // tutte le superfici (incluse pagine web esterne): qui, nel choke point
   // delle scritture, teniamo solo i valori che passano la whitelist per tipo.
@@ -547,6 +556,11 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
     for (const [id, r] of esito.rifiutate) console.warn('[Filo] scorciatoia non salvata', id, r && r.tipo);
     partial = { ...partial, scorciatoie: esito.valori };
   }
+  if (partial && partial.combinazioni && typeof partial.combinazioni === 'object' && globalThis.SN_COMBINAZIONI) {
+    const esito = globalThis.SN_COMBINAZIONI.daScrivere(partial.combinazioni, (await Storage.getSettings())?.combinazioni);
+    for (const [id, r] of esito.rifiutate) console.warn('[Filo] combinazione non salvata', id, r && r.tipo);
+    partial = { ...partial, combinazioni: esito.valori };
+  }
   // La chiave OpenRouter propria si mette e si toglie da due posti
   // (Impostazioni e pagina Crediti, #629): se cambia, il rifiuto registrato
   // per quella di prima non vale più, e la pagina Crediti aperta accanto si
@@ -558,11 +572,17 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   }
   const Disco = require('../shim/storage');
   const daIncognito = Disco.inIncognito();
-  if (scelta && daIncognito) await Disco.runNormale(() => Storage.updateSettings(senzaRaccolti(partial)));
-  const merged = await Storage.updateSettings(partial);
+  for (const [voce, mostra] of Object.entries((partial && partial.homeSistema) || {})) {
+    if (mostra === true) try {
+      const { cambiato, layout } = await require('./carteHome').mostraVoce(voce);
+      if (cambiato) annunciaAlLato(daIncognito, { type: MSG.CARTE_HOME_CAMBIATE, layout });
+    } catch (_) {}
+  }
+  if (scelta && daIncognito) await Disco.runNormale(() => Storage.updateSettings(senzaRaccolti(partial), scelte));
+  const merged = await Storage.updateSettings(partial, scelte);
   if (!daIncognito) {
     const chiave = globalThis.SN_CONST.STORAGE_KEYS.SETTINGS;
-    Disco.seguiNelIncognito(chiave, (v) => Storage.normalizza(Storage.deepMerge(Storage.normalizza(v), senzaRaccolti(partial))));
+    Disco.seguiNelIncognito(chiave, (v) => Storage.conPezzo(v, senzaRaccolti(partial), scelte).daScrivere);
   }
   if (ownKeyBefore !== null && ownKeyBefore !== String(merged?.apiKeys?.openrouter || '').trim()) {
     try { await globalThis.SN_WALLET_MAIN?.ownKeyChanged?.(); } catch (_) {}
@@ -571,8 +591,10 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   try { require('../popup-menu').segui(merged); } catch (_) {}
   try { require('../tastieraSchermo').segui(merged); } catch (_) {}
   try { require('../shortcuts').configura(merged); } catch (_) {}
+  if (partial && partial.menuIcone) require('./layoutIcone').seguiImpostazioni(merged).catch((e) => console.warn('[Filo] ordine delle icone:', e?.message || e));
   try { require('../confermeSopraPagina').seguiTema(merged); } catch (_) {}
   try { require('../strisciaLavoro').seguiTema(merged); } catch (_) {}
+  try { require('../barraIndirizzo').seguiTema(merged); } catch (_) {}
   broadcastToTabs({ type: MSG.SETTINGS_UPDATED, settings: merged, ...(ripristino ? { ripristino: true } : {}) });
   avvisaSeLaProntezzaCambia().catch(() => {});
   try {
@@ -622,6 +644,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   } catch (_) {}
   try { require('./bloccoYouTube').configureFromSettings(merged); } catch (_) {}
   try { require('./siteBlock').configureFromSettings(merged); } catch (_) {}
+  try { require('./schedeGiudizio').configureFromSettings(merged); } catch (_) {}
   try { require('../propostaEmail').impostazioni(merged); } catch (_) {}
   try { require('./testoDeiCampi').impostazioni(merged); } catch (_) {}
   // Una scheda già aperta su un sito appena messo in lista si porta via subito (#590).
@@ -631,6 +654,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   try { require('./downloads').configureFromSettings(merged); } catch (_) {}
   try { require('./altreApp').seguiImpostazioni(merged); } catch (_) {}
   try { FiloParla.configura(merged); } catch (_) {}
+  try { require('./guardiaAppunti').seguiImpostazioni(merged); } catch (_) {}
   return merged;
 }
 

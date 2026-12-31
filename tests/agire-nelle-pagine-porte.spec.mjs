@@ -66,6 +66,13 @@ document.getElementById('f').addEventListener('submit', (e) => e.preventDefault(
 <script>document.getElementById('t').addEventListener('change', (e) => document.getElementById('f').prepend(e.target));</script>`,
   '/crea': `<title>Nuova partita</title><h1>Crea una partita</h1><form method="post" action="/partite"><label for="n">Nome partita</label>
 <input id="n" name="nome" type="text"><button>Crea</button></form>`,
+  // Come una posta sul web: i destinatari già messi sono tessere accanto al campo vuoto, il pulsante sta fuori dal modulo.
+  '/posta': `<title>Posta</title><p>Da: scuola@posta.example</p><div role="dialog" aria-label="Nuovo messaggio"><form>
+<div><input aria-label="Destinatari in A" value="io@posta.example"></div>
+<div>${Array.from({ length: 7 }, (_, i) => `<span data-hovercard-id="genitore${i + 1}@posta.example">Genitore ${i + 1}</span>`).join('')}<input id="ccn" aria-label="Destinatari in Ccn"></div>
+<div contenteditable="true" aria-label="Corpo del messaggio">Scrivete a segreteria@posta.example</div></form>
+<div role="button" tabindex="0" id="b">Invia</div></div>
+<script>document.getElementById('b').addEventListener('click', () => fetch('/mail', { method: 'POST', body: 'partita' }));</script>`,
 };
 
 async function server() {
@@ -128,6 +135,33 @@ for (const [pagina, cosa] of [['/ancora', 'un «Avanti» fatto da un link'], ['/
     }
   });
 }
+
+test('una mail a molti da un sito di posta: una conferma sola che dice quanti e chi, e con un destinatario in più dopo il sì non parte', async ({ app }) => {
+  const s = await server();
+  try {
+    await home(app);
+    await livelloAutonomia(app, 'automatico');
+    const url = `${s.base}/posta`;
+    const letta = await aperta(app, url);
+    const invia = numero(letta, /\[(\d+) pulsante\] Invia/);
+    const r = await esegui(app, { type: 'CLICCA', url, elemento: invia });
+    expect(s.ricevuti, 'niente parte senza il sì').toEqual([]);
+    expect(r.needsConfirm).toBeTruthy();
+    expect(r.describe).toContain('8 destinatari, 7 in copia nascosta, 1 in vista');
+    expect(r.describe).toContain('genitore7@posta.example');
+    expect(r.describe, 'né chi scrive né un indirizzo nel testo').not.toMatch(/segreteria@|scuola@/);
+
+    await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: numero(letta, /\[(\d+) campo «Destinatari in Ccn»/), testo: 'altro@posta.example' });
+    expect((await esegui(app, { type: 'CLICCA', url, elemento: invia }, { confirmed: true })).executed, 'il sì era per otto').toBe(false);
+    expect(s.ricevuti).toEqual([]);
+    expect((await esegui(app, { type: 'CLICCA', url, elemento: invia })).describe).toContain('9 destinatari');
+    expect((await esegui(app, { type: 'CLICCA', url, elemento: invia }, { confirmed: true })).executed).toBe(true);
+    await expect.poll(() => s.ricevuti.map((x) => x.corpo), { timeout: 10_000 }).toEqual(['partita']);
+  } finally {
+    await livelloAutonomia(app, 'default');
+    s.chiudi();
+  }
+});
 
 test('con un nome scritto e non mandato, un link verso un\'altra pagina porta lì senza che lo script della pagina veda il clic', async ({ app }) => {
   const s = await server();

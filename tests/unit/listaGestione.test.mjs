@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { writeFileSync } from 'node:fs';
 import { discoRighe } from '../helpers/discoRighe.mjs';
 
 const require = createRequire(import.meta.url);
@@ -174,19 +173,6 @@ test('#3413: un cambio aggiunge al file la sua riga, non riscrive le altre; una 
   assert.equal(righe.size, 1499);
   assert.equal(righe.get('d4').name, 'nuovo nome');
   assert.ok(!righe.has('d9'));
-});
-
-test('#3413: la copia di una versione prima si legge e si converte, senza rileggere i feedback', async () => {
-  const m = mondo(20);
-  const readTime = new Date(m.deps.adesso()).toISOString();
-  writeFileSync(m.file.file, JSON.stringify({
-    v: 1, chi: 'owner@x', campi: LG.firma(CAMPI), readTime, pienoAt: m.deps.adesso(), rows: [...m.docs.values()],
-  }));
-  const r = await LG.creaLista(m.deps).carica({ chi: 'owner@x', campi: CAMPI });
-  assert.equal(m.letture.tutti, 0);
-  assert.equal(r.rows.length, 20);
-  await m.file.scritto();
-  assert.equal(m.file.testo().split('\n').filter(Boolean).length, 21, 'una testa e una riga per feedback');
 });
 
 test('all\'uscita dall\'account la copia sparisce dal disco', async () => {

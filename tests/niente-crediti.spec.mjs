@@ -113,7 +113,7 @@ test('le pagine che l’utente apre e la presentazione di Filo non parlano più 
   await expect.poll(() => posto(app).then((p) => p.stato), { timeout: 20_000 }).toBe('ok');
 
   const trovati = [];
-  for (const url of ['filo://preferences/preferences.html', 'filo://options/options.html', 'filo://security/']) {
+  for (const url of ['filo://preferences/preferences.html', 'filo://options/options.html', 'filo://security/', 'filo://transparency/transparency.html', 'filo://scacchissimi/scacchissimi.html']) {
     const p = await openTab(url);
     await p.waitForLoadState('domcontentloaded');
     await p.waitForTimeout(1500);

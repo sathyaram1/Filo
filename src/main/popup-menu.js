@@ -3,6 +3,7 @@
 // Regole: patterns/una-finestra-a-comparsa-nasce-una-volta-e-si-riusa.md
 
 const { BrowserWindow, nativeTheme } = require('electron');
+const fs = require('node:fs');
 const path = require('node:path');
 const { hideForTests } = require('./test-window-mode');
 const { collegaScorciatoie } = require('./shortcuts');
@@ -11,9 +12,8 @@ const stati = new WeakMap();
 // Un menu solo in tutta l'app: aprirne uno in un'altra finestra chiude questo.
 let inVista = null;
 
-// Icone dei menu a elenco: il popup è una finestra a sé e non carica src/shared/icons.js, quindi
-// queste ne sono una COPIA — una voce che sta in tutte e due deve disegnare lo stesso. Il menu a icone (griglia)
-// prende le sue da src/shared/icons.js nel main, e le manda già disegnate.
+// Icone dei menu a elenco: una COPIA di src/shared/icons.js, e una voce che sta in tutte e due deve disegnare lo stesso.
+// Quelle che qui mancano, e tutte quelle del menu a icone (griglia), si prendono dalla libreria nel main.
 const ICON_PATHS = {
   // `note` in src/shared/icons.js: gli appunti vivono nell'editor, stessa icona.
   editor:
@@ -36,6 +36,11 @@ const ICON_PATHS = {
     '<path d="M4 17h3"/>' +
     '<path d="M11 17h9"/>' +
     '<circle cx="9" cy="17" r="2"/>',
+
+  // COPIA di `key` in src/shared/icons.js. Voce «Password» del menu Impostazioni.
+  key:
+    '<circle cx="8" cy="15" r="4"/>' +
+    '<path d="M10.8 12.2L20 3"/><path d="M16.5 6.5l2.5 2.5"/><path d="M14 9l2 2"/>',
 
   lock:
     '<rect x="5" y="11" width="14" height="9" rx="1.5"/>' +
@@ -148,8 +153,19 @@ const ICON_PATHS = {
     '<path d="M14.5 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-1.5 5A3 3 0 0 1 14.5 20c-1.3 0-2.5-.8-2.5-2V6a2.5 2.5 0 0 1 2.5-2z"/>',
 };
 
+function dallaLibreria(nome, px) {
+  try {
+    if (!globalThis.SN_ICONS) require('../shared/icons.js');
+    const f = globalThis.SN_ICONS && Object.prototype.hasOwnProperty.call(globalThis.SN_ICONS, nome) ? globalThis.SN_ICONS[nome] : null;
+    const svg = typeof f === 'function' ? f(px) : '';
+    if (typeof svg === 'string' && svg.startsWith('<svg')) return svg;
+  } catch (_) {}
+  return '';
+}
+
+// Un'icona che la copia qui sopra non ha si prende dalla libreria: una voce rinominata restava senza («Uso di Filo», #3420).
 function iconSvg(name, size) {
-  const inner = ICON_PATHS[name];
+  const inner = ICON_PATHS[name] || dallaLibreria(name, size).replace(/^<svg[^>]*>|<\/svg>$/g, '');
   if (!inner) return '';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" ` +
     `viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ` +
@@ -170,7 +186,7 @@ function computeMenuWidth(entries) {
     // Stima generosa (~0.6 * font-size per carattere): meglio larghi che troncati.
     const fontPx = e.disabled ? 12 : 13;
     const charW = fontPx * 0.6;
-    const hasIcon = !!e.icon && ICON_PATHS[e.icon];
+    const hasIcon = !!e.icon && !!iconSvg(e.icon, 16);
     const SUB_COL = e.subAction ? 30 : 0;
     const HINT_COL = e.hint ? 10 + Math.ceil(String(e.hint).length * 12 * 0.6) : 0;
     const w = H_PADDING + (hasIcon ? ICON_COL : 0) + SUB_COL + HINT_COL + Math.ceil(label.length * charW);
@@ -273,7 +289,7 @@ function finestraDi(parent) {
     s.attesa = null;
     if (d) invia(s, d);
   });
-  wc.on('ipc-message', (_e, canale, a, b) => { if (s.win === win) dalMenu(s, canale, a, b); });
+  wc.on('ipc-message', (_e, canale, a, b, c) => { if (s.win === win) dalMenu(s, canale, a, b, c); });
   // Un processo morto non risponde più: tenuta, la finestra lascerebbe la finestra madre senza menu fino al riavvio.
   // Si butta; il prossimo clic ne fa una nuova, e il menu che stava per comparire si riapre una volta sola.
   wc.on('render-process-gone', () => {
@@ -303,7 +319,7 @@ function finestraDi(parent) {
   return s;
 }
 
-function dalMenu(s, canale, a, b) {
+function dalMenu(s, canale, a, b, c) {
   if (canale === 'popup-menu:pronto') {
     if (s.aperto && a === s.giro) mostra(s);
   } else if (canale === 'popup-menu:vuoto') {
@@ -318,7 +334,7 @@ function dalMenu(s, canale, a, b) {
       contaRicerca(s, 'scelta', { attesaMs: Date.now() - ric.t0, posizione: ric.posti.get(typeof a === 'string' ? a : '') || null });
     }
     // Prima si chiude: chi sceglie può riaprire subito il menu (il secondo livello di una voce a due zone).
-    chiudi(s);
+    chiudi(s, { resta: c === true });
     if (scelta) { try { scelta(typeof a === 'string' ? a : ''); } catch (_) {} }
   } else if (canale === 'popup-menu:close') {
     if (s.aperto && a === s.giro) chiudi(s);
@@ -331,30 +347,10 @@ function dalMenu(s, canale, a, b) {
   }
 }
 
-// Il clic caduto sul bordo del menu arriva a Filo dov'è stato dato, come in Chrome: la barra delle schede è sua. Sopra
-// una pagina no: un clic vero dato a un sito è un gesto regalato (patterns/un-clic-vero-dato-a-una-pagina-e-un-gesto-regalato.md).
+// Il clic caduto sul bordo del menu arriva a Filo dov'è stato dato, come in Chrome: la barra delle schede è sua.
 function ripetiSullaBarra(parent, sx, sy, tasto) {
-  if (!parent || parent.isDestroyed() || !Number.isFinite(sx) || !Number.isFinite(sy)) return;
-  const cb = parent.getContentBounds();
-  const x = Math.round(sx - cb.x);
-  const y = Math.round(sy - cb.y);
-  if (x < 0 || y < 0 || x >= cb.width || y >= cb.height) return;
-  let coperta = false;
-  try {
-    for (const v of parent.contentView.children) {
-      if (typeof v.getVisible === 'function' && !v.getVisible()) continue;
-      const r = v.getBounds();
-      if (r.width > 0 && r.height > 0 && x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height) { coperta = true; break; }
-    }
-  } catch (_) { coperta = true; }
-  if (coperta) return;
   const button = tasto === 2 ? 'right' : tasto === 1 ? 'middle' : 'left';
-  const wc = parent.webContents;
-  try {
-    wc.sendInputEvent({ type: 'mouseMove', x, y });
-    wc.sendInputEvent({ type: 'mouseDown', x, y, button, clickCount: 1 });
-    wc.sendInputEvent({ type: 'mouseUp', x, y, button, clickCount: 1 });
-  } catch (_) {}
+  require('./puntoNellaBarra').ripetiClic(parent, { x: sx, y: sy }, { button });
 }
 
 function mostra(s) {
@@ -373,7 +369,9 @@ function nascondi(s) {
   if (win && !win.isDestroyed() && win.isVisible()) win.hide();
 }
 
-function chiudi(s) {
+// `resta`: il menu è chiuso, ma le sue icone restano a schermo finché quella premuta mostra la conferma (#3136). La
+// tastiera torna subito a Filo.
+function chiudi(s, { resta = false } = {}) {
   if (!s.aperto) return;
   s.aperto = false;
   s.scelta = null;
@@ -385,9 +383,16 @@ function chiudi(s) {
   const win = s.win;
   if (win && !win.isDestroyed()) {
     // Si nasconde col vuoto già disegnato: nascosta col menu dentro, alla prossima comparsa lo rimostrerebbe per un istante.
-    invia(s, { n, html: '' });
+    const svuota = () => {
+      if (win.isDestroyed() || s.giro !== n) return;
+      invia(s, { n, html: '' });
+      if (win.isVisible()) s.tetto = setTimeout(() => { if (!s.aperto && s.giro === n) nascondi(s); }, TETTO_SVUOTA_MS);
+    };
     clearTimeout(s.tetto);
-    if (win.isVisible()) s.tetto = setTimeout(() => { if (!s.aperto && s.giro === n) nascondi(s); }, TETTO_SVUOTA_MS);
+    if (resta && win.isVisible()) {
+      s.tetto = setTimeout(svuota, disposizione().RESTA_MS);
+      if (win.isFocused() && s.parent && !s.parent.isDestroyed()) s.parent.focus();
+    } else svuota();
   }
   // Per ultimi: chi aspettava la chiusura può riaprire un menu, e non va svuotato.
   const dopo = s.dopo.splice(0);
@@ -444,6 +449,17 @@ function showPopupMenu(parentWin, entries, x, y, onSelect) {
   apri(parentWin, { voci: unite, x: Number(x) || 0, y: Number(y) || 0, scelta: sceglie, ripresa: false });
 }
 
+// Le icone e il loro motore entrano nella finestra del menu solo con «resta un attimo» acceso: è l'unico momento in cui
+// lì qualcosa si muove. Il clic arrivato prima chiude subito, come nell'altra forma.
+let sorgenteMoto = null;
+function caricaMoto(s) {
+  const win = s.win;
+  if (s.conMoto === win) return;
+  s.conMoto = win;
+  sorgenteMoto = sorgenteMoto || ['icons', 'iconeMoto'].map((f) => fs.readFileSync(path.join(__dirname, '..', 'shared', `${f}.js`), 'utf8')).join('\n;\n') + '\n;0';
+  win.webContents.executeJavaScript(sorgenteMoto).catch((e) => console.error('[Filo] menu della finestra, icone ferme:', e && e.message));
+}
+
 function apri(parentWin, r) {
   if (inVista && inVista.parent !== parentWin) chiudi(inVista);
   const s = finestraDi(parentWin);
@@ -462,8 +478,10 @@ function apri(parentWin, r) {
     s.ricerca = { t0: Date.now(), posti: postiDelleVoci(voci), fatta: false };
     contaRicerca(s, 'aperta');
   }
+  const resta = misure().chiusura === 'conferma';
+  if (resta) caricaMoto(s);
   // La finestra compare quando la pagina conferma le voci nuove (popup-menu:pronto), mai con quelle di prima.
-  invia(s, { n: s.giro, html: vociHTML(voci), scuro: !!nativeTheme.shouldUseDarkColors, vars: require('./movimento').variabili() });
+  invia(s, { n: s.giro, resta, html: vociHTML(voci), scuro: !!nativeTheme.shouldUseDarkColors, vars: require('./movimento').variabili() });
 }
 
 // La finestra madre è pronta: il menu nasce adesso, così il primo clic lo trova già caricato.
@@ -496,6 +514,7 @@ let scriptMenu = null;
 const SCRIPT_MENU = () => scriptMenu || (scriptMenu = `(() => {
   const api = window.popupApi;
   let giro = 0;
+  let resta = false;
   let i = -1;
   const voci = () => [...document.querySelectorAll('button.item')];
   // Nel menu a icone la riga fissa dice l'icona sotto il puntatore o col fuoco; senza, la cosa cliccata (data-riposo),
@@ -574,7 +593,7 @@ const SCRIPT_MENU = () => scriptMenu || (scriptMenu = `(() => {
   });
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-v]');
-    if (b && api) api.select(b.dataset.v, giro);
+    if (b && api) api.select(b.dataset.v, giro, resta && b.matches('.cella') && !!window.SN_MOTO && window.SN_MOTO.conferma(b));
   });
   // Il bordo trasparente dell'ombra non è del menu: il clic lì è per quello che si vede sotto (#2382).
   document.addEventListener('mousedown', (e) => {
@@ -631,9 +650,10 @@ const SCRIPT_MENU = () => scriptMenu || (scriptMenu = `(() => {
   api.onVoci((d) => {
     giro = (d && Number(d.n)) || 0;
     i = -1;
+    resta = !!(d && d.resta);
     document.documentElement.classList.toggle('scuro', !!(d && d.scuro));
     for (const [k, v] of Object.entries((d && d.vars) || {})) {
-      if (/^--sn-[a-z-]+$/.test(k) && /^[0-9.]+$/.test(String(v))) document.documentElement.style.setProperty(k, String(v));
+      if (/^--sn-[a-z-]+$/.test(k) && /^(?:[0-9.]+|[a-z]+)$/.test(String(v))) document.documentElement.style.setProperty(k, String(v));
     }
     const prima = document.querySelector('.menu');
     if (prima) prima.remove();
@@ -670,18 +690,12 @@ function segui(settings) {
 }
 function misure() {
   const a = aspetto || (globalThis.SN_CONST && globalThis.SN_CONST.opzioniMenuIcone ? globalThis.SN_CONST.opzioniMenuIcone({}) : null)
-    || { icona: 20, colonne: 6, nome: 'sempre' };
-  return { icona: a.icona, colonne: a.colonne, nome: a.nome, cella: disposizione().cellaDelMenu(a.icona) };
+    || { icona: 20, colonne: 6, nome: 'sempre', chiusura: 'subito' };
+  return { ...a, cella: disposizione().cellaDelMenu(a.icona) };
 }
 const aGriglia = (entries) => !!(entries && entries[0] && entries[0].type === 'griglia');
 function iconaGriglia(nome, px) {
-  try {
-    if (!globalThis.SN_ICONS) require('../shared/icons.js');
-    const f = globalThis.SN_ICONS && Object.prototype.hasOwnProperty.call(globalThis.SN_ICONS, nome) ? globalThis.SN_ICONS[nome] : null;
-    const svg = typeof f === 'function' ? f(px) : '';
-    if (typeof svg === 'string' && svg.startsWith('<svg')) return svg;
-  } catch (_) {}
-  return iconSvg(nome, px);
+  return dallaLibreria(nome, px) || iconSvg(nome, px);
 }
 function disposizione() {
   if (!globalThis.SN_DISPOSIZIONE_ICONE) require('../shared/disposizioneIcone.js');

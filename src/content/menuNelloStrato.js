@@ -32,7 +32,7 @@
   // Nella griglia a icone (#2555) Incolla e la sua cronologia li fa il main con lo strato: l'icona arriva senza le
   // funzioni della pagina, col segno che lo strato riconosce.
   const perLoStrato = (lista) => (Array.isArray(lista) ? lista : []).map((x) => (x && x.cronologia
-    ? { ...x, onClick: null, cronologia: null, $incolla: true } : x));
+    ? { ...x, onClick: null, cronologia: null, $incolla: true, $campo: x.cronologia.campo || '' } : x));
 
   function nuovoId() {
     contatore += 1;
@@ -199,7 +199,7 @@
     let tastiera = false;
     try { tastiera = Menu.daTastiera() === true; } catch (_) {}
     const selezione = opzioni && opzioni.selezione ? contornoDellaSelezione() : null;
-    invia(MSG.STRATO_MENU_APRI, { id: m.id, menu: { items: voci, keepOnScroll: !!(opzioni && opzioni.keepOnScroll), origine, tastiera, ...(selezione ? { selezione } : {}) } })
+    invia(MSG.STRATO_MENU_APRI, { id: m.id, menu: { items: voci, keepOnScroll: !!(opzioni && opzioni.keepOnScroll), origine, tastiera, ...(selezione ? { selezione } : {}), ...(opzioni && opzioni.premi ? { premi: String(opzioni.premi) } : {}) } })
       // Un no (chiuso prima di comparire, tasto destro non visto dal main, strato guasto che il main ricrea e dice
       // all'utente): il menu finisce qui.
       .then((r) => {
@@ -268,7 +268,10 @@
     await fuocoPronto();
     try {
       if (msg.voce && typeof msg.voce === 'object') await A.pasteHistoryEntry(msg.voce, { giaInCima: true });
-      else await A.pasteFromClipboard({ testo: String(msg.testo || ''), immagine: String(msg.immagine || '') });
+      else {
+        const testo = (k) => String(msg[k] || '');
+        await A.pasteFromClipboard({ testo: testo('testo'), html: testo('html'), immagine: testo('immagine'), descrivi: msg.descrivi === true });
+      }
     } catch (e) { console.error(e); }
   }
 

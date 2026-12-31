@@ -35,7 +35,7 @@ test.beforeAll(async () => {
       if (url === '/token') return json(res, 200, { id_token: jwt('owner-1', { email: OWNER_EMAIL }), refresh_token: 'rt-owner', expires_in: '3600', user_id: 'owner-1' });
       if (url === '/routineLog') {
         chiamate.push(req.headers.authorization || '');
-        return json(res, 200, { result: { rejections: [], comparisons: [], postiLasciati: [], letture: LETTURE } });
+        return json(res, 200, { result: { rejections: [], comparisons: [], letture: LETTURE } });
       }
       if (url.includes('/databases/(default)/documents/')) return json(res, 200, { name: url, fields: {} });
       return json(res, 404, { error: { status: 'NOT_FOUND' } });

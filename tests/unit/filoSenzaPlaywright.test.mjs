@@ -6,8 +6,10 @@ import assert from 'node:assert/strict';
 import { collegaIspettore } from '../helpers/filoSenzaPlaywright.mjs';
 import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 
+// L'ispettore annuncia l'indirizzo prima che `-e` giri: a macchina carica si valutava in un processo ancora vuoto
+// (#3185). «pronto» lo scrive lo script stesso.
 async function processoConIspettore(t) {
-  const figlio = figlioDiProva(['--inspect=127.0.0.1:0', '-e', 'globalThis.quanto = 6 * 7; setInterval(() => {}, 1e6)'],
+  const figlio = figlioDiProva(['--inspect=127.0.0.1:0', '-e', 'globalThis.quanto = 6 * 7; setInterval(() => {}, 1e6); console.error("pronto")'],
     { stdio: ['ignore', 'ignore', 'pipe'] });
   t.after(() => { try { figlio.kill('SIGKILL'); } catch (_) {} });
   let letto = '';
@@ -15,10 +17,10 @@ async function processoConIspettore(t) {
     figlio.stderr.setEncoding('utf8');
     figlio.stderr.on('data', (pezzo) => {
       letto += pezzo;
-      const m = /Debugger listening on (ws:\/\/\S+)/.exec(letto);
+      const m = /Debugger listening on (ws:\/\/\S+)[\s\S]*^pronto$/m.exec(letto);
       if (m) ok(m[1]);
     });
-    figlio.once('exit', () => ko(new Error(`il processo è uscito senza ispettore\n${letto}`)));
+    figlio.once('exit', () => ko(new Error(`il processo è uscito prima di essere pronto\n${letto}`)));
   });
 }
 

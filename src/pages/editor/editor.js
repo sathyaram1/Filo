@@ -148,11 +148,19 @@
     } catch (_) { /* archivio non disponibile */ }
     return Promise.resolve(null);
   }
+  // Gli id dei fogli che l'editor ha aperto da sé, senza che nessuno li chiedesse: vivono solo qui (STORE.daSalvare).
+  const fogliDaSoli = new Set();
+  function foglioDaSolo() {
+    const f = blankFileSerialized();
+    fogliDaSoli.add(f.id);
+    return f;
+  }
   function writeCollection() {
-    localStorage.setItem(COLLECTION_KEY, JSON.stringify(collection));
+    const salvata = STORE.daSalvare(collection, fogliDaSoli);
+    localStorage.setItem(COLLECTION_KEY, JSON.stringify(salvata));
     try {
       if (window.chrome && chrome.storage && chrome.storage.local) {
-        Promise.resolve(chrome.storage.local.set({ [COLLECTION_KEY]: collection })).catch(() => {});
+        Promise.resolve(chrome.storage.local.set({ [COLLECTION_KEY]: salvata })).catch(() => {});
       }
     } catch (_) { /* mirror best-effort */ }
   }
@@ -188,18 +196,21 @@
   // Caricamento SINCRONO: il primo render è immediato e deterministico, i file scritti da Filo
   // si fondono dopo. NON rispecchia: scrivere il foglio bianco cancellerebbe i suoi appunti.
   function loadCollection() {
+    const raw = readCollectionRaw();
     collection = STORE.migrateToCollection({
-      collection: readCollectionRaw(),
-      legacyDoc: readLegacyDoc(),
+      collection: raw,
+      // Una collezione svuotata dall'utente è già migrata: il documento singolo di una volta non deve tornare.
+      legacyDoc: raw && Array.isArray(raw.files) ? null : readLegacyDoc(),
       idFactory: () => newId('file'),
-      blankFactory: blankFileSerialized,
+      blankFactory: foglioDaSolo,
     });
-    localStorage.setItem(COLLECTION_KEY, JSON.stringify(collection));
+    localStorage.setItem(COLLECTION_KEY, JSON.stringify(STORE.daSalvare(collection, fogliDaSoli)));
   }
 
   // Ricarica dall'archivio quando Filo ci ha scritto: fonde senza perdere le modifiche locali
   // in corso. Se l'utente stava modificando vince lui; l'appunto resta nello storico.
-  async function reloadFromArchive() {
+  // `apertura`: il foglio aperto da sé cede il posto ai documenti trovati. Dopo resta, o cambierebbe sotto gli occhi.
+  async function reloadFromArchive({ apertura = false } = {}) {
     const remoteRaw = await readArchivedCollection();
     const remoteFiles = (remoteRaw && Array.isArray(remoteRaw.files)) ? remoteRaw.files : null;
     if (!remoteFiles || !remoteFiles.length) {
@@ -210,10 +221,13 @@
     }
     if (doc) syncActiveIntoCollection();
     const remoteCol = STORE.migrateToCollection({ collection: remoteRaw });
+    const cede = apertura && !dirty && doc ? doc.id : null;
+    if (cede && fogliDaSoli.has(cede) && STORE.foglioIntatto(STORE.findFile(collection, cede))) STORE.removeFile(collection, cede);
     collection = mergeCollections(collection, remoteCol, dirty ? (doc && doc.id) : null);
-    const activeStored = STORE.findFile(collection, doc && doc.id) || STORE.activeFile(collection);
+    const stesso = STORE.findFile(collection, doc && doc.id);
+    const activeStored = stesso || STORE.activeFile(collection);
     if (activeStored && !dirty && doc
-      && JSON.stringify(activeStored.content) !== JSON.stringify(doc.content)) {
+      && (!stesso || JSON.stringify(activeStored.content) !== JSON.stringify(doc.content))) {
       activateFile(activeStored);
     } else {
       renderDocSwitcher();
@@ -250,6 +264,7 @@
 
   // Gli errori che si leggono nell'Editor si contano per tipo, mai col testo (#1461).
   function contaErroreVisto(ev) {
+    if (ev.misura === 'avviso' || ev.misura === 'errore-modello') globalThis.SN_MOTO.errore();
     try {
       const r = chrome.runtime.sendMessage({ type: globalThis.SN_MSG.MSG.CONTATORI_EVENTO, ...ev });
       if (r && typeof r.catch === 'function') r.catch(() => {});
@@ -577,9 +592,12 @@
   function activateFile(raw) {
     doc = parseStoredDoc(raw) || parseStoredDoc(blankFileSerialized());
     collection.activeId = doc.id;
+    // Lasciato intatto, il foglio aperto da sé non resta nell'elenco accanto ai documenti.
+    for (const id of [...fogliDaSoli]) {
+      if (id !== doc.id && STORE.foglioIntatto(STORE.findFile(collection, id))) { STORE.removeFile(collection, id); fogliDaSoli.delete(id); }
+    }
     // Stato di vista che non deve trascinarsi da un file all'altro.
-    commenting = false;
-    root.classList.remove('commenting');
+    smettiDiCommentare();
     renderDocBody();
     aggiornaElementi();
     renderDocSwitcher();
@@ -704,12 +722,14 @@
     const aiuto = document.querySelector('html > .sn-sidebar:not(.sn-sidebar-nascosta)');
     const ra = aiuto && aiuto.getBoundingClientRect();
     const ca = aiuto && getComputedStyle(aiuto);
+    // Tutto in punti della finestra: col testo ingrandito le misure degli stili valgono lo zoom dell'elemento.
+    const px = (v, el) => parseFloat(v) * (Number(el.currentCSSZoom) || 1);
     return {
       vw: window.innerWidth, vh: window.innerHeight,
       testo: { left: col.left, top: rp.top, width: col.width, height: rp.height },
-      font: { size: parseFloat(cs.fontSize), lineHeight: parseFloat(cs.lineHeight), spazio: parseFloat(cs.marginBottom), famiglia: cs.fontFamily, colore: cs.color },
+      font: { size: px(cs.fontSize, p), lineHeight: px(cs.lineHeight, p), spazio: px(cs.marginBottom, p), famiglia: cs.fontFamily, colore: cs.color },
       sfondo: getComputedStyle(document.body).backgroundColor,
-      colonna: ra && ra.width ? { left: ra.left, top: ra.top, width: ra.width, height: ra.height, sfondo: ca.backgroundColor, bordo: ca.borderTopColor, raggio: parseFloat(ca.borderTopLeftRadius) } : null,
+      colonna: ra && ra.width ? { left: ra.left, top: ra.top, width: ra.width, height: ra.height, sfondo: ca.backgroundColor, bordo: ca.borderTopColor, raggio: px(ca.borderTopLeftRadius, aiuto) } : null,
     };
   }
 
@@ -819,7 +839,7 @@
     if (!res.removed) return;
     let createdBlankId = null;
     if (res.emptied) {
-      const file = STORE.addFile(collection, blankFileSerialized(), () => newId('file'));
+      const file = STORE.addFile(collection, foglioDaSolo(), () => newId('file'));
       createdBlankId = file.id; // il foglio vuoto va tolto se l'utente annulla
       activateFile(file);
     } else if (wasActive) {
@@ -1193,10 +1213,10 @@
     return true;
   }
 
-  // Fermato dal tetto, lo stesso testo si fermerebbe uguale: il riassunto automatico aspetta un cambio vero (#1302).
-  function segnaRiassuntoFallito(id, firma, r) {
-    const tetto = r && r.code === 'RISPOSTA_TAGLIATA' && r.finishReason !== 'error';
-    const f = tetto && firma ? STORE.findFile(collection, id) : null;
+  // Fermato dal tetto (#1302) o tornato vuoto (#1697.4), sullo stesso testo tornerebbe uguale e si pagherebbe a ogni
+  // pausa: il riassunto automatico aspetta un cambio vero.
+  function segnaRiassuntoFallito(id, firma) {
+    const f = firma ? STORE.findFile(collection, id) : null;
     if (!f) return false;
     if (!f.meta) f.meta = {};
     f.meta.summaryFailSig = firma;
@@ -1225,10 +1245,10 @@
     try {
       // `intera`: un riassunto fermato dal tetto non si salva e non va alla chat come se fosse completo (#1302).
       const { r, letto } = await chiediSulDocumento(ACTIONS.EDITOR_SUMMARY || 'editor_summary', conDocumento, manuale ? { rigenera: true, intera: true } : { intera: true }, testo);
-      const rawText = (r && r.ok && typeof r.text === 'string') ? r.text : null;
+      const rawText = r && r.ok ? String(r.text == null ? '' : r.text) : null;
       if (rawText == null) {
         // L'automatico lo dice una volta sola: il prossimo tentativo arriva solo dopo un cambio vero del testo.
-        const tetto = segnaRiassuntoFallito(id, firma, r);
+        const tetto = !!r && r.code === 'RISPOSTA_TAGLIATA' && r.finishReason !== 'error' && segnaRiassuntoFallito(id, firma);
         if (tetto && conTitolo) segnaTitoloMancato(id, firma);
         if (tetto || manuale) avvisoNonGenerato(manuale ? 'il riassunto' : 'il riassunto automatico', r);
         return false;
@@ -1242,6 +1262,7 @@
         contaRiquadro('editor_titolo', { via: 'automatico', esito: nuovo ? 'applicato' : 'vuoto' });
       }
       const ok = applyGeneratedSummary(id, parti.riassunto);
+      if (!ok) segnaRiassuntoFallito(id, firma);
       // Un modello che non segue il formato porta il riassunto senza il titolo: lo si chiede da solo, una volta per testo
       // (il freno di segnaTitoloMancato resta se anche questa non lo porta).
       if (titoloMancato && ok && doc && doc.id === id && !titoliInVolo.has(id)) {
@@ -1363,7 +1384,8 @@
     }
     // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
     const I = window.SN_MENU_ICONS;
-    if (I && I.apriVoci && I.apriVoci({ x, y, voci })) return;
+    const elemento = file ? docPopEl && docPopEl.querySelector(`.ed-doc-item[data-id="${CSS.escape(file.id)}"]`) : docSwitchBtn;
+    if (I && I.apriVoci && I.apriVoci({ x, y, elemento, voci })) return;
     const menu = document.createElement('div');
     titleMenuScorso = window.SN_MENU?.fotoDelloScorrimento?.(x, y, menu) || (() => true);
     menu.className = 'sn-select-pop ed-title-ctxmenu';
@@ -1604,16 +1626,19 @@
   // src (+ alt), così nessun handler sopravvive al round-trip. Src: data:, http(s), blob:.
   const IMG_SRC_OK = /^(data:image\/|https?:|blob:)/i;
   function imgToPM(el) {
-    // Mentre la foto si ritocca (#2347) si vede un'anteprima che muore con la pagina: si salva l'ultima versione finita.
-    const src = (el.dataset.fotoSalvata || el.getAttribute('src') || '').trim();
+    const src = (el.getAttribute('src') || '').trim();
     if (!IMG_SRC_OK.test(src)) return null;
     const alt = el.getAttribute('alt') || '';
-    return { type: 'image', attrs: { src, ...(alt ? { alt } : {}) } };
+    const a = el.closest('a[href]');
+    const href = a ? String(a.getAttribute('href')).trim() : '';
+    // L'originale e i passi di una foto modificata (#3489): solo nel documento salvato, mai nella pagina.
+    const foto = window.SN_EDITOR_FOTO ? window.SN_EDITOR_FOTO.daSalvare(el) : null;
+    return { type: 'image', attrs: { src, ...(alt ? { alt } : {}), ...(LINK_OK.test(href) ? { href } : {}), ...(foto ? { foto } : {}) } };
   }
 
-  // Il collegamento e l'evidenziato messi dalla fila del tasto destro (#1434) restano al salvataggio: solo indirizzi del
-  // web e della posta, e un colore scritto come colore.
-  const LINK_OK = /^(https?:|mailto:)/i;
+  // Il collegamento e l'evidenziato messi dalla fila del tasto destro (#1434) restano al salvataggio: ogni indirizzo che
+  // Filo copia (#2557) meno le sue pagine interne, e un colore scritto come colore.
+  const LINK_OK = { test: (u) => window.SN_FORME.eIndirizzo(u) && !/^filo:/i.test(u) };
   const COLORE_OK = /^(#[0-9a-f]{3,8}|rgba?\(\s*[\d.]+%?\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?\s*(,\s*[\d.]+%?\s*)?\)|[a-z]{3,20})$/i;
   const SENZA_COLORE = /^(transparent|initial|inherit|unset|rgba\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\))$/i;
   function coloreDi(v) {
@@ -1623,7 +1648,8 @@
 
   // Le marche sono { type, attrs? }: i tag B/I/U/S danno marche semplici; il font-size, che è
   // stile inline, diventa una marca con attrs.size così sopravvive al round-trip.
-  const ANCORA = String.fromCharCode(0x200b);
+  const { ANCORA } = window.SN_EDITOR_INCOLLA;
+  const INCOLLA = window.SN_EDITOR_INCOLLA.crea({ docEl });
   function inlineToPM(parent, marks) {
     const out = [];
     parent.childNodes.forEach((node) => {
@@ -1664,6 +1690,7 @@
     return ['left', 'center', 'right', 'justify'].includes(a) ? a : '';
   }
 
+  const TABELLA = window.SN_EDITOR_TABELLA;
   function htmlToPM(container) {
     const content = [];
     container.childNodes.forEach((node) => {
@@ -1689,6 +1716,10 @@
         content.push({ type: tag === 'UL' ? 'bulletList' : 'orderedList', content: items });
       } else if (tag === 'DIV' || tag === 'P') {
         content.push({ type: 'paragraph', ...(align ? { attrs: { align } } : {}), content: inlineToPM(el, []) });
+      } else if (tag === 'PRE') {
+        content.push({ type: 'codeBlock', content: inlineToPM(el, []) });
+      } else if (tag === 'TABLE') {
+        content.push(TABELLA.inPM(el, inlineToPM));
       } else if (tag === 'IMG') {
         // contenteditable lascia spesso l'immagine incollata fuori da qualsiasi paragrafo:
         // incapsularla dà al modello un blocco che la contiene.
@@ -1711,7 +1742,10 @@
       if (n.type === 'hardBreak') return '<br>';
       if (n.type === 'image' && n.attrs && IMG_SRC_OK.test(String(n.attrs.src || '').trim())) {
         const alt = n.attrs.alt ? ` alt="${escapeHtml(n.attrs.alt)}"` : '';
-        return `<img src="${escapeHtml(String(n.attrs.src).trim())}"${alt}>`;
+        const foto = window.SN_EDITOR_FOTO ? window.SN_EDITOR_FOTO.daSalvata(n.attrs) : '';
+        const img = `<img src="${escapeHtml(String(n.attrs.src).trim())}"${alt}${foto ? ` data-foto="${escapeHtml(foto)}"` : ''}>`;
+        const href = String(n.attrs.href || '').trim();
+        return LINK_OK.test(href) ? `<a href="${escapeHtml(href)}">${img}</a>` : img;
       }
       if (n.type !== 'text') return '';
       let html = escapeHtml(n.text);
@@ -1757,6 +1791,9 @@
           }).join('');
           return `<${tag}>${lis}</${tag}>`;
         }
+        // Il primo a capo dopo <pre> l'HTML lo butta via: ce ne va uno, o si perderebbe quello dell'utente.
+        case 'codeBlock': return `<pre>\n${inner}</pre>`;
+        case 'table': return TABELLA.inHtml(b, inlineToHtml);
         default: return `<p${alignStyle}>${inner}</p>`;
       }
     }).join('') || '<p></p>';
@@ -1765,8 +1802,8 @@
   function renderDocBody() {
     docEl.innerHTML = pmToHtml(doc.content);
     // Documento vuoto → paragrafo con <br> così il caret ha dove posarsi. Un foglio con la sola
-    // immagine NON è vuoto: senza il controllo sull'<img> verrebbe azzerato e l'immagine persa.
-    if (!docEl.firstChild || (!docEl.textContent.trim() && !docEl.querySelector('img'))) docEl.innerHTML = '<p><br></p>';
+    // immagine o una tabella da riempire NON è vuoto: azzerarlo le perderebbe.
+    if (!docEl.firstChild || (!docEl.textContent.trim() && !docEl.querySelector('img, table'))) docEl.innerHTML = '<p><br></p>';
     refreshCollapseToggles();
     applyCommentHighlights();
   }
@@ -1795,6 +1832,24 @@
     docEl.focus();
     document.execCommand(cmd, false, val);
     onDocInput();
+  }
+  // Gli strumenti Indietro e Avanti, e Ctrl+Z col cursore fuori dal foglio: la foto in mano, o l'ultima modifica del testo.
+  let nienteDaFare = null;
+  function annullaFoglio(verso) {
+    if (fotoScelta && fotoScelta.annulla(verso)) return;
+    if (RIGHE.annullaNelFoglio(verso === 'indietro' ? 'undo' : 'redo')) return;
+    tornaNelFoglio();
+    if (nienteDaFare) removeEdToast(nienteDaFare);
+    nienteDaFare = showEditorToast(verso === 'indietro' ? 'Niente da annullare.' : 'Niente da ripetere.');
+  }
+  // Il fuoco al foglio, col cursore (o la selezione) dov'era. Se è già lì vale il cursore di adesso: quello ricordato
+  // arriva un attimo dopo il tasto che lo muove, e lo riporterebbe indietro.
+  function tornaNelFoglio(range = document.activeElement === docEl ? null : ultimaSelezioneFoglio) {
+    docEl.focus({ preventScroll: true });
+    if (!range|| !range.startContainer.isConnected || !docEl.contains(range.startContainer)) return;
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
   }
   // Forza il CSS inline per i comandi che vogliamo serializzare puliti (allineamento,
   // dimensione), poi torna false: grassetto e corsivo restano <b>/<i>, che il serializzatore sa.
@@ -1845,8 +1900,8 @@
     bold:      { glyph: '<b>B</b>', title: conTasto('Grassetto', 'Ctrl+B'), act: () => exec('bold') },
     italic:    { glyph: '<i>I</i>', title: conTasto('Corsivo', 'Ctrl+I'), act: () => exec('italic') },
     underline: { glyph: '<u>U</u>', title: conTasto('Sottolineato', 'Ctrl+U'), act: () => exec('underline') },
-    undo:      { glyph: ICONS.back ? ICONS.back(16) : '↶', title: 'Indietro (annulla)', act: () => exec('undo') },
-    redo:      { glyph: ICONS.forward ? ICONS.forward(16) : '↷', title: 'Avanti (ripeti)', act: () => exec('redo') },
+    undo:      { glyph: ICONS.back ? ICONS.back(16) : '↶', title: 'Indietro (annulla)', act: () => annullaFoglio('indietro') },
+    redo:      { glyph: ICONS.forward ? ICONS.forward(16) : '↷', title: 'Avanti (ripeti)', act: () => annullaFoglio('avanti') },
   };
   function renderSimpleFormat(host, type) {
     const pad = document.createElement('div');
@@ -2152,65 +2207,7 @@
     host.appendChild(pad);
   }
 
-  function bloccoAlCursore() {
-    let b = window.getSelection().anchorNode;
-    while (b && b !== docEl && !/^(P|DIV|H1|H2|H3|LI|BLOCKQUOTE)$/.test(b.tagName || '')) b = b.parentNode;
-    return b && b !== docEl ? b : null;
-  }
-  // Il salvataggio legge un blocco solo per volta: un elenco DENTRO un paragrafo, un titolo o una citazione, dove lo
-  // mette insertUnorderedList di Chromium, tornava testo. La riga già vuotata si sostituisce con l'elenco, in passi che
-  // l'Annulla conosce (#2279, #2604).
-  function apriElenco(cmd) {
-    const tag = cmd === 'insertOrderedList' ? 'ol' : 'ul';
-    let block = bloccoAlCursore();
-    // In una voce dello stesso elenco il comando la butterebbe fuori: è già quello che si è chiesto.
-    if (block && block.tagName === 'LI' && block.parentNode.tagName === tag.toUpperCase()) return;
-    // Solo un <p> si lascia sostituire: negli altri blocchi l'elenco incollato resterebbe dentro.
-    if (block && block.parentNode === docEl && block.tagName !== 'P') { document.execCommand('formatBlock', false, 'P'); block = bloccoAlCursore(); }
-    if (!block || block.parentNode !== docEl) { exec(cmd); return; }
-    // Al solo cursore: selezionato il blocco, Chromium fonde quello dopo (un elenco si mangiava il nuovo al salvataggio).
-    exec('insertHTML', `<${tag}><li><br></li></${tag}>`);
-  }
-
-  // Una voce di elenco esce prima dall'elenco: formatBlock metterebbe l'elenco dentro il titolo (#2604).
-  function apriBlocco(tag) {
-    const block = bloccoAlCursore();
-    if (block && block.tagName === 'LI') document.execCommand('outdent');
-    exec('formatBlock', tag);
-  }
-
-  // Shortcut markdown a livello blocco
-  function handleMarkdownBlock() {
-    const sel = window.getSelection();
-    if (!sel || !sel.isCollapsed || !sel.anchorNode) return false;
-    const block = bloccoAlCursore();
-    if (!block) return false;
-    const text = block.textContent;
-    const map = [
-      [/^#\s$/, () => apriBlocco('H1')],
-      [/^##\s$/, () => apriBlocco('H2')],
-      [/^###\s$/, () => apriBlocco('H3')],
-      [/^>\s$/, () => apriBlocco('BLOCKQUOTE')],
-      [/^[-*]\s$/, () => apriElenco('insertUnorderedList')],
-      [/^1\.\s$/, () => apriElenco('insertOrderedList')],
-    ];
-    for (const [re, fn] of map) {
-      if (re.test(text)) {
-        // Svuotato a mano il blocco restava senza segnaposto: il cursore scivolava nel blocco dopo, che diventava lui
-        // il titolo, e un <p></p> alto zero si salvava (#2279). La cancellazione dell'editor tiene il <br> e l'Annulla.
-        const r = document.createRange();
-        r.selectNodeContents(block);
-        sel.removeAllRanges();
-        sel.addRange(r);
-        document.execCommand('delete');
-        // Con la freccia dentro, formatBlock spezza il titolo e il cursore finisce nel blocco dopo: la rimette onDocInput.
-        bloccoAlCursore()?.querySelectorAll('.ed-collapse-toggle').forEach((b) => b.remove());
-        fn();
-        return true;
-      }
-    }
-    return false;
-  }
+  const RIGHE = window.SN_EDITOR_RIGHE.crea({ docEl, exec });
 
   // Titoli collassabili
   function headingLevel(el) {
@@ -2339,27 +2336,47 @@
   }
 
   docEl.addEventListener('input', (e) => {
-    if (ancorePiantate) togliAncore();
-    // Annulla e Ripeti che rimettono «# » non riconvertono: il Ripeti rifaceva la conversione e perdeva il resto della storia.
-    if (!/^history/.test(e.inputType || '')) handleMarkdownBlock();
+    INCOLLA.dopoInput(e);
+    RIGHE.dopoInput(e);
     onDocInput();
   });
-  // ── Incolla come testo semplice ─────────────────────────────────────
-  // Di default il foglio è un documento "pulito": incollare da una pagina web
-  // portava dietro sfondi/colori/font della sorgente (la lamentela: il testo
-  // incollato aveva uno sfondo colorato). Intercettiamo il paste e inseriamo
-  // solo il testo. `insertText` passa per il normale stack di undo e dispatcha
-  // un input event, così onDocInput()/markDirty() partono da soli.
+  window.SN_VOCI_PAGINA = Array.isArray(window.SN_VOCI_PAGINA) ? window.SN_VOCI_PAGINA : [];
+  window.SN_VOCI_PAGINA.push(TABELLA.vociMenu(docEl));
+  // ── Incolla: testo coi suoi collegamenti, una tabella, o un'immagine ─────────────
+  // Il foglio è un documento pulito: sfondi, colori e font della sorgente restano fuori, i collegamenti entrano (#2557).
+  // `insertText` e `insertHTML` passano dall'annulla e mandano l'input che salva.
   docEl.addEventListener('paste', (e) => {
-    const cd = e.clipboardData || window.clipboardData;
+    const cd = e.clipboardData;
     if (!cd) return;
-    // Se negli appunti c'è un'immagine (nessun testo), lascia il default:
-    // non vogliamo bloccare l'incolla di immagini.
-    const text = cd.getData('text/plain');
-    if (!text) return;
+    const file = [...cd.files].find((f) => f.type.startsWith('image/'));
+    const d = window.SN_FORME.leggi({ testo: cd.getData('text/plain'), html: cd.getData('text/html'), immagine: !!file });
+    if (d.cosa === 'immagine' && (file || d.immagini.length)) { e.preventDefault(); incollaImmagine(file, d); return; }
+    if (!d.testo && !d.letto) return;
     e.preventDefault();
-    incollaTesto(text);
+    if (TABELLA.incolla(docEl, cd.getData('text/html'), { buono: (u) => LINK_OK.test(u), avviso: showEditorToast })) return;
+    if (!d.collegamenti.some((c) => LINK_OK.test(c.url))) { INCOLLA.incollaTesto(d.testo || d.letto); return; }
+    const righe = window.SN_FORME.conCollegamenti(d.html, { rendi: window.SN_EDITOR_INCOLLA.spaziVisibili,buono: (u) => LINK_OK.test(u) });
+    if (righe.length === 1) document.execCommand('insertHTML', false, righe[0]);
+    else INCOLLA.incollaLungo(righe, { giaHtml: true });
   });
+  // Nel documento restano i pixel, non l'indirizzo del sito: l'immagine c'è anche quando il sito non c'è più.
+  async function incollaImmagine(file, d) {
+    const sel = window.getSelection();
+    const punto = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+    const { src = '', alt = '' } = d.immagini[0] || {};
+    const pixel = file ? await new Promise((ok) => {
+      const r = new FileReader();
+      r.onload = () => ok(String(r.result || ''));
+      r.onerror = () => ok('');
+      r.readAsDataURL(file);
+    }) : '';
+    const quale = pixel || src;
+    if (!IMG_SRC_OK.test(quale)) return;
+    if (punto && docEl.contains(punto.startContainer)) { docEl.focus(); sel.removeAllRanges(); sel.addRange(punto); }
+    const img = `<img src="${escapeHtml(quale)}"${alt ? ` alt="${escapeHtml(alt)}"` : ''}>`;
+    const link = d.collegamenti.length && LINK_OK.test(d.collegamenti[0].url) ? d.collegamenti[0].url : '';
+    document.execCommand('insertHTML', false, link ? `<a href="${escapeHtml(link)}">${img}</a>` : img);
+  }
   // Un riferimento di Filo lasciato sul foglio (il gomitolo della chat, #1394) entra come il suo testo semplice, nel punto
   // del rilascio e per la strada dell'incolla: si annulla in un passo e si salva da solo.
   docEl.addEventListener('drop', (e) => {
@@ -2371,176 +2388,8 @@
     docEl.focus();
     const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
     if (r && docEl.contains(r.startContainer)) { const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
-    incollaTesto(text);
+    INCOLLA.incollaTesto(text);
   });
-  // Il testo semplice nel foglio, nel punto della selezione: una strada sola per l'incolla e per il rilascio.
-  function incollaTesto(text) {
-    const righe = text.split(/\r\n?|\n/);
-    if (righe.length < INCOLLA_A_RIGHE) document.execCommand('insertText', false, text);
-    else incollaLungo(righe);
-  }
-  // insertText paga ogni a capo e mille righe fermavano la pagina per minuti (#1475). L'incolla lungo è UN insertHTML,
-  // così si annulla in un passo (#1475.2). Chrome lo paga al quadrato quando l'HTML finisce DENTRO un paragrafo (un
-  // blocco vuoto, o una selezione a metà testo): ogni strada qui sotto lo fa entrare al bordo di un blocco con del testo.
-  // Racconto e misure: patterns/incolla-lungo-un-inserthtml-al-bordo-di-un-blocco.md
-  const INCOLLA_A_RIGHE = 50;
-  const BLOCCO = /^(P|DIV|H[1-6]|LI|BLOCKQUOTE|PRE|TD|TH)$/;
-  function bloccoDi(nodo) {
-    let b = nodo;
-    while (b && b !== docEl && !(b.nodeType === 1 && BLOCCO.test(b.tagName))) b = b.parentNode;
-    return b && b !== docEl ? b : null;
-  }
-  function htmlDi(range) {
-    const box = document.createElement('div');
-    box.appendChild(range.cloneContents());
-    return box.innerHTML;
-  }
-  // Qualcosa dell'utente, testo o immagine, in questo pezzo di blocco.
-  function pieno(range) {
-    return !!range.toString().length || !!range.cloneContents().querySelector('img');
-  }
-  // Dopo l'incolla il cursore sta in fondo a quello che è entrato: si riporta prima di ciò che c'era dopo.
-  function cursoreIndietro(caratteri) {
-    const sel = window.getSelection();
-    if (!caratteri || !sel || !sel.rangeCount) return;
-    const blocco = bloccoDi(sel.anchorNode);
-    if (!blocco) return;
-    const prima = document.createRange();
-    prima.setStart(blocco, 0);
-    prima.setEnd(sel.anchorNode, sel.anchorOffset);
-    let resta = Math.max(0, prima.toString().length - caratteri);
-    const w = document.createTreeWalker(blocco, NodeFilter.SHOW_TEXT);
-    for (let t = w.nextNode(); t; t = w.nextNode()) {
-      if (resta <= t.nodeValue.length) { sel.collapse(t, resta); return; }
-      resta -= t.nodeValue.length;
-    }
-  }
-  function riga(r) { return r ? spaziVisibili(r) : '<br>'; }
-  function incollaLungo(righe) {
-    const sel = window.getSelection();
-    const r = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
-    const ultima = righe.length - 1;
-    // `primo`, `resto` e `ultimo` sono i tag delle righe: in una citazione ogni riga resta citazione, come con
-    // l'incolla corto. `dopo` è quello che seguiva la selezione nel suo blocco, e chiude l'ultima riga.
-    const frammento = (primo, { resto = primo === 'blockquote' ? 'blockquote' : 'p', ultimo = resto, dopo = '' } = {}) => righe.map((x, i) => {
-      const t = i === 0 ? primo : i === ultima ? ultimo : resto;
-      return `<${t}>${i === ultima && dopo ? spaziVisibili(x) + dopo : riga(x)}</${t}>`;
-    }).join('');
-    const scegli = (range) => { sel.removeAllRanges(); sel.addRange(range); };
-    const inserisci = (html) => document.execCommand('insertHTML', false, html);
-    if (!r) { document.execCommand('insertText', false, righe.join('\n')); return; }
-    const dentro = (n, giu) => {
-      while (n && n.nodeType === 1 && !BLOCCO.test(n.tagName) && (giu ? n.firstElementChild : n.lastElementChild)) n = giu ? n.firstElementChild : n.lastElementChild;
-      return n;
-    };
-    // Il cursore posato sul foglio fra due blocchi (un clic nel vuoto) va dentro il blocco accanto.
-    if (r.collapsed && r.startContainer === docEl) {
-      const prima = docEl.childNodes[r.startOffset - 1];
-      const accanto = dentro(prima || docEl.childNodes[r.startOffset], !prima);
-      if (accanto && accanto.nodeType === 1 && BLOCCO.test(accanto.tagName)) {
-        r.selectNodeContents(accanto);
-        // In un blocco vuoto si sta prima del suo segnaposto <br>, non dopo: dopo, il <br> diventerebbe una riga in più.
-        r.collapse(!prima || !pieno(r));
-      }
-    }
-    // Una selezione appoggiata al foglio (tutto il documento, o fino a un'immagine in fondo) parte e finisce nei blocchi.
-    if (!r.collapsed && r.startContainer === docEl && docEl.childNodes[r.startOffset]) {
-      const b = dentro(docEl.childNodes[r.startOffset], true);
-      const w = b.nodeType === 1 ? document.createTreeWalker(b, NodeFilter.SHOW_TEXT) : null;
-      let t = w ? w.nextNode() : b;
-      while (t && w && t.parentNode.closest('[contenteditable="false"]')) t = w.nextNode();
-      r.setStart(t || b, 0);
-    }
-    if (!r.collapsed && r.endContainer === docEl && r.endOffset > 0) {
-      const b = dentro(docEl.childNodes[r.endOffset - 1], false);
-      r.setEnd(b, b.nodeType === 3 ? b.length : b.childNodes.length);
-    }
-    const blocco = bloccoDi(r.startContainer);
-    const bloccoFine = bloccoDi(r.endContainer);
-    if (!blocco || !bloccoFine) {
-      // Un foglio senza blocchi e senza testo prende l'HTML così com'è; altrove, fuori da un blocco, riga per riga.
-      if (!docEl.textContent.split(ANCORA).join('').trim() && !docEl.querySelector('img')) inserisci(frammento('p'));
-      else document.execCommand('insertText', false, righe.join('\n'));
-      return;
-    }
-    const prima = document.createRange();
-    prima.setStart(blocco, 0);
-    prima.setEnd(r.startContainer, r.startOffset);
-    const dopo = document.createRange();
-    dopo.setStart(r.endContainer, r.endOffset);
-    dopo.setEnd(bloccoFine, bloccoFine.childNodes.length);
-    // Si legge prima dell'incolla: un Range segue il foglio, e dopo non dice più cosa seguiva.
-    const restoDopo = dopo.toString().length;
-    const finoInFondo = () => { const f = r.cloneRange(); f.setEnd(bloccoFine, bloccoFine.childNodes.length); return f; };
-
-    // In una voce di elenco le righe diventano voci: la prima continua la voce, l'ultima si porta dietro il resto, anche
-    // quando la selezione finisce in un'altra voce o fuori dall'elenco. Le voci entrano senza l'elenco intorno: un elenco
-    // intero Chrome lo travasa voce per voce e lo paga al quadrato (4.000 righe, 5 s contro 0,1).
-    if (blocco.tagName === 'LI') {
-      const voci = righe.map((x, i) => `<li>${i === 0 ? htmlDi(prima) : ''}${(i === 0 && prima.toString()) || (i === ultima && dopo.toString()) ? spaziVisibili(x) : riga(x)}${i === ultima ? htmlDi(dopo) : ''}</li>`).join('');
-      const tutta = finoInFondo();
-      tutta.setStart(blocco, 0);
-      scegli(tutta);
-      inserisci(voci);
-      cursoreIndietro(restoDopo);
-      return;
-    }
-    const tag = /^(H[1-6]|BLOCKQUOTE|DIV)$/.test(blocco.tagName) ? blocco.tagName.toLowerCase() : 'p';
-    const resto = tag === 'blockquote' ? 'blockquote' : 'p';
-    // Testo prima della selezione: la si porta in fondo al blocco, così l'HTML entra dopo di lui e la prima riga si unisce
-    // al testo (un paragrafo si unisce a qualunque blocco); quello che seguiva chiude l'ultima riga.
-    if (pieno(prima)) {
-      scegli(finoInFondo());
-      inserisci(frammento('p', { resto, dopo: htmlDi(dopo) }));
-      cursoreIndietro(restoDopo);
-      return;
-    }
-    // Testo solo dopo: l'HTML entra prima del blocco, e l'ultima riga, un paragrafo, si unisce al testo che resta.
-    if (pieno(dopo)) {
-      scegli(r);
-      inserisci(frammento(tag, { resto, ultimo: 'p' }));
-      return;
-    }
-    // Il blocco resterebbe vuoto: un carattere invisibile, piantato fuori dall'annulla, gli tiene il posto finché l'HTML
-    // non è entrato, poi se ne va (#1697.2). Sta in fondo al suo testo, così toglierlo non sposta niente di quello che
-    // l'annulla ricorda.
-    const z = document.createTextNode(ANCORA);
-    ancorePiantate = true;
-    if (tag === 'blockquote' || /^h/.test(tag)) {
-      // Titolo e citazione non accolgono un paragrafo in coda: l'ancora sta in un paragrafo suo, prima, che poi si toglie.
-      const suo = document.createElement('p');
-      suo.appendChild(z);
-      blocco.parentNode.insertBefore(suo, blocco);
-      r.setStart(z, 1);
-      scegli(r);
-      inserisci(frammento(tag, { resto }));
-      if (suo.isConnected && !suo.textContent.split(ANCORA).join('') && !suo.querySelector('img')) suo.remove();
-    } else {
-      const fine = r.cloneRange();
-      fine.collapse(false);
-      fine.insertNode(z);
-      r.setEndBefore(z);
-      scegli(r);
-      inserisci(frammento(tag, { resto }));
-    }
-    // Chrome travasa l'ancora nell'ultima riga e tiene il suo nodo per l'annulla, che lo rimetterebbe pieno.
-    if (!z.isConnected) z.data = '';
-    togliAncore();
-  }
-  // L'ancora che un annulla o un ripeti rimettono nel foglio se ne va al primo input. Solo in coda al suo nodo: lì
-  // toglierla non sposta niente di quello che l'annulla ricorda.
-  let ancorePiantate = false;
-  function togliAncore() {
-    const w = document.createTreeWalker(docEl, NodeFilter.SHOW_TEXT);
-    for (let t = w.nextNode(); t; t = w.nextNode()) {
-      while (t.data.endsWith(ANCORA)) t.deleteData(t.data.length - 1, 1);
-    }
-  }
-  // L'HTML stringe gli spazi: quelli in fila e in testa restano visibili come li vedeva chi ha copiato.
-  function spaziVisibili(s) {
-    const esc = s.replace(/\t/g, '    ').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    return esc.replace(/ {2,}/g, (m) => ` ${'&nbsp;'.repeat(m.length - 1)}`).replace(/^ /, '&nbsp;');
-  }
 
   // ── Zoom del foglio ─────────────────────────────────────────────────
   // Pinch sul trackpad e Ctrl+rotella generano wheel events con ctrlKey=true;
@@ -2600,13 +2449,8 @@
 
   // GRIGLIA & MODULI
 
-  // Ctrl+Z dato a un elemento del pannello: fuori dai campi il tasto va a lui, e il preload lo deve sapere.
-  function dichiaraCtrlZ() {
-    const annulla = TASTI_EDITOR.find((t) => t.suo === 'undo');
-    const preso = elementiConScorciatoia().some(({ c }) => prendeIlTasto(annulla, pressioneDi(c) || {}));
-    if (preso) document.documentElement.dataset.filoCtrlZ = 'pagina';
-    else delete document.documentElement.dataset.filoCtrlZ;
-  }
+  // Nell'Editor Ctrl+Z annulla sempre, anche fuori dal foglio: non riporta alla pagina di prima (src/content/content.js).
+  document.documentElement.dataset.filoCtrlZ = 'pagina';
 
   // Gli strumenti del pannello che stanno disegnati: si riempiono di nuovo quando cambia il testo o il documento.
   function aggiornaElementi() {
@@ -2664,6 +2508,8 @@
         } else if (child.nodeType === 1) {
           if (child.tagName === 'BR') { out += '\n'; continue; }
           const block = BLOCK.test(child.tagName);
+          // Le celle di una riga restano divise: attaccate, due numeri ne farebbero uno.
+          if (/^T[DH]$/.test(child.tagName) && child.previousElementSibling) out += '\t';
           walk(child);
           if (block && !out.endsWith('\n')) out += '\n';
         }
@@ -2719,8 +2565,7 @@
     const sentences = words ? (text.match(/[.!?]+(\s|$)/g) || []).length || 1 : 0;
     // Conta solo i blocchi con contenuto reale: il <p> vuoto iniziale del
     // contenteditable non è un paragrafo.
-    const paragraphs = Array.from(docEl.querySelectorAll('p, h1, h2, h3, li, blockquote'))
-      .filter((el) => (el.textContent || '').trim()).length;
+    const paragraphs = INCOLLA.blocchiScritti();
     // Nessuna parola → nessun tempo di lettura (niente minimo forzato a 1 min).
     const readingMin = words ? Math.max(1, Math.round(words / 200)) : 0;
     return { words, chars, sentences, paragraphs, readingMin };
@@ -3051,41 +2896,64 @@
   function renderCommentModule(host) {
     const pad = document.createElement('div');
     pad.className = 'ed-mod-pad ed-comment-mod';
-    pad.innerHTML = `<button type="button" class="ed-cm-nuovo" title="Seleziona il testo da commentare">${ICONS.share ? ICONS.share(14) : ''}<span>Commenta</span></button>
+    pad.innerHTML = `<button type="button" class="ed-cm-nuovo">${ICONS.share ? ICONS.share(14) : ''}<span>Commenta</span></button>
       <button type="button" class="ed-cm-elenco" title="Tutti i commenti"><span class="cm-count"></span><span class="wc-cap"></span></button>`;
     host.appendChild(pad);
     const fill = () => {
       const n = doc ? doc.comments.filter((c) => !c.resolved).length : 0;
       pad.querySelector('.cm-count').textContent = n;
       pad.querySelector('.wc-cap').textContent = n === 1 ? 'aperto' : 'aperti';
-      pad.querySelector('.ed-cm-elenco').hidden = !(doc && doc.comments.length);
+      const ceNeSono = !!(doc && doc.comments.length);
+      pad.querySelector('.ed-cm-elenco').hidden = !ceNeSono;
+      pad.querySelector('.ed-cm-nuovo').title = ceNeSono ? 'Commenta il testo selezionato, o apri i commenti' : 'Commenta il testo selezionato';
     };
     fill();
     host._cmFill = fill;
     pad.querySelector('.ed-cm-nuovo').addEventListener('click', (e) => { e.stopPropagation(); contaModulo({ type: 'comment' }, 'usato'); startCommenting(); });
     pad.querySelector('.ed-cm-elenco').addEventListener('click', (e) => { e.stopPropagation(); contaModulo({ type: 'comment' }, 'usato'); showCommentsList(); });
   }
-  // Chi ha già selezionato il testo commenta quello: l'invito a selezionare è per chi non l'ha fatto.
-  function startCommenting() {
+  function selezioneNelFoglio() {
     const sel = window.getSelection();
-    if (sel && sel.rangeCount && sel.toString().trim() && docEl.contains(sel.getRangeAt(0).commonAncestorContainer)) {
-      commenting = false;
-      root.classList.remove('commenting');
-      promptComment(sel);
-      return;
-    }
+    return sel && sel.rangeCount && sel.toString().trim() && docEl.contains(sel.getRangeAt(0).commonAncestorContainer) ? sel : null;
+  }
+  // Clic e scorciatoia: il commento sul testo selezionato, altrimenti l'elenco se ce ne sono già.
+  function startCommenting() {
+    if (!selezioneNelFoglio() && doc.comments.length) { smettiDiCommentare(); showCommentsList(); return; }
+    nuovoCommento();
+  }
+  // Senza una selezione si aspetta che arrivi, col mouse o dalla tastiera, finché non si preme Esc o si chiude l'invito.
+  let invito = null;
+  function nuovoCommento() {
+    smettiDiCommentare();
+    const sel = selezioneNelFoglio();
+    if (sel) { promptComment(sel); return; }
     commenting = true;
     root.classList.add('commenting');
-    flashOverlayMsg('Seleziona il testo da commentare…', 1200);
+    tornaNelFoglio();
+    invito = showEditorToast('Seleziona il testo da commentare…', { resta: true, suChiudi: smettiDiCommentare });
   }
-  docEl.addEventListener('mouseup', () => {
-    if (!commenting) return;
-    const sel = window.getSelection();
-    const text = sel ? sel.toString() : '';
-    if (!text.trim()) return;
+  function smettiDiCommentare() {
+    clearTimeout(finitaSelezione);
     commenting = false;
     root.classList.remove('commenting');
-    promptComment(sel);
+    const el = invito;
+    invito = null;
+    if (el) removeEdToast(el);
+  }
+  function commentaSeSelezionato() {
+    const sel = commenting && overlay.hidden && selezioneNelFoglio();
+    if (sel) promptComment(sel);
+  }
+  // Ovunque: chi trascina la selezione lascia spesso il pulsante fuori dal foglio.
+  document.addEventListener('mouseup', commentaSeSelezionato);
+  // Dalla tastiera la selezione è finita quando si lasciano i tasti e non si riprende: il tempo per correggerla.
+  const SELEZIONE_FERMA_MS = 500;
+  let finitaSelezione = null;
+  docEl.addEventListener('keydown', () => clearTimeout(finitaSelezione));
+  docEl.addEventListener('keyup', (e) => {
+    clearTimeout(finitaSelezione);
+    if (!commenting || e.shiftKey || e.ctrlKey || e.metaKey || !selezioneNelFoglio()) return;
+    finitaSelezione = setTimeout(commentaSeSelezionato, SELEZIONE_FERMA_MS);
   });
   function promptComment(sel) {
     const selectedText = sel.toString();
@@ -3106,6 +2974,7 @@
       ? commentDocText().slice(offsets.from, offsets.to)
       : selectedText.replace(/\r?\n/g, '');
     const id = newId('comment');
+    $('cmText').focus();
     $('cmCancel').addEventListener('click', closeOverlay);
     $('cmSave').addEventListener('click', () => {
       const text = $('cmText').value.trim();
@@ -3115,6 +2984,8 @@
       doc.comments.push(c);
       // Stesso cammino del re-ancoraggio al reload, multi-blocco compreso (wrapCommentRange).
       highlightComment(c);
+      // Commentata la frase, il cursore ci torna in fondo: selezionata, la prossima lettera la cancellerebbe.
+      if (ritorno && ritorno.range) ritorno.range.collapse(false);
       closeOverlay();
       onDocInput();
     });
@@ -3243,9 +3114,12 @@
         <button class="ed-btn primary" id="ovClose">Chiudi</button>
       </div>`);
     $('ovClose').addEventListener('click', closeOverlay);
+    // Il fuoco dentro, ma su nessun pulsante: Tab li scorre, e un Invio di troppo non risolve un commento.
+    overlayBox.tabIndex = -1;
+    overlayBox.focus();
     // Invariante UX: se dal modulo si crea il PRIMO commento con un click, dalla lista si deve
     // poter avviare anche il secondo.
-    $('ovNew').addEventListener('click', startCommenting);
+    $('ovNew').addEventListener('click', () => { closeOverlay(); nuovoCommento(); });
     overlayBox.querySelectorAll('[data-resolve]').forEach((b) => b.addEventListener('click', () => {
       const c = doc.comments.find((x) => x.id === b.dataset.resolve); if (c) c.resolved = !c.resolved;
       markDirty(); aggiornaElementi(); showCommentsList();
@@ -3628,11 +3502,51 @@
     let primaDellAttesa = null;
     function pulisci() {
       cfgShortcut.classList.remove('ed-field-invalid');
-      cfgShortcutHint.hidden = true;
-      cfgShortcutTaken.hidden = true;
-      cfgShortcutNota.hidden = true;
+      for (const el of [cfgShortcutHint, cfgShortcutTaken, cfgShortcutNota]) { el.hidden = true; el.removeAttribute('title'); }
     }
-    cfgShortcut.addEventListener('input', () => { registrata = null; primaDellAttesa = null; pulisci(); });
+    // Una frase sotto il campo. La combinazione che propone sta in fondo alla frase, e un clic la mette nel campo.
+    function scrivi(el, testo) {
+      const proposta = [scorciatoiaLibera(m), primaLibera(ESEMPI_CON_NOME, m)].find((x) => x && testo.includes(x));
+      const i = proposta ? testo.lastIndexOf(proposta) : testo.length;
+      el.replaceChildren(testo.slice(0, i));
+      if (proposta) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ed-libera';
+        b.textContent = proposta;
+        b.addEventListener('click', () => {
+          cfgShortcut.value = proposta;
+          const v = daScritta(proposta, m);
+          registrata = v.c ? { mostrata: proposta, c: v.c } : null;
+          valuta(v.c);
+          cfgShortcut.focus();
+        });
+        el.append(b, testo.slice(i + proposta.length));
+      }
+      el.hidden = false;
+    }
+    // Una combinazione che si può salvare, ma che toglie un carattere al foglio: lo si dice prima, e finché resta (#1264).
+    function avvisaCarattere(c) {
+      const p = c && c.tasto ? SIMBOLI.siPerde(c.tasto) : null;
+      if (!p) return;
+      const cosa = p.car || (p.ignoto ? `il carattere di ${TASTI.etichettaScritta(c.nome, TASTI.piattaforma())}` : p.accento ? `l'accento ${p.accento}` : 'un accento');
+      const altra = scorciatoiaLibera(m);
+      scrivi(cfgShortcutNota, `Con questa scorciatoia non scrivi più ${cosa} nell'Editor.${altra ? ` Libera: ${altra}` : ''}`);
+    }
+    function valuta(c) {
+      pulisci();
+      if (!c || senzaAzione) return;
+      const no = rifiuto(c, m);
+      if (no) mostraRifiuto(no); else avvisaCarattere(c);
+    }
+    cfgShortcut.addEventListener('input', () => {
+      registrata = null;
+      primaDellAttesa = null;
+      pulisci();
+      // Mentre si scrive a mano un rifiuto aspetta il salvataggio: a metà parola sarebbe quasi sempre sbagliato.
+      const v = cfgShortcut.value.trim() && !senzaAzione ? daScritta(cfgShortcut.value, m) : {};
+      if (v.c && !rifiuto(v.c, m)) avvisaCarattere(v.c);
+    });
     // Una combinazione premuta (o quella salvata) è un pezzo solo: Backspace e Canc la tolgono tutta.
     cfgShortcut.addEventListener('keydown', (e) => {
       if ((e.key !== 'Backspace' && e.key !== 'Delete') || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
@@ -3644,14 +3558,20 @@
       pulisci();
     });
     function mostraAvviso(testo) {
+      pulisci();
       cfgShortcut.classList.add('ed-field-invalid');
-      cfgShortcutTaken.textContent = testo;
-      cfgShortcutTaken.hidden = false;
+      scrivi(cfgShortcutTaken, testo);
     }
     function mostraRifiuto(r) {
-      if (r.tipo !== 'senzaModificatore') { mostraAvviso(testoRifiuto(r, m)); return; }
-      cfgShortcut.classList.add('ed-field-invalid');
-      cfgShortcutHint.hidden = false;
+      if (r.tipo === 'senzaModificatore') {
+        pulisci();
+        cfgShortcut.classList.add('ed-field-invalid');
+        scrivi(cfgShortcutHint, cfgShortcutHint.textContent);
+        return;
+      }
+      mostraAvviso(testoRifiuto(r, m));
+      // Accorciato nella frase, il nome intero si legge passandoci sopra.
+      if (r.nome && accorcia(cfgShortcut.value) !== cfgShortcut.value) cfgShortcutTaken.title = cfgShortcut.value;
     }
     const AVVISO_SENZA_AZIONE = `«${meta.label}» non ha un'azione unica da far partire con un tasto: svuota il campo e salva.`;
     // Col fuoco nel campo una combinazione con Ctrl, Cmd o Alt si registra invece di fare la sua cosa (#893);
@@ -3675,8 +3595,7 @@
         const c = { nome: r.nome, tasto: r.tasto, car: r.car };
         registrata = { mostrata: TASTI.etichettaScritta(r.nome, plat), c };
         cfgShortcut.value = registrata.mostrata;
-        const no = senzaAzione ? null : rifiuto(c, m);
-        if (no) mostraRifiuto(no);
+        valuta(c);
       },
       lasciato(e) {
         if (primaDellAttesa == null || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -3691,12 +3610,10 @@
     });
     // Una scorciatoia salvata prima di questi controlli può essere già morta:
     // lo si dice all'apertura, non solo quando la si riscrive.
-    const rifiutoGiaSalvata = rifiuto(giaSalvata, m);
     if (giaSalvata && senzaAzione) mostraAvviso(AVVISO_SENZA_AZIONE);
-    else if (rifiutoGiaSalvata) mostraRifiuto(rifiutoGiaSalvata);
-    else if (giaSalvata && !giaSalvata.tasto) {
-      cfgShortcutNota.textContent = `Non so ancora quale tasto è ${mostrata} su questa tastiera: premi la combinazione per fissarla. Intanto parte come prima.`;
-      cfgShortcutNota.hidden = false;
+    else valuta(giaSalvata);
+    if (giaSalvata && !giaSalvata.tasto && cfgShortcutTaken.hidden && cfgShortcutHint.hidden) {
+      scrivi(cfgShortcutNota, `Non so ancora quale tasto è ${mostrata} su questa tastiera: premi la combinazione per fissarla. Intanto parte come prima.`);
     }
     $('cfgSave').addEventListener('click', () => {
       const scritta = cfgShortcut.value.trim();
@@ -3717,7 +3634,7 @@
       if (m.type === 'word-count') config.count = $('cfgCount').value;
       const nuovaScorciatoia = `${m.data.shortcut || ''}|${m.data.tasto || ''}` !== `${config.shortcut || ''}|${config.tasto || ''}`;
       closeOverlay();
-      pannello.configura(id, config).then(() => { dichiaraCtrlZ(); aggiornaElementi(); });
+      pannello.configura(id, config).then(() => aggiornaElementi());
       contaModulo(m, 'configurato');
       if (nuovaScorciatoia) contaModulo(m, c ? 'scorciatoia_si' : 'scorciatoia_no');
     });
@@ -3750,6 +3667,14 @@
     } catch (_) { return Promise.resolve(layoutTastiera); }
   }
 
+  // Cosa esce da un tasto con Shift o AltGr: per dire che «Ctrl+!» è Ctrl+Shift+1, e quale carattere si perde (#1264).
+  const SIMBOLI = window.SN_EDITOR_SIMBOLI.crea({ tasti: TASTI, layout: () => layoutTastiera, piattaforma: () => TASTI.piattaforma() });
+  // Su Windows AltGr è Ctrl+Alt, ma il browser toglie i due modificatori dall'evento quando il tasto scrive un carattere.
+  function conAltGr(e) {
+    if (TASTI.piattaforma() !== 'win32' || !e.getModifierState || !e.getModifierState('AltGraph')) return e;
+    return { key: e.key, code: e.code, ctrlKey: true, altKey: true, shiftKey: e.shiftKey, metaKey: e.metaKey };
+  }
+
   // Una scorciatoia di modulo: { nome } in forma Windows, `tasto` se è legata al tasto fisico, `car` il carattere
   // uscito premendola (solo appena premuta: serve ai confronti coi tasti scritti a nome, come «Ctrl+?»).
   function candidatoDi(data) {
@@ -3762,9 +3687,14 @@
     if (!c.tasto) return c.nome;
     return TASTI.etichettaScritta((layoutTastiera && TASTI.nomeTastoFisico(c.tasto, layoutTastiera)) || c.nome, TASTI.piattaforma());
   }
+  // Il carattere visto premendola o, con Shift, quello che si sa di quel tasto.
+  function carDi(c) {
+    const [mod, code] = String(c.tasto || '').split('|');
+    return c.car || (code && mod.includes('s') && !mod.includes('a') ? SIMBOLI.conShift(code) : '');
+  }
   function pressioneDi(c) {
     if (!c) return null;
-    return c.tasto ? TASTI.pressioneFisica(c.tasto, layoutTastiera, TASTI.piattaforma(), c.car) : TASTI.pressioneScritta(c.nome);
+    return c.tasto ? TASTI.pressioneFisica(c.tasto, layoutTastiera, TASTI.piattaforma(), carDi(c)) : TASTI.pressioneScritta(c.nome);
   }
   function colpisce(c, e) {
     return !!c && !!e && (c.tasto ? TASTI.combaciaFisico(e, c.tasto) : matchShortcut(e, c.nome));
@@ -3779,27 +3709,46 @@
   function daScritta(sc, m) {
     const r = TASTI.tastoFisicoDaScritta(sc, layoutTastiera, TASTI.piattaforma());
     // Un simbolo da premere che però Filo o l'Editor si prendono comunque («Ctrl+_» è lo zoom): meglio dire quello.
-    if (r && r.rifiuto && m && (r.rifiuto.tipo === 'senzaTastoProprio' || r.rifiuto.tipo === 'simbolo')) {
-      const comeTesto = rifiuto({ nome: String(sc).trim() }, m);
-      if (comeTesto && (comeTesto.tipo === 'presa' || comeTesto.tipo === 'sistema')) return { rifiuto: comeTesto };
-    }
+    const comeTesto = r && r.rifiuto && m && (r.rifiuto.tipo === 'senzaTastoProprio' || r.rifiuto.tipo === 'simbolo') ? rifiuto({ nome: String(sc).trim() }, m) : null;
+    const preso = comeTesto && (comeTesto.tipo === 'presa' || comeTesto.tipo === 'sistema');
+    if (preso && !comeTesto.altro) return { rifiuto: comeTesto };
+    const colSimbolo = !r || (r.rifiuto && r.rifiuto.tipo === 'senzaTastoProprio') ? dalSimbolo(sc) : null;
+    if (colSimbolo) return { c: colSimbolo };
+    if (preso) return { rifiuto: comeTesto };
     if (r && r.rifiuto) return { rifiuto: r.rifiuto };
     return { c: r ? { nome: r.nome, tasto: r.tasto } : { nome: String(sc).trim() } };
   }
 
-  // Le scorciatoie salvate come testo si legano al tasto appena si sa com'è fatta la tastiera; quelle che non si
-  // convertono (un simbolo senza un tasto suo) restano testo, e il pannello dello strumento lo dice.
+  // «Ctrl+!» è il tasto da cui esce «!» con Shift, quando si sa qual è. Con Alt no: quel simbolo sarebbe un altro.
+  function dalSimbolo(sc) {
+    const p = TASTI.pressioneScritta(String(sc).trim());
+    const code = p && !p.altKey && (p.ctrlKey || p.metaKey) && [...p.key].length === 1 ? SIMBOLI.codiceDi(p.key) : '';
+    if (!code) return null;
+    const tasto = `${p.metaKey ? 'cm' : 'c'}s|${code}`;
+    return { nome: TASTI.nomeTastoFisico(tasto, layoutTastiera), tasto, car: p.key };
+  }
+
+  // Le scorciatoie salvate come testo si legano al tasto appena si sa com'è fatta la tastiera. Prima quelle scritte coi
+  // loro tasti, poi quelle col simbolo: se il tasto è già di un altro strumento restano testo, e il pannello lo dice.
   function convertiPannello() {
     if (!pannello || !PANNELLI) return;
-    for (const { id } of PANNELLI.catalogo('editor').elementi) {
-      const d = pannello.config(id);
-      if (typeof d.shortcut !== 'string' || !d.shortcut.trim() || TASTI.tastoValido(d.tasto)) continue;
-      const r = TASTI.tastoFisicoDaScritta(d.shortcut, layoutTastiera, TASTI.piattaforma());
-      if (!r || !r.tasto) continue;
-      pannello.configura(id, { ...d, shortcut: r.nome, tasto: r.tasto });
-    }
-    dichiaraCtrlZ();
+    // Il salvataggio passa dal main: chi si è appena legato si ricorda qui.
+    const tutti = elementiConScorciatoia();
+    const lega = (leggi, soloLiberi) => {
+      for (const x of tutti) {
+        const r = x.c.tasto ? null : leggi(x.c.nome);
+        if (!r || !r.tasto || (soloLiberi && tutti.some((y) => y.c.tasto === r.tasto))) continue;
+        x.c = { nome: r.nome, tasto: r.tasto };
+        legaScorciatoia(x.id, r);
+      }
+    };
+    lega((nome) => TASTI.tastoFisicoDaScritta(nome, layoutTastiera, TASTI.piattaforma()), false);
+    lega(dalSimbolo, true);
   }
+  function legaScorciatoia(id, { nome, tasto }) {
+    pannello.configura(id, { ...pannello.config(id), shortcut: nome, tasto });
+  }
+  const tastoDiUnAltro = (tasto, id) => elementiConScorciatoia().some((x) => x.id !== id && x.c.tasto === tasto);
 
   // I vecchi moduli (#1433) si leggono all'apertura, prima che il primo salvataggio li butti, e passano agli strumenti;
   // senza risposta dal main restano nei documenti, e la prossima apertura ci riprova.
@@ -3826,9 +3775,11 @@
   function elementiConScorciatoia() {
     if (!pannello || !PANNELLI) return [];
     const ids = PANNELLI.catalogo('editor').elementi.map((e) => e.id);
-    return ids.filter((id) => AZIONE_SCORCIATOIA[id])
+    const tutti = ids.filter((id) => AZIONE_SCORCIATOIA[id])
       .map((id) => ({ id, c: candidatoDi(pannello.config(id)) }))
       .filter((x) => x.c);
+    // Se due hanno lo stesso tasto parte il primo: quello legato al tasto prima di quello salvato come testo.
+    return [...tutti.filter((x) => x.c.tasto), ...tutti.filter((x) => !x.c.tasto)];
   }
 
   // Il campo che sta registrando una combinazione: il main gli lascia anche i tasti che si prende prima della
@@ -3856,11 +3807,13 @@
     else document.documentElement.dataset.filoCtrlZ = a.ctrlZ;
     chiediTasti(false);
   }
-  window.addEventListener('keydown', (e) => {
-    if (!ascolto || e.target !== ascolto.el || !(e.ctrlKey || e.metaKey || e.altKey || TASTI.tastoFunzione(e))) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    if (e.isComposing || e.repeat) return;
+  window.addEventListener('keydown', (ev) => {
+    const e = conAltGr(ev);
+    SIMBOLI.impara(e);
+    if (!ascolto || ev.target !== ascolto.el || !(e.ctrlKey || e.metaKey || e.altKey || TASTI.tastoFunzione(e))) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    if (ev.isComposing || ev.repeat) return;
     ascolto.premuto(e);
   }, true);
   window.addEventListener('keyup', (e) => { if (ascolto && e.target === ascolto.el) ascolto.lasciato(e); }, true);
@@ -3896,9 +3849,10 @@
     { tasti: ['u'], cosa: 'sottolinea', suo: 'underline', nelFoglio: true, fa: () => exec('underline') },
     // Li serve il browser (fa: null): un modulo li toglierebbe al foglio. Su Mac il browser non
     // li fa: quelli che esistono sono della barra dei menu (già riservati), Cmd+Y non fa niente.
-    { tasti: ['z'], cosa: 'annulla l\'ultima modifica', suo: 'undo', delBrowser: true, fa: null },
-    { tasti: ['y'], cosa: 'ripete la modifica annullata', suo: 'redo', delBrowser: true, fa: null },
-    { tasti: ['z'], shift: true, cosa: 'ripete la modifica annullata', suo: 'redo', delBrowser: true, fa: null },
+    // `verso`: fuori da un campo di testo il browser non li fa, e annulla o ripete l'Editor.
+    { tasti: ['z'], cosa: 'annulla l\'ultima modifica', suo: 'undo', verso: 'indietro', delBrowser: true, fa: null },
+    { tasti: ['y'], cosa: 'ripete la modifica annullata', suo: 'redo', verso: 'avanti', delBrowser: true, fa: null },
+    { tasti: ['z'], shift: true, cosa: 'ripete la modifica annullata', suo: 'redo', verso: 'avanti', delBrowser: true, fa: null },
     { tasti: ['x'], cosa: 'taglia', delBrowser: true, fa: null },
     { tasti: ['c'], cosa: 'copia', delBrowser: true, fa: null },
     { tasti: ['v'], cosa: 'incolla', delBrowser: true, fa: null },
@@ -3917,7 +3871,9 @@
     if (t.scrittura) return tastoDiScrittura(e);
     if (!(e.ctrlKey || e.metaKey)) return false;
     if (t.delBrowser && TASTI.suMac()) return false;
-    if (t.prende) return t.prende(e);
+    return t.prende ? t.prende(e) : combinaVoce(t, e);
+  }
+  function combinaVoce(t, e) {
     return t.tasti.some((k) => TASTI.combacia(e, ['Ctrl', ...(t.shift ? ['Shift'] : []), k].join('+')));
   }
   // Perché una scorciatoia non partirebbe mai su questo modulo per i tasti dell'Editor o di un altro modulo ('' = va bene).
@@ -3928,9 +3884,19 @@
     const nome = TASTI.etichettaScritta(c.nome, TASTI.piattaforma());
     const t = TASTI_EDITOR.find((x) => prendeIlTasto(x, e));
     if (t && t.suo !== m.type) return `${nome} nell'Editor ${t.cosa}, quindi questo strumento non partirebbe mai`;
-    const altro = elementiConScorciatoia().find((x) => x.id !== m.type && stessoTasto(c, x.c));
-    if (altro) return `${nome} è già la scorciatoia di «${nomeElemento(altro.id)}», e partirebbe solo quello`;
     return '';
+  }
+  // Il tasto è già di un altro strumento? Quella che questo strumento ha già conta solo se a partire è l'altro.
+  function rifiutoPerUnAltro(c, m) {
+    const tutti = elementiConScorciatoia();
+    const altro = tutti.find((x) => x.id !== m.type && stessoTasto(c, x.c));
+    if (!altro) return null;
+    const mia = tutti.find((x) => x.id === m.type);
+    const nome = nomeElemento(altro.id);
+    if (!mia || mia.c.nome !== c.nome || (mia.c.tasto || '') !== (c.tasto || '')) {
+      return { tipo: 'presa', altro: nome, motivo: `${TASTI.etichettaScritta(c.nome, TASTI.piattaforma())} è già la scorciatoia di «${nome}», e partirebbe solo quello` };
+    }
+    return tutti.indexOf(altro) < tutti.indexOf(mia) ? { tipo: 'presa', altro: nome, salvata: true } : null;
   }
   // Perché una scorciatoia (un candidato, vedi `candidatoDi`) non si salva su questo modulo, o null. La
   // stessa regola rifiuta al salvataggio, avvisa all'apertura e sceglie gli
@@ -3939,15 +3905,20 @@
     if (!c) return null;
     const plat = TASTI.piattaforma();
     const comune = c.tasto
-      ? TASTI.rifiutoFisico(c.tasto, layoutTastiera, plat, { car: c.car, nome: TASTI.etichettaScritta(c.nome, plat) })
+      ? TASTI.rifiutoFisico(c.tasto, layoutTastiera, plat, { car: carDi(c), nome: TASTI.etichettaScritta(c.nome, plat) })
       : TASTI.rifiutoScritta(c.nome, plat);
     if (comune) return comune;
     const motivo = motivoScorciatoiaPresa(c, m);
-    return motivo ? { tipo: 'presa', motivo } : null;
+    return motivo ? { tipo: 'presa', motivo } : rifiutoPerUnAltro(c, m);
   }
-  function testoRifiuto(r, m) {
+  // Un nome di tasto scritto a caso può essere lunghissimo: nella frase ne bastano le prime lettere.
+  const NOME_LUNGO = 32;
+  function accorcia(nome) { return [...nome].length > NOME_LUNGO ? `${[...nome].slice(0, NOME_LUNGO - 8).join('')}…` : nome; }
+  function testoRifiuto(rif, m) {
+    const r = rif.nome ? { ...rif, nome: accorcia(rif.nome) } : rif;
     const libera = scorciatoiaLibera(m);
     const perEsempio = libera ? `, per esempio ${libera}` : '';
+    if (r.salvata) return `Questo tasto è di «${r.altro}», quindi qui non parte: scegli un'altra scorciatoia${perEsempio}.`;
     if (r.tipo === 'senzaTastoProprio') return `Su questa tastiera «${r.nome}» non ha un tasto suo: premi la combinazione invece di scriverla.`;
     if (r.tipo === 'macControl') return `Su Mac le scorciatoie dei moduli si fanno con ${tasto('Ctrl')}, non con Control.`;
     if (r.tipo === 'win') return `Il tasto ${TASTI.piattaforma() === 'linux' ? 'Super' : 'Windows'} lo usa il sistema: usa Ctrl o Alt.`;
@@ -3959,7 +3930,7 @@
       const conNome = primaLibera(ESEMPI_CON_NOME, m);
       return `Non riconosco il tasto «${r.nome}»: usa una lettera, una cifra o un nome come Spazio, Invio, Esc, Tab, Su, Giù, F1…${conNome ? ` (es. ${conNome})` : ''}.`;
     }
-    if (r.tipo === 'sistema') return `${r.nome} se la prende il sistema operativo e non arriverebbe mai a questo modulo: scegline un'altra${perEsempio}.`;
+    if (r.tipo === 'sistema') return `${r.nome} se la prende il sistema operativo (${r.cosa}) e non arriverebbe mai a questo modulo: scegline un'altra${perEsempio}.`;
     if (r.tipo === 'altgr') return `${r.nome} su Windows è anche AltGr, che scrive caratteri come € e @: scegline un'altra${perEsempio}.`;
     if (r.tipo === 'browser') return TASTI.testoRifiutoFilo(r, TASTI.piattaforma()).replace(/\.$/, `${perEsempio}.`);
     if (r.tipo === 'simbolo') {
@@ -3972,9 +3943,10 @@
   }
   // Gli esempi escono coi nomi dei tasti di chi legge; '' se sono tutti presi.
   const ESEMPI_LIBERI = ['Ctrl+Shift', 'Ctrl+Alt+Shift'].flatMap((mods) => [...'123456789'].map((d) => tasto(`${mods}+${d}`)));
-  const ESEMPI_CON_NOME = ['Ctrl+Shift+Spazio', 'Ctrl+Alt+Spazio', 'Ctrl+Shift+Invio', 'Ctrl+Alt+Invio'].map((a) => tasto(a));
+  // Mai Invio: in un campo si confonde con «manda».
+  const ESEMPI_CON_NOME = ['Ctrl+Alt+Spazio', 'Ctrl+Shift+F8', 'Ctrl+Alt+Shift+F8'].map((a) => tasto(a));
   function primaLibera(candidati, m) {
-    return candidati.find((sc) => { const v = daScritta(sc, m); return !!v.c && !rifiuto(v.c, m); }) || '';
+    return candidati.find((sc) => { const v = daScritta(sc, m); return !!v.c && !rifiuto(v.c, m) && !SIMBOLI.siPerde(v.c.tasto); }) || '';
   }
   function scorciatoiaLibera(m) { return primaLibera(ESEMPI_LIBERI, m); }
 
@@ -4013,8 +3985,28 @@
   // foglio dietro (che apre "Aggiungi modulo"). Armano tutti e due.
   let overlayGen = 0;
   // Un campo tolto col fuoco dentro non sempre manda il blur: l'ascolto dei tasti si chiude qui.
-  function openOverlay(html) { fermaAscolto(); staleClick.arm(); overlayGen++; overlayBox.innerHTML = html; overlay.hidden = false; }
-  function closeOverlay() { fermaAscolto(); staleClick.arm(); overlay.hidden = true; overlayBox.innerHTML = ''; }
+  // `ritorno`: dove si scriveva quando il riquadro si è aperto, { el, range } (range solo nel foglio). Chiuso, si riprende da lì.
+  let ritorno = null;
+  function openOverlay(html) {
+    fermaAscolto();
+    smettiDiCommentare();
+    if (overlay.hidden) {
+      const el = document.activeElement;
+      const sel = window.getSelection();
+      const range = el && docEl.contains(el) && sel.rangeCount && docEl.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null;
+      ritorno = range || scriveIn(el) ? { el, range } : null;
+    }
+    staleClick.arm(); overlayGen++; overlayBox.innerHTML = html; overlay.hidden = false;
+  }
+  function closeOverlay() {
+    fermaAscolto();
+    const a = document.activeElement;
+    const riprendi = !overlay.hidden && ritorno && (!a || a === document.body || overlay.contains(a)) ? ritorno : null;
+    ritorno = null;
+    staleClick.arm(); overlay.hidden = true; overlayBox.innerHTML = '';
+    if (riprendi && riprendi.range) tornaNelFoglio(riprendi.range);
+    else if (riprendi && riprendi.el.isConnected) riprendi.el.focus({ preventScroll: true });
+  }
   // Allo scadere chiude solo sé stesso: chiudeva qualunque pannello ci fosse, compreso il commento aperto nel frattempo.
   function flashOverlayMsg(text, ms) {
     openOverlay(`<div style="text-align:center;padding:8px 4px">${escapeHtml(text)}</div>`);
@@ -4024,7 +4016,7 @@
   overlay.addEventListener('click', (e) => { if (e.target === overlay) closeOverlay(); });
 
   // Gli avvisi si IMPILANO, uno per evento col suo timer: con uno solo riusato il nuovo
-  // distruggeva l'«Annulla» del precedente. Due argini, numero e altezza (PATTERNS.md).
+  // distruggeva l'«Annulla» del precedente. Due argini, numero e altezza.
   const ED_TOAST_MAX = 4;
   let edToastHost = null;
   // Col puntatore su un avviso i tempi di tutta la pila aspettano (regola in avvisiTempo.js).
@@ -4069,6 +4061,7 @@
     el.dataset.closing = '1';
     if (el._tempo) el._tempo.annulla();
     el._tempo = null;
+    if (el._suChiudi) el._suChiudi();
     // Via un avviso, quelli sopra scivolano giù al suo posto: la pila si è
     // ridisegnata sotto il cursore.
     staleClick.arm();
@@ -4077,9 +4070,10 @@
     setTimeout(() => { try { el.remove(); } catch (_) {} edToastTempi.lascia(el); edCoda.disponi(); syncEdToastOverflow(); }, motionMs(220));
   }
   // `action` opzionale = { label, onClick, title?, durata? }: aggiunge un bottone cliccabile nel
-  // toast (es. "Annulla" dopo una modifica automatica di Filo).
+  // toast (es. "Annulla" dopo una modifica automatica di Filo). Con { resta, suChiudi } l'avviso aspetta che lo si chiuda.
   function showEditorToast(text, action) {
     const el = document.createElement('div');
+    if (action && action.suChiudi) el._suChiudi = action.suChiudi;
     el.className = 'ed-toast';
     const span = document.createElement('span');
     span.textContent = text;
@@ -4118,7 +4112,7 @@
     el.classList.add('show');
     syncEdToastOverflow();
     // Col tasto per un'altra pagina più tempo, come sulle pagine web; il minimo di un avviso con un pulsante lo mette SN_AVVISI.
-    const base = hasAction ? Number(action.durata) || undefined : 3400;
+    const base = hasAction ? Number(action.durata) || undefined : action && action.resta ? 0 : 3400;
     const durata = window.SN_AVVISI.durata(base, { pulsante: hasAction, testo: text, azioni: hasAction ? [action] : null });
     const avvia = () => edToastTempi.avvia(durata, () => removeEdToast(el));
     el._tempo = avvia();
@@ -4131,32 +4125,77 @@
   }
 
   // Tasti globali, bootstrap
+  const scriveIn = (el) => window.SN_CAMPO_TESTO.campoDiTesto(el);
+  const bersaglio = (e) => (e.composedPath && e.composedPath()[0]) || e.target;
+  // Gli strumenti che quel tasto fa partire: il primo parte, gli altri hanno lo stesso tasto senza saperlo.
+  function strumentiDelTasto(e, dove) {
+    const p = conAltGr(e);
+    // Una scorciatoia senza modificatore salvata prima della validazione non ruba la lettera a chi scrive.
+    return elementiConScorciatoia().filter(({ c }) => colpisce(c, p) && (c.tasto || shortcutHasRealModifier(c.nome) || !isEditableTarget(dove)));
+  }
+  function parteStrumento([primo, ...altri], e) {
+    e.preventDefault();
+    if (!primo.c.tasto) {
+      const r = TASTI.tastoFisicoDaEvento(conAltGr(e), layoutTastiera, TASTI.piattaforma());
+      if (r && r.tasto && !tastoDiUnAltro(r.tasto, primo.id)) legaScorciatoia(primo.id, r);
+    }
+    triggerModuleShortcut(primo.id);
+    if (altri.length) avvisaDoppione(primo.id, altri[0].id);
+  }
+  // Due strumenti sullo stesso tasto, scoperti solo premendolo: si dice una volta, col modo di cambiare quello che non parte.
+  const DOPPIONI_DETTI = 'filo.editor.doppioni';
+  function avvisaDoppione(parte, altro) {
+    const coppia = `${parte}|${altro}|${pannello.config(altro).shortcut}`;
+    let detti = [];
+    try { detti = JSON.parse(localStorage.getItem(DOPPIONI_DETTI) || '[]'); } catch (_) {}
+    if (!Array.isArray(detti)) detti = [];
+    if (detti.includes(coppia)) return;
+    try { localStorage.setItem(DOPPIONI_DETTI, JSON.stringify([...detti, coppia].slice(-50))); } catch (_) {}
+    const [a, b] = [nomeElemento(parte), nomeElemento(altro)];
+    showEditorToast(`Questo tasto è sia di «${a}» sia di «${b}»: parte «${a}».`, { label: `Cambia «${b}»`, onClick: () => openModuleConfig(altro) });
+  }
+  // Annulla e Ripeti premuti fuori da un campo di testo. Su Mac Cmd+Y non ripete.
+  function versoAnnulla(e) {
+    if (scriveIn(bersaglio(e))) return '';
+    const t = TASTI_EDITOR.find((x) => x.verso && !(TASTI.suMac() && x.tasti[0] === 'y') && combinaVoce(x, e));
+    return t ? t.verso : '';
+  }
+
+  // In un campo fuori dal foglio (l'Aiuto, Cerca) la scorciatoia di uno strumento è solo sua: il campo non la vede, o
+  // con Invio manderebbe la domanda a metà. Lo stesso per Esc, che a riquadro aperto chiude solo il riquadro (#1264).
+  window.addEventListener('keydown', (e) => {
+    const dove = bersaglio(e);
+    if (e.defaultPrevented || e.isComposing || docEl.contains(dove) || overlay.contains(dove) || !scriveIn(dove)) return;
+    if (!overlay.hidden && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeOverlay(); return; }
+    if (TASTI_EDITOR.some((t) => prendeIlTasto(t, e))) return;
+    const strumenti = strumentiDelTasto(e, dove);
+    if (!strumenti.length) return;
+    e.stopImmediatePropagation();
+    if (overlay.hidden) parteStrumento(strumenti, e); else e.preventDefault();
+  }, true);
   window.addEventListener('keydown', (e) => {
     // A pannello aperto la tastiera è del pannello: Esc lo chiude, e nessun tasto
     // agisce sul foglio o sui moduli che stanno dietro (#545).
     if (!overlay.hidden) {
       if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); closeOverlay(); }
+      else if (versoAnnulla(e)) e.preventDefault();
       return;
     }
+    if (commenting && e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); smettiDiCommentare(); return; }
     for (const t of TASTI_EDITOR) {
       if (!prendeIlTasto(t, e)) continue;
       if (t.attivo && !t.attivo()) continue;
       if (t.nelFoglio && !docEl.contains(e.target)) continue;
       if (t.fa) { e.preventDefault(); t.fa(e); return; }
       // Il browser annulla e ripete solo in un campo di testo: fuori, il tasto va
-      // al modulo che l'ha salvato, come il suo clic.
-      if (t.suo && !isEditableTarget(e.target)) break;
+      // al modulo che l'ha salvato, come il suo clic, e se non ce n'è uno annulla nel foglio.
+      if (versoAnnulla(e)) break;
       return;
     }
-    for (const { id, c } of elementiConScorciatoia()) {
-      if (colpisce(c, e)) {
-        // Difesa per le scorciatoie senza modificatore già salvate (prima della
-        // validazione): mentre si scrive nel documento o in un campo di testo NON
-        // devono rubare il tasto — lascia digitare normalmente la lettera.
-        if (!c.tasto && !shortcutHasRealModifier(c.nome) && isEditableTarget(e.target)) continue;
-        e.preventDefault(); triggerModuleShortcut(id); return;
-      }
-    }
+    const strumenti = strumentiDelTasto(e, e.target);
+    if (strumenti.length) { parteStrumento(strumenti, e); return; }
+    const verso = versoAnnulla(e);
+    if (verso) { e.preventDefault(); annullaFoglio(verso); }
   });
 
   window.addEventListener('beforeunload', () => {
@@ -4173,7 +4212,7 @@
       const settings = await (window.SN_STORAGE?.getSettings?.());
       if (!settings) return;
       // I tasti di Spiega, Traduci, Salva e Aiuto li sceglie l'utente: la vecchia si libera per i moduli, la nuova è presa (#842).
-      TASTI.usaScorciatoieFilo(settings.scorciatoie);
+      TASTI.usaScorciatoieFilo(settings.scorciatoie, settings.combinazioni || {});
       window.SN_PAGE_THEME = settings.theme || 'system';
       let theme = settings.theme || 'system';
       if (theme === 'system') theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -4229,7 +4268,7 @@
     // Il pannello aperto da uno strumento (impostazioni, commento) e la tendina dei font sono suoi: non lo chiudono.
     appartiene: (t) => !!(t.closest && t.closest('#overlay, .ed-font-pop, .ed-toasts')),
     riquadroAperto: () => !overlay.hidden,
-    suCambio: () => { aggiornaElementi(); dichiaraCtrlZ(); },
+    suCambio: () => aggiornaElementi(),
     mossa: (evento, id) => contaModulo({ type: id }, evento),
   };
   pannello = window.SN_PANNELLO_DESTRO ? window.SN_PANNELLO_DESTRO.crea({
@@ -4238,13 +4277,14 @@
     scorrimento: () => docWrap,
     ...PANNELLO_EDITOR,
   }) : null;
-  // Una foto del documento scelta con un clic porta i suoi strumenti nel pannello (#2347).
+  // Una foto del documento scelta con un clic porta i suoi strumenti al posto del pannello (#2347).
   fotoScelta = pannello && window.SN_EDITOR_FOTO ? window.SN_EDITOR_FOTO.init({
-    docEl, pannello,
+    docEl, docWrap, pannello,
     editor: { elementi: ELEMENTI, extra: PANNELLO_EDITOR },
     segnaCambio: () => markDirty(),
-    avviso: (t) => showEditorToast(t),
+    avviso: (t, o) => showEditorToast(t, o && o.azione ? { label: o.azione.etichetta, onClick: o.azione.fa } : null),
     nome: () => (doc && doc.meta && doc.meta.title) || '',
+    archivi: [COLLECTION_KEY, VERSIONS_KEY],
   }) : null;
 
   // L'Aiuto in questa pagina è la chat del documento (#1433): lo legge intero, e ne cambia la formattazione con le
@@ -4290,7 +4330,7 @@
   // nell'archivio (un appunto scritto da Filo a editor chiuso): lo si cerca di nuovo dopo la fusione.
   const fileChiesto = (() => { try { return new URLSearchParams(location.search).get('file') || ''; } catch (_) { return ''; } })();
   activateFile((fileChiesto && STORE.findFile(collection, fileChiesto)) || STORE.activeFile(collection));
-  const archivioLetto = reloadFromArchive().then(() => {
+  const archivioLetto = reloadFromArchive({ apertura: true }).then(() => {
     if (fileChiesto && STORE.findFile(collection, fileChiesto) && (!doc || doc.id !== fileChiesto)) switchToFile(fileChiesto);
     else if (doc && STORE.findFile(collection, doc.id)) segnaAperto();
   });

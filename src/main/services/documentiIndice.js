@@ -268,7 +268,8 @@ function soloNelCloud(st) {
 // cartella vuota: va detto, col modo di dare il permesso, o la ricerca risponde «non c'è» per sempre.
 const NEGATO = new Set(['EPERM', 'EACCES']);
 
-async function elenca(cartelle) {
+// `vale(percorso)`: quali file interessano. I documenti qui; le foto a src/main/services/fotoDelPc.js, con le stesse regole.
+async function elenca(cartelle, vale = tipoDi) {
   const trovati = new Map();
   const negate = [];
   let contati = 0;
@@ -305,7 +306,7 @@ async function elenca(cartelle) {
         if (!SALTA.has(v.name.toLowerCase())) await giro(p, prof + 1);
         continue;
       }
-      if (!tipo.isFile() || !tipoDi(p)) continue;
+      if (!tipo.isFile() || !vale(p)) continue;
       if (++contati > FILE_MAX) { pieno = true; return; }
       try {
         const st = await fsp.stat(p);
@@ -659,7 +660,7 @@ function avviaInSottofondo() {
 
 module.exports = {
   configura, radici, aggiorna, cerca, stato, avviaInSottofondo, ascoltaGiro, voceCartella, cartellaChiesta, fileDaAprire, nomeDellaVoce, cartelleMancanti,
-  cartellaDiSerie, elimina, dimentica, occasionaliFra, comeDarePermesso, doveSta, DI_SERIE,
+  cartellaDiSerie, elimina, dimentica, occasionaliFra, comeDarePermesso, doveSta, DI_SERIE, elenca, soloNelCloud,
   // per gli unit test
   _giroInSottofondo: giroInSottofondo,
   _azzera: () => { voci = null; occasionali = new Map(); caricamento = null; ultimoGiro = 0; corsa = null; daRifare = false; troppi = false; righeSuDisco = 0; negate = new Set(); },

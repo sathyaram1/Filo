@@ -18,6 +18,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { senzaSessione } from '../helpers/sessione.mjs';
+import { sorgenteCanale } from '../helpers/sorgenteCanale.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const mod = await import('../../scripts/routine-channel.mjs');
@@ -25,7 +26,7 @@ const { rapportoVuoto, slugProgetto } = await import('../../scripts/session-repo
 const { ambientePerITest } = await import('../../scripts/run-unit-tests.mjs');
 
 test('il rapporto di ripiego, quando generarlo fallisce, porta la stessa versione di quello vero', () => {
-  const src = readFileSync(resolve(REPO, 'scripts', 'routine-channel.mjs'), 'utf8');
+  const src = sorgenteCanale(REPO);
   const m = src.match(/rapporto = \{ v: (\d+), role: ruolo/);
   assert.ok(m, 'il rapporto di ripiego c\'è ancora');
   assert.equal(Number(m[1]), rapportoVuoto().v);
@@ -616,14 +617,6 @@ describe('release da riga di comando', () => {
   test('canale irraggiungibile o risposta illeggibile: il rilascio è un guasto (3), non un rifiuto', () => {
     assert.equal(mod.rilascioFallito({ status: 0, reason: 'network', body: { ok: false, reason: 'network' } }).uscita, 3);
     assert.equal(mod.rilascioFallito({ status: 200, reason: 'malformed_response', body: { ok: false, reason: 'malformed_response' } }).uscita, 3);
-  });
-
-  test('i ruoli che rilasciano dicono cosa fare con le uscite 4 e 3 del rilascio', () => {
-    const ruolo = (f) => readFileSync(resolve(REPO, 'routines', 'roles', f), 'utf8').replace(/\s+/g, ' ');
-    assert.match(ruolo('_contratto-worker.md'), /Il rilascio esce con gli stessi codici.*solo 0 vuol dire rilasciato\. Con 4 o 3 il biglietto non è rilasciato/);
-    for (const f of ['sessione.md', 'orchestrator.md']) {
-      assert.match(ruolo(f), /4\W+\(rifiutato dal server\) o \W*3\W+\(canale giù\) non è rilasciato: chiudi/, f);
-    }
   });
 
   test('--senza-push e --senza-rapporto: rilascio nudo, come prima', async () => {

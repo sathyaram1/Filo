@@ -16,7 +16,7 @@ import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const {
   analizzaRighe, generaRapporto, trovaTranscript, slugProgetto, chiaveSicura,
-  famigliaPrezzo, rapportoVuoto, riassunto, PREZZI, sommaSottoAgente, finestraOrchestratore, eRilascio, valutaUso,
+  famigliaPrezzo, rapportoVuoto, riassunto, PREZZI, sommaSottoAgente, valutaUso,
   NOTA_RIFIUTI, leggiNotaRifiuti, causaNonLetto, conNoteDeiConti,
 } = await import('../../scripts/session-report.mjs');
 const { registrazioniDelRapporto } = await import('../../scripts/routine-channel.mjs');
@@ -141,17 +141,20 @@ test('Opus 5.5 ha la sua tariffa: 4/20, lettura della cache 0,20 $/M', async () 
 
 // Opus 5.5 era passato per Opus 5 senza nota: il prossimo modello di una
 // famiglia nota paga la tariffa di oggi, ma il rapporto lo dice.
-test('una versione che il listino non conosce per nome lascia la nota, col costo di prima', async () => {
+test('una versione che il listino non conosce per nome lascia la nota, e paga come la versione nota più vicina', async () => {
   const letture = { input_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 1000000, output_tokens: 0 };
   for (const [model, tariffa, costo] of [
-    ['claude-opus-6', 'Opus 5', 0.5], ['claude-opus-5-6', 'Opus 5', 0.5], ['claude-opus-4-1', 'Opus 5', 0.5],
-    ['claude-sonnet-6', 'Sonnet 5', 0.2], ['claude-fable-6', 'Fable 5.1', 0.25],
+    ['claude-opus-6', 'Opus 5.5', 0.2], ['claude-opus-5-7', 'Opus 5.5', 0.2], ['claude-opus-4-1', 'Opus 5', 0.5],
+    ['claude-sonnet-6', 'Sonnet 5.5', 0.1], ['claude-sonnet-5-7', 'Sonnet 5.5', 0.1], ['claude-sonnet-3-7', 'Sonnet 4.6', 0.3],
+    ['claude-fable-6', 'Fable 5.2', 0.2], ['claude-mythos-5-3', 'Fable 5.2', 0.2],
+    // Senza numero di versione, o con una data al suo posto: la tariffa di sempre della famiglia.
+    ['claude-opus', 'Opus 5', 0.5], ['claude-sonnet-20260101', 'Sonnet 5', 0.2], ['claude-3-opus-20240229', 'Opus 5', 0.5],
     // Una Haiku di quinta generazione o dopo: listino di 5.5, e il milione di token letti passa la soglia.
     ['claude-haiku-5', 'Haiku 5.5', 0.05], ['claude-haiku-5-6', 'Haiku 5.5', 0.05], ['claude-haiku-6', 'Haiku 5.5', 0.05],
   ]) {
     const rep = await analizzaRighe([assistant('n', model, letture, [], T('00:00'))]);
     assert.equal(rep.costUsd, costo, model);
-    assert.ok(rep.notes.some((n) => n.includes(`«${model}»`) && n.includes(tariffa)), `${model}: ${JSON.stringify(rep.notes)}`);
+    assert.deepEqual(rep.notes, [`modello sconosciuto «${model}»: costo calcolato a tariffa ${tariffa}`], model);
   }
   for (const model of [
     'claude-opus-5-5', 'claude-opus-5-5[1m]', 'us.anthropic.claude-opus-5-5-v1:0', 'claude-opus-5', 'claude-opus-4-8',
@@ -161,6 +164,22 @@ test('una versione che il listino non conosce per nome lascia la nota, col costo
   ]) assert.equal(famigliaPrezzo(model).known, true, model);
 });
 
+// #3441.1: Opus 5.6 rileggeva la cache a 0,50 $/M, la tariffa di Opus 5.
+test('i modelli del listino di dicembre 2026 hanno ingresso, uscita e lettura della cache loro, senza nota', async () => {
+  const uso = (campo) => ({ input_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 0, [campo]: 1000000 });
+  for (const [model, ingresso, uscita, lettura] of [
+    ['claude-opus-5-6', 4, 20, 0.2], ['claude-opus-5-6[1m]', 4, 20, 0.2], ['us.anthropic.claude-opus-5-6-v1:0', 4, 20, 0.2],
+    ['claude-sonnet-5-6', 2, 10, 0.1], ['claude-sonnet-5-5', 2, 10, 0.1], ['claude-sonnet-5', 2, 10, 0.2],
+    ['claude-fable-5-2', 8, 40, 0.2], ['claude-mythos-5-2', 8, 40, 0.2], ['claude-fable-5-1', 10, 50, 0.25],
+  ]) {
+    for (const [campo, atteso] of [['input_tokens', ingresso], ['output_tokens', uscita], ['cache_read_input_tokens', lettura]]) {
+      const rep = await analizzaRighe([assistant('d', model, uso(campo), [], T('00:00'))]);
+      assert.equal(rep.costUsd, atteso, `${model} ${campo}`);
+      assert.deepEqual(rep.notes, [], model);
+    }
+  }
+});
+
 // #883: un turno veloce contato a tariffa normale faceva dire al rapporto la metà del costo vero.
 const UN_MILIONE = (speed) => ({
   input_tokens: 1e6, cache_creation_input_tokens: 2e6,
@@ -168,8 +187,8 @@ const UN_MILIONE = (speed) => ({
   cache_read_input_tokens: 1e6, output_tokens: 1e6, ...(speed === undefined ? {} : { speed }),
 });
 
-test('un turno in modalità veloce costa la sua tariffa: il doppio su Opus 5.5, Opus 5 e Opus 4.8, senza nota', async () => {
-  for (const [model, normale] of [['claude-opus-5-5', 37.2], ['claude-opus-5-5[1m]', 37.2], ['claude-opus-5', 46.75], ['claude-opus-4-8', 46.75]]) {
+test('un turno in modalità veloce costa la sua tariffa: il doppio su Opus 5.6, 5.5, 5 e 4.8 e su Fable 5.2, senza nota', async () => {
+  for (const [model, normale] of [['claude-opus-5-6', 37.2], ['claude-fable-5-2', 74.2], ['claude-mythos-5-2', 74.2], ['claude-opus-5-5', 37.2], ['claude-opus-5-5[1m]', 37.2], ['claude-opus-5', 46.75], ['claude-opus-4-8', 46.75]]) {
     const veloce = await analizzaRighe([assistant('v', model, UN_MILIONE('fast'), [], T('00:00'))]);
     assert.equal(veloce.costUsd, normale * 2, model);
     assert.deepEqual(veloce.notes, [], model);
@@ -189,8 +208,8 @@ test('un turno in modalità veloce costa la sua tariffa: il doppio su Opus 5.5, 
 
 test('modalità veloce che il listino non conosce per quel modello: il doppio, e la nota come per un modello sconosciuto', async () => {
   for (const [model, tariffa, normale] of [
-    ['claude-opus-4-7', 'Opus 5', 46.75], ['claude-sonnet-5-5', 'Sonnet 5', 18.7], ['claude-haiku-4-5', 'Haiku 4.5', 9.35],
-    ['claude-fable-5-1', 'Fable 5.1', 92.75], ['claude-opus-6', 'Opus 5', 46.75],
+    ['claude-opus-4-7', 'Opus 5', 46.75], ['claude-sonnet-5-5', 'Sonnet 5.5', 18.6], ['claude-haiku-4-5', 'Haiku 4.5', 9.35],
+    ['claude-fable-5-1', 'Fable 5.1', 92.75], ['claude-opus-5-7', 'Opus 5.5', 37.2], ['claude-opus-6', 'Opus 5.5', 37.2],
   ]) {
     const rep = await analizzaRighe([
       assistant('v', model, UN_MILIONE('fast'), [], T('00:00')),
@@ -211,11 +230,11 @@ test('Haiku 5.5 e Sonnet 5.5 si riconoscono per nome, ognuno col suo listino e s
   for (const [model, key] of [
     ['claude-haiku-5-5', 'haiku-5-5'], ['claude-haiku-5-5-20261001', 'haiku-5-5'], ['anthropic.claude-haiku-5-5', 'haiku-5-5'],
     ['claude-haiku-4-5', 'haiku'], ['claude-haiku-4-5-20251001', 'haiku'], ['claude-3-5-haiku-20241022', 'haiku'],
-    ['claude-sonnet-5-5', 'sonnet'], ['claude-sonnet-5', 'sonnet'], ['claude-sonnet-4-6', 'sonnet-4'],
+    ['claude-sonnet-5-5', 'sonnet-5-5'], ['claude-sonnet-5', 'sonnet'], ['claude-sonnet-4-6', 'sonnet-4'],
   ]) assert.equal(famigliaPrezzo(model).key, key, model);
   const u = { input_tokens: 1000000, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 0 };
   const sonnet = await analizzaRighe([assistant('s', 'claude-sonnet-5-5', { ...u, input_tokens: 0, cache_read_input_tokens: 1000000, output_tokens: 1000000 }, [], T('00:00'))]);
-  assert.equal(sonnet.costUsd, 10.2, 'Sonnet 5.5: lettura 0,20 e output 10 $/M, nessuna soglia');
+  assert.equal(sonnet.costUsd, 10.1, 'Sonnet 5.5: lettura 0,10 e output 10 $/M, nessuna soglia');
   assert.deepEqual(sonnet.notes, []);
   assert.deepEqual(sonnet.oltreSoglia, {});
   const haiku = await analizzaRighe([assistant('h', 'claude-haiku-5-5', { ...u, input_tokens: 90000, output_tokens: 10000 }, [], T('00:00'))]);
@@ -253,7 +272,7 @@ test('Haiku 5.5: sotto i 100.000 token di prompt il listino basso, sopra TUTTA l
   // L'output non è prompt.
   assert.equal(valutaUso(uso(1000, 0, 0, 0, 500000), H55).oltreSoglia, false);
   // Solo dove il listino la prevede: Opus 5.5, Sonnet 5.5 e Haiku 4.5 restano lineari a qualunque misura.
-  for (const [model, atteso] of [['claude-opus-5-5', 500000 * 0.2], ['claude-sonnet-5-5', 500000 * 0.2], ['claude-haiku-4-5', 500000 * 0.1]]) {
+  for (const [model, atteso] of [['claude-opus-5-5', 500000 * 0.2], ['claude-sonnet-5-5', 500000 * 0.1], ['claude-haiku-4-5', 500000 * 0.1]]) {
     v = valutaUso(uso(0, 0, 0, 500000, 0), model);
     vicino(v.costo, atteso / 1e6, model);
     assert.equal(v.oltreSoglia, false, model);
@@ -467,8 +486,8 @@ test('chi rilascia è un sotto-agente: il rapporto è il suo, non la sessione ma
     // L'orchestratore che rilascia il biglietto di un worker morto: il suo
     // messaggio dell'assistente è l'ultimo, e la finestra del biglietto
     // (`since`) lascia fuori il worker 1. I turni dell'orchestratore partono
-    // invece dalla fine del worker di prima: qui nessuna chiamata Agent, quindi
-    // dall'inizio della sessione (nessun altro rapporto li porta).
+    // invece dall'ultimo rapporto arrivato: qui nessuno, quindi dall'inizio
+    // della sessione (nessun altro rapporto li porta).
     writeFileSync(join(dir, 'orch.jsonl'), turnoDi('o3', T('30:00'), 1000, 50, 'orch') + '\n', { flag: 'a' });
     const orch = await generaRapporto({ role: 'orchestrator', cwd: progetto, configDir: config, since: T('15:00') });
     assert.equal(orch.sessionId, 'orch');
@@ -568,7 +587,7 @@ test('una scrittura in cache a un\'ora è prezzata a 2× l\'input, quella a cinq
   const d = await analizzaRighe(storto);
   assert.equal(d.costUsd, Math.round((40000 * 10 + 60000 * 6.25) / 1e6 * 10000) / 10000);
   assert.equal(d.tokens.cacheWrite, 100000);
-  for (const k of ['opus', 'opus-5-5', 'sonnet', 'sonnet-4', 'haiku', 'haiku-5-5', 'fable', 'fable-5']) {
+  for (const k of Object.keys(PREZZI)) {
     assert.equal(PREZZI[k].cacheWrite1h, PREZZI[k].input * 2, `${k}: la scrittura a un'ora è 2× l'input`);
     if (PREZZI[k].oltre) assert.equal(PREZZI[k].oltre.cacheWrite1h, PREZZI[k].oltre.input * 2, `${k}: anche oltre la soglia`);
   }
@@ -685,139 +704,7 @@ test('giro 6: la data della prima riga si trova anche oltre i 64 KB di compito',
   } finally { togliCartella(base); }
 });
 
-// Il thread principale di una routine: due worker chiusi, un rilascio fatto
-// dall'orchestratore per un worker morto, il worker che sta rilasciando adesso.
-const H = (s) => `2026-10-07T${s}.000Z`;
-const orch = (id, ts, { cw = 0, cr = 0, out = 10, tool = null } = {}) => JSON.stringify({
-  type: 'assistant', timestamp: ts, sessionId: 'orch',
-  message: { id, model: 'claude-opus-5-5', usage: { input_tokens: 0, cache_creation_input_tokens: cw, cache_read_input_tokens: cr, output_tokens: out }, content: tool ? [tool] : [{ type: 'text', text: id }] },
-});
-const fine = (id, ts) => JSON.stringify({ type: 'user', timestamp: ts, sessionId: 'orch', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: 'fatto' }] } });
-const PRINCIPALE = [
-  orch('o1', H('09:00:00'), { cw: 30000 }),
-  orch('o2', H('09:01:00'), { cr: 30000, tool: { type: 'tool_use', id: 'ag1', name: 'Agent', input: {} } }),
-  fine('ag1', H('09:30:00')),
-  orch('o3', H('09:30:10'), { cr: 31000, cw: 2000 }),
-  orch('o4', H('09:31:00'), { cr: 33000, tool: { type: 'tool_use', id: 'ag2', name: 'Agent', input: {} } }),
-  fine('ag2', H('11:00:00')),
-  // il worker 2 è morto: rilascia l'orchestratore, e quel turno sta nel rapporto di allora
-  orch('o5', H('11:00:30'), { cw: 34000, tool: { type: 'tool_use', id: 'b1', name: 'Bash', input: { command: 'node scripts/routine-channel.mjs release abc --role orchestrator' } } }),
-  fine('b1', H('11:01:00')),
-  orch('o6', H('11:02:00'), { cr: 34000, cw: 1000 }),
-  orch('o7', H('11:03:00'), { cr: 35000, tool: { type: 'tool_use', id: 'ag3', name: 'Agent', input: {} } }),
-];
-
-test('finestra dell\'orchestratore: dal rilascio (o dalla fine del worker) di prima alla chiamata Agent aperta', () => {
-  const f = finestraOrchestratore(PRINCIPALE);
-  const ids = f.righe.map((l) => JSON.parse(l).message.id).filter(Boolean);
-  assert.deepEqual(ids, ['o6', 'o7']);
-  assert.equal(f.attesaPrimaS, 90, 'da o5 a o6');
-  // Primo worker della sessione: tutto dall'inizio fino alla sua chiamata.
-  const primo = finestraOrchestratore(PRINCIPALE.slice(0, 2));
-  assert.deepEqual(primo.righe.map((l) => JSON.parse(l).message.id), ['o1', 'o2']);
-  // Secondo worker: dopo la fine del primo, col turno che riscalda la cache dopo 29 minuti.
-  const secondo = finestraOrchestratore(PRINCIPALE.slice(0, 5));
-  assert.deepEqual(secondo.righe.map((l) => JSON.parse(l).message.id).filter(Boolean), ['o3', 'o4']);
-  assert.equal(secondo.attesaPrimaS, 1750);
-});
-
-test('il rilascio dell\'orchestratore chiude la finestra comunque sia scritto il comando', () => {
-  const ids = (righe) => finestraOrchestratore(righe).righe.map((l) => JSON.parse(l).message.id).filter(Boolean);
-  const conComando = (command) => PRINCIPALE.map((l) => {
-    const e = JSON.parse(l);
-    if (e.message && e.message.id === 'o5') e.message.content[0].input.command = command;
-    return JSON.stringify(e);
-  });
-  // In cloud il preflight consegna gli strumenti col percorso intero fra virgolette (#1116, giro 4).
-  for (const c of [
-    'node "/tmp/filo tools/scripts/routine-channel.mjs" release abc --role orchestrator',
-    "FILO_ROUTINE=1 node '/tmp/t/scripts/routine-channel.mjs' release abc --role orchestrator",
-    'cd /repo && node C:\\filo\\scripts\\routine-channel.mjs release abc',
-  ]) {
-    assert.ok(eRilascio(c), c);
-    assert.deepEqual(ids(conComando(c)), ['o6', 'o7'], c);
-  }
-  for (const c of ['node scripts/routine-channel.mjs ticket x --json', 'grep -n "routine-channel.mjs release" x.md', 'node scripts/routine-channel.mjs.bak release abc']) {
-    assert.equal(eRilascio(c), false, c);
-  }
-});
-
-test('il rapporto del worker porta a parte i turni dell\'orchestratore, e la cache riscaldata', async () => {
-  const base = cartellaTemporanea('filo-rapporto-orch-');
-  try {
-    const progetto = join(base, 'repo');
-    mkdirSync(progetto);
-    const config = join(base, 'config');
-    const dir = join(config, 'projects', slugProgetto(progetto));
-    const sub = join(dir, 'orch', 'subagents');
-    mkdirSync(sub, { recursive: true });
-    writeFileSync(join(dir, 'orch.jsonl'), PRINCIPALE.join('\n') + '\n');
-    // Il worker: un comando lungo fa scadere la cache a 5 minuti e il terzo turno riscrive quasi tutto.
-    const w = (id, ts, cw, cr) => JSON.stringify({ type: 'assistant', timestamp: ts, sessionId: 'w3', message: { id, model: 'claude-opus-5-5', usage: { input_tokens: 0, cache_creation_input_tokens: cw, cache_read_input_tokens: cr, output_tokens: 100 }, content: [{ type: 'text', text: id }] } });
-    writeFileSync(join(sub, 'agent-w3.jsonl'), [w('a1', H('11:03:10'), 40000, 0), w('a2', H('11:04:00'), 1000, 40000), w('a3', H('11:20:00'), 38000, 3000)].join('\n') + '\n');
-    const t = Date.now() / 1000;
-    utimesSync(join(dir, 'orch.jsonl'), t - 60, t - 60);
-    const rep = await generaRapporto({ role: 'verifier', cwd: progetto, configDir: config });
-    assert.equal(rep.sessionId, 'w3');
-    assert.equal(rep.rewarmTurns, 1, 'a3 scrive 38.000 e ne legge 3.000');
-    assert.equal(rep.rewarmTokens, 38000);
-    assert.equal(rep.coldTurns, 0, 'la definizione vecchia (lettura zero) non lo vedeva');
-    assert.equal(rep.maxContextTokens, 41000);
-    const o = rep.orchestrator;
-    assert.equal(o.turns, 2);
-    assert.deepEqual(o.tokens, { input: 0, cacheRead: 69000, cacheWrite: 1000, output: 20 });
-    assert.equal(o.costUsd, Math.round(((69000 * 0.2 + 1000 * 5 + 20 * 20) / 1e6) * 10000) / 10000);
-    assert.equal(o.attesaPrimaS, 90);
-    assert.equal(o.maxContextTokens, 35000);
-    assert.equal(rep.costUsd, 0.4096, 'costUsd resta quello del worker, senza l’orchestratore');
-    assert.match(riassunto(rep)[3], /orchestratore \$/);
-    assert.doesNotMatch(riassunto(rep)[3], /oltre/, 'tutto Opus 5.5: nessuna soglia');
-  } finally { togliCartella(base); }
-});
-
-test('orchestratore su Haiku 5.5: prezzato col suo listino, e le sue richieste oltre soglia a parte da quelle del worker', async () => {
-  const base = cartellaTemporanea('filo-rapporto-orch-haiku-');
-  try {
-    const progetto = join(base, 'repo');
-    mkdirSync(progetto);
-    const config = join(base, 'config');
-    const dir = join(config, 'projects', slugProgetto(progetto));
-    const sub = join(dir, 'orch', 'subagents');
-    mkdirSync(sub, { recursive: true });
-    const riga = (id, model, ts, { cw = 0, cr = 0, out = 10, tool = null } = {}) => JSON.stringify({
-      type: 'assistant', timestamp: ts, sessionId: id.startsWith('h') ? 'orch' : 'w4',
-      message: { id, model, usage: { input_tokens: 0, cache_creation_input_tokens: cw, cache_read_input_tokens: cr, output_tokens: out }, content: tool ? [tool] : [{ type: 'text', text: id }] },
-    });
-    const H55 = 'claude-haiku-5-5';
-    writeFileSync(join(dir, 'orch.jsonl'), [
-      riga('h1', H55, H('09:00:00'), { cw: 30000 }),
-      riga('h2', H55, H('09:01:00'), { cr: 30000, tool: { type: 'tool_use', id: 'ag1', name: 'Agent', input: {} } }),
-      fine('ag1', H('09:30:00')),
-      riga('h3', H55, H('09:30:10'), { cr: 120000, cw: 2000 }),
-      riga('h4', H55, H('09:31:00'), { cr: 40000, tool: { type: 'tool_use', id: 'ag2', name: 'Agent', input: {} } }),
-    ].join('\n') + '\n');
-    writeFileSync(join(sub, 'agent-w4.jsonl'), [
-      riga('w1', H55, H('09:32:00'), { cw: 110000 }),
-      riga('w2', 'claude-sonnet-5-5', H('09:33:00'), { cr: 150000 }),
-    ].join('\n') + '\n');
-    const t = Date.now() / 1000;
-    utimesSync(join(dir, 'orch.jsonl'), t - 60, t - 60);
-    const rep = await generaRapporto({ role: 'resolver', cwd: progetto, configDir: config });
-    assert.equal(rep.sessionId, 'w4');
-    const o = rep.orchestrator;
-    assert.equal(o.turns, 2, 'h3 e h4: la finestra dalla fine del worker di prima');
-    // h3 passa la soglia (122.000): 120.000·0,05 + 2000·0,625 + 10·2,50 = 7275; h4 no: 40.000·0,01 + 10·0,50 = 405.
-    // A tariffa Haiku 4.5 sarebbe uscito 0,0186.
-    assert.equal(o.costUsd, 0.0077);
-    assert.deepEqual(o.oltreSoglia, { 'claude-haiku-5-5': 1 });
-    // w1: 110.000·0,625 + 10·2,50 = 68.775; w2 (Sonnet 5.5, lineare): 150.000·0,2 + 10·10 = 30.100.
-    assert.equal(rep.costUsd, Math.round(((68775 + 30100) / 1e6) * 10000) / 10000);
-    assert.deepEqual(rep.oltreSoglia, { 'claude-haiku-5-5': 1 });
-    assert.ok(!rep.notes.some((n) => /sconosciuto/.test(n)), JSON.stringify(rep.notes));
-    assert.match(riassunto(rep)[3], /orchestratore \$0\.0077 \([^)]*oltre soglia: claude-haiku-5-5 1\)/);
-    assert.match(riassunto(rep)[3], /richieste oltre la soglia del prompt: claude-haiku-5-5 1$/);
-  } finally { togliCartella(base); }
-});
+// La finestra dell'orchestratore (rapporto del worker, rilascio per un morto, chiusura): finestraOrchestratore.test.mjs.
 
 test('orchestratore in modalità veloce: costa la sua tariffa, e la nota di una tariffa di ripiego arriva nel rapporto del worker', async () => {
   const base = cartellaTemporanea('filo-rapporto-orch-veloce-');
@@ -828,6 +715,7 @@ test('orchestratore in modalità veloce: costa la sua tariffa, e la nota di una 
     const dir = join(config, 'projects', slugProgetto(progetto));
     const sub = join(dir, 'orch', 'subagents');
     mkdirSync(sub, { recursive: true });
+    const H = (s) => `2026-10-07T${s}.000Z`;
     const riga = (id, model, ts, tool = null) => JSON.stringify({
       type: 'assistant', timestamp: ts, sessionId: id.startsWith('o') ? 'orch' : 'w5',
       message: { id, model, usage: { input_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 1000000, speed: 'fast' }, content: tool ? [tool] : [{ type: 'text', text: id }] },
@@ -844,7 +732,7 @@ test('orchestratore in modalità veloce: costa la sua tariffa, e la nota di una 
     assert.equal(rep.costUsd, 40, 'un milione in uscita su Opus 5.5 veloce: 40 $');
     assert.equal(rep.orchestrator.costUsd, 60, 'Sonnet 5.5 veloce, non a listino, al doppio (20 $) più Opus 5.5 veloce (40 $)');
     assert.deepEqual(rep.notes.filter((n) => /velocità/.test(n)),
-      ['orchestratore: velocità «fast» non a listino per «claude-sonnet-5-5»: 1 turno calcolato a 2× la tariffa Sonnet 5']);
+      ['orchestratore: velocità «fast» non a listino per «claude-sonnet-5-5»: 1 turno calcolato a 2× la tariffa Sonnet 5.5']);
     assert.match(riassunto(rep)[4], /note: .*orchestratore: velocità «fast»/);
     // Il rapporto non dice i modelli dell'orchestratore: la sua divisione arriva al conto del mattino solo dalla nota (#2123.1).
     assert.ok(rep.notes.includes('orchestratore: spesa per modello: claude-sonnet-5-5 20.0000 $ in 1 turni; claude-opus-5-5 40.0000 $ in 1 turni'), JSON.stringify(rep.notes));
@@ -855,144 +743,6 @@ test('orchestratore in modalità veloce: costa la sua tariffa, e la nota di una 
       { modello: 'claude-sonnet-5-5', usd: 20, biglietti: 1 },
     ]);
     assert.deepEqual(c.senzaDettaglio, { usd: 0, parti: 0 }, 'niente spesa dell’orchestratore sotto «senza la divisione per modello»');
-  } finally { togliCartella(base); }
-});
-
-// Worker in sottofondo (il default di Claude Code): la chiamata riceve subito
-// «Async agent launched», la fine arriva come notifica in più forme.
-const lanciato = (id, ts) => JSON.stringify({ type: 'user', timestamp: ts, sessionId: 'orch', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: [{ type: 'text', text: 'Async agent launched successfully.\nagentId: x' }] }] } });
-const notifica = (id) => `<task-notification>\n<task-id>x</task-id>\n<tool-use-id>${id}</tool-use-id>\n<status>completed</status>\n</task-notification>`;
-const SOTTOFONDO = [
-  orch('s1', H('10:00:00'), { cw: 30000 }),
-  orch('s2', H('10:00:50'), { cr: 30000, tool: { type: 'tool_use', id: 'bg1', name: 'Agent', input: {} } }),
-  lanciato('bg1', H('10:00:53')),
-  orch('s3', H('10:01:00'), { cr: 30500 }),
-  JSON.stringify({ type: 'queue-operation', operation: 'enqueue', timestamp: H('11:31:05'), content: notifica('bg1') }),
-  JSON.stringify({ type: 'attachment', timestamp: H('11:31:05'), attachment: { type: 'queued_command', prompt: notifica('bg1') } }),
-  JSON.stringify({ type: 'user', timestamp: H('11:31:06'), message: { role: 'user', content: notifica('bg1') } }),
-  orch('s4', H('11:31:10'), { cw: 32000 }),
-  orch('s5', H('11:31:20'), { cr: 32000 }),
-  orch('s6', H('11:31:50'), { cr: 32500, tool: { type: 'tool_use', id: 'bg2', name: 'Agent', input: {} } }),
-  lanciato('bg2', H('11:31:53')),
-  orch('s7', H('11:32:00'), { cr: 33000 }),
-];
-
-test('worker in sottofondo: la finestra va dalla notifica del worker di prima a adesso, con l\'attesa vera e la cache riscritta', async () => {
-  const ids = (f) => f.righe.map((l) => JSON.parse(l)).filter((e) => e.type === 'assistant').map((e) => e.message.id);
-  const primo = finestraOrchestratore(SOTTOFONDO.slice(0, 4));
-  assert.deepEqual(ids(primo), ['s1', 's2', 's3'], 'il turno d\'attesa dopo il lancio è del primo worker');
-  const secondo = finestraOrchestratore(SOTTOFONDO);
-  assert.deepEqual(ids(secondo), ['s4', 's5', 's6', 's7']);
-  assert.equal(secondo.attesaPrimaS, 5410, 'da s3 a s4: un\'ora e mezza ferma, la cache a un\'ora è scaduta');
-  assert.equal(secondo.continua, true);
-  const r = await analizzaRighe(secondo.righe, { role: 'orchestrator', continua: secondo.continua });
-  assert.equal(r.rewarmTurns, 1, 's4 riscrive la cache');
-  // Il lancio in primo piano, a parità di passi, dà la stessa finestra.
-  const primoPiano = SOTTOFONDO.filter((l) => !l.includes('Async agent') && !l.includes('task-notification'));
-  primoPiano.splice(3, 0, fine('bg1', H('11:31:05')));
-  assert.deepEqual(ids(finestraOrchestratore(primoPiano.slice(0, -1))), ['s4', 's5', 's6']);
-});
-
-test('worker in sottofondo: la notifica si riconosce anche dal solo task-id; una che non lo nomina non lo chiude', () => {
-  const ids = (f) => f.righe.map((l) => JSON.parse(l)).filter((e) => e.type === 'assistant').map((e) => e.message.id);
-  const soloTask = SOTTOFONDO.map((l) => l.split('<tool-use-id>bg1</tool-use-id>').join(''));
-  assert.deepEqual(ids(finestraOrchestratore(soloTask)), ['s4', 's5', 's6', 's7'], 'agentId: x del lancio = task-id della notifica');
-  // Mentre il primo worker lavora arrivano notifiche d'altri: un comando (col suo tool-use-id), l'evento di un
-  // Monitor (solo il suo task-id), la fine di un artefatto osservato (nessun id), e un turno che nomina le notifiche.
-  const altrui = [
-    JSON.stringify({ type: 'user', timestamp: H('10:30:00'), message: { role: 'user', content: '<task-notification>\n<tool-use-id>toolu_bash</tool-use-id>\n</task-notification>' } }),
-    JSON.stringify({ type: 'queue-operation', operation: 'enqueue', timestamp: H('10:40:00'), content: '<task-notification>\n<task-id>bmonitor1</task-id>\n<summary>Monitor event: "finish"</summary>\n<event>EXIT 1</event>\n</task-notification>' }),
-    JSON.stringify({ type: 'attachment', timestamp: H('10:50:00'), attachment: { type: 'queued_command', prompt: '<task-notification>\n<task-type>artifact-watch-lifecycle</task-type>\n<summary>Stopped watching</summary>\n</task-notification>' } }),
-    orch('s3b', H('11:00:00'), { cr: 31000 }).replace('"content":[', '"content":[{"type":"text","text":"aspetto la <task-notification> del worker"},'),
-  ];
-  const conAltrui = SOTTOFONDO.slice(0, 4).concat(altrui);
-  assert.deepEqual(ids(finestraOrchestratore(conAltrui)), ['s1', 's2', 's3', 's3b'], 'il primo worker è ancora al lavoro');
-  const tutte = SOTTOFONDO.slice(0, 4).concat(altrui, SOTTOFONDO.slice(4));
-  const f = finestraOrchestratore(tutte);
-  assert.deepEqual(ids(f), ['s4', 's5', 's6', 's7']);
-  // Lo stesso con le notifiche d'altri mentre lavora il SECONDO worker: i turni prima del suo lancio restano suoi.
-  const dopo = SOTTOFONDO.concat(altrui.slice(1, 3));
-  assert.deepEqual(ids(finestraOrchestratore(dopo)), ['s4', 's5', 's6', 's7']);
-  assert.equal(finestraOrchestratore(dopo).attesaPrimaS, 5410);
-});
-
-test('una notifica citata nel risultato di uno strumento, o un id nel rapporto riportato, non chiude il worker', () => {
-  const ids = (f) => f.righe.map((l) => JSON.parse(l)).filter((e) => e.type === 'assistant').map((e) => e.message.id);
-  const citata = JSON.stringify({ type: 'user', timestamp: H('10:30:00'), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_read', content: notifica('bg1') }] } });
-  const riportato = JSON.stringify({ type: 'queue-operation', operation: 'enqueue', timestamp: H('10:40:00'), content: '<task-notification>\n<task-id>altro</task-id>\n<tool-use-id>toolu_altro</tool-use-id>\n<summary>Agent finished</summary>\n<result>ho visto <tool-use-id>bg1</tool-use-id></result>\n</task-notification>' });
-  const righe = SOTTOFONDO.slice(0, 4).concat(citata, riportato, orch('s3b', H('11:00:00'), { cr: 31000 }));
-  assert.deepEqual(ids(finestraOrchestratore(righe)), ['s1', 's2', 's3', 's3b']);
-});
-
-test('una richiesta fallita («<synthetic>») dopo la fine del worker non accorcia l\'attesa: la cache l\'ha toccata solo il turno vero', () => {
-  const sintetico = JSON.stringify({ type: 'assistant', timestamp: H('11:31:08'), sessionId: 'orch', message: { id: 'syn', model: '<synthetic>', usage: { input_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 0 }, content: [{ type: 'text', text: 'API Error' }] } });
-  const righe = SOTTOFONDO.slice(0, 7).concat(sintetico, orch('s4', H('12:20:00'), { cw: 32000 }));
-  assert.equal(finestraOrchestratore(righe).attesaPrimaS, 8340, 'da s3 alle 10:01 a s4 alle 12:20, non fino alla richiesta fallita');
-});
-
-test('il turno che rilascia e chiama anche altro, su più righe, resta tutto nella finestra di prima', () => {
-  const riga = (ts, tool) => JSON.parse(orch('o5', ts, { cw: 34000, tool }));
-  const righe = PRINCIPALE.slice(0, 6).concat(
-    JSON.stringify(riga(H('11:00:30'), { type: 'tool_use', id: 'b1', name: 'Bash', input: { command: 'node scripts/routine-channel.mjs release abc --role orchestrator' } })),
-    JSON.stringify(riga(H('11:00:31'), { type: 'tool_use', id: 'b2', name: 'Bash', input: { command: 'node scripts/dispatch.mjs --linea-principale' } })),
-    fine('b1', H('11:01:00')), fine('b2', H('11:01:01')),
-    PRINCIPALE[8], PRINCIPALE[9],
-  );
-  const f = finestraOrchestratore(righe);
-  assert.deepEqual(f.righe.map((l) => JSON.parse(l).message.id).filter(Boolean), ['o6', 'o7']);
-  assert.equal(f.attesaPrimaS, 89, 'dall\'ultima riga di o5 a o6');
-});
-
-test('worker morto: il rilascio dell\'orchestratore parte dalla fine del worker di prima, non dal biglietto', async () => {
-  const base = cartellaTemporanea('filo-rapporto-morto-');
-  try {
-    const file = join(base, 'orch.jsonl');
-    const righe = SOTTOFONDO.slice(0, 7).concat(
-      orch('s4', H('11:31:10'), { cw: 32000 }),
-      // il biglietto del worker che morirà
-      orch('s5', H('11:31:30'), { cr: 32000, tool: { type: 'tool_use', id: 'tk', name: 'Bash', input: { command: 'node scripts/routine-channel.mjs ticket x --json' } } }),
-      orch('s6', H('11:31:50'), { cr: 32500, tool: { type: 'tool_use', id: 'bg2', name: 'Agent', input: {} } }),
-      lanciato('bg2', H('11:31:53')),
-      orch('s7', H('11:32:00'), { cr: 33000 }),
-      JSON.stringify({ type: 'user', timestamp: H('11:40:00'), message: { role: 'user', content: notifica('bg2') } }),
-      orch('s8', H('11:40:05'), { cr: 33000, tool: { type: 'tool_use', id: 'rel', name: 'Bash', input: { command: 'node scripts/routine-channel.mjs release tkt --role orchestrator' } } }),
-    );
-    writeFileSync(file, righe.join('\n') + '\n');
-    const rep = await generaRapporto({ transcript: file, role: 'orchestrator', since: H('11:31:30') });
-    assert.equal(rep.turns, 5, 's4 (fra la fine del worker di prima e il biglietto), s5, s6, s7, s8');
-    assert.equal(rep.rewarmTurns, 1, 's4 riscrive la cache dopo l\'attesa');
-    // Un ruolo che non è l'orchestratore resta dal biglietto.
-    const worker = await generaRapporto({ transcript: file, role: 'verifier', since: H('11:31:30') });
-    assert.equal(worker.turns, 4);
-  } finally { togliCartella(base); }
-});
-
-test('worker morto prima di dispatch: il rilascio dell\'orchestratore conta dal suo biglietto, non dal marcatore del worker di prima', async () => {
-  const base = cartellaTemporanea('filo-rapporto-marcatore-');
-  try {
-    const sess = join(base, 'orch.jsonl');
-    const sub = join(base, 'orch', 'subagents');
-    mkdirSync(sub, { recursive: true });
-    const righe = SOTTOFONDO.slice(0, 7).concat(
-      orch('s4', H('11:31:10'), { cw: 32000 }),
-      orch('s5', H('11:31:30'), { cr: 32000, tool: { type: 'tool_use', id: 'tk', name: 'Bash', input: { command: 'node scripts/routine-channel.mjs ticket x --json' } } }),
-      JSON.stringify({ type: 'user', timestamp: H('11:31:31'), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tk', content: '{"ticket":"tkt-due","role":"verifier"}' }] } }),
-      orch('s6', H('11:31:50'), { cr: 32500, tool: { type: 'tool_use', id: 'bg2', name: 'Agent', input: {} } }),
-      lanciato('bg2', H('11:31:53')),
-      JSON.stringify({ type: 'user', timestamp: H('11:32:10'), message: { role: 'user', content: notifica('bg2') } }),
-      orch('s8', H('11:32:20'), { cr: 33000, tool: { type: 'tool_use', id: 'rel', name: 'Bash', input: { command: 'node scripts/routine-channel.mjs release tkt-due --role orchestrator' } } }),
-    );
-    writeFileSync(sess, righe.join('\n') + '\n');
-    // Il worker 1 ha preso il suo biglietto alle 10:01 (marcatore di dispatch) e il suo costo è già nel suo rilascio.
-    writeFileSync(join(sub, 'agent-w1.jsonl'), [orch('w1a', H('10:01:10'), { cw: 25000 }), orch('w1b', H('11:30:00'), { cr: 25000, out: 1000 })].join('\n') + '\n');
-    const rep = await generaRapporto({ transcript: sess, role: 'orchestrator', ticket: 'tkt-due', since: H('10:01:05') });
-    assert.equal(rep.turns, 4, 's4, s5, s6, s8: né s1–s3 né i turni del worker 1, già nel rapporto del suo biglietto');
-    assert.equal(rep.subagentCostUsd, 0);
-    assert.equal(rep.rewarmTurns, 1, 's4 riscrive la cache dopo l\'attesa');
-    // Senza il momento del biglietto, dall'ultimo confine e con la nota: mai dall'inizio della sessione.
-    const senza = await generaRapporto({ transcript: sess, role: 'orchestrator', ticket: 'altro', since: '' });
-    assert.equal(senza.turns, 1);
-    assert.ok(senza.notes.some((n) => /momento del biglietto non trovato/.test(n)), senza.notes.join(' | '));
   } finally { togliCartella(base); }
 });
 
@@ -1014,7 +764,7 @@ test('ogni rapporto porta la versione del listino, e un prezzo cambiato senza nu
   const { LISTINO, VERSIONI, VELOCE, VELOCE_RIPIEGO } = await import('../../scripts/session-report.mjs');
   const { createHash } = await import('node:crypto');
   // Cambiando PREZZI, VERSIONI o i moltiplicatori della modalità veloce: LISTINO va alla data del nuovo listino, e qui si aggiunge la sua impronta.
-  const IMPRONTE = { '2026-10-06': '13fddb51dfc48202' };
+  const IMPRONTE = { '2026-10-06': '13fddb51dfc48202', '2026-12-10': '1b7e98a0125b66a9', '2026-12-27': 'c0860170b0893072' };
   const impronta = createHash('sha256').update(JSON.stringify({ p: PREZZI, v: VERSIONI, f: VELOCE, fr: VELOCE_RIPIEGO })).digest('hex').slice(0, 16);
   assert.equal(IMPRONTE[LISTINO], impronta, `listino cambiato (impronta ${impronta}) senza una versione nuova in LISTINO`);
   assert.equal(rapportoVuoto().listino, LISTINO);
@@ -1350,7 +1100,7 @@ test('#2869 rewarm: per ogni turno riscaldato cosa ha preceduto l\'attesa, quant
     JSON.stringify({ type: 'user', sessionId: 'sess-1', timestamp: H2869('13:00'), message: { role: 'user', content: notifica } }),
     assistant('r3', OPUS, uso(32000, 0), [usa('g1', 'Agent', { description: 'cerca chi legge il rapporto', prompt: 'x' })], H2869('13:02')),
     result('g1', 'trovato', H2869('13:30')),
-    // Non è scaduta: il contesto è cresciuto in un colpo più di quanto se ne leggeva.
+    // Non è scaduta: il contesto è cresciuto in un colpo più di quanto se ne leggeva, e non è un rewarm.
     assistant('r4', OPUS, uso(40000, 32000), [{ type: 'text', text: 'scrivo' }], H2869('13:31')),
     JSON.stringify({ type: 'system', subtype: 'compact_boundary', sessionId: 'sess-1', timestamp: H2869('14:00') }),
     assistant('r5', OPUS, uso(25000, 0), [{ type: 'text', text: 'riassunto' }], H2869('14:01')),
@@ -1358,26 +1108,46 @@ test('#2869 rewarm: per ogni turno riscaldato cosa ha preceduto l\'attesa, quant
     assistant('r6', OPUS, uso(26000, 0), [{ type: 'text', text: 'riprendo' }], H2869('25:05')),
   ];
   const rep = await analizzaRighe(righe);
-  assert.equal(rep.rewarmTurns, 5);
+  assert.equal(rep.rewarmTurns, 4);
   const per = rep.rewarm.perCausa;
-  // Opus 5.5: scrittura della cache a 5 $/M.
-  assert.deepEqual(per.Bash, { turni: 1, tok: 31000, usd: 0.155, s: 420, scaduti: 1, scadutiUsd: 0.155 });
-  assert.deepEqual(per.notifica, { turni: 1, tok: 32000, usd: 0.16, s: 355, scaduti: 1, scadutiUsd: 0.16 });
-  assert.deepEqual(per.Agent, { turni: 1, tok: 40000, usd: 0.2, s: 28, scaduti: 0, scadutiUsd: 0 });
+  // Opus 5.5: scrittura della cache a 5 $/M, sui soli token che il turno prima aveva già.
+  assert.deepEqual(per.Bash, { turni: 1, tok: 30000, usd: 0.15, s: 420, scaduti: 1, scadutiUsd: 0.15 });
+  assert.deepEqual(per.notifica, { turni: 1, tok: 31000, usd: 0.155, s: 355, scaduti: 1, scadutiUsd: 0.155 });
+  assert.equal(per.Agent, undefined);
   assert.deepEqual(per.compattazione, { turni: 1, tok: 25000, usd: 0.125, s: 29, scaduti: 0, scadutiUsd: 0 });
-  assert.deepEqual(per.messaggio, { turni: 1, tok: 26000, usd: 0.13, s: 659, scaduti: 1, scadutiUsd: 0.13 });
+  assert.deepEqual(per.messaggio, { turni: 1, tok: 25000, usd: 0.125, s: 659, scaduti: 1, scadutiUsd: 0.125 });
   const somma = Object.values(per).reduce((t, g) => t + g.turni, 0);
   assert.equal(somma, rep.rewarmTurns, 'il conto per causa copre ogni rewarm');
   // Le voci dalla più cara, col comando senza il `cd` e il sommario della notifica.
   assert.deepEqual(rep.rewarm.voci, [
-    { strumento: 'Agent', cosa: 'cerca chi legge il rapporto', s: 28, tok: 40000, usd: 0.2 },
-    { strumento: 'notifica', cosa: 'Background command "npm test" completed (exit code 0)', s: 355, tok: 32000, usd: 0.16 },
-    { strumento: 'Bash', cosa: 'npm run finish:check', s: 420, tok: 31000, usd: 0.155 },
-    { strumento: 'messaggio', s: 659, tok: 26000, usd: 0.13 },
+    { strumento: 'notifica', cosa: 'Background command "npm test" completed (exit code 0)', s: 355, tok: 31000, usd: 0.155 },
+    { strumento: 'Bash', cosa: 'npm run finish:check', s: 420, tok: 30000, usd: 0.15 },
     { strumento: 'compattazione', s: 29, tok: 25000, usd: 0.125 },
+    { strumento: 'messaggio', s: 659, tok: 25000, usd: 0.125 },
   ]);
-  assert.match(riassunto(rep)[5], /rewarm per causa: Agent 1 \(\$0\.20, 28s\), notifica 1 \(\$0\.16, 355s\), Bash 1 \(\$0\.1[56], 420s\), messaggio 1/);
+  assert.match(riassunto(rep)[5], /rewarm per causa: notifica 1 \(\$0\.1[56], 355s\), Bash 1 \(\$0\.15, 420s\), compattazione 1 \([^)]*\), messaggio 1/);
   assert.equal(SCADENZA_CACHE_S, 300);
+});
+
+test('#3507 la prima lettura di un testo lungo non è un rewarm; il contesto riscritto dopo otto minuti sì, senza il testo nuovo', async () => {
+  const righe = [
+    assistant('p1', OPUS, uso(3000, 17000), [usa('l1', 'Read', { file_path: '/x/ruolo.md' })], H2869('00:00')),
+    result('l1', 'il ruolo', H2869('00:01')),
+    assistant('p2', OPUS, uso(50000, 20000), [usa('l2', 'Bash', { command: 'npm run test:unit' })], H2869('00:05')),
+    result('l2', 'verde', H2869('08:05')),
+    // Resta il prefisso comune (17.000): 53.000 sono riscritti, 10.000 sono nuovi.
+    assistant('p3', OPUS, uso(63000, 17000), [{ type: 'text', text: 'fatto' }], H2869('08:06')),
+  ];
+  const prima = await analizzaRighe(righe.slice(0, 3));
+  assert.equal(prima.rewarmTurns, 0);
+  assert.equal(prima.cache.rewarmUsd, 0);
+  const rep = await analizzaRighe(righe);
+  assert.equal(rep.rewarmTurns, 1);
+  assert.deepEqual(rep.rewarm.voci, [{ strumento: 'Bash', cosa: 'npm run test:unit', s: 480, tok: 53000, usd: 0.265 }]);
+  assert.equal(rep.rewarmTokens, 53000);
+  // Opus 5.5: scritta a 5 $/M, letta a 0,2 $/M.
+  assert.equal(rep.cache.rewarmUsd, 0.265);
+  assert.equal(rep.cache.risparmioOraUsd, 0.2544);
 });
 
 test('#2869 rewarm: lo strumento più lento fra quelli in parallelo, l\'attesa del fornitore, il tratto vuoto', () => {
@@ -1559,7 +1329,7 @@ test('#2123 le istruzioni del ruolo si riconoscono anche dentro la stampa JSON d
   assert.equal((await analizzaRighe(conRuolo('# Ruolo: compito — esegui'))).contestoIniziale.ruolo, 3001);
   assert.equal((await analizzaRighe(conRuolo('routines/roles/compito.md:1:# Ruolo: compito'))).contestoIniziale.ruolo, 0, 'un grep sui ruoli non è il ruolo');
   // Una finestra che continua una sessione non parte da capo: la sua prima richiesta non è un contesto iniziale.
-  assert.equal((await analizzaRighe(conRuolo('ok'), { continua: true })).contestoIniziale.primo, 0);
+  assert.equal((await analizzaRighe(conRuolo('ok'), { contestoPrima: 900 })).contestoIniziale.primo, 0);
 });
 
 test('#2123 i sotto-agenti sommano la loro spesa per modello; il contesto iniziale resta quello del filo principale', () => {

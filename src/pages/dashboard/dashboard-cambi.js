@@ -25,7 +25,7 @@
     const area = s.bolla.parentElement;
     if (!area) return;
     const spazio = s.bolla.getBoundingClientRect().top - area.getBoundingClientRect().top;
-    s.bolla.classList.toggle('dash-cambi-sotto', spazio < s.pop.offsetHeight + 16);
+    s.bolla.classList.toggle('dash-cambi-sotto', spazio < global.SN_PUNTI_FINESTRA.misura(s.pop).h + 16);
   }
 
   function crea(bolla) {
@@ -77,7 +77,7 @@
       const stato = document.createElement('span');
       stato.className = 'dash-cambi-stato';
       stato.textContent = 'non si annulla';
-      stato.title = 'Il valore di prima è un segreto: Filo non lo conserva';
+      stato.title = v.perche || '';
       r.appendChild(stato);
     }
     return r;

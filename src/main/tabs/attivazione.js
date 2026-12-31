@@ -9,12 +9,14 @@ const { testoDellaRichiesta, corpoDa, LIMITE_CORPO } = require('../services/test
 const EditorDalCampo = require('../services/editorDalCampo');
 const { installZoom, zoomDaTasto } = require('./tabZoom');
 const Permessi = require('../services/permessiPagine');
+const GuardiaAppunti = require('../services/guardiaAppunti');
 const ContatoriHomePagina = require('../services/contatoriHomePagina');
 const Strade = require('../services/contatoriStrade');
 const TempiRisposta = require('../services/contatoriTempi');
 require('../../shared/tasti');
 const { indiceSaltoScheda, comandoNavigazione, comandoNavigazioneFuoriDalCampo } = globalThis.SN_TASTI;
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./riservaNuovaScheda');
+const PaginaPrecostruita = require('./paginaPrecostruita');
 const ZoomPerSito = require('./zoomPerSito');
 const { ospiteDelloZoom, ospiteDelSito } = ZoomPerSito;
 
@@ -25,6 +27,7 @@ class AttivazioneSchede {
     if (!tab) return;
     const cambiata = this.activeId !== id;
     const prima = cambiata ? (this.tabs.find((t) => t.id === this.activeId) || this._chiusaOra || null) : null;
+    if (cambiata && prima && !this._restoring) GuardiaAppunti.lasciata(this.win, prima);
     if (cambiata) this.anteprime.congeda(this.tabs.find((t) => t.id === this.activeId));
     this.anteprime.mostrata(tab);
     this.activeId = id;
@@ -131,13 +134,41 @@ class AttivazioneSchede {
     this.riquadri.posa();
     this.schermoPieno.posa();
     this.propostaEmail.posa();
+    this.barraIndirizzo.posa();
     this.strato.posa();
     if (this.chatAccanto) this.chatAccanto.posa();
   }
 
   // Solo la scheda davanti si vede; una aperta dietro resta «visibile» a 0×0 finché non ha l'anteprima (#430).
   _visibile(t) {
-    return t.id === this.activeId || this.anteprime.tieneSveglia(t) || t.id === this._editorSotto;
+    if (t._giudizio) return false;
+    return t.id === this.activeId || this.anteprime.tieneSveglia(t) || t.id === this._editorSotto || this._inLavoro(t.id);
+  }
+
+  _inLavoro(id) { return !!(this._alLavoro && this._alLavoro.has(id)); }
+
+  // #534 — una scheda di dietro su cui Filo lavora prende l'area della pagina, sotto quella davanti: a 0×0 la pagina
+  // non si disegna, e ciò che «si vede» non c'è. Torna la funzione che la rilascia.
+  alLavoro(id) {
+    const m = this._alLavoro || (this._alLavoro = new Map());
+    const applica = (prima) => {
+      const tab = this.tabs.find((t) => t.id === id);
+      if (!tab || id === this.activeId || this.win.isDestroyed()) return;
+      if (prima) { try { this.win.contentView.addChildView(tab.view, 0); } catch (_) {} }
+      try { tab.view.setVisible?.(this._visibile(tab)); } catch (_) {}
+      this.layout();
+    };
+    m.set(id, (m.get(id) || 0) + 1);
+    if (m.get(id) === 1) applica(true);
+    let fatto = false;
+    return () => {
+      if (fatto) return;
+      fatto = true;
+      const n = (m.get(id) || 1) - 1;
+      if (n > 0) { m.set(id, n); return; }
+      m.delete(id);
+      applica(false);
+    };
   }
 
   // #2389 — l'editor che nasce dal campo si disegna sotto la scheda davanti, a misura piena: quando viene davanti è
@@ -188,20 +219,23 @@ class AttivazioneSchede {
         if (require('../variabiliDiProva').variabileDiProva('FILO_SMOKE')) {
           console.log(`[layout] tab ${tab.id.slice(0, 6)} active bounds`, JSON.stringify(b), 'win', w, 'x', h);
         }
-      } else if (this.anteprime.inCattura(tab) || tab.id === this._editorSotto) {
+      } else if (this.anteprime.inCattura(tab) || tab.id === this._editorSotto || this._inLavoro(tab.id)) {
         tab.view.setBounds(this._areaPagina());
       } else {
         tab.view.setBounds({ x: 0, y: 0, width: 0, height: 0 });
       }
     }
     for (const r of riserveDi(this)) r.posa();
+    PaginaPrecostruita.posa(this);
     // L'ordine conta: l'avviso del sito sta sopra la scheda, gli avvisi della barra sopra di lui.
     this.avvisoSito.posa();
     this.riquadri.posa();
     this.avvisi.posa();
     this.schermoPieno.posa();
+    if (this.filaSchermoIntero) this.filaSchermoIntero.posa();
     this.propostaEmail.posa();
     this.conferme.posa();
+    this.barraIndirizzo.posa();
     this.barra.posa();
     this.strato.posa();
     if (this.chatAccanto) this.chatAccanto.posa();

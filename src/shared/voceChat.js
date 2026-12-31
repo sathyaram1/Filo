@@ -65,8 +65,6 @@
     return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" `
       + `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
   }
-  const MIC = '<rect x="9" y="3.5" width="6" height="10" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0"/>'
-    + '<path d="M12 17.5v3"/><path d="M9 20.5h6"/>';
   const X = '<path d="M7 7l10 10"/><path d="M17 7L7 17"/>';
 
   function perCampo(el) {
@@ -97,7 +95,7 @@
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'sn-voce-btn';
-    b.innerHTML = `<span class="sn-voce-mic">${svg(MIC)}</span><span class="sn-voce-x">${svg(X)}</span>`
+    b.innerHTML = `<span class="sn-voce-mic">${global.SN_ICONS.mic(18)}</span><span class="sn-voce-x">${svg(X)}</span>`
       + '<svg class="sn-voce-anello" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" pathLength="100"/></svg>';
     contenitore.insertBefore(b, prima && prima.parentNode === contenitore ? prima : null);
     // Un sito che ospita la chat non accende il microfono di Filo con un clic fabbricato.
@@ -142,6 +140,8 @@
     function imposta(stato) {
       c.stato = stato;
       b.dataset.stato = stato;
+      // Mentre trascrive gira l'arco: il microfono che pulsa vuol dire solo che sta ascoltando.
+      if (stato === 'ascolta' || b.hasAttribute('data-in-corso')) global.SN_MOTO.inCorso(b, stato === 'ascolta');
       delete b.dataset.occupato;
       const nome = {
         pronto: t('voce_parla'), avvio: t('voce_parla'), ascolta: t('voce_ferma'),

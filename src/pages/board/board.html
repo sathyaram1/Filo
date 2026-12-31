@@ -14,6 +14,7 @@
   <script src="filo://shared/contenutoEsterno.js"></script>
   <script src="filo://shared/messages.js"></script>
   <script src="filo://shared/icons.js"></script>
+  <script src="filo://shared/iconeMoto.js"></script>
   <script src="filo://shared/feedbackTransitions.js"></script>
   <script src="filo://shared/feedback.js"></script>
   <script src="filo://shared/feedbackStatus.js"></script>
@@ -187,7 +188,8 @@
 
     /* «Le tue segnalazioni» (#986): righe più basse delle schede dei miglioramenti, lo stato come pastiglia. */
     .bd-mie[hidden], .bd-h2[hidden], .bd-mie-vuoto[hidden], .bd-mie-altre[hidden], .bd-mia-corpo[hidden],
-    .bd-mia-testo[hidden], .bd-mia-allegati[hidden], .bd-mia-risposta[hidden] { display: none; }
+    .bd-mia-testo[hidden], .bd-mia-allegati[hidden], .bd-mia-risposta[hidden],
+    .bd-mia-ritira[hidden], .bd-mia-esito[hidden] { display: none; }
     .bd-mie { display: flex; flex-direction: column; }
     .sn-page h2.bd-h2 { display: flex; align-items: baseline; gap: 8px; margin: 22px 0 10px; }
     .bd-conto { font-size: 13px; font-weight: 600; color: var(--sn-muted); font-variant-numeric: tabular-nums; }
@@ -232,6 +234,14 @@
     .bd-mia-testo { white-space: pre-wrap; color: var(--sn-fg); }
     .bd-mia-allegati { color: var(--sn-muted); }
     .bd-mia-risposta { color: var(--sn-fg); padding-left: 10px; border-left: 2px solid var(--sn-success); }
+    .bd-mia-ritira {
+      margin-top: 8px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+      border: 1px solid var(--sn-border); border-radius: 8px; padding: 6px 12px;
+      background: var(--sn-card); color: var(--sn-fg);
+    }
+    .bd-mia-ritira:hover { border-color: var(--sn-accent); }
+    .bd-mia-ritira[disabled] { opacity: .6; cursor: default; }
+    .bd-mia-corpo .bd-mia-esito { color: var(--sn-error); }
     .bd-mia-menu { position: fixed; right: auto; top: auto; min-width: 160px; z-index: 50; }
     .bd-mia-menu:focus { outline: none; }
     .bd-mia-menu .sn-select-option:hover, .bd-mia-menu .sn-select-option:focus {
@@ -282,6 +292,7 @@
   </main>
 
   <script src="filo://board/board.js"></script>
+  <script src="filo://shared/confermaSulPosto.js"></script>
   <script src="filo://board/board-segnalazioni.js"></script>
 </body>
 </html>

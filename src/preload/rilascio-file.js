@@ -1,6 +1,5 @@
 // Le immagini lasciate dove la pagina non accoglie il rilascio vanno alla chat di Filo (#1623); dove la pagina lo
 // accoglie (un sito che carica file) vince lei, come in Chromium. Solo eventi veri: la pagina non fa leggere niente.
-// Regole: patterns/un-file-lasciato-dove-la-pagina-non-lo-vuole-va-alla-chat.md
 
 'use strict';
 
@@ -20,7 +19,8 @@ const campoFile = (t) => !!t && t.localName === 'input' && String(t.type || '').
 // della scheda un gesto partito o finito (i frame di un altro sito non si parlano).
 // Il drop arriva alla pagina solo se lei ha accettato il passaggio, come in ogni browser (anche sopra una casella:
 // un file non è testo); poi decide il drop, perché una pagina può accettare il passaggio e non prenderlo.
-module.exports = function osservaRilascio(win, { pronta, consegna, pannello = () => false, nelPannello = () => {}, ipc = null }) {
+// `percorsoDi(file)`: dove sta sul disco. Con questo un audio lasciato fuori dal pannello si apre nel lettore (#3492).
+module.exports = function osservaRilascio(win, { pronta, consegna, pannello = () => false, nelPannello = () => {}, ipc = null, percorsoDi = null }) {
   // '' non è nostro, 'subito' lo prende Filo prima della pagina, 'dopo' solo se la pagina al drop non lo vuole.
   let nostro = '';
   let inAttesa = null;
@@ -57,17 +57,36 @@ module.exports = function osservaRilascio(win, { pronta, consegna, pannello = ()
   // Aggiunto mentre l'evento scende, l'ascolto in bolla arriva dopo quelli della pagina.
   const sopra = (e) => {
     nostro = '';
-    if (!e.isTrusted || partitoQui || !conImmagini(e.dataTransfer) || campoFile(bersaglio(e))) return;
-    try { if (!pronta()) return; } catch (_) { return; }
+    const audio = conAudio(e.dataTransfer);
+    if (!e.isTrusted || partitoQui || !(audio || conImmagini(e.dataTransfer)) || campoFile(bersaglio(e))) return;
+    if (!audio) { try { if (!pronta()) return; } catch (_) { return; } }
     nostro = 'dopo';
     win.addEventListener(e.type, dopoLaPagina, { once: true });
   };
   win.addEventListener('dragenter', sopra, true);
   win.addEventListener('dragover', sopra, true);
   // Un rilascio porta da dove veniva, per i contatori (#1471.2): letto adesso, a evento finito il DataTransfer è vuoto.
-  const prendi = (e) => {
+  const conAudio = (dt) => !!percorsoDi && !!ipc && globalThis.SN_TIPI_IMMAGINE?.audioInArrivo(dt) === true;
+  // Gli audio al lettore; torna gli altri, che vanno alla chat.
+  const apriAudio = (files) => {
+    if (!percorsoDi || !ipc) return files;
+    require('../shared/lettoreAudio.js');
+    const L = globalThis.SN_LETTORE_AUDIO;
+    const audio = new Map();
+    for (const f of files) {
+      if (!L.eAudio(f.name) && !L.eAudioMuto(f.name)) continue;
+      let p = '';
+      try { p = percorsoDi(f) || ''; } catch (_) {}
+      if (p) audio.set(f, p);
+    }
+    if (audio.size) { try { ipc.send('filo:rilascio-audio', [...audio.values()]); } catch (_) {} }
+    return files.filter((f) => !audio.has(f));
+  };
+  const prendi = (e, nelRiquadroDiFilo = false) => {
     e.preventDefault();
-    const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+    let files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+    if (!nelRiquadroDiFilo) files = apriAudio(files);
+    if (!files.length) return;
     let origine = '';
     try { origine = (globalThis.SN_GESTI && globalThis.SN_GESTI.origineDi(e.dataTransfer)) || ''; } catch (_) { origine = ''; }
     if (files.length) { try { consegna(files, { origine }); } catch (_) {} }
@@ -87,7 +106,7 @@ module.exports = function osservaRilascio(win, { pronta, consegna, pannello = ()
     // pannello. Un testo senza segni lo scrive il browser nella casella, come sempre.
     if (delPannello(e)) {
       e.stopImmediatePropagation();
-      if (Array.from((e.dataTransfer && e.dataTransfer.types) || []).includes('Files')) prendi(e);
+      if (Array.from((e.dataTransfer && e.dataTransfer.types) || []).includes('Files')) prendi(e, true);
       else { try { nelPannello(e); } catch (_) {} }
       return;
     }
@@ -104,10 +123,7 @@ module.exports = function osservaRilascio(win, { pronta, consegna, pannello = ()
   win.addEventListener('paste', (e) => {
     if (!e.isTrusted || !delPannello(e)) return;
     let files = [];
-    try {
-      files = Array.from((e.clipboardData && e.clipboardData.items) || [])
-        .filter((it) => it.kind === 'file' && /^image\//i.test(it.type || '')).map((it) => it.getAsFile()).filter(Boolean);
-    } catch (_) { files = []; }
+    try { files = globalThis.SN_FORME?.immaginiIncollate(e.clipboardData) || []; } catch (_) { files = []; }
     if (!files.length) return;
     e.preventDefault();
     e.stopImmediatePropagation();

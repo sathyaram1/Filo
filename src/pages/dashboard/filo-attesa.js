@@ -1,5 +1,5 @@
 // Il filo dell'attesa (#578): il filo che corre a sinistra del blocco di attività, i suoi nodi e il gomitolo.
-// Disegna e intitola, non decide: cosa succede lo dice il blocco (dashboard-attivita.js). Niente DOM al caricamento.
+// Disegna e intitola, non decide: cosa succede lo dice il blocco (dashboard-attivita-blocco.js). Niente DOM al caricamento.
 // Regole e racconto: patterns/il-filo-dell-attesa.md; titoli provati in tests/unit/filoAttesa.test.mjs.
 (function (global) {
   'use strict';
@@ -12,6 +12,8 @@
     CERCA_WEB: ['Cercato sul web', (k) => `Fatte ${n(k)} ricerche sul web`, 'ricerca'],
     IMMAGINI_WEB: ['Cercate immagini', (k) => `Fatte ${n(k)} ricerche di immagini`, 'immagini'],
     GENERA_IMMAGINE: ['Disegnata un\'immagine', (k) => `Disegnate ${n(k)} immagini`, 'disegno'],
+    CERCA_FOTO: ['Cercato fra le tue foto', (k) => `Cercato fra le tue foto ${n(k)} volte`, 'foto'],
+    CAROSELLO: ['Sistemato il carosello dello sfondo', (k) => `Sistemato il carosello dello sfondo ${n(k)} volte`, 'carosello'],
     CERCA_CHAT: ['Cercato nel filo', (k) => `Fatte ${n(k)} ricerche nel filo`, 'filo'],
     ESPANDI_FILO: ['Riletto il filo', (k) => `Riletto ${n(k)} volte il filo`, 'filo'],
     LEGGI_ESITO: ['Letto il seguito di un esito', (k) => `Letti ${n(k)} seguiti di esiti lunghi`, 'filo'],
@@ -24,7 +26,9 @@
     SCRIVI_NELLA_PAGINA: ['Scritto in un campo', (k) => `Scritto in ${n(k)} campi`, 'campo'],
     TRASCRIVI_MEDIA: ['Trascritto un audio', (k) => `Trascritti ${n(k)} audio`, 'audio'],
     RITAGLIA_VIDEO: ['Tagliate delle clip', (k) => `Tagliate clip da ${n(k)} video`, 'clip'],
+    COMANDA_VIDEO: ['Comandato il video', (k) => `Dati ${n(k)} comandi al video`, 'video'],
     VEDI_SCHERMO: ['Guardato lo schermo', (k) => `Guardato lo schermo ${n(k)} volte`, 'schermo'],
+    LEGGI_COMPUTER: ['Letto lo stato di adesso', (k) => `Letto lo stato di adesso ${n(k)} volte`, 'stato'],
     USA_COMPUTER: ['Usata un\'altra applicazione', (k) => `Fatti ${n(k)} gesti in altre applicazioni`, 'gesto'],
     CERCA_DOCUMENTI: ['Cercato fra i documenti', (k) => `Fatte ${n(k)} ricerche fra i documenti`, 'documenti'],
     CERCA_SALVATE: ['Cercato fra le pagine salvate', (k) => `Fatte ${n(k)} ricerche fra le pagine salvate`, 'pagine salvate'],
@@ -42,6 +46,8 @@
     CERCA_IMMAGINE: ['Cercata un\'immagine', (k) => `Cercate ${n(k)} immagini`, 'immagine'],
     LEGGI_TRASPARENZA: ['Riletta la trasparenza', (k) => `Rilette ${n(k)} pagine di trasparenza`, 'trasparenza'],
     LEGGI_IMPOSTAZIONI: ['Lette le impostazioni', (k) => `Lette le impostazioni ${n(k)} volte`, 'impostazioni'],
+    LEGGI_GESTIONE: ['Lette le impostazioni di Gestione', (k) => `Lette le impostazioni di Gestione ${n(k)} volte`, 'Gestione'],
+    IMPOSTA_GESTIONE: ['Cambiata un\'impostazione di Gestione', (k) => `Cambiate ${n(k)} impostazioni di Gestione`, 'Gestione'],
     CAPACITA_DETTAGLIO: ['Verificato cosa so fare', (k) => `Verificato cosa so fare ${n(k)} volte`, 'capacità'],
     NAVIGA: ['Aperta una pagina', (k) => `Aperte ${n(k)} pagine`, 'pagina'],
     APRI_FILE: ['Mostrato un file', (k) => `Mostrati ${n(k)} file`, 'file'],
@@ -52,12 +58,15 @@
     SVEGLIA: ['Messa una sveglia', (k) => `Messe ${n(k)} sveglie`, 'sveglia'],
     CANCELLA_SVEGLIA: ['Tolta una sveglia', (k) => `Tolte ${n(k)} sveglie`, 'sveglia'],
     MODIFICA_SVEGLIA: ['Spostata una sveglia', (k) => `Spostate ${n(k)} sveglie`, 'sveglia'],
+    COMPITO_RICORRENTE: ['Un compito ricorrente', (k) => `${n(k)} compiti ricorrenti`, 'compito'],
     EVENTO_CALENDARIO: ['Creato un evento', (k) => `Creati ${n(k)} eventi`, 'evento'],
     SALVA_APPUNTO: ['Scritto un appunto', (k) => `Scritti ${n(k)} appunti`, 'appunto'],
     SALVA_LEZIONE: ['Memorizzata una cosa', (k) => `Memorizzate ${n(k)} cose`, 'memoria'],
     DIMENTICA: ['Dimenticata una cosa', (k) => `Dimenticate ${n(k)} cose`, 'memoria'],
     TOGLI_CHAT: ['Tolta una conversazione', (k) => `Tolte ${n(k)} conversazioni`, 'conversazione'],
     RIMETTI_CHAT: ['Rimessa una conversazione', (k) => `Rimesse ${n(k)} conversazioni`, 'conversazione'],
+    TOGLI_APPUNTI: ['Tolto qualcosa dagli appunti', (k) => `Tolto qualcosa dagli appunti ${n(k)} volte`, 'appunti copiati'],
+    RIMETTI_APPUNTI: ['Rimesso qualcosa negli appunti', (k) => `Rimesso qualcosa negli appunti ${n(k)} volte`, 'appunti copiati'],
     VAI_ALLA_CHAT: ['Aperta una conversazione nel filo', (k) => `Aperte ${n(k)} conversazioni nel filo`, 'conversazione'],
     CORREGGI_MEMORIA: ['Corretta una cosa', (k) => `Corrette ${n(k)} cose`, 'memoria'],
     LEGGI_MEMORIA: ['Riletta la memoria', (k) => `Riletta la memoria ${n(k)} volte`, 'memoria'],
@@ -65,14 +74,24 @@
     CANCELLA_PAGINE: ['Cancellate pagine visitate', (k) => `Cancellate pagine visitate ${n(k)} volte`, 'pagine visitate'],
     SVUOTA_CACHE: ['Svuotata la cache', (k) => `Svuotata la cache ${n(k)} volte`, 'cache'],
     IMPOSTA_PREFERENZA: ['Cambiata un\'impostazione', (k) => `Cambiate ${n(k)} impostazioni`, 'impostazione'],
+    PARTENZA_PER_TUTTI: ['Cambiata una partenza per tutti', (k) => `Cambiate ${n(k)} partenze per tutti`, 'impostazione'],
     IMPOSTA_ESTETICA: ['Cambiato l\'aspetto', (k) => `Cambiati ${n(k)} dettagli dell'aspetto`, 'aspetto'],
     ANNULLA_CAMBIO: ['Rimesso com\'era', (k) => `Rimessi com'erano ${n(k)} cambi`, 'annullo'],
     TOGLI_PERMESSO_SITO: ['Tolto un permesso', (k) => `Tolti ${n(k)} permessi`, 'permesso'],
+    POSTA_ELENCO: ['Letta la posta in arrivo', (k) => `Letta la posta in arrivo ${n(k)} volte`, 'posta'],
+    POSTA_CERCA: ['Cercato nella posta', (k) => `Fatte ${n(k)} ricerche nella posta`, 'posta'],
+    POSTA_LEGGI: ['Letta una mail', (k) => `Lette ${n(k)} mail`, 'mail'],
+    POSTA_BOZZA: ['Preparata una bozza', (k) => `Preparate ${n(k)} bozze`, 'bozza'],
+    SEGNA_FIDATO: ['Segnato un fidato', (k) => `Segnati ${n(k)} fidati`, 'fidati'],
+    TOGLI_FIDATO: ['Tolto un fidato', (k) => `Tolti ${n(k)} fidati`, 'fidati'],
+    ELENCA_FIDATI: ['Riletti i fidati', (k) => `Riletti i fidati ${n(k)} volte`, 'fidati'],
     ESEGUI_COMANDO: ['Eseguito un comando', (k) => `Eseguiti ${n(k)} comandi`, 'comando'],
     PULISCI_TAB: ['Riordinate le schede', (k) => `Riordinate le schede ${n(k)} volte`, 'schede'],
     CHIUDI_SCHEDE: ['Chiuse delle schede', (k) => `Chiuse schede ${n(k)} volte`, 'schede'],
     CANCELLA_ARCHIVIO: ['Eliminate schede dall\'archivio', (k) => `Eliminate schede dall'archivio ${n(k)} volte`, 'archivio'],
     INVIA_FEEDBACK: ['Preparata una segnalazione', (k) => `Preparate ${n(k)} segnalazioni`, 'segnalazione'],
+    RITIRA_FEEDBACK: ['Ritirata una segnalazione', (k) => `Ritirate ${n(k)} segnalazioni`, 'segnalazione ritirata'],
+    ELENCO_SEGNALAZIONI: ['Guardate le tue segnalazioni', (k) => `Guardate le tue segnalazioni ${n(k)} volte`, 'segnalazioni'],
     ONBOARDING: ['Proseguita l\'accoglienza', (k) => `Proseguita l'accoglienza ${n(k)} volte`, 'accoglienza'],
     // #533 — il nodo non la mostra (è conto del motore), ma un titolo lo ha come ogni azione registrata.
     DICHIARA_USCITE: ['Detto cosa potrà fare', (k) => `Detto ${n(k)} volte cosa potrà fare`, 'dichiarazione'],
@@ -97,12 +116,12 @@
     VOLUME: ['Cambiato il volume', (k) => `Cambiato il volume ${n(k)} volte`, 'volume'],
     BLUETOOTH: ['Comandato il Bluetooth', (k) => `Comandato il Bluetooth ${n(k)} volte`, 'Bluetooth'],
     WIFI: ['Comandato il Wi-Fi', (k) => `Comandato il Wi-Fi ${n(k)} volte`, 'Wi-Fi'],
+    BATTERIA: ['Controllata la batteria', (k) => `Controllata la batteria ${n(k)} volte`, 'batteria'],
     ORDINA_DESKTOP: ['Sistemate le icone del desktop', (k) => `Sistemate le icone del desktop ${n(k)} volte`, 'desktop'],
     BLOCCA_PC: ['Bloccato il computer', (k) => `Bloccato il computer ${n(k)} volte`, 'computer'],
     PROGRAMMA_PREDEFINITO: ['Aperte le App predefinite', (k) => `Aperte le App predefinite ${n(k)} volte`, 'computer'],
     REGISTRA_SCHERMO: ['Registrato lo schermo', (k) => `Registrato lo schermo ${n(k)} volte`, 'schermo'],
     PULSANTE_PREFERENZE: ['Usato un pulsante delle Preferenze', (k) => `Usati ${n(k)} pulsanti delle Preferenze`, 'Preferenze'],
-    RIMEDIO_CREDITI: ['Lavorato sui crediti', (k) => `Lavorato sui crediti ${n(k)} volte`, 'crediti'],
     INSTALLA_AGGIORNAMENTO: ['Avviato l\'aggiornamento', (k) => `Avviato l'aggiornamento ${n(k)} volte`, 'aggiornamento'],
     // Gli strumenti della chat dei Mazzi (#1372): src/main/services/chatDeiMazziStrumenti.js.
     CERCA_CARTE: ['Cercate carte', (k) => `Fatte ${n(k)} ricerche di carte`, 'ricerca di carte'],
@@ -117,6 +136,20 @@
     ORDINA_LISTA: ['Riordinata la lista', (k) => `Riordinata la lista ${n(k)} volte`, 'ordine'],
     SVUOTA_CHAT: ['Chiesto di svuotare la chat', (k) => `Chiesto ${n(k)} volte di svuotare la chat`, 'chat'],
     CARTE_MOSTRATE: ['Riletta una lista', (k) => `Rilette ${n(k)} liste`, 'liste'],
+    APRI_RICERCA: ['Aperta una ricerca su Scryfall', (k) => `Aperte ${n(k)} ricerche su Scryfall`, 'Scryfall'],
+    TOGLI_CARTE: ['Tolte carte dal mazzo', (k) => `Tolte carte dal mazzo ${n(k)} volte`, 'carte tolte'],
+    SPOSTA_CARTE: ['Spostate carte di gruppo', (k) => `Spostate carte di gruppo ${n(k)} volte`, 'gruppi'],
+    CAMBIA_TAG: ['Cambiati i tag', (k) => `Cambiati i tag ${n(k)} volte`, 'tag'],
+    ALTRO_MAZZO: ['Portate carte in un altro mazzo', (k) => `Portate carte in un altro mazzo ${n(k)} volte`, 'altri mazzi'],
+    TOGLI_COMMANDER: ['Tolto il commander', (k) => `Tolto il commander ${n(k)} volte`, 'commander'],
+    CAMBIA_VISTA: ['Cambiata la vista', (k) => `Cambiata la vista ${n(k)} volte`, 'vista'],
+    RINOMINA_MAZZO: ['Rinominato il mazzo', (k) => `Rinominato il mazzo ${n(k)} volte`, 'nome del mazzo'],
+    ESPORTA_MAZZO: ['Esportato il mazzo', (k) => `Esportati ${n(k)} mazzi`, 'esportazione'],
+    ANNULLA_MODIFICA: ['Annullata una modifica', (k) => `Annullate modifiche ${n(k)} volte`, 'annulli'],
+    DUPLICA_MAZZO: ['Duplicato il mazzo', (k) => `Duplicati ${n(k)} mazzi`, 'copia del mazzo'],
+    ELIMINA_MAZZO: ['Chiesto di eliminare il mazzo', (k) => `Chiesto ${n(k)} volte di eliminare un mazzo`, 'eliminazione'],
+    APRI_CARTA: ['Mostrata una carta', (k) => `Mostrate ${n(k)} carte`, 'carta'],
+    APRI_MAZZO: ['Aperto un mazzo', (k) => `Aperti ${n(k)} mazzi`, 'mazzo'],
   };
   const MAX_DETTAGLI = 3;
 
@@ -221,7 +254,7 @@
 
   // I segni della serie scelta dall'owner (D-411, serie A), disegnati attorno a (0,0) sul filo verticale; `u` è quanto
   // il fiocco è tirato (0 legato, 1 sciolto). A otto pixel un nodo vero è una piega: i segni sono stilizzati, e gli
-  // incroci si fanno ripassando una guaina del colore della carta (lezioni del banco in patterns/il-filo-dell-attesa.md).
+  // incroci si fanno ripassando una guaina del colore della carta.
   const f2 = (x) => Math.round(x * 100) / 100;
   const tratto = (d) => `<path class="dash-segno-g" d="${d}"/>`;
   function piega(u) {
@@ -324,10 +357,10 @@
     const r = el.getBoundingClientRect();
     if (Array.isArray(testo)) scriviAPezzi(hint, testo); else hint.textContent = testo;
     // Centrato sul nodo ma dentro la vista: un titolo intero è largo, e il filo sta sul bordo sinistro della chat.
-    const w = hint.offsetWidth;
-    const vw = document.documentElement.clientWidth;
-    hint.style.left = `${Math.max(8, Math.min(r.left + r.width / 2 - w / 2, vw - w - 8))}px`;
-    hint.style.top = `${r.top}px`;
+    // Sopra il nodo, o sotto se in cima alla finestra non ci sta.
+    const { w, h } = global.SN_PUNTI_FINESTRA.misura(hint);
+    const sopra = r.top - h * 1.25;
+    global.SN_PUNTI_FINESTRA.posa(hint, r.left + r.width / 2 - w / 2, sopra >= 8 ? sopra : r.bottom + h * 0.25, 8);
     hint.classList.add('dash-filo-hint-vis');
   }
   function nascondiHint() { if (hint) hint.classList.remove('dash-filo-hint-vis'); }
@@ -345,11 +378,13 @@
     piano.appendChild(tratto);
     wrap.appendChild(piano);
 
-    const calmo = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
-    // Token `motion`: ogni tempo del filo si moltiplica; a 0 e col movimento ridotto nodi e gomitolo sono istantanei.
-    const motion = () => (global.SN_THEME_TOKENS ? global.SN_THEME_TOKENS.motionFactor(document) : 1);
-    // L'onda dice «sto lavorando»: a 0 e col movimento ridotto rallenta di 2,5 volte come le rotelle, non si ferma (#1270).
-    const lentezzaOnda = () => (motion() || 2.5) * (calmo ? 2.5 : 1);
+    // Ogni tempo del filo si moltiplica; con le animazioni tolte nodi e gomitolo sono istantanei.
+    const motion = () => {
+      const T = global.SN_THEME_TOKENS;
+      return !T ? 1 : T.animazioniTolte(document) ? 0 : T.motionFactor(document);
+    };
+    // L'onda dice «sto lavorando»: con le animazioni tolte rallenta di 2,5 volte come le rotelle, non si ferma (#1270).
+    const lentezzaOnda = (k) => k || 2.5;
     const durata = (nome, base) => {
       let v = '';
       try { v = getComputedStyle(wrap).getPropertyValue(nome); } catch (_) {}
@@ -426,12 +461,12 @@
       if (!vivo || !wrap.isConnected) { corre = false; return; }
       const ora = Date.now();
       const k = motion();
-      onda.amp += (onda.ampA - onda.amp) * (calmo || !k ? 1 : 0.06);
+      onda.amp += (onda.ampA - onda.amp) * (k ? 0.06 : 1);
       onda.vel += (onda.velA - onda.vel) * 0.08;
-      onda.fase += onda.vel / lentezzaOnda();
+      onda.fase += onda.vel / lentezzaOnda(k);
 
       if (avv.m !== avv.a) {
-        const t = avv.durata > 0 && !calmo ? Math.min(1, (ora - avv.t0) / avv.durata) : 1;
+        const t = avv.durata > 0 ?Math.min(1, (ora - avv.t0) / avv.durata) : 1;
         avv.m = lerp(avv.da, avv.a, facile(t));
         if (t >= 1) avv.m = avv.a;
       }
@@ -448,10 +483,10 @@
         if (avv.m === 0) nd.y = nd.seg.offsetTop + RIGA;
         if (nd.riaperto) {
           // Un passo fallito: il cappio si stringe e poi si riapre, e il nodo non si forma mai.
-          const p = calmo || !k ? 1 : Math.min(1, (ora - nd.riaperto) / (340 * k));
+          const p = k ? Math.min(1, (ora - nd.riaperto) / (340 * k)) : 1;
           nd.stretta = 1 - 0.62 * facile(p);
         } else if (nd.stretta < 1) {
-          nd.stretta = calmo || nd.durata <= 0 ? 1 : Math.min(1, (ora - nd.nato) / nd.durata);
+          nd.stretta = nd.durata <= 0 ? 1 : Math.min(1, (ora - nd.nato) / nd.durata);
           if (nd.stretta >= 1 && nd.dopo) { const fs = nd.dopo; nd.dopo = null; fs.forEach((f) => f()); }
         }
         let cx = X;
@@ -473,10 +508,10 @@
         r *= 1 - avv.m * 0.5;
         if (nd.tipo && !nd.riaperto) {
           // Il segno nasce grande (2,6 volte) e si stringe nella durata del cappio: la forma si legge mentre è grande.
-          const p = calmo || nd.durata <= 0 ? 1 : Math.min(1, (ora - nd.segnoNato) / nd.durata);
+          const p = nd.durata <= 0 ? 1 : Math.min(1, (ora - nd.segnoNato) / nd.durata);
           nd.segnoFatto = p >= 1;
           if (nd.u !== nd.ua) {
-            const q = calmo || !k ? 1 : Math.min(1, (ora - nd.uT0) / (500 * k));
+            const q = k ? Math.min(1, (ora - nd.uT0) / (500 * k)) : 1;
             nd.u = q >= 1 ? nd.ua : lerp(nd.uDa, nd.ua, q);
           }
           const u = nd.tiro ? Math.max(nd.u, nd.tiro) : nd.u;
@@ -637,7 +672,7 @@
       // Il filo si avvolge: gli stessi punti, mandati sulla spirale per lunghezza. Srotolare è il contrario.
       avvolgi(verso, { subito = false } = {}) {
         const a = verso ? 1 : 0;
-        const dur = subito || calmo ? 0 : durata('--dash-filo-gomitolo', 850);
+        const dur = subito ? 0 : durata('--dash-filo-gomitolo', 850);
         if (a === 1) {
           const pts = puntiDistesi(fondoVivo() + onda.coda);
           const lung = lunghezze(pts);
@@ -668,7 +703,7 @@
         return dur;
       },
       get avvolto() { return avv.a === 1; },
-      durataGomitolo() { return calmo ? 0 : durata('--dash-filo-gomitolo', 850); },
+      durataGomitolo() { return durata('--dash-filo-gomitolo', 850); },
       distruggi() { vivo = false; try { osserva && osserva.disconnect(); } catch (_) {} nascondiHint(); },
     };
   }

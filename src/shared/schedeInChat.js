@@ -338,6 +338,13 @@
       // Dopo l'invio (o un valore scritto da codice): il campo rilegge il suo testo.
       rileggi() { riallinea(); ricalca(); },
       svuota() { schede = []; testoPrima = ta.value; ricalca(); },
+      // Un messaggio che torna nel campo coi suoi gettoni: le schede sono quelle che portava, prima di quelle già viste.
+      riporta(lista) {
+        const sue = (Array.isArray(lista) ? lista : []).map(normalizza).filter(Boolean);
+        viste = [...sue, ...viste.filter((s) => !sue.some((n) => s.url === n.url && s.titolo === n.titolo))].slice(0, MASSIMO * 4);
+        riallinea();
+        ricalca();
+      },
       ricalca,
     };
     ta._snGettoni = api;

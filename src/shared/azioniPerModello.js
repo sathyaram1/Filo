@@ -16,6 +16,7 @@
     ANNULLA_CAMBIO: ['_fraseCambio'],
     BLUETOOTH: ['_nomeSistema', '_nomeMostrato'],
     WIFI: ['_nomeSistema'],
+    BATTERIA: ['_nomeSistema'],
     APRI_SALVATA: ['_titolo'],
     TOGLI_SALVATA: ['_titolo'],
     RIAPRI_SCHEDA: ['_titolo'],
@@ -28,6 +29,7 @@
     TOGLI_CHAT: ['_titolo'],
     RIMETTI_CHAT: ['_titolo'],
     VAI_ALLA_CHAT: ['_titolo'],
+    RITIRA_FEEDBACK: ['_titolo'],
     CARTA_HOME: ['_nelPiu'],
     BARRA_SITI: ['_nelPiu'],
   };
@@ -43,6 +45,13 @@
       : `(${elenco} è un segnaposto tuo per il testo qui sotto: l'utente non lo vede da nessuna parte, dove gli si mostra la cosa compare il testo vero. Con lui non scriverlo mai: nomina la cosa col suo contenuto o con parole tue.)`;
   }
 
+  // Le app che una mossa ha lasciato nel «+» a griglia piena (#2887.1), lette dall'esito: valgono uguali per l'esito del
+  // giro, per un'azione confermata dopo e per un turno interrotto. `_mossaNelPiu`: fra loro c'è quella mossa.
+  function conFiniteNelPiu(action) {
+    const finite = action && action._output && Array.isArray(action._output.finiteNelPiu) ? action._output.finiteNelPiu.filter((x) => x && x.nome) : [];
+    return finite.length ? { ...action, _nelPiu: finite.map((x) => String(x.nome)), _mossaNelPiu: finite.some((x) => x.mossa === true) } : action;
+  }
+
   // I testi salvati che una descrizione ripete (#592.4): nella frase di Filo
   // diventano «voce N», e i testi veri stanno nel recinto sotto, ripuliti.
   function descrivi(action, { fatto = false } = {}) {
@@ -56,7 +65,9 @@
       if (!voci.includes(s)) voci.push(s);
       return `voce ${voci.indexOf(s) + 1}`;
     };
-    const copia = { ...action };
+    if (!global.SN_RIQUADRO_ALTRA_APP && typeof require === 'function') require('./riquadroAltraApp.js');
+    action = conFiniteNelPiu(action);
+    const copia = { ...global.SN_RIQUADRO_ALTRA_APP.senzaAppunti(action) };
     for (const campo of ['_targets', ...(CAMPI_SALVATI[tipo] || [])]) {
       const v = action && action[campo];
       if (Array.isArray(v)) copia[campo] = v.map(voce);
@@ -113,9 +124,10 @@
   // ha emesso l'azione era «in attesa di conferma», e il sì è arrivato dopo. Se
   // al turno dopo l'utente chiede «l'hai attivato?», senza questa riga può solo
   // tirare a indovinare. Il popup chiuso col sì è detto perché il modello non ne inventi uno doppio (#1396).
+  // Un sì dato a una cosa che poi non è successa non sta qui: «è già fatto» sarebbe falso. Lo dice `fallite`.
   function confermate(actions) {
     if (!Array.isArray(actions)) return '';
-    const righe = righeFatte(actions, (a) => !a._confirmed);
+    const righe = righeFatte(actions, (a) => !a._confirmed || !!voceFallita(a));
     return righe.length
       ? `[L'utente ha CONFERMATO e il sistema ha eseguito, dopo la tua risposta:\n${righe.join('\n')}\n`
         + 'È già fatto e il popup di conferma si è chiuso con quel sì: non riproporlo, non dire che è ancora da fare '
@@ -145,5 +157,25 @@
     return righe.length ? `[Dopo la tua risposta:\n${righe.join('\n')}]` : '';
   }
 
-  global.SN_AZIONI_PER_MODELLO = { CAMPI_SALVATI, descrivi, interrotte, confermate, rifiutate };
+  // La voce di un'azione che ha avuto l'OK e non è riuscita, un segreto fermato compreso, o null. Un pannello che si può
+  // riprovare tiene la sua domanda aperta: com'è andata lo dice solo la voce che la scheda ha scritto.
+  function voceFallita(a) {
+    if (!a || a._rifiutata || !(a._confirmed || a._rispostaDopo)) return null;
+    const E = esito();
+    const voce = a._confirm || a._domanda ? a._voce : E.voceArchivio(a);
+    return voce && typeof voce === 'object' && voce.esito === E.FALLITO ? voce : null;
+  }
+  // L'OK dato dopo il turno a cui è seguito un fallimento (#1783.1): il giro dice ancora «in attesa della conferma», e il
+  // modello deve sapere che l'OK c'è stato. Le righe sono quelle della conversazione salvata.
+  // `ricordi`: la voce senza le righe di memoria cancellate, che la domanda del popup può ripetere dentro una frase (#3267).
+  function fallite(actions, { ricordi = null } = {}) {
+    const voci = (Array.isArray(actions) ? actions : []).map(voceFallita).filter(Boolean)
+      .map((v) => (typeof ricordi === 'function' ? ricordi(v) : v));
+    return voci.length
+      ? `[L'utente ha dato l'OK dopo la tua risposta, ma non è successo quello che chiedevi:\n${esito().perModello(voci)}\n`
+        + 'La conferma non è più in attesa: non dire che aspetti ancora l\'OK, e non darlo per fatto.]'
+      : '';
+  }
+
+  global.SN_AZIONI_PER_MODELLO = { CAMPI_SALVATI, descrivi, interrotte, confermate, rifiutate, fallite };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

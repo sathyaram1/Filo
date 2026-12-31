@@ -26,13 +26,13 @@ const DATI = [
   fb('pv', 131, 'done', { resolvedInVersion: '0.0.1', unisce: [{ id: 'c1', num: '#130' }] }),
 ];
 
-async function apriPagina(openTab) {
+async function apriPagina(openTab, dati = DATI) {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady && window.SN_FEEDBACK && window.filo);
   await page.evaluate(() => window.__mgTest.whenReady());
   await page.evaluate(() => window.__mgTest.setAdmin(true));
-  await page.evaluate((items) => window.__mgTest.setData(items), DATI);
+  await page.evaluate((items) => window.__mgTest.setData(items), dati);
   return page;
 }
 
@@ -72,4 +72,18 @@ test('la scheda del pacchetto mostra gli assorbiti col titolo e li apre; un asso
   // Una scheda qualunque non mostra il riquadro.
   await page.locator('.mg-item[data-id="q1"]').click();
   await expect(box).toBeHidden();
+});
+
+// #3367: assorbito vuol dire tenuto da un pacchetto aperto che lo elenca. Archiviato il pacchetto senza fusione, o col
+// rimando di un'unione del riordino (il figlio non è un pacchetto), l'originale torna fra gli Archiviati.
+test('un pacchetto archiviato senza fusione e un’unione del riordino restituiscono i loro originali agli Archiviati', async ({ openTab }) => {
+  const dati = DATI.map((f) => (f._id === 'p' ? { ...f, status: 'archived' } : f))
+    .concat([fb('f1', 140, 'todo'), fb('g1', 141, 'archived', { name: 'Genitore del riordino', unitoIn: 'f1' })]);
+  const page = await apriPagina(openTab, dati);
+  await expect(tab(page, 'archived')).toHaveText('Archiviati (5)');
+  await apriScheda(page, 'archived');
+  for (const id of ['a1', 'a2', 'g1', 'p', 'z1']) await expect(page.locator(`.mg-item[data-id="${id}"]`)).toBeVisible();
+  await page.locator('.mg-item[data-id="a1"]').click();
+  await expect(page.locator('#mgThread')).toContainText('Testo di 101');
+  await expect(page.locator('#mgAssorbite')).toBeHidden();
 });

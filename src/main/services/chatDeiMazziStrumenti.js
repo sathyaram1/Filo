@@ -28,10 +28,25 @@ const TIPI = {
   ordina_lista: 'ORDINA_LISTA',
   svuota_chat: 'SVUOTA_CHAT',
   carte_mostrate: 'CARTE_MOSTRATE',
+  apri_ricerca: 'APRI_RICERCA',
+  togli_carte: 'TOGLI_CARTE',
+  sposta_carte: 'SPOSTA_CARTE',
+  cambia_tag: 'CAMBIA_TAG',
+  altro_mazzo: 'ALTRO_MAZZO',
+  togli_commander: 'TOGLI_COMMANDER',
+  cambia_vista: 'CAMBIA_VISTA',
+  rinomina_mazzo: 'RINOMINA_MAZZO',
+  esporta_mazzo: 'ESPORTA_MAZZO',
+  annulla_modifica: 'ANNULLA_MODIFICA',
+  duplica_mazzo: 'DUPLICA_MAZZO',
+  elimina_mazzo: 'ELIMINA_MAZZO',
+  apri_carta: 'APRI_CARTA',
+  apri_mazzo: 'APRI_MAZZO',
 };
 
+// `finito` è sempre obbligatorio: lasciato facoltativo il modello lo dimentica una volta su due, e paga un giro in più.
 function fn(name, description, properties, required = []) {
-  return { type: 'function', function: { name, description, parameters: { type: 'object', properties, required } } };
+  return { type: 'function', function: { name, description, parameters: { type: 'object', properties, required: properties.finito ? [...required, 'finito'] : required } } };
 }
 const categorie = {
   type: 'object',
@@ -39,11 +54,18 @@ const categorie = {
   description: 'Categoria → quante carte. Categorie valide: i tag del mazzo, più "terre".',
 };
 
+// Il giro in più serviva solo a commentare un'azione già fatta (#977): se il modello sa di aver finito, il turno si
+// chiude sull'esito, che lo scrive Filo. Lo decide lui, con la richiesta davanti.
+const FINITO = {
+  type: 'boolean',
+  description: 'true se con questa chiamata hai fatto tutto ciò che l\'utente ha chiesto e non hai altro da dirgli: Filo mostra l\'esito e il turno si chiude subito.',
+};
+
 // Uguali per ogni turno e ogni mazzo: la parte fissa della richiesta resta in cache.
 const DEFINIZIONI = [
   fn('cerca_carte', 'Cerca carte su Scryfall e le mostra all\'utente come lista di questa risposta. Il filtro sui colori del commander lo aggiunge Filo da solo: non mettere id: o id<= nella query. Ti torna quante carte ha trovato e i loro nomi con l\'id, nell\'ordine in cui le vede l\'utente. Se Scryfall rifiuta la query ti dice perché: correggila e richiama lo strumento.', {
     query: { type: 'string', description: 'Query in sintassi Scryfall, termini in inglese (o:, t:, cmc, kw:, is:commander…). Per una richiesta concettuale scrivila LARGA, con sinonimi in OR: (o:parola1 or o:parola2). Niente order:.' },
-    criterio: { type: 'string', description: 'In italiano, cosa deve essere o fare la carta per andare bene, con tutti i vincoli della richiesta (anche quelli dei messaggi prima che la richiesta riprende): un secondo modello giudica i risultati uno per uno con questa frase. Descrivi la FUNZIONE, non la parola: "fa guadagnare haste ad altre creature", non "ha haste". Omettilo solo se il messaggio dell\'utente è scritto tutto in sintassi Scryfall.' },
+    criterio: { type: 'string', description: 'In italiano, cosa deve essere o fare la carta per andare bene, con tutti i vincoli della richiesta (anche quelli dei messaggi prima che la richiesta riprende): un secondo modello giudica i risultati uno per uno con questa frase. Descrivi la FUNZIONE, non la parola: "fa guadagnare haste ad altre creature", non "ha haste". Omettilo solo se il messaggio dell\'utente è scritto tutto in sintassi Scryfall: lì, se la query riprende la ricerca di prima, il criterio lo mette Filo.' },
     titolo: { type: 'string', description: 'Titolo della lista: poche parole in italiano, senza numero e senza sintassi Scryfall, che si leggono dopo un numero. Es. "carte che danno rapidità".' },
     ordine: { type: 'string', enum: ['cmc', 'name', 'price'], description: 'Solo se l\'utente chiede un ordine diverso dal costo di mana: price (prezzo), name (nome).' },
   }, ['query']),
@@ -54,6 +76,7 @@ const DEFINIZIONI = [
   fn('imposta_commander', 'Imposta il commander del mazzo corrente quando l\'utente vuole costruirci attorno o dichiara qual è il suo commander. Se il mazzo ne ha già uno lo cambia solo con sostituisci=true, e solo se l\'utente chiede ESPLICITAMENTE di sostituirlo: il vecchio torna nel mazzo come carta normale. Le ricerche dopo restano nei colori del commander nuovo. Non usarlo per un nome detto in una domanda o in un paragone.', {
     nome: { type: 'string', description: 'Nome inglese ufficiale della carta.' },
     sostituisci: { type: 'boolean', description: 'true solo se l\'utente chiede esplicitamente di sostituire il commander già impostato.' },
+    finito: FINITO,
   }, ['nome']),
   fn('importa_lista', 'Per una lista di carte INCOLLATA dall\'utente, anche sporca (typo, "1x Nome", nomi in italiano). Filo risolve ogni nome su Scryfall e mostra all\'utente l\'elenco da confermare: nessuna carta entra nel mazzo finché non la conferma lui.', {
     carte: {
@@ -69,9 +92,11 @@ const DEFINIZIONI = [
       type: 'array',
       items: { type: 'object', properties: { id: { type: 'string', description: 'scryfall_id di una carta già mostrata.' }, nome: { type: 'string', description: 'Nome inglese ufficiale, se non hai l\'id.' }, quantita: { type: 'integer' } } },
     },
+    finito: FINITO,
   }, ['carte']),
   fn('imposta_budget', 'Imposta il tetto di spesa del mazzo in euro, o lo toglie con null ("budget 40 euro", "togli il budget").', {
     euro: { type: ['number', 'null'], description: 'Il tetto in euro, o null per toglierlo.' },
+    finito: FINITO,
   }, ['euro']),
   fn('calcola_probabilita', 'Simula la probabilità di avere certe carte entro un turno ("che probabilità ho di avere 2 ramp e 3 terre al turno 10?"). Le condizioni della partita mettile solo se l\'utente le dice.', {
     turno: { type: 'integer', description: 'Il turno.' },
@@ -94,6 +119,9 @@ const DEFINIZIONI = [
   fn('carte_mostrate', 'Tutte le carte di una lista mostrata in una risposta precedente, nell\'ordine in cui le vede l\'utente: serve quando nello storico ne leggi solo una parte.', {
     risposta: { type: 'integer', description: '1 = l\'ultima lista mostrata, 2 = quella prima, e così via.' },
   }, ['risposta']),
+  fn('apri_ricerca', 'Apre su Scryfall, in una scheda nuova, la ricerca esatta che ha prodotto una lista ("aprimela su Scryfall"). L\'indirizzo lo mette Filo. Per dire solo quale ricerca è stata usata non serve: la leggi accanto alla lista.', {
+    risposta: { type: 'integer', description: 'Il numero della lista, come per carte_mostrate; ometti per l\'ultima ricerca.' },
+  }),
 ];
 
 // Errore → frase per l'utente (#331): la traduzione è la stessa per tutte le chat (shared/chatErrors.js); qui solo
@@ -135,9 +163,15 @@ async function mazzoDiAdesso(st) {
   if (st.bozza) return st.bozza;
   return (await g().SN_DECK_STORE.get(st.deck.id)) || st.deck;
 }
-function modifica(st, deck, fnModifica) {
-  st.bozza = deck;
-  st.modifiche.push(fnModifica);
+// Un altro mazzo com'è a questo punto del turno: lo toccano solo le azioni che lo nominano (#977).
+const bozzaDi = (st, d) => (d.id === st.deck.id ? st.bozza : st.altri.get(d.id)) || d;
+function tieniBozza(st, deck) {
+  if (deck.id === st.deck.id) st.bozza = deck; else st.altri.set(deck.id, deck);
+}
+// `f(mazzo) → mazzo` si rifà a turno finito sul mazzo riletto; `mondo`: id → mazzo.
+function modifica(st, deck, f) {
+  tieniBozza(st, deck);
+  st.modifiche.push((mondo) => { const d = mondo.get(deck.id); if (d) mondo.set(deck.id, f(d)); });
 }
 function nota(st, testo) {
   if (testo) st.note.push(testo);
@@ -151,7 +185,7 @@ const piatta = (riga) => (Array.isArray(riga) ? riga.map((p) => (typeof p === 's
 
 // Una lista nuova diventa quella della bolla, e fuori dai colori del commander non ci va niente (invariante dura: il
 // filtro sulla query copre il caso normale, qui si filtra sui dati della carta, che nessuna sintassi aggira).
-function mostraLista(st, { cardIds, cards, query = '', title = '', sort = '', uncheckedIds = [], importPending = null }) {
+function mostraLista(st, { cardIds, cards, query = '', title = '', sort = '', uncheckedIds = [], importPending = null, scartate = null }) {
   const Q = g().SN_SCRYFALL_Q;
   let fuori = 0;
   const tenute = st.identity && !importPending
@@ -168,7 +202,7 @@ function mostraLista(st, { cardIds, cards, query = '', title = '', sort = '', un
     cardIds: tenute,
     cards: Object.fromEntries(tenute.filter((id) => cards[id]).map((id) => [id, cards[id]])),
     query, title: tenute.length ? title : '', sort: sort || '',
-    uncheckedIds: uncheckedIds.filter((id) => tenute.includes(id)), importPending,
+    uncheckedIds: uncheckedIds.filter((id) => tenute.includes(id)), importPending, scartate,
   };
   return frasi;
 }
@@ -183,18 +217,46 @@ async function cercaCarte(st, a, callId) {
   if (!query) return { esito: 'fallita', riga: 'Ricerca senza query', perModello: 'Manca la query.' };
   const title = Q.listTitle(a.titolo);
   const sort = Q.listSort(a.ordine, query);
-  // Solo un messaggio tutto in sintassi è già la richiesta esatta; ogni altra ricerca passa dal giudice (§4.1).
-  const crit = Q.isPureSyntax(st.testo) ? '' : (String(a.criterio || '').trim() || st.testo);
+  // Il giudice si salta solo per una ricerca uguale a quella scritta dall'utente: lo decide judgePlan.
+  const { criterio: crit, conPrecedenti } = Q.judgePlan({ testo: st.testo, query, criterio: a.criterio, storico: st.storico });
+  // Le tenute si vedono man mano (#1269); con un ordine diverso dal costo no: ogni gruppo sposterebbe le righe già viste.
+  const manMano = !sort || sort === 'cmc';
+  const candidate = {};
+  const viste = [];
+  let queryEsatta = query;
+  let cercato = false;
+  let controllate = 0;
+  const filtro = crit ? g().SN_DECK_OPINIONS_SVC.filterStream({
+    criterion: crit, handleAIRequest: st.ai,
+    context: st.contestoGiudice({ criterion: crit, previousAsks: conPrecedenti ? st.previousAsks : [] }),
+    judgeModel: st.modelloGiudice(),
+    onProgress: ({ done, total }) => { controllate = done; if (cercato) st.avanza(callId, 'controllo', done, total); },
+    onKept: ({ ids, unverifiedIds }) => {
+      if (!manMano || st.signal.aborted) return;
+      const nuove = ids.map((id) => candidate[id])
+        .filter((c) => c && (!st.identity || Q.withinIdentity(c.colorIdentity, st.identity)));
+      if (!nuove.length) return;
+      viste.push(...nuove);
+      st.mostra(callId, { cards: nuove, uncheckedIds: unverifiedIds, query: queryEsatta, title });
+    },
+  }) : null;
+  const allaPorta = (list) => { for (const c of list) candidate[c.id] = c; filtro.add(list); };
+  // Fermata dall'utente: le carte già in lista restano nella bolla, quindi devono ritrovarsi riaprendo la chat.
+  const fermata = () => { if (viste.length) Scry.remember(viste).catch(() => {}); };
   let sr;
   try {
     // Chi passa dal giudice segue le pagine di Scryfall fino al tetto: fermarsi alla prima vedeva solo le 175 più
-    // economiche (#382). Oltre il tetto la chat lo dice.
-    sr = crit
+    // economiche (#382). Oltre il tetto la chat lo dice. Ogni pagina si giudica mentre arrivano le altre.
+    sr = filtro
       ? await Scry.search(query, { identity: st.identity, maxCards: JUDGE_MAX_CARDS, remember: false, signal: st.signal,
-        onPage: ({ found, total }) => st.avanza(callId, 'cerco', found, Math.min(total, JUDGE_MAX_CARDS)) })
+        onPage: ({ found, total, cards: pagina, query: q }) => {
+          queryEsatta = q;
+          st.avanza(callId, 'cerco', found, Math.min(total, JUDGE_MAX_CARDS));
+          allaPorta(pagina);
+        } })
       : await Scry.search(query, { identity: st.identity, signal: st.signal });
   } catch (e) {
-    if (st.signal.aborted) throw e;
+    if (st.signal.aborted) { fermata(); throw e; }
     const status = Number(e && e.status);
     const detail = String((e && e.details) || '');
     if (Number.isFinite(status) && status >= 400 && status < 500 && status !== 429) {
@@ -220,26 +282,30 @@ async function cercaCarte(st, a, callId) {
   const found = cardIds.length;
   const frasi = [];
   let unchecked = [];
+  let scartate = { ids: [], cards: {} };
   // Una pagina che non ha risposto non è un tetto: la bolla tiene Riprova, e la nota lo dice.
   if (sr.broken) st.retryable = true;
   if (!found) {
     frasi.push(Op.searchEmptyNote({ identity: !!st.identity }));
   } else if (crit) {
-    st.avanza(callId, 'controllo', 0, found);
+    cercato = true;
+    queryEsatta = sr.query;
+    allaPorta(sr.cards);
+    st.avanza(callId, 'controllo', controllate, found);
     let fr;
     try {
-      const previousAsks = a.criterio ? [] : st.previousAsks;
-      fr = await g().SN_DECK_OPINIONS_SVC.filterSearch({
-        criterion: crit, cardIds, cards, handleAIRequest: st.ai,
-        context: await st.contestoGiudice({ criterion: crit, previousAsks }),
-        judgeModel: await st.modelloGiudice(),
-        onProgress: ({ done, total }) => st.avanza(callId, 'controllo', done, total),
-      });
+      fr = await filtro.end();
     } catch (e) {
-      fr = { keepIds: cardIds, unverifiedIds: cardIds, error: e };
+      fr = { keepIds: cardIds, unverifiedIds: cardIds, discardedIds: [], error: e };
     }
-    if (st.signal.aborted) return { esito: 'fallita', riga: 'Ricerca fermata', perModello: 'Fermato.' };
+    if (st.signal.aborted) {
+      fermata();
+      return { esito: 'fallita', riga: 'Ricerca fermata', perModello: 'Fermato.' };
+    }
     cardIds = fr.keepIds;
+    const fuori = (id) => st.identity && !Q.withinIdentity(cards[id].colorIdentity, st.identity);
+    const via = fr.discardedIds.filter((id) => cards[id] && !fuori(id));
+    scartate = { ids: via, cards: Object.fromEntries(via.map((id) => [id, cards[id]])) };
     // Segnate in lista solo se sono una parte: se non l'ha controllata nessuna, lo dice già la nota.
     if (fr.unverifiedIds.length < found) unchecked = fr.unverifiedIds;
     if (fr.unverifiedIds.length) st.retryable = true;
@@ -247,6 +313,8 @@ async function cercaCarte(st, a, callId) {
       found, kept: fr.keepIds.length, unverified: fr.unverifiedIds.length, criterion: crit, total: sr.total,
       broken: !!sr.broken, why: fr.error ? (fr.error.userText || friendlyChatError(fr.error)) : '',
     }));
+    // Con nessuna tenuta lo dice già la frase sopra.
+    if (cardIds.length) scartate.nota = Op.searchDiscardNote(via.length);
     const dove = fr.error ? rimedioDi(fr.error) : null;
     if (dove && g().SN_CHAT_ERRORS && g().SN_CHAT_ERRORS.rimedioPagina(dove)) st.rimedio = dove;
     // In cache vanno le carte che si mostrano, non le centinaia della rete larga.
@@ -255,17 +323,46 @@ async function cercaCarte(st, a, callId) {
   } else {
     frasi.push(Op.searchCapNote({ seen: found, total: sr.total, judged: false, broken: !!sr.broken }));
   }
-  frasi.push(...mostraLista(st, { cardIds, cards, query: sr.query, title, sort, uncheckedIds: unchecked }));
-  const pulite = frasi.filter(Boolean);
-  for (const f of pulite) nota(st, f);
+  frasi.push(...mostraLista(st, { cardIds, cards, query: sr.query, title, sort, uncheckedIds: unchecked, scartate }));
+  // La lista intera si vede adesso, senza aspettare la risposta del modello.
+  st.mostra(callId, {
+    intera: true, cards: st.lista.cardIds.map((id) => st.lista.cards[id]).filter(Boolean),
+    uncheckedIds: st.lista.uncheckedIds, query: sr.query, title: st.lista.title, sort,
+  });
+  for (const f of frasi) nota(st, f);
+  // Quante ne ha scartate lo dice la lista che resta nella bolla: una ricerca rifatta nello stesso turno la rimpiazza.
+  const pulite = [...frasi, scartate.nota].filter(Boolean);
   const n = st.lista.cardIds.length;
   return {
     esito: 'ok',
     riga: ['Cercate carte · ', suo(g().SN_DECK_CHAT.listLabel(n, title || query))],
     perModello: (n
       ? `Trovate ${n} carte, ora nella lista mostrata all'utente, in quest'ordine:\n${righeLista(st.lista.cardIds, st.lista.cards, st.lista.sort)}`
-      : 'Nessuna carta trovata.') + giaDetta(pulite),
+      : 'Nessuna carta trovata.') + `\nRicerca esatta su Scryfall: ${queryPerModello(sr.query)}` + giaDetta(pulite),
   };
+}
+
+// La ricerca esatta la vede anche il modello, la stessa del tasto destro sulla lista: su una riga e senza marcature.
+const queryPerModello = (q) => g().SN_ESTERNO.perCanaleSistema(String(q || ''));
+
+// Apre la ricerca di una lista già mostrata: l'indirizzo lo fa Filo dalla query registrata, mai dalle parole del modello.
+async function apriRicerca(st, a) {
+  const k = Math.floor(Number(a.risposta));
+  if (k >= 1 && !st.liste[k - 1]) return { esito: 'fallita', riga: 'Lista non trovata', perModello: `Nelle risposte precedenti ci sono ${st.liste.length} liste.` };
+  const r = k >= 1 ? st.liste[k - 1] : (st.lista && st.lista.query ? st.lista : st.ultimaRicerca);
+  if (!r || !r.query) {
+    return {
+      esito: 'fallita', riga: 'Nessuna ricerca da aprire',
+      perModello: k >= 1 ? 'Quella lista non viene da una ricerca su Scryfall, quindi non c\'è una pagina da aprire.' : 'In questa chat non c\'è ancora una ricerca su Scryfall.',
+    };
+  }
+  const e = await st.apri(g().SN_SCRYFALL_Q.searchUrl(r.query, r.sort));
+  if (!e.aperto) {
+    const frase = e.frase || 'Non sono riuscito ad aprire la ricerca su Scryfall. Puoi aprirla dal tasto destro sulla riga della lista.';
+    nota(st, frase);
+    return { esito: 'fallita', riga: 'Ricerca non aperta', perModello: `La pagina non si è aperta.${giaDetta([frase])}` };
+  }
+  return { esito: 'ok', riga: ['Aperta su Scryfall · ', suo(r.query)], perModello: `Aperta in una scheda nuova la ricerca: ${queryPerModello(r.query)}` };
 }
 
 async function carteDeiMazzi(st, a) {
@@ -327,7 +424,7 @@ async function impostaCommander(st, a) {
 }
 
 // L'LLM interpreta la lista incollata, ma è il SISTEMA a risolvere ogni nome su Scryfall: mai un id inventato dal
-// modello, e l'aggiunta resta un'azione esplicita dell'utente (§11.2).
+// modello, e l'aggiunta resta un'azione esplicita dell'utente.
 async function importaLista(st, a) {
   const voci = (Array.isArray(a.carte) ? a.carte : [])
     .map((it) => ({ name: String((it && it.nome) || '').trim(), qty: Math.max(1, Math.floor(Number(it && it.quantita)) || 1) }))
@@ -454,7 +551,7 @@ async function impostaBudget(st, a) {
   return { esito: 'ok', riga: budget === null ? 'Budget · tolto' : `Budget · ${Decks.budgetTesto(budget)} €`, perModello: giaDetta([frase]).trim() };
 }
 
-// Calcolatore di probabilità via chat (§9.3): la simulazione gira qui, locale e gratis, con le condizioni e i lotti del
+// Calcolatore di probabilità via chat: la simulazione gira qui, locale e gratis, con le condizioni e i lotti del
 // riquadro (stessi seed: a parità di condizioni il numero coincide entro l'errore); fra un lotto e l'altro il main respira.
 async function calcolaProbabilita(st, a) {
   const Stats = g().SN_DECK_STATS;
@@ -561,7 +658,11 @@ async function carteMostrate(st, a) {
   };
 }
 
+const Azioni = require('./chatDeiMazziAzioni')({ fn, FINITO, mazzoDiAdesso, bozzaDi, tieniBozza, modifica, nota, giaDetta, suo, scryfallDownText });
+DEFINIZIONI.push(...Azioni.DEFINIZIONI);
+
 const ESEGUI = {
+  ...Azioni.ESEGUI,
   cerca_carte: cercaCarte,
   carte_dei_mazzi: carteDeiMazzi,
   imposta_commander: impostaCommander,
@@ -574,6 +675,7 @@ const ESEGUI = {
   ordina_lista: ordinaLista,
   svuota_chat: svuotaChat,
   carte_mostrate: carteMostrate,
+  apri_ricerca: apriRicerca,
 };
 
 // Un nome che non c'è o degli argomenti illeggibili tornano al modello come esito, così si corregge da solo.
@@ -587,9 +689,12 @@ async function esegui(st, call) {
       return { esito: 'fallita', riga: 'Argomenti illeggibili', perModello: 'Gli argomenti non sono un JSON valido: richiama lo strumento.' };
     }
   }
-  return f(st, a && typeof a === 'object' ? a : {}, String(call.id || ''));
+  a = a && typeof a === 'object' ? a : {};
+  const r = await f(st, a, String(call.id || ''));
+  // Con qualcosa di non riuscito il modello ha ancora da lavorare, anche se credeva di aver finito.
+  return { ...r, finito: a.finito === true && r.esito === 'ok' && !r.resta };
 }
 
 module.exports = {
-  DEFINIZIONI, TIPI, SORT_WORDS, esegui, righeLista, piatta, friendlyChatError, rimedioDi, JUDGE_MAX_CARDS,
+  DEFINIZIONI, TIPI, SORT_WORDS, esegui, righeLista, queryPerModello, piatta, friendlyChatError, rimedioDi, JUDGE_MAX_CARDS,
 };

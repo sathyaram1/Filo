@@ -53,6 +53,10 @@
 //     Lo lancia chi ha corretto: chiude il giro e chiede un'altra verifica
 //     sul commit nuovo.
 //
+//   node scripts/verify-local.mjs registra
+//     Dopo una spinta a mano sul ramo del server: scrive nel registro dei rami
+//     le punte di adesso (il server solo se è quella su filo-security).
+//
 //   node scripts/verify-local.mjs status
 //     Esito per il ramo corrente. Exit 0 = si può pubblicare.
 //
@@ -68,27 +72,29 @@
 //   due (#1062; sul server reggono solo le fusioni pulite di main, che
 //   server:fondi pretende: scripts/lib/ramo-server.mjs).
 //   Sull'app, UNICA eccezione (#661): dopo il verdetto dalle PROVE DEL GIRO si può solo
-//   TOGLIERE — una prova intera o un suo caso, quelli dei rilievi diventati un
-//   feedback loro. Il verdetto regge sul commit che lo fa, se lì non si
-//   aggiunge né si cambia una riga e niente sta fuori da `tests/verifica/`.
+//   TOGLIERE, e a un pass le toglie tutte questo script (#3419). Il verdetto regge sul
+//   commit che lo fa, se lì non si aggiunge né si cambia una riga e niente sta fuori
+//   da `tests/verifica/`.
 //
 // DOVE VIVE
 //   `.claude/verify-local.json`, effimero e gitignorato come gli altri
 //   marcatori di sessione: riguarda questa macchina e questo momento. Le voci
 //   con il server hanno una copia nel checkout principale (fileVerdettiServer).
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lib/lanci-nascosti.cjs';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dirtyTreeText, statoDirectory, statoIllegibileText } from './lib/dirty-tree.mjs';
 import { codiceCambiatoDallAvvio, testoCodiceCambiato } from './lib/codice-fermo.mjs';
-import { MAX_CRITIQUE_BYTES, criticaTroppoLunga } from './lib/tetto-critica.mjs';
+import { MAX_CRITIQUE_BYTES, criticaTroppoLunga, reportTroppoLungo } from './lib/tetto-critica.mjs';
+import { conGiriPassati, criticaRimandata } from './lib/rinvio-critica.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
 import { VERIFIER_SCOPE_FILE, verifierScope, perimetroNote } from './lib/verifier-scope.mjs';
 import {
   PROVE_GIRO, dentroProveGiro, soloRigheTolte, soloProveTolte, vociNameStatus, diffDopoLaVerifica as diffTraCommit,
+  testoProveUscite, togliProveDelGiro,
 } from './lib/solo-tolte.mjs';
 import {
   numeraRilievi, proveDeiGiriPassatiCambiate, riferimentoPrincipale, rigaGiriPassati, rigaNumerata, rilieviMessiDaParte, ROSSO_ATTESO_CHIUSO,
@@ -101,12 +107,13 @@ import { installaControlloSpedizione } from './lib/copie-di-dati.mjs';
 import {
   cartellaDelServer, confrontaServer, statoRamoServer, testoServer, testoServerMossoDallAvvio, testoServerSporco,
 } from './lib/ramo-server.mjs';
+import { posizioneDelRamo, testoPosizione } from './lib/posizione-ramo.mjs';
 import { registraRamo } from './lib/biglietto-locale.mjs';
 import { refspecMain } from './lib/unit-sulla-fusione.mjs';
 import { letturaMancante, scriviRichiesta, togliRichiesta } from './lib/lettura-diff.mjs';
 import { preparaLettura, testoLetturaPronta } from './lettura-diff.mjs';
 import { repoDelLavoro } from './lib/tools-pin.mjs';
-import { aggancioDalFile, comandoAParte, comandoDomande, criticaDelFermo, estraiDomanda, LAVORO, scelteText, senzaNonCorretti } from './lib/domande-locali.mjs';
+import { aggancioDalFile, comandoAParte, comandoDomande, criticaDelFermo, estraiDomanda, LAVORO, scelteText, senzaCorretti } from './lib/domande-locali.mjs';
 import { partiServerInSospeso } from './lib/parti-lavoro.mjs';
 import { bilanciDaCampi, bilanciText, leggiBilanciDalServer, numeroFirestore, SENZA_TOKEN_MSG } from './lib/bilanci-del-giro.mjs';
 
@@ -368,6 +375,14 @@ export function withCritique(state, branch, { critique, sha, at, caps, dirtyFile
   if (mancanti.length) throw new Error(`withCritique senza i bilanci ${mancanti.join(', ')}: si leggono dal server prima di calcolare l'esito`);
   const s = (state && typeof state === 'object') ? { ...state } : {};
   const prev = s[branch] || {};
+  // Prima di ogni controllo sulla directory: chi ha perso la risposta sta già correggendo (#565).
+  if (prev.verdict === 'fix-pending' && prev.pending && criticaRimandata(prev.critique, critique)) {
+    const p = prev.pending;
+    return {
+      ok: true, state: s, replayed: true, outcome: 'fix',
+      decision: { fix: p.findings || [], derived: Array.isArray(p.derived) ? p.derived : [], external: Array.isArray(p.external) ? p.external : [], budgets: p.budgets || null, blocking: [] },
+    };
+  }
   // Una critica vuota non è un pass: un pass senza una riga di riassunto non
   // dice cosa è stato provato, ed è più spesso un comando lanciato male che
   // una verifica (una bocciatura senza motivo è già rifiutata).
@@ -390,20 +405,6 @@ export function withCritique(state, branch, { critique, sha, at, caps, dirtyFile
   // per un comando ripetuto: finché la correzione è in sospeso, prima si
   // consegna.
   if (prev.verdict === 'fix-pending' && prev.pending) {
-    // La STESSA critica (stesso testo, stesso commit) rimandata dalla stessa
-    // istanza: è la risposta persa (uscita troncata, terminale chiuso), e si
-    // ridà la stessa risposta senza scrivere niente e senza ripagare il giro,
-    // come già sul server (verifica del giro 10 su #561). Un testo diverso
-    // resta una seconda critica, e viene respinto.
-    // Dopo la pulizia la punta è il suo commit: la stessa critica si ristampa anche da lì.
-    const stessoCommit = [prev.sha, prev.pending.shaPulizia].some((x) => x && String(x) === String(sha || ''));
-    if (ROUND.normalizeCritique(critique) === String(prev.critique || '') && stessoCommit) {
-      const p = prev.pending;
-      return {
-        ok: true, state: s, replayed: true, outcome: 'fix',
-        decision: { fix: p.findings || [], derived: Array.isArray(p.derived) ? p.derived : [], external: Array.isArray(p.external) ? p.external : [], budgets: p.budgets || null, blocking: [] },
-      };
-    }
     return { ok: false, state: s, reason: 'critica già registrata su questo giro: non si modifica più, e un giro non si paga due volte. Prima chi corregge consegna (verify-local.mjs corretto "<report>"), poi si riparte con start. (Se ti serve rileggere la risposta, rimanda la stessa identica critica: viene ristampata senza pagare.)' };
   }
   // Consegnata la correzione, la verifica dopo la fa un'ALTRA istanza, e parte
@@ -529,15 +530,9 @@ export function historyFromRounds(rounds) {
 }
 
 /**
- * Chi ha corretto ha consegnato: il giro è chiuso. PURA. Ritorna
- * { ok, state, outcome }:
- *   outcome 'fixed' → c'è un commit nuovo: serve un'altra verifica;
- *   outcome 'pass'  → nessun commit nuovo e in sospeso solo rilievi 1/0: niente
- *                     da riverificare, i rilievi vanno nel report per l'owner;
- *   outcome 'stop'  → nessun commit nuovo e un 3/2 in sospeso: non correggibile,
- *                     decide l'owner (spec §4).
- * Rifiuta se non c'era niente in sospeso, o con modifiche non salvate: la
- * consegna vale per un commit, e la verifica dopo deve provare quello.
+ * Chi ha corretto ha consegnato: il giro è chiuso e serve un'altra verifica (outcome 'fixed'). PURA.
+ * Rifiuta se non c'era niente in sospeso, con modifiche non salvate, col report oltre il tetto o senza un commit nuovo:
+ * le stesse regole della consegna delle routine (dispatch e server), così un giro finisce uguale nei due posti (#565).
  */
 export function withFixed(state, branch, { report, sha, at, dirty = false, dirtyFiles = [], server = null }) {
   const s = (state && typeof state === 'object') ? { ...state } : {};
@@ -561,41 +556,32 @@ export function withFixed(state, branch, { report, sha, at, dirty = false, dirty
   }
   const sporcoServer = testoServerSporco(server, 'la consegna vale per i commit');
   if (sporcoServer) return { ok: false, reason: `consegna non registrata: ${sporcoServer}` };
+  const lungo = reportTroppoLungo(report);
+  if (lungo) return { ok: false, reason: `consegna non registrata: ${lungo}` };
+  const partenza = prev.pending.shaPulizia || prev.pending.sha || '';
+  const partenzaServer = String(prev.pending.serverSha || '');
+  const puntaServer = String((server && server.sha) || '');
+  const senzaCommit = ROUND.consegnaSenzaCommit({ partenza, punta: sha, partenzaServer, puntaServer });
+  if (senzaCommit) return { ok: false, reason: `consegna non registrata: ${senzaCommit}` };
+  const serverFermo = partenzaServer === puntaServer;
   const when = at || new Date().toISOString();
   const rounds = Array.isArray(prev.rounds) ? prev.rounds.slice() : [];
   const pending = Array.isArray(prev.pending.findings) ? prev.pending.findings : [];
-  const base = {
+  if (rounds.length) rounds[rounds.length - 1] = { ...rounds[rounds.length - 1], outcome: 'corretto' };
+  const chiusura = { rilievi: pending, shaPrima: partenza };
+  if (!serverFermo && puntaServer) Object.assign(chiusura, { ramoServer: server.ramo, shaPrimaServer: partenzaServer });
+  s[branch] = {
     ...prev,
     pending: null,
-    fixedReport: String(report || '').slice(0, MAX_CRITIQUE_BYTES),
+    fixedReport: String(report || ''),
     fixedSha: sha || '',
     fixedServer: coppiaServer(server),
     fixedAt: when,
+    verdict: 'fixed',
+    derived: senzaCorretti(prev.derived, pending),
+    rounds,
+    chiusura,
   };
-  // Nessun commit nuovo dopo la critica (o dopo la pulizia), né sull'app né sul ramo del server (#1062): niente è
-  // stato corretto, e non c'è niente da riverificare.
-  const partenza = prev.pending.shaPulizia || prev.pending.sha || '';
-  const partenzaServer = String(prev.pending.serverSha || '');
-  const serverFermo = partenzaServer === String((server && server.sha) || '');
-  if (sha && partenza && sha === partenza && serverFermo) {
-    if (rounds.length) rounds[rounds.length - 1] = { ...rounds[rounds.length - 1], outcome: 'non corretto' };
-    // Fermano solo gli interni.
-    const gravi = pending.filter((f) => ROUND.sedeDi(f.sede) === 'i' && Number(f.level) >= 2);
-    const lievi = pending.filter((f) => !gravi.includes(f));
-    // Un «?» che la critica dava per corretto con la consigliata qui non lo è: la sua domanda non si apre sul lavoro.
-    const derived = senzaNonCorretti(prev.derived, pending);
-    if (gravi.length) {
-      // Anche qui il lavoro si ferma e decide l'owner: bilanci azzerati, e gli altri interni restano come nello stop della critica.
-      s[branch] = { ...base, verdict: 'fail', critique: criticaDelFermo(gravi.concat(lievi)), derived, rounds, counts: {} };
-      return { ok: true, state: s, outcome: 'stop', blocking: gravi, sospesi: lievi };
-    }
-    s[branch] = { ...base, verdict: 'pass', derived: derived.concat(senzaNumero(lievi)), rounds };
-    return { ok: true, state: s, outcome: 'pass', derived: lievi };
-  }
-  if (rounds.length) rounds[rounds.length - 1] = { ...rounds[rounds.length - 1], outcome: 'corretto' };
-  const chiusura = { rilievi: pending, shaPrima: partenza };
-  if (!serverFermo && server && server.sha) Object.assign(chiusura, { ramoServer: server.ramo, shaPrimaServer: partenzaServer });
-  s[branch] = { ...base, verdict: 'fixed', rounds, chiusura };
   return { ok: true, state: s, outcome: 'fixed', serverMosso: !serverFermo };
 }
 
@@ -664,31 +650,9 @@ export function cartellaProveGiro(branch) {
   return `${PROVE_GIRO}locale-${slug}`;
 }
 
-/**
- * Cosa fare delle prove del giro che riproducono i rilievi non corretti. PURA.
- * Si stampa col pass, che è l'unico momento in cui chi verifica ha in mano
- * insieme i rilievi diventati un feedback loro e un ramo da chiudere.
- *
- * Senza queste righe la strada la si trova da soli, e le due volte che è
- * successo (10/09 e 18/09, #629) è costata un giro intero: si toccavano le
- * prove DOPO il verdetto, il commit spostava la punta e la chiusura respingeva.
- * Adesso il verdetto regge su quel commit — ma solo se lì si tolgono prove e
- * nient'altro, e questo va detto a chi le toglie.
- */
-export function testoProveDaCancellare(branch, derived) {
-  const cartella = cartellaProveGiro(branch);
-  const elenco = rilieviMessiDaParte(derived).filter((f) => f.text);
-  return [
-    `Adesso togli da ${cartella} le prove che riproducono questi rilievi: il rilievo vive nel feedback`,
-    'che ne nasce, e la cartella del giro non deve crescere di giro in giro. Una per rilievo:',
-    ...(elenco.length ? elenco.map((f) => `  · ${ROUND.primaFrase ? ROUND.primaFrase(f.text) : String(f.text).split('\n')[0]}`) : ['  (quelli elencati qui sopra)']),
-    'Poi `git add -A && git commit`: il commit che le toglie NON fa decadere questo verdetto, finché lì',
-    'si TOGLIE e non si aggiunge niente. Una riga cambiata, una prova aggiunta o un file fuori da quella',
-    'cartella lo fanno decadere, e serve un altro giro.',
-    'Se una prova copre ANCHE un caso che resta aperto qui, non cancellarla: toglile il caso che se ne va',
-    'e lascia il resto. La chiusura le prove del giro non le corre: una lasciata rossa non ferma niente,',
-    'confonde solo il giro dopo.',
-  ].join('\n');
+/** Un pass registrato: le prove del giro escono dal ramo, e si dice com'è andata. */
+function chiudiProveDelGiro(branch) {
+  return testoProveUscite(togliProveDelGiro({ root: ROOT, cartella: cartellaProveGiro(branch), principale: riferimentoPrincipale(ROOT) }));
 }
 
 // La fase 2 è UN testo, quello del server (config/routines, lo stesso del
@@ -703,7 +667,7 @@ export function codaDalServer(testoServer) {
     '- le prove del giro stanno nella cartella indicata più su, non in `tests/verifica/<numero>`;',
     '- qui i rilievi lasciati fuori non prendono un numero di feedback: le prove da togliere sono quelle dei rilievi',
     '  elencati più su, riconosciute dal numero r<n> che le precede e che la prova porta nel nome;',
-    '- non c\'è `--segnala`, quindi qui una segnalazione non ferma niente da sola: un trade-off vero si scrive',
+    '- non c\'è `--segnala`, quindi qui una segnalazione non ferma niente da sola: una scelta dell\'elenco chiuso si scrive',
     '  PER PRIMO nel report, col suo livello, le strade e i loro costi, e lo porta all\'owner chi guida il giro,',
     '  che è lui a fermare il lavoro (per un 3 o una scelta difficile da disfare; con le altre applichi la scelta',
     '  che consigli). Un rilievo col «?» dell\'elenco si corregge con l\'opzione consigliata della sua domanda;',
@@ -806,7 +770,7 @@ export function codaText({ findings, derived, external, budgets, branch, instruc
       'resta rosso (la registrazione la rilancia, e anche quelle che usano un aiuto a cui hai tolto righe).',
     ] : []),
     'Chi corregge toglie da quella cartella solo le prove dei rilievi corretti, verdi, nel commit della prova durevole che',
-    'li tiene chiusi (se non ne scrive una, la prova del giro resta). Una prova del giro ancora rossa non si toglie e non si',
+    'li tiene chiusi (se non ne scrive una, la prova del giro resta finché il lavoro passa, poi esce da sé). Una prova del giro ancora rossa non si toglie e non si',
     'cambia mai: la consegna la rilancia com\'era e si ferma. Restano anche le prove dei rilievi che fermano il lavoro: le',
     'tratta chi riprende.',
     ROSSO_ATTESO_CHIUSO,
@@ -994,8 +958,8 @@ function realignBeforeStart(root = ROOT) {
   try { installaControlloSpedizione(root); } catch (_) { /* senza, il push parte come prima */ }
   const push = tryGit(['push', '--force-with-lease', 'origin', `refs/heads/${branch}:refs/heads/${branch}`], root);
   if (!push.ok) {
-    console.error(`Ramo riallineato qui, ma non riesco a rispedirlo su origin:\n${push.out.slice(0, 300)}`);
-    console.error('La verifica può proseguire; prima di chiudere serve che il ramo arrivi su origin (di solito basta riprovare con la rete).');
+    console.error(`Ramo riallineato qui, ma non è arrivato su origin. ${testoPosizione(branch, posizioneDelRamo((a) => tryGit(a, root), branch), push.out)}`);
+    console.error('La verifica può proseguire; prima di chiudere serve che il ramo arrivi su origin.');
   }
   return true;
 }
@@ -1034,8 +998,8 @@ export function rigaRegistro(repo, r) {
 
 /**
  * Questa sessione ha scritto la punta di adesso (#1148): una voce nel registro dei rami, con la fiducia del suo
- * biglietto in questo momento e i commit del ramo letti nel suo deposito. La chiamano start e finish. Mai un'eccezione:
- * senza voce il lavoro non è fidato.
+ * biglietto in questo momento e i commit del ramo letti nel suo deposito. La chiama start; corretto, finish e registra
+ * passano da registraPunteScritte. Mai un'eccezione: senza voce il lavoro non è fidato.
  */
 export async function registraNelRegistro({ ramo, sha, feedbackId = '', server = null, root = ROOT }, registra = registraRamo) {
   const righe = [rigaRegistro('app', await registra({ repo: 'app', ramo, sha, feedbackId, cartella: root }))];
@@ -1044,6 +1008,32 @@ export async function registraNelRegistro({ ramo, sha, feedbackId = '', server =
   }
   return righe;
 }
+
+/**
+ * Le punte che la sessione ha appena scritto, nel registro (#1648): una spinta sul ramo del server senza la sua voce,
+ * a biglietto chiuso, il server la segnala come ramo riscritto fuori registro. Il server entra se su filo-security è a
+ * `serverAtteso` o non c'è (come a start): una voce davanti a una punta diversa sarebbe la stessa differenza, rovesciata.
+ */
+export async function registraPunteScritte({ ramo, sha, feedbackId = '', serverAtteso = '', root = ROOT }, {
+  registra = registraRamo, server = () => serverDelRamo(ramo, { root, fetch: true }),
+} = {}) {
+  const srv = serverAtteso ? server() : null;
+  const scrivibile = !!(srv && srv.sha === serverAtteso && (!srv.origine || srv.origine === serverAtteso));
+  const righe = await registraNelRegistro({ ramo, sha, feedbackId, server: scrivibile ? srv : null, root }, registra);
+  return serverAtteso && !scrivibile ? [...righe, rigaServerNonSpinto(ramo, serverAtteso, srv)] : righe;
+}
+
+/** Perché la voce del server non si è scritta. PURA. */
+export function rigaServerNonSpinto(ramo, atteso, srv) {
+  if (!srv) return 'Registro del ramo del server non aggiornato: accanto al repo non trovo più il checkout del server.';
+  if (!srv.origine || srv.origine === atteso) {
+    return `Registro del ramo del server non aggiornato: ${ramo} si è mosso mentre lo registravo (${String(atteso).slice(0, 8)} → ${String(srv.sha || '').slice(0, 8) || 'sparito'}). Rilancia node scripts/verify-local.mjs registra.`;
+  }
+  return `Registro del ramo del server non aggiornato: su filo-security ${ramo} è a ${srv.origine.slice(0, 8)}, qui a ${String(atteso).slice(0, 8)}. `
+    + 'Spingilo (git push nel checkout del server), poi node scripts/verify-local.mjs registra: a sessione chiusa una punta '
+    + 'diversa dalla voce il server la segnala come ramo riscritto fuori registro, e il lavoro non va su main.';
+}
+
 /** Ci sono modifiche non salvate (anche solo nell'area di stage)? */
 export function isDirty(root = ROOT) { return git(['status', '--porcelain'], root).length > 0; }
 
@@ -1170,12 +1160,12 @@ export function buildVerifierBrief({ request, branch, recipe, history, scope, pe
         'userebbe l’owner. Non ti basta che i test passino: apri l’app e prova.']),
     '',
     '',
-    'LE TUE PROVE RESTANO NEL RAMO, e qui non c\'è un numero di feedback: la cartella',
+    'LE TUE PROVE STANNO NEL RAMO FINCHÉ IL LAVORO NON PASSA, e qui non c\'è un numero di feedback: la cartella',
     `del giro è \`${cartellaProveGiro(branch)}\` — dove la recipe qui sotto dice`,
     '`tests/verifica/<numero>/`, in locale si legge quella. Come si chiamano lo dice la',
     'recipe (il numero del rilievo nel nome), e si committano prima della critica, rosse',
     'come le trovi: il segno di rosso atteso (`test.fail`) non va mai sulla prova di un',
-    'rilievo che stai per registrare, e quando va lo dice la recipe. Sei tu',
+    'rilievo che stai per registrare. Sei tu',
     'l\'unico a rilanciare quelle dei giri passati, e il momento è ADESSO, in partenza:',
     'sono il controllo delle porte riaperte, e dopo di te nessuno le rilancia. Se la',
     'cartella non c\'è, non c\'era niente da rilanciare — ma guarda la cartella, non il',
@@ -1198,14 +1188,14 @@ export function buildVerifierBrief({ request, branch, recipe, history, scope, pe
     'della ricetta, un elenco se i `?` sono più d’uno, nell’ordine della critica. Il numero della pratica',
     `qui non lo sai: nelle azioni si scrive "feedbackId": "${LAVORO}", e almeno un’opzione lo riprende.`,
     'Poi SEGUI la risposta stampata dal comando: dice cosa succede adesso.',
-    'Boccia per ciò che non si ottiene, non per differenze di gusto: un trade-off vero',
-    'si segna con `?` e lo decide l’owner.',
+    'Boccia per ciò che non si ottiene, non per differenze di gusto: una scelta che tocca',
+    'l’elenco chiuso (SPEC-DOMANDE § 3.1) si segna con `?` e la decide l’owner.',
     '',
     'TRE PASSI DELLA RICETTA QUI SOTTO IN LOCALE NON VALGONO, e sono gli ultimi che',
     'leggerai: la critica NON si registra con lo strumento delle routine (non c\'è un',
     'numero di pratica: si usa `verify-local.mjs critica`, qui sopra, e la pulizia che',
     'la ricetta registra con `--record-pulizia` qui è `verify-local.mjs pulizia`); non c\'è',
-    '`--segnala`, e nemmeno un\'altra opzione oltre a `--domanda` (un trade-off vero si',
+    '`--segnala`, e nemmeno un\'altra opzione oltre a `--domanda` (una scelta dell\'owner si',
     'segna col `?` e le scelte coi loro costi stanno nella sua domanda); non c\'è nessun',
     'biglietto da rilasciare alla fine. Tutto il resto della ricetta vale.',
     '',
@@ -1237,7 +1227,7 @@ const isMain = resolve(process.argv[1] || '') === resolve(fileURLToPath(import.m
 if (isMain) {
   const [cmd, ...rest] = process.argv.slice(2);
 
-  const USO = 'Comandi: start ["<richiesta>"] [--feedback <N>] | critica "<rilievi coi livelli>" [--domanda <file.json>] | pulizia | corretto "<report>" [--contesta <prova> "<perché>"]… | domande [<N> <codice>] | status';
+  const USO = 'Comandi: start ["<richiesta>"] [--feedback <N>] | critica "<rilievi coi livelli>" [--domanda <file.json>] | pulizia | corretto "<report>" [--contesta <prova> "<perché>"]… | registra | domande [<N> <codice>] | status';
   // L’aiuto si stampa e basta, DOVUNQUE stia nella riga. Chiedere aiuto a uno
   // strumento è il primo gesto di chi verifica, e qui era l’unico posto dove
   // al posto dell’aiuto partiva l’azione: `start --help` apriva il giro per
@@ -1470,7 +1460,7 @@ if (isMain) {
     }
     // Come --record-verifier: chi verifica e cambia prove dei giri passati lo dichiara in una riga sua (#1553).
     const giriPassati = scritto ? rigaGiriPassati(proveDeiGiriPassatiCambiate(prev.requestedSha, ROOT)) : '';
-    const text = giriPassati ? `${giriPassati}\n${scritto}` : scritto;
+    const text = conGiriPassati(giriPassati, scritto);
     if (!scritto) {
       console.error('Una verifica senza riassunto non dice cosa hai provato: scrivi cosa funziona, e i rilievi se ci sono.');
       process.exit(1);
@@ -1518,8 +1508,8 @@ if (isMain) {
         console.log(`Rilievi non corretti, da riportare nel report per l'owner (esterni e domande un feedback ciascuno, gli altri un feedback solo, come raggruppati qui):\n${derivatiText(e.derived)}`);
         const due = dueDaParteText(r.decision.derived);
         if (due) console.log(due);
-        console.log(testoProveDaCancellare(branch, e.derived));
       }
+      console.log(chiudiProveDelGiro(branch));
       console.log(`Bilanci: ${bilanciResiduiText(r.decision.budgets)}`);
       // «Si può pubblicare» solo se è vero adesso: il pass vale per l'ultimo
       // salvataggio, e con modifiche non salvate `status` (e la chiusura)
@@ -1621,22 +1611,25 @@ if (isMain) {
     const r = withFixed(readState(), branch, { report, sha: shaConsegna, dirtyFiles: statoC.lines, server: srvC });
     if (!r.ok) { console.error(r.reason); process.exit(1); }
     writeState(r.state);
-    const nessuno = `Nessun commit nuovo dopo la critica${srvC && srvC.sha ? `, né su '${branch}' né sul ramo del server` : ''}`;
-    if (r.outcome === 'stop') {
-      console.log(`${nessuno}: i rilievi di livello 3/2 restano aperti e non si correggono da soli. Il lavoro si ferma: decide l'owner.\n${testoDelFermo(r.blocking, r.sospesi)}`);
-      process.exit(0);
-    }
-    if (r.outcome === 'pass') {
-      console.log(`${nessuno}: niente da riverificare. Verifica superata per '${branch}' su ${shaConsegna.slice(0, 8)}${testoServer(r.state[branch].server)}.`);
-      console.log(`Rilievi non corretti, da riportare nel report per l'owner (esterni e domande un feedback ciascuno, gli altri un feedback solo, come raggruppati qui):\n${derivatiText(r.derived)}`);
-      // Stessa uscita, stesso consiglio: di qui esce un pass con rilievi
-      // aperti esattamente come da «critica», e le loro prove del giro vanno
-      // tolte nello stesso modo.
-      console.log(testoProveDaCancellare(branch, r.derived));
-      process.exit(0);
+    if (srvC && srvC.sha) {
+      const voci = await registraPunteScritte({ ramo: branch, sha: shaConsegna, feedbackId: r.state[branch].feedbackId || '', serverAtteso: srvC.sha });
+      for (const riga of voci) console.error(riga);
     }
     console.log(`Correzione consegnata su '${branch}' (${shaConsegna.slice(0, 8)}${testoServer(srvC)}). Serve un'altra verifica, di un'altra istanza:`);
     console.log('  node scripts/verify-local.mjs start');
+    process.exit(0);
+  }
+
+  if (cmd === 'registra') {
+    if (!branch || branch === 'HEAD' || ['main', 'master'].includes(branch.toLowerCase())) {
+      console.error(`registra vale per un ramo di lavoro, e qui sei su ${branch || 'nessun ramo'}: non ho scritto niente.`);
+      process.exit(1);
+    }
+    const srvR = serverDelRamo(branch);
+    const voci = await registraPunteScritte({
+      ramo: branch, sha, feedbackId: (readState()[branch] || {}).feedbackId || '', serverAtteso: (srvR && srvR.locale) || '',
+    });
+    for (const riga of voci) console.log(riga);
     process.exit(0);
   }
 

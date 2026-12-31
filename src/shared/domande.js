@@ -35,17 +35,45 @@
     conversazioneByte: 300 * 1024,
     aperteBiglietto: 20,
     principio: 2000,
+    proposta: 6000,
     // La forma (§3.1): il titolo dice di cosa si parla, e un'opzione sola non è una domanda.
     paroleTitolo: 10,
     opzioniMinime: 2,
     // Un «da fare» (#2229): «Fatto», e facoltativo «Non lo faccio».
     opzioniDaFare: 2,
+    // La guida «Cosa deve fare lei» (#1972).
+    passi: 40,
+    testoPasso: 1000,
+    linkPasso: 2000,
   });
 
   // I campi del compito che smista (§3.5), per lo strumento e per il server. Il `testo` del guasto apre un feedback,
   // quello delle altre operazioni sta nel turno della domanda.
   const TETTI_SMISTAMENTO = Object.freeze({ chiave: 300, titolo: 200, resoconto: 1000, testo: 20000 });
-  function tettoTestoSmistamento(op) { return op === 'guasto' ? TETTI_SMISTAMENTO.testo : TETTI.paroleNelTurno; }
+  // Il perché di `consiglio` (una risposta fuori dall'elenco del § 3.1, #3412) è la riga sola che legge l'owner.
+  function tettoTestoSmistamento(op) {
+    if (op === 'consiglio') return FORMA_OWNER.caratteriRiga;
+    return op === 'guasto' ? TETTI_SMISTAMENTO.testo : TETTI.paroleNelTurno;
+  }
+
+  // Cosa resta all'owner anche con un principio già scritto o su un rilievo (#3478, D-339): il resto passa dal
+  // manutentore. Lo dichiara chi smista, e il valore è da elenco perché lo legge anche il manutentore.
+  const TOCCA_OWNER = Object.freeze({
+    dati: 'dati degli utenti', sicurezza: 'sicurezza', gusto: 'gusto e aspetto', prodotto: 'direzione del prodotto', spesa: 'una spesa in denaro',
+  });
+  // Perché il manutentore non può ricevere una domanda, che allora resta all'owner (#3478). Le decide il server.
+  const NIENTE_MANUTENTORE = Object.freeze({
+    spento: 'il manutentore è spento',
+    da_fare: 'è un «da fare»',
+    senza_lavoro: 'non sta su un lavoro aperto',
+    del_server: 'l’ha scritta il server, e la risposta spetta all’owner',
+    del_manutentore: 'l’ha aperta il manutentore',
+    riservata: 'è riservata',
+    non_fidata: 'il testo o il lavoro non sono fidati',
+    consenso: 'un’opzione la applica solo l’owner',
+    ricevuti: 'il lavoro aspetta l’owner nei Ricevuti',
+    gia_fermo: 'il lavoro è già fermo per il manutentore',
+  });
 
   // `da_fare`: un passo che solo l'owner può fare, nella stessa lista delle domande (#2229). Assente = da decidere.
   const TIPI_DOMANDA = Object.freeze(['da_decidere', 'da_fare']);
@@ -79,6 +107,7 @@
     postiMassimi: Object.freeze({ nome: 'Posti massimi', unita: '' }),
     sogliaLeggeraPct: Object.freeze({ nome: 'Soglia della modalità leggera', unita: '%' }),
     giorniPostoAttivo: Object.freeze({ nome: 'Giorni per contare un posto attivo', unita: '' }),
+    giorniPostoMaiUsato: Object.freeze({ nome: 'Giorni per un posto mai usato', unita: '' }),
     postiNuoviPerRete: Object.freeze({ nome: 'Posti nuovi per rete a settimana', unita: '' }),
     sogliaFrenoComunePct: Object.freeze({ nome: 'Soglia del freno comune', unita: '%' }),
     invitesMaxUses: Object.freeze({ nome: 'Persone per link', unita: '' }),
@@ -165,14 +194,27 @@
     return troppo || { ok: true, valore: input[campo] };
   }
 
-  const CAMPI_DOMANDA = Object.freeze(['tipo', 'titolo', 'contesto', 'problema', 'opzioni', 'consiglio', 'priorita', 'origine', 'collegamenti', 'notePerAgenti', 'gruppo', 'blocca']);
+  const CAMPI_DOMANDA = Object.freeze(['tipo', 'titolo', 'contesto', 'problema', 'opzioni', 'passi', 'consiglio', 'priorita', 'origine', 'collegamenti', 'notePerAgenti', 'gruppo', 'blocca']);
   // Li decide il server: nell'ingresso si ignorano, così un «fidato» scritto da chi chiede non vale niente.
   const CAMPI_DEL_SERVER = Object.freeze(['fiducia', 'stato', 'numero', 'id', 'creataIl', 'modificataIl', 'conversazione', 'esito', 'legata', 'provvisoria', 'principio',
-    'smistamento', 'principioContestato']);
-  const CAMPI_OPZIONE = Object.freeze(['testo', 'pro', 'contro', 'azione']);
+    'smistamento', 'principioContestato', 'proposta']);
+  const CAMPI_OPZIONE = Object.freeze(['testo', 'pro', 'contro', 'azione', 'bozza']);
+
+  // La schermata della bozza (§3.1). L'indirizzo ha la forma esatta che produce il caricamento (`attachmentPath`), senza
+  // parti libere: la Gestione lo apre con la chiave dell'owner, e chi lo legge è un agente.
+  const BOZZA_URL_RE = /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/filo-8b9cb\.firebasestorage\.app\/o\/feedback%2F\d{1,20}_[0-9a-f-]{1,64}\.octetstream\?alt=media&token=[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$/;
+  const BOZZA_FILE_RE = /^(?![a-z][a-z0-9+.-]+:\/\/)[^\u0000-\u001f]{1,1000}\.(?:png|jpe?g|webp)$/i;
+  const bozzaCaricata = (v) => typeof v === 'string' && BOZZA_URL_RE.test(v);
+  // `caricata`: quello che il server salva. `file`: chi scrive la domanda dà la schermata sul suo disco, la carica lo
+  // strumento. `numero`: chi riscrive (§3.5) non ha i file, e nomina l'opzione di partenza da cui viene la bozza.
+  const BOZZE = Object.freeze({
+    caricata: { ok: bozzaCaricata, forma: 'una schermata già caricata: la domanda si manda con gli strumenti di Filo, che la caricano dal file' },
+    file: { ok: (v) => bozzaCaricata(v) || (typeof v === 'string' && BOZZA_FILE_RE.test(v)), forma: 'il percorso della schermata (.png, .jpg o .webp)' },
+    numero: { ok: (v) => Number.isInteger(v) && v >= 1 && v <= TETTI.opzioni, forma: 'il numero (da 1) dell’opzione di partenza che ha la bozza' },
+  });
 
   // Pro e contro servono a scegliere: un «da fare» non chiede una scelta, e li ha facoltativi.
-  function validaOpzione(o, i, perOwner, daFare) {
+  function validaOpzione(o, i, perOwner, daFare, bozze) {
     const n = i + 1;
     if (!isOggetto(o)) return no('opzione_non_valida', `l'opzione ${n} non è un oggetto con testo, pro, contro e azione`, { campo: `opzioni[${i}]` });
     const ignoti = Object.keys(o).filter((k) => !CAMPI_OPZIONE.includes(k));
@@ -194,7 +236,14 @@
     if (!ha(o, 'azione')) return no('parametri_non_validi', `l'opzione ${n} non ha l'azione: ogni opzione dice cosa fa il suo pulsante`);
     const a = validaAzione(o.azione);
     if (!a.ok) return Object.assign(a, { dettaglio: `opzione ${n}: ${a.dettaglio}` });
-    return { ok: true, opzione: { testo: o.testo.trim(), pro: pro.valore, contro: contro.valore, azione: a.azione } };
+    const opzione = { testo: o.testo.trim(), pro: pro.valore, contro: contro.valore, azione: a.azione };
+    if (o.bozza != null) {
+      const campo = `opzioni[${i}].bozza`;
+      if (daFare) return no('bozza_non_valida', `opzione ${n}: un «da fare» non ha bozze, non c'è un aspetto da scegliere`, { campo });
+      if (!BOZZE[bozze].ok(o.bozza)) return no('bozza_non_valida', `opzione ${n}: «bozza» è ${BOZZE[bozze].forma}`, { campo });
+      opzione.bozza = o.bozza;
+    }
+    return { ok: true, opzione };
   }
 
   function validaCollegamento(c, i) {
@@ -210,6 +259,100 @@
       return no('domanda_non_valida', `collegamento ${i + 1}: un feedback si nomina con l'id o col numero («#1736», «#831.2»)`, { campo: `collegamenti[${i}].id` });
     }
     return { ok: true, collegamento: { tipo: c.tipo, id } };
+  }
+
+  // ── I passi che tocca all'owner fare di persona (#1972) ──────────────────
+  const CAMPI_PASSO = Object.freeze(['testo', 'link', 'opzione']);
+  const INTESTAZIONE_PASSI = 'Cosa deve fare lei';
+
+  /**
+   * L'indirizzo di un passo com'è scritto, o '' se non è una pagina da aprire: solo http e https, senza nome e password
+   * dentro (farebbero sembrare un sito un altro). Lo chiedono la validazione, chi lo disegna e chi lo apre. PURA.
+   */
+  function linkPasso(v) {
+    const s = typeof v === 'string' ? v.trim() : '';
+    // `new URL` toglie da sé a capo e tab: qui si rifiutano, o l'indirizzo letto non sarebbe quello aperto.
+    if (!s || s.length > TETTI.linkPasso || /[\s\\\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/.test(s)) return '';
+    if (!/^https?:\/\/[^/]/i.test(s)) return '';
+    try {
+      const u = new URL(s);
+      return u.hostname && !u.username && !u.password ? s : '';
+    } catch (_) { return ''; }
+  }
+
+  /** I passi normalizzati, o il rifiuto col numero del passo. `quante` = opzioni della domanda. */
+  function validaPassi(grezzi, quante, fare) {
+    if (grezzi == null) return { ok: true, passi: [] };
+    if (!Array.isArray(grezzi)) return no('passi_non_validi', '«passi» deve essere un elenco di { testo, link, opzione }', { campo: 'passi' });
+    if (grezzi.length > TETTI.passi) {
+      return no('troppi_passi', `${grezzi.length} passi, il massimo è ${TETTI.passi}`, { campo: 'passi', lunghezza: grezzi.length, massimo: TETTI.passi });
+    }
+    const passi = [];
+    for (let i = 0; i < grezzi.length; i++) {
+      const p = grezzi[i];
+      const n = i + 1;
+      const storto = (dettaglio, campo) => no('passi_non_validi', `il passo ${n} ${dettaglio}`, { campo: `passi[${i}]${campo ? `.${campo}` : ''}` });
+      if (!isOggetto(p)) return storto('non è un oggetto { testo, link, opzione }');
+      const ignoti = Object.keys(p).filter((k) => !CAMPI_PASSO.includes(k));
+      if (ignoti.length) return no('campo_sconosciuto', `il passo ${n} ha campi sconosciuti: ${ignoti.slice(0, 8).map((k) => k.slice(0, 40)).join(', ')}. I campi sono ${CAMPI_PASSO.join(', ')}`, { campo: `passi[${i}]` });
+      const testo = typeof p.testo === 'string' ? p.testo.trim() : '';
+      if (!testo) return storto('non ha il testo: una riga che dice cosa fare', 'testo');
+      const lungo = lunghezzaOk(testo, `passi[${i}].testo`, TETTI.testoPasso);
+      if (lungo) return lungo;
+      if (/[\r\n]/.test(testo)) return storto('ha più righe: ogni cosa da fare è un passo suo', 'testo');
+      const passo = { testo };
+      if (p.link != null && p.link !== '') {
+        const link = linkPasso(p.link);
+        if (!link) return storto(`ha un link che non si apre: serve l'indirizzo intero della pagina, http o https, senza spazi né password, al massimo ${TETTI.linkPasso} caratteri`, 'link');
+        passo.link = link;
+      } else if (/\bhttps?:\/\//i.test(testo)) {
+        return storto('ha l\'indirizzo della pagina nel testo, dove non si clicca: mettilo in «link»', 'link');
+      }
+      if (p.opzione == null) {
+        if (!fare) return storto('non dice a quale opzione si riferisce: «opzione» è il suo indice da 0', 'opzione');
+        passo.opzione = 0;
+      } else {
+        if (!Number.isInteger(p.opzione) || p.opzione < 0 || p.opzione >= quante) {
+          return storto(quante ? `punta a un'opzione che non c'è: «opzione» va da 0 a ${quante - 1}` : 'punta a un\'opzione, e la domanda non ne ha', 'opzione');
+        }
+        passo.opzione = p.opzione;
+      }
+      passi.push(passo);
+    }
+    return { ok: true, passi };
+  }
+
+  /**
+   * I passi di una domanda salvata, raccolti per opzione nell'ordine delle opzioni: `[{ opzione, passi: [{ testo, link }] }]`.
+   * Un link che non passa più la regola esce vuoto. PURA.
+   */
+  function passiPerOpzione(domanda) {
+    const gruppi = new Map();
+    for (const p of elenco(domanda, 'passi')) {
+      if (!isOggetto(p) || typeof p.testo !== 'string' || !p.testo.trim()) continue;
+      const k = Number.isInteger(p.opzione) ? p.opzione : 0;
+      if (!gruppi.has(k)) gruppi.set(k, []);
+      gruppi.get(k).push({ testo: p.testo, link: linkPasso(p.link) });
+    }
+    return [...gruppi.keys()].sort((a, b) => a - b).map((opzione) => ({ opzione, passi: gruppi.get(opzione) }));
+  }
+
+  /** L'opzione a cui un gruppo di passi si riferisce; '' in un «da fare», dove i passi sono la cosa stessa. PURA. */
+  function titoloGruppoPassi(domanda, opzione) {
+    if (daFare(domanda)) return opzione === 0 ? '' : `Se sceglie «${PULSANTI_DA_FARE[opzione] || opzione + 1}»`;
+    const o = elenco(domanda, 'opzioni')[opzione];
+    return `Se sceglie l'opzione ${opzione + 1}${o && o.testo ? `: ${o.testo}` : ''}`;
+  }
+
+  /** La guida in righe di testo, coi link per esteso; [] senza passi. Terminale, chat e note per chi riprende. PURA. */
+  function righePassi(domanda) {
+    const righe = [];
+    for (const g of passiPerOpzione(domanda)) {
+      const titolo = titoloGruppoPassi(domanda, g.opzione);
+      if (titolo) righe.push(titolo);
+      g.passi.forEach((p, i) => { righe.push(`${i + 1}. ${p.testo}`); if (p.link) righe.push(`   ${p.link}`); });
+    }
+    return righe;
   }
 
   // Testo per l'owner (§3.1): lui non legge il codice. Un sito (filo.red, claude.ai) o un prodotto (Node.js) passa.
@@ -239,16 +382,19 @@
       campi.push([`opzioni[${i}].testo`, o.testo], [`opzioni[${i}].pro`, o.pro], [`opzioni[${i}].contro`, o.contro]);
     });
     if (domanda.consiglio) campi.push(['consiglio.perche', domanda.consiglio.perche]);
+    campi.push(['proposta', domanda.proposta]);
+    (domanda.passi || []).forEach((p, i) => campi.push([`passi[${i}].testo`, p.testo]));
     const problemi = [];
     const tipi = new Set();
     for (const [campo, valore] of campi) {
       if (typeof valore !== 'string' || !valore) continue;
       const cosa = [];
-      const file = fileNominati(valore);
+      // In un passo il nome del file è quello che l'owner deve trovare sulla pagina e cliccare (#1972).
+      const file = campo.startsWith('passi[') ? [] : fileNominati(valore);
       if (file.length) {
         const altri = file.length > MOSTRATI ? ` e altri ${file.length - MOSTRATI}` : '';
         cosa.push(`nomina ${file.slice(0, MOSTRATI).join(', ')}${altri}`);
-        tipi.add('file');
+        tipi.add(campo === 'proposta' ? 'fileProposta' : 'file');
       }
       const lineette = (valore.match(LINEETTE_RE) || []).length;
       if (lineette) {
@@ -265,11 +411,20 @@
     if (!problemi.length) return null;
     const rimedi = [];
     if (tipi.has('file')) rimedi.push('sposta i nomi di file in notePerAgenti, con gli altri dettagli tecnici (lì il testo è libero)');
+    if (tipi.has('fileProposta')) rimedi.push('al posto dei nomi di file scrivi a parole cosa cambia');
     if (tipi.has('lineette')) rimedi.push('al posto delle lineette metti un punto o una virgola');
     if (tipi.has('pro')) rimedi.push('un\'opzione senza un pro vero si toglie, o si scrive il pro vero');
     if (tipi.has('contro')) rimedi.push('scrivi il contro vero (cosa costa, cosa rischia, cosa lascia indietro)');
     return no('testo_non_per_owner', `nel testo per l'owner ${problemi.map((p) => p.testo).join('; ')}. Cosa fare: ${rimedi.join('; ')}`,
       { campo: problemi[0].campo, campi: problemi.map((p) => p.campo) });
+  }
+
+  /** Il ripensamento che la revisione propone assorbendo (§3.6), con le regole di ogni testo per l'owner. PURA. */
+  function validaProposta(proposta) {
+    const t = typeof proposta === 'string' ? proposta.trim() : '';
+    if (!t) return no('proposta_mancante', 'manca la proposta: la regola o il ripensamento che chiude insieme questa domanda e le assorbite', { campo: 'proposta' });
+    const errore = lunghezzaOk(t, 'proposta', TETTI.proposta) || controllaTestoOwner({ proposta: t });
+    return errore || { ok: true, proposta: t };
   }
 
   // Una parola ha almeno una lettera o una cifra: «:» o «·» da soli non contano, «l'owner» e «D-186» valgono una.
@@ -282,9 +437,10 @@
    * `perOwner` false solo per una domanda che il server apre per il compito e non arriva all'owner (il terzo guasto
    * uguale, §3.8): lì un'opzione sola, i pro e contro vuoti, i nomi di file e le lineette passano, perché a smistarla e
    * riscriverla per l'owner è il compito (#1790.1: il nome di un programma nel guasto la faceva cadere).
+   * `bozze`: la forma ammessa della bozza di un'opzione (BOZZE); fuori dal server la dicono gli strumenti.
    * @returns {{ ok:true, domanda:object } | { ok:false, errore:string, dettaglio:string, campo?:string }}
    */
-  function validaDomanda(input, { conOrigine = true, perOwner = true } = {}) {
+  function validaDomanda(input, { conOrigine = true, perOwner = true, bozze = 'caricata' } = {}) {
     if (!isOggetto(input)) return no('domanda_non_valida', 'la domanda deve essere un oggetto JSON');
     const ignoti = Object.keys(input).filter((k) => !CAMPI_DOMANDA.includes(k) && !CAMPI_DEL_SERVER.includes(k));
     if (ignoti.length) {
@@ -311,8 +467,9 @@
       testi[campo] = campo === 'gruppo' ? r.valore.trim() : r.valore;
     }
     // Il titolo (dieci parole) non dice dove e come: senza i passi l'owner trova una cosa da fare che non sa fare (#2229.3).
-    if (fare && !testi.problema.trim()) {
-      return no('problema_mancante', 'un «da fare» porta in «problema» i passi concreti e dove farli: il titolo dice solo di cosa si parla', { campo: 'problema' });
+    if (fare && (input.passi == null || (Array.isArray(input.passi) && !input.passi.length))) {
+      return no('passi_mancanti', 'un «da fare» porta in «passi» la guida per l\'owner: un passo per riga nell\'ordine in cui si fanno, '
+        + '[{ "testo": cosa fare, "link": la pagina da aprire }]. Il perché va in «contesto»', { campo: 'passi' });
     }
     const grezze = input.opzioni == null ? [] : input.opzioni;
     if (!Array.isArray(grezze)) return no('domanda_non_valida', '«opzioni» deve essere un elenco', { campo: 'opzioni' });
@@ -333,13 +490,15 @@
     }
     const opzioni = [];
     for (let i = 0; i < grezze.length; i++) {
-      const r = validaOpzione(grezze[i], i, perOwner, fare);
+      const r = validaOpzione(grezze[i], i, perOwner, fare, bozze);
       if (!r.ok) return r;
       if (!fare && r.opzione.azione.tipo === 'nessuna') {
         return no('parametri_non_validi', `opzione ${i + 1}: «nessuna» vale solo in un «da fare»; in una domanda ogni scelta fa qualcosa`, { campo: `opzioni[${i}].azione` });
       }
       opzioni.push(r.opzione);
     }
+    const guida = validaPassi(input.passi, opzioni.length, fare);
+    if (!guida.ok) return guida;
     let consiglio = null;
     if (fare && input.consiglio != null) {
       // Un consiglio si applica anche in blocco: su un «da fare» segnerebbe fatto quello che l'owner non ha fatto.
@@ -372,6 +531,7 @@
     }
     const domanda = Object.assign({ titolo, priorita: input.priorita, opzioni, consiglio, collegamenti }, testi);
     if (fare) domanda.tipo = 'da_fare';
+    if (guida.passi.length) domanda.passi = guida.passi;
     if (input.blocca != null) {
       if (typeof input.blocca !== 'boolean') return no('domanda_non_valida', '«blocca» è true o false: dice se la domanda ferma il lavoro finché l’owner non risponde');
       domanda.blocca = input.blocca;
@@ -396,7 +556,8 @@
 
   /**
    * La forma di ciò che il compito «Gestisci la domanda» pubblica per l'owner (§3.5), sopra a `validaDomanda`: da 2 a
-   * 4 opzioni, contesto e problema corti, pro, contro e perché di una riga. null se va bene. PURA.
+   * 4 opzioni, contesto e problema corti, pro, contro e perché di una riga. I passi non hanno tetti di righe (#1972).
+   * null se va bene. PURA.
    */
   function controllaFormaOwner(domanda) {
     const d = isOggetto(domanda) ? domanda : {};
@@ -658,7 +819,7 @@
   }
 
   /**
-   * La domanda coi testi degli autori non fidati passati da `visibile` (#1502): titolo, contesto, opzioni e turni di una
+   * La domanda coi testi degli autori non fidati passati da `visibile` (#1502): titolo, contesto, proposta, opzioni e turni di una
    * domanda non fidata, e i turni non fidati di ogni domanda. Azioni, id e testi dell'owner restano com'erano. PURA.
    */
   function testiVisibili(domanda, visibile) {
@@ -667,10 +828,11 @@
     const nonFidata = domanda.fiducia !== FIDUCIA[0];
     const out = Object.assign({}, domanda);
     if (nonFidata) {
-      for (const k of ['titolo', 'contesto', 'problema', 'notePerAgenti', 'gruppo']) if (ha(out, k)) out[k] = v(out[k]);
+      for (const k of ['titolo', 'contesto', 'problema', 'proposta', 'notePerAgenti', 'gruppo']) if (ha(out, k)) out[k] = v(out[k]);
       if (Array.isArray(domanda.opzioni)) {
         out.opzioni = domanda.opzioni.map((o) => (isOggetto(o) ? Object.assign({}, o, { testo: v(o.testo), pro: v(o.pro), contro: v(o.contro) }) : o));
       }
+      if (Array.isArray(domanda.passi)) out.passi = domanda.passi.map((p) => (isOggetto(p) ? Object.assign({}, p, { testo: v(p.testo) }) : p));
       if (isOggetto(domanda.consiglio)) out.consiglio = Object.assign({}, domanda.consiglio, { perche: v(domanda.consiglio.perche) });
     }
     if (Array.isArray(domanda.conversazione)) {
@@ -716,6 +878,20 @@
     return ID_RE.test(id) && motivi && motivi.includes(String(fb.statusReason || '')) ? id : '';
   }
 
+  /**
+   * «Segna fidato» mette questo feedback anche in coda (#2617, #3225, D-451)? La regola del server, e quella con cui
+   * Gestione lo promette. Mai un segnalato (`segnalato`: anche da un giudice solo), né chi aspetta la sua origine, una
+   * domanda o un'altra decisione. `fb` come per domandaCheAspetta. PURA.
+   */
+  function entraColSi(fb, { segnalato = false } = {}) {
+    if (!fb || segnalato || domandaCheAspetta(fb)) return false;
+    const status = String(fb.status || '');
+    const motivo = String(fb.statusReason || '');
+    if (status === 'unlabeled') return motivo !== 'attesa_origine';
+    if (status === 'aligned') return true;
+    return status === 'design' && ['', 'judges', 'chiede_fiducia'].includes(motivo);
+  }
+
   // «Discutiamone» (SPEC-SEDI §4.5): con la parola d'ordine «owner non fidato» davanti, una sola incollata apre la
   // sessione cloud con tutto quello che serve; senza, resta la riga per una sessione locale.
   function rigaDiscuti(id) { return `Discutiamo la domanda ${id}`; }
@@ -727,12 +903,28 @@
     return p ? `${ETICHETTA_PAROLA}: ${p}\n${rigaDiscuti(id)}` : rigaDiscuti(id);
   }
 
+  // Il no del giudice di design (#3431): le parole con cui lo legge l'owner, le stesse nella domanda che scrive il
+  // server e sulla card in Gestione.
+  const FORME_DESIGN = Object.freeze({
+    contrario: 'No: va contro i principi di Filo.',
+    opzione: 'No come comportamento predefinito, sì come personalizzazione.',
+  });
+  const TESTI_DESIGN = Object.freeze({ principio: 'Principio', voleva: 'Cosa voleva', consiglio: 'Consiglio' });
+  /** La forma e i tre testi di un verdetto, o '' se non è un design o è di prima, col solo ragionamento. PURA. */
+  function testoDelDesign(v) {
+    if (!isOggetto(v) || v.class !== 'design' || !ha(FORME_DESIGN, v.forma)) return '';
+    const testi = Object.keys(TESTI_DESIGN).filter((k) => typeof v[k] === 'string' && v[k].trim());
+    return [FORME_DESIGN[v.forma], ...testi.map((k) => `${TESTI_DESIGN[k]}: ${v[k].trim()}`)].join('\n');
+  }
+
   global.SN_DOMANDE = {
+    FORME_DESIGN, TESTI_DESIGN, testoDelDesign,
     PRIORITA, STATI, SCHEDE, FIDUCIA, ORIGINI, COLLEGAMENTI, TETTI, TETTI_SMISTAMENTO, tettoTestoSmistamento, FORMA_OWNER, CHIAVI_AUTOMAZIONE, CHIAVI_MANOPOLA, TIPI, CAMPI_DOMANDA, CAMPI_DEL_SERVER, ID_RE,
-    TIPI_DOMANDA, PULSANTI_DA_FARE, daFare, etichettaOpzione, numeroScritto, numeriDaTradurre, traduciNumeri,
-    validaAzione, validaDomanda, controllaTestoOwner, controllaFormaOwner, paroleDi, etichettaAzione, ordina, raggruppa, schedaDi, senzaTestoNonFidato, assorbitaIn, idDi, numeroDi, riprende, controllaBlocca, testiVisibili,
+    INTESTAZIONE_PASSI, linkPasso, passiPerOpzione, titoloGruppoPassi, righePassi,
+    TOCCA_OWNER, NIENTE_MANUTENTORE, TIPI_DOMANDA, PULSANTI_DA_FARE, daFare, etichettaOpzione, numeroScritto, numeriDaTradurre, traduciNumeri,
+    validaAzione, validaDomanda, validaProposta, bozzaCaricata, controllaTestoOwner, controllaFormaOwner, righeDi, paroleDi, etichettaAzione, ordina, raggruppa, schedaDi, senzaTestoNonFidato, assorbitaIn, idDi, numeroDi, riprende, controllaBlocca, testiVisibili,
     AZIONI_CHE_RIPRENDONO, riprendeIlLavoro, DEL_COMPITO, vietataAlCompito, mittenteRisposta, rigaDiscuti, testoDiscuti, ETICHETTA_PAROLA, ETICHETTA_PAROLA_RE,
-    STATI_CHE_ASPETTANO, ATTESE_CON_DOMANDA, domandeBloccantiDi, domandaCheAspetta,
+    STATI_CHE_ASPETTANO, ATTESE_CON_DOMANDA, domandeBloccantiDi, domandaCheAspetta, entraColSi,
   };
 
 })(typeof globalThis !== 'undefined' ? globalThis : self);

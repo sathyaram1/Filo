@@ -1,6 +1,6 @@
 // #1623 — Un'immagine lasciata in un punto di Filo che non la vuole entra nella chat come allegato, uguale all'incolla:
 // nella home la chat della home, sulle altre pagine l'Aiuto. Dove la pagina accoglie il rilascio vince lei.
-// Il rilascio è quello vero del sistema, via DevTools: la pagina non lo fabbrica. Regole nel pattern.
+// Il rilascio è quello vero del sistema, via DevTools: la pagina non lo fabbrica.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { writeFileSync } from 'node:fs';

@@ -83,6 +83,8 @@ test.beforeEach(async () => {
   const page = await openTab(EDITOR);
   await page.evaluate(() => { try { localStorage.removeItem('filo.editor.doc'); localStorage.removeItem('filo.editor.collection'); } catch (_) {} });
   await chiudiTutteLeSchede();
+  // Anche l'archivio: il foglio bianco cede ai documenti che ci trova, e si aprirebbe quello della prova prima.
+  await app.evaluate(() => globalThis.SN_STORAGE.setRaw('filo.editor.collection', null));
 });
 
 async function apriEditor() {

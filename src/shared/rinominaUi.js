@@ -77,10 +77,7 @@
       el.appendChild(opt);
     }
     doc.body.appendChild(el);
-    const vw = global.innerWidth;
-    const vh = global.innerHeight;
-    el.style.left = `${Math.max(4, Math.min(x, vw - el.offsetWidth - 4))}px`;
-    el.style.top = `${Math.max(4, Math.min(y, vh - el.offsetHeight - 4))}px`;
+    global.SN_PUNTI_FINESTRA.posa(el, x, y);
     const fuori = (e) => { if (!el.contains(e.target)) chiudiMenu(); };
     // Uno scorrimento finito prima dell'apertura non chiude il menu: la regola è quella del tasto destro (#2452, #2453).
     const foto = global.SN_MENU && global.SN_MENU.fotoDelloScorrimento;
@@ -148,15 +145,17 @@
     const r = ancora.getBoundingClientRect();
     const vw = global.innerWidth;
     const vh = global.innerHeight;
-    const larghezza = Math.min(440, vw - 16);
-    el.style.width = `${larghezza}px`;
-    el.style.left = `${Math.max(8, Math.min(r.left, vw - larghezza - 8))}px`;
+    // Punti della finestra; col testo ingrandito i px dello stile valgono `z` volte tanto.
+    const z = global.SN_PUNTI_FINESTRA.zoom(el);
+    const larghezza = Math.min(440 * z, vw - 16);
+    el.style.width = `${larghezza / z}px`;
+    el.style.left = `${Math.max(8, Math.min(r.left, vw - larghezza - 8)) / z}px`;
     // Il lato si sceglie una volta: il riquadro cresce (testo d'errore, conferma) dal lato che resta fermo.
-    if (vh - r.bottom >= 170 || r.top < 170) {
-      el.style.top = `${Math.min(Math.max(8, r.bottom + 6), vh - 60)}px`;
+    if (vh - r.bottom >= 170 * z || r.top < 170 * z) {
+      el.style.top = `${Math.min(Math.max(8, r.bottom + 6), vh - 60 * z) / z}px`;
       el.style.bottom = 'auto';
     } else {
-      el.style.bottom = `${Math.max(8, vh - r.top + 6)}px`;
+      el.style.bottom = `${Math.max(8, vh - r.top + 6) / z}px`;
       el.style.top = 'auto';
     }
   }

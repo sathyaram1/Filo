@@ -11,6 +11,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { passiFinti } from '../helpers/passiFinti.mjs';
 
 const require = createRequire(import.meta.url);
 const userData = cartellaTemporanea('filo-icone-');
@@ -41,6 +42,7 @@ require(join(ROOT, 'src', 'main', 'services', 'archivedTabs.js'));
 const Copie = require(join(ROOT, 'src', 'main', 'services', 'copieIcone.js'));
 const IconeVecchie = require(join(ROOT, 'src', 'main', 'services', 'iconeVecchie.js'));
 const IconaScheda = require(join(ROOT, 'src', 'main', 'services', 'iconaScheda.js'));
+passiFinti();
 // La home dei siti finti non dichiara icone, salvo dove la prova dice altro; il ritorno della rete lo annuncia la prova.
 const creaFinta = (opz) => IconeVecchie.crea({ dichiarate: async () => ({ candidati: [] }), quandoRete: () => () => {}, ...opz });
 const S = globalThis.SN_SAVED_PAGES;

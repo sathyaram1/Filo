@@ -195,6 +195,12 @@ test('sostituire il commander dall\'elenco rimette il vecchio nel mazzo e lo dic
   await expect(page.locator('#commanderLine')).toContainText('Nessun commander');
   await expect(page.locator('#deckList .dk-row[data-card-id="niv-1"]')).toHaveCount(1);
   await expect(page.locator('#dkToast')).toContainText('Niv-Mizzet, Parun torna nel mazzo come carta normale');
+  await page.locator('#dkToast button', { hasText: 'Rimetti' }).click();
+  await expect(page.locator('#commanderLine')).toContainText('Niv-Mizzet, Parun');
+  await expect(page.locator('#deckList .dk-row[data-card-id="niv-1"]')).toHaveCount(0);
+  const rimesso = await getDeck(page, deckId);
+  expect(rimesso.commander).toBe('niv-1');
+  expect(rimesso.carte.map((c) => c.scryfall_id).sort()).toEqual(['bolt-1', 'elf-1']);
 });
 
 test('il nome del commander nell\'intestazione: anteprima al passaggio, carosello al clic', async ({ app, openTab }) => {

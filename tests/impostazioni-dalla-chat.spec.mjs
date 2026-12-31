@@ -448,3 +448,31 @@ test('J — «blocca example.org» col blocco dei siti spento: l\'esito dice che
   expect(esito).toContain('blocco_siti');
   await ripristina(app);
 });
+
+// #835.2 — quando Filo chiede l'OK il modello risponde prima dell'esito: che il blocco è spento lo dice il riquadro.
+test('J2 — «blocca example.org» con la conferma e il blocco spento: il riquadro avvisa prima dell\'OK', async ({ app, shell, testServer }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const chat = await homeDi(app);
+  await configura(app);
+  await livelloAutonomia(app, 'conservativo');
+  await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ security: { siteBlock: { enabled: false, useAdblockLists: false, blacklist: [] } } }));
+  // Una pagina letta prima nella conversazione: da lì anche un freno stretto passa dall'OK.
+  const url = testServer.html('<!doctype html><title>lista</title><p>Siti da evitare: example.org.</p>');
+  await app.evaluate(() => { globalThis.SN_LETTURA_PAGINE._dip.scarica = (u, o) => fetch(u, o); }); // il vero rifiuta 127.0.0.1
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'l1', name: 'LEGGI_PAGINA', arguments: JSON.stringify({ url }) }] },
+    { ...imposta('siti_bloccati', 'aggiungi example.org', 'j2'), text: 'Ti chiedo un OK.' },
+    { text: 'Fatto.' },
+  ]);
+  await scrivi(chat, `leggi ${url}, poi blocca example.org`);
+  await expect.poll(async () => (await confirmState(chat))?.text || '', { timeout: 15_000 }).toContain('Siti bloccati → aggiungi example.org');
+  const { text } = await confirmState(chat);
+  expect(text).toContain('Il blocco dei siti in blacklist è spento: finché non si riaccende questo cambio non ha effetto.');
+  await chat.screenshot({ path: 'tests/.shots/1710-blocco-spento-conferma.png' });
+  await scrollConfirmToEnd(chat);
+  await clickConfirm(chat, 'ok');
+  await expect.poll(async () => (await impostazioni(app)).security.siteBlock.blacklist, { timeout: 10_000 }).toEqual(['example.org']);
+  expect((await impostazioni(app)).security.siteBlock.enabled, 'il blocco non si riaccende da solo').toBe(false);
+  await ripristina(app);
+});

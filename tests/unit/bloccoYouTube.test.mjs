@@ -79,6 +79,70 @@ test('alle regole nuove la scheda spenta riprova; le stesse regole riscaricate n
   assert.equal(B.regolePer('https://www.youtube.com/', wc).length, 3);
 });
 
+// Regole mai viste dalle altre prove, così il conto delle schede rotte parte da zero.
+let edizione = 0;
+const nuoveRegole = () => B.impostaListePerTest([`${LISTA}\nwww.youtube.com##+js(set, edizione.n${++edizione}, undefined)`]);
+const VIDEO = 'https://www.youtube.com/watch?v=x';
+function rompi(wc, motivo = 'fermo') {
+  const visto = { avvisi: 0, ricariche: 0 };
+  visto.esito = B.rotto(wc, frame(VIDEO), motivo, { avvisa() { visto.avvisi++; }, ricarica() { visto.ricariche++; } });
+  return visto;
+}
+const conRegole = () => { const wc = scheda(); B.regolePer(VIDEO, wc); return wc; };
+
+test('alla seconda scheda che si rompe con le stesse regole il blocco si spegne per tutte, fino alle regole nuove', () => {
+  nuoveRegole();
+  const [prima, seconda, aperta] = [conRegole(), conRegole(), conRegole()];
+  assert.equal(rompi(prima).avvisi, 1);
+  rompi(prima);
+  assert.equal(B.status().perTutte, false, 'la stessa scheda due volte conta una');
+  assert.equal(B.regolePer(VIDEO, scheda()).length, 3, 'una scheda sola può essere la rete lenta');
+  assert.equal(rompi(seconda).avvisi, 1);
+  assert.equal(B.status().perTutte, true);
+  assert.deepEqual(B.regolePer(VIDEO, scheda()), [], 'la terza scheda parte subito col solo «Salta»');
+  assert.deepEqual(B.regolePer(VIDEO, null), []);
+  const terza = rompi(aperta);
+  assert.deepEqual([terza.ricariche, terza.avvisi], [1, 0], 'una scheda già aperta si ricarica senza un terzo avviso');
+  nuoveRegole();
+  assert.equal(B.status().perTutte, false);
+  assert.equal(B.regolePer(VIDEO, scheda()).length, 3, 'le regole nuove riaccendono tutte');
+});
+
+test('una scheda rotta con le regole di prima non conta contro quelle nuove: riparte con le nuove, senza avviso', () => {
+  nuoveRegole();
+  const vecchie = [conRegole(), conRegole()];
+  nuoveRegole();
+  for (const wc of vecchie) {
+    const v = rompi(wc);
+    assert.deepEqual([v.ricariche, v.avvisi], [1, 0]);
+    assert.equal(B.regolePer(VIDEO, wc).length, 3);
+  }
+  assert.equal(B.status().perTutte, false);
+});
+
+test('spento per tutte, i frame di YouTube aperti lo sanno; riacceso l\'interruttore, si riprova', (t) => {
+  const R = require('../../src/main/services/regoleYouTube.js');
+  nuoveRegole();
+  const inviati = [];
+  const aperto = { url: VIDEO, send: (c) => inviati.push(c) };
+  const altrove = { url: 'https://esempio.it/', send: (c) => inviati.push(`altrove ${c}`) };
+  B.impostaSchedePerTest({ daId: () => null, tutte: () => [conFrame(aperto), conFrame(altrove)] });
+  t.after(() => B.impostaSchedePerTest({ daId: () => null, tutte: () => [] }));
+  const aspetta = conRegole();
+  rompi(conRegole());
+  assert.deepEqual(inviati, []);
+  rompi(conRegole());
+  assert.deepEqual(inviati.splice(0), [R.CANALE_SPENTE]);
+  B.configureFromSettings({ security: { youtubeAds: { enabled: false } } });
+  B.configureFromSettings({});
+  assert.equal(B.status().perTutte, false);
+  assert.deepEqual(inviati, [R.CANALE_PRONTE]);
+  assert.equal(B.regolePer(VIDEO, scheda()).length, 3);
+  const tardi = rompi(aspetta, 'spento');
+  assert.deepEqual([tardi.ricariche, tardi.avvisi], [1, 0], 'chi lascia il blocco dopo che è rientrato riparte con le regole');
+  assert.equal(B.regolePer(VIDEO, aspetta).length, 3);
+});
+
 // Una scheda finta coi suoi frame: il primo è il principale, gli altri dicono di chi sono figli.
 function conFrame(...frame) {
   for (const f of frame) f.parent = f.parent || null;

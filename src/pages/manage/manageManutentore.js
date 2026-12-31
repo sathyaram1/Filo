@@ -251,7 +251,7 @@
     window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed')) carica(); });
   }
 
-  window.__mgManutentore = { carica };
+  window.__mgManutentore = { carica, nomeGiorno };
   rifletti();
   if (document.querySelector('.mg-tab[data-tab="automation"].mg-tab--active')) carica();
 })();

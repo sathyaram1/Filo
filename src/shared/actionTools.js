@@ -33,6 +33,10 @@
   const RIPETI = { anyOf: [LISTA(), S()] };
   const CHIAVI_FREQUENTI = ['tema', 'dimensione_testo', 'colore_tab', 'blocco_pubblicita', 'gestione_cookie', 'modalita_terminale', 'guarda_schermo', 'stile_agente'];
 
+  const SFONDO = () => S({ enum: ['metti', 'alternative', 'carosello'] });
+  const OGNI_GIRO = (modulo('SN_SFONDO_HOME', './sfondoHome.js') || { OGNI: [] }).OGNI.map((o) => o.id);
+  const OGNI = () => S({ enum: OGNI_GIRO });
+
   // Ogni azione: lo strumento e il nome con cui il modello la chiama, una riga d'uso, i parametri (tipi soli) e i
   // campi obbligatori. `risultato`: l'esito torna al modello per intero, non come riga di conferma.
   const TOOLS = {
@@ -58,16 +62,37 @@
       },
       properties: { chiave: S(), valore: { anyOf: [S(), { type: 'number' }, B()] } }, required: ['chiave', 'valore'],
     },
+    LEGGI_GESTIONE: {
+      via: ['impostazioni', 'gestione_leggi'], risultato: true,
+      description: 'per chi gestisce Filo: la pagina Gestione (limite settimanale, posti, automazioni, modelli per tutti, giudici, crediti delle routine, pause).',
+      properties: { cerca: S() }, required: [],
+    },
+    IMPOSTA_GESTIONE: {
+      via: ['impostazioni', 'gestione_imposta'],
+      description: 'ne cambia una; la conferma la chiede Filo.',
+      properties: { chiave: S(), valore: { anyOf: [S(), { type: 'number' }, B()] } }, required: ['chiave', 'valore'],
+    },
+    PARTENZA_PER_TUTTI: {
+      via: ['impostazioni', 'per_tutti'],
+      description: 'solo se l\'owner di Filo chiede di cambiarla per tutti gli utenti: la partenza di una chiave.',
+      properties: { chiave: S(), valore: { anyOf: [S(), { type: 'number' }, B()] } }, required: ['chiave', 'valore'],
+    },
     IMPOSTA_ESTETICA: {
       via: ['impostazioni', 'aspetto'],
-      description: 'un token dell\'aspetto (accent, background, text, topbar, font, radius, motion…; tutti con leggi). Valore concreto: #rrggbb, "8px", opacità 0-1, "450ms", motion 0-3 ("0" toglie le animazioni), "Georgia, serif"; "predefinito" torna di serie. home.sfondo: n° allegato.',
+      description: 'un token dell\'aspetto (accent, background, text, topbar, font, radius, motion…; tutti con leggi). Valore concreto: #rrggbb, "8px", opacità 0-1, "450ms", motion 0-3 ("0" toglie le animazioni), "Georgia, serif"; "predefinito" torna di serie. home.sfondo: n° allegato, o id di un\'immagine mostrata (i3); a parole, subito: web(immagini), web(disegna) o file(foto) con sfondo.',
       properties: { token: S(), valore: S() }, required: ['token', 'valore'],
+    },
+    // #3498 — il giro di immagini sullo sfondo: gli id sono quelli che danno web(immagini), web(disegna) e file(foto).
+    CAROSELLO: {
+      via: ['impostazioni', 'carosello'], risultato: true,
+      description: 'lo sfondo della home gira fra più immagini: id già trovati o una cartella.',
+      properties: { immagini: LISTA(), cartella: S(), aggiungi: B(), ogni: OGNI(), spegni: B() }, required: [],
     },
     PULSANTE_PREFERENZE: {
       via: ['impostazioni', 'pulsante'],
-      description: 'pulsanti di Preferenze e Sicurezza: prova suoni e voci, intervista, aspetto o tutto di serie, dati. Togliere un\'intervista: filo://preferences/preferences.html#restartOnboarding.',
+      description: 'pulsanti di Preferenze e Sicurezza: prova suoni e voci, intervista, aspetto o tutto di serie, dati, conti d\'uso delle icone del tasto destro. Togliere un\'intervista: filo://preferences/preferences.html#restartOnboarding.',
       properties: {
-        pulsante: S({ enum: ['prova_suono', 'prova_suoneria', 'prova_voce', 'prova_voce_sistema', 'rifai_intervista', 'ripristina_aspetto', 'ripristina_tutto', 'esporta_dati', 'importa_dati'] }),
+        pulsante: S({ enum: ['prova_suono', 'prova_suoneria', 'prova_voce', 'prova_voce_sistema', 'rifai_intervista', 'ripristina_aspetto', 'ripristina_tutto', 'esporta_dati', 'importa_dati', 'azzera_usi_icone', 'rimetti_usi_icone'] }),
         tono: S(), voce: S(),
       },
       required: ['pulsante'],
@@ -82,12 +107,6 @@
       description: 'aggiorna Filo stesso (non la pagina); operazione annulla: non installarlo.',
       properties: { operazione: S({ enum: ['annulla'] }) }, required: [],
     },
-    RIMEDIO_CREDITI: {
-      via: ['impostazioni', 'crediti'], risultato: true,
-      description: 'i rimedi dell\'avviso crediti: modello (più economici) o automatiche (spente); elenca dice chi consuma.',
-      properties: { operazione: S({ enum: ['applica', 'annulla', 'elenca'] }), rimedio: S({ enum: ['modello', 'automatiche'] }) },
-      required: ['operazione'],
-    },
     ACCOUNT: {
       via: ['impostazioni', 'account'],
       description: 'accedi (con Google), collega_google (YouTube, Gmail, Drive nelle schede), esci.',
@@ -97,7 +116,7 @@
     // ── scheda ──
     NAVIGA: {
       via: ['scheda', 'apri'],
-      description: 'apre sito o file in una scheda nuova (background: dietro); per cercarci: url la home, cerca_nel_sito le parole. mailto: la manda l\'utente.',
+      description: 'apre sito o file, audio compresi, in una scheda nuova (background: dietro); un percorso mandato da solo: aprilo; per cercarci: url la home, cerca_nel_sito le parole. mailto: la manda l\'utente.',
       properties: { url: S(), etichetta: S(), background: B(), cerca_nel_sito: S() }, required: ['url'],
     },
     MOSTRA_SCHEDA: {
@@ -257,8 +276,8 @@
     },
     COMANDO_FINESTRA: {
       via: ['scheda', 'finestra'],
-      description: 'un controllo della finestra di Filo (account apre solo il menu; tastiera: quella su schermo).',
-      properties: { comando: S({ enum: ['fullscreen', 'minimize', 'home', 'settings', 'apps', 'account', 'sidebar', 'sidebar_close', 'sidebar_lock', 'sidebar_unlock', 'aiuto', 'tastiera', 'tastiera_chiudi'] }) },
+      description: 'un controllo della finestra di Filo (account apre solo il menu; tastiera: quella su schermo) o di uno scaricamento (cerca: il suo nome).',
+      properties: { cerca: S(), comando: S({ enum: ['fullscreen', 'maximize', 'restore', 'minimize', 'normal_window', 'close', 'quit', 'download_pause', 'download_resume', 'download_cancel', 'download_link','home', 'settings', 'apps', 'account', 'sidebar', 'sidebar_close', 'sidebar_lock', 'sidebar_unlock', 'aiuto', 'tastiera', 'tastiera_chiudi'] }) },
       required: ['comando'],
     },
 
@@ -268,13 +287,13 @@
       // Posti e versi sono quelli della griglia e delle liste: una copia a mano proporrebbe al modello parole che non valgono.
       description: () => {
         const H = modulo('SN_CARTE_HOME', './carteHome.js');
-        return `togli|rimetti|sposta (verso ${H ? H.VERSI.join('|') : ''}, prima_di o posto 1-${H ? H.CELLE : ''})|ripristina. Destra: editor, suggerimenti, rapide, chatPura, scacchissimi, ora…; sinistra: timer, avvisi…`;
+        return `togli|rimetti|sposta (verso ${H ? H.VERSI.join('|') : ''}, posto 1-${H ? H.CELLE : ''})|ripristina|annulla_ripristino. Destra: editor,suggerimenti,rapide,chatPura,scacchissimi…; sinistra: timer,avvisi…`;
       },
       properties: { operazione: S(), carta: S(), verso: S(), prima_di: S(), posto: I() }, required: ['operazione'],
     },
     BARRA_SITI: {
       via: ['home', 'barra_siti'],
-      description: 'siti e programmi fra le app della home: elenca|aggiungi|togli (elimina)|rinomina|sposta (verso|prima_di)',
+      description: 'siti e programmi fra le app della home: elenca|togli (elimina)|rinomina|aggiungi e sposta (verso|prima_di)',
       properties: { operazione: S(), elemento: S(), nome: S() },
       required: ['operazione'],
       risultato: true,
@@ -285,7 +304,7 @@
         const D = global.SN_DISPOSIZIONE_ICONE;
         const contesti = D && D.CONTESTI ? Object.keys(D.CONTESTI).join(', ') : '';
         return 'sposta un\'icona (nome del menu o id; se sconosciuta torna l\'elenco degli id): dove barra|altro della barra laterale, fila|altro_fila del tasto destro col contesto'
-          + (contesti ? ` (${contesti})` : '') + '.';
+          + (contesti ? ` (${contesti})` : '') + '; blocca|sblocca: l\'uso non la sposta, o di nuovo sì.';
       },
       properties: { icona: S(), dove: S(), contesto: S(), prima_di: S() },
       required: ['icona', 'dove'],
@@ -294,11 +313,10 @@
       via: ['home', 'pannello'],
       description: () => {
         const P = global.SN_PANNELLI_APP;
-        const cat = P ? P.catalogo('editor') : null;
-        const ids = cat ? cat.elementi.map((e) => e.id).join(', ') : '';
-        return 'il pannello a destra dell\'Editor: apri|chiudi|blocca|sblocca|aggiungi|togli un elemento' + (ids ? ` (${ids})` : '') + '.';
+        const ids = (app) => (P && P.catalogo(app) ? P.catalogo(app).elementi.map((e) => e.id).join(', ') : '');
+        return `gli strumenti a destra dell'Editor o di un file di testo o di codice aperto: apri|chiudi|blocca|sblocca|aggiungi|togli un elemento (Editor: ${ids('editor')}; file: ${ids('codice')}). operazione foto: modifica la foto aperta, o l'ultima della chat, con la richiesta dell'utente a parole sue (coprire dati, ritagliare, raddrizzare, frecce e scritte, luce, peso, formato).`;
       },
-      properties: { operazione: S(), elemento: S() }, required: ['operazione'],
+      properties: { operazione: S(), elemento: S(), richiesta: S() }, required: ['operazione'],
     },
 
     // ── promemoria ──
@@ -316,13 +334,24 @@
     },
     MODIFICA_SVEGLIA: {
       via: ['promemoria', 'modifica'],
-      description: 'sposta una sveglia (orario "HH:MM", ripeti) o cambia la durata di un timer (secondi).',
-      properties: { etichetta: S(), orario: S(), secondi: I(), ripeti: RIPETI }, required: [], unoDi: ['orario', 'secondi', 'ripeti'],
+      description: 'sposta una sveglia (orario "HH:MM", ripeti) o cambia la durata di un timer (secondi); posponi (minuti) o riparti.',
+      properties: { etichetta: S(), orario: S(), secondi: I(), ripeti: RIPETI, posponi: I(), riparti: B() }, required: [],
+      unoDi: ['orario', 'secondi', 'ripeti', 'posponi', 'riparti'],
     },
     CANCELLA_SVEGLIA: {
       via: ['promemoria', 'cancella'],
       description: 'toglie sveglie o timer (etichetta: una parola o l\'orario).',
       properties: { etichetta: S(), tutte: B(), tipo: S({ enum: ['sveglia', 'timer'] }) }, required: [],
+    },
+    // Il testo del compito lo scrive il modello della chat: niente seconda chiamata per averlo.
+    COMPITO_RICORRENTE: {
+      via: ['promemoria', 'ricorrente'],
+      description: 'un compito che Filo rifà da solo sul web («tienimi aggiornato su X»): crea o modifica con titolo, testo (cosa cercare, dove, cosa conta come novità) e cadenza; per gli altri etichetta. I dati per i bonus mai in chat: filo://ricorrenti/ricorrenti.html#bonus.',
+      properties: {
+        operazione: S({ enum: ['crea', 'modifica', 'sospendi', 'riprendi', 'elimina', 'rimetti', 'lancia', 'elenca'] }),
+        etichetta: S(), titolo: S(), testo: S(), cadenza: S({ enum: ['giorno', 'settimana', 'mese'] }),
+      },
+      required: ['operazione'],
     },
     EVENTO_CALENDARIO: {
       via: ['promemoria', 'evento'],
@@ -336,6 +365,12 @@
       via: ['file', 'cerca'], risultato: true,
       description: 'cerca i documenti dell\'utente per contenuto: cosa con le parole che il documento contiene; cartella solo se detta.',
       properties: { cosa: S(), cartella: S() }, required: ['cosa'],
+    },
+    // #3498 — quante guardarne, e se chiedere prima, lo decide il codice: al modello resta cosa cercare e dove.
+    CERCA_FOTO: {
+      via: ['file', 'foto'], risultato: true,
+      description: 'fra le foto dell\'utente, se la cosa è sua (il suo gatto). parole: nomi probabili di file o cartella, anche in inglese; dal, al: AAAA-MM-GG; da: il seguito. L\'OK lo chiede Filo.',
+      properties: { cosa: S(), parole: LISTA(), cartella: S(), dal: S(), al: S(), da: I(), sfondo: SFONDO(), ogni: OGNI() }, required: ['cosa'],
     },
     LEGGI_DOCUMENTO: {
       via: ['file', 'leggi'], risultato: true,
@@ -393,8 +428,8 @@
     },
     VOLUME: {
       via: ['computer', 'volume'],
-      description: 'il volume del computer (livello 0-100, verso su|giu).',
-      properties: { livello: I(), verso: S(), muto: B() }, required: [],
+      description: 'audio del computer (livello 0-100, verso su|giu) o, con programma, di un\'app o scheda sola; uscita «predefinita» la riporta; elenca: chi suona.',
+      properties: { livello: I(), verso: S(), muto: B(), programma: S(), uscita: S(), microfono: S(), elenca: B() }, required: [],
     },
     WIFI: {
       via: ['computer', 'wifi'],
@@ -405,6 +440,17 @@
       via: ['computer', 'bluetooth'],
       description: 'abbinati; cerca e abbina i nuovi; accensione: collega|chiedi|niente|predefinita.',
       properties: { acceso: B(), dispositivo: S(), collega: B(), dimentica: B(), preferito: B(), rinomina: S(), accensione: S(), elenca: B(), cerca: B(), abbina: B() }, required: [],
+    },
+    BATTERIA: {
+      via: ['computer', 'batteria'],
+      description: 'senza argomenti: quanto dura, cosa consuma, salute. modalita: risparmio|bilanciata|prestazioni; luminosita: 0-100, più, meno; chiudi: un programma; sospendi: una scheda.',
+      properties: { modalita: S(), luminosita: S(), chiudi: S(), sospendi: S() }, required: [],
+    },
+    // #3271 — il CONTESTO porta l'ultima lettura: questa la rifà, solo quando la domanda è su quel dato.
+    LEGGI_COMPUTER: {
+      via: ['computer', 'stato'], risultato: true,
+      description: 'rilegge adesso, solo se l\'utente chiede proprio quello (settimana: uso di Filo).',
+      properties: { cosa: S({ enum: ['batteria', 'rete', 'bluetooth', 'settimana'] }) }, required: ['cosa'],
     },
     ORDINA_DESKTOP: {
       via: ['computer', 'ordina_desktop'],
@@ -430,35 +476,78 @@
     // ── web ──
     CERCA_WEB: {
       via: ['web', 'cerca'], risultato: true,
-      description: 'risultati con titolo, indirizzo e un pezzo di testo.',
+      description: 'titolo, indirizzo e un pezzo di testo.',
       properties: { query: S() }, required: ['query'],
     },
     // #2272 — come metterle nella risposta lo dice l'esito: qui solo quando servono.
     IMMAGINI_WEB: {
       via: ['web', 'immagini'], risultato: true,
-      description: 'foto da mettere nella risposta, se l\'utente vuole vedere qualcosa o una foto spiega meglio.',
-      properties: { query: S() }, required: ['query'],
+      description: 'foto di cose vere per la risposta, se l\'utente vuole vedere qualcosa o una foto spiega meglio. Per lo sfondo della home (query in inglese) sfondo: metti la prima, alternative da scegliere, carosello (ogni quanto cambia).',
+      properties: { query: S(), sfondo: SFONDO(), ogni: OGNI() }, required: ['query'],
     },
     GENERA_IMMAGINE: {
       via: ['web', 'disegna'], risultato: true,
-      description: 'un\'immagine nuova, solo se l\'utente chiede di crearla.',
-      properties: { descrizione: S() }, required: ['descrizione'],
+      description: 'un\'immagine nuova, se l\'utente chiede di crearla o vuole vedere una cosa che non può esistere: descrizione con le sue parole, nella sua lingua; proporzioni (16:9, 3:4) se servono. quante: solo se ne chiede più d\'una.',
+      properties: { descrizione: S(), proporzioni: S(), sfondo: SFONDO(), ogni: OGNI(), quante: I() }, required: ['descrizione'],
     },
     LEGGI_PAGINA: {
       via: ['web', 'leggi'], risultato: true,
-      description: 'il testo di una pagina (url, o scheda aperta per numero), anche le parti chiuse; da: il seguito.',
-      properties: { url: S(), scheda: I(), da: I(), cerca_nel_sito: S() }, required: [],
+      description: 'il testo di una pagina (url, o numero di scheda), anche le parti chiuse; da: il seguito. commenti: tutti i suoi commenti, se te ne chiede.',
+      properties: { url: S(), scheda: I(), da: I(), cerca_nel_sito: S(), commenti: B() }, required: [],
     },
     TRASCRIVI_MEDIA: {
       via: ['web', 'trascrivi'], risultato: true,
-      description: 'il parlato di un audio o video (file, pagina o scheda); da: il seguito.',
-      properties: { url: S(), scheda: I(), da: I() }, required: [],
+      description: 'il parlato di audio o video; vocale: quale, dal basso; da: il seguito.',
+      properties: { url: S(), scheda: I(), vocale: I(), da: I() }, required: [],
     },
     // #3076 — i momenti li sceglie il modello dai tempi di web(trascrivi); il taglio lo fa ffmpeg (clipVideo.js).
     RITAGLIA_VIDEO: {
       via: ['web', 'ritaglia'], risultato: true,
       description: 'clip 9:16 di un video nei Download; pezzi «1:20-2:05 titolo»; originale: non verticali.',
       properties: { url: S(), scheda: I(), pezzi: LISTA(), originale: B() }, required: ['pezzi'],
+    },
+    // #3491 — il lettore dei file video aperto nella finestra (lettoreVideo.js).
+    COMANDA_VIDEO: {
+      via: ['web', 'video'], risultato: true,
+      description: 'il video aperto nel lettore di Filo. da, a: «12:03». valore: velocità; specchia e audio, sì/no; ruota, gradi in tutto; ripeti, pausa in secondi; salva_pezzo, «verticale». Schermo intero (F) e finestra mobile («+»): solo l\'utente.',
+      properties: { cosa: S({ enum: [...((modulo('SN_LETTORE_VIDEO', './lettoreVideo.js') || {}).COMANDI || [])] }), da: S(), a: S(), valore: S() }, required: ['cosa'],
+    },
+
+    // ── posta ── (#534: la scheda di Gmail dell'utente; con la lettura delle schede spenta la ferma azioni/posta.js)
+    POSTA_ELENCO: {
+      via: ['posta', 'elenco'], risultato: true,
+      description: 'i messaggi in arrivo, numerati.',
+      properties: {}, required: [],
+    },
+    POSTA_CERCA: {
+      via: ['posta', 'cerca'], risultato: true,
+      description: 'con la sintassi di Gmail («from:banca after:2026/03/01»).',
+      properties: { query: S() }, required: ['query'],
+    },
+    POSTA_LEGGI: {
+      via: ['posta', 'leggi'], risultato: true,
+      description: 'la discussione intera: il numero in elenco, o parole che la trovano.',
+      properties: { numero: I(), parole: S() }, required: [],
+    },
+    POSTA_BOZZA: {
+      via: ['posta', 'bozza'], risultato: true,
+      description: 'la prepara nella scheda, Invia lo preme l\'utente. Risposta: rispondi (numero, parole o true: quella aperta; tutti); nuova: a (indirizzo) e oggetto. Richiamata cambia il testo.',
+      properties: { testo: S(), rispondi: { anyOf: [I(), S(), B()] }, tutti: B(), a: S(), oggetto: S() }, required: ['testo'],
+    },
+    SEGNA_FIDATO: {
+      via: ['posta', 'fidati_di'], risultato: true,
+      description: 'solo se l\'utente lo chiede: mittente (indirizzo, mai il nome) o sito; la conferma la chiede Filo.',
+      properties: { mittente: S(), sito: S() }, required: [],
+    },
+    TOGLI_FIDATO: {
+      via: ['posta', 'non_fidarti'], risultato: true,
+      description: 'lo toglie dai fidati.',
+      properties: { mittente: S(), sito: S() }, required: [],
+    },
+    ELENCA_FIDATI: {
+      via: ['posta', 'fidati'], risultato: true,
+      description: 'mittenti e siti fidati.',
+      properties: {}, required: [],
     },
 
     // ── memoria ──
@@ -484,7 +573,7 @@
     },
     CANCELLA_MEMORIA: {
       via: ['memoria', 'cancella_tutto'],
-      description: 'cancella tutta la memoria.',
+      description: 'cancella tutta la memoria, diario compreso.',
       properties: {}, required: [],
     },
 
@@ -513,6 +602,17 @@
       via: ['filo', 'rimetti_chat'],
       description: 'rimette una conversazione nascosta.',
       properties: { id: S() }, required: ['id'],
+    },
+    // #1257 — «gli appunti» qui sono le cose copiate, non i documenti dell'Editor.
+    TOGLI_APPUNTI: {
+      via: ['filo', 'togli_appunti'],
+      description: 'nasconde dalla cronologia delle cose copiate l\'ultima, o quante, o tutto; per_sempre la cancella, solo se l\'utente dice «per sempre».',
+      properties: { tipo: S({ enum: ['password', 'immagine', 'indirizzo', 'testo'] }), query: S(), quante: I(), tutto: B(), nascoste: B(), per_sempre: B() }, required: [],
+    },
+    RIMETTI_APPUNTI: {
+      via: ['filo', 'rimetti_appunti'],
+      description: 'rimette in vista le ultime nascoste.',
+      properties: { tutto: B() }, required: [],
     },
     // #3031 — lo stesso salto di «Vai a questo punto del filo» del campo di ricerca della home.
     VAI_ALLA_CHAT: {
@@ -572,6 +672,11 @@
       description: 'segnalazione a chi sviluppa Filo (titolo 2-6 parole), anche se Filo non sa fare una cosa.',
       properties: { testo: S(), titolo: S(), allegati: LISTA() }, required: ['testo', 'titolo'],
     },
+    RITIRA_FEEDBACK: {
+      via: ['filo_su_di_se', 'ritira_feedback'], risultato: true,
+      description: 'ritira una segnalazione dell\'utente per id; senza id le elenca.',
+      properties: { id: S() }, required: [],
+    },
     // #533 — le uscite si dichiarano prima della prima lettura: dopo, quello che non è dichiarato chiede all'utente.
     DICHIARA_USCITE: {
       via: ['filo_su_di_se', 'dichiara'],
@@ -604,10 +709,11 @@
     impostazioni: 'Impostazioni, aspetto e account di Filo.',
     scheda: 'Schede e finestra di Filo; una scheda è il suo numero in TAB APERTE.',
     home: 'Home, barra laterale, fila del tasto destro, pannello delle app.',
-    promemoria: 'Timer, sveglie, calendario.',
+    promemoria: 'Timer, sveglie, calendario, compiti ricorrenti.',
     file: 'File del computer (percorsi come in IL COMPUTER DELL\'UTENTE, o con ~) e dell\'Editor.',
     computer: 'Il computer dell\'utente.',
     web: 'Il web.',
+    posta: 'La posta dell\'utente, dalla scheda di Gmail dove è già entrato.',
     memoria: 'Quello che Filo ricorda dell\'utente.',
     filo: 'Tutto quello che l\'utente ha fatto con Filo.',
     filo_su_di_se: 'Filo su di sé.',
@@ -666,6 +772,38 @@
     });
   }
 
+  // Solo le azioni di un elenco ([{ tipo, solo? }], gli argomenti della riflessione, #3450), una per strumento con lo
+  // stesso nome della chat. Con `solo` le chiavi ammesse sono quelle che scrivono quelle voci. `altri`: campi in più.
+  function definizioniDi(azioni, altri = {}) {
+    const P = modulo('SN_PREF', './preferences.js');
+    const per = new Map();
+    for (const a of Array.isArray(azioni) ? azioni : []) {
+      const t = TOOLS[a.tipo];
+      if (!t) continue;
+      const props = { ...(valore(t.properties, {}) || {}) };
+      let testo = valore(t.description, {});
+      if (a.solo && props.chiave && P) {
+        const suoi = P.PREF_SETTERS.filter((s) => Array.isArray(s.scrive) && s.scrive.every((k) => a.solo.includes(String(k).replace(/\.\*$/, ''))));
+        props.chiave = { type: 'string', enum: suoi.map((s) => s.keys[0]) };
+        testo = `una chiave per chiamata. ${suoi.map((s) => `${s.keys[0]}: ${typeof s.aiuto === 'string' ? s.aiuto : ''}`).join('; ')}`;
+      }
+      const nome = t.via[0];
+      const d = per.get(nome) || { azioni: [], properties: {}, righe: [] };
+      d.azioni.push(t.via[1]);
+      for (const [p, sch] of Object.entries(props)) d.properties[p] = d.properties[p] ? unisci(d.properties[p], sch) : sch;
+      d.righe.push(`- ${firma(a.tipo, {})}: ${testo}`);
+      per.set(nome, d);
+    }
+    return [...per].map(([name, d]) => ({
+      type: 'function',
+      function: {
+        name,
+        description: d.righe.join('\n'),
+        parameters: { type: 'object', properties: { azione: { type: 'string', enum: d.azioni }, ...d.properties, ...altri }, required: ['azione', ...Object.keys(altri)] },
+      },
+    }));
+  }
+
   function haRisultato(type) {
     const t = TOOLS[String(type || '').toUpperCase()];
     return !!(t && t.risultato);
@@ -675,6 +813,30 @@
   function chiamata(type) {
     const t = TOOLS[String(type || '').toUpperCase()];
     return t ? `${t.via[0]}(${t.via[1]})` : String(type || '');
+  }
+
+  // I campi obbligatori che a un'azione mancano, detti al modello; null se ci sono tutti.
+  function cosaManca(type, campi) {
+    const senza = (k) => campi[k] === undefined || campi[k] === null;
+    const manca = (TOOLS[type].required || []).filter(senza);
+    if (manca.length) return `per ${chiamata(type)} manca ${manca.join(', ')}`;
+    const unoDi = TOOLS[type].unoDi || [];
+    return unoDi.length && unoDi.every(senza) ? `per ${chiamata(type)} serve almeno uno fra ${unoDi.join(', ')}` : null;
+  }
+
+  // Un'azione coi soli campi del suo strumento → { azione } o { errore }. Gli esecutori capiscono anche nomi alternativi
+  // («value» per «valore»): chi controlla un campo prima di eseguire passa da qui, o l'esecutore ne legge un altro.
+  function allaLettera(action) {
+    const type = String((action && action.type) || '').toUpperCase();
+    if (!Object.hasOwn(TOOLS, type)) return { errore: 'questa azione non c\'è' };
+    const campi = {};
+    for (const [k, sch] of Object.entries(valore(TOOLS[type].properties, {}) || {})) {
+      if (!Object.hasOwn(action, k) || action[k] == null) continue;
+      if (sch.type === 'string' && typeof action[k] === 'object') return { errore: `«${k}» va scritto come testo` };
+      campi[k] = action[k];
+    }
+    const errore = cosaManca(type, campi);
+    return errore ? { errore } : { azione: { ...campi, type, ...(action._callId ? { _callId: action._callId } : {}) } };
   }
 
   // Lo strumento generale e l'azione → il tipo eseguito. Un nome di tipo (le storie di prima, le prove) vale ancora.
@@ -712,14 +874,7 @@
         }
       }
       // Lo schema generale non può dire i campi obbligatori di ogni azione: li controlla qui, prima del gestore.
-      if (strumento && !argsError && TOOLS[type]) {
-        const manca = (TOOLS[type].required || []).filter((k) => campi[k] === undefined || campi[k] === null);
-        if (manca.length) argsError = `per ${chiamata(type)} manca ${manca.join(', ')}`;
-        const unoDi = TOOLS[type].unoDi || [];
-        if (!argsError && unoDi.length && unoDi.every((k) => campi[k] === undefined || campi[k] === null)) {
-          argsError = `per ${chiamata(type)} serve almeno uno fra ${unoDi.join(', ')}`;
-        }
-      }
+      if (strumento && !argsError && TOOLS[type]) argsError = cosaManca(type, campi);
       if (!argsError && TOOLS[type] && TOOLS[type].argomenti) TOOLS[type].argomenti(campi);
       const action = { ...campi, type, _callId: String(c.id || '') };
       if (argsError) action._argsError = argsError;
@@ -772,7 +927,7 @@
   }
 
   global.SN_ACTION_TOOLS = {
-    TOOLS, NAMES, STRUMENTI, NOMI_STRUMENTI, AZIONI, definitions, haRisultato, chiamata, toolCallsToActions, legacyEnvelope,
+    TOOLS, NAMES, STRUMENTI, NOMI_STRUMENTI, AZIONI, definitions, definizioniDi, haRisultato, chiamata, toolCallsToActions, allaLettera, legacyEnvelope,
     assistantMessage, toolMessage,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

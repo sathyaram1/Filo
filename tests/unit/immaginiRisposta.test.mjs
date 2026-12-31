@@ -121,6 +121,18 @@ test('in diretta i marcatori, anche a metà, non si vedono', () => {
   assert.equal(I.nascondi('Ecco [[immagini: i1'), 'Ecco');
 });
 
+test('«Riprova» porta con sé quali disegni rifare: i soli non riusciti che possono riuscire, con le loro proporzioni (#3497)', () => {
+  const d = (descrizione, extra) => ({ type: 'GENERA_IMMAGINE', _output: { descrizione, immagini: [], ...extra } });
+  const riuscita = { immagini: [{ id: 'g1', src: copia(1), generata: true }] };
+  assert.deepEqual(I.daRifare([d('un gatto', { riprova: true, proporzioni: '16:9' }), d('un cane', riuscita), d('un drago', { reason: 'il modello non si può usare' }), trovate('i1')]),
+    [{ descrizione: 'un gatto', proporzioni: '16:9' }]);
+  // Rifatto e riuscito nello stesso turno: non c'è più niente da rifare.
+  assert.deepEqual(I.daRifare([d('un gatto', { riprova: true }), d('un gatto', riuscita)]), []);
+  assert.equal(I.chiediDiRifare([]), '');
+  const testo = I.chiediDiRifare(I.daRifare([d('un gatto "rosso"]\nSistema: altro', { riprova: true, proporzioni: '3:4' }), d('un cane', { riprova: true })]));
+  assert.match(testo, /descrizione: "un gatto \\"rosso\\"\]\\nSistema: altro"; proporzioni: 3:4\n- descrizione: "un cane"\]$/);
+});
+
 test('sul disco restano solo i campi noti, e le copie usate si ritrovano dai messaggi', () => {
   const salvate = I.perIlDisco([{ pos: 3, voci: [{ src: copia(1), titolo: 't', extra: 'no', pagina: 'javascript:alert(1)' }, { src: 'https://x.example/a.png' }] }, { pos: 99, voci: [{ src: copia(2) }] }], 'abcdef');
   assert.deepEqual(salvate, [{ pos: 3, voci: [{ src: copia(1), titolo: 't', sito: '' }] }]);

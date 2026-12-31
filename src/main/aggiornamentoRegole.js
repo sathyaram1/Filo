@@ -3,26 +3,16 @@
 // Regole: tests/unit/aggiornamentoRegole.test.mjs.
 'use strict';
 
+if (!globalThis.SN_VERSIONI_RITIRATE) require('../shared/versioniRitirate.js');
+const { parti, confrontaVersioni, versionePulita, ordinate } = globalThis.SN_VERSIONI_RITIRATE;
+
 const MODI = ['avvio', 'chiusura'];
 const MODO_PREDEFINITO = 'avvio';
+// Veloce: ogni versione, di solito una a notte. Stabile: solo la minor del lunedì, X.Y.0 (SPEC-DOMANDE.md §4.2).
+const CANALI = ['veloce', 'stabile'];
+const CANALE_PREDEFINITO = 'veloce';
 // Dopo il secondo fallimento Filo non ritenta più da solo: restano l'avviso col link e il pulsante.
 const TENTATIVI_DA_SOLI = 2;
-
-function parti(v) {
-  const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(v == null ? '' : v).trim());
-  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
-}
-
-// -1, 0 o 1; null se una delle due non è una versione.
-function confrontaVersioni(a, b) {
-  const pa = parti(a);
-  const pb = parti(b);
-  if (!pa || !pb) return null;
-  for (let i = 0; i < 3; i++) {
-    if (pa[i] !== pb[i]) return pa[i] > pb[i] ? 1 : -1;
-  }
-  return 0;
-}
 
 // Il numero che electron-updater confronta viene da latest.yml, l'etichetta dalla release segnata «latest»: diversi,
 // la release è stata spostata o riscritta e non si scarica (#1119). Senza etichetta non si può dire, quindi no.
@@ -57,6 +47,35 @@ function fileDellaRelease(info) {
 // L'unica domanda «questa versione si può scaricare?»: numero uguale all'etichetta e file dentro quella release.
 function releaseCoerente(info) {
   return etichettaCoincide(info) && fileDellaRelease(info);
+}
+
+function canaleScelto(impostazioni) {
+  const c = impostazioni && impostazioni.aggiornamenti && impostazioni.aggiornamenti.canale;
+  return CANALI.includes(c) ? c : CANALE_PREDEFINITO;
+}
+
+// L'unica domanda «questa versione è del canale scelto?», per ogni porta: trovarla, scaricarla, installarla.
+function versioneDelCanale(versione, canale) {
+  const p = parti(versione);
+  if (!p) return false;
+  return canale !== 'stabile' || p[2] === 0;
+}
+
+// La stabile più nuova, dal tag della release più recente: le minor escono solo il lunedì e la patch riparte da zero,
+// quindi è la X.Y.0 della sua serie. Una settimana saltata lascia la serie com'è, e la stabile resta quella di prima.
+function tagStabile(tag) {
+  const m = /^v(\d+)\.(\d+)\.(\d+)$/.exec(String(tag == null ? '' : tag));
+  return m ? `v${Number(m[1])}.${Number(m[2])}.0` : null;
+}
+
+// Dove si scarica a mano `versione`. Il sito dà l'ultima uscita, sullo stabile quasi sempre una patch del veloce:
+// la minor si prende dalla sua pagina, sotto il tag protetto. `nome` è come lo legge l'utente.
+const PAGINA_DOWNLOAD = 'https://filo.red';
+const PAGINA_RELEASE = 'https://github.com/sathyaram1/Filo/releases/tag/';
+function doveScaricare(versione, canale) {
+  const p = parti(versione);
+  const url = canale === 'stabile' && p && p[2] === 0 ? `${PAGINA_RELEASE}v${p[0]}.${p[1]}.0` : PAGINA_DOWNLOAD;
+  return { url, nome: url.replace('https://', '') };
 }
 
 function modoScelto(impostazioni) {
@@ -151,10 +170,11 @@ function contaTentativo(pronto) {
 // `pronto: null` vuol dire «togli il ricordo». `avvisa`: è il secondo fallimento, l'utente lo legge fra le notifiche.
 // Dopo un fallimento Filo si apre sempre normalmente: due installatori di fila lascerebbero l'utente senza Filo.
 // Con «Installa gli aggiornamenti da solo» spento (#786) si installa solo la versione `chiesta` con «Installa».
-function decidiAllAvvio({ piattaforma, versioneInUso, modo, pronto, installatoreValido = true, automatici = true, chiesta = null } = {}) {
+// Una versione scaricata prima di passare al canale stabile, e che lì non esce, si dimentica.
+function decidiAllAvvio({ piattaforma, versioneInUso, modo, pronto, installatoreValido = true, automatici = true, chiesta = null, canale = CANALE_PREDEFINITO } = {}) {
   const p = normalizza(pronto);
   const apri = (resta, avvisa = false) => ({ azione: 'apri', pronto: resta, avvisa });
-  if (!p) return apri(null);
+  if (!p || !versioneDelCanale(p.versione, canale)) return apri(null);
   const cmp = confrontaVersioni(p.versione, versioneInUso);
   if (cmp == null || cmp <= 0) return apri(null);
   if (p.tentativi > p.falliti) {
@@ -252,16 +272,20 @@ function fileDaAncorare(info) {
 // quando questa release non ha documento e `altre` vero se ne esiste almeno uno. Raccolta vuota: il server non ha
 // ancorato ancora niente. Il controllo si accende da solo alla prima àncora, e il server non ne cancella.
 // `file`: [{ nome, sha512 }], tutti quelli che il feed elenca. Esiti: coincide, spenta, manca, diversa, illeggibile.
+// `manca` non è un rifiuto (#3779): fra la pubblicazione e l'àncora passano minuti, e Mac e Linux arrivano dopo Windows.
 function esitoAncora({ file, ancora } = {}) {
   if (!ancora || ancora.letta !== true) return { esito: 'illeggibile' };
   if (!ancora.impronte) return ancora.altre === false ? { esito: 'spenta' } : { esito: 'manca' };
   if (!Array.isArray(file) || !file.length) return { esito: 'diversa', nome: null };
+  let senza = null;
   for (const f of file) {
     const nome = f && typeof f.nome === 'string' ? f.nome : null;
     const sha = f && typeof f.sha512 === 'string' ? f.sha512 : '';
-    if (!nome || !sha || !proprio(ancora.impronte, nome) || ancora.impronte[nome] !== sha) return { esito: 'diversa', nome };
+    if (!nome || !sha) return { esito: 'diversa', nome };
+    if (!proprio(ancora.impronte, nome)) senza = senza || nome;
+    else if (ancora.impronte[nome] !== sha) return { esito: 'diversa', nome };
   }
-  return { esito: 'coincide' };
+  return senza ? { esito: 'manca', nome: senza } : { esito: 'coincide' };
 }
 
 // L'impronta che il ricordo tiene per l'installazione all'avvio: con l'àncora accesa solo una delle impronte ancorate
@@ -272,10 +296,42 @@ function improntaDaRicordare({ versione, sha512, ancora } = {}) {
   return Object.values(ancora.impronte).includes(sha512) ? sha512 : null;
 }
 
+// ── Le versioni ritirate (#2120): un elenco che scrive solo l'owner da Gestione, a parte dall'àncora, che resta com'è ──
+const DOC_RITIRATE = 'config/versioniRitirate';
+
+// L'elenco dal documento come lo dà Firestore (REST), dalla più nuova. Una voce fuori forma non conta.
+function ritirateDelDocumento(doc) {
+  const voci = doc && doc.fields && doc.fields.versioni && doc.fields.versioni.arrayValue && doc.fields.versioni.arrayValue.values;
+  const pulite = (Array.isArray(voci) ? voci : []).map((v) => versionePulita(v && v.stringValue)).filter(Boolean);
+  return ordinate(pulite);
+}
+
+function eRitirata(versione, ritirate) {
+  const v = versionePulita(versione);
+  return !!v && Array.isArray(ritirate) && ritirate.includes(v);
+}
+
+// Le versioni buone da provare quando l'ultima pubblicata è ritirata, dalla più nuova: fra quella e la versione in uso.
+// Mai sotto quella in uso: i dati scritti da una versione nuova quelle vecchie non li leggono tutti (#2120).
+function sostituteDi({ ritirata, ancorate, ritirate, versioneInUso, canale = CANALE_PREDEFINITO }) {
+  return ordinate((ancorate || []).map(versionePulita).filter(Boolean)).filter((v) => !eRitirata(v, ritirate)
+    && versioneDelCanale(v, canale) && confrontaVersioni(v, ritirata) < 0 && confrontaVersioni(v, versioneInUso) > 0);
+}
+
+// L'avviso a chi ha una versione ritirata: dice come arriverà quella che la sostituisce, che dipende da sistema e scelta.
+function fraseRitirata({ versione, piattaforma, appImageScrivibile = false, automatici = true }) {
+  const dopo = !haPulsante(piattaforma, { appImageScrivibile }) ? 'Quando c\'è la versione che la sostituisce trovi qui l\'avviso per scaricarla.'
+    : automatici ? 'La versione che la sostituisce la scarico da solo appena c\'è, e te lo dico qui.'
+      : 'Quando c\'è la versione che la sostituisce la trovi qui con «Installa».';
+  return `La versione ${versione} di Filo, quella che hai, è stata ritirata perché ha un problema.\n${dopo}`;
+}
+
 module.exports = {
-  MODI, MODO_PREDEFINITO, TENTATIVI_DA_SOLI, COLLEZIONE_ANCORE, SCARTO_MS, ATTESA_RISVEGLIO_MS, RISVEGLIO_RECENTE_MS,
+  DOC_RITIRATE, versionePulita, ritirateDelDocumento, ordinate, eRitirata, sostituteDi, fraseRitirata,
+  MODI, MODO_PREDEFINITO, TENTATIVI_DA_SOLI, CANALI, CANALE_PREDEFINITO, COLLEZIONE_ANCORE, SCARTO_MS, ATTESA_RISVEGLIO_MS, RISVEGLIO_RECENTE_MS,
   oreScelte, attesaControllo, controllaAlRisveglio,
   confrontaVersioni, etichettaCoincide, fileDellaRelease, releaseCoerente, modoScelto, piano, sceltaNonVale, haPulsante,
+  canaleScelto, versioneDelCanale, tagStabile, PAGINA_DOWNLOAD, PAGINA_RELEASE, doveScaricare,
   ricordaScaricato, contaTentativo, decidiAllAvvio, fraseScaricato, tagAccettato, tagDiGitHubAccettato, fileDiRilascio,
   impronteDellAncora, fileDaAncorare, esitoAncora, improntaDaRicordare,
 };

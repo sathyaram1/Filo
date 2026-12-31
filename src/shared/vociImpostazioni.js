@@ -25,6 +25,13 @@
         tabPreviewEnabled: 'tabPreview.enabled',
         tabPreviewSize: 'tabPreview.size',
         ctrlTabModo: 'ctrlTab.modo',
+        lettoreAttivo: 'lettoreAudio.attivo',
+        lettorePartenza: 'lettoreAudio.partenza',
+        lettoreCoda: 'lettoreAudio.coda',
+        lettorePausa: 'lettoreAudio.pausaConAltri',
+        lettoreTrascrivi: 'lettoreAudio.trascriviDaSolo',
+        lettoreProponiTrascrivi: 'lettoreAudio.spente',
+        lettoreProponiRipeti: 'lettoreAudio.spente',
         autoArchiveEnabled: 'autoArchive.enabled',
         autoArchiveOnClose: 'autoArchive.onClose',
         autoArchiveIdleHours: 'autoArchive.idleHours',
@@ -54,8 +61,12 @@
         terminalEnabled: 'terminal.enabled',
         schermoGuarda: 'schermo.guarda',
         schermoFotoAssistente: 'schermo.fotoAllAssistente',
+        fogliInFilo: 'fogli.inFilo',
         terminalShell: 'terminal.shell',
         nomiSensatiScaricamenti: 'nomiSensati.scaricamenti',
+        archiviInFilo: 'archivi.inFilo',
+        archiviLeggiDentro: 'archivi.leggiDentro',
+        schedeLeggere: 'schedeAperte.leggere',
         altreAppEnabled: 'altreApp.enabled',
         barraSpinta: 'barraLaterale.spinta',
         barraStriscia: 'barraLaterale.striscia',
@@ -66,6 +77,10 @@
         menuIconeIcona: 'menuIcone.icona',
         menuIconeColonne: 'menuIcone.colonne',
         menuIconeNome: 'menuIcone.nome',
+        menuIconeChiusura: 'menuIcone.chiusura',
+        menuIconeOrdineUso: 'menuIcone.ordineUso',
+        menuIconeAnteprimaAccesa: 'menuIcone.anteprima',
+        menuIconeAnteprima: 'menuIcone.anteprimaMs',
         tastieraDisposizione: 'tastieraSchermo.disposizione',
         tastieraTasto: 'tastieraSchermo.tasto',
         tastieraOpacita: 'tastieraSchermo.opacita',
@@ -81,10 +96,18 @@
         aggiornamentiAutomatici: 'aggiornamenti.automatici',
         aggiornamentiInstalla: 'aggiornamenti.installa',
         aggiornamentiOgniOre: 'aggiornamenti.ogniOre',
+        aggiornamentiCanale: 'aggiornamenti.canale',
         propostaEmailAttiva: 'propostaEmail.attiva',
         propostaEmailIncognito: 'propostaEmail.incognito',
+        compilaPassword: 'compilazione.password',
+        compilaIndirizzi: 'compilazione.indirizzi',
+        compilaCarte: 'compilazione.carte',
+        compilaSalva: 'compilazione.salva',
         testoCampiAttivo: 'testoDeiCampi.attivo',
         testoCampiGiorni: 'testoDeiCampi.giorni',
+        documentiApriQui: 'documenti.apriQui',
+        documentiApriScaricati: 'documenti.apriScaricati',
+        documentiRicordaDati: 'documenti.ricordaDati',
         contestoGiorni: 'contestoFilo.giorni',
         contestoToken: 'contestoFilo.token',
         contestoSoglia: 'contestoFilo.soglia',
@@ -97,27 +120,59 @@
         lunghezzaTesti: 'lunghezzaRisposte.testi',
         lunghezzaBrevi: 'lunghezzaRisposte.brevi',
         corsiaSoglia: 'corsiaVeloce.soglia',
-        avvisoCreditiAttivo: 'avvisoCrediti.attivo',
-        avvisoCreditiGiorni: 'avvisoCrediti.giorni',
-        avvisoCreditiPercento: 'avvisoCrediti.percento',
+        corsiaBozza: 'corsiaVeloce.bozza',
+        ricordiSoglia: 'ricordi.soglia',
+        ricordiMassimo: 'ricordi.massimo',
         spiegaAnticipata: 'spiegaAnticipata.enabled',
         precaricoVisibili: 'precarico.visibili',
+        videoAttivo: 'lettoreVideo.attivo',
+        videoRiprendi: 'lettoreVideo.riprendi',
+        videoFigurine: 'lettoreVideo.figurine',
+        videoProponiRipeti: 'lettoreVideo.proposte.ripeti',
+        videoProponiPezzo: 'lettoreVideo.proposte.salvaPezzo',
+        videoProponiCopia: 'lettoreVideo.proposte.tieniCopia',
+        precaricoPagina: 'precarico.paginaPronta',
+        schedePagineGiudizio: 'schedePagine.giudizio',
         feedbackRilettura: 'feedbackRilettura.enabled',
         menuRigheSelezione: 'menuNelloStrato.righeSelezione',
         traduzioneNascoste: 'traduzionePagina.nascoste',
         letturaPagineAccessi: 'letturaPagineAccessi',
+        commentiTutti: 'commentiTutti.modo',
+        batteriaSuggerimenti: 'batteriaSuggerimenti',
         bluetoothSondaggio: 'bluetoothSondaggio',
         bluetoothSondaggioFuori: 'bluetoothSondaggioFuori',
         bluetoothAccesi: 'bluetoothAccesi',
         filoParlaDownload: 'filoParla.downloadOgniMin',
         dimenticaSitoDopo: 'security.cookies.dimenticaDopoMin',
         descriviImmagini: 'descriviImmagini.enabled',
+        creaImmagini: 'creaImmagini.enabled',
+        sfondoQuattro: 'creaImmagini.quattroProposte',
+        sfondoHomeOgni: 'caroselloSfondo.ogni',
         rifiutoModello: 'rifiutoModello.enabled',
+        fotoDati: 'foto.proponiDati',
+        fotoLimite: 'foto.proponiLimite',
+        fotoRaddrizza: 'foto.proponiRaddrizza',
+        fotoBordi: 'foto.proponiBordi',
+        fotoSchiarisci: 'foto.proponiSchiarisci',
         contatoriAttivi: 'contatori.attivi',
         aiutoAcceso: 'featureFlags.help',
         aiutoCommenti: 'aiutoCommenti.enabled',
         strumentiSviluppo: 'strumentiSviluppo.enabled',
         editorCodicePredefinito: 'editorCodice.predefinito',
+        editorCodiceMd: 'editorCodice.md',
+        editorCodiceJson: 'editorCodice.json',
+        editorCodiceCsv: 'editorCodice.csv',
+        editorCodiceLog: 'editorCodice.log',
+        editorCodiceTxt: 'editorCodice.txt',
+        lettoreSpiega: 'lettore.spiega',
+        lettorePassword: 'lettore.password',
+        lettoreAggiusta: 'lettore.aggiusta',
+        lettoreSpazio: 'lettore.spazio',
+        lettoreSegui: 'lettore.segui',
+        lettoreMarkdown: 'lettore.markdown',
+        lettoreTabella: 'lettore.tabella',
+        lettoreVoci: 'lettore.voci',
+        lettoreLog: 'lettore.log',
         correttoreAcceso: 'featureFlags.spellcheck',
         correttoreSuggerimenti: 'featureFlags.spellcheckContext',
         correttoreModello: 'correttore.modelloErrori',
@@ -135,41 +190,63 @@
         doppioCtrlAcceso: 'doppioCtrl.acceso',
         doppioCtrlSoglia: 'doppioCtrl.sogliaMs',
         ricercaFiloPausa: 'ricercaFilo.pausaMs',
+        riflessioneAccesa: 'riflessione.acceso',
+        riflessioneOra: 'riflessione.ora',
+        riflessionePausa: 'riflessione.pausaMin',
+        riflessioneBatteria: 'riflessione.batteriaMin',
+        riflessioneSpesa: 'riflessione.spesaMax',
         tabPreviewRitardo: 'tabPreview.ritardoMs',
         ctrlTabElenco: 'ctrlTab.elencoMs',
       },
       gruppi: {
-        tokenCode: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',
+        tokenCode: 'themeTokens.*', iconeMovimento: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',
         bluetoothPreferiti: 'bluetoothPreferiti',
         scorciatoieFilo: 'scorciatoie.*',
+        'sec-scorciatoie': 'combinazioni',
         doppioToccoLettere: 'doppioTocco.lettere',
+        riflessioneArgomenti: 'riflessione.argomenti.*',
+        paroleBarra: 'paroleBarra.*',
         autonomia: 'autonomia.livello',
         altreAppElenco: 'altreApp.applicazioni',
       },
-      altrove: { documentiCercate: 'cartelleCercate' },
+      altrove: { documentiCercate: 'cartelleCercate', fidatiMittenti: 'mittentiFidati', fidatiSiti: 'sitiFidati' },
       fuori: {
+        fidatiMittenteNuovo: 'aggiunge un indirizzo ai mittenti fidati, che non stanno nelle impostazioni: dalla chat è posta(fidati_di)',
+        fidatiSitoNuovo: 'aggiunge un sito ai siti fidati, che non stanno nelle impostazioni: dalla chat è posta(fidati_di)',
         doppioToccoNuova: 'la lettera di una nuova assegnazione: si salva con «Aggiungi» insieme a dove porta, in doppioTocco.lettere',
         doppioToccoDove: 'dove porta la nuova lettera: si salva con «Aggiungi» insieme alla lettera, in doppioTocco.lettere',
         sfondoHomeFile: 'il file scelto per lo sfondo della home: diventa il token themeTokens.home.sfondo, che dalla chat si mette con un\'immagine allegata',
+        sfondoHomeParole: 'la richiesta di uno sfondo a parole: parte con Invio e fa la stessa cosa della chat, con le azioni sulle immagini',
       },
       messaggi: {
         SFONDO_HOME_IMPOSTA: 'IMPOSTA_ESTETICA',
+        SFONDO_A_PAROLE: 'IMMAGINI_WEB',
+        SFONDO_CAROSELLO: 'CAROSELLO',
         DOCUMENTI_STATO: 'CERCA_DOCUMENTI',
         DOCUMENTI_DIMENTICA: 'IMPOSTA_PREFERENZA',
         DOCUMENTI_SCEGLI_CARTELLA: 'apre la finestra del sistema per scegliere una cartella: dalla chat la cartella si dice col suo percorso (cartelle_documenti)',
+        DOCUMENTI_APERTI_STATO: 'mostra ciò che resta sul computer dei documenti Word aperti (modifiche, dati dei moduli, firme) e ne toglie o rimette una voce: sono dati dell’utente, non un’impostazione, e la chat gli apre la pagina lì',
         FILO_GET_ONBOARDING: 'rilegge le interviste di benvenuto passate per mostrarle: non è un valore da cambiare',
         DEFAULT_MODELS_PUBLIC: 'legge i valori predefiniti dei tetti della chat e delle risposte per mostrarli accanto ai campi: non salva niente',
         FILO_STIMA_SOGLIA: 'legge listino e modelli per stimare costo e attesa accanto alla soglia di compattazione, al budget di un messaggio e al tetto di un esito: non salva niente',
+        STIMA_COSTO_FUNZIONE: 'legge costo e attesa del modello che crea le immagini e di quello della corsia veloce, da mostrare accanto alle loro caselle: non salva niente',
         FILO_RESTART_ONBOARDING: 'PULSANTE_PREFERENZE',
         FILO_ONBOARDING_TOGLI: 'toglie per sempre un’intervista conservata: per una sola la chat non ha un’azione (tutte insieme vanno con memoria(cancella_tutto), che vuole «conferma»), e gli apre la pagina lì',
         RESET_SETTINGS: 'PULSANTE_PREFERENZE',
         TTS_SYNTH: 'PULSANTE_PREFERENZE',
         TTS_VOICES: 'legge le voci installate per riempire il menu: non salva niente',
+        FIDUCIA_VISTA: 'ELENCA_FIDATI',
+        FIDUCIA_PREPARA: 'SEGNA_FIDATO',
+        FIDUCIA_AGGIUNGI: 'SEGNA_FIDATO',
+        FIDUCIA_TOGLI: 'TOGLI_FIDATO',
         TERMINALE_FIDATI: 'legge gli autori a cui hai dato fiducia nel terminale per mostrarli: non salva niente',
         TERMINALE_TOGLI_FIDATO: 'toglie la fiducia a un autore del terminale: la fiducia nasce e si toglie fuori dalla chat, che apre la pagina lì',
         OPEN_URL: 'apre una pagina collegata: non salva niente',
+        FILO_RIFLESSIONE: 'legge i titoli degli argomenti della riflessione per disegnarne gli interruttori: non salva niente',
+        STIMA_COSTO_FUNZIONE: 'legge la stima del costo della riflessione col modello scelto, da mostrare accanto al tetto: non è un valore da cambiare',
         SISTEMA_COMANDA: 'legge i dispositivi Bluetooth abbinati per scrivere il nome accanto all’indirizzo dei preferiti: non cambia niente',
         REGISTRA_TASTI: 'lascia arrivare alla pagina i tasti premuti mentre si registra una scorciatoia: dalla chat la combinazione si scrive (scorciatoia)',
+        USI_ICONE_AZZERA: 'PULSANTE_PREFERENZE',
         CONTATORI_EVENTO: 'conta per i contatori anonimi cosa si rimette di serie (#1471): non salva niente e non legge impostazioni',
         TESTO_CAMPI_STATO: 'conta i testi dei campi conservati per scriverlo sul tasto che li cancella: non salva niente',
         TESTO_CAMPI_ELENCO: 'legge i testi dei campi conservati per mostrarli nell’elenco: non salva niente',
@@ -217,12 +294,14 @@
         'fp-mode-default': 'security.fingerprint.mode',
         'fp-mode-privacy': 'security.fingerprint.mode',
         'sec-tetto-acquisto': 'acquistiPagina.tettoPerAcquisto',
+        'sec-clip-tieni': 'security.cronologiaAppunti',
+        'sec-clip-scelta': 'appuntiDa',
       },
       gruppi: { 'sec-cookies-banners': 'security.cookies.bannerSites', 'sec-delicate-campi': 'security.pagineDelicate.nonDelicati', 'privacy-chiedi': 'security.privacy.chiedi', 'sec-cookies-accessi': 'security.cookies.loggedSites', 'sec-cookies-riquadri': 'security.cookies.embedSites', 'sec-safebrowse-fidati': 'security.safeBrowse.trustedSites', 'sec-cat-list': 'security.siteBlock.categorie', 'sec-popup-consentiti': 'security.popupConsentiti', 'sec-adblock-eccezioni': 'security.adblock.eccezioni', 'sec-riquadri-nascosti': 'security.riquadriNascosti', 'sec-venditori': 'acquistiPagina.venditori' },
       altrove: { 'sec-perm-list': 'permessiSiti' },
       fuori: {
         'sec-clip-search': 'cerca fra le voci della cronologia appunti mostrate nella pagina: non è un valore da salvare',
-        'sec-wipe-identity': 'sceglie se «Cancella tutti i dati di Filo» porta via anche l’identità dei crediti: vale per quella conferma, non è un valore da salvare',
+        'sec-wipe-identity': 'sceglie se «Cancella tutti i dati di Filo» porta via anche il posto in Filo: vale per quella conferma, non è un valore da salvare',
         'sec-wipe-word': 'la parola «conferma» che sblocca «Cancella tutti i dati di Filo»: la scrive l’utente, non è un valore da salvare',
         'sec-export-keys': 'sceglie se l’archivio esportato porta anche le chiavi API: vale per quell’esportazione, non è un valore da salvare',
         'sec-wipe-export-keys': 'la stessa scelta di «Includi le chiavi» dentro la conferma di «Cancella tutti i dati di Filo»: vale per quell’esportazione, non è un valore da salvare',
@@ -244,10 +323,12 @@
         IMPORT_DATA_PREVIEW: 'PULSANTE_PREFERENZE',
         IMPORT_DATA_APPLY: 'PULSANTE_PREFERENZE',
         CANCELLA_TUTTI_I_DATI: 'pulsante che fa un’azione (cancella tutti i dati di Filo con la parola scritta): resta nella pagina, la chat ci porta con scheda(apri) e non cancella',
-        CANCELLA_TUTTI_I_DATI_STATO: 'dice alla conferma di «Cancella tutti i dati di Filo» se c’è un’identità dei crediti da tenere: non è un valore da cambiare',
+        CANCELLA_TUTTI_I_DATI_STATO: 'dice alla conferma di «Cancella tutti i dati di Filo» se c’è un posto in Filo da tenere: non è un valore da cambiare',
         GET_CLIPBOARD_HISTORY: 'la cronologia appunti è un dato dell’utente (anche password copiate), non un’impostazione: si legge nella pagina',
-        REMOVE_CLIPBOARD_ENTRY: 'pulsante che fa un’azione (toglie una voce della cronologia appunti): resta nella pagina',
-        CLEAR_CLIPBOARD_HISTORY: 'pulsante che fa un’azione (svuota la cronologia appunti): resta nella pagina',
+        REMOVE_CLIPBOARD_ENTRY: 'TOGLI_APPUNTI',
+        RESTORE_CLIPBOARD_ENTRY: 'RIMETTI_APPUNTI',
+        CLEAR_CLIPBOARD_HISTORY: 'TOGLI_APPUNTI',
+        RIMETTI_APPUNTO: 'pulsante che fa un’azione (rimette negli appunti una voce della cronologia): resta nella pagina',
       },
     },
     options: {
@@ -271,7 +352,8 @@
         DEFAULT_MODELS_PUBLIC: 'legge i modelli predefiniti condivisi per mostrarli: non salva niente',
         IN_PAUSA_STATO: 'legge quali app sono in pausa per nascondere le loro funzioni dall\'elenco: non salva niente',
         GET_COSTS: 'legge la spesa del mese per mostrarla: non salva niente',
-        STIMA_COSTO_MODELLI: 'legge listino, saldo, token medi e i modelli che ragionano sempre, per le note accanto ai modelli: non salva niente',
+        STIMA_COSTO_MODELLI: 'legge listino, token medi e i modelli che ragionano sempre, per le note accanto ai modelli: non salva niente',
+        HOST_VELOCITA: 'legge i tempi misurati degli host di ogni modello, per la riga accanto ai modelli: non salva niente',
         TEST_DEFAULT_MODEL: 'prova di un modello: non salva niente',
         TEST_PROVIDER: 'prova della chiave: non salva niente',
       },
@@ -297,6 +379,16 @@
       nome: 'permessi dei siti (risposte ricordate)',
       come: 'impostazioni(togli_permesso) per toglierne una',
       parole: 'permessi permesso microfono fotocamera appunti posizione notifiche schermi presenza strumenti rete file cartelle consentito negato',
+    },
+    mittentiFidati: {
+      nome: 'mittenti fidati (posta letta dalla scheda di Gmail)',
+      come: 'posta(fidati_di) per aggiungerne uno, posta(non_fidarti) per toglierlo',
+      parole: 'mittenti mittente fidati fidato fiducia posta mail email indirizzi gmail inviati',
+    },
+    sitiFidati: {
+      nome: 'siti fidati (pagine lette dalle schede aperte)',
+      come: 'posta(fidati_di) per aggiungerne uno, posta(non_fidarti) per toglierlo',
+      parole: 'siti sito fidati fidato fiducia pagine schede lettura',
     },
     // #1346 — «che modello usi per la chat?»: il modello che ogni funzione usa adesso, e da dove viene.
     modelliFunzioni: {
@@ -343,6 +435,11 @@
       const TC = global.SN_TAB_COLOR;
       return TC && Array.isArray(TC.IDENTITY_PARAM_META) ? TC.IDENTITY_PARAM_META.map((m) => `tabColor.${m.key}`) : [];
     }
+    // Gli argomenti della riflessione, ognuno col suo interruttore; le parole imparate sono una riga sola, l'elenco.
+    if (base === 'riflessione.argomenti') {
+      return Object.keys((global.SN_CAMBI && global.SN_CAMBI.VOCI) || {}).filter((k) => k.startsWith(`${base}.`) && !jolly(k));
+    }
+    if (base === 'paroleBarra') return ['paroleBarra'];
     return [];
   }
 
@@ -382,6 +479,7 @@
     if (has(ALTROVE, percorso)) return ALTROVE[percorso].nome;
     // SN_CAMBI non ha il livello (autonomia.* sta fra le sue escluse): il nome è quello della sezione di Preferenze (#1117).
     if (percorso === 'autonomia.livello') return 'livello di autonomia (Autonomia di Filo)';
+    if (percorso === 'paroleBarra') return 'parole imparate per la ricerca e i comandi della home';
     if (percorso.startsWith('themeTokens.')) {
       const T = global.SN_THEME_TOKENS;
       const t = T && T.get ? T.get(percorso.slice(12)) : null;
@@ -438,6 +536,17 @@
   function radice(w) {
     return w.length > 5 ? w.slice(0, w.length - 2) : w;
   }
+  // La stessa parola al singolare o al plurale: cambia solo la vocale finale («posto», «posti»). PURA.
+  function stessaParola(a, b) {
+    return a === b || (a.length > 3 && a.length === b.length && a.slice(0, -1) === b.slice(0, -1) && /[aeiou]$/.test(a) && /[aeiou]$/.test(b));
+  }
+  // Una parola cercata dentro un testo piano, la regola unica di Preferenze e Gestione. Corta o in cifre vale solo
+  // intera: «a» starebbe dentro tutto. PURA.
+  function combacia(testo, parola) {
+    const intere = () => testo.split(/\s+/);
+    if (parola.length < 3 || /^\d+$/.test(parola)) return intere().includes(parola);
+    return testo.includes(radice(parola)) || intere().some((x) => stessaParola(x, parola));
+  }
   function sinonimi(percorso) {
     const P = global.SN_PREF;
     // «deck builder», «correttore»: i nomi con cui le persone dicono una funzione trovano anche il suo modello (#1602).
@@ -464,13 +573,13 @@
   }
   // Una voce combacia per nome, o perché il suo elenco contiene il sito cercato («ho bloccato facebook.com?»).
   function cercaVoci(tutte, cerca, settings) {
-    const parole = piano(cerca).split(/\s+/).filter((w) => w.length >= 3 && !NON_CERCARE.has(w)).map(radice);
+    const parole = piano(cerca).split(/\s+/).filter((w) => w.length >= 3 && !NON_CERCARE.has(w));
     if (!parole.length) return tutte;
     const siti = paroleSito(cerca);
     const dominio = siti.some((w) => /[^.]\.[^.\d]{2,}$/.test(w));
     return tutte.filter((v) => {
       const testo = piano(`${v.nome} ${v.come} ${v.percorso} ${v.titolo} ${sinonimi(v.percorso)}`);
-      if (parole.some((w) => testo.includes(w))) return true;
+      if (parole.some((w) => combacia(testo, w))) return true;
       const lista = settings ? leggi(settings, v.percorso) : null;
       if (!Array.isArray(lista)) return false;
       // Cercato un sito con la sua estensione, ogni elenco di siti torna: anche per poter dire «non c'è».
@@ -541,6 +650,10 @@
       const l = AP.scelte(settings).map((x) => `${x.nome} → ${AP.ETICHETTE[x.stato].toLowerCase()}`);
       return l.length ? `${l.join(', ')}; le altre chiedono la prima volta` : 'nessuna scelta: ogni applicazione chiede la prima volta';
     }
+    if (percorso === 'paroleBarra') {
+      const l = Object.keys(v && typeof v === 'object' ? v : {});
+      return l.length ? `${l.slice(0, MAX_ELENCO).join(', ')}${l.length > MAX_ELENCO ? ` e altre ${l.length - MAX_ELENCO}` : ''}` : 'nessuna';
+    }
     const K = global.SN_CAMBI;
     const voce = K && K.voce ? K.voce(percorso) : null;
     if (voce && voce.segreto) return v ? 'inserita (il valore non si mostra)' : 'non inserita';
@@ -563,6 +676,11 @@
       const T = global.SN_TASTI;
       const a = T.AZIONI_FILO.find((x) => `scorciatoie.${x.id}` === percorso);
       if (a) return typeof v === 'string' && v ? T.etichettaFilo(v, sistema || undefined) : `${T.etichettaFilo(a.serie, sistema || undefined)} (di serie)`;
+    }
+    if (percorso === 'combinazioni') {
+      if (!global.SN_COMBINAZIONI && typeof require === 'function') { require('./tasti.js'); require('./disposizioneIcone.js'); require('./combinazioni.js'); }
+      const l = global.SN_COMBINAZIONI ? global.SN_COMBINAZIONI.lista(v, sistema || undefined) : [];
+      return l.map((c) => `${c.nome}: ${c.etichetta}`).join('; ') || 'nessuna';
     }
     if (percorso === 'terminal.shell' && sistema && sistema !== 'win32' && !['bash', 'sh'].includes(v)) return 'shell di sistema (sh)';
     if (percorso === 'aggiornamenti.installa') {
@@ -636,6 +754,6 @@
   }
 
   global.SN_VOCI_IMPOSTAZIONI = {
-    PAGINE, ALTROVE, campi, leggi, espandi, voci, cercaVoci, valoreLeggibile, modelloAdesso, modelloLeggibile, modelliLeggibili, righePerModello, percorsiTrovati, riallineaPagina,
+    PAGINE, ALTROVE, campi, leggi, nomeDi, espandi, voci, cercaVoci, combacia, stessaParola, NON_CERCARE, valoreLeggibile, modelloAdesso, modelloLeggibile, modelliLeggibili, righePerModello, percorsiTrovati, riallineaPagina,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

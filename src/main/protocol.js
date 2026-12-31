@@ -3,6 +3,7 @@
 // non deve MAI servire un file fuori dalla root del progetto (filo://icone: dalla cartella dati).
 
 const { protocol, net } = require('electron');
+const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { dentro } = require('./services/dentroCartella');
@@ -91,6 +92,16 @@ function indirizzoSpostato(host, rel) {
   return INDIRIZZI_SPOSTATI[`${host}/${rel || `${host}.html`}`.toLowerCase()] || null;
 }
 
+// Codice, fogli e pagine si leggono dal disco e basta: net.fetch rifà per ogni file il giro della rete, e la home ne chiede
+// più di cento (#3183). Gli altri tipi restano a net.fetch, che il tipo lo sa da sé.
+const TIPI_LETTI = Object.freeze({ '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' });
+
+async function leggi(file) {
+  const tipo = TIPI_LETTI[path.extname(file).toLowerCase()];
+  if (!tipo) return net.fetch(pathToFileURL(file).href);
+  return new Response(await fs.promises.readFile(file), { headers: { 'Content-Type': `${tipo}; charset=utf-8` } });
+}
+
 // Risolutore della richiesta filo:// → Response. Estratto come funzione pura
 // così possiamo registrarlo sia sulla sessione di default sia sulle sessioni
 // effimere delle finestre incognito (vedi registerFiloProtocolForSession).
@@ -108,6 +119,10 @@ async function filoHandler(request) {
     if (spostato) return new Response(null, { status: 302, headers: { Location: spostato } });
     // Le icone che Filo tiene per pagine salvate e schede archiviate (#1273) stanno nella cartella dati, non nel pacchetto.
     if (host === 'icone') return require('./services/copieIcone').risposta(rel);
+    // I byte di un audio aperto nel lettore (#3492), solo con la chiave che ha la sua pagina.
+    if (host === 'audio-file') return require('./services/lettoreAudio').risposta(request, rel);
+    // I byte del video aperto nel lettore, dietro un gettone (#3491).
+    if (host === 'video-aperto') return require('./services/lettoreVideo').risposta(request, rel);
 
     let fsPath;
     if (host === 'shell') {
@@ -146,7 +161,7 @@ async function filoHandler(request) {
     misure.richiesta(servito);
     const media = await require('./services/rispostaAPezzi').risposta(request, servito);
     if (media) return media;
-    const res = await net.fetch(pathToFileURL(servito).href);
+    const res = await leggi(servito);
     // CSP solo per i documenti HTML (le pagine privilegiate filo://): rete di
     // sicurezza contro un eventuale XSS futuro su una pagina che ha accesso a
     // storage + shellExec. Oggi nessun XSS sfruttabile (gli innerHTML esaminati

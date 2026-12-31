@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sorgentePagina } from '../helpers/sorgentePreferenze.mjs';
 
 const require = createRequire(import.meta.url);
 globalThis.self = globalThis;
@@ -86,7 +87,7 @@ test('sentinella: quello che la chat sa impostare ha una frase (e non è escluso
 });
 
 test('sentinella: ogni campo della pagina Preferenze ha la sua frase', () => {
-  const src = fs.readFileSync(path.join(radice, 'src/pages/preferences/preferences.js'), 'utf8');
+  const src = sorgentePagina();
   const campi = new Set([...src.matchAll(/case '([a-zA-Z.]+)': return \$\(/g)].map((m) => m[1]));
   assert.ok(campi.size >= 10, 'la pagina Preferenze non ha più i suoi campi dove la sentinella li cerca');
   for (const chiave of campi) assert.ok(K.voce(chiave), `il campo ${chiave} delle Preferenze non ha una frase`);

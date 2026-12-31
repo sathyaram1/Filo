@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- I nomi con cui le app vere chiamano i loro pezzi: Filo li legge. -->
+<resources>
+    <item name="titolo" type="id" />
+    <item name="elenco" type="id" />
+    <item name="nome" type="id" />
+    <item name="novita" type="id" />
+    <item name="salva" type="id" />
+    <item name="messaggio" type="id" />
+    <item name="invia" type="id" />
+    <item name="cambia" type="id" />
+    <item name="muto" type="id" />
+    <item name="password" type="id" />
+    <item name="codice" type="id" />
+    <item name="carta" type="id" />
+    <item name="continua" type="id" />
+    <item name="esito" type="id" />
+</resources>

@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('barra', {
   onStato: (fn) => {
     ipcRenderer.on('barra:stato', (_event, stato) => { try { fn(stato); } catch (_) {} });
   },
+  onErrore: (fn) => { ipcRenderer.on('barra:errore', () => { try { fn(); } catch (_) {} }); },
   pronta: manda('barra:pronta'),
   spinta: manda('barra:spinta'),
   apri: manda('barra:apri'),

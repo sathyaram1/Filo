@@ -1,40 +1,31 @@
-// Sentinella sulla scritta con cui si mostra un indirizzo che arriva da fuori
-// (SN_FEEDBACK.linkLabel) — #582, giro 3.
-//
-// Il caso che l'ha fatta nascere. Nell'elenco dei feedback, in cima a ogni
-// scheda, c'è l'indirizzo della pagina da cui la segnalazione è partita, ed è
-// un collegamento: chi fa triage lo apre, è il posto dove il problema è
-// successo. Quell'indirizzo però non lo sceglie Filo — sta dentro la
-// segnalazione, e una segnalazione la manda chiunque, anche senza account e
-// senza avere Filo installato. La scritta erano i primi 80 caratteri
-// dell'indirizzo, tagliati senza nemmeno un puntino: chi lo costruiva apposta
-// sceglieva cosa cadeva dentro quegli 80 caratteri, e
-//   https://filo.app/guida/…-2026a@sito-di-un-estraneo.invalid/accedi
-// si leggeva «https://filo.app/guida/…-2026» e portava dall'estraneo. Misurato:
-// la scheda si apriva e la navigazione partiva davvero.
-//
-// Le tre regole che questo file tiene ferme:
-//  1. la parte prima della chiocciola non si mostra mai (è lì solo per mentire);
-//  2. l'host non si taglia mai dalla coda — la coda è il posto vero. Se è lui a
-//     non entrare, si taglia da davanti;
-//  3. un indirizzo tagliato lo dice.
+// L'indirizzo da cui è partita una segnalazione, in cima al suo dettaglio in Gestione (#582, #3071): lo sceglie chi
+// scrive, e la scritta deve dire dove porta davvero. Regola: patterns/un-collegamento-dice-dove-porta.md.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import '../../src/shared/feedback.js';
+import '../../src/shared/pagineFilo.js';
+import '../../src/shared/origineSegnalazione.js';
 
-const FB = globalThis.SN_FEEDBACK;
+const FB = globalThis.SN_ORIGINE;
 const TAGLIO = '…';
 
-test('SN_FEEDBACK espone linkLabel e il suo tetto', () => {
-  assert.equal(typeof FB.linkLabel, 'function');
-  assert.equal(typeof FB.LINK_LABEL_MAX, 'number');
-  assert.ok(FB.LINK_LABEL_MAX >= 40);
+test('si apre solo un sito o una pagina di Filo senza i parametri scelti da chi scrive; il resto è testo', () => {
+  const href = (url) => FB.origine(url).href;
+  const sito = 'https://negozio.it/scarpe/123?taglia=42#foto';
+  assert.equal(href(sito), sito);
+  assert.equal(href('filo://preferences/preferences.html?x=1#sec-pannello'), 'filo://preferences/preferences.html');
+  assert.equal(href(`filo://error/error.html?url=${encodeURIComponent(sito)}`), sito);
+  for (const no of ['javascript:alert(1)', 'data:text/html,<script>', 'file:///C:/Users/x/a.html', 'filo://constructor/x', 'filo://error/error.html?url=javascript:alert(1)<"', 'testo qualunque']) {
+    const o = FB.origine(no);
+    assert.ok(o.href === '' || o.href === 'filo://error/error.html', `si apre: ${no}`);
+    assert.ok(o.sito || o.percorso, `non si legge: ${no}`);
+  }
+  assert.equal(FB.origine('  '), null);
 });
 
-test('un indirizzo corto si legge tutto, senza lo schema davanti', () => {
-  assert.equal(FB.linkLabel('https://esempio.it/pagina?x=1#in-fondo'), 'esempio.it/pagina?x=1#in-fondo');
+test('un indirizzo corto si legge tutto, senza lo schema; i parametri diventano puntini', () => {
+  assert.equal(FB.linkLabel('https://esempio.it/pagina?x=1#in-fondo'), 'esempio.it/pagina…');
   assert.equal(FB.linkLabel('http://esempio.it/'), 'esempio.it/');
   // La porta fa parte di dove si va, quindi si vede.
   assert.equal(FB.linkLabel('https://esempio.it:8443/x'), 'esempio.it:8443/x');

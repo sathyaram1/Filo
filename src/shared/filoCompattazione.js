@@ -89,7 +89,7 @@
     const out = new Set();
     for (const r of Array.isArray(ore) ? ore : []) {
       const g = giornoDi(r && r.a);
-      if (g && g < oggi && !dentro(r)) out.add(g);
+      if (g && g < oggi && !r.smentita && !dentro(r)) out.add(g);
     }
     return [...out].sort();
   }
@@ -238,9 +238,11 @@
 
   // Il pezzo da compattare come righe numerate: chi compatta le cita, e ogni riga delle ore tiene le fonti da cui nasce.
   // `esiti(m)`: le azioni di una risposta; `sospetta(a)`: un'azione che ha letto sopra la soglia di pulito;
-  // `classeSospetta(c)`: lo stesso per la classe che una risposta ha ereditato (#1508); `preambolo(m)`: quello che Filo ha
-  // scritto in testa al messaggio dell'utente (le cose successe), già imbustato.
-  function righePerChiCompatta(messaggi, { esiti = null, sospetta = () => true, classeSospetta = (c) => c > 1, preambolo = null } = {}) {
+  // `classeSospetta(c)`: lo stesso per la classe che una risposta ha ereditato (#1508); `preambolo(m)` → { testo, fonti }:
+  // quello che Filo ha scritto in testa al messaggio dell'utente (le cose successe), già imbustato, e le fonti del testo
+  // di altri che porta; `fontiRiga(m)`: quelle della riga di una conversazione di un'app; `fontiSospette(fonti)`: lo
+  // stesso giudizio su di loro (#3462).
+  function righePerChiCompatta(messaggi, { esiti = null, sospetta = () => true, classeSospetta = (c) => c > 1, fontiSospette = (f) => f.length > 0, preambolo = null, fontiRiga = () => [] } = {}) {
     const righe = [];
     let sospetto = false;
     // I messaggi che hanno reso sospetto il pezzo: le memorie proposte li portano come fonti, per chi decide.
@@ -250,10 +252,18 @@
       if (!m || !m.ts) continue;
       const k = FC().chiave(m);
       const testa = `[${FC().quando(m.ts)} · chat ${FC().etichettaChat(m.chat)}]`;
-      if (m.riga) { metti(`${testa} ${unaRiga(m.text, 600)}`, k, m.ts); continue; }
+      if (m.riga) {
+        metti(`${testa} ${unaRiga(m.text, 600)}`, k, m.ts);
+        if (fontiSospette(fontiRiga(m))) { sospetto = true; sospette.add(k); }
+        continue;
+      }
       if (m.role === 'user') {
-        const pre = typeof preambolo === 'function' ? String(preambolo(m) || '').trim() : '';
-        if (pre) metti(pre, k, m.ts);
+        const pre = (typeof preambolo === 'function' && preambolo(m)) || {};
+        const accaduti = String(pre.testo || '').trim();
+        if (accaduti) {
+          metti(accaduti, k, m.ts);
+          if (fontiSospette(pre.fonti || [])) { sospetto = true; sospette.add(k); }
+        }
         const t = FC().daFuoriDi([m]).length ? `(testo arrivato ${m.esterno || 'da fuori'}, non riportato)` : testoPerChiCompatta(m.text);
         metti(`${testa} Utente: ${t}`, k, m.ts);
         continue;
@@ -314,6 +324,27 @@
     ];
   }
 
+  // Corretta la riga di un giorno, le ore da cui era nata dicono ancora l'errore: si riscrivono con le parole dell'utente,
+  // o quando il giorno cade (una sua conversazione cancellata o nascosta) tornerebbero in vista com'erano.
+  const ISTRUZIONI_ORE = [
+    'L\'utente ha corretto a mano la riga del diario di un suo giorno. Ricevi la riga com\'era, la sua, e le righe numerate delle ore da cui il giorno era nato: riscrivi le ore in modo che dicano quello che dice lui.',
+    'Cambia solo quello che la sua riga smentisce, e ricopia identico il resto: una cosa che mancava già nella riga di prima non è smentita. Ogni riga racconta solo la sua cosa, con la sua ora davanti, e non prende niente dalle altre. Quello che lui ha aggiunto va nella riga della cosa a cui si riferisce, se c\'è. Una cosa che la riga di prima diceva e lui ha tolto ha testo vuoto.',
+    'Solo fatti, nessuna frase rivolta a Filo o all\'assistente. Rispondi solo con un oggetto JSON, con tutte le righe: {"ore":[{"n":1,"testo":"20:24 …"}]}.',
+  ].join('\n\n');
+  function richiestaOre({ prima = '', dopo = '', ore = [] } = {}) {
+    return [
+      { role: 'system', content: ISTRUZIONI_ORE },
+      { role: 'user', content: `RIGA DI PRIMA:\n- ${prima || '(non si sa)'}\nRIGA DELL'UTENTE:\n- ${dopo}\nORE:\n${ore.map((r, i) => `[${i + 1}] ${r.testo}`).join('\n')}` },
+    ];
+  }
+  // → Map id → testo ('' se l'utente l'ha tolta), o null se manca anche una sola riga: a metà, l'errore resterebbe nelle altre.
+  function leggiOre(risposta, ore) {
+    const j = jsonDi(risposta);
+    const dette = new Map((j && Array.isArray(j.ore) ? j.ore : []).filter((o) => o && typeof o.testo === 'string').map((o) => [Number(o.n), o.testo]));
+    if (ore.some((_, i) => !dette.has(i + 1))) return null;
+    return new Map(ore.map((r, i) => [r.id, conTesta(r.testo, unaRiga(dette.get(i + 1), RIGA_MAX))]));
+  }
+
   function jsonDi(testo) {
     const s = String(testo == null ? '' : testo).trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
     try { return JSON.parse(s); } catch (_) {}
@@ -324,24 +355,23 @@
   }
 
   // La risposta di chi compatta → righe delle ore con le fonti e l'intervallo, memorie con le fonti (le chiavi dei
-  // messaggi citati: il quaderno ne fa il punto del filo, e una riga tolta dall'utente non torna da lì). null se non si
-  // legge: il tratto resta com'è, mai un pezzo perso perché il riassunto non è arrivato.
+  // messaggi citati: il quaderno ne fa il punto del filo, e una riga tolta dall'utente non torna da lì; nessuna citata,
+  // nessuna fonte: «tutto il pezzo» la farebbe sembrare nata da cose nuove). null se non si legge: il tratto resta com'è,
+  // mai un pezzo perso perché il riassunto non è arrivato.
   function leggiRisposta(testo, righe, { id = () => `o${Math.random().toString(36).slice(2, 10)}` } = {}) {
     const j = jsonDi(testo);
     if (!j || typeof j !== 'object' || !Array.isArray(j.ore)) return null;
     const perN = new Map((Array.isArray(righe) ? righe : []).map((r) => [r.n, r]));
     const tutte = [...perN.values()];
     if (!tutte.length) return null;
-    // Senza righe citate (o citate a vuoto) vale tutto il pezzo.
-    const daDove = (o) => {
-      const citate = (o && Array.isArray(o.righe) ? o.righe : []).map(Number).map((n) => perN.get(n)).filter(Boolean);
-      return citate.length ? citate : tutte;
-    };
+    const citate = (o) => (o && Array.isArray(o.righe) ? o.righe : []).map(Number).map((n) => perN.get(n)).filter(Boolean);
     const ore = [];
     for (const o of j.ore) {
       const t = typeof o === 'string' ? o : (o && o.testo);
       if (!stringa(t)) continue;
-      const da = daDove(o);
+      // Senza righe citate (o citate a vuoto) una riga delle ore vale per tutto il pezzo.
+      const sue = citate(o);
+      const da = sue.length ? sue : tutte;
       const tss = da.map((r) => ms(r.ts)).filter(Number.isFinite);
       ore.push({
         id: id(), testo: unaRiga(t, RIGA_MAX),
@@ -356,7 +386,7 @@
       const t = typeof m === 'string' ? m : (m && m.testo);
       if (!stringa(t) || memorie.length >= MAX_MEMORIE) continue;
       const argomento = m && typeof m.argomento === 'string' ? unaRiga(m.argomento, 60) : '';
-      memorie.push({ testo: unaRiga(t, 1000), fonti: [...new Set(daDove(m).map((r) => r.fonte))], ...(argomento ? { argomento } : {}) });
+      memorie.push({ testo: unaRiga(t, 1000), fonti: [...new Set(citate(m).map((r) => r.fonte))], ...(argomento ? { argomento } : {}) });
     }
     return { ore, memorie };
   }
@@ -443,21 +473,22 @@
 
   // ── La stima accanto alla soglia (filo_design.txt § GESTIONE DEI MODELLI) ───────────────────
   // Un uso attivo: 600 messaggi al mese, ognuno porta nel tratto ~3.000 token (domanda, risposta, esiti). `base`: strumenti,
-  // parte fissa e CONTESTO, la stessa misura della chat; `USO.base` vale per chi non la misura (la stima tipica nelle
-  // Opzioni) e la sentinella la tiene vicina agli strumenti di oggi. Fra una compattazione e l'altra il tratto cresce dal
-  // grezzo fino alla soglia dell'anticipo.
-  const USO = Object.freeze({ messaggiAlMese: 600, perMessaggio: 3000, uscitaChat: 900, uscitaCompattazione: 600, parteUtente: 4000, base: 21000 });
+  // parte fissa e CONTESTO, la stessa misura della chat; chi non la passa prende quella di oggi (parteFissaDiOggi), mai un
+  // numero scritto a mano. Fra una compattazione e l'altra il tratto cresce dal grezzo fino alla soglia dell'anticipo.
+  const USO = Object.freeze({ messaggiAlMese: 600, perMessaggio: 3000, uscitaChat: 900, uscitaCompattazione: 600, parteUtente: 4000 });
   // Fra una compattazione e l'altra: il grezzo che resta, quanto cresce il tratto prima della prossima, cosa riceve chi compatta.
-  function ciclo({ soglia, base = USO.base, uso = USO } = {}) {
+  function ciclo({ soglia, base, uso = USO }) {
     const u = { ...USO, ...(uso || {}) };
     const l = limiti({ soglia, base, turno: u.perMessaggio });
     const grezzo = Math.min(TURNI_GREZZI * u.perMessaggio, Math.max(u.perMessaggio, l.grezzo));
     const spazio = Math.max(u.perMessaggio, l.anticipo - base - grezzo);
     return { u, l, grezzo, spazio, ingresso: spazio + u.parteUtente };
   }
-  // I token di una compattazione tipica, per la stima di costo delle Opzioni.
-  function usoTipico() {
-    const { u, ingresso } = ciclo({ soglia: FC().TETTI_DI_SERIE.soglia, base: USO.base });
+  // I token di una compattazione tipica, per la stima di costo delle Opzioni, che passano la `base` avuta dal main. null
+  // se non la sa nessuno: niente numero inventato.
+  function usoTipico(base = parteFissaDiOggi()) {
+    if (!(base > 0)) return null;
+    const { u, ingresso } = ciclo({ soglia: FC().TETTI_DI_SERIE.soglia, base });
     return { prompt: Math.round(ingresso), completion: u.uscitaCompattazione };
   }
   // La parte fissa della richiesta della chat, in token: strumenti, istruzioni e CONTESTO (la parte dell'utente; senza,
@@ -469,19 +500,26 @@
     const utente = parteUtente == null ? USO.parteUtente * cpt : String(parteUtente).length;
     return Math.ceil((global.SN_CONST.PROMPTS.filoChatStatic().length + utente + s) / cpt);
   }
+  // Con gli strumenti di adesso. null dove non ci sono (le pagine): lì il valore arriva dal main.
+  function parteFissaDiOggi(parteUtente = null) {
+    const T = global.SN_ACTION_TOOLS;
+    return T ? parteFissa(T.definitions(), parteUtente) : null;
+  }
   // Una soglia che la regola dello spazio alza lo dice, con la parte fissa e da dove compatta davvero.
   const migliaia = (n) => numero(Math.round(n / 1000) * 1000);
-  function stimaSoglia({ soglia, base = USO.base, prezzoChat, prezzoCompattazione, prezzoPer = (p) => p, uso = USO } = {}) {
-    if (!prezzoChat || !prezzoCompattazione || !(soglia > 0)) return null;
+  function stimaSoglia({ soglia, base = parteFissaDiOggi(), prezzoChat, prezzoCompattazione, prezzoPer = (p) => p, uso = USO } = {}) {
+    if (!prezzoChat || !prezzoCompattazione || !(soglia > 0) || !(base > 0)) return null;
     const { u, l, grezzo, spazio, ingresso } = ciclo({ soglia, base, uso });
-    const ogni = Math.max(1, Math.round(spazio / u.perMessaggio));
+    // Il costo sul rapporto intero: arrotondato, uno strumento in più lo farebbe scendere a scatti. La frase dice il tondo.
+    const messaggi = Math.max(1, spazio / u.perMessaggio);
+    const ogni = Math.round(messaggi);
     const pc = prezzoPer(prezzoCompattazione, ingresso);
     const unaCompattazione = ingresso * pc.prompt + u.uscitaCompattazione * pc.completion;
     const medio = Math.max(base, Math.min(l.soglia, base + grezzo + spazio / 2));
     const p = prezzoPer(prezzoChat, medio);
     const lettura = p.cacheRead != null ? p.cacheRead : p.prompt;
     const unMessaggio = (medio - u.perMessaggio) * lettura + u.perMessaggio * p.prompt + u.uscitaChat * p.completion;
-    const usd = (u.messaggiAlMese / ogni) * unaCompattazione + u.messaggiAlMese * unMessaggio;
+    const usd = (u.messaggiAlMese / messaggi) * unaCompattazione + u.messaggiAlMese * unMessaggio;
     // Ingresso letto a ~15.000 token al secondo, uscita a ~120: le misure di Haiku attraverso OpenRouter del 4/11/2026.
     const secondi = Math.max(2, Math.round(1.5 + ingresso / 15000 + u.uscitaCompattazione / 120));
     const cifra = usd.toLocaleString('it-IT', { useGrouping: true, maximumFractionDigits: usd < 0.1 ? 3 : 2 });
@@ -497,8 +535,8 @@
   // Accanto al budget di un turno e al tetto di un esito: un turno che usa tutto il budget, con ogni richiesta alla soglia
   // (il caso peggiore: sotto, la compattazione la riporta giù), e un esito al tetto la prima volta e nei messaggi dopo.
   const cifraUsd = (usd) => usd.toLocaleString('it-IT', { useGrouping: true, maximumFractionDigits: usd < 0.1 ? 3 : 2 });
-  function stimaBudget({ budget, esito, soglia, base = USO.base, prezzoChat, prezzoPer = (p) => p, uso = USO } = {}) {
-    if (!prezzoChat || !(budget > 0)) return null;
+  function stimaBudget({ budget, esito, soglia, base = parteFissaDiOggi(), prezzoChat, prezzoPer = (p) => p, uso = USO } = {}) {
+    if (!prezzoChat || !(budget > 0) || !(base > 0)) return null;
     const u = { ...USO, ...(uso || {}) };
     const richiesta = Math.max(base + u.perMessaggio, limiti({ soglia, base, turno: u.perMessaggio }).soglia);
     const giri = Math.max(1, Math.floor(budget / richiesta));
@@ -519,11 +557,11 @@
 
   // Accanto ai tetti di chi sei e preferenze e dell'indice delle memorie (#1565): al tetto stanno in ogni richiesta, letti
   // dalla cache; a cache fredda si rileggono a ~15.000 token al secondo, come in stimaSoglia.
-  function stimaMemoria({ memoria, indice, prezzoChat, prezzoPer = (p) => p, uso = USO } = {}) {
+  function stimaMemoria({ memoria, indice, base = parteFissaDiOggi(), prezzoChat, prezzoPer = (p) => p, uso = USO } = {}) {
     const token = (Number(memoria) > 0 ? Number(memoria) : 0) + (Number(indice) > 0 ? Number(indice) : 0);
-    if (!prezzoChat || !(token > 0)) return null;
+    if (!prezzoChat || !(token > 0) || !(base > 0)) return null;
     const u = { ...USO, ...(uso || {}) };
-    const p = prezzoPer(prezzoChat, u.base + token);
+    const p = prezzoPer(prezzoChat, base + token);
     const lettura = p.cacheRead != null ? p.cacheRead : p.prompt;
     const usd = u.messaggiAlMese * token * lettura;
     const secondi = (token / 15000).toLocaleString('it-IT', { useGrouping: true, maximumFractionDigits: 1, minimumFractionDigits: 1 });
@@ -542,7 +580,7 @@
   global.SN_FILO_COMPATTAZIONE = {
     LISTINO, ORE_GREZZE, TURNI_GREZZI, QUOTA_GRANDE, TETTO_COMPATTATO, PAUSA_DOPO_GUASTO_MS, MAX_MEMORIE, MAX_INGRESSO, ISTRUZIONI,
     MAX_MESSAGGIO, MARGINE, testoPerChiCompatta, grezzoMassimo, pesoTurno, TURNI_LIBERI, sogliaAnticipo, usoTipico, SPAZIO_MINIMO, ESITO_GROSSO, spazio, limiti,
-    motivo, ultimaAttivita, giornoDi, giorniDaRiassumere, puntoDiTaglio, rigaLettura, righePerChiCompatta, richiesta, richiestaGiorno,
-    leggiRisposta, leggiGiorno, conAggiunta, RIGA_MAX, conTesta, senzaTesta, coperte, righeInVista, rendiFiloCompattato, senzaCancellate, USO, stimaSoglia, stimaBudget, stimaMemoria, QUOTA_ANTICIPO, parteFissa,
+    motivo, ultimaAttivita, giornoDi, giorniDaRiassumere, puntoDiTaglio, rigaLettura, righePerChiCompatta, richiesta, richiestaGiorno, richiestaOre, leggiOre,
+    leggiRisposta, leggiGiorno, conAggiunta, RIGA_MAX, conTesta, senzaTesta, coperte, righeInVista, rendiFiloCompattato, senzaCancellate, USO, stimaSoglia, stimaBudget, stimaMemoria, QUOTA_ANTICIPO, parteFissa, parteFissaDiOggi,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

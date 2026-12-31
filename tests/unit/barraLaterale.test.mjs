@@ -79,7 +79,7 @@ test('una disposizione già nella forma di adesso non si tocca, e la migrazione 
 
 test('niente di salvato: la disposizione di serie, senza riscriverla', () => {
   const r = D.migra(undefined);
-  assert.deepEqual(r.layout, Object.fromEntries(D.TUTTE.map((z) => [z, [...D.DEFAULT[z]]])));
+  assert.deepEqual(r.layout, { ...Object.fromEntries(D.TUTTE.map((z) => [z, [...D.DEFAULT[z]]])), bloccate: [] });
   assert.deepEqual(r.layout.bar, [...D.DEFAULT.bar]);
   assert.equal(r.scrivi, false);
 });
@@ -323,7 +323,7 @@ test('ogni chat comanda la barra con gli stessi quattro comandi: la home, l\'Aiu
   require(join(ROOT, 'src', 'shared', 'actionTools.js'));
   const enumHome = globalThis.SN_ACTION_TOOLS.TOOLS.COMANDO_FINESTRA.properties.comando.enum;
   const aiuto = readFileSync(join(ROOT, 'src', 'content', 'sidebar.js'), 'utf8');
-  const prompt = readFileSync(join(ROOT, 'src', 'shared', 'prompts.js'), 'utf8');
+  const prompt = readFileSync(join(ROOT, 'src', 'shared', 'promptsAiuto.js'), 'utf8');
   for (const c of Object.keys(COMANDI_CHAT)) {
     assert.ok(enumHome.includes(c), `la home non conosce ${c}`);
     assert.match(aiuto, new RegExp(`'${c}'`), `l'Aiuto scarta ${c}`);
