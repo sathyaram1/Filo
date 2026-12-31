@@ -144,7 +144,8 @@
 
   function vociProgramma(riga) {
     const { x } = riga;
-    const out = x.regolabile ? vociPronte((n) => riga.regola(n)) : [];
+    const out = x.tipo === 'scheda' ? [S().voceMenu('Vai alla scheda', 'openTab', () => vaiAllaScheda(riga))] : [];
+    if (x.regolabile) out.push(...vociPronte((n) => riga.regola(n)));
     out.push(voceMuto(x.muto, () => riga.zittisci()));
     if (x.portabile && ultimo) {
       const { uscite } = ultimo.audio;
