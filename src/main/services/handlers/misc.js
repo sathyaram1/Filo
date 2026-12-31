@@ -510,9 +510,7 @@ module.exports = function register(on, ctx) {
     if (!wc || wc.isDestroyed?.()) return { ok: false, error: 'no sender' };
     const scarica = () => {
       try {
-        require('../fogli').soloSalvare(url);
-        if (!msg.diFilo) comeIlClic(sender, url, msg);
-        wc.downloadURL(url);
+        if (msg.diFilo) { require('../fogli').soloSalvare(url); wc.downloadURL(url); } else salvaComeIlClic(sender, url, msg);
         return { ok: true };
       } catch (e) {
         return { ok: false, error: e?.message || 'download non avviato' };
