@@ -128,6 +128,41 @@ class GiroVeroTest {
     @After fun chiudi() { if (System.getenv("GIRO_VERO") != null) app.ferma() }
 
     @Test
+    fun `altre richieste`() {
+        assumeTrue(System.getenv("GIRO_VERO") != null)
+        shadowOf(app).grantPermissions(Manifest.permission.READ_CALENDAR)
+        val lista = """{"nome":"Valigia","righe":[[{"parte":"passi","passi":[{"testo":"Passaporto","fatto":true},{"testo":"Caricatore"},{"testo":"Costume"}]}]]}"""
+        val ora = """{"nome":"Ora","righe":[[{"parte":"ora","misura":"enorme"}]]}"""
+        val casi = listOf(
+            "fammi un riquadro con ora, data, meteo di Milano, batteria, prossimi 3 impegni, bitcoin, ethereum e la lista della spesa: pane, latte, uova" to null,
+            "la lista della spesa: pane, latte, uova, burro, farina, sale, zucchero, caffè, tè, olio, aceto, pasta" to null,
+            ("scrivi in casa questo: " + "Ricordati che domani mattina prima di uscire devi passare in farmacia a prendere le medicine della nonna, poi portarle da lei entro le undici, fermarti al mercato per la frutta, chiamare l'idraulico per la perdita in bagno e confermare la cena di sabato con Marta e Paolo.") to null,
+            "mettimi la mia foto preferita" to null,
+            "le ultime notifiche di whatsapp" to null,
+            "un orologio analogico" to null,
+            "il prezzo dell'oro" to null,
+            "conto alla rovescia per Natale" to null,
+            "quanto manca a stasera alle 20" to null,
+            "il meteo dove sono" to null,
+            "metimi meto e orra" to null,
+            "show me the weather in London and the time there" to null,
+            "la mail più recente" to null,
+            "aggiungi spazzolino e togli costume" to lista,
+            "spunta il caricatore" to lista,
+            "fallo rosso" to ora,
+            "più grande" to ora,
+            "spostalo sotto la riga" to ora,
+            "aggiungi le previsioni di dopodomani a Napoli" to ora,
+            "il secondo tempo della partita e l'ora" to null,
+        )
+        File(System.getenv("GIRO_VERO")!! + ".richieste").writeText(casi.joinToString("\n") { (frase, attuale) ->
+            val da = System.nanoTime()
+            val esito = runCatching { runBlocking { Componi(app.servizi, System::currentTimeMillis).componi(frase, attuale?.let(::leggiDescrizione)) } }
+            "* $frase${if (attuale != null) " (cambia)" else ""} [${(System.nanoTime() - da) / 1_000_000} ms]\n    ${esito.fold({ "${it.descrizione?.inJson()}\n    manca ${it.manca}\n    nota ${it.nota}" }, { "RIFIUTO $it" })}"
+        })
+    }
+
+    @Test
     fun `il giro intero col modello vero`() {
         assumeTrue(System.getenv("GIRO_VERO") != null)
         val calendario = Robolectric.buildContentProvider(CalendarioDiProva::class.java).create(CalendarContract.AUTHORITY).get()
