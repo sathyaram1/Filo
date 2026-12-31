@@ -750,9 +750,24 @@ async function svuota({ chat = null, incognito = null } = {}) {
   return testi;
 }
 
-// ── Le memorie proposte da un tratto sospetto: aspettano l'utente ──────────
+// ── I ricordi che aspettano: il guardiano, o l'utente se il guardiano non risponde (#4500) ──────────
+// Quelli sotto giudizio adesso: restano su disco, ma a chi li elenca si dicono solo quando il guardiano non ha risposto.
+const inEsame = new Set();
 async function inAttesa() {
-  return (await stato(false)).inAttesa.slice();
+  return (await stato(false)).inAttesa.filter((p) => p && !inEsame.has(p.id));
+}
+async function metti(ps) {
+  const s = await stato(false);
+  for (const p of ps) { inEsame.add(p.id); s.inAttesa.push(p); }
+  await salva(false);
+}
+const finitoEsame = (idProposta) => inEsame.delete(idProposta);
+async function esci(idProposta) {
+  const s = await stato(false);
+  inEsame.delete(idProposta);
+  if (!s.inAttesa.some((p) => p && p.id === idProposta)) return;
+  s.inAttesa = s.inAttesa.filter((p) => !p || p.id !== idProposta);
+  await salva(false);
 }
 // Scartata per sbaglio si rimette dall'avviso (#2556): basta l'ultima, e solo finché Filo è aperto.
 let ultimaScartata = null;
