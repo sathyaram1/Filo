@@ -88,7 +88,7 @@ test('#3783 ciò che cambia solo la vista resta libero: scritte innocue, linguet
     'Riproduci', 'Play video', 'Pausa', 'Disattiva audio', 'Schermo intero', '›', '×', '☰', 'Salta intro', 'Torna su', 'Vai alla pagina 3', 'Carica altri', 'Scarica PDF', 'Menu', 'Ordina per data',
     'Mostra (12)', 'Anzeigen', 'Voir plus', 'Non ora',
     // Filtrare e scegliere in un negozio o in una prenotazione, prima che parta qualcosa.
-    'Applica filtri', 'Azzera filtri', 'Cancella tutti i filtri', 'Clear filters', 'Remove filter', 'Filter zurücksetzen', 'Più recenti', 'Verifica disponibilità', '20:30', 'XL', '2 persone', 'Scegli la data',
+    'Applica filtri', 'Azzera filtri', 'Cancella tutti i filtri', 'Clear filters', 'Remove filter', 'Filter zurücksetzen', 'Più recenti', 'Vista mensile', 'Verifica disponibilità', '20:30', 'XL', '2 persone', 'Scegli la data',
     'Choose Saturday, February 14th, 2027']) {
     assert.equal(A.classifica(bottone(s)).costo, 0, s);
     // Un pulsante fatto col vecchio <input type="button"> ripete la scritta nel valore.
