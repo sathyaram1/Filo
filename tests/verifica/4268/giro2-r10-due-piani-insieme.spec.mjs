@@ -21,6 +21,7 @@ test('r10 il lavoro fermato non riparte da una tool call senza il riquadro di co
   const secondo = messaggio(casa, 'proposta').nth(1);
   await secondo.getByRole('button', { name: 'Sistema tutto' }).click();
   await expect(messaggio(casa, 'resoconto')).toHaveCount(1, { timeout: 20_000 });
+  expect(pc.c('Blender-setup.exe'), 'il lavoro fermato non ci è arrivato').toBe(true);
   await modelloFinto(app, [{ toolCalls: [{ id: 'a', name: 'computer', arguments: JSON.stringify({ azione: 'salute', operazione: 'sistema' }) }] }, { text: 'Comincio.' }]);
   await casa.locator('#input').fill('sistema tutto');
   await casa.locator('#input').press('Enter');
