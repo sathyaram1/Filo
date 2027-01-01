@@ -64,9 +64,7 @@ async function lasciaNellaConversazione(wcId) {
     const { archiviata } = await archiviaDomanda(s.chatId, {
       testo: s.domanda, immagini: c.immagini, daModello: c.daModello, ref: citazione.ref, schede: c.schede, incollati: c.incollati,
     });
-    if (!archiviata) continue;
-    scritti += 1;
-    await segnaFonte(s.chatId, await fontiDellaChat(s.chatId), fonteDelMessaggio(c));
+    if (archiviata) scritti += 1;
   }
   if (scritti) { try { broadcastToTabs({ type: MSG.FILO_CHATS_UPDATED }); } catch (_) {} }
 }
