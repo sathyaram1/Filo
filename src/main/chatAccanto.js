@@ -222,6 +222,7 @@ class ChatAccanto {
   }
 
   _fuoco() {
+    this.quieta = false;
     const wc = this.webContents();
     if (!wc || !this.win || this.win.isDestroyed()) return;
     try { wc.focus(); } catch (_) {}
