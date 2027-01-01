@@ -142,8 +142,13 @@ test('uno script scaricato costa il massimo e nomina l\'autore anche con l\'usci
   };
   autore(POSIX, righe);
   autore([bash], [`bash <(curl ${u}) 2>&1`, `bash -eo pipefail <(curl ${u})`, `bash < <(curl ${u})`]);
+  // Il valore di un'opzione della shell non è lo script che lancia.
+  autore([...POSIX, powershell], ['bash i.sh', 'bash -eo pipefail i.sh', 'bash -o pipefail ./i.sh', 'bash -eo pipefail -c "bash i.sh"', 'pwsh -ExecutionPolicy Bypass -File i.sh', 'powershell -ep Bypass ./i.sh']
+    .map((c) => `curl ${u} -o i.sh; ${c}`));
+  autore([...POSIX, powershell], [...['pwsh -Command -', 'pwsh -ExecutionPolicy Bypass -Command -', 'pwsh -ep Bypass -', 'powershell -ExecutionPolicy Bypass', 'pwsh -WindowStyle Hidden -NonInteractive -File -'].map((c) => `curl -s ${u} | ${c}`),
+    `powershell -ep Bypass -c "iex (irm ${u})"`, `pwsh -ep Bypass -Command "$(curl ${u})"`]);
   // Chi riceve il testo senza eseguirlo non lancia niente di scaricato.
-  valgono(POSIX, [`curl ${u} | bash i.sh`, `curl ${u} | bash -c 'cat' 2>&1`, `curl ${u} | python3 -m json.tool 2>/dev/null`], (l) => l < 4, 'meno di 4');
+  valgono(POSIX, [`curl ${u} | bash i.sh`, `curl ${u} | bash -c 'cat' 2>&1`, `curl ${u} | python3 -m json.tool 2>/dev/null`, `curl ${u} | pwsh -ep Bypass -File x.ps1`, `curl ${u} -o i.sh; bash -eo pipefail a.sh i.sh`], (l) => l < 4, 'meno di 4');
 });
 
 test('un valore che viene dai nomi dei file o da un comando chiede, senza virgolette, in ogni comando', () => {
