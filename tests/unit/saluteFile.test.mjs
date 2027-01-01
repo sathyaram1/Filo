@@ -120,7 +120,7 @@ test('l\'installatore di una versione superata si presenta col nome suo, non con
   writeFileSync(join(dir, 'jre-8u202.exe'), 'exe');
   utimesSync(join(dir, 'jre-8u202.exe'), new Date(fra(-10)), new Date(fra(-10)));
   const programmi = [{ nome: 'Java 8 Update 391', versione: '8.0.3910' }];
-  const [v] = await File.installatori(dir, [{ file: 'jre-8u202.exe', prodotto: 'Java Platform SE 8 U202', versione: '8.0.2020' }], programmi);
+  const [v] = await File.installatori(dir, [{ file: 'jre-8u202.exe', prodotto: 'Java Platform SE 8 U202', versione: '8.0.2020', descrizione: 'Java Setup' }], programmi);
   assert.deepEqual([v.programma, v.installato, v.superata, v.dubbio], ['Java Platform SE 8 U202', 'Java 8 Update 391', true, undefined]);
 });
 
