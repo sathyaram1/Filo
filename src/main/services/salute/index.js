@@ -887,7 +887,8 @@ async function controlla() {
     // «Fallo stasera»: il messaggio torna in fondo al filo, e il sì si dà lì.
     for (const p of s.piani.filter((x) => x.rimandata && x.stato === 'proposta' && x.rimandata <= _dip.adesso())) {
       p.rimandata = null;
-      await scrivi(p.testo, { id: p.id, tipo: p.genere || 'proposta' });
+      p.detto = _dip.adesso();
+      await scrivi(p.testo,{ id: p.id, tipo: p.genere || 'proposta' });
       await salva(p.id);
     }
     await dopoIlRiavvio();
