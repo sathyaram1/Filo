@@ -255,11 +255,17 @@
       if (/^-[a-z]*c[a-z]*$/i.test(t[i])) data = true;
       if (/^(?:[-+][a-z]*o|--(?:rc|init-)file)$/i.test(t[i])) i += 1;
     }
+    const shell = m[1] === 'bash' || m[1] === 'zsh' ? 'bash' : 'sh';
+    if (!data && i >= t.length) {
+      const r = rimandi.filter((x) => x.op.startsWith('<')).pop();
+      const v = r && r.op.startsWith('<<') ? (r.parola && valoreDi(r.parola, st)?.testo) ?? r.documento ?? null : null;
+      return v === null ? null : { comando: v, shell };
+    }
     if (!data || i >= t.length) return null;
     // Un testo fra virgolette con dentro valori che non si sanno si misura com'è scritto.
     const cruda = /^(["'])([\s\S]*)\1$/.exec(parole[i].scritta);
     const comando = t[i] ?? (cruda && !cruda[2].includes(SEGNAPOSTO) ? cruda[2] : null);
-    return comando === null ? null : { comando, shell: m[1] === 'bash' || m[1] === 'zsh' ? 'bash' : 'sh' };
+    return comando === null ? null : { comando, shell };
   }
 
   // Un jolly in testa a una parola può diventare un file che si chiama come un'opzione (`git log *` con un file
