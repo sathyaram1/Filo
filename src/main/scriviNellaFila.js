@@ -480,7 +480,7 @@ class ScriviNellaFila {
     for (const s of siti) {
       if (s.url === adesso.url || scelte.length >= 3) continue;
       const v = this._diSito(s);
-      scelte.push({ ...v, icona: 'globe', etichetta: v.nome });
+      scelte.push({ ...v, icona: 'globe', etichetta: nomeIntero(v) });
     }
     scelte.push({ tipo: 'indirizzo', url: Nav().indirizzoRicerca(t), icona: 'search', etichetta: `Cerca «${t}»` });
     scelte.push({ tipo: 'filo', icona: 'help', etichetta: 'Chiedi a Filo' });
