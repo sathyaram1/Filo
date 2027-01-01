@@ -353,6 +353,7 @@ function Fai($m) {
     'driver' { return (DriverDiWindows $d) }
     'scaricato' { return (Installa $d) }
     'programma' { return (Togli $d) }
+    'negozio' { return (InTempo $PS_NEGOZIO $d ([int]$d.limite)) }
     'bios' { return (Bios $d) }
     'indietro' { return (Indietro $d) }
   }
