@@ -45,6 +45,8 @@
     if (Array.isArray(m.fotoInMemoria) && m.fotoInMemoria.length) v.fotoInMemoria = m.fotoInMemoria.slice();
     if (Array.isArray(m.guardate) && m.guardate.length) v.guardate = m.guardate.slice();
     if (m.spontaneo) v.spontaneo = true;
+    // Un messaggio della salute del computer (#4268): i suoi pulsanti li disegna la home, con lo stato di adesso.
+    if (m.spontaneo && m.salute) v.salute = { ...m.salute };
     // Arrivato in una scheda osservata (#2876): la bolla dice da dove, non è dell'utente.
     if (m.role === 'user' && typeof m.osservata === 'string' && m.osservata) v.osservata = m.osservata;
     if (v.osservata && typeof m.osservataDove === 'string' && m.osservataDove) v.osservataDove = m.osservataDove;
