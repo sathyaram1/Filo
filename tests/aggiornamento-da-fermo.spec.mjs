@@ -298,6 +298,31 @@ test('su un sito giudica il modello: un comando della pagina (ordine, filtro, te
   expect((await chiesto(app)).at(-1), 'il modello sa che il salvataggio è arrivato').toContain('invio riuscito');
 });
 
+test.describe('un riquadro di un altro sito dentro la pagina', () => {
+  test.use({ hostInPiu: ['telematici.agenziaentrate.gov.it', 'www.paginaquiz.it'] });
+  test('il primo clic conta; il testo di uno delicato non va al modello, e Filo aspetta', async ({ app, openTab, testServer }) => {
+    await conModello(app);
+    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ security: { privacy: { livello: 'delicate' } } }));
+    const dentro = new URL(testServer.html('<h1 id="q">Domanda 1</h1><button id="x" onclick="q.textContent=\'Domanda 2\'">Roma</button>'));
+    const conRiquadro = async (titolo, host) => {
+      const p = await testServer.openReady(openTab, `<title>${titolo}</title><iframe src="http://${host}:${dentro.port}${dentro.pathname}" width="600" height="300"></iframe>`, { pubblico: true });
+      const r = p.frameLocator('iframe');
+      await expect(r.locator('#x')).toBeVisible();
+      expect(await impedimento(app)).toBe(null);
+      await r.locator('#x').click();
+      await expect(r.locator('#q')).toHaveText('Domanda 2');
+      return p;
+    };
+    const quiz = await conRiquadro('Quiz', 'www.paginaquiz.it');
+    await expect.poll(() => impedimento(app)).toBe(`testo ${quiz.url()}`);
+    expect((await chiesto(app)).join('\n')).toContain('Domanda 2');
+    await chiudi(app, quiz.url());
+    const negozio = await conRiquadro('Negozio', 'telematici.agenziaentrate.gov.it');
+    await expect.poll(() => impedimento(app)).toBe(`testo ${negozio.url()}`);
+    expect((await chiesto(app)).join('\n'), 'è partito il testo di un sito delicato').not.toContain('Negozio');
+  });
+});
+
 test('ciò che il sito ha già ricevuto non ferma l\'aggiornamento, anche senza il modello', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
   const fermi = [];
