@@ -179,13 +179,16 @@
       // Una riga senza opzione la esegue solo Windows PowerShell: per pwsh è il nome di un file.
       return (data || nome === 'powershell') && i < testi.length ? { shell: 'powershell', da: i, resto: true } : null;
     }
+    let ingresso = false;
     for (i += 1; /^[-+]/.test(testi[i] || ''); i += 1) {
       if (/^-[a-z]*c[a-z]*$/i.test(testi[i])) data = true;
-      if (/^(?:[-+][a-z]*o|--(?:rc|init-)file)$/i.test(testi[i])) i += 1;
+      // Con `-s` le parole dopo sono gli argomenti di ciò che arriva.
+      if (/^-[a-z]*s[a-z]*$/.test(testi[i])) ingresso = true;
+      if (COL_VALORE.test(testi[i])) i += 1;
     }
     const shell = P.shellInterna(nome);
-    if (i < testi.length) return data ? { shell, da: i, resto: false } : null;
-    return data ? null : { shell, da: -1, resto: false };
+    if (data) return i < testi.length ? { shell, da: i, resto: false } : null;
+    return ingresso || i >= testi.length || /^\/dev\/(?:stdin|fd\/0)$/.test(testi[i]) ? { shell, da: -1, resto: false } : null;
   }
   // In PowerShell e cmd la riga si trova qui, in ogni pezzo che si misura; in sh, bash e zsh la trova l'albero (cmdAlbero.js).
   function segnaRigaData(raw, c) {
