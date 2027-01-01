@@ -88,7 +88,7 @@ test('una pagina che simula i tasti non la apre', async ({ app, openTab, testSer
   await barra(app, true);
 });
 
-test('dal tasto destro si spegne su un sito: lì non torna, e «Annulla» la rimette', async ({ app, openTab, testServer }) => {
+test('dal tasto destro si spegne su un sito: lì non torna, e «Annulla» la rimette', async ({ app, openTab, testServer, avvisi }) => {
   const { page, chat } = await apri(app, openTab, testServer);
   await batti(app, ['c', 'i']);
   await barra(app, true);
