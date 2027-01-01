@@ -48,9 +48,10 @@
         // Una cartella più in basso costa di più: si chiede al disco un pezzo alla volta.
         visite += dove.reduce((t, c) => t + 1 + ((c.cwd && c.cwd.segs) || []).length / 8, 0);
         if (visite > VISITE_MAX) throw new Troppo();
-        fatte.set(k, dove);
+        // Chi è rimasto dov'era ha lo stesso contesto di partenza, non una cartella uguale: `cd .` si è mosso.
+        fatte.set(k, dove.map((c) => (c === s.c ? null : c)));
       }
-      return fatte.get(k);
+      return fatte.get(k).map((c) => c || s.c);
     };
     const senzaDoppi = (stati) => [...new Map(stati.map((s) => [chiave(s), s])).values()];
     const unisci = (...gruppi) => {
