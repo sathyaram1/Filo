@@ -101,7 +101,7 @@
     const disco = lettura.disco || null;
     const serveSpazio = stretto(disco) || richiesti > 0;
     const lasciati = [];
-    const lascia = (v, motivo, altro) => lasciati.push({ id: v.id, tipo: v.tipo, nome: v.nome, peso: v.peso == null ? null : v.peso, motivo, ...altro });
+    const lascia = (v, motivo, altro) => lasciati.push({ id: v.id, tipo: v.tipo, nome: v.nome, peso: v.peso == null ? null : v.peso, motivo, ...(v.conosciuto === false ? { conosciuto: false } : {}), ...altro });
     const tutte = [...(lettura.file || []), ...(lettura.avvii || [])].filter((v) => v && TIPI[v.tipo]);
     const intoccabili = new Set(daNonToccare.flatMap((n) => combaciano(n, tutte).map((v) => v.id)));
     const rari = new Set((giudizio && giudizio.rari) || []);
