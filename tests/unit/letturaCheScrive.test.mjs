@@ -156,7 +156,8 @@ test('uniq e tree che scrivono su un file che c\'è già lo sostituiscono: 3, co
   assert.equal(C.classify('echo x | uniq - progetto/package.json', ctx), 3);
 });
 
-test('il cammino della decisione: a livello Normale e compito contaminato questi comandi non partono da soli', () => {
+const daSoloANormale = (costo) => A.decide({ livello: 'default', costo }).risposta === 'si';
+test('il cammino della decisione: a livello Normale questi comandi li guarda il guardiano, o chiedono', () => {
   const cmds = [['where -InputObject 1 { Start-Process calc }', PS], ['arch -arm64 zsh -c id', MAC],
     ['echo x | uniq - Documenti/tesi.txt', LINUX], ['uniq a.txt Documenti/tesi.txt', LINUX], ['tree -o out.txt', LINUX],
     ['git status', { ...LINUX, gitLancia: () => 'si' }]];
