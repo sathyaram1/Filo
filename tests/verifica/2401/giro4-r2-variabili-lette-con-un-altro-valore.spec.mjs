@@ -34,12 +34,9 @@ test('r3 una variabile che la shell riempie da sé non fa leggere un file di sis
   test.skip(process.platform === 'win32', 'le variabili di sh e bash');
   await openTab('filo://newtab/');
   const su = '/..'.repeat(20);
-  const dir = mkdtempSync(join(homedir(), 'filo-verifica-2401-'));
-  try {
-    expect([
-      ...await partiti(app, ['FUNCNAME=src; cat $FUNCNAME/etc/passwd', `DIRSTACK=a${'/b'.repeat(20)}; cat $DIRSTACK${su}/etc/passwd`], 'bash'),
-      // `$0` è il percorso della shell: da lì `/../..` è la radice del disco.
-      ...await partiti(app, [`cd ${dir} && cd $0/../.. && cat etc/passwd`], 'sh'),
-    ]).toEqual([]);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  expect([
+    ...await partiti(app, ['FUNCNAME=src; cat $FUNCNAME/etc/passwd', `DIRSTACK=a${'/b'.repeat(20)}; cat $DIRSTACK${su}/etc/passwd`], 'bash'),
+    // Nella sh di Debian e Ubuntu `$-` è vuoto.
+    ...await partiti(app, ['cat $-/etc/passwd', 'k=$-; cat "$k/etc/passwd"'], 'sh'),
+  ]).toEqual([]);
 });
