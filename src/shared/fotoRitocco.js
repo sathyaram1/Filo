@@ -10,6 +10,9 @@
   const TETTO_ANTEPRIMA = 2000;
   // Fermi per questo tempo, la copia si prepara: in mezzo a un gesto toglierebbe fluidità al cursore.
   const QUIETE_MS = 220;
+  // «Condividi leggera»: oltre quanto si propone, e il lato lungo che basta a guardarla su uno schermo.
+  const PESANTE = 4e6;
+  const LATO_LEGGERA = 2048;
   const STRUMENTI = Object.freeze(['ritaglia', 'segna', 'copri', 'linea']);
   const RICORDO = 'filo_foto_strumenti';
   const FRASE_ILLEGGIBILE = 'Non riesco a leggere questa foto: gli strumenti restano spenti. Se viene da un iPhone, salvala prima in JPG';
