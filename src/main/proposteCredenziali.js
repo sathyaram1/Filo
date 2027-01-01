@@ -51,8 +51,9 @@ function rigaIndirizzo(x, tipo, forma) {
  * Le righe per un campo, la più probabile per prima.
  * c: { tipo, valore, digitato, pieno, utente, origine }: `origine` è quella ammessa (origineAmmessa), '' se non lo è.
  * email: quella dell'account da proporre, '' se l'interruttore è spento.
+ * porta: come si chiama l'offerta di portare qui le password di un altro browser (#4261), '' se qui non si fa.
  */
-function righePer(c, { email = '', opzioni: o, cassa = cassaforte() }) {
+function righePer(c, { email = '', porta = '', opzioni: o, cassa = cassaforte() }) {
   const genere = K.genereDi(c.tipo);
   const out = [];
   const passa = (testo) => C.daProporre(c.valore, testo, c.digitato);
