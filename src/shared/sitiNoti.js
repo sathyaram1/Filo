@@ -134,7 +134,7 @@
   function elenco({ app = [], pagine = [], schede = [], comuni = [], ora = Date.now() } = {}) {
     const per = new Map();
     const famosi = [...comuni, ...ALTRI];
-    const presi = new Set(famosi.map((c) => attaccato(c.nome)));
+    const presi = new Set(famosi.flatMap((c) => [attaccato(c.nome), senzaCorte(c.nome).corto]));
     const leggi = (url) => { try { const u = new URL(url); return /^https?:$/.test(u.protocol) ? u : null; } catch (_) { return null; } };
     const voce = (u, url) => {
       const k = u.host.replace(/^www\./, '');
