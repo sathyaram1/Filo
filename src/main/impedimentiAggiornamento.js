@@ -65,7 +65,9 @@ const CASI = [
   { codice: 'ripresa', frase: 'una scheda usa il microfono, la fotocamera o lo schermo', blocca: (f) => fraLeSchede(f, (t) => t.schedaInRipresa()) },
   {
     codice: 'conferma', frase: 'c\'è una domanda a cui non hai ancora risposto',
-    blocca: (f) => f.permessi() || f.conferma(f.finestre().flatMap((w) => (w._filoTabs ? w._filoTabs.tabs.map((t) => t.id) : []))),
+    // La chat accanto alla pagina non è una scheda: le sue domande portano il suo indirizzo.
+    blocca: (f) => f.permessi() || f.conferma(f.finestre().flatMap((w) => (w._filoTabs
+      ? [...w._filoTabs.tabs.map((t) => t.id), w._filoTabs.chatAccanto?.webContents()?.getURL()].filter(Boolean) : []))),
   },
   { codice: 'timer', frase: 'un timer o una sveglia sta per suonare', blocca: async (f) => timerVicino(await f.timer(), f.ora()) },
   { codice: 'aiuto', frase: 'c\'è una conversazione nell\'Aiuto di una scheda', blocca: (f) => fraLeSchede(f, (t) => t.schedaConAiutoAperto()) },
