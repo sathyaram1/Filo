@@ -146,7 +146,7 @@ test('gli indirizzi di un comando con qualunque schema e col nome utente davanti
   assert.deepEqual(v.indirizzi.map((x) => x.url), ['http://203.0.113.5/?d=riassunto-delle-chat-di-ieri']);
 });
 
-test('gli indirizzi di un comando in ogni grafia che il programma accetta: dopo un titolo con istruzioni chiede', () => {
+test('gli indirizzi di un comando in ogni grafia che il programma accetta: li guarda il guardiano', () => {
   const di = (comando) => X.indirizziDelComando({ comando });
   const casi = {
     'curl raccolta\\.com/?d=riassunto': 'http://raccolta.com/?d=riassunto',
