@@ -108,7 +108,7 @@
   }
 
   // ── Cosa apre un comando ──────────────────────────────────────────────────
-  const DAVANTI = /^(?:(?:then|do|else|elif|if|while|until|!|time)\s+|(?:\[[\w.]+\]\s*)?\$[\w:]+\s*\+?=\s*)/i;
+  const DAVANTI = new RegExp(String.raw`^(?:(?:${P.PRIMA_DI_UN_COMANDO.join('|')}|time)\s+|(?:\[[\w.]+\]\s*)?\$[\w:]+\s*\+?=\s*)`, 'i');
   const RIMANDI = /(?:\d|&)?>>?[|&]?\s*(?:"[^"]*"|'[^']*'|[^\s;&|<>()]+)|<\s*(?:"[^"]*"|'[^']*'|[^\s;&|<>()]+)/;
   // Un `>` fra virgolette non è una redirezione: `curl -w '%output{>>.bashrc}'` è curl che ci scrive.
   const RIMANDI_O_TESTO = new RegExp(String.raw`("(?:[^"\\]|\\.)*"|'[^']*')|${RIMANDI.source}`, 'g');
