@@ -644,7 +644,7 @@
   }
 
   global.SN_DASH_GRIGLIA = {
-    init, disegna, cellaSotto, scarto, pulisci, vociGriglia, vociMisura,
+    init, disegna, cellaSotto, scarto, pulisci, vociGriglia, vociPresenza, vociMisura, togli,
     rifai: () => { firmaGriglia = ''; firmaElenco = ''; },
     apriElenco: apri,
     elencoAperto: () => aperto,
