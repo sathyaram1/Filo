@@ -107,13 +107,13 @@ async function eseguiAzioneFilo(action, {
   // PRIMA del gate: un segreto che Filo custodisce si ferma a ogni livello, anche confermato; uno che ha letto vale
   // costo 4, e il riquadro lo dice. Il resto del verdetto è l'anti-esfiltrazione di #587, che alza NAVIGA e CERCA_WEB
   // a costo 2 con `_exfil` (mai dall'LLM). Vedi src/shared/urlExfil.js.
-  // La porta non lancia: un suo guasto arriva qui come blocco e l'azione non parte (#1505). Una proposta nata da una mail
-  // non l'ha chiesta nessuno: lì un codice letto resta fermo, senza riquadro.
-  const u = await controllaUscita(action, { sender, contesto, provenienza, parole, domanda, conRiquadro: !soloConferma });
+  // La porta non lancia: un suo guasto arriva qui come blocco e l'azione non parte (#1505).
+  // Un bottone nato prima che Filo leggesse il codice chiedeva un clic solo: quel sì non lo lascia uscire. E una proposta
+  // nata da una mail (`soloConferma`) non l'ha chiesta nessuno: lì un codice letto resta fermo.
+  const conRiquadro = !soloConferma && !(confirmed && action._confirm && action._confirm.level < 3);
+  const u = await controllaUscita(action, { sender, contesto, provenienza, parole, domanda, conRiquadro });
   delete action._segretoLetto;
-  // Un bottone nato prima che Filo leggesse il codice chiedeva un clic solo: quel sì non lo lascia uscire.
-  const chiestoPrima = confirmed && action._confirm && action._confirm.level < 3;
-  if (u.letto && !chiestoPrima) action._segretoLetto = u.regola;
+  if (u.letto && conRiquadro) action._segretoLetto = u.regola;
   else if (u.blocca) {
     const comando = type === 'ESEGUI_COMANDO' ? { command: String(action.comando ?? action.command ?? action.cmd ?? '').trim() } : {};
     return { executed: false, kept: false, output: { blocked: 'segreto', frase: u.frase, ...(u.regola === 'guasto' ? { guasto: true } : {}), ...comando } };
