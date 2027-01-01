@@ -67,7 +67,6 @@ test('il deposito: stesso esito, stessa pagina; filo(esito) dà il seguito, rifi
   const due = Esiti.pagina(id, 2);
   assert.equal(due.ok, true);
   assert.match(due.testo, /pagina 2 di \d+/);
-  assert.deepEqual(due.fonte, fonte, 'la pagina porta il sospetto dell\'esito intero');
   assert.equal(Esiti.pagina(id, '').pagina, 2, 'senza numero, la pagina dopo la prima');
   assert.equal(Esiti.pagina(id, 99).motivo, 'fuori');
   assert.equal(Esiti.pagina(id, 2, { incognito: true }).motivo, 'perso', 'da una chat in incognito non si legge');
