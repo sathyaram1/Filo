@@ -106,10 +106,10 @@
   window.addEventListener('focus', rileggi);
   try { chrome.runtime.onMessage.addListener((m) => { if (m && m.type === MSG.TAB_IN_VISTA && m.inVista) rileggi(); }); } catch (_) {}
 
-  // «Modifica» dal tasto destro sulla foto di questa pagina: gli strumenti ci sono già, si allarga la colonna.
+  // «Modifica» dal tasto destro sulla foto di questa pagina: gli strumenti ci sono già, si apre la barra.
   document.addEventListener('filo-ritocca', (e) => {
     e.preventDefault();
-    lettore.colonna.apri();
+    lettore.pannello.apri('tasto');
   });
   window.SN_FOTO_PROPOSTE.daChat(() => (assente.hidden ? lettore.proposte : null));
 
