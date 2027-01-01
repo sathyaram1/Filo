@@ -112,6 +112,11 @@
     return famiglia === 'posix' ? P.senzaCommentiPosix(cmd, c) : famiglia === 'ps' ? senzaCommentiPs(cmd) : cmd;
   }
 
+  // PowerShell e JavaScript non concordano su due caratteri: U+FEFF per PowerShell non divide le parole, U+0085 sì. Una riga che
+  // ne ha uno si leggerebbe divisa altrove: chiede, e per il blocco sulle chiavi U+0085 vale lo spazio che è.
+  const altriSpazi = (cmd, c) => P.forsePowerShell(c) && /[\uFEFF\u0085]/.test(cmd);
+  const conSpaziVeri = (cmd, c) => (P.forsePowerShell(c) ? cmd.replace(/\u0085/g, ' ') : cmd);
+
   // Il comando come lo misura il classificatore. Senza contesto la shell non si sa: resta com'è.
   function senzaForme(cmd, c) {
     if (c.sistemaIgnoto || typeof cmd !== 'string') return cmd;
