@@ -193,7 +193,9 @@
     return AGGRESSIVI.some(([re, , av]) => av && re.test(t)) || ALTRI_ANTIVIRUS.test(t) || dichiarati.some((x) => S().piatto(x.nome).split(' ').some((w) => w.length > 2 && !GENERICHE.has(w) && ` ${t} `.includes(` ${w} `)));
   };
   // Un programma che protegge o serve al computer resta, anche se il modello lo chiama pubblicità.
-  const candidato = (p, dalModello) => !!p.nome && p.chiave && (noto(p) ? true : dalModello.includes(p.id) && !S().protetto({ nome: p.nome, editore: p.editore }));
+  // Lo stesso vale per i pezzi di Windows che stanno nello Store.
+  const diWindows = (p) => delNegozio(p) && /^microsoft/i.test(p.editore || '');
+  const candidato = (p, dalModello) => !!p.nome && p.chiave && (noto(p) ? true : dalModello.includes(p.id) && !diWindows(p) && !S().protetto({ nome: p.nome, editore: p.editore }));
 
   const ultimo = (t) => String(t || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop().toLowerCase();
   /**
