@@ -72,12 +72,13 @@ export function leggiMappa({ file = '', corsa = '', root, gh = ghVero, copie = C
 
 /**
  * Le righe cambiate, nella numerazione del commit della mappa. `diff` è un `git diff -U0` fatto da `primaDi`; i file
- * nominati valgono interi. Senza il commit della mappa qui, le righe restano quelle del diff e si dice.
+ * nominati valgono interi, `salta` quelli del diff da non guardare. Senza il commit della mappa qui, le righe restano
+ * quelle del diff e si dice.
  */
-export function cambiDelDiff({ diff, primaDi = '', file = [], commitMappa = '', root }) {
+export function cambiDelDiff({ diff, primaDi = '', file = [], salta = () => false, commitMappa = '', root }) {
   const cambi = new Map();
-  for (const f of file) cambi.set(f, null);
-  const { file: blocchi, nuovi, tolti } = blocchiDelDiff(diff || '');
+  for (const f of file) if (f.startsWith('src/')) cambi.set(f, null);
+  const { file: blocchi, tolti } = blocchiDelDiff(diff || '');
   let nota = '';
   const traducibile = Boolean(primaDi) && haCommit(commitMappa, root);
   if (primaDi && commitMappa && !traducibile) nota = `il commit della mappa ${commitMappa.slice(0, 10)} qui non c'è (git fetch origin main): le righe del diff le prendo come sono, e possono essere spostate.`;
