@@ -1856,13 +1856,8 @@ function apriScaricato(rec, opts) {
   if (!rec.exe && globalThis.SN_LETTORE_VIDEO?.eVideo(rec.savePath)) {
     return require('./lettoreVideo').apriScaricato(rec.savePath, scopeOf(rec)).catch(() => false).then((si) => (si ? { ok: true } : fuoriDaiFogli(rec, { win: opts && opts.win })));
   }
-  if (!rec.exe && !(opts && opts.colProgramma) && require('./lettorePdf').attivo() && globalThis.SN_DOC_PDF.eNome(rec.savePath)) {
-    const incognito = scopeOf(rec);
-    const finestre = electron().BrowserWindow;
-    const win = finestre && finestre.getAllWindows().find((w) => w._filoTabs && !w.isDestroyed() && scopeOfWindow(w) === incognito);
-    if (win) return require('./fileDelComputer').apriDaUnClic(win, require('./fileDelComputer').indirizzoDi(rec.savePath));
-  }
-  return fuoriDaiFogli(rec, opts);
+  const pdf = !rec.exe && !(opts && opts.colProgramma) && require('./lettorePdf').apriScaricato(rec.savePath, windowsOf(scopeOf(rec)));
+  return pdf || fuoriDaiFogli(rec, opts);
 }
 
 function fuoriDaiFogli(rec, opts) {
