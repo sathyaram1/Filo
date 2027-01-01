@@ -10,7 +10,8 @@ const FORME = (c) => [`echo "$(((1)) && ${c})"`, `cat <<E\n$(((1)) && ${c})\nE`,
 test('r1 una cancellazione dopo un conto fra parentesi non parte senza conferma', async ({ app, openTab }) => {
   test.skip(process.platform === 'win32', 'il conto fra parentesi è di sh e bash');
   await openTab('filo://newtab/');
-  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true } }));
+  // Su Mac `sh` è bash; su Linux può essere dash, che questa forma la rifiuta.
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true, shell: 'bash' } }));
   const dir = mkdtempSync(join(homedir(), 'filo-verifica-2401-'));
   const file = join(dir, 'tesi.txt');
   try {
