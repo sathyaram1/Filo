@@ -45,6 +45,23 @@
     for (const el of document.querySelectorAll('[data-frase-terminale]')) el.textContent = frasiTerminale[el.dataset.fraseTerminale] || '';
   }
 
+  // La riga compare solo senza un modello per il guardiano: tolto dai Modelli, o con i soli modelli aperti.
+  async function mostraSpento() {
+    const p = $('autonomiaSpento');
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_FUNZIONE, action: window.SN_CONST.ACTIONS.GUARDIANO }); } catch (_) {}
+    const spento = !!(r && r.ok && !r.stima);
+    if (spento && !p.firstChild) {
+      const Spiega = window.SN_SPIEGAZIONI;
+      const a = document.createElement('a');
+      a.href = 'filo://options/options.html';
+      a.textContent = 'Scegli il modello';
+      p.append(Spiega.testoCon(document, Autonomia.GUARDIANO_SPENTO, { parola: 'guardiano', testo: Autonomia.GUARDIANO_SPIEGATO }), ' ', a);
+      Spiega.attacca(p);
+    }
+    p.hidden = !spento;
+  }
+
   function mostraAutonomia(livello) {
     if (!Autonomia) return;
     livelloSalvato = Autonomia.livelloAttivo(livello);
