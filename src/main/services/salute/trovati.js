@@ -75,7 +75,7 @@ const PERCHE = {
   doppi: 'Ho confrontato tutto il contenuto dei file, qui sul computer. Prima di toglierle ricontrollo che nessuna sia cambiata, e di ogni file una copia resta.',
   disco: 'Lo riconosco dal tipo di file e dalla data. Non l\'ho aperto.',
   modello: 'Lo riconosco dal tipo di file e dalla data. Non l\'ho aperto.',
-  resto: 'Al modello sono andati il nome della cartella, il peso, le date e quanti file di che tipo. Nessun nome di file.',
+  resto: 'Al modello sono andati il nome della cartella del programma, il peso, l\'ultima modifica e quanti file di che tipo. Se non gli bastava, anche quante cartelle ha dentro e i nomi di quelle tecniche, come «cache». Nessun nome di file.',
   calo: 'Ho confrontato il peso delle cartelle con l\'ultima volta. Al modello non è andato niente.',
   aggiornamento: 'Lo dice la storia degli aggiornamenti di Windows.',
   riacceso: 'L\'elenco di ciò che parte da solo non è più quello che avevo lasciato.',
