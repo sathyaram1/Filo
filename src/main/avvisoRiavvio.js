@@ -11,8 +11,8 @@ const SALUTO_MS = 1500; // quanto resta «Annullato»
 let aperte = [];
 let ultimo = null;
 
-const ombra = (w, canale, dati) => { try { if (!w.isDestroyed()) w.webContents.send(canale, dati); } catch (_) {} };
-function manda(dati) { ultimo = { ...ultimo, ...dati }; for (const w of aperte) ombra(w, 'riavvio:stato', ultimo); }
+const invia = (w, canale, dati) => { try { if (!w.isDestroyed()) w.webContents.send(canale, dati); } catch (_) {} };
+function manda(dati) { ultimo = { ...ultimo, ...dati }; for (const w of aperte) invia(w, 'riavvio:stato', ultimo); }
 
 function finestra(area, suGesto) {
   const { BrowserWindow } = require('electron');
@@ -30,7 +30,7 @@ function finestra(area, suGesto) {
   wc.setWindowOpenHandler(() => ({ action: 'deny' }));
   wc.on('will-navigate', (e) => e.preventDefault());
   wc.on('ipc-message', (_e, canale) => { if (canale === 'riavvio:gesto') suGesto(); });
-  wc.on('did-finish-load', () => { if (ultimo) ombra(w, 'riavvio:stato', ultimo); });
+  wc.on('did-finish-load', () => { if (ultimo) invia(w, 'riavvio:stato', ultimo); });
   // Chiuderla è un gesto come un altro.
   w.on('close', () => suGesto());
   wc.loadURL(PAGINA).catch(() => {});
@@ -77,7 +77,7 @@ async function mostra({ aggiornamento = true, secondi = globalThis.SN_RIAVVIO_PC
     aperte = [];
     const via = () => { for (const w of mie) { try { if (!w.isDestroyed()) w.destroy(); } catch (_) {} } };
     if (!toccato) { via(); return; }
-    for (const w of mie) ombra(w, 'riavvio:stato', { ...ultimo, annullato: true });
+    for (const w of mie) invia(w, 'riavvio:stato', { ...ultimo, annullato: true });
     setTimeout(via, SALUTO_MS);
   };
   await attesa;
