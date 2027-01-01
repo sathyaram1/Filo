@@ -850,6 +850,10 @@
     return false;
   }
 
+  // Una parola rimessa in una riga di sh com'è arrivata al programma.
+  const sicura = (t) => /^[\w./:=@%+,-]+$/.test(t);
+  const fraApici = (t) => (sicura(t) ? t : `'${t.replace(/'/g, "'\\''")}'`);
+
   // Livello di un comando già riconosciuto come lettura (livello 1 di base). I percorsi nati da una graffa
   // (`cat {../../f,x}`) si misurano anche come li riceve il programma.
   function perimetroDi(raw, c) {
