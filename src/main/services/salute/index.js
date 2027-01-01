@@ -126,7 +126,7 @@ async function giudica(l) {
 
 // ── Il piano ────────────────────────────────────────────────────────────────
 function ricomponi(p) {
-  p.piano = S().componi({ lettura: p.lettura, giudizio: p.giudizio, daNonToccare: nomiDaLasciare(), fuori: p.fuori, richiesti: p.richiesti });
+  p.piano = S().componi({ lettura: p.lettura, giudizio: p.giudizio, daNonToccare: nomiDaLasciare(), fuori: p.fuori, richiesti: p.richiesti, eliminabili: p.eliminabili || null });
   p.testo = S().testoProposta({ piano: p.piano, lettura: p.lettura, frase: p.giudizio ? p.giudizio.frase : '', chiesto: p.chiesto });
 }
 // Del computer si tiene ciò che serve al piano: l'elenco dei programmi e dei processi non resta scritto.
