@@ -155,9 +155,7 @@
     IMPOSTA_GESTIONE: {
       costo: 3,
       difesa: (a) => !(a && a._gestione && a._gestione.allenta === false),
-      dove: (a) => (a && a._gestione && a._gestione.dove) || '',
-      perimetro: () => false,
-      perchePerimetro: 'Le impostazioni di Gestione te le chiedo sempre prima di cambiarle.',
+      consenso: 'Le impostazioni di Gestione te le chiedo sempre prima di cambiarle.',
       describe: (a) => {
         const g = a && a._gestione;
         if (!g) return 'Cambiare un\'impostazione di Gestione';
