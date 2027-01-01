@@ -116,6 +116,8 @@
       valore: (v) => (Array.isArray(v) && v.length ? v.map((p) => ({ trascrivi: 'trascrivi', ripeti: 'ripeti il pezzo' }[p] || p)).join(', ') : 'nessuna'),
     },
     scriviNellaFila: { nome: 'scrivere nello spazio a destra del «+»', valori: { puntatore: 'basta il puntatore', clic: 'dopo un clic', spento: 'spento' }, livello: 1 },
+    'scriviOvunque.acceso': { nome: 'barra che si apre scrivendo fuori da una casella', valore: ATTIVA, livello: 1 },
+    'scriviOvunque.pausaMs': { nome: 'pausa prima che la barra si apra dove il sito usa i tasti', valore: millisecondi, livello: 1 },
     'ctrlTab.modo': { nome: 'il tasto che passa da una scheda all\'altra', valori: { recenti: 'la scheda usata prima', barra: 'la scheda dopo nella barra', spento: 'niente' }, livello: 1 },
     'ctrlTab.elencoMs': { nome: 'attesa dell\'elenco delle schede recenti', valore: millisecondi, livello: 1 },
     'tabColor.*': { nome: (k) => `colore delle tab, ${etichettaColoreTab(k)}`, insieme: 'colore delle tab', valore: numero, livello: 1 },
