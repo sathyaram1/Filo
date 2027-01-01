@@ -23,9 +23,11 @@
   function fatti(a) {
     const x = altraApp(a);
     if (!x) return [];
+    // I nomi li sceglie l'altro programma, o la pagina che mostra: stanno citati, mai fra le parole del programma.
+    const q = (v) => JSON.stringify(String(v));
     return [
-      x.applicazione && `applicazione: ${x.applicazione}`, x.finestra && `finestra: ${x.finestra}`,
-      x.nome ? `controllo: ${NOMI_RUOLO[x.ruolo] || 'controllo'} «${x.nome}»` : (x.controllo || x.fuoco) && 'controllo senza nome',
+      x.applicazione && `applicazione: ${q(x.applicazione)}`, x.finestra && `finestra: ${q(x.finestra)}`,
+      x.nome ? `controllo: ${NOMI_RUOLO[x.ruolo] || 'controllo'} ${q(x.nome)}` : (x.controllo || x.fuoco) && 'controllo senza nome',
       elimina(x) && percheDi(x),
     ];
   }
