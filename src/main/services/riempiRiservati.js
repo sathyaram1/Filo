@@ -23,6 +23,10 @@ const NOMI = {
   codice: 'il codice', password: 'la password', chiave: 'la chiave', segreto: 'la chiave', token: 'il token', iban: 'l\'IBAN',
   carta: 'il numero della carta', cvv: 'il codice di sicurezza della carta',
 };
+const NOMI_TANTI = {
+  codice: 'codici', password: 'password', chiave: 'chiavi', segreto: 'chiavi', token: 'token', iban: 'IBAN',
+  carta: 'numeri di carta', cvv: 'codici di sicurezza di carte',
+};
 const MAX_CONFERME = 400;
 const MAX_MESSI = 500;
 // In un indirizzo il modello può scriverlo codificato. Dopo i due punti, le parole che dicono quale dato è.
