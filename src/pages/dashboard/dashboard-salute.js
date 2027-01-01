@@ -199,6 +199,7 @@
   }
 
   // ── Tasto destro ────────────────────────────────────────────────────────────
+  const SENZA_CARTELLA = ['avvio', 'programma', 'driver', 'windows', 'bios'];
   function vociMenu(target) {
     const e = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
     if (!e) return [];
