@@ -367,6 +367,17 @@
   const nomeProgramma = (parola) => String(parola || '').split(/[\\/]/).pop().toLowerCase().replace(/\.(exe|cmd|bat|ps1|com|msi)$/i, '');
   const programOf = (cmd) => nomeProgramma(unquote(tokens(cmd)[0] || ''));
 
+  // Chi esegue il testo che riceve: un elenco solo, per il costo e per chi cerca dove un comando va in rete.
+  const LINGUAGGI = /^(?:(?:python|node|perl|ruby|php)[\d.]*|py|nodejs|deno|bun|osascript|[gmn]?awk)$/;
+  const SHELL = /^(?:(?:ba|da|k|z|fi|c|tc)?sh|pwsh|powershell|cmd)$/;
+  const eInterprete = (nome) => SHELL.test(nome) || LINGUAGGI.test(nome);
+  // Con che regole si legge la riga data a questa shell, '' se non è una di quelle che si leggono. zsh si legge come bash.
+  function shellInterna(nome) {
+    if (/^(?:bash|zsh)$/.test(nome)) return 'bash';
+    if (/^(?:da|k)?sh$/.test(nome)) return 'sh';
+    return nome === 'pwsh' ? 'powershell' : nome === 'powershell' || nome === 'cmd' ? nome : '';
+  }
+
   // Se il primo token ha un'estensione eseguibile è un FILE su disco, non il comando di
   // sistema che ne condivide il nome.
   const EXE_EXT_RE = /\.(exe|cmd|bat|ps1|psm1|com|msi|vbs|vbe|wsf|wsh|scr|pif|cpl|msc|jar|js|jse|ps1xml)$/i;
