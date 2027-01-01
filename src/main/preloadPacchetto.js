@@ -156,6 +156,7 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
     try {
       new vm.Script(`void ${testa}${corpo}}`, { filename: chiave.slice(1) });
       parti.push(`${JSON.stringify(chiave)}: ${testa}${corpo}},`);
+      righe.set(chiave.slice(1), scritte + 2);
     } catch (e) {
       const motivo = `${chiave.slice(1)}: ${e.message}`;
       rotti.push(motivo);
