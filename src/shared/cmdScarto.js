@@ -105,8 +105,7 @@
   // Il comando come lo misura il classificatore. Senza contesto la shell non si sa: resta com'è.
   function senzaForme(cmd, c) {
     if (c.sistemaIgnoto || typeof cmd !== 'string') return cmd;
-    const famiglia = P.famigliaDi(c);
-    return senzaScarti(senzaCommenti(cmd, c), famiglia, c);
+    return senzaScarti(senzaCommenti(cmd, c), P.famigliaDi(c));
   }
 
   Object.assign(P, { senzaForme, senzaCommenti });
