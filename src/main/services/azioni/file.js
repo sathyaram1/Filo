@@ -309,7 +309,6 @@ async function preparaRinominaFile(action, { sender, confirmed, avanzamento }) {
   action._proposte = prep.proposte;
   action._saltati = prep.saltati;
   action._oltre = prep.oltre;
-  action._daScaricati = prep.proposte.some((p) => fileScaricato(p && p.da));
   if (!prep.proposte.length) {
     const errore = prep.errore || (prep.saltati.length ? 'nessuno dei file si può rinominare' : 'nessun file da rinominare');
     return { executed: false, kept: false, output: { error: errore, saltati: prep.saltati } };
