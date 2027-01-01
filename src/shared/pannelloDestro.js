@@ -561,8 +561,16 @@
 
     striscia.addEventListener('click', () => apri('clic'));
     striscia.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenu(e.clientX - 220, e.clientY, vociStriscia(), striscia); });
-    lucchetto.addEventListener('click', () => {
-      const b = !bloccato();
+    lucchetto.addEventListener('click', () => blocca(!bloccato()));
+    function blocca(b) {
+      if (aGriglia()) {
+        stato = { ...stato, bloccato: b };
+        motivo = b ? 'bloccato' : 'clic';
+        disegnaStato();
+        avvisaApp();
+        manda({ type: MSG().PANNELLO_APP_MODIFICA, app, op: 'blocca', bloccato: b }).then(applica);
+        return;
+      }
       const comune = opzioni.bloccato;
       if (opts.tieniAperto) {
         fisso = b;
