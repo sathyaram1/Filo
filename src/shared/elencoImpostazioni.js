@@ -85,7 +85,7 @@
     { nome: 'Salute del computer', voci: {
       'salute.acceso': siNo('Filo guarda il computer e propone di sistemarlo, al massimo una volta al mese (circa 0,02 $ a proposta).'),
       'salute.ogniGiorni': numero('Ogni quanti giorni Filo riguarda il computer, mentre non lo usi. Guardare è gratis.', limiti(global.SN_SALUTE.LIMITI.ogniGiorni)),
-      'salute.spazio': siNo('A computer fermo e in corrente Filo legge tutto il disco una volta, e cerca copie identiche e cose dimenticate. Poi guarda se lo spazio cala. Legge solo qui, e non costa.'),
+      'salute.spazio': siNo('A computer fermo e in corrente Filo legge il disco, cerca copie e cose dimenticate, e dice se lo spazio cala.'),
       'salute.aggiornamenti': siNo('Filo dice se un aggiornamento di Windows non riesce da più di una settimana.'),
       'salute.programmi': siNo('Filo dice se un programma nuovo parte da solo, o se uno tolto o spento è tornato.'),
       'salute.password': siNo('Filo dice se un file, dal nome, contiene password e sta dove lo legge chiunque. Il file non lo apre.'),
