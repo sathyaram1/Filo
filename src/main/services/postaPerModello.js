@@ -55,7 +55,7 @@ function conversazione(o) {
   if (o.oggetto) parti.push(E().imbustaCampi({ tipo: 'POSTA_LETTA', campi: { Oggetto: o.oggetto }, conIntestazione: true }));
   messaggi.forEach((m, k) => {
     const indirizzo = F().indirizzo(m.indirizzo);
-    const chi = m.fonte && m.fonte.classe === 3 ? 'mittente fidato' : 'mittente sconosciuto';
+    const chi = m.fidato ? 'mittente fidato' : 'mittente sconosciuto';
     parti.push(`[Mail ${k + 1} di ${messaggi.length} · ${indirizzo ? `da ${indirizzo}` : 'mittente senza indirizzo'} · ${chi}]\n`
       + E().imbustaCampi({
         tipo: 'POSTA_LETTA', campi: { Mittente: m.mittente, Data: m.data }, conIntestazione: !o.oggetto && k === 0, max: MAX_BUSTA_MAIL,
