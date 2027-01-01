@@ -67,8 +67,10 @@ class PrimaDiAggiornare {
 
   _perderebbeTesto(tab) {
     if (this._invioNonTenuto(tab) || this._bozzaLasciata(tab)) return true;
-    if (!tab.formDirty) return false;
     if (SI_SALVANO.test(tab.url || '')) return false;
+    // Una data, un file, una spunta sola non accendono `formDirty`, che serve alla pulizia delle schede.
+    if ([...(tab._daInviare || new Map()).values()].some((r) => r.incerto)) return true;
+    if (!tab.formDirty) return false;
     for (const k of tab._moduli || ['']) {
       const r = tab._daInviare && tab._daInviare.get(k);
       if (!r || r.incerto || !TestoDeiCampi.rimettibili(tab.view.webContents.id, r.testi)) return true;
