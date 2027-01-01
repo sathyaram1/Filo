@@ -345,7 +345,7 @@
 
   // ── Cosa si può fare di un file dove è finito un codice ──────────────────
   const LEGGONO = {
-    posix: /^(?:cat|less|more|head|tail|wc|nl|stat|file|diff|echo|printf|pwd)$/, cmd: /^(?:type|more|echo)$/,
+    posix: /^(?:cat|less|more|head|tail|wc|nl|stat|file|diff|test|\[|echo|printf|pwd)$/, cmd: /^(?:type|more|echo)$/,
     powershell: /^(?:get-content|gc|cat|type|get-item|gi|test-path|echo|write-output|write-host)$/,
   };
   const DAGLI_APPUNTI = /^(?:pbpaste|get-clipboard|gcb|wl-paste)$/;
