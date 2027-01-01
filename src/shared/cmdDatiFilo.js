@@ -290,7 +290,35 @@
         if (nuove.length) cands = unaVolta(nuove);
       }
     }
+    arrivi.push(...cands);
     return '';
+  }
+
+  // Lo stesso per una riga coi valori al posto delle variabili (`conVariabili`), letta anche come la shell la divide.
+  function testoTocca({ testo, ripristina }, { c0, partenza = c0, dati, sonda, arrivi = [] }) {
+    for (const scritta of comeLaShell(testo, c0) || [testo]) {
+      const riga = c0.espansioneIgnota ? scritta : senzaTestiDiRete(scritta, c0);
+      const come = { c0, partenza, dati, sonda, ripristina };
+      const r = (/[(){}`]/.test(riga) && rigaTocca(riga, { ...come, parentesi: true })) || rigaTocca(riga, { ...come, parentesi: false, arrivi });
+      if (r) return r;
+      const vuota = P.shellPosix(c0) ? senzaIgnoti(riga) : riga;
+      if (vuota !== riga && rigaTocca(vuota, { ...come, partenza: { ...partenza, soloDentro: true }, parentesi: true, arrivi })) return 'percorso';
+    }
+    return '';
+  }
+
+  class Toccati extends Error {}
+  // In sh, bash e zsh si segue la riga comando per comando, con le cartelle e i valori che può avere (#2401). Dove il cammino non
+  // arriva conta anche la riga com'è scritta; i testi di curl e wget li riconosce solo `senzaTestiDiRete`, sulla riga intera.
+  function posixTocca(cmd, { c0, dati, sonda, variabili }) {
+    let come = '';
+    const visita = (testo, { c, valori }) => {
+      const arrivi = [];
+      come = testoTocca(conVariabili(testo, { ...variabili, ...valori }), { c0, partenza: c, dati, sonda, arrivi });
+      if (come) throw new Toccati();
+      return unaVolta(arrivi);
+    };
+    try { return { tutta: P.camminaPosix(cmd, c0, variabili, visita), come }; } catch (e) { if (!(e instanceof Toccati)) throw e; return { tutta: true, come }; }
   }
 
   // Il percorso scritto per intero da qualche parte nel comando, anche dentro una stringa che un'altra shell o un
