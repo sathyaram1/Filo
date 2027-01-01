@@ -46,7 +46,7 @@ function caricoAltrui() {
   return ora.esito;
 }
 
-module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, proponi, spegni, riaccendi, inLavoro }) {
+module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, guarda: leggiComputer, proponi, spegni, riaccendi, inLavoro }) {
   const diServe = {
     datiFilo: () => require('../datiFilo').cartella(),
     luoghi: (o) => D.luoghi({ casa: os.homedir(), escludi: [diServe.datiFilo()].filter(Boolean), ...o }),
