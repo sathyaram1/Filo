@@ -149,8 +149,8 @@ test('«Altro…» della barra laterale conta le aperture e l’icona scelta lì
 test('le carte della home: l’uso per colonna e gesto, le mosse scritte dal main, il ripristino; il riquadro di sistema', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  const home = await homeDi(app);
-  const editor = home.locator('#tieni .dash-carta[data-chiave="editor"]');
+  const home = await conLeCarteSotto(app, await homeDi(app));
+  const editor = home.locator('#right .dash-carta[data-chiave="editor"]');
   await expect(editor).toBeVisible({ timeout: 10_000 });
   await editor.click({ button: 'right' });
   await expect(menuDi(home).principale).toBeVisible();
