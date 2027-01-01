@@ -24,7 +24,7 @@ if(-not (Test-Path -LiteralPath $env:FILO_G_SEGNO)){exit}
 if((Get-FileHash -LiteralPath $env:FILO_G_FILE -Algorithm SHA512).Hash -eq $env:FILO_G_SHA512){
 $i=Start-Process -FilePath $env:FILO_G_FILE -ArgumentList '${ARGOMENTI_SILENZIOSI.join("','")}' -PassThru
 if($i){[void]$i.WaitForExit(${INSTALLAZIONE_S * 1000})}
-$fine=(Get-Date).AddSeconds(15)
+$fine=(Get-Date).AddSeconds(${RIAPERTURA_S})
 while((Test-Path -LiteralPath $env:FILO_G_SEGNO) -and ((Get-Date) -lt $fine)){Start-Sleep -Milliseconds 300}}
 if(Test-Path -LiteralPath $env:FILO_G_SEGNO){Start-Process -FilePath $env:FILO_G_FILO -ArgumentList '--updated'}`;
 
