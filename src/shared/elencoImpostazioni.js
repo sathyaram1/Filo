@@ -159,7 +159,7 @@
       'notifications.soundEnabled': siNo('Un avviso fa anche un suono.'),
       'notifications.sound': scelta('Quale suono fa un avviso.', TONI),
       'notifications.soundVolume': numero('Quanto è forte il suono degli avvisi, in percento.', { min: 0, max: 100 }, 5),
-      'avvisiCentro.batteria': siNo('La carica del computer compare al centro dello schermo quando scende, e quando si attacca o si stacca la spina.'),
+      'avvisiCentro.batteria': siNo('La carica compare al centro dello schermo quando scende, e quando si attacca o si stacca la spina.'),
       'avvisiCentro.dispositivi': siNo('Un dispositivo Bluetooth che si collega, si stacca o si sta scaricando compare al centro dello schermo.'),
       'avvisiCentro.rete': siNo('La rete che cade, torna o cambia compare al centro dello schermo.'),
       'avvisiCentro.download': siNo('Un download lungo che finisce con Filo dietro compare al centro dello schermo.'),
