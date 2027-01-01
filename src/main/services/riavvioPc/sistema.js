@@ -358,7 +358,7 @@ const RIPRENDONO = new Set(['chrome.exe', 'msedge.exe', 'brave.exe', 'vivaldi.ex
 function avvia(file, args) {
   return new Promise((ok) => {
     try {
-      const p = spawn(file, args, { detached: true, stdio: 'ignore', cwd: path.dirname(file) });
+      const p = spawn(file, args, { detached: true, stdio: 'ignore', cwd: path.dirname(file), windowsHide: false });
       p.once('error', () => ok(false));
       p.once('spawn', () => { p.unref(); ok(true); });
     } catch (_) { ok(false); }
