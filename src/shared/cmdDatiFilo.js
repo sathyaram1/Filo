@@ -295,7 +295,7 @@
           // Per uscire dalla cartella dati conta solo la destinazione intera: `cd` stesso, o un pezzo di «agenti AI\Desktop»,
           // letti da lì dentro sarebbero sempre dentro.
           const punti = qui === 'dentro' ? parole.slice(1).map((w) => dove(w, cc)).filter((r) => r && typeof r === 'object')
-            : parole.flatMap((w) => puntiDi(w, cc));
+            : parole.filter((w) => !condizione || !/^(?:\[\[?|\]\]?)$/.test(w)).flatMap((w) => puntiDi(w, cc));
           if (qui === 'antenato' && !cc.soloDentro) {
             if (scendeDaQui(pezzo, prog, parole, cc)) punti.push(cc.cwd);
             if (gruppoScendeDaQui(pezzo, prog, cc, ripristina)) return cc === c0 ? 'sotto' : 'percorso';
