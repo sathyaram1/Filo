@@ -441,12 +441,14 @@ class PropostaEmail {
     this.menuPer = c;
     const v = VOCI_MENU[riga.tipo];
     const email = riga.tipo === 'email';
+    const porta = riga.tipo === 'porta';
     // A icone come il resto del tasto destro (#2555.4), coi verbi dall'elenco unico. Dentro la pausa inserire non
     // potrebbe funzionare, e la voce non c'è.
     Menu.showPopupMenu(this.win, [
       { type: 'griglia', oggetto: email ? 'email' : 'credenziale' },
-      ...(this._armata() ? [{ label: v.inserisci, verbo: email ? 'insertEmail' : 'fill', action: 'proposta-email:inserisci' }] : []),
-      ...(email ? [] : [{ label: v.modifica, verbo: 'edit', action: 'proposta-email:modifica' }]),
+      ...(this._armata() && !porta ? [{ label: v.inserisci, verbo: email ? 'insertEmail' : 'fill', action: 'proposta-email:inserisci' }] : []),
+      ...(porta ? [{ label: 'Apri le password', verbo: 'open', action: 'proposta-email:apri' }] : []),
+      ...(email || porta ? [] : [{ label: v.modifica, verbo: 'edit', action: 'proposta-email:modifica' }]),
       { label: v.spegni, verbo: 'switchOff', action: 'proposta-email:spegni' },
     ], b.x + coord(d.x), b.y + coord(d.y), (scelta) => {
       this.menuPer = null;
