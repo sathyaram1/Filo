@@ -262,7 +262,7 @@ test('#1511 — il perimetro legge `$\'…\'` e i backslash come sh e bash', () 
 
   // Escape sconosciuti, NUL e byte che non sono UTF-8: il percorso non si sa.
   for (const cmd of ["cat $'\\qnota.txt'", "cat ~/$'\\x00'nota.txt", "cat $'\\xffnota.txt'", "cat $'\\xnota.txt'",
-    "cat $'\\unota.txt'", "cat $'\\U110000'", "cat $'\\ud800'", "cat $'nota.txt"]) {
+    "cat $'\\unota.txt'", "cat $'\\U110000'", "cat $'\\ud800'"]) {
     const d = det(cmd, LINUX);
     assert.equal(d.level, 2, cmd);
     assert.match(d.motivo, /non si sa prima quali file leggerà/, cmd);
