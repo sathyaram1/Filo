@@ -669,9 +669,9 @@
 
   // Ogni comando della riga, anche dentro una sostituzione, uno per riga coi suoi tubi: per chi cerca nel testo un programma
   // con ciò che riceve. La riga com'è scritta dove non si legge.
-  function righeDeiComandi(cmd, c) {
+  function righeDeiComandi(cmd, c, rimandi = true) {
     const conInterne = (albero) => {
-      const { riga, tutti } = piatta(albero);
+      const { riga, tutti } = piatta(albero, rimandi);
       return [riga, ...tutti.flatMap((n) => listeNelle(paroleDi(n, false))).map(conInterne)].join('\n');
     };
     return [...new Set(alberi(cmd, c).map((lista) => (lista ? conInterne(lista) : cmd)))].join('\n');
