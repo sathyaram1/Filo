@@ -65,11 +65,11 @@ async function modifica(app, op) {
     else if (op.op === 'rimetti') dopo = P().rimetti(app, prima);
     else if (op.op === 'configura') dopo = P().configura(app, prima, id, op.config);
     else if (op.op === 'migra') dopo = P().migraConfig(app, prima, op.config);
-    if (!dopo) return { stato: prima, cambiato: false };
-    if (JSON.stringify(dopo) === JSON.stringify(prima)) return { stato: prima, cambiato: false };
+    if (!dopo) return { stato: prima, prima, cambiato: false, valida: false };
+    if (JSON.stringify(dopo) === JSON.stringify(prima)) return { stato: prima, prima, cambiato: false, valida: true };
     const salvati = await tutti();
     await storage.set({ [CHIAVE]: { ...salvati, [app]: dopo } });
-    return { stato: dopo, cambiato: true };
+    return { stato: dopo, prima, cambiato: true, valida: true };
   });
   if (esito.cambiato) annuncia(app, esito.stato);
   return esito;
