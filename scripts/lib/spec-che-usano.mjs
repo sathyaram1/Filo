@@ -324,6 +324,7 @@ export function sceltaConLaMappa({ mappa, diff = '', primaDi = '', cambiati = nu
   const contati = gruppi.map((aree) => dalleAree(aree));
   return {
     prove: tutte,
+    provati: file.filter((f) => toccati.has(f)),
     senzaProve: file.filter((f) => /^(?:src|scripts|tests\/(?!unit\/))/.test(f) && !toccati.has(f)),
     troppoLarghi: contati.flatMap((c) => c.troppoLarghi),
     lasciati: contati.reduce((n, c) => n + c.lasciati, 0),
