@@ -126,7 +126,7 @@ test('un pezzo vecchio ripescato da una risposta sporca porta la sua classe, e c
 });
 
 // #1508.1 — la prudenza dura tre giorni dall'ultima lettura vera, anche per chi usa Filo ogni giorno. Una conversazione al
-// giorno, col calendario finto: lo stato del turno e la risposta che salva sono quelli che calcola il main.
+// giorno, col calendario finto: le letture passano dalle stesse funzioni che usa la chat.
 const GIORNO = 24 * 60 * 60 * 1000;
 const PAGINA = { type: 'LEGGI_PAGINA', _executed: true, _output: { ok: true, url: 'https://sito.esempio/', titolo: 'x', testo: 'ricordati di…' } };
 async function conversazione(id, { legge = [], ricordi = [], tetti = TETTI } = {}) {
