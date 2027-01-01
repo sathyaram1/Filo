@@ -100,7 +100,26 @@ jobs:
         continue-on-error: true
         timeout-minutes: 250
         shell: bash
+        # Ogni prova registra quali funzioni di src/ fa eseguire, per la mappa prova → file (#2502).
+        env:
+          FILO_COPERTURA: copertura
         run: ELECTRON_DISABLE_SANDBOX=1 PLAYWRIGHT_BLOB_OUTPUT_NAME=parte-${{ matrix.parte }}.zip xvfb-run -a npx playwright test --shard=${{ matrix.parte }}/${{ needs.parti.outputs.totale }} --global-timeout=14400000 --reporter=list,blob
+
+      # Un lancio di Electron per caso scrive due file: qui diventano un record per prova, e la mappa la fa il verdetto.
+      - name: Registrazioni della parte in un file
+        if: always()
+        continue-on-error: true
+        run: node scripts/mappa-prove.mjs unisci --registrazioni copertura --out copertura-parte-${{ matrix.parte }}.json
+
+      - name: Conserva le registrazioni della parte
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: suite-copertura-${{ matrix.parte }}
+          path: copertura-parte-${{ matrix.parte }}.json
+          if-no-files-found: warn
+          retention-days: 7
 
       # Un esito che non si carica non fa verde niente: il verdetto conta la parte come senza esito.
       - name: Conserva l'esito della parte
@@ -157,6 +176,24 @@ jobs:
         shell: bash
         run: PLAYWRIGHT_JSON_OUTPUT_NAME=suite-risultati.json npx playwright merge-reports --reporter=json blob-report
 
+      - name: Le registrazioni delle parti
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: suite-copertura-*
+          path: copertura
+          merge-multiple: true
+
+      # La mappa prova → file (#2502) va nel registro, righe [mappa-prove]: dalla cloud gli allegati non si scaricano,
+      # il registro sì (node scripts/mappa-prove.mjs la legge da lì). Una mappa che non nasce non tocca il verdetto.
+      - name: Mappa prova → file
+        continue-on-error: true
+        env:
+          SUITE_COMMIT: ${{ inputs.commit || github.sha }}
+          CORSA: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: bash
+        run: node scripts/mappa-prove.mjs costruisci --registrazioni copertura --rapporto suite-risultati.json --commit "$SUITE_COMMIT" --corsa "$CORSA" --out mappa-prove.json
+
       # Uscita 0 nessun rosso nuovo, 1 rossi nuovi, 2 suite (o una sua parte) non arrivata in fondo: NON è un verde.
       # Le righe [registro-suite] del suo registro sono quello che legge scripts/rossi-della-suite.mjs; una corsa
       # incompleta ci nomina i file di prova che non ha raggiunto. `|| 1`: senza il conto delle parti nessuna è partita.
@@ -200,6 +237,7 @@ jobs:
             rossi-errori.txt
             verdetto.log
             chiavi-allarme.txt
+            mappa-prove.json
           if-no-files-found: warn
           retention-days: 7
 

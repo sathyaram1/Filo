@@ -74,6 +74,7 @@ import { readKnownRed, splitKnownRed } from './lib/rossi-noti.mjs';
 import { chiaveDelContenuto, leggiSpecVerdi, memoriaSpecVerdi, rigaVerdi as rigaDeiVerdi, segnaSpecVerdi, specDaRiprendere } from './lib/spec-verdi.mjs';
 import { cambiatiPerLaScelta, mainUgualeAlRamo, testoRamoUgualeAMain } from './lib/confronto-con-main.mjs';
 import { PROVE_DI_CHI_DECIDE, specsForChangedFiles, motivoDellaScelta, specDellaScelta } from './lib/spec-che-usano.mjs';
+import { leggiMappa, testoDellaMappa } from './lib/mappaDelRamo.mjs';
 import { NOME_PARTE, dopoLaFusione, partiServerInSospeso, riaperturaConAltraInArrivo } from './lib/parti-lavoro.mjs';
 import { apriProvaSulCommit, flagDelRegistro, leggiRossiDellaCorsa, pulisciResti, gitIn, provaUnitSullaFusione, refspecMain } from './lib/unit-sulla-fusione.mjs';
 import { unitLontane, VAR_LONTANE, specSulPc, cambiatiDelRamo } from './lib/unit-sul-pc.mjs';
@@ -386,7 +387,7 @@ export function runSpecsALotti(specs, label, albero, memoria = null, fase = () =
   if (saltati.length) {
     console.log(`\n▸ ${label}: ${saltati.length} già verdi su questo contenuto in un lancio precedente, non li rifaccio; ne restano ${restano.length}.`);
   }
-  const passi = tetto ? aLotti(restano, tetto.specPerLotto) : [restano];
+  const passi = tetto ? aLotti(restano, tetto.specPerLotto, tetto.tempi) : [restano];
   const lotti = passi.flatMap((p) => lottiPerRigaDiComando(p.map((s) => `${s}.spec.mjs`)));
   // Percorso relativo: Playwright lo risolve dalla cartella della prova, senza i guai di un assoluto Windows in import.
   const daAlbero = relative(albero.dir, REPORTER_VERDI).split(sep).join('/');
@@ -701,8 +702,11 @@ async function main() {
     const android = proveAndroid({ cambiati: delRamo, lontane });
     const strumentoAndroid = join(albero.dir, 'scripts', 'android.mjs');
     const provaAndroid = android.corre && existsSync(strumentoAndroid);
-    const { specs, soloCommenti, troppoLarghi, lasciati } = specDellaScelta({ changed, base, root: albero.dir });
-    const motivo = spec.rilancia ?motivoDellaScelta({ changed, soloCommenti, troppoLarghi, lasciati, specs: specs.length }) : '';
+    const letta = changed.length ? leggiMappa({ file: process.env.FILO_MAPPA_PROVE || '', root: albero.dir }) : null;
+    const { specs, soloCommenti, troppoLarghi, lasciati, daMappa } = specDellaScelta({ changed, base, root: albero.dir, mappa: letta?.mappa || null });
+    const rigaMappa = testoDellaMappa({ letta, daMappa });
+    if (rigaMappa) console.log(`\n${rigaMappa}`);
+    const motivo = spec.rilancia ? motivoDellaScelta({ changed, soloCommenti, troppoLarghi, lasciati, specs: specs.length }) : '';
     if (motivo) console.log(`\n${motivo}`);
     // Sul PC dell'owner gli spec arrivati da main li prova GitHub, come gli unit (D-185, #1737 giro 1).
     const divisi = specDelPc({ lontane, specs, dir: albero.dir });
@@ -714,7 +718,9 @@ async function main() {
     }
     const memoria = memoriaSpecVerdi(ROOT, shaProvato);
     const androidPronto = provaAndroid && existsSync(segnoDiPronta(join(albero.dir, 'android')));
-    console.log(`\n${stimaDelLancio([blocking, informative], memoria && memoria.verdi, tetto ? tetto.minuti : 0, { android: provaAndroid, androidPronto }).testo}`);
+    const tempi = new Map((letta?.mappa?.prove || []).map((p) => [p.spec, p.ms]));
+    if (tetto) tetto.tempi = tempi;
+    console.log(`\n${stimaDelLancio([blocking, informative], memoria && memoria.verdi, tetto ? tetto.minuti : 0, { android: provaAndroid, androidPronto, tempi }).testo}`);
     // Coi soli controlli, senza schermo gli unit girano lo stesso prima di fermarsi: il report ne porta l'esito (#3357).
     let senzaSchermo = '';
     if (qui.length) {

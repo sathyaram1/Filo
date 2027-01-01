@@ -10,7 +10,8 @@ import { alSuoTurno } from '../helpers/electronAlTurno.mjs';
 
 const RADICE = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PORTA = join('tests', 'helpers', 'electronAlTurno.mjs');
-const FUORI = [join('tests', 'verifica')];
+// La mappa prova → file (#2502) avvolge il lancio di tutti, senza aprire Filo da sé: la porta passa anche da lei.
+const FUORI = [join('tests', 'verifica'), join('scripts', 'lib', 'copertura-prove.mjs'), join('tests', 'unit', 'coperturaProve.test.mjs')];
 
 function sorgenti(dir, out = []) {
   for (const nome of readdirSync(dir)) {
