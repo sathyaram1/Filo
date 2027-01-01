@@ -55,7 +55,7 @@ test('si chiude e si riapre com\'era: schede, silenzio, scheda davanti, scorrime
     const pb = await pagina(app, bozza);
     await pb.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
     await pb.locator('#t').fill('una lettera lasciata a metà, con abbastanza parole');
-    await app.evaluate(({ BrowserWindow }, { lunga, bozza }) => {
+    await app.evaluate(({ BrowserWindow }, { lunga, altra, bozza }) => {
       const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
       const t = win._filoTabs;
       const id = (u) => t.tabs.find((s) => s.url === u).id;
