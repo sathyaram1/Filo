@@ -108,7 +108,8 @@ test('uno script scaricato e lanciato costa il massimo dovunque stia nella riga'
 });
 
 test('nel cestino va solo un file che la riga sostituisce, non uno nominato in un testo', () => {
-  const cestino = (comando, ctx) => C.costoDettaglio(comando, { ...ctx, esiste: () => 'file' }).cestino.map((f) => f.split(/[\\/]/).pop());
+  // Dopo un `cd` valgono tutte e due le cartelle: conta il nome.
+  const cestino = (comando, ctx) => [...new Set(C.costoDettaglio(comando, { ...ctx, esiste: () => 'file' }).cestino.map((f) => f.split(/[\\/]/).pop()))];
   for (const ctx of POSIX) {
     for (const riga of ['cat <<E\nbozza > note.txt\nE', 'cat <<E\nbozza > note.txt\nE\ngit status', 'echo "bozza > note.txt"']) assert.deepEqual(cestino(riga, ctx), [], riga);
     assert.deepEqual(cestino('mkdir -p d && cat > a.md <<E\nbozza > note.txt\nE', ctx), ['a.md']);
