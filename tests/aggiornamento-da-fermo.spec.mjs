@@ -53,7 +53,7 @@ test('si chiude e si riapre com\'era: schede, scheda davanti, scorrimento, fines
       const t = win._filoTabs;
       const id = (u) => t.tabs.find((s) => s.url === u).id;
       t.moveTab(id(bozza), 0);
-      t.activateTab(id(lunga));
+      t.activate(id(lunga));
       win.setBounds({ x: 60, y: 40, width: 1000, height: 700 });
     }, { lunga, bozza });
     const pl = await pagina(app, lunga);
