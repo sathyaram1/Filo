@@ -19,7 +19,7 @@ const com_e = (app) => app.evaluate(({ BrowserWindow }) => {
   const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
   const t = win._filoTabs;
   const { x, y, width, height } = win.getNormalBounds();
-  return { finestra: { x, y, width, height }, schede: t.tabs.map((s) => s.url), davanti: t.tabs.find((s) => s.id === t.activeId)?.url };
+  return { finestra: { x, y, width, height }, schede: t.tabs.map((s) => s.url), mute: t.tabs.filter((s) => s.muted).map((s) => s.url), davanti: t.tabs.find((s) => s.id === t.activeId)?.url };
 });
 // Cosa fermerebbe Filo adesso, con la scheda da cui viene; fuori lo schermo, la batteria e i modelli di questa macchina.
 const impedimento = (app) => app.evaluate(async ({ BrowserWindow }, f) => {
