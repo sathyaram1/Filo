@@ -1048,7 +1048,12 @@ function conStatoAggiornamento(lista) {
   return (lista || []).filter((n) => !senza(n)).map((n) => {
     if (!n || !n.action) return n;
     const v = n.action.versione;
-    if (n.action.tipo === PRONTO.tipo) return annulla.annullabile && v === (stato.pronta || stato.chiesta) ? { ...n, aggiornamento: annulla } : n;
+    if (n.action.tipo === PRONTO.tipo) {
+      // Il motivo porta alla sua scheda; il titolo sta solo qui, non nel testo salvato dell'avviso.
+      const scheda = stato.pronto && v === stato.pronto.versione ? motivoDellAttesa()?.scheda : null;
+      const suo = { ...(annulla.annullabile && v === (stato.pronta || stato.chiesta) ? annulla : {}), ...(scheda ? { scheda } : {}) };
+      return Object.keys(suo).length ? { ...n, aggiornamento: suo } : n;
+    }
     if (n.action.tipo !== TIPO_DISPONIBILE) return n;
     // Spenta a metà di uno scaricamento partito da solo, la versione non si installa: la carta chiede «Installa».
     let aggiornamento = null;
