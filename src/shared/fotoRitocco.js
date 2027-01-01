@@ -1,5 +1,5 @@
 // La sessione di una foto aperta (#2347, #3489): sorgente, storia, strumento acceso, anteprima dal vivo e copia che esce.
-// Disegna fotoDisegno.js, i gesti sulla foto stanno in fotoPiano.js, la colonna in fotoColonna.js.
+// Disegna fotoDisegno.js, i gesti sulla foto stanno in fotoPiano.js, le app della barra in fotoApp.js.
 // L'originale non si tocca mai, e la foto che la pagina mostra è già quella che uscirebbe.
 
 (function (global) {
