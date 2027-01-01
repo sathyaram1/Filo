@@ -27,6 +27,9 @@
   //         mossa?(evento: 'aggiunto' | 'tolto' | 'spostato', id), tieniAperto?: bool, spento?: nasce spento }
   // Un'app che nel catalogo ha `griglia` riempie il pannello con la griglia di grigliaPannello.js, e i suoi `elementi` sono
   // le definizioni scritte lì. In più: menu, avviso, lasciata? (com'è là), subito?() → la barra rientra senza aspettare.
+  // Un'app che nel catalogo ha `ospite` (le app della home, #4310) ci mette un riquadro suo, e quando è ferma accanto alla
+  // pagina non sta qui: il pannello c'è solo col lucchetto aperto. In più: larghezza, tieni() (il lucchetto si chiude),
+  // trattieni?() → bool (un'app aperta, un menu, un trascinamento: la barra resta), sotto?() → px da lasciare liberi in basso.
   // Un pannello per pagina, ma l'app può cambiare (`cambiaApp`, #2347): una foto scelta nell'Editor porta i suoi strumenti,
   // e l'app '' lo spegne (striscia e bordo compresi) finché non serve, come nella home senza una foto ingrandita.
   function crea(opts) {
