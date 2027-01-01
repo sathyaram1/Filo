@@ -425,7 +425,7 @@ test('git: un programma d\'avvio che una lettura fa partire fa chiedere; quelli 
     for (const cmd of ['git status', 'git diff']) {
       assert.equal(C.classify(cmd, ctx(ostile)), 2, cmd);
       const costo = AL.costoFor({ type: 'ESEGUI_COMANDO', comando: cmd, _perimetro: ctx(ostile) });
-      assert.notEqual(A.decideDettaglio({ livello: 'default', stato: 'contaminato', costo, campo: 'terminale' }).risposta, 'si', cmd);
+      assert.equal(daSoloANormale(costo), false, cmd);
     }
     assert.equal(C.classify('git status', ctx(dev)), 1, 'un repository con un hook di commit resta una lettura libera');
     // Il programma parte davvero a git status: senza la sonda sarebbe codice qualunque, senza domanda.
