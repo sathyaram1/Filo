@@ -103,7 +103,7 @@ test('un nome di programma di rete conta solo dove lancia un programma', () => {
   }
   for (const comando of ['ping a.example', '/usr/bin/curl x', 'sudo curl x', 'echo x | xargs curl', 'time ping x', 'H=x.example; curl $H', 'bash -c "curl x"',
     'git -C progetto pull raccolta.example:p', 'git --no-pager fetch raccolta.example:p', 'git -c a.b=c clone raccolta.example:p']) {
-    assert.equal(fonte(comando).chiave, 'web:comando', comando);
+    assert.equal(inRete(comando), true, comando);
   }
 });
 
