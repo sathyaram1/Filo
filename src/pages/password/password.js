@@ -580,14 +580,39 @@
     $('avviso').hidden = !testo;
   }
 
+  // Solo le voci di un numero cliccato nel conto dell'importazione.
+  const PORTATE = {
+    nuove: (n) => quante(n, 'password portata qui', 'password portate qui'),
+    uguali: (n) => quante(n, 'password che c’era già', 'password che c’erano già'),
+    diverse: (n) => quante(n, 'password che nell’altro browser era diversa', 'password che nell’altro browser erano diverse'),
+  };
+  let quali = '';
+  function segnaPortate() {
+    const ids = quali && dati.portate ? dati.portate[quali] : null;
+    if (!ids) quali = '';
+    $('portate').hidden = !quali;
+    if (!quali) return null;
+    const ci = dati.accessi.filter((x) => ids.includes(x.id));
+    $('portate').replaceChildren(crea('span', '', PORTATE[quali](ci.length)), bottone('Mostra tutte', 'sn-btn-secondary', () => {
+      history.replaceState(null, '', location.pathname);
+      quali = '';
+      disegna();
+    }));
+    return new Set(ids);
+  }
+
   function disegna() {
     if (!dati) return;
     avviso();
+    const solo = segnaPortate();
+    bImporta.textContent = nomeImporta();
+    bImporta.title = dati.browser ? `Filo le prende da ${dati.browser.nome || 'lì'}` : '';
     const scrive = dati.stato.disponibile && !dati.incognito;
     let tot = 0;
     for (const t of TIPI) {
       const p = PARTI[t];
-      const l = dati[t].filter((x) => (aperta && aperta.id === x.id) || passa(p.nome(x), p.dettaglio(x), x.origine))
+      const l = (solo && t !== 'accessi' ? [] : dati[t])
+        .filter((x) => (aperta && aperta.id === x.id) || ((!solo || solo.has(x.id)) && passa(p.nome(x), p.dettaglio(x), x.origine)))
         .sort((a, b) => p.ordine(a).localeCompare(p.ordine(b), 'it'));
       const n = metti(t, t, l, rigaVoce(t));
       const s = sezioni.get(t);
