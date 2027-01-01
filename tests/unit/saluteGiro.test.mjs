@@ -65,7 +65,6 @@ Salute.imposta({
     await (c.primaDiTogliere && c.primaDiTogliere(v));
     if (v.tipo === 'cache') { c.liberi += v.peso; return { ok: true, peso: v.peso }; }
     // La custodia è quella vera: si passa da uno zip senza ricontrollo, che qui non si prova.
-    const { mkdirSync, renameSync } = require('node:fs');
     const id = `cus-${v.id}`;
     mkdirSync(join(dir, id), { recursive: true });
     const scheda = { id, tipo: v.tipo, nome: v.nome, percorso: v.percorso, peso: v.peso, scade: adesso + 30 * GIORNO, file: join(dir, id, v.nome) };
