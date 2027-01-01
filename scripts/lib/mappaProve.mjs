@@ -177,7 +177,8 @@ export function blocchiDelDiff(testo) {
   let prima = null;
   let dopo = null;
   for (const riga of String(testo || '').split('\n')) {
-    if (riga.startsWith('diff --git ')) { prima = null; dopo = null; continue; }
+    if (riga.startsWith('diff --git ')) { prima = null; dopo = null; oggetto = ''; continue; }
+    if (riga.startsWith('index ')) { oggetto = riga.match(/^index [0-9a-f]+\.\.([0-9a-f]+)/)?.[1] || ''; continue; }
     if (riga.startsWith('--- ')) { prima = riga === '--- /dev/null' ? null : riga.slice(4).replace(/^a\//, '').replace(/\t.*$/, ''); continue; }
     if (riga.startsWith('+++ ')) {
       dopo = riga === '+++ /dev/null' ? null : riga.slice(4).replace(/^b\//, '').replace(/\t.*$/, '');
