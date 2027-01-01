@@ -147,6 +147,28 @@
     return out;
   }
 
+  // In sh, bash e zsh un jolly fra virgolette è testo, e non porta nella cartella sopra (`sed 's/(.*)/x/'`): qui diventa una lettera.
+  // Dopo `$'…'` non si sa dove finiscono le virgolette, e la parola vale intera.
+  const CITATO = /\\[\s\S]|'[^']*'|"(?:[^"\\]|\\[\s\S])*"/g;
+  const jollyVeri = ({ scritta, testo }) => (scritta.includes('$\'') ? testo : scritta.replace(CITATO, (m) => (m[0] === '\\' ? m[1]
+    : m[0] === '"' ? m.slice(1, -1).replace(/\\([$`"\\])/g, '$1') : m.slice(1, -1)).replace(/[*?[\]{},]/g, 'x')));
+  // I posti di ogni parola: com'è, senza salire, e di nuovo dove un jolly vero può prendere `..`, con le graffe aperte nei nomi che
+  // contengono. La riga data a un'altra shell ha le sue parole e le sue virgolette.
+  function puntiDelleParole(lette, c, ripristina) {
+    const dentro = (parole) => {
+      const s = P.shellLanciata(parole.map((a) => a.testo));
+      return parole.map((a, k) => {
+        if (s && s.da >= 0 && (s.resto ? k >= s.da : k === s.da)) return dentro(argomenti(a.testo, c)).flat();
+        const vera = jollyVeri(a);
+        if (!/[*?[{]|\uE0F0/.test(vera)) return [];
+        const aperte = graffe([vera]);
+        return (aperte || [vera]).flatMap((f) => puntiDi(ripristina(f), aperte ? { ...c, salita: 'aperte' } : c));
+      });
+    };
+    const salgono = P.shellPosix(c) ? dentro(lette) : null;
+    return lette.map((a, k) => (salgono ? [...puntiDi(ripristina(a.testo), { ...c, salita: false }), ...salgono[k]] : puntiDi(ripristina(a.testo), c)));
+  }
+
   // Programmi che di una cartella guardano al più i nomi, o il testo che ricevono, senza scendere nell'albero: con una
   // cartella che contiene quella dei dati non la aprono. Tutti gli altri, anche quelli che non si conoscono, sì.
   const APRONO = new Set(['explorer', 'open', 'xdg-open', 'invoke-item', 'ii']);
