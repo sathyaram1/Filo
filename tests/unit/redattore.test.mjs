@@ -58,7 +58,7 @@ test('senza argomenti stampa le righe del commit verde, non quelle ancora in pro
   const { dir, verde } = repoDiProva(t);
   const r = await lancia([], { dir, verde });
   assert.equal(r.esito, 0, r.err);
-  assert.match(r.out, /## Le righe dei worker \(versione 0\.2\.256\)/);
+  assert.match(r.out, /## Le righe dei worker ancora da raccontare \(versione 0\.2\.256\)/);
   assert.match(r.out, /1\. Riga uno\.\n2\. Riga due\./);
   assert.match(r.out, new RegExp(`"commit": "${verde}"`));
   assert.match(r.out, /node scripts\/redattore\.mjs consegna <file>/);
