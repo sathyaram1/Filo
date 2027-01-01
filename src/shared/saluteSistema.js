@@ -329,7 +329,7 @@
     if (suoi.some(serveAdmin)) out.push(`Windows ti chiederà il permesso una volta, per «Windows PowerShell»${suoi.some((v) => v.tipo === 'windows' || v.tipo === 'driver') ? ', e alla fine può servire un riavvio: lo decidi tu' : ''}.`);
     if (suoi.some((v) => v.come === 'opera')) out.push('Opera mostra una sua finestra mentre se ne va.');
     if (suoi.some((v) => v.dati)) out.push('Attenzione: dentro ci sono dati tuoi, e possono andarsene con lui.');
-    if (l.nonAdmin) out.push('Il tuo account non è amministratore: gli aggiornamenti di Windows e i driver li può fare solo chi lo è.');
+    if (l.nonAdmin) out.push('Il tuo account non è amministratore: il resto, aggiornamenti e programmi installati per tutti, lo può fare solo chi lo è.');
     return out;
   }
   // La riga mentre lavora: l'avviso sullo schermo arriva prima che diventi nero.
