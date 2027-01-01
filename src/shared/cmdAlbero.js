@@ -195,7 +195,6 @@
   // Un jolly in testa a una parola può diventare un file che si chiama come un'opzione (`git log *` con un file
   // `--output=x`): dipende dai file che ci sono, quindi chiede. Vale per i programmi che con un'opzione scrivono o lanciano,
   // e per quelli che con un'opzione stampano un file, salvo quando l'estensione scritta dice già quale file.
-  const OPZIONI_DI_FIND = ['-delete', '-exec', '-execdir', '-ok', '-okdir', '-fprint', '-fprint0', '-fprintf', '-fls'];
   function puoDiventareOpzione(prog, scritte, c) {
     const modifica = prog === 'git' || !!LEVEL1_MUTATES[prog] || !!LEVEL1_ESEGUE[prog];
     if (!modifica && !P.daElenco(prog, [], c)) return false;
