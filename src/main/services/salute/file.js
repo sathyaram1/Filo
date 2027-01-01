@@ -377,8 +377,13 @@ async function libera(dir, s) {
 async function rimetti(dir, id) {
   const s = (await custoditi(dir)).find((x) => x.id === id);
   if (!s) return { ok: false, causa: 'cambiato' };
+  if (s.pezzi) {
+    if (!await Copie.rimetti(s)) return { ok: false, causa: 'permesso', nome: s.nome };
+    await libera(dir, s);
+    return { ok: true, nome: s.nome, percorso: s.percorso, scheda: s };
+  }
   await fsp.mkdir(path.dirname(s.percorso), { recursive: true }).catch(() => {});
-  const r = await NomiFile().spostaLibero(s.file, path.dirname(s.percorso), s.nome);
+  const r = await NomiFile().spostaLibero(s.file, path.dirname(s.percorso), s.nome, { cartella: await cartellaVera(s.file) });
   if (!r.ok) return { ok: false, causa: causaDi(r.causa), nome: s.nome };
   await libera(dir, s);
   return { ok: true, nome: r.nome, percorso: r.a, scheda: s };
