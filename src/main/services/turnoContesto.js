@@ -28,7 +28,7 @@ const LETTURE_COL_TETTO_DELL_EDITOR = new Set(['LEGGI_FILE', 'LEGGI_DOCUMENTO'])
 
 async function preparaContesto(T) {
   const {
-    userMessage, threadHistory, internal, dopoOk, daModello, daFuori, chatId, inVista, sender, sitoOsservato, doveOsservato,
+    userMessage, threadHistory, internal, dopoOk, daModello, chatId, inVista, sender, sitoOsservato, doveOsservato,
     onbActive, onbBefore, imageList, citazione, messaggioDaFuori, lettiDaiGettoni, vettore, comando, ripresa,
   } = T;
 
