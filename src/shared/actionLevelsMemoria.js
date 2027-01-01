@@ -78,8 +78,6 @@
       // Cancella tutti i moduli di memoria di Filo (PROFILO, PREFERENZE, espansioni), le lezioni non ancora
       // compattate, il diario delle conversazioni e le righe nascoste del quaderno. Irreversibile: cancellare per sempre, costo 4.
       costo: 4,
-      dove: 'Le righe della memoria e del diario le può togliere l\'utente, una per una, nel quaderno delle memorie (filo://quaderno/quaderno.html); '
-        + 'le interviste di benvenuto conservate, con la × accanto a ciascuna in Preferenze (filo://preferences/preferences.html).',
       describe: () => 'Eliminare DEFINITIVAMENTE tutta la memoria di Filo: '
         + 'profilo utente, preferenze apprese, lezioni non ancora salvate, il diario delle tue giornate e interviste di benvenuto conservate, '
         + 'comprese le righe nascoste. Filo ripartirà senza ricordare nulla di te. '
