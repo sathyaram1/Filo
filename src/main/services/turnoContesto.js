@@ -49,8 +49,8 @@ async function preparaContesto(T) {
   T.fotoNelTratto = true;
   // Oltre il listino anche dopo la compattazione, gli esiti dei turni passati escono e restano fuori per il turno.
   T.senzaEsitiVecchi = false;
-  // Un esito oltre il tetto arriva a pagine in ogni strada che lo manda al modello, turni passati compresi, col sospetto
-  // più alto delle azioni da cui nasce (SPEC-CONTESTO § Gli esiti degli strumenti).
+  // Un esito oltre il tetto arriva a pagine in ogni strada che lo manda al modello, turni passati compresi
+  // (SPEC-CONTESTO § Gli esiti degli strumenti).
   const esitoNelTetto = (testo, azioni) => {
     const lista = (Array.isArray(azioni) ? azioni : [azioni]).filter(Boolean);
     if (!lista.length || lista.every((a) => String(a.type || '').toUpperCase() === 'LEGGI_ESITO')) return testo;
