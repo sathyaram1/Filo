@@ -152,6 +152,80 @@ for (const [cosa, html, gesto, codice = 'testo'] of [
   });
 }
 
+// I pezzi che i siti si costruiscono da sé, e un'immagine o un allegato che non passa da un campo.
+const COMPONENTE = (modo, dentro) => `<div id="h"></div><script>h.attachShadow({mode:'${modo}'}).innerHTML='${dentro}'</script>`;
+const TENDINA = (scelta) => `<button type="button" id="c" role="combobox" aria-haspopup="listbox" aria-expanded="false">Scegli</button><div id="m"></div>
+  <script>c.onclick=()=>{m.innerHTML='<ul role="listbox"><li role="option" id="x">Roma</ul>';m.querySelector('#x').onclick=()=>{c.textContent='Roma';m.innerHTML='';${scelta}}}</script>`;
+const scegliRoma = async (p) => { await p.locator('#c').click(); await p.locator('#x').click(); };
+const incolla = async (p, app) => {
+  await app.evaluate(({ clipboard, ClipboardItem, nativeImage }) => {
+    const png = nativeImage.createFromBitmap(Buffer.alloc(40 * 40 * 4, 120), { width: 40, height: 40 }).toPNG();
+    return clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]);
+  });
+  await p.locator('#x').click();
+  await p.keyboard.press(process.platform === 'darwin' ? 'Meta+v' : 'Control+v');
+  await expect(p.locator('img, li')).toHaveCount(1);
+};
+const premi = (...tasti) => async (p) => { await p.locator('#x').focus(); for (const t of tasti) await p.keyboard.press(t); };
+const ELENCO = '<ul id="l"><li>a<li>b</ul>';
+
+test('ferma l\'aggiornamento anche una scelta fatta coi pezzi che il sito si disegna, o un allegato incollato', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  const persi = [];
+  for (const [cosa, html, gesto] of [
+    ['tendina in un componente', COMPONENTE('open', '<select id="x"><option>Scegli<option>Roma</select>'), freccia(1)],
+    ['spunta in un componente chiuso', COMPONENTE('closed', '<input type="checkbox" style="width:40px;height:40px">'), (p) => p.locator('#h').click({ position: { x: 20, y: 20 } })],
+    ['tendina disegnata', `<form>${TENDINA('')}</form>`, scegliRoma],
+    ['suggerimento scelto con Invio', `<form><input role="combobox" id="x" name="comune"></form><script>x.oninput=()=>x.setAttribute('aria-activedescendant','o1');
+      x.onkeydown=(e)=>{if(e.key==='Enter'){e.preventDefault();x.value='Roma (RM)'}}</script>`, premi('R', 'Enter')],
+    ['interruttore disegnato', '<button role="switch" aria-checked="false" id="x" onclick="this.setAttribute(\'aria-checked\',\'true\')">Consenso</button>', clic],
+    ['spunta disegnata, con la barra spaziatrice', '<div role="checkbox" aria-checked="false" tabindex="0" id="x" onkeydown="this.setAttribute(\'aria-checked\',\'true\')">Accetto</div>', premi(' ')],
+    ['stelle', '<form><input type="hidden" name="voto" id="v"><button type="button" id="x" onclick="v.value=4">★</button></form>', clic],
+    ['immagine incollata in un editor', '<div id="x" contenteditable style="width:300px;height:100px"></div>', incolla],
+    ['allegato incollato', `<form><div id="x" tabindex="0" style="width:300px;height:100px">Incolla qui</div>${ELENCO.replace(/<li>./g, '')}</form>
+      <script>addEventListener('paste',(e)=>{for(const f of e.clipboardData.files)l.innerHTML+='<li>'+f.name})</script>`, incolla],
+    ['allegato preso da un campo che si svuota', `<form><input type="file" id="x"><ul id="l"></ul></form><script>x.onchange=()=>{l.innerHTML='<li>cv';x.value=''}</script>`,
+      (p) => p.locator('#x').setInputFiles({ name: 'cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') })],
+    // Il riepilogo che cambia accanto a un modulo non fa della scelta un filtro.
+    ['spedizione col riepilogo accanto', `<form><input type="email"><input type="radio" name="s" checked><input type="radio" name="s" id="x"></form>${ELENCO}<script>x.onchange=()=>{l.innerHTML='<li>c<li>d'}</script>`, clic],
+  ]) {
+    const p = await testServer.openReady(openTab, `<title>Modulo</title>${html}`);
+    const prima = await impedimento(app);
+    await gesto(p, app);
+    if (/riepilogo/.test(cosa)) await p.waitForTimeout(3500);
+    if (prima !== null || await impedimento(app) !== `testo ${p.url()}`) persi.push(cosa);
+    await chiudi(app, p.url());
+  }
+  expect(persi, 'si perdono, aggiornando').toEqual([]);
+});
+
+test('un comando della pagina (ordine, filtro, tema, lingua, una domanda aperta) non ferma l\'aggiornamento', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  const fermi = [];
+  for (const [cosa, html, gesto] of [
+    ['ordina per', `<select id="x"><option>Consigliati<option>Prezzo</select>${ELENCO}<script>x.onchange=()=>{history.replaceState(null,'','?sort=prezzo')}</script>`, freccia(1)],
+    ['filtro lento', `<form><input type="checkbox" name="d" id="x"></form>${ELENCO}<script>x.onchange=()=>setTimeout(()=>{l.innerHTML='<li>c'},1000)</script>`, clic],
+    ['ordina con una tendina disegnata', `${ELENCO}${TENDINA('l.innerHTML=\'<li>c<li>d\'')}`, scegliRoma],
+    ['tema scuro', '<button role="switch" aria-checked="false" id="x" onclick="this.setAttribute(\'aria-checked\',\'true\');document.body.className=\'dark\'">Scuro</button>', clic],
+    ['lingua', '<select id="x"><option>Italiano<option>English</select><script>x.onchange=()=>{document.documentElement.lang="en"}</script>', freccia(1)],
+    ['domanda frequente', '<style>.r{display:none}#n:checked~.r{display:block}</style><div><input type="checkbox" id="n" style="position:absolute;opacity:0"><label id="x" for="n">Domanda?</label><p class="r">Risposta</div>', clic],
+    ['indice di una guida', '<nav><input type="checkbox" id="n" style="position:absolute;opacity:0"><label id="x" for="n">Guida</label></nav>', clic],
+    ['filtro lasciato in un\'altra schermata', `<div id="q"><select id="x"><option>Tutti<option>Roma</select><button id="b">Apri</button></div><script>b.onclick=()=>{location.hash='#/altra';q.innerHTML='<p>Altra'}</script>`,
+      async (p) => { await freccia(1)(p); await p.locator('#b').click(); }],
+  ]) {
+    const p = await testServer.openReady(openTab, `<title>Sito</title>${html}`);
+    const url = p.url();
+    await gesto(p);
+    await p.waitForTimeout(3500);
+    if (await impedimento(app) !== null) fermi.push(cosa);
+    await app.evaluate(({ BrowserWindow }, x) => {
+      const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      t.closeTab(t.tabs.find((s) => s.url.startsWith(x)).id);
+    }, url);
+  }
+  expect(fermi, 'aspettano un comando della pagina').toEqual([]);
+});
+
 test('un modulo rimesso com\'era o già mandato, e il volume di un lettore, non fermano l\'aggiornamento', async ({ app, openTab, testServer }) => {
   const p = await testServer.openReady(openTab, `<title>Modulo</title><form id="f" target="altrove"><input type="checkbox" id="x"><button id="invia">Invia</button></form>
     <iframe name="altrove"></iframe><input type="range" id="volume" value="50">`);
