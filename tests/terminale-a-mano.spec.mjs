@@ -366,7 +366,7 @@ test('incollata, svuotata e riportata con Annulla: la domanda dice ancora che no
   await input.pressSequentially(comando, { delay: 0 });
   await input.press('Enter');
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  expect((await confirmState(page)).hasInput, 'scritta a mano basta un OK').toBe(false);
+  expect((await confirmState(page)).text).toMatch(/^Il comando che hai scritto/);
   await clickConfirm(page, 'cancel');
   expect(existsSync(bersaglio)).toBe(true);
 });
