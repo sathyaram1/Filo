@@ -17,7 +17,7 @@ const versione = (t) => (/^\d+(\.\d+){1,3}$/.test(String(t)) ? String(t) : '');
  * senza poteri, e serve solo ai programmi installati dall'utente per sé.
  */
 function passo(v, { mio = false } = {}) {
-  if (mio && !(v.tipo === 'programma' && v.ramo === 'HKCU')) no('tipo');
+  if (mio && !(v.tipo === 'programma' && !SS().serveAdmin(v))) no('tipo');
   const limite = Math.round(SS().massimo(v) / 1000);
   const id = /^[a-z0-9-]{1,60}$/i.test(String(v.id)) ? String(v.id) : no('id');
   const diWindows = () => ({ uid: GUID.test(String(v.uid)) ? String(v.uid).toLowerCase() : no('aggiornamento'), rev: intero(v.rev, 'revisione') });
