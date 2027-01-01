@@ -114,4 +114,4 @@ async function spegni(id) {
   return { ok: true };
 }
 
-module.exports = { CHIAVE, TIPO_AVVISO, URL_SELETTORE, soglie, chiesta, risposta, spegni, leggiStato };
+module.exports = { CHIAVE, TIPO_AVVISO, URL_SELETTORE, soglie, chiesta, risposta, inAttesa, spegni, leggiStato };
