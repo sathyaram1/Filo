@@ -38,7 +38,8 @@
     }
     if (b.genere === 'invio' && b.verbo) return [b.verbo, ...dove, ...(cosa ? [' premendo ', cosa] : []), ...destinatari().parti(b.destinatari)];
     if (b.genere === 'invio') return ['Inviare', ...dove, ...(cosa ? [' con ', cosa] : []), ...destinatari().parti(b.destinatari), '\n\nIl sito riceve quello che c\'è nel modulo.'];
-    return cosa ? ['Cliccare ', cosa, ...dove] : 'Cliccare in una pagina';
+    const ignoto = b.genere === 'ignoto' ? ['\n\nNon riconosco questo pulsante: non so dire cosa fa.'] : [];
+    return cosa || ignoto.length ? ['Cliccare ', cosa || 'un pulsante senza scritta', ...dove, ...ignoto] : 'Cliccare in una pagina';
   }
 
   // Il costo che le regole della pagina danno all'elemento; senza, 0: il motore non clicca niente che costi.
