@@ -202,7 +202,16 @@
   // Il costo 0–4 del comando nella tabella dell'autonomia (#1313), col perché e con quello che il riquadro deve dire:
   // i file che escono, quelli che vanno nel cestino prima di partire, gli autori di cui fidarsi, cosa arriva da fuori.
   // Il livello resta quello di `classify`, per perimetro e uscita. Mai il modello: tutto dal testo e dalle sonde del main.
-  // Una riga data intera a un'altra shell (`sh -c "…"`, `cmd /c "…"`, `pwsh -Command "…"`): si misura anche quella.
+  // Le righe date a un'altra shell (`sh -c "…"`, `cmd /c "…"`, `pwsh -Command "…"`) si misurano anche loro: in sh, bash e zsh
+  // le trova la grammatica, ovunque stiano; altrove qui, se sono tutto il comando.
+  const INTERNE_MAX = 64;
+  // La riga interna si legge con la shell che la esegue: `powershell -c "Set-Content …"` lanciato da cmd è PowerShell.
+  function righeDate(testo) {
+    const m = DENTRO_UNA_SHELL.exec(testo);
+    if (!m) return [];
+    const shell = /^\s*(?:sudo\s+)?(?:pwsh|powershell)/i.test(testo) ? 'powershell' : /^\s*cmd/i.test(testo) ? 'cmd' : /^\s*(?:sudo\s+)?(?:\/\S*\/)?(?:bash|zsh)\s/i.test(testo) ? 'bash' : 'sh';
+    return [{ comando: m[2], shell }];
+  }
   const DENTRO_UNA_SHELL = /^\s*(?:sudo\s+)?(?:(?:\/\S*\/)?(?:sh|bash|zsh|dash|ksh)\s+(?:-[a-z]*\s+)*-[a-z]*c[a-z]*|cmd(?:\.exe)?\s+\/[ck]|(?:pwsh|powershell)(?:\.exe)?\s+(?:-\w+\s+)*-c(?:ommand)?)\s+(["'])([\s\S]*)\1\s*$/i;
   function costoDettaglio(cmd, ctx, profondita = 0) {
     const note = P.noteVuote();
