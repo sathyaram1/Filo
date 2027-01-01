@@ -193,7 +193,11 @@
 
   // Più `cd` che possono fallire danno più cartelle possibili: il tetto sta sopra ogni riga vera, perché oltre non si guarda.
   const CWD_MAX = 64;
-  const unaVolta = (cands) => [...new Map(cands.map((c) => [c.cwd && c.cwd.segs ? `${c.cwd.radice}|${c.cwd.segs.join('/')}` : c, c])).values()].slice(0, CWD_MAX);
+  function unaVolta(cands) {
+    const viste = new Map();
+    for (const c of cands) { const k = c.cwd && c.cwd.segs ? `${c.cwd.radice}|${c.cwd.segs.join('/')}` : ''; if (!viste.has(k)) viste.set(k, c); }
+    return [...viste.values()].slice(0, CWD_MAX);
+  }
 
   // Dopo il tubo ricevono solo il testo di chi li precede: senza operandi non aprono file (`du -sh ~/* | sort -h`).
   const SOLO_DAL_TUBO = new Set(['sort', 'uniq', 'wc', 'tr']);
