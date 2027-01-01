@@ -399,7 +399,7 @@
       };
       AG().lavora({
         sess: s, richiesta: testo, prima: st.detti,
-        conosce: () => ({ dati: st.dati, limite: st.limite, misure: st.misure ? { ...st.misure, angolo: angolo(s.stato(), st) } : null, tinta: FR().ricordo().tinta, ricordo: FR().ricordo() }),
+        conosce: () => ({ barra: opts.barra ? opts.barra.situazione() : '', dati: st.dati, limite: st.limite, misure: st.misure ? { ...st.misure, angolo: angolo(s.stato(), st) } : null, tinta: FR().ricordo().tinta, ricordo: FR().ricordo() }),
         passo: (p) => { giro.passi.push(p); aggiorna(); },
         azione,
         fermo: () => giro.fermo || !viva(s),
