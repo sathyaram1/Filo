@@ -1127,6 +1127,7 @@
     global.removeEventListener('blur', chiudiMenu);
     global.removeEventListener('resize', chiudiMenu);
     if (primaDelMenu && primaDelMenu.isConnected) try { primaDelMenu.focus({ preventScroll: true }); } catch (_) {}
+    d.finito();
   }
   function fuoriDalMenu(e) { if (menuAperto && !menuAperto.nodo.contains(e.target)) chiudiMenu(); }
   function tastiMenu(e) {
