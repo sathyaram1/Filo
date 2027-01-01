@@ -278,7 +278,7 @@ class Giro {
     let scelto = null;
     const aMano = new Promise((r) => { scelto = r; });
     this.guida = { b, p, scelto, sullaPagina: !!esito.sullaPagina, premuto: esito.premuto };
-    await this._apriGuidata(!!esito.daAprire);
+    await this._apriGuidata(!!esito.daLanciare);
     return Promise.race([file, aMano, attesa(GUIDATA_MS).then(() => null)]);
   }
 
