@@ -760,7 +760,8 @@ async function vista({ id, tipo = 'proposta', voce = '' }) {
   const gia = new Map(p.fatte.map((v) => [v.id, v]));
   const nelPiano = new Set(p.piano.voci.map((v) => v.id));
   const voci = [...p.piano.voci.map((v) => gia.get(v.id) || v), ...p.fatte.filter((v) => !nelPiano.has(v.id))];
-  const esito = (v) => (v.tornata ? 'rimesso' : tipo === 'resoconto' ? '' : gia.has(v.id) ? 'tolto' : p.saltate.some((x) => x.id === v.id) ? 'lasciato' : v.id === p.ora ? 'ora' : '');
+  const torno = tipo === 'resoconto' && tornando && tornando.id === id ? tornando : null;
+  const esito = (v) => (torno && torno.voce === v.id ? 'ora' : v.tornata ? 'rimesso' : tipo === 'resoconto' ? '' : gia.has(v.id) ? 'tolto' : p.saltate.some((x) => x.id === v.id) ? 'lasciato' : v.id === p.ora ? 'ora' : '');
   const gesto = (v) => (p.stato === 'lavoro' || !gia.has(v.id) ? '' : SS().tornaDriver(v) ? 'indietro' : v.tipo === 'programma' && !v.tornata ? 'reinstalla' : '');
   const righe = (tipo === 'resoconto' ? p.fatte : voci).map((v) => ({ ...v, esito: esito(v), menu: gesto(v), torna: p.stato !== 'lavoro' && gia.has(v.id) && torna(v) }));
   const somma = (l) => l.reduce((t, v) => t + (v.tipo === 'avvio' ? 0 : v.peso || 0), 0);
