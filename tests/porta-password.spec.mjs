@@ -9,6 +9,7 @@ import { driverFinto } from './helpers/cuaDriverFinto.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
 
 const SEGRETO = 'Gatto-Blu-47!';
+const CHI = 'anna.verdi';
 const VOCE = 'Porta qui le password di Chrome';
 const ACCESSO = `<!doctype html><title>Accedi</title><body style="padding:420px 40px 40px;font-family:sans-serif">
   <form onsubmit="return false"><p><label>Nome utente <input id="u" name="username"></label></p>
