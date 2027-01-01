@@ -40,6 +40,7 @@ function pronta({ cartella = null, ...opzioni } = {}) {
   writeFileSync(join(cache, 'update-info.json'), JSON.stringify({ fileName: 'Filo-Setup.exe', sha512: createHash('sha512').update('MZ installatore finto').digest('base64'), isAdminRightsRequired: false }));
   const { finto, registro } = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: dati, avvisoVero: false, ...opzioni });
   U.seguiImpostazioni({});
+  registro.ora = ora;
   finto.emit('update-downloaded', { version: '0.2.234', downloadedFile: installatore });
   // Il giro ogni mezzo minuto, col computer fermo da quando lo dice la prova.
   registro.passa = async (minuti, { fermo = true } = {}) => {
