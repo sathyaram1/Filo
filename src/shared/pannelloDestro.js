@@ -683,6 +683,8 @@
       // Il lucchetto lo sta tenendo davvero: in una finestra stretta bloccato() resta vero, ma si comporta da sbloccato.
       tiene,
       griglia: () => (aGriglia() ? griglia : null),
+      stato: () => stato,
+      mossa: (m) => manda({ ...m, type: MSG().PANNELLO_APP_MODIFICA, app }).then(applica),
       elementi: () => stato.elementi.slice(),
       config: (id) => ({ ...(stato.config[id] || {}) }),
       host: (id) => { const n = nodi.get(id); return n ? n.querySelector('.pd-contenuto') : null; },
