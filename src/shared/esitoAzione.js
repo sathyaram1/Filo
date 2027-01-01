@@ -801,7 +801,10 @@
   }
   // Tutte, senza tetto: un turno con cento letture le racconta tutte.
   function vociArchivio(lista) {
-    return (Array.isArray(lista) ? lista : []).map(voceArchivio).filter(Boolean);
+    const l = Array.isArray(lista) ? lista : [];
+    const R = righe();
+    const ferme = R ? new Set(R.fermateRimaste(l)) : null;
+    return l.filter((a) => !ferme || !R.fermataDalGuardiano(a) || ferme.has(a)).map(voceArchivio).filter(Boolean);
   }
 
   // Un sì o un no dato al bottone dopo il turno prende il posto della voce aperta nella risposta che l'aveva proposta
