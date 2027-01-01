@@ -475,6 +475,7 @@ async function dubbio({ id, voce, risposta }) {
 // Mai un percorso: la pagina rimanda l'id, e il percorso lo ritrova il main.
 async function vista({ id, tipo = 'proposta', voce = '' }) {
   await carica();
+  if (tipo === 'trovato') return lunga.vista(id);
   const p = pianoDi(id);
   if (!p) return null;
   if (tipo === 'dubbio') {
