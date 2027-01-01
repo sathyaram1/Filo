@@ -79,7 +79,7 @@ async function strumentoDi(t, stato) {
   const [a] = Tools().toolCallsToActions([t]);
   if (!a) return 'Errore: strumento sconosciuto.';
   if (a._argsError) return `Errore: ${a._argsError}.`;
-  const comune = { via: 'posta', origine: 'automazione', ricorrente: true, fontiLette: [stato.fonte], contesto: stato.contesto, parole: '' };
+  const comune = { via: 'posta', origine: 'automazione', ricorrente: true, contesto: stato.contesto, parole: '' };
   if (C().LETTURE.includes(a.type)) {
     const res = await _dip.esegui(a, comune);
     if (!res || res.needsConfirm || res.no) return 'Da qui non si può leggere: vai avanti senza.';
