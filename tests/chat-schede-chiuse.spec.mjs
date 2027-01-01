@@ -123,7 +123,7 @@ test('una pagina che non c\'è più si riapre dietro, sull\'errore, e in chat re
   }, [sparita, RIASSUNTO]);
 
   await modelloCheRiapre(app, [
-    { call: { id: 's1', name: 'SCHEDE_CHIUSE', args: { cerca: 'orche' } }, dichiara: true },
+    { call: { id: 's1', name: 'SCHEDE_CHIUSE', args: { cerca: 'orche' } } },
     { call: { id: 's2', name: 'RIAPRI_SCHEDA' }, riapri: true },
     { text: 'La pagina non c\'è più: parlava di come cacciano le orche.' },
   ]);
@@ -158,7 +158,7 @@ test('una scheda chiusa trovata con la ricerca nel filo si riapre com\'era, col 
   await expect.poll(async () => (await archivio(app)).some((t) => t.url === orche.url), { timeout: 10_000 }).toBe(true);
 
   await modelloCheRiapre(app, [
-    { call: { id: 'f1', name: 'CERCA_CHAT', args: { query: 'orche' } }, dichiara: true },
+    { call: { id: 'f1', name: 'CERCA_CHAT', args: { query: 'orche' } } },
     { call: { id: 'f2', name: 'RIAPRI_SCHEDA' }, riapri: true },
     { text: 'Ho riaperto la pagina sulle orche.' },
   ]);
@@ -255,7 +255,7 @@ test('una pagina delicata chiusa arriva al modello solo col sito, nella ricerca 
   }, posta.url);
 
   await modelloCheRiapre(app, [
-    { call: { id: 'p1', name: 'SCHEDE_CHIUSE', args: {} }, dichiara: true },
+    { call: { id: 'p1', name: 'SCHEDE_CHIUSE', args: {} } },
     { call: { id: 'p2', name: 'RIAPRI_SCHEDA' }, riapri: true },
     { text: 'Riaperta.' },
   ]);
