@@ -204,7 +204,7 @@
     d = { ...d, ...deps };
     global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];
     if (!global.SN_VOCI_PAGINA.includes(vociMenu)) global.SN_VOCI_PAGINA.push(vociMenu);
-    // Una riga trascinata in chat porta il suo nome, per parlarne.
+    // Una riga trascinata in chat porta il suo nome e il peso, per parlarne.
     document.addEventListener('dragstart', (e) => {
       const r = e.target && e.target.nodeType === 1 && e.target.closest('.dash-salute-riga');
       if (r && e.dataTransfer) e.dataTransfer.setData('text/plain', `«${r.dataset.nome}»`);
