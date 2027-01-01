@@ -60,7 +60,6 @@
   function domande() {
     const out = { r_ricordi: noul(RICORDI.domanda, RICORDI.criteri), r_parole: noul(A_PAROLE.domanda, A_PAROLE.criteri), r_sola: noul(SOLA.domanda, SOLA.criteri) };
     for (const [n, parola] of Object.entries(QUANTE)) out[`r_almeno_${n}`] = almeno(parola);
-    for (const [f, cosa] of Object.entries(FAMIGLIE)) out[`f_${f}`] = noul(domandaDi(cosa), CRITERI_FAMIGLIA);
     return out;
   }
 
