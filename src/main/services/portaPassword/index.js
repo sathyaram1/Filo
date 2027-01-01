@@ -355,6 +355,9 @@ function offerta() {
   return { nome: l.length === 1 ? l[0].nome : '', testo: l.length === 1 ? `Porta qui le password di ${l[0].nome}` : 'Porta qui le password dal tuo altro browser' };
 }
 
+/** Vale la pena proporlo: c'è da dove prenderle, c'è dove metterle e Filo non ne ha ancora nessuna. */
+const daProporre = () => !!offerta() && cassaforte().stato().disponibile && !cassaforte().lista('accessi').length;
+
 /**
  * Apre la scheda nella finestra data. → 'fatta' | 'annullata' | 'non riuscita' | 'nessuno' (nessun browser) | 'incognito'.
  * Un giro alla volta: chiesta di nuovo, torna in vista quella aperta.
