@@ -11,9 +11,6 @@ const { DURATA_MS } = require('./guardianoAggiornamento');
 const NOME_FILE = 'riapertura-dopo-aggiornamento.json';
 // Lo passano l'installatore di Windows, e Filo quando si riapre da sé.
 const ARGOMENTO = '--updated';
-// Su Windows, per il tempo di un'installazione, un clic sull'icona di Filo si ricorda invece di aprire una copia che
-// l'installatore chiuderebbe.
-const INSTALLAZIONE_MS = 60 * 1000;
 
 const electron = () => require('electron');
 const file = () => path.join(electron().app.getPath('userData'), NOME_FILE);
