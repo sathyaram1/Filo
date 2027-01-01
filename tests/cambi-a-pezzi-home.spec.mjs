@@ -80,7 +80,7 @@ test('il segno «Cambi fatti» sulla bolla dell\'utente tiene il valore del mode
   test.setTimeout(60_000);
   const page = await home(app);
   try {
-    await livelloAutonomia(app, 'yolo');
+    await livelloAutonomia(app, 'automatico');
     // Il listino di OpenRouter senza quel modello: niente rete, e l'id resta sconosciuto (#592.21).
     await app.evaluate(() => {
       const vero = globalThis.fetch;
