@@ -816,23 +816,20 @@ async function controlla() {
     return esito;
   } finally { alLavoro = false; }
 }
-// «Guarda adesso»: il piano, e anche ciò che il controllo leggero guarda da solo.
-async function guardaAdesso() {
-  const l = await guarda({ chiesto: true });
-  const r = await proponi({ chiesto: true, lettura: l });
-  await lunga.leggero(l, await normale(config), { chiesto: true });
-  return { ...r, domande: (await lunga.inAttesa()).length };
+// Il resoconto si completa nello stesso messaggio, con ciò che il computer dice adesso.
+async function dopoIlRiavvio() {
+  const p = stato.piani.find((x) => x.finito && daRiavviare(x) && _dip.avviato() > x.finito && !(x.riprova > _dip.adesso()));
+  if (!p) return;
+  if (!Passi.dopoRiavvio(p, await cerca())) { p.riprova = _dip.adesso() + RIPROVA_MS; await salva(); return; }
+  p.stato = p.fatte.some((v) => !v.tornata) ? 'fatto' : 'niente fatto';
+  p.resoconto = testoFinale(p);
+  await salva(p.id);
+  await prossimoDubbio(p.di ? pianoDi(p.di) : p);
 }
-
-const lunga = require('./lunga')({
-  _dip, carica, salva, scrivi, proponi, spegni, riaccendi, inLavoro, impostazioni: () => normale(() => Storage().getSettings()),
-});
-// Un sì o un no scritto in chat vale per l'ultima cosa che Filo ha detto: una domanda, o il piano.
-async function inBallo() {
-  await carica();
-  const t = await lunga.ultima();
-  const p = ultimo(['proposta', 'ferma']);
-  return t && !(p && p.ts > t.detto) ? t : null;
+// Il pulsante del BIOS segue il caricatore: chi lo collega non deve cercare dove riprovare.
+function guardaCorrente() {
+  const p = stato && stato.piani.find((x) => x.genere === 'bios' && x.stato === 'proposta' && x.manca);
+  if (p) _dip.cambiata(p.id);
 }
 let timer = null;
 function avvia() {
