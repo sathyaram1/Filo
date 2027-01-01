@@ -55,7 +55,7 @@ async function rigaDiChat(page, id, url) {
   return page.locator(`#${id} .dash-action-link-chip`);
 }
 
-const vociSuggerite = (page) => page.locator('#tieni .dash-carta[data-tipo="suggerimenti"] .dash-carta-voce');
+const vociSuggerite = (page) => page.locator('#right .dash-carta[data-tipo="suggerimenti"] .dash-carta-voce');
 
 test('la home e la chat mostrano l\'icona dei siti senza chiedere niente a Google', async ({ app, openTab }) => {
   await sitiFinti(app);
@@ -103,7 +103,7 @@ test('la home e la chat mostrano l\'icona dei siti senza chiedere niente a Googl
   for (const tema of ['light', 'dark']) {
     await home.evaluate((t) => new Promise((ok) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: t } }, ok)), tema);
     await expect(home.locator('html')).toHaveAttribute('data-sn-theme', tema);
-    await home.locator('#tieni .dash-carta[data-tipo="suggerimenti"]').screenshot({ path: join(SHOTS, `icone-dei-siti-home-${tema}.png`) });
+    await home.locator('#right .dash-carta[data-tipo="suggerimenti"]').screenshot({ path: join(SHOTS, `icone-dei-siti-home-${tema}.png`) });
     await home.locator('#riga-con-icona').screenshot({ path: join(SHOTS, `icone-dei-siti-chat-${tema}.png`) });
     await home.locator('#riga-senza-icona').screenshot({ path: join(SHOTS, `icone-dei-siti-chat-senza-${tema}.png`) });
   }
