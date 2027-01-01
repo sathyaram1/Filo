@@ -361,9 +361,13 @@ function vociProgrammi(st, L, { minimo = 1024 * MB } = {}) {
   }
   return out.sort((a, b) => b.d - a.d);
 }
-/** I nomi delle cartelle dentro una voce, per chi deve capire cos'è. */
+// I nomi che mettono i programmi. Ogni altra cartella può portare il nome di un cliente, anche dentro un gestionale.
+const TECNICA = /^\.?(app|assets?|attachments?|backups?|bin|blobs?|builds?|(code|gpu|shader|disk|web|media|http)? ?cache[sd]?( ?data)?|config|content|cookies|crash(es|pad| ?reports?)?|data(base|bases|sets)?|db|default|dist|dlls?|docs|downloads?|drivers?|dumps?|engine|extensions?|fonts|games?|images|include|indexeddb|indexes|installers?|layers|lib(s|raries|rary)?|local storage|locales?|logs?|mail|maps|media|models?|mods|music|node_modules|objects|offline|old|packages?|plugins?|profiles?|projects?|repositor(y|ies)|resources?|runtimes?|saved?|saves|savegames|scripts|sdks?|service worker|sessions?|settings|snapshots?|sounds|storage|system|te?mp|templates|textures|thumbnails|toolchains?|tools|updates?|updater|user ?data|users?|vendor|versions?|video|videos|vms?|volumes|workspaces?)$|^v?\d+(\.\d+)+$/i;
+/** Le cartelle dentro una voce, per chi deve capire cos'è: i nomi tecnici, e quante sono le altre. */
 async function dentroLa(p) {
-  return (await fsp.readdir(p, { withFileTypes: true }).catch(() => [])).filter((v) => v.isDirectory()).map((v) => v.name).slice(0, 40);
+  const tutte = (await fsp.readdir(p, { withFileTypes: true }).catch(() => [])).filter((v) => v.isDirectory()).map((v) => v.name);
+  const nomi = tutte.filter((n) => TECNICA.test(n)).slice(0, 40);
+  return { nomi, altre: tutte.length - nomi.length };
 }
 /** Peso e data di una cartella adesso, prima di toccarla. null se ha un progetto git o non si legge tutta. */
 async function pesaCartella(p) {
