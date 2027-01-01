@@ -120,6 +120,7 @@ test('#1294 riaperta, la chat ridà il file, l\'appunto e la pagina che la rispo
       ] },
       { text: '' },
     ]);
+    await guardianoPassa(app);
     await chiedi(page, 'segna il latte, mostrami la ricevuta e apri la posta');
     await expect(shell.locator('.tab')).toHaveCount(2, { timeout: 10_000 });
     await turnoFinito(page);
