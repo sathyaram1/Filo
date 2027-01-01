@@ -388,9 +388,12 @@
     posix: /^(?:cat|less|more|head|tail|wc|nl|stat|file|diff|test|\[|echo|printf|pwd)$/, cmd: /^(?:type|more|echo)$/,
     powershell: /^(?:get-content|gc|cat|type|get-item|gi|test-path|echo|write-output|write-host)$/,
   };
-  const DAGLI_APPUNTI = /^(?:pbpaste|get-clipboard|gcb|wl-paste)$/;
   const NON_COPIANO = /^(?:chmod|touch|rm|rmdir|unlink|shred|trash|trash-put|del|erase|rd|remove-item|ri)$/;
-  const APRONO = /^(?:xdg-open|open|start|ii|invoke-item|notepad|explorer)$/;
+  // Chi apre un file col programma che il sistema gli dà, e chi lo mostra come testo: con un'opzione in più un editor può
+  // lanciare altro (`vim -c ':!curl …'`), quindi passa solo col file.
+  const APRONO = /^(?:xdg-open|open|start|ii|invoke-item|start-process|saps|explorer|gio)$/;
+  const EDITOR = /^(?:gedit|gnome-text-editor|kate|kwrite|mousepad|xed|pluma|leafpad|featherpad|geany|nano|pico|micro|vim?|nvim|gvim|view|emacs|ed|notepad|notepad\+\+|subl|atom|code|codium|cursor|zed)$/;
+  const EDITOR_DEL_MAC = /^(?:textedit|visual studio code|sublime text|bbedit|coteditor|macvim|xcode|vscodium|cursor|zed)(?:\.app)?$/i;
   const SPOSTANO = {
     posix: /^(?:mv|cp)$/, cmd: /^(?:copy|move|ren|rename)$/,
     powershell: /^(?:copy-item|cpi|cp|copy|move-item|mi|mv|move|rename-item|rni|ren)$/,
