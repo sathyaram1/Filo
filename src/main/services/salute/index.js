@@ -278,8 +278,8 @@ const pianoFisso = (genere, voci, testo, altro) => ({
   lettura: { quando: _dip.adesso(), file: [], avvii: [] }, piano: { voci, lasciati: [], libera: 0, dopo: 0 }, testo, ...altro,
 });
 /** Una domanda sola per tutti i programmi dubbi: nessuno è già scelto, e non rispondere vuol dire lasciarli. */
-async function chiediProgrammi(voci, di = '') {
-  const p = pianoFisso('programmi', [], SS().testoProgrammi(voci), { stato: 'scelta', scelte: voci, di });
+async function chiediProgrammi(voci, di = '', poi = []) {
+  const p = pianoFisso('programmi', [], SS().testoProgrammi(voci, poi), { stato: 'scelta', scelte: voci, di });
   stato.programmiChiesti.push(...voci.map((v) => v.id).filter((id) => !stato.programmiChiesti.includes(id)));
   await presenta(p, 'programmi', { superati: ['scelta'] });
   return { esito: 'detto', id: p.id, testo: p.testo, piano: p.piano, aParte: 'programmi' };
