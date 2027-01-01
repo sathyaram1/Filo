@@ -380,7 +380,7 @@ test.describe('aperto un file nella cartella di casa', () => {
 
 // Un HTML sul disco può essere ostile come un sito: da lì memoria e conversazioni restano chiuse, e un indirizzo
 // coi dati dell'utente non parte da solo. I messaggi partono dal mondo dei content script, come quelli dell'Aiuto sopra la pagina.
-test('da una pagina del computer la memoria non si legge, le conversazioni non si toccano e il compito ha letto una pagina', async ({ app, testServer }) => {
+test('da una pagina del computer la memoria non si legge, le conversazioni non si toccano e i dati dell\'utente non escono da soli', async ({ app, testServer }) => {
   test.setTimeout(60_000);
   const { file } = preparaReport();
   await home(app);
