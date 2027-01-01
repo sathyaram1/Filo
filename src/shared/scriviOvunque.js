@@ -7,17 +7,10 @@
   const N = () => global.SN_NOMI_SITO || require('./nomiSito.js');
   const LIMITI = Object.freeze({ pausaMs: Object.freeze([0, 10000]) });
 
-  // Poste sul web ed editor: lì una lettera che il sito non usa la aprirebbe lo stesso, e quasi mai è per Filo.
-  const PARTENZA = Object.freeze([
-    'mail.google.com', 'outlook.live.com', 'outlook.office.com', 'outlook.office365.com', 'outlook.cloud.microsoft',
-    'mail.yahoo.com', 'mail.proton.me', 'icloud.com', 'mail.libero.it', 'mail.virgilio.it', 'mail.tiscali.it',
-    'webmail.aruba.it', 'app.fastmail.com', 'mail.zoho.com', 'mail.zoho.eu',
-    'docs.google.com', 'word.cloud.microsoft', 'excel.cloud.microsoft', 'powerpoint.cloud.microsoft', 'onedrive.live.com',
-    'notion.so', 'notion.com', 'figma.com', 'canva.com', 'miro.com', 'overleaf.com', 'photopea.com', 'excalidraw.com',
-    'tldraw.com', 'app.diagrams.net', 'lucid.app', 'codepen.io', 'codesandbox.io', 'stackblitz.com', 'replit.com',
-    'vscode.dev', 'github.dev',
-  ]);
-  const DEFAULT = Object.freeze({ acceso: true, siti: PARTENZA, pausaMs: 1500 });
+  function partenza() {
+    if (!global.SN_CONST && typeof require === 'function') require('./constants.js');
+    return global.SN_CONST.DEFAULT_SETTINGS.scriviOvunque;
+  }
 
   const PAGINA = /^filo:\/\/[a-z0-9-]+$/;
 
