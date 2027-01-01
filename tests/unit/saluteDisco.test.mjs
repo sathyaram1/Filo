@@ -72,4 +72,16 @@ test('chi ha preso lo spazio: la cartella più precisa che lo spiega', () => {
   const prima = { [p()]: { d: 50 * GB }, [p('.config')]: { d: 10 * GB }, [p('.config', 'chrome')]: { d: 2 * GB } };
   const dopo = { [p()]: { d: 60 * GB }, [p('.config')]: { d: 15 * GB }, [p('.config', 'chrome')]: { d: 7 * GB }, [p('.local')]: { d: 5 * GB } };
   assert.deepEqual(D.differenza(prima, dopo), [{ p: p('.config', 'chrome'), g: 5 * GB }, { p: p('.local'), g: 5 * GB }]);
+  // Una parte sparsa non fa perdere il nome di chi si è preso il resto.
+  dopo[p('.config')].d = 17 * GB;
+  assert.deepEqual(D.differenza(prima, { [p('.config')]: dopo[p('.config')], [p('.config', 'chrome')]: dopo[p('.config', 'chrome')] }), [{ p: p('.config', 'chrome'), g: 5 * GB }, { p: p('.config'), g: 2 * GB }]);
+});
+
+test('di «Foto» e «Download/Foto» si dicono quelle due, e di partenza resta quella che si sincronizza', () => {
+  const g = (...dirs) => D.gruppi([{ d: 1, h: 'x', f: dirs.map((d, i) => ({ p: join('/casa/mario', d, 'a.zip'), m: 100 - i, c: 1 })) }], { minimo: 1 })[0];
+  const foto = g('Foto', 'Downloads/Foto');
+  assert.deepEqual(Object.values(foto.nomi).sort(), [join('/casa/mario', 'Downloads', 'Foto'), join('/casa/mario', 'Foto')]);
+  assert.equal(foto.nomi[foto.tieni], join('/casa/mario', 'Foto'));
+  const nuvola = g('OneDrive/Salvate', 'Foto 2023');
+  assert.equal(nuvola.nomi[nuvola.tieni], join('/casa/mario', 'OneDrive', 'Salvate'));
 });
