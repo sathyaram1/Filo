@@ -135,7 +135,7 @@ test('un curl che la shell lancia si vede anche quando le virgolette sembrano co
         const dove = `${nome}${ctx ? '' : ' (shell ignota)'}: ${comando}`;
         assert.ok(l.indirizzi.some((u) => u.startsWith(`http://${SITO}`)), dove);
         assert.equal(l.rete, true, dove);
-        if (ctx) assert.equal(fonte(comando, ctx).chiave, 'web:comando', dove);
+        if (ctx) assert.equal(inRete(comando, ctx), true, dove);
       }
     }
   }
