@@ -138,7 +138,7 @@ const DI_PROGRAMMA = /^(pyvenv\.cfg|conda-meta|site-packages|node_modules|binari
 const programma = (L, p, voci) => p !== L.casa && p !== L.radice && !L.esposti.includes(p)
   && voci.some((v) => DI_PROGRAMMA.test(v.name) || (v.isFile() && PROGRAMMA.test(v.name) && !/setup|instal/i.test(v.name)));
 const nuovoStato = ({ copie = true, chiesto = false } = {}) => ({ v: 1, fase: 'cammina', copie, chiesto, pila: [], radici: null, letti: 0, file: 0, grandi: {}, grossi: [], mappa: {}, insiemi: [], coda: null, fatti: 0 });
-const cartella = (p, sopra) => ({ p, d: 0, n: 0, m: 0, e: {}, f: null, g: sopra ? sopra.g : false });
+const cartella = (p, sopra) => ({ p, d: 0, n: 0, m: 0, e: {}, f: null, g: sopra ? sopra.g : false, x: sopra ? sopra.x : false });
 // Di che tipo è ciò che c'è dentro: bastano le estensioni più pesanti.
 function somma(e, altro) {
   for (const [k, v] of Object.entries(altro)) e[k] = (e[k] || 0) + v;
