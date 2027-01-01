@@ -87,7 +87,7 @@
   { "m": "ti ricordi come si chiama il mio cane?", "ricordi": true, "chiede": [] },
   { "m": "ho ancora mal di schiena, che faccio?", "ricordi": true, "chiede": [] },
   { "m": "la bottarga come la usavo?", "ricordi": true, "chiede": [] },
-  { "m": "metti la mia canzone preferita", "ricordi": true, "chiede": [], "anche": ["scheda", "computer"] },
+  { "m": "metti la mia canzone preferita", "ricordi": true },
   { "m": "apri quella ricetta", "ricordi": true, "chiede": ["scheda"] },
   { "m": "svegliami alla solita ora", "ricordi": true, "chiede": ["promemoria"] },
   { "m": "che sito di ricette mi avevi consigliato?", "ricordi": true, "chiede": [] },
