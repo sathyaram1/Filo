@@ -99,6 +99,7 @@ test('un sì aggiorna Windows e il driver e toglie Opera; il riavvio si propone,
   await expect(togli).toBeEnabled();
   await togli.click();
   await expect.poll(() => sis(app, 'passi')).toContain('p-avast');
+  await expect(bolla(casa, 'resoconto')).toContainText('Ho tolto un programma');
 
   await r.locator('.filo-spiega').click();
   const righe = casa.locator('.filo-spiega-riquadro').last();
