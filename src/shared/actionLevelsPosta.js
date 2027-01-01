@@ -1,5 +1,4 @@
 // La posta dalla scheda di Gmail, i mittenti e i siti fidati (#534) nel registro delle azioni (actionLevels.js).
-// La fonte è la classe di chi ha scritto ciò che si legge: 3 un mittente fidato, 5 il resto (src/shared/fiducia.js).
 
 (function (global) {
   'use strict';
