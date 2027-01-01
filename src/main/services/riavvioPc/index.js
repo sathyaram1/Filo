@@ -420,7 +420,9 @@ async function riavvia(mia, { f, rit, programmi, ancora = () => true }) {
   st.ricordo = {
     quando: ora, da: vivo.da, aggiornamento: !!st.aspettaDa, schede: _dip.quanteSchede(), cartelle: rit.cartelle,
     vicino: f.misura ? _dip.vicino(rit.vicino, f.misura.processi) : [],
-    programmi: programmi.map(({ chiave, nome, exe, app, documenti, resta }) => ({ chiave, nome, exe, app, documenti, ...(resta ? { resta } : {}) })),
+    programmi: programmi.map((g) => ({ ...daRicordare(g), ...(g.resta ? { resta: true } : {}) })),
+    // Ciò che l'elenco dava per perso o interrotto: dopo, «tutto come prima» non sarebbe vero.
+    persi: vivo.righe.some((r) => r.rischio && !programmi.some((g) => g.chiave === r.id && g.resta)),
   };
   if (solo) st.auto = { quali: st.quali, quando: ora };
   st.permesso = null;
