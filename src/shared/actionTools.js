@@ -314,9 +314,9 @@
       description: () => {
         const P = global.SN_PANNELLI_APP;
         const ids = (app) => (P && P.catalogo(app) ? P.catalogo(app).elementi.map((e) => e.id).join(', ') : '');
-        return `gli strumenti a destra dell'Editor o di un file di testo o di codice aperto: apri|chiudi|blocca|sblocca|aggiungi|togli un elemento (Editor: ${ids('editor')}; file: ${ids('codice')}). operazione foto: modifica la foto aperta, o l'ultima della chat, con la richiesta dell'utente a parole sue (coprire dati, ritagliare, raddrizzare, frecce e scritte, luce, peso, formato).`;
+        return `gli strumenti a destra dell'Editor, di un file di testo o di codice, di una foto aperta: apri|chiudi|blocca|sblocca|aggiungi|togli|sposta un elemento (Editor: ${ids('editor')}; file: ${ids('codice')}; foto: ${ids('foto')}). sposta e aggiungi: dove = cima|fondo|prima|dopo, o accanto = l'elemento di cui prende il posto. Solo foto: riduci|ingrandisci un widget, rimetti la barra com'era all'inizio, annulla l'ultima mossa sulla barra. app (editor|codice|foto) se l'utente la nomina. operazione foto: modifica la foto aperta, o l'ultima della chat, con la richiesta dell'utente a parole sue (coprire dati, ritagliare, raddrizzare, frecce e scritte, luce, peso, formato).`;
       },
-      properties: { operazione: S(), elemento: S(), richiesta: S() }, required: ['operazione'],
+      properties: { operazione: S(), elemento: S(), richiesta: S(), app: S(), dove: S(), accanto: S() }, required: ['operazione'],
     },
 
     // ── promemoria ──
