@@ -44,59 +44,10 @@ async function segnalazioneSenzaPersona(action) {
   return action;
 }
 
-// Ciò che una chat ha letto resta suo anche fuori dallo storico che la pagina rimanda a ogni turno (riaperta
-// dall'archivio, oltre gli ultimi venti messaggi): lo tiene il main, per la sessione e nell'archivio (#530).
-const fontiPerChat = new Map();   // chatId → fonti lette dalla chat
-const fonteScaduta = (f, chatId) => Compattazione.fonteScaduta(f, ContestoFilo.diIncognito(chatId));
-async function fontiDellaChat(chatId) {
-  if (!chatId) return [];
-  if (!fontiPerChat.has(chatId)) {
-    let salvate = [];
-    try { const c = FiloChats && await FiloChats.get(chatId); salvate = Array.isArray(c && c.fonti) ? c.fonti : []; } catch (_) {}
-    try { await Compattazione.carica(); } catch (_) {}
-    if (!fontiPerChat.has(chatId)) fontiPerChat.set(chatId, salvate.filter((f) => !fonteScaduta(f, chatId)));
-  }
-  return fontiPerChat.get(chatId);
-}
-// Il tratto si è chiuso: le fonti lette prima escono dalle copie in memoria, sul posto (chi le ha in mano vede lo stesso).
-Compattazione.suCompattazione(({ incognito }) => {
-  for (const [chatId, fonti] of fontiPerChat) {
-    if (ContestoFilo.diIncognito(chatId) !== !!incognito) continue;
-    for (let i = fonti.length - 1; i >= 0; i--) if (fonteScaduta(fonti[i], chatId)) fonti.splice(i, 1);
-  }
-});
-async function segnaFonteLetta(chatId, fontiLette, action) {
-  await segnaFonte(chatId, fontiLette, globalThis.SN_ACTION_LEVELS && globalThis.SN_ACTION_LEVELS.fonteDi(action));
-}
-async function segnaFonte(chatId, fontiLette, f) {
-  if (!f || !Array.isArray(fontiLette)) return;
-  const voce = { classe: f.classe, campo: f.campo || null, chiave: String(f.chiave || ''), motivo: String(f.motivo || ''), ts: new Date().toISOString() };
-  if (fontiLette.some((x) => x && x.chiave === voce.chiave && x.classe === voce.classe)) return;
-  fontiLette.push(voce);
-  if (chatId && FiloChats && FiloChats.segnaFonti) {
-    try { await FiloChats.segnaFonti(chatId, [voce]); } catch (e) { console.warn('[Filo] fonte della chat non archiviata:', e?.message || e); }
-  }
-}
-// La lettura che porta un messaggio con del testo di altri, che parta col turno o resti a scheda chiusa: un'immagine
-// l'ha fatta qualcun altro (#1312), così un testo incollato o un suggerimento scritto da un modello (#1840).
-function fonteDelMessaggio({ immagini = [], daFuori = false, daModello = false } = {}) {
-  if (immagini.length) return { classe: 5, campo: null, chiave: 'chat:immagine', motivo: 'ho guardato un\'immagine che hai incollato' };
-  if (daFuori === true) return { classe: 5, campo: null, chiave: 'chat:testo-di-altri', motivo: 'è entrato in chat un testo che non hai scritto tu' };
-  if (daModello === true) return { classe: 5, campo: null, chiave: 'chat:suggerimento', motivo: 'hai mandato un suggerimento scritto da un modello' };
-  return null;
-}
-
-// Ciò che l'Aiuto ha letto (#530) vale per la sua conversazione, come per la chat: il pannello che si apre ne
-// comincia una nuova, e così una pagina nuova. Su una pagina di Filo l'indirizzo non sporca, la ricerca sì.
-const fontiPerAiuto = new WeakMap();     // webContents → fonti lette dalla conversazione dell'Aiuto aperta lì
-const aiutoAscoltato = new WeakSet();
-function fontiDellAiuto(sender) {
-  const wc = sender && sender.wc;
-  return (wc && fontiPerAiuto.get(wc)) || [];
-}
+// Il pannello dell'Aiuto che si apre comincia una conversazione nuova.
 function nuovaConversazioneAiuto(sender) {
   const wc = sender && sender.wc;
-  if (wc) { fontiPerAiuto.delete(wc); chatAiutoPer.delete(wc); lettureGettoniAiuto.delete(wc); immaginiPerAiuto.delete(wc); }
+  if (wc) { chatAiutoPer.delete(wc); lettureGettoniAiuto.delete(wc); immaginiPerAiuto.delete(wc); }
 }
 // Le immagini che i messaggi dell'utente hanno già portato al modello nell'Aiuto di quella scheda (#1664.2), come
 // impronte: con una segnalazione partono solo queste, non una che compare per la prima volta alla conferma.
