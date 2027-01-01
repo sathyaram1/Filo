@@ -334,9 +334,9 @@ test('un file di password esportato: Filo lo dice dal nome, Â«Porta in PasswordÂ
   await m.locator('.filo-spiega').click();
   await expect(casa.locator('.filo-spiega-riquadro')).toContainText('Chrome Passwords.csv');
   await casa.keyboard.press('Escape');
-  const apre = app.waitForEvent('window', (p) => p.url().startsWith('filo://password/'));
   await m.getByRole('button', { name: 'Porta in Password' }).click();
-  const pagina = await apre;
+  let pagina = null;
+  await expect.poll(() => { pagina = app.windows().find((p) => p.url().startsWith('filo://password/')); return !!pagina; }).toBe(true);
   await expect.poll(() => confirmText(pagina)).toContain('1 password nuova da aggiungere.');
   await clickConfirm(pagina, 'ok');
   await expect.poll(() => confirmText(pagina)).toContain('le password sono in chiaro');
