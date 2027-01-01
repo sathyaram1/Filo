@@ -100,7 +100,7 @@ function allAvvio(app) {
   const rimasti = [...svuota(dir, segno), ...buttaCopie(segno)];
   const tentativi = (Number(segno.tentativi) || 0) + 1;
   if (rimasti.length && tentativi < TENTATIVI_MASSIMI) {
-    try { scriviSegno(dir, { ancheIdentita: segno.ancheIdentita === true, soli: rimasti, tentativi }); } catch (_) {}
+    try { scriviSegno(dir, { ancheIdentita: segno.ancheIdentita === true, soli: rimasti, tentativi, rimessi: segno.rimessi }); } catch (_) {}
   } else {
     try { fs.rmSync(path.join(dir, SEGNO), { force: true }); } catch (_) {}
   }
