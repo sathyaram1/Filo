@@ -31,7 +31,6 @@ const FC = globalThis.SN_FILO_CONTESTO;
 const TETTO_PARTE_FISSA = 10580;
 // +300 per guarda, clicca e scrivi nelle pagine (#575): tre righe già ridotte all'osso, nella parte in cache.
 // +100 per le chat di un'app di messaggi osservata (#2984): due parametri e mezza riga, nella parte in cache.
-// +200 per filo_su_di_se(dichiara) (#533): una riga e l'elenco delle famiglie, nella parte in cache.
 // +115 per le clip di un video (#3076): una riga e due parametri, nella parte in cache.
 // +50 per cosa fa Filo quando un dispositivo Bluetooth si accende (#2398): un parametro e i suoi valori.
 // +30 per aprire e chiudere la tastiera su schermo dalla chat (#1982): due valori di un parametro e quattro parole.
