@@ -61,11 +61,12 @@ test('una busta tagliata a metà si chiude a fine pagina e si riapre in testa al
 test('il deposito: stesso esito, stessa pagina; filo(esito) dà il seguito, rifiuta numeri fuori e non passa fra incognito e no', () => {
   Esiti.svuota();
   const testo = lungo(3000);
-  const prima = Esiti.nelTetto(testo, { tetto: 20000, tipo: 'LEGGI_PAGINA' });
-  assert.equal(Esiti.nelTetto(testo, { tetto: 20000, tipo: 'LEGGI_PAGINA' }), prima, 'la cache ritrova lo stesso testo');
+  const prima = Esiti.nelTetto(testo, { tetto: 20000, esterno: true, tipo: 'LEGGI_PAGINA' });
+  assert.equal(Esiti.nelTetto(testo, { tetto: 20000, esterno: true, tipo: 'LEGGI_PAGINA' }), prima, 'la cache ritrova lo stesso testo');
   const id = prima.match(/id "([^"]+)"/)[1];
   const due = Esiti.pagina(id, 2);
   assert.equal(due.ok, true);
+  assert.equal(due.esterno, true, 'il seguito di una pagina resta testo di altri');
   assert.match(due.testo, /pagina 2 di \d+/);
   assert.equal(Esiti.pagina(id, '').pagina, 2, 'senza numero, la pagina dopo la prima');
   assert.equal(Esiti.pagina(id, 99).motivo, 'fuori');
