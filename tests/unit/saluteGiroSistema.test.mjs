@@ -45,7 +45,7 @@ let c;
 function computer(altro = {}) {
   c = {
     adesso: ORA, liberi: 100 * S.GB, permessi: [], passi: [], avviato: 0, riavvii: 0, offerte: offerte(), corrente: { batteria: false },
-    installati: [programma('p-opera', 'Opera'), programma('p-avast', 'Avast'), programma('p-word', 'Word')], uso: [uso('Word', ORA)], esiti: {}, apre: null, ...altro,
+    installati: [programma('p-opera', 'Opera'), programma('p-word', 'Word')], uso: [uso('Word', ORA)], esiti: {}, apre: null, ...altro,
   };
 }
 Salute.imposta({
