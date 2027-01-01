@@ -270,7 +270,7 @@
   // Una ricerca fra i file di questo computer: chi la fa stampa e basta, e nessun argomento nomina un altro computer.
   function cerca(p, fam, c) {
     const P = parti();
-    if (p.su) return false;
+    if (p.su || siSpezza(p)) return false;
     const [w, ...altre] = p.parole;
     const nome = nomeDi(w);
     const inRete = (v) => !!v && P.dove(v, c) === P.MOTIVI.rete;
