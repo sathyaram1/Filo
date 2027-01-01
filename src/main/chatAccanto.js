@@ -229,8 +229,11 @@ class ChatAccanto {
     });
     wc.once('did-finish-load', () => {
       this.pronta = true;
+      this.barra({ op: 'modo', barra: this.modo === 'barra' });
+      if (this.scheda) this.barra({ op: 'scheda', id: this.scheda });
       for (const d of this.inAttesa.splice(0)) this._manda(d);
-      if (this.visibile()) this._fuoco();
+      this.posa();
+      if (this.visibile() || this.barraVisibile()) this._fuoco();
       for (const t of trattenuti.splice(0)) for (const ev of eventiDi(t)) { try { wc.sendInputEvent(ev); } catch (_) {} }
     });
     wc.on('render-process-gone', () => { const era = this.aperta; this._butta(); if (era) this.apri(); });
