@@ -504,6 +504,9 @@ app.on('before-quit', () => {
 // Le copie uscite da un archivio con password (#3496) non restano sul disco dopo Filo.
 app.on('will-quit', () => { try { require('./services/archivi/pulizia').allUscita(); } catch (_) {} });
 
+// #4306 — senza Filo al 10% di batteria avvisa di nuovo Windows.
+app.on('will-quit', () => { try { globalThis.SN_AVVISI_CENTRO_MAIN?.allUscita(); } catch (_) {} });
+
 // L'ultimo istante dell'uscita: il segno «chiusa» con quanto è durata, letto dall'avvio dopo (#1466).
 app.on('will-quit', () => {
   try { contatori()?.fineChiusura(); } catch (_) {}
