@@ -2,7 +2,7 @@
 // mano nella home parte; proposto da Filo, qui senza guardiano, chiede un OK e dice cosa succede al file.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { CONFIRM_HOST, confirmState, clickConfirm } from './helpers/confirm.mjs';
+import { CONFIRM_HOST } from './helpers/confirm.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
