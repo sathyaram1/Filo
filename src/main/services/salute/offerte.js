@@ -16,6 +16,19 @@ const WINDOWS = process.platform === 'win32';
 const TEMPO_CHIESTO_MS = 75 * 1000;
 const TEMPO_DA_SOLO_MS = 15 * 60 * 1000;
 
+// Le due cose che legge anche il copione coi poteri (poteriScript.js): scritte due volte, Filo potrebbe dire «non è
+// cambiato niente» di un driver appena installato.
+const PS_COMUNI = String.raw`function DriverDi([string]$hw, $montati) {
+  if (-not $hw) { return $null }
+  foreach ($d in $montati) { if (([string]$d.DeviceID -like ($hw.Replace('[', '*') + '*')) -or (@($d.HardWareID) -contains $hw)) { return $d } }
+  $null
+}
+function Difesa { try { $m = Get-MpComputerStatus; [bool]($m.AntivirusEnabled -and $m.RealTimeProtectionEnabled) } catch { $false } }
+function DifesaPossibile {
+  $v = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender' -ErrorAction SilentlyContinue).DisableAntiSpyware
+  ($v -ne 1) -and ($null -ne (Get-Service WinDefend -ErrorAction SilentlyContinue))
+}
+`;
 const PS_OFFERTE = String.raw`Parte 'computer' {
   $s = Get-CimInstance Win32_ComputerSystem
   $gruppi = (& ([IO.Path]::Combine([Environment]::SystemDirectory, 'whoami.exe')) /groups /fo csv /nh) -join ' '
