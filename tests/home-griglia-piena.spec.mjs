@@ -31,7 +31,7 @@ async function riapri(page) {
 }
 const cella = (page, id) => page.locator(`#altro .dash-altro-cella[data-app="${id}"]`);
 const posti = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#altro .dash-altro-cella[data-app]')]
-  .map((c) => [c.dataset.app, `${c.dataset.cella} ${c.dataset.misura}`])));
+  .map((c) => [c.dataset.app, `${c.dataset.cella} ${c.dataset.misura || '1x1'}`])));
 const vuoti = (page) => page.locator('#altro .dash-altro-griglia.vista > .dash-altro-cella:not([data-app]):not(:has(#altroPiu))');
 const larga = (app, w, h) => app.evaluate(({ BrowserWindow }, m) => BrowserWindow.getAllWindows().find((x) => x._filoTabs).setContentSize(...m), [w, h]);
 
