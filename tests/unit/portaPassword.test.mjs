@@ -14,7 +14,6 @@ const Chrome = require('../../src/main/services/portaPassword/chromePagina.js');
 const { crea } = require('../../src/main/services/cassaforte.js');
 
 const ESPORTATO = 'name,url,username,password,note\nbanca.example,https://banca.example/login,anna,Gatto-Blu-47!,\n';
-const finche = async (fn) => { for (let i = 0; i < 300; i++) { if (fn()) return; await new Promise((r) => setTimeout(r, 10)); } assert.fail('non è successo'); };
 
 test('i browser installati coi nomi dei profili: l’ultimo usato per primo, due nomi uguali si distinguono, mai aperto non conta', () => {
   const ci = new Set(['C:\\PF\\Google\\Chrome\\Application\\chrome.exe', 'C:\\PF\\BraveSoftware\\Brave-Browser\\Application\\brave.exe']);
