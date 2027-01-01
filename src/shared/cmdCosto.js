@@ -858,13 +858,15 @@
 
   // Le redirezioni scrivono dove dice il testo dopo `>`: una porta d'ingresso vale 4, un file che c'è già va nel cestino.
   const REDIREZIONE = /(?:^|[^<>&\d])(?:\d|&)?(>>?)\|?\s*("[^"]*"|'[^']*'|[^\s;&|<>()]+)/g;
+  // Di una scrittura su file si sa il posto prima di lanciarla?
+  const metaNota = (t, c) => !!t && !t.startsWith('&') && !/[$`%*?{]/.test(t) && (P.eDispositivo(t, c) || !!posto(t, c));
   // Il comando senza le sue scritture su file, quando di ognuna si sa il posto (#4501): scrivere un file costa 2, e il
   // resto si misura da solo. '' se non ce ne sono, se una meta non si legge o se è git a leggerla (impostazioni, hook).
+  // In sh, bash e zsh lo fa l'albero (misuraRimandi in cmdAlbero.js).
   function senzaScritture(cmd, c) {
     let tutte = !P.toccaIlCuoreDiGit(cmd, c);
     const resto = String(cmd).replace(REDIREZIONE, (m, segno, meta) => {
-      const t = meta.replace(/^["']|["']$/g, '');
-      if (!t || t.startsWith('&') || /[$`%*?{]/.test(t) || (!P.eDispositivo(t, c) && !posto(t, c))) tutte = false;
+      if (!metaNota(meta.replace(/^["']|["']$/g, ''), c)) tutte = false;
       return /^[^<>&\d]/.test(m) ? m[0] : ' ';
     }).trim();
     return tutte && resto !== String(cmd).trim() ? resto : '';
