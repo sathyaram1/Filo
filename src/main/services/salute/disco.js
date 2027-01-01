@@ -180,6 +180,7 @@ async function apri(q, st, L, disco, segnale) {
     });
   }
   q.g = git;
+  q.x = suo;
   q.d += t.d; q.n += t.n; q.m = Math.max(q.m, t.m); q.e = somma(q.e, t.e); q.f = figli;
   st.letti += t.d; st.file += t.n;
   st.grossi.push(...t.grossi);
