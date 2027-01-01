@@ -783,7 +783,7 @@
       const ci = restano(prima);
       const via = (id) => collegamento(id) && !ci.includes(id);
       const l = {
-        ...torna, assenti: prima.assenti, daParte: m.layout ? torna.daParte : diPartenza(prima) ? null : prima,
+        ...torna, versione: VERSIONE, assenti: prima.assenti, daParte: m.layout ? torna.daParte : diPartenza(prima) ? null : prima,
         griglia: torna.griglia.map((id) => (via(id) ? null : id)), riposti: torna.riposti.filter((id) => !via(id)),
       };
       return fine(inVista(l, (v) => [posaMancanti(v, ci)])[0]);
