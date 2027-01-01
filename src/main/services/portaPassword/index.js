@@ -320,9 +320,20 @@ class Giro {
   async _guidata({ b, p, file, esito }) {
     let scelto = null;
     const aMano = new Promise((r) => { scelto = r; });
-    this.guida = { b, p, scelto, sullaPagina: !!esito.sullaPagina, premuto: esito.premuto };
+    this.guida = {
+      b, p, scelto, sullaPagina: !!esito.sullaPagina, premuto: esito.premuto,
+      avviso: esito.senzaTasto ? `Se “${b.tasto}” non c’è, ${this.chi(b, p)} non ha password da esportare o questo computer non lo permette.` : '',
+    };
     await this._apriGuidata(!!esito.daLanciare);
     return Promise.race([file, aMano, attesa(GUIDATA_MS).then(() => null)]);
+  }
+
+  // Il secondo clic di un doppio clic non apre un'altra finestra.
+  _riapri() {
+    const g = this.guida;
+    if (g.apre) return;
+    g.apre = true;
+    this._apriGuidata(true).catch(() => {}).then(() => attesa(1000)).then(() => { g.apre = false; });
   }
 
   async _apriGuidata(apri) {
