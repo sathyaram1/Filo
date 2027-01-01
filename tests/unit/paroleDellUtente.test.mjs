@@ -41,7 +41,7 @@ test('un IBAN che sta solo nella descrizione di un disegno non passa per parole 
   assert.equal(turni['interrotto, poi «Riprendi»'].domanda, 'disegnami un cartello');
 });
 
-test('un IBAN scritto dall\'utente continua a passare, adesso, prima, e dopo un «Riprova»', () => {
+test('un IBAN scritto dall\'utente resta fra le sue parole, adesso, prima, e dopo un «Riprova»', () => {
   const mio = io(`apri la pagina del conto ${IBAN}`);
   const casi = [
     P.delTurno({ messaggio: mio.text }),
