@@ -123,6 +123,26 @@ function guarda({ chiesto = false } = {}) {
   })().finally(() => { leggendo = null; });
   return leggendo;
 }
+let cercando = null;
+// Cercare gli aggiornamenti può durare minuti: la risposta di oggi vale fino a domani, e chi ha fretta non la aspetta.
+function cerca({ chiesto = false } = {}) {
+  cercando = cercando || (async () => {
+    const o = await _dip.offerte({ chiesto });
+    const s = await carica();
+    if (o) { s.offerte = { ...o, quando: _dip.adesso() }; await salva(); }
+    return o && s.offerte;
+  })().catch((e) => { console.warn('[Filo] salute, aggiornamenti non letti:', e?.message || e); return { windows: null, driver: null }; }).finally(() => { cercando = null; });
+  return cercando;
+}
+async function offerte({ chiesto = false, aspetta = true, entro = 0 } = {}) {
+  const { offerte: o } = await carica();
+  if (o && o.windows && o.driver && _dip.adesso() - o.quando < GIORNO) return o;
+  if (!aspetta) return o;
+  const p = cerca({ chiesto });
+  if (!entro) return p;
+  let t;
+  return Promise.race([p, new Promise((ok) => { t = setTimeout(() => ok({ windows: null, driver: null }), entro); })]).finally(() => clearTimeout(t));
+}
 // Gli avvii che si possono proporre: dell'utente, e mai uno che ha già voluto riacceso.
 const mostrabile = (l) => ({ ...l, avvii: l.avvii.filter((v) => v.mio && !stato.riaccesi.includes(v.id)) });
 
