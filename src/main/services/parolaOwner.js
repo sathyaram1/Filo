@@ -43,10 +43,10 @@ function depositoDiSistema() {
 
 function appuntiDiSistema() {
   // Porta la parola: segnata come fanno i gestori di password, e fuori dalla cronologia.
-  return { scrivi(testo) { require('./copiaUnica').scrivi({ testo, riservata: true }).catch(() => {}); } };
+  return { scrivi: (testo) => require('./copiaUnica').scrivi({ testo, riservata: true }) };
 }
 
-// `deposito` { cifra(), leggi(), scrivi(parola), togli() } e `appunti` { scrivi(testo) }: quelli veri fuori dai test.
+// `deposito` { cifra(), leggi(), scrivi(parola), togli() } e `appunti` { scrivi(testo) → true se presa }: quelli veri fuori dai test.
 function crea({ deposito, appunti } = {}) {
   const dep = deposito || depositoDiSistema();
   const ap = appunti || appuntiDiSistema();
