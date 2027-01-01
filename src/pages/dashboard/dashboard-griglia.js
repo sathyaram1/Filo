@@ -67,7 +67,7 @@
   function usa(v, b) {
     if (v.collegamento) Coll().apri(v.collegamento);
     else if (v.tasto) X.usaTasto(v.id, b);
-    else if (v.sistema) Sistema().apri(v.id, b);
+    else if (v.sistema) Sistema().usa(v.id, b);
     else if (v.url) X.apri(v.url);
     else if (v.sinistra) X.rimettiInVista(v);
     // «Filo ti suggerisce» non ha una pagina: usarla è vederla, quindi entra nella griglia o si ingrandisce.
