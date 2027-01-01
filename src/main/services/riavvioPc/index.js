@@ -438,8 +438,7 @@ async function dopoIlRiavvio() {
   st.ricordo = null;
   st.acceso = _dip.adesso();
   await salva();
-  await togliAvviso(RIGA);
-  await normale(() => Mem().addNotification({ kind: 'info', text: testoRiga(), action: { tipo: RIGA } }));
+  await normale(() => Mem().setNotificationText(n.id, testoRiga()));
   _dip.annuncia();
 }
 // Quelli senza finestra dopo un minuto; null se non si riesce a guardare.
