@@ -1,11 +1,12 @@
-Setup e allineamento, ogni riga in una chiamata sua e scritta così (senza `&&`, `cd` o `-C` aggiunti). Il setup finisce
-prima di chiedere il biglietto:
+Prima del biglietto, ogni riga in una chiamata sua e scritta così (senza `&&`, `cd` o `-C` aggiunti):
 
 ```bash
-ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --prefer-offline --no-audit --no-fund && node ./scripts/ensure-electron.mjs && apt-get install -y scrot
+ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --prefer-offline --no-audit --no-fund && node ./scripts/ensure-electron.mjs
+apt-get install -y scrot
 node scripts/dispatch.mjs --rimetti-lockfile
 git fetch origin main
 git rebase origin/main
 ```
 
-Se una non riesce chiudi il giro: un conflitto su un clone fresco non si rattoppa.
+Senza `scrot` si prosegue: le schermate le compone Electron. Un'altra riga che cade per la rete si riprova una volta. Se no
+chiudi il giro: un conflitto non si rattoppa.

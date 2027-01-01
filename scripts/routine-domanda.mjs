@@ -12,7 +12,7 @@ const CH = globalThis.SN_ROUTINE_CHIUSURA;
 export const visibile = CH.visibile;
 
 const INDIRIZZO = 'https://europe-west1-filo-8b9cb.cloudfunctions.net/routineClosingAdmin';
-const SLOT = `${CH.SLOT.join(', ')}, compito:<ricorrente> (per esempio compito:riordino)`;
+const SLOT = `${CH.SLOT.join(', ')}, compito:<ricorrente> (per esempio compito:potatura)`;
 const USO = 'Uso: node scripts/routine-domanda.mjs [mostra | imposta <slot> "<testo>" (o il testo da stdin) | togli <slot> | risposte [--n N]]'
   + `\nslot: ${SLOT}`;
 

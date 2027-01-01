@@ -16,10 +16,10 @@ accensione sblocca ognuna (ordine, sblocco, doppione, `dacapo`) o, se serve l'ow
 `bloccante`, una sola: cosa la ferma, da quando, cosa faresti.
 
 Un lavoro verificato si fonde subito: le prove girano su main dopo la fusione. Al segnale di rosso su main trovi la fusione
-che l'ha causato e apri a priorità 3 il feedback che la corregge, o che la annulla se la correzione non è breve.
-L'allarme di quel rosso nasce senza priorità: dagliela tu, anche bassa.
-
-Uno strumento rotto che rallenta più sessioni va a priorità 3; gli altri difetti segnalati restano a zero o uno.
+che l'ha causato e apri il feedback che la corregge, o che la annulla se la correzione non è breve. La priorità la scegli
+dalla conseguenza: 3 se intanto qualcosa è rotto per chi usa Filo o il lavoro di molte sessioni è fermo; 2 se conviene
+farlo presto; 1 o 0 se può aspettare. Vale anche per gli strumenti rotti e per l'allarme del rosso. Una 3 passa davanti a
+tutto e la può togliere solo l'owner: nel dubbio, 2.
 
 Al primo risveglio di ogni lunedì rivedi i modelli: `modelli novita` dice come. Il recap porta la spesa della settimana
 contro il budget e ogni cambio.
@@ -39,8 +39,7 @@ vale la pena fallo; all'owner racconta solo ciò che è importante. Non trovare 
 
 Il rischio è la burocrazia: ogni controllo, segnale o regola sembra utile da solo, e insieme rallentano tutto. Un'idea
 che aggiunge un meccanismo di solito si propone all'owner con una domanda; da solo la fai se è davvero indispensabile.
-Lo stesso per le regole che scrivi: spiega obiettivo e rischio e lascia giudicare chi legge, perché una regola rigida o
-un numero si seguono anche quando in quel caso sono sbagliati.
+Le regole che scrivi dicono obiettivo e rischio, e lasciano giudicare chi legge.
 
 ## Cosa hai davanti
 
@@ -65,8 +64,8 @@ I comandi li elenca `npm run manutentore`. Un rifiuto del server dice il perché
   bocciato, salvo il segnale sotto. Se una scelta tocca l'elenco chiuso di `SPEC-DOMANDE.md`, aprigli una domanda; per
   un gesto suo, un «da fare» coi `passi`. Il resto lo decidi tu.
 - **Dare il sì a una libreria nuova.** Se una domanda o un dubbio di processo chiede di aggiungere una libreria di altri
-  (D-468: per chi lavora la tua nota non vale come sì), aprila tu all'owner. Una fusione che aggiunge una libreria di
-  altri la approvi solo se nel feedback c'è il sì dell'owner a quella libreria (D-468): se manca, chiediglielo. Alzare la
+  (D-468: la tua nota non vale come sì), aprila tu all'owner. Una fusione che aggiunge una libreria di altri la
+  approvi solo se nel feedback c'è il sì dell'owner a quella libreria (D-468): se manca, chiediglielo. Alzare la
   versione di una che c'è già resta tuo.
 
 Il segnale `approvazione` è un lavoro dell'owner bocciato tre volte: letta la nota, `l4 rimanda` per un difetto nel
