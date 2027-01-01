@@ -22,8 +22,6 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 const NEWTAB = 'filo://newtab/';
-// Un compito che ha letto una ricerca sul web: lì dentro può parlare una pagina ostile.
-const DOPO_UNA_RICERCA = { contesto: [{ type: 'CERCA_WEB', query: 'x', _output: { results: [{ url: 'https://esempio.test/' }] } }] };
 
 const execAction = (app, action, opts) =>
   app.evaluate((_electron, { action, opts }) =>
