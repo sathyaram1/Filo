@@ -671,5 +671,53 @@
     }))].join('\n');
   }
 
-  Object.assign(P, { misuraPosix, tubiPosix, comandiScritti, senzaCommentiPosix, righePiatte, righeDeiComandi, scrittureDi });
+  // Di queste il testo in ingresso è un messaggio o una modifica, e un linguaggio non è una riga di shell.
+  const GIT_COL_TESTO = new Set(['commit', 'tag', 'notes', 'merge', 'apply', 'am']);
+  const LINGUAGGI = /^(?:python[\d.]*|py|node|nodejs|deno|bun|perl|ruby|php|osascript)$/;
+  // I comandi di ogni lettura della riga, per chi cerca dove vanno in rete (cmdPezzi.js): { c, pezzi }, coi campi che dice lì.
+  function pezziPosix(cmd, c) {
+    return alberi(cmd, c).map((albero, k) => {
+      const qui = letture(cmd, c)[k];
+      const pezzi = [];
+      const visti = new Set();
+      const metti = (testo, tubo = false) => { if (testo.trim()) pezzi.push({ testo: testo.split(SEGNAPOSTO).join('$_SOTTO'), aperta: false, tubo }); };
+      const scritte = (parole) => parole.filter(Boolean).map((p) => p.scritta).join(' ');
+      const scendi = (lista, dalTubo) => {
+        for (const { tubo } of lista) {
+          tubo.forEach((n, i) => {
+            for (const l of listeNelle(paroleDi(n))) scendi(l, false);
+            const testi = n.rimandi.filter((r) => r.op === '<<<').map((r) => r.parola);
+            if (testi.length) metti(`echo ${scritte(testi)}`);
+            const riceve = dalTubo || i > 0 || testi.length > 0;
+            if (n.tipo === 'semplice') metti([...n.assegna.map((a) => `${a.nome}=${a.parola.scritta}`), scritte(n.parole)].join(' '), riceve);
+            else if (n.tipo === 'prova') metti(`[ ${scritte(n.parole)} ]`);
+            else metti(n.parole || n.valori ? `echo ${scritte(n.parole || n.valori)}` : '');
+            for (const l of listeDi(n)) scendi(l, riceve);
+          });
+        }
+      };
+      // Il testo di un documento è un programma solo se un comando della riga lo può eseguire.
+      const riga = (testo, lista, eseguita, prof) => {
+        if (!lista || prof > 20) {
+          const linguaggio = eseguita && eseguita.every((n) => LINGUAGGI.test(programOf(testoDellaParola(n.parole[0]) || '')));
+          if (linguaggio) pezzi.push(...testo.split('\n').filter((t) => t.trim()).map((t) => ({ testo: t, codice: true }))); else pezzi.push({ testo, dubbio: true });
+          return;
+        }
+        scendi(lista, false);
+        const tutti = [...ovunque(lista)];
+        const eseguono = tutti.filter((n) => esegueTesto(n) && !(nomina(n, [new Set(['git'])]) && GIT_COL_TESTO.has(testoDellaParola(n.parole[1] || { pezzi: [] }))));
+        const chi = eseguono.length ? eseguono : eseguita;
+        if (!chi) return;
+        for (const { documento } of tutti.flatMap((n) => n.rimandi)) {
+          if (!documento || visti.has(documento)) continue;
+          visti.add(documento);
+          riga(documento, alberoDi(documento, qui), chi, prof + 1);
+        }
+      };
+      riga(cmd, albero, null, 0);
+      return { c: qui, pezzi };
+    });
+  }
+
+  Object.assign(P, { pezziPosix, misuraPosix, tubiPosix, comandiScritti, senzaCommentiPosix, righePiatte, righeDeiComandi, scrittureDi });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
