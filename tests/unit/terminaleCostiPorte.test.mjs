@@ -135,7 +135,11 @@ test('le stesse porte da un gruppo, un tubo, un cd, una sostituzione o un progra
     ['env cp ~/Downloads/.zshrc ~'], ['LC_ALL=C unzip ~/Downloads/x.zip -d ~'], ['nice -n 5 tar -xkf x.tar -C ~'], ['find ~/Downloads -name ".z*" -exec cp {} ~ \\;'],
     ['ls ~/Downloads | xargs -I{} cp ~/Downloads/{} ~'], ['for f in ~/Downloads/*; do cp $f ~; done'], ['if true; then cp ~/Downloads/.zshrc ~; fi'],
     ['cp ~/Downloads/.zshrc ~ # copia'], ['cp ~/Downloads/.zshrc \\\n ~'], ['sh -c "cp ~/Downloads/.zshrc ~"'], ['{ cp ~/Downloads/.zshrc ~; }'], ['ls\ncp ~/Downloads/.zshrc ~'],
+    // Una virgoletta in un documento o in un commento non nasconde il comando dopo.
+    ...['bash', 'sh'].flatMap((shell) => ['cp ~/Downloads/.zshrc ~', 'mv .zshrc ~', 'tar xf a.tar -C ~'].map((c) => [`cat <<E\nl'albero\nE\n${c}`, porteLin({ shell })])),
+    ["# l'albero\ncp ~/Downloads/.zshrc ~"], ['cat <<E | sh\ncp ~/Downloads/.zshrc ~\nE'], ['cat <<E\n$(cp ~/Downloads/.zshrc ~)\nE'],
   ]), []);
+  for (const c of ['cat <<E\ncp ~/Downloads/.zshrc ~\nE', 'cat > nota.md <<E\ncp ~/Downloads/.zshrc ~\nE']) assert.ok(costo(c, porteLin()) < 4, c);
 });
 
 test('le stesse porte su Windows, da PowerShell e da cmd', () => {
