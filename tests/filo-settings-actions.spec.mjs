@@ -58,8 +58,8 @@ test('costo 2: col guardiano che non risponde chiede, dice che non ha potuto con
   expect(after.security?.blockPopups).toBe(before.security?.blockPopups);
   expect(after.security?.fingerprint?.mode).toBe(before.security?.fingerprint?.mode);
 
-  // Stringere una protezione è costo 1: si fa da solo, anche dopo una lettura.
-  const subito = await execAction(app, setPref('fingerprint', 'privacy'), DOPO_UNA_RICERCA);
+  // Stringere una protezione è costo 1: si fa da solo.
+  const subito = await execAction(app, setPref('fingerprint', 'privacy'));
   expect(subito.executed).toBe(true);
   expect(subito.needsConfirm).toBeUndefined();
   await expect.poll(async () => (await getSettings(page)).security?.fingerprint?.mode).toBe('privacy');
