@@ -233,7 +233,8 @@
       const ferma = () => { mo.disconnect(); clearTimeout(timer); attese.delete(el); };
       function chiudi(risultati) {
         ferma();
-        if (!el.isConnected || !doc.defaultView) return;
+        // Una tendina aperta e chiusa senza scegliere non ha cambiato niente.
+        if (!el.isConnected || !doc.defaultView || valore(el) === cambiati.get(el)?.base) return;
         if (!risultati && indirizzo(doc) === da.indirizzo && aspetto(doc) === da.aspetto && !apre(el)) return;
         viste.add(el);
         cambiati.delete(el);
