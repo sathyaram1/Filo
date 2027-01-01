@@ -74,7 +74,7 @@ class PrimaDiAggiornare {
 
   // La scheda con un messaggio a Filo non ancora mandato; `true` se è nella chat accanto alla pagina, che non è una scheda.
   async schedaConMessaggioAMeta() {
-    const piena = (wc) => vivo(wc) && Promise.race([wc.executeJavaScript(MESSAGGIO_A_META, false).catch(() => true), attesa(2000, true)]);
+    const piena = (wc) => vivo(wc) && !wc.isCrashed() && Promise.race([wc.executeJavaScript(MESSAGGIO_A_META, false).catch(() => true), attesa(2000, true)]);
     for (const t of this.tabs) if (t.isInternal && !t._rinviata && await piena(t.view && t.view.webContents)) return t;
     return !!(await piena(this.chatAccanto && this.chatAccanto.webContents()));
   }
