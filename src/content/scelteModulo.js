@@ -334,7 +334,7 @@
     function inviato(form, partito) {
       for (const [el, s] of cambiati) if (s.form === form) { if (partito) cambiati.delete(el); else s.tolto = false; }
     }
-    return { onTocco, onCambio, onClic, adotta, daPerdere, inviato };
+    return { onTocco, onPressione, onCambio, onClic, onTasto, onAllegato, adotta, daPerdere, inviato };
   }
 
   global.SN_SCELTE_MODULO = { crea, creaCambiati, MINIMO, RISULTATI_MS };
