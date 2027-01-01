@@ -674,8 +674,10 @@
     PANNELLO_APP: (a) => {
       const P = global.SN_PANNELLI_APP;
       const op = String(a.operazione || '').toLowerCase();
-      const nome = P ? P.nomeDetto(a.elemento, a.app) : '';
+      const nome = P ? P.nomeDetto(a.elemento, (a._output && a._output.app) || a.app) : '';
       const testo = {
+        sposta: `Spostato nel pannello degli strumenti · ${nome}`, riduci: `Rimpicciolito · ${nome}`, ingrandisci: `Ingrandito · ${nome}`,
+        rimetti: 'Pannello degli strumenti com\'era all\'inizio', annulla: 'Pannello degli strumenti com\'era prima',
         foto: 'Modifica della foto avviata',
         apri: 'Pannello degli strumenti aperto', chiudi: 'Pannello degli strumenti chiuso',
         blocca: 'Pannello degli strumenti tenuto aperto', sblocca: 'Pannello degli strumenti sbloccato',
