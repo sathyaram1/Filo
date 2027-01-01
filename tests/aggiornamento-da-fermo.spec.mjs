@@ -526,6 +526,8 @@ test('un PDF si riapre dove si leggeva, con la chat accanto; compilato, ferma l\
   let app = await lancia(dati);
   try {
     const shell = await primaFinestra(app);
+    // Col lettore di Filo acceso il visore di Chromium resta solo nei riquadri: qui si prova a tutta scheda.
+    await app.evaluate(() => globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.UPDATE_SETTINGS, settings: { lettorePdf: { attivo: false } } }, { url: 'filo://preferences/' }));
     await shell.evaluate((u) => window.filoShell.tabs.open(u), url);
     await expect.poll(() => punto(app), { timeout: 20_000 }).not.toBe(null);
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.chatAccanto.comanda('apri'));
