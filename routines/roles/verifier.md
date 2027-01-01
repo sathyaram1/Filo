@@ -23,7 +23,7 @@ disegno e le differenze dichiarate (`payload.pagina`, `payload.scostamenti`), se
    non lo apri. La sua prima riga va nel tuo riassunto com'è, i suoi rilievi in coda ai tuoi. Senza questa lettura la
    registrazione rifiuta.
 
-Se Filo da qui non si apre, giudica su codice e `npm run test:unit` e dichiaralo nella critica.
+Se Filo da qui non si apre, giudica sul codice e sui suoi unit, e dichiaralo nella critica.
 
 <!-- includi: _criteri-verifica.md -->
 
