@@ -32,11 +32,12 @@ const GESTI_AL_MODELLO = 40;
 
 function dove(url) { try { const u = new URL(url); return u.hostname + u.pathname; } catch (_) { return ''; } }
 
-// Le ore stanno fuori dalla busta solo come numeri: nomi e indirizzi li scrive il sito.
 function descrivi({ url, titolo, gesti, invii, pagine }) {
   const ora = (t) => new Date(t).toTimeString().slice(0, 8);
-  const righe = gesti.slice(-GESTI_AL_MODELLO).map((g, i) => {
-    const poi = invii.filter((x) => x.da >= g.t && !(gesti.slice(-GESTI_AL_MODELLO)[i + 1]?.t <= x.da)).map((x) => dove(x.dove));
+  const ultimi = [...gesti].sort((a, b) => a.t - b.t).slice(-GESTI_AL_MODELLO);
+  const righe = ultimi.map((g, i) => {
+    // Un invio si scrive accanto al gesto che lo precede.
+    const poi = invii.filter((x) => x.da >= g.t && !(ultimi[i + 1]?.t <= x.da)).map((x) => dove(x.dove));
     return `${ora(g.t)} ${COME[g.come] || 'gesto su'} «${g.nome}»${g.volte > 1 ? ` (${g.volte} volte)` : ''}`
       + `${g.mandato ? '; il sito ha ricevuto questo testo' : ''}${g.nellIndirizzo ? '; l\'indirizzo della pagina ora lo porta' : ''}`
       + `${poi.length ? `; poi è partito un invio riuscito a ${[...new Set(poi)].slice(0, 4).join(', ')}` : ''}`;
