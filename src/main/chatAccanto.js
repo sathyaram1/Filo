@@ -201,6 +201,7 @@ class ChatAccanto {
 
   _manda(dati) {
     if (!this.pronta) { this.inAttesa.push(dati); return; }
+    if (dati.barra) { this.barra(dati.barra); return; }
     const wc = this.webContents();
     if (!wc) return;
     try { wc.send('filo:broadcast', { type: msg().CHAT_ACCANTO_PREPARA, ...dati }); } catch (_) {}
