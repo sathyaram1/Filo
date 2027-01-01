@@ -8,8 +8,8 @@
 //   avvia(azione, { contesto }) → promessa dell'esito
 //   dopo(azione, esito)                → lo consegna (e di solito lo aggiunge a `contesto`)
 //   fermo()                            → vero se l'utente ha fermato: le azioni non ancora partite non partono
-async function eseguiGiro(azioni, { contesto, fonti, avvia, dopo, fermo = () => false, apertura, lettura }) {
-  const inizio = { contesto: contesto.slice(), fonti: fonti.slice() };
+async function eseguiGiro(azioni, { contesto, avvia, dopo, fermo = () => false, apertura, lettura }) {
+  const inizio = { contesto: contesto.slice() };
   const esiti = new Map();
   // Un guasto di un'azione partita insieme alle altre risale quando tocca a lei, non prima e non perso.
   const lancia = (a, ctx) => { const p = avvia(a, ctx); p.catch(() => {}); esiti.set(a, p); };
