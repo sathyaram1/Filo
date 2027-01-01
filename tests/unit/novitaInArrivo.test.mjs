@@ -38,6 +38,8 @@ const CAPACITA = [
 const dati = () => N.leggi(JSON.parse(JSON.stringify(N.componi({ versione: '0.3.31', note: NOTE, capacita: CAPACITA }))), '0.3.31');
 const QUI = [{ id: 'vecchia', title: 'Una voce', desc: 'Fa una cosa.' }];
 const MIE = [{ num: '#2649', creataIl: '2026-11-22T10:00:00.000Z', titolo: 'Sfondo', testo: 'vorrei una mia immagine dietro le carte' }];
+// Il giorno si scrive senza anno solo nell'anno in corso: con l'orologio vero queste prove diventano rosse a capodanno.
+const ORA = Date.parse('2026-12-21T12:00:00Z');
 
 test('l\'allegato porta righe e manifesto senza le voci dietro un cancello; uno rotto o di un\'altra versione non vale', () => {
   const d = dati();
