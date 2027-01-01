@@ -708,11 +708,9 @@ async function main() {
     // Gli spec si scelgono PRIMA dei controlli di logica: se non potranno partire, ci si ferma
     // adesso e non dopo gli unit test.
     if (!spec.rilancia) console.log(`\n${spec.nota}`);
-    const scelta = spec.rilancia ? cambiatiPerLaScelta({ base, marker: readMarker(ROOT), root: albero.dir }) : { changed: [], nota: '' };
-    if (scelta.nota) console.log(`\n${scelta.nota}`);
-    const changed = scelta.changed;
-    // Android guarda tutto il ramo contro main, anche in un riallineamento: il lato di main la suite su GitHub non lo prova.
-    const android = proveAndroid({ cambiati: cambiatiPerLaScelta({ base, marker: null, root: albero.dir }).changed, lontane });
+    const delRamo = cambiatiPerLaScelta({ base, root: albero.dir });
+    const changed = spec.rilancia ? delRamo : [];
+    const android = proveAndroid({ cambiati: delRamo, lontane });
     const strumentoAndroid = join(albero.dir, 'scripts', 'android.mjs');
     const provaAndroid = android.corre && existsSync(strumentoAndroid);
     const { specs, soloCommenti, troppoLarghi, lasciati } = specDellaScelta({ changed, base, root: albero.dir });
