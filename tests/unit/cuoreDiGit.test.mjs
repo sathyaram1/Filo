@@ -25,9 +25,8 @@ const PS = { cwd: 'C:\\Users\\Mario\\sito', home: 'C:\\Users\\Mario', win: true,
 const CMD = { ...PS, shell: 'cmd' };
 const CONTESTI = [['senza contesto', undefined], ['linux', LINUX], ['mac', MAC], ['powershell', PS], ['cmd', CMD]];
 
-const decisione = (comando, ctx) => A.decideDettaglio({
-  livello: 'default', stato: 'contaminato', campo: 'terminale',
-  costo: AL.costoFor({ type: 'ESEGUI_COMANDO', comando, _perimetro: ctx }),
+const decisione = (comando, ctx) => A.decide({
+  livello: 'default', costo: AL.costoFor({ type: 'ESEGUI_COMANDO', comando, _perimetro: ctx }),
 });
 
 test('i passi della segnalazione: la copia sopra impostazioni e hook di git chiede «conferma» come la redirezione', () => {
