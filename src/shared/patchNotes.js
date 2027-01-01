@@ -21,6 +21,7 @@
       ],
       fixes: [
         { testo: 'Su Mac e Linux Filo legge più file di fila, o passa in rassegna una cartella con un comando di più righe, senza chiederti conferma. Se una delle righe cambia qualcosa te lo chiede ancora.', segnalazione: 2401 },
+        { testo: 'Un pulsante che Filo non riconosce non fa più comparire sempre una domanda: il secondo modello guarda cosa fa, e Filo chiede solo se resta il dubbio o se il pulsante paga, cancella o dà un accesso.', segnalazione: 4501 },
       ],
     },
     {
