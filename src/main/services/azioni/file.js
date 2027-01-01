@@ -30,14 +30,6 @@ async function azioneLeggiFile(action) {
   };
 }
 
-// La stessa chiave che prende il file letto da un comando (#2987); maiuscole e separatori come in perimetroLettura.
-function chiaveDelFileLetto(p) {
-  const AL = globalThis.SN_ACTION_LEVELS;
-  if (!p || !AL || typeof AL.chiaveDiFile !== 'function') return '';
-  const win = process.platform === 'win32';
-  return AL.chiaveDiFile([require('node:path').resolve(String(p))], { win, maiuscole: win || process.platform === 'darwin' });
-}
-
 async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
   // Lettura di un documento dal disco (PDF o testo): senza, «quant'è la giacenza media?»
   // resta senza risposta possibile, perché un PDF è binario. Sola lettura.
