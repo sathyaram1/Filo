@@ -334,7 +334,7 @@
       costo: (a) => costoDelBersaglio(a),
       ignota: (a) => !!(a && a._bersaglio && a._bersaglio.genere === 'ignoto'),
       fatti: fattiDelBersaglio,
-      destinatari:(a) => a && a._bersaglio && a._bersaglio.destinatari,
+      destinatari: (a) => a && a._bersaglio && a._bersaglio.destinatari,
       describe: descriviClic,
       describeDone: (a) => {
         const b = (a && a._bersaglio) || {};
