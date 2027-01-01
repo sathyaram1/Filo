@@ -136,7 +136,8 @@ const esegui = (file, args, timeout = 15000) => new Promise((ok) => {
 });
 async function processi() {
   if (WINDOWS) {
-    const out = await esegui(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tasklist.exe'), ['/fo', 'csv', '/nh']);
+    const radice = process.env.SystemRoot || process.env.windir;
+    const out = radice ? await esegui(path.join(radice, 'System32', 'tasklist.exe'), ['/fo', 'csv', '/nh']) : '';
     return [...out.matchAll(/^"([^"]+)"/gm)].map((m) => m[1]);
   }
   return (await esegui('/bin/ps', ['-A', '-o', 'comm='])).split('\n').map((r) => r.trim()).filter(Boolean);
