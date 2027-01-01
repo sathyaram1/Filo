@@ -10,6 +10,9 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { apriCopia, cartellaDelleDipendenze, corriFile, esitiDaPlaywright, esitiDaTap, esitoCoiModuli, esitoDelCaso, provaTestNuovi, testNuoviDelRamo, testoDellaProva } from '../../scripts/lib/prova-test-nuovi.mjs';
+import { memoriaDeiGiri } from '../../scripts/lib/memoria-prova-nuovi.mjs';
+import { leggiConsegna } from '../../scripts/lib/consegna.mjs';
+import { fileConsegna } from '../helpers/consegnaDiProva.mjs';
 import { cloneDellUltimaProva, esitoSalvato, provaDelRamo } from '../../scripts/prova-test-nuovi.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
