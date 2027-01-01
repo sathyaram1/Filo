@@ -399,6 +399,7 @@
     if (!prima) return true;
     if (ora.problemi.some((p) => !(prima.problemi || []).includes(p))) return true;
     if (ora.stretto && (!prima.stretto || ora.liberi < prima.liberi / 2)) return true;
+    if (ora.sistema.some((t) => !(prima.sistema || []).includes(t))) return true;
     return ora.avvii >= (prima.avvii || 0) + 3;
   }
 
