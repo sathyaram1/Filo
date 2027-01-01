@@ -111,45 +111,9 @@ function compattato(incognito) {
   return s && s.a ? { da: s.da, a: s.a } : null;
 }
 
-// Una fonte letta prima del punto compattato del suo lato non conta più: il suo testo è uscito dal tratto (SPEC-CONTESTO
-// § Il sospetto non passa nel riassunto, punto 2). Una fonte senza ora vale scaduta.
-function fonteScaduta(f, incognito) {
-  const c = compattato(!!incognito);
-  return !!c && !!f && !(Date.parse(f.ts) >= Date.parse(c.a));
-}
-
-// Una lettura sopra la soglia di pulito del livello di autonomia: chi compatta non ne vede il testo (§ Il sospetto, punto 1).
-async function giudice() {
-  const A = globalThis.SN_AUTONOMIA;
-  const Lv = globalThis.SN_ACTION_LEVELS;
-  const aut = await _dip.livello();
-  const livello = A.livelloAttivo(aut.livello);
-  const sopra = (fonti) => A.stato({ fonti, livello, spostamenti: aut.fonti, manopole: aut.manopole }).stato === 'contaminato';
-  return {
-    // La stessa regola che decide la sicurezza della chat: una lettura senza fonte non ha portato dentro niente di fuori.
-    sospetta: (a) => {
-      const f = Lv && Lv.fonteDi(a);
-      return !!f && sopra([f]);
-    },
-    classeSospetta: (c) => sopra([{ classe: c, campo: 'web', chiave: 'filo:tratto', motivo: '' }]),
-    fontiSospette: sopra,
-  };
-}
-
-// Le fonti del nome nella riga di una conversazione dell'Editor o dei Mazzi. Un file del codice uscito dall'elenco vale
-// scaricato: da dove veniva non lo dice più nessuno.
-async function fontiDelleRighe(pezzo) {
-  if (!pezzo.some((m) => m && m.riga)) return () => [];
-  let file = [];
-  try { file = await _dip.fileDelCodice(); } catch (_) {}
-  const perId = new Map(file.map((f) => [f.id, f.percorso]));
-  return (m) => {
-    const f = globalThis.SN_ACTION_LEVELS.fonteDellaConversazione(m, {
-      scaricato: (id) => !perId.has(id) || _dip.fileScaricato(perId.get(id)),
-    });
-    return f ? [f] : [];
-  };
-}
+// Un'azione che ha portato testo di altri: chi compatta non ne vede il testo (SPEC-CONTESTO § Il sospetto non passa nel
+// riassunto).
+const daAltri = (a) => globalThis.SN_URL_EXFIL.contestoDaAzioni([a]).nonFidato;
 
 // I messaggi del filo che il tratto può ancora avere davanti e non sono compattati, in ordine di tempo.
 async function daCompattare(incognito, { ora, tetti }) {
