@@ -345,7 +345,6 @@ export function sceltaConLaMappa({ mappa, diff = '', primaDi = '', cambiati = nu
   const omonime = omonimeFra(tracked, { tempi });
   const daMappa = proveDelCambio(mappa, cambi, { sorgente: sorgenteDellaMappa(mappa, root), adesso, omonime });
 
-  const tempi = new Map(mappa.prove.map((p) => [p.spec, p.ms]));
   const vivi = new Set(tracked);
   const prove = new Map(daMappa.prove.filter((p) => vivi.has(p.spec)).map((p) => [p.spec, p]));
   const aggiungi = (s, livello, f, stretto = 0) => {
