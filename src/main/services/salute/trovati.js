@@ -42,7 +42,7 @@ const FRASI = {
     : `*Un disco virtuale* fermo da ${daQuanto(t.usato || t.m, adesso)} occupa ${S().peso(t.peso)}. Quello che c'è dentro può essere l'unica copia: se non ti serve più, lo metto ${TENGO()} e poi lo elimino.`),
   // Molti computer non segnano l'ultima lettura di un file: lì si dice da quando c'è, e non da quando è fermo.
   modello(t, { adesso }) {
-    const nonSo = t.usato ? '' : ' Il computer non segna quando è stato usato l\'ultima volta.';
+    const nonSo = t.usato ? '' : ' Quando è stato usato l\'ultima volta non lo so.';
     if (t.gestito) return `*I modelli di intelligenza artificiale di ${t.gestito}* occupano ${S().peso(t.peso)} e sono ${t.usato ? `fermi da ${daQuanto(t.usato, adesso)}` : `stati scaricati ${daQuanto(t.m, adesso)} fa`}.${nonSo} Si tolgono da ${t.gestito}, e quando servono si riscaricano.`;
     return `*Un modello di intelligenza artificiale* ${t.usato ? `fermo da ${daQuanto(t.usato, adesso)}` : `scaricato ${daQuanto(t.m, adesso)} fa`} occupa ${S().peso(t.peso)}.${nonSo} Di solito si riscarica: lo tolgo? Lo tengo ${TENGO()}.`;
   },
