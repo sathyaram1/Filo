@@ -298,7 +298,7 @@
   function testoTocca({ testo, ripristina }, { c0, partenza = c0, dati, sonda, intera = ripristina(testo), arrivi = [] }) {
     for (const scritta of comeLaShell(testo, c0) || [testo]) {
       const riga = c0.espansioneIgnota ? scritta : senzaTestiDiRete(scritta, c0);
-      const come = { c0, partenza, dati, sonda, ripristina };
+      const come = { c0, partenza, dati, sonda, ripristina, intera };
       const r = (/[(){}`]/.test(riga) && rigaTocca(riga, { ...come, parentesi: true })) || rigaTocca(riga, { ...come, parentesi: false, arrivi });
       if (r) return r;
       const vuota = P.shellPosix(c0) ? senzaIgnoti(riga) : riga;
