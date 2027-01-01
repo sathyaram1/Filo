@@ -39,7 +39,7 @@ async function allAvvio({ versione = electron().app.getVersion(), segno = Riaper
   if (!prima || prima.versione !== versione) {
     const daSolo = !!segno && segno.versione === versione;
     await S.setRaw(CHIAVI().ULTIMO_AGGIORNAMENTO, { versione, ...(prima ? { ora } : {}), ...(daSolo ? { daSolo } : {}) });
-    if (daSolo) await require('./services/accaduti').annota(globalThis.SN_FILO_EVENTI.TIPI.SISTEMA, { cosa: 'aggiornamento', versione }, { incognito: false, via: null, autore: 'automazione' });
+    if (daSolo) await require('./services/accaduti').aggiornato(versione);
   }
 }
 
