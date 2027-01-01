@@ -399,7 +399,13 @@
     // La cartella personale scritta con una variabile è la cartella personale.
     const p = p0.replace(/^(\$env:userprofile|\$env:home|\$home|%userprofile%|%homedrive%%homepath%)(?=$|[\\/])/i, '~');
     const nomi = nomiVariabili(p);
-    if (nomi.length) return nomi.every((n) => VAR_INNOCUE.has(n)) ? MOTIVI.ignoto : MOTIVI.variabili;
+    if (nomi.length) {
+      if (!nomi.every((n) => VAR_INNOCUE.has(n))) return MOTIVI.variabili;
+      // Il valore non si sa, ma `\\host\$env:USERNAME` contatta quel computer comunque (#2401): piena o vuota.
+      const con = (valore) => [DOLLARO_RE, PERCENTO_RE].reduce((t, re) => t.replace(re, valore), p);
+      const vuota = (m, nome) => (MAI_VUOTE.has(nome.toLowerCase()) ? 'x' : '');
+      return [con('x'), con(vuota)].some((t) => t && dove(t, c) === MOTIVI.rete) ? MOTIVI.rete : MOTIVI.ignoto;
+    }
     // `FileSystem::x` per PowerShell è il percorso `x`: stesse regole, rete compresa (#1072).
     const prov = /^(?:microsoft\.powershell\.core\\)?filesystem::/i.exec(p);
     if (prov) return dove(p.slice(prov[0].length), c);
