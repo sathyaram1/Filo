@@ -13,11 +13,8 @@ test('r5: «ho password in giro?» con un file lasciato lì non risponde che non
   await casa.locator('#input').fill('ho password in giro?');
   await casa.locator('#input').press('Enter');
   await expect(casa.locator('.dash-bubble', { hasText: 'Ho guardato.' }).first()).toBeVisible();
-  const esito = await app.evaluate(async () => {
-    const A = process.mainModule.require(require('node:path').join(globalThis.__dirnameFilo || process.cwd(), 'src/main/services/azioni/salute.js'));
-    const r = await A.SALUTE_COMPUTER({ operazione: 'trovati', gruppo: 'password' });
-    return A.perModello(r.output);
-  }).catch((e) => String(e));
-  expect(esito).not.toMatch(/Niente da dire su questo/);
-  expect(esito).toMatch(/lasciat/i);
+  // Ciò che il modello ha davanti quando risponde.
+  const detto = await app.evaluate(() => JSON.stringify(globalThis.__chatFinta_calls.at(-1).slice(-1)));
+  expect(detto).toContain('Ho guardato adesso i nomi dei file');
+  expect(detto).not.toContain('Niente da dire su questo');
 });
