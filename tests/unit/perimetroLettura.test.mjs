@@ -309,7 +309,9 @@ test('#1511 — git, cd e le altre shell misurano gli stessi percorsi', () => {
 test('#1511 — dove sh può essere dash, `\\\'` dentro `$\'…\'` chiude la stringa: anche quella lettura chiede', () => {
   // dash: `cat '$a\' .ssh/id_rsa` legge la chiave; bash vede un nome solo. Vale il più severo dei due.
   for (const ctx of [LINUX, MAC, { ...LINUX, shell: 'sh' }]) {
-    for (const cmd of ["cat $'a\\' .ssh/id_rsa #'", "head $'x\\' .ssh/id_rsa ''", "grep $'a\\' .netrc #'",
+    // Per bash qui la stringa non si chiude: vale ciò che non si legge.
+    assert.equal(lvl("head $'x\\' .ssh/id_rsa ''", ctx), 3);
+    for (const cmd of ["cat $'a\\' .ssh/id_rsa #'", "grep $'a\\' .netrc #'",
       "head -n $'1\\' .ssh/id_rsa #'", "cat $'a\\c\\' .ssh/id_rsa #'"]) {
       assert.equal(lvl(cmd, ctx), 2, `${cmd} ${JSON.stringify(ctx)}`);
     }
