@@ -17,7 +17,6 @@
   const SOLO_NOMI = new Set([...ELENCHI].filter((p) => !ELENCHI_COL_TESTO.has(p)));
   // Senza operandi guardano la cartella di lavoro (`du` tutto il suo albero).
   const GUARDANO_LA_CARTELLA = new Set([...ELENCA_CARTELLA, 'du']);
-  const CANDIDATE_MAX = 8;
   // Opzioni corte che prendono il valore nella parola dopo: quella parola può non essere un percorso.
   const VALORE_CORTO = { ls: 'ITw', du: 'BdtX', tree: 'HILPTo', stat: 'cft' };
   const VALORE_DEL_FILTRO = { head: 'nc', tail: 'ncs', cut: 'bcdf', uniq: 'fsw', column: 'cos', nl: 'bdfhilnsvw' };
