@@ -108,7 +108,7 @@ if ($null -ne $c) {
 
 const scripts = () => {
   const { PS_INIZIO } = require('../comandiSistema')._interni;
-  return { offerte: PS_INIZIO + require('./lettura').PS_PARTI + PS_COMUNI + PS_OFFERTE, corrente: PS_INIZIO + PS_CORRENTE };
+  return { offerte: PS_INIZIO + require('./lettura').PS_PARTI + PS_COMUNI + PS_OFFERTE, corrente: PS_INIZIO + PS_COMUNI + PS_CORRENTE, difesa: `${PS_INIZIO + PS_COMUNI}Dice 'difesa' ([string][int][bool](Difesa))\n` };
 };
 async function powershell(quale, timeoutMs) {
   const terminale = require('../terminal');
