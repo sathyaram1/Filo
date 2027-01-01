@@ -44,7 +44,7 @@ p.in=p.in.filter((r)=>{const n=document.querySelector(r.s);return !(n&&metti(n,r
 if(!tardi&&(p.y>0||p.in.length))setTimeout(prova,500)};prova()})()`;
 
 // La scheda vuota in cui un sito ha scritto una pagina sua, per esempio un riepilogo da stampare.
-const SCRITTA_DAL_SITO = '__DA_SCRIVERE__';
+const SCRITTA_DAL_SITO = '!!document.body&&(!!document.body.innerText.trim()||!!document.body.querySelector("img,canvas,svg,iframe,embed,object"))';
 
 // Come il browser, che lo chiede solo a una pagina che l'utente ha toccato.
 const AVVISA = `(()=>{if(!navigator.userActivation||!navigator.userActivation.hasBeenActive)return false;
