@@ -24,18 +24,10 @@ test('un sito si riduce all\'host, senza www né porta, e rifiuta ciò che non �
   for (const no of ['', 'banca', 'http://', '127.0.0.1', 'javascript:alert(1)']) assert.equal(F.sito(no), '', no);
 });
 
-test('la classe di una mail la decide l\'indirizzo del mittente, non il nome', () => {
-  let st = F.vuoto();
-  st = F.aggiungi(st, { mittente: 'marco@uni.it' }).stato;
-  assert.equal(F.fonteMittente(st, 'Marco <marco@uni.it>').classe, 3);
-  assert.equal(F.fonteMittente(st, 'marco@uni-it.example').classe, 5);
-  assert.equal(F.fonteMittente(st, 'Marco').classe, 5);
-  const f = F.fonteMittente(st, 'marco@uni.it');
-  assert.deepEqual([f.campo, f.chiave], ['posta', 'posta:marco@uni.it']);
-  // Una discussione vale quanto il suo partecipante peggiore, e senza indirizzi è di uno sconosciuto.
-  assert.equal(F.fonteMittenti(st, ['marco@uni.it']).classe, 3);
-  assert.equal(F.fonteMittenti(st, ['marco@uni.it', 'x@altrove.example']).chiave, 'posta:x@altrove.example');
-  assert.equal(F.fonteMittenti(st, []).classe, 5);
+test('un mittente è fidato per il suo indirizzo, non per il nome', () => {
+  const st = F.aggiungi(F.vuoto(), { mittente: 'marco@uni.it' }).stato;
+  assert.ok(F.fidatoMittente(st, 'Marco <marco@uni.it>'));
+  for (const no of ['marco@uni-it.example', 'Marco']) assert.ok(!F.fidatoMittente(st, no), no);
 });
 
 test('un sito fidato vale per i suoi sottodomini e per nessun altro', () => {
