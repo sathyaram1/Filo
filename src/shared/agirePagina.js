@@ -17,6 +17,11 @@
     accesso: /\b(accedi|accesso|login|log ?in|sign ?in|autenticati|continua con (google|apple|facebook|microsoft|github)|continue with (google|apple|facebook|microsoft|github))\b/,
     invio: /\b(invia(re)?|crea(re)?|pubblica(re)?|registrati|registrazione|iscriviti|conferma(re)?|prenota(re)?|salva(re)?|elimina(re)?|cancella(re)?|rimuovi|disiscriviti|send|submit|create|post|publish|sign ?up|register|book|reserve|save|delete|remove|confirm|unsubscribe)\b/,
   });
+  const DA_ACCOUNT = /\b((continua|accedi|entra|registrati|continue|log ?in|sign ?(in|up)) (con|with) (google|apple|facebook|microsoft|github)|autorizza(re)?|consenti (l')?accesso|authori[sz]e|(allow|grant) access)\b/;
+  // Quello che cancella può non recuperarsi, o togliere solo un filtro: dalla scritta non si sa.
+  const CANCELLA = /\b(elimina(re)?|cancella(re)?|rimuovi|delete|remove)\b/;
+  // Un pulsante che si limita a mostrare: su tutti gli altri che nessuna regola riconosce il codice non sa cosa succede.
+  const MOSTRA = /^(riproduci|play|pausa|pause|menu|cerca|search|chiudi|close|indietro|back|(mostra|vedi|leggi|show|see|read|view)( di piu| altro| altri| tutto| tutti| tutte| meno| more| all| less)?)$/;
   // Un pulsante che nomina l'acquisto, l'ordine o il pagamento in qualunque forma e lingua compra; uno che dice di
   // concludere compra se la pagina ha un prezzo. Non comprano l'ordinamento, lo storico, i dettagli, l'annullamento.
   const NOMINA_ACQUISTO = /\b(acquist[a-z]*|compra|comprare|comprar|compro|compre|paga|pagare|pagar|pago|pagamento|pagamenti|ordina|ordinare|ordine|ordinazione|order|buy|purchase|pay|payment|kaufen|kauf|kaufe|bestellen|bestellung|bestelle|bezahlen|zahlen|zahlungspflichtig\S*|kostenpflichtig\S*|acheter|achat|achetez|payer|payez|paiement|commander|commande|commandez|pedido|encomenda|encomendar)\b/;
