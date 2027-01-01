@@ -1289,6 +1289,7 @@
   function ferma(si) {
     trascinando = si;
     if (!si && daRidisegnare) { daRidisegnare = false; disegna(); }
+    if (!si) d.finito();
   }
   function agganciaTrascinamento(art) {
     art.addEventListener('dragstart', (e) => {
