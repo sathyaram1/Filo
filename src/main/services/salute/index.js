@@ -239,7 +239,8 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
   if (p.piano.voci.length) _dip.conta('mostrata');
   return { esito: 'detto', id: p.id, testo: p.testo, piano: p.piano };
 }
-// Il piano entra nello stato e il suo messaggio nel filo. Torna la promessa del messaggio: in chat aspetta la fine del turno.
+// Il piano entra nello stato e il suo messaggio nel filo. `detto` è a parte: in chat il messaggio aspetta la fine del turno,
+// e chi lo aspettasse da lì dentro non finirebbe mai.
 async function presenta(p, tipo, { superati = [] } = {}) {
   const prima = stato.piani.filter((x) => superati.includes(x.stato) && (!p.genere || x.genere === p.genere));
   for (const x of prima) x.stato = 'superata';
