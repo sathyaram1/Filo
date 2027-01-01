@@ -200,7 +200,7 @@ async function eseguiAzioneFilo(action, {
       parti: decisione.perche ? [...parti, `\n\n${decisione.perche}`] : parti,
       // Il box da digitare dice «non è reversibile»: per una difesa abbassata non è vero, per un comando che Filo non
       // riconosce non si sa (#2873).
-      ...(decisione.digita && decisione.regola === 'difesa' ? { avviso: 'Abbassa una difesa di Filo.' }
+      ...(decisione.digita && ing.difesa && !ing.segreto ? { avviso: 'Abbassa una difesa di Filo.' }
         : decisione.digita && type === 'ESEGUI_COMANDO' && Levels.avvisoDelComando(action) ? { avviso: Levels.avvisoDelComando(action) } : {}),
     };
   };
