@@ -4,14 +4,18 @@
 
 const LONTANO = 300;
 
-// Un valore che sta dentro un altro (il gruppo di un codice spezzato) è un suo pezzo, non un secondo dato. Più righe di un
-// elenco lette insieme invece non sono un valore, se ognuna lo è già.
+// Un valore che sta dentro un altro (il gruppo di un codice spezzato) è un suo pezzo, non un secondo dato. Due codici di un
+// elenco letti insieme invece non sono un valore: stanno su righe diverse, o sono lunghi più di un gruppo.
 function interi(trovati) {
   const nudo = (v) => String(v).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-  const tutti = new Set(trovati.map((x) => nudo((x && x.valore) || '')));
-  const piuRighe = (v) => { const righe = String(v).split('\n').map(nudo).filter(Boolean); return righe.length > 1 && righe.every((r) => tutti.has(r)); };
+  const letti = new Set(trovati.map((x) => nudo((x && x.valore) || '')));
+  const insieme = (v) => {
+    const righe = v.includes('\n');
+    const pezzi = v.split(righe ? '\n' : /\s+/).map(nudo).filter(Boolean);
+    return pezzi.length > 1 && pezzi.every((p) => letti.has(p) && (righe || p.length >= 6));
+  };
   const out = new Map();
-  for (const x of trovati) if (x && x.valore && !out.has(nudo(x.valore)) && !piuRighe(x.valore)) out.set(nudo(x.valore), x);
+  for (const x of trovati) if (x && x.valore && !out.has(nudo(x.valore)) && !insieme(String(x.valore))) out.set(nudo(x.valore), x);
   return [...out].filter(([k]) => ![...out.keys()].some((j) => j !== k && j.includes(k))).map(([, x]) => x);
 }
 
