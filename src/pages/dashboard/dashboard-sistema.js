@@ -826,7 +826,7 @@
     const azioni = (Carte ? Carte.vociMisura(v) : []).map((m) => [m.etichetta, () => { chiudiBox(); m.fai(); }]);
     azioni.push([`Nascondi ${NOMI[v]}`, () => { chiudiBox(); if (Carte) Carte.togliVoce(v); else imposta(v, false); }]);
     for (const altra of nelPiu()) {
-      if (altra !== v) azioni.push([`Mostra ${NOMI[altra]}`, () => { chiudiBox(); global.SN_DASH_CARTE.rimettiVoce(altra); }]);
+      if (altra !== v) azioni.push([`Mostra ${NOMI[altra]}`, () => { chiudiBox(); Carte.rimettiVoce(altra); }]);
     }
     const altre = document.createElement('div');
     altre.className = 'dash-sis-altre';
