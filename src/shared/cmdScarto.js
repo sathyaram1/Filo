@@ -81,13 +81,62 @@
     return aperti.length ? s : out.join('; ');
   }
 
+  // I commenti di PowerShell, `# …` fino a fine riga e `<# … #>`, solo dove comincia una parola. Dove un `#` o una virgoletta
+  // non si leggono con certezza la riga resta com'è, e quindi chiede; `#requires` carica moduli, non è un commento.
+  function senzaCommentiPs(s) {
+    if (!s.includes('#')) return s;
+    let out = '';
+    let parola = ''; // ciò che precede nella parola in corso
+    for (let k = 0; k < s.length; k++) {
+      const ch = s[k];
+      const fine = ch === '#' ? s.slice(k).search(/[\r\n]|$/) : -1;
+      if (fine >= 0 && !parola) {
+        if (/^#\s*requires\b/i.test(s.slice(k))) return s;
+        k += fine - 1;
+      } else if (fine >= 0) {
+        if (!/^[A-Za-z_.\\/][\w.\\/:-]*$/.test(parola)) return s;
+        out += ch;
+      } else if (ch === '<' && s[k + 1] === '#') {
+        const f = s.indexOf('#>', k + 2);
+        if (parola || f < 0) return s;
+        out += ' ';
+        k = f + 1;
+      } else if (/[\u2018-\u201f]/.test(ch) || (!parola && s.startsWith('--%', k)) || (ch === '@' && /^['"]/.test(s.slice(k + 1)))) return s;
+      else if (ch === '`') {
+        out += s.slice(k, k + 2);
+        parola += '`';
+        k += 1;
+      } else if (ch === '"' || ch === "'") {
+        let j = k + 1;
+        for (; j < s.length && s[j] !== ch; j++) {
+          if (/[\u2018-\u201f]/.test(s[j]) || (ch === '"' && s[j] === '$' && s[j + 1] === '(')) return s;
+          if (ch === '"' && s[j] === '`') j += 1;
+        }
+        if (j >= s.length) return s;
+        out += s.slice(k, j + 1);
+        parola += ch;
+        k = j;
+      } else {
+        out += ch;
+        parola = /[\s;|(]/.test(ch) || (ch === '{' && !parola.endsWith('$')) ? '' : parola + ch;
+      }
+    }
+    return out;
+  }
+  // La riga senza i commenti della sua shell. cmd non ne ha: `rem` è un comando.
+  function senzaCommenti(cmd, c) {
+    if (c.sistemaIgnoto) return cmd;
+    const famiglia = P.famigliaDi(c);
+    return famiglia === 'posix' ? P.senzaCommentiPosix(cmd, c) : famiglia === 'ps' ? senzaCommentiPs(cmd) : cmd;
+  }
+
   // Il comando come lo misura il classificatore. Senza contesto la shell non si sa: resta com'è.
   function senzaForme(cmd, c) {
     if (c.sistemaIgnoto || typeof cmd !== 'string') return cmd;
     const famiglia = P.famigliaDi(c);
-    const s = senzaScarti(cmd, famiglia, c);
+    const s = senzaScarti(senzaCommenti(cmd, c), famiglia, c);
     return famiglia === 'posix' ? senzaSe(s) : s;
   }
 
-  Object.assign(P, { senzaForme });
+  Object.assign(P, { senzaForme, senzaCommenti });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
