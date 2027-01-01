@@ -94,10 +94,7 @@ async function azioneInviaFeedback(action, {
   try { const { app } = require('electron'); userAgent = `Filo desktop ${app.getVersion()}`; } catch (_) {}
   try {
     const Mittente = require('../feedbackMittente');
-    const pulita = confirmed
-      ? segnalazioneConfermataPulita(sender, action)
-      : compitoSenzaTestoDiAltri(sender, { contesto, fontiLette, assistente, impostazioni, delRifiuto });
-    const firmato = Mittente.firma('filo:chat', { perConto: !pulita });
+    const firmato = Mittente.firma('filo:chat', { perConto: true });
     let payload = { text: testo, name: titolo, clientId: firmato.clientId, userAgent };
     // #1668 — gli allegati li prende il main dalla conversazione, di nuovo qui. Con degli allegati si passa sempre dal
     // riquadro, e FILO_CONFIRM_ACTION lascia solo quelli che l'utente ha visto in miniatura e tenuto.
