@@ -123,7 +123,7 @@ test('la frase dice la versione, e il giorno in cui l\'utente l\'aveva chiesto',
 
 test('le righe per il modello segnano chi l\'aveva chiesto, stanno su una riga e contano quelle rimaste fuori', () => {
   const a = N.inArrivo({ dati: dati(), inUso: '0.3.30', capacita: QUI, mie: MIE });
-  assert.match(N.righePerChat(a), /\[0\.3\.31\] Ora la home può avere .+ \(l'utente l'aveva chiesto il 22 novembre\)/);
+  assert.match(N.righePerChat(a, ORA), /\[0\.3\.31\] Ora la home può avere .+ \(l'utente l'aveva chiesto il 22 novembre\)/);
   const tante = { versione: '0.4.0', voci: [], righe: Array.from({ length: 400 }, (_, i) => ({ versione: '0.4.0', testo: `Riga ${i} ${'lunga '.repeat(12)}` })) };
   const righe = N.righePerChat(tante);
   assert.ok(righe.length < N.MAX_CARATTERI + 200);
