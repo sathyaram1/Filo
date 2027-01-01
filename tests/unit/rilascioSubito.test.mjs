@@ -1,4 +1,4 @@
-// #3487 — un rilascio a notte, con una riserva che non raddoppia, e una priorità 3 che esce appena è verde.
+// #3487 — un rilascio a notte, con una riserva che non raddoppia, e un guasto a priorità 3 che esce appena è verde.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
