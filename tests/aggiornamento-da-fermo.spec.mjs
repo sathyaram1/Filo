@@ -82,7 +82,7 @@ test('si chiude e si riapre com\'era: schede, silenzio, scheda davanti, scorrime
       const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
       const t = win._filoTabs;
       const id = (u) => t.tabs.find((s) => s.url === u).id;
-      t.moveTab(id(bozza), 0);
+      t.moveTab(id(terza), 0);
       t.activate(id(lunga));
       t.toggleMute(id(altra));
       win.setBounds({ x: 60, y: 40, width: 1000, height: 700 });
