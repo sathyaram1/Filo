@@ -500,7 +500,9 @@
     // L'unica regola per l'uscita del puntatore: non chiude chi ci sta lavorando (dentro, un trascinamento, un menu, la
     // tastiera in un suo campo); il tasto, la chat e il lucchetto lo tengono finché si clicca fuori.
     const scriveQui = () => siScrive(document.activeElement) && suoi(document.activeElement);
-    const restaAperto = () => dentro || tiene() || motivo === 'tasto' || motivo === 'chat' || !!trascina || !!menuEl || scriveQui();
+    const subito = () => !!(opts.subito && opts.subito());
+    const restaAperto = () => dentro || tiene() || (!subito() && (motivo === 'tasto' || motivo === 'chat')) || !!trascina || !!menuEl || scriveQui()
+      || premuto || !!(aGriglia() && griglia && griglia.occupata());
     function programmaUscita() {
       if (timerUscita || restaAperto()) return;
       timerUscita = setTimeout(() => {
