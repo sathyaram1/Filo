@@ -161,9 +161,8 @@ function leggiFile(testo, nomeFile, ts) {
   };
 
   const daVincolo = (n, chiavi) => {
-    if (!chiavi) return { come: 'nome' };
-    if (!ts.isObjectBindingPattern(n) || n.elements.some((e) => e.dotDotDotToken)) return { come: 'intera' };
-    return n.elements.some((e) => chiavi.has((e.propertyName || e.name).text)) ? { come: 'chiave' } : null;
+    if (!chiavi || !ts.isObjectBindingPattern(n)) return true;
+    return n.elements.some((e) => e.dotDotDotToken || chiavi.has((e.propertyName || e.name).text));
   };
   const PASSANO = new Set([K.BarBarToken, K.QuestionQuestionToken, K.AmpersandAmpersandToken]);
   const CONFRONTANO = new Set([K.EqualsEqualsToken, K.EqualsEqualsEqualsToken, K.ExclamationEqualsToken, K.ExclamationEqualsEqualsToken, K.InstanceOfKeyword]);
