@@ -334,7 +334,7 @@ class ScriviNellaFila {
   }
 
   // Un nome preso dal titolo di una pagina lo ha scelto il sito: accanto si legge chi è davvero.
-  _diSito(s) { return { tipo: 'sito', url: s.url, nome: s.daTitolo ? `${s.nome} · ${s.host.replace(/^www\./, '')}` : s.nome }; }
+  _diSito(s) { return { tipo: 'sito', url: s.url, nome: s.nome, host: s.daTitolo ? s.host.replace(/^www\./, '') : '' }; }
 
   _testoNuovo(testo, daFuori, giro, wc) {
     this.testo = testo;
