@@ -1349,7 +1349,7 @@
     'agent-actions': 'scheda(apri)', 'autonomy-levels': 'impostazioni(imposta)', riflessione: 'impostazioni(imposta)', 'compiti-ricorrenti': 'promemoria(ricorrente)', 'filo-memory': 'memoria(correggi)', 'chat-pura': 'scheda(apri)',
     'filo-notes': 'file(appunto)', 'filo-timers': 'promemoria(timer)', 'filo-alarms': 'promemoria(sveglia)',
     'filo-calendar-event': 'promemoria(evento)', 'filo-notifications': 'home(carta)', 'avvisi-centro': 'impostazioni(imposta)','system-status': 'computer(stato)',
-    'system-control': 'computer(volume)', 'bluetooth-acceso': 'computer(bluetooth)', 'batteria-app': 'computer(batteria)', 'salute-computer': 'computer(salute)', 'desktop-icons': 'computer(ordina_desktop)', 'home-page': 'scheda(finestra)',
+    'system-control': 'computer(volume)', 'bluetooth-acceso': 'computer(bluetooth)', 'batteria-app': 'computer(batteria)', 'salute-computer': 'computer(salute)', 'riavvio-windows': 'computer(riavvio)','desktop-icons': 'computer(ordina_desktop)', 'home-page': 'scheda(finestra)',
     'home-filo': 'filo(cerca)', 'home-cards': 'home(carta)', 'home-doppio-tocco': 'impostazioni(imposta)', 'doppio-ctrl': 'impostazioni(imposta)', 'home-barra-siti': 'home(barra_siti)', 'patch-notes': 'scheda(apri)', 'segnalazioni-mie': 'scheda(apri)',
     'auto-update': 'impostazioni(aggiorna)', 'options-models': 'impostazioni(imposta)', 'model-per-feature': 'impostazioni(imposta)', 'chat-fast-lane': 'impostazioni(imposta)', 'model-cost-estimate': SOLO_A_MANO,
     'open-weights-only': 'impostazioni(imposta)', 'own-key-all-providers': 'impostazioni(imposta)',
