@@ -54,33 +54,6 @@
     return r == null ? s : r;
   }
 
-  // `if A; then B; elif C; then D; else E; fi` → `A; B; C; D; E`: tutto ciò che può partire, nell'ordine in cui può
-  // partire. Solo istruzioni separate da `;`; con un cambio di cartella dentro, dopo non si saprebbe dove si è.
-  const ORDINE = { if: ['then'], then: ['elif', 'else', 'fi'], elif: ['then'], else: ['fi'] };
-  function senzaSe(s) {
-    if (!/^\s*if\s|;\s*if\s/.test(s) || /[()`]|(?:^|[\s;&|])(?:cd|pushd|popd)(?=[\s;&|]|$)/.test(s)) return s;
-    const tagli = [];
-    if (fuoriDalleVirgolette(s, 'posix', (k) => { if (s[k] === ';') tagli.push(k); return 0; }) == null) return s;
-    const istruzioni = [...tagli, s.length].map((f, i) => s.slice(i ? tagli[i - 1] + 1 : 0, f).trim());
-    const aperti = [];
-    const out = [];
-    for (let t of istruzioni) {
-      for (let m; (m = /^(if|then|elif|else|fi)(?=\s|$)/.exec(t));) {
-        const parola = m[1];
-        t = t.slice(parola.length).trim();
-        if (parola === 'if') aperti.push('if');
-        else {
-          if (!aperti.length || !ORDINE[aperti[aperti.length - 1]].includes(parola)) return s;
-          if (parola === 'fi') { aperti.pop(); if (t) return s; break; }
-          aperti[aperti.length - 1] = parola;
-        }
-        if (!t) return s;
-      }
-      if (t) out.push(t);
-    }
-    return aperti.length ? s : out.join('; ');
-  }
-
   // I commenti di PowerShell, `# …` fino a fine riga e `<# … #>`, solo dove comincia una parola. Dove un `#` o una virgoletta
   // non si leggono con certezza la riga resta com'è, e quindi chiede; `#requires` carica moduli, non è un commento.
   function senzaCommentiPs(s) {
