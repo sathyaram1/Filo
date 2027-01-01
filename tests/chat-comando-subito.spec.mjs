@@ -1,6 +1,6 @@
 // #3269 — un comando in chat parte subito: senza aspettare i ricordi, senza ripescarne uno che non c'entra e senza
-// chiedere conferma perché una conversazione vecchia aveva letto il web. Classificatore, vettori e modelli sono finti; la
-// logica pura sta in tests/unit/{domandeTurno,comandoSubito,famiglieChieste}.test.mjs.
+// chiedere conferma. Classificatore, vettori e modelli sono finti; la logica pura sta in
+// tests/unit/{domandeTurno,comandoSubito}.test.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { home, chiedi } from './helpers/chatFinta.mjs';
