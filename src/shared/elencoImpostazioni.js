@@ -99,6 +99,11 @@
         'salute.spesaMax': 'Quanto può spendere al mese la ricerca sulle cartelle che non si spiegano.',
       }),
     } },
+    { nome: 'Riavvio del computer', voci: {
+      'riavvioPc.acceso': siNo('Su Windows, quando un aggiornamento aspetta un riavvio Filo lo fa da solo a PC fermo e senza programmi aperti. Spento, resta l\'avviso dell\'ora fissata da Windows.'),
+      'riavvioPc.minuti': numero('Da quanti minuti il PC è fermo quando Filo lo riavvia.', limiti(global.SN_RIAVVIO_PC.LIMITI.minuti), 5),
+      'riavvioPc.soloAvviso': siNo('Filo dice nella home che il riavvio aspetta, e non lo fa mai da solo.'),
+    } },
     { nome: 'Schede e barre', voci: {
       'tabPreview.enabled': siNo('Passando il mouse su una scheda compare una carta con la sua immagine.'),
       'tabPreview.size': scelta('Quanto è grande la carta di una scheda.', ['piccola', 'media', 'grande']),
