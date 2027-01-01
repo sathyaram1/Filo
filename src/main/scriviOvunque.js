@@ -244,7 +244,6 @@ class ScriviOvunque {
       this._allaCasella({ frame }, { op: 'metti', testo: typeof d.testo === 'string' ? d.testo : '' });
     } else if (op === 'spegni') this.spegni(t.url);
     else if (op === 'menu') this._menu(d, t);
-    else if (op === 'etichetta') this._etichetta(d);
   }
 
   _inviata() {
