@@ -9,9 +9,10 @@ const LETTORE = 'chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/';
 const COMPILATO = `(()=>{const v=document.querySelector('pdf-viewer');if(!v||typeof v.hasEdits_!=='boolean')return true;
 return v.hasEdits_||!!v.hasUnsavedEdits_||!!v.hasCommittedInk2Edits_||(!!v.formFieldFocus_&&v.formFieldFocus_!=='none')})()`;
 const PUNTO = `(()=>{const w=document.querySelector('pdf-viewer')?.viewport;return w?{x:w.position.x,y:w.position.y,z:w.getZoom()}:null})()`;
-// Finito di caricare, il lettore adatta la pagina alla finestra e torna in cima: il punto si rimette dopo.
-const rimettiPunto = ({ x, y, z }) => `(()=>{const fine=Date.now()+15000;const prova=()=>{const v=document.querySelector('pdf-viewer');const w=v&&v.viewport;
-if(w&&v.loadProgress_===100){if(Math.abs(w.getZoom()-${z})>0.01)w.setZoom(${z});w.setPosition({x:${x},y:${y}});if(Math.abs(w.position.y-${y})<2)return}
+// Finito di caricare, il lettore adatta la pagina alla finestra e torna in cima: il punto si rimette dopo. Prima di essere
+// pronto, a chiedergli dov'è va in errore: si riprova.
+const rimettiPunto = ({ x, y, z }) => `(()=>{const fine=Date.now()+15000;const prova=()=>{try{const v=document.querySelector('pdf-viewer');
+if(v&&v.loadProgress_===100){const w=v.viewport;if(Math.abs(w.getZoom()-${z})>0.01)w.setZoom(${z});w.setPosition({x:${x},y:${y}});if(Math.abs(w.position.y-${y})<2)return}}catch(_){}
 if(Date.now()<fine)setTimeout(prova,300)};prova()})()`;
 
 const attesa = (ms, v = null) => new Promise((r) => setTimeout(() => r(v), ms));
