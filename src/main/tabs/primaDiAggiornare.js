@@ -52,7 +52,7 @@ const AVVISA = `(()=>{if(!navigator.userActivation||!navigator.userActivation.ha
 const e=document.createEvent('BeforeUnloadEvent');e.initEvent('beforeunload',false,true);window.dispatchEvent(e);
 return e.defaultPrevented||(typeof e.returnValue==='string'&&e.returnValue!=='')})()`;
 
-// Una casella della chat con Filo in cui è rimasto qualcosa: lo dice la home (dashboard.casella.js), anche per gli allegati.
+// Una casella della chat con Filo in cui è rimasto qualcosa: lo dicono la home (dashboard.casella.js), anche per gli allegati, e il lettore PDF.
 const MESSAGGIO_A_META = '!!self.SN_MESSAGGIO_A_META&&self.SN_MESSAGGIO_A_META()';
 
 const attesa = (ms, v = null) => new Promise((r) => setTimeout(() => r(v), ms));
