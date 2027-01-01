@@ -273,6 +273,8 @@
   }
   const vistaDi = (l) => senzaAssenti(l).griglia;
   const vista = (raw) => vistaDi(normalizza(raw));
+  // I posti che si vedono, con le misure: { id, c, w, h }.
+  const posti = (raw) => { const l = normalizza(raw); return postiDi({ ...l, griglia: vistaDi(l) }); };
 
   // Dopo una mossa la griglia vista torna salvata, all'inverso: ogni voce assente rientra nel suo posto della vista di
   // prima e il doppio vuoto che la segue torna uno. Se quel vuoto l'utente l'ha riempito, rientrando la voce
