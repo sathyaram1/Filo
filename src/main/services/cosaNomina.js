@@ -205,10 +205,10 @@ function cosaNomina(comando, perimetro) {
         if (!p.rete && /[\\/]/.test(t) && globalThis.SN_COMANDI_LOCALI.sincronizzata(r, c, perimetro)) p.rete = true;
       }
     };
-    // `@file`, `--opzione=file`, `campo=@file`, `-Tfile`.
+    // `@file`, `--opzione=file`, `campo=@file`, `-Tfile`, `cartella:/altrove`.
     const conLeForme = (t, scritta = false) => {
       if (/^[a-z][a-z0-9+.-]*:\/\//i.test(t) && !/^file:/i.test(t)) return;
-      for (const f of new Set([t, t.replace(/^@/, ''), t.replace(/^[^=]*=@?/, ''), t.replace(/^-[A-Za-z]/, ''), t.replace(/^[^@]*@/, '')])) metti(f, scritta);
+      for (const f of new Set([t, t.replace(/^@/, ''), t.replace(/^[^=]*=@?/, ''), t.replace(/^-[A-Za-z]/, ''), t.replace(/^[^@]*@/, ''), t.replace(/^(~|\.|[^:]{2,}):[\\/].*$/, '$1')])) metti(f, scritta);
     };
     // Un comando o uno script fra virgolette («python -c "open('f')"») nomina i file come quello fuori. In una frase qualunque
     // un punto o una tilde da soli non sono una cartella.
