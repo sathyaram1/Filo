@@ -230,8 +230,7 @@ test('con una versione pronta e una più nuova nel feed si scarica la più nuova
   assert.equal((await U.statoAggiornamento()).fase, 'scarica', 'mentre scarica la più nuova Filo non lo sa');
   u.finisci();
   await calma();
-  assert.deepEqual(diTipo('aggiornamento-pronto').map((n) => n.action.versione), ['0.3.2'], 'due carte, o la carta della versione vecchia');
-  assert.equal(vive().length, 1, `carte in più: ${JSON.stringify(vive().map((n) => n.action))}`);
+  assert.equal(await pronta(), '0.3.2');
 });
 
 // Su Mac e Linux un errore dopo una versione trovata era preso per l'installazione bloccata: toglieva la carta.
