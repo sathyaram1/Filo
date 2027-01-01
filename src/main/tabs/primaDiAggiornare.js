@@ -2,6 +2,7 @@
 // Metodi agganciati a TabManager, `this` è il gestore delle schede; prova: tests/aggiornamento-da-fermo.spec.mjs.
 
 const TestoDeiCampi = require('../services/testoDeiCampi');
+const { riquadroArrivato } = require('../services/riquadroArrivato');
 const { suona, riprende } = require('./mediaInUso');
 
 // Queste pagine di Filo tengono da sole quello che ci si scrive; nelle altre (il campo della home) si perde.
