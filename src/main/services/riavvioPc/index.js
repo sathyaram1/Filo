@@ -490,23 +490,24 @@ async function dopoIlRiavvio() {
   // Windows e i programmi che partono da soli hanno il loro tempo: ciò che torna da sé non si apre due volte.
   await _dip.pausa(15 * 1000);
   const f = await _dip.stato();
-  const ci = f && f.finestre ? chiavi(f.finestre) : null;
-  if (r.da !== 'fuori' && f && ci) {
-    for (const g of programmi) if (!ci.has(g.chiave)) await _dip.riapri(g);
+  let tutto = r.da !== 'fuori' && !r.persi && !programmi.some((g) => g.senza);
+  const cartelle = { tornate: [], mancano: [] };
+  if (r.da !== 'fuori' && f && f.finestre) {
+    const apri = async (g) => { if (!await _dip.riapri(g)) tutto = false; };
+    for (const g of programmi) { const manca = R().daRiaprire(g, f.finestre); if (manca) await apri(manca); }
     const vivi = new Set(((f.misura && f.misura.processi) || []).map((x) => String(x.e).toLowerCase()));
-    if (f.misura) for (const g of r.vicino) if (!vivi.has(g.exe.toLowerCase())) await _dip.riapri(g);
+    if (f.misura) for (const g of r.vicino) if (!vivi.has(g.exe.toLowerCase())) await apri(g);
     const aperte = new Set((await _dip.ritorno()).cartelle.map((d) => d.toLowerCase()));
-    for (const d of r.cartelle) if (!aperte.has(d.toLowerCase())) await _dip.apriCartella(d);
+    for (const d of r.cartelle) cartelle[aperte.has(d.toLowerCase()) || await _dip.apriCartella(d) ? 'tornate' : 'mancano'].push(comeCartella(d));
   }
   const mancano = await chiManca(programmi);
   const nonCi = new Set((mancano || programmi).map((g) => g.chiave));
   st.riga.tornati = [
     ...(r.schede ? [{ testo: r.schede > 1 ? `${r.schede} schede di Filo` : 'La scheda di Filo' }] : []),
-    ...programmi.filter((g) => !nonCi.has(g.chiave)).map((g) => ({ testo: g.nome, coda: g.documenti.map(R().nomeFile).join(', '), titolo: g.documenti.join('\n') })),
-    ...(r.da !== 'fuori' ? r.cartelle.map((d) => ({ testo: R().nomeFile(d) || d, coda: 'cartella', titolo: d })) : []),
+    ...[...programmi.filter((g) => !nonCi.has(g.chiave)), ...cartelle.tornate].map(tornato),
   ];
-  st.riga.mancano = (mancano || []).map(({ chiave, nome, exe, app, documenti }) => ({ chiave, nome, exe, app, documenti }));
-  st.riga.controllato = !!mancano && r.da !== 'fuori' && _dip.quanteSchede() >= r.schede;
+  st.riga.mancano = [...(mancano || []).map(daRicordare), ...cartelle.mancano];
+  st.riga.controllato = tutto && !!mancano && _dip.quanteSchede() >= r.schede;
   st.ricordo = null;
   st.acceso = _dip.adesso();
   await salva();
