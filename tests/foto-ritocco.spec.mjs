@@ -27,7 +27,13 @@ async function premi(app, key, modifiers = []) {
     wc.sendInputEvent({ type: 'keyUp', keyCode: key, modifiers });
   }, { key, modifiers });
 }
-const strumento = (p, id) => p.locator(`.fc-tasto[data-id="${id}"]`);
+const strumento = (p, id) => p.locator(`.gp-app[data-id="${id}"]`);
+const barraAperta = (p) => p.evaluate(() => document.documentElement.classList.contains('pd-aperto'));
+async function barra(p) {
+  if (!await barraAperta(p)) await p.locator('.pd-striscia').click();
+  await expect.poll(() => barraAperta(p)).toBe(true);
+}
+const usa = async (p, id, opz) => { await barra(p); await strumento(p, id).click(opz); };
 const voce = (p, nome) => p.locator(`.fc-box button[aria-label="${nome}"]`);
 const proposta = (p, nome) => p.locator('.fp-proposte .fp-proposta', { hasText: nome });
 const stato = (p) => p.evaluate(() => { const s = window.SN_FOTO_RITOCCO.attiva(); return s ? s.stato() : null; });
