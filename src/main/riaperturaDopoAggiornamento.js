@@ -117,4 +117,4 @@ function dietro(win) {
   } catch (_) {}
 }
 
-module.exports = { ARGOMENTO, scrivi, togli, fotografa, segno, diUnAggiornamento, clicDuranteInstallazione, opzioniFinestra, rimetti, mostra, _leggiFile: leggiFile };
+module.exports = { ARGOMENTO, percorso: file, scrivi, togli, fotografa, segno, diUnAggiornamento, clicDuranteInstallazione, opzioniFinestra, rimetti, mostra, _leggiFile: leggiFile };
