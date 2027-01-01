@@ -92,7 +92,7 @@ test('un incollato sbagliato si rifiuta col motivo e lascia com’era quella sal
     assert.match(r.error, motivo);
   }
   assert.deepEqual(f.disco.scritture, [PAROLA]);
-  p.copiaDiscuti('D-8');
+  await p.copiaDiscuti('D-8');
   assert.match(f.appunti.testi[0], new RegExp(`^Parola d'ordine: ${PAROLA}\n`));
 });
 
