@@ -202,6 +202,51 @@ test('ogni workflow dichiara i propri permessi: il predefinito del repo può sta
   }
 });
 
+/** I passi di un workflow letti come li legge Actions: `run` a blocchi, in riga o fra virgolette è la stessa cosa. */
+const passiLetti = (testo) => Object.entries(yaml.load(testo).jobs || {})
+  .flatMap(([job, j]) => (j.steps || []).map((p) => ({ dove: `${job}, ${p.name || p.id || p.uses || 'passo senza nome'}`, p })));
+
+// La cache è una per tutto il repo: un lavoro che fa girare le prove, senza chiavi, ci scrive ciò che chi pubblica rilegge.
+function passiConCache(testo) {
+  return passiLetti(testo).filter(({ p }) => /cache|setup-gradle/i.test(p.uses || '')
+    || Object.entries(p.with || {}).some(([k, v]) => /cache/i.test(k) && !['', 'false'].includes(String(v ?? '').trim())))
+    .map(({ dove }) => dove);
+}
+
+// Actions scrive il valore nel testo del comando prima di lanciarlo: `"; altro; "` in una casella diventa un comando.
+// Anche passando da `env.`: dentro il comando vale `$NOME`.
+function valoriAManoNeiComandi(testo) {
+  return passiLetti(testo).filter(({ p }) => [p.run, p.with?.script].some((c) => [...String(c ?? '').matchAll(/\$\{\{([\s\S]*?)\}\}/g)]
+    .some(([, e]) => /(?<![\w.-])(inputs|env|github\s*(\.\s*event|\[))(?![\w-])/i.test(e)))).map(({ dove }) => dove);
+}
+
+describe('chi pubblica non rilegge una cache, e una casella non diventa un comando (#4074)', () => {
+  for (const { nome, testo } of WORKFLOW) {
+    test(nome, () => {
+      assert.deepEqual(passiConCache(testo), [], 'niente cache di Actions: un altro lavoro può averci scritto');
+      assert.deepEqual(valoriAManoNeiComandi(testo), [], 'il valore passa da `env:` e nel comando si scrive "$NOME"');
+    });
+  }
+
+  test('le due regole riconoscono chi le scavalca', () => {
+    const wf = (passo) => `on: push\njobs:\n  lavoro:\n    steps:\n      - ${passo}\n`;
+    const cache = (passo) => passiConCache(wf(passo)).length;
+    assert.equal(cache('uses: actions/cache@v4'), 1);
+    assert.equal(cache('uses: actions/cache/restore@v4'), 1);
+    assert.equal(cache('uses: actions/setup-node@v4\n        with: { node-version: 22, cache: npm }'), 1);
+    assert.equal(cache('uses: docker/build-push-action@v6\n        with:\n          cache-from: type=gha'), 1);
+    assert.equal(cache('uses: actions/setup-node@v5\n        with:\n          package-manager-cache: false'), 0);
+
+    const aMano = (passo) => valoriAManoNeiComandi(wf(passo)).length;
+    assert.equal(aMano('run: echo ${{ inputs.versione }}'), 1);
+    assert.equal(aMano('run: |\n          set -e\n          echo "${{ github.event.inputs.versione }}"'), 1);
+    assert.equal(aMano("run: echo ${{ format('{0}', inputs['versione']) }}"), 1);
+    assert.equal(aMano('env: { V: "${{ inputs.versione }}" }\n        run: echo ${{ env.V }}'), 1);
+    assert.equal(aMano('uses: actions/github-script@v7\n        with:\n          script: console.log("${{ inputs.versione }}")'), 1);
+    assert.equal(aMano('env: { V: "${{ inputs.versione }}" }\n        run: echo "$V" ${{ github.event_name }} ${{ steps.env.outputs.x }}'), 0);
+  });
+});
+
 describe('chi costruisce la versione non tiene in mano più del necessario (#3779)', () => {
   const rel = WORKFLOW.find((w) => w.nome === 'release.yml').testo;
   const lavori = Object.fromEntries(jobs(rel).map((j) => [j.nome, j.testo]));
