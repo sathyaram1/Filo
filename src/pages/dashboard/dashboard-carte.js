@@ -1550,7 +1550,7 @@
     apriMenu,
     avviso,
     // Un gesto sulle app a metà: la barra a scomparsa aspetta.
-    alLavoro: () => trascinando || !!presa || !!menuAperto || !!document.querySelector('.sn-menu'),
+    alLavoro: () => trascinando || !!presa || !!menuAperto || menuIcone || !!document.querySelector('.sn-menu'),
     disegna: () => disegna(),
     cellaSotto: (nodo) => Griglia().cellaSotto(nodo),
     vociMisura: (id) => Griglia().vociMisura(id),
