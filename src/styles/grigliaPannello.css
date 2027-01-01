@@ -1,0 +1,85 @@
+/* La griglia di app nella barra destra (#4298): celle quadrate tutte uguali, widget su più celle, piede col nome. Il guscio
+   (bordo, striscia, lucchetto) è pannelloDestro.css; qui cambia la sua forma quando dentro c'è una griglia. */
+
+/* A filo della finestra, come la barra di sinistra: non è una carta posata sopra. */
+html.pd-griglia .pd-pannello {
+  top: 0; bottom: 0; border-radius: 0; border-width: 0 0 0 1px; padding: 16px 16px 8px 15px;
+  box-shadow: -10px 0 30px rgba(0, 0, 0, calc(0.28 * var(--sn-ombra, 1))); transition-duration: calc(260ms * var(--sn-motion, 1)), 0s;
+}
+html.pd-griglia:not(.pd-aperto) .pd-pannello { box-shadow: none; transition-delay: 0s, calc(260ms * var(--sn-motion, 1)); }
+html.pd-griglia.pd-bloccato .pd-pannello { box-shadow: none; }
+html.pd-griglia .pd-pannello > .pd-testa, html.pd-griglia .pd-pannello > .pd-corpo { display: none; }
+
+.gp-corpo { flex: 1 1 auto; min-height: 0; overflow: hidden auto; scrollbar-width: none; }
+.gp-griglia { position: relative; display: grid; grid-template-columns: repeat(3, 76px); grid-auto-rows: 76px; gap: 8px; align-content: start; }
+.gp-corpo[hidden], .gp-griglia[hidden], .gp-pagina[hidden], .gp-piede[hidden], .gp-elenco[hidden], .gp-mira[hidden] { display: none; }
+
+/* Una tinta del testo sul fondo: le celle si staccano in tutti e due i temi. */
+.gp-app {
+  position: relative; min-width: 0; padding: 0; border: none; border-radius: 12px; display: grid; place-items: center; touch-action: none; user-select: none;
+  background: color-mix(in srgb, var(--sn-fg) 6%, var(--sn-bg)); color: var(--sn-fg); font: inherit; cursor: pointer;
+  transition: background calc(150ms * var(--sn-motion, 1)), color calc(150ms * var(--sn-motion, 1)), scale calc(120ms * var(--sn-motion, 1)), opacity calc(150ms * var(--sn-motion, 1));
+}
+.gp-app > svg { width: 26px; height: 26px; display: block; }
+.gp-app:hover, .gp-app:focus-visible { background: color-mix(in srgb, var(--sn-fg) 12%, var(--sn-bg)); }
+button.gp-app:active:not(.gp-spenta) { scale: 0.95; }
+.gp-app:focus-visible, .gp-tasto:focus-visible, .gp-torna:focus-visible, .gp-voce:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 1px; }
+.gp-app.gp-accesa { background: rgba(var(--sn-accent-rgb), 0.2); color: var(--sn-accent); }
+.gp-app.gp-spenta { cursor: default; }
+.gp-app.gp-spenta > svg, .gp-widget.gp-spenta > :not(.gp-angolo) { opacity: 0.35; }
+.gp-widget.gp-spenta > :not(.gp-angolo) { pointer-events: none; }
+div.gp-widget { cursor: grab; }
+.gp-in-volo { opacity: 0.35; }
+.gp-mira { position: absolute; z-index: 2; border-radius: 12px; box-shadow: inset 0 0 0 2px var(--sn-accent); background: rgba(var(--sn-accent-rgb), 0.12); pointer-events: none; }
+.gp-fantasma {
+  position: fixed; z-index: 2147483000; width: 56px; height: 56px; display: grid; place-items: center; pointer-events: none; border-radius: 12px;
+  background: var(--sn-bg); color: var(--sn-accent); box-shadow: 0 3px 12px rgba(0, 0, 0, calc(0.25 * var(--sn-ombra, 1)));
+}
+html.gp-trascina, html.gp-trascina * { cursor: grabbing !important; }
+.gp-angolo { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; opacity: 0; transition: opacity calc(150ms * var(--sn-motion, 1)); }
+.gp-angolo::after { content: ""; position: absolute; right: 5px; bottom: 5px; width: 6px; height: 6px; border: solid var(--sn-muted); border-width: 0 2px 2px 0; border-bottom-right-radius: 4px; }
+.gp-app:hover > .gp-angolo { opacity: 1; }
+.gp-angolo:hover::after { border-color: var(--sn-accent); }
+
+.gp-piede { flex: 0 0 auto; display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; padding-top: 8px; }
+.gp-tasto {
+  width: 36px; height: 36px; padding: 0; border: none; border-radius: 8px; display: grid; place-items: center; background: transparent; color: var(--sn-muted); cursor: pointer;
+  transition: background calc(150ms * var(--sn-motion, 1)), color calc(150ms * var(--sn-motion, 1));
+}
+.gp-tasto:hover { background: var(--sn-hover); color: var(--sn-fg); }
+.gp-tasto.gp-acceso { color: var(--sn-accent); }
+.gp-tasto.gp-sotto { background: rgba(var(--sn-accent-rgb), 0.2); color: var(--sn-accent); box-shadow: inset 0 0 0 2px var(--sn-accent); }
+/* Due righe: il motivo di un'app spenta è più lungo di un nome, e il piede non deve cambiare altezza. */
+.gp-nome {
+  height: 36px; padding: 0 6px; display: grid; place-content: center; overflow: hidden; text-align: center; color: var(--sn-muted); font-size: 14px; line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+/* ── un'app aperta nella barra ── */
+.gp-torna {
+  max-width: 100%; margin: 0 0 12px -8px; height: 36px; padding: 0 12px 0 8px; display: inline-flex; align-items: center; gap: 8px; border: none; border-radius: 8px;
+  background: transparent; color: var(--sn-fg); font: inherit; font-size: 14px; cursor: pointer; transition: background calc(150ms * var(--sn-motion, 1));
+}
+.gp-torna:hover { background: var(--sn-hover); }
+
+/* ── l'elenco di tutte le app, dove prima c'era la foto ── */
+.gp-elenco {
+  position: fixed; inset: 0 calc(var(--pd-destra, 0px) + var(--pd-larghezza, 276px)) 0 0; z-index: 2147481900; box-sizing: border-box; overflow-y: auto; padding: 32px 40px;
+  background: var(--sn-bg); color: var(--sn-fg); font-family: var(--sn-font); font-size: 14px; display: flex; flex-direction: column; gap: 24px;
+}
+html.gp-con-elenco.pd-griglia .pd-pannello { box-shadow: none; }
+.gp-gruppo-nome { margin: 0 0 8px; font-size: 13px; font-weight: 400; color: var(--sn-muted); }
+.gp-voci { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.gp-voce {
+  min-width: 0; min-height: 52px; padding: 0 12px; display: flex; align-items: center; gap: 12px; border: none; border-radius: 12px; text-align: left; touch-action: none; user-select: none;
+  background: color-mix(in srgb, var(--sn-fg) 6%, var(--sn-bg)); color: var(--sn-fg); font: inherit; line-height: 1.3; cursor: pointer;
+  transition: background calc(150ms * var(--sn-motion, 1)), opacity calc(150ms * var(--sn-motion, 1));
+}
+.gp-voce:hover, .gp-voce:focus-visible { background: color-mix(in srgb, var(--sn-fg) 12%, var(--sn-bg)); }
+.gp-voce.gp-spenta { cursor: default; color: var(--sn-muted); }
+.gp-voce-icona, .gp-voce-segno { flex: 0 0 auto; display: inline-flex; }
+.gp-voce-nome { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
+.gp-voce-segno { color: var(--sn-accent); visibility: hidden; }
+.gp-dentro .gp-voce-segno { visibility: visible; }
+
+@media (prefers-reduced-motion: reduce) { .gp-app, .gp-tasto, .gp-voce, .gp-torna, .gp-angolo, html.pd-griglia .pd-pannello { transition: none; } }
