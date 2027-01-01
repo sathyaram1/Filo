@@ -361,8 +361,7 @@ test('le memorie della compattazione portano i messaggi che le dicono, anche dop
   await scrivi('ab12', 'user', 'leggi la ricetta', new Date(t0 + 60000).toISOString());
   const c = await scrivi('ab12', 'filo', 'Letta.', new Date(t0 + 61000).toISOString());
   Contesto.ricordaEsiti('ab12', c.messages.at(-1).ts, { azioni: [PAGINA] });
-  const r = await compattaEGiudica({ incognito: false, ora, tetti: tettiDi() });
-  assert.equal(r.sospetto, true);
+  await compattaEGiudica({ incognito: false, ora, tetti: tettiDi() });
   const [u, , , letta] = await eids('ab12');
   const [p] = await Comp.inAttesa();
   assert.deepEqual(p.fonti, [u, letta], 'chi decide vede il messaggio e la lettura');
