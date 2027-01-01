@@ -162,10 +162,14 @@
 .fa-dati dd { margin: 0; overflow-wrap: anywhere; }
 .fc-interruttore[hidden] { display: none; }
 
-/* Gli avvisi stanno a sinistra della barra aperta: sotto ci sono Annulla e Copia, che servono proprio mentre si leggono. */
-html.pd-griglia.pd-aperto .sn-toasts { right: calc(20px + var(--pd-destra, 0px) + var(--pd-larghezza, 276px)) !important; }
+/* Gli avvisi stanno a sinistra della barra, anche quando è rientrata: cliccare un avviso la fa rientrare, e spostandosi
+   lui il clic su «Annulla» andrebbe a vuoto. */
+html.pd-griglia .sn-toasts {
+  right: calc(20px + var(--pd-destra, 0px) + var(--pd-larghezza, 276px)) !important;
+  max-width: min(420px, calc(100vw / var(--sn-zoom, 1) - 40px - var(--pd-destra, 0px) - var(--pd-larghezza, 276px)));
+}
 /* Lì però c'è la casella della foto: le stanno sopra. */
-html.pd-griglia.pd-aperto:has(.fv-fondo) .sn-toasts { bottom: 80px; }
+html.pd-griglia:has(.fv-fondo) .sn-toasts { bottom: 80px; }
 .fc-campo { display: grid; grid-template-columns: 1fr 88px 22px; align-items: center; gap: 8px; }
 .fc-campo input, .fa-numero {
   box-sizing: border-box; width: 100%; height: 30px; padding: 0 8px; border: 1px solid var(--sn-border); border-radius: 7px;
