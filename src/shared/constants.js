@@ -819,8 +819,7 @@
     // sottodomini, o filo://pagina); di partenza le poste sul web e gli editor, dove una lettera che il sito non usa
     // quasi mai è per Filo. `pausaMs`: dopo un tasto usato dal sito, quanto si aspetta prima di riprovare.
     scriviOvunque: {
-      acceso: true,
-      siti: [
+      acceso: true, pausaMs: 1500, siti: [
         'mail.google.com', 'outlook.live.com', 'outlook.office.com', 'outlook.office365.com', 'outlook.cloud.microsoft',
         'mail.yahoo.com', 'mail.proton.me', 'icloud.com', 'mail.libero.it', 'mail.virgilio.it', 'mail.tiscali.it',
         'webmail.aruba.it', 'app.fastmail.com', 'mail.zoho.com', 'mail.zoho.eu',
