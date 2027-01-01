@@ -21,7 +21,7 @@ async function homeConSuggerimento(app, openTab) {
       for (const g of giri) for (const n of g.removedNodes) if (n.matches && n.matches('.dash-carta[data-tipo="suggerimenti"]')) window.__tolte += 1;
       const st = document.querySelector(`${sel} .dash-carta-stato`);
       if (st) window.__stati.push(st.textContent);
-    }).observe(document.getElementById('tieni'), { childList: true, subtree: true, characterData: true });
+    }).observe(document.getElementById('right'), { childList: true, subtree: true, characterData: true });
     chrome.runtime.onMessage.addListener((m) => { if (m && m.type === window.SN_MSG.MSG.FILO_READY_CHANGED) window.__pronti += 1; });
   }, CARTA);
   return home;
