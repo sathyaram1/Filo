@@ -1041,11 +1041,7 @@
     `<path d="M7.5 5.5L4 9l3.5 3.5"/>` +
     `<path d="M3.5 21l2-1.5 2 1.5 2-1.5 2 1.5"/>`;
 
-  // --- Il lettore PDF (#3490). Il foglio e l'arco che lo gira di un quarto.
-  const gira =
-    `<rect x="4" y="10" width="9.5" height="11" rx="1.5"/>` +
-    `<path d="M12 4.5a7.5 7.5 0 0 1 7.5 7.5v2"/>` +
-    `<path d="M16.5 11.5l3 3 3-3"/>`;
+  // --- Il lettore PDF (#3490).
   const duePagine =
     `<path d="M12 5.5H5A1.5 1.5 0 0 0 3.5 7v10A1.5 1.5 0 0 0 5 18.5h7z"/>` +
     `<path d="M12 5.5h7A1.5 1.5 0 0 1 20.5 7v10a1.5 1.5 0 0 1-1.5 1.5h-7z"/>` +
@@ -1099,7 +1095,7 @@
       esci, terminal, boxOff, megaphone, globePinned, batteryPlugged, ethernet, windowFrame, desktopIcons, brush, mailOpen,
       readPage, typeText, testoGrezzo, fileNew, attach, memory, bold, italic, link, question, help, tabs, list, sparkles, warning,
       blocked, rename, quote, sliders, power, remove, cookie, gift, run, cancel, reopen, resume, discuss, ticket, closeAll, filter, fillField, firma, stampa, sort,
-      gira, duePagine, miniature, indice,
+      duePagine, miniature, indice,
       // L'editor usa l'SVG degli appunti: l'editor È anche il posto degli appunti.
       // Copia dei path in `ICON_PATHS` (src/main/popup-menu.js): cambiando un'icona, aggiorna là.
       editor: note,

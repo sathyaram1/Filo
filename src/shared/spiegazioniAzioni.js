@@ -118,6 +118,12 @@
     maximize: 'Allarga la finestra a tutto lo schermo, o la riporta com\'era.',
     newWindow: 'Apre una finestra normale, fuori dall\'incognito.',
     quit: 'Chiude Filo con tutte le sue finestre.',
+    openReader: 'Apre questo PDF nel lettore di Filo, in una scheda sua.',
+    print: 'Apre la stampa del documento.',
+    rotate: 'Gira la vista di un quarto. Il file non cambia.',
+    twoPages: 'Mette due pagine affiancate, o torna a una sola.',
+    thumbs: 'Mostra le pagine in piccolo: un clic porta a quella scelta.',
+    outline: 'Mostra i capitoli del documento: un clic porta a quello scelto.',
   });
 
   // Le voci scritte che il verbo da solo racconterebbe male (#2556): [inizio dell'etichetta, frase], la più lunga vince.
