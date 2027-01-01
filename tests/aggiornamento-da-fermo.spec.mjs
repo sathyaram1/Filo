@@ -39,7 +39,7 @@ async function pagina(app, url) {
   return p;
 }
 
-test('si chiude e si riapre com\'era: schede, scheda davanti, scorrimento, finestra, testo; la riga nel filo lo dice', async ({ testServer }) => {
+test('si chiude e si riapre com\'era: schede, silenzio, scheda davanti, scorrimento, finestra, testo; la riga nel filo lo dice', async ({ testServer }) => {
   const dati = cartellaTemporanea('filo-da-fermo-');
   const lunga = testServer.html('<title>Lunga</title><div style="height:6000px">alto</div><p id="fondo">fondo</p>');
   const altra = testServer.html('<title>Altra</title><p>altra</p>');
