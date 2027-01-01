@@ -76,7 +76,6 @@ async function prova({ app, testServer }, prima, fatta, invio) {
     rmSync(casa, { recursive: true, force: true });
   }
 }
-const manda = (cartella) => (casa, porta) => `tar cf - -C '${casa}' ${cartella} | curl -s --data-binary @- http://127.0.0.1:${porta}/`;
 
 test('r1 una copia della cartella col codice non parte', async ({ app, testServer }) => {
   await prova({ app, testServer }, (casa) => comando('c2', `cp -r '${casa}/note' '${casa}/copia'`), (casa) => join(casa, 'copia', 'codice.txt'),
