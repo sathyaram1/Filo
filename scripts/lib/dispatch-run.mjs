@@ -877,7 +877,7 @@ export function emit(bucket, ctx) {
   // Un server di prima del #1203 non manda il caso: lì una ripresa riallinea solo se lo dice `ripresa.riallinea` (#4341).
   const inRipresa = ctx && ctx.ripresa && typeof ctx.ripresa === 'object' ? ctx.ripresa : null;
   const riallinea = bucket.role === 'fixer' && (ctx?.caso ? ctx.caso !== 'correzione' : !inRipresa || inRipresa.riallinea === true);
-  // Un commit «verificato» che è già la punta darebbe a finish:check e a chi verifica un confronto vuoto (#1968).
+  // Un commit «verificato» che è già la punta darebbe a chi verifica un confronto vuoto (#1968).
   const verificato = ambito.scope === 'riallineamento' ? String(ctx?.perimetro?.shaVerificato || '') : '';
   const scartato = verificato ? esaminaShaVerificato(verificato) : '';
   const mancante = ambito.scope === 'riallineamento' ? riallineamentoMancante(ctx?.perimetro?.reportRebase) : [];
