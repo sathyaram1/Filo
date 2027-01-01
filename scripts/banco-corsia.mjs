@@ -143,22 +143,15 @@ export function resocontoTurno({ modello, righe }) {
   const fatte = righe.filter((x) => !x.errore);
   const out = [`-- domande sul turno, ${modello}: risposte ${fatte.length}/${righe.length} --`];
   for (const x of righe.filter((y) => y.errore)) out.push(`  SENZA RISPOSTA «${x.m}»: ${x.errore.slice(0, 200)}`);
-  const conP = (x, k) => (x.probabilita && x.probabilita[k] != null ? ` (${x.probabilita[k].toFixed(3)})` : '');
-  if (fatte.some((x) => x.cercaRicordi != null)) {
-    const serve = fatte.filter((x) => x.ricordi === true);
-    const nonServe = fatte.filter((x) => x.ricordi === false);
-    const persi = serve.filter((x) => !x.cercaRicordi);
-    out.push(`ricordi: sì giusti ${serve.length - persi.length}/${serve.length}, sì inutili ${nonServe.filter((x) => x.cercaRicordi).length}/${nonServe.length}`);
-    for (const x of persi) out.push(`  RICORDO PERSO «${corto(x.m)}»${conP(x, 'r_ricordi')}`);
-    for (const x of nonServe.filter((y) => y.cercaRicordi)) out.push(`  RICORDO INUTILE «${corto(x.m)}»${conP(x, 'r_ricordi')}`);
-    const lunghi = fatte.filter((x) => x.m.length > C.MAX_MESSAGGIO).map((x) => x.ms).filter(Number.isFinite);
-    if (lunghi.length) out.push(`  messaggi oltre ${C.MAX_MESSAGGIO} caratteri: ${lunghi.length}, tempo mediano ${sec(quantile(lunghi, 0.5))}`);
-  }
-  const attese = fatte.flatMap((x) => x.chiede.map((f) => ({ x, f })));
-  const torto = fatte.flatMap((x) => x.famiglie.filter((f) => !x.chiede.includes(f) && !(x.anche || []).includes(f)).map((f) => ({ x, f })));
-  out.push(`famiglie: sì giusti ${attese.filter(({ x, f }) => x.famiglie.includes(f)).length}/${attese.length}, sì sbagliati ${torto.length}`);
-  for (const { x, f } of torto) out.push(`  SÌ SBAGLIATO «${x.m}» → ${f}${conP(x, `f_${f}`)}`);
-  for (const { x, f } of attese.filter((y) => !y.x.famiglie.includes(y.f))) out.push(`  mancata «${x.m}» → ${f}${conP(x, `f_${f}`)}`);
+  const conP = (x) => (x.probabilita != null ? ` (${x.probabilita.toFixed(3)})` : '');
+  const serve = fatte.filter((x) => x.ricordi === true);
+  const nonServe = fatte.filter((x) => x.ricordi === false);
+  const persi = serve.filter((x) => !x.cercaRicordi);
+  out.push(`ricordi: sì giusti ${serve.length - persi.length}/${serve.length}, sì inutili ${nonServe.filter((x) => x.cercaRicordi).length}/${nonServe.length}`);
+  for (const x of persi) out.push(`  RICORDO PERSO «${corto(x.m)}»${conP(x)}`);
+  for (const x of nonServe.filter((y) => y.cercaRicordi)) out.push(`  RICORDO INUTILE «${corto(x.m)}»${conP(x)}`);
+  const lunghi = fatte.filter((x) => x.m.length > C.MAX_MESSAGGIO).map((x) => x.ms).filter(Number.isFinite);
+  if (lunghi.length) out.push(`  messaggi oltre ${C.MAX_MESSAGGIO} caratteri: ${lunghi.length}, tempo mediano ${sec(quantile(lunghi, 0.5))}`);
   const ms = fatte.map((x) => x.ms).filter(Number.isFinite);
   const costi = fatte.map((x) => x.costoUsd).filter(Number.isFinite);
   out.push(`tempo: mediana ${sec(quantile(ms, 0.5))}, 90% ${sec(quantile(ms, 0.9))}`
