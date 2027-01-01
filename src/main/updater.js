@@ -657,7 +657,7 @@ function soloTagDiRilascio(au) {
   au.getUpdateInfoAndProvider = cancello;
 }
 
-function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = () => {}, modo = R.MODO_PREDEFINITO, canale = R.CANALE_PREDEFINITO, ogniOre = R.oreScelte(null) } = {}) {
+function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = () => {}, modo = R.MODO_PREDEFINITO, canale = R.CANALE_PREDEFINITO, ogniOre = R.oreScelte(null), fermoMinuti = R.minutiFermo(null) } = {}) {
   updater = au;
   clearTimeout(giro);
   clearTimeout(attesaRisveglio);
