@@ -356,40 +356,7 @@
     // Un separatore fra virgolette chiuse è un dato (#2986): resta uno spazio, perché dopo chi lancia altro ogni parola
     // può ancora essere il comando (`bash -c "ls|rm x"`), mentre dopo una lettura è testo (`Select-String "rm|del"`).
     const senzaSeparatori = mascheraSeparatori(cmd, famigliaDi(contesto(ctx))).replace(/[-]/g, ' ');
-    // Le virgolette di PowerShell sono queste (#2986.1); ‟ per lui è una lettera.
-    const scritto = senzaSeparatori.replace(/[‘-„'"`^]/g, '');
-    const t = scritto.toLowerCase();
-    if (CANCELLA_IN_UNO_SCRIPT.test(t)) return true;
-    // In sh, bash e zsh anche il nome come lo riceve la shell: `r\m x` è `rm x` (#2401).
-    if (P.shellPosix(contesto(ctx)) && P.paroleDeiComandi(cmd).some((p) => cancellaDa(p.map((x) => x.toLowerCase()), 0))) return true;
-    const PEZZI = /[;&|(){}\r\n]|\s-(?:exec|execdir|ok|okdir)\s/i;
-    // Le opzioni di tar distinguono le maiuscole (`-I` lancia, `-i` no): i pezzi si guardano anche come scritti.
-    const pezziScritti = scritto.split(PEZZI);
-    const parole = (pezzo) => pezzo.replace(/^\s*(?:\[[\w.]+\]\s*)?\$[\w:]+\s*=\s*/, '').trim().split(/\s+/).filter(Boolean);
-    for (const [n, pezzo] of t.split(PEZZI).entries()) {
-      // `$x = Remove-Item …`: l'assegnazione davanti non cambia il comando.
-      let testo = pezzo.replace(/^\s*(?:\[[\w.]+\]\s*)?\$[\w:]+\s*=\s*/, '').trim();
-      let tok = testo.split(/\s+/).filter(Boolean);
-      const tokScritti = parole(pezziScritti[n] || '');
-      // `git rebase -x "rm …"`, `git submodule foreach rm …`: il programma che git lancia da sé si guarda al posto di git.
-      while (nomeProgramma(tok[0]) === 'git') {
-        const p = gitProgrammaScritto(tok.slice(1));
-        if (!p || !p.length) break;
-        tok = p;
-        testo = p.join(' ');
-      }
-      if (!tok.length) continue;
-      if (cancellaDa(tok, 0)) return true;
-      // rg e find senza le opzioni che lanciano o cancellano cercano un testo: `rg "prezzo del"` non cancella (#2986).
-      // Così tar e zip: `zip -r foto.zip "Foto del mare"` non cancella (#2986.1). Dopo un comando che git lancia da sé
-      // le parole scritte non sono più quelle del pezzo: lì tar e zip restano da guardare parola per parola.
-      if (nonLanciaAltro(tok, tokScritti)) continue;
-      if (CANCELLA_SENZA_PARENTESI.test(testo.slice(tok[0].length))) return true;
-      // Il programma può stare nel valore di un'opzione: `--script-shell=rm`, `--to-command=rm`.
-      const conValori = tok.flatMap((x, i) => (i && /^-[^=]*=./.test(x) ? [x, x.slice(x.indexOf('=') + 1)] : [x]));
-      for (let i = 1; i < conValori.length; i++) if (cancellaDa(conValori, i)) return true;
-    }
-    return false;
+    return testoCancella(senzaVirgolette(senzaSeparatori));
   }
 
   // Le righe di `git config --list --show-scope --includes`: true se una chiave locale o del worktree non è inerte
