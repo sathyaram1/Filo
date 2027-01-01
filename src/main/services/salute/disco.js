@@ -264,15 +264,39 @@ async function copie(st, { segnale = null, salva = null, ogniMs = 60000, adesso 
 const COPIA = /\(\d+\)|\bcopi[ae]\b|\bcopy\b|\bbackup\b|\bold\b|\bvecchi[oe]?\b/i;
 const PASSAGGIO = /[\\/](downloads?|scaricati|desktop|scrivania|te?mp)([\\/]|$)/i;
 const malus = (p) => (COPIA.test(p) ? 2 : 0) + (PASSAGGIO.test(p) ? 3 : 0);
-// Le cartelle che contengono le stesse cose, senza la coda uguale: A\DCIM\100 e B\DCIM\100 sono «A» e «B».
+// Togliere un file da qui lo toglie anche dal cloud e dagli altri dispositivi: di partenza è questa la copia che resta.
+const sincronizzata = (p) => /onedrive|dropbox|google ?drive|(^|[\\/])(il mio drive|my drive)([\\/]|$)|icloud|mobile documents|cloudstorage|nextcloud/i.test(p);
+const migliore = (a, b) => sincronizzata(b) - sincronizzata(a) || malus(a) - malus(b);
+// Le cartelle che contengono le stesse cose, senza la coda uguale: A\DCIM\100 e B\DCIM\100 sono «A» e «B». Ci si ferma
+// prima che una contenga l'altra: «Foto» e «Download\Foto» non sono la cartella dell'utente e «Download».
 function radiciDi(dirs) {
-  let p = dirs.map((d) => d.split(path.sep));
-  while (new Set(p.map((x) => x.join(path.sep))).size === p.length && p.every((x) => x.length > 2 && x[x.length - 1] === p[0][p[0].length - 1])) {
-    const corte = p.map((x) => x.slice(0, -1));
-    if (new Set(corte.map((x) => x.join(path.sep))).size !== p.length) break;
+  let p = dirs;
+  while (p.every((x) => x.split(path.sep).length > 2 && path.basename(x) === path.basename(p[0]))) {
+    const corte = p.map((x) => path.dirname(x));
+    if (corte.some((a, i) => corte.some((b, j) => i !== j && dentro(a, b)))) break;
     p = corte;
   }
-  return p.map((x) => x.join(path.sep));
+  return p;
+}
+// La cartella più precisa che le contiene tutte: è il nome che l'utente riconosce.
+const comune = (dirs) => dirs.reduce((a, d) => { let x = a; while (!dentro(x, d) && path.dirname(x) !== x) x = path.dirname(x); return x; });
+// Il gruppo coi suoi conti. `nomi`: di ogni radice la cartella da mostrare; `tieni`: la radice che resta.
+function componi(insiemi, tieni = '') {
+  const per = new Map();
+  for (const s of insiemi) {
+    for (const x of s.f) {
+      const q = per.get(x.r) || { dirs: new Set(), m: Infinity };
+      q.dirs.add(path.dirname(x.p));
+      q.m = Math.min(q.m, x.m);
+      per.set(x.r, q);
+    }
+  }
+  const radici = [...per.keys()].sort();
+  return {
+    radici, insiemi, nomi: Object.fromEntries([...per].map(([r, q]) => [r, comune([...q.dirs])])),
+    peso: insiemi.reduce((t, s) => t + s.d * (s.f.length - 1), 0), totale: insiemi.reduce((t, s) => t + s.d * s.f.length, 0),
+    tieni: per.has(tieni) ? tieni : radici.slice().sort((a, b) => migliore(a, b) || per.get(a).m - per.get(b).m || a.length - b.length)[0],
+  };
 }
 /** Migliaia di foto copiate tre volte sono una cosa sola da chiedere: gli insiemi si uniscono per cartelle. */
 function gruppi(insiemi, { minimo = MIN_GROSSO } = {}) {
