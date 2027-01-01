@@ -293,6 +293,8 @@
     });
 
     // ── la casella ──
+    // Lo chiede il main prima di chiudere Filo da solo (#4296).
+    global.SN_MESSAGGIO_A_META = () => !!casella.value.trim();
     const chiave = `domanda-${opts.d}`;
     try { casella.value = sessionStorage.getItem(chiave) || ''; } catch (_) {}
     const cresci = () => { casella.style.height = 'auto'; casella.style.height = `${Math.min(140, casella.scrollHeight)}px`; piede.classList.toggle('pdf-scrive', !!casella.value.trim()); };
