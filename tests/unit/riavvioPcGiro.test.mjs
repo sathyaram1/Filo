@@ -252,6 +252,7 @@ for (const sosta of [false, true]) {
     await finoA(() => c.riavvii);
     await dopoIlRiavvio();
     assert.deepEqual(c.riaperti.map((g) => g.nome).sort(), ['Excel', 'Word']);
+    assert.doesNotMatch((await rigaDopo()).frase, /tutto come prima/, 'tornano senza documento');
   });
 }
 
