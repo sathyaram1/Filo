@@ -65,17 +65,16 @@
       return sole;
     };
 
-    // Il valore scritto di una parola, null se si sa solo eseguendo. Uno che cresce a ogni giro del ciclo non si segue.
+    // Il valore di una parola, con IGNOTO al posto di ciò che si sa solo eseguendo; null se è tutto così. Uno che cresce a ogni
+    // giro del ciclo non si segue.
     const valoreDi = (p, s, mutevoli) => {
       let t = '';
       for (const x of p.pezzi) {
         if (x.tipo === 'testo') { t += x.v; continue; }
-        if (x.tipo !== 'variabile') return null;
-        if (mutevoli.has(x.nome)) { note.incompleto = true; return null; }
-        const v = s.valori[x.nome] ?? variabili[x.nome] ?? (x.nome === 'HOME' ? '~' : undefined);
-        if (v === undefined) return null;
-        t += v;
+        if (x.tipo === 'variabile' && mutevoli.has(x.nome)) { note.incompleto = true; return null; }
+        t += (x.tipo === 'variabile' ? s.valori[x.nome] ?? variabili[x.nome] ?? (x.nome === 'HOME' ? '~' : undefined) : undefined) ?? IGNOTO;
       }
+      if (/^\uE0F2+$/.test(t)) return null;
       if (t.length <= VALORE_MAX) return t;
       note.incompleto = true;
       return null;
