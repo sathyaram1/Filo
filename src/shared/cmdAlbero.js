@@ -179,7 +179,7 @@
         const nome = testoDellaParola(p);
         if (x.ignoto || (nome !== null && !/^[\w./+~@:,=[\]!?*{}$%#-]+$/.test(nome))) r.strano = true;
         else if (nome !== null && sicura(nome)) testo = nome;
-      }
+      } else if (/^[*?[-]/.test(testo) && restaUnFile(n, i, programOf(scritte[0]))) testo = `./${testo}`;
       if (testo || p.pezzi.some((y) => y.citato)) scritte.push(testo);
     });
     r.raw = scritte.join(' ');
