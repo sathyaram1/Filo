@@ -129,19 +129,21 @@ function crea({ cartella, cartelle = () => [], ora = () => Date.now(), elimina =
     for (const f of via) if (!await togli(f)) restati.push(f);
     if (restati.length) await scriviSegno({ ...s, dirs: [], daTogliere: restati });
     else await fsp.rm(segno(), { force: true }).catch(() => {});
-    return { tolti: via.size - restati.length, restati };
+    return { tolti: [...via].filter((f) => !restati.includes(f)), restati };
   }
 
+  /** Il file indicato dall'utente → { testo } o { no } col motivo, '' se non è un'esportazione. */
   async function leggiScelto(file) {
     try {
       const s = await fsp.stat(file);
-      if (!s.isFile() || s.size > PESO_MAX) return '';
-      const t = await fsp.readFile(file, 'utf8');
-      return CSV.esportazione(t) ? t : '';
-    } catch (_) { return ''; }
+      const troppo = CSV.troppoPesante(s.size);
+      if (!s.isFile() || troppo) return { no: troppo };
+      const testo = await fsp.readFile(file, 'utf8');
+      return CSV.esportazione(testo) ? { testo } : { no: '' };
+    } catch (_) { return { no: '' }; }
   }
 
-  return { apri, ripulisci, togli, leggiScelto };
+  return { apri, svuota, ripulisci, togli, leggiScelto };
 }
 
-module.exports = { crea, PESO_MAX, CODA_MS };
+module.exports = { crea, CODA_MS };
