@@ -326,6 +326,8 @@
     if (r.letto !== true && !r.riavvio) return { ok: false, causa: 'uguale' };
     return { ok: true, riavvio: !!r.riavvio, ...(v.antivirus ? { difesa: r.difesa === true } : {}) };
   }
+  // Ciò che un altro tentativo può cambiare: qui il resoconto offre di riprovare.
+  const SI_RIPROVA = new Set(['rifiutato', 'poteri', 'ripristino', 'spazio', 'tempo', 'occupato', 'scarica', 'corrente', 'installa', 'rete', 'aperto', 'in_uso']);
   const CAUSE = {
     rifiutato: 'hai detto no al permesso di Windows', poteri: 'Windows non mi ha dato il permesso', ripristino: 'Windows non è riuscito a creare il punto di ripristino',
     spazio: 'manca spazio', firma: 'la firma non è quella del produttore', vecchio: 'era più vecchio di quello che hai', tempo: 'ci metteva troppo e sono andato avanti',
