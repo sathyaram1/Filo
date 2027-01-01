@@ -689,8 +689,9 @@
         if (n.tipo !== 'semplice' && r.parola && r.documento === undefined) righe.push(`cat ${r.op} ${scritta(r.parola)}`);
       }
       if (n.tipo !== 'per') continue;
-      const voci = (n.valori || []).map((p) => { scritta(p); return p.pezzi.map((x) => (x.tipo === 'variabile' ? `$${x.nome}` : x.v)).join(''); });
-      cicli.set(n.nome, [...(cicli.get(n.nome) || []), ...voci]);
+      (n.valori || []).forEach(scritta);
+      const voci = vociScritte(n);
+      if (!voci) nota = false; else cicli.set(n.nome, [...(cicli.get(n.nome) || []), ...voci]);
     }
     // Il valore di un ciclo passato a un'altra variabile non si segue, e nemmeno attaccato a una che non si sa (`$x$f`).
     const daUnCiclo = (p) => p.pezzi.some((x) => x.tipo === 'variabile' && cicli.has(x.nome));
