@@ -7,10 +7,8 @@
 // l'apertura sarebbe immediata.
 //
 // La difesa (src/shared/urlExfil.js + il gate in handlers.js): se l'URL contiene
-// dati del corpus sensibile, NAVIGA sale a costo 2. In un compito che ha letto cose
-// scritte da altri — l'unico in cui una pagina ostile può parlare al modello — a
-// Normale torna needsConfirm e NON apre finché l'utente non conferma vedendo l'URL
-// (#530). A compito pulito l'ha chiesto solo l'utente, e il link si apre.
+// dati del corpus sensibile, NAVIGA sale a costo 2 e lo guarda il guardiano. Qui non
+// c'è: torna needsConfirm e NON apre finché l'utente non conferma vedendo l'URL.
 //
 // Gli assert verificano il SUCCESSO della difesa: con il fix il link di
 // esfiltrazione NON si apre (needsConfirm), mentre un link innocuo SÌ. Rimuovendo
