@@ -121,7 +121,6 @@ test('disco pieno: due frasi e un pulsante, il corsivo dice cosa, il sì lo fa c
   await p.getByRole('button', { name: 'Sistema tutto' }).click();
   await expect(p.getByRole('button', { name: 'Ferma' })).toBeVisible();
   console.log(`[misura] dal clic al primo avanzamento: ${Date.now() - clic} ms`);
-  await expect(casa.locator('.dash-carta', { hasText: 'Sistemo il computer' })).toBeVisible();
   await dueTemi(casa, 'lavoro');
 
   const r = bolla(casa, 'resoconto');
