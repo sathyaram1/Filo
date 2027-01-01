@@ -64,7 +64,7 @@ test('senza cifratura del sistema non si scrive in chiaro: vale fino alla chiusu
   assert.deepEqual(p.salva(PAROLA), { ok: true, salvata: true, suDisco: false });
   assert.deepEqual(f.disco.scritture, []);
   assert.equal(f.disco.tolte, 1);
-  p.copiaDiscuti('D-2');
+  await p.copiaDiscuti('D-2');
   assert.equal(f.appunti.testi[0], `Parola d'ordine: ${PAROLA}\nDiscutiamo la domanda D-2`);
   assert.deepEqual(P.crea(f).stato(), { salvata: false, suDisco: false });
 });
