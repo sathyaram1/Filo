@@ -53,7 +53,9 @@ const FRASI = {
     const noti = t.voci.filter((v) => v.nome).map((v) => v.nome);
     const tuoi = t.voci.some((v) => !v.nome);
     const chi = [...new Set(noti)].slice(0, 3).concat(tuoi ? ['le tue cartelle'] : []);
-    const ignoti = t.peso - t.voci.reduce((n, v) => n + v.peso, 0);
+    const cresciuti = t.voci.reduce((n, v) => n + v.peso, 0);
+    const ignoti = t.peso - cresciuti;
+    const resto = ignoti > S().GB ? ` Di ${S().peso(ignoti)} non so dire.` : ignoti < -S().GB ? ` Ciò che è cresciuto pesa ${S().peso(cresciuti)}, e intanto si sono liberati ${S().peso(-ignoti)}.` : '';
     if (!chi.length) return `Dal ${S().data(t.da)} ci sono ${S().peso(t.peso)} liberi in meno, e *nessuna cartella* è cresciuta abbastanza da spiegarlo: di solito è il sistema che si aggiorna.`;
     return `Dal ${S().data(t.da)} ci sono ${S().peso(t.peso)} liberi in meno: li ${chi.length === 1 && !tuoi ? 'ha presi' : 'hanno presi'} soprattutto *${elenco(chi)}*.${ignoti > S().GB ? ` Di ${S().peso(ignoti)} non so dire.` : ''}`;
   },
