@@ -118,7 +118,7 @@ async function chiudiTurno(T) {
     indiceDomanda, incognitoTurno, renderedActions, pagineLasciate, fileOltreIlTetto, paroleUtente, richiesta,
     ultimaStima,r, risposta, fermato, costEur, keyFallback, exhausted, passi, rawActions,
     notes, noteAllaRisposta, noteAlRifiuto, interrotta, azioneTagliata, tettoPassi, giroChiusura, giroReplicabile,
-    seguitiLetti, seguitiNelFilo, famiglie, noteDiLavoro, reasoningReqId,
+    seguitiLetti, seguitiNelFilo, noteDiLavoro, reasoningReqId,
   } = T;
   let { textReply } = T;
   const inEsame = volo.ricordi.chiamate;
