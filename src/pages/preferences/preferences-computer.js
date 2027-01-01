@@ -146,6 +146,9 @@
     $('aggiornamentiInstalla').addEventListener('change', persist);
     $('aggiornamentiOgniOre').addEventListener('change', persist);
     $('aggiornamentiCanale').addEventListener('change', persist);
+    $('riavvioAcceso').addEventListener('change', () => { spegniRiavvio(); persist(); });
+    $('riavvioSoloAvviso').addEventListener('change', persist);
+    salvaERiscrivi(['riavvioMinuti']);
   }
 
   window.SN_PREF_COMPUTER = {
