@@ -146,7 +146,10 @@
     segnaPagina(!!state.rifatta);
     if (allApertura) allApertura();
     goThread();
+    posate = [];
     renderOnboardingThread(state);
+    // Un'intervista rifatta sta in una pagina sua: lì il filo col messaggio c'è ancora altrove.
+    if (!state.rifatta) riprendiSalute();
     showSkipOnboarding();
     inputEl.focus();
     const last = (state.thread || [])[(state.thread || []).length - 1];
