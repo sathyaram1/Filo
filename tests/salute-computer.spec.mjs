@@ -298,7 +298,8 @@ test('la notte legge il disco, la mattina una domanda sola: l\'utente sceglie la
   await menuDi(casa).scegli('Tieni questa');
   await casa.keyboard.press('Escape');
   const clic = Date.now();
-  await m.getByRole('button', { name: 'Tieni solo quella in «Foto backup»' }).click();
+  // Due clic per sbaglio, il secondo sul pulsante che compare lì: non annulla e non elimina.
+  await m.getByRole('button', { name: 'Tieni solo quella in «Foto backup»' }).dblclick({ delay: 120 });
   await expect(m).toContainText('8 MB da parte, si liberano il');
   console.log(`[misura] dal sì alle copie tolte: ${Date.now() - clic} ms`);
   expect(ci()).toEqual([[false, false], [true, true], [false, false]]);
