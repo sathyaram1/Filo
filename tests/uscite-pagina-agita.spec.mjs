@@ -1,5 +1,5 @@
 // #3784 — quello che Filo legge guardando o cliccando una pagina vera è testo di sconosciuti: un codice mostrato da un sito
-// non si scrive senza il sì dell'utente, e su un altro sito ci vuole la parola. E un sito messo nella home a parole passa dalla porta delle uscite.
+// non si scrive su un altro senza la parola dell'utente. E un sito messo nella home a parole passa dalla porta delle uscite.
 
 import { test, expect } from './fixtures/electron.mjs';
 import http from 'node:http';
