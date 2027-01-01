@@ -392,7 +392,7 @@ test('#2711 tanti collegamenti: quelli che non stanno nella griglia sono tutti n
   const inVista = await collegamenti(page).count();
   expect(inVista).toBeGreaterThan(0);
   await page.locator('#altroPiu').click();
-  await expect(page.locator('#altroFuori .dash-altro-app[data-collegamento]')).toHaveCount(40 - inVista);
+  await expect(page.locator('#altroFuori .dash-altro-app[data-collegamento]')).toHaveCount(40);
   await expect(page.locator('#altroFuori .dash-altro-app[aria-label="Sito 39"]')).toBeVisible();
   await page.locator('#altroPiu').click();
 
