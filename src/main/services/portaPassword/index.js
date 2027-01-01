@@ -14,7 +14,7 @@ const CSV = globalThis.SN_CSV_PASSWORD;
 const CHIAVE = 'porta-password';
 // Nella strada guidata i passi li fa l'utente: più tempo che per una conferma sola.
 const GUIDATA_MS = 10 * 60 * 1000;
-// Premuta l'esportazione, Chrome può consegnare il file anche dopo un «Annulla»: per un po' si continua a toglierlo.
+// Premuta l'esportazione, Chrome può consegnare il file anche dopo un «Annulla»: per un po' si svuota la cartella di Filo.
 const STRASCICO_MS = 2 * 60 * 1000;
 
 const electron = () => require('electron');
