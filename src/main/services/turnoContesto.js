@@ -1,5 +1,5 @@
-// La preparazione del contesto di un turno della chat (#3520): il tratto del filo coi suoi tetti, memoria e stato, le fonti
-// lette, il compito, e i messaggi fino alla domanda. Legge e riempie T, lo stato del turno: le sue regole in turnoChat.js.
+// La preparazione del contesto di un turno della chat (#3520): il tratto del filo coi suoi tetti, memoria e stato, e i
+// messaggi fino alla domanda. Legge e riempie T, lo stato del turno: le sue regole in turnoChat.js.
 
 const Defaults = require('./defaultsStore');
 const PageRead = require('./pageRead');
