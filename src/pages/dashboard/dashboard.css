@@ -412,8 +412,8 @@ body { container: dash-pagina / inline-size; }
 .dash-altro-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-altro-app.presa { opacity: 0.4; }
 .dash-altro-app .account-avatar { display: block; width: var(--dash-app-icona); height: var(--dash-app-icona); border-radius: 50%; object-fit: cover; }
-/* Il «+» (#2372): fisso nell'ultimo posto, apre quelli fuori vista; il numero dice quanti sono. Aperto, ruota e
-   diventa la X che li chiude (#2780): nessuna riga in più per un'icona sola (#2786.1). */
+/* Il «+» (#2372): fisso nell'ultimo posto, apre l'elenco di tutte le app. Aperto, ruota e diventa la X che lo chiude
+   (#2780). L'elenco e le app grandi: dashboard-griglia.css. */
 .dash-altro-piu { color: var(--dash-ink-mute); }
 .dash-altro-piu[aria-expanded="true"] { background: var(--dash-line); color: var(--dash-ink); }
 .dash-altro-piu[aria-expanded="true"] .dash-carta-ico { transform: rotate(45deg); }
