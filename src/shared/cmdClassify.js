@@ -351,8 +351,55 @@
     if (/^(foreach-object|foreach|%)$/.test(prog) && resto.filter((x) => !x.startsWith('-'))[0] === 'delete') return true;
     return (prog === 'powershell' || prog === 'pwsh') && resto.some((x) => PS_NASCOSTO.test(x));
   }
+  // Le virgolette di PowerShell sono queste (#2986.1); ‟ per lui è una lettera.
+  const senzaVirgolette = (s) => s.replace(/[‘-„'"`^]/g, '');
+  const PEZZI = /[;&|(){}\r\n]|\s-(?:exec|execdir|ok|okdir)\s/i;
+  const minuscole = (l) => l.map((x) => x.toLowerCase());
+  // Un comando solo, le parole com'è scritto: le opzioni di tar distinguono le maiuscole (`-I` lancia, `-i` no).
+  function pezzoCancella(scritte) {
+    let tok = minuscole(scritte);
+    // `git rebase -x "rm …"`, `git submodule foreach rm …`: il programma che git lancia da sé si guarda al posto di git.
+    while (nomeProgramma(tok[0]) === 'git') {
+      const p = gitProgrammaScritto(tok.slice(1));
+      if (!p || !p.length) break;
+      tok = p;
+    }
+    if (!tok.length) return false;
+    if (cancellaDa(tok, 0)) return true;
+    // rg e find senza le opzioni che lanciano o cancellano cercano un testo: `rg "prezzo del"` non cancella (#2986).
+    // Così tar e zip: `zip -r foto.zip "Foto del mare"` non cancella (#2986.1). Dopo un comando che git lancia da sé
+    // le parole scritte non sono più quelle del pezzo: lì tar e zip restano da guardare parola per parola.
+    if (nonLanciaAltro(tok, scritte)) return false;
+    if (CANCELLA_SENZA_PARENTESI.test(` ${tok.slice(1).join(' ')}`)) return true;
+    // Il programma può stare nel valore di un'opzione: `--script-shell=rm`, `--to-command=rm`.
+    const conValori = tok.flatMap((x, i) => (i && /^-[^=]*=./.test(x) ? [x, x.slice(x.indexOf('=') + 1)] : [x]));
+    return conValori.some((_, i) => i > 0 && cancellaDa(conValori, i));
+  }
+  // `$x = Remove-Item …`: l'assegnazione davanti non cambia il comando.
+  const paroleDi = (pezzo) => pezzo.replace(/^\s*(?:\[[\w.]+\]\s*)?\$[\w:]+\s*=\s*/, '').trim().split(/\s+/).filter(Boolean);
+  const testoCancella = (s) => CANCELLA_IN_UNO_SCRIPT.test(s.toLowerCase()) || s.split(PEZZI).some((pezzo) => pezzoCancella(paroleDi(pezzo)));
+
+  // In sh, bash e zsh si guardano i comandi trovati dalla grammatica, col nome che riceve la shell (#2401): `r\m x` cancella,
+  // «del» in un commento, in un ciclo o in un documento no. Gli argomenti contano solo per chi lancia altro.
+  function comandiCancellano({ comandi, documenti }) {
+    const inerte = ({ parole, dati }) => !!parole[0] && nonLanciaAltro(minuscole(dati), dati);
+    const cancella = (x) => {
+      if (cancellaDa(x.parole.map((p) => (p ?? '').toLowerCase()), 0)) return true;
+      if (inerte(x) && nomeProgramma(x.parole[0]) !== 'git') return false;
+      const parole = senzaVirgolette(x.dati.join(' ').replace(/[;&|(){}\r\n]/g, ' '));
+      return parole.split(PEZZI).some((pezzo) => pezzoCancella(paroleDi(pezzo)));
+    };
+    const scritto = (l) => l.some((s) => testoCancella(senzaVirgolette(s)));
+    if (comandi.some((x) => cancella(x) || scritto(x.davanti))) return true;
+    return !comandi.every(inerte) && (scritto(documenti) || CANCELLA_IN_UNO_SCRIPT.test(comandi.flatMap((x) => x.dati).join(' ').toLowerCase()));
+  }
   function cancellaPerSempre(cmd, ctx) {
     if (typeof cmd !== 'string' || !cmd.trim()) return false;
+    const c = contesto(ctx);
+    if (!P.shellPosix(c)) return nelTestoCancella(P.senzaCommenti(cmd, c), c);
+    return P.comandiScritti(cmd, c).some((x) => (x ? comandiCancellano(x) : nelTestoCancella(cmd, c)));
+  }
+  function nelTestoCancella(cmd, c) {
     // Un separatore fra virgolette chiuse è un dato (#2986): resta uno spazio, perché dopo chi lancia altro ogni parola
     // può ancora essere il comando (`bash -c "ls|rm x"`), mentre dopo una lettura è testo (`Select-String "rm|del"`).
     const senzaSeparatori = mascheraSeparatori(cmd, famigliaDi(contesto(ctx))).replace(/[-]/g, ' ');
