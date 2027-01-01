@@ -208,7 +208,7 @@
     // il resto va alla sessione com'è (storia, conserva, uscita).
     function apri({ src, nome = '', chiave = '', ...altro }) {
       if (!src) return null;
-      colonna.accendi(true);
+      accendi(true);
       const k = chiave || src;
       if (corrente && corrente.k !== k) corrente.sess.sospendi();
       zoom = { k: 1, x: 0, y: 0 };
