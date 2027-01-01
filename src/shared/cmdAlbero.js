@@ -269,8 +269,11 @@
       if (u) for (const v of u) ultimi.add(v); else noti = false;
     }
     st.ultimi = noti && ultimi.size <= ULTIMI_MAX ? ultimi : null;
+    // dash non imposta `$_`: lì di solito è vuoto, e la parola dopo può diventare il programma.
+    const vuote = usaUltimo(r.raw) && forseDash(st.cands[0]) ? ["''", ''].map((v) => r.raw.replace(ULTIMO_ARG_RE, v)).filter((f) => f.trim()) : [];
+    for (const f of vuote) for (const c of st.cands) det = peggiore(det, P.classifyOneDet(f, conLetti(c)));
     if (SPOSTAMENTI.has(prog)) {
-      const dopo = (forme || [r.raw]).flatMap((f) => dopoIlCd(f, st.cands, soloE));
+      const dopo = [...(forme || [r.raw]), ...vuote].flatMap((f) => dopoIlCd(f, st.cands, soloE));
       if (dopo.length > CARTELLE_MAX) unisciCartelle(st, dopo); else st.cands = dopo;
     }
     return det;
