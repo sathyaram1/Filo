@@ -171,12 +171,10 @@
       },
     },
     // #3498 — le foto dell'utente vanno a un modello: `_daSola` lo decide il main (azioni/immagini.js) da autonomia, privacy,
-    // cartella e tetto. Senza, sta fuori dal perimetro: chiede sempre, anche dove un guardiano direbbe di sì.
+    // cartella e tetto. Senza, chiede sempre, anche dove un guardiano direbbe di sì.
     CERCA_FOTO: {
-      costo: (a) => (a && a._daSola === true ? 1 : 2),      perimetro: (a) => !!a && a._daSola === true,
-      perchePerimetro: 'Te lo chiedo perché le foto uscirebbero dal computer.',
-      fonte: (a, out) => (Array.isArray(out.immagini) && out.immagini.length
-        ? { classe: 4, campo: 'file', chiave: 'file:foto', motivo: 'ho guardato fra le tue foto' } : null),
+      costo: (a) => (a && a._daSola === true ? 1 : 2),
+      consenso: (a) => (a && a._daSola === true ? '' : 'Te lo chiedo perché le foto uscirebbero dal computer.'),
       describe: (a) => {
         const f = (a && a._foto) || {};
         const c = String((a && (a._cartella || a.cartella)) || '').trim();
