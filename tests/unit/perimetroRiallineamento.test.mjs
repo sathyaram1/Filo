@@ -63,7 +63,6 @@ Object.assign(process.env, {
 const { emit, serverCtx, esaminaShaVerificato, perimetroNote } = await import('../../scripts/dispatch.mjs');
 const { readMarker } = await import('../../scripts/lib/routine-role.mjs');
 const { reportDelRiallineamento } = await import('../../scripts/lib/verifier-scope.mjs');
-const { cambiatiPerLaScelta } = await import('../../scripts/lib/confronto-con-main.mjs');
 
 test.after(() => { for (const d of [BASE, STRUMENTI, TEMP]) { try { togliCartella(d); } catch (_) {} } });
 
