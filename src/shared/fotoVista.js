@@ -176,10 +176,8 @@
     let pannello = null;
     pannello = global.SN_PANNELLO_DESTRO.crea({
       app: global.SN_FOTO_APP.APP, elementi: app.definizioni, ...app.extra, spento: true, suCambio: () => stringi(),
-      appartiene: global.SN_FOTO_PIANO.appartiene,
     });
     app.collega(pannello);
-    window.addEventListener('resize', () => stringi(true));
     function accendi(si) {
       if (si === !!pannello.app) return;
       pannello.cambiaApp(si ? global.SN_FOTO_APP.APP : '', si ? app.definizioni : {});
