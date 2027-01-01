@@ -148,7 +148,9 @@
     sotto.className = 'ed-foto-sotto';
     sotto.hidden = true;
     document.body.appendChild(sotto);
-    const proposte = global.SN_FOTO_PROPOSTE ? global.SN_FOTO_PROPOSTE.crea({ dove: sotto, casella: false }) : null;
+    const proposte = global.SN_FOTO_PROPOSTE ? global.SN_FOTO_PROPOSTE.crea({
+      dove: sotto, casella: false, barra: { comanda: (m) => app.barra.comanda(m), situazione: () => app.barra.situazione() },
+    }) : null;
     const app = global.SN_FOTO_APP.crea({ cercaDati: () => (proposte ? proposte.cercaDati() : null) });
     app.collega(pannello);
 
