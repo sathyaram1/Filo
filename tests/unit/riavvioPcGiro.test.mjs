@@ -307,7 +307,7 @@ test('un foglio salvato mentre Excel si chiude torna; con una finestra vuota o u
   c.cartellaViva = true;
   await Riavvio.riprova();
   assert.deepEqual([(await rigaDopo()).mancano, (await rigaDopo()).tornati.at(-1).testo], [[], 'Foto']);
-  assert.doesNotMatch((await rigaDopo()).frase, /tutto come prima/);
+  assert.match((await rigaDopo()).frase, /È tutto come prima/);
 });
 
 test('un’app dello Store riparte col suo documento', async () => {
