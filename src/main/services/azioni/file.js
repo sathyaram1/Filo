@@ -58,11 +58,10 @@ async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
   // #810.14 — il file trovato sta nella cartella dati di Filo (anche oltre un collegamento o col nome quasi giusto).
   if (r.error === 'dati_filo') return require('../datiFilo').fermo('LEGGI_DOCUMENTO', { documentRead: String(percorso == null ? '' : percorso) });
   // Il nome quasi giusto (#551) può aver portato a un file diverso da
-  // quello valutato dal gate: se è fuori dal perimetro e nessuno ha
-  // confermato, il testo non esce di qui.
+  // quello valutato dal gate: se il gate l'ha creduto dentro la cartella
+  // personale e invece è fuori, il testo non esce di qui.
   const C = globalThis.SN_CMD_CLASSIFY;
-  const fuori = r.path && !confirmed && (!C || C.fuoriPerimetro(r.path, action._perimetro))
-    && decisione.conCosto(2) !== 'si';
+  const fuori = r.path && !confirmed && decisione.costo < 2 && (!C || C.fuoriPerimetro(r.path, action._perimetro));
   if (fuori) {
     return {
       executed: false,
