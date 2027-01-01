@@ -435,5 +435,5 @@ test('un sito: tasto destro su un\'immagine → «Modifica la foto» la apre in 
   await foto.goto('filo://foto/foto.html#nessuno');
   await foto.reload();
   await expect(foto.locator('#assente')).toBeVisible();
-  await expect(strumento(foto, 'copia')).toBeHidden();
+  await expect(foto.locator('.pd-striscia')).toBeHidden();
 });
