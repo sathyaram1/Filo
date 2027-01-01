@@ -342,7 +342,7 @@
     const n = (l.avvii || []).length;
     const pieno = stretto(l.disco);
     if (pieno || richiesti) return `${pieno ? `Il disco è quasi pieno: liberi ${peso(l.disco.liberi)} su ${peso(l.disco.totali)}` : `Liberi adesso ci sono ${l.disco ? peso(l.disco.liberi) : '–'}`}, e da togliere senza rischi non trovo niente. Chiedimi in chat i file più grandi, e te li cerco.`;
-    return `Ho guardato il computer: è in ordine.${l.disco ? ` Liberi ${peso(l.disco.liberi)} su ${peso(l.disco.totali)}` : ''}${n ? `${l.disco ? ', e a' : ' A'}ll'accensione ${n === 1 ? 'parte un programma' : `partono ${programmi(n)}`}` : ''}${l.disco || n ? '.' : ''}`;
+    return `Ho guardato il computer${l.nonAdmin || l.ricerca ? '.' : ': è in ordine.'}${l.disco ? ` Liberi ${peso(l.disco.liberi)} su ${peso(l.disco.totali)}` : ''}${n ? `${l.disco ? ', e a' : ' A'}ll'accensione ${n === 1 ? 'parte un programma' : `partono ${programmi(n)}`}` : ''}${l.disco || n ? '.' : ''}`;
   }
 
   // `prima` e `dopo` sono letti dal sistema, mai sommati. `mancaSpazio`: quanto ne voleva ancora un aggiornamento saltato.
