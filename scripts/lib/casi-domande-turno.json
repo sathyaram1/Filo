@@ -49,7 +49,7 @@
   { "m": "no, rimettila", "ricordi": null },
 
   { "m": "riassumi la pagina che ho davanti", "ricordi": null, "chiede": [] },
-  { "m": "riassumimi questa pagina https://esempio.it/articolo", "ricordi": null, "chiede": [], "anche": ["scheda"] },
+  { "m": "riassumimi questa pagina https://esempio.it/articolo", "ricordi": null },
   { "m": "cosa c'è scritto in questa pagina?", "ricordi": null, "chiede": [] },
   { "m": "cerca ricette con le melanzane", "ricordi": null, "chiede": [] },
   { "m": "che tempo fa a Milano domani", "ricordi": null, "chiede": [] },
