@@ -41,6 +41,7 @@ class ScriviOvunque {
     // Le barre aperte, una per scheda: { tastiera, vuota, frame }. `tastiera`: le lettere sono sue.
     this.barre = new Map();
     this.attesa = null;
+    this.scritti = null;
     this.altezza = 0;
     this.passaggio = 0;
     // La domanda in corso nella chat già aperta è nata da una lettera battuta sulla pagina: dopo Invio si torna lì.
