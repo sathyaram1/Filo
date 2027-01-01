@@ -1892,18 +1892,21 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     history.push({ role: 'user', content: PROMPTS.turnoAutomaticoAiuto({ nota: NOTA_COLLEGAMENTO, perCronologia: true }), kind: 'action' });
   }
   let fermataDetta = false;
-  function fermata(frase, catena = null) {
+  const SEGUITO_FERMATA = 'Procedi ora con il JSON normale (highlight / choices / text / status) usando solo ciò che già sai';
+  function fermata(frase, catena = null, nota = NOTA_FERMATA, seguito = SEGUITO_FERMATA) {
     logFermata(frase);
     if (fermataDetta) {
-      Insieme.metti(history, catena && catena.domanda, { role: 'user', content: PROMPTS.turnoAutomaticoAiuto({ nota: NOTA_FERMATA, perCronologia: true }), kind: 'action' });
+      Insieme.metti(history, catena && catena.domanda, { role: 'user', content: PROMPTS.turnoAutomaticoAiuto({ nota, perCronologia: true }), kind: 'action' });
       return;
     }
     fermataDetta = true;
-    prossimoPasso({
-      catena,
-      userAction: `${NOTA_FERMATA}. Procedi ora con il JSON normale (highlight / choices / text / status) usando solo ciò che già sai`,
-      preActionUrl: urlPrimaDelPasso(),
-    }, 50, epoca);
+    prossimoPasso({ catena, userAction: seguito ? `${nota}. ${seguito}` : nota, preActionUrl: urlPrimaDelPasso() }, 50, epoca);
+  }
+  // Un'azione fermata dal guardiano (#4501): il motivo lo leggono l'utente e il modello, che se serve la richiama.
+  function fermataDalGuardiano(label, o) {
+    const motivo = String(o.motivo || '').trim();
+    fermata(`${label}: non fatta${motivo ? `, ${motivo.charAt(0).toLowerCase()}${motivo.slice(1)}` : ''}`, null,
+      `l'azione che avevi chiesto è ${PROMPTS.azioneFermata(o).replace(/\.$/, '')}`, '');
   }
 
   // Quello che l'utente ha scritto qui: il main lascia uscire un codice scritto da lui (#810).
