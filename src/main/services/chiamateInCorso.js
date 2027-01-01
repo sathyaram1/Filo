@@ -31,4 +31,4 @@ function segui(fn) {
 
 const alLavoro = (ora = Date.now()) => aperte > 0 || ora - ultimaFine < PAUSA_FRA_DUE_MS;
 
-module.exports = { segui, alLavoro, PAUSA_FRA_DUE_MS };
+module.exports = { segui, nonContare, alLavoro, PAUSA_FRA_DUE_MS };
