@@ -182,7 +182,7 @@ test('dove Filo preme i tasti: dal sì alle password senza altri gesti, e la con
 test('più profili: si sceglie; una password diversa resta accanto a quella di Filo e dal conto si arriva lì', async ({ app, openTab, testServer }) => {
   test.setTimeout(120000);
   browser({ id: 'chrome', profili: { Default: { name: 'Lavoro' }, 'Profile 1': { name: 'Casa' } } });
-  await riempi(app, { accessi: [{ origine: testServer.origin, utente: 'anna', password: 'Di-Filo-Nuova-1' }] });
+  await riempi(app, { accessi: [{ origine: testServer.origin, utente: CHI, password: 'Di-Filo-Nuova-1' }] });
   const page = await openTab('filo://password/password.html');
   await page.waitForSelector('body[data-pronto="1"]');
   await page.getByRole('button', { name: 'Importa da Chrome' }).click();
