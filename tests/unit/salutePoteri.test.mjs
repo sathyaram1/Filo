@@ -33,8 +33,10 @@ test('entra solo l\'elenco chiuso: un comando, un indirizzo o una chiave scritti
     { ...nvidia, url: 'https://driver-booster.example/b.exe' }, { ...nvidia, versione: '566.36; calc' }, { ...nvidia, fonte: 'amd' },
     { ...opera, chiave: '..\\..\\Run' }, { ...opera, chiave: 'x$(calc)' }, { ...opera, ramo: 'HKCU' }, { ...opera, ramo: 'HKLM:\\SOFTWARE' }, { ...opera, come: 'calc' },
     { id: 'i', tipo: 'indietro', inf: '..\\a.inf' }, { id: 'i', tipo: 'indietro', inf: 'machine.inf' },
+    { ...windows, tipo: 'bios' }, { ...negozio }, // un BIOS senza dire quale c'era; lo Store coi poteri
   ]) assert.throws(() => passo(v), /non ammesso/, JSON.stringify(v));
-  assert.throws(() => passo(opera, { mio: true }), /non ammesso/, 'senza poteri si tocca solo ciò che è dell\'utente');
+  assert.equal(passo(negozio, { mio: true }).tipo, 'negozio');
+  for (const v of [opera, { ...negozio, chiave: 'king.com.CandyCrushSaga; calc' }]) assert.throws(() => passo(v, { mio: true }), /non ammesso/, 'senza poteri si tocca solo ciò che è dell\'utente');
   for (const chiave of ['Mirror\'s Edge', 'TCP/IP Booster']) assert.equal(passo({ ...opera, chiave }).chiave, chiave, 'un nome vero non ferma il giro');
   // Di un driver completato dal riavvio il pacchetto nuovo lo legge il copione: qui deve sapere da cosa si torna.
   assert.equal(passo({ id: 'i', tipo: 'indietro', inf: '', hw: 'PCI\\A', prima: 'oem1.inf' }).prima, 'oem1.inf');
