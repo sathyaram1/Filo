@@ -429,7 +429,7 @@ test('dopo il sì Filo non clicca se la pagina è cambiata: un importo diverso, 
     await livelloAutonomia(app, 'conservativo');
     const borsa = `${s.base}/carrello`;
     await aperta(app, borsa);
-    const carrello = await esegui(app, { type: 'CLICCA', url: borsa, elemento: 1 }, DOPO_UNA_RICERCA);
+    const carrello = await esegui(app, { type: 'CLICCA', url: borsa, elemento: 1 });
     expect(carrello.describe).toMatch(/Mettere nel carrello/);
     await nellaScheda(app, '/carrello', 'document.getElementById("b").textContent = "Acquista ora"');
     const cambiato = await esegui(app, { type: 'CLICCA', url: borsa, elemento: 1 }, { ...DOPO_UNA_RICERCA, confirmed: true });
