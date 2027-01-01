@@ -26,6 +26,7 @@ async function azioneSalute(action) {
     const gb = Number(action.gb);
     const r = await Salute.proponi({ chiesto: true, avvii: action.avvii === true, richiesti: gb > 0 ? Math.min(gb, MAX_GB) * S.GB : 0 });
     const p = r.piano;
+    const restano = p ? p.lasciati.filter((v) => v.tipo === 'avvio') : [];
     return si({
       proposta: !!p, testo: p ? '' : r.testo || '', libera: p && p.libera ? S.peso(p.libera) : '', daParte: p && p.dopo ? S.peso(p.dopo) : '', basta: p ? p.arriva : null,
       nomi: p ? p.voci.filter((v) => v.tipo === 'avvio').map((v) => v.nome) : [],
