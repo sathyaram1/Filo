@@ -123,7 +123,7 @@ test('con la chiave ma senza un modello da chiamare la home resta intera: la str
   });
   await page.reload();
   await expect(page.locator('#homeMessage')).toContainText(/nessun modello/i, { timeout: 15_000 });
-  await expect(page.locator('#tieni .dash-carta-voce', { hasText: /Opzioni/ }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#altro .dash-carta-voce', { hasText: /Opzioni/ }).first()).toBeVisible({ timeout: 15_000 });
 });
 
 // #2650 — chi non era ancora accolto la ritrovava a ogni finestra incognito nuova: lì dentro niente di detto resta.
