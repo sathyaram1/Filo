@@ -12,17 +12,47 @@ const TEMPO_MS = 60 * 1000;
 const CHIAVE_UNA_VOLTA = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce';
 const NOME_UNA_VOLTA = 'FiloDopoIlRiavvio';
 
-// Le finestre che l'utente vede come sue: la regola della barra delle applicazioni. Quelle su un altro desktop sono
-// «coperte» come le finestre fantasma delle app sospese: le distingue il desktop a cui appartengono.
+// Le finestre che l'utente vede come sue: la regola della barra delle applicazioni, anche per la Batteria. Quelle su un
+// altro desktop sono «coperte» come le finestre fantasma delle app sospese: le distingue il desktop a cui appartengono.
+// Un pezzo di classe e non una classe: ogni script compila il suo C# da solo.
+const CS_VISTA = String.raw`    [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("a5cd92ff-29be-454c-8d04-d82879fb3f1b")]
+    interface IDesktop {
+      [PreserveSig] int IsWindowOnCurrentVirtualDesktop(IntPtr h, out int si);
+    }
+    [StructLayout(LayoutKind.Sequential)] struct Riquadro { public int l, t, r, b; }
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cosa);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Riquadro r);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextLength(IntPtr h);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int cosa, out int v, int n);
+    static IDesktop desktop;
+    static bool Fantasma(IntPtr h) {
+      int coperta;
+      if (DwmGetWindowAttribute(h, 14, out coperta, 4) != 0 || coperta == 0) return false;
+      if (coperta == 1) return true;
+      if (desktop == null) { try { desktop = (IDesktop)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("aa509086-5ca9-4c25-8f95-589d3c07b48a"))); } catch { desktop = null; } }
+      int qui;
+      // Senza risposta la finestra conta: meglio un riavvio in meno.
+      return desktop != null && desktop.IsWindowOnCurrentVirtualDesktop(h, out qui) == 0 && qui != 0;
+    }
+    static bool Vista(IntPtr h) {
+      if (!IsWindowVisible(h)) return false;
+      IntPtr padrona = GetWindow(h, 4);
+      if (padrona != IntPtr.Zero && IsWindowVisible(padrona)) return false;
+      int stile = GetWindowLong(h, -20);
+      if ((stile & 0x40000) == 0 && (stile & 0x08000080) != 0) return false;
+      Riquadro r;
+      if (GetWindowTextLength(h) == 0 && !IsIconic(h) && GetWindowRect(h, out r) && (r.r - r.l <= 1 || r.b - r.t <= 1)) return false;
+      return !Fantasma(h);
+    }
+`;
 const CS_PROGRAMMI = String.raw`using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 namespace FiloRiavvio {
-  [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("a5cd92ff-29be-454c-8d04-d82879fb3f1b")]
-  public interface IDesktop {
-    [PreserveSig] int IsWindowOnCurrentVirtualDesktop(IntPtr h, out int si);
-  }
   public class Finestra {
     public long h; public int p; public string exe = ""; public string app = ""; public string classe = ""; public string titolo = "";
     public bool appesa; public bool chiede;
