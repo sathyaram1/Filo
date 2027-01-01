@@ -102,7 +102,7 @@ test('dal campo di accesso: un sì, il file esportato entra e sparisce, e lo ste
   await expect(s.locator('#testo')).toContainText('Il file è stato eliminato.');
   await s.screenshot({ path: 'tests/.shots/porta-password-esito.png' });
   expect(await rimasti(app)).toEqual([]);
-  await premi(s, 'Chiudi');
+  await chiudi(app, s);
   expect(await page.inputValue('#u'), 'la pagina resta com’era').toBe('qualcosa di scritto');
   await page.click('#u');
   await page.click('#p');
