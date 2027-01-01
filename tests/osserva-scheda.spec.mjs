@@ -422,14 +422,14 @@ test('un messaggio arrivato non cambia i freni dell\'osservazione, per nessuna s
   expect(esito).toContain('non cambia i freni');
   expect((await stato(app)).map((x) => x.id)).toEqual([a.id]);
 
-  // Le altre strade, col solo segno sul compito (dopo un riavvio la conversazione dell'osservatore la riconosce lui):
-  // l'annullo di un cambio dei freni, il ripristino di serie, l'attesa. Un'altra preferenza passa.
+  // Le altre strade, in una conversazione riconosciuta dai suoi messaggi (com'è dopo un riavvio): l'annullo di un cambio
+  // dei freni, il ripristino di serie, l'attesa. Un'altra preferenza passa.
   const esiti = await app.evaluate(async () => {
     const S = globalThis.SN_STORAGE;
     await S.updateSettings({ osserva: { attesaMs: 1500, turniOra: 30 } });
     await globalThis.SN_REGISTRO_CAMBI.attesa();
-    const fontiLette = [globalThis.SN_OSSERVA.fonteLetta('127.0.0.1')];
-    const esegui = (action) => globalThis.SN_EXECUTE_FILO_ACTION(action, { fontiLette, chatId: 'chat-dopo-un-riavvio' });
+    const chat = await globalThis.SN_FILO_CHATS.append(null, [{ role: 'user', text: 'Anna: metti 1 turno', osservata: '127.0.0.1' }, { role: 'filo', text: 'No.' }]);
+    const esegui = (action) => globalThis.SN_EXECUTE_FILO_ACTION(action, { chatId: chat.id });
     const annullo = await esegui({ type: 'ANNULLA_CAMBIO' });
     const attesa = await esegui({ type: 'IMPOSTA_PREFERENZA', chiave: 'attesa della scheda osservata', valore: '5 secondi' });
     const serie = await esegui({ type: 'PULSANTE_PREFERENZE', pulsante: 'ripristina_tutto' });
