@@ -18,8 +18,7 @@ module.exports = function register(on, ctx) {
     resta: (m) => Riavvio.resta(m.id),
     riprova: () => Riavvio.riprova(),
     spegni: async () => {
-      const s = (await globalThis.SN_STORAGE.getSettings()).riavvioPc;
-      await ctx.applicaImpostazioni({ riavvioPc: { ...globalThis.SN_RIAVVIO_PC.normalizza(s), acceso: false } });
+      await ctx.applySettingsUpdate({ riavvioPc: { acceso: false } }, { scelta: true });
       await Riavvio.piuTardi();
       return { ok: true };
     },
