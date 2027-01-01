@@ -92,12 +92,17 @@ function qualeDato(testi, parole) {
     if (!dati.length) continue;
     const esce = (lista) => ({ dati: lista.map((d) => ({ valore: d.valore, regola: d.regola, fonte: x.fonte })) });
     if (!parole) return dati.length === 1 ? esce(dati) : { errore: 'troppi' };
-    const suoi = colPosto ? nelPosto(dati, x.testo, parole) : accanto(dati, x.testo, parole).vincono;
-    if (suoi && (colPosto || suoi.length)) return suoi.length === 1 || (colPosto && suoi.length) ? esce(suoi) : { errore: 'quale' };
+    if (colPosto) {
+      const suoi = nelPosto(dati, x.testo, parole);
+      if (suoi) return suoi.length ? esce(suoi) : { errore: 'quale' };
+    } else {
+      const { vincono } = accanto(dati, x.testo, parole);
+      if (vincono.length) return vincono.length === 1 ? esce(vincono) : { errore: 'quale' };
+    }
     for (const d of dati) if (!visti.has(d.valore)) visti.set(d.valore, esce([d]));
   }
   if (!visti.size) return { errore: 'niente' };
-  return visti.size === 1 ? [...visti.values()][0] : { errore: 'quale' };
+  return visti.size === 1 && !colPosto ? [...visti.values()][0] : { errore: 'quale' };
 }
 
 module.exports = { qualeDato };
