@@ -12,6 +12,12 @@
     return D.TIPI.filter((t) => t !== D.ALTRI).join(', ');
   };
 
+  const strumentiFoto = () => {
+    if (!global.SN_PANNELLI_APP && typeof require === 'function') require('./pannelliApp.js');
+    const A = global.SN_PANNELLI_APP;
+    return A ? A.catalogo('foto').elementi.map((e) => e.nome).join(', ') : '';
+  };
+
   P.immaginiVoce = () => {
   return {
     describeImage: () =>
