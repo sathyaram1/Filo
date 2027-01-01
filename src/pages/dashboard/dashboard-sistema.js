@@ -136,7 +136,7 @@
   }
   // Con gli avvisi dei dispositivi spenti quelli di uno solo non escono comunque: la voce non compare.
   function voceAvvisiDispositivo(v) {
-    if (!v.indirizzo || !possibile('dispositivi') ||avvisi.dispositivi === false) return [];
+    if (!v.indirizzo || !possibile('dispositivi') || avvisi.dispositivi === false) return [];
     const zitto = !!zittiti[v.indirizzo];
     const dopo = { ...zittiti };
     if (zitto) delete dopo[v.indirizzo]; else dopo[v.indirizzo] = nomeDi(v);
