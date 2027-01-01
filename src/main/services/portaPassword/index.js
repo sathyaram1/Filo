@@ -50,12 +50,15 @@ function parti(t) {
   ].filter(Boolean);
 }
 
+// `chi`: il browser, col nome del profilo se ne ha più d'uno.
 const ERRORI = {
-  rifiutata: (b) => `Non hai confermato, quindi ${b.nome} non ha dato le password.`,
-  chiuso: (b) => `${b.nome} si è chiuso prima di finire.`,
-  vietato: (b) => `Su questo computer ${b.nome} non permette di esportare le password.`,
-  vuoto: (b) => `In questo profilo di ${b.nome} non ci sono password.`,
-  tempo: () => 'Ho aspettato qualche minuto e non è arrivata nessuna conferma.',
+  rifiutata: (chi) => `Non hai confermato, quindi ${chi} non ha dato le password.`,
+  chiuso: (chi) => `${chi} si è chiuso prima di finire.`,
+  vietato: (chi) => `Su questo computer ${chi} non permette di esportare le password.`,
+  vuoto: (chi) => `In ${chi} non ci sono password.`,
+  // Il tasto manca anche dove chi gestisce il computer l'ha tolto: «non ci sono» non si può dire.
+  senzaTasto: (chi) => `In ${chi} non trovo password da esportare.`,
+  tempo: (chi) => `Ho aspettato qualche minuto e da ${chi} non è arrivato niente.`,
 };
 const SENZA_RIPROVA = new Set(['vietato']);
 const NESSUN_FILE = 'Nessun file è rimasto.';
