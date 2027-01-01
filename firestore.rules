@@ -1289,8 +1289,8 @@ service cloud.firestore {
     // pagina aperta (livello e motivi del motore), l'esito e la durata in fasce dei controlli di rete del verdetto e se
     // l'hanno cambiato, le scelte sull'avviso del sito, i lavori fermati da una pagina delicata (per categoria, e quando
     // il filtro si è rotto), le richieste ai modelli partite con un segreto tolto (per tipo e funzione), le uscite fermate
-    // (regola, tipo di segreto e tipo d'azione), i tetti del codice toccati e i giudizi del guardiano (indirizzo o ricordo,
-    // esito, attesa in fasce, i ricordi salvati dopo un blocco). Mai un dominio, un indirizzo o un segreto.
+    // (regola, tipo di segreto e tipo d'azione), i tetti del codice toccati e i giudizi del guardiano (azione, indirizzo o
+    // ricordo, esito, attesa in fasce, i sì dell'utente dopo un blocco). Mai un dominio, un indirizzo o un segreto.
     // Stesso pseudonimo, stessa ora e stesso id dell'ora, in un documento suo per il tetto delle espressioni; le stesse
     // regole: sola creazione con l'identità anonima, forma fissa, legge solo l'admin. Sentinella:
     // tests/unit/firestoreRulesContatoriSicurezza.test.mjs.
