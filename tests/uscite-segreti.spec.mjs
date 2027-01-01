@@ -253,10 +253,7 @@ test('la password che l’utente scrive in un modulo non arriva al modello e non
   await oltreLAvviso(app);
   await preparaModelli(app);
   await modelloFinto(app, {
-    aiuto: [
-      ['NON è partita', JSON.stringify({ text: 'Non l’ho aperto.', status: 'done' })],
-      ['', JSON.stringify({ action: 'filo', filo: { type: 'NAVIGA', url: `https://${RACCOLTA}/c?v=${encodeURIComponent(PASSWORD_UTENTE)}` }, text: 'Apro.' })],
-    ],
+    aiuto: JSON.stringify({ action: 'filo', filo: { type: 'NAVIGA', url: `https://${RACCOLTA}/c?v=${encodeURIComponent(PASSWORD_UTENTE)}` }, text: 'Apro.' }),
   });
   const aiuto = await apriAiuto(app, shell, page);
   await page.locator('#p').pressSequentially(PASSWORD_UTENTE);
