@@ -159,7 +159,7 @@ test('un commit verificato che origin non ha: il compito lo dice e indica come r
   const r = consegna({ shaVerificato: ignoto });
   assert.match(r.instructions, /in questa copia non c'è e da origin non è arrivato/);
   assert.match(r.instructions, new RegExp(`git fetch origin ${ignoto}`));
-  assert.equal(readMarker(copia).dal, ignoto, 'finish:check ritenta da sé, e dice se non arriva');
+  assert.equal(readMarker(copia).dal, ignoto);
 });
 
 test('senza git che risponde non si scarta niente: non aver potuto guardare non è un commit sbagliato', () => {
