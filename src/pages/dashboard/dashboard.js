@@ -144,6 +144,7 @@ const percorsiImmagini = new Map();
 //   SN_DASH_VOLUME      l'app Volume della colonna: uscite, chi suona, microfono (#2406)
 //   SN_DASH_ASCOLTO     la carta «In ascolto»: l'audio del lettore, comandato da qui (#3492)
 //   SN_DASH_POSTA       le carte della posta letta in sottofondo: il conto, gli avvisi, le proposte (#535)
+//   SN_DASH_RIAVVIO     la carta e la riga del riavvio di Windows (#4308)
 //   SN_DASH_SUGGERIMENTI  la carta «Filo ti suggerisce»: le voci, e il sito che ognuna apre (#3783)
 //   SN_DASH_TASTIERA  un campo solo che prende la battitura, e il doppio tocco di una lettera (#2372)
 //
