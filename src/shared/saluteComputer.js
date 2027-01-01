@@ -265,7 +265,7 @@
     return {
       LIBERI: lettura.disco ? peso(lettura.disco.liberi) : '', LIBERA: piano.libera ? peso(piano.libera) : '',
       AVVII: piano.avvii ? programmi(piano.avvii) : '', TOTALE_AVVII: piano.avviiTotali ? N().cifra(piano.avviiTotali) : '',
-      MESI: mesi > 0 ? (mesi === 1 ? 'un mese' : `${mesi} mesi`) : '', TEMPO: piano.voci.length ? tempo(piano) : '',
+      MESI: mesi > 0 ? (mesi === 1 ? 'un mese' : `${mesi} mesi`) : '', TEMPO: piano.voci.length ? tempo(piano) : '', ...SS().frasi(piano.voci),
     };
   }
   // La frase del modello si usa solo se ogni segnaposto ha un valore, se dice ciò che il piano fa davvero e se non porta
