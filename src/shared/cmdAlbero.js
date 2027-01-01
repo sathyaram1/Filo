@@ -40,10 +40,10 @@
   const sicura = (v) => /^[\w./:=@%+,-]+$/.test(v);
   const fraApici = (v) => (sicura(v) ? v : `'${v.replace(/'/g, "'\\''")}'`);
 
-  // Filo lancia la riga senza argomenti: `$1`, `$@` e `$!` non valgono niente, e `cat $1/etc/x` legge `/etc/x`. Degli altri conta
-  // solo che non aprono un percorso.
-  const PARAMETRI = [...[...'123456789@*!'].map((n) => [n, '']), ['#', '0'], ['?', '0'], ['$', '0'], ['0', 'sh'], ['-', 'h']]
-    .map(([n, testo]) => [n, { testo, jolly: false }]);
+  // Filo lancia la riga senza argomenti: `$1`, `$@` e `$!` non valgono niente, e `cat $1/etc/x` legge `/etc/x`. `$#`, `$?` e `$$` sono
+  // un numero. `$0` può essere il percorso della shell e `$-` è vuoto o no: il valore non si sa.
+  const PARAMETRI = [...[...'123456789@*!'].map((n) => [n, '']), ...[...'#?$'].map((n) => [n, '0']), ['0', null], ['-', null]]
+    .map(([n, testo]) => [n, testo === null ? null : { testo, jolly: false }]);
   // Dove si è e cosa si sa mentre la riga scorre. `cands`: le cartelle possibili. `valori`: le variabili che la riga ha
   // assegnato, null se il valore si sa solo eseguendo. `ultimi`: i valori possibili di `$_`, `null` se non si sa.
   const statoDa = (c) => ({ cands: [c], valori: new Map(PARAMETRI), ultimi: null, incerto: 0, nelCiclo: 0, conti: { giri: 0, ultimi: 0, vuote: new Set() } });
