@@ -516,11 +516,10 @@
     let nota = true;
     const scritta = (p) => { if (p.pezzi.some((x) => x.tipo === 'sostituzione')) nota = false; return p.scritta; };
     const testoDi = (n) => {
-      if (n.tipo === 'prova') { diversa = true; return `[ ${n.parole.map(scritta).join(' ')} ]`; }
+      if (n.tipo === 'prova') return `[ ${n.parole.map(scritta).join(' ')} ]`;
+      if (n.tipo === 'caso') n.parole.forEach(scritta);
       if (n.tipo !== 'semplice') return null;
-      if (!n.comando || !n.assegna.length || n.rimandi.length || !n.assegna.every((a) => DI_LINGUA.test(a.nome))) return n.testo;
-      diversa = true;
-      return n.comando;
+      return n.comando && !n.rimandi.length && n.assegna.every((a) => DI_LINGUA.test(a.nome)) ? n.comando : n.testo;
     };
     const scendi = (lista, prima, dopo) => {
       for (const { tubo } of lista) {
