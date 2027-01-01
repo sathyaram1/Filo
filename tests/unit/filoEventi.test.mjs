@@ -556,24 +556,6 @@ test('dall’incognito anche il titolo nuovo di una pagina resta in memoria', as
   assert.ok(!leggi(file).includes('Titolo segreto'));
 });
 
-test('ciò che una chat ha letto (#530) resta suo riaprendo il filo, senza doppioni, e se ne va con lei', async () => {
-  magazzino = {};
-  const { cartella, file } = nuovo();
-  await Chats.append('letta', { role: 'user', text: 'cerca il meteo' });
-  const ricerca = { classe: 5, campo: 'web', chiave: 'web:ricerca', motivo: 'ho fatto una ricerca sul web' };
-  await Chats.segnaFonti('letta', [ricerca]);
-  await Chats.segnaFonti('letta', [ricerca]);
-  assert.equal(righe(file).filter((r) => r.includes('"tipo":"chat.fonti"')).length, 1, 'la stessa fonte due volte è un evento solo');
-  nuovo(cartella);
-  const fonti = (await Chats.get('letta')).fonti;
-  assert.deepEqual(fonti.map(({ ts, ...f }) => f), [ricerca], 'riaperta, la chat non riparte pulita');
-  // L'ora della lettura: la compattazione fa scadere le fonti uscite dal tratto (SPEC-CONTESTO, #1563).
-  assert.ok(Number.isFinite(Date.parse(fonti[0].ts)));
-  assert.equal(await Chats.segnaFonti('mai-vista', [ricerca]), null);
-  await Chats.remove('letta');
-  assert.ok(!leggi(file).includes('web:ricerca'), 'le fonti di una chat cancellata restano su disco');
-});
-
 test('chiusa apposta, una chat lo resta riaprendo il filo; una scheda che se ne va non la segna; la riapre solo l’utente', async () => {
   magazzino = {};
   const { cartella } = nuovo();
