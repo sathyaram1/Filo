@@ -691,7 +691,7 @@ function registerIpcHandlers() {
     const daFuoriAllaDomanda = !!gettone && DaConfermare.leggi(gettone)?.daFuori === true;
     const v = await decisioneComandoAMano({ comando: command, cwd: cartellaDellaSessione(key, shell, cwd), shell: resolveShell(shell), daFuori: daFuoriAllaDomanda || daFuori });
     if (v.risposta !== 'si') {
-      const c = gettone ? comandiDaConfermare.get(gettone) : null;
+      const c = gettone ? DaConfermare.leggi(gettone) : null;
       const valido = v.risposta !== 'no' && !!c && c.chi === key && c.comando === command.trim() && c.scade >= Date.now();
       if (!valido) {
         send('error', { message: v.risposta === 'no' ? v.no : 'Questo comando aspetta la tua conferma: premi di nuovo Invio.' });
