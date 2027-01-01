@@ -347,7 +347,10 @@ const inLavoro = () => stato.piani.some((p) => p.stato === 'lavoro');
 // Un sì dato molto dopo: si rilegge. Se il piano di adesso toglie cose che il messaggio non diceva, serve un altro sì.
 async function rileggi(p) {
   const prima = new Map(p.piano.voci.map((v) => [v.id, v]));
-  const [letta, o] = await Promise.all([p.genere ? null : guarda({ chiesto: p.chiesto }), p.genere === 'programmi' ? null : offerte({ chiesto: true, entro: ATTESA_OFFERTE_MS, aspetta: p.genere === 'bios' || p.piano.voci.some((v) => SS().DEL_SISTEMA.has(v.tipo)) })]);
+  const scelte = await normale(config);
+  for (const t of p.solo || []) if (S().INTERRUTTORI[t]) scelte[S().INTERRUTTORI[t]] = true;
+  // Senza risposta resta ciò che l'utente ha letto: ogni aggiornamento si ricontrolla comunque quando si installa.
+  const [letta, o] = await Promise.all([p.genere ? null : guarda({ chiesto: p.chiesto }), p.genere === 'programmi' ? null : offerte({ chiesto: true, entro: ATTESA_OFFERTE_MS, driver: scelte.driver, ripiego: true, aspetta: p.genere === 'bios' || p.piano.voci.some((v) => SS().DEL_SISTEMA.has(v.tipo)) })]);
   p.ts = _dip.adesso();
   if (p.genere) {
     // Un programma lo ricontrolla per nome chi lo toglie; un BIOS si propone di nuovo solo se è ancora quello giusto.
