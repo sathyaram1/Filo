@@ -14,8 +14,7 @@ const QUI = elenco(`
   base64 base32 xxd od hexdump strings iconv dos2unix jq yq xmllint seq yes expr bc dd sync cd pushd popd dirs export set unset alias source . read mapfile
   return exit break continue shift local declare typeset readonly trap wait jobs fg bg disown history type which whereis where command hash ulimit umask
   for case select in do done then fi esac function { } ! man info tldr help clear tput
-  xdg-open open start explorer nautilus dolphin thunar nemo pcmanfm caja ranger mc code codium cursor zed gedit gnome-text-editor kate kwrite mousepad xed pluma nano micro
-  vim vi nvim gvim view emacs ed notepad notepad++ subl atom typora evince okular atril zathura xreader eog gwenview feh sxiv loupe libreoffice soffice lowriter localc
+  xdg-open open gio explorer nautilus dolphin thunar nemo pcmanfm caja ranger mc typora evince okular atril zathura xreader eog gwenview feh sxiv loupe libreoffice soffice lowriter localc
   vlc mpv totem rhythmbox celluloid shotwell gimp inkscape krita blender audacity
   pandoc ffmpeg ffprobe convert magick mogrify identify montage composite exiftool pdftotext pdftoppm pdfunite pdfseparate pdfinfo qpdf pdftk gs ocrmypdf tesseract
   sox lame flac oggenc opusenc cwebp dwebp rsvg-convert wkhtmltopdf weasyprint latex pdflatex xelatex lualatex bibtex latexmk sqlite3 csvtool mlr dot
