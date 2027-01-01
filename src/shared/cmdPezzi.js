@@ -13,20 +13,20 @@
   // per un testo che non si sa dividere.
   const nominaRete = (testo) => P.PROGRAMMI_RETE.test(String(testo).replace(/[\^"'`\\\u2018-\u201E]/g, ''));
 
-  // Il `#` apre un commento solo all'inizio di una parola.
-  const inizioParola = (cur, { cancelletto }) => !cur || /\s$/.test(cur) || (!!cancelletto && /(?:["')}\]]|\$_SOTTO)$/.test(cur));
+  // Dove non è certo che un `#` apra un commento (cmdScarto.js) lo dice la lettura, `come`.
+  const commento = (s, k, { cancelletto }) => (P.cancellettoPs(s, k) || (cancelletto ? 'commento' : '')) === 'commento';
   const fino = (s, k, segno) => { const f = s.indexOf(segno, k); return f < 0 ? s.length : f; };
 
-  function fineDoppie(s, k, prof) {
+  function fineDoppie(s, k, come, prof) {
     for (; k < s.length; k++) {
       if (s[k] === '"') return k;
       if (s[k] === '`') k += 1;
-      else if (s[k] === '$' && s[k + 1] === '(') k = fineGruppo(s, k + 2, prof + 1);
+      else if (s[k] === '$' && s[k + 1] === '(') k = fineGruppo(s, k + 2, come, prof + 1);
     }
     return s.length;
   }
   // La parentesi che chiude `$(`: una fra virgolette, dopo un escape o in un commento non chiude niente.
-  function fineGruppo(s, k, prof = 0, [apre, chiude] = '()') {
+  function fineGruppo(s, k, come, prof = 0, [apre, chiude] = '()') {
     if (prof > ANNIDATE_MAX) return s.length;
     let n = 1;
     for (; k < s.length; k++) {
