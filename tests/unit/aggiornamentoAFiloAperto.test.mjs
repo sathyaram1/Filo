@@ -223,7 +223,7 @@ test('con una versione pronta e una più nuova nel feed si scarica la più nuova
   await avvia(u);
   u.finisci();
   await calma();
-  assert.deepEqual(diTipo('aggiornamento-pronto').map((n) => n.action.versione), ['0.3.1']);
+  assert.equal(await pronta(), '0.3.1');
   u.feed.versione = '0.3.2';
   await avanza(3 * ORA + 5 * MIN);
   assert.equal(u.scaricamenti, 2, 'la versione più nuova non si è scaricata');
