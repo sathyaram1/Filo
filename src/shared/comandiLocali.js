@@ -289,7 +289,7 @@
 
   // Ciò che accorcia o ordina l'uscita di una ricerca, senza altri file.
   function accorcia(p, fam) {
-    if (p.su) return false;
+    if (p.su || siSpezza(p)) return false;
     const [w, ...altre] = p.parole;
     const nome = nomeDi(w);
     if (/^(?:head|tail|sort|uniq|wc)$/.test(nome) && fam === 'posix') return altre.every((x) => /^(?:-[nrucl]?\d*|\d+)$/.test(x.t));
