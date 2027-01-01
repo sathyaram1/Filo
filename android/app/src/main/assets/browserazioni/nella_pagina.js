@@ -28,9 +28,9 @@ const AVANTI = new RegExp(`^(${nomi('avanti')}|(vai |go )?(avanti|successiv[ao]|
 // Lì una scritta generica risponde a qualcosa che sta per succedere.
 const STA_PER = /\b(verra|verranno|sara|saranno|vuoi|stai per|sei sicur[oa]|confermi|si rinnova|will be|do you want|you are about|you're about|are you sure|renews)\b/;
 const DIALOGO = '[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog';
-const ALTRO_INSIEME = /[&+]| (e|ed|and|und|et|y) /;
-// Sul telefono un giorno, un numero di persone o un «+» stanno spesso da soli: la casella è stretta.
-const UN_NUMERO = /^([×✕✖x‹›<>«»←→+−–-]|[\d\s.:/–+-]*\d[\d\s.:/–+-]*)$/;
+const ALTRO_INSIEME = new RegExp(nomi('insieme'));
+// «Set» in inglese è «imposta», come sul PC.
+const IMPOSTA = /^set\b/;
 
 const testoDi = (el) => String((el && (el.innerText || el.textContent)) || '').replace(/\s+/g, ' ').trim();
 const nomeVisto = (el) => String(el.innerText || el.value || '').replace(/\s+/g, ' ').trim();
