@@ -252,13 +252,13 @@ export function chiLegge({ rel, righe, file, sorgente, dentro, adesso = () => nu
     return dopo.get(n) === di(rel).albero.testi.get(n);
   };
   for (const r of righe) {
-    for (const { nomi, chiavi, voce } of dentro(rel, r) ? [] : di(rel).albero.cambiaQui(r)) {
+    for (const { nomi, chiavi } of dentro(rel, r) ? [] : di(rel).albero.cambiaQui(r)) {
       for (const n of nomi) {
         if (comePrima(n)) continue;
-        const c = cambiate.get(n) || { chiavi: new Set(), voce: true };
+        const finora = cambiate.has(n) ? cambiate.get(n) : new Set();
         // Una tabella su una riga sola: contano le voci cambiate, non le vicine. Nessuna diversa: è cambiato altro, e valgono tutte.
         const diverse = [...(chiavi || [])].filter((k) => !comePrima(`${n}.${k}`));
-        cambiate.set(n, { chiavi: chiavi && c.chiavi ? new Set([...c.chiavi, ...(diverse.length ? diverse : chiavi)]) : null, voce: voce && c.voce });
+        cambiate.set(n, chiavi && finora ? new Set([...finora, ...(diverse.length ? diverse : chiavi)]) : null);
       }
     }
   }
