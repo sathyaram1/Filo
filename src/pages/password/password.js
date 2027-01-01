@@ -477,7 +477,11 @@
   }
   for (const t of TIPI) {
     const b = [bottone(PARTI[t].aggiungi, 'sn-btn-secondary', () => nuova(t))];
-    if (t === 'accessi') b.unshift(bottone('Importa da Chrome', 'sn-btn-secondary', () => importa()));
+    if (t === 'accessi') {
+      bImporta.addEventListener('click', daBrowser);
+      vociDi.set(bImporta, () => (dati && dati.browser ? [['Importa da un file…', () => importa()]] : []));
+      b.unshift(bImporta);
+    }
     sezione(t, PARTI[t].titolo, b).vuota.textContent = PARTI[t].vuota;
   }
   sezione('esclusi', 'Siti dove non chiede di salvare', []);
