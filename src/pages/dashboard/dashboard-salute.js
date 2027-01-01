@@ -44,7 +44,8 @@
       t.append(el('span', 'dash-salute-nome', 'Lascio dove sono'));
       box.append(t, ...v.lasciati.map((x) => rigaDettaglio(v.id, x, { menu: '' })));
     }
-    if (v.alModello && v.tipo !== 'resoconto') box.append(el('div', 'dash-salute-modello', v.alModello));
+    const sotto = v.perche || (v.tipo !== 'resoconto' && v.alModello);
+    if (sotto) box.append(el('div', 'dash-salute-modello', sotto));
     return box;
   }
   // Le parole fra asterischi diventano la spiegazione delle risposte di Filo; dentro ci vanno le righe, con i loro gesti.
