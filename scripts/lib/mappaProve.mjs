@@ -275,7 +275,7 @@ export function proveDelCambio(mappa, cambi, { soglia = SOGLIA_TROPPE, sogliaInt
       for (const x of f.funzioni) if (vera(rel, x)) dai(x[2], livelloDi(x[2], soglia), rel);
       continue;
     }
-    const { lette, chiavi } = sorgente ? chiLegge({ rel, righe, file: Object.keys(mappa.file), sorgente, dentro: (g, r) => funzioneDi(g, r).vera }) : { lette: [], chiavi: [] };
+    const { lette, chiavi } = sorgente ? chiLegge({ rel, righe, file: Object.keys(mappa.file), sorgente, adesso, dentro: (g, r) => funzioneDi(g, r).vera }) : { lette: [], chiavi: [] };
     const prese = new Set();
     // Le letture larghe per ultime: una funzione letta anche per la voce cambiata resta fra le specifiche.
     for (const [g, r, largo] of [...righe.map((x) => [rel, x, false]), ...lette.filter((x) => !x[2]), ...lette.filter((x) => x[2])]) {
