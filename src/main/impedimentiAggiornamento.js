@@ -76,6 +76,8 @@ const CASI = [
     codice: 'batteria', frase: `la batteria è sotto il ${BATTERIA_MINIMA}%`,
     blocca: async (f) => { const b = await f.batteria(); return !!b && !b.collegata && b.livello < BATTERIA_MINIMA; },
   },
+  // L'ultima: la pagina riceve davvero l'avviso di chiusura, e non lo si manda per niente.
+  { codice: 'non-salvato', frase: 'una pagina ha un lavoro non salvato', blocca: (f) => fraLeSchede(f, (t) => t.schedaCheAvvisa()) },
 ];
 
 // { codice, frase, scheda? } del primo che blocca, o null.
