@@ -575,8 +575,7 @@ async function piuTardi() {
   st.detti = { ...st.detti, giorno: R().giornoDi(_dip.adesso()), rimandaA: null };
   await salva();
   await togliAvviso(CARTA);
-  riposa();
-  return { ok: true };
+  return lascia();
 }
 const stasera = (ora) => { const d = new Date(ora); d.setHours(20, 0, 0, 0); return Math.max(d.getTime(), ora + 2 * 60 * MINUTO); };
 /** «Ricordamelo stasera», o all'ora detta in chat. */
