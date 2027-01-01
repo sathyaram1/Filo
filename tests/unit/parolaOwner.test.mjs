@@ -77,7 +77,7 @@ test('una parola cifrata con un altro portachiavi vale come assente, e la nuova 
   assert.deepEqual(f.disco.scritture, [PAROLA]);
 });
 
-test('un incollato sbagliato si rifiuta col motivo e lascia com’era quella salvata', () => {
+test('un incollato sbagliato si rifiuta col motivo e lascia com’era quella salvata', async () => {
   const f = finti();
   const p = P.crea(f);
   p.salva(PAROLA);
