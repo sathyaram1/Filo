@@ -61,7 +61,8 @@ test('fermata di continuo riprende da dov\'era, e trova solo le copie vere', asy
 });
 
 test('un file di password si riconosce dal nome, e una guida che ne parla no', () => {
-  for (const [n, k] of [['password.txt', 'appunto'], ['Le mie password.docx', 'appunto'], ['Chrome Passwords.csv', 'esportato'], ['id_rsa', 'chiave'], ['server.pem', 'chiave']]) assert.equal(D.segreto(n), k, n);
+  for (const [n, k] of [['banca password.txt', 'appunto'], ['Password Wi-Fi casa nuova di mamma e papà.txt', 'appunto'], ['password.pdf', 'appunto'], ['codici accesso.txt', 'appunto'], ['github-recovery-codes.txt', 'appunto'], ['chiave privata.txt', 'chiave'],
+    ['bitwarden_export_20260101.csv', 'esportato'], ['1PasswordExport.csv', 'esportato'], ['lastpass_export.csv', 'esportato'], ['password.txt', 'appunto'], ['Le mie password.docx', 'appunto'], ['Chrome Passwords.csv', 'esportato'], ['id_rsa', 'chiave'], ['server.pem', 'chiave']]) assert.equal(D.segreto(n), k, n);
   for (const n of ['come cambiare la password.pdf', 'password policy aziendale.docx', 'reset password.txt', 'id_rsa.pub', 'passaporto.pdf', 'login.html', 'password.js']) assert.equal(D.segreto(n), '', n);
 });
 
