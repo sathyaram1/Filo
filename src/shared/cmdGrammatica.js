@@ -23,7 +23,7 @@
   const CHIUDONO = new Set(['then', 'elif', 'else', 'fi', 'do', 'done', 'esac', '}']);
   // Definiscono funzioni, menu e processi con nome: non si misurano.
   const NON_LETTE = new Set(['select', 'function', 'coproc', 'foreach', 'repeat', 'end']);
-  const NEL_CALCOLO = /[\d\s+\-*/%()]/;
+  const NEL_CALCOLO = /[\d \t\n+\-*/%()]/;
   // Un conto che riesce in ogni shell: niente divisioni per zero o per una parentesi, numeri in base otto sbagliati (`08`), `**` o `--`.
   const NUMERO = String.raw`\s*[-+]?\s*(?:0|[1-9]\d{0,14})\s*`;
   const CONTO = new RegExp(String.raw`^${NUMERO}(?:(?:[-+*]|[/%](?![-+\s]*0))${NUMERO})*$`);
