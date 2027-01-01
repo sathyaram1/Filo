@@ -665,8 +665,11 @@
       if (t && apri(t, id)) righe.get(`${t} ${id}`).el.scrollIntoView({ block: 'start' });
       return;
     }
+    // Una volta sola: ricaricando la pagina la domanda non si ripete.
+    const trovato = h.get('importa');
+    if (trovato) { history.replaceState(null, '', location.pathname); importa(null, trovato); return; }
     const n = h.get('nuova');
-    if (n && PARTI[n] && dati.stato.disponibile && !dati.incognito) { nuova(n, n === 'accessi' && h.get('sito') ? { origine: h.get('sito') } : {}); return; }
+    if (n &&PARTI[n] && dati.stato.disponibile && !dati.incognito) { nuova(n, n === 'accessi' && h.get('sito') ? { origine: h.get('sito') } : {}); return; }
     const s = sezioni.get(location.hash.slice(1));
     if (s && !s.el.hidden) s.el.scrollIntoView({ block: 'start' });
   }
