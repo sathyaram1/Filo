@@ -118,7 +118,7 @@ function avviaBarra() {
   }
   function vai(id) {
     if (id === scheda) return;
-    serba();
+    if (scheda !== undefined) serba();
     scheda = id;
     riporta();
     dillo();
