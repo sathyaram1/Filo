@@ -84,7 +84,7 @@
     } },
     { nome: 'Salute del computer', voci: {
       'salute.acceso': siNo('Filo guarda il computer e propone di sistemarlo, al massimo una volta al mese (circa 0,02 $ a proposta).'),
-      'salute.ogniGiorni': numero('Ogni quanti giorni Filo riguarda il computer, mentre non si usa. Guardare è gratis: il modello si chiama solo se qualcosa è peggiorato.', limiti(global.SN_SALUTE.LIMITI.ogniGiorni)),
+      'salute.ogniGiorni': numero('Ogni quanti giorni Filo riguarda il computer, mentre non lo usi. Guardare è gratis.', limiti(global.SN_SALUTE.LIMITI.ogniGiorni)),
     } },
     { nome: 'Schede e barre', voci: {
       'tabPreview.enabled': siNo('Passando il mouse su una scheda compare una carta con la sua immagine.'),
