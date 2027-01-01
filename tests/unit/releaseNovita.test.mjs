@@ -116,6 +116,26 @@ describe('applicaNovita sul registro vero', () => {
     assert.equal(sei.testo, SORGENTE);
   });
 
+  // #4295: fra una notte e l'altra le uscite immediate consumano i numeri, e una notte può uscire senza righe sue.
+  test('i punti di una versione uscita senza blocco ne aprono uno al suo posto, con l’importanza e il mese che riassume', () => {
+    createRequire(import.meta.url)(FILE);
+    const altrove = righeDi(NOTE[3]).map(impronta);
+    const consegna = { versione: '99.0.2', punti: ['Uno.', { testo: 'Due.', segnalazione: 1956 }], importanza: [5, 2], riassume: '99.0.0', originali: altrove, at: '2026-11-03T04:00:00.000Z' };
+    const r = applicaNovita(SORGENTE, [consegna, { versione: '99.0.3', punti: ['Futura.'] }], { versione: '99.0.2' });
+    assert.equal(r.ok, true, r.reason);
+    assert.deepEqual(r.applicate, ['99.0.2']);
+    assert.deepEqual(r.saltate.map((s) => s.versione), ['99.0.3'], 'una versione dopo quella che si costruisce no');
+    const dopo = note(r.testo);
+    assert.deepEqual(dopo[0], { version: '99.0.2', date: '2026-11-03', riassume: '99.0.0', punti: [{ testo: 'Uno.', importanza: 5 }, { testo: 'Due.', segnalazione: 1956, importanza: 2 }] });
+    assert.deepEqual(dopo.slice(1), NOTE);
+    // Due blocchi nuovi nello stesso posto, e uno che c'era già: l'ordine resta dal più recente.
+    const tre = applicaNovita(SORGENTE, [{ versione: TOP.version, punti: ['c'] }, { versione: '99.0.2', punti: ['b'] }, { versione: '99.0.3', punti: ['a'] }], { versione: '99.0.3' });
+    assert.deepEqual(note(tre.testo).slice(0, 4).map((b) => [b.version, b.punti]), [['99.0.3', ['a']], ['99.0.2', ['b']], [TOP.version, ['c']], [NOTE[1].version, undefined]]);
+    // Una riga ritoccata dopo l'uscita non toglie i punti di quella versione a chi la salta.
+    const vecchi = applicaNovita(SORGENTE, [{ versione: VECCHIO.version, punti: ['Vecchio.'], originali: [impronta('Com’era prima del ritocco.')] }], { versione: TOP.version });
+    assert.deepEqual(vecchi.applicate, [VECCHIO.version]);
+  });
+
   test('le versioni vecchie tornano riscritte a ogni costruzione; senza impronte la riscrittura copre il blocco', () => {
     const r = applicaNovita(SORGENTE, [{ versione: VECCHIO.version, features: ['Vecchia, riscritta.'], fixes: [] }]);
     assert.equal(r.ok, true, r.reason);
