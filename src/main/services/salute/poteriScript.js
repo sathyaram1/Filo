@@ -171,31 +171,26 @@ function AccendiDifesa {
   $true
 }
 
-$RAMI = @{ HKCU = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\'; HKLM = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\'; HKLM32 = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\' }
+$RAMI = @{ HKCU = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'; HKLM = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'; HKLM32 = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall' }
 function DiChi([string]$percorso) { @($programmi | Where-Object { $percorso.StartsWith($_ + '\', [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0 }
-# La cartella che il disinstallatore ha dimenticato: via solo se è sua soltanto e non c'è dentro niente dell'utente.
+# La cartella che il disinstallatore ha dimenticato se ne va solo vuota: di un file, da qui, non si sa se è dell'utente.
 function Resti([string]$dove) {
   try {
-    $d = $dove.Trim('"').TrimEnd('\')
-    if ((-not $d) -or -not [IO.Directory]::Exists($d)) { return }
-    $d = [IO.Path]::GetFullPath($d)
-    if (-not (DiChi $d) -or ($d -match '\\Common Files(\\|$)')) { return }
-    foreach ($b in $RAMI.Values) {
-      foreach ($x in @(Get-ItemProperty ($b + '*') -ErrorAction SilentlyContinue)) {
-        $y = ([string]$x.InstallLocation).Trim('"').TrimEnd('\')
-        if ($y -and (($y + '\').StartsWith($d + '\', [StringComparison]::OrdinalIgnoreCase) -or ($d + '\').StartsWith($y + '\', [StringComparison]::OrdinalIgnoreCase))) { return }
-      }
-    }
-    $dentro = @(Get-ChildItem -LiteralPath $d -Recurse -Force)
-    if (@($dentro | Where-Object { ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $_.Extension -match '^\.(docx?|xlsx?|pptx?|pdf|odt|ods|jpe?g|mp[34]|mov|txt|csv|zip|sav|db|kdbx)$' }).Count -gt 0) { return }
-    Remove-Item -LiteralPath $d -Recurse -Force
+    $d = [IO.Path]::GetFullPath($dove.Trim('"').TrimEnd('\'))
+    if (DiChi $d) { [IO.Directory]::Delete($d) }
   } catch {}
 }
 function Togli($d) {
-  $k = $RAMI[[string]$d.ramo] + [string]$d.chiave
-  $p = Get-ItemProperty -LiteralPath $k -ErrorAction SilentlyContinue
+  # La voce si apre dal suo ramo e non come percorso: in un nome con la barra PowerShell vedrebbe una cartella.
+  $ramo = Get-Item -LiteralPath $RAMI[[string]$d.ramo] -ErrorAction SilentlyContinue
+  $nome = [string]$d.chiave
+  $p = $null
+  if ($null -ne $ramo) {
+    $k = $ramo.OpenSubKey($nome)
+    if ($null -ne $k) { $p = @{}; foreach ($n in 'DisplayName', 'UninstallString', 'QuietUninstallString', 'InstallLocation') { $p[$n] = [string]$k.GetValue($n) }; $k.Close() }
+  }
   if ($null -eq $p) { return @{ ok = $true; gia = $true } }
-  if ([string]$p.DisplayName -ne [string]$d.nome) { return @{ ok = $false; causa = 'cambiato' } }
+  if ($p.DisplayName -ne [string]$d.nome) { return @{ ok = $false; causa = 'cambiato' } }
   if ($d.antivirus -and -not (DifesaPossibile)) { return @{ ok = $false; causa = 'difesa' } }
   if ($d.come -eq 'msi') {
     if ($d.chiave -notmatch '^\{[0-9A-Fa-f-]{36}\}$') { return @{ ok = $false; causa = 'cambiato' } }
