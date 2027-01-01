@@ -311,7 +311,7 @@
     const fuori = [];
     const tolte = fatte.filter((v) => v.tipo !== 'avvio');
     const spenti = fatte.filter((v) => v.tipo === 'avvio');
-    if (!fatte.length) return `Non ho tolto niente: ${perche(saltate)}.`;
+    if (!fatte.length) return saltate.length ? `Non ho tolto niente: ${perche(saltate)}.` : 'Non ho tolto niente.';
     if (tolte.some((v) => v.subito) && prima.liberi != null && dopo.liberi != null) fuori.push(`Avevi ${peso(prima.liberi)} liberi, ora ${peso(dopo.liberi)}.`);
     if (spenti.length && prima.avvii != null && dopo.avvii != null) fuori.push(`All'accensione ${dopo.avvii === 1 ? 'parte' : 'partono'} ${programmi(dopo.avvii)} invece di ${N().cifra(prima.avvii)}.`);
     const custodia = tolte.filter((v) => !v.subito).reduce((t, v) => t + v.peso, 0);
