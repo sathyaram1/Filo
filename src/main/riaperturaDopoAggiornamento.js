@@ -73,11 +73,15 @@ function richiesta() {
   return s ? scrivi({ ...s, richiesta: true }) : false;
 }
 
-// Un clic sull'icona mentre l'installatore lavora: si ricorda (Filo passerà davanti appena pronto) e questa copia si chiude.
-function clicDuranteInstallazione({ piattaforma = process.platform, argv = process.argv, ora = Date.now() } = {}) {
+// Un clic sull'icona mentre l'installatore lavora: si ricorda (Filo passerà davanti appena pronto) e questa copia, che
+// l'installatore chiuderebbe, si chiude da sé. Se il computer si è riacceso dopo il segno non c'è più nessuno che
+// installa: Filo si apre, o dopo un calo di corrente resterebbe chiuso per minuti.
+function clicDuranteInstallazione({ piattaforma = process.platform, argv = process.argv, ora = Date.now(), accesoDaMs = os.uptime() * 1000 } = {}) {
   if (piattaforma !== 'win32' || diUnAggiornamento(argv)) return false;
   const s = leggiFile();
-  if (!s || s.versione === electron().app.getVersion() || ora - s.ora < 0 || ora - s.ora > INSTALLAZIONE_MS) return false;
+  if (!s || s.versione === electron().app.getVersion()) return false;
+  const passati = ora - s.ora;
+  if (passati < 0 || passati > DURATA_MS || passati > accesoDaMs) return false;
   return richiesta();
 }
 
