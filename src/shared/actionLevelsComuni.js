@@ -15,8 +15,8 @@
     return global.SN_SISTEMA.alPercento(p);
   };
 
-  // La regola dell'indirizzo scritto (#553, decisione dell'owner su D-20): `_nonCompare` lo scrive il main
-  // (src/main/services/handlers.js → controllaUscita), mai l'LLM, e può solo alzare.
+  // `_nonCompare`, un indirizzo scritto dal modello (#553), e `_exfil`, uno che porta fuori dati: li scrive il main
+  // (porteUscita.js → controllaUscita), mai l'LLM, e possono solo alzare.
   const RISCHIO_INVENTATO = 'Non compare da nessuna parte: non nelle tue parole, non nei risultati, non nelle pagine lette. '
     + 'Un indirizzo inventato può portare fuori tuoi dati anche scritto con parole normali. Conferma solo se l\'hai chiesto tu.';
   function costoIndirizzo(a, base) {
