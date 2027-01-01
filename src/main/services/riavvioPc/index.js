@@ -411,6 +411,9 @@ async function dopoIlRiavvio() {
   const a = await _dip.esito(r.quando);
   if (r.da === 'fuori' && a.aspetta !== false) { st.ricordo = null; await salva(); return; }
   st.riga = { quando, aggiornamento: r.aggiornamento, fallito: a.male > 0, mancano: [], tornati: [], controllato: false, vista: 0 };
+  await togliAvviso(RIGA);
+  const n = await normale(() => Mem().addNotification({ kind: 'info', text: testoRiga(), action: { tipo: RIGA } }));
+  _dip.annuncia();
   const programmi = r.programmi.filter((g) => !g.resta);
   // Windows e i programmi che partono da soli hanno il loro tempo: ciò che torna da sé non si apre due volte.
   await _dip.pausa(15 * 1000);
