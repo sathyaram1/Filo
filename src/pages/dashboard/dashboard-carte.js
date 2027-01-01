@@ -869,7 +869,7 @@
       });
       art.appendChild(riga);
     }
-    if (c.principale || c.secondaria) {
+    if ((c.principale || c.secondaria) && !inGriglia) {
       const piede = el('div', 'dash-carta-piede');
       for (const [a, cls] of [[c.principale, 'principale'], [c.secondaria, 'secondaria']]) {
         if (!a) continue;
