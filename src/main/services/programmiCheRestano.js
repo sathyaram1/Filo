@@ -130,7 +130,7 @@ function trasforma(parole, testo) {
   });
 }
 // `grep -rn ciao note` stampa le righe con quella parola: quella col codice, se non la cerca, non c'è.
-const leggeTutto = (parole) => !programmiDi(parole).every(({ nome: n, i }) => SOLO_NOMI.test(n) || (/^(?:[ef]?grep|rg|ag|ack|sls|select-string|findstr)$/.test(n) && globalThis.SN_COMANDI_LOCALI.unaParola(parole.slice(i + 1))));
+const leggeTutto = (parole) => !programmiDi(parole).every(({ nome: n, i }) => (SOLO_NOMI.test(n) && !(n === 'git' && parole.some((t) => /^(?:grep|show|diff|-p|--patch|blame)$/.test(t)))) || (/^(?:[ef]?grep|rg|ag|ack|sls|select-string|findstr)$/.test(n) && globalThis.SN_COMANDI_LOCALI.unaParola(parole.slice(i + 1))));
 
 const mandaDoveSta =(parole) => parole.some((t) => t.split(/[:=]/).some((x) => INTERA.test(x)));
 
