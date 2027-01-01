@@ -894,7 +894,7 @@ async function controlla() {
     await dopoIlRiavvio();
     await guardaDifesa();
     const promesso = s.daDire === 'promessa';
-    if (!cfg.acceso && !promesso) return 'spenta';
+    if (!cfg.acceso) { await lunga.dimentica(s, { tutto: true }); if (!promesso) return 'spenta'; }
     const { finita, da = 0 } = await _dip.intervista();
     if (finita) trovataAMeta = false; else if (trovataAMeta === null) trovataAMeta = !!s.letta;
     const lasciata = !finita && (trovataAMeta || (da > 0 && _dip.adesso() - da > GIORNO));
