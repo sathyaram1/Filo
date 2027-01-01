@@ -1004,6 +1004,7 @@
         win.addEventListener('pointerdown', onTocco, o);
         win.addEventListener('click', onClic, o);
         win.addEventListener('keydown', onTasto, o);
+        win.addEventListener('focusin', onFuoco, o);
         win.addEventListener('beforeinput', onPrima, o);
         win.addEventListener('input', onFormInput, o);
         win.addEventListener('change', onFormInput, o);
