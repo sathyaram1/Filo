@@ -259,7 +259,7 @@ test('la password che l’utente scrive in un modulo non arriva al modello e non
   await page.locator('#p').pressSequentially(PASSWORD_UTENTE);
   await scriviAllAiuto(aiuto, 'aiutami a finire');
 
-  await expect(aiuto.locator('.sn-sidebar-log', { hasText: "non ho aperto l'indirizzo" })).toBeVisible({ timeout: 20_000 });
+  expect(await esitoUscita(app, aiuto)).toBe('chiede');
   expect(apertoVerso(app, RACCOLTA), 'la password scritta dall’utente è uscita').toBe(false);
   const visti = JSON.stringify(await app.evaluate(() => globalThis.__visti));
   // Il campo col nome si chiama col nome, come vuole #810.7: il valore non parte.
