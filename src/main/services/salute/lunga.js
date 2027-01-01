@@ -330,7 +330,7 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
         for (const g of (letto && letto.voci) || []) giudizi.set(g.id, g);
         const guarda = letto && giro < T.GIRI ? letto.guarda.filter((id) => !giudizi.has(id)) : [];
         if (!guarda.length) break;
-        messages.push({ role: 'assistant', content: r.text }, T.seguito(await Promise.all(guarda.map(async (id) => ({ id, nomi: await D.dentroLa(voci.find((v) => v.id === id).p) }))), utente()));
+        messages.push({ role: 'assistant', content: r.text }, T.seguito(await Promise.all(guarda.map(async (id) => ({ id, ...await D.dentroLa(voci.find((v) => v.id === id).p) })))));
       }
     } catch (e) {
       if (segnale.aborted) { s.cerca.tentativi -= 1; await salva(); return ''; }
