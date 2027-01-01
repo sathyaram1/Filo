@@ -1117,6 +1117,8 @@
   }
 
   let menuAperto = null;
+  // Aperto quello a icone, che la pagina non ha nel suo documento.
+  let menuIcone = false;
   function chiudiMenu() {
     if (!menuAperto) return;
     const { nodo, primaDelMenu } = menuAperto;
