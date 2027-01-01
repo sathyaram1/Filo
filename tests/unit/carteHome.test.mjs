@@ -551,7 +551,7 @@ test('l’azione è di livello 1 e la descrizione usa il nome che l’utente ved
 });
 
 test('due mosse quasi insieme non si cancellano: il main le mette in fila', async () => {
-  let salvato = null;
+  let salvato = diPrima();
   const attesa = () => new Promise((r) => setTimeout(r, 5));
   globalThis.chrome = {
     storage: {
