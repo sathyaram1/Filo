@@ -21,7 +21,14 @@ export async function grigliaDiPrima(app) {
   });
 }
 
-export const TASTO =(id) => `:is(#altro, #altroFuori) .dash-altro-app[data-tasto="1"][data-id="${id}"]`;
+// La stessa, su una home già aperta: torna quando è ridisegnata.
+export async function conLeCarteSotto(app, page) {
+  if (await grigliaDiPrima(app)) await page.reload();
+  await expect(page.locator('#tieni .dash-carta').first()).toBeVisible({ timeout: 15_000 });
+  return page;
+}
+
+export const TASTO = (id) => `:is(#altro, #altroFuori) .dash-altro-app[data-tasto="1"][data-id="${id}"]`;
 
 // Il campo della ricerca, aperta col clic sul suo tasto come farebbe l'utente; se il tasto non è in vista (nel «+», o la
 // home del primo incontro) la si apre come la apre «cerca nel filo» dalla chat.
