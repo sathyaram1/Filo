@@ -104,20 +104,20 @@ const OPERAZIONI = {
   mostra: ({ tipo, id }) => {
     const x = cassaforte().trova(tipo, id);
     if (!x) return { ok: false, code: 'assente', error: 'Questa voce non c’è più.' };
-    const { altra: _altra, ...dati } = x;
+    const { altre: _altre, ...dati } = x;
     return { ok: true, dati };
   },
-  mostraAltra: ({ id }) => { const v = altraDi(id); return v ? { ok: true, password: v } : SPARITA; },
-  copiaAltra: ({ id }) => { const v = altraDi(id); return v ? copia(v, true) : SPARITA; },
-  usaAltra: ({ id }) => cassaforte().usaAltra(id),
-  togliAltra: ({ id }) => {
-    const r = cassaforte().mettiAltra(id, null);
-    if (r.ok && r.tolta) altraTolta = { id, altra: r.tolta };
+  mostraAltra: ({ id, quale }) => { const v = altraDi(id, quale); return v ? { ok: true, password: v } : SPARITA; },
+  copiaAltra: ({ id, quale }) => { const v = altraDi(id, quale); return v ? copia(v, true) : SPARITA; },
+  usaAltra: ({ id, quale }) => cassaforte().usaAltra(id, quale),
+  togliAltra: ({ id, quale }) => {
+    const r = cassaforte().togliAltra(id, quale);
+    if (r.ok) altraTolta = { id, altra: r.tolta, posto: r.posto };
     return { ok: r.ok, error: r.error };
   },
-  rimettiAltra: ({ id }) => {
-    if (!altraTolta || altraTolta.id !== id) return SPARITA;
-    const r = cassaforte().mettiAltra(id, altraTolta.altra);
+  rimettiAltra: ({ id, quale }) => {
+    if (!altraTolta || altraTolta.id !== id || altraTolta.altra.id !== quale) return SPARITA;
+    const r = cassaforte().rimettiAltra(id, altraTolta.altra, altraTolta.posto);
     if (r.ok) altraTolta = null;
     return { ok: r.ok, error: r.error };
   },
