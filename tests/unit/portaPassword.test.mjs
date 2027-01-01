@@ -158,7 +158,8 @@ const CONFERMA = { id: 20, pid: 77, applicazione: 'CredentialUIBroker', titolo: 
 for (const [nome, opz, esito, premuto] of [
   ['la conferma negata', { suExport: (s) => { s.altre = [CONFERMA]; setTimeout(() => { s.altre = []; }, 40); } }, 'rifiutata', true],
   ['Chrome chiuso a metà', { suExport: (s) => { s.aperta = false; } }, 'chiuso', true],
-  ['un profilo senza password', { tasti: [{ id: 'importa', nome: 'Seleziona file', idAutomazione: 'selectFileButtonLinkRow' }, { id: 'elimina', nome: 'Elimina dati' }] }, 'vuoto', false],
+  ['un profilo senza password', { tasti: [{ id: 'importa', nome: 'Seleziona file', idAutomazione: 'selectFileButtonLinkRow' }, { id: 'elimina', nome: 'Elimina dati' }] }, 'senzaTasto', false],
+  ['il tasto rinominato', { tasti: [{ id: 'importa', nome: 'Seleziona file' }, { id: 'boh', nome: 'Esporta le password' }, { id: 'elimina', nome: 'Elimina dati' }] }, 'guidata', false],
   ['l’esportazione vietata', { tasti: [{ id: 'esporta', nome: 'Scarica file', idAutomazione: 'exportPasswordsButton', stato: { abilitato: false } }] }, 'vietato', false],
   ['la pagina cambiata', { tasti: [{ id: 'elimina', nome: 'Elimina tutte le password' }, { id: 'boh', nome: 'Gestisci' }] }, 'guidata', false],
 ]) {
