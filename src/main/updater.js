@@ -38,7 +38,7 @@ const dip = {
   // A computer fermo (#4296): l'orologio, l'inattività di tutto il computer, cosa si perderebbe, e chi installa in silenzio.
   ora: () => Date.now(),
   fermoDaMs: () => require('electron').powerMonitor.getSystemIdleTime() * 1000,
-  impedimento: () => require('./impedimentiAggiornamento').impedimento(),
+  impedimento: (opzioni) => require('./impedimentiAggiornamento').impedimento(undefined, opzioni),
   chiudiBene: (versione) => require('./chiusuraPerAggiornare').chiudiBene(versione),
   lasciaStare: () => Riapertura.togli(),
   guardiano: (p) => Guardiano.lancia({ file: p.file, sha512: p.sha512, segno: Riapertura.percorso() }),
