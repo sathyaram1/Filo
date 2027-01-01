@@ -294,7 +294,11 @@
         else if (this.prende('||')) op = '||';
         else if (this.vede(';;')) return fine(this) ? out : no();
         else if (this.prende(';')) op = ';';
-        else if (this.prende('&')) { op = ';'; voce.sfondo = true; } else if (this.s[this.i] === '\n') op = ';';
+        else if (this.prende('&')) {
+          op = ';';
+          // Va in sottofondo tutta la catena di `&&` e `||`, in una shell sola.
+          for (let k = out.length - 1; ; k -= 1) { out[k].sfondo = true; if (out[k].op === ';') break; }
+        } else if (this.s[this.i] === '\n') op = ';';
         else if (this.i >= this.s.length || fine(this)) return out;
         else no();
       }
