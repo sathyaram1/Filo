@@ -15,6 +15,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const U = require(join(ROOT, 'src', 'main', 'updater.js'));
 const MIN = 60 * 1000;
 
+// Un orologio solo per tutto il file: il giro di updater.js è uno, e un'ora che torna indietro la prende per un risveglio.
+let ora = Date.now();
 let dati;
 let installatore;
 let notifiche;
