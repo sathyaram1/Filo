@@ -37,6 +37,13 @@ function togli() {
   try { fs.rmSync(file(), { force: true }); } catch (_) {}
 }
 
+// Di una finestra ridotta a icona Windows dice che non è massimizzata, anche se cliccandola tornerà a esserlo.
+const massimizzate = new WeakMap();
+function segui(win) {
+  const guarda = () => { if (!win.isDestroyed() && !win.isMinimized()) massimizzate.set(win, win.isMaximized()); };
+  for (const ev of ['maximize', 'unmaximize', 'restore']) win.on(ev, guarda);
+}
+
 function fotografa(win) {
   const r = win.getNormalBounds();
   return {
