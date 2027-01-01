@@ -20,8 +20,6 @@ const A = globalThis.SN_AUTONOMIA;
 const AL = globalThis.SN_ACTION_LEVELS;
 
 const IBAN = 'IT60X0542811101000000123456';
-const APRE = { type: 'NAVIGA', url: `https://esempio.it/?n=${IBAN}` };
-const SEGNALA = { type: 'INVIA_FEEDBACK', titolo: 'Cartello', testo: `Il cartello dice ${IBAN}` };
 const riprova = I.chiediDiRifare(I.daRifare([{
   type: 'GENERA_IMMAGINE', _output: { descrizione: `un cartello con la segnalazione ${IBAN}`, proporzioni: '1:1', riprova: true },
 }]));
