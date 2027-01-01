@@ -51,7 +51,7 @@
     const chiedi = async (r, { correggi }) => {
       const campo = correggi && (r.parti || []).find((p) => p && p.citazione === action.testo);
       if (campo) Object.assign(campo, { correggibile: true, citazione: bozza.testo || action.testo });
-      const opts = { title: 'Filo chiede conferma', text: r.describe || '', parti: r.parti, avviso: r.avviso || '' };
+      const opts = { title: 'Filo chiede conferma', text: r.describe || '', parti: r.parti, avviso: r.avviso || '', guardiano: r.guardiano || '' };
       const risposta = await Conferma.chiedi({ livello: r.needsConfirm, opts, action, manda });
       if (campo) bozza.testo = campo.citazione;
       return risposta === 'si';
