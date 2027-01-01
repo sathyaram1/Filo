@@ -89,6 +89,7 @@ beforeEach(async () => {
 });
 
 test('un permesso solo per tutto il giro, prima il punto di ripristino, poi Windows, driver e programmi; gli usati si chiedono dopo', async () => {
+  c.installati.push(programma('p-avast', 'Avast'));
   c.uso.push(uso('Avast', ORA - 90 * GIORNO));
   const g = await giro();
   assert.match(g.proposta, /ti chiederà il permesso una volta/);
