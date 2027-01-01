@@ -522,6 +522,6 @@ const _perProve = {
 };
 
 globalThis.SN_AVVISI_CENTRO_MAIN = {
-  avvia, allUscita, letto, collegati, taci, libera, downloadFinito, seguiImpostazioni, mostraEsempio, scambiaWindows, disponibili, ultimi, trovaDispositivo, _perProve,
+  avvia, allUscita, letto, collegati, taci, libera, downloadFinito, seguiImpostazioni, mostraCampo, scambiaWindows, disponibili, ultimi, trovaDispositivo, _perProve,
 };
 module.exports = globalThis.SN_AVVISI_CENTRO_MAIN;
