@@ -143,12 +143,7 @@
     LEGGI_PAGINA: {
       // Leggere è sola lettura, ma scaricare è una richiesta che esce: costa come aprire lo stesso indirizzo (NAVIGA).
       // La scheda già aperta si legge senza uscire: resta in chat. `_nonCompare` ed `_exfil` li scrive il main, mai l'LLM.
-      costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),      uscita: indirizzoCheEsce,
-      // Chi scrive la pagina è un autore ignoto, anche quando la pagina è una scheda dell'utente, salvo un sito fidato.
-      fonte: (a, out) => (out && (out.testo || out.text)
-        ? fonteFidata(out) || { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: out.fonte === 'scheda' ? 'ho letto una pagina aperta in una tua scheda' : 'ho letto una pagina web' }
-        : null),
-      describe: (a) => {
+      costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),      uscita: indirizzoCheEsce,      describe: (a) => {
         const url = indirizzoDi(a);
         if (!url && a && a.scheda) return ['Leggere la pagina aperta nella scheda ', cit(a.scheda)];
         if (a && a._nonCompare) {
