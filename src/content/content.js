@@ -1080,6 +1080,7 @@
       try { ricomparsi(); } catch (_) {}
       manda(stato(), false);
       mandaImpronte();
+      if (msg.testi === true) invia({ type: MSG.TAB_ACTIVITY, daInviare: testiDaInviare() });
     });
   }
 
