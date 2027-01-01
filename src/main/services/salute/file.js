@@ -178,7 +178,7 @@ const avanzo = (adesso) => (nome, s) => adesso - Math.max(s.mtimeMs, s.ctimeMs) 
 
 async function temporanei(cartella = os.tmpdir(), adesso = Date.now()) {
   const radice = await fsp.realpath(cartella).catch(() => null);
-  if (!radice || radice === path.parse(radice).root || radice === os.homedir()) return [];
+  if (!radice || radice === path.parse(radice).root || radice === os.homedir() || (await discoDiCasa())(await stat(radice))) return [];
   const parti = [];
   let peso = 0;
   for (const nome of await fsp.readdir(radice).catch(() => [])) {
