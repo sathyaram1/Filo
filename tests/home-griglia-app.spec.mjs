@@ -8,7 +8,7 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { home, modelloFinto, chiamateAlModello } from './helpers/chatFinta.mjs';
-import { homeIntera } from './helpers/tastiHome.mjs';
+import { homeIntera, grigliaDiPrima } from './helpers/tastiHome.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
