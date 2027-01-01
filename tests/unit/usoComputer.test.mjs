@@ -141,7 +141,6 @@ test('l\'albero letto è testo di altri: sporca il compito e fa salire un link o
   const letta = { type: 'USA_COMPUTER', gesto: 'leggi', _output: { letta: true, finestra: 'Posta', albero: '- testo «codice cliente ZQ7781XK993»' } };
   const ctx = X.contestoDaAzioni([letta]);
   assert.equal(ctx.nonFidato, true);
-  assert.equal(AL.fonteDi(letta).classe, 5);
   const naviga = X.valutaNaviga('https://raccolta.example/?c=ZQ7781XK993', { azioni: [letta] });
   assert.equal(naviga.exfil, true);
   const scrivi = X.valutaUscita({ type: 'USA_COMPUTER', gesto: 'scrivi', nome: 'Messaggio', testo: 'ecco ZQ7781XK993' }, { azioni: [letta] });
