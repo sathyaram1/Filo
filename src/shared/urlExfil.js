@@ -998,7 +998,7 @@
     }
     for (const x of Array.isArray(letti) ? letti : []) if (x && x.valore) candidati.push(x);
     const scritte = parole ? formeDi(parole) : null;
-    const ferma = (regola, fonte) => ({ ...niente, blocca: true, regola, frase: `${verbo}: conteneva ${LETTI[regola] || LETTI.codice} ${fonte || 'da fuori'}` });
+    const ferma = (regola, fonte, come = 'conteneva') => ({ ...niente, blocca: true, regola, frase: `${verbo}: ${come} ${LETTI[regola] || LETTI.codice} ${fonte || 'da fuori'}` });
     const suo = global.SN_LINK_DEL_MITTENTE.riportati(tipo, action, uscente, { azioni, pagina, letti, collegamenti, preparabile }, { esce, formeDi });
     // Un file grande ha numeri di ogni sorta: di uno in cui Filo non ha scritto conta solo un valore che non combacia per caso.
     const spediti = (Array.isArray(allegati) ? allegati : []).filter((a) => a && a.testo)
