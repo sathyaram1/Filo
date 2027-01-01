@@ -239,8 +239,13 @@
       if (/[|;&\n()]/.test(ch) || (!posix && ch === '\r')) {
         const vuoto = !cur.trim() && prima === null;
         chiudi();
-        if (ch === '|') tubo = dopo !== '|' && s[i - 1] !== '|';
-        else if (!vuoto) tubo = false;
+        if (ch === ')') parentesi = null;
+        if (ch === '|') {
+          tubo = dopo !== '|' && s[i - 1] !== '|';
+          // Dopo un gruppo (`(a; b) | c`, `done | c`) l'uscita può essere di ognuno dei pezzi prima.
+          const gruppo = vuoto || /^\s*(?:\}|done|fi|esac)\s*$/.test(ultimo ? ultimo.testo : '');
+          sorgenti = !tubo ? [] : gruppo ? pezzi.filter((p) => !p.verso.length) : [ultimo];
+        } else if (!vuoto) { tubo = false; sorgenti = []; }
         continue;
       }
       if (prima !== null && cur && /\s/.test(ch)) { senzaFile(); continue; }
