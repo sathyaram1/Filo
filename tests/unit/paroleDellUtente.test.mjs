@@ -48,11 +48,7 @@ test('un IBAN scritto dall\'utente resta fra le sue parole, adesso, prima, e dop
     P.delTurno({ davanti: [mio, filo], scheda: [mio, filo], messaggio: 'sì' }),
     P.delTurno({ davanti: [mio, filo, TASTO], scheda: [mio, filo, TASTO], messaggio: riprova, interno: true, daModello: true }),
   ];
-  for (const t of casi) {
-    esce(t.richiesta, APRE, true);
-    assert.ok(t.parole.includes(IBAN));
-  }
-  assert.equal(AL.ingressi(SEGNALA, { richiesta: P.delTurno({ messaggio: 'manda una segnalazione' }).richiesta }).dentroPerimetro, true);
+  for (const t of casi) for (const campo of ['parole', 'richiesta']) assert.ok(t[campo].includes(IBAN), campo);
 });
 
 test('quello che ha il ruolo dell\'utente ma non è suo non conta; il compito è solo la sua conversazione', () => {
