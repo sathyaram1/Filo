@@ -96,7 +96,8 @@
     // su più aperture della scheda.
     resetHistory(state);
     if (thread.length > 1 && Onb?.RESUME_NOTE) bubblesEl.appendChild(stepTrace(Onb.RESUME_NOTE));
-    for (const m of thread) {
+    for (const [i, m] of thread.entries()) {
+      for (const p of posate) if (p.dopo === i) bubblesEl.appendChild(p.bolla);
       const role = m.role === 'filo' ? 'filo' : 'user';
       pushHistory({ role, text: m.text });
       const bolla = makeBubble({ role, text: m.text, markdown: role === 'filo' });
