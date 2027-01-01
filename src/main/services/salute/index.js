@@ -235,6 +235,8 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
   const chiuso = !serveIlModello || (globalThis.SN_LIVELLI_PRIVACY.regola(impostazioni).livello === 'sempre' && !(chiesto && avvii));
   const giudizio = chiuso ? null : await giudica(l);
   if (giudizio && giudizio.aggressivi && giudizio.aggressivi.length) await guardaPassi(giudizio.aggressivi);
+  // A ricerca in corso non si sa chi altro usa il computer: la domanda sui programmi aspetta, o varrebbe già come fatta.
+  const dubbi = l.ricerca === 'cerco' || (solo && !solo.includes('programma')) ? [] : gruppo ? l.chiedere : daChiedere(l);
   const p = {
     id: crypto.randomUUID(), ts: _dip.adesso(), stato: 'proposta', chiesto, richiesti, giudizio, alModello: !chiuso && !!giudizio, lettura: ridotta(l), fuori: [], fatte: [], saltate: [],
     solo, minuti, nominati: suoi, chiedere: !solo || solo.includes('programma') ? (gruppo ? l.chiedere : daChiedere(l)) : [], bios: solo ? null : l.bios,
