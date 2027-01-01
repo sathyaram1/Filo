@@ -151,14 +151,13 @@
 
   function vociRiga(target) {
     const e = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
-    const r = e && e.closest('.salute-tolta');
+    const r = e && e.closest('.salute-tolta, .salute-domanda');
     if (!r) return [];
     const I = window.SN_ICONS || {};
     const voce = (icon, label, onClick) => ({ type: 'item', icon: typeof I[icon] === 'function' ? I[icon](16) : '', label, elemento: r, onClick });
-    return [
-      voce('undo', 'Rimetti', () => rimetti(r.dataset.ref)),
-      ...(r.dataset.tipo === 'avvio' ? [] : [voce('folder', 'Mostra nella cartella', async () => { const x = await manda('mostra', { ref: r.dataset.ref }); if (!x || !x.ok) dice(nonRiuscito(x)); })]),
-    ];
+    const mostra = (quale) => voce('folder', 'Mostra nella cartella', async () => { const x = await manda('mostra', quale); if (!x || !x.ok) dice(nonRiuscito(x)); });
+    if (r.matches('.salute-domanda')) return r.dataset.voce ? [mostra({ id: r.dataset.id, voce: r.dataset.voce })] : [];
+    return [voce('undo', 'Rimetti', () => rimetti(r.dataset.ref)), ...(r.dataset.tipo === 'avvio' ? [] : [mostra({ ref: r.dataset.ref })])];
   }
 
   function valoreDelCampo(k) {
