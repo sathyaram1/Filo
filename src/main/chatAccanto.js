@@ -253,6 +253,9 @@ class ChatAccanto {
     this.vista = null;
     this.pronta = false;
     this.inAttesa = [];
+    this.modo = '';
+    this.scheda = null;
+    clearTimeout(this._prepara);
     if (!vista) return;
     try { if (this.win && !this.win.isDestroyed()) this.win.contentView.removeChildView(vista); } catch (_) {}
     try { if (!vista.webContents.isDestroyed()) vista.webContents.close(); } catch (_) {}
