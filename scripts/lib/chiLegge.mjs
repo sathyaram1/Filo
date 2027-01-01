@@ -266,15 +266,15 @@ export function chiLegge({ rel, righe, file, sorgente, dentro, adesso = () => nu
   const out = new Map();
   const visti = new Set();
   const coda = [];
-  const segui = (f, nome, { chiavi, voce, largo, ambito = null }) => {
+  const segui = (f, nome, chiavi, ambito = null) => {
     const dove = `${f} ${nome} ${ambito ? ambito.pos : ''}`;
-    const k = `${dove} ${chiavi ? [...chiavi].sort().join() : '*'} ${voce} ${largo}`;
-    if (visti.has(k) || visti.has(`${dove} * false false`)) return;
+    const k = `${dove} ${chiavi ? [...chiavi].sort().join() : '*'}`;
+    if (visti.has(k) || visti.has(`${dove} *`)) return;
     visti.add(k);
-    coda.push({ f, nome, chiavi, voce, largo, ambito });
+    coda.push({ f, nome, chiavi, ambito });
   };
-  const metti = (f, r, largo) => { const k = `${f}:${r}`; if (!out.has(k) || !largo) out.set(k, [f, r, largo]); };
-  const cerca = (f, nome, { chiavi, voce, largo, ambito }, daFuori) => {
+  const metti = (f, r) => out.set(`${f}:${r}`, [f, r]);
+  const cerca = (f, nome, { chiavi, ambito }, daFuori) => {
     const a = di(f).albero;
     for (const id of a.compare(nome)) {
       if (ambito && (id.pos < ambito.pos || id.end > ambito.end)) continue;
