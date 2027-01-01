@@ -71,7 +71,7 @@ async function confermaLaProposta(app, page) {
   await clickConfirm(page, 'ok');
 }
 
-test('chat della home senza letture: la proposta confermata dall’owner è sua', async ({ app }) => {
+test('chat della home: la proposta confermata dall’owner parte con la sua prova ma resta di Filo', async ({ app }) => {
   await accesso(app, { admin: true });
   await confermaLaProposta(app, await home(app));
   await expect.poll(() => inviati(app)).toEqual([
