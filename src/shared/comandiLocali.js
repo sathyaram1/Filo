@@ -343,81 +343,118 @@
     return esiti.length && esiti.every(Boolean) ? esiti[0] : null;
   }
 
-  // ── Cosa porta con sé un comando che può spedire ─────────────────────────
-  const APPUNTI_LETTI = /(?:^|[^\w-])(?:pbpaste|get-clipboard|gcb|xclip|xsel|wl-paste)(?![\w-])/i;
-  // Oltre ai programmi di rete del classificatore, quelli che spediscono un file nominandolo.
-  const SPEDISCONO = /(?:^|[\s;|&({"'\\/])(?:rclone|gh|aws|gsutil|gcloud|az|s3cmd|mail|mailx|mutt|sendmail|msmtp|swaks|send-mailmessage|croc|wormhole|kdeconnect-cli|xdg-email)(?:\.exe)?(?=$|[\s"'])/i;
-  const INTERPRETI = /(?:^|[;|&(]\s*)\.\s|(?:^|[\s;|&({"'\\/])(?:bash|sh|zsh|dash|ksh|fish|source|eval|python[\d.]*|py|node|deno|bun|ruby|perl|php|awk|make|osascript|powershell|pwsh|cmd|wscript|cscript|mshta|iex|invoke-expression|certutil|bitsadmin)(?:\.exe)?(?=$|[\s"'])/i;
-  const PER_LA_CODA = /(?:^|[\s;|&(])git\s[^;|&]*\bpush\b/i;
+  // ── Cosa si può fare di un file dove è finito un codice ──────────────────
+  const LEGGONO = {
+    posix: /^(?:cat|less|more|head|tail|wc|nl|stat|file|diff|echo|printf|pwd)$/, cmd: /^(?:type|more|echo)$/,
+    powershell: /^(?:get-content|gc|cat|type|get-item|gi|test-path|echo|write-output|write-host)$/,
+  };
+  const DAGLI_APPUNTI = /^(?:pbpaste|get-clipboard|gcb|wl-paste)$/;
+  const TOLGONO = /^(?:rm|rmdir|unlink|shred|trash|trash-put|del|erase|rd|remove-item|ri)$/;
+  const APRONO = /^(?:xdg-open|open|start|ii|invoke-item|notepad|explorer)$/;
+  const SPOSTANO = {
+    posix: /^(?:mv|cp)$/, cmd: /^(?:copy|move|ren|rename)$/,
+    powershell: /^(?:copy-item|cpi|cp|copy|move-item|mi|mv|move|rename-item|rni|ren)$/,
+  };
+  const RINOMINANO = /^(?:ren|rename|rename-item|rni)$/;
 
-  // Un programma di rete lanciato, non una sua omonima dentro un nome (`cat links.txt`).
-  function programmaDiRete(s) {
-    const C = global.SN_CMD_CLASSIFY;
-    if (!C || !C.PROGRAMMI_RETE) return true;
-    return SPEDISCONO.test(s) || new RegExp(`(?:^|[\\s;|&({"'\\\\/])${C.PROGRAMMI_RETE.source}(?:\\.exe)?(?=$|[\\s"'])`, 'i').test(s);
+  // I comandi uno dopo l'altro di una riga, con le virgolette rispettate.
+  function divisi(comando, fam) {
+    const stacco = fam === 'cmd' ? /&&|\|\||&/y : /&&|\|\||[;\n]/y;
+    const out = [''];
+    let q = '';
+    for (let i = 0; i < comando.length; i++) {
+      const ch = comando[i];
+      if (q) { if (ch === q) q = ''; } else if (ch === '"' || (ch === '\'' && fam !== 'cmd')) q = ch;
+      stacco.lastIndex = i;
+      const m = q ? null : stacco.exec(comando);
+      if (m) { out.push(''); i += m[0].length - 1; } else out[out.length - 1] += ch;
+    }
+    // `wc -l < f` è `cat f | wc -l`.
+    const ingresso = /^([^'"<>|]+)<\s*('[^']*'|"[^"$`]*"|[^\s'"<>|&(]+)\s*(\|[\s\S]*)?$/;
+    return out.filter((x) => x.trim()).map((x) => (fam === 'posix' ? x.trim().replace(ingresso, (_, a, f, dopo) => `cat ${f} | ${a}${dopo || ''}`) : x));
   }
 
-  // Ciò che il comando nomina, per chi legge i file che spedirebbe. `sospetto` vale solo per i file dove è già finito un
-  // dato letto: un interprete che li può eseguire, o una cartella che si copia altrove.
-  function nominati(comando, perimetro, { scritti = true } = {}) {
+  // null se non tutto il comando è di quelli che restano su questo computer; altrimenti i file che ne nascono:
+  // `{ da, a }`, con `da` vuoto per chi raccoglie ciò che il comando stampa.
+  function restaQui(comando, perimetro) {
     const P = parti();
+    if (!P || !perimetro || typeof perimetro !== 'object') return null;
     const c = P.contesto(perimetro);
-    const s = String(comando || '');
-    const I = global.SN_INDIRIZZI_COMANDO;
-    let rete = !I || I.indirizziDelComando({ comando: s }).length > 0 || programmaDiRete(s);
-    const parole = P.argomenti(s.replace(/(?:&&|\|\||[;|<>()\n])/g, ' '), c).map((x) => x.testo);
-    const percorsi = new Set();
-    const nomi = new Set();
-    let sincrona = false;
-    const metti = (t) => {
-      if (!t || t.length > 4096) return;
-      nomi.add(t.split(/[\\/]/).pop());
-      const r = P.dove(t.replace(/^\$\{HOME\}/i, '~'), c);
-      if (r === P.MOTIVI.rete) rete = true;
-      if (!r || typeof r !== 'object') return;
-      // Un jolly prende i file della sua cartella.
-      const k = r.segs.findIndex((x) => /[*?[]/.test(x));
-      percorsi.add(P.assolutoDi(k < 0 ? r : { radice: r.radice, segs: r.segs.slice(0, k) }, c));
-      if (scritti && !sincrona && /[\\/]/.test(t) && sincronizzata(r, c, perimetro)) sincrona = true;
+    const fam = famiglia(c);
+    if (!fam || !c.home) return null;
+    const scrive = [];
+    const fuori = (w) => /:\/\/|[\\/]dev[\\/](?:tcp|udp)(?:[\\/]|$)/i.test(w.t) || P.dove(w.t, c) === P.MOTIVI.rete;
+    const ultimo = (t) => t.replace(/[\\/]+$/, '').split(/[\\/]/).pop();
+    const estensione = (t) => (/\.[^.\\/]+$/.exec(ultimo(t)) || [''])[0].toLowerCase();
+    // Il file o la cartella che riceve, se è della cartella personale e non cambia il formato di chi ci arriva.
+    const arrivo = (w, sorgenti = []) => {
+      const sta = (t) => (SEMPLICE.test(ultimo(t)) || sorgenti.some((x) => estensione(x.t) === estensione(t)) ? fileInCasa({ t }, '', c, perimetro) : '');
+      if (sta(w.t)) return sta(w.t);
+      const r = P.dove(w.t, c);
+      return sorgenti.length && r && typeof r === 'object' && sta(`${w.t.replace(/[\\/]+$/, '')}/${ultimo(sorgenti[0].t)}`) ? P.assolutoDi(r, c) : '';
     };
-    // `@file`, `--opzione=file`, `campo=@file`, `-Tfile`.
-    const conLeForme = (t) => {
-      for (const f of new Set([t, t.replace(/^@/, ''), t.replace(/^[^=]*=@?/, ''), t.replace(/^-[A-Za-z]/, ''), t.replace(/^[^@]*@/, '')])) metti(f);
+    const sposta = (nome, altre) => {
+      let nomi = altre;
+      let dove = null;
+      if (fam === 'powershell') {
+        const q = parametri(altre, ['path', 'literalpath', 'destination', 'newname', 'erroraction'], ['force', 'passthru']);
+        if (!q) return false;
+        const da = q.nomi.path || q.nomi.literalpath;
+        nomi = [...(da ? [da] : []), ...q.pos];
+        dove = q.nomi.destination || q.nomi.newname || null;
+      } else nomi = altre.filter((x) => !(x.nudo && (fam === 'cmd' ? /^\/-?y$/i : /^-[finpuv]+$/).test(x.t)));
+      if (nomi.some((x) => x.nudo && x.t.startsWith('-'))) return false;
+      dove = dove || nomi.pop();
+      if (!dove || !nomi.length) return false;
+      if (RINOMINANO.test(nome) && !/[\\/]/.test(dove.t)) dove = { t: nomi[0].t.replace(/[^\\/]*$/, '') + dove.t };
+      const a = arrivo(dove, nomi);
+      for (const x of a ? nomi : []) {
+        const r = P.dove(x.t, c);
+        if (!r || typeof r !== 'object') return false;
+        const k = r.segs.findIndex((y) => /[*?[]/.test(y));
+        scrive.push({ da: P.assolutoDi(k < 0 ? r : { radice: r.radice, segs: r.segs.slice(0, k) }, c), a });
+      }
+      return !!a;
     };
-    // Un comando o uno script fra virgolette («"$(cat 'f')"», «python -c "open('f')"») nomina i file come quello fuori. In
-    // una frase qualunque un punto o una tilde da soli non sono una cartella.
-    const codice = /\$\(|`/.test(s) || INTERPRETI.test(s);
-    const dentroLeVirgolette = (t, n = 0) => {
-      if (n > 4 || !/[\s"'`(),;]/.test(t)) return;
-      const trovate = P.argomenti(t.replace(/[;|<>()\n`,&{}[\]+]/g, ' '), c).map((x) => x.testo);
-      for (const x of new Set([...trovate, ...t.split(/[\s"'`;|<>(),&{}[\]+]+/)])) {
-        if (!x || x === t) continue;
-        if (codice || !/^[.~\\/]+$/.test(x)) conLeForme(x);
-        dentroLeVirgolette(x, n + 1);
+    for (const uno of divisi(String(comando), fam)) {
+      const pezzi = leggi(uno, fam, P.assolutoDi(c.home, c));
+      if (!pezzi || pezzi.some((p) => p.parole.some(fuori) || (p.dove && fuori(p.dove)))) return null;
+      const [w, ...altre] = pezzi[0].parole;
+      const nome = nomeDi(w);
+      if (pezzi.length === 1 && !pezzi[0].su) {
+        if (/^(?:cd|chdir|pushd|sl|set-location)$/.test(nome)) {
+          const r = altre.length ? P.dove(altre[altre.length - 1].t, c) : c.home;
+          if (altre.length > 2 || !r || typeof r !== 'object') return null;
+          c.cwd = r;
+          continue;
+        }
+        if (TOLGONO.test(nome)) continue;
+        if (/^(?:mkdir|md)$/.test(nome) && altre.length && altre.every((x) => (x.nudo && x.t === '-p') || arrivo({ t: `${x.t}/x` }))) continue;
+        if (SPOSTANO[fam].test(nome)) { if (!sposta(nome, altre)) return null; continue; }
+        const aperti = altre.filter((x) => x.t);
+        if (APRONO.test(nome) && aperti.length === 1 && !aperti[0].t.startsWith('-') && SEMPLICE.test(ultimo(aperti[0].t))) continue;
       }
-    };
-    const arrivi = new Set();
-    // Copiando da un altro computer (`scp host:x ~/Documenti`) l'ultima parola è dove arriva, non cosa parte.
-    const arriva = /^(?:scp|rsync|sftp)$/i.test(parole[0] || '') && parole.slice(1, -1).some((t) => /^[^\s/\\:]{2,}:/.test(t)) ? parole.length - 1 : -1;
-    parole.forEach((t, i) => {
-      const prima = parole[i - 1] || '';
-      // Dove il comando si sposta non è ciò che manda, ma i nomi dopo si leggono da lì.
-      if (/^(?:cd|chdir|pushd|sl|set-location)$/i.test(prima) || (prima === '-C' && /^git$/i.test(parole[i - 2] || ''))) {
-        const r = P.dove(t, c);
-        if (r && typeof r === 'object') c.cwd = r;
-        return;
+      for (const [i, p] of pezzi.entries()) {
+        const q = { ...p, su: '' };
+        const mio = nomeDi(p.parole[0]);
+        const opzioni = p.parole.slice(1).map((x) => x.t);
+        if (p.su === '>' || p.su === '>>') {
+          const a = arrivo(p.dove, p.parole.slice(1));
+          if (!a) return null;
+          scrive.push({ da: '', a });
+        }
+        if (p.su !== '<<<' && (LEGGONO[fam].test(mio) || cerca(q, fam, c) || (i && accorcia(q, fam)))) continue;
+        if (p.su !== '<<<' && !i && (DAGLI_APPUNTI.test(mio) || (/^x(?:clip|sel)$/.test(mio) && opzioni.some((o) => /^(?:-b?ob?|-out|--output)$/.test(o)) && opzioni.every((o) => /^-|^(?:c|clip|clipboard|p|primary)$/.test(o)))) && !opzioni.some((o) => /^-d(?:isplay)?$/.test(o))) continue;
+        if (i !== pezzi.length - 1) return null;
+        if (!p.su && negliAppunti(p, '', fam) != null) continue;
+        const f = p.su ? null : inUnFile(p, '', fam);
+        const a = f && arrivo(f.w, pezzi[0].parole.slice(1));
+        if (!a) return null;
+        scrive.push({ da: '', a });
       }
-      if (i === arriva || /^(?:-o|-O|-P|--output|--output-document|--output-dir|--directory-prefix|-[Oo]ut[Ff]ile)$/.test(prima)) {
-        const r = P.dove(t, c);
-        if (r && typeof r === 'object') arrivi.add(P.assolutoDi(r, c));
-        return;
-      }
-      conLeForme(t);
-      dentroLeVirgolette(t);
-    });
-    if (PER_LA_CODA.test(s) && c.cwd && c.cwd.segs) percorsi.add(P.assolutoDi(c.cwd, c));
-    return { rete, sospetto: INTERPRETI.test(s) || sincrona, primo: parole[0] || '', percorsi: [...percorsi], arrivi: [...arrivi], nomi: [...nomi], appunti: APPUNTI_LETTI.test(s) };
+    }
+    return scrive;
   }
 
-  global.SN_COMANDI_LOCALI = { comandoLocale, azioneLocale, riempito, nominati, comandoDi };
+  global.SN_COMANDI_LOCALI = { comandoLocale, azioneLocale, riempito, restaQui, sincronizzata, comandoDi };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
