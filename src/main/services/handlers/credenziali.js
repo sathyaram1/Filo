@@ -33,7 +33,7 @@ function elenco() {
   const stato = c.stato();
   const d = c.leggi();
   return {
-    ok: true, stato,
+    ok: true, stato, browser: Porta.offerta(), portate: Porta.ultimoGiro(),
     ...Object.fromEntries(TIPI.map((t) => [t, d[t].map((x) => riga(t, x))])),
     mai: d.mai.map((origine) => ({ origine, sito: nomeDi(origine) })),
     cestino: d.cestino.map((v) => ({ tipo: v.tipo, tolto: v.tolto, scade: v.tolto + CESTINO_MS, ...riga(v.tipo, v.voce) })),
