@@ -119,7 +119,7 @@
     let i = 0;
     while (i < testi.length - 1 && /^\w+=/.test(testi[i])) i += 1;
     const prog = programma(testi[i]);
-    if (!LANCIATORI.has(prog) && !PER_OGNI.has(prog)) return i;
+    if (!LANCIANO_ALTRI.has(prog)) return i;
     const k = testi.findIndex((t, j) => j > i && (POSANO.has(programma(t)) || scaricano(programma(t))));
     return k < 0 ? i : k;
   }
