@@ -211,7 +211,6 @@
       } else if (esito === 'archivia') {
         if (v.verifica === 'doppione') out.archivia.push({ numero, motivo: 'doppione', doppioneDi: numeroDellaVoce(v.doppione_di) });
         else if (NON_PIU_DA_FARE.indexOf(v.verifica) < 0) declassa(numero, 'archivia', 'archivio_senza_verifica');
-        else if (c.controllo && NON_PIU_DA_FARE.indexOf(v.controllo) < 0) declassa(numero, 'archivia', 'archivio_senza_controllo');
         else out.archivia.push({ numero, motivo: v.verifica });
       }
     }
