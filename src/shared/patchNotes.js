@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.78', date: '2027-01-01',
+      features: [
+        { testo: 'Filo ricorda le cose di te e apre i siti che conosce senza chiederti il permesso: un secondo modello controlla prima, senza vedere le pagine lette. Sotto la risposta leggi cosa ha imparato, con «Annulla».', segnalazione: 4500, apri: 'filo://newtab/' },
+      ],
+    },
+    {
       version: '0.3.77', date: '2027-01-01',
       features: [
         { testo: 'Porta il mouse sul «+» o nello spazio vuoto alla sua destra e scrivi: il testo compare lì e Invio apre una scheda nuova. Bastano le prime lettere di un sito, anche sbagliate, e accanto vedi dove porta; una domanda va a Filo.', segnalazione: 4023, apri: 'filo://newtab/' },

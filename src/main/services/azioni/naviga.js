@@ -765,8 +765,8 @@ async function preparaTitoloDelleSchede(action, { sender, schedeViste, type }) {
 }
 
 // «Cerca X sul sito Y» (#553): l'indirizzo lo costruisce Filo, dall'elenco dei siti o dal modulo di ricerca della home.
-async function preparaRicercaNelSito(action, { provenienza, confirmed, soloConferma, contesto, parole, sender }) {
-  if (!provenienza || confirmed || soloConferma) return null;
+async function preparaRicercaNelSito(action, { provenienza, confirmed, contesto, parole, sender }) {
+  if (!provenienza || confirmed) return null;
   return ricercaNelSito(action, { provenienza, contesto, parole, sender });
 }
 

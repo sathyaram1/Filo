@@ -324,24 +324,21 @@ test('il nome di un timer: recintato nell\'esito e nel riepilogo di un turno int
   }
 });
 
-// #1396 — il caso dell'intervista di benvenuto: la lezione confermata nel popup torna al modello come «voce 1», e la
-// cornice gli dice che l'utente quell'etichetta non l'ha mai vista (nel popup ha letto il testo vero).
-// Le due strade di #1130: col testo scritto insieme il modello rivede l'esito «in attesa»; la lezione da sola chiude
-// il turno sul popup, e il segnaposto arriva solo nel riepilogo del turno dopo.
-const stradeLezione = {
-  'lezione confermata nel popup: «voce 1» arriva al modello come segnaposto da non dire all\'utente': { testo: 'Te lo segno.' },
-  'lezione da sola, il turno si chiude sul popup: confermata, «voce 1» arriva al turno dopo come segnaposto': { testo: '' },
+// #1396 — di uno stile confermato nel popup il modello sa del sì al messaggio dopo, e l'utente riceve la risposta giusta.
+// Le due strade di #1130: col testo scritto insieme il modello rivede l'esito «in attesa»; lo stile da solo chiude il
+// turno sul popup, e il sì arriva solo nel riepilogo del turno dopo.
+const stradeStile = {
+  'stile confermato nel popup: il modello sa del sì, e la risposta dopo è quella al secondo messaggio': { testo: 'Te lo segno.' },
+  'stile da solo, il turno si chiude sul popup: il sì arriva al turno dopo': { testo: '' },
 };
 const DOMANDA_DOPO = 'puoi non chiedere conferma per cosa tu debba ricordarti?';
-for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeLezione)) test(nome, async ({ app, shell }) => {
+for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeStile)) test(nome, async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
   await expect(page.locator('#input')).toBeVisible();
   await configura(app);
-  // A Conservativo una lezione (costo 2) chiede l'OK anche a compito pulito (#530).
-  await livelloAutonomia(app, 'conservativo');
-  const lezione = 'L\'utente è lo sviluppatore di Filo.';
+  const lezione = 'Parla come allo sviluppatore di Filo.';
   const rivedeEsito = !!testoDelGiro;
 
   // Il finto risponde a COSA ha davanti, non al numero della chiamata (#1337.3): quando #1130 ha tolto un giro, la
@@ -365,7 +362,7 @@ for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeLezione)) tes
         try { if (testoDelGiro) onDelta && onDelta(testoDelGiro); } catch (_) {}
         return {
           ...base, text: testoDelGiro, finishReason: 'tool_calls',
-          toolCalls: [{ id: 'l1', name: 'SALVA_LEZIONE', arguments: JSON.stringify({ testo: lezione }) }],
+          toolCalls: [{ id: 'l1', name: 'IMPOSTA_PREFERENZA', arguments: JSON.stringify({ chiave: 'stile_agente', valore: lezione }) }],
         };
       }
       try { onDelta && onDelta(t); } catch (_) {}
@@ -386,8 +383,8 @@ for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeLezione)) tes
   await expect(page.locator(CONFIRM_HOST)).toHaveCount(0, { timeout: 5_000 });
 
   // #1446.2 — i passi dell'utente: visto il ✓ in chat scrive subito, e sotto il secondo messaggio arriva la risposta
-  // a lui, non un pezzo del turno della lezione.
-  await expect(page.locator('.dash-bubble-filo', { hasText: '✓ Ricordato' })).toBeVisible({ timeout: 5_000 });
+  // a lui, non un pezzo del turno dello stile.
+  await expect(page.locator('.dash-bubble-filo', { hasText: '✓' })).toBeVisible({ timeout: 5_000 });
   await page.locator('#input').fill(DOMANDA_DOPO);
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Va bene.' }), 'la risposta al messaggio dopo l\'OK non compare')
@@ -400,22 +397,16 @@ for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeLezione)) tes
   const sottoLaSeconda = bolle.slice(ultimaUtente + 1).map((b) => b.testo).join('\n');
   expect(sottoLaSeconda).toContain('Va bene.');
   expect(sottoLaSeconda).not.toContain('Me lo segno');
-  expect(sottoLaSeconda).not.toContain('Ricordato');
-  await expect.poll(() => app.evaluate(async () => {
-    const M = globalThis.SN_FILO_MEMORY;
-    return JSON.stringify({ memoria: await M.getMemory() });
-  }), { timeout: 5_000 }).toContain('sviluppatore di Filo');
+  expect(sottoLaSeconda).not.toContain('✓');
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).agentStyle), { timeout: 5_000 }).toBe(lezione);
 
   const calls = await app.evaluate(() => globalThis.__calls);
   expect(calls, rivedeEsito ? 'col testo scritto insieme il modello rivede l\'esito «in attesa»' : 'la lezione da sola chiude il turno sul popup')
     .toHaveLength(rivedeEsito ? 4 : 3);
-  const nota = /«voce 1» è un segnaposto tuo[^\n]*l'utente non lo vede da nessuna parte[^\n]*non scriverlo mai/;
   if (rivedeEsito) {
-    // Nell'esito «in attesa»: il modello sa che nel popup l'utente legge il testo vero.
     const esito = calls[1].find((m) => m.role === 'tool' && m.tool_call_id === 'l1');
     expect(esito).toBeTruthy();
     expect(esito.content).toMatch(/^In attesa della conferma/);
-    expect(esito.content).toMatch(nota);
   }
   // La conferma arrivata a risposta già scritta sta in testa alla domanda dopo: il turno già mandato non cambia (#1562.1).
   const domanda = calls[calls.length - 1].filter((m) => m.role === 'user').at(-1);
@@ -423,11 +414,6 @@ for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeLezione)) tes
     : domanda.content.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('\n');
   expect(riepilogo).toContain(DOMANDA_DOPO);
   expect(riepilogo).toContain('ha CONFERMATO');
-  expect(riepilogo).toMatch(/- Ricordato: «voce 1»\n/);
-  expect(riepilogo).toMatch(nota);
   expect(riepilogo).toContain('il popup di conferma si è chiuso con quel sì');
-  const conferma = await conta(app, riepilogo.slice(riepilogo.indexOf('ha CONFERMATO')), 'sviluppatore di Filo');
-  expect(conferma.volte).toBe(1);
-  // Lo stesso messaggio porta la lezione anche fra le cose successe e nella memoria nuova: ovunque sta in un recinto.
   expect((await conta(app, riepilogo, 'sviluppatore di Filo')).fuori).toBe(0);
 });

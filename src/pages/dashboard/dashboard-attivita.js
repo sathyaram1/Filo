@@ -11,6 +11,7 @@
     SN_DASH_ATT_BLOCCO: './dashboard-attivita-blocco.js',
     SN_DASH_ATT_ESITI: './dashboard-attivita-esiti.js',
     SN_DASH_ATT_LEZIONI: './dashboard-attivita-lezioni.js',
+    SN_DASH_ATT_RICORDI: './dashboard-attivita-ricordi.js',
     SN_DASH_ATT_FILE: './dashboard-attivita-file.js',
     SN_DASH_ATT_SALVATE: './dashboard-attivita-salvate.js',
     SN_DASH_ATT_SCHEDE: './dashboard-attivita-schede.js',
@@ -22,10 +23,10 @@
   const { segnaSistema, segnoRiga, makeActivityRow, rigaColTrascritto, conRiquadri, activityRowFor, tellActionInActivity, notaPrimaVolta, stepTrace } = global.SN_DASH_ATT_RIGHE;
   const { createActivity } = global.SN_DASH_ATT_BLOCCO;
   const { Conferme } = global.SN_DASH_ATT_ESITI;
-  const { lezioniImparate } = global.SN_DASH_ATT_LEZIONI;
+  const Ricordi = global.SN_DASH_ATT_RICORDI;
   const { iconaDellaScheda } = global.SN_DASH_ATT_SALVATE;
   const { esitoRiordino, riordinaSchede } = global.SN_DASH_ATT_SCHEDE;
-  const { bottoneApriComunque, bottoneChiudi, renderActionButton } = global.SN_DASH_ATT_BOTTONI;
+  const { bottoneApriComunque, bottoneChiudi, renderActionButton, unisciMuti } = global.SN_DASH_ATT_BOTTONI;
   const RA = global.SN_RIGHE_ATTIVITA;
   const { apribileComunque, esitoDiComando } = RA;
 
@@ -75,7 +76,7 @@
     if (!gruppo || !gruppo.daSentire.delete(a)) return;
     if (!gruppo.pendenti.size && gruppo.voci.length) proseguiQuandoLibero(chat, null, gruppo);
   }
-  const nuovoGruppo = () => ({ pendenti: new Set(), voci: [], daSentire: new Set() });
+  const nuovoGruppo = () => ({ pendenti: new Set(), voci: [], daSentire: new Set(), muti: [] });
   // Le scritture nell'archivio delle risposte ai bottoni ancora in volo: la ripresa le aspetta, o il modello rilegge la
   // domanda «non ancora data» accanto all'esito che la chiude (#1685.4).
   const inScrittura = new Set();
@@ -150,7 +151,7 @@
         } else if (tellActionInActivity(activity, a) && !anche) {
           continue;
         }
-      } else {
+      } else if (!RA.indirizzoFermato(a)) {
         const row = activityRowFor(a);
         if (row) {
           const riga = makeActivityRow(row.icona, row.parti || row.text,row.cambi, row.title || '');
@@ -165,6 +166,9 @@
       if (btn) wrap.appendChild(btn);
       if (String(a.type || '').toUpperCase() === 'SALVA_APPUNTO') hasAck = true;
     }
+    unisciMuti(gruppo.muti);
+    const fermati = Ricordi.per(actions, { chat });
+    if (fermati) container.appendChild(fermati);
     if (!wrap.childElementCount && !(hasAck && onAck)) return;
     // Per l'appunto salvato (già eseguito server-side) aggiungiamo un tasto ✓
     // che chiude la conversazione. Timer e sveglie non lo hanno più: la loro
@@ -174,7 +178,7 @@
       ok.classList.add('dash-action-btn-primary');
       wrap.appendChild(ok);
     }
-    container.appendChild(wrap);
+    container.insertBefore(wrap, fermati);
     // #159/#183 — le modifiche alle impostazioni di livello 2 NON sono chip
     // inerti da cliccare: il popup di conferma (che spiega cosa Filo sta per
     // fare e i rischi) si apre DA SOLO. Se nella stessa risposta ci sono più
@@ -212,8 +216,16 @@
   const RIGHE_VISTE = 4;
   function esitiArchiviati(voci, { chat = '' } = {}) {
     const E = global.SN_ESITO;
-    const lista = (Array.isArray(voci) ? voci : []).filter((v) => v && v.type);
-    if (!lista.length) return { righe: null, nota: null };
+    const miei = [];
+    const lista = (Array.isArray(voci) ? voci : []).filter((v) => {
+      if (!v || !v.type) return false;
+      const a = E.azioneRiaperta(v);
+      const suo = !!a && (RA.lezioneImparata(a) || RA.indirizzoFermato(a));
+      if (suo) miei.push(a);
+      return !suo;
+    });
+    const ricordi = Ricordi.per(miei, { chat });
+    if (!lista.length) return { righe: ricordi, nota: null };
     const tutte = lista.length <= RIGHE_VISTE;
     const wrap = document.createElement('div');
     wrap.className = 'dash-bubble-actions dash-esiti-archiviati';
@@ -247,12 +259,12 @@
       nota.textContent = summarizeActivity(lista, false);
       nota.title = riuscite.join('\n');
     }
+    if (ricordi) wrap.appendChild(ricordi);
     return { righe: wrap.childElementCount ? wrap : null, nota };
   }
 
   global.SN_DASH_ATTIVITA = {
     init,
-    lezioniImparate,
     // Il contratto: un blocco di attività appeso a `container`.
     create: createActivity,
     esitiArchiviati,

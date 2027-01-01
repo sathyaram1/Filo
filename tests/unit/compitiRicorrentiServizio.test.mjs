@@ -115,6 +115,14 @@ test('una fonte che non ha letto non vale, e quello che vuole una conferma non s
   assert.equal(await riga(), null);
 });
 
+test('col guardiano muto la pagina si salta, il giro continua e il suo esito dice quante ne ha saltate', async () => {
+  const c = await nuovo();
+  Main.imposta({ esegui: async () => ({ needsConfirm: 2, muto: true, describe: 'x' }) });
+  copione = [[leggi()], []];
+  assert.equal((await Main.corri(c.id)).esito, 'fatto');
+  assert.equal((await Main.uno(c.id)).ultimo.saltate, 1);
+});
+
 test('il tetto ferma il giro prima di passarlo, e il giro conta come fatto', async () => {
   const c = await nuovo();
   Main.imposta({ stima: async () => 0.15 });

@@ -118,6 +118,8 @@ function segnaDaFuori(daFuori = true) {
 }
 // Il testo del Ctrl+V nativo: l'evento `input` che segue non lo porta con sé (#968).
 let testoIncollato = null;
+// I pezzi entrati da fuori, com'erano: il guardiano legge il messaggio senza di loro (#4500).
+let pezziDaFuori = [];
 const percorsiImmagini = new Map();
 
 // ===== Le parti della home =====
@@ -742,8 +744,9 @@ inputEl.addEventListener('input', (e) => {
   if (e.inputType === 'insertFromPaste') {
     const incollato = typeof e.data === 'string' ? e.data : testoIncollato;
     testoIncollato = null;
+    if (incollato) pezziDaFuori.push(incollato);
     Term.virgoletteSuInserito(incollato, inputEl.selectionEnd);
-  }
+  } else if (e.inputType === 'insertFromDrop' && typeof e.data === 'string') pezziDaFuori.push(e.data);
 });
 
 // Il tasto microfono: si parla, e la richiesta parte come col tasto d'invio (o resta da correggere).

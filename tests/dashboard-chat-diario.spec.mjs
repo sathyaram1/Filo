@@ -11,7 +11,7 @@
 //
 // Ogni test asserisce il successo dal punto di vista dell'utente, e senza il
 // fix sarebbe rosso:
-//  (A) appunto e lezione hanno la loro riga e il riassunto le conta; il
+//  (A) appunto e ricordo hanno la loro riga e il riassunto conta l'appunto; il
 //      bottone che porta all'editor resta;
 //  (B) una lettura fallita lo DICE, e il riassunto non se ne vanta; un link a
 //      un indirizzo non ammesso non lascia un bottone che al click non fa nulla;
@@ -38,7 +38,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
-import { clickConfirm, CONFIRM_HOST, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
+import { guardianoPassa } from './helpers/chatFinta.mjs';
+import { clickConfirm, CONFIRM_HOST,fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
 
 // Un evento vecchio piantato nella cartella: serve a G per vedere la ripulita.
 const VECCHIO = 'vecchio-di-ieri.ics';
@@ -111,7 +112,7 @@ async function ripresaChiusa(app, page, nome, chiamate) {
   await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
 }
 
-test('A — appunto e lezione hanno la loro riga nel diario, e il riassunto le conta', async ({ app, shell }) => {
+test('A — appunto e ricordo hanno ciascuno la sua riga, e il riassunto conta l\'appunto', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
@@ -127,19 +128,15 @@ test('A — appunto e lezione hanno la loro riga nel diario, e il riassunto le c
     },
     { text: 'Segnato.' },
   ]);
+  await guardianoPassa(app);
 
   await page.locator('#input').fill('ricordami di comprare il latte, e sappi che non bevo caffè');
   await page.locator('#sendBtn').click();
 
-  // La lezione entra in ogni conversazione: costo 2, che finché manca il guardiano
-  // passa dal popup col testo anche a Normale (#592, #1312). Il giro si chiude lì (#1130).
-  const host = page.locator(CONFIRM_HOST);
-  await expect(host).toBeVisible({ timeout: 10_000 });
-  await scrollConfirmToEnd(page);
-  await clickConfirm(page, 'ok');
-  await expect(host).toHaveCount(0, { timeout: 5_000 });
-  // Senza quest'attesa il diario si guarda mentre la ripresa ha ancora il suo blocco vuoto a schermo (#2830).
-  await ripresaChiusa(app, page, '__fake', 2);
+  // Il ricordo lo decide il guardiano (#4500): la sua riga sta sotto la risposta, senza riquadri.
+  await expect(page.locator('#bubbles .dash-ricordi')).toContainText('non beve caffè', { timeout: 15_000 });
+  await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
+  await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
 
   // Il blocco c'è (prima: nessun blocco, nessuna traccia) e il riassunto dice
   // l'appunto.
@@ -153,8 +150,6 @@ test('A — appunto e lezione hanno la loro riga nel diario, e il riassunto le c
   const body = activity.locator('.dash-activity-body');
   await expect(body.locator('.dash-activity-row', { hasText: 'Appunto salvato' })).toHaveCount(1);
   await expect(body.locator('.dash-activity-row', { hasText: 'spesa' })).toHaveCount(1);
-  await expect(body.locator('.dash-activity-row', { hasText: 'Memorizzato' })).toHaveCount(1);
-  await expect(body.locator('.dash-activity-row', { hasText: 'non beve caffè' })).toHaveCount(1);
 
   // Il bottone che porta dove l'appunto è finito resta: la riga racconta, il
   // bottone ci porta.
@@ -982,30 +977,35 @@ test('H — l\'azione confermata lascia la sua riga, e il bottone diventa una ri
   const page = await newtabPage(app);
   await expect(page.locator('#input')).toBeVisible();
   await configureModel(app);
-  // Da Conservativo una lezione chiede l'OK: è l'azione confermata nel popup che non è un'impostazione.
-  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'conservativo' } }); });
+  // Da Conservativo togliere più sveglie chiede l'OK: è l'azione confermata nel popup che non è un'impostazione.
+  await app.evaluate(async () => {
+    await globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'conservativo' } });
+    await globalThis.SN_FILO_MEMORY.addAlarm({ label: 'palestra', time: '18:30' });
+    await globalThis.SN_FILO_MEMORY.addAlarm({ label: 'lavoro', time: '07:15' });
+  });
 
   await fakeProvider(app, [
-    { text: 'Me lo ricordo, se mi dici di sì.', toolCalls: [{ id: 'h1', name: 'SALVA_LEZIONE', arguments: JSON.stringify({ testo: 'L\'utente non beve caffè' }) }] },
-    { text: 'Me lo ricordo, se mi dici di sì.' },
+    { text: 'Le tolgo, se mi dici di sì.', toolCalls: [{ id: 'h1', name: 'CANCELLA_SVEGLIA', arguments: JSON.stringify({ tutte: true }) }] },
+    { text: 'Le tolgo, se mi dici di sì.' },
     { text: '' },
   ], '__fakeH');
 
-  await page.locator('#input').fill('ricordati che non bevo caffè');
+  await page.locator('#input').fill('togli tutte le sveglie');
   await page.locator('#sendBtn').click();
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'Me lo ricordo' })).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Le tolgo' })).toBeVisible({ timeout: 10_000 });
   const btn = page.locator('.dash-bubble-actions .dash-action-btn').first();
   await expect(btn).toBeVisible();
-  // Il popup si apre da solo: l'utente legge e conferma.
+  await btn.click();
   await clickConfirm(page, 'ok', { timeout: 10_000 });
   await ripresaChiusa(app, page, '__fakeH', 3);
+  expect(await app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.listTimers()).length)).toBe(0);
 
   // Il diario lo dice in cima e nella riga: prima restava «Conferma chiesta»
   // sotto un titolo «Come ha lavorato».
   const activity = page.locator('.dash-activity');
-  await expect(activity.locator('.dash-activity-label')).toContainText('memorizzato una cosa', { timeout: 10_000 });
+  await expect(activity.locator('.dash-activity-label')).toContainText('cancellato una sveglia', { timeout: 10_000 });
   await activity.locator('.dash-activity-head').click();
-  await expect(activity.locator('.dash-activity-body .dash-activity-row', { hasText: 'Memorizzato' })).toHaveCount(1);
+  await expect(activity.locator('.dash-activity-body .dash-activity-row', { hasText: /svegli/i })).toHaveCount(1);
 
   // Il bottone è la ricevuta di cosa è successo, non la frase al futuro.
   await expect(btn).toContainText('✓');

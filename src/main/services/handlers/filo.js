@@ -60,7 +60,7 @@ module.exports = function register(on, ctx) {
       // scrive dentro il messaggio dell'utente e la risposta, turno per turno.
       const chatId = msg.chatId || null;
       fineLavoro = require('../lavoriInCorso').inizia({ tipo: 'risposta', chat: chatId, testo: msg.userMessage, wc: sender && sender.wc, ambito: ctx.ambitoDellaFinestra(sender && sender.win) });
-      const r = await handleFiloChat({ userMessage: msg.userMessage, threadHistory: msg.threadHistory, image: msg.image, images: msg.images, reasoningReqId: msg.reasoningReqId, internal: !!msg.internal, dopoOk: msg.internal && Array.isArray(msg.dopoOk) ? msg.dopoOk.slice(0, 100) : null, daModello: !!msg.daModello, daFuori: msg.daFuori === true, chatId, inVista: Array.isArray(msg.inVista) ? msg.inVista.filter((x) => typeof x === 'string').slice(0, 500).map((x) => x.slice(0, 200)) : null, rispostaA: msg.rispostaA || null, schede: msg.schede, sender });
+      const r = await handleFiloChat({ userMessage: msg.userMessage, threadHistory: msg.threadHistory, image: msg.image, images: msg.images, reasoningReqId: msg.reasoningReqId, internal: !!msg.internal, dopoOk: msg.internal && Array.isArray(msg.dopoOk) ? msg.dopoOk.slice(0, 100) : null, daModello: !!msg.daModello, daFuori: msg.daFuori === true, incollati: Array.isArray(msg.incollati) ? msg.incollati.filter((x) => typeof x === 'string') : [], chatId, inVista: Array.isArray(msg.inVista) ? msg.inVista.filter((x) => typeof x === 'string').slice(0, 500).map((x) => x.slice(0, 200)) : null, rispostaA: msg.rispostaA || null, schede: msg.schede, sender });
       return { ok: true, ...r };
     } catch (e) {
       // La chat non è un log: a turno fallito l'utente deve leggere cosa non ha funzionato, non il
@@ -435,17 +435,33 @@ module.exports = function register(on, ctx) {
     return {
       ok: true, moduli, diario,
       sempreAperte: q.sempreAperte, nascoste: await Promise.all(q.nascoste.map(conFonti)),
-      inAttesa: await Promise.all(inAttesa.map(async (p) => ({ id: p.id, testo: p.testo, nata: p.ts, fonti: (await fontiNelFilo(p.fonti)) }))),
+      inAttesa: await Promise.all(inAttesa.map(async (p) => ({ id: p.id, testo: p.testo, mossa: p.mossa || 'scrivi', prima: p.prima || '', nata: p.ts, fonti: (await fontiNelFilo(p.fonti)) }))),
     };
   });
 
-  // Da un tratto che aveva letto testo di fuori la compattazione propone memorie, non le scrive: le decide l'utente.
+  // Un ricordo che il guardiano non ha potuto giudicare aspetta: qui lo decide l'utente, anche correggendolo.
   on(MSG.FILO_MEMORIA_PROPOSTA, async (msg, sender, origin) => {
     if (!isFilo(origin) && !sender?.isShell) return { ok: false, code: 'forbidden', error: 'forbidden' };
     if (!msg || typeof msg.id !== 'string' || typeof msg.tieni !== 'boolean') return { ok: false, error: 'bad_request' };
-    const r = await require('../compattazioneFilo').decidi(msg.id, msg.tieni);
-    if (r.ok) ctx.memoriaCambiata();
-    return r;
+    const l = msg.tieni && typeof msg.testo === 'string' ? correzioneDa(msg.testo) : {};
+    if (l.error) return l;
+    const r = await require('../compattazioneFilo').decidi(msg.id, msg.tieni, l.testo ? { testo: l.testo } : {});
+    if (!r.ok) return { ok: false };
+    ctx.memoriaCambiata();
+    if (r.p) require('../ricordiGuardati').decisoDalQuaderno(r.p, msg.tieni ? r.w : null);
+    return { ok: true, scritta: r.scritta, ...(r.rifiuto ? { rifiuto: r.rifiuto } : {}) };
+  });
+
+  // Un gesto sulla riga di un ricordo in chat (#4500). La pagina dice quale riga e cosa: il testo lo tiene l'archivio.
+  on(MSG.FILO_RICORDO, async (msg, sender, origin) => {
+    if (!isFilo(origin) && !sender?.isShell) return { ok: false, code: 'forbidden', error: 'forbidden' };
+    if (!msg || ![msg.chat, msg.id, msg.cosa].every((x) => typeof x === 'string' && x)) return { ok: false, error: 'bad_request' };
+    try {
+      return await require('../ricordiGuardati').mossa({ chat: msg.chat, id: msg.id, cosa: msg.cosa, testo: typeof msg.testo === 'string' ? msg.testo : '' });
+    } catch (e) {
+      console.warn('[Filo] gesto su un ricordo:', e?.message || e);
+      return { ok: false, error: 'Non ci sono riuscito: riprova.' };
+    }
   });
 
   // Una riga del diario delle conversazioni (#1563.2): gli stessi gesti di una riga di memoria, con le stesse risposte.
@@ -518,7 +534,11 @@ module.exports = function register(on, ctx) {
   on(MSG.FILO_MEMORY_RESTORE, async (msg, sender, origin) => {
     if (!isFilo(origin) && !sender?.isShell) return { ok: false, code: 'forbidden', error: 'forbidden' };
     if (msg && typeof msg.sempreAperta === 'string') return { ok: true, rimessa: !!(await FiloMem.addKeepOpen(msg.sempreAperta, msg.ts)) };
-    if (msg && typeof msg.proposta === 'string') return { ok: true, rimessa: await require('../compattazioneFilo').rimettiProposta(msg.proposta) };
+    if (msg && typeof msg.proposta === 'string') {
+      const p = await require('../compattazioneFilo').rimettiProposta(msg.proposta);
+      if (p) require('../ricordiGuardati').tornatoInAttesa(p);
+      return { ok: true, rimessa: !!p };
+    }
     if (!msg || typeof msg.id !== 'string') return { ok: false, error: 'bad_request' };
     const com = await FiloMem.descriviNascosta(msg.id);
     const rimessa = await FiloMem.restoreHidden(msg.id);

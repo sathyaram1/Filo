@@ -63,7 +63,7 @@ async function lasciaNellaConversazione(wcId) {
     const c = s.composizione;
     const citazione = await citazioneDelMessaggio(s.rispostaA, s.chatId);
     const { archiviata } = await archiviaDomanda(s.chatId, {
-      testo: s.domanda, immagini: c.immagini, daModello: c.daModello, ref: citazione.ref, schede: c.schede,
+      testo: s.domanda, immagini: c.immagini, daModello: c.daModello, ref: citazione.ref, schede: c.schede, incollati: c.incollati,
     });
     if (!archiviata) continue;
     scritti += 1;

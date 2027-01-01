@@ -16,7 +16,7 @@ const C = globalThis.SN_COMPOSIZIONE_CHAT;
 const FOTO = 'data:image/png;base64,AAAA';
 const PIENA = {
   text: 'guarda ⟦ Articolo⟧\nFile: /tmp/a.pdf', scritto: 'guarda ⟦ Articolo⟧', immagini: [FOTO], file: [{ percorso: '/tmp/a.pdf', nome: 'a.pdf' }],
-  percorsi: new Map([[FOTO, '/tmp/foto.png']]), daFuori: true, daModello: true, incollato: true,
+  percorsi: new Map([[FOTO, '/tmp/foto.png']]), daFuori: true, daModello: true, incollato: true, incollati: ['Articolo'],
   citata: [{ chat: 'c1', i: 2, testo: 'la risposta', scritto: 'la risposta', pos: 0 }],
   schede: [{ id: 't1', titolo: 'Articolo', url: 'https://esempio.it/a', icona: '' }],
   riferimenti: [{ titolo: 'Timer', testo: 'Pasta, 3 minuti', carta: 'timer:1' }],

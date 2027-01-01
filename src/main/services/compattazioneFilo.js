@@ -36,11 +36,13 @@ let timerGiorni = null;
 // dall'utente dallo stesso tratto non entra. → { scritta, rifiuto, riga } come SN_FILO_MEMORY.scriviLezione.
 const scriviMemoria = (testo, fonti) => globalThis.SN_FILO_MEMORY.scriviLezione(testo, fonti);
 
-// `chiama({ messages, motivo, incognito })` → il testo del modello; `applicaMemoria(testo, { fonti, origine, argomento })`
-// → scriviMemoria (o solo true/false); `riordina()` → il riordino delle memorie oltre i tetti. Li dà il main all'avvio
-// (chiamateModello.js), le prove li sostituiscono.
+// `chiama({ messages, motivo, incognito })` → il testo del modello; `esamina(memorie)` → il giudizio del guardiano su quelle
+// appena nate, che senza di lui aspettano l'utente; `applicaMemoria(testo, { fonti, origine, argomento })` → scriviMemoria
+// (o solo true/false); `riordina()` → il riordino delle memorie oltre i tetti. Li dà il main all'avvio (chiamateModello.js),
+// le prove li sostituiscono.
 const _dip = {
   chiama: null,
+  esamina: null,
   applicaMemoria: scriviMemoria,
   riordina: null,
   livello: async () => {
@@ -299,11 +301,10 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
   if (Number.isFinite(fontiDa) && !(Date.parse(s.fontiDa) < fontiDa)) s.fontiDa = new Date(fontiDa - 1).toISOString();
   s.guasto = 0;
   const inAttesa = [];
-  let scritte = 0;
-  // Da un tratto sospetto le memorie si propongono soltanto (§ Il sospetto, punto 4); dall'incognito nessuna.
-  // Ogni memoria tiene i messaggi che la dicono (`origine`: il controllo delle righe tolte guarda quelli); una proposta
-  // anche la lettura che l'ha resa sospetta, per chi decide. Senza messaggi citati le fonti sono tutto il pezzo e
-  // `origine` resta vuota: decide il testo.
+  // Ogni memoria passa dal guardiano (#4500), che ne vede le conversazioni (`chats`); dall'incognito non ne nasce nessuna.
+  // Ogni memoria tiene i messaggi che la dicono (`origine`: il controllo delle righe tolte guarda quelli) e, da un tratto
+  // sospetto, anche la lettura che lo rende tale. Senza messaggi citati le fonti sono tutto il pezzo e `origine` resta
+  // vuota: decide il testo.
   if (!incognito) {
     const lette = sospetto && letto.memorie.length ? await eventiDeiMessaggi(sospette) : [];
     let tuttoIlPezzo = null;
@@ -312,25 +313,18 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
       if (!origine.length && !tuttoIlPezzo) tuttoIlPezzo = await eventiDeiMessaggi(pezzo.map((x) => FC().chiave(x)));
       if (svuotato()) break;
       const fonti = origine.length ? origine : tuttoIlPezzo;
-      const proponi = () => {
-        const p = {
-          id: id(), testo: m.testo, ts: new Date(ora).toISOString(), fonti: globalThis.SN_QUADERNO.unisci(fonti, lette), origine,
-          ...(m.argomento ? { argomento: m.argomento } : {}),
-        };
-        s.inAttesa.push(p);
-        inAttesa.push(p);
+      // La riga in chat sta al più recente dei messaggi che la dicono, o in fondo al pezzo (#1835.1).
+      const suoi = pezzo.filter((x) => m.fonti.includes(FC().chiave(x)));
+      const daDove = suoi.length ? suoi : pezzo;
+      const ultimo = daDove.reduce((a, b) => (Date.parse(b.ts) >= Date.parse(a.ts) ? b : a));
+      const p = {
+        id: id(), mossa: 'scrivi', testo: m.testo, ts: new Date(ora).toISOString(), fonti: globalThis.SN_QUADERNO.unisci(fonti, lette), origine,
+        chat: ultimo.chat, chats: [...new Set(daDove.map((x) => x.chat))], dopo: ultimo.ts,
+        ...(m.argomento ? { argomento: m.argomento } : {}),
       };
-      if (sospetto) { proponi(); continue; }
-      try {
-        // `annuncio`: dove la chat dice «Ho imparato» (#1835.1), al più recente dei messaggi che la dicono o in fondo al pezzo.
-        const suoi = pezzo.filter((x) => m.fonti.includes(FC().chiave(x)));
-        const ultimo = (suoi.length ? suoi : pezzo).reduce((a, b) => (Date.parse(b.ts) >= Date.parse(a.ts) ? b : a));
-        const annuncio = { chat: ultimo.chat, ts: ultimo.ts };
-        const dove = m.argomento ? { argomento: m.argomento } : {};
-        const w = await _dip.applicaMemoria(m.testo, { fonti, origine, daSola: true, annuncio, ...dove });
-        if (scritta(w)) scritte++;
-        else if (w && w.daConfermare && !svuotato()) proponi();
-      } catch (e) { console.warn('[Filo] memoria della compattazione non scritta:', e?.message || e); }
+      s.inAttesa.push(p);
+      inAttesa.push(p);
+      if (typeof _dip.esamina === 'function') inEsame.add(p.id);
     }
     // La parte dell'utente si rifotografa adesso: chi è e preferenze oltre il loro tetto si riordinano prima (§ Le memorie).
     if (typeof _dip.riordina === 'function') {
@@ -349,19 +343,27 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
   CF().riparti(incognito);
   for (const fn of ascoltatori) { try { fn({ incognito, fino: s.a, motivo, inAttesa: inAttesa.length }); } catch (_) {} }
   diarioCambiato();
-  // Una proposta che aspetta e nessuno la vede aspetterebbe per sempre: lo si dice una volta, col salto al quaderno.
-  if (inAttesa.length) {
-    try {
-      require('./avvisoFinestra').avvisoQuandoPronta(
-        inAttesa.length === 1 ? 'Ho una cosa da ricordare che aspetta il tuo sì: è nel quaderno delle memorie.' : `Ho ${inAttesa.length} cose da ricordare che aspettano il tuo sì: sono nel quaderno delle memorie.`,
-        { chiave: 'memorie-in-attesa', tipo: 'memorie_in_attesa', azioni: [{ label: 'Apri il quaderno', openUrl: 'filo://quaderno/quaderno.html' }] },
-      );
-    } catch (_) {}
-  }
+  // Il giudizio non trattiene la compattazione: chi ha bisogno dell'esito aspetta `esame`.
+  const esame = (async () => {
+    if (!inAttesa.length) return;
+    if (typeof _dip.esamina === 'function') await _dip.esamina(inAttesa);
+    const ferme = (await module.exports.inAttesa()).filter((p) => inAttesa.some((x) => x.id === p.id)).length;
+    if (ferme) avvisaInAttesa(ferme);
+  })().catch((e) => console.warn('[Filo] memorie del riassunto:', e?.message || e));
   return {
-    fatto: true, motivo, ricevuto: messages.map((x) => x.content).join('\n\n'), ore: letto.ore, memorie: letto.memorie.map((m) => m.testo), inAttesa, scritte,
+    fatto: true, motivo, ricevuto: messages.map((x) => x.content).join('\n\n'), ore: letto.ore, memorie: letto.memorie.map((m) => m.testo), inAttesa, esame,
     fino: s.a, sospetto,
   };
+}
+
+// Una memoria che aspetta e nessuno la vede aspetterebbe per sempre: lo si dice una volta, col salto al quaderno.
+function avvisaInAttesa(n) {
+  try {
+    require('./avvisoFinestra').avvisoQuandoPronta(
+      n === 1 ? 'Ho una cosa da ricordare che aspetta il tuo sì: è nel quaderno delle memorie.' : `Ho ${n} cose da ricordare che aspettano il tuo sì: sono nel quaderno delle memorie.`,
+      { chiave: 'memorie-in-attesa', tipo: 'memorie_in_attesa', azioni: [{ label: 'Apri il quaderno', openUrl: 'filo://quaderno/quaderno.html' }] },
+    );
+  } catch (_) {}
 }
 
 // Chi tiene copie di quello che il tratto ha letto (le fonti delle chat) le pota quando il tratto si chiude.
@@ -750,36 +752,59 @@ async function svuota({ chat = null, incognito = null } = {}) {
   return testi;
 }
 
-// ── Le memorie proposte da un tratto sospetto: aspettano l'utente ──────────
+// ── I ricordi che aspettano: il guardiano, o l'utente se il guardiano non risponde (#4500) ──────────
+// Quelli sotto giudizio adesso: restano su disco, ma a chi li elenca si dicono solo quando il guardiano non ha risposto.
+const inEsame = new Set();
 async function inAttesa() {
-  return (await stato(false)).inAttesa.slice();
+  return (await stato(false)).inAttesa.filter((p) => p && !inEsame.has(p.id));
+}
+async function metti(ps) {
+  const s = await stato(false);
+  for (const p of ps) { inEsame.add(p.id); s.inAttesa.push(p); }
+  await salva(false);
+}
+const finitoEsame = (idProposta) => inEsame.delete(idProposta);
+async function esci(idProposta) {
+  const s = await stato(false);
+  inEsame.delete(idProposta);
+  if (!s.inAttesa.some((p) => p && p.id === idProposta)) return;
+  s.inAttesa = s.inAttesa.filter((p) => !p || p.id !== idProposta);
+  await salva(false);
 }
 // Scartata per sbaglio si rimette dall'avviso (#2556): basta l'ultima, e solo finché Filo è aperto.
 let ultimaScartata = null;
 async function rimettiProposta(idProposta) {
   const s = await stato(false);
   if (!ultimaScartata || ultimaScartata.p.id !== idProposta || s.inAttesa.some((p) => p && p.id === idProposta)) return false;
-  s.inAttesa.splice(ultimaScartata.i, 0, ultimaScartata.p);
+  const { p, i } = ultimaScartata;
+  s.inAttesa.splice(i, 0, p);
   ultimaScartata = null;
   await salva(false);
-  return true;
+  return p;
 }
-async function decidi(idProposta, tieni) {
+// `daSola`: lo tiene il guardiano e non l'utente; se nessuno sa dire da dove viene resta all'utente (`soloUtente`).
+// → { ok, scritta, rifiuto, p, w }.
+async function decidi(idProposta, tieni, { testo = '', daSola = false } = {}) {
   const s = await stato(false);
   const i = s.inAttesa.findIndex((p) => p && p.id === idProposta);
   if (i < 0) return { ok: false };
-  const [p] = s.inAttesa.splice(i, 1);
+  const [vecchia] = s.inAttesa.splice(i, 1);
+  const p = testo ? { ...vecchia, testo } : vecchia;
+  inEsame.delete(idProposta);
   if (!tieni) ultimaScartata = { p, i };
   let w = false;
-  if (tieni) {
+  if (tieni && p.mossa && p.mossa !== 'scrivi') {
+    try { w = await require('./ricordiGuardati').applica(p); } catch (e) { s.inAttesa.splice(i, 0, vecchia); throw e; }
+  } else if (tieni) {
     // Tenuta, la riga resta legata al punto del filo da cui è nata, o alle fonti se nessuno l'ha citato (`origine` vuota: decide
     // il testo). Le proposte di prima hanno solo le fonti.
     const senzaPunto = Array.isArray(p.origine) && !p.origine.length;
     const fonti = !senzaPunto && Array.isArray(p.origine) ? p.origine : (Array.isArray(p.fonti) ? p.fonti : []);
-    try { w = await _dip.applicaMemoria(p.testo, { fonti, ...(senzaPunto ? { origine: [] } : {}), ...(p.argomento ? { argomento: p.argomento } : {}) }); } catch (e) { s.inAttesa.splice(i, 0, p); throw e; }
+    try { w = await _dip.applicaMemoria(p.testo, { fonti, ...(senzaPunto ? { origine: [] } : {}), ...(p.argomento ? { argomento: p.argomento } : {}), ...(daSola ? { daSola } : {}) }); } catch (e) { s.inAttesa.splice(i, 0, vecchia); throw e; }
+    if (w && w.daConfermare) s.inAttesa.splice(i, 0, { ...p, soloUtente: true });
   }
   await salva(false);
-  return { ok: true, scritta: scritta(w), ...(w && w.rifiuto ? { rifiuto: w.rifiuto } : {}) };
+  return { ok: true, scritta: scritta(w), ...(w && w.rifiuto ? { rifiuto: w.rifiuto } : {}), p, w };
 }
 function scritta(w) { return w === true || !!(w && w.scritta); }
 
@@ -811,6 +836,6 @@ function imposta(dip) { Object.assign(_dip, dip || {}); }
 module.exports = {
   _dip, imposta, carica, compattato, fonteScaduta, compatta, riassumiGiorni, sezione, dimenticaChat, dimenticaPagine, righe, tokenDelTratto,
   diario, aParole, testiVivi, correggiRiga, togliRiga, rimettiRiga, cancellaRiga, svuota, suDiario,
-  segnaBase, base, limiti, scriviMemoria, inAttesa, decidi, rimettiProposta, suCompattazione, programmaFermo, avvia, dimenticaIncognito, azzera,
+  segnaBase, base, limiti, scriviMemoria, inAttesa, metti, esci, finitoEsame, decidi, rimettiProposta, suCompattazione, programmaFermo, avvia, dimenticaIncognito, azzera,
 };
 globalThis.SN_COMPATTAZIONE = module.exports;
