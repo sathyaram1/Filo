@@ -610,8 +610,13 @@ chiudi, se lo scegli in Preferenze → Impostazioni avanzate → «Quando
 installarla» (`src/main/aggiornamentoRegole.js`). Su Mac e su Linux prova a
 installarla quando chiudi Filo, ma lì l'installazione può fermarsi: in quel
 caso Filo te lo dice con una notifica, che spiega come installare la versione
-nuova a mano. Gli aggiornamenti vengono pubblicati come release ufficiali del
-progetto. Puoi disattivare gli
+nuova a mano. Su Windows, e su Linux dove può riscrivere il proprio file, Filo
+si aggiorna anche mentre non usi il computer: dopo 10 minuti fermo (si cambiano
+in Preferenze → Impostazioni avanzate) si chiude, installa la versione nuova
+senza mostrare niente e si riapre, con gli stessi controlli sul file scaricato
+(`src/main/aggiornamentoDaFermo.js`, `src/main/guardianoAggiornamento.js`). Gli
+aggiornamenti vengono pubblicati come release ufficiali del progetto. Puoi
+disattivare gli
 aggiornamenti automatici dalle impostazioni (Preferenze → Impostazioni
 avanzate → «Installa gli aggiornamenti da solo»), o chiedendolo a Filo, se
 preferisci controllarli a mano. Filo continua a controllare e ti avvisa
