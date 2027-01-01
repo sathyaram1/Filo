@@ -355,13 +355,19 @@ test('se l’utente torna si ferma entro un paio di secondi, Filo intanto rispon
   expect(await parole(app)).toEqual({ 'bollette = enel energia': 2 });
 });
 
-test('quello che al livello di autonomia vuole un sì aspetta nella riga: «Fallo» lo fa, «No» lo lascia stare', async ({ app }) => {
+test('quello che vuole un sì aspetta nella riga: «Fallo» lo fa, «No» lo lascia stare', async ({ app }) => {
   test.setTimeout(90_000);
   await prepara(app, [[impara('bollette = enel energia'), impara('luce = enel energia')]], { settings: { autonomia: { livello: 'conservativo' } } });
   await visita(app, 'Enel Energia, la tua fornitura');
   await aVuoto(app, 'bollette');
   await aVuoto(app, 'luce');
   const casa = await home(app);
+  // Una parola costa 1 e parte da sola: qui la si fa pesare 2, come un argomento che cambi qualcosa che resta.
+  await app.evaluate(() => {
+    const L = globalThis.SN_ACTION_LEVELS;
+    const veri = L.ingressi;
+    globalThis.SN_ACTION_LEVELS = { ...L, ingressi: (...a) => ({ ...veri(...a), costo: 2 }) };
+  });
   expect((await rifletti(app)).esito).toBe('finita');
   expect(await parole(app), 'niente prima del sì').toEqual({});
   await expect(riga(casa).locator('.dash-pagine-testo')).toHaveText('Stanotte Filo ha preparato 2 proposte');
