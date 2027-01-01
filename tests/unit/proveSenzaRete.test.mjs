@@ -92,6 +92,13 @@ test('da ogni porta fuori si rifiuta con l\'indirizzo, questa macchina e i finti
   }
 });
 
+test('uno spec che carica il codice di Filo nel processo delle prove non esce: la config di Playwright chiude la rete', () => {
+  const codice = `await import(${JSON.stringify(pathToFileURL(join(REPO, 'playwright.config.js')).href)});
+await fetch('https://servizio-vero.invalid/').catch((e) => console.log(String(e)));`;
+  const { uscita } = conNode(['--input-type=module', '-e', codice], ambienteAperto());
+  assert.match(uscita, /PROVA_SENZA_RETE.*servizio-vero\.invalid/);
+});
+
 test('sul codice vecchio la chiamata bloccata è un rosso atteso, non un errore della prova', (t) => {
   const dir = albero(t, "import { test } from 'node:test';\ntest('invia', async () => { await fetch('https://servizio-vero.invalid/'); });\n");
   let uscita = '';
