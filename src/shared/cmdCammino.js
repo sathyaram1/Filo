@@ -169,7 +169,7 @@
       const nome = n.parole.length ? testoDellaParola(n.parole[0]) : '';
       if (n.parole.length && (nome === null || SPOSTAMENTI.has(programOf(nome)) || SPOSTAMENTI.has(programOf(n.comando)))) {
         const ok = [];
-        const ko = senzaRimandi(n) ? [] : [...stati];
+        const ko = [...saltato];
         for (const [s, cs] of dopo) {
           const mossi = dopoIlCambio(n, s, cs, da);
           // Verso una cartella che non si sa qual è può essere riuscito: conta quella di prima.
