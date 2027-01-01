@@ -219,7 +219,7 @@
         ...(menu === 'perche' ? [voce('help', 'Perché non è riuscito?', () => d.chiedi(`Perché «${nome}» non è andato a buon fine? Nel resoconto c'è scritto: ${motivo}.`), riga)] : []),
         ...(menu === 'lascia' ? [voce('pin', 'Lascia questo', () => fai('lascia'), riga)] : []),
         ...(menu === 'rimetti' ? [voce('undo', 'Rimetti', () => fai('annulla'), riga)] : []),
-        ...(S().DA_TOGLIERE.includes(tipo) ? [voce('folder', 'Mostra nella cartella', () => fai('mostra'), riga)] : []),
+        ...(tipo && !SENZA_CARTELLA.includes(tipo) ?[voce('folder', 'Mostra nella cartella', () => fai('mostra'), riga)] : []),
         ...(['avvio', 'cache', 'programma', 'driver', 'windows'].includes(tipo) ? [voce('help', 'Cos\'è?', () => d.chiedi(`Cos'è «${nome}» e a cosa mi serve?`), riga)] : []),
       ];
     }
