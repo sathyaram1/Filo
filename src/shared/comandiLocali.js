@@ -467,14 +467,7 @@
       dove = dove || nomi.pop();
       if (!dove || !nomi.length) return false;
       if (RINOMINANO.test(nome) && !/[\\/]/.test(dove.t)) dove = { t: nomi[0].t.replace(/[^\\/]*$/, '') + dove.t };
-      const a = arrivo(dove, nomi);
-      for (const x of a ? nomi : []) {
-        const r = P.dove(x.t, c);
-        if (!r || typeof r !== 'object') return false;
-        const k = r.segs.findIndex((y) => /[*?[]/.test(y));
-        scrive.push({ da: P.assolutoDi(k < 0 ? r : { radice: r.radice, segs: r.segs.slice(0, k) }, c), a });
-      }
-      return !!a;
+      return !!arrivo(dove, nomi) && nomi.every((x) => typeof P.dove(x.t, c) === 'object');
     };
     for (const uno of divisi(String(comando).replace(/\s2>&1(?=\s*(?:[|;\n]|&&|$))/g, ''), fam)) {
       const pezzi = leggi(uno, fam, P.assolutoDi(c.home, c));
