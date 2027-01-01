@@ -30,7 +30,7 @@ async function chiediAWindows(comando) {
  * Chiede il permesso e tiene aperto il processo. `voci`: tutte quelle che potrà mai fare. → { ok, passo(chi, ms), chiudi() }
  * oppure { ok: false, causa }. `passo` torna sempre, allo scadere con «occupato»: di chi tace non si sa se sta scrivendo.
  */
-async function apri(voci, { lancia = chiediAWindows, attesaMs = ATTESA_SI_MS } = {}) {
+async function apri(voci, { mio = false, lancia = mio ? senzaPoteri : chiediAWindows, attesaMs = ATTESA_SI_MS } = {}) {
   const pipe = `filo-salute-${crypto.randomUUID()}`;
   const segno = crypto.randomUUID();
   const testo = Buffer.from(copione({ voci, pipe, segno }), 'utf8');
