@@ -138,12 +138,16 @@ function nomiDiArea(f) {
  * resta il solo spec omonimo. PURA.
  */
 function cheNominano(f, area, soglia) {
-  const nome = posix.basename(f).replace(/\.[^.]+$/, '').replace(/\./g, '-');
+  const nome = nomeDelFile(f);
   const nomi = [nome, `${posix.basename(posix.dirname(f))}-${nome}`];
   const chi = nomi.map((n) => riconosce(n, { prima: false }));
   const trovati = area.filter((s) => chi.some((r) => r(s)));
-  return trovati.length > soglia ? trovati.filter((s) => s === `tests/${nome.toLowerCase()}`) : trovati;
+  return trovati.length > soglia ? trovati.filter((s) => omonimo(f, s)) : trovati;
 }
+
+const nomeDelFile = (f) => posix.basename(f).replace(/\.[^.]+$/, '').replace(/\./g, '-');
+/** Lo spec che si chiama proprio come il file: `cmdRete.js` → `tests/cmdrete` o `tests/cmd-rete`. */
+const omonimo = (f, s) => [nomeDelFile(f).toLowerCase(), inKebab(nomeDelFile(f))].some((n) => s === `tests/${n}`);
 
 /**
  * Gli spec che un file porta sempre, anche in un'area larga: lui stesso se è uno spec, e PROVE_DI_CHI_DECIDE (per nome
