@@ -317,7 +317,8 @@ async function riaccendi(v) {
 // Rimette file e avvii di un piano, o solo quelli nominati. Ciò che non torna lo dice.
 async function annulla(id, { voce = '' } = {}) {
   await carica();
-  const p = pianoDi(id) || (id ? null : ultimo(['fatto', 'ferma']));
+  // Un lavoro fermato e poi superato da una proposta nuova ha ancora ciò che aveva tolto.
+  const p = pianoDi(id) || (id ? null : [...stato.piani].reverse().find((x) => ['fatto', 'ferma'].includes(x.stato) || (x.stato === 'superata' && x.fatte.some((v) => !v.tornata))));
   if (!p) return no(NON_CE);
   const dir = _dip.cartella();
   const quali = p.fatte.filter((v) => !v.tornata && (!voce || v.id === voce));
