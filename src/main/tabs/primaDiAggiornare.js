@@ -120,16 +120,38 @@ class PrimaDiAggiornare {
     return false;
   }
 
-  // { id della scheda: { t, d } }. Una scheda non ancora ricaricata tiene il secondo di prima.
-  async videoFermi() {
+  // Il valore di ogni scheda, per id. Una scheda non ancora ricaricata tiene quello di prima.
+  async _dalleSchede(script, diPrima, pulisci) {
     const out = {};
     await Promise.all(this.tabs.map(async (t) => {
       const wc = t.view && t.view.webContents;
-      const v = t.restoreVideo || (!t.isInternal && !t._rinviata && vivo(wc)
-        ? await Promise.race([wc.executeJavaScript(LEGGI_VIDEO, false).catch(() => null), attesa(1000)]) : null);
-      if (v && Number.isFinite(v.t) && Number.isFinite(v.d)) out[t.id] = { t: v.t, d: v.d };
+      const v = t[diPrima] || (!t.isInternal && !t._rinviata && vivo(wc)
+        ? await Promise.race([wc.executeJavaScript(script, false).catch(() => null), attesa(1000)]) : null);
+      const p = v && pulisci(v);
+      if (p) out[t.id] = p;
     }));
     return out;
+  }
+
+  // { id della scheda: { t, d } }
+  videoFermi() {
+    return this._dalleSchede(LEGGI_VIDEO, 'restoreVideo', (v) => (Number.isFinite(v.t) && Number.isFinite(v.d) ? { t: v.t, d: v.d } : null));
+  }
+
+  // { id della scheda: { y, m, in: [{ s, y }] } }, in pixel: la percentuale della sessione su una pagina lunga sbaglia di schermate.
+  puntiDiLettura() {
+    return this._dalleSchede(LEGGI_PUNTO, 'restorePunto', (p) => (Number.isFinite(p.y) && Number.isFinite(p.m) && Array.isArray(p.in)
+      ? { y: p.y, m: p.m, in: p.in.filter((r) => r && typeof r.s === 'string' && Number.isFinite(r.y)).map((r) => ({ s: r.s, y: r.y })) } : null));
+  }
+
+  // Falso se non c'è un punto da rimettere: vale la percentuale.
+  _rimettiPunto(tab, wc) {
+    const p = tab.restorePunto;
+    if (!p || !vivo(wc)) return false;
+    tab.restorePunto = null;
+    tab.restoreScrollPct = null;
+    if (sullaPaginaNata(tab)) wc.executeJavaScript(rimettiPunto(p, wc.getURL()), false).catch(() => {});
+    return true;
   }
 
   _rimettiVideo(tab, wc) {
