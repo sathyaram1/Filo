@@ -167,6 +167,7 @@ async function preparaContesto(T) {
   const threadMessages = [];
   // Le azioni il cui esito il modello ha davanti, da qualunque scheda e giorno: decidono se un NAVIGA di questo
   // turno può portare fuori dati (#587).
+  const FCx = globalThis.SN_FILO_CONTESTO;
   const lettureGettoni = await lettiDaiGettoni;
   const { azioniViste, fontiLette } = await apriLetture(chatId, {
     filo, ripresa: ripresa ? ripresa.renderedActions : [], nuove: lettureGettoni, coda: codaScheda,
