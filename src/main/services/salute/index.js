@@ -539,12 +539,12 @@ async function togliDaChiAspetta(p) {
   const resta = (v) => !fatte.has(v.id);
   for (const x of stato.piani) {
     if (x === p || !['proposta', 'scelta'].includes(x.stato) || suoiId(x).every(resta)) continue;
-    if (x.scelte) { x.scelte = x.scelte.filter(resta); x.testo = SS().testoProgrammi(x.scelte); } else if (x.genere) x.piano.voci = x.piano.voci.filter(resta);
+    if (!suoiId(x).some(resta)) Object.assign(x, { stato: 'superata', rimandata: null });
+    else if (x.scelte) Object.assign(x, { scelte: x.scelte.filter(resta), testo: SS().testoProgrammi(x.scelte.filter(resta)) });
     else {
       for (const k of ['file', 'avvii', 'passi']) if (x.lettura[k]) x.lettura[k] = x.lettura[k].filter(resta);
       ricomponi(x);
     }
-    if (!suoiId(x).length) { x.stato = 'superata'; x.rimandata = null; }
     await salva(x.id);
   }
 }
