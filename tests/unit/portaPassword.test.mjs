@@ -35,7 +35,7 @@ function banco() {
   const dir = cartellaTemporanea('filo-porta-');
   const scaricati = join(dir, 'Download');
   mkdirSync(scaricati);
-  const nuova = () => Raccolta.crea({ cartella: () => join(dir, 'porta-password'), cartelle: () => [scaricati], passoMs: 10 });
+  const nuova = (ora) => Raccolta.crea({ cartella: () => join(dir, 'porta-password'), cartelle: () => [scaricati], passoMs: 10, ...(ora ? { ora } : {}) });
   return { scaricati, nuova, r: nuova() };
 }
 
