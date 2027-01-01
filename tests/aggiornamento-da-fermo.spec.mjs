@@ -447,6 +447,70 @@ test('una domanda lasciata a metà nell\'Aiuto ferma l\'aggiornamento; chiuso l\
   await expect.poll(() => impedimento(app)).toBe(null);
 });
 
+test('un messaggio per Filo non mandato ferma l\'aggiornamento: un\'immagine nella home, una domanda nella chat accanto', async ({ app, openTab, testServer }) => {
+  const h = await home(app);
+  await app.evaluate(({ clipboard, ClipboardItem, nativeImage }) => {
+    const png = nativeImage.createFromBitmap(Buffer.alloc(40 * 40 * 4, 120), { width: 40, height: 40 }).toPNG();
+    return clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]);
+  });
+  await h.locator('#input').click();
+  await h.keyboard.press(process.platform === 'darwin' ? 'Meta+v' : 'Control+v');
+  await expect.poll(() => impedimento(app)).toBe(`messaggio ${h.url()}`);
+  await chiudi(app, h.url());
+  await testServer.openReady(openTab, '<title>Sito</title><p>ciao</p>');
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.chatAccanto.comanda('apri'));
+  const c = await chatAccanto(app);
+  expect(await impedimento(app), 'la chat aperta e vuota').toBe(null);
+  await c.locator('#input').click();
+  await c.keyboard.type('una domanda lunga lasciata a metà');
+  await expect.poll(() => impedimento(app)).toBe('messaggio');
+});
+
+test('un PDF si riapre dove si leggeva, con la chat accanto; compilato, ferma l\'aggiornamento', async () => {
+  test.setTimeout(90_000);
+  const corpo = pdfConModulo();
+  const sito = createServer((_q, r) => { r.writeHead(200, { 'content-type': 'application/pdf', 'content-length': corpo.length }); r.end(corpo); });
+  await new Promise((r) => sito.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${sito.address().port}/modulo.pdf`;
+  // Il lettore di PDF è un'altra pagina dentro la scheda: lo stato si chiede a lui.
+  const lettore = (app, cosa) => app.evaluate(async ({ BrowserWindow }, [u, js]) => {
+    const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.url === u);
+    const f = t && t.view.webContents.mainFrame.framesInSubtree.find((x) => x.url.startsWith('chrome-extension:'));
+    return f ? f.executeJavaScript(`(()=>{const v=document.querySelector('pdf-viewer');return v&&v.loadProgress_===100?${js}:null})()`) : null;
+  }, [url, cosa]);
+  const punto = (app) => lettore(app, '{y:Math.round(v.viewport.position.y),z:v.viewport.getZoom()}');
+  const dati = cartellaTemporanea('filo-pdf-');
+  let app = await lancia(dati);
+  try {
+    const shell = await primaFinestra(app);
+    await shell.evaluate((u) => window.filoShell.tabs.open(u), url);
+    await expect.poll(() => punto(app), { timeout: 20_000 }).not.toBe(null);
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.chatAccanto.comanda('apri'));
+    await chatAccanto(app);
+    await lettore(app, '(v.viewport.setZoom(1.4),v.viewport.setPosition({x:0,y:3000}),1)');
+    const prima = await punto(app);
+    expect(prima.y).toBeGreaterThan(2000);
+    expect(await impedimento(app), 'letto soltanto').toBe(null);
+    expect(await app.evaluate((_e, f) => process.mainModule.require(f).chiudiBene(process.mainModule.require('electron').app.getVersion()), join(ROOT, 'src', 'main', 'chiusuraPerAggiornare.js'))).toBe(true);
+    await chiudiApp(app);
+
+    app = await lancia(dati, ['--updated']);
+    await primaFinestra(app);
+    await expect.poll(() => punto(app), { timeout: 20_000 }).toEqual(prima);
+    await chatAccanto(app);
+    expect(await accantoAperta(app)).toBe(true);
+    expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.isFocused())), 'ha rubato il fuoco').toBe(false);
+
+    // Il campo sta in cima alla prima pagina; il testo non è ancora una modifica per il lettore finché il cursore è lì.
+    await lettore(app, '(v.viewport.setZoom(1),v.viewport.setPosition({x:0,y:0}),1)');
+    const campo = await lettore(app, '(()=>{const r=v.viewport.getPageScreenRect(0);return {x:r.x+r.width/2,y:r.y+r.height*0.15}})()');
+    const p = await pagina(app, url);
+    await p.mouse.click(campo.x, campo.y + 40);
+    await p.keyboard.type('Maria Rossi');
+    await expect.poll(() => impedimento(app)).toBe(`testo ${url}`);
+  } finally { await chiudiApp(app); sito.closeAllConnections(); sito.close(); }
+});
+
 test.describe('microfono', () => {
   test.use({ argomentiInPiu: ['--use-fake-device-for-media-stream'] });
   test('acceso ferma l\'aggiornamento, anche se resta viva solo una copia; spento dalla pagina non più', async ({ app, openTab, testServer }) => {
