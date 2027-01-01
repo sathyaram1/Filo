@@ -686,6 +686,18 @@
     }))].join('\n');
   }
 
+  // I testi che la riga può dare a un comando, parole e documenti, e se un `documento` c'è. Un `$` che la shell non espande è una
+  // lettera; il valore di una variabile non si sa.
+  function testiScritti(cmd, c) {
+    const lettera = (t) => t.replace(/[$`%]/g, '_');
+    const nodi = alberi(cmd, c).map((lista) => lista && [...ovunque(lista)]);
+    const testi = nodi.flatMap((tutti) => (tutti ? tutti.flatMap((n) => [
+      ...paroleDi(n).filter(Boolean).map((p) => p.pezzi.map((x) => (x.tipo === 'testo' ? lettera(x.v) : '$ignoto')).join('')),
+      ...n.rimandi.filter((r) => !r.parola && r.documento).map((r) => lettera(r.documento)),
+    ]) : [cmd]));
+    return { testi: [...new Set(testi)], documento: nodi.some((tutti) => !tutti || tutti.some((n) => n.rimandi.some((r) => r.op.startsWith('<<')))) };
+  }
+
   // I comandi di ogni lettura della riga, per chi cerca dove vanno in rete (cmdPezzi.js): { c, pezzi }, coi campi che dice lì.
   // `codice`: la riga è il testo dato a un linguaggio.
   function pezziPosix(cmd, c, codice) {
