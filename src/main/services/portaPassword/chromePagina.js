@@ -100,9 +100,12 @@ async function esporta({ driver, browser, lancia, salvaIn, arrivato, segnale, pa
 
   const barra = await finche(tempi.pagina, async () => barraIndirizzo(await albero(f)));
   if (!barra || !await mani.indirizzo(f, barra)) return fine('guidata');
-  // L'albero letto prima è scaduto: l'Invio vuole la barra di adesso.
-  const scritta = barraIndirizzo(await albero(f));
-  if (!scritta || senzaSchema(scritta.valore) !== senzaSchema(browser.pagina) || !await mani.invio(f, scritta)) return fine('guidata');
+  // L'albero letto prima è scaduto: l'Invio vuole la barra di adesso, con dentro l'indirizzo e nient'altro.
+  const scritta = await finche(tempi.scritto, async () => {
+    const b = barraIndirizzo(await albero(f));
+    return b && senzaSchema(b.valore) === senzaSchema(browser.pagina) ? b : null;
+  });
+  if (!scritta || !await mani.invio(f, scritta)) return fine('guidata');
 
   let vuotoDa = 0;
   const comando = await finche(tempi.pagina, async () => {
