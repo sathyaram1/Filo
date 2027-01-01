@@ -370,7 +370,7 @@
     let come = '';
     const visita = (testo, { c, valori }) => {
       const arrivi = [];
-      come = testoTocca(conVariabili(testo, { ...variabili, ...valori }), { c0, partenza: c, dati, sonda, intera: cmd, arrivi });
+      come = testoTocca(conVariabili(testo, { ...variabili, ...valori }, true), { c0, partenza: c, dati, sonda, intera: cmd, arrivi });
       if (come) throw new Toccati();
       return unaVolta(arrivi);
     };
