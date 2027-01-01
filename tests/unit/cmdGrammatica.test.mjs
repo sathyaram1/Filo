@@ -93,7 +93,9 @@ test('una variabile di cui non si sa il valore chiede conferma prima di leggere 
   const lungo = 'N'.repeat(299);
   chiedono(POSIX, ['kx=~/.gitconfig; k=a.txt; cat $k\\\nx', 'kx=~/.gitconfig; k=a.txt; cat "$k\\\nx"', `${lungo}=a.txt; cat $${lungo}ABC/etc/hostname`,
     'cat $-/etc/hostname', 'k=$-; cat "$k/etc/hostname"', 'cat $-.env', 'cd src; cd $0/../..; cat etc/hostname', 'FUNCNAME=src; cat $FUNCNAME/etc/hostname', 'DIRSTACK=a/b/c; cat $DIRSTACK/../../../etc/hostname'], 2);
-  libere(POSIX, ['k=src; cat "$k"\\\n/c.txt', 'k=a.txt; cat $k \\\n  b.txt', 'echo "$0" $-']);
+  // `$home` non è `$HOME`: di solito è vuota, e il file sta fuori dalla cartella personale.
+  chiedono(POSIX, ['cat $home/etc/hostname', 'cat "${home}/etc/hostname"', 'ls $home/etc'], 2);
+  libere(POSIX, ['DIR=src; for dir in a b; do git log $dir; done', 'k=src; cat "$k"\\\n/c.txt','k=a.txt; cat $k \\\n  b.txt', 'echo "$0" $-']);
 });
 
 test('una variabile in un percorso di rete non lo fa passare per locale', () => {
