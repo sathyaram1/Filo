@@ -63,7 +63,8 @@ const TETTO_PARTE_FISSA = 10580;
 // +35 per portare le password da un altro browser (#4261): un valore e dieci parole, nella parte in cache.
 // +290 per la salute del computer (#4268): una riga, nove operazioni e quattro parametri, nella parte in cache.
 // +70 per ciò che la lettura del disco trova (#4270): dieci parole, tre operazioni e un gruppo, nella parte in cache.
-const TETTO_STRUMENTI = 13890;
+// +50 per web(scarica) e +50 per il suo pulsante (#426, #1829): un'esportazione fatta da un pulsante della pagina.
+const TETTO_STRUMENTI = 13990;
 const token = (s) => FC.stimaToken(s);
 
 // Misure del 07/10 col contatore di Anthropic su claude-haiku-5-5 (circa 2,1 caratteri per token). Una stima più bassa
