@@ -392,11 +392,7 @@
       const motivo = scriveSopra(raw, c);
       if (motivo) return { level: 3, motivo, restaTre: true, motivoPrima: det.motivo };
     }
-    if (base !== 1) return det;
-    // I percorsi nati da una graffa (`cat {../../f,x}`) si misurano come li riceve il programma.
-    const aperte = shellPosix(c) && raw.includes('{') ? graffe(argomenti(raw, c).map((a) => a.testo)) : null;
-    const scritta = (t) => (/^[\w./:=@%+,-]+$/.test(t) ? t : `'${t.replace(/'/g, "'\\''")}'`);
-    return aperte ? peggiore(perimetroDi(raw, c), perimetroDi(aperte.map(scritta).join(' '), c)) : perimetroDi(raw, c);
+    return base === 1 ? perimetroDi(raw, c) : det;
   }
 
   // Dopo un `cd` la cartella è quella nuova, o la vecchia se il `cd` fallisce. Dove la shell la risolve in un modo
