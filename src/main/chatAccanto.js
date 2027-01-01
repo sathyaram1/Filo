@@ -254,7 +254,7 @@ class ChatAccanto {
       for (const d of this.inAttesa.splice(0)) this._manda(d);
       this.posa();
       if (this.visibile() || this.barraVisibile()) this._fuoco();
-      for (const t of trattenuti.splice(0)) for (const ev of eventiDi(t)) { try { wc.sendInputEvent(ev); } catch (_) {} }
+      batti(wc, trattenuti.splice(0));
     });
     wc.on('render-process-gone', () => { const era = this.aperta; this.tm.scriviOvunque?.barre.clear(); this._butta(); if (era) this.apri(); });
     // Chi clicca nella chat ci resta: la domanda che manda adesso non ridà la tastiera alla pagina.
