@@ -553,6 +553,7 @@ class EventiSchede {
         // Dal preload, come ogni zoom: `wc.setZoomLevel` accenderebbe la memoria di Chromium e muoverebbe le altre schede del sito.
         if (z != null) try { wc.send('filo:zoom-ricordato', z); } catch (_) {}
       }
+      this._rimettiVideo(tab, wc);
       if (typeof tab.restoreScrollPct !== 'number') return;
       const pct = Math.max(0, Math.min(100, tab.restoreScrollPct));
       tab.restoreScrollPct = null; // applica una volta sola
