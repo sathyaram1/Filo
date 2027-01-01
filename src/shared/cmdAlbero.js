@@ -624,8 +624,7 @@
   const senzaRimandi = (n) => {
     if (n.tipo !== 'semplice') return testoDi(n);
     const entrano = n.rimandi.filter((r) => r.op.startsWith('<') && r.documento === undefined && listeNelle([r.parola]).length);
-    const davanti = n.assegna.filter((a) => !DI_LINGUA.test(a.nome)).map((a) => `${a.nome}=${a.parola.scritta}`);
-    return [...entrano.map((r) => `echo ${r.parola.scritta} |`), ...davanti, ...n.parole.map((p) => p.scritta)].join(' ');
+    return [...entrano.map((r) => `echo ${r.testo} |`), n.netto].join(' ');
   };
   // I soli comandi, uno per riga coi suoi tubi, senza parole della shell e variabili di lingua: cicli e condizioni valgono ciò
   // che contengono. `rimandi` falso: anche senza redirezioni.
