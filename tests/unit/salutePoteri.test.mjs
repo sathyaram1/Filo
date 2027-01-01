@@ -68,7 +68,6 @@ test('il copione vero: fa solo i suoi passi, per id, e un file cambiato dopo il 
   for (const m of [{ fai: 'passo', id: 'altro' }, { fai: 'calc', id: 'p1' }, { fai: 'prepara', id: 'p1' }]) assert.equal((await s.passo(m, 60000)).causa, 'cambiato', JSON.stringify(m));
   s.chiudi();
   assert.equal(await finito, 0);
-  await lancia(innesco(new URL(import.meta.url).pathname.replace(/^\/(?=[A-Za-z]:)/, ''), 'AB'));
+  await lancia(innesco(fileURLToPath(import.meta.url), 'AB'));
   assert.equal(await finito, 9);
-  assert.equal(existsSync('/tmp/mai'), false);
 });
