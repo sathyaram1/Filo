@@ -142,6 +142,9 @@
         const m = s.match(/^(taci|zittisci|riparla)\s+(.+)$/i);
         if (!m) return null;
         const nome = m[2].trim();
+        // Solo il nome detto da chi chiede: questa frase torna al modello come parola di Filo, e il nome vero lo sceglie
+        // chi possiede il dispositivo. L'utente quello vero lo legge nella riga del cambio.
+        const detto = (come) => ({ label: `Avvisi di ${nome} → ${come}`, campo: `Avvisi ${come} per il dispositivo`, valore: nome });
         if (/^riparla$/i.test(m[1])) {
           const id = Object.keys(ora).find((k) => k === nome || String(ora[k]).toLowerCase() === nome.toLowerCase());
           if (!id) return { rifiuto: `«${nome}» non è fra i dispositivi zittiti` };
