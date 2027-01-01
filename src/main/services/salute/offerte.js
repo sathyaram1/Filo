@@ -217,6 +217,11 @@ async function personaliIn(dir, suoi = [], fondo = 4, dentro = false) {
 const eseguibile = (t) => (/^\s*"([^"]+\.exe)"/i.exec(t || '') || /^\s*(.+?\.exe)/i.exec(t || '') || [])[1] || '';
 /** Il programma tiene qualcosa dell'utente? Una sua cartella piena fra i documenti, o file personali fra i suoi dati. */
 async function haDati(p, casa = os.homedir()) {
+  // Windows cancella da sé la cartella di un programma dello Store, qualunque cosa ci sia.
+  if (p.ramo === 'NEGOZIO') {
+    const sua = path.join(casa, 'AppData', 'Local', 'Packages', p.chiave || '-');
+    for (const d of ['LocalState', 'RoamingState']) if ((await elencoDi(path.join(sua, d))).length) return true;
+  }
   const suoi = [p.dove, ...[p.icona, p.togli].map((t) => eseguibile(t) && path.dirname(eseguibile(t)))].map((d) => String(d || '').replace(/^"|"$/g, '')).filter((d) => d.length > 3);
   const nome = S().piatto(p.nome);
   const prima = nome.split(' ')[0];
