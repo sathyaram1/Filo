@@ -151,7 +151,6 @@
     ESEGUI_COMANDO: {
       // Filo lancia un comando nel terminale (#146.6). Il costo 0–4 lo dà il comando EFFETTIVO, misurato dal main
       // (mai dall'LLM) con la mappa di src/shared/cmdClassify.js, costoDettaglio (#1313); una sequenza prende il più alto.
-      // L'uscita sporca il compito con la classe di ciò che ha letto (fonteDellUscita, #2987); 5 se scarica dal web.
       // Comando assente o classificatore non caricato → 3 per massima cautela.
       // `ctx.aMano`: l'ha battuto l'utente nella home, non incollato; lo dice il main, mai un campo dell'azione.
       costo: (a, ctx) => {
