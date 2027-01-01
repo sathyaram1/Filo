@@ -130,19 +130,9 @@ export function sorgenteDellaMappa(mappa, root) {
   };
 }
 
-/**
- * Gli spec della mappa (tests/<nome>, senza estensione) per le righe che il ramo cambia in `file`: `specs` passano dalle
- * funzioni cambiate o nominano il file (`omonime`) o la voce cambiata, `soloCaricano` sono gli altri che lo toccano.
- */
-export function sceltaDallaMappa({ mappa, file, base, root, omonime = null }) {
-  if (!file.length) return { specs: [], soloCaricano: [], nota: '' };
-  const mb = git(['merge-base', base, 'HEAD'], root);
-  const primaDi = mb.ok ? mb.out.trim() : base;
-  const diff = git(['diff', '-U0', '--no-color', '--no-ext-diff', primaDi, '--', ...file], root).out;
-  const { cambi, nota } = cambiDelDiff({ diff, primaDi, commitMappa: mappa.commit, root });
-  const { prove } = proveDelCambio(mappa, cambi, { sorgente: sorgenteDellaMappa(mappa, root), omonime });
-  const nomi = (xs) => xs.map((p) => p.spec.replace(/\.spec\.mjs$/, ''));
-  return { specs: nomi(prove.filter((p) => SI_LANCIA.has(p.livello))), soloCaricano: nomi(prove.filter((p) => !SI_LANCIA.has(p.livello))), nota };
+/** Le prove che la mappa non ha mai visto: la stessa riga per finish:check e per lo strumento. PURA. */
+export function testoIgnoti({ ignoti, mappa }) {
+  return ignoti ? `${ignoti} spec la mappa non li conosce (ne ha registrati ${mappa.prove.length}; gli altri sono nuovi, o in una parte della suite che non è arrivata in fondo): quelli li scelgo per area e nome.` : '';
 }
 
 /** Cosa ha scelto la mappa, o perché non c'era: finish:check lo stampa prima di partire. PURA. */
