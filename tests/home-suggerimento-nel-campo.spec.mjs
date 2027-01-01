@@ -172,6 +172,8 @@ test('riletta dal filo e rimessa con Modifica, o commento di una citazione, la r
   await expect(risposte).toHaveCount(3, { timeout: 15_000 });
   const { messaggi } = await conversazioneCon(app, CERCA_RICHIESTA);
   const ultima = messaggi.filter((m) => m.role === 'user').pop();
-  expect(ultima.text).toContain('grazie');
-  expect(ultima.daModello || ultima.daFuori, JSON.stringify(ultima)).toBe(true);
+  expect(ultima.text).toBe(`${RICHIESTA}\ngrazie`);
+  // Al guardiano la richiesta scritta dal modello non arriva come parole dell'utente.
+  expect(typeof ultima.propria, JSON.stringify(ultima)).toBe('string');
+  expect(ultima.propria).not.toContain('esempio.test');
 });
