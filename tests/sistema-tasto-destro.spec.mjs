@@ -286,7 +286,7 @@ test('la riga di sistema nella chat: apre il riquadro della sua voce e si annull
 });
 
 test('una pastiglia delle Impostazioni rapide ha il suo menu: accenderla e la sua voce in Preferenze', async ({ app, shell }) => {
-  const page = await home(app);
+  const page = await conLeCarteSotto(app, await home(app));
   const pastiglia = page.locator('.dash-pastiglia', { hasText: 'Anteprima schede' });
   await expect(pastiglia).toBeVisible({ timeout: 8_000 });
   const acceso = (await pastiglia.getAttribute('aria-pressed')) === 'true';
