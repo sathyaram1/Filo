@@ -28,6 +28,9 @@ function fatti() {
   const Campi = require('../testoDeiCampi');
   const Permessi = require('../permessiPagine');
   const normali = tutte.filter((x) => !x.w._filoIncognito);
+  // Il testo torna se Filo lo conserva; le scelte di un questionario accanto a quel testo no (`_soloQui`, per frame).
+  const siPerde = (w, t) => w._filoTabs._testoNonInviato(t)
+    && (!Campi.tiene(t.view.webContents.id) || [...(t._soloQui || [])].some((k) => t._moduli && t._moduli.has(k)));
   return {
     incognito: finestre().filter((w) => w._filoIncognito).length,
     testi: normali.filter(({ w, t }) => prova(() => w._filoTabs._testoNonInviato(t) && !Campi.tiene(t.view.webContents.id), true)).map(({ t }) => String(t.title || t.url || '')),
