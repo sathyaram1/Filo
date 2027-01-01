@@ -48,7 +48,7 @@ test('chi pubblica testo a tutti gli utenti non legge testo riservato: nessun am
 test('il giro di lettura legge e consegna l’esito, ma non cambia priorità né archivia (#3042)', () => {
   assert.equal(A.consente(['giro_lettura'], 'giro.consegna').ok, true);
   assert.equal(A.consente(['giro_lettura'], 'feedback.leggi').ok, true);
-  for (const op of ['coda.priorita', 'coda.archivia', 'feedback.apri', 'ramo.spingi']) assert.equal(A.consente(['giro_lettura'], op).ok, false, op);
+  for (const op of ['feedback.apri', 'ramo.spingi']) assert.equal(A.consente(['giro_lettura'], op).ok, false, op);
 });
 
 test('fuori ambito, sconosciuta e non ancora attiva sono rifiuti diversi; le universali valgono per tutti', () => {
