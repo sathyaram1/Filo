@@ -70,7 +70,7 @@ function posizione(p) {
 }
 
 /** Il nodo come esce da Filo: solo i campi dichiarati, e mai il valore (né un nome ricavato dal valore) di un campo password. */
-function nodoNormale(n) {
+function nodoNormale(n, { conId = false } = {}) {
   const isPassword = ePassword(n);
   const valore = stringa(n.valore);
   let nome = stringa(n.nome, 500);
