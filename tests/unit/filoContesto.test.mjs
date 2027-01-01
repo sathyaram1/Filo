@@ -278,7 +278,7 @@ test('il testo di fuori resta una lettura anche quando torna dall\'archivio: ric
   const [t] = FC.tratti(vecchi);
   assert.equal(t.daFuori.length, 1, 'il tratto non sa che il suo esito viene da fuori');
   assert.match(FC.testoRicordo(t), /CODICE-IN-FONDO/, 'il modello vede la coda del ricordo');
-  // Qualunque azione che riporti quel testo lo dichiara in `daFuori`: sporca il compito e conta per le uscite.
+  // Qualunque azione che riporti quel testo lo dichiara in `daFuori`, e conta per le uscite.
   const ricordo = { type: 'CERCA_CHAT', _output: { automatica: true, results: [], daFuori: t.daFuori } };
   const ctx = X.contestoDaAzioni([ricordo]);
   assert.equal(ctx.nonFidato, true);
