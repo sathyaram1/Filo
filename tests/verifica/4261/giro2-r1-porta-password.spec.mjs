@@ -3,8 +3,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test as base, expect, aspettaFinestra } from '../../fixtures/electron.mjs';
-import { riempi } from '../../helpers/cassaforte.mjs';
-import { chiedi, home, modelloFinto, ripristina } from '../../helpers/chatFinta.mjs';
+import { impostazioni, riempi, salvate } from '../../helpers/cassaforte.mjs';
+import { chiamateAlModello, chiedi, home, modelloFinto, ripristina } from '../../helpers/chatFinta.mjs';
 import { driverFinto } from '../../helpers/cuaDriverFinto.mjs';
 import { cartellaTemporanea, togliCartella } from '../../helpers/percorsi.mjs';
 
