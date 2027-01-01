@@ -1962,6 +1962,7 @@ module.exports = {
   marcaOrigine,
   list,
   scaricaInCorso,
+  nonFiniti,
   elenco,
   clearCompleted,
   remove,
