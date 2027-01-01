@@ -95,7 +95,7 @@ test('#3723: la punta che il riallineamento non ha mosso è un confronto vero: n
   const reportRebase = reportDelRiallineamento('Nessuna modifica: la base era già aggiornata.', { dal: RIALLINEATO, punta: RIALLINEATO });
   const r = consegna({ shaVerificato: RIALLINEATO, reportRebase });
   assert.match(r.instructions, /Il riallineamento non ha cambiato niente/);
-  assert.match(r.instructions, /Restano gli unit/);
+  assert.doesNotMatch(r.instructions, /finish:check|gli unit/, 'li ha già lanciati chi ha rifatto la base (#4553)');
   assert.doesNotMatch(r.instructions, /Il confronto manca/);
   assert.match(r.instructions, /> Nessuna modifica: la base era già aggiornata\./);
   assert.match(r.err, /il riallineamento non ha cambiato niente/);
