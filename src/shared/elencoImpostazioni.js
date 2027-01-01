@@ -121,7 +121,7 @@
       'pannelloDestro.attesaMs': numero('Millisecondi sul bordo prima che il pannello si apra.', limiti(C.BARRA_LATERALE_LIMITI.attesaMs), MS),
       'pannelloDestro.uscitaMs': numero('Millisecondi dopo che il mouse esce prima che il pannello si chiuda.', limiti(C.BARRA_LATERALE_LIMITI.uscitaMs), MS),
       'pannelloDestro.striscia': siNo('Una striscia sottile segna dove sta il pannello.'),
-      'pannelloDestro.bloccato': siNo('Il pannello resta aperto accanto alla pagina.'),
+      'pannelloDestro.bloccato': siNo('Il pannello resta aperto accanto alla pagina. La barra delle foto ha il suo lucchetto, a parte.'),
       'avvisoSchermoPieno.durataMs': numero('Millisecondi in cui resta l\'avviso che un sito è a schermo intero.', limiti(C.AVVISO_SCHERMO_PIENO_LIMITI.durataMs), 500),
       'zoomPagina.riquadroMs': numero('Millisecondi in cui resta in vista la percentuale dello zoom.', limiti(C.ZOOM_PAGINA_LIMITI.riquadroMs), 500),
       ...protette(USCITA, {
