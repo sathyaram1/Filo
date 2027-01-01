@@ -43,6 +43,7 @@ const { StratoDeiRiquadri } = require('./stratoDeiRiquadri');
 const { StratoDelMenu } = require('./stratoDelMenu');
 const { BarraIndirizzo } = require('./barraIndirizzo');
 const { ScriviNellaFila } = require('./scriviNellaFila');
+const { ScriviOvunque } = require('./scriviOvunque');
 const SchedeRecenti = require('./tabs/schedeRecenti');
 const ZoomPerSito = require('./tabs/zoomPerSito');
 const {
