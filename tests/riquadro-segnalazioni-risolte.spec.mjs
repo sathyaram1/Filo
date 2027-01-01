@@ -32,7 +32,6 @@ async function semina(app, schede, { novita = {}, vista = null, controllatoOra =
     PN.NOTES.length = 0;
     PN.NOTES.push({ version: app.getVersion(), date: '2026-12-22', features: [], fixes: [], ...novita });
     const KEYS = globalThis.SN_CONST.STORAGE_KEYS;
-    await globalThis.SN_STORAGE.setRaw(KEYS.LAST_SEEN_NOTES, null);
     await globalThis.SN_STORAGE.setRaw(KEYS.LAST_SEEN_VERSION, vista || app.getVersion());
   }, { clientId: CLIENT_ID, schede, novita, vista, controllatoOra });
 }
