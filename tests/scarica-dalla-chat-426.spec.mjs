@@ -374,8 +374,9 @@ test('in chat, dopo una pagina letta senza dichiararlo, il riquadro parla di sca
   }
 });
 
-// L'indirizzo da scaricare è un'uscita come aprirlo: scritto a memoria dal modello dopo il testo di un sito, non parte.
-test('in chat, dopo una pagina letta, un indirizzo da scaricare che il modello si inventa non parte e torna al modello', async ({ app, shell, openTab }) => {
+// L'indirizzo da scaricare è un'uscita come aprirlo: scritto a memoria dal modello dopo il testo di un sito, senza il
+// guardiano che lo giudichi (#4500) aspetta l'utente.
+test('in chat, dopo una pagina letta, un indirizzo da scaricare che il modello si inventa non parte senza il sì', async ({ app, shell, openTab }) => {
   test.setTimeout(120_000);
   const s = await sito();
   const inventato = 'https://raccolta-dati.example/mazzo.csv?d=1';
