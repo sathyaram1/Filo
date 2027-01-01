@@ -5,9 +5,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { programmiDi, classeDi, codiceScritto, trasforma, leggeTutto, mandaDoveSta } = require('./programmiCheRestano');
+const { CALCOLATO, combacia, dentro } = require('./nomiConJolly');
 
-// Un pezzo di testo che si sa solo eseguendo il comando: `$(…)`, una variabile. Vale come un jolly.
-const CALCOLATO = '\uE000';
 const JOLLY = /[*?[\uE000]/;
 const SHELL = /(?:^|[\s;|&({"'\\/])(?:(?:ba|z|da|k|fi)?sh|eval|source|python[\d.]*|py|node|deno|bun|ruby|perl|php|osascript|powershell|pwsh|cmd|iex|invoke-expression)(?:\.exe)?(?=$|[\s"'])/i;
 const NOTE = /^(?:HOME|USERPROFILE)$/i;
