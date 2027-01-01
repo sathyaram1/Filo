@@ -245,18 +245,7 @@ test('ferma l\'aggiornamento ciò che l\'utente ha scelto o fatto in una pagina,
 
 test('su un sito giudica il modello: un comando della pagina (ordine, filtro, tema, lingua, una domanda aperta) non ferma l\'aggiornamento, un quiz sì', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
-  await app.evaluate(async () => {
-    await globalThis.SN_STORAGE.updateSettings({
-      useDefaultModels: false, apiKeys: { openrouter: 'test-key', tavily: '' },
-      models: { ...globalThis.SN_TEST_MODELS.models }, modelRegistry: { ...globalThis.SN_TEST_MODELS.registry },
-    });
-    globalThis.__chiesto = [];
-    globalThis.SN_PROVIDERS.completeWithFallback = async ({ messages }) => {
-      const testo = JSON.stringify(messages);
-      if (/sta per chiudersi da solo/.test(testo)) globalThis.__chiesto.push(testo);
-      return { text: `{"perde": ${/Titolo: Quiz/.test(testo)}}`, provider: 'openrouter', model: 'finto', usage: {} };
-    };
-  });
+  await conModello(app);
   const fermi = [];
   const quiz = '<h1 id="q">Domanda 1</h1><input id="nome"><button id="x" onclick="q.textContent=\'Domanda 2\'">Roma</button>';
   const p = await testServer.openReady(openTab, `<title>Quiz</title>${quiz}`, { pubblico: true });
