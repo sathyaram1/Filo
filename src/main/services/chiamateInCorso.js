@@ -13,8 +13,13 @@ function fine() {
   ultimaFine = Date.now();
 }
 
+// Le domande che Filo fa per sapere se può chiudersi non sono un lavoro.
+const senzaConto = new AsyncLocalStorage();
+const nonContare = (fn) => senzaConto.run(true, fn);
+
 function segui(fn) {
   return function seguita(...args) {
+    if (senzaConto.getStore()) return fn.apply(this, args);
     aperte++;
     let esito;
     try { esito = fn.apply(this, args); } catch (e) { fine(); throw e; }
