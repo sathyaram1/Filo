@@ -1100,7 +1100,7 @@ async function riavvia(fermo) {
     return { ok: false, rinuncia: true, motivo: { codice: 'rete', frase: 'non riesco a controllare che non sia stata ritirata, forse manca la rete' }, frase: `Prima di installare la ${p.versione} controllo che non sia stata ritirata, e adesso non ci riesco: forse manca la rete. Riprova fra poco.` };
   }
   if (R.eRitirata(p.versione, ritirate)) {
-    return { ok: false, frase: `La ${p.versione} è stata ritirata perché ha un problema: non la installo.` };
+    return { ok: false, rinuncia: true, frase: `La ${p.versione} è stata ritirata perché ha un problema: non la installo.` };
   }
   if (sis === 'win32') {
     // Come all'avvio, l'impronta si guarda per ultima: dallo scaricamento, o dall'attesa qui sopra, il file può essere cambiato.
