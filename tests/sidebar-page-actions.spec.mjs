@@ -195,14 +195,12 @@ test('link: salva link per dopo è immediato e salva l\'href indicato', async ({
   await expect(page.locator('.sn-sidebar-log').last()).toContainText('fatto');
 });
 
-test('link: condividi link chiede conferma; OK invoca la condivisione sull\'href', async ({ openTab }) => {
+test('link: condividi link apre subito la condivisione sull\'href: a chi mandarlo lo sceglie l\'utente lì', async ({ openTab }) => {
   const page = await openTab(NEWTAB);
   await prep(page);
   await page.evaluate(() => { window.__filoSidebarTest.runPageAction({ op: 'share_link', selector: '#lnk' }); });
-  await expect(page.locator(CONFIRM_HOST)).toBeVisible();
-  await clickConfirm(page, 'ok');
-  await expect.poll(() => page.evaluate(() => window.__calls.shareLink.length)).toBe(1);
-  expect(await page.evaluate(() => window.__calls.shareLink[0])).toBe('https://example.com/article');
+  await expect.poll(() => page.evaluate(() => window.__calls.shareLink)).toEqual(['https://example.com/article']);
+  await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
 });
 
 test('link: apri in nuova scheda passa per il ponte NAVIGA (azione di sistema di #192.1)', async ({ openTab }) => {
