@@ -366,13 +366,18 @@ async function lascia({ id = '', voce = '', nome = '', gruppo = '' } = {}) {
   if (v) p.fuori.push(v.id);
   if (detto && !stato.daNonToccare.some((x) => S().piatto(x.nome) === S().piatto(detto))) stato.daNonToccare.push({ nome: detto, ts: _dip.adesso() });
   if (!gruppo && !detto) return no('dimmi cosa lasciare');
-  const prima = p ? p.piano.voci.length : 0;
-  if (p) await aggiorna(p); else await salva();
-  return { ok: true, lasciati: p ? prima - p.piano.voci.length : 0, testo: p ? p.testo : '' };
+  if (!p) { await salva(); return { ok: true, lasciati: 0, gia: 0, testo: '' }; }
+  const prima = mancano(p);
+  // Ciò che a lavoro partito è già stato tolto, o lo è in questo momento: chi lo nomina deve saperlo.
+  const gia = [...p.fatte.filter((x) => !x.tornata), ...p.piano.voci.filter((x) => x.id === p.ora)];
+  const giaTolte = (gruppo ? gia.filter((x) => x.tipo === gruppo) : S().combaciano(detto, gia)).length;
+  await aggiorna(p);
+  const resta = new Set(p.piano.voci.map((x) => x.id));
+  return { ok: true, lasciati: prima.filter((x) => !resta.has(x.id)).length, gia: giaTolte, testo: p.testo };
 }
 async function riammetti({ id = '', nome = '', gruppo = '' } = {}) {
   await carica();
-  const p = pianoDi(id) || ultimo(['proposta', 'ferma']);
+  const p = attivo(id, [...ATTIVI, 'vuota']);
   const via = new Set(nome ? S().combaciano(nome, stato.daNonToccare.map((x, n) => ({ id: String(n), nome: x.nome }))).map((x) => Number(x.id)) : []);
   const tolte = stato.daNonToccare.filter((_, n) => via.has(n)).map((x) => x.nome);
   stato.daNonToccare = stato.daNonToccare.filter((_, n) => !via.has(n));
