@@ -28,6 +28,7 @@ dall'elenco non si chiede e non ci si ferma: prendi l'opzione che consiglieresti
 per un trade-off di costo o di **sola ottimizzazione** (coi numeri misurati), un modello dentro la politica sui modelli,
 l'interfaccia, le scelte tecniche, se e quando fare un lavoro. Un gusto con due forme che costano poco si
 mette in prova (CLAUDE.md § Iniziativa).
+
 Il file è un JSON coi campi di SPEC-DOMANDE § 3.1:
 
 ```json
