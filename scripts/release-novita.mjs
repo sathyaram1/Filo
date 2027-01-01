@@ -320,7 +320,7 @@ export async function main(argv = process.argv.slice(2), { cwd = process.cwd(), 
   let sorgente;
   try { sorgente = readFileSync(file, 'utf8'); } catch (e) { return guasto(`il registro delle novità non si legge (${e.message})`); }
   const passphrase = parolaDellaCostruzione(env);
-  const r = await chiediNovita({ passphrase, versione, fetchImpl, url });
+  const r = await chiediNovita({ passphrase, versione, notte, fetchImpl, url });
   if (r.outcome !== 'done') {
     const perche = { no_passphrase: 'manca FILO_BUILD_PASSPHRASE', denied: 'il server non riconosce la parola d’ordine della costruzione', not_deployed: 'il server non espone ancora le novità del redattore' }[r.outcome];
     return guasto(perche || `il server non ha risposto (${r.reason})`);
