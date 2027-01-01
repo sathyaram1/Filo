@@ -54,7 +54,7 @@ test('fermata di continuo riprende da dov\'era, e trova solo le copie vere', asy
   assert.deepEqual([gruppi[0].insiemi.length, gruppi[0].peso], [3, 6 * MB]);
   assert.equal(gruppi[0].tieni, join(casa, 'Foto'), 'si tiene quella fuori dalla scrivania');
   for (const s of D.scelta(gruppi[0])) { assert.ok(s.resta.p.startsWith(join(casa, 'Foto'))); assert.equal(s.via.length, 1); }
-  rmSync(casa, { recursive: true });
+  togliCartella(casa);
 });
 
 test('un file di password si riconosce dal nome, e una guida che ne parla no', () => {
