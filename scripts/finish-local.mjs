@@ -366,7 +366,7 @@ export function specDaRilanciare({ checkOnly, ok, sha, tollerato }) {
   const dove = String(sha || '').slice(0, 8) || '—';
   return {
     rilancia: false,
-    nota: `▸ Spec delle aree toccate: li ha già corsi la verifica indipendente su ${dove}${tollerato ? ' (da lì il ramo si è mosso solo dentro le prove del giro)' : ''}, non li rifaccio.\n  La logica pura gira lo stesso: le prove del giro committate dopo quel controllo passano solo di qui.`,
+    nota: `▸ Spec delle aree toccate: il lavoro ha passato la verifica indipendente su ${dove}${tollerato ? ' (da lì il ramo si è mosso solo dentro le prove del giro)' : ''}, non li lancio. Li corre \`npm run finish:check\` prima della consegna, e la suite intera su main dopo la fusione.\n  La logica pura gira lo stesso: le prove del giro passano solo di qui.`,
   };
 }
 
