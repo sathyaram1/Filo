@@ -526,7 +526,11 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     // La scritta che si vede e quella per chi non vede possono dire cose diverse: vale il giudizio più caro.
     const giudica = (x) => {
       const tr = tratti(x.el);
-      return [R.classifica(tr), R.classifica({ ...tr, testo: x.vista })].sort((a, b) => b.costo - a.costo)[0];
+      const una = (t) => {
+        const g = R.classifica(t);
+        return g.genere === 'ignoto' && !R.INTERRUTTORE.test(t.ruolo || '') && R.soloEsporta(t.testo) ? { ...g, genere: 'naviga', costo: 0 } : g;
+      };
+      return [una(tr), una({ ...tr, testo: x.vista })].sort((a, b) => b.costo - a.costo)[0];
     };
     const conSi = (x) => ({ rif: rifDi(x.el), testo: x.testo });
     const voluto = R.norma(cmd.voluto || '');
