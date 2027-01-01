@@ -642,19 +642,10 @@
     intera(albero, []);
     for (const n of tutti) {
       for (const r of n.rimandi) {
-        if (n.tipo !== 'semplice' && r.parola && r.documento === undefined) righe.push(`cat ${r.op} ${scritta(r.parola)}`);
+        if (n.tipo !== 'semplice' && r.parola && r.documento === undefined) righe.push(`cat ${r.op} ${r.parola.scritta}`);
       }
-      if (n.tipo !== 'per') continue;
-      (n.valori || []).forEach(scritta);
-      const voci = vociScritte(n);
-      if (!voci) nota = false; else cicli.set(n.nome, [...(cicli.get(n.nome) || []), ...voci]);
     }
-    // Il valore di un ciclo passato a un'altra variabile non si segue, e nemmeno attaccato a una che non si sa (`$x$f`).
-    const daUnCiclo = (p) => p.pezzi.some((x) => x.tipo === 'variabile' && cicli.has(x.nome));
-    const conAltre = (p) => daUnCiclo(p) && p.pezzi.some((x) => x.tipo === 'variabile' && !cicli.has(x.nome));
-    if (tutti.some((n) => (n.tipo === 'per' ? [] : n.parole || []).some(conAltre))) nota = false;
-    if (tutti.some((n) => [...(n.assegna || []).map((a) => a.parola), ...(n.tipo === 'per' ? n.valori || [] : [])].some(daUnCiclo))) nota = false;
-    return { riga: righe.join('\n'), cicli, aTratti, nota, tutti };
+    return { riga: righe.join('\n'), tutti };
   }
 
   // Ogni comando della riga, anche dentro una sostituzione, uno per riga coi suoi tubi: per chi cerca nel testo un programma
