@@ -231,6 +231,7 @@
     const { sub, resto, cartelle } = gitParti(parole);
     const flag = (re) => resto.some((t) => re.test(t));
     if (sub === 'push' && (flag(/^(?:-f|--force(?:-with-lease(?:=.*)?|-if-includes)?|--mirror|--delete|-d|--prune)$/) || resto.some((t) => /^\+|^:/.test(t)))) return metti(det, 4, M.storia);
+    if (sub === 'push') return almeno(det, 3, M.pubblica);
     if (sub === 'rebase' && !flag(/^--(?:abort|quit|show-current-patch)$/)) return metti(det, 4, M.storia);
     if (sub === 'reset' && flag(/^--(?:hard|merge|keep)$/)) return metti(det, 4, M.storia);
     if (sub === 'filter-branch' || sub === 'filter-repo') return metti(det, 4, M.storia);
