@@ -5,7 +5,7 @@ const Salute = require('../salute');
 const { bersagliMostrati } = require('../porteUscita');
 
 const S = globalThis.SN_SALUTE;
-const OPERAZIONI = ['guarda', 'stato', 'lascia', 'riammetti', 'sistema', 'ferma', 'annulla', 'rimetti', 'no'];
+const OPERAZIONI = ['guarda', 'stato', 'lascia', 'riammetti', 'sistema', 'ferma', 'annulla', 'rimetti', 'no', 'spazio', 'trovati', 'leggi_tutto'];
 const MAX_GB = 100000;
 
 const rifiuto = (operazione, error) => ({ executed: false, kept: false, error, output: { operazione, error } });
