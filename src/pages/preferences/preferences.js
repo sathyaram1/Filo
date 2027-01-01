@@ -36,6 +36,7 @@
   const Salute = window.SN_PREF_SALUTE;
   const Schede = window.SN_PREF_SCHEDE;
   const Scorciatoie = window.SN_PREF_SCORCIATOIE;
+  const ScriviOvunque = window.SN_PREF_SCRIVI_OVUNQUE;
   const Siti = window.SN_PREF_SITI;
   const Stile = window.SN_PREF_STILE;
   const Suoni = window.SN_PREF_SUONI;
