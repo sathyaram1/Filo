@@ -745,7 +745,7 @@ async function dove({ id, voce, ref }) {
 async function aperta() {
   await carica();
   const p = ultimo(ATTIVI);
-  return p && p.chat ? { testo: p.testo, salute: { id: p.id, tipo: 'proposta' } } : null;
+  return p && p.chat ? { testo: p.testo, salute: { id: p.id, tipo: p.genere || 'proposta' } } : null;
 }
 async function perPreferenze() {
   await carica();
