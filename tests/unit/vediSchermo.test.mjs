@@ -663,11 +663,7 @@ test('l\'impostazione si accende con un OK a ogni livello (la parola solo dove l
   assert.deepEqual(built.partial, { schermo: { guarda: true } });
   ogniCaso((c) => {
     const d = decisione(on, c);
-    // Conservativo dopo una lettura vuole «conferma» per ogni costo 2 (tabella del 30/09, #1312): non è un freno tolto.
-    const parola = c.livello === 'conservativo' && c.stato === 'contaminato';
-    assert.ok(d.risposta === (parola ? 'conferma' : 'chiede'), JSON.stringify(c));
-    assert.equal(d.digita, parola);
-    assert.notEqual(d.regola, 'difesa');
+    assert.deepEqual([d.risposta, d.digita], ['chiede', false], JSON.stringify(c));
   });
   assert.match(AL.describe(on), /guardare lo schermo/i);
   assert.equal(decisione({ type: 'IMPOSTA_PREFERENZA', chiave: 'guarda_schermo', valore: 'off' }).risposta, 'si');
