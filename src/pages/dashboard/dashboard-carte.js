@@ -1147,6 +1147,7 @@
       const b = el('button', 'dash-menu-voce', v.etichetta);
       b.type = 'button';
       b.setAttribute('role', 'menuitem');
+      b.disabled = !!v.spenta;
       b.addEventListener('click', () => { chiudiMenu(); v.fai(); });
       nodo.appendChild(b);
     }
