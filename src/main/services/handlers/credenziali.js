@@ -146,6 +146,12 @@ const OPERAZIONI = {
   // Un file lasciato sulla pagina: solo se è un CSV, e di ciò che c'è dentro tornano solo i conti.
   importaFile: ({ file }) => (typeof file === 'string' && path.isAbsolute(file) && /\.csv$/i.test(file) ? leggiCsv(file)
     : { ok: false, error: 'Qui puoi lasciare il file con le password esportate da un browser.' }),
+  // Il file che Filo ha trovato guardando il computer: la pagina ne dice l'id, il percorso resta qui.
+  importaTrovato: async ({ id }) => {
+    const Salute = require('../salute');
+    const file = await Salute.dove({ id: String(id || '') }).catch(() => '');
+    return file && await Salute.esportato(String(id)) ? OPERAZIONI.importaFile({ file }) : { ok: false, error: 'Quel file non c\'è più.' };
+  },
   importa: ({ gettone, usaFile }) => {
     if (!inArrivo || inArrivo.gettone !== gettone) return { ok: false, error: 'Scegli di nuovo il file.' };
     const r = cassaforte().importa(inArrivo.voci, { aggiorna: usaFile === true });
