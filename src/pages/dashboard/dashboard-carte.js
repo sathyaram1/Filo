@@ -871,6 +871,21 @@
       bar.appendChild(i);
       art.appendChild(bar);
     }
+    // Il piede sopra l'elenco: la carta si allarga e i tasti restano dove il puntatore li ha lasciati.
+    const piede = () => {
+      if (!c.principale && !c.secondaria) return;
+      const riga = el('div', 'dash-carta-piede');
+      for (const [a, cls] of [[c.principale, 'principale'], [c.secondaria, 'secondaria']]) {
+        if (!a) continue;
+        const b = el('button', `dash-carta-az ${cls}${a.forte ? ' forte' : ''}`, a.etichetta);
+        b.type = 'button';
+        if (a.titolo) b.title = a.titolo;
+        b.addEventListener('click', (e) => { e.stopPropagation(); const cur = art._carta[cls]; if (cur) { contaUso(art, 'clic'); cur.fai(b); } });
+        riga.appendChild(b);
+      }
+      art.appendChild(riga);
+    };
+    if (c.piedeSopra) piede();
     if (c.voci && c.voci.length) {
       const ul = el('ul', 'dash-carta-voci');
       c.voci.forEach((v, i) => {
