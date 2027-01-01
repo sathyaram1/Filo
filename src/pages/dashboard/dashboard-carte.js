@@ -1211,7 +1211,7 @@
     };
   }
   function agganciaAnnulla() {
-    document.addEventListener('input', () => { annullabili = []; }, true);
+    document.addEventListener('input', (e) => { if (global.SN_CAMPO_TESTO.campoDiTesto(e.target)) annullabili = []; }, true);
     document.addEventListener('keydown', (e) => {
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || String(e.key).toLowerCase() !== 'z' || e.defaultPrevented || !annullabili.length) return;
       e.preventDefault();
