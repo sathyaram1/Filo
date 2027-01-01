@@ -15,7 +15,7 @@
 
 ## Il contesto si paga a ogni turno
 
-- Chiamate indipendenti nello stesso turno. Un test rosso deve fermare il comando dopo: `npm run test:unit && git
+- Chiamate indipendenti nello stesso turno. Un test rosso ferma il comando dopo: `npm run test:unit && git
   commit …`, mai con `| tail` in mezzo (in PowerShell 5.1 `&&` non esiste: `; if ($?) { … }`).
 - Letture e ricerche si delegano a `subagent_type: lettore`, il giudizio resta a te. Nel brief: «Leggi il corpo
   dell'implementazione per ogni affermazione che citi. I risultati di una ricerca indicano solo i candidati. Non citare
