@@ -87,5 +87,6 @@ export function cambiatiSoloNeiCommenti(changed, { base, root = ROOT }) {
   try {
     mb = execFileSync('git', ['merge-base', base, 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   } catch { return []; }
-  return candidati.filter((f) => soloNeiCommenti(mostra(root, mb, f), mostra(root, 'HEAD', f), f));
+  const suDisco = (f) => { try { return readFileSync(join(root, f), 'utf8'); } catch { return null; } };
+  return candidati.filter((f) => soloNeiCommenti(mostra(root, mb, f), suDisco(f), f));
 }
