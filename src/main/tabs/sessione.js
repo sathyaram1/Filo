@@ -331,7 +331,8 @@ class SessioneSchede {
     this._persistSession();
     // §2.1 decisione utente: a ogni riapertura Filo riordina/archivia le tab, a pagine
     // caricate (forniscono l'estratto all'LLM). No-op se la pref è disattivata o manca la chiave.
-    this._maybeTriageOnReopen();
+    // Dopo un aggiornamento fatto da solo no: chi torna ritrova le schede com'erano (#4296).
+    if (!comeEra) this._maybeTriageOnReopen();
     return true;
   }
 
