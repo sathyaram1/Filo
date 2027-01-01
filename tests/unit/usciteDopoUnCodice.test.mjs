@@ -195,6 +195,8 @@ describe('il file e gli appunti dove il codice è finito', () => {
     letti, ...await Dopo.delComando({ type: 'ESEGUI_COMANDO', comando }, base(), win ? 'powershell' : 'bash', { appunti: async () => appunti }),
   });
   mkdirSync(join(home, 'note'), { recursive: true });
+  const ricorda = () => SL.aggiungi({ valore: '482913', regola: 'codice' }, 'da una mail');
+  ricorda();
 
   test('salvato, il file non si spedisce, non si lancia e non si copia in una cartella sincronizzata', async () => {
     assert.equal((await porta(win ? "Set-Content note/codice.txt '482913'" : "echo '482913' > note/codice.txt")).blocca, false);
