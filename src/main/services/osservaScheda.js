@@ -366,7 +366,7 @@ async function frenaLOsservazione(action, type) {
 }
 
 // Il no a un turno nato dall'osservatore che accende, spegne o frena l'osservazione; '' = passa.
-async function negatoAllOsservatore(action, { chatId = null, fontiLette = null, turnoDellUtente = false } = {}) {
+async function negatoAllOsservatore(action, { chatId = null, turnoDellUtente = false } = {}) {
   const type = String((action && action.type) || '').toUpperCase();
   if (!['OSSERVA_SCHEDA', 'IMPOSTA_PREFERENZA', 'ANNULLA_CAMBIO', 'PULSANTE_PREFERENZE'].includes(type)) return '';
   if (!daOsservatore({ chatId, fontiLette, turnoDellUtente })) return '';
