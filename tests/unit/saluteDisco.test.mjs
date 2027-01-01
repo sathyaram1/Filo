@@ -62,7 +62,7 @@ test('un file di password si riconosce dal nome, e una guida che ne parla no', (
   for (const n of ['come cambiare la password.pdf', 'password policy aziendale.docx', 'reset password.txt', 'id_rsa.pub', 'passaporto.pdf', 'login.html', 'password.js']) assert.equal(D.segreto(n), '', n);
 });
 
-test('chi ha preso lo spazio: la cartella più precisa, e ciò che Filo toglie non copre la ricrescita', () => {
+test('chi ha preso lo spazio: la cartella più precisa che lo spiega', () => {
   const GB = 1024 ** 3;
   const p = (...x) => join('/casa', ...x);
   const prima = { [p()]: { d: 50 * GB }, [p('.config')]: { d: 10 * GB }, [p('.config', 'chrome')]: { d: 2 * GB } };
