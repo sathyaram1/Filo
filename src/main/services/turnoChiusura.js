@@ -253,8 +253,9 @@ async function chiudiTurno(T) {
     // Nel filo resta con la sua chat (#1561.2): porta le parole dell'utente, e togliendo la chat se ne va.
     const conContesto = { sender, contesto: azioniViste, parole: paroleUtente, richiesta, nelFilo: 'segnalazione', chatNelFilo: chatId || '' };
     proposal._proposta = true;
+    const portaUnSegreto = (r) => !!((r.output && r.output.blocked === 'segreto') || r.needsConfirm === 3);
     let res = await executeFiloAction(proposal, conContesto);
-    if (res.output && res.output.blocked === 'segreto') {
+    if (portaUnSegreto(res)) {
       proposal = await maybeProposeFeedbackAction({ textReply, rawActions, userMessage, segnale, threadHistory: cleanHistory, citaRisposta: false });
       if (proposal) proposal._proposta = true;
       res =proposal ? await executeFiloAction(proposal, conContesto) : { kept: false };
