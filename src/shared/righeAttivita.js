@@ -913,7 +913,7 @@
   function rigaAzioneFermata(a, type) {
     const perche = percheFermato(a);
     const riga = Array.isArray(a._output.riga) ? a._output.riga
-      : [...(type === 'ESEGUI_COMANDO' ? ['Non ho eseguito il comando ', suo(corto(a.command || a.comando, 80))] : nonFatta(d.parti || [d.riga]) || [etichettaNonFatta(type, { no: true })]), ...(perche ? [': ', suo(perche)] : [])];
+      : [...(type === 'ESEGUI_COMANDO' ? ['Non ho eseguito il comando ', suo(corto(a.command || a.comando, 80))] : nonFatta(a) || [etichettaNonFatta(type, { no: true })]), ...(perche ? [': ', suo(perche)] : [])];
     return aPezzi(riga, { failed: true, title: pulito(a._output.motivo) });
   }
   function rigaIndirizzoFermato(a, type) {
