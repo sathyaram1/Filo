@@ -514,6 +514,7 @@ async function vista({ id, tipo = 'proposta', voce = '' }) {
 async function dove({ id, voce, ref }) {
   await carica();
   if (ref) return ((await File.custoditi(_dip.cartella())).find((c) => c.id === ref) || {}).file || '';
+  if (await lunga.trova(id)) return lunga.dove(id, voce);
   const p = pianoDi(id);
   const v = p && [...p.fatte, ...p.piano.voci, ...(p.lettura.file || [])].find((x) => x.id === voce);
   if (!v) return '';
