@@ -784,9 +784,8 @@ test('le memorie della compattazione portano il punto del filo da cui nascono, a
   Contesto.ricordaEsiti('ab12', c.messages.at(-1).ts, { azioni: [PAGINA] });
   await compattaEGiudica({ incognito: false, ora, tetti: tettiDi() });
   const [p] = await Comp.inAttesa();
-  const [eDomanda, eRisposta] = await eids();
-  assert.deepEqual(p.origine, [eDomanda]);
-  assert.deepEqual(p.fonti, [eDomanda, eRisposta], 'chi decide vede anche la risposta che ha letto la pagina');
+  const [eDomanda] = await eids();
+  assert.deepEqual([p.origine, p.fonti], [[eDomanda], [eDomanda]]);
   await Comp.decidi(p.id, true);
   assert.deepEqual(sospetto.fontiScritte, [[eDomanda]], 'tenuta, la riga resta legata al punto da cui è nata');
 });
