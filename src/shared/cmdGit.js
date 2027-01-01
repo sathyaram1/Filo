@@ -504,5 +504,5 @@
     return 3; // run/exec/start/test/publish/sconosciuti → 3
   }
 
-  Object.assign(P, { GIT_READ, GIT_DESTROY, GIT_GLOBALI_INNOCUE, GIT_GLOBALE_CARTELLA, gitChiaveInerte, gitScriveFile, gitUscita, gitSenzaHook, gitProgrammaScritto, gitIndiceSottoComando, gitIngressoInerte, GIT_GLOBALI_COL_VALORE, classifyGit, classifyNpm });
+  Object.assign(P, { GIT_READ, GIT_DESTROY, GIT_GLOBALI_INNOCUE, GIT_GLOBALE_CARTELLA, gitChiaveInerte, gitScriveFile, gitUscita, gitSenzaHook, gitProgrammaScritto, gitIndiceSottoComando, GIT_RICEVE_MODIFICHE,GIT_GLOBALI_COL_VALORE, classifyGit, classifyNpm });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
