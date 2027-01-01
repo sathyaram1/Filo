@@ -351,7 +351,7 @@
       c.getContext('2d').drawImage(b, 0, 0);
       return global.SN_FOTO_USCITA.comeBlob(c, 'image/png');
     }
-    // `leggera`: la copia ridotta di condividi(); `coda`: cosa farne, per chi aveva chiesto altro che copiarla.
+    // `leggera`: la copia ridotta di condividiFoto(); `coda`: cosa farne, per chi aveva chiesto altro che copiarla.
     async function copia({ leggera = false, coda: poi = '' } = {}) {
       if (!foto) return false;
       lasciaStrumento();
