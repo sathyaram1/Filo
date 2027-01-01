@@ -358,7 +358,8 @@
     PULSANTE_PREFERENZE: {
       costo: (a) => {
         const p = pulsante(a);
-        if (p.startsWith('prova_')) return 0;
+        // Le password si portano solo col clic sulla scheda che si apre: chiederlo anche qui sarebbe un sì in più.
+        if (p.startsWith('prova_') || p === 'porta_password') return 0;
         // L'aspetto si rimette dal segno come un IMPOSTA_ESTETICA: 1.
         if (p !== 'ripristina_tutto') return 1;
         return frasiRipristino(a).length ? 2 : 0;
