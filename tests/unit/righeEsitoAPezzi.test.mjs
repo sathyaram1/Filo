@@ -179,7 +179,7 @@ test('un\'azione fermata dal guardiano nomina ciò che non ha toccato', () => {
   assert.match(ferma(file('contratto-affitto.pdf')).text, /^Non ho spostato nel cestino «contratto-affitto\.pdf»: non me l'avevi chiesto/);
   const cinque = ferma(file('a.pdf', 'b.pdf', 'c.pdf', 'd.pdf', 'e.pdf')).text;
   assert.match(cinque, /«a\.pdf», «b\.pdf», «c\.pdf» e altri 2/);
-  const ostile = ferma({ type: 'ELIMINA_FILE', percorsi: [`/home/mario/${F}.pdf`] });
+  const ostile = ferma(file(`${F}.pdf`));
   assert.doesNotMatch(paroleDiFilo(ostile.parti), /verificato/);
 });
 
