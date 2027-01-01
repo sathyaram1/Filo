@@ -391,8 +391,16 @@ async function main() {
   const stabile = process.argv.includes('--stabile');
   const soloUrgenti = process.env.SOLO_URGENTI === 'true';
   // La minor dovuta esce da qualunque corsa del lunedì, anche dalla riserva o da quella di una priorità 3 già uscita.
+  const evento = process.env.GITHUB_EVENT_NAME;
+  let notte = false;
+  if (evento === 'schedule' && verdeDopoTag && !stabile) {
+    // Illeggibili: si pubblica. Una versione in più costa meno di una notte senza.
+    try { notte = notteUscita(ghApi(`repos/${repo}/actions/workflows/release.yml/runs?branch=main&event=schedule&per_page=20`, SOLO_CORSE)?.workflow_runs, (r) => leggiLavori(repo, r.id)); } catch (e) {
+      console.error(`[verde] se stanotte è già uscita non si è letto: ${primaRiga(e)}`);
+    }
+  }
   const salta = verdeDopoTag && !stabile ? perchePassaLaMano({
-    evento: process.env.GITHUB_EVENT_NAME, soloUrgenti, pubblicataIl,
+    evento, soloUrgenti, notte,
     urgenti: soloUrgenti ? fusioniUrgenti({ da: tag, a: verde }).length : 0,
   }) : '';
   const sha = salta ? '' : shaDaPubblicare({ verde, tagSha, eAntenato, stabile });
