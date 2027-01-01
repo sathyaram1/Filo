@@ -299,7 +299,7 @@
       const m = /^(?:[\w.:-]+=)+(?=\s*\S)/.exec(testo);
       const valore = m ? testo.slice(m[0].length) : testo;
       const t = m && nomina(valore) ? valore : testo;
-      if (prof < 4) comandoIntero(t, c, prof + 1);
+      if (prof < 4) comandoIntero(t, c, prof + 1, codice);
       else if (C.nominaRete(t)) illeggibile();
     }
 
