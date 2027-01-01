@@ -24,7 +24,7 @@
 
   // Uno stato: il contesto `c` con la sua cartella, i `valori` scritti nella riga, per nome, e, solo se la riga torna indietro
   // (`cd -`, `popd`), la cartella di prima (`vecchia`) e quelle messe da parte (`pila`). `rimasta`: l'ultimo cambio di cartella può non
-  // essere riuscito; `salito`: uno dopo di quello sì.
+  // essere riuscito; `salito`: dopo di quello si è andati nella cartella sopra.
   const chiave = (s) => [chiaveCwd(s.c), !!s.c.soloDentro, !!s.rimasta, !!s.salito, JSON.stringify(Object.entries(s.valori).sort()),
     s.vecchia ? chiaveCwd(s.vecchia) : '', (s.pila || []).map(chiaveCwd).join(':')].join('\n');
   const con = (s, nome, v) => {
