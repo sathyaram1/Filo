@@ -423,6 +423,6 @@ async function eliminaSubito(dir, id) {
 }
 
 module.exports = {
-  idDi, installatori, zip, temporanei, cache, ricontrolla, togli, custoditi, rimetti, scaduti, radici, nomeProcesso,
+  idDi, installatori, zip, temporanei, cache, CACHE_NOTE, ricontrolla, togli, custoditi, rimetti, scaduti, eliminaSubito, radici, nomeProcesso,
   _prove: { indiceZip, estrattoUguale, versioneAlmeno, programmaDi, eInstallatore, CACHE_NOTE, inGit },
 };
