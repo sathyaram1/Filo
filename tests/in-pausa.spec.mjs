@@ -16,6 +16,7 @@ import { mkdirSync } from 'node:fs';
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
 import { home as homeChat, modelloFinto, chiamateAlModello, ripristina, chiedi } from './helpers/chatFinta.mjs';
+import { conLeCarteSotto } from './helpers/tastiHome.mjs';
 
 test.use({ inPausaAperte: false });
 
