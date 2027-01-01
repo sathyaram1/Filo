@@ -144,9 +144,7 @@ test('il controllo a Filo aperto trova la versione nuova e la scarica come all\'
   assert.equal(u.scaricamenti, 1, 'la versione uscita mentre Filo era aperto non si è scaricata');
   u.finisci();
   await calma();
-  const pronte = diTipo('aggiornamento-pronto');
-  assert.equal(pronte.length, 1, 'nessuna carta «Riavvia e aggiorna» nella home');
-  assert.equal(pronte[0].action.versione, '0.3.2');
+  assert.equal(await pronta(), '0.3.2', 'scaricata, Filo non la sa installare');
 });
 
 test('l\'intervallo si sceglie: di serie 3 ore, e cambiato in Preferenze vale subito', async () => {
