@@ -198,7 +198,16 @@ test('«Ferma» si ferma dopo la voce in corso e «Continua» finisce; uno spegn
   await (await Salute.sistema(id)).fine;
   let v = await Salute.vista({ id });
   assert.deepEqual([v.stato, v.avanzamento.fatte], ['ferma', 1]);
+  const chrome = v.gruppi.find((g) => g.tipo === 'cache').righe[0];
+  assert.deepEqual([chrome.esito, chrome.torna], ['tolto', undefined], 'la riga dice che è fatta, e che non torna');
+  c.primaDiTogliere = async () => { c.primaDiTogliere = null; await Salute.ferma(id); };
+  await (await Salute.sistema(id)).fine;
+  const righe = async () => (await Salute.vista({ id })).gruppi.find((g) => g.tipo === 'installatore').righe.map((r) => [r.nome, r.esito, r.torna]);
+  assert.deepEqual(await righe(), [['Blender-setup.exe', 'tolto', true], ['jre.exe', undefined, undefined]]);
+  await Salute.annulla(id, { voce: 'i-Blender' });
+  assert.deepEqual([existsSync(join(c.dir, 'Blender-setup.exe')), (await righe())[0]], [true, ['Blender-setup.exe', 'rimesso', undefined]]);
   await Salute.sistema(id).then((r) => r.fine);
+  assert.equal(existsSync(join(c.dir, 'Blender-setup.exe')), true, 'ciò che hai rimesso tu, «Continua» non lo ritoglie');
   assert.equal((await Salute.vista({ id })).stato, 'fatto');
 
   computer();
