@@ -17,6 +17,7 @@ require(join(ROOT, 'src', 'shared', 'guardianoStatico.js'));
 require(join(ROOT, 'src', 'shared', 'urlExfil.js'));
 const X = globalThis.SN_URL_EXFIL;
 const Dopo = require(join(ROOT, 'src', 'main', 'services', 'usciteDopoUnCodice.js'));
+const SL = require(join(ROOT, 'src', 'main', 'services', 'segretiLetti.js'));
 
 const LINK = 'https://app.example.com/verifica?codice=482913';
 const MAIL = `Da: Example <no-reply@example.com>\nIl tuo codice di verifica è 482913. Non condividerlo con nessuno.\nOppure apri ${LINK}\nGrazie.`;
