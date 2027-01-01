@@ -99,7 +99,7 @@ Dice 'livello' ([string][int]($b.BatteryLifePercent * 100))
 
 const scripts = () => {
   const { PS_INIZIO } = require('../comandiSistema')._interni;
-  return { offerte: PS_INIZIO + require('./lettura').PS_PARTI + PS_OFFERTE, corrente: PS_INIZIO + PS_CORRENTE };
+  return { offerte: PS_INIZIO + require('./lettura').PS_PARTI + PS_COMUNI + PS_OFFERTE, corrente: PS_INIZIO + PS_CORRENTE };
 };
 async function powershell(quale, timeoutMs) {
   const terminale = require('../terminal');
