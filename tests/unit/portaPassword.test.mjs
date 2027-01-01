@@ -187,5 +187,3 @@ test('dove il portachiavi manca non si porta niente', () => {
   const c = crea({ file: () => '/non/esiste', cifratura: { disponibile: () => false } });
   assert.equal(c.porta([B], { da: 'Chrome' }).ok, false);
 });
-
-void finche;
