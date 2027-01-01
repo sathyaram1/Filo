@@ -115,6 +115,20 @@ function classeDi(parole) {
   return classi.includes('') ? '' : classi.includes('sta') ? 'sta' : 'qui';
 }
 
-const mandaDoveSta = (parole) => parole.some((t) => t.split(/[:=]/).some((x) => INTERA.test(x)));
+// Chi dice di una cartella solo i nomi o i conti, non cosa c'è scritto nei file.
+const SOLO_NOMI = /^(?:ls|dir|vdir|eza|exa|gci|get-childitem|find|fd|fdfind|locate|plocate|mdfind|tree|du|df|ncdu|stat|file|wc|test|\[|\[\[|basename|dirname|realpath|readlink|for|mkdir|rm|mv|cp|git|cd)$/;
+const TRASFORMANO = /^(?:fold|rev|tr|sed|g?awk|mawk|base64|base32|xxd|od|hexdump|strings|iconv|expand|paste|dd)$/;
+// Stampa a pezzi, o in un'altra forma, quello che legge: il modello lo riceverebbe senza che Filo lo riconosca.
+function trasforma(parole, testo) {
+  const L = globalThis.SN_COMANDI_LOCALI;
+  const codice = codiceScritto(parole);
+  if (codice && codice.testo && !codice.shell) return /\b(?:open|read\w*|slurp|cat)\b/i.test(codice.testo);
+  if (/\.(?:substring|split|tochararray|replace|remove|insert)\b|-split\b|-replace\b|\[char|\$\{\w+:\s*[-(]?\d/i.test(testo)) return true;
+  return programmiDi(parole).some(({ nome: n, i }) => TRASFORMANO.test(n) || L.spezza(n, parole.slice(i + 1)));
+}
+// `grep -rn ciao note` stampa le righe con quella parola: quella col codice, se non la cerca, non c'è.
+const leggeTutto = (parole) => !programmiDi(parole).every(({ nome: n, i }) => SOLO_NOMI.test(n) || (/^(?:[ef]?grep|rg|ag|ack|sls|select-string|findstr)$/.test(n) && globalThis.SN_COMANDI_LOCALI.unaParola(parole.slice(i + 1))));
+
+const mandaDoveSta =(parole) => parole.some((t) => t.split(/[:=]/).some((x) => INTERA.test(x)));
 
 module.exports = { programmiDi, classeDi, codiceScritto, interpretano, mandaDoveSta };
