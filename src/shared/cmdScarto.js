@@ -84,7 +84,7 @@
   // I commenti di PowerShell, `# …` fino a fine riga e `<# … #>`, solo dove comincia una parola. Dove un `#` o una virgoletta
   // non si leggono con certezza la riga resta com'è, e quindi chiede; `#requires` carica moduli, non è un commento.
   function senzaCommentiPs(s) {
-    if (!s.includes('#')) return s;
+    if (!s.includes('#') || s.includes('--%')) return s;
     let out = '';
     let parola = ''; // ciò che precede nella parola in corso
     for (let k = 0; k < s.length; k++) {
