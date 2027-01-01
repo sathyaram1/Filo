@@ -53,7 +53,7 @@ test('salvata resta dopo un riavvio, tolta non torna più', async () => {
   assert.deepEqual(dopo.togli(), { ok: true, salvata: false, suDisco: false });
   assert.equal(f.disco.contenuto, null);
   assert.deepEqual(P.crea(f).stato(), { salvata: false, suDisco: false });
-  dopo.copiaDiscuti('D-1');
+  await dopo.copiaDiscuti('D-1');
   assert.equal(f.appunti.testi.at(-1), 'Discutiamo la domanda D-1');
 });
 
