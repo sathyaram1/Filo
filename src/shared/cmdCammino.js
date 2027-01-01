@@ -15,9 +15,9 @@
   const VALORE_MAX = 4096;
   class Troppo extends Error {}
   const INTERROMPONO = new Set(['break', 'continue', 'exit', 'return']);
-  // Comandi che danno o tolgono il valore a una variabile; gli ultimi a qualunque.
-  const DANNO_VALORI = new Set(['export', 'declare', 'typeset', 'local', 'readonly', 'read', 'unset', 'mapfile', 'readarray', 'getopts', 'printf', 'let']);
+  // Danno un valore alle variabili che nominano: i primi solo se c'è un `=`, gli ultimi a qualunque.
   const LO_TENGONO = new Set(['export', 'declare', 'typeset', 'local', 'readonly']);
+  const DANNO_VALORI = new Set([...LO_TENGONO, 'read', 'unset', 'mapfile', 'readarray', 'getopts', 'printf', 'let']);
   const CAMBIANO_TUTTO = new Set(['eval', 'source', '.']);
 
   // Uno stato: il contesto `c` con la sua cartella, i `valori` scritti nella riga, per nome, e, solo se la riga torna indietro
