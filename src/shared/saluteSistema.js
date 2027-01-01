@@ -272,8 +272,7 @@
     return ci;
   }
   const SPAZIO_WINDOWS = 10 * GB;
-  // Il peso scritto da Windows Update a volte è di decine di GB più del vero: oltre i 40 non gli si crede.
-  const spazioManca = (v, liberi) => Math.max(0, Math.min(40 * GB, Math.max(SPAZIO_WINDOWS, 2 * (v.scarica || 0))) - liberi);
+  const spazioManca = (v, liberi) => Math.max(0, Math.max(SPAZIO_WINDOWS, 2 * pesoVero(v)) - liberi);
 
   // ── Ciò che si crede di quel che torna ──────────────────────────────────────
   // «Ha finito» lo dice lo stato riletto, non il codice d'uscita né la finestra che si chiude.
