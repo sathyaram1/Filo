@@ -16,8 +16,7 @@ const Onboarding = globalThis.SN_ONBOARDING;
 const TurniVivi = require('./turniVivi');
 const { broadcastToTabs } = require('./broadcast');
 const { testoDiAltriNelleAzioni, linkCheChiedonoOk } = require('./porteUscita');
-const { classeLettaDelCompito, executeFiloAction } = require('./autonomiaFonti');
-const PerimetroCompiti = require('./perimetroCompiti');
+const { executeFiloAction } = require('./autonomiaFonti');
 const LavoroFuori = require('./altreApp/lavoroFuori');
 const {
   RISPOSTA_PROXY_NON_DISPONIBILE, unisciTesti, soloLetture, fraseSenzaRisposta, observationsForPrompt,
