@@ -274,8 +274,10 @@ class EventiSchede {
         if (fuoriDalCampo) wc._filoCmdFreccia = { verso: fuoriDalCampo, t: Date.now() };
       }
     });
-    // Per ultimo: ciò che si batte col puntatore accanto al «+», se nessuno qui sopra l'ha preso (#4023).
+    // Per ultimi: ciò che si batte col puntatore accanto al «+» (#4023), poi la barra di chi scrive fuori da una casella
+    // (#4303), se nessuno qui sopra l'ha preso.
     this.scrivi.segui(tab, wc);
+    this.scriviOvunque.segui(tab, wc);
     // Navigazione main-frame iniziata dalla pagina (click su link,
     // window.location). Due casi richiedono di RICREARE la view invece di
     // lasciarla navigare in-place, perché preload/partizione sono fissati alla
