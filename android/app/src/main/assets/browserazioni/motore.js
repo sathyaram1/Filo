@@ -1070,7 +1070,9 @@
     return d;
   }
 
-  const molti = (d) => !!d && (d.quanti == null || d.quanti > SOGLIA);
+  const programmaDiPosta = (comando) => String(comando || '').search(PROGRAMMA) >= 0;
+
+  const molti = (d) => !!d &&(d.quanti == null || d.quanti > SOGLIA);
   const PERCHE = `Te lo chiedo a ogni livello di autonomia, perché può andare a più di ${SOGLIA} destinatari insieme.`;
   // Al sì vale l'elenco mostrato: uno diverso è un altro invio.
   const uguali = (a, b) => JSON.stringify((a && a.indirizzi) || []) === JSON.stringify((b && b.indirizzi) || []);
@@ -1087,7 +1089,7 @@
     return [`\n\nVa a ${d.quanti} destinatari, ${come}:\n`, { elenco: d.indirizzi.slice(0, NEL_RIQUADRO) }, ...(oltre > 0 ? [`\ne altri ${oltre}.`] : [])];
   }
 
-  global.SN_DESTINATARI = { SOGLIA, PERCHE, genereCampo, daCampi, nellaPagina, delComando, molti, uguali, parti };
+  global.SN_DESTINATARI = { SOGLIA, PERCHE, genereCampo, daCampi, nellaPagina, delComando, programmaDiPosta, molti, uguali, parti };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
 
 ;const luhn = function luhn(raw) {
