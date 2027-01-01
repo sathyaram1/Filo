@@ -365,7 +365,8 @@ ${PS_RIPRISTINO}'@
 ${PS_CORPO}`;
 }
 
-// Il file col copione sta fra quelli dell'utente: si legge una volta sola, e gira solo se l'impronta è quella.
+// Il file col copione sta fra quelli dell'utente: si legge una volta sola, e gira solo se l'impronta è quella. Col punto
+// e non con «&»: lì le variabili «$script:» delle funzioni non sarebbero quelle del copione.
 const apice = (t) => `'${String(t).replace(/['\u2018\u2019\u201a\u201b]/g, '$&$&')}'`;
 const innesco = (file, impronta) => `$b = [IO.File]::ReadAllBytes(${apice(file)})
 $h = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($b)).Replace('-', '')
