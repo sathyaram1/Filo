@@ -308,9 +308,11 @@ function Cifratura([bool]$sospendi) {
 }
 $eraCifrato = $false
 function Bios($d) {
+  # Chi intanto ne ha messo uno più nuovo col programma del produttore non deve ritrovarsi quello vecchio.
+  if ((VersioneBios) -cne [string]$d.prima) { return @{ ok = $false; causa = 'cambiato' } }
   Add-Type -AssemblyName System.Windows.Forms
-  $b = [Windows.Forms.SystemInformation]::PowerStatus
-  if ((([int]$b.BatteryChargeStatus -band 128) -eq 0) -and ([string]$b.PowerLineStatus -ne 'Online')) { return @{ ok = $false; causa = 'corrente' } }
+  $b = Corrente ([Windows.Forms.SystemInformation]::PowerStatus)
+  if (($null -eq $b) -or ($b.batteria -and -not $b.collegata)) { return @{ ok = $false; causa = 'corrente' } }
   if (-not (Cifratura $true)) { return @{ ok = $false; causa = 'bitlocker' } }
   $r = InTempo $PS_WU $d ([int]$d.limite)
   if ((-not $r.ok) -and $r.causa -ne 'occupato' -and $script:eraCifrato) { $null = Cifratura $false }
