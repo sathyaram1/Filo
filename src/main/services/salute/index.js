@@ -424,6 +424,8 @@ async function sistema(id) {
       return { ok: true, cambiato: true, testo: p.testo };
     }
   }
+  // Fra il controllo e qui si è aspettato il computer: può essere partito altro.
+  if (inLavoro()) return no(OCCUPATO);
   fermate.delete(p.id);
   p.stato = 'lavoro';
   p.interrotto = false;
