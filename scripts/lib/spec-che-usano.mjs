@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cambiatiSoloNeiCommenti } from './solo-commenti.mjs';
-import { ORDINE, SI_LANCIA, blocchiDelDiff, piuVicine, proveDelCambio } from './mappaProve.mjs';
+import { ORDINE, SI_LANCIA, blocchiDelDiff, piuVicine, proveDelCambio, quantoSuo } from './mappaProve.mjs';
 import { cambiDelDiff, git, sorgenteDellaMappa } from './mappaDelRamo.mjs';
 import { minutiDelloSpec } from './tetto-controlli.mjs';
 
