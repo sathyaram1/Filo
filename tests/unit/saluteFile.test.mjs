@@ -14,6 +14,9 @@ require('../../src/shared/nomiFile.js');
 const File = require('../../src/main/services/salute/file.js');
 const GIORNO = 24 * 60 * 60 * 1000;
 const fra = (giorni) => Date.now() + giorni * GIORNO;
+// Il disco da liberare è quello della home: dove /tmp è un disco a parte, qui la home ci sta dentro.
+process.env.HOME = cartellaTemporanea('filo-salute-home-');
+process.env.USERPROFILE = process.env.HOME;
 
 // Un archivio senza compressione: `voci` è { nome: testo }.
 export function zipDi(voci) {
