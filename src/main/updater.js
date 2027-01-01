@@ -1185,27 +1185,6 @@ function pulsantePerLaChat(versione) {
   return puoInstallare() ? { ok: true, serve: true, etichetta: ETICHETTA_PULSANTE } : { ok: true, serve: true, etichetta: 'Scarica la versione nuova', pagina: doveScaricare(versione).url };
 }
 
-function mandaAvviso(testo, { pulsante = true, tentativi = 10, errore = '' } = {}) {
-  let dette = 0;
-  try {
-    const { BrowserWindow } = require('electron');
-    for (const win of BrowserWindow.getAllWindows()) {
-      if (!win || win.isDestroyed?.() || !win._filoTabs) continue;
-      const wc = win.webContents;
-      if (!wc || wc.isDestroyed?.() || wc.isLoading?.()) continue;
-      try {
-        wc.send('shell:toast', {
-          text: testo,
-          opts: { ...(pulsante ? { unica: CHIAVE_AVVISO, actions: [{ label: ETICHETTA_PULSANTE, aggiornaFilo: true }] } : {}), tipo: errore || 'aggiornamento' },
-        });
-        dette++;
-      } catch (_) {}
-    }
-  } catch (_) {}
-  if (dette && errore) { try { globalThis.SN_CONTATORI_MAIN?.erroreVisto(`avviso:${errore}`); } catch (_) {} }
-  if (!dette && tentativi > 0) setTimeout(() => mandaAvviso(testo, { pulsante, tentativi: tentativi - 1, errore }), 3000);
-}
-
 // Il pulsante della home non ha un avviso suo che dica il fallimento: lo dice la barra.
 async function riavviaDallaHome() {
   const r = await riavviaEAggiorna();
