@@ -449,6 +449,18 @@ async function azionePannelloApp(action, { sender }) {
     return { executed: false, kept: false, output: { foto: esito === 'quale' ? 'nel documento ce n\'è più d\'una: l\'utente deve cliccare quella da modificare' : 'nessuna foto aperta: l\'utente deve aprirne una' } };
   }
   const Pannelli = require('../pannelliApp');
+  if (app === 'home') {
+    // A lucchetto chiuso la barra è già in vista, e a nasconderla è il lucchetto.
+    const fermo = (await Pannelli.leggi(app)).bloccato;
+    if (op === 'blocca' || op === 'sblocca') {
+      const esito = await Pannelli.modifica(app, { op: 'blocca', bloccato: op === 'blocca' });
+      return { executed: true, kept: false, output: { app, bloccato: op === 'blocca', giaCosi: !esito.cambiato } };
+    }
+    if (op === 'apri' && fermo) return { executed: true, kept: false, output: { app, giaCosi: true } };
+    if (op === 'chiudi' && fermo) return { executed: false, kept: false, output: { app, error: 'le app sono sempre in vista: per nasconderle si sblocca la barra (sblocca)' } };
+    if (op !== 'apri' && op !== 'chiudi') return { executed: false, kept: false, output: { app, error: 'le app della home si cambiano con home(carta)' } };
+    if (!scheda || !tabs?.barra?.destro) return { executed: false, kept: false, output: { app, error: 'la home non è davanti' } };
+  }
   if (['aggiungi', 'togli', 'sposta', 'riduci', 'ingrandisci', 'rimetti', 'annulla'].includes(op)) {
     const m = P.aParole(app, await Pannelli.leggi(app), { operazione: op, elemento: action.elemento ?? action.id, dove: action.dove, accanto: action.accanto });
     if (m.errore) return { executed: false, kept: false, output: { error: m.errore, ...(m.disponibili ? { disponibili: m.disponibili } : {}) } };
