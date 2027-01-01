@@ -237,7 +237,7 @@
   // ── Il Microsoft Store ──────────────────────────────────────────────────────
   // I suoi programmi non stanno nel registro: la lettura ne dà il pacchetto, e il nome solo se Windows lo mostra in Start.
   const delNegozio = (p) => p.ramo === 'NEGOZIO';
-  const nomeDalPacchetto = (t) => String(t || '').split('.').pop().replace(/([a-z])(?=[A-Z0-9])|([A-Z])(?=[A-Z][a-z])/g, '$1$2 ').trim();
+  const nomeDalPacchetto = (t) => String(t || '').split('.').pop().replace(/(?<!\bM)([a-z])(?=[A-Z0-9])|([A-Z])(?=[A-Z][a-z])/g, '$1$2 ').trim();
   /** Una lettura coi programmi dello Store al loro posto: fra gli installati, e con un id nell'elenco per il modello. */
   function conNegozio(l) {
     const suoi = [];
