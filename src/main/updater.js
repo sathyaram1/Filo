@@ -7,6 +7,11 @@ const path = require('node:path');
 const R = require('./aggiornamentoRegole');
 const { installatoreValido, avviaProcesso } = require('./aggiornamentoDisco');
 const { cercaSostituta, senzaSostituta, leggiRelease } = require('./sostitutaRilascio');
+const Riapertura = require('./riaperturaDopoAggiornamento');
+const Guardiano = require('./guardianoAggiornamento');
+const {
+  TIPO_DISPONIBILE, PRONTO, TIPO_RITIRATA, AGGIORNAMENTO_BLOCCATO, INSTALLAZIONE_FALLITA, TIPI_AVVISO, mandaAvviso,
+} = require('./aggiornamentoAvvisi');
 
 const PAGINA_DOWNLOAD = R.PAGINA_DOWNLOAD;
 const FILE_RICORDO = 'aggiornamento-pronto.json';
