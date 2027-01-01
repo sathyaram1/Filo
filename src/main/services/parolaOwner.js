@@ -43,10 +43,10 @@ function depositoDiSistema() {
 
 function appuntiDiSistema() {
   // Porta la parola: segnata come fanno i gestori di password, e fuori dalla cronologia.
-  return { scrivi(testo) { require('./copiaUnica').scrivi({ testo, riservata: true }).catch(() => {}); } };
+  return { scrivi: (testo) => require('./copiaUnica').scrivi({ testo, riservata: true }) };
 }
 
-// `deposito` { cifra(), leggi(), scrivi(parola), togli() } e `appunti` { scrivi(testo) }: quelli veri fuori dai test.
+// `deposito` { cifra(), leggi(), scrivi(parola), togli() } e `appunti` { scrivi(testo) → true se presa }: quelli veri fuori dai test.
 function crea({ deposito, appunti } = {}) {
   const dep = deposito || depositoDiSistema();
   const ap = appunti || appuntiDiSistema();
@@ -94,14 +94,14 @@ function crea({ deposito, appunti } = {}) {
     return { ok: true, salvata: false, suDisco: false };
   }
 
-  function copiaDiscuti(id) {
+  async function copiaDiscuti(id) {
     const D = globalThis.SN_DOMANDE;
     if (D.numeroDi(id) === null) return { ok: false, error: 'Domanda sconosciuta.' };
     const pulito = String(id).trim();
     const parola = leggi();
-    try { ap.scrivi(D.testoDiscuti(pulito, parola)); } catch (_) {
-      return { ok: false, error: 'Gli appunti non rispondono: riprova.' };
-    }
+    let presa = false;
+    try { presa = await ap.scrivi(D.testoDiscuti(pulito, parola)); } catch (_) { /* come non presa */ }
+    if (!presa) return { ok: false, error: 'Gli appunti non rispondono: riprova.' };
     return { ok: true, conParola: !!parola, riga: D.rigaDiscuti(pulito) };
   }
 

@@ -144,6 +144,13 @@ test('a parole: pausa, riprendi, copia il link e annulla uno scaricamento in cor
     expect(link.executed).toBe(true);
     expect(JSON.stringify(link), 'il nome e l\'indirizzo, scelti dal sito, non tornano al modello').not.toMatch(/parole/);
     expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe(`${srv.base}/parole.pdf`);
+    await app.evaluate(({ clipboard }) => {
+      globalThis.__scriviVero = clipboard.writeText;
+      clipboard.writeText = async () => { throw new Error('occupati'); };
+    });
+    const nonPreso = await comanda(app, 'download_link');
+    await app.evaluate(({ clipboard }) => { clipboard.writeText = globalThis.__scriviVero; });
+    expect(nonPreso.executed, 'gli appunti non l\'hanno preso: non finge').toBe(false);
     expect((await comanda(app, 'download_cancel')).executed).toBe(true);
     await expect.poll(stato).not.toBe('progressing');
   } finally {

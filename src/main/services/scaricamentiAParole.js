@@ -25,7 +25,7 @@ function scelti(righe, cmd, cerca = '') {
   return attivi.length ? attivi : buone;
 }
 
-function esegui(win, cmd, cerca) {
+async function esegui(win, cmd, cerca) {
   const DL = require('./downloads');
   const scope = DL.scopeOfWindow(win);
   const trovati = scelti(DL.list(scope), cmd, cerca);
@@ -34,8 +34,9 @@ function esegui(win, cmd, cerca) {
     const perche = String(cerca || '').trim() ? `${COMANDI[cmd].niente} con quel nome` : COMANDI[cmd].niente;
     return { ok: false, error: perche };
   }
-  if (cmd === 'download_link') require('electron').clipboard.writeText(r.url);
-  else if (cmd === 'download_pause') DL.pause(r.id, scope);
+  if (cmd === 'download_link') {
+    if (!(await require('./copiaUnica').scrivi({ testo: r.url }))) return { ok: false, error: 'gli appunti del computer non hanno preso il collegamento' };
+  } else if (cmd === 'download_pause') DL.pause(r.id, scope);
   else if (cmd === 'download_resume') DL.resume(r.id, scope);
   else DL.cancel(r.id, scope);
   return { ok: true, fra: trovati.length };
