@@ -74,8 +74,6 @@ function programmiDi(parole) {
   return out;
 }
 
-const interpretano = (n) => INTERPRETI.test(n) || ESEGUONO_TESTO.test(n);
-
 // Il codice scritto nel comando che questo pezzo esegue: `{ shell, testo, da }` (`testo` vuoto se gli arriva da un altro
 // pezzo), o null per chi esegue un file.
 function codiceScritto(parole) {
