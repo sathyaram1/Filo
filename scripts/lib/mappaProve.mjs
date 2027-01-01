@@ -9,6 +9,9 @@ import { iniziDiRiga, rigaDi, traduttore } from './indirizzi-prove.mjs';
 export const VERSIONE_MAPPA = 1;
 export const SEGNO_RIGA = '[mappa-prove]';
 const PEZZO = 8000;
+// Una funzione che eseguono più prove di così (l'avvio, la barra) non ne sceglie nessuna: non dice chi la prova, e a un
+// ritocco all'avvio, 3 minuti di prove sue, aggiungerebbe fino al tempo massimo prove prese a caso dalla suite.
+export const SOGLIA_TROPPE = 200;
 // La chiave di una voce che nominano più prove di così (`id`, `testo`) è una parola comune: non dice chi prova la voce.
 const NOME_COMUNE = 25;
 
