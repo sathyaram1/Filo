@@ -1153,11 +1153,54 @@
             <span>Filo guarda il computer e propone di sistemarlo</span>
           </label>
         </div>
+        <div class="sn-toggle-row">
+          <label title="Di notte, col computer fermo e in corrente, legge tutto il disco una volta: copie identiche, resti di programmi tolti, dischi virtuali e modelli dimenticati. Poi dice chi ha preso spazio, se cala. Tutto resta su questo computer.">
+            <input type="checkbox" id="saluteSpazio" />
+            <span>Legge tutto il disco e dice se lo spazio cala</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Un programma nuovo che parte da solo e non hai mai aperto, uno spento che si è riacceso, uno tolto che è tornato.">
+            <input type="checkbox" id="saluteProgrammi" />
+            <span>Dice se un programma parte da solo o torna senza che tu lo sappia</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Solo su Windows: dopo sette giorni che lo stesso aggiornamento non si installa.">
+            <input type="checkbox" id="saluteAggiornamenti" />
+            <span>Dice se gli aggiornamenti non riescono</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Guarda solo il nome dei file in Scrivania, Documenti, Scaricati e cartelle sincronizzate. Non li apre, e al modello non va niente.">
+            <input type="checkbox" id="salutePassword" />
+            <span>Dice se c'è un file con delle password in chiaro</span>
+          </label>
+        </div>
         <label for="saluteGiorni" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Ogni quanti giorni guarda (da <span data-limite="min">1</span> a <span data-limite="max">90</span>)</label>
         <input type="number" id="saluteGiorni" min="1" max="90" step="1" style="width:120px;" />
+        <div id="saluteRicercaBlocco">
+          <div class="sn-toggle-row" style="margin-top:12px;">
+            <label title="Dopo la lettura del disco un modello guarda le cartelle grosse dei programmi che nessuna regola spiega, e dice quali sono resti. Riceve il nome della cartella, il peso e le date: mai nomi di file, mai cartelle tue.">
+              <input type="checkbox" id="saluteRicerca" />
+              <span>Chiede a un modello cosa sono le cartelle grosse che non riconosce</span>
+            </label>
+          </div>
+          <label for="saluteSpesa" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanto può spendere al mese questa ricerca (dollari, da 0,05 a 20)</label>
+          <input type="number" id="saluteSpesa" min="0.05" max="20" step="0.05" style="width:120px;" />
+          <p id="saluteStima" class="sn-muted" style="margin:4px 0 0;"></p>
+        </div>
         <div class="sn-row" style="margin-top:12px;gap:12px;align-items:center;">
           <button type="button" class="sn-btn sn-btn-secondary" id="saluteGuarda">Guarda adesso</button>
           <span id="saluteEsito" class="sn-muted" role="status"></span>
+        </div>
+        <div id="saluteLettura" class="sn-row" style="margin-top:12px;gap:12px;align-items:center;">
+          <button type="button" class="sn-btn sn-btn-secondary" id="saluteLeggi">Leggi il disco</button>
+          <span id="saluteLetturaStato" class="sn-muted"></span>
+        </div>
+        <div id="saluteDomandeBlocco" hidden>
+          <p class="sn-muted" style="margin-top:12px;">Aspettano una risposta</p>
+          <div id="saluteDomande" class="mem-box" role="group" aria-label="Aspettano una risposta"></div>
         </div>
         <div id="saluteToltiBlocco" hidden>
           <p class="sn-muted" style="margin-top:12px;">Tolti da Filo</p>
