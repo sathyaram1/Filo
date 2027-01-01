@@ -55,6 +55,35 @@ test('il pezzo pericoloso si vede dovunque stia', () => {
   chiedono([zsh], ['ls >&2-', 'ls a}\\\n ./x']);
 });
 
+test('«del» e «rm» scritti in una lettura non cancellano niente, chi cancella davvero costa sempre il massimo', () => {
+  libere(POSIX, ['# contenuto del file\ncat a.txt', 'ls # del', 'for f in *.txt; do echo "nome del file $f"; cat "$f"; done', 'for f in del rm; do echo $f; done',
+    'if grep -q del a.txt; then echo si; fi', 'if [ -f a ]; then echo "nome del file"; fi', 'LC_ALL=C grep del a.txt', '! grep del a.txt',
+    'x="nome del file"; echo "$x"', 'cat <<FINE\nnome del file\nFINE', "cat <<'FINE'\nrm x\nFINE", '# più > 3\nls']);
+  libere([powershell], ['# elenco\nGet-ChildItem', "Get-ChildItem\n# l'elenco del file\nGet-Content a.txt", 'Get-ChildItem # elenco\nGet-Location', '<# a\nb #>\nls']);
+  cancellano(POSIX, ['# nota\nrm a', 'for f in a b; do rm "$f"; done', 'if ls; then rm a; fi', 'LC_ALL=C rm a', '! rm a', 'r\\m a', "r''m a", 'x=rm; $x a', '$1 rm a',
+    '$(echo rm) a', 'echo "$(rm a)"', 'cat <<E\n$(rm a)\nE', 'sh <<E\nrm a\nE', "cat <<'E' | sh\nrm a\nE", 'sudo rm a', 'sh -c "rm a"', 'ls | xargs rm',
+    'find . -exec rm {} \\;', 'o=-delete; find . $o', 'git rebase -x "make; rm a" HEAD', 'PAGER="rm a" git log', "test -v 'a[$(rm x)]'", 'rm() { ls; }; rm a']);
+  cancellano([powershell], ['# elenco\nRemove-Item a', 'ls <# a #>; Remove-Item a', 'gc a#b\nRemove-Item a', "echo '#'; Remove-Item a", 'echo @"\n# x\n"@; Remove-Item a',
+    'echo "a`"# b"; Remove-Item a', 'ls `#; Remove-Item a']);
+});
+
+test('un parametro della shell vuoto non nasconde il file che si legge', () => {
+  chiedono(POSIX, ['cat $1/etc/hostname', 'cat $1.gitconfig', 'cat "$1"/etc/hostname', 'cat $@.gitconfig', 'cat $*.gitconfig', 'cat $!/etc/hostname', 'cat ${1}/etc/hostname',
+    'cat < $1/etc/hostname', 'ls | cat $1/etc/hostname', 'for f in a; do cat $1/etc/hostname; done', 'cat a$1/../../../x'], 2);
+  libere(POSIX, ['cat a$1.txt', 'echo $? $# $$ $0', 'echo "$@"']);
+});
+
+test('una variabile in un percorso di rete non lo fa passare per locale', () => {
+  const bashWin = { ...WIN, shell: 'bash' };
+  chiedono([powershell], ['ls \\\\host\\$env:USERNAME', 'Test-Path "\\\\host\\$env:USERNAME"', 'ls \\\\$env:COMPUTERNAME\\x', 'ls x | % { Test-Path "\\\\h\\$_" }'], 2);
+  chiedono([cmd], ['dir \\\\host\\%USERNAME%'], 2);
+  chiedono([bashWin], ['ls //host/$USER'], 2);
+  chiedono(POSIX, ['ls /net/host/$USER'], 2);
+  libere([powershell], ['ls "$env:USERPROFILE\\Documents"', 'ls $env:TEMP']);
+  libere([cmd], ['dir %USERPROFILE%']);
+  libere(POSIX, ['ls "$HOME/Documenti"', 'ls /home/$USER']);
+});
+
 test('un costrutto che la grammatica non legge chiede conferma', () => {
   chiedono(POSIX, ['ls() { rm x; }; ls', 'function ls { rm x; }', 'echo ${x:=$(rm y)}', 'echo $((a[$(rm x)]))', 'echo $[1]', 'if ls; echo a; fi',
     'ls "a', 'ls $(pwd', 'select x in a; do ls; done', 'coproc ls', 'ls ;; pwd', '$X x', '{rm,x}', `${'if ls; then '.repeat(3000)}ls`]);
