@@ -51,7 +51,7 @@
     + 'Se cambi idea la rifacciamo quando vuoi, da Preferenze → «Rifai '
     + 'l’intervista di benvenuto».';
 
-  // Sette scambi in tutto, non di più, salvo che sia l'utente ad allungare: uno per voce da scoprire più le cose da dire.
+  // Quanti scambi bastano di solito: è una misura per il modello, che chiude prima o dopo secondo com'è l'utente.
   const MAX_EXCHANGES = 7;
   // Tetto duro: l'intervista non può diventare infinita nemmeno se il modello
   // si dimentica di chiuderla. Oltre questo, la chiude il codice.
