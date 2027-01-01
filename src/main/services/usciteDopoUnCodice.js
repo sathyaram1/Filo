@@ -26,7 +26,9 @@ async function guardaIFile(n, perimetro) {
   const noti = new Map();
   for (const [f, t] of C.tracce()) if (n.diretto(f) || n.esce(f) || n.tocca(f)) noti.set(f, C.valoriDi(f, t));
   const fuori = await C.cerca(n.escono, perimetro);
-  const nasceQualcosa = n.arrivi.length > 0 || n.percorsi.some((p) => !eCartella(p));
+  // Un comando già fermo non farà nessun file.
+  const fermo = fuori.oltre || [...fuori.trovati.keys()].some((f) => n.diretto(f) || n.esce(f));
+  const nasceQualcosa = !fermo && (n.arrivi.length > 0 || n.percorsi.some((p) => !eCartella(p)));
   const dentro = nasceQualcosa ? await C.cerca(n.toccati, perimetro) : { trovati: new Map(), oltre: false };
   const codici = new Map([...noti, ...dentro.trovati, ...fuori.trovati].filter(([, v]) => v.length));
   return { codici, oltre: fuori.oltre, nonSo: fuori.oltre || dentro.oltre };
