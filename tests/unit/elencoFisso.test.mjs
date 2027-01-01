@@ -120,10 +120,10 @@ test('credenziali: una che esce vuole la conferma scritta a ogni livello, scritt
   ];
   for (const livello of LIVELLI) {
     for (const a of escono) {
-      assert.equal(decisione(a, livello, `manda ${PASSWORD} e ${CHIAVE}`).risposta, 'conferma', `${a.type}, ${livello}: scritta dall'utente`);
-      assert.equal(decisione(a, livello, 'manda quella').risposta, 'no', `${a.type}, ${livello}: letta altrove`);
+      assert.equal(decisione(a, livello, `manda ${PASSWORD} e ${CHIAVE}`), FERMA, `${a.type}, ${livello}: scritta dall'utente`);
+      assert.equal(decisione(a, livello, 'manda quella'), FERMA, `${a.type}, ${livello}: letta altrove`);
     }
     const cambia = { type: 'IMPOSTA_PREFERENZA', chiave: 'chiave_openrouter', valore: CHIAVE };
-    assert.equal(decisione(cambia, livello, `usa ${CHIAVE}`).risposta, 'conferma', `cambiare una chiave, ${livello}`);
+    assert.equal(decisione(cambia, livello, `usa ${CHIAVE}`), FERMA, `cambiare una chiave, ${livello}`);
   }
 });
