@@ -105,7 +105,26 @@
     if (chi === 'bluetoothNomi' && chiavi.length) leggiNomiBt();
   }
 
+  // I dispositivi zittiti negli avvisi al centro (#4306): senza nessuno il riquadro non c'è.
+  let zittiti = null;
+  function disegnaZittiti(dati) {
+    const box = $('avvisiCentroZittiti');
+    if (!box) return;
+    zittiti = LETTO.avvisiCentroZittiti(dati);
+    const indirizzi = Object.keys(zittiti);
+    $('centroZittiti').hidden = !indirizzi.length;
+    righeConCrocetta(box, indirizzi, {
+      vuoto: '', chiave: 'indirizzo', testo: (ind) => zittiti[ind] || ind, aria: (t) => `${t} avvisa di nuovo`, titolo: 'Avvisa di nuovo',
+      togli: (ind) => {
+        const dopo = { ...zittiti };
+        delete dopo[ind];
+        salva('avvisiCentroZittiti', dopo);
+      },
+    });
+  }
+
   const DISEGNA = {
+    avvisiCentroZittiti: disegnaZittiti,
     bluetoothPreferiti: disegnaPreferitiBt,
     bluetoothNomi: (v) => disegnaNomi('bluetoothNomi', v),
     wifiNomi: (v) => disegnaNomi('wifiNomi', v),
