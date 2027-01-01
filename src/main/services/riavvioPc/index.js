@@ -254,6 +254,40 @@ async function righeDi(f, programmi, rit) {
   return righe.sort((a, b) => Number(!!b.rischio) - Number(!!a.rischio));
 }
 
+// A chiusura cominciata chi non c'è più l'ha chiuso Filo, e dopo torna: i suoi dati restano quelli di prima.
+function conChiusi(adesso) {
+  const prima = new Map(vivo.programmi.map((g) => [g.chiave, g]));
+  const ora = adesso.map((g) => {
+    const p = prima.get(g.chiave);
+    if (!p) return g;
+    if (!vivo.chiuso) return { ...g, resta: p.resta };
+    const vie = p.finestre.filter((h) => !g.finestre.includes(h));
+    const docVia = p.documenti.filter((d) => !g.documenti.includes(d));
+    return { ...g, resta: p.resta, finestre: [...g.finestre, ...vie], documenti: [...g.documenti, ...docVia], senza: g.senza + (p.senza ? Math.max(0, vie.length - docVia.length) : 0) };
+  });
+  const chiavi = new Set(ora.map((g) => g.chiave));
+  return vivo.chiuso ? [...ora, ...vivo.programmi.filter((g) => !chiavi.has(g.chiave))] : ora;
+}
+/** Legge cosa c'è da chiudere e cosa si perde adesso. `nuovo`: c'è qualcosa che l'elenco non aveva ancora mostrato. */
+async function guarda(mia) {
+  passa({ fase: 'legge', nome: '', causa: '', cambiato: false });
+  const [f, rit] = await Promise.all([leggi({ conTurno: vivo.da !== 'chat' }), _dip.ritorno()]);
+  if (mia !== corsa) return no('Fermato.');
+  if (!f || !f.finestre) { passa({ fase: 'ferma', causa: 'lettura' }); return no(frase()); }
+  if (f.aspetta && !st.aspettaDa) { st.aspettaDa = _dip.adesso(); st.quali = f.quali; await salva(); }
+  const aperti = R().programmi(f.finestre, rit.recenti, alLavoro).map((g) => (_dip.riprende(g) ? { ...g, senza: 0 } : g));
+  const righe = await righeDi(f, aperti, rit);
+  if (mia !== corsa) return no('Fermato.');
+  const cose = [...righe.filter((r) => r.rischio).map((r) => r.testo), ...aperti.flatMap((g) => g.finestre)];
+  const nuovo = cose.some((x) => !vivo.mostrati.has(x));
+  Object.assign(vivo, {
+    righe, f, rit, programmi: conChiusi(aperti), mostrati: new Set([...vivo.mostrati, ...cose]), ...(vivo.chiuso ? {} : { recenti: rit.recenti }),
+    nota: righe.length && f.password !== false ? 'Dopo il riavvio il PC chiede la password' : '',
+  });
+  return { ok: true, nuovo, righe, aperti };
+}
+const elenco = (g) => { passa({ fase: 'elenco' }); return { ok: true, elenco: true, aperti: g.aperti.map((x) => x.nome), rischi: g.righe.filter((r) => r.rischio).length }; };
+
 /**
  * La strada di ogni riavvio chiesto: la carta, la chat, Salute del computer, il BIOS. Se non c'è niente da chiudere parte
  * subito; `conferma` chiede comunque (la chat: una pagina letta da Filo non deve poter riavviare).
@@ -264,29 +298,24 @@ async function chiedi({ da = 'carta', conferma: semprePrima = false } = {}) {
   await carica();
   corsa += 1;
   const mia = corsa;
-  vivo = { ...FERMO(), fase: 'legge', da };
+  vivo = { ...(vivo.chiuso ? vivo : FERMO()), fase: 'legge', da };
   await mostraCarta();
-  const [f, rit] = await Promise.all([leggi({ conTurno: da !== 'chat' }), _dip.ritorno()]);
-  if (mia !== corsa) return no('Fermato.');
-  if (!f || !f.finestre) { passa({ fase: 'ferma', causa: 'lettura' }); return no(frase()); }
-  if (f.aspetta && !st.aspettaDa) { st.aspettaDa = _dip.adesso(); st.quali = f.quali; await salva(); }
-  const programmi = R().programmi(f.finestre, rit.recenti, alLavoro);
-  const righe = await righeDi(f, programmi, rit, da);
-  if (mia !== corsa) return no('Fermato.');
-  Object.assign(vivo, { righe, programmi, f, rit, nota: righe.length && f.password !== false ? 'Dopo il riavvio il PC chiede la password' : '' });
-  if (!righe.length && !semprePrima) { passa({ fase: 'chiusura' }); lancia(mia); return { ok: true, parte: true }; }
-  passa({ fase: 'elenco' });
-  return { ok: true, elenco: true, aperti: programmi.map((g) => g.nome), rischi: righe.filter((r) => r.rischio).length };
+  const g = await guarda(mia);
+  if (!g.ok) return g;
+  if (g.righe.length || semprePrima) return elenco(g);
+  lancia(mia);
+  return { ok: true, parte: true };
 }
 
-/** «Chiudi e riavvia», e «Continua» dopo una sosta. */
+/** «Chiudi e riavvia», e «Continua» dopo una sosta. Il sì vale per ciò che l'elenco mostrava: se c'è altro, lo si rivede. */
 async function conferma() {
   if (vivo.fase !== 'elenco' && vivo.fase !== 'ferma') return no(vivo.fase ? GIA : 'Non c’è più niente da confermare.');
-  // Fermo prima ancora di sapere cosa c'è da chiudere: si ricomincia da lì.
-  if (!vivo.f) return chiedi({ da: vivo.da });
   corsa += 1;
-  passa({ fase: 'chiusura', nome: '', causa: '' });
-  lancia(corsa);
+  const mia = corsa;
+  const g = await guarda(mia);
+  if (!g.ok) return g;
+  if (g.nuovo) { vivo.cambiato = true; return elenco(g); }
+  lancia(mia);
   return { ok: true };
 }
 function lancia(mia) {
