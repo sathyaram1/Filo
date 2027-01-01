@@ -50,7 +50,7 @@ function crea({ cartella, cartelle = () => [], ora = () => Date.now(), elimina =
   }
 
   async function eEsportazione(f) {
-    if (!f.peso || f.peso > PESO_MAX) return '';
+    if (!f.peso || CSV.troppoPesante(f.peso)) return '';
     try { const t = await fsp.readFile(f.file, 'utf8'); return CSV.esportazione(t) ? t : ''; } catch (_) { return ''; }
   }
 
