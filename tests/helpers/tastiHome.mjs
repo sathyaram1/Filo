@@ -8,7 +8,15 @@ export async function homeIntera(app) {
   await app.evaluate(async () => { await chrome.storage.local.set({ filo_onboarding: { done: true } }); });
 }
 
-export const TASTO = (id) => `:is(#altro, #altroFuori) .dash-altro-app[data-tasto="1"][data-id="${id}"]`;
+// La home di chi l'aveva già sistemata prima della griglia unica (#4310): un'icona per posto, e le carte sotto la griglia.
+export async function grigliaDiPrima(app) {
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CARTE_HOME;
+    await chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME]: { ...C.predefinitaDiPrima(), versione: C.VERSIONE } });
+  });
+}
+
+export const TASTO =(id) => `:is(#altro, #altroFuori) .dash-altro-app[data-tasto="1"][data-id="${id}"]`;
 
 // Il campo della ricerca, aperta col clic sul suo tasto come farebbe l'utente; se il tasto non è in vista (nel «+», o la
 // home del primo incontro) la si apre come la apre «cerca nel filo» dalla chat.
