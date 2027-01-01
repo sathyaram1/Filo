@@ -616,10 +616,8 @@ describe('quale ramo NON si spedisce mai', () => {
 import { splitKnownRed, esitoVerificaPerCheck, specDaRilanciare, esitoUnitDelRamo } from '../../scripts/finish-local.mjs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
-// `--check` promette solo i controlli: chi verifica lo lancia al posto della
-// suite intera (decisione owner 2026-09-10) e per lui la verifica è per forza
-// «avviata senza esito» — è la sua. Finire in rosso con «Non pubblico» dopo
-// controlli verdi era un esito falso (verifica locale di suite-locale, giro 1).
+// `--check` promette solo i controlli: chi lo lancia prima di consegnare la verifica non ce l'ha ancora. Finire in rosso
+// con «Non pubblico» dopo controlli verdi sarebbe un esito falso.
 test('--check non boccia per la verifica mancante: la stampa e prosegue', () => {
   const r = esitoVerificaPerCheck({ checkOnly: true, ok: false, reason: 'verifica avviata ma senza esito' });
   assert.equal(r.ferma, false);
