@@ -247,7 +247,6 @@
       if (tasto !== 'Enter' && campoDiTesto(el)) return;
       if (/^(body|html)$/i.test(el.tagName) && /^( |Arrow\w+)$/.test(tasto)) return;
       comincia(el, 'tasto');
-      // Anche coi tasti arriva un «click» dopo: è lo stesso gesto.
     }
     function onCambio(e) {
       const t = bersaglio(e);
