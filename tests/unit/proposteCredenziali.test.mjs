@@ -66,6 +66,18 @@ test('un interruttore spento toglie solo le sue righe; l’email dell’account 
   assert.deepEqual(righe({ tipo: 'utente' }, { email: 'ANNA' }).map((r) => r.tipo), ['accessi', 'accessi']);
 });
 
+test('le password di un altro browser si offrono nei campi di accesso solo finché l’elenco è vuoto e non le si è rifiutate', () => {
+  const vuota = { accessiPer: () => [], lista: () => [], trova: () => null };
+  const offre = (c, extra = {}) => righe(c, { porta: 'Porta qui', cassa: vuota, ...extra }).map((r) => r.tipo);
+  assert.deepEqual(offre({ tipo: 'password' }), ['porta']);
+  assert.deepEqual(offre({ tipo: 'utente' }, { email: 'io@x.it' }), ['email', 'porta']);
+  assert.deepEqual(offre({ tipo: 'password' }, { opzioni: { ...TUTTE, porta: false } }), [], 'rifiutata');
+  assert.deepEqual(offre({ tipo: 'password' }, { opzioni: { ...TUTTE, password: false } }), [], 'proposte spente');
+  assert.deepEqual(offre({ tipo: 'password', origine: '' }), [], 'un riquadro di un altro sito');
+  assert.deepEqual(offre({ tipo: 'nuova-password' }), []);
+  assert.deepEqual(offre({ tipo: 'password' }, { cassa: { ...vuota, lista: () => [ANNA] } }), [], 'una password c’è già');
+});
+
 test('l’origine ammessa vuole tutti i frame della stessa origine', () => {
   const su = { origin: QUI, parent: null };
   assert.equal(P.origineAmmessa(su), QUI);
