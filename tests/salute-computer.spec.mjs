@@ -163,6 +163,8 @@ test('in chat: «non toccare Java» cambia lo stesso messaggio, il sì a parole 
   await casa.keyboard.press('Escape');
 
   await scrivi('sì, sistema tutto');
+  await casa.waitForTimeout(3000);
+  await dueTemi(casa, 'conferma');
   const d = bolla(casa, 'dubbio');
   await expect(d).toContainText('un installatore di Cinema 4D, che non hai più, 6 GB. Lo tolgo?', { timeout: 20_000 });
   expect([pc.c('Blender-setup.exe'), pc.c('jre-8u202.exe'), pc.c('Cinema4D-setup.exe')]).toEqual([false, true, true]);
