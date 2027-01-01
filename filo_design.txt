@@ -8,6 +8,10 @@ TUTTO È UN'APP
 ogni strumento di filo (editor, cerca, bluetooth, wi-fi, volume…) è un'app, non un riquadro a sé. un'app ha tre misure: piccola, dove sta (una voce, un'icona, che si può trascinare altrove); una colonna, quando serve più spazio; la pagina intera. passa da una misura all'altra quando serve, e l'utente può spostarla. prima di costruire un riquadro a comparsa chiediti se non debba essere un'app che si allarga.
 la colonna: patterns/unapp-che-prende-la-colonna-esce-come-le-altre.md
 
+DUE BARRE
+a sinistra le azioni di filo, a destra quelle di ciò che hai davanti (foto, documento, video, feedback…). sono due barre a scomparsa. quella di destra è una griglia di app, uguale a quella della home: ogni elemento si sposta, si toglie e si aggiunge. filo a primo impatto è semplice, e gli strumenti compaiono quando li cerchi.
+animazioni: le routine possono aggiungerne da sole se aiutano a capire qualcosa, senza elementi in più sullo schermo e senza esagerare. niente giochi o decorazioni senza funzione.
+
 INTERATTIVITA
 per ogni nuovo elemento (un elemento può essere un titolo, una voce, un'icona, un elemento cliccabile...) che crei chiediti cosa l'utente ci potrebbe voler fare. pensa espressamente ad ogni tipo di azione, ovviamente non sempre serviranno tutte le azioni.
 per ogni lavoro si elencano gli elementi nuovi, e per ognuno si dice cosa fanno clic, tasto destro, trascinamento e hover, o perché non servono.
