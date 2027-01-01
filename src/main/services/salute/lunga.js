@@ -238,34 +238,41 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     for (const g of m.grossi) {
       if (_dip.adesso() - Math.max(g.m, g.a) < FERMO_DA) continue;
       const ora = await D.pesaCartella(g.p);
-      if (ora) aggiungi(s, { tipo: g.k, chiave: `${g.k}:${g.p}`, percorso: g.p, peso: ora.peso, m: ora.m, gestito: D.gestito(g.p) });
+      // Dove il sistema non segna le letture, la data d'uso resta quella in cui il file è arrivato: lì l'uso non si sa.
+      if (ora) aggiungi(s, { tipo: g.k, chiave: `${g.k}:${g.p}`, percorso: g.p, peso: ora.peso, m: ora.m, usato: g.a - g.m > GIORNO ? g.a : 0, gestito: D.gestito(g.p) });
     }
   }
   // Solo i pesi: per dire chi è cresciuto, o per ripartire da ciò che c'è dopo una pulizia.
   async function mappa(segnale, { chiesto }) {
-    const perche = (await carica()).disco.cammino;
     const r = await cammino(segnale, { copie: false, chiesto });
     if (!r) return 'interrotta';
-    const { s, m, L, prima, liberi } = r;
-    const base = s.base;
+    const { s, m, liberi } = r;
+    await racconta(r);
     s.disco.cammino = '';
-    const meno = base && liberi != null ? base.liberi - liberi : 0;
-    const voci = prima ? D.differenza(prima, m.mappa, { minimo: GB / 2 }).slice(0, 12).map((x) => ({ percorso: x.p, peso: x.g, nome: D.zona(L, x.p) === 'programmi' ? nomeCache(x.p) || D.nomeProgramma(L, x.p) : '' })) : [];
-    let detto = '';
-    if (perche === 'calo' || perche === 'chiesto') {
-      if (meno >= (perche === 'chiesto' ? GB : CALO)) {
-        supera(s, (t) => t.tipo === 'calo');
-        const t = aggiungi(s, { tipo: 'calo', chiave: `calo:${base.ts}`, nome: 'spazio in meno', peso: Math.max(meno, voci.reduce((n, v) => n + v.peso, 0)), da: base.ts, voci });
-        if (perche === 'chiesto' && t) await di(t);
-      } else if (perche === 'chiesto') detto = `Dal ${S().data(base.ts)}, l'ultima volta che ho misurato, lo spazio libero non è calato: ${S().peso(liberi)}.`;
-    }
     nuovaBase(s, liberi);
     await pesanti(s, m);
     s.cerca = s.cerca || { dopo: 0, tentativi: 0 };
     await scriviMemoria();
     await salva('*');
-    if (detto) await scrivi(detto, undefined);
     return 'letto';
+  }
+  // Chi si è preso lo spazio dall'ultima volta, se c'è una domanda o un calo da spiegare: prima che i pesi nuovi
+  // diventino quelli di partenza. Il calo è quello misurato; ciò che è cresciuto può essere di più, e si dice a parte.
+  async function racconta({ s, m, L, prima, liberi }) {
+    const perche = s.disco.cammino;
+    const base = s.base;
+    if (!['calo', 'chiesto'].includes(perche) || !prima || !base || liberi == null) return;
+    const meno = base.liberi - liberi;
+    if (meno < (perche === 'chiesto' ? GB : CALO)) {
+      if (perche === 'chiesto') await scrivi(`Dal ${S().data(base.ts)}, l'ultima volta che ho misurato, lo spazio libero non è calato: ${S().peso(liberi)}.`, undefined);
+      return;
+    }
+    // La cartella dell'utente, o quella che tiene tutti i programmi, non è un colpevole: quel pezzo resta da spiegare.
+    const generica = (p) => dentro(p, L.casa) || L.programmi.some((b) => dentro(p, b));
+    const voci = D.differenza(prima, m.mappa, { minimo: GB / 2 }).filter((x) => !generica(x.p)).slice(0, 12).map((x) => ({ percorso: x.p, peso: x.g, nome: D.zona(L, x.p) === 'programmi' ? nomeCache(x.p) || D.nomeProgramma(L, x.p) : '' }));
+    supera(s, (t) => t.tipo === 'calo');
+    const t = aggiungi(s, { tipo: 'calo', chiave: `calo:${base.ts}`, nome: 'spazio in meno', peso: meno, da: base.ts, voci });
+    if (perche === 'chiesto' && t) await di(t);
   }
   function nomeCache(p) {
     const v = [['Chrome', /google[\\/ -]*chrome/i], ['Edge', /microsoft[\\/ -]*edge/i], ['Brave', /brave/i], ['Firefox', /firefox/i], ['Docker', /docker/i], ['Linux dentro Windows', /[\\/]LocalState([\\/]|$)/i]].find(([, re]) => re.test(p));
