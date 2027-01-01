@@ -302,7 +302,7 @@
   function frasiProblemi(lettura, quali) {
     const out = [];
     if (quali.includes('antivirus')) out.push('Su questo computer non c\'è nessun antivirus acceso: quello di Windows si riaccende da Sicurezza di Windows.');
-    if (quali.includes('aggiornamenti') && !fermiPerSpazio(lettura)) out.push(`Windows non si aggiorna da ${mesiSenzaAggiornamenti(lettura)} mesi: da qui non lo sistemo ancora, puoi guardare in Windows Update.`);
+    if (quali.includes('aggiornamenti') && !fermiPerSpazio(lettura)) out.push(`Windows non si aggiorna da ${mesiSenzaAggiornamenti(lettura)} mesi, e da qui non trovo cosa installare: guarda in Windows Update.`);
     return out;
   }
   // La promessa la scrive il codice, in una frase sola: cosa non torna e cosa resta dov'è. Il resto sta nel riquadro.
