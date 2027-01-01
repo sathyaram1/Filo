@@ -205,7 +205,7 @@ async function webDi(nome, args, giro) {
   const action = nome === 'cerca' ? { type: 'CERCA_WEB', query: String(args.query || '') } : { type: 'LEGGI_PAGINA', url: String(args.url || ''), da: Number(args.da) || 0 };
   giro.passo(nome === 'cerca' ? 'Cerca sul web' : `Legge ${host(action.url) || 'una pagina'}`);
   const res = await _dip.esegui(action, {
-    via: 'riflessione', origine: 'automazione', ricorrente: true, fontiLette: [CONTATTO], contesto: giro.eseguite, parole: paroleDi(giro.compito),
+    via: 'riflessione', origine: 'automazione', ricorrente: true, contesto: giro.eseguite, parole: paroleDi(giro.compito),
     provenienza: giro.provenienza, segnale: giro.segnale,
   });
   const out = res && res.output;
