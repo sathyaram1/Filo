@@ -399,7 +399,7 @@ const inBase64 = (o) => Buffer.from(JSON.stringify(o), 'utf8').toString('base64'
 /** Il copione intero, coi suoi passi dentro. `voci`: quelle del piano; una che non si può tradurre ferma tutto. */
 function copione({ voci, pipe, segno, mio = false }) {
   const lavoro = { pipe, segno, mio, ripristino: SS().MINUTI.ripristino.max * 60, passi: voci.map((v) => passo(v, { mio })) };
-  return `$lavoro = ConvertFrom-Json ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${inBase64(lavoro)}')))
+  return `${PS_RIPARO}$lavoro = ConvertFrom-Json ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${inBase64(lavoro)}')))
 $PS_WU = @'
 ${PS_WU}'@
 $PS_RIPRISTINO = @'
