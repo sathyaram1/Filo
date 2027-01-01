@@ -1061,6 +1061,11 @@ function pagineAgiteForPrompt(actions) {
   if (!Array.isArray(actions)) return '';
   const E = globalThis.SN_ESTERNO;
   const blocks = [];
+  const delSito = (o) => {
+    const busta = E.imbustaCampi({ tipo: 'DATI_PAGINA', max: 40000,
+      campi: { Scritta: o.etichetta, Indirizzo: o.indirizzo, 'Voci della tendina': (Array.isArray(o.voci) ? o.voci : []).join(' | ') } });
+    return busta && `\n${busta}`;
+  };
   for (const a of actions) {
     const tipo = String((a && a.type) || '').toUpperCase();
     const o = a && a._output;
