@@ -202,8 +202,6 @@ test('sentinella: ogni voce delle pagine si cambia dalla chat, e la chiave la sc
 // #835 — Filo cambia QUALSIASI impostazione: una foglia di DEFAULT_SETTINGS senza una chiave di IMPOSTA_PREFERENZA che
 // la scriva sta qui col suo perché. Un oggetto vuoto (themeTokens, modelRegistry) è una foglia; «x.» vale per tutto x.
 const FUORI_DALLA_CHAT = {
-  'autonomia.manopole': 'le manopole dei campi arrivano con la posta (#530): finché non c\'è, nessuna pagina le mostra e nessun lavoro le legge',
-  'autonomia.fonti': 'la fiducia nelle singole fonti arriva con la posta (#530): finché non c\'è, nessuna pagina la mostra e nessun lavoro la sposta',
   modelRegistry: 'il registro dei modelli si cura nella pagina Modelli: cambiarlo dalla chat aspetta una decisione dell\'owner',
   defaultModelTests: 'sono le misure del pulsante «Prova» (latenza, velocità), non una scelta: le scrive la prova',
   'pricing.': 'i prezzi dei modelli servono ai conti e nessuna pagina li scrive',
