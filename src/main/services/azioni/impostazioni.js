@@ -438,7 +438,9 @@ async function azionePannelloApp(action, { sender }) {
   // L'app che il modello nomina vince su quella davanti: «metti Specchia nella barra della foto» si chiede anche dalla home.
   const detta = P && P.catalogo(String(action.app || '')) ? String(action.app) : '';
   const scheda = [daChi, davanti].find((t) => t && t.pannelloApp && (!detta || t.pannelloApp.app === detta)) || null;
-  const app = scheda ? scheda.pannelloApp.app : detta || 'editor';
+  // Dalla home aprire, chiudere e bloccare senza dire di che cosa parlano della sua barra delle app (#4310).
+  const dallaHome = ['apri', 'chiudi', 'blocca', 'sblocca'].includes(op) && daChi && /^filo:\/\/dashboard\//.test(String(daChi.url || ''));
+  const app = scheda ? scheda.pannelloApp.app : detta || (dallaHome ? 'home' : 'editor');
   if (op === 'foto') {
     const richiesta = String(action.richiesta ?? '').trim();
     if (!richiesta || !tabs?.barra?.destro) return { executed: false, kept: false, output: { error: 'manca la richiesta' } };
