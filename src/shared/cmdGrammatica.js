@@ -36,9 +36,12 @@
       this.prof = prof;
       this.aperti = 0;
       this.documenti = [];
+      this.commenti = commenti; // [da, a] nella riga scritta; quelli di un testo ricostruito (fra accenti) si perdono
     }
 
-    interno(testo) { return new Lettore(testo, { dash: this.dash, zsh: this.zsh, prof: this.prof + 1 }); }
+    interno(testo) {
+      return new Lettore(testo, { dash: this.dash, zsh: this.zsh, prof: this.prof + 1, commenti: testo === this.s ? this.commenti : [] });
+    }
 
     vede(t) { return this.s.startsWith(t, this.i); }
 
