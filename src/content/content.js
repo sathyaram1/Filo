@@ -3173,7 +3173,7 @@
     if (IS_SUBFRAME || !Sidebar?.stato) return;
     const s = Sidebar.stato();
     const spento = motivoBlocco() || (aiutoAcceso() ? '' : 'aiuto');
-    const firma = `${s.pannello}|${s.voce}|${spento}`;
+    const firma = `${s.pannello}|${s.voce}|${spento}|${s.daPerdere}`;
     try {
       if (firma !== aiutoRiferito) {
         aiutoRiferito = firma;
