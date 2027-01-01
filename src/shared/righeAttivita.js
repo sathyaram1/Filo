@@ -903,33 +903,14 @@
   // Un indirizzo fermato dal guardiano (#4500): sito e perché in una riga, l'indirizzo intero sotto il puntatore.
   const TENUTO_DA_PARTE = ['SALVA_PER_DOPO', 'BARRA_SITI'];
   const percheFermato = (a) => pulito(a._output.motivo).replace(/^(?:L'|(?:Il|Lo|La|Un|Una|Non) )/, (s) => s.toLowerCase());
-  // Le descrizioni del registro cominciano con un infinito: «Spostare nel cestino …» → «Non ho spostato nel cestino …».
-  const PARTICIPI = [[/accedere$/, 'fatto l\'accesso'], [/aprire$/, 'aperto'], [/primere$/, 'presso'], [/tradurre$/, 'tradotto'], [/ridurre$/, 'ridotto'],
-    [/scrivere$/, 'scritto'], [/leggere$/, 'letto'], [/mettere$/, 'messo'], [/chiudere$/, 'chiuso'], [/spegnere$/, 'spento'],
-    [/accendere$/, 'acceso'], [/prendere$/, 'preso'], [/togliere$/, 'tolto'], [/scegliere$/, 'scelto'], [/correggere$/, 'corretto'],
-    [/condividere$/, 'condiviso'], [/aggiungere$/, 'aggiunto'], [/nascondere$/, 'nascosto'], [/sospendere$/, 'sospeso'],
-    [/scorrere$/, 'scorso'], [/rispondere$/, 'risposto'], [/are$/, 'ato'], [/ere$/, 'uto'], [/ire$/, 'ito']];
-  function participio(infinito) {
-    const v = infinito.toLowerCase();
-    const r = PARTICIPI.find(([fine]) => fine.test(v));
-    return r ? v.replace(r[0], r[1]) : '';
-  }
-  function nonFatta(pezzi) {
-    const [testa, ...resto] = pezzi;
-    const m = typeof testa === 'string' && testa.match(/^(\p{Lu}\p{Ll}+re)(?= |$)/u);
-    const fatto = m ? participio(m[1]) : '';
-    if (!fatto) return null;
-    const out = [testa.slice(m[1].length), ...resto]
-      .map((p) => (typeof p === 'string' ? p.replace(/ (e|o) (\p{Ll}+(?:are|ere|ire|rre))(?= )/gu, (_, e, v) => ` ${e} ${participio(v)}`) : p));
-    // In coda restano le spiegazioni («…: le pulizie non la chiudono») e i seguiti («… e chiuderne la scheda»): basta il gesto.
-    const ultimo = out[out.length - 1];
-    if (typeof ultimo === 'string') out[out.length - 1] = ultimo.replace(/ e \p{Ll}+r(?:la|lo|li|le|ne)(?: .*)?$/u, '').replace(/: \p{Ll}.*$/u, '').replace(/[\s.:?]+$/, '');
-    out[0] = `${fatto === 'uscito' ? 'Non sono' : 'Non ho'} ${fatto}${out[0]}`;
-    return out;
+  function nonFatta(a) {
+    if (!global.SN_RIGHE_FERMATE && typeof require === 'function') { try { require('./righeFermate.js'); } catch (_) {} }
+    const d = esito().domandaDi(a);
+    const L = global.SN_ACTION_LEVELS;
+    return global.SN_RIGHE_FERMATE.nonFatta(d.parti || [d.riga], L ? L.describeParts(a) : []);
   }
   // Un'azione fermata dal guardiano (#4501): cosa non ha fatto e perché. `riga`: quella salvata con la chat.
   function rigaAzioneFermata(a, type) {
-    const d = esito().domandaDi(a);
     const perche = percheFermato(a);
     const riga = Array.isArray(a._output.riga) ? a._output.riga
       : [...(type === 'ESEGUI_COMANDO' ? ['Non ho eseguito il comando ', suo(corto(a.command || a.comando, 80))] : nonFatta(d.parti || [d.riga]) || [etichettaNonFatta(type, { no: true })]), ...(perche ? [': ', suo(perche)] : [])];
