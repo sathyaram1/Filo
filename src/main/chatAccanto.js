@@ -14,6 +14,8 @@ const TITOLO_MAX = 120;
 const testo = (v, max) => (typeof v === 'string' ? v : '').slice(0, max);
 const msg = () => (globalThis.SN_MSG && globalThis.SN_MSG.MSG) || {};
 const TRATTENUTI_MAX = 500;
+// Dopo il caricamento della pagina, che ha la precedenza.
+const PREPARA_MS = 1500;
 const NOMI_TASTO = { Enter: 'Return', ' ': 'Space', ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down' };
 
 // Un tasto visto da before-input-event come lo rimanda sendInputEvent: una lettera porta anche il suo carattere.
@@ -27,6 +29,20 @@ function eventiDi(t) {
   return out;
 }
 
+// Ridà i tasti a una pagina, in ordine. sendInputEvent non sa scrivere ciò che non è ASCII («è», «д») né AltGr: quelli
+// entrano come testo, e chi viene dopo li aspetta. `prima`: la promessa dell'invio precedente alla stessa pagina.
+async function batti(wc, tasti, { prima = null, manda = (ev) => wc.sendInputEvent(ev) } = {}) {
+  if (prima) await prima;
+  for (const t of tasti) {
+    const k = [...String(t.key || '')];
+    const altGr = t.control && t.alt;
+    try {
+      if (k.length === 1 && !t.meta && (altGr || (!t.control && k[0] > '~'))) { if (t.type !== 'keyUp') await wc.insertText(k[0]); }
+      else for (const ev of eventiDi(t)) manda(ev);
+    } catch (_) {}
+  }
+}
+
 class ChatAccanto {
   constructor(win, tm) {
     this.win = win;
@@ -35,6 +51,9 @@ class ChatAccanto {
     this.pronta = false;
     this.aperta = false;
     this.inAttesa = [];
+    // 'colonna' accanto alla pagina o 'barra' sopra, e la scheda di cui la casella tiene il testo quando è una barra.
+    this.modo = '';
+    this.scheda = null;
     // L'interruttore dell'Aiuto (#841) saputo subito: col tasto i caratteri battuti dopo devono già trovare la chat.
     this.acceso = null;
     let smetti = () => {};
@@ -84,15 +103,70 @@ class ChatAccanto {
 
   webContents() { return this.vista && !this.vista.webContents.isDestroyed() ? this.vista.webContents : null; }
 
+  // ── La barra (#4303): la sola casella, in una striscia trasparente sopra la pagina. Chi la apre: scriviOvunque.js ──
+
+  // Saputo adesso o niente: in incognito si legge la memoria della finestra, e vale dal tasto dopo.
+  aiutoAcceso() {
+    if (this.acceso === null) require('./services/interruttoreAiuto').accesoPer(this.win).then((si) => { this.acceso = si; }, () => {});
+    return this.acceso === true;
+  }
+
+  barraVisibile() { return this.modo === 'barra' && !!this.vista && this.vista.getVisible(); }
+
+  barra(dati) {
+    const wc = this.pronta ? this.webContents() : null;
+    if (wc) { try { wc.send('filo:broadcast', { type: msg().CHAT_ACCANTO_BARRA, ...dati }); } catch (_) {} }
+    else if (dati.op === 'aperta') this.inAttesa.push({ barra: dati });
+  }
+
+  // Carica la chat prima che serva: la prima lettera trova la casella già pronta.
+  prepara() {
+    if (this.vista || this._prepara || process.env.FILO_RISERVA_NUOVA_SCHEDA === '0') return;
+    // Chi intanto è passato alla home o a un'altra scheda senza barra non la paga.
+    this._prepara = setTimeout(() => { this._prepara = null; if (this.tm.scriviOvunque.possibile() && this.aiutoAcceso()) this._vista(); }, PREPARA_MS);
+    this._prepara.unref?.();
+  }
+
+  // La pagina e il colore della vista cambiano insieme: a colonna è una pagina, da barra lascia vedere quella sotto.
+  _misura(modo) {
+    const scheda = modo === 'barra' ? this.tm.activeId : null;
+    if (this.modo !== modo) {
+      this.modo = modo;
+      this.vista._filoTrasparente = modo === 'barra';
+      require('./sfondoDelTema').applica(this.vista);
+      this.barra({ op: 'modo', barra: modo === 'barra' });
+    }
+    if (scheda !== this.scheda) { this.scheda = scheda; if (scheda) this.barra({ op: 'scheda', id: scheda }); }
+  }
+
+  _posaBarra() {
+    const b = this.vista && !this.visibile() && this.tm.scriviOvunque ? this.tm.scriviOvunque.posto() : null;
+    if (this.vista && !this.visibile() && !this.tm._attivaNascosta) this._misura('barra');
+    if (!b || !this.pronta) return false;
+    const { sopra, ...dove } = b;
+    this.vista.setBounds(dove);
+    // Subito sopra la pagina: avvisi, menu e riquadri di Filo restano davanti.
+    const cv = this.win.contentView;
+    const figli = (cv.children || []).filter((v) => v !== this.vista);
+    const posto = figli.indexOf(sopra) + 1;
+    if ((cv.children || []).indexOf(this.vista) !== posto) cv.addChildView(this.vista, posto);
+    this.vista.setVisible(true);
+    return true;
+  }
+
   posa() {
     if (!this.win || this.win.isDestroyed()) return;
     const vista = this.vista;
+    if (vista && vista.webContents.isDestroyed()) return;
+    if (this._posaBarra()) return;
     // Un menu della barra che scende sulla pagina nasconde anche la chat, che gli starebbe sopra; il posto resta suo.
     if (!this.visibile() || this.tm._attivaNascosta) {
-      if (vista && !vista.webContents.isDestroyed()) { vista.setVisible(false); vista.setBounds({ x: 0, y: 0, width: 0, height: 0 }); }
+      if (vista) { vista.setVisible(false); vista.setBounds({ x: 0, y: 0, width: 0, height: 0 }); }
+      else if (this.tm.scriviOvunque && this.tm.scriviOvunque.possibile()) this.prepara();
       return;
     }
     if (!vista) return;
+    this._misura('colonna');
     const [w] = this.win.getContentSize();
     const pagina = this.tm._areaPagina();
     const x = pagina.x + pagina.width;
@@ -105,16 +179,17 @@ class ChatAccanto {
   // { riferimento: { titolo, testo }, spiega, invia }: la selezione entra come riferimento, testo di altri; `spiega` la
   // manda, `invia` manda una domanda che l'utente ha scritto altrove (la casella del lettore video), intera come dalla
   // chat: la decide il main.
-  apri({ riferimento = null, spiega = false, invia = '' } = {}) {
+  apri({ riferimento = null, spiega = false, invia = '', fuoco = true } = {}) {
     const vista = this._vista();
     if (!vista) return { ok: false };
     const prima = this.aperta;
     this.aperta = true;
+    if (this.tm.scriviOvunque) this.tm.scriviOvunque.allaColonna();
     this.tm.layout();
     const r = riferimento && typeof riferimento === 'object' && testo(riferimento.testo, 1).trim()
       ? { titolo: testo(riferimento.titolo, TITOLO_MAX) || 'Selezione', testo: testo(riferimento.testo, 90000), carta: testo(riferimento.carta, 200) } : null;
     if (r || spiega) this._manda({ riferimento: r, invia: testo(invia) ||(r && spiega ? SPIEGA : '') });
-    this._fuoco();
+    if (fuoco) this._fuoco();
     return { ok: true, aperta: true, gia: prima };
   }
 
@@ -147,6 +222,7 @@ class ChatAccanto {
 
   _manda(dati) {
     if (!this.pronta) { this.inAttesa.push(dati); return; }
+    if (dati.barra) { this.barra(dati.barra); return; }
     const wc = this.webContents();
     if (!wc) return;
     try { wc.send('filo:broadcast', { type: msg().CHAT_ACCANTO_PREPARA, ...dati }); } catch (_) {}
@@ -174,11 +250,21 @@ class ChatAccanto {
     });
     wc.once('did-finish-load', () => {
       this.pronta = true;
+      this.barra({ op: 'modo', barra: this.modo === 'barra' });
+      if (this.scheda) this.barra({ op: 'scheda', id: this.scheda });
       for (const d of this.inAttesa.splice(0)) this._manda(d);
-      if (this.visibile()) this._fuoco();
-      for (const t of trattenuti.splice(0)) for (const ev of eventiDi(t)) { try { wc.sendInputEvent(ev); } catch (_) {} }
+      this.posa();
+      if (this.visibile() || this.barraVisibile()) this._fuoco();
+      batti(wc, trattenuti.splice(0));
     });
-    wc.on('render-process-gone', () => { const era = this.aperta; this._butta(); if (era) this.apri(); });
+    wc.on('render-process-gone', () => { const era = this.aperta; this.tm.scriviOvunque?.barre.clear(); this._butta(); if (era) this.apri(); });
+    // Chi clicca nella chat ci resta: la domanda che manda adesso non ridà la tastiera alla pagina.
+    wc.on('input-event', (_e, i) => {
+      const S = this.tm.scriviOvunque;
+      if (i.type !== 'mouseDown' || !S) return;
+      S.daFuori = false;
+      S.dice({ op: 'tastiera' });
+    });
     wc.loadURL(INDIRIZZO);
     return vista;
   }
@@ -188,6 +274,9 @@ class ChatAccanto {
     this.vista = null;
     this.pronta = false;
     this.inAttesa = [];
+    this.modo = '';
+    this.scheda = null;
+    clearTimeout(this._prepara);
     if (!vista) return;
     try { if (this.win && !this.win.isDestroyed()) this.win.contentView.removeChildView(vista); } catch (_) {}
     try { if (!vista.webContents.isDestroyed()) vista.webContents.close(); } catch (_) {}
@@ -200,4 +289,4 @@ function alPostoDellAiuto(url) {
   return !/^filo:\/\/(newtab|editor|documento|contenuto)/.test(String(url || ''));
 }
 
-module.exports = { ChatAccanto, alPostoDellAiuto, eventiDi, INDIRIZZO, SPIEGA, LARGHEZZA };
+module.exports = { ChatAccanto, alPostoDellAiuto, eventiDi, batti, INDIRIZZO, SPIEGA, LARGHEZZA };

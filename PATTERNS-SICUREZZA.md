@@ -9,6 +9,7 @@ dentro un sito. Stessa forma di [`PATTERNS.md`](PATTERNS.md), che dice anche com
 - **[Il canale fidato non trasporta testo di fuori](patterns/il-canale-fidato-non-trasporta-testo-di-fuori.md)** — Il testo di altri entra nel prompt imbustato da una funzione sola e dichiarato come dati.
 - **[Una regola di sicurezza non sa nascondere un campo](patterns/una-regola-di-sicurezza-non-sa-nascondere-un-campo.md)** — La parte pubblica è una vista a sé, scritta da chi ha l'autorità.
 - **[Un pezzo di Filo dentro un sito ubbidisce solo all'utente](patterns/un-pezzo-di-filo-in-un-sito-ubbidisce-solo-all-utente.md)** — Solo eventi `isTrusted` (`SN_FILO_UI.gestoVero`); un testo privato sta in uno shadow chiuso.
+- **[La barra dei tasti chiede alla pagina, e la pagina non la vede](patterns/la-barra-dei-tasti-chiede-alla-pagina.md)** — La prima lettera resta al sito, le altre aspettano il verdetto; ad aprire è sempre un tasto visto dal main.
 - **[Una conferma su un sito sta fuori dal suo documento](patterns/una-conferma-su-un-sito-sta-fuori-dal-suo-documento.md)** — La disegna il main; un dato dell'utente parte solo quando lui lo sceglie.
 - **[Un avviso su una pagina non sta dentro la pagina](patterns/un-avviso-su-una-pagina-non-sta-dentro-la-pagina.md)** — Una vista che copre la scheda, con lo stato nel main.
 - **[Una chiamata che spende parte da un gesto vero](patterns/una-chiamata-che-spende-parte-da-un-gesto-vero.md)** — Lo chiede a `SN_GESTO`: un gesto paga una chiamata sola, sulla cosa toccata.

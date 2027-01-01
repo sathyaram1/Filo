@@ -40,6 +40,19 @@ module.exports = function register(on, ctx) {
     const chat = sender && sender.accanto && sender.win && sender.win._filoTabs && sender.win._filoTabs.chatAccanto;
     return chat ? chat.chiudi() : { ok: false };
   });
+  // #4303 — la barra di chi scrive fuori da una casella parla solo dalla sua pagina; «Annulla» arriva dall'avviso.
+  on(MSG.CHAT_ACCANTO_BARRA, async (msg, sender) => {
+    const tabs = sender && sender.accanto && sender.win && sender.win._filoTabs;
+    if (!tabs || !tabs.scriviOvunque) return { ok: false };
+    tabs.scriviOvunque.dice(msg);
+    return { ok: true };
+  });
+  on(MSG.SCRIVI_OVUNQUE_SITO, async (msg, sender, origin) => {
+    if (!require('./origine').daFilo(origin, sender)) return { ok: false, error: 'forbidden' };
+    const voce = globalThis.SN_SCRIVI_OVUNQUE.daScritto(msg && msg.voce);
+    if (!voce) return { ok: false };
+    return require('../scriviOvunque').imposta({ voce, spenta: msg.spenta === true, win: ctx.winOf(sender) });
+  });
 
   on(MSG.RIQUADRO_APRI, async (msg, sender) => {
     const r = stratiDi(sender);

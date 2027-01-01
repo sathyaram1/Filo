@@ -224,6 +224,12 @@
       doesNot: 'Se stavi già scrivendo in un campo, o il cursore è in una password, le lettere restano alla pagina: lì serve un clic nello spazio. Non contatta il sito prima di Invio.',
     },
     {
+      id: 'scrivi-ovunque', title: 'Scrivi ovunque per chiedere a Filo', category: 'assistant',
+      desc: 'Su un sito o su una pagina di Filo, se cominci a scrivere fuori da una casella compare in basso la stessa barra della home con quello che stai scrivendo. Invio lo manda a Filo sulla pagina aperta e la risposta si apre accanto; con la chat già aperta le lettere vanno nella sua casella. Il testo selezionato entra come citazione. Se volevi scrivere in una casella della pagina, «Metti nella casella» ce lo sposta. Una domanda chiusa con Esc si riprende la volta dopo.',
+      invoke: 'Comincia a scrivere, senza cliccare niente; Invio manda, Esc chiude. Per toglierla da un sito: tasto destro sulla barra, «Non aprirla su questo sito», oppure chiedilo a Filo («non aprire la barra su questo sito», «riaccendila su figma.com», «spegni la barra quando scrivo»). In Preferenze → «Scrivi ovunque per chiedere a Filo» ci sono l’interruttore e l’elenco dei siti dove non compare.',
+      doesNot: 'Un tasto che il sito usa resta del sito e non apre niente (M, K e F su YouTube). Non la aprono spazio, frecce, tasti funzione e scorciatoie, né ciò che scrivi in un campo, una tendina, un editor o un gioco. Non compare a schermo intero, dove si vede un campo per password o carta, con l’Aiuto spento, e di partenza nelle poste sul web e negli editor online più usati. Niente va a un modello prima di Invio.',
+    },
+    {
       id: 'link-su-scheda', title: 'Trascina un collegamento su una scheda', category: 'navigation',
       desc: 'Un collegamento trascinato da una pagina, come la miniatura di un video, e lasciato al centro di una scheda apre la pagina in quella scheda e la porta davanti. Lasciato sul bordo fra due schede, dopo l’ultima, sul + o sulla parte vuota della fila, apre una scheda nuova in quel punto. Mentre lo porti, la scheda che lo riceverebbe si colora, o un segno sottile mostra dove nascerà quella nuova. A schermo intero le schede scendono quando porti il collegamento contro il bordo alto.',
       invoke: 'Trascina un collegamento o la miniatura di un video sulla fila delle schede.',
@@ -1316,7 +1322,7 @@
     fullscreen: 'scheda(finestra)', sidebar: 'scheda(finestra)', 'on-screen-keyboard': 'scheda(finestra)', 'fila-tasto-destro': 'home(icona)',
     'pannello-strumenti': 'home(pannello)', 'page-zoom': 'scheda(zoom)', 'network-error-page': SOLO_A_MANO,
     'auto-archive': 'scheda(riordina)', 'restore-tabs': SOLO_A_MANO, 'reorder-tabs': SOLO_A_MANO, 'drag-tab': SOLO_A_MANO,
-    'scrivi-nella-fila': 'impostazioni(imposta)', 'link-su-scheda': 'scheda(apri)',
+    'scrivi-nella-fila': 'impostazioni(imposta)', 'scrivi-ovunque': 'impostazioni(imposta)', 'link-su-scheda': 'scheda(apri)',
     'tab-preview': 'impostazioni(imposta)', 'open-in-background': 'scheda(apri)', 'explain-selection': SOLO_A_MANO,
     'translate-selection': SOLO_A_MANO, 'edit-selection': SOLO_A_MANO, 'read-aloud': SOLO_A_MANO, dictate: SOLO_A_MANO,
     'search-web': 'web(cerca)', spellcheck: 'impostazioni(imposta)', 'valuta-testo': SOLO_A_MANO,

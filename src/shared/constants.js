@@ -815,6 +815,20 @@
     ctrlTab: { modo: 'recenti', elencoMs: 200 },
     // Lo spazio dopo il «+» (#4023): si scrive col solo puntatore lì sopra ('puntatore'), solo dopo un 'clic', o mai ('spento').
     scriviNellaFila: 'puntatore',
+    // #4303 — scrivere fuori da una casella apre la barra di Filo in basso. `siti`: dove non compare (un sito coi suoi
+    // sottodomini, o filo://pagina); di partenza le poste sul web e gli editor, dove una lettera che il sito non usa
+    // quasi mai è per Filo. `pausaMs`: dopo un tasto usato dal sito, quanto si aspetta prima di riprovare.
+    scriviOvunque: {
+      acceso: true, pausaMs: 1500, siti: [
+        'mail.google.com', 'outlook.live.com', 'outlook.office.com', 'outlook.office365.com', 'outlook.cloud.microsoft',
+        'mail.yahoo.com', 'mail.proton.me', 'icloud.com', 'mail.libero.it', 'mail.virgilio.it', 'mail.tiscali.it',
+        'webmail.aruba.it', 'app.fastmail.com', 'mail.zoho.com', 'mail.zoho.eu',
+        'docs.google.com', 'word.cloud.microsoft', 'excel.cloud.microsoft', 'powerpoint.cloud.microsoft', 'onedrive.live.com',
+        'notion.so', 'notion.com', 'figma.com', 'canva.com', 'miro.com', 'overleaf.com', 'photopea.com', 'excalidraw.com',
+        'tldraw.com', 'app.diagrams.net', 'lucid.app', 'codepen.io', 'codesandbox.io', 'stackblitz.com', 'replit.com',
+        'vscode.dev', 'github.dev',
+      ],
+    },
     // #950 — nome sensato da solo agli scaricamenti col nome che non dice niente. Spento: il contenuto del file
     // andrebbe a un modello senza che l'utente l'abbia chiesto per quel file.
     nomiSensati: { scaricamenti: false },
@@ -941,30 +955,15 @@
         // chiave di SN_SAFEBROWSE.scopeOf: lì l'avviso «sospetto» non torna. Il «pericoloso» sì.
         trustedSites: [],
       },
-      // Gestione cookie / consenso. Un solo interruttore a 3 stati che l'utente
-      // vede davvero (vedi src/main/services/cookies.js):
-      // - 'manual'  → nessuna gestione automatica: i banner dei cookie si vedono
-      //   normalmente e l'utente decide a mano. Niente GPC, niente blocco tracker.
-      // - 'default' → "Automatico" (attiva per il ~99% degli utenti): emette il
-      //   segnale GPC, rifiuta in automatico i banner CMP, riscrive gli embed
-      //   YouTube su youtube-nocookie e BLOCCA a monte i tracker noti (Google
-      //   Analytics, ad network, social pixel…). I cookie funzionali/di login NON
-      //   vengono cancellati: le scelte dell'utente restano. All'uscita ripulisce
-      //   solo eventuali cookie di domini-tracker rimasti.
-      // - 'privacy' → massima riservatezza: ogni sito naviga in un cookie jar
-      //   isolato ed effimero (nessuna correlazione cross-site, nulla sopravvive
-      //   alla sessione, login compresi). I siti in trustedSites fanno eccezione:
-      //   jar isolato ma persistente, così resti connesso. GPC + rifiuto CMP +
-      //   YouTube + blocco tracker come in 'default'.
-      // trustedSites: domini (eTLD+1) "fidati" → in 'privacy' ricevono una
-      //   partizione isolata ma persistente (resti connesso). Negli altri modi
-      //   non hanno effetto.
-      // bannerSites: domini (eTLD+1) dove l'utente ha chiesto di rivedere i
-      //   banner dei cookie (menu della scheda): lì Filo non rifiuta e non nasconde.
-      // loggedSites: domini (eTLD+1) dove Filo ha VISTO un accesso (pagina di
-      //   accesso del dominio + un cookie di sessione nuovo suo): in 'default' i
-      //   cookie di questi domini restano anche quando compaiono incorporati in
-      //   un'altra pagina (#758). Lo scrive Filo, l'utente lo corregge in Sicurezza.
+      // I cookie, tre modi (src/main/services/cookies.js); gli elenchi sono domini eTLD+1.
+      // - 'manual': nessuna gestione, i banner si vedono. Niente GPC, niente blocco dei tracker.
+      // - 'default' («Automatico»): GPC, rifiuto dei banner, YouTube su youtube-nocookie, tracker noti bloccati a monte. I
+      //   cookie di accesso restano; all'uscita si puliscono solo quelli dei tracker.
+      // - 'privacy': come 'default', e ogni sito ha uno spazio suo che non sopravvive alla sessione.
+      // trustedSites: in 'privacy' lo spazio del sito resta, e con lui l'accesso. Negli altri modi non conta.
+      // bannerSites: l'utente vuole rivedere i banner: lì Filo non li rifiuta e non li nasconde.
+      // loggedSites: Filo ha visto un accesso: in 'default' i cookie del dominio restano anche incorporati altrove (#758).
+      //   Lo scrive Filo, l'utente lo corregge in Sicurezza.
       // embedSites: domini (eTLD+1) dei contenuti incorporati a cui l'utente ha riattivato i cookie (#760): in
       //   'default' non si declassano, in 'privacy' restano nello spazio del sito che li ospita anche dopo l'uscita.
       cookies: {

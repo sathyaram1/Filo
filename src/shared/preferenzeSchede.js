@@ -79,6 +79,16 @@
     return { partial: { scriviNellaFila: modo }, label: `Scrivere accanto al «+» → ${detto}` };
   }
 
+  // Le voci della barra che si apre scrivendo (#4303); l'elenco dei siti sta in preferenzeSiti.js.
+  function pausaScriviOvunque(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    const n = ['subito', 'zero', 'niente', 'nessuna', 'senza pausa'].includes(s) ? 0 : msDaTesto(v, 11);
+    if (n == null || n.rifiuto) return n;
+    const [min, max] = global.SN_SCRIVI_OVUNQUE.LIMITI.pausaMs;
+    if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
+    return { partial: { scriviOvunque: { pausaMs: n } }, label: `Pausa prima che la barra si apra dove il sito usa i tasti → ${cifre(n)} ms` };
+  }
+
   function attesaElencoRecenti(v) {
     const s = String(v == null ? '' : v).trim().toLowerCase();
     const n = ['subito', 'zero', 'niente', 'nessuna', 'senza attesa', 'immediata'].includes(s) ? 0 : msDaTesto(v, 3);
@@ -221,6 +231,28 @@
       keys: ['scrivi_nella_fila', 'scrivi nella fila', 'scrivinellafila', 'scrivere accanto al +', 'scrivere accanto al più', 'scrivere nella fila delle schede',
         'scrivere nello spazio accanto al +', 'scrittura accanto alle schede'],
       build: (v) => modoScriviFila(v),
+    },
+
+    // ── La barra che si apre scrivendo (#4303) — reversibile, innocua → costo 1 ──
+    {
+      scrive: ['scriviOvunque.acceso'],
+      costo: 1,
+      aiuto: 'true | false (chi scrive fuori da una casella, su un sito o una pagina di Filo, vede comparire in basso la barra per '
+        + 'chiedere a Filo; per un sito solo si usa siti_senza_barra)',
+      keys: ['scrivi_ovunque', 'scrivi ovunque', 'scriviovunque', 'scrivi ovunque per chiedere a filo', 'barra quando scrivo',
+        'barra che si apre quando scrivo', 'barra che si apre scrivendo', 'barra che compare quando scrivo', 'scriviovunque.acceso'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { scriviOvunque: { acceso: b } }, label: `Barra che si apre scrivendo → ${b ? 'attiva' : 'disattivata'}` };
+      },
+    },
+    {
+      scrive: ['scriviOvunque.pausaMs'],
+      costo: 1,
+      aiuto: 'millisecondi 0-10000 (su un sito che usa i tasti, quanto stare senza scrivere perché la barra possa di nuovo comparire)',
+      keys: ['pausa_scrivi_ovunque', 'pausa scrivi ovunque', 'pausa della barra che si apre scrivendo', 'scriviovunque.pausams'],
+      build: (v) => pausaScriviOvunque(v),
     },
 
     // ── Control+Tab (#2376) — reversibile, innocua → costo 1 ──

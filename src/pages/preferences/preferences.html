@@ -27,6 +27,7 @@
   <script src="filo://shared/onboarding.js"></script>
   <script src="filo://shared/caselleAlSicuro.js"></script>
   <script src="filo://shared/nomiSito.js"></script>
+  <script src="filo://shared/scriviOvunque.js"></script>
   <script src="filo://shared/tasti.js"></script>
   <script src="filo://shared/disposizioneIcone.js"></script>
   <script src="filo://shared/combinazioni.js"></script>
@@ -684,6 +685,25 @@
       <span id="menuDelSitoHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
     </section>
 
+    <section id="sec-scrivi-ovunque">
+      <h2>Scrivi ovunque per chiedere a Filo</h2>
+      <div class="sn-toggle-row">
+        <label title="Se cominci a scrivere fuori da una casella, su un sito o su una pagina di Filo, quello che scrivi compare in basso nella barra per chiedere a Filo: Invio lo manda, Esc la chiude. Se il sito usa quel tasto, resta suo.">
+          <input type="checkbox" id="scriviOvunqueAcceso" />
+          <span>La barra compare quando scrivi fuori da una casella</span>
+        </label>
+      </div>
+      <p class="sn-muted" id="scriviOvunqueAiuto" hidden>Adesso non compare: dipende da <a href="#sec-funzioni">«Aiuto nelle pagine»</a>, che è spento.</p>
+      <h3 class="fid-gruppo">Dove non compare</h3>
+      <div id="scriviOvunqueSiti" class="mem-box fid-box" data-impostazione="scriviOvunque.siti"></div>
+      <form class="fid-aggiungi" id="scriviOvunqueForm" autocomplete="off">
+        <input type="text" id="scriviOvunqueNuovo" placeholder="figma.com" aria-label="Sito dove la barra non deve comparire" />
+        <button type="submit" class="sn-btn sn-btn-secondary">Aggiungi</button>
+      </form>
+      <p class="fid-errore" id="scriviOvunqueErrore" hidden></p>
+      <span id="scriviOvunqueHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+    </section>
+
     <!-- #2372 — le lettere del doppio tocco: le righe e l'aggiunta le scrive preferences.js. -->
     <section id="sec-doppio-tocco">
       <h2>Lettere della home</h2>
@@ -1166,6 +1186,12 @@
           <option value="clic">Solo dopo un clic nello spazio</option>
           <option value="spento">Mai</option>
         </select>
+      </section>
+
+      <section id="sec-scrivi-ovunque-pausa">
+        <h2>Scrivi ovunque per chiedere a Filo</h2>
+        <label for="scriviOvunquePausa" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Su un sito che usa i tasti, quanto stare senza scrivere perché la barra possa comparire (millisecondi, da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
+        <input type="number" id="scriviOvunquePausa" step="100" style="width:120px;" />
       </section>
 
       <!-- #2376 — l'attesa dell'elenco delle recenti; il titolo (il nome del tasto) lo scrive preferences.js. -->
@@ -1722,6 +1748,7 @@
   <script src="filo://shared/spiegazioniAzioni.js"></script>
   <script src="preferences-combinazioni.js"></script>
   <script src="preferences-scorciatoie.js"></script>
+  <script src="preferences-scrivi-ovunque.js"></script>
   <script src="preferences-siti.js"></script>
   <script src="preferences-stile.js"></script>
   <script src="preferences-stime.js"></script>

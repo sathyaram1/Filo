@@ -281,7 +281,7 @@
       return tuttiICampi(radice).some((el) => el.tagName === 'INPUT' && el.value && !INPUT_BOTTONE.test(String(el.getAttribute('type') || '')));
     }
 
-    return { campoSegreto, segretoDiSuo, riempitoDaFilo, editorSegreto, copertoAschermo, testoSenzaCampi, etichettaCollegata, etichettaVicina, campiInVista, valoriSegreti, caselleCompilate, NOMI_DEI_CAMPI, ETICHETTE_NON_LATINE,
+    return { tuttiICampi, campoSegreto, segretoDiSuo, riempitoDaFilo, editorSegreto, copertoAschermo, testoSenzaCampi, etichettaCollegata, etichettaVicina, campiInVista, valoriSegreti, caselleCompilate, NOMI_DEI_CAMPI, ETICHETTE_NON_LATINE,
       NOMI_PASSWORD, CODICI_ACCESSO, PAROLE_SEGRETE, LETTERA, ANNUNCI_ATTACCATI, FINE_VALORE, APRE_VALORE };
   }
 

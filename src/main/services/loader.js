@@ -98,6 +98,7 @@ require(path.join(SHARED, 'youtubeNocookie.js')); // #755 — gli embed di YouTu
 require(path.join(SHARED, 'precarico.js')); // #1985 — quali link si precaricano e quando (dopo stessoSito)
 require(path.join(SHARED, 'accessoFisso.js')); // #1808 — la password dell'accesso fisso, per la pulizia delle schede
 require(path.join(SHARED, 'nomiSito.js')); // #590 — quando un dominio scritto a mano è valido, e come si legge (prima di eseguibili)
+require(path.join(SHARED, 'scriviOvunque.js')); // #4303 — dove non si apre la barra di chi scrive (dopo nomiSito, prima di preferences)
 require(path.join(SHARED, 'fiducia.js')); // #534 — mittenti e siti fidati (dopo nomiSito)
 require(path.join(SHARED, 'categorieSiti.js')); // #984 — le categorie di siti bloccate a parole (prima di preferences)
 require(path.join(SHARED, 'riquadriNascosti.js')); // #576.2 — i riquadri nascosti per sito (prima di preferences e cambi)
