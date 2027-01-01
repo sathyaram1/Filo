@@ -283,7 +283,7 @@ test('scaricata una versione, la carta con «Riavvia e aggiorna» resta nella ho
   scaricato(prova);
   await aspettaCarte();
   assert.equal(carteAttive('aggiornamento-pronto').length, 1, 'la stessa versione scaricata di nuovo ha fatto una seconda carta');
-  // Una versione più nuova prende il posto di quella prima.
+  // Una versione più nuova prende il posto di quella prima, e il giorno d'attesa non ricomincia: ne esce una al giorno.
   scaricato(prova, '0.2.235');
   await aspettaCarte();
   assert.deepEqual(carteAttive('aggiornamento-pronto').map((n) => n.action.versione), ['0.2.235']);
