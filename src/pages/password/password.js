@@ -527,7 +527,10 @@
         const m = aperta && aperta.id === x.id ? aperta : null;
         if (!m) return;
         // Cambiata altrove: si aggiornano i campi che l'utente non sta toccando.
+        const scambiata = JSON.stringify(m.x.altra) !== JSON.stringify(x.altra);
         m.x = x;
+        // Scambiata la password, quella scoperta qui sopra non è più la sua.
+        if (scambiata) { segnaAltra(m); copri(m); }
         for (const c of m.campi.values()) if (!c.come && c.el.value === c.prima && document.activeElement !== c.el) c.el.value = c.prima = String(x[c.chiave] || '');
       };
       return r;
