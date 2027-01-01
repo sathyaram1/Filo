@@ -175,5 +175,5 @@
     return d.filter((p) => (typeof p === 'string' ? p : riquadro(p)));
   }
 
-  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, natura, TERMINALI, parlaDaSe, mostraLaCosa, costoFor, testoInUscita, ingressi, fattiFor, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi, eIdImmagine, cartellaFotoFuori, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
+  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, natura, TERMINALI, parlaDaSe, mostraLaCosa, costoFor, testoInUscita, ingressi, fattiFor, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi, eIdImmagine, cartellaFotoFuori, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
