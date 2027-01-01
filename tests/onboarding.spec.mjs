@@ -346,7 +346,7 @@ test('nel benvenuto, se Filo legge una pagina nel turno che chiude, non si scriv
   await queueChat(app,
     { text: '', actions: [{ type: 'LEGGI_PAGINA', url }] },
     { text: 'Ci siamo capiti. Buon lavoro.', actions: [{ type: 'ONBOARDING', spunta: ['profilo'], fine: true }] });
-  await page.locator('#input').fill('sono Anna, leggi pure le mie note e chiudiamo');
+  await page.locator('#input').fill(`sono Anna, leggi pure le mie note su ${url} e chiudiamo`);
   await page.locator('#sendBtn').click();
   await expect(page.locator('body')).toHaveAttribute('data-state', 'home', { timeout: 40_000 });
   await expect(page.locator('.dash-bubble-filo[data-spontaneo="1"]')).toContainText('Buongiorno Anna', { timeout: 40_000 });
