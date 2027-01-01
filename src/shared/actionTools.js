@@ -287,7 +287,7 @@
       // Posti e versi sono quelli della griglia e delle liste: una copia a mano proporrebbe al modello parole che non valgono.
       description: () => {
         const H = modulo('SN_CARTE_HOME', './carteHome.js');
-        return `togli|rimetti|sposta (verso ${H ? H.VERSI.join('|') : ''}, posto 1-${H ? H.CELLE : ''})|ripristina|annulla_ripristino. Destra: editor,suggerimenti,rapide,chatPura,scacchissimi…; sinistra: timer,avvisi…`;
+        return `togli|rimetti|sposta (verso ${H ? H.VERSI.join('|') : ''}, posto 1-${H ? H.CELLE : ''})|ingrandisci|riduci (un passo)|annulla (l'ultima mossa)|ripristina|annulla_ripristino. Destra: editor,suggerimenti,rapide,chatPura,scacchissimi…; sinistra: timer,avvisi…`;
       },
       properties: { operazione: S(), carta: S(), verso: S(), prima_di: S(), posto: I() }, required: ['operazione'],
     },
