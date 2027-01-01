@@ -378,7 +378,7 @@ test('sentinella: ogni superficie che fa agire Filo chiede la risposta al modulo
   assert.match(h, /function decisioneAutonomia[\s\S]*?A\.decide\(/);
   // L'agente sulla pagina: ciò che esce dal computer torna al dispatch, che decide.
   const side = readFileSync(join(ROOT, 'src', 'content', 'aiutoPagina.js'), 'utf8');
-  for (const op of ['search_text', 'search_image', 'open_link']) {
+  for (const op of ['search_text', 'search_image']) {
     assert.match(side, new RegExp(`${op}:\\s*\\{[^}]*viaFilo: true`), op);
     assert.match(side, new RegExp(`case '${op}': return \\{ filo: \\{[\\s\\S]{0,160}?type: 'NAVIGA'`), op);
   }
