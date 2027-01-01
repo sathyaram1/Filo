@@ -11,6 +11,7 @@ const require = createRequire(import.meta.url);
 const S = require('../../src/shared/saluteComputer.js');
 const SS = require('../../src/shared/saluteSistema.js');
 const { _prove: O } = require('../../src/main/services/salute/offerte.js');
+const { perIlModello } = require('../../src/main/services/salute/lettura.js')._prove;
 const GB = S.GB;
 const MESE = 30 * 24 * 60 * 60 * 1000;
 const ORA = Date.now();
