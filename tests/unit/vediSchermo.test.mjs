@@ -104,7 +104,7 @@ test('la finestra di un\'altra app chiede alla prima occhiata, a ogni livello (l
     assert.equal(d.digita, false, 'un clic, non la parola «conferma»');
   });
   assert.match(AL.describe(a), /Documento1 - Word/);
-  assert.match(AL.ingressi(a).perchePerimetro, /prima volta/);
+  assert.match(AL.ingressi(a).consenso, /prima volta/);
   // Già guardata in questa richiesta: parte da sola.
   ogniCaso((c) => assert.equal(decisione({ ...a, _approvata: true }, c).risposta, 'si', JSON.stringify(c)));
   // Da un'automazione non parte e non chiede: propone.
