@@ -386,6 +386,7 @@ class Giro {
       tolte += r.tolte; tenute += r.tenute;
     }
     this.tot.giri = [];
+    this.annullata = true;
     ultimo = null;
     this.mostra({
       fase: 'esito', indietro: false, riprova: false,
