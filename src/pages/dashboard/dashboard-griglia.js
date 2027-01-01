@@ -297,7 +297,7 @@
     },
     batteria(x) {
       const m = Sistema().durataBatteria();
-      return [x.testo, m ? (x.livello != null && !/batteria/i.test(x.hover) ? `piena fra ${m}` : `ancora ${m}`) : x.hover];
+      return [x.testo, m ? `${m.tipo === 'carica' ? 'piena fra' : 'ancora'} ${m.testo}` : x.hover];
     },
     rete: (x) => (x.testo ? [x.testo === 'offline' ? 'Offline' : x.testo, x.testo === 'offline' ? '' : x.hover] : [x.hover, '']),
     bluetooth: (x) => [x.spento ? x.hover : 'Bluetooth', x.spento ? '' : (x.dettaglio[1] || x.dettaglio[0]).replace(/^Collegati: /, '')],
