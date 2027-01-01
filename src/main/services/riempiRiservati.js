@@ -109,12 +109,14 @@ async function valoriPer(tipo, scritto, opzioni, { perimetro, pagina }, numero =
   let esito = link ? delLink(normale, testi) : { testo: normale, dati: [] };
   if (!link) {
     for (const [posto, parole] of chiesti) {
-      const dato = qualeDato(testi, parole);
-      if (dato.errore) return { errore: NON_SO[dato.errore] };
-      const testo = tipo === 'ESEGUI_COMANDO' ? globalThis.SN_COMANDI_LOCALI.riempito(esito.testo, posto, dato.valore, await perimetro())
-        : esito.testo.split(posto).join(dato.valore);
+      const { dati, errore } = qualeDato(testi, parole);
+      if (errore) return { errore: NON_SO[errore] };
+      const comando = tipo === 'ESEGUI_COMANDO' ? await perimetro() : null;
+      // Più d'uno vanno uno per riga, dove una riga nuova ci può stare.
+      const valore = dati.map((d) => d.valore).join(tipo === 'CERCA_DOCUMENTI' || (comando && comando.shell === 'cmd') ? ' ' : '\n');
+      const testo = comando ? globalThis.SN_COMANDI_LOCALI.riempito(esito.testo, posto, valore, comando) : esito.testo.split(posto).join(valore);
       if (!testo) return { errore: NON_SO.comando };
-      esito = { testo, dati: [...esito.dati, dato] };
+      esito = { testo, dati: [...esito.dati, ...dati] };
     }
     // Un appunto torna davanti al modello nei riassunti, anche dopo un riavvio: lì il dato lo nasconde solo il suo nome accanto.
     if (tipo === 'SALVA_APPUNTO' && esito.dati.some((d) => P.oscura(esito.testo).includes(d.valore))) return { errore: NON_SO.appunto };
