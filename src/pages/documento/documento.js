@@ -138,6 +138,7 @@
       D.scrittura.suTocco = (c) => { D.stato.scritti = true; if (D.stato.saputi.delete(c)) aggiorna(); };
       puntoVoluto = s.punto || null;
       host.contentEditable = 'true';
+      host.setAttribute('data-si-conserva', '');
       window.addEventListener('resize', ridimensiona);
       zoom();
       const disegno = D.finito = D.foglio.disegna();
