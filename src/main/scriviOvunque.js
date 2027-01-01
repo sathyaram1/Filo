@@ -6,7 +6,7 @@
 
 const { MODIFICATORI, carattere } = require('./scriviNellaFila');
 const { staRegistrandoTasti } = require('./shortcuts');
-const { alPostoDellAiuto, eventiDi } = require('./chatAccanto');
+const { alPostoDellAiuto, batti } = require('./chatAccanto');
 const O = require('../shared/scriviOvunque.js');
 
 // Una pagina che non risponde (bloccata, senza gli script di Filo) riha i suoi tasti dopo questo tempo.
