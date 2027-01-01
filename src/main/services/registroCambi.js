@@ -222,12 +222,9 @@ function aPezzi(e) {
 async function annulloAllenta(e) {
   try {
     if (e.tipo === 'gestione') return require('./gestioneDaChat').annulloAllenta(e);
-    const P = globalThis.SN_PREF;
-    if (!P || typeof P.doveSeAllenta !== 'function') return { allenta: true, dove: DOVE_IGNOTO };
     const correnti = await globalThis.SN_STORAGE.getSettings();
-    const dove = P.doveSeAllenta(K().annulloImpostazioni(e, correnti, globalThis.SN_STORAGE.REPLACE_KEYS), correnti);
-    return { allenta: !!dove, dove };
-  } catch (_) { return { allenta: true, dove: DOVE_IGNOTO }; }
+    return { allenta: globalThis.SN_PREF.allentaParziale(K().annulloImpostazioni(e, correnti, globalThis.SN_STORAGE.REPLACE_KEYS), correnti) };
+  } catch (_) { return { allenta: true }; }
 }
 
 // Senza id: l'ultimo cambio ancora in piedi che non sia a sua volta un annullo.
