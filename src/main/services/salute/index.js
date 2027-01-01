@@ -102,7 +102,8 @@ function guarda({ chiesto = false } = {}) {
     const l = await _dip.leggi({ scaricamenti: process.platform === 'darwin' && !chiesto ? '' : _dip.scaricamenti() });
     const s = await carica();
     s.letta = _dip.adesso();
-    // Un avvio spento da Filo che ora parte l'ha riacceso l'utente: è una risposta, e non si ripropone.
+    // Un avvio spento da Filo che ora parte: o l'ha riacceso l'utente, o si è rimesso da solo. Si chiede una volta, e il
+    // piano non lo ripropone.
     const cfg = await normale(config);
     for (const v of l.avvii) if (s.spenti[v.id]) { lunga.riacceso(s, v, s.spenti[v.id].ts, cfg); delete s.spenti[v.id]; if (!s.riaccesi.includes(v.id)) s.riaccesi.push(v.id); }
     l.avviiTotali = l.avvii.length;
