@@ -21,6 +21,15 @@ const scatta = async (page, nome) => {
   try { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `newtab-barra-siti-${nome}.png`) }); } catch (_) {}
 };
 
+// La griglia coi posti vuoti di chi l'aveva già sistemata (#4310): quella di partenza è piena.
+async function home(app) {
+  const ricarica = await grigliaDiPrima(app);
+  const page = await homeAperta(app);
+  if (!ricarica) return page;
+  await page.reload();
+  return homeAperta(app);
+}
+
 const schede = (shell) => shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).tabs);
 const attiva = (shell, id) => shell.evaluate((i) => window.filoShell.tabs.activate(i), id);
 
