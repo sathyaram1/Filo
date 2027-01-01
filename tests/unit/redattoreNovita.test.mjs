@@ -210,7 +210,7 @@ test('il comando: la minor chiede al server il mese dalla minor prima, consegna 
   const out = []; const log = console.log; const err = console.error;
   console.log = (x) => out.push(String(x)); console.error = (x) => out.push(String(x));
   t.after(() => { console.log = log; console.error = err; });
-  let mese = { outcome: 'ok', body: { ok: true, giorni: [{ versione: '0.3.40', punti: [{ righe: [impronta('Riga del 30.')], segnalazioni: [] }] }] } };
+  let mese = { outcome: 'ok', body: { ok: true, giorni: [{ versione: '0.3.40', punti: [{ righe: [impronta('Riga del 30.')], segnalazioni: [] }] }], raccontate: { da: '0.3.40', mese: '0.3.40', righe: [impronta('Riga del 30.')] } } };
   const opz = {
     root, verde: async () => ({ motivo: 'senza GitHub' }),
     mese: async (dopo) => { corpi.push(['mese', dopo]); return mese; },
