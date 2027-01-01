@@ -7,7 +7,7 @@ import { modelloFinto, chiamateAlModello, ripristina } from './helpers/chatFinta
 import { menuAperto, scegliNelMenu } from './helpers/barra.mjs';
 
 // M toglie l'audio, K si ferma all'evento, J sposta il fuoco su una riga: tre modi in cui un sito usa un tasto.
-const SITO = `<!doctype html><title>Un articolo</title><body style="height:3000px"><input id="q"><video id="v"></video>
+const SITO = `<!doctype html><title>Un articolo</title><body style="height:3000px"><input id="q"><input id="w"><video id="v"></video>
   <p tabindex="0" id="riga">Il knockout serve a capire cosa fa un gene.</p><script>
   window.tasti = '';
   addEventListener('keydown', (e) => {
