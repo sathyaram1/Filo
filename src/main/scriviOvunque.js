@@ -274,24 +274,12 @@ class ScriviOvunque {
     if (voce) require('./services/scriviOvunque').imposta({ voce, spenta: true, win: this.win, avvisa: true }).catch((e) => console.error('[Filo] barra dai tasti', e));
   }
 
-  _punto(d) {
-    const v = this.chat.vista.getBounds();
-    const z = this.chat.webContents().getZoomFactor();
-    return { x: Math.round(v.x + num(d.x, 20000) * z), y: Math.round(v.y + num(d.y, 20000) * z) };
-  }
-
-  _etichetta(d) {
-    const T = require('./popup-tooltip');
-    const testo = typeof d.testo === 'string' ? d.testo.slice(0, 2000) : '';
-    if (!testo) { T.hideTooltip(); return; }
-    const p = this._punto(d);
-    T.showTooltip(this.win, testo, p.x, p.y);
-  }
-
   // Il menu esce dalla striscia, che è più bassa di lui: lo disegna la finestra dei menu.
   _menu(d, t) {
     const wc = this.chat.webContents();
-    const p = this._punto(d);
+    const v = this.chat.vista.getBounds();
+    const z = wc.getZoomFactor();
+    const p = { x: Math.round(v.x + num(d.x, 20000) * z), y: Math.round(v.y + num(d.y, 20000) * z) };
     const voci = [];
     if (d.su === 'citazione') voci.push({ label: 'Copia', verbo: 'copy', action: 'ovunque:copia' }, { label: 'Togli', action: 'ovunque:togli' });
     else if (d.su === 'lasciato') voci.push({ label: 'Copia', verbo: 'copy', action: 'ovunque:copia' }, { label: 'Dimentica', action: 'ovunque:togli' });
