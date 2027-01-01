@@ -170,7 +170,7 @@ test('un ramo che cambia come si salvano l\'identità dell\'installazione o la s
 
 // #2120, #4296: il controllo dell'impronta e il lancio dell'installatore erano usciti da updater.js, e con loro dalla zona.
 test('un ramo che tocca solo un pezzo dell\'aggiornamento esce irreparabile, zona aggiornamento', () => {
-  for (const f of ['aggiornamentoDisco', 'sostitutaRilascio', 'services/versioniRitirate'].map((n) => `src/main/${n}.js`)) {
+  for (const f of ['aggiornamentoDisco', 'guardianoAggiornamento', 'sostitutaRilascio', 'services/versioniRitirate'].map((n) => `src/main/${n}.js`)) {
     const m = C.minimoDaiPercorsi({ app: [f] });
     assert.deepEqual([m.classe, m.zone.map((z) => z.chiave)], ['irreparabile', ['aggiornamento']], f);
   }
