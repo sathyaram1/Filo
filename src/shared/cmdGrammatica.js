@@ -223,11 +223,12 @@
         sostituzione(this.finoAllaParentesi());
         return;
       }
-      if (resto.startsWith('$[')) no(MOTIVI.calcolo);
-      if (resto.startsWith('$\\\n')) no();
-      const graffa = /^\$\{([A-Za-z_]\w*)\}/.exec(resto);
-      if (resto.startsWith('${') && !graffa) no(MOTIVI.graffe);
-      const m = graffa || /^\$([A-Za-z_]\w*|[0-9@*#?!$-])/.exec(resto);
+      if (this.vede('$[')) no(MOTIVI.calcolo);
+      const graffa = this.qui(/\$\{([A-Za-z_]\w*)\}/y);
+      if (this.vede('${') && !graffa) no(MOTIVI.graffe);
+      const m = graffa || this.qui(/\$([A-Za-z_]\w*|[0-9@*#?!$-])/y);
+      // Una riga continuata dentro il nome: la shell lo legge unito a ciò che segue.
+      if (!graffa && s.startsWith('\\\n', this.i + (m ? m[0].length : 1))) no();
       if (!m) { this.i += 1; testo('$', '$'); return; }
       this.i += m[0].length;
       if (this.zsh && /[:[]/.test(s[this.i] || '')) no();
