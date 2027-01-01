@@ -143,7 +143,7 @@ test('basta un segnale per l\'acquisto: campi della carta, riquadro di pagamento
   for (const url of ['https://www.amazon.it/gp/buy/spc/handlers/display.html', 'https://www.paypal.com/checkoutnow?token=1',
     'https://checkout.stripe.com/c/pay/cs_1', 'https://negozio.example/checkouts/abc', 'https://www.zalando.it/checkout/confirm']) {
     assert.equal(A.paginaDiPagamento(url), true, url);
-    assert.equal(A.classifica(bottone('Continua', { url })).costo, 3, url);
+    assert.equal(A.classifica(bottone('Continua', { url })).costo, 4, url);
   }
   assert.equal(A.paginaDiPagamento('https://www.amazon.it/dp/B000'), false);
   assert.equal(A.classifica(link('Torna al negozio', 'https://negozio.example/', { url: 'https://negozio.example/checkout' })).costo, 0);
