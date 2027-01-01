@@ -61,8 +61,9 @@
   // ── Cosa non si tocca ───────────────────────────────────────────────────────
   // Spegnere uno di questi toglie una protezione, o una cosa di cui ci si accorge quando serve: vale anche se il modello
   // è convinto del contrario.
+  // Gli antivirus per nome stanno in saluteSistema.js, in un elenco solo.
   const PROTETTI = [
-    /anti.?virus|anti.?malware|defender|security|sicurezza|firewall|avast|\bavg\b|avira|bitdefender|kaspersky|norton|mcafee|eset|malwarebytes|sophos|trend ?micro|panda|crowdstrike|webroot/,
+    /defender|security|sicurezza|firewall/,
     /backup|time machine|acronis|veeam|macrium|backblaze|carbonite|arq\b|duplicati|restic|cobian/,
     /onedrive|dropbox|google drive|drivefs|icloud|nextcloud|owncloud|mega ?sync|\bbox\b|syncthing|pcloud|synology|\bsync\b/,
     /\bvpn\b|wireguard|tailscale|zerotier|anyconnect|globalprotect|forticlient|protonvpn|nordvpn|surfshark|mullvad|cloudflare warp/,
