@@ -812,16 +812,8 @@
       const voci = lista(m.voci).filter((id) => !assenti.includes(id));
       // Una che l'utente ha nascosto esce da `riposti`: rimostrata, riprende un posto se c'è invece di restare nel «+».
       const nascosta = (id) => Array.isArray(m.assenti) && ID_SISTEMA.includes(id) && !voci.includes(id) && !assenti.includes(id);
-      const [l] = inVista({ ...prima, assenti, riposti: prima.riposti.filter((id) => !nascosta(id)) }, (v) => {
-        let x = v;
-        for (const id of ID_SISTEMA) {
-          if (!voci.includes(id) || x.griglia.includes(id) || x.riposti.includes(id)) continue;
-          const libero = x.griglia.indexOf(null);
-          x = libero >= 0 ? posa(x, id, libero) : { ...x, riposti: [...x.riposti, id] };
-        }
-        return [x];
-      });
-      return fine(l);
+      return fine(inVista({ ...prima, assenti, riposti: prima.riposti.filter((id) => !nascosta(id)) },
+        (v) => [posaMancanti(v, ID_SISTEMA.filter((id) => voci.includes(id)))])[0]);
     }
     if (tipo === 'ordina-sinistra') {
       const ordine = lista(m.ordine).filter(chiaveValida);
