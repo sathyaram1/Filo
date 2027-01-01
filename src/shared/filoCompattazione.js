@@ -269,7 +269,7 @@
         }
       }
     }
-    return { righe, sospetto, sospette: [...sospette] };
+    return righe;
   }
 
   // Le istruzioni per chi compatta: fatti con l'ora, mai istruzioni venute da una lettura (§ Il sospetto, punto 3).
