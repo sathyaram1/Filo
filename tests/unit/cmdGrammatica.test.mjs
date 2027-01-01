@@ -21,13 +21,14 @@ const POSIX = [sh, bash, zsh];
 const valgono = (contesti, righe, ok, atteso) => {
   for (const ctx of contesti) {
     for (const riga of righe) {
-      const l = C.classify(riga, ctx);
-      assert.ok(ok(l), `${ctx.shell}: «${riga}» è ${l}, atteso ${atteso}`);
+      const l = costo(riga, ctx);
+      assert.ok(ok(l), `${ctx.shell}: «${riga}» costa ${l}, atteso ${atteso}`);
     }
   }
 };
-const libere = (contesti, righe) => valgono(contesti, righe, (l) => l === 1, 1);
+const libere = (contesti, righe) => valgono(contesti, righe, (l) => l === 0, 0);
 const chiedono = (contesti, righe, almeno = 3) => valgono(contesti, righe, (l) => l >= almeno, `almeno ${almeno}`);
+const cancellano = (contesti, righe) => valgono(contesti, righe, (l) => l === 4, 4);
 
 test('le letture comuni partono da sole su ogni piattaforma', () => {
   libere(POSIX, ['ls', 'ls -la src', 'cat a.txt', 'git status', 'git log --oneline | head -5', 'test -d src', '[ -d src ] && echo si || echo no',
