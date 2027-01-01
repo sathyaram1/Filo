@@ -9,6 +9,7 @@ import net from 'node:net';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
+import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 import { ENV_POWERSHELL, POWERSHELL } from '../helpers/powershell.mjs';
 
 const require = createRequire(import.meta.url);
