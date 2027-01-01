@@ -322,7 +322,7 @@
     // regole fisse sulla pagina (src/shared/agirePagina.js, in `_bersaglio`, scritto solo dal main). Un pulsante che non
     // riconoscono vale 3, e lo rivede il guardiano con quello che il motore sa (`fatti`).
     ELEMENTI_PAGINA: {
-      costo: 0,      fonte: fonteAgita,
+      costo: 0,
       // Guardare comprende scorrere (`verso`) e aspettare che compaia un testo (`cerca`): tutte letture.
       describe: (a) => (a && a.url ? ['Guardare la pagina ', cit(a.url, true)] : 'Guardare una pagina aperta'),
       describeDone: () => 'Guardata la pagina',
