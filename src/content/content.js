@@ -864,6 +864,7 @@
     function onSubmit(e) {
       const form = e.target;
       const conScelte = !!form && !!scelte && scelte.contaNel(form);
+      if (form && cambiati) setTimeout(() => cambiati.inviato(form, !e.defaultPrevented), 0);
       if (!form || (!aree.size && !conScelte)) return;
       mandaImpronte();
       setTimeout(() => {
