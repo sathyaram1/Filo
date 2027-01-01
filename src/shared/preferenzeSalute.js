@@ -9,7 +9,7 @@
   const PARTI = [
     ['windows', 'aggiornamenti di Windows', 'propone anche gli aggiornamenti di Windows', ['aggiornamenti di windows', 'aggiorna windows da solo']],
     ['driver', 'driver', 'propone anche i driver più nuovi', ['driver', 'aggiornamento dei driver']],
-    ['programmi', 'programmi da togliere', 'propone anche di togliere i programmi che arrivano con la pubblicità', ['programmi da togliere', 'programmi indesiderati']],
+    ['daTogliere', 'programmi da togliere', 'propone anche di togliere i programmi che arrivano con la pubblicità', ['programmi da togliere', 'programmi indesiderati']],
     ['bios', 'BIOS', 'propone a parte un BIOS più nuovo', ['bios', 'aggiornamento del bios']],
   ];
 
