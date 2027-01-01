@@ -461,8 +461,19 @@ async function finisci(p) {
   p.stato = tolte.length ? 'fatto' : 'niente fatto';
   p.scade = _dip.adesso() + S().GIORNI_CUSTODIA * GIORNO;
   const rifatto = !!p.resoconto; // «Rifai»: il messaggio e la domanda ci sono già
-  p.resoconto = S().testoResoconto({ prima: p.prima, dopo: p.dopo, fatte: tolte, saltate: p.saltate, piano: p.piano, scade: p.scade });
+  p.finito = _dip.adesso();
+  p.resoconto = testoFinale(p);
+  // Un aggiornamento nuovo, il mese prossimo, è un'altra cosa da dire.
+  if (stato.detta) stato.detta = { ...stato.detta, sistema: [] };
   if (rifatto) { await salva(p.id); return; }
+  if (p.genere) {
+    await salva(p.id);
+    await scrivi(p.resoconto, { id: p.id, tipo: 'resoconto' });
+    // Il sì al BIOS era «Aggiorna e riavvia»: il riavvio ne fa parte.
+    if (p.genere === 'bios' && daRiavviare(p)) await _dip.riavvia();
+    else await prossimoDubbio(pianoDi(p.di));
+    return;
+  }
   p.dubbi = S().dubbi(p.lettura, [...stato.dubbiChiusi, ...p.piano.lasciati.filter((x) => x.chiesto).map((x) => x.id)]).slice(0, 3).map((voce) => ({ voce, stato: 'da chiedere' }));
   await salva(p.id);
   await scrivi(p.resoconto, { id: p.id, tipo: 'resoconto' });
