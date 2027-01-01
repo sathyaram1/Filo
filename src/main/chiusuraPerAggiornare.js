@@ -17,7 +17,7 @@ async function chiudiBene(versione) {
   const win = finestraNormale();
   if (!win) return false;
   const tabs = win._filoTabs;
-  const video = await tabs.videoFermi();
+  const [video, punti] = await Promise.all([tabs.videoFermi(), tabs.puntiDiLettura()]);
   const stato = tabs.statoPerLUscita();
   if (!stato) return false;
   try {
