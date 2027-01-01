@@ -815,6 +815,22 @@
     ctrlTab: { modo: 'recenti', elencoMs: 200 },
     // Lo spazio dopo il «+» (#4023): si scrive col solo puntatore lì sopra ('puntatore'), solo dopo un 'clic', o mai ('spento').
     scriviNellaFila: 'puntatore',
+    // #4303 — scrivere fuori da una casella apre la barra di Filo in basso. `siti`: dove non compare (un sito coi suoi
+    // sottodomini, o filo://pagina); di partenza le poste sul web e gli editor, dove una lettera che il sito non usa
+    // quasi mai è per Filo. `pausaMs`: dopo un tasto usato dal sito, quanto si aspetta prima di riprovare.
+    scriviOvunque: {
+      acceso: true,
+      siti: [
+        'mail.google.com', 'outlook.live.com', 'outlook.office.com', 'outlook.office365.com', 'outlook.cloud.microsoft',
+        'mail.yahoo.com', 'mail.proton.me', 'icloud.com', 'mail.libero.it', 'mail.virgilio.it', 'mail.tiscali.it',
+        'webmail.aruba.it', 'app.fastmail.com', 'mail.zoho.com', 'mail.zoho.eu',
+        'docs.google.com', 'word.cloud.microsoft', 'excel.cloud.microsoft', 'powerpoint.cloud.microsoft', 'onedrive.live.com',
+        'notion.so', 'notion.com', 'figma.com', 'canva.com', 'miro.com', 'overleaf.com', 'photopea.com', 'excalidraw.com',
+        'tldraw.com', 'app.diagrams.net', 'lucid.app', 'codepen.io', 'codesandbox.io', 'stackblitz.com', 'replit.com',
+        'vscode.dev', 'github.dev',
+      ],
+      pausaMs: 1500,
+    },
     // #950 — nome sensato da solo agli scaricamenti col nome che non dice niente. Spento: il contenuto del file
     // andrebbe a un modello senza che l'utente l'abbia chiesto per quel file.
     nomiSensati: { scaricamenti: false },
