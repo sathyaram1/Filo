@@ -321,8 +321,8 @@ function entroIlTempo(prove, fisse, tempi) {
 
 /**
  * La scelta con la mappa, una sola per finish:check e per lo strumento, che stampa l'elenco intero: `parte` dice quali
- * lancia finish:check. Dove la mappa conosce le funzioni di un file sceglie lei dalle righe cambiate; `regola` sono gli spec che mette
- * la scelta per nome e uso: dei file che lei non conosce (nuovi, test, script, fogli di stile), di quelli che partono
+ * lancia finish:check. Dove la mappa conosce le funzioni di un file sceglie lei dalle righe cambiate; `regola` sono gli
+ * spec che mette la scelta per nome e uso: dei file che lei non conosce (nuovi, test, script, fogli di stile), di quelli che partono
  * sempre, e fra gli spec che non ha mai visto; `area` il resto di un'area larga. `cambiati`: i soli file da guardare di
  * `diff` (fatto da `primaDi`), anche quelli che lui non elenca; `interi`: file da prendere tutti.
  */
