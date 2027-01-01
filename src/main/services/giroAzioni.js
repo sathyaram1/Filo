@@ -5,7 +5,7 @@
 
 // Le letture si controllano contro quello che il modello aveva davanti a inizio giro (#1097.2): gli esiti di questo giro
 // non li ha ancora visti, quindi non possono essere finiti in una sua query. Le altre azioni vedono anche quelli.
-//   avvia(azione, { contesto, fonti }) → promessa dell'esito
+//   avvia(azione, { contesto }) → promessa dell'esito
 //   dopo(azione, esito)                → lo consegna (e di solito lo aggiunge a `contesto`)
 //   fermo()                            → vero se l'utente ha fermato: le azioni non ancora partite non partono
 async function eseguiGiro(azioni, { contesto, fonti, avvia, dopo, fermo = () => false, apertura, lettura }) {
