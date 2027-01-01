@@ -483,6 +483,12 @@ async function dove({ id, voce, ref }) {
   if (v.custodia && !v.tornata) return dove({ ref: v.custodia });
   return v.percorso || (v.parti && v.parti[0]) || '';
 }
+// La proposta ancora aperta, per la home che mostra l'intervista lasciata a metà al posto del filo.
+async function aperta() {
+  await carica();
+  const p = ultimo(ATTIVI);
+  return p && p.chat ? { testo: p.testo, salute: { id: p.id, tipo: 'proposta' } } : null;
+}
 async function perPreferenze() {
   await carica();
   return { tolti: await tolti(), daNonToccare: stato.daNonToccare.map((x) => x.nome), letta: stato.letta || null, guardando: !!leggendo };
