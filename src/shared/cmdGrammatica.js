@@ -452,11 +452,15 @@
         } else {
           if (!n.parole.length && /^[A-Za-z_]\w*\[/.test(this.s.slice(this.i, this.i + 300))) no();
           const daQui = this.i;
+          if (programma < 0) programma = daQui;
           n.parole.push(this.parola());
           if (this.i === daQui) no();
         }
       }
       if (!n.parole.length && !n.assegna.length && !n.rimandi.length) no();
+      // Com'è nella riga: intero, e dal programma in poi.
+      n.testo = this.s.slice(inizio, this.i);
+      n.comando = programma < 0 ? '' : this.s.slice(programma, this.i);
       return n;
     }
   }
