@@ -25,7 +25,7 @@ const QUI = elenco(`
   apt apt-get apt-cache dpkg dnf yum rpm pacman yay paru zypper apk snap flatpak brew port nix winget choco scoop
   copy move ren del erase md rd xcopy robocopy findstr fc attrib icacls takeown ver vol set setx setlocal endlocal title cls rem call if else goto echo. echo: systeminfo tasklist taskkill
   ipconfig reg sc powercfg shutdown driverquery chkdsk sfc mklink cacls
-  gc gci gi gp gl gm sls ii ni mi mv cpi ri rni sl select where sort measure group compare tee ft fl fw foreach foreach-object % ? scb gcb
+  gc gci gi gp gl gm sls ii ni mi mv cpi ri rni sl select where sort measure group compare tee ft fl fw foreach foreach-object % ?
   elseif switch while try catch finally param throw begin process end
 `);
 const CMDLET = /^(?:get|select|sort|where|measure|group|compare|format|test|resolve|split|join|convertto|convertfrom|convert|write|set|add|clear|new|copy|move|rename|remove|push|pop|tee|import|export|expand|compress|start-sleep|out|show|hide|enable|disable|stop|restart|read|update|unblock)-[a-z]+$/;
