@@ -100,6 +100,49 @@ describe('il valore vero arriva dove l’utente lo vuole', () => {
     assert.equal(insieme.fatta.comando, "echo 'codice 482913, password Gatto!2024x' > ~/tutti.txt");
   });
 
+  test('più dati che le parole accanto non distinguono: il posto nel testo, o tutti', async () => {
+    const elenco = [letta('Codici di recupero\nConservali in un posto sicuro.\n8f2k-91xz\nq7w3-e5r8\nzz41-p0m9\nk3j5-h7g2')];
+    const mail = (c) => `Da: Example\nIl tuo codice di verifica è ${c}. Scade tra 60 secondi.`;
+    const copia = async (parole, contesto) => (await chiedi(comando(`wl-copy '[dato riservato: ${parole}]'`), { contesto })).fatta?.comando;
+    assert.equal(await copia('secondo', elenco), "wl-copy 'q7w3-e5r8'");
+    assert.equal(await copia('ultimo codice di recupero', elenco), "wl-copy 'k3j5-h7g2'");
+    assert.equal(await copia('decimo', elenco), undefined, 'non c’è');
+    const vecchiaENuova = [letta(`${mail('482913')}\n\n${mail('771204')}`)];
+    assert.equal(await copia('ultimo codice di verifica', vecchiaENuova), "wl-copy '771204'");
+    assert.equal(await copia('il secondo', vecchiaENuova), "wl-copy '771204'", 'non i «60 secondi» della scadenza');
+    const conPassword = [letta(`La password provvisoria è Gatto!2024x, cambiala.\n${mail('482913')}\n${mail('771204')}`)];
+    assert.equal(await copia('il secondo codice', conPassword), "wl-copy '771204'", 'il posto è fra i codici');
+    // Tutti in un file, uno per riga, e il modello non ne vede nessuno.
+    const righe = '8f2k-91xz\nq7w3-e5r8\nzz41-p0m9\nk3j5-h7g2';
+    const { res, fatta } = await chiedi(comando("echo '[dato riservato: tutti]' > ~/recupero.txt"), { contesto: elenco, esito: () => ({ stdout: righe }) });
+    assert.equal(fatta.comando, `echo '${righe}' > ~/recupero.txt`);
+    assert.ok(!/8f2k|q7w3|zz41|k3j5/.test(JSON.stringify(res)), JSON.stringify(res));
+    const chiede = await Riempi.esegui(comando("echo '[dato riservato: tutti]' > ~/r.txt"), { contesto: elenco }, async () => ({ executed: false, needsConfirm: 2, describe: 'Scrivo' }),
+      { perimetro: async () => POSIX, pagina: async () => null });
+    assert.match(chiede.describe, /vanno i dati veri \(4 codici\), letti dalla pagina/);
+  });
+
+  test('di un link usato il modello non legge il codice, né nell’esito né dove l’indirizzo ricompare dopo', async () => {
+    const vero = 'https://app.example.com/verifica/930471';
+    const scritto = vero.replace('930471', '[dato riservato]');
+    const contesto = [letta(`Il tuo codice di verifica è 930471. Oppure apri ${vero}`)];
+    for (const type of ['LEGGI_PAGINA', 'SALVA_PER_DOPO', 'NAVIGA']) {
+      const action = { type, url: scritto };
+      const res = await Riempi.esegui(action, { contesto }, async (a) => {
+        assert.equal(a.url, vero, type);
+        // Come fa la porta quando riconosce il dato (urlExfil.js).
+        a._exfilReason = 'contiene un tuo dato ("930471…")';
+        return { executed: true, describe: `Aprire un link che ${a._exfilReason}:\n${a.url}`, output: { pageRead: a.url, titolo: a.url, url: a.url, testo: 'Verificato 930471' } };
+      }, { perimetro: async () => POSIX, pagina: async () => null });
+      const { url, testo, ...output } = res.output;
+      assert.equal(url, vero, 'la fonte che si clicca resta intera');
+      assert.equal(testo, 'Verificato 930471');
+      assert.ok(!JSON.stringify([{ ...res, output }, action]).includes('930471'), JSON.stringify([res, action]));
+    }
+    const verso = { role: 'user', content: `Pagina letta: ${vero}, e https://app.example.com/ok?r=%2Fverifica%3Fc%3D930471. Verificato 930471` };
+    assert.ok(!JSON.stringify(await globalThis.SN_MODEL_GATE.filtro([verso], [])).includes('930471'));
+  });
+
   test('nella ricerca fra i documenti e in un appunto, senza che l’esito lo ridia al modello', async () => {
     const trovato = { risultati: [{ nome: 'ricevuta-482913.pdf', percorso: '/home/anna/ricevuta-482913.pdf', squarcio: 'pagato, n. 482913' }] };
     const { res, fatta } = await chiedi({ type: 'CERCA_DOCUMENTI', cosa: '[dato riservato]' }, { esito: (a) => ({ cercato: a.cosa, ...trovato }) });
