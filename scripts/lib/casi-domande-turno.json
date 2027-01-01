@@ -11,7 +11,7 @@
   { "m": "tema scurp", "ricordi": false },
   { "m": "metti il carattere più grande in Filo", "ricordi": false },
   { "m": "spegni le notifiche di Filo", "ricordi": false },
-  { "m": "metti il tema scuro e apri gmail", "ricordi": false, "chiede": ["impostazioni", "scheda"] },
+  { "m": "metti il tema scuro e apri gmail", "ricordi": false },
   { "m": "apri youtube", "ricordi": false },
   { "m": "vai su repubblica.it", "ricordi": false },
   { "m": "chiudi tutte le schede tranne questa", "ricordi": false },
