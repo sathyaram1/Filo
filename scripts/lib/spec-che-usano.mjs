@@ -235,6 +235,15 @@ export function specCheUsano(changed, sorgenti) {
   return new Map([...new Set(changed)].map((f) => [f, usatoDa.get(f) || []]));
 }
 
+/** Per ogni file cambiato, `[file, area, partono]`: gli spec che porta per nome o per uso, e quelli che ne partono. PURA. */
+function areeDi({ changed, tracked, sorgenti, soglia = SOGLIA_AREA }) {
+  const vivi = new Set(tracked.map(senzaEstensione));
+  return [...specCheUsano(changed, sorgenti)].map(([f, uso]) => {
+    const area = [...new Set([...specsForChangedFiles([f], tracked), ...uso])].filter((s) => vivi.has(s));
+    return [f, area, area.length > soglia ? [...sempre(f), ...cheNominano(f, area, soglia)].filter((s) => vivi.has(s)) : area];
+  });
+}
+
 /**
  * La scelta: per ogni file cambiato gli spec che porta per nome o per uso, fra i tracciati. Se sono più di `soglia` ne
  * partono solo quelli che partono sempre e quelli che nominano il file; un altro file cambiato può comunque sceglierne
@@ -242,20 +251,13 @@ export function specCheUsano(changed, sorgenti) {
  * partono, e quanti in tutto restano a main.
  */
 export function scegliSpec({ changed, tracked, sorgenti, soglia = SOGLIA_AREA }) {
-  const vivi = new Set(tracked.map(senzaEstensione));
-  const perUso = specCheUsano(changed, sorgenti);
-  const specs = new Set();
-  const larghe = new Map();
-  for (const [f, uso] of perUso) {
-    const area = [...new Set([...specsForChangedFiles([f], tracked), ...uso])].filter((s) => vivi.has(s));
-    const larga = area.length > soglia;
-    if (larga) larghe.set(f, area);
-    for (const s of larga ? [...sempre(f), ...cheNominano(f, area, soglia)] : area) if (vivi.has(s)) specs.add(s);
-  }
+  const aree = areeDi({ changed, tracked, sorgenti, soglia });
+  const specs = new Set(aree.flatMap(([, , partono]) => partono));
+  const larghe = aree.filter(([, area]) => area.length > soglia);
   return {
     specs: [...specs],
-    troppoLarghi: [...larghe].map(([file, area]) => ({ file, spec: area.length, lanciati: area.filter((s) => specs.has(s)).length })),
-    lasciati: [...new Set([...larghe.values()].flat())].filter((s) => !specs.has(s)).length,
+    troppoLarghi: larghe.map(([file, area]) => ({ file, spec: area.length, lanciati: area.filter((s) => specs.has(s)).length })),
+    lasciati: [...new Set(larghe.flatMap(([, area]) => area))].filter((s) => !specs.has(s)).length,
   };
 }
 
