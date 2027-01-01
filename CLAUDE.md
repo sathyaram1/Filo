@@ -45,7 +45,7 @@
 ## Filo gira anche su Mac e Linux
 
 - **Cmd vale quanto Ctrl**: `e.ctrlKey || e.metaKey`, acceleratori `CommandOrControl+X`.
-- Il nome di una scorciatoia si chiede a `SN_TASTI.etichetta()` (`src/shared/tasti.js`); un tasto nuovo si controlla con
+- Il nome di una scorciatoia lo dà `SN_TASTI.etichetta()` (`src/shared/tasti.js`), un tasto nuovo passa da
   `SN_TASTI.riservato()`.
 - Niente percorsi di Windows scritti a mano, e un ramo `process.platform` ha sempre l'altro lato.
 - Prima di toccare shell della finestra o ricette dei pacchetti: `patterns/mac-e-linux-si-rompono-in-silenzio.md`.
