@@ -72,7 +72,6 @@ async function eseguiGiri(T) {
     for (const s of turno.seguiti.splice(0)) {
       turno.letti.add(s.id);
       SeguitiInAttesa.letto(s.id);
-      famiglie.seguito(s.testo);
       seguitiLetti.push(s.id);
       threadMessages.push({ role: 'user', content: `${s.testo}\n\n${NOTA_SEGUITO}` });
       T.paroleUtente = `${T.paroleUtente}\n${s.testo}`;
