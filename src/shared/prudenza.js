@@ -48,9 +48,9 @@
     return (Array.isArray(messaggi) ? messaggi : []).reduce((c, m) => Math.max(c, classeDelMessaggio(m, fontiDellaChat)), 1);
   }
 
-  // Quello che una risposta porta nelle altre conversazioni senza che nessuno la rilegga: il suo, all'ora in cui è stata
-  // scritta, e l'ereditato con l'ora che aveva.
-  const lettureDi = (m) => [{ classe: classeSua(m), ts: m.ts }, ...ereditateDi(m)];
+  // Quello che una risposta porta nelle altre conversazioni senza che nessuno la rilegga: il suo e l'ereditato, con l'ora in
+  // cui fu letto. Prima del campo `lette` quell'ora non c'è, e vale quella della risposta.
+  const lettureDi = (m) => [...(classeSua(m) > 1 && Array.isArray(m.lette) ? m.lette : [{ classe: classeSua(m), ts: m.ts }]), ...ereditateDi(m)];
 
   // `_output` di un'azione che riporta risposte passate senza una lettura nuova.
   function comeEsito(letture, ora = Date.now()) {
