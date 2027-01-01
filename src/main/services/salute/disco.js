@@ -170,7 +170,8 @@ async function apri(q, st, L, disco, segnale) {
       t.d += peso;
       t.n += 1;
       if (x.mtimeMs > t.m) t.m = x.mtimeMs;
-      const est = path.extname(p).toLowerCase().slice(0, 12) || 'senza';
+      // Il tipo può finire al modello: «Fattura n. Rossi» non ha un'estensione, ha un cliente.
+      const est = (/^\.[a-z0-9]{1,12}$/.exec(path.extname(p).toLowerCase()) || ['senza'])[0];
       t.e[est] = (t.e[est] || 0) + peso;
       const k = peso >= MB ? genere(p) : '';
       if (k) t.grossi.push({ p, k, peso, m: x.mtimeMs, a: x.atimeMs });
