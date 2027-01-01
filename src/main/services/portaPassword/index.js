@@ -395,15 +395,14 @@ class Giro {
   }
 }
 
-function seguiStrascico(r) {
+function seguiStrascico() {
   let vivo = true;
   strascico = { ferma: () => { vivo = false; } };
   (async () => {
     for (const fino = Date.now() + STRASCICO_MS; vivo && Date.now() < fino;) {
       await attesa(1000);
-      if (vivo) await r.spazza();
+      if (vivo) await raccolta().svuota();
     }
-    if (vivo) await r.chiudi();
   })().catch(() => {});
 }
 
