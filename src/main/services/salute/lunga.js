@@ -112,7 +112,7 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     const oggi = R().giornoDi(ora);
     if (s.parlato === oggi || !s.trovati.some((t) => t.stato === 'attesa')) return '';
     supera(s, (t) => t.stato === 'attesa' && s.daNonToccare.length > 0 && lasciata(s, t));
-    for (const t of s.trovati.filter((x) => x.stato === 'attesa' && x.percorso)) if (!await esiste(t.percorso)) t.stato = 'superato';
+    await senzaFile(s);
     const t = T.prossimo(s.trovati.filter((x) => x.stato === 'attesa' && cfg[T.ARGOMENTO[x.tipo]]), { stretto: S().stretto(disco ? await disco() : null) });
     if (!t) { await salva(); return ''; }
     await di(t);
