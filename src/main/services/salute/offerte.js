@@ -216,12 +216,12 @@ async function haDati(p, casa = os.homedir()) {
     for (const f of await elencoDi(path.join(casa, d))) if (f.isDirectory() && sua(f.name) && (await elencoDi(path.join(casa, d, f.name))).length) return true;
   }
   for (const d of ['Roaming', 'Local', 'LocalLow']) {
-    for (const f of await elencoDi(path.join(casa, 'AppData', d))) if (f.isDirectory() && sua(f.name) && await personaliIn(path.join(casa, 'AppData', d, f.name))) return true;
+    for (const f of await elencoDi(path.join(casa, 'AppData', d))) if (f.isDirectory() && sua(f.name) && await personaliIn(path.join(casa, 'AppData', d, f.name), suoi)) return true;
   }
-  return false;
+  return !!suoi[0] && !!p.dove && personaliIn(suoi[0], suoi);
 }
 async function eNsis(p) {
-  const exe = (/^\s*"([^"]+\.exe)"/i.exec(p.togli || '') || /^\s*(.+?\.exe)/i.exec(p.togli || '') || [])[1];
+  const exe = eseguibile(p.togli);
   if (!exe) return false;
   const f = await fsp.open(exe, 'r').catch(() => null);
   if (!f) return false;
