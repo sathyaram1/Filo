@@ -688,7 +688,8 @@ async function preparaImpostaPreferenza(action, { sender, accoglienza, confirmed
   try {
     const chiave = action.chiave ?? action.key ?? action.nome ?? action.name ?? action.preferenza;
     const setter = global.SN_PREF.setterDellaChiave(chiave);
-    if (setter && (setter.scrive.includes('security.pagineDelicate.siti') || setter.scrive.includes('menuDelSito.siti')
+    const barra = !!setter && setter.scrive.includes('scriviOvunque.siti');
+    if (setter && (barra || setter.scrive.includes('security.pagineDelicate.siti') || setter.scrive.includes('menuDelSito.siti')
       || setter.scrive.includes('security.privacy.sitiAnticipo')
       || setter.scrive.includes('blocklist') || setter.scrive.includes('security.safeBrowse.trustedSites')
       || setter.scrive.includes('security.cookies.bannerSites'))) {
