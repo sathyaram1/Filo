@@ -69,7 +69,10 @@ async function scegliCsv(win) {
     title: 'Il file CSV delle password', properties: ['openFile'], filters: [{ name: 'CSV', extensions: ['csv'] }, { name: 'Tutti i file', extensions: ['*'] }],
   });
   const file = r && !r.canceled && r.filePaths && r.filePaths[0];
-  if (!file) return { ok: false, annullato: true };
+  return file ? leggiCsv(file) : { ok: false, annullato: true };
+}
+
+async function leggiCsv(file) {
   let testo = '';
   try {
     const { size } = await fsp.stat(file);
