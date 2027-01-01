@@ -559,10 +559,15 @@
         });
       }
     };
-    scendi(albero, [], []);
+    // Con un programma che può eseguire il testo di un documento, anche quel testo è una riga.
+    const intera = (lista, dopo) => {
+      scendi(lista, [], dopo);
+      const qui = [...comandiDi(lista)];
+      if (!qui.every(soloTesto)) righe.push(...qui.flatMap((n) => n.rimandi).map((r) => r.documento).filter(Boolean));
+    };
+    intera(albero, []);
     for (const n of tutti) {
       for (const r of n.rimandi) {
-        if (r.documento !== undefined && !tutti.every(soloTesto)) righe.push(r.documento);
         if (n.tipo !== 'semplice' && r.parola && r.documento === undefined) righe.push(`cat ${r.op} ${scritta(r.parola)}`);
       }
       if (n.tipo !== 'per') continue;
