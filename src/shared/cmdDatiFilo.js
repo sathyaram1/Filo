@@ -186,7 +186,8 @@
     const r = cartellaDa(dove(dest, c));
     if (!r || r.rete || r.provider) return null;
     let certa = false;
-    try { certa = typeof c.esiste === 'function' && c.esiste(assolutoDi(r, c)) === 'cartella'; } catch (_) { certa = false; }
+    // Dentro un ciclo o una condizione il `cd` può non partire.
+    try { certa = !c.aTratti && typeof c.esiste === 'function' && c.esiste(assolutoDi(r, c)) === 'cartella'; } catch (_) { certa = false; }
     return { c: { ...c, cwd: r }, certa };
   }
 
