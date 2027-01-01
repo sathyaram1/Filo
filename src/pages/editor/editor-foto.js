@@ -1,4 +1,4 @@
-// Una foto del documento scelta con un clic si modifica sul posto (#2347, #3489): la colonna delle foto prende il posto degli
+// Una foto del documento scelta con un clic si modifica sul posto (#2347, #3489): le app della foto prendono il posto degli
 // strumenti del testo, e fuori dalla foto tornano quelli. Il documento tiene originale e passi, ma nella pagina (e quindi in
 // ciò che si copia) c'è solo la versione modificata. Il ritocco: src/shared/fotoRitocco.js.
 
