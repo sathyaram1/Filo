@@ -100,10 +100,7 @@
       // la query trasporta FUORI un segreto (memoria, o ciò che il modello ha
       // letto nel turno) sale a costo 2, e il popup mostra la query. Il
       // flag `_exfil` lo calcola il main (→ urlExfil.js); mai l'LLM.
-      costo: (a) => (a && a._exfil ? 2 : 0),      uscita: (a) => String((a && (a.query ?? a.q ?? a.testo ?? a.text)) || ''),
-      fonte: (a, out) => (Array.isArray(out.results) && out.results.length
-        ? { classe: 5, campo: 'web', chiave: 'web:ricerca', motivo: 'ho fatto una ricerca sul web' } : null),
-      describe: (a) => {
+      costo: (a) => (a && a._exfil ? 2 : 0),      uscita: (a) => String((a && (a.query ?? a.q ?? a.testo ?? a.text)) || ''),      describe: (a) => {
         const q = a.query || a.q || a.testo || a.text || '';
         if (a && a._exfil) {
           const why = a._exfilReason ? ` che ${a._exfilReason}` : '';
