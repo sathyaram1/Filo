@@ -830,11 +830,10 @@
     if (tipo === 'togli' && prima.destra.includes(id)) {
       const tolta = { ...prima, destra: prima.destra.filter((x) => x !== id), tolte: [...prima.tolte, id] };
       if (m.nelPiu) return fine({ ...tolta, riposti: [...tolta.riposti, id] });
-      const [l] = inVista(tolta, (v) => {
-        const cella = cellaValida(m.cella) ?? v.griglia.indexOf(null);
-        return [cella >= 0 ? posa(v, id, cella) : v];
-      });
-      return fine(l);
+      return fine(...inVista(tolta, (v) => {
+        const cella = cellaValida(m.cella) ?? liberaIn(v);
+        return cella >= 0 ? posa(v, id, cella) : [v];
+      }));
     }
     if (prima.assenti.includes(id)) return fine(prima, 'il computer adesso non la dice: torna al suo posto quando la dirà');
     if (!IDS.includes(id) || (prima.tolte.includes(id) && tipo !== 'aggiungi')) {
