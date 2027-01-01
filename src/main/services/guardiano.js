@@ -1,4 +1,4 @@
-// Il guardiano (#4500): il secondo modello che giudica un indirizzo scritto da Filo o un ricordo prima che valga. Qui la
+// Il guardiano (#4500, #4501): il secondo modello che giudica un'azione, un indirizzo o un ricordo prima che valga. Qui la
 // chiamata, i due tentativi, la conversazione che vede e la Cronologia. Cosa entra nella richiesta: src/shared/guardiano.js.
 
 const { ACTIONS } = globalThis.SN_CONST;
