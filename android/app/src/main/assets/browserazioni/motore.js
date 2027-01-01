@@ -110,6 +110,16 @@
   // «I miei ordini», «Mes commandes»: lo storico è il possessivo col plurale; «Payer mes billets» e «Valider ma commande» comprano.
   const NON_ACQUISTO = /\b(annulla|cancel|stornieren|annuler|cancelar|traccia|tracking|track|stato|status|storico|history|cronologia|dettagli|dettaglio|details|metodi|metodo|method|methods|modifica|edit|change|cambia|riepilogo|summary|ricevuta|receipt|fattura|invoice|reso|resi|return|returns|rimborso|refund|sessione|session|logout|esci|aiuto|help|faq|condizioni|termini|terms|policy|privacy|(i miei|le mie|my|mes|mis|meine) (ordini|acquisti|pagamenti|orders|purchases|payments|commandes|achats|paiements|pedidos|compras|pagos|bestellungen|kaufe|einkaufe|zahlungen))\b/;
 
+  // Le scritte che lo scaricamento chiesto in chat può premere (#1829). È un limite in più, non un permesso: «Acquista e
+  // scarica» sta qui dentro, e a dire che compra è `classifica`.
+  const ESPORTA_FILE = /export|esport|download|scaric|\.?(csv|txt|tsv|json|xlsx?|pdf|dek|dec|mtga?)\b|salva (come|file|in)|save as/;
+
+  // Chi chiede il file ha già chiesto questo clic: «Export CSV» vale come «Scarica CSV» fra gli innocui, «Esporta e
+  // condividi» e «Export to Drive» no. Solo per lo scaricamento: nel clic normale resta un pulsante non riconosciuto.
+  const FORMATO = '\\.?(?:csv|txt|tsv|json|xlsx?|pdf|dek|dec|mtga?)';
+  const SOLO_ESPORTA = new RegExp(`^(?:(?:esporta|esportazione|export|exportieren|exporter|exportar)${CON_COSA}(?: (?:to|a) ${FORMATO})?|${FORMATO})$`);
+  const soloEsporta = (scritta) => SOLO_ESPORTA.test(norma(scritta));
+
   // Le pagine di pagamento dei negozi grandi, dall'indirizzo: lì ogni pulsante può pagare. L'ultima vale per ogni sito,
   // anche con la lingua o la sezione davanti («/it/checkout»).
   const PAGAMENTO = Object.freeze([
@@ -387,11 +397,20 @@
     return Number.isFinite(n) && n >= 0 ? Math.min(TETTO_MAX, n) : null;
   }
 
+  // Quello che uno scaricamento chiesto in chat fa leggere al modello e che ha scritto il sito: il nome del file e le scritte
+  // dei pulsanti, anche mentre aspetta il sì (la domanda nomina `_pulsante`). Una regola per le uscite e per l'autonomia (#1829).
+  function testiDelloScaricamento(a) {
+    const o = a && a._output && typeof a._output === 'object' ? a._output : {};
+    const lista = (l) => (Array.isArray(l) ? l : []);
+    return [a && a._pulsante, ...(o.avviato ? [o.nome, o.pulsante] : []), o.premuto, ...lista(o.simili), ...lista(o.colSi).map((x) => x && x.testo)]
+      .filter((t) => typeof t === 'string' && t.trim());
+  }
+
   global.SN_AGIRE_PAGINA = {
-    COSTI, SCRITTE, PAGAMENTO, PAROLE_ARTICOLO, PREZZO_TESTO, classifica, sceltaCheInvia, credenziale, scontrino, prezzo,
+    testiDelloScaricamento, COSTI, SCRITTE, PAGAMENTO, PAROLE_ARTICOLO, PREZZO_TESTO, classifica, sceltaCheInvia, credenziale, scontrino, prezzo,
     paginaDiPagamento, sitoDi, moduloDiRicerca, oltreIlTetto, fermoDalTetto, norma, generePrezzo, linkAltraPagina,
     TETTO_MAX, tettoValido, spegne, RIFIUTA_COOKIE, ACCETTA_COOKIE, impronta, stessaImpronta,
-    soloVista, senzaContatori, FILTRI, VA_AVANTI, INTERRUTTORE, QUANTI, MESE, SI_SCEGLIE,
+    soloVista, senzaContatori, FILTRI, VA_AVANTI, INTERRUTTORE, QUANTI, MESE, SI_SCEGLIE, ESPORTA_FILE, soloEsporta,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
 
@@ -1645,6 +1664,10 @@
       if (testo.trim()) return testo;
       const img = el.querySelector && el.querySelector('img[alt]');
       if (img && img.alt) return img.alt;
+      // Un pulsante dentro un componente prende la scritta da fuori, con uno slot: senza, «Acquista» non si legge.
+      const infilato = Array.from((el.querySelectorAll && el.querySelectorAll('slot')) || [])
+        .flatMap((s) => s.assignedNodes({ flatten: true })).map((n) => n.textContent || '').join(' ');
+      if (infilato.trim()) return infilato;
     }
     return el.getAttribute('title') || el.getAttribute('placeholder') || el.getAttribute('name') || el.getAttribute('alt') || '';
   };
@@ -2046,6 +2069,81 @@
     }
     return { ok: true, url: location.href, strati: datiStrati, candidati };
   }
+  // Come un clic vero, senza il gesto: certi menu si aprono alla pressione del mouse, non al clic.
+  const premi = (x) => {
+    try { x.scrollIntoView({ block: 'center' }); } catch (_) {}
+    try { x.focus({ preventScroll: true }); } catch (_) {}
+    const pr = { bubbles: true, cancelable: true, composed: true, view: window, button: 0 };
+    for (const tipo of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
+      try { x.dispatchEvent(tipo.startsWith('pointer') ? new PointerEvent(tipo, { ...pr, pointerType: 'mouse', isPrimary: true }) : new MouseEvent(tipo, pr)); } catch (_) {}
+    }
+    x.click();
+  };
+  // #1829 — il pulsante di esportazione, per scritta. Si preme solo se per le regole fisse è un clic libero, e il giudizio
+  // sta nello stesso passo del clic; gli altri tornano in `colSi`, per il clic che chiede il sì. `cmd.premi` falso: cerca e basta.
+  if (op === 'esporta') {
+    const trovati = [];
+    const visita = (nodo, prof) => {
+      if (!nodo || nodo.nodeType !== 1 || prof > 300 || trovati.length >= 300) return;
+      const t = tag(nodo);
+      const cs = stile(nodo);
+      if (cs && V.spento(cs)) return;
+      if (t === 'iframe' || t === 'frame') {
+        try { if (nodo.contentDocument) visita(nodo.contentDocument.body, prof + 1); } catch (_) {}
+        return;
+      }
+      // Prima i figli: di due elementi annidati con la stessa scritta si preme quello più dentro.
+      for (const c of [...(nodo.shadowRoot ? nodo.shadowRoot.children : []), ...nodo.children]) visita(c, prof + 1);
+      if (!interattivo(nodo) || campo(nodo) || /^(video|audio)$/.test(t) || (t === 'input' && !/^(submit|button|image)$/.test(tipoDi(nodo)))) return;
+      const r = nodo.getBoundingClientRect();
+      if (!cs || cs.visibility !== 'visible' || !(r.width > 0 && r.height > 0)) return;
+      const etichetta = corto(etichettaDi(nodo), 201);
+      const vista = corto(nodo.innerText, 201) || etichetta;
+      const scritte = [vista, etichetta].filter((s) => s && s.length <= 200 && R.ESPORTA_FILE.test(R.norma(s)));
+      if (scritte.length) trovati.push({ el: nodo, testo: scritte[0], vista, chiavi: scritte.map(R.norma) });
+    };
+    visita(document.body, 0);
+    // La scritta che si vede e quella per chi non vede possono dire cose diverse: vale il giudizio più caro.
+    const giudica = (x) => {
+      const tr = tratti(x.el);
+      const una = (t) => {
+        const g = R.classifica(t);
+        return g.genere === 'ignoto' && !R.INTERRUTTORE.test(t.ruolo || '') && R.soloEsporta(t.testo) ? { ...g, genere: 'naviga', costo: 0 } : g;
+      };
+      return [una(tr), una({ ...tr, testo: x.vista })].sort((a, b) => b.costo - a.costo)[0];
+    };
+    const conSi = (x) => ({ rif: rifDi(x.el), testo: x.testo });
+    const voluto = R.norma(cmd.voluto || '');
+    const esatti = voluto ? trovati.filter((x) => x.chiavi.includes(voluto)) : [];
+    const gruppo = esatti.length || !voluto || cmd.esatto ? esatti
+      : trovati.filter((x) => x.chiavi.some((k) => k.includes(voluto))).sort((a, b) => a.testo.length - b.testo.length);
+    const provati = gruppo.slice(0, 12);
+    const scelto = provati.find((x) => giudica(x).genere === 'naviga');
+    if (!scelto && provati.length) return { ok: true, premuto: false, colSi: [conSi(provati[0])] };
+    if (!scelto) {
+      const unici = trovati.filter((x, i) => trovati.findIndex((y) => y.testo === x.testo) === i).slice(0, 12).map((x) => ({ x, libero: giudica(x).genere === 'naviga' }));
+      return { ok: true, premuto: false, simili: unici.filter((u) => u.libero).map((u) => u.x.testo), colSi: unici.filter((u) => !u.libero).map((u) => conSi(u.x)) };
+    }
+    const tr = tratti(scelto.el);
+    const link = R.linkAltraPagina({ ...tr, gestore: false }) ? tr.href : '';
+    const altrove = link && new URL(link).host !== location.host ? link : '';
+    const esito = { ok: true, premuto: false, trovato: true, testo: scelto.testo, ...(link ? { link } : {}), ...(altrove ? { altrove } : {}) };
+    // Il link può essere cambiato dopo il giudizio della porta e la domanda: un altro sito mai visto non si contatta.
+    if (cmd.premi && altrove !== String(cmd.altrove || '')) return { ...esito, cambiata: true };
+    // Con dati in sospeso la pagina non vede il clic, come per `clicca`.
+    if (!cmd.premi || giudica(scelto).perche === 'link diretto') return esito;
+    if (!link) { premi(scelto.el); return { ...esito, premuto: true }; }
+    // Se la pagina si prende il clic il link è un pulsante, e il file lo dà la sua azione; se no si scarica l'indirizzo:
+    // seguito da qui, un link a un testo porterebbe la scheda via dal sito (#1829, giri 2 e 12).
+    let suo = true;
+    // Solo il clic sul link: l'azione della pagina ne fa spesso un altro, sul file che ha creato.
+    const dopo = (e) => { if (e.composedPath().includes(scelto.el)) { suo = e.defaultPrevented; e.preventDefault(); } };
+    const finestra = scelto.el.ownerDocument.defaultView;
+    finestra.addEventListener('click', dopo);
+    premi(scelto.el);
+    finestra.removeEventListener('click', dopo);
+    return suo ? { ok: true, premuto: true, trovato: true, testo: scelto.testo } : esito;
+  }
   const el = elemento(cmd.rif);
   if (!el) return { ok: false, errore: 'rif' };
   // Tutto ciò che partirebbe premendo `rif`, con le parole della pagina: Filo sul telefono lo scrive nella conferma.
@@ -2096,13 +2194,7 @@
       location.assign(el.href);
       return { ok: true, giudizio: g };
     }
-    try { el.scrollIntoView({ block: 'center' }); } catch (_) {}
-    try { el.focus({ preventScroll: true }); } catch (_) {}
-    const pr = { bubbles: true, cancelable: true, composed: true, view: window, button: 0 };
-    for (const tipo of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
-      try { el.dispatchEvent(tipo.startsWith('pointer') ? new PointerEvent(tipo, { ...pr, pointerType: 'mouse', isPrimary: true }) : new MouseEvent(tipo, pr)); } catch (_) {}
-    }
-    el.click();
+    premi(el);
     // Una scelta fatta senza sì è un dato in sospeso come un testo scritto.
     if (g.costo > 0 && !/^(carrello|ignoto)$/.test(g.genere)) partiti(el, tr);
     else if (tr.campo && /^(checkbox|radio)$/.test(tipoDi(el)) && !S.scritti.some((r) => r.deref() === el)) S.scritti.push(new WeakRef(el));
