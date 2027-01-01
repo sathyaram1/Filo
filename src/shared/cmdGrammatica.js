@@ -15,9 +15,10 @@
   const aperte = (l) => { const e = new NonSiLegge(MOTIVI.forma); e.nonParte = l.prof === 0 && !l.s.includes('\n'); throw e; };
 
   const FINE_PAROLA = /[ \t\n;&|<>()]/;
-  // Uno spazio che non è della shell (U+00A0, il ritorno a capo di Windows) sta in mezzo alle parole senza dividerle: chi le
-  // rilegge dopo le dividerebbe lì.
-  const SEGNI_STRANI = /[^\S \t\n]|[\u0000-\u0008\u000e-\u001f\u007f]/;
+  const DI_CONTROLLO = /[\u0000-\u0008\u000b-\u001f\u007f]/;
+  // Uno spazio che non è della shell (U+00A0) sta in mezzo alle parole senza dividerle: chi le rilegge dopo le dividerebbe lì.
+  // Fra virgolette è testo come uno spazio qualunque (i nomi delle schermate del Mac hanno U+202F).
+  const SPAZIO_STRANO = /[^\S \t\n]/;
   // Parole che la shell riconosce solo dove comincia un comando, scritte senza virgolette.
   const CHIUDONO = new Set(['then', 'elif', 'else', 'fi', 'do', 'done', 'esac', '}']);
   // Definiscono funzioni, menu e processi con nome: non si misurano.
