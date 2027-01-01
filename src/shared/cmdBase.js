@@ -260,7 +260,7 @@
     if (/[`()<>;&|@]|\$\(|\$\{|::/.test(noStr)) return false;
     const open = blocchi ? (noStr.match(/\{/g) || []).length : 0;
     const close = (noStr.match(/\}/g) || []).length;
-    if (open !== close || open > 1) return false; // graffe sbilanciate o annidate
+    if (blocchi && (open !== close || open > 1)) return false; // graffe sbilanciate o annidate
     if (open === 1) {
       const i = noStr.indexOf('{');
       const j = noStr.lastIndexOf('}');
