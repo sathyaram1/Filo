@@ -727,7 +727,7 @@ async function main() {
     const memoria = memoriaSpecVerdi(ROOT, shaProvato);
     const androidPronto = provaAndroid && existsSync(segnoDiPronta(join(albero.dir, 'android')));
     console.log(`\n${stimaDelLancio([blocking, informative], memoria && memoria.verdi, tetto ? tetto.minuti : 0, { android: provaAndroid, androidPronto }).testo}`);
-    // Coi soli controlli, senza schermo gli unit girano lo stesso prima di fermarsi: la critica ne porta l'esito (#3357).
+    // Coi soli controlli, senza schermo gli unit girano lo stesso prima di fermarsi: il report ne porta l'esito (#3357).
     let senzaSchermo = '';
     if (qui.length) {
       const schermo = preparaLancioElectron('npx', []);
