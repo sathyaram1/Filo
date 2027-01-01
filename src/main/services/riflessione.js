@@ -430,7 +430,7 @@ async function guarda() {
   return mentreFermo(async (segnale) => {
     if (!d.parte) return poiCompiti({ parte: true, giorno: R().giornoDi(adesso) }, segnale);
     return poiCompiti({ ...d, ...(await rifletti(d.giorno, segnale)) }, segnale);
-  }, { fermo: _dip.fermo, basta: _dip.incognito });
+  }, { fermo: () => _dip.fermo(), basta: () => _dip.incognito() });
 }
 
 // Quello che Preferenze dice accanto al costo: quanto è durata l'ultima, e se l'ha fermata il tetto.
