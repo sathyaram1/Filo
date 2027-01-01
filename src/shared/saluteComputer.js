@@ -230,6 +230,7 @@
     if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
     const avvii = new Map((lettura.avvii || []).map((v) => [v.id, v]));
     const inst = new Set((lettura.file || []).filter((v) => v.tipo === 'installatore').map((v) => v.id));
+    const prog = new Set((lettura.programmi || []).map((p) => p.id).filter(Boolean));
     const visti = new Set();
     const buoni = (Array.isArray(r.avvii) ? r.avvii : []).filter((a) => {
       const v = a && avvii.get(String(a.id));
