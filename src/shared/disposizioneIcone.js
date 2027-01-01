@@ -169,7 +169,7 @@
     avviso: 'l\'avviso', avvisi: 'gli avvisi', schermoIntero: 'lo schermo intero', email: 'l\'email proposta',
     scaricamento: 'lo scaricamento', domandaPermesso: 'la domanda del sito', tastiera: 'la tastiera su schermo',
     suoneria: 'la suoneria', fila: 'la fila delle schede', finestra: 'la finestra', incognito: 'la finestra in incognito',
-    credenziale: 'la voce salvata',
+    credenziale: 'la voce salvata', versione: 'la versione di Filo',
   });
 
   // Su ogni elemento, quando possono servire: compaiono solo se qui si possono fare (Aiuto acceso, una lettura in corso…).

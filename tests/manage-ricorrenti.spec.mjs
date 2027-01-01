@@ -163,7 +163,7 @@ test('Modifica e Salva mandano i campi ripuliti, solo i toccati cambiano, e la r
   await expect(form.locator('[data-giorno="0"]')).toHaveAttribute('aria-pressed', 'false');
   await form.locator('[data-campo="ora"]').fill('21:15');
   await expect(form.locator('.mg-rc-anteprima')).toContainText('lunedì, martedì, mercoledì, giovedì, venerdì e sabato alle 21:15');
-  await form.locator('[data-campo="ambito"]').selectOption('coda');
+  await form.locator('[data-campo="ambito"]').selectOption('rami');
   await form.locator('[data-campo="urgenza"]').fill('46');
   await form.locator('[data-campo="modello"]').selectOption('sonnet');
   await form.locator('[data-campo="sforzo"]').selectOption('xhigh');
@@ -173,12 +173,12 @@ test('Modifica e Salva mandano i campi ripuliti, solo i toccati cambiano, e la r
   await expect(form).toHaveCount(0);
   const [salva] = await inviati(page, 'ricorrente_salva');
   expect(salva.ricorrente).toEqual({
-    id: 'rev-domande', nome: 'Revisione serale', testo: REVISIONE.testo, giorni: [1, 2, 3, 4, 5, 6], ora: '21:15', ambito: 'coda',
+    id: 'rev-domande', nome: 'Revisione serale', testo: REVISIONE.testo, giorni: [1, 2, 3, 4, 5, 6], ora: '21:15', ambito: 'rami',
     urgenza: 46, modello: 'sonnet', sforzo: 'xhigh', tettoUsd: null, attivo: true, domandaFineTurno: 'Cosa ti è mancato?',
   });
   await expect(r.locator('.mg-cp-nome')).toHaveText('Revisione serale');
   await expect(r).toContainText('lunedì, martedì, mercoledì, giovedì, venerdì e sabato alle 21:15');
-  await expect(r).toContainText('ambito coda');
+  await expect(r).toContainText('ambito rami');
   await expect(r).toContainText('sonnet · xhigh');
   await expect(r.locator('.mg-rc-esito')).toHaveText('Salvato.');
   await expect(r.getByRole('button', { name: 'Modifica' })).toBeFocused();

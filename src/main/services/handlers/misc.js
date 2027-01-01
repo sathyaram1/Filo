@@ -865,10 +865,11 @@ module.exports = function register(on, ctx) {
     try { return require('electron').app.getVersion(); } catch (_) { return '0.0.0'; }
   }
 
-  on(MSG.GET_UPDATE_RECAP, async () => {
+  on(MSG.GET_UPDATE_RECAP, async (_msg, sender) => {
     const PN = globalThis.SN_PATCH_NOTES;
     const KEYS = globalThis.SN_CONST.STORAGE_KEYS;
     const current = appVersion();
+    if (require('../../chiusuraPerAggiornare').riquadroDaRimandare(sender?.tab?.id)) return { ok: true, current, lastSeen: null, punti: [] };
     if (!PN || !globalThis.SN_STORAGE) return { ok: true, current, lastSeen: current, punti: [] };
     const lastSeen = await globalThis.SN_STORAGE.getRaw(KEYS.LAST_SEEN_VERSION, null);
     // Primo avvio: niente recap a sorpresa, ma la versione corrente si marca come vista, così il

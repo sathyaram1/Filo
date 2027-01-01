@@ -16,8 +16,7 @@ Il tuo testo di ritorno non lo legge nessuno. Esito, report e domande passano da
   ```
 
 - **un dubbio di processo** (quale strumento, quale ordine, cosa fare di un rilievo): va al manutentore, nel rilascio
-  con `--processo "<la domanda>"`. Solo per chi lavora un feedback: chi ha un compito, una domanda o una risposta lo scrive
-  con `segnala`.
+  con `--processo "<la domanda>"`. Chi ha un compito, una domanda o una risposta lo scrive con `segnala`.
 
 Nota, domanda, consegna e motivi sono file FUORI dal repo (`../domanda-<numero>.json`).
 
@@ -26,9 +25,9 @@ Nota, domanda, consegna e motivi sono file FUORI dal repo (`../domanda-<numero>.
 Si chiede solo ciò che tocca l'**elenco chiuso** di `SPEC-DOMANDE.md` § 3.1 (aprilo prima di scriverne una) e che un
 principio già scritto non copre (`node scripts/domanda.mjs registro <parole>`, se il tuo biglietto lo può leggere). Fuori
 dall'elenco non si chiede e non ci si ferma: prendi l'opzione che consiglieresti e scrivila in una riga nel report. Vale
-per un trade-off di costo o di **sola ottimizzazione** (memoria, tempi, chiamate: coi numeri misurati), un modello dentro
-la politica sui modelli, l'interfaccia, le scelte tecniche, quale lavoro fare prima, se conviene farlo. Un gusto con due
-forme che costano poco si mette in prova (CLAUDE.md § Iniziativa).
+per un trade-off di costo o di **sola ottimizzazione** (coi numeri misurati), un modello dentro la politica sui modelli,
+l'interfaccia, le scelte tecniche, se e quando fare un lavoro. Un gusto con due forme che costano poco si
+mette in prova (CLAUDE.md § Iniziativa).
 
 Il file è un JSON coi campi di SPEC-DOMANDE § 3.1:
 
@@ -56,7 +55,9 @@ Il file è un JSON coi campi di SPEC-DOMANDE § 3.1:
 
 ## Un guasto si dichiara nel rilascio
 
-Guasto è ciò che da qui dovrebbe funzionare, non va e ti ferma. Non si ritenta, non si aggira e non si chiede all'owner:
+Guasto è ciò che da qui dovrebbe funzionare, non va e ti ferma. Non si chiede all'owner. Se può essere passeggero (rete, un
+servizio che non risponde) riprova quando ha senso; se il messaggio torna uguale, insistere brucia crediti: dichiaralo. Un
+rifiuto del server o dei permessi non è passeggero: non si ritenta e non si aggira, nemmeno in un'altra forma.
 
 ```bash
 node scripts/routine-channel.mjs release <biglietto> --role <ruolo> --guasto "<gruppo>: <messaggio esatto e intero>"
@@ -64,8 +65,7 @@ node scripts/routine-channel.mjs release <biglietto> --role <ruolo> --guasto "<g
 
 Il gruppo: `guasto: filo-security`, `guasto: github`, `guasto: npm`, `guasto: electron`, o `guasto: <causa> <nome>` con
 la causa fra `credenziali`, `clone`, `rete`, `servizio`, `strumento`, `permessi`. Il lavoro resta sul ramo finché il
-manutentore lo sblocca. Un comando negato dal controllo dei permessi non si riprova in un'altra forma: è un guasto
-`permessi`, col motivo del rifiuto.
+manutentore lo sblocca. Un comando negato è un guasto `permessi`, col motivo del rifiuto.
 
 ## Strumenti e file
 
@@ -76,12 +76,10 @@ manutentore lo sblocca. Un comando negato dal controllo dei permessi non si ripr
 - Niente `git push` a mano: il ramo lo spingono il salvataggio automatico e la consegna.
 - `[nel file <percorso>, N caratteri: …]` nel payload è un campo uscito in un file: leggilo intero.
 - Dopo una compattazione rileggi interi ruolo e fascicolo: `node scripts/fascicolo.mjs --ticket <biglietto>` dice dove.
-- Nel brief delle ricerche che deleghi va il percorso della tua cartella.
 
 `payload.riavvio`, se c'è, dice che il contenitore di chi lavorava prima è
 ripartito da solo: `volte` di fila, `alle` che ora, e nel `testo` dov'era. I
-controlli già verdi che elenca dispatch li ha già segnati: non si rifanno
-finché il ramo non cambia.
+controlli già verdi che elenca dispatch non si rifanno finché il ramo non cambia.
 
 ## Comandi lunghi
 
@@ -106,7 +104,7 @@ finché il ramo non cambia.
   PAUSA» no: rilascia senza `--guasto`.
 - **1, «NESSUN BIGLIETTO»**: ripeti con `--ticket <codice>`.
 - **5, al rilascio**: un tuo processo o sotto-agente lavora ancora. Aspettalo o fermalo: a un sotto-agente
-  chiedi con SendMessage di chiudere subito, non usare TaskStop (può essere rifiutato, o lasciarlo segnato al lavoro).
+  chiedi con SendMessage di chiudere subito, non TaskStop (può lasciarlo segnato al lavoro).
 
 ## Alla fine
 

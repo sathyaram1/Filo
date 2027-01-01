@@ -1,6 +1,6 @@
 // #2567 — gli script PowerShell di Filo li legge PowerShell stessa, e su Windows ne compila anche il C#. Gira in GitHub:
 // a ogni ramo che tocca uno script (verifica-powershell.yml) e nella prova della fusione. Nel contenitore salta.
-// Che gli script funzionino su un computer vero non lo prova nessuno di questi controlli.
+// Solo il guardiano dell'aggiornamento (#4296) ci gira davvero, con installatore e Filo finti; gli altri si leggono.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,9 +8,10 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
-import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
+import { TETTO_ATTESA_MS, aspettaChe } from '../helpers/attese.mjs';
 import { POWERSHELL, ENV_POWERSHELL } from '../helpers/powershell.mjs';
 
 const require = createRequire(import.meta.url);
@@ -23,6 +24,9 @@ const Salute = require(join(SERVIZI, 'salute', 'lettura.js'));
 for (const m of ['saluteComputer.js', 'saluteSistema.js']) require(join(ROOT, 'src', 'shared', m)); // gli elenchi che il copione porta con sé
 const Offerte = require(join(SERVIZI, 'salute', 'offerte.js'));
 const Poteri = require(join(SERVIZI, 'salute', 'poteriScript.js'));
+const Schermo = require(join(SERVIZI, 'schermoIntero.js'));
+const Rimasti = require(join(SERVIZI, 'processiRimasti.js'));
+const Guardiano = require(join(ROOT, 'src', 'main', 'guardianoAggiornamento.js'));
 
 const WINDOWS = process.platform === 'win32';
 // Su Windows PowerShell c'è sempre: se non parte è un rosso, non un salto.
@@ -30,7 +34,7 @@ const salta = !WINDOWS && !POWERSHELL && 'niente PowerShell su questa macchina: 
 
 // I file con del PowerShell dentro. I nomi interi servono anche alla prova veloce su Windows della fusione, che sceglie
 // gli unit da lanciare cercandoci i nomi dei file cambiati.
-const FILE = ['audioSistema.js', 'batteriaSistema.js', 'bluetoothNuovi.js', 'comandiSistema.js', 'iconeDesktop.js', 'salute/lettura.js', 'salute/offerte.js', 'salute/poteriScript.js', 'statoSistema.js', 'wifiSistema.js'];
+const FILE = ['audioSistema.js', 'batteriaSistema.js', 'bluetoothNuovi.js', 'comandiSistema.js', 'iconeDesktop.js', 'processiRimasti.js', 'salute/lettura.js', 'salute/offerte.js', 'salute/poteriScript.js', 'schermoIntero.js', 'statoSistema.js', 'wifiSistema.js'];
 
 const SCRIPT = {
   ...Object.fromEntries(Object.entries(Sistema.SCRIPT.win32).map(([n, s]) => [`comando ${n}`, s])),
@@ -38,6 +42,9 @@ const SCRIPT = {
   ...Object.fromEntries(Object.entries(Salute.scripts()).map(([n, s]) => [`salute ${n}`, s])),
   ...Object.fromEntries([Offerte, Poteri].flatMap((m) => Object.entries(m.scripts())).map(([n, s]) => [`salute da amministratore ${n}`, s])),
   'lettore di sistema': Lettore.scriptWindows(1234),
+  'schermo intero': Schermo.PS_STATO,
+  'programmi lasciati accesi': Rimasti.psFigli([1234, 5678]),
+  ...Object.fromEntries(Object.entries(Guardiano.SCRIPT).map(([n, s]) => [`aggiornamento ${n}`, s])),
 };
 
 /** I pezzi di C# che uno script fa compilare, come li riceve Add-Type. */
@@ -105,6 +112,35 @@ test('Windows: il PowerShell di serie compila il C# di ogni script', { skip: !WI
   for (const [nome, s] of Object.entries(SCRIPT)) for (const cs of csharpDi(s)) if (!pezzi.has(cs)) pezzi.set(cs, nome);
   for (const [cs, nome] of pezzi) assert.equal(compila(cs), 'ok', `${nome}: il C# non compila`);
   assert.notEqual(compila('public class Rotta { int x = ; }'), 'ok', 'un C# rotto si vede');
+});
+
+// #4296 — mentre Filo è chiuso resta solo il guardiano: se sbaglia, l'utente torna e Filo non c'è.
+for (const [caso, { installatore, impronta = 'sua', attesi }] of Object.entries({
+  'installato: Filo lo riapre l\'installatore, una volta sola': { installatore: 'apre', attesi: { installato: '--updated /S --force-run', riaperto: false } },
+  'installazione fallita: Filo si riapre com\'era': { installatore: 'fallisce', attesi: { installato: '--updated /S --force-run', riaperto: true } },
+  'file cambiato dopo il controllo: non si lancia, e Filo si riapre': { installatore: 'apre', impronta: 'altra', attesi: { installato: null, riaperto: true } },
+})) {
+  test(`Windows: il guardiano, ${caso}`, { skip: !WINDOWS && 'serve il PowerShell di Windows: lo prova GitHub' }, async () => {
+    // Spazio e apostrofo, come in un nome utente vero.
+    const dir = join(cartellaTemporanea('filo-guardiano-'), 'Casa dell\'utente');
+    mkdirSync(dir);
+    const dove = (n) => join(dir, n);
+    writeFileSync(dove('segno.json'), '{}');
+    writeFileSync(dove('Filo Setup.cmd'), `@echo %*> "%~dp0installato.txt"\r\n${installatore === 'apre' ? '@del "%~dp0segno.json"\r\n' : ''}@exit 0\r\n`);
+    writeFileSync(dove('Filo.cmd'), '@echo %*> "%~dp0riaperto.txt"\r\n@del "%~dp0segno.json"\r\n');
+    const sha512 = createHash('sha512').update(impronta === 'sua' ? readFileSync(dove('Filo Setup.cmd')) : 'un altro').digest('base64');
+    const finito = spawnSync(process.execPath, ['-e', '']);
+    assert.equal(await Guardiano.lancia({ file: dove('Filo Setup.cmd'), sha512, segno: dove('segno.json'), filo: dove('Filo.cmd'), pid: finito.pid }), true);
+    await aspettaChe(() => !existsSync(dove('segno.json')), { cosa: 'Filo riaperto' });
+    // Una riapertura di troppo arriverebbe appena dopo, e si vedrebbe qui sotto.
+    await new Promise((ok) => setTimeout(ok, 900));
+    const letto = (n) => (existsSync(dove(n)) ? readFileSync(dove(n), 'utf8').trim() : null);
+    assert.deepEqual({ installato: letto('installato.txt'), riaperto: letto('riaperto.txt') === '--updated' }, attesi);
+  });
+}
+
+test('Windows: lo schermo intero si legge', { skip: !WINDOWS && 'serve Windows: lo prova GitHub' }, async () => {
+  assert.equal(typeof await Schermo.occupato(), 'boolean');
 });
 
 test('nessun C# degli script sfugge alla compilazione', () => {

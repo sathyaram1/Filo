@@ -405,6 +405,9 @@ async function poiCompiti(d, segnale) {
 
 // Un'occhiata: se è il momento, riflette; mentre lavora guarda se l'utente torna.
 let alLavoro = false;
+// Il lavoro vero, non l'occhiata: chi chiude Filo per aggiornarlo lo lascia finire (#4296).
+let riflette = false;
+const staRiflettendo = () => riflette || !!inCorso;
 async function controlla() {
   if (alLavoro) return { parte: false, perche: 'occupata' };
   alLavoro = true;
@@ -427,10 +430,13 @@ async function guarda() {
   if (!d.parte && !(soloCompiti(d) && await require('./compitiRicorrenti').daFareOggi())) return d;
   d = R().decidi({ ...base, batteria: await _dip.batteria() });
   if (!d.parte && !soloCompiti(d)) return d;
-  return mentreFermo(async (segnale) => {
-    if (!d.parte) return poiCompiti({ parte: true, giorno: R().giornoDi(adesso) }, segnale);
-    return poiCompiti({ ...d, ...(await rifletti(d.giorno, segnale)) }, segnale);
-  }, { fermo: () => _dip.fermo(), basta: () => _dip.incognito() });
+  riflette = true;
+  try {
+    return await mentreFermo(async (segnale) => {
+      if (!d.parte) return poiCompiti({ parte: true, giorno: R().giornoDi(adesso) }, segnale);
+      return poiCompiti({ ...d, ...(await rifletti(d.giorno, segnale)) }, segnale);
+    }, { fermo: () => _dip.fermo(), basta: () => _dip.incognito() });
+  } finally { riflette = false; }
 }
 
 // Quello che Preferenze dice accanto al costo: quanto è durata l'ultima, e se l'ha fermata il tetto.
@@ -472,5 +478,5 @@ async function rispondi({ giorno, voce: id, si, confermato = false }, sender) {
   } finally { rispondendo.delete(id); }
 }
 
-module.exports = { CONFIG, cambiaRiga, righeCambiate, aggiungiVoci,imposta, avvia, controlla, rifletti, rispondi, leggiArgomenti, ultimoUso, ultimaVolta, FONTI, _dip, _dimenticaUso: () => { usoDi = { oggi: null, giorno: null }; } };
+module.exports = { CONFIG, cambiaRiga, righeCambiate, aggiungiVoci,imposta, avvia, controlla, staRiflettendo, rifletti, rispondi, leggiArgomenti, ultimoUso, ultimaVolta, FONTI, _dip, _dimenticaUso: () => { usoDi = { oggi: null, giorno: null }; } };
 globalThis.SN_RIFLESSIONE_MAIN = module.exports;

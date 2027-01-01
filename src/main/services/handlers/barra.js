@@ -95,6 +95,7 @@ module.exports = function register(on, ctx) {
       pannello: tra(msg?.pannello, PANNELLI, 'chiuso'),
       voce: tra(msg?.voce, VOCI, 'pronto'),
       spento: tra(msg?.spento, SPENTI, ''),
+      daPerdere: msg?.daPerdere === true,
     };
     s.tabs.barra?.aggiornaNav();
     return { ok: true };

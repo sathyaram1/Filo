@@ -136,6 +136,8 @@ test('passato l\'intervallo il controllo riparte da solo, prima no', async () =>
   assert.equal(u.controlli, 3, 'il giro non si ripete: dopo il primo Filo non controlla più');
 });
 
+const pronta = async () => { const s = await U.statoAggiornamento(); return s.riavvio ? s.versione : null; };
+
 test('il controllo a Filo aperto trova la versione nuova e la scarica come all\'avvio', async () => {
   const u = aggiornatoreFinto(null);
   await avvia(u);
@@ -144,9 +146,7 @@ test('il controllo a Filo aperto trova la versione nuova e la scarica come all\'
   assert.equal(u.scaricamenti, 1, 'la versione uscita mentre Filo era aperto non si è scaricata');
   u.finisci();
   await calma();
-  const pronte = diTipo('aggiornamento-pronto');
-  assert.equal(pronte.length, 1, 'nessuna carta «Riavvia e aggiorna» nella home');
-  assert.equal(pronte[0].action.versione, '0.3.2');
+  assert.equal(await pronta(), '0.3.2', 'scaricata, Filo non la sa installare');
 });
 
 test('l\'intervallo si sceglie: di serie 3 ore, e cambiato in Preferenze vale subito', async () => {
@@ -203,7 +203,7 @@ test('con uno scaricamento in corso il giro e il risveglio non ne avviano un sec
   assert.equal(u.scaricamenti, 1, 'durante lo scaricamento ne è partito un secondo');
   u.finisci();
   await calma();
-  assert.equal(diTipo('aggiornamento-pronto').length, 1);
+  assert.equal(await pronta(), '0.3.0');
   // Finito lo scaricamento il giro riprende.
   await avanza(3 * ORA + 5 * MIN);
   assert.ok(u.controlli >= 2, 'finito lo scaricamento il giro non è ripartito');
@@ -217,23 +217,22 @@ test('una versione già pronta ritrovata dal giro non si riscarica', async () =>
   await avanza(3 * ORA + 5 * MIN);
   assert.equal(u.controlli, 2);
   assert.equal(u.scaricamenti, 1, 'la stessa versione pronta si è riscaricata (e rifarebbe l\'avviso a ogni giro)');
-  assert.equal(diTipo('aggiornamento-pronto').length, 1);
+  assert.equal(await pronta(), '0.3.0');
 });
 
-test('con una versione pronta e una più nuova nel feed si scarica la più nuova e resta una carta sola, sua', async () => {
+test('con una versione pronta e una più nuova nel feed si scarica la più nuova, ed è quella che si installa', async () => {
   const u = aggiornatoreFinto('0.3.1');
   await avvia(u);
   u.finisci();
   await calma();
-  assert.deepEqual(diTipo('aggiornamento-pronto').map((n) => n.action.versione), ['0.3.1']);
+  assert.equal(await pronta(), '0.3.1');
   u.feed.versione = '0.3.2';
   await avanza(3 * ORA + 5 * MIN);
   assert.equal(u.scaricamenti, 2, 'la versione più nuova non si è scaricata');
   assert.equal((await U.statoAggiornamento()).fase, 'scarica', 'mentre scarica la più nuova Filo non lo sa');
   u.finisci();
   await calma();
-  assert.deepEqual(diTipo('aggiornamento-pronto').map((n) => n.action.versione), ['0.3.2'], 'due carte, o la carta della versione vecchia');
-  assert.equal(vive().length, 1, `carte in più: ${JSON.stringify(vive().map((n) => n.action))}`);
+  assert.equal(await pronta(), '0.3.2');
 });
 
 // Su Mac e Linux un errore dopo una versione trovata era preso per l'installazione bloccata: toglieva la carta.

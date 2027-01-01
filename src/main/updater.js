@@ -7,15 +7,17 @@ const path = require('node:path');
 const R = require('./aggiornamentoRegole');
 const { installatoreValido, avviaProcesso } = require('./aggiornamentoDisco');
 const { cercaSostituta, senzaSostituta, leggiRelease } = require('./sostitutaRilascio');
+const Riapertura = require('./riaperturaDopoAggiornamento');
+const Guardiano = require('./guardianoAggiornamento');
+const {
+  TIPO_DISPONIBILE, PRONTO, TIPO_RITIRATA, AGGIORNAMENTO_BLOCCATO, INSTALLAZIONE_FALLITA, TIPI_AVVISO, mandaAvviso,
+} = require('./aggiornamentoAvvisi');
 
 const PAGINA_DOWNLOAD = R.PAGINA_DOWNLOAD;
 const FILE_RICORDO = 'aggiornamento-pronto.json';
-const CHIAVE_AVVISO = 'aggiornamento-pronto';
 const ETICHETTA_PULSANTE = 'Riavvia e aggiorna';
 // Non silenzioso: la barra di avanzamento si vede, e alla fine l'installatore riapre Filo.
 const ARGOMENTI_INSTALLATORE = ['--updated', '--force-run'];
-// La carta della versione nuova che aspetta «Installa», con «Installa gli aggiornamenti da solo» spento (#786).
-const TIPO_DISPONIBILE = 'aggiornamento-disponibile';
 const FRASE_RIFIUTATA = 'C\'è una versione nuova pubblicata, ma non supera il controllo di sicurezza e non la scarico.';
 const FRASE_NON_PRONTA = 'C\'è una versione nuova, ma non è ancora pronta da scaricare. Riprova fra poco.';
 
@@ -31,8 +33,16 @@ const dip = {
   // L'avvio non ha aperto niente: si esce subito, prima che l'installatore cerchi Filo.exe acceso.
   esci: () => { try { require('./shim/storage').flushSync(); } catch (_) {} electronApp().exit(0); },
   chiudi: () => electronApp().quit(),
-  riapri: (execPath) => electronApp().relaunch({ execPath, args: [] }),
+  riapri: (execPath, args = []) => electronApp().relaunch({ execPath, args }),
   avviso: mandaAvviso,
+  // A computer fermo (#4296): l'orologio, l'inattività di tutto il computer, cosa si perderebbe, e chi installa in silenzio.
+  ora: () => Date.now(),
+  fermoDaMs: () => require('electron').powerMonitor.getSystemIdleTime() * 1000,
+  impedimento: (opzioni) => require('./impedimentiAggiornamento').impedimento(undefined, opzioni),
+  chiudiBene: (versione) => require('./chiusuraPerAggiornare').chiudiBene(versione),
+  lasciaStare: () => Riapertura.togli(),
+  guardiano: (p) => Guardiano.lancia({ file: p.file, sha512: p.sha512, segno: Riapertura.percorso() }),
+  tra: (fn, ms) => setTimeout(fn, ms).unref?.(),
   leggiAncora: (tag) => require('./ancoraRilascio').leggiAncora(tag),
   leggiRitirate: (tettoMs) => require('./ancoraRilascio').leggiRitirate(tettoMs),
   leggiPubblicate: () => require('./ancoraRilascio').leggiPubblicate(),
@@ -84,7 +94,9 @@ function nuovoStato() {
     annullato: false,     // l'utente ha fermato lo scaricamento: il suo errore e gli ultimi progressi non contano
     errore: null,
     ogniOre: R.oreScelte(null),
-    controllo: false,     // un controllo è partito e non ha ancora risposto: un suo errore non è uno scaricamento
+    fermoMinuti: R.minutiFermo(null), // quanto il computer resta fermo prima che Filo si aggiorni da sé (#4296)
+    attesaDal: null,      // da quando c'è una versione pronta: una più nuova non fa ricominciare l'attesa della carta
+    controllo: false,    // un controllo è partito e non ha ancora risposto: un suo errore non è uno scaricamento
     ultimoRiuscito: null, // quando l'ultimo controllo ha avuto una risposta dal feed
     bloccata: null,       // su Mac e Linux la versione che non si è installata da sola: i giri dopo non la riscaricano
     annuncia: () => {},
@@ -94,6 +106,29 @@ let updater = null;
 let percorsoAppImageNuovo = null;
 // Il pulsante e la chat insieme lancerebbero due installatori.
 let riavvioInCorso = false;
+
+// ── A computer fermo (#4296) ──
+const aspetta = require('./aggiornamentoDaFermo').crea({
+  ora: () => dip.ora(),
+  fermoDaMs: () => dip.fermoDaMs(),
+  minuti: () => stato.fermoMinuti,
+  pronto: () => (stato.attivo && !riavvioInCorso && siInstallaDaFermo() ? stato.pronto : null),
+  impedimento: (opzioni) => dip.impedimento(opzioni),
+  chiudiBene: () => dip.chiudiBene(stato.pronto.versione),
+  lasciaStare: () => dip.lasciaStare(),
+  installa: (fermo) => riavviaEAggiorna(fermo),
+  controllaCarta: () => { if (!cartaMostrata && cartaDovuta()) segnalaPronto(); },
+  cambiato: () => { riscriviCartaPronto(); },
+});
+const daFermo = () => ({
+  pronto: stato.pronto, piattaforma: dip.piattaforma(), appImageScrivibile: appImageScrivibile(), automatici: stato.automatici,
+});
+const siInstallaDaFermo = () => R.daFermo(daFermo());
+const cartaDovuta = () => R.cartaDovuta({ ...daFermo(), ora: dip.ora() });
+// Vero da quando la carta della versione pronta è stata scritta: un giro ogni mezzo minuto non la riscrive.
+let cartaMostrata = false;
+// Perché la versione pronta aspetta ancora, o null quando a computer fermo non si installerà.
+const motivoDellAttesa = () => (stato.pronto && siInstallaDaFermo() ? aspetta.motivo() : null);
 
 function automaticiDa(settings) {
   return !(settings && settings.aggiornamenti && settings.aggiornamenti.automatici === false);
@@ -207,7 +242,7 @@ function avvisaRitirata(versione) {
   });
   return inFila(async () => {
     if (await scriviAvviso({ tipo: TIPO_RITIRATA, testo: () => testo }, versione)) {
-      dip.avviso(testo.replace('\n', ' '), { pulsante: false });
+      dip.avviso(testo.replace('\n', ' '));
       return;
     }
     // La carta già scritta segue la scelta di adesso su chi installa.
@@ -308,6 +343,10 @@ async function installaAllAvvioSeServe(impostazioni, { forza = false } = {}) {
     await tolti;
     if (sparita) await togliCarte((n) => n.action.versione === sparita, { tipi: [PRONTO.tipo] });
     if (fallita) await avvisaInstallazioneFallita(fallita);
+    // Fallita mentre non c'era nessuno (#4296): la carta compare subito, anche senza rete.
+    else if (d.pronto && d.pronto.daFermo && d.pronto.falliti > base.pronto.falliti) {
+      avvisaPronto(R.fraseScaricato({ ...base, versione: d.pronto.versione, pronto: d.pronto, appImageScrivibile: appImageScrivibile() }), d.pronto.versione);
+    }
     await riscriviCartaPronto({ modo: base.modo, daSolo: base.automatici || base.chiesta === (base.pronto && base.pronto.versione) });
     return false;
   }
@@ -321,6 +360,9 @@ async function installaAllAvvioSeServe(impostazioni, { forza = false } = {}) {
 
 // ── Durante la sessione ──
 
+// «Non installare l'aggiornamento» detto per la versione pronta: la ferma ogni strada che parte da sola (#4296).
+const rifiutata = () => !!(stato.pronto && stato.pronto.rifiutata);
+
 // Da spento nessuna strada scarica o installa da sola finché non c'è «Installa». Su Windows alla chiusura si
 // installa solo se l'utente l'ha scelto in Preferenze (#1039).
 function regola() {
@@ -331,7 +373,7 @@ function regola() {
     // electron-updater partirebbe prima che Filo veda la versione.
     u.autoDownload = false;
     u.autoInstallOnAppQuit = siInstalla() && R.piano(dip.piattaforma(), stato.modo).allaChiusura
-      && siPuoInstallare(stato.scaricata);
+      && siPuoInstallare(stato.scaricata) && !rifiutata();
     // electron-updater aggancia l'installazione alla chiusura solo a scaricamento finito: una versione già pronta
     // quando l'installazione si riaccende va riagganciata. Richiedere lo scaricamento di una versione già scaricata
     // la ritrova in cache e rifà l'aggancio, senza rete.
@@ -386,6 +428,11 @@ function seguiImpostazioni(settings) {
     stato.ogniOre = ore;
     if (updater && giro) programmaGiro();
   }
+  const minuti = R.minutiFermo(settings);
+  if (minuti !== stato.fermoMinuti) {
+    stato.fermoMinuti = minuti;
+    riscriviCartaPronto();
+  }
   const canale = R.canaleScelto(settings);
   if (canale !== stato.canale) cambiaCanale(canale);
   if (automatici === stato.automatici && modo === stato.modo) return;
@@ -399,7 +446,7 @@ function seguiImpostazioni(settings) {
     if (automatici) scarica();
     else if (!stato.chiesto) avvisaVersioneNuova(stato.versioneTrovata);
   }
-  if (automatici && stato.pronto) segnalaPronto();
+  if (stato.pronto) segnalaPronto();
   if (R.eRitirata(versioneInUso(), stato.ritirate)) avvisaRitirata(versioneInUso());
   stato.annuncia();
 }
@@ -460,23 +507,32 @@ function quandoScaricato(info) {
     file,
     sha512: impronta,
     amministratore: meta?.isAdminRightsRequired === true,
+    dal: prec?.dal || stato.attesaDal || dip.ora(),
   }) : null;
-  if (r && r.versione === versione) scriviRicordo(r);
+  if (r && r.versione === versione) { stato.attesaDal = r.dal; scriviRicordo(r); }
   // Senza l'impronta ancorata non resta niente da installare all'avvio, nemmeno il ricordo di prima di quella versione.
   else if (!impronta && prec && prec.versione === versione) scriviRicordo(null);
   stato.fase = 'pronto';
   stato.versione = versione;
   stato.percentuale = 100;
   stato.pronto = r && r.versione === versione ? r : null;
+  // Rifiutata in una sessione di prima: il ricordo arriva adesso, e alla chiusura non si deve installare (#4296).
+  if (rifiutata()) { stato.agganciata = false; regola(); }
   console.log('[updater] update scaricato:', versione, updater && updater.autoInstallOnAppQuit ? '— sarà applicato alla chiusura' : '');
   segnalaPronto();
   stato.annuncia();
 }
 
-// La versione pronta con «Riavvia e aggiorna»: la carta sempre, l'avviso a tempo solo se si installa da sola.
+// La carta con «Riavvia e aggiorna»: con l'installazione da sola accesa solo se in un giorno il momento non è arrivato,
+// o non arriverà più (#4296).
 function segnalaPronto() {
   if (!stato.pronto) return;
   const versione = stato.pronto.versione;
+  cartaMostrata = cartaDovuta();
+  if (!cartaMostrata) {
+    togliCarte(() => true, { tipi: [PRONTO.tipo, TIPO_DISPONIBILE] });
+    return;
+  }
   const testo = R.fraseScaricato({
     versione,
     piattaforma: dip.piattaforma(),
@@ -484,9 +540,9 @@ function segnalaPronto() {
     pronto: stato.pronto,
     appImageScrivibile: appImageScrivibile(),
     daSolo: siInstalla(),
+    motivo: motivoDellAttesa()?.frase,
   });
   if (!testo) return;
-  if (siInstalla()) dip.avviso(testo);
   avvisaPronto(testo, versione);
 }
 
@@ -608,14 +664,15 @@ function soloTagDiRilascio(au) {
   au.getUpdateInfoAndProvider = cancello;
 }
 
-function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = () => {}, modo = R.MODO_PREDEFINITO, canale = R.CANALE_PREDEFINITO, ogniOre = R.oreScelte(null) } = {}) {
+function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = () => {}, modo = R.MODO_PREDEFINITO, canale = R.CANALE_PREDEFINITO, ogniOre = R.oreScelte(null), fermoMinuti = R.minutiFermo(null) } = {}) {
   updater = au;
   clearTimeout(giro);
   clearTimeout(attesaRisveglio);
   giro = null;
   giroInCorso = false;
   soloTagDiRilascio(au);
-  Object.assign(stato, nuovoStato(), { attivo: true, automatici, chiesta, annuncia, modo, canale, ogniOre });
+  Object.assign(stato, nuovoStato(), { attivo: true, automatici, chiesta, annuncia, modo, canale, ogniOre, fermoMinuti });
+  cartaMostrata = false;
   senzaInstallatore.clear();
   regola();
   au.on('checking-for-update', () => {
@@ -798,8 +855,9 @@ function initAutoUpdater(impostazioni) {
     const chiesta = await richiestaValida(versioneInUso());
     const avviato = avviaAggiornatore(autoUpdater, {
       automatici: automaticiDa(settings), chiesta, annuncia: annunciaHome, modo: R.modoScelto(settings),
-      canale: R.canaleScelto(settings), ogniOre: R.oreScelte(settings),
+      canale: R.canaleScelto(settings), ogniOre: R.oreScelte(settings), fermoMinuti: R.minutiFermo(settings),
     });
+    aspetta.avvia();
     // Un computer che va solo in sospensione riaprirebbe Filo di rado: il risveglio vale un controllo (#3013).
     try { require('electron').powerMonitor.on('resume', alRisveglio); } catch (e) {
       console.error('[updater] risveglio non ascoltato:', e?.message || e);
@@ -853,6 +911,16 @@ function annullabile() {
 // Una versione già scaricata resta in cache: un «Installa» dopo non la riscarica.
 async function annullaInstallazione() {
   if (!updater) return { ok: false, error: 'Questa copia di Filo non si aggiorna da sé: non c\'è niente da annullare.' };
+  // Accesa l'installazione da sola, si ferma quella già pronta (#4296): la prossima versione si installa come sempre.
+  if (stato.automatici && stato.pronto && !rifiutata() && !riavvioInCorso && puoInstallare()) {
+    stato.pronto = { ...stato.pronto, rifiutata: true };
+    scriviRicordo(stato.pronto);
+    regola();
+    segnalaPronto();
+    contaAggiornamento('installazione_annullata', stato.pronto.versione);
+    stato.annuncia();
+    return { ok: true, annullato: true, versione: stato.pronto.versione, soloQuesta: true };
+  }
   if (!annullabile()) {
     return { ok: true, annullato: false, stato: riavvioInCorso ? 'partita' : stato.automatici ? 'automatici' : 'niente' };
   }
@@ -983,7 +1051,12 @@ function conStatoAggiornamento(lista) {
   return (lista || []).filter((n) => !senza(n)).map((n) => {
     if (!n || !n.action) return n;
     const v = n.action.versione;
-    if (n.action.tipo === PRONTO.tipo) return annulla.annullabile && v === (stato.pronta || stato.chiesta) ? { ...n, aggiornamento: annulla } : n;
+    if (n.action.tipo === PRONTO.tipo) {
+      // Il motivo porta alla sua scheda; il titolo sta solo qui, non nel testo salvato dell'avviso.
+      const scheda = stato.pronto && v === stato.pronto.versione ? motivoDellAttesa()?.scheda : null;
+      const suo = { ...(annulla.annullabile && v === (stato.pronta || stato.chiesta) ? annulla : {}), ...(scheda ? { scheda } : {}) };
+      return Object.keys(suo).length ? { ...n, aggiornamento: suo } : n;
+    }
     if (n.action.tipo !== TIPO_DISPONIBILE) return n;
     // Spenta a metà di uno scaricamento partito da solo, la versione non si installa: la carta chiede «Installa».
     let aggiornamento = null;
@@ -1003,12 +1076,28 @@ const doveScaricare = (v) => R.doveScaricare(v, stato.canale);
 const fraseNonRiuscito = (v) => 'Non sono riuscito ad avviare l\'installazione: Filo resta aperto com\'era. '
   + `Puoi scaricarlo da ${doveScaricare(v).nome} e installarlo sopra.`;
 
-async function riavviaEAggiorna() {
+// `fermo`: a computer fermo, senza che l'utente l'abbia chiesto (#4296). Le sue due domande si fanno subito prima
+// dell'installatore (`via`: salva anche) e subito prima di chiudere (`ancora`). `rinuncia` non conta come tentativo.
+async function riavviaEAggiorna(fermo = null) {
   if (riavvioInCorso) return { ok: true };
   riavvioInCorso = true;
-  const r = await riavvia();
-  if (!r.ok) riavvioInCorso = false;
+  const r = await riavvia(fermo);
+  if (!r.ok) {
+    riavvioInCorso = false;
+    if (fermo && !r.rinuncia) fallitaDaFermo();
+  }
   return r;
+}
+
+// Con questa versione a computer fermo non si riprova: la carta compare subito, e restano le strade di sempre.
+function fallitaDaFermo() {
+  dip.lasciaStare();
+  if (!stato.pronto) return;
+  contaAggiornamento('installazione_fallita', `${stato.pronto.versione}#fermo`);
+  stato.pronto = { ...stato.pronto, daFermo: true };
+  scriviRicordo(stato.pronto);
+  regola();
+  segnalaPronto();
 }
 
 // L'unica risposta a «c'è una versione da installare adesso?» per carta, avviso e chat. Dopo un riavvio, finché
@@ -1023,17 +1112,17 @@ async function prontoDaInstallare() {
   return r;
 }
 
-async function riavvia() {
+async function riavvia(fermo) {
   const p = stato.attivo ? await prontoDaInstallare() : null;
   if (!p) return { ok: false, frase: 'Non c\'è un aggiornamento pronto da installare.' };
   const sis = dip.piattaforma();
   if (!puoInstallare()) return { ok: false, frase: fraseSoloAMano(sis, p.versione) };
   const ritirate = await aggiornaRitirate(TETTO_RITIRATE_MS);
   if (!ritirate) {
-    return { ok: false, frase: `Prima di installare la ${p.versione} controllo che non sia stata ritirata, e adesso non ci riesco: forse manca la rete. Riprova fra poco.` };
+    return { ok: false, rinuncia: true, motivo: { codice: 'rete', frase: 'non riesco a controllare che non sia stata ritirata, forse manca la rete' }, frase: `Prima di installare la ${p.versione} controllo che non sia stata ritirata, e adesso non ci riesco: forse manca la rete. Riprova fra poco.` };
   }
   if (R.eRitirata(p.versione, ritirate)) {
-    return { ok: false, frase: `La ${p.versione} è stata ritirata perché ha un problema: non la installo.` };
+    return { ok: false, rinuncia: true, frase: `La ${p.versione} è stata ritirata perché ha un problema: non la installo.` };
   }
   if (sis === 'win32') {
     // Come all'avvio, l'impronta si guarda per ultima: dallo scaricamento, o dall'attesa qui sopra, il file può essere cambiato.
@@ -1042,26 +1131,31 @@ async function riavvia() {
       dimenticaPronto(p.versione);
       return { ok: false, frase: fraseNonRiuscito(p.versione) };
     }
-    const conto = R.contaTentativo(p);
+    if (fermo && !(await fermo.via())) return { ok: false, rinuncia: true };
+    const conto = R.contaTentativo(p, { fermo: !!fermo });
     if (!scriviRicordo(conto)) return { ok: false, frase: fraseNonRiuscito(p.versione) };
     // L'installazione silenziosa alla chiusura non deve partire anche lei.
     try { updater.autoInstallOnAppQuit = false; } catch (_) {}
-    if (!(await lanciaInstallatore(conto))) {
-      scriviRicordo(p);
-      regola();
-      return { ok: false, frase: fraseNonRiuscito(p.versione) };
-    }
+    const indietro = (r) => { scriviRicordo(p); regola(); return { ok: false, ...r }; };
+    if (!(await (fermo ? dip.guardiano(conto) : lanciaInstallatore(conto)))) return indietro({ frase: fraseNonRiuscito(p.versione) });
+    // Tornato mentre il guardiano partiva: senza il segno, quello lascia stare.
+    if (fermo && !fermo.ancora()) return indietro({ rinuncia: true });
     stato.pronto = conto;
     dip.chiudi();
+    // Una chiusura che non arriva lascerebbe gli aggiornamenti fermi: il guardiano ha già rinunciato, e si dà per fallito.
+    if (fermo) dip.tra(() => { riavvioInCorso = false; stato.pronto = { ...conto, falliti: conto.tentativi }; fallitaDaFermo(); }, (Guardiano.CHIUSURA_S + 30) * 1000);
     return { ok: true };
   }
+  if (fermo && !(await fermo.via())) return { ok: false, rinuncia: true };
   // Linux: l'AppImage si riscrive adesso; si riapre a processo chiuso, o la seconda istanza perderebbe il lucchetto.
   let fatto = false;
   try { fatto = updater.install(true, false) === true; } catch (e) {
     console.error('[updater] installazione non riuscita:', e?.message || e);
   }
   if (!fatto) return { ok: false, frase: fraseSoloAMano(sis, p.versione) };
-  try { dip.riapri(percorsoAppImageNuovo || dip.appImage()); } catch (_) {}
+  // Contato anche qui: riaperto con la versione di prima, a computer fermo ricomincerebbe da capo.
+  if (fermo) scriviRicordo(R.contaTentativo(p, { fermo: true }));
+  try { dip.riapri(percorsoAppImageNuovo || dip.appImage(), fermo ? [Riapertura.ARGOMENTO] : []); } catch (_) {}
   dip.chiudi();
   return { ok: true };
 }
@@ -1100,17 +1194,18 @@ function controllaAdesso(tettoMs = 20000) {
   });
 }
 
-// Dove il pulsante non c'è (Mac, un Linux che non riscrive il file) l'avviso con «Riavvia e aggiorna» non arriverà.
+// Dove il pulsante non c'è (Mac, un Linux che non riscrive il file) «Riavvia e aggiorna» non arriverà.
 function esitoScarica(versione, { gia = false } = {}) {
   if (!puoInstallare()) return { eseguito: true, esito: 'a-mano', versione, frase: fraseSoloAMano(dip.piattaforma(), versione) };
   const pct = gia && Number.isFinite(stato.percentuale) ? ` (${stato.percentuale}%)` : '';
+  const poi = stato.automatici
+    ? 'Appena non usi il computer lo installo da solo; se lo vuoi prima, quando è pronto dimmi «aggiornati».'
+    : `Quando è pronto trovi «${ETICHETTA_PULSANTE}» nella home.`;
   return {
     eseguito: true,
     esito: 'scarica',
     versione,
-    frase: gia
-      ? `Sto già scaricando Filo ${versione}${pct}: quando è pronto compare un avviso con «${ETICHETTA_PULSANTE}».`
-      : `C'è Filo ${versione}: lo sto scaricando. Quando è pronto compare un avviso con «${ETICHETTA_PULSANTE}».`,
+    frase: `${gia ? `Sto già scaricando Filo ${versione}${pct}.` : `C'è Filo ${versione}: lo sto scaricando.`} ${poi}`,
   };
 }
 
@@ -1178,6 +1273,21 @@ async function statoAggiornamento() {
   };
 }
 
+// «Che versione hai?», «quando ti sei aggiornato?», «perché non ti sei aggiornato?» (#4296).
+async function raccontaStato() {
+  const p = stato.attivo ? await prontoDaInstallare() : null;
+  return R.fraseStato({
+    versioneInUso: versioneInUso(),
+    ultimo: await require('./chiusuraPerAggiornare').ultimoAggiornamento(),
+    pronta: p && p.versione,
+    attesa: motivoDellAttesa()?.frase,
+    scarica: stato.fase === 'scarica' ? stato.versione : null,
+  });
+}
+
+// La versione accanto a «Novità» nel menu, e se le Preferenze offrono l'attesa a computer fermo (#4296).
+const inBreve = () => ({ ok: true, versione: versioneInUso(), siInstallaDaSolo: puoInstallare() });
+
 // Sotto «Arriva con l'aggiornamento» (#3487): il pulsante serve finché quella versione non gira, anche in una chat riaperta.
 function pulsantePerLaChat(versione) {
   const cmp = R.confrontaVersioni(versione, versioneInUso());
@@ -1185,31 +1295,10 @@ function pulsantePerLaChat(versione) {
   return puoInstallare() ? { ok: true, serve: true, etichetta: ETICHETTA_PULSANTE } : { ok: true, serve: true, etichetta: 'Scarica la versione nuova', pagina: doveScaricare(versione).url };
 }
 
-function mandaAvviso(testo, { pulsante = true, tentativi = 10, errore = '' } = {}) {
-  let dette = 0;
-  try {
-    const { BrowserWindow } = require('electron');
-    for (const win of BrowserWindow.getAllWindows()) {
-      if (!win || win.isDestroyed?.() || !win._filoTabs) continue;
-      const wc = win.webContents;
-      if (!wc || wc.isDestroyed?.() || wc.isLoading?.()) continue;
-      try {
-        wc.send('shell:toast', {
-          text: testo,
-          opts: { ...(pulsante ? { unica: CHIAVE_AVVISO, actions: [{ label: ETICHETTA_PULSANTE, aggiornaFilo: true }] } : {}), tipo: errore || 'aggiornamento' },
-        });
-        dette++;
-      } catch (_) {}
-    }
-  } catch (_) {}
-  if (dette && errore) { try { globalThis.SN_CONTATORI_MAIN?.erroreVisto(`avviso:${errore}`); } catch (_) {} }
-  if (!dette && tentativi > 0) setTimeout(() => mandaAvviso(testo, { pulsante, tentativi: tentativi - 1, errore }), 3000);
-}
-
 // Il pulsante della home non ha un avviso suo che dica il fallimento: lo dice la barra.
 async function riavviaDallaHome() {
   const r = await riavviaEAggiorna();
-  if (r && r.ok === false && r.frase) mandaAvviso(r.frase, { pulsante: false, tentativi: 0, errore: 'aggiornamento_non_avviato' });
+  if (r && r.ok === false && r.frase) mandaAvviso(r.frase, { tentativi: 0, errore: 'aggiornamento_non_avviato' });
   return r;
 }
 
@@ -1270,35 +1359,6 @@ function togliCarte(via, { tipi = [TIPO_DISPONIBILE] } = {}) {
     if (tolte) stato.annuncia();
   });
 }
-
-// Il marcatore resta diverso per sistema: unificarlo farebbe ricomparire un avviso già scartato.
-const AGGIORNAMENTO_BLOCCATO = {
-  darwin: {
-    tipo: 'aggiornamento-mac',
-    scarica: true,
-    testo: (v, dove) => `C'è la versione ${v} di Filo, ma su Mac non riesce a installarsi da sola.\n`
-      + `Scaricala da ${dove} e sostituisci l'app. Ci vuole un minuto.`,
-  },
-  linux: {
-    tipo: 'aggiornamento-linux',
-    scarica: true,
-    // Il file nuovo arriva senza il permesso di esecuzione, come il primo: se l'avviso non lo dice, il doppio clic non parte.
-    testo: (v, dove) => `C'è la versione ${v} di Filo, ma su Linux non riesce a installarsi da sola.\n`
-      + `Scaricala da ${dove}, sostituisci il file di Filo con quello nuovo e ridagli il permesso `
-      + 'di esecuzione (tasto destro, Proprietà, «Consenti l\'esecuzione»). Ci vuole un minuto.',
-  },
-};
-const INSTALLAZIONE_FALLITA = {
-  tipo: 'aggiornamento-windows',
-  scarica: true,
-  testo: (v, dove) => `La versione ${v} di Filo non è riuscita a installarsi, per due volte.\n`
-    + `Scaricala da ${dove} e aprila: si installa sopra quella che hai, e le tue cose restano.`,
-};
-// La carta della home con «Riavvia e aggiorna»: l'avviso a tempo se ne va in cinque secondi, lei finché serve.
-const PRONTO = { tipo: 'aggiornamento-pronto', kind: 'info' };
-// Quella che l'utente sta usando è stata ritirata (#2120): fuori da TIPI_AVVISO, che parla solo di versioni da prendere.
-const TIPO_RITIRATA = 'versione-ritirata';
-const TIPI_AVVISO = [AGGIORNAMENTO_BLOCCATO.darwin.tipo, AGGIORNAMENTO_BLOCCATO.linux.tipo, INSTALLAZIONE_FALLITA.tipo, PRONTO.tipo, TIPO_DISPONIBILE];
 
 // Una scheda per versione, e chi l'ha già scartata non se la ritrova. Il riconoscimento passa da `action`, che la
 // scheda non mostra.
@@ -1366,6 +1426,7 @@ async function scriviCartaPronto({ modo = stato.modo, daSolo = siInstalla() } = 
         pronto: leggiRicordo(),
         appImageScrivibile: appImageScrivibile(),
         daSolo,
+        motivo: stato.pronto && stato.pronto.versione === n.action.versione ? motivoDellAttesa()?.frase : '',
       });
       if (testo && await FiloMem.setNotificationText(n.id, testo)) cambiate++;
     }
@@ -1392,61 +1453,14 @@ function togliAvvisiFuoriCanale(canale = stato.canale) {
   return togliCarte((n) => !!n.action?.versione && !R.versioneDelCanale(n.action.versione, canale), { tipi: TIPI_AVVISO });
 }
 
-// Solo nelle prove: un autoUpdater finto guidato dallo spec, e lancio/uscita registrati invece di eseguiti.
-// Le prove non vanno su Firestore: di serie nessuna àncora in tutta la raccolta, il controllo spento.
-const ANCORA_SPENTA = async () => ({ letta: true, impronte: null, altre: false });
-function ancoraPerProva(leggi, { ritirate = [], pubblicate = [] } = {}) {
-  dip.leggiAncora = typeof leggi === 'function' ? leggi : ANCORA_SPENTA;
-  dip.leggiRitirate = typeof ritirate === 'function' ? ritirate : async () => ritirate;
-  dip.leggiPubblicate = typeof pubblicate === 'function' ? pubblicate : async () => pubblicate;
-}
-
-function perProva({ piattaforma = 'win32', versione = '0.2.233', appImage = null, cartella = null, avvisoVero = true, ancora = null, ritirate, pubblicate, novita = null } = {}) {
-  const { EventEmitter } = require('node:events');
-  const registro = { lanciati: [], chiusure: 0, uscite: 0, riaperture: [], installazioni: 0, controlli: 0, scaricamenti: 0, risposta: null, avvisi: [] };
-  const finto = new EventEmitter();
-  finto.install = () => { registro.installazioni++; return true; };
-  // Resta a scaricare finché lo spec non emette «update-downloaded».
-  // Un «Annulla» lo ferma col gettone, come electron-updater: la promessa si rompe e arriva l'errore.
-  finto.downloadUpdate = (gettone) => {
-    registro.scaricamenti++;
-    registro.conGettone = !!gettone;
-    return new Promise((_, rifiuta) => {
-      if (gettone && typeof gettone.onCancel === 'function') {
-        gettone.onCancel(() => {
-          registro.annullati = (registro.annullati || 0) + 1;
-          const e = Object.assign(new Error('cancelled'), { name: 'CancellationError' });
-          finto.emit('error', e);
-          rifiuta(e);
-        });
-      }
-    });
-  };
-  finto.checkForUpdates = async () => {
-    registro.controlli++;
-    const r = registro.risposta;
-    if (r) setTimeout(() => finto.emit(r.evento, r.dati), 10);
-    return registro.inattivo ? null : {};
-  };
-  dip.piattaforma = () => piattaforma;
-  dip.versioneInUso = () => versione;
-  if (cartella) dip.cartella = () => cartella;
-  dip.appImage = () => appImage;
-  dip.avvia = async (cmd, argv) => { registro.lanciati.push({ cmd, argv }); return registro.lanciaFallisce !== true; };
-  dip.esci = () => { registro.uscite++; };
-  dip.chiudi = () => { registro.chiusure++; };
-  dip.riapri = (p) => { registro.riaperture.push(p); };
-  dip.avviso = (t, o) => { registro.avvisi.push(t); if (avvisoVero) mandaAvviso(t, o); };
-  dip.argv = () => registro.argv || [];
-  ancoraPerProva(ancora, { ritirate, pubblicate });
-  // `novita`: l'indirizzo dell'allegato sul mini server della prova; senza, niente rete.
-  const Novita = require('./services/novitaInArrivo');
-  Novita.dimentica();
-  dip.leggiNovita = (v) => { if (novita) Novita.scarica(v, { url: novita }); };
-  riavvioInCorso = false;
-  collega(finto, { chiesta: null, annuncia: annunciaHome, canale: stato.canale });
-  return { finto, registro };
-}
+const { perProva, ancoraPerProva } = require('./aggiornamentoPerProva').crea({
+  dip, mandaAvviso,
+  giro: () => aspetta.giro(),
+  riparti: (finto) => {
+    riavvioInCorso = false;
+    collega(finto, { chiesta: null, annuncia: annunciaHome, canale: stato.canale });
+  },
+});
 
 module.exports = {
   initAutoUpdater,
@@ -1465,13 +1479,16 @@ module.exports = {
   riavviaDallaHome,
   aggiornaDaChat,
   statoAggiornamento,
+  raccontaStato,
   pulsantePerLaChat,
+  inBreve,
   versioneInUso,
   avvisaSeAggiornamentoBloccato,
   avvisaInstallazioneFallita,
   installatoreValido,
   aggiornaRitirate,
   primaDellaChiusura,
+  schedaChiusa: (id) => aspetta.schedaChiusa(id),
   TIPO_RITIRATA,
   perProva,
   ancoraPerProva,

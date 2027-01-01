@@ -74,8 +74,8 @@
     todo: {
       working:  ['routine'], // presa in carico (il semaforo lo tiene il server)
       design:   ['routine'], // la routine ha domande → chat + statusReason clarify
-      // routine: il riordino della coda (#1153) e il pacchetto del manutentore che assorbe gli originali (#2270), su un
-      // lavoro non iniziato.
+      // routine: il giro di lettura e il pacchetto del manutentore che assorbe gli originali (#2270), su un lavoro non
+      // iniziato.
       archived: ['owner', 'routine', 'mittente'], // un doppione, o una cosa che non si farà più
       // Il worker che l'ha letto da vicino lo giudica attacco o spam (statusReason worker): Ricevuti L3 (#1358).
       attack:   ['routine'],

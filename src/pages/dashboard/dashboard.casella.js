@@ -147,6 +147,9 @@ function clearImagePreviews() {
   percorsiImmagini.clear();
   renderImagePreviews();
 }
+// Lo chiede il main prima di chiudere Filo da solo (#4296): un messaggio cominciato, anche fatto di soli allegati.
+self.SN_MESSAGGIO_A_META = () => !!inputEl.value.trim()
+  || [pendingImages, pendingFiles, inArrivo, riferimenti].some((x) => x.length > 0) || Rispondi.inCorso() || !!barra?.altrove();
 // Quello che non entra lo si dice, in un avviso per gesto (#1298).
 const nonEntrate = { grandi: 0, rotte: 0, nonScaricate: 0, motivo: '' };
 let avvisoInArrivo = false;

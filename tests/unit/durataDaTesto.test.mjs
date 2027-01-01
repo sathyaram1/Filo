@@ -112,6 +112,7 @@ const DURATE = {
   'testoDeiCampi.giorni': ['una settimana', (p) => p.testoDeiCampi.giorni, 7],
   'filoParla.downloadOgniMin': ['un\'ora', (p) => p.filoParla.downloadOgniMin, 60],
   'aggiornamenti.ogniOre': ['un giorno', (p) => p.aggiornamenti.ogniOre, 24],
+  'aggiornamenti.fermoMinuti': ['mezz\'ora', (p) => p.aggiornamenti.fermoMinuti, 30],
   'riflessione.pausaMin': ['un\'ora e mezza', (p) => p.riflessione.pausaMin, 90],
   'salute.ogniGiorni': ['due settimane', (p) => p.salute.ogniGiorni, 14],
   'avvisiCentro.comparsaMs': ['mezzo secondo', (p) => p.avvisiCentro.comparsaMs, 500],

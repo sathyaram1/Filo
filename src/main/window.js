@@ -8,6 +8,7 @@ const { TabManager } = require('./tabs');
 const { collegaScorciatoie } = require('./shortcuts');
 const { registerFiloProtocolForSession } = require('./protocol');
 const SfondoDelTema = require('./sfondoDelTema');
+const Riapertura = require('./riaperturaDopoAggiornamento');
 
 const SHELL_HEIGHT = 88;
 
@@ -160,6 +161,7 @@ function wireWindowCommon(win, tabs) {
   };
   for (const ev of ['maximize', 'unmaximize', 'restore', 'enter-full-screen', 'leave-full-screen']) win.on(ev, diBordo);
   win.webContents.on('did-finish-load', diBordo);
+  Riapertura.segui(win);
   // Un clic sulla fila che il sistema prende per un trascinamento della finestra (#3059).
   try { require('./clicNellaCornice').collega(win); } catch (_) {}
 
@@ -234,6 +236,8 @@ function createMainWindow() {
   const avvio = misuraAvvio();
   const tCrea = Date.now();
   const contatori = () => globalThis.SN_CONTATORI_MAIN || null;
+  // Solo la prima finestra torna com'era dopo un aggiornamento fatto da solo (#4296).
+  const ripresa = finestraDellAvvio ? null : Riapertura.segno();
   const win = new BrowserWindow({
     width: 1280,
     height: 840,
@@ -243,6 +247,7 @@ function createMainWindow() {
     title: 'Filo',
     icon: path.join(__dirname, '..', '..', 'assets', 'icons', 'icon-128.png'),
     ...(HIDDEN ? { ...posizioneFuoriSchermo(), show: false, skipTaskbar: true } : {}),
+    ...Riapertura.opzioniFinestra(ripresa),
     // Niente title bar nativa: i pulsanti della finestra stanno nella shell.
     frame: false,
     webPreferences: {
@@ -281,11 +286,17 @@ function createMainWindow() {
     if (win.isDestroyed()) return;
     const tSessione = Date.now();
     let restored = false;
-    try { restored = await tabs.restoreSession(); } catch (_) { restored = false; }
+    try { restored = await tabs.restoreSession({ comeEra: ripresa }); } catch (_) { restored = false; }
     if (!restored) tabs.openTab('filo://newtab/');
+    if (ripresa && ripresa.accanto) tabs.chatAccanto.riapri();
     pronta({ ripristinata: restored });
     passo('sessione_ripristinata', tSessione);
-    revealWindow(win);
+    if (ripresa && ripresa.quieta) Riapertura.mostra(win, ripresa);
+    else {
+      if (ripresa) Riapertura.rimetti(win, ripresa);
+      revealWindow(win);
+      if (ripresa && ripresa.finestra.massimizzata) win.maximize();
+    }
     if (avvio) {
       avvio.visto();
       const davanti = tabs.tabs.find((t) => t.id === tabs.activeId);

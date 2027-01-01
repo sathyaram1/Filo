@@ -12,6 +12,9 @@ function elenco(ambito = '') {
     .map(({ id, tipo, chat, testo, iniziato }) => ({ id, tipo, chat, testo, iniziato }));
 }
 
+// In qualunque finestra: chi sta per chiudere Filo li interromperebbe tutti (#4296).
+const qualcuno = () => lavori.values().next().value || null;
+
 function annuncia() {
   const MSG = globalThis.SN_MSG && globalThis.SN_MSG.MSG;
   const manda = globalThis.SN_BROADCAST_FILO;
@@ -40,4 +43,4 @@ function inizia({ tipo, chat = null, testo = '', wc = null, ambito = '' } = {}) 
   return fine;
 }
 
-module.exports = { inizia, elenco };
+module.exports = { inizia, elenco, qualcuno };

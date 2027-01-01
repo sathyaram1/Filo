@@ -624,6 +624,7 @@ const REGOLE_IMPORT = {
   // Viaggia con la cronologia appunti, che porta le immagini stesse.
   IMMAGINI_DELICATE: 'contenuto',
   AGGIORNAMENTO_CHIESTO: 'stato',
+  ULTIMO_AGGIORNAMENTO: 'stato',
   LAST_SEEN_VERSION: 'stato',
   FILO_PROXY_RULES: 'contenuto',
   FILO_KEEP_OPEN: 'contenuto',

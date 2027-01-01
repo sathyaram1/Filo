@@ -113,8 +113,8 @@ test('scelte di un compito: con l\'elenco del server vale l\'elenco; senza, il m
   assert.equal(K.validaScelte({ ...base, ambito: 'posta' }, undefined, { spenti: true }).ok, true, 'un ricorrente può aspettarlo');
   assert.equal(K.validaScelte({ ...base, ambito: 'Non Valido!' }, undefined, { spenti: true }).ok, false);
   assert.equal(K.validaScelte({ ...base, ambito: 'notizie' }, ['lavoro', 'server']).testo, 'Ambito fra lavoro, server.');
-  assert.equal(K.validaScelte({ ...base, ambito: 'coda' }, ['coda']).ok, true);
-  assert.equal(K.validaScelte({ ...base, urgenza: 100, ambito: 'coda' }).ok, false);
+  assert.equal(K.validaScelte({ ...base, ambito: 'rami' }, ['rami']).ok, true);
+  assert.equal(K.validaScelte({ ...base, urgenza: 100, ambito: 'rami' }).ok, false);
   assert.equal(K.validaNuovo({ titolo: 'x', urgenza: 5, ambito: 'domande' }).ok, true, 'un compito a mano prende ogni ambito attivo');
   assert.equal(K.validaNuovo({ titolo: 'x', urgenza: 5, ambito: 'domande' }, ['lavoro']).ok, false);
   assert.equal(K.frase('il ricorrente vuole un nome'), 'Il ricorrente vuole un nome.');

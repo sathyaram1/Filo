@@ -29,7 +29,7 @@ test('le operazioni vietate non esistono nell’elenco, e nessun ambito né prop
 
 test('chi riceve testo riservato gira nell’ambiente dei riservati; lavoro, server e unione no', () => {
   const riservati = A.elenco().filter((a) => a.riservato).map((a) => a.nome).sort();
-  assert.deepEqual(riservati, ['audit', 'coda', 'domande', 'gestione_lavoro', 'giro_lettura', 'posta', 'rami']);
+  assert.deepEqual(riservati, ['audit', 'domande', 'gestione_lavoro', 'giro_lettura', 'posta', 'rami']);
 });
 
 test('chi pubblica testo a tutti gli utenti non legge testo riservato: nessun ambito mette insieme le due cose (#2184)', () => {
@@ -48,22 +48,22 @@ test('chi pubblica testo a tutti gli utenti non legge testo riservato: nessun am
 test('il giro di lettura legge e consegna l’esito, ma non cambia priorità né archivia (#3042)', () => {
   assert.equal(A.consente(['giro_lettura'], 'giro.consegna').ok, true);
   assert.equal(A.consente(['giro_lettura'], 'feedback.leggi').ok, true);
-  for (const op of ['coda.priorita', 'coda.archivia', 'feedback.apri', 'ramo.spingi']) assert.equal(A.consente(['giro_lettura'], op).ok, false, op);
+  for (const op of ['feedback.apri', 'ramo.spingi']) assert.equal(A.consente(['giro_lettura'], op).ok, false, op);
 });
 
 test('fuori ambito, sconosciuta e non ancora attiva sono rifiuti diversi; le universali valgono per tutti', () => {
-  assert.deepEqual(A.consente(['coda'], 'coda.leggi'), { ok: true });
-  assert.equal(A.consente(['coda'], 'feedback.leggi').errore, 'fuori_ambito');
-  assert.equal(A.consente(['coda'], 'unisci.scrivi').errore, 'fuori_ambito');
-  assert.equal(A.consente(['coda'], 'coda.scrivi').errore, 'operazione_sconosciuta');
-  assert.equal(A.consente(['coda'], 'taccuino.scrivi').errore, 'operazione_non_attiva');
+  assert.deepEqual(A.consente(['rami'], 'feedback.leggi'), { ok: true });
+  assert.equal(A.consente(['rami'], 'domande.leggi').errore, 'fuori_ambito');
+  assert.equal(A.consente(['rami'], 'unisci.scrivi').errore, 'fuori_ambito');
+  assert.equal(A.consente(['rami'], 'rami.scrivi').errore, 'operazione_sconosciuta');
+  assert.equal(A.consente(['rami'], 'taccuino.scrivi').errore, 'operazione_non_attiva');
   assert.equal(A.consente(['posta'], 'posta.leggi').errore, 'fuori_ambito', 'un ambito non ancora attivo non dà niente');
   assert.deepEqual(A.consente(['domande'], 'domande.principio'), { ok: true }, 'la revisione risponde coi principi (#2003)');
-  assert.equal(A.consente(['coda'], 'domande.principio').errore, 'fuori_ambito');
+  assert.equal(A.consente(['rami'], 'domande.principio').errore, 'fuori_ambito');
   for (const op of ['fusioni.elenco', 'feedback.leggi', 'domande.chiudi']) {
     assert.deepEqual(A.consente(['domande'], op), { ok: true }, `la revisione chiude le domande attuate dalle fusioni (#2006): ${op}`);
   }
-  assert.equal(A.consente(['coda'], 'domande.chiudi').errore, 'fuori_ambito');
+  assert.equal(A.consente(['rami'], 'domande.chiudi').errore, 'fuori_ambito');
   assert.equal(A.consente(['gestione_lavoro'], 'fusioni.elenco').errore, 'fuori_ambito');
   assert.deepEqual(A.consente([], 'segnala'), { ok: true });
   assert.deepEqual(A.consente(['lavoro'], 'rapporto'), { ok: true });
@@ -74,7 +74,7 @@ test('una proposta d’ambito: nome nuovo, operazioni dell’elenco, «non può�
   assert.equal(buona.errore, 'operazione_doppia');
   const ok = A.validaProposta({ nome: 'lettore_code', operazioni: ['feedback.metadati', 'feedback.leggi'], nonPuo: 'scrivere' });
   assert.deepEqual(ok, { ok: true, ambito: { nome: 'lettore_code', operazioni: ['feedback.metadati', 'feedback.leggi'], nonPuo: 'scrivere', riservato: true } });
-  assert.equal(A.validaProposta({ nome: 'coda', operazioni: ['feedback.metadati'], nonPuo: 'x' }).errore, 'nome_esistente');
+  assert.equal(A.validaProposta({ nome: 'rami', operazioni: ['feedback.metadati'], nonPuo: 'x' }).errore, 'nome_esistente');
   assert.equal(A.validaProposta({ nome: 'Coda!', operazioni: ['feedback.metadati'], nonPuo: 'x' }).errore, 'nome_non_valido');
   assert.equal(A.validaProposta({ nome: 'spia', operazioni: ['feedback.leggi', 'ramo.spingi'], nonPuo: 'x' }).errore, 'triade');
   assert.equal(A.validaProposta({ nome: 'muto', operazioni: ['feedback.metadati'], nonPuo: '  ' }).errore, 'nonpuo_mancante');

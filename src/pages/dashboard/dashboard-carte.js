@@ -349,6 +349,12 @@
       togli: chiudi, etichettaTogli: 'Chiudi l’avviso',
       filo: n.text,
     };
+    // #4296 — la versione aspetta per via di una scheda: il clic sul motivo ci porta, e al passaggio si legge quale.
+    const scheda = pronto && n.aggiornamento && n.aggiornamento.scheda;
+    if (scheda) {
+      carta.hover = scheda.titolo || n.text;
+      carta.apriStato = () => d.send({ type: MSG.FOCUS_TAB, id: String(scheda.id) }).catch(() => {});
+    }
     // #906 — i giudici fermi: la carta dice uno stato del server e se ne va da sola quando il server lo azzera.
     if (tipo === 'giudici-fermi') return { ...carta, secondaria: null, togli: null, etichettaTogli: null };
     // #811 — il consiglio sul livello: chiuso può tornare fra un mese, «Non dirmelo più» lo spegne (si riaccende dalla chat).
@@ -395,7 +401,7 @@
       return {
         ...base, inCorso: true, stato: `Scarico la versione ${v}: ${a.percento}%`, avanza: a.percento, principale: annulla, secondaria: null,
         filo: `Sto scaricando la versione ${v} di Filo (${a.percento}%). `
-          + (a.allApertura ? 'Quando ho finito te lo dico, con «Riavvia e aggiorna».' : 'Si installa quando mi chiudi.'),
+          + (a.allApertura ? 'Quando ho finito te lo dico qui, con «Riavvia e aggiorna».' :'Si installa quando mi chiudi.'),
       };
     }
     if (a.pronta) {
@@ -845,6 +851,13 @@
       const st = el('div', `dash-carta-stato${c.grande ? ' grande' : ''}${c.lungo ? ' lungo' : ''}`, c.stato);
       // Uno stato lungo si accorcia a qualche riga: intero sta al passaggio del puntatore, e nel filo.
       if (!c.grande) st.title = c.hover || c.stato;
+      st.classList.toggle('porta', !!c.apriStato);
+      st.addEventListener('click', (e) => {
+        if (!art._carta.apriStato) return;
+        e.stopPropagation();
+        contaUso(art, 'clic');
+        art._carta.apriStato();
+      });
       art.appendChild(st);
     }
     if (c.avanza != null) {
@@ -920,9 +933,10 @@
 
   function aggiornaTesti(art, c) {
     const st = art.querySelector('.dash-carta-stato');
-    if (st && st.textContent !== c.stato) {
-      st.textContent = c.stato;
+    if (st) {
+      if (st.textContent !== c.stato) st.textContent = c.stato;
       if (!c.grande) st.title = c.hover || c.stato;
+      st.classList.toggle('porta', !!c.apriStato);
     }
     const i = art.querySelector('.dash-carta-avanza > i');
     if (i) {

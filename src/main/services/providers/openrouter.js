@@ -1366,9 +1366,11 @@
     return out;
   }
 
+  // Un aggiornamento a computer fermo non parte mentre una funzione aspetta un modello (#4296).
+  const { segui } = require('../chiamateInCorso');
   global.SN_PROVIDER_OPENROUTER = {
-    listModels, complete, streamComplete, reasoningField, providerBlock, extractServedBy,
-    cachedPromptTokens, cacheDetta, reasoningTokensOf, cacheWriteTokens, conPuntiDiCache, vuoleCacheEsplicita, synthesizeSpeech, transcribe, embed, decisions, lookupServedBy, keyInfo, fetchWithKey,
+    listModels, complete: segui(complete), streamComplete: segui(streamComplete), reasoningField, providerBlock, extractServedBy,
+    cachedPromptTokens, cacheDetta, reasoningTokensOf, cacheWriteTokens, conPuntiDiCache, vuoleCacheEsplicita, synthesizeSpeech: segui(synthesizeSpeech), transcribe: segui(transcribe), embed: segui(embed), decisions: segui(decisions), lookupServedBy, keyInfo, fetchWithKey,
     modelHosts, hostGiaLetti, forgetModelHosts, hostVerdict, forgetReasoningRefusals, modelliCheRagionanoSempre, zdrApplies, zdrHostsOf,
     createToolCallAccumulator, createReasoningDetailsAccumulator, toolsFields, maxTokensField, attesaChiesta, httpError,
     ENDPOINT, MODELS_ENDPOINT, SPEECH_ENDPOINT, TRANSCRIPTIONS_ENDPOINT, EMBEDDINGS_ENDPOINT, DECISIONS_ENDPOINT,

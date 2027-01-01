@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { unGiornoDopo } from './helpers/unGiornoDopo.mjs';
 
 const SHOTS = 'tests/.shots';
 
@@ -154,6 +155,8 @@ test('installatore della versione pronta sparito: la carta smette di dire «pron
   const { dati, file } = cacheFinta();
   await app.evaluate((_e, c) => { globalThis.__prova = globalThis.__filoUpdater.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: c, avvisoVero: false }); }, dati);
   await app.evaluate((_e, f) => { globalThis.__prova.finto.emit('update-downloaded', { version: '0.2.234', downloadedFile: f }); }, file);
+  await expect.poll(() => existsSync(join(dati, 'aggiornamento-pronto.json'))).toBe(true);
+  await unGiornoDopo(app);
   const pronta = home.locator('#accade .dash-carta[data-tipo="avviso"]', { hasText: '0.2.234' });
   await expect(pronta.locator('.dash-carta-az.principale')).toHaveText('Riavvia e aggiorna', { timeout: 10_000 });
 
@@ -174,6 +177,8 @@ test('installatore della versione pronta sparito: la carta smette di dire «pron
   const altro = cacheFinta();
   await app.evaluate((_e, c) => { globalThis.__prova = globalThis.__filoUpdater.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: c, avvisoVero: false }); }, altro.dati);
   await app.evaluate((_e, f) => { globalThis.__prova.finto.emit('update-downloaded', { version: '0.2.236', downloadedFile: f }); }, altro.file);
+  await expect.poll(() => existsSync(join(altro.dati, 'aggiornamento-pronto.json'))).toBe(true);
+  await unGiornoDopo(app);
   const seconda = home.locator('#accade .dash-carta[data-tipo="avviso"]', { hasText: '0.2.236' });
   await expect(seconda.locator('.dash-carta-az.principale')).toHaveText('Riavvia e aggiorna', { timeout: 10_000 });
   rmSync(altro.file);

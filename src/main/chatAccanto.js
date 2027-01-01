@@ -50,6 +50,7 @@ class ChatAccanto {
     this.vista = null;
     this.pronta = false;
     this.aperta = false;
+    this.quieta = false;
     this.inAttesa = [];
     // 'colonna' accanto alla pagina o 'barra' sopra, e la scheda di cui la casella tiene il testo quando è una barra.
     this.modo = '';
@@ -193,6 +194,14 @@ class ChatAccanto {
     return { ok: true, aperta: true, gia: prima };
   }
 
+  // Com'era prima di un aggiornamento fatto da solo (#4296): a vista, con la tastiera dov'è.
+  riapri() {
+    if (!this._vista()) return;
+    this.aperta = true;
+    this.quieta = true;
+    this.tm.layout();
+  }
+
   chiudi() {
     if (!this.aperta) return { ok: true, aperta: false, gia: true };
     const vista = this.vista;
@@ -214,6 +223,7 @@ class ChatAccanto {
   }
 
   _fuoco() {
+    this.quieta = false;
     const wc = this.webContents();
     if (!wc || !this.win || this.win.isDestroyed()) return;
     try { wc.focus(); } catch (_) {}
@@ -254,7 +264,7 @@ class ChatAccanto {
       if (this.scheda) this.barra({ op: 'scheda', id: this.scheda });
       for (const d of this.inAttesa.splice(0)) this._manda(d);
       this.posa();
-      if (this.visibile() || this.barraVisibile()) this._fuoco();
+      if ((this.visibile() && !this.quieta) || this.barraVisibile()) this._fuoco();
       batti(wc, trattenuti.splice(0));
     });
     wc.on('render-process-gone', () => { const era = this.aperta; this.tm.scriviOvunque?.barre.clear(); this._butta(); if (era) this.apri(); });

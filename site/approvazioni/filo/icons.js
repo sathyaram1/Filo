@@ -172,13 +172,12 @@
     `<path d="M12 6.6C10.4 5.1 8.3 4.6 4 4.6v12.6c4.3 0 6.4.5 8 2 1.6-1.5 3.7-2 8-2V4.6c-4.3 0-6.4.5-8 2z"/>` +
     `<path d="M12 6.6v14.6"/>`;
 
-  // Novità: un pacchetto col fiocco, quello che arriva con ogni versione. Copia gemella in src/main/popup-menu.js.
+  // Novità: un giornale piegato (un pacchetto col fiocco faceva pensare a un regalo, #4296). Copia gemella in
+  // src/main/popup-menu.js.
   const novita =
-    `<rect x="3.5" y="8" width="17" height="4" rx="1"/>` +
-    `<path d="M5 12v8h14v-8"/>` +
-    `<path d="M12 8v12"/>` +
-    `<path d="M12 8c-1.4-2.8-5-3.4-5-1.3C7 8 9.6 8 12 8z"/>` +
-    `<path d="M12 8c1.4-2.8 5-3.4 5-1.3C17 8 14.4 8 12 8z"/>`;
+    `<path d="M7 4.5h13.5V18a2 2 0 0 1-2 2H5"/>` +
+    `<path d="M7 4.5V18a2 2 0 0 1-4 0V9h4"/>` +
+    `<path d="M11 8.5h5.5"/><path d="M11 12h5.5"/><path d="M11 15.5h3"/>`;
 
   // Incognito: cappello in alto e occhiali staccati sotto. Menu Impostazioni e menu secondario.
   const incognito =

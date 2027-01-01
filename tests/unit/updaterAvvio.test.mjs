@@ -54,8 +54,7 @@ test('scaricato l\'aggiornamento, all\'apertura dopo parte l\'installatore visib
   const prova = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: dati, avvisoVero: false });
   scaricato(prova);
   assert.equal(ricordo().versione, '0.2.234', 'la versione scaricata non è stata ricordata: all\'avvio non si saprebbe cosa c\'è');
-  assert.equal(prova.registro.avvisi.length, 1, 'nessun avviso discreto con «Riavvia e aggiorna»');
-  assert.match(prova.registro.avvisi[0], /0\.2\.234/);
+  assert.equal(prova.registro.avvisi.length, 0, 'un avviso in basso a destra per una versione che si installa da sola (#4296)');
   assert.equal(prova.registro.lanciati.length, 0, 'l\'installatore è partito subito, senza che l\'utente lo chiedesse');
 
   const partito = await U.installaAllAvvioSeServe({}, { forza: true });
@@ -187,8 +186,6 @@ test('su Linux il pulsante c\'è solo con l\'AppImage riscrivibile, e Filo si ri
   writeFileSync(appImage, 'appimage');
   const prova = U.perProva({ piattaforma: 'linux', cartella: dati, appImage, avvisoVero: false });
   scaricato(prova);
-  assert.equal(prova.registro.avvisi.length, 1);
-  assert.match(prova.registro.avvisi[0], /quando chiudi/);
   const r = await U.riavviaEAggiorna();
   assert.equal(r.ok, true);
   assert.equal(prova.registro.installazioni, 1);
@@ -197,7 +194,8 @@ test('su Linux il pulsante c\'è solo con l\'AppImage riscrivibile, e Filo si ri
 
   const senza = U.perProva({ piattaforma: 'linux', cartella: dati, appImage: null, avvisoVero: false });
   scaricato(senza);
-  assert.equal(senza.registro.avvisi.length, 0, 'un pulsante che non può riuscire');
+  await dopoUnGiorno(senza);
+  assert.equal(carteAttive('aggiornamento-pronto').length, 0, 'un pulsante che non può riuscire');
 });
 
 test('su Mac nessun pulsante: resta l\'avviso che c\'è già', async () => {
@@ -266,18 +264,26 @@ test('chi apre Filo da un collegamento d\'invito entra subito: l\'aggiornamento 
 
 const aspettaCarte = () => aspetta(30);
 const carteAttive = (tipo) => notifiche.filter((n) => !n.dismissed && n.action?.tipo === tipo);
+// La carta compare solo se in un giorno il computer non è mai rimasto fermo (#4296).
+const dopoUnGiorno = async (prova) => {
+  prova.registro.ora += 24 * 3600 * 1000;
+  await prova.registro.giro();
+  await aspettaCarte();
+};
 
 test('scaricata una versione, la carta con «Riavvia e aggiorna» resta nella home finché la versione non è installata', async () => {
   preparaCache();
   const prova = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: dati, avvisoVero: false });
   scaricato(prova);
   await aspettaCarte();
-  assert.equal(carteAttive('aggiornamento-pronto').length, 1, 'passato l\'avviso a tempo, nella home non resta niente per installarla');
+  assert.equal(carteAttive('aggiornamento-pronto').length, 0, 'la carta compare anche se la versione sta per installarsi da sola');
+  await dopoUnGiorno(prova);
+  assert.equal(carteAttive('aggiornamento-pronto').length, 1, 'dopo un giorno nella home non c\'è niente per installarla');
   assert.equal(carteAttive('aggiornamento-pronto')[0].action.versione, '0.2.234');
   scaricato(prova);
   await aspettaCarte();
   assert.equal(carteAttive('aggiornamento-pronto').length, 1, 'la stessa versione scaricata di nuovo ha fatto una seconda carta');
-  // Una versione più nuova prende il posto di quella prima.
+  // Una versione più nuova prende il posto di quella prima, e il giorno d'attesa non ricomincia: ne esce una al giorno.
   scaricato(prova, '0.2.235');
   await aspettaCarte();
   assert.deepEqual(carteAttive('aggiornamento-pronto').map((n) => n.action.versione), ['0.2.235']);
@@ -324,13 +330,13 @@ test('dopo un riavvio «aggiornati» installa la versione pronta come la carta: 
   }
 });
 
-test('mentre si scarica, «aggiornati» promette «Riavvia e aggiorna» solo dove il pulsante arriverà', async () => {
+test('mentre si scarica, «aggiornati» promette di installarsi da solo solo dove Filo sa farlo', async () => {
   for (const [piattaforma, attesa] of [['darwin', false], ['linux', false], ['win32', true]]) {
     const dati2 = cartellaTemporanea('filo-agg-scarica-');
     const prova = U.perProva({ piattaforma, versione: '0.2.233', cartella: dati2, avvisoVero: false });
     prova.finto.emit('update-available', { version: '0.2.234', tag: 'v0.2.234' });
     const r = await U.aggiornaDaChat({ riavvio: true });
-    assert.equal(/Riavvia e aggiorna/.test(r.frase), attesa, `${piattaforma}: ${r.frase}`);
+    assert.equal(/lo installo da solo/.test(r.frase), attesa, `${piattaforma}: ${r.frase}`);
     assert.match(r.frase, /0\.2\.234/);
   }
 });
@@ -470,7 +476,7 @@ test('installatore della versione pronta sparito: la carta non dice più «pront
   preparaCache();
   const p2 = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: dati, avvisoVero: false });
   scaricato(p2);
-  await aspettaCarte();
+  await dopoUnGiorno(p2);
   assert.equal(carteAttive('aggiornamento-pronto').filter((n) => n.action.versione === '0.2.234').length, 1);
   p2.finto.emit('update-available', { version: '0.2.235', tag: 'v0.2.235' });
   await aspettaCarte();

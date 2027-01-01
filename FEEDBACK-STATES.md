@@ -64,8 +64,7 @@ Decide le priorità e sblocca i guasti. Non scrive codice e non risponde al post
 - I «senza priorità» che il manutentore assegna a ogni giro non contano i bloccati dai giudici (`attack`, `spam`, `suspicious_file` e i confermati): sbloccati senza priorità, ci tornano da soli (`senzaPriorita.js`, filo-security).
 - Un allarme di prova rossa nasce senza priorità, e la classe gliela dà il manutentore, che il segnale sveglia. Nasce a 3 fissata (`priorityManual`) solo quello che dice che qualcosa è fermo per gli utenti o riguarda la sicurezza: l'elenco è `A_TRE` in `functions/src/routine/buildAlarm.js` (filo-security).
 - Una 3 parte appena entra in coda, anche insieme a un'altra sugli stessi file: un conflitto lo risolve il riallineamento.
-- Una 2 senza file probabili va una alla volta per mittente: la seconda aspetta che la prima abbia file nel ramo o nella scheda. Non trattiene chi è fermo, chi ha il ramo che non si legge o un mittente che non si sa (`senzaFile.js`, filo-security).
-- Un pacchetto ha i file probabili dei suoi originali, sommati e letti da loro: aspetta chi li occupa. Per un originale senza file aspetta e trattiene come farebbe quello da solo.
+- Un pacchetto ha i file probabili dei suoi originali, sommati e letti da loro: aspetta chi li occupa.
 - Chi è aspettato (`waitsFor`) sale alla priorità di chi lo aspetta (`src/shared/feedbackAttese.js`). Resta sospesa finché l'aspettato è a 1 `fermo` o chi aspetta non è fidato, e la nota lo dice (#3587); un fermo messo dalla fila per un'attesa non la trattiene.
 - `filaDal` non si cancella: chi rientra ritrova il suo posto.
 - Un «rosso su main» lo decidono le corse della suite: rosso nell'ultima che ha raggiunto la prova entra in fila (`payload.rossoDaCorsa`), verde nelle ultime va a catalogo. Se le corse non bastano, o la segnalazione chiede altro, decide il giro di lettura.
@@ -134,4 +133,3 @@ I file citati sopra; permessi dei client in `firestore.rules`.
 - **La via d'uscita non sta dentro la cosa da riparare**: una seconda strada, con la stessa identità e gli stessi controlli.
 - **Le cose che aspettano una decisione dell'owner stanno in UN posto**: Ricevuti se c'è da giudicare una segnalazione nuova, Aspettano se è fermo un lavoro, Automazioni se la cosa non ha una pratica.
 - **Un mittente nuovo si classifica su DUE assi, da dove viene e quanto ci si fida**: i permessi li dà solo `fiducia`.
-- **La priorità dice quanto una cosa conta oggi, non il posto in coda.**

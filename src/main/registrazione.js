@@ -632,4 +632,7 @@ const _perProve = {
   byteUtili: () => (st ? byteUtili(st.dir) : null),
 };
 
-module.exports = { attiva, avvia, ferma, inCorso, recupera, _perProve };
+// Anche mentre si prepara o si salva: a Filo chiuso il file resterebbe a metà (#4296).
+const aperta = () => !!st;
+
+module.exports = { attiva, avvia, ferma, inCorso, aperta, recupera, _perProve };

@@ -4,7 +4,8 @@
 const unaRiga = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
 const DETTAGLIO_PAUSA_MAX = 600;
 const ERRORE_CREAZIONE_MAX = 1000;
-const SEGNALE_MAX = 1500;
+// Sopra i 20.000 che il server tiene di ogni testo: in una domanda il consiglio sta in fondo. Ferma solo un dettaglio fuori misura.
+const SEGNALE_MAX = 30000;
 
 export const istanteIso = (ms) => (Number(ms) > 0 ? new Date(Number(ms)).toISOString() : '?');
 

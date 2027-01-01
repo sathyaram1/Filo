@@ -92,7 +92,7 @@
     const { CAP_MIN, CAP_MAX } = A();
     return [
       num('cap3', 'Correzioni per i lavori che non risolvono (livello 3)', CAP_MIN, CAP_MAX, 'Quante volte torna indietro un lavoro che non risolve il problema nella maggior parte dei casi.'),
-      num('cap2', 'Correzioni per i lavori a metà (livello 2)', CAP_MIN, CAP_MAX, 'Quante volte torna indietro un lavoro che risolve in meno dell\'80% dei casi.'),
+      num('cap2', 'Correzioni per i lavori a metà (livello 2)', CAP_MIN, CAP_MAX, 'Quante volte torna indietro un lavoro che in una parte non rara dei casi non risolve.'),
       num('cap1', 'Correzioni per i casi rari (livello 1)', CAP_MIN, CAP_MAX, 'Quante volte torna indietro un lavoro per un caso molto raro.'),
       num('tettoVerifiche', 'Verifiche in tutto per un lavoro', A().TETTO_VERIFICHE_MIN, A().TETTO_VERIFICHE_MAX, 'Superato il tetto il lavoro si ferma come coi bilanci finiti.'),
       num('costiTettoGiorno', 'Allarme oltre $/giorno', A().COSTI_TETTO_MIN, A().COSTI_TETTO_MAX,
