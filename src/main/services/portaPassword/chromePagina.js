@@ -94,7 +94,7 @@ async function esporta({ driver, browser, lancia, salvaIn, arrivato, segnale, pa
   const note = new Set(prima.map((f) => f.id));
   passo('apro');
   if (segnale.aborted) return fine('fermato');
-  if (!await lancia()) return fine('guidata', { daAprire: true });
+  if (!await lancia()) return fine('guidata', { daLanciare: true });
   const f = await finche(tempi.finestra, async () => ((await finestre()) || []).find((x) => !note.has(x.id) && sua.test(`${x.applicazione} ${x.titolo}`)));
   if (!f) return fine('guidata');
 
