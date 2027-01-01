@@ -94,8 +94,11 @@
   // non lascia un buco fra le altre. L'ora c'è sempre.
   const SISTEMA_SEMPRE = SISTEMA.filter((s) => !s.dalComputer).map((s) => s.id);
   const DAL_COMPUTER = SISTEMA.filter((s) => s.dalComputer).map((s) => s.id);
-  // La griglia (#2781): tre colonne per sette righe, l'ultimo posto è del «+». Un posto vuoto è un buco voluto.
-  const COLONNE = 3;
+  // La griglia (#2781): tre colonne per sette righe, l'ultimo posto è del «+». Un posto vuoto è un buco voluto. I conti
+  // dei posti sono quelli di src/shared/grigliaApp.js, che nelle pagine si carica prima di questo file.
+  if (!global.SN_GRIGLIA_APP && typeof require === 'function') require('./grigliaApp.js');
+  const G = global.SN_GRIGLIA_APP;
+  const { COLONNE } = G;
   const CELLE = 20;
 
   const VERSIONE = 2;
