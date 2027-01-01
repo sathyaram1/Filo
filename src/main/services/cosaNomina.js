@@ -168,13 +168,13 @@ function cosaNomina(comando, perimetro) {
       if (!t || t.length > 4096) return;
       for (const q of p.stanze) {
         c.cwd = q;
-        const r = P.dove(t.replace(/^\$\{HOME\}/i, '~'), c);
+        // `~$(whoami)` e `~anna` sono la cartella personale.
+        const r = P.dove(t.replace(/^\$\{HOME\}/i, '~').replace(/^~([^\\/]+)(?=[\\/]|$)/, (x, chi) => (casa && (chi.includes(CALCOLATO) || chi === path.basename(casa)) ? '~' : x)), c);
         if (r === P.MOTIVI.rete) p.rete = true;
         if (!r || typeof r !== 'object') continue;
         const k = r.segs.findIndex((x) => JOLLY.test(x));
-        const cartella = P.assolutoDi(k < 0 ? r : { radice: r.radice, segs: r.segs.slice(0, k) }, c);
-        // Il nome, coi jolly, se il jolly è lì; '' se sta in una cartella più su.
-        p.parole.push({ cartella, nome: k < 0 ? null : k === r.segs.length - 1 ? r.segs[k] : '', scritta, ultimo: t.split(/[\\/]/).pop() });
+        // `segs`: dal primo jolly in giù, da trovare sul disco.
+        p.parole.push({ cartella: P.assolutoDi(k < 0 ? r : { radice: r.radice, segs: r.segs.slice(0, k) }, c), segs: k < 0 ? [] : r.segs.slice(k), scritta, ultimo: t.split(/[\\/]/).pop() });
         if (!p.rete && /[\\/]/.test(t) && globalThis.SN_COMANDI_LOCALI.sincronizzata(r, c, perimetro)) p.rete = true;
       }
     };
