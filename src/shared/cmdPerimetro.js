@@ -342,7 +342,7 @@
       da = k + 1;
       if (cur || aperto) {
         // `%NOME%` si espande in cmd anche fra virgolette; `+%H:%M` è il formato di `date`.
-        const nomi = nomiVariabili(espande, { percento: false })
+        const nomi = nomiVariabili(espande, { percento: false, posix })
           .concat(cur.startsWith('+') ? [] : nomiVariabili(cur, { dollaro: false }));
         const variabile = nomi.some((n) => !VAR_INNOCUE.has(n)) || (powershell && variabilePowerShell(espande));
         out.push({ testo: cur, variabile, ignoto, citato, scritta });
