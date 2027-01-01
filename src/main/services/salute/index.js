@@ -835,7 +835,9 @@ let timer = null;
 function avvia() {
   // Nelle prove dell'app il computer è quello di chi le lancia: lì si guarda solo quando lo chiede una prova.
   if (timer || variabileDiProva('FILO_USER_DATA')) return;
-  const giro = () => controlla().catch((e) => console.warn('[Filo] salute:', e?.message || e));
+  const giro = () => { guardaCorrente(); controlla().catch((e) => console.warn('[Filo] salute:', e?.message || e)); };
+  const pm = electron().powerMonitor;
+  if (pm) for (const e of ['on-ac', 'on-battery']) pm.on(e, guardaCorrente);
   timer = setInterval(giro, GIRO_MS);
   if (timer.unref) timer.unref();
   const primo = setTimeout(giro, 3000);
