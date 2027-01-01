@@ -121,15 +121,24 @@ export function rilascioFermo({
 }
 
 /**
- * Perché questa corsa non pubblica un verde che pure c'è: 'gia-uscita' per una corsa pianificata quando la versione di
- * stanotte è già fuori (è la riserva), 'niente-di-urgente' per una lanciata da una priorità 3 che intanto è già uscita;
- * '' se pubblica. L'avvio a mano pubblica sempre. PURA.
+ * Le corse pianificate di release.yml che oggi, dall'ora della notte, hanno pubblicato. Non basta la data dell'ultima
+ * versione: un'uscita immediata di stamattina non racconta niente, e toglierebbe quella della notte che racconta (#4295).
+ * `lavoriDi(corsa)` i suoi lavori. PURA (con la domanda iniettata).
  */
-export function perchePassaLaMano({ evento = '', soloUrgenti = false, urgenti = 0, pubblicataIl = '', adesso = Date.now() } = {}) {
+export function notteUscita(corse, lavoriDi, adesso = Date.now()) {
+  const da = new Date(adesso).setUTCHours(ORA_DELLA_NOTTE_UTC, 0, 0, 0);
+  return (Array.isArray(corse) ? corse : []).some((r) => r?.event === 'schedule' && Date.parse(r.created_at) >= da
+    && lavoroPassato(lavoriDi(r), 'release'));
+}
+
+/**
+ * Perché questa corsa non pubblica un verde che pure c'è: 'gia-uscita' per una corsa pianificata quando quella di
+ * stanotte ha già pubblicato (è la riserva), 'niente-di-urgente' per una lanciata da una priorità 3 che intanto è già
+ * uscita; '' se pubblica. L'avvio a mano pubblica sempre. PURA.
+ */
+export function perchePassaLaMano({ evento = '', soloUrgenti = false, urgenti = 0, notte = false } = {}) {
   if (soloUrgenti) return urgenti > 0 ? '' : 'niente-di-urgente';
-  if (evento !== 'schedule') return '';
-  const uscita = Date.parse(pubblicataIl || '');
-  return Number.isFinite(uscita) && uscita >= new Date(adesso).setUTCHours(ORA_DELLA_NOTTE_UTC, 0, 0, 0) ? 'gia-uscita' : '';
+  return evento === 'schedule' && notte ? 'gia-uscita' : '';
 }
 
 /** Una corsa in una riga: esito, commit, quando, link. PURA. */
