@@ -262,6 +262,59 @@ test('il BIOS ha un sì a parte: mai sotto «Sistema tutto», mai senza corrente
   assert.deepEqual([salute.bios, salute.acceso], [false, true]);
 });
 
+test('chiedere una cosa sola non butta via il BIOS che aspetta né ciò che è rimandato a stasera: ne esce solo ciò che intanto è fatto', async () => {
+  const bios = { id: 'b-1', uid: 'b', rev: 1, classe: 'Firmware', sistema: true, versione: '1.5.0', data: ORA - 20 * GIORNO, hw: '', adesso: null };
+  computer({ offerte: offerte({ driver: [bios, ...offerte().driver] }) });
+  await Salute.proponi({ chiesto: true, gruppo: 'bios' });
+  const delBios = await ultimo('bios');
+  const sera = await Salute.proponi({ chiesto: true });
+  await ultimo('proposta');
+  assert.equal((await Salute.rimanda(180)).ok, true);
+  const opera = await Salute.proponi({ chiesto: true, nome: 'Opera' });
+  const s = await Salute.sistema(opera.id);
+  assert.equal(s.ok, true, s.error);
+  await s.fine;
+  assert.equal((await Salute.vista({ id: delBios.salute.id, tipo: 'bios' })).stato, 'proposta');
+  c.adesso += 181 * 60000;
+  await Salute.controlla();
+  const torna = await finoA(async () => (await messaggi()).filter((m) => m.salute.id === sera.id)[1]);
+  assert.match(torna.text, /un aggiornamento di Windows e il driver/);
+  assert.doesNotMatch(torna.text, /programma che arriva/);
+});
+
+test('l\'allarme sull\'antivirus se ne va quando quello di Windows si accende, col riavvio o a mano', async () => {
+  const mcafee = { installati: [programma('p-mc', 'McAfee LiveSafe', { quieto: '"C:\\Program Files\\McAfee\\u.exe" /q' })], offerte: offerte({ windows: [], driver: [] }), esiti: { 'p-mc': { ok: true, letto: true, difesa: false } } };
+  for (const acceso of [() => { c.avviato = c.adesso + 1000; }, () => { c.difesa = true; c.adesso += 11 * 60000; }]) {
+    await altroComputer(mcafee);
+    const g = await giro({ chiesto: true, nome: 'McAfee' });
+    assert.match(g.resoconto, /^Attenzione: .* Riavvia il computer/);
+    assert.equal((await Salute.vista({ id: g.id, tipo: 'resoconto' })).riavvio, true);
+    acceso();
+    await Salute.controlla();
+    const v = await Salute.vista({ id: g.id, tipo: 'resoconto' });
+    assert.match(v.testo, /^Ho tolto /);
+    assert.equal(v.riavvio, undefined);
+  }
+});
+
+test('mentre torna il driver di prima si vede, e non parte nessun altro lavoro', async () => {
+  const g = await giro();
+  const altra = await Salute.proponi({ chiesto: true, gruppo: 'windows' });
+  c.permessi = [];
+  let finito;
+  c.esiti['d-1'] = new Promise((ok) => { finito = ok; });
+  const torna = Salute.indietro(g.id, 'd-1');
+  await finoA(() => c.passi.at(-1) === 'd-1' && c.permessi.length);
+  const v = await Salute.vista({ id: g.id, tipo: 'resoconto' });
+  assert.match(JSON.stringify(v), /Rimetto il driver di prima/);
+  assert.equal((await Salute.indietro(g.id, 'd-1')).ok, false);
+  assert.equal((await Salute.sistema(altra.id)).ok, false);
+  finito({ ok: true, letto: true, ora: { versione: '31.0.1.1', inf: 'oem1.inf' } });
+  assert.equal((await torna).ok, true);
+  assert.equal(c.permessi.length, 1);
+  assert.doesNotMatch(JSON.stringify(await Salute.vista({ id: g.id, tipo: 'resoconto' })), /Rimetto/);
+});
+
 test('in chat: «togli Opera», «non toccare i driver», «fallo stasera»', async () => {
   const chiedi = (a) => Azione.SALUTE_COMPUTER({ type: 'SALUTE_COMPUTER', ...a });
   c.uso.push(uso('Opera', ORA)); // usato: detto da lui vale lo stesso
