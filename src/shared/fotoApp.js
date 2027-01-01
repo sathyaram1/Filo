@@ -421,6 +421,7 @@
         subito: () => !!sess && !!sess.strumento(),
         lasciata: (id, x, y) => !!(opts.lasciata && opts.lasciata(id, x, y)),
       },
+      barra,
       collega(p) { pannello = p; },
       via: smetti,
     };
