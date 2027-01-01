@@ -226,20 +226,22 @@
   }
 
   // `powershell -Command "…"`, `cmd /c "…"`, `bash -c '…'`: la riga vera è quella fra virgolette, letta dall'altra shell.
-  const SH = /^\s*(?:\/bin\/)?(bash|sh|zsh|dash)\s+-l?c\s+(?:'([^']*)'|"([^"\\`$]*)")\s*$/;
-  const POWERSHELL = /^\s*(?:powershell|pwsh)(?:\.exe)?\s+(?:-(?:noprofile|nop|noninteractive|noni|nologo|(?:executionpolicy|ep|ex)\s+\w+)\s+)*-c(?:ommand)?\s+(?:"([^"`]*)"|'([^']*)')\s*$/i;
-  const CMD = /^\s*cmd(?:\.exe)?\s+\/c\s+(?:"([^"`]*)"|'([^']*)')\s*$/i;
+  // Solo se la riga è una parola sola, l'ultima, e prima ci sono la shell e opzioni senza percorsi: fuori di lì non si apre niente.
+  const SHELL_NUDA = /^(?:\/(?:usr\/)?bin\/)?\w+(?:\.exe)?$/;
+  const OPZIONE_NUDA = /^[-+/]?[\w:-]+$/;
   function altraShell(cmd, fam, ctx) {
     // Una virgoletta tipografica per PowerShell chiude la stringa, e un `$(…)` lo esegue lui prima dell'altra shell.
-    if (!DI_RETE.test(cmd) || /[\u2018-\u201F]/.test(cmd) || (fam === 'ps' && cmd.includes('$('))) return null;
-    const m = (fam === 'posix' && SH.exec(cmd)) || (fam !== 'tutte' && (POWERSHELL.exec(cmd) || (ctx.win && CMD.exec(cmd))));
-    if (!m) return null;
-    // Il contesto si eredita, non si copia: le sonde del main non sono enumerabili.
-    const con = (shell) => Object.assign(Object.create(ctx), { shell });
-    if (SH.test(cmd)) return { cmd: m[2] ?? m[3], ctx: con(P.shellInterna(m[1])) };
+    if (fam === 'tutte' || !DI_RETE.test(cmd) || /[\u2018-\u201F]/.test(cmd) || (fam === 'ps' && cmd.includes('$('))) return null;
+    const args = P.argomenti(cmd, ctx);
+    const s = P.shellLanciata(args.map((a) => a.testo));
+    if (!s || s.da !== args.length - 1 || !SHELL_NUDA.test(args[0].scritta) || !args.slice(1, s.da).every((a) => OPZIONE_NUDA.test(a.scritta))) return null;
+    const posix = s.shell === 'sh' || s.shell === 'bash';
+    if (!s.shell || (posix ? fam !== 'posix' : s.shell === 'cmd' && !ctx.win)) return null;
+    const m = /^(?:"([^"`]*)"|'([^']*)')$/.exec(args[s.da].scritta);
     // In cmd l'apice singolo non chiude una stringa, e in sh le virgolette doppie sciolgono `$`.
-    if ((fam === 'cmd' && m[1] == null) || (fam === 'posix' && m[1] != null && /[$\\]/.test(m[1]))) return null;
-    return { cmd: m[1] ?? m[2], ctx: con(CMD.test(cmd) ? 'cmd' : 'powershell') };
+    if (!m || (fam === 'cmd' && m[1] == null) || (fam === 'posix' && m[1] != null && /[$\\]/.test(m[1]))) return null;
+    // Il contesto si eredita, non si copia: le sonde del main non sono enumerabili.
+    return { cmd: m[1] ?? m[2], ctx: Object.assign(Object.create(ctx), { shell: s.shell }) };
   }
 
   Object.assign(P, { rigaDiRete, altraShell, DI_RETE, TIPO_DI_RETE, PROGRAMMA_DI_RETE: PROGRAMMA, PRIMA_DEL_PROGRAMMA: PRIMA, lanciatoDa });
