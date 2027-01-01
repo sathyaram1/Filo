@@ -11,7 +11,7 @@ test('r4 Paint con una foto aperta riparte con quella foto', async ({ app }) => 
     const veri = [cp.spawn, shell.openPath, shell.openExternal];
     cp.spawn = (f, args) => { visti.push([f, ...args].join(' ')); const e = new (rq('node:events'))(); e.unref = () => {}; setImmediate(() => e.emit('spawn')); return e; };
     shell.openPath = async (p) => { visti.push(p); return ''; };
-    delete rq.cache[file];
+    delete rq('node:module')._cache[file];
     try {
       await rq(file).riapri({
         chiave: 'paint', nome: 'Paint', exe: 'C:\\Program Files\\WindowsApps\\Microsoft.Paint\\mspaint.exe',
