@@ -88,10 +88,11 @@ module.exports = function register(on, ctx) {
       if (daTrascinare.size > 60) daTrascinare.delete(daTrascinare.keys().next().value);
       return { ok: true, gettone };
     }
-    // Il trascinamento parte solo su un file preparato da questa pagina: il percorso non lo dice lei.
-    if (op === 'trascina') {
+    // Esce solo un file preparato da questa pagina: il percorso non lo dice lei.
+    if (op === 'trascina' || op === 'condividi') {
       const p = daTrascinare.get(String(msg.gettone || ''));
       if (!p || !sender.wc || p.wc !== sender.wc.id) return { ok: false };
+      if (op === 'condividi') return { ok: require('../condividi').riquadroDelSistema({ filePaths: [p.file] }, winOf(sender)) };
       try { sender.wc.startDrag({ file: p.file, icon: p.icon }); return { ok: true }; } catch (_) { return { ok: false }; }
     }
     if (op === 'anticipo') return { ok: true, si: await inAnticipo(byteDi(msg.byte), sender) };
