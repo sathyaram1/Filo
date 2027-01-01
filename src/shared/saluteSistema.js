@@ -391,6 +391,13 @@
     const f = frasi(voci);
     return [elenco([f.WINDOWS, f.DRIVER].filter(Boolean)).replace(/^./, (c) => `installo ${c}`), f.PROGRAMMI && `tolgo ${f.PROGRAMMI}`].filter(Boolean);
   }
+  // Chi dà il sì a un programma chiesto in chat deve vedere quale. Solo a schermo: quel nome l'ha scritto altri, e nel
+  // messaggio salvato arriverebbe al modello come parola di Filo.
+  function coiNomi(testo, voci) {
+    const suoi = voci.filter((v) => v.tipo === 'programma');
+    if (!suoi.length || !suoi.every((v) => v.chiesto)) return testo;
+    return String(testo).replace(frasi(voci).PROGRAMMI, () => elenco(suoi.map((v) => `«${String(v.nome).replace(/[\p{C}\s*_`~<>{}|[\]\\]+/gu, ' ').trim()}»`)));
+  }
   // Il perché, quando non è lo spazio né ciò che parte da solo.
   function motivo(voci, l) {
     const mesi = voci.some((v) => v.tipo === 'windows') ? S().mesiSenzaAggiornamenti(l) : 0;
