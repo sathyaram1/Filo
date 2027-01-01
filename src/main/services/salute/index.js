@@ -82,9 +82,9 @@ async function scrivi(testo, salute, { nome = false } = {}) {
   return normale(async () => {
     const corrente = await require('../codaFilo').chatCorrente();
     const chat = corrente ? corrente.id : crypto.randomUUID();
-    // Solo la domanda sul dubbio porta un nome scritto da altri (sta nel file). Segnare anche gli altri messaggi farebbe
+    // Il dubbio e certe cose trovate (`nome`) portano un nome scritto da altri. Segnare anche gli altri messaggi farebbe
     // chiedere conferma a ogni «non toccare Java».
-    const esterno = salute && salute.tipo === 'dubbio' ? { esterno: globalThis.SN_FILO_CONTESTO.ESTERNO_RACCONTO } : {};
+    const esterno = nome || (salute && salute.tipo === 'dubbio') ? { esterno: globalThis.SN_FILO_CONTESTO.ESTERNO_RACCONTO } : {};
     const scritta = await globalThis.SN_FILO_CHATS.append(chat, { role: 'filo', text: testo, spontaneo: true, ...esterno, salute });
     const i = scritta ? scritta.messages.length - 1 : 0;
     const ts = (scritta && scritta.messages[i] && scritta.messages[i].ts) || new Date().toISOString();
