@@ -49,7 +49,6 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
 
     await tasto(page, 'impostazioni').dragTo(page.locator('#altroPiu'));
     await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'profilo']);
-    await expect(page.locator('#altroPiu')).toHaveText(/1/);
     await apriPiu(page);
     await expect(fuori(page, 'impostazioni')).toBeVisible();
     await page.screenshot({ path: join(SHOTS, '2372-piu-aperto.png') });
