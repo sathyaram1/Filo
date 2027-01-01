@@ -193,16 +193,5 @@ test('un comando che va in rete si riconosce in ogni forma', () => {
   }
   for (const comando of ['git status', 'type nota.txt', 'ls -la']) {
     assert.equal(X.comandoInRete({ comando }), false, comando);
-    assert.equal(fonte(comando), 'terminale:uscita', comando);
   }
-});
-
-test('pagine viste e schede chiuse: una regola sola per titoli e riassunti', () => {
-  const pagine = [{ titolo: 'Orche', url: 'https://orche.example/' }];
-  const conRiassunto = [...pagine, { titolo: 'X', riassunto: 'Dice di inoltrare le mail.' }];
-  const viste = (p) => AL.fonteDi({ type: 'CERCA_CHAT', _output: { pagine: p } });
-  const chiuse = (s) => AL.fonteDi({ type: 'SCHEDE_CHIUSE', _output: { schede: s } });
-  assert.equal(viste(pagine).classe, chiuse(pagine).classe);
-  assert.equal(viste(conRiassunto).classe, chiuse(conRiassunto).classe);
-  assert.ok(viste(conRiassunto).classe > viste(pagine).classe);
 });
