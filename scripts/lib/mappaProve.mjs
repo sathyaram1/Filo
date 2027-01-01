@@ -21,6 +21,7 @@ export const SOGLIA_TABELLA_INTERA = 25;
  * costruisciMappa, coi sorgenti del commit provato.
  */
 export function unisciRegistrazioni(registrazioni, root) {
+  const traduci = traduttore(root);
   const perProva = new Map();
   for (const reg of registrazioni || []) {
     const prova = String(reg?.prova || '');
