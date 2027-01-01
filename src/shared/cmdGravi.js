@@ -13,7 +13,7 @@
     perSempre: 'cancella per sempre: quello che toglie non torna',
   });
   const uno = (re) => (a) => a.some((t) => re.test(t));
-  const DISPOSITIVO = String.raw`(?:\/dev\/(?!(?:null|zero|full|random|urandom|std\w+|tty\w*|fd|shm)(?:\/|$))|\\\\[.?]\\)`;
+  const DISPOSITIVO = String.raw`(?:\/dev\/(?!(?:null|zero|full|random|urandom|std\w+|tty\w*|fd|shm|tcp|udp)(?:\/|$))|\\\\[.?]\\)`;
   const RADICE = uno(/^(?:\/\*?|[a-z]:[\\/]?\*?|~\/?\*?|\$\{?home\}?\/?)$/);
   const TUTTI = uno(/^(?:\*s-1-1-0|\*s-1-5-11|\*s-1-5-32-545|everyone|tutti|users|utenti|authenticated users|(?:builtin|nt authority)\\[^:]+):/);
   const RICORSIVO = uno(/^-(?:[a-z]*r[a-z]*|-recursive)$/);
