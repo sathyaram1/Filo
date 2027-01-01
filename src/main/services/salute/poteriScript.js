@@ -22,7 +22,7 @@ function passo(v, { mio = false } = {}) {
   const hw = () => (typeof v.hw === 'string' && v.hw.length <= 400 && !/[\u0000-\u001f]/.test(v.hw) ? v.hw : '');
   if (v.tipo === 'windows') return { id, tipo: 'windows', limite, ...diWindows() };
   if (v.tipo === 'bios') return { id, tipo: 'bios', limite, ...diWindows() };
-  if (v.tipo === 'driver' && v.fonte === 'windows') return { id, tipo: 'driver', limite, hw: hw(), ...diWindows() };
+  if (v.tipo === 'driver' && v.fonte === 'windows') return { id, tipo: 'driver', limite, hw: hw(), prima: versione((v.adesso || {}).versione), nuova: versione((v.nuova || {}).versione), ...diWindows() };
   if (v.tipo === 'driver' && v.fonte === 'nvidia') {
     if (!SS().indirizzoBuono(v.url, 'nvidia')) no('indirizzo');
     const f = SS().FONTI.nvidia;
