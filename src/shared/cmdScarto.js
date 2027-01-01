@@ -1,5 +1,5 @@
 // Parte di cmdClassify.js: le forme che non cambiano cosa fa un comando, tolte prima di misurarlo. Buttare via l'uscita
-// (`2>/dev/null`) o unirne due (`2>&1`) non scrive su disco.
+// (`2>$null`) o unirne due (`2>&1`) non scrive su disco.
 // Nel dubbio il testo resta com'era, e quindi chiede. Prove: tests/unit/cmdClassify.test.mjs.
 (function (global) {
   'use strict';
