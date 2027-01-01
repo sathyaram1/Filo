@@ -174,6 +174,7 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
   return {
     codice: parti.join('\n') + '\n',
     moduli: [...moduli.keys()].map((k) => k.slice(1)),
+    righe,
     testi: fogli.map(([k]) => k.slice(1)),
     assenti: [...assenti].sort(),
     dinamici,
