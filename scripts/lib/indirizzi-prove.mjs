@@ -12,8 +12,10 @@ const delMain = (nome) => createRequire(import.meta.url)(`../../src/main/${nome}
 
 const PACCHETTO = /[\\/](?:preload-pacchetto|generato)[\\/]([\w-]+\.js)$/;
 // Ciò che Electron mette davanti a un modulo che il preload di una pagina di Filo chiede con require (Module.wrapper, in
-// lib/renderer/init.ts): gli offset registrati lo contano, e una funzione risultava qualche riga più giù.
-const INVOLUCRO = '(function (exports, require, module, __filename, __dirname, process, global, Buffer) { return function (exports, require, module, __filename, __dirname) { '.length;
+// lib/renderer/init.ts): gli offset registrati lo contano, e una funzione risultava qualche riga più giù. Un preload in
+// sandbox gira senza: sono tutti gli altri *-preload.js, che da lì non possono chiedere file.
+const IN_SANDBOX = /\/(?!internal-)[\w-]+-preload\.js$/;
+const INVOLUCRO ='(function (exports, require, module, __filename, __dirname, process, global, Buffer) { return function (exports, require, module, __filename, __dirname) { '.length;
 
 /** Gli inizi di riga di un testo, per passare da un offset alla riga (da 1). */
 export function iniziDiRiga(testo) {
