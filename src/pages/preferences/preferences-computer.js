@@ -17,7 +17,18 @@
       o.textContent = h === 1 ? 'Ogni ora' : `Ogni ${h} ore`;
       sel.appendChild(o);
     }
+    const fermo = $('aggiornamentiFermoMinuti');
+    fermo.textContent = '';
+    for (const m of window.SN_CONST.AGGIORNAMENTI_FERMO_MINUTI) fermo.appendChild(new Option(m === 60 ? '1 ora' : `${m} minuti`, String(m)));
+    window.chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.AGGIORNAMENTO_IN_BREVE }).then((r) => {
+      siInstallaDaSolo = !!(r && r.siInstallaDaSolo);
+      mostraFermo();
+    }).catch(() => {});
   }
+
+  // L'attesa a computer fermo (#4296) non compare dove Filo non sa installarsi (Mac) o a interruttore spento.
+  let siInstallaDaSolo = false;
+  const mostraFermo = () => { $('aggiornamentiFermo').hidden = !siInstallaDaSolo || !$('aggiornamentiAutomatici').checked; };
 
   function canaleScelto() {
     const r = document.querySelector('input[name="aggiornamenti-canale"]:checked');
