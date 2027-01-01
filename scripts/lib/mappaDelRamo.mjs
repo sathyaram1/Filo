@@ -6,7 +6,7 @@ import { execFileSync } from './lanci-nascosti.cjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { SOGLIA_TROPPE, blocchiDelDiff, mappaDaRegistro, righeDelBlocco, rigaSullaMappa } from './mappaProve.mjs';
+import { blocchiDelDiff, mappaDaRegistro, righeDelBlocco, rigaSullaMappa } from './mappaProve.mjs';
 import { registroDelVerdetto, repoDaRemoto } from '../rossi-della-suite.mjs';
 
 const TETTO_BYTE = 512 * 1024 * 1024;
@@ -140,8 +140,7 @@ export function testoDellaMappa({ letta, daMappa }) {
   if (!letta) return '';
   if (letta.errore) return `▸ Mappa prova → file non disponibile (${letta.errore}): scelgo gli spec per area e nome.`;
   if (!daMappa) return '';
-  const righe = [`▸ Mappa prova → file (${letta.fonte}, commit ${String(letta.mappa.commit || '?').slice(0, 10)}): ${daMappa.specs.length ? `${daMappa.specs.length} spec passano dalle funzioni cambiate, o nominano il file o la voce cambiata, e li lancio` : 'nessuno spec passa dalle funzioni cambiate'}.`];
-  if (daMappa.soloCaricano.length) righe.push(`  Altri ${daMappa.soloCaricano.length} caricano soltanto i file cambiati, o passano da funzioni che eseguono più di ${SOGLIA_TROPPE} prove o che leggono intera una tabella cambiata: non li lancio, li corre la suite su main. Tutti in ordine, col tempo previsto: node scripts/mappa-prove.mjs`);
+  const righe = [`▸ Mappa prova → file (${letta.fonte}, commit ${String(letta.mappa.commit || '?').slice(0, 10)}): ${daMappa.legati ? `${daMappa.legati} spec passano dalle funzioni cambiate, o nominano il file o la voce cambiata; ne lancio ${daMappa.specs.length}` : 'nessuno spec passa dalle funzioni cambiate'}. Tutti in ordine, col tempo previsto: node scripts/mappa-prove.mjs`];
   for (const m of letta.mappa.mancanze || []) righe.push(`  ${testoMancanza(m)}`);
   if (daMappa.ignoti) righe.push(`  ${testoIgnoti({ ignoti: daMappa.ignoti, mappa: letta.mappa })}`);
   if (daMappa.nota) righe.push(`  ${daMappa.nota}`);
