@@ -9,10 +9,15 @@ export async function homeIntera(app) {
 }
 
 // La home di chi l'aveva già sistemata prima della griglia unica (#4310): un'icona per posto, e le carte sotto la griglia.
+// Una disposizione che lo spec ha già cambiato resta (riavvii compresi). → true se l'ha scritta: la home va ricaricata.
 export async function grigliaDiPrima(app) {
-  await app.evaluate(async () => {
+  return app.evaluate(async () => {
     const C = globalThis.SN_CARTE_HOME;
-    await chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME]: { ...C.predefinitaDiPrima(), versione: C.VERSIONE } });
+    const chiave = globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME;
+    const ora = (await chrome.storage.local.get(chiave))[chiave];
+    if (ora && !ora.partenza) return false;
+    await chrome.storage.local.set({ [chiave]: { ...C.predefinitaDiPrima(), versione: C.VERSIONE } });
+    return true;
   });
 }
 
