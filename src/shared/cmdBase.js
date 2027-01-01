@@ -376,8 +376,7 @@
 
   // Chi esegue il testo che riceve: un elenco solo, per il costo e per chi cerca dove un comando va in rete.
   const LINGUAGGI = /^(?:(?:python|node|perl|ruby|php)[\d.]*|py|nodejs|deno|bun|osascript|[gmn]?awk)$/;
-  const SHELL = /^(?:(?:ba|da|k|z|fi|c|tc)?sh|pwsh|powershell|cmd)$/;
-  const eInterprete = (nome) => SHELL.test(nome) || LINGUAGGI.test(nome);
+  const eInterprete = (nome) => SHELL.has(nome) || LINGUAGGI.test(nome);
   // Con che regole si legge la riga data a questa shell, '' se non è una di quelle che si leggono. zsh si legge come bash.
   function shellInterna(nome) {
     if (/^(?:bash|zsh)$/.test(nome)) return 'bash';
