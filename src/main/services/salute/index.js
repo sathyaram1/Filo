@@ -321,22 +321,31 @@ async function riavvia(id) {
   return await _dip.riavvia() ? { ok: true } : no('Windows non ha voluto: riavvialo dal menu Start');
 }
 const daRiavviare = (p) => p.fatte.some((v) => v.riavvio && !v.tornata);
+// Il driver che sta tornando: { id, voce, attende }. Non si scrive: a Filo chiuso a metà il resoconto è quello di prima.
+let tornando = null;
 async function indietro(id, voce) {
   await carica();
   const p = pianoDi(id);
   const v = p && p.fatte.find((x) => x.id === voce);
   if (!v || !SS().tornaDriver(v)) return no('il driver di prima non c\'è più');
   if (inLavoro()) return no(OCCUPATO);
-  const passo = { id: v.id, tipo: 'indietro', hw: v.hw, inf: v.ora ? v.ora.inf : '', prima: v.adesso.inf };
-  const giro = Passi.giro([passo], { dip: _dip });
+  tornando = { id, voce, attende: false };
+  const passo = { id: v.id, tipo: 'indietro', classe: v.classe, hw: v.hw, inf: v.ora ? v.ora.inf : '', prima: v.adesso.inf };
+  const giro = Passi.giro([passo], { dip: _dip, aspetta: async (si) => { if (tornando.attende !== si) { tornando.attende = si; _dip.cambiata(id); } } });
+  const lasciaDormire = _dip.sveglio();
+  _dip.cambiata(id);
   try {
     const r = await giro.fai(passo);
     if (!r.ok) return no(SS().lasciatoPer(r.causa));
     v.tornata = true;
     stato.tornati.push(SS().tornato(v));
-    await salva(p.id);
     return { ok: true };
-  } finally { giro.chiudi(); }
+  } finally {
+    giro.chiudi();
+    lasciaDormire();
+    tornando = null;
+    await salva(id);
+  }
 }
 
 // ── Il lavoro ───────────────────────────────────────────────────────────────
