@@ -132,3 +132,32 @@ test('r3 aspetto: menu, carta, preferenze', async ({ app, shell, openTab, testSe
   await pref.waitForTimeout(1000);
   await pref.locator('#sec-aggiornamenti').screenshot({ path: join(SHOTS, 'g5-pref.png') });
 });
+
+test('r3 due schede sulla stessa pagina; menu della riga', async ({ testServer }) => {
+  test.setTimeout(100_000);
+  const dati = cartellaTemporanea('filo-g5c-');
+  const u = testServer.html('<title>Doppia</title><textarea id="x"></textarea>');
+  const pagine = (app) => app.windows().filter((w) => w.url() === u);
+  let app = await lancia(dati);
+  try {
+    await primaFinestra(app);
+    for (let i = 0; i < 2; i++) {
+      await app.evaluate(({ BrowserWindow }, x) => { BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab(x, { allowDuplicate: true, apriComunque: true }); }, u);
+      await expect.poll(() => pagine(app).length).toBe(i + 1);
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    const [a, b] = pagine(app);
+    await a.locator('#x').click(); await a.keyboard.type('testo della prima scheda, lungo'); await a.waitForTimeout(1500);
+    dice('una sola scritta', await impedimento(app));
+    await b.locator('#x').click(); await b.keyboard.type('testo della seconda scheda, diverso'); await b.waitForTimeout(1500);
+    dice('due schede', await a.locator('#x').inputValue(), await b.locator('#x').inputValue(), 'impedimento', await impedimento(app));
+    expect(await chiudiBene(app)).toBe(true);
+    await chiudiApp(app);
+    app = await lancia(dati, ['--updated']);
+    await primaFinestra(app);
+    await new Promise((r) => setTimeout(r, 2500));
+    const ids = await app.evaluate(({ BrowserWindow }, x) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.filter((s) => s.url === x).map((s) => s.id), u);
+    for (const id of ids) { await app.evaluate(({ BrowserWindow }, x) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activate(x), id); await new Promise((r) => setTimeout(r, 3000)); }
+    for (const p of pagine(app)) dice('dopo', await p.locator('#x').inputValue());
+  } finally { await chiudiApp(app); }
+});
