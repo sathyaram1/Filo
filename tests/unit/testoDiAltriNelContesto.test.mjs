@@ -125,8 +125,7 @@ test('un comando di volume, Bluetooth o Wi-Fi scritto nel registro dichiara i no
   assert.deepEqual(TV.rendiEventi([azione('VOLUME', { livello: 30 }), azione('WIFI', { acceso: false }, { eseguita: false, errore: 'Il Wi-Fi è spento.' }), azione('TIMER', { nome: 'Pasta' })], { rif: ts }).daFuori, []);
 });
 
-test('gli esiti di VOLUME, BLUETOOTH, WIFI e BATTERIA che elencano nomi scelti da altri: testo di sconosciuti, e la stessa regola per l\'autonomia', () => {
-  const AL = globalThis.SN_ACTION_LEVELS;
+test('gli esiti di VOLUME, BLUETOOTH, WIFI e BATTERIA che elencano nomi scelti da altri: testo di sconosciuti', () => {
   const casi = [
     { type: 'BLUETOOTH', _output: { ok: true, cosa: 'bluetooth', elenco: [{ nome: `Cuffie ${CODICE}`, collegato: true }] } },
     { type: 'WIFI', _output: { ok: true, cosa: 'wifi', elenco: [{ nome: `Casa ${CODICE}`, attiva: true }] } },
