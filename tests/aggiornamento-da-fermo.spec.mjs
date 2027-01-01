@@ -29,7 +29,7 @@ const com_e = (app) => app.evaluate(({ BrowserWindow }) => {
 // Cosa fermerebbe Filo adesso, con la scheda da cui viene; fuori lo schermo, la batteria e i modelli di questa macchina.
 const impedimento = (app) => app.evaluate(async ({ BrowserWindow }, f) => {
   const M = process.mainModule.require(f);
-  const r = await M.impedimento({ ...M.FONTI, schermoIntero: async () => false, batteria: async () => null, modelli: () => false });
+  const r = await M.impedimento({ ...M.FONTI, schermoIntero: async () => false, batteria: async () => null, modelli: () => false }, { ultimo: true });
   if (!r) return null;
   const t = r.scheda && BrowserWindow.getAllWindows().flatMap((w) => w._filoTabs?.tabs || []).find((s) => s.id === r.scheda.id);
   return t ? `${r.codice} ${t.url}` : r.codice;
