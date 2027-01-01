@@ -104,7 +104,7 @@ function classeDi(parole) {
     if (SYNC_SCARICA.test(n) && resto[0] === 'sync') return 'qui';
     if (COSTRUISCONO.has(n)) return intera(INTERA) || intera(LANCIANO_ALTRI) ? '' : 'qui';
     if (QUI.has(n) || (CMDLET.test(n) && !CMDLET_NO.test(n))) return 'qui';
-    if (globalThis.SN_CMD_PARTI.NOMI_RETE.has(n)) return 'sta';
+    if (globalThis.SN_CMD_PARTI.NOMI_RETE.has(n) || SCARICANO.test(n)) return 'sta';
     if (ESEGUONO_TESTO.test(n)) return 'sta';
     if (!INTERPRETI.test(n)) return '';
     const m = resto.indexOf('-m');
