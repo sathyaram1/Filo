@@ -462,7 +462,7 @@ async function lavora(p, s) {
   } finally {
     p.ora = null;
     p.attende = false;
-    if (giro) { giro.chiudi(); s.offerte = null; } // ciò che si è appena installato non è più un'offerta
+    if (giro) { giro.chiudi(); s.offerte = Passi.offerteDopo(s.offerte, p.fatte); }
     lasciaDormire();
     chiudi();
   }
