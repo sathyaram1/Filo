@@ -417,8 +417,22 @@
     return out.filter((x) => x.trim()).map((x) => (fam === 'posix' ? x.trim().replace(ingresso, (_, a, f, dopo) => `cat ${f} | ${a}${dopo || ''}`) : x));
   }
 
-  // null se non tutto il comando è di quelli che restano su questo computer; altrimenti i file che ne nascono:
-  // `{ da, a }`, con `da` vuoto per chi raccoglie ciò che il comando stampa.
+  const ultimo = (t) => t.replace(/[\\/]+$/, '').split(/[\\/]/).pop();
+
+  // Il comando mostra un file all'utente, e basta. Un formato che aprendosi può collegarsi passa solo da un editor.
+  function apre(nome, altre) {
+    let f = altre.filter((x) => x.t);
+    let editor = EDITOR.test(nome);
+    if (!editor && !APRONO.test(nome)) return false;
+    if (nome === 'gio' && (f.shift() || {}).t !== 'open') return false;
+    if (/^(?:start-process|saps)$/.test(nome)) f = f.filter((x) => !(x.nudo && /^-filepath$/i.test(x.t)));
+    if (nome === 'open' && f.length > 1) {
+      if (/^-[et]$/.test(f[0].t)) { editor = true; f.shift(); } else if (f[0].t === '-a' && EDITOR_DEL_MAC.test(f[1].t)) { editor = true; f.splice(0, 2); }
+    } else if (/^sta|^saps/.test(nome) && f.length > 1 && EDITOR.test(nomeDi(f[0]))) { editor = true; f.shift(); }
+    return f.length === 1 && !f[0].t.startsWith('-') && (SEMPLICE.test(ultimo(f[0].t)) || (editor && SENZA_INDIRIZZI.test(ultimo(f[0].t))));
+  }
+
+  // null se non tutto il comando è di quelli che restano su questo computer; altrimenti i file che raccolgono ciò che stampa.
   function restaQui(comando, perimetro) {
     const P = parti();
     if (!P || !perimetro || typeof perimetro !== 'object') return null;
