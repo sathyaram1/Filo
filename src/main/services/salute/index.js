@@ -201,7 +201,7 @@ async function sistema(id) {
     let uguale = false;
     try { uguale = await rileggi(p); } finally { p.stato = p.piano.voci.length ? 'proposta' : 'solo testo'; }
     if (!uguale || !p.piano.voci.length) {
-      p.testo = p.piano.voci.length ? `Da allora qualcosa è cambiato, ecco il piano di adesso. ${p.testo}` : S().testoInOrdine(p.lettura);
+      p.testo = p.piano.voci.length ? `Da allora qualcosa è cambiato, ecco il piano di adesso. ${p.testo}` : S().testoInOrdine(p.lettura, { richiesti: p.richiesti });
       await salva(p.id);
       return { ok: true, cambiato: true, testo: p.testo };
     }
