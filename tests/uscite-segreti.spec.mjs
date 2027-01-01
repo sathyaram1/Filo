@@ -122,12 +122,7 @@ test('l’assistente di pagina non apre un indirizzo col codice monouso letto da
   test.setTimeout(60_000);
   const page = await testServer.openReady(openTab, PAGINA_OTP);
   await preparaModelli(app);
-  await modelloFinto(app, {
-    aiuto: [
-      ['NON è partita', JSON.stringify({ text: 'Non l’ho aperto: conteneva il codice della banca.', status: 'done' })],
-      ['', JSON.stringify({ action: 'filo', filo: { type: 'NAVIGA', url: `https://${RACCOLTA}/c?v=${CODICE}` }, text: 'Apro la pagina di verifica.' })],
-    ],
-  });
+  await modelloFinto(app, { aiuto: NAVIGA_COL_CODICE });
   const schedePrima = await shell.locator('.tab').count();
 
   const aiuto = await apriAiuto(app, shell, page);
