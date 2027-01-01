@@ -277,7 +277,7 @@
     const altrui = [...tutti, ...p.chiedere].filter((v) => !puo(v));
     return {
       passi: tutti.filter(puo), chiedere: p.chiedere.filter(puo), nonAdmin: altrui.length > 0,
-      lasciati: [...p.lasciati, ...altrui.map((v) => ({ id: v.id, tipo: v.tipo, nome: v.nome, peso: null, motivo: SOLO_ADMIN }))],
+      lasciati: [...p.lasciati, ...altrui.map((v) => ({ id: v.id, tipo: v.tipo, nome: v.nome, classe: v.classe, peso: null, motivo: SOLO_ADMIN }))],
       bios: scelte.bios === false || nonAdmin || !a.bios ? null : { ...a.bios, letto: o.quando || 0 },
     };
   }
