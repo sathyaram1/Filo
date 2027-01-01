@@ -47,7 +47,11 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
     expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo']);
     await page.screenshot({ path: join(SHOTS, '2372-tasti-chiara.png') });
 
-    await tasto(page, 'impostazioni').dragTo(page.locator('#altroPiu'));
+    const centro = async (l) => { const r = await l.boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+    await page.mouse.move(...await centro(tasto(page, 'impostazioni')));
+    await page.mouse.down();
+    await page.mouse.move(...await centro(page.locator('#altroPiu')), { steps: 5 });
+    await page.mouse.up();
     await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'profilo']);
     await apriPiu(page);
     await expect(fuori(page, 'impostazioni')).toBeVisible();
