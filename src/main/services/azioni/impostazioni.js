@@ -435,8 +435,10 @@ async function azionePannelloApp(action, { sender }) {
   const lista = (tabs && tabs.tabs) || [];
   const daChi = sender?.tab?.id ? lista.find((t) => t.id === sender.tab.id) : null;
   const davanti = lista.find((t) => t.id === tabs?.activeId) || null;
-  const scheda = [daChi, davanti].find((t) => t && t.pannelloApp) || null;
-  const app = scheda ? scheda.pannelloApp.app : (P && P.catalogo(String(action.app || '')) ? String(action.app) : 'editor');
+  // L'app che il modello nomina vince su quella davanti: «metti Specchia nella barra della foto» si chiede anche dalla home.
+  const detta = P && P.catalogo(String(action.app || '')) ? String(action.app) : '';
+  const scheda = [daChi, davanti].find((t) => t && t.pannelloApp && (!detta || t.pannelloApp.app === detta)) || null;
+  const app = scheda ? scheda.pannelloApp.app : detta || 'editor';
   if (op === 'foto') {
     const richiesta = String(action.richiesta ?? '').trim();
     if (!richiesta || !tabs?.barra?.destro) return { executed: false, kept: false, output: { error: 'manca la richiesta' } };
