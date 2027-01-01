@@ -307,7 +307,8 @@ function cosaNomina(comando, perimetro) {
         || tutte.some((w) => (w.nome == null ? dentro(f, w.cartella, perimetro.maiuscole) : lettere(w.nome) > 2 && puoEssere(w.nome, f))
           || (JOLLY.test(w.ultimo) && lettere(w.ultimo) > 2 && puoEssere(w.ultimo, f)));
     },
-    esce: (f) => sospetti.length > 0 || pezzi.some((p) => staDentro(p, f) || ((fuori.has(p) || p.classe !== 'qui') && p.parole.some((w) => prende(w, f)))),
+    esce: (f) => sospetti.length > 0 || letti.some((p) => p.parole.some((w) => prende(w, f)))
+      || pezzi.some((p) => staDentro(p, f) || ((fuori.has(p) || p.classe !== 'qui') && p.parole.some((w) => prende(w, f)))),
     tocca: (f) => tutte.some((w) => prende(w, f)),
   };
 }
