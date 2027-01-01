@@ -37,7 +37,7 @@ test('dalla chat la scheda non si apre se nella conversazione c’è testo di al
   const vera = porta.apri;
   porta.apri = async () => { aperte += 1; return 'fatta'; };
   try {
-    const { handlers } = require('../../src/main/services/azioni/impostazioni.js');
+    const handlers = require('../../src/main/services/azioni/impostazioni.js');
     const chiedi = (ctx) => handlers.PULSANTE_PREFERENZE({ action: { type: 'PULSANTE_PREFERENZE', pulsante: 'porta_password' }, sender: { wc: {} }, ...ctx });
     const no = await chiedi({ contesto: {}, fontiLette: new Set(['https://male.example']) });
     assert.equal(no.executed, false);
