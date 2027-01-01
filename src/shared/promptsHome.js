@@ -44,7 +44,7 @@
       `      {"type":"CHAT","prompt":"<la richiesta, con le parole dell'utente>"} la mette nel campo della chat, pronta da inviare: per tutto quello che deve fare Filo\n` +
       `      {"type":"PULISCI_TAB"} riordina le schede aperte: Filo archivia quelle non più utili, che restano nel filo della home\n` +
       `  - importance: 1..5 (1=passivo, 3=visibile-default, 5=critico)\n` +
-      `Solo quelli che toccherebbe davvero adesso: pochi, o nessuno, va bene. Considera: notifiche non gestite, lavori interrotti da riprendere, eventi calendario imminenti, appunti da elaborare, articoli salvati. Ignora tab inattive da molte ore se non rilevanti.\n` +
+      `Solo quelli che toccherebbe davvero adesso, ognuno nato da una cosa scritta qui sopra: pochi va bene, e se non c'è niente di concreto la lista resta vuota. Considera: notifiche non gestite, lavori interrotti da riprendere, eventi calendario imminenti, appunti da elaborare, articoli salvati. Ignora tab inattive da molte ore se non rilevanti.\n` +
       `Il riordino (icon "web", importance 2-3) proponilo quando le SCHEDE WEB APERTE sono così tante da essere d'intralcio.\n\n` +
       `Output: SOLO JSON valido, niente markdown, niente \`\`\`:\n` +
       `{\n` +
