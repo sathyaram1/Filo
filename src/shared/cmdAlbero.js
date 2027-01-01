@@ -475,12 +475,11 @@
     const comandi = [];
     const documenti = [];
     const valori = [];
-    const testi = (parole) => parole.flatMap((p) => p.pezzi.flatMap((x) => {
-      if (x.tipo !== 'sostituzione') return x.tipo === 'testo' ? [x.v] : [];
-      return [...comandiDi(x.lista)].flatMap((n) => testi([...(n.parole || []), ...(n.valori || [])]));
-    }));
-    // Un pezzo di parola da solo non dice il nome: `r''m` è `rm`.
-    const intera = (p) => testoDellaParola(p) ?? testi([p]).join(' ');
+    // Il testo che si legge in una parola, con quello dei comandi che la scrivono.
+    const intera = (p) => p.pezzi.map((x) => {
+      if (x.tipo !== 'sostituzione') return x.v || '';
+      return ` ${[...comandiDi(x.lista)].flatMap((n) => [...(n.parole || []), ...(n.valori || [])].map(intera)).join(' ')} `;
+    }).join('');
     const scorri = (lista) => {
       for (const n of comandiDi(lista)) {
         const date = (n.assegna || []).filter((a) => !DI_LINGUA.test(a.nome)).map((a) => intera(a.parola));
