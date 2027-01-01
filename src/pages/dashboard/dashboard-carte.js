@@ -1477,7 +1477,7 @@
     Griglia().init({
       altroEl, layout: () => layout, el, icona, appDi, letteraDi, etichettaUso, usaTasto, apri, apriMenu, chiudiMenu, avviso,
       contaGesto, contaFine, contaRilascio, prendi, presa: () => presa, fineTrascinamento, ferma, muovi, rimettiInVista, rimettiCarta,
-      vociLettera, vociDisposizione, vociNelPiu, fraseTolta, siAnnulla, prossimaSveglia, disegnaInCella,
+      vociLettera, vociDisposizione, vociNelPiu, fraseTolta, decoraProfilo: deps.decoraProfilo, siAnnulla, prossimaSveglia, disegnaInCella,
       lettere: () => (dati.impostazioni && dati.impostazioni.doppioTocco && dati.impostazioni.doppioTocco.lettere) || [],
       menuAperto: () => !!menuAperto,
       nascosteSinistra: () => C.nascosteSinistra(datiSinistra(), layout),
