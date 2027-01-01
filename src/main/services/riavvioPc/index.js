@@ -1,0 +1,619 @@
+// Il riavvio che un aggiornamento di Windows aspetta (#4308): il giro che guarda, la carta della home, la chiusura gentile dei
+// programmi, il riavvio e il ritorno. Quando si può lo decide src/shared/riavvioPc.js; Windows lo tocca sistema.js, Filo lo
+// salva filo.js. Prove: tests/unit/riavvioPcGiro.test.mjs, tests/riavvio-pc.spec.mjs (il comando vero non parte mai).
+'use strict';
+
+const os = require('node:os');
+const Sistema = require('./sistema');
+const Filo = require('./filo');
+const { variabileDiProva } = require('../../variabiliDiProva');
+
+const R = () => globalThis.SN_RIAVVIO_PC;
+const Mem = () => globalThis.SN_FILO_MEMORY;
+const electron = () => require('electron');
+
+const CHIAVE = 'filo_riavvio';
+const CARTA = 'riavvio-pc';
+const RIGA = 'riavvio-fatto';
+const MINUTO = 60 * 1000;
+const GIRO_LENTO_MS = 10 * MINUTO;  // nessun aggiornamento aspetta
+const GIRO_MS = 5 * MINUTO;
+const GIRO_VICINO_MS = MINUTO;      // quasi il momento
+// Prima di chiedere a Windows chi suona: con l'utente al computer non cambierebbe niente.
+const ASCOLTA_DOPO_S = 5 * 60;
+const NON_PARTITO_MS = 10 * MINUTO;
+const RIPETUTO_MS = 3 * 24 * 60 * MINUTO;
+const PERMESSO_MS = 12 * 60 * MINUTO;
+// Quanto un programma può metterci a ricomparire prima di dire che non si è riaperto.
+const RITORNO_MS = 60 * 1000;
+
+const _dip = {
+  adatto: () => process.platform === 'win32',
+  aspetta: () => Sistema.aspetta(),
+  stato: () => Sistema.stato(),
+  finestre: () => Sistema.finestre(),
+  ritorno: () => Sistema.ritorno(),
+  esito: (da) => Sistema.esito(da),
+  suona: () => Sistema.suona(),
+  chiudi: (w) => Sistema.chiudi(w),
+  davanti: (w) => Sistema.davanti(w),
+  riavvia: () => Sistema.riavvia(),
+  riapriUnaVolta: (si) => Sistema.riapriUnaVolta(si),
+  riapri: (g) => Sistema.riapri(g),
+  apriCartella: (d) => Sistema.apriCartella(d),
+  vicino: (v, p) => Sistema.vicinoAllOrologio(v, p),
+  icona: async (exe) => { const i = await electron().app.getFileIcon(exe, { size: 'small' }); return i.isEmpty() ? '' : i.toDataURL(); },
+  lavori: (o) => Filo.lavori(o),
+  filo: () => Filo.fatti(),
+  quanteSchede: () => Filo.quanteSchede(),
+  salva: (altro) => Filo.salva(altro),
+  bios: () => require('../salute').biosAspetta(),
+  avviso: (o) => require('../../avvisoRiavvio').mostra(o),
+  fermoS: () => electron().powerMonitor.getSystemIdleTime(),
+  avviato: () => Date.now() - os.uptime() * 1000,
+  adesso: () => Date.now(),
+  pausa: (ms) => new Promise((ok) => setTimeout(ok, ms)),
+  sveglio: () => { const b = electron().powerSaveBlocker; const n = b.start('prevent-app-suspension'); return () => b.stop(n); },
+  annuncia: () => {},
+  notifica: (testo) => require('../avvisoSistema').mostra(null, { testo, chiave: CARTA }),
+};
+function imposta(d) { Object.assign(_dip, d || {}); }
+
+const normale = (fn) => require('../../shim/storage').runNormale(fn);
+const config = async () => R().normalizza((await normale(() => globalThis.SN_STORAGE.getSettings())).riavvioPc);
+
+// ── Ciò che si ricorda fra un avvio e l'altro ───────────────────────────────
+let st = null;
+async function carica() {
+  if (st) return st;
+  const s = await normale(() => globalThis.SN_STORAGE.getRaw(CHIAVE, null));
+  // `auto`: l'ultimo riavvio fatto da solo. `permesso`: «riavvia stanotte». `ricordo`: cosa c'era prima di spegnere.
+  // `riga`: ciò che la home racconta dopo.
+  if (!st) st = { detti: {}, aspettaDa: null, quali: [], auto: null, nonPrimaDi: 0, permesso: null, unaVolta: false, acceso: 0, ricordo: null, riga: null, ...(s && typeof s === 'object' ? s : {}) };
+  return st;
+}
+const copia = (v) => JSON.parse(JSON.stringify(v));
+const salva = () => normale(() => globalThis.SN_STORAGE.setRaw(CHIAVE, copia(st)));
+async function unaVolta(si) {
+  if (st.unaVolta === si) return;
+  if (await _dip.riapriUnaVolta(si) || !si) { st.unaVolta = si; await salva(); }
+}
+
+// ── Cosa succede adesso: la carta lo mostra, e non sopravvive a Filo ────────
+// fase: '' (la proposta), legge, elenco, chiusura, attende, ferma, avviso, riavvio.
+const FERMO = () => ({ fase: '', righe: [], nota: '', nome: '', causa: '', da: 'carta', programmi: [], finestre: [], rit: null });
+let vivo = FERMO();
+let visto = { perche: [], aperti: [], scade: null };
+// Ogni cosa che comincia o si ferma cambia giro: chi stava aspettando si accorge di non valere più.
+let corsa = 0;
+const IN_MOTO = new Set(['chiusura', 'attende', 'avviso', 'riavvio']);
+function passa(cosa) { Object.assign(vivo, cosa); _dip.annuncia(); }
+function riposa() { corsa += 1; vivo = FERMO(); _dip.annuncia(); }
+const no = (error) => ({ ok: false, error });
+const NON_QUI = 'Su questo computer non so se un aggiornamento aspetta un riavvio.';
+const GIA = 'Me ne sto già occupando.';
+
+async function avviso(tipo) { return (await normale(() => Mem().listNotifications())).find((n) => n.action && n.action.tipo === tipo) || null; }
+async function togliAvviso(tipo) {
+  const n = await avviso(tipo);
+  if (n) await normale(() => Mem().dismissNotification(n.id));
+}
+const testoDaSolo = () => (st.aspettaDa ? R().titoloCarta(visto.scade, _dip.adesso()) : 'Il PC deve riavviarsi per finire il lavoro');
+async function mostraCarta() {
+  const testo = testoDaSolo();
+  const n = await avviso(CARTA);
+  if (!n) await normale(() => Mem().addNotification({ kind: 'info', text: testo, action: { tipo: CARTA } }));
+  else await normale(() => Mem().setNotificationText(n.id, testo));
+  _dip.annuncia();
+}
+
+// ── Leggere il computer ─────────────────────────────────────────────────────
+let misura = null;
+let quietoDa = null;
+let alLavoro = [];
+async function leggi({ conTurno = true } = {}) {
+  const f = await _dip.stato();
+  if (!f) return null;
+  const ora = _dip.adesso();
+  const l = R().alLavoro(misura, f.misura);
+  if (l) {
+    if (!l.quieto) quietoDa = null;
+    else if (quietoDa === null) quietoDa = misura.ora;
+    alLavoro = l.processi;
+  } else if (!f.misura) quietoDa = null;
+  if (f.misura) misura = f.misura;
+  const filo = _dip.filo();
+  const lavori = _dip.lavori({ conTurno });
+  const fermoS = _dip.fermoS();
+  const permesso = !!(st.permesso && ora < st.permesso.fino);
+  const auto = st.auto;
+  const giaFatto = !!auto && (st.quali.length && auto.quali.length ? st.quali.every((q) => auto.quali.includes(q)) : ora - auto.quando < RIPETUTO_MS);
+  return {
+    ...f, fermoS, lavori, schede: filo,
+    suona: filo.suona || (fermoS >= ASCOLTA_DOPO_S ? await _dip.suona() : false),
+    ascolta: filo.ascolta || f.ascolta,
+    filo: lavori.length > 0, incognito: filo.incognito > 0, testi: filo.testi.length > 0,
+    quietoDa, sveglia: R().prossimaSveglia(await normale(() => Mem().listTimers()), ora),
+    bios: await _dip.bios(), ripetuto: giaFatto && !permesso, nonPrimaDi: st.nonPrimaDi, aspettaDa: st.aspettaDa,
+  };
+}
+const nomiDi = (finestre) => [...new Set((finestre || []).map((w) => w.nome).filter(Boolean))];
+
+// ── Il giro ─────────────────────────────────────────────────────────────────
+let sveglia = null;
+function tieniSveglio(si) {
+  if (si && !sveglia) sveglia = _dip.sveglio();
+  else if (!si && sveglia) { sveglia(); sveglia = null; }
+}
+let inGiro = null;
+/** Guarda e, se è il momento, riavvia o lo dice. Ritorna fra quanto riguardare. */
+function giro() {
+  if (!inGiro) inGiro = unGiro().finally(() => { inGiro = null; });
+  return inGiro;
+}
+async function unGiro() {
+  if (!_dip.adatto()) return GIRO_LENTO_MS;
+  await carica();
+  await rigaVecchia();
+  if (IN_MOTO.has(vivo.fase)) return GIRO_MS;
+  let cfg = await config();
+  const ora = _dip.adesso();
+  const a = await _dip.aspetta();
+  if (a.aspetta === null) { tieniSveglio(false); return GIRO_LENTO_MS; }
+  if (st.permesso && ora >= st.permesso.fino) st.permesso = null;
+  st.acceso = ora;
+  if (!a.aspetta && !st.permesso) {
+    tieniSveglio(false);
+    visto = { perche: [], aperti: [], scade: null };
+    if (st.aspettaDa) { st.aspettaDa = null; st.quali = []; st.detti = {}; await salva(); if (!vivo.fase) await togliAvviso(CARTA); _dip.annuncia(); }
+    await unaVolta(false);
+    return GIRO_LENTO_MS;
+  }
+  st.aspettaDa = a.aspetta ? st.aspettaDa || ora : null;
+  st.quali = a.quali;
+  await salva();
+  // Chiesto apposta per stanotte vale anche con la funzione spenta, per quella volta.
+  if (st.permesso) cfg = { ...cfg, acceso: true, soloAvviso: false };
+  await unaVolta(cfg.acceso);
+  const f = await leggi();
+  if (!f) { tieniSveglio(false); return GIRO_MS; }
+  const m = R().motivi(f, cfg, ora);
+  visto = { perche: m, aperti: nomiDi(f.finestre), scade: f.scade };
+  // `elenco`, `ferma`: l'utente sta decidendo sulla carta, e non gli si riavvia sotto le mani.
+  if (cfg.acceso && !m.length && !vivo.fase) { tieniSveglio(false); await daSolo(cfg); return GIRO_MS; }
+  tieniSveglio(cfg.acceso && R().mancaSoloTempo(m));
+  const dire = R().daDire({ ...f, aspetta: a.aspetta }, m, cfg, st.detti, ora);
+  if (dire) {
+    if (dire === 'ora') {
+      // A meno di un'ora la prima volta vale anche come seconda.
+      st.detti = { ...st.detti, scade: f.scade, ...(f.scade - ora <= R().ORA ? { vicino: f.scade } : {}) };
+      const aperti = visto.aperti.length ? ` Salva ciò che hai aperto in ${R().inFila(visto.aperti)}.` : '';
+      _dip.notifica(`${R().titoloCarta(f.scade, ora)} per finire un aggiornamento.${aperti}`);
+    } else st.detti = { ...st.detti, giorno: R().giornoDi(ora), rimandaA: null };
+    await salva();
+    await mostraCarta();
+  } else if (!vivo.fase && await avviso(CARTA)) {
+    if (!cfg.acceso && !(f.scade > ora)) await togliAvviso(CARTA); else await mostraCarta();
+  }
+  _dip.annuncia();
+  return f.fermoS + 5 * 60 >= cfg.minuti * 60 ? GIRO_VICINO_MS : GIRO_MS;
+}
+
+async function daSolo(cfg) {
+  corsa += 1;
+  const mia = corsa;
+  passa({ ...FERMO(), fase: 'avviso', da: 'solo' });
+  const a = await _dip.avviso({ aggiornamento: !!st.aspettaDa, minuti: cfg.minuti });
+  try {
+    if (mia !== corsa) return;
+    if (!a.intatto) { await annullato(); return; }
+    // Un minuto dopo può essere cambiato tutto: si rilegge, e una cosa nuova vale come un no.
+    const [f, rit] = await Promise.all([leggi(), _dip.ritorno()]);
+    const m = f ? R().motivi(f, cfg, _dip.adesso()) : ['illeggibile'];
+    if (m.includes('usato') || a.toccato()) { await annullato(); return; }
+    if (m.length) { riposa(); return; }
+    await riavvia(mia, { f, rit, programmi: [], ancora: () => !a.toccato() && _dip.fermoS() >= cfg.minuti * 60 });
+  } finally { a.chiudi(); }
+}
+async function annullato() {
+  st.nonPrimaDi = R().domani(_dip.adesso());
+  st.permesso = null;
+  await salva();
+  riposa();
+}
+
+// ── «Riavvia adesso» ────────────────────────────────────────────────────────
+const SI_INTERROMPE = 'si interrompe';
+async function righeDi(f, programmi, rit, da) {
+  const righe = [];
+  const rischio = (testo, altro = {}) => righe.push({ id: `r${righe.length}`, testo, rischio: true, ...altro });
+  for (const l of f.lavori) rischio(`Filo sta facendo ${l}: ${SI_INTERROMPE}`);
+  if (f.copia) rischio(`C’è una copia di file in corso: ${SI_INTERROMPE}`);
+  if (f.stampa) rischio(`C’è una stampa in corso: ${SI_INTERROMPE}`);
+  if (f.ascolta) rischio(`Un programma sta usando il microfono o la videocamera: ${SI_INTERROMPE}`);
+  if (f.utenti) rischio('Un’altra persona ha il suo account aperto: perde ciò che non ha salvato');
+  const conFinestra = new Set(programmi.flatMap((g) => g.pid));
+  const nascosti = f.misura ? _dip.vicino(rit.vicino, f.misura.processi.filter((x) => alLavoro.includes(x.p) && !conFinestra.has(x.p))) : [];
+  for (const g of nascosti) rischio(`${g.nome} sta lavorando: ${SI_INTERROMPE}`);
+  if (f.schede.incognito) rischio(f.schede.incognito > 1 ? 'Le finestre in incognito non tornano' : 'La finestra in incognito non torna');
+  for (const t of f.schede.testi) rischio(`Il testo scritto in «${t}» non torna`);
+  const icone = await Promise.all(programmi.map((g) => (g.exe ? Promise.resolve(_dip.icona(g.exe)).catch(() => '') : '')));
+  programmi.forEach((g, i) => righe.push({
+    id: g.chiave, programma: true, rischio: g.lavora, icona: icone[i],
+    testo: g.lavora ? `${g.nome} sta lavorando: chiudendolo ${SI_INTERROMPE}` : g.nome,
+    coda: g.documenti.length ? g.documenti.map(R().nomeFile).join(', ') : da === 'solo' ? '' : 'torna senza documento',
+    titolo: g.documenti.length ? g.documenti.join('\n') : g.titoli.join('\n') || g.nome,
+  }));
+  return righe.sort((a, b) => Number(!!b.rischio) - Number(!!a.rischio));
+}
+
+/**
+ * La strada di ogni riavvio chiesto: la carta, la chat, Salute del computer, il BIOS. Se non c'è niente da chiudere parte
+ * subito; `conferma` chiede comunque (la chat: una pagina letta da Filo non deve poter riavviare).
+ */
+async function chiedi({ da = 'carta', conferma: semprePrima = false } = {}) {
+  if (!_dip.adatto()) return no(NON_QUI);
+  if (IN_MOTO.has(vivo.fase)) return no(GIA);
+  await carica();
+  corsa += 1;
+  const mia = corsa;
+  vivo = { ...FERMO(), fase: 'legge', da };
+  await mostraCarta();
+  const [f, rit] = await Promise.all([leggi({ conTurno: da !== 'chat' }), _dip.ritorno()]);
+  if (mia !== corsa) return no('Fermato.');
+  if (!f || !f.finestre) { passa({ fase: 'ferma', causa: 'lettura' }); return no(frase()); }
+  const programmi = R().programmi(f.finestre, rit.recenti, alLavoro);
+  const righe = await righeDi(f, programmi, rit, da);
+  if (mia !== corsa) return no('Fermato.');
+  Object.assign(vivo, { righe, programmi, f, rit, nota: righe.length && f.password !== false ? 'Dopo il riavvio il PC chiede la password' : '' });
+  if (!righe.length && !semprePrima) { passa({ fase: 'chiusura' }); lancia(mia); return { ok: true, parte: true }; }
+  passa({ fase: 'elenco' });
+  return { ok: true, elenco: true, aperti: programmi.map((g) => g.nome), rischi: righe.filter((r) => r.rischio).length };
+}
+
+/** «Chiudi e riavvia», e «Continua» dopo una sosta. */
+async function conferma() {
+  if (vivo.fase !== 'elenco' && vivo.fase !== 'ferma') return no(vivo.fase ? GIA : 'Non c’è più niente da confermare.');
+  // Fermo prima ancora di sapere cosa c'è da chiudere: si ricomincia da lì.
+  if (!vivo.f) return chiedi({ da: vivo.da });
+  corsa += 1;
+  passa({ fase: 'chiusura', nome: '', causa: '' });
+  lancia(corsa);
+  return { ok: true };
+}
+function lancia(mia) {
+  chiudiTutto(mia).catch((e) => { console.warn('[Filo] riavvio del computer:', e?.message || e); if (mia === corsa) passa({ fase: 'ferma', causa: 'windows' }); });
+}
+
+const PASSO_MS = 1500;
+const PASSO_LUNGO_MS = 4000;
+// Dopo «Salva» la finestra resta qualche istante mentre scrive: solo se insiste l'utente ha annullato.
+const GIRI_DI_PAZIENZA = 3;
+async function chiudiTutto(mia) {
+  const inizio = _dip.adesso();
+  const fermo = (causa, w) => { if (mia === corsa) passa({ fase: 'ferma', causa, nome: w ? w.nome : '' }); };
+  const conta = new Map();   // finestra → { vista, chiedeva, calma, appesa }
+  let esiti = null;
+  for (;;) {
+    const { finestre } = await _dip.finestre();
+    if (mia !== corsa) return;
+    if (!finestre) { fermo('lettura'); return; }
+    if (!finestre.length) break;
+    // Si chiede una volta sola, a quelle di adesso: una finestra nata dopo è una domanda del programma, e chiuderla
+    // risponderebbe al posto dell'utente.
+    if (!esiti) {
+      esiti = await _dip.chiudi(finestre);
+      const negata = finestre.find((w) => esiti[`${w.h}:${w.p}`] === 'negato');
+      if (negata) { fermo('negato', negata); return; }
+    } else {
+      for (const w of finestre) {
+        const c = conta.get(w.h) || { vista: 0, chiedeva: false, calma: 0, appesa: 0 };
+        conta.set(w.h, c);
+        c.vista += 1;
+        c.appesa = w.appesa ? c.appesa + 1 : 0;
+        if (w.chiede) { c.chiedeva = true; c.calma = 0; } else if (c.chiedeva) c.calma += 1;
+        if (c.appesa > GIRI_DI_PAZIENZA) { fermo('appeso', w); return; }
+        if (c.calma > GIRI_DI_PAZIENZA) { fermo('annullato', w); return; }
+      }
+      const chi = finestre.find((w) => w.chiede) || finestre.find((w) => conta.get(w.h).vista > 1);
+      if (chi && (vivo.fase !== 'attende' || vivo.finestra !== chi.h || vivo.chiede !== chi.chiede)) {
+        if (vivo.finestra !== chi.h) await _dip.davanti(chi);
+        if (mia !== corsa) return;
+        passa({ fase: 'attende', nome: chi.nome, finestra: chi.h, chiede: chi.chiede });
+      }
+      if (_dip.adesso() - inizio > R().ATTESA_RISPOSTA_MS) { fermo('tardi', chi || finestre[0]); return; }
+    }
+    await _dip.pausa(_dip.adesso() - inizio < 30 * 1000 ? PASSO_MS : PASSO_LUNGO_MS);
+    if (mia !== corsa) return;
+  }
+  await riavvia(mia, { f: vivo.f, rit: vivo.rit, programmi: vivo.programmi });
+}
+
+/** «Lascia stare»: chi era già stato chiuso si riapre. */
+async function lascia() {
+  await carica();
+  const { fase, programmi } = vivo;
+  if (fase === 'riavvio') return no('Il PC si sta già riavviando.');
+  riposa();
+  if (!st.aspettaDa) await togliAvviso(CARTA);
+  _dip.annuncia();
+  if (['chiusura', 'attende', 'ferma'].includes(fase)) await riapriChiusi(programmi);
+  return { ok: true };
+}
+const chiavi = (finestre) => new Set(R().programmi(finestre, []).map((g) => g.chiave));
+async function riapriChiusi(programmi) {
+  if (!programmi.length) return;
+  const { finestre } = await _dip.finestre();
+  if (!finestre) return;
+  const ci = chiavi(finestre);
+  for (const g of programmi) if (!ci.has(g.chiave)) await _dip.riapri(g);
+}
+
+// ── Il riavvio ──────────────────────────────────────────────────────────────
+async function riavvia(mia, { f, rit, programmi, ancora = () => true }) {
+  const solo = vivo.da === 'solo';
+  const ora = _dip.adesso();
+  passa({ fase: 'riavvio' });
+  const prima = { auto: st.auto, permesso: st.permesso };
+  st.ricordo = {
+    quando: ora, da: vivo.da, aggiornamento: !!st.aspettaDa, schede: _dip.quanteSchede(), cartelle: rit.cartelle,
+    vicino: f.misura ? _dip.vicino(rit.vicino, f.misura.processi) : [],
+    programmi: programmi.map(({ chiave, nome, exe, app, documenti, resta }) => ({ chiave, nome, exe, app, documenti, ...(resta ? { resta } : {}) })),
+  };
+  if (solo) st.auto = { quali: st.quali, quando: ora };
+  st.permesso = null;
+  const indietro = async (causa) => {
+    Object.assign(st, { ricordo: null, ...prima });
+    if (solo) st.nonPrimaDi = R().domani(_dip.adesso());
+    await salva();
+    if (!st.aspettaDa || !(await config()).acceso) await unaVolta(false);
+    if (mia !== corsa) return;
+    if (!causa) { riposa(); return; }
+    passa({ fase: 'ferma', causa });
+    await mostraCarta();
+  };
+  if (!await unaVoltaPerCerto() || !await _dip.salva({ [CHIAVE]: copia(st) })) { await indietro('salvataggio'); return; }
+  if (!ancora()) { await indietro(''); return; }
+  if (!await _dip.riavvia()) { await indietro('windows'); return; }
+  const t = setTimeout(() => { if (mia === corsa && vivo.fase === 'riavvio') indietro('windows').catch(() => {}); }, NON_PARTITO_MS);
+  if (t.unref) t.unref();
+}
+// Senza Filo che si riapre le schede tornerebbero lo stesso, ma nessuno riaprirebbe i programmi né direbbe cosa è successo.
+async function unaVoltaPerCerto() {
+  st.unaVolta = false;
+  await unaVolta(true);
+  return st.unaVolta;
+}
+
+// ── Dopo ────────────────────────────────────────────────────────────────────
+let riavviato = false;
+/** Prima che nasca la finestra: questo Filo è quello che si riapre dopo un riavvio? */
+async function allAvvio() {
+  if (!_dip.adatto()) return;
+  await carica();
+  const avviato = _dip.avviato();
+  const r = st.ricordo;
+  if (r && avviato > r.quando) riavviato = true;
+  // Da fuori (il menu Start, Windows da sé): conta solo se Filo era aperto, e allora si è riaperto lui.
+  else if (!r && st.unaVolta && st.aspettaDa && avviato > st.acceso) {
+    riavviato = true;
+    st.ricordo = { quando: st.acceso, da: 'fuori', aggiornamento: true, schede: 0, cartelle: [], vicino: [], programmi: [] };
+  } else st.ricordo = null;
+  if (riavviato) st.unaVolta = false; // Windows l'ha consumata
+  await salva();
+}
+const appenaRiavviato = () => riavviato;
+
+async function dopoIlRiavvio() {
+  const r = st && st.ricordo;
+  if (!riavviato || !r) return;
+  const quando = _dip.avviato();
+  const a = await _dip.esito(r.quando);
+  if (r.da === 'fuori' && a.aspetta !== false) { st.ricordo = null; await salva(); return; }
+  st.riga = { quando, aggiornamento: r.aggiornamento, fallito: a.male > 0, mancano: [], tornati: [], controllato: false, vista: 0 };
+  const programmi = r.programmi.filter((g) => !g.resta);
+  // Windows e i programmi che partono da soli hanno il loro tempo: ciò che torna da sé non si apre due volte.
+  await _dip.pausa(15 * 1000);
+  const f = await _dip.stato();
+  const ci = f && f.finestre ? chiavi(f.finestre) : null;
+  if (r.da !== 'fuori' && f && ci) {
+    for (const g of programmi) if (!ci.has(g.chiave)) await _dip.riapri(g);
+    const vivi = new Set(((f.misura && f.misura.processi) || []).map((x) => String(x.e).toLowerCase()));
+    if (f.misura) for (const g of r.vicino) if (!vivi.has(g.exe.toLowerCase())) await _dip.riapri(g);
+    const aperte = new Set((await _dip.ritorno()).cartelle.map((d) => d.toLowerCase()));
+    for (const d of r.cartelle) if (!aperte.has(d.toLowerCase())) await _dip.apriCartella(d);
+  }
+  const mancano = await chiManca(programmi);
+  const nonCi = new Set((mancano || programmi).map((g) => g.chiave));
+  st.riga.tornati = [
+    ...(r.schede ? [{ testo: r.schede > 1 ? `${r.schede} schede di Filo` : 'La scheda di Filo' }] : []),
+    ...programmi.filter((g) => !nonCi.has(g.chiave)).map((g) => ({ testo: g.nome, coda: g.documenti.map(R().nomeFile).join(', '), titolo: g.documenti.join('\n') })),
+    ...(r.da !== 'fuori' ? r.cartelle.map((d) => ({ testo: R().nomeFile(d) || d, coda: 'cartella', titolo: d })) : []),
+  ];
+  st.riga.mancano = (mancano || []).map(({ chiave, nome, exe, app, documenti }) => ({ chiave, nome, exe, app, documenti }));
+  st.riga.controllato = !!mancano && r.da !== 'fuori' && _dip.quanteSchede() >= r.schede;
+  st.ricordo = null;
+  st.acceso = _dip.adesso();
+  await salva();
+  await togliAvviso(RIGA);
+  await normale(() => Mem().addNotification({ kind: 'info', text: testoRiga(), action: { tipo: RIGA } }));
+  _dip.annuncia();
+}
+// Quelli senza finestra dopo un minuto; null se non si riesce a guardare.
+async function chiManca(programmi) {
+  let mancano = programmi;
+  const fine = _dip.adesso() + RITORNO_MS;
+  while (mancano.length) {
+    const { finestre } = await _dip.finestre();
+    if (!finestre) return null;
+    const ci = chiavi(finestre);
+    mancano = mancano.filter((g) => !ci.has(g.chiave));
+    if (!mancano.length || _dip.adesso() >= fine) break;
+    await _dip.pausa(PASSO_LUNGO_MS);
+  }
+  return mancano;
+}
+const testoRiga = () => R().testoFatto({ ...st.riga, mancano: st.riga.mancano.map((g) => g.nome) }, _dip.adesso());
+/** «Riprova» sulla riga: riapre chi non era tornato. */
+async function riprova() {
+  await carica();
+  if (!st.riga || !st.riga.mancano.length) return no('Non manca più niente.');
+  const prima = st.riga.mancano;
+  for (const g of prima) await _dip.riapri(g);
+  const mancano = await chiManca(prima);
+  if (!st.riga || !mancano) return no('Non riesco a vedere quali programmi sono aperti.');
+  const nonCi = new Set(mancano.map((g) => g.chiave));
+  st.riga.tornati.push(...prima.filter((g) => !nonCi.has(g.chiave)).map((g) => ({ testo: g.nome, coda: g.documenti.map(R().nomeFile).join(', '), titolo: g.documenti.join('\n') })));
+  st.riga.mancano = mancano;
+  await salva();
+  const n = await avviso(RIGA);
+  if (n) await normale(() => Mem().setNotificationText(n.id, testoRiga()));
+  _dip.annuncia();
+  return mancano.length ? no(`${R().inFila(mancano.map((g) => g.nome))} non si ${mancano.length > 1 ? 'aprono' : 'apre'}: provaci tu.`) : { ok: true };
+}
+// La riga vale fino alla fine del giorno in cui l'utente l'ha potuta vedere, non di quello del riavvio.
+async function rigaVecchia() {
+  const g = st.riga;
+  if (!g) return;
+  const ora = _dip.adesso();
+  if (!g.vista) { if (_dip.fermoS() < 60) { g.vista = ora; await salva(); } return; }
+  if (ora < R().domani(g.vista)) return;
+  st.riga = null;
+  await salva();
+  await togliAvviso(RIGA);
+  _dip.annuncia();
+}
+
+// ── Ciò che la carta e la chat chiedono ─────────────────────────────────────
+async function piuTardi() {
+  await carica();
+  if (IN_MOTO.has(vivo.fase)) return no(GIA);
+  st.detti = { ...st.detti, giorno: R().giornoDi(_dip.adesso()), rimandaA: null };
+  await salva();
+  await togliAvviso(CARTA);
+  riposa();
+  return { ok: true };
+}
+const stasera = (ora) => { const d = new Date(ora); d.setHours(20, 0, 0, 0); return Math.max(d.getTime(), ora + 2 * 60 * MINUTO); };
+/** «Ricordamelo stasera», o all'ora detta in chat. */
+async function ricorda(quando) {
+  if (!_dip.adatto()) return no(NON_QUI);
+  const r = await piuTardi();
+  if (!r.ok) return r;
+  if (!st.aspettaDa) return no('Nessun aggiornamento aspetta un riavvio.');
+  const ora = _dip.adesso();
+  st.detti.rimandaA = quando > ora ? quando : stasera(ora);
+  await salva();
+  return { ok: true, quando: st.detti.rimandaA };
+}
+/** «Riavvia stanotte»: non prima di quell'ora, e sempre alle condizioni di chi riavvia da solo. Dice subito cosa lo fermerebbe. */
+async function programma(quando) {
+  if (!_dip.adatto()) return no(NON_QUI);
+  if (IN_MOTO.has(vivo.fase)) return no(GIA);
+  await carica();
+  const ora = _dip.adesso();
+  if (!(quando > ora)) return no('Serve un’ora che deve ancora venire.');
+  st.nonPrimaDi = quando;
+  st.permesso = { fino: quando + PERMESSO_MS };
+  await salva();
+  const f = await leggi({ conTurno: false });
+  if (!f) return { ok: true, quando, impedisce: ['illeggibile'], aperti: [] };
+  const m = R().motivi(f, { ...(await config()), acceso: true, soloAvviso: false }, ora).filter((k) => !['usato', 'rimandato', 'lavora', 'suona'].includes(k));
+  visto = { perche: m, aperti: nomiDi(f.finestre), scade: f.scade };
+  return { ok: true, quando, impedisce: m, aperti: visto.aperti };
+}
+/** «Perché non hai riavviato?»: i fatti, riletti adesso. */
+async function comeVa() {
+  if (!_dip.adatto()) return { ok: true, adatto: false };
+  await carica();
+  const a = await _dip.aspetta();
+  const cfg = await config();
+  const f = a.aspetta ? await leggi({ conTurno: false }) : null;
+  const m = f ? R().motivi(f, cfg, _dip.adesso()) : [];
+  return { ok: true, adatto: true, aspetta: a.aspetta, acceso: cfg.acceso, minuti: cfg.minuti, scade: f ? f.scade : null, impedisce: cfg.acceso ? m : ['spento', ...m], aperti: f ? nomiDi(f.finestre) : [], ultimo: st.riga ? st.riga.quando : null };
+}
+async function vai(id) {
+  const g = vivo.programmi.find((x) => x.chiave === id);
+  const w = g && vivo.f.finestre.find((x) => x.h === g.finestre[0]);
+  if (!w) return no('Quel programma non è più aperto.');
+  await _dip.davanti(w);
+  return { ok: true };
+}
+/** «Non riaprirlo dopo», e il contrario. */
+function resta(id) {
+  const g = vivo.programmi.find((x) => x.chiave === id);
+  if (!g) return no('Quel programma non è più nell’elenco.');
+  g.resta = !g.resta;
+  _dip.annuncia();
+  return { ok: true };
+}
+
+// ── Cosa mostra la home ─────────────────────────────────────────────────────
+function frase() {
+  const n = vivo.nome || 'Un programma';
+  const FERMA = {
+    annullato: `${n} è rimasto aperto: non riavvio.`,
+    tardi: `${n} aspetta una risposta da più di dieci minuti: mi sono fermato.`,
+    appeso: `${n} non risponde. Chiudilo tu, poi continuo.`,
+    negato: `Windows non mi lascia chiudere ${n}. Chiudilo tu, poi continuo.`,
+    salvataggio: 'Non riesco a salvare le tue schede, quindi non riavvio.',
+    lettura: 'Non riesco a vedere quali programmi sono aperti, quindi non riavvio.',
+    windows: 'Il riavvio non è partito. Puoi farlo dal menu Start.',
+  };
+  if (vivo.fase === 'legge') return 'Guardo cosa è aperto…';
+  if (vivo.fase === 'chiusura') return 'Chiedo ai programmi di chiudersi…';
+  if (vivo.fase === 'attende') return vivo.chiede ? `${n} ti chiede se salvare. Rispondi lì, poi continuo io.` : `${n} è ancora aperto. Se ti chiede qualcosa rispondi lì, poi continuo io.`;
+  if (vivo.fase === 'riavvio') return 'Ho salvato le tue cose. Il PC si riavvia…';
+  if (vivo.fase === 'ferma') return FERMA[vivo.causa] || FERMA.windows;
+  return testoDaSolo();
+}
+function vista() {
+  const scade = visto.scade > _dip.adesso();
+  return {
+    fase: vivo.fase, frase: frase(), nota: vivo.fase === 'elenco' ? vivo.nota : '', scade,
+    aperti: scade && !vivo.fase && visto.aperti.length ? `${visto.aperti.length > 1 ? 'Sono aperti' : 'È aperto'} ${R().inFila(visto.aperti)}.` : '',
+    perche: visto.perche.length ? `Non lo faccio da solo perché ${R().inFila(R().perche(visto.perche, visto.aperti))}` : '',
+    righe: vivo.fase === 'elenco' ? vivo.righe.map((r) => ({ ...r, ...(r.programma && (vivo.programmi.find((g) => g.chiave === r.id) || {}).resta ? { coda: 'non lo riapro', resta: true } : {}) })) : [],
+    chiude: vivo.programmi.length > 0,
+  };
+}
+/** Le notifiche per la home: la carta e la riga portano lo stato di adesso. */
+function conStato(lista) {
+  return (lista || []).filter((n) => !(n.action && n.action.tipo === RIGA && !(st && st.riga))).map((n) => {
+    const tipo = n.action && n.action.tipo;
+    if (tipo === CARTA) return { ...n, riavvio: vista() };
+    if (tipo === RIGA) return { ...n, riavvio: { frase: testoRiga(), fallito: st.riga.fallito, tornati: st.riga.tornati, mancano: st.riga.mancano.map((g) => g.nome) } };
+    return n;
+  });
+}
+
+// ── Accensione ──────────────────────────────────────────────────────────────
+let acceso = false;
+let timer = null;
+function prossimo(ms) {
+  clearTimeout(timer);
+  timer = setTimeout(() => { giro().catch((e) => { console.warn('[Filo] riavvio del computer:', e?.message || e); return GIRO_LENTO_MS; }).then(prossimo); }, ms);
+  if (timer.unref) timer.unref();
+}
+function avvia() {
+  // Nelle prove dell'app il computer è quello di chi le lancia.
+  if (acceso || !_dip.adatto() || variabileDiProva('FILO_USER_DATA')) return;
+  acceso = true;
+  dopoIlRiavvio().catch((e) => console.warn('[Filo] dopo il riavvio:', e?.message || e)).then(() => prossimo(MINUTO));
+}
+/** L'utente ha cambiato le Preferenze: spenta, la carta se ne va adesso e non al prossimo giro. */
+function cambiata() { if (acceso && !vivo.fase) prossimo(1000); }
+/** Filo si chiude e il computer resta acceso: al prossimo accesso non deve aprirsi da solo. */
+function allUscita() {
+  if (!st || !st.unaVolta || vivo.fase === 'riavvio') return;
+  _dip.riapriUnaVolta(false);
+  st.unaVolta = false;
+  require('../../shim/storage').setSync({ [CHIAVE]: copia(st) });
+}
+
+module.exports = {
+  CHIAVE, CARTA, RIGA, imposta, giro, chiedi, conferma, lascia, piuTardi, ricorda, programma, comeVa, vai, resta, riprova, conStato, vista,
+  allAvvio, appenaRiavviato, dopoIlRiavvio, avvia, cambiata, allUscita,
+  _azzera() { st = null; vivo = FERMO(); visto = { perche: [], aperti: [], scade: null }; misura = null; quietoDa = null; alLavoro = []; riavviato = false; inGiro = null; corsa += 1; tieniSveglio(false); },
+};
+globalThis.SN_RIAVVIO_PC_MAIN = module.exports;
