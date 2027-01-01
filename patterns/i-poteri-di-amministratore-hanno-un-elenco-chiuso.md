@@ -1,0 +1,17 @@
+# I poteri di amministratore hanno un elenco chiuso
+
+[← Tutti i pattern](../PATTERNS.md)
+
+**Regola.** Ciò che gira da amministratore (`src/main/services/salute/poteriScript.js`) porta i suoi passi già scritti prima
+della richiesta di Windows. Dopo, Filo può solo dire «fai il passo con questo id».
+
+- Un tipo nuovo entra in `passo()`, con ogni campo controllato lì: mai un comando, un percorso o un indirizzo da fuori.
+- Percorsi chiesti a Windows, non all'ambiente: quello lo scrive qualunque programma dell'utente.
+- Un file scaricato si controlla e si lancia da una cartella dove scrive solo l'amministratore.
+- Ogni passo ha un massimo. Chi sta ancora installando si lascia finire, e non ne parte un altro.
+- «Fatto» lo dice lo stato riletto.
+- Due versioni che non si confrontano valgono un no.
+
+**Perché.** Un errore qui lo paga tutto il computer.
+
+**Quando.** Si aggiunge qualcosa che chiede il permesso di Windows.
