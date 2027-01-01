@@ -20,7 +20,7 @@
   const RIARMO_DISPOSITIVO = 10;
   const CADUTA_MS = 5000;
   // Il nome della rete arriva dopo la connessione: oltre questo tempo «tornata» esce senza.
-  const NOME_RETE_MS = 4000;
+  const NOME_RETE_MS = 7000;
   const CAMBIO_MS = 2400;
   const SOGLIE_MAX = 20;
 
