@@ -136,8 +136,10 @@
           }
           this.i += 1;
         } else if (ch === '$' && this.s[this.i + 1] === '"') {
-          if (this.dash) no();
-          this.i += 2;
+          this.i += 1;
+          // Per dash il `$` è testo.
+          if (this.dash) testo('$', true, '\\$');
+          this.i += 1;
           this.unisci(p, this.doppie('"'), '"');
         } else if (ch === '$' || ch === '`') this.espansione(p, false);
         else {
