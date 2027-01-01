@@ -316,15 +316,14 @@ test('un adattatore Bluetooth attaccato a griglia piena sta nel «+»: nessuna a
   const { page, nelPiu } = await bluetoothNelPiu(app);
   // Finché la griglia è piena lo dice; con un posto libero torna fra le app.
   await nelPiu.click({ button: 'right' });
-  await menuDi(page).scegli('Rimetti in vista');
-  await expect(page.locator('#dashFlash')).toContainText('griglia');
-  await expect(nelPiu).toBeVisible();
+  await expect(menuDi(page).principale).toBeVisible();
+  expect(await menuDi(page).haVoce('Metti nella griglia')).toBe(false);
   await page.screenshot({ path: join(SHOTS, '3927-bluetooth-nel-piu.png') });
+  await page.keyboard.press('Escape');
   await liberaUnPosto(page);
   await nelPiu.click({ button: 'right' });
-  await menuDi(page).scegli('Rimetti in vista');
+  await menuDi(page).scegli('Metti nella griglia');
   await expect(cella(page, 'bluetooth')).toHaveCount(1);
-  await expect(page.locator('#altroFuori [data-id="bluetooth"]')).toHaveCount(0);
 });
 
 // #3927 — la stessa voce chiesta a Filo, che la mostra dall'impostazione (già accesa).
