@@ -122,6 +122,7 @@ test('«aprimi l\'episodio 2»: in una scheda dietro Filo clicca fino al video, 
       { toolCalls: [chiamata('m', 'MOSTRA_SCHEDA', { url: ep })] },
       { text: 'Ecco l\'episodio 2, è partito.' },
     ]);
+    await guardianoPassa(app, { ignota: 'due' });
     await segnaAttivazioni(app);
     const t0 = Date.now();
     await chiedi(page, 'aprimi l\'episodio 2 della serie');
