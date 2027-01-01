@@ -1,5 +1,6 @@
 // #4296 — quello che ferma l'aggiornamento a computer fermo: ogni riga è una cosa che l'utente perderebbe, o di cui si
-// accorgerebbe, se Filo si chiudesse da solo in quel momento.
+// accorgerebbe, se Filo si chiudesse da solo in quel momento. Ciò che si può fare davvero nell'app (pagine, scaricamenti,
+// registrazione, comandi lasciati accesi) lo prova tests/aggiornamento-da-fermo.spec.mjs.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
