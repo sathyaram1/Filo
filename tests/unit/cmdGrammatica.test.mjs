@@ -249,7 +249,7 @@ test('in PowerShell un nome fra virgolette e un blocco si leggono per ciò che l
 });
 
 test('un carattere invisibile davanti a un cancelletto non nasconde il comando che segue', () => {
-  // Per PowerShell U+FEFF fa parte della parola e U+0085 la chiude: nessuno dei due apre un commento dove lo vede JavaScript.
+  // U+FEFF per JavaScript è uno spazio e per PowerShell fa parte della parola; U+0085 il contrario.
   for (const s of ['\ufeff', '\u0085']) chiedono([powershell], [`echo a${s}#;Remove-Item t.txt`, `echo a${s}<#;Remove-Item t.txt #>`, `ls${s}#;cat .ssh/id_rsa`], 2);
   libere([powershell], ['ls #;Remove-Item t.txt', 'ls\t# Remove-Item t.txt', 'ls\u00a0# Remove-Item t.txt']);
 });
