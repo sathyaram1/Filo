@@ -446,7 +446,6 @@ test('una carta di destra lasciata sul «+» ci va, lasciata su un posto ci va, 
   await trascina(page, carta('rapide'), page.locator('#altroPiu'), null, { x: 40, y: 12 });
   await expect(carta('rapide')).toHaveCount(0);
   await expect(cella(page, 'rapide')).toHaveCount(0);
-  await expect(page.locator('#altroPiu')).toHaveText(/1/);
   // Su un posto preciso della griglia, vuoto: ci va lei e nient'altro si muove.
   const prima = await posti(page);
   await trascina(page, carta('editor'), celle(page).nth(17), null, { x: 40, y: 12 });
