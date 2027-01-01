@@ -1,5 +1,5 @@
-// Il guardiano (#4500): cosa vede il secondo modello che giudica un indirizzo scritto da Filo o un ricordo, e come si
-// legge la sua risposta. PURO. Non vede mai testo letto da Filo né scritto da lui, tranne la proposta a cui l'utente
+// Il guardiano (#4500, #4501): cosa vede il secondo modello che giudica un'azione o un ricordo di Filo, e come si legge la
+// sua risposta. PURO. Non vede mai testo letto da Filo né scritto da lui, tranne la proposta a cui l'utente
 // risponde in breve: è ciò che lo protegge. Prove: tests/unit/guardiano.test.mjs.
 
 (function (global) {
