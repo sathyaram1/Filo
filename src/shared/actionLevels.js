@@ -1,4 +1,4 @@
-// Registro delle azioni di Filo: per ognuna il COSTO di sbagliarla (0-4) e il CAMPO, statici, mai decisi dall'LLM.
+// Registro delle azioni di Filo: per ognuna il COSTO di sbagliarla (0-4), statico, mai deciso dall'LLM che la chiede.
 // Non decide se un'azione parte: gli ingressi li legge il dispatch e la risposta la dà SN_AUTONOMIA (#530).
 // Un'azione fuori registro o senza costo non parte: sentinella in tests/unit/autonomia.test.mjs.
 
