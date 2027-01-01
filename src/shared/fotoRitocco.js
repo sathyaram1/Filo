@@ -361,8 +361,41 @@
         return false;
       }
     }
+    // La copia ridotta per mandarla: vale per quell'invio, la foto non cambia. Si prepara solo se pesa molto.
+    let leggera = null;
+    function ridotta() {
+      const s = corrente();
+      const k = chiave(s);
+      if (leggera && leggera.k === k) return leggera.p;
+      const voce = { k, r: null };
+      const stato = M.esci(s, { lato: LATO_LEGGERA, formato: s.uscita.formato === 'image/webp' ? 'image/webp' : 'image/jpeg' });
+      voce.p = coda.catch(() => {}).then(() => global.SN_FOTO_USCITA.esporta({ bitmap: foto.bitmap, stato, blob: foto.blob, meta: foto.meta, tipo: foto.tipo }));
+      voce.p.then((r) => { voce.r = r; annuncia(); }, () => { if (leggera === voce) leggera = null; });
+      coda = voce.p;
+      leggera = voce;
+      return voce.p;
+    }
+    // I byte della versione leggera, quando manda davvero meno; 0 finché non si sa o se non serve.
+    function pesoLeggera() {
+      const r = cache && cache.k === chiave(corrente()) && cache.r;
+      if (!r || r.blob.size < PESANTE || corrente().uscita.maxByte) return 0;
+      if (!leggera || leggera.k !== cache.k) { ridotta(); return 0; }
+      return leggera.r && leggera.r.blob.size < r.blob.size * 0.6 ? leggera.r.blob.size : 0;
+    }
+    // Il riquadro di condivisione del sistema c'è solo su Mac: altrove la foto va negli appunti, pronta da incollare.
+    async function condividi({ leggera: meno = false } = {}) {
+      if (!foto) return false;
+      lasciaStrumento();
+      if (global.SN_TASTI && global.SN_TASTI.suMac()) {
+        const MSG = global.SN_MSG.MSG;
+        const gettone = await (meno ? ridotta().then(gettoneDi).catch(() => '') : preparaFuori());
+        const r = gettone && await chrome.runtime.sendMessage({ type: MSG.FOTO_FILE, op: 'condividi', gettone }).catch(() => null);
+        if (r && r.ok) { avvisaUscita('Pronta'); return true; }
+      }
+      return copia({ leggera: meno, coda: 'Incollala dove vuoi mandarla' });
+    }
     // Cosa è uscito, detto nel momento in cui esce.
-    function avvisaUscita(verbo) {
+    function avvisaUscita(verbo, poi = '') {
       const s = corrente();
       const r = cache && cache.r;
       const inAppunti = verbo === 'Copiata';
