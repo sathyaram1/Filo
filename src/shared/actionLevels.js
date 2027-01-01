@@ -108,7 +108,9 @@
     let molti = false;
     try { molti = destinatari().molti(valore(entry.destinatari, action, ctx)); } catch (_) { molti = true; }
     if (segreto || difesa || molti) costo = 4;
-    return { costo, segreto, segreti, difesa, molti, consenso: vale('consenso'), ignota: costo === 3 && vale('ignota') };
+    let consenso = 'Te lo chiedo sempre prima.';
+    try { consenso = String(valore(entry.consenso, action, ctx) || ''); } catch (_) { /* resta da chiedere */ }
+    return { costo, segreto, segreti, difesa, molti, consenso, ignota: costo === 3 && vale('ignota') };
   }
 
   // Le righe che il programma sa per certo di questa azione, per il guardiano: mai parole del modello.
