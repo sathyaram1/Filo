@@ -23,7 +23,7 @@ const bottone = (testo, extra = {}) => ({ tag: 'button', tipo: '', testo, url: '
 const link = (testo, href = 'https://negozio.example/altro', extra = {}) => ({ tag: 'a', testo, href, url: 'https://negozio.example/', ...extra });
 const campo = (tipo, extra = {}) => ({ tipo, auto: '', nome: '', visibile: true, ...extra });
 
-test('le scritte dei pulsanti d\'acquisto costano 3, in italiano e in inglese, anche con accenti e maiuscole', () => {
+test('le scritte dei pulsanti d\'acquisto costano 4, in italiano e in inglese, anche con accenti e maiuscole', () => {
   for (const s of ['Acquista ora', 'COMPRA', 'Paga 12,99 €', 'Ordina', 'Conferma l\'ordine', 'Completa l’acquisto', 'Buy now', 'Place your order', 'Pay with PayPal', 'Confirm and pay']) {
     const g = A.classifica(bottone(s));
     assert.equal(g.genere, 'acquisto', s);
