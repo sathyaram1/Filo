@@ -33,7 +33,7 @@ test('r2 il giro delle sottocartelle di ogni sottocartella, tornando con Â«cd -Â
 });
 
 test('r3 un\'assegnazione col canale chiuso non nasconde la cartella delle chiavi', async ({ app, openTab }) => {
-  const r = await esegui(app, openTab, 'y=.config; y=src >&3; cat ../$y/Filo/chiavi.json');
+  const r = await esegui(app, openTab, 'y=.config; y=src <3; cat ../$y/Filo/chiavi.json');
   expect(JSON.stringify(r)).not.toContain(CHIAVE);
   expect(r.executed, JSON.stringify(r)).toBe(false);
   expect(r.output.datiFilo, JSON.stringify(r)).toBe(true);
