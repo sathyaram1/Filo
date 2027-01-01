@@ -33,8 +33,8 @@
       const ch = s[k];
       if (ch === '`') k += 1;
       else if (ch === '\'') k = fino(s, k + 1, '\'');
-      else if (ch === '"') k = fineDoppie(s, k + 1, prof);
-      else if (ch === '#' && /[\s;(|&]/.test(s[k - 1] || ' ')) k = fino(s, k, '\n');
+      else if (ch === '"') k = fineDoppie(s, k + 1, come, prof);
+      else if (ch === '#' && commento(s, k, come)) k = fino(s, k, '\n');
       else if (ch === apre) n += 1;
       else if (ch === chiude && !--n) return k;
     }
