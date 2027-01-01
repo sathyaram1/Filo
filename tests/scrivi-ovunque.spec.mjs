@@ -141,7 +141,11 @@ for (const come of ['clic', 'dito']) {
     }
     await expect(campo).toBeFocused();
     await page.waitForTimeout(300);
+    // I tasti di prova passano da Filo ma arrivano al documento della pagina, quelli di Playwright al campo senza passarne.
+    await page.evaluate(() => { window.tasti = ''; });
     await batti(app, [...'segreta']);
+    await expect.poll(() => page.evaluate(() => window.tasti), 'Filo li lascia alla pagina').toBe('segreta');
+    await page.keyboard.type('segreta');
     await expect(campo).toHaveValue('segreta');
     await expect(chat.locator('#input')).toHaveValue('ciao');
   });
