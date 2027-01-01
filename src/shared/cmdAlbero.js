@@ -507,7 +507,7 @@
     let mute = 0;
     return tutte.map((cc) => {
       try {
-        return misuraLista(leggiPosix(cmd, { dash: !!cc.senzaAnsi, zsh: cc.shell === 'zsh' }), statoDa(cc));
+        return misuraLista(leggiPosix(cmd, { dash: !!cc.senzaAnsi }), statoDa(cc));
       } catch (e) {
         if (!(e instanceof NonSiLegge)) throw e;
         // La shell che rifiuta la riga non lancia niente: decide l'altra lettura, se c'è.
