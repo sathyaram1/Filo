@@ -10,7 +10,7 @@
   const segno = window.SN_TESTO_DI_ALTRI.crea();
 
   // Sotto questa misura il testo e la sua destinazione non si leggono: il campo si allarga verso sinistra.
-  const COMODO = 300;
+  const COMODO = 420;
   const INTERO = !!document.getElementById('esci');
 
   const zona = document.createElement('div');
