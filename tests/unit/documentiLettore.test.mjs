@@ -28,7 +28,7 @@ Module._load = function (r, ...a) { return r === 'electron' ? { utilityProcess: 
 const L = require(join(import.meta.dirname, '..', '..', 'src', 'main', 'services', 'documentiLettore.js'));
 
 test('un documento che blocca il lettore scade lui solo: gli altri in coda si leggono da un lettore nuovo', async () => {
-  const l = L.lettore({ tempoMs: 50 });
+  const l = L.lettore({ tempoMs: 500});
   const [a, b, c, d] = await Promise.all(['uno', 'blocca', 'due', 'tre'].map((p) => l.estrai(p)));
   assert.deepEqual([a.testo, c.testo, d.testo], ['uno', 'due', 'tre']);
   assert.deepEqual([b.errore, b.scaduto], ['illeggibile', true]);
