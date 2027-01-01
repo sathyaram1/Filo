@@ -331,7 +331,6 @@ async function preparaBatteria(action, { sender, confirmed, type }) {
     else if (!confirmed) {
       const trovato = await require('../comandiSistema').risolviNome(richiesta);
       if (trovato.esito) return { executed: false, kept: false, output: trovato.esito };
-      if (trovato.nome && trovato.nome !== q.nome) action._nomeTrovato = true;
       if (trovato.nome) nome = trovato.nome;
     }
   }
