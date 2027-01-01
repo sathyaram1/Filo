@@ -19,7 +19,7 @@
   const scrive = (t) => !!(t && t.nodeType === 1 && t.closest('input:not([type="range"]):not([type="checkbox"]), textarea'));
   const moto = () => { const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sn-motion')); return Number.isFinite(v) ? v : 1; };
 
-  // opts: { pannello (dove sta), app, app(id) → la sua definizione o null,
+  // opts: { pannello (dove sta), app, definizione(id) → com'è fatta, o null,
   //         mossa(m) → promessa (pannelliApp.js § mossaGriglia), bloccato(), blocca(si), preferenze(), tieni() (la barra resta
   //         aperta anche se il puntatore è altrove), cambiata() (elenco o pagina aperti o chiusi), chiudi(),
   //         menu: { apri, aperto, icona }, avviso(testo, { azione }), lasciata?(id, x, y) → vero se l'ha presa un altro }
