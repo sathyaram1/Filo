@@ -55,21 +55,62 @@ class PrimaDiAggiornare {
     return null;
   }
 
-  // La scheda con del testo che riaprendo Filo non tornerebbe, o null. Si chiede alle pagine adesso.
+  // La scheda che dal suo indirizzo non torna: la risposta a un invio, o una pagina che esiste solo nella memoria di Filo.
+  async schedaCheNonSiRiapre() {
+    for (const t of this.tabs) {
+      const wc = t.view && t.view.webContents;
+      if (t.isInternal || t._rinviata || !vivo(wc)) continue;
+      const url = wc.getURL();
+      if (Invii.natoDaUnInvio(wc.id, url) || /^(blob|data):/i.test(url)) return t;
+      if (await Promise.race([wc.executeJavaScript(SCRITTA_DAL_SITO, false).catch(() => false), attesa(2000, false)])) return t;
+    }
+    return null;
+  }
+
+  // In «Privacy massima» un sito non fidato dimentica l'accesso appena Filo si chiude.
+  schedaCheEsce() {
+    return this.tabs.find((t) => {
+      const sito = !t.isInternal && !t._rinviata && Cookies.registrableOf(t.url);
+      return !!sito && !Cookies.keepsSiteData(sito);
+    }) || null;
+  }
+
+  // La scheda in cui si perderebbe del testo o una cosa fatta a mano, o null. Si chiede alle pagine adesso.
   async schedaConTestoDaPerdere() {
     for (const t of this.tabs) t._daInviare = new Map();
     try {
       await this._ricontrollaModuli({ testi: true });
-      return this.tabs.find((t) => this._perderebbeTesto(t)) || null;
+      const testo = this.tabs.find((t) => this._perderebbeTesto(t));
+      if (testo) return testo;
+      for (const t of this.tabs) if (await this._perderebbeUnGesto(t)) return t;
+      return null;
     } finally {
       for (const t of this.tabs) t._daInviare = null;
     }
   }
 
+  // Ciò che l'utente ha fatto in una pagina, testo a parte. Senza il modello Filo aspetta, tranne per ciò che dopo il
+  // gesto è partito verso il sito o è finito nell'indirizzo.
+  async _perderebbeUnGesto(tab) {
+    const pagine = [...(tab._daInviare || new Map()).values()].filter((r) => r.gesti.length);
+    const gesti = pagine.flatMap((r) => r.gesti);
+    if (!gesti.length) return false;
+    const wc = tab.view.webContents;
+    const invii = Invii.dopo(wc.id, tab.url, Math.min(...gesti.map((g) => g.t)));
+    const firma = JSON.stringify([tab.url, gesti, invii.length]);
+    let g = tab._giudizioRiapertura;
+    if (!g || g.firma !== firma || g.scade < Date.now()) {
+      const perde = await Giudizio.perderebbe({ url: tab.url, titolo: tab.title, gesti, invii, pagine });
+      g = { firma, perde, scade: perde === null ? Date.now() + RICHIEDI_MS : Infinity };
+      tab._giudizioRiapertura = g;
+    }
+    if (g.perde !== null) return g.perde;
+    return gesti.some((x) => !x.mandato && !x.nellIndirizzo && !invii.some((i) => i.stessoSito && i.da >= x.t));
+  }
+
   _perderebbeTesto(tab) {
     if (this._invioNonTenuto(tab) || this._bozzaLasciata(tab)) return true;
     if (SI_SALVANO.test(tab.url || '')) return false;
-    // Una data, un file, una spunta sola non accendono `formDirty`, che serve alla pulizia delle schede.
     if ([...(tab._daInviare || new Map()).values()].some((r) => r.incerto)) return true;
     if (!tab.formDirty) return false;
     for (const k of tab._moduli || ['']) {
