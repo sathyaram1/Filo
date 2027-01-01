@@ -51,31 +51,15 @@ async function conRitento(fn) {
   return { r: null, errore };
 }
 
-// Le domande sul turno, caso per caso. `leggiCaso(caso)` → { cercaRicordi, famiglie, ms, probabilita }: il classificatore,
-// o il modello linguistico (che dei ricordi non sa niente: `cercaRicordi` null).
-async function bancoTurno(modello, leggiCaso, casi = CASI_TURNO) {
+// La domanda sui ricordi, caso per caso.
+export async function turnoDi(modello, chiedi, { casi = CASI_TURNO } = {}) {
   const righe = [];
   for (const caso of casi) {
-    const { r, errore } = await conRitento(() => leggiCaso(caso));
-    righe.push(r ? { ...caso, ...r } : { ...caso, errore: errore || 'nessuna risposta' });
+    const { r, errore } = await conRitento(() => chiedi(modello, D.richiesta(caso.m)));
+    righe.push(r ? { ...caso, cercaRicordi: D.leggi(r.answers).ricordi, ms: r.ms, costoUsd: r.costoUsd,
+      probabilita: globalThis.SN_MANAGE_SEARCH.probabilityOf(r.answers.r_ricordi) } : { ...caso, errore: errore || 'nessuna risposta' });
   }
   return { modello, righe };
-}
-export function turnoDi(modello, chiedi, { casi = CASI_TURNO } = {}) {
-  return bancoTurno(modello, async (caso) => {
-    const r = await chiedi(modello, D.richiesta(caso.m));
-    const p = (k) => globalThis.SN_MANAGE_SEARCH.probabilityOf(r.answers[k]);
-    const { ricordi: cercaRicordi, famiglie } = D.leggi(r.answers);
-    return { cercaRicordi, famiglie: famiglie || [], ms: r.ms, costoUsd: r.costoUsd, probabilita: Object.fromEntries(['r_ricordi', ...Object.keys(D.FAMIGLIE).map((f) => `f_${f}`)].map((k) => [k, p(k)])) };
-  }, casi);
-}
-export function paroleDi(modello, scrivi, { casi = CASI_TURNO } = {}) {
-  return bancoTurno(modello, async (caso) => {
-    const r = await scrivi(modello, D.prompt(caso.m));
-    const famiglie = D.leggiTesto(r.testo);
-    if (!famiglie) throw new Error(`risposta non leggibile: ${r.testo.slice(0, 100)}`);
-    return { cercaRicordi: null, famiglie, ms: r.ms, costoUsd: r.costoUsd };
-  }, casi);
 }
 
 // Quante cose chiede il messaggio, come lo decide la chat: il classificatore dove è sicuro, se no la regola sulle parole.
