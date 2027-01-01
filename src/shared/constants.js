@@ -1505,6 +1505,11 @@
     const n = Number(impostazioni && impostazioni.aggiornamenti && impostazioni.aggiornamenti.ogniOre);
     return AGGIORNAMENTI_ORE.includes(n) ? n : DEFAULT_SETTINGS.aggiornamenti.ogniOre;
   }
+  const AGGIORNAMENTI_FERMO_MINUTI = Object.freeze([5, 10, 20, 30, 60]);
+  function minutiFermoAggiornamenti(impostazioni) {
+    const n = Number(impostazioni && impostazioni.aggiornamenti && impostazioni.aggiornamenti.fermoMinuti);
+    return AGGIORNAMENTI_FERMO_MINUTI.includes(n) ? n : DEFAULT_SETTINGS.aggiornamenti.fermoMinuti;
+  }
   const ANTEPRIMA_SCHEDE_LIMITI = Object.freeze({ ritardoMs: Object.freeze([0, 3000]) });
   function ritardoAnteprimaSchede(v) {
     const o = v && typeof v === 'object' ? v : {};
