@@ -433,7 +433,7 @@ async function guarda() {
   try {
     if (!d.parte) return await poiCompiti({ parte: true, giorno: R().giornoDi(adesso) }, stop.signal);
     return await poiCompiti({ ...d, ...(await rifletti(d.giorno, stop.signal)) }, stop.signal);
-  } finally { clearInterval(veglia); }
+  } finally { riflette = false; clearInterval(veglia); }
 }
 
 // Quello che Preferenze dice accanto al costo: quanto è durata l'ultima, e se l'ha fermata il tetto.
