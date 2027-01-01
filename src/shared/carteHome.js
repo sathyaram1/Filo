@@ -625,12 +625,23 @@
     return unici([...ID_SISTEMA.filter((id) => app.includes(id) && !l.assenti.includes(id)), ...app.filter(collegamento)]);
   }
   // Anche le carte di sinistra solo nascoste tornano a vedersi: «come all'inizio» vale per tutta la home.
-  const diSerie = (l) => normalizza(inVista({ ...predefinita(), assenti: l.assenti }, (v) => [posaMancanti(v, restano(l))])[0]);
-  // La disposizione è già quella di partenza? Si confronta quello che si vede: una voce assente tiene un posto solo salvato.
+  const diSerie = (l) => normalizza({ partenza: true, assenti: l.assenti, griglia: l.griglia.filter(collegamento), riposti: l.riposti.filter(collegamento) });
+  // La disposizione è già quella di partenza?
   function diPartenza(raw) {
-    const cosa = (l) => [l.destra, l.tolte, vistaDi(l), l.riposti.filter((id) => !l.assenti.includes(id)), l.sinistra, l.nascoste];
     const l = normalizza(raw);
-    return uguali(cosa(l), cosa(diSerie(l)));
+    return !!l.partenza && !l.sinistra.length && !l.nascoste.length;
+  }
+
+  // La disposizione di partenza di prima della griglia unica (versione 2): serve a riconoscere chi non l'ha mai toccata.
+  const predefinitaDiPrima = () => normalizza({ versione: 2, destra: IDS, tasti: [] });
+  // Le app aggiunte al catalogo dopo la prima griglia: a chi l'aveva già stanno in coda, dopo le voci del computer.
+  const ARRIVATE_DOPO = ['ricorrenti'];
+  function maiToccata(l) {
+    if (l.daParte || l.fissa || l.tolte.length || !uguali(l.destra, IDS) || l.riposti.some((id) => !l.assenti.includes(id))) return false;
+    const v = vistaDi(l);
+    const voci = ID_SISTEMA.filter((id) => v.includes(id));
+    const piena = (ids) => uguali(v, [...ids, ...new Array(CELLE - ids.length).fill(null)]);
+    return piena([...ID_TASTI, ...voci]) || piena([...ID_TASTI.filter((id) => !ARRIVATE_DOPO.includes(id)), ...voci, ...ARRIVATE_DOPO]);
   }
 
   // Le mosse sulle app della griglia (tasti, voci del computer, carte tolte): «togli» le mette nel «+», «aggiungi» le
