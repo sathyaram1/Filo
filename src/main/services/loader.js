@@ -181,6 +181,7 @@ require(path.join(SHARED, 'preferenzeComuni.js'));
 require(path.join(SHARED, 'preferenzeElenchi.js'));
 require(path.join(SHARED, 'preferenzeAspetto.js'));
 require(path.join(SHARED, 'preferenzeAutonomia.js'));
+require(path.join(SHARED, 'preferenzeAvvisiCentro.js'));
 require(path.join(SHARED, 'preferenzeBluetooth.js'));
 require(path.join(SHARED, 'preferenzeBordi.js'));
 require(path.join(SHARED, 'preferenzeCampi.js'));
