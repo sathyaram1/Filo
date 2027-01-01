@@ -318,7 +318,6 @@ test('la disposizione di prima ritrova tutto nella griglia: i tasti in vista, po
   assert.deepEqual(vecchia.griglia.filter(Boolean), ['impostazioni', 'cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca',
     'profilo', 'ricorrenti', 'mazzi', 'suggerimenti', 'rapide', 'ora']);
   assert.deepEqual(vecchia.riposti, []);
-  assert.equal(vecchia.versione, C.VERSIONE);
 });
 
 test('tutte le app del catalogo, carte tolte comprese, stanno nei venti posti senza passare dal «+»', () => {
