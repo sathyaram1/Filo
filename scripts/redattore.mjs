@@ -284,39 +284,25 @@ function noteDellaCartella(root) {
   try { return noteDi(readFileSync(join(root, 'src', 'shared', 'patchNotes.js'), 'utf8')); } catch (_) { return []; }
 }
 
-/** La versione uscita: quella del manifesto su main, come la legge il server; '' se non si legge. */
-function versioneUscita(root) {
-  try { return String(JSON.parse(fileAl(root, 'origin/main', 'package.json')).version || ''); } catch (_) { return ''; }
+/** La prossima versione secondo un package.json, con la regola del server; '' se non si legge. */
+function prossimaDa(leggi) {
+  try { return String(globalThis.SN_NOVITA_FUSIONE.prossimaVersione(JSON.parse(leggi())).versione || ''); } catch (_) { return ''; }
 }
 
 /**
- * Se dopo il commit verde main ha cambiato numero (la minor del mese, un rilascio urgente), il primo commit col numero
- * nuovo: i punti del numero vecchio il server li rifiuta, e le prove del nuovo durano più dell'attesa. Il primo e non
- * l'ultimo, perché una riga letta e poi assente da ciò che si costruisce fa scartare i punti. → sha | ''.
+ * I blocchi da cui scegliere: quelli del commit dato o dell'ultimo verde; senza, quelli della cartella col motivo. Mai quelli
+ * di un main più avanti: una riga che la pubblicazione non costruisce fa scartare i punti. `prossima` è la versione dopo
+ * quella del commit: se intanto ne escono altre i punti valgono lo stesso (#4295).
  */
-function primoColNumeroDiMain(root, verde, versione) {
-  const cima = (sha) => ((noteAlCommit(root, sha)[0] || {}).version || '');
-  const diMain = cima('origin/main');
-  if (!diMain || PN.cmpVersion(diMain, versione) <= 0) return '';
-  try {
-    return execFileSync('git', ['-C', root, 'rev-list', '--first-parent', '--reverse', `${verde}..origin/main`, '--', 'src/shared/patchNotes.js'],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 120_000 }).split('\n').filter(Boolean).find((sha) => cima(sha) === diMain) || '';
-  } catch (_) { return ''; }
-}
-
-/** Il blocco da cui scegliere: quello del commit dato o dell'ultimo verde; senza, quello della cartella col motivo. */
-export async function bloccoDaRiscrivere(root, commit = '', { gh = null, verde = ultimoVerde } = {}) {
+export async function noteDaLeggere(root, commit = '', { gh = null, verde = ultimoVerde } = {}) {
   const v = commit ? { sha: commit } : await verde({ root, gh });
   if (v.sha) {
     const note = noteAlCommit(root, v.sha);
-    const dopo = commit || !note.length ? '' : primoColNumeroDiMain(root, v.sha, note[0].version);
-    if (dopo) { const sue = noteAlCommit(root, dopo); return { blocco: sue[0], note: sue, commit: dopo, inCorsa: true }; }
-    if (note.length) return { blocco: note[0], note, commit: v.sha };
+    if (note.length) return { note, commit: v.sha, prossima: prossimaDa(() => fileAl(root, v.sha, 'package.json')) };
     if (commit) return { errore: `il commit ${commit} non si legge qui: scarica main (git fetch origin main) e riprova` };
     v.motivo = `il registro delle novità di ${v.sha.slice(0, 12)} non si legge`;
   }
-  const note = noteDellaCartella(root);
-  return { blocco: note[0] || null, note, commit: '', motivo: v.motivo };
+  return { note: noteDellaCartella(root), commit: '', motivo: v.motivo, prossima: prossimaDa(() => readFileSync(join(root, 'package.json'), 'utf8')) };
 }
 
 /** Il manifesto delle capacità della cartella: senza, un punto non si controlla e il redattore si ferma. */
