@@ -621,8 +621,8 @@
       for (const b of s.bottoni) b.hidden = !scrive;
       tot += n;
     }
-    const e = metti('esclusi', '', dati.mai.filter((x) => passa(x.sito)), rigaEsclusa);
-    const c = metti('cancellate', '', dati.cestino.filter((x) => passa(PARTI[x.tipo].nome(x), PARTI[x.tipo].dettaglio(x))), rigaCancellata);
+    const e = metti('esclusi', '', dati.mai.filter((x) => !solo && passa(x.sito)), rigaEsclusa);
+    const c = metti('cancellate', '', dati.cestino.filter((x) => !solo && passa(PARTI[x.tipo].nome(x), PARTI[x.tipo].dettaglio(x))), rigaCancellata);
     sezioni.get('esclusi').el.hidden = !e;
     sezioni.get('cancellate').el.hidden = !c;
     for (const k of ['esclusi', 'cancellate']) { sezioni.get(k).vuota.hidden = true; for (const b of sezioni.get(k).bottoni) b.hidden = !scrive || !!filtro; }
