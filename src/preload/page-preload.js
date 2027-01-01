@@ -1447,7 +1447,11 @@ if (!IS_SUBFRAME) {
   // che monta e rigioca il clic.
   for (const ev of ['pointerdown', 'keydown', 'focusin']) {
     try {
-      window.addEventListener(ev, () => ensureContentScripts(), { capture: true, passive: true, once: true });
+      window.addEventListener(ev, (e) => {
+        // Chi segue i gesti (content.js) arriva dopo: il primo glielo si tiene (#4296).
+        if (ev !== 'focusin') globalThis.SN_PRIMO_GESTO ||= e;
+        ensureContentScripts();
+      }, { capture: true, passive: true, once: true });
     } catch (_) {}
   }
   // #1124 — un campo email in un riquadro qui dentro chiede dove sta: il gesto è stato là, ma la misura tocca a noi.
