@@ -922,13 +922,6 @@ async function controlla() {
     return esito;
   } finally { alLavoro = false; }
 }
-// «Guarda adesso»: il piano, e anche ciò che il controllo leggero guarda da solo.
-async function guardaAdesso() {
-  const l = await guarda({ chiesto: true });
-  const r = await proponi({ chiesto: true, lettura: l });
-  await lunga.leggero(l, await normale(config), { chiesto: true });
-  return { ...r, domande: (await lunga.inAttesa()).length };
-}
 // Il resoconto si completa nello stesso messaggio, con ciò che il computer dice adesso.
 async function dopoIlRiavvio() {
   const p = stato.piani.find((x) => x.finito && daRiavviare(x) && _dip.avviato() > x.finito && !(x.riprova > _dip.adesso()));
