@@ -591,7 +591,10 @@ const mancano = (p) => p.piano.voci.filter((v) => !passata(p, v) && v.id !== p.o
 async function lascia({ id = '', voce = '', nome = '', gruppo = '' } = {}) {
   await carica();
   const p = attivo(id, ATTIVI);
-  if (gruppo && S().TIPI[gruppo]) { if (!p) return no(NON_CE); p.fuori.push(gruppo); }
+  // «Non toccare i driver» vale anche per le volte dopo: è il suo interruttore nelle Preferenze.
+  const interruttore = S().INTERRUTTORI[gruppo];
+  if (interruttore) await normale(() => Storage().updateSettings({ salute: { [interruttore]: false } }));
+  if (gruppo && (interruttore || S().TIPI[gruppo])) { if (!p && !interruttore) return no(NON_CE); if (p) p.fuori.push(gruppo); }
   const v = voce && p ? p.piano.voci.find((x) => x.id === voce) : null;
   const detto = String((v && v.nome) || nome || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   if (v) p.fuori.push(v.id);
