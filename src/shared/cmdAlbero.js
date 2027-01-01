@@ -287,7 +287,9 @@
     });
   }
 
-  const usaUltimo = (raw) => raw.search(ULTIMO_ARG_RE) >= 0;
+  const usaUltimo = (raw) => raw.includes(SEGNO_ULTIMO);
+  const alPosto = (raw, v) => raw.split(SEGNO_ULTIMO).join(v);
+  const inChiaro = (raw) => alPosto(raw, '"$_"');
 
   // In sh e bash `$_` vale l'ultimo argomento del comando prima, che sceglie chi scrive la riga (#1994): dopo questo comando
   // può valere queste parole. null se si sa solo eseguendo.
