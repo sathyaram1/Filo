@@ -407,9 +407,10 @@ async function leggiAvvio() {
   if (riavviato) st.unaVolta = false; // Windows l'ha consumata
   await salva();
 }
-const appenaRiavviato = () => riavviato;
+const appenaRiavviato = () => avvio.then(() => riavviato);
 
 async function dopoIlRiavvio() {
+  await avvio;
   const r = st && st.ricordo;
   if (!riavviato || !r) return;
   const quando = _dip.avviato();
