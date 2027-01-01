@@ -66,14 +66,37 @@ test('senza argomenti stampa le righe del commit verde, non quelle ancora in pro
   assert.deepEqual(r.consegnate, []);
 });
 
-test('niente da scegliere: nessuna riga, o una versione già uscita; una riga sola può diventare un punto, e una minor ha il mese', async (t) => {
-  const vuota = repoDiProva(t, { righe: [] });
-  assert.match((await lancia([], vuota)).out, /^NIENTE DA SCEGLIERE: la 0\.2\.256 non ha nessuna riga\. Chiudi col rapporto\.$/);
+// #4295: la 0.3.53 è uscita senza punti perché il suo blocco non c'era ancora, e quelle prima erano uscite a ogni ora.
+test('si sceglie fra tutte le righe non ancora raccontate, anche di versioni già uscite; quelle già lette no', async (t) => {
+  const note = [
+    { version: '0.3.10', features: ['Uscita subito.'], fixes: ['Guasto riparato.'] },
+    { version: '0.3.9', features: ['Già letta.', { testo: 'Arrivata dopo la scelta.', segnalazione: 9 }] },
+    { version: '0.3.8', features: ['Vecchia.'] },
+  ];
+  const b = R.daRaccontare({ note, prossima: '0.3.11', raccontate: { da: '0.3.9', righe: [impronta('Già letta.')] } });
+  assert.deepEqual(b, { version: '0.3.11', versioni: ['0.3.10', '0.3.9'], features: ['Uscita subito.', note[1].features[1]], fixes: ['Guasto riparato.'] });
+  assert.deepEqual(R.daRaccontare({ note, prossima: '0.3.11' }).features, ['Uscita subito.'], 'un server di prima non dice cosa è raccontato: il blocco in cima');
+
   const uscita = repoDiProva(t, { uscita: '0.2.256' });
-  assert.match((await lancia([], uscita)).out, /^NIENTE DA SCEGLIERE: la 0\.2\.256 è già uscita/);
-  assert.equal(R.nienteDaScegliere({ version: '0.2.256', features: ['A.'] }, '0.2.255'), '');
-  assert.equal(R.nienteDaScegliere({ version: '0.3.0' }, '0.2.256'), '');
-  assert.equal(R.nienteDaScegliere({ version: '0.10.1', features: ['A.'] }, '0.9.9'), '', 'le versioni si confrontano per numeri');
+  const r = await lancia([], uscita);
+  assert.match(r.out, /"versione": "0\.2\.257"/, 'i punti aspettano la prossima uscita');
+  assert.match(r.out, /1\. Riga uno\./);
+});
+
+test('niente da scegliere: lo dice da sé al server, che così non lo scambia per un redattore assente', async (t) => {
+  const repo = repoDiProva(t);
+  const raccontate = { da: '0.2.256', mese: '0.2.0', righe: ['Riga uno.', 'Riga due.'].map(impronta) };
+  const r = await lancia([], { ...repo, raccontate });
+  assert.equal(r.esito, 0, r.err);
+  assert.match(r.out, /^NIENTE DA SCEGLIERE/);
+  assert.deepEqual(r.consegnate.map((c) => c.novita), [{ versione: '0.2.256', punti: [], fonti: [], importanza: [], originali: [] }]);
+  assert.equal((await lancia([], { ...repo, raccontate, server: () => ({ outcome: 'fault', reason: 'giù' }) })).esito, 3);
+});
+
+test('il mese è dovuto finché una consegna non lo riassume, anche dopo la minor', () => {
+  const note = ['0.4.2', '0.4.0', '0.3.9'].map((version) => ({ version }));
+  assert.equal(R.minorDaRiassumere({ note, raccontate: { mese: '0.3.9' } }), '0.4.0');
+  assert.equal(R.minorDaRiassumere({ note, raccontate: { mese: '0.4.0' } }), '');
 });
 
 test('la consegna arriva al server coi punti e le impronte delle righe lette, anche se main è andato avanti', async (t) => {
