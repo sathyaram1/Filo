@@ -75,6 +75,7 @@ const imposta = (page, settings) => page.evaluate((s) => new Promise((ok) => chr
   { type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: s }, ok)), settings);
 const salvate = (app) => app.evaluate(async () => (await chrome.storage.local.get('filo_barra_siti')).filo_barra_siti || []);
 async function conCollegamenti(app, voci) {
+  await grigliaDiPrima(app);
   await app.evaluate(async (_e, v) => { await chrome.storage.local.set({ filo_barra_siti: v }); }, voci);
   const page = await home(app);
   await page.reload();
