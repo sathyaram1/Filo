@@ -101,7 +101,7 @@
         if (parola || f < 0) return s;
         out += ' ';
         k = f + 1;
-      } else if (/[\u2018-\u201f]/.test(ch) || (!parola && s.startsWith('--%', k)) || (ch === '@' && /^['"]/.test(s.slice(k + 1)))) return s;
+      } else if (/[\u2018-\u201f]/.test(ch) || (ch === '@' && /['"]/.test(s[k + 1])) || (ch === '(' && /.\$$/.test(parola))) return s;
       else if (ch === '`') {
         out += s.slice(k, k + 2);
         parola += '`';
