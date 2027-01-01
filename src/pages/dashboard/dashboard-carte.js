@@ -1215,8 +1215,9 @@
     document.addEventListener('keydown', (e) => {
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || String(e.key).toLowerCase() !== 'z' || e.defaultPrevented || !annullabili.length) return;
       e.preventDefault();
+      giroMosse += 1;
       annullabili.pop()();
-    });
+    }, true);
   }
 
   // Le mosse che cambiano tutta la disposizione (#2556.1): dicono cosa è successo e si annullano intere.
