@@ -551,16 +551,18 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
       return { ok: true };
     },
     async mai(_s, t) {
-      await require('../../shim/storage').runNormale(() => globalThis.SN_STORAGE.updateSettings({ salute: { [T.ARGOMENTO[t.tipo]]: false } }));
-      if (APERTI.includes(t.stato)) t.stato = 'lasciato';
+      await guardaci(T.ARGOMENTO[t.tipo], false);
+      if (APERTI.includes(t.stato)) Object.assign(t, { stato: 'lasciato', mai: T.ARGOMENTO[t.tipo] });
       return { ok: true };
     },
     async tieni(_s, t, voce) {
-      const m = await ricorda();
-      const g = m.doppi[t.chiave];
-      const p = g && g.radici[Number(String(voce).slice(1))];
-      if (!p) return no('questa copia non c\'è più');
-      g.tieni = p;
+      const g = (await ricorda()).doppi[t.chiave];
+      const n = Number(String(voce).slice(1));
+      const una = g && String(voce)[0] === 'f' ? D.copieDi(g)[n] : null;
+      const r = una ? una.f.r : g && g.radici[n];
+      if (!r) return no('questa copia non c\'è più');
+      if (una) una.s.tieni = una.f.p; else for (const x of g.insiemi) x.tieni = '';
+      if (!una || g.insiemi.length === 1) g.tieni = r;
       await scriviMemoria();
       return { ok: true };
     },
