@@ -326,6 +326,9 @@ test('home: una foto della chat si apre coi suoi strumenti, la si gira anche a p
   await page.screenshot({ path: `${SHOTS}/foto-home.png` });
   await premi(app, 'Z', ['control']);
   await expect.poll(async () => (await stato(page)).rot).toBe(0);
+  // Esc chiude una cosa alla volta: la barra, poi la foto.
+  await page.keyboard.press('Escape');
+  await expect.poll(() => barraAperta(page)).toBe(false);
   await page.keyboard.press('Escape');
   await expect(page.locator('#lightbox.open')).toHaveCount(0);
 
