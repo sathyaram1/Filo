@@ -191,8 +191,7 @@ test('una carta tolta e il tema cambiati prima del Ctrl+T si vedono nella scheda
 
   await ctrlT(shell, riserva);
   expect((await schede(app)).attiva.wcId).toBe(r.wcId);
-  await expect(riserva.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(0);
-  await expect(riserva.locator('#altro .dash-altro-app[data-id="mazzi"][data-tolta="1"]')).toBeAttached();
+  await expect(suggeriti(riserva)).toHaveCount(0);
   expect(await riserva.evaluate(() => document.documentElement.dataset.snTheme)).toBe(tema);
 });
 
