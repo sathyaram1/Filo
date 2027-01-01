@@ -1479,6 +1479,7 @@ module.exports = {
   statoAggiornamento,
   raccontaStato,
   pulsantePerLaChat,
+  inBreve,
   versioneInUso,
   avvisaSeAggiornamentoBloccato,
   avvisaInstallazioneFallita,
