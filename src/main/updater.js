@@ -441,7 +441,7 @@ function seguiImpostazioni(settings) {
     if (automatici) scarica();
     else if (!stato.chiesto) avvisaVersioneNuova(stato.versioneTrovata);
   }
-  if (automatici && stato.pronto) segnalaPronto();
+  if (stato.pronto) segnalaPronto();
   if (R.eRitirata(versioneInUso(), stato.ritirate)) avvisaRitirata(versioneInUso());
   stato.annuncia();
 }
