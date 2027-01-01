@@ -301,7 +301,7 @@ async function chiudiTurno(T) {
     // ferma sulla conferma (#1294, #1130.2). Una conferma data dopo la aggiunge la scheda (FILO_CHAT_NOTE).
     const successe = renderedActions.filter(globalThis.SN_ESITO.successa);
     const cambi = renderedActions.flatMap((x) => (x && Array.isArray(x._cambi) ? x._cambi.map((c) => c.id) : []));
-    const lette = await classeLettaDelCompito(sender, { contesto: azioniViste, fontiLette, altrui: T.altrui });
+    const lette = await classeLettaDelCompito(sender, { contesto: azioniViste, fontiLette });
     const dopo = await appendToChatArchive(
       chatId,
       {
