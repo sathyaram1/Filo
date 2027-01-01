@@ -198,7 +198,6 @@
         if (programmaDellaBarra(a)) return 3;
         return sitoDellaBarra(a) ? costoIndirizzo(a, 1) : 1;
       },
-      campo: (a) => (programmaDellaBarra(a) ? 'file' : sitoDellaBarra(a) ? 'web' : null),
       uscita: (a) => { const url = sitoDellaBarra(a); return restaSulComputer(url) ? '' : url; },
       describe: (a) => rischioDelSito(a) || descriviBarraSiti(a, false),
       describeDone: (a) => conNelPiu(descriviBarraSiti(a, true), a),
