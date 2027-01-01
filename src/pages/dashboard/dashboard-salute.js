@@ -1,5 +1,6 @@
 // Il messaggio della salute del computer nella home (#4268): il suo pulsante, il corsivo coi dettagli, l'avanzamento. Il
-// testo e lo stato li dà il main a ogni cambio (MSG.SALUTE_CAMBIATA); il riquadro è quello delle spiegazioni. Prova: tests/salute-computer.spec.mjs.
+// testo e lo stato li dà il main a ogni cambio (MSG.SALUTE_CAMBIATA); il riquadro è quello delle spiegazioni.
+// Prova: tests/salute-computer.spec.mjs.
 (function (global) {
   'use strict';
 
