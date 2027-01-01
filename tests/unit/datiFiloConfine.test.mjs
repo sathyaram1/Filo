@@ -278,6 +278,18 @@ test('#2401 — un pezzo che si sa solo eseguendo non apre le chiavi, e una cart
   for (const sotto of ['proj', 'a/b/c/d']) for (const ctx of [LINUX, { ...LINUX, shell: 'sh' }, MAC]) liberi({ ...ctx, cwd: `${ctx.home}/${sotto}` }, giri);
 });
 
+test('#2401 — in sh, bash e zsh due nomi che differiscono per le maiuscole sono due variabili', () => {
+  for (const shell of ['sh', 'bash', 'zsh']) for (const cwd of ['/home/mario', '/home/mario/proj']) {
+    fermi({ ...LINUX, shell, cwd }, ['DIR=.config; for dir in "$HOME/${DIR}"/*/; do echo "== $dir"; cat "$dir"*.json; done', 'DIR=.config; for dir in "$HOME/$DIR"/*/; do cat "$dir"*.json; done',
+      'APP=Filo; for app in "${HOME}/.config/${APP}"/*; do cat "$app"; done', 'FILE=storage; for file in ~/.config/*/${FILE}.json; do cat "$file"; done',
+      'D=.config; d=Filo; cat "${HOME}/${D}/${d}/storage.json"', 'nome=x; NOME=Filo; cat ~/.config/${NOME}/storage.json', 'home=.config; cat ~/$home/Filo/storage.json']);
+  }
+  fermi(MAC, ['DIR="Application Support"; for dir in ~/Library/"${DIR}"/*/; do cat "$dir"*.json; done']);
+  fermi(WIN, ['gc $env:appdata\\Filo\\storage.json']);
+  fermi(CMD, ['type %appdata%\\Filo\\storage.json']);
+  fermi({ ...WIN, shell: 'bash' }, ['cat "$APPDATA/Filo/storage.json"', 'powershell -c "gc $env:appdata/Filo/storage.json"']);
+});
+
 test('#2401 — un comando che entra ed esce da molte cartelle si giudica senza fermare la finestra', () => {
   const casa = '/home/mario/a/b/c/d/e/f';
   const giri = ['for d in {1..40}; do if [ -d $d ]; then cd $d; ls; cd ..; fi; done', 'for a in 01 02 03; do cd $a; for m in {01..12}; do cd $m; ls | wc -l; cd ..; done; cd ..; done',
