@@ -319,7 +319,7 @@ export function sceltaConLaMappa({ mappa, diff = '', primaDi = '', cambiati = nu
       for (const s of area) if (!partono.includes(s)) aggiungi(s, 'area', f);
     }
   }
-  const tutte = [...prove.values()].sort((a, b) => ORDINE[a.livello] - ORDINE[b.livello] || b.peso - a.peso || a.ms - b.ms || a.spec.localeCompare(b.spec));
+  const tutte = [...prove.values()].sort(primaILegati);
   const toccati = new Set(tutte.flatMap((p) => p.file));
   const contati = gruppi.map((aree) => dalleAree(aree));
   return {
