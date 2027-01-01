@@ -32,7 +32,7 @@ function fatti() {
     incognito: finestre().filter((w) => w._filoIncognito).length,
     testi: normali.filter(({ w, t }) => prova(() => w._filoTabs._testoNonInviato(t) && !Campi.tiene(t.id), true)).map(({ t }) => String(t.title || t.url || '')),
     suona: tutte.some(({ t }) => !!t.audible || t._mediaInCorso > 0),
-    ascolta: tutte.some(({ t }) => prova(() => (Permessi.segniDi(t.view.webContents) || { usati: [] }).usati.some((p) => /audio|video|microfono|videocamera|schermo|media|display/i.test(p)), true)),
+    ascolta: tutte.some(({ t }) => prova(() => (Permessi.segniDi(t.view.webContents) || { usati: [] }).usati.some((p) => p !== 'posizione'), true)),
   };
 }
 
