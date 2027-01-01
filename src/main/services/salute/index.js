@@ -692,6 +692,10 @@ async function vista({ id, tipo = 'proposta', voce = '' }) {
     const d = (p.dubbi || []).find((x) => x.voce.id === voce);
     return d ? { id, tipo, voce, stato: d.stato, testo: S().testoDubbio(d.voce), nome: d.voce.nome, peso: d.voce.peso } : null;
   }
+  if (tipo === 'programmi' && p.stato === 'scelta') {
+    return { id, tipo, stato: p.stato, testo: p.testo, annulla: false, gruppi: S().gruppi(p.scelte), lasciati: [], scelte: p.scelte.map((v) => ({ id: v.id, nome: v.nome, ...SS().riga(v) })) };
+  }
+  if (tipo === 'bios' && p.stato === 'proposta') p.manca = SS().mancaPerIlBios(await _dip.corrente());
   // Dopo i 30 giorni, o rimesso dalle Preferenze, non c'è più niente da annullare.
   const ciSono = new Set((await File.custoditi(_dip.cartella())).map((c) => c.id));
   const torna = (v) => !v.tornata && (v.tipo === 'avvio' ? !!stato.spenti[v.id] : ciSono.has(v.custodia));
