@@ -119,6 +119,33 @@ for (const [dove, dentro] of [
   });
 }
 
+for (const come of ['clic', 'dito']) {
+  test(`a barra aperta, una password scritta nel riquadro di un altro sito resta nel suo campo: ${come}`, async ({ app, shell, openTab, testServer }) => {
+    await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { security: { safeBrowse: { trustedSites: ['127.0.0.1', 'localhost'] } } } }));
+    const riquadro = testServer.html(ACCESSO).replace('127.0.0.1', 'localhost');
+    const { page, chat } = await apri(app, openTab, testServer, `<!doctype html><title>Paga</title><body><iframe hidden src="${riquadro}"></iframe></body>`);
+    await batti(app, [...'ciao']);
+    await expect(chat.locator('#input')).toHaveValue('ciao');
+    // Il passo del pagamento arriva dopo: quando la barra si è aperta nessun campo segreto era in vista.
+    await page.evaluate(() => { document.querySelector('iframe').hidden = false; });
+    const campo = page.frameLocator('iframe').locator('[type=password]');
+    await campo.click({ trial: true });
+    const r = await campo.boundingBox();
+    const punto = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    if (come === 'clic') await page.mouse.click(punto.x, punto.y);
+    else {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [punto] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    }
+    await expect(campo).toBeFocused();
+    await page.waitForTimeout(300);
+    await batti(app, [...'segreta']);
+    await expect(campo).toHaveValue('segreta');
+    await expect(chat.locator('#input')).toHaveValue('ciao');
+  });
+}
+
 test('ciò che si scrive nella barra non va a un modello prima di Invio, nemmeno dal correttore', async ({ app, openTab, testServer }) => {
   await modelloFinto(app, [{ text: 'ok' }]);
   try {
