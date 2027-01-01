@@ -132,11 +132,10 @@ test('«Riavvia adesso» dice cosa si chiude, si ferma alla domanda di Excel, e 
 test('l’avviso dell’ultimo minuto: un gesto annulla, e il PC non si riavvia', async ({ app }) => {
   test.setTimeout(90_000);
   await homeIntera(app);
-  await home(app);
-  // Mentre Filo si apre lo schermo virtuale azzera da sé il conto di chi non tocca niente.
-  await expect.poll(() => app.evaluate(({ powerMonitor }) => powerMonitor.getSystemIdleTime()), { timeout: 30_000 }).toBeGreaterThan(1);
   await windowsFinto(app);
-  await app.evaluate(async () => {
+  await app.evaluate(async ({ powerMonitor }) => {
+    // Mentre Filo si apre lo schermo virtuale azzera da sé il conto di chi non tocca niente.
+    powerMonitor.getSystemIdleTime = () => 7200;
     const g = globalThis.__pc;
     g.finestre = [];
     g.fermoS = 7200;
