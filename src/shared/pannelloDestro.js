@@ -159,8 +159,11 @@
     let spinta = 0;
     function spingi() {
       const spinge = aperto && tiene();
+      const prima = spinta;
       spinta = spinge && ridotto ? larghezza() : (spinge ? larghezza() : 0) + (aiutoSpinge ? riserva : 0);
       html.style.setProperty('--pd-spinta', `${spinta}px`);
+      // Una foto non si stringe col CSS: la sua pagina la rimisura.
+      if (spinta !== prima) avvisaApp();
     }
     window.addEventListener('resize', posa);
     try {
