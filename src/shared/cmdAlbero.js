@@ -207,7 +207,7 @@
     if (interna) for (const c of st.cands) if (c.note) c.note.interne.push({ ...interna, cwd: c.cwd ? P.assolutoDi(c.cwd, c) : '' });
     const prog = programOf(dequote(r.raw));
     if ((prog === 'test' || prog === '[') && st.cands[0].shell === 'zsh' && calcola(n.parole)) r.det = peggiore(r.det, tre(MOTIVI.calcolo));
-    if (puoDiventareOpzione(prog, scritte.slice(1), st.cands)) r.det = peggiore(r.det, due(MOTIVI.ignoto));
+    if (puoDiventareOpzione(prog, scritte.slice(1).map(inChiaro), st.cands)) r.det = peggiore(r.det, due(MOTIVI.ignoto));
     if (r.strano) {
       r.det = peggiore(r.det, r.raw.startsWith(SEGNAPOSTO) ? tre(MOTIVI.dentro) : { ...tre(MOTIVI.programma), pezzo: r.raw });
     } else if (r.ignoto && !gruppoComeArgomento(prog)) {
