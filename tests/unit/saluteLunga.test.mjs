@@ -58,6 +58,7 @@ Salute.imposta({
   leggi: async () => ({ quando: c.adesso, disco: { liberi: c.liberi, totali: 500 * S.GB }, file: [], avvii: c.avvii.map((v) => ({ ...v })), programmi: c.programmi, aggiornamenti: c.aggiornamenti }),
   disco: async () => ({ liberi: c.liberi, totali: 500 * S.GB }),
   processi: async () => ['altro'], programmi: async () => c.programmi, avvii: async () => c.avvii,
+  cambiaAvvio: async (v, si) => { if (!si) c.avvii = c.avvii.filter((x) => x.id !== v.id); return { ok: true, prima: '' }; },
   togli: (...a) => File.togli(...a),
   adesso: () => c.adesso, fermo: () => c.fermo, corrente: () => c.corrente, carico: () => c.carico,
   intervista: async () => ({ finita: true }), turnoInCorso: () => false, conta: () => {}, cambiata: () => {}, annuncia: () => {},
