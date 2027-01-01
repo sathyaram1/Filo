@@ -99,8 +99,7 @@ test('i numeri e i file di un comando qualunque non sono siti', () => {
 
 test('un nome di programma di rete conta solo dove lancia un programma', () => {
   for (const comando of ['cat ~/.ssh/config', 'ls ping', 'cat ping', 'grep -r host src/', 'rg curl', 'git commit -m "curl e ping"', 'git submodule status','tar czf x.tgz ping']) {
-    assert.equal(X.comandoInRete({ comando, _perimetro: SH }), false, comando);
-    assert.notEqual((fonte(comando) || {}).chiave, 'web:comando', comando);
+    assert.equal(inRete(comando), false, comando);
   }
   for (const comando of ['ping a.example', '/usr/bin/curl x', 'sudo curl x', 'echo x | xargs curl', 'time ping x', 'H=x.example; curl $H', 'bash -c "curl x"',
     'git -C progetto pull raccolta.example:p', 'git --no-pager fetch raccolta.example:p', 'git -c a.b=c clone raccolta.example:p']) {
