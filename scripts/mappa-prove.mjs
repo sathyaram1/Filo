@@ -1,14 +1,13 @@
-// mappa-prove.mjs: gli spec che passano dalle righe che il ramo cambia, letti dalla mappa prova → file che la suite di
-// main rifà a ogni corsa (#2502). Senza Electron, in pochi secondi; la mappa si legge dal registro della corsa con gh.
-// Uso e formato: `node scripts/mappa-prove.mjs --aiuto`. Logica: scripts/lib/mappaProve.mjs e mappaDelRamo.mjs.
+// mappa-prove.mjs: gli spec per le righe che il ramo cambia, dalla mappa prova → file che la suite di main rifà a ogni
+// corsa (#2502). Senza Electron, in pochi secondi; la mappa si legge dal registro della corsa con gh. Uso e formato:
+// `node scripts/mappa-prove.mjs --aiuto`. La scelta è quella di finish:check: sceltaConLaMappa in lib/spec-che-usano.mjs.
 
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SI_LANCIA, blocchiDelDiff, costruisciMappa, durateDaRapporto, proveDelCambio, righeDellaMappa, unisciRegistrazioni } from './lib/mappaProve.mjs';
-import { cambiDelDiff, git, leggiMappa, sorgenteDellaMappa } from './lib/mappaDelRamo.mjs';
-import { soloNeiCommenti } from './lib/solo-commenti.mjs';
-import { leggiSorgenti, omonimeFra, specCheUsano } from './lib/spec-che-usano.mjs';
+import { SI_LANCIA, SOGLIA_TROPPE, costruisciMappa, durateDaRapporto, righeDellaMappa, unisciRegistrazioni } from './lib/mappaProve.mjs';
+import { git, leggiMappa, testoIgnoti } from './lib/mappaDelRamo.mjs';
+import { SOGLIA_AREA, sceltaConLaMappa, specDellaScelta } from './lib/spec-che-usano.mjs';
 import { absolutizeOutput, repoDelLavoro } from './lib/tools-pin.mjs';
 
 // Dalla copia degli strumenti il ramo da guardare è quello del lavoro, non la copia.
