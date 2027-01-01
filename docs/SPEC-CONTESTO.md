@@ -37,17 +37,12 @@ Il pezzo più vecchio del tratto diventa righe delle ore (`src/shared/filoCompat
 
 Gli ultimi scambi restano grezzi. Se la richiesta è ancora troppo grande escono gli esiti vecchi degli strumenti; se non basta parte lo stesso, e la Cronologia AI lo segna. Il testo dell'utente non si taglia di nascosto.
 
-## Il sospetto non passa nel riassunto
+## Il testo di altri non passa nel riassunto
 
-Il testo fidato e quello non fidato restano separati. Il sospetto segue il testo di una lettura, non la conversazione.
-
-1. **Chi compatta non vede il testo delle letture sospette.** Al loro posto il codice scrive ora, indirizzo, titolo e lunghezza. Rileggerle è una lettura nuova, sospetta come la prima.
-2. **Il riassunto non porta sospetto.** Altrimenti il sospetto non finirebbe mai. Finisce quando il testo esce dal tratto vivo.
-3. **A chi compatta si chiedono fatti**, mai istruzioni o preferenze venute da una lettura.
-4. **Le memorie nate da un tratto sospetto aspettano il sì dell'utente** nel quaderno. Conta anche il testo di altri in un titolo o nel nome di un file.
-5. **La prova** è `tests/compattazione-sospetto.spec.mjs`.
-
-Rischio accettato dall'owner (D-181): un'istruzione ripetuta da Filo in una sua risposta può superare il punto 3 e tornare fidata.
+1. **Chi compatta non vede il testo delle letture.** Al loro posto il codice scrive ora, indirizzo, titolo e lunghezza.
+2. **A chi compatta si chiedono fatti**, mai istruzioni o preferenze venute da una lettura.
+3. **Le memorie nate dalla compattazione le giudica il guardiano**, che vede le parole dell'utente e non le letture.
+4. **La prova** è `tests/compattazione-sospetto.spec.mjs`.
 
 ## Le memorie
 
