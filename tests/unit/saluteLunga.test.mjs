@@ -333,7 +333,7 @@ test('la domanda sulle copie è sempre quella vera: una tolta a mano, due nella 
   assert.equal((await nomi(contratti))[0], 'Tieni solo «Contratto definitivo.zip»');
   // Il sì scritto in chat: chi conferma legge quale resta, il modello no.
   const _piano = await Salute.daConfermare();
-  assert.match(_piano.testo, /Resta «Contratto firmato\.zip»/);
+  assert.match(_piano.testo, /Resta «Contratto definitivo\.zip»/);
   assert.doesNotMatch(globalThis.SN_AZIONI_PER_MODELLO.descrivi({ type: 'SALUTE_COMPUTER', operazione: 'sistema', _piano }), /Contratto/);
   assert.equal((await Salute.rispondi(contratti, 'togli')).ok, true);
   assert.deepEqual(['definitivo', 'firmato'].map((n) => existsSync(join(c.casa, `Documenti/Contratto ${n}.zip`))), [false, true]);
