@@ -557,7 +557,7 @@
       if (area.isContentEditable) return area.textContent || '';
       return area.innerText || area.textContent || '';
     }
-    const { compatto: pulito, essenziale, porta, impronta } = globalThis.SN_TESTO_SCRITTO;
+    const { compatto: pulito, essenziale, porta } = globalThis.SN_TESTO_SCRITTO;
     // Casella a pi\u00F9 righe \u2192 il suo testo all'ultima richiesta riuscita che lo portava al sito.
     const ricevuti = new WeakMap();
     // Campo di una riga \u2192 il suo testo dopo l'ultima scrittura dell'utente: se la pagina lo cambia
