@@ -51,13 +51,15 @@ async function ultimoAggiornamento() {
   } catch (_) { return null; }
 }
 
-// Il riquadro delle novità non copre la pagina che l'utente ritrova: aspetta una home aperta da lui.
+// Il riquadro delle novità non copre la home che l'utente ritrova: aspetta la prima aperta, o ricaricata, da lui.
+const giaRimandato = new Set();
 function riquadroDaRimandare(tabId) {
-  const s = Riapertura.segno();
-  if (!s) return false;
+  if (!Riapertura.segno() || giaRimandato.has(tabId)) return false;
   const win = finestraNormale();
   const t = win && win._filoTabs.tabs.find((x) => x.id === tabId);
-  return !!(t && t.ripristinata);
+  if (!t || !t._dallaSessione) return false;
+  giaRimandato.add(tabId);
+  return true;
 }
 
 module.exports = { chiudiBene, allAvvio, ultimoAggiornamento, riquadroDaRimandare };
