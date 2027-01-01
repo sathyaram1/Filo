@@ -364,9 +364,9 @@
 
     // Ogni modo in cui la shell può leggere il comando conta: un sito visto da una lettura sola è un sito.
     const visti = new Set();
-    function comandoIntero(testo, c0, prof) {
+    function comandoIntero(testo, c0, prof, diLinguaggio = false) {
       const mandati = new Set();
-      for (const { c, pezzi } of C.pezzi(testo, c0)) {
+      for (const { c, pezzi } of C.pezzi(testo, c0, diLinguaggio)) {
         const chiave = JSON.stringify([c.shell, c.win, !!c.senzaAnsi, prof, pezzi]);
         if (visti.has(chiave)) continue;
         visti.add(chiave);
