@@ -24,6 +24,13 @@
     const op = String((a && a.operazione) || '').trim().toLowerCase();
     const noto = P ? P.nomeDetto(a && a.elemento, (a && a._output && a._output.app) || (a && a.app)) : '';
     const giaCosi = fatto && !!(a && a._output && a._output.giaCosi);
+    // La barra delle app della home (#4310): non ha strumenti suoi, si mostra e si nasconde.
+    if (((a && a._output && a._output.app) || (a && a.app)) === 'home') {
+      const home = { apri: ['Mostrare le app della home', 'Le app della home sono in vista'], chiudi: ['Chiudere le app della home', 'Le app della home sono chiuse'],
+        blocca: ['Tenere in vista le app della home', 'Le app della home restano in vista'],
+        sblocca: ['Nascondere le app della home', 'Le app della home sono nascoste: tornano andando sul bordo destro'] }[op];
+      if (home) return `${home[fatto ? 1 : 0]}${giaCosi ? ', com\'erano già' : ''}`;
+    }
     if (giaCosi && op === 'annulla') return 'Nel pannello degli strumenti non c\'è niente da annullare';
     const nome = noto ? `«${noto}»` : (a && a.elemento ? `«${String(a.elemento).slice(0, 60)}»` : 'uno strumento');
     if (giaCosi) return noto ? `${nome}: nel pannello degli strumenti è già così` : 'Il pannello degli strumenti è già così';
