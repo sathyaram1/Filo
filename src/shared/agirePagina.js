@@ -4,9 +4,8 @@
 (function (global) {
   'use strict';
 
-  // Leggere e navigare partono liberi a ogni livello; il carrello costa 1. Inviare un modulo, accedere e pagare costano 3,
-  // come «un modulo inviato» nella scala dei costi (src/shared/autonomia.js): a Normale, dopo una lettura, vogliono «conferma».
-  const COSTI = Object.freeze({ naviga: 0, carrello: 1, invio: 3, accesso: 3, acquisto: 3 });
+  // La scala dei costi di src/shared/autonomia.js. `account`: un'altra applicazione riceve l'accesso a un account dell'utente.
+  const COSTI = Object.freeze({ naviga: 0, carrello: 1, invio: 3, accesso: 3, acquisto: 4, account: 4 });
 
   const norma = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '')
     .toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
