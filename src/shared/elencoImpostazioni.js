@@ -104,6 +104,9 @@
       'tabPreview.size': scelta('Quanto è grande la carta di una scheda.', ['piccola', 'media', 'grande']),
       'tabPreview.ritardoMs': numero('Millisecondi col mouse fermo prima che la carta compaia.', limiti(C.ANTEPRIMA_SCHEDE_LIMITI.ritardoMs), MS),
       scriviNellaFila: scelta('Quando si scrive nello spazio vuoto a destra del «+»: Invio apre una scheda nuova.', C.SCRIVI_FILA_MODI),
+      'scriviOvunque.acceso': siNo('Chi scrive fuori da una casella vede comparire in basso la barra per chiedere a Filo.'),
+      'scriviOvunque.siti': siti('Siti dove la barra per chiedere a Filo non compare scrivendo.'),
+      'scriviOvunque.pausaMs': numero('Millisecondi senza scrivere dopo cui la barra può comparire su un sito che usa i tasti.', limiti(global.SN_SCRIVI_OVUNQUE.LIMITI.pausaMs), 100),
       'ctrlTab.modo': scelta('Dove porta il tasto che passa da una scheda all\'altra.', C.CTRL_TAB_MODI),
       'ctrlTab.elencoMs': numero('Millisecondi col tasto premuto prima che compaia l\'elenco delle schede.', limiti(C.CTRL_TAB_LIMITI.elencoMs), MS),
       ...protette(PERMESSO, {
