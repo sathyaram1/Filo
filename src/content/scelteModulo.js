@@ -137,7 +137,9 @@
       }
       if (k === 'radio' && el.name) return String(gruppo(el).findLastIndex((r) => r.defaultChecked));
       if (k === 'radio' || k === 'checkbox') return String(el.defaultChecked);
-      return k === 'segno' ? 'false' : el.defaultValue;
+      if (k === 'segno') return 'false';
+      // Un cursore o un colore senza valore scritto nella pagina ne ha comunque uno.
+      return el.defaultValue || (k === 'range' || k === 'color' ? el.value : '');
     }
 
     // Prima del gesto: certe pagine cambiano anche il valore di partenza insieme a quello scelto.
