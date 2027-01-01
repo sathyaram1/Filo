@@ -69,6 +69,7 @@ test('«Riavvia adesso» dice cosa si chiude, si ferma alla domanda di Excel, e 
     await sito.keyboard.type('cara zia, ti scrivo');
     await expect.poll(() => app.evaluate(async () => { const rq = process.mainModule.require; return (await rq(rq('node:path').join(process.cwd(), 'src/main/services/testoDeiCampi.js')).stato()).campi; }), { timeout: 8000 }).toBe(1);
 
+    await davanti(app, casa);
     await giro(app);
     const c = carta(casa);
     await expect(c).toContainText('Windows vuole riavviarsi per finire un aggiornamento');
