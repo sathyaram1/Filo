@@ -20,13 +20,21 @@
   const ULTIMI_MAX = 16;
   const MISURE_MAX = 4096;
   const VALORE_MAX = 4096;
-  const ULTIMO_ARG_RE = new RegExp(String.raw`\$_(?![\w${SEGNO_GRUPPO}])`, 'g');
+  const ULTIMO_ARG_RE = new RegExp(String.raw`"\$_"|\$_(?![\w${SEGNO_GRUPPO}])`, 'g');
 
-  // Le variabili che si possono dare a un comando o alla riga senza cambiare quale programma parte o cosa fa. Le minuscole e
-  // le lettere sole sono di chi scrive la riga, tolte quelle che i programmi leggono dall'ambiente.
+  // Le variabili che si possono dare a un comando o alla riga senza cambiare quale programma parte o cosa fa. Un nome che
+  // nessuno legge dall'ambiente è di chi scrive la riga; quelli della shell e dei programmi no.
   const DI_LINGUA = /^(?:LC_[A-Z]+|LANG|NO_COLOR|COLUMNS|LINES)$/;
   const VALORE_DI_LINGUA = /^[\w.@-]*$/;
-  const DI_CHI_SCRIVE = /^(?:[A-Z]|(?!.*(?:proxy|path|npm_config))[a-z][a-z0-9_]*)$/;
+  const DEI_PROGRAMMI = [
+    /path|proxy|npm_config/i,
+    /PAGER|EDITOR|OPTIONS|OPTS?$|CONFIG|ARGS|FLAGS|PRELOAD|SHELL/,
+    /^(?:HOME|PWD|OLDPWD|ENV|IFS|VISUAL|BROWSER|USER|USERNAME|USERPROFILE|LOGNAME|TMP|TEMP|TMPDIR|TZ|PS\d|DISPLAY|MAGIC|HOSTALIASES|LOCALDOMAIN|COMSPEC|COLUMNS|LINES)$/,
+    /^(?:GLOBIGNORE|EXECIGNORE|FIGNORE|NULLCMD|READNULLCMD|HISTFILE|FCEDIT|OPTIND|OPTARG|REPLY|RANDOM|SECONDS|TIMEFORMAT|POSIXLY_CORRECT|ZDOTDIR)$/,
+    /^(?:GIT|LC|LD|DYLD|BASH|ZSH|LS|GREP|TREE|SSH|GPG|GNUPG|NODE|NPM|PIP|GEM|JDK|XDG|MSYS|CYGWIN|RES|SSL|CURL|OPENSSL|KRB5|AWS|DOCKER|KUBE|RIPGREP|BAT|FZF)_/,
+    /^(?:LESS|LANG|TERM|PROMPT|PYTHON|PERL|RUBY|JAVA|MALLOC|_)/,
+  ];
+  const diChiScrive = (nome) => !DEI_PROGRAMMI.some((re) => re.test(nome));
 
   const sicura = (v) => /^[\w./:=@%+,-]+$/.test(v);
   const fraApici = (v) => (sicura(v) ? v : `'${v.replace(/'/g, "'\\''")}'`);
