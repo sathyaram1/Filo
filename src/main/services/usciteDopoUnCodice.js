@@ -115,6 +115,11 @@ async function delComando(action, base, shell, { appunti = async () => await req
   if (locale && locale.file) {
     C.maiFatto(locale.file);
     C.annota(locale.file, C.quali(locale.testo, letti));
+    // Uno script che nomina un file col codice lo manderà quando parte, e dentro il codice non c'è.
+    const n = cosaNomina(locale.testo, perimetro);
+    const { codici, nonSo } = await guardaIFile(n, perimetro);
+    const nominati = nonSo ? [...C.tracce().values()].map((t) => t.valori) : [...codici].filter(([f]) => f !== locale.file && (n.diretto(f) || n.esce(f))).map(([, v]) => v);
+    C.annota(locale.file, tuttiI(nominati), true);
   }
   return { perimetro, allegati };
 }
