@@ -52,7 +52,29 @@ function ascolta(win, ipcRenderer) {
     if (r.width < 8 || r.height < 8 || r.bottom <= 0 || r.right <= 0 || r.top >= win.innerHeight || r.left >= win.innerWidth) return false;
     return el.checkVisibility ? el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) : true;
   }
-  const inVistaFra = (scelta) => [...doc.querySelectorAll(scelta)].filter(inVista);
+
+  // Password, codici e carte, compilati o no, anche dentro i componenti: le regole sono quelle di campiSegreti.js.
+  function segretiInVista() {
+    if (!segreti) {
+      if (!globalThis.SN_CAMPI_SEGRETI) require('../shared/campiSegreti.js');
+      const S = globalThis.SN_CAMPI_SEGRETI;
+      segreti = S.crea(win, (t) => !!(globalThis.SN_GUARDIANO_STATICO && globalThis.SN_GUARDIANO_STATICO.cartaValida(t)), { etichette: S.etichette() });
+    }
+    return segreti.tuttiICampi(doc).filter((el) => inVista(el) && segreti.campoSegreto(el));
+  }
+
+  // La lettera è arrivata a un altro riquadro della pagina: il main chiede anche qui. Un riquadro non sa da sé se la pagina
+  // lo mostra: glielo dice l'IntersectionObserver, che misura sulla finestra intera anche da un altro sito.
+  ipcRenderer.on('filo:segreto-in-vista', () => {
+    const dico = (si) => manda('filo:segreto-in-vista', si);
+    let campi;
+    try { campi = segretiInVista(); } catch (_) { dico(true); return; }
+    if (!campi.length || win.top === win) { dico(!!campi.length); return; }
+    const occhio = new IntersectionObserver((viste) => fine(viste.some((v) => v.isIntersecting)));
+    const timer = setTimeout(() => fine(false), DISEGNA_MS);
+    function fine(si) { clearTimeout(timer); occhio.disconnect(); dico(si); }
+    for (const c of campi) occhio.observe(c);
+  });
 
   // Un gioco, una mappa, una lavagna: un disegno grande al centro, o il puntatore preso dalla pagina.
   function gioco() {
