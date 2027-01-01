@@ -199,9 +199,10 @@
           const id = RA.idRicordo(a._output);
           const gia = s.righe.find((r) => r.a && RA.idRicordo(r.a._output) === id);
           if (gia) gia.a = a; else s.righe.push({ a, chat, scatola: s, el: elemento('div', '') });
-        } else if (RA.indirizzoFermato(a)) {
-          let r = s.righe.find((x) => x.fermati);
-          if (!r) { r = { fermati: [], scatola: s, el: elemento('div', '') }; s.righe.push(r); }
+        } else {
+          const azione = !a._output.url;
+          let r = azione ? null : s.righe.find((x) => x.fermati && !x.azione);
+          if (!r) { r = { fermati: [], azione, scatola: s, el: elemento('div', '') }; s.righe.push(r); }
           r.fermati.push(a);
         }
       }
