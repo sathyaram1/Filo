@@ -430,6 +430,43 @@
         <input type="range" id="notifSoundVolume" min="0" max="100" step="5" style="width:220px;" />
         <span id="notifSoundVolumeVal" class="sn-muted"></span>
       </div>
+      <!-- #4306 — sopra qualunque programma, e spariscono da soli. Le voci che il computer non può dare non si mostrano. -->
+      <h3 class="fid-gruppo" id="sec-avvisi-centro">Al centro dello schermo</h3>
+      <div class="sn-toggle-row" data-centro="batteria">
+        <label title="Quando la carica scende e quando attacchi o stacchi la spina.">
+          <input type="checkbox" id="centroBatteria" />
+          <span>Batteria</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row" data-centro="avvisoWindows" style="margin-left:26px;">
+        <label title="Il riquadro di Windows da chiudere a mano. Spento, torna da solo quando Filo è chiuso o non avvisa più lui.">
+          <input type="checkbox" id="centroAvvisoWindows" />
+          <span>Avviso di Windows al 10%</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row" data-centro="dispositivi">
+        <label title="Quando un dispositivo Bluetooth si collega, si stacca o ha poca carica.">
+          <input type="checkbox" id="centroDispositivi" />
+          <span>Dispositivi</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row">
+        <label title="Quando la rete cade per più di 5 secondi, torna o cambia.">
+          <input type="checkbox" id="centroRete" />
+          <span>Rete</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row">
+        <label title="Quando finisce un download durato più di 30 secondi e stai usando un altro programma.">
+          <input type="checkbox" id="centroDownload" />
+          <span>Download</span>
+        </label>
+      </div>
+      <div id="centroZittiti" hidden>
+        <p class="sn-muted" style="margin-top:12px;">Dispositivi che non avvisano</p>
+        <div id="avvisiCentroZittiti" class="mem-box" data-impostazione="avvisiCentroZittiti" role="group" aria-label="Dispositivi che non avvisano"></div>
+        <span id="avvisiCentroZittitiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+      </div>
     </section>
 
     <section>
