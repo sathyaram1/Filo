@@ -226,6 +226,12 @@ function perimetroLettura(sender, cartella = null) {
     if (!gitScritti.has(dir)) gitScritti.set(dir, require('./terminal').gitLanciaScrivendoIn(dir));
     return gitScritti.get(dir);
   } });
+  // #2401 — se in una cartella c'è un nome che un jolly in testa a una parola può far leggere come opzione.
+  const trattini = new Map();
+  Object.defineProperty(perimetro, 'conTrattino', { value: (dir) => {
+    if (!trattini.has(dir)) trattini.set(dir, statoSulDisco(dir) !== 'cartella' || require('node:fs').readdirSync(dir).some((n) => n.startsWith('-')));
+    return trattini.get(dir);
+  } });
   // #3782 — i profili di PowerShell stanno nella cartella Documenti vera, che Windows può tenere in OneDrive.
   let documenti = '';
   try { documenti = require('electron').app.getPath('documents') || ''; } catch (_) {}
