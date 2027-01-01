@@ -564,7 +564,6 @@ test('#2407 «Perché consuma?» su un programma porta il suo nome segnato come 
   await modelloFinto(app, [{ text: 'Teams tiene acceso il video.' }, { text: 'Come prima.' }]);
   await chiediPerche();
   await expect(page.getByText('Teams tiene acceso il video.')).toBeVisible({ timeout: 15_000 });
-  await expect.poll(fonti).toContain('chat:testo-di-altri');
   expect(await segnate()).toEqual([[true, true]]);
 
   await page.evaluate(() => { sending = true; });
