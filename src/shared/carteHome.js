@@ -808,6 +808,7 @@
     // primo libero, nell'ordine del catalogo, o il «+» a griglia piena; `assenti` quelle che il computer non dice.
     if (tipo === 'colloca') {
       const assenti = Array.isArray(m.assenti) ? DAL_COMPUTER.filter((id) => m.assenti.includes(id)) : prima.assenti;
+      if (prima.partenza) return fine({ ...prima, assenti });
       const voci = lista(m.voci).filter((id) => !assenti.includes(id));
       // Una che l'utente ha nascosto esce da `riposti`: rimostrata, riprende un posto se c'è invece di restare nel «+».
       const nascosta = (id) => Array.isArray(m.assenti) && ID_SISTEMA.includes(id) && !voci.includes(id) && !assenti.includes(id);
