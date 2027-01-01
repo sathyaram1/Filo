@@ -59,6 +59,7 @@ try {
     $r = $g.Download()
     if ($r.ResultCode -ne 2 -and $r.ResultCode -ne 3) { $s.esito = @{ ok = $false; causa = 'scarica'; codice = ('{0:x8}' -f [int]$r.HResult) }; return }
   }
+  if ($s.basta) { return }
   $s.fase = 'installa'
   $i = $ses.CreateUpdateInstaller(); $i.Updates = $col; $i.AllowSourcePrompts = $false
   $r = $i.Install()
