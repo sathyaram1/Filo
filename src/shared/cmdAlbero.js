@@ -452,10 +452,30 @@
     try { return scorri(leggiPosix(cmd, { dash: !!c.senzaAnsi })) ? out : null; } catch (e) { if (e instanceof NonSiLegge) return null; throw e; }
   }
 
-  // I comandi della riga, sostituzioni comprese, per chi guarda cosa lanciano: `comandi`, ognuno con le sue `parole` (null dove si
-  // sa solo eseguendo) e `dati`, tutto il testo che può ricevere; `documenti`, i testi dati in ingresso. null se non si legge.
-  function comandiScritti(cmd, c) {
-    if (letture(cmd, c).length > 1) return null;
+  // L'albero della riga in ogni sua lettura, null al posto di una che non si legge.
+  function alberi(cmd, c, altro = {}) {
+    return letture(cmd, c).map((cc) => {
+      try { return leggiPosix(cmd, { dash: !!cc.senzaAnsi, zsh: cc.shell === 'zsh', ...altro }); } catch (e) { if (e instanceof NonSiLegge) return null; throw e; }
+    });
+  }
+
+  // La riga senza i commenti; com'è scritta se non si legge, o se le sue letture li mettono in posti diversi.
+  function commentiPosix(cmd, c) {
+    if (!cmd.includes('#')) return cmd;
+    const trovati = letture(cmd, c).map((cc) => {
+      const commenti = [];
+      try { leggiPosix(cmd, { dash: !!cc.senzaAnsi, zsh: cc.shell === 'zsh', commenti }); } catch (e) { if (e instanceof NonSiLegge) return null; throw e; }
+      return commenti;
+    });
+    if (trovati.some((t) => !t || String(t) !== String(trovati[0]))) return cmd;
+    return trovati[0].reduceRight((t, [da, a]) => t.slice(0, da) + t.slice(a), cmd);
+  }
+
+  // Una voce per lettura della riga, null dove non si legge: i comandi, sostituzioni comprese, per chi guarda cosa lanciano.
+  // `comandi`, ognuno con le sue `parole` (null dove si sa solo eseguendo), `dati`, tutto il testo che può ricevere, e `davanti`, i
+  // valori delle sue variabili; `documenti`, i testi dati in ingresso.
+  const comandiScritti = (cmd, c) => alberi(cmd, c).map((lista) => lista && scritti(lista));
+  function scritti(albero) {
     const comandi = [];
     const documenti = [];
     const valori = [];
