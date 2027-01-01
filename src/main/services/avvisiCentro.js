@@ -43,6 +43,7 @@ const PAGINA_PREFERENZE = 'filo://preferences/preferences.html#sec-avvisi';
 let pc = null;
 let vivo = false;
 let cfg = null;
+let impostate = {};
 let zittiti = {};
 let st = null;
 let timer = null;
