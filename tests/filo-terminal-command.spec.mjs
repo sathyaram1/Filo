@@ -85,7 +85,7 @@ test('git push è livello 2 (popup), ma senza conferma non parte', async ({ app,
   expect(r.describe).toContain('git push');
 });
 
-test('livello 3: rm, comando inventato e concatenazione richiedono "conferma"', async ({ app, openTab }) => {
+test('un comando che Filo non conosce chiede un OK; rm, anche in una concatenazione, vuole "conferma"', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
   await enableTerminal(page);
   // La concatenazione resta livello 3 SOLO se contiene un comando rischioso
