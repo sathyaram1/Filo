@@ -378,6 +378,8 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
   async function comincia() {
     const s = await carica();
     if (attivo) return { ok: true };
+    const cfg = S().normalizza((await impostazioni()).salute);
+    if (!cfg.acceso || !cfg.spazio) return no('la lettura del disco è spenta: si riaccende in Preferenze, «Salute del computer»');
     s.disco.visto = s.disco.visto || _dip.adesso();
     s.disco.voluta = true;
     await salva('disco');
