@@ -360,9 +360,9 @@ test('le memorie della compattazione portano i messaggi che le dicono, anche dop
   const c = await scrivi('ab12', 'filo', 'Letta.', new Date(t0 + 61000).toISOString());
   Contesto.ricordaEsiti('ab12', c.messages.at(-1).ts, { azioni: [PAGINA] });
   await compattaEGiudica({ incognito: false, ora, tetti: tettiDi() });
-  const [u, , , letta] = await eids('ab12');
+  const [u] = await eids('ab12');
   const [p] = await Comp.inAttesa();
-  assert.deepEqual(p.fonti, [u, letta], 'chi decide vede il messaggio e la lettura');
+  assert.deepEqual(p.fonti, [u], 'chi decide vede il messaggio che la dice');
   assert.deepEqual(p.origine, [u]);
   assert.equal((await Comp.decidi(p.id, true)).scritta, true);
   assert.deepEqual(sosp.fontiScritte, [[u]], 'dopo il sì la riga tiene il punto del filo da cui è nata');
