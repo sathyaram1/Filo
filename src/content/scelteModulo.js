@@ -166,7 +166,7 @@
       // Un allegato incollato compare nel modulo come un pezzo in più, e mandato o tolto se ne va.
       if (k === 'form') return String(el.querySelectorAll('*').length);
       if (k !== 'tendina') return el.value;
-      const campo = /^input$/i.test(el.tagName) ? el : el.querySelector('input');
+      const campo = A_TESTO.test(el.tagName) ? el : el.querySelector('input');
       // Certe tendine scrivono la voce scelta accanto al campo in cui si cerca.
       return `${campo ? campo.value : ''}\n${(campo === el ? el.parentElement?.parentElement : el)?.textContent || ''}`;
     }
