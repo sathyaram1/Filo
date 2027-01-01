@@ -343,6 +343,12 @@ try {
   if (/^https?:/i.test(loc)) require('./ombre-chiuse.js').installa({ webFrame });
 } catch (_) { /* mai bloccare il caricamento */ }
 
+// Prima di chi guarda la pagina da sé: il colore della scheda, i banner dei cookie, la pubblicità bloccata.
+try {
+  require('../shared/aStileFatto.js');
+  globalThis.SN_A_STILE_FATTO.mondoDellaPagina(require('./misura-nella-pagina.js').installa({ webFrame }));
+} catch (e) { console.error('[Filo CS] aStileFatto', e); }
+
 // #576 — i riquadri della pubblicità che il blocco di rete lascia vuoti o che il sito serve da sé: regole in preload/nascondi-pubblicita.js.
 // Ciò che il blocco ferma si chiude in ogni frame, riquadri compresi: lì può stare l'annuncio.
 try {
@@ -1202,6 +1208,7 @@ function loadScripts() {
   if (PAGE_ONLY) try { require(path.join(SHARED_DIR, 'youtubeNocookie.js')); } catch (e) { console.error('[Filo CS] youtubeNocookie', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'youtubeRipiego.js')); } catch (e) { console.error('[Filo CS] youtubeRipiego', e); } // #755 — PRIMA di cookies.js
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookieRiconosci.js')); } catch (e) { console.error('[Filo CS] cookieRiconosci', e); } // #2800 — PRIMA di cookies.js
+  if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookieCmp.js')); } catch (e) { console.error('[Filo CS] cookieCmp', e); } // PRIMA di cookies.js
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookies.js')); } catch (e) { console.error('[Filo CS] cookies', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'riquadroRotto.js')); } catch (e) { console.error('[Filo CS] riquadroRotto', e); } // #760 — la proposta sopra il riquadro
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'riquadroDaNascondere.js')); } catch (e) { console.error('[Filo CS] riquadroDaNascondere', e); } // #576.2 — «Nascondi questo riquadro»
@@ -1301,6 +1308,7 @@ function startCookiesInFrame() {
     try { require(path.join(SHARED_DIR, 'youtubeNocookie.js')); } catch (e) { console.error('[Filo CS] youtubeNocookie (riquadro)', e); }
     try { require(path.join(CONTENT_DIR, 'youtubeRipiego.js')); } catch (e) { console.error('[Filo CS] youtubeRipiego (riquadro)', e); } // #755 — PRIMA di cookies.js
     try { require(path.join(CONTENT_DIR, 'cookieRiconosci.js')); } catch (e) { console.error('[Filo CS] cookieRiconosci (riquadro)', e); } // #2800 — PRIMA di cookies.js
+    try { require(path.join(CONTENT_DIR, 'cookieCmp.js')); } catch (e) { console.error('[Filo CS] cookieCmp (riquadro)', e); } // PRIMA di cookies.js
     try { require(path.join(CONTENT_DIR, 'cookies.js')); } catch (e) { console.error('[Filo CS] cookies (riquadro)', e); }
     try { require(path.join(CONTENT_DIR, 'riquadroRotto.js')); } catch (e) { console.error('[Filo CS] riquadroRotto (riquadro)', e); } // #760
     try { require(path.join(CONTENT_DIR, 'adSkip.js')); } catch (e) { console.error('[Filo CS] adSkip (riquadro)', e); }
@@ -1402,6 +1410,7 @@ function startColoreSito() {
 }
 
 try { require('./gestoDiAvvio.js')(); } catch (e) { console.error('[Filo CS] gestoDiAvvio', e); } // #1819 — PRIMA di chi monta i content script
+try { require('./campo-in-uso.js').ascolta(window, ipcRenderer); } catch (e) { console.error('[Filo CS] campo in uso', e); }
 try { require(path.join(CONTENT_DIR, 'nascitaDeiCampi.js')); } catch (e) { console.error('[Filo CS] nascitaDeiCampi', e); } // #3377 — PRIMA di chi monta i content script: in un riquadro li monta lo stesso clic che apre la casella
 
 if (!IS_SUBFRAME) {

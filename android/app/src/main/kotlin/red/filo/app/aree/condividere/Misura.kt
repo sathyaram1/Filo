@@ -8,10 +8,12 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.LimitiDelModello
+import red.filo.app.comune.contratti.QUADRETTO
 import red.filo.app.comune.contratti.StatoArgomento
 import red.filo.app.comune.contratti.Token
 import red.filo.app.comune.contratti.inFrase
 import red.filo.app.comune.contratti.tokenDi
+import red.filo.app.comune.contratti.tokenDiFoto
 
 // Quanto pesa ogni argomento per il modello, cosa ci sta e cosa si dice. Solo conti: chi li fa vedere è ArgomentiVeri.
 
@@ -108,12 +110,11 @@ private fun costoInFrase(allegato: Allegato, limiti: LimitiDelModello): String? 
 
 /** La misura a cui il modello guarda davvero una foto: oltre la rimpicciolirebbe lui, e sarebbe solo attesa. */
 internal fun misuraFoto(larga: Int, alta: Int, limiti: LimitiDelModello): Pair<Int, Int> {
-    fun token(l: Int, a: Int) = ceil(l / QUADRETTO).toLong() * ceil(a / QUADRETTO).toLong()
     var scala = minOf(1.0, limiti.latoFoto.toDouble() / max(larga, alta), sqrt(limiti.tokenFoto * QUADRETTO * QUADRETTO / (larga.toDouble() * alta)))
     while (true) {
         val l = max(1, (larga * scala).roundToInt())
         val a = max(1, (alta * scala).roundToInt())
-        if (token(l, a) <= limiti.tokenFoto || max(l, a) <= QUADRETTO) return l to a
+        if (tokenDiFoto(l, a) <= limiti.tokenFoto || max(l, a) <= QUADRETTO) return l to a
         scala *= 0.99
     }
 }
@@ -151,6 +152,3 @@ private const val RIPETUTE = 112
 /** Un JPEG non può essere più alto, e la foto intera sta in memoria mentre si prepara. */
 private const val ALTA_AL_MASSIMO = 65_000.0
 private const val PUNTI_AL_MASSIMO = 40_000_000.0
-
-/** Il modello guarda una foto a quadretti di questo lato, e ognuno vale un token. */
-private const val QUADRETTO = 28.0

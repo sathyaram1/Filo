@@ -194,6 +194,26 @@
     return Number.isFinite(n) && n > adessoMs ? `non prima di ${quandoRoma(n)}` : '';
   }
 
+  const MOTIVO_MAX = 90;
+  const GIORNO_MS = 24 * 60 * 60 * 1000;
+
+  /**
+   * Un compito fermo per guasto, per la sua riga: «Fermo da 4 giorni: il motivo» accorciato coi puntini, e il motivo
+   * intero. Null se non è fermo.
+   */
+  function fermoTesto(c, adessoMs = Date.now()) {
+    const f = c && c.fermo;
+    if (!f || typeof f !== 'object') return null;
+    const pulito = (v) => testo(v).replace(/\s+/g, ' ').trim().replace(/^guasto:\s*/i, '');
+    const motivo = pulito(f.testo) || pulito(f.gruppo);
+    const ms = Number(f.atMs) > 0 ? adessoMs - Number(f.atMs) : NaN;
+    const da = ms >= 2 * GIORNO_MS ? `${Math.floor(ms / GIORNO_MS)} giorni` : durataTesto(ms);
+    const testa = da ? `Fermo da ${da}` : 'Fermo';
+    const lettere = Array.from(motivo);
+    const breve = lettere.length > MOTIVO_MAX ? `${lettere.slice(0, MOTIVO_MAX - 1).join('').trimEnd()}…` : motivo;
+    return { riga: breve ? `${testa}: ${breve}` : testa, motivo };
+  }
+
   // Oltre un anno è quasi sempre un anno scritto male, e il compito resterebbe fermo senza che nessuno lo veda.
   const NON_PRIMA_MAX_GIORNI = 366;
   const ORA_MS = 60 * 60 * 1000;
@@ -265,6 +285,6 @@
   global.SN_COMPITI = Object.freeze({
     NOME_FASE, NOME_STATO, MODELLI, SFORZI, AMBITI, TETTI, URGENZA, NON_PRIMA_MAX_GIORNI,
     etichetta, nomeStato, modelloTesto, costoTotale, costoParziale, costoTesto, durataTesto, urgenzaTesto, urgenzaAiuto, dividi,
-    ambitiAttivi, frase, validaScelte, validaNuovo, attesaTesto, leggiNonPrimaDi, confermaNonPrimaDi,
+    ambitiAttivi, frase, validaScelte, validaNuovo, attesaTesto, fermoTesto, leggiNonPrimaDi, confermaNonPrimaDi,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

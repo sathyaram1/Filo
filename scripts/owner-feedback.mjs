@@ -285,7 +285,7 @@ export async function serveLocale(id, nota = '', opts = {}) {
   return scrivi(id, 'design', testo, { ...opts, bearer, attore: 'routine', reason: 'locale' });
 }
 
-const STATI_DEL_LAVORO_LOCALE = Object.freeze(['todo', 'working', 'revision_capability', 'revision_security']);
+const STATI_DEL_LAVORO_LOCALE = FS.STATI_LAVORO;
 
 /**
  * Il giro di un lavoro locale nella sua pratica (#908): presa in carico se è ancora in coda, e la nota nella

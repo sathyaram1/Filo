@@ -341,6 +341,14 @@ test('annulla e gli errori del server detti per l\'owner', async () => {
   assert.match((await chiama({ type: MSG.COMPITI_ELENCO })).error, /non sono ancora pubblicati/);
 });
 
+test('sblocca arriva al server con l\'id, e un server più vecchio dell\'app lo dice (#2705)', async () => {
+  rispondi = () => ({ status: 200, body: { result: { ok: true, compito: 'C-3', sbloccato: 'guasto' } } });
+  assert.deepEqual(await chiama({ type: MSG.COMPITO_SBLOCCA, id: 'C-3' }), { ok: true, id: 'C-3' });
+  assert.deepEqual(ricevute[0].data, { op: 'sblocca', id: 'C-3' });
+  rispondi = () => ({ status: 400, body: { error: { status: 'INVALID_ARGUMENT', message: 'op fra elenco, crea, annulla', details: { reason: 'op_sconosciuta' } } } });
+  assert.match((await chiama({ type: MSG.COMPITO_SBLOCCA, id: 'C-3' })).error, /non è ancora sul server/);
+});
+
 const RICORRENTE = { nome: ' Revisione delle domande ', testo: ' Leggi le domande. ', giorni: [3, 1, 1], ora: '06:00', ambito: 'domande', urgenza: '30', modello: 'opus', sforzo: 'high', tettoUsd: '90,5', attivo: true, domandaFineTurno: '', extra: 'x' };
 const PULITO = { nome: 'Revisione delle domande', testo: 'Leggi le domande.', giorni: [1, 3], ora: '06:00', ambito: 'domande', urgenza: 30, modello: 'opus', sforzo: 'high', tettoUsd: 90.5, attivo: true, domandaFineTurno: '' };
 
@@ -422,7 +430,7 @@ test('ambiti: si toglie per nome uno approvato; un nome storto non parte; il rif
 });
 
 test('le porte dei compiti e dei ricorrenti rispondono solo alle pagine di Filo, e solo all\'owner', async () => {
-  const porte = [{ type: MSG.COMPITI_ELENCO }, { type: MSG.COMPITO_CREA, compito: { titolo: 'x', urgenza: 5 } }, { type: MSG.COMPITO_ANNULLA, id: 'C-1' },
+  const porte = [{ type: MSG.COMPITI_ELENCO }, { type: MSG.COMPITO_CREA, compito: { titolo: 'x', urgenza: 5 } }, { type: MSG.COMPITO_ANNULLA, id: 'C-1' }, { type: MSG.COMPITO_SBLOCCA, id: 'C-1' },
     { type: MSG.RICORRENTI_ELENCO }, { type: MSG.RICORRENTE_SALVA, ricorrente: RICORRENTE }, { type: MSG.RICORRENTE_TOGLI, id: 'r1' }, { type: MSG.RICORRENTE_AVVIA, id: 'r1' },
     { type: MSG.AMBITO_TOGLI, nome: 'notizie' }];
   for (const msg of porte) {

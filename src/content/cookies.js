@@ -16,7 +16,7 @@
   const T_ACCESSO = MSG.COOKIES_ACCESSO || 'cookies_accesso';
   const T_ANSWER_BASE = MSG.COOKIES_ANSWER_BASE || 'cookies_answer_base';
 
-  const { CLICKABLE, pinned, isRejectText, leavesPage, aboutConsent, looksLikeConsent, reopenLink } = global.SN_COOKIE_RICONOSCI;
+  const { CLICKABLE, rendered, pinned, isRejectText, leavesPage, aboutConsent, looksLikeConsent, reopenLink } = global.SN_COOKIE_RICONOSCI;
 
   const IS_TOP = (() => { try { return window.top === window.self; } catch (_) { return false; } })();
 
@@ -41,7 +41,7 @@
   function isVisible(el) {
     if (!el) return false;
     try {
-      if (el.disabled) return false;
+      if (el.disabled || !rendered(el)) return false;
       const r = el.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) return false;
       const s = getComputedStyle(el);
@@ -187,116 +187,9 @@
     if (t && looksLikeConsent(t)) answerAfter(answerBase(), false);
   }
 
-  // ─── ruleset CMP scritto a mano ─────────────────────────────────────────────
-  //
-  // Per ogni CMP: `reject` = selettori del pulsante "rifiuta tutto" diretto.
-  // `openSettings` = selettore per aprire il pannello impostazioni quando il
-  // rifiuto non è in prima battuta. `rejectInSettings` = rifiuto dentro al
-  // pannello. `shadowHosts` = id di host shadow-DOM in cui cercare.
-  // `com` = regole Consent-O-Matic dello stesso CMP: dove questa lo trova, quelle non partono.
-  // `hide` = il contenitore da nascondere quando non c'è un rifiuto, anche se la lista non lo nomina.
+  // ─── le regole a mano, e il «rifiuta» trovato dalle parole ──────────────────
 
-  const CMPS = [
-    {
-      name: 'OneTrust',
-      reject: ['#onetrust-reject-all-handler', '.ot-pc-refuse-all-handler', 'button.ot-pc-refuse-all-handler'],
-      openSettings: ['#onetrust-pc-btn-handler', '.ot-sdk-show-settings'],
-      rejectInSettings: ['.ot-pc-refuse-all-handler', '#onetrust-reject-all-handler'],
-      // «Impostazioni cookie» resta nel piè di pagina anche dopo la risposta: si apre solo col banner a schermo.
-      showing: ['#onetrust-banner-sdk'],
-      // L'involucro tiene banner, pannello e velo: aperto il pannello senza «Rifiuta tutto», va via tutto insieme.
-      hide: ['#onetrust-consent-sdk'],
-      com: ['onetrust', 'onetrust_banner', 'onetrust_pcpanel', 'onetrust_pctab', 'onetrust-stackoverflow', 'optanon', 'optanon-alternative', 'optanon_springernature'],
-    },
-    {
-      name: 'Cookiebot',
-      reject: [
-        '#CybotCookiebotDialogBodyButtonDecline',
-        '#CybotCookiebotDialogBodyLevelButtonLevelOptinDeclineAll',
-        '#CybotCookiebotDialogBodyButtonDeclineAll',
-      ],
-      com: ['cookiebot'],
-    },
-    {
-      name: 'Didomi',
-      reject: [
-        '#didomi-notice-disagree-button',
-        'button#didomi-notice-disagree-button',
-        '.didomi-continue-without-agreeing',
-        'button[aria-label="Disagree to our data processing and close"]',
-      ],
-      com: ['didomi.io'],
-    },
-    {
-      name: 'Quantcast',
-      reject: [
-        '.qc-cmp2-summary-buttons button[mode="secondary"]',
-        '.qc-cmp2-buttons-desktop button[mode="secondary"]',
-      ],
-      com: ['quantcast', 'quantcast2', 'quantcast2b'],
-    },
-    {
-      name: 'Sourcepoint',
-      reject: [
-        'button.sp_choice_type_REJECT_ALL',
-        '.message-component button.sp_choice_type_13',
-        'button[title="Reject All"]',
-        'button[aria-label="Reject All"]',
-      ],
-      com: ['sourcepoint', 'sourcepointframe', 'sourcepoint_frame_2022', 'sourcepointpopup'],
-    },
-    {
-      // Il riquadro del consenso di Google (Funding Choices): «Non acconsento» c'è solo se il sito lo attiva.
-      name: 'Google',
-      reject: ['.fc-consent-root .fc-cta-do-not-consent'],
-      hide: ['.fc-consent-root'],
-      com: ['bbc_fc'],
-    },
-    {
-      name: 'Usercentrics',
-      shadowHosts: ['usercentrics-root', 'usercentrics-cmp-ui'],
-      reject: [
-        'button[data-testid="uc-deny-all-button"]',
-        '#uc-btn-deny-banner',
-        'button.uc-deny-button',
-      ],
-      com: ['usercentrics'],
-    },
-    {
-      name: 'CookieYes',
-      reject: ['.cky-btn-reject', '[data-cky-tag="reject-button"]'],
-    },
-    {
-      name: 'Iubenda',
-      reject: ['.iubenda-cs-reject-btn', '#iubenda-cs-reject-btn'],
-      com: ['iubuenda'],
-    },
-    {
-      name: 'TrustArc',
-      reject: ['#truste-consent-required', '.trustarc-banner-container .required'],
-      com: ['trustarcbar', 'trustarcframe', 'trustarc_popup_hider'],
-    },
-    {
-      name: 'Osano',
-      reject: ['.osano-cm-denyAll', 'button.osano-cm-button--type_denyAll'],
-      com: ['osano'],
-    },
-    {
-      name: 'Complianz',
-      reject: ['.cmplz-deny', 'button.cmplz-deny', '.cc-deny'],
-      com: ['complianz'],
-    },
-    {
-      name: 'Termly',
-      reject: ['[data-tid="banner-decline"]', '.t-declineAllButton'],
-    },
-    {
-      name: 'Borlabs',
-      reject: ['._brlbs-refuse-btn a', '._brlbs-refuse-btn', '.brlbs-cmpnt-cookie-box ._brlbs-btn-cookie-refuse'],
-      com: ['BorlabsCookieBox'],
-    },
-  ];
-
+  const CMPS = global.SN_COOKIE_CMP;
   const HAND_HIDE = CMPS.flatMap((c) => c.hide || []);
   // Un CMP scritto a mano che monta il suo banner. Non «Impostazioni cookie» né l'involucro: restano in pagina dopo la risposta.
   const HAND_SIGN = CMPS.flatMap((c) => [
@@ -536,6 +429,7 @@
 
   function shows(el) {
     if (isVisible(el)) return true;
+    if (!rendered(el)) return false;
     try {
       const s = getComputedStyle(el);
       if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity || '1') < 0.1) return false;
@@ -564,6 +458,7 @@
     if (!IS_TOP || !B || !B.isRunning() || reported.has('rejected')) return;
     const now = Date.now();
     let recheck = 0;
+    const via = [];
     for (const { el, at } of B.pending()) {
       if (!shows(el)) { if (now - at < 10000) recheck = 500; continue; }
       if (reopenLink(el)) continue;
@@ -575,9 +470,19 @@
       if (!seenHidden() && (el.matches('iframe') || el.querySelector('iframe'))) wait = Math.max(wait, FRAME_GRACE_MS - age);
       if (knownCmp && !seenHidden()) wait = Math.max(wait, CMP_GRACE_MS - age);
       if (wait > 0) { recheck = recheck ? Math.min(recheck, wait + 20) : wait + 20; continue; }
-      if (B.hide(el)) noteHidden();
+      via.push(el);
     }
+    if (hideAll(via)) scheduleScan();
     if (recheck) scheduleScanIn(recheck);
+    return via.length > 0;
+  }
+
+  // Tutti insieme e a misure finite: una misura dopo averne nascosto uno rifarebbe lo stile da qui.
+  function hideAll(els) {
+    let any = false;
+    for (const el of els) if (!els.some((o) => o !== el && o.contains(el)) && global.SN_COOKIE_BANNERS.hide(el)) any = true;
+    if (any) noteHidden();
+    return any;
   }
 
   // ─── banner senza «rifiuta» dentro un riquadro: lo nasconde la pagina ───────
@@ -643,18 +548,17 @@
   function hideFrame(m) {
     if (!IS_TOP) return;
     if (!cfg) { pendingFrames.push(m); return; }
+    global.SN_A_STILE_FATTO.subito(() => hideFrameNow(m));
+  }
+
+  function hideFrameNow(m) {
     const B = global.SN_COOKIE_BANNERS;
     if (!active || !banners || !B) return;
     let frames = [];
     try { frames = [...document.querySelectorAll('iframe')].filter(isVisible); } catch (_) {}
     const exact = frames.filter((f) => m.url && sameUrl(f.src, m.url));
     const hits = exact.length ? exact : frames.filter((f) => m.origin && originOf(f.src) === m.origin);
-    let any = false;
-    for (const f of hits) {
-      const box = frameBox(f);
-      if (box && B.hide(box)) any = true;
-    }
-    if (any) noteHidden();
+    hideAll(hits.map(frameBox).filter(Boolean));
   }
 
   // Banner che le regole riconoscono ma non sanno rifiutare («accetta o abbonati») e che la lista non nomina:
@@ -670,11 +574,8 @@
     const wait = Math.max((seenHidden() ? 0 : CMP_GRACE_MS) - (now - com.shownAt), ACTION_GRACE_MS - (now - lastActionAt));
     if (wait > 0) { scheduleScanIn(wait + 20); return; }
     com.shownCmp = null;
-    let any = false;
-    for (const el of cmp.hideTargets()) {
-      if (el !== document.body && el !== document.documentElement && isVisible(el) && aboutConsent(el) && !reopenLink(el) && B.hide(el)) any = true;
-    }
-    if (any) noteHidden();
+    hideAll(cmp.hideTargets().filter((el) => el !== document.body && el !== document.documentElement
+      && isVisible(el) && aboutConsent(el) && !reopenLink(el)));
   }
 
   // Embed di YouTube: il ripiego nella pagina, solo dove la rete non li devia (content/youtubeRipiego.js).
@@ -692,10 +593,12 @@
   function scheduleScan() {
     if (scanScheduled) return;
     scanScheduled = true;
-    const run = () => { scanScheduled = false; scan(); };
+    const run = () => { scanScheduled = false; scanSoon(); };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
     else setTimeout(run, 16);
   }
+  // Il giro misura la pagina: mai a stile da calcolare, o gli sfondi vietati dalla sua CSP partirebbero da qui.
+  function scanSoon() { global.SN_A_STILE_FATTO.subito(scan); }
 
   function scheduleScanIn(ms) {
     if (scanLater) return;
@@ -791,7 +694,7 @@
     if (comWorking) return;
     const fb = findRejectText(document, false, { hidden: false });
     if (fb && clickEl(fb)) { noteRejected('testo'); return; }
-    if (IS_TOP) { bannerTick(hand.any || com.firstSeen.size > 0); comHideTick(); }
+    if (IS_TOP) { if (!bannerTick(hand.any || com.firstSeen.size > 0)) comHideTick(); }
     else frameTick(hand.any);
   }
 
@@ -808,7 +711,7 @@
       if (fb && clickEl(fb)) { noteRejected('testo'); return; }
     }
     if (signed.length || seen.hidden) { wake(); return; }
-    if (IS_TOP) { bannerTick(com.firstSeen.size > 0); comHideTick(); }
+    if (IS_TOP) { if (!bannerTick(com.firstSeen.size > 0)) comHideTick(); }
     else frameTick(true);
   }
 
@@ -896,7 +799,7 @@
     if (IS_TOP) tcf('ping', 1500).then((p) => { if (p && p.displayStatus === 'visible') limit = 28; });
     huntTimer = setInterval(() => {
       if (!active || ++n > limit) { clearInterval(huntTimer); huntTimer = null; return; }
-      scan();
+      scanSoon();
     }, 700);
   }
 

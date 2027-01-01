@@ -133,6 +133,7 @@
 
   // Un velo: copre la finestra, non ha testo suo, ha uno sfondo o sfoca quello che c'è sotto.
   function isVeil(el) {
+    if (!global.SN_COOKIE_RICONOSCI.rendered(el)) return false;
     let cs;
     try { cs = getComputedStyle(el); } catch (_) { return false; }
     if (cs.display === 'none' || cs.visibility === 'hidden' || !coversViewport(el, cs)) return false;
@@ -183,7 +184,7 @@
     try { list = document.querySelectorAll('dialog[open], [aria-modal="true"]'); } catch (_) {}
     const min = window.innerWidth * window.innerHeight * 0.05;
     for (const el of list) {
-      if (filoUi(el)) continue;
+      if (filoUi(el) || !global.SN_COOKIE_RICONOSCI.rendered(el)) continue;
       let r = null;
       let cs = null;
       try { r = el.getBoundingClientRect(); cs = getComputedStyle(el); } catch (_) { continue; }
@@ -206,16 +207,17 @@
     }
     if (modalOpen() || veils.some(veilHasDialog)) return;
     const locked = contentOverflows(body);
-    for (const el of [html, body]) {
-      if (!el) continue;
-      let cs;
-      try { cs = getComputedStyle(el); } catch (_) { continue; }
-      if (locked && (cs.overflowY === 'hidden' || cs.overflowY === 'clip')) el.style.setProperty('overflow-y', 'auto', 'important');
-      if (cs.pointerEvents === 'none') el.style.setProperty('pointer-events', 'auto', 'important');
-      if (el === body && cs.position === 'fixed') {
-        const top = parseFloat(cs.top) || 0;
+    // Lo stile letto resta vivo: si legge tutto prima di scrivere, o la prima scrittura lo farebbe rifare da qui.
+    const letti = [html, body].filter(Boolean).map((el) => {
+      const { overflowY, pointerEvents, position, top } = getComputedStyle(el);
+      return { el, overflowY, pointerEvents, position, top: parseFloat(top) || 0 };
+    });
+    for (const { el, overflowY, pointerEvents, position, top } of letti) {
+      if (locked && (overflowY === 'hidden' || overflowY === 'clip')) el.style.setProperty('overflow-y', 'auto', 'important');
+      if (pointerEvents === 'none') el.style.setProperty('pointer-events', 'auto', 'important');
+      if (el === body && position === 'fixed') {
         el.style.setProperty('position', 'static', 'important');
-        if (top < 0) { try { window.scrollTo(0, -top); } catch (_) {} }
+        if (top < 0) global.SN_A_STILE_FATTO.subito(() => { try { window.scrollTo(0, -top); } catch (_) {} });
       }
     }
     for (const el of veils) { hidden.add(el); hiddenList.push(el); el.style.setProperty('display', 'none', 'important'); }
@@ -224,7 +226,9 @@
   // Il sito spesso blocca lo scorrimento DOPO aver mostrato il banner: si ripassa per qualche secondo.
   function unlockSoon() {
     for (const t of unlockTimers) clearTimeout(t);
-    unlockTimers = [0, 400, 1500, 4000].map((ms) => setTimeout(() => { if (running) unlock(); }, ms));
+    unlockTimers = [0, 400, 1500, 4000].map((ms) => setTimeout(() => {
+      global.SN_A_STILE_FATTO.subito(() => { if (running) unlock(); });
+    }, ms));
   }
 
   // ─── ciclo di vita ───────────────────────────────────────────────────────────

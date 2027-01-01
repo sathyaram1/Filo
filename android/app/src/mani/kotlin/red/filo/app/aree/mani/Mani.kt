@@ -9,7 +9,6 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import red.filo.app.AttivitaPrincipale
@@ -17,8 +16,8 @@ import red.filo.app.comune.Area
 import red.filo.app.comune.Copertura
 import red.filo.app.comune.Schermata
 import red.filo.app.comune.Servizi
-import red.filo.app.comune.VoceDiPagina
 import red.filo.app.comune.contratti.Apertura
+import red.filo.app.comune.contratti.AppGuidate
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Origine
@@ -31,7 +30,7 @@ internal const val SCHERMATA_MANI = "mani"
 internal const val SCHERMATA_PASSI = "mani_passi"
 internal const val SCHERMATA_VISTO = "mani_visto"
 
-internal const val INTERRUTTORE = "Filo può usare le altre app"
+internal const val INTERRUTTORE = "Usa le altre app al posto mio"
 
 /** Una schermata letta con «Cosa vede qui Filo», o perché non si è letta. Sta solo in memoria. */
 internal data class Visto(val app: String, val schermo: Schermo?, val perche: String?)
@@ -90,7 +89,7 @@ object Mani : Area {
         _registri.update { it - registro }
     }
 
-    /** L'unico compito che si può far partire adesso: apre [pacchetto], lo legge una volta, e torna a dire cosa ha visto. */
+    /** Per vedere cosa leggerebbe, senza chiedergli niente: apre [pacchetto], lo legge una volta, e torna a dire cosa ha visto. */
     internal fun guarda(servizi: Servizi, pacchetto: String) {
         val motore = collegato.value ?: return
         val app = portineria(servizi).nome(pacchetto)
@@ -106,16 +105,9 @@ object Mani : Area {
         }
     }
 
-    override fun vociDiPagina(servizi: Servizi): List<VoceDiPagina> {
-        if (!Accesso.possibile) return emptyList()
-        return listOf(
-            VoceDiPagina(
-                VoceDiPagina.Posto.COSA_VEDE_FILO, INTERRUTTORE,
-                "Con questo permesso Filo può leggere e toccare le altre app al posto tuo, solo mentre fa una cosa che gli hai chiesto. Qui scegli in quali app.",
-                Accesso.come.map { if (it == Accesso.Come.ACCESO) "Acceso" else "Spento" },
-            ) { servizi.navigazione.apri(SCHERMATA_MANI) },
-        )
-    }
+    private val guidate = WeakHashMap<Servizi, Guidate>()
+    override fun appGuidate(servizi: Servizi): AppGuidate? =
+        if (!Accesso.possibile) null else synchronized(guidate) { guidate.getOrPut(servizi) { Guidate(servizi, collegato, portineria(servizi)) } }
 
     override fun fonti(servizi: Servizi): List<FonteDiRicerca> = if (!Accesso.possibile) emptyList() else listOf(object : FonteDiRicerca {
         override val nome = "mani"

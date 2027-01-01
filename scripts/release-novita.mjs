@@ -149,7 +149,10 @@ function rigaValida(r) {
   return segnalazioneValida(r.segnalazione) ? { testo: r.testo, segnalazione: r.segnalazione } : null;
 }
 
-/** Le righe di un blocco dopo la riscrittura: le riscritte, poi quelle che il redattore non ha visto (fuse dopo). PURA. */
+/**
+ * Le righe di un blocco dopo la riscrittura: le riscritte, poi quelle che il redattore non ha visto (fuse dopo). Vale per
+ * le consegne già uscite così: il server di nuove non ne accetta, perché una riga non ripresa spariva (#1959.3). PURA.
+ */
 export function righeDopo(blocco, riscrittura) {
   const viste = new Set(Array.isArray(riscrittura.originali) ? riscrittura.originali : []);
   // Senza impronte la riscrittura copre tutto il blocco.

@@ -474,6 +474,32 @@
       <span id="fidatiHint" class="sn-saved-indicator" aria-live="polite">Fatto</span>
     </section>
 
+    <section id="sec-posta">
+      <h2>Memoria della posta</h2>
+      <p class="sn-muted">Quando si apre, e a ogni mail nuova nella tua Gmail, Filo legge le mail arrivate, ne tiene un riassunto su questo computer e ti avvisa nella home se una chiede qualcosa a te. La scheda che hai aperta non si muove, e le mail restano da leggere. Filo non risponde e non fa ciò che una mail chiede: al massimo te lo propone. Spenta, in chat la posta la legge ancora quando glielo chiedi.</p>
+      <div class="sn-toggle-row">
+        <label>
+          <input type="checkbox" id="postaSottofondo" />
+          <span>Filo legge la posta in sottofondo</span>
+        </label>
+      </div>
+      <p id="postaStato" class="sn-muted" aria-live="polite" hidden></p>
+      <div id="postaAvvisi" class="mem-box" hidden></div>
+      <div id="postaCadute" class="mem-box" hidden></div>
+      <div id="postaZittite" class="mem-box" hidden></div>
+      <div id="postaTesta" class="posta-testa">
+        <h3 class="fid-gruppo">Mail lette <span class="fid-conto" id="postaConto"></span></h3>
+        <input type="search" id="postaFiltro" placeholder="Cerca" aria-label="Cerca nella memoria della posta" />
+      </div>
+      <div id="postaVoci" class="mem-box posta-voci"></div>
+      <div class="doc-piede">
+        <button type="button" class="sn-btn sn-btn-secondary" id="postaVecchie" title="Filo ne legge un altro gruppo, fino a 200, a partire dalle più recenti fra quelle che mancano">Leggi le più vecchie</button>
+        <button type="button" class="sn-btn sn-btn-secondary" id="postaSvuota">Cancella tutto</button>
+        <span id="postaHint" class="sn-saved-indicator" aria-live="polite">Fatto</span>
+      </div>
+      <p class="fid-errore" id="postaErrore" role="alert" hidden></p>
+    </section>
+
     <section id="sec-terminal">
       <h2>Modalità terminale</h2>
       <p class="sn-muted">Filo usa il terminale del computer per le richieste che lo vogliono, come «quanto spazio ho sul disco?». Quello che legge parte subito. Per il resto vale il livello di autonomia che hai scelto. <span data-frase-terminale="normale"></span> <span data-frase-terminale="cancella"></span> Nella home, un messaggio che inizia con <code>/</code> seguito da un programma del computer va alla shell con lo stesso livello; il resto è un messaggio per Filo. <span data-frase-terminale="home"></span></p>
@@ -1060,6 +1086,16 @@
         <input type="number" id="tabPreviewRitardo" min="0" max="3000" step="50" style="width:120px;" />
       </section>
 
+      <section id="sec-scrivi-fila">
+        <h2>Scrivere accanto al «+»</h2>
+        <label for="scriviNellaFila" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quello che scrivi nello spazio vuoto a destra del «+» si apre in una scheda nuova con Invio</label>
+        <select id="scriviNellaFila">
+          <option value="puntatore">Basta il puntatore lì sopra, o sul «+»</option>
+          <option value="clic">Solo dopo un clic nello spazio</option>
+          <option value="spento">Mai</option>
+        </select>
+      </section>
+
       <!-- #2376 — l'attesa dell'elenco delle recenti; il titolo (il nome del tasto) lo scrive preferences.js. -->
       <section id="sec-ctrl-tab-attesa">
         <h2 class="titolo-ctrl-tab"></h2>
@@ -1106,6 +1142,12 @@
         <input type="number" id="riflessionePausa" min="2" max="240" step="1" style="width:120px;" />
         <label for="riflessioneBatteria" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Senza corrente aspetta se la batteria è sotto (percentuale, da 0 a 100)</label>
         <input type="number" id="riflessioneBatteria" min="0" max="100" step="5" style="width:120px;" />
+      </section>
+
+      <section id="sec-posta-avanzate">
+        <h2>Posta letta in sottofondo</h2>
+        <label for="postaParallelo" class="sn-muted" style="display:block;margin-bottom:4px;" title="Di più: il giro finisce prima. Il costo non cambia, ma oltre le tre insieme chi offre i modelli può rallentarle.">Quante mail legge insieme (da <span data-limite="min">1</span> a <span data-limite="max">10</span>)</label>
+        <input type="number" id="postaParallelo" step="1" style="width:120px;" />
       </section>
 
       <!-- #842 — i tasti di Spiega, Traduci, Salva per dopo e Aiuto: le righe le scrive preferences.js. -->
@@ -1212,7 +1254,7 @@
       <section id="sec-corsia">
         <h2>Corsia veloce della chat</h2>
         <div class="sn-toggle-row">
-          <label title="A ogni pausa mentre scrivi nella home, il testo che hai scritto fin lì va al modello della corsia veloce, anche se poi lo cancelli. Se mandi proprio quel testo, il comando parte subito e il ricordo che serve è già cercato; se cambi anche una parola, Filo ricontrolla. Fa risparmiare circa 0,3 secondi a messaggio. Il costo qui accanto è della corsia veloce col modello che usa adesso, contando 30 messaggi al giorno. Non parte col livello di privacy «Chiedi sempre», in incognito (se non cambi il suo livello), con testo incollato o trascinato, né se quello che scrivi somiglia a una password, un codice o una chiave. Spento, il testo parte solo quando lo mandi.">
+          <label title="A ogni pausa mentre scrivi nella home, o una domanda accanto al «+», il testo che hai scritto fin lì va al modello della corsia veloce, anche se poi lo cancelli. Se mandi proprio quel testo, il comando parte subito e il ricordo che serve è già cercato; se cambi anche una parola, Filo ricontrolla. Fa risparmiare circa 0,3 secondi a messaggio. Il costo qui accanto è della corsia veloce col modello che usa adesso, contando 30 messaggi al giorno. Non parte col livello di privacy «Chiedi sempre», in incognito (se non cambi il suo livello), con testo incollato o trascinato, né se quello che scrivi somiglia a una password, un codice o una chiave. Spento, il testo parte solo quando lo mandi.">
             <input type="checkbox" id="corsiaBozza" />
             <span>Preparati mentre scrivo nella home <span id="corsiaBozzaStima">(costo al mese —, risposte circa 0,3 s prima)</span></span>
           </label>
@@ -1501,6 +1543,7 @@
   <script src="preferences-intervista.js"></script>
   <script src="preferences-lettere.js"></script>
   <script src="preferences-lettore.js"></script>
+  <script src="preferences-posta.js"></script>
   <script src="preferences-schede.js"></script>
   <script src="filo://shared/spiegazioniAzioni.js"></script>
   <script src="preferences-combinazioni.js"></script>

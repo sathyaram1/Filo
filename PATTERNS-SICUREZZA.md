@@ -14,6 +14,7 @@ dentro un sito. Stessa forma di [`PATTERNS.md`](PATTERNS.md), che dice anche com
 - **[Una chiamata che spende parte da un gesto vero](patterns/una-chiamata-che-spende-parte-da-un-gesto-vero.md)** — Lo chiede a `SN_GESTO`: un gesto paga una chiamata sola, sulla cosa toccata.
 - **[Un clic vero dato a una pagina è un gesto regalato](patterns/un-clic-vero-dato-a-una-pagina-e-un-gesto-regalato.md)** — `sendInputEvent` lo decide il main, solo dove serve; `executeJavaScript(…, true)` mai.
 - **[Una pagina si guida coi nomi che vede chi la usa](patterns/una-pagina-si-guida-coi-nomi-che-vede-chi-la-usa.md)** — Testo visibile e nomi, mai le classi del sito; chi ha scritto una mail lo dice Filo, fuori dalla busta.
+- **[La posta letta in sottofondo propone, e non fa](patterns/la-posta-letta-in-sottofondo-propone-e-non-fa.md)** — Il perimetro lo dichiara il motore; ciò che farebbe uscire un codice si ferma e si dice.
 - **[Un permesso si concede col verbo stretto: `read` è anche `list`](patterns/un-permesso-si-concede-col-verbo-stretto-read-e-anche-list.md)** — `get` e `create`, mai `read` e `write`: regalano elenco e sovrascrittura.
 - **[Una credenziale si manda all'indirizzo esatto, non all'host](patterns/una-credenziale-si-manda-all-indirizzo-esatto-non-all-host.md)** — Si confronta la risorsa intera, bucket compreso, parsando l'URL.
 - **[Un file del computer in una scheda vive in una sessione sua](patterns/un-file-del-computer-in-una-scheda-vive-in-una-sessione-sua.md)** — Senza rete, e legge solo la cartella del file aperto.

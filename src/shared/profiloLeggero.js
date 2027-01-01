@@ -40,6 +40,7 @@
     [A.COMMENTI_RIASSUNTO]: HAIKU,
     [A.FILE_NAME]: HAIKU,
     [A.COMPITO_RICORRENTE]: HAIKU,
+    [A.POSTA_GIRO]: HAIKU,
     // Partono da sole solo all'apertura (fermate come precalcolo); «Rigenera» è una richiesta.
     [A.EDITOR_TITLE]: HAIKU,
     [A.EDITOR_SUMMARY]: HAIKU,

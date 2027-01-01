@@ -69,7 +69,7 @@ export function sostitutoVietato(m, { idRitirato = '' } = {}) {
 
 // Gemello di fermoFiducia.seguiFiducia (filo-security): un lavoro server non fidato in questi stati il server lo porta
 // nei Ricevuti, design «fidato».
-const STATI_CHE_IL_FERMO_SPOSTA = Object.freeze(['todo', 'working', 'revision_capability', 'revision_security']);
+const STATI_CHE_IL_FERMO_SPOSTA = globalThis.SN_FB_STATUS.STATI_LAVORO;
 
 /** Lo stato in cui finisce una pratica in `status` quando le si toglie la fiducia. PURA. */
 export function statoDopoFiduciaTolta({ status, locale }) {

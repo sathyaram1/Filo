@@ -1,5 +1,5 @@
-// #1714 (#434.1, #456) — il menu di riserva: accanto a «Copia URL immagine» la voce del collegamento si chiama «Copia URL
-// link»; su un collegamento da solo resta «Copia URL». Un'immagine scritta nella pagina (data:image/) ha la sua copia.
+// #1714 (#434.1, #456) — il menu di riserva: accanto a «Copia l'indirizzo dell'immagine» la voce del collegamento dice
+// «del link»; da sola è «Copia l'indirizzo». Un'immagine scritta nella pagina (data:image/) ha la sua copia.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,25 +20,26 @@ Module._load = caricaOriginale;
 
 const wc = { navigationHistory: { canGoBack: () => false, canGoForward: () => false } };
 const etichette = (params) => voci({ editFlags: {}, ...params }, wc, true).filter((v) => v.label).map((v) => v.label);
-const PX = 'data:image/png;base64,iVBORw0KGgo=';
+const DELL_IMMAGINE = 'Copia l\'indirizzo dell\'immagine';
+const PX ='data:image/png;base64,iVBORw0KGgo=';
 
 test('su un\'immagine dentro un collegamento le due copie dicono quale indirizzo copiano', () => {
   const l = etichette({ linkURL: 'https://sito.test/a', mediaType: 'image', srcURL: 'https://sito.test/foto.png' });
-  assert.ok(l.includes('Copia URL link'), l.join(' | '));
-  assert.ok(l.includes('Copia URL immagine'), l.join(' | '));
-  assert.ok(!l.includes('Copia URL'), l.join(' | '));
+  assert.ok(l.includes('Copia l\'indirizzo del link'), l.join(' | '));
+  assert.ok(l.includes(DELL_IMMAGINE), l.join(' | '));
+  assert.ok(!l.includes('Copia l\'indirizzo'), l.join(' | '));
 });
 
-test('su un collegamento da solo la voce resta «Copia URL»', () => {
+test('su un collegamento da solo la voce è «Copia l\'indirizzo»', () => {
   const l = etichette({ linkURL: 'https://sito.test/a' });
-  assert.ok(l.includes('Copia URL'), l.join(' | '));
-  assert.ok(!l.includes('Copia URL link'), l.join(' | '));
+  assert.ok(l.includes('Copia l\'indirizzo'), l.join(' | '));
+  assert.ok(!l.includes('Copia l\'indirizzo del link'), l.join(' | '));
 });
 
-test('un\'immagine scritta nella pagina ha «Copia URL immagine»; javascript: e blob: no', () => {
-  assert.ok(etichette({ mediaType: 'image', srcURL: PX }).includes('Copia URL immagine'));
-  assert.ok(!etichette({ mediaType: 'image', srcURL: 'blob:https://sito.test/1' }).includes('Copia URL immagine'));
-  assert.ok(!etichette({ mediaType: 'image', srcURL: 'javascript:void(0)' }).includes('Copia URL immagine'));
+test('un\'immagine scritta nella pagina ha la copia del suo indirizzo; javascript: e blob: no', () => {
+  assert.ok(etichette({ mediaType: 'image', srcURL: PX }).includes(DELL_IMMAGINE));
+  assert.ok(!etichette({ mediaType: 'image', srcURL: 'blob:https://sito.test/1' }).includes(DELL_IMMAGINE));
+  assert.ok(!etichette({ mediaType: 'image', srcURL: 'javascript:void(0)' }).includes(DELL_IMMAGINE));
 });
 
 test('il gestore di «Salva link per dopo» rifiuta ciò che non è un indirizzo e non tocca la lista', async () => {

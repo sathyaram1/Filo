@@ -900,7 +900,12 @@
     const x = res && res.ok && res.result;
     if (x && x.ok) {
       const arrivo = x.applicato ? 'arrivato alla sua chiave' : 'alla sua chiave arriva col giro dell’ora';
-      esitoScheda(r, usd == null ? `Torna al limite di tutti, ${soldi(x.limiteUsd)}: ${arrivo}.` : `Limite personale ${soldi(x.limiteUsd)}: ${arrivo}.`);
+      // Coi limiti di tutti insieme oltre il tetto vale un numero più basso di quello scritto, e scendono anche gli altri:
+      // è qui che l'owner decide se tenerlo (#3460.1).
+      const tetto = usd != null && Number(x.tettoUsd) > 0 ? ` I limiti insieme superano il tetto di ${soldi(x.tettoUsd)}: vale questo invece di ${soldi(usd)}.` : '';
+      const c = x.comune;
+      const comune = c ? ` Quello di tutti ${c.dopo < c.prima ? 'scende' : 'risale'} da ${soldi(c.prima)} a ${soldi(c.dopo)}.` : '';
+      esitoScheda(r, `${usd == null ? 'Torna al limite di tutti,' : 'Limite personale'} ${soldi(x.limiteUsd)}: ${arrivo}.${tetto}${comune}`);
       if (r.limite) { r.limite.input.value = usd == null ? '' : String(usd); r.limite.scritto = r.limite.input.value; }
       scriviRiga(r, { ...r.u, limitePersonaleUsd: usd, limiteUsd: x.limiteUsd });
       aggiornaScheda(r);

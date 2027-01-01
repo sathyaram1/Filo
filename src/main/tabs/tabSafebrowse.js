@@ -982,11 +982,7 @@ const safebrowseMethods = {
   async _sbCopia(url) {
     const C = require('../services/copiaUnica');
     const win = this.win && !this.win.isDestroyed() ? this.win : null;
-    const scrivi = (u) => C.copia(C.link(u), win);
-    const { avviso } = await require('../services/condividi').copia(url, { scrivi });
-    const I18n = globalThis.SN_I18N;
-    const testo = avviso && I18n ? I18n.t(avviso) : '';
-    try { if (testo && win) win.webContents.send('shell:toast', { text: testo, opts: { unica: 'avviso-sito-copia', tipo: 'indirizzo_copiato' } }); } catch (_) {}
+    await require('../services/condividi').copiaDicendolo(() => C.copia(C.link(url), win), { win });
   },
 
   // Si conta la scelta che fa qualcosa: un «Procedi» senza «confermo» o un «Continua» su un pericoloso non sono scelte.
@@ -1028,11 +1024,12 @@ const safebrowseMethods = {
   },
 
   // Una home nuova che apre da sé la domanda ('chiedi') o la segnalazione già scritta ('segnala'): dall'avviso del sito
-  // pericoloso e dal «Segnala» di un avviso di Filo nella barra (#1509).
-  apriCasaCon(tipo, testo) {
+  // pericoloso e dal «Segnala» di un avviso di Filo nella barra (#1509). 'scrivi': come scritto nella sua casella (#4023),
+  // con `daFuori` se il testo era incollato.
+  apriCasaCon(tipo, testo, { daFuori = false } = {}) {
     const id = this.openTab('filo://newtab/', { allowDuplicate: true });
     const nuova = this.tabs.find((t) => t.id === id);
-    if (nuova) nuova._richiestaCasa = { tipo, testo };
+    if (nuova) nuova._richiestaCasa = { tipo, testo, daFuori };
     return !!nuova;
   },
 

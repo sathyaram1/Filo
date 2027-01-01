@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import vm from 'node:vm';
+import { sorgenteDeiMessaggi } from '../helpers/sorgenteMessaggi.mjs';
 import { simula } from '../helpers/statoSistemaFinto.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -43,7 +44,7 @@ function homeConBozza() {
   ctx.globalThis = ctx;
   ctx.self = ctx;
   vm.createContext(ctx);
-  vm.runInContext(leggi('src', 'shared', 'messages.js'), ctx);
+  vm.runInContext(sorgenteDeiMessaggi(), ctx);
   vm.runInContext(leggi('src', 'shared', 'sistema.js'), ctx);
   vm.runInContext(leggi('src', 'pages', 'dashboard', 'dashboard-sistema-pezzi.js'), ctx);
   vm.runInContext(leggi('src', 'pages', 'dashboard', 'dashboard-sistema.js'), ctx);

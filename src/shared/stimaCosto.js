@@ -32,6 +32,8 @@
     riflessione: { prompt: 14000, completion: 3000 },
     // Una chiamata di un compito ricorrente: le pagine lette restano nella conversazione, e a metà giro sono due o tre.
     compito: { prompt: 20000, completion: 800 },
+    // Una mail letta in sottofondo: le regole e gli strumenti, uguali per tutte, più il testo della mail.
+    mail: { prompt: 5000, completion: 400 },
     // La corsia veloce: le domande chiuse pesano più del messaggio, e un modello di decisione non scrive. Fra 3.100 e
     // 3.900 token sul banco (patterns/il-ricordo-si-stacca-dal-rumore.md).
     decisione: { prompt: 3800, completion: 0 },
@@ -89,6 +91,7 @@
     [A.PRECARICO_LINK]: ['breve', U('pagina', 'pagine')],
     [A.RIFLESSIONE]: ['riflessione', U('passo', 'passi')],
     [A.COMPITO_RICORRENTE]: ['compito', U('passo', 'passi')],
+    [A.POSTA_GIRO]: ['mail', U('mail', 'mail')],
     [A.SCHEDA_PAGINA]: ['breve', U('scheda', 'schede')],
     [A.EMBED_COOKIE_CHECK]: ['immagine', U('riquadro', 'riquadri')],
     [A.IMAGE_GEN]: ['generazione', U('immagine', 'immagini')],

@@ -141,6 +141,7 @@ const percorsiImmagini = new Map();
 //   SN_DASH_BATTERIA    l'app Batteria della colonna: durata, consumi, modalità, salute (#2407)
 //   SN_DASH_VOLUME      l'app Volume della colonna: uscite, chi suona, microfono (#2406)
 //   SN_DASH_ASCOLTO     la carta «In ascolto»: l'audio del lettore, comandato da qui (#3492)
+//   SN_DASH_POSTA       le carte della posta letta in sottofondo: il conto, gli avvisi, le proposte (#535)
 //   SN_DASH_TASTIERA  un campo solo che prende la battitura, e il doppio tocco di una lettera (#2372)
 //
 // Lo stato che due parti condividono non si copia: si chiede a chi lo
@@ -422,6 +423,8 @@ Accoglienza.init({
 });
 const Ascolto = self.SN_DASH_ASCOLTO;
 Ascolto.init({ send, avviso: Carte.avviso, disegna: Carte.disegna, volume: () => Sistema.apri('volume') });
+const Posta = self.SN_DASH_POSTA;
+Posta.init({ send, avviso: Carte.avviso, disegna: Carte.disegna });
 Carte.init({
   send,
   accadeEl,
@@ -794,7 +797,7 @@ chrome.runtime.onMessage.addListener((msg) => {
     Sistema.aggiornato(msg.stato);
   } else if (msg?.type === MSG.SISTEMA_ELENCO) {
     Sistema.elencoArrivato(msg);
-  } else if (msg?.type === MSG.SISTEMA_WIFI_PASSWORD && typeof msg.rete === 'string') {
+  } else if (msg?.type === MSG.SISTEMA_WIFI_CHIEDE &&typeof msg.rete === 'string') {
     Wifi.chiediPasswordDi(msg.rete);
   } else if (msg?.type === MSG.SISTEMA_ABBINA) {
     Bluetooth.codice(msg);
@@ -929,6 +932,9 @@ chrome.runtime.onMessage.addListener((msg) => {
 });
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg?.type === MSG.TAB_IN_VISTA && msg.inVista) segnaHomeVista();
+});
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg?.type === MSG.CASA_RICHIESTA_PRONTA) richiestaDellAvviso(Accoglienza.isActive()).catch(() => {});
 });
 if (!ACCANTO) send({ type: MSG.TAB_IN_VISTA_GET }).then((r) => { if (!r || (r.inVista && !r.riserva)) segnaHomeVista(); }, () => segnaHomeVista());
 

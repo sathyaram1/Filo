@@ -354,7 +354,6 @@ test('le domande aperte che non fermano arrivano a chi verifica, risolve, ripren
     return buildPayload(b, serverCtx(b, busta(extra), role === 'secaudit' ? 'DIFF' : ''));
   };
   assert.deepEqual(compito('verifier').provvisorie, provvisorie, 'chi verifica sa che la scelta è già davanti all\'owner');
-  assert.deepEqual(compito('verifier', { scope: 'chiusura' }).provvisorie, provvisorie);
   assert.deepEqual(compito('new-work').provvisorie, provvisorie);
   assert.deepEqual(compito('fixer', { ripresa: { domanda: 'q', risposta: 'r', rilievi: [] } }).provvisorie, provvisorie);
   assert.deepEqual(compito('fixer').provvisorie, provvisorie);
@@ -675,12 +674,18 @@ test('CLI: --record-fixed --ferma senza --domanda si ferma prima del server, e d
 
 const RIPRESA = { motivo: 'decisione', ruolo: 'verifier', domanda: 'A o B?', risposta: 'B.', rilievi: [{ level: 2, text: 'non salva', decision: false }], at: '2026-09-23T08:00:00.000Z' };
 
-test('buildPayload: il correttore che riprende riceve domanda, risposta, rilievi e la serie; il riallineamento resta com\'era', () => {
+test('buildPayload: chi corregge al posto di un altro riceve domanda, risposta, rilievi e la serie; il riallineamento resta com\'era', () => {
   const history = [{ verdict: 'critica', findings: [{ level: 2, text: 'non salva' }] }];
-  const rip = buildPayload({ role: 'fixer', id: 'A', num: '#1', branch: 'worker/A' }, { feedback: { text: 's' }, history, ripresa: RIPRESA });
-  assert.equal(rip.case, 'ripresa');
+  const rip = buildPayload({ role: 'fixer', id: 'A', num: '#1', branch: 'worker/A' }, { feedback: { text: 's' }, history, ripresa: RIPRESA, caso: 'correzione' });
+  assert.equal(rip.case, 'correzione');
   assert.equal(rip.ripresa.risposta, 'B.');
   assert.deepEqual(rip.history, history, 'chi riprende a metà di un giro deve vedere le porte già trovate');
+  const fermo = buildPayload({ role: 'fixer', id: 'A', num: '#1', branch: 'worker/A' }, { feedback: { text: 's' }, history, ripresa: RIPRESA });
+  assert.equal(fermo.case, 'riallineamento', 'un riallineamento fermato riparte come riallineamento');
+  assert.equal(fermo.ripresa.risposta, 'B.');
+  const ver = buildPayload({ role: 'verifier', id: 'A', num: '#1', branch: 'worker/A' }, { feedback: { text: 's' }, history, ripresa: RIPRESA });
+  assert.equal(ver.ripresa.rilievi[0].text, 'non salva', 'chi verifica conosce la risposta e i rilievi aperti');
+  assert.equal(ver.scope, 'pieno');
   const rb = buildPayload({ role: 'fixer', id: 'A', num: '#1', branch: 'worker/A' }, { feedback: { text: 's' }, history, ripresa: null });
   assert.equal(rb.case, 'riallineamento');
   assert.ok(!('ripresa' in rb));
@@ -712,48 +717,41 @@ test('riallineamento: i file in conflitto scritti dal server arrivano a chi rial
   assert.equal(serverCtx({ role: 'new-work' }, { payload: { critique: critica } }).critique, undefined, 'solo chi riallinea');
 });
 
-test('readRoleInstructions: il caso del correttore sceglie il testo (ripresa ≠ rebase), e un caso ignoto vale il rebase', () => {
+test('readRoleInstructions: il caso del correttore sceglie il testo, e un caso ignoto vale il rebase', () => {
   const dir = resolve(TMP, 'routines', 'roles');
   mkdirSync(dir, { recursive: true });
   writeFileSync(resolve(dir, 'resolver-rebase.md'), '# stai facendo un rebase\n');
-  writeFileSync(resolve(dir, 'resolver-ripresa.md'), '# stai riprendendo un lavoro fermo\n');
-  assert.match(readRoleInstructions('fixer', { caso: 'ripresa' }), /riprendendo un lavoro fermo/);
-  assert.match(readRoleInstructions('fixer', { caso: 'riallineamento' }), /stai facendo un rebase/);
-  assert.match(readRoleInstructions('fixer', {}), /stai facendo un rebase/);
-  assert.match(readRoleInstructions('fixer', { caso: 'constructor' }), /stai facendo un rebase/);
+  writeFileSync(resolve(dir, 'resolver-correzione.md'), '# correggi i rilievi aperti\n');
+  assert.match(readRoleInstructions('fixer', { caso: 'correzione' }), /correggi i rilievi aperti/);
+  for (const opzioni of [{ caso: 'riallineamento' }, {}, { caso: 'constructor' }, { caso: 'ripresa' }]) {
+    assert.match(readRoleInstructions('fixer', opzioni), /stai facendo un rebase/, JSON.stringify(opzioni));
+  }
 });
 
-// ─── L'ambito della verifica (pieno / riallineamento / chiusura) ─────────────
+// ─── L'ambito della verifica (pieno / corto / riallineamento / lettura) ──────
 
 test('verifierScope: un valore sconosciuto vale pieno, e lo dice', () => {
   assert.deepEqual(verifierScope(undefined), { scope: 'pieno', sconosciuto: false });
   assert.deepEqual(verifierScope('pieno'), { scope: 'pieno', sconosciuto: false });
-  assert.deepEqual(verifierScope('chiusura'), { scope: 'chiusura', sconosciuto: false });
   assert.deepEqual(verifierScope('riallineamento'), { scope: 'riallineamento', sconosciuto: false });
   assert.deepEqual(verifierScope('veloce'), { scope: 'pieno', sconosciuto: true });
   assert.deepEqual(verifierScope('constructor'), { scope: 'pieno', sconosciuto: true });
 });
 
 test('perimetroNote: il perimetro si legge come testo, non come JSON', () => {
-  const c = perimetroNote('chiusura', { rilievi: [{ level: 2, text: 'Salva non salva' }, { level: 1, text: 'bordo freddo', decision: true }], shaPrima: 'abc1234' });
-  assert.match(c, /\[2i\] Salva non salva/);
-  assert.match(c, /\[1i\?\] bordo freddo/);
-  assert.match(c, /git diff abc1234\.\.HEAD/);
-  assert.ok(!c.includes('{'), 'niente JSON grezzo nel compito');
-  const r = perimetroNote('riallineamento', { reportRebase: 'conflitto nelle schede\nsolo meccanico', shaVerificato: 'def5678' });
+  const r= perimetroNote('riallineamento', { reportRebase: 'conflitto nelle schede\nsolo meccanico', shaVerificato: 'def5678' });
   assert.match(r, /> conflitto nelle schede\n> solo meccanico/);
   assert.match(r, /git diff def5678\.\.HEAD/);
+  assert.ok(!r.includes('{'), 'niente JSON grezzo nel compito');
   assert.equal(perimetroNote('pieno', { rilievi: [] }), '');
   // Lo sha finisce in un comando da copiare: uno storto non ci entra.
-  assert.ok(!perimetroNote('chiusura', { shaPrima: 'abc; rm -rf .' }).includes('rm -rf'));
-  assert.match(perimetroNote('chiusura', {}), /non comunicati/);
+  assert.ok(!perimetroNote('riallineamento', { shaVerificato: 'abc; rm -rf .' }).includes('rm -rf'));
 });
 
 test('emit: il valore di scope sceglie il testo del ruolo e accoda il perimetro', () => {
   const dir = resolve(TMP, 'routines', 'roles');
   mkdirSync(dir, { recursive: true });
   writeFileSync(resolve(dir, 'verifier.md'), '# verifica piena\n');
-  writeFileSync(resolve(dir, 'verifier-chiusura.md'), '# verifica di chiusura\n');
   writeFileSync(resolve(dir, 'verifier-riallineamento.md'), '# verifica dopo il riallineamento\n');
   const consegna = (payload) => {
     const bucket = { role: 'verifier', id: 'x', num: '#9', branch: 'worker/x' };
@@ -773,12 +771,6 @@ test('emit: il valore di scope sceglie il testo del ruolo e accoda il perimetro'
   assert.match(pieno.ruolo, /Avvertenza di serie/);
   assert.equal(pieno.payload.scope, 'pieno');
   assert.ok(!('loopCount' in pieno), 'la busta non porta più il conto dei giri');
-
-  const chiusura = consegna({ feedback: { text: 't' }, history: storia, scope: 'chiusura', perimetro: { rilievi: [{ level: 2, text: 'Salva non salva' }], shaPrima: 'abc1234' } });
-  assert.match(chiusura.ruolo, /# verifica di chiusura/);
-  assert.match(chiusura.ruolo, /Perimetro di questo giro[\s\S]*\[2i\] Salva non salva/);
-  assert.ok(!/Avvertenza di serie/.test(chiusura.ruolo), 'il giro stretto non invita alla ricerca larga');
-  assert.equal(chiusura.payload.scope, 'chiusura');
 
   const riall = consegna({ feedback: { text: 't' }, scope: 'riallineamento', perimetro: { reportRebase: 'conflitto nelle schede' } });
   assert.match(riall.ruolo, /# verifica dopo il riallineamento/);

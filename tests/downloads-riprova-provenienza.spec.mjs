@@ -70,6 +70,47 @@ test('«Riprova» su un link protetto presenta la pagina da cui partiva il clic,
   } finally { await srv.close(); }
 });
 
+// #2294.1 — una pagina che chiede di tacere da dove si arriva; il file rifiutato lo si sa subito, e tiene il suo nome.
+test('un link rifiutato lo dice subito e col motivo; «Riprova» non rivela la pagina che chiede di tacerla e il file tiene il nome dato dalla pagina', async ({ shell, openTab }) => {
+  test.setTimeout(60_000);
+  const visti = [];
+  let occupato = true;
+  const srv = await ascolta((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    if (u.pathname === '/privata') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Referrer-Policy': 'no-referrer' });
+      res.end('<!doctype html><html><body style="padding:40px"><a id="l" download="fattura marzo.pdf" href="/get?id=5">fattura</a></body></html>');
+      return;
+    }
+    if (u.pathname !== '/get') { res.writeHead(404); res.end(); return; }
+    visti.push(String(req.headers.referer || ''));
+    if (occupato) { res.writeHead(503, { 'Content-Type': 'text/plain' }); res.end('occupato'); return; }
+    res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': PDF.length });
+    res.end(PDF);
+  });
+  try {
+    const page = await openTab(`${srv.base}/privata`);
+    await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+    await page.locator('#l').click();
+    const diQui = (x) => String(x.url).includes('/get?id=5');
+    await expect.poll(async () => (await voce(shell, diQui))?.state, { timeout: 6000 }).toBe('interrupted');
+    const primo = await voce(shell, diQui);
+    expect(primo.nota).toContain('occupato');
+    const { dl, riga } = await riprovaDallaPagina(openTab, 'fattura marzo');
+    await expect.poll(() => visti.length, { timeout: 10000 }).toBeGreaterThanOrEqual(2);
+    await expect.poll(async () => (await voce(shell, diQui))?.state, { timeout: 10000 }).toBe('interrupted');
+    occupato = false;
+    await riga.locator('.dl-btn', { hasText: 'Riprova' }).click();
+    await expect(riga.locator('.dl-btn', { hasText: 'Apri file' })).toBeVisible({ timeout: 20000 });
+    expect((await voce(shell, (x) => x.id === primo.id)).filename).toBe('fattura marzo.pdf');
+    await riga.click({ button: 'right' });
+    await menuDi(dl).voce('Ri-scarica').click();
+    const nomi = async () => (await elenco(shell)).filter((x) => diQui(x) && x.state === 'completed').map((x) => x.filename).sort();
+    await expect.poll(nomi, { timeout: 20000 }).toEqual(['fattura marzo (2).pdf', 'fattura marzo.pdf']);
+    expect(visti.every((r) => r === '')).toBe(true);
+  } finally { await srv.close(); }
+});
+
 // #2817.3 — «Ri-scarica» rifà il file come «Riprova»: dall'indirizzo cliccato, prima del rimando a quello firmato che
 // vale una volta sola, e con la pagina da cui partiva il clic.
 test('«Ri-scarica» su un link protetto che rimanda a un indirizzo firmato riparte dal clic, con la sua pagina, e il file arriva', async ({ shell, openTab }) => {

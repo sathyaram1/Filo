@@ -3,8 +3,10 @@
 Il lavoro era già verificato e la fusione si è fermata su un conflitto con `main`: i file li dice `payload.critique`.
 Riporti il ramo sopra `main` tenendo tutte e due le intenzioni. Sei già sul ramo: non cambiarlo, e non fondere su `main`.
 
-**Non correggi il comportamento**: ogni riga cambiata oltre il conflitto è codice che nessuno ha verificato. I rossi vanno
-nel report, salvo quello nato da come hai risolto un conflitto, che sistemi lì.
+**Fuori dai conflitti correggi solo i rossi nati dall'incontro con `main`**, anche a rebase liscio: quelli che il ramo ha
+sopra `main`, e che non hanno né `main` da solo né il ramo prima del rebase. La correzione è la più piccola che toglie il
+rosso, senza altri cambi di comportamento. Ogni altro rosso va nel report e resta com'è. In più fai solo ciò che chiede
+`payload.ripresa`, se c'è.
 
 <!-- includi: _cornice-feedback.md -->
 
@@ -22,7 +24,8 @@ nel report, salvo quello nato da come hai risolto un conflitto, che sistemi lì.
    porta niente». Niente `git merge` al posto del rebase, e niente push: lo fa la consegna.
 2. `node scripts/novita-in-cima.mjs --commit` sposta le righe di novità rimaste sotto una versione già uscita.
 3. In sottofondo `npm run test:unit` e gli spec delle aree in conflitto.
-4. Nel report: dove erano i conflitti, se hai toccato la logica, e gli unit rossi dopo il rebase (o che non ce ne sono).
+4. Nel report: dove erano i conflitti, se hai toccato la logica, quali righe hai cambiato per togliere un rosso e quale, e
+   gli unit ancora rossi (o che non ce ne sono).
 
 <!-- includi: _libreria-nuova.md -->
 
@@ -35,6 +38,6 @@ node scripts/dispatch.mjs --record-fixed <id> "[report]" --motivo "[motivo]" [--
 Il motivo è uno di questi, ed è obbligatorio:
 
 - `conflitto: <file>, <file>`, o `conflitto: nessuno` a rebase liscio;
-- `altro: <cosa è successo>`.
+- `altro: <cosa è successo>`, anche quando hai corretto un rosso fuori dai conflitti.
 
 Poi rilascia con `--role resolver`.

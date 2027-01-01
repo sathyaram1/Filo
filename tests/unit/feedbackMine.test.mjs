@@ -44,7 +44,7 @@ test('un\'installazione senza eredità non legge mai tutte le schede', () => {
   assert.equal(M.toccaScansione(M.vuoto(), ora), false);
 });
 
-test('l\'eredità scansiona una volta al giorno e si spegne da sola', () => {
+test('l\'eredità guarda una volta al giorno e non scade: una segnalazione si chiude anche dopo mesi', () => {
   const ora = 10_000_000_000;
   const stato = { ids: [], ereditaFinoA: ora + 5 * 24 * 3600_000, ereditaUltimoGiro: 0 };
   assert.equal(M.toccaScansione(stato, ora), true);
@@ -53,8 +53,11 @@ test('l\'eredità scansiona una volta al giorno e si spegne da sola', () => {
   assert.equal(M.toccaScansione(dopoUnGiro, ora + 3600_000), false);
   assert.equal(M.toccaScansione(dopoUnGiro, ora + M.EREDITA_GIRO_MS), true);
 
-  // Finita la finestra non si rilegge più niente, nemmeno passato un giorno.
-  assert.equal(M.toccaScansione(dopoUnGiro, ora + 6 * 24 * 3600_000), false);
+  assert.equal(M.toccaScansione(dopoUnGiro, ora + 90 * 24 * 3600_000), true);
+
+  // Il primo giro guarda tutto, i seguenti solo le schede cambiate.
+  assert.equal(M.scansioneDa(stato), '');
+  assert.equal(M.scansioneDa(dopoUnGiro), new Date(ora - M.EREDITA_GIRO_MS).toISOString());
 });
 
 test('il registro regge quello che trova su disco senza rompersi', () => {

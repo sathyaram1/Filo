@@ -66,6 +66,19 @@
     return { partial: { ctrlTab: { modo } }, label: `Il tasto che cambia scheda → ${NOMI_CTRL_TAB[modo]}` };
   }
 
+  function modoScriviFila(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    let modo = { puntatore: 'puntatore', mouse: 'puntatore', 'basta il puntatore': 'puntatore', clic: 'clic', click: 'clic',
+      'dopo un clic': 'clic', 'solo dopo un clic': 'clic', spento: 'spento', spenta: 'spento', niente: 'spento' }[s];
+    if (!modo) {
+      const b = parsePrefBool(v);
+      if (b === null) return null;
+      modo = b ? [partenzaDi('scriviNellaFila'), delCodice('scriviNellaFila')].find((x) => x !== 'spento') : 'spento';
+    }
+    const detto = { puntatore: 'basta il puntatore', clic: 'dopo un clic', spento: 'spento' }[modo];
+    return { partial: { scriviNellaFila: modo }, label: `Scrivere accanto al «+» → ${detto}` };
+  }
+
   function attesaElencoRecenti(v) {
     const s = String(v == null ? '' : v).trim().toLowerCase();
     const n = ['subito', 'zero', 'niente', 'nessuna', 'senza attesa', 'immediata'].includes(s) ? 0 : msDaTesto(v, 3);
@@ -200,6 +213,16 @@
       build: (v) => ritardoAnteprima(v),
     },
 
+    // ── Scrivere accanto al «+» (#4023) — reversibile, innocua → costo 1 ──
+    {
+      scrive: ['scriviNellaFila'],
+      costo: 1,
+      aiuto: '"puntatore" (col mouse sul «+» o nello spazio vuoto alla sua destra, ciò che si batte compare lì e Invio apre una scheda nuova) | "clic" (solo dopo un clic in quello spazio) | "spento"',
+      keys: ['scrivi_nella_fila', 'scrivi nella fila', 'scrivinellafila', 'scrivere accanto al +', 'scrivere accanto al più', 'scrivere nella fila delle schede',
+        'scrivere nello spazio accanto al +', 'scrittura accanto alle schede'],
+      build: (v) => modoScriviFila(v),
+    },
+
     // ── Control+Tab (#2376) — reversibile, innocua → costo 1 ──
     {
       scrive: ['ctrlTab.modo'],
@@ -232,6 +255,35 @@
         const b = parsePrefBool(v);
         if (b === null) return null;
         return { partial: { schedeAperte: { leggere: b } }, label: `Lettura delle schede aperte → ${b ? 'attiva' : 'spenta'}` };
+      },
+    },
+    {
+      scrive: ['posta.sottofondo'],
+      aiuto: 'true | false (Filo legge da solo le mail nuove di Gmail, ne tiene un riassunto e avvisa nella home; spenta, la posta la legge solo quando glielo chiedi)',
+      keys: ['posta_in_sottofondo', 'posta in sottofondo', 'leggere la posta in sottofondo', 'lettura della posta in sottofondo', 'filo legge la posta in sottofondo',
+        'leggere la posta da solo', 'avvisi della posta', 'posta.sottofondo'],
+      // Da accesa ogni mail nuova va a un modello senza che l'utente lo chieda.
+      costo: 2,
+      allenta: (r) => r.partial.posta.sottofondo === true,
+      risk: 'Da accesa, Filo apre da solo le mail nuove della tua Gmail, le fa leggere a un modello e ne tiene un riassunto sul tuo computer. '
+        + 'Non risponde e non fa niente di ciò che chiedono: al massimo te lo propone.',
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { posta: { sottofondo: b } }, label: `Lettura della posta in sottofondo → ${b ? 'attiva' : 'spenta'}` };
+      },
+    },
+    {
+      scrive: ['posta.parallelo'],
+      costo: 1,
+      aiuto: () => `numero ${global.SN_CONST.POSTA_LIMITI.parallelo.join('-')} (quante mail Filo legge insieme in sottofondo)`,
+      keys: ['mail_insieme', 'mail lette insieme', 'mail in parallelo', 'posta.parallelo'],
+      build(v) {
+        const n = parseItalianNumber(v);
+        if (!Number.isFinite(n)) return null;
+        const [min, max] = global.SN_CONST.POSTA_LIMITI.parallelo;
+        if (n < min || n > max) return { rifiuto: `${cifre(n)} è fuori dai limiti: da ${min} a ${max}` };
+        return { partial: { posta: { parallelo: Math.round(n) } }, label: `Mail lette insieme in sottofondo → ${Math.round(n)}` };
       },
     },
   ];

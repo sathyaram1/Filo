@@ -4,9 +4,9 @@ import { test, expect } from './fixtures/electron.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const legge = (nome) => readFileSync(fileURLToPath(new URL(`../android/app/src/main/assets/browserazioni/${nome}`, import.meta.url)), 'utf8');
+const legge = (nome) => readFileSync(fileURLToPath(new URL(`../android/app/src/main/assets/${nome}`, import.meta.url)), 'utf8');
 // La chiusura è quella di NellaPagina.kt.
-const NELLA_PAGINA = `(function(){const globalThis={};\n${legge('motore.js')}\n${legge('nella_pagina.js')}\nwindow._filo=(c)=>esegui(c)})()`;
+const NELLA_PAGINA = `(function(){const globalThis={};\nconst NOMI_CHE_SPOSTANO=${legge('lavoro/nomi_che_spostano.json')};\n${legge('browserazioni/motore.js')}\n${legge('browserazioni/nella_pagina.js')}\nwindow._filo=(c)=>esegui(c)})()`;
 
 const tasto = (scritta) => `<button onclick="window.premuto=true">${scritta}</button>`;
 const conto = (scritta) => `<h1>Il tuo conto</h1>${tasto(scritta)}`;
@@ -39,7 +39,7 @@ test('un tasto che impegna non parte senza un sì, e ciò che si limita a naviga
     `<div><h2>Scegli il tuo piano</h2>${tasto('Scegli Premium')}</div>`,
     // Il nome per chi non vede non basta a farlo partire.
     conto('<span aria-hidden="true">+</span>').replace('<button', '<button aria-label="Segui Mario"'),
-    conto('Elimina la ricevuta'), conto('Rimuovi i filtri e gli ordini'),
+    conto('Elimina la ricevuta'), conto('Rimuovi i filtri e gli ordini'), conto('Elimina selezione'),
   ];
   const conNome = (scritta, nome) => tasto(scritta).replace('<button', `<button aria-label="${nome}"`);
   const partono = [
@@ -49,7 +49,7 @@ test('un tasto che impegna non parte senza un sì, e ciò che si limita a naviga
     ...['Rifiuta tutti', 'Continua senza accettare', 'Non accetto', 'Solo cookie necessari', 'Solo cookie tecnici'].map((s) => `<div class="cookie">Usiamo i cookie. <button>${s}</button></div>`),
     // Una prenotazione normale, prima dell'ultimo passo.
     conNome('+', 'Aumenta il numero di persone'), conNome('›', 'Mese successivo'), conNome('›', 'Next month'), conNome('14', 'sabato 14 febbraio 2027, disponibile'), conNome('<svg width="20" height="20"></svg>', 'Vai al mese successivo'),
-    ...['Cena', 'Dehors', 'Rimuovi filtro', 'Svuota tutti i filtri', 'Continua come ospite', 'Più recenti', 'Apri il menu di navigazione', 'Pagina 2', 'Scegli la data'].map(conto),
+    ...['Cena', 'Dehors', 'Rimuovi filtro', 'Svuota tutti i filtri', 'Continua come ospite', 'Più recenti', 'Apri il menu di navigazione', 'Pagina 2', 'Scegli la data', 'Continua senza accedere', 'Solo andata', '15 set'].map(conto),
   ];
   const sbagliati = [];
   for (const [casi, deveChiedere] of [[chiedono, true], [partono, false]]) {

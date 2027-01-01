@@ -4,6 +4,7 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import org.json.JSONObject
 import red.filo.app.comune.giornoDellaSettimana
+import red.filo.app.comune.storpiata
 
 // Le frasi comuni, capite senza rete e senza modello. È l'eccezione di filo_design.txt § CHI DECIDE: qui conta che funzionino
 // senza campo e subito. Perciò la frase deve corrispondere tutta: se avanza anche una parola decide il modello.

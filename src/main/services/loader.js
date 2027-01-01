@@ -222,6 +222,7 @@ require(path.join(SHARED, 'etichetteSegrete.js')); // #3183 — i nomi della pas
 require(path.join(SHARED, 'tabelleSegrete.js')); // #2668 — le tabelle e i CSV con una colonna di password: prima del pavimento
 require(path.join(SHARED, 'pavimento.js')); // #1589 — cosa non esce mai verso un modello, a nessun livello (dopo guardianoStatico)
 require(path.join(SHARED, 'sitiComuni.js')); // #553 — gli indirizzi che il modello può scrivere a memoria
+require(path.join(SHARED, 'sitiNoti.js')); // #4023 — il sito dalle prime lettere o da un nome scritto male (dopo sitiComuni)
 require(path.join(SHARED, 'fontiCitate.js')); // #2383 — le fonti citate nelle risposte, controllate (dopo sitiComuni)
 require(path.join(SHARED, 'immaginiRisposta.js')); // #2272 — le immagini nelle risposte, controllate (dopo fontiCitate)
 require(path.join(SHARED, 'rifiutoModello.js')); // #2923 — il rifiuto del modello e la sua uscita (dopo urlNav)
@@ -282,6 +283,10 @@ require(path.join(SHARED, 'azioniPerModello.js'));  // come un'azione torna al m
 require(path.join(SHARED, 'actionTools.js'));  // le azioni come strumenti del modello (tool calling nativo)
 require(path.join(SHARED, 'corsiaVeloce.js'));  // #1376 — il catalogo delle intenzioni della corsia veloce della chat
 require(path.join(SHARED, 'domandeTurno.js'));  // #3269 — cosa serve a un turno, chiesto sul solo messaggio dell'utente
+require(path.join(SHARED, 'postaMemoria.js'));  // #535 — la memoria della posta: voci, provenienza, ricerca (logica pura)
+require(path.join(SHARED, 'postaNotifiche.js'));  // #535 — gli avvisi nati da una mail (dopo guardianoStatico e postaMemoria)
+require(path.join(SHARED, 'postaCoda.js'));  // #535 — la coda del giro: parallelo, riprove, contatore (logica pura)
+require(path.join(SHARED, 'postaCompito.js'));  // #535 — le istruzioni e il perimetro del compito che legge una mail (dopo actionTools)
 require(path.join(SHARED, 'perimetroUscite.js'));  // #533 — le uscite che un compito dichiara prima di leggere
 require(path.join(SHARED, 'pageRestyle.js'));
 require(path.join(SHARED, 'osservaScheda.js'));  // #2876 — la scheda osservata: righe nuove, orologi, cornice (logica pura)

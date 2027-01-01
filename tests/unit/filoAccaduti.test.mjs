@@ -12,7 +12,8 @@ import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { sorgenteDelleAttivita } from '../helpers/sorgenteAttivita.mjs';
 import { percorsiDiHandlers } from '../helpers/sorgenteHandlers.mjs';
 import { fileDeiLivelli } from '../helpers/sorgenteLivelli.mjs';
-import { percorsiDelleSchede, sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
+import { sorgenteDeiMessaggi } from '../helpers/sorgenteMessaggi.mjs';
+import { percorsiDelleSchede,sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 import { sorgenteDelTurno } from '../helpers/sorgenteTurno.mjs';
 import '../../src/shared/chatArchive.js';
 import '../../src/shared/filoEventi.js';
@@ -424,6 +425,8 @@ const SEGNO_DAI_TASTI = {
     'ELEMENTI_PAGINA', 'CLICCA', 'SCRIVI_NELLA_PAGINA',
     // #534 — la posta l'utente la usa dentro Gmail.
     'POSTA_ELENCO', 'POSTA_CERCA', 'POSTA_LEGGI', 'POSTA_BOZZA', 'ELENCA_FIDATI',
+    // #535 — «Leggi le più vecchie» in Preferenze si vede dal contatore della home, non dal filo.
+    'POSTA_MEMORIA', 'POSTA_VECCHIE',
     // #781 — nelle altre applicazioni l'utente fa da sé con mouse e tastiera: un tasto di Filo non c'è.
     'USA_COMPUTER', 'LEGGI_COMPUTER',
     'CANCELLA_MEMORIA', 'LEGGI_MEMORIA', 'ESEGUI_COMANDO', 'RIMUOVI_PROXY_TUTTE', 'TIENI_APERTA', 'STILE_PAGINA', 'RIPRISTINA_STILE_PAGINA',
@@ -454,8 +457,7 @@ test('ogni azione del catalogo dice dove nasce il suo segno quando la fa l\'uten
   assert.deepEqual([...dichiarateDaiTasti].sort(), [...SEGNO_DAI_TASTI.gesto].sort());
 
   // Il tasto esiste davvero: un messaggio che il main ascolta.
-  const messaggi = readFileSync(join(ROOT, 'src', 'shared', 'messages.js'), 'utf8');
-  const nomeDi = new Map([...messaggi.matchAll(/^ {4}([A-Z_0-9]+): '([a-z_0-9:]+)'/gm)].map((m) => [m[2], m[1]]));
+  const nomeDi = new Map([...sorgenteDeiMessaggi().matchAll(/^ {4}([A-Z_0-9]+): '([a-z_0-9:]+)'/gm)].map((m) => [m[2], m[1]]));
   const tutti = sorgenti();
   for (const tipo of Object.keys(A.GESTI)) {
     const nome = nomeDi.get(tipo);
@@ -470,7 +472,7 @@ test('aprire un file, dargli un nome e instradare una scheda lasciano l\'azione 
   const tutti = sorgenti();
   const apronoFile = tutti.filter((s) => s.p.startsWith('src/main/') && /shell\.openPath\(/.test(s.testo)).map((s) => s.p);
   // Il calendario apre il suo .ics, la cartella di uno scaricamento è una cartella, i test non aprono niente.
-  const nonFile = ['src/main/services/handlers/filo.js', 'src/main/test-window-mode.js'];
+  const nonFile = ['src/main/services/calendarioDelComputer.js','src/main/test-window-mode.js'];
   for (const p of apronoFile.filter((x) => !nonFile.includes(x))) {
     assert.match(tutti.find((s) => s.p === p).testo, /\.fileAperto\(/, `${p} apre un file: lo segna nel filo`);
   }

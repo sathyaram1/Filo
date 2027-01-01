@@ -100,7 +100,7 @@ test('punti 2 e 4: la sezione a cui rimanda il payload di un ramo che non porta 
 
 test('punto 3: a chi verifica un riallineamento col commit verificato uguale alla punta si dice quale diff leggere', async () => {
   const { perimetroNote } = await import('../../scripts/lib/verifier-scope.mjs');
-  const testo = perimetroNote('riallineamento', { shaVerificato: 'a'.repeat(40), reportRebase: 'conflitto in b.js' }, undefined, { scartato: 'punta' });
+  const testo = perimetroNote('riallineamento', { shaVerificato: 'a'.repeat(40), reportRebase: 'conflitto in b.js' }, { scartato: 'punta' });
   assert.match(testo, /Il confronto manca: dichiaralo nella critica/);
   assert.match(testo, /Al suo posto leggi il lavoro intero sopra main, `git diff origin\/main\.\.\.HEAD`, a cominciare dai file che il report/);
 });

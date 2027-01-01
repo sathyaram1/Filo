@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import red.filo.app.comune.contratti.Accesso
+import red.filo.app.comune.contratti.AppGuidate
 import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CopiaDeiDati
@@ -71,6 +72,9 @@ interface Area {
 
     /** Le pagine web in cui Filo può agire da sé: le porta un'area sola, quella che le mostra. */
     fun pagineGuidate(servizi: Servizi): PagineGuidate? = null
+
+    /** Le altre app in cui Filo può agire da sé: le porta un'area sola, quella che le guarda e le tocca. */
+    fun appGuidate(servizi: Servizi): AppGuidate? = null
 
     /** Cosa sta sotto i messaggi del filo scritti da quest'area, per id: un lavoro ancora in corso, e cosa ci si può fare. */
     fun sotto(servizi: Servizi): Flow<Map<Long, SottoIlMessaggio>>? = null

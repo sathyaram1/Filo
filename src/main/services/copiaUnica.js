@@ -68,18 +68,22 @@ const fra = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * «Copia immagine» fatta dal browser (il menu di riserva, dove il content script non c'è): non dice quando ha finito e
- * non mette l'indirizzo. Si aspetta che gli appunti cambino, poi si riscrivono con tutte le forme.
+ * non mette l'indirizzo. Si aspetta che gli appunti cambino, poi si riscrivono con tutte le forme. true se l'immagine c'è.
  */
 async function completaImmagine(copiaNativa, { src = '', alt = '', dentro = '' } = {}, win = null) {
   const G = require('./guardiaAppunti');
   const firma = async () => { const f = await G.fotoDiSistema(); return JSON.stringify([f.tipi, f.testo, await f.html()]); };
-  if (!forme().diImmagine(src)) { copiaNativa(); return false; }
-  return G.mentreScrivo(async () => {
+  const fatta = async () => {
     const prima = await firma();
     copiaNativa();
     const fine = Date.now() + COPIA_NATIVA_MS;
     while (Date.now() < fine && (await firma()) === prima) await fra(40);
-    const { f, d } = await negliAppunti();
+    return negliAppunti();
+  };
+  // Senza un indirizzo da aggiungere la copia resta quella del browser, e in cronologia la porta la guardia.
+  if (!forme().diImmagine(src)) return !!(await fatta()).d.immagine;
+  return G.mentreScrivo(async () => {
+    const { f, d } = await fatta();
     if (!d.immagine || !d.immagini.some((i) => i.src === src)) return false;
     const img = await f.immagine();
     return img && img.tipo === 'image/png' ? copia(immagine(img.byte, { src, alt, dentro }), win) : false;

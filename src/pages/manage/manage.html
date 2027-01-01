@@ -432,8 +432,11 @@
     .mg-dq-opzione-testa { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-weight: 600; }
     .mg-dq-opzione-n { color: var(--sn-muted); font-variant-numeric: tabular-nums; }
     .mg-dq-opzione-testo { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+    /* L'originale dell'opzione (#3798): si legge dopo la riscrittura, sotto il suo testo e più tenue. */
+    .mg-dq-chi-lavora { margin: 2px 0 0; font-size: 12.5px; font-weight: 400; color: var(--sn-muted); overflow-wrap: anywhere; }
+    .mg-dq-chi-lavora-testo { white-space: pre-wrap; }
     /* Ogni testo di chi chiede è un paragrafo di direzione a sé: uno scritto da destra non rigira i vicini (#1502). */
-    .mg-domanda-titolo, .mg-dq-titolo, .mg-dq-assorbita-titolo, .mg-dq-opzione-testo, .mg-dq-md, .mg-dq-passi-opzione, .mg-dq-passo-testo { unicode-bidi: isolate; }
+    .mg-domanda-titolo, .mg-dq-titolo, .mg-dq-assorbita-titolo, .mg-dq-opzione-testo, .mg-dq-chi-lavora-testo, .mg-dq-md, .mg-dq-passi-opzione, .mg-dq-passo-testo { unicode-bidi: isolate; }
     .mg-dq-passi-opzione { margin: 6px 0 4px; font-weight: 600; overflow-wrap: anywhere; }
     .mg-dq-passi-lista { margin: 0; padding-left: 1.9em; display: flex; flex-direction: column; gap: 6px; }
     .mg-dq-passo { overflow-wrap: anywhere; }
@@ -1909,8 +1912,16 @@
     .mg-cp-chiamate { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
     .mg-cp-chiamata { font-size: 12px; color: var(--sn-fg); display: flex; flex-wrap: wrap; gap: 2px 10px; font-variant-numeric: tabular-nums; }
     .mg-cp-guasto { color: var(--sn-error); overflow-wrap: anywhere; }
-    .mg-cp-azioni { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 4px; }
+    .mg-cp-azioni { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 4px; }
     .mg-cp-azioni:empty { display: none; }
+    /* L'azione di una riga ferma: testo, non un tasto pieno, perché sta sempre in vista sotto lo stato. */
+    .mg-cp-sblocca {
+      appearance: none; background: none; border: 0; padding: 2px 4px; margin-left: -4px; font: inherit; font-size: 12.5px;
+      color: var(--sn-accent); cursor: pointer; border-radius: 4px; text-decoration: underline; text-underline-offset: 3px;
+    }
+    .mg-cp-sblocca:hover:not(:disabled) { text-decoration-thickness: 2px; }
+    .mg-cp-sblocca:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
+    .mg-cp-sblocca:disabled { opacity: 0.5; cursor: default; }
     .mg-cp-non-fidato { color: var(--mg-urgente-color, #c0392b); }
     .mg-cp-altri { margin-top: 10px; }
     .sn-page button.mg-cp-altri[hidden] { display: none; }

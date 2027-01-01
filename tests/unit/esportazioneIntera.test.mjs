@@ -31,7 +31,7 @@ Module._load = function (request, parent, isMain) {
 };
 
 globalThis.self = globalThis;
-require(join(ROOT, 'src', 'shared', 'constants.js'));
+for (const f of ['constants.js', 'postaMemoria.js']) require(join(ROOT, 'src', 'shared', f));
 globalThis.SN_I18N = { t: (k) => k };
 globalThis.SN_ARCHIVED_TABS = { list: async () => [] };
 globalThis.SN_HISTORY = { list: async () => [] };
@@ -57,6 +57,20 @@ test('l\'esportazione sostituisce il backup di prima con un archivio intero, sen
   assert.equal(r.bytes, zip.length);
   assert.equal(readExportZip(zip).data.filo_memory.PROFILO, 'Chi esporta');
   assert.deepEqual(readdirSync(dir), ['backup.zip']);
+});
+
+test('la memoria della posta entra nell\'archivio, senza gli avvisi e le proposte (#535)', async () => {
+  cartellaConBackup('posta');
+  const Posta = require(join(ROOT, 'src', 'main', 'services', 'postaArchivio.js'));
+  await Posta.registra({
+    id: `m:${'a'.repeat(32)}`, da: { indirizzo: 'marco@uni.it', nome: 'Marco' }, data: '2026-10-03T08:12:00.000Z', oggetto: 'Esame di fisica',
+    riassunto: 'Marco dice quando è l\'esame.', fatti: [], letta: '2026-10-03T09:00:00.000Z', avviso: { cosa: 'x', stato: 'attesa' }, proposte: [{ id: 'p' }],
+  });
+  assert.equal((await esportaInUnFile({})).ok, true);
+  const [voce, ...altre] = readExportZip(readFileSync(destinazione)).data[Posta.CHIAVE_BACKUP];
+  assert.equal(altre.length, 0);
+  assert.equal(voce.riassunto, 'Marco dice quando è l\'esame.');
+  assert.deepEqual([voce.avviso, voce.proposte], [undefined, undefined]);
 });
 
 test('un disco che si riempie a metà archivio lascia il backup di prima intatto e nessun archivio troncato', async () => {

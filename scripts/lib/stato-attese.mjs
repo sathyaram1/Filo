@@ -24,6 +24,24 @@ export function righeAttese(a) {
 }
 
 /**
+ * I compiti fermi per guasto (#2705), finché lo sono: il segnale lo dice una volta sola. Nessun fermo, nessuna riga. PURA.
+ */
+export function righeCompitiFermi(a) {
+  if (a === undefined) return ['Compiti fermi per guasto: il server non li dice ancora.'];
+  if (!Array.isArray(a)) return [`Compiti fermi per guasto: non letti (${unaRiga(a && a.errore) || 'il server non ha detto perché'}).`];
+  if (!a.length) return [];
+  return [
+    `Compiti fermi per guasto (${a.length}), non ripartono da soli:`,
+    ...a.map((v) => {
+      const id = unaRiga(v && v.id) || '?';
+      const spesa = Number(v && v.spesaUsd) > 0 ? `${Number(v.spesaUsd).toFixed(2).replace('.', ',')} $` : '—';
+      const perche = unaRiga(v && (v.motivo || v.gruppo)) || 'motivo non mostrato: non è scritto da un fidato';
+      return `- ${id} ${unaRiga(v && v.nome) || (v && v.tipo === 'manuale' ? 'scritto a mano' : 'senza nome')}, dal ${istanteIso(v && v.atMs)}, spesi ${spesa}: ${perche}. Quando la causa è passata: sblocca ${id}`;
+    }),
+  ];
+}
+
+/**
  * I compiti pronti che l'ultimo giro non ha acceso (#3272), col perché della voce che li prende (il codice del
  * pacemaker, come in «Ultimo giro per voce»): senza, un compito che aspetta un posto non si vedeva da nessuna parte. PURA.
  */

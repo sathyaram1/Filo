@@ -34,6 +34,7 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 | `segnalazioni` | chi manda a chi fa Filo una risposta segnalata: il menu della risposta mostra «Segnala» solo se c'è. Lo porta un'area sola |
 | `riquadro` | il riquadro chiesto a parole: la casa gli dà lo spazio che avanza a riga, app e barra, e se non basta non si disegna. Lo porta un'area sola |
 | `pagineGuidate` | le pagine web in cui Filo può agire da sé: le porta il browser, le usa chi ci lavora |
+| `appGuidate` | le altre app in cui Filo può agire da sé, coi sì e la striscia: le porta `mani`, le usa chi ci lavora. Nullo dove l'edizione o il telefono non lo permettono |
 | `sotto` | cosa sta sotto un messaggio nato da un lavoro dell'area («Ferma», una conferma), finché dura: si unisce a quello di `domande` |
 | `avvia` | lavoro lanciato quando parte l'app, senza aspettarlo |
 
@@ -45,6 +46,9 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 - Un'area nuova è una cartella e una riga nell'elenco.
 - **Ciò che il Play Store non ammette sta fuori da `src/main`**, col suo pezzo di manifesto: vedi
   «Le due edizioni». Le prove di `mani` usano l'app finta in `android/prova/`.
+- **Un compito che Filo fa da sé** (in un sito, in un'app) è un `Giro` di `comune/lavoro/`: fermarsi, chiedere,
+  raccontare, tetto e provenienza stanno lì una volta sola, e l'area porta solo come si legge e come si tocca.
+  Quali nomi passano senza un sì lo dice `assets/lavoro/nomi_che_spostano.json`, per i siti e per le app insieme.
 - **La pagina di Filo** si apre con `Navigazione.PAGINA_DI_FILO`: la casa lo fa con la
   pressione lunga su un punto vuoto. Se una voce porta in una pagina di Android, `prima`
   dice cosa toccare lì. Uso delle app, notifiche e persone hanno già la loro voce, che
@@ -68,8 +72,8 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 ## Le due edizioni
 
 Dallo stesso codice nascono «file», che si scarica dal sito, e «play» (`-PfiloEdizione=play`), con
-lo stesso nome tecnico. In «play» mancano dal pacchetto, permessi compresi, le aree `mani`
-(`app/src/mani/`), `aggiornamenti` e `file` (`app/src/soloFile/`): Google le fa rifiutare anche spente.
+lo stesso nome tecnico. In «play» mancano dal pacchetto, permessi compresi, le aree `mani` e
+`usaleapp` (`app/src/mani/`), `aggiornamenti` e `file` (`app/src/soloFile/`): Google le fa rifiutare anche spente.
 
 - **Niente in `src/main` nomina un'area separabile**: entra da `aree/Separabili.kt`, che ha una versione
   per edizione. Una voce che dipende da un permesso assente sparisce da sé.

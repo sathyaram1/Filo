@@ -5,7 +5,7 @@ import { looksLikeTicket } from '../routine-ticket.mjs';
 import { segnaFermata, segnoDelBiglietto } from '../orchestratore-cieco.mjs';
 import { cloneDelBiglietto, rilancia } from '../worker-nel-clone.mjs';
 import { letturaMemoria } from '../memoria-contenitore.mjs';
-import { ROOT, defaultSleep, lavoroVivoDelWorker } from '../canale-chiamate.mjs';
+import { ROOT, defaultSleep, heartbeat, lavoroVivoDelWorker } from '../canale-chiamate.mjs';
 import { ENV_QUADRO_FERMO } from '../canale-chiusura.mjs';
 
 export async function comandoVeglia({ args, data, canale }) {
@@ -37,7 +37,11 @@ export async function comandoVeglia({ args, data, canale }) {
       mio, { [ENV_QUADRO_FERMO]: String(quadro || '') }),
     // Il tetto di costo di un compito (#2303): i dollari dei transcript del worker dal biglietto, col listino del rapporto.
     costo: misuraDelTetto,
-    rilasciaOltre: (oltre, mio) => rilascioForzato(['--oltre-tetto', `${oltre.usd}:${oltre.tettoUsd}`], mio),
+    // Il segno sul biglietto prima del rilascio (#2705): se il rilascio non riesce, il server chiude l'istanza lo stesso.
+    rilasciaOltre: async (oltre, mio) => {
+      await heartbeat(ticket, { spesa: oltre, attempts: 1 }).catch(() => {});
+      return rilascioForzato(['--oltre-tetto', `${oltre.usd}:${oltre.tettoUsd}`], mio);
+    },
     segnaFermata: (o = {}) => segnaFermata({ ticket, ...o }),
     giaUscita: () => segnoDelBiglietto(ticket),
   });

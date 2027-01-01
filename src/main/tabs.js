@@ -42,6 +42,7 @@ const { PropostaEmail } = require('./propostaEmail');
 const { StratoDeiRiquadri } = require('./stratoDeiRiquadri');
 const { StratoDelMenu } = require('./stratoDelMenu');
 const { BarraIndirizzo } = require('./barraIndirizzo');
+const { ScriviNellaFila } = require('./scriviNellaFila');
 const SchedeRecenti = require('./tabs/schedeRecenti');
 const ZoomPerSito = require('./tabs/zoomPerSito');
 const {
@@ -209,6 +210,8 @@ class TabManager {
       },
       dopoInCima: () => { if (this.barra) this.barra._inCima(); if (this.strato) this.strato.inCima(); },
     });
+    this.scrivi = new ScriviNellaFila(window, this);
+    this._readSettings().then((s) => this.scrivi.impostazioni(s)).catch(() => {});
     this.visite = new VisiteSchede({ incognito: this.incognito, diario: this.incognito ? null : VisiteInAttesa });
     if (!this.incognito) VisiteInAttesa.recupera();
     this.anteprime = new AnteprimeSchede(this, {

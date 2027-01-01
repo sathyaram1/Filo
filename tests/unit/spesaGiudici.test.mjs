@@ -75,10 +75,10 @@ test('il giorno del contatore è quello di Greenwich, e riparte a mezzanotte di 
 });
 
 test('spesa di oggi: un documento di ieri o assente è zero, uno non letto è ignoto', () => {
-  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-22', spesoUsd: 1.95, prenotatoUsd: 0.1 }, ORA), { spesoUsd: 1.95, prenotatoUsd: 0.1, stimaUsd: null });
-  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-21', spesoUsd: 7, stimaUsd: 0.3 }, ORA), { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: null });
-  assert.deepEqual(SG.spesaDiOggi({}, ORA), { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: null });
-  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-22', spesoUsd: -3, prenotatoUsd: 'x', stimaUsd: 'x' }, ORA), { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: null });
+  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-22', spesoUsd: 1.95, prenotatoUsd: 0.1 }, ORA), { spesoUsd: 1.95, prenotatoUsd: 0.1, stimaUsd: 0.1 });
+  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-21', spesoUsd: 7, stimaUsd: 0.3 }, ORA), { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: 0.1 });
+  assert.deepEqual(SG.spesaDiOggi({}, ORA), { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: 0.1 });
+  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-22', spesoUsd: -3, prenotatoUsd: 'x', stimaUsd: 'x' }, ORA), { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: 0.1 });
   assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-22', spesoUsd: 1, stimaUsd: 0.3 }, ORA), { spesoUsd: 1, prenotatoUsd: 0, stimaUsd: 0.3 });
   assert.equal(SG.spesaDiOggi(null, ORA), null);
 });
@@ -101,26 +101,30 @@ test('tetto raggiunto con la soglia del server: spesa, prenotato e un giudizio s
   assert.equal(SG.rigaSpesa(doc(1.7, { stimaUsd: 0.3 }), 2, ORA).pieno, false);
   assert.equal(SG.rigaSpesa(doc(0.1, { prenotatoUsd: 0.2, stimaUsd: 0.3 }), 0.6, ORA).pieno, false);
 
-  // Senza stima, o con una che non vale, come prima: fermo solo a tetto pieno.
-  assert.equal(SG.rigaSpesa(doc(1.95), 2, ORA).pieno, false);
-  assert.equal(SG.rigaSpesa(doc(1.95, { stimaUsd: -1 }), 2, ORA).pieno, false);
-  assert.equal(SG.rigaSpesa(doc(2), 2, ORA).pieno, true);
-  assert.equal(SG.rigaSpesa({ spesoUsd: 1.95, prenotatoUsd: 0 }, 2, ORA).pieno, false, 'una spesa senza il campo della stima');
+  // Senza una stima che vale il server usa quella iniziale, e Gestione con lui.
+  assert.equal(SG.rigaSpesa(doc(1.95), 2, ORA).pieno, true);
+  assert.equal(SG.rigaSpesa(doc(1.95, { stimaUsd: -1 }), 2, ORA).pieno, true);
+  assert.equal(SG.rigaSpesa(doc(1.9), 2, ORA).pieno, false);
+
+  // Un tetto sotto il primo giudizio ferma tutto già a spesa zero, e non riparte a mezzanotte: niente ora promessa.
+  const basso = SG.rigaSpesa(SG.spesaDiOggi({}, ORA), 0.05, ORA);
+  assert.equal(basso.pieno, true);
+  assert.doesNotMatch(basso.dettaglio, /\d{2}:\d{2}/);
 });
 
 test('la riga di Gestione: spesa accanto al tetto, tetto pieno detto, ignoto col trattino', () => {
-  const sotto = SG.rigaSpesa({ spesoUsd: 0.42, prenotatoUsd: 0 }, 2, ORA);
+  const sotto = SG.rigaSpesa({ spesoUsd: 0.42, prenotatoUsd: 0, stimaUsd: 0.1 }, 2, ORA);
   assert.equal(sotto.testo, 'Oggi: 0,42 $ su 2,00 $');
   assert.equal(sotto.pieno, false);
   assert.ok(Math.abs(sotto.quota - 0.21) < 1e-9);
 
-  const pieno = SG.rigaSpesa({ spesoUsd: 1.95, prenotatoUsd: 0.1 }, 2, ORA);
+  const pieno = SG.rigaSpesa({ spesoUsd: 1.95, prenotatoUsd: 0.1, stimaUsd: 0.1 }, 2, ORA);
   assert.equal(pieno.testo, 'Oggi: 1,95 $ su 2,00 $, più 0,10 $ prenotati per i giudizi in corso');
   assert.equal(pieno.pieno, true);
   assert.equal(pieno.quota, 1);
   assert.match(pieno.dettaglio, /^Tetto raggiunto\. I nuovi feedback dei non fidati aspettano te fino alle \d{2}:\d{2}\.$/);
 
-  const zero = SG.rigaSpesa({ spesoUsd: 0, prenotatoUsd: 0 }, 0, ORA);
+  const zero = SG.rigaSpesa({ spesoUsd: 0, prenotatoUsd: 0, stimaUsd: 0.1 }, 0, ORA);
   assert.equal(zero.pieno, true, 'con tetto zero nessun non fidato va ai giudici');
 
   const ignoto = SG.rigaSpesa(null, 2, ORA);
@@ -161,7 +165,7 @@ function conFirestore(docs, fn, { contatoreGiu = false } = {}) {
 test('il main legge tetto, lunghezza e spesa di oggi; documento vuoto = di fabbrica e niente speso', async () => {
   await conFirestore({ 'config/automation': { enabled: 'x' } }, async () => {
     const r = await Defaults.getJudgeBudget('token');
-    assert.deepEqual(r, { ...FABBRICA, spesa: { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: null }, oraMs: ORA });
+    assert.deepEqual(r, { ...FABBRICA, spesa: { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: 0.1 }, oraMs: ORA });
   });
   await conFirestore({
     'config/automation': { judgeBudgetUsd: 3, judgeMaxChars: 50000 },

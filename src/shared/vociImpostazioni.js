@@ -67,6 +67,8 @@
         archiviInFilo: 'archivi.inFilo',
         archiviLeggiDentro: 'archivi.leggiDentro',
         schedeLeggere: 'schedeAperte.leggere',
+        postaSottofondo: 'posta.sottofondo',
+        postaParallelo: 'posta.parallelo',
         altreAppEnabled: 'altreApp.enabled',
         barraSpinta: 'barraLaterale.spinta',
         barraStriscia: 'barraLaterale.striscia',
@@ -197,6 +199,7 @@
         riflessioneSpesa: 'riflessione.spesaMax',
         tabPreviewRitardo: 'tabPreview.ritardoMs',
         ctrlTabElenco: 'ctrlTab.elencoMs',
+        scriviNellaFila: 'scriviNellaFila',
       },
       gruppi: {
         tokenCode: 'themeTokens.*', iconeMovimento: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',
@@ -212,6 +215,7 @@
       altrove: { documentiCercate: 'cartelleCercate', fidatiMittenti: 'mittentiFidati', fidatiSiti: 'sitiFidati' },
       fuori: {
         fidatiMittenteNuovo: 'aggiunge un indirizzo ai mittenti fidati, che non stanno nelle impostazioni: dalla chat è posta(fidati_di)',
+        postaFiltro: 'cerca fra le mail lette mostrate nella pagina: non salva niente',
         fidatiSitoNuovo: 'aggiunge un sito ai siti fidati, che non stanno nelle impostazioni: dalla chat è posta(fidati_di)',
         doppioToccoNuova: 'la lettera di una nuova assegnazione: si salva con «Aggiungi» insieme a dove porta, in doppioTocco.lettere',
         doppioToccoDove: 'dove porta la nuova lettera: si salva con «Aggiungi» insieme alla lettera, in doppioTocco.lettere',
@@ -235,6 +239,7 @@
         RESET_SETTINGS: 'PULSANTE_PREFERENZE',
         TTS_SYNTH: 'PULSANTE_PREFERENZE',
         TTS_VOICES: 'legge le voci installate per riempire il menu: non salva niente',
+        POSTA: 'la memoria della posta: vederla è posta(memoria), leggere altre mail posta(vecchie); togliere una mail, cancellare tutto e riaccendere un tipo di avviso li fa l’utente da qui, e la chat gli apre la pagina lì',
         FIDUCIA_VISTA: 'ELENCA_FIDATI',
         FIDUCIA_PREPARA: 'SEGNA_FIDATO',
         FIDUCIA_AGGIUNGI: 'SEGNA_FIDATO',

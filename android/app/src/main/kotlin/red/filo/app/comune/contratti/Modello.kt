@@ -62,7 +62,15 @@ data class Richiesta(
 sealed interface Messaggio {
     data class DellUtente(val testo: String, val allegati: List<Allegato> = emptyList()) : Messaggio
     data class DiFilo(val testo: String, val azioni: List<Pezzo.VuoleAzione> = emptyList()) : Messaggio
-    data class EsitoDiAzione(val id: String, val testo: String, val riuscita: Boolean = true) : Messaggio
+
+    /** [foto]: va con [testo], ed è già come può uscire dal telefono. */
+    data class EsitoDiAzione(val id: String, val testo: String, val riuscita: Boolean = true, val foto: Foto? = null) : Messaggio
+}
+
+/** Un'immagine JPEG che sta solo in memoria. [larga] e [alta]: in pixel. */
+class Foto(val byte: ByteArray, val larga: Int, val alta: Int) {
+    /** Una più grande la rimpicciolisce il modello, e vale al più il suo massimo. */
+    val token get() = minOf(tokenDiFoto(larga, alta), LimitiDelModello().tokenFoto)
 }
 
 sealed interface Pezzo {

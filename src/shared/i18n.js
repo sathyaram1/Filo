@@ -67,14 +67,14 @@
 
     // Menu — link / immagine
     menu_open_in_new_tab: 'Apri in nuova tab',
-    menu_copy_link: 'Copia URL',
-    // Accanto a «Copia URL immagine» la voce del collegamento dice di chi è l'indirizzo (#434.1).
-    menu_copy_link_of_link: 'Copia URL link',
+    menu_copy_link: 'Copia l\'indirizzo',
+    // Accanto a «Copia l'indirizzo dell'immagine» la voce del collegamento dice di chi è l'indirizzo (#434.1).
+    menu_copy_link_of_link: 'Copia l\'indirizzo del link',
     menu_save_file: 'Salva file',
     menu_save_link_for_later: 'Salva link per dopo',
     menu_copy_image: 'Copia immagine',
     menu_save_image_as: 'Salva immagine come…',
-    menu_copy_image_link: 'Copia URL immagine',
+    menu_copy_image_link: 'Copia l\'indirizzo dell\'immagine',
     menu_search_image: 'Cerca immagine',
     menu_search_text: 'Cerca',
 
@@ -92,8 +92,6 @@
     menu_media_lettore: 'Apri nel lettore di Filo',
     menu_media_show_controls: 'Mostra i controlli',
     menu_media_hide_controls: 'Nascondi i controlli',
-    menu_copy_video_link: 'Copia URL video',
-    menu_copy_audio_link: 'Copia URL audio',
     menu_save_video_as: 'Salva video come…',
     menu_save_audio_as: 'Salva audio come…',
     menu_apri_lettore: 'Apri nel lettore',
@@ -370,6 +368,7 @@
     toast_save_not_web: 'Per dopo si salvano solo le pagine web: questa resta aperta',
     toast_link_saved: 'Link salvato',
     toast_copied: 'Copiato negli appunti',
+    toast_copied_page_address: 'Copiato l\'indirizzo della pagina: qui non ce n\'è uno più preciso',
     appunti_non_scritti: 'Gli appunti non si sono lasciati scrivere: riprova',
     menu_help_senza_immagine: 'Chiedi a Filo senza l\'immagine',
     menu_share_image_link: 'Condividi l\'indirizzo dell\'immagine',
@@ -479,6 +478,7 @@
     options_models: 'Modelli per azione',
     options_chain_primary: 'modello principale',
     options_chain_come_chat: 'come la chat',
+    options_chain_come_titoli: 'come il titolo delle chat',
     options_chain_spenta: 'spenta',
     options_chain_fallback: 'fallback',
     options_chain_add: 'Aggiungi un modello di fallback',
@@ -587,6 +587,7 @@
     options_action_bluetooth_device: 'Icona e nome dei dispositivi Bluetooth (una volta per dispositivo)',
     options_action_wifi_network: 'Icona e nome delle reti Wi-Fi (una volta per rete)',
     options_action_riflessione: 'Riflessione sulla giornata (una volta al giorno)',
+    options_action_posta_giro: 'Posta letta in sottofondo (di solito una chiamata a mail)',
     options_action_compito_ricorrente: `Compiti ricorrenti e cerca bonus${global.SN_CONST ? ` (circa ${global.SN_CONST.COMPITO_CHIAMATE} chiamate a giro)` : ''}`,
     options_action_battery_advice: 'Suggerimento dell\'app Batteria (ad app aperta, al più ogni 5 minuti)',
     options_action_embed_cookie_check: 'Contenuti incorporati rotti dai cookie (guarda il riquadro)',

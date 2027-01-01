@@ -26,6 +26,17 @@ export function senzaOpzioni(args) {
 }
 export const numeriDiAccendi = senzaOpzioni;
 
+/** Le parole di un testo libero: via solo il biglietto. Ogni altro `--x` l'ha scritto chi detta («non usare --force»). PURA. */
+export function paroleDelTesto(args) {
+  const out = [];
+  for (let i = 0; i < (args || []).length; i++) {
+    const a = String(args[i]);
+    if (a === '--ticket') i += 1;
+    else if (!a.startsWith('--ticket=')) out.push(a);
+  }
+  return out;
+}
+
 /**
  * `pacchetto <N,M,…>` → { unisce } coi numeri; la forma di prima (`pacchetto <P> <N,M>`, più parole) va al server com'era,
  * che la rifiuta dicendo la nuova (#2270): letta come lista, assorbirebbe anche P. → { unisce, numero?, motivo? }. PURA.
@@ -105,7 +116,7 @@ export const voceDi = (v) => (eCompito(String(v || '').trim().toUpperCase()) ? S
  * fermo per guasto (#2303). Testo '' = quello di default del server. PURA.
  */
 export function richiestaSblocca(args) {
-  const [n, ...resto] = senzaOpzioni(args);
+  const [n, ...resto] = paroleDelTesto(args);
   const testo = resto.join(' ').trim();
   const c = /^C-(\d{1,9})$/i.exec(String(n || '').trim());
   if (c) return { ok: true, compito: `C-${c[1]}`, testo };
@@ -118,11 +129,19 @@ export function datiSblocca(q, testo) {
   return { ...(q.compito ? { compito: q.compito } : { numero: q.numero }), ...(testo ? { testo } : {}) };
 }
 
-/** `indicazione togli I-3` toglie; ogni altra cosa è il testo di un'indicazione. PURA. */
+/**
+ * `indicazione togli I-3` toglie; ogni altra cosa è il testo di un'indicazione. `--owner` è un'opzione (`owner: true`)
+ * prima o dopo il testo; in mezzo è una parola sua. PURA.
+ */
 export function richiestaIndicazione(args) {
-  const parole = senzaOpzioni(args);
-  if (parole[0] === 'togli' && parole.length === 2 && /^I-\d{1,6}$/i.test(parole[1])) return { togli: parole[1].toUpperCase() };
-  return { testo: parole.join(' ').trim() };
+  const parole = paroleDelTesto(args);
+  const inTesta = parole[0] === '--owner';
+  if (inTesta) parole.shift();
+  const inFondo = parole[parole.length - 1] === '--owner';
+  if (inFondo) parole.pop();
+  const canale = inTesta || inFondo ? { owner: true } : {};
+  if (parole[0] === 'togli' && parole.length === 2 && /^I-\d{1,6}$/i.test(parole[1])) return { togli: parole[1].toUpperCase(), ...canale };
+  return { testo: parole.join(' ').trim(), ...canale };
 }
 
 const CAMPI_BILANCI = Object.freeze({ '--cap3': 'cap3', '--cap2': 'cap2', '--cap1': 'cap1', '--tetto': 'tettoVerifiche' });

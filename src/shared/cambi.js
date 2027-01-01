@@ -115,6 +115,7 @@
       nome: 'proposte del lettore audio spente', livello: 1,
       valore: (v) => (Array.isArray(v) && v.length ? v.map((p) => ({ trascrivi: 'trascrivi', ripeti: 'ripeti il pezzo' }[p] || p)).join(', ') : 'nessuna'),
     },
+    scriviNellaFila: { nome: 'scrivere nello spazio a destra del «+»', valori: { puntatore: 'basta il puntatore', clic: 'dopo un clic', spento: 'spento' }, livello: 1 },
     'ctrlTab.modo': { nome: 'il tasto che passa da una scheda all\'altra', valori: { recenti: 'la scheda usata prima', barra: 'la scheda dopo nella barra', spento: 'niente' }, livello: 1 },
     'ctrlTab.elencoMs': { nome: 'attesa dell\'elenco delle schede recenti', valore: millisecondi, livello: 1 },
     'tabColor.*': { nome: (k) => `colore delle tab, ${etichettaColoreTab(k)}`, insieme: 'colore delle tab', valore: numero, livello: 1 },
@@ -133,6 +134,8 @@
     'archivi.inFilo': { nome: 'archivi aperti in Filo', valore: ATTIVO, livello: 1 },
     'archivi.leggiDentro': { nome: 'lettura dei documenti dentro gli archivi', valore: ATTIVA, livello: 1 },
     'schedeAperte.leggere': { nome: 'lettura delle schede aperte', valore: ATTIVA, livello: 2 },
+    'posta.sottofondo': { nome: 'lettura della posta in sottofondo', valore: ATTIVA, livello: 2 },
+    'posta.parallelo': { nome: 'mail lette insieme in sottofondo', livello: 1 },
     'altreApp.enabled': { nome: 'uso delle altre applicazioni', valore: ATTIVO, livello: 2 },
     'altreApp.applicazioni.*': {
       nome: (app) => `cosa può fare Filo in «${app}»`,
@@ -889,6 +892,7 @@
       case 'assistente': return 'dall\'assistente della pagina';
       case 'importazione': return 'dall\'importazione dei dati';
       case 'riflessione': return 'dalla riflessione di fine giornata';
+      case 'posta': return 'da una proposta nata da una mail';
       case 'pagina': return 'da un menu di Filo in una pagina web';
       case 'interfaccia': return DOVE[e.dove] || 'dalle impostazioni';
       default: return 'da Filo';

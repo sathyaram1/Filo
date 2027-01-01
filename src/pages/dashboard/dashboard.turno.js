@@ -79,6 +79,8 @@ const START_LABELS = {
   PULSANTE_PREFERENZE: 'Uso le Preferenze…',
   CHIUDI_SCHEDE: 'Chiudo le schede…',
   ACCOUNT: 'Sistemo l\'accesso…',
+  POSTA_MEMORIA: 'Guardo cosa so della posta…',
+  POSTA_VECCHIE: 'Comincio dalle mail più vecchie…',
   POSTA_ELENCO: 'Leggo la posta…',
   POSTA_CERCA: 'Cerco nella posta…',
   POSTA_LEGGI: 'Apro la mail…',

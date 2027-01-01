@@ -29,6 +29,30 @@ test('il modulo si registra su globalThis con la sua API', () => {
   assert.equal(typeof C.classify, 'function');
 });
 
+test('contare i file di una cartella e buttare via gli errori sono letture; scrivere in un file vero no', () => {
+  const casa = '/home/u';
+  const sh = { cwd: casa, home: casa, win: false, shell: 'bash', esiste: () => null };
+  const ps = { cwd: 'C:\\Users\\u', home: 'C:\\Users\\u', win: true, maiuscole: true, shell: 'powershell', esiste: () => null };
+  const cmd = { ...ps, shell: 'cmd' };
+  // /bin/sh può essere dash: lì `&>/dev/null sh y.sh` manda a parte il primo comando e ne lancia un altro.
+  const dash = { ...sh, shell: 'sh' };
+  const costo = (riga, ctx) => C.costoDettaglio(riga, ctx).costo;
+  for (const [ctx, righe] of [
+    [sh, ['ls /tmp; ls /tmp | wc -l', 'if test -d /tmp; then ls /tmp | wc -l; else echo no; fi', 'ls x 2>/dev/null', 'ls x 2>&1',
+      'ls x >/dev/null 2>&1', 'ls x &>/dev/null', 'ls "$HOME/Documenti" 2>/dev/null | wc -l']],
+    [ps, ['Get-ChildItem x 2>$null', 'Get-ChildItem x *> $null', 'Get-ChildItem x 2>&1 | Measure-Object']],
+    [cmd, ['dir x 2>nul', 'dir x >NUL 2>&1']],
+    [dash, ['ls x 2>/dev/null', 'ls x >/dev/null 2>&1']],
+  ]) for (const r of righe) assert.equal(costo(r, ctx), 0, r);
+  for (const [ctx, righe] of [
+    [sh, ['ls x 2>err.txt', 'ls x 2>/dev/null >out.txt', 'ls x >/dev/sda', 'ls x >/dev/null.txt', 'echo a\\>/dev/null', 'rm x 2>/dev/null',
+      'if test -d x; then rm x; fi', 'if test -d x; then ls x; fi > out.txt', 'if test -d x; then cd x; fi; cat y', 'if ls; echo a; fi']],
+    [ps, ['Get-ChildItem x 2>$nullo', 'Get-ChildItem x 2>err.txt', 'Remove-Item x 2>$null']],
+    [cmd, ['dir x >nul.txt', 'del x 2>nul']],
+    [dash, ['ls x &>/dev/null sh y.sh', 'ls x &>>/dev/null touch y', 'echo a &>&1 sh y.sh', 'echo a & >/dev/null sh y.sh', 'sh -c "echo a &>/dev/null sh y.sh"']],
+  ]) for (const r of righe) assert.ok(costo(r, ctx) >= 3, r);
+});
+
 test('livello 1 — comandi di sola lettura in whitelist eseguono subito', () => {
   for (const cmd of [
     'ls', 'ls -la', 'dir', 'pwd', 'cat package.json', 'type file.txt',

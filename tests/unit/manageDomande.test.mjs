@@ -80,7 +80,7 @@ test('domanda non fidata: i caratteri invisibili si vedono; azioni e testi dell�
   const d = {
     id: 'q1', fiducia: 'non_fidato', titolo: `Scegli ${RLO}A`, contesto: `c${RLO}`, problema: 'p​', notePerAgenti: `n${RLO}`, proposta: `r${RLO}`,
     opzioni: [{ testo: `Archivia${RLO}`, pro: `si${RLO}`, contro: 'no', azione }],
-    consiglio: { opzione: 0, perche: `perché${RLO}` },
+    consiglio: { opzione: 0, perche: `perché${RLO}` }, perIlLavoro: { opzioni: [{ testo: `Tieni${RLO}` }] },
     conversazione: [{ autore: { tipo: 'owner' }, testo: `mio 👩‍💻${RLO}` }, { autore: { tipo: 'agente', ruolo: 'resolver' }, testo: `suo${RLO}` }],
   };
   const v = D.testiVisibili(d, vis);
@@ -89,6 +89,7 @@ test('domanda non fidata: i caratteri invisibili si vedono; azioni e testi dell�
   assert.deepEqual([v.opzioni[0].testo, v.opzioni[0].pro, v.opzioni[0].contro], ['Archivia⟨U+202E⟩', 'si⟨U+202E⟩', 'no']);
   assert.equal(v.opzioni[0].azione, azione, 'l’azione è la stessa, non una copia rifatta dal testo');
   assert.equal(v.consiglio.perche, 'perché⟨U+202E⟩');
+  assert.equal(v.perIlLavoro.opzioni[0].testo, 'Tieni⟨U+202E⟩', 'il testo di partenza mostrato sotto l’opzione (#3798)');
   assert.equal(v.conversazione[0].testo, `mio 👩‍💻${RLO}`, 'quello che scrive l’owner non si tocca');
   assert.equal(v.conversazione[1].testo, 'suo⟨U+202E⟩');
   assert.equal(d.titolo, `Scegli ${RLO}A`, 'l’originale non cambia');

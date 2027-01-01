@@ -142,6 +142,8 @@ test('una consegna con una domanda che non ferma lo dice; una che ferma resta FE
   const ferma = testoConsegnaRiuscita({ num: '#1577', reply: { outcome: 'stop', domanda: 'D-9' } }, { domanda: DOMANDA }, 'status');
   assert.match(ferma, /il lavoro è FERMO e aspetta l'owner \(la domanda è consegnata, domanda D-9\)/);
   assert.match(testoConsegnaRiuscita({ reply: {} }, { domanda: DOMANDA }, 'status'), /server vecchio/);
+  // #1577.1: «già risolto» con la risposta dell'owner arrivata nel frattempo non chiude, e chi consegna deve saperlo.
+  assert.match(testoConsegnaRiuscita({ num: '#1577', reply: { outcome: 'risposta', status: 'todo' } }, {}, 'status'), /NON chiuso[\s\S]*torna in coda/);
 });
 
 test('le consegne di chi corregge e di chi verifica dicono anche loro che la domanda non ferma', async () => {

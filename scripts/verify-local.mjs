@@ -91,7 +91,7 @@ import { codiceCambiatoDallAvvio, testoCodiceCambiato } from './lib/codice-fermo
 import { MAX_CRITIQUE_BYTES, criticaTroppoLunga, reportTroppoLungo } from './lib/tetto-critica.mjs';
 import { conGiriPassati, criticaRimandata } from './lib/rinvio-critica.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
-import { VERIFIER_SCOPE_FILE, verifierScope, perimetroNote } from './lib/verifier-scope.mjs';
+import { VERIFIER_SCOPE_FILE } from './lib/verifier-scope.mjs';
 import {
   PROVE_GIRO, dentroProveGiro, soloRigheTolte, soloProveTolte, vociNameStatus, diffDopoLaVerifica as diffTraCommit,
   testoProveUscite, togliProveDelGiro,
@@ -110,7 +110,7 @@ import {
 import { posizioneDelRamo, testoPosizione } from './lib/posizione-ramo.mjs';
 import { registraRamo } from './lib/biglietto-locale.mjs';
 import { refspecMain } from './lib/unit-sulla-fusione.mjs';
-import { letturaMancante, scriviRichiesta, togliRichiesta } from './lib/lettura-diff.mjs';
+import { letturaMancante, scriviRichiesta } from './lib/lettura-diff.mjs';
 import { preparaLettura, testoLetturaPronta } from './lettura-diff.mjs';
 import { repoDelLavoro } from './lib/tools-pin.mjs';
 import { aggancioDalFile, comandoAParte, comandoDomande, criticaDelFermo, estraiDomanda, LAVORO, scelteText, senzaCorretti } from './lib/domande-locali.mjs';
@@ -132,7 +132,6 @@ const ROOT = repoDelLavoro();
 const require = createRequire(import.meta.url);
 require(resolve(__dirname, '..', 'src', 'shared', 'feedbackTransitions.js'));
 require(resolve(__dirname, '..', 'src', 'shared', 'verifierRound.js'));
-require(resolve(__dirname, '..', 'src', 'shared', 'consegna.js'));
 const ROUND = globalThis.SN_VERIFIER_ROUND;
 const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
 
@@ -305,9 +304,6 @@ export function withRequest(state, branch, { request, sha, at, feedbackId, feedb
   // Scritta dall'owner (--richiesta-owner): vale per i giri dopo finché la richiesta resta quella.
   const owner = richiestaOwner === undefined ? prev.richiestaOwner === true && prev.request === s[branch].request : richiestaOwner === true;
   if (owner) s[branch].richiestaOwner = true;
-  // Il perimetro della chiusura vale per la verifica subito dopo una
-  // correzione (anche rilanciata), e per nessun'altra.
-  if (prev.chiusura && (prev.verdict === 'fixed' || !prev.verdict)) s[branch].chiusura = prev.chiusura;
   return s;
 }
 
@@ -353,10 +349,10 @@ export function statoDelGiro(state, branch, { request, sha, pratica = null, rich
 }
 
 /** Il compito del giro dallo stato del ramo: la richiesta, e se è la voce dell'owner, dalla pratica registrata. PURA. */
-export function compitoDelGiro(entry, { branch, recipe, scope, server = null }) {
+export function compitoDelGiro(entry, { branch, recipe, server = null }) {
   return buildVerifierBrief({
     request: entry.request, branch, recipe, history: historyFromRounds(entry.rounds),
-    scope, perimetro: entry.chiusura, server, fidata: richiestaDellOwner(entry),
+    server, fidata: richiestaDellOwner(entry),
   });
 }
 
@@ -568,8 +564,6 @@ export function withFixed(state, branch, { report, sha, at, dirty = false, dirty
   const rounds = Array.isArray(prev.rounds) ? prev.rounds.slice() : [];
   const pending = Array.isArray(prev.pending.findings) ? prev.pending.findings : [];
   if (rounds.length) rounds[rounds.length - 1] = { ...rounds[rounds.length - 1], outcome: 'corretto' };
-  const chiusura = { rilievi: pending, shaPrima: partenza };
-  if (!serverFermo && puntaServer) Object.assign(chiusura, { ramoServer: server.ramo, shaPrimaServer: partenzaServer });
   s[branch] = {
     ...prev,
     pending: null,
@@ -580,7 +574,6 @@ export function withFixed(state, branch, { report, sha, at, dirty = false, dirty
     verdict: 'fixed',
     derived: senzaCorretti(prev.derived, pending),
     rounds,
-    chiusura,
   };
   return { ok: true, state: s, outcome: 'fixed', serverMosso: !serverFermo };
 }
@@ -964,25 +957,6 @@ function realignBeforeStart(root = ROOT) {
   return true;
 }
 
-// Un riallineamento a main riscrive i commit: dal vecchio commit di partenza il diff porterebbe
-// dentro tutto main. Si cerca il gemello per patch-id; '' se non c'è (il ruolo sa farne a meno).
-export function shaPrimaAllineato(shaPrima, root = ROOT, base = `origin/${MAIN}`) {
-  const sha = String(shaPrima || '').trim();
-  if (!/^[0-9a-f]{7,40}$/i.test(sha)) return '';
-  if (tryGit(['merge-base', '--is-ancestor', sha, 'HEAD'], root).ok) return sha;
-  const patchIds = (args) => {
-    try {
-      const diff = execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 512 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
-      const out = execFileSync('git', ['patch-id', '--stable'], { cwd: root, input: diff, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-      return out.split('\n').filter(Boolean).map((l) => l.trim().split(/\s+/));
-    } catch (_) { return []; }
-  };
-  const [mio] = patchIds(['show', sha]);
-  if (!mio) return '';
-  const gemello = patchIds(['log', '-p', `${base}..HEAD`]).find(([id]) => id === mio[0]);
-  return gemello ? gemello[1] : '';
-}
-
 export function currentBranch(root = ROOT) { return git(['rev-parse', '--abbrev-ref', 'HEAD'], root); }
 export function headSha(root = ROOT) { return git(['rev-parse', 'HEAD'], root); }
 
@@ -1105,8 +1079,7 @@ export function verdettoDelRamo(ramo, { radice = ROOT, cartellaServer } = {}) {
  * ramo; NON il diff, NON i file toccati, NON il report di chi ha lavorato.
  * PURA (testata): è il punto in cui l'isolamento o c'è o non c'è.
  */
-export function buildVerifierBrief({ request, branch, recipe, history, scope, perimetro, server = null, fidata = true }) {
-  const stretto = verifierScope(scope).scope === 'chiusura';
+export function buildVerifierBrief({ request, branch, recipe, history, server = null, fidata = true }) {
   const past = Array.isArray(history) && history.length
     ? ['', 'CRITICHE DEI GIRI PASSATI su questo stesso lavoro (dalla più vecchia): le porte già',
       'trovate vanno RI-PROVATE, non ri-scoperte come rilievi nuovi.',
@@ -1128,8 +1101,6 @@ export function buildVerifierBrief({ request, branch, recipe, history, scope, pe
     `(\`git diff --stat main...${branch}\`). I nomi sì, il contenuto no: una`,
     'bocciatura per assenza data guardando la cartella sbagliata è già costata',
     'un’intera implementazione rifatta da capo.',
-    ...(stretto ? ['IN QUESTO GIRO c’è una seconda eccezione, e la spiega la ricetta: il diff della sola',
-      'correzione (dal commit di partenza scritto in fondo) si legge.'] : []),
     '',
     'COSA ERA STATO CHIESTO (l’unica cosa che sai):',
     String(request || '').split('\n').map((l) => `  ${l}`).join('\n'),
@@ -1153,11 +1124,8 @@ export function buildVerifierBrief({ request, branch, recipe, history, scope, pe
       'È lo stesso lavoro e il tuo esito vale anche per lui: le regole di isolamento valgono anche lì, e non cambiarlo.',
     ] : []),
     '',
-    ...(stretto
-      ? ['IL TUO COMPITO: un giro prima ha trovato dei rilievi e sono stati corretti. Controlla',
-        'la chiusura, dentro il perimetro scritto in fondo: usando l’app, non solo leggendo.']
-      : ['IL TUO COMPITO: prova a far fallire la cosa chiesta usandola davvero, come la',
-        'userebbe l’owner. Non ti basta che i test passino: apri l’app e prova.']),
+    'IL TUO COMPITO: prova a far fallire la cosa chiesta usandola davvero, come la',
+    'userebbe l’owner. Non ti basta che i test passino: apri l’app e prova.',
     '',
     '',
     'LE TUE PROVE STANNO NEL RAMO FINCHÉ IL LAVORO NON PASSA, e qui non c\'è un numero di feedback: la cartella',
@@ -1200,24 +1168,13 @@ export function buildVerifierBrief({ request, branch, recipe, history, scope, pe
     'biglietto da rilasciare alla fine. Tutto il resto della ricetta vale.',
     '',
     '─── recipe della verifica (la stessa delle routine) ───',
-    String(recipe || '(file-ruolo non trovato)'),
-    ...(stretto ? ['', perimetroNote('chiusura', perimetro, (l) => ROUND.formatFindings(l))] : []),
-  ].join('\n');
+    String(recipe || '(file-ruolo non trovato)'),  ].join('\n');
 }
 
-/**
- * Giro stretto solo se la classe dei giri locali (l'irreparabile, #2506) ha la parte «verifica» E c'è una correzione
- * appena consegnata. Il mandato corto qui non c'è: senza una consegna con la tabella si verifica tutto. PURA.
- */
-export function ambitoLocale(config, entry) {
-  const c = entry && entry.chiusura;
-  const ultima = c && Array.isArray(c.rilievi) && c.rilievi.length ? 'correzione' : '';
-  return config && globalThis.SN_CONSEGNA.ambitoDellaVerifica(config.parteLocale, ultima) === 'chiusura' ? 'chiusura' : 'pieno';
-}
-
-export function readRecipe(root = ROOT, scope = 'pieno') {
+/** In locale la verifica è sempre piena, anche dopo una correzione: il mandato corto vuole la tabella di una consegna. */
+export function readRecipe(root = ROOT) {
   const dir = resolve(root, 'routines', 'roles');
-  const f = resolve(dir, VERIFIER_SCOPE_FILE[verifierScope(scope).scope]);
+  const f = resolve(dir, VERIFIER_SCOPE_FILE.pieno);
   return existsSync(f) ? espandiInclusioni(readFileSync(f, 'utf8'), dir) : '';
 }
 
@@ -1374,16 +1331,6 @@ if (isMain) {
     const b = currentBranch();
     const srvStart = serverDelRamo(b);
     const state = statoDelGiro(readState(), b, { request, sha: headSha(), pratica, server: srvStart, richiestaOwner: richiestaOwnerStart });
-    const partenza = state[b].chiusura && state[b].chiusura.shaPrima;
-    if (partenza) {
-      const adesso = shaPrimaAllineato(partenza);
-      if (adesso !== partenza) {
-        state[b].chiusura = { ...state[b].chiusura, shaPrima: adesso };
-        console.error(adesso
-          ? `Il ramo è stato riallineato dopo la critica: il commit di partenza della correzione ora è ${adesso.slice(0, 8)}.`
-          : 'Il ramo è stato riallineato dopo la critica e il commit di partenza della correzione non si ritrova: il compito lo dice.');
-      }
-    }
     writeState(state);
     for (const riga of await registraNelRegistro({ ramo: b, sha: state[b].requestedSha || headSha(), feedbackId: state[b].feedbackId || '', server: srvStart })) console.error(riga);
     // La pratica racconta il lavoro: presa in carico al primo giro, e a ogni giro com'è andato quello prima.
@@ -1396,19 +1343,15 @@ if (isMain) {
         ? `Pratica ${chi}: ${a.from === a.to ? 'giro annotato' : 'presa in carico («In lavorazione») e giro annotato'}.`
         : `Pratica ${chi} non aggiornata (${a.motivo}): in Gestione questo giro non compare.`);
     }
-    const scope = ambitoLocale(capsStart, state[b]);
-    // Come in cloud (#1363): la verifica piena lascia la richiesta al lettore del diff, la chiusura la toglie. Col ramo
-    // omonimo nel server anche il checkout del server, che la lettura legge insieme all'app (#2049).
-    const conLettura = verifierScope(scope).scope === 'pieno';
+    // Come in cloud (#1363): la verifica lascia la richiesta al lettore del diff. Col ramo omonimo nel server anche il
+    // checkout del server, che la lettura legge insieme all'app (#2049).
     try {
-      if (conLettura) {
-        scriviRichiesta(ROOT, { ramo: b, richiesta: request, radiceServer: srvStart && srvStart.sha ? srvStart.radice : '' });
-        const pronta = preparaLettura(ROOT);
-        if (!pronta.ok) console.error(`Il fascicolo della lettura del diff non si prepara: ${pronta.errore}`);
-      } else togliRichiesta(ROOT);
+      scriviRichiesta(ROOT, { ramo: b, richiesta: request, radiceServer: srvStart && srvStart.sha ? srvStart.radice : '' });
+      const pronta = preparaLettura(ROOT);
+      if (!pronta.ok) console.error(`Il fascicolo della lettura del diff non si prepara: ${pronta.errore}`);
     } catch (e) { console.error(`La lettura del diff non si prepara (${e.message}): la lettura non si potrà fare.`); }
-    const giro = compitoDelGiro(state[b], { branch: b, recipe: readRecipe(ROOT, scope), scope, server: srvStart });
-    const compito = conLettura ? `${giro.replace(/\s+$/, '')}\n\n${testoLetturaPronta(ROOT)}` : giro;
+    const giro = compitoDelGiro(state[b], { branch: b, recipe: readRecipe(ROOT), server: srvStart });
+    const compito = `${giro.replace(/\s+$/, '')}\n\n${testoLetturaPronta(ROOT)}`;
     console.log(compito);
     // Come in cloud: le prove contestate da chi ha corretto le decide questa verifica (#1553).
     const contese = testoContestatePerChiVerifica(contestazioniNelGiro(cartellaProveGiro(b).slice(PROVE_GIRO.length), ROOT, riferimentoPrincipale(ROOT)));
@@ -1424,7 +1367,6 @@ if (isMain) {
     // giri restano per livello orienta il livello che si scrive. Vanno
     // sull'altro canale, fuori dal compito che si consegna.
     console.error(bilanciText(capsStart));
-    console.error('Ambito della verifica: ' + (scope === 'chiusura' ? 'chiusura (la classe irreparabile ha la parte «verifica», e il giro prima è stato corretto)' : 'pieno'));
     if (srvStart && srvStart.sha) {
       console.error(`Parte del server: ${srvStart.ramo} di filo-security su ${srvStart.sha.slice(0, 8)}. Il verdetto vale per tutti e due i rami, e decade se uno dei due si muove.`);
       const sporco = testoServerSporco(srvStart, 'la critica si registra solo sui commit');

@@ -281,8 +281,9 @@ test('il doppio clic dato alla cornice arriva alla barra e non ingrandisce la fi
   expect(await messaggio(app, PREMUTO.doppio, piu)).toEqual({ suo: true, ingrandibile: false });
   await expect.poll(ingrandibile, { timeout: 3_000 }).toBe(true);
   await expect.poll(async () => (await aperte(shell)).length, { timeout: 5_000 }).toBe(ids.length + 1);
-  // Sulla presa vera il doppio clic resta della finestra.
-  expect(await messaggio(app, PREMUTO.doppio, await centro(shell, '.tab-drag-spacer'))).toEqual({ suo: false, ingrandibile: true });
+  // Sulla presa vera, a destra dello spazio dove si scrive (#4023), il doppio clic resta della finestra.
+  const presa = await shell.locator('.tab-drag-spacer').evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.right - 15, y: r.top + r.height / 2 }; });
+  expect(await messaggio(app, PREMUTO.doppio, presa)).toEqual({ suo: false, ingrandibile: true });
 });
 
 test('il puntatore che passa su una scheda data alla cornice rigenera le zone prima del clic (#3059.1)', async ({ app, shell, testServer }) => {

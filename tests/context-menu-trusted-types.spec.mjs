@@ -7,6 +7,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { statoDi } from './helpers/riquadri.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { htmlNegliAppunti } from './helpers/cronologiaAppunti.mjs';
+import { spiaAvvisiDellaBarra } from './helpers/avvisiDellaBarra.mjs';
 
 const HTML = `<!doctype html><html><body style="padding:40px;font:16px sans-serif">
   <h1>Accedi</h1>
@@ -151,9 +152,19 @@ test('il menu di riserva su un collegamento lo apre e lo copia', async ({ app, o
   await rompiIlMenu(app, testServer.origin);
 
   await page.locator('#link').click({ button: 'right' });
-  await expect.poll(() => vociDiRiserva(app), { timeout: 5000 }).toEqual(expect.arrayContaining(['Apri in nuova tab', 'Copia URL', 'Ricarica']));
-  await scegliDiRiserva(app, 'Copia URL');
+  await expect.poll(() => vociDiRiserva(app), { timeout: 5000 }).toEqual(expect.arrayContaining(['Apri in nuova tab', 'Copia l\'indirizzo', 'Ricarica']));
+  const avvisi = await spiaAvvisiDellaBarra(app);
+  await scegliDiRiserva(app, 'Copia l\'indirizzo');
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(meta);
+  await expect.poll(avvisi.testi).toEqual(['Copiato negli appunti']);
+
+  // Gli appunti che non si lasciano scrivere: lo dice, invece di far credere che la copia ci sia (#2294.1).
+  await app.evaluate(({ clipboard }) => { globalThis.__scriviVero = clipboard.write; clipboard.write = async () => { throw new Error('occupati'); }; });
+  await page.locator('#link').click({ button: 'right' });
+  await expect.poll(() => vociDiRiserva(app), { timeout: 5000 }).toContain('Copia l\'indirizzo');
+  await scegliDiRiserva(app, 'Copia l\'indirizzo');
+  await expect.poll(avvisi.testi).toEqual(['Copiato negli appunti', 'Gli appunti non si sono lasciati scrivere: riprova']);
+  await app.evaluate(({ clipboard }) => { clipboard.write = globalThis.__scriviVero; });
 
   await page.locator('#link').click({ button: 'right' });
   await expect.poll(() => vociDiRiserva(app), { timeout: 5000 }).toContain('Apri in nuova tab');

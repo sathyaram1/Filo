@@ -29,7 +29,7 @@ function clone(dir) {
   return root;
 }
 
-test('il materiale: testi, scheda di prima senza i timbri, fusioni che citano il numero e la copia di main, che poi se ne va', async () => {
+test('il materiale: testi, scheda di prima con la sua data, fusioni che citano il numero e la copia di main, che poi se ne va', async () => {
   const dir = cartellaTemporanea('giro-materiale-');
   try {
     const root = clone(dir);
@@ -41,7 +41,7 @@ test('il materiale: testi, scheda di prima senza i timbri, fusioni che citano il
       leggiTesto: async (n, o) => (n === '13' ? { codice: 3, errore: 'il server non risponde' } : { testo: `Testo del ${n}, letto con ${o.ticket}` }),
       leggiSchede: async (ticket, o) => {
         chiesteSchede.push({ ticket, ...o });
-        return { ok: true, voci: [{ num: '#12', scheda: { numero: '12', titolo_breve: 'La barra', riassunto: 'Prima lettura.', _fonte: { id: 'x' } } }] };
+        return { ok: true, voci: [{ num: '#12', scheda: { numero: '12', titolo_breve: 'La barra', riassunto: 'Prima lettura.', _fonte: { id: 'x', at: '2026-12-01T10:00:00.000Z' } } }] };
       },
     });
     const g = { candidati: [{ numero: '12', conScheda: true }, { numero: '13', conScheda: false }], fileServer: ['functions/index.js', 'firebase.json'] };
@@ -51,7 +51,7 @@ test('il materiale: testi, scheda di prima senza i timbri, fusioni che citano il
     assert.match(readFileSync(join(cartella, 'testi', '13.md'), 'utf8'), /^Non letto: il server non risponde/, 'chi non si legge lo dice: l\'agente non gli dà voce');
     // Alla seconda lettura l'agente parte dalla scheda di prima: chiesta solo per chi ce l'ha, senza testi.
     assert.deepEqual(chiesteSchede, [{ ticket: 'tk-giro', numeri: ['12'], testi: false, schede: true }]);
-    assert.deepEqual(JSON.parse(readFileSync(join(cartella, 'schede', '12.json'), 'utf8')), { numero: '12', titolo_breve: 'La barra', riassunto: 'Prima lettura.' });
+    assert.deepEqual(JSON.parse(readFileSync(join(cartella, 'schede', '12.json'), 'utf8')), { _scritta_il: '2026-12-01T10:00:00.000Z', numero: '12', titolo_breve: 'La barra', riassunto: 'Prima lettura.' });
     assert.equal(existsSync(join(cartella, 'schede', '13.json')), false);
     // Le fusioni che citano il #12 coi file toccati, non quella del #120.
     const git12 = readFileSync(join(cartella, 'git', '12.txt'), 'utf8');

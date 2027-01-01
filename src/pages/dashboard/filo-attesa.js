@@ -78,6 +78,8 @@
     IMPOSTA_ESTETICA: ['Cambiato l\'aspetto', (k) => `Cambiati ${n(k)} dettagli dell'aspetto`, 'aspetto'],
     ANNULLA_CAMBIO: ['Rimesso com\'era', (k) => `Rimessi com'erano ${n(k)} cambi`, 'annullo'],
     TOGLI_PERMESSO_SITO: ['Tolto un permesso', (k) => `Tolti ${n(k)} permessi`, 'permesso'],
+    POSTA_MEMORIA: ['Guardata la memoria della posta', (k) => `Guardata la memoria della posta ${n(k)} volte`, 'posta'],
+    POSTA_VECCHIE: ['Avviata la lettura delle mail più vecchie', (k) => `Avviata ${n(k)} volte la lettura delle mail più vecchie`, 'posta'],
     POSTA_ELENCO: ['Letta la posta in arrivo', (k) => `Letta la posta in arrivo ${n(k)} volte`, 'posta'],
     POSTA_CERCA: ['Cercato nella posta', (k) => `Fatte ${n(k)} ricerche nella posta`, 'posta'],
     POSTA_LEGGI: ['Letta una mail', (k) => `Lette ${n(k)} mail`, 'mail'],

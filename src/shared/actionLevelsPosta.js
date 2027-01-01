@@ -18,6 +18,19 @@
   const eSito = (a) => !!a && (a._tipo === 'sito' || (!a._tipo && !a.mittente && !!a.sito));
 
   const REGISTRY = {
+    POSTA_MEMORIA: {
+      costo: 0,
+      campo: 'posta',
+      fonte: fonteLetta,
+      describe: (a) => (a && a.query ? ['Cercare ', cit(String(a.query).slice(0, 120)), ' nella memoria della posta'] : 'Guardare la memoria della posta'),
+    },
+    // Le mail restano dove sono: si aggiungono riassunti che si cancellano, e il costo è di chi lo chiede.
+    POSTA_VECCHIE: {
+      costo: 1,
+      campo: 'posta',
+      describe: () => 'Leggere in sottofondo le mail più vecchie e tenerne un riassunto',
+      describeDone: () => 'Leggo in sottofondo le mail più vecchie',
+    },
     POSTA_ELENCO: {
       costo: 0,
       campo: 'posta',

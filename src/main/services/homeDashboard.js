@@ -124,7 +124,8 @@ async function carteSinistraPerChat(sender, chatId = null, { tolte = false } = {
   const avvisi = avvisiVolati(sender);
   const cornice = avvisi ? avvisi.colonna() : [];
   const ascolto = ambito ? null : require('./lettoreAudioAscolto').ascolto();
-  return (tolte ? CH.nascosteSinistra : CH.sinistra)({ timers, notifiche, downloads, lavori, chat: chatId, cornice, ascolto }, layout);
+  const posta = ambito ? [] : CH.cartePosta(await require('./postaAvvisi').home().catch(() => null));
+  return (tolte ? CH.nascosteSinistra : CH.sinistra)({ timers, notifiche, downloads, lavori, chat: chatId, cornice, ascolto, posta }, layout);
 }
 
 // Gli avvisi volati nella colonna (#2390) li tiene la finestra di chi chiede: la chat li vede e li chiude come la home.
@@ -188,10 +189,12 @@ async function cartaSinistraDaChat({ tipo, verso, action, sx, trovate, sender })
       return no('un timer o una sveglia si tolgono con promemoria(cancella)');
     }
     let avvisi = 0;
+    if (voci.every((v) => v.tipo === 'posta' && (v.ref.k === 'altri' || v.ref.inCorso))) return no('questa carta della posta se ne va da sola: il giro sta finendo, o ci sono altri avvisi da vedere in Preferenze');
     for (const v of voci) {
       if (v.tipo === 'avviso') { await FiloMem.dismissNotification(v.ref.id); avvisi++; }
       else if (v.tipo === 'cornice') { const a = avvisiVolati(sender); if (a) a.azioneDallaHome(v.ref.id, 'chiudi'); }
       else if (v.tipo === 'ascolto') require('./lettoreAudioAscolto').comandaAscolto('togli');
+      else if (v.tipo === 'posta') await require('./postaAvvisi').togliCarta(v.ref);
       else {
         const esito = await Carte.modifica({ tipo: 'nascondi', chiave: v.chiave });
         if (esito.cambiato) annunciaCarteHome(esito.layout, sender);
@@ -228,7 +231,7 @@ function ordinaCome(sx, layout) {
   const per = (t) => sx.filter((x) => x.tipo === t).map((x) => x.ref);
   return CH.sinistra({
     timers: [...per('timer'), ...per('sveglia')], notifiche: per('avviso'), downloads: per('download'), lavori: per('lavoro'),
-    cornice: per('cornice'), ascolto: per('ascolto')[0] || null,
+    cornice: per('cornice'), ascolto: per('ascolto')[0] || null, posta: per('posta'),
   }, layout);
 }
 

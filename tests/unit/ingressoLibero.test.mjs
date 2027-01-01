@@ -52,14 +52,16 @@ test('stato mentre si aspetta: posto arrivato con la chiave da ritirare → si r
 });
 
 // #3460 — OpenRouter rifiuta la chiave personale: chi torna dopo una pausa richiede il posto, chi è sospeso no.
-test('chiave rifiutata: il posto liberato si richiede, l\'accesso sospeso si dice, il resto non è affar nostro', () => {
+test('chiave rifiutata: il posto liberato si richiede, l\'accesso sospeso si dice, la chiave persa si rifà, senza risposta si riprova', () => {
   for (const s of [{ posto: 'no' }, { posto: 'attesa', posizione: 2 }, { posto: 'si', chiaveDaRitirare: true }]) {
     assert.deepEqual(I.dopoRifiuto(s), { azione: 'riscatta' }, JSON.stringify(s));
   }
   for (const posto of ['si', 'no']) assert.deepEqual(I.dopoRifiuto({ posto, disabled: true }), { azione: 'fermo' });
-  // Il posto c'è e la chiave è quella consegnata, o il server non sa dire: niente posti chiesti a caso.
-  for (const s of [{ posto: 'si', hasWallet: true }, { posto: 'no', configured: false }, {}, null]) {
-    assert.deepEqual(I.dopoRifiuto(s), { azione: 'niente' }, JSON.stringify(s));
+  // Il posto c'è e la chiave risulta consegnata: quella buona si è persa per strada (#3460.1).
+  assert.deepEqual(I.dopoRifiuto({ posto: 'si', hasWallet: true }), { azione: 'ritira' });
+  // Il server non sa dire: niente posti chiesti a caso.
+  for (const s of [{ posto: 'no', configured: false }, {}, null]) {
+    assert.deepEqual(I.dopoRifiuto(s), { azione: 'ritenta' }, JSON.stringify(s));
   }
   assert.deepEqual(I.dopoRiscatto({ status: 'disabled' }), { azione: 'fermo' });
 });
@@ -69,6 +71,10 @@ test('frasi di chi torna e di chi è sospeso: il perché, e la strada della chia
   assert.equal(ritorno, 'Non usavi Filo da un po’ e il tuo posto si è liberato: sei in lista (posizione 2), ti avviso appena c\'è posto. Intanto puoi usare una tua chiave.');
   assert.equal(I.fraseSenzaChiave({ stato: 'fermo' }), I.FRASE_FERMO);
   assert.match(I.FRASE_FERMO, /sospeso.*tua chiave OpenRouter/);
+  const ora = new Date(2026, 11, 15, 10, 0).getTime();
+  assert.match(I.fraseNonAdesso(null, ora), /riprova fra poco\./);
+  assert.match(I.fraseNonAdesso(ora + 30 * MIN, ora), /riprova dopo le 10:30\./);
+  assert.match(I.fraseNonAdesso(ora + 23 * 60 * MIN, ora), /riprova domani dopo le 09:00\./);
 });
 
 test('frasi: una sola, con la posizione e la strada della chiave propria; senza posizione nessun numero inventato', () => {

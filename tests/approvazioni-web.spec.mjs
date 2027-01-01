@@ -418,7 +418,9 @@ test('su uno schermo da telefono si legge e si approva senza scorrere di lato', 
 
 // #489.2: il «Salta il controllo» della scheda di Filo, dal browser: stessa funzione del server, stessa identità.
 test('senza Filo: una bocciatura del controllo si salta col secondo clic, e la fusione che ne nasce compare fra le altre', async () => {
-  const finto = serverFinto({ bocciature: [bocciatura('fid-7', { titolo: 'Il menu <b>si apre</b> due volte' })] });
+  const finto = serverFinto({ bocciature: [bocciatura('fid-7', {
+    titolo: 'Il menu\u3164 <b>si apre</b> due volte', motivo: 'Il diff scrive nelle regole:\n- firestore.rules, riga 12\u2028: allow write a tutti.',
+  })] });
   const { page, chiudi } = await apri(`${sito.origin}/`, finto);
   try {
     await page.locator('.ap-accedi').click();
@@ -427,9 +429,9 @@ test('senza Filo: una bocciatura del controllo si salta col secondo clic, e la f
     await expect(page.locator('.ap-vuoto')).toBeHidden();
     await expect(card.locator('.sn-mac-origin')).toHaveText('automazione · feedback #7');
     await expect(card.locator('.sn-mac-branch')).toHaveText('worker/fid-7');
-    await expect(card.locator('.sn-mac-skip-reason')).toContainText('firestore.rules, riga 12');
-    // Il testo arriva da una segnalazione: si mostra com'è, mai come markup.
-    await expect(card.locator('.sn-mac-skip-title')).toHaveText('Il menu <b>si apre</b> due volte');
+    await expect(card.locator('.sn-mac-skip-reason')).toContainText('firestore.rules, riga 12⟨U+2028⟩: allow');
+    // Il testo arriva da una segnalazione: mai come markup, e ciò che non si vede è scritto per esteso (#3793).
+    await expect(card.locator('.sn-mac-skip-title')).toHaveText('Il menu⟨U+3164⟩ <b>si apre</b> due volte');
     await expect(card.locator('b')).toHaveCount(0);
     expect(finto.salti.find((c) => c.op === 'list').token, 'l’elenco lo chiede l’owner, col suo account').toBe('Bearer token-owner@example.com');
     await page.screenshot({ path: 'tests/.shots/approvazioni-web-salto.png', fullPage: true }).catch(() => {});

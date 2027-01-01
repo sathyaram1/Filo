@@ -1,16 +1,14 @@
 package red.filo.app.aree.browserazioni
 
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import red.filo.app.comune.contratti.Azione
-import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.PULITA
 import red.filo.app.comune.contratti.Parametro
-import red.filo.app.comune.contratti.SCRITTA
 import red.filo.app.comune.contratti.Seguito
+import red.filo.app.comune.lavoro.domandaDi
 
 /**
  * «Prenotami il tavolo per due alle 21». Parte senza chiedere, perché chiede dopo: il compito domanda da sé prima di aprire un
@@ -39,8 +37,7 @@ internal class LavoraNelSito(private val lavori: () -> Lavori) : Azione {
         val lavori = lavori()
         if (argomenti.has(APRI)) return apri(lavori, argomenti)
         if (!lavori.servizi.impostazioni.leggi(BrowserAzioni.ACCESO)) return EsitoAzione.NonRiuscita("«${BrowserAzioni.TITOLO}» è spento: si riaccende nella pagina di Filo")
-        val domanda = lavori.servizi.filo.flusso(RECENTI).first().lastOrNull { it.quando == argomenti.optLong(SCRITTA) && it.cosa is CosaNelFilo.Domanda }?.cosa as? CosaNelFilo.Domanda
-        // Le parole dell'utente le dà il filo: quelle che riporta il modello può averle prese da una pagina.
+        val domanda = lavori.servizi.filo.domandaDi(argomenti)
         val parole = argomenti.optString(PAROLE).ifEmpty { domanda?.testo.orEmpty() }
         val compito = argomenti.optString("compito").trim()
         val puliti = domanda != null && argomenti.optBoolean(PULITA)
@@ -72,9 +69,6 @@ internal class LavoraNelSito(private val lavori: () -> Lavori) : Azione {
         // Non dichiarati fra i parametri: il modello non li può dare, li usano solo le righe scritte da qui.
         private const val APRI = "_apri"
         private const val PAROLE = "_parole"
-
-        /** Quante righe del filo possono essere arrivate dopo la frase che ha chiesto il lavoro. */
-        private const val RECENTI = 100
 
         fun apri(chiave: String, indirizzo: String) = Seguito("Apri", NOME, JSONObject().put(APRI, chiave).put("indirizzo", indirizzo).toString(), resta = true)
         fun ricomincia(parole: String, compito: String, indirizzo: String) =

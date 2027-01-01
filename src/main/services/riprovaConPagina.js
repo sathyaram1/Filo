@@ -3,7 +3,9 @@
 // dal main (nome dalle intestazioni, spostamento fra dischi), che usa pure handlers/misc.js.
 
 const fs = require('node:fs');
+const path = require('node:path');
 const { sorveglia } = require('./scaricoSorvegliato');
+const PrimoClic = require('./primoClicDelFile');
 
 const MAX_RIMANDI = 10;
 
@@ -61,26 +63,16 @@ function paginaAlPosto({ tipo = '', disposizione = '', eraPagina: era = null, pu
   return era === false || puoPresentarla;
 }
 
-// Segue i rimandi a mano: a ogni passo il Referer si ricalcola per il nuovo indirizzo, come farebbe il browser.
-async function rispostaConPagina(ses, indirizzo, pagina, signal) {
-  const D = require('./downloads');
-  const { richiestaDiRete } = require('./perContoDellaScheda');
+// Come il clic sul link: a ogni sito la provenienza che quel clic aveva presentato, e i rimandi vagliati come quelli di
+// un «Salva immagine come…» (verso la rete di casa solo per una pagina che ci sta).
+async function rispostaConPagina(ses, indirizzo, pagina, presentata, signal) {
   let ua = '';
   try { ua = typeof ses.getUserAgent === 'function' ? ses.getUserAgent() : ''; } catch (_) {}
-  let corrente = indirizzo;
-  for (let i = 0; i <= MAX_RIMANDI; i++) {
-    const referer = D.refererPer(pagina, corrente);
-    // La politica dà lo stesso Referer che mandiamo: il servizio di rete annulla le richieste che non tornano.
-    const passo = await richiestaDiRete(ses, corrente, {
-      headers: { 'User-Agent': ua, Referer: referer }, credenziali: 'include',
-      referrerPolicy: referer ? 'strict-origin-when-cross-origin' : 'no-referrer', signal,
-    });
-    if (!passo.rimando) return { risposta: passo.risposta, servito: corrente };
-    const prossimo = new URL(passo.rimando, corrente);
-    if (prossimo.protocol !== 'http:' && prossimo.protocol !== 'https:') throw new Error('rimando non scaricabile');
-    corrente = prossimo.href;
-  }
-  throw new Error('troppi rimandi');
+  const risposta = await require('./perContoDellaScheda').perConto({ ses, pagina, ua }, indirizzo, {
+    credenziali: 'include', lanSeLaPaginaCiSta: true, maxRedirect: MAX_RIMANDI, signal,
+    refererDelClic: (verso) => PrimoClic.refererPer(presentata, verso),
+  });
+  return { risposta, servito: risposta.url || indirizzo };
 }
 
 // Un «Salva immagine come…» si rifà dalla stessa porta del primo tentativo, col contesto che quello aveva letto: Referer,
@@ -94,17 +86,20 @@ async function rispostaPerConto(ses, indirizzo, perConto, signal) {
 }
 
 // `perConto`: il contesto di un «Salva immagine/video come…» (downloads.beginManual), che la voce nuova si tiene.
-async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = null, perConto = null, eraPagina: era = null }) {
+// `presentata`: per un link, la provenienza che il primo clic aveva detto a ogni sito (primoClicDelFile.js).
+async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = null, perConto = null, presentata = null, eraPagina: era = null }) {
   const D = require('./downloads');
-  const entry = D.beginManual({ url: indirizzo, filename: nome, scope, riusa: id, pagina, sessione: ses, annuncia: true, paese, perConto });
+  const entry = D.beginManual({ url: indirizzo, filename: nome, scope, riusa: id, pagina, sessione: ses, annuncia: true, paese, perConto, presentata });
+  let perche = '';
   const sorveglianza = sorveglia();
   let parte = '';
   const togliParte = async () => { if (parte) { try { await fs.promises.unlink(parte); } catch (_) {} } };
   try {
     const { risposta, servito } = perConto
       ? await rispostaPerConto(ses, indirizzo, perConto, sorveglianza.signal)
-      : await rispostaConPagina(ses, indirizzo, pagina, sorveglianza.signal);
+      : await rispostaConPagina(ses, indirizzo, pagina, presentata, sorveglianza.signal);
     if (!risposta.ok || !risposta.body) {
+      perche = PrimoClic.percheRifiutato(risposta.status);
       try { await risposta.body?.cancel?.(); } catch (_) {}
       throw new Error(`HTTP ${risposta.status}`);
     }
@@ -117,7 +112,10 @@ async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = n
     entry.servito(servito);
     const atteso = parseInt(risposta.headers.get('content-length'), 10);
     const totale = Number.isFinite(atteso) && atteso > 0 ? atteso : 0;
-    const scelto = D.safeName(filenameFromHeaders({ 'content-disposition': disposizione }, servito) || nome, nome);
+    let arrivato = filenameFromHeaders({ 'content-disposition': disposizione }, servito);
+    // Una pagina accettata si chiama da pagina anche se l'indirizzo finisce in «.pdf», come fa Chromium.
+    if (!disposizione && HTML.test(risposta.headers.get('content-type') || '')) arrivato = `${path.basename(arrivato, path.extname(arrivato)) || 'pagina'}.html`;
+    const scelto = D.safeName(PrimoClic.nomeDelRifatto(nome, arrivato, { dalSito: PrimoClic.nomeDettoDalSito(disposizione) }), nome);
     entry.nomina(scelto);
     // Un programma passa dalla domanda di Filo come al primo tentativo (#588): i byte crescono in quarantena.
     const via = entry.permesso(scelto);
@@ -149,7 +147,7 @@ async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = n
     await entry.done(finale);
   } catch (_) {
     await togliParte();
-    if (!entry.cancelled()) entry.fail();
+    if (!entry.cancelled()) entry.fail(perche);
   } finally {
     sorveglianza.chiudi();
   }

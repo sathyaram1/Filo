@@ -142,6 +142,25 @@ test('una riga spostata dal correttore nello stesso file, fuori da un conflitto,
   assert.deepEqual(fileRiscritti(dir, { prima }).file, []);
 });
 
+test('#3952: le prove del giro tolte dopo la verifica non fanno ripartire la verifica, una cambiata sì', (t) => {
+  const dir = repo();
+  t.after(() => togliCartella(dir));
+  git(dir, ['checkout', '-qb', 'ramo']);
+  const [intera, casi] = ['tests/verifica/12/giro1-r1-x.spec.mjs', 'tests/verifica/12/giro1-r2-y.spec.mjs'];
+  const prima = commit(dir, 'lavoro e prove', { 'a.js': righe(40, { 10: 'del ramo' }), [intera]: 'uno\n', [casi]: 'uno\ndue\ntre\n' });
+  git(dir, ['checkout', '-q', 'main']);
+  commit(dir, 'altro lavoro', { 'b.js': 'di main\n' });
+  git(dir, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+  git(dir, ['checkout', '-qb', 'ramo-nuovo']);
+  const lavoro = { 'a.js': righe(40, { 10: 'del ramo' }) };
+  commit(dir, 'riallineato: una prova tolta, dall\'altra un caso', { ...lavoro, [casi]: 'uno\ntre\n' });
+  const r = fileRiscritti(dir, { prima });
+  assert.equal(r.ok, true, r.errore);
+  assert.deepEqual(R.giroDopoRiallineamento(r.file), { giro: 'nessuno', codice: [] });
+  commit(dir, 'una prova cambiata', { [casi]: 'uno\naltro\n' });
+  assert.deepEqual(fileRiscritti(dir, { prima }).file, [casi]);
+});
+
 test('un conflitto risolto in un file di codice chiede la verifica intera', (t) => {
   const dir = repo();
   t.after(() => togliCartella(dir));

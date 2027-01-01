@@ -62,6 +62,24 @@ test('il Referer è al massimo l\'origine della pagina, mai da https a http, mai
   }
 });
 
+test('«Salva file» dice da dove si arriva quanto il clic, mai di più', () => {
+  const pagina = 'https://io:segreto@pagina.example/area?token=abc#x';
+  const intera = 'https://pagina.example/area?token=abc';
+  const [suo, altrui, inChiaro] = ['https://pagina.example/f.pdf', 'https://cdn.example/f.pdf', 'http://cdn.example/f.pdf'];
+  const casi = [
+    [[], intera, 'https://pagina.example/', ''],
+    [['no-referrer'], '', '', ''],
+    [['same-origin'], intera, '', ''],
+    [['strict-origin'], 'https://pagina.example/', 'https://pagina.example/', ''],
+    [['unsafe-url', 'no-referrer'], '', '', ''],
+    [['no-referrer', '', 'unsafe-url'], intera, intera, intera],
+  ];
+  for (const [politiche, ...attesi] of casi) {
+    assert.deepEqual([suo, altrui, inChiaro].map((u) => P.refererDiUnClic(pagina, u, politiche)), attesi, politiche.join(',') || 'nessuna');
+  }
+  assert.equal(P.refererDiUnClic('filo://newtab/', suo), '');
+});
+
 test('la politica dell\'intestazione di un documento vale per lui, nella sua scheda, frammento a parte', () => {
   P.ricordaPoliticaDocumento({ resourceType: 'mainFrame', webContentsId: 9, url: 'https://pagina.example/a', responseHeaders: { 'Referrer-Policy': ['no-referrer'] } });
   assert.equal(P.politicaDocumento(9, 'https://pagina.example/a#sezione'), 'no-referrer');

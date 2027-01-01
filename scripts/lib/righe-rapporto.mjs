@@ -11,6 +11,12 @@ export function testoDi(content) {
   return '';
 }
 
+// Una stringa lunga si legge solo se è un nome, che una chiave a caso non sembra mai: il ramo di un worker (id e ora),
+// o parole separate da - e _ o attaccate con le maiuscole, al più con un numero in fondo.
+const RAMO_DEL_WORKER = /^[A-Za-z0-9]{1,40}-\d{8}T\d{6}Z$/;
+const PAROLE = /^(?:\d{1,8}|[A-Z]?[a-z]{1,20}(?:[A-Z][a-z]{1,20})*\d{0,5})$/;
+const eUnNome = (s) => RAMO_DEL_WORKER.test(s) || s.split(/[-_]+/).every((p) => !p || PAROLE.test(p));
+
 /**
  * Una riga da mettere nel rapporto: una riga sola, corta, senza le stringhe lunghe che potrebbero essere un biglietto o
  * una chiave (anche un errore può citarli). PURA.
@@ -19,19 +25,20 @@ export function rigaPulita(s, max) {
   const t = String(s == null ? '' : s)
     .replace(/<\/?tool_use_error>/g, '')
     .replace(/[\u0000-\u001f\u007f]+/g, ' ')
-    .replace(/[A-Za-z0-9_-]{32,}/g, '[…]')
+    .replace(/[A-Za-z0-9_-]{32,}/g, (m) => (eUnNome(m) ? m : '[…]'))
     .replace(/\s+/g, ' ')
     .trim();
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;
 }
 
 // Le righe che dicono l'errore. La prima dell'uscita è spesso l'intestazione di npm («> filo@… test:unit») o il remoto di
-// git («To github.com:…»): il manutentore deve leggere perché è fallito, non cosa si stava lanciando. Prima i segni di
-// un fallimento (TAP «not ok», ✖ ✘, «XxxError:», git «! [rejected]»), poi le parole: il nome di una prova PASSATA che
-// contiene «errore» è la prima riga con una parola d'errore in quasi ogni uscita delle prove di logica.
-const RIGA_DI_FALLIMENTO = /^not ok\b|^[✖✘×]|^!\s*\[[a-z ]*rejected\]|^(?:npm ERR!|npm error\b|fatal:|error:|remote: error\b)|(?:^|[\s(])(?:[A-Z][A-Za-z]*)?Error(?:\s*\[[A-Z_]+\])?:\s/;
+// git («To github.com:…»): il manutentore deve leggere perché è fallito, non cosa si stava lanciando. Prima il segno di una
+// prova o di una spinta fallita (TAP «not ok», ✖ ✘, git «! [rejected]»), poi «XxxError:», che scrive anche una prova che
+// passa, poi le parole: il nome di una prova PASSATA che contiene «errore» c'è in quasi ogni uscita delle prove di logica.
+const RIGA_DI_ROSSO = /^not ok\b|^[✖✘×]|^!\s*\[[a-z ]*rejected\]/;
+const RIGA_DI_FALLIMENTO = /^(?:npm ERR!|npm error\b|fatal:|error:|remote: error\b)|(?:^|[\s(])(?:[A-Z][A-Za-z]*)?Error(?:\s*\[[A-Z_]+\])?:\s/;
 const RIGA_DI_ERRORE = /\b(error|errore|fatal|failed|failure|rejected|refused|denied|not ok|exception|cannot|can't|unable|timed? ?out|no such|not found|ENOENT|EACCES|ERR!|RIFIUTATO|✘)\b|^\s*[!✘×]/i;
-const RIGA_DI_CONTORNO = /^(>\s|To\s\S+$|npm (notice|warn)\b|\$\s)/i;
+const RIGA_DI_CONTORNO = /^(>\s|To\s\S+$|npm (notice|warn)\b|\$\s|✖ failing tests:$)/i;
 const RIGA_PASSATA = /^(#\s*Subtest:|ok\s+\d+\b|[✔✓]\s)/;
 
 const righeDelRisultato = (content) => testoDi(content).split('\n').map((r) => r.replace(/<\/?tool_use_error>/g, '').trim()).filter(Boolean);
@@ -50,7 +57,8 @@ export function rigaErrore(content) {
   const n = codiceUscita(content);
   if (Number.isFinite(n)) { codice = `exit ${n}`; righe.shift(); }
   const utili = righe.filter((r) => !RIGA_DI_CONTORNO.test(r) && !RIGA_PASSATA.test(r));
-  const scelta = utili.find((r) => RIGA_DI_FALLIMENTO.test(r)) || utili.find((r) => RIGA_DI_ERRORE.test(r)) || utili[0] || righe[0] || '';
+  const prima = (re) => utili.find((r) => re.test(r));
+  const scelta = prima(RIGA_DI_ROSSO) || prima(RIGA_DI_FALLIMENTO) || prima(RIGA_DI_ERRORE) || utili[0] || righe[0] || '';
   return rigaPulita([codice, scelta].filter(Boolean).join(': '), RIGA_ERRORE_MAX) || '(senza testo)';
 }
 

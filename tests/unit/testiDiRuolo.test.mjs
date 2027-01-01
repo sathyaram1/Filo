@@ -42,7 +42,7 @@ test('la chiusura di un già risolto e la domanda di fine sessione sono scritte 
   const chi = (re) => file.filter((n) => re.test(readFileSync(join(RUOLI, n), 'utf8')));
   assert.deepEqual(chi(/--reason gia_risolto/), ['_chiudi-gia-risolto.md']);
   assert.deepEqual(chi(/channel\.mjs domanda --biglietto/), ['_domanda-fine-sessione.md']);
-  for (const [r, opts] of [['new-work', {}], ['fixer', { caso: 'ripresa' }]]) assert.match(readRoleInstructions(r, opts),/--reason gia_risolto[\s\S]*--doppione-di[\s\S]*Se il server rifiuta/);
+  assert.match(readRoleInstructions('new-work', { ripresa: true }), /--reason gia_risolto[\s\S]*--doppione-di[\s\S]*Se il server rifiuta/);
   for (const n of file.filter((f) => f.startsWith('halt'))) assert.match(espandiInclusioni(readFileSync(join(RUOLI, n), 'utf8'), RUOLI), /domanda --biglietto[\s\S]*--role halt/, n);
 });
 
@@ -50,7 +50,7 @@ test('il controllo di sicurezza sa che i file multimediali stanno fuori dal diff
   assert.match(readRoleInstructions('secaudit').replace(/\s+/g, ' '), /multimediali[^.]*`diffMedia`[^.]*`# filo: media`\. Giudica dove stanno/);
 });
 
-// I giri stretti (chiusura, riallineamento) cambiano il PERIMETRO, non il metro:
+// Gli ambiti ridotti (corto, riallineamento) cambiano il PERIMETRO, non il metro:
 // livelli, formato della critica, registrazione e seguito sono gli stessi del
 // giro pieno, parola per parola, o tre verificatori danno tre livelli diversi.
 test('gli ambiti della verifica condividono livelli, critica e registrazione', () => {
@@ -58,7 +58,7 @@ test('gli ambiti della verifica condividono livelli, critica e registrazione', (
   const coda = (t) => t.slice(t.indexOf('## Il livello e la sede di ogni rilievo'));
   assert.ok(coda(pieno).includes('--record-verifier') && coda(pieno).includes('## Dopo la registrazione'));
   // Il mandato corto della classe «nascosto» (#2506) cambia le domande, non il metro.
-  for (const scope of ['chiusura', 'riallineamento', 'corto']) {
+  for (const scope of ['riallineamento', 'corto']) {
     const t = readRoleInstructions('verifier', { scope });
     assert.ok(t.length > 400 && !/<!--\s*includi:/i.test(t), `testo dell'ambito ${scope} vuoto o con un richiamo dentro`);
     assert.notEqual(t, pieno, `l'ambito ${scope} riceve il testo del giro pieno`);
@@ -76,10 +76,34 @@ test('gli ambiti della verifica condividono livelli, critica e registrazione', (
 // stanno in tests/helpers/formule-vietate.mjs, e ogni superficie le prende da lì.
 test('ogni ambito della verifica riceve un testo che passa le spie del ruolo', () => {
   assert.ok(SPIE_DEL_RUOLO.length > 5);
-  for (const scope of ['pieno', 'chiusura', 'riallineamento']) {
-    const t = readRoleInstructions('verifier', { scope });
-    assert.deepEqual(spieNelTesto(t), [], `ambito ${scope}: frase da riscrivere (spie di tests/helpers/formule-vietate.mjs)`);
+  for (const opzioni of [{ scope: 'pieno' }, { scope: 'pieno', ripresa: true }, { scope: 'riallineamento' }]) {
+    const t = readRoleInstructions('verifier', opzioni);
+    assert.deepEqual(spieNelTesto(t), [], `${JSON.stringify(opzioni)}: frase da riscrivere (spie di tests/helpers/formule-vietate.mjs)`);
   }
+});
+
+// #1203: dopo la risposta dell'owner riparte il ruolo che si era fermato, col pezzo condiviso.
+test('chi riprende riceve il suo ruolo intero più il pezzo della ripresa, e la strada di prima non c\'è più', () => {
+  const pezzo = '# Stai riprendendo un lavoro fermo';
+  for (const [ruolo, opzioni, titolo] of [['new-work', {}, 'risolvi un feedback, intero'], ['verifier', { scope: 'pieno' }, 'verifier'],
+    ['fixer', { caso: 'riallineamento' }, 'stai facendo un rebase'], ['fixer', { caso: 'correzione' }, 'correggi i rilievi rimasti aperti']]) {
+    const con = readRoleInstructions(ruolo, { ...opzioni, ripresa: true });
+    assert.equal(con.split(pezzo).length, 2, `${ruolo} ${JSON.stringify(opzioni)}`);
+    assert.ok(con.slice(0, 200).includes(titolo), `${ruolo}: il suo ruolo viene per primo`);
+    assert.ok(!readRoleInstructions(ruolo, opzioni).includes(pezzo), `${ruolo} senza ripresa`);
+  }
+  assert.ok(!readRoleInstructions('secaudit', { ripresa: true }).includes(pezzo));
+  const vecchi = /giroStretto|verifier-chiusura|resolver-ripresa/;
+  assert.deepEqual(readdirSync(RUOLI).filter((n) => vecchi.test(n)), []);
+  const nominano = [];
+  const cerca = (d) => {
+    for (const v of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, v.name);
+      if (v.isDirectory()) { if (v.name !== 'node_modules') cerca(p); } else if (/\.(m?js|cjs|md|html|json)$/.test(v.name) && vecchi.test(readFileSync(p, 'utf8'))) nominano.push(p);
+    }
+  };
+  for (const d of ['scripts', 'src', 'routines', 'docs', 'patterns', '.claude/agents']) cerca(join(ROOT, d));
+  assert.deepEqual(nominano, []);
 });
 
 // Documenti e commenti dei file di prova vanno a capo negli stessi punti: una frase presa in un posto è presa nell'altro.
@@ -168,7 +192,7 @@ test('documenti nominati da CLAUDE.md o dai testi di chi verifica, aiuto, compit
   const { testoLavoroServer, usageText } = await import('../../scripts/dispatch.mjs');
   const { buildVerifierBrief } = await import('../../scripts/verify-local.mjs');
   const testi = [
-    ...['pieno', 'chiusura', 'riallineamento'].map((scope) => [`ruolo verifier, ambito ${scope}`, readRoleInstructions('verifier', { scope })]),
+    ...['pieno', 'riallineamento'].map((scope) => [`ruolo verifier, ambito ${scope}`, readRoleInstructions('verifier', { scope })]),
     ['lavoro server', testoLavoroServer({ clone: '/clone' })],
     ['compito del giro locale', buildVerifierBrief({ request: 'fai X', branch: 'claude/x', recipe: readRoleInstructions('verifier'), history: [] })],
     ['aiuto di dispatch', usageText()],

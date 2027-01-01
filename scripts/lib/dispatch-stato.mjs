@@ -196,7 +196,7 @@ export const OPZIONI_REGISTRAZIONE = {
   '--ferma': { tipo: 'bandiera', comandi: ['--record-fixed'] },
   // La cartella della prova da utente, allegata al report (#2539).
   '--prova': { tipo: 'cartella', comandi: ['--record-fixed'] },
-  // La consegna con la prova accanto (#2505) di chi riprende un primo lavoro fermo su una domanda.
+  // La prova accanto (#2505): la chiede solo un server di prima del #1203, che riprende un primo lavoro come correzione.
   '--consegna': { tipo: 'file', forma: ' <file.json>', comandi: ['--record-fixed'] },
   // Una prova del giro che chi corregge dichiara sbagliata: resta com'era e la giudica chi verifica dopo (#1553).
   '--contesta': { tipo: 'coppia', forma: ' <prova> "<perché>"', comandi: ['--record-fixed'], manca: 'la prova del giro e, fra virgolette, perché controlla la cosa sbagliata' },

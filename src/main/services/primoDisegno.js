@@ -35,15 +35,21 @@ function scalaMassima() {
   try { return Math.max(1, ...require('electron').screen.getAllDisplays().map((d) => d.scaleFactor)); } catch (_) { return 1; }
 }
 
-// Risponde con l'istante in cui la scheda si vede, o 0 se `ancora()` cade prima. `stayHidden`: a una scheda di dietro la
-// foto non deve far credere di essere davanti.
+// `stayHidden`: a una scheda di dietro la foto non deve far credere di essere davanti.
+async function foto(wc) {
+  try { return await Promise.race([wc.capturePage(undefined, { stayHidden: true }), pausa(FOTO_APPESA_MS)]) || null; } catch (_) { return null; }
+}
+
+// Se la scheda mostra qualcosa adesso.
+const siVedeOra = async (wc) => siVedeQualcosa(await foto(wc), scalaMassima());
+
+// Risponde con l'istante in cui la scheda si vede, o 0 se `ancora()` cade prima.
 async function primoDisegno(wc, ancora) {
   if (typeof wc.capturePage !== 'function') return 0;
   const scala = scalaMassima();
   let attesa = FRA_DUE_FOTO_MS;
   while (ancora()) {
-    let img = null;
-    try { img = await Promise.race([wc.capturePage(undefined, { stayHidden: true }), pausa(FOTO_APPESA_MS)]); } catch (_) {}
+    const img = await foto(wc);
     const scattata = Date.now();
     if (!ancora()) return 0;
     if (siVedeQualcosa(img, scala)) return scattata;
@@ -54,4 +60,4 @@ async function primoDisegno(wc, ancora) {
   return 0;
 }
 
-module.exports = { primoDisegno, siVedeQualcosa };
+module.exports = { primoDisegno, siVedeOra, siVedeQualcosa };

@@ -15,59 +15,37 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-
-/** Com'è finita una richiesta. Chi guida il compito deve distinguerle, o riproverebbe a caso. */
-enum class Esito {
-    FATTO,
-
-    /** L'elemento c'è ancora ma non è più lui: ha un altro nome o un altro stato. */
-    CAMBIATO,
-    NON_TROVATO,
-    APP_VIETATA,
-    SOLO_GUARDARE,
-
-    /** Android segna la schermata come protetta: non è vuota, è chiusa. */
-    PROTETTA,
-    NON_SI_LEGGE,
-
-    /** Un campo o un pulsante che Filo non tocca, nemmeno con un sì. */
-    NON_SI_PUO,
-    RIFIUTATO,
-    NON_RIUSCITO,
-
-    /** Il compito è finito o è stato fermato: non parte altro. */
-    FERMATO,
-}
-
-data class Risposta(val esito: Esito, val perche: String? = null, val schermo: Schermo? = null)
-
-/** Un compito in corso: è l'unica strada per leggere e toccare un'altra app. */
-interface Compito {
-    /** Rilegge la schermata davanti. */
-    suspend fun leggi(): Risposta
-    suspend fun tocca(elemento: Elemento): Risposta
-    suspend fun toccaALungo(elemento: Elemento): Risposta
-    suspend fun scrivi(elemento: Elemento, testo: String): Risposta
-    suspend fun scorri(elenco: Elemento, avanti: Boolean = true): Risposta
-    suspend fun indietro(): Risposta
-    suspend fun apri(pacchetto: String): Risposta
-}
+import red.filo.app.comune.contratti.Foto
+import red.filo.app.comune.contratti.SulGesto
+import red.filo.app.comune.contratti.TipoDiPasso
 
 /** Cosa dice la striscia. */
 sealed interface Stato {
     /** Nessun compito: Filo non guarda. */
     data object Fermo : Stato
-    data class Lavora(val app: String?) : Stato
+
+    /** [passo]: cosa sta facendo, se il compito lo racconta. */
+    data class Lavora(val app: String?, val passo: String? = null) : Stato
     data class Domanda(val app: String, val richiesta: Richiesta, val da: Long) : Stato
     data class AppNuova(val app: String, val pacchetto: String) : Stato
+
+    /** Un'app che la richiesta non nomina, in un compito che ne sta usando un'altra. */
+    data class AltraApp(val app: String) : Stato
     data class Ancora(val passi: Int) : Stato
 
-    /** Fermo, ma si può riprendere. [cambia]: l'app che si può sbloccare dall'elenco. */
-    data class Pausa(val perche: String, val cambia: String? = null) : Stato
+    /** L'utente sta rispondendo altrove: lo schermo è suo, e la striscia non si vede. */
+    data object Aspetta : Stato
+
+    /** Fermo, ma si può riprendere. [cambia]: l'app che si può sbloccare dall'elenco. [app]: quella in cui era. */
+    data class Pausa(val perche: String, val cambia: String? = null, val app: String? = null) : Stato
     data class Finito(val frase: String) : Stato
 }
+
+/** Un compito raccontato nel filo. [nominata] e [mostra]: vedi `AppGuidate.guida`. */
+class Guidato(val nominata: (String) -> Boolean, val mostra: () -> Unit)
 
 enum class Interruzione(val frase: String) {
     TOCCO("Fermo: hai toccato lo schermo"),
@@ -75,9 +53,7 @@ enum class Interruzione(val frase: String) {
     SCHERMO("Fermo: lo schermo si è spento"),
 }
 
-/** Un passo del compito, com'è andato davvero. Resta in memoria: su disco non ci va mai. */
-data class Passo(val quando: Long, val app: String, val cosa: String, val esito: Esito, val nota: String? = null, val pesante: Boolean = false)
-
+/** I passi di un compito restano in memoria: su disco non ci vanno mai. */
 data class Registro(val id: String, val nome: String, val passi: List<Passo>) {
     val app get() = passi.map { it.app }.distinct()
 }
@@ -106,6 +82,9 @@ interface Telefono {
     fun fai(elemento: Grezzo, gesto: Gesto): Riuscita
     fun indietro(): Boolean
     fun apri(pacchetto: String): Boolean
+
+    /** L'immagine di quella finestra, o del pezzo [dove], con un riquadro pieno su ogni zona di [coperte]. */
+    suspend fun fotografa(davanti: Davanti, dove: Zona?, coperte: List<Zona>): Foto?
 }
 
 /** La striscia sopra le app. Senza, un compito non parte. */
@@ -119,6 +98,16 @@ interface Portiere {
     fun nome(pacchetto: String): String
     fun giudizio(pacchetto: String): Giudizio
     fun scegli(pacchetto: String, scelta: Scelta)
+
+    /** La casa del telefono, o Filo: lì non c'è nessuna app davanti. */
+    fun casa(pacchetto: String): Boolean = false
+
+    /** Perché un'app con [Scelta.MAI] non si apre, detto a chi legge. */
+    fun perche(pacchetto: String): String {
+        val g = giudizio(pacchetto)
+        val motivo = g.motivo?.let { "${nome(pacchetto)}: ${it.replaceFirstChar(Char::lowercase)}" }
+        return if (motivo == null) "Hai scelto di non farmi usare ${nome(pacchetto)}" else if (g.fissa) "$motivo. Qui fai tu" else "$motivo. Di partenza non la apro"
+    }
 }
 
 /** Un compito alla volta, con tutte le difese: chi lo guida può solo chiedere, e qui si decide se succede. */
@@ -159,19 +148,29 @@ class Motore internal constructor(
     /** L'app del compito: alla ripresa ci si torna, anche se intanto l'utente ne ha aperta un'altra. */
     @Volatile private var sua: String? = null
     @Volatile private var tornaA: String? = null
+    @Volatile private var guidato: Guidato? = null
+    @Volatile private var passo: String? = null
+
+    /** Perché un compito guidato è fermo: lo guarda chi lo guida. */
+    private val _fermo = MutableStateFlow<String?>(null)
+
+    private fun lavora(app: String?) = Stato.Lavora(app, passo)
 
     /** Ciò che resta di una lettura: fuori da un compito, niente. */
     internal val tieneQualcosa get() = ultima != null || attesa != null
 
     /** → ciò che dà [guida], o nullo se il compito è stato fermato o non è potuto partire. */
-    suspend fun <T : Any> compito(nome: String, guida: suspend Compito.() -> T): T? {
+    suspend fun <T : Any> compito(nome: String, guidato: Guidato? = null, guida: suspend Compito.() -> T): T? {
         if (!occupato.compareAndSet(false, true)) return null
+        this.guidato = guidato
+        passo = if (guidato == null) null else "comincio"
         frase = null
+        _fermo.value = null
         _passi.value = emptyList()
         _inBasso.value = false
         sua = null
         tornaA = null
-        _stato.value = Stato.Lavora(null)
+        _stato.value = lavora(null)
         turno.incrementAndGet()
         val giro = InCorso()
         try {
@@ -212,7 +211,8 @@ class Motore internal constructor(
         if (detto) _stato.value = Stato.Finito(frase ?: "Finito, non guardo più")
         occupato.set(false)
         val mio = turno.get()
-        ambito.launch {
+        // Un compito guidato si racconta da sé.
+        if (guidato == null) ambito.launch {
             if (passi.isNotEmpty()) allaFine(Registro("$mio-${passi.first().quando}", nome, passi))
         }
         ambito.launch {
@@ -221,19 +221,38 @@ class Motore internal constructor(
         }
     }
 
-    /** Il tocco su «Ferma», e tutto ciò che chiude il compito senza ripresa. Dice a che passo era e cosa è già partito. */
+    /** Tutto ciò che chiude il compito senza ripresa. Dice a che passo era e cosa è già partito. */
     fun ferma(perche: String? = null) {
         if (!occupato.get() || frase != null) return
+        frase = comera(perche)
+        turno.incrementAndGet()
+        _fermo.value = perche ?: "Mi hai fermato"
+        _stato.value = Stato.Finito(frase!!)
+        attesa?.complete(null)
+        lavoro?.cancel()
+    }
+
+    /** Il tocco su «Ferma». Un compito guidato si può ancora riprendere. */
+    fun alt() = if (guidato != null && (stato.value is Stato.Lavora || stato.value is Stato.Domanda)) pausa(comera(null)) else ferma()
+
+    /** Il tocco sulla striscia. → falso se chi guida non se ne occupa. */
+    fun toccata(): Boolean {
+        val g = guidato ?: return false
+        when (stato.value) {
+            is Stato.Lavora -> alt()
+            is Stato.Pausa, is Stato.Finito -> g.mostra()
+            else -> Unit
+        }
+        return true
+    }
+
+    private fun comera(perche: String?): String {
         val passi = _passi.value
         val pesanti = passi.filter { it.pesante && it.esito == Esito.FATTO }
         val dove = if (passi.isEmpty()) "Fermo, non ho fatto niente" else "Fermo al passo ${passi.size}"
         val partito = if (passi.isEmpty()) null else if (pesanti.isEmpty()) "Non è partito niente" else "Già fatto: ${pesanti.joinToString(", ") { "${it.cosa} (${ora(it.quando)})" }}"
         val forse = inVolo?.let { "Proprio adesso: ${it.replaceFirstChar(Char::lowercase)}. Guarda se è partito" }
-        frase = listOfNotNull(perche, dove, partito.takeIf { forse == null || pesanti.isNotEmpty() }, forse).joinToString(". ")
-        turno.incrementAndGet()
-        _stato.value = Stato.Finito(frase!!)
-        attesa?.complete(null)
-        lavoro?.cancel()
+        return listOfNotNull(perche, dove, partito.takeIf { forse == null || pesanti.isNotEmpty() }, forse).joinToString(". ")
     }
 
     /** Chiude il compito di prima perché ne è stato chiesto un altro, e aspetta che lasci il posto. */
@@ -255,26 +274,32 @@ class Motore internal constructor(
         insegna.togli()
     }
 
-    private fun succede(cosa: Interruzione) = pausa(cosa.frase)
+    /** L'utente ci ha messo le mani, o è successo qualcosa. Mentre risponde altrove lo schermo è suo. */
+    fun succede(cosa: Interruzione) {
+        if (stato.value == Stato.Aspetta) return
+        pausa(if (guidato != null) comera(cosa.frase.substringAfter(": ").replaceFirstChar(Char::uppercase)) else cosa.frase)
+    }
 
     /** Da qui Filo non legge e non tocca, e dimentica la schermata. */
     fun pausa(perche: String, cambia: String? = null) {
         if (!occupato.get() || frase != null || stato.value is Stato.Pausa) return
         val mio = turno.incrementAndGet()
         ultima = null
-        _stato.value = Stato.Pausa(perche, cambia)
+        _fermo.value = perche
+        _stato.value = Stato.Pausa(perche, cambia, sua?.let(portiere::nome))
         attesa?.complete(null)
         ambito.launch {
-            delay(PAUSA)
+            delay(if (guidato == null) PAUSA else ALTROVE)
             if (turno.get() == mio) ferma("Nessuno mi ha fatto riprendere")
         }
     }
 
     fun riprendi() {
-        if (!occupato.get() || stato.value !is Stato.Pausa) return
+        if (!occupato.get() || stato.value !is Stato.Pausa && stato.value != Stato.Aspetta) return
         tornaA = sua
         turno.incrementAndGet()
-        _stato.value = Stato.Lavora(null)
+        _fermo.value = null
+        _stato.value = lavora(null)
     }
 
     /** «Mai più quest'app», dalla striscia. */
@@ -305,11 +330,39 @@ class Motore internal constructor(
         private var chiestoA = 0
         private var daAssestare = false
 
-        /** Ogni richiesta aspetta che si possa lavorare, e se la si interrompe ricomincia dall'inizio alla ripresa. */
-        private suspend fun intera(giro: suspend (vivo: () -> Unit) -> Risposta): Risposta {
+        /** Le app a cui l'utente ha detto sì per questo compito, oltre a quella nominata. */
+        private val ammesse = mutableSetOf<String>()
+
+        /** Ciò che ha scritto Filo: cambiarlo o lasciarlo non fa perdere niente all'utente. */
+        private val scritti = mutableSetOf<String>()
+
+        override val passi get() = _passi.value
+        override val fermo: StateFlow<String?> get() = _fermo
+        override fun pausa(perche: String) = this@Motore.pausa(perche)
+        override fun riprendi() = this@Motore.riprendi()
+
+        override fun dice(passo: String) {
+            this@Motore.passo = passo.replaceFirstChar(Char::lowercase)
+            _stato.update { if (it is Stato.Lavora) lavora(it.app) else it }
+        }
+
+        override fun attende() {
+            if (chiuso || frase != null) return
+            turno.incrementAndGet()
+            ultima = null
+            _fermo.value = null
+            _stato.value = Stato.Aspetta
+        }
+
+        /**
+         * Ogni richiesta aspetta che si possa lavorare, e se la si interrompe ricomincia dall'inizio alla ripresa. In un compito
+         * guidato torna indietro: chi guida deve decidere di nuovo, sapendolo.
+         */
+        private suspend fun intera(partita: () -> Risposta? = { null }, giro: suspend (vivo: () -> Unit) -> Risposta): Risposta {
             while (true) {
                 if (chiuso || frase != null) return Risposta(Esito.FERMATO, frase)
                 currentCoroutineContext().ensureActive()
+                if (guidato != null && (stato.value is Stato.Pausa || stato.value == Stato.Aspetta)) return partita() ?: Risposta(Esito.INTERROTTO, _fermo.value)
                 stato.first { it !is Stato.Pausa }
                 val mio = turno.get()
                 try {
@@ -321,6 +374,7 @@ class Motore internal constructor(
                     return giro(vivo)
                 } catch (_: DaCapo) {
                     // Fermato o messo in pausa: si riguarda in cima.
+                    if (guidato != null && frase == null && !chiuso) return partita() ?: Risposta(Esito.INTERROTTO, _fermo.value)
                 }
             }
         }
@@ -379,17 +433,18 @@ class Motore internal constructor(
 
         /** Un'app si apre e si legge solo se l'utente l'ha lasciata aperta a Filo. Una mai vista si chiede adesso. */
         private suspend fun entra(pacchetto: String, vivo: () -> Unit): Scelta {
+            if (guidato != null && portiere.casa(pacchetto)) throw Bloccata(Risposta(Esito.NON_SI_LEGGE, "L'app non è più davanti: va riaperta"))
             val nome = portiere.nome(pacchetto)
             val giudizio = portiere.giudizio(pacchetto)
-            val scelta = giudizio.scelta ?: chiedi<Scelta>(Stato.AppNuova(nome, pacchetto), vivo)?.also { portiere.scegli(pacchetto, it) }
+            val scelta = giudizio.scelta ?: chiedi<Scelta>(Stato.AppNuova(nome, pacchetto), vivo)?.also { portiere.scegli(pacchetto, it); ammesse += pacchetto }
                 ?: rifiuta("Non apro $nome, per ora")
-            if (scelta == Scelta.MAI) {
-                val motivo = giudizio.motivo?.let { "$nome: ${it.replaceFirstChar(Char::lowercase)}" }
-                val frase = if (motivo == null) "Hai scelto di non farmi usare $nome" else if (giudizio.fissa) "$motivo. Qui fai tu" else "$motivo. Di partenza non la apro"
-                vietata(frase, Esito.APP_VIETATA, pacchetto.takeIf { !giudizio.fissa })
+            if (scelta == Scelta.MAI) vietata(portiere.perche(pacchetto), Esito.APP_VIETATA, pacchetto.takeIf { !giudizio.fissa })
+            if (guidato?.nominata(pacchetto) == false && pacchetto !in ammesse) {
+                chiedi<Any>(Stato.AltraApp(nome), vivo) ?: throw Bloccata(Risposta(Esito.RIFIUTATO, "Per questo lavoro l'utente non vuole che si usi $nome"))
+                ammesse += pacchetto
             }
             sua = pacchetto
-            if (stato.value is Stato.Lavora) _stato.value = Stato.Lavora(nome)
+            if (stato.value is Stato.Lavora) _stato.value = lavora(nome)
             return scelta
         }
 
@@ -408,23 +463,82 @@ class Motore internal constructor(
             val prima = stato.value
             vivo()
             _stato.value = domanda
-            val detta = withTimeoutOrNull(ATTESA) { risposta.await() }
+            val detta = withTimeoutOrNull(if (guidato == null) ATTESA else ALTROVE) { risposta.await() }
             attesa = null
             vivo()
             if (detta == null) pausa("Aspettavo una risposta")
             vivo()
-            _stato.value = if (prima is Stato.Lavora) prima else Stato.Lavora(null)
+            _stato.value = if (prima is Stato.Lavora) prima else lavora(null)
             @Suppress("UNCHECKED_CAST")
             return if (detta == false) null else detta as R
         }
 
-        override suspend fun tocca(elemento: Elemento) = gesto(elemento, Gesto.Tocca)
-        override suspend fun toccaALungo(elemento: Elemento) = gesto(elemento, Gesto.ToccaALungo)
-        override suspend fun scrivi(elemento: Elemento, testo: String) = gesto(elemento, Gesto.Scrivi(testo))
+        override suspend fun tocca(elemento: Elemento, sul: SulGesto) = gesto(elemento, Gesto.Tocca, sul)
+        override suspend fun toccaALungo(elemento: Elemento, sul: SulGesto) = gesto(elemento, Gesto.ToccaALungo, sul)
+        override suspend fun scrivi(elemento: Elemento, testo: String, sul: SulGesto) = gesto(elemento, Gesto.Scrivi(testo), sul)
         override suspend fun scorri(elenco: Elemento, avanti: Boolean) = gesto(elenco, Gesto.Scorri(avanti))
         override suspend fun indietro() = gesto(null, Gesto.Indietro)
 
-        private suspend fun gesto(elemento: Elemento?, gesto: Gesto): Risposta {
+        private fun cerca(e: Elemento) = ultima?.letti?.getOrNull(e.numero - 1)?.takeIf { it.elemento == e }
+
+        private fun pesa(gesto: Gesto, l: Letto?, dove: Lettura, sul: SulGesto) = bilancia.pesa(gesto, l, dove).let { if (guidato == null) it else bilancia.guidato(it, gesto, l, dove, sul, scritti) }
+
+        /**
+         * Il sì si chiede una volta, su ciò che si leggerebbe a campi già pieni: è la stessa richiesta che nasce rileggendo prima
+         * dell'ultimo tocco, e se non lo è si torna a chiedere.
+         */
+        override suspend fun compila(campi: List<Pair<Elemento, String>>, poi: Elemento?, sul: SulGesto): Risposta {
+            val voluti = campi.map { (e, testo) -> (cerca(e) ?: return Risposta(Esito.NON_TROVATO, "La schermata va riletta")) to testo }
+            val ultimo = poi?.let { cerca(it) ?: return Risposta(Esito.NON_TROVATO, "La schermata va riletta") }
+            if (voluti.any { (l, _) -> l.segreto == null && Segno.SCRIVE !in l.grezzo.segni }) return Risposta(Esito.NON_SI_PUO, "Uno di questi non è un campo")
+            var si: Richiesta? = null
+            val chiesto = intera { vivo ->
+                sbloccata {
+                    val letta = schermata(vivo)
+                    if (portiere.giudizio(letta.app).scelta != Scelta.USA) return@sbloccata Risposta(Esito.SOLO_GUARDARE, "Hai scelto che ${portiere.nome(letta.app)} si può solo guardare")
+                    val qui = voluti.map { (l, testo) -> (letta.letti.find { it.impronta == l.impronta } ?: return@sbloccata Risposta(Esito.CAMBIATO, "Intanto è cambiato: non ho scritto niente")) to testo }
+                    val pesi = qui.map { (l, testo) -> pesa(Gesto.Scrivi(testo), l, letta, sul) }
+                    pesi.find { it.peso == Peso.MAI }?.let { vietata(it.perche!!, Esito.NON_SI_PUO) }
+                    if (pesi.all { it.peso == Peso.PARTE }) return@sbloccata Risposta(Esito.FATTO)
+                    val piena = letta.coi(qui.associate { (l, testo) -> l.grezzo to testo })
+                    val ilTocco = ultimo?.let { u -> piena.letti.find { it.impronta == u.impronta } }?.let { pesa(Gesto.Tocca, it, piena, sul) }?.takeIf { it.peso == Peso.CONFERMA }
+                    val sparisce = pesi.mapNotNull { it.richiesta?.sparisce }.joinToString("\n").ifEmpty { null }
+                    val richiesta = ilTocco?.richiesta ?: bilancia.scritte(qui, pesi)
+                    chiedi<Any>(Stato.Domanda(portiere.nome(letta.app), richiesta.copy(sparisce = sparisce), adesso()), vivo) ?: return@sbloccata Risposta(Esito.RIFIUTATO, "L'utente ha detto no")
+                    si = ilTocco?.richiesta
+                    // Il sì vale per ciò che c'era: scrivere non chiede di nuovo, ma se il campo è cambiato non si scrive.
+                    qui.forEach { (l, _) -> l.valore?.let { scritti += it } }
+                    Risposta(Esito.FATTO)
+                }
+            }
+            if (chiesto.esito != Esito.FATTO) return chiesto.also { if (it.esito == Esito.RIFIUTATO) nonFatto(sua?.let(portiere::nome), "Scritto in ${if (voluti.size == 1) "un campo" else "${voluti.size} campi"}", TipoDiPasso.SCRIVE, it) }
+            // Chi manda l'altra parte ha già avuto il suo sì.
+            val senza = sul.copy(presi = emptyList())
+            for ((e, testo) in campi) gesto(e, Gesto.Scrivi(testo), senza).let { if (it.esito != Esito.FATTO) return it }
+            return if (poi == null) Risposta(Esito.FATTO) else gesto(poi, Gesto.Tocca, sul, si)
+        }
+
+        override suspend fun fotografa(elemento: Elemento?): Risposta {
+            val cercato = elemento?.let { cerca(it) ?: return Risposta(Esito.NON_TROVATO, "La schermata va riletta") }
+            if (cercato?.ruolo == Ruolo.ELENCO) return Risposta(Esito.NON_SI_PUO, "Un elenco intero no: di' di quale elemento la vuoi")
+            return intera { vivo ->
+                sbloccata {
+                    val letta = schermata(vivo)
+                    if (letta.letti.any { it.segreto != null }) return@sbloccata Risposta(Esito.NON_SI_PUO, "Qui c'è un campo riservato: non faccio immagini")
+                    // Ciò che non ha letto non saprebbe coprirlo.
+                    if (letta.schermo.tagliato) return@sbloccata Risposta(Esito.NON_SI_PUO, "Non ho letto tutta la schermata: non faccio immagini")
+                    val quale = if (cercato == null) letta.figura else letta.letti.find { it.impronta == cercato.impronta }?.grezzo ?: return@sbloccata Risposta(Esito.CAMBIATO, "Intanto è cambiato")
+                    val zona = quale?.zona ?: return@sbloccata Risposta(Esito.NON_TROVATO, "Qui non vedo una figura: di' di quale elemento la vuoi")
+                    val davanti = telefono.davanti() ?: return@sbloccata Risposta(Esito.NON_SI_LEGGE, "Non riesco a leggere la schermata")
+                    val foto = telefono.fotografa(davanti, zona, letta.coperte) ?: return@sbloccata Risposta(Esito.NON_RIUSCITO, "Non sono riuscito a fare l'immagine")
+                    // Fra la lettura e l'immagine può essere comparso altro, e non sarebbe coperto.
+                    if (schermata(vivo).letti.map { it.impronta to it.valore } != letta.letti.map { it.impronta to it.valore }) return@sbloccata Risposta(Esito.CAMBIATO, "La schermata si muove: niente immagine")
+                    Risposta(Esito.FATTO, foto = foto)
+                }
+            }
+        }
+
+        private suspend fun gesto(elemento: Elemento?, gesto: Gesto, sul: SulGesto = SulGesto(), si: Richiesta? = null): Risposta {
             // Un elemento di una lettura vecchia non dice più qual è.
             val cercato = elemento?.let { e -> ultima?.letti?.getOrNull(e.numero - 1)?.takeIf { it.elemento == e } }
             if (elemento != null && cercato == null) return Risposta(if (chiuso || frase != null) Esito.FERMATO else Esito.NON_TROVATO, "La schermata va riletta")
@@ -435,13 +549,13 @@ class Motore internal constructor(
             var partito: Risposta? = null
             // Con un gemello che cambia solo nell'ora non si saprebbe più quale dei due era.
             val solo = cercato?.impronta?.senzaOre()?.takeIf { s -> ultima?.letti?.count { it.impronta.senzaOre() == s } == 1 }
-            val risposta = intera { vivo ->
+            val risposta = intera({ partito }) { vivo ->
                 partito ?: sbloccata {
                     ancora(vivo)
-                    prova(cercato?.impronta, solo, gesto, cosa, vivo, { app = it }) { partito = it }
+                    prova(cercato?.impronta, solo, gesto, cosa, sul, si, vivo, { app = it }) { partito = it }
                 }
             }
-            if (partito == null && risposta.esito != Esito.FERMATO) segna(app, "Non fatto: ${cosa.replaceFirstChar(Char::lowercase)}", risposta)
+            if (partito == null && risposta.esito != Esito.FERMATO && risposta.esito != Esito.INTERROTTO) nonFatto(app, cosa, tipo(gesto), risposta)
             return risposta
         }
 
@@ -452,8 +566,8 @@ class Motore internal constructor(
             else -> l.siPreme
         }
 
-        private suspend fun prova(cercato: Impronta?, solo: Impronta?, gesto: Gesto, cosa: String, vivo: () -> Unit, inApp: (String) -> Unit, partito: (Risposta) -> Unit): Risposta {
-            var approvata: Richiesta? = null
+        private suspend fun prova(cercato: Impronta?, solo: Impronta?, gesto: Gesto, cosa: String, sul: SulGesto, si: Richiesta?, vivo: () -> Unit, inApp: (String) -> Unit, partito: (Risposta) -> Unit): Risposta {
+            var approvata = si?.daApprovare()
             var domande = 0
             val fine = adesso() + ASSESTA
             while (true) {
@@ -475,12 +589,12 @@ class Motore internal constructor(
                 }
                 if (trovato != null && Segno.SPENTO in trovato.grezzo.segni) return Risposta(Esito.NON_RIUSCITO, "È grigio: adesso non si può toccare")
                 trovato?.let { _inBasso.value = letta.altezza > 0 && it.grezzo.cima < letta.altezza / 4 }
-                val pesato = bilancia.pesa(gesto, trovato, letta)
+                val pesato = pesa(gesto, trovato, letta, sul)
                 if (pesato.peso == Peso.MAI) vietata(pesato.perche!!, Esito.NON_SI_PUO)
                 if (pesato.peso != Peso.PARTE && pesato.richiesta?.daApprovare() != approvata) {
                     // Il sì valeva per ciò che si leggeva: se è cambiato si richiede.
                     if (domande++ == DOMANDE) return Risposta(Esito.CAMBIATO, "La schermata continua a cambiare")
-                    chiedi<Any>(Stato.Domanda(nome, pesato.richiesta!!, adesso()), vivo) ?: rifiuta("Non l'ho fatto")
+                    chiedi<Any>(Stato.Domanda(nome, pesato.richiesta!!, adesso()), vivo) ?: if (guidato == null) rifiuta("Non l'ho fatto") else return Risposta(Esito.RIFIUTATO, "L'utente ha detto no")
                     approvata = pesato.richiesta.daApprovare()
                     continue
                 }
@@ -495,9 +609,10 @@ class Motore internal constructor(
                     Riuscita.NO -> Risposta(Esito.NON_RIUSCITO, if (pesante) "Non so se è partito: guarda prima di riprovare" else "L'app non ha risposto")
                 }
                 partito(esito)
+                if (gesto is Gesto.Scrivi && riuscita == Riuscita.SI) scritti += gesto.testo.trim()
                 daAssestare = true
                 // Prima di riguardare la schermata: fermato lì, si deve sapere che questo è già partito.
-                segna(nome, cosa, esito, pesato.richiesta?.sparisce?.let { "Prima c'era: «$it»" }, pesante)
+                segna(nome, cosa, tipo(gesto), esito, pesato.richiesta?.sparisce?.let { "Prima c'era: «$it»" }, pesante)
                 inVolo = null
                 if (!manda || riuscita != Riuscita.SI || !seSiVede(letta, vivo)) return esito
                 val visto = esito.copy(perche = "Si legge nella schermata")
@@ -527,20 +642,30 @@ class Motore internal constructor(
             }
         }
 
+        /** Un compito guidato ha già il tetto di chi lo guida. */
         private suspend fun ancora(vivo: () -> Unit) {
+            if (guidato != null) return
             val fatti = _passi.value.count { it.esito == Esito.FATTO }
             if (fatti < chiestoA + PASSI) return
             chiedi<Any>(Stato.Ancora(fatti), vivo) ?: rifiuta("Mi sono fermato dopo $fatti passi")
             chiestoA = fatti
         }
 
-        private fun segna(app: String?, cosa: String, risposta: Risposta, nota: String? = null, pesante: Boolean = false) {
-            _passi.value += Passo(adesso(), app ?: "Telefono", cosa, risposta.esito, listOfNotNull(risposta.perche, nota).joinToString(". ").ifEmpty { null }, pesante)
+        private fun segna(app: String?, parole: String, tipo: TipoDiPasso, risposta: Risposta, nota: String? = null, pesante: Boolean = false, cosa: String = parole) {
+            _passi.value += Passo(adesso(), app ?: "Telefono", cosa, risposta.esito, listOfNotNull(risposta.perche, nota).joinToString(". ").ifEmpty { null }, pesante, tipo, parole)
+        }
+
+        private fun nonFatto(app: String?, parole: String, tipo: TipoDiPasso, risposta: Risposta) = segna(app, parole, tipo, risposta, cosa = "Non fatto: ${parole.replaceFirstChar(Char::lowercase)}")
+
+        private fun tipo(gesto: Gesto) = when (gesto) {
+            is Gesto.Scrivi -> TipoDiPasso.SCRIVE
+            Gesto.Tocca, Gesto.ToccaALungo -> TipoDiPasso.TOCCA
+            else -> TipoDiPasso.ALTRO
         }
 
         override suspend fun apri(pacchetto: String): Risposta {
             var partito: Risposta? = null
-            val risposta = intera { vivo ->
+            val risposta = intera({ partito }) { vivo ->
                 partito ?: sbloccata {
                     ancora(vivo)
                     entra(pacchetto, vivo)
@@ -553,7 +678,7 @@ class Motore internal constructor(
                     partito
                 }
             }
-            if (risposta.esito != Esito.FERMATO) segna(portiere.nome(pacchetto), if (risposta.esito == Esito.FATTO) "Aperta" else "Non aperta", risposta)
+            if (risposta.esito != Esito.FERMATO && risposta.esito != Esito.INTERROTTO) segna(portiere.nome(pacchetto), "Aperta", TipoDiPasso.APRE, risposta, cosa = if (risposta.esito == Esito.FATTO) "Aperta" else "Non aperta")
             return risposta
         }
 
@@ -586,6 +711,9 @@ class Motore internal constructor(
         const val SVELTO = 600L
         val ATTESA = 2.minutes
         val PAUSA = 10.minutes
+
+        /** Quanto resta fermo un compito guidato: l'utente può essere andato a cercare un codice. */
+        val ALTROVE = 30.minutes
         private const val DOMANDE = 3
         private const val TENTATIVI = 6
         private const val ASSESTA = 1_500L

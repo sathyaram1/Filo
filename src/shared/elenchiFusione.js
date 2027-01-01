@@ -5,7 +5,11 @@
 (function (global) {
   'use strict';
 
-  const FILE = Object.freeze(['src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js', 'PATTERNS.md', 'PATTERNS-SICUREZZA.md']);
+  // Le parti di messages.js (#2497): i tipi nuovi entrano lì. In .gitattributes non ci sono, il controllo di sicurezza
+  // ferma chi lo tocca: le uniscono il server e finish:check, nel rebase restano un conflitto di git.
+  const PARTI_MESSAGGI = ['comuni', 'schede', 'siti', 'scaricamenti', 'documenti', 'chat', 'filo', 'wallet', 'giochi', 'feedback', 'gestione', 'redteam']
+    .map((nome) => `src/shared/messages/${nome}.js`);
+  const FILE = Object.freeze(['src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js', ...PARTI_MESSAGGI, 'PATTERNS.md', 'PATTERNS-SICUREZZA.md']);
   // Righe diverse fra un lato e la base oltre le quali l'unione non si tenta (resta un conflitto, col motivo): il conto
   // tiene in memoria circa il quadrato di questo numero, e anche un ramo vecchio di settimane ne cambia poche centinaia.
   const TETTO_DIFFERENZE = 3000;
@@ -101,7 +105,7 @@
       if (!k) continue;
       out.push(`chiave ${k[2] || k[3]}`);
       const valore = /^(['"])([^'"\\]*)\1/.exec(k[4]);
-      if (valore && /messages\.js$/.test(file)) out.push(`valore ${valore[2]}`);
+      if (valore && /messages(\.js|\/[^/]+\.js)$/.test(file)) out.push(`valore ${valore[2]}`);
     }
     return out;
   }

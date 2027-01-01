@@ -4,7 +4,7 @@
 
 'use strict';
 
-const TIPI = new Set(['POSTA_ELENCO', 'POSTA_CERCA', 'POSTA_LEGGI', 'POSTA_BOZZA', 'SEGNA_FIDATO', 'TOGLI_FIDATO', 'ELENCA_FIDATI']);
+const TIPI = new Set(['POSTA_MEMORIA', 'POSTA_VECCHIE','POSTA_ELENCO', 'POSTA_CERCA', 'POSTA_LEGGI', 'POSTA_BOZZA', 'SEGNA_FIDATO', 'TOGLI_FIDATO', 'ELENCA_FIDATI']);
 const MAX_FIDATI_IN_CHAT = 300;
 const MAX_ELENCO = 60000;
 const MAX_BUSTA_MAIL = 21000;
@@ -76,7 +76,19 @@ function fidati(o) {
   return `${parte('Mittenti fidati', o.mittenti, 'indirizzo')}\n${parte('Siti fidati', o.siti, 'sito')}\nSi tolgono con posta(non_fidarti) o nelle Preferenze.`;
 }
 
+function memoria(o) {
+  const stato = `${o.inCorso ? ' Sto ancora leggendo le mail nuove.' : ''}${o.nonLette ? ` ${o.nonLette} non sono riuscito a leggerle: si vedono in Preferenze, «Memoria della posta».` : ''}`;
+  if (!o.totale) return `[Memoria della posta: nessuna mail letta finora.${stato}] Per rispondere guarda la scheda con posta(elenco) o posta(cerca).`;
+  return `[Memoria della posta: ${o.totale} mail lette.${stato}] Dove una cosa viene da una mail dillo («da una mail di X del giorno Y»). `
+    + `Se non basta richiama posta(memoria) con altre parole, poi la scheda.\n${E().imbusta({ tipo: 'POSTA_LETTA', testo: o.testo || '', conIntestazione: true, max: MAX_BUSTA_MAIL })}`;
+}
+
 function esito(type, o) {
+  if (type === 'POSTA_VECCHIE') {
+    if (o.ok !== true) return `Mail più vecchie: non partito. ${E().perCanaleSistema(o.dettaglio || '')}. Dillo all'utente.`;
+    return o.finite ? 'La posta in arrivo è già tutta in memoria: non ci sono mail più vecchie da leggere.'
+      : 'Sto leggendo in sottofondo un altro lotto di mail più vecchie: ci vuole qualche minuto, e il conto si vede nella home. Non aspettarlo adesso.';
+  }
   if (o.ok !== true) {
     const err = String(o.errore || '');
     if (ERRORI[err]) return `Posta: non riuscito. ${ERRORI[err]}`;
@@ -87,6 +99,7 @@ function esito(type, o) {
   const nuovi = n
     ? `\n[Dalla cartella Inviati: ${n === 1 ? '1 indirizzo a cui l\'utente ha scritto ora è un mittente fidato' : `${n} indirizzi a cui l'utente ha scritto ora sono mittenti fidati`}; si vedono e si tolgono nelle Preferenze.]`
     : '';
+  if (type === 'POSTA_MEMORIA') return memoria(o);
   if (type === 'POSTA_ELENCO') return elenco(o, '[Posta in arrivo dalla scheda di Gmail.]') + nuovi;
   if (type === 'POSTA_CERCA') {
     const forse = o.cambiata === false ? ' La pagina non è cambiata dopo la ricerca: questi potrebbero essere i messaggi che c\'erano già. Dillo all\'utente se non corrispondono.' : '';

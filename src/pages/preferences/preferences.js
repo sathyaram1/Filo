@@ -30,6 +30,7 @@
   const Lettere = window.SN_PREF_LETTERE;
   const Lettore = window.SN_PREF_LETTORE;
   const LettoreAudio = window.SN_PREF_LETTORE_AUDIO;
+  const Posta = window.SN_PREF_POSTA;
   const Riflessione = window.SN_PREF_RIFLESSIONE;
   const Schede = window.SN_PREF_SCHEDE;
   const Scorciatoie = window.SN_PREF_SCORCIATOIE;
@@ -41,7 +42,7 @@
   const Voce = window.SN_PREF_VOCE;
 
   // Le parti coi campi che persist() manda: ognuna sa leggere, confrontare e scrivere i suoi.
-  const CAMPI = [Aspetto, Schede, LettoreAudio, Stile, Bordi, Lettere, Riflessione, Terminale, Computer, Documenti, Siti, Suoni, Voce, Contesto, Funzioni, Lettore, Correttore, Fidati];
+  const CAMPI = [Aspetto, Schede, LettoreAudio, Stile, Bordi, Lettere, Riflessione, Terminale, Computer, Documenti, Siti, Suoni, Voce, Contesto, Funzioni, Lettore, Correttore, Fidati, Posta];
 
   function $(id) { return document.getElementById(id); }
   // I numeri che la pagina scrive: 1.234 e 1,5 (regola in tests/unit/numeriItaliani.test.mjs).
@@ -255,6 +256,8 @@
     Lettere.disegna(settings);
     Terminale.disegnaFidati();
     Fidati.carica();
+    // Sta sopra altre sezioni: si aspetta, o la pagina scorre fino a un posto che poi si sposta.
+    await Posta.carica();
     Dispositivi.disegna(settings);
     Riflessione.disegna(settings);
     window.SN_PREF_ALTRE_APP.applicazioni(settings);
@@ -315,6 +318,7 @@
         // L'archivio delle interviste cambia anche da fuori: un «dimentica tutto» in chat, un'intervista che avanza.
         if (msg && msg.type === MSG.FILO_ONBOARDING_UPDATED && msg.onboarding) Intervista.renderOnboardingArchive(msg.onboarding);
         if (msg && msg.type === MSG.FIDUCIA_CAMBIATA) Fidati.carica();
+        if (msg && msg.type === MSG.POSTA_CAMBIATA) Posta.carica();
         // Un backup importato non porta interviste, indice dei documenti né testo dei campi: quello che ne cambia
         // arriva con le impostazioni, e riallinea lo ridisegna (tests/import-data-pagine-aperte.spec.mjs).
       });

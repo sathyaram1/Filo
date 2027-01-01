@@ -7,17 +7,20 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { partiDeiMessaggi } from '../helpers/sorgenteMessaggi.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 createRequire(import.meta.url)(join(REPO, 'src/shared/elenchiFusione.js'));
 const E = globalThis.SN_ELENCHI_FUSIONE;
 const MSG = 'src/shared/messages.js';
+const PARTE = 'src/shared/messages/comuni.js';
 const CAP = 'src/shared/capabilities.js';
 
 const messaggi = (righe) => `(function (global) {\n  const MSG = {\n${righe.map((r) => `    ${r},\n`).join('')}  };\n  global.SN_MSG = MSG;\n})(globalThis);\n`;
 
-test('i quattro elenchi della spec e l\'indice di sicurezza, nessun altro', () => {
-  assert.deepEqual([...E.FILE], ['src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js', 'PATTERNS.md', 'PATTERNS-SICUREZZA.md']);
+test('i quattro elenchi della spec con le parti dei messaggi e l\'indice di sicurezza, nessun altro', () => {
+  assert.deepEqual([...E.FILE], ['src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js',
+    ...partiDeiMessaggi().map((p) => p.file), 'PATTERNS.md', 'PATTERNS-SICUREZZA.md']);
   assert.equal(E.uniscaElenco({ file: 'src/shared/patchNotes.js', base: '', main: 'a', ramo: 'b' }).ok, false);
 });
 
@@ -90,11 +93,13 @@ test('la stessa chiave aggiunta dai due lati resta un conflitto, anche col valor
   assert.match(r.motivo, /NUOVO/);
 });
 
-test('nei messaggi anche lo stesso valore con due nomi è una voce doppia', () => {
+test('nei messaggi anche lo stesso valore con due nomi è una voce doppia, nelle parti come nell\'entrata', () => {
   const base = messaggi(["A: 'a'"]);
-  const r = E.uniscaElenco({ file: MSG, base, main: messaggi(["A: 'a'", "UNO: 'stesso'"]), ramo: messaggi(["A: 'a'", "DUE: 'stesso'"]) });
-  assert.equal(r.ok, false);
-  assert.match(r.motivo, /stesso/);
+  for (const file of [MSG, PARTE]) {
+    const r = E.uniscaElenco({ file, base, main: messaggi(["A: 'a'", "UNO: 'stesso'"]), ramo: messaggi(["A: 'a'", "DUE: 'stesso'"]) });
+    assert.equal(r.ok, false, file);
+    assert.match(r.motivo, /stesso/);
+  }
 });
 
 test('lo stesso nome dichiarato dai due lati nello stesso punto resta un conflitto: il file non si leggerebbe più', () => {
@@ -143,12 +148,12 @@ test('due lati troppo lontani dalla base restano un conflitto col motivo, non un
   assert.match(r.motivo, /troppo lontani/);
 });
 
-test('sugli elenchi veri: due righe aggiunte nello stesso punto di messages.js', () => {
-  const base = readFileSync(join(REPO, MSG), 'utf8');
+test('sugli elenchi veri: due righe aggiunte nello stesso punto dei messaggi', () => {
+  const base = readFileSync(join(REPO, PARTE), 'utf8');
   const righe = base.split('\n');
   const i = righe.findIndex((r) => /^\s+SAVE_LINK:/.test(r));
   const con = (riga) => [...righe.slice(0, i + 1), riga, ...righe.slice(i + 1)].join('\n');
-  const r = E.uniscaElenco({ file: MSG, base, main: con("    PROVA_DI_MAIN: 'prova_di_main',"), ramo: con("    PROVA_DEL_RAMO: 'prova_del_ramo',") });
+  const r = E.uniscaElenco({ file: PARTE, base, main: con("    PROVA_DI_MAIN: 'prova_di_main',"), ramo: con("    PROVA_DEL_RAMO: 'prova_del_ramo',") });
   assert.equal(r.ok, true, r.motivo);
   assert.deepEqual(r.src.split('\n').slice(i + 1, i + 3), ["    PROVA_DI_MAIN: 'prova_di_main',", "    PROVA_DEL_RAMO: 'prova_del_ramo',"]);
   assert.equal(r.src.split('\n').length, righe.length + 2);

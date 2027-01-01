@@ -31,6 +31,7 @@
       case 'tabPreview.enabled': return $('tabPreviewEnabled').checked;
       case 'tabPreview.size': return misuraAnteprima($('tabPreviewSize').value);
       case 'tabPreview.ritardoMs': return window.SN_CONST.ritardoAnteprimaSchede({ ritardoMs: $('tabPreviewRitardo').value });
+      case 'scriviNellaFila': return window.SN_CONST.scriviNellaFila($('scriviNellaFila').value);
       case 'ctrlTab.modo': return window.SN_CONST.ctrlTab({ modo: $('ctrlTabModo').value }).modo;
       case 'ctrlTab.elencoMs': return window.SN_CONST.ctrlTab({ elencoMs: $('ctrlTabElenco').value }).elencoMs;
       case 'autoArchive.enabled': return $('autoArchiveEnabled').checked;
@@ -47,6 +48,7 @@
       case 'tabPreview.enabled': return !(s.tabPreview && s.tabPreview.enabled === false);
       case 'tabPreview.size': return misuraAnteprima(s.tabPreview && s.tabPreview.size);
       case 'tabPreview.ritardoMs': return window.SN_CONST.ritardoAnteprimaSchede(s.tabPreview);
+      case 'scriviNellaFila': return window.SN_CONST.scriviNellaFila(s.scriviNellaFila);
       case 'ctrlTab.modo': return window.SN_CONST.ctrlTab(s.ctrlTab).modo;
       case 'ctrlTab.elencoMs': return window.SN_CONST.ctrlTab(s.ctrlTab).elencoMs;
       case 'autoArchive.enabled': return aa.enabled !== false;
@@ -67,6 +69,7 @@
     if (vuole('tabPreview.size')) $('tabPreviewSize').value = misuraAnteprima(tp.size);
     if (vuole('tabPreview.ritardoMs')) $('tabPreviewRitardo').value = String(window.SN_CONST.ritardoAnteprimaSchede(tp));
     campiAnteprima();
+    if (vuole('scriviNellaFila')) $('scriviNellaFila').value = window.SN_CONST.scriviNellaFila(settings.scriviNellaFila);
     const ct = window.SN_CONST.ctrlTab(settings.ctrlTab);
     if (vuole('ctrlTab.modo')) $('ctrlTabModo').value = ct.modo;
     if (vuole('ctrlTab.elencoMs')) $('ctrlTabElenco').value = String(ct.elencoMs);
@@ -97,6 +100,7 @@
       for (const o of $('ctrlTabModo').options) o.textContent = scritte[o.value] || o.value;
     }
     $('ctrlTabModo').addEventListener('change', persist);
+    $('scriviNellaFila').addEventListener('change', persist);
     salvaERiscrivi(['tabPreviewRitardo', 'ctrlTabElenco']);
     $('autoArchiveEnabled').addEventListener('change', persist);
     $('autoArchiveOnClose').addEventListener('change', persist);
