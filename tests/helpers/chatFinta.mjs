@@ -74,14 +74,21 @@ export async function modelloFinto(app, giri) {
 export const guardianoPassa = (app) => app.evaluate(async () => {
   const S = globalThis.SN_STORAGE;
   const P = globalThis.SN_PROVIDERS;
-  await S.updateSettings({ models: { ...(await S.getSettings()).models, [globalThis.SN_CONST.ACTIONS.GUARDIANO]: 'deepseek-flash' } });
+  await S.updateSettings({
+    useDefaultModels: false, apiKeys: { openrouter: 'k-test' }, modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    models: { ...(await S.getSettings()).models, [globalThis.SN_CONST.ACTIONS.GUARDIANO]: 'deepseek-flash' },
+  });
   for (const nome of ['completeWithFallback', 'streamCompleteWithFallback']) {
     const prima = P[nome];
-    P[nome] = async (a) => (String(a.messages[0]?.content || '').startsWith('Sei il guardiano di Filo')
-      ? { model: a.attempts[0].model, provider: a.attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop', text: '{"esito":"passa","motivo":""}' }
-      : prima(a));
+    P[nome] = async (a) => {
+      const sistema = String(a.messages[0]?.content || '');
+      const text = sistema.startsWith('Sei il guardiano di Filo') ? '{"esito":"passa","motivo":""}'
+        : sistema === globalThis.SN_GUARDIANO.ISTRUZIONI_IGNOTA ? JSON.stringify({ costo: ignota, motivo: '' }) : null;
+      if (text === null) return prima(a);
+      return { model: a.attempts[0].model, provider: a.attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop', text };
+    };
   }
-});
+}, ignota);
 
 export const chiamateAlModello =(app) => app.evaluate(() => globalThis.__chatFinta_calls || []);
 export const ripristina = (app) => app.evaluate(() => { try { globalThis.__chatFinta_restore?.(); } catch (_) {} });
