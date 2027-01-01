@@ -58,7 +58,7 @@
     elencoEl.hidden = true;
     elencoEl.setAttribute('aria-label', 'Tutte le app');
     document.body.appendChild(elencoEl);
-    for (const n of [elencoEl]) n.addEventListener('mousedown', (e) => { if (!scrive(e.target)) e.preventDefault(); });
+    elencoEl.addEventListener('mousedown', (e) => { if (!scrive(e.target)) e.preventDefault(); });
 
     const def = (id) => opts.definizione(id);
     const nomeDi = (id) => P().nome(opts.app, id);
