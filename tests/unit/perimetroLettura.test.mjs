@@ -268,6 +268,9 @@ test('#1511 — il perimetro legge `$\'…\'` e i backslash come sh e bash', () 
     assert.match(d.motivo, /non si sa prima quali file leggerà/, cmd);
   }
 
+  // Una stringa che non si chiude non si legge.
+  assert.equal(lvl("cat $'nota.txt", LINUX), 3);
+
   // Le stesse scritture per un file visibile restano libere.
   assert.equal(lvl("cat $'nota\\x20di\\x20spesa.txt'", LINUX), 1);
   assert.equal(lvl("cat ~/$'Documenti/nota\\040di spesa.txt'", MAC), 1);
