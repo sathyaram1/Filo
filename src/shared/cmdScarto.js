@@ -18,7 +18,7 @@
   // Il testo con ciò che sta fuori dalle virgolette passato a `fuori(k)`, che ritorna quanti caratteri diventano uno
   // spazio. null se le virgolette non si leggono con certezza.
   function fuoriDalleVirgolette(s, famiglia, fuori) {
-    if (/\$'|<<|[\r\n\u2018-\u201f]/.test(s) || (famiglia !== 'posix' && s.includes('--%'))) return null;
+    if (/\$'|<<|--%|[\r\n\u2018-\u201f]/.test(s)) return null;
     let out = '';
     for (let k = 0; k < s.length; k++) {
       const ch = s[k];
