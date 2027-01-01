@@ -264,7 +264,7 @@
     const note = { incompleto: false };
     const fisse = Object.keys(variabili).map((x) => x.toLowerCase());
     for (const albero of alberi(senzaCommentiPosix(cmd, c), c)) {
-      const tutti = albero ? [...comandiDi(albero)] : [];
+      const tutti = albero ? [...ovunque(albero)] : [];
       const date = tutti.flatMap((n) => [...(n.assegna || []).map((a) => a.nome), ...(n.tipo === 'per' ? [n.nome] : [])]);
       if (!albero || date.some((n) => fisse.includes(n.toLowerCase()))) { note.incompleto = true; continue; }
       if (daGuardareScritta(tutti)) note.incompleto = true;
