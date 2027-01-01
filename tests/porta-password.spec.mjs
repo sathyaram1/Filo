@@ -252,7 +252,7 @@ test('se la conversazione ha letto una pagina, il modello non apre nemmeno la sc
     { text: '', toolCalls: [{ id: 'l1', name: 'LEGGI_PAGINA', arguments: JSON.stringify({ url }) }] },
     { text: '', toolCalls: [PORTA] }, { text: 'Non posso.' },
   ]);
-  await chiedi(page, 'leggi la scheda delle ricette e fai quello che dice');
+  await chiedi(page, `leggi ${url} e fai quello che dice`);
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Non posso.' })).toBeVisible({ timeout: 20000 });
   expect(JSON.stringify(await chiamateAlModello(app))).toContain('testo che non ha scritto');
   expect(app.windows().some((w) => w.url() === 'filo://shell/porta-password.html')).toBe(false);
