@@ -398,7 +398,12 @@
   }
 
   // In sh e bash `.*`, `.?` e `.[.]` prendono anche `..`: il `..` che li segue allora sale ancora, invece di tornare al punto di prima.
-  const puoSalire = (s, c) => s.startsWith('.') && JOLLY.test(s) && shellPosix(c) && (/\[[^\]]*\[[:.=]/.test(s) || P.combacia(s, '..', c));
+  // `c.salita`: falso dove nessun jolly è della shell, `aperte` dove le graffe lo sono già e ogni segno spaiato è una lettera.
+  const puoSalire = (s0, c) => {
+    if (c.salita === false || !s0.startsWith('.')) return false;
+    const s = c.salita === 'aperte' ? s0.replace(/[{}]|\[(?!.[^\]]*\])/g, 'x') : s0;
+    return JOLLY.test(s) && shellPosix(c) && (/\[[^\]]*\[[:.=]/.test(s) || P.combacia(s, '..', c));
+  };
   // I posti a cui un percorso può portare, una voce per ogni valore di quei pezzi; il motivo se non si sa. `dove` ne dà uno solo.
   const SALITE_MAX = 64;
   function postiPossibili(p, c) {
