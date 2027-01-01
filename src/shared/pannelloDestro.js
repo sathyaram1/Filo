@@ -287,6 +287,8 @@
       disegnaElenco();
       if (tenuto !== bloccato()) {
         if (tiene() && !aperto) { apri('bloccato'); return; }
+        // Sbloccata da un'altra parte: da qui in poi se ne va da sola, come aperta con un clic.
+        if (tenuto && motivo === 'bloccato') motivo = 'clic';
         disegnaStato();
       }
       avvisaApp();
