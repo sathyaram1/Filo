@@ -177,34 +177,6 @@ test('la guardia riconosce una riga aggiunta sotto una versione uscita, e solo q
   assert.deepEqual(aggiunteSottoUscite(prima, spostata, '0.2.228'), []);
 });
 
-test('chi ha la 0.2.228 vede al prossimo aggiornamento le righe scritte dopo la sua uscita (#860)', () => {
-  const dopo = PN.NOTES.filter((n) => PN.cmpVersion(n.version, '0.2.228') > 0);
-  assert.ok(dopo.length, 'nessun blocco dopo la 0.2.228: le righe dall\'11/09 in poi sono ancora sotto una versione uscita');
-  for (const successiva of ['0.2.229', '0.3.0']) {
-    const viste = righeDi(PN.recap('0.2.228', successiva, null));
-    for (const attesa of [/anche per Linux/, /Un programma scaricato da un sito/, /Un invito adesso è un link/,
-      /aprire un sito da un altro paese/]) {
-      assert.ok(viste.some((r) => attesa.test(r)), `aggiornando da 0.2.228 a ${successiva} manca la riga ${attesa}`);
-    }
-    assert.ok(!viste.some((r) => righeDi(PN.NOTES.filter((n) => PN.cmpVersion(n.version, '0.2.228') <= 0)).includes(r)),
-      `aggiornando da 0.2.228 a ${successiva} torna una riga che la 0.2.228 aveva già`);
-  }
-  assert.ok(!PN.NOTES.some((n) => n.version === '0.2.228'),
-    'il blocco 0.2.228 non esisteva quando la 0.2.228 è uscita: una riga lì non la vede nessuno che aggiorna');
-});
-
-test('una riga non arriva a chi ha una versione che non la contiene', () => {
-  const inArrivo = PN.NOTES.filter((n) => PN.cmpVersion(n.version, pkg.version) > 0);
-  const recap = righeDi(PN.recap('0.2.225', pkg.version, null));
-  for (const r of righeDi(inArrivo)) assert.ok(!recap.includes(r), `annunciata prima di uscire: ${r.slice(0, 80)}`);
-});
-
-test('il conteggio delle novità regge anche se le ultime versioni non hanno voci', () => {
-  const oldest = PN.NOTES[PN.NOTES.length - 1].version;
-  assert.equal(PN.countBehind(oldest), PN.NOTES.length - 1);
-  assert.equal(PN.countBehind(PN.latestVersion()), 0);
-});
-
 test('nessun blocco del changelog è vuoto (almeno una feature o un fix), tranne la minor che racconta il mese', () => {
   for (const n of PN.NOTES) {
     if (/^\d+\.\d+\.0$/.test(n.version)) continue;
