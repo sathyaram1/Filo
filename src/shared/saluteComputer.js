@@ -350,7 +350,7 @@
     const custodia = tolte.filter((v) => !v.subito).reduce((t, v) => t + v.peso, 0);
     if (custodia) fuori.push(`${tolte.some((v) => v.subito) ? 'Altri ' : ''}${peso(custodia)} ${tolte.some((v) => v.subito) ? 'sono' : 'li ho messi'} da parte e si liberano il ${data(scade)}.`);
     fuori.push(saltate.length ? `Ho lasciato ${quanti(saltate.length, 'cosa', 'cose')}: ${perche(saltate)}.` : '');
-    fuori.push('*Cosa ho tolto*');
+    fuori.push(...suoi, suoi.length ? '*Cosa ho fatto*' : '*Cosa ho tolto*');
     return fuori.filter(Boolean).join(' ');
   }
   const CAUSE = { in_uso: 'in uso', cambiato: 'cambiate nel frattempo', permesso: 'il computer non me le lascia toccare', aperto: 'il programma è aperto' };
