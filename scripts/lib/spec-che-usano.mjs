@@ -1,13 +1,14 @@
-// Quali spec lancia finish:check: quelli della mappa della suite che passano dalle righe cambiate (#2502); dove lei non
-// sa, quelli dell'area per nome e quelli che usano il modulo di rimando in rimando (#2551), un'area larga non intera
-// (#4168). Regole: tests/unit/specCheUsano.test.mjs, mappaProve.test.mjs e finishLocal.test.mjs.
+// Quali spec lancia finish:check, e stampa scripts/mappa-prove.mjs: quelli della mappa della suite che passano dalle righe
+// cambiate (#2502); dove lei non sa, quelli dell'area per nome e quelli che usano il modulo di rimando in rimando
+// (#2551), un'area larga non intera (#4168). Regole: tests/unit/specCheUsano.test.mjs e finishLocal.test.mjs.
 
 import { execFileSync } from './lanci-nascosti.cjs';
 import { readFileSync } from 'node:fs';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cambiatiSoloNeiCommenti } from './solo-commenti.mjs';
-import { sceltaDallaMappa } from './mappaDelRamo.mjs';
+import { ORDINE, SI_LANCIA, blocchiDelDiff, proveDelCambio } from './mappaProve.mjs';
+import { cambiDelDiff, git, sorgenteDellaMappa } from './mappaDelRamo.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
