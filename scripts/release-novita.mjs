@@ -309,8 +309,8 @@ export async function main(argv = process.argv.slice(2), { cwd = process.cwd(), 
   const guasto = async (perche) => {
     avviso(perche);
     try {
-      await allarme('Le novità del giorno sono uscite senza i punti scelti',
-        `La pubblicazione della ${versione || '?'} doveva mettere nel riquadro della home i punti scelti dal redattore, e non ci è riuscita: ${perche}. Chi aggiorna vede le righe scritte da chi ha lavorato, le prime ${PUNTI_MAX}. Il passo è «Le novita' del redattore» di release.yml (scripts/release-novita.mjs).`,
+      await allarme('La versione è uscita senza i punti scelti delle novità',
+        `La pubblicazione della ${versione || '?'} doveva mettere nel registro delle novità i punti scelti dal redattore, e non ci è riuscita: ${perche}. Chi aggiorna non vede il riquadro delle novità: le righe di questa versione stanno nella pagina Novità e le raccontano i punti di una notte dopo. Il passo è «Le novita' del redattore» di release.yml (scripts/release-novita.mjs).`,
         [CHIAVE_ALLARME]);
     } catch (e) { console.log(`::warning::novità: l'allarme non è partito (${(e && e.message) || e}).`); }
     return 0;
