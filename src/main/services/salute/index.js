@@ -953,7 +953,7 @@ function guardaCorrente() {
 }
 
 const lunga = require('./lunga')({
-  _dip, carica, salva, scrivi, proponi, spegni, riaccendi, inLavoro, impostazioni: () => normale(() => Storage().getSettings()),
+  _dip, carica, salva, scrivi, guarda, proponi, spegni, riaccendi, inLavoro, impostazioni: () => normale(() => Storage().getSettings()),
 });
 // Un sì o un no scritto in chat vale per l'ultima cosa che Filo ha detto: una domanda, o il piano. `detto` e non `ts`: un
 // BIOS porta la data della sua ricerca, e un piano rimandato torna in fondo al filo più tardi.
