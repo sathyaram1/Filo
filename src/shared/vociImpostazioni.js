@@ -201,7 +201,7 @@
         saluteAccesa: 'salute.acceso',
         saluteWindows: 'salute.windows',
         saluteDriver: 'salute.driver',
-        saluteProgrammi: 'salute.programmi',
+        saluteDaTogliere: 'salute.daTogliere',
         saluteBios: 'salute.bios',
         saluteGiorni: 'salute.ogniGiorni',
         saluteSpazio: 'salute.spazio',
