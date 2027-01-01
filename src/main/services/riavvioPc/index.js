@@ -163,6 +163,9 @@ async function unGiro() {
   if (IN_MOTO.has(vivo.fase)) return GIRO_MS;
   let cfg = await config();
   const ora = _dip.adesso();
+  // `elenco`, `ferma`: l'utente sta decidendo sulla carta, e non gli si riavvia sotto le mani. Se se n'è andato la scelta
+  // decade; un riavvio da solo non riuscito invece resta scritto fino al giorno del prossimo tentativo.
+  if (vivo.fase && _dip.fermoS() >= cfg.minuti * 60 && (vivo.da !== 'solo' || ora >= st.nonPrimaDi)) { await lascia(); return GIRO_VICINO_MS; }
   const a = await _dip.aspetta();
   if (a.aspetta === null) { tieniSveglio(false); return GIRO_LENTO_MS; }
   if (st.permesso && ora >= st.permesso.fino) st.permesso = null;
