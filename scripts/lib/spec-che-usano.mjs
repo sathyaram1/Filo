@@ -103,7 +103,7 @@ function contieneParole(parole, composta) {
  * `cookies-riquadro-rotto`), e con `prima` la sua prima parola è un'area (`editorNotes` → `editor-*`). PURA.
  */
 function riconosce(nome, { prima = true } = {}) {
-  const kebab = nome.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+  const kebab = inKebab(nome);
   const parole = kebab.split('-');
   const aree = new Set([nome.toLowerCase(), kebab]);
   if (prima && parole.length > 1 && parole[0].length >= 4) aree.add(parole[0]);
