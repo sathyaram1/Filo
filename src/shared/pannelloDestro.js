@@ -581,7 +581,7 @@
       disegnaStato();
       avvisaApp();
       if (opzioni.bloccato !== comune) scriviOpzioni({ bloccato: opzioni.bloccato });
-    });
+    }
     pannello.querySelector('.pd-testa').addEventListener('contextmenu', (e) => {
       if (e.target.closest('.pd-lucchetto')) return;
       e.preventDefault();
