@@ -601,8 +601,9 @@ async function programma(traMs) {
   await salva();
   const f = await leggi({ conTurno: false });
   if (!f) return { ok: true, quando, impedisce: ['illeggibile'], aperti: [] };
-  const m = R().motivi(f, { ...(await config()), acceso: true, soloAvviso: false }, ora).filter((k) => !['usato', 'rimandato', 'lavora', 'suona'].includes(k));
-  visto = { perche: m, aperti: nomiDi(f.finestre), scade: f.scade };
+  const cfg = { ...(await config()), acceso: true, soloAvviso: false };
+  const m = R().motivi(f, cfg, ora).filter((k) => !['usato', 'rimandato', 'lavora', 'suona'].includes(k));
+  visto = guardato(f, m, cfg);
   return { ok: true, quando, impedisce: m, aperti: visto.aperti };
 }
 /** «Non riavviare più stanotte»: via l'elenco in attesa e l'ora chiesta. */
