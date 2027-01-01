@@ -195,7 +195,10 @@
     const scritta = args.slice(s.da, s.resto ? undefined : s.da + 1).map((a) => a.scritta).join(' ').trim();
     // cmd toglie la prima virgoletta e l'ultima, qualunque cosa ci sia in mezzo.
     const intera = args.length === s.da + 1 || !s.resto || s.shell === 'cmd' || scritta.includes('\\"') ? /^(["'])([\s\S]*)\1$/.exec(scritta) : null;
-    c.note.interne.push({ comando: (intera ? intera[2] : scritta).replace(/\\"/g, '"'), shell: s.shell || c.shell, cwd: cartellaDiLavoro(c) });
+    const riga = (intera ? intera[2] : scritta).replace(/\\"/g, '"');
+    // Un blocco intero vale i comandi che contiene.
+    const blocco = s.shell === 'powershell' ? /^\s*&?\s*\{([\s\S]*)\}\s*$/.exec(riga) : null;
+    c.note.interne.push({ comando: blocco ? blocco[1] : riga, shell: s.shell || c.shell, cwd: cartellaDiLavoro(c) });
   }
   function dietroAiLanciatori(parole) {
     const nome = (t) => String(t || '').replace(/^.*[\\/]/, '').toLowerCase();
