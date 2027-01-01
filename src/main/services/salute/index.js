@@ -399,6 +399,7 @@ async function lascia({ id = '', voce = '', nome = '', gruppo = '' } = {}) {
 async function riammetti({ id = '', nome = '', gruppo = '' } = {}) {
   await carica();
   const p = attivo(id, [...ATTIVI, 'vuota']);
+  if (p && p.stato === 'lavoro') return no('sto lavorando sul piano a cui l\'utente ha detto sì: si rimette quando ho finito');
   const via = new Set(nome ? S().combaciano(nome, stato.daNonToccare.map((x, n) => ({ id: String(n), nome: x.nome }))).map((x) => Number(x.id)) : []);
   const tolte = stato.daNonToccare.filter((_, n) => via.has(n)).map((x) => x.nome);
   stato.daNonToccare = stato.daNonToccare.filter((_, n) => !via.has(n));
