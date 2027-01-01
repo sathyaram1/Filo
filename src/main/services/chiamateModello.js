@@ -978,6 +978,7 @@ const daSola = (action) => ({
 require('./riflessione').imposta(daSola(ACTIONS.RIFLESSIONE));
 require('./compitiRicorrenti').imposta(daSola(ACTIONS.COMPITO_RICORRENTE));
 require('./postaGiro').imposta({ chiama: daSola(ACTIONS.POSTA_GIRO).chiama });
+require('./salute').imposta({ chiama: daSola(ACTIONS.SALUTE_COMPUTER).chiama });
 
 module.exports = {
   noteProvenienzaImmagini,
