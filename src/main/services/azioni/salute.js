@@ -66,5 +66,8 @@ function perModello(o) {
   return o.testo || 'Fatto.';
 }
 
-module.exports = { SALUTE_COMPUTER: azioneSalute, prepara: { SALUTE_COMPUTER: prepara } };
+module.exports = {
+  SALUTE_COMPUTER: azioneSalute,
+  prepara: { SALUTE_COMPUTER: prepara },
+};
 Object.defineProperty(module.exports, 'perModello', { value: perModello, enumerable: false });
