@@ -125,8 +125,9 @@ export function righeDelMese({ versione, giorni = [], note = [] }) {
 }
 
 /** Quello che legge il redattore: le righe dei worker, il mese per una minor, e il manifesto delle capacità. PURA. */
-export function contestoRedattore({ blocco, mese = null, capacita = '', commit = '', motivo = '', inCorsa = false }) {
+export function contestoRedattore({ blocco, mese = null, capacita = '', commit = '', motivo = '' }) {
   const b = blocco || {};
+  const versioni = b.versioni && b.versioni.length ? b.versioni : [b.version];
   // Il numero è quello che il punto cita in `da`: features, fixes e mese contati di seguito, come in controllaNovita.
   let n = 0;
   const elenco = (righe) => (righe.length ? righe.map((r) => { n += 1; return `${n}. ${tagSegnalazioni(segnalazioniRiga(r))}${unaRiga(testoRiga(r))}`; }) : ['(nessuna)']);
