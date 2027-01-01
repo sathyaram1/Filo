@@ -7,8 +7,6 @@
   if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');
   const { cit } = global.SN_LIVELLI_COMUNI;
 
-  // `_output.fonte` la scrive il main dagli indirizzi letti nella pagina, mai il modello.
-  const fonteLetta = (a, out) => (out && out.fonte && Number.isInteger(out.fonte.classe) ? { ...out.fonte } : null);
   const risposta = (a) => {
     const r = a && a.rispondi;
     return r != null && r !== '' && r !== false;
