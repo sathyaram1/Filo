@@ -30,8 +30,9 @@
   const SEMPLICE = /^(?:\{\d+\.\.\d+\}|[\w.:/\\][\w.:/\\?=&%+@,~#-]*)$/;
   function valoreScritto(nome, riga, fam) {
     const L = LETTERALE[fam];
-    const conta = (re) => (riga.match(new RegExp(re, 'gi')) || []).length;
-    const prendi = (re) => [...riga.matchAll(new RegExp(re, fam === 'posix' ? 'g' : 'gi'))].map((m) => m[1]);
+    const come = fam === 'posix' ? 'g' : 'gi';
+    const conta = (re) => (riga.match(new RegExp(re, come)) || []).length;
+    const prendi = (re) => [...riga.matchAll(new RegExp(re, come))].map((m) => m[1]);
     let assegna = [];
     let cicli;
     let altri; // ogni punto che le dà un valore: devono essere tutti fra quelli letti
