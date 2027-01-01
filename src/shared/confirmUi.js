@@ -727,7 +727,7 @@
       input.setAttribute('spellcheck', 'false');
       box.appendChild(input);
 
-      const row = buttonRow(box);
+      const row = buttonRow(box, opts && opts.guardiano);
       const cancel = makeBtn(row, cancelLabel, 'sn-confirm-btn-cancel');
       const ok = makeBtn(row, okLabel, 'sn-confirm-btn-danger');
       ok.disabled = true;
