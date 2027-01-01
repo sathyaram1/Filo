@@ -284,7 +284,6 @@ require(path.join(SHARED, 'postaMemoria.js'));  // #535 — la memoria della pos
 require(path.join(SHARED, 'postaNotifiche.js'));  // #535 — gli avvisi nati da una mail (dopo guardianoStatico e postaMemoria)
 require(path.join(SHARED, 'postaCoda.js'));  // #535 — la coda del giro: parallelo, riprove, contatore (logica pura)
 require(path.join(SHARED, 'postaCompito.js'));  // #535 — le istruzioni e il perimetro del compito che legge una mail (dopo actionTools)
-require(path.join(SHARED, 'perimetroUscite.js'));  // #533 — le uscite che un compito dichiara prima di leggere
 require(path.join(SHARED, 'pageRestyle.js'));
 require(path.join(SHARED, 'osservaScheda.js'));  // #2876 — la scheda osservata: righe nuove, orologi, cornice (logica pura)
 require(path.join(SHARED, 'osservaChat.js'));  // #2984 — le app di messaggi osservate chat per chat (logica pura)
