@@ -839,7 +839,9 @@
       if (e.type !== 'change') scrittoIl.set(area, Date.now());
       scritto(area, basi.has(area) ? basi.get(area) : iniziale(area), campo);
     }
-    function onScelta(e) { if (scelte && gesto(e)) scelte.onCambio(bersaglio(e)); }
+    function onScelta(e) {
+      if (scelte && gesto(e)) scelte.onCambio(bersaglio(e));
+    }
     // Molti editor ricchi incollano e ricevono il trascinamento da soli, senza «input».
     function onIncolla(e) {
       if (!gesto(e)) return;
