@@ -118,7 +118,12 @@
 
     // `closest` che esce anche dai componenti della pagina.
     function su(el, sel) {
-      for (let n = el; n; n = n.getRootNode().host) { const x = n.closest(sel); if (x) return x; }
+      for (let n = el; n;) {
+        const x = n.closest(sel);
+        if (x) return x;
+        const radice = n.getRootNode();
+        n = radice.nodeType === 11 ? radice.host : null;
+      }
       return null;
     }
     const moduloDi = (el) => el.form || su(el, 'form');
