@@ -169,7 +169,8 @@
       if (torna && via === 'cd' && verso.length === 1 && verso[0] === '-') return [s.vecchia ? { ...s, c: s.vecchia, vecchia: s.c } : s];
       return cs.map((c) => {
         if (chiaveCwd(c) === chiaveCwd(s.c)) return { ...s, c, rimasta: true };
-        return torna ? { ...s, c, vecchia: s.c, pila: via === 'pushd' ? [s.c, ...(s.pila || [])] : s.pila } : { ...s, c };
+        const mosso = { ...s, c, rimasta: false, salito: !!(s.salito || s.rimasta) };
+        return torna ? { ...mosso, vecchia: s.c, pila: via === 'pushd' ? [s.c, ...(s.pila || [])] : s.pila } : mosso;
       });
     }
 
