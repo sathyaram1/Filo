@@ -273,7 +273,7 @@ test('#2401 — un comando che entra ed esce da molte cartelle si giudica senza 
     'for a in x y z; do for b in *; do for c in *; do cd $a/$b/$c; ls; done; done; done'];
   for (const esiste of [() => 'cartella', () => null]) {
     for (const riga of giri) {
-      const c = costoInUnita(() => C.toccaDatiFilo(riga, { ...LINUX, cwd: casa, esiste }), { tetto: 300 });
+      const c = costoInUnita(() => C.toccaDatiFilo(riga, { ...LINUX, cwd: casa, esiste }), { tetto: 90 });
       assert.ok(c.entro, `${c.come}: ${riga}`);
     }
   }
