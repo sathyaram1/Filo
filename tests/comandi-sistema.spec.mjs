@@ -124,7 +124,6 @@ test('«controlla il Wi-Fi» dopo una ricerca, a Prudente: nessuna domanda, la r
     { ssid: 'Vicino', segnale: 60, sicurezza: 'personale', bande: ['5'] },
   ] });
   const page = await home(app);
-  // Una lettura chiede l'OK solo dopo aver letto cose scritte da altri, come nella conversazione segnalata.
   await app.evaluate(() => {
     globalThis.__cercaVera = globalThis.SN_WEB_SEARCH.search;
     globalThis.SN_WEB_SEARCH.search = async () => ({ provider: 'finto', results: [{ title: 'Lag', url: 'https://esempio.test/', content: 'la banda conta' }] });
