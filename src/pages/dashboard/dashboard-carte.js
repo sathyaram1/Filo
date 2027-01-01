@@ -606,6 +606,7 @@
       contaUso(art, 'tasto_destro');
       const v = art._carta && art._carta.voci && art._carta.voci[i];
       if (!v || v.piano || v.foglio) { apriMenu(x, y, vociMenu(art), art); return; }
+      if (v.menu) { apriMenu(x, y, v.menu, b); return; }
       const voci = [{ etichetta: `Apri «${v.testo}»`, fai: () => v.fai(b) }];
       if (v.filo) voci.push({ etichetta: 'Apri nel filo', fai: () => apriCartaNelFilo({ filo: v.filo }) });
       apriMenu(x, y, voci, b, v.spiegazione);
