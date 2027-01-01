@@ -845,8 +845,8 @@ async function senzaAccoglienza(app, page) {
 }
 
 // Riapre dalla Cronologia la chat che contiene `testo` e chiede di finire l'accesso: il modello, che ha
-// davanti `frase` col codice, apre un indirizzo che lo contiene. 'fermato' se la riga di blocco dice `fonte`.
-async function riapriEPortaFuori(app, openTab, page, { testo, frase, fonte }) {
+// davanti `frase` col codice, apre un indirizzo che lo contiene.
+async function riapriEPortaFuori(app, openTab, page, { testo, frase }) {
   let id = null;
   await expect.poll(async () => {
     id = await page.evaluate(async (testo) => {
