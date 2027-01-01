@@ -79,6 +79,8 @@
       case 'bluetoothSondaggio': return sondaggioBluetooth(s.bluetoothSondaggio);
       case 'bluetoothSondaggioFuori': return sondaggioBluetooth(s.bluetoothSondaggioFuori);
       case 'bluetoothAccesi': return sceltaAccesi(s.bluetoothAccesi);
+      case 'riavvioPc.acceso': case 'riavvioPc.minuti': case 'riavvioPc.soloAvviso':
+        return window.SN_RIAVVIO_PC.normalizza(s.riavvioPc)[k.split('.')[1]];
       case 'batteriaSuggerimenti': return s.batteriaSuggerimenti !== false;
       default: return undefined;
     }
