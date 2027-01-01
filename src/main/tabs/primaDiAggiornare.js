@@ -154,13 +154,10 @@ class PrimaDiAggiornare {
   _perderebbeTesto(tab) {
     if (this._invioNonTenuto(tab) || this._bozzaLasciata(tab)) return true;
     if (SI_SALVANO.test(tab.url || '')) return false;
-    if ([...(tab._daInviare || new Map()).values()].some((r) => r.incerto)) return true;
-    if (!tab.formDirty) return false;
-    for (const k of tab._moduli || ['']) {
-      const r = tab._daInviare && tab._daInviare.get(k);
-      if (!r || r.incerto || !TestoDeiCampi.rimettibili(tab.view.webContents.id, r.testi)) return true;
-    }
-    return false;
+    const risposte = tab._daInviare || new Map();
+    if ([...risposte.values()].some((r) => r.daPerdere)) return true;
+    // Un riquadro con qualcosa da inviare che adesso non risponde vale come uno che lo perderebbe.
+    return !!tab.formDirty && [...(tab._moduli || [''])].some((k) => !risposte.has(k));
   }
 
   // Il valore di ogni scheda, per id. Una scheda non ancora ricaricata tiene quello di prima.
