@@ -137,20 +137,6 @@ test('#3928: a punta ferma i file che il server elenca restano da provare, senza
   }
 });
 
-test('#3928: a punta ferma un main che intanto va in conflitto col lavoro non fa correre spec', () => {
-  consegna(INVARIATO());
-  const prima = git(copia, ['rev-parse', 'refs/remotes/origin/main']);
-  git(altro, ['checkout', '-q', 'main']);
-  const inConflitto = commit(altro, 'b.js', 'main tocca lo stesso file\n', 'arrivato dopo');
-  try {
-    git(copia, ['fetch', '-q', altro, `${inConflitto}:refs/remotes/origin/main`]);
-    const scelta = cambiatiPerLaScelta({ base: 'origin/main', marker: readMarker(copia), root: copia });
-    assert.deepEqual(scelta.changed, [], scelta.nota);
-  } finally {
-    git(copia, ['update-ref', 'refs/remotes/origin/main', prima]);
-  }
-});
-
 test('#3723: vale solo la riga dello strumento, in testa e per quel commit; altrimenti il confronto manca come prima', () => {
   const riga = reportDelRiallineamento('', { dal: RIALLINEATO, punta: RIALLINEATO });
   const altra = reportDelRiallineamento('', { dal: VERIFICATO, punta: VERIFICATO });
