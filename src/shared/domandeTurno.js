@@ -92,7 +92,7 @@
     const pr = probabilita(a.r_ricordi);
     const cose = { parole: probabilita(a.r_parole), sola: probabilita(a.r_sola), almeno: {} };
     for (const n of Object.keys(QUANTE)) cose.almeno[n] = probabilita(a[`r_almeno_${n}`]);
-    return { ricordi: pr != null && pr >= sogliaRicordi(ricordi), famiglie, cose };
+    return { ricordi: pr != null && pr >= sogliaRicordi(ricordi), cose };
   }
 
   // Dopo `azioni` azioni fatte resta qualcosa di chiesto? null se il classificatore non lo sa dire con sicurezza.
