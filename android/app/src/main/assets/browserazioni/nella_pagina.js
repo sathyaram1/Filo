@@ -222,7 +222,7 @@ function esegui(cmd) {
     return typeof r.then === 'function' ? { ok: true } : r;
   }
   if (cmd.op === 'scrivi') {
-    const r = motore({ op: 'scrivi', rif: cmd.rif, testo: cmd.testo, costoMax: 3 });
+    const r = motore({ op: 'scrivi', rif: cmd.rif, testo: cmd.testo, costoMax: 4 });
     // Il motore lo accorcia: qui si confronta con ciò che si voleva scrivere, per intero.
     const el = elementoDi(cmd.rif);
     return r.ok && el && !g.scelta ? { ...r, valore: String(el.isContentEditable ? el.innerText : el.value) } : r;
