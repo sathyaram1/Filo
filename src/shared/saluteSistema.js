@@ -240,9 +240,10 @@
     const tutti = [...(scelte.windows === false ? [] : a.windows), ...(scelte.driver === false ? [] : a.driver), ...p.togliere];
     const nonAdmin = o.admin === false;
     const puo = (v) => !nonAdmin || !serveAdmin(v);
+    const altrui = [...tutti, ...p.chiedere].filter((v) => !puo(v));
     return {
-      passi: tutti.filter(puo), chiedere: p.chiedere.filter(puo), nonAdmin,
-      lasciati: [...p.lasciati, ...[...tutti, ...p.chiedere].filter((v) => !puo(v)).map((v) => ({ id: v.id, tipo: v.tipo, nome: v.nome, peso: null, motivo: 'serve un amministratore' }))],
+      passi: tutti.filter(puo), chiedere: p.chiedere.filter(puo), nonAdmin: altrui.length > 0,
+      lasciati: [...p.lasciati, ...altrui.map((v) => ({ id: v.id, tipo: v.tipo, nome: v.nome, peso: null, motivo: 'serve un amministratore' }))],
       bios: scelte.bios === false || nonAdmin ? null : a.bios,
     };
   }
