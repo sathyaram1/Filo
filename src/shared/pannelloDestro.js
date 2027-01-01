@@ -85,7 +85,13 @@
     const catalogoEl = pannello.querySelector('.pd-catalogo');
     document.body.appendChild(striscia);
     document.body.appendChild(pannello);
-    html.style.setProperty('--pd-larghezza', `${LARGHEZZA}px`);
+    function forma() {
+      html.style.setProperty('--pd-larghezza', `${larghezza()}px`);
+      html.classList.toggle('pd-griglia', aGriglia());
+      html.classList.toggle('pd-spento', spento);
+      if (griglia && !aGriglia()) griglia.spegni(true);
+    }
+    forma();
 
     const tasto = () => (global.SN_TASTI ? global.SN_TASTI.etichettaPannello() : 'Ctrl+\\');
     const siScrive = (t) => !!(t && t.nodeType === 1 && t.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'));
