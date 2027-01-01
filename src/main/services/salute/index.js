@@ -125,24 +125,34 @@ function guarda({ chiesto = false } = {}) {
   return leggendo;
 }
 let cercando = null;
-// Cercare gli aggiornamenti può durare minuti: la risposta di oggi vale fino a domani, e chi ha fretta non la aspetta.
-function cerca({ chiesto = false } = {}) {
+const lette = (o) => !!(o && o.windows && o.driver);
+// Cercare gli aggiornamenti può durare minuti: la risposta di oggi vale fino a domani, e una mancata non cancella l'ultima
+// buona. `driver` false: sono spenti, e a NVIDIA non si chiede.
+function cerca({ chiesto = false, driver = null } = {}) {
   cercando = cercando || (async () => {
-    const o = await _dip.offerte({ chiesto });
     const s = await carica();
-    if (o) { s.offerte = { ...o, quando: _dip.adesso() }; await salva(); }
-    return o && s.offerte;
+    const conNvidia = driver ?? (await normale(config)).driver;
+    const o = await _dip.offerte({ chiesto, driver: conNvidia, prima: (s.offerte && s.offerte.nvidia) || null });
+    const nuove = o && { ...o, conNvidia, quando: _dip.adesso() };
+    if (nuove && (lette(nuove) || !lette(s.offerte))) { s.offerte = nuove; await salva(); }
+    return nuove;
   })().catch((e) => { console.warn('[Filo] salute, aggiornamenti non letti:', e?.message || e); return { windows: null, driver: null }; }).finally(() => { cercando = null; });
   return cercando;
 }
-async function offerte({ chiesto = false, aspetta = true, entro = 0 } = {}) {
+/**
+ * `vanno`: le ultime bastano anche se vecchie, e intanto si rinfrescano. `ripiego`: se non arriva risposta valgono le
+ * ultime. `cerco: true` in ciò che torna: il tempo è finito e la ricerca va avanti.
+ */
+async function offerte({ chiesto = false, aspetta = true, entro = 0, driver = true, vanno = false, ripiego = false } = {}) {
   const { offerte: o } = await carica();
-  if (o && o.windows && o.driver && _dip.adesso() - o.quando < GIORNO) return o;
+  if (lette(o) && (o.conNvidia || !driver) && _dip.adesso() - o.quando < GIORNO) return o;
   if (!aspetta) return o;
-  const p = cerca({ chiesto });
-  if (!entro) return p;
+  const p = cerca({ chiesto: chiesto && !vanno, driver });
+  // Quale antivirus è acceso può essere cambiato: su un dato vecchio non si toglie, si chiede.
+  if (vanno && lette(o)) return { ...o, antivirus: { ...o.antivirus, difesa: false } };
   let t;
-  return Promise.race([p, new Promise((ok) => { t = setTimeout(() => ok({ windows: null, driver: null }), entro); })]).finally(() => clearTimeout(t));
+  const r = await (entro ? Promise.race([p, new Promise((ok) => { t = setTimeout(() => ok({ windows: null, driver: null, cerco: true }), entro); })]).finally(() => clearTimeout(t)) : p);
+  return ripiego && r && !lette(r) && lette(o) ? { ...o, ...r, windows: r.windows || o.windows, driver: r.driver || o.driver, nvidia: r.nvidia || o.nvidia, bios: r.bios || o.bios } : r;
 }
 // Gli avvii che si possono proporre: dell'utente, e mai uno che ha già voluto riacceso.
 const mostrabile = (l) => ({ ...l, avvii: l.avvii.filter((v) => v.mio && !stato.riaccesi.includes(v.id)) });
