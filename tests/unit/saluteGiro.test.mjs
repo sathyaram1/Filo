@@ -179,7 +179,7 @@ test('con «Chiedi sempre» il modello non si chiama, e il piano tiene solo ciò
 });
 
 test('una voce in uso si lascia e si dice; un avvio riacceso a mano non si ripropone; dopo un no Filo tace', async () => {
-  c.inUso = 'i-jre.exe';
+  c.inUso = 'i-Java 8';
   const { id } = await proposto();
   await (await Salute.sistema(id)).fine;
   assert.match((await ultimoMsg('resoconto')).text, /Ho lasciato una cosa: in uso\./);
