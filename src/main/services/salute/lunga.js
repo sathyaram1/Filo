@@ -487,6 +487,7 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, guar
 
   // ── Le risposte ───────────────────────────────────────────────────────────
   const trova = async (id) => (await carica()).trovati.find((t) => t.id === id) || null;
+  const esportato = async (id) => { const t = await trova(id); return !!t && t.tipo === 'segreto' && t.k === 'esportato'; };
   /** L'ultima cosa detta che aspetta una risposta, per chi la dà scrivendo. */
   const ultima = async () => (await carica()).trovati.filter((t) => t.stato === 'detto').sort((a, b) => b.detto - a.detto)[0] || null;
   async function rispondi(id, risposta, { voce = '' } = {}) {
