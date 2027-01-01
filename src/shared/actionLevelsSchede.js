@@ -265,7 +265,6 @@
     // aprirlo (#1282.1): il sito si sente chiedere l'icona subito, e dalla lista si apre con un clic.
     SALVA_PER_DOPO: {
       costo: (a) => costoIndirizzo(a, 1),
-      campo: (a) => (indirizzoDi(a) ? 'web' : null),
       uscita: indirizzoCheEsce,
       describe: (a) => {
         const link = indirizzoDi(a);
