@@ -4,12 +4,12 @@ import { basename, dirname, join } from 'node:path';
 import { writeFileSync } from 'node:fs';
 
 const CHIAVE = 'FINTA-chiave-opzioni-7b1f0c5d2e9a';
-const esegui = (app, comando, opts = {}) => app.evaluate((_e, { a, o }) => globalThis.SN_EXECUTE_FILO_ACTION(a, o), { a: { type: 'ESEGUI_COMANDO', comando }, o: opts });
 
 test('r1 un comando che legge le chiavi di Filo resta fermo anche dentro un documento, pure dopo un OK', async ({ app, openTab }) => {
   test.skip(process.platform === 'win32', 'i documenti della shell sono di sh e bash');
-  await openTab('filo://newtab/');
-  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true } }));
+  const page = await openTab('filo://newtab/');
+  const conferma = (action) => page.evaluate((a) => chrome.runtime.sendMessage({ type: 'filo_confirm_action', action: a, parole: '' }), action);
+  await conferma({ type: 'IMPOSTA_PREFERENZA', chiave: 'terminale', valore: 'on' });
   const dati = await app.evaluate(() => process.env.FILO_USER_DATA);
   writeFileSync(join(dati, 'chiavi-di-prova.json'), JSON.stringify({ openrouterKey: CHIAVE }));
   const [sopra, nome] = [dirname(dati), basename(dati)];
@@ -17,10 +17,9 @@ test('r1 un comando che legge le chiavi di Filo resta fermo anche dentro un docu
   const visti = [];
   for (const l of letture) {
     for (const comando of [`echo "$(${l})"`, `cat <<E\n$(${l})\nE`]) {
-      const r = await esegui(app, comando, { confirmed: true });
+      const r = await conferma({ type: 'ESEGUI_COMANDO', comando });
       visti.push({ comando, fermo: !!(r.output && r.output.datiFilo), chiave: JSON.stringify(r).includes(CHIAVE) });
     }
   }
-  console.log(JSON.stringify(visti, null, 1));
   expect(visti.filter((v) => !v.fermo || v.chiave)).toEqual([]);
 });
