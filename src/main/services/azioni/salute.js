@@ -7,19 +7,30 @@ const S = globalThis.SN_SALUTE;
 const OPERAZIONI = ['guarda', 'stato', 'lascia', 'riammetti', 'sistema', 'ferma', 'annulla', 'rimetti', 'no'];
 const MAX_GB = 100000;
 
-// Il testo del piano, per la conferma: il sì vale per quello che c'è scritto lì.
-async function prepara(action) {
-  if (String(action.operazione || '') !== 'sistema' || require('../../shim/storage').inIncognito()) return;
-  const { piano } = await Salute.inBreve();
-  action._piano = piano && ['proposta', 'ferma'].includes(piano.stato) ? piano.testo.replace(/\*/g, '') : '';
+const rifiuto = (operazione, error) => ({ executed: false, kept: false, error, output: { operazione, error } });
+const IN_INCOGNITO = 'in incognito non si guarda né si cambia il computer: si fa da una finestra normale';
+const inIncognito = () => require('../../shim/storage').inIncognito();
+
+// Il piano della conferma lo sceglie chi poi lo esegue, e il sì vale per quello che la domanda mostrava. Senza un piano da
+// eseguire ci si ferma qui.
+async function prepara(action, { confirmed = false, sender = null, perEsecuzione = {} } = {}) {
+  if (String(action.operazione || '') !== 'sistema') return null;
+  const visto = confirmed ? (bersagliMostrati(sender, action) || {}).piano || null : null;
+  delete action._piano;
+  if (inIncognito()) return rifiuto('sistema', IN_INCOGNITO);
+  const { error, ...piano } = await Salute.daConfermare();
+  if (error) return rifiuto('sistema', error);
+  action._piano = piano;
+  if (confirmed && !(visto && ['id', 'testo', 'impronta'].every((k) => visto[k] === piano[k]))) perEsecuzione.richiedi = 'Rifaccio la domanda: intanto il piano è cambiato.';
+  return null;
 }
 
 async function azioneSalute(action) {
   const op = String(action.operazione || '');
-  const no = (error) => ({ executed: false, kept: false, error, output: { operazione: op, error } });
+  const no = (error) => rifiuto(op, error);
   const si = (output) => ({ executed: true, kept: true, output: { operazione: op, ...output } });
   if (!OPERAZIONI.includes(op)) return no(`operazione: una fra ${OPERAZIONI.join(', ')}`);
-  if (require('../../shim/storage').inIncognito()) return no('in incognito non si guarda né si cambia il computer: si fa da una finestra normale');
+  if (inIncognito()) return no(IN_INCOGNITO);
   const nome = String(action.nome || '').trim().slice(0, 200);
   const gruppo = Object.hasOwn(S.TIPI, String(action.gruppo || '')) ? String(action.gruppo) : '';
   if (op === 'guarda') {
