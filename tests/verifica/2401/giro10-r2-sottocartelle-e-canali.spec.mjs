@@ -1,5 +1,5 @@
 // #2401, giro 10. Rilievo 2: il giro delle sottocartelle dentro le sottocartelle, col ritorno scritto `cd -`, è fermato anche con
-// l'OK. Rilievo 3: un'assegnazione che la shell salta perché il canale non è aperto nasconde la cartella delle chiavi.
+// l'OK. Rilievo 3: un'assegnazione che la shell salta perché il file «3» non c'è nasconde la cartella delle chiavi.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { cartellaTemporanea, togliCartella } from '../../helpers/percorsi.mjs';
 import { join } from 'node:path';
