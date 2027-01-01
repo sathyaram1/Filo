@@ -2,6 +2,8 @@
 // (#4296, tabs/primaDiAggiornare.js). Si chiede al riquadro del lettore, anche quando il PDF è incorporato in una pagina.
 'use strict';
 
+const { riquadroArrivato } = require('./riquadroArrivato');
+
 const LETTORE = 'chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/';
 
 // Ciò che si scrive in un campo entra fra le modifiche solo quando se ne esce: finché un campo ha il cursore vale come
