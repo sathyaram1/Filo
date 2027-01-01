@@ -31,6 +31,7 @@ const FILE = ['audioSistema.js', 'batteriaSistema.js', 'bluetoothNuovi.js', 'com
 const SCRIPT = {
   ...Object.fromEntries(Object.entries(Sistema.SCRIPT.win32).map(([n, s]) => [`comando ${n}`, s])),
   ...Object.fromEntries(Object.entries(Icone.SCRIPT.win32).map(([n, s]) => [`icone ${n}`, s])),
+  ...Object.fromEntries(Object.entries(Salute.scripts()).map(([n, s]) => [`salute ${n}`, s])),
   'lettore di sistema': Lettore.scriptWindows(1234),
 };
 
