@@ -295,7 +295,7 @@ function cosaNomina(comando, perimetro) {
   });
   const nomina = (p) => APPUNTI_NOMINATI.test(p.testo) && !SCRIVE_APPUNTI.test(p.testo);
   // I pezzi il cui contenuto torna al modello a pezzetti o in un'altra forma.
-  const daNomi = /\bxargs\b/.test(s);
+  const daNomi = /\b(?:xargs|for|foreach)\b/i.test(s);
   const letti = [...new Set(pezzi.filter((p) => trasforma(p.argomenti, p.scritto)).flatMap((p) => [p, ...monte(p, pezzi)]))].filter((p) => daNomi || leggeTutto(p.argomenti));
   return {
     rete: fuori.size > 0,
