@@ -23,20 +23,15 @@ const AL = globalThis.SN_ACTION_LEVELS;
 const A = globalThis.SN_AUTONOMIA;
 const CA = globalThis.SN_CHAT_ARCHIVE;
 const FCx = globalThis.SN_FILO_CONTESTO;
-const LIVELLI = A.livelliSelezionabili().map((l) => l.id);
+const LIVELLI = A.LIVELLI.map((l) => l.id);
 const ACCESA = { schermo: { guarda: true } };
 
-function decisione(action, { livello = 'default', stato = 'pulito', origine = 'chat' } = {}) {
+function decisione(action, { livello = 'default', origine = 'chat' } = {}) {
   const ing = AL.ingressi(action, {});
   assert.ok(ing, 'l\'azione è registrata con un costo');
-  return A.decideDettaglio({
-    livello, stato, costo: ing.costo, campo: ing.campo, difesa: ing.difesa, chiesta: ing.chiesta,
-    origine, dentroPerimetro: ing.dentroPerimetro,
-  });
+  return A.decide({ ...ing, livello, origine });
 }
-const ogniCaso = (fn) => {
-  for (const livello of LIVELLI) for (const stato of ['pulito', 'contaminato']) fn({ livello, stato });
-};
+const ogniCaso = (fn) => { for (const livello of LIVELLI) fn({ livello }); };
 
 const immagine = ({ colore = 200, w = 1200, h = 800 } = {}) => ({
   isEmpty: () => false,
