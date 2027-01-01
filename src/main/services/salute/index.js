@@ -229,7 +229,7 @@ async function lavora(p, s) {
       const [d, a] = await Promise.all([_dip.disco(), _dip.avvii().catch(() => null)]);
       p.prima = { liberi: d ? d.liberi : null, avvii: a ? a.length : null };
     }
-    const programmi = p.piano.voci.some((v) => v.tipo === 'installatore') ? await _dip.programmi().catch(() => []) : [];
+    const programmi = (p.lettura.file || []).some((v) => v.tipo === 'installatore') ? await _dip.programmi().catch(() => []) : [];
     const dir = _dip.cartella();
     // Ciò che era finito in custodia un istante prima di uno spegnimento è già fatto.
     const gia = new Map((await File.custoditi(dir)).map((c) => [c.percorso, c.id]));
