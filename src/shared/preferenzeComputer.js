@@ -282,6 +282,21 @@
         return { partial: { aggiornamenti: { ogniOre: h } }, label: `Cerca versioni nuove → ${h === 1 ? 'ogni ora' : `ogni ${h} ore`}` };
       },
     },
+    // #4296 — quanto il computer resta fermo prima che Filo si aggiorni e si riapra da sé.
+    {
+      scrive: ['aggiornamenti.fermoMinuti'],
+      aiuto: () => `${global.SN_CONST.AGGIORNAMENTI_FERMO_MINUTI.join(' | ')} (con gli aggiornamenti automatici accesi, da quanti minuti il computer dev'essere fermo prima che Filo si chiuda, installi la versione pronta e si riapra com'era; di serie ${partenzaDi('aggiornamenti.fermoMinuti')})`,
+      keys: ['aggiornamenti_fermo_minuti', 'aspetta che il computer sia fermo da', 'aggiornati quando sono via', 'attesa prima di aggiornarsi',
+        'aggiornamento a computer fermo', 'minuti fermo aggiornamento'],
+      costo: 1,
+      build(v) {
+        const ammessi = global.SN_CONST.AGGIORNAMENTI_FERMO_MINUTI;
+        const m = durataDetta(String(v == null ? '' : v).trim(), 'min');
+        if (m && m.rifiuto) return m;
+        if (!ammessi.includes(m)) return { rifiuto: `Filo può aspettare che il computer sia fermo da ${ammessi.join(', ')} minuti: scegline uno.` };
+        return { partial: { aggiornamenti: { fermoMinuti: m } }, label: `Si aggiorna a computer fermo → da ${m} minuti` };
+      },
+    },
     // Il canale (SPEC-DOMANDE.md §4.2): la scelta vale su ogni sistema, anche dove l'installazione è a mano.
     {
       scrive: ['aggiornamenti.canale'],
