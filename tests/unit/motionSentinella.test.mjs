@@ -203,6 +203,7 @@ const GIRI_JS = [
   { file: 'src/pages/dashboard/dashboard-editor-campo.js', nome: 'passo', attesa: false, perche: 'il velo del campo: una corsa che finisce, non un\'attesa' },
   { file: 'src/shared/schedeInChat.js', nome: 'veglia', attesa: false, perche: 'controlla il testo scritto dal codice, non disegna movimento' },
   { file: 'src/content/lettoreVideo.js', nome: 'tic', attesa: false, perche: 'il pallino della barra segue il video mentre va: è il tempo vero, non un\'attesa' },
+  { file: 'src/shared/fotoVista.js', nome: 'fai', attesa: false, perche: 'la foto che si stringe con la barra: una corsa che finisce, non un\'attesa' },
 ];
 const SEGNO_ATTESA_JS = /\|\|\s*2\.5\b/;
 

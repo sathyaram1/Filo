@@ -94,8 +94,11 @@
   // non lascia un buco fra le altre. L'ora c'è sempre.
   const SISTEMA_SEMPRE = SISTEMA.filter((s) => !s.dalComputer).map((s) => s.id);
   const DAL_COMPUTER = SISTEMA.filter((s) => s.dalComputer).map((s) => s.id);
-  // La griglia (#2781): tre colonne per sette righe, l'ultimo posto è del «+». Un posto vuoto è un buco voluto.
-  const COLONNE = 3;
+  // La griglia (#2781): tre colonne per sette righe, l'ultimo posto è del «+». Un posto vuoto è un buco voluto. I conti
+  // dei posti sono quelli di src/shared/grigliaApp.js, che nelle pagine si carica prima di questo file.
+  if (!global.SN_GRIGLIA_APP && typeof require === 'function') require('./grigliaApp.js');
+  const G = global.SN_GRIGLIA_APP;
+  const { COLONNE } = G;
   const CELLE = 20;
 
   const VERSIONE = 2;
@@ -441,8 +444,7 @@
   }
   const fraseNelPiu = (nomi) => partiNelPiu(nomi).map((p) => (typeof p === 'string' ? p : p.citazione)).join('');
   const cellaValida = (n) => (Number.isInteger(n) && n >= 0 && n < CELLE ? n : null);
-  // Un verso nella griglia: una riga su o giù, un posto prima o dopo.
-  const PASSI = { su: -COLONNE, giu: COLONNE, prima: -1, dopo: 1, sinistra: -1, destra: 1 };
+  const { PASSI } = G;
   // Il rifiuto dice le parole buone, lette dalla tabella dei passi che le accetta, così chi l'ha chiesto (di solito il
   // modello) riprova con una di quelle.
   const paroleDi = (passi) => [...Object.keys(passi), 'cima', 'fondo'];
@@ -456,18 +458,11 @@
   // `id` nel posto `cella`: chi ci stava prende il posto lasciato libero, così nient'altro si muove. Se `id` arriva da
   // fuori della griglia chi ci stava va nel primo posto libero, o nel «+» se non ce n'è.
   function posa(l, id, cella) {
-    const griglia = l.griglia.slice();
-    let riposti = l.riposti.filter((x) => x !== id);
-    const da = griglia.indexOf(id);
-    const chi = griglia[cella];
-    if (da >= 0) griglia[da] = null;
-    griglia[cella] = id;
-    if (chi && chi !== id) {
-      const libero = da >= 0 ? da : griglia.indexOf(null);
-      if (libero >= 0) griglia[libero] = chi;
-      else riposti = [...riposti, chi];
-    }
-    return { ...l, griglia, riposti };
+    const posti = l.griglia.map((x, c) => ({ id: x, c, w: 1, h: 1 })).filter((p) => p.id);
+    const r = G.posa(posti, id, cella, { celleMax: CELLE });
+    const griglia = l.griglia.map(() => null);
+    for (const p of r.posti) griglia[p.c] = p.id;
+    return { ...l, griglia, riposti: [...l.riposti.filter((x) => x !== id), ...r.fuori] };
   }
 
   // Le app (collegamenti, voci del computer) che non stanno né nella griglia né nel «+», nel primo posto libero, poi nel «+».

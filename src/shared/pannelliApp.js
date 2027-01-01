@@ -50,22 +50,41 @@
         { id: 'codifica', nome: 'Codifica', parole: ['utf-8', 'fine riga', 'a capo del file', 'charset'] },
       ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
     }),
-    // Una foto aperta (#3489): la colonna di icone di src/shared/fotoColonna.js. Gli elementi sono quelli in vista; gli
-    // altri stanno dietro il «+». Annulla e Copia non si spostano, quindi non sono qui.
+    // Una foto aperta (#3489, #4298): la barra è una griglia di app (src/shared/grigliaPannello.js), disegnate da
+    // src/shared/fotoApp.js. `griglia`: i posti di partenza [id, cella]. `misure`: le [larghezza, altezza] che l'app può
+    // avere, la prima è quella con cui entra; senza, è un'icona.
     foto: Object.freeze({
       nome: 'Foto',
       etichetta: 'Strumenti della foto',
-      partenza: Object.freeze(['copri', 'segna', 'ritaglia', 'ruota']),
-      forma: 2,
+      forma: 3,
+      griglia: Object.freeze([['copri', 0], ['segna', 1], ['ritaglia', 2], ['ruota', 3], ['peso', 4], ['dati', 5], ['luce', 6], ['filtri', 12],
+        ['annulla', 15], ['copia', 16], ['condividi', 17]].map((p) => Object.freeze(p))),
+      gruppi: Object.freeze({ segni: 'Nascondere e segnare', forma: 'Forma', luce: 'Luce', file: 'File', altro: 'Altro' }),
       elementi: Object.freeze([
-        { id: 'copri', nome: 'Copri', parole: ['censura', 'nascondi', 'oscura', 'copertura'] },
-        { id: 'segna', nome: 'Segna', parole: ['penna', 'freccia', 'riquadro', 'testo', 'evidenzia', 'scrivi'] },
-        { id: 'ritaglia', nome: 'Ritaglia', parole: ['taglia', 'ritaglio', 'proporzioni', 'quadrato', 'raddrizza'] },
-        { id: 'ruota', nome: 'Ruota', parole: ['gira', 'specchia', 'capovolgi', 'rotazione'] },
-        { id: 'peso', nome: 'Peso e formato', parole: ['peso', 'formato', 'dimensioni', 'megabyte', 'riduci'] },
-        { id: 'luce', nome: 'Luce e colore', parole: ['luce', 'colore', 'luminosità', 'contrasto', 'saturazione', 'calore', 'schiarisci', 'scurisci'] },
-        { id: 'filtri', nome: 'Filtri', parole: ['filtro', 'bianco e nero', 'seppia', 'vivido', 'sbiadito'] },
-        { id: 'dati', nome: 'Dati dello scatto', parole: ['posizione', 'metadati', 'luogo', 'data dello scatto'] },
+        { id: 'copri', gruppo: 'segni', nome: 'Copri', parole: ['censura', 'nascondi', 'oscura', 'copertura'] },
+        { id: 'cercaDati', gruppo: 'segni', nome: 'Cerca dati da coprire', parole: ['cerca dati', 'cerca i dati da coprire', 'dati da coprire', 'dati personali'] },
+        { id: 'segna', gruppo: 'segni', nome: 'Segna', parole: ['evidenzia', 'scrivi'] },
+        { id: 'freccia', gruppo: 'segni', nome: 'Freccia', parole: [] },
+        { id: 'penna', gruppo: 'segni', nome: 'Penna', parole: ['disegna'] },
+        { id: 'riquadro', gruppo: 'segni', nome: 'Riquadro', parole: ['rettangolo'] },
+        { id: 'testo', gruppo: 'segni', nome: 'Testo', parole: ['scritta'] },
+        { id: 'ritaglia', gruppo: 'forma', nome: 'Ritaglia', parole: ['taglia', 'ritaglio', 'proporzioni', 'quadrato'] },
+        { id: 'linea', gruppo: 'forma', nome: 'Raddrizza su una linea', parole: ['raddrizza', 'linea', 'orizzonte'] },
+        { id: 'ruota', gruppo: 'forma', nome: 'Ruota', parole: ['gira', 'rotazione'] },
+        { id: 'specchia', gruppo: 'forma', nome: 'Specchia', parole: ['specchio', 'capovolgi'] },
+        { id: 'luce', gruppo: 'luce', nome: 'Luce e colore', misure: [[3, 2], [1, 1]], parole: ['luce', 'colore', 'luminosità', 'contrasto', 'saturazione', 'calore', 'schiarisci', 'scurisci', 'cursori'] },
+        { id: 'filtri', gruppo: 'luce', nome: 'Filtri', misure: [[3, 1], [1, 1]], parole: ['filtro', 'bianco e nero', 'seppia', 'vivido', 'sbiadito'] },
+        { id: 'peso', gruppo: 'file', nome: 'Peso e formato', misure: [[1, 1], [3, 1]], parole: ['peso', 'formato', 'dimensioni', 'megabyte', 'riduci'] },
+        { id: 'dati', gruppo: 'file', nome: 'Dati dello scatto', misure: [[1, 1], [3, 1]], parole: ['posizione', 'metadati', 'luogo', 'data dello scatto'] },
+        { id: 'copia', gruppo: 'file', nome: 'Copia', parole: ['copiare', 'appunti'] },
+        { id: 'condividi', gruppo: 'file', nome: 'Condividi', parole: ['manda', 'invia', 'condivisione'] },
+        { id: 'salva', gruppo: 'file', nome: 'Salva una copia', parole: ['salva', 'esporta', 'scarica'] },
+        { id: 'sostituisci', gruppo: 'file', nome: 'Sostituisci l\'originale', parole: ['sostituisci', 'sovrascrivi'] },
+        { id: 'cartella', gruppo: 'file', nome: 'Mostra nella cartella', parole: ['cartella', 'apri la cartella'] },
+        { id: 'annulla', gruppo: 'altro', nome: 'Annulla', parole: ['indietro'] },
+        { id: 'rifai', gruppo: 'altro', nome: 'Rifai', parole: ['avanti', 'ripeti'] },
+        { id: 'originale', gruppo: 'altro', nome: 'Torna all\'originale', parole: ['originale', 'ripristina', 'togli le modifiche'] },
+        { id: 'confronta', gruppo: 'altro', nome: 'Confronta', parole: ['confronto', 'prima e dopo', 'mostra l\'originale'] },
       ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
     }),
     // Un foglio di calcolo o un CSV aperto come tabella (#3495, src/pages/foglio/).
@@ -136,19 +155,66 @@
     }),
   });
 
-  // I gruppi di prima (#2347) erano altri e più grossi: chi li aveva disposti a modo suo ritrova in vista quelli che aveva
-  // messo in vista; chi non li aveva toccati parte dai quattro strumenti. Vale per un salvato senza `forma`.
-  const FOTO_DI_PRIMA = Object.freeze(['orienta', 'ritaglia', 'luce', 'colore', 'filtri', 'modifiche', 'esporta']);
-  function daiGruppiDiPrima(o) {
-    const c = CATALOGHI.foto;
-    const vecchi = lista(o.elementi);
-    if (vecchi.join() === FOTO_DI_PRIMA.join()) return c.partenza;
-    const suoi = vecchi.map((id) => (id === 'orienta' ? 'ruota' : id === 'colore' ? 'luce' : id));
-    return [...c.partenza, ...suoi.filter((id) => ['luce', 'filtri'].includes(id))];
-  }
-
   const lista = (v) => (Array.isArray(v) ? v : []);
   const testo = (v) => (typeof v === 'string' ? v : '');
+
+  // ── la griglia (#4298): i conti sono quelli di src/shared/grigliaApp.js ──
+  function G() {
+    if (!global.SN_GRIGLIA_APP && typeof require === 'function') require('./grigliaApp.js');
+    return global.SN_GRIGLIA_APP;
+  }
+  const ICONA = Object.freeze([Object.freeze([1, 1])]);
+  const misure = (app, id) => { const e = elemento(app, id); return e ? e.misure || ICONA : null; };
+  const grigliaDi = (app, posti) => G().normalizza(posti, (id) => misure(app, id));
+  const entra = (app, posti, id) => { const [w, h] = misure(app, id)[0]; return [...posti, { id, c: G().libera(posti, w, h), w, h }]; };
+  const grigliaDiPartenza = (app) => grigliaDi(app, CATALOGHI[app].griglia.map(([id, c]) => { const [w, h] = misure(app, id)[0]; return { id, c, w, h }; }));
+
+  // Prima la foto aveva una colonna di icone (forma 2), e prima ancora altri gruppi (senza forma). Chi li aveva disposti
+  // ritrova in cima i suoi, nel suo ordine, e fuori quelli che aveva tolto; il nuovo entra dopo. Chi non li aveva toccati
+  // parte dalla griglia iniziale.
+  const COLONNA_FOTO = Object.freeze(['copri', 'segna', 'ritaglia', 'ruota']);
+  const GRUPPI_FOTO = Object.freeze(['orienta', 'ritaglia', 'luce', 'colore', 'filtri', 'modifiche', 'esporta']);
+  function dallaColonna(app, o) {
+    let suoi = lista(o.elementi).filter((id) => typeof id === 'string');
+    if (!o.forma) {
+      if (suoi.join() === GRUPPI_FOTO.join()) return grigliaDiPartenza(app);
+      suoi = [...COLONNA_FOTO, ...suoi.map((id) => (id === 'colore' ? 'luce' : id)).filter((id) => ['luce', 'filtri'].includes(id))];
+    }
+    suoi = [...new Set(suoi)].filter((id) => noto(app, id));
+    if (suoi.join() === COLONNA_FOTO.join()) return grigliaDiPartenza(app);
+    let posti = suoi.map((id, c) => ({ id, c, w: 1, h: 1 }));
+    for (const [id] of CATALOGHI[app].griglia) if (!suoi.includes(id) && !COLONNA_FOTO.includes(id)) posti = entra(app, posti, id);
+    return grigliaDi(app, posti);
+  }
+
+  // Una mossa sulla griglia → lo stato nuovo, o null se non si può. m: { op: 'posa' (cella? | primaDi?: il posto di
+  // quello, che gli resta accanto | niente: il primo posto libero; misura?) | 'togli' | 'scambia' | 'sposta' (verso) | 'misura' (misura) | 'rimetti' | 'disponi' (griglia: una
+  // di prima, per annullare) | 'blocca' (bloccato), id }
+  function mossaGriglia(app, stato, m) {
+    const s = normalizza(app, stato);
+    if (!s || !s.griglia || !m) return null;
+    const con = (posti) => ({ ...s, ...conGriglia(app, posti) });
+    if (m.op === 'rimetti') return con(grigliaDiPartenza(app));
+    if (m.op === 'disponi') return Array.isArray(m.griglia) ? con(m.griglia) : null;
+    if (m.op === 'blocca') return { ...s, bloccato: m.bloccato === true };
+    const { id } = m;
+    const mie = misure(app, id);
+    if (!mie) return null;
+    const qui = s.griglia.find((p) => p.id === id) || null;
+    const chiesta = Array.isArray(m.misura) ? mie.find((x) => x[0] === m.misura[0] && x[1] === m.misura[1]) : null;
+    if (m.op === 'togli') return qui ? con(G().togli(s.griglia, id)) : null;
+    if (m.op === 'misura') return qui && chiesta ? con(G().ridimensiona(s.griglia, id, chiesta[0], chiesta[1])) : null;
+    if (m.op === 'posa' || m.op === 'scambia' || m.op === 'sposta') {
+      const rif = s.griglia.find((p) => p.id === (m.primaDi || m.con) && p.id !== id);
+      if (rif && m.op === 'posa' && !Number.isInteger(m.cella)) return con(G().accanto(s.griglia, id, rif.id, ...(chiesta || (qui ? [qui.w, qui.h] : mie[0]))));
+      const cella = Number.isInteger(m.cella) && m.cella >= 0 ? m.cella : rif ? rif.c : m.op === 'sposta' ? G().cellaNelVerso(s.griglia, id, m.verso) : null;
+      const [w, h] = chiesta || (qui ? [qui.w, qui.h] : mie[0]);
+      if (cella !== null) return con(G().posa(s.griglia, id, cella, { w, h }).posti);
+      return m.op === 'posa' ? (qui ? s : con(entra(app, s.griglia, id))) : null;
+    }
+    return null;
+  }
+  const conGriglia = (app, posti) => { const griglia = grigliaDi(app, posti); return { griglia, elementi: griglia.map((p) => p.id) }; };
 
   function catalogo(app) {
     return Object.prototype.hasOwnProperty.call(CATALOGHI, app) ? CATALOGHI[app] : null;
@@ -187,11 +253,15 @@
     const c = catalogo(app);
     if (!c) return null;
     const o = v && typeof v === 'object' ? v : null;
+    if (c.griglia) {
+      const posti = o && o.forma === c.forma && Array.isArray(o.griglia) ? o.griglia
+        : o && Array.isArray(o.elementi) ? dallaColonna(app, o) : grigliaDiPartenza(app);
+      return { ...conGriglia(app, posti), bloccato: !!(o && o.bloccato === true), config: {}, migrato: !!(o && o.migrato), forma: c.forma };
+    }
     const elementi = [];
     const vecchia = !!(c.forma && o && Array.isArray(o.elementi) && o.forma !== c.forma);
     const scelti = !(o && Array.isArray(o.elementi)) ? c.partenza
-      : app === 'foto' ? (o.forma ? o.elementi : daiGruppiDiPrima(o))
-        : vecchia ? [...c.partenza, ...o.elementi.filter((id) => !c.partenzaPrima.includes(id))] : o.elementi;
+      : vecchia ? [...c.partenza, ...o.elementi.filter((id) => !c.partenzaPrima.includes(id))] : o.elementi;
     for (const id of scelti) {
       if (typeof id === 'string' && noto(app, id) && !elementi.includes(id)) elementi.push(id);
     }
@@ -208,6 +278,7 @@
   // La disposizione di partenza, senza perdere le regolazioni degli strumenti.
   function rimetti(app, stato) {
     const s = normalizza(app, stato);
+    if (s && s.griglia) return mossaGriglia(app, s, { op: 'rimetti' });
     return s && { ...s, elementi: [...catalogo(app).partenza] };
   }
 
@@ -317,9 +388,45 @@
     return contiene.length === 1 ? contiene[0].id : null;
   }
 
+  // Una mossa detta a parole (la chat, l'Aiuto, la casella della foto) → { op } per chi la conserva, o { errore }.
+  // m: { operazione, elemento, dove: cima | fondo | prima | dopo, accanto: l'elemento di cui prendere il posto }
+  function aParole(app, stato, m) {
+    const s = normalizza(app, stato);
+    const fai = piano(m && m.operazione);
+    if (!s) return { errore: 'app sconosciuta' };
+    if (fai === 'rimetti') return { op: { op: 'rimetti' } };
+    if (fai === 'annulla') return { op: { op: 'annulla' } };
+    const id = risolvi(app, m && m.elemento);
+    if (!id) return { errore: 'elemento sconosciuto', disponibili: catalogo(app).elementi.map((e) => e.nome) };
+    const dentro = s.elementi.includes(id);
+    if (fai === 'togli') return { id, op: { op: 'togli', id } };
+    if (fai === 'riduci' || fai === 'ingrandisci') {
+      const qui = s.griglia && s.griglia.find((p) => p.id === id);
+      const tutte = misure(app, id).slice().sort((a, b) => a[0] * a[1] - b[0] * b[1]);
+      if (!s.griglia || tutte.length < 2) return { id, errore: 'questo elemento ha una misura sola' };
+      if (!qui) return { id, errore: 'questo elemento non è nella barra: prima va aggiunto' };
+      return { id, op: { op: 'misura', id, misura: [...(fai === 'riduci' ? tutte[0] : tutte[tutte.length - 1])] } };
+    }
+    if (fai !== 'aggiungi' && fai !== 'sposta') return { errore: 'operazione sconosciuta' };
+    if (fai === 'sposta' && !dentro) return { id, errore: 'questo elemento non è nella barra: prima va aggiunto' };
+    const accanto = m.accanto ? risolvi(app, m.accanto) : null;
+    const dove = piano(m.dove);
+    if (accanto && accanto !== id) return { id, op: { op: 'posa', id, primaDi: accanto } };
+    if (fai === 'sposta' && !DOVE.includes(dove)) return { id, errore: `manca dove: ${DOVE.join(', ')}, o accanto a quale elemento` };
+    if (s.griglia) {
+      if (dentro && dove) return { id, op: { op: 'sposta', id, verso: dove } };
+      return { id, op: { op: 'posa', id, ...(dove === 'cima' ? { cella: 0 } : {}) } };
+    }
+    const altri = s.elementi.filter((x) => x !== id);
+    const i = s.elementi.indexOf(id);
+    const davanti = { cima: altri[0], prima: altri[Math.max(0, i - 1)], dopo: altri[i + 1] }[dentro || dove === 'cima' ? dove : 'fondo'];
+    return { id, op: { op: 'posa', id, primaDi: davanti || null } };
+  }
+  const DOVE = Object.freeze(['cima', 'fondo', 'prima', 'dopo']);
+
   // Il nome di uno strumento detto a parole, quando chi racconta la mossa non sa quale app aveva davanti.
   function nomeDetto(detto, app) {
-    for (const a of catalogo(app) ? [app] : ['editor', 'codice']) {
+    for (const a of catalogo(app) ? [app] : ['editor', 'codice', 'foto']) {
       const id = risolvi(a, detto);
       if (id) return nome(a, id);
     }
@@ -329,6 +436,6 @@
   global.SN_PANNELLI_APP = Object.freeze({
     nomeDetto,
     CATALOGHI, CONTI, catalogo, elemento, noto, nome, normalizza, posa, togli, scambia, rimetti, configura, configDaModuli, migra, migraConfig,
-    scorciatoie, risolvi,
+    scorciatoie, risolvi, aParole, misure, mossaGriglia,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -71,7 +71,7 @@
   const DI_MANO = new Set(['annulla', 'ripristina', 'copia', 'salva', 'sostituisci']);
 
   // Com'è la foto adesso, in parole: gli id servono a togliere o a coprire un oggetto preciso.
-  function situazione({ foto, stato: s, dati = [], limite = null, peso = 0 }) {
+  function situazione({ foto, stato: s, dati = [], limite = null, peso = 0, barra = '' }) {
     const [w, h] = [foto.bitmap.width, foto.bitmap.height];
     const a = M().areaRitaglio(w, h, s);
     const righe = [`Misure: ${a.w} × ${a.h} pixel${s.ritaglio ? `, ritagliata da ${w} × ${h}` : ''}. Formato: ${M().tipoUscita(foto.tipo, s).split('/')[1]}${peso ? `, ${Math.round(peso / 1e4) / 100} MB` : ''}.`];
@@ -86,6 +86,7 @@
     const dove = (punti) => scatola(punti.map((p) => aVista(w, h, s, p))).join(',');
     if (s.coperture.length) righe.push('Coperture già messe (x1,y1,x2,y2):', ...s.coperture.map((c) => `- ${c.id}: ${c.tipo || 'zona'} ${dove(c.p)}`));
     if (s.segni.length) righe.push('Segni già messi:', ...s.segni.map((g) => `- ${g.id}: ${g.forma}${g.testo ? ` «${g.testo.slice(0, 80)}»` : ''} ${dove(g.p)}`));
+    if (barra) righe.push(barra);
     const vivi = dati.map((d, i) => ({ d, id: `d${i + 1}` })).filter((x) => leggibile(x.d, w, h, s));
     if (vivi.length) righe.push('Dati personali trovati da Filo e ancora leggibili (posizioni esatte):', ...vivi.map((x) => `- ${x.id}: ${x.d.tipo} ${dove(angoliDi(x.d))}`));
     return righe.join('\n');
@@ -105,6 +106,7 @@
     for (const p of (Array.isArray(passi) ? passi : []).slice(0, MAX_PASSI)) {
       if (!p || typeof p !== 'object') continue;
       const fai = String(p.fai || '').toLowerCase();
+      if (fai === 'barra') { out.push({ nome: '', azione: 'barra', quanti: p }); continue; }
       if (DI_MANO.has(fai)) { out.push({ nome: '', azione: fai, quanti: Math.max(1, Math.min(200, Math.round(num(p.quanti)) || 1)) }); continue; }
       if (fai === 'copri') {
         const c = colore(p.colore, tinta);
@@ -245,7 +247,7 @@
   }
 
   // Una richiesta: guarda, fa i passi uno alla volta, e se serve riguarda. `conosce()` → { dati, misure, limite };
-  // `passo(p)` a ogni passo fatto; `azione(nome, quanti)` per ciò che non è uno stato; `fermo()` → vero se l'utente ha fermato.
+  // `passo(p)` a ogni passo fatto; `azione(nome, quanti)` per ciò che non è uno stato (per la barra, il passo intero); `fermo()` → vero se l'utente ha fermato.
   async function lavora({ sess, richiesta, prima = [], conosce, passo, azione, fermo }) {
     const foto = sess.foto();
     const fatti = [];
@@ -256,7 +258,7 @@
       const p = sess.peso();
       const r = await domanda(global.SN_CONST.ACTIONS.PHOTO_EDIT, {
         dataUrl: await vedi(foto.bitmap, s0), richiesta, prima, fatti,
-        situazione: situazione({ foto, stato: s0, dati: noto.dati, limite: noto.limite, peso: p ? p.byte : M().eOriginale(s0) ? foto.blob.size : 0 }),
+        situazione: situazione({ foto, stato: s0, dati: noto.dati, limite: noto.limite, barra: noto.barra, peso: p ? p.byte : M().eOriginale(s0) ? foto.blob.size : 0 }),
       });
       if (fermo()) return { ok: true, fermata: true, risposta, fatti };
       if (!r.ok) return { ...r, fatti };

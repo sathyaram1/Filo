@@ -5,8 +5,8 @@
   'use strict';
 
   const DISEGNI = {
-    ruota: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
-    ruotaSx: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+    // «Ruota» di Filo allo specchio: un foglio che gira, che accanto ad Annulla non si confonde.
+    ruotaSx: '<rect x="11.500" y="9" width="9" height="11.500" rx="1.500"/><path d="M13 4.500h-2.500a6 6 0 0 0-6 6V14"/><path d="M7.700 11.200l-3.200 3.200L2 11.200"/>',
     specchiaH: '<path d="m3 7 5 5-5 5V7"/><path d="m21 7-5 5 5 5V7"/><path d="M12 3v2M12 9v2M12 15v2M12 21v-1"/>',
     specchiaV: '<path d="m7 3 5 5 5-5H7"/><path d="m7 21 5-5 5 5H7"/><path d="M3 12h2M9 12h2M15 12h2M21 12h-1"/>',
     ritaglia: '<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>',
@@ -24,6 +24,15 @@
     '4:3': '<rect x="4" y="6" width="16" height="12" rx="1"/>',
     '16:9': '<rect x="2.500" y="7" width="19" height="10.700" rx="1"/>',
     luce: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/>',
+    contrasto: '<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17M12 8h7M12 12h8.500M12 16h7"/>',
+    saturazione: '<path d="M12 3.500c4 4.500 6 7.300 6 10.500a6 6 0 0 1-12 0c0-3.200 2-6 6-10.500z"/>',
+    calore: '<path d="M10 13.500V5a2 2 0 0 1 4 0v8.500a4 4 0 1 1-4 0z"/>',
+    dati: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.600v.1"/>',
+    confronta: '<rect x="3" y="5" width="18" height="14" rx="1.500"/><path d="M12 3v18"/><path d="M12 6h8v12h-8z" fill="currentColor" stroke="none" opacity="0.45"/>',
+    spostaPrima: '<path d="M11 6l-6 6 6 6M5 12h9M19 5v14"/>',
+    spostaDopo: '<path d="M13 6l6 6-6 6M19 12h-9M5 5v14"/>',
+    piuGrande: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
+    piuPiccola: '<path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/>',
     peso: '<path d="M6 8h12l2.500 11.500a1 1 0 0 1-1 1.200H4.500a1 1 0 0 1-1-1.200z"/><path d="M9 8a3 3 0 1 1 6 0"/>',
     filtri: '<circle cx="9" cy="10" r="5.500"/><circle cx="15" cy="10" r="5.500"/><circle cx="12" cy="15" r="5.500"/>',
     spunta: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
@@ -34,7 +43,7 @@
     ferma: '<rect x="6" y="6" width="12" height="12" rx="2.500" fill="currentColor" stroke="none"/>',
     cerca: '<path d="M4 6h9M4 10h6M4 14h5"/><circle cx="15.500" cy="14.500" r="4"/><path d="m18.500 17.500 3 3"/>',
   };
-  const DI_FILO = { segna: 'pencil', dati: 'location', piu: 'plus', annulla: 'undo', rifai: 'redo', copia: 'copy', togli: 'trash', salva: 'download', chiudi: 'close', cartella: 'binOpen', originale: 'putBack', sostituisci: 'replace', rimetti: 'retry', viaDallaColonna: 'eyeOff' };
+  const DI_FILO = { segna: 'pencil', luogo: 'location', condividi: 'share', tornaOriginale: 'history', piu: 'plus', annulla: 'undo', rifai: 'redo', copia: 'copy', togli: 'trash', salva: 'download', chiudi: 'close', cartella: 'folder', originale: 'putBack', sostituisci: 'replace', rimetti: 'retry', viaDallaColonna: 'eyeOff' };
 
   function icona(nome, n = 18) {
     if (DISEGNI[nome]) return global.SN_ICONS_UTIL && global.SN_ICONS_UTIL.wrap ? global.SN_ICONS_UTIL.wrap(DISEGNI[nome], { size: n }) : '';
@@ -48,7 +57,7 @@
     const a = aperto;
     aperto = null;
     document.removeEventListener('pointerdown', a.fuori, true);
-    document.removeEventListener('keydown', a.tasti, true);
+    window.removeEventListener('keydown', a.tasti, true);
     window.removeEventListener('blur', chiudi);
     a.el.remove();
     if (a.alChiudere) a.alChiudere();
@@ -104,7 +113,8 @@
     };
     aperto = { el, fuori, tasti, alChiudere };
     document.addEventListener('pointerdown', fuori, true);
-    document.addEventListener('keydown', tasti, true);
+    // Su window: la foto sotto ascolta prima di lui sul documento, e il suo Esc chiuderebbe la barra o la foto intera.
+    window.addEventListener('keydown', tasti, true);
     window.addEventListener('blur', chiudi);
     return true;
   }

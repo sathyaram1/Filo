@@ -32,6 +32,21 @@ test('l\'Editor parte con Conteggio, Cerca e sostituisci e Commenta; grassetto, 
   assert.equal(P.normalizza('mazzi', {}), null);
 });
 
+test('la griglia della foto: messo accanto a un altro, uno strumento gli resta accanto e gli altri scorrono senza muovere i widget', () => {
+  const s = P.normalizza('foto', null);
+  const muovi = (elemento, accanto) => {
+    const { op } = P.aParole('foto', s, { operazione: s.elementi.includes(elemento) ? 'sposta' : 'aggiungi', elemento, accanto });
+    return P.mossaGriglia('foto', s, op);
+  };
+  const posti = (r) => r.griglia.map((p) => `${p.id}${p.c}`).join(' ');
+  assert.equal(posti(s), 'copri0 segna1 ritaglia2 ruota3 peso4 dati5 luce6 filtri12 annulla15 copia16 condividi17');
+  assert.equal(posti(muovi('testo', 'segna')), 'copri0 testo1 segna2 ritaglia3 ruota4 peso5 luce6 filtri12 dati15 annulla16 copia17 condividi18');
+  assert.equal(posti(muovi('copia', 'segna')), 'copri0 copia1 segna2 ritaglia3 ruota4 peso5 luce6 filtri12 dati15 annulla16 condividi17');
+  assert.equal(posti(muovi('copri', 'dati')), 'segna0 ritaglia1 ruota2 peso3 copri4 dati5 luce6 filtri12 annulla15 copia16 condividi17');
+  assert.equal(posti(muovi('segna', 'ritaglia')), posti(s), 'già accanto: niente si muove');
+  assert.equal(posti(muovi('filtri', 'copri')), 'filtri0 copri3 segna4 ritaglia5 ruota6 peso7 dati8 luce9 annulla15 copia16 condividi17');
+});
+
 test('le mosse: entrare, spostarsi, uscire; niente doppioni, niente ignoti', () => {
   let s = P.normalizza('editor', null);
   s = P.posa('editor', s, 'bold', 'search-replace');

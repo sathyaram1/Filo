@@ -21,10 +21,7 @@
   const lettore = window.SN_FOTO_VISTA.crea({
     radice: document.getElementById('lettore'),
     sfoglia: (verso) => { if (!id) return false; vicina(verso); return true; },
-    voci: () => (id ? [
-      { nome: 'Mostra nella cartella', icona: 'cartella', fa: () => disco('mostra') },
-      ...(lettore.sessione() && lettore.sessione().modificata() ? [{ nome: 'Sostituisci l\'originale', icona: 'sostituisci', fa: sostituisci }] : []),
-    ] : []),
+    file: () => (id ? { sostituisci, mostra: () => disco('mostra') } : null),
   });
   lettore.img.id = 'foto';
 
@@ -109,10 +106,10 @@
   window.addEventListener('focus', rileggi);
   try { chrome.runtime.onMessage.addListener((m) => { if (m && m.type === MSG.TAB_IN_VISTA && m.inVista) rileggi(); }); } catch (_) {}
 
-  // «Modifica» dal tasto destro sulla foto di questa pagina: gli strumenti ci sono già, si allarga la colonna.
+  // «Modifica» dal tasto destro sulla foto di questa pagina: gli strumenti ci sono già, si apre la barra.
   document.addEventListener('filo-ritocca', (e) => {
     e.preventDefault();
-    lettore.colonna.apri();
+    lettore.pannello.apri('tasto');
   });
   window.SN_FOTO_PROPOSTE.daChat(() => (assente.hidden ? lettore.proposte : null));
 

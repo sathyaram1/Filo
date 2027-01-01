@@ -1,4 +1,4 @@
-// Una foto del documento scelta con un clic si modifica sul posto (#2347, #3489): la colonna delle foto prende il posto degli
+// Una foto del documento scelta con un clic si modifica sul posto (#2347, #3489): le app della foto prendono il posto degli
 // strumenti del testo, e fuori dalla foto tornano quelli. Il documento tiene originale e passi, ma nella pagina (e quindi in
 // ciò che si copia) c'è solo la versione modificata. Il ritocco: src/shared/fotoRitocco.js.
 
@@ -148,8 +148,11 @@
     sotto.className = 'ed-foto-sotto';
     sotto.hidden = true;
     document.body.appendChild(sotto);
-    const proposte = global.SN_FOTO_PROPOSTE ? global.SN_FOTO_PROPOSTE.crea({ dove: sotto, casella: false }) : null;
-    const colonna = global.SN_FOTO_COLONNA.crea({ host: document.body, cercaDati: () => (proposte ? proposte.cercaDati() : null) });
+    const proposte = global.SN_FOTO_PROPOSTE ? global.SN_FOTO_PROPOSTE.crea({
+      dove: sotto, casella: false, barra: { comanda: (m) => app.barra.comanda(m), situazione: () => app.barra.situazione() },
+    }) : null;
+    const app = global.SN_FOTO_APP.crea({ cercaDati: () => (proposte ? proposte.cercaDati() : null) });
+    app.collega(pannello);
 
     // ── nell'ordine in cui sono avvenuti: Ctrl+Z toglie il ritocco se dopo di lui il testo non è cambiato ──
     const fatti = [];
@@ -194,7 +197,6 @@
       if (sess) sess.sospendi();
       sess = null;
       sotto.hidden = true;
-      colonna.accendi(false);
       if (spinta) { document.documentElement.style.removeProperty('--ed-spinta-foto'); spinta = null; }
       pannello.cambiaApp('editor', opts.editor.elementi, opts.editor.extra);
     }
@@ -250,18 +252,17 @@
           passo: (delta) => passo(img, delta),
           tocca: () => false,
           scoperti: () => (proposte ? proposte.scoperti() : null),
-          esci: () => { lascia(); return true; },
+          esci: () => { if (pannello.aperto() && !pannello.tiene()) pannello.chiudi(); else lascia(); return true; },
         });
         sessioni.set(img, s);
       }
       sess = s;
       // Il pannello bloccato teneva stretto il foglio: resta così, o la riga che si stava leggendo salterebbe.
-      if (pannello.bloccato() && pannello.aperto()) {
+      if (pannello.tiene() && pannello.aperto()) {
         spinta = getComputedStyle(document.documentElement).getPropertyValue('--pd-spinta') || '0px';
         document.documentElement.style.setProperty('--ed-spinta-foto', spinta);
       }
-      pannello.cambiaApp('');
-      colonna.accendi(true);
+      pannello.cambiaApp(global.SN_FOTO_APP.APP, app.definizioni, { ...app.extra, avviso: opts.avviso });
       sotto.hidden = false;
       posaSotto();
     }
@@ -297,7 +298,7 @@
       if (!scelta || e.button !== 0) return;
       const t = e.target;
       if (t === scelta || !t || !t.closest) return;
-      if (t.closest('.fc-colonna, .fc-altro, .fc-box, .fr-piano, .ed-foto-sotto, .sn-menu, .pd-menu, .sn-sidebar, .ed-toasts')) return;
+      if (t.closest('.pd-pannello, .pd-striscia, .gp-elenco, .fc-box, .fr-piano, .ed-foto-sotto, .sn-menu, .pd-menu, .sn-sidebar, .ed-toasts')) return;
       lascia();
     }, true);
     docEl.addEventListener('keydown', (e) => {

@@ -48,7 +48,8 @@
         + `Esempio: "metti in grassetto i titoli" → {"text":"Fatto: titoli in grassetto.","formatta":[{"op":"format","target":"headings","style":"bold","value":true}]}\n`
         + `A una domanda o a una richiesta di analisi rispondi solo con "text", senza "formatta".\n`
         + `Gli strumenti dell'Editor stanno nel pannello che si apre dal bordo destro: per aprirlo, chiuderlo, tenerlo aperto o `
-        + `metterci e toglierci uno strumento usa l'azione di Filo {"action":"filo","filo":{"type":"PANNELLO_APP","operazione":"apri"|"chiudi"|"blocca"|"sblocca"|"aggiungi"|"togli","elemento":"<per aggiungi e togli>"},"text":"<breve conferma>"}. `
+        + `metterci e toglierci uno strumento usa l'azione di Filo {"action":"filo","filo":{"type":"PANNELLO_APP","operazione":"apri"|"chiudi"|"blocca"|"sblocca"|"aggiungi"|"togli"|"sposta","elemento":"<per aggiungi, togli e sposta>","dove":"cima"|"fondo"|"prima"|"dopo"},"text":"<breve conferma>"}. `
+        + `Con una foto scelta gli strumenti sono quelli della foto, e valgono anche "riduci", "ingrandisci", "rimetti" e "annulla". `
         + `Per modificare una foto del documento (ritagliarla, raddrizzarla, coprire dati, frecce e scritte, luce): la stessa azione con "operazione":"foto" e "richiesta":"<cosa vuole l'utente, a parole sue>".\n`
         + esterno().imbusta({ tipo: 'DOCUMENTO_EDITOR', testo: `${titolo ? `Titolo: ${titolo}\n\n` : ''}${documento.testo}` }) + '\n'
         + (selezione

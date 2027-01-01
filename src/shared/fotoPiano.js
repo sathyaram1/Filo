@@ -544,8 +544,5 @@
     };
   }
 
-  // Ciò che sta sopra la foto è della foto: un clic lì non la lascia e non chiude il pannello.
-  const appartiene = (t) => !!(t && t.closest && t.closest('.fr-piano, .fc-colonna, .fc-altro'));
-
-  global.SN_FOTO_PIANO = Object.freeze({ crea, appartiene, conAngolo });
+  global.SN_FOTO_PIANO = Object.freeze({ crea, conAngolo });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
