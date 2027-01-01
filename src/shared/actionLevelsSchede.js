@@ -79,7 +79,7 @@
         return a && a.rimetti === true ? 'Pagina non rimessa' : 'Pagina non tolta';
       },
     },
-    // #884 — le schede chiuse: titoli e riassunti scritti dai siti (o da un modello che li ha letti).
+    // #884
     SCHEDE_CHIUSE: {
       costo: 0,
       describe: (a) => {
