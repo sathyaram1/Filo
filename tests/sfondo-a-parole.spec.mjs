@@ -138,9 +138,8 @@ test('una foto già mostrata in chat diventa lo sfondo dal tasto destro e a paro
   expect(await larga()).toBe(1600);
 
   await chiedi(page, 'anzi, metti la seconda');
-  await expect.poll(() => confirmText(page), { timeout: 20_000 }).toContain('che ti ho mostrato');
-  await clickConfirm(page, 'ok');
-  await expect.poll(() => sfondo(page), { timeout: 10_000 }).not.toBe(prima);
+  await expect.poll(() => sfondo(page), { timeout: 20_000 }).not.toBe(prima);
+  expect(await confirmText(page)).toBe('');
   expect(await larga()).toBe(1600);
 });
 
