@@ -522,7 +522,7 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     } else if (g) {
       const tutte = D.scelta(g).flatMap((x) => [{ f: x.resta, resta: true, d: x.d }, ...x.via.map((f) => ({ f, d: x.d }))]);
       righe = tutte.slice(0, 40).map((x, i) => r({ id: `f${i}`, nome: path.basename(x.f.p), peso: x.d, motivo: x.resta ? 'questo resta' : '' }));
-      if (tutte.length > 40) righe.push(r({ id: 'altri', tipo: 'avvio', nome: `e altri ${tutte.length - 40}` }));
+      if (tutte.length > 40) righe.push(r({ id: 'altri', menu: 'muta', nome: `e altri ${tutte.length - 40}` }));
     } else if (t.tipo === 'calo') {
       const ignoti = t.peso - t.voci.reduce((n, v) => n + v.peso, 0);
       righe = t.voci.map((v, i) => r({ id: `c${i}`, nome: v.nome || breve(L, v.percorso), motivo: v.nome ? breve(L, v.percorso) : '', peso: v.peso }));
