@@ -72,7 +72,7 @@ function clicDuranteInstallazione({ piattaforma = process.platform, argv = proce
   if (piattaforma !== 'win32' || diUnAggiornamento(argv)) return false;
   const s = leggiFile();
   if (!s || s.versione === electron().app.getVersion() || ora - s.ora < 0 || ora - s.ora > INSTALLAZIONE_MS) return false;
-  return scrivi({ ...s, richiesta: true });
+  return richiesta();
 }
 
 function sulloSchermo(r) {
