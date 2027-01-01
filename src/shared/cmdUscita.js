@@ -4,10 +4,9 @@
   'use strict';
   const P = global.SN_CMD_PARTI;
   const {
-    LETTORI, ELENCHI, ELENCHI_COL_TESTO, ELENCA_CARTELLA, SPOSTAMENTI, LETTI_DAL_TUBO, operandiLettore, operandiGrep,
-    operandiFindstr, operandiSls, operandiRg, argomenti, dove, fuoriDa, contesto, assolutoDi, valoreDuePunti, parametro,
-    qualeFind, shellPosix, forsePowerShell, JOLLY, nomeNorm, segniInterni, mascheraSeparatori, sequenzaDiTubi,
-    famigliaDi, comeLaShell, programOf, dequote, spostati, chiaveCwd,
+    LETTORI, ELENCHI, ELENCHI_COL_TESTO, ELENCA_CARTELLA, LETTI_DAL_TUBO, operandiLettore, operandiGrep, operandiFindstr,
+    operandiSls, operandiRg, argomenti, valoreDuePunti, parametro, qualeFind, shellPosix, forsePowerShell, JOLLY, nomeNorm,
+    programOf, dequote,
   } = P;
   // Solo nel main (e nelle prove): un collegamento si segue sul disco. Senza, vale il percorso scritto.
   const fs = (() => { try { return typeof require === 'function' ? require('node:fs') : null; } catch (_) { return null; } })();
