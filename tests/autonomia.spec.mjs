@@ -3,7 +3,7 @@
 // risponde: tests/guardiano.spec.mjs. Ogni cella della tabella: tests/unit/autonomia.test.mjs.
 import { test, expect } from './fixtures/electron.mjs';
 import { CONFIRM_HOST, confirmState, confirmText, clickConfirm, scrollConfirmToEnd, fillConfirmInput } from './helpers/confirm.mjs';
-import { home, modelloFinto, ripristina, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
+import { home, modelloFinto, guardianoPassa, ripristina, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { cartellaInCasa } from './helpers/percorsi.mjs';
 import { writeFileSync, rmSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
