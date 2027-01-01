@@ -286,7 +286,8 @@
   }
 
   // Dove porta davvero un percorso assoluto, oltre collegamenti e giunzioni: la parte che sul disco non c'è resta com'è.
-  function realeDi(a, win) {
+  // `mancano`: i percorsi che il disco ha già detto che non ci sono; ciò che sta sotto non si chiede.
+  function realeDi(a, win, mancano = new Set()) {
     const vero = fs && (fs.realpathSync.native || fs.realpathSync);
     if (!vero || !a) return a;
     const sep = win ? '\\' : '/';
