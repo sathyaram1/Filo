@@ -421,6 +421,15 @@ class PropostaEmail {
     try { this.restituisci(c.wc); } catch (_) {}
   }
 
+  // La × di una riga. Non aspetta la pausa: rifiutare non cede niente, e si riaccende dalle preferenze.
+  _mai(d) {
+    const c = this.c;
+    const riga = c && this.mostrata && Number(d && d.giro) === this.giro ? c.righe[Number(d.i)] : null;
+    if (!riga || !riga.mai) return;
+    spegni(this.win, riga.tipo);
+    try { this.restituisci(c.wc); } catch (_) {}
+  }
+
   _menu(d) {
     const c = this.c;
     if (!c || !this.mostrata || !this.vista || Number(d && d.giro) !== this.giro) return;
