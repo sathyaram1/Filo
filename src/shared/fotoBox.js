@@ -43,7 +43,7 @@
     ferma: '<rect x="6" y="6" width="12" height="12" rx="2.500" fill="currentColor" stroke="none"/>',
     cerca: '<path d="M4 6h9M4 10h6M4 14h5"/><circle cx="15.500" cy="14.500" r="4"/><path d="m18.500 17.500 3 3"/>',
   };
-  const DI_FILO = { segna: 'pencil', dati: 'location', piu: 'plus', annulla: 'undo', rifai: 'redo', copia: 'copy', togli: 'trash', salva: 'download', chiudi: 'close', cartella: 'binOpen', originale: 'putBack', sostituisci: 'replace', rimetti: 'retry', viaDallaColonna: 'eyeOff' };
+  const DI_FILO = { segna: 'pencil', luogo: 'location', condividi: 'share', tornaOriginale: 'history', piu: 'plus', annulla: 'undo', rifai: 'redo', copia: 'copy', togli: 'trash', salva: 'download', chiudi: 'close', cartella: 'binOpen', originale: 'putBack', sostituisci: 'replace', rimetti: 'retry', viaDallaColonna: 'eyeOff' };
 
   function icona(nome, n = 18) {
     if (DISEGNI[nome]) return global.SN_ICONS_UTIL && global.SN_ICONS_UTIL.wrap ? global.SN_ICONS_UTIL.wrap(DISEGNI[nome], { size: n }) : '';
