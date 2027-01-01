@@ -19,7 +19,7 @@ const WIN = { win: true, maiuscole: true, cwd: 'C:\\Users\\u', home: 'C:\\Users\
 const SHELL = { bash: SH, powershell: { ...WIN, shell: 'powershell' }, cmd: { ...WIN, shell: 'cmd' } };
 const leggi = (comando, ctx = SH) => A.leggi({ type: 'ESEGUI_COMANDO', comando, _perimetro: ctx });
 const oltre = (comando, { ctx = SH, domanda = '' } = {}) => X.valutaUscita({ type: 'ESEGUI_COMANDO', comando, _perimetro: ctx }, { azioni: [], domanda }).oltre || '';
-const fonte = (comando, ctx = SH) => AL.fonteDi({ type: 'ESEGUI_COMANDO', comando, _perimetro: ctx, _output: { stdout: 'risposta' } });
+const inRete = (comando, ctx = SH) => X.comandoInRete({ comando, _perimetro: ctx });
 
 test('un sito che non si sa leggere si dichiara, in ogni shell: gruppi di curl, nomi che non sono di un computer', () => {
   for (const [nome, ctx] of Object.entries(SHELL)) {
