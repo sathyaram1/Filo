@@ -123,8 +123,7 @@ function copri(t, segreti) {
 
 // Una mail, un compito. Torna la voce da registrare; se il modello non la scrive, è una mail non letta.
 async function compito(m, oggetto) {
-  const fonte = m.fonte || { classe: 5, campo: 'posta', chiave: 'posta:?', motivo: 'ho letto una mail di uno sconosciuto' };
-  const stato = { mail: m, oggetto, fonte, contesto: [comeLetta(m, oggetto)], proposte: [], voce: null, avviso: null, fermata: false };
+  const stato = { mail: m, oggetto, contesto: [comeLetta(m, oggetto)], proposte: [], voce: null, avviso: null, fermata: false };
   const tools = C().strumenti();
   const messages = C().messaggi({ ...m, fidato: fonte.classe === 3 }, { oggetto, adesso: new Date(_dip.adesso()).toLocaleString('it-IT', { dateStyle: 'full', timeStyle: 'short' }) });
   let sollecitato = false;
