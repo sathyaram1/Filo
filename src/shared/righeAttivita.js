@@ -509,7 +509,7 @@
         return aPezzi([fatto, ' · ', suo(corto(o.collegamento))]);
       }
       // Un tasto della griglia (#2372) tolto va nel «+»; una voce del computer (#2781) si nasconde.
-      const cosa = (tasto ?{ togli: 'Tasto messo nel «+»', rimetti: 'Tasto rimesso in vista', aggiungi: 'Tasto rimesso in vista', sposta: 'Tasto spostato' }
+      const cosa = MISURA[op] || (tasto ?{ togli: 'Tasto messo nel «+»', rimetti: 'Tasto rimesso in vista', aggiungi: 'Tasto rimesso in vista', sposta: 'Tasto spostato' }
         : voce ? { togli: 'Voce nascosta', rimetti: 'Voce rimessa in vista', aggiungi: 'Voce rimessa in vista', sposta: 'Voce spostata' }
           : { togli: 'Carta tolta', rimetti: 'Carta rimessa', aggiungi: 'Carta rimessa', sposta: 'Carta spostata' })[op];
       if (op === 'ripristina') return { text: 'Carte della home alla disposizione di partenza' };
