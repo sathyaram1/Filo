@@ -376,6 +376,8 @@ async function eseguiGiro(extra) {
   for (const [p, st] of daLeggere) {
     avvisa({ fase: 'lettura', fatti: letti, totali: daLeggere.length, nome: path.basename(p) });
     const r = st.nuvola ? { testo: '', pagine: 0, vuoto: false, errore: 'nuvola' } : await deps.estrai(p);
+    // Le password esportate da un browser non entrano nell'indice: da lì un modello le leggerebbe.
+    if (globalThis.SN_CSV_PASSWORD.esportazione(r.testo)) r.testo = '';
     const v = {
       n: path.basename(p), m: st.m, s: st.s, k: tipoDi(p), t: r.testo || '', pg: r.pagine || 0,
       vuoto: !!r.vuoto, e: r.errore || '',
