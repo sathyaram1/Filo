@@ -430,7 +430,8 @@ const Ascolto = self.SN_DASH_ASCOLTO;
 Ascolto.init({ send, avviso: Carte.avviso, disegna: Carte.disegna, volume: () => Sistema.apri('volume') });
 const Posta = self.SN_DASH_POSTA;
 Posta.init({ send, avviso: Carte.avviso, disegna: Carte.disegna });
-self.SN_DASH_RIAVVIO.init({ send, errore: Carte.avvisoErrore, apri: Carte.apri, disegna: Carte.disegna, aggiorna: () => refreshLive() });
+const Riavvio = self.SN_DASH_RIAVVIO;
+Riavvio.init({ send, errore: Carte.avvisoErrore, apri: Carte.apri, disegna: Carte.disegna, aggiorna: () => refreshLive() });
 const Suggerimenti = self.SN_DASH_SUGGERIMENTI;
 Suggerimenti.init({
   onSuggestionClick: (s, vicino, posizione) => onSuggestionClick(s, vicino, posizione),
