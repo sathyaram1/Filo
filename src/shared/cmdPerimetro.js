@@ -850,8 +850,15 @@
     return false;
   }
 
-  // Livello di un comando già riconosciuto come lettura (livello 1 di base).
+  // Livello di un comando già riconosciuto come lettura (livello 1 di base). I percorsi nati da una graffa
+  // (`cat {../../f,x}`) si misurano anche come li riceve il programma.
   function perimetroDi(raw, c) {
+    const det = perimetroScritto(raw, c);
+    const aperte = shellPosix(c) && raw.includes('{') ? graffe(argomenti(raw, c).map((a) => a.testo)) : null;
+    const scritta = (t) => (/^[\w./:=@%+,-]+$/.test(t) ? t : `'${t.replace(/'/g, "'\\''")}'`);
+    return aperte ? peggiore(det, perimetroScritto(aperte.map(scritta).join(' '), c)) : det;
+  }
+  function perimetroScritto(raw, c) {
     const prog = programOf(dequote(raw));
     const args = argomenti(raw, c).slice(1);
     const testi = args.map((a) => a.testo);
