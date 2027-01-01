@@ -146,8 +146,8 @@
     { ...user('decks-search-filter', 'Mazzi — filtro dei risultati di ricerca', 'Mazzi', A.DECKS_SEARCH_FILTER), cancello: 'mazzi' },
 
     user('safebrowse-judge', 'Giudizio sui siti pericolosi', 'Sicurezza', A.SAFEBROWSE_JUDGE),
-    { ...user('guardiano', 'Guardiano: indirizzi e ricordi', 'Sicurezza', A.GUARDIANO,
-      'Controlla gli indirizzi che Filo scrive a memoria e i ricordi, prima che partano. Vede le tue parole e le azioni, non le pagine. Parte da Haiku 5.5 comprato da Anthropic, con il ragionamento basso: senza ragionamento sbaglia molto di più, e un modello diverso non è stato provato. Vuoto: è spenta, e Filo ti chiede prima di aprire quegli indirizzi, e i ricordi aspettano il tuo sì.'),
+    { ...user('guardiano', 'Guardiano: azioni, indirizzi e ricordi', 'Sicurezza', A.GUARDIANO,
+      'Controlla, prima che partano, le azioni che tolgono, scrivono o escono, gli indirizzi che Filo scrive a memoria e i ricordi: passano solo se li hai chiesti tu. Vede le tue parole e le azioni, non le pagine. Parte da Haiku 5.5 comprato da Anthropic, con il ragionamento basso: senza ragionamento sbaglia molto di più, e un modello diverso non è stato provato. Vuoto: è spenta, e al suo posto Filo chiede a te.'),
     facoltativa: true },
     user('geoblock-classify', 'Riconoscimento dei blocchi geografici', 'Sicurezza', A.GEOBLOCK_CLASSIFY),
     user('categoria-siti', 'Categorie di siti bloccate: elenco della categoria scritta', 'Sicurezza', A.CATEGORIA_SITI,
