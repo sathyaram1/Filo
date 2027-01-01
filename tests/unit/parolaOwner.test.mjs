@@ -39,7 +39,7 @@ test('con la parola d’ordine salvata copia due righe: la parola, poi la domand
   const f = finti();
   const p = P.crea(f);
   assert.deepEqual(p.salva(`  ${PAROLA}\n`), { ok: true, salvata: true, suDisco: true });
-  assert.deepEqual(p.copiaDiscuti('D-8'), { ok: true, conParola: true, riga: 'Discutiamo la domanda D-8' });
+  assert.deepEqual(await p.copiaDiscuti('D-8'), { ok: true, conParola: true, riga: 'Discutiamo la domanda D-8' });
   assert.equal(f.appunti.testi[0], `Parola d'ordine: ${PAROLA}\nDiscutiamo la domanda D-8`);
   assert.equal(D.testoDiscuti('D-3', PAROLA), `Parola d'ordine: ${PAROLA}\nDiscutiamo la domanda D-3`);
   assert.equal(D.testoDiscuti('D-3', '   '), 'Discutiamo la domanda D-3');
