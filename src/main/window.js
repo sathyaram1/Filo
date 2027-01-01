@@ -8,6 +8,7 @@ const { TabManager } = require('./tabs');
 const { collegaScorciatoie } = require('./shortcuts');
 const { registerFiloProtocolForSession } = require('./protocol');
 const SfondoDelTema = require('./sfondoDelTema');
+const Riapertura = require('./riaperturaDopoAggiornamento');
 
 const SHELL_HEIGHT = 88;
 
