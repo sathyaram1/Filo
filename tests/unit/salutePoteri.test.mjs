@@ -15,7 +15,7 @@ import { ENV_POWERSHELL, POWERSHELL } from '../helpers/powershell.mjs';
 const require = createRequire(import.meta.url);
 require('../../src/shared/saluteComputer.js');
 require('../../src/shared/saluteSistema.js');
-const { passo, innesco } = require('../../src/main/services/salute/poteriScript.js');
+const { passo, innesco, scripts } = require('../../src/main/services/salute/poteriScript.js');
 const { apri } = require('../../src/main/services/salute/poteri.js');
 
 const UID = '0a1b2c3d-0000-4000-8000-0123456789ab';
