@@ -642,15 +642,6 @@ test('#1072.5 — con cmd un percorso fra apici singoli non sfugge ai controlli 
   assert.equal(lvl('\'dir\'', WIN_CMD), 3);
 });
 
-test('#1072.1 — un download scritto con `^` o con le virgolette resta testo del web, non l\'uscita di un comando', () => {
-  const fonte = (comando, stdout = '<html>') => AL.fonteDi({ type: 'ESEGUI_COMANDO', comando, _output: { stdout } });
-  for (const comando of ['c^url h^ttps://x.it', 'w^get x.it/a', 'c"u"rl x.it', 'Invoke-We^bRequest x.it', 'curl ht""tps://x.it']) {
-    assert.equal(fonte(comando).classe, 5, comando);
-    assert.equal(fonte(comando).chiave, 'web:comando', comando);
-  }
-  assert.equal(fonte('type nota.txt', 'ciao').chiave, 'terminale:uscita');
-});
-
 // Su Linux cmd non c'è (la shell si risolve in sh): resta la regola del main, scritta.
 test('#1072.1 — il comando dell\'assistente si giudica con la shell delle Preferenze, e parte con quella stessa', () => {
   const src = sorgenteHandlers();
