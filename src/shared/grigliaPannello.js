@@ -290,6 +290,9 @@
       opts.cambiata();
     }
 
+    // Vale anche per ciò che sta dentro un widget, che ha i suoi clic (una miniatura).
+    griglia.addEventListener('click', (e) => { if (saltaClic) { e.preventDefault(); e.stopPropagation(); } }, true);
+
     // L'angolo di un'app che ha più di una misura: trascinato la sceglie, un clic passa all'altra.
     function angolo(id, n) {
       const a = nodo('span', 'gp-angolo');
