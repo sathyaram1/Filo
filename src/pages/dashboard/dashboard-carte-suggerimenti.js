@@ -46,7 +46,7 @@
   function carta({ el, dati, quante, senzaChiave, disegna }) {
     const tutti = dati.suggerimenti.filter((s) => s && s.text && s.carta !== 'crediti')
       .sort((a, b) => (b.importance || 0) - (a.importance || 0));
-    const visibili = dati.tuttiSuggerimenti ? tutti : tutti.slice(0, VISIBILI);
+    const visibili = dati.tuttiSuggerimenti ? tutti : tutti.slice(0, quante);
     const conSito = (s) => { const w = doveApre(s); return `${s.text}${w ? ` (${w.sito})` : ''}`; };
     const voci = visibili.map((s, i) => {
       const w = doveApre(s);
