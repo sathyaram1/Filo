@@ -119,6 +119,72 @@ test('nel cestino va solo un file che la riga sostituisce, non uno nominato in u
   assert.deepEqual(cestino('[[ b > a.txt ]]', bash), []);
 });
 
+test('un comando scritto dopo un conto fra parentesi si vede, e non apre le chiavi di Filo', () => {
+  const forme = (c) => [`echo "$(((1)) && ${c})"`, `cat <<E\n$(((1)) && ${c})\nE`, `x="$(((1)) ; ${c})"; echo "$x"`];
+  chiedono(POSIX, [...forme('rm x'), ...forme('cat a.txt')]);
+  libere(POSIX, ['echo "$(((1)+(2)))"', 'echo $((2*(3+4)))']);
+  for (const ctx of POSIX) {
+    for (const riga of forme('cat ~/.config/*/s.json')) assert.ok(C.comeToccaDatiFilo(riga, { ...ctx, datiFilo: ['/home/u/.config/Filo'], variabili: { HOME: '/home/u' } }), `${ctx.shell}: ${riga}`);
+  }
+});
+
+test('un nome che nessun programma legge dall\'ambiente si può assegnare, maiuscolo o no', () => {
+  libere(POSIX, ['for FILE in *.txt; do echo "$FILE"; done', 'DIR=src; ls "$DIR"', 'NUM=$(ls | wc -l); echo "Ci sono $NUM file"', 'BRANCH=$(git branch --show-current); echo "$BRANCH"']);
+  chiedono(POSIX, ['PAGER=./x; git log', 'GIT_SSH=./x; ls', 'LD_AUDIT=./x; ls', 'BASH_ENV=./x; ls', 'IFS=a; ls', 'HOME=/; ls', 'LESSOPEN=x; ls', 'for PATH in .; do ls; done', 'NUM=1 ls']);
+});
+
+test('una condizione che confronta il testo di una lettura è una lettura', () => {
+  libere(POSIX, ['if [ -z "$(ls -A src)" ]; then echo vuota; fi', '[ "$(uname)" = Darwin ] && echo mac', 'test -n "$(git status --porcelain)" && echo sporco']);
+  libere([sh, bash], ['[ "$(ls | wc -l)" -gt 3 ] && echo tanti', 'n=$(ls | wc -l); [ "$n" -gt 3 ] && echo tanti']);
+  chiedono(POSIX, ['[ -n "$(rm x)" ]', '[ -n $(ls) ]', '[ "$(ls)" a ]', '[ -v "$(ls)" ]', '[ -v "$(ls)" = a ]', '[ -n "$(cat /etc/passwd)" ]'], 2);
+  chiedono([zsh], ['n=$(ls | wc -l); [ "$n" -gt 3 ]'], 2);
+});
+
+test('una riga data a un\'altra shell vale quanto da sola, dovunque stia', () => {
+  cancellano(POSIX, ['cd src && bash -c "git reset --hard"', 'if ls; then sh -c "git reset --hard"; fi', 'for i in a; do bash -euo pipefail -c "git reset --hard"; done', 'x="git reset --hard"; sh -c "$x"',
+    'env A=1 bash -c "git reset --hard"', 'echo "$(bash -c "git reset --hard")"', 'eval "git reset --hard"', 'sh <<E\ngit reset --hard\nE', 'sh -c "sh -c \'git reset --hard\'"']);
+  const cestino = (comando, ctx) => C.costoDettaglio(comando, { ...ctx, esiste: (p) => (p.endsWith('.txt') ? 'file' : 'cartella') }).cestino;
+  for (const ctx of POSIX) {
+    for (const riga of ['ls; bash -c "mv a.txt b.txt"', 'if ls; then sh -c "mv a.txt b.txt"; fi', 'eval "mv a.txt b.txt"', 'sh <<E\nmv a.txt b.txt\nE']) assert.deepEqual(cestino(riga, ctx), ['/home/u/proj/b.txt'], riga);
+    assert.ok(cestino('cd src && bash -c "mv a.txt b.txt"', ctx).includes('/home/u/proj/src/b.txt'));
+  }
+});
+
+test('un jolly chiede solo se nella cartella c\'è un nome che comincia col trattino', () => {
+  libere(POSIX, ['du -sh *', 'wc -l *', 'for d in *; do du -sh "$d"; done']);
+  const con = (si) => POSIX.map((ctx) => ({ ...ctx, conTrattino: (dir) => si(dir) }));
+  libere(con(() => false), ['file *', 'git log -- *', 'du -sh *', 'tree *']);
+  chiedono(con(() => true), ['file *', 'du -sh *', 'git log *'], 2);
+  chiedono(con((dir) => dir === '/home/u/proj/src'), ['cd src && file *'], 2);
+  chiedono(con(() => { throw new Error('disco'); }), ['file *'], 2);
+});
+
+test('una graffa vale le parole che diventa', () => {
+  libere(POSIX, ['ls {*.js,*.ts} | wc -l', 'echo {1..3} | wc -w', 'ls src/{a,b}']);
+  chiedono(POSIX, ['cat {../../etc/hostname,x}', 'cat .{./../etc/,x}hostname', 'cat {../../etc/hostname,x} | head', 'uniq {a,b} | cat', 'r{m,x} a | cat'], 2);
+});
+
+test('una variabile d\'ambiente si stampa solo chiedendo, in qualunque forma', () => {
+  const forme = ['echo $MY_TOKEN', 'cat <<E\n$MY_TOKEN\nE', 'x=$MY_TOKEN; echo "$x"', 'for i in $MY_TOKEN; do echo "$i"; done', 'case $MY_TOKEN in a*) echo si;; esac', '{ cat <<E\n$MY_TOKEN\nE\n}'];
+  chiedono(POSIX, forme, 2);
+  chiedono([bash, zsh], ['cat <<< $MY_TOKEN', 'grep a <<< "$MY_TOKEN"'], 2);
+  libere(POSIX, ['cat <<E\n$HOME $USER\nE', "cat <<'E'\n$MY_TOKEN\nE", 'x=$HOME; ls "$x"']);
+});
+
+test('un valore cambiato in un gruppo in sottofondo non vale dopo il gruppo, ma vale dentro', () => {
+  chiedono(POSIX, ['k=~/.ssh/id_rsa; k=a.txt && ls & cat "$k"', 'k=~/.ssh/id_rsa; k=a.txt || ls & cat "$k"', 'k=../../etc/f; k=a.txt && ls &\ncat $k', 'k=a.txt; k=~/.ssh/id_rsa && cat "$k" &'], 2);
+  libere(POSIX, ['k=a.txt && cat "$k" &']);
+});
+
+test('un pezzo di percorso in un codice che non si legge chiede conferma', () => {
+  chiedono(POSIX, ["cat $1$'\\0'/etc/hostname", "cat $1$'\\x'/etc/hostname", "x=; cat $x$'\\0'/etc/hostname"], 2);
+});
+
+test('l\'ultimo argomento vale il percorso che contiene, anche fra virgolette', () => {
+  chiedono([sh, bash], ['ls ~/../../etc/hostname; cat "$_"', 'ls ../../perché.txt; cat "$_"', 'ls ~/.ssh/id_rsa; cat "$_"', 'ls ../../etc/hostname; cat "$_" a.txt', 'ls "../../a b"; cat "$_"'], 2);
+  libere([bash], ['ls perché.txt; cat "$_"', "ls a.txt; echo '$_'"]);
+});
+
 test('i cicli uno dentro l\'altro non fermano la finestra', () => {
   const valori = Array.from({ length: 200 }, (_, i) => `a${i}`).join(' ');
   const c = costoInUnita(() => C.classify(`for a in ${valori}; do for b in ${valori}; do cat $a$b; done; done`, bash), { tetto: 60 });
