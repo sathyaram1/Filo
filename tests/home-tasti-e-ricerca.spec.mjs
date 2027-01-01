@@ -102,7 +102,7 @@ test('tasto destro su un tasto: sposta, metti nel «+», rimetti in vista; e a p
   await apriPiu(page);
   await fuori(page, 'cronologia').click({ button: 'right' });
   await expect(menu.principale).toBeVisible();
-  expect(await menu.vociScritte()).toEqual(['Apri Memorie', 'Rimetti in vista', 'Assegna una lettera']);
+  expect(await menu.vociScritte()).toEqual(['Apri Memorie', 'Metti nella griglia', 'Assegna una lettera']);
   await menu.scegli('Rimetti in vista');
   await expect.poll(() => inVista(page)).toContain('cronologia');
 
