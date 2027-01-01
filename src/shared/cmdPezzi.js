@@ -103,7 +103,7 @@
           continue;
         }
       }
-      if (ps && come.crudo && s.startsWith('--%', i) && !/\S/.test(s[i + 3] || ' ') && inizioParola(cur, come)) { crudo = true; i += 2; continue; }
+      if (ps && come.crudo && s.startsWith('--%', i) && !/\S/.test(s[i + 3] || ' ') && /(?:^|\s)$/.test(cur)) { crudo = true; i += 2; continue; }
       if (ch === '"' || (ps && ch === '\'')) { q = ch; cur += ch; continue; }
       if (ps && ch === '<' && dopo === '#') { i = fino(s, i + 2, '#>') + 1; continue; }
       if (ps && ch === '#' && inizioParola(cur, come)) { i = fino(s, i, '\n') - 1; continue; }
