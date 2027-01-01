@@ -115,7 +115,7 @@ test('un no al permesso, un passo che non finisce, un punto di ripristino mancat
   c.apre = { ok: false, causa: 'rifiutato' };
   assert.match((await giro()).resoconto, /hai detto no al permesso/);
   assert.equal((await Passi.conTempo(new Promise(() => {}), 5)).causa, 'tempo');
-  computer({ esiti: { 'w-1': { ok: false, causa: 'tempo' } } });
+  await altroComputer({ esiti: { 'w-1': { ok: false, causa: 'tempo' } } });
   const g = await giro();
   assert.deepEqual(c.passi, ['ripristino', 'w-1', 'd-1', 'p-opera'], 'scaduto uno, si passa al prossimo');
   assert.match(g.resoconto, /Non fatto: un aggiornamento di Windows, perché ci metteva troppo/);
