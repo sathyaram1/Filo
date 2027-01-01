@@ -20,6 +20,7 @@ function finestra(extra = {}, schede = {}) {
     isVisible: () => true, isFullScreen: () => false,
     _filoTabs: {
       tabs: [SCHEDA], schedaCheSuona: () => null, schedaInRipresa: () => null, schedaConAiutoAperto: () => null,
+      schedaCheNonSiRiapre: async () => null, schedaCheEsce: () => null,
       schedaConTestoDaPerdere: async () => null, schedaCheAvvisa: async () => null, ...schede,
     },
     ...extra,
