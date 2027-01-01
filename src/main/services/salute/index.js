@@ -712,8 +712,13 @@ async function vista({ id, tipo = 'proposta', voce = '' }) {
   const fatto = somma(p.fatte.filter((v) => !v.tornata));
   const ora = p.ora && voci.find((v) => v.id === p.ora);
   // Dopo il resoconto «Annulla» e «Rifai» stanno lì: la proposta è conclusa.
-  const conclusa = tipo === 'proposta' && !!p.resoconto;
+  const conclusa = tipo !== 'resoconto' && !!p.resoconto;
+  const saltata = (v) => (SS().DEL_SISTEMA.has(v.tipo) ? { id: v.id, tipo: v.tipo, nome: v.nome, motivo: SS().lasciatoPer(v.causa), menu: 'perche' } : { id: v.id, nome: v.nome, motivo: v.causa === 'aperto' || v.causa === 'in_uso' ? 'era aperto' : 'era cambiato' });
+  const delSistema = ora && SS().DEL_SISTEMA.has(ora.tipo);
+  const passo = `${Math.min(voci.length, p.fatte.length + p.saltate.length + (p.ora ? 1 : 0))} di ${voci.length}`;
   return {
+    ...(tipo === 'resoconto' && daRiavviare(p) ? { riavvio: true } : {}), ...(p.genere === 'bios' ? { manca: p.stato === 'proposta' ? p.manca || '' : '', spiega: SS().SPIEGA_BIOS } : {}),
+    ...(p.rimandata && p.stato === 'proposta' ? { rimandata: p.rimandata } : {}),
     id, tipo, stato: conclusa ? 'fatto' : p.stato, testo: tipo === 'resoconto' ? p.resoconto : p.testo, annulla, dopoAnnulla: conclusa ? '' : p.dopoAnnulla || '',
     interrotto: !!p.interrotto, gruppi: S().gruppi(righe),
     lasciati: tipo === 'resoconto' ? p.saltate.map((v) => ({ id: v.id, nome: v.nome, motivo: v.causa === 'aperto' || v.causa === 'in_uso' ? 'era aperto' : 'era cambiato' })) : p.piano.lasciati.slice().sort((a, b) => (b.peso || 0) - (a.peso || 0)),
