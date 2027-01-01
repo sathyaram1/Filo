@@ -72,6 +72,13 @@ class PrimaDiAggiornare {
     return this.tabs.find((t) => t.aiuto && t.aiuto.daPerdere) || null;
   }
 
+  // La scheda con un messaggio a Filo non ancora mandato; `true` se è nella chat accanto alla pagina, che non è una scheda.
+  async schedaConMessaggioAMeta() {
+    const piena = (wc) => vivo(wc) && Promise.race([wc.executeJavaScript(MESSAGGIO_A_META, false).catch(() => true), attesa(2000, true)]);
+    for (const t of this.tabs) if (t.isInternal && !t._rinviata && await piena(t.view && t.view.webContents)) return t;
+    return !!(await piena(this.chatAccanto && this.chatAccanto.webContents()));
+  }
+
   // La scheda che, chiudendola, chiederebbe «vuoi lasciare la pagina?»: un disegno, un editor senza campi. La domanda è
   // finta, e certe pagine alla chiusura mostrano un «sto caricando»: si chiede una per volta, prima a chi ha già detto sì.
   async schedaCheAvvisa() {
