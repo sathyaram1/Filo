@@ -37,7 +37,7 @@ function fatti() {
     incognito: finestre().filter((w) => w._filoIncognito).length,
     testi: [
       ...normali.filter(({ w, t }) => prova(() => siPerde(w, t), true)).map(({ t }) => String(t.title || t.url || '')),
-      ...finestre().filter((w) => !w._filoIncognito && w._filoTabs._accantoPiena).map(() => 'Chat accanto alla pagina'),
+      ...finestre().filter((w) => !w._filoIncognito && w._filoTabs.chatAccanto && w._filoTabs.chatAccanto.aperta && w._filoTabs.chatAccanto.piena).map(() => 'Chat accanto alla pagina'),
     ],
     suona: tutte.some(({ t }) => !!t.audible || t._mediaInCorso > 0),
     ascolta: tutte.some(({ t }) => prova(() => (Permessi.segniDi(t.view.webContents) || { usati: [] }).usati.some((p) => p !== 'posizione'), true)),
