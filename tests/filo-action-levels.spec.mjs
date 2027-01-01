@@ -225,8 +225,7 @@ test('#479: scaricare chiede un OK, dentro le chiavi è un costo 4, e il popup d
 
   const scarica = { type: 'ESEGUI_COMANDO', comando: 'wget http://esempio.test/authorized_keys' };
 
-  // 1) Il download SENZA flag di output fa atterrare un file nella cartella di lavoro: costo 2, un OK anche dopo una
-  //    ricerca (la mappa dei costi del terminale, #1313).
+  // 1) Il download SENZA flag di output fa atterrare un file nella cartella di lavoro: costo 2.
   const prima = await execAction(app, scarica);
   expect(prima.executed).toBe(false);
   expect(prima.needsConfirm).toBe(2);
