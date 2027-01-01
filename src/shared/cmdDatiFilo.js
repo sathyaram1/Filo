@@ -78,7 +78,10 @@
     const r = rispettoAiDati(p, dati, c);
     if (r === 'dentro' || !sonda || !p || typeof p !== 'object') return r;
     if (!dati.some((d) => d.radice === p.radice) || (p.radice === '/' && MONTAGGI.has(String(p.segs[0] || '').toLowerCase()))) return r;
-    return peggiore(r, rispettoAiDati(dove(realeDi(assolutoDi(p, c), c.win), { ...c, cwd: null }), dati, c));
+    // Il disco risponde una volta per percorso: una riga con molti `cd` chiede gli stessi centinaia di volte.
+    const posto = assolutoDi(p, c);
+    if (!dati.reali.has(posto)) dati.reali.set(posto, rispettoAiDati(dove(realeDi(posto, c.win), { ...c, cwd: null }), dati, c));
+    return peggiore(r, dati.reali.get(posto));
   }
 
   // Le forme in cui una parola porta un percorso: intera, valore di un'opzione (`--file=x`, `-Path:x`, `if=x`, `-fx`),
