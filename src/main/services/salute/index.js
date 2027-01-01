@@ -532,6 +532,21 @@ async function finisci(p) {
   await scrivi(p.resoconto, { id: p.id, tipo: 'resoconto' });
   await prossimoDubbio(p);
 }
+// Ciò che questo lavoro ha fatto esce dalle proposte che aspettano ancora, anche da quella rimandata a stasera.
+async function togliDaChiAspetta(p) {
+  const fatte = new Set(p.fatte.filter((v) => !v.tornata).map((v) => v.id));
+  const resta = (v) => !fatte.has(v.id);
+  for (const x of stato.piani) {
+    if (x === p || !['proposta', 'scelta'].includes(x.stato) || suoiId(x).every(resta)) continue;
+    if (x.scelte) { x.scelte = x.scelte.filter(resta); x.testo = SS().testoProgrammi(x.scelte); } else if (x.genere) x.piano.voci = x.piano.voci.filter(resta);
+    else {
+      for (const k of ['file', 'avvii', 'passi']) if (x.lettura[k]) x.lettura[k] = x.lettura[k].filter(resta);
+      ricomponi(x);
+    }
+    if (!suoiId(x).length) { x.stato = 'superata'; x.rimandata = null; }
+    await salva(x.id);
+  }
+}
 const testoFinale = (p) => {
   const fatte = p.fatte.filter((v) => !v.tornata);
   return p.genere === 'bios' ? SS().resocontoBios({ fatte, saltate: p.saltate })
