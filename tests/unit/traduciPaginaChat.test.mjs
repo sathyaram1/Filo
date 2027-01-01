@@ -19,7 +19,6 @@ require('../../src/shared/righeAttivita.js');
 require('../../src/shared/capabilities.js');
 const Tools = globalThis.SN_ACTION_TOOLS;
 const L = globalThis.SN_ACTION_LEVELS;
-const A = globalThis.SN_AUTONOMIA;
 const R = globalThis.SN_RIGHE_ATTIVITA;
 
 test('scheda(traduci) arriva a TRADUCI_PAGINA, anche per tornare all\'originale', () => {
