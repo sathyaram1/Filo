@@ -112,6 +112,22 @@
   const scritta = (v) => (v ? [v.versione, data(v) ? `del ${new Date(data(v)).getFullYear()}` : ''].filter(Boolean).join(' ') : '') || '–';
   const daA = (adesso, nuova) => `da ${scritta(adesso)} a ${scritta(nuova)}`;
   const eVideo = (v) => v.tipo === 'driver' && /display|video/i.test(v.classe || '');
+  const diNvidia = (v) => eVideo(v) && v.nome.endsWith('NVIDIA');
+  // Lo stesso driver ha una scrittura in Windows Update e una sul sito NVIDIA: per confrontarli se ne usa una.
+  const versioneDi = (v) => (diNvidia(v) && versioneNvidia(v.nuova.versione)) || v.nuova.versione;
+  const stessoPezzo = (a, b) => { const [x, y] = [a, b].map((t) => String(t || '').toLowerCase()); return !!x && !!y && (x.startsWith(y) || y.startsWith(x)); };
+  /** Ciò da cui l'utente è tornato indietro: di quel pezzo Filo ripropone da sé solo una versione più nuova. */
+  const tornato = (v) => ({ hw: v.hw || '', versione: versioneDi(v) });
+  const giaTornato = (v, tornati) => v.tipo === 'driver' && tornati.some((t) => {
+    if (!stessoPezzo(t.hw, v.hw)) return false;
+    const c = confronta(versioneDi(v), t.versione);
+    return c === null ? versioneDi(v) === t.versione : c <= 0;
+  });
+  // Per chi decide se vale la pena: senza età un driver di due anni sembra uno di ieri. Parole e date di Filo.
+  const etaDriver = (passi) => passi.filter((v) => v.tipo === 'driver').map((v) => {
+    const mesi = data(v.adesso) ? Math.floor((Date.now() - data(v.adesso)) / (30.4 * GIORNO)) : null;
+    return `- ${v.nome}: ${daA(v.adesso && diNvidia(v) ? { ...v.adesso, versione: versioneNvidia(v.adesso.versione) || v.adesso.versione } : v.adesso, { ...v.nuova, versione: versioneDi(v) })}; quello di adesso ha ${mesi === null ? 'un\'età che non si sa' : mesi === 1 ? 'un mese' : `${mesi} mesi`}`;
+  });
 
   /** Dalle offerte lette alle voci: ciò che non è di sicuro più nuovo non entra. → { windows, driver, bios } */
   function aggiornamenti(o) {
