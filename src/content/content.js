@@ -801,7 +801,6 @@
     // Il clic su «Crea» arriva col dialogo ancora aperto: l'ultimo momento per contare il nome nella pagina.
     function onTocco(e) {
       ultimoTocco = bersaglio(e);
-      if (cambiati) cambiati.onPressione(ultimoTocco);
       fotografaRighe();
       if (inDialogo.size) fotografaDialoghi();
     }
