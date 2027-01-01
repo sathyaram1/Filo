@@ -436,7 +436,9 @@
     }
 
     semplice() {
-      const n = { tipo: 'semplice', assegna: [], parole: [], rimandi: [] };
+      const n = { tipo: 'semplice', assegna: [], parole: [], rimandi: [], testo: '', comando: '' };
+      const inizio = this.i;
+      let programma = -1;
       for (this.spazi(); this.i < this.s.length; this.spazi()) {
         if (this.rimando(n.rimandi)) continue;
         const ch = this.s[this.i];
