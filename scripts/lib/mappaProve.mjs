@@ -216,9 +216,9 @@ export function rigaSullaMappa(r, blocchi) {
 
 /**
  * Gli spec che passano dalle righe cambiate. `cambi`: Map file → righe nella numerazione della mappa, o null per il
- * file intero. Ogni riga prende la funzione più stretta che la contiene fra quelle eseguite: `funzione` se è una
- * funzione vera eseguita da non più di `soglia` spec, `larga` se la eseguono in troppi per dire chi la prova, `file` se è
- * solo il caricamento del modulo. Con `sorgente(rel)` (il testo al commit della mappa) una riga fuori dalle funzioni vale
+ * file intero, cioè tutte le sue funzioni. Ogni riga prende la funzione più stretta che la contiene fra quelle eseguite:
+ * `funzione` se è una funzione vera eseguita da non più di `soglia` spec, `larga` se la eseguono in troppi per dire chi
+ * la prova, `file` se è solo il caricamento del modulo. Con `sorgente(rel)` (il testo al commit della mappa) una riga fuori dalle funzioni vale
  * anche per le funzioni che leggono i nomi che dichiara (chiLegge); chi legge la tabella intera è specifico solo fino a
  * `sogliaIntera` spec. Una regola sola decide chi, fra gli spec non specifici, si lancia comunque (`nome`): quelli che
  * nominano la cosa cambiata, col nome del file (`omonime(rel)`, `tests/<nome>`) o con la chiave della voce nel testo.
