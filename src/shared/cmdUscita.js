@@ -295,13 +295,16 @@
     const coda = [];
     for (let i = 0; i < 256; i++) {
       const prova = win && /^[A-Za-z]:$/.test(testa) ? `${testa}\\` : (testa || '/');
-      try {
-        const r = vero(prova);
-        // Un percorso dell'altro sistema (le prove di Linux su Windows) non si cerca sul disco di questo.
-        if (win ? !/^[A-Za-z]:/.test(r) : !r.startsWith('/')) return a;
-        return coda.length ? `${r.replace(/[\\/]+$/, '')}${sep}${coda.reverse().join(sep)}` : r;
-      } catch (_) { /* si risale */ }
       const k = Math.max(testa.lastIndexOf('/'), testa.lastIndexOf('\\'));
+      if (mancano.has(testa) || (k > 0 && mancano.has(testa.slice(0, k)))) mancano.add(testa);
+      else {
+        try {
+          const r = vero(prova);
+          // Un percorso dell'altro sistema (le prove di Linux su Windows) non si cerca sul disco di questo.
+          if (win ? !/^[A-Za-z]:/.test(r) : !r.startsWith('/')) return a;
+          return coda.length ? `${r.replace(/[\\/]+$/, '')}${sep}${coda.reverse().join(sep)}` : r;
+        } catch (e) { if (e && e.code === 'ENOENT') mancano.add(testa); /* si risale */ }
+      }
       if (k < 0 || prova === '/' || /^[A-Za-z]:\\$/.test(prova)) return a;
       coda.push(testa.slice(k + 1));
       testa = testa.slice(0, k);
