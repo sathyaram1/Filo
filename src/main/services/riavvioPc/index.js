@@ -530,6 +530,16 @@ async function programma(quando) {
   visto = { perche: m, aperti: nomiDi(f.finestre), scade: f.scade };
   return { ok: true, quando, impedisce: m, aperti: visto.aperti };
 }
+/** «Non riavviare più stanotte»: via l'elenco in attesa e l'ora chiesta. */
+async function disdici() {
+  if (!_dip.adatto()) return no(NON_QUI);
+  const r = await lascia();
+  if (!r.ok || !st.permesso) return r;
+  st.permesso = null;
+  st.nonPrimaDi = 0;
+  await salva();
+  return r;
+}
 /** «Perché non hai riavviato?»: i fatti, riletti adesso. */
 async function comeVa() {
   if (!_dip.adatto()) return { ok: true, adatto: false };
