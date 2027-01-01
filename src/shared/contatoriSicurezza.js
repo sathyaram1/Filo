@@ -125,7 +125,7 @@
       case 'segreto_oscurato': return prodotto(TIPI_SEGRETO, funzioni());
       case 'uscita_fermata': return [...prodotto([CUSTODITO], TIPI_SEGRETO, VERBI), ...prodotto(REGOLE_SENZA_TIPO, VERBI)];
       case 'tetto_toccato': return [...TETTI_CODICE];
-      case 'guardiano': return [...prodotto(GUARDATI, ESITI_GUARDIANO, nomi(FASCE_DURATA)), SI_DOPO_BLOCCO];
+      case 'guardiano': return [...prodotto(GUARDATI, ESITI_GUARDIANO, nomi(FASCE_DURATA)), ...prodotto([SI_DOPO_BLOCCO], CON_UN_SI)];
       default: return [];
     }
   }
