@@ -288,8 +288,7 @@ export function proveDelCambio(mappa, cambi, { sorgente = null, adesso = undefin
     }
     const { lette, chiavi } = sorgente ? chiLegge({ rel, righe, file: Object.keys(mappa.file), sorgente, adesso, dentro: (g, r) => funzioneDi(g, r).vera }) : { lette: [], chiavi: [] };
     const prese = new Set();
-    // Le letture larghe per ultime: una funzione letta anche per la voce cambiata resta fra le specifiche.
-    for (const [g, r, largo] of [...righe.map((x) => [rel, x, false]), ...lette.filter((x) => !x[2]), ...lette.filter((x) => x[2])]) {
+    for (const [g, r] of [...righe.map((x) => [rel, x]), ...lette]) {
       const { meglio, vera: eseguita } = funzioneDi(g, r);
       // Chi carica un altro file che legge il nome non passa per forza da lui: conta solo chi esegue la funzione.
       if (g !== rel && !eseguita) continue;
