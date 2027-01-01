@@ -23,8 +23,7 @@ import fs from 'node:fs';
 const NEWTAB = 'filo://newtab/';
 
 // Esegue un'azione Filo nel main, come farebbe la chat (handleFiloChat).
-const DOPO_UNA_RICERCA = { contesto: [{ type: 'CERCA_WEB', query: 'x', _output: { results: [{ url: 'https://esempio.test/' }] } }] };
-const execAction = (app, action, opts = DOPO_UNA_RICERCA) =>
+const execAction = (app, action, opts = {}) =>
   app.evaluate((_electron, { action, opts }) =>
     globalThis.SN_EXECUTE_FILO_ACTION(action, opts), { action, opts });
 
