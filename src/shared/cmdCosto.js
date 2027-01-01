@@ -765,7 +765,7 @@
     let tutte = true;
     const resto = String(cmd).replace(REDIREZIONE, (m, segno, meta) => {
       const t = meta.replace(/^["']|["']$/g, '');
-      if (!t || t.startsWith('&') || /[$`%*?{]/.test(t) || (!P.eDispositivo(t, c) && !posto(t, c))) note = false;
+      if (!t || t.startsWith('&') || /[$`%*?{]/.test(t) || (!P.eDispositivo(t, c) && !posto(t, c))) tutte = false;
       return /^[^<>&\d]/.test(m) ? m[0] : ' ';
     }).trim();
     return note && resto !== String(cmd).trim() ? resto : '';
