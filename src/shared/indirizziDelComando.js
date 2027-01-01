@@ -318,7 +318,8 @@
           return;
         }
         lancia = true;
-        const interprete = nomi.findIndex((n) => INTERPRETI.test(n));
+        const esegue = (n) => C.eInterprete(n) || ESEGUONO.test(n);
+        const interprete = nomi.findIndex(esegue);
         if (tubo && interprete >= 0 && (testi.slice(interprete + 1).every((t) => /^-|^\/dev\/stdin$/.test(t)) || testi.includes('-s'))) leggeIngresso = true;
         const daVariabile = parole.findIndex((p) => p.variabile);
         if (daVariabile >= 0 && parole.slice(daVariabile + 1).some((p) => (daVariabile === 0 && p.variabile) || sembraSito(p.testo))) chiamato = true;
