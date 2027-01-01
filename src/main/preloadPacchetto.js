@@ -163,6 +163,7 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
       console.error('[preload impacchettato] non si legge, resta fuori:', motivo);
       parti.push(`${JSON.stringify(chiave)}: function () { throw new SyntaxError(${inAscii(JSON.stringify(motivo))}); },`);
     }
+    scritte += 1 + riga(parti[parti.length - 1]);
   }
   parti.push('};');
   parti.push('const TESTI = {');
