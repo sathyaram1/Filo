@@ -105,8 +105,8 @@ test('«esci» esce dall\'account e il bottone torna «Accedi»; un secondo «es
   const pagina = await preparaLogin(app, testServer);
   await entra(app, shell, pagina);
 
-  // Da un sito no, nemmeno a Yolo dove nessuno chiede l'OK: come l'uscita dal menu, la chiede solo Filo.
-  await livelloAutonomia(app, 'yolo');
+  // Da un sito no, a nessun livello: come l'uscita dal menu, la chiede solo Filo.
+  await livelloAutonomia(app, 'automatico');
   const daSito = await app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a, { sender: { url: 'https://sito-pubblico.test/' }, assistente: true }),
     { type: 'ACCOUNT', cosa: 'esci' });
   expect(daSito.executed).toBe(false);
