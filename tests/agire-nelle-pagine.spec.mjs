@@ -183,7 +183,6 @@ test('#1656 «crea una partita»: Filo compila il nome, chiede conferma per l\'i
   const s = await serverDelleProve();
   try {
     const page = await home(app);
-    await livelloAutonomia(app, 'automatico');
     const url = `${s.base}/crea`;
     await modelloFinto(app, [
       { toolCalls: [chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
