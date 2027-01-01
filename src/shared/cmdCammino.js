@@ -87,22 +87,36 @@
     });
 
     const assegnate = (liste) => liste.flatMap((l) => [...comandiDi(l)].flatMap((n) => (n.assegna || []).map((a) => a.nome)));
-    const siFerma = (liste) => liste.some((l) => [...comandiDi(l)].some((n) => n.tipo === 'semplice' && n.parole.length && nomina(n, [INTERROMPONO])));
+
+    // Dove può stare la shell dopo un pezzo che è riuscito (`ok`) e dopo uno che no (`ko`): `&&`, `||` e i rami di un `if` partono da lì.
+    const esito = (stati) => ({ ok: stati, ko: stati });
+    const esiti = (...e) => ({ ok: unisci(...e.map((x) => x.ok)), ko: unisci(...e.map((x) => x.ko)) });
+    const tutti = ({ ok, ko }) => (ok === ko ? ok : unisci(ok, ko));
 
     // `da`: dove sta il pezzo. `prima`, i tubi che lo alimentano, ognuno coi suoi stati: partono una volta sola, all'inizio; `dopo`, chi
-    // ne riceve l'uscita; `salta`, se un comando può essere saltato da un `break`; `mutevoli`, i nomi che il ciclo riassegna.
+    // ne riceve l'uscita; `fermi`, per ogni ciclo attorno, dove stava la shell a un `break`; `mutevoli`, i nomi che il ciclo riassegna.
     function lista(l, stati, da) {
-      let qui = stati;
-      let sfondo = null;
-      for (const v of l) {
-        const partenza = v.sfondo && v.op !== ';' ? sfondo : qui;
-        let r = tubo(v.tubo, partenza, da);
-        // Dopo `&&` e `||` può non partire.
-        if (v.op !== ';' || da.salta) r = unisci(partenza, r);
-        // In sottofondo gira in un'altra shell, che questa non segue.
-        if (v.sfondo) sfondo = r; else qui = r;
-      }
-      return qui;
+      let r = esito(stati);
+      let inizio = stati;
+      l.forEach((v, i) => {
+        if (v.op === ';') {
+          inizio = tutti(r);
+          r = negato(v.tubo, inizio, da);
+        } else if (v.op === '&&') {
+          const x = negato(v.tubo, r.ok, da);
+          r = { ok: x.ok, ko: unisci(r.ko, x.ko) };
+        } else {
+          const x = negato(v.tubo, r.ko, da);
+          r = { ok: unisci(r.ok, x.ok), ko: x.ko };
+        }
+        // In sottofondo la catena gira in un'altra shell, che questa non segue.
+        if (v.sfondo && (!l[i + 1] || l[i + 1].op === ';')) r = esito(inizio);
+      });
+      return r;
+    }
+    function negato(nodi, stati, da) {
+      const r = tubo(nodi, stati, da);
+      return nodi.nega ? { ok: r.ko, ko: r.ok } : r;
     }
 
     function tubo(nodi, stati, da) {
