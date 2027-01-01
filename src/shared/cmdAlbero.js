@@ -729,6 +729,14 @@
       return tutti.flatMap((n) => n.rimandi).filter((r) => /^&?>/.test(r.op)).map((r) => `${r.op} ${r.parola.scritta}`).join('\n');
     }))].join('\n');
   }
+  // La riga senza i documenti che nessun comando esegue, per chi cerca un percorso fra le sue parole; com'è scritta negli altri casi.
+  function senzaTesti(cmd, c) {
+    return [...new Set(alberi(cmd, c).map((lista) => {
+      const tutti = lista && [...ovunque(lista)];
+      if (!tutti || tutti.some(esegueTesto) || !tutti.some((n) => n.rimandi.some((r) => r.documento))) return cmd;
+      return tutti.flatMap((n) => paroleDi(n, false)).map((p) => p.scritta).join('\n');
+    }))].join('\n');
+  }
 
   // I comandi di ogni lettura della riga, per chi cerca dove vanno in rete (cmdPezzi.js): { c, pezzi }, coi campi che dice lì.
   // `codice`: la riga è il testo dato a un linguaggio.
