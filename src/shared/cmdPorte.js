@@ -306,9 +306,9 @@
     for (const da of cartelle) {
       // Un ciclo ripete le stesse cartelle.
       const chiave = `${P.chiaveCwd(da)}\n${sotto}`;
-      if (!modifiche.esiti.has(chiave)) {
+      if (!modifica.esiti.has(chiave)) {
         const esiti = new Set();
-        for (const f of modifiche.file) { esiti.add(puoAprire(sotto ? `${sotto.replace(/\/+$/, '')}/${f}` : f, da)); if (esiti.has('ingresso')) break; }
+        for (const f of modifica.file) { esiti.add(puoAprire(sotto ? `${sotto.replace(/\/+$/, '')}/${f}` : f, da)); if (esiti.has('ingresso')) break; }
         modifiche.esiti.set(chiave, esiti.has('ingresso') ? 'ingresso' : esiti.has('ignoto') ? 'ignoto' : '');
       }
       const e = modifiche.esiti.get(chiave);
