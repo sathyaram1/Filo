@@ -252,7 +252,7 @@
     for (const albero of alberi(senzaCommentiPosix(cmd, c), c)) {
       const tutti = albero ? [...comandiDi(albero)] : [];
       const date = tutti.flatMap((n) => [...(n.assegna || []).map((a) => a.nome), ...(n.tipo === 'per' ? [n.nome] : [])]);
-      if (!albero || date.some((n) => note2.includes(n.toLowerCase()))) { note.incompleto = true; continue; }
+      if (!albero || date.some((n) => fisse.includes(n.toLowerCase()))) { note.incompleto = true; continue; }
       if (daGuardareScritta(tutti)) note.incompleto = true;
       try { cammina(albero, c, { variabili, visita, note, torna: TORNA.test(cmd) }); } catch (e) { if (!(e instanceof Troppo)) throw e; note.incompleto = true; }
     }
