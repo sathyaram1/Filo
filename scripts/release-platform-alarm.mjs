@@ -39,7 +39,7 @@ export const PASSI = {
   node: 'la preparazione di Node',
   dipendenze: "l'installazione delle dipendenze (npm ci)",
   versione: 'il controllo che il codice qui sia davvero quello di questa versione',
-  novita: 'le novità riscritte dal redattore al posto delle righe dei worker (non ferma mai: senza, escono le righe dei worker)',
+  novita: 'i punti del riquadro scelti dal redattore (non ferma mai: senza, la versione esce senza riquadro)',
   bake: "l'incastonatura delle chiavi di default nel pacchetto",
   pagina: 'il controllo che la versione abbia una pagina sola, senza bozze doppie dove i file finirebbero nascosti',
   build: 'la costruzione del pacchetto e il suo caricamento sulla release',
