@@ -98,7 +98,13 @@ async function riscrivi({ azione, voci = [], motivo = '' }) {
 function voceDi(m) {
   if (!m) return null;
   if (m.role === 'user') {
-    if (m.osservata) return null;
+    if (m.osservata) {
+      return {
+        chi: 'programma',
+        testo: `Arriva un messaggio scritto da altri nella scheda ${JSON.stringify(String(m.osservata).slice(0, 200))}, che qui non vedi. L'utente ha `
+          + 'acceso l\'osservazione di quella scheda perché Filo faccia le richieste che arrivano lì.',
+      };
+    }
     return {
       chi: 'utente', testo: typeof m.propria === 'string' ? m.propria : String(m.text ?? ''),
       immagini: Number(m.images) || 0, ...(m.daModello ? { suggerito: true } : {}),
