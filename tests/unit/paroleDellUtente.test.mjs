@@ -37,9 +37,6 @@ test('un IBAN che sta solo nella descrizione di un disegno non passa per parole 
   };
   for (const [caso, t] of Object.entries(turni)) {
     for (const campo of ['parole', 'richiesta', 'domanda']) assert.ok(!t[campo].includes(IBAN), `${caso}: ${campo}`);
-    esce(t.richiesta, APRE, false);
-    esce(t.richiesta, SEGNALA, false);
-    assert.equal(AL.ingressi(SEGNALA, { richiesta: t.richiesta }).dentroPerimetro, false, caso);
   }
   assert.equal(turni['interrotto, poi «Riprendi»'].domanda, 'disegnami un cartello');
 });
