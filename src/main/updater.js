@@ -1132,7 +1132,7 @@ async function riavvia(fermo) {
     console.error('[updater] installazione non riuscita:', e?.message || e);
   }
   if (!fatto) return { ok: false, frase: fraseSoloAMano(sis, p.versione) };
-  try { dip.riapri(percorsoAppImageNuovo || dip.appImage()); } catch (_) {}
+  try { dip.riapri(percorsoAppImageNuovo || dip.appImage(), fermo ? [Riapertura.ARGOMENTO] : []); } catch (_) {}
   dip.chiudi();
   return { ok: true };
 }
