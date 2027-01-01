@@ -143,8 +143,11 @@ function leggiFile(testo, nomeFile, ts) {
       if (da > p || a < q) continue;
       const toccate = (voci || []).filter((v) => v.da <= p && v.a >= q);
       if (!voci || (!toccate.length && p === q && p <= apre)) out.push({ nomi, chiavi: null, voce: false });
-      // Fra le voci, una riga cambiata è un commento o la chiusura; una aggiunta è una voce nuova, che nessuno legge per nome.
-      else if (toccate.length || p !== q) out.push({ nomi, chiavi: elenco || toccate.some((v) => v.chiave === null) ? null : new Set(toccate.map((v) => v.chiave)), voce: true });
+      // Fra le voci, una riga cambiata è un commento; una aggiunta è una voce nuova, che nessuno legge ancora per nome.
+      else if (toccate.length || p !== q || p === a) {
+        const tutta = elenco || (p === q && !toccate.length) || toccate.some((v) => v.chiave === null);
+        out.push({ nomi, chiavi: tutta ? null : new Set(toccate.map((v) => v.chiave)), voce: true });
+      }
     }
     return out;
   };
