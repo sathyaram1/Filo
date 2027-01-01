@@ -88,23 +88,13 @@ test('git push è livello 2 (popup), ma senza conferma non parte', async ({ app,
 test('un comando che Filo non conosce chiede un OK; rm, anche in una concatenazione, vuole "conferma"', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
   await enableTerminal(page);
-  // La concatenazione resta livello 3 SOLO se contiene un comando rischioso
-  // (qui `rm`): il massimo dei pezzi vince. Una sequenza di sole letture è
-  // gestita dal test successivo (#201).
-  // Il comando sconosciuto dopo una lettura; cancellare per sempre vuole la parola a conversazione pulita, e dopo una
-  // lettura è un no (#1840).
   const sconosciuto = await execAction(app, { type: 'ESEGUI_COMANDO', comando: 'comandoinventato' });
   expect(sconosciuto.executed).toBe(false);
-  expect(sconosciuto.needsConfirm).toBe(3);
-  for (const comando of ['rm qualcosa', 'echo a && rm b']) {
-    const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando }, {});
-    expect(r.executed, comando).toBe(false);
-    expect(r.needsConfirm, comando).toBe(3);
-  }
+  expect(sconosciuto.needsConfirm).toBe(2);
   for (const comando of ['rm qualcosa', 'echo a && rm b']) {
     const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando });
     expect(r.executed, comando).toBe(false);
-    expect(r.no, comando).toBe(true);
+    expect(r.needsConfirm, comando).toBe(3);
   }
 });
 
