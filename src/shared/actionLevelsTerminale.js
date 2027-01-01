@@ -1,5 +1,5 @@
-// Un comando del terminale nel registro delle azioni (actionLevels.js): il costo, se esce dal computer, di quale classe è
-// la sua uscita, e cosa dice la conferma.
+// Un comando del terminale nel registro delle azioni (actionLevels.js): il costo, se esce dal computer, e cosa dice la
+// conferma.
 
 (function (global) {
   'use strict';
