@@ -199,6 +199,44 @@
     return !!cerca && !cerca.ignoto && !cerca.nomi && !cerca.ricorsivo && !cerca.file.length;
   }
 
+<<<<<<< c945a0142ffd281469c1487e04a41a4eb5f0dba2
+=======
+  // Le letture di una riga come la legge la shell: una sequenza di letture e `cd`, ogni pezzo in ogni cartella possibile.
+  function lettureDellaRiga(riga, c) {
+    const seq = shellPosix(c) ? P.tubiPosix(riga, c) : sequenzaDiTubi(mascheraSeparatori(P.senzaForme(riga, c).trim(), famigliaDi(c)));
+    if (!seq || !seq.length) return null;
+    let cands = [c];
+    const out = [];
+    for (const [parte, ...filtri] of seq) {
+      if (conGruppo(parte) || filtri.some(conGruppo)) return null;
+      const prog = programOf(dequote(parte));
+      if (filtri.length && (SPOSTAMENTI.has(prog) || cands.some((cc) => !filtri.every((f) => filtroDelTubo(f, cc))))) return null;
+      // In cmd `cd` da solo stampa la cartella di lavoro, come `pwd`.
+      if (c.shell === 'cmd' && (prog === 'cd' || prog === 'chdir') && argomenti(parte, c).length === 1) {
+        for (const cc of cands) out.push({ tipo: 'nomi', op: '.', c: cc });
+        continue;
+      }
+      if (SPOSTAMENTI.has(prog)) {
+        // pushd e popd stampano la pila delle cartelle, che viene dai comandi di prima.
+        if (prog === 'pushd' || prog === 'popd') return null;
+        const visti = new Map();
+        // Un `cd` che fallisce lascia la cartella di prima: valgono tutte e due.
+        for (const cc of cands.concat(cands.map((x) => spostati(parte, x)))) visti.set(chiaveCwd(cc), cc);
+        cands = [...visti.values()];
+        if (cands.length > CANDIDATE_MAX || cands.some((cc) => !cc.cwd || cc.cwd.rete || cc.cwd.provider)) return null;
+        for (const cc of cands) out.push({ tipo: 'nomi', op: '.', c: cc });
+        continue;
+      }
+      for (const cc of cands) {
+        const l = lettureDi(parte, prog, cc);
+        if (!l) return null;
+        out.push(...l.map((x) => ({ ...x, c: cc })));
+      }
+    }
+    return out;
+  }
+
+>>>>>>> origin/main
   const uguali = (a, b, c) => (c.maiuscole ? nomeNorm(a) === nomeNorm(b) : a === b);
 
   // Un pezzo di percorso col jolly prende il nome `nome`? Nel dubbio sì. Su Windows `*.*` prende anche un nome senza punto.
@@ -224,21 +262,29 @@
   }
 
   // Dove porta davvero un percorso assoluto, oltre collegamenti e giunzioni: la parte che sul disco non c'è resta com'è.
-  function realeDi(a, win) {
+  // `mancano`: i percorsi che il disco ha già detto che non ci sono, con dove portano; ciò che sta sotto non si chiede.
+  function realeDi(a, win, mancano = new Map()) {
     const vero = fs && (fs.realpathSync.native || fs.realpathSync);
     if (!vero || !a) return a;
     const sep = win ? '\\' : '/';
     let testa = a;
+    let soloMancanti = true;
     const coda = [];
     for (let i = 0; i < 256; i++) {
       const prova = win && /^[A-Za-z]:$/.test(testa) ? `${testa}\\` : (testa || '/');
+      const k = Math.max(testa.lastIndexOf('/'), testa.lastIndexOf('\\'));
       try {
-        const r = vero(prova);
+        let r = mancano.get(testa) ?? vero(prova);
         // Un percorso dell'altro sistema (le prove di Linux su Windows) non si cerca sul disco di questo.
         if (win ? !/^[A-Za-z]:/.test(r) : !r.startsWith('/')) return a;
-        return coda.length ? `${r.replace(/[\\/]+$/, '')}${sep}${coda.reverse().join(sep)}` : r;
-      } catch (_) { /* si risale */ }
-      const k = Math.max(testa.lastIndexOf('/'), testa.lastIndexOf('\\'));
+        for (let qui = testa.length; coda.length;) {
+          const nome = coda.pop();
+          r = `${r.replace(/[\\/]+$/, '')}${sep}${nome}`;
+          qui += nome.length + 1;
+          if (soloMancanti) mancano.set(a.slice(0, qui), r);
+        }
+        return r;
+      } catch (e) { soloMancanti = soloMancanti && !!e && e.code === 'ENOENT'; /* si risale */ }
       if (k < 0 || prova === '/' || /^[A-Za-z]:\\$/.test(prova)) return a;
       coda.push(testa.slice(k + 1));
       testa = testa.slice(0, k);
@@ -246,5 +292,57 @@
     return a;
   }
 
+<<<<<<< c945a0142ffd281469c1487e04a41a4eb5f0dba2
   Object.assign(P, { SOLO_NOMI, STAMPANO_CARTELLA, lettureDi, filtroDelTubo, realeDi, combacia });
+=======
+  // Cosa stampa il comando, come lo eseguirà la shell nel contesto del perimetro (più `scaricati`, la cartella Download):
+  // [{ tipo: 'nomi'|'file'|'cartella', percorso, dentro, scaricato, trovato }], o null se non si sa con certezza.
+  // `dentro`: nel perimetro di lettura; `scaricato`: tocca la cartella Download; `trovato`: il file c'è sul disco.
+  // Con la sonda del disco (`esiste`) un percorso vale anche per dove porta davvero: un collegamento alla cartella
+  // Download, o fuori dalla cartella personale, non è un nome scelto da te.
+  function uscitaDi(cmd, ctx) {
+    if (typeof cmd !== 'string' || !cmd.trim() || !ctx || !ctx.scaricati) return null;
+    if ([...segniInterni()].some((s) => cmd.includes(s))) return null;
+    const c = contesto(ctx);
+    const d = dove(String(ctx.scaricati), { ...c, cwd: null });
+    if (!d || typeof d !== 'object') return null;
+    const righe = shellPosix(c) ? [cmd] : comeLaShell(cmd, c);
+    if (!righe) return null;
+    let disco = null;
+    if (typeof ctx.esiste === 'function' && fs) {
+      const cr = contesto({ ...ctx, home: realeDi(String(ctx.home || ''), c.win), cwd: '' });
+      const dr = dove(realeDi(String(ctx.scaricati), c.win), cr);
+      if (dr && typeof dr === 'object') disco = { c: cr, d: dr };
+    }
+    const out = [];
+    for (const riga of righe) {
+      const l = lettureDellaRiga(riga, c);
+      if (!l) return null;
+      for (const { tipo, op, c: cc } of l) {
+        const p = dove(op, cc);
+        if (!p || typeof p !== 'object') return null;
+        const a = assolutoDi(p, cc);
+        const percorso = cc.win ? a.charAt(0).toUpperCase() + a.slice(1) : a;
+        const nelScaricato = (q, dd, ccc) => (tipo === 'cartella' ? nellAlbero(q, dd, ccc) : sotto(q, dd, ccc, tipo === 'file'));
+        let scaricato = nelScaricato(p, d, cc);
+        let dentro = fuoriDa(op, cc) === '';
+        if (disco) {
+          const r = realeDi(percorso, cc.win);
+          const pr = dove(r, disco.c);
+          if (!pr || typeof pr !== 'object') dentro = false;
+          else {
+            scaricato = scaricato || nelScaricato(pr, disco.d, disco.c);
+            dentro = dentro && fuoriDa(r, disco.c) === '';
+          }
+        }
+        let trovato = false;
+        try { trovato = tipo === 'file' && P.statoDi(op, cc) === 'file'; } catch (_) { trovato = false; }
+        out.push({ tipo, percorso, dentro, scaricato, trovato });
+      }
+    }
+    return out;
+  }
+
+  Object.assign(P, { uscitaDi, SOLO_NOMI, STAMPANO_CARTELLA, DANNO_FORMA, lettureDi, filtroDelTubo, realeDi, combacia });
+>>>>>>> origin/main
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -158,6 +158,81 @@
   const ADMIN = new Set(['sudo', 'su', 'doas', 'pkexec', 'runas', 'gsudo', 'run0', 'sudo-rs']);
   // Programmi che lanciano quello scritto dopo di loro (`env sudo …`, `nice sudo …`): conta quello lanciato.
   const LANCIATORI = new Set(['env', 'nice', 'time', 'command', 'nohup', 'exec', 'ionice', 'stdbuf', 'chrt', 'taskset', 'timeout', 'builtin']);
+  // Anche chi lo lancia da amministratore, o una volta per ogni cosa che trova.
+  const LANCIANO_ALTRI = new Set([...LANCIATORI, ...ADMIN, 'xargs', 'find', 'fd', 'parallel', '%', 'foreach-object']);
+  // La shell che una parola nomina, '' se non è una di quelle di cui si sa leggere la riga.
+  const shellDi = (x) => { const nome = P.nomeProgramma(x); return P.shellInterna(nome) ? nome : ''; };
+  const diSh = (nome) => /^(?:sh|bash)$/.test(P.shellInterna(nome));
+  // Le opzioni di sh, bash e zsh da una parola in poi: dove finiscono, se danno una riga (`-c`), e se ciò che arriva si esegue anche
+  // con delle parole dopo (`-s`).
+  function opzioniDiSh(testi, da) {
+    const o = { fine: da, data: false, ingresso: false };
+    for (; /^[-+]/.test(testi[o.fine] || ''); o.fine += 1) {
+      const t = testi[o.fine];
+      if (/^-[a-z]*c[a-z]*$/i.test(t)) o.data = true;
+      if (/^-[a-z]*s[a-z]*$/.test(t)) o.ingresso = true;
+      if (/^(?:[-+][a-z]*o|--(?:rc|init-)file)$/i.test(t)) o.fine += 1;
+    }
+    return o;
+  }
+  // Lo stesso per PowerShell: se dopo viene una riga (`-Command`), un file (`-File`) o un testo in codice, che non si legge.
+  function opzioniDiPs(testi, da) {
+    const o = { fine: da, data: false, file: false, codice: false };
+    for (; !o.data && !o.file && !o.codice && /^(?:-.|\/[a-z]+$)/i.test(testi[o.fine] || ''); o.fine += 1) {
+      const t = testi[o.fine].replace(/^(?:--?|\/)/, '');
+      o.data = /^c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?$/i.test(t);
+      o.file = /^f/i.test(t);
+      o.codice = /^(?:ec?$|en)/i.test(t);
+      if (/^(?:ex|ep|v|o|i(?!nte)|w|ps|conf|cus|se)/i.test(t)) o.fine += 1;
+    }
+    return o;
+  }
+  const diPs = (nome) => P.shellInterna(nome) === 'powershell';
+  const opzioniDellaShell = (nome, testi, da) => (diPs(nome) ? opzioniDiPs : opzioniDiSh)(testi, da);
+  // Quale parola è lo script che la shell lancia (`bash -eo pipefail i.sh`, `pwsh -ep Bypass -File i.ps1`), -1 se nessuna.
+  function fileDellaShell(testi) {
+    const nome = shellDi(testi[0]);
+    if (!diSh(nome) && !diPs(nome)) return -1;
+    const o = opzioniDellaShell(nome, testi, 1);
+    return o.data || o.ingresso || o.codice || o.fine >= testi.length ? -1 : o.fine;
+  }
+  // A quale shell un comando dà una riga (`bash -euo pipefail -c "…"`, `cmd /c …`, `powershell -NoProfile -c …`, `eval …`): { shell,
+  // da, resto }. `shell` vuota: la stessa di qui. `da`: la parola in cui la riga comincia, -1 se la legge dall'ingresso. `resto`: ne
+  // fanno parte anche le parole dopo. null se non ce n'è una. `testi`: le parole, null dove si sanno solo eseguendo.
+  function shellLanciata(testi) {
+    if (/^(?:eval|iex|invoke-expression)$/i.test(testi[0] || '')) return testi.length > 1 ? { shell: '', da: 1, resto: true } : null;
+    const i = LANCIANO_ALTRI.has(programOf(testi[0] || '')) ? testi.findIndex(shellDi) : 0;
+    const nome = shellDi(testi[i]);
+    if (!nome) return null;
+    if (nome === 'cmd') {
+      const k = testi.findIndex((x, j) => j > i && /^\/[ck]$/i.test(x || ''));
+      return k < 0 || k + 1 >= testi.length ? null : { shell: 'cmd', da: k + 1, resto: true };
+    }
+    const shell = P.shellInterna(nome);
+    const o = opzioniDellaShell(nome, testi, i + 1);
+    if (diPs(nome)) {
+      const manca = o.fine >= testi.length;
+      if (o.codice || (manca && (o.data || o.file))) return null;
+      if (manca || /^(?:-|\/dev\/stdin)$/.test(testi[o.fine])) return { shell, da: -1, resto: false };
+      // Una riga senza opzione la esegue solo Windows PowerShell: per pwsh è il nome di un file.
+      return o.data || (nome === 'powershell' && !o.file) ? { shell, da: o.fine, resto: true } : null;
+    }
+    if (o.data) return o.fine < testi.length ? { shell, da: o.fine, resto: false } : null;
+    return o.ingresso || o.fine >= testi.length || /^\/dev\/(?:stdin|fd\/0)$/.test(testi[o.fine]) ? { shell, da: -1, resto: false } : null;
+  }
+  // In PowerShell e cmd la riga si trova qui, in ogni pezzo che si misura; in sh, bash e zsh la trova l'albero (cmdAlbero.js).
+  function segnaRigaData(raw, c) {
+    const args = argomenti(String(raw).replace(/^\s*(?:\[[\w.]+\]\s*)?\$[\w:]+\s*=\s*/, ''), c);
+    const s = shellLanciata(args.map((a) => a.testo));
+    if (!s || s.da < 0) return;
+    const scritta = args.slice(s.da, s.resto ? undefined : s.da + 1).map((a) => a.scritta).join(' ').trim();
+    // cmd toglie la prima virgoletta e l'ultima, qualunque cosa ci sia in mezzo.
+    const intera = args.length === s.da + 1 || !s.resto || s.shell === 'cmd' || scritta.includes('\\"') ? /^(["'])([\s\S]*)\1$/.exec(scritta) : null;
+    const riga = (intera ? intera[2] : scritta).replace(/\\"/g, '"');
+    // Un blocco intero vale i comandi che contiene.
+    const blocco = s.shell === 'powershell' ? /^\s*&?\s*\{([\s\S]*)\}\s*$/.exec(riga) : null;
+    c.note.interne.push({ comando: blocco ? blocco[1] : riga, shell: s.shell || c.shell, cwd: cartellaDiLavoro(c) });
+  }
   function dietroAiLanciatori(parole) {
     const nome = (t) => String(t || '').replace(/^.*[\\/]/, '').toLowerCase();
     if (!LANCIATORI.has(nome(parole[0]))) return '';
@@ -209,6 +284,12 @@
     '--reference-if-able', '--template', '-u', '--upload-pack', '-j', '--jobs', '--filter', '--separate-git-dir',
     '--shallow-since', '--shallow-exclude', '--server-option', '--bundle-uri', '--revision']);
 
+  function doveLavoraGit(cartelle, progetti, c) {
+    const spostato = (x, da) => { const r = dove(x, da); return { ...c, cwd: r && typeof r === 'object' ? r : null }; };
+    const qui = cartelle.reduce((da, x) => spostato(x, da), c);
+    return [qui, ...progetti.map((x) => spostato(x, qui))];
+  }
+
   // Una scrittura in un progetto arrivato da fuori fa partire i programmi che il progetto si porta dietro (gli hook di
   // commit, checkout, push): è il codice di quell'autore. Se ce ne sono lo dice la sonda del main (#3782).
   function costoGit(det, parole, c) {
@@ -216,10 +297,8 @@
     if (typeof c.gitLanciaScrivendo !== 'function' || !scrive(det) || costoDi(d) >= 4) return d;
     const { sub, resto, cartelle, progetti } = gitParti(parole);
     if (sub === 'clone' || P.gitSenzaHook(sub, resto)) return d;
-    const spostato = (x, da) => { const r = dove(x, da); return { ...c, cwd: r && typeof r === 'object' ? r : null }; };
-    const qui = cartelle.reduce((da, x) => spostato(x, da), c);
     let costo = d;
-    for (const cartella of new Set([qui, ...progetti.map((x) => spostato(x, qui))].map(cartellaDiLavoro))) {
+    for (const cartella of new Set(doveLavoraGit(cartelle, progetti, c).map(cartellaDiLavoro))) {
       const da = cartella && arrivato(cartella, c);
       if (!da) continue;
       let lancia = IGNOTO;
@@ -229,8 +308,12 @@
     return costo;
   }
   function costoGitDaSolo(det, parole, c) {
-    const { sub, resto, cartelle } = gitParti(parole);
+    const { sub, resto, cartelle, progetti } = gitParti(parole);
     const flag = (re) => resto.some((t) => re.test(t));
+    if (sub === 'apply' || sub === 'am') {
+      const m = P.costoDellaModifica(resto, doveLavoraGit(cartelle, progetti, c), c);
+      return m && m.costo > costoDi(det) ? metti(det, m.costo, m.motivo) : det;
+    }
     if (sub === 'push' && (flag(/^(?:-f|--force(?:-with-lease(?:=.*)?|-if-includes)?|--mirror|--delete|-d|--prune)$/) || resto.some((t) => /^\+|^:/.test(t)))) return metti(det, 4, M.storia);
     if (sub === 'push') return almeno(det, 3, M.pubblica);
     if (sub === 'rebase' && !flag(/^--(?:abort|quit|show-current-patch)$/)) return metti(det, 4, M.storia);
@@ -419,10 +502,9 @@
   // ── Scaricare e lanciare al volo (`curl … | sh`, `bash <(curl …)`, `iex (iwr …)`) ─────────────────────────────
   // Il testo intero, perché tubi e sostituzioni stanno fra i pezzi: chi scarica passa il codice dritto a un interprete.
   const SCARICA = /(?:^|[\s"'(`|;&])(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|new-object\s+[\w.]*webclient)(?=[\s"')]|$)|\.downloadstring\s*\(/i;
-  const INTERPRETI = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish', 'csh', 'tcsh', 'python', 'python2', 'python3', 'py',
-    'node', 'nodejs', 'deno', 'bun', 'perl', 'ruby', 'php', 'pwsh', 'powershell', 'cmd']);
   const ESEGUE_IL_TESTO = new Set(['iex', 'invoke-expression', 'eval', 'source', '.', '&']);
-  const DAVANTI = new Set(['sudo', 'doas', 'env', 'command', 'exec', 'nice', 'time', 'nohup']);
+  // Le parole della shell contano dove la grammatica non legge la riga.
+  const DAVANTI = new Set([...LANCIATORI, ...ADMIN, ...P.PRIMA_DI_UN_COMANDO]);
   // Una redirezione può stare anche davanti (`< dati curl …`): non è lei il programma.
   const RIMANDO_DAVANTI = /^([\s({]*(?:\w+=\S*\s+)*)(?:\d*|&)(?:<(?![<(])|>>?\|?)\s*(?:"[^"]*"|'[^']*'|[^\s;&|<>()]+)/;
   const prima = (s) => {
@@ -430,17 +512,28 @@
     while (RIMANDO_DAVANTI.test(testo)) testo = testo.replace(RIMANDO_DAVANTI, '$1 ');
     const o = testo.trim().replace(/^[("'`{\s]+/, '').split(/\s+/).map((x) => x.replace(/^["'(]+|["')]+$/g, ''));
     const t = o.map((x) => x.toLowerCase());
+    const nome = (x) => String(x || '').replace(/\.exe$/, '').replace(/^.*[\\/]/, '');
     let i = 0;
-    while (i < t.length - 1 && (DAVANTI.has(t[i]) || (i > 0 && t[i].startsWith('-')) || /^\w+=/.test(t[i]))) i += 1;
-    return { prog: String(t[i] || '').replace(/\.exe$/, '').replace(/^.*[\\/]/, ''), resto: t.slice(i + 1), originali: o.slice(i + 1) };
+    while (i < t.length - 1 && (DAVANTI.has(nome(t[i])) || (i > 0 && /^(?:-|\d+(?:\.\d+)?[smhd]?$)/.test(t[i])) || /^\w+=/.test(t[i]))) i += 1;
+    // Il valore di un'opzione di chi lancia (`timeout -s KILL 60 bash`, `sudo -u altro bash`) non è il programma.
+    if (i > 0 && t[i - 1].startsWith('-') && !P.eInterprete(nome(t[i]))) { const k = t.findIndex((x, j) => j > i && P.eInterprete(nome(x))); if (k > 0) i = k; }
+    return { prog: nome(t[i]), resto: t.slice(i + 1), originali: o.slice(i + 1) };
   };
   // L'interprete legge il programma dallo standard input: senza un file da lanciare né un codice scritto lì.
-  function leggeLoStdin({ prog, resto }) {
+  function leggeLoStdin({ prog, resto, originali }) {
     if (ESEGUE_IL_TESTO.has(prog)) return prog !== 'source' && prog !== '.' ? true : resto.includes('/dev/stdin');
-    if (!INTERPRETI.has(prog)) return false;
-    for (let i = 0; i < resto.length; i++) {
+    if (!P.eInterprete(prog)) return false;
+    if (diSh(prog) || diPs(prog)) {
+      // Dove la grammatica non legge la riga le redirezioni sono ancora qui: le parole del programma finiscono lì.
+      const fine = originali.findIndex((x) => /^[\d*]?[<>](?!\()/.test(x));
+      const s = shellLanciata([prog, ...(fine < 0 ? originali : originali.slice(0, fine))]);
+      return !!s && s.da < 0;
+    }
+    // awk ha il suo programma fra le parole: dall'ingresso lo legge solo con `-f -`.
+    if (prog.endsWith('awk')) return /(?:^| )(?:-f|--file)[ =]?(?:-|\/dev\/stdin)(?: |$)/.test(resto.join(' '));
+    for (let i = /^(?:deno|bun)$/.test(prog) && resto[0] === 'run' ? 1 : 0; i < resto.length; i++) {
       const t = resto[i];
-      if (t === '-' || t === '-s' || t === '--') return true;
+      if (t === '-' || t === '-s'|| t === '--') return true;
       if (/^-(?:c|command|e|-eval|m|p|-print|r|f|file)$/.test(t)) return /^-(?:c|command)$/.test(t) && resto[i + 1] === '-';
       if (!t.startsWith('-') && !t.startsWith('/')) return false;
     }
@@ -493,8 +586,10 @@
       for (const t of tappe) {
         const p = prima(t);
         const daQui = String(t).toLowerCase();
-        const dopoIlProgramma = daQui.slice(daQui.indexOf(p.prog) + p.prog.length);
-        const interprete = INTERPRETI.has(p.prog) || ESEGUE_IL_TESTO.has(p.prog);
+        const dopo = daQui.slice(daQui.indexOf(p.prog) + p.prog.length);
+        const parole = dopo.trim().split(/\s+/);
+        const dopoIlProgramma = diSh(p.prog) || diPs(p.prog) ? parole.slice(opzioniDellaShell(p.prog, parole, 0).fine).join(' ') : dopo;
+        const interprete = P.eInterprete(p.prog) || ESEGUE_IL_TESTO.has(p.prog);
         const posto = new RegExp(`^(?:\\s+-[\\w-]+)*\\s*["']?${SOSTITUZIONE.source}`, 'i');
         if ((interprete && posto.test(dopoIlProgramma)) || (/\[scriptblock\]::create\s*\(/i.test(t) && SCARICA.test(t))) out.push(...P.indirizziScaricati(t, c));
       }
@@ -608,6 +703,7 @@
   // Il costo di un pezzo solo, dato il suo livello: `c.note` raccoglie i file che escono, il cestino e la fiducia.
   function costoPezzo(raw, c, det) {
     if (!c || !c.fiducia) return det;
+    if (c.note && !P.shellPosix(c)) segnaRigaData(raw, c);
     const parole = argomenti(raw, c).map((a) => a.testo);
     const prog = programOf(dequote(raw));
     let d = det;
@@ -677,7 +773,7 @@
     if ((!inst || colPercorso) && ESEGUONO.has(det.motivo) && d.motivoCosto !== M.nelCestino && d.motivoCosto !== M.clona) {
       // Le opzioni di Windows con la barra (`msiexec /i x.msi`) non sono il file lanciato.
       const opzione = (t) => t.startsWith('-') || (c.win && /^\/[a-z?]+(?::.*)?$/i.test(t) && !/[\\.]/.test(t.slice(1)));
-      const file = colPercorso ? parole[0] : parole.slice(1).find((t, i, a) => !opzione(t) && !/^-[mc]$/.test(a[i - 1] || ''));
+      const file = colPercorso ? parole[0] : parole[fileDellaShell(parole)] || parole.slice(1).find((t, i, a) => !opzione(t) && !/^-[mc]$/.test(a[i - 1] || ''));
       lanciato = file ? posto(file, c) : null;
       const candidati = [lanciato, { assoluto: cartellaDiLavoro(c) }].filter((x) => x && x.assoluto);
       const da = candidati.map((x) => arrivato(x.assoluto, c)).find(Boolean);
@@ -732,7 +828,7 @@
     return d;
   }
 
-  const noteVuote = () => ({ esce: new Set(), cestino: new Set(), sostituiti: [], servono: new Map(), fiducia: new Map(), arrivati: [], risponde: [], scrive: false, altrui: false, soloLetti: new Set() });
+  const noteVuote = () => ({ esce: new Set(), cestino: new Set(), sostituiti: [], servono: new Map(), fiducia: new Map(), arrivati: [], risponde: [], interne: [], scrive: false, altrui: false, soloLetti: new Set() });
 
   // Dove scrive un programma che legge da una parte e scrive dall'altra: null se non si sa (allora conta ogni parola).
   function scrittoSolo(prog, parole) {
@@ -808,5 +904,9 @@
 
   const base = P.classifyOneDet;
   P.classifyOneDet = (raw, c) => costoPezzo(raw, c, base(raw, c));
+<<<<<<< c945a0142ffd281469c1487e04a41a4eb5f0dba2
   Object.assign(P, { PORTE: { inCasa: INGRESSO_IN_CASA.concat(PROGRAMMI_IN_CASA), diSistema: INGRESSO_DI_SISTEMA, profiliPs: PROFILI_PS }, LANCIATORI, SCARICANO_ALTRI, gitParti, scaricatoDa, costoPezzo, costoDeiPezzi, scaricatiNelTubo, scrittureNet, postoDelComando: posto, MOTIVI_COSTO: M, noteVuote, redirezioni, senzaScritture, scriveIlDet: scrive, costoScaricaELancia, costoSpedizioniDalTesto });
+=======
+  Object.assign(P, { PORTE: { inCasa: INGRESSO_IN_CASA.concat(PROGRAMMI_IN_CASA), diSistema: INGRESSO_DI_SISTEMA, profiliPs: PROFILI_PS }, LANCIANO_ALTRI, shellLanciata, leggeLoStdin, SCARICANO_ALTRI, gitParti, scaricatoDa, costoPezzo, costoDeiPezzi, scaricatiNelTubo, scrittureNet, postoDelComando: posto, MOTIVI_COSTO: M, noteVuote, redirezioni, scriveIlDet: scrive, costoScaricaELancia, costoSpedizioniDalTesto });
+>>>>>>> origin/main
 })(typeof globalThis !== 'undefined' ? globalThis : self);

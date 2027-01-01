@@ -38,19 +38,24 @@ test('contare i file di una cartella e buttare via gli errori sono letture; scri
   const dash = { ...sh, shell: 'sh' };
   const costo = (riga, ctx) => C.costoDettaglio(riga, ctx).costo;
   for (const [ctx, righe] of [
-    [sh, ['ls /tmp; ls /tmp | wc -l', 'if test -d /tmp; then ls /tmp | wc -l; else echo no; fi', 'ls x 2>/dev/null', 'ls x 2>&1',
+    [sh, ['echo a\\>/dev/null', 'if test -d x; then cd x; fi; cat y', 'ls /tmp; ls /tmp | wc -l', 'if test -d /tmp; then ls /tmp | wc -l; else echo no; fi', 'ls x 2>/dev/null', 'ls x 2>&1',
       'ls x >/dev/null 2>&1', 'ls x &>/dev/null', 'ls "$HOME/Documenti" 2>/dev/null | wc -l']],
     [ps, ['Get-ChildItem x 2>$null', 'Get-ChildItem x *> $null', 'Get-ChildItem x 2>&1 | Measure-Object']],
     [cmd, ['dir x 2>nul', 'dir x >NUL 2>&1']],
     [dash, ['ls x 2>/dev/null', 'ls x >/dev/null 2>&1']],
   ]) for (const r of righe) assert.equal(costo(r, ctx), 0, r);
   for (const [ctx, righe] of [
-    [sh, ['ls x 2>err.txt', 'ls x 2>/dev/null >out.txt', 'ls x >/dev/sda', 'ls x >/dev/null.txt', 'echo a\\>/dev/null', 'rm x 2>/dev/null',
-      'if test -d x; then rm x; fi', 'if test -d x; then ls x; fi > out.txt', 'if test -d x; then cd x; fi; cat y', 'if ls; echo a; fi']],
+    [sh, ['ls x 2>err.txt', 'ls x 2>/dev/null >out.txt', 'ls x >/dev/sda', 'ls x >/dev/null.txt', 'rm x 2>/dev/null',
+      'if test -d x; then rm x; fi', 'if test -d x; then ls x; fi > out.txt', 'if ls; echo a; fi']],
     [ps, ['Get-ChildItem x 2>$nullo', 'Get-ChildItem x 2>err.txt', 'Remove-Item x 2>$null']],
     [cmd, ['dir x >nul.txt', 'del x 2>nul']],
+<<<<<<< c945a0142ffd281469c1487e04a41a4eb5f0dba2
     [dash, ['ls x &>/dev/null sh y.sh', 'ls x &>>/dev/null touch y', 'echo a &>&1 sh y.sh', 'echo a & >/dev/null sh y.sh', 'sh -c "echo a &>/dev/null sh y.sh"']],
   ]) for (const r of righe) assert.ok(costo(r, ctx) >= 2, r);
+=======
+    [dash, ['ls x &>/dev/null sh y.sh', 'ls x &>>/dev/null sh y.sh','echo a &>&1 sh y.sh', 'echo a & >/dev/null sh y.sh', 'sh -c "echo a &>/dev/null sh y.sh"']],
+  ]) for (const r of righe) assert.ok(costo(r, ctx) >= 3, r);
+>>>>>>> origin/main
 });
 
 test('livello 1 — comandi di sola lettura in whitelist eseguono subito', () => {
@@ -1564,7 +1569,8 @@ test('#1314 — fuori da PowerShell, o con la shell ignota, le forme composte re
   const bash = { cwd: '/home/u', home: '/home/u', win: false, shell: 'bash' };
   const cmd = { ...WIN, shell: 'cmd' };
   for (const comando of COMPOSTE_1314.slice(1)) {
-    for (const ctx of [bash, cmd, undefined]) {
+    // Un tubo che continua sulla riga dopo è anche di bash.
+    for (const ctx of /^[\w-]+ x \|\n/.test(comando) ? [cmd, undefined] : [bash, cmd, undefined]) {
       assert.equal(C.classify(comando, ctx), 3, `${JSON.stringify(comando)} in ${JSON.stringify(ctx)}`);
     }
   }
@@ -2022,11 +2028,11 @@ test('#2392 — una sottoshell di sola lettura in bash e sh resta una lettura; $
   const POSIX = { cwd: '/home/u/proj', home: '/home/u' };
   for (const shell of ['bash', 'sh']) {
     const ctx = { ...POSIX, shell };
-    for (const cmd of ['(echo ciao)', '(ls "/home/u/proj" | wc -l)', 'echo (pwd)', '(ls) && (pwd)']) {
+    for (const cmd of ['(echo ciao)', '(ls "/home/u/proj" | wc -l)', '(ls) && (pwd)']) {
       assert.equal(C.classify(cmd, ctx), 1, `${shell}: ${cmd}`);
     }
     // La sottoshell non cambia il `$_` di chi la lancia: resta quello del comando prima.
-    for (const cmd of ['(rm x)', 'echo --output=x; (pwd); git log $_', 'echo --output=x; ls (pwd); git log $_']) {
+    for (const cmd of ['(rm x)', 'echo (pwd)', 'echo --output=x; (pwd); git log $_', 'echo --output=x; ls (pwd); git log $_']) {
       assert.equal(C.classify(cmd, ctx), 3, `${shell}: ${cmd}`);
     }
     // Ogni segno interno scritto da chi manda il comando, presi dal modulo: non si fa passare per un gruppo già misurato.
@@ -2218,10 +2224,13 @@ test('#2986 — restano 3: separatori veri, stringhe ambigue e programmi che ese
     for (const cmd of ['git grep "a" | rm x', 'echo "a`"|b"', 'git grep "a$(x)|b"', 'bash -c "ls|rm x"',
       'powershell -Command "dir; del x"', 'cmd /c "dir & del x"', 'Invoke-Expression "ls; rm x"', 'ssh host "ls; rm x"',
       'xargs "a|b"', 'git config alias.log "!ls|rm x"', 'git config --global core.editor "code;touch x"',
-      'git grep "a\\"|rm x"', 'git grep "a""|rm x"', 'git grep "a|b', 'git grep \\"a|rm x\\"', 'git grep "a${x}|b"',
-      'tar -xf a.tar --to-command="sh -c x"', 'tar -xf a.tar --checkpoint=1 --checkpoint-action=exec="rm x;y"',
+      'git grep "a|b', 'git grep \\"a|rm x\\"', 'tar -xf a.tar --to-command="sh -c x"', 'tar -xf a.tar --checkpoint=1 --checkpoint-action=exec="rm x;y"',
       'zip -T -TT "rm x;y" a.zip b', 'git grep "a" "b" > out.txt', 'git grep "a\r\n|b"', 'git --% grep "a|b"']) {
       assert.equal(C.classify(cmd, ctx), 3, `${cmd} in ${nome}`);
+    }
+    // Per bash la stringa finisce dove sembra, e il separatore è testo: resta la ricerca in una cartella intera.
+    for (const cmd of ['git grep "a\\"|rm x"', 'git grep "a""|rm x"', 'git grep "a${x}|b"']) {
+      assert.equal(C.classify(cmd, ctx), nome === 'bash' ? 2 : 3, `${cmd} in ${nome}`);
     }
   }
   // In cmd `%` e `^` si espandono anche fra virgolette.
@@ -2284,7 +2293,7 @@ test('#2986 — ogni 2 e ogni 3 dice perché, con una frase fissa', () => {
   const casi = [['frobnicate --all', 'non conosco questo programma'], ['ls > x.txt', 'scrive in un file'], ['rm x', 'cancella dei file senza cestino'],
     ['gci | sort', 'unisce più comandi e uno non è una lettura'], ['curl -o x http://a', 'salva su disco quello che scarica'],
     ['cp -rf a b', "ha un'opzione che forza o cancella"], ['mkdir a', 'crea, copia, sposta o comprime dei file'],
-    ['git push', 'cambia i file o la storia di questa cartella git'], ['echo ${HOME}', 'ha un ${…}, che può leggere un file o una variabile']];
+    ['git push', 'cambia i file o la storia di questa cartella git'], ['echo ${x:-y}', 'ha un ${…}, che può leggere un file o una variabile']];
   for (const [cmd, motivo] of casi) assert.equal(C.classifyDetail(cmd, SHELL_2986.bash).motivo, motivo, cmd);
   // Tutti i comandi scritti in queste prove, in ogni shell: nessun 2 o 3 resta senza motivo.
   const sorgente = readFileSync(fileURLToPath(import.meta.url), 'utf8');
@@ -2305,7 +2314,9 @@ test('#2345 — in sh e bash un gruppo di sole letture resta 1; un `$_` vero den
     for (const cmd of ['(ls ~ | wc -l)', '(echo ciao)', '(ls) && (pwd)', 'ls ~ ; (wc -l a.txt)']) {
       assert.equal(C.classify(cmd, ctx), 1, cmd);
     }
-    for (const cmd of ['echo /etc/shadow; (cat $_)', 'echo a; (rm $_)', 'cat $_', '(ls) ']) {
+    // La sottoshell parte col `$_` di fuori: si misura quel file.
+    assert.equal(C.classify('echo /etc/shadow; (cat $_)', ctx), 2);
+    for (const cmd of ['(cat $_)', 'echo a; (rm $_)', 'cat $_', '(ls) ']) {
       assert.equal(C.classify(cmd, ctx), 3, cmd);
     }
   }

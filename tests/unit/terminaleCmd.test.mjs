@@ -402,10 +402,17 @@ test('#2986 — la sezione del computer dice shell vera e regole solo a terminal
   assert.ok(!C.regoleInBreve('sh').includes('Get-ChildItem'));
   assert.ok(C.regoleInBreve('sh').includes('find'));
   // Ogni frase compare solo se i suoi esempi valgono il livello promesso: una regola che cambia la toglie, e qui si vede.
+<<<<<<< c945a0142ffd281469c1487e04a41a4eb5f0dba2
   const guardiano = ['cercare in una cartella intera', 'leggere fuori dalla cartella personale', 'creare, copiare o spostare file',
     'git che cambia qualcosa', 'curl', 'scaricare (wget)', 'un pacchetto molto usato', 'scrivere in un file con >'];
   // #1313 — scaricare è costo 2; il pacchetto poco usato e il codice arrivato da fuori stanno fra quelli che chiedono.
   const chiede = ['git push', 'programmi che Filo non conosce', '${…}', 'backtick', '&', 'blocchi che chiamano altri comandi',
+=======
+  const clic = ['cercare in una cartella intera', 'leggere fuori dalla cartella personale', 'creare, copiare o spostare file',
+    'git che cambia qualcosa', 'curl', 'scaricare (wget)', 'un pacchetto molto usato'];
+  // #1313 — scaricare è costo 2; il pacchetto poco usato e il codice arrivato da fuori stanno fra quelli da confermare.
+  const conferma = ['programmi che Filo non conosce', '${…}', 'redirezioni (>)', 'blocchi che chiamano altri comandi',
+>>>>>>> origin/main
     'pacchetti poco usati', 'codice scaricato o appena clonato',
     'opzioni che forzano o cancellano (--force, --hard, --delete, -rf)'];
   for (const shell of ['powershell', 'cmd', 'sh']) {
@@ -416,9 +423,11 @@ test('#2986 — la sezione del computer dice shell vera e regole solo a terminal
     assert.ok(riga('- Parte da solo').includes('anche in un tubo'), shell);
     assert.ok(riga('- Parte da solo').includes('| ; & < >'), shell);
   }
-  // In PowerShell più righe di sole letture partono da sole: la frase non c'è.
-  assert.ok(!C.regoleInBreve('powershell').includes('più righe'));
-  for (const shell of ['cmd', 'sh']) assert.ok(C.regoleInBreve(shell).includes('più righe'), shell);
+  // In PowerShell e in sh più righe di sole letture partono da sole: la frase non c'è. In sh anche backtick, `&` e `<`.
+  const senza = { powershell: ['più righe'], cmd: [], sh: ['più righe', 'backtick', ', &', ', <'] };
+  for (const [shell, frasi] of Object.entries(senza)) {
+    for (const f of ['più righe', 'backtick', ', &', ', <']) assert.equal(C.regoleInBreve(shell).includes(f), !frasi.includes(f), `${shell}: ${f}`);
+  }
 });
 
 test('il terminale dove scrive l\'utente resta il cmd di sempre: un programma della cartella parte per nome', SOLO_FUORI, async () => {
