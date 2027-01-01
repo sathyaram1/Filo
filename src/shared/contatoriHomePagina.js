@@ -108,7 +108,7 @@
       + `${alternative(nomi(FASCE_POSIZIONE))}[:]${alternative(nomi(FASCE_TEMPO))}|${VUOTA_RIPETUTA})`,
     risali: alternative(nomi(FASCE_PEZZI)),
     intervista_rifatta: `(${RIAPERTA}|fine[:]${FORMA_PASSO})`,
-    proposta_sulla_pagina: `(${alternative(TIPI_PROPOSTA)}[:]${alternative(ESITI_PROPOSTA)}|email_account[:]accettata[:]${alternative(COME_EMAIL)})`,
+    proposta_sulla_pagina: `(${alternative(TIPI_PROPOSTA)}[:]${alternative(ESITI_PROPOSTA)}|email_account[:]accettata[:]${alternative(COME_EMAIL)}|${SALUTE}[:]${alternative(ESITI_SALUTE)})`,
     automatismo_fatto: alternative(AUTOMATISMI),
     automatismo_disfatto: alternative(DISFACIBILI),
   });
