@@ -218,8 +218,7 @@ function aPezzi(e) {
   return parti ? { parti } : {};
 }
 // Il verso del freno lo giudica la regola delle preferenze sul pezzo che l'annullo scriverebbe adesso (#1840): rimettere
-// com'era una protezione la stringe. Senza saperlo giudicare, vale come abbassata. `dove`: la pagina per farlo a mano.
-const DOVE_IGNOTO = 'Si rimette a mano nelle impostazioni di Filo, dove sta la voce.';
+// com'era una protezione la stringe. Senza saperlo giudicare, vale come abbassata.
 async function annulloAllenta(e) {
   try {
     if (e.tipo === 'gestione') return require('./gestioneDaChat').annulloAllenta(e);
