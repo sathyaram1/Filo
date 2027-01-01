@@ -499,5 +499,6 @@
     }, costoDettaglio, usaPacchettiNoti: P.usaPacchettiNoti, fuoriPerimetro, pulisciPercorso, diRete, privato, aperteDentro, programOf, subcommandOf, comeCmd,
     // Il confine della cartella dati di Filo (#810.14): il comando, o il percorso pulito come lo legge il disco.
     toccaDatiFilo: P.toccaDatiFilo, comeToccaDatiFilo: P.comeToccaDatiFilo,
-    datiFiloNel: (percorso, ctx) => P.percorsoEDatiFilo(pulisciPercorso(percorso), ctx),  };
+    datiFiloNel: (percorso, ctx) => P.percorsoEDatiFilo(pulisciPercorso(percorso), ctx),
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
