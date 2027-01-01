@@ -120,10 +120,8 @@
       || [['pre', 3], ['pre-glob', 4], ['hostname-bin', 3], ['search-zip', 3]].some(([n, m]) => opzioneLunga(t, n, m) != null))
       ? 'lancia' : ''),
     find: (cmd) => {
-      const t = tokens(cmd).slice(1).map(unquote);
-      if (t.some((x) => /^-(?:exec|execdir|ok|okdir)$/.test(x))) return 'lancia';
-      if (t.includes('-delete')) return 'cancella';
-      return t.some((x) => /^-(?:fprint0?|fprintf|fls)$/.test(x)) ? 'scriveFile' : '';
+      const fa = tokens(cmd).slice(1).map((x) => OPZIONI_DI_FIND.get(unquote(x)));
+      return ['lancia', 'cancella', 'scriveFile'].find((x) => fa.includes(x)) || '';
     },
   };
 
