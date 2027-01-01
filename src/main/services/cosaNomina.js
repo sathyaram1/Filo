@@ -21,10 +21,6 @@ const DEVIA = /(?:^|[\s;&|])(?:exec|coproc)\s|\b(?:done|fi|esac)\b\s*(?:\d?[<>]|
 // si cerca quale file apre.
 const PARLA_IN_RETE = /https?\b|httpx|\bhttplib|socket|urllib|urlopen|\brequests?\b|\bfetch\b|\bftps?\b|ftplib|smtp|paramiko|xmlhttp|webclient|webrequest|restmethod|\bnet[.:'"]|\bdns\b|telnet|\b(?:curl|wget|axios|scp|rsync|nc|ncat|ssh(?!-agent))\b|sendmail|(?:tcp|udp)client|\binet\b|\blwp\b/i;
 const NASCONDE = /\b(?:exec\w*|eval|popen|subprocess|spawn\w*|child_process|chr|fromcharcode|atob|unhexlify|__import__|getattr|importlib|marshal|xxd|rev)\b|\bsystem\b|do shell script|b(?:ase)?64|\bdecode\b|\[char\]|buffer\.from|\\x[0-9a-f]{2}|pack\s*\(/i;
-const APPUNTI_LETTI = /(?:^|[^\w-])(?:pbpaste|get-clipboard|gcb|wl-paste|xclip(?=[^|;&]*\s-o)|xsel(?![^|;&]*\s-(?:[bps]*i|-input)))(?![\w-])/i;
-// Gli appunti nominati in qualunque modo (`the clipboard`, `copyq`, `gpaste-client`, klipper, un Ctrl+V mandato da tastiera).
-const APPUNTI_NOMINATI = /clip|paste|xsel|copyq|parcellite|diodon|keystroke|ctrl\s*\+\s*v|\^v\b/i;
-const SCRIVE_APPUNTI = /^\s*(?:(?:pbcopy|wl-copy|set-clipboard|scb|clip(?:\.exe)?)(?=\s|$)|xclip\b(?!.*\s-o)|xsel\b(?=.*\s-(?:[bps]*i|-input)))/i;
 const SENZA_INDIRIZZI = (s) => s.replace(/\bhttps?:\/\/[^\s"'`$<>|()\uE000]*/gi, ' ');
 const perRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
