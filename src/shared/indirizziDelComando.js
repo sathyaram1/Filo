@@ -324,8 +324,8 @@
         const daVariabile = parole.findIndex((p) => p.variabile);
         if (daVariabile >= 0 && parole.slice(daVariabile + 1).some((p) => (daVariabile === 0 && p.variabile) || sembraSito(p.testo))) chiamato = true;
         else if (parole.slice(1).some((p) => /^[^/\\]+[/?#:]/.test(p.testo) && sembraSito(p.testo))) chiamato = true;
-        const dentro = /^(?:pwsh|powershell)$/.test(nomi[0]) ? 'powershell' : nomi[0] === 'cmd' ? 'cmd' : /^(?:ba|z)sh$/.test(nomi[0]) ? 'bash' : /^(?:da|k)?sh$/.test(nomi[0]) ? 'sh' : '';
-        const codice = nomi.some((n) => C.linguaggi.test(n)) && !nomi.some((n) => INTERPRETI.test(n) && !C.linguaggi.test(n));
+        const dentro = C.shellInterna(nomi[0]);
+        const codice = nomi.some((n) => C.linguaggi.test(n)) && !nomi.some((n) => esegue(n) && !C.linguaggi.test(n));
         for (const t of testi.slice(1)) if (/\s/.test(t)) lanciato(t, dentro ? { ...c, senzaAnsi: false, shell: dentro } : c, prof, codice);
         i = nomi.findIndex((n, k) => k > 0 && rete(n));
         const scritto = testi.slice(0, i < 0 ? undefined : i).filter((t, k) => !k || !/\s/.test(t)).join(' ');
