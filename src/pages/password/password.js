@@ -462,6 +462,8 @@
   // ── Disegno ───────────────────────────────────────────────────────────────
 
   const sezioni = new Map();
+  const bImporta = crea('button', 'sn-btn sn-btn-secondary');
+  bImporta.type = 'button';
   function sezione(chiave, titolo, bottoni) {
     const el = crea('section', 'pw-sezione');
     el.id = `sez-${chiave}`;
