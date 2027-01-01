@@ -150,6 +150,43 @@ ${CS_VISTA}    [StructLayout(LayoutKind.Sequential)] struct Sessione { public in
 }
 `;
 
+// Un'app dello Store non prende i documenti sulla riga di comando: gliela apre Windows, come «Apri con».
+const CS_APRI = String.raw`using System;
+using System.Runtime.InteropServices;
+namespace FiloApri {
+  [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("2e941141-7f97-4756-ba1d-9decde894a3d")]
+  interface IAttiva {
+    [PreserveSig] int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string app, [MarshalAs(UnmanagedType.LPWStr)] string argomenti, int come, out uint pid);
+    [PreserveSig] int ActivateForFile([MarshalAs(UnmanagedType.LPWStr)] string app, IntPtr voci, [MarshalAs(UnmanagedType.LPWStr)] string verbo, out uint pid);
+  }
+  public static class Apri {
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHCreateItemFromParsingName(string percorso, IntPtr contesto, ref Guid cosa, out IntPtr voce);
+    [DllImport("shell32.dll")] static extern int SHCreateShellItemArrayFromShellItem(IntPtr voce, ref Guid cosa, out IntPtr voci);
+    public static bool Documento(string app, string percorso) {
+      Guid diVoce = new Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe");
+      Guid diVoci = new Guid("b63ea76d-1f85-456f-a19c-48159efa858b");
+      IntPtr voce = IntPtr.Zero, voci = IntPtr.Zero;
+      try {
+        if (SHCreateItemFromParsingName(percorso, IntPtr.Zero, ref diVoce, out voce) != 0) return false;
+        if (SHCreateShellItemArrayFromShellItem(voce, ref diVoci, out voci) != 0) return false;
+        IAttiva a = (IAttiva)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("45ba127d-10a8-46ea-8ab7-56ea9078943c")));
+        uint pid;
+        return a.ActivateForFile(app, voci, null, out pid) == 0;
+      } finally {
+        if (voci != IntPtr.Zero) Marshal.Release(voci);
+        if (voce != IntPtr.Zero) Marshal.Release(voce);
+      }
+    }
+  }
+}
+`;
+const PS_APRI = String.raw`foreach ($d in ([string]$env:FILO_SIS_DOCUMENTI).Split('|')) {
+  $ok = $false
+  try { $ok = [FiloApri.Apri]::Documento([string]$env:FILO_SIS_APP, $d) } catch {}
+  Dice 'aperto' ([string][int]$ok)
+}
+`;
+
 const PS_FINESTRE = String.raw`Parte 'finestre' {
   $nomi = @{}
   Elenco @([FiloRiavvio.Programmi]::Elenco() | ForEach-Object {
