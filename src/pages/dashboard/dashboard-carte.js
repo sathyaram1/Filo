@@ -1041,7 +1041,7 @@
     }, 0);
   }
 
-  // Le voci '));
+  // Le voci del computer che l'utente ha nascosto: il loro posto è libero.
   const vociNelPiu = () => (Sistema() ? C.vociNelPiu(layout || C.predefinita(), Sistema().visibili()) : []);
 
   // Una voce del computer prende un posto quando il computer la dice, e quando smette di dirla non lascia un buco
