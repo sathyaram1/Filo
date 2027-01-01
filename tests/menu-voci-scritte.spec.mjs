@@ -7,6 +7,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { menuDi, davanti } from './helpers/menuContestuale.mjs';
 import { home } from './helpers/chatFinta.mjs';
+import { conLeCarteSotto } from './helpers/tastiHome.mjs';
 import { barraPage, comandaBarra, pannelloFermo, menuAperto } from './helpers/barra.mjs';
 
 // Le icone di una griglia del tasto destro nelle pagine: verbo, disegno e nome letto al passaggio.
