@@ -469,11 +469,12 @@
     while (RIMANDO_DAVANTI.test(testo)) testo = testo.replace(RIMANDO_DAVANTI, '$1 ');
     const o = testo.trim().replace(/^[("'`{\s]+/, '').split(/\s+/).map((x) => x.replace(/^["'(]+|["')]+$/g, ''));
     const t = o.map((x) => x.toLowerCase());
+    const nome = (x) => String(x || '').replace(/\.exe$/, '').replace(/^.*[\\/]/, '');
     let i = 0;
-    while (i < t.length - 1 && (DAVANTI.has(t[i]) || (i > 0 && /^(?:-|\d+(?:\.\d+)?[smhd]?$)/.test(t[i])) || /^\w+=/.test(t[i]))) i += 1;
+    while (i < t.length - 1 && (DAVANTI.has(nome(t[i])) || (i > 0 && /^(?:-|\d+(?:\.\d+)?[smhd]?$)/.test(t[i])) || /^\w+=/.test(t[i]))) i += 1;
     // Il valore di un'opzione di chi lancia (`timeout -s KILL 60 bash`, `sudo -u altro bash`) non è il programma.
-    if (i > 0 && t[i - 1].startsWith('-') && !P.eInterprete(t[i])) { const k = t.findIndex((x, j) => j > i && P.eInterprete(x)); if (k > 0) i = k; }
-    return { prog: String(t[i] || '').replace(/\.exe$/, '').replace(/^.*[\\/]/, ''), resto: t.slice(i + 1), originali: o.slice(i + 1) };
+    if (i > 0 && t[i - 1].startsWith('-') && !P.eInterprete(nome(t[i]))) { const k = t.findIndex((x, j) => j > i && P.eInterprete(nome(x))); if (k > 0) i = k; }
+    return { prog: nome(t[i]), resto: t.slice(i + 1), originali: o.slice(i + 1) };
   };
   // L'interprete legge il programma dallo standard input: senza un file da lanciare né un codice scritto lì.
   function leggeLoStdin({ prog, resto }) {
