@@ -50,6 +50,7 @@
     dentro: 'esegue un comando dentro un altro',
     calcolo: 'ha un calcolo che la shell risolve da sé, e può lanciare altri comandi',
     ambiente: 'imposta una variabile che può cambiare quali programmi partono',
+    divide: 'usa senza virgolette un nome che può valere più parole, e diventare un\'opzione del comando',
     forma: 'ha una forma che non so leggere',
   };
   // Stampano il contenuto dei file che ricevono come operandi.
