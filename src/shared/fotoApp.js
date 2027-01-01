@@ -30,7 +30,7 @@
 
   // opts: { cercaDati?() → la funzione di «Cerca dati da coprire» quando serve, file?() → { sostituisci(), mostra() } se la foto
   //         è un file del computer, lasciata?(id, x, y) → vero se la casella sotto la foto ha preso l'app }.
-  // Torna { definizioni, extra } per pannelloDestro.js, e collega(pannello) una volta creato.
+  // Torna { definizioni, extra } per pannelloDestro.js, `barra` per fotoProposte.js, e collega(pannello) una volta creato.
   function crea(opts = {}) {
     let pannello = null;
     let sess = null;
