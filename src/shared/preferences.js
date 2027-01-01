@@ -312,17 +312,10 @@
         const v = dentro(partial, percorso);
         if (v === undefined) continue;
         const r = Array.isArray(v) ? { partial, elenco: { percorso, op: 'sostituisci', voci: v } } : { partial };
-        try { if (s.allenta(r, attuali)) return { setter: s }; } catch (_) { return { setter: null }; }
+        try { if (s.allenta(r, attuali)) return true; } catch (_) { return true; }
       }
     }
-    return null;
-  }
-  function allentaParziale(partial, attuali) { return !!freniAllentati(partial, attuali); }
-  // La strada a mano per un cambio di più voci che toglie un freno («rimetti com'era», il ripristino di serie): '' se non ne toglie.
-  function doveSeAllenta(partial, attuali) {
-    const f = freniAllentati(partial, attuali);
-    if (!f) return '';
-    return (f.setter && f.setter.dove) || doveAMano(f.setter);
+    return false;
   }
 
   global.SN_PREF = {
