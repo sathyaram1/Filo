@@ -554,8 +554,10 @@
         const daQui = String(t).toLowerCase();
         const dopoIlProgramma = daQui.slice(daQui.indexOf(p.prog) + p.prog.length);
         const interprete = P.eInterprete(p.prog) || ESEGUE_IL_TESTO.has(p.prog);
-        const posto = new RegExp(`^(?:\\s+-[\\w-]+)*\\s*["']?${SOSTITUZIONE.source}`, 'i');
-        if ((interprete && posto.test(dopoIlProgramma)) || (/\[scriptblock\]::create\s*\(/i.test(t) && SCARICA.test(t))) out.push(...P.indirizziScaricati(t, c));
+        // `-o` vuole un nome dopo di sé: saltate le opzioni, la sostituzione è la prima parola.
+        const opzioni = /^(?:\s+(?:(?:[-+][a-z]*o|--(?:rc|init-)file)\s+[^\s<$`(-]\S*|[-+][\w-]+(?=\s)))*/i.exec(dopoIlProgramma)[0];
+        const posto = new RegExp(`^\\s*["']?${SOSTITUZIONE.source}`, 'i');
+        if ((interprete && posto.test(dopoIlProgramma.slice(opzioni.length))) || (/\[scriptblock\]::create\s*\(/i.test(t) && SCARICA.test(t))) out.push(...P.indirizziScaricati(t, c));
       }
     }
     return [...new Set(out)];
