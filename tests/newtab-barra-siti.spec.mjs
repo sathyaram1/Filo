@@ -217,7 +217,7 @@ test('#1657 «Aggiungi sito…» dal «+» e da un posto vuoto, rinomina, sposta
   await expect(fuori).toBeVisible();
   await scatta(page, 'nel-piu');
   await fuori.click({ button: 'right' });
-  await menuDi(page).scegli('Rimetti in vista');
+  await menuDi(page).scegli('Metti nella griglia');
   await expect(collegamento(page, 'wikipedia.org')).toBeVisible();
   expect((await salvate(app)).map((v) => v.nome)).toEqual(['wikipedia.org', '<b>Esempio</b>']);
 });
