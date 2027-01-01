@@ -64,7 +64,7 @@ const FRASI = {
   nuovo: (t) => `*${t.nome}* è arrivato da poco e parte da solo quando accendi il computer${t.maiAperto ? ', ma non risulta che tu l\'abbia mai aperto' : ''}. ${t.solo ? `Vale per tutti gli utenti, e da qui non posso spegnerlo: ${t.solo === 'app' ? 'si toglie dalle app installate' : 'si spegne dalla pagina di Windows'}.` : 'Lo spengo? Resta installato.'}`,
   tornato: (t) => `*${t.nome}* è di nuovo installato, e il ${S().data(t.da)} non c'era più. Se non l'hai rimesso tu, si toglie dalle app installate.`,
   segreto(t) {
-    const cosa = { esportato: 'un elenco di password esportato da un browser', chiave: 'un file che dal nome è una chiave privata', appunto: 'un file che dal nome contiene password' }[t.k];
+    const cosa = { esportato: 'un elenco di password esportato da un browser o da un altro programma',chiave: 'un file che dal nome è una chiave privata', appunto: 'un file che dal nome contiene password' }[t.k];
     const poi = { esportato: 'In Password sarebbero cifrate: le porto lì?', chiave: 'Sta meglio in una cartella che non si condivide e non si sincronizza.', appunto: 'In Password sarebbero cifrate, e il file si può buttare.' }[t.k];
     return `${t.dove} c'è *${cosa}*: lo legge chiunque apra questo computer. ${poi}`;
   },
