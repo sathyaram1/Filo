@@ -127,7 +127,10 @@
     if (prog === 'git') {
       const l = classifyGit(trimmed, raw);
       // `riceve`: la riga gli passa qualcosa in ingresso (cmdAlbero.js).
-      if (l === 2 && c && c.riceve && !P.gitIngressoInerte(tokens(trimmed).slice(1))) return tre(MOTIVI.gitRischia);
+      if (l === 2 && c && c.riceve) {
+        const t = tokens(trimmed).slice(1);
+        if (!P.GIT_RICEVE_MODIFICHE.has(t[P.gitIndiceSottoComando(t)])) return tre(MOTIVI.gitRischia);
+      }
       return l === 1 ? UNO_ : l === 2 ? due(MOTIVI.gitCambia) : tre(MOTIVI.gitRischia);
     }
     if (prog === 'npm' || prog === 'pip' || prog === 'pip3') {
