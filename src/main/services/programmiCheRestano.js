@@ -69,7 +69,7 @@ function programmiDi(parole) {
     if (!cerca) { if (/^(?:find|fd|fdfind)$/.test(out[out.length - 1].nome) && LANCIATI.test(t)) cerca = true; continue; }
     if (/^\+?=$/.test(parole[i + 1] || '')) { i += 1; continue; }
     // La condizione di un `if` di PowerShell è un pezzo suo; quella di cmd sta davanti al programma (`if exist x echo`).
-    if (i && /^(?:if|elseif|while|until|not)$/i.test(parole[i - 1])) {
+    if (i && /^(?:if|elseif|while|until)$/i.test(parole[0])) {
       if (/^(?:exist|errorlevel|defined)$/i.test(t)) { i += 1; continue; }
       if (/^(?:\uE000+|not|\/i)$/i.test(t) || t.includes('==')) continue;
     }
