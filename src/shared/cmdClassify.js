@@ -214,7 +214,7 @@
     const posix = P.shellPosix(c);
     const righe = posix ? P.righeDeiComandi(testo, c) : testo;
     try { note.arrivati.push(...P.scaricatiNelTubo(righe, c)); } catch (_) { /* senza, il lancio resta al costo del suo livello */ }
-    const det = classifyDetail(P.shellPosix(c) ? cmd : testo, ctx, note);
+    const det = classifyDetail(posix ? cmd : testo, ctx, note);
     let costo = P.costoDi(det);
     let motivo = costo === 0 ? '' : det.motivoCosto || det.motivo;
     let pezzo = (det.motivoCosto ? det.pezzoCosto : det.pezzo) || '';
