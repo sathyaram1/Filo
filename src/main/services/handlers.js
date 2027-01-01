@@ -240,16 +240,13 @@ async function eseguiAzioneFilo(action, {
   try {
     const esegui = Object.hasOwn(AZIONI, type) ? AZIONI[type] : null;
     if (!esegui) return { executed: false, kept: false };
-    const res = await esegui(action, {
-      confirmed, sender, contesto, fontiLette, assistente, parole, avanzamento, chatId, chatNelFilo, segnale, nascostiDellaChat,
+    return await esegui(action, {
+      confirmed, sender, contesto, assistente, parole, avanzamento, chatId, chatNelFilo, segnale, nascostiDellaChat,
       domanda, capRilettura, schedeViste, intervista, type, ...perEsecuzione, impostazioni,
-      decisione, daChiedere, sospesa, delRifiuto, senzaRilettura: senzaRilettura === true, compito: compitoVivo, mostraFoto,
+      decisione, daChiedere, sospesa, senzaRilettura: senzaRilettura === true, mostraFoto,
       // I segreti per cui l'utente ha appena scritto «conferma»: il riquadro lo diceva, e non si richiede (#2645).
       segretiConfermati: confirmed && daChiedere && decisione.digita && ing.segreto && Array.isArray(ing.segreti) ? ing.segreti : [],
     });
-    // Ogni uscita fatta resta nella traccia del suo compito, anche quella partita dopo il sì nel riquadro (#533).
-    if (compitoVivo && res && res.executed) Perimetro.uscitaFatta(compitoVivo, { ...action, _output: res.output });
-    return res;
   } catch (e) {
     console.warn('[Filo] action exec failed', type, e);
     return { executed: false, kept: false };
