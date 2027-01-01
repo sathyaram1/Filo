@@ -108,7 +108,7 @@
   // Filo aggiornato da solo (#4296). Un collegamento: clic, tasto destro e trascinamento sono quelli di ogni pagina.
   function rigaAggiornato(v) {
     const r = el('a', 'dash-aggiornato');
-    r.href = 'filo://novita/';
+    r.href = 'filo://novita/novita.html';
     const ic = el('span', 'dash-cambio-ico');
     ic.innerHTML = icona('novita', 13);
     r.append(el('span', 'dash-cambio-ora', ora(v.ts)), ic, el('span', 'dash-cambio-testo', `Filo si è aggiornato alla ${v.versione}`));
