@@ -83,7 +83,8 @@
   const REGISTRY = {
     // Mette in chat il bottone del file e basta: ad aprirlo è il clic dell'utente (#947) → resta in chat, costo 0.
     APRI_FILE: {
-      costo: 0,      describe: (a) => {
+      costo: 0,
+      describe:(a) => {
         const f = String(a.percorso || a.path || '').trim();
         return f ? ['Mostrare in chat il file ', cit(f, true)] : 'Mostrare in chat un file';
       },
@@ -124,7 +125,8 @@
     },
     // #1909.2 — il contrario di ELIMINA_FILE: non copre mai un altro file, e un «cancellalo» lo disfa.
     RIMETTI_FILE: {
-      costo: 1,      describe: (a) => {
+      costo: 1,
+      describe:(a) => {
         const nomi = [].concat((a && (a.percorsi ?? a.percorso ?? a.path ?? a.file ?? a.files)) ?? []).filter((x) => typeof x === 'string' && x.trim());
         if (!nomi.length) return 'Rimettere al suo posto l\'ultima cosa spostata nel cestino';
         return ['Rimettere al suo posto dal cestino:\n', nomi.length === 1 ? cit(nomi[0], true) : elenco(nomi)];
