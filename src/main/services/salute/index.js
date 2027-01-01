@@ -780,7 +780,7 @@ async function vista({ id, tipo = 'proposta', voce = '' }) {
     interrotto: !!p.interrotto, gruppi: S().gruppi(righe),
     lasciati: tipo === 'resoconto' ? p.saltate.map(saltata) : p.piano.lasciati.slice().sort((a, b) => (b.peso || 0) - (a.peso || 0)),
     alModello: p.alModello ? 'Al modello sono andati pesi, conteggi e nomi dei programmi. Nessun nome di file.' : 'Al modello non è andato niente.',
-    avanzamento: !conclusa && (p.stato === 'lavoro' || p.stato === 'ferma') ? {
+    avanzamento: torno ? { testo: 'Rimetto il driver di prima', ora: torno.attende ? ASPETTO_WINDOWS : SS().eVideo(p.fatte.find((v) => v.id === torno.voce)) ? 'lo schermo può diventare nero qualche secondo' : '' } : !conclusa && (p.stato === 'lavoro' || p.stato === 'ferma') ? {
       fatte: p.fatte.length + p.saltate.length, voci: voci.length,
       testo: delSistema || !totale ? (p.stato === 'ferma' ? `Mi sono fermato a ${p.fatte.length} di ${voci.length}` : passo) : totale ? `${p.stato === 'ferma' ? 'Mi sono fermato a' : 'Tolti'} ${fatto ? S().peso(fatto) : '0'} di ${S().peso(totale)}` : `${p.fatte.length} di ${voci.length}`,
       ora: p.attende ? 'aspetto il tuo sì nella finestra di Windows' : ora ? (delSistema ? SS().faccio(ora) : ora.tipo === 'avvio' ? `spengo ${ora.nome}` : ora.nome) : '',
