@@ -400,7 +400,14 @@ function seguiImpostazioni(s, partial) {
   allineaWindows().then(aggiornaCarta).catch(avverti);
 }
 
-/** Il simbolo di una voce, dal vero. `prova`: valori non ancora salvati (il cursore che si muove). */
+/** L'esempio di un'impostazione, da Preferenze. `valore`: quello del cursore che si muove, non ancora salvato. */
+function mostraCampo(campo, valore) {
+  if (!vivo || !Object.prototype.hasOwnProperty.call(cfg, campo)) return false;
+  const e = voceDi({ [campo]: true });
+  return !!e && mostraEsempio(e.voce, { suona: e.suona, prova: valore === undefined ? null : { [campo]: valore } });
+}
+
+/** Il simbolo di una voce, dal vero. `prova`: valori non ancora salvati. */
 function mostraEsempio(voce, { prova = null, suona = false } = {}) {
   const v = R().esempio(voce, { suona });
   if (!vivo || !v) return false;
