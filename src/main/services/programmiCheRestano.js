@@ -131,4 +131,4 @@ const leggeTutto = (parole) => !programmiDi(parole).every(({ nome: n, i }) => SO
 
 const mandaDoveSta =(parole) => parole.some((t) => t.split(/[:=]/).some((x) => INTERA.test(x)));
 
-module.exports = { programmiDi, classeDi, codiceScritto, interpretano, mandaDoveSta };
+module.exports = { programmiDi, classeDi, codiceScritto, trasforma, leggeTutto, mandaDoveSta };
