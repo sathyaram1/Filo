@@ -149,10 +149,10 @@
   // L'agente "Aiuto" può eseguire le stesse azioni del menu contestuale su
   // testo/immagine/link. A differenza delle azioni tipizzate di Filo, queste
   // vivono nel content script (SN_ACTIONS in src/content/actions.js, SN_TTS in
-  // tts.js) e operano sull'elemento o sulla selezione corrente. Ognuna dichiara
-  // solo il suo COSTO: se parte, chiede o no lo decide il main con la stessa
-  // regola del dispatch (#530, MSG.FILO_DECIDI_PAGINA). Uscire verso l'esterno
-  // (cercare, condividere) costa 2; il resto resta sul computer e costa 1.
+  // tts.js) e operano sull'elemento o sulla selezione corrente. Restano tutte sul
+  // computer e si rifanno con un gesto: partono a ogni livello. Condividere apre il
+  // riquadro del sistema, dove sceglie l'utente. Quelle che escono (cercare, aprire
+  // un link, `viaFilo`) passano da NAVIGA, che il dispatch decide da sé.
   //
   // SN_ACTIONS/SN_TTS sono caricati DOPO questo file (vedi i preload), quindi si
   // risolvono al volo dentro la funzione, non al top dell'IIFE.
