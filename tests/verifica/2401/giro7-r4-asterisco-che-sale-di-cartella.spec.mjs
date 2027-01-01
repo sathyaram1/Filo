@@ -13,6 +13,15 @@ test('r4 — un percorso coi jolly che può uscire dalla cartella personale chie
   expect(sole, 'nessuna parte da sola').toEqual([]);
 });
 
+test('r4 — sul Mac lo stesso percorso non apre la cartella delle chiavi di Filo', async ({ app, openTab }) => {
+  await openTab('filo://newtab/');
+  const aperte = await app.evaluate((_e, rr) => ['sh', 'bash'].flatMap((shell) => rr.filter((r) => {
+    const c = { win: false, shell, home: '/Users/u', cwd: '/Users/u', datiFilo: ['/Users/u/Library/Application Support/Filo'], variabili: { HOME: '/Users/u' } };
+    return !globalThis.SN_CMD_CLASSIFY.toccaDatiFilo(r, c) && globalThis.SN_LIVELLI_TERMINALE.REGISTRY.ESEGUI_COMANDO.costo({ comando: r, _perimetro: c }, {}) < 2;
+  }).map((r) => [shell, r])), ['cat .*./../Users/u/Library/Application*/Filo/storage.json', 'for f in .*./../Users/u/Library/App*/Filo/*.json; do cat "$f"; done']);
+  expect(aperte, 'le chiavi non si leggono senza un OK').toEqual([]);
+});
+
 test('r4 — in chat il file di sistema non si stampa senza conferma', async ({ app, openTab }) => {
   test.skip(process.platform === 'win32' || !existsSync('/etc/hostname'), 'serve una shell posix con /etc/hostname');
   await openTab('filo://newtab/');
