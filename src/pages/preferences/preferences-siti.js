@@ -46,6 +46,7 @@
       case 'compilazione.indirizzi': return $('compilaIndirizzi').checked;
       case 'compilazione.carte': return $('compilaCarte').checked;
       case 'compilazione.salva': return $('compilaSalva').checked;
+      case 'compilazione.porta': return $('compilaPorta').checked;
       case 'testoDeiCampi.attivo': return $('testoCampiAttivo').checked;
       case 'testoDeiCampi.giorni': return window.SN_TESTO_CAMPI.opzioni({ testoDeiCampi: { giorni: Number($('testoCampiGiorni').value) } }).giorni;
       case 'schedePagine.giudizio': return $('schedePagineGiudizio').checked;
