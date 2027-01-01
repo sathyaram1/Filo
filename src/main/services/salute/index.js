@@ -188,22 +188,37 @@ const daChiedere = (l) => (l.chiedere || []).filter((v) => !stato.programmiChies
 
 /**
  * Guarda, e se c'è qualcosa lo dice. `chiesto`: l'ha chiesto l'utente, quindi la risposta arriva sempre; `avvii`: ha
- * chiesto dei programmi che partono da soli; `richiesti`: i byte che gli servono. → { esito, testo?, piano? }: senza
- * niente da sistemare il testo lo dice chi ha chiesto (la chat, le Preferenze), e nel filo non si scrive un messaggio.
+ * chiesto dei programmi che partono da soli; `richiesti`: i byte che gli servono; `gruppo`: un tipo solo; `nome`: un
+ * programma da togliere; `minuti`: il tempo che ha. → { esito, testo?, piano? }: senza niente da sistemare il testo lo
+ * dice chi ha chiesto (la chat, le Preferenze), e nel filo non si scrive un messaggio.
  */
-async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura = null } = {}) {
+async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura = null, gruppo = '', nome = '', minuti = 0 } = {}) {
   const s = await carica();
-  const l = mostrabile(lettura || await guarda({ chiesto }));
   const impostazioni = await normale(() => Storage().getSettings());
+  const scelte = S().normalizza(impostazioni.salute);
+  if (S().INTERRUTTORI[gruppo]) scelte[S().INTERRUTTORI[gruppo]] = true; // chiesto apposta: vale per questa volta
+  const delSistema = !avvii && !richiesti && !nome && (!gruppo || SS().DEL_SISTEMA.has(gruppo));
+  const [letta, o] = await Promise.all([lettura || guarda({ chiesto }), offerte({ chiesto, aspetta: delSistema, entro: chiesto || lettura ? ATTESA_OFFERTE_MS : 0 })]);
+  const l = mostrabile({ ...letta, offerte: o });
+  const suoi = nome ? nominati(nome, l) : [];
+  if (nome && !suoi.length) return { esito: 'niente', testo: 'Fra i programmi installati non trovo quello che dici.' };
+  const guardaPassi = (aggressivi) => Passi.prepara(l, { dip: _dip, scelte, aggressivi, nominati: suoi });
+  await guardaPassi([]);
+  if (gruppo === 'bios') return l.bios ? proponiBios(l.bios) : { esito: 'niente', testo: SS().niente('bios', o, { nonAdmin: !!o && o.admin === false }) };
   const firma = S().firma(l, { avvii: l.avvii.filter((v) => !S().protetto(v)).length });
   if (!chiesto) {
-    if (!S().valeLaPena(l)) return { esito: 'niente' };
-    if (!S().peggiora(s.detta, firma) || (s.proposta && _dip.adesso() - s.proposta < S().FRA_PROPOSTE)) return { esito: 'già detto' };
+    const presto = s.proposta && _dip.adesso() - s.proposta < S().FRA_PROPOSTE;
+    if (!S().valeLaPena(l)) return l.bios && !presto && s.biosDetto !== l.bios.nuova.versione ? proponiBios(l.bios) : { esito: 'niente' };
+    if (!S().peggiora(s.detta, firma) || presto) return { esito: 'già detto' };
   }
-  const chiuso = globalThis.SN_LIVELLI_PRIVACY.regola(impostazioni).livello === 'sempre' && !(chiesto && avvii);
+  const solo = nome ? ['programma'] : gruppo ? soloDi(gruppo, l) : null;
+  const serveIlModello = !suoi.length && (!solo || solo.some((t) => ['avvio', 'installatore', 'programma'].includes(t)));
+  const chiuso = !serveIlModello || (globalThis.SN_LIVELLI_PRIVACY.regola(impostazioni).livello === 'sempre' && !(chiesto && avvii));
   const giudizio = chiuso ? null : await giudica(l);
+  if (giudizio && giudizio.aggressivi && giudizio.aggressivi.length) await guardaPassi(giudizio.aggressivi);
   const p = {
     id: crypto.randomUUID(), ts: _dip.adesso(), stato: 'proposta', chiesto, richiesti, giudizio, alModello: !chiuso && !!giudizio, lettura: ridotta(l), fuori: [], fatte: [], saltate: [],
+    solo, minuti, nominati: suoi, chiedere: !solo || solo.includes('programma') ? (gruppo ? l.chiedere : daChiedere(l)) : [], bios: solo ? null : l.bios,
   };
   ricomponi(p);
   // Senza la risposta del modello non si è deciso niente: la prossima lettura riprova.
