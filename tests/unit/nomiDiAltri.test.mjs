@@ -1,5 +1,5 @@
 // I nomi scelti da altri nelle righe di azioni e avvisi (#3462): ogni tipo di avviso dichiara se la sua frase ne porta
-// uno, e ogni parola di `nomiDi` ha il suo peso e la sua fonte. Senza, un nome varrebbe come parola dell'utente.
+// uno, e ogni parola di `nomiDi` ha la sua fonte. Senza, un nome varrebbe come parola dell'utente.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
