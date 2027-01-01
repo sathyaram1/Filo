@@ -147,7 +147,6 @@
     // costo 2, così lo conferma l'utente. L'Aiuto accanto alla pagina quei due non li ha.
     COMANDO_FINESTRA: {
       costo: (a) => (['close', 'quit'].includes(comandoFinestra(a)) ? 2 : 1),
-      campo: null,
       describe: (a) => {
         const cmd = comandoFinestra(a);
         const labels = {
@@ -187,7 +186,6 @@
     // quella opposta, e una carta tolta resta in «altro», da cui si rimette.
     CARTA_HOME: {
       costo: 1,
-      campo: null,
       describe: (a) => descriviCarta(a, false),
       describeDone: (a) => conNelPiu(descriviCarta(a, true), a),
     },
@@ -209,7 +207,6 @@
     // Costo 1: è lo stesso trascinamento che l'utente fa col mouse, e si disfa allo stesso modo.
     SPOSTA_ICONA: {
       costo: 1,
-      campo: null,
       describe: (a) => {
         const D = global.SN_DISPOSIZIONE_ICONE;
         const id = String((a && (a.icona ?? a.id)) || '').trim();
@@ -234,14 +231,12 @@
     // disfa allo stesso modo.
     PANNELLO_APP: {
       costo: 1,
-      campo: null,
       describe: (a) => descriviPannello(a, false),
       describeDone: (a) => descriviPannello(a, true),
     },
     // Le immagini del giro restano sul computer: costo 1, 2 se la cartella sta fuori da quella personale (#3498).
     CAROSELLO: {
       costo: (a) => (cartellaFotoFuori(a) ? 2 : 1),
-      campo: null,
       describe: (a) => {
         if (a && a.spegni === true) return 'Fermare il carosello dello sfondo';
         const fuori = cartellaFotoFuori(a);
