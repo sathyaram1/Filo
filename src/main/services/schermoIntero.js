@@ -10,9 +10,15 @@ const ATTESA_MS = 20000;
 
 // SHQueryUserNotificationState: 2 occupato (schermo intero), 3 gioco a schermo intero, 4 presentazione.
 const STATI_OCCUPATI = new Set([2, 3, 4]);
-const PS_STATO = "$ErrorActionPreference='Stop';"
-  + "$t=Add-Type -Namespace Filo -Name Schermo -PassThru -MemberDefinition '[DllImport(\"shell32.dll\")] public static extern int SHQueryUserNotificationState(out int s);';"
-  + '$s=0;[void]$t::SHQueryUserNotificationState([ref]$s);[Console]::Out.Write($s)';
+const PS_STATO = `$ErrorActionPreference='Stop'
+Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+public static class FiloSchermo {
+  [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int s);
+  public static int Stato() { int s; return SHQueryUserNotificationState(out s) == 0 ? s : -1; }
+}
+'@
+[Console]::Out.Write([FiloSchermo]::Stato())`;
 
 function esegui(cmd, args, timeout = ATTESA_MS) {
   return new Promise((resolve) => {
