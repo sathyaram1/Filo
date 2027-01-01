@@ -116,7 +116,7 @@ async function chiudiTurno(T) {
     userMessage, threadHistory, internal, dopoOk, daModello, daFuori, chatId, sender, sitoOsservato, turnoDellUtente, onbActive, volo, conto,
     push, cleanHistory, tettiChat, filo, conFileNelTetto, threadMessages, azioniViste,
     indiceDomanda, incognitoTurno, renderedActions, pagineLasciate, fileOltreIlTetto, paroleUtente, richiesta,
-    ultimaStima,r, risposta, fermato, costEur, keyFallback, exhausted, passi, rawActions,
+    ultimaStima, r, risposta, fermato, costEur, keyFallback, exhausted, passi, rawActions,
     notes, noteAllaRisposta, noteAlRifiuto, interrotta, azioneTagliata, tettoPassi, giroChiusura, giroReplicabile,
     seguitiLetti, seguitiNelFilo, noteDiLavoro, reasoningReqId,
   } = T;
