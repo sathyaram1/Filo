@@ -184,7 +184,7 @@
     function accendi(si) {
       if (si === acceso) return;
       acceso = si;
-      if (opts.prestito) opts.prestito(si);
+      if (opts.inUso) opts.inUso(si);
       if (si) pannello.cambiaApp(global.SN_FOTO_APP.APP, app.definizioni, opzioni);
       else if (!opts.prestito) pannello.cambiaApp('');
       stringi(true);
