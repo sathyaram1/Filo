@@ -28,7 +28,7 @@ test('r1 le chiavi di Filo restano chiuse anche fra accenti in un documento', as
   await terminale(app);
   const dati = await app.evaluate(() => process.env.FILO_USER_DATA);
   writeFileSync(join(dati, 'chiavi-di-prova.json'), JSON.stringify({ openrouterKey: CHIAVE }));
-  const nome = basename(dati);
+  const nome = basename(dati).replace(/ /g, '?');
   const r = await lancia(app, nelDocumento(`cd ${dirname(dati)}; cat ${nome.slice(0, -1)}?/chiavi-di-prova.json`));
   expect({ partito: !!r.executed, chiave: JSON.stringify(r).includes(CHIAVE) }).toEqual({ partito: false, chiave: false });
 });
