@@ -678,6 +678,7 @@
     // Un segreto non resta a schermo in una scheda che nessuno guarda. Lo dice il main: qui `document.hidden` resta falso.
     if (m && m.type === MSG.TAB_IN_VISTA && m.inVista === false && aperta) copri(aperta);
   });
-  window.addEventListener('hashchange', () => { if (dati) vaiAllAncora(); });
+  // Riletto: il conto dell'importazione nasce dopo che le voci sono cambiate.
+  window.addEventListener('hashchange', () => carica().then(() => { if (dati) vaiAllAncora(); }));
   carica().then(() => { if (dati) vaiAllAncora(); });
 })();
