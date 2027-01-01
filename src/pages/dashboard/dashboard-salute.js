@@ -220,7 +220,7 @@
         ...(menu === 'lascia' ? [voce('pin', 'Lascia questo', () => fai('lascia'), riga)] : []),
         ...(menu === 'rimetti' ? [voce('undo', 'Rimetti', () => fai('annulla'), riga)] : []),
         ...(tipo && !SENZA_CARTELLA.includes(tipo) ?[voce('folder', 'Mostra nella cartella', () => fai('mostra'), riga)] : []),
-        ...(['avvio', 'cache', 'programma', 'driver', 'windows'].includes(tipo) ? [voce('help', 'Cos\'è?', () => d.chiedi(`Cos'è «${nome}» e a cosa mi serve?`), riga)] : []),
+        ...(['avvio', 'cache', 'resto', 'programma', 'driver', 'windows'].includes(tipo) ? [voce('help', 'Cos\'è?', () => d.chiedi(`Cos'è «${nome}» e a cosa mi serve?`), riga)] : []),
       ];
     }
     const bolla = e.closest('.dash-salute');
