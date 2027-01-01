@@ -131,7 +131,7 @@
         r = await chrome.runtime.sendMessage({ type: MSG.SFONDO_A_PAROLE, testo, azione: r.azione, confermata }).catch(() => null);
         if (!r || !r.conferma) break;
         aspetta('');
-        confermata = await window.SN_CONFIRM_UI.confirm({ title: 'Filo chiede conferma', text: r.conferma.testo, parti: r.conferma.parti });
+        confermata = await window.SN_CONFIRM_UI.confirm({ title: 'Filo chiede conferma', text: r.conferma.testo, parti: r.conferma.parti, guardiano: r.conferma.guardiano });
         if (!confermata) return;
       }
       // Il primo passo ha già detto perché si è fermato.
