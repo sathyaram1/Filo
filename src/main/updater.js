@@ -1090,7 +1090,7 @@ async function prontoDaInstallare() {
   return r;
 }
 
-async function riavvia() {
+async function riavvia(fermo) {
   const p = stato.attivo ? await prontoDaInstallare() : null;
   if (!p) return { ok: false, frase: 'Non c\'è un aggiornamento pronto da installare.' };
   const sis = dip.piattaforma();
