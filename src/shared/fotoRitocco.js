@@ -410,6 +410,7 @@
       if (foto.meta && foto.meta.gps) fatti.push(s.posizione ? 'con la posizione' : 'senza posizione');
       let testo = fatti.length ? `${verbo}: ${fatti.join(', ')}` : verbo;
       if (inAppunti && s.uscita.maxByte && peso) testo += `. Il file da ${peso} si prende trascinando la foto`;
+      else if (poi) testo += `. ${poi}`;
       const scoperti = opts.scoperti ? opts.scoperti() : null;
       if (scoperti && scoperti.nomi) {
         avviso(`${testo}. Si leggono ancora ${scoperti.nomi}`, { azione: { etichetta: 'Copri e ricopia', fa: async () => { scoperti.copri(); await copia(); } } });
