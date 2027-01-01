@@ -97,14 +97,16 @@ Parte 'antivirus' {
 Parte 'aggiornamenti' {
   $s = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher()
   $n = $s.GetTotalHistoryCount()
-  $ultimo = $null; $falliti = New-Object System.Collections.ArrayList
+  $ultimo = $null; $falliti = New-Object System.Collections.ArrayList; $riusciti = @{}
   if ($n -gt 0) {
     foreach ($h in @($s.QueryHistory(0, [math]::Min($n, 300)))) {
       if ($h.Operation -ne 1 -or ([string]$h.Title) -match 'KB2267602|Defender') { continue }
-      if ($h.ResultCode -eq 2 -or $h.ResultCode -eq 3) { if ($null -eq $ultimo -or $h.Date -gt $ultimo) { $ultimo = $h.Date } }
-      elseif ($h.ResultCode -eq 4 -and $h.Date -gt (Get-Date).AddDays(-120)) { $null = $falliti.Add(@{ codice = ('{0:x8}' -f [int]$h.HResult) }) }
+      $kb = [regex]::Match([string]$h.Title, 'KB\d+').Value
+      if ($h.ResultCode -eq 2 -or $h.ResultCode -eq 3) { $riusciti["$kb"] = $true; if ($null -eq $ultimo -or $h.Date -gt $ultimo) { $ultimo = $h.Date } }
+      elseif ($h.ResultCode -eq 4 -and $h.Date -gt (Get-Date).AddDays(-120)) { $null = $falliti.Add(@{ codice = ('{0:x8}' -f [int]$h.HResult); kb = $kb; quando = (Ms $h.Date) }) }
     }
   }
+  foreach ($f in $falliti) { $f.riuscito = $riusciti.ContainsKey($f.kb) }
   if ($null -eq $ultimo) { throw 'nessuna storia' }
   @{ ultimo = (Ms $ultimo); falliti = @($falliti) }
 }

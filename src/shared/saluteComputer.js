@@ -12,8 +12,11 @@
   const GB = 1024 ** 3;
   const GIORNO = 24 * 60 * 60 * 1000;
   const GIORNI_CUSTODIA = 30;
-  const PREDEFINITA = Object.freeze({ acceso: true, ogniGiorni: 7 });
-  const LIMITI = Object.freeze({ ogniGiorni: [1, 90] });
+  // `ricerca`: il modello guarda le cartelle grosse che nessuna regola spiega, e spende al più `spesaMax` dollari al mese.
+  // Gli ultimi quattro sono gli argomenti di cui Filo parla da solo (#4270).
+  const PREDEFINITA = Object.freeze({ acceso: true, ogniGiorni: 3, ricerca: true, spesaMax: 0.3, spazio: true, aggiornamenti: true, programmi: true, password: true });
+  const LIMITI = Object.freeze({ ogniGiorni: [1, 90], spesaMax: [0.05, 20] });
+  const ARGOMENTI = Object.freeze({ spazio: 'lo spazio sul disco', aggiornamenti: 'gli aggiornamenti che non riescono', programmi: 'i programmi che arrivano o ripartono da soli', password: 'i file con le password' });
   const FRA_PROPOSTE = 30 * GIORNO;
 
   // L'elenco chiuso: un tipo che non sta qui non entra nel piano, qualunque cosa dica il modello.
@@ -32,7 +35,11 @@
     const s = v && typeof v === 'object' ? v : {};
     const g = Math.round(Number(s.ogniGiorni));
     const [min, max] = LIMITI.ogniGiorni;
-    return { acceso: s.acceso !== false, ogniGiorni: Number.isFinite(g) && g >= min && g <= max ? g : PREDEFINITA.ogniGiorni };
+    const usd = typeof s.spesaMax === 'number' && Number.isFinite(s.spesaMax) ? Math.min(LIMITI.spesaMax[1], Math.max(LIMITI.spesaMax[0], s.spesaMax)) : PREDEFINITA.spesaMax;
+    return {
+      acceso: s.acceso !== false, ogniGiorni: Number.isFinite(g) && g >= min && g <= max ? g : PREDEFINITA.ogniGiorni,
+      ricerca: s.ricerca !== false, spesaMax: usd, ...Object.fromEntries(Object.keys(ARGOMENTI).map((k) => [k, s[k] !== false])),
+    };
   }
 
   // ── Parole e numeri ─────────────────────────────────────────────────────────
@@ -363,8 +370,8 @@
   }
 
   global.SN_SALUTE = {
-    GB, GIORNO, GIORNI_CUSTODIA, PREDEFINITA, LIMITI, FRA_PROPOSTE, TIPI, DA_TOGLIERE, SI_RICREA, CATEGORIE_SPENTE,
-    normalizza, peso, data, piatto, nomePulito, protetto, combaciano, soglia, stretto, componi, valeLaPena, problemi,
+    GB, GIORNO, GIORNI_CUSTODIA, PREDEFINITA, LIMITI, ARGOMENTI, FRA_PROPOSTE, TIPI, DA_TOGLIERE, SI_RICREA, CATEGORIE_SPENTE,
+    normalizza, peso, data, piatto, inRiga, nomePulito, protetto, combaciano, soglia, stretto, componi, valeLaPena, problemi,
     mesiSenzaAggiornamenti, fermiPerSpazio, messaggi, leggiRisposta, tempo, fraseDelModello, fraseDelCodice,
     testoProposta, testoInOrdine, testoResoconto, gruppi, dubbi, testoDubbio, firma, peggiora,
   };

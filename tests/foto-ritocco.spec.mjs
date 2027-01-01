@@ -27,7 +27,13 @@ async function premi(app, key, modifiers = []) {
     wc.sendInputEvent({ type: 'keyUp', keyCode: key, modifiers });
   }, { key, modifiers });
 }
-const strumento = (p, id) => p.locator(`.fc-tasto[data-id="${id}"]`);
+const strumento = (p, id) => p.locator(`.gp-app[data-id="${id}"]`);
+const barraAperta = (p) => p.evaluate(() => document.documentElement.classList.contains('pd-aperto'));
+async function barra(p) {
+  if (!await barraAperta(p)) await p.locator('.pd-striscia').click();
+  await expect.poll(() => barraAperta(p)).toBe(true);
+}
+const usa = async (p, id, opz) => { await barra(p); await strumento(p, id).click(opz); };
 const voce = (p, nome) => p.locator(`.fc-box button[aria-label="${nome}"]`);
 const proposta = (p, nome) => p.locator('.fp-proposte .fp-proposta', { hasText: nome });
 const stato = (p) => p.evaluate(() => { const s = window.SN_FOTO_RITOCCO.attiva(); return s ? s.stato() : null; });
@@ -227,9 +233,10 @@ test('foto del telefono storta e pesante: le proposte la portano nel limite del 
   await p.screenshot({ path: `${SHOTS}/foto-telefono-corretta.png` });
 
   // I cursori seguono la mano: dal movimento al disegno, su 12 megapixel.
-  await strumento(p, 'piu').click();
-  await expect(p.locator('.fc-dati')).toContainText('20 dicembre 2026');
-  const cursore = p.locator('.fc-cursore input').first();
+  await usa(p, 'dati');
+  await expect(p.locator('.fa-dati')).toContainText('20 dicembre 2026');
+  await p.locator('.gp-torna').click();
+  const cursore = p.locator('.fa-riga input').first();
   const c = await cursore.boundingBox();
   await cursore.evaluate((el) => {
     window.__tempi = [];
@@ -265,19 +272,18 @@ test('file del computer: la copia accanto nasce e sparisce coi passi, riaprendol
   await expect(proposta(p, 'Schiarisci')).toBeVisible({ timeout: 10_000 });
   await expect(proposta(p, 'Raddrizza')).toHaveCount(0);
   const b = await p.locator('#foto').boundingBox();
-  await strumento(p, 'copri').click();
+  await usa(p, 'copri');
   await tira(p, [b.x + b.width * 0.3, b.y + b.height * 0.3], [b.x + b.width * 0.5, b.y + b.height * 0.4]);
   await expect.poll(file, { timeout: 15_000 }).toEqual(['razzo - coperta.jpg', 'razzo.jpg']);
   await p.keyboard.press('Escape');
-  await strumento(p, 'copia').click();
+  await usa(p, 'copia');
   await expect.poll(async () => (await negliAppunti(app, [0.4, 0.35]))?.colore).toEqual(NERO);
-  // Trascinata fuori, l'icona Copia porta il file coperto.
+  // Trascinata fuori, la foto porta il file coperto.
   await app.evaluate(({ BrowserWindow }) => {
     globalThis.__usciti = [];
     for (const w of BrowserWindow.getAllWindows()) for (const t of w._filoTabs?.tabs || []) { const wc = t.view?.webContents; if (wc) wc.startDrag = (i) => { globalThis.__usciti.push(i.file); }; }
   });
-  const k = await strumento(p, 'copia').boundingBox();
-  await tira(p, [k.x + k.width / 2, k.y + k.height / 2], [k.x - 200, k.y - 80]);
+  await tira(p, [b.x + b.width * 0.3, b.y + b.height * 0.7], [b.x + 20, b.y + b.height * 0.9]);
   await expect.poll(() => app.evaluate(() => globalThis.__usciti)).toEqual([expect.stringMatching(/razzo - coperta\.jpg$/)]);
 
   await premi(app, 'Z', ['control']);
@@ -286,7 +292,7 @@ test('file del computer: la copia accanto nasce e sparisce coi passi, riaprendol
   await expect.poll(file, { timeout: 15_000 }).toEqual(['razzo - coperta.jpg', 'razzo.jpg']);
   await ferma(p);
   // Coperta un'altra zona e chiusa subito la scheda: la copia sul disco ha anche quella.
-  await strumento(p, 'copri').click();
+  await usa(p, 'copri');
   await tira(p, [b.x + b.width * 0.6, b.y + b.height * 0.6], [b.x + b.width * 0.8, b.y + b.height * 0.8]);
   await app.evaluate(({ BrowserWindow }) => { const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs; t.closeTab(t.activeId); });
   await expect.poll(() => lettori(app).length, { timeout: 10_000 }).toBe(0);
@@ -301,7 +307,7 @@ test('file del computer: la copia accanto nasce e sparisce coi passi, riaprendol
   // Aperta la copia si ritrovano la foto intera e i suoi passi, non una foto già nera.
   const q = await apriFoto(app, join(dir, 'razzo - coperta.jpg'));
   expect((await stato(q)).coperture).toHaveLength(2);
-  await strumento(q, 'copia').click({ button: 'right' });
+  await usa(q, 'copia', { button: 'right' });
   await voce(q, 'Sostituisci l\'originale').click();
   await expect.poll(() => !existsSync(join(dir, 'razzo.jpg')) || readFileSync(join(dir, 'razzo.jpg')).equals(prima), { timeout: 15_000 }).toBe(false);
   await q.locator('.sn-msg-rimedio').click();
@@ -312,15 +318,17 @@ test('home: una foto della chat si apre coi suoi strumenti, la si gira anche a p
   test.setTimeout(150_000);
   const { page, imgs } = await fotoInRisposta(app, openTab);
   await imgs.first().click();
-  await expect(strumento(page, 'ritaglia')).toBeVisible();
   await pronta(page);
-  await strumento(page, 'ruota').click();
+  await usa(page, 'ruota');
   await ferma(page);
-  await strumento(page, 'copia').click();
+  await usa(page, 'copia');
   await expect.poll(async () => (await negliAppunti(app))?.misure).toEqual([220, 320]);
   await page.screenshot({ path: `${SHOTS}/foto-home.png` });
   await premi(app, 'Z', ['control']);
   await expect.poll(async () => (await stato(page)).rot).toBe(0);
+  // Esc chiude una cosa alla volta: la barra, poi la foto.
+  await page.keyboard.press('Escape');
+  await expect.poll(() => barraAperta(page)).toBe(false);
   await page.keyboard.press('Escape');
   await expect(page.locator('#lightbox.open')).toHaveCount(0);
 
@@ -347,13 +355,15 @@ test('Editor: la foto incollata si segna e si ritaglia sul posto; Ctrl+Z annulla
   await foto.click();
   await pronta(ed);
   const b = await foto.boundingBox();
-  await strumento(ed, 'segna').click();
+  await usa(ed, 'segna');
+  await expect(ed.locator('.pd-pannello')).toHaveCount(1);
   await tira(ed, [b.x + 60, b.y + 60], [b.x + 200, b.y + 150]);
   await ed.keyboard.type('punto A');
   await ed.keyboard.press('Enter');
   await ferma(ed);
   const punta = (await stato(ed)).segni[0].p;
-  await strumento(ed, 'ritaglia').click();
+  await usa(ed, 'ritaglia');
+  await expect(ed.locator('.fr-m-se')).toBeVisible();
   const se = await ed.locator('.fr-m-se').boundingBox();
   await tira(ed, [se.x + 7, se.y + 7], [se.x - 100, se.y - 50]);
   await ed.keyboard.press('Enter');
@@ -384,7 +394,7 @@ test('Editor: la foto incollata si segna e si ritaglia sul posto; Ctrl+Z annulla
 
   // Coperta e lasciata subito: riaperto, il documento mostra la foto coperta.
   const c = await foto.boundingBox();
-  await strumento(ed, 'copri').click();
+  await usa(ed, 'copri');
   await tira(ed, [c.x + c.width * 0.4, c.y + c.height * 0.4], [c.x + c.width * 0.6, c.y + c.height * 0.6]);
   await ed.reload();
   await expect.poll(() => foto.evaluate(async (x) => {
@@ -415,9 +425,9 @@ test('un sito: tasto destro su un\'immagine → «Modifica la foto» la apre in 
   const nuovi = () => scaricati().filter((f) => !prima.includes(f)).map((f) => readFileSync(join(dir, f)));
   await expect.poll(() => nuovi().map((b) => b.length > 1000 && b.subarray(-2).toString('hex') === 'ffd9'), { timeout: 15_000 }).toEqual([true]);
   expect(nuovi()[0].includes('GPSLatitude')).toBe(false);
-  await strumento(foto, 'ruota').click();
+  await usa(foto, 'ruota');
   await ferma(foto);
-  await strumento(foto, 'copia').click({ button: 'right' });
+  await usa(foto, 'copia', { button: 'right' });
   await voce(foto, 'Salva una copia').click();
   await expect.poll(() => (existsSync(dir) ? readdirSync(dir).filter((f) => /modificata/.test(f)) : []), { timeout: 15_000 }).toEqual(['Gita al lago - modificata.jpg']);
   const salvata = await app.evaluate(({ nativeImage }, p) => nativeImage.createFromPath(p).getSize(), join(dir, 'Gita al lago - modificata.jpg'));
@@ -429,5 +439,5 @@ test('un sito: tasto destro su un\'immagine → «Modifica la foto» la apre in 
   await foto.goto('filo://foto/foto.html#nessuno');
   await foto.reload();
   await expect(foto.locator('#assente')).toBeVisible();
-  await expect(strumento(foto, 'copia')).toBeHidden();
+  await expect(foto.locator('.pd-striscia')).toBeHidden();
 });

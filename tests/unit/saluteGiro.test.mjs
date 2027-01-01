@@ -163,7 +163,7 @@ test('lo zip rimesso dopo trenta giorni si racconta senza il suo nome', async ()
   await Salute.controlla();
   assert.equal(existsSync(zip), true);
   const [m] = await messaggi();
-  assert.match(m.text, /^Ho rimesso in Download uno zip/);
+  assert.match(m.text, /^Ho rimesso al suo posto un file/);
   assert.doesNotMatch(m.text, /ignora/);
 });
 

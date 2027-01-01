@@ -30,7 +30,10 @@ module.exports = function register(on, ctx) {
       return { ok: true };
     },
     preferenze: async () => ({ ok: true, ...(await Salute.perPreferenze()) }),
-    guarda: async () => { const r = await Salute.proponi({ chiesto: true }); return { ok: true, esito: r.esito, testo: r.testo || '', piano: !!r.piano }; },
+    guarda: async () => { const r = await Salute.guardaAdesso(); return { ok: true, esito: r.esito, testo: r.testo || '', piano: !!r.piano, domande: r.domande }; },
+    trovato: (m) => Salute.rispondi(m.id, testo(m.risposta), { voce: testo(m.voce) }),
+    leggi: () => Salute.leggiTutto(),
+    smetti: () => Salute.fermaLettura(),
     rimetti: (m) => Salute.rimetti({ refs: [testo(m.ref)] }),
     toccabile: (m) => Salute.toglieDaNonToccare(testo(m.nome)),
   };

@@ -95,9 +95,10 @@ const snellisci = (src) => inAscii(src
   .replace(/^[ \t]*\/\/.*$/gm, ''));
 
 /**
- * Compone il preload impacchettato. `codice` è il file; `moduli` e `testi` cosa porta; `assenti` i moduli di Node che
- * qualcuno chiede e la sandbox non ha (a chiamata la sandbox li rifiuta, come farebbe senza pacchetto); `dinamici` le
- * require() che non si leggono da ferme; `rotti` i file con un errore di sintassi. PURA a parte la lettura dei sorgenti.
+ * Compone il preload impacchettato. `codice` è il file; `moduli` e `testi` cosa porta; `righe` la riga di `codice` prima
+ * della prima di ogni modulo (la mappa delle prove, #2502); `assenti` i moduli di Node che qualcuno chiede e la sandbox
+ * non ha (a chiamata la sandbox li rifiuta, come farebbe senza pacchetto); `dinamici` le require() che non si leggono da
+ * ferme; `rotti` i file con un errore di sintassi. PURA a parte la lettura dei sorgenti.
  */
 function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
   const moduli = new Map();
@@ -146,6 +147,8 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
     'const MODULI = {',
   ];
   const rotti = [];
+  const righe = new Map();
+  let scritte = parti.length;
   for (const [chiave, src] of moduli) {
     parti.push(`// ${chiave.slice(1)}`);
     const corpo = chiave.endsWith('.json') ? `module.exports = ${inAscii(src.trim())};` : `\n${snellisci(src)}\n`;
@@ -154,12 +157,14 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
     try {
       new vm.Script(`void ${testa}${corpo}}`, { filename: chiave.slice(1) });
       parti.push(`${JSON.stringify(chiave)}: ${testa}${corpo}},`);
+      righe.set(chiave.slice(1), scritte + 2);
     } catch (e) {
       const motivo = `${chiave.slice(1)}: ${e.message}`;
       rotti.push(motivo);
       console.error('[preload impacchettato] non si legge, resta fuori:', motivo);
       parti.push(`${JSON.stringify(chiave)}: function () { throw new SyntaxError(${inAscii(JSON.stringify(motivo))}); },`);
     }
+    scritte += 1 + riga(parti[parti.length - 1]);
   }
   parti.push('};');
   parti.push('const TESTI = {');
@@ -170,6 +175,7 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
   return {
     codice: parti.join('\n') + '\n',
     moduli: [...moduli.keys()].map((k) => k.slice(1)),
+    righe,
     testi: fogli.map(([k]) => k.slice(1)),
     assenti: [...assenti].sort(),
     dinamici,

@@ -124,6 +124,7 @@ module.exports = function register(on, ctx) {
     if (!app) return { ok: false, error: 'app sconosciuta' };
     const esito = await Pannelli.modifica(app, {
       op: String(msg?.op || ''), id: String(msg?.id || ''), primaDi: msg?.primaDi ? String(msg.primaDi) : null, con: String(msg?.con || ''), config: msg?.config,
+      cella: msg?.cella, misura: msg?.misura, verso: String(msg?.verso || ''), griglia: msg?.griglia, bloccato: msg?.bloccato === true,
     });
     return esito ? { ok: true, stato: esito.stato, cambiato: esito.cambiato } : { ok: false, error: 'mossa non valida' };
   }));

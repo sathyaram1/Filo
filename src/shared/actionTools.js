@@ -314,9 +314,9 @@
       description: () => {
         const P = global.SN_PANNELLI_APP;
         const ids = (app) => (P && P.catalogo(app) ? P.catalogo(app).elementi.map((e) => e.id).join(', ') : '');
-        return `gli strumenti a destra dell'Editor o di un file di testo o di codice aperto: apri|chiudi|blocca|sblocca|aggiungi|togli un elemento (Editor: ${ids('editor')}; file: ${ids('codice')}). operazione foto: modifica la foto aperta, o l'ultima della chat, con la richiesta dell'utente a parole sue (coprire dati, ritagliare, raddrizzare, frecce e scritte, luce, peso, formato).`;
+        return `gli strumenti a destra dell'Editor, di un file di testo o di codice, di una foto aperta: apri|chiudi|blocca|sblocca|aggiungi|togli|sposta un elemento (Editor: ${ids('editor')}; file: ${ids('codice')}; foto: il nome che dice l'utente). dove = cima|fondo|prima|dopo, accanto = un elemento. Solo foto: riduci|ingrandisci, rimetti com'era all'inizio, annulla l'ultima mossa. app (editor|codice|foto) se la nomina. operazione foto: modifica la foto aperta, o l'ultima della chat, con la richiesta dell'utente a parole sue (coprire dati, ritagliare, raddrizzare, frecce e scritte, luce, peso, formato).`;
       },
-      properties: { operazione: S(), elemento: S(), richiesta: S() }, required: ['operazione'],
+      properties: { operazione: S(), elemento: S(), richiesta: S(), app: S(), dove: S(), accanto: S() }, required: ['operazione'],
     },
 
     // ── promemoria ──
@@ -454,10 +454,10 @@
     },
     SALUTE_COMPUTER: {
       via: ['computer', 'salute'], risultato: true,
-      description: 'computer lento, disco pieno, cosa parte da solo. guarda propone (gb: lo spazio che serve; avvii: chiede dei programmi all\'accensione); lascia e riammetti cambiano il piano per nome o gruppo; sistema solo dopo il suo sì; no: rifiuta; rimetti: anche settimane dopo.',
+      description: 'computer lento, disco pieno, cosa parte da solo. guarda propone (gb: lo spazio che serve; avvii: chiede dei programmi all\'accensione); lascia e riammetti cambiano il piano per nome o gruppo; sistema solo dopo il suo sì; no: rifiuta; rimetti: anche settimane dopo. spazio: chi se l\'è preso; trovati: doppioni, file dimenticati o con password.',
       properties: {
-        operazione: S({ enum: ['guarda', 'stato', 'lascia', 'riammetti', 'sistema', 'ferma', 'annulla', 'rimetti', 'no'] }),
-        nome: S(), gruppo: S({ enum: ['installatore', 'zip', 'cache', 'temporaneo', 'avvio'] }), gb: I(), avvii: B(),
+        operazione: S({ enum: ['guarda', 'stato', 'lascia', 'riammetti', 'sistema', 'ferma', 'annulla', 'rimetti', 'no', 'spazio', 'trovati', 'leggi_tutto'] }),
+        nome: S(), gruppo: S({ enum: ['installatore', 'zip', 'cache', 'temporaneo', 'avvio', 'password', 'doppi'] }), gb: I(), avvii: B(),
       },
       required: ['operazione'],
     },
@@ -688,7 +688,7 @@
     },
     INVIA_FEEDBACK: {
       via: ['filo_su_di_se', 'feedback'],
-      // Cosa va in allegati lo dice solo la parte fissa del prompt: qui il tetto dei token degli strumenti è stretto.
+      // Cosa va in allegati lo dice solo la parte fissa del prompt: ripeterlo qui lo farebbe pagare due volte a ogni messaggio.
       description: 'segnalazione a chi sviluppa Filo (titolo 2-6 parole), anche se Filo non sa fare una cosa.',
       properties: { testo: S(), titolo: S(), allegati: LISTA() }, required: ['testo', 'titolo'],
     },

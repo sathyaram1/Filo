@@ -85,6 +85,14 @@
     { nome: 'Salute del computer', voci: {
       'salute.acceso': siNo('Filo guarda il computer e propone di sistemarlo, al massimo una volta al mese (circa 0,02 $ a proposta).'),
       'salute.ogniGiorni': numero('Ogni quanti giorni Filo riguarda il computer, mentre non lo usi. Guardare è gratis.', limiti(global.SN_SALUTE.LIMITI.ogniGiorni)),
+      'salute.spazio': siNo('A computer fermo e in corrente Filo legge il disco, cerca copie e cose dimenticate, e dice se lo spazio cala.'),
+      'salute.aggiornamenti': siNo('Filo dice se un aggiornamento di Windows non riesce da più di una settimana.'),
+      'salute.programmi': siNo('Filo dice se un programma nuovo parte da solo, o se uno tolto o spento è tornato.'),
+      'salute.password': siNo('Filo dice se un file, dal nome, contiene password e sta dove lo legge chiunque. Il file non lo apre.'),
+      ...protette(SPESA, {
+        'salute.ricerca': 'Un modello guarda le cartelle grosse dei programmi che nessuna regola spiega, e ogni chiamata si paga.',
+        'salute.spesaMax': 'Quanto può spendere al mese la ricerca sulle cartelle che non si spiegano.',
+      }),
     } },
     { nome: 'Schede e barre', voci: {
       'tabPreview.enabled': siNo('Passando il mouse su una scheda compare una carta con la sua immagine.'),
@@ -113,7 +121,7 @@
       'pannelloDestro.attesaMs': numero('Millisecondi sul bordo prima che il pannello si apra.', limiti(C.BARRA_LATERALE_LIMITI.attesaMs), MS),
       'pannelloDestro.uscitaMs': numero('Millisecondi dopo che il mouse esce prima che il pannello si chiuda.', limiti(C.BARRA_LATERALE_LIMITI.uscitaMs), MS),
       'pannelloDestro.striscia': siNo('Una striscia sottile segna dove sta il pannello.'),
-      'pannelloDestro.bloccato': siNo('Il pannello resta aperto accanto alla pagina.'),
+      'pannelloDestro.bloccato': siNo('Il pannello resta aperto accanto alla pagina. La barra delle foto ha il suo lucchetto, a parte.'),
       'avvisoSchermoPieno.durataMs': numero('Millisecondi in cui resta l\'avviso che un sito è a schermo intero.', limiti(C.AVVISO_SCHERMO_PIENO_LIMITI.durataMs), 500),
       'zoomPagina.riquadroMs': numero('Millisecondi in cui resta in vista la percentuale dello zoom.', limiti(C.ZOOM_PAGINA_LIMITI.riquadroMs), 500),
       ...protette(USCITA, {

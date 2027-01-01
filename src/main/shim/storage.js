@@ -202,7 +202,7 @@ const INCOGNITO = {
 const INCOGNITO_READABLE = new Set([
   'settings', 'blocklist', 'sn_personal_dict', 'sn_autocorrect', 'sn_correttore_imparato', 'sn_icon_layout',
   // La disposizione delle carte della home (#870): come le icone, la scelta dell'utente vale anche in incognito.
-  'filo_carte_home', 'filo_barra_siti',
+  'filo_carte_home', 'filo_barra_siti', 'sn_pannelli_app',
 ]);
 
 // La spesa del mese contro il limite vale per tutte le finestre: in incognito si legge e si scrive sul disco come

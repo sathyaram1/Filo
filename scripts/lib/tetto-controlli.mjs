@@ -44,33 +44,49 @@ export function minutiDelTetto(env = {}, { restantiSessioneMin = Infinity } = {}
   return { minuti };
 }
 
-/** I lotti a tempo di un gruppo di spec, quelli fra cui il lancio decide se fermarsi. PURA. */
-export function aLotti(lista, perLotto = SPEC_PER_LOTTO) {
+/** I minuti al più di uno spec (`tests/<nome>`): quelli misurati dalla suite, o la stima fissa. PURA. */
+export const minutiDelloSpec = (spec, tempi) => (tempi?.get(`${spec}.spec.mjs`) || SECONDI_PER_SPEC[1] * 1000) / 60000;
+const minutiDi = (lotto, tempi) => lotto.reduce((s, spec) => s + minutiDelloSpec(spec, tempi), 0);
+
+/**
+ * I lotti a tempo di un gruppo di spec, quelli fra cui il lancio decide se fermarsi: al più `perLotto`, e non oltre i
+ * minuti di un lotto pieno di spec medi, o venti spec lenti passerebbero il tetto del comando. PURA.
+ */
+export function aLotti(lista, perLotto = SPEC_PER_LOTTO, tempi = new Map()) {
   const passi = [];
-  for (let i = 0; i < lista.length; i += perLotto) passi.push(lista.slice(i, i + perLotto));
+  const pieno = (perLotto * SECONDI_PER_SPEC[1]) / 60 + 1e-6;
+  let min = Infinity;
+  for (const spec of lista) {
+    const suo = minutiDelloSpec(spec, tempi);
+    const ultimo = passi[passi.length - 1];
+    if (!ultimo || ultimo.length >= perLotto || min + suo > pieno) { passi.push([spec]); min = suo; } else { ultimo.push(spec); min += suo; }
+  }
   return passi;
 }
 
 /**
- * Quanti lanci servono, al caso peggiore, per i gruppi di spec (un numero, o uno per gruppo: aree toccate, rossi
- * noti) con un tetto di `minuti`. Simula i lanci con la stessa fermata a lotti interi del lancio vero (#2777.1):
- * un conto a parte per spec prometteva meno lanci, perché la coda del lancio dove un lotto non sta resta vuota.
- * `androidPronto`: SDK e librerie sono già qui, come al rilancio, e nemmeno il primo di questi lanci li scarica. PURA.
+ * Quanti lanci servono, al caso peggiore, per i gruppi di spec (un numero o i loro nomi, o un gruppo per voce: aree
+ * toccate, rossi noti) con un tetto di `minuti`. Simula i lanci con la stessa fermata a lotti interi del lancio vero
+ * (#2777.1): un conto a parte per spec prometteva meno lanci, perché la coda del lancio dove un lotto non sta resta
+ * vuota. `androidPronto`: SDK e librerie sono già qui, come al rilancio, e nemmeno il primo di questi lanci li scarica;
+ * `tempi`: i millisecondi misurati di ogni spec. PURA.
  */
-export function lanciPrevisti(gruppi, minuti, { android = false, androidPronto = false } = {}) {
-  const resti = (Array.isArray(gruppi) ? gruppi : [gruppi]).map((g) => Math.max(0, Math.floor(Number(g) || 0)));
-  if (!(minuti > 0) || !resti.some(Boolean)) return 1;
+export function lanciPrevisti(gruppi, minuti, { android = false, androidPronto = false, tempi = new Map() } = {}) {
+  const resti = (Array.isArray(gruppi) ? gruppi : [gruppi]).map((g) => (Array.isArray(g) ? [...g] : new Array(Math.max(0, Math.floor(Number(g) || 0))).fill('')));
+  const restano = () => resti.some((g) => g.length);
+  if (!(minuti > 0) || !restano()) return 1;
   let lanci = 0;
-  while (resti.some(Boolean)) {
+  while (restano()) {
     lanci += 1;
     // Unit e prove Android girano a ogni lancio, al loro tetto; dal secondo l'SDK e le librerie ci sono già.
     let min = MINUTI_UNIT[1] + (android ? MINUTI_ANDROID[lanci === 1 && !androidPronto ? 1 : 0] : 0);
     const tetto = apriTetto(minuti, { inizio: 0, ora: () => min * 60000 });
-    resti.forEach((n, g) => {
-      for (const lotto of aLotti(new Array(n).fill(g), tetto.specPerLotto)) {
+    tetto.tempi = tempi;
+    resti.forEach((specs, g) => {
+      for (const lotto of aLotti(specs, tetto.specPerLotto, tempi)) {
         if (!tetto.corre(lotto)) continue;
-        min += (lotto.length * SECONDI_PER_SPEC[1]) / 60;
-        resti[g] -= lotto.length;
+        min += minutiDi(lotto, tempi);
+        resti[g] = resti[g].slice(lotto.length);
       }
     });
   }
@@ -78,25 +94,31 @@ export function lanciPrevisti(gruppi, minuti, { android = false, androidPronto =
 }
 
 /**
- * La durata prevista dei controlli, da quanti spec correranno (un numero, o uno per gruppo come li lancia
+ * La durata prevista dei controlli, dagli spec che correranno (quanti, o i loro nomi, per gruppo come li lancia
  * runSpecsALotti): la si stampa prima di partire, perché una durata fissa promessa nei ruoli faceva uccidere i controlli
  * a metà da chi li aspettava (#2178). Oltre `tettoMin` dice anche quanti lanci serviranno (#2777). `android`: girano le
  * sue prove (`androidPronto`: senza niente da scaricare); `giaVerdi`: gli spec scelti che un lancio precedente ha già
- * passato, e questo salta. PURA.
+ * passato, e questo salta; `tempi`: i millisecondi degli spec che la mappa prova → file sa (per `tests/<nome>.spec.mjs`),
+ * gli stessi che stampa scripts/mappa-prove.mjs. PURA.
  */
-export function stimaDurataControlli(nSpec, tettoMin = 0, { android = false, androidPronto = false, giaVerdi = 0 } = {}) {
-  const gruppi = (Array.isArray(nSpec) ? nSpec : [nSpec]).map((g) => Math.max(0, Math.floor(Number(g) || 0)));
-  const n = gruppi.reduce((s, g) => s + g, 0);
+export function stimaDurataControlli(quali, tettoMin = 0, { android = false, androidPronto = false, giaVerdi = 0, tempi = new Map() } = {}) {
+  const gruppi = Array.isArray(quali) ? quali : [quali];
+  const n = gruppi.reduce((s, g) => s + (Array.isArray(g) ? g.length : Math.max(0, Math.floor(Number(g) || 0))), 0);
   const androidDa = android ? MINUTI_ANDROID[0] : 0;
   const androidA = android ? MINUTI_ANDROID[androidPronto ? 0 : 1] : 0;
   const quantoAndroid = androidPronto ? `circa ${androidDa} minuto: SDK e librerie ci sono già` : `da ${androidDa} a ${androidA} minuti, i più lunghi se l'SDK e le librerie sono da scaricare`;
-  const da = MINUTI_UNIT[0] + androidDa + Math.floor((n * SECONDI_PER_SPEC[0]) / 60);
-  const a = MINUTI_UNIT[1] + androidA + Math.ceil((n * SECONDI_PER_SPEC[1]) / 60);
+  const noti = gruppi.flatMap((g) => (Array.isArray(g) ? g : [])).map((s) => tempi.get(`${s}.spec.mjs`) || 0).filter((ms) => ms > 0);
+  const minutiNoti = noti.reduce((s, ms) => s + ms, 0) / 60000;
+  const ignoti = n - noti.length;
+  const da = MINUTI_UNIT[0] + androidDa + Math.floor(minutiNoti + (ignoti * SECONDI_PER_SPEC[0]) / 60);
+  const a = MINUTI_UNIT[1] + androidA + Math.ceil(minutiNoti + (ignoti * SECONDI_PER_SPEC[1]) / 60);
+  const quanto = !noti.length ? 'circa mezzo minuto l\'uno con un worker'
+    : `${noti.length} coi tempi misurati dalla suite${ignoti ? ', gli altri a circa mezzo minuto l\'uno' : ''}`;
   const saltati = giaVerdi > 0 ? `; ${giaVerdi} già verdi, non li rifaccio` : '';
   const cosa = `${n || android ? 'unit' : 'solo unit'}${android ? `, prove Android (${quantoAndroid})` : ''}`
-    + (n ? ` più ${n} spec, circa mezzo minuto l'uno con un worker${saltati}`
+    + (n ? ` più ${n} spec, ${quanto}${saltati}`
       : giaVerdi > 0 ? `: gli spec scelti (${giaVerdi}) sono già verdi` : ', nessuno spec scelto');
-  const lanci = tettoMin > 0 ? lanciPrevisti(gruppi, tettoMin, { android, androidPronto }) : 1;
+  const lanci = tettoMin > 0 ? lanciPrevisti(gruppi, tettoMin, { android, androidPronto, tempi }) : 1;
   const oltre = lanci > 1
     ? `\n  Più del tetto di un lancio (${tettoMin} minuti): mi fermo fra un lotto e l'altro, e il rilancio sullo stesso commit riprende dai verdi. Servono fino a ${lanci} lanci, questo compreso.`
     : '';
@@ -104,15 +126,15 @@ export function stimaDurataControlli(nSpec, tettoMin = 0, { android = false, and
 }
 
 /** La stima di un lancio che salta i `verdi` (Set, o null senza memoria) fra i gruppi di spec scelti (#2777.1). PURA. */
-export function stimaDelLancio(gruppi, verdi, tettoMin = 0, { android = false, androidPronto = false } = {}) {
+export function stimaDelLancio(gruppi, verdi, tettoMin = 0, { android = false, androidPronto = false, tempi = new Map() } = {}) {
   const divisi = gruppi.map((g) => specDaRiprendere(g, verdi));
-  return stimaDurataControlli(divisi.map((d) => d.restano.length), tettoMin, { android, androidPronto, giaVerdi: divisi.reduce((s, d) => s + d.saltati.length, 0) });
+  return stimaDurataControlli(divisi.map((d) => d.restano), tettoMin, { android, androidPronto, tempi, giaVerdi: divisi.reduce((s, d) => s + d.saltati.length, 0) });
 }
 
 /**
  * Il tetto di questo lancio: `corre(lotto)` dice se il lotto parte, e se no lo mette fra i `rimasti` insieme a tutti
- * quelli dopo. `cePosto(n)`: un lotto di n spec finisce in tempo (il primo parte sempre, se no un lancio lento non
- * andrebbe mai avanti).
+ * quelli dopo. `cePosto(lotto)`: il lotto (gli spec, o quanti sono) finisce in tempo; il primo parte sempre, se no un
+ * lancio lento non andrebbe mai avanti. `tempi`: i millisecondi misurati, che chi lancia mette quando ha la mappa.
  */
 export function apriTetto(minuti, { inizio = Date.now(), ora = () => Date.now() } = {}) {
   if (!(minuti > 0)) return null;
@@ -122,13 +144,15 @@ export function apriTetto(minuti, { inizio = Date.now(), ora = () => Date.now() 
     specPerLotto: SPEC_PER_LOTTO,
     rimasti: [],
     trascorsiMin: () => (ora() - inizio) / 60000,
-    cePosto(nSpec) {
+    tempi: new Map(),
+    cePosto(lotto) {
       if (!lotti) return true;
-      return this.trascorsiMin() + (nSpec * SECONDI_PER_SPEC[1]) / 60 + MINUTI_DOPO_GLI_SPEC <= minuti;
+      const suoi = Array.isArray(lotto) ? minutiDi(lotto, this.tempi) : (lotto * SECONDI_PER_SPEC[1]) / 60;
+      return this.trascorsiMin() + suoi + MINUTI_DOPO_GLI_SPEC <= minuti;
     },
     lottoCorso() { lotti += 1; },
     corre(lotto) {
-      if (this.rimasti.length || !this.cePosto(lotto.length)) { this.rimasti.push(...lotto); return false; }
+      if (this.rimasti.length || !this.cePosto(lotto)) { this.rimasti.push(...lotto); return false; }
       this.lottoCorso();
       return true;
     },

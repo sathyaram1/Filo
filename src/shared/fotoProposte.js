@@ -27,7 +27,8 @@
     return lette;
   }
 
-  // opts: { dove (il nodo che le ospita), casella (vero: anche la casella, il limite della pagina e la conversazione), ambito }
+  // opts: { dove (il nodo che le ospita), casella (vero: anche la casella, il limite della pagina e la conversazione), ambito,
+  //         barra?: { comanda(passo) → { errore?, siAnnulla? }, situazione() → una riga } per chi parla della barra (fotoApp.js) }
   function crea(opts) {
     const stati = new WeakMap();
     let sess = null;
@@ -388,7 +389,10 @@
       st.ultimo = giro;
       aggiorna();
       const azione = async (nome, quanti) => {
-        if (nome === 'annulla') { for (let i = 0; i < quanti && s.puoIndietro(); i++) s.indietro(); }
+        if (nome === 'barra') {
+          const r = opts.barra ? await opts.barra.comanda(quanti) : { errore: 'Qui la barra si cambia dalla chat.' };
+          if (r.errore) giro.barraNo = r.errore; else if (r.siAnnulla) giro.barra = true;
+        } else if (nome === 'annulla') { for (let i = 0; i < quanti && s.puoIndietro(); i++) s.indietro(); }
         else if (nome === 'ripristina') s.ripristina();
         else if (nome === 'copia') await s.copia();
         else if (nome === 'salva') await s.salvaCopia();
@@ -396,14 +400,14 @@
       };
       AG().lavora({
         sess: s, richiesta: testo, prima: st.detti,
-        conosce: () => ({ dati: st.dati, limite: st.limite, misure: st.misure ? { ...st.misure, angolo: angolo(s.stato(), st) } : null, tinta: FR().ricordo().tinta, ricordo: FR().ricordo() }),
+        conosce: () => ({ barra: opts.barra ? opts.barra.situazione() : '', dati: st.dati, limite: st.limite, misure: st.misure ? { ...st.misure, angolo: angolo(s.stato(), st) } : null, tinta: FR().ricordo().tinta, ricordo: FR().ricordo() }),
         passo: (p) => { giro.passi.push(p); aggiorna(); },
         azione,
         fermo: () => giro.fermo || !viva(s),
       }).catch((e) => ({ ok: false, error: String((e && e.message) || e) })).then((r) => {
         st.giro = null;
         if (r.ok) {
-          giro.risposta = r.fermata ? 'Mi sono fermato.' : giro.conferma === false ? 'Questa foto non è un file del computer: l\'originale non si sostituisce, ma una copia si salva.' : r.risposta || (giro.passi.length ? '' : 'Non ho cambiato niente.');
+          giro.risposta = r.fermata ? 'Mi sono fermato.' : giro.barraNo ? giro.barraNo : giro.conferma === false ? 'Questa foto non è un file del computer: l\'originale non si sostituisce, ma una copia si salva.' : r.risposta || (giro.passi.length ? '' : 'Non ho cambiato niente.');
           st.detti.push({ richiesta: testo, risposta: [r.risposta, giro.passi.map((p) => p.nome).join(', ')].filter(Boolean).join(' — ') });
         } else {
           errore(r);
@@ -425,7 +429,7 @@
       const s = sess;
       const lavora = st.giro === g;
       const tolti = g.passi.map((p) => M().uguali(AG().senza(s.stato(), p.prima, p.dopo), s.stato()));
-      const f = JSON.stringify([g.richiesta, g.passi.map((p) => p.nome), tolti, g.risposta, lavora, g.fermo, !!g.conferma]);
+      const f = JSON.stringify([g.richiesta, g.passi.map((p) => p.nome), tolti, g.risposta, lavora, g.fermo, !!g.conferma, !!g.barra]);
       if (f === mostrata) return;
       mostrata = f;
       risposta.replaceChildren();
@@ -460,6 +464,14 @@
           global.SN_FOTO_BOX.apri({ x: e.clientX, y: e.clientY, righe: [[{ nome: 'Annulla questo passo', icona: 'annulla', spento: tolti[i], fa: () => s.metti(AG().senza(s.stato(), p.prima, p.dopo), `Senza: ${p.nome}`) }]] });
         });
       });
+      // Ctrl+Z è della foto: una barra cambiata a parole torna com'era da qui.
+      if (g.barra && !lavora) {
+        const b = nodo('button', 'fp-proposta', risposta);
+        b.type = 'button';
+        b.textContent = 'Annulla';
+        b.title = 'La barra torna com\'era';
+        b.addEventListener('click', () => { g.barra = false; g.chiuso = true; aggiorna(); opts.barra.comanda({ operazione: 'annulla' }); });
+      }
       // Chiesto a parole, l'originale si sostituisce solo con questo clic.
       if (g.conferma && !lavora) {
         const b = nodo('button', 'fp-proposta', risposta);
@@ -511,6 +523,17 @@
       // Dalla chat la foto può essere appena stata aperta: la richiesta aspetta che si legga.
       chiedi(testo) { const t = String(testo || '').trim(); if (t && !manda(t)) attesa = t; },
       chiudiRisposta,
+      // Un'app della barra lasciata sulla casella: il suo nome entra dov'è il cursore, e la frase la finisce chi scrive.
+      accogli(nomeApp, x, y) {
+        const c = casella && casella.contains(document.elementFromPoint(x, y)) ? casella.campo : null;
+        if (!c) return false;
+        const prima = c.value.slice(0, c.selectionStart);
+        c.setRangeText(`${prima && !/\s$/.test(prima) ? ' ' : ''}«${nomeApp}» `, c.selectionStart, c.selectionEnd, 'end');
+        casella.alto();
+        casellaOra();
+        c.focus();
+        return true;
+      },
     };
   }
 

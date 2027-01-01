@@ -1,5 +1,5 @@
 // La sessione di una foto aperta (#2347, #3489): sorgente, storia, strumento acceso, anteprima dal vivo e copia che esce.
-// Disegna fotoDisegno.js, i gesti sulla foto stanno in fotoPiano.js, la colonna in fotoColonna.js.
+// Disegna fotoDisegno.js, i gesti sulla foto stanno in fotoPiano.js, le app della barra in fotoApp.js.
 // L'originale non si tocca mai, e la foto che la pagina mostra è già quella che uscirebbe.
 
 (function (global) {
@@ -10,6 +10,9 @@
   const TETTO_ANTEPRIMA = 2000;
   // Fermi per questo tempo, la copia si prepara: in mezzo a un gesto toglierebbe fluidità al cursore.
   const QUIETE_MS = 220;
+  // «Condividi leggera»: oltre quanto si propone, e il lato lungo che basta a guardarla su uno schermo.
+  const PESANTE = 4e6;
+  const LATO_LEGGERA = 2048;
   const STRUMENTI = Object.freeze(['ritaglia', 'segna', 'copri', 'linea']);
   const RICORDO = 'filo_foto_strumenti';
   const FRASE_ILLEGGIBILE = 'Non riesco a leggere questa foto: gli strumenti restano spenti. Se viene da un iPhone, salvala prima in JPG';
@@ -302,6 +305,8 @@
       if (conBozza && !bozza) bozza = { ritaglio: corrente().ritaglio || { x: 0, y: 0, w: 1, h: 1 }, angolo: corrente().angolo, prop: 0 };
       strumento = n;
       scelto = null;
+      // Il clic sulla barra lascia il cursore nella casella: da lì Esc e Canc non arriverebbero allo strumento.
+      if (n && inCampo(document.activeElement)) document.activeElement.blur();
       cambiato();
     }
     function chiudiBozza() {
@@ -348,20 +353,55 @@
       c.getContext('2d').drawImage(b, 0, 0);
       return global.SN_FOTO_USCITA.comeBlob(c, 'image/png');
     }
-    async function copia() {
+    // `leggera`: la copia ridotta di condividiFoto(); `coda`: cosa farne, per chi aveva chiesto altro che copiarla.
+    async function copia({ leggera = false, coda: poi = '' } = {}) {
       if (!foto) return false;
       lasciaStrumento();
       try {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': uscita().then(comePng) })]);
-        avvisaUscita('Copiata');
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': (leggera ? ridotta() : uscita()).then(comePng) })]);
+        avvisaUscita('Copiata', poi);
         return true;
       } catch (_) {
         avviso('Non sono riuscito a copiare la foto: riprova');
         return false;
       }
     }
+    // La copia ridotta per mandarla: vale per quell'invio, la foto non cambia. Si prepara solo se pesa molto.
+    let leggera = null;
+    function ridotta() {
+      const s = corrente();
+      const k = chiave(s);
+      if (leggera && leggera.k === k) return leggera.p;
+      const voce = { k, r: null };
+      const stato = M.esci(s, { lato: LATO_LEGGERA, formato: s.uscita.formato === 'image/webp' ? 'image/webp' : 'image/jpeg' });
+      voce.p = coda.catch(() => {}).then(() => global.SN_FOTO_USCITA.esporta({ bitmap: foto.bitmap, stato, blob: foto.blob, meta: foto.meta, tipo: foto.tipo }));
+      voce.p.then((r) => { voce.r = r; annuncia(); }, () => { if (leggera === voce) leggera = null; });
+      coda = voce.p;
+      leggera = voce;
+      return voce.p;
+    }
+    // I byte della versione leggera: 0 se non serve o non manda davvero meno, null finché si prepara.
+    function pesoLeggera() {
+      const r = cache && cache.k === chiave(corrente()) && cache.r;
+      if (!r || r.blob.size < PESANTE || corrente().uscita.maxByte) return 0;
+      if (!leggera || leggera.k !== cache.k) { ridotta(); return null; }
+      if (!leggera.r) return null;
+      return leggera.r.blob.size < r.blob.size * 0.6 ? leggera.r.blob.size : 0;
+    }
+    // Il riquadro di condivisione del sistema c'è solo su Mac: altrove la foto va negli appunti, pronta da incollare.
+    async function condividiFoto({ leggera: meno = false } = {}) {
+      if (!foto) return false;
+      lasciaStrumento();
+      if (global.SN_TASTI && global.SN_TASTI.suMac()) {
+        const MSG = global.SN_MSG.MSG;
+        const gettone = await (meno ? ridotta().then(gettoneDi).catch(() => '') : preparaFuori());
+        const r = gettone && await chrome.runtime.sendMessage({ type: MSG.FOTO_FILE, op: 'condividi', gettone }).catch(() => null);
+        if (r && r.ok) { avvisaUscita('Pronta'); return true; }
+      }
+      return copia({ leggera: meno, coda: 'Incollala dove vuoi mandarla' });
+    }
     // Cosa è uscito, detto nel momento in cui esce.
-    function avvisaUscita(verbo) {
+    function avvisaUscita(verbo, poi = '') {
       const s = corrente();
       const r = cache && cache.r;
       const inAppunti = verbo === 'Copiata';
@@ -375,7 +415,8 @@
       if (zone) fatti.push(zone === 1 ? '1 zona coperta' : `${zone} zone coperte`);
       if (foto.meta && foto.meta.gps) fatti.push(s.posizione ? 'con la posizione' : 'senza posizione');
       let testo = fatti.length ? `${verbo}: ${fatti.join(', ')}` : verbo;
-      if (inAppunti && s.uscita.maxByte && peso) testo += `. Il file da ${peso} si prende trascinando la foto`;
+      if (inAppunti && s.uscita.maxByte && peso) testo += `. Il file da ${peso} si prende con «Salva una copia»`;
+      else if (poi) testo += `. ${poi}`;
       const scoperti = opts.scoperti ? opts.scoperti() : null;
       if (scoperti && scoperti.nomi) {
         avviso(`${testo}. Si leggono ancora ${scoperti.nomi}`, { azione: { etichetta: 'Copri e ricopia', fa: async () => { scoperti.copri(); await copia(); } } });
@@ -405,18 +446,18 @@
     // Trascinata fuori la foto è un file vero (il campo di un sito, il desktop, la chat): lo prepara il main, prima che il
     // gesto cominci, perché un trascinamento non aspetta.
     let fuori = null;
+    async function gettoneDi(r) {
+      const e = await chrome.runtime.sendMessage({
+        type: global.SN_MSG.MSG.FOTO_FILE, op: 'prepara', byte: new Uint8Array(await r.blob.arrayBuffer()),
+        nome: M.eOriginale(corrente()) && nome && r.blob.type === foto.tipo ? nome : M.nomeCopia(nome, r.blob.type, corrente()),
+      });
+      return (e && e.ok && e.gettone) || '';
+    }
     function preparaFuori() {
       if (!foto) return Promise.resolve(false);
       const k = chiave(posato());
       if (fuori && fuori.k === k) return fuori.p;
-      const MSG = global.SN_MSG && global.SN_MSG.MSG;
-      const p = uscita().then(async (r) => {
-        const e = await chrome.runtime.sendMessage({
-          type: MSG.FOTO_FILE, op: 'prepara', byte: new Uint8Array(await r.blob.arrayBuffer()),
-          nome: M.eOriginale(corrente()) && nome ? nome : M.nomeCopia(nome, r.blob.type, corrente()),
-        });
-        return (e && e.ok && e.gettone) || '';
-      }).catch(() => '').then((ok) => { if (!ok && fuori && fuori.k === k) fuori = null; return ok; });
+      const p = uscita().then(gettoneDi).catch(() => '').then((ok) => { if (!ok && fuori && fuori.k === k) fuori = null; return ok; });
       fuori = { k, p };
       return p;
     }
@@ -513,7 +554,7 @@
       peso: () => (cache && cache.k === chiave(corrente()) && cache.r ? { byte: cache.r.blob.size, w: cache.r.w, h: cache.r.h, dentro: cache.r.dentro, leggibile: cache.r.leggibile } : null),
       misure: () => (foto ? M.areaRitaglio(foto.bitmap.width, foto.bitmap.height, corrente()) : null),
       esporta: () => (foto ? (posato(), uscita()) : Promise.reject(new Error('foto non pronta'))),
-      copia, salvaCopia, avvisaUscita, preparaFuori, portaFuori, piano: () => piano,
+      copia, condividiFoto,pesoLeggera, salvaCopia, avvisaUscita, preparaFuori, portaFuori, piano: () => piano,
       ridisegna: mostra,
       riprendi() {
         if (chiusa || attiva === api) return;
@@ -540,6 +581,8 @@
       }
       if (!diceDove(r) && M.eOriginale(corrente())) urlDi = chiave(corrente());
       cambiato();
+      // Il peso della foto com'è: la barra lo dice già alla prima apertura. Gli stessi byte, non ricompressi.
+      uscita().catch(() => {});
       return true;
     }).catch(() => {
       if (!chiusa) avviso(FRASE_ILLEGGIBILE);

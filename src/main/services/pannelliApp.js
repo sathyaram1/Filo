@@ -12,6 +12,7 @@ const CHIAVE = 'sn_pannelli_app';
 const COLLEZIONE_EDITOR = 'filo.editor.collection';
 
 const P = () => globalThis.SN_PANNELLI_APP;
+const dellaMossaPrima = new Map();
 let coda = Promise.resolve();
 
 function inFila(lavoro) {
@@ -50,24 +51,30 @@ function leggi(app) {
   return inFila(() => leggiEMigra(app));
 }
 
-// op: { op: 'posa'|'togli'|'scambia'|'rimetti'|'configura'|'migra', id, primaDi?, con?, config? }. null se la mossa non vale (elemento ignoto, già fuori).
+// op: { op: 'posa'|'togli'|'scambia'|'rimetti'|'configura'|'migra', id, primaDi?, con?, config? }; per un'app a griglia quelle di
+// mossaGriglia (src/shared/pannelliApp.js). null se la mossa non vale (elemento ignoto, già fuori).
 async function modifica(app, op) {
   if (!P() || !P().catalogo(app) || !op || typeof op !== 'object') return null;
   const esito = await inFila(async () => {
     const prima = await leggiEMigra(app);
     const id = String(op.id || '');
     let dopo = null;
-    if (op.op === 'posa') dopo = P().posa(app, prima, id, op.primaDi ? String(op.primaDi) : null);
+    // «Annulla» a parole: la griglia di prima dell'ultima mossa, che non è di chi l'ha fatta (il mouse, la chat).
+    const chiave = `${storage.inIncognito() ? 'incognito ' : ''}${app}`;
+    if (P().catalogo(app).griglia && op.op === 'annulla') dopo = P().mossaGriglia(app, prima, { op: 'disponi', griglia: dellaMossaPrima.get(chiave) });
+    else if (P().catalogo(app).griglia) dopo = P().mossaGriglia(app, prima, { ...op, id });
+    else if (op.op === 'posa') dopo = P().posa(app, prima, id, op.primaDi ? String(op.primaDi) : null);
     else if (op.op === 'scambia') dopo = P().scambia(app, prima, id, String(op.con || op.primaDi || ''));
     else if (op.op === 'togli') dopo = P().togli(app, prima, id);
     else if (op.op === 'rimetti') dopo = P().rimetti(app, prima);
     else if (op.op === 'configura') dopo = P().configura(app, prima, id, op.config);
     else if (op.op === 'migra') dopo = P().migraConfig(app, prima, op.config);
-    if (!dopo) return { stato: prima, cambiato: false };
-    if (JSON.stringify(dopo) === JSON.stringify(prima)) return { stato: prima, cambiato: false };
+    if (!dopo) return { stato: prima, prima, cambiato: false, valida: false };
+    if (JSON.stringify(dopo) === JSON.stringify(prima)) return { stato: prima, prima, cambiato: false, valida: true };
     const salvati = await tutti();
     await storage.set({ [CHIAVE]: { ...salvati, [app]: dopo } });
-    return { stato: dopo, cambiato: true };
+    if (prima.griglia && op.op !== 'blocca') dellaMossaPrima.set(chiave, prima.griglia);
+    return { stato: dopo, prima, cambiato: true, valida: true };
   });
   if (esito.cambiato) annuncia(app, esito.stato);
   return esito;
@@ -77,9 +84,11 @@ async function modifica(app, op) {
 function annuncia(app, stato) {
   const tipo = globalThis.SN_MSG?.MSG?.PANNELLO_APP_CAMBIATO || 'pannello_app_cambiato';
   const soloFilo = (url) => String(url || '').startsWith('filo://');
+  // In incognito i cambi restano nella sua memoria: le finestre normali non li devono vedere, né il contrario.
+  const incognito = !!storage.inIncognito();
   for (const win of BrowserWindow.getAllWindows()) {
     const tabs = win && !win.isDestroyed() && win._filoTabs;
-    if (!tabs) continue;
+    if (!tabs || !!win._filoIncognito !== incognito) continue;
     for (const { wc, inVista } of vistePerAnnunci(tabs)) {
       try { spingiAllaScheda(wc, { type: tipo, app, stato }, { inVista, soloFrame: soloFilo }); } catch (_) {}
     }

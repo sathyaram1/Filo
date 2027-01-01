@@ -8,6 +8,8 @@
   const LARGHEZZA = 272;
   // Sotto questo foglio libero il lucchetto non tiene aperto il pannello: spinto, il testo andrebbe a capo a ogni parola.
   const MIN_FOGLIO = 320;
+  // Una griglia di app sta accanto a una foto, che piccola si vede ancora intera.
+  const MIN_ACCANTO_ALLA_GRIGLIA = 120;
   // Chi parte da un elemento e si muove meno di così sta cliccando, non trascinando.
   const SOGLIA_TRASCINA = 5;
 
@@ -22,7 +24,9 @@
 
   // opts: { app, elementi: { [id]: { disegna(host), icona?(size), voci?() → [{ etichetta, fa }] } }, scorrimento() → el,
   //         appartiene?(target) → bool (riquadri dell'app aperti dal pannello), riquadroAperto?() → bool, suCambio?(api),
-  //         mossa?(evento: 'aggiunto' | 'tolto' | 'spostato', id), tieniAperto?: bool }
+  //         mossa?(evento: 'aggiunto' | 'tolto' | 'spostato', id), tieniAperto?: bool, spento?: nasce spento }
+  // Un'app che nel catalogo ha `griglia` riempie il pannello con la griglia di grigliaPannello.js, e i suoi `elementi` sono
+  // le definizioni scritte lì. In più: menu, avviso, lasciata? (com'è là), subito?() → la barra rientra senza aspettare.
   // Un pannello per pagina, ma l'app può cambiare (`cambiaApp`, #2347): una foto scelta nell'Editor porta i suoi strumenti,
   // e l'app '' lo spegne (striscia e bordo compresi) finché non serve, come nella home senza una foto ingrandita.
   function crea(opts) {
@@ -32,7 +36,12 @@
     if (!cat) return null;
     let definiti = opts.elementi || {};
     opts = { ...opts };
-    let spento = false;
+    let spento = !!opts.spento;
+    let griglia = null;
+    let premuto = false;
+    const aGriglia = () => !!cat.griglia;
+    const larghezza = () => (aGriglia() ? global.SN_GRIGLIA_PANNELLO.LARGHEZZA : LARGHEZZA);
+    const minimo = () => (aGriglia() ? MIN_ACCANTO_ALLA_GRIGLIA : MIN_FOGLIO);
     let stato = P.normalizza(app, null);
     let opzioni = opzioniDi(null);
     let aperto = false;
@@ -49,7 +58,8 @@
     const CHIAVE_SCIOLTO = `pd-sciolto-${app}`;
     let fisso = false;
     if (opts.tieniAperto) { try { fisso = localStorage.getItem(CHIAVE_SCIOLTO) !== '1'; } catch (_) { fisso = true; } }
-    const bloccato = () => opzioni.bloccato || fisso;
+    // Il lucchetto di una griglia è suo, e sta coi suoi posti: chi tiene ferma la barra della foto non blocca i documenti.
+    const bloccato = () => (aGriglia() ? stato.bloccato : opzioni.bloccato || fisso);
     const nodi = new Map();
     const html = document.documentElement;
 
@@ -75,7 +85,12 @@
     const catalogoEl = pannello.querySelector('.pd-catalogo');
     document.body.appendChild(striscia);
     document.body.appendChild(pannello);
-    html.style.setProperty('--pd-larghezza', `${LARGHEZZA}px`);
+    function forma() {
+      html.style.setProperty('--pd-larghezza', `${larghezza()}px`);
+      html.classList.toggle('pd-griglia', aGriglia() && !spento);
+      html.classList.toggle('pd-spento', spento);
+    }
+    forma();
 
     const tasto = () => (global.SN_TASTI ? global.SN_TASTI.etichettaPannello() : 'Ctrl+\\');
     const siScrive = (t) => !!(t && t.nodeType === 1 && t.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'));
@@ -108,7 +123,7 @@
     let ridotto = false;
     let stretto = false;
     let aiutoSpinge = false;
-    const tiene = () => bloccato() && !stretto;
+    const tiene = () => bloccato() && !stretto && !spento;
     // Quanto, dal bordo destro, il puntatore attraversa (l'Aiuto accanto) per arrivare al pannello: il main lo sa.
     let transito = 0;
     function posa() {
@@ -125,8 +140,8 @@
       html.classList.toggle('pd-accanto', aiuto > barra);
       html.classList.toggle('pd-sopra-casella', a.sotto > 0);
       const eraStretto = stretto;
-      stretto = window.innerWidth - Math.max(barra, aiuto) - LARGHEZZA < MIN_FOGLIO;
-      aiutoSpinge = riserva > 0 && window.innerWidth - Math.max(barra, a.largo) >= MIN_FOGLIO;
+      stretto = window.innerWidth - Math.max(barra, aiuto) - larghezza() < minimo();
+      aiutoSpinge = riserva > 0 && window.innerWidth - Math.max(barra, a.largo) >= minimo();
       if (stretto !== eraStretto && bloccato()) {
         // Bloccato in una finestra stretta si comporta da sbloccato, e torna a tenere aperto appena c'è spazio.
         if (stretto && aperto && !dentro) chiudi();
@@ -141,10 +156,14 @@
     // Una regola sola: il foglio fa posto a ciò che sta fisso a destra, l'Aiuto aperto (anche ridotto, così un clic non
     // risistema il testo) e il pannello bloccato. Sotto MIN_FOGLIO l'Aiuto torna sopra il foglio, come il lucchetto.
     // Con l'Aiuto ridotto il pannello bloccato prende la sua colonna: il foglio si stringe del solo pannello.
+    let spinta = 0;
     function spingi() {
       const spinge = aperto && tiene();
-      const spinta = spinge && ridotto ? LARGHEZZA : (spinge ? LARGHEZZA : 0) + (aiutoSpinge ? riserva : 0);
+      const prima = spinta;
+      spinta = spinge && ridotto ? larghezza() : (spinge ? larghezza() : 0) + (aiutoSpinge ? riserva : 0);
       html.style.setProperty('--pd-spinta', `${spinta}px`);
+      // Una foto non si stringe col CSS: la sua pagina la rimisura.
+      if (spinta !== prima) avvisaApp();
     }
     window.addEventListener('resize', posa);
     try {
@@ -188,6 +207,12 @@
     }
 
     function disegnaElenco() {
+      if (aGriglia()) {
+        if (spento) return;
+        if (!griglia) griglia = creaGriglia();
+        griglia.disegna(stato.griglia);
+        return;
+      }
       const voluti = stato.elementi.filter((id) => definiti[id]);
       for (const [id, n] of nodi) if (!voluti.includes(id)) { n.remove(); nodi.delete(id); }
       voluti.forEach((id, i) => {
@@ -235,10 +260,38 @@
       }
     }
 
+    // ── la griglia di app, per chi ne ha una ─────────────────────────────────
+    function creaGriglia() {
+      return global.SN_GRIGLIA_PANNELLO.crea({
+        pannello, app, menu: opts.menu,
+        definizione: (id) => definiti[id] || null,
+        mossa: (m) => api.mossa(m),
+        bloccato,
+        blocca: (si) => blocca(si),
+        preferenze,
+        tieni: () => { if (!aperto) apri('tasto'); else motivo = 'tasto'; },
+        cambiata: () => { if (aperto && !restaAperto()) programmaUscita(); avvisaApp(); },
+        avviso: (t, o) => opts.avviso && opts.avviso(t, o),
+        lasciata: (id, x, y) => !!(opts.lasciata && opts.lasciata(id, x, y)),
+      });
+    }
+
     // ── le mosse passano dal main, che le annuncia a ogni pagina ─────────────
     function applica(r) {
-      if (r && r.ok && r.stato) { stato = P.normalizza(app, r.stato); disegnaElenco(); avvisaApp(); }
+      if (r && r.ok && r.stato) conStato(r.stato);
       return r;
+    }
+    function conStato(s) {
+      const tenuto = bloccato();
+      stato = P.normalizza(app, s);
+      disegnaElenco();
+      if (tenuto !== bloccato()) {
+        if (tiene() && !aperto) { apri('bloccato'); return; }
+        // Sbloccata da un'altra parte: da qui in poi se ne va da sola, come aperta con un clic.
+        if (tenuto && motivo === 'bloccato') motivo = 'clic';
+        disegnaStato();
+      }
+      avvisaApp();
     }
     function aggiungi(id, primaDi = null) {
       return manda({ type: MSG().PANNELLO_APP_MODIFICA, app, op: 'posa', id, primaDi }).then(applica);
@@ -387,9 +440,10 @@
         { etichetta: 'Apri il pannello degli strumenti', fa: () => apri('clic') },
         { etichetta: opzioni.striscia ? 'Nascondi la striscia sul bordo' : 'Mostra la striscia sul bordo', fa: () => scriviOpzioni({ striscia: !opzioni.striscia }) },
         { etichetta: opzioni.spinta ? 'Non aprirlo spingendo sul bordo' : 'Aprilo spingendo sul bordo', fa: () => scriviOpzioni({ spinta: !opzioni.spinta }) },
-        { etichetta: 'Regola il pannello…', fa: () => manda({ type: MSG().OPEN_URL, url: 'filo://preferences/preferences.html#sec-pannello' }) },
+        { etichetta: 'Regola il pannello…', fa: preferenze },
       ];
     }
+    function preferenze() { manda({ type: MSG().OPEN_URL, url: 'filo://preferences/preferences.html#sec-pannello' }); }
 
     // ── aperto, chiuso, bloccato ────────────────────────────────────────────
     function riferisci() {
@@ -410,6 +464,7 @@
       lucchetto.title = bloccato() ? 'Sblocca: si apre sopra la pagina' : 'Tieni aperto';
       lucchetto.setAttribute('aria-pressed', bloccato() ? 'true' : 'false');
       lucchetto.classList.toggle('pd-acceso', bloccato());
+      if (griglia && aGriglia()) griglia.disegnaPiede();
     }
 
     function apri(perche = 'clic') {
@@ -433,7 +488,7 @@
       motivo = '';
       dentro = false;
       espanso = false;
-      disegnaElenco();
+      if (aGriglia()) griglia.riposa(); else disegnaElenco();
       disegnaStato();
       riferisci();
       avvisaApp();
@@ -444,18 +499,24 @@
     // La striscia è sua: aperto con un clic, il pannello scivola sotto il puntatore fermo, che resta sopra di lei.
     // Anche il menu a icone aperto dai suoi strumenti (#2555): sceglierci una voce non chiude il pannello.
     const suoi = (t) => !!(t && t.nodeType === 1 && (t === striscia || pannello.contains(t) || (menuEl && menuEl.contains(t))
-      || (menuIcone && !!t.closest && !!t.closest('.sn-menu')) || (opts.appartiene && opts.appartiene(t))));
+      || (menuIcone && !!t.closest && !!t.closest('.sn-menu')) || (aGriglia() && griglia && griglia.contiene(t)) || (opts.appartiene && opts.appartiene(t))));
     // L'unica regola per l'uscita del puntatore: non chiude chi ci sta lavorando (dentro, un trascinamento, un menu, la
     // tastiera in un suo campo); il tasto, la chat e il lucchetto lo tengono finché si clicca fuori.
-    const scriveQui = () => siScrive(document.activeElement) && suoi(document.activeElement);
-    const restaAperto = () => dentro || tiene() || motivo === 'tasto' || motivo === 'chat' || !!trascina || !!menuEl || scriveQui();
+    // Un cursore o una spunta toccati restano a fuoco, ma lì non si scrive niente.
+    const scriveQui = () => siScrive(document.activeElement) && !document.activeElement.matches('input[type="range"], input[type="checkbox"]') && suoi(document.activeElement);
+    const subito = () => !!(opts.subito && opts.subito());
+    const restaAperto = () => dentro || tiene() || (!subito() && (motivo === 'tasto' || motivo === 'chat')) || !!trascina || !!menuEl || scriveQui()
+      || premuto || !!(aGriglia() && griglia && griglia.occupata());
     function programmaUscita() {
       if (timerUscita || restaAperto()) return;
       timerUscita = setTimeout(() => {
         timerUscita = null;
         if (aperto && !restaAperto()) chiudi();
-      }, opzioni.uscitaMs);
+      }, subito() ? 0 : opzioni.uscitaMs);
     }
+    // Un cursore in mano esce dal pannello senza lasciarlo.
+    document.addEventListener('pointerdown', (e) => { premuto = aperto && suoi(e.target); }, true);
+    for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { premuto = false; }, true);
 
     // Un riquadro suo che si chiude sotto il puntatore fermo (Salva, Annulla) lascia sotto di lui il foglio: non è
     // un'uscita finché il puntatore non si muove (#1433.1).
@@ -474,7 +535,7 @@
         // Sopra l'Aiuto accanto si passa per andare al pannello o venirne: si chiude uscendo sul foglio o con un clic.
         fermaUscita();
         if (dentro) { dentro = false; riferisci(); }
-      } else if (dentro || motivo === 'clic') {
+      } else if (dentro || motivo === 'clic' || subito()) {
         dentro = false;
         programmaUscita();
       }
@@ -504,8 +565,16 @@
 
     striscia.addEventListener('click', () => apri('clic'));
     striscia.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenu(e.clientX - 220, e.clientY, vociStriscia(), striscia); });
-    lucchetto.addEventListener('click', () => {
-      const b = !bloccato();
+    lucchetto.addEventListener('click', () => blocca(!bloccato()));
+    function blocca(b) {
+      if (aGriglia()) {
+        stato = { ...stato, bloccato: b };
+        motivo = b ? 'bloccato' : 'clic';
+        disegnaStato();
+        avvisaApp();
+        manda({ type: MSG().PANNELLO_APP_MODIFICA, app, op: 'blocca', bloccato: b }).then(applica);
+        return;
+      }
       const comune = opzioni.bloccato;
       if (opts.tieniAperto) {
         fisso = b;
@@ -516,14 +585,14 @@
       disegnaStato();
       avvisaApp();
       if (opzioni.bloccato !== comune) scriviOpzioni({ bloccato: opzioni.bloccato });
-    });
+    }
     pannello.querySelector('.pd-testa').addEventListener('contextmenu', (e) => {
       if (e.target.closest('.pd-lucchetto')) return;
       e.preventDefault();
       apriMenu(e.clientX, e.clientY, [
         { etichetta: bloccato() ? 'Sblocca il pannello' : 'Tieni aperto il pannello', fa: () => lucchetto.click() },
         { etichetta: 'Chiudi il pannello', fa: () => chiudi() },
-        { etichetta: 'Regola il pannello…', fa: () => manda({ type: MSG().OPEN_URL, url: 'filo://preferences/preferences.html#sec-pannello' }) },
+        { etichetta: 'Regola il pannello…', fa: preferenze },
       ], pannello);
     });
     piu.addEventListener('click', () => { espanso = !espanso; disegnaElenco(); });
@@ -551,9 +620,7 @@
       const M = MSG();
       if (!msg || typeof msg !== 'object') return;
       if (msg.type === M.PANNELLO_APP_CAMBIATO && msg.app === app && msg.stato) {
-        stato = P.normalizza(app, msg.stato);
-        disegnaElenco();
-        avvisaApp();
+        conStato(msg.stato);
       } else if (msg.type === M.PANNELLO_APP_COMANDO) {
         if (spento) return;
         if (msg.azione === 'apri') apri(String(msg.motivo || 'clic'));
@@ -581,9 +648,10 @@
       espanso = false;
       definiti = elementi || {};
       opts = { ...opts, ...extra };
+      if (griglia) { griglia.via(); griglia = null; }
       spento = !c;
-      html.classList.toggle('pd-spento', spento);
       if (spento) {
+        forma();
         aperto = false; motivo = ''; dentro = false;
         disegnaStato();
         riferisci();
@@ -595,8 +663,11 @@
       cat = c;
       if (cambia) stato = P.normalizza(app, null);
       pannello.setAttribute('aria-label', etichetta());
+      forma();
       disegnaElenco();
       if (tiene() && !aperto) apri('bloccato');
+      // Aperta perché l'altra app la teneva ferma: qui vale il lucchetto di questa.
+      else if (aperto && motivo === 'bloccato' && !tiene()) chiudi();
       else { disegnaStato(); posa(); riferisci(); avvisaApp(); }
       const chiesta = app;
       manda({ type: MSG().PANNELLO_APP_LEGGI, app }).then((r) => (app === chiesta && !spento ? applica(r) : null));
@@ -610,6 +681,13 @@
       aperto: () => aperto,
       bloccato,
       espanso: () => espanso,
+      // Di quanto il contenuto deve stringersi, in px della pagina.
+      spinta: () => spinta,
+      // Il lucchetto lo sta tenendo davvero: in una finestra stretta bloccato() resta vero, ma si comporta da sbloccato.
+      tiene,
+      griglia: () => (aGriglia() ? griglia : null),
+      stato: () => stato,
+      mossa: (m) => manda({ ...m, type: MSG().PANNELLO_APP_MODIFICA, app }).then(applica),
       elementi: () => stato.elementi.slice(),
       config: (id) => ({ ...(stato.config[id] || {}) }),
       host: (id) => { const n = nodi.get(id); return n ? n.querySelector('.pd-contenuto') : null; },

@@ -24,7 +24,7 @@
     Object.assign(r.dataset, { salute: id, voce: x.id, nome: x.nome, tipo: x.tipo || '', menu });
     r.draggable = true;
     r.title = x.nome;
-    r.append(el('span', 'dash-salute-nome', x.nome), el('span', 'dash-salute-motivo', x.motivo || ''), el('span', 'dash-salute-peso', x.tipo === 'avvio' ? '' : S().peso(x.peso)));
+    r.append(el('span', 'dash-salute-nome', x.nome), el('span', 'dash-salute-motivo', x.motivo || ''), el('span', 'dash-salute-peso', x.tipo === 'avvio' || x.peso === null ? '' : S().peso(x.peso)));
     return r;
   }
   const SI_LASCIA = ['proposta', 'lavoro', 'ferma'];
@@ -33,6 +33,7 @@
     const box = el('div', 'dash-salute-dettagli');
     Object.assign(box.dataset, { salute: v.id, tipo: v.tipo });
     if (v.tipo === 'dubbio') box.append(rigaDettaglio(v.id, { id: v.voce, tipo: 'installatore', nome: v.nome, peso: v.peso }, { menu: '' }));
+    box.append(...(v.righe || []).map((x) => rigaDettaglio(v.id, x, { menu: x.menu })));
     for (const g of v.gruppi || []) {
       const t = el('div', 'dash-salute-gruppo');
       t.append(el('span', 'dash-salute-nome', g.titolo), el('span', 'dash-salute-motivo', g.sorte), el('span', 'dash-salute-peso', g.peso == null ? '' : S().peso(g.peso)));
@@ -43,7 +44,8 @@
       t.append(el('span', 'dash-salute-nome', 'Lascio dove sono'));
       box.append(t, ...v.lasciati.map((x) => rigaDettaglio(v.id, x, { menu: '' })));
     }
-    if (v.alModello && v.tipo !== 'resoconto') box.append(el('div', 'dash-salute-modello', v.alModello));
+    const sotto = v.perche || (v.tipo !== 'resoconto' && v.alModello);
+    if (sotto) box.append(el('div', 'dash-salute-modello', sotto));
     return box;
   }
   // Le parole fra asterischi diventano la spiegazione delle risposte di Filo; dentro ci vanno le righe, con i loro gesti.
@@ -58,6 +60,7 @@
   }
 
   // ── Il pulsante ─────────────────────────────────────────────────────────────
+  const DOPPIO_CLIC_MS = 700;
   const AZIONI = {
     proposta: ['Sistema tutto', 'sistema', 'Ricontrollo ogni voce prima di toccarla. Non riavvio niente.'],
     lavoro: ['Ferma', 'ferma', 'Finisco la voce in corso e mi fermo'],
@@ -69,11 +72,13 @@
       if (v.stato === 'attesa') return [['Toglilo', 'dubbio', `Lo tengo da parte ${S().GIORNI_CUSTODIA} giorni`, { risposta: 'togli' }], ['Lascialo', 'dubbio', 'Resta dov\'è', { risposta: 'lascia' }]];
       return v.stato === 'tolto' ? [['Annulla', 'dubbio', 'Lo rimetto dov\'era', { risposta: 'annulla' }]] : [];
     }
+    if (v.tipo === 'trovato') return v.pulsanti.map((b) => [b.nome, 'trovato', b.hover, { risposta: b.risposta }]);
     if (AZIONI[v.stato]) return [AZIONI[v.stato]];
     return v.tipo === 'resoconto' && v.annulla ? [['Annulla', 'annulla', 'Rimetto file e programmi com\'erano']] : [];
   }
   function nota(v) {
     if (v.tipo === 'dubbio') return v.stato === 'tolto' ? 'Tolto.' : v.stato === 'lasciato' ? 'Lasciato dov\'è.' : '';
+    if (v.tipo === 'trovato') return v.nota;
     if (v.stato === 'rilegge') return 'Ricontrollo il computer…';
     if (v.stato === 'rifiutata') return 'Lasciato stare.';
     const a = v.avanzamento;
@@ -85,7 +90,7 @@
     const v = st && st.vista;
     if (!v) return;
     const giu = d.bubblesEl && d.bubblesEl.scrollHeight - d.bubblesEl.scrollTop - d.bubblesEl.clientHeight < 40;
-    const dettagliOra = JSON.stringify([v.testo, v.stato, v.gruppi, v.lasciati]);
+    const dettagliOra = JSON.stringify([v.testo, v.stato, v.gruppi, v.lasciati, v.righe]);
     const nuovi = st.dettagli !== dettagliOra;
     // Il testo si ridisegna solo se cambia: a ogni voce tolta cambiano le righe, e il riquadro aperto resta dov'è.
     if (v.testo && st.testo !== v.testo) {
@@ -116,9 +121,14 @@
         b.addEventListener('click', () => premi(bolla, b));
         st.nota.before(b);
       }
+      // Dove c'era il sì compare «Annulla», o «Elimina adesso»: il secondo di un doppio clic non deve prenderlo.
+      if (v.tipo === 'trovato' && ci[i] && b.textContent !== nome) {
+        b._attende = Date.now() + DOPPIO_CLIC_MS;
+        setTimeout(() => { if (Date.now() >= b._attende) b.disabled = false; }, DOPPIO_CLIC_MS + 10);
+      }
       b.textContent = nome;
       b.title = hover;
-      b.disabled = false;
+      b.disabled = Date.now() < (b._attende || 0);
       b._fa = [cosa, altro];
     });
     for (const b of ci.slice(voluti.length)) b.remove();
@@ -135,6 +145,7 @@
     if (cosa === 'ferma') st.nota.textContent = 'Finisco questa voce e mi fermo…';
     const r = await manda(cosa, { id: st.salute.id, voce: st.salute.voce || '', ...altro });
     if (!r || !r.ok) st.errore = `Non mi è riuscito${r && r.error ? `: ${r.error}` : ', riprova'}.`;
+    else if (cosa === 'trovato' && r.testo) st.errore = r.testo;
     if (cosa === 'ferma' && r && r.ok) return;
     await rileggi(bolla);
   }
@@ -164,12 +175,14 @@
     const riga = e.closest('.dash-salute-riga');
     if (riga) {
       const { salute: id, voce: v, nome, tipo, menu } = riga.dataset;
-      const fai = async (cosa) => { const r = await manda(cosa, { id, voce: v }); if (r && r.ok) await rileggiId(id); };
+      const fai = async (cosa, altro) => { const r = await manda(cosa, { id, voce: v, ...altro }); if (r && r.ok) await rileggiId(id); };
+      if (menu === 'muta') return [];
       return [
+        ...(menu === 'tieni' ? [voce('pin', 'Tieni questa', () => fai('trovato', { risposta: 'tieni' }), riga)] : []),
         ...(menu === 'lascia' ? [voce('pin', 'Lascia questo', () => fai('lascia'), riga)] : []),
         ...(menu === 'rimetti' ? [voce('undo', 'Rimetti', () => fai('annulla'), riga)] : []),
         ...(tipo !== 'avvio' ? [voce('folder', 'Mostra nella cartella', () => fai('mostra'), riga)] : []),
-        ...(tipo === 'avvio' || tipo === 'cache' ? [voce('help', 'Cos\'è?', () => d.chiedi(`Cos'è «${nome}» e a cosa mi serve?`), riga)] : []),
+        ...(['avvio', 'cache', 'resto'].includes(tipo) ? [voce('help', 'Cos\'è?', () => d.chiedi(`Cos'è «${nome}» e a cosa mi serve?`), riga)] : []),
       ];
     }
     const bolla = e.closest('.dash-salute');
@@ -179,6 +192,13 @@
     const dopo = (p) => p.then(() => rileggi(bolla));
     if (st.salute.tipo === 'proposta' && st.vista.stato === 'proposta') {
       return [voce('close', 'Non adesso', () => dopo(manda('no', { id }))), voce('blocked', 'Non propormelo più', () => dopo(manda('no', { id, sempre: true })))];
+    }
+    if (st.salute.tipo === 'trovato') {
+      const di = (risposta) => () => dopo(manda('trovato', { id, risposta }));
+      return [
+        ...(st.vista.stato === 'detto' ? [voce('pin', 'Lascia questo', di('lascia'))] : []),
+        voce('blocked', `Non guardare più ${st.vista.argomento}`, di('mai')),
+      ];
     }
     if (['ferma', 'superata'].includes(st.vista.stato) && st.vista.annulla) return [voce('undo', 'Rimetti tutto', () => dopo(manda('annulla', { id })))];
     if (st.salute.tipo === 'dubbio' && st.vista.stato === 'attesa') return [voce('blocked', 'Non chiedermelo più', () => dopo(manda('dubbio', { id, voce: dubbio, risposta: 'mai' })))];
@@ -190,10 +210,11 @@
     d = { ...d, ...deps };
     global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];
     if (!global.SN_VOCI_PAGINA.includes(vociMenu)) global.SN_VOCI_PAGINA.push(vociMenu);
-    // Una riga trascinata in chat porta il suo nome, per parlarne.
+    // Una riga trascinata in chat porta il suo nome e il peso, per parlarne.
     document.addEventListener('dragstart', (e) => {
       const r = e.target && e.target.nodeType === 1 && e.target.closest('.dash-salute-riga');
-      if (r && e.dataTransfer) e.dataTransfer.setData('text/plain', `«${r.dataset.nome}»`);
+      const peso = r && r.querySelector('.dash-salute-peso').textContent;
+      if (r && e.dataTransfer) e.dataTransfer.setData('text/plain', `«${r.dataset.nome}»${peso ? `, ${peso}` : ''}`);
     });
     chrome.runtime.onMessage.addListener((m) => {
       if (!m || m.type !== MSG.SALUTE_CAMBIATA) return;
