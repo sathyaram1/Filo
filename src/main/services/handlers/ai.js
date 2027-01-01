@@ -1109,7 +1109,6 @@ module.exports = function register(on, ctx) {
 
   // La domanda esce verso il motore di ricerca: passa dalla porta delle uscite come la
   // ricerca della chat (#810). Solo il blocco: qui non c'è un popup per l'OK in più.
-  // La ricerca dell'Aiuto è una lettura del suo compito come CERCA_WEB in chat (#530): la stessa fonte.
   on(MSG.WEB_SEARCH, async (msg, sender) => {
     try {
       const parole = (Array.isArray(msg && msg.parole) ? msg.parole : [])
