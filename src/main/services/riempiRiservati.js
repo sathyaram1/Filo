@@ -154,8 +154,9 @@ async function esegui(action, opzioni, fai, deps = {}) {
     const res = await fai(action, opzioni);
     return res && res.output && RIDANNO.has(tipo) ? { ...res, output: togliMessi(res.output, tipo) } : res;
   }
-  const r = await valoriPer(tipo, action[campo], opzioni || {}, deps);
+  const r = await valoriPer(tipo, action[campo], opzioni || {}, deps, typeof action._riempito === 'string' ? action._riempito : '');
   if (r.errore) return { executed: false, kept: true, rejected: true, error: r.errore, output: { error: r.errore } };
+  action._riempito = r.numero;
   ricorda(r.dati);
   const piena = { ...action, [campo]: r.testo };
   const res = await fai(piena, opzioni);
