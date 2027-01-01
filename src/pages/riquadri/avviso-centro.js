@@ -62,7 +62,7 @@
     // Parte dall'opacità in cui trova quello di prima: la stessa notizia ripetuta non sfarfalla.
     const da = Number(getComputedStyle(av).opacity) || 0;
     av.dataset.tono = v.tono || '';
-    av.classList.toggle('fermo', v.fermo === true || matchMedia('(prefers-reduced-motion: reduce)').matches);
+    av.style.setProperty('--sn-motion', v.fermo === true || matchMedia('(prefers-reduced-motion: reduce)').matches ? '0' : '1');
     av.style.setProperty('--s', String(v.grandezza));
     if (v.batteria) disegnaBatteria(v); else disegnaNotizia(v);
     av.querySelectorAll('.corpo').forEach((c) => { c.style.opacity = String(v.corpo); });
