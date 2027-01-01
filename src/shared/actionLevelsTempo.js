@@ -108,8 +108,6 @@
         if (op === 'elimina' && (a._bersaglio === undefined || (a._bersaglio && a._bersaglio.tipo === 'bonus'))) return 3;
         return op === 'crea' || op === 'modifica' ? 2 : 1;
       },
-      fonte: (a, out) => (Array.isArray(out.compiti) && out.compiti.some((c) => c && Array.isArray(c.novita) && c.novita.length)
-        ? { classe: 5, campo: 'web', chiave: 'web:ricerca', motivo: 'ho riletto cosa hanno trovato sul web i tuoi compiti ricorrenti' } : null),
       describe: (a) => {
         const op = String((a && a.operazione) || '');
         const nome = cit((a && a._bersaglio && a._bersaglio.titolo) || (a && (a.etichetta || a.titolo)) || 'senza nome');
