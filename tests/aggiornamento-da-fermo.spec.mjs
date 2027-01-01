@@ -10,7 +10,9 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
-import { home } from './helpers/chatFinta.mjs';
+import { home, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
+import { clickConfirm } from './helpers/confirm.mjs';
+import { premiNellaBarra } from './helpers/barra.mjs';
 import { paginaDellAiuto } from './helpers/riquadri.mjs';
 import { unGiornoDopo } from './helpers/unGiornoDopo.mjs';
 
