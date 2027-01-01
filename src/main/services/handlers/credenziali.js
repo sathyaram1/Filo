@@ -73,8 +73,8 @@ async function scegliCsv(win) {
 async function leggiCsv(file) {
   let testo = '';
   try {
-    const { size } = await fsp.stat(file);
-    if (size > CSV_MAX) return { ok: false, error: `Il file pesa ${Math.round(size / 1048576)} MB, il massimo è ${CSV_MAX / 1048576}.` };
+    const troppo = troppoPesante((await fsp.stat(file)).size);
+    if (troppo) return { ok: false, error: troppo };
     testo = await fsp.readFile(file, 'utf8');
   } catch (_) { return { ok: false, error: 'Non riesco a leggere quel file. Controlla che ci sia ancora e riprova.' }; }
   const l = globalThis.SN_CSV_PASSWORD.leggi(testo);
