@@ -6,7 +6,7 @@ tutto il resto, anche in un file che il ramo tocca: niente livello, esce in un f
 prova su `origin/main` appena scaricato; ciò che main ha corretto dopo la partenza del ramo, o una riga di novità rimasta
 sotto una versione uscita intanto, non è un rilievo.
 
-Il livello misura la modifica sul suo obiettivo:
+Il livello:
 
 - **3**: non risolve nella maggior parte dei casi, o introduce un problema più grave di quello che risolve. Sempre 3 un
   buco di sicurezza, una perdita di dati o Filo inutilizzabile con un'azione normale. Una **libreria di altri** che il
