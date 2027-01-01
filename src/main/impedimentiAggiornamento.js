@@ -66,7 +66,8 @@ const CASI = [
     blocca: (f) => f.permessi() || f.conferma(f.finestre().flatMap((w) => (w._filoTabs ? w._filoTabs.tabs.map((t) => t.id) : []))),
   },
   { codice: 'timer', frase: 'un timer o una sveglia sta per suonare', blocca: async (f) => timerVicino(await f.timer(), f.ora()) },
-  { codice: 'testo', frase: 'c\'è un testo a metà in una scheda', blocca: (f) => fraLeSchede(f, (t) => t.schedaConTestoDaPerdere()) },
+  { codice: 'aiuto', frase: 'c\'è una conversazione nell\'Aiuto di una scheda', blocca: (f) => fraLeSchede(f, (t) => t.schedaConAiutoAperto()) },
+  { codice: 'testo', frase: 'c\'è qualcosa a metà in una scheda', blocca: (f) => fraLeSchede(f, (t) => t.schedaConTestoDaPerdere()) },
   {
     codice: 'schermo', frase: 'un programma è a schermo intero',
     blocca: async (f) => f.finestre().some((w) => w.isFullScreen()) || (await f.schermoIntero()) === true,
