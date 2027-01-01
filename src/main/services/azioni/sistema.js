@@ -39,8 +39,6 @@ async function azioneEseguiComando(action, { sender, confirmed, daChiedere }) {
   if (prima.cestinati.length) out.cestinati = prima.cestinati;
   if (out.cwd) setAssistantCwd(sender, out.cwd);
   PageRead.ricordaLetturaRiservata(`${out.stdout || ''}\n${out.stderr || ''}`);
-  // La classe di ciò che ha letto si misura qui, col perimetro in mano: l'azione che torna dalla pagina non lo porta (#2987).
-  try { out.letto = AL.REGISTRY.ESEGUI_COMANDO.fonte(action, out); } catch (_) {}
   return { executed: out.code === 0, kept: true, output: out };
 }
 
