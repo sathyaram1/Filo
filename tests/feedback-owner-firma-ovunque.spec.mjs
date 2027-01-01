@@ -45,7 +45,7 @@ async function confermaDallaChat(openTab, testo) {
 
 const mie = (app) => app.evaluate(async () => (await globalThis.SN_SEGNALAZIONI_MIE.elenco()) || []);
 
-test('la segnalazione confermata in chat dall’owner parte col suo nome e la sua prova', async ({ app, openTab }) => {
+test('la segnalazione confermata nell’Aiuto dall’owner parte con la sua prova', async ({ app, openTab }) => {
   await accesso(app, { admin: true });
   await confermaDallaChat(openTab, 'A schermo intero resta la barra in alto');
   await expect.poll(() => inviati(app)).toEqual([
