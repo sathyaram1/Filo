@@ -23,7 +23,7 @@ function finti({ cifra = true, leggiLancia = false } = {}) {
     scrivi: (p) => { disco.scritture.push(p); disco.contenuto = p; },
     togli: () => { disco.tolte++; disco.contenuto = null; },
   };
-  const appunti = { testi: [], scrivi(t) { this.testi.push(t); } };
+  const appunti = { testi: [], async scrivi(t) { this.testi.push(t); return true; } };
   return { disco, deposito, appunti };
 }
 
