@@ -77,7 +77,7 @@
     if (v.stato === 'rilegge') return 'Ricontrollo il computer…';
     if (v.stato === 'rifiutata') return 'Lasciato stare.';
     const a = v.avanzamento;
-    return a ? `${a.testo}${a.ora ? ` · ${a.ora}` : ''}${v.interrotto && v.stato === 'ferma' ? '. Il computer si è spento prima della fine.' : ''}` : '';
+    return a ? `${a.testo}${a.ora ? ` · ${a.ora}` : ''}${v.interrotto && v.stato === 'ferma' ? '. Filo si è chiuso prima della fine.' : ''}` : v.dopoAnnulla || '';
   }
 
   function disegna(bolla) {
