@@ -450,6 +450,8 @@ Carte.init({
   // scheda nuova (#869), lì non lo mostra.
   chatCorrente: () => (sending ? chatId : null),
   editorDalCampo: () => EditorCampo.apri(),
+  ridotta: (si) => BarraApp.accoglienza(si),
+  finito: () => BarraApp.rivedi(),
 });
 // Il campo che diventa l'Editor (#2389): la bozza lascia il campo, e se l'editor non la prende ci torna.
 const EditorCampo = self.SN_DASH_EDITOR_CAMPO;
