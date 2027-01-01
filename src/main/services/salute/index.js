@@ -288,6 +288,7 @@ async function finisci(p) {
   const [d, a] = await Promise.all([_dip.disco(), _dip.avvii().catch(() => null)]);
   p.dopo = { liberi: d ? d.liberi : null, avvii: a ? a.length : null };
   const tolte = p.fatte.filter((v) => !v.tornata);
+  lunga.pulito(stato);
   p.stato = tolte.length ? 'fatto' : 'niente fatto';
   p.scade = _dip.adesso() + S().GIORNI_CUSTODIA * GIORNO;
   const rifatto = !!p.resoconto; // «Rifai»: il messaggio e la domanda ci sono già
