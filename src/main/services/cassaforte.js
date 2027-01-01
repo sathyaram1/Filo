@@ -249,7 +249,7 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
   }
 
   // Le password portate da un altro browser (#4261): si aggiunge e basta. Dove Filo ne ha una diversa resta la sua, e
-  // quella di là si conserva accanto. `giro` serve a tornare indietro: { id, prima, dopo } di ogni voce toccata.
+  // ogni altra si conserva accanto. `giro` serve a tornare indietro: { id, prima, dopo } di ogni voce toccata.
   function porta(voci, { da = '' } = {}) {
     return cambia((d) => {
       const r = { ok: true, nuove: [], uguali: [], diverse: [], scartate: 0, giro: [] };
