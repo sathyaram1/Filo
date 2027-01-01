@@ -4,6 +4,13 @@
 const TestoDeiCampi = require('../services/testoDeiCampi');
 const { riquadroArrivato } = require('../services/riquadroArrivato');
 const { suona, riprende } = require('./mediaInUso');
+const { CHIAVE_PAGINA_JS, chiavePagina, sullaPaginaNata } = require('./comuni');
+const Cookies = require('../services/cookies');
+const Giudizio = require('../services/giudizioRiapertura');
+const Invii = require('../services/inviiDellaPagina');
+
+// Il modello non ha risposto: glielo si richiede, ma non a ogni giro.
+const RICHIEDI_MS = 15 * 60 * 1000;
 
 // Queste pagine di Filo tengono da sole quello che ci si scrive; nelle altre (il campo della home) si perde.
 const SI_SALVANO = /^filo:\/\/(?:editor|chatpura)\//i;
