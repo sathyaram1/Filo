@@ -821,7 +821,10 @@
     const comandi = creaComandi(questo, x);
     if (comandi) { el.appendChild(comandi); questo.comandi = comandi; }
     // #2394 — niente «Copia» del riquadro: la frase la porta chi trascina la voce in chat, il nome lo copia il tasto destro.
-    const azioni = [[`Nascondi ${NOMI[v]}`, () => { chiudiBox(); imposta(v, false); }]];
+    // Nella griglia la voce ha anche le sue misure, e toglierla è una mossa che si annulla (dashboard-griglia.js).
+    const Carte = global.SN_DASH_CARTE;
+    const azioni = (Carte ? Carte.vociMisura(v) : []).map((m) => [m.etichetta, () => { chiudiBox(); m.fai(); }]);
+    azioni.push([`Nascondi ${NOMI[v]}`, () => { chiudiBox(); if (Carte) Carte.togliVoce(v); else imposta(v, false); }]);
     for (const altra of nelPiu()) {
       if (altra !== v) azioni.push([`Mostra ${NOMI[altra]}`, () => { chiudiBox(); global.SN_DASH_CARTE.rimettiVoce(altra); }]);
     }
