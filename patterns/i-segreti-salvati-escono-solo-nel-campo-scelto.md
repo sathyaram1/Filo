@@ -47,6 +47,15 @@ scrive il sito a mano legge per quale vale.
 
 **Se il sito non tiene il valore** (una tendina senza quella voce, un campo che taglia) Filo lo dice e si ferma lì.
 
+**Portarle da un altro browser** (#4261, `src/main/services/portaPassword/`).
+- È l'unica eccezione al divieto di toccare i gestori di password, e vale per un giro: dopo il clic su una vista di Filo,
+  sulla pagina delle impostazioni del gestore, coi soli cinque gesti di `chromePagina.js`. Un controllo non riconosciuto
+  con certezza ferma i gesti e passa alla strada guidata: accanto a «Scarica file» c'è «Elimina dati».
+- Il modello può aprire la scheda se la conversazione è pulita, mai premere il sì, e riceve solo com'è finita.
+- Il file ha dentro tutto in chiaro: si elimina alla fine, a ogni errore e all'avvio dopo, e «eliminato» si scrive solo se
+  è vero. Si tocca solo un file nato dopo il sì, con l'intestazione dell'esportazione.
+- Si aggiunge e basta: una password diversa da quella di Filo le resta accanto (`altra`), e non si propone nei siti.
+
 **Chi aggiunge una strada** (esportare, generare, sincronizzare) la mette fra gli handler di
 `handlers/credenziali.js`, non in un'azione della chat. Le sentinelle stanno in
 `tests/unit/cassaforteConfine.test.mjs`: elenco chiuso di chi apre la cassaforte, dei messaggi ammessi, niente foto.
