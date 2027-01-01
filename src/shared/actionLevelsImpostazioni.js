@@ -399,6 +399,7 @@
         if (p === 'esporta_dati') return 'Esportare tutti i tuoi dati in un file .zip: scegli tu dove salvarlo. Le chiavi API restano fuori.';
         if (p === 'azzera_usi_icone') return 'Azzerare i conti d\'uso delle icone del tasto destro: tornano nell\'ordine di partenza, tranne quelle bloccate';
         if (p === 'rimetti_usi_icone') return 'Rimettere i conti d\'uso delle icone del tasto destro com\'erano prima di azzerarli';
+        if (p === 'porta_password') return 'Aprire la scheda per portare qui le password di un altro browser: parte solo se premi tu «Portale qui».';
         if (p === 'importa_dati') return 'Aprire la scelta del file da importare: prima di scrivere ti mostro cosa contiene e aspetto il tuo sì.';
         if (p === 'ripristina_tutto') {
           const f = frasiRipristino(a);
