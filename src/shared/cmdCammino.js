@@ -188,7 +188,7 @@
       }
       if (CAMBIANO_TUTTO.has(nome)) return esito(unisci(stati.map((s) => ({ ...s, valori: {} }))));
       if (!DANNO_VALORI.has(nome)) return esito(stati);
-      return esito(unisci(stati.map((s) => n.parole.slice(1).reduce((x, p) => {
+      return esito(unisci(saltato, stati.map((s) => n.parole.slice(1).reduce((x, p) => {
         const m = /^(\w+)(=?)/.exec(p.scritta);
         if (!m || (!m[2] && LO_TENGONO.has(nome))) return x;
         const v = m[2] && !da.mutevoli.has(m[1]) ? valoreDi(p, x, da.mutevoli) : null;
