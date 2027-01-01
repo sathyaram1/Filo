@@ -111,9 +111,8 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori } 
   const ing = Levels ? Levels.ingressi(action, contesto) : null;
   if (!cmd || !ing) return { risposta: 'no', digita: false, no: 'Questo comando non lo lancio.' };
   let d = decisioneAutonomia(ing, { impostazioni });
-  if (d.risposta === 'guardiano') {
-    d = daFuori === false ? { ...d, risposta: 'si' } : { ...d, risposta: 'chiede', perche: d.perche || (daFuori === true ? PERCHE_INCOLLATO : '') };
-  }
+  if (d.risposta === 'guardiano') d = { ...d, risposta: daFuori === false ? 'si' : 'chiede' };
+  if (daFuori === true && d.risposta === 'chiede') d = { ...d, perche: d.perche || PERCHE_INCOLLATO };
   const contati = ingressiContati(ing, d, { origine: 'chat' });
   // Il perimetro torna a chi lancia: lì il cestino prima di partire e la fiducia dopo (#1313).
   const perimetro = action._perimetro;
