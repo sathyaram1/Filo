@@ -102,7 +102,7 @@ function pulsanti(t, { tieni = '', via = '' } = {}) {
     case 'calo': return [{ nome: 'Fai spazio', risposta: 'spazio', hover: 'Guardo cosa si può togliere senza rischi, e te lo propongo' }, lascia('Va bene così')];
     case 'aggiornamento': return [{ nome: 'Apri gli aggiornamenti', risposta: 'aggiornamenti', hover: 'La pagina di Windows Update' }, lascia('Lascia stare')];
     case 'riacceso': case 'nuovo': return [t.solo === 'app' ? APP : t.solo ? { nome: 'Apri l\'elenco di Windows', risposta: 'avvio', hover: 'La pagina che spegne i programmi all\'accensione' } : { nome: 'Spegnilo', risposta: 'spegni', hover: 'Non parte più da solo, e lo apri quando vuoi' }, lascia('Lascialo acceso')];
-    case 'tornato': return [{ nome: 'Apri le app installate', risposta: 'app', hover: 'La pagina di Windows da cui si disinstalla' }, lascia('Va bene così')];
+    case 'tornato': return [APP, lascia('Va bene così')];
     default: return [t.k === 'esportato' ? { nome: 'Porta in Password', risposta: 'importa', hover: 'Solo adesso apro il file, qui sul computer' } : t.k === 'chiave' ? mostra : { nome: 'Apri Password', risposta: 'password', hover: 'Le scrivi lì, e poi butti il file' }, lascia('Lascialo lì')];
   }
 }
