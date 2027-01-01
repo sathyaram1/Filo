@@ -55,10 +55,8 @@ Parte 'scheda' {
 $montati = @()
 try { $montati = @(Get-CimInstance Win32_PnPSignedDriver) } catch {}
 function Montato([string]$hw) {
-  foreach ($d in $montati) {
-    if (([string]$d.DeviceID -like ($hw.Replace('[', '*') + '*')) -or (@($d.HardWareID) -contains $hw)) { return @{ versione = [string]$d.DriverVersion; data = (Ms $d.DriverDate); fornitore = [string]$d.DriverProviderName; inf = [string]$d.InfName } }
-  }
-  $null
+  $d = DriverDi $hw $montati
+  if ($null -ne $d) { @{ versione = [string]$d.DriverVersion; data = (Ms $d.DriverDate); fornitore = [string]$d.DriverProviderName; inf = [string]$d.InfName } }
 }
 Parte 'video' {
   Elenco @(Get-CimInstance Win32_VideoController | Where-Object { [string]$_.PNPDeviceID -match '^PCI\\VEN_10DE' } | ForEach-Object { @{ nome = [string]$_.Name; hw = [string]$_.PNPDeviceID; adesso = (Montato ([string]$_.PNPDeviceID)) } })
