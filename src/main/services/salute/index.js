@@ -323,11 +323,10 @@ async function rifai(id) {
   await carica();
   const p = pianoDi(id);
   if (!p || p.stato !== 'annullato') return no(NON_CE);
-  const tornate = p.fatte.filter((v) => v.tornata);
+  // Un file rimesso può avere un altro nome: vale quello di adesso. I numeri di partenza restano quelli veri.
+  const tornate = new Map(p.fatte.filter((v) => v.tornata).map(({ tornata, custodia, quando, ...v }) => [v.id, v]));
   p.fatte = p.fatte.filter((v) => !v.tornata);
-  p.piano.voci = tornate.map(({ tornata, custodia, quando, ...v }) => v);
-  p.saltate = [];
-  p.prima = null;
+  p.piano.voci = p.piano.voci.map((v) => tornate.get(v.id) || v);
   p.dopoAnnulla = '';
   p.stato = 'ferma';
   return sistema(id);
