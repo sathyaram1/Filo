@@ -287,6 +287,7 @@ function createMainWindow() {
     let restored = false;
     try { restored = await tabs.restoreSession({ comeEra: ripresa }); } catch (_) { restored = false; }
     if (!restored) tabs.openTab('filo://newtab/');
+    if (ripresa && ripresa.accanto) tabs.chatAccanto.riapri();
     pronta({ ripristinata: restored });
     passo('sessione_ripristinata', tSessione);
     if (ripresa && ripresa.quieta) Riapertura.mostra(win, ripresa);
