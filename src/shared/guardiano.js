@@ -264,7 +264,7 @@ Rispondi solo con JSON: {"costo":"due"|"tre"|"quattro","motivo":"che cosa succed
   }
 
   global.SN_GUARDIANO = Object.freeze({
-    ISTRUZIONI, ISTRUZIONI_RISCRITTURA, MAX_TOKEN, MAX_CARATTERI, MOTIVO_MANCANTE, INCOLLATO,
-    proposta, componi, leggi, componiRiscrittura, leggiRiscrittura, parametri, parolePropie,
+    ISTRUZIONI, ISTRUZIONI_RISCRITTURA, ISTRUZIONI_IGNOTA, MAX_TOKEN, MAX_CARATTERI, MOTIVO_MANCANTE, INCOLLATO,
+    proposta, componi, leggi, componiIgnota, leggiIgnota, componiRiscrittura, leggiRiscrittura, parametri, parolePropie,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
