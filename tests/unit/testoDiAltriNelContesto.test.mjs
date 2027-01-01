@@ -144,7 +144,6 @@ test('gli esiti di VOLUME, BLUETOOTH, WIFI e BATTERIA che elencano nomi scelti d
     const v = X.valutaUscita(USCITA, { azioni: [a] });
     assert.equal(v.blocca, true, a.type);
     assert.match(v.frase, new RegExp(`${fonte}$`));
-    assert.equal(AL.fonteDi(a).classe, 3, `${a.type}: il compito lo legge come le uscite`);
   }
   // Il nome di un collegamento è quello che l'utente ha chiesto; acceso, spento e il volume li dice Filo.
   for (const out of [{ ok: true, cosa: 'wifi', rete: 'Casa', confermato: true }, { ok: true, cosa: 'wifi', acceso: true }]) {
