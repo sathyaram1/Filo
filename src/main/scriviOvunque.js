@@ -4,7 +4,7 @@
 
 'use strict';
 
-const { MODIFICATORI, carattere } = require('./scriviNellaFila');
+const { MODIFICATORI, carattere, alPremere } = require('./scriviNellaFila');
 const { staRegistrandoTasti } = require('./shortcuts');
 const { alPostoDellAiuto, batti } = require('./chatAccanto');
 const { riquadroArrivato } = require('./services/riquadroArrivato');
