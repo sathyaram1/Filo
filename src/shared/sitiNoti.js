@@ -107,9 +107,7 @@
   }
 
   // I pezzi di un titolo che dicono quale pagina è, non quale sito: «Home | Camera di commercio».
-  const DELLA_PAGINA = new Set(['home', 'homepage', 'index', 'start', 'benvenuto', 'benvenuta', 'benvenuti', 'welcome', 'accedi', 'accesso',
-    'login', 'signin', 'dashboard', 'paginainiziale', 'paginaprincipale', 'areariservata', 'areaclienti', 'areapersonale', 'sitoufficiale',
-    'officialsite', 'sitoweb', 'sitowebufficiale']);
+  const DELLA_PAGINA = /^(?:home(?:page)?|index|start|benvenut.|welcome|accedi|accesso|login|signin|dashboard|pagina(?:iniziale|principale)|area(?:riservata|clienti|personale)|sito(?:web)?(?:ufficiale)?|officialsite)$/;
 
   // Il nome che un sito dà a sé nel titolo della sua pagina iniziale: il pezzo più corto fra i separatori.
   function nomeDalTitolo(titolo) {
