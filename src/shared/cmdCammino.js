@@ -13,6 +13,7 @@
   const VISITE_MAX = 3000;
   const PASSI_MAX = 30000;
   const STATI_MAX = 256;
+  const POSTI_MAX = 48;
   const VALORE_MAX = 4096;
   class Troppo extends Error {}
   const INTERROMPONO = new Set(['break', 'continue', 'exit', 'return']);
