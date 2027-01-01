@@ -295,10 +295,11 @@
   // Quanto vale `git apply` o `git am` se la modifica sta nella riga: il suo testo dice quali file scrive, quindi almeno 3, e 4
   // se uno può essere una porta. `cartelle`: da dove git può partire. null se la riga non ne porta una.
   function costoDellaModifica(resto, cartelle, c) {
-    const { scritti, modifiche } = c.note || {};
-    if (!scritti) return null;
-    if (!modifiche.file) modifiche.file = fileDellaModifica(scritti.testi);
-    if (!scritti.documento && !modifiche.file.size) return null;
+    const { note } = c;
+    if (!note || !note.scritti) return null;
+    if (!note.modifica) { const { testi, documento } = note.scritti(); note.modifica = { documento, file: fileDellaModifica(testi), esiti: new Map() }; }
+    const { modifica } = note;
+    if (!modifica.documento && !modifica.file.size) return null;
     const k = resto.findIndex((t) => /^--di[a-z]*(?:=|$)/.test(t));
     const sotto = k < 0 ? '' : resto[k].includes('=') ? resto[k].slice(resto[k].indexOf('=') + 1) : String(resto[k + 1] || '');
     let esito = '';
