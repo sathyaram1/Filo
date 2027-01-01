@@ -644,9 +644,10 @@
       espanso = false;
       definiti = elementi || {};
       opts = { ...opts, ...extra };
+      if (griglia) { griglia.via(); griglia = null; }
       spento = !c;
-      html.classList.toggle('pd-spento', spento);
       if (spento) {
+        forma();
         aperto = false; motivo = ''; dentro = false;
         disegnaStato();
         riferisci();
