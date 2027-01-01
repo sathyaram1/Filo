@@ -1,4 +1,4 @@
-// Parte di cmdClassify.js (#2401): una riga di sh, bash o zsh letta secondo la grammatica della shell. Dà l'albero dei comandi, o
+// Parte di cmdClassify.js (#2401): una riga di sh o bash letta secondo la grammatica della shell. Dà l'albero dei comandi, o
 // solleva ciò che non sa leggere: chi misura (cmdAlbero.js) allora chiede. Non decide niente sui comandi.
 // Prove: tests/unit/cmdGrammatica.test.mjs.
 (function (global) {
