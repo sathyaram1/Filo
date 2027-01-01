@@ -186,8 +186,8 @@ function leggiFile(testo, nomeFile, ts) {
     if (!chiavi) return true;
     let su = e.parent;
     for (; ; e = su, su = e.parent) {
-      if (ts.isBinaryExpression(su) && su.operatorToken.kind === K.AmpersandAmpersandToken && su.left === e) return null;
-      if (ts.isConditionalExpression(su) && su.condition === e) return null;
+      if (ts.isBinaryExpression(su) && su.operatorToken.kind === K.AmpersandAmpersandToken && su.left === e) return false;
+      if (ts.isConditionalExpression(su) && su.condition === e) return false;
       if (!(ts.isParenthesizedExpression(su) || ts.isConditionalExpression(su)
         || (ts.isCallExpression(su) && su.expression === e && !su.arguments.length)
         || (ts.isArrowFunction(su) && su.body === e && !su.parameters.length && ts.isVariableDeclaration(su.parent))
