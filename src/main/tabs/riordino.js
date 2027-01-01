@@ -204,7 +204,8 @@ class RiordinoSchede {
   // La pulizia decide da cosa c'è nei campi adesso, non da cosa c'era: ogni scheda
   // lo riconferma frame per frame (un campo svuotato dopo l'invio, un riquadro
   // sparito, un editor che ha messo il testo dopo l'ultimo segnale).
-  async _ricontrollaModuli() {
+  // `testi`: la pagina dice anche cosa si perderebbe chiudendo Filo (primaDiAggiornare.js).
+  async _ricontrollaModuli({ testi = false } = {}) {
     let chiesto = false;
     for (const tab of this.tabs) {
       let frames = [];
@@ -234,7 +235,7 @@ class RiordinoSchede {
       }
       // Le impronte del documento di prima: la pagina nuova può mostrare il testo mandato al server.
       const impronte = tab._improntePrima || [];
-      spingiAllaScheda(tab.view.webContents, { type: globalThis.SN_MSG?.MSG?.FORM_RECHECK || 'form_recheck', impronte }, { inVista: tab.id === this.activeId });
+      spingiAllaScheda(tab.view.webContents, { type: globalThis.SN_MSG?.MSG?.FORM_RECHECK || 'form_recheck', impronte, ...(testi ? { testi } : {}) }, { inVista: tab.id === this.activeId });
       chiesto = true;
     }
     if (chiesto) await new Promise((r) => setTimeout(r, 400));

@@ -30,6 +30,11 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
   return;
 }
+// Un clic sull'icona mentre l'installatore sostituisce Filo (#4296): questa copia lascia il posto e si riapre lui davanti.
+if (require('./riaperturaDopoAggiornamento').clicDuranteInstallazione()) {
+  app.exit(0);
+  return;
+}
 
 // Prima di ogni altro modulo dell'app: la mappa prova → file della suite deve vedere anche l'avvio (#2502).
 if (process.env.FILO_COPERTURA) require('./copertura').accendi(app);
@@ -468,6 +473,11 @@ app.whenReady().then(async () => {
   // #3498 — l'immagine di sfondo della home che cambia quando tocca, anche con la home chiusa.
   try { require('./services/caroselloSfondo').avvia(); } catch (_) {}
 
+  try {
+    require('./services/caricamentiInCorso').avvia();
+    require('./services/inviiDellaPagina').avvia();
+  } catch (e) { console.warn('[Filo] invii delle pagine non seguiti:', e?.message || e); }
+  require('./chiusuraPerAggiornare').allAvvio().catch((e) => console.warn('[Filo] data dell\'aggiornamento:', e?.message || e));
   // Controlla le GitHub Releases e scarica in sottofondo; quando installare lo dice updater.js (no-op in dev/test).
   initAutoUpdater(impostazioniAvvio);
 
@@ -588,6 +598,10 @@ app.on('window-all-closed', () => {
 
 // La seconda apertura porta davanti la finestra normale, e la rifà se Filo è rimasto acceso senza (#1606).
 app.on('second-instance', (_event, argv) => {
+  const Riapertura = require('./riaperturaDopoAggiornamento');
+  // La riapre l'aggiornamento, non l'utente (#4296): resta com'è.
+  if (Riapertura.diUnAggiornamento(argv)) return;
+  Riapertura.richiesta();
   try { contatori()?.secondaIstanza(); } catch (_) {}
   ridaiFinestraNormale();
   // Su Windows e Linux un `filo://…` aperto mentre Filo è già acceso arriva

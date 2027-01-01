@@ -56,6 +56,11 @@ che Filo legge per rispondere a «puoi farlo?».
   segnala e la versione nuova si scarica a mano da filo.red: prende il posto
   del file vecchio, e al file va ridato il permesso di esecuzione.
 
+Su Windows, e su Linux dove può riscrivere il proprio file, Filo si aggiorna
+anche mentre non usi il computer: dopo 10 minuti fermo si chiude, installa la
+versione nuova senza mostrare niente e si riapre com'era. Se perderesti
+qualcosa, aspetta. I minuti si cambiano nelle Preferenze.
+
 Su Windows e Linux, con «Installa gli aggiornamenti da solo» spento nelle
 Preferenze, la versione nuova arriva solo quando premi «Installa».
 

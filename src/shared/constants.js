@@ -148,6 +148,7 @@
     IMMAGINI_DELICATE: 'filo_immagini_delicate',
     // { versione } su cui l'utente ha premuto «Installa» da spento (#786): vale anche dopo un riavvio a metà scaricamento.
     AGGIORNAMENTO_CHIESTO: 'filo_aggiornamento_chiesto',
+    ULTIMO_AGGIORNAMENTO: 'filo_ultimo_aggiornamento', // { versione, ora, daSolo }: quella in uso e da quando (#4296)
     // Ultima versione di cui l'utente ha chiuso il riquadro delle novità: da lì in poi i punti non li ha visti
     // (patchNotes.riquadro). Resta indietro quando una versione non racconta niente.
     LAST_SEEN_VERSION: 'filo_last_seen_version',
@@ -845,7 +846,8 @@
     // in silenzio alla chiusura ('chiusura'). Le regole per sistema: src/main/aggiornamentoRegole.js.
     // #3013 — `ogniOre`: a Filo aperto il controllo si ripete; ogni 3 ore, perché un guasto urgente esce appena riparato.
     // `canale`: 'veloce' ogni versione, 'stabile' solo la minor del lunedì (SPEC-DOMANDE.md §4.2).
-    aggiornamenti: { automatici: true, installa: 'avvio', ogniOre: 3, canale: 'veloce' },
+    // #4296 — `fermoMinuti`: da quanto il computer dev'essere fermo perché Filo installi da solo e si riapra.
+    aggiornamenti: { automatici: true, installa: 'avvio', ogniOre: 3, canale: 'veloce', fermoMinuti: 10 },
     // #1124 — l'email dell'account Filo proposta nei campi di accesso dei siti; in incognito solo se l'utente lo chiede.
     propostaEmail: { attiva: true, incognito: false },
     // #1762 — cosa Filo propone nei campi dei siti; `salva`: se chiede di salvare, `porta`: di portarle da un altro browser.
@@ -1501,6 +1503,9 @@
     const n = Number(impostazioni && impostazioni.aggiornamenti && impostazioni.aggiornamenti.ogniOre);
     return AGGIORNAMENTI_ORE.includes(n) ? n : DEFAULT_SETTINGS.aggiornamenti.ogniOre;
   }
+  const AGGIORNAMENTI_FERMO_MINUTI = Object.freeze([5, 10, 20, 30, 60]);
+  const minutiFermoAggiornamenti = (impostazioni) => AGGIORNAMENTI_FERMO_MINUTI
+    .find((m) => m === Number(impostazioni?.aggiornamenti?.fermoMinuti)) || DEFAULT_SETTINGS.aggiornamenti.fermoMinuti;
   const ANTEPRIMA_SCHEDE_LIMITI = Object.freeze({ ritardoMs: Object.freeze([0, 3000]) });
   function ritardoAnteprimaSchede(v) {
     const o = v && typeof v === 'object' ? v : {};
@@ -1942,7 +1947,7 @@
     opzioniRicercaFilo,
     RISCHIO_STRUMENTI_SVILUPPO,
     ANTEPRIMA_SCHEDE_LIMITI, ritardoAnteprimaSchede,
-    AGGIORNAMENTI_ORE, oreControlloAggiornamenti,
+    AGGIORNAMENTI_ORE, oreControlloAggiornamenti, AGGIORNAMENTI_FERMO_MINUTI, minutiFermoAggiornamenti,
     SCRIVI_FILA_MODI, scriviNellaFila, CTRL_TAB_MODI, CTRL_TAB_LIMITI, ctrlTab,
     POSTA_LIMITI,
     FILO_PARLA_DOWNLOAD_MIN,

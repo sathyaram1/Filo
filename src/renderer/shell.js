@@ -224,7 +224,7 @@
       { label: 'Password', icon: 'key', url: 'filo://password/password.html' },
       // Con "Modelli" e "Sicurezza": stesse domande, dal lato del perché.
       { label: 'Trasparenza', icon: 'transparency', url: 'filo://transparency/transparency.html' },
-      { label: 'Novità', icon: 'novita', url: 'filo://novita/novita.html' },
+      { label: 'Novità', icon: 'novita', url: 'filo://novita/novita.html', valore: versioneFilo || '–', ...(versioneFilo ? { destro: 'novita-menu' } : {}) },
       { type: 'separator' },
       { label: 'Preferenze', icon: 'options', url: 'filo://preferences/preferences.html', predefinita: true },
     ];
@@ -234,6 +234,7 @@
   // WebContentsView native, stilizzato come il menu tasto destro.
   // Dove aprire il prossimo menu quando lo chiede la barra laterale: accanto alla sua icona.
   let ancoraMenu = null;
+  let ultimoMenu = { x: 0, y: 0 };
   function showNativeMenu(btn, entries, opzioni) {
     const r = btn.getBoundingClientRect();
     let x = Math.round(r.left);
@@ -249,8 +250,19 @@
       x = Math.max(8, window.innerWidth - 250);
       y = 86;
     }
+    ultimoMenu = { x, y };
     api.popupMenu(entries, x, y, opzioni);
   }
+
+  // La versione installata, accanto a «Novità» (#4296).
+  let versioneFilo = '';
+  if (MSG_FILO.AGGIORNAMENTO_IN_BREVE) {
+    api.message({ type: MSG_FILO.AGGIORNAMENTO_IN_BREVE }).then((r) => { if (r && r.ok && r.versione) versioneFilo = String(r.versione); }).catch(() => {});
+  }
+  const copiaVersione = () => api.message({ type: MSG_FILO.COPY_TEXT_TO_CLIPBOARD, text: versioneFilo })
+    .then((r) => !!(r && r.ok), () => false)
+    .then((ok) => (ok ? NOTIFS.show(`Versione ${versioneFilo} copiata`, { tipo: 'versione_negli_appunti' })
+      : avvisoErrore('Gli appunti non si sono lasciati scrivere: riprova', 'appunti_non_scritti')));
 
   settingsBtn.addEventListener('click', () => showNativeMenu(settingsBtn, buildSettings(), { prepara: 'impostazioni' }));
   // Lo stato di adesso; una copia scaduta il main la rilegge in sottofondo e annuncia il cambio.
@@ -276,6 +288,9 @@
   if (api.onMenuAction) {
     api.onMenuAction((action) => {
       if (action === 'open-incognito' && api.openIncognito) api.openIncognito();
+      else if (action === 'novita-menu') {
+        api.popupMenu([{ type: 'griglia', oggetto: 'versione' }, { label: 'Copia la versione', nome: 'Copia la versione', verbo: 'copy', action: 'novita-copia' }], ultimoMenu.x, ultimoMenu.y);
+      } else if (action === 'novita-copia') copiaVersione();
     });
   }
 
@@ -1684,15 +1699,6 @@
           }
           // #1123 — «Collega»: l'accesso a Google in una scheda, come la voce del menu dell'account.
           if (a && a.collegaGoogle && !a.onClick) return { label: a.label, onClick: () => collegaGoogle() };
-          // #1039 — «Riavvia e aggiorna»: se l'installatore non parte Filo resta aperto, e lo dice.
-          if (a && a.aggiornaFilo && !a.onClick) {
-            return {
-              label: a.label,
-              onClick: () => api.message({ type: 'aggiornamento_installa' }).then((res) => {
-                if (res && res.ok === false) avvisoErrore(res.frase || 'Non sono riuscito ad avviare l’aggiornamento', 'aggiornamento_non_avviato');
-              }).catch(() => {}),
-            };
-          }
           // #410.1 — toast di fine scaricamento: apri il file / mostra in cartella.
           if (a && a.openDownloadId && !a.onClick && api.downloads) {
             const id = a.openDownloadId;

@@ -393,6 +393,7 @@
     INSTALLA_AGGIORNAMENTO: {
       costo: (a) => (a && a._riavvio === true ? 3 : 1),
       describe: (a) => (a && a.annulla === true ? 'Non installare la versione nuova di Filo'
+        : a && a.stato === true ? 'Leggere che versione di Filo hai'
         : a && a._riavvio === true
           ? `Riavviare Filo per installare la versione ${a._versione || 'nuova'}.\n\n`
             + (a._conBarra === true ? 'Ci vuole una decina di secondi, con la barra di avanzamento; poi ' : 'Ci vuole qualche secondo; poi ')

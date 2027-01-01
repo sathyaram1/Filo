@@ -360,6 +360,7 @@ test('ogni accaduto ha un punto solo da cui nasce', () => {
     // Un'azione che chat e tasti fanno dallo stesso punto la scrive quel punto.
     azioneFatta: [/accaduti'\)\.azioneFatta\(/, ['src/main/services/layoutIcone.js']],
     sistema: [/accaduti'\)\.sistema\(/, ['src/main/services/statoSistema.js']],
+    aggiornato: [/accaduti'\)\.aggiornato\(/, ['src/main/chiusuraPerAggiornare.js']],
     schede: [/_nelFilo\('scheda(Aperta|Chiusa|Davanti)'/, ['src/main/tabs.js']],
     barra: [/accaduti'\)\.barra\(/, ['src/main/services/handlers/riflessione.js']],
     riflessione: [/accaduti'\)\.riflessione\(/, ['src/main/services/riflessione.js']],

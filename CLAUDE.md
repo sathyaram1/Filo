@@ -1,13 +1,13 @@
 # Istruzioni per Claude Code
 
-- **Sessione locale** (owner + Claude in chat): leggi anche **`../LOCAL.md`**, fuori dal repo, che è pubblico.
+- **Sessione locale**: leggi anche **`../LOCAL.md`**, fuori dal repo, che è pubblico.
 - **Routine cloud**: il ruolo ti arriva da solo, non cercarne altre istruzioni.
 
 ## Letture obbligatorie prima di codice o revisioni
 
 - **`filo_filosofia.txt`** e **`filo_design.txt`** sono già qui sotto: non rileggerli.
-- **`PATTERNS.md`** prima di toccare la UI, **`PATTERNS-SICUREZZA.md`** prima di toccare canali, server, prompt o ciò
-  che Filo mostra dentro un sito. Sono **indici**: `patterns/<slug>.md` si apre solo per il pattern che tocchi.
+- **`PATTERNS.md`** per la UI, **`PATTERNS-SICUREZZA.md`** per canali, server, prompt e ciò che Filo mostra dentro un
+  sito. Sono **indici**: `patterns/<slug>.md` si apre solo per il pattern che tocchi.
 - **`.claude/skills/frontend-design/SKILL.md`** per creare o ridisegnare pagine e componenti; vincono i file sopra.
 
 @filo_filosofia.txt
@@ -15,13 +15,13 @@
 
 ## Il contesto si paga a ogni turno
 
-- Chiamate indipendenti nello stesso turno. Un test rosso deve fermare il comando dopo: `npm run test:unit && git
+- Chiamate indipendenti nello stesso turno. Un test rosso ferma il comando dopo: `npm run test:unit && git
   commit …`, mai con `| tail` in mezzo (in PowerShell 5.1 `&&` non esiste: `; if ($?) { … }`).
-- Letture e ricerche si delegano a `subagent_type: lettore`, il giudizio resta a te. Nel brief di ogni lettura: «Leggi il
-  corpo dell'implementazione per ogni affermazione che citi. I risultati di una ricerca indicano solo i candidati. Non
-  citare un file che non hai aperto.» Più sotto-agenti insieme solo se leggono soltanto. Il modello
+- Letture e ricerche si delegano a `subagent_type: lettore`, il giudizio resta a te. Nel brief: «Leggi il corpo
+  dell'implementazione per ogni affermazione che citi. I risultati di una ricerca indicano solo i candidati. Non citare
+  un file che non hai aperto.» Più sotto-agenti insieme solo se leggono soltanto. Il modello
   (`patterns/le-letture-delegate-girano-su-haiku.md`): Haiku quando verificare il risultato è immediato, Opus per il
-  resto, il più forte solo dove serve gusto o una decisione, o per un compito particolarmente difficile.
+  resto, il più forte solo per gusto, decisioni o compiti molto difficili.
 - Si legge la parte, non il file. Un file da modificare si legge con Read: Edit rifiuta quello letto dalla shell.
 - Un comando sopra i due minuti va in sottofondo, col timeout sulla durata vera; la fine la annuncia l'harness. Niente
   attese nella shell (`sleep`, cicli `until`).
@@ -33,8 +33,8 @@
   `git worktree add .claude/worktrees/<nome> -b claude/<nome>`.
 - **Su `main` scrive solo il server**: la fusione gliela chiedono il cancello (routine) e `npm run finish` (locale).
 - **Fine riga: LF ovunque** (`patterns/la-fine-riga-la-decide-il-repo-non-la-macchina-che-clona.md`).
-- **Dimensione dei file**: un file di codice non supera le 1.000 righe; chi ne tocca uno più grande ne sposta fuori un
-  pezzo coeso, se può.
+- **Dimensione dei file** di codice: al massimo 1.000 righe; chi ne tocca uno più grande ne sposta fuori un pezzo coeso,
+  se può.
 
 ## Commenti nel codice
 
@@ -45,10 +45,10 @@
 ## Filo gira anche su Mac e Linux
 
 - **Cmd vale quanto Ctrl**: `e.ctrlKey || e.metaKey`, acceleratori `CommandOrControl+X`.
-- Il nome di una scorciatoia si chiede a `SN_TASTI.etichetta()` (`src/shared/tasti.js`); un tasto nuovo si controlla con
+- Il nome di una scorciatoia lo dà `SN_TASTI.etichetta()` (`src/shared/tasti.js`), un tasto nuovo passa da
   `SN_TASTI.riservato()`.
 - Niente percorsi di Windows scritti a mano, e un ramo `process.platform` ha sempre l'altro lato.
-- Shell della finestra e ricette dei pacchetti solo dopo aver letto `patterns/mac-e-linux-si-rompono-in-silenzio.md`.
+- Prima di toccare shell della finestra o ricette dei pacchetti: `patterns/mac-e-linux-si-rompono-in-silenzio.md`.
 
 ## Android
 
@@ -81,31 +81,31 @@ Ricostruisci **l'intento** e completa ciò che implica.
   menu fanno la stessa cosa.
 - **Miglioramenti senza trade-off**: si fanno.
 - **Trade-off di costo** (contro velocità o qualità, o fra risorse tecniche come memoria e tempi): lo decidi tu, coi
-  numeri, senza chiedere; sui modelli col metodo di `filo_design.txt` § GESTIONE DEI MODELLI. Nel report una riga.
-- **All'owner si chiede solo l'elenco chiuso** di `SPEC-DOMANDE.md` § 3.1. Il resto, interfaccia, ottimizzazione e un
-  modello dentro la politica compresi, non si chiede: prendi l'opzione che consiglieresti e dillo in una riga del report.
+  numeri e una riga nel report; sui modelli col metodo di `filo_design.txt` § GESTIONE DEI MODELLI.
+- **All'owner si chiede solo l'elenco chiuso** di `SPEC-DOMANDE.md` § 3.1. Il resto (anche interfaccia, ottimizzazione, un
+  modello dentro la politica) non si chiede: prendi l'opzione che consiglieresti e dillo in una riga del report.
 - **Gusto che si prova**: `patterns/il-gusto-che-costa-poco-si-mette-in-prova.md`.
 
 ## Verifica: niente "fatto" senza aver eseguito
 
 Il codice toccato si **esegue** e se ne osserva l'esito:
 
-- **niente da aprire** (logica, testi, strumenti): eseguilo senza aprire Filo, e `npm run test:unit`;
+- **niente da aprire** (logica, testi, strumenti): eseguilo, e `npm run test:unit`;
 - **UI o flusso**: usalo in Filo, con lo spec dell'area (`npx playwright test tests/<feature>.spec.mjs`) o uno usa e getta
   (`tests/_audit-<cosa>.spec.mjs`, ignorato da git);
 - **modifica visiva**: in più `npm run test:shoot -- "<scenario>"`, e GUARDA lo screenshot;
 - **prima di consegnare**: `npm run finish:check` (unit, prove importanti, circa 20 minuti degli spec più vicini
-  alle righe cambiate: l'elenco intero è `node scripts/mappa-prove.mjs`; in routine solo alla prima consegna: gli altri ruoli dicono le loro
-  prove), e i criteri di **`routines/roles/_criteri-verifica.md`** applicati da te. L'elenco delle prove importanti lo
-  cambiano solo l'owner e il manutentore. La suite completa gira in GitHub: non la lancia nessuno.
+  alle righe cambiate, elenco intero: `node scripts/mappa-prove.mjs`; in routine solo alla prima consegna), e i criteri di
+  **`routines/roles/_criteri-verifica.md`** applicati da te. L'elenco delle prove importanti lo cambiano solo l'owner e
+  il manutentore. La suite completa la lancia solo GitHub.
 
 **Eseguire non vuol dire lasciare una prova.** Resta nel repo solo quella che ferma un guasto che un utente noterebbe, o
 che tocca sicurezza, dati o soldi suoi; asserisce il **successo dal punto di vista dell'utente** e **senza il fix è
 rossa**. Le altre si tolgono alla consegna. Da leggere prima:
 `patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md`.
 
-Se non puoi verificare, dichiaralo. Regole delle prove e degli strumenti: `docs/sviluppo.md` § Regole. Le prove di
-un giro escono prima della fusione: `patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md`.
+Se non puoi verificare, dichiaralo. Regole di prove e strumenti: `docs/sviluppo.md` § Regole. Le prove di un giro
+escono prima della fusione: `patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md`.
 
 ## Consegna: i testi per un umano
 
@@ -120,7 +120,7 @@ note di Gestione). Il criterio: quanto tempo e sforzo serve a chi legge per capi
 - Chi agisce si nomina: «il server fonde il ramo», non «il ramo viene fuso».
 - Un meccanismo si racconta con la sua conseguenza: cosa si vede, cosa si ferma, cosa si perde, per quanto.
 - Un numero porta un confronto; al posto di «migliora molto» va il numero.
-- Elenchi numerati quando l'owner deve poter rispondere a un punto.
+- Elenchi numerati se l'owner deve rispondere a un punto.
 
 Prima: «Avevi ragione sui crediti. Opus 5.5 non permette di spegnere il ragionamento: la documentazione di Anthropic dice
 che la richiesta viene rifiutata. Le quattro funzioni qui sopra usavano Opus a ragionamento spento, quindi fallivano
@@ -129,7 +129,7 @@ tutte. La chat della home usa Opus a ragionamento alto e funziona. Non so perch�
 Dopo: «L'errore: Filo provava a usare Opus 5.5 senza ragionamento, ma Anthropic rifiuta la richiesta. Succedeva anche per
 la spiegazione dei link e le traduzioni. L'errore l'abbiamo introdotto il 27/11, non so perché sia comparso solo ora.»
 
-I testi di una consegna sono TRE:
+I testi sono TRE:
 
 1. **Report per l'owner** (cifrato): conferma in una riga, scelte diverse dal chiesto col perché, aggiunte, scelte tecniche
    che ricadono su di lui. Niente nomi di file.
@@ -137,8 +137,8 @@ I testi di una consegna sono TRE:
    adesso e come provarlo, le scelte diverse da ciò che aveva chiesto. Mai i dettagli di un buco di sicurezza. Se non
    cambia niente di visibile, non si scrive.
 3. **Riga di changelog** in `src/shared/patchNotes.js`, nel blocco in cima: solo se un utente qualunque può usare la
-   cosa. Nata da una segnalazione, si scrive `{ testo, segnalazione: <num> }`; `apri: 'filo://…'` se c'è una pagina dove
-   provarla: diventa il tasto «Provalo» di chi l'ha segnalata.
+   cosa. Da una segnalazione: `{ testo, segnalazione: <num> }`, più `apri: 'filo://…'` se c'è una pagina dove provarla
+   (il tasto «Provalo» di chi l'ha segnalata).
 
 ## Fonti di verità singole (aggiornale nello stesso commit)
 
@@ -151,8 +151,8 @@ I testi di una consegna sono TRE:
 
 `npm install` (se manca Electron: `node node_modules/electron/install.js`), `npm start`, `npm run test:smoke`.
 
-- I rossi d'ambiente noti stanno in `tests/rossi-noti.json`: un altro rosso è una regressione.
-- La macchina dell'owner ha lo schermo al 125% e lo spazio nel nome utente
+- Rossi d'ambiente noti: `tests/rossi-noti.json`. Ogni altro è una regressione.
+- Macchina dell'owner: schermo al 125%, spazio nel nome utente
   (`patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md`).
 
 ## Architettura

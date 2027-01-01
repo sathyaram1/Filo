@@ -173,6 +173,8 @@ function avviaBarra() {
   barra = {
     dillo,
     vuota: () => barraAccesa && vuoto(),
+    // Una barra con del testo in un'altra scheda: sta solo in memoria.
+    altrove: () => bozze.size > 0,
     inviata() { lasciato = ''; manda('inviata'); },
     // Un comando fatto qui («/youtube.com») non ha una risposta da leggere, tranne quando scrive nella chat.
     localeFatto(bolle) { manda(bubblesEl.childElementCount > bolle || inputEl.value.trim() ? 'inviata' : 'chiudi'); },

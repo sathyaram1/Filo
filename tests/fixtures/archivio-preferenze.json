@@ -26,7 +26,7 @@
     "dictation": { "autoSend": false, "silenceSec": 2.5, "cancelSec": 3, "ripulisci": false },
     "terminal": { "enabled": false }, "schermo": { "guarda": true, "fotoAllAssistente": false },
     "nomiSensati": { "scaricamenti": true }, "altreApp": { "enabled": true },
-    "aggiornamenti": { "automatici": false, "installa": "chiusura", "ogniOre": 1 },
+    "aggiornamenti": { "automatici": false, "installa": "chiusura", "ogniOre": 1, "fermoMinuti": 30 },
     "bluetoothSondaggio": "lento", "bluetoothSondaggioFuori": "lento", "bluetoothAccesi": "chiedi",
     "propostaEmail": { "attiva": false, "incognito": true },
     "compilazione": { "password": false, "indirizzi": false, "carte": false, "salva": false, "porta": false },

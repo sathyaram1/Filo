@@ -94,6 +94,13 @@ function memoriaFinta() {
 const vive = (tipo) => carte.filter((n) => !n.dismissed && (!tipo || n.action?.tipo === tipo)).map((n) => n.action.versione);
 const calma = async () => { for (let i = 0; i < 40; i++) await new Promise((r) => setImmediate(r)); };
 
+// Una versione pronta ha la sua carta solo dopo un giorno passato senza un momento buono (#4296).
+const dopoUnGiorno = async (registro) => {
+  registro.ora += 24 * 3600 * 1000;
+  await registro.giro();
+  await calma();
+};
+
 async function avvia({ piattaforma = 'win32', modo, automatici = true, ...m } = {}) {
   const mondo = { inUso: IN_USO, ultima: '0.3.12', suGitHub: ['0.3.9', '0.3.10', '0.3.11', '0.3.12'], ritirate: [], ...m };
   mondo.pubblicate ||= [...mondo.suGitHub].reverse();
@@ -189,8 +196,9 @@ test('senza ritiri l\'ultima si scarica e si installa come sempre', perOgniSiste
 }));
 
 test('l\'ultima è ritirata: arriva l\'ultima buona più nuova di quella in uso', perOgniSistema(async (s) => {
-  const { u, ricordo } = await avvia({ ...s, ritirate: ['0.3.12'] });
+  const { u, registro, ricordo } = await avvia({ ...s, ritirate: ['0.3.12'] });
   assert.deepEqual(u.scaricate, ['0.3.11']);
+  await dopoUnGiorno(registro);
   assert.deepEqual(vive('aggiornamento-pronto'), ['0.3.11']);
   if (s.piattaforma === 'win32') assert.equal(ricordo().versione, '0.3.11');
   // Corretta e ripubblicata: il giro dopo legge di nuovo l'ultima vera.
@@ -236,6 +244,7 @@ test('se l\'elenco delle ritirate non si legge non si scarica niente, e «aggior
 
 test('ritirata dopo lo scaricamento: carta e ricordo spariscono, e non si installa da nessuna strada', perOgniSistema(async (s) => {
   const { u, registro, mondo, ricordo } = await avvia(s);
+  await dopoUnGiorno(registro);
   assert.deepEqual(vive('aggiornamento-pronto'), ['0.3.12']);
   mondo.ritirate = ['0.3.12', '0.3.11'];
   await u.giro();
@@ -335,7 +344,8 @@ test('da solo spento: ritirata l\'ultima, torna la carta «Installa» di quella 
 });
 
 test('la carta «Riavvia e aggiorna» torna con la versione rimessa, e chiusa dall\'utente non diventa «Installa»', async () => {
-  const { u, mondo } = await avvia();
+  const { u, registro, mondo } = await avvia();
+  await dopoUnGiorno(registro);
   await cambia(u, mondo, { ritirate: ['0.3.12', '0.3.11'] });
   assert.deepEqual(vive(), []);
   await cambia(u, mondo, { ritirate: [] });

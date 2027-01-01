@@ -1,8 +1,9 @@
-// #1039 — Un aggiornamento scaricato si annuncia con un avviso discreto e «Riavvia e aggiorna»; il pulsante, la chat
-// («aggiornati») e la scelta delle Preferenze arrivano all'installazione vera. L'updater è finto (perProva): lancio
-// dell'installatore e chiusura di Filo si registrano invece di succedere. Le foto, chiare e scure, vanno in tests/.shots/.
+// #1039 — Il pulsante della carta «Riavvia e aggiorna», la chat («aggiornati») e la scelta delle Preferenze arrivano
+// all'installazione vera. L'updater è finto (perProva): lancio dell'installatore e chiusura di Filo si registrano
+// invece di succedere. L'aggiornamento senza clic sta in aggiornamento-da-fermo.spec.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { unGiornoDopo } from './helpers/unGiornoDopo.mjs';
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -40,26 +41,24 @@ const ricordo = (dati) => {
   return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null;
 };
 
-test('scaricato l\'aggiornamento compare «Riavvia e aggiorna»: il clic lancia l\'installatore visibile e chiude Filo', async ({ app, avvisi, shell }) => {
+const cartaPronta = (page) => page.locator('#accade .dash-carta[data-tipo="avviso"]', { hasText: 'Riavvia e aggiorna' });
+
+test('scaricato l\'aggiornamento Filo tace; dopo un giorno la home ha «Riavvia e aggiorna», che lancia l\'installatore visibile e chiude Filo', async ({ app }) => {
   const { dati, file } = cacheFinta();
   await updaterFinto(app, { cartella: dati });
+  const page = await home(app);
   await scaricato(app, file);
+  await expect.poll(() => ricordo(dati)?.versione).toBe('0.2.234');
+  await app.evaluate(() => globalThis.__prova.registro.giro());
+  expect((await registro(app)).avvisi).toEqual([]);
+  await expect(cartaPronta(page)).toHaveCount(0);
 
-  const vista = await avvisi();
-  const carta = vista.locator('.shell-notif.show', { hasText: '0.2.234' });
-  await expect(carta).toBeVisible({ timeout: 10_000 });
-  await expect(carta.locator('.shell-notif-msg')).toContainText('si installa la prossima volta che apri Filo');
-  const pulsante = carta.locator('.shell-notif-action', { hasText: 'Riavvia e aggiorna' });
-  await expect(pulsante).toBeEnabled();
+  // Senza ricaricare: la home aperta la riceve da sola.
+  await unGiornoDopo(app);
+  await expect(cartaPronta(page)).toContainText('La versione 0.2.234 aspetta: il computer non è mai rimasto fermo per 10 minuti', { timeout: 10_000 });
   mkdirSync(SHOTS, { recursive: true });
-  await vista.screenshot({ path: join(SHOTS, 'aggiornamento-avviso.png') });
-  const sfondo = () => vista.evaluate(() => getComputedStyle(document.querySelector('.shell-notif')).backgroundColor);
-  const chiaro = await sfondo();
-  await shell.emulateMedia({ colorScheme: 'dark' });
-  await expect.poll(sfondo).not.toBe(chiaro);
-  await vista.screenshot({ path: join(SHOTS, 'aggiornamento-avviso-scuro.png') });
-
-  await pulsante.click();
+  await cartaPronta(page).screenshot({ path: join(SHOTS, 'aggiornamento-carta-pronto.png') });
+  await cartaPronta(page).locator('.dash-carta-az.principale').click();
   await expect.poll(async () => (await registro(app)).lanciati.length).toBe(1);
   const r = await registro(app);
   expect(r.lanciati[0]).toEqual({ cmd: file, argv: ['--updated', '--force-run'] });
@@ -71,9 +70,12 @@ test('se l\'installatore non parte Filo resta aperto, e l\'avviso lo dice', asyn
   const { dati, file } = cacheFinta();
   await updaterFinto(app, { cartella: dati });
   await app.evaluate(() => { globalThis.__prova.registro.lanciaFallisce = true; });
+  const page = await home(app);
   await scaricato(app, file);
+  await expect.poll(() => ricordo(dati)?.versione).toBe('0.2.234');
+  await unGiornoDopo(app);
+  await cartaPronta(page).locator('.dash-carta-az.principale').click({ timeout: 10_000 });
   const vista = await avvisi();
-  await vista.locator('.shell-notif-action', { hasText: 'Riavvia e aggiorna' }).click({ timeout: 10_000 });
   await expect(vista.locator('.shell-notif.show .shell-notif-msg', { hasText: 'Non sono riuscito ad avviare l\'installazione' })).toBeVisible({ timeout: 10_000 });
   const r = await registro(app);
   expect(r.chiusure).toBe(0);
@@ -176,26 +178,6 @@ test('l\'avviso di un aggiornamento fallito ha «Scarica Filo», che apre la pag
   })).toBe(true);
 });
 
-test('passato l\'avviso a tempo, «Riavvia e aggiorna» resta nella home, e lancia l\'installatore', async ({ app, avvisi }) => {
-  const { dati, file } = cacheFinta();
-  await updaterFinto(app, { cartella: dati });
-  const page = await home(app);
-  await scaricato(app, file);
-  const vista = await avvisi();
-  const toast = vista.locator('.shell-notif.show', { hasText: '0.2.234' });
-  await expect(toast).toBeVisible({ timeout: 10_000 });
-  await expect(toast).toHaveCount(0, { timeout: 20_000 });
-
-  // Senza ricaricare: la home aperta la riceve da sola.
-  const carta = page.locator('#accade .dash-carta[data-tipo="avviso"]', { hasText: '0.2.234' });
-  await expect(carta).toBeVisible({ timeout: 10_000 });
-  mkdirSync(SHOTS, { recursive: true });
-  await carta.screenshot({ path: join(SHOTS, 'aggiornamento-carta-pronto.png') });
-  await carta.locator('.dash-carta-az.principale', { hasText: 'Riavvia e aggiorna' }).click();
-  await expect.poll(async () => (await registro(app)).lanciati.length).toBe(1);
-  expect((await registro(app)).chiusure).toBe(1);
-});
-
 test('su Linux la conferma di «aggiornati» non promette la barra di avanzamento', async ({ app }) => {
   const { dati, file } = cacheFinta();
   const appImage = join(cartellaTemporanea('filo-agg-appimage-'), 'Filo-Linux.AppImage');
@@ -213,14 +195,16 @@ test('su Linux la conferma di «aggiornati» non promette la barra di avanzament
   expect(await confirmText(page)).not.toContain('barra');
 });
 
-// La carta resta per giorni: la sua frase segue i tentativi falliti e la scelta in Preferenze.
+// La carta resta per giorni: la sua frase segue i tentativi falliti.
 test('dopo due installazioni fallite la carta della home non promette più l\'installazione all\'apertura', async ({ app }) => {
   const { dati, file } = cacheFinta();
   await updaterFinto(app, { cartella: dati });
   const page = await home(app);
   await scaricato(app, file);
-  const carta = page.locator('#accade .dash-carta[data-tipo="avviso"]', { hasText: 'Riavvia e aggiorna' });
-  await expect(carta).toContainText('la prossima volta che apri Filo', { timeout: 10_000 });
+  await expect.poll(() => ricordo(dati)?.versione).toBe('0.2.234');
+  await unGiornoDopo(app);
+  const carta = cartaPronta(page);
+  await expect(carta).toContainText('La versione 0.2.234 aspetta', { timeout: 10_000 });
   // Quattro aperture con la versione vecchia ancora in uso: due tentativi, due fallimenti.
   for (let i = 0; i < 4; i++) {
     await updaterFinto(app, { cartella: dati });
@@ -230,20 +214,4 @@ test('dopo due installazioni fallite la carta della home non promette più l\'in
   await expect(page.locator('#accade .dash-carta', { hasText: 'per due volte' })).toBeVisible({ timeout: 10_000 });
   await expect(carta).toContainText('Filo 0.2.234 è pronto da installare.');
   await expect(carta).not.toContainText('la prossima volta che apri Filo');
-});
-
-test('scelta «in silenzio alla chiusura» dopo lo scaricamento: la carta della home lo dice, e torna indietro', async ({ app }) => {
-  const { dati, file } = cacheFinta();
-  await updaterFinto(app, { cartella: dati });
-  const page = await home(app);
-  await scaricato(app, file);
-  const carta = page.locator('#accade .dash-carta[data-tipo="avviso"]', { hasText: 'Riavvia e aggiorna' });
-  await expect(carta).toContainText('la prossima volta che apri Filo', { timeout: 10_000 });
-  const scegli = (valore) => app.evaluate((_e, v) => globalThis.SN_EXECUTE_FILO_ACTION(
-    { type: 'IMPOSTA_PREFERENZA', chiave: 'installazione aggiornamenti', valore: v }, { sender: null }), valore);
-  await scegli('in silenzio');
-  await expect(carta).toContainText('si installa quando chiudi Filo', { timeout: 10_000 });
-  await expect(carta).not.toContainText('la prossima volta che apri Filo');
-  await scegli('all\'apertura');
-  await expect(carta).toContainText('la prossima volta che apri Filo', { timeout: 10_000 });
 });

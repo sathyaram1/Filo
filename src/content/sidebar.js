@@ -449,7 +449,7 @@
     ta.addEventListener('focus', () => { if (!ridottoDallUtente) expand({ ai: false }); });
     ta.addEventListener('pointerdown', (e) => { if (e.isTrusted && collapsed) expand({ ai: false }); });
     ta.addEventListener('input', (e) => { if (collapsed && (e.isTrusted || !ridottoDallUtente)) expand({ ai: false }); });
-    ta.addEventListener('input', () => adattaCasella(form, ta));
+    ta.addEventListener('input', () => { adattaCasella(form, ta); cambiato(); });
     ta.addEventListener('focus', () => adattaCasella(form, ta));
     togliAdattaCasella();
     const suRidimensiona = () => { if (ta.isConnected) adattaCasella(form, ta); };
@@ -493,7 +493,7 @@
 
   // ---------- Lo stato per la barra laterale (#1432) ----------
 
-  const CHIUSO = Object.freeze({ pannello: 'chiuso', voce: 'pronto', nonLetta: false, angolo: false });
+  const CHIUSO = Object.freeze({ pannello: 'chiuso', voce: 'pronto', nonLetta: false, angolo: false, daPerdere: false });
   // Nel documento di un sito: il pannello sta nello strato, e qui c'è lo stato che lui manda.
   const facciata = { attiva: false, vivo: false, stato: CHIUSO };
   const inFacciata = () => !nelloStrato && !root && facciata.attiva;
@@ -507,6 +507,9 @@
       nonLetta: apertoQui() && nonLetta,
       // Nel suo angolo in basso a destra: gli avvisi della pagina sotto gli si mettono a sinistra (#845).
       angolo: visibile && !root.dataset.spostata,
+      // Riaperto Filo, il pannello riparte vuoto: una domanda a metà o una conversazione tengono fermo l'aggiornamento (#4296).
+      daPerdere: apertoQui() && (!!root.querySelector('.sn-sidebar-input textarea')?.value.trim() || allegati.immagini.length > 0
+        || allegati.riferimenti.length > 0 || !!root.querySelector('.sn-sidebar-msg-user, .sn-sidebar-msg-assistant')),
     };
   }
 
@@ -531,6 +534,7 @@
       voce: typeof s.voce === 'string' && s.voce.length <= 40 ? s.voce : 'pronto',
       nonLetta: !!s.nonLetta,
       angolo: !!s.angolo,
+      daPerdere: !!s.daPerdere,
     };
     facciata.vivo = !!s.vivo;
     if (facciata.vivo) facciata.attiva = true;
@@ -919,6 +923,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     const host = root && root.querySelector('.sn-sidebar-allegati');
     if (!host) return;
     host.hidden = !allegati.immagini.length && !allegati.riferimenti.length;
+    cambiato();
     const o = ombraDi(host, CSS_ALLEGATI);
     for (const n of Array.from(o.childNodes)) if (n.localName !== 'style') n.remove();
     const riga = document.createElement('div');
@@ -1285,6 +1290,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     while (dopo && !dopo.classList.contains('sn-sidebar-msg-user')) dopo = dopo.nextElementSibling;
     conv.insertBefore(el, dopo);
     conv.scrollTop = conv.scrollHeight;
+    cambiato();
   }
 
   function appendChatMessage(role, text, { nelFilo = true, catena = null } = {}) {

@@ -2,7 +2,7 @@
 // ricarica da sé quando ci torni, dallo stesso punto. È lo stesso stato di una scheda riaperta e non ancora caricata.
 // Metodi agganciati a TabManager, `this` è il gestore delle schede; prova: tests/home-app-batteria.spec.mjs.
 
-const Permessi = require('../services/permessiPagine');
+const { suona, riprende } = require('./mediaInUso');
 const { letturaNota } = require('./comuni');
 
 class SospensioneSchede {
@@ -13,13 +13,11 @@ class SospensioneSchede {
     if (tab.id === this.activeId) return 'davanti';
     if (tab.isInternal || !/^https?:\/\//i.test(tab.url || '')) return 'non-sospendibile';
     if (tab.loading) return 'caricamento';
-    if (tab.audible || tab._mediaInCorso) return 'suona';
+    if (suona(tab)) return 'suona';
     if (this._testoNonInviato(tab)) return 'testo';
     // Tenuta sempre aperta dall'utente, o letta da Filo per lui: ferma non farebbe più quello per cui sta aperta.
     if (this._sempreAperta(tab) || tab.osservata || tab.osservataChat) return 'serve-accesa';
-    const segni = Permessi.segniDi(tab.view && tab.view.webContents);
-    if (segni && segni.usati.some((p) => p === 'audio' || p === 'video' || p === 'schermo')) return 'in-uso';
-    return null;
+    return riprende(tab) ? 'in-uso' : null;
   }
 
   sospendiScheda(id) {

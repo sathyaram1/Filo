@@ -186,6 +186,7 @@ module.exports = function register(on, ctx) {
         mediaPct: msg.mediaPct,
         formDirty: msg.formDirty,
         impronte: msg.impronte,
+        daInviare: msg.daInviare,
         invioPagina: msg.invioPagina === true,
         uscitaModulo: msg.uscitaModulo === true,
         pwPrima: msg.pwPrima === true,

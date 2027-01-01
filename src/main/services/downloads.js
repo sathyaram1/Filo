@@ -1660,6 +1660,9 @@ function scaricaInCorso() {
   return false;
 }
 
+// Anche in pausa, o in attesa di un sì: chiudendo Filo ripartirebbe da capo (#4296).
+const nonFiniti = () => [...records.values()].some((r) => r && nonFinito(r));
+
 function clearCompleted(scope = '') {
   for (const [id, rec] of records) {
     if (scopeOf(rec) === scope && !nonFinito(rec)) records.delete(id);
@@ -1959,6 +1962,7 @@ module.exports = {
   marcaOrigine,
   list,
   scaricaInCorso,
+  nonFiniti,
   elenco,
   clearCompleted,
   remove,

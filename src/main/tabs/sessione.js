@@ -204,8 +204,8 @@ class SessioneSchede {
   }
 
   // Ritorna false se non c'era niente da ripristinare: allora il chiamante apre
-  // una scheda vuota.
-  async restoreSession() {
+  // una scheda vuota. `comeEra`: il segno di un aggiornamento fatto da solo (riaperturaDopoAggiornamento.js).
+  async restoreSession({ comeEra = null } = {}) {
     if (this.incognito) return false; // incognito: nessuna sessione da ripristinare
     await this._preferenzaAnteprime;
     const t0 = Date.now();
@@ -304,6 +304,9 @@ class SessioneSchede {
         nata.paginaDal = nata._arrivo.dal;
         nata.paginaIgnota = nata._arrivo.ignota;
         nata.bloccata = bloccate[i];
+        nata.restoreVideo = (comeEra && comeEra.video && comeEra.video[ids[i]]) || null;
+        nata.restorePunto = (comeEra && comeEra.punti && comeEra.punti[ids[i]]) || null;
+        if (comeEra && Array.isArray(comeEra.mute) && comeEra.mute.includes(ids[i])) this.setMuted(id, true);
         nate.push(nata);
         return nata;
       });
@@ -330,7 +333,8 @@ class SessioneSchede {
     this._persistSession();
     // §2.1 decisione utente: a ogni riapertura Filo riordina/archivia le tab, a pagine
     // caricate (forniscono l'estratto all'LLM). No-op se la pref è disattivata o manca la chiave.
-    this._maybeTriageOnReopen();
+    // Dopo un aggiornamento fatto da solo no: chi torna ritrova le schede com'erano (#4296).
+    if (!comeEra) this._maybeTriageOnReopen();
     return true;
   }
 

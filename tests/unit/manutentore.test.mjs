@@ -1326,9 +1326,14 @@ test('il segnale di nata morta non perde sessioni né errori a 400 caratteri: un
   for (const id of ['session_01MORTA', 'session_01LENTA', 'session_01BREVE']) assert.ok(righe.some((r) => r.includes(id)), id);
   assert.ok(righe.some((r) => r.includes('FINE-ERRORE')), 'l\'errore della creazione respinta arriva intero');
   // Un dettaglio oltre il tetto dice quanto resta fuori, invece di sparire.
-  const grosso = M.righeSegnale({ id: 'sg2', tipo: 'guasto', atMs: 0, dettaglio: { testo: 'x'.repeat(2000) } });
+  const grosso = M.righeSegnale({ id: 'sg2', tipo: 'guasto', atMs: 0, dettaglio: { testo: 'x'.repeat(40000) } });
   assert.equal(grosso.length, 1);
   assert.match(grosso[0], /… \(altri \d+ caratteri non mostrati\)$/);
+  // Una domanda al tetto del server si legge intera, col consiglio in fondo; l'ultimo guasto lungo dice che è tagliato (#4314).
+  const domanda = `${'x'.repeat(19970)} CONSIGLIO: lo scrivo.`;
+  const quadro = M.righeStato({ ...STATO, segnali: [{ id: 'sg4', tipo: 'domanda_processo', atMs: 0, dettaglio: { testo: domanda } }], ultimoGuasto: { ms: 1, testo: 'y'.repeat(800) } });
+  assert.ok(quadro.some((r) => r.includes(domanda)));
+  assert.ok(quadro.some((r) => /^Ultimo guasto: .* y{300}… \(altri 500 caratteri non mostrati\)\.$/.test(r)));
   // Un segnale senza dettaglio resta una riga come prima.
   assert.deepEqual(M.righeSegnale({ id: 'sg3', tipo: 'battito', atMs: 0 }), ['- sg3 battito ']);
 });

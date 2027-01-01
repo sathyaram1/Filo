@@ -352,6 +352,7 @@
         if (ev.cosa === 'rete') return ev.online ? `rete tornata${stringa(ev.nome) ? ` (Wi-Fi «${campo(ev.nome, 80)}»)` : ''}` : 'rete caduta: il computer è offline';
         if (ev.cosa === 'batteria') return `batteria al ${Number(ev.livello)}%, sotto il ${Number(ev.soglia)}%`;
         if (ev.cosa === 'bluetooth') return `Bluetooth: ${ev.collegato ? 'collegato' : 'scollegato'} «${campo(ev.dispositivo, 80)}»`;
+        if (ev.cosa === 'aggiornamento') return `Filo si è aggiornato da solo alla ${campo(ev.versione, 20)}`;
         return `computer: ${campo(ev.cosa, 40)}`;
       default: return null;
     }

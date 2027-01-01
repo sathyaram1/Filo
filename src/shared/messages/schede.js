@@ -40,6 +40,7 @@
     // #1039 — «Riavvia e aggiorna»: chiude Filo e lancia l'installatore, quindi solo dalle superfici di Filo (soloFilo).
     AGGIORNAMENTO_INSTALLA: 'aggiornamento_installa', // { avvisa? | daChat? } → { ok } | { ok:false, frase }; daChat: l'esito di «aggiornati»
     AGGIORNAMENTO_PULSANTE: 'aggiornamento_pulsante', // { versione } → { ok, serve, etichetta?, pagina? }: sotto «Arriva con l'aggiornamento» (#3487)
+    AGGIORNAMENTO_IN_BREVE: 'aggiornamento_in_breve', // {} → { ok, versione in uso, siInstallaDaSolo: qui Filo può }
     NAV_BACK: 'nav_back',
     NAV_FORWARD: 'nav_forward',
     NAV_RELOAD: 'nav_reload',
@@ -61,7 +62,7 @@
     FILA_FINESTRA: 'fila_finestra',                 // dalla scheda davanti → { ok, icone: { id: { icona, etichetta, tasto, spenta, accesa, inCorso } } }
     FILA_FINESTRA_ESEGUI: 'fila_finestra_esegui',   // dalla scheda davanti { id }: un'icona della finestra premuta nella fila → { ok }
     // Aperti ai siti (#1432): ci scrive il content script dell'Aiuto, e toccano solo la scheda che li manda.
-    AIUTO_STATO: 'aiuto_stato',                     // { pannello: chiuso|ridotto|aperto, voce, spento: ''|aiuto|sito|pagina } → { ok }
+    AIUTO_STATO: 'aiuto_stato',                     // { pannello: chiuso|ridotto|aperto, voce, spento: ''|aiuto|sito|pagina, daPerdere } → { ok }
     RISPOSTA_IN_ATTESA: 'risposta_in_attesa',       // { fonte: aiuto|app, attesa } → { ok }: la striscia della barra si accende
     // main → la sola scheda davanti (#1623): le immagini lasciate sulla fila delle schede o sulla barra laterale.
     // { dove: casa|aiuto, immagini: [{ dataUrl, nome, percorso }], file: [percorso], grandi }: la home prende le sue,
@@ -160,11 +161,13 @@
     PERMESSI_SITI_CAMBIATI: 'permessi_siti_cambiati', // main → pagine di Filo: le risposte ricordate sono cambiate, da qualunque strada
 
     // §2.1 — segnali di attività della tab riportati dal content script, per la
-    // decisione di auto-archiviazione. Throttled. { scrollPct?, mediaPct?, formDirty?, impronte? } L'ultima interazione
+    // decisione di auto-archiviazione. Throttled. { scrollPct?, mediaPct?, formDirty?, impronte?, daInviare? } L'ultima interazione
     // non passa da qui: la dice il gesto vero dei preload (src/preload/presenza.js).
     TAB_ACTIVITY: 'tab_activity',
     // Main → ogni frame: «rimanda adesso se hai testo da inviare» (la pulizia sta
-    // per decidere, #824). { impronte: del documento di prima } → TAB_ACTIVITY con formDirty.
+    // per decidere, #824). { impronte: del documento di prima, testi? } → TAB_ACTIVITY con formDirty,
+    // o con `testi` (prima di aggiornarsi da fermo, #4296) { daInviare: { daPerdere: c'è un testo non inviato,
+    // gesti: [{ t, come, nome, volte, mandato?, nellIndirizzo }], testo e intorno: della pagina } }.
     FORM_RECHECK: 'form_recheck',
     // Main → frame dello stesso sito: una richiesta della scheda ha portato fuori questo testo
     // (senza spazi, in più forme). Le righe dell'utente che ci stanno dentro sono partite.

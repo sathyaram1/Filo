@@ -78,12 +78,11 @@ const ICON_PATHS = {
     '<path d="M12 6.6C10.4 5.1 8.3 4.6 4 4.6v12.6c4.3 0 6.4.5 8 2 1.6-1.5 3.7-2 8-2V4.6c-4.3 0-6.4.5-8 2z"/>' +
     '<path d="M12 6.6v14.6"/>',
 
+  // COPIA di `novita` in src/shared/icons.js: si cambiano insieme.
   novita:
-    '<rect x="3.5" y="8" width="17" height="4" rx="1"/>' +
-    '<path d="M5 12v8h14v-8"/>' +
-    '<path d="M12 8v12"/>' +
-    '<path d="M12 8c-1.4-2.8-5-3.4-5-1.3C7 8 9.6 8 12 8z"/>' +
-    '<path d="M12 8c1.4-2.8 5-3.4 5-1.3C17 8 14.4 8 12 8z"/>',
+    '<path d="M7 4.5h13.5V18a2 2 0 0 1-2 2H5"/>' +
+    '<path d="M7 4.5V18a2 2 0 0 1-4 0V9h4"/>' +
+    '<path d="M11 8.5h5.5"/><path d="M11 12h5.5"/><path d="M11 15.5h3"/>',
 
   close:
     '<path d="M6 6l12 12"/><path d="M18 6L6 18"/>',
@@ -189,7 +188,8 @@ function computeMenuWidth(entries) {
     const hasIcon = !!e.icon && !!iconSvg(e.icon, 16);
     const SUB_COL = e.subAction ? 30 : 0;
     const HINT_COL = e.hint ? 10 + Math.ceil(String(e.hint).length * 12 * 0.6) : 0;
-    const w = H_PADDING + (hasIcon ? ICON_COL : 0) + SUB_COL + HINT_COL + Math.ceil(label.length * charW);
+    const DATO_COL = e.valore ? 10 + Math.ceil(String(e.valore).length * 11 * 0.6) : 0;
+    const w = H_PADDING + (hasIcon ? ICON_COL : 0) + SUB_COL + HINT_COL + DATO_COL + Math.ceil(label.length * charW);
     if (w > needed) needed = w;
   }
   return Math.min(MENU_MAX_W, needed);
@@ -630,11 +630,6 @@ const SCRIPT_MENU = () => scriptMenu || (scriptMenu = `(() => {
       const t = e.key.length === 1 ? e.key.toLowerCase().replace(/[^a-z0-9]/g, '') : '';
       const c = t ? griglia.querySelector('[data-tasto="' + t + '"]') : null;
       if (c) { e.preventDefault(); c.click(); return; }
-      if ((e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) && i >= 0 && voci()[i].dataset.sub) {
-        e.preventDefault();
-        if (api) api.select(voci()[i].dataset.sub, giro);
-        return;
-      }
     }
     const passo = { ArrowDown: i + 1, ArrowUp: (i < 0 ? n : i) - 1 + n, Home: 0, End: n - 1 }[e.key];
     if (e.key === 'Escape') { if (api) api.close(giro); }
@@ -643,6 +638,8 @@ const SCRIPT_MENU = () => scriptMenu || (scriptMenu = `(() => {
       const sotto = voci()[i].parentElement.querySelector('.subarrow');
       if (!sotto) return;
       sotto.click();
+    } else if ((e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) && i >= 0 && voci()[i].dataset.sub) {
+      if (api) api.select(voci()[i].dataset.sub, giro);
     } else return;
     e.preventDefault();
   });
@@ -847,7 +844,11 @@ function vociHTML(entries) {
     const valore = e.action ? '@action:' + String(e.action) : String(e.url || '');
     // `hint`: una o due parole su cosa fa il clic, scritte in fondo alla riga solo all'hover (le righe dei permessi, #2087).
     const hint = e.hint ? `<span class="hint">${testoHTML(e.hint)}</span>` : '';
-    const main = `<button class="item" data-v="${testoHTML(valore)}">${icoSpan}<span class="lbl">${label}</span>${hint}</button>`;
+    // `valore`: un dato che si legge sempre (la versione accanto a «Novità»). `destro`: il tasto destro sulla voce, che
+    // torna al chiamante come `subAction` ma senza freccia.
+    const dato = e.valore ? `<span class="dato">${testoHTML(e.valore)}</span>` : '';
+    const destro = e.destro ? ` data-sub="${testoHTML('@action:' + String(e.destro))}"` : '';
+    const main = `<button class="item" data-v="${testoHTML(valore)}"${destro}>${icoSpan}<span class="lbl">${label}</span>${hint}${dato}</button>`;
     if (e.subAction) {
       // Voce a due zone: il corpo esegue `action`, la freccia manda `subAction` e il chiamante riapre col secondo livello.
       items += `<div class="row">${main}` +
@@ -904,6 +905,7 @@ html,body{background:transparent;overflow:hidden;height:100%}
 .item.centered .lbl{flex:0 1 auto}
 .hint{flex:0 0 auto;color:var(--muted);font-size:12px;opacity:0;transition:opacity calc(100ms * var(--sn-motion, 1))}
 .item:hover .hint,.item:focus-visible .hint,.item.attiva .hint{opacity:1}
+.dato{flex:0 0 auto;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
 .sep{height:1px;background:var(--border);margin:4px 8px}
 .row{display:flex;align-items:stretch}
 .row .item{flex:1;min-width:0}

@@ -333,7 +333,7 @@ export function readRoleInstructions(role, { scope, caso, ripresa = false } = {}
 
 /**
  * Costruisce il payload che il worker riceve, rispettando l'ISOLAMENTO:
- *   - secaudit: SOLO il diff, MAI il feedback (isolamento strutturale).
+ *   - secaudit: il diff, e del feedback la sola richiesta decisa dall'owner (isolamento strutturale, contesto-secaudit.mjs).
  *   - verifier: il feedback (sintomo), MAI il diff (isolamento comportamentale).
  *   - fixer    (caso `riallineamento`): il feedback, per capire le intenzioni
  *              in conflitto, e il perché scritto dal server (`critique`): i
@@ -475,7 +475,7 @@ export function buildPayload(bucket, ctx = {}) {
   switch (bucket.role) {
     case 'secaudit': {
       const server = parteServer(ctx.diffServer, !!ctx.diffVuoto);
-      // Nessun TESTO del feedback: solo id e numero, che servono a registrare il verdetto, e l'origine in forma chiusa.
+      // Mai `ctx.feedback`: id e numero servono a registrare il verdetto, il resto passa da contestoSecaudit.
       return {
         branch: bucket.branch, diff: ctx.diff || '', id: bucket.id, num: bucket.num,
         ...(ctx.diffBase && ctx.diffBase.sha ? {
