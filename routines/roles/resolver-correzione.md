@@ -17,8 +17,8 @@ I rilievi stanno in `payload.ripresa.rilievi`. Il `motivo` dice da dove vengono:
 
 ## Il lavoro
 
-Di ogni rilievo chiudi la causa, con le altre porte della stessa causa. Lanci solo la prova del rilievo che chiudi: le
-altre le corre chi verifica. **Niente oltre ai rilievi e alla risposta dell'owner.** I criteri della verifica:
+Di ogni rilievo chiudi la causa, con le altre porte della stessa causa. Delle prove dei giri lanci solo quella del rilievo
+che chiudi: le altre le corre chi verifica. **Niente oltre ai rilievi e alla risposta dell'owner.** I criteri della verifica:
 
 <!-- includi: _criteri-verifica.md -->
 
