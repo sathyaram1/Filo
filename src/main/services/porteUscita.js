@@ -458,10 +458,6 @@ async function indirizzoScritto(tipo, web, v, { sender, azioni, provenienza, tes
   return { ...v, exfil: false, reason: '', nonCompare: true, datiReason: v.exfil ? v.reason : '' };
 }
 
-function testoDiSconosciuti(azioni) {
-  try { return !!globalThis.SN_URL_EXFIL.contestoDaAzioni(Array.isArray(azioni) ? azioni : []).nonFidato; } catch (_) { return true; }
-}
-
 function indirizzoCaricato(tipo, indirizzo) {
   if (comeLettura(tipo)) return PageRead.normalizzaUrl(indirizzo).url || '';
   return (globalThis.SN_URL_NAV && globalThis.SN_URL_NAV.indirizzoChiesto && globalThis.SN_URL_NAV.indirizzoChiesto(indirizzo)) || '';
