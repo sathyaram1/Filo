@@ -114,7 +114,7 @@ test('scrivere sopra un file che c\'è: prima nel cestino (costo 2), e quando no
   const nuovo = C.costoDettaglio('cp bozza.txt nuovo.txt', ctx());
   assert.equal(nuovo.costo, 2);
   assert.deepEqual(nuovo.cestino, []);
-  // A Normale, a compito pulito, non parte senza domanda: il contenuto non si perde.
+  // A Normale lo guarda il guardiano: non parte da sola.
   assert.notEqual(risposta('mv bozza.txt tesi-finale.txt').risposta, 'si');
 });
 
