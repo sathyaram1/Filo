@@ -151,7 +151,8 @@
 
   // → { genere, costo, perche }. `t` sono i tratti che il motore legge dell'elemento (motorePagina.js, `tratti`).
   // Con dati in sospeso un link verso un altro documento vale `perche: 'link diretto'`: il motore lo segue senza
-  // dare il clic alla pagina, così nessuno script lo usa per mandarli.
+  // dare il clic alla pagina, così nessuno script lo usa per mandarli. `perche: 'ignoto'`: nessuna regola lo riconosce, e
+  // quanto costa lo decide chi lo preme (sul PC vale 3 e lo rivede il guardiano); 'cancella' uguale.
   function classifica(t) {
     const x = t && typeof t === 'object' ? t : {};
     const scritta = norma([x.testo, x.valore].filter(Boolean).join(' '));
