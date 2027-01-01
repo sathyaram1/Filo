@@ -50,6 +50,9 @@ async function azioneSalute(action) {
     const restano = p ? p.lasciati.filter((v) => v.tipo === 'avvio') : [];
     return si({
       proposta: !!p, testo: p ? '' : r.testo || '', libera: p && p.libera ? S.peso(p.libera) : '', daParte: p && p.dopo ? S.peso(p.dopo) : '', basta: p ? p.arriva : null,
+      // Dei programmi da togliere va solo il conto: i nomi li legge l'utente nel corsivo.
+      installa: p ? p.voci.filter((v) => v.tipo === 'windows' || v.tipo === 'driver').length : 0, disinstalla: p ? p.voci.filter((v) => v.tipo === 'programma').length : 0,
+      fuoriTempo: p && minuti > 0 ? p.lasciati.filter((v) => v.motivo === 'non ci sta nel tempo che hai').length : 0,
       nomi: p ? p.voci.filter((v) => v.tipo === 'avvio').map((v) => v.nome) : [],
       // Di un avvio che non è un programma riconosciuto il nome è quello di un file dell'utente: qui va solo il conto.
       lasciati: restano.filter((v) => v.conosciuto !== false).map((v) => v.nome), ignoti: restano.filter((v) => v.conosciuto === false).length,
