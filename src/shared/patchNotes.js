@@ -3212,34 +3212,12 @@
     return h.toString(16).padStart(8, '0');
   }
 
-  // Tutte le righe che la versione `versione` conteneva, come impronte: si salva quando l'utente chiude il recap.
-  // Una riga può finire sotto una versione già uscita senza di lei (fusa dopo il commit da cui è nata la build, o da un
-  // ramo rimasto indietro di qualche uscita): il numero del blocco non lo dice, solo questa fotografia sì.
-  function fotografia(versione) {
-    return {
-      versione: String(versione),
-      righe: NOTES.filter((n) => cmpVersion(n.version, versione) <= 0)
-        .flatMap((n) => [...(n.features || []), ...(n.fixes || [])]).map(impronta),
-    };
-  }
-
-  // Con la fotografia di `lastSeen`: ogni riga fino a `current` che quella versione non aveva, in qualunque blocco stia.
-  // Senza (salvata da una versione di prima): since().
-  function recap(lastSeen, current, foto) {
-    if (!lastSeen || !foto || foto.versione !== String(lastSeen) || !Array.isArray(foto.righe)) return since(lastSeen, current);
-    if (cmpVersion(current, lastSeen) <= 0) return [];
-    const viste = new Set(foto.righe);
-    const nuove = (righe) => (righe || []).filter((r) => !viste.has(impronta(r))).map(testo);
-    return NOTES
-      .filter((n) => cmpVersion(n.version, current) <= 0)
-      .sort((x, y) => cmpVersion(y.version, x.version))
-      .map((n) => ({ version: n.version, date: n.date, features: nuove(n.features), fixes: nuove(n.fixes) }))
-      .filter((n) => n.features.length || n.fixes.length);
-  }
-
-  // I punti della home (#3487): `punti` è la scelta del redattore nel blocco, accanto alle righe di chi ha lavorato;
-  // [] vuol dire che quel giorno non c'è niente da raccontare. Un blocco senza scelta mostra le sue prime righe.
+  // I punti della home (#3487): `punti` è la scelta del redattore, che la pubblicazione della notte mette nel blocco
+  // accanto alle righe di chi ha lavorato, ognuno con la sua `importanza` da 1 a 5; [] vuol dire che non c'è niente da
+  // raccontare. Un blocco senza `punti` (uscita immediata, redattore assente) non racconta: le sue righe le raccontano i
+  // punti di una notte dopo (#4295). `riassume` è la minor del mese che i punti riepilogano.
   const PUNTI_MAX = 5;
+  const IMPORTANZA_MEDIA = 3;
   const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre',
     'novembre', 'dicembre'];
   const eMinor = (v) => /^\d+\.\d+\.0$/.test(String(v));
