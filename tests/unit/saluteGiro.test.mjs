@@ -95,6 +95,7 @@ test('durante l\'intervista si guarda soltanto; a intervista chiusa arriva una p
   assert.equal(await Salute.controlla(), 'intervista');
   assert.deepEqual([c.letture, c.chiamate.length, (await messaggi()).length], [1, 0, 0]);
   c.finita = true;
+  c.file.push({ id: 'i-Cinema', tipo: 'installatore', nome: 'c4d.exe', programma: 'Cinema 4D', peso: 6 * S.GB, dubbio: 'non trovo il programma installato', chiedibile: true });
   assert.equal(await Salute.controlla(), 'detto');
   assert.equal(c.letture, 1, 'la lettura era già pronta');
   const m = await ultimoMsg('proposta');
