@@ -435,9 +435,6 @@ async function giudicaUscita(action, { sender = null, contesto = null, provenien
   // Si giudica l'indirizzo che partirà: senza «https://», fra virgolette o con due barre, lettura e apertura lo completano.
   const web = indirizzoCaricato(tipo, indirizzo);
   if (!/^https?:/i.test(web)) return v;
-  // La regola dell'indirizzo scritto (#553, decisione su D-20) vale solo dopo che nella chat è entrato testo di
-  // sconosciuti: prima nessuno può aver dettato al modello dove portare i dati.
-  if (!testoDiSconosciuti(azioni)) return v;
   return indirizzoScritto(tipo, web, v, { sender, azioni, provenienza, testoParole, memoria });
 }
 
