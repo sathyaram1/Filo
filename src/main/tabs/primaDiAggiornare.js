@@ -123,6 +123,7 @@ class PrimaDiAggiornare {
       await this._ricontrollaModuli({ testi: true });
       const testo = this.tabs.find((t) => this._perderebbeTesto(t));
       if (testo) return testo;
+      for (const t of this.tabs) if (!t._rinviata && vivo(t.view && t.view.webContents) && await LettorePdf.compilato(t.view.webContents)) return t;
       for (const t of this.tabs) if (await this._perderebbeUnGesto(t)) return t;
       return null;
     } finally {
