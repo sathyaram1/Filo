@@ -312,8 +312,7 @@
     CATEGORIA_SITI: 'categoria_siti',
     // #985 — una pagina che nessun elenco conosce: da indirizzo e inizio, è di una categoria bloccata?
     CATEGORIA_PAGINA: 'categoria_pagina',
-    // Titolo breve generato all'invio di un feedback.
-    FEEDBACK_TITLE: 'feedback_title',
+    FEEDBACK_TITLE: 'feedback_title', // titolo breve, generato all'invio
     // L0 (#1403): la rilettura del feedback prima dell'invio, il testo e le immagini (servono modelli che le leggono).
     FEEDBACK_L0: 'feedback_l0',
     FEEDBACK_L0_IMMAGINI: 'feedback_l0_immagini',
