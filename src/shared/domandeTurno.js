@@ -9,8 +9,6 @@
   // con un sì. Il valore di partenza; l'utente lo cambia in Preferenze (`ricordi.soglia`).
   const SI_RICORDI = 0.7;
   const LIMITI_RICORDI = Object.freeze([0.05, 1]);
-  // Un sì sbagliato apre un'uscita che nessuno ha chiesto.
-  const SI_FAMIGLIA = 0.9;
   // Oltre, il messaggio è un testo più che una richiesta: non si chiede niente a nessuno.
   const MAX_MESSAGGIO = 8000;
 
