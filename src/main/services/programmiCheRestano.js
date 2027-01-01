@@ -104,7 +104,8 @@ function classeDi(parole) {
     if (QUI.has(n) || (CMDLET.test(n) && !CMDLET_NO.test(n))) return 'qui';
     if (globalThis.SN_CMD_PARTI.NOMI_RETE.has(n) || SCARICANO.test(n)) return 'sta';
     if (ESEGUONO_TESTO.test(n)) return 'sta';
-    if (!INTERPRETI.test(n)) return '';
+    // `docker ps`, `gh pr list`: chi chiede un elenco non manda la cartella in cui sta.
+    if (!INTERPRETI.test(n)) return ELENCA.test(resto.slice(0, 2).join(' ')) ? 'sta' : '';
     const m = resto.indexOf('-m');
     if (m >= 0 && /^(?:py|pypy)/.test(n) && !MODULI_PYTHON.test(resto[m + 1] || '')) return '';
     return intera(INTERA) || (n === 'php' && intera(/^-S/)) ? '' : 'sta';
