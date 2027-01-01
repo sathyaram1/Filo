@@ -34,6 +34,7 @@ const Chats = globalThis.SN_FILO_CHATS;
 const S = globalThis.SN_SALUTE;
 const St = globalThis.SN_STORAGE;
 const GIORNO = 24 * 60 * 60 * 1000;
+const CUSTODIA = join(userData, 'custodia-salute');
 
 let c; // il computer finto
 function computer(altro = {}) {
