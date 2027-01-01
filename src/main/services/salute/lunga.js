@@ -452,19 +452,26 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
   async function chiHaPreso() {
     const s = await carica();
     const m = await ricorda();
-    if (attivo) return { esito: 'occupato' };
-    if (!m.mappa || !s.base) return { esito: 'mai misurato' };
+    if (!m.mappa || !s.base) return { esito: attivo ? 'prima lettura' : 'mai misurato' };
+    // Chiesto a lettura in corso: la risposta la dà quella, prima di tenere i pesi nuovi, o il giro subito dopo.
     s.disco.cammino = 'chiesto';
+    if (attivo) attivo.dopo = true;
     await salva();
-    esegui('mappa', { fermo: () => Infinity, chiesto: true }).catch((e) => console.warn('[Filo] salute, pesi del disco:', e?.message || e));
+    if (attivo) return { esito: 'occupato' };
+    parti('mappa');
     return { esito: 'guarda', da: s.base.ts };
   }
-  /** La prossima cosa trovata, subito: l'ha chiesto l'utente. */
-  async function dimmi({ argomento = '' } = {}) {
+  /** La prossima cosa trovata, subito: l'ha chiesto l'utente. Senza dire di cosa, prima ciò che occupa spazio. */
+  async function dimmi({ argomento = '', tipo = '' } = {}) {
     const s = await carica();
-    const t = T.prossimo(s.trovati.filter((x) => x.stato === 'attesa'), { argomento, stretto: S().stretto(await _dip.disco()) })
-      || T.prossimo(s.trovati.filter((x) => x.stato === 'detto'), { argomento });
-    const altre = s.trovati.filter((x) => x.stato === 'attesa' && x !== t && (!argomento || T.ARGOMENTO[x.tipo] === argomento)).length;
+    if (argomento === 'password') await segreti(s, { chiesto: true });
+    await senzaFile(s);
+    const stretto = S().stretto(await _dip.disco());
+    const vale = (stato) => s.trovati.filter((x) => x.stato === stato && (!tipo || x.tipo === tipo));
+    const scegli = (l) => (argomento || tipo ? null : T.prossimo(l, { argomento: 'spazio', stretto })) || T.prossimo(l, { argomento, stretto });
+    const t = scegli(vale('attesa')) || scegli(vale('detto'));
+    const altre = vale('attesa').filter((x) => x !== t && (!argomento || T.ARGOMENTO[x.tipo] === argomento)).length;
+    await salva('*');
     if (t) di(t).catch((e) => console.warn('[Filo] salute, messaggio non scritto:', e?.message || e));
     return { trovata: !!t, altre, lettura: await stato() };
   }
