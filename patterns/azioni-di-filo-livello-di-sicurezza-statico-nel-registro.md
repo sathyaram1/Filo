@@ -3,8 +3,11 @@
 [← Tutti i pattern](../PATTERNS.md)
 
 **Regola.** Ogni azione sta nel pezzo della sua area (`src/shared/actionLevels<Area>.js`, uniti da `actionLevels.js`) con
-costo, campo e `describe()`. Se legge dichiara la `fonte`, se manda fuori dichiara l'`uscita`.
+costo da 0 a 4 (`SN_AUTONOMIA.COSTI`) e `describe()`. Se manda fuori dichiara l'`uscita`; se il codice può non riconoscerla,
+`ignota`, che la fa rivedere al guardiano. Chi decide se parte è uno solo: la tabella costo per livello, poi
+`src/main/services/azioniGuardate.js`. Una superficie non ha regole sue.
 
+- Il guardiano vede le parole dell'utente, l'azione e i `fatti` del registro: mai testo letto da Filo.
 - Il livello guarda l'effetto, non il nome del comando o del flag. Una parola nel testo può alzarlo, mai abbassarlo.
 - Un comando che cancella vale 4; battuto a mano nella home o nell'Esegui dell'Editor (`ctx.aMano`, che passa solo il
   main) vale 3. Incollato, o senza `daFuori: false` dichiarato dalla pagina, resta 4, e così se fa anche altro da 4.
