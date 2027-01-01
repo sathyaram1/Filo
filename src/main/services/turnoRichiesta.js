@@ -188,9 +188,8 @@ async function componiRichiesta(T) {
     if (onToolCall) onToolCall({ name: a.type, id: a._callId });
     push('filo:action', { kind: 'done', action: a, kept: true, executed: true });
     renderedActions.push(a);
-    azioniViste.push(a);
     ricordaLettoInChat([a]);
-    await segnaFonteLetta(chatId, fontiLette, a);
+    await entraLettura(chatId, T, a);
   }
   // La domanda come la rende il tratto dei turni dopo (SPEC-CONTESTO: il tratto cresce solo in coda): le sezioni del
   // CONTESTO cambiate, i ricordi e le note sulle immagini si fissano qui, nel messaggio dell'utente; l'intervista vale
