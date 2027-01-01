@@ -22,6 +22,7 @@ const RESTA = Object.freeze({
   adblock: 'le liste pubbliche contro la pubblicità, uguali per tutti',
   'firmatari-c2pa': 'l\'elenco pubblico dei firmatari delle credenziali sulle immagini, uguale per tutti',
   'aggiornamento-pronto.json': 'la versione nuova di Filo già scaricata che aspetta di installarsi: niente di chi usa l\'app',
+  'custodia-salute': 'file dell\'utente che la salute del computer aveva messo da parte: tornano al loro posto prima della cancellazione, e qui resta solo chi non c\'è riuscito',
   [SEGNO]: 'la richiesta stessa: se ne va per ultima, quando il resto è cancellato',
 });
 
