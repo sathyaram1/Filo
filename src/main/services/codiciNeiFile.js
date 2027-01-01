@@ -57,7 +57,12 @@ function leggi(p) {
 // PowerShell di Windows scrive in UTF-16.
 const testoDi = (b) => b.toString(b[0] === 0xff && b[1] === 0xfe ? 'utf16le' : 'utf8');
 const leggiFile = (p) => testoDi(leggi(p));
-const improntaDi = (b, misura) => `${misura}:${createHash('sha256').update(b).digest('hex')}`;
+// Un `.gz`, un `.tgz` e gli oggetti di git si aprono qui; gli altri archivi si riconoscono dall'impronta.
+function spacchetta(b) {
+  if (!((b[0] === 0x1f && b[1] === 0x8b) || (b[0] === 0x78 && ((b[0] << 8) | b[1]) % 31 === 0))) return b;
+  try { return zlib.unzipSync(b, { finishFlush: zlib.constants.Z_SYNC_FLUSH, maxOutputLength: 32 * MAX_PEZZO }); } catch (_) { return b; }
+}
+const improntaDi =(b, misura) => `${misura}:${createHash('sha256').update(b).digest('hex')}`;
 
 // Una traccia: { valori, primo, quando, trasformato, visto, impronta }. `trasformato`: un comando l'ha fatto dal codice
 // (un archivio, uno script che apre il file) e il valore dentro può non riconoscersi.
