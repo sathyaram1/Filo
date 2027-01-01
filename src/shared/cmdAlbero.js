@@ -546,7 +546,8 @@
           // I comandi scritti in un documento girano prima di chi lo riceve, che li legge come da un tubo.
           for (const l of listeNelle(n.rimandi.filter((r) => r.documento !== undefined).map((r) => r.parola))) {
             aTratti = true;
-            scendi(l, [], n.tipo !== 'semplice' ? ['sh'] : [...vicini(soloTesto(n) ? i + 1 : i), ...dopo]);
+            const riceve = [...comandiDi([{ tubo: [n] }])].every(soloTesto) ? [] : [testi[i] ?? 'sh'];
+            intera(l, [...riceve, ...vicini(i + 1), ...dopo]);
           }
         });
         if (testi.every((t) => t !== null)) { righe.push([...prima, ...testi, ...dopo].join(' | ')); continue; }
