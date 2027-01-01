@@ -1,4 +1,4 @@
-// Parte di cmdClassify.js (#2401): quanto vale una riga di sh, bash o zsh. Cammina sull'albero di cmdGrammatica.js, misura da
+// Parte di cmdClassify.js (#2401): quanto vale una riga di sh o bash (zsh si legge come bash). Cammina sull'albero di cmdGrammatica.js, misura da
 // solo ogni comando che la shell può lanciare, nella cartella e coi valori che avrà, e tiene il peggiore.
 // Ciò che l'albero non sa leggere vale 3. Prove: tests/unit/cmdGrammatica.test.mjs.
 (function (global) {
