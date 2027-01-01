@@ -553,7 +553,7 @@ async function riprova() {
   const n = await avviso(RIGA);
   if (n) await normale(() => Mem().setNotificationText(n.id, testoSalvato()));
   _dip.annuncia();
-  return mancano.length ? no(`${R().inFila(mancano.map((g) => g.nome))} non si ${mancano.length > 1 ? 'aprono' : 'apre'}: provaci tu.`) : { ok: true };
+  return mancano.length ? no(`Non riesco ad aprire ${R().inFila(mancano.map((g) => g.nome))}: provaci tu.`) : { ok: true };
 }
 // La riga vale fino alla fine del giorno in cui l'utente l'ha potuta vedere, non di quello del riavvio.
 async function rigaVecchia() {
