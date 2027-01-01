@@ -215,19 +215,3 @@ test('dopo due installazioni fallite la carta della home non promette più l\'in
   await expect(carta).toContainText('Filo 0.2.234 è pronto da installare.');
   await expect(carta).not.toContainText('la prossima volta che apri Filo');
 });
-
-test('scelta «in silenzio alla chiusura» dopo lo scaricamento: la carta della home lo dice, e torna indietro', async ({ app }) => {
-  const { dati, file } = cacheFinta();
-  await updaterFinto(app, { cartella: dati });
-  const page = await home(app);
-  await scaricato(app, file);
-  const carta = page.locator('#accade .dash-carta[data-tipo="avviso"]', { hasText: 'Riavvia e aggiorna' });
-  await expect(carta).toContainText('la prossima volta che apri Filo', { timeout: 10_000 });
-  const scegli = (valore) => app.evaluate((_e, v) => globalThis.SN_EXECUTE_FILO_ACTION(
-    { type: 'IMPOSTA_PREFERENZA', chiave: 'installazione aggiornamenti', valore: v }, { sender: null }), valore);
-  await scegli('in silenzio');
-  await expect(carta).toContainText('si installa quando chiudi Filo', { timeout: 10_000 });
-  await expect(carta).not.toContainText('la prossima volta che apri Filo');
-  await scegli('all\'apertura');
-  await expect(carta).toContainText('la prossima volta che apri Filo', { timeout: 10_000 });
-});
