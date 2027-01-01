@@ -199,7 +199,6 @@ async function controllaParola(action, { fonti, parole }) {
 const CONTROLLI = { paroleBarra: controllaParola };
 
 const breve = (s, n = 300) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
-const LETTA = { classe: 5, campo: null, chiave: 'riflessione', motivo: 'ho riletto la tua giornata, con testi scritti da altri' };
 
 // L'azione sta fra quelle dell'argomento? Si guarda prima di proporla e di nuovo al sì.
 function esamina(argomento, action) {
