@@ -132,7 +132,14 @@ test('un modulo a metà che Filo non saprebbe rimettere ferma l\'aggiornamento; 
 const MODULO = (campo) => `<title>Modulo</title><form>${campo}<button id="invia">Invia</button></form>`;
 const freccia = (quante) => async (p) => { await p.locator('#x').focus(); for (let i = 0; i < quante; i++) await p.keyboard.press('ArrowDown'); };
 const clic = (p) => p.locator('#x').click();
-for (const [cosa, html, gesto, codice = 'testo'] of [
+const trascina = (dx, dy) => async (p) => {
+  const b = await p.locator('#x').boundingBox();
+  await p.mouse.move(b.x + 10, b.y + 8);
+  await p.mouse.down();
+  await p.mouse.move(b.x + 10 + dx, b.y + 8 + dy, { steps: 8 });
+  await p.mouse.up();
+};
+const SCELTE = [
   ['una data', MODULO('<input type="date" id="x">'), async (p) => { await p.locator('#x').focus(); await p.keyboard.type('02031990'); }],
   ['una sola voce di una tendina', MODULO('<select id="x"><option>Scegli<option>Roma</select>'), freccia(1)],
   ['una sola spunta', MODULO('<label id="x"><input type="checkbox" style="display:none">Accetto</label>'), clic],
