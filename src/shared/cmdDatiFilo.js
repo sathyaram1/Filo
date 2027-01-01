@@ -327,7 +327,7 @@
           const punti = qui === 'dentro' ? parole.slice(1).map((w) => dove(w, cc)).filter((r) => r && typeof r === 'object')
             : puntiDelleParole(lette, cc, ripristina, parentesi).filter((_, i) => parole[i] === tutte[i] && !(condizione && /^(?:\[\[?|\]\]?)$/.test(parole[i]))).flat();
           if (qui === 'antenato' && !cc.soloDentro) {
-            if (scendeDaQui(pezzo, prog, parole, cc)) punti.push(cc.cwd);
+            if (scendeDaQui(letto, prog, parole, cc)) punti.push(cc.cwd);
             if (gruppoScendeDaQui(pezzo, prog, cc, ripristina)) return cc === c0 ? 'sotto' : 'percorso';
           }
           const totale = soloIlTotale(prog, parole);
