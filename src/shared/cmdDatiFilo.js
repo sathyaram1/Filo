@@ -345,6 +345,8 @@
         const riga = c.espansioneIgnota ? scritta : senzaTestiDiRete(scritta, c);
         const r = rigaTocca(riga, c, dati, sonda, torna, true) || rigaTocca(riga, c, dati, sonda, torna, false);
         if (r) return r;
+        const vuota = P.shellPosix(c) ? senzaIgnoti(riga) : riga;
+        if (vuota !== riga && rigaTocca(vuota, { ...c, soloDentro: true }, dati, sonda, torna, true)) return 'percorso';
       }
     }
     return '';
