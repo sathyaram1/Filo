@@ -161,9 +161,6 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     ? Bozza.delTurno(scheda, userMessage, { signal: turno.ctrl.signal }) : { corsia: null, vettore: null };
   if (!corsia && turnoDellUtente && !ripresa) Bozza.scarta(scheda);
   const comando = ComandoSubito.crea(corsia);
-  const famiglie = ripresa ? ripresa.famiglie : FamiglieChieste.crea({
-    messaggio: userMessage, corsia, soloParole, signal: turno.ctrl && turno.ctrl.signal, avvia: Corsia.avvia,
-  });
   if (onbActive && !internal && Onboarding.isExitRequest(onbBefore, userMessage)) {
     turno.chiuso = true;
     // «basta così» chiude qui, senza chiedere niente a nessuno. Il congedo è un
