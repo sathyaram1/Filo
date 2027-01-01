@@ -55,7 +55,7 @@
         ...(w ? { coda: w.sito, codaSito: true, titolo: `${s.text}\n${w.indirizzo}`, spiegazione: w.indirizzo } : {}),
       };
     });
-    if (tutti.length > VISIBILI) {
+    if (tutti.length > quante) {
       voci.push({
         testo: dati.tuttiSuggerimenti ? 'Mostra meno' : `Mostra tutti (${tutti.length})`, piano: true,
         fai: () => { dati.tuttiSuggerimenti = !dati.tuttiSuggerimenti; disegna(); },
