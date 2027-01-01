@@ -131,6 +131,11 @@ Rispondi solo con JSON: {"esito":"passa"|"blocca","motivo":"una frase breve per 
         out.push({ testo: `AZIONE GIÀ FATTA: ${nomeAzione(v.azione && v.azione.type)}${json}`, utente: false });
         continue;
       }
+      if (v.chi === 'programma') {
+        out.push({ testo: `[${v.testo}]`, utente: false });
+        ultimaDiFilo = '';
+        continue;
+      }
       if (v.chi !== 'utente') continue;
       const p = v.suggerito ? '' : proposta(ultimaDiFilo, v.testo);
       if (p) out.push({ testo: `PROPOSTA DI FILO a cui l'utente risponde qui sotto (l'ha scritta Filo): ${inRiga(p)}`, utente: false });
