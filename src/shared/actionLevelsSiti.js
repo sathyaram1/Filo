@@ -164,11 +164,7 @@
     },
     TRASCRIVI_MEDIA: {
       // Come LEGGI_PAGINA: scarica un indirizzo (o legge la scheda aperta) e il parlato è testo di uno sconosciuto (#519).
-      costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),      uscita: indirizzoCheEsce,
-      fonte: (a, out) => (out && out.trascrizione
-        ? { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho trascritto un audio dal web' }
-        : null),
-      describe: (a) => {
+      costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),      uscita: indirizzoCheEsce,      describe: (a) => {
         const url = indirizzoDi(a);
         if (!url && a && a.scheda) return ['Trascrivere l\'audio della scheda ', cit(a.scheda)];
         if (a && a._nonCompare) return ['Trascrivere un indirizzo scritto a memoria da Filo:\n', cit(url, true), `\n\n${RISCHIO_INVENTATO}`];
