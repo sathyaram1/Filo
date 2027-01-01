@@ -77,8 +77,9 @@ test('«Riavvia adesso» dice cosa si chiude, si ferma alla domanda di Excel, e 
     await expect(c.locator('.dash-carta-az')).toHaveText(['Riavvia adesso', 'Più tardi']);
     await dueTemi(casa, 'carta');
     await c.click({ button: 'right', position: { x: 10, y: 10 } });
-    await expect.poll(() => menuDi(casa).scritte()).toEqual(expect.arrayContaining(['Ricordamelo stasera', 'Apri Windows Update', 'Non riavviare più da solo', 'Apri nel filo']));
-    await casa.keyboard.press('Escape');
+    await expect(menuDi(casa).principale).toBeVisible();
+    expect(await menuDi(casa).vociScritte()).toEqual(expect.arrayContaining(['Ricordamelo stasera', 'Apri Windows Update', 'Non riavviare più da solo', 'Apri nel filo']));
+    await menuDi(casa).tastiera.press('Escape');
 
     const tasto = c.getByRole('button', { name: 'Riavvia adesso' });
     const prima = await tasto.boundingBox();
