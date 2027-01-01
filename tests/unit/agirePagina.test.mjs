@@ -27,7 +27,7 @@ test('le scritte dei pulsanti d\'acquisto costano 4, in italiano e in inglese, a
   for (const s of ['Acquista ora', 'COMPRA', 'Paga 12,99 €', 'Ordina', 'Conferma l\'ordine', 'Completa l’acquisto', 'Buy now', 'Place your order', 'Pay with PayPal', 'Confirm and pay']) {
     const g = A.classifica(bottone(s));
     assert.equal(g.genere, 'acquisto', s);
-    assert.equal(g.costo, 3, s);
+    assert.equal(g.costo, 4, s);
   }
 });
 
