@@ -1,45 +1,19 @@
 // La mappa prova → file (#2502): dalle registrazioni della suite (src/main/copertura.js, scripts/lib/copertura-prove.mjs)
 // alla tabella pubblicata, e dalla tabella e da un diff agli spec da lanciare, dal più specifico al più largo. PURO:
-// i file li legge chi chiama. Regole: tests/unit/mappaProve.test.mjs.
+// i file li legge chi chiama, salvo per tradurre gli indirizzi registrati (indirizzi-prove.mjs).
 
-import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
 import { gzipSync, gunzipSync } from 'node:zlib';
-import { chiLegge, nominaChiave } from './chiLegge.mjs';
-
-// Si chiede solo a chi costruisce la mappa: finish:check e le sue prove girano anche da copie degli script senza src/.
-const percorsoFilo = (host, rel) => createRequire(import.meta.url)('../../src/main/percorsoFilo.js').percorsoFilo(host, rel);
+import { chiLegge, nomiNominati } from './chiLegge.mjs';
+import { iniziDiRiga, rigaDi, traduttore } from './indirizzi-prove.mjs';
 
 export const VERSIONE_MAPPA = 1;
 export const SEGNO_RIGA = '[mappa-prove]';
 const PEZZO = 8000;
-// Oltre, una funzione la esegue quasi ogni prova (l'avvio, la barra): lanciarle tutte sarebbe la suite.
-export const SOGLIA_QUASI_TUTTE = 200;
+// Una funzione che eseguono più prove di così (l'avvio, la barra) non ne sceglie nessuna: con la suite di dicembre 2026,
+// 1.115 prove, lanciarle sarebbe da un quinto a tutta. È l'eccezione a «tutte le prove che ci passano» di D-339.
+export const SOGLIA_TROPPE = 200;
 // Chi legge una tabella intera, non la voce cambiata, vale come prova di quella voce solo se lo eseguono in pochi.
 export const SOGLIA_TABELLA_INTERA = 25;
-
-/** Il file del repo (a barre normali, sotto src/) di un indirizzo di script, o null. `root` è il repo assoluto. */
-export function percorsoDaIndirizzo(indirizzo, root) {
-  const u = String(indirizzo || '');
-  let rel = null;
-  if (u.startsWith('filo://')) {
-    let url;
-    try { url = new URL(u); } catch (_) { return null; }
-    let dentro;
-    try { dentro = decodeURIComponent(url.pathname.replace(/^\/+/, '')); } catch (_) { return null; }
-    rel = percorsoFilo(url.hostname, dentro);
-  } else {
-    let assoluto = u;
-    if (u.startsWith('file://')) { try { assoluto = fileURLToPath(u); } catch (_) { return null; } }
-    const r = String(root || '').replace(/\\/g, '/').replace(/\/+$/, '');
-    const a = assoluto.replace(/\\/g, '/');
-    if (!r || !a.toLowerCase().startsWith(`${r.toLowerCase()}/`)) return null;
-    rel = a.slice(r.length + 1);
-  }
-  rel = rel.replace(/\\/g, '/');
-  if (rel.split('/').includes('..')) return null;
-  return rel.startsWith('src/') ? rel : null;
-}
 
 /**
  * Le registrazioni di una parte della suite, una per prova: i lanci della stessa prova (un'app per caso, main e
