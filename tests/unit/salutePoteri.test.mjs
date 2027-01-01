@@ -136,7 +136,7 @@ test('un comando finto lasciato nelle cartelle dell\'utente non gira nel copione
     t.after(() => rmSync(join(dove, nome), { recursive: true, force: true }));
   };
   t.after(() => togliCartella(dir));
-  esca(join(dir, 'Moduli'), 'ConvertFrom-Json');
+  esca(windows ? join(dir, 'Moduli') : suoi, 'ConvertFrom-Json'); // la PowerShell di Linux mette comunque i propri davanti
   esca(suoi, 'Get-AppxPackage');
   const programmi = join(dir, 'programmi');
   mkdirSync(programmi);
