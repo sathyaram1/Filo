@@ -247,6 +247,12 @@ async function corrente() {
   if (!u || u.primo('batteria') == null) return null;
   return { batteria: u.primo('batteria') === '1', collegata: u.primo('collegata') === '1', livello: Number(u.primo('livello')) };
 }
+/** L'antivirus di Windows è acceso adesso? null se non si sa. */
+async function difesa() {
+  if (!WINDOWS) return null;
+  const u = await powershell('difesa', 30000).catch(() => null);
+  return u && u.primo('difesa') != null ? u.primo('difesa') === '1' : null;
+}
 // Senza «/f», e con «/t 0» che non lo sottintende: un programma con del lavoro non salvato può fermare il riavvio.
 const riavvia = () => new Promise((ok) => {
   execFile(path.join(process.env.SystemRoot || process.env.windir || '', 'System32', 'shutdown.exe'), ['/r', '/t', '0'], { windowsHide: true }, (e) => ok(!e));
