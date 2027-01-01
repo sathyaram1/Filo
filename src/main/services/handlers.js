@@ -367,7 +367,6 @@ const handlerCtx = {
   azioneDellAiuto,
   segnaChatAiuto,
   chatAiutoDi,
-  fileScaricato,
   nuovaConversazioneAiuto,
   // Archivio delle chat (#525)
   closeAndTriageChat,
