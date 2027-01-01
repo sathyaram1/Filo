@@ -300,7 +300,7 @@ async function chiudiTurno(T) {
     const dopo = await appendToChatArchive(
       chatId,
       {
-        role: 'filo', text: textReply, actions: successe, esiti: renderedActions, classeLetta,
+        role: 'filo', text: textReply, actions: successe, esiti: renderedActions,
         ...(lettiRisposta.length ? { letti: lettiRisposta } : {}),
         ...(linkDaConfermare.length ? { linkDaConfermare } : {}),
         ...(senzaVerdetto ? { senzaVerdetto } : {}),
