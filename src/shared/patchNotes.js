@@ -15,7 +15,7 @@
         { testo: 'Filo fa da solo più cose che gli chiedi, anche dopo aver letto una pagina: cestina un file o installa un programma conosciuto senza una conferma. Il secondo modello ferma quello che non hai chiesto, e in chat leggi perché. «Automatico» ora manda e pubblica da solo. A ogni livello prima di pagare, cancellare per sempre o far uscire una password te lo chiede. Tolte la sezione «Cosa poteva fare Filo» e le regole per singola azione.', segnalazione: 4501, apri: 'filo://preferences/preferences.html#autonomia' },
       ],
       fixes: [
-        { testo: 'Quando Filo lavora in un sito e trova un pulsante che non riconosce, ti chiede prima di premerlo. Il tuo sì vale solo per ciò che hai letto: se la pagina o la cartella di un comando sono cambiate, Filo si ferma e te lo dice.', segnalazione: 3783 },
+        { testo: 'Quando Filo lavora in un sito e trova un pulsante che non riconosce, prima di premerlo controlla cosa fa, e se resta il dubbio te lo chiede. Il tuo sì vale solo per ciò che hai letto: se la pagina o la cartella di un comando sono cambiate, Filo si ferma e te lo dice.', segnalazione: 3783 },
         { testo: 'I suggerimenti della home che aprono un sito dicono quale. L\'indirizzo intero lo leggi passandoci sopra o col tasto destro.', segnalazione: 3783, apri: 'filo://newtab/' },
       ],
     },
