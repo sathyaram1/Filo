@@ -212,8 +212,8 @@
     const dest = parole.slice(1).filter((t) => t && !/^-/.test(t) && !/^\/[A-Za-z]$/.test(t)).pop();
     // `cd` da solo porta alla casa in sh e in PowerShell 7: vale come una cartella in più.
     if (!dest) return c.home && /^(cd|chdir|set-location|sl)$/i.test(parole[0] || '') ? { cands: [{ ...c, cwd: c.home }], certa: false } : null;
-    const posti = postiPossibili(dest, c);
-    const r = typeof posti === 'string' ? [] : posti.map(cartellaDa).filter((x) => x && !x.rete && !x.provider);
+    const r = daIgnoto(dest).flatMap((f) => { const posti = postiPossibili(f, c); return typeof posti === 'string' ? [] : posti; }).map(cartellaDa)
+      .filter((x) => x && !x.rete && !x.provider).map((x) => ({ ...x, segs: x.segs.filter((s, i) => s !== IGNOTO || x.segs[i - 1] !== IGNOTO) }));
     if (!r.length) return null;
     let certa = false;
     // In sh e bash con due cartelle, o con un'opzione che non c'è, il `cd` non si muove.
