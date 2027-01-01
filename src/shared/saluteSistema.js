@@ -285,9 +285,9 @@
   // Quando da fare resta solo ciò che questo account non può: dirlo «in ordine» sarebbe falso.
   function senzaPoteri(l) {
     if (!l.nonAdmin) return '';
-    const quali = (l.lasciati || []).filter((v) => v.motivo === SOLO_ADMIN).map((v) => (v.tipo === 'driver' ? { ...v, classe: /scheda video/.test(v.nome) ? 'Display' : '' } : v));
-    const f = frasi(quali);
-    const cosa = [elenco([f.WINDOWS, f.DRIVER].filter(Boolean)), f.PROGRAMMI].filter(Boolean).map((t, i) => `${i || !(f.WINDOWS || f.DRIVER) ? 'da togliere' : 'da installare'} ${t}`);
+    const f = frasi((l.lasciati || []).filter((v) => v.motivo === SOLO_ADMIN));
+    const metti = elenco([f.WINDOWS, f.DRIVER].filter(Boolean));
+    const cosa = [metti && `da installare ${metti}`, f.PROGRAMMI && `da togliere ${f.PROGRAMMI}`].filter(Boolean);
     return `${cosa.length ? `Ci sarebbe ${cosa.join(' e ')}, ma il` : 'Il'} tuo account non è amministratore: lo può fare solo chi lo è.`;
   }
 
