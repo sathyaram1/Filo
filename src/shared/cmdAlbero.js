@@ -335,7 +335,7 @@
     for (const a of n.assegna) {
       det = peggiore(det, misuraParola(a.parola, st));
       const lingua = DI_LINGUA.test(a.nome) && !a.aggiunge && VALORE_DI_LINGUA.test(testoDellaParola(a.parola) ?? ' ');
-      if (n.parole.length ? !lingua : !lingua && !diChiScrive(a.nome)) det = peggiore(det, tre(MOTIVI.ambiente));
+      if (n.parole.length ? !lingua : !lingua && !diChiScrive(a.nome, st.cands[0])) det = peggiore(det, tre(MOTIVI.ambiente));
       if (!n.parole.length) st.valori.set(a.nome, a.aggiunge || st.incerto ? null : valoreDi(a.parola, st));
     }
     if (!r.raw) { st.ultimi = null; return det; }
