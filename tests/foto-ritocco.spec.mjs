@@ -352,7 +352,8 @@ test('Editor: la foto incollata si segna e si ritaglia sul posto; Ctrl+Z annulla
   await foto.click();
   await pronta(ed);
   const b = await foto.boundingBox();
-  await strumento(ed, 'segna').click();
+  await usa(ed, 'segna');
+  await expect(ed.locator('.pd-pannello')).toHaveCount(1);
   await tira(ed, [b.x + 60, b.y + 60], [b.x + 200, b.y + 150]);
   await ed.keyboard.type('punto A');
   await ed.keyboard.press('Enter');
