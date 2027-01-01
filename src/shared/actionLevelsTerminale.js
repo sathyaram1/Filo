@@ -164,10 +164,18 @@
         // Un indirizzo che il comando contatta segue la regola di NAVIGA (#2293): `_nonCompare`/`_exfil` li scrive il main.
         return Math.max(costo, costoIndirizzo(a, costo));
       },
-      campo: 'terminale',
       destinatari: chiRiceve,
-      parola: (a, ctx) => cancellaColComando(a) && !battutoAMano(ctx),
-      dove: (a) => (cancellaColComando(a) || dettaglioComando(a).costo >= 4 ? 'Il comando lo puoi scrivere tu nel terminale della home' : ''),
+      ignota: (a) => !!pezzoIgnoto(a),
+      // Nessuno legge per intero uno script di altri: lo concede l'utente a ogni livello, anche quando l'autore è fidato.
+      consenso: (a, ctx) => (dettaglioComando(a).altrui && !battutoAMano(ctx) ? 'Te lo chiedo perché lancia codice scritto da altri.' : ''),
+      fatti: (a) => {
+        const d = dettaglioComando(a);
+        return [
+          d.motivo && `il programma dice che ${d.motivo}`, a._nonCompare && 'indirizzo scritto dal modello',
+          pezzoIgnoto(a) && `pezzo che il programma non riconosce: ${pezzoIgnoto(a)}`, a._cwd && `cartella di lavoro: ${a._cwd}`,
+          d.esce.length && `file che escono: ${d.esce.join(', ')}`, d.cestino.length && `file che prima vanno nel cestino: ${d.cestino.join(', ')}`,
+        ];
+      },
       // Il comando che si collega fuori dal computer porta fuori il suo testo, come link e ricerca (#530.3): una chiave
       // in un curl o in un git clone passa dagli stessi controlli dei segreti. Uno che resta sul computer (sola lettura,
       // un docker, un .env, un database su localhost) non porta fuori niente e chiede come gli altri (#1312).
