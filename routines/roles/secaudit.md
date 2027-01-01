@@ -52,7 +52,7 @@ server controlla che nessuno li abbia cambiati dopo. Vale con ogni origine.
 
 ## Cosa cerchi
 
-Con origine `owner` valgono i limiti detti sopra: dai punti 1 e 4 contano solo i difetti concreti.
+Con origine `owner` valgono i limiti detti sopra: dai punti 1 e 4 contano solo i difetti concreti e, con la `richiesta`, ciò che lei non chiede.
 
 1. Le regole di `PATTERNS-SICUREZZA.md`, com'è su main (`git show origin/main:PATTERNS-SICUREZZA.md`, intero), e: comandi
    di shell con input dell'utente; scritture su file sensibili; hook, workflow, deploy, regole del database e strumenti
