@@ -38,6 +38,7 @@ const SCRIPT = {
   ...Object.fromEntries([Offerte, Poteri].flatMap((m) => Object.entries(m.scripts())).map(([n, s]) => [`salute da amministratore ${n}`, s])),
   'lettore di sistema': Lettore.scriptWindows(1234),
   'schermo intero': Schermo.PS_STATO,
+  'programmi lasciati accesi': Rimasti.psFigli([1234, 5678]),
   ...Object.fromEntries(Object.entries(Guardiano.SCRIPT).map(([n, s]) => [`aggiornamento ${n}`, s])),
 };
 
