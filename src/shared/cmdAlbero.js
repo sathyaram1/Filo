@@ -330,10 +330,9 @@
     const r = prepara(n, st);
     let { det } = r;
     for (const a of n.assegna) {
-      const x = scrivi(a.parola, st);
-      det = peggiore(det, x.det);
+      det = peggiore(det, misuraParola(a.parola, st));
       const lingua = DI_LINGUA.test(a.nome) && !a.aggiunge && VALORE_DI_LINGUA.test(testoDellaParola(a.parola) ?? ' ');
-      if (n.parole.length ? !lingua : !lingua && !DI_CHI_SCRIVE.test(a.nome)) det = peggiore(det, tre(MOTIVI.ambiente));
+      if (n.parole.length ? !lingua : !lingua && !diChiScrive(a.nome)) det = peggiore(det, tre(MOTIVI.ambiente));
       if (!n.parole.length) st.valori.set(a.nome, a.aggiunge || st.incerto ? null : valoreDi(a.parola, st));
     }
     if (!r.raw) { st.ultimi = null; return det; }
