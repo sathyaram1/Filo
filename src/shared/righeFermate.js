@@ -15,7 +15,7 @@
   }
 
   // «questo file», «questi 3 elementi», «un'impostazione»: la domanda mette i nomi sotto, la riga li mette al loro posto.
-  const SENZA_NOME = / (?:quest[aeio] (?:\d+ )?|un'|\d+ )\p{L}+(?:, [^:\n]*)?:\n$/u;
+  const SENZA_NOME = / (?:quest[aeio] (?:\d+ )?|un'|\d+ )\p{L}+(?:, [^:\n]*| della sua memoria)?:\n$/u;
   const NOMI_MAX = 3;
   const NOME_MAX = 80;
   const corto = (t) => (t.length > NOME_MAX ? `${t.slice(0, NOME_MAX - 1)}…` : t);
