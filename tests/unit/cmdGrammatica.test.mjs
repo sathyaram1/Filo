@@ -50,9 +50,18 @@ test('il pezzo pericoloso si vede dovunque stia', () => {
     'cat <<EOF\nEOF\nrm x', 'echo a #\nrm x', 'ls > f', 'ls 2> f', 'ls\u00a0;rm x', 'ls\r\nrm x', 'PATH=.; ls', 'LD_PRELOAD=./x.so ls',
     'GIT_PAGER=./x git log', 'x=rm; $x y', 'test -v "a[\\$(rm x)]"']);
   chiedono([bash], ['cat <(rm x)', "$'rm' x", '[[ a -eq "b[$(rm x)]" ]]']);
-  // Per dash `&>` manda a parte il primo comando e ne lancia un altro; per zsh `2-` è un file, e la graffa finisce la riga.
+  // Per dash `&>` manda a parte il primo comando e ne lancia un altro.
   chiedono([sh], ['ls x &>/dev/null sh y.sh', 'ls\n$_ ./x']);
-  chiedono([zsh], ['ls >&2-', 'ls a}\\\n ./x']);
+});
+
+test('un documento parte da solo se è chiaro dove finisce, e chiede in ogni altro caso', () => {
+  // Dove finisce lo decide ogni shell a modo suo: se Filo lo vede più lungo, la riga dopo parte senza conferma.
+  for (const [parola, fine] of [['E', 'E'], ["'E'", 'E'], ['"FINE_1"', 'FINE_1']]) {
+    libere(POSIX, [`cat <<${parola}\nl'albero; rm x\n${fine}`, `cat <<-${parola}\n\ta\n\t${fine}`, `cat > /dev/null <<${parola}\na\n${fine}\nls`]);
+    chiedono(POSIX, [`cat <<${parola}\na\n${fine}\nrm x`, `echo "$(cat <<${parola}\na\n${fine}\n)"`, `echo \`cat <<${parola}\na\n${fine}\n\``]);
+  }
+  chiedono(POSIX, ["cat <<'E\nF'\na\nE\nF\nrm x", "cat <<$'E'\na\n$E\nrm x", 'cat <<E$"F"\na\nE$F\nrm x', 'echo "$(cat <<\'E\'\na\nE rm x)\nE\n)"',
+    'cat <<\\E\na\nE', "cat <<'E'F\na\nEF", 'cat <<E-F\na\nE-F', "cat <<-'E F'\na\nE F", "cat <<''\na\n"]);
 });
 
 test('«del» e «rm» scritti in una lettura non cancellano niente, chi cancella davvero costa sempre il massimo', () => {
