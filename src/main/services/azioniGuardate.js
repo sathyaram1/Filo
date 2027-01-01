@@ -33,7 +33,8 @@ async function guarda(action, { ing, decidi, origine = 'chat', voci, segnale = n
     ing.ignota ? Guardiano.ignota({ azione: action, fatti, segnale }) : null,
   ]);
   if (e.interrotto) return { fermo: { executed: false, kept: false } };
-  if (costo != null) decisione = decidi({ ...ing, costo });
+  // Il guardiano giudica ciò che il programma non riconosce: la parte riconosciuta non la abbassa.
+  if (costo != null) decisione = decidi({ ...ing, costo: Math.max(costo, ing.minimo || 0) });
   const riga = { esito: e.esito, testo: A.rigaGuardiano({ ...e, costo: decisione.costo }) };
   // Chiede già la tabella: il guardiano dice la sua solo dove una svista costa di più.
   if (decisione.risposta !== 'guardiano') {
