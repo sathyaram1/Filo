@@ -152,7 +152,7 @@ test('#811: dieci conferme al volo fanno comparire una volta il consiglio col li
   try {
     await confermeDiStile(app, page, 9);
     await expect(cartaConsiglio(page), 'nove non bastano').toHaveCount(0);
-    await confermeDiTema(app, page, 1, { base: 9 });
+    await confermeDiStile(app, page, 1, { base: 9 });
     const carta = cartaConsiglio(page);
     await expect(carta).toBeVisible({ timeout: 10000 });
     await expect(carta).toContainText('hai confermato 10 richieste su 10, tutte in meno di 10 secondi');
@@ -173,7 +173,7 @@ test('#811: dieci conferme al volo fanno comparire una volta il consiglio col li
     expect((await impostazioni(app)).consiglioAutonomia).toEqual({ attivo: false });
     // Spento, non torna: altre dieci conferme al volo (con il prossimo consiglio già ammesso dai giorni) non lo rimettono.
     await soglieDiProva(app, { secondi: 10, ripetiGiorni: 0 }, { azzera: false });
-    await confermeDiTema(app, page, 10, { base: 10 });
+    await confermeDiStile(app, page, 10, { base: 10 });
     await expect(cartaConsiglio(page)).toHaveCount(0);
     expect(await livello(app)).toBe('conservativo');
     const dopo = await app.evaluate(() => globalThis.SN_STORAGE.getRaw('filoConsiglioAutonomia', null));
