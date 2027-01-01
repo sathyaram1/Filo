@@ -317,8 +317,10 @@
       }
     }
 
+    // `nega`: con un `!` davanti riesce quando i suoi comandi non riescono.
     tubo() {
       const out = [];
+      let nega = false;
       do {
         this.spaziEAcapo();
         while (this.riservata() === '!') { this.i += 1; this.spazi(); if (!out.length) nega = !nega; }
