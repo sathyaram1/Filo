@@ -262,8 +262,9 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
         if (!e.ok) return e;
         if (e.esito === 'diversa') {
           const i = d.accessi.findIndex((x) => x.id === e.id);
-          if (!d.accessi[i].altra || d.accessi[i].altra.password !== c.dati.password) {
-            d.accessi[i] = { ...d.accessi[i], altra: { password: c.dati.password, da: testo(da), quando: ora() } };
+          const altre = d.accessi[i].altre || [];
+          if (!altre.some((a) => a.password === c.dati.password)) {
+            d.accessi[i] = { ...d.accessi[i], altre: [...altre, { id: nuovoId(), password: c.dati.password, da: testo(da), quando: ora() }] };
             toccate.add(e.id);
           }
         } else if (e.esito !== 'uguale') toccate.add(e.id);
