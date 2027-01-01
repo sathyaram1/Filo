@@ -246,9 +246,9 @@
   // non divergono. Riceve il segmento GREZZO: i letterali quotati vanno visti prima.
   function segmentIsRead(seg, inPipeline, c = SENZA_CONTESTO) {
     // `%{...}` e `?{...}` senza spazio sono PowerShell normale: le graffe si isolano come
-    // token a sé prima di guardare programma e blocco. In sh, bash e zsh una graffa lì sono più parole (`ls {a,b}`).
-    const blocchi = c === SENZA_CONTESTO || !P.shellPosix(c);
-    const norm = blocchi ? String(seg).replace(/\{/g, ' { ').replace(/\}/g, ' } ') : String(seg);
+    // token a sé prima di guardare programma e blocco. In sh, bash e zsh sono più parole (`ls {a,b}`).
+    const posix = c !== SENZA_CONTESTO && P.shellPosix(c);
+    const norm = posix ? String(seg) : String(seg).replace(/\{/g, ' { ').replace(/\}/g, ' } ');
     // Il primo token dev'essere il comando NUDO: senza `isBareName` un file su disco chiamato
     // come il cmdlet fidato verrebbe scambiato per lui.
     if (!isBareName(tokens(norm)[0]) || nomeConSpazi(norm)) return false;
