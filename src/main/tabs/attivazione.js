@@ -119,7 +119,13 @@ class AttivazioneSchede {
     // La risposta a _ricontrollaModuli({ testi: true }), frame per frame (primaDiAggiornare.js).
     const da = activity.daInviare;
     if (da && typeof da === 'object' && Array.isArray(da.testi) && tab._daInviare) {
-      tab._daInviare.set(frame ? chiaveFrame(frame) : '', { testi: da.testi.map(String), incerto: da.incerto !== false });
+      const testo = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
+      tab._daInviare.set(frame ? chiaveFrame(frame) : '', {
+        testi: da.testi.map(String), incerto: da.incerto !== false, testo: testo(da.testo, 2500), intorno: testo(da.intorno, 1500),
+        gesti: (Array.isArray(da.gesti) ? da.gesti : []).slice(-1000).filter((g) => g && Number.isFinite(g.t)).map((g) => ({
+          t: g.t, come: testo(g.come, 20), nome: testo(g.nome, 80), volte: Number(g.volte) || 1, mandato: g.mandato === true, nellIndirizzo: g.nellIndirizzo === true,
+        })),
+      });
     }
   }
 
