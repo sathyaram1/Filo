@@ -139,7 +139,7 @@
     const zitto = !!zittiti[v.indirizzo];
     const dopo = { ...zittiti };
     if (zitto) delete dopo[v.indirizzo]; else dopo[v.indirizzo] = nomeDi(v);
-    return [voceMenu(`Avvisi di questo dispositivo: ${zitto ? 'accendi' : 'spegni'}`, zitto ? 'bell' : 'blocked', () => salva({ avvisiCentroZittiti: dopo }))];
+    return [voceMenu(`${zitto ? 'Accendi' : 'Spegni'} gli avvisi di questo dispositivo`, 'bell', () => salva({ avvisiCentroZittiti: dopo }))];
   }
 
   let nomiDati = '{}';
