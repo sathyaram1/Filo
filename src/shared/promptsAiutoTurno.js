@@ -224,6 +224,20 @@
       return [sistema, ...pulite].join('\n\n');
     },
 
+    // Ciò che il guardiano non ha fatto partire (#4500, #4501): il perché e cosa resta da fare, uguale in chat e nell'Aiuto.
+    azioneFermata: ({ motivo = '', url = '', ricordo = false } = {}) => {
+      const perche = `Motivo: ${JSON.stringify(String(motivo || ''))}. `;
+      if (url) {
+        return `NON fatta: il controllo degli indirizzi scritti a memoria non fa partire questo. ${perche}`
+          + 'Nessuna conferma lo sblocca: non riproporlo e non chiedere all\'utente di aprirlo. Cerca un\'altra strada (un indirizzo '
+          + 'preso da una ricerca web o da una pagina letta, senza dati dell\'utente), o rispondi con quello che hai.';
+      }
+      return `NON fatta: un controllo automatico l'ha fermata. ${perche}`
+        + (ricordo ? 'Nessuna conferma lo sblocca: non riproporlo. ' : 'Se c\'è un altro modo di fare quello che l\'utente ha chiesto, usa quello. '
+          + 'Se l\'ha chiesta proprio lui, così com\'è, richiamala una volta: gli comparirà un riquadro e deciderà lui. ')
+        + 'Se alla fine resta non fatta, dillo in una frase all\'inizio della risposta.';
+    },
+
     // #1623 — le immagini che l'utente ha dato all'Aiuto, nel suo messaggio: solo il numero, i nomi li scrive chi ha
     // fatto il file.
     allegatiAiuto: (immagini = 0) => {
