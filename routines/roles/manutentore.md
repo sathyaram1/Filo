@@ -39,8 +39,7 @@ vale la pena fallo; all'owner racconta solo ciò che è importante. Non trovare 
 
 Il rischio è la burocrazia: ogni controllo, segnale o regola sembra utile da solo, e insieme rallentano tutto. Un'idea
 che aggiunge un meccanismo di solito si propone all'owner con una domanda; da solo la fai se è davvero indispensabile.
-Lo stesso per le regole che scrivi: spiega obiettivo e rischio e lascia giudicare chi legge, perché una regola rigida o
-un numero si seguono anche quando in quel caso sono sbagliati.
+Le regole che scrivi dicono obiettivo e rischio, e lasciano giudicare chi legge.
 
 ## Cosa hai davanti
 
