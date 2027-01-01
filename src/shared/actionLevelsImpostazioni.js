@@ -75,11 +75,10 @@
       // quando si chiede, il popup mostra il testo che partirebbe.
       costo: 2,
       uscita: (a) => { const c = campiSegnalazione(a); return [c.titolo, c.testo].join('\n'); },
-      // Il prompt fa proporre a Filo la segnalazione quando ammette una mancanza: se l'utente non ha chiesto
-      // di segnalare, l'uscita è fuori dal perimetro del compito e chiede, anche a compito pulito.
-      // Con degli allegati chiede sempre: le miniature di quello che parte stanno nel riquadro (#1668).
-      perimetro: (a, ctx) => !segnalazioneConAllegati(a) && CHIESTA_SEGNALAZIONE.test(String((ctx && ctx.richiesta) || '')),
-      perchePerimetro: (a) => (segnalazioneConAllegati(a) ? 'Con degli allegati te lo chiedo sempre: guarda cosa parte.' : 'Parte solo col tuo sì: prima leggi il testo.'),
+      // Con degli allegati chiede sempre: le miniature di quello che parte stanno nel riquadro (#1668). `_proposta`, del
+      // main: l'idea di segnalare è di Filo.
+      consenso: (a) => (segnalazioneConAllegati(a) ? 'Con degli allegati te lo chiedo sempre: guarda cosa parte.'
+        : a && a._proposta === true ? 'Parte solo col tuo sì: prima leggi il testo.' : ''),
       describe: (a) => {
         // Il popup mostra il testo INTERO, mai una versione tagliata: è quello
         // che parte a nome dell'utente, e un consenso su un testo che non si
