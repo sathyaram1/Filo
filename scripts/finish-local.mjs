@@ -706,7 +706,7 @@ async function main() {
     const { specs, soloCommenti, troppoLarghi, provati, lasciati, daMappa } = specDellaScelta({ changed, base, root: albero.dir, mappa: letta?.mappa || null });
     const rigaMappa = testoDellaMappa({ letta, daMappa });
     if (rigaMappa) console.log(`\n${rigaMappa}`);
-    const motivo = spec.rilancia ? motivoDellaScelta({ changed, soloCommenti, troppoLarghi, lasciati, specs: specs.length }) : '';
+    const motivo = spec.rilancia ? motivoDellaScelta({ changed, soloCommenti, troppoLarghi, provati, lasciati, specs: specs.length }) : '';
     if (motivo) console.log(`\n${motivo}`);
     // Sul PC dell'owner gli spec arrivati da main li prova GitHub, come gli unit (D-185, #1737 giro 1).
     const divisi = specDelPc({ lontane, specs, dir: albero.dir });
