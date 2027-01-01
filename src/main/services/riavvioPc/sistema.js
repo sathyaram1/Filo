@@ -91,29 +91,12 @@ ${CS_VISTA}    [StructLayout(LayoutKind.Sequential)] struct Sessione { public in
         if (GetApplicationUserModelId(p, ref m, a) == 0) f.app = a.ToString();
       } finally { CloseHandle(p); }
     }
-    static IDesktop desktop;
-    static bool Fantasma(IntPtr h) {
-      int coperta;
-      if (DwmGetWindowAttribute(h, 14, out coperta, 4) != 0 || coperta == 0) return false;
-      if (coperta == 1) return true;
-      int qui;
-      // Senza risposta la finestra conta: meglio un riavvio in meno.
-      return desktop != null && desktop.IsWindowOnCurrentVirtualDesktop(h, out qui) == 0 && qui != 0;
-    }
     public static Finestra[] Elenco() {
       List<Finestra> trovate = new List<Finestra>();
-      if (desktop == null) { try { desktop = (IDesktop)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("aa509086-5ca9-4c25-8f95-589d3c07b48a"))); } catch { desktop = null; } }
       bool finito = EnumWindows(delegate(IntPtr h, IntPtr x) {
-        if (!IsWindowVisible(h)) return true;
-        IntPtr padrona = GetWindow(h, 4);
-        if (padrona != IntPtr.Zero && IsWindowVisible(padrona)) return true;
-        int stile = GetWindowLong(h, -20);
-        if ((stile & 0x40000) == 0 && (stile & 0x08000080) != 0) return true;
+        if (!Vista(h)) return true;
         Finestra f = new Finestra();
         f.titolo = Titolo(h);
-        Riquadro r;
-        if (f.titolo == "" && !IsIconic(h) && GetWindowRect(h, out r) && (r.r - r.l <= 1 || r.b - r.t <= 1)) return true;
-        if (Fantasma(h)) return true;
         uint pid;
         GetWindowThreadProcessId(h, out pid);
         f.h = h.ToInt64(); f.p = (int)pid; f.classe = Classe(h);
