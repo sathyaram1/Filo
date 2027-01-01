@@ -276,7 +276,9 @@ test('scaricata una versione, la carta con «Riavvia e aggiorna» resta nella ho
   const prova = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: dati, avvisoVero: false });
   scaricato(prova);
   await aspettaCarte();
-  assert.equal(carteAttive('aggiornamento-pronto').length, 1, 'passato l\'avviso a tempo, nella home non resta niente per installarla');
+  assert.equal(carteAttive('aggiornamento-pronto').length, 0, 'la carta compare anche se la versione sta per installarsi da sola');
+  await dopoUnGiorno(prova);
+  assert.equal(carteAttive('aggiornamento-pronto').length, 1, 'dopo un giorno nella home non c\'è niente per installarla');
   assert.equal(carteAttive('aggiornamento-pronto')[0].action.versione, '0.2.234');
   scaricato(prova);
   await aspettaCarte();
