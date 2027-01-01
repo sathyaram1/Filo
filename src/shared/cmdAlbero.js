@@ -718,5 +718,5 @@
     });
   }
 
-  Object.assign(P, { pezziPosix, misuraPosix, tubiPosix, comandiScritti, senzaCommentiPosix, righePiatte, righeDeiComandi, scrittureDi });
+  Object.assign(P, { pezziPosix, LINGUAGGI, misuraPosix, tubiPosix, comandiScritti, senzaCommentiPosix, righePiatte, righeDeiComandi, scrittureDi });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
