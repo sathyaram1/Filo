@@ -139,6 +139,7 @@
     if (cosa === 'ferma') st.nota.textContent = 'Finisco questa voce e mi fermo…';
     const r = await manda(cosa, { id: st.salute.id, voce: st.salute.voce || '', ...altro });
     if (!r || !r.ok) st.errore = `Non mi è riuscito${r && r.error ? `: ${r.error}` : ', riprova'}.`;
+    else if (cosa === 'trovato' && r.testo) st.errore = r.testo;
     if (cosa === 'ferma' && r && r.ok) return;
     await rileggi(bolla);
   }
