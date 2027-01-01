@@ -11,6 +11,8 @@ const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 for (const f of ['cmdClassify', 'actionLevels', 'guardianoStatico', 'riservatiNelTesto', 'pavimento', 'urlExfil']) require(join(ROOT, 'src', 'shared', `${f}.js`));
 const Riempi = require(join(ROOT, 'src', 'main', 'services', 'riempiRiservati.js'));
+require(join(ROOT, 'src', 'shared', 'constants.js'));
+require(join(ROOT, 'src', 'main', 'services', 'modelGate.js'));
 const Dopo = require(join(ROOT, 'src', 'main', 'services', 'usciteDopoUnCodice.js'));
 const SegretiLetti = require(join(ROOT, 'src', 'main', 'services', 'segretiLetti.js'));
 const X = globalThis.SN_URL_EXFIL;
