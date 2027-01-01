@@ -4,7 +4,8 @@
 
 const elenco = (s) => new Set(s.trim().split(/\s+/));
 
-// Leggono, cercano, filtrano, spostano o aprono: possono anche ricevere la cartella per nome.
+// Leggono, cercano, filtrano, spostano o aprono: possono anche ricevere la cartella per nome. Gli editor di testo e i
+// programmi degli appunti li elenca comandiLocali.js.
 const QUI = elenco(`
   ls dir vdir eza exa cat bat tac head tail less more wc nl stat file diff cmp comm cut sort uniq tr sed awk gawk mawk grep egrep fgrep zgrep
   rg ag ack fd fdfind find locate plocate mdfind tree du df ncdu pwd echo printf test [ [[ (( true false : sleep date cal basename dirname realpath readlink
