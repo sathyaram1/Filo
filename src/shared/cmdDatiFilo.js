@@ -351,7 +351,8 @@
   const MISURA_MAX = 262144;
   function daMisurare(cmd, c, variabili) {
     const comeScritta = () => [{ ...conVariabili(P.senzaCommenti(cmd, c), variabili), c }];
-    const piatte = P.shellPosix(c) && !c.espansioneIgnota ? P.righePiatte(cmd, c) : null;
+    // I testi di curl e wget li riconosce `senzaTestiDiRete`, che cicli e variabili li segue sulla riga com'è scritta.
+    const piatte = P.shellPosix(c) && !c.espansioneIgnota && !P.DI_RETE.test(cmd) ? P.righePiatte(cmd, c) : null;
     if (!piatte) return comeScritta();
     const out = [];
     for (const { riga, cicli, aTratti } of piatte) {
