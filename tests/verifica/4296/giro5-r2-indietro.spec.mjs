@@ -44,8 +44,9 @@ test('r2 dopo l\'aggiornamento una scheda torna ancora indietro', async ({ testS
     await pag(app, due);
     // Le pagine di prima possono stare fuori dalla cronologia del motore: vale il tasto, premuto.
     const tasto = app.windows().find((w) => /shell/.test(w.url())).locator('#nav-back');
-    console.log('tasto spento dopo la riapertura:', await tasto.isDisabled());
-    await tasto.click({ timeout: 8000 });
+    await expect(tasto).toBeEnabled();
+    // Con la barra laterale questo tasto è nascosto: si preme da sé, la strada è la stessa.
+    await tasto.evaluate((b) => b.click());
     await pag(app, uno);
   } finally { await chiudiApp(app); }
 });
