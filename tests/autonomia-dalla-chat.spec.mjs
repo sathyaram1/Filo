@@ -190,8 +190,7 @@ test('#811: chi legge prima di confermare non riceve il consiglio', async ({ app
   // «Al volo» vale mezzo secondo: ogni risposta qui ne prende di più, perché l'utente legge il riquadro.
   await soglieDiProva(app, { secondi: 0.5 });
   try {
-    await contaminaLaChat(app, page);
-    await confermeDiTema(app, page, 10, { attesaMs: 700 });
+    await confermeDiStile(app, page, 10, { attesaMs: 700 });
     await expect(cartaConsiglio(page)).toHaveCount(0);
     const stato = await app.evaluate(() => globalThis.SN_STORAGE.getRaw('filoConsiglioAutonomia', null));
     expect(stato.registro.length, 'le risposte sono state contate').toBe(10);
