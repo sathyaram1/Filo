@@ -84,9 +84,61 @@ class ChatAccanto {
 
   webContents() { return this.vista && !this.vista.webContents.isDestroyed() ? this.vista.webContents : null; }
 
+  // ── La barra (#4303): la sola casella, in una striscia trasparente sopra la pagina. Chi la apre: scriviOvunque.js ──
+
+  // Saputo adesso o niente: in incognito si legge la memoria della finestra, e vale dal tasto dopo.
+  aiutoAcceso() {
+    if (this.acceso === null) require('./services/interruttoreAiuto').accesoPer(this.win).then((si) => { this.acceso = si; }, () => {});
+    return this.acceso === true;
+  }
+
+  barraVisibile() { return this.modo === 'barra' && !!this.vista && this.vista.getVisible(); }
+
+  barra(dati) {
+    const wc = this.pronta ? this.webContents() : null;
+    if (wc) { try { wc.send('filo:broadcast', { type: msg().CHAT_ACCANTO_BARRA, ...dati }); } catch (_) {} }
+    else if (dati.op === 'aperta') this.inAttesa.push({ barra: dati });
+  }
+
+  // Carica la chat prima che serva: la prima lettera trova la casella già pronta.
+  prepara() {
+    if (this.vista || this._prepara || process.env.FILO_RISERVA_NUOVA_SCHEDA === '0') return;
+    this._prepara = setTimeout(() => { this._prepara = null; if (this.aiutoAcceso()) this._vista(); }, PREPARA_MS);
+    this._prepara.unref?.();
+  }
+
+  // La pagina e il colore della vista cambiano insieme: a colonna è una pagina, da barra lascia vedere quella sotto.
+  _misura(modo) {
+    const scheda = modo === 'barra' ? this.tm.activeId : null;
+    if (this.modo !== modo) {
+      this.modo = modo;
+      this.vista._filoTrasparente = modo === 'barra';
+      require('./sfondoDelTema').applica(this.vista);
+      this.barra({ op: 'modo', barra: modo === 'barra' });
+    }
+    if (scheda !== this.scheda) { this.scheda = scheda; if (scheda) this.barra({ op: 'scheda', id: scheda }); }
+  }
+
+  _posaBarra() {
+    const b = this.vista && !this.visibile() && this.tm.scriviOvunque ? this.tm.scriviOvunque.posto() : null;
+    if (this.vista && !this.visibile() && !this.tm._attivaNascosta) this._misura('barra');
+    if (!b || !this.pronta) return false;
+    const { sopra, ...dove } = b;
+    this.vista.setBounds(dove);
+    // Subito sopra la pagina: avvisi, menu e riquadri di Filo restano davanti.
+    const cv = this.win.contentView;
+    const figli = (cv.children || []).filter((v) => v !== this.vista);
+    const posto = figli.indexOf(sopra) + 1;
+    if ((cv.children || []).indexOf(this.vista) !== posto) cv.addChildView(this.vista, posto);
+    this.vista.setVisible(true);
+    return true;
+  }
+
   posa() {
     if (!this.win || this.win.isDestroyed()) return;
     const vista = this.vista;
+    if (vista && vista.webContents.isDestroyed()) return;
+    if (this._posaBarra()) return;
     // Un menu della barra che scende sulla pagina nasconde anche la chat, che gli starebbe sopra; il posto resta suo.
     if (!this.visibile() || this.tm._attivaNascosta) {
       if (vista && !vista.webContents.isDestroyed()) { vista.setVisible(false); vista.setBounds({ x: 0, y: 0, width: 0, height: 0 }); }
