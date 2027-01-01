@@ -191,7 +191,7 @@ export function blocchiDelDiff(testo) {
       file.get(prima).push({ da, n, nuovoDa: Number(m[3]), nuovoN: m[4] === undefined ? 1 : Number(m[4]) });
     }
   }
-  return { file, nuovi: [...nuovi], tolti: [...tolti] };
+  return { file, nuovi: [...nuovi], tolti: [...tolti], spostati };
 }
 
 /** Le righe (numerazione di prima) che un blocco tocca; un'aggiunta pura cade fra due, e non ne cambia nessuna: `6.5`. */
