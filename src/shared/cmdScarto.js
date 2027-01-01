@@ -69,13 +69,11 @@
     let parola = ''; // ciò che precede nella parola in corso
     for (let k = 0; k < s.length; k++) {
       const ch = s[k];
-      const fine = ch === '#' ? s.slice(k).search(/[\r\n]|$/) : -1;
-      if (fine >= 0 && !parola) {
-        if (/^#\s*requires\b/i.test(s.slice(k))) return s;
-        k += fine - 1;
-      } else if (fine >= 0) {
-        if (!/^[A-Za-z_.\\/][\w.\\/:-]*$/.test(parola)) return s;
-        out += ch;
+      if (ch === '#') {
+        const che = cancellettoPs(s, k);
+        if (!che || (che === 'commento' && /^#\s*requires\b/i.test(s.slice(k)))) return s;
+        if (che === 'commento') k += s.slice(k).search(/[\r\n]|$/) - 1;
+        else { out += ch; parola += ch; }
       } else if (ch === '<' && s[k + 1] === '#') {
         const f = s.indexOf('#>', k + 2);
         if (parola || f < 0) return s;
