@@ -86,6 +86,7 @@
     const dove = (punti) => scatola(punti.map((p) => aVista(w, h, s, p))).join(',');
     if (s.coperture.length) righe.push('Coperture già messe (x1,y1,x2,y2):', ...s.coperture.map((c) => `- ${c.id}: ${c.tipo || 'zona'} ${dove(c.p)}`));
     if (s.segni.length) righe.push('Segni già messi:', ...s.segni.map((g) => `- ${g.id}: ${g.forma}${g.testo ? ` «${g.testo.slice(0, 80)}»` : ''} ${dove(g.p)}`));
+    if (barra) righe.push(barra);
     const vivi = dati.map((d, i) => ({ d, id: `d${i + 1}` })).filter((x) => leggibile(x.d, w, h, s));
     if (vivi.length) righe.push('Dati personali trovati da Filo e ancora leggibili (posizioni esatte):', ...vivi.map((x) => `- ${x.id}: ${x.d.tipo} ${dove(angoliDi(x.d))}`));
     return righe.join('\n');
