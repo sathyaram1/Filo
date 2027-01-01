@@ -101,7 +101,6 @@ const aperta = async (app, url) => {
 };
 const attesa = (ms) => new Promise((r) => setTimeout(r, ms));
 const numero = (letta, re) => Number((re.exec(letta) || [])[1]);
-const chiamata = (id, name, args) => ({ id, name, arguments: JSON.stringify(args) });
 const schedaSu = (app, pezzo) => app.evaluate(({ BrowserWindow }, p) => {
   for (const w of BrowserWindow.getAllWindows()) {
     const t = (w._filoTabs?.tabs || []).find((x) => { try { return x.view.webContents.getURL().includes(p); } catch (_) { return false; } });
