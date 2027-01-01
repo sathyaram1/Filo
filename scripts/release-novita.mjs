@@ -256,7 +256,7 @@ export function applicaNovita(sorgente, tutte, { versione: costruita = '' } = {}
 }
 
 /** La domanda al server, sempre con un esito e mai un'eccezione. */
-export async function chiediNovita({ passphrase, versione, scarta = false, fetchImpl = fetch, url = RELEASE_NOVITA_URL, attesaMs = ATTESA_MS } = {}) {
+export async function chiediNovita({ passphrase, versione, notte = false, scarta = false, fetchImpl = fetch, url = RELEASE_NOVITA_URL, attesaMs = ATTESA_MS } = {}) {
   if (!passphrase) return { outcome: 'no_passphrase' };
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), attesaMs);
