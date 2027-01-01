@@ -500,6 +500,7 @@ app.on('before-quit', () => {
   try { require('./services/altreApp').allUscita(); } catch (_) {}
   // La scorciatoia dello stop è del sistema finché la striscia è a schermo: si restituisce uscendo.
   try { require('./strisciaLavoro').allUscita(); } catch (_) {}
+  try { require('./services/riavvioPc').allUscita(); } catch (_) {}
   try {
     // Chi scrive e cosa (la finestra ancora da riaprire, quella già chiusa) lo decide tabs.js.
     const stato = mainWindow?._filoTabs?.statoPerLUscita?.() || null;
