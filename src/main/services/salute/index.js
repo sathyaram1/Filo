@@ -763,7 +763,7 @@ async function vista({ id, tipo = 'proposta', voce = '' }) {
   const torno = tipo === 'resoconto' && tornando && tornando.id === id ? tornando : null;
   const esito = (v) => (torno && torno.voce === v.id ? 'ora' : v.tornata ? 'rimesso' : tipo === 'resoconto' ? '' : gia.has(v.id) ? 'tolto' : p.saltate.some((x) => x.id === v.id) ? 'lasciato' : v.id === p.ora ? 'ora' : '');
   const gesto = (v) => (p.stato === 'lavoro' || torno || !gia.has(v.id) ? '' : SS().tornaDriver(v) ? 'indietro' : v.tipo === 'programma' && !v.tornata ? 'reinstalla' : '');
-  const righe = (tipo === 'resoconto' ? p.fatte : voci).map((v) => ({ ...v, esito: esito(v), menu: gesto(v), torna: p.stato !== 'lavoro' && gia.has(v.id) && torna(v) }));
+  const righe = (tipo === 'resoconto' ? p.fatte : voci).map((v) => ({ ...v, esito: esito(v), menu: gesto(v), torna: p.stato !== 'lavoro' && !torno && gia.has(v.id) && torna(v) }));
   const somma = (l) => l.reduce((t, v) => t + (v.tipo === 'avvio' ? 0 : v.peso || 0), 0);
   const totale = somma(voci);
   const fatto = somma(p.fatte.filter((v) => !v.tornata));
