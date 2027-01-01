@@ -8,7 +8,7 @@
   // `esporta_dati` e `importa_dati` sono i pulsanti della pagina Sicurezza (#1268), `porta_password` è della pagina
   // Password (#4261): stesso strumento, stessa strada.
   const PULSANTI = Object.freeze(['prova_suono', 'prova_suoneria', 'prova_voce', 'prova_voce_sistema', 'rifai_intervista',
-    'ripristina_aspetto', 'ripristina_tutto', 'esporta_dati', 'importa_dati', 'azzera_usi_icone', 'rimetti_usi_icone']);
+    'ripristina_aspetto', 'ripristina_tutto', 'esporta_dati', 'importa_dati', 'azzera_usi_icone', 'rimetti_usi_icone', 'porta_password']);
 
   function pulsanteDi(action) {
     const a = action || {};
