@@ -412,11 +412,23 @@ function avvia(file, args) {
 }
 /** Riapre un programma coi suoi documenti. Il percorso l'ha letto Filo da Windows, mai una pagina o un modello. */
 async function riapri(g) {
-  if (g.app && /^[\w.-]+![\w.-]+$/.test(g.app)) return avvia(path.join(process.env.SystemRoot || process.env.windir || '', 'explorer.exe'), [`shell:AppsFolder\\${g.app}`]);
+  const { shell } = require('electron');
+  const documenti = g.documenti || [];
+  if (g.app && /^[\w.-]+![\w.-]+$/.test(g.app)) {
+    if (!documenti.length) return avvia(path.join(process.env.SystemRoot || process.env.windir || '', 'explorer.exe'), [`shell:AppsFolder\\${g.app}`]);
+    const u = await powershell('apri', { FILO_SIS_APP: g.app, FILO_SIS_DOCUMENTI: documenti.join('|') });
+    const aperti = (u ? u.voci : []).filter((v) => v.k === 'aperto').map((v) => v.v === '1');
+    // L'app non ha preso quel tipo di documento: lo apre il programma che Windows usa per lui.
+    let tutti = true;
+    for (const [i, d] of documenti.entries()) if (!aperti[i] && await shell.openPath(d)) tutti = false;
+    return tutti;
+  }
   if (!g.exe || !path.win32.isAbsolute(g.exe)) return false;
-  if (await avvia(g.exe, [...(RIPRENDONO.has(nomeExe(g.exe)) ? ['--restore-last-session'] : []), ...(g.documenti || [])])) return true;
-  // Chi chiede l'amministratore non parte da qui: lo apre Windows, con la sua domanda.
-  return !(await require('electron').shell.openPath(g.exe));
+  if (await avvia(g.exe, [...(riprende(g) ? ['--restore-last-session'] : []), ...documenti])) return true;
+  // Chi chiede l'amministratore non parte da qui: lo apre Windows, con la sua domanda. I documenti li apre a parte.
+  let bene = !(await shell.openPath(g.exe));
+  for (const d of documenti) if (await shell.openPath(d)) bene = false;
+  return bene;
 }
 const apriCartella = async (d) => !(await require('electron').shell.openPath(d));
 
