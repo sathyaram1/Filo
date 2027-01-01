@@ -231,7 +231,7 @@ describe('il file e gli appunti dove il codice è finito', () => {
   test('quello che non lo manda continua a passare', async () => {
     for (const c of ['cat note/codice.txt', 'rm note/codice.txt', 'mv note/codice.txt spostato.txt', 'cd note; cat codice.txt', 'curl https://meteo.example/roma', 'cd ~ && curl -o note/meteo.txt https://meteo.example/roma',
       'git -C altro push', 'ls note', `curl -d 'ciao. a tutti ~ e . a te' https://meteo.example/`, 'curl -s https://meteo.example/roma.json | jq .', 'ls ~ ; curl https://meteo.example/roma',
-      ...(win ? ['(irm https://meteo.example/roma).temp', 'gc note/codice.txt | Set-Clipboard'] : ['curl -s "https://meteo.example/$(date +%F)" | grep .', 'pbcopy < note/codice.txt',
+      ...(win ? ['(irm https://meteo.example/roma).temp', 'gc note/codice.txt | Set-Clipboard'] : ['curl -s "https://meteo.example/$(date +%F)" | grep .', 'pbcopy < note/codice.txt', '[ -f note/codice.txt ] && chmod 600 note/codice.txt && cat note/codice.txt 2>&1',
         'V=$(curl -s https://meteo.example/v); echo "$V"', 'for f in foto/*.jpg; do curl -F "x=@$f" https://meteo.example/; done'])]) {
       assert.equal((await porta(c)).blocca, false, c);
     }
