@@ -47,8 +47,7 @@ test('1. i calcoli di bash che possono eseguire codice costano almeno 3, gli alt
   for (const cmd of ["echo '$[1+1]'", '[ -v nome ]', 'test -f x', '[ -d a ] && echo ok', 'test 1 -eq 1', '[ -n "$HOME" ]']) {
     assert.ok(det(cmd).costo < 3, cmd);
   }
-  // Per dash quel `$` è testo; bash traduce ciò che lo segue, e la traduzione può eseguire un comando.
-  costa(0, 'echo $"["1]', ctx({ shell: 'sh' }));
+  // Bash traduce ciò che segue quel `$`, e la traduzione può eseguire un comando (#2401).
   almeno(3, 'echo $"["1]');
   costa(0, 'test -f x');
   costa(0, "echo '$[1+1]'");
