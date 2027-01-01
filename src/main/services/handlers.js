@@ -364,7 +364,6 @@ const handlerCtx = {
   ricordaLettoDallAiuto,
   ricordaLettoInChat,
   ricordaVerdettiArchiviati,
-  decisioneAzionePagina,
   azioneDellAiuto,
   segnaChatAiuto,
   chatAiutoDi,
