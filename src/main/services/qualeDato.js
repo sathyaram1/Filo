@@ -79,7 +79,7 @@ function nelPosto(dati, testo, parole) {
   if (!suoi.length) return null;
   const regole = new Set(suoi.map((d) => d.regola));
   const fra = dati.filter((d) => regole.has(d.regola));
-  return dove === TUTTI ? fra : fra.slice(dove).slice(0, 1);
+  return dove === TUTTI ? fra : [fra.at(dove)].filter(Boolean);
 }
 
 // `testi` dal più recente, `parole` quelle nel segnaposto. Torna `{ dati: [{ valore, regola, fonte }] }`, più d'uno solo se
