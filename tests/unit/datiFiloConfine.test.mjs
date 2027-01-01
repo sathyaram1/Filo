@@ -251,7 +251,9 @@ test('#2401 — un comando che entra ed esce da molte cartelle si giudica senza 
   const casa = '/home/mario/a/b/c/d/e/f';
   const giri = ['for d in {1..40}; do if [ -d $d ]; then cd $d; ls; cd ..; fi; done', 'for a in 01 02 03; do cd $a; for m in {01..12}; do cd $m; ls | wc -l; cd ..; done; cd ..; done',
     'while while for i in a b; do cd src; cd a; done; do cd c; break; done; do cd d; break; done; cat x', 'while ls; do cd a; while ls; do cd b; for i in 1 2; do cd c; done; done; done; cat x',
-    'for a in {1..60}; do for b in {1..60}; do for c in {1..60}; do cd $a/$b/$c; cat $a$b; done; done; done', 'while ls; do cd .config/*; cat *; done'];
+    'for a in {1..60}; do for b in {1..60}; do for c in {1..60}; do cd $a/$b/$c; cat $a$b; done; done; done', 'while ls; do cd .config/*; cat *; done',
+    Array.from({ length: 50 }, (_, i) => `cd d${i}; cat a.txt`).join('\n'), 'for d in a b c; do for f in * x; do cd src || y=a.txt; done; done',
+    'for a in x y z; do for b in *; do for c in *; do cd $a/$b/$c; ls; done; done; done'];
   for (const esiste of [() => 'cartella', () => null]) {
     for (const riga of giri) {
       const c = costoInUnita(() => C.toccaDatiFilo(riga, { ...LINUX, cwd: casa, esiste }), { tetto: 300 });
