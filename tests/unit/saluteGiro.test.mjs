@@ -1,0 +1,211 @@
+// #4268 — il giro della salute del computer con storage, filo e file veri; il computer letto e il modello li dice la
+// prova. Il giro dall'app sta in tests/salute-computer.spec.mjs.
+
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import Module from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+
+const require = createRequire(import.meta.url);
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const userData = cartellaTemporanea('filo-salute-');
+process.env.FILO_USER_DATA = userData;
+process.env.NODE_ENV = 'test';
+const origLoad = Module._load;
+Module._load = function (request, parent, isMain) {
+  if (request === 'electron') return { app: { getPath: () => userData, on() {} }, safeStorage: { isEncryptionAvailable: () => false }, BrowserWindow: { getAllWindows: () => [] } };
+  return origLoad.call(this, request, parent, isMain);
+};
+const Disco = require(join(ROOT, 'src', 'main', 'shim', 'storage.js'));
+globalThis.self = globalThis;
+globalThis.chrome = { storage: { local: { get: Disco.get, set: Disco.set, remove: Disco.remove } }, runtime: { sendMessage: async () => null } };
+for (const m of readFileSync(join(ROOT, 'src/main/services/loader.js'), 'utf8').matchAll(/require\(path\.join\(SHARED, '([^']+)'\)\)/g)) {
+  try { require(join(ROOT, 'src/shared', m[1])); } catch (_) { /* un modulo che vuole il main */ }
+}
+const servizio = (n) => require(join(ROOT, 'src', 'main', 'services', `${n}.js`));
+for (const n of ['ilFilo', 'filoChats']) servizio(n);
+const Salute = servizio('salute/index');
+const Azione = servizio('azioni/salute');
+const Chats = globalThis.SN_FILO_CHATS;
+const S = globalThis.SN_SALUTE;
+const St = globalThis.SN_STORAGE;
+const GIORNO = 24 * 60 * 60 * 1000;
+
+let c; // il computer finto
+function computer(altro = {}) {
+  const dir = cartellaTemporanea('filo-salute-pc-');
+  const file = (nome, tipo, peso, x = {}) => {
+    const percorso = join(dir, nome);
+    writeFileSync(percorso, nome);
+    return { id: `${tipo[0]}-${nome}`, tipo, nome, percorso, peso, ...x };
+  };
+  c = {
+    dir, custodia: join(cartellaTemporanea('filo-salute-cus-'), 'c'), adesso: Date.now(), chiamate: [], conti: [], occupato: false, liberi: 3 * S.GB, letture: 0, finita: true,
+    file: [file('Blender-setup.exe', 'installatore', 9 * S.GB, { programma: 'Blender' }), file('jre.exe', 'installatore', S.GB, { programma: 'Java 8' }), { id: 'c-chrome', tipo: 'cache', nome: 'Chrome', programma: 'Chrome', peso: 28 * S.GB, parti: [] }],
+    avvii: ['Spotify', 'Steam', 'Bitdefender'].map((nome) => ({ id: `a-${nome}`, tipo: 'avvio', nome, mio: true, conosciuto: true })),
+    spenti: new Set(), risposta: null, ...altro,
+  };
+}
+const accesi = () => c.avvii.filter((v) => !c.spenti.has(v.id));
+Salute.imposta({
+  chiama: async ({ messages }) => {
+    c.chiamate.push(messages);
+    return { text: c.risposta ?? JSON.stringify({ parla: true, frase: 'Restano [LIBERI] liberi: ne libero [LIBERA] e spengo [AVVII], *quello che non serve più*, in [TEMPO].', rari: [], avvii: ['a-Spotify', 'a-Steam', 'a-Bitdefender'].map((id) => ({ id, conosciuto: true, categoria: 'altro', motivo: 'lo apri quando vuoi' })) }) };
+  },
+  leggi: async () => { c.letture += 1; return { quando: c.adesso, disco: { liberi: c.liberi, totali: 476 * S.GB }, file: c.file.filter((v) => !v.percorso || existsSync(v.percorso)).map((v) => ({ ...v })), avvii: accesi().map((v) => ({ ...v })), programmi: [{ nome: 'Blender', versione: '4' }] }; },
+  disco: async () => ({ liberi: c.liberi, totali: 476 * S.GB }),
+  processi: async () => [], programmi: async () => [], avvii: async () => accesi(),
+  cambiaAvvio: async (v, acceso, prima) => { if (acceso) { assert.equal(prima, 'com\'era'); c.spenti.delete(v.id); } else c.spenti.add(v.id); return { ok: true, prima: 'com\'era' }; },
+  togli: async (v, { dir, adesso }) => {
+    if (c.inUso === v.id) return { ok: false, causa: 'in_uso' };
+    await (c.primaDiTogliere && c.primaDiTogliere(v));
+    if (v.tipo === 'cache') { c.liberi += v.peso; return { ok: true, peso: v.peso }; }
+    // La custodia è quella vera: si passa da uno zip senza ricontrollo, che qui non si prova.
+    const { mkdirSync, renameSync } = require('node:fs');
+    const id = `cus-${v.id}`;
+    mkdirSync(join(dir, id), { recursive: true });
+    const scheda = { id, tipo: v.tipo, nome: v.nome, percorso: v.percorso, peso: v.peso, scade: adesso + 30 * GIORNO, file: join(dir, id, v.nome) };
+    writeFileSync(join(dir, id, 'scheda.json'), JSON.stringify(scheda));
+    renameSync(v.percorso, scheda.file);
+    return { ok: true, peso: v.peso, custodia: id };
+  },
+  adesso: () => c.adesso, fermo: () => 600, cartella: () => c.custodia, intervista: async () => ({ finita: c.finita }),
+  turnoInCorso: () => c.occupato, conta: (e) => c.conti.push(e), cambiata: () => {}, annuncia: () => {},
+});
+const messaggi = async () => (await Chats.list()).flatMap((x) => x.messages).filter((m) => m.spontaneo);
+const ultimoMsg = async (tipo) => (await messaggi()).filter((m) => m.salute && m.salute.tipo === tipo).pop();
+const finoA = async (fn) => { for (let n = 0; n < 300; n++) { const r = await fn(); if (r) return r; await new Promise((r2) => setTimeout(r2, 10)); } throw new Error('non è arrivato'); };
+const proposto = async (o) => { const r = await Salute.proponi(o); await finoA(async () => (await Salute.vista({ id: r.id })) && (await messaggi()).some((m) => m.salute && m.salute.id === r.id)); await new Promise((x) => setTimeout(x, 20)); return r; };
+
+beforeEach(async () => {
+  for (const x of await Chats.list()) await Chats.remove?.(x.id);
+  await Disco.remove(['filo_salute', 'filo_chats']);
+  await St.updateSettings({ salute: { acceso: true, ogniGiorni: 7 }, privacyLevel: undefined });
+  Salute._azzera();
+  computer();
+});
+
+test('durante l\'intervista si guarda soltanto; a intervista chiusa arriva una proposta, il sì la esegue coi numeri misurati, «Annulla» rimette tutto', async () => {
+  c.finita = false;
+  assert.equal(await Salute.controlla(), 'intervista');
+  assert.deepEqual([c.letture, c.chiamate.length, (await messaggi()).length], [1, 0, 0]);
+  c.finita = true;
+  assert.equal(await Salute.controlla(), 'detto');
+  assert.equal(c.letture, 1, 'la lettura era già pronta');
+  const m = await ultimoMsg('proposta');
+  assert.match(m.text, /^Restano 3 GB liberi: ne libero 28 GB e spengo 2 programmi/);
+  assert.deepEqual([existsSync(join(c.dir, 'jre.exe')), c.spenti.size], [true, 0], 'niente prima del sì');
+  const r = await Salute.sistema(m.salute.id);
+  assert.equal(r.ok, true);
+  await r.fine;
+  assert.deepEqual([...c.spenti].sort(), ['a-Spotify', 'a-Steam'], 'l\'antivirus resta, anche se il modello lo voleva spento');
+  const res = await ultimoMsg('resoconto');
+  assert.match(res.text, /^Avevi 3 GB liberi, ora 31 GB\. All'accensione parte un programma invece di 3\. Altri 10 GB sono da parte e si liberano il /);
+  const a = await Salute.annulla(m.salute.id);
+  assert.match(a.testo, /^Ho rimesso 2 file e 2 programmi che partono da soli\. Il resto non torna/);
+  assert.deepEqual([existsSync(join(c.dir, 'jre.exe')), c.spenti.size], [true, 0]);
+  await (await Salute.rifai(m.salute.id)).fine;
+  assert.deepEqual([existsSync(join(c.dir, 'jre.exe')), c.spenti.size], [false, 2]);
+  assert.deepEqual(c.conti, ['mostrata', 'accettata', 'annullata', 'accettata']);
+  const scritto = JSON.stringify(c.chiamate);
+  for (const mai of ['jre.exe', 'Blender-setup.exe', c.dir]) assert.equal(scritto.includes(mai), false, mai);
+});
+
+test('un computer in ordine non scrive niente da solo, e a chi lo chiede si risponde', async () => {
+  computer({ liberi: 300 * S.GB, file: [], avvii: [] });
+  assert.equal((await Salute.proponi()).esito, 'niente');
+  assert.equal(c.chiamate.length, 0);
+  const r = await Salute.proponi({ chiesto: true });
+  assert.match(r.testo, /è in ordine/);
+  assert.equal((await messaggi()).length, 0);
+});
+
+test('«non toccare Java» cambia la stessa proposta e vale anche per la lettura dopo; con la crocetta torna proponibile', async () => {
+  const { id } = await proposto();
+  assert.equal((await Salute.lascia({ nome: 'Java' })).lasciati, 1);
+  await (await Salute.sistema(id)).fine;
+  assert.deepEqual([existsSync(join(c.dir, 'jre.exe')), existsSync(join(c.dir, 'Blender-setup.exe'))], [true, false]);
+  const poi = await proposto({ chiesto: true });
+  assert.equal(poi.piano.voci.some((v) => v.nome === 'jre.exe'), false);
+  assert.deepEqual((await Salute.perPreferenze()).daNonToccare, ['Java']);
+  await Salute.toglieDaNonToccare('Java');
+  assert.equal((await proposto({ chiesto: true })).piano.voci.some((v) => v.nome === 'jre.exe'), true);
+});
+
+test('«Ferma» si ferma dopo la voce in corso e «Continua» finisce; uno spegnimento a metà riprende da lì', async () => {
+  const { id } = await proposto();
+  c.primaDiTogliere = async () => { c.primaDiTogliere = null; assert.equal((await Salute.ferma(id)).ok, true); };
+  await (await Salute.sistema(id)).fine;
+  let v = await Salute.vista({ id });
+  assert.deepEqual([v.stato, v.avanzamento.fatte], ['ferma', 1]);
+  await Salute.sistema(id).then((r) => r.fine);
+  assert.equal((await Salute.vista({ id })).stato, 'fatto');
+
+  computer();
+  const due = await proposto({ chiesto: true });
+  await new Promise((via) => { c.primaDiTogliere = (x) => (x.tipo === 'installatore' ? new Promise(() => via()) : null); Salute.sistema(due.id); });
+  Salute._azzera(); // Filo si è chiuso
+  c.primaDiTogliere = null;
+  v = await Salute.vista({ id: due.id });
+  assert.deepEqual([v.stato, v.interrotto, v.avanzamento.fatte], ['ferma', true, 1]);
+  await (await Salute.sistema(due.id)).fine;
+  assert.equal((await Salute.vista({ id: due.id })).stato, 'fatto');
+});
+
+test('un sì dato giorni dopo rilegge, e se il piano è cambiato ne aspetta un altro', async () => {
+  const { id } = await proposto();
+  c.adesso += 3 * GIORNO;
+  c.avvii.push({ id: 'a-Discord', tipo: 'avvio', nome: 'Discord', mio: true, conosciuto: true });
+  c.file.push({ id: 'c-slack', tipo: 'cache', nome: 'Slack', programma: 'Slack', peso: 2 * S.GB, parti: [] });
+  const r = await Salute.sistema(id);
+  assert.equal(r.cambiato, true);
+  assert.equal(existsSync(join(c.dir, 'jre.exe')), true);
+  assert.match((await Salute.vista({ id })).testo, /^Da allora qualcosa è cambiato/);
+  await (await Salute.sistema(id)).fine;
+  assert.equal((await Salute.vista({ id })).stato, 'fatto');
+});
+
+test('con «Chiedi sempre» il modello non si chiama, e il piano tiene solo ciò che il codice sa da sé', async () => {
+  await St.updateSettings({ privacyLevel: 'sempre' });
+  assert.equal(globalThis.SN_LIVELLI_PRIVACY.regola(await St.getSettings()).livello, 'sempre');
+  const r = await proposto();
+  assert.equal(c.chiamate.length, 0);
+  assert.deepEqual(r.piano.voci.map((v) => v.tipo).sort(), ['cache', 'installatore', 'installatore']);
+});
+
+test('una voce in uso si lascia e si dice; un avvio riacceso a mano non si ripropone; dopo un no Filo tace', async () => {
+  c.inUso = 'i-jre.exe';
+  const { id } = await proposto();
+  await (await Salute.sistema(id)).fine;
+  assert.match((await ultimoMsg('resoconto')).text, /Ho lasciato una cosa: in uso\./);
+  c.spenti.delete('a-Spotify');
+  const poi = await proposto({ chiesto: true });
+  assert.equal(poi.piano.voci.some((v) => v.id === 'a-Spotify'), false);
+  await Salute.rifiuta(poi.id);
+  c.adesso += 8 * GIORNO;
+  const quanti = (await messaggi()).length;
+  assert.equal(await Salute.controlla(), 'già detto');
+  assert.equal((await messaggi()).length, quanti);
+  await Salute.rifiuta('', { sempre: true });
+  assert.equal(await Salute.controlla(), 'spenta');
+});
+
+test('in chat: la proposta aspetta la fine del turno, e nel turno in cui nasce il modello non può dirsi di sì da solo', async () => {
+  c.occupato = true;
+  const fai = (a) => Azione.SALUTE_COMPUTER({ type: 'SALUTE_COMPUTER', ...a });
+  const g = await fai({ operazione: 'guarda', gb: 100 });
+  assert.deepEqual([g.executed, g.output.proposta, g.output.basta, g.output.nomi], [true, true, false, ['Spotify', 'Steam']]);
+  assert.equal(JSON.stringify(g.output).includes('jre.exe'), false);
+  assert.equal((await fai({ operazione: 'sistema' })).executed, false);
+  assert.equal((await messaggi()).length, 0);
+  c.occupato = false;
+  await finoA(() => ultimoMsg('proposta'));
+  await finoA(async () => (await fai({ operazione: 'sistema' })).executed);
+  await finoA(() => ultimoMsg('resoconto'));
+  assert.equal((await fai({ operazione: 'rimetti', gruppo: 'installatore' })).output.quanti, 2);
+  assert.equal(existsSync(join(c.dir, 'jre.exe')), true);
+});
