@@ -349,7 +349,6 @@ test.describe('un comando di Filo', () => {
   test.afterAll(() => Object.values(DURATA).forEach(ferma));
 
   test('che aspetta il sì, o lasciato acceso in sottofondo, ferma l\'aggiornamento; finito, no', async ({ app }) => {
-    test.setTimeout(90_000);
     const h = await home(app);
     await h.locator('#input').fill(`/sleep ${DURATA.aMano} &`);
     await h.keyboard.press('Enter');
