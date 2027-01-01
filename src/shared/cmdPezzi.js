@@ -65,7 +65,7 @@
     const sottoComandi = (testo) => {
       for (let k = 0; k < testo.length; k++) {
         if (testo[k] === '`') k += 1;
-        else if (testo[k] === '$' && testo[k + 1] === '(') { const f = fineGruppo(testo, k + 2); dentro(testo.slice(k + 2, f)); k = f; }
+        else if (testo[k] === '$' && testo[k + 1] === '(') { const f = fineGruppo(testo, k + 2, come); dentro(testo.slice(k + 2, f)); k = f; }
       }
     };
     for (let i = 0; i < s.length; i++) {
