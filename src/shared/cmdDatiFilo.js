@@ -376,16 +376,11 @@
     c0.espansioneIgnota = espansioneIgnota(cmd, famigliaDi(c0));
     const altra = c0.espansioneIgnota ? null : altraShell(cmd, famigliaDi(c0), ctx);
     if (altra) return comeToccaDatiFilo(altra.cmd, altra.ctx);
-    for (const { testo: t, ripristina: torna, c } of daMisurare(cmd, c0, ctx.variabili)) {
-      for (const scritta of comeLaShell(t, c) || [t]) {
-        const riga = c.espansioneIgnota ? scritta : senzaTestiDiRete(scritta, c);
-        const r = rigaTocca(riga, c, dati, sonda, torna, true) || rigaTocca(riga, c, dati, sonda, torna, false);
-        if (r) return r;
-        const vuota = P.shellPosix(c) ? senzaIgnoti(riga) : riga;
-        if (vuota !== riga && rigaTocca(vuota, { ...c, soloDentro: true }, dati, sonda, torna, true)) return 'percorso';
-      }
+    if (P.shellPosix(c0) && !c0.espansioneIgnota && !P.DI_RETE.test(cmd)) {
+      const { tutta, come } = posixTocca(cmd, { c0, dati, sonda, variabili: ctx.variabili || {} });
+      if (tutta || come) return come;
     }
-    return '';
+    return testoTocca(conVariabili(P.senzaCommenti(cmd, c0), ctx.variabili), { c0, dati, sonda });
   }
 
   // Un pezzo che si sa solo eseguendo, attaccato a un nome, può non valere niente: ``.`true`config`` è `.config`. La riga si
