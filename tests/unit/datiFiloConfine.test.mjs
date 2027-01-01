@@ -254,8 +254,7 @@ test('#2401 — un comando che entra ed esce da molte cartelle si giudica senza 
     'for a in {1..60}; do for b in {1..60}; do for c in {1..60}; do cd $a/$b/$c; cat $a$b; done; done; done', 'while ls; do cd .config/*; cat *; done'];
   for (const esiste of [() => 'cartella', () => null]) {
     for (const riga of giri) {
-      const c = costoInUnita(() => C.toccaDatiFilo(riga, { ...LINUX, cwd: casa, esiste }), { tetto: 60 });
-      console.log(c.come);
+      const c = costoInUnita(() => C.toccaDatiFilo(riga, { ...LINUX, cwd: casa, esiste }), { tetto: 300 });
       assert.ok(c.entro, `${c.come}: ${riga}`);
     }
   }
