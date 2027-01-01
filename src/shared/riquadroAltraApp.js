@@ -11,7 +11,21 @@
   function costo(a) {
     const x = altraApp(a);
     const l = x ? x.livello : null;
+    if (x && /:denaro$/.test(String(x.motivo || ''))) return 4;
     return l === 1 || l === 2 || l === 3 ? l : 3;
+  }
+  // Filo non sa che cosa tocca il gesto: lo rivede il guardiano coi fatti qui sotto.
+  function ignota(a) {
+    const x = altraApp(a);
+    return !x || (costo(a) === 3 && ['', 'pixel', 'non-risolto', 'fuoco-ignoto'].includes(String(x.motivo || '')));
+  }
+  function fatti(a) {
+    const x = altraApp(a);
+    if (!x) return [];
+    return [
+      x.applicazione && `applicazione: ${x.applicazione}`, x.finestra && `finestra: ${x.finestra}`,
+      x.nome ? `controllo: ${NOMI_RUOLO[x.ruolo] || 'controllo'} «${x.nome}»` : (x.controllo || x.fuoco) && 'controllo senza nome',
+    ];
   }
   const NOMI_RUOLO = {
     pulsante: 'il pulsante', campo: 'il campo', casella: 'la casella', opzione: 'l\'opzione', collegamento: 'il collegamento',
