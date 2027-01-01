@@ -321,6 +321,14 @@ body { container: dash-pagina / inline-size; }
 .dash-carta-voce-coda { flex: none; font-size: 11px; color: var(--dash-ink-mute); font-variant-numeric: tabular-nums; }
 /* Un nome di sito lungo si accorcia dall'inizio: di chi è il sito lo dice la fine. */
 .dash-carta-voce-coda.sito { flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; }
+.dash-carta-voce-coda.lunga { flex: 0 1 auto; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Ciò che si perde va letto intero: la riga va a capo, e pesa più di quelle che tornano. */
+.dash-carta-voce.rischio { color: var(--dash-ink); align-items: baseline; }
+.dash-carta-voce.rischio .dash-carta-voce-testo { white-space: normal; }
+.dash-carta-voce.rischio .dash-carta-voce-ico { align-self: flex-start; }
+.dash-carta-voce.ferma { cursor: inherit; }
+.dash-carta-voce.ferma:hover { background: transparent; }
+.dash-carta-nota { margin-top: 6px; font-size: 12px; color: var(--dash-ink-mute); }
 .dash-carta-voce-ico {
   flex: none;
   width: 16px;
