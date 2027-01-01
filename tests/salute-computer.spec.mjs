@@ -1,5 +1,5 @@
 // #4268 — La salute del computer dall'app vera: il computer letto e il modello li dice la prova, i file e la custodia sono
-// veri. La proposta, il corsivo, il sì, «Annulla», il piano cambiato a parole, il dubbio, le Preferenze.
+// veri. La proposta, il corsivo, il sì, «Ferma», «Annulla», il piano cambiato a parole, il dubbio, l'intervista a metà.
 // Regole: patterns/il-modello-propone-e-il-codice-tocca-il-computer.md.
 
 import { test, expect } from './fixtures/electron.mjs';
