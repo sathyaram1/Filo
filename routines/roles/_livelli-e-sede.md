@@ -12,7 +12,7 @@ Il livello misura la modifica sul suo obiettivo:
   buco di sicurezza, una perdita di dati o Filo inutilizzabile con un'azione normale. Una **libreria di altri** che il
   ramo aggiunge senza il sì dell'owner (D-468) vale 3, senza `?`: si corregge togliendola, e se serve la chiede chi
   corregge.
-- **2**: risolve in meno dell'80% dei casi, o introduce un problema nuovo meno grave dell'originale.
+- **2**: in una parte non rara dei casi non risolve, o introduce un problema nuovo meno grave.
 - **1**: fallisce in un caso molto raro, introduce un problema raro o molto più lieve, o resta un miglioramento incerto.
 
 Verifica che il rilievo sia reale. Fra due livelli vale il più basso.
