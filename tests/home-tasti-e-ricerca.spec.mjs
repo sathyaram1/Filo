@@ -23,6 +23,7 @@ const fuori = (page, id) => page.locator(`#altroFuori .dash-altro-app[data-id="$
 // La home intera, ricaricata: quella aperta all'avvio era ancora quella del primo incontro.
 async function casa(app) {
   await homeIntera(app);
+  await grigliaDiPrima(app);
   const page = await home(app);
   await page.reload();
   await page.waitForLoadState('domcontentloaded');
