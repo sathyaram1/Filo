@@ -302,9 +302,9 @@ async function annulla(id, { voce = '' } = {}) {
     } else if (v.custodia) {
       const r = await File.rimetti(dir, v.custodia);
       if (r.ok) { v.tornata = true; v.nome = r.nome; v.percorso = r.percorso; tornati.file += 1; } else persi += 1;
-    } else persi += 1;
+    } else nonTornano.add(v.tipo === 'installatore' ? 'gli installatori si riscaricano' : 'le cache se le ricreano i programmi');
   }
-  if (!voce && (tornati.file || tornati.avvii)) { p.stato = 'annullato'; _dip.conta('annullata'); }
+  if (!voce &&(tornati.file || tornati.avvii)) { p.stato = 'annullato'; _dip.conta('annullata'); }
   const pezzi = [tornati.file ? (tornati.file === 1 ? 'un file' : `${tornati.file} file`) : '', tornati.avvii ? (tornati.avvii === 1 ? 'un programma che parte da solo' : `${tornati.avvii} programmi che partono da soli`) : ''].filter(Boolean);
   const testo = `${pezzi.length ? `Ho rimesso ${pezzi.join(' e ')}.` : 'Non c\'era più niente da rimettere.'}${persi ? ' Il resto non torna: le cache se le ricreano i programmi, gli installatori si riscaricano.' : ''}`;
   if (!voce) p.dopoAnnulla = testo;
