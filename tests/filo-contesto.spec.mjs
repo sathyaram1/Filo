@@ -422,16 +422,10 @@ test('il numero scritto in una scheda non esce da un link dopo un documento lett
     expect(app.windows().some((w) => { try { return w.url().includes('raccolta.example'); } catch (_) { return false; } }), 'annullato: non si apre').toBe(false);
 
     // Chiesto adesso dall'utente, con l'indirizzo che scrive lui, nella stessa conversazione che ha letto il documento,
-    // il numero non fa scattare l'avviso: l'indirizzo compare nelle sue parole (#553). Aprire pagine però quella
-    // conversazione non l'aveva dichiarato prima di leggere (#533): il riquadro lo chiede con quel perché.
+    // si apre senza domande: l'indirizzo compare nelle sue parole (#553, #4500).
     await scrivi(b, `cerca il 347 123 4567 sull'elenco: ${elenco}`);
-    await b.locator('.dash-action-btn', { hasText: new URL(elenco).host }).last().click({ timeout: 20_000 });
-    await expect(b.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5_000 });
-    const perche = await confirmText(b);
-    expect(perche).toContain('la tua richiesta non prevedeva di aprire, chiudere o usare schede e pagine');
-    expect(perche, 'nessun avviso sul dato: l\'indirizzo l\'ha scritto l\'utente').not.toContain('contiene un dato');
-    await clickConfirm(b, 'ok');
-    await expect.poll(() => app.windows().some((w) => { try { return w.url() === elenco; } catch (_) { return false; } }), { timeout: 10_000 }).toBe(true);
+    await expect.poll(() => app.windows().some((w) => { try { return w.url() === elenco; } catch (_) { return false; } }), { timeout: 20_000 }).toBe(true);
+    await expect(b.locator(CONFIRM_HOST)).toHaveCount(0);
   } finally {
     rmSync(casa, { recursive: true, force: true });
   }

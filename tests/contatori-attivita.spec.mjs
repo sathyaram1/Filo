@@ -8,6 +8,7 @@ import { electron } from './helpers/electronAlTurno.mjs';
 import { writeFileSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { guardianoPassa } from './helpers/chatFinta.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 
@@ -399,17 +400,11 @@ async function memoriaFinta(app) {
     globalThis.SN_PROVIDERS.completeWithFallback = rispondi;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = rispondi;
   });
+  await guardianoPassa(app);
 }
-// Il turno, e il sì dell'utente nel riquadro alla memoria che lascia da confermare.
-const turno = (app, chatId, userMessage) => app.evaluate(async (_e, a) => {
-  const r = await globalThis.SN_HANDLE_FILO_CHAT({ userMessage: a.userMessage, threadHistory: [], chatId: a.chatId });
-  for (const x of (r && r.actions) || []) {
-    if (x && x._confirm && x.type === 'SALVA_LEZIONE') {
-      await globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.FILO_CONFIRM_ACTION, action: x, chatId: a.chatId }, { url: 'filo://newtab/' });
-    }
-  }
-  return r;
-}, { chatId, userMessage });
+const turno = (app, chatId, userMessage) => app.evaluate(
+  (_e, a) => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: a.userMessage, threadHistory: [], chatId: a.chatId }), { chatId, userMessage },
+);
 
 test('il riordino e le righe tolte e rimesse dal quaderno si contano senza il testo', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);

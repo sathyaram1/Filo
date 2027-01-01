@@ -2,7 +2,7 @@
 // correggono e si tolgono, dal quaderno e in chat, e dal messaggio dopo il modello ha davanti il diario com'è adesso.
 // Senza il lavoro ogni prova è rossa: il diario non si vedeva da nessuna parte.
 import { test, expect } from './fixtures/electron.mjs';
-import { home, modelloFinto, ripristina, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
+import { home, modelloFinto, guardianoPassa,ripristina, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { clickConfirm, confirmText, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
@@ -206,16 +206,13 @@ test('in chat: «dimentica» e «correggi» trovano la riga del diario quando la
       { toolCalls: [{ id: 'c1', name: 'memoria', arguments: JSON.stringify({ azione: 'correggi', testo: 'relatore', nuovo: 'scritta la mail alla segreteria' }) }] },
       { text: 'Corretta.' },
     ]);
+    await guardianoPassa(app);
     await chiedi(page, 'dimentica di Pepe');
     await expect(page.locator('.dash-bubble').filter({ hasText: 'Tolta.' })).toBeVisible({ timeout: 15_000 });
-    expect(await sezione(app)).not.toContain('Pepe');
+    await expect.poll(() => sezione(app), { timeout: 15_000 }).not.toContain('Pepe');
     expect(await app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.diario()).nascoste.map((n) => n.testo))).toEqual(['00:00 portato Pepe dal veterinario']);
 
     await chiedi(page, 'non era il relatore, era la segreteria');
-    await expect.poll(() => confirmText(page), { timeout: 15_000 }).toContain('segreteria');
-    expect(await confirmText(page)).toContain('scritta la mail al relatore');
-    expect(await confirmText(page), 'cambia solo quella cosa del giorno').not.toMatch(/Lisbona|giorno intero/);
-    await clickConfirm(page, 'ok');
     await expect.poll(() => sezione(app), { timeout: 15_000 }).toMatch(/\d+\/\d+: scritta la mail alla segreteria, prenotato il volo per Lisbona/);
     expect(await sezione(app)).not.toContain('relatore');
     await bolla(page, 'Corretta.');
@@ -223,16 +220,14 @@ test('in chat: «dimentica» e «correggi» trovano la riga del diario quando la
     // Il pezzo lo nomina, ma riscrive il giorno intero: è la riga del giorno a cambiare, non un'ora che direbbe tutto due volte.
     const giorno = (await sezione(app)).match(/\d+\/\d+: scritta[^\n]*/)[0];
     await modelloFinto(app, [usa('correggi', { testo: 'Lisbona', nuovo: giorno.replace('Lisbona', 'Porto') }), { text: 'Anche il volo.' }]);
+    await guardianoPassa(app);
     await chiedi(page, 'e il volo era per Porto');
-    await expect.poll(() => confirmText(page), { timeout: 15_000 }).toContain('È la riga di un giorno intero');
-    await scrollConfirmToEnd(page);
-    await clickConfirm(page, 'ok');
     await expect.poll(() => sezione(app), { timeout: 15_000 }).toContain(giorno.replace('Lisbona', 'Porto'));
     expect((await sezione(app)).split('segreteria').length - 1).toBe(1);
   } finally { await ripristina(app); }
 });
 
-test('in chat: un giorno che dice anche altro non si sostituisce con un pezzo; con la riga intera, il riquadro avverte', async ({ app }) => {
+test('in chat: un giorno che dice anche altro non si sostituisce con un pezzo; con la riga intera cambia', async ({ app }) => {
   test.setTimeout(120_000);
   const page = await home(app);
   await semina(app, DIARIO);
@@ -247,12 +242,8 @@ test('in chat: un giorno che dice anche altro non si sostituisce con un pezzo; c
       usa('correggi', { testo: `${testa} mail alla segreteria, volo per Porto`, nuovo: 'mail alla segreteria, volo per Oporto' }),
       { text: 'Corretta.' },
     ]);
+    await guardianoPassa(app);
     await chiedi(page, 'non Porto, Oporto');
-    await expect.poll(() => confirmText(page), { timeout: 15_000 }).toContain('È la riga di un giorno intero');
-    expect(await confirmText(page)).toContain('mail alla segreteria, volo per Oporto');
-    await page.screenshot({ path: 'tests/.shots/quaderno-diario-giorno-intero.png' });
-    await scrollConfirmToEnd(page);
-    await clickConfirm(page, 'ok');
     await expect.poll(() => sezione(app), { timeout: 15_000 }).toContain('mail alla segreteria, volo per Oporto');
     expect(messaggio((await chiamateAlModello(app))[1]), 'al modello torna la riga intera').toMatch(/riga di un giorno intero.*mail alla segreteria, volo per Porto/);
   } finally { await ripristina(app); }
@@ -330,11 +321,12 @@ test('cancellato per sempre un testo che un\'altra riga dice ancora, i turni pas
   test.setTimeout(120_000);
   const casa = await home(app);
   await semina(app, DIARIO);
-  const passato = /"role":"tool"[^}]*Dimenticate [^}]*portato Pepe dal veterinario/;
   try {
     await modelloFinto(app, [usa('dimentica', { testo: 'Pepe' }), { text: 'Tolta.' }, { text: 'Uno.' }, { text: 'Due.' }]);
+    await guardianoPassa(app);
     await chiedi(casa, 'dimentica di Pepe');
     await bolla(casa, 'Tolta.');
+    await expect.poll(() => app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.carica()).nascoste.length), { timeout: 15_000 }).toBe(1);
     // La stessa cosa detta in un'altra conversazione: una riga uguale, nata da lì.
     await app.evaluate(async () => {
       const C = globalThis.SN_COMPATTAZIONE;
@@ -343,7 +335,7 @@ test('cancellato per sempre un testo che un\'altra riga dice ancora, i turni pas
     });
     const page = await openTab(QUADERNO);
     await perSempre(page, 'Pepe');
-    expect(await riceve(app, casa, 'ciao', 'Uno.')).toMatch(passato);
+    expect(await riceve(app, casa, 'ciao', 'Uno.')).toContain('portato Pepe dal veterinario');
     await riga(page, 'Pepe').locator('.qd-tasto.qd-via').click({ force: true });
     await perSempre(page, 'Pepe');
     expect(await riceve(app, casa, 'buongiorno', 'Due.')).not.toContain('portato Pepe dal veterinario');
@@ -396,9 +388,10 @@ test('in chat: di un giorno se ne va solo il pezzo; cancellato per sempre, da qu
       usa('dimentica', { testo: 'Pepe', per_sempre: true }), { text: 'Aspetto il tuo sì.' },
       { text: 'Eccomi.' },
     ]);
+    await guardianoPassa(app);
     await chiedi(casa, 'dimentica che ho scritto al relatore');
     await bolla(casa, 'Tolta la mail.');
-    expect(await sezione(app)).not.toContain('relatore');
+    await expect.poll(() => sezione(app), { timeout: 15_000 }).not.toContain('relatore');
     expect(await sezione(app)).toContain('prenotato il volo per Lisbona');
     expect(await app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.diario()).nascoste.map((n) => n.testo))).toEqual(['10:00 scritta la mail al relatore']);
 
@@ -416,37 +409,39 @@ test('in chat: di un giorno se ne va solo il pezzo; cancellato per sempre, da qu
   } finally { await ripristina(app); }
 });
 
-test('in chat: se dal diario se ne va più di quello che si è detto, Filo chiede; una correzione lunga passa', async ({ app }) => {
+test('in chat: se dal diario se ne va più di quello che si è detto, la riga dice tutto e «Annulla» lo rimette; una correzione lunga passa', async ({ app }) => {
   test.setTimeout(120_000);
   const casa = await home(app);
   await semina(app, [...DIARIO, { giorniFa: 3, h: 9, testo: 'mando la mail al notaio', riga: 'mandata la mail al notaio' }]);
   const lunga = `portato Pepe dal veterinario ${'e poi ancora '.repeat(90)}fine`;
   try {
-    // Fermo sulla conferma il turno finisce lì: ogni passo ha il suo modello.
     await modelloFinto(app, [usa('dimentica', { testo: 'mail' }), { text: 'Va bene.' }]);
+    await guardianoPassa(app);
     await chiedi(casa, 'dimentica le mail');
-    await expect.poll(() => confirmText(casa), { timeout: 15_000 }).toContain('mail al notaio');
-    expect(await confirmText(casa)).toContain('mail al relatore');
-    await clickConfirm(casa, 'cancel');
-    expect(await sezione(app)).toMatch(/mail al notaio[^]*mail al relatore/);
+    const ricordi = casa.locator('#bubbles .dash-ricordi .dash-imparato');
+    await expect(ricordi).toHaveCount(2, { timeout: 15_000 });
+    await expect(ricordi.filter({ hasText: 'mail al notaio' })).toHaveCount(1);
+    await expect(ricordi.filter({ hasText: 'mail al relatore' })).toHaveCount(1);
+    expect(await sezione(app)).not.toContain('mail');
+    for (const quale of ['mail al notaio', 'mail al relatore']) {
+      await ricordi.filter({ hasText: quale }).getByRole('button', { name: 'Annulla' }).click();
+      await expect.poll(() => sezione(app), { timeout: 10_000 }).toContain(quale);
+    }
 
     expect(lunga.length).toBeGreaterThan(1100);
     await modelloFinto(app, [usa('correggi', { testo: 'Pepe', nuovo: lunga }), { text: 'Corretta davvero.' }]);
+    await guardianoPassa(app);
     await chiedi(casa, 'correggi Pepe');
-    await expect.poll(() => confirmText(casa), { timeout: 15_000 }).toContain('e poi ancora');
-    await scrollConfirmToEnd(casa);
-    await clickConfirm(casa, 'ok');
     await expect.poll(() => sezione(app), { timeout: 15_000 }).toContain(`00:00 ${lunga}`);
     await bolla(casa, 'Corretta davvero.');
 
-    // Un giorno scritto dall'utente non ha più pezzi: intero, e dicendolo.
+    // Un giorno scritto dall'utente non ha più pezzi: se ne va intero.
     const id = await app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.diario()).giorni.find((g) => g.testo.includes('Lisbona')).id);
     await app.evaluate((_e, id) => globalThis.SN_COMPATTAZIONE.correggiRiga(id, 'mail alla segreteria, volo per Porto'), id);
     await modelloFinto(app, [usa('dimentica', { testo: 'Porto' }), { text: 'Va bene.' }]);
+    await guardianoPassa(app);
     await chiedi(casa, 'dimentica Porto');
-    await expect.poll(() => confirmText(casa), { timeout: 15_000 }).toContain('Dice anche altro');
-    expect(await confirmText(casa)).toContain('mail alla segreteria');
-    await clickConfirm(casa, 'ok');
+    await expect(ricordi.filter({ hasText: 'mail alla segreteria, volo per Porto' })).toHaveCount(1, { timeout: 15_000 });
     await expect.poll(() => sezione(app), { timeout: 15_000 }).not.toContain('Porto');
   } finally { await ripristina(app); }
 });

@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import '../helpers/senzaSessione.mjs';
 import '../../src/shared/capabilities.js';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
-import { bloccoDaRiscrivere, contestoRedattore, controllaNovita, linkDi, minorPrima, righeDelMese, PUNTO_MAX, PRIMO_MAX, main } from '../../scripts/redattore.mjs';
+import { contestoRedattore, controllaNovita, linkDi, minorPrima, noteDaLeggere, righeDelMese, PUNTO_MAX, PRIMO_MAX, main } from '../../scripts/redattore.mjs';
 import { applicaNovita, impronta } from '../../scripts/release-novita.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -20,7 +20,7 @@ const blocco = {
   fixes: [{ testo: 'Il download non si blocca.', segnalazione: [812, 815] }],
 };
 const SFONDO = 'Ora la home può avere una tua foto come sfondo: incollala in chat e chiedilo a Filo.';
-const punto = (testo, altro = {}) => ({ testo, da: [1], capacita: 'sfondo-home', ...altro });
+const punto = (testo, altro = {}) => ({ testo, da: [1], capacita: 'sfondo-home', importanza: 3, ...altro });
 const consegna = (punti, altro = {}) => controllaNovita({ versione: '0.3.38', punti, ...altro }, { blocco });
 const errori = (r) => (r.errori || []).join('\n');
 
@@ -29,7 +29,7 @@ describe('i punti del giorno', () => {
     const r = consegna([punto(SFONDO)]);
     assert.equal(r.ok, true, errori(r));
     assert.deepEqual(r.novita, {
-      versione: '0.3.38', punti: [{ testo: SFONDO, segnalazione: 2649 }], fonti: [{ righe: [impronta(blocco.features[0])] }],
+      versione: '0.3.38', punti: [{ testo: SFONDO, segnalazione: 2649 }], fonti: [{ righe: [impronta(blocco.features[0])] }], importanza: [3],
       originali: [...blocco.features, ...blocco.fixes].map(impronta),
     });
     const due = consegna([punto(SFONDO, { da: [1, 3] })]);
@@ -104,7 +104,8 @@ describe('i punti del giorno', () => {
     assert.match(errori(consegna([punto(SFONDO), punto(SFONDO)])), /scritto due volte/);
     for (const da of [undefined, [], [0], [4], ['1'], 1.5]) assert.match(errori(consegna([punto(SFONDO, { da })])), /numeri delle righe da cui nasce, da 1 a 3/, JSON.stringify(da));
     for (const storto of ['Solo testo.', null, { testo: '  ' }]) assert.match(errori(consegna([storto])), /il punto 1 non ha testo/);
-    assert.match(errori(controllaNovita({ versione: '0.3.37', punti: [] }, { blocco })), /il blocco in cima è 0\.3\.38/);
+    for (const importanza of [undefined, 0, 6, 2.5, '3']) assert.match(errori(consegna([punto(SFONDO, { importanza })])), /importanza è un numero da 1 a 5/, String(importanza));
+    assert.match(errori(controllaNovita({ versione: '0.3.37', punti: [] }, { blocco })), /la prossima è 0\.3\.38/);
   });
 
   test('ciò che il redattore consegna entra nel registro, e le righe dei worker restano', () => {
@@ -157,12 +158,12 @@ describe('il contesto del redattore', () => {
     const ctx = contestoRedattore({ blocco: minor, mese });
     assert.match(ctx, /il riquadro racconta il mese finito/);
     assert.match(ctx, /Il mese:\n1\. \[segnalazione 900\] Scelta del 30\.\n2\. Correzione scelta\.\n3\. \[segnalazioni 812, 815\] Ritoccata\./);
-    const r = controllaNovita({ versione: '0.4.0', punti: [punto(SFONDO)] }, { blocco: minor, mese });
-    assert.deepEqual(r.novita, { versione: '0.4.0', punti: [{ testo: SFONDO, segnalazione: 900 }], fonti: [{ righe: [impronta(scelta)] }], originali: [] });
+    const r = controllaNovita({ versione: '0.4.0', punti: [punto(SFONDO)] }, { blocco: minor, mese, minor: '0.4.0' });
+    assert.deepEqual(r.novita, { versione: '0.4.0', punti: [{ testo: SFONDO, segnalazione: 900 }], fonti: [{ righe: [impronta(scelta)] }], importanza: [3], riassume: '0.4.0', originali: [] });
   });
 });
 
-describe('le righe della prossima pubblicazione, quando main ha appena cambiato numero (#3487)', () => {
+describe('le righe della prossima pubblicazione, con main più avanti (#3487)', () => {
   const registro = (blocchi) => `const NOTES = [\n${blocchi.map(([v, f]) => `  { version: '${v}', date: '2027-01-01', features: ${JSON.stringify(f)}, fixes: [] },`).join('\n')}\n];`;
   // Le corse di GitHub: solo il commit `sha` ha le prove importanti finite.
   const verde = (sha) => ({ gh: async (u) => (/\/jobs/.test(u) ? { jobs: [{ name: 'unit-windows', conclusion: 'success' }] }
@@ -183,25 +184,20 @@ describe('le righe della prossima pubblicazione, quando main ha appena cambiato 
     return { radice, scrivi };
   }
 
-  test('con la minor appena scritta e le prove in corsa, il redattore ha la minor e il mese; le righe fuse dopo no', async () => {
+  test('con la minor appena scritta e le prove in corsa: il mese c’è già, le righe restano quelle dell’ultimo verde', async (t) => {
     const { radice, scrivi } = repo();
+    copyFileSync(join(REPO, 'src', 'shared', 'capabilities.js'), join(radice, 'src', 'shared', 'capabilities.js'));
     const prima = scrivi([['0.3.45', ['Del 31.']], ['0.3.44', ['Del 30.']]]);
-    const minor = scrivi([['0.4.0', ['Del 31.']], ['0.3.44', ['Del 30.']]]);
-    scrivi([['0.4.0', ['Del 31.', 'Fusa dopo.']], ['0.3.44', ['Del 30.']]]);
-    const b = await bloccoDaRiscrivere(radice, '', verde(prima));
-    assert.deepEqual([b.motivo, b.blocco.version, b.blocco.features, b.commit, b.inCorsa], [undefined, '0.4.0', ['Del 31.'], minor, true]);
-    assert.deepEqual(righeDelMese({ versione: '0.4.0', note: b.note }), ['Del 30.']);
-    assert.match(contestoRedattore({ ...b, commit: b.commit }), /il primo di main con questo numero/);
-    const poi = await bloccoDaRiscrivere(radice, '', verde(minor));
-    assert.deepEqual([poi.commit, poi.inCorsa], [minor, undefined], 'verdi le sue prove, è l’ultimo verde');
-  });
-
-  test('stesso numero su main: valgono le righe dell’ultimo verde, non quelle arrivate dopo', async () => {
-    const { radice, scrivi } = repo();
-    const prima = scrivi([['0.3.45', ['Una.']]]);
-    scrivi([['0.3.45', ['Una.', 'Dopo.']]]);
-    const b = await bloccoDaRiscrivere(radice, '', verde(prima));
-    assert.deepEqual([b.commit, b.blocco.features, b.inCorsa], [prima, ['Una.'], undefined]);
+    scrivi([['0.4.0', ['Fusa dopo.']], ['0.3.45', ['Del 31.']], ['0.3.44', ['Del 30.']]]);
+    const b = await noteDaLeggere(radice, '', verde(prima));
+    assert.deepEqual([b.motivo, b.note[0].version, b.commit], [undefined, '0.3.45', prima]);
+    const out = []; const log = console.log;
+    console.log = (x) => out.push(String(x));
+    t.after(() => { console.log = log; });
+    assert.equal(await main([], { root: radice, verde: async () => ({ sha: prima }),
+      mese: async () => ({ outcome: 'ok', body: { ok: true, giorni: [], raccontate: { da: '0.3.45', mese: '0.3.44', righe: [] } } }) }), 0);
+    assert.match(out.join('\n'), /Novità:\n1\. Del 31\.\n[\s\S]*Il mese:\n2\. Del 31\.\n3\. Del 30\.\n/);
+    assert.doesNotMatch(out.join('\n'), /Fusa dopo/);
   });
 });
 
@@ -214,7 +210,7 @@ test('il comando: la minor chiede al server il mese dalla minor prima, consegna 
   const out = []; const log = console.log; const err = console.error;
   console.log = (x) => out.push(String(x)); console.error = (x) => out.push(String(x));
   t.after(() => { console.log = log; console.error = err; });
-  let mese = { outcome: 'ok', body: { ok: true, giorni: [{ versione: '0.3.40', punti: [{ righe: [impronta('Riga del 30.')], segnalazioni: [] }] }] } };
+  let mese = { outcome: 'ok', body: { ok: true, giorni: [{ versione: '0.3.40', punti: [{ righe: [impronta('Riga del 30.')], segnalazioni: [] }] }], raccontate: { da: '0.3.40', mese: '0.3.40', righe: [impronta('Riga del 30.')] } } };
   const opz = {
     root, verde: async () => ({ motivo: 'senza GitHub' }),
     mese: async (dopo) => { corpi.push(['mese', dopo]); return mese; },
@@ -229,7 +225,7 @@ test('il comando: la minor chiede al server il mese dalla minor prima, consegna 
   assert.equal(corpi.some(([op]) => op === 'consegna'), false);
   writeFileSync(file, JSON.stringify({ versione: '0.4.0', punti: [punto(SFONDO)] }));
   assert.equal(await main(['consegna', file], opz), 0, out.join('\n'));
-  assert.deepEqual(corpi.at(-1), ['consegna', { versione: '0.4.0', punti: [SFONDO], fonti: [{ righe: [impronta('Riga del 30.')] }], originali: [] }]);
+  assert.deepEqual(corpi.at(-1), ['consegna', { versione: '0.4.0', punti: [SFONDO], fonti: [{ righe: [impronta('Riga del 30.')] }], importanza: [3], riassume: '0.4.0', originali: [] }]);
   mese = { outcome: 'fault', reason: 'giù' };
   assert.equal(await main([], opz), 3, 'senza il mese la minor non si scrive a metà');
   out.length = 0;

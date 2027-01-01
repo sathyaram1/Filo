@@ -133,6 +133,14 @@ function ricordaGiro(chat, ts, { messaggi, testo, reasoningDetails, azioni, segu
   while (giri.size > MAX_ESITI) giri.delete(giri.keys().next().value);
 }
 
+// Un ricordo fermato dal guardiano (#4500): alla domanda dopo il modello sa solo che non è stato salvato, mai cosa diceva.
+const ricordiFermi = new Map();
+function segnaRicordoFermo(chat, mossa) {
+  if (!chat) return;
+  if (require('../shim/storage').inIncognito()) chatIncognito.add(chat);
+  ricordiFermi.set(chat, [...(ricordiFermi.get(chat) || []), globalThis.SN_RIGHE_ATTIVITA.fraseRicordoFermo(mossa)]);
+}
+
 // Le righe di memoria e del diario cancellate per sempre (#3267, #1563.2), solo in memoria: le copie da ripulire vivono quanto Filo aperto, e il
 // turno in corso o la storia di una scheda possono riportarle dopo la cancellazione. `componi` le toglie a ogni richiesta.
 const righeCancellate = new Set();
@@ -240,9 +248,11 @@ function dimentica(chat) {
     preamboli.clear();
     giri.clear();
     code.clear();
+    ricordiFermi.clear();
     for (const l of Object.keys(fotografie)) fotografie[l] = null;
     return;
   }
+  ricordiFermi.delete(chat);
   for (const mappa of [esiti, preamboli, giri, code]) for (const k of [...mappa.keys()]) if (k.startsWith(`${chat}|`)) mappa.delete(k);
   for (const [k, c] of [...code]) {
     const voci = c.voci.filter((v) => v.chat !== chat);
@@ -736,6 +746,11 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     const rese = rendiTardive(nuove);
     if (rese.length) memo.tardive = [...(memo.tardive || []), ...rese];
     for (const t of nuove) (t.memo.dette = t.memo.dette || new Set()).add(t.detta);
+    const fermi = ricordiFermi.get(chatId) || [];
+    if (fermi.length) {
+      ricordiFermi.delete(chatId);
+      memo.tardive = [...(memo.tardive || []), { m: null, azioni: null, testo: `Dopo la tua ultima risposta: ${[...new Set(fermi)].join('; ')}.` }];
+    }
     const pre = TV().preambolo({ eventi: visti.testo, stato: stato || '', turno: turnoDi(memo, onboarding) });
     // Oltre il tetto delle foto la domanda parte già come la rimanderà il tratto: le prime, e la nota sulle altre (#1562.2).
     const tutte = foto.get(FC().chiave(laDomanda)) || (Array.isArray(urls) && urls.length ? urls : null);
@@ -840,7 +855,7 @@ function riparti(incognito = false) {
 }
 
 module.exports = {
-  ricordaEsiti, ricordaImmagini, ricordaSchermata, schermataDi, ricordaGiro, fotografa, conFotoInMemoria, dimentica, dimenticaRicordi, dimenticaIncognito, messaggiDelFilo, messaggiDi, vecchiDelFilo, componi,
+  ricordaEsiti, ricordaImmagini, ricordaSchermata, schermataDi, ricordaGiro, segnaRicordoFermo, fotografa, conFotoInMemoria, dimentica, dimenticaRicordi, dimenticaIncognito, messaggiDelFilo, messaggiDi, vecchiDelFilo, componi,
   senzaDomanda, codaDellaScheda, esitiDellaScheda, azzeraAncore, esitiPerCompattare, preamboloPerCompattare, caratteriPreambolo, ultimaFotografia, riparti, vociDiPagine, eventiDa, eventiDavanti, diIncognito, durataMs,
 };
 globalThis.SN_CONTESTO_FILO = module.exports;

@@ -26,7 +26,7 @@ test('arriva come confermato solo un comando che chiedeva, dopo il sì; una lett
   expect((await esegui(app, script)).needsConfirm).toBeTruthy();
   expect(await lanciati(app)).toEqual([]);
   const r = await page.evaluate((comando) => chrome.runtime.sendMessage({
-    type: 'filo_confirm_action', action: { type: 'ESEGUI_COMANDO', comando }, parole: '',
+    type: 'filo_confirm_action', action: { type: 'ESEGUI_COMANDO', comando, _cwd: '~' }, parole: '',
   }), script);
   expect(r.executed, JSON.stringify(r)).toBe(true);
   expect(await lanciati(app)).toEqual([{ comando: script, confermato: true }]);

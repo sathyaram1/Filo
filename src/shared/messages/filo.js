@@ -65,9 +65,13 @@
     // lezione è già stata riordinata). La riga resta nascosta nel quaderno (#872).
     // Solo pagine filo://. Risposta: { ok, tolta, id, ids? (la lezione: tutte le sue nascoste), giaTolta? }.
     FILO_MEMORY_FORGET: 'filo_memory_forget',
-    // main → home: lezioni che Filo si è scritto da solo (#592.5). { chat, turno, voci } (voci d'archivio
-    // LEZIONE_IMPARATA): la chat le mostra sotto la risposta delle ore `turno` con la loro ×.
+    // main → home: i ricordi passati dal guardiano (#592.5, #4500). { chat, turno, voci } (voci d'archivio
+    // LEZIONE_IMPARATA): la chat li mostra sotto la risposta delle ore `turno`. Con `alPosto`, prendono il posto delle righe
+    // con lo stesso ricordo, dovunque stiano.
     FILO_LEZIONI_IMPARATE: 'filo_lezioni_imparate',
+    // Un gesto sulla riga di un ricordo: { chat, id, cosa: 'annulla' | 'rimetti' | 'salva' | 'lascia' | 'correggi', testo? }.
+    // Solo pagine filo://. Risposta: { ok, voce } (la riga com'è adesso) o { ok: false, error } (la frase da mostrare).
+    FILO_RICORDO: 'filo_ricordo',
     // Il quaderno delle memorie (#872): righe con data e fonti risolte nel filo, lezioni, siti tenuti aperti e
     // righe nascoste. Solo pagine filo://.
     // Risposta: { ok, moduli: [{ nome, righe: [{ testo, via, nata, corretta, fonti: [{ id, ts, chat?, i? }] }] }], lezioni, sempreAperte, nascoste,
@@ -85,8 +89,8 @@
     FILO_MEMORY_RESTORE: 'filo_memory_restore',
     // Una riga nascosta si cancella per sempre: { id }. Risposta: { ok, cancellata }.
     FILO_MEMORY_FOREVER: 'filo_memory_forever',
-    // Una memoria proposta dalla compattazione di un tratto sospetto (SPEC-CONTESTO fase 4) che aspetta l'utente:
-    // { id, tieni }. Risposta: { ok, scritta }. Solo pagine filo://.
+    // Un ricordo che il guardiano non ha potuto giudicare, in cima al quaderno: { id, tieni, testo? } (`testo`: corretto
+    // prima di salvarlo). Risposta: { ok, scritta, rifiuto? }. Solo pagine filo://.
     FILO_MEMORIA_PROPOSTA: 'filo_memoria_proposta',
     // Quanto costa e quanto fa aspettare una soglia di compattazione: { soglia }. Risposta: { ok, testo } (la frase
     // accanto al campo). Solo pagine filo://.

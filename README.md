@@ -107,7 +107,8 @@ npm run finish:check   # in locale: unit test + prove importanti + spec delle ar
 ```
 
 Le prove importanti decidono la pubblicazione: ogni notte esce il commit più
-nuovo di main che le ha verdi, e una priorità 3 esce appena le passa. La suite completa gira solo in GitHub. Come
+nuovo di main che le ha verdi, e una priorità 3 che ripara un guasto visibile
+esce appena le passa. La suite completa gira solo in GitHub. Come
 girano le due corse e cosa succede a un rosso lo racconta
 [`docs/sviluppo.md`](docs/sviluppo.md); le regole per chi lavora stanno in
 `CLAUDE.md`, § Verifica.

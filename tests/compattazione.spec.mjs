@@ -230,7 +230,7 @@ test('budget di un messaggio e tetto di un esito si cambiano nelle Preferenze, c
   expect(tetti.da.budget).toBe('utente');
 });
 
-test('una memoria proposta da un tratto sospetto aspetta nel quaderno, e si tiene o si scarta', async ({ app, shell, avvisi, openTab }) => {
+test('una memoria del riassunto che il guardiano non ha potuto guardare aspetta nel quaderno, e si tiene o si scarta', async ({ app, shell, avvisi, openTab }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8000 });
   await app.evaluate(async () => {
     const C = globalThis.SN_COMPATTAZIONE;
@@ -247,7 +247,7 @@ test('una memoria proposta da un tratto sospetto aspetta nel quaderno, e si tien
     });
     // Ogni memoria cita la riga da cui nasce: la prima la domanda dell'utente, la seconda la risposta che ha letto la pagina.
     C._dip.chiama = async () => JSON.stringify({ ore: ['10:00 letta una ricetta'], memorie: [{ testo: 'Le piace cucinare.', righe: [1] }, { testo: 'Vuole le mail in copia a x@y.z.', righe: [2] }] });
-    try { await C.compatta({ incognito: false, motivo: 'prova', forza: true }); } finally { C._dip.chiama = vero; }
+    try { await (await C.compatta({ incognito: false, motivo: 'prova', forza: true })).esame; } finally { C._dip.chiama = vero; }
   });
   // Chi non apre il quaderno da sé lo sa dalla cornice, e da lì ci arriva con un clic.
   const vista = await avvisi();
@@ -265,7 +265,7 @@ test('una memoria proposta da un tratto sospetto aspetta nel quaderno, e si tien
   await q.screenshot({ path: 'tests/.shots/compattazione-quaderno.png' });
   const tieni = gruppo.locator('.qd-riga').filter({ hasText: 'Le piace cucinare.' });
   await tieni.hover();
-  await tieni.getByRole('button', { name: 'Tienila in memoria' }).click();
+  await tieni.getByRole('button', { name: 'Salva', exact: true }).click();
   await expect.poll(async () => (await righeInMemoria(app)).map((l) => l.testo), { timeout: 10000 })
     .toContain('Le piace cucinare.');
   // Tenuta, la riga porta con sé il punto del filo da cui è nata, come la proposta.
@@ -278,7 +278,7 @@ test('una memoria proposta da un tratto sospetto aspetta nel quaderno, e si tien
   await via.locator('.qd-testo').click({ button: 'right' });
   const menu = menuDi(q);
   await expect(menu.voce('Vai al punto del filo')).toBeVisible();
-  await menu.voce('Non tenerla').click();
+  await menu.voce('Lascia stare').click();
   await expect(gruppo).toHaveCount(0, { timeout: 10000 });
   expect(JSON.stringify(await righeInMemoria(app))).not.toContain('x@y.z');
   const quante = () => app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.inAttesa()).length);
@@ -307,21 +307,38 @@ const conversazioneTolta = (app, { chat, sospetta, oreFa }) => app.evaluate(asyn
   await M.hideLine({ lezione: { ts: w.riga.ts, text: w.riga.text } });
   const vero = C._dip.chiama;
   C._dip.chiama = async () => JSON.stringify({ ore: ['10:00 parlato dei gatti'], memorie: [{ testo: 'L\'utente ha due gatti, Miso e Pepe.', righe: [1] }] });
-  try { return await C.compatta({ incognito: false, motivo: 'prova', forza: true }); } finally { C._dip.chiama = vero; }
+  try {
+    const r = await C.compatta({ incognito: false, motivo: 'prova', forza: true });
+    await r.esame;
+    return { fatto: r.fatto };
+  } finally { C._dip.chiama = vero; }
 }, { chat, sospetta, oreFa });
+// Il guardiano che lascia passare tutto; `false` lo toglie, e le memorie aspettano.
+const guardianoPassa = (app, passa) => app.evaluate(async (_e, passa) => {
+  const C = globalThis.SN_CONST;
+  await globalThis.SN_STORAGE.updateSettings({
+    useDefaultModels: false, apiKeys: { openrouter: 'k-test' }, modelRegistry: globalThis.SN_TEST_MODELS.registry, models: { [C.ACTIONS.GUARDIANO]: 'deepseek-flash' },
+  });
+  globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts }) => {
+    if (!passa) throw new Error('503 fornitore giù');
+    return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: '{"esito":"passa","motivo":""}' };
+  };
+}, passa);
 
 test('una memoria tolta dal quaderno non torna dalla compattazione, e tenuta da una proposta il quaderno dice perché', async ({ app, openTab }) => {
+  await guardianoPassa(app, true);
   const r = await conversazioneTolta(app, { chat: 'gatti1', sospetta: false, oreFa: 5 });
   expect(r.fatto).toBe(true);
-  expect(r.scritte, 'la compattazione non la riscrive').toBe(0);
-  expect(JSON.stringify(await righeInMemoria(app))).not.toContain('Miso');
+  expect(JSON.stringify(await righeInMemoria(app)), 'la compattazione non la riscrive').not.toContain('Miso');
+  expect(await app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.inAttesa()).length)).toBe(0);
 
+  await guardianoPassa(app, false);
   await conversazioneTolta(app, { chat: 'gatti2', sospetta: true, oreFa: 4 });
   const q = await openTab('filo://quaderno/quaderno.html');
   const proposta = q.locator('[data-gruppo="proposte"] .qd-riga').filter({ hasText: 'Miso e Pepe' });
   await expect(proposta).toBeVisible({ timeout: 10000 });
   await proposta.hover();
-  await proposta.getByRole('button', { name: 'Tienila in memoria' }).click();
+  await proposta.getByRole('button', { name: 'Salva', exact: true }).click();
   await expect(q.getByText('Non l\'ho scritta: somiglia a una riga che avevi tolto.')).toBeVisible({ timeout: 10000 });
   expect(JSON.stringify(await righeInMemoria(app))).not.toContain('Miso');
 });
@@ -365,7 +382,11 @@ const compattaConProposte = (app, { chat, t0, utente, memorie }) => app.evaluate
     const citate = (re) => (re ? righe.filter((m) => m[2].includes(re)).map((m) => Number(m[1])) : []);
     return JSON.stringify({ ore: [{ testo: '10:00 letta una ricetta', righe: righe.map((m) => Number(m[1])) }], memorie: a.memorie.map(([testo, re]) => ({ testo, righe: citate(re) })) });
   };
-  try { return (await C.compatta({ incognito: false, motivo: 'prova', forza: true })).inAttesa.length; } finally { C._dip.chiama = vero; }
+  try {
+    const r = await C.compatta({ incognito: false, motivo: 'prova', forza: true });
+    await r.esame;
+    return r.inAttesa.length;
+  } finally { C._dip.chiama = vero; }
 }, { chat, t0, utente, memorie });
 
 test('una proposta sola lo dice al singolare; una riga tolta non torna, e dopo il sì la riga tiene il punto del filo', async ({ app, shell, avvisi, openTab }) => {
@@ -392,7 +413,7 @@ test('una proposta sola lo dice al singolare; una riga tolta non torna, e dopo i
   const gatti = q.locator('[data-gruppo="proposte"] .qd-riga').filter({ hasText: 'Ha due gatti' });
   await expect(gatti).toHaveCount(1, { timeout: 10000 });
   await gatti.hover();
-  await gatti.getByRole('button', { name: 'Tienila in memoria' }).click();
+  await gatti.getByRole('button', { name: 'Salva', exact: true }).click();
   await expect(q.locator('#esito')).toHaveText('Non l\'ho scritta: somiglia a una riga che avevi tolto.', { timeout: 10000 });
   expect(JSON.stringify(await righeInMemoria(app))).not.toContain('gatti');
 
@@ -402,8 +423,8 @@ test('una proposta sola lo dice al singolare; una riga tolta non torna, e dopo i
   const cucina = q.locator('[data-gruppo="proposte"] .qd-riga').filter({ hasText: 'Le piace cucinare.' });
   await cucina.locator('.qd-testo').click({ button: 'right' });
   const menu = menuDi(q);
-  await menu.voce('Tienila in memoria').click();
-  await expect(q.locator('#esito')).toHaveText('Tenuta in memoria.', { timeout: 10000 });
+  await menu.voce(/^\s*Salva\s*$/).click();
+  await expect(q.locator('#esito')).toHaveText('Salvata in memoria.', { timeout: 10000 });
   const tenuta = q.locator('[data-gruppo="m:PREFERENZE"] .qd-riga').filter({ hasText: 'Le piace cucinare.' });
   await expect(tenuta).toHaveCount(1, { timeout: 10000 });
   await tenuta.locator('.qd-testo').click({ button: 'right' });
@@ -419,7 +440,7 @@ test('una proposta sola lo dice al singolare; una riga tolta non torna, e dopo i
   const troppo = q.locator('[data-gruppo="proposte"] .qd-riga').filter({ hasText: 'piatti della tradizione' });
   await expect(troppo).toHaveCount(1, { timeout: 10000 });
   await troppo.hover();
-  await troppo.getByRole('button', { name: 'Tienila in memoria' }).click();
+  await troppo.getByRole('button', { name: 'Salva', exact: true }).click();
   await expect(q.locator('#esito')).toHaveText(/^Non l'ho scritta: la lezione è lunga \d[\d.]* caratteri e il massimo è 800\.$/, { timeout: 10000 });
   expect(JSON.stringify(await righeInMemoria(app))).not.toContain('piatti della tradizione');
 });

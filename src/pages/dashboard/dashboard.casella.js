@@ -311,6 +311,7 @@ function testoNelCampo(testo) {
   const pezzo = `${prima && !/\s$/.test(prima) ? ' ' : ''}${testo}${spazioDopo}`;
   inputEl.setRangeText(pezzo, inputEl.selectionStart, inputEl.selectionEnd, 'end');
   segnaDaFuori();
+  pezziDaFuori.push(testo);
   inputEl.focus();
   autoGrowInput();
   Comandi.updateInputClass();
@@ -440,23 +441,19 @@ function filoParla(msg) {
   else threadHistory.push({ role: 'filo', text: voce.text, actions: [], spontaneo: true });
 }
 
-// #592.5 — le lezioni che Filo si è scritto dopo il turno: «Ho imparato: …» sotto la risposta di quel turno, con la
-// regola della chat riaperta (SN_ESITO.rispostaDelTurno, #1835.1). Le bolle del filo portano la loro chat; quelle del
-// turno in diretta sono della chat di questa scheda.
-function lezioniImparate(msg) {
+// #592.5 — i ricordi passati dal guardiano: sotto la risposta di quel turno, con la regola della chat riaperta
+// (SN_ESITO.rispostaDelTurno, #1835.1). Le bolle del filo portano la loro chat; quelle del turno in diretta sono della
+// chat di questa scheda.
+function lezioniImparate(msg, prove = 0) {
+  if (msg.alPosto) { window.SN_DASH_ATT_RICORDI.sostituisci(bubblesEl, msg.voci, { chat: msg.chat }); return; }
   const bolle = [...bubblesEl.querySelectorAll('.dash-bubble-filo')]
     .filter((b) => (b.dataset.chat ? b.dataset.chat === msg.chat : msg.chat === chatId));
-  const bolla = bolle[window.SN_ESITO.rispostaDelTurno(bolle.map((b) => b.dataset.ts || ''), String(msg.turno || ''))];
+  const turno = String(msg.turno || '');
+  // Il giudizio può arrivare un attimo prima che la risposta sia finita anche qui: messo adesso andrebbe sotto un'altra.
+  if (sending && turno && prove < 20 && !bolle.some((b) => b.dataset.ts === turno)) { setTimeout(() => lezioniImparate(msg, prove + 1), 250); return; }
+  const bolla = bolle[window.SN_ESITO.rispostaDelTurno(bolle.map((b) => b.dataset.ts || ''), turno)];
   if (!bolla) return;
-  const righe = Att.lezioniImparate(msg.voci, { chat: msg.chat });
-  if (!righe.length) return;
   const inFondo = bubblesEl.scrollHeight - bubblesEl.scrollTop - bubblesEl.clientHeight < 40;
-  let dove = bolla.querySelector('.dash-bubble-actions');
-  if (!dove) {
-    dove = document.createElement('div');
-    dove.className = 'dash-bubble-actions';
-    bolla.appendChild(dove);
-  }
-  dove.append(...righe);
+  window.SN_DASH_ATT_RICORDI.aggiungi(bolla, msg.voci, { chat: msg.chat });
   if (inFondo) bubblesEl.scrollTop = bubblesEl.scrollHeight;
 }

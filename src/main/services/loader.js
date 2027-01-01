@@ -281,6 +281,7 @@ require(path.join(SHARED, 'actionLevelsTurno.js'));
 require(path.join(SHARED, 'actionLevels.js'));
 require(path.join(SHARED, 'azioniPerModello.js'));  // come un'azione torna al modello: «voce N» e testi salvati recintati (#592.4)
 require(path.join(SHARED, 'actionTools.js'));  // le azioni come strumenti del modello (tool calling nativo)
+require(path.join(SHARED, 'guardiano.js'));  // #4500 — cosa vede il guardiano di indirizzi e ricordi, e come si legge la sua risposta
 require(path.join(SHARED, 'corsiaVeloce.js'));  // #1376 — il catalogo delle intenzioni della corsia veloce della chat
 require(path.join(SHARED, 'domandeTurno.js'));  // #3269 — cosa serve a un turno, chiesto sul solo messaggio dell'utente
 require(path.join(SHARED, 'postaMemoria.js'));  // #535 — la memoria della posta: voci, provenienza, ricerca (logica pura)

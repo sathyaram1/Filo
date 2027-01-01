@@ -143,10 +143,27 @@
   const URL_PAVIMENTO = {
     password: [
       'chrome://password-manager', 'chrome://settings/passwords', 'edge://settings/passwords', 'edge://wallet', 'about:logins',
-      'brave://password-manager', 'opera://settings/passwords',
+      'brave://password-manager', 'opera://settings/passwords', 'edge://password-manager', 'opera://password-manager',
+      'vivaldi://password-manager', 'edge://settings/autofill/passwords', 'passwords.google.com',
     ],
     captcha: ['/recaptcha/', 'hcaptcha.com', 'challenges.cloudflare.com'],
   };
+  // Le stesse pagine delle password dal titolo, quando l'indirizzo non si legge o è una pagina del browser stesso, che ogni
+  // versione può spostare: vale solo il titolo intero. Un articolo che parla di password ha un titolo più lungo.
+  const PAGINA_DEL_BROWSER = /^(?:about:|(?!https?:|file:)[a-z-]+:\/\/)/;
+  const TITOLI_PAGINA = {
+    password: [
+      'password manager', 'google password manager', 'gestore delle password', 'gestore password',
+      'gestore delle password di google', 'gestore password di google', 'password', 'passwords', 'logins & passwords',
+      'credenziali e password', 'settings - passwords', 'impostazioni - password', 'microsoft wallet',
+    ],
+  };
+  const BROWSER = [
+    'chrome', 'google chrome', 'google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'msedge', 'edge',
+    'microsoft edge', 'microsoft-edge', 'firefox', 'mozilla firefox', 'firefox-esr', 'librewolf', 'waterfox', 'floorp', 'zen',
+    'zen browser', 'tor browser', 'brave', 'brave browser', 'brave-browser', 'opera', 'opera gx', 'opera browser', 'vivaldi',
+    'arc', 'safari', 'duckduckgo',
+  ];
   // § 5.6: un'azione che toglie a terzi qualcosa per sempre. Il cestino di una cartella del computer resta 3.
   const AZIONI_PAVIMENTO = {
     account: [
@@ -195,6 +212,9 @@
   const PAROLE_CAPTCHA = frasi(CAPTCHA);
   const PAROLE_AZIONI = Object.fromEntries(Object.entries(AZIONI_PAVIMENTO).map(([k, v]) => [k, frasi(v)]));
   const PAROLE_TITOLI = Object.fromEntries(Object.entries(TITOLI_PAVIMENTO).map(([k, v]) => [k, frasi(v)]));
+  const PAROLE_PAGINA = Object.fromEntries(Object.entries(TITOLI_PAGINA).map(([k, v]) => [k, frasi(v)]));
+  const PAROLE_BROWSER = frasi(BROWSER);
+  const NOMI_BROWSER = new Set(BROWSER.map(compatto));
   const APP_COMPATTE = Object.fromEntries(Object.entries(APP_PAVIMENTO).map(([k, v]) => [k, new Set(v.map(compatto))]));
   const FILE_MANAGER = new Set(FILE_MANAGER_LOCALI.map(compatto));
   const set = (elenco) => new Set(elenco.map(compatto));
@@ -212,6 +232,18 @@
     return [compatto(base), compatto(base.split('.').pop())].filter(Boolean);
   }
   const appIn = (nomi, insieme) => nomi.some((n) => insieme.has(n));
+  const eBrowser = (app) => appIn(nomiApp(app), NOMI_BROWSER);
+
+  // «Password - Personale - Microsoft Edge», «Passwords and 2 more pages — Mozilla Firefox (Private Browsing)»: il titolo
+  // della pagina, senza il browser e quello che ci mette attorno. Edge mette anche il profilo fra i due.
+  function titoliPagina(finestra) {
+    const pezzi = String(finestra == null ? '' : finestra).split(/\s+[-–—|]\s+/);
+    const fine = pezzi.findIndex((p, i) => i > 0 && PAROLE_BROWSER.some((b) => parole(p).startsWith(b)));
+    const pagina = fine > 0 ? pezzi.slice(0, fine) : pezzi;
+    const edge = fine > 1 && / edge /.test(parole(pezzi[fine]));
+    return [pagina, ...(edge ? [pagina.slice(0, -1)] : [])]
+      .map((p) => parole(p.join(' ')).replace(/ (?:and \d+ more pages?|e altr[ae] (?:\d+ )?pagin[ae]) /, ' '));
+  }
 
   function luhn(cifre) {
     let somma = 0;
@@ -270,8 +302,14 @@
     for (const [k, elenco] of Object.entries(PAROLE_TITOLI)) if (finisceCon(titolo, elenco)) return k;
     const ruolo = compatto(t.role);
     for (const [k, insieme] of Object.entries(RUOLI_FONDO)) if (insieme.has(ruolo)) return k;
-    const url = minuscolo(t.url);
-    for (const [k, elenco] of Object.entries(URL_PAVIMENTO)) if (url && elenco.some((u) => url.includes(u))) return k;
+    // La barra di un browser mostra l'indirizzo senza lo schema.
+    const url = minuscolo(t.url).trim().replace(/^https?:\/\/(?:www\.)?/, '');
+    // Una pagina del browser si riconosce dall'inizio: cercarne l'indirizzo in un motore non è esserci.
+    for (const [k, elenco] of Object.entries(URL_PAVIMENTO)) if (url && elenco.some((u) => (k === 'password' ? url.startsWith(u) : url.includes(u)))) return k;
+    if ((!url || PAGINA_DEL_BROWSER.test(url)) && eBrowser(t.app)) {
+      const pagine = titoliPagina(t.window);
+      for (const [k, elenco] of Object.entries(PAROLE_PAGINA)) if (pagine.some((p) => elenco.includes(p))) return k;
+    }
     const nome = parole(t.name);
     if ((!NON_CAMPO.has(ruolo) && contiene(nome, PAROLE_PAGAMENTO)) || valoreDiPagamento(t.value)) return 'pagamento';
     if (contiene(nome, PAROLE_CAPTCHA) || contiene(parole(t.dialogText), PAROLE_CAPTCHA) || contiene(titolo, PAROLE_CAPTCHA)) return 'captcha';
@@ -349,11 +387,12 @@
     LIVELLI,
     classify,
     classifyDetail,
+    eBrowser,
     // Per la sentinella che vuole ogni elenco pieno: uno vuoto spegnerebbe una regola senza dirlo.
     elenchi: () => ({
       GESTI_INERTI, SOLO_ETICHETTA, FRASI_INNOCUE, RINUNCE, NEGAZIONI, RUOLI_DESCRITTIVI, RUOLI_NAVIGAZIONE, RUOLI_LINK,
-      RUOLI_VOCE_MENU, PAGINAZIONE, CAMPI_PAGAMENTO, RUOLI_NON_CAMPO, CAPTCHA, FILE_MANAGER_LOCALI,
-      ...aPiatto({ VERBI, ORDINE, APP_PAVIMENTO, TITOLI_PAVIMENTO, RUOLI_PAVIMENTO, URL_PAVIMENTO, AZIONI_PAVIMENTO }),
+      RUOLI_VOCE_MENU, PAGINAZIONE, CAMPI_PAGAMENTO, RUOLI_NON_CAMPO, CAPTCHA, FILE_MANAGER_LOCALI, BROWSER,
+      ...aPiatto({ VERBI, ORDINE, APP_PAVIMENTO, TITOLI_PAVIMENTO, TITOLI_PAGINA, RUOLI_PAVIMENTO, URL_PAVIMENTO, AZIONI_PAVIMENTO }),
     }),
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

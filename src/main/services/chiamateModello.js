@@ -934,16 +934,8 @@ Compattazione.imposta({
     });
     return r && r.text;
   },
-  applicaMemoria: async (testo, fonti) => {
-    const w = await FiloMem.scriviLezione(testo, fonti);
-    // Una memoria scritta dal riassunto si annuncia in chat con la sua × (#1835.1): sotto la risposta al messaggio che il
-    // riassunto indica in `annuncio` ({ chat, ts }).
-    const dove = fonti && fonti.annuncio;
-    if (w.scritta && w.riga && dove && typeof dove.chat === 'string' && dove.chat && typeof dove.ts === 'string') {
-      require('./archivioChat').annunciaLezioniImparate({ chat: dove.chat, righe: [w.riga], dopo: dove.ts }).catch(() => {});
-    }
-    return w;
-  },
+  // Le memorie del riassunto passano dal guardiano come quelle della chat, e hanno la loro riga (#1835.1, #4500).
+  esamina: (proposte) => require('./ricordiGuardati').esaminaRiassunto(proposte),
   riordina: () => riordinaMemoria(),
 });
 

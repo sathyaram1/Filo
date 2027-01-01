@@ -287,10 +287,9 @@ test('home: la X delle Novità ha il suo fumetto', async ({ app }) => {
   const page = await aspettaFinestra(app, (w) => w.url().startsWith('filo://newtab'), 'la home dell\'avvio non è nata');
   await page.waitForFunction(() => window.__filoDashActions && window.__filoDashActions.ricompenseAvvio, null, { timeout: 0 });
   await page.evaluate(() => window.__filoDashActions.ricompenseAvvio());
-  await app.evaluate(async () => {
-    const K = globalThis.SN_CONST.STORAGE_KEYS;
-    await globalThis.SN_STORAGE.setRaw(K.LAST_SEEN_VERSION, '0.2.200');
-    await globalThis.SN_STORAGE.setRaw(K.LAST_SEEN_NOTES, null);
+  await app.evaluate(async ({ app }) => {
+    globalThis.SN_PATCH_NOTES.NOTES.unshift({ version: app.getVersion(), date: '2026-12-22', punti: ['Un punto della prova.'] });
+    await globalThis.SN_STORAGE.setRaw(globalThis.SN_CONST.STORAGE_KEYS.LAST_SEEN_VERSION, '0.2.200');
   });
   await page.reload();
   const x = page.locator('.dash-recap-x').first();

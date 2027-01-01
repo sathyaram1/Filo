@@ -34,7 +34,9 @@ const DOC = corpo('contatoriSicurezza');
 const stringhe = (s) => [...s.matchAll(/'([^']*)'/g)].map((x) => x[1]);
 const elencoDopo = (testo, etichetta) => stringhe(new RegExp(`${etichetta}\\(\\[([^\\]]*)\\]`).exec(testo)[1]);
 
-const MAPPE = Object.fromEntries([...DOC.matchAll(/conti\(d\.(\w+), '([^']+)', (\d+), (\d+)\)/g)]
+// Le misure nate dopo la prima versione: le copie di prima non le mandano, e le regole le ammettono senza chiederle.
+const NATE_DOPO = [...DOC.matchAll(/conti\(d\.get\('(\w+)', \{\}\)/g)].map((m) => m[1]);
+const MAPPE = Object.fromEntries([...DOC.replace(/d\.get\('(\w+)', \{\}\)/g, 'd.$1').matchAll(/conti\(d\.(\w+), '([^']+)', (\d+), (\d+)\)/g)]
   .map((m) => [m[1], { chiavi: m[2], tettoChiavi: Number(m[3]), tetto: Number(m[4]) }]));
 const CONTI = /m\.values\(\)\.join\('#'\)\.matches\('([^']+)'\)/.exec(corpo('conti'))[1];
 
@@ -71,9 +73,10 @@ test('si legge solo da admin, si crea una volta e non si tocca più', () => {
   assert.deepEqual(per('create'), ['request.auth != null && contatoriSicurezza(request.resource.data)']);
 });
 
-test('i campi sono quelli che l’app costruisce, tutti obbligatori, con la testa delle altre ore', () => {
+test('i campi sono quelli che l’app costruisce, obbligatori quelli della prima versione, con la testa delle altre ore', () => {
   assert.deepEqual(elencoDopo(DOC, 'd\\.keys\\(\\)\\.hasOnly'), [...S.CAMPI]);
-  assert.deepEqual(elencoDopo(DOC, 'd\\.keys\\(\\)\\.hasAll'), [...S.CAMPI]);
+  assert.deepEqual(NATE_DOPO, ['guardiano']);
+  assert.deepEqual(elencoDopo(DOC, 'd\\.keys\\(\\)\\.hasAll'), S.CAMPI.filter((c) => !NATE_DOPO.includes(c)));
   assert.equal(Number(/d\.v == (\d+)/.exec(DOC)[1]), S.VERSIONE);
   assert.deepEqual(Object.keys(piena()), [...S.CAMPI]);
   assert.match(DOC, /docId == d\.pseudonimo \+ '_' \+ d\.giorno \+ '_' \+ d\.ora/);

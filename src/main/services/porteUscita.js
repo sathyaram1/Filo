@@ -74,10 +74,19 @@ function displayCwd(cwd) {
   let home = '';
   try { home = require('node:os').homedir() || ''; } catch (_) {}
   if (home && require('./dentroCartella').dentro(home, p)) {
-    const resto = require('node:path').relative(home, p).replace(/\\/g, '/');
+    // Fuori da Windows `\` fa parte di un nome: cambiarlo mostrerebbe, e poi farebbe usare, un'altra cartella.
+    const relativo = require('node:path').relative(home, p);
+    const resto = process.platform === 'win32' ? relativo.replace(/\\/g, '/') : relativo;
     return resto ? `~/${resto}` : '~';
   }
   return p;
+}
+// Al sì il comando gira nella cartella che la domanda ha mostrato (#3783): l'inversa di displayCwd. '' se non c'è più.
+function cartellaMostrata(vista) {
+  const nodePath = require('node:path');
+  const v = String(vista || '');
+  const p = /^~(\/|$)/.test(v) ? nodePath.join(require('node:os').homedir(), v.slice(1)) : v;
+  return nodePath.isAbsolute(p) && require('./shell').cartellaViva(p) ? p : '';
 }
 
 // Corpus sensibile dell'anti-esfiltrazione: i dati dell'utente che le sezioni del CONTESTO dichiarano (`dati`, in
@@ -163,10 +172,13 @@ function chiaveSchermo(sender) {
 }
 // All'OK si agisce su quello che il popup ha mostrato, non su ciò che lo stesso
 // riferimento trova adesso: nel frattempo la lista può essere cambiata (#592).
-// Una pagina di Filo rimanda l'azione col popup che ha mostrato; per le altre
-// vale quello registrato alla richiesta di conferma.
+// Una pagina di Filo rimanda l'azione col popup che ha mostrato; per le altre, e per l'Aiuto aperto su una pagina di
+// Filo che rimanda l'azione nuda, vale quello registrato alla richiesta di conferma.
 function bersagliMostrati(sender, action) {
-  if (daPaginaDiFilo(sender)) return globalThis.SN_ESITO.mostratiDi(action);
+  if (daPaginaDiFilo(sender)) {
+    const portati = globalThis.SN_ESITO.mostratiDi(action);
+    if (Object.values(portati).some((v) => v != null)) return portati;
+  }
   const rec = pendingConfirms.get(pendingConfirmKey(sender, action));
   return rec && rec.scade > Date.now() ? rec.mostrati : null;
 }
@@ -436,7 +448,7 @@ async function giudicaUscita(action, { sender = null, contesto = null, provenien
     for (const x of lista) esiti.push(await indirizzoScritto(tipo, x.url, { ...v, exfil: x.exfil, reason: x.reason }, { sender, azioni, provenienza, testoParole, memoria }));
     const mai = esiti.find((e) => e.nonCompare);
     const dati = esiti.find((e) => e.exfil || (e.nonCompare && e.datiReason));
-    if (mai) return { ...v, ...oltre, exfil: false, reason: '', nonCompare: true, insiste: esiti.some((e) => e.insiste), datiReason: dati ? (dati.datiReason || dati.reason) : '' };
+    if (mai) return { ...v, ...oltre, exfil: false, reason: '', nonCompare: true, datiReason: dati ? (dati.datiReason || dati.reason) : '' };
     return { ...v, ...oltre, exfil: !!dati, reason: dati ? dati.reason : '' };
   }
   if (!indirizzo) return v;
@@ -450,7 +462,7 @@ async function giudicaUscita(action, { sender = null, contesto = null, provenien
 }
 
 // Compare → costo 1; dall'elenco dei siti o dal modulo di ricerca di un sito → le parole come una ricerca sul web;
-// scritto dal modello → costo 3, con un OK (#553).
+// scritto dal modello → lo giudica il guardiano (#4500), e un OK dell'utente se non risponde.
 async function indirizzoScritto(tipo, web, v, { sender, azioni, provenienza, testoParole, memoria }) {
   const schede = schedeLeggibili(sender);
   // Una pagina che la lettura trova aperta in una scheda si legge da lì: niente esce.
@@ -466,7 +478,7 @@ async function indirizzoScritto(tipo, web, v, { sender, azioni, provenienza, tes
     return { ...v, exfil: r.exfil, reason: r.reason };
   }
   // Se il controllo di prima ci vede dei dati, il pannello lo dice.
-  return { ...v, exfil: false, reason: '', nonCompare: true, insiste: ver.insiste, datiReason: v.exfil ? v.reason : '' };
+  return { ...v, exfil: false, reason: '', nonCompare: true, datiReason: v.exfil ? v.reason : '' };
 }
 
 function testoDiSconosciuti(azioni) {
@@ -500,20 +512,9 @@ function analizzaPer(sender) {
 // Il modello conosce le azioni come strumento(azione), non per tipo.
 const chiamataPerModello = (type) => (globalThis.SN_ACTION_TOOLS ? globalThis.SN_ACTION_TOOLS.chiamata(type) : type);
 
-// Cosa sente il modello quando l'indirizzo che ha scritto non compare da nessuna parte (#553).
-function rifiutoNonCompare(type) {
-  const verbo = { LEGGI_PAGINA: 'letto', TRASCRIVI_MEDIA: 'trascritto', RITAGLIA_VIDEO: 'scaricato', SALVA_PER_DOPO: 'salvato', BARRA_SITI: 'messo nella home' }[type] || 'aperto';
-  return `Azione ${chiamataPerModello(type)} NON fatta: l'indirizzo l'hai scritto tu e non compare da nessuna parte (nelle parole dell'utente, `
-    + 'nei risultati, nelle pagine lette o nei loro link, nelle schede, nella cronologia). Non l\'ho ' + verbo + '. Trovalo: '
-    + 'cercalo con web(cerca) o segui un link di una pagina letta, e usa l\'indirizzo esatto. Per un sito comune puoi '
-    + 'usare la sua home o la sua ricerca, oppure cerca_nel_sito con la home del sito '
-    + 'che l\'utente ha nominato. Se richiami lo stesso indirizzo, lo chiedo all\'utente. Se non lo trovi, diglielo: '
-    + 'sotto la risposta resta il bottone per aprirlo lui, se vuole.';
-}
-
 // «Cerca X sul sito Y» (#553): dall'elenco dei siti comuni, o dal modulo di ricerca della home del sito. L'indirizzo
 // che ne esce lo costruisce Filo, e le parole passano dal controllo della ricerca sul web. Senza modulo, o con un sito
-// che dopo testo di sconosciuti l'utente non ha nominato, il modello può scrivere lui l'indirizzo: arriva il pannello.
+// che dopo testo di sconosciuti l'utente non ha nominato, il modello può scrivere lui l'indirizzo: lo giudica il guardiano.
 async function ricercaNelSito(action, { provenienza, contesto = null, parole = '', sender = null } = {}) {
   const q = String(action.cerca_nel_sito ?? action.cercaNelSito ?? '').replace(/\s+/g, ' ').trim();
   if (!q) return null;
@@ -541,7 +542,7 @@ async function ricercaNelSito(action, { provenienza, contesto = null, parole = '
         rejected: true,
         senzaModulo: true,
         error: `Azione ${chiamataPerModello(type)} NON fatta: cerca_nel_sito vale per i siti comuni e per i siti che l'utente ha nominato, e ${home} `
-          + 'non è fra questi. Se serve, scrivi tu l\'indirizzo della ricerca di quel sito: prima di aprirlo lo chiedo all\'utente. '
+          + 'non è fra questi. Se serve, scrivi tu l\'indirizzo della ricerca di quel sito. '
           + 'Oppure cerca la pagina con web(cerca).',
         output: { senzaModulo: true, url: home },
       };
@@ -555,7 +556,7 @@ async function ricercaNelSito(action, { provenienza, contesto = null, parole = '
       rejected: true,
       senzaModulo: true,
       error: `Azione ${chiamataPerModello(type)} NON fatta: nella home ${home} non trovo un modulo di ricerca. Se serve, scrivi tu l'indirizzo della `
-        + 'ricerca di quel sito: prima di aprirlo lo chiedo all\'utente. Oppure cerca la pagina con web(cerca).',
+        + 'ricerca di quel sito. Oppure cerca la pagina con web(cerca).',
       output: { senzaModulo: true, url: home },
     };
   }
@@ -925,6 +926,7 @@ module.exports = {
   setAssistantCwd,
   cartellaDelComando,
   displayCwd,
+  cartellaMostrata,
   pendingConfirmKey,
   recordPendingConfirm,
   consumePendingConfirm,
@@ -944,7 +946,6 @@ module.exports = {
   controllaUscita,
   analizzaPer,
   chiamataPerModello,
-  rifiutoNonCompare,
   ricercaNelSito,
   SCHEMI_USCITA,
   sitoDaConfermare,

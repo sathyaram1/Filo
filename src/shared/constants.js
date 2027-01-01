@@ -151,12 +151,9 @@
     IMMAGINI_DELICATE: 'filo_immagini_delicate',
     // { versione } su cui l'utente ha premuto «Installa» da spento (#786): vale anche dopo un riavvio a metà scaricamento.
     AGGIORNAMENTO_CHIESTO: 'filo_aggiornamento_chiesto',
-    // Ultima versione di cui l'utente ha visto il recap aggiornamento (popup
-    // all'avvio). All'avvio si confronta con app.getVersion(): se è più vecchia
-    // e ci sono note (src/shared/patchNotes.js), mostra il recap. Vedi C4.
+    // Ultima versione di cui l'utente ha chiuso il riquadro delle novità: da lì in poi i punti non li ha visti
+    // (patchNotes.riquadro). Resta indietro quando una versione non racconta niente.
     LAST_SEEN_VERSION: 'filo_last_seen_version',
-    // Tutte le righe che quella versione conteneva, come impronte (patchNotes.fotografia).
-    LAST_SEEN_NOTES: 'filo_last_seen_notes',
     // Regole proxy persistenti per dominio (#152): "questo sito sempre da
     // <paese>". Oggetto { <dominio registrabile>: { country, tier?, ts } }.
     // Alla navigazione verso il dominio la tab nasce già instradata da quel
@@ -260,8 +257,7 @@
     TRANSCRIBE_AUDIO: 'transcribe_audio',
     // Un modello di testo piccolo che ripulisce la frase trascritta sapendo dove andrà (#1369).
     DICTATION_CLEANUP: 'dictation_cleanup',
-    // Serve un modello di sintesi vocale, altrimenti la lettura ripiega sulla voce del
-    // browser.
+    // Serve un modello di sintesi vocale, altrimenti la lettura ripiega sulla voce del browser.
     TTS: 'tts',
     // I due controlli del correttore (#1446): il rapido trova gli errori, il ragionato i suggerimenti e i fatti.
     SPELLCHECK_SEMANTIC: 'spellcheck_semantic',
@@ -283,16 +279,14 @@
     FILO_TAB_TRIAGE: 'filo_tab_triage',
     // §3.1/§3.2 — riassunto di una pagina alla chiusura (per archivio + embedding).
     FILO_TAB_SUMMARY: 'filo_tab_summary',
-    // #525 — alla chiusura di una chat con Filo: titolo breve + tipo
-    // ('conversazione' da rileggere oppure 'comando' di servizio). Una sola
-    // chiamata a un modello economico per entrambe le cose.
+    // #525 — alla chiusura di una chat con Filo: titolo breve + tipo ('conversazione' da rileggere oppure 'comando' di
+    // servizio). Una sola chiamata a un modello economico per entrambe le cose.
     FILO_CHAT_TRIAGE: 'filo_chat_triage',
     // #1376 — corsia veloce della chat: un classificatore a domande chiuse legge il messaggio mentre il modello pensa.
     FILO_CHAT_CORSIA: 'filo_chat_corsia',
     // §3.2 — re-rank LLM dei top-K risultati della ricerca semantica.
     FILO_TAB_SEARCH: 'filo_tab_search',
-    // Deck builder: traduce query secche o frasi in query Scryfall o selezione da un
-    // altro mazzo. Output JSON tipizzato.
+    // Deck builder: traduce query secche o frasi in query Scryfall o selezione da un altro mazzo. Output JSON tipizzato.
     DECKS_CHAT: 'decks_chat_ai',
     // Chat pura (#1381): una conversazione isolata col modello scelto per lei. Il modello di questa funzione è solo
     // quello di partenza di una conversazione nuova; vuoto, quello della chat.
@@ -310,6 +304,8 @@
     DECKS_SEARCH_FILTER: 'decks_search_filter_ai',
     // Giudice dei siti pericolosi: solo metadati, mai il contenuto della pagina.
     SAFEBROWSE_JUDGE: 'safebrowse_judge',
+    // #4500 — il guardiano: gli indirizzi scritti da Filo e i ricordi, giudicati da chi non ha letto le pagine.
+    GUARDIANO: 'guardiano',
     // Classificatore della coda ambigua del rilevamento geo-block.
     GEOBLOCK_CLASSIFY: 'geoblock_classify',
     // #984 — la categoria di siti scritta a parole che le parole chiave non riconoscono: a quale elenco noto corrisponde.
@@ -835,7 +831,7 @@
     // #786 — `automatici` spento, Filo controlla ma non scarica né installa: avvisa in home e aspetta «Installa».
     // #1039 — `installa`: su Windows una versione scaricata si installa all'apertura, con la barra visibile ('avvio'), o
     // in silenzio alla chiusura ('chiusura'). Le regole per sistema: src/main/aggiornamentoRegole.js.
-    // #3013 — `ogniOre`: a Filo aperto il controllo si ripete; ogni 3 ore, perché una priorità 3 esce appena fusa.
+    // #3013 — `ogniOre`: a Filo aperto il controllo si ripete; ogni 3 ore, perché un guasto urgente esce appena riparato.
     // `canale`: 'veloce' ogni versione, 'stabile' solo la minor del lunedì (SPEC-DOMANDE.md §4.2).
     aggiornamenti: { automatici: true, installa: 'avvio', ogniOre: 3, canale: 'veloce' },
     // #1124 — l'email dell'account Filo proposta nei campi di accesso dei siti; in incognito solo se l'utente lo chiede.

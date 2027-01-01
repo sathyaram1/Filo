@@ -59,6 +59,7 @@
   function ferma(e, si) {
     if (e.a._chiusaAltrove) return;
     e.btn.disabled = si;
+    e.btn.hidden = false;
     e.btn.title = si ? 'Confermata in un\'altra scheda' : e.titolo;
   }
 
@@ -77,6 +78,7 @@
     else rigaAccanto(a, null);
     const r = E.rigaDellaVoce(voce);
     btn.disabled = true;
+    btn.hidden = false;
     btn.classList.remove('dash-cmd-btn');
     btn.title = r ? r.title || r.testo : '';
     const segno = riuscita ? '✓ ' : '✗ ';

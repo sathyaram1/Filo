@@ -442,6 +442,8 @@ app.whenReady().then(async () => {
   try { require('./services/handlers').sweepPendingChats().catch(() => {}); } catch (_) {}
   // SPEC-CONTESTO fase 4: una volta al giorno le righe delle ore di ieri diventano la riga del giorno.
   try { require('./services/compattazioneFilo').avvia(); } catch (_) {}
+  // #4500 — i ricordi rimasti senza giudizio si ridanno al guardiano appena risponde.
+  try { require('./services/ricordiGuardati').avvia(); } catch (e) { console.warn('[Filo] ricordi in attesa non ripresi:', e?.message || e); }
   // #3450 — la riflessione guarda da sé quando l'utente è fermo.
   try { require('./services/riflessione').avvia(); } catch (e) { console.warn('[Filo] riflessione non avviata:', e?.message || e); }
   // #535 — le mail nuove di Gmail, lette in sottofondo.

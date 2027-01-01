@@ -69,7 +69,7 @@ test('livello 2 (mkdir) non esegue senza conferma; la conferma crea la cartella'
     expect(fs.existsSync(dir)).toBe(false);
 
     // Con la conferma dell'utente: esegue davvero.
-    const c = await confirmAction(page, action);
+    const c = await confirmAction(page, { ...action, _cwd: '~' });
     expect(c.executed).toBe(true);
     expect(fs.existsSync(dir)).toBe(true);
   } finally {

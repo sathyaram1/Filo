@@ -1,6 +1,5 @@
-// Le novità del redattore entrano nel registro dell'albero che si pubblica (SPEC-MANUTENTORE § 8): la riscrittura al
-// posto delle righe che ha letto, quelle fuse dopo accanto, le versioni vecchie ogni volta; senza server la
-// pubblicazione va avanti con le righe dei worker. In fondo, i tre lavori di release.yml che la chiedono (il numero
+// I punti del redattore entrano nel registro dell'albero che si pubblica (SPEC-MANUTENTORE § 8), quelli delle versioni
+// vecchie ogni volta; senza punti la versione esce senza riquadro, e di notte parte l'allarme. In fondo, i tre lavori di release.yml che la chiedono (il numero
 // entra come variabile, perché quel passo ha la parola della costruzione).
 
 import { test, describe } from 'node:test';
@@ -117,6 +116,26 @@ describe('applicaNovita sul registro vero', () => {
     assert.equal(sei.testo, SORGENTE);
   });
 
+  // #4295: fra una notte e l'altra le uscite immediate consumano i numeri, e una notte può uscire senza righe sue.
+  test('i punti di una versione uscita senza blocco ne aprono uno al suo posto, con l’importanza e il mese che riassume', () => {
+    createRequire(import.meta.url)(FILE);
+    const altrove = righeDi(NOTE[3]).map(impronta);
+    const consegna = { versione: '99.0.2', punti: ['Uno.', { testo: 'Due.', segnalazione: 1956 }], importanza: [5, 2], riassume: '99.0.0', originali: altrove, at: '2026-11-03T04:00:00.000Z' };
+    const r = applicaNovita(SORGENTE, [consegna, { versione: '99.0.3', punti: ['Futura.'] }], { versione: '99.0.2' });
+    assert.equal(r.ok, true, r.reason);
+    assert.deepEqual(r.applicate, ['99.0.2']);
+    assert.deepEqual(r.saltate.map((s) => s.versione), ['99.0.3'], 'una versione dopo quella che si costruisce no');
+    const dopo = note(r.testo);
+    assert.deepEqual(dopo[0], { version: '99.0.2', date: '2026-11-03', riassume: '99.0.0', punti: [{ testo: 'Uno.', importanza: 5 }, { testo: 'Due.', segnalazione: 1956, importanza: 2 }] });
+    assert.deepEqual(dopo.slice(1), NOTE);
+    // Due blocchi nuovi nello stesso posto, e uno che c'era già: l'ordine resta dal più recente.
+    const tre = applicaNovita(SORGENTE, [{ versione: TOP.version, punti: ['c'] }, { versione: '99.0.2', punti: ['b'] }, { versione: '99.0.3', punti: ['a'] }], { versione: '99.0.3' });
+    assert.deepEqual(note(tre.testo).slice(0, 4).map((b) => [b.version, b.punti]), [['99.0.3', ['a']], ['99.0.2', ['b']], [TOP.version, ['c']], [NOTE[1].version, undefined]]);
+    // Una riga ritoccata dopo l'uscita non toglie i punti di quella versione a chi la salta.
+    const vecchi = applicaNovita(SORGENTE, [{ versione: VECCHIO.version, punti: ['Vecchio.'], originali: [impronta('Com’era prima del ritocco.')] }], { versione: TOP.version });
+    assert.deepEqual(vecchi.applicate, [VECCHIO.version]);
+  });
+
   test('le versioni vecchie tornano riscritte a ogni costruzione; senza impronte la riscrittura copre il blocco', () => {
     const r = applicaNovita(SORGENTE, [{ versione: VECCHIO.version, features: ['Vecchia, riscritta.'], fixes: [] }]);
     assert.equal(r.ok, true, r.reason);
@@ -173,7 +192,7 @@ describe('chiediNovita', () => {
 
   test('esiti con un nome, mai un’eccezione', async () => {
     const tutte = [{ versione: TOP.version, features: ['a'], fixes: [] }];
-    assert.deepEqual(await chiediNovita({ passphrase: 'p', versione: TOP.version, fetchImpl: risposta(200, { ok: true, novita: tutte[0], tutte }) }), { outcome: 'done', novita: tutte[0], tutte, troncato: 0, redattoreAcceso: false });
+    assert.deepEqual(await chiediNovita({ passphrase: 'p', versione: TOP.version, fetchImpl: risposta(200, { ok: true, novita: tutte[0], tutte }) }), { outcome: 'done', novita: tutte[0], tutte, troncato: 0, redattoreAcceso: false, notte: false });
     assert.deepEqual((await chiediNovita({ passphrase: 'p', versione: TOP.version, fetchImpl: risposta(200, { ok: true, novita: tutte[0] }) })).tutte, tutte, 'un server di prima manda solo la sua');
     assert.equal((await chiediNovita({ passphrase: 'p', versione: TOP.version, fetchImpl: risposta(200, { ok: false, reason: 'bad_passphrase' }) })).outcome, 'denied');
     assert.equal((await chiediNovita({ passphrase: 'p', versione: TOP.version, fetchImpl: risposta(404, {}) })).outcome, 'not_deployed');
@@ -244,32 +263,43 @@ describe('come la lancia la pubblicazione', () => {
       for (const [, testo, chiavi] of allarmi) { assert.deepEqual(chiavi, [CHIAVE_ALLARME]); assert.match(testo, /punti scelti dal redattore/); }
       assert.equal(readFileSync(join(dir, 'src', 'shared', 'patchNotes.js'), 'utf8'), SORGENTE);
       assert.equal(righe.length, 4);
-      for (const r of righe) assert.match(r, /^::warning::novità: .*Escono le righe dei worker\.$/);
+      for (const r of righe) assert.match(r, /^::warning::novità: .*La versione esce senza riquadro\.$/);
       assert.match(righe[0], /parola d’ordine/);
       assert.match(righe[2], /manca FILO_BUILD_PASSPHRASE/);
     } finally { togliCartella(dir); }
   });
 
-  test('di notte, col redattore acceso, i punti che mancano aprono un allarme; di giorno, da spento o coi punti no', async () => {
+  test('di notte chiede i punti, e quelli che mancano aprono un allarme; un’uscita immediata non li chiede, e il registro dice quale dei due', async () => {
     let risposta = {};
     const s = await server(() => [200, { ok: true, novita: null, tutte: [], ...risposta }]);
     const dir = progetto();
     const log = console.log;
-    console.log = () => {};
-    const prova = async (r, evento) => {
+    let righe = [];
+    console.log = (t) => righe.push(String(t));
+    const prova = async (r, { evento = 'schedule', notte = true, stabile = '' } = {}) => {
       risposta = r;
+      righe = [];
       const allarmi = [];
-      assert.equal(await main([TOP.version], { cwd: dir, env: { FILO_BUILD_PASSPHRASE: 'p', GITHUB_EVENT_NAME: evento }, url: s.url, allarme: async (...a) => { allarmi.push(a); } }), 0);
-      return allarmi.length;
+      assert.equal(await main([TOP.version, ...(notte ? ['--notte'] : [])], { cwd: dir, env: { FILO_BUILD_PASSPHRASE: 'p', GITHUB_EVENT_NAME: evento, STABILE: stabile }, url: s.url, allarme: async (...a) => { allarmi.push(a); } }), 0);
+      assert.equal(s.corpi.at(-1).notte, notte ? true : undefined);
+      return [allarmi.length, righe.at(-1)];
     };
     try {
-      assert.equal(await prova({ redattoreAcceso: true }, 'schedule'), 1);
-      assert.equal(await prova({ redattoreAcceso: true }, 'workflow_dispatch'), 0, 'un rilascio urgente non aspetta il redattore');
-      assert.equal(await prova({ redattoreAcceso: false }, 'schedule'), 0);
+      const [n, detto] = await prova({ redattoreAcceso: true });
+      assert.equal(n, 1);
+      assert.match(detto, /il redattore non ha consegnato: nessun riquadro/);
+      const [subito, dettoSubito] = await prova({ redattoreAcceso: true }, { evento: 'workflow_dispatch', notte: false });
+      assert.equal(subito, 0);
+      assert.match(dettoSubito, /uscita immediata: nessun riquadro/);
+      assert.equal((await prova({ redattoreAcceso: true }, { evento: 'workflow_dispatch' }))[0], 0, 'a mano può partire prima del redattore');
+      assert.equal((await prova({ redattoreAcceso: true }, { stabile: 'true' }))[0], 0, 'la minor del lunedì esce fra due notti');
+      assert.equal((await prova({ redattoreAcceso: false }))[0], 0);
       const punti = { versione: TOP.version, features: [], fixes: [], punti: [], originali: [] };
-      assert.equal(await prova({ redattoreAcceso: true, novita: punti, tutte: [punti] }, 'schedule'), 0, 'zero punti è una scelta');
+      const [zero, niente] = await prova({ redattoreAcceso: true, novita: punti, tutte: [punti] });
+      assert.equal(zero, 0, 'zero punti è una scelta');
+      assert.match(niente, /niente da raccontare/);
       const troppi = { ...punti, punti: ['1', '2', '3', '4', '5', '6'] };
-      assert.equal(await prova({ redattoreAcceso: true, novita: troppi, tutte: [troppi] }, 'schedule'), 1, 'una consegna inusabile è un guasto');
+      assert.equal((await prova({ redattoreAcceso: true, novita: troppi, tutte: [troppi] }))[0], 1, 'una consegna inusabile è un guasto');
     } finally { console.log = log; await s.chiudi(); togliCartella(dir); }
   });
 
@@ -314,6 +344,8 @@ describe('release.yml', () => {
       assert.ok(corpo.includes(lancio), corpo);
       assert.match(corpo, /FILO_BUILD_PASSPHRASE: \$\{\{ secrets\.FILO_BUILD_PASSPHRASE \}\}/);
       assert.ok(corpo.includes(`VERSIONE: \${{ ${numero} }}`), 'il numero entra come variabile');
+      // I punti li prende la metà Windows, e solo se l'uscita non è immediata (#4295).
+      assert.equal(/NOTTE: \$\{\{ \(!inputs\.solo_urgenti \|\| needs\.scegli\.outputs\.stabile == 'true'\) && '--notte' \|\| '' \}\}[\s\S]*"\$VERSIONE" \$NOTTE/.test(corpo), nome === 'release');
       assert.doesNotMatch(corpo.slice(corpo.indexOf('run:')).replaceAll('${{ runner.temp }}', ''), /\$\{\{/, 'nello script non si incolla niente: un numero scritto a mano diventerebbe un comando, accanto alla parola');
       if (nome !== 'release') assert.match(l, /cp [^\n]*scripts\/release-novita\.mjs[^\n]*scripts\/build-alarm\.mjs[^\n]*strumenti\/"/, 'senza build-alarm.mjs accanto lo strumento non parte');
       if (nome !== 'release') assert.match(l, /cp [^\n]*scripts\/release-novita\.mjs[^\n]*"\$\{\{ runner\.temp \}\}\/strumenti\/"/);

@@ -34,7 +34,6 @@
   };
 
   const VOCI_IN_CARTA = 5;
-  const SUGGERIMENTI_VISIBILI = 5;
   const URL_EDITOR = 'filo://editor/editor.html';
   const URL_MAZZI = 'filo://decks/decks.html';
   const URL_CHAT_PURA = 'filo://chatpura/chatpura.html';
@@ -564,13 +563,13 @@
   // ===== Le carte di destra =====
   // Il clic chiede alla carta di adesso cosa fare: due documenti con lo stesso titolo che si scambiano di
   // posto non rifanno la carta, e il pulsante deve aprire quello che mostra.
-  function voceLista({ testo, coda, titolo, iconaEl }, art, i) {
+  function voceLista({ testo, coda, codaSito, titolo, iconaEl }, art, i) {
     const li = el('li');
     const b = el('button', 'dash-carta-voce');
     b.type = 'button';
     if (iconaEl) b.appendChild(iconaEl);
     b.appendChild(el('span', 'dash-carta-voce-testo', testo));
-    if (coda) b.appendChild(el('span', 'dash-carta-voce-coda', coda));
+    if (coda) b.appendChild(el('span', `dash-carta-voce-coda${codaSito ? ' sito' : ''}`, coda));
     b.title = titolo || testo;
     b.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -586,7 +585,7 @@
       if (!v || v.piano) { apriMenu(x, y, vociMenu(art), art); return; }
       const voci = [{ etichetta: `Apri «${v.testo}»`, fai: () => v.fai(b) }];
       if (v.filo) voci.push({ etichetta: 'Apri nel filo', fai: () => apriCartaNelFilo({ filo: v.filo }) });
-      apriMenu(x, y, voci, b);
+      apriMenu(x, y, voci, b, v.spiegazione);
     };
     b.addEventListener('contextmenu', (e) => menuVoce(e, e.clientX, e.clientY));
     b.addEventListener('keydown', (e) => {
@@ -689,51 +688,7 @@
     };
   }
 
-  // L'icona del sito se si carica, altrimenti quella del tipo di suggerimento.
-  const ICONA_SUGGERIMENTO = { gmail: 'mailOpen', calendar: 'calendar', editor: 'editor', file: 'folder', note: 'note', link: 'globe', web: 'globe' };
-  function faviconDi(s) {
-    const tipo = String((s.action && s.action.type) || '').toUpperCase();
-    const ico = el('span', 'dash-carta-voce-ico');
-    ico.setAttribute('aria-hidden', 'true');
-    const generica = () => {
-      const ICONS = global.SN_ICONS || {};
-      // Un nome che l'insieme delle icone conosce vale com'è: col solo elenco, «Apri Opzioni» prendeva il globo dei siti.
-      const propria = typeof ICONS[s.icon] === 'function' ? s.icon : '';
-      const nome = ICONA_SUGGERIMENTO[s.icon] || propria || (tipo === 'NAVIGA' ? 'globe' : 'sparkles');
-      ico.innerHTML = typeof ICONS[nome] === 'function' ? ICONS[nome](14) : '';
-    };
-    if (tipo !== 'NAVIGA') { generica(); return ico; }
-    const img = el('img');
-    img.alt = '';
-    img.onerror = () => { img.remove(); generica(); };
-    ico.appendChild(img);
-    // Un suggerimento scritto da un modello che ha letto testo di altri prende l'icona solo dalle copie, mai dal sito,
-    // che saprebbe dell'indirizzo prima di ogni clic (#1505). Una pagina salvata dall'utente (home senza modello) no.
-    d.iconaDelSito(s.action.url, { soloCopie: s.daSalvate !== true }).then((dato) => { if (dato) img.src = dato; else img.onerror(); });
-    return ico;
-  }
-
-  function cartaSuggerimenti() {
-    const tutti = dati.suggerimenti.filter((s) => s && s.text && s.carta !== 'crediti')
-      .sort((a, b) => (b.importance || 0) - (a.importance || 0));
-    const visibili = dati.tuttiSuggerimenti ? tutti : tutti.slice(0, SUGGERIMENTI_VISIBILI);
-    const voci = visibili.map((s, i) => ({ testo: s.text, iconaEl: faviconDi(s), fai: (b) => d.onSuggestionClick(s, b, i + 1), filo: `Ti suggerisco: ${s.text}` }));
-    if (tutti.length > SUGGERIMENTI_VISIBILI) {
-      voci.push({
-        testo: dati.tuttiSuggerimenti ? 'Mostra meno' : `Mostra tutti (${tutti.length})`, piano: true,
-        fai: () => { dati.tuttiSuggerimenti = !dati.tuttiSuggerimenti; disegna(); },
-      });
-    }
-    const senzaChiave = !!suggerimentoCrediti();
-    return {
-      stato: !dati.suggerimentiPronti ? '…' : (tutti.length ? null : 'niente da suggerire, per ora'),
-      voci,
-      principale: senzaChiave ? null : { etichetta: 'Aggiorna', fai: () => d.aggiornaSuggerimenti() },
-      filo: tutti.length
-        ? `Ti suggerisco:\n${visibili.map((s) => `- ${s.text}`).join('\n')}`
-        : 'Per ora non ho suggerimenti: chiedimi pure quello che ti serve.',
-    };
-  }
+  const cartaSuggerimenti = () => global.SN_DASH_SUGGERIMENTI.carta({ el, dati, senzaChiave: !!suggerimentoCrediti(), disegna });
 
   function temaScuro(s) {
     const t = (s && s.theme) || 'system';
@@ -828,7 +783,7 @@
   function forma(c) {
     return JSON.stringify([c.tipo, c.titolo, c.suona, c.fissa, c.grande, c.lungo, c.avanza != null,
       c.principale && c.principale.etichetta, c.principale && c.principale.forte, c.secondaria && c.secondaria.etichetta,
-      (c.voci || []).map((v) => [v.testo, v.coda]), (c.pastiglie || []).map((p) => [p.etichetta, p.acceso, !!p.inVolo]), c.stato == null, !!c.inCorso]);
+      (c.voci || []).map((v) => [v.testo, v.coda, v.titolo]), (c.pastiglie || []).map((p) => [p.etichetta, p.acceso, !!p.inVolo]), c.stato == null, !!c.inCorso]);
   }
 
   function costruisci(c, colonna) {
@@ -1375,12 +1330,12 @@
     else if (e.key === 'ArrowDown') { e.preventDefault(); (voci[at + 1] || voci[0]).focus(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); (voci[at - 1] || voci[voci.length - 1]).focus(); }
   }
-  function apriMenu(x, y, voci, elemento) {
+  function apriMenu(x, y, voci, elemento, spiegazione = '') {
     chiudiMenu();
     if (!voci.length) return;
     // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
     const I = global.SN_MENU_ICONS;
-    if (I && I.apriVoci && I.apriVoci({ x, y, elemento, voci: voci.filter(Boolean).map((v) => ({ label: v.etichetta, onClick: v.fai, verbo: v.verbo, icona: v.icona })) })) return;
+    if (I && I.apriVoci && I.apriVoci({ x, y, elemento, spiegazione, voci: voci.filter(Boolean).map((v) => ({ label: v.etichetta, onClick: v.fai, verbo: v.verbo, icona: v.icona })) })) return;
     const nodo = el('div', 'dash-menu');
     nodo.setAttribute('role', 'menu');
     for (const v of voci) {

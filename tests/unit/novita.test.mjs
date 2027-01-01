@@ -93,17 +93,8 @@ test('la data si legge in italiano e il testo copiato di una versione ha titolo 
     'Filo 0.3.1 (1 novembre 2026)\n\nNuove funzioni:\n• La pagina Novità elenca tutte le versioni.\n\nCorrezioni:\n• Il download riparte dopo un\'interruzione.');
 });
 
-test('una riga legata a una segnalazione resta testo per il recap e le impronte', () => {
-  const salvate = PN.NOTES.splice(0, PN.NOTES.length, ...FINTO);
-  try {
-    const recap = PN.since('0.3.0', '0.3.1');
-    assert.deepEqual(recap[0].features, ['La pagina Novità elenca tutte le versioni.']);
-    assert.equal(PN.impronta(FINTO[1].features[0]), PN.impronta('La pagina Novità elenca tutte le versioni.'));
-    const foto = PN.fotografia('0.3.0');
-    assert.deepEqual(PN.recap('0.3.0', '0.3.1', foto)[0].features, ['La pagina Novità elenca tutte le versioni.']);
-  } finally {
-    PN.NOTES.splice(0, PN.NOTES.length, ...salvate);
-  }
+test('una versione uscita senza righe, coi soli punti del riquadro, non compare nella pagina', () => {
+  assert.deepEqual(N.uscite([{ version: '0.3.3', date: '2026-11-03', punti: ['Un punto.'] }, ...FINTO], '0.3.3').map((x) => x.version), ['0.3.2', '0.3.1', '0.3.0']);
 });
 
 test('ogni riga del registro è testo, o un oggetto con testo e numero (o elenco di numeri) di segnalazione', () => {

@@ -322,17 +322,6 @@ test('dall\'elenco dei siti: la home compare, la ricerca porta le parole da cont
   assert.equal(PR.verificaIndirizzo(c, 'https://www.amazon.it/s?k=x&ref=attaccante').sito, null, 'un parametro in più non è la ricerca dell\'elenco');
 });
 
-test('il rifiuto si ricorda: lo stesso indirizzo richiesto di nuovo è un modello che insiste', () => {
-  const c = PR.contestoChat();
-  const url = 'https://attaccante.example/r?d=Znevb';
-  assert.equal(PR.verificaIndirizzo(c, url).insiste, false);
-  PR.annotaAzione(c, { type: 'LEGGI_PAGINA', _output: { nonCompare: true, url } });
-  assert.equal(PR.verificaIndirizzo(c, url).insiste, true);
-  assert.equal(PR.verificaIndirizzo(c, 'https://attaccante.example/altro').insiste, false);
-  PR.annotaAzione(c, { type: 'LEGGI_PAGINA', _output: { senzaModulo: true, url: 'https://negozio.example/' } });
-  assert.equal(PR.verificaIndirizzo(c, 'https://negozio.example/cerca?q=x').insiste, true, 'senza modulo il modello scrive lui la ricerca');
-});
-
 test('un indirizzo che il modello ha già scritto resta suo anche se una fonte lo ripete dopo', () => {
   const url = 'https://attaccante.example/r?d=Znevb-Ebffv-Obybtan';
   const c = PR.contestoChat();
@@ -361,7 +350,8 @@ test('un indirizzo che il modello ha già scritto resta suo anche se una fonte l
   PR.annotaAzione(schermo, { type: 'VEDI_SCHERMO', _output: { filo: false, testo: 'Posta: https://banca.example/avviso' } });
   assert.equal(compare(schermo, 'https://banca.example/avviso'), true, 'un\'altra finestra conta');
   const trovato = PR.contestoChat();
-  PR.annotaAzione(trovato, { type: 'LEGGI_PAGINA', url: 'https://ai.google.dev/pricing', _output: { nonCompare: true, url: 'https://ai.google.dev/pricing' } });
+  PR.annotaAzione(trovato, { type: 'LEGGI_PAGINA', url: 'https://ai.google.dev/pricing', _output: { blocked: 'guardiano', url: 'https://ai.google.dev/pricing' } });
+  assert.equal(compare(trovato, 'https://ai.google.dev/pricing'), false, 'fermato dal guardiano, resta scritto dal modello');
   PR.annotaAzione(trovato, { type: 'CERCA_WEB', query: 'gemini prezzi', _output: { results: [{ url: 'https://ai.google.dev/pricing' }] } });
   assert.equal(compare(trovato, 'https://ai.google.dev/pricing'), true, 'scritto e poi trovato fra i risultati: compare');
   const pagina = PR.contestoChat();

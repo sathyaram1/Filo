@@ -39,7 +39,10 @@ test('un tasto che impegna non parte senza un sì, e ciò che si limita a naviga
     `<div><h2>Scegli il tuo piano</h2>${tasto('Scegli Premium')}</div>`,
     // Il nome per chi non vede non basta a farlo partire.
     conto('<span aria-hidden="true">+</span>').replace('<button', '<button aria-label="Segui Mario"'),
-    conto('Elimina la ricevuta'), conto('Rimuovi i filtri e gli ordini'), conto('Elimina selezione'),
+    conto('Elimina la ricevuta'), conto('Rimuovi i filtri e gli ordini'), conto('Elimina selezione'), conto('Mostra a tutti'), conto('Set'),
+    // Una casella disegnata dal sito non dice cosa accende, come sul PC.
+    conto('Notifiche').replace('<button', '<button role="checkbox"'),
+    `<div><p>Totale 55,80 €</p>${tasto('Weiter')}</div>`,
   ];
   const conNome = (scritta, nome) => tasto(scritta).replace('<button', `<button aria-label="${nome}"`);
   const partono = [
@@ -49,7 +52,8 @@ test('un tasto che impegna non parte senza un sì, e ciò che si limita a naviga
     ...['Rifiuta tutti', 'Continua senza accettare', 'Non accetto', 'Solo cookie necessari', 'Solo cookie tecnici'].map((s) => `<div class="cookie">Usiamo i cookie. <button>${s}</button></div>`),
     // Una prenotazione normale, prima dell'ultimo passo.
     conNome('+', 'Aumenta il numero di persone'), conNome('›', 'Mese successivo'), conNome('›', 'Next month'), conNome('14', 'sabato 14 febbraio 2027, disponibile'), conNome('<svg width="20" height="20"></svg>', 'Vai al mese successivo'),
-    ...['Cena', 'Dehors', 'Rimuovi filtro', 'Svuota tutti i filtri', 'Continua come ospite', 'Più recenti', 'Apri il menu di navigazione', 'Pagina 2', 'Scegli la data', 'Continua senza accedere', 'Solo andata', '15 set'].map(conto),
+    ...['Cena', 'Dehors', 'Rimuovi filtro', 'Svuota tutti i filtri', 'Continua come ospite', 'Più recenti', 'Apri il menu di navigazione', 'Pagina 2', 'Scegli la data', 'Continua senza accedere', 'Solo andata', '15 set', 'Applica filtri', 'XL', 'Verifica disponibilità'].map(conto),
+    conto('Cena').replace('<button', '<button role="radio"'),
   ];
   const sbagliati = [];
   for (const [casi, deveChiedere] of [[chiedono, true], [partono, false]]) {

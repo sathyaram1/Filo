@@ -160,6 +160,33 @@ test('scrivere in un campo password: niente popup, niente al driver, e il modell
   expect(await page.evaluate(() => window.__popup)).toEqual([]);
 });
 
+// #3783 — la pagina delle password di un altro browser, letta cercando solo una parola: l'albero filtrato non ha la barra.
+test('la pagina delle password di un altro browser non arriva al modello, nemmeno cercandoci una parola', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { altreApp: { enabled: true, applicazioni: { 'Google Chrome': 'usa' } } } }));
+  await expect.poll(async () => (await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.ALTRE_APP_STATO }))).stato.fase,
+    { timeout: 20_000 }).toBe('pronto');
+  const scheda = (url) => D.scena([{ id: 4343, app: 'Google Chrome', titolo: 'I miei conti - Google Chrome' }], [
+    el(0, 'Window', 'I miei conti - Google Chrome'),
+    el(1, 'ComboBox', 'Barra degli indirizzi e di ricerca', { value: url }),
+    el(2, 'Text', 'banca.test mario.rossi segreto-3783'),
+  ]);
+  const leggi = (id) => ({ toolCalls: [{ id, name: 'computer', arguments: JSON.stringify({ azione: 'usa', finestra: 'I miei conti', gesto: 'leggi', cerca: 'banca' }) }] });
+  scheda('chrome://password-manager/passwords');
+  await modelloFinto(app, [leggi('l1'), { text: 'Quella pagina la apri tu.' }]);
+  await chiedi(page, 'leggimi il conto della banca in chrome');
+  const esito = await esitoPerIlModello(app, 'l1');
+  expect(esito).toContain('lo deve fare lui di persona');
+  expect(esito).not.toContain('segreto-3783');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Quella pagina la apri tu.' })).toBeVisible({ timeout: 15_000 });
+  // La stessa finestra su un sito qualunque si legge.
+  scheda('banca.test/conti');
+  await modelloFinto(app, [leggi('l2'), { text: 'Ecco.' }]);
+  await chiedi(page, 'e adesso?');
+  expect(await esitoPerIlModello(app, 'l2')).toContain('segreto-3783');
+});
+
 test('la finestra cambia fra la proposta e l\'atto: dopo OK il driver non riceve niente', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);

@@ -10,7 +10,7 @@
     voceDellaConferma, bottonePermesso, segnaCompiuta, primaRigaConferma, archiviaEsito, nonRiuscita, segnaConfermata,
     segnaNonRiuscita, scriviIlNo,
   } = global.SN_DASH_ATT_ESITI;
-  const { rigaStileAccoglienza, rigaLezioneAccoglienza, rigaLezioneImparataEl } = global.SN_DASH_ATT_LEZIONI;
+  const { rigaStileAccoglienza, rigaLezioneAccoglienza } = global.SN_DASH_ATT_LEZIONI;
   const { fileDelBottone, chatDelTasto, bottoneFile, menuDelFile, tastiFile } = global.SN_DASH_ATT_FILE;
   const { iconaSitoEl, bottoniSalvate, bottoneRimettiSalvata } = global.SN_DASH_ATT_SALVATE;
   const { cartaRiassunto, renderBottoneRiordino, renderDeleteArchivePanel } = global.SN_DASH_ATT_SCHEDE;
@@ -108,6 +108,35 @@
     return btn;
   }
 
+  // Col controllo automatico muto, gli indirizzi di una risposta si chiedono tutti in un riquadro: uno per uno il sì
+  // diventa un gesto a vuoto. Il primo bottone chiede per tutti; dopo la risposta ognuno ha il suo.
+  function unisciMuti(muti) {
+    if (!muti || muti.length < 2) return;
+    const [primo, ...altri] = muti;
+    const quale = (p) => p && typeof p === 'object' && p.citazione;
+    const testa = `Filo vuole aprire ${muti.length} indirizzi${muti.every(({ a }) => a._nonCompare) ? ' scritti a memoria' : ''}`;
+    const parti = [`${testa}:\n`];
+    for (const { a } of muti) {
+      if (a._exfilReason) parti.push(`Questo ${a._exfilReason}:\n`);
+      parti.push(...a._confirm.parti.filter(quale));
+    }
+    parti.push('\n\nUn indirizzo può portare fuori tuoi dati anche scritto con parole normali. Conferma solo se li hai chiesti tu.', primo.a._confirm.parti.at(-1));
+    const { btn } = primo;
+    const suoi = [...btn.childNodes];
+    btn.textContent = testa;
+    for (const x of altri) x.btn.hidden = true;
+    btn._insieme = {
+      domanda: { text: '', parti },
+      risposta(r) {
+        btn._insieme = null;
+        for (const x of altri) x.btn.hidden = false;
+        if (r === 'superata') return;
+        btn.replaceChildren(...suoi);
+        for (const x of altri) x.btn._runConfirm(r);
+      },
+    };
+  }
+
   function renderActionButton(a, { onAck, activity = null, chat = '', gruppo = null } = {}) {
     const type = String(a.type || '').toUpperCase();
     // In attesa di conferma come le altre, ma la si dà dalla loro UI: il
@@ -126,8 +155,6 @@
     // dell'utente l'azione parte davvero via MSG.FILO_CONFIRM_ACTION.
     if (a._confirm && a._confirm.level >= 2) {
       if (aspetta) gruppo.pendenti.add(a);
-      const domanda = global.SN_ESITO.rigaDellaDomanda(a._confirm);
-      if (!a._rigaChiesta) { a._rigaChiesta = domanda.riga; a._rigaChiestaParti = domanda.parti; }
       const btn = document.createElement('button');
       btn.className = 'dash-action-btn dash-action-btn-primary';
       btn.type = 'button';
@@ -137,12 +164,6 @@
       const isCmd = type === 'ESEGUI_COMANDO';
       const MAX_CMD = global.SN_ESITO.MAX_RIGA;
       const short = cmdText.length > MAX_CMD ? `${cmdText.slice(0, MAX_CMD - 1)}…` : cmdText;
-      // Il testo completo (cosa fa + rischi, #183) vive nel popup. Sul bottone —
-      // che resta solo come ripiego se l'utente annulla — basta la prima riga.
-      const fullText = String(a._confirm.text || '');
-      // I due punti finali annunciano il testo che segue nel popup ("…a tuo
-      // nome:"): sul bottone, dove quel testo non c'è, restano appesi nel vuoto.
-      const shortLabel = global.SN_ESITO.primaRigaConferma(fullText) || 'Esegui';
       // Un comando dice prima a parole cosa fa, e sotto il comando vero (#892).
       const cosa = isCmd ? spiegazioneDi(a) : '';
       const segnaComando = (simbolo) => {
@@ -156,20 +177,29 @@
         codice.textContent = short;
         btn.replaceChildren(riga, codice);
       };
-      if (isCmd) {
-        // Un comando che non sta su una riga va a capo: la pillola si fa riquadro come col «cosa fa».
-        if (cosa || short.length > 60) btn.classList.add('dash-cmd-btn');
-        if (short !== cmdText) btn.title = cmdText;
-        segnaComando('▶');
-      } else {
+      // Il bottone da premere, e di nuovo da premere dopo un no alla domanda rifatta, che può dire un'altra cosa (#3783).
+      const daPremere = () => {
+        const domanda = global.SN_ESITO.rigaDellaDomanda(a._confirm);
+        // Resta la prima: è con lei che l'archivio ritrova la voce da chiudere.
+        if (!a._rigaChiesta) { a._rigaChiesta = domanda.riga; a._rigaChiestaParti = domanda.parti; }
+        if (isCmd) {
+          // Un comando che non sta su una riga va a capo: la pillola si fa riquadro come col «cosa fa».
+          if (cosa || short.length > 60) btn.classList.add('dash-cmd-btn');
+          if (short !== cmdText) btn.title = cmdText;
+          segnaComando('▶');
+          return;
+        }
+        // Il testo completo (cosa fa + rischi, #183) vive nel popup: sul bottone basta la prima riga, senza i due punti
+        // che annunciano il resto.
         if (domanda.parti) {
           const s = document.createElement('span');
           conRiquadri(s, domanda.parti);
           btn.replaceChildren(s);
-        } else btn.textContent = shortLabel;
+        } else btn.textContent = global.SN_ESITO.primaRigaConferma(String(a._confirm.text || '')) || 'Esegui';
         const segnalazione = RA.testoSegnalazione(a);
         if (segnalazione) btn.title = segnalazione;
-      }
+      };
+      daPremere();
       // #159/#414 — le azioni di livello 2 che Filo PROPONE da sé aprono il
       // popup di conferma da sole: marchiamo il bottone perché renderActions lo
       // possa aprire automaticamente. Oltre alle impostazioni (preferenza/
@@ -189,9 +219,11 @@
       // livello 2 nella stessa risposta (#183) — oltre che al click manuale.
       // Ritorna una Promise che si risolve quando il popup è chiuso, perché
       // l'auto-apertura sequenziale possa attendere l'una prima della successiva.
-      async function runConfirm() {
+      // `data`: la risposta già arrivata dal riquadro che chiedeva per più indirizzi.
+      async function runConfirm(data = '') {
         if (btn.disabled) return;
         const Conferma = window.SN_CONFERMA_AZIONE;
+        const insieme = btn._insieme;
         const opts = { title: 'Filo chiede conferma', text: a._confirm.text || '', parti: a._confirm.parti, avviso: a._confirm.avviso || '' };
         // #1668 — gli allegati di una segnalazione si vedono in miniatura prima del sì; li prende il main dalla chat.
         const preparati = {};
@@ -226,9 +258,12 @@
           }
           if (allegati.length || (p && p.scartati && p.scartati.length)) Object.assign(opts, { allegati, scartati: p.scartati || [], limiti: p.limiti });
         }
+        if (insieme) Object.assign(opts, insieme.domanda);
         // Superata: col popup aperto qui, la risposta è arrivata da un'altra home.
-        const risposta = await Conferma.chiedi({ livello: a._confirm.level, opts, action: a, manda: send, vale: () => !btn.disabled });
+        const risposta = data || await Conferma.chiedi({ livello: a._confirm.level, opts, action: a, manda: send, vale: () => !btn.disabled });
         chiusa = true;
+        if (data === 'no') { try { Promise.resolve(send({ type: MSG.FILO_CONFIRM_RIFIUTATA, action: a })).catch(() => {}); } catch (_) {} }
+        if (insieme) insieme.risposta(risposta);
         // Il no non fa partire niente e non richiama il modello (come negli harness di Anthropic): lo leggerà al
         // messaggio dopo, per non riproporla (#1373).
         if (risposta === 'no') scriviIlNo(a, chat, { gruppo, activity });
@@ -240,7 +275,6 @@
         if (type === 'CERCA_FOTO') btn.textContent = 'Guardo fra le tue foto…';
         // Le parole di un'altra conversazione non sbloccano niente in questa (#810).
         const qui = !chat || chat === chatAttuale();
-        const chiesta = primaRigaConferma(a);
         const scelti = opts.allegati ? opts.allegati.filter((v) => v.tieni).map((v) => v.id) : [];
         const r = await Conferma.manda(send, {
           action: a, pagina: paginaMia(), parole: qui ? paroleUtente() : [], chatId: chat || chatAttuale() || '',
@@ -252,6 +286,13 @@
         });
         // Partita da un'altra home (#1685.2): l'esito lo porta il suo annuncio, e il lavoro riprende là.
         if (r && r.giaRisposta) return;
+        if (r && r.ripensata) {
+          btn.disabled = false;
+          daPremere();
+          scriviIlNo(a, chat, { gruppo, activity });
+          return;
+        }
+        const chiesta = primaRigaConferma(a);
         // #1373 — la conferma è una pausa del lavoro, non la sua fine: com'è andata (fatta o no) torna al modello, che
         // continua o chiude. Un segreto fermato non torna: il modello cercherebbe un'altra strada per farlo uscire.
         const riprende = !!(r && !r.rejected && !(r.output && r.output.blocked === 'segreto'));
@@ -343,7 +384,8 @@
         }
       }
       btn._runConfirm = runConfirm;
-      btn.addEventListener('click', runConfirm);
+      btn.addEventListener('click', () => runConfirm());
+      if (aspetta && a._confirm.muto && (type === 'LEGGI_PAGINA' || type === 'NAVIGA')) gruppo.muti.push({ a, btn });
       return btn;
     }
     if (type === 'ESEGUI_COMANDO') {
@@ -435,7 +477,6 @@
     if (type === 'CERCA_SALVATE') return bottoniSalvate(a);
     if (stileAccoglienza(a)) return rigaStileAccoglienza(a, chat);
     if (lezioneAccoglienza(a)) return rigaLezioneAccoglienza(a, chat);
-    if (RA.lezioneImparata(a)) return rigaLezioneImparataEl(a, chat);
     if (sceltaAutonomia(a)) return sceltaAutonomiaEl(a);
     if (sceltaContatori(a)) return sceltaContatoriEl(a);
     if (type === 'APRI_FILE') {
@@ -602,5 +643,5 @@
     if (deps.pagina) paginaMia = deps.pagina;
   }
 
-  global.SN_DASH_ATT_BOTTONI = { init, bottoneApriComunque, bottoneChiudi, renderActionButton };
+  global.SN_DASH_ATT_BOTTONI = { init, bottoneApriComunque, bottoneChiudi, renderActionButton, unisciMuti };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -75,7 +75,7 @@ function conNote(notes, fn) {
 
 test('si registra su globalThis con la sua API', () => {
   assert.ok(PN, 'SN_PATCH_NOTES assente');
-  for (const fn of ['since', 'countBehind', 'latestVersion', 'cmpVersion', 'fotografia', 'recap', 'riquadro', 'apriDi']) {
+  for (const fn of ['latestVersion', 'cmpVersion', 'impronta', 'riquadro', 'apriDi']) {
     assert.equal(typeof PN[fn], 'function', `manca ${fn}()`);
   }
   assert.ok(Array.isArray(PN.NOTES) && PN.NOTES.length > 0);
@@ -177,34 +177,6 @@ test('la guardia riconosce una riga aggiunta sotto una versione uscita, e solo q
   assert.deepEqual(aggiunteSottoUscite(prima, spostata, '0.2.228'), []);
 });
 
-test('chi ha la 0.2.228 vede al prossimo aggiornamento le righe scritte dopo la sua uscita (#860)', () => {
-  const dopo = PN.NOTES.filter((n) => PN.cmpVersion(n.version, '0.2.228') > 0);
-  assert.ok(dopo.length, 'nessun blocco dopo la 0.2.228: le righe dall\'11/09 in poi sono ancora sotto una versione uscita');
-  for (const successiva of ['0.2.229', '0.3.0']) {
-    const viste = righeDi(PN.recap('0.2.228', successiva, null));
-    for (const attesa of [/anche per Linux/, /Un programma scaricato da un sito/, /Un invito adesso è un link/,
-      /aprire un sito da un altro paese/]) {
-      assert.ok(viste.some((r) => attesa.test(r)), `aggiornando da 0.2.228 a ${successiva} manca la riga ${attesa}`);
-    }
-    assert.ok(!viste.some((r) => righeDi(PN.NOTES.filter((n) => PN.cmpVersion(n.version, '0.2.228') <= 0)).includes(r)),
-      `aggiornando da 0.2.228 a ${successiva} torna una riga che la 0.2.228 aveva già`);
-  }
-  assert.ok(!PN.NOTES.some((n) => n.version === '0.2.228'),
-    'il blocco 0.2.228 non esisteva quando la 0.2.228 è uscita: una riga lì non la vede nessuno che aggiorna');
-});
-
-test('una riga non arriva a chi ha una versione che non la contiene', () => {
-  const inArrivo = PN.NOTES.filter((n) => PN.cmpVersion(n.version, pkg.version) > 0);
-  const recap = righeDi(PN.recap('0.2.225', pkg.version, null));
-  for (const r of righeDi(inArrivo)) assert.ok(!recap.includes(r), `annunciata prima di uscire: ${r.slice(0, 80)}`);
-});
-
-test('il conteggio delle novità regge anche se le ultime versioni non hanno voci', () => {
-  const oldest = PN.NOTES[PN.NOTES.length - 1].version;
-  assert.equal(PN.countBehind(oldest), PN.NOTES.length - 1);
-  assert.equal(PN.countBehind(PN.latestVersion()), 0);
-});
-
 test('nessun blocco del changelog è vuoto (almeno una feature o un fix), tranne la minor che racconta il mese', () => {
   for (const n of PN.NOTES) {
     if (/^\d+\.\d+\.0$/.test(n.version)) continue;
@@ -227,95 +199,6 @@ test('le versioni sono ordinate dalla più recente alla più vecchia, senza dupl
   }
 });
 
-test('since() include le note delle versioni attraversate (recap dopo update)', () => {
-  const oldV = '0.0.1';
-  const notes = PN.since(oldV, pkg.version);
-  assert.ok(notes.length > 0, 'un aggiornamento da 0.0.1 dovrebbe avere note da mostrare');
-  for (const n of notes) {
-    assert.ok(PN.cmpVersion(n.version, oldV) > 0, `${n.version} non dovrebbe comparire (≤ oldSeen)`);
-    assert.ok(PN.cmpVersion(n.version, pkg.version) <= 0, `${n.version} non dovrebbe comparire (> current)`);
-  }
-});
-
-test('la correzione di sicurezza di 0.2.115 è visibile a chi aggiorna da 0.2.114 (feedback #308)', () => {
-  const notes = PN.since('0.2.114', '0.2.116');
-  assert.ok(notes.length > 0, 'aggiornando da 0.2.114 a 0.2.116 il recap non deve essere vuoto');
-  const v115 = notes.find((n) => n.version === '0.2.115');
-  assert.ok(v115, 'manca il blocco 0.2.115 (la correzione di sicurezza uscita in quella versione)');
-  assert.ok(righe(v115).join(' ').toLowerCase().includes('sicurezza'),
-    'il blocco 0.2.115 dovrebbe descrivere la correzione di sicurezza');
-});
-
-// Una versione si costruisce dal commit provato dalla suite: una riga fusa mentre la suite girava sta nel blocco di
-// quella versione ma arriva con la seguente. Chi aveva quella versione la deve vedere allora, e solo lei.
-test('le righe entrate nel blocco di una versione dopo che era uscita arrivano con la versione seguente', () => {
-  const uscita = [
-    { version: '0.2.229', date: '2026-09-30', features: ['prima novità'], fixes: ['prima correzione'] },
-    { version: '0.2.225', date: '2026-09-10', features: ['vecchia'], fixes: [] },
-  ];
-  const foto = conNote(uscita, () => PN.fotografia('0.2.229'));
-  assert.equal(foto.righe.length, 3, 'la fotografia tiene tutte le righe della versione, non solo il blocco in cima');
-  assert.ok(!JSON.stringify(foto).includes('prima novità'), 'la fotografia salva impronte, non il testo');
-
-  const dopo = [
-    { version: '0.2.230', date: '2026-10-01', features: ['novità della 0.2.230'], fixes: [] },
-    { version: '0.2.229', date: '2026-09-30', features: ['prima novità', 'fusa durante la suite'],
-      fixes: ['prima correzione', 'correzione fusa durante la suite'] },
-    { version: '0.2.225', date: '2026-09-10', features: ['vecchia'], fixes: [] },
-  ];
-  conNote(dopo, () => {
-    const notes = PN.recap('0.2.229', '0.2.230', foto);
-    assert.deepEqual(notes.flatMap((n) => n.features),
-      ['novità della 0.2.230', 'fusa durante la suite']);
-    assert.deepEqual(notes.flatMap((n) => n.fixes), ['correzione fusa durante la suite']);
-
-    // Senza fotografia (chi arriva da una versione di prima) resta il conto per numero di versione.
-    assert.deepEqual(righeDi(PN.recap('0.2.229', '0.2.230', null)), ['novità della 0.2.230']);
-    // Una fotografia d'un'altra versione non vale: quella salvata insieme a lastSeen è l'unica attendibile.
-    assert.deepEqual(righeDi(PN.recap('0.2.229', '0.2.230', { ...foto, versione: '0.2.228' })), ['novità della 0.2.230']);
-    // Stessa versione: niente da mostrare.
-    assert.deepEqual(PN.recap('0.2.230', '0.2.230', PN.fotografia('0.2.230')), []);
-  });
-
-  // Se le righe tardive sono state spostate nel blocco successivo, il blocco fotografato non c'è più: nessuna
-  // riga vecchia deve tornare a galla.
-  conNote([{ version: '0.2.230', features: ['fusa durante la suite'], fixes: [] }, uscita[1]], () => {
-    assert.deepEqual(righeDi(PN.recap('0.2.229', '0.2.230', foto)), ['fusa durante la suite']);
-  });
-});
-
-// Il cancello fonde un ramo com'era alla verifica: se intanto sono uscite una o due versioni, la sua riga finisce sotto
-// una versione che non l'aveva, e nessun test su main se ne accorge. Chi aggiorna la deve vedere lo stesso.
-test('una riga fusa dopo che la sua versione è uscita arriva a chi aggiorna, in qualunque blocco stia', () => {
-  // Il ramo apre il blocco 0.2.230; la 0.2.230 esce senza blocco suo, e il ramo si fonde dopo.
-  const foto230 = conNote([{ version: '0.2.229', features: ['uscita con la 0.2.229'], fixes: [] }],
-    () => PN.fotografia('0.2.230'));
-  conNote([
-    { version: '0.2.232', features: ['in arrivo'], fixes: [] },
-    { version: '0.2.231', features: ['scritta dopo'], fixes: [] },
-    { version: '0.2.230', features: ['fusa dopo l\'uscita della 0.2.230'], fixes: [] },
-    { version: '0.2.229', features: ['uscita con la 0.2.229'], fixes: [] },
-  ], () => {
-    assert.deepEqual(righeDi(PN.recap('0.2.230', '0.2.231', foto230)),
-      ['scritta dopo', 'fusa dopo l\'uscita della 0.2.230']);
-  });
-
-  // Il ramo scrive nel blocco in cima 0.2.229 quando è ancora in arrivo; escono la 0.2.229 e la 0.2.230, poi si fonde.
-  const alla230 = [{ version: '0.2.230', features: ['della 0.2.230'], fixes: [] },
-    { version: '0.2.229', features: ['prima'], fixes: [] }];
-  const foto = conNote(alla230, () => PN.fotografia('0.2.230'));
-  conNote([
-    { version: '0.2.231', features: ['della 0.2.231'], fixes: [] },
-    alla230[0],
-    { version: '0.2.229', features: ['prima'], fixes: ['fusa dopo due uscite'] },
-  ], () => {
-    assert.deepEqual(righeDi(PN.recap('0.2.230', '0.2.231', foto)), ['della 0.2.231', 'fusa dopo due uscite']);
-    // Riavviare la stessa versione, o tornare indietro, non è un aggiornamento.
-    assert.deepEqual(PN.recap('0.2.230', '0.2.230', foto), []);
-    assert.deepEqual(PN.recap('0.2.230', '0.2.229', foto), []);
-  });
-});
-
 // ── I punti della home (#3487) ─────────────────────────────────────────────
 
 const testiDi = (r) => r.punti.map((p) => p.testo);
@@ -334,12 +217,10 @@ test('registro: `punti` è un elenco di righe entro il tetto, e `apri` solo una 
   assert.equal(PN.apriValido('filo://options/options.html#sfondo'), true);
 });
 
-test('sei righe di chi ha lavorato: il riquadro ne mostra al massimo cinque, e con la scelta del redattore mostra quella', () => {
-  const righe6 = ['uno', 'due', 'tre', 'quattro'];
-  conNote([{ version: '0.3.39', date: '2026-12-24', features: righe6, fixes: ['cinque', 'sei'] }], () => {
-    assert.deepEqual(testiDi(PN.riquadro('0.3.38', '0.3.39')), ['uno', 'due', 'tre', 'quattro', 'cinque']);
-  });
-  conNote([{ version: '0.3.39', date: '2026-12-24', features: righe6, fixes: ['cinque', 'sei'], punti: [{ testo: 'Il punto.', segnalazione: 12, apri: 'filo://board/board.html' }] }], () => {
+test('il riquadro mostra i punti del redattore, mai le righe di chi ha lavorato (#4295)', () => {
+  const blocco = { version: '0.3.39', date: '2026-12-24', features: ['uno'], fixes: ['due'] };
+  conNote([blocco], () => assert.deepEqual(PN.riquadro('0.3.38', '0.3.39'), { punti: [], mese: '' }));
+  conNote([{ ...blocco, punti: [{ testo: 'Il punto.', segnalazione: 12, apri: 'filo://board/board.html', importanza: 4 }] }], () => {
     assert.deepEqual(PN.riquadro('0.3.38', '0.3.39'), { punti: [{ testo: 'Il punto.', segnalazioni: [12], apri: 'filo://board/board.html' }], mese: '' });
   });
 });
@@ -352,30 +233,33 @@ test('giornata senza niente da usare, stessa versione o primo avvio: nessun riqu
   });
 });
 
-test('più versioni saltate: il primo punto di ogni giorno passa prima dei secondi, sempre entro cinque', () => {
+test('più versioni saltate: i cinque punti più importanti fra tutte; a pari merito il primo di ogni giorno, poi il più recente', () => {
+  const p = (testo, importanza) => ({ testo, importanza });
   conNote([
-    { version: '0.3.41', date: '2026-12-26', features: ['x'], fixes: [], punti: ['a1', 'a2', 'a3'] },
-    { version: '0.3.40', date: '2026-12-25', features: ['x'], fixes: [], punti: [] },
-    { version: '0.3.39', date: '2026-12-24', features: ['b1'], fixes: ['b2'] },
-    { version: '0.3.38', date: '2026-12-23', features: ['già vista'], fixes: [] },
+    { version: '0.3.42', date: '2026-12-27', punti: [p('a1', 3), p('a2', 3), p('doppio', 2)] },
+    { version: '0.3.41', date: '2026-12-26', features: [], fixes: ['uscita immediata'] },
+    { version: '0.3.40', date: '2026-12-25', features: ['x'], fixes: [], punti: ['senza importanza', p('doppio', 1)] },
+    { version: '0.3.39', date: '2026-12-24', features: ['x'], fixes: [], punti: [p('b1', 2), p('il più importante', 5)] },
+    { version: '0.3.38', date: '2026-12-23', features: ['x'], fixes: [], punti: [p('già visto', 5)] },
   ], () => {
-    assert.deepEqual(testiDi(PN.riquadro('0.3.38', '0.3.41')), ['a1', 'b1', 'a2', 'b2', 'a3']);
+    assert.deepEqual(testiDi(PN.riquadro('0.3.38', '0.3.42')), ['il più importante', 'a1', 'senza importanza', 'a2', 'b1']);
+    // Chi si ferma sull'uscita immediata non vede niente, e i punti saltati li ritrova alla notte dopo.
+    assert.deepEqual(PN.riquadro('0.3.38', '0.3.41').punti, []);
   });
 });
 
-test('la minor racconta il mese: la scelta scritta, o il primo punto di ogni giorno fino alla minor prima', () => {
+test('il riassunto del mese prende il posto dei giorni che racconta, e quelli dopo si aggiungono', () => {
   const giorni = [
-    { version: '0.3.60', date: '2026-12-31', features: ['x'], fixes: [], punti: ['ultimo giorno', 'dettaglio'] },
-    { version: '0.3.59', date: '2026-12-30', features: ['x'], fixes: [], punti: ['penultimo'] },
-    { version: '0.3.0', date: '2026-12-01', features: ['x'], fixes: [], punti: ['novembre'] },
-    { version: '0.2.9', date: '2026-11-30', features: ['x'], fixes: [], punti: ['vecchio'] },
+    { version: '0.4.0', date: '2027-01-01', features: ['x'], fixes: [] },
+    { version: '0.3.60', date: '2026-12-31', features: ['x'], fixes: [], punti: [{ testo: 'ultimo giorno', importanza: 5 }] },
   ];
-  conNote([{ version: '0.4.0', date: '2027-01-01', features: [], fixes: [], punti: ['Il mese in un punto.'] }, ...giorni], () => {
-    assert.deepEqual(PN.riquadro('0.3.60', '0.4.0'), { punti: [{ testo: 'Il mese in un punto.', segnalazioni: [] }], mese: 'dicembre' });
+  const mese = { version: '0.4.1', date: '2027-01-02', features: [], fixes: ['x'], punti: ['Il mese in un punto.'], riassume: '0.4.0' };
+  conNote([mese, ...giorni], () => {
+    assert.deepEqual(PN.riquadro('0.3.59', '0.4.1'), { punti: [{ testo: 'Il mese in un punto.', segnalazioni: [] }], mese: 'dicembre' });
   });
-  conNote([{ version: '0.4.0', date: '2027-01-01', features: [], fixes: [] }, ...giorni], () => {
-    const r = PN.riquadro('0.3.60', '0.4.0');
-    assert.deepEqual([testiDi(r), r.mese], [['ultimo giorno', 'penultimo', 'novembre'], 'dicembre']);
+  conNote([{ version: '0.4.2', date: '2027-01-03', punti: ['Il giorno dopo.'] }, mese, ...giorni], () => {
+    const r = PN.riquadro('0.3.59', '0.4.2');
+    assert.deepEqual([testiDi(r), r.mese], [['Il giorno dopo.', 'Il mese in un punto.'], ''], 'non è più solo il mese: il titolo è quello di sempre');
   });
 });
 

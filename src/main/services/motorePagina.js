@@ -227,6 +227,24 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     }
     return out.slice(0, 6);
   };
+  // Dove sta un comando che cambia solo la vista: il lettore di un video, una paginazione, un calendario, un punto di questa
+  // stessa pagina. Cosa se ne fa lo dice la regola fissa.
+  const vistaDi = (el) => {
+    const h = tag(el) === 'a' && !el.hasAttribute('onclick') ? String(el.hash || '').slice(1) : '';
+    let nome = h;
+    try { nome = decodeURIComponent(h); } catch (_) {}
+    if (h && String(el.href).split('#')[0] === location.href.split('#')[0] && (document.getElementById(nome) || document.getElementById(h))) return 'ancora';
+    const lettore = el.closest('[class*="player" i], [id*="player" i], [class*="video-js" i]');
+    if (lettore && lettore !== document.body && lettore.querySelector('video, audio')) return 'lettore';
+    if (el.closest('[role="grid"], [class*="calendar" i], [class*="datepicker" i], [class*="date-picker" i]')) return 'calendario';
+    return el.closest('nav, [role="navigation"], [class*="pagin" i], [class*="pager" i]') ? 'paginazione' : '';
+  };
+  // Un avviso dei cookie è un riquadro corto che li nomina: solo lì «Accetta tutti» parla di loro.
+  const avvisoCookie = (el) => {
+    const x = el.closest('[id*="cookie" i], [class*="cookie" i], [id*="consent" i], [class*="consent" i], [role="dialog"], [aria-modal="true"], dialog');
+    const testo = x && x !== document.body ? String(x.innerText || '') : '';
+    return testo.length < 2500 && /cookie/i.test(testo);
+  };
   const tratti = (el) => {
     const form = moduloDi(el);
     const t = tag(el);
@@ -243,6 +261,9 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       gestore: el.hasAttribute('onclick') || /^button$/i.test(String(el.getAttribute('role') || '')),
       scarica: el.hasAttribute('download'),
       espande: t === 'summary' || el.hasAttribute('aria-expanded'),
+      apreMenu: !/^(false)?$/.test(String(el.getAttribute('aria-haspopup') || '')),
+      vista: vistaDi(el),
+      cookie: avvisoCookie(el),
       titolo: corto(document.title, 200),
       campo: campo(el) || (t === 'input' && /^(checkbox|radio)$/.test(tipoDi(el))) ? datiCampo(el) : null,
       modulo: datiModulo(form),
@@ -393,7 +414,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     });
   }
   // #757 — quello che copre il contenuto (strati fissi, dialoghi) e i comandi che lo chiudono o espandono il testo.
-  // Solo etichette di chiusura o di espansione: chi clicca è `clicca` con costo zero, quindi mai invii né accessi.
+  // Solo etichette di chiusura o di espansione: chi clicca è `clicca` coi soli generi di `sgombra`, quindi mai invii, accessi né acquisti.
   if (op === 'coperture') {
     const vw = Math.max(1, window.innerWidth || 0);
     const vh = Math.max(1, window.innerHeight || 0);
@@ -401,7 +422,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     const SEGNO = /modal|overlay|popup|pop-up|consent|cookie|gdpr|paywall|interstitial|newsletter|banner|dialog/i;
     const RIFIUTA = R.RIFIUTA_COOKIE;
     const CHIUDE = /^(?:×|✕|✖|x|chiudi|close|dismiss|no,? grazie|no thanks|non ora|not now|più tardi|maybe later|later|salta|skip|continua|continue|ok|okay|ho capito|capito|got it)$/;
-    const ACCETTA = /^(?:accett[ao](?: tutt[io])?(?: i cookie)?|accept(?: all)?(?: cookies)?|agree|i agree|acconsento|consenti tutt[io]|allow all)$/;
+    const ACCETTA = R.ACCETTA_COOKIE;
     const ESPANDE = /^(?:continua a leggere|leggi (?:tutto|di più|l'articolo(?: completo)?|ancora|il resto)|mostra (?:tutto|di più|altro|il resto)|vedi (?:tutto|di più|altro)|read more|continue reading|keep reading|show more|see more|view more|espandi|expand)$/;
     const norma = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').replace(/^[\s"«»'.!:,…›»→-]+|[\s"«»'.!:,…›»→-]+$/g, '').trim();
     const area = (x) => {
@@ -493,10 +514,17 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
   }
   const tr = tratti(el);
   if (op === 'tratti') return { ok: true, tratti: tr, giudizio: R.classifica(tr), credenziale: R.credenziale(tr) };
+  // Un sì vale per ciò che l'utente ha letto: scritta, pagina e azione si confrontano qui, nello stesso passaggio del gesto.
+  const cambiato = (giudizio) => {
+    const adesso = R.impronta(tr, giudizio);
+    return cmd.visto && !R.stessaImpronta(cmd.visto, adesso) ? { ok: false, cambiata: true, giudizio, adesso: { ...adesso, etichetta: corto(tr.testo, 80) } } : null;
+  };
   if (op === 'clicca') {
     // Fra il sì e il clic la pagina può essere cambiata: non si clicca niente che costi più di quello che si è detto.
     const g = R.classifica(tr);
-    if (g.costo > Number(cmd.costoMax || 0)) return { ok: false, cambiata: true, giudizio: g };
+    const altro = cambiato(g);
+    if (altro) return altro;
+    if (Array.isArray(cmd.generi) ? !cmd.generi.includes(g.genere) : g.costo > Number(cmd.costoMax || 0)) return { ok: false, cambiata: true, giudizio: g };
     const t = tag(el);
     if (t === 'video' || t === 'audio') {
       const p = el.paused ? el.play() : (el.pause(), null);
@@ -515,7 +543,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     }
     el.click();
     // Una scelta fatta senza sì è un dato in sospeso come un testo scritto.
-    if (g.costo > 0 && g.genere !== 'carrello') partiti(el, tr);
+    if (g.costo > 0 && !/^(carrello|ignoto)$/.test(g.genere)) partiti(el, tr);
     else if (tr.campo && /^(checkbox|radio)$/.test(tipoDi(el)) && !S.scritti.some((r) => r.deref() === el)) S.scritti.push(new WeakRef(el));
     return { ok: true, giudizio: g };
   }
@@ -524,10 +552,12 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     if (R.credenziale(tr)) return { ok: false, credenziale: true, etichetta: corto(etichettaDi(el), 80) };
     // Come per il clic: una scelta diventata un invio dopo la domanda non parte senza il sì.
     const invio = R.sceltaCheInvia(tr);
+    const altro = cambiato(invio || { genere: 'scrivi' });
+    if (altro) return altro;
     if (invio && invio.costo > Number(cmd.costoMax || 0)) return { ok: false, cambiata: true, giudizio: invio };
     const testo = String(cmd.testo == null ? '' : cmd.testo);
     const t = tag(el);
-    if (invio) partiti(el, tr);
+    if (invio && invio.genere === 'invio') partiti(el, tr);
     else if (!S.scritti.some((r) => r.deref() === el)) S.scritti.push(new WeakRef(el));
     try { el.focus({ preventScroll: true }); } catch (_) {}
     if (t === 'select') {
@@ -604,16 +634,16 @@ async function leggi(wc, { da = 0 } = {}) {
 async function tratti(wc, rif) {
   return nellaPagina(wc, { op: 'tratti', rif });
 }
-async function clicca(wc, rif, { costoMax = 0 } = {}) {
+async function clicca(wc, rif, { costoMax = 0, visto = null } = {}) {
   const dopo = seguiNavigazione(wc);
-  const r = await nellaPagina(wc, { op: 'clicca', rif, costoMax });
+  const r = await nellaPagina(wc, { op: 'clicca', rif, costoMax, visto });
   const navigata = await dopo();
   if (!r.ok) return r;
   const st = await nellaPagina(wc, { op: 'leggi', da: 0 });
   return { ...st, ok: true, giudizio: r.giudizio, navigata };
 }
-async function scrivi(wc, rif, testo, { costoMax = 0 } = {}) {
-  return nellaPagina(wc, { op: 'scrivi', rif, testo, costoMax });
+async function scrivi(wc, rif, testo, { costoMax = 0, visto = null } = {}) {
+  return nellaPagina(wc, { op: 'scrivi', rif, testo, costoMax, visto });
 }
 async function scorri(wc, { verso = 'giu', rif = null } = {}) {
   return nellaPagina(wc, { op: 'scorri', verso, rif });
@@ -628,7 +658,8 @@ async function coperture(wc) {
 }
 
 // #757 — toglie da una pagina aperta per leggerla quello che copre il contenuto e resta (banner non riconosciuto,
-// interstiziale, «continua a leggere»), a giri: un clic può scoprirne un altro. Clic a costo zero e basta.
+// interstiziale, «continua a leggere»), a giri: un clic può scoprirne un altro. Le etichette le ha scelte
+// `coperture`, quindi un «OK» che Filo non riconosce si preme; ciò che invia, accede o compra no.
 async function sgombra(wc, { giri = 3 } = {}) {
   const cliccati = [];
   let cop = null;
@@ -638,7 +669,7 @@ async function sgombra(wc, { giri = 3 } = {}) {
     let navigata = false;
     for (const c of cop.candidati) {
       const dopo = seguiNavigazione(wc);
-      const r = await nellaPagina(wc, { op: 'clicca', rif: c.rif, costoMax: 0 });
+      const r = await nellaPagina(wc, { op: 'clicca', rif: c.rif, generi: ['naviga', 'ignoto'] });
       navigata = await dopo();
       if (r && r.ok) cliccati.push(c.etichetta);
       if (navigata) break;
