@@ -64,7 +64,6 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
     await tasto(page, 'cerca').scrollIntoViewIfNeeded();
     await expect(page.locator('#altroPiu')).toBeInViewport({ ratio: 1 });
     await expect(tasto(page, 'cerca')).toBeInViewport({ ratio: 1 });
-    const centro = async (l) => { const r = await l.boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
     await page.mouse.move(...await centro(page.locator('#altroPiu')));
     await page.mouse.down();
     await page.mouse.move(...await centro(tasto(page, 'cerca')), { steps: 5 });
