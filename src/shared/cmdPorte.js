@@ -281,7 +281,7 @@
       segs.forEach((_, i) => { const coda = segs.slice(i).join('/'); if (coda) out.add(`./${coda}`); });
     };
     for (const t of testi) {
-      for (const [, tipo, resto] of t.replace(/(?:\\|`)[rn]/g, '\n').replace(/\r/g, '').matchAll(NOMINA_UN_FILE)) {
+      for (const [, tipo, resto] of t.replace(/\\[rn]/g, '\n').replace(/\r/g, '').matchAll(NOMINA_UN_FILE)) {
         // Dopo il nome può esserci una data.
         if (tipo !== 'diff --git') { metti(resto.split('\t')[0].replace(/ +\d{4}-\d\d-\d\d.*$/, '').trim()); continue; }
         // Una modifica binaria ha solo questa riga: due nomi uguali, anche con degli spazi dentro.
