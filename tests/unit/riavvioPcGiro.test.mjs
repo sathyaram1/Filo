@@ -16,7 +16,7 @@ process.env.FILO_USER_DATA = userData;
 process.env.NODE_ENV = 'test';
 const origLoad = Module._load;
 Module._load = function (request, parent, isMain) {
-  if (request === 'electron') return { app: { getPath: () => userData, on() {} }, safeStorage: { isEncryptionAvailable: () => false }, BrowserWindow: { getAllWindows: () => [] } };
+  if (request === 'electron') return { app: { getPath: () => userData, on() {} }, shell: { openPath: async (p) => { aperti.push(p); return ''; } }, safeStorage: { isEncryptionAvailable: () => false }, BrowserWindow: { getAllWindows: () => [] } };
   return origLoad.call(this, request, parent, isMain);
 };
 const Disco = require(join(ROOT, 'src', 'main', 'shim', 'storage.js'));
