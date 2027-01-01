@@ -14,10 +14,11 @@
     if (x && /:denaro$/.test(String(x.motivo || ''))) return 4;
     return l === 1 || l === 2 || l === 3 ? l : 3;
   }
-  // Filo non sa che cosa tocca il gesto: lo rivede il guardiano coi fatti qui sotto.
+  // Filo non sa che cosa tocca il gesto, o se ciò che elimina si recupera: lo rivede il guardiano coi fatti qui sotto.
+  const elimina = (x) => /:distruttivi$/.test(String(x.motivo || ''));
   function ignota(a) {
     const x = altraApp(a);
-    return !x || (costo(a) === 3 && ['', 'pixel', 'non-risolto', 'fuoco-ignoto'].includes(String(x.motivo || '')));
+    return !x || (costo(a) === 3 && (elimina(x) || ['', 'pixel', 'non-risolto', 'fuoco-ignoto'].includes(String(x.motivo || ''))));
   }
   function fatti(a) {
     const x = altraApp(a);
