@@ -233,9 +233,9 @@ async function lavora(p, s) {
     const dir = _dip.cartella();
     // Ciò che era finito in custodia un istante prima di uno spegnimento è già fatto.
     const gia = new Map((await File.custoditi(dir)).map((c) => [c.percorso, c.id]));
-    for (const v of p.piano.voci) {
+    // Il piano si rilegge a ogni voce: «non toccare Java» scritto adesso vale anche per questo lavoro.
+    for (let v; (v = p.piano.voci.find((x) => !passata(p, x)));) {
       if (fermate.has(p.id)) { p.stato = 'ferma'; break; }
-      if (p.fatte.some((x) => x.id === v.id) || p.saltate.some((x) => x.id === v.id)) continue;
       p.ora = v.id;
       await salva(p.id);
       let r;
