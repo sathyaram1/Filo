@@ -45,7 +45,7 @@
       `      {"type":"PULISCI_TAB"} riordina le schede aperte: Filo archivia quelle non più utili, che restano nel filo della home\n` +
       `  - importance: 1..5 (1=passivo, 3=visibile-default, 5=critico)\n` +
       `Solo quelli che toccherebbe davvero adesso, ognuno nato da una cosa scritta qui sopra: pochi va bene, e se non c'è niente di concreto la lista resta vuota. Considera: notifiche non gestite, lavori interrotti da riprendere, eventi calendario imminenti, appunti da elaborare, articoli salvati. Ignora tab inattive da molte ore se non rilevanti.\n` +
-      `Il riordino (icon "web", importance 2-3) proponilo quando le SCHEDE WEB APERTE sono così tante da essere d'intralcio.\n\n` +
+      `Il riordino (icon "web", importance 2-3) proponilo quando le SCHEDE WEB APERTE sono così tante che nella fila in alto non se ne legge più il titolo; quelle di una giornata normale di lavoro non lo sono.\n\n` +
       `Output: SOLO JSON valido, niente markdown, niente \`\`\`:\n` +
       `{\n` +
       `  "message": "<testo centro dashboard>",\n` +
