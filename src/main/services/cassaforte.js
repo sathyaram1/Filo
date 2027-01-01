@@ -162,6 +162,12 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
     if (tipo === 'accessi' && nuova.password !== undefined && nuova.password !== c.password) cestina(d, tipo, { ...c, id: nuovoId() });
   };
 
+  // La password diversa che aveva l'altro browser sta accanto alla voce (`altra`); scelta quella, non è più un'altra.
+  const senzaDoppione = (v) => {
+    if (v.altra && v.altra.password === v.password) delete v.altra;
+    return v;
+  };
+
   // Una voce nuova o cambiata. `aggiorna:false` non tocca quella che c'è già con un altro valore (l'importazione).
   function metti(d, tipo, nuova, { id = '', aggiorna = true } = {}) {
     const lista = d[tipo];
