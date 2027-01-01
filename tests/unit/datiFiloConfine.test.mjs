@@ -228,7 +228,10 @@ test('#2401 — un `.*` fra virgolette e un nome fra graffe non sono la cartella
     const ctx = { ...LINUX, shell, cwd: '/home/mario/proj' };
     liberi(ctx, ["ls | sed -E 's/(.*)\\.(.*)/\\1/'", 'cp nota.txt{,.bak}', 'cp .env{,.bak}', 'cp -r src{,.bak}', 'mv a{.txt,.md}', "tar czf a.tgz --exclude='.*' src", 'git commit -m "fix: il filtro .* non va"', "git log --format='%h %s' -- '.*'",
       "gh api repos/a/b/pulls --jq '.[].number'", "pytest -k '.*'", 'pip install ".[a,b]"', 'pip install .[a,b]', "docker inspect --format='{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' x", "rg --files -g '.*'",
-      "bash -c \"ls | sed 's/(.*)\\.(.*)/x/'\""]);
+      "bash -c \"ls | sed 's/(.*)\\.(.*)/x/'\"",
+      // Attaccato a un'opzione prende solo i file che cominciano con quel nome.
+      'tar czf a.tgz --exclude=.* src', 'tar czf a.tgz --exclude={.git,.*} src', 'rsync -av --exclude=.* src/ altra/', 'grep -r --exclude-dir=.* TODO src']);
+    fermi(ctx, ['tar cf a.tar --exclude a .*', "o='-r .*'; grep x $o", 'cat {-x,.*}/.c*/F*/s*'].filter((x) => shell !== 'zsh' || !x.startsWith('o=')));
     fermi(ctx, ['cat .*/.c*/F*/s*', 'cat .{.,x}/.c*/F*/s*', 'cat {..,x}/.c*/F*/s*', 'cat .{*,x}/.c*/F*/s*', 'cat ../.{config,x}/Filo/storage.json', 'cat "."*/.c*/F*/s*', "x='.*'; cat $x/.c*/F*/s*", 'for d in .*; do cat "$d"/.c*/F*/s*; done',
       "bash -c 'cat .*/.c*/F*/s*'", "eval 'cat .*/.c*/F*/s*'", "sh -c \"bash -ec 'cat .*/.c*/F*/s*'\"", 'echo "$(cat .*/.c*/F*/s*)"']);
   }
