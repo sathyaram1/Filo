@@ -8,8 +8,6 @@
     cit, elenco, alPercento, RISCHIO_INVENTATO, costoIndirizzo, indirizzoCheEsce, proxyDomain, indirizzoDi,
     ricercaImmaginiDi, descrizioneImmagineDi, modoSfondo, alOriginale, destinatari,
   } = global.SN_LIVELLI_COMUNI;
-  const { fonteAgita, fonteFidata } = global.SN_LIVELLI_FONTI;
-
   // Lo scontrino ha cinque campi fissi, riempiti dal motore (src/shared/agirePagina.js): un numero ignoto è un trattino.
   function righeScontrino(s) {
     const x = s || {};
