@@ -210,8 +210,8 @@ function Togli($d) {
     $aggiunta = @{ inno = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'; nsis = '/S'; opera = '--uninstall --runimmediately --deleteuserprofile=0' }[[string]$d.come]
     if ($aggiunta) { $arg = ($arg + ' ' + $aggiunta).Trim() }
   }
-  $dove = [string]$p.InstallLocation
-  $sparito = { -not (Test-Path -LiteralPath $k) }.GetNewClosure()
+  $dove = $p.InstallLocation
+  $sparito = { $x = $ramo.OpenSubKey($nome); if ($null -eq $x) { $true } else { $x.Close(); $false } }.GetNewClosure()
   $c = Esegui $file $arg ([int]$d.limite) $sparito
   $letto = & $sparito
   if (-not $letto) { if ($c) { return @{ ok = $false; causa = $c } } else { return @{ ok = $true; letto = $false } } }
