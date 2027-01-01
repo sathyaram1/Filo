@@ -69,7 +69,8 @@ const pianoDi = (id) => stato.piani.find((p) => p.id === id) || null;
 const ultimo = (stati) => [...stato.piani].reverse().find((p) => stati.includes(p.stato)) || null;
 const attivo = (id, stati) => { const p = id ? pianoDi(id) : ultimo(stati); return p && stati.includes(p.stato) ? p : null; };
 const passata = (p, v) => p.fatte.some((x) => x.id === v.id) || p.saltate.some((x) => x.id === v.id);
-const nomiDaLasciare = () => stato.daNonToccare.map((x) => x.nome);
+// Una voce con la sua chiave vale per quella cosa sola: il nome di un file non deve fermare un programma che gli somiglia.
+const nomiDaLasciare = () => stato.daNonToccare.filter((x) => !x.chiave).map((x) => x.nome);
 
 // ── Scrivere nel filo ───────────────────────────────────────────────────────
 // Una richiesta fatta in chat ha la sua risposta: il messaggio aspetta che quel turno finisca, o ci finirebbe in mezzo.
