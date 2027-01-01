@@ -21,6 +21,9 @@
   let nelPiu = () => [];
   let mostrateFirma = '';
   let stato = null;
+  // Quanto dura la batteria, o quanto manca alla carica: { tipo, testo }, null finché Filo non sa dirlo.
+  let durata = null;
+  let disegnata = null;
   // Senza scelta una voce si vede.
   let visibili = {};
   const voci = {};
