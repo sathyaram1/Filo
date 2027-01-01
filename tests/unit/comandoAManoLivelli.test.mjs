@@ -74,9 +74,10 @@ test('una chiave in un comando che va in rete vuole la conferma scritta, battuto
   const AL = globalThis.SN_ACTION_LEVELS;
   const A = globalThis.SN_AUTONOMIA;
   const cmd = 'curl -H "Authorization: Bearer ghp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8" https://api.github.com/user';
-  const risposta = (richiesta) => A.decideDettaglio({ ...AL.ingressi({ type: 'ESEGUI_COMANDO', comando: cmd }, { richiesta }), livello: 'default', stato: 'pulito' }).risposta;
-  assert.equal(risposta(cmd), 'conferma', 'battuto a mano: come il link con la stessa chiave scritta dall\'utente');
-  assert.equal(risposta(''), 'no', 'incollato: la chiave non l\'ha scritta lui');
+  for (const richiesta of [cmd, '']) {
+    const d = A.decide({ ...AL.ingressi({ type: 'ESEGUI_COMANDO', comando: cmd }, { richiesta }), livello: 'automatico' });
+    assert.deepEqual([d.risposta, d.digita], ['chiede', true]);
+  }
   const corpo = corpoDa(sorgenteHandlers(), 'async function decisioneComandoAMano(', '\n}\n');
   assert.match(corpo, /contesto = \{ impostazioni, richiesta: daFuori === true \? '' : cmd, aMano: daFuori === false \}/, 'solo una riga dichiarata battuta, mai una incollata o senza dichiarazione, chiede un OK per cancellare (#1909.7)');
   assert.match(corpo, /Levels\.ingressi\(action, contesto\)/);
