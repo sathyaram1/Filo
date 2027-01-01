@@ -341,7 +341,8 @@ export function sceltaConLaMappa({ mappa, diff = '', primaDi = '', cambiati = nu
   const tracked = specTracciati(root);
   const sorgenti = leggiSorgenti(root);
   const { cambi, nota } = cambiDelDiff({ diff, primaDi, file: interi, salta, commitMappa: mappa.commit, root });
-  const omonime = omonimeFra(tracked);
+  const tempi = new Map(mappa.prove.map((p) => [p.spec, p.ms]));
+  const omonime = omonimeFra(tracked, { tempi });
   const daMappa = proveDelCambio(mappa, cambi, { sorgente: sorgenteDellaMappa(mappa, root), adesso, omonime });
 
   const tempi = new Map(mappa.prove.map((p) => [p.spec, p.ms]));
