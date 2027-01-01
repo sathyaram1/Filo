@@ -28,10 +28,6 @@ const SCRIVE_APPUNTI = /^\s*(?:(?:pbcopy|wl-copy|set-clipboard|scb|clip(?:\.exe)
 const SENZA_INDIRIZZI = (s) => s.replace(/\bhttps?:\/\/[^\s"'`$<>|()\uE000]*/gi, ' ');
 const perRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const dentro = (cartella, file, maiuscole) => {
-  const [a, b] = maiuscole ? [cartella.toLowerCase(), file.toLowerCase()] : [cartella, file];
-  return a === b || b.startsWith(/[\\/]$/.test(a) ? a : `${a}${path.sep}`);
-};
 const eCartella = (p) => { try { return fs.statSync(p).isDirectory(); } catch (_) { return false; } };
 
 const famigliaDi = (c) => (c.shell === 'cmd' || c.shell === 'powershell' ? c.shell : c.win && !globalThis.SN_CMD_PARTI.shellPosix(c) ? 'powershell' : 'posix');
