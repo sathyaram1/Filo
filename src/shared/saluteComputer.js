@@ -8,6 +8,7 @@
   const serve = (nome, file) => { if (!global[nome] && typeof require === 'function') require(file); return global[nome]; };
   const N = () => serve('SN_NUMERI', './numeri.js');
   const E = () => serve('SN_ESTERNO', './contenutoEsterno.js');
+  const SS = () => serve('SN_SALUTE_SISTEMA', './saluteSistema.js'); // ciò che chiede l'amministratore (#4269)
 
   const GB = 1024 ** 3;
   const GIORNO = 24 * 60 * 60 * 1000;
