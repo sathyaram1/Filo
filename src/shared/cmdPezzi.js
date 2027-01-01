@@ -70,9 +70,10 @@
   const letterale = (ch) => (ch === '"' ? '\'"\'' : /[\s|;&<>()'^`]/.test(ch) ? `"${ch}"` : ch);
 
   // I pezzi: { testo, aperta (una virgoletta non si chiude, e le parole non sono certe), tubo (legge quello che stampa il
-  // pezzo prima), dubbio (non si divide più) }. Un
-  // separatore fra virgolette o dopo un escape è testo, una redirezione se ne va col suo file, un sotto-comando (`$(…)`)
-  // diventa un pezzo a sé e lascia al suo posto una variabile.
+  // pezzo prima), dubbio (non si divide più), file (i nomi delle sue redirezioni), verso (i pezzi che possono ricevere quello
+  // che stampa: il vicino nel tubo, chi contiene il suo `$(…)`) }. Un
+  // separatore fra virgolette o dopo un escape è testo, una redirezione se ne va dal testo col suo file, un sotto-comando
+  // (`$(…)`) diventa un pezzo a sé e lascia al suo posto una variabile.
   function dividi(s, come, prof = 0) {
     const { posix, ansi, cmd } = come;
     const ps = !posix && !cmd;
