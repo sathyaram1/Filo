@@ -10,6 +10,8 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { dentro } = require('../dentroCartella');
+const Copie = require('./copie');
+const { pesaCartella } = require('./disco');
 
 const S = () => globalThis.SN_SALUTE || require('../../../shared/saluteComputer.js');
 const NomiFile = () => require('../nomiFile');
