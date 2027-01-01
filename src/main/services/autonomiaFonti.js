@@ -115,12 +115,11 @@ async function decisioneAzionePagina({ costo } = {}) {
 }
 
 // #892.1 — un comando scritto a mano nella home passa dagli stessi livelli di quelli di Filo, giudicato nella cartella
-// e con la shell della sessione che lo eseguirà. L'ha scritto la persona: niente di letto sporca il compito.
-// Una riga incollata o trascinata l'ha scritta qualcun altro (un sito che dice «scrivi questo in Filo», #892.1):
-// vale come testo d'autore ignoto, e con Normale una cancellazione vuole la parola «conferma».
-// `daFuori` ha tre valori: true incollata, false scritta a mano, assente quando chi chiede non lo sa. L'OK per
-// cancellare vale solo col false dichiarato: una porta nuova che se ne scorda chiede la parola, non un OK (#1909.7).
-const FONTE_COMANDO_DA_FUORI = Object.freeze({ classe: 5, campo: null, chiave: 'comando:incollato', motivo: 'il comando l\'hai incollato o trascinato, non scritto tu' });
+// e con la shell della sessione che lo eseguirà. L'ha scritto la persona: dove toccherebbe al guardiano, parte. Una riga
+// incollata o trascinata può averla scritta un sito che dice «scrivi questo in Filo» (#892.1): lì si chiede.
+// `daFuori` ha tre valori: true incollata, false scritta a mano, assente quando chi chiede non lo sa. Solo il false
+// dichiarato vale come scritto a mano: una porta nuova che se ne scorda chiede (#1909.7).
+const PERCHE_INCOLLATO = 'Te lo chiedo perché il comando l\'hai incollato o trascinato, non scritto tu.';
 
 async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori } = {}) {
   const Levels = globalThis.SN_ACTION_LEVELS;
