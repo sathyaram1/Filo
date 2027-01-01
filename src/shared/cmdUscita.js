@@ -291,16 +291,23 @@
     const vero = fs && (fs.realpathSync.native || fs.realpathSync);
     if (!vero || !a) return a;
     const sep = win ? '\\' : '/';
+    const taglio = (p) => Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\'));
+    let sopra = a;
+    while (sopra && !mancano.has(sopra)) sopra = sopra.slice(0, Math.max(taglio(sopra), 0));
+    if (sopra) {
+      mancano.set(a, `${mancano.get(sopra)}${a.slice(sopra.length)}`);
+      return mancano.get(a);
+    }
     let testa = a;
     let soloMancanti = true;
     const coda = [];
     for (let i = 0; i < 256; i++) {
       const prova = win && /^[A-Za-z]:$/.test(testa) ? `${testa}\\` : (testa || '/');
-      const k = Math.max(testa.lastIndexOf('/'), testa.lastIndexOf('\\'));
+      const k = taglio(testa);
       try {
-        let r = mancano.get(testa) ?? vero(prova);
-        // Un percorso dell'altro sistema (le prove di Linux su Windows) non si cerca sul disco di questo.
-        if (win ? !/^[A-Za-z]:/.test(r) : !r.startsWith('/')) return a;
+        let r = vero(prova);
+        // Un percorso dell'altro sistema (le prove di Linux su Windows) o un disco di rete resta com'è scritto.
+        if (win ? !/^[A-Za-z]:/.test(r) : !r.startsWith('/')) r = testa;
         for (let qui = testa.length; coda.length;) {
           const nome = coda.pop();
           r = `${r.replace(/[\\/]+$/, '')}${sep}${nome}`;
