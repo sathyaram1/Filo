@@ -65,7 +65,7 @@ test('il copione vero: fa solo i suoi passi, per id, e un file cambiato dopo il 
     finito = new Promise((ok) => p.once('exit', ok));
     return '';
   };
-  const s = await apri([{ ...opera, ramo: 'HKCU', chiave: 'Filo prova che non esiste' }], { mio: true, lancia, attesaMs: 60000 });
+  const s = await apri([{ ...opera, ramo: 'HKCU', chiave: 'Filo prova che non esiste' }], { mio: true, lancia, attesaMs: TETTO_ATTESA_MS });
   assert.equal(s.ok, true, s.causa);
   assert.deepEqual(await s.passo({ fai: 'passo', id: 'p1' }, 60000).then((r) => [r.ok, r.gia]), [true, true], 'non c\'è più: è già tolto');
   for (const m of [{ fai: 'passo', id: 'altro' }, { fai: 'calc', id: 'p1' }, { fai: 'prepara', id: 'p1' }]) assert.equal((await s.passo(m, 60000)).causa, 'cambiato', JSON.stringify(m));
