@@ -13,8 +13,7 @@ const VECCHIE = ['la strada per Geber', 'una lista di dizionari', 'la bolletta d
   .map((s, i) => ({ id: `vecchia-${i}`, oreFa: (6 + i) * 24, scambi: [[`parliamo di ${s}`, 'Certo.']] }));
 const DAL_WEB = { id: 'bottarga', titolo: 'Cos\'è la bottarga e come si usa', oreFa: 5 * 24, scambi: [BOTTARGA], classe: 5 };
 
-// `giri`: le risposte del modello della chat. `corsia`: { intenzione, famiglie, ritardoMs, ricordi, cose, parole }, o null per la corsia
-// spenta: allora le famiglie le dice il modello linguistico finto, che legge solo il messaggio che gli arriva.
+// `giri`: le risposte del modello della chat. `corsia`: { intenzione, ritardoMs, ricordi, cose, parole }, o null se spenta.
 async function prepara(app, { giri = [], corsia = null, vettoriMs = 0 } = {}) {
   await app.evaluate(async (_e, { giri, corsia, vettoriMs }) => {
     const A = globalThis.SN_CONST.ACTIONS;
