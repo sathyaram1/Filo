@@ -54,7 +54,7 @@ test('molti destinatari: l\'invio si ferma a ogni livello, e la conferma dice qu
   for (const [dove, fai] of Object.entries({ pagina: nellaPagina, applicazione: nellApp, terminale: nelTerminale })) {
     assert.equal(AL.ingressi(fai(5)).molti, false, `${dove}: cinque non sono molti`);
     assert.equal(AL.ingressi(fai(6)).molti, true, `${dove}: sei sì`);
-    for (const livello of LIVELLI) assert.ok(FERMA.includes(decisione(fai(80), livello).risposta), `${dove}, ${livello}`);
+    for (const livello of LIVELLI) assert.equal(decisione(fai(80), livello), FERMA, `${dove}, ${livello}`);
     const parti = AL.describeParts(fai(80));
     assert.match(parti.filter((p) => typeof p === 'string').join(''), /80 destinatari/, dove);
     assert.deepEqual(parti.find((p) => Array.isArray(p.elenco)).elenco, persone(80), dove);
