@@ -693,20 +693,21 @@
       aggiorna();
       mandaImpronte();
     }
-    // Ogni testo che qui si perderebbe chiudendo Filo, in impronta: il main li confronta coi testi tenuti. `incerto`: c'è
-    // del testo che non si sa leggere (un componente chiuso, un campo tolto dalla pagina). Un testo che il sito ha già
-    // ricevuto si dice fra i gesti: di solito è arrivato, ma un'anteprima lo riceve e non lo tiene.
+    // `daPerdere`: qui c'è un testo scritto o cambiato a mano che il sito non ha ricevuto, in qualunque campo; Filo non
+    // prova a indovinare se saprebbe rimetterlo. Fra i gesti va quello che il sito ha ricevuto (di solito è arrivato, ma
+    // un'anteprima lo riceve e non lo tiene) e il campo svuotato, di cui una richiesta non può dire se lo porta.
     function testiDaInviare() {
-      const testi = [];
       const st = gesti ? gesti.stato() : { gesti: [] };
+      let daPerdere = opachi.size > 0 || orfani.length > 0;
       for (const [area, base] of aree) {
         if (!viva(area)) continue;
         const t = pulito(testo(area));
-        if (!t || t === pulito(base) || sostituito(area)) continue;
-        if (ricevuti.get(area) === t) st.gesti.push({ t: scrittoIl.get(area) || 0, come: 'testo', nome: gesti ? gesti.nome(area) : '', volte: 1, mandato: true });
-        else testi.push(impronta(t));
+        if (t === pulito(base) && !(t && formattate.has(area))) continue;
+        const mandato = !!t && ricevuti.get(area) === t;
+        if (t && !mandato) daPerdere = true;
+        else if (gesti && (mandato || svuotate.has(area))) st.gesti.push({ t: scrittoIl.get(area) || 0, come: 'testo', nome: gesti.nome(area), volte: 1, mandato });
       }
-      return { testi, incerto: opachi.size > 0 || orfani.length > 0, ...st };
+      return { daPerdere, ...st };
     }
     function impronte() {
       const out = new Set(partiti);
