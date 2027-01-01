@@ -703,7 +703,7 @@ async function main() {
     const strumentoAndroid = join(albero.dir, 'scripts', 'android.mjs');
     const provaAndroid = android.corre && existsSync(strumentoAndroid);
     const letta = changed.length ? leggiMappa({ file: process.env.FILO_MAPPA_PROVE || '', root: albero.dir }) : null;
-    const { specs, soloCommenti, troppoLarghi, lasciati, daMappa } = specDellaScelta({ changed, base, root: albero.dir, mappa: letta?.mappa || null });
+    const { specs, soloCommenti, troppoLarghi, provati, lasciati, daMappa } = specDellaScelta({ changed, base, root: albero.dir, mappa: letta?.mappa || null });
     const rigaMappa = testoDellaMappa({ letta, daMappa });
     if (rigaMappa) console.log(`\n${rigaMappa}`);
     const motivo = spec.rilancia ? motivoDellaScelta({ changed, soloCommenti, troppoLarghi, lasciati, specs: specs.length }) : '';
