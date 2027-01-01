@@ -71,7 +71,7 @@
   const DI_MANO = new Set(['annulla', 'ripristina', 'copia', 'salva', 'sostituisci']);
 
   // Com'è la foto adesso, in parole: gli id servono a togliere o a coprire un oggetto preciso.
-  function situazione({ foto, stato: s, dati = [], limite = null, peso = 0 }) {
+  function situazione({ foto, stato: s, dati = [], limite = null, peso = 0, barra = '' }) {
     const [w, h] = [foto.bitmap.width, foto.bitmap.height];
     const a = M().areaRitaglio(w, h, s);
     const righe = [`Misure: ${a.w} × ${a.h} pixel${s.ritaglio ? `, ritagliata da ${w} × ${h}` : ''}. Formato: ${M().tipoUscita(foto.tipo, s).split('/')[1]}${peso ? `, ${Math.round(peso / 1e4) / 100} MB` : ''}.`];
