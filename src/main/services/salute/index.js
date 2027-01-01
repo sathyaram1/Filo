@@ -411,7 +411,11 @@ async function riammetti({ id = '', nome = '', gruppo = '' } = {}) {
   return tolte.length || gruppo ? { ok: true, testo: p ? p.testo : '' } : no('fra le cose da non toccare non c\'è');
 }
 async function aggiorna(p) {
+  const prima = new Set(p.piano.voci.map((v) => v.id));
   ricomponi(p);
+  // A lavoro partito il piano può solo accorciarsi: ciò che nel sì non c'era non vi rientra.
+  const nuove = p.stato === 'lavoro' ? p.piano.voci.filter((v) => !prima.has(v.id)) : [];
+  if (nuove.length) { p.fuori.push(...nuove.map((v) => v.id)); ricomponi(p); }
   const resta = p.piano.voci.some((v) => !passata(p, v));
   const cominciato = p.fatte.length > 0 || p.saltate.length > 0 || !!p.ora;
   if (!resta) p.testo = cominciato ? 'Va bene, il resto lo lascio com\'è.' : 'Va bene, lascio tutto com\'è.';
