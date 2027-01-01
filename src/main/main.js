@@ -465,6 +465,8 @@ app.whenReady().then(async () => {
   try { require('./services/riflessione').avvia(); } catch (e) { console.warn('[Filo] riflessione non avviata:', e?.message || e); }
   // #4268 — la salute del computer: guarda da sola, e parla solo se c'è qualcosa da sistemare.
   try { require('./services/salute').avvia(); } catch (e) { console.warn('[Filo] salute del computer non avviata:', e?.message || e); }
+  // #4308 — il riavvio che un aggiornamento di Windows aspetta, e ciò che si riapre dopo.
+  try { require('./services/riavvioPc').avvia(); } catch (e) { console.warn('[Filo] riavvio del computer non seguito:', e?.message || e); }
   // #535 — le mail nuove di Gmail, lette in sottofondo.
   try { require('./services/postaGiro').avvia(); } catch (e) { console.warn('[Filo] giro della posta non avviato:', e?.message || e); }
 
