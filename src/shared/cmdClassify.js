@@ -91,7 +91,7 @@
     isVersionQuery, provaCalcola, LEVEL1, PS_PIPE_ONLY, qualeWhere, LEVEL1_MUTATES, LEVEL2, ROBOCOPY_DESTRUCTIVE_RE,
     DANGEROUS_FLAG_RE, lungaPericolosa, LUNGHE_PERICOLOSE, PS_READ, classifyDetail, fuoriDa, contesto, dove, MOTIVI,
     dentroCasa, PROFILO_APERTE, nomeNorm, CANCELLANO, GIT_READ, segniInterni, PROGRAMMI_RETE, subcommandOf, comeCmd,
-    gitChiaveInerte, gitProgrammaScritto, gitIndiceSottoComando, LEVEL1_ESEGUE, qualeFind, opzioneLunga, mascheraSeparatori, famigliaDi,
+    gitChiaveInerte, gitProgrammaScritto, gitIndiceSottoComando, LEVEL1_ESEGUE, SOLO_POSIX, qualeFind, opzioneLunga, mascheraSeparatori, famigliaDi,
   } = P;
 
   const UNO_ = { level: 1, motivo: '' };
