@@ -38,6 +38,8 @@ const SCRIPT = {
   ...Object.fromEntries(Object.entries(Salute.scripts()).map(([n, s]) => [`salute ${n}`, s])),
   ...Object.fromEntries([Offerte, Poteri].flatMap((m) => Object.entries(m.scripts())).map(([n, s]) => [`salute da amministratore ${n}`, s])),
   'lettore di sistema': Lettore.scriptWindows(1234),
+  'schermo intero': Schermo.PS_STATO,
+  ...Object.fromEntries(Object.entries(Guardiano.SCRIPT).map(([n, s]) => [`aggiornamento ${n}`, s])),
 };
 
 /** I pezzi di C# che uno script fa compilare, come li riceve Add-Type. */
