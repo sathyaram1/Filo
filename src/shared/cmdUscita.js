@@ -205,41 +205,6 @@
     return !!cerca && !cerca.ignoto && !cerca.nomi && !cerca.ricorsivo && !cerca.file.length;
   }
 
-  // Le letture di una riga come la legge la shell: una sequenza di letture e `cd`, ogni pezzo in ogni cartella possibile.
-  function lettureDellaRiga(riga, c) {
-    const seq = sequenzaDiTubi(mascheraSeparatori(P.senzaForme(riga, c).trim(), famigliaDi(c)));
-    if (!seq || !seq.length) return null;
-    let cands = [c];
-    const out = [];
-    for (const [parte, ...filtri] of seq) {
-      if (conGruppo(parte) || filtri.some(conGruppo)) return null;
-      const prog = programOf(dequote(parte));
-      if (filtri.length && (SPOSTAMENTI.has(prog) || cands.some((cc) => !filtri.every((f) => filtroDelTubo(f, cc))))) return null;
-      // In cmd `cd` da solo stampa la cartella di lavoro, come `pwd`.
-      if (c.shell === 'cmd' && (prog === 'cd' || prog === 'chdir') && argomenti(parte, c).length === 1) {
-        for (const cc of cands) out.push({ tipo: 'nomi', op: '.', c: cc });
-        continue;
-      }
-      if (SPOSTAMENTI.has(prog)) {
-        // pushd e popd stampano la pila delle cartelle, che viene dai comandi di prima.
-        if (prog === 'pushd' || prog === 'popd') return null;
-        const visti = new Map();
-        // Un `cd` che fallisce lascia la cartella di prima: valgono tutte e due.
-        for (const cc of cands.concat(cands.map((x) => spostati(parte, x)))) visti.set(chiaveCwd(cc), cc);
-        cands = [...visti.values()];
-        if (cands.length > CANDIDATE_MAX || cands.some((cc) => !cc.cwd || cc.cwd.rete || cc.cwd.provider)) return null;
-        for (const cc of cands) out.push({ tipo: 'nomi', op: '.', c: cc });
-        continue;
-      }
-      for (const cc of cands) {
-        const l = lettureDi(parte, prog, cc);
-        if (!l) return null;
-        out.push(...l.map((x) => ({ ...x, c: cc })));
-      }
-    }
-    return out;
-  }
-
   const uguali = (a, b, c) => (c.maiuscole ? nomeNorm(a) === nomeNorm(b) : a === b);
 
   // Un pezzo di percorso col jolly prende il nome `nome`? Nel dubbio sì. Su Windows `*.*` prende anche un nome senza punto.
