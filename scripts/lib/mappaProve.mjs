@@ -272,9 +272,9 @@ export function proveDelCambio(mappa, cambi, { soglia = SOGLIA_TROPPE, sogliaInt
     const prese = new Set();
     // Le letture larghe per ultime: una funzione letta anche per la voce cambiata resta fra le specifiche.
     for (const [g, r, largo] of [...righe.map((x) => [rel, x, false]), ...lette.filter((x) => !x[2]), ...lette.filter((x) => x[2])]) {
-      const { meglio, vera } = funzioneDi(g, r);
+      const { meglio, vera: eseguita } = funzioneDi(g, r);
       // Chi carica un altro file che legge il nome non passa per forza da lui: conta solo chi esegue la funzione.
-      if (g !== rel && !vera) continue;
+      if (g !== rel && !eseguita) continue;
       const chiave = `${g}:${meglio ? `${meglio[0]}:${meglio[1]}` : 'carico'}`;
       if (prese.has(chiave)) continue;
       prese.add(chiave);
