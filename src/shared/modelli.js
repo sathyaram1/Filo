@@ -68,6 +68,7 @@
     [ACTIONS.COMPITO_RICORRENTE]: 'Compiti ricorrenti',
     [ACTIONS.POSTA_GIRO]: 'Posta letta in sottofondo',
     [ACTIONS.BATTERIA_CONSIGLIO]: 'Suggerimento della batteria',
+    [ACTIONS.SALUTE_COMPUTER]: 'Salute del computer',
     [ACTIONS.EMBED_COOKIE_CHECK]: 'Contenuti incorporati — cookie mancanti',
     [ACTIONS.IMAGE_GEN]: 'Immagini create in chat',
     [ACTIONS.PRECARICO_LINK]: 'Pagine pronte prima del clic — link che fanno un\'azione',
