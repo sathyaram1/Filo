@@ -313,7 +313,7 @@
       }
       return gesti.length ? { gesti, testo: String(document.body?.innerText || '').slice(0, 2500), intorno: intorno() } : { gesti };
     }
-    return { ascolta, adotta, inviato, stato, nome };
+    return { ascolta, adotta, primoGesto, inviato, stato, nome };
   }
 
   global.SN_SCELTE_MODULO = { crea, creaGesti, MINIMO, RISULTATI_MS };
