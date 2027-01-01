@@ -390,23 +390,22 @@ export function sceltaConLaMappa({ mappa, diff = '', primaDi = '', cambiati = nu
 
 /**
  * La scelta sull'albero `root`, coi file che non scelgono perché cambiano solo nei commenti. Con la `mappa` della suite è
- * quella di sceltaConLaMappa (#2502), senza è tutta per nome e uso.
+ * quella di sceltaConLaMappa (#2502), senza è tutta per nome e uso, coi tempi stimati. `specs`: quelli che si lanciano.
  */
 export function specDellaScelta({ changed, base, root = ROOT, mappa = null }) {
   const soloCommenti = cambiatiSoloNeiCommenti(changed, { base, root });
-  const veri = changed.filter((f) => !soloCommenti.includes(f));
-  if (!mappa) return { soloCommenti, ...scegliSpec({ changed: veri, tracked: specTracciati(root), sorgenti: leggiSorgenti(root) }) };
+  const cambiati = changed.filter((f) => !soloCommenti.includes(f));
+  const nomi = (prove) => prove.filter((p) => p.parte).map((p) => senzaEstensione(p.spec));
+  if (!mappa) {
+    const scelta = sceltaConLaMappa({ mappa: { prove: [], insiemi: [], file: {} }, cambiati, root });
+    return { ...scelta, soloCommenti, specs: nomi(scelta.prove) };
+  }
   const mb = git(['merge-base', base, 'HEAD'], root);
   const primaDi = mb.ok ? mb.out.trim() : base;
   const diff = git(['diff', '-U0', '--no-color', '--no-ext-diff', primaDi], root).out;
-  const scelta = sceltaConLaMappa({ mappa, diff, primaDi, cambiati: veri, root });
-  const nomi = (...livelli) => scelta.prove.filter((p) => livelli.includes(p.livello)).map((p) => senzaEstensione(p.spec));
-  return {
-    ...scelta,
-    soloCommenti,
-    specs: nomi(...SI_LANCIA),
-    daMappa: { specs: nomi('funzione', 'nome'), soloCaricano: nomi('larga', 'file'), ignoti: scelta.ignoti, nota: scelta.nota },
-  };
+  const scelta = sceltaConLaMappa({ mappa, diff, primaDi, cambiati, root });
+  const legate = scelta.prove.filter((p) => p.livello === 'funzione' || p.livello === 'nome');
+  return { ...scelta, soloCommenti, specs: nomi(scelta.prove), daMappa: { specs: nomi(legate), legati: legate.length, ignoti: scelta.ignoti, nota: scelta.nota } };
 }
 
 function elencoCorto(file, mostrati = 8) {
