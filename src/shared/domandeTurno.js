@@ -87,7 +87,7 @@
   }
   const sogliaRicordi = (v) => { const n = sogliaIn(v); return n != null ? n : SI_RICORDI; };
   const massimoRicordi = (v) => { const n = massimoIn(v); return n != null ? n : global.SN_FILO_CONTESTO.MAX_RICORDI; };
-  function leggi(answers, { ricordi = null, si = SI_FAMIGLIA } = {}) {
+  function leggi(answers, { ricordi = null } = {}) {
     const a = answers && typeof answers === 'object' ? answers : {};
     const pr = probabilita(a.r_ricordi);
     const lette = Object.keys(FAMIGLIE).map((f) => ({ f, p: probabilita(a[`f_${f}`]) }));
