@@ -101,6 +101,7 @@ const CHIAMATE_LOCALI = {
   'src/main/services/hostResolve.js': 'net solo per isIP; se un host esiste lo chiede al resolver del sistema, e se non c’è chiede allo stesso resolver qualche nome che esiste sempre (NOMI_CERTI), per capire se arriva Internet: nessuna connessione ai siti',
   'src/main/protocol.js': 'net.fetch sui file delle pagine filo://',
   'src/main/services/fileDelComputer.js': 'net.fetch sui file del computer aperti in una scheda',
+  'src/main/services/salute/poteri.js': 'net apre una pipe di questo computer, per parlare col PowerShell lanciato da amministratore',
   'src/main/test-servizi-chiusi.js': 'la fetch finta delle prove',
   'src/shared/fotoRitocco.js': 'fetch solo su data:, blob: e filo: (la foto da ritoccare già nella pagina); una foto del web la scarica il main (IMAGE_BYTES)',
   'src/pages/foto/foto.js': 'fetch sul data: della foto che il main consegna col gettone, per farne un blob:',

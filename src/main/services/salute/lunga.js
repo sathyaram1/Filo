@@ -46,7 +46,7 @@ function caricoAltrui() {
   return ora.esito;
 }
 
-module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, proponi, spegni, riaccendi, inLavoro }) {
+module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, guarda: leggiComputer, proponi, spegni, riaccendi, inLavoro }) {
   const diServe = {
     datiFilo: () => require('../datiFilo').cartella(),
     luoghi: (o) => D.luoghi({ casa: os.homedir(), escludi: [diServe.datiFilo()].filter(Boolean), ...o }),
@@ -430,6 +430,13 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
   }
 
   // ── A richiesta ───────────────────────────────────────────────────────────
+  // «Guarda adesso»: il piano, e anche ciò che il controllo leggero guarda da solo.
+  async function guardaAdesso() {
+    const l = await leggiComputer({ chiesto: true });
+    const r = await proponi({ chiesto: true, lettura: l });
+    await leggero(l, S().normalizza((await impostazioni()).salute), { chiesto: true });
+    return { ...r, domande: (await inAttesa()).length };
+  }
   // Chiesta dall'utente va anche col computer in uso. A batteria aspetta la corrente.
   async function comincia() {
     const s = await carica();
@@ -480,6 +487,7 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
 
   // ── Le risposte ───────────────────────────────────────────────────────────
   const trova = async (id) => (await carica()).trovati.find((t) => t.id === id) || null;
+  const esportato = async (id) => { const t = await trova(id); return !!t && t.tipo === 'segreto' && t.k === 'esportato'; };
   /** L'ultima cosa detta che aspetta una risposta, per chi la dà scrivendo. */
   const ultima = async () => (await carica()).trovati.filter((t) => t.stato === 'detto').sort((a, b) => b.detto - a.detto)[0] || null;
   async function rispondi(id, risposta, { voce = '' } = {}) {
@@ -684,6 +692,6 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
   }
 
   return {
-    parla, lavora, leggero, riacceso, comincia, ferma, chiHaPreso, dimmi, rispondi, trova, ultima, vista, dove, stato, inAttesa, dimentica, pulito, riammessa, buttato, PRESENTE_S, _azzera() { memoria = null; attivo = null; },
+    parla, lavora, leggero, guardaAdesso, esportato, riacceso, comincia, ferma, chiHaPreso, dimmi, rispondi, trova, ultima, vista, dove, stato, inAttesa, dimentica, pulito, riammessa, buttato, PRESENTE_S, _azzera() { memoria = null; attivo = null; },
   };
 };

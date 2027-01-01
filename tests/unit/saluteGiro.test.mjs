@@ -70,6 +70,8 @@ Salute.imposta({
     renameSync(v.percorso, scheda.file);
     return { ok: true, peso: v.peso, custodia: id };
   },
+  // Chi chiede l'amministratore sta in saluteGiroSistema.test.mjs: qui il computer non ha niente da aggiornare.
+  offerte: async () => null, dettagli: async () => [], poteri: async () => ({ ok: false, causa: 'poteri' }), corrente: async () => null, riavvia: async () => false, avviato: () => 0, sveglio: () => () => {},
   adesso: () => c.adesso, fermo: () => 600, intervista: async () => ({ finita: c.finita, da: c.cominciata }),
   turnoInCorso: () => c.occupato, conta: (e) => c.conti.push(e), cambiata: () => {}, annuncia: () => {},
 });

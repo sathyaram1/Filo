@@ -128,6 +128,7 @@ require(path.join(SHARED, 'doppioCtrl.js')); // #2377 — il doppio Ctrl e le su
 require(path.join(SHARED, 'paroleBarra.js')); // #3450 — le parole imparate dalla barra della home (logica pura)
 require(path.join(SHARED, 'riflessione.js')); // #3450 — quando parte la riflessione, cosa può, quanto spende (logica pura)
 require(path.join(SHARED, 'saluteComputer.js')); // #4268 — la salute del computer: cosa può entrare nel piano, e le frasi coi numeri (logica pura)
+require(path.join(SHARED, 'saluteSistema.js')); // #4269 — la parte che chiede l'amministratore: Windows, driver, programmi, BIOS (logica pura)
 require(path.join(SHARED, 'compitiRicorrenti.js')); // #3452 — i compiti ricorrenti: cadenze, novità, tetto, certezza di un bonus (logica pura)
 require(path.join(SHARED, 'registrazione.js')); // #2373 — la registrazione dello schermo: tracce, file, disco (logica pura)
 require(path.join(SHARED, 'tastieraSchermo.js')); // #1982 — la tastiera su schermo: tasti, misure, impostazioni (logica pura)

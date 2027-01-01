@@ -56,6 +56,7 @@ async function computer(app, { lento = 0, liberi = 3, conFile = true } = {}) {
     // I pesi veri sono pochi byte: a schermo servono quelli di un computer vero.
     const PESI = { 'Blender-setup.exe': 6, 'jre-8u202.exe': 0.4, [OSTILE]: 2, 'Cinema4D-setup.exe': 6 };
     globalThis.SN_SALUTE_MAIN.imposta({
+      offerte: async () => null, // gli aggiornamenti veri della macchina che prova no: quelli finti in salute-sistema.spec.mjs
       fermo: () => 600,
       processi: async () => ['bash'], programmi: async () => programmi,
       disco: async () => ({ liberi: g.liberi, totali: 476 * GB }),

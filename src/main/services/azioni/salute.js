@@ -5,8 +5,10 @@ const Salute = require('../salute');
 const { bersagliMostrati } = require('../porteUscita');
 
 const S = globalThis.SN_SALUTE;
-const OPERAZIONI = ['guarda', 'stato', 'lascia', 'riammetti', 'sistema', 'ferma', 'annulla', 'rimetti', 'no', 'spazio', 'trovati', 'leggi_tutto'];
+const SS = globalThis.SN_SALUTE_SISTEMA;
+const OPERAZIONI = ['guarda', 'stato', 'lascia', 'riammetti', 'rimanda', 'sistema', 'ferma', 'annulla', 'rimetti', 'no', 'spazio', 'trovati', 'leggi_tutto'];
 const MAX_GB = 100000;
+const MAX_MINUTI = 30 * 24 * 60; // oltre un mese la proposta rinasce comunque da sé
 
 const rifiuto = (operazione, error) => ({ executed: false, kept: false, error, output: { operazione, error } });
 const IN_INCOGNITO = 'in incognito non si guarda né si cambia il computer: si fa da una finestra normale';
@@ -33,14 +35,24 @@ async function azioneSalute(action) {
   if (!OPERAZIONI.includes(op)) return no(`operazione: una fra ${OPERAZIONI.join(', ')}`);
   if (inIncognito()) return no(IN_INCOGNITO);
   const nome = String(action.nome || '').trim().slice(0, 200);
-  const gruppo = Object.hasOwn(S.TIPI, String(action.gruppo || '')) ? String(action.gruppo) : '';
+  const gruppo = Object.hasOwn(S.TIPI, String(action.gruppo || '')) || SS.DEL_SISTEMA.has(String(action.gruppo || '')) ? String(action.gruppo) : '';
+  const minuti = Math.round(Number(action.minuti)) || 0;
+  if (op === 'rimanda') {
+    if (!(minuti > 0 && minuti <= MAX_MINUTI)) return no(`minuti: fra quanti minuti riproporlo, da 1 a ${MAX_MINUTI}`);
+    const r = await Salute.rimanda(minuti);
+    return r.ok ? si({ quando: r.quando }) : no(r.error);
+  }
   if (op === 'guarda') {
     const gb = Number(action.gb);
-    const r = await Salute.proponi({ chiesto: true, avvii: action.avvii === true, richiesti: gb > 0 ? Math.min(gb, MAX_GB) * S.GB : 0 });
+    const r = await Salute.proponi({ chiesto: true, avvii: action.avvii === true, richiesti: gb > 0 ? Math.min(gb, MAX_GB) * S.GB : 0, gruppo: gruppo === 'programma' && nome ? '' : gruppo, nome, minuti: Math.max(0, minuti) });
+    if (r.aParte) return si({ proposta: true, aParte: r.aParte });
     const p = r.piano;
     const restano = p ? p.lasciati.filter((v) => v.tipo === 'avvio') : [];
     return si({
       proposta: !!p, testo: p ? '' : r.testo || '', libera: p && p.libera ? S.peso(p.libera) : '', daParte: p && p.dopo ? S.peso(p.dopo) : '', basta: p ? p.arriva : null,
+      // Dei programmi da togliere va solo il conto: i nomi li legge l'utente nel corsivo.
+      installa: p ? p.voci.filter((v) => v.tipo === 'windows' || v.tipo === 'driver').length : 0, disinstalla: p ? p.voci.filter((v) => v.tipo === 'programma').length : 0,
+      fuoriTempo: p && minuti > 0 ? p.lasciati.filter((v) => v.motivo === 'non ci sta nel tempo che hai').length : 0,
       nomi: p ? p.voci.filter((v) => v.tipo === 'avvio').map((v) => v.nome) : [],
       // Di un avvio che non è un programma riconosciuto il nome è quello di un file dell'utente: qui va solo il conto.
       lasciati: restano.filter((v) => v.conosciuto !== false).map((v) => v.nome), ignoti: restano.filter((v) => v.conosciuto === false).length,
@@ -78,7 +90,9 @@ function perModello(o) {
   const nomi = (titolo, n) => (n && n.length ? `\n${titolo}:\n${globalThis.SN_ESTERNO.imbusta({ tipo: 'TESTO_SALVATO', testo: n.map((x) => `- ${globalThis.SN_ESTERNO.neutralizza(x, { unaRiga: true })}`).join('\n') })}` : '');
   if (o.operazione === 'guarda') {
     if (!o.proposta) return `Guardato, niente da togliere. ${o.testo}`;
-    return `Guardato. Sotto la tua risposta compare il messaggio col piano e il pulsante «Sistema tutto»: di' in una riga che l'hai guardato, senza ripetere numeri né elenchi e senza chiedere il sì. ${o.libera ? `Libera subito ${o.libera}. ` : ''}${o.daParte ? `Mette da parte ${o.daParte}. ` : ''}${o.basta === false ? 'Non basta per lo spazio chiesto: offri di cercare i file più grandi. ' : ''}Non è ancora stato toccato niente.${nomi('Programmi che spegnerebbe all\'accensione', o.nomi)}${nomi('Partono da soli e restano', o.lasciati)}${o.ignoti ? `\nPartono anche ${o.ignoti} voci che non riconosco: l'utente le vede nel corsivo del messaggio.` : ''}`;
+    if (o.aParte === 'bios') return 'C\'è un BIOS più nuovo. Sotto la tua risposta compare il suo messaggio, col pulsante: dillo in una riga, senza chiedere il sì. Non è ancora stato toccato niente.';
+    if (o.aParte === 'programmi') return 'Ci sono programmi che forse non servono. Sotto la tua risposta compare la domanda, con le caselle per scegliere quali togliere: dillo in una riga. Non è ancora stato toccato niente.';
+    return `Guardato. Sotto la tua risposta compare il messaggio col piano e il pulsante «Sistema tutto»: di' in una riga che l'hai guardato, senza ripetere numeri né elenchi e senza chiedere il sì. ${o.libera ? `Libera subito ${o.libera}. ` : ''}${o.daParte ? `Mette da parte ${o.daParte}. ` : ''}${o.installa ? `Installa ${o.installa} aggiornamenti o driver. ` : ''}${o.disinstalla ? `Toglie ${o.disinstalla} programmi. ` : ''}${o.fuoriTempo ? `Per il tempo che ha ne restano fuori ${o.fuoriTempo}: digli che si fanno un'altra volta. ` : ''}${o.basta === false ? 'Non basta per lo spazio chiesto: offri di cercare i file più grandi. ' : ''}Non è ancora stato toccato niente.${nomi('Programmi che spegnerebbe all\'accensione', o.nomi)}${nomi('Partono da soli e restano', o.lasciati)}${o.ignoti ? `\nPartono anche ${o.ignoti} voci che non riconosco: l'utente le vede nel corsivo del messaggio.` : ''}`;
   }
   if (o.operazione === 'stato') return `Piano: ${o.stato || 'nessuno'}. File tenuti da parte: ${o.inCustodia}. Programmi spenti all'accensione: ${o.spenti}. Cose da non toccare: ${o.daNonToccare}.${nomi('Programmi nel piano o già spenti', o.nomi)}`;
   if (o.operazione === 'spazio') {
@@ -98,6 +112,7 @@ function perModello(o) {
     const gia = o.gia ? ` ${o.gia === 1 ? 'Una cosa con quel nome era già stata tolta' : `${o.gia} cose con quel nome erano già state tolte`} prima che lo dicesse: diglielo, e con operazione "rimetti" torna ciò che è ancora da parte.` : '';
     return `Fatto: il messaggio è già aggiornato${o.quanti ? ` (${o.quanti} ${o.quanti === 1 ? 'voce tolta' : 'voci tolte'} dal piano)` : o.gia ? ', e d\'ora in poi non lo proporrò' : '. Nel piano non c\'era niente con quel nome, e d\'ora in poi non lo proporrò'}.${gia} Una riga basta.`;
   }
+  if (o.operazione === 'rimanda') return `Il messaggio torna nella home ${new Date(o.quando).toLocaleString('it-IT', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}, e il sì si dà lì. Una riga basta.`;
   if (o.operazione === 'rimetti') return `Rimesso al suo posto: ${o.quanti}.`;
   return o.testo || 'Fatto.';
 }
