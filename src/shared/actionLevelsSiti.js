@@ -314,9 +314,7 @@
       costo: (a) => {
         const b = a && a._bersaglio;
         return b && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 3 ? b.costo : 0;
-      },      destinatari: (a) => a && a._bersaglio && a._bersaglio.destinatari,
-      fonte: fonteAgita,
-      describe: descriviClic,
+      },      destinatari: (a) => a && a._bersaglio && a._bersaglio.destinatari,      describe: descriviClic,
       describeDone: (a) => {
         const b = (a && a._bersaglio) || {};
         return b.etichetta ? `Cliccato «${String(b.etichetta).slice(0, 60)}»` : 'Cliccato nella pagina';
@@ -330,9 +328,7 @@
         const invio = b && b.genere === 'invio' && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 3 ? b.costo : 0;
         return Math.max(a && a._exfil ? 2 : 0, invio);
       },      // Quello che Filo scrive in un campo lo legge il sito: passa dalla porta delle uscite come ogni testo che esce.
-      uscita: (a) => String((a && (a.testo ?? a.text)) ?? ''),
-      fonte: fonteAgita,
-      describe: (a) => {
+      uscita: (a) => String((a && (a.testo ?? a.text)) ?? ''),      describe: (a) => {
         const b = (a && a._bersaglio) || {};
         return [b.scelta ? 'Scegliere ' : 'Scrivere ', cit(String((a && a.testo) ?? '')), b.etichetta ? ' nel campo ' : ' in un campo', ...(b.etichetta ? [cit(b.etichetta)] : []),
           ...(b.sito ? [' su ', cit(b.sito, true)] : []),
