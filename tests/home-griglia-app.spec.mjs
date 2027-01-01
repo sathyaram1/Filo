@@ -352,6 +352,7 @@ test('«mostra il Bluetooth nella home»: a griglia piena Filo dice che è nel �
 test('«prima di Wikipedia» trova il collegamento «Wikipedia italiana» anche spostando un\'app di Filo', async ({ app }) => {
   test.setTimeout(60_000);
   await homeIntera(app);
+  await grigliaDiPrima(app);
   const page = await home(app);
   await app.evaluate(() => chrome.storage.local.set({ filo_barra_siti: [{ id: 'wiki', tipo: 'sito', url: 'https://it.wikipedia.org/', nome: 'Wikipedia italiana' }] }));
   await page.reload();
