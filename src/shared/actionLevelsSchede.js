@@ -163,7 +163,6 @@
     // Non tornano più: cancellare per sempre, costo 4.
     CANCELLA_PAGINE: {
       costo: 4,
-      dove: 'Le pagine visitate l\'utente le cancella a mano nella pagina Sicurezza (filo://security/security.html), sezione «Pagine visitate»: l\'ultima ora, oggi o tutte; una o un gruppo alla volta dalla home, col tasto destro su una pagina nel filo, «Togli dal filo».',
       // #866.1 (D-12): toglie anche le schede chiuse del periodo, come un browser; chat e appunti restano.
       describe: (a) => {
         const quali = contoCancellazione(a && a._n, a && a._schede);
