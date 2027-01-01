@@ -15,7 +15,7 @@ export const TASTO = (id) => `:is(#altro, #altroFuori) .dash-altro-app[data-tast
 export async function campoRicerca(page) {
   const campo = page.locator('#cercaInput');
   if (await campo.isVisible().catch(() => false)) return campo;
-  const tasto = page.locator(`.dash-altro-griglia.vista ${TASTO('cerca').replace('#altro ', '')}`);
+  const tasto = page.locator(`.dash-altro-griglia.vista .dash-altro-app[data-id="cerca"]`);
   if (await tasto.isVisible().catch(() => false)) await tasto.click();
   else await page.evaluate(() => window.SN_DASH_CERCA.apri());
   await expect(campo).toBeVisible({ timeout: 10_000 });
