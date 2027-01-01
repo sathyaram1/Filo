@@ -6,7 +6,6 @@
 
   if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');
   const { cit, elenco } = global.SN_LIVELLI_COMUNI;
-  const { fonteDiPagine, MOTIVI_VISITATE } = global.SN_LIVELLI_FONTI;
 
   function lezione(a, opzioni) {
     const P = global.SN_PREF;
