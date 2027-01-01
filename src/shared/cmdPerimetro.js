@@ -859,8 +859,7 @@
   function perimetroDi(raw, c) {
     const det = perimetroScritto(raw, c);
     const aperte = shellPosix(c) && raw.includes('{') ? graffe(argomenti(raw, c).map((a) => a.testo)) : null;
-    const scritta = (t) => (/^[\w./:=@%+,-]+$/.test(t) ? t : `'${t.replace(/'/g, "'\\''")}'`);
-    return aperte ? peggiore(det, perimetroScritto(aperte.map(scritta).join(' '), c)) : det;
+    return aperte ? peggiore(det, perimetroScritto(aperte.map(fraApici).join(' '), c)) : det;
   }
   function perimetroScritto(raw, c) {
     const prog = programOf(dequote(raw));
