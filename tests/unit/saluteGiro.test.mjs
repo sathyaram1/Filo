@@ -289,7 +289,7 @@ test('«Cancella tutti i dati»: i file da parte tornano, i programmi spenti rip
   const { id } = await proposto();
   await (await Salute.sistema(id)).fine;
   assert.deepEqual([existsSync(join(c.dir, 'Blender-setup.exe')), existsSync(java.percorso), c.spenti.size], [false, false, 2]);
-  rmSync(join(c.dir, 'sub'), { recursive: true });
+  assert.ok(togliCartella(join(c.dir, 'sub')));
   writeFileSync(join(c.dir, 'sub'), 'un file');
 
   assert.equal((await C.chiedi({ parola: 'conferma' })).ok, true);
