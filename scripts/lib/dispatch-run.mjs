@@ -662,6 +662,7 @@ export function serverCtx(bucket, fromServer, diff = '') {
       ...(payload && payload.controlloPrecedente ? { controlloPrecedente: payload.controlloPrecedente } : {}),
       ...(payload && payload.soloFile ? { soloFile: payload.soloFile } : {}),
       ...(payload && payload.origine ? { origine: payload.origine } : {}),
+      ...(payload && payload.richiesta ? { richiesta: payload.richiesta } : {}),
     };
     if (diff&& typeof diff === 'object') {
       return {
