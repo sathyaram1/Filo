@@ -79,11 +79,6 @@
       return p.pezzi.some((x) => x.tipo === 'variabile' && !x.citato) ? v.split(/\s+/).filter(Boolean) : [v];
     });
 
-    const testoDi = (n) => {
-      if (n.tipo === 'prova') return `[ ${n.parole.map((p) => p.scritta).join(' ')} ]`;
-      if (n.tipo !== 'semplice') return null;
-      return n.comando && !n.rimandi.length && n.assegna.every((a) => DI_LINGUA.test(a.nome) && !listeNelle([a.parola]).length) ? n.comando : n.testo;
-    };
     const assegnate = (liste) => liste.flatMap((l) => [...comandiDi(l)].flatMap((n) => (n.assegna || []).map((a) => a.nome)));
     const siFerma = (liste) => liste.some((l) => [...comandiDi(l)].some((n) => n.tipo === 'semplice' && n.parole.length && nomina(n, [INTERROMPONO])));
 
