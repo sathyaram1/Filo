@@ -120,7 +120,7 @@
       if (a._exfilReason) parti.push(`Questo ${a._exfilReason}:\n`);
       parti.push(...a._confirm.parti.filter(quale));
     }
-    parti.push('\n\nUn indirizzo può portare fuori tuoi dati anche scritto con parole normali. Conferma solo se li hai chiesti tu.', primo.a._confirm.parti.at(-1));
+    parti.push('\n\nUn indirizzo può portare fuori tuoi dati anche scritto con parole normali. Conferma solo se li hai chiesti tu.');
     const { btn } = primo;
     const suoi = [...btn.childNodes];
     btn.textContent = testa;
