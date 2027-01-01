@@ -59,6 +59,7 @@
     CANCELLA_SVEGLIA: ['Tolta una sveglia', (k) => `Tolte ${n(k)} sveglie`, 'sveglia'],
     MODIFICA_SVEGLIA: ['Spostata una sveglia', (k) => `Spostate ${n(k)} sveglie`, 'sveglia'],
     COMPITO_RICORRENTE: ['Un compito ricorrente', (k) => `${n(k)} compiti ricorrenti`, 'compito'],
+    SALUTE_COMPUTER: ['Guardato il computer', (k) => `Guardato il computer ${n(k)} volte`, 'salute del computer'],
     EVENTO_CALENDARIO: ['Creato un evento', (k) => `Creati ${n(k)} eventi`, 'evento'],
     SALVA_APPUNTO: ['Scritto un appunto', (k) => `Scritti ${n(k)} appunti`, 'appunto'],
     SALVA_LEZIONE: ['Memorizzata una cosa', (k) => `Memorizzate ${n(k)} cose`, 'memoria'],
