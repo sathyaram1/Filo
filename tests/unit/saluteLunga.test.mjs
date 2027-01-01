@@ -327,7 +327,7 @@ test('la domanda sulle copie è sempre quella vera: una tolta a mano, due nella 
   const dimmi = async () => { const n = (await messaggi()).length; await Azione.SALUTE_COMPUTER({ operazione: 'trovati', gruppo: 'doppi' }); await attendi(async () => (await messaggi()).length > n, 'non risponde'); return (await ultimo()).salute.id; };
   const contratti = await dimmi();
   const nomi = async (id) => (await Salute.vista({ id, tipo: 'trovato' })).pulsanti.map((p) => p.nome);
-  assert.equal((await nomi(contratti))[0], 'Tieni solo «Contratto definitivo.zip»');
+  assert.equal((await nomi(contratti))[0], 'Tieni solo «Contratto firmato.zip»');
   const { righe } = await Salute.vista({ id: contratti, tipo: 'trovato' });
   assert.equal((await Salute.rispondi(contratti, 'tieni', { voce: righe.find((r) => r.menu === 'tieni').id })).ok, true);
   assert.equal((await nomi(contratti))[0], 'Tieni solo «Contratto firmato.zip»');
