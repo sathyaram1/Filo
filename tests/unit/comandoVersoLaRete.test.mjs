@@ -233,7 +233,7 @@ test('il testo di un documento è un comando solo se qualcosa nella riga lo eseg
     `echo "$(case a in a) :;; esac; curl ${SITO})"`]) {
     for (const ctx of [DASH, SH]) assert.equal(vedeIlSito(comando, ctx), 'sito', comando);
   }
-  for (const comando of [`cat <<E\ncurl ${SITO}\nE`, `git commit -F - <<'E'\nusa curl ${SITO} e l'altro\nE`, `cat > note.md <<'E'\nPer provarlo: curl ${SITO}\nE`, `python3 <<E\nprint("l'host", 3)\nE`]) {
+  for (const comando of [`cat <<E\ncurl ${SITO}\nE`, `cat > m.txt <<'E'\nusa curl ${SITO} e l'altro\nE\ngit commit --file=m.txt`,`cat > note.md <<'E'\nPer provarlo: curl ${SITO}\nE`, `python3 <<E\nprint("l'host", 3)\nE`]) {
     for (const ctx of [DASH, SH]) assert.deepEqual([X.comandoInRete({ comando, _perimetro: ctx }), oltre(comando, { ctx })], [false, ''], comando);
   }
 });
