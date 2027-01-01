@@ -242,7 +242,7 @@ test('#2401 — un cambio di cartella vale riuscito e non riuscito, salvo quando
     liberi({ ...ctx, cwd: '/home/mario/src' }, ['find . -maxdepth 1 -type d | while read d; do cd "$d"; git status; cd ..; done', 'find . -name .git | while read g; do cd "$g/.."; git status; cd -; done',
       'grep -rl TODO . | while read f; do cd "$(dirname "$f")"; git log -1; cd ..; done', 'ls | while read d; do cd "$d"; grep -r foo .; cd ..; done']);
   }
-  fermi(PS_LINUX, ['cd .config 2>$null; cat Filo/storage.json']);
+  fermi(WIN, ['cd AppData\\Roaming 2>$null; gc Filo\\storage.json', 'cd AppData\\Roaming *>$null; gc Filo\\storage.json']);
 });
 
 test('#2401 — un comando che entra ed esce da molte cartelle si giudica senza fermare la finestra', () => {
