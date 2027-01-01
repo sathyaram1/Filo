@@ -708,7 +708,8 @@ async function daContenuto(msg, sender) {
   return { ok: true, segui: true };
 }
 
-// Quante voci ci sono per questo campo, per il tasto destro della pagina: mai quali.
+// Quante voci ci sono per questo campo, per il tasto destro della pagina: mai quali. Senza `wc` l'offerta di portarle da
+// un altro browser non entra nel conto: non è una voce salvata.
 async function quante(sender, tipo) {
   if (!K.TIPI.has(tipo) || !paginaWeb(sender)) return 0;
   let s = null;
