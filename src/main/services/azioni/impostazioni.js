@@ -82,13 +82,10 @@ async function azioneOnboarding(action, { intervista }) {
 }
 
 async function azioneInviaFeedback(action, {
-  confirmed, sender, contesto, fontiLette, assistente, chatId, impostazioni, senzaRilettura = false, segretiConfermati = [], delRifiuto = false,
+  sender, assistente, chatId, senzaRilettura = false, segretiConfermati = [],
 }) {
-  // Filo invia un feedback a nome dell'utente (#146.5). Livello 2: a
-  // questo punto la conferma è già passata (il gate sopra ha lasciato
-  // procedere solo con confirmed:true). Il feedback parte come quelli
-  // inviati dal box: stesso schema, ma clientId 'filo:chat' così in
-  // dashboard si vede che l'ha mandato Filo. Dall'owner porta la sua prova; è suo solo a compito pulito (#953).
+  // Parte come quelli del box, ma clientId 'filo:chat' dice che l'ha mandato Filo: le parole le ha scritte lui, e anche
+  // dall'owner passano dai giudici come quelle di chiunque (#953).
   const { titolo, testo } = globalThis.SN_ALLEGATI_SEGNALAZIONE.campi(action);
   if (!testo) return { executed: false, kept: false };
   const FB = globalThis.SN_FEEDBACK;
