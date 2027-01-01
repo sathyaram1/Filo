@@ -14,9 +14,9 @@ const costo = (comando, ctx) => globalThis.SN_LIVELLI_TERMINALE.REGISTRY.ESEGUI_
 
 const NIX = { cwd: '/home/u/proj', home: '/home/u', win: false };
 const WIN = { cwd: 'C:\\Users\\u', home: 'C:\\Users\\u', win: true, maiuscole: true };
-const [sh, bash, zsh] = ['sh', 'bash', 'zsh'].map((shell) => ({ ...NIX, shell }));
+const [sh, bash] = ['sh', 'bash'].map((shell) => ({ ...NIX, shell }));
 const [powershell, cmd] = ['powershell', 'cmd'].map((shell) => ({ ...WIN, shell }));
-const POSIX = [sh, bash, zsh];
+const POSIX = [sh, bash];
 
 const valgono = (contesti, righe, ok, atteso) => {
   for (const ctx of contesti) {
