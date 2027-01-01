@@ -127,8 +127,8 @@ async function soglieDiProva(app, soglie, { azzera = true } = {}) {
 }
 const cartaConsiglio = (page) => page.locator('.dash-carta[data-tipo="avviso"]', { hasText: 'hai confermato' });
 
-// Dieci cambi di tema dopo una ricerca: a Conservativo ognuno chiede un OK, a Normale partirebbero da soli.
-async function confermeDiTema(app, page, n, { attesaMs = 0, base = 0 } = {}) {
+// Dieci cambi dello stile delle risposte: a Prudente ognuno chiede un OK, a Normale decide il guardiano.
+async function confermeDiStile(app, page, n, { attesaMs = 0, base = 0 } = {}) {
   for (let i = 0; i < n; i += 1) {
     const id = `t${base + i}`;
     await modelloFinto(app, [chiamata(id, 'IMPOSTA_PREFERENZA', { chiave: 'tema', valore: (base + i) % 2 ? 'chiaro' : 'scuro' }), { text: `Tema ${base + i}.` }]);
