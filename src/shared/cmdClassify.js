@@ -211,7 +211,13 @@
     let costo = P.costoDi(det);
     let motivo = costo === 0 ? '' : det.motivoCosto || det.motivo;
     let pezzo = (det.motivoCosto ? det.pezzoCosto : det.pezzo) || '';
-    const sale = (r) => { if (r.costo > costo) { costo = r.costo; motivo = r.motivo; pezzo = r.pezzo || ''; } };
+    let noto = P.notoDi(det);
+    let ignoto = P.ignotoDi(det);
+    const sale = (r) => {
+      noto = Math.max(noto, r.noto == null ? r.costo : r.noto);
+      ignoto = ignoto || r.ignoto || '';
+      if (r.costo > costo) { costo = r.costo; motivo = r.motivo; pezzo = r.pezzo || ''; }
+    };
     sale(P.redirezioni(testo, c, note));
     sale(P.scrittureNet(testo, c, note));
     sale(P.costoScaricaELancia(testo, c));
