@@ -183,7 +183,7 @@ async function leggiConversazione(wc) {
   const conv = (await chiama(wc, 'posta.conversazione')) || {};
   const F = globalThis.SN_FIDUCIA;
   const fid = await Store.leggi();
-  const messaggi = (Array.isArray(conv.messaggi) ? conv.messaggi : []).map((m) => ({ ...m, fonte: F.fonteMittente(fid, m.indirizzo) }));
+  const messaggi = (Array.isArray(conv.messaggi) ? conv.messaggi : []).map((m) => ({ ...m, fidato: F.fidatoMittente(fid, m.indirizzo) }));
   return { ok: true, vista: 'conversazione', oggetto: String(conv.oggetto || ''), messaggi };
 }
 
