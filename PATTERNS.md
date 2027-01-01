@@ -40,6 +40,7 @@ riga e quando si applica; qui una riga nella sua sezione, stesso titolo e una fr
 - **[Una finestra a comparsa nasce una volta e si riusa](patterns/una-finestra-a-comparsa-nasce-una-volta-e-si-riusa.md)** — Cambiano voci, posizione e visibilità, mai il documento.
 - **[Un riquadro posato in un punto divide per lo zoom del testo](patterns/un-riquadro-posato-in-un-punto-divide-per-lo-zoom.md)** — Si mette con `SN_PUNTI_FINESTRA`, mai con `clientX` negli stili.
 - **[Un avviso prende la forma di dove sei](patterns/un-avviso-prende-la-forma-di-dove-sei.md)** — La sceglie `SN_FORMA_AVVISO`; `new Notification` solo in `avvisoSistema.js`.
+- **[Gli avvisi al centro dello schermo](patterns/gli-avvisi-al-centro.md)** — Solo se l'utente non deve fare niente e perderlo non costa nulla.
 - **[La shell non disegna sopra la pagina: ci vuole una vista in cima](patterns/la-shell-non-disegna-sopra-la-pagina.md)** — Una `WebContentsView`; le animazioni nel content script.
 - **[I riquadri di Filo su un sito stanno sopra la scheda](patterns/i-riquadri-di-filo-su-un-sito-stanno-sopra-la-scheda.md)** — Nel documento del sito solo se lo strato manca.
 - **[Una pagina pronta prima del clic nasce in una vista di Filo](patterns/una-pagina-pronta-prima-del-clic-nasce-in-una-vista-di-filo.md)** — Lo scambio lo fa il clic sul link, mai l'indirizzo.
