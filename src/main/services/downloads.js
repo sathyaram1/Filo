@@ -1353,9 +1353,7 @@ function attachSession(ses, { scope = '' } = {}) {
       // Una scheda ancora nascosta (#3254) non scarica: il file si tiene fermo in quarantena finché non si sa se è voluta.
       if (webContents && webContents._filoInGiudizio) {
         // Il posto del file si sceglie solo adesso: il PDF va subito al lettore, che aspetta lui la scheda.
-        let daAvviso = false;
-        try { daAvviso = globalThis.SN_SB_SCARICAMENTO.daAvviso(item, webContents) === true; } catch (_) {}
-        if (!daAvviso && require('./lettorePdf').prendi(item, webContents, scope)) return;
+        if (!daAvvisoDi(item, webContents) && require('./lettorePdf').prendi(item, webContents, scope)) return;
         const sospeso = sospendi(item, webContents);
         webContents._filoInGiudizio.aspetta(() => {
           if (decidi(item, webContents, sospeso)) sospeso.fermo.riprendi();
