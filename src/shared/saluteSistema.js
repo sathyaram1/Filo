@@ -384,8 +384,9 @@
     if (v.tipo === 'driver') return `aggiorno ${v.nome.replace(/^Driver/, 'il driver')}${eVideo(v) ? '. Lo schermo può diventare nero qualche secondo' : ''}`;
     return `tolgo ${v.nome}`;
   }
-  // Dove si torna indietro: solo se il driver di prima è un pacchetto suo, che Windows tiene ancora.
-  const tornaDriver = (v) => v.tipo === 'driver' && !v.tornata && !!v.ora && /^oem\d+\.inf$/i.test(v.ora.inf || '') && !!(v.adesso && v.adesso.inf) && v.adesso.inf.toLowerCase() !== v.ora.inf.toLowerCase();
+  // Dove si torna indietro: solo se il driver di prima è un pacchetto suo, che Windows tiene ancora. Di uno completato dal
+  // riavvio il pacchetto nuovo non si sa (`ora` null): lo legge chi torna indietro.
+  const tornaDriver = (v) => v.tipo === 'driver' && !v.tornata && !v.riavvio && !!(v.adesso && v.adesso.inf) && (!v.ora || (/^oem\d+\.inf$/i.test(v.ora.inf || '') && v.adesso.inf.toLowerCase() !== v.ora.inf.toLowerCase()));
   const ESITI = {
     programma: { tolto: 'già tolto', rimesso: 'rimesso', lasciato: 'non riuscito', ora: 'lo sto togliendo' },
     altri: { tolto: 'installato', rimesso: 'tornato quello di prima', lasciato: 'non riuscito', ora: 'ci sto lavorando' },
