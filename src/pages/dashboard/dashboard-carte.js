@@ -84,7 +84,7 @@
   function contaGesto(gesto, campi) {
     try { Promise.resolve(d.send({ type: MSG.CONTATORI_EVENTO, misura: 'gesto', gesto, ...campi })).catch(() => {}); } catch (_) {}
   }
-  const contaUso = (art, come) => contaGesto('carta_home', { carta: art.dataset.chiave, colonna: art.dataset.colonna, come });
+  const contaUso = (art, come) => contaGesto('carta_home', { carta: art.dataset.chiave, colonna: art.dataset.colonna === 'griglia' ? 'altro' : art.dataset.colonna, come });
   // Una carta trascinata e lasciata dove nessuno la prende.
   function contaFine(e) {
     const ev = global.SN_GESTI && global.SN_GESTI.fine(e, 'carta_home');
