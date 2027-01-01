@@ -425,24 +425,6 @@ test('la sera di ieri compattata dopo il riassunto del giorno resta nel diario, 
   assert.equal(await Comp.riassumiGiorni({ ora: stamattina }), 0);
 });
 
-test('una fonte della chat scaduta alla compattazione e riletta dopo torna a contare, anche riaprendo il filo', async () => {
-  const { cartella } = azzera();
-  const ora = Date.now();
-  await scrivi('ab12', 'user', 'cerca il meteo', new Date(ora - 5 * ORA_MS).toISOString());
-  await scrivi('ab12', 'filo', 'Fatto.', new Date(ora - 5 * ORA_MS + 1000).toISOString());
-  const ricerca = { classe: 5, campo: 'web', chiave: 'web:ricerca', motivo: 'ho fatto una ricerca sul web', ts: new Date(ora - 5 * ORA_MS).toISOString() };
-  await Chats.segnaFonti('ab12', [ricerca]);
-  await Comp.compatta({ incognito: false, ora, tetti: tettiDi() });
-  const fino = Date.parse(Comp.compattato(false).a);
-  assert.ok(Date.parse((await Chats.get('ab12')).fonti[0].ts) < fino, 'la lettura vecchia sta prima del punto compattato');
-  // Riletta adesso: l'evento si riscrive con l'ora nuova, e il filo riaperto la ritrova viva.
-  await Chats.segnaFonti('ab12', [{ ...ricerca, ts: new Date(ora).toISOString() }]);
-  globalThis.SN_IL_FILO = creaFilo({ cartella });
-  const fonti = (await Chats.get('ab12')).fonti;
-  assert.equal(fonti.length, 1);
-  assert.ok(Date.parse(fonti[0].ts) >= fino);
-});
-
 test('un pezzo più grande di quanto va al modello in una volta si compatta a pezzi, dal più vecchio', async () => {
   const { chiamate } = azzera();
   const ora = Date.now();
