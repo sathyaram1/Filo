@@ -55,7 +55,7 @@ async function azioneSalute(action) {
     const r = await Salute.dimmi({ argomento: Object.hasOwn(S.ARGOMENTI, String(action.argomento || '')) ? action.argomento : '' });
     return si({ trovata: r.trovata, altre: r.altre, lettura: r.lettura.stato });
   }
-  if (op === 'leggi_tutto') return si({ aspetta: !!(await Salute.leggiTutto()).aspetta });
+  if (op === 'leggi_tutto') { const r = await Salute.leggiTutto(); return r.ok ? si({ aspetta: !!r.aspetta }) : no(r.error); }
   if (op === 'rimetti') {
     const r = await Salute.rimetti({ nome, gruppo });
     return r.ok ? si({ quanti: r.rimessi.length }) : no(r.error);
