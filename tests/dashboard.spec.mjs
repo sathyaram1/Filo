@@ -4,7 +4,7 @@
 import { appCondivisa } from './helpers/appCondivisa.mjs';
 import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
 import { home } from './helpers/chatFinta.mjs';
-import { CONFIRM_HOST, confirmState, clickConfirm, scrollConfirmToEnd } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, confirmState } from './helpers/confirm.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { TASTO } from './helpers/tastiHome.mjs';
 
