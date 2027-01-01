@@ -338,7 +338,13 @@ async function riavvia(id) {
   const p = pianoDi(id);
   if (!p || !daRiavviare(p)) return no('non c\'è più niente che aspetta un riavvio');
   if (inLavoro()) return no(OCCUPATO);
-  return await _dip.riavvia() ? { ok: true } : no('Windows non ha voluto: riavvialo dal menu Start');
+  const r = await _dip.riavvia('salute');
+  return r && r.ok ? { ok: true } : no((r && r.error) || 'Windows non ha voluto: riavvialo dal menu Start');
+}
+// Un BIOS pronto aspetta il riavvio, e quello non lo fa Filo da solo (#4308).
+async function biosAspetta() {
+  await carica();
+  return stato.piani.some((p) => p.genere === 'bios' && p.finito && daRiavviare(p) && _dip.avviato() < p.finito);
 }
 const daRiavviare = (p) => p.fatte.some((v) => v.riavvio && !v.tornata);
 // Il driver che sta tornando: { id, voce, attende }. Non si scrive: a Filo chiuso a metà il resoconto è quello di prima.
