@@ -46,7 +46,7 @@
       const r = radice.getBoundingClientRect();
       const z = global.SN_PUNTI_FINESTRA.zoom(radice);
       const b = BORDO * z;
-      return { x: r.left + b, y: r.top + b, w: Math.max(40, r.width - LARGA * z - b * 2), h: Math.max(40, r.height - FONDO * z - b * 2) };
+      return { x: r.left + b, y: r.top + b, w: Math.max(40, r.width - spinta * z - b * 2), h: Math.max(40, r.height - FONDO * z - b * 2) };
     }
     function posiziona() {
       const a = area();
