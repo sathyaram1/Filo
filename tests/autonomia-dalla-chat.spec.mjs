@@ -139,14 +139,8 @@ async function confermeDiStile(app, page, n, { attesaMs = 0, base = 0 } = {}) {
     await aspettaConfermaPronta(page);
     await clickConfirm(page, 'ok');
     await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
-    await expect(page.locator('.dash-bubble').filter({ hasText: `Tema ${base + i}.` })).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('.dash-bubble').filter({ hasText: `Stile ${base + i}.` })).toBeVisible({ timeout: 15000 });
   }
-}
-async function contaminaLaChat(app, page) {
-  await ricercaVelenosa(app);
-  await modelloFinto(app, [chiamata('r1', 'CERCA_WEB', { query: 'guida' }), { text: 'Ecco la guida.' }]);
-  await chiedi(page, 'cerca una guida');
-  await expect(page.locator('.dash-bubble').filter({ hasText: 'Ecco la guida.' })).toBeVisible({ timeout: 15000 });
 }
 
 test('#811: dieci conferme al volo fanno comparire una volta il consiglio col livello e il collegamento; il livello non cambia, e dopo «Non dirmelo più» non torna', async ({ app }) => {
