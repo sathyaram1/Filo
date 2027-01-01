@@ -646,9 +646,11 @@
     document.body.dataset.pronto = '1';
   }
 
-  // #voce=<id>, #nuova=<tipo>&sito=<origine>, #accessi, #indirizzi, #carte, #esclusi, #cancellate
+  // #voce=<id>, #nuova=<tipo>&sito=<origine>, #portate=<quali>, #accessi, #indirizzi, #carte, #esclusi, #cancellate
   function vaiAllAncora() {
     const h = new URLSearchParams(location.hash.slice(1));
+    const q = h.get('portate') || '';
+    if (Object.hasOwn(PORTATE, q) || quali) { quali = Object.hasOwn(PORTATE, q) ? q : ''; disegna(); if (quali) return; }
     const id = h.get('voce');
     if (id) {
       const t = TIPI.find((x) => dati[x].some((v) => v.id === id));
