@@ -329,11 +329,15 @@
 
   // ── Cosa vede la pagina ─────────────────────────────────────────────────────
   // Mai i percorsi: per «Mostra nella cartella» la pagina rimanda l'id.
+  const ESITI = { tolto: 'già tolto', rimesso: 'rimesso', lasciato: 'lasciato', ora: 'lo sto togliendo' };
   function gruppi(voci) {
     return Object.keys(TIPI).map((tipo) => {
       const mie = voci.filter((v) => v.tipo === tipo);
       if (!mie.length) return null;
       const conPeso = tipo !== 'avvio';
+      const misti = tipo === 'installatore' && mie.some((v) => v.subito) && !mie.every((v) => v.subito);
+      const esito = (v) => (!v.esito ? '' : conPeso ? ESITI[v.esito] : { tolto: 'già spento', rimesso: 'riacceso', lasciato: 'lasciato acceso', ora: 'lo sto spegnendo' }[v.esito]);
+      const motivo = (v) => [esito(v), v.motivo || (misti ? (v.subito ? 'si elimina, si riscarica' : 'si rimette') : '')].filter(Boolean).join(' · ');
       return {
         tipo, titolo: TIPI[tipo].titolo, peso: conPeso ? mie.reduce((t, v) => t + v.peso, 0) : null,
         sorte: !conPeso ? 'si riaccendono quando vuoi' : SI_RICREA.has(tipo) ? 'si ricreano da sole' : mie.every((v) => v.subito) ? 'si riscaricano' : mie.some((v) => v.subito) ? 'in parte si riscaricano, in parte si rimettono' : `si rimettono per ${GIORNI_CUSTODIA} giorni`,
