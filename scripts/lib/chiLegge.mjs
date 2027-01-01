@@ -175,7 +175,7 @@ function leggiFile(testo, nomeFile, ts) {
     let e = id;
     const p = id.parent;
     if (ts.isPropertyAccessExpression(p) && p.name === id) {
-      if (!daFuori) return null;
+      if (!daFuori) return false;
       e = p;
     } else if ((ts.isBindingElement(p) || ts.isImportSpecifier(p)) && (p.propertyName || p.name) === id) {
       let su = p;
