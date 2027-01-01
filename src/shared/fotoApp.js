@@ -17,6 +17,7 @@
   const manda = (msg) => { try { return Promise.resolve(chrome.runtime.sendMessage(msg)).catch(() => null); } catch (_) { return Promise.resolve(null); } };
   const nodo = (tag, classe, testo) => { const n = document.createElement(tag); if (classe) n.className = classe; if (testo) n.textContent = testo; return n; };
   const numero = (v) => Number(String(v).replace(/\s/g, '').replace(',', '.'));
+  const suMac = () => !!(global.SN_TASTI && global.SN_TASTI.suMac());
   const quanto = (byte) => global.SN_FOTO_USCITA.peso(byte);
 
   // «2026:12:20 10:00:00» come la scrive la macchina → «20 dicembre 2026, 10:00». Una data mai impostata non si mostra.
