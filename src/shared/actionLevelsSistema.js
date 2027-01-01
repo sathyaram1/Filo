@@ -66,12 +66,6 @@
       destinatari: (a) => altraApp(a) && altraApp(a).destinatari,
       // Quello che Filo scrive in un'altra applicazione lo riceve lei: passa dalla porta delle uscite (§ 8).
       uscita: (a) => (altraApp(a) && altraApp(a).gesto === 'scrivi' ? String((a && a.testo) ?? '') : ''),
-      // I controlli e i titoli di un'altra applicazione li ha scritti chi l'ha fatta, o chi le ha mandato il contenuto.
-      fonte: (a, out) => {
-        if (out.letta && out.albero) return { classe: 5, campo: null, chiave: 'altreApp:finestra', motivo: 'ho letto una finestra di un\'altra applicazione' };
-        return Array.isArray(out.elenco) && out.elenco.length
-          ? { classe: 5, campo: null, chiave: 'altreApp:titoli', motivo: 'ho letto i titoli delle finestre aperte' } : null;
-      },
       describe: descriviAltraApp,
       describeDone: descriviAltraAppFatto,
     },
