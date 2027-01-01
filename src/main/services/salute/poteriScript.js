@@ -371,7 +371,7 @@ const apice = (t) => `'${String(t).replace(/['\u2018\u2019\u201a\u201b]/g, '$&$&
 const innesco = (file, impronta) => `$b = [IO.File]::ReadAllBytes(${apice(file)})
 $h = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($b)).Replace('-', '')
 if ($h -ne '${impronta}') { exit 9 }
-& ([scriptblock]::Create([Text.Encoding]::UTF8.GetString($b)))
+. ([scriptblock]::Create([Text.Encoding]::UTF8.GetString($b)))
 `;
 // Il lancio che fa comparire la richiesta di Windows. 1223: l'utente ha detto no.
 const PS_LANCIO = String.raw`$ErrorActionPreference = 'Stop'
