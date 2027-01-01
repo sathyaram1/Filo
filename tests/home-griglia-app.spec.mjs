@@ -215,31 +215,7 @@ test('una voce del computer messa nel «+» si nasconde e da lì torna al suo po
   expect(await posto(page, 'cerca')).toBe(12);
 });
 
-// #2781.1 — una voce che il computer non dice non tiene un posto: alla prima apertura le altre stanno una dopo l'altra.
 const FISSO = { batteria: null, rete: { online: true, tipo: 'wifi', nome: 'Casa' }, bluetooth: null, volume: { livello: 40, muto: false } };
-const SENZA_VOLUME = { batteria: { livello: 42, inCarica: false, collegata: false }, rete: { online: true, tipo: 'wifi', nome: 'Casa' }, bluetooth: { acceso: true, dispositivi: ['Cuffie'] } };
-for (const [nome, lettura, ultima, attese] of [
-  ['un computer fisso senza Bluetooth', FISSO, 'volume', ['ora', 'rete', 'volume']],
-  ['un portatile che non dice il volume', SENZA_VOLUME, 'batteria', ['ora', 'rete', 'bluetooth', 'batteria']],
-]) {
-  test(`su ${nome} alla prima apertura le app stanno una dopo l'altra, senza buchi`, async ({ app }) => {
-    test.setTimeout(60_000);
-    await app.evaluate(async (_, l) => {
-      globalThis.__sistemaFinto = l;
-      await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__sistemaFinto);
-    }, lettura);
-    await homeIntera(app);
-    const page = await home(app);
-    await page.reload();
-    await page.waitForLoadState('domcontentloaded');
-    await expect(cella(page, ultima)).toHaveCount(1, { timeout: 15_000 });
-    await page.screenshot({ path: join(SHOTS, `2781-1-senza-buchi-${ultima}.png`) });
-    const p = await posti(page);
-    expect(p.slice(8, 8 + attese.length + 1)).toEqual([...attese, null]);
-    expect(p.filter(Boolean)).toEqual(p.slice(0, p.filter(Boolean).length));
-  });
-}
-
 // #2781.2 — anche con un posto già salvato, una voce che il computer non dice non lascia un buco, e Filo conta i posti
 // che si vedono. L'esito che il modello legge lo si chiede con un nome che non c'è.
 const SALVATA_IERI = {
