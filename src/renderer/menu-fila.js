@@ -38,7 +38,8 @@
     ];
   }
 
-  const scrivibile = (t) => t instanceof Element && !!t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]');
+  // Lo spazio accanto al «+» da vuoto è ancora fila: col testo il suo menu se lo apre lui (#4023).
+  const scrivibile = (t) => t instanceof Element && !!t.closest('input:not(.scrivi-campo),textarea, select, [contenteditable=""], [contenteditable="true"]');
 
   // Quale menu vale per il punto cliccato, se nessuno se l'è già preso. Vale anche per la fila a schermo intero, che
   // segna i suoi pulsanti della finestra con `data-menu`.

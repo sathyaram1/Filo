@@ -540,6 +540,15 @@ async function richiestaDellAvviso(inAccoglienza) {
     const fine = Date.now() + 5000;
     while (!self.SN_FEEDBACK_UI && Date.now() < fine) await new Promise((ok) => setTimeout(ok, 50));
     self.SN_FEEDBACK_UI?.open({ testo: q.testo });
+  } else if (q.tipo === 'scrivi' && !inAccoglienza) {
+    // Scritto accanto al «+» (#4023): come un Invio nella casella, che resta com'è.
+    if (await comandoLocale(q.testo, { incollato: q.daFuori === true })) return;
+    submitMessage(q.testo, { soloTesto: true, daFuori: q.daFuori === true });
+  } else if (q.tipo === 'scrivi') {
+    inputEl.value = q.testo;
+    testoDaFuori = q.daFuori === true;
+    autoGrowInput();
+    inputEl.focus();
   } else if (q.tipo === 'chiedi') {
     // Porta l'indirizzo scelto dal sito: è testo di altri, come un incollato (#1840).
     if (!inAccoglienza) { if (!sending) { testoDaFuori = true; submitMessage(q.testo); } return; }

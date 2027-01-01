@@ -86,6 +86,7 @@
       'tabPreview.enabled': siNo('Passando il mouse su una scheda compare una carta con la sua immagine.'),
       'tabPreview.size': scelta('Quanto è grande la carta di una scheda.', ['piccola', 'media', 'grande']),
       'tabPreview.ritardoMs': numero('Millisecondi col mouse fermo prima che la carta compaia.', limiti(C.ANTEPRIMA_SCHEDE_LIMITI.ritardoMs), MS),
+      scriviNellaFila: scelta('Quando si scrive nello spazio vuoto a destra del «+»: Invio apre una scheda nuova.', C.SCRIVI_FILA_MODI),
       'ctrlTab.modo': scelta('Dove porta il tasto che passa da una scheda all\'altra.', C.CTRL_TAB_MODI),
       'ctrlTab.elencoMs': numero('Millisecondi col tasto premuto prima che compaia l\'elenco delle schede.', limiti(C.CTRL_TAB_LIMITI.elencoMs), MS),
       ...protette(PERMESSO, {

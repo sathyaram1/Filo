@@ -73,6 +73,8 @@
   try {
     const misure = new ResizeObserver(programmaManda);
     for (const el of fila.children) misure.observe(el);
+    const scrivi = fila.querySelector('.scrivi');
+    if (scrivi) misure.observe(scrivi);
   } catch (_) {}
   new MutationObserver(programmaManda).observe(document.documentElement, { attributes: true, attributeFilter: ['data-schede-al-bordo'] });
   window.addEventListener('resize', programmaManda);

@@ -24,7 +24,8 @@ const FILE_ESCLUSI = {
   'src/shared/patchNotes.js': 'testo del changelog',
   'src/vendor/public-suffix-list/privata.js': 'dati della Public Suffix List: l’indirizzo è la fonte che scripts/aggiorna-psl.mjs clona',
   'src/vendor/siti-piu-visitati/elenco.js': 'dati del Chrome UX Report: l’indirizzo è la fonte che scripts/aggiorna-piu-visitati.mjs scarica',
-  'src/shared/sitiComuni.js': 'gli indirizzi che il modello può scrivere a memoria: li contatta solo la lettura o l’apertura di una pagina (voce «pagine-lette»)',
+  'src/shared/sitiNoti.js': 'i siti che lo spazio accanto al «+» propone: li contatta solo la scheda che l’utente apre',
+  'src/shared/sitiComuni.js':'gli indirizzi che il modello può scrivere a memoria: li contatta solo la lettura o l’apertura di una pagina (voce «pagine-lette»)',
 };
 const DATI_DI_TERZI = { cartella: 'src/vendor/', perche: 'regole e licenze impacchettate: i loro indirizzi sono selettori di pagina' };
 
@@ -145,6 +146,7 @@ const IMMAGINI_DAI_DATI = [
   { file: 'src/renderer/shell.js', funzione: 'fontiDelloSchermo', testo: 'img.src = f.anteprima;', perche: 'l’anteprima della fonte, un data: controllato sopra' },
   { file: 'src/renderer/anteprima.js', testo: 'img.src = d.src;', perche: 'un data: controllato sopra' },
   { file: 'src/renderer/anteprima.js', testo: 'img.src = d.icona;', perche: 'l’icona della scheda portata sotto il puntatore, un data: controllato sopra' },
+  { file: 'src/renderer/scrivi-nella-fila.js', funzione: 'mostraDove', testo: 'img.src = d.icona;', perche: 'l’icona del sito proposto accanto al «+», un data: controllato sopra' },
   { file: 'src/renderer/recenti.js', funzione: 'icona', testo: 'img.src = v.icona;', perche: 'l’icona della scheda nell’elenco di Ctrl+Tab, un data: controllato sopra (e già dal main)' },
   { file: 'src/pages/registra/registra.js', funzione: 'mostraScelta', testo: 'img.src = f.anteprima;', perche: 'l’anteprima dello schermo da registrare, un data: controllato sopra' },
   { file: 'src/pages/registra/registra.js', funzione: 'mostraFine', testo: 'grande.src = url(principale);', perche: 'la registrazione appena fatta, servita dal main da filo://registra/file/ (solo nella sua sessione)' },

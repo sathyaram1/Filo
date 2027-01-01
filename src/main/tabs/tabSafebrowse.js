@@ -1024,11 +1024,12 @@ const safebrowseMethods = {
   },
 
   // Una home nuova che apre da sé la domanda ('chiedi') o la segnalazione già scritta ('segnala'): dall'avviso del sito
-  // pericoloso e dal «Segnala» di un avviso di Filo nella barra (#1509).
-  apriCasaCon(tipo, testo) {
+  // pericoloso e dal «Segnala» di un avviso di Filo nella barra (#1509). 'scrivi': come scritto nella sua casella (#4023),
+  // con `daFuori` se il testo era incollato.
+  apriCasaCon(tipo, testo, { daFuori = false } = {}) {
     const id = this.openTab('filo://newtab/', { allowDuplicate: true });
     const nuova = this.tabs.find((t) => t.id === id);
-    if (nuova) nuova._richiestaCasa = { tipo, testo };
+    if (nuova) nuova._richiestaCasa = { tipo, testo, daFuori };
     return !!nuova;
   },
 

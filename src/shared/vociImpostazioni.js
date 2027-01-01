@@ -199,6 +199,7 @@
         riflessioneSpesa: 'riflessione.spesaMax',
         tabPreviewRitardo: 'tabPreview.ritardoMs',
         ctrlTabElenco: 'ctrlTab.elencoMs',
+        scriviNellaFila: 'scriviNellaFila',
       },
       gruppi: {
         tokenCode: 'themeTokens.*', iconeMovimento: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',

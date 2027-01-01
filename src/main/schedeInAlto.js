@@ -194,7 +194,7 @@ class SchedeInAlto {
   // Una finestrella di Filo aperta (menu, barra laterale) è quello che l'utente sta usando: la fila che salisse se la
   // porterebbe via da sotto il puntatore (#1343.2, #1343.5). L'uscita aspetta che si chiuda.
   _trattenute() {
-    return Finestrelle.inUso(this.win) || !!(this.tabs.barra && this.tabs.barra.aperta);
+    return Finestrelle.inUso(this.win) || !!(this.tabs.barra && this.tabs.barra.aperta) || !!(this.tabs.scrivi && this.tabs.scrivi.scrive());
   }
 
   _programmaUscita() {
