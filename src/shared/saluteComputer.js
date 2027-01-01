@@ -285,6 +285,7 @@
     const v = valori(piano, lettura);
     const file = piano.libera + piano.dopo > 0;
     const spegne = piano.avvii ? `spengo ${piano.avvii === 1 ? 'un programma che parte' : `${programmi(piano.avvii)} che partono`} da ${piano.avvii === 1 ? 'solo' : 'soli'}` : '';
+    const suoi = SS().cosaFa(piano.voci);
     const fa = [piano.libera ? `libero ${v.LIBERA}` : '', spegne].filter(Boolean).join(' e ');
     const causa = fermiPerSpazio(lettura) ? ' e gli aggiornamenti di Windows non trovano posto' : '';
     const primo = stretto(lettura.disco) ? `Il disco è quasi pieno, restano ${v.LIBERI} liberi${causa}.`
