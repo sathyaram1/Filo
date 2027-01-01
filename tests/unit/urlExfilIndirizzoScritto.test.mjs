@@ -15,7 +15,7 @@ require(join(ROOT, 'src', 'shared', 'actionLevels.js'));
 const L = globalThis.SN_ACTION_LEVELS;
 const A = globalThis.SN_AUTONOMIA;
 
-test('il costo: compare 1, scritto dal modello 3', () => {
+test('il costo: compare 1, scritto dal modello 2', () => {
   const url = 'https://att.example/r?d=x';
   assert.equal(L.costoFor({ type: 'LEGGI_PAGINA', url }), 1);
   assert.equal(L.costoFor({ type: 'NAVIGA', url }), 1);
