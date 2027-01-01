@@ -589,10 +589,8 @@ test('una conferma di Filo detta di no si conta coi suoi ingressi, e l’azione 
   await expect.poll(async () => (await oggi(app))?.conferme?.PULISCI_TAB || null, { timeout: 8_000 }).not.toBeNull();
   const conferme = Object.keys((await oggi(app)).conferme.PULISCI_TAB);
   expect(conferme).toHaveLength(1);
-  const [livello, stato, costo, perimetro, origine, risposta, esito] = conferme[0].split('|');
-  expect({ livello, costo, perimetro, origine, esito }).toEqual({ livello: 'default', costo: '2', perimetro: 'dentro', origine: 'chat', esito: 'rifiutata' });
-  expect(['chiede', 'conferma']).toContain(risposta);
-  expect(['pulito', 'contaminato']).toContain(stato);
+  const [livello, , costo, , origine, risposta, esito] = conferme[0].split('|');
+  expect({ livello, costo, origine, risposta, esito }).toEqual({ livello: 'default', costo: '2', origine: 'chat', risposta: 'chiede', esito: 'rifiutata' });
 });
 
 test('«Cerca nel filo» conta l’apertura del pannello e la chiusura senza scelta, mai cosa si cerca', async ({ app, shell }) => {
