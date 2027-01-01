@@ -86,12 +86,11 @@ function registrazioniDa(cartella) {
 // Zero vuol dire che la suite non l'ha misurato: un trattino, non «0 s».
 const secondi = (ms) => (ms >= 90_000 ? `${Math.round(ms / 60_000)} min` : ms > 0 ? `${Math.max(1, Math.round(ms / 1000))} s` : '–');
 const LIVELLI = [
-  ['funzione', () => 'Passano dalle funzioni cambiate'],
-  ['nome', () => 'Nominano un file o una voce cambiata, e ci passano'],
-  ['regola', () => 'Scelti per area, nome o uso dove la mappa non sa, o fissi per i file cambiati'],
-  ['area', () => `Altri che usano o nominano un file con più di ${SOGLIA_AREA} spec`],
-  ['larga', (n) => `Passano da funzioni che eseguono più di ${SOGLIA_TROPPE} dei ${n} spec registrati, o che leggono intera una tabella cambiata`],
-  ['file', () => 'Caricano soltanto i file cambiati'],
+  ['funzione', 'Passano dalle funzioni cambiate'],
+  ['nome', 'Nominano un file o una voce cambiata, e lo caricano'],
+  ['regola', 'Scelti per area, nome o uso dove la mappa non sa, o fissi per i file cambiati'],
+  ['area', `Altri che usano o nominano un file con più di ${SOGLIA_AREA} spec`],
+  ['file', 'Caricano soltanto i file cambiati'],
 ];
 
 /** Il testo per chi lavora. PURA. */
