@@ -773,7 +773,7 @@
     TRASCRIVI_MEDIA: 'Audio non trascritto',
     RITAGLIA_VIDEO: 'Clip non tagliate', COMANDA_VIDEO: 'Il video non ha risposto',
     VEDI_SCHERMO: 'Finestra non guardata',
-    USA_COMPUTER: 'Gesto non fatto', LEGGI_COMPUTER: 'Computer non letto', SALUTE_COMPUTER: 'Computer: niente di cambiato',
+    USA_COMPUTER: 'Gesto non fatto', LEGGI_COMPUTER: 'Computer non letto', SALUTE_COMPUTER: 'Computer: niente di cambiato', RIAVVIO_PC: 'Riavvio non preparato',
     CERCA_DOCUMENTI: 'Ricerca nei documenti non riuscita', APRI_FILE: 'File non mostrato',
     CERCA_SALVATE: 'Ricerca fra le pagine salvate non riuscita',
     APRI_SALVATA: 'Pagina salvata non aperta',
