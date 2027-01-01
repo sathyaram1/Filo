@@ -42,11 +42,10 @@ function finita(d, riuscita) {
 const avvia = () => Cookies.osservaRichieste(partita, finita);
 
 const natoDaUnInvio = (id, url) => documenti.get(`${id} ${senzaAncora(url)}`) === true;
-// Gli invii riusciti della pagina partiti da `dal`, col segno di quelli al suo stesso sito.
+// Gli invii riusciti della pagina partiti da `dal`.
 function dopo(id, url, dal) {
   const qui = sito(url);
-  return arrivati.filter((x) => x.da >= dal && (x.chi === id || (!x.chi && sito(x.dove) === qui)))
-    .map((x) => ({ da: x.da, dove: x.dove, stessoSito: sito(x.dove) === qui }));
+  return arrivati.filter((x) => x.da >= dal && (x.chi === id || (!x.chi && sito(x.dove) === qui))).map(({ da, dove }) => ({ da, dove }));
 }
 
 module.exports = { avvia, partita, finita, natoDaUnInvio, dopo };
