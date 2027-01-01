@@ -256,11 +256,14 @@
     }
     // I campi nascosti del modulo prima del clic: le stelle e i tasti disegnati scrivono lì la scelta.
     let nascosti = new Map();
-    function onPressione(t) {
-      const el = onTocco(t);
+    function fotografa(t) {
       const form = t && t.nodeType === 1 && moduloDi(t);
       nascosti = new Map(form && !perGirare(form) && !diFilo(form)
         ? [...form.elements].filter((x) => x.type === 'hidden' && !x.name.startsWith('__')).map((x) => [x, x.value]) : []);
+    }
+    function onPressione(t) {
+      const el = onTocco(t);
+      fotografa(t);
       if (voceDi(t)) scegliVoce();
       // Un altro comando: ciò che succede dopo è suo.
       else if (!el && t?.closest?.('button, a, input, [role="button" i]')) for (const a of [...attese.values()]) a.chiudi(false);
