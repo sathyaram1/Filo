@@ -15,7 +15,6 @@ for (const f of ['constants.js', 'contenutoEsterno.js', 'cmdClassify.js', 'urlNa
 }
 const C = globalThis.SN_CMD_CLASSIFY;
 const AL = globalThis.SN_ACTION_LEVELS;
-const A = globalThis.SN_AUTONOMIA;
 
 const casa = '/home/anna';
 const qui = `${casa}/progetto`;
