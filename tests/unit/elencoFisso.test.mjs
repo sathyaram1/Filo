@@ -29,13 +29,14 @@ const D = globalThis.SN_DESTINATARI;
 
 const LIVELLI = ['conservativo', 'default', 'automatico'];
 const persone = (n) => Array.from({ length: n }, (_, i) => `cliente${i + 1}@posta.example`);
-const FERMA = ['chiede', 'conferma', 'no'];
 
-// La strada del main: gli ingressi del registro, poi la decisione, a compito pulito.
+// La strada del main: gli ingressi del registro, poi la decisione. Nemmeno un guardiano che passa la cambia.
 function decisione(action, livello, richiesta = '') {
   const impostazioni = { autonomia: { livello } };
-  return decisioneAutonomia(AL.ingressi(action, { richiesta, impostazioni }), { impostazioni, contesto: [], fontiLette: [] });
+  const d = decisioneAutonomia(AL.ingressi(action, { richiesta, impostazioni }), { impostazioni, guardato: true });
+  return `${d.risposta}${d.digita ? ' con la conferma scritta' : ''}`;
 }
+const FERMA = 'chiede con la conferma scritta';
 
 const nellaPagina = (n, campo = 'Ccn') => ({ type: 'CLICCA', elemento: 3, _bersaglio: { genere: 'invio', costo: 3, etichetta: 'Invia', sito: 'posta.example', destinatari: D.daCampi([{ nomi: [campo], testo: persone(n).join(', ') }]) } });
 const nellApp = (n) => {
