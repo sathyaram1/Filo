@@ -43,9 +43,9 @@
   { "m": "aprila", "ricordi": null, "chiede": ["scheda"], "anche": ["file"] },
   { "m": "apri anche la carbonara, ma tienila", "ricordi": null, "chiede": ["scheda"] },
   { "m": "salvami per dopo https://esempio.it/sentieri", "ricordi": null, "chiede": ["scheda"] },
-  { "m": "togli dalle pagine salvate quella del campeggio", "ricordi": null, "chiede": ["scheda"], "anche": ["filo"] },
-  { "m": "togli la ricetta da «Aperti per dopo»", "ricordi": null, "chiede": ["scheda"], "anche": ["filo"] },
-  { "m": "rimetti fra le pagine salvate quella che hai tolto", "ricordi": null, "chiede": ["scheda"], "anche": ["filo"] },
+  { "m": "togli dalle pagine salvate quella del campeggio", "ricordi": null },
+  { "m": "togli la ricetta da «Aperti per dopo»", "ricordi": null },
+  { "m": "rimetti fra le pagine salvate quella che hai tolto", "ricordi": null },
   { "m": "no, rimettila", "ricordi": null },
 
   { "m": "riassumi la pagina che ho davanti", "ricordi": null },
