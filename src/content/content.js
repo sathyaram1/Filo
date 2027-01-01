@@ -844,7 +844,6 @@
     function onIncolla(e) {
       if (!gesto(e)) return;
       const campo = campoDa(e);
-      if (cambiati && [...((e.clipboardData || e.dataTransfer)?.types || [])].includes('Files')) cambiati.onAllegato(bersaglio(e), campo?.isContentEditable ? campo : null);
       if (!campo) return;
       const area = areaDi(campo);
       scrittoIl.set(area, Date.now());
