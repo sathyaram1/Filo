@@ -232,7 +232,7 @@ function cosaNomina(comando, perimetro) {
   }
 
   // Chi arriva alla rete: il programma che ci va, chi gli passa qualcosa nel tubo, chi riempie una variabile o un file che usa.
-  const stesso = (a, b) => b.parole.some((y) => y.nome == null && a.parole.some((x) => x.nome == null && (y.cartella === x.cartella || y.cartella.startsWith(`${x.cartella}.`))));
+  const stesso = (a, b) => b.parole.some((y) => !y.segs.length && a.parole.some((x) => !x.segs.length && (y.cartella === x.cartella || y.cartella.startsWith(`${x.cartella}.`))));
   const fuori = new Set([...inRete, ...ignoti]);
   // Oltre qualche centinaio di pezzi non vale la pena di seguirli: nel dubbio escono tutti.
   if (DISPOSITIVO_DI_RETE.test(s) || DEVIA.test(s) || pezzi.length > 300) for (const p of pezzi) fuori.add(p);
