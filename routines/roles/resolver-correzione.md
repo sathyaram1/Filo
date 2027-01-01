@@ -28,8 +28,9 @@ che chiudi: le altre le corre chi verifica. **Niente oltre ai rilievi e alla ris
 
 ## Consegna
 
-Prima, in sottofondo, `npm run finish:check`. Il report dice cosa hai corretto, cosa hai applicato della risposta e cosa hai
-lasciato com'era.
+Prima, in sottofondo, `npm run test:unit` e gli spec che riguardano i file della correzione, compresa quella che hai
+trovato già fatta. Non `finish:check`: rifarebbe le prove di tutto il ramo. Il report dice cosa hai corretto, cosa hai
+applicato della risposta e cosa hai lasciato com'era.
 
 ```bash
 node scripts/dispatch.mjs --record-fixed <id> "[report]" --motivo ripresa [--frase "[frase]"] [--domanda <file.json>] [--prova <cartella>]
