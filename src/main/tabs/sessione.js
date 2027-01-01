@@ -305,6 +305,7 @@ class SessioneSchede {
         nata.paginaIgnota = nata._arrivo.ignota;
         nata.bloccata = bloccate[i];
         nata.restoreVideo = (comeEra && comeEra.video && comeEra.video[ids[i]]) || null;
+        if (comeEra && Array.isArray(comeEra.mute) && comeEra.mute.includes(ids[i])) this.setMuted(id, true);
         nate.push(nata);
         return nata;
       });
