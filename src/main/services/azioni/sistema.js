@@ -320,7 +320,6 @@ async function preparaComandoDiSistema(action, { sender, confirmed, type }) {
 // #2407 — il nome vero del programma o della scheda si trova prima, come per reti e dispositivi: la conferma lo dice.
 async function preparaBatteria(action, { sender, confirmed, type }) {
   const Batteria = require('../batteria');
-  if (!confirmed) delete action._nomeTrovato;
   const richiesta = richiestaDiSistema(type, action);
   const q = Batteria.normalizza(richiesta);
   if (q.errore) return { executed: false, kept: false, output: { ok: false, cosa: 'batteria', ...Batteria.frasi(q.errore) } };
