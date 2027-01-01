@@ -64,7 +64,9 @@
     }
     return Math.min(k, s.length);
   }
-  const STRINGA_PS = /^\s*(?:'[^']*'|"[^"$`]*")\s*$/;
+  // Non enumerabili: i pezzi che si passano l'uscita a vicenda sarebbero un cerchio per chi li scrive in JSON.
+  const nuovo = (p = {}) => Object.defineProperties(p, { verso: { value: [] }, file: { value: [] } });
+  const STRINGA_PS =/^\s*(?:'[^']*'|"[^"$`]*")\s*$/;
 
   // Un carattere che un escape rende testo: fra virgolette, così chi legge le parole dopo non lo prende per un segno.
   const letterale = (ch) => (ch === '"' ? '\'"\'' : /[\s|;&<>()'^`]/.test(ch) ? `"${ch}"` : ch);
