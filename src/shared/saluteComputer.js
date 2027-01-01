@@ -177,7 +177,9 @@
 
   // ── Il modello ──────────────────────────────────────────────────────────────
   const giorniDa = (ts, adesso) => (ts ? `${Math.max(0, Math.round((adesso - ts) / GIORNO))} giorni fa` : 'non si sa');
-  const SEGNAPOSTI = ['LIBERI', 'LIBERA', 'AVVII', 'TOTALE_AVVII', 'MESI', 'TEMPO'];
+  const SEGNAPOSTI = ['LIBERI', 'LIBERA', 'AVVII', 'TOTALE_AVVII', 'MESI', 'TEMPO', 'WINDOWS', 'DRIVER', 'PROGRAMMI'];
+  // Chi non si apre mai sta in fondo all'elenco, ed è proprio chi si cerca: il tetto sta sopra un computer pieno.
+  const PROG_MAX = 400;
 
   function messaggi(lettura, { utente = '' } = {}) {
     const ora = lettura.quando || Date.now();
