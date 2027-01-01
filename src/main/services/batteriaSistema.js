@@ -73,7 +73,7 @@ ${CS_VISTA}    [DllImport("user32.dll")] static extern bool EnumWindows(Visita v
         uint pid;
         GetWindowThreadProcessId(h, out pid);
         if (processi != null && Array.IndexOf(processi, (int)pid) < 0) return true;
-        if (!viste || (IsWindowVisible(h) && GetWindow(h, 4) == IntPtr.Zero && GetWindowTextLength(h) > 0)) trovate.Add(h);
+        if (!viste || Vista(h)) trovate.Add(h);
         return true;
       }, IntPtr.Zero);
       return trovate;
