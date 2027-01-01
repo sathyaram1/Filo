@@ -35,7 +35,11 @@
     // Il valore lo mette bash, e ignora quello scritto: `FUNCNAME=src` resta vuota.
     /^(?:BASHPID|DIRSTACK|EPOCHREALTIME|EPOCHSECONDS|FUNCNAME|GROUPS|HISTCMD|LINENO|PIPESTATUS|PPID|SRANDOM)$/,
   ];
-  const diChiScrive = (nome) => !DEI_PROGRAMMI.some((re) => re.test(nome));
+  // Un nome che è già nell'ambiente, riassegnato, arriva ai programmi: quali siano lo dice il main. Senza, un nome fatto come
+  // quelli dell'ambiente (`VOLTA_HOME`) può esserlo.
+  const COME_L_AMBIENTE = /^[A-Z][A-Z0-9]*_[A-Z0-9_]*$/;
+  const nellAmbiente = (nome, { ambiente, win }) => (ambiente ? ambiente.has(win ? nome.toUpperCase() : nome) : COME_L_AMBIENTE.test(nome));
+  const diChiScrive = (nome, c) => !DEI_PROGRAMMI.some((re) => re.test(nome)) && !nellAmbiente(nome, c);
 
   // Filo lancia la riga senza argomenti: `$1`, `$@` e `$!` non valgono niente, e `cat $1/etc/x` legge `/etc/x`. `$#`, `$?` e `$$` sono
   // un numero. `$0` può essere il percorso della shell e `$-` è vuoto o no: il valore non si sa.
