@@ -304,6 +304,7 @@ export function cosaRacconta({ novita, notte }) {
 
 export async function main(argv = process.argv.slice(2), { cwd = process.cwd(), env = process.env, fetchImpl = fetch, url = RELEASE_NOVITA_URL, allarme = spedisciAllarme } = {}) {
   const versione = String(argv[0] || '').trim().replace(/^v/, '');
+  const notte = argv.includes('--notte');
   // Un guasto muto è durato settimane (#3487): oltre all'avviso nella corsa apre un feedback, uno solo finché resta aperto.
   const guasto = async (perche) => {
     avviso(perche);
