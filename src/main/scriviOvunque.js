@@ -204,8 +204,7 @@ class ScriviOvunque {
 
   _scrivi(tasti) {
     const wc = this.chat.webContents();
-    if (!wc) return;
-    try { for (const t of tasti) for (const ev of eventiDi(t)) wc.sendInputEvent(ev); } catch (_) {}
+    if (wc) this.scritti = batti(wc, tasti, { prima: this.scritti });
   }
 
   chiudi(id = this.tm.activeId, { fuoco = true } = {}) {
