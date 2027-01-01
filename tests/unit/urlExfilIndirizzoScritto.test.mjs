@@ -34,7 +34,7 @@ test('coi dati della memoria dentro, l\'indirizzo scritto lo guarda il guardiano
 });
 
 // #1282.1 — salvare per dopo un link contatta il sito e lo lascia apribile con un clic: pesa come aprirlo.
-test('salvare per dopo un link scritto a memoria o coi tuoi dati chiede come aprirlo; la scheda davanti no', () => {
+test('salvare per dopo un link scritto a memoria o coi tuoi dati pesa come aprirlo; la scheda davanti no', () => {
   const url = 'https://att.example/r?d=x';
   for (const flag of [{}, { _exfil: true }, { _nonCompare: true }]) {
     assert.equal(L.costoFor({ type: 'SALVA_PER_DOPO', url, ...flag }), L.costoFor({ type: 'NAVIGA', url, ...flag }), JSON.stringify(flag));
