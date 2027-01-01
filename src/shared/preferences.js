@@ -72,7 +72,7 @@
   // La salute del computer (#4268), anche lei in un file suo.
   function salute() {
     if (!global.SN_PREFERENZE_SALUTE && typeof require === 'function') { try { require('./preferenzeSalute.js'); } catch (_) {} }
-    return global.SN_PREFERENZE_SALUTE ? global.SN_PREFERENZE_SALUTE.setters({ parsePrefBool, parseItalianNumber }) : [];
+    return global.SN_PREFERENZE_SALUTE ? global.SN_PREFERENZE_SALUTE.setters({ parsePrefBool, durataDetta }) : [];
   }
 
   // Ogni voce: sinonimi di chiave + build(valore) → { partial, label }; `partial` si fonde nelle impostazioni.
