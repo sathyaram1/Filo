@@ -446,6 +446,6 @@ function vicinoAllOrologio(vicino, processi, io = process.execPath) {
 }
 
 module.exports = {
-  aspetta, stato, finestre, ritorno, esito, suona, chiudi, davanti, riavvia, riapriUnaVolta, riapri, apriCartella, vicinoAllOrologio, scripts,
+  aspetta, stato, finestre, ritorno, esito, suona, chiudi, davanti, riavvia, riapriUnaVolta, riapri, riprende, apriCartella, vicinoAllOrologio, scripts, CS_VISTA,
   _prove: { dividi, daStato },
 };
