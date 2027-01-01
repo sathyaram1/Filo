@@ -1,12 +1,7 @@
 // Gestore degli scaricamenti "nativi" della navigazione (#410.1).
 //
-// Cosa intercetta: i download che partono cliccando un link a un file (PDF,
-// ZIP, allegato) o quando un server risponde con Content-Disposition:attachment.
 // Electron emette `will-download` sulla sessione che ha originato la richiesta:
-// qui ascoltiamo la sessione di navigazione predefinita e quelle per-scheda
-// (privacy, proxy, incognito) e SEGUIAMO ogni download —
-// nome, dimensione, byte ricevuti, stato — così le superfici di Filo possono
-// mostrarne l'avanzamento fedele invece di lasciarlo "al buio".
+// si ascoltano quella predefinita e quelle per-scheda (privacy, proxy, incognito).
 //
 // Intercetta il download che il browser fa partire da solo. "Salva
 // immagine/video come…" (handlers/misc.js) NON passa di qui — deve scaricare i
