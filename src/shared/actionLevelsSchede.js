@@ -56,7 +56,6 @@
     // L'indirizzo è quello in elenco, mai uno scritto dal modello.
     APRI_SALVATA: {
       costo: 1,
-      campo: 'web',
       // Il titolo che torna l'ha scritto il sito, come in CERCA_SALVATE.
       fonte: (a, out) => (out.aperta
         ? { classe: 3, campo: 'web', chiave: 'salvate:titoli', motivo: 'ho letto il titolo di una pagina che hai salvato per dopo, scritto dal sito' }
@@ -105,7 +104,6 @@
     // Riaprire si disfa chiudendo: costo 1. L'indirizzo è quello dell'archivio, mai uno scritto dal modello.
     RIAPRI_SCHEDA: {
       costo: 1,
-      campo: 'web',
       fonte: (a, out) => fonteSchedeChiuse(out.titolo || out.riassunto ? [out] : []),
       describe: (a) => {
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -207,7 +205,6 @@
     // Preferenze → Memoria. `_voce`/`_voci` le risolve il main prima del gate, mai l'LLM.
     TIENI_APERTA: {
       costo: 1,
-      campo: 'web',
       describe: (a) => {
         const v = (a && (a._voce || a._detto)) || proxyDomain(a || {});
         return ['Tenere sempre aperto ', v ? cit(v, true) : 'questo sito'];
@@ -216,7 +213,6 @@
     },
     NON_TENERE_APERTA: {
       costo: 1,
-      campo: 'web',
       describe: (a) => {
         const voci = Array.isArray(a && a._voci) ? a._voci : [];
         const v = voci.length ? null : ((a && a._detto) || proxyDomain(a || {}));
