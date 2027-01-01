@@ -1,6 +1,6 @@
-// Ciò che il controllo di sicurezza riceve oltre al diff (#3802): l'origine del lavoro (#3430), l'esito del controllo prima
-// e i soli file da rileggere. Un campo fuori forma si ignora intero: il controllo legge tutto, col sospetto pieno.
-// Nessun altro campo passa: da qui non deve arrivargli testo del feedback.
+// Ciò che il controllo di sicurezza riceve oltre al diff (#3802): l'origine del lavoro (#3430), l'esito del controllo prima,
+// i soli file da rileggere e la richiesta, se l'ha decisa l'owner (#4312). Un campo fuori forma si ignora intero: il
+// controllo legge tutto, col sospetto pieno. Nessun altro campo passa: di altri testi del feedback non deve arrivargliene.
 
 import { codiceNuovo, inBusta } from './busta.mjs';
 
