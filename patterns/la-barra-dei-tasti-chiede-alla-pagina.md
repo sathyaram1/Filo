@@ -12,6 +12,8 @@ ha ricevuto e non ne ha fatto niente.
 - In un campo o in una tendina le lettere sono della pagina, e il main lo sa prima del tasto.
 - Dove si vede un campo segreto la barra non si apre. Le regole sono quelle di `src/shared/campiSegreti.js`, e prima di
   aprire il main lo chiede a ogni altro riquadro della pagina: una carta sta spesso in quello di un altro sito.
+- Chi preme nella pagina si riprende la tastiera, anche nel riquadro di un altro sito: lo dice `alPremere`
+  (`src/main/scriviNellaFila.js`), perché `input-event` lì non vede niente e una password finirebbe nella barra.
 - Il testo della barra va a un modello solo con Invio: la casella porta `spellcheck="false"` finché è la barra, e il
   correttore la lascia.
 - Ad aprire è sempre un tasto visto dal main (`before-input-event`): il verdetto di una pagina da solo non apre niente.
