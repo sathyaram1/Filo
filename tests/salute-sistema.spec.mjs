@@ -41,6 +41,7 @@ async function windowsFinto(app, { lento = 250, corrente = { batteria: true, col
       dettagli: async (p) => p, corrente: async () => g.corrente, riavvia: async () => { g.riavvii += 1; return true; }, avviato: () => 0, sveglio: () => () => {},
       poteri: async () => {
         g.permessi += 1;
+        if (g.rifiuta) return { ok: false, causa: 'rifiutato' };
         return { ok: true, chiudi() {}, async passo({ fai, id }) {
           g.passi.push(id || fai);
           await new Promise((r) => setTimeout(r, id === 'd-1' ? Math.max(lento, 4000) : lento));
