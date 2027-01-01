@@ -242,7 +242,6 @@ async function eseguiAzioneFilo(action, {
   const daRifare = confirmed && !hasBespokeConfirm ? (perEsecuzione.richiedi || (daChiedere && perEsecuzione.seChiede)
     || (daChiedere && decisione.digita && livelloMostrato === 2 && !perEsecuzione.siConfronta ? 'Rifaccio la domanda: intanto è cambiato qualcosa, e un OK non basta più.' : '')) : '';
   if (daRifare) {
-    if (fuoriCompito) { action._compito = compitoVivo.id; action._uscita = vp.famiglia; }
     action._livelloChiesto = decisione.digita ? 3 : 2;
     recordPendingConfirm(sender, action);
     const { CAMPI_MOSTRATI } = globalThis.SN_ESITO;
