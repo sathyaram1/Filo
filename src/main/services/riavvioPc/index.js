@@ -464,6 +464,8 @@ async function chiManca(programmi) {
   return mancano;
 }
 const testoRiga = () => R().testoFatto({ ...st.riga, mancano: st.riga.mancano.map((g) => g.nome) }, _dip.adesso());
+// La notifica salvata entra nel contesto del modello: i nomi dei programmi, che li sceglie chi li ha fatti, restano sulla carta.
+const testoSalvato = () => R().testoFatto({ ...st.riga, mancano: st.riga.mancano.length ? ['qualche programma'] : [] }, _dip.adesso());
 /** «Riprova» sulla riga: riapre chi non era tornato. */
 async function riprova() {
   await carica();
