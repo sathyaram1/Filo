@@ -12,7 +12,7 @@ const no = (causa, altro) => ({ ok: false, causa, ...altro });
 /** Una promessa col suo tempo massimo: allo scadere si va avanti, e ciò che arriva dopo non conta. */
 function conTempo(promessa, ms) {
   let t;
-  const scade = new Promise((ok) => { t = setTimeout(() => ok(no('tempo')), ms); });
+  const scade = new Promise((ok) => { t = setTimeout(() => ok(no('tempo')), ms); if (t.unref) t.unref(); });
   return Promise.race([promessa, scade]).finally(() => clearTimeout(t));
 }
 
