@@ -306,9 +306,15 @@
   function frasiProblemi(lettura, quali) {
     const out = [];
     if (quali.includes('antivirus')) out.push('Su questo computer non c\'è nessun antivirus acceso: quello di Windows si riaccende da Sicurezza di Windows.');
-    if (quali.includes('aggiornamenti') && !fermiPerSpazio(lettura)) out.push(`Windows non si aggiorna da ${mesiSenzaAggiornamenti(lettura)} mesi, e da qui non trovo cosa installare: guarda in Windows Update.`);
+    if (quali.includes('aggiornamenti') && !fermiPerSpazio(lettura)) {
+      // «Non trovo» si dice solo se si è cercato, e se non c'è niente nemmeno per chi è amministratore.
+      const poi = { cerco: '', muto: ', e Windows Update adesso non mi risponde: riprova fra poco' }[lettura.ricerca] ?? (lettura.nonAdmin ? '' : ', e da qui non trovo cosa installare: guarda in Windows Update');
+      out.push(`Windows non si aggiorna da ${mesiSenzaAggiornamenti(lettura)} mesi${poi}.`);
+    }
     return out;
   }
+  // Ciò che la risposta non può tacere: cosa questo account non può fare, e cosa si sta ancora cercando.
+  const inSospeso = (lettura) => [SS().senzaPoteri(lettura), lettura.ricerca === 'cerco' && SS().CERCO].filter(Boolean);
   // La promessa la scrive il codice, in una frase sola: cosa non torna e cosa resta dov'è. Il resto sta nel riquadro.
   function avvertenza(piano) {
     if (!piano.voci.some((v) => DA_TOGLIERE.includes(v.tipo))) return [];
