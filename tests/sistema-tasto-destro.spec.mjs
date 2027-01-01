@@ -6,6 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, rigaDellaChat } from './helpers/chatFinta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { clickConfirm, confirmText } from './helpers/confirm.mjs';
+import { conLeCarteSotto } from './helpers/tastiHome.mjs';
 
 const PARTENZA = {
   batteria: { livello: 70, inCarica: false, collegata: false },
