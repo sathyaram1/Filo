@@ -262,11 +262,8 @@
       metti(`${testa} Filo: ${daFuori ? `(testo arrivato ${m.esterno || 'da fuori'}, non riportato)` : testoPerChiCompatta(m.text) || '(nessun testo)'}`, k, m.ts);
       for (const a of azioni) {
         if (!a || !a.type || a._auto) continue;
-        if (sospetta(a)) {
-          sospetto = true;
-          sospette.add(k);
-          metti(rigaLettura(a, m.ts), k, m.ts);
-        } else {
+        if (daAltri(a)) metti(rigaLettura(a, m.ts), k, m.ts);
+        else {
           const esito = a._output && typeof a._output === 'object' ? (a._output.ok === false || a._output.error ? 'non riuscita' : 'fatta') : (a._executed ? 'fatta' : 'proposta');
           metti(`${oraDi(m.ts)} azione ${String(a.type).toUpperCase()} ${esito}`, k, m.ts);
         }
