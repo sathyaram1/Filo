@@ -206,6 +206,12 @@ module.exports = function register(on, ctx) {
       try { win.webContents.send('shell:toast', { text, opts: { tipo: 'dati_salvati', key: 'credenziali-sito' } }); } catch (_) {}
       return r;
     }
+    // Apre solo la scheda: il sì resta un clic lì sopra, che la pagina non può dare.
+    if (fai === 'porta') {
+      if (!Email.offertaPorta({ wc: sender.wc, incognito: Email.inIncognito(sender) })) return VIETATO;
+      Email.portaQui(winOf(sender));
+      return { ok: true };
+    }
     if (fai !== 'apri' && fai !== 'aggiungi') return VIETATO;
     const genere = K.genereDi(String((msg && msg.tipo) || ''));
     const tipo = genere === 'password' || !genere ? 'accessi' : genere;
