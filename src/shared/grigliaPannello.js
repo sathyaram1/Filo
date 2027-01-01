@@ -142,7 +142,7 @@
     async function rimetti() {
       const prima = copiaPosti();
       const r = await mossa({ op: 'rimetti' });
-      if (r && r.ok && r.cambiato) annullabile('La barra è com\'era all\'inizio', 'Annulla', prima);
+      if (r && r.ok && r.cambiato) opts.avviso('La barra è com\'era all\'inizio', { azione: { etichetta: 'Annulla', fa: () => mossa({ op: 'disponi', griglia: prima }) } });
     }
 
     // ── i nodi: chi resta è lo stesso, così un cursore in mano non si stacca ──
