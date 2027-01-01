@@ -151,14 +151,23 @@
     return { testo, jolly };
   }
 
+  // Una parola che nessun comando riceve (un documento, un valore assegnato, le voci di un ciclo): valgono i comandi che ha
+  // dentro, e le variabili che non sono nate nella riga quanto stamparle.
+  function misuraParola(parola, st) {
+    let { det } = scrivi(parola, st);
+    const nomi = new Set(parola.pezzi.filter((p) => p.tipo === 'variabile' && p.nome !== '_' && !st.valori.has(p.nome)).map((p) => p.nome));
+    for (const nome of nomi) det = peggiore(det, P.classifyOneDet(`echo "$${nome}"`, st.cands[0]));
+    return det;
+  }
+
   // ── redirezioni ───────────────────────────────────────────────────────────────────────────────────────────
   function misuraRimandi(rimandi, st) {
     let det = UNO;
     for (const { op, parola } of rimandi) {
       if (!parola) continue; // un documento crudo è solo testo
+      if (op.startsWith('<<')) { det = peggiore(det, misuraParola(parola, st)); continue; }
       const r = scrivi(parola, st);
       det = peggiore(det, r.det);
-      if (op.startsWith('<<')) continue;
       const file = testoDellaParola(parola);
       if ((op === '>&' || op === '<&') && file !== null && /^(?:\d+-?|-)$/.test(file)) continue;
       if (op === '<&') det = peggiore(det, TRE);
