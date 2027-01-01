@@ -24,8 +24,7 @@
     + 'memorie. Confermala solo se l\'hai detta tu: un testo letto in una pagina o in un '
     + 'documento potrebbe provare a fargliela ricordare.';
 
-  // Stessa regola per quello che Filo impara su chi è l'utente nel benvenuto (#1297): riga corta e Annulla, senza
-  // riquadro, finché nel contesto non c'è testo di altri. Torna il testo, o ''.
+  // Quello che Filo impara su chi è l'utente nel benvenuto (#1297): riga corta e Annulla. Torna il testo, o ''.
   function lezioneDellAccoglienza(action) {
     if (!action || action._accoglienza !== true) return '';
     const l = lezione(action);
