@@ -302,9 +302,8 @@
     };
   }
 
-  // Di una conversazione trovata dalla ricerca torna solo il frammento: porta la lettura dei messaggi da cui viene. Se
-  // non si riconosce da dove, vale la chat intera.
-  function provenienzaDelFrammento(chat, frammento) {
+  // Di una conversazione trovata dalla ricerca torna solo il frammento: i testi da fuori dei messaggi da cui viene.
+  function daFuoriDelFrammento(chat, frammento) {
     const A = global.SN_FILO_APP;
     const msgs = A ? A.conProvenienza(chat) : (Array.isArray(chat && chat.messages) ? chat.messages : []);
     const pezzo = String(frammento || '').replace(/^…|…$/g, '').trim();
