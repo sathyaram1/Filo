@@ -240,11 +240,9 @@
       const base = { ...c, sistemaIgnoto: false };
       return [{ ...base, win: false, shell: 'sh' }, { ...base, win: true, shell: 'powershell' }, { ...base, win: true, shell: 'cmd' }].flatMap((x) => letture(testo, x));
     }
+    if (P.shellPosix(c)) return P.pezziPosix(testo, c).map((l) => ({ testo, ...l }));
     const modi = [];
-    if (P.shellPosix(c)) {
-      modi.push({ testo, come: { posix: true, ansi: true }, c });
-      if (P.forseDash(c) && P.APICE_CHE_DASH_CHIUDE.test(testo)) modi.push({ testo, come: { posix: true }, c: { ...c, senzaAnsi: true } });
-    } else {
+    {
       const t = testo.replace(/\r\n?/g, '\n');
       const win = { ...c, win: true };
       if (c.shell === 'cmd') modi.push({ testo: t, come: { cmd: true }, c: win });
