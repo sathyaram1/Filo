@@ -61,4 +61,4 @@ function lancia({ file, sha512, segno, filo = process.execPath, pid = process.pi
   });
 }
 
-module.exports = { lancia, CHIUSURA_S };
+module.exports = { lancia, CHIUSURA_S, SCRIPT: { guardiano: GUARDIANO, lancio: LANCIO } };
