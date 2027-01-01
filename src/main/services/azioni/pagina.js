@@ -131,22 +131,23 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
 
 // Un gesto libero e mai domandato non ha niente da confrontare: una pagina viva può cambiare fra la lettura e il clic.
 const improntaDaTenere = (visto, ctx) => (visto && (ctx.confirmed || visto.costo > 0) ? visto.impronta : null);
-// Il sì vale per il pulsante e la pagina mostrati (#3783): se adesso c'è altro si dice cosa c'era e cosa c'è. A pezzi: le
-// scritte sono del sito.
-function dettoCambiato(visto, r) {
+// Il sì vale per il pulsante e la pagina mostrati (#3783): se adesso c'è altro si dice cosa c'era e cosa c'è. Le scritte sono
+// del sito: in `errore`, che il modello legge come voce di Filo, non entrano; per lui stanno in `etichetta` e `indirizzo`,
+// per l'utente nei riquadri di `perche`.
+function cambiata(visto, r, verbo, url) {
   const era = visto && visto.impronta;
   const ora = r.adesso;
-  if (!era || !ora) return ['adesso quel comando chiede un\'altra conferma'];
   const nome = (x) => globalThis.SN_ESITO.fra(x) || 'un pulsante senza scritta';
-  if (era.scritta !== ora.scritta) return ['c\'era ', nome(visto.etichetta), ', adesso c\'è ', nome(ora.etichetta)];
-  if (era.indirizzo !== ora.indirizzo) return [nome(visto.etichetta), ' era su ', { citazione: era.indirizzo, nuda: true }, ', adesso è su ', { citazione: ora.indirizzo, nuda: true }];
-  return [nome(visto.etichetta), ' adesso fa un\'altra cosa'];
-}
-// `errore` lo legge il modello, `perche` l'utente sul tasto e nel diario.
-function cambiata(visto, r, verbo) {
-  const pezzi = dettoCambiato(visto, r);
-  return errore(`la pagina è cambiata: ${globalThis.SN_ESITO.piatto(pezzi)}. ${verbo}: rileggila con scheda(guarda) e, se serve ancora, richiedi`,
-    { cambiata: true, perche: ['pagina cambiata: ', ...pezzi] });
+  const esito = (detto, pezzi, delSito = {}) => errore(`la pagina è cambiata: ${detto}. ${verbo}: rileggila con scheda(guarda) e, se serve ancora, richiedi`,
+    { cambiata: true, perche: ['pagina cambiata: ', ...pezzi], ...delSito });
+  if (!era || !ora) return esito('adesso quel comando chiede un\'altra conferma', ['adesso quel comando chiede un\'altra conferma']);
+  const delSito = { etichetta: ora.etichetta, url };
+  if (era.scritta !== ora.scritta) return esito('la scritta di quel comando non è più la stessa', ['c\'era ', nome(visto.etichetta), ', adesso c\'è ', nome(ora.etichetta)], delSito);
+  if (era.indirizzo !== ora.indirizzo) {
+    return esito('quel comando adesso sta in un\'altra pagina',
+      [nome(visto.etichetta), ' era su ', { citazione: era.indirizzo, nuda: true }, ', adesso è su ', { citazione: ora.indirizzo, nuda: true }], { ...delSito, indirizzo: ora.indirizzo });
+  }
+  return esito('quel comando adesso fa un\'altra cosa', [nome(visto.etichetta), ' adesso fa un\'altra cosa'], delSito);
 }
 const cifra = (n) => globalThis.SN_NUMERI.cifra(n, 2);
 
