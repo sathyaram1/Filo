@@ -58,7 +58,10 @@ async function modifica(app, op) {
     const prima = await leggiEMigra(app);
     const id = String(op.id || '');
     let dopo = null;
-    if (P().catalogo(app).griglia) dopo = P().mossaGriglia(app, prima, { ...op, id });
+    // «Annulla» a parole: la griglia di prima dell'ultima mossa, che non è di chi l'ha fatta (il mouse, la chat).
+    const chiave = `${storage.inIncognito() ? 'incognito ' : ''}${app}`;
+    if (P().catalogo(app).griglia && op.op === 'annulla') dopo = P().mossaGriglia(app, prima, { op: 'disponi', griglia: dellaMossaPrima.get(chiave) });
+    else if (P().catalogo(app).griglia) dopo = P().mossaGriglia(app, prima, { ...op, id });
     else if (op.op === 'posa') dopo = P().posa(app, prima, id, op.primaDi ? String(op.primaDi) : null);
     else if (op.op === 'scambia') dopo = P().scambia(app, prima, id, String(op.con || op.primaDi || ''));
     else if (op.op === 'togli') dopo = P().togli(app, prima, id);
