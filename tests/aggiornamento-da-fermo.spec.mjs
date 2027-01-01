@@ -63,6 +63,8 @@ test('si chiude e si riapre com\'era: schede, scheda davanti, scorrimento, fines
 
     const t0 = Date.now();
     const segnato = await app.evaluate(async (_e, f) => {
+      // Fin qui girava la versione di prima.
+      await globalThis.SN_STORAGE.setRaw(globalThis.SN_CONST.STORAGE_KEYS.ULTIMO_AGGIORNAMENTO, { versione: '0.0.1' });
       const ok = await process.mainModule.require(f).chiudiBene(process.mainModule.require('electron').app.getVersion());
       return ok;
     }, join(ROOT, 'src', 'main', 'chiusuraPerAggiornare.js'));
