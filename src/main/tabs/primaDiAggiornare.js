@@ -148,7 +148,7 @@ class PrimaDiAggiornare {
       tab._giudizioRiapertura = g;
     }
     if (g.perde !== null) return g.perde;
-    return gesti.some((x) => !x.mandato && !x.nellIndirizzo && !invii.some((i) => i.stessoSito && i.da >= x.t));
+    return gesti.some((x) => !x.mandato && !x.nellIndirizzo);
   }
 
   _perderebbeTesto(tab) {
