@@ -526,7 +526,7 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     } else if (t.tipo === 'calo') {
       const ignoti = t.peso - t.voci.reduce((n, v) => n + v.peso, 0);
       righe = t.voci.map((v, i) => r({ id: `c${i}`, nome: v.nome || breve(L, v.percorso), motivo: v.nome ? breve(L, v.percorso) : '', peso: v.peso }));
-      if (ignoti > GB / 2) righe.push(r({ id: 'ignoti', tipo: 'avvio', nome: 'Non so dire chi', motivo: S().peso(ignoti) }));
+      if (ignoti > GB / 2) righe.push(r({ id: 'ignoti', menu: 'muta', nome: 'Non so dire chi', peso: ignoti }));
     } else if (t.avvio) righe = [r({ id: 'v', tipo: 'avvio', nome: t.nome, motivo: t.avvio.editore ? `di ${t.avvio.editore}` : 'non dice chi l\'ha fatto' })];
     else if (t.percorso) righe = [r({ id: 'v', nome: path.basename(t.percorso), motivo: `in ${breve(L, path.dirname(t.percorso))}`, peso: t.peso == null ? null : t.peso })];
     else righe = [r({ id: 'v', tipo: 'avvio', nome: t.nome, motivo: t.codice ? `codice ${t.codice}` : '' })];
