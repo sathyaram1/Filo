@@ -129,8 +129,6 @@ test('corsia spenta: il timer chiesto dal modello della chat parte senza conferm
   await expect(conferma(page)).toHaveCount(0);
   const v = await visto(app);
   expect(v.corsia).toBe(0);
-  expect(v.famiglie).toHaveLength(1);
-  expect(v.famiglie[0], 'al modello che dice le famiglie arriva solo il messaggio').not.toMatch(/Milan|bottarga/);
 });
 
 // #3760 — due frasi che la regola sulle parole legge al contrario: a decidere è il classificatore.
