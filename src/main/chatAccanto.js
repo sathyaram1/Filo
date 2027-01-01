@@ -193,6 +193,14 @@ class ChatAccanto {
     return { ok: true, aperta: true, gia: prima };
   }
 
+  // Com'era prima di un aggiornamento fatto da solo (#4296): a vista, con la tastiera dov'è.
+  riapri() {
+    if (!this._vista()) return;
+    this.aperta = true;
+    this.quieta = true;
+    this.tm.layout();
+  }
+
   chiudi() {
     if (!this.aperta) return { ok: true, aperta: false, gia: true };
     const vista = this.vista;
