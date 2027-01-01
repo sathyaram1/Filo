@@ -463,6 +463,14 @@
           global.SN_FOTO_BOX.apri({ x: e.clientX, y: e.clientY, righe: [[{ nome: 'Annulla questo passo', icona: 'annulla', spento: tolti[i], fa: () => s.metti(AG().senza(s.stato(), p.prima, p.dopo), `Senza: ${p.nome}`) }]] });
         });
       });
+      // Ctrl+Z è della foto: una barra cambiata a parole torna com'era da qui.
+      if (g.barra && !lavora) {
+        const b = nodo('button', 'fp-proposta', risposta);
+        b.type = 'button';
+        b.textContent = 'Annulla';
+        b.title = 'La barra torna com\'era';
+        b.addEventListener('click', () => { g.barra = false; g.chiuso = true; aggiorna(); opts.barra.comanda({ operazione: 'annulla' }); });
+      }
       // Chiesto a parole, l'originale si sostituisce solo con questo clic.
       if (g.conferma && !lavora) {
         const b = nodo('button', 'fp-proposta', risposta);
