@@ -137,8 +137,9 @@
             if (f >= this.s.length) aperte(this);
             const scritta = this.s.slice(this.i, f + 1);
             const letta = P.argomenti(scritta, { shell: 'bash', win: false })[0];
-            // Un codice che non si decodifica vale come una variabile dal valore ignoto.
-            if (!letta || letta.ignoto) { p.pezzi.push({ tipo: 'variabile', nome: '', citato: true }); p.scritta += scritta; } else testo(letta.testo, true, scritta);
+            // `$'\0'` tronca la parola e `$'\x'` è testo: un codice che non si decodifica non si indovina.
+            if (!letta || letta.ignoto) no();
+            testo(letta.testo, true, scritta);
             this.i = f;
           }
           this.i += 1;
