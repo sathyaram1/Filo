@@ -170,7 +170,7 @@ function testoDelBlocco(blocco, rientro) {
   const chiave = (k) => (/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k));
   const numeri = (s) => (Array.isArray(s) ? `[${s.join(', ')}]` : String(s));
   const riga = (r) => (typeof r === 'string' ? JSON.stringify(r)
-    : `{ testo: ${JSON.stringify(r.testo)}${r.segnalazione === undefined ? '' : `, segnalazione: ${numeri(r.segnalazione)}`}${r.apri === undefined ? '' : `, apri: ${JSON.stringify(r.apri)}`} }`);
+    : `{ testo: ${JSON.stringify(r.testo)}${r.segnalazione === undefined ? '' : `, segnalazione: ${numeri(r.segnalazione)}`}${r.apri === undefined ? '' : `, apri: ${JSON.stringify(r.apri)}`}${r.importanza === undefined ? '' : `, importanza: ${r.importanza}`} }`);
   const lista = (nome, l) => (!l ? '' : l.length ? `${r1}${nome}: [\n${l.map((r) => `${r2}${riga(r)},\n`).join('')}${r1}],\n` : `${r1}${nome}: [],\n`);
   const altre = Object.keys(blocco).filter((k) => !['version', 'punti', 'features', 'fixes'].includes(k))
     .map((k) => `${chiave(k)}: ${JSON.stringify(blocco[k])}`);
