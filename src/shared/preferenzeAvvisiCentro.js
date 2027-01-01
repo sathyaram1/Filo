@@ -151,7 +151,7 @@
         const d = global.SN_AVVISI_CENTRO_MAIN && global.SN_AVVISI_CENTRO_MAIN.trovaDispositivo(nome);
         if (!d) return { rifiuto: `non trovo un dispositivo Bluetooth chiamato «${nome}»` };
         ora[d.id] = d.nome;
-        return { partial: { avvisiCentroZittiti: ora }, label: `Avvisi di ${d.nome} → spenti` };
+        return { partial: { avvisiCentroZittiti: ora }, ...detto('spenti') };
       },
     },
   ];
