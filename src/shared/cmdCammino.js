@@ -165,6 +165,8 @@
       const stati = dopo.map(([s]) => s);
       if (n.tipo !== 'semplice') return esito(stati);
       const nome = n.parole.length ? testoDellaParola(n.parole[0]) : '';
+      // Con un file che non si apre il comando non parte, e la shell può saltare anche l'assegnazione.
+      const saltato = n.rimandi.every((r) => r.documento !== undefined || /^(?:\d+|-|\/dev\/null)$/.test(r.parola ? testoDellaParola(r.parola) ?? '' : '')) ? [] : stati;
       if (n.parole.length && (nome === null || SPOSTAMENTI.has(programOf(nome)) || SPOSTAMENTI.has(programOf(n.comando)))) {
         const ok = [];
         const ko = [...saltato];
