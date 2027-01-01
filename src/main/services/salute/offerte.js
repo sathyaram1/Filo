@@ -57,7 +57,7 @@ Parte 'disco' {
 }
 Parte 'scheda' {
   $b = Get-CimInstance Win32_BIOS
-  @{ versione = [string]$b.SMBIOSBIOSVersion; data = (Ms $b.ReleaseDate); fornitore = [string]$b.Manufacturer }
+  @{ versione = (VersioneBios); data = (Ms $b.ReleaseDate); fornitore = [string]$b.Manufacturer }
 }
 $montati = @()
 try { $montati = @(Get-CimInstance Win32_PnPSignedDriver) } catch {}
