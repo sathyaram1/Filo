@@ -275,8 +275,12 @@
     return costo;
   }
   function costoGitDaSolo(det, parole, c) {
-    const { sub, resto, cartelle } = gitParti(parole);
+    const { sub, resto, cartelle, progetti } = gitParti(parole);
     const flag = (re) => resto.some((t) => re.test(t));
+    if (sub === 'apply' || sub === 'am') {
+      const m = P.costoDellaModifica(resto, doveLavoraGit(cartelle, progetti, c), c);
+      return m && m.costo > costoDi(det) ? metti(det, m.costo, m.motivo) : det;
+    }
     if (sub === 'push' && (flag(/^(?:-f|--force(?:-with-lease(?:=.*)?|-if-includes)?|--mirror|--delete|-d|--prune)$/) || resto.some((t) => /^\+|^:/.test(t)))) return metti(det, 4, M.storia);
     if (sub === 'rebase' && !flag(/^--(?:abort|quit|show-current-patch)$/)) return metti(det, 4, M.storia);
     if (sub === 'reset' && flag(/^--(?:hard|merge|keep)$/)) return metti(det, 4, M.storia);
