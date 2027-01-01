@@ -47,7 +47,12 @@
     const GUASTO = 'Non sono riuscito a mandarla. Riprova fra poco.';
     // Le parole corrette nel riquadro sono dell'utente, e il main lo deve sapere: un segreto scritto da lui si conferma.
     let parole = [];
-    const proponi = () => manda({ type: MSG().FILO_RUN_ACTION, action, parole, rifiuto: true, ...(chat ? { chatId: chat } : {}) });
+    const prova = () => manda({ type: MSG().FILO_RUN_ACTION, action, parole, rifiuto: true, ...(chat ? { chatId: chat } : {}) });
+    // «Segnala» l'ha premuto l'utente: se il guardiano la ferma, la seconda volta Filo gli chiede nel riquadro, col motivo.
+    const proponi = async () => {
+      const r = await prova();
+      return r && r.output && r.output.blocked === 'guardiano' ? prova() : r;
+    };
     const chiedi = async (r, { correggi }) => {
       const campo = correggi && (r.parti || []).find((p) => p && p.citazione === action.testo);
       if (campo) Object.assign(campo, { correggibile: true, citazione: bozza.testo || action.testo });
