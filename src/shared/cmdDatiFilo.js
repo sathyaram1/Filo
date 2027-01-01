@@ -279,8 +279,10 @@
   // Come il comando tocca i dati: 'percorso' (li scrive, o una cartella che li contiene), 'dentro' (il terminale lavora lì
   // dentro), 'sotto' (scende da una cartella di lavoro che li contiene); '' se non li tocca. `c0` è il contesto del terminale,
   // `partenza` quello in cui parte la riga, `intera` il comando di cui fa parte; in `arrivi` resta dove può lasciare la shell.
-  function rigaTocca(riga, { c0, partenza, dati, sonda, ripristina, intera, parentesi, arrivi = [] }) {
+  // `ignoti`: i pezzi che si sanno solo eseguendo valgono ciò che dice `relazione`; senza, la parola che li ha non porta da nessuna parte.
+  function rigaTocca(riga, { c0, partenza, dati, sonda, ripristina: valori, intera, parentesi, ignoti = false, arrivi = [] }) {
     let cands = [partenza];
+    const ripristina = (t) => { const v = valori(t); return ignoti ? senzaAttaccati(v) : v.replace(/\uE0F2/g, '$_'); };
     for (const tubo of tubiDi(riga, c0, parentesi)) {
       for (let k = 0; k < tubo.length; k++) {
         const pezzo = tubo[k];
