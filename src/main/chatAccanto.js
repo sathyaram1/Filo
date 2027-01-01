@@ -146,7 +146,8 @@ class ChatAccanto {
     if (this._posaBarra()) return;
     // Un menu della barra che scende sulla pagina nasconde anche la chat, che gli starebbe sopra; il posto resta suo.
     if (!this.visibile() || this.tm._attivaNascosta) {
-      if (vista && !vista.webContents.isDestroyed()) { vista.setVisible(false); vista.setBounds({ x: 0, y: 0, width: 0, height: 0 }); }
+      if (vista) { vista.setVisible(false); vista.setBounds({ x: 0, y: 0, width: 0, height: 0 }); }
+      else if (this.tm.scriviOvunque && this.tm.scriviOvunque.possibile()) this.prepara();
       return;
     }
     if (!vista) return;
