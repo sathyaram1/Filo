@@ -165,7 +165,7 @@ const OPERAZIONI = {
     return { ok: true };
   },
 };
-const SCRIVONO = new Set(['scrivi', 'togli', 'ripristina', 'elimina', 'mai', 'importaScegli', 'importaFile', 'importa', 'usaAltra', 'togliAltra', 'rimettiAltra', 'porta']);
+const SCRIVONO = new Set(['scrivi', 'togli', 'ripristina', 'elimina', 'mai', 'importaScegli', 'importaFile', 'importaTrovato', 'importa', 'usaAltra', 'togliAltra', 'rimettiAltra', 'porta']);
 const IN_INCOGNITO = 'In incognito non si salva e non si cambia niente. Fallo da una finestra normale.';
 
 module.exports = function register(on, ctx) {
