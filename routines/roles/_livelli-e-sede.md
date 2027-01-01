@@ -24,7 +24,7 @@ della macchina che costruisce Filo non si chiede, nemmeno come esterno. Una solu
 
 **Il segno `?`** (`[2i?]`, `[1i?]`, `[e?]`): il rilievo chiede all'owner una scelta che tocca l'elenco chiuso
 (`SPEC-DOMANDE.md` § 3.1), porta la sua domanda e dice l'opzione che consigli. Fuori dall'elenco il segno non c'è: dici
-l'opzione che consigli, e chi corregge la applica. Un difetto o un trade-off di costo non lo portano. **Il segno `!`** dopo il `?`
+l'opzione che consigli, e chi corregge la applica. **Il segno `!`** dopo il `?`
 (`[2i?!]`): la scelta è difficile da disfare (dati degli utenti, formati su disco).
 
 | rilievo | si scrive |
