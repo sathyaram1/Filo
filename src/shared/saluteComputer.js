@@ -35,11 +35,7 @@
     const s = v && typeof v === 'object' ? v : {};
     const g = Math.round(Number(s.ogniGiorni));
     const [min, max] = LIMITI.ogniGiorni;
-    const usd = typeof s.spesaMax === 'number' && Number.isFinite(s.spesaMax) ? Math.min(LIMITI.spesaMax[1], Math.max(LIMITI.spesaMax[0], s.spesaMax)) : PREDEFINITA.spesaMax;
-    return {
-      acceso: s.acceso !== false, ogniGiorni: Number.isFinite(g) && g >= min && g <= max ? g : PREDEFINITA.ogniGiorni,
-      ricerca: s.ricerca !== false, spesaMax: usd, ...Object.fromEntries(Object.keys(ARGOMENTI).map((k) => [k, s[k] !== false])),
-    };
+    return { acceso: s.acceso !== false, ...Object.fromEntries(Object.values(INTERRUTTORI).map((k) => [k, s[k] !== false])), ogniGiorni: Number.isFinite(g) && g >= min && g <= max ? g : PREDEFINITA.ogniGiorni };
   }
 
   // ── Parole e numeri ─────────────────────────────────────────────────────────
