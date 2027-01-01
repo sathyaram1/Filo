@@ -990,9 +990,8 @@ async function rimettiTutto() {
 
 module.exports = {
   imposta, avvia, controlla, guarda, proponi, daConfermare, sistema, ferma, annulla, rifai, tolti, rimetti, lascia, riammetti, rifiuta, dubbio,
-  scegli, rimanda, riavvia, indietro, riprova, guardaCorrente, vista, dove, aperta, perPreferenze, toglieDaNonToccare, inBreve, rimettiTutto, guardaAdesso,
-  esportato: async (id) => { const t = await lunga.trova(id); return !!t && t.tipo === 'segreto' && t.k === 'esportato'; },
-  rispondi: lunga.rispondi, leggiTutto: lunga.comincia, fermaLettura: lunga.ferma, chiHaPreso: lunga.chiHaPreso, dimmi: lunga.dimmi, buttato: lunga.buttato,
+  scegli, rimanda, riavvia, indietro, riprova, guardaCorrente, vista, dove, aperta, perPreferenze, toglieDaNonToccare, inBreve, rimettiTutto,
+  guardaAdesso: lunga.guardaAdesso, esportato: lunga.esportato, rispondi: lunga.rispondi, leggiTutto: lunga.comincia, fermaLettura: lunga.ferma, chiHaPreso: lunga.chiHaPreso, dimmi: lunga.dimmi, buttato: lunga.buttato,
   _azzera() { stato = null; inAttesa = null; alLavoro = false; trovataAMeta = null; tornando = null; prossimaDifesa = 0; fermate.clear(); lunga._azzera(); },
 };
 globalThis.SN_SALUTE_MAIN = module.exports;
