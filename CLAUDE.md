@@ -153,7 +153,6 @@ I testi di una consegna sono TRE:
 - I rossi d'ambiente noti stanno in `tests/rossi-noti.json`: un altro rosso è una regressione.
 - La macchina dell'owner ha lo schermo al 125% e lo spazio nel nome utente
   (`patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md`).
-- `test:explore` usa modelli open via OpenRouter, mai chiavi del produttore dei pesi.
 
 ## Architettura
 
