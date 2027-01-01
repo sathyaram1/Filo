@@ -289,7 +289,8 @@ class ScriviOvunque {
       if (d.selezione === true) voci.push({ label: 'Copia', verbo: 'copy', action: 'ovunque:copy' }, { label: 'Taglia', verbo: 'cut', action: 'ovunque:cut' });
       voci.push({ label: 'Incolla', verbo: 'paste', action: 'ovunque:paste' });
     }
-    voci.push({ type: 'separator' }, { label: this._nomeSpegni(t.url), action: 'ovunque:spegni' }, { label: 'Preferenze della barra', action: 'ovunque:preferenze' });
+    // Righe di testo anche nel menu a icone: chi vuole togliere la barra la cerca qui, e un'icona non lo direbbe.
+    voci.push({ type: 'separator' }, { label: this._nomeSpegni(t.url), action: 'ovunque:spegni', dato: true }, { label: 'Preferenze della barra', action: 'ovunque:preferenze', dato: true });
     require('./popup-menu').showPopupMenu(this.win, voci, p.x, p.y, (scelta) => {
       const cosa = (/^@action:ovunque:([a-z]+)$/.exec(String(scelta || '')) || [])[1];
       if (cosa === 'spegni') this.spegni(t.url);
