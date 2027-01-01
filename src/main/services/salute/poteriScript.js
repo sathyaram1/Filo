@@ -8,7 +8,7 @@ const SS = () => globalThis.SN_SALUTE_SISTEMA;
 const GUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const no = (perche) => { throw new Error(`passo non ammesso: ${perche}`); };
 const intero = (n, perche) => (Number.isInteger(n) && n >= 0 && n < 1e6 ? n : no(perche));
-const CHIAVE = /^[^\\/"'`$\u0000-\u001f]{1,255}$/;
+const versione = (t) => (/^\d+(\.\d+){1,3}$/.test(String(t)) ? String(t) : '');
 
 /**
  * Da una voce del piano al passo ammesso: solo questi tipi, solo questi campi, ognuno controllato. `mio`: il copione gira
