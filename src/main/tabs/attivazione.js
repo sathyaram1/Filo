@@ -118,7 +118,7 @@ class AttivazioneSchede {
     }
     // La risposta a _ricontrollaModuli({ testi: true }), frame per frame (primaDiAggiornare.js).
     const da = activity.daInviare;
-    if (da && typeof da === 'object' && Array.isArray(da.testi) && tab._daInviare) {
+    if (da && typeof da === 'object' && tab._daInviare) {
       const testo = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
       tab._daInviare.set(frame ? chiaveFrame(frame) : '', {
         url: String((frame && frame.url) || ''), testi: da.testi.map(String), incerto: da.incerto !== false, testo: testo(da.testo, 2500), intorno: testo(da.intorno, 1500),
