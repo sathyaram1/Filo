@@ -52,7 +52,7 @@ Salute.imposta({
   chiama: async () => ({ text: '' }),
   leggi: async () => ({ quando: c.adesso, disco: { liberi: c.liberi, totali: 476 * S.GB }, file: [], avvii: [], programmi: [], installati: c.installati, uso: c.uso }),
   disco: async () => ({ liberi: c.liberi, totali: 476 * S.GB }), processi: async () => [], programmi: async () => [], avvii: async () => [],
-  offerte: async () => c.offerte, dettagli: async (p) => p,
+  offerte: async (o) => { (c.ricerche = c.ricerche || []).push(o); await c.cerca; return c.offerte; }, dettagli: async (p) => p,
   poteri: async (voci, o) => {
     c.permessi.push({ mio: !!(o && o.mio), voci: voci.map((v) => v.id) });
     if (c.apre) return c.apre;
