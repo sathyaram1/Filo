@@ -377,6 +377,7 @@ async function rimetti({ refs = [], nome = '', gruppo = '' } = {}) {
     if (!buono) continue;
     fatti.push(t.nome);
     for (const p of stato.piani) for (const v of p.fatte || []) if (v.custodia === t.ref || (v.tipo === 'avvio' && v.id === t.ref)) v.tornata = true;
+    for (const x of stato.trovati) if (x.custodia === t.ref || (x.stato === 'spento' && x.avvio.id === t.ref)) Object.assign(x, { stato: 'detto', custodia: '' });
   }
   await salva('*');
   return fatti.length ? { ok: true, rimessi: fatti } : no(scelti.length ? 'non mi è riuscito: la cartella di prima non si lascia scrivere' : 'fra le cose che ho tolto non c\'è');
