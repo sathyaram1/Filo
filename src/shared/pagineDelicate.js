@@ -166,7 +166,7 @@
     testo = testo.replace(/\b(?:(?:la|della|nella)\s+)?scheda\s*:?\s*[«"“]([^»"”]*)[»"”]/gi, (_m, t) => perTitolo(t));
     testo = testo.replace(/\b(?:(?:la|della|nella)\s+)?scheda\s*:\s*([^,;\n]*)/gi, (_m, t) => perTitolo(t));
     testo = testo.replace(/\b(questo sito|questa pagina|questa scheda|la pagina aperta|il sito aperto)\b/gi, () => {
-      const h = host(attiva);
+      const h = voceDi(attiva);
       if (!h) rifiuto = rifiuto || 'non c\'è una pagina web aperta';
       return h;
     });
