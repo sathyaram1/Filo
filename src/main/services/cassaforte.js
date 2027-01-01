@@ -362,7 +362,7 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
       const d = leggi();
       const cestino = (t) => d.cestino.filter((c) => c.tipo === t).map((c) => c.voce);
       return [
-        ...[...d.accessi, ...cestino('accessi')].map((x) => x.password).filter(riconoscibile).map((valore) => ({ valore, password: true })),
+        ...[...d.accessi, ...cestino('accessi')].flatMap((x) => [x.password, ...(x.altra ? [x.altra.password] : [])]).filter(riconoscibile).map((valore) => ({ valore, password: true })),
         ...[...d.carte, ...cestino('carte')].map((x) => x.numero),
       ];
     },
