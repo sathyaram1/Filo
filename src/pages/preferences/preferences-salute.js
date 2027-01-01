@@ -71,19 +71,23 @@
     ];
   }
 
-  const CAMPI = { 'salute.acceso': ['saluteAccesa', 'checked'], 'salute.ogniGiorni': ['saluteGiorni', 'value'] };
-  const chiave = (k) => k.slice('salute.'.length);
+  function valoreDelCampo(k) {
+    switch (k) {
+      case 'salute.acceso': return $('saluteAccesa').checked;
+      case 'salute.ogniGiorni': return S().normalizza({ ogniGiorni: $('saluteGiorni').value }).ogniGiorni;
+      default: return undefined;
+    }
+  }
+  function valoreSalvato(s, k) {
+    const v = S().normalizza(s.salute);
+    return k === 'salute.acceso' ? v.acceso : k === 'salute.ogniGiorni' ? v.ogniGiorni : undefined;
+  }
 
   window.SN_PREF_SALUTE = {
-    valoreDelCampo(k) {
-      if (!CAMPI[k]) return undefined;
-      const [id, prop] = CAMPI[k];
-      return S().normalizza({ [chiave(k)]: $(id)[prop] })[chiave(k)];
-    },
-    valoreSalvato: (s, k) => (CAMPI[k] ? S().normalizza(s.salute)[chiave(k)] : undefined),
+    valoreDelCampo, valoreSalvato,
     riempi(settings, vuole) {
-      const s = S().normalizza(settings.salute);
-      for (const [k, [id, prop]] of Object.entries(CAMPI)) if (vuole(k)) $(id)[prop] = s[chiave(k)];
+      if (vuole('salute.acceso')) $('saluteAccesa').checked = valoreSalvato(settings, 'salute.acceso');
+      if (vuole('salute.ogniGiorni')) $('saluteGiorni').value = valoreSalvato(settings, 'salute.ogniGiorni');
     },
     ascolta() {
       $('saluteAccesa').addEventListener('change', persist);
