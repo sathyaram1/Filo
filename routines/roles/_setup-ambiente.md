@@ -1,5 +1,5 @@
-Setup e allineamento, ogni riga in una chiamata sua e scritta così (senza `&&`, `cd` o `-C` aggiunti). Il setup finisce
-prima di chiedere il biglietto:
+Setup e allineamento, prima di chiedere il biglietto, ogni riga in una chiamata sua e scritta così (senza `&&`, `cd` o
+`-C` aggiunti):
 
 ```bash
 ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --prefer-offline --no-audit --no-fund && node ./scripts/ensure-electron.mjs
