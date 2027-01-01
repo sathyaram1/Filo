@@ -140,6 +140,7 @@ require(path.join(SHARED, 'barraSiti.js')); // #1803 — barra dei siti della nu
 require(path.join(SHARED, 'filoMarkdown.js'));  // #418 — come si legge una risposta di Filo: lo chiede rispostaA per un passo citato
 require(path.join(SHARED, 'rispostaA.js'));  // #1620 — la risposta a un messaggio preciso: riferimento e citazione
 require(path.join(SHARED, 'esitoAzione.js'));  // #1294 — com'è andata ogni azione, per l'archivio delle chat
+require(path.join(SHARED, 'righeFermate.js'));  // #4501 — cosa non ha fatto un'azione fermata dal guardiano
 require(path.join(SHARED, 'righeAttivita.js'));  // #1294 — le parole del diario, uguali in diretta e nella chat riaperta
 require(path.join(SHARED, 'chatArchive.js'));
 require(path.join(SHARED, 'filoEventi.js'));  // #866 — forma degli eventi del filo: prima di services/ilFilo.js
