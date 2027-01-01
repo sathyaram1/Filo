@@ -131,7 +131,7 @@
     tempo('svanisceMs', 'Gli avvisi al centro svaniscono in', 'in quanto svanisce l\'avviso al centro', ['svanisce_avvisi', 'dissolvenza degli avvisi', 'avvisicentro.svaniscems']),
     {
       nascosta: suMac,
-      scrive: ['avvisiCentroZittiti'],
+      scrive: ['avvisiCentroZittiti.*'],
       aiuto: '"taci <nome>" | "riparla <nome>" | "riparlano tutti" (un dispositivo Bluetooth solo, che non deve più comparire negli avvisi al centro)',
       keys: ['avvisi_dispositivo_zittito', 'avvisi di un dispositivo', 'zittisci dispositivo', 'avvisicentrozittiti'],
       costo: 1,
