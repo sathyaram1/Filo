@@ -501,7 +501,8 @@
     const d = String(domanda ?? (c && c.domanda) ?? '');
     const parti = partiDellaConferma(c && c.parti, testo);
     const id = idConferma(c.id);
-    return { livello, testo, ...(id ? { id } : {}), ...(parti ? { parti } : {}), ...(/^[a-z]{1,12}$/.test(d) ? { domanda: d } : {}) };
+    const guardiano = typeof c.guardiano === 'string' ? c.guardiano.slice(0, 1000) : '';
+    return { livello, testo, ...(id ? { id } : {}), ...(guardiano ? { guardiano } : {}),...(parti ? { parti } : {}), ...(/^[a-z]{1,12}$/.test(d) ? { domanda: d } : {}) };
   }
   // Riaperta, la domanda torna coi suoi riquadri: solo le forme del popup, e solo se dicono il testo salvato accanto.
   function partiDellaConferma(parti, testo) {
