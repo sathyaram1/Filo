@@ -238,7 +238,7 @@ function cosaNomina(comando, perimetro) {
 
   const puoEssere = (nome, f) => { const vero = path.basename(f); return perimetro.maiuscole ? combacia(nome.toLowerCase(), vero.toLowerCase()) : combacia(nome, vero); };
   const lettere = (x) => x.replace(/\.[^.]*$/, '').replace(/\[[^\]]*\]/g, '').replace(/[^\p{L}\p{N}]/gu, '').length;
-  const prende = (w, f) => dentro(w.cartella, f, perimetro.maiuscole) &&(!w.nome || (combacia(w.nome, f) && (/[\p{L}\p{N}*?[]/u.test(w.nome) || (w.scritta && COMPONE.test(s)))));
+  const prende = (w, f) => dentro(w.cartella, f, perimetro.maiuscole) && (!w.nome || (puoEssere(w.nome, f) && (/[\p{L}\p{N}*?[]/u.test(w.nome) || (w.scritta && COMPONE.test(s)))));
   const senzaVirgolette = (t) => SENZA_INDIRIZZI(t).replace(fam === 'posix' ? /["'\\]/g : /["']/g, '');
   const testi = [SENZA_INDIRIZZI(s), ...pezzi.map((p) => senzaVirgolette(p.testo))];
   const tutte = pezzi.flatMap((p) => p.parole);
