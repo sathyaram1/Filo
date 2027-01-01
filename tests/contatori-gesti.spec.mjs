@@ -181,7 +181,7 @@ test('le carte della home: l’uso per colonna e gesto, le mosse scritte dal mai
 test('i trascinamenti nella home: da dove a dove e se è servito, e quelli lasciati nel vuoto; mai cosa portano', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  const home = await homeDi(app);
+  const home = await conLeCarteSotto(app, await homeDi(app));
   await expect(home.locator('#tieni .dash-carta[data-chiave="mazzi"]')).toBeVisible({ timeout: 10_000 });
   // Gli eventi di trascinamento della pagina, con lo stesso DataTransfer dal prendere al lasciare.
   await home.evaluate(() => {
