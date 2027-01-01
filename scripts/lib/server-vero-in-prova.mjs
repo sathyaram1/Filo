@@ -1,5 +1,6 @@
 // Dentro una prova (node --test) il server vero non si tocca: un biglietto finto mandato lì è un rifiuto nel registro (#2855).
 // Una regola sola per tutti gli strumenti che chiamano il server; la tiene tests/unit/nienteServerVeroInProva.test.mjs.
+import { eQuestaMacchina } from './prove-senza-rete.cjs';
 
 export const MOTIVO_IN_PROVA = 'niente server vero dentro una prova';
 
