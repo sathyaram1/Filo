@@ -162,7 +162,6 @@
 
   const CASELLE = { acceso: 'saluteAccesa', spazio: 'saluteSpazio', programmi: 'saluteProgrammi', aggiornamenti: 'saluteAggiornamenti', password: 'salutePassword', ricerca: 'saluteRicerca' };
   const NUMERI = { ogniGiorni: 'saluteGiorni', spesaMax: 'saluteSpesa' };
-  const campoDi = (k) => (k.startsWith('salute.') ? k.slice('salute.'.length) : '');
   function valoreDelCampo(k) {
     const numero = (c) => S().normalizza({ [c]: parseFloat($(NUMERI[c]).value) })[c];
     switch (k) {
