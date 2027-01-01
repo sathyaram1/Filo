@@ -654,6 +654,7 @@ function frase() {
     lettura: 'Non riesco a vedere quali programmi sono aperti, quindi non riavvio.',
     windows: 'Il riavvio non è partito. Puoi farlo dal menu Start.',
   };
+  if (vivo.fase === 'elenco' && vivo.cambiato) return 'Intanto è cambiato qualcosa: guarda l’elenco e conferma di nuovo.';
   if (vivo.fase === 'legge') return 'Guardo cosa è aperto…';
   if (vivo.fase === 'chiusura') return 'Chiedo ai programmi di chiudersi…';
   if (vivo.fase === 'attende') return vivo.chiede ? `${n} ti chiede se salvare. Rispondi lì, poi continuo io.` : `${n} è ancora aperto. Se ti chiede qualcosa rispondi lì, poi continuo io.`;
