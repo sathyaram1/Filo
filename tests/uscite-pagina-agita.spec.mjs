@@ -3,7 +3,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import http from 'node:http';
-import { home, modelloFinto, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
+import { home, modelloFinto, guardianoPassa, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { clickConfirm, confirmText } from './helpers/confirm.mjs';
 
