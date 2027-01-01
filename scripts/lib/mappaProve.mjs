@@ -289,7 +289,7 @@ export function proveDelCambio(mappa, cambi, { sorgente = null, adesso = undefin
     if (!f) { senzaProve.push(rel); continue; }
     if (!righe) {
       dai(f.carico, 'file', rel);
-      for (const x of f.funzioni) if (vera(rel, x)) dai(x[2], 'funzione', rel);
+      for (const x of f.funzioni) if (vera(rel, x)) dai(x[2], livelloDi(x[2]), rel);
       continue;
     }
     const { lette, chiavi } = sorgente ? chiLegge({ rel, righe, file: Object.keys(mappa.file), sorgente, adesso, dentro: (g, r) => funzioneDi(g, r).vera }) : { lette: [], chiavi: [] };
