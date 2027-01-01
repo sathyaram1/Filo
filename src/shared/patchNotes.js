@@ -21,7 +21,6 @@
       version: '0.3.78', date: '2027-01-01',
       features: [
         { testo: 'Filo ricorda le cose di te e apre i siti che conosce senza chiederti il permesso: un secondo modello controlla prima, senza vedere le pagine lette. Sotto la risposta leggi cosa ha imparato, con «Annulla».', segnalazione: 4500, apri: 'filo://newtab/' },
-        { testo: 'Filo fa da solo più cose che gli chiedi, anche dopo aver letto una pagina: cestina un file o installa un programma conosciuto senza una conferma. Il secondo modello ferma quello che non hai chiesto, e in chat leggi perché. «Automatico» ora manda e pubblica da solo. A ogni livello prima di pagare, cancellare per sempre o far uscire una password te lo chiede. Tolte la sezione «Cosa poteva fare Filo» e le regole per singola azione.', segnalazione: 4501, apri: 'filo://preferences/preferences.html#autonomia' },
         { testo: 'Filo porta qui le password di Chrome, Edge, Brave, Vivaldi e Chromium. Dici sì una volta e confermi chi sei: su Windows il resto lo fa Filo, su Mac, Linux e con Edge premi tu un tasto nel browser e lui prende il file e lo elimina. Te lo propone al primo clic su un campo di accesso, o lo trovi nella pagina Password.', segnalazione: 4261, apri: 'filo://password/password.html' },
       ],
       fixes: [
