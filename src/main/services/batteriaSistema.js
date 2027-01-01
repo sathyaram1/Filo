@@ -63,10 +63,7 @@ using System.Runtime.InteropServices;
 namespace FiloFinestre {
   public static class Finestre {
     delegate bool Visita(IntPtr h, IntPtr p);
-    [DllImport("user32.dll")] static extern bool EnumWindows(Visita v, IntPtr p);
-    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
-    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cosa);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextLength(IntPtr h);
+${CS_VISTA}    [DllImport("user32.dll")] static extern bool EnumWindows(Visita v, IntPtr p);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint come, uint ms, out IntPtr esito);
