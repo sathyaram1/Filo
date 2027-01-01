@@ -14,8 +14,6 @@
     return Object.prototype.hasOwnProperty.call(ALIAS_ACCOUNT, k) ? ALIAS_ACCOUNT[k] : '';
   }
 
-  // L'utente che chiede di mandare una segnalazione la nomina: chi non la nomina non l'ha chiesta.
-  const CHIESTA_SEGNALAZIONE = /\b(?:segnal\w*|feedback|sviluppator\w*|report\w*|bug)\b|\bdi['’]\s+al\s+team\b|\bal\s+team\s+di\s+filo\b/i;
   // La regola sta in src/shared/allegatiSegnalazione.js; senza il modulo, un campo d'allegato presente basta a chiedere.
   const segnalazioneConAllegati = (a) => {
     const A = global.SN_ALLEGATI_SEGNALAZIONE;
