@@ -537,7 +537,7 @@
         const p = prima(t);
         const daQui = String(t).toLowerCase();
         const dopoIlProgramma = daQui.slice(daQui.indexOf(p.prog) + p.prog.length);
-        const interprete = INTERPRETI.has(p.prog) || ESEGUE_IL_TESTO.has(p.prog);
+        const interprete = P.eInterprete(p.prog) || ESEGUE_IL_TESTO.has(p.prog);
         const posto = new RegExp(`^(?:\\s+-[\\w-]+)*\\s*["']?${SOSTITUZIONE.source}`, 'i');
         if ((interprete && posto.test(dopoIlProgramma)) || (/\[scriptblock\]::create\s*\(/i.test(t) && SCARICA.test(t))) out.push(...P.indirizziScaricati(t, c));
       }
