@@ -23,11 +23,72 @@ const diPrima = () => C.predefinitaDiPrima();
 // La home di un computer che dice tutte le voci, dopo la prima lettura.
 const conTutte = (l = diPrima()) => C.applica(l, { tipo: 'colloca', voci: C.ID_SISTEMA }).layout;
 
-test('chi non ha ancora spostato niente vede tutte le carte, Editor sopra i Mazzi', () => {
+// #4310 — la griglia unica: di partenza è piena, le app hanno più misure, e chi l'aveva già sistemata non la perde.
+const copre = (l) => C.posti(l).reduce((n, p) => n + p.w * p.h, 0);
+test('#4310 la griglia di partenza riempie tutti i posti su ogni computer, e resta di Filo finché nessuno la tocca', () => {
   const l = C.normalizza(null);
-  assert.deepEqual(l.destra, ['editor', 'mazzi', 'suggerimenti', 'rapide', 'chatPura', 'scacchissimi']);
-  assert.deepEqual(l.tolte, []);
   assert.deepEqual(C.normalizza('rotta'), l);
+  assert.deepEqual(l.destra, [], 'sotto la griglia non c\'è niente');
+  assert.deepEqual(C.posti(l).find((p) => p.id === 'ora'), { id: 'ora', c: 0, w: 2, h: 2 });
+  const dati = ['rete', 'bluetooth', 'volume', 'batteria'];
+  for (let n = 0; n < 2 ** dati.length; n += 1) {
+    const assenti = dati.filter((_, i) => n & (1 << i));
+    const qui = C.applica(l, { tipo: 'colloca', voci: C.ID_SISTEMA.filter((x) => !assenti.includes(x)), assenti }).layout;
+    assert.equal(copre(qui), C.CELLE, `posti pieni senza ${assenti.join(', ') || 'niente'}`);
+    assert.equal(qui.partenza, true);
+  }
+  // I collegamenti che c'erano restano in vista.
+  const conSito = C.applica(l, { tipo: 'collegamenti', ids: ['sito:yt'] }).layout;
+  assert.ok(conSito.griglia.includes('sito:yt'));
+  assert.equal(copre(conSito), C.CELLE);
+  // Toccata, è dell'utente: un posto lasciato vuoto resta vuoto anche quando il computer cambia.
+  const sua = C.applica(l, { tipo: 'togli', carta: 'perDopo' }).layout;
+  assert.equal(sua.partenza, undefined);
+  const dopo = C.applica(sua, { tipo: 'colloca', voci: C.ID_SISTEMA, assenti: [] }).layout;
+  assert.equal(dopo.griglia[18], null);
+});
+
+test('#4310 ingrandire e rimpicciolire: chi è coperto va nel primo posto che lo tiene, se non c\'è la misura non cambia', () => {
+  const l = C.normalizza(null);
+  const dove = (x, id) => C.posti(x).find((p) => p.id === id);
+  // Piena: l'ora più grande non ci sta, e lo dice.
+  const pieno = C.applica(l, { tipo: 'misura', carta: 'ora', passo: 1 });
+  assert.match(pieno.errore, /non ci sta/);
+  assert.deepEqual(pieno.layout, l);
+  const piccola = C.applica(l, { tipo: 'misura', carta: 'ora', misura: [1, 1] }).layout;
+  assert.deepEqual(dove(piccola, 'ora'), { id: 'ora', c: 0, w: 1, h: 1 });
+  assert.deepEqual(C.vista(piccola).slice(0, 5), ['ora', null, 'batteria', null, null], 'lo spazio liberato resta vuoto');
+  // Di nuovo grande, poi a tutta larghezza: la batteria e la rete trovano un altro posto.
+  const grande = C.applica(piccola, { tipo: 'misura', carta: 'ora', misura: [2, 2] }).layout;
+  assert.deepEqual(C.posti(grande), C.posti(l));
+  const conPosto = ['perDopo', 'scaricamenti'].reduce((x, id) => C.applica(x, { tipo: 'togli', carta: id }).layout, l);
+  const larga = C.applica(conPosto, { tipo: 'misura', carta: 'ora', passo: 1 }).layout;
+  assert.deepEqual(dove(larga, 'ora'), { id: 'ora', c: 0, w: 3, h: 2 });
+  assert.deepEqual(['batteria', 'rete'].map((id) => dove(larga, id).c).sort(), [18, 19]);
+  // La misura si salva, e una che l'app non ha si rifiuta.
+  assert.deepEqual(C.posti(JSON.parse(JSON.stringify(larga))), C.posti(larga));
+  assert.ok(C.applica(l, { tipo: 'misura', carta: 'cerca', passo: 1 }).errore);
+  assert.ok(C.applica(l, { tipo: 'misura', carta: 'ora', misura: [3, 3] }).errore);
+});
+
+test('#4310 chi non aveva toccato niente riceve la partenza nuova e può tornare indietro; chi l\'aveva toccata la ritrova identica', () => {
+  const rinnova = (l, spente = []) => C.applica(l, { tipo: 'rinnova', spente });
+  for (const assenti of [[], ['bluetooth', 'batteria']]) {
+    const mai = C.applica(diPrima(), { tipo: 'colloca', voci: C.ID_SISTEMA.filter((x) => !assenti.includes(x)), assenti }).layout;
+    const r = rinnova(JSON.parse(JSON.stringify(mai)));
+    assert.equal(copre(r.layout), C.CELLE);
+    assert.equal(C.applica(r.layout, { tipo: 'rinnova' }).cambiato, false, 'una volta sola');
+    const torna = C.applica(r.layout, { tipo: 'riprendi' }).layout;
+    assert.deepEqual([C.vista(torna), torna.destra], [C.vista(mai), mai.destra]);
+  }
+  const tutte = conTutte();
+  const toccate = [{ tipo: 'sposta', carta: 'ora', cella: 19 }, { tipo: 'togli', carta: 'mazzi' }, { tipo: 'togli', carta: 'cerca' },
+    { tipo: 'sposta', carta: 'rapide', verso: 'cima' }, { tipo: 'collegamenti', ids: ['sito:yt'] }].map((m) => C.applica(tutte, m).layout);
+  for (const l of toccate) {
+    const r = rinnova(l).layout;
+    assert.deepEqual([C.vista(r), r.destra, r.riposti, C.posti(r)], [C.vista(l), l.destra, l.riposti, C.posti(l)]);
+  }
+  assert.deepEqual(C.vista(rinnova(tutte, ['batteria']).layout), C.vista(tutte), 'una voce nascosta è una cosa toccata');
 });
 
 test('una carta nuova del catalogo compare in fondo a chi aveva già salvato; tolte restano solo le sue', () => {
