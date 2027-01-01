@@ -188,8 +188,9 @@ test('quello che Filo impara lo applica subito, lo spunta, e riprende da lì', a
     { timeout: 15_000 },
   ).toContain('brevi');
 
-  // E l'elenco è avanzato: quelle tre voci non verranno più chieste.
-  await expect.poll(() => onbState(app).then((s) => s.ticked.slice().sort()), { timeout: 15_000 })
+  // E l'elenco è avanzato: quelle tre voci non verranno più chieste. «password» la spunta l'app dove non c'è un browser
+  // da cui portarle (#4261): dipende dal computer.
+  await expect.poll(() => onbState(app).then((s) => s.ticked.filter((x) => x !== 'password').sort()), { timeout: 15_000 })
     .toEqual(['estetica', 'profilo', 'stile']);
 
   // Riapertura a metà intervista: la conversazione torna dov'era, tutta.

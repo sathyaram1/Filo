@@ -16,7 +16,7 @@ const { lettureDeiGettoni } = require('./osservazioniPerModello');
 const {
   archiviaDomanda, citazioneDelMessaggio, affidaChat, archiviaAperturaAccoglienza, archiviaCongedoAccoglienza,
 } = require('./archivioChat');
-const { saveOnboarding, finishOnboarding } = require('./intervista');
+const { saveOnboarding, senzaPasswordDaPortare, finishOnboarding } = require('./intervista');
 const SeguitiInAttesa = require('./seguitiInAttesa');
 const TurniVivi = require('./turniVivi');
 const {
@@ -150,6 +150,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const turno = volo.turno;
   const conto = volo.conto || TURNO_MUTO;
   if (onbActive) {
+    onbBefore = await senzaPasswordDaPortare(onbBefore);
     turno.accoglienza = true;
     if (turno.fermato) onbBefore = await saveOnboarding(Onboarding.segnaFermato(onbBefore));
   }

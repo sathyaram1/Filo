@@ -158,7 +158,7 @@ test('la pagina Password senza portachiavi dice perché e non offre di salvare; 
   await page.waitForSelector('body[data-pronto="1"]');
   await expect(page.locator('body')).toContainText('portachiavi');
   await page.screenshot({ path: 'tests/.shots/password-senza-portachiavi.png' });
-  await expect(page.getByRole('button', { name: 'Importa da Chrome' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Importa da un file' })).toBeHidden();
   await expect(page.locator('#cerca'), 'niente da cercare').toBeHidden();
 
   await riempi(app, { accessi: [{ origine: 'https://banca.example', utente: 'anna', password: SEGRETO, note: 'PIN 5521' }], carte: [{ nome: 'Anna Rossi', numero: '4111111111111111', mese: 7, anno: 2031 }] });

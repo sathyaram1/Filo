@@ -57,11 +57,12 @@ Una **sessione sul PC** resta fidata dopo web, posta e connettori (l'elenco: `sc
 - terzi e account: siti, servizi esterni, licenze, credenziali;
 - un modello o un fornitore fuori dalla politica sui modelli: un modello stretto non elencato, un fornitore nuovo;
 - la direzione del prodotto: cosa fare o non fare, non come farlo;
-- un fatto che sa solo l'owner.
+- un fatto che sa solo l'owner;
+- solo nelle domande aperte dal manutentore: una sua proposta che aggiunge un meccanismo al modo di lavorare, o il suo dissenso su una richiesta dell'owner (#4305).
 
-«Tocca» ha il criterio di «blocca»: scegliere male lascia un danno che un altro giro non rimedia. Un riquadro che mostra dei prezzi non tocca i soldi. Una domanda che mescola le due cose tocca l'elenco: meno chiamate al modello, ma un testo cancellato che il modello vede ancora (D-427), resta dell'owner. Nel dubbio su sicurezza, soldi e dati decide l'owner, e lo stesso in ogni dubbio su una domanda non fidata; negli altri dubbi decide l'agente.
+«Tocca» ha il criterio di «blocca»: scegliere male lascia un danno che un altro giro non rimedia. L'ultima voce non lo chiede: basta che la domanda sia una delle due. Un riquadro che mostra dei prezzi non tocca i soldi. Una domanda che mescola le due cose tocca l'elenco: meno chiamate al modello, ma un testo cancellato che il modello vede ancora (D-427), resta dell'owner. Nel dubbio su sicurezza, soldi e dati decide l'owner, e lo stesso in ogni dubbio su una domanda non fidata; negli altri dubbi decide l'agente.
 
-Tutto il resto lo decide l'agente col consiglio, senza chiedere: l'interfaccia; la sola ottimizzazione, un compromesso fra risorse tecniche in cui ogni opzione dà lo stesso risultato all'utente (memoria contro tempo, durata delle prove, spazio su disco, banda, numero di chiamate, quota degli agenti; D-339); le scelte tecniche; un modello dentro la politica; il processo. Chi lavora scrive la scelta in una riga nel report; una domanda nata lo stesso la chiude lo smistamento (§ 3.5).
+Tutto il resto lo decide l'agente col consiglio, senza chiedere: l'interfaccia; la sola ottimizzazione, un compromesso fra risorse tecniche in cui ogni opzione dà lo stesso risultato all'utente (memoria contro tempo, durata delle prove, spazio su disco, banda, numero di chiamate, quota degli agenti; D-339); le scelte tecniche; un modello dentro la politica; il processo, tranne l'ultima voce dell'elenco. Chi lavora scrive la scelta in una riga nel report; una domanda nata lo stesso la chiude lo smistamento (§ 3.5).
 
 Un «da fare» arriva all'owner solo se chiede le sue mani: un segreto, un'impostazione di GitHub o di Firebase, una prova dal suo PC, un gesto di fiducia o di approvazione. Un passo che può fare un agente o una sessione locale, come impostare un modello predefinito, è un lavoro: lo smistamento lo passa a un feedback.
 

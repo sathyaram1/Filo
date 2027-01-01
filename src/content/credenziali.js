@@ -235,10 +235,11 @@
   /** L'azione per la griglia: `{ verbo, label, onClick, varianti }`, o null se il campo non è di quelli salvati. */
   function azioneDelCampo() {
     if (!menu) return null;
-    const { el, tipo, genere, quante, escluso, salva } = menu;
+    const { el, tipo, genere, quante, escluso, salva, porta } = menu;
     const chiedi = (fai) => () => { try { chrome.runtime.sendMessage({ type: MSG.CREDENZIALI_SITO || 'credenziali_sito', fai, tipo }, () => {}); } catch (_) {} };
     const varianti = [{ label: APRI[genere], onClick: chiedi('apri') }];
     if (quante > 0) varianti.push({ label: AGGIUNGI[genere], onClick: chiedi('aggiungi') });
+    if (porta) varianti.unshift({ label: porta, onClick: chiedi('porta') });
     if (salva) {
       varianti.push(escluso ? { label: 'Chiedi di nuovo di salvare su questo sito', onClick: chiedi('riammetti') }
         : { label: 'Non salvare mai per questo sito', onClick: chiedi('mai') });

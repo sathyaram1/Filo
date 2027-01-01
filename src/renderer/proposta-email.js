@@ -51,6 +51,14 @@
     if (r.tipo === 'email') { b.id = 'voce'; testo.id = 'email'; }
     b.append(ico, testo);
     if (r.dettaglio) b.append(pezzo('dettaglio', r.dettaglio));
+    if (r.mai) {
+      const x = pezzo('mai', '');
+      x.title = r.mai;
+      x.setAttribute('role', 'button');
+      x.setAttribute('aria-label', r.mai);
+      try { x.innerHTML = window.SN_ICONS.close(14); } catch (_) {}
+      b.append(x);
+    }
     return b;
   }
 
@@ -84,7 +92,8 @@
 
   riquadro.addEventListener('click', (e) => {
     const i = indice(e);
-    if (e.isTrusted && e.button === 0 && i >= 0) api.scegli(giro, i);
+    if (!e.isTrusted || e.button !== 0 || i < 0) return;
+    if (e.target.closest('.mai')) api.mai(giro, i); else api.scegli(giro, i);
   });
   document.addEventListener('contextmenu', (e) => {
     e.preventDefault();

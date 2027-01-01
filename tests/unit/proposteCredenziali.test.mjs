@@ -15,7 +15,7 @@ const cassa = {
   lista: (t) => ({ indirizzi: [CASA], carte: [VISA] })[t] || [],
   trova: (_t, id) => [ANNA, BRUNO, CASA, VISA].find((x) => x.id === id) || null,
 };
-const TUTTE = { password: true, indirizzi: true, carte: true, salva: true };
+const TUTTE = { password: true, indirizzi: true, carte: true, salva: true, porta: true };
 const righe = (c, extra = {}) => P.righePer({ valore: '', digitato: false, origine: QUI, ...c }, { cassa, opzioni: TUTTE, ...extra });
 const valori = (r, c) => P.valoriDi(r, { origine: QUI, ...c }, { cassa });
 
@@ -66,6 +66,18 @@ test('un interruttore spento toglie solo le sue righe; l’email dell’account 
   assert.deepEqual(righe({ tipo: 'utente' }, { email: 'ANNA' }).map((r) => r.tipo), ['accessi', 'accessi']);
 });
 
+test('le password di un altro browser si offrono nei campi di accesso solo finché l’elenco è vuoto e non le si è rifiutate', () => {
+  const vuota = { accessiPer: () => [], lista: () => [], trova: () => null };
+  const offre = (c, extra = {}) => righe(c, { porta: 'Porta qui', cassa: vuota, ...extra }).map((r) => r.tipo);
+  assert.deepEqual(offre({ tipo: 'password' }), ['porta']);
+  assert.deepEqual(offre({ tipo: 'utente' }, { email: 'io@x.it' }), ['email', 'porta']);
+  assert.deepEqual(offre({ tipo: 'password' }, { opzioni: { ...TUTTE, porta: false } }), [], 'rifiutata');
+  assert.deepEqual(offre({ tipo: 'password' }, { opzioni: { ...TUTTE, password: false } }), [], 'proposte spente');
+  assert.deepEqual(offre({ tipo: 'password', origine: '' }), [], 'un riquadro di un altro sito');
+  assert.deepEqual(offre({ tipo: 'nuova-password' }), []);
+  assert.deepEqual(offre({ tipo: 'password' }, { cassa: { ...vuota, lista: () => [ANNA] } }), [], 'una password c’è già');
+});
+
 test('l’origine ammessa vuole tutti i frame della stessa origine', () => {
   const su = { origin: QUI, parent: null };
   assert.equal(P.origineAmmessa(su), QUI);
@@ -75,11 +87,11 @@ test('l’origine ammessa vuole tutti i frame della stessa origine', () => {
   for (const o of ['filo://password', 'file://', 'null', '']) assert.equal(P.origineAmmessa({ origin: o, parent: null }), '', o);
 });
 
-test('in chat ognuno dei quattro interruttori si spegne e si riaccende; di serie sono accesi', () => {
+test('in chat ognuno degli interruttori si spegne e si riaccende; di serie sono accesi', () => {
   globalThis.self = globalThis;
   for (const m of ['tabColor', 'constants', 'contenutoEsterno', 'preferences']) require(`../../src/shared/${m}.js`);
   const { buildPreferencePartial } = globalThis.SN_PREF;
-  for (const [chiave, k] of [['compilazione_password', 'password'], ['gestore di password', 'password'], ['compilazione_indirizzi', 'indirizzi'], ['compilazione_carte', 'carte'], ['salva le password', 'salva']]) {
+  for (const [chiave, k] of [['compilazione_password', 'password'], ['gestore di password', 'password'], ['compilazione_indirizzi', 'indirizzi'], ['compilazione_carte', 'carte'], ['salva le password', 'salva'], ['proponi di portare le password', 'porta']]) {
     assert.deepEqual(buildPreferencePartial(chiave, 'no').partial, { compilazione: { [k]: false } }, chiave);
     assert.deepEqual(buildPreferencePartial(chiave, 'sì').partial, { compilazione: { [k]: true } }, chiave);
   }

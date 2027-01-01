@@ -79,7 +79,19 @@ function righeDi(c, o) {
   if (!frameVivo(c.frame)) return [];
   const email = emailAmmessa(o, c.incognito) ? emailAccount() : '';
   const origine = Righe.origineAmmessa(c.frame);
-  try { return Righe.righePer({ ...c, origine: origine === c.origine ? origine : '' }, { email, opzioni: o.cose }); } catch (_) { return []; }
+  try { return Righe.righePer({ ...c, origine: origine === c.origine ? origine : '' }, { email, porta: offertaPorta(c), opzioni: o.cose }); } catch (_) { return []; }
+}
+
+// La scheda del sì sta sopra una scheda con la barra: in un popup di accesso non ha dove aprirsi.
+function offertaPorta({ wc, incognito }) {
+  if (!wc || incognito || inPopup(wc) || !cassaforte().stato().disponibile) return '';
+  const o = require('./services/portaPassword').offerta();
+  return o ? o.testo : '';
+}
+
+function inPopup(wc) {
+  const w = BrowserWindow.fromWebContents(wc);
+  return !!w && !w._filoTabs && w.webContents === wc;
 }
 
 const istanze = new Set();
@@ -272,7 +284,7 @@ class PropostaEmail {
   _stato() {
     const c = this.c;
     return {
-      righe: c.righe.map(({ tipo, icona, testo: t, dettaglio }) => ({ tipo, icona, testo: t, dettaglio })),
+      righe: c.righe.map(({ tipo, icona, testo: t, dettaglio, mai }) => ({ tipo, icona, testo: t, dettaglio, mai })),
       evidenziata: c.evidenziata, tema: this.tema || { theme: 'system', tokens: {} },
     };
   }
@@ -386,6 +398,13 @@ class PropostaEmail {
     if (!riga) return;
     const uguale = (r) => r.tipo === riga.tipo && r.id === riga.id && r.testo === riga.testo;
     if (!frameVivo(c.frame) || origineDi(c.frame) !== c.origine || !this._righe(c).some(uguale)) { this.fine(); return; }
+    // Non riempie niente: apre la scheda del sì, e il campo torna a proporre quando l'utente ci rientra.
+    if (riga.tipo === 'porta') {
+      c.chiusa = true;
+      this.posa();
+      portaQui(this.win);
+      return;
+    }
     const valori = Righe.valoriDi(riga, c);
     if (!valori.length) { this.fine(); return; }
     // I tipi che la voce sa riempire dicono solo dove portare il fuoco: gli altri valori non partono.
@@ -402,6 +421,15 @@ class PropostaEmail {
     try { this.restituisci(c.wc); } catch (_) {}
   }
 
+  // La × di una riga. Non aspetta la pausa: rifiutare non cede niente, e si riaccende dalle preferenze.
+  _mai(d) {
+    const c = this.c;
+    const riga = c && this.mostrata && Number(d && d.giro) === this.giro ? c.righe[Number(d.i)] : null;
+    if (!riga || !riga.mai) return;
+    spegni(this.win, riga.tipo);
+    try { this.restituisci(c.wc); } catch (_) {}
+  }
+
   _menu(d) {
     const c = this.c;
     if (!c || !this.mostrata || !this.vista || Number(d && d.giro) !== this.giro) return;
@@ -413,17 +441,20 @@ class PropostaEmail {
     this.menuPer = c;
     const v = VOCI_MENU[riga.tipo];
     const email = riga.tipo === 'email';
+    const porta = riga.tipo === 'porta';
     // A icone come il resto del tasto destro (#2555.4), coi verbi dall'elenco unico. Dentro la pausa inserire non
     // potrebbe funzionare, e la voce non c'è.
     Menu.showPopupMenu(this.win, [
       { type: 'griglia', oggetto: email ? 'email' : 'credenziale' },
-      ...(this._armata() ? [{ label: v.inserisci, verbo: email ? 'insertEmail' : 'fill', action: 'proposta-email:inserisci' }] : []),
-      ...(email ? [] : [{ label: v.modifica, verbo: 'edit', action: 'proposta-email:modifica' }]),
+      ...(this._armata() && !porta ? [{ label: v.inserisci, verbo: email ? 'insertEmail' : 'fill', action: 'proposta-email:inserisci' }] : []),
+      ...(porta ? [{ label: 'Apri le password', verbo: 'open', action: 'proposta-email:apri' }] : []),
+      ...(email || porta ? [] : [{ label: v.modifica, verbo: 'edit', action: 'proposta-email:modifica' }]),
       { label: v.spegni, verbo: 'switchOff', action: 'proposta-email:spegni' },
     ], b.x + coord(d.x), b.y + coord(d.y), (scelta) => {
       this.menuPer = null;
       const j = c.righe.findIndex((r) => r.tipo === riga.tipo && r.id === riga.id);
       if (scelta === '@action:proposta-email:inserisci' && this.c === c) this._scegli('menu', undefined, j);
+      else if (scelta === '@action:proposta-email:apri') apriPassword(this.win, 'accessi');
       else if (scelta === '@action:proposta-email:modifica') apriPassword(this.win, `voce=${encodeURIComponent(riga.id)}`);
       else if (scelta === '@action:proposta-email:spegni') {
         if (riga.tipo === 'email') this._contaRisposta(c, 'spenta_per_sempre');
@@ -500,6 +531,9 @@ class PropostaEmail {
       } else if (canale === 'proposta-email:scegli') {
         this.toccataA = Date.now();
         this._scegli('clic', Number(dati && dati.giro), Number(dati && dati.i));
+      } else if (canale === 'proposta-email:mai') {
+        this.toccataA = Date.now();
+        this._mai(dati);
       } else if (canale === 'proposta-email:menu') {
         this.toccataA = Date.now();
         this._menu(dati);
@@ -534,7 +568,12 @@ const VOCI_MENU = {
   accessi: { inserisci: 'Inserisci', modifica: 'Modifica', spegni: 'Non proporre più password', parziale: { compilazione: { password: false } }, detto: 'le password salvate' },
   indirizzi: { inserisci: 'Inserisci', modifica: 'Modifica', spegni: 'Non proporre più indirizzi', parziale: { compilazione: { indirizzi: false } }, detto: 'i tuoi indirizzi' },
   carte: { inserisci: 'Inserisci', modifica: 'Modifica', spegni: 'Non proporre più carte', parziale: { compilazione: { carte: false } }, detto: 'le tue carte' },
+  porta: { spegni: 'Non proporlo più', parziale: { compilazione: { porta: false } }, avviso: 'Non te lo propongo più. Le porti qui quando vuoi dalla pagina Password.' },
 };
+
+function portaQui(win) {
+  require('./services/portaPassword').apri(win).catch((e) => console.warn('[Filo] password da un altro browser:', (e && e.code) || 'guasto'));
+}
 
 function apriPassword(win, ancora = '') {
   const w = finestraConLaBarra(win);
@@ -553,7 +592,7 @@ function spegni(win, tipo) {
   if (!w) return;
   try {
     w.webContents.send('shell:toast', {
-      text: `Non ti propongo più ${voce.detto} nei siti. Lo riaccendi in Preferenze, nelle impostazioni avanzate.`,
+      text: voce.avviso || `Non ti propongo più ${voce.detto} nei siti. Lo riaccendi in Preferenze, nelle impostazioni avanzate.`,
       opts: { durationSec: 8, key: 'proposta-email', tipo: 'proposta_email_spenta' },
     });
   } catch (_) {}
@@ -659,7 +698,7 @@ async function daContenuto(msg, sender) {
   const opz = opzioni(s);
   const incognito = inIncognito(sender);
   // A campo vuoto non c'è niente da proporre: il content script smette di misurarlo finché l'utente non ci rientra.
-  const si = paginaWeb(sender) && righeDi({ frame, origine: origineDi(frame), incognito, ...d, valore: '', pieno: false }, opz).length > 0;
+  const si = paginaWeb(sender) && righeDi({ wc, frame, origine: origineDi(frame), incognito, ...d, valore: '', pieno: false }, opz).length > 0;
   const p = propostaDi(wc, { crea: si });
   if (!si || !p) {
     if (p) p.via(wc, frame, d, { subito: true });
@@ -669,7 +708,8 @@ async function daContenuto(msg, sender) {
   return { ok: true, segui: true };
 }
 
-// Quante voci ci sono per questo campo, per il tasto destro della pagina: mai quali.
+// Quante voci ci sono per questo campo, per il tasto destro della pagina: mai quali. Senza `wc` l'offerta di portarle da
+// un altro browser non entra nel conto: non è una voce salvata.
 async function quante(sender, tipo) {
   if (!K.TIPI.has(tipo) || !paginaWeb(sender)) return 0;
   let s = null;
@@ -689,4 +729,4 @@ function impostazioni(merged) {
   }
 }
 
-module.exports = { PropostaEmail, daContenuto, impostazioni, quante, inIncognito, paginaWeb, propostaDi, finestraConLaBarra, apriPassword, _test: { ammessa: (sender, s) => paginaWeb(sender) && emailAmmessa(opzioni(s), inIncognito(sender)), pulisci, ARMA_MS } };
+module.exports = { PropostaEmail, daContenuto, impostazioni, quante, inIncognito, paginaWeb, propostaDi, finestraConLaBarra, apriPassword, portaQui, offertaPorta, _test: { ammessa: (sender, s) => paginaWeb(sender) && emailAmmessa(opzioni(s), inIncognito(sender)), pulisci, ARMA_MS } };

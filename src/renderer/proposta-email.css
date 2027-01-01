@@ -60,3 +60,14 @@ html, body { margin: 0; background: transparent; overflow: hidden; }
 .testo { flex: 1 1 auto; }
 .dettaglio { flex: 0 1 auto; max-width: 55%; color: var(--sn-muted); }
 .voce:hover .dettaglio, .voce.attiva .dettaglio { color: var(--sn-fg); }
+
+/* Più grande di com'è disegnata: mancarla farebbe partire la proposta che si voleva rifiutare. */
+.mai {
+  flex: 0 0 auto;
+  display: inline-flex;
+  padding: 6px;
+  margin: -6px -6px -6px 0;
+  border-radius: var(--sn-radius);
+  color: var(--sn-muted);
+}
+.mai:hover { color: var(--sn-fg); background: rgba(var(--sn-accent-rgb), 0.45); }

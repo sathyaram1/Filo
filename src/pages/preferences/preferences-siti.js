@@ -46,6 +46,7 @@
       case 'compilazione.indirizzi': return $('compilaIndirizzi').checked;
       case 'compilazione.carte': return $('compilaCarte').checked;
       case 'compilazione.salva': return $('compilaSalva').checked;
+      case 'compilazione.porta': return $('compilaPorta').checked;
       case 'testoDeiCampi.attivo': return $('testoCampiAttivo').checked;
       case 'testoDeiCampi.giorni': return window.SN_TESTO_CAMPI.opzioni({ testoDeiCampi: { giorni: Number($('testoCampiGiorni').value) } }).giorni;
       case 'schedePagine.giudizio': return $('schedePagineGiudizio').checked;
@@ -67,6 +68,7 @@
       case 'compilazione.indirizzi': return !(s.compilazione && s.compilazione.indirizzi === false);
       case 'compilazione.carte': return !(s.compilazione && s.compilazione.carte === false);
       case 'compilazione.salva': return !(s.compilazione && s.compilazione.salva === false);
+      case 'compilazione.porta': return !(s.compilazione && s.compilazione.porta === false);
       case 'testoDeiCampi.attivo': return window.SN_TESTO_CAMPI.opzioni(s).attivo;
       case 'testoDeiCampi.giorni': return window.SN_TESTO_CAMPI.opzioni(s).giorni;
       case 'schedePagine.giudizio': return !(s.schedePagine && s.schedePagine.giudizio === false);
@@ -84,7 +86,7 @@
     if (vuole('propostaEmail.attiva')) $('propostaEmailAttiva').checked = !(settings.propostaEmail && settings.propostaEmail.attiva === false);
     if (vuole('propostaEmail.incognito')) $('propostaEmailIncognito').checked = !!(settings.propostaEmail && settings.propostaEmail.incognito === true);
     $('propostaEmailIncognito').disabled = !$('propostaEmailAttiva').checked;
-    for (const [id, k] of [['compilaPassword', 'password'], ['compilaIndirizzi', 'indirizzi'], ['compilaCarte', 'carte'], ['compilaSalva', 'salva']]) {
+    for (const [id, k] of [['compilaPassword', 'password'], ['compilaIndirizzi', 'indirizzi'], ['compilaCarte', 'carte'], ['compilaSalva', 'salva'], ['compilaPorta', 'porta']]) {
       if (vuole(`compilazione.${k}`)) $(id).checked = !(settings.compilazione && settings.compilazione[k] === false);
     }
     const testoCampi = window.SN_TESTO_CAMPI.opzioni(settings);
@@ -124,7 +126,7 @@
       persist();
     });
     $('propostaEmailIncognito').addEventListener('change', persist);
-    for (const id of ['compilaPassword', 'compilaIndirizzi', 'compilaCarte', 'compilaSalva']) $(id).addEventListener('change', persist);
+    for (const id of ['compilaPassword', 'compilaIndirizzi', 'compilaCarte', 'compilaSalva', 'compilaPorta']) $(id).addEventListener('change', persist);
     // Spento, quello già tenuto se ne va (lo cancella il main): il conto accanto al tasto lo deve dire.
     for (const id of ['testoCampiAttivo', 'testoCampiGiorni']) {
       $(id).addEventListener('change', async () => {

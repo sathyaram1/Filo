@@ -68,7 +68,7 @@ async function risolvi(action, gesto, finestra) {
   if (!gesto.conControllo && gesto.nome !== 'tasto' && !(gesto.nome === 'scorri' && U.eBrowser(finestra))) return { nodo: null, nodi: [] };
   const t = await driver().tree(finestra.id);
   if (!t.ok) return { esito: no({ manca: t.codice, perche: 'la finestra non si lascia leggere', motivoDriver: t.motivo, applicazione: finestra.applicazione, finestra: finestra.titolo }) };
-  if (!gesto.conControllo) return { nodo: null, nodi: t.nodi, fuoco: U.fuocoDi(t.nodi) };
+  if (!gesto.conControllo) return { nodo: null, nodi: t.nodi, fuoco: gesto.nome === 'tasto' ? U.fuocoDi(t.nodi) : null };
   const r = U.risolviControllo(t.nodi, { ruolo: action.ruolo, nome: action.nome, numero: action.numero });
   const dove = { applicazione: finestra.applicazione, finestra: finestra.titolo, ruolo: String(action.ruolo || ''), nome: String(action.nome || '') };
   if (r.assente) return { esito: no({ nonTrovato: true, perche: 'il controllo non c\'è nella finestra', ...dove }) };

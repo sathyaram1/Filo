@@ -68,9 +68,17 @@
     } catch (_) { return ''; }
   }
 
+  // L'intestazione esatta con cui Chrome e i suoi parenti esportano: chi la trova sa che il file è pieno di password in
+  // chiaro, e non lo scambia per una tabella qualunque con una colonna che si chiama così.
+  const esportazione = (testo) => /^\uFEFF?name,url,username,password(,note)?[ \t]*(\r?\n|$)/i.test(String(testo || ''));
+
+  // Decine di migliaia di righe ci stanno larghe; oltre non è un elenco di password.
+  const PESO_MAX = 20 * 1024 * 1024;
+  const troppoPesante = (byte) => (byte > PESO_MAX ? `Il file pesa ${Math.round(byte / 1048576)} MB, il massimo è ${PESO_MAX / 1048576}.` : '');
+
   // Un sito come lo legge l'utente, ovunque: il «www» e un «http://» restano, perché la voce vale solo per quell'indirizzo.
   const nomeDelSito = (origine) => String(origine || '').replace(/^https:\/\//, '');
 
-  global.SN_CSV_PASSWORD = { leggi, origineDi, nomeDelSito };
+  global.SN_CSV_PASSWORD = { leggi, origineDi, nomeDelSito, esportazione, troppoPesante };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_CSV_PASSWORD;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
