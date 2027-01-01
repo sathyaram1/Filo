@@ -525,9 +525,9 @@ function segnalaPronto() {
     pronto: stato.pronto,
     appImageScrivibile: appImageScrivibile(),
     daSolo: siInstalla(),
+    motivo: motivoDellAttesa()?.frase,
   });
   if (!testo) return;
-  if (siInstalla()) dip.avviso(testo);
   avvisaPronto(testo, versione);
 }
 
