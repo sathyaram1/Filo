@@ -359,7 +359,7 @@ async function rileggi(p) {
     return p.piano.voci.every((v) => prima.has(v.id));
   }
   const l = mostrabile({ ...letta, offerte: o });
-  await Passi.prepara(l, { dip: _dip, scelte: await normale(config), aggressivi: (p.giudizio && p.giudizio.aggressivi) || [], nominati: p.nominati || [] });
+  await Passi.prepara(l, { dip: _dip, scelte, aggressivi: (p.giudizio && p.giudizio.aggressivi) || [], nominati: p.nominati || [], ...giaDeciso((p.solo || []).includes('driver')) });
   p.lettura = ridotta(l);
   p.eliminabili = null;
   ricomponi(p);
