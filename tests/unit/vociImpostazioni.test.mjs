@@ -613,7 +613,7 @@ test('#1117: il livello di autonomia ha la sua voce in Preferenze, si legge col 
   assert.equal(voce.chiave, 'autonomia');
   assert.equal(voce.conferma, true);
   assert.ok(V.PAGINE.preferences.gruppi.autonomia === 'autonomia.livello', 'la voce sta sulla sezione #autonomia di Preferenze');
-  for (const [salvato, atteso] of [[undefined, 'default'], ['conservativo', 'conservativo'], ['automatico', 'automatico'], ['yolo', 'default']]) {
+  for (const [salvato, atteso] of [[undefined, 'default'], ['conservativo', 'conservativo'], ['automatico', 'automatico'], ['yolo', 'automatico']]) {
     const info = A.infoLivello(atteso);
     const { righe } = V.righePerModello({ autonomia: { livello: salvato } }, { cerca: 'su che livello di autonomia sei?' });
     const riga = righe.find((r) => r.startsWith('- livello di autonomia'));
