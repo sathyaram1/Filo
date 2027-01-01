@@ -393,7 +393,7 @@
         const a = fai === 'blocca' || fai === 'sblocca' ? { op: { op: 'blocca', bloccato: fai === 'blocca' } } : P().aParole(APP, pannello.stato(), m);
         if (a.errore) return { errore: a.id ? `«${P().nome(APP, a.id)}»: ${a.errore}.` : 'Non ho capito quale strumento della barra: prova a dirmi il suo nome.' };
         const r = await pannello.mossa(a.op);
-        if (!r || (!r.ok && fai !== 'sposta' && fai !== 'annulla' && fai !== 'togli')) return { errore: 'Non sono riuscito a cambiare la barra: riprova.' };
+        if (!r || !r.ok) return { errore: 'Non sono riuscito a cambiare la barra: riprova.' };
         // Cambiata a barra chiusa, chi l'ha chiesto la vede cambiata.
         if (r.cambiato && fai !== 'sblocca') pannello.apri('chat');
         return { siAnnulla: !!r.cambiato && fai !== 'annulla' && a.op.op !== 'blocca' };
