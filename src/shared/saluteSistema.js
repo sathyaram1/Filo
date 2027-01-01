@@ -126,7 +126,7 @@
         // Il firmware già arrivato da Windows Update ha la stessa scrittura della versione nuova; quella del BIOS non sempre.
         const adesso = d.adesso && numeri(d.adesso.versione) ? d.adesso : o.bios;
         if (piuNuovo(adesso, nuova, { severo: true }) === true && (!bios || confronta(nuova.versione, bios.nuova.versione) === 1)) {
-          bios = { id: d.id, tipo: 'bios', uid: d.uid, rev: d.rev, nome: 'BIOS', adesso, nuova, scarica: d.bytes || 0, dettaglio: `Da Windows Update, ${daA(adesso, nuova)}.` };
+          bios = { id: d.id, tipo: 'bios', uid: d.uid, rev: d.rev, nome: 'BIOS', prima: (o.bios || {}).versione || '', adesso, nuova, scarica: d.bytes || 0, dettaglio: `Da Windows Update, ${daA(adesso, nuova)}.` };
         }
         continue;
       }
