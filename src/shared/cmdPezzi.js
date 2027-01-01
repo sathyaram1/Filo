@@ -119,7 +119,7 @@
       // PowerShell apre un blocco anche attaccato alla parola prima (`%{curl x}`), e una parentesi dopo una parola è un suo
       // argomento (`iwr("sito")`): il contenuto è un comando a sé, e al suo posto resta una variabile, o la stringa che è.
       if (ps && ch === '{' && !/[$@]$/.test(cur)) {
-        const f = fineGruppo(s, i + 1, 0, '{}');
+        const f = fineGruppo(s, i + 1, come, 0, '{}');
         dentro(s.slice(i + 1, f));
         cur += ' $_SOTTO ';
         i = f;
