@@ -18,7 +18,7 @@ if(Date.now()<fine)setTimeout(prova,300)};prova()})()`;
 const attesa = (ms, v = null) => new Promise((r) => setTimeout(() => r(v), ms));
 
 function lettori(wc) {
-  try { return wc.mainFrame.framesInSubtree.filter((f) => String(f.url).startsWith(LETTORE)); } catch (_) { return []; }
+  try { return wc.mainFrame.framesInSubtree.filter((f) => riquadroArrivato(f) && String(f.url).startsWith(LETTORE)); } catch (_) { return []; }
 }
 const chiedi = (wc, script, muto) => Promise.all(lettori(wc).map((f) => Promise.race([f.executeJavaScript(script, false).catch(() => muto), attesa(2000, muto)])));
 
