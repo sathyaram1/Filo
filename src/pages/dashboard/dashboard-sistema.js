@@ -120,10 +120,39 @@
     else send({ type: MSG.SISTEMA_STATO, segue: false }).catch(() => {});
   }
 
+  // #4306 — gli avvisi al centro dello schermo: lo stesso interruttore di Preferenze, dove viene da cercarlo.
+  const AVVISO_DI = { batteria: 'batteria', rete: 'rete', bluetooth: 'dispositivi' };
+  let avvisi = {};
+  let zittiti = {};
+  // Su Mac il sistema non dice chi si collega: lì la voce non c'è.
+  let avvisiPossibili = null;
+  const possibile = (k) => k === 'batteria' || !avvisiPossibili || avvisiPossibili[k] !== false;
+  const salva = (settings) => send({ type: MSG.UPDATE_SETTINGS, settings }).catch(() => {});
+  function voceAvvisi(v) {
+    const k = AVVISO_DI[v];
+    if (!k || !possibile(k)) return null;
+    const accesi = avvisi[k] !== false;
+    return [accesi ? 'Spegni gli avvisi sullo schermo' : 'Accendi gli avvisi sullo schermo', () => { chiudiBox(); salva({ avvisiCentro: { [k]: !accesi } }); }];
+  }
+  // Con gli avvisi dei dispositivi spenti quelli di uno solo non escono comunque: la voce non compare.
+  function voceAvvisiDispositivo(v) {
+    if (!v.indirizzo || !possibile('dispositivi') || avvisi.dispositivi === false) return [];
+    const zitto = !!zittiti[v.indirizzo];
+    const dopo = { ...zittiti };
+    if (zitto) delete dopo[v.indirizzo]; else dopo[v.indirizzo] = nomeDi(v);
+    return [voceMenu(zitto ? 'Accendi gli avvisi di questo dispositivo' : 'Spegni gli avvisi di questo dispositivo', 'bell', () => salva({ avvisiCentroZittiti: dopo }))];
+  }
+
   let nomiDati = '{}';
   function applicaImpostazioni(settings) {
     const prima = JSON.stringify(preferiti) + nomiDati;
     const s = settings || {};
+    avvisi = s.avvisiCentro || {};
+    zittiti = s.avvisiCentroZittiti || {};
+    if (!avvisiPossibili) {
+      avvisiPossibili = {};
+      send({ type: MSG.AVVISI_CENTRO_VOCI }).then((r) => { if (r && r.ok) avvisiPossibili = r.voci; }).catch(() => {});
+    }
     preferiti = Sis().preferitiBluetooth(s.bluetoothPreferiti);
     // Anche la scelta all'accensione (#2398): la riga ne mostra nel tasto destro le altre due.
     nomiDati = JSON.stringify([Sis().nomiDati(s.bluetoothNomi), Sis().nomiDati(s.wifiNomi), s.bluetoothAccesiPer || {}, s.bluetoothAccesi || '']);
@@ -646,6 +675,7 @@
       for (const [scelta, label, ic] of ACCENSIONI) {
         if (v.accensione && v.accensione !== scelta) out.push(voceMenu(label, ic, () => dallaRiga(opt, richiestaDi(opt, { accensione: scelta }))));
       }
+      out.push(...voceAvvisiDispositivo(v));
     }
     if (!v.nuova) out.push(voceMenu(bt ? 'Dimentica…' : 'Dimentica la rete…', 'trash', () => dimentica(opt)));
     out.push(voceMenu('Copia il nome', 'copy', () => copiaNome(bt ? nomeDi(v) : v.nome)));
@@ -813,7 +843,7 @@
     const comandi = creaComandi(questo, x);
     if (comandi) { el.appendChild(comandi); questo.comandi = comandi; }
     // #2394 — niente «Copia» del riquadro: la frase la porta chi trascina la voce in chat, il nome lo copia il tasto destro.
-    const azioni = [[`Nascondi ${NOMI[v]}`, () => { chiudiBox(); imposta(v, false); }]];
+    const azioni = [voceAvvisi(v), [`Nascondi ${NOMI[v]}`, () => { chiudiBox(); imposta(v, false); }]].filter(Boolean);
     for (const altra of nelPiu()) {
       if (altra !== v) azioni.push([`Mostra ${NOMI[altra]}`, () => { chiudiBox(); global.SN_DASH_CARTE.rimettiVoce(altra); }]);
     }

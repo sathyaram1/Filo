@@ -430,6 +430,43 @@
         <input type="range" id="notifSoundVolume" min="0" max="100" step="5" style="width:220px;" />
         <span id="notifSoundVolumeVal" class="sn-muted"></span>
       </div>
+      <!-- #4306 — sopra qualunque programma, e spariscono da soli. Le voci che il computer non può dare non si mostrano. -->
+      <h3 class="fid-gruppo" id="sec-avvisi-centro">Al centro dello schermo</h3>
+      <div class="sn-toggle-row" data-centro="batteria">
+        <label title="Quando la carica scende e quando attacchi o stacchi la spina.">
+          <input type="checkbox" id="centroBatteria" />
+          <span>Batteria</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row" data-centro="avvisoWindows" style="margin-left:26px;">
+        <label title="Il riquadro di Windows da chiudere a mano. Spento, torna da solo quando Filo è chiuso o non avvisa più lui.">
+          <input type="checkbox" id="centroAvvisoWindows" />
+          <span>Avviso di Windows al 10%</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row" data-centro="dispositivi">
+        <label title="Quando un dispositivo Bluetooth si collega, si stacca o ha poca carica.">
+          <input type="checkbox" id="centroDispositivi" />
+          <span>Dispositivi</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row">
+        <label title="Quando la rete cade per più di 5 secondi, torna o cambia.">
+          <input type="checkbox" id="centroRete" />
+          <span>Rete</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row">
+        <label title="Quando finisce un download durato più di 30 secondi e stai usando un altro programma.">
+          <input type="checkbox" id="centroDownload" />
+          <span>Download</span>
+        </label>
+      </div>
+      <div id="centroZittiti" hidden>
+        <p class="sn-muted" style="margin-top:12px;">Dispositivi che non avvisano</p>
+        <div id="avvisiCentroZittiti" class="mem-box" data-impostazione="avvisiCentroZittiti" role="group" aria-label="Dispositivi che non avvisano"></div>
+        <span id="avvisiCentroZittitiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+      </div>
     </section>
 
     <section>
@@ -897,6 +934,39 @@
         <input type="number" id="suoneriaMinuti" min="1" max="120" step="1" style="width:120px;" />
         <label for="suoneriaBipMinuti" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Poi un bip al minuto per (minuti, da 0 a 600; 0 = niente bip)</label>
         <input type="number" id="suoneriaBipMinuti" min="0" max="600" step="1" style="width:120px;" />
+      </section>
+
+      <!-- #4306 — muovendo un cursore l'avviso compare dal vero con quel valore (preferences-avvisiCentro.js). -->
+      <section id="sec-avvisi-centro-avanzate">
+        <h2>Avvisi al centro dello schermo</h2>
+        <div data-centro="batteria">
+          <label for="centroSoglie" class="sn-muted" style="display:block;margin-bottom:4px;">La batteria avvisa al (percentuali, separate da virgole)</label>
+          <input type="text" id="centroSoglie" style="width:220px;" />
+          <label for="centroOgniUno" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Poi a ogni 1%: <span id="centroOgniUnoVal"></span></label>
+          <input type="range" id="centroOgniUno" style="width:100%;max-width:360px;display:block;" />
+          <div class="sn-toggle-row" style="margin-top:12px;">
+            <label title="Un colpo solo al 10%, al 6%, e se stacchi la spina dal 10% in giù.">
+              <input type="checkbox" id="centroSuono" />
+              <span>Suono quando la batteria è quasi scarica</span>
+            </label>
+          </div>
+          <label for="centroSuonoVolume" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Volume del suono: <span id="centroSuonoVolumeVal"></span></label>
+          <input type="range" id="centroSuonoVolume" style="width:100%;max-width:360px;display:block;margin-bottom:12px;" />
+        </div>
+        <label for="centroOpacita" class="sn-muted" style="display:block;margin-bottom:4px;">Quanto sono pieni: <span id="centroOpacitaVal"></span></label>
+        <input type="range" id="centroOpacita" style="width:100%;max-width:360px;display:block;" />
+        <label for="centroGrandezza" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Grandezza: <span id="centroGrandezzaVal"></span></label>
+        <input type="range" id="centroGrandezza" style="width:100%;max-width:360px;display:block;" />
+        <label for="centroAltezza" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Posto, dall'alto dello schermo: <span id="centroAltezzaVal"></span></label>
+        <input type="range" id="centroAltezza" style="width:100%;max-width:360px;display:block;" />
+        <label for="centroComparsaMs" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Compaiono in: <span id="centroComparsaMsVal"></span></label>
+        <input type="range" id="centroComparsaMs" style="width:100%;max-width:360px;display:block;" />
+        <label for="centroRestaMs" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Restano, senza testo: <span id="centroRestaMsVal"></span></label>
+        <input type="range" id="centroRestaMs" style="width:100%;max-width:360px;display:block;" />
+        <label for="centroRestaTestoMs" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Restano, con un testo: <span id="centroRestaTestoMsVal"></span></label>
+        <input type="range" id="centroRestaTestoMs" style="width:100%;max-width:360px;display:block;" />
+        <label for="centroSvanisceMs" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Svaniscono in: <span id="centroSvanisceMsVal"></span></label>
+        <input type="range" id="centroSvanisceMs" style="width:100%;max-width:360px;display:block;" />
       </section>
 
       <!-- #1446 — i due segni del correttore, la parte del modello degli errori, le ripetizioni, i tempi e i modelli. -->
@@ -1622,6 +1692,8 @@
   </main>
 
   <script src="preferences-dispositivi.js"></script>
+  <script src="filo://shared/avvisiCentro.js"></script>
+  <script src="preferences-avvisiCentro.js"></script>
   <script src="preferences-riflessione.js"></script>
   <script src="preferences-salute.js"></script>
   <script src="preferences-altreApp.js"></script>

@@ -6,7 +6,7 @@
   'use strict';
 
   // Nel main le carica il loader; negli unit test che caricano solo questo file le porta require.
-  const PARTI = ['Comuni', 'Elenchi', 'Aspetto', 'Autonomia', 'Bluetooth', 'Bordi', 'Campi', 'Cartelle', 'Categorie', 'Chat', 'Computer',
+  const PARTI = ['Comuni', 'Elenchi', 'Aspetto', 'Autonomia', 'AvvisiCentro', 'Bluetooth', 'Bordi', 'Campi', 'Cartelle', 'Categorie', 'Chat', 'Computer',
     'Correttore', 'LettoreAudio', 'Modelli', 'Pagine', 'Privacy', 'Schede', 'Sicurezza', 'Siti', 'Suoni', 'Tasti', 'Voce'];
   for (const parte of PARTI) {
     if (!global[`SN_PREFERENZE_${parte.toUpperCase()}`] && typeof require === 'function') require(`./preferenze${parte}.js`);
@@ -105,6 +105,7 @@
     ...global.SN_PREFERENZE_MODELLI.VOCI_FORNITORI,
     ...global.SN_PREFERENZE_SCHEDE.VOCI_COLORE,
     ...global.SN_PREFERENZE_SUONI.VOCI,
+    ...global.SN_PREFERENZE_AVVISICENTRO.VOCI,
     ...global.SN_PREFERENZE_SCHEDE.VOCI_ANTEPRIMA,
     ...global.SN_PREFERENZE_LETTOREAUDIO.VOCI,
     ...global.SN_PREFERENZE_SCHEDE.VOCI_PARAMETRI_COLORE,

@@ -113,6 +113,10 @@ const DURATE = {
   'aggiornamenti.ogniOre': ['un giorno', (p) => p.aggiornamenti.ogniOre, 24],
   'riflessione.pausaMin': ['un\'ora e mezza', (p) => p.riflessione.pausaMin, 90],
   'salute.ogniGiorni': ['due settimane', (p) => p.salute.ogniGiorni, 14],
+  'avvisiCentro.comparsaMs': ['mezzo secondo', (p) => p.avvisiCentro.comparsaMs, 500],
+  'avvisiCentro.restaMs': ['un secondo e mezzo', (p) => p.avvisiCentro.restaMs, 1500],
+  'avvisiCentro.restaTestoMs': ['tre secondi', (p) => p.avvisiCentro.restaTestoMs, 3000],
+  'avvisiCentro.svanisceMs': ['un secondo', (p) => p.avvisiCentro.svanisceMs, 1000],
 };
 
 const aiutoDi = (s) => { try { return typeof s.aiuto === 'function' ? String(s.aiuto({}) || '') : String(s.aiuto || ''); } catch (_) { return ''; } };

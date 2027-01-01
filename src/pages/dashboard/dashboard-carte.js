@@ -356,6 +356,16 @@
       const mai = () => d.send({ type: MSG.CONSIGLIO_AUTONOMIA_SPEGNI, id: n.id }).then(() => d.refreshLive());
       return { ...carta, secondaria: { etichetta: 'Non dirmelo più', verbo: 'switchOff', fai: mai } };
     }
+    // #4306 — Filo ha spento l'avviso di Windows al 10%: il tasto rimette quello e spegne il suo, o torna indietro.
+    if (tipo === 'avviso-batteria') {
+      const scambia = (windows) => d.send({ type: MSG.AVVISI_CENTRO_WINDOWS, windows }).then(() => d.refreshLive());
+      return {
+        ...carta,
+        principale: n.action.filo ? { etichetta: 'Rimetti quello di Windows', titolo: 'Windows avviserà al 10%, Filo no', verbo: 'undo', fai: () => scambia(true) }
+          : { etichetta: 'Annulla', titolo: 'Torna ad avvisarti Filo', verbo: 'undo', fai: () => scambia(false) },
+        altreVoci: [{ etichetta: 'Apri le preferenze degli avvisi', verbo: 'open', icona: 'options', fai: () => apri(n.action.preferenze) }],
+      };
+    }
     return n.action && n.action.tipo === 'aggiornamento-disponibile' ? cartaAggiornamento(n, carta, chiudi, annulla) : carta;
   }
   async function annullaAggiornamento(b) {
@@ -867,6 +877,7 @@
         if (!a) continue;
         const b = el('button', `dash-carta-az ${cls}${a.forte ? ' forte' : ''}`, a.etichetta);
         b.type = 'button';
+        if (a.titolo) b.title = a.titolo;
         b.addEventListener('click', (e) => { e.stopPropagation(); const cur = art._carta[cls]; if (cur) { contaUso(art, 'clic'); cur.fai(b); } });
         piede.appendChild(b);
       }

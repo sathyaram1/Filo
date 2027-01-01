@@ -13,6 +13,7 @@
 
   const Aspetto = window.SN_PREF_ASPETTO;
   const Autonomia = window.SN_PREF_AUTONOMIA;
+  const AvvisiCentro = window.SN_PREF_AVVISI_CENTRO;
   const Bordi = window.SN_PREF_BORDI;
   const Cartelle = window.SN_PREF_CARTELLE;
   const Computer = window.SN_PREF_COMPUTER;
@@ -43,7 +44,7 @@
   const Voce = window.SN_PREF_VOCE;
 
   // Le parti coi campi che persist() manda: ognuna sa leggere, confrontare e scrivere i suoi.
-  const CAMPI = [Aspetto, Schede, LettoreAudio, Stile, Bordi, Lettere, Riflessione, Salute, Terminale, Computer, Documenti, Siti, Suoni, Voce, Contesto, Funzioni, Lettore, Correttore, Fidati, Posta];
+  const CAMPI = [Aspetto, Schede, LettoreAudio, Stile, Bordi, Lettere, Riflessione, Salute, Terminale, Computer, Documenti, Siti, Suoni, AvvisiCentro, Voce, Contesto, Funzioni, Lettore, Correttore, Fidati, Posta];
 
   function $(id) { return document.getElementById(id); }
   // I numeri che la pagina scrive: 1.234 e 1,5 (regola in tests/unit/numeriItaliani.test.mjs).

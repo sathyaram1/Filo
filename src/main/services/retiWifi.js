@@ -269,6 +269,15 @@ async function decora({ reti, scansione, acceso = null, ora = Date.now() } = {})
   return componi(reti, scansione, { storia, voci: archivio.reti, nomiUtente: nomiDi(s), ora, acceso });
 }
 
+// Il nome mostrato di una rete sola, com'è nell'elenco: quello dell'utente, del modello, o il suo.
+async function mostratoDi(nome) {
+  await carica();
+  const altre = ((ultimo && ultimo.reti) || []).filter((r) => r.nome !== nome);
+  const modelli = Object.fromEntries(Object.entries(archivio.reti).filter(([, v]) => v && v.modello).map(([k, v]) => [k, v.modello]));
+  const n = nomiMostrati([...altre, { nome }], { nomiUtente: nomiDi(await impostazioni()), modelli }).get(nome);
+  return (n && n.mostrato) || nome;
+}
+
 // Su Windows leggere le reti vuole la posizione: la home le legge prima del clic solo se una lettura è già riuscita.
 async function lettaPrima() { await carica(); return archivio.letta === true; }
 async function segnaLetta() {
@@ -358,7 +367,7 @@ const _perProve = {
   nomina: async () => { await inCorso; return nomina(); },
 };
 
-const api = { elencoLetto, collegataLetta, decora, lettaPrima, segnaLetta, usaModello, _perProve };
+const api = { elencoLetto, collegataLetta, decora, mostratoDi, lettaPrima, segnaLetta, usaModello, _perProve };
 globalThis.SN_RETI_WIFI = api;
 
 module.exports = {

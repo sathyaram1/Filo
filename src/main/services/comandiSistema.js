@@ -301,6 +301,7 @@ namespace FiloCuffie {
 const Wifi = require('./wifiSistema');
 const { CS_WLAN } = Wifi;
 const BatteriaSistema = require('./batteriaSistema');
+const AvvisiSistema = require('./avvisiCentroSistema');
 
 // Compilare costa secondi: dentro il lettore della home, che resta acceso, una classe si compila una volta sola. Due
 // sorgenti diversi vogliono quindi due nomi (CS_WLAN_ELENCO).
@@ -642,7 +643,8 @@ if "$B" --paired --format json 2>/dev/null | grep -qi "$I"; then dice dimenticat
   for (const p of PIATTAFORME) Object.assign(SCRIPT[p], nuovi[p], reti[p]);
   // #2398 — l'uscita audio sul dispositivo appena collegato: uscitaAudio.js (su Windows senza uno script suo).
   const uscita = require('./uscitaAudio').script({ SH_INIZIO });
-  // #2407 — consumi, modalità di alimentazione e salute della batteria: batteriaSistema.js.
+  // #2407, #4306 — consumi, modalità di alimentazione e salute della batteria, finestra davanti e carica dei dispositivi
+  // per gli avvisi al centro: batteriaSistema.js.
   const batteria = BatteriaSistema.script({ PS_INIZIO, SH_INIZIO, psCompila });
   // #2406 — uscite, microfoni e programmi che suonano: audioSistema.js.
   const suoni = Audio.script({ PS_INIZIO, SH_INIZIO, psCompila });
@@ -666,6 +668,7 @@ const AMBIENTE = {
   'bt-uscita': ['INDIRIZZO', 'NOME'],
   ...BatteriaSistema.AMBIENTE,
   ...Audio.AMBIENTE,
+  ...AvvisiSistema.AMBIENTE,
 };
 
 const INDIRIZZO = {
@@ -759,7 +762,8 @@ function parametri(comando, p, piattaforma) {
     fuori.RETE = q.rete;
     fuori.SICUREZZA = q.sicurezza;
     if (q.sicurezza !== 'aperta') fuori.PAROLA = q.password;
-  } else if (BatteriaSistema.AMBIENTE[comando]) Object.assign(fuori, BatteriaSistema.parametri(comando, q, piattaforma, nomeValido));
+  } else if (AvvisiSistema.AMBIENTE[comando]) Object.assign(fuori, AvvisiSistema.parametri(comando, q));
+  else if (BatteriaSistema.AMBIENTE[comando]) Object.assign(fuori, BatteriaSistema.parametri(comando, q, piattaforma, nomeValido));
   else if (Audio.AMBIENTE[comando]) Object.assign(fuori, Audio.parametri(comando, q, piattaforma, { nomeValido }));
   const ammessi = AMBIENTE[comando];
   for (const k of Object.keys(fuori)) if (!ammessi.includes(k)) throw new Error(`parametro ${k} non previsto`);
@@ -984,7 +988,7 @@ const TEMPI_MS = {
   'bt-dimentica': 60000, 'wifi-dimentica': 60000,
   // Due ricerche da 25 s su Windows (classici e LE); su Mac l'abbinamento aspetta la conferma nella finestra di macOS.
   'bt-cerca': 70000, 'bt-abbina': 120000, 'bt-uscita': 30000,
-  ...BatteriaSistema.TEMPI_MS, ...Audio.TEMPI_MS,
+  ...BatteriaSistema.TEMPI_MS, ...Audio.TEMPI_MS, ...AvvisiSistema.TEMPI_MS,
 };
 
 // Un PowerShell nuovo ha preso da solo fino a 45 secondi (#2394.2): il tempo di un comando non deve finire prima che

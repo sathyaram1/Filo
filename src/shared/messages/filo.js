@@ -42,6 +42,13 @@
     // cornice → main (#2398): il pulsante del toast di un dispositivo Bluetooth acceso. { id, fai: 'collega'|'annulla' }
     // → { ok }. `id` è una proposta fatta dal main in questa sessione: indirizzi e nomi non arrivano da chi chiede.
     BLUETOOTH_ACCESO: 'bluetooth_acceso',
+    // Gli avvisi al centro dello schermo (#4306), dalle pagine di Filo. Le voci che questo computer può dare:
+    // → { ok, voci: { batteria, dispositivi, rete, download, avvisoWindows } }.
+    AVVISI_CENTRO_VOCI: 'avvisi_centro_voci',
+    // L'avviso com'è, dal vero: { campo (di avvisiCentro), valore? (non ancora salvato) } → { ok }.
+    AVVISI_CENTRO_ESEMPIO: 'avvisi_centro_esempio',
+    // La riga della home: { windows: true } rimette l'avviso di Windows al posto di quello di Filo, false il contrario → { ok }.
+    AVVISI_CENTRO_WINDOWS: 'avvisi_centro_windows',
     // Apre la pagina delle impostazioni del sistema dove si concede un permesso mancante. { chiave } (una di
     // IMPOSTAZIONI in src/main/services/comandiSistema.js: l'indirizzo non arriva mai da chi chiede) → { ok }
     SISTEMA_APRI_IMPOSTAZIONI: 'sistema_apri_impostazioni',

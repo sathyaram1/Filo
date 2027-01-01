@@ -109,9 +109,70 @@ namespace FiloFinestre {
 }
 `;
 
+// La finestra davanti in pixel veri, col suo schermo (#4306). Il desktop e la barra non sono una finestra in cui si
+// lavora. A schermo intero: copre tutto lo schermo, e non è una finestra ingrandita con la barra di Windows nascosta.
+const CS_DAVANTI = String.raw`using System;
+using System.Text;
+using System.Runtime.InteropServices;
+namespace FiloDavanti {
+  public static class Davanti {
+    [StructLayout(LayoutKind.Sequential)] struct Rett { public int l, t, r, b; }
+    [StructLayout(LayoutKind.Sequential)] struct Schermo { public int cb; public Rett tutto; public Rett lavoro; public uint segni; }
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Rett r);
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint come);
+    [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr m, ref Schermo s);
+    [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int cosa);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr come);
+    public static string Leggi() {
+      try { SetThreadDpiAwarenessContext(new IntPtr(-4)); } catch (EntryPointNotFoundException) {}
+      IntPtr h = GetForegroundWindow();
+      if (h == IntPtr.Zero) return "";
+      StringBuilder nome = new StringBuilder(64);
+      GetClassName(h, nome, 64);
+      string c = nome.ToString();
+      if (c == "Progman" || c == "WorkerW" || c.StartsWith("Shell_")) return "";
+      Rett r;
+      Schermo s = new Schermo();
+      s.cb = Marshal.SizeOf(typeof(Schermo));
+      if (!GetWindowRect(h, out r) || !GetMonitorInfo(MonitorFromWindow(h, 2), ref s)) return "";
+      bool copre = r.l <= s.tutto.l && r.t <= s.tutto.t && r.r >= s.tutto.r && r.b >= s.tutto.b;
+      bool ingrandita = IsZoomed(h) && (GetWindowLong(h, -16) & 0x00C00000) == 0x00C00000;
+      return s.tutto.l + "," + s.tutto.t + "," + (s.tutto.r - s.tutto.l) + "," + (s.tutto.b - s.tutto.t) + "," + (copre && !ingrandita ? "1" : "0");
+    }
+  }
+}
+`;
+
 function script({ PS_INIZIO, SH_INIZIO, psCompila }) {
   return {
     win32: {
+      'av-finestra': PS_INIZIO + psCompila(CS_DAVANTI) + String.raw`Dice 'finestra' ([FiloDavanti.Davanti]::Leggi())
+`,
+      // Aspetta qui la fine dello schermo intero: un processo solo che dorme, non uno nuovo a ogni controllo.
+      'av-intero-finito': PS_INIZIO + psCompila(CS_DAVANTI) + String.raw`$fine = (Get-Date).AddSeconds(120)
+while ((Get-Date) -lt $fine) {
+  if (-not ([FiloDavanti.Davanti]::Leggi()).EndsWith(',1')) { break }
+  Start-Sleep -Seconds 3
+}
+Dice 'finestra' ([FiloDavanti.Davanti]::Leggi())
+`,
+      // La proprietà della carica che Windows tiene per i dispositivi Bluetooth: a passi del 10%, senza permessi.
+      'av-carica': PS_INIZIO + String.raw`$chiesti = @(([string]$env:FILO_SIS_INDIRIZZI) -split ',' | Where-Object { $_ -match '^[0-9A-F]{12}$' })
+if ($chiesti.Count -eq 0) { Dice 'voci' '[]'; exit 0 }
+try {
+  $suoi = @(Get-PnpDevice -PresentOnly | Where-Object { $id = ([string]$_.InstanceId).ToUpper(); $id.StartsWith('BTH') -and (@($chiesti | Where-Object { $id.Contains($_) }).Count -gt 0) })
+  $voci = New-Object System.Collections.ArrayList
+  if ($suoi.Count -gt 0) {
+    foreach ($p in @($suoi | Get-PnpDeviceProperty -KeyName '{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2' -ErrorAction SilentlyContinue)) {
+      if ($null -ne $p.Data) { $null = $voci.Add([ordered]@{ i = [string]$p.InstanceId; c = [int]$p.Data }) }
+    }
+  }
+  Dice 'voci' (ConvertTo-Json -InputObject @($voci) -Compress)
+} catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }
+`,
       // Tempi di processore e di grafica cumulati dall'avvio di ogni processo: la velocità la fa la differenza fra due
       // letture, senza aspettare qui dentro.
       'bat-misura': PS_INIZIO + String.raw`$gpu = @{}
@@ -237,6 +298,10 @@ Dice 'chiuso' '0'
 `,
     },
     darwin: {
+      // La prima finestra normale dall'alto: i suoi bordi non chiedono il permesso di registrare lo schermo.
+      'av-finestra': SH_INIZIO + String.raw`r=$(osascript -l JavaScript -e 'ObjC.import("CoreGraphics"); var l = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(17, 0))) || []; var f = l.filter(function (w) { return w.kCGWindowLayer === 0; })[0]; f ? [f.kCGWindowBounds.X, f.kCGWindowBounds.Y, f.kCGWindowBounds.Width, f.kCGWindowBounds.Height].join(",") : ""' 2>/dev/null)
+dice finestra "$r"
+`,
       'bat-misura': SH_INIZIO + String.raw`export LC_ALL=C
 dice blocco processi
 ps -Ao pid=,ppid=,rss=,etime=,time=,comm= 2>/dev/null | grezzo
@@ -764,5 +829,5 @@ module.exports = {
   script, AMBIENTE, TEMPI_MS, parametri, computer, CS_ENERGIA, CS_FINESTRE, MODALITA,
   daWindows, daMac, daLinux, vociDesktop, luminositaLinux, mettiLuceLinux, interpretaLuce, finestreLinux, finestrePerPid, davantiMac, conRicordo,
   secondiDaPs, programmi, modalitaLinux, modalitaWindows, modalitaMac,
-  batterieLinux, saluteLinux, saluteWindows, saluteMac, chiudiLinux, interpretaChiudi,
+  batterieLinux, saluteLinux, saluteWindows, saluteMac, chiudiLinux, interpretaChiudi, conX11, comando,
 };

@@ -315,6 +315,7 @@ function segnaCollegati(indirizzi, ora) {
   }
   collegatiPrima = adesso;
   if (cambiato) salva();
+  globalThis.SN_AVVISI_CENTRO_MAIN?.collegati();
 }
 
 let ultimoElenco = null;
@@ -398,6 +399,11 @@ async function statoPerAccesi() {
   return { dispositivi: dispositivi.map((d) => ({ ...d, collegato: collegatoAdesso(d) })) };
 }
 const collegatoAdesso = (d) => (collegatiPrima ? collegatiPrima.has(d.indirizzo) : d.collegato === true);
+// Un dispositivo detto per nome, fra quelli dell'ultima lettura: il nome mostrato, quello dato dall'utente o quello vero.
+function trovaPerNome(nome, s) {
+  if (!ultimoElenco || !archivio) return null;
+  return require('./nomiDetti').scegliDispositivo(nome, decora(ultimoElenco.dispositivi, { nomiUtente: nomiDi(s), voci: archivio.bt })).d || null;
+}
 
 // La storia dei collegamenti alle reti (volte, ore, ultima), per nome: l'ordine delle reti lo decide retiWifi.js (#2400).
 async function storiaReti() {
@@ -655,7 +661,7 @@ function nomeVero(indirizzo) {
   return (m && m.nomeVero) || '';
 }
 
-const api = { nomeVero, elencoLetto, collegatiLetti, reteLetta, decoraElenco, statoPerAccesi, storiaReti, usaSonda, usaModello, riprendiGiro, nuoviLetti, decoraNuovi, _perProve };
+const api = { nomeVero, elencoLetto, collegatiLetti, reteLetta, decoraElenco, statoPerAccesi, trovaPerNome, storiaReti, usaSonda, usaModello, riprendiGiro, nuoviLetti, decoraNuovi, _perProve };
 globalThis.SN_DISPOSITIVI_VICINI = api;
 // Chi decide all'accensione (#2398) c'è da subito: il pulsante di un toast può arrivare prima di ogni altra sua chiamata.
 require('./bluetoothAccesi');

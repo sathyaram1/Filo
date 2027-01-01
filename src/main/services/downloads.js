@@ -713,6 +713,11 @@ function annunciaArrivato(rec) {
 
 // Le azioni dichiarative le traduce la shell in api.downloads.openFile / openFolder (shell.js onToast).
 function avvisaArrivato(rec) {
+  // #4306 — con Filo dietro lo dice l'avviso al centro, che sparisce da solo; il file resta nella home e nell'elenco.
+  if (!scopeOf(rec) && globalThis.SN_AVVISI_CENTRO_MAIN?.downloadFinito(rec)) {
+    require('./avvisoFinestra').ritiraAvviso(chiaveAvviso(rec).key);
+    return;
+  }
   // Una cattura dello schermo nasce nella pagina (data:) e si apre nel lettore delle foto: il tasto dice cosa ci si fa.
   const cattura = /^data:image\//i.test(String(rec.url || '')) && require('./fotoFile').adatta(rec.filename);
   shellToast(`Scaricato: ${shortName(rec.filename)}`, {

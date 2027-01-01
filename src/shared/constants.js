@@ -906,6 +906,10 @@
       breviSec: null,
       pulsanteSec: null,
     },
+    // #4306 — gli avvisi al centro dello schermo: regole, limiti e senso dei valori in src/shared/avvisiCentro.js.
+    avvisiCentro: { batteria: true, dispositivi: true, rete: true, download: true, avvisoWindows: false, suono: true, suonoVolume: 100, soglie: [40, 30, 20, 15, 10],
+      ogniUno: 10, opacita: 100, comparsaMs: 100, restaMs: 1000, restaTestoMs: 1500, svanisceMs: 2000, altezza: 35, grandezza: 100 },
+    avvisiCentroZittiti: {},
     // protectIpLeak: WebRTC sulla sola interfaccia pubblica — niente IP di LAN ai siti, ma i
     // servizi P2P locali non vedono più nulla. blockPopups: window.open senza gesto dell'utente.
     security: {
@@ -1812,11 +1816,6 @@
   // miniatura (fino a 60 KB) resta alle più recenti: centinaia peserebbero megabyte nel file dei dati.
   const SAVED_PAGES_TOLTE_LIMIT = 500;
   const SAVED_PAGES_TOLTE_MINIATURE = 50;
-  // §3.2 ricerca semantica: dimensione del vettore di indicizzazione
-  // (Matryoshka: 256 dim = buon compromesso qualità/peso), quantizzato a int8.
-  // L'archivio delle schede non ha tetti (patterns/un-archivio-che-cresce-sta-in-file-suoi-a-sole-aggiunte.md).
-  // QUALE modello indicizza NON si decide qui: è la funzione ARCHIVE_EMBED.
-  const EMBED_DIM = 256;
   // #525 — quanta parte della trascrizione di una chat viene mandata al
   // modello che le assegna titolo e tipo. Non è un tetto su ciò che si
   // CONSERVA (una chat si salva sempre intera): è solo quanto basta a
@@ -1986,7 +1985,6 @@
     SAVED_PAGES_LIMIT,
     SAVED_PAGES_TOLTE_LIMIT,
     SAVED_PAGES_TOLTE_MINIATURE,
-    EMBED_DIM,
     AI_CACHE_MAX_PER_FUNZIONE,
     AI_CACHE_MAX_BYTES,
     CLIPBOARD_HISTORY_MAX,
