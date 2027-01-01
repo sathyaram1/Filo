@@ -15,7 +15,7 @@ const ROOT = repoDelLavoro();
 
 const AIUTO = `Uso:
   node scripts/mappa-prove.mjs [--base <rif>] [--diff <file>] [--mappa <file>] [--corsa <id>] [--json] [file…]
-      Gli spec che passano dalle righe cambiate, dal più specifico al più largo, col tempo previsto.
+      Gli spec per le righe cambiate, dal più specifico al più largo, col tempo previsto, e quali lancia finish:check.
       Senza file: il ramo contro --base (origin/main). Con dei file: quei file interi. --diff: un \`git diff -U0\`
       già fatto, con --base sul suo lato di prima. La mappa è quella dell'ultima corsa della suite su main
       (--corsa per un'altra, --mappa per un file).
