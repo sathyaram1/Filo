@@ -17,7 +17,7 @@ async function eseguiGiro(azioni, { contesto, avvia, dopo, fermo = () => false, 
     const a = azioni[i];
     if (!esiti.has(a)) {
       if (fermo()) return { fermato: true };
-      if (apertura(a)) for (let j = i; j < azioni.length && apertura(azioni[j]); j++) lancia(azioni[j], { contesto, fonti });
+      if (apertura(a)) for (let j = i; j < azioni.length && apertura(azioni[j]); j++) lancia(azioni[j], { contesto });
       else if (lettura(a)) for (let j = i; j < azioni.length && lettura(azioni[j]); j++) lancia(azioni[j], inizio);
       else lancia(a, { contesto, fonti });
     }
