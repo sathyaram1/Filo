@@ -29,7 +29,7 @@ test('le operazioni vietate non esistono nell’elenco, e nessun ambito né prop
 
 test('chi riceve testo riservato gira nell’ambiente dei riservati; lavoro, server e unione no', () => {
   const riservati = A.elenco().filter((a) => a.riservato).map((a) => a.nome).sort();
-  assert.deepEqual(riservati, ['audit', 'coda', 'domande', 'gestione_lavoro', 'giro_lettura', 'posta', 'rami']);
+  assert.deepEqual(riservati, ['audit', 'domande', 'gestione_lavoro', 'giro_lettura', 'posta', 'rami']);
 });
 
 test('chi pubblica testo a tutti gli utenti non legge testo riservato: nessun ambito mette insieme le due cose (#2184)', () => {
