@@ -361,9 +361,9 @@ function elencoCorto(file, mostrati = 8) {
 /**
  * Perché la scelta degli spec è quella, quando non è ovvio: nessuno spec, un'area larga lasciata a main, o file tolti
  * perché cambiano solo nei commenti. Un lavoro sul server fa girare qui solo gli unit, e chi legge deve sapere perché
- * (#2425). PURA.
+ * (#2425). `provati`: i file di cui la mappa conosce le prove, anche se qui non ne parte nessuna. PURA.
  */
-export function motivoDellaScelta({ changed = [], soloCommenti = [], troppoLarghi = [], lasciati = 0, specs = 0 }) {
+export function motivoDellaScelta({ changed = [], soloCommenti = [], troppoLarghi = [], provati = [], lasciati = 0, specs = 0 }) {
   const tolti = soloCommenti.filter((f) => changed.includes(f));
   const larghi = troppoLarghi.filter((l) => changed.includes(l.file));
   const rigaLarghi = larghi.length
