@@ -1283,6 +1283,9 @@ async function raccontaStato() {
   });
 }
 
+// La versione accanto a «Novità» nel menu, e se le Preferenze offrono l'attesa a computer fermo (#4296).
+const inBreve = () => ({ ok: true, versione: versioneInUso(), siInstallaDaSolo: puoInstallare() });
+
 // Sotto «Arriva con l'aggiornamento» (#3487): il pulsante serve finché quella versione non gira, anche in una chat riaperta.
 function pulsantePerLaChat(versione) {
   const cmp = R.confrontaVersioni(versione, versioneInUso());
