@@ -278,36 +278,78 @@ export function leggiSorgenti(root) {
   return sorgenti;
 }
 
+// `ls-files` e filtro in memoria: `--error-unmatch` stampava un errore per ogni spec inesistente, e sembrava un guasto.
+const specTracciati = (root) => git(['ls-files', '-z', 'tests/*.spec.mjs'], root).out.split('\u0000').filter(Boolean);
+
 /**
- * La scelta sull'albero `root`, coi file che non scelgono perché cambiano solo nei commenti. Dove la `mappa` della suite
- * conosce le funzioni di un file sceglie lei dalle righe cambiate, tutti gli spec che ci passano (D-339, #2502); restano
- * a scegliSpec gli altri file (nuovi, test, script, fogli di stile) e gli spec che la mappa non ha mai visto.
+ * La scelta con la mappa, una sola per finish:check, che lancia i livelli SI_LANCIA, e per lo strumento, che li stampa
+ * tutti. Dove la mappa conosce le funzioni di un file sceglie lei dalle righe cambiate; `regola` sono gli spec che mette
+ * la scelta per nome e uso: dei file che lei non conosce (nuovi, test, script, fogli di stile), di quelli che partono
+ * sempre, e fra gli spec che non ha mai visto; `area` il resto di un'area larga. `cambiati`: i soli file da guardare di
+ * `diff` (fatto da `primaDi`), anche quelli che lui non elenca; `interi`: file da prendere tutti.
+ */
+export function sceltaConLaMappa({ mappa, diff = '', primaDi = '', cambiati = null, interi = [], root = ROOT }) {
+  const { file: blocchi, nuovi, spostati } = blocchiDelDiff(diff);
+  const delDiff = [...blocchi.keys(), ...nuovi];
+  const voluti = new Set(cambiati || delDiff);
+  const salta = (f) => !voluti.has(f) && !voluti.has(spostati.get(f));
+  const file = [...new Set([...interi, ...voluti, ...delDiff.filter((f) => !salta(f))])];
+  const tracked = specTracciati(root);
+  const sorgenti = leggiSorgenti(root);
+  const { cambi, nota } = cambiDelDiff({ diff, primaDi, file: interi, salta, commitMappa: mappa.commit, root });
+  const daMappa = proveDelCambio(mappa, cambi, { sorgente: sorgenteDellaMappa(mappa, root), omonime: omonimeFra(tracked) });
+
+  const tempi = new Map(mappa.prove.map((p) => [p.spec, p.ms]));
+  const vivi = new Set(tracked);
+  const prove = new Map(daMappa.prove.filter((p) => vivi.has(p.spec)).map((p) => [p.spec, p]));
+  const aggiungi = (s, livello, f) => {
+    const spec = `${s}.spec.mjs`;
+    const c = prove.get(spec) || { spec, ms: tempi.get(spec) || 0, livello: 'file', peso: 0, file: [] };
+    if (!vivi.has(spec) || ORDINE[c.livello] < ORDINE[livello]) return;
+    prove.set(spec, { ...c, livello, peso: c.peso + 1, file: [...new Set([...c.file, f])] });
+  };
+  const conosce = (f) => Boolean(mappa.file[f]?.funzioni.length);
+  const note = file.filter(conosce);
+  const ignoti = note.length ? tracked.filter((s) => /^tests\/[^/]+$/.test(s) && !tempi.has(s)) : [];
+  const gruppi = [areeDi({ changed: file.filter((f) => !conosce(f)), tracked, sorgenti }), areeDi({ changed: note, tracked: ignoti, sorgenti })];
+  for (const f of note) for (const s of sempre(f)) aggiungi(s, 'regola', f);
+  for (const aree of gruppi) {
+    for (const [f, area, partono] of aree) {
+      for (const s of partono) aggiungi(s, 'regola', f);
+      for (const s of area) if (!partono.includes(s)) aggiungi(s, 'area', f);
+    }
+  }
+  const tutte = [...prove.values()].sort((a, b) => ORDINE[a.livello] - ORDINE[b.livello] || b.peso - a.peso || a.ms - b.ms || a.spec.localeCompare(b.spec));
+  const toccati = new Set(tutte.flatMap((p) => p.file));
+  const contati = gruppi.map((aree) => dalleAree(aree));
+  return {
+    prove: tutte,
+    senzaProve: file.filter((f) => /^(?:src|tests|scripts)\//.test(f) && !toccati.has(f)),
+    troppoLarghi: contati.flatMap((c) => c.troppoLarghi),
+    lasciati: contati.reduce((n, c) => n + c.lasciati, 0),
+    ignoti: ignoti.length,
+    nota,
+  };
+}
+
+/**
+ * La scelta sull'albero `root`, coi file che non scelgono perché cambiano solo nei commenti. Con la `mappa` della suite è
+ * quella di sceltaConLaMappa (#2502), senza è tutta per nome e uso.
  */
 export function specDellaScelta({ changed, base, root = ROOT, mappa = null }) {
-  // `ls-files` e filtro in memoria: `--error-unmatch` stampava un errore per ogni spec inesistente, e sembrava un guasto.
-  let tracked = [];
-  try {
-    tracked = execFileSync('git', ['ls-files', '-z', 'tests/*.spec.mjs'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }).split('\u0000').filter(Boolean);
-  } catch { /* senza git non c'è niente da scegliere */ }
   const soloCommenti = cambiatiSoloNeiCommenti(changed, { base, root });
   const veri = changed.filter((f) => !soloCommenti.includes(f));
-  const sorgenti = leggiSorgenti(root);
-  if (!mappa) return { soloCommenti, ...scegliSpec({ changed: veri, tracked, sorgenti }) };
-  const nota = (f) => Boolean(mappa.file[f]?.funzioni.length);
-  const note = veri.filter(nota);
-  const daMappa = sceltaDallaMappa({ mappa, file: note, base, root, omonime: omonimeFra(tracked) });
-  const viste = new Set(mappa.prove.map((p) => p.spec));
-  const ignoti = tracked.filter((s) => !viste.has(s));
-  const altri = scegliSpec({ changed: veri.filter((f) => !nota(f)), tracked, sorgenti });
-  const nuovi = scegliSpec({ changed: note, tracked: ignoti, sorgenti });
-  const vivi = new Set(tracked.map(senzaEstensione));
-  const specs = [...new Set([...daMappa.specs, ...note.flatMap(sempre), ...altri.specs, ...nuovi.specs])].filter((s) => vivi.has(s));
+  if (!mappa) return { soloCommenti, ...scegliSpec({ changed: veri, tracked: specTracciati(root), sorgenti: leggiSorgenti(root) }) };
+  const mb = git(['merge-base', base, 'HEAD'], root);
+  const primaDi = mb.ok ? mb.out.trim() : base;
+  const diff = git(['diff', '-U0', '--no-color', '--no-ext-diff', primaDi], root).out;
+  const scelta = sceltaConLaMappa({ mappa, diff, primaDi, cambiati: veri, root });
+  const nomi = (...livelli) => scelta.prove.filter((p) => livelli.includes(p.livello)).map((p) => senzaEstensione(p.spec));
   return {
+    ...scelta,
     soloCommenti,
-    specs,
-    troppoLarghi: [...altri.troppoLarghi, ...nuovi.troppoLarghi],
-    lasciati: altri.lasciati + nuovi.lasciati,
-    daMappa: { ...daMappa, ignoti: note.length ? ignoti.length : 0 },
+    specs: nomi(...SI_LANCIA),
+    daMappa: { specs: nomi('funzione', 'nome'), soloCaricano: nomi('larga', 'file'), ignoti: scelta.ignoti, nota: scelta.nota },
   };
 }
 
