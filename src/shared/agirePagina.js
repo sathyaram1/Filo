@@ -311,7 +311,6 @@
   global.SN_AGIRE_PAGINA = {
     COSTI, SCRITTE, PAGAMENTO, PAROLE_ARTICOLO, PREZZO_TESTO, classifica, sceltaCheInvia, credenziale, scontrino, prezzo,
     paginaDiPagamento, sitoDi, moduloDiRicerca, oltreIlTetto, fermoDalTetto, norma, generePrezzo, linkAltraPagina,
-    TETTO_MAX, tettoValido, spegne, RIFIUTA_COOKIE, ACCETTA_COOKIE, impronta, stessaImpronta,
-    soloVista, senzaContatori, FILTRI, VA_AVANTI, INTERRUTTORE, QUANTI, MESE, SI_SCEGLIE,
+    TETTO_MAX, tettoValido, spegne, RIFIUTA_COOKIE, chiedePagamento: conPagamento,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
