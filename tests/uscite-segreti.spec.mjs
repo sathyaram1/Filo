@@ -1587,7 +1587,7 @@ for (const [nome, nuova] of [['una chat nuova', true], ['lo scambio che la home 
       });
       await page.locator('#input').fill('completa l’accesso alla banca');
       await page.locator('#sendBtn').click();
-      await expect(page.locator('.dash-bubble-filo', { hasText: 'Non l’ho aperto' })).toBeVisible({ timeout: 20_000 });
+      expect(await esitoInChat(app, page)).toBe('chiede');
       expect(JSON.stringify(await app.evaluate(() => globalThis.__visti)), 'la chat dopo il riavvio non ritrova il codice').toContain(CODICE);
       const chatDi = (testo) => app.evaluate(async (_electron, t) => (await globalThis.SN_IL_FILO.chats())
         .filter((c) => c.messages.some((m) => m.text === t)).map((c) => c.id), testo);
