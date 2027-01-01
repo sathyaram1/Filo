@@ -112,6 +112,7 @@ const ANNI_VECCHIO = 3;
 // `letti`: gli .exe e .msi di Download come li descrive il sistema ({ file, prodotto, versione, descrizione, originale }).
 async function installatori(cartella, letti, programmi, adesso = Date.now()) {
   const out = [];
+  const altrove = await discoDiCasa();
   for (const f of letti) {
     if (!f || typeof f.file !== 'string' || path.basename(f.file) !== f.file || !eInstallatore(f)) continue;
     const percorso = path.join(cartella, f.file);
