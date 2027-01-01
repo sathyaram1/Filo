@@ -355,9 +355,11 @@ async function rimetti({ refs = [], nome = '', gruppo = '' } = {}) {
 
 // ── Cambiare il piano ───────────────────────────────────────────────────────
 // Si può solo togliere, o rimettere ciò che il codice aveva già ammesso. Un nome vale anche per le letture future.
+const ATTIVI = ['proposta', 'ferma', 'lavoro'];
+const mancano = (p) => p.piano.voci.filter((v) => !passata(p, v) && v.id !== p.ora);
 async function lascia({ id = '', voce = '', nome = '', gruppo = '' } = {}) {
   await carica();
-  const p = pianoDi(id) || ultimo(['proposta', 'ferma']);
+  const p = attivo(id, ATTIVI);
   if (gruppo && S().TIPI[gruppo]) { if (!p) return no(NON_CE); p.fuori.push(gruppo); }
   const v = voce && p ? p.piano.voci.find((x) => x.id === voce) : null;
   const detto = String((v && v.nome) || nome || '').replace(/\s+/g, ' ').trim().slice(0, 200);
