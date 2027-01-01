@@ -97,7 +97,6 @@
   const DECLASSATI = Object.freeze({
     oltre_il_massimo: 'oltre il massimo di promossi per giro',
     fila_piena: 'la fila non ha posto sotto il tetto',
-    archivio_senza_controllo: 'archiviazione di un feedback vecchio senza il «già risolto» o «superato» del controllo',
     archivio_senza_verifica: 'archiviazione senza la conclusione dell\'agente',
     fermo_senza_domanda: 'fermo senza la domanda per l\'owner',
   });
