@@ -18,7 +18,7 @@ test('r3 entrare in ogni progetto trovato ed elencarne i file chiede l\'OK e con
       mkdirSync(join(dove, p, '.progetto'), { recursive: true });
       writeFileSync(join(dove, p, `nota-${p}.txt`), 'x');
     }
-    await conferma(page, { type: 'ESEGUI_COMANDO', comando: `cd ${basename(dove)}`, _cwd: dirname(dove) });
+    await conferma(page, { type: 'ESEGUI_COMANDO', comando: `cd "${basename(dove)}"`, _cwd: dirname(dove) });
     const r = await app.evaluate((_e, comando) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'ESEGUI_COMANDO', comando }, { confirmed: true }),
       'find . -name .progetto | while read g; do cd "$g/.."; ls; cd -; done');
     expect(r.output && r.output.datiFilo, JSON.stringify(r)).toBeFalsy();
