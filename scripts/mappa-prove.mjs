@@ -37,10 +37,24 @@ export function leggiArgomenti(argv) {
       out[a[i].slice(2)] = a[i + 1];
       i += 1;
     } else if (a[i].startsWith('--')) return { errore: `Opzione non capita: ${a[i]}\n\n${AIUTO}` };
-    else out.file.push(a[i].replace(/\\/g, '/'));
+    else out.file.push(a[i]);
   }
   if ((out.comando === 'unisci' || out.comando === 'costruisci') && !out.registrazioni) return { errore: `${out.comando} vuole --registrazioni <cartella>` };
   return out;
+}
+
+/** I file chiesti, in qualunque forma (`./x`, percorso intero), come percorsi del progetto; `errore` se uno non c'è. */
+function fileDelProgetto(chiesti, mappa) {
+  const file = [];
+  const mancano = [];
+  for (const chiesto of chiesti) {
+    const assoluto = resolve(ROOT, chiesto.replace(/\\/g, '/'));
+    const rel = relative(ROOT, assoluto).replace(/\\/g, '/');
+    // Uno tolto dal ramo la mappa lo conosce ancora.
+    if (mappa.file[rel] || (!/^(?:\.\.\/|[A-Za-z]:)/.test(rel) && existsSync(assoluto) && statSync(assoluto).isFile())) file.push(rel);
+    else mancano.push(chiesto);
+  }
+  return mancano.length ? { errore: `non sono file del progetto in ${ROOT}: ${mancano.join(', ')}` } : { file };
 }
 
 /** Tutti i JSON di una cartella, anche nelle sottocartelle (gli esiti delle parti arrivano uno per cartella). */
