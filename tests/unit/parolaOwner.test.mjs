@@ -118,10 +118,12 @@ test('una domanda che non è un numero di domanda non tocca gli appunti', async 
   assert.deepEqual(f.appunti.testi, []);
 });
 
-test('appunti che non rispondono: lo dice, non finge di aver copiato', () => {
+test('appunti che non rispondono: lo dice, non finge di aver copiato', async () => {
   const f = finti();
-  const p = P.crea({ deposito: f.deposito, appunti: { scrivi() { throw new Error('occupati'); } } });
-  assert.deepEqual(p.copiaDiscuti('D-8'), { ok: false, error: 'Gli appunti non rispondono: riprova.' });
+  for (const scrivi of [async () => false, async () => { throw new Error('occupati'); }]) {
+    const p = P.crea({ deposito: f.deposito, appunti: { scrivi } });
+    assert.deepEqual(await p.copiaDiscuti('D-8'), { ok: false, error: 'Gli appunti non rispondono: riprova.' });
+  }
 });
 
 test('la parola salvata è fra i segreti custoditi: un’uscita che la porta si ferma', () => {
