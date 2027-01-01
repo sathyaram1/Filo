@@ -100,7 +100,7 @@ async function parte(azione, livello, { privacy = null, richiesta = String(Math.
   const a = { type: 'CERCA_FOTO', cosa: 'il mio gatto', ...azione };
   assert.equal(await prepara.CERCA_FOTO(a, { sender: null, richiesta }), null);
   const ing = AL.ingressi(a, { richiesta: 'la foto del mio gatto', impostazioni });
-  return { a, risposta: decisioneAutonomia(ing, { impostazioni, dentroPerimetro: ing.dentroPerimetro }).risposta, testo: AL.describe(a) };
+  return { a, risposta: decisioneAutonomia(ing, { impostazioni }).risposta, testo: AL.describe(a) };
 }
 
 test('in Automatico chi ha scelto «chiedi sempre», o è in incognito, riceve comunque la domanda', async () => {
