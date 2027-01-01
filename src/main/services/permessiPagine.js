@@ -1145,6 +1145,7 @@ function segnaUsati(wc, origine, parti) {
     if (s.negati.delete(p)) cambiato = true;
     if (IN_USO.has(p) && !s.usati.has(p)) { s.usati.add(p); cambiato = true; }
   }
+  require('./ripresaInCorso').concessa(wc);
   if (cambiato) { try { aggiornaScheda(wc); } catch (_) {} }
 }
 
