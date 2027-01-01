@@ -498,7 +498,12 @@
   function leggeLoStdin({ prog, resto, originali }) {
     if (ESEGUE_IL_TESTO.has(prog)) return prog !== 'source' && prog !== '.' ? true : resto.includes('/dev/stdin');
     if (!P.eInterprete(prog)) return false;
-    if (diSh(prog)) { const s = shellLanciata([prog, ...originali]); return !!s && s.da < 0; }
+    if (diSh(prog)) {
+      // Dove la grammatica non legge la riga le redirezioni sono ancora qui: le parole del programma finiscono lì.
+      const fine = originali.findIndex((x) => /^\d?[<>](?!\()/.test(x));
+      const s = shellLanciata([prog, ...(fine < 0 ? originali : originali.slice(0, fine))]);
+      return !!s && s.da < 0;
+    }
     // awk ha il suo programma fra le parole: dall'ingresso lo legge solo con `-f -`.
     if (prog.endsWith('awk')) return /(?:^| )(?:-f|--file)[ =]?(?:-|\/dev\/stdin)(?: |$)/.test(resto.join(' '));
     for (let i = /^(?:deno|bun)$/.test(prog) && resto[0] === 'run' ? 1 : 0; i < resto.length; i++) {
