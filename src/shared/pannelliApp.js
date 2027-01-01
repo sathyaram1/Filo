@@ -252,11 +252,15 @@
     const c = catalogo(app);
     if (!c) return null;
     const o = v && typeof v === 'object' ? v : null;
+    if (c.griglia) {
+      const posti = o && o.forma === c.forma && Array.isArray(o.griglia) ? o.griglia
+        : o && Array.isArray(o.elementi) ? dallaColonna(app, o) : grigliaDiPartenza(app);
+      return { ...conGriglia(app, posti), bloccato: !!(o && o.bloccato === true), config: {}, migrato: !!(o && o.migrato), forma: c.forma };
+    }
     const elementi = [];
     const vecchia = !!(c.forma && o && Array.isArray(o.elementi) && o.forma !== c.forma);
     const scelti = !(o && Array.isArray(o.elementi)) ? c.partenza
-      : app === 'foto' ? (o.forma ? o.elementi : daiGruppiDiPrima(o))
-        : vecchia ? [...c.partenza, ...o.elementi.filter((id) => !c.partenzaPrima.includes(id))] : o.elementi;
+      : vecchia ? [...c.partenza, ...o.elementi.filter((id) => !c.partenzaPrima.includes(id))] : o.elementi;
     for (const id of scelti) {
       if (typeof id === 'string' && noto(app, id) && !elementi.includes(id)) elementi.push(id);
     }
