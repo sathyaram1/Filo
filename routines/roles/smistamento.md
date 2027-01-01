@@ -43,6 +43,8 @@ tua: rilascia. `node scripts/domanda.mjs smista mostra` la ristampa.
    (D-149) e se conviene farlo (D-224). Mai per un «da fare».
    Nemmeno la richiesta di aggiungere una libreria di altri: la D-468 dice che decide l'owner, non cosa, e nemmeno
    il manutentore può dare quel sì: la pubblichi sempre, con `--tocca sicurezza`, al passo 6 («Decide l'owner»).
+   La D-149 e la D-224 non rispondono nemmeno alla voce del manutentore nell'elenco chiuso (passo 4): lì l'owner vuole
+   decidere lui se conviene.
    `node scripts/domanda.mjs smista automatica --scelta N --principio D-<k> --testo "<perché lo copre>"`
 
 4. **È fuori dall'elenco chiuso** di `SPEC-DOMANDE.md` § 3.1. Aprilo adesso: dice le materie, cosa vuol dire «tocca» e di
