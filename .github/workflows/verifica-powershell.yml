@@ -23,6 +23,7 @@ on:
       - 'src/main/services/uscitaAudio.js'
       - 'src/main/services/wifiSistema.js'
       - 'tests/helpers/powershell.mjs'
+      - 'tests/unit/salutePoteri.test.mjs'
       - 'tests/unit/scriptPowerShell.test.mjs'
 
 permissions:
