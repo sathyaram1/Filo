@@ -503,7 +503,7 @@ const disponibili = () => ({
 const ultimi = () => (st ? [...st.ultimi].reverse() : []);
 
 function trovaDispositivo(nome) {
-  const d = require('./dispositiviVicini').trovaPerNome(nome);
+  const d = require('./dispositiviVicini').trovaPerNome(nome, impostate);
   return d ? { id: d.indirizzo, nome: d.mostrato || d.nome } : null;
 }
 
