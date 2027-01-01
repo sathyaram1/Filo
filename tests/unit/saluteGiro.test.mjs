@@ -115,6 +115,7 @@ test('durante l\'intervista si guarda soltanto; a intervista chiusa arriva una p
   assert.deepEqual(c.conti, ['mostrata', 'accettata', 'annullata']);
   const dopo = (await messaggi()).map((x) => x.salute.tipo);
   assert.deepEqual(dopo, ['proposta', 'resoconto', 'dubbio'], '«Rifai» non scrive un secondo resoconto né un\'altra domanda');
+  assert.deepEqual((await messaggi()).map((x) => !!x.esterno), [false, false, true], 'il nome scritto nel file, per il modello, è testo di altri');
   assert.match((await Salute.vista({ id: m.salute.id, tipo: 'resoconto' })).testo, /^Avevi 3 GB liberi/, 'i numeri di partenza restano quelli veri');
   const scritto = JSON.stringify(c.chiamate);
   for (const mai of ['jre.exe', 'Blender-setup.exe', c.dir]) assert.equal(scritto.includes(mai), false, mai);
