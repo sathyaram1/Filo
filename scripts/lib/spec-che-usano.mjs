@@ -311,7 +311,7 @@ function entroIlTempo(prove, fisse, tempi) {
   const partono = new Set(prove.filter((p) => fisse.has(p.spec)).map((p) => p.spec));
   let min = prove.reduce((s, p) => s + (fisse.has(p.spec) ? dura(p) : 0), 0);
   for (const p of prove) {
-    if (min >= minuti) break;
+    if (min >= MINUTI_DI_PROVE) break;
     if (partono.has(p.spec) || !SI_LANCIA.has(p.livello)) continue;
     partono.add(p.spec);
     min += dura(p);
