@@ -6,7 +6,6 @@ const { suona, riprende } = require('./mediaInUso');
 
 // Queste pagine di Filo tengono da sole quello che ci si scrive; nelle altre (il campo della home) si perde.
 const SI_SALVANO = /^filo:\/\/(?:editor|chatpura)\//i;
-const IN_USO = new Set(['audio', 'video', 'schermo']);
 
 // Il video più lungo della pagina, se è fermo a metà: { t: il secondo, d: la durata }.
 const LEGGI_VIDEO = `(()=>{let v=null;for(const x of document.querySelectorAll('video'))if(Number.isFinite(x.duration)&&(!v||x.duration>v.duration))v=x;
