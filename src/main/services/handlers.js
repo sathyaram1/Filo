@@ -40,7 +40,7 @@ const {
   ricordaVerdettiArchiviati, apriDaFilo,
 } = require('./porteUscita');
 const {
-  nuovaConversazioneAiuto, fileScaricato, decisioneAutonomia, decisioneComandoAMano, executeFiloAction, azioneNelFilo, azioneDellAiuto, segnaChatAiuto, chatAiutoDi,
+  nuovaConversazioneAiuto, decisioneAutonomia, decisioneComandoAMano, executeFiloAction, azioneNelFilo, azioneDellAiuto, segnaChatAiuto, chatAiutoDi,
   ingressiContati, segnalazioneSenzaPersona,
 } = require('./autonomiaFonti');
 const { apriPaginaSalvata } = require('./osservazioniPerModello');
