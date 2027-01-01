@@ -505,6 +505,9 @@
     // Pallini, spunte e tendine di un questionario (#824.5): le pagine di Filo salvano da sole.
     const scelte = !PAGINA_DI_FILO && globalThis.SN_SCELTE_MODULO
       ? globalThis.SN_SCELTE_MODULO.crea({ diFilo: (el) => diFilo(el), cambiato: () => aggiorna() }) : null;
+    // Ciò che ferma l'aggiornamento da solo e non la pulizia: una data, un file, una spunta sola (#4296).
+    const cambiati = !PAGINA_DI_FILO && globalThis.SN_SCELTE_MODULO
+      ? globalThis.SN_SCELTE_MODULO.creaCambiati({ diFilo: (el) => diFilo(el) }) : null;
     // Un modulo di scelte mandato da uno script della pagina: lo spegne la prima richiesta riuscita che segue.
     const inviiDiScelte = [];
     const TIPI_DI_TESTO = /^(text|search|email|url|tel|password|number)$/;
