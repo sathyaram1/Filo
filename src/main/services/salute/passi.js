@@ -104,9 +104,11 @@ function dopoRiavvio(p, offerte) {
 function offerteDopo(o, fatte) {
   if (!o || !o.windows || !o.driver) return o;
   const uid = new Set(fatte.map((v) => v.uid).filter(Boolean));
-  const video = fatte.some(SS().eVideo);
-  const resta = (v) => !uid.has(v.uid) && !fatte.some((f) => f.tipo === 'driver' && (f.classe || '') === (v.classe || ''));
-  return { ...o, windows: o.windows.filter(resta), driver: o.driver.filter(resta), nvidia: video ? null : o.nvidia };
+  const classi = new Set(fatte.filter((v) => v.tipo === 'driver').map((v) => v.classe || ''));
+  return {
+    ...o, windows: o.windows.filter((v) => !uid.has(v.uid)), driver: o.driver.filter((v) => !uid.has(v.uid) && !classi.has(v.classe || '')),
+    nvidia: fatte.some(SS().eVideo) ? null : o.nvidia,
+  };
 }
 
 module.exports = { conTempo, prepara, giro, dopoRiavvio, offerteDopo };
