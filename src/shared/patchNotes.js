@@ -3228,52 +3228,34 @@
     return m ? MESI[(Number(m[1]) - (Number(m[2]) <= 15 ? 2 : 1) + 12) % 12] : '';
   }
 
-  // La minor senza la sua scelta: il primo punto di ogni giorno, dal più recente, fino alla minor prima.
-  function puntiDelMese(minor) {
-    const out = [];
-    for (const n of NOTES.filter((x) => cmpVersion(x.version, minor) < 0).sort((x, y) => cmpVersion(y.version, x.version))) {
-      if (Array.isArray(n.punti) && n.punti.length) out.push(n.punti[0]);
-      if (eMinor(n.version)) break;
-    }
-    return out;
-  }
-
-  // Cosa mostra la home a chi passa da `lastSeen` a `current` → { punti, mese }. Con più versioni saltate si prende il
-  // primo punto di ognuna, poi i secondi: il più importante di ogni giorno passa prima dei dettagli dell'ultimo.
-  function riquadro(lastSeen, current, foto) {
-    const nuovi = recap(lastSeen, current, foto);
-    if (!lastSeen || cmpVersion(current, lastSeen) <= 0) return { punti: [], mese: '' };
-    const blocchi = NOTES.filter((n) => cmpVersion(n.version, current) <= 0).sort((x, y) => cmpVersion(y.version, x.version));
-    const file = [];
-    for (const n of blocchi) {
-      const nuovo = cmpVersion(n.version, lastSeen) > 0;
-      if (nuovo && Array.isArray(n.punti)) { file.push(n.punti); continue; }
-      if (nuovo && eMinor(n.version)) {
-        const mese = puntiDelMese(n.version);
-        if (mese.length) { file.push(mese); continue; }
-      }
-      const suoi = nuovi.find((x) => x.version === n.version);
-      if (suoi) {
-        const testi = new Set([...suoi.features, ...suoi.fixes]);
-        file.push([...(n.features || []), ...(n.fixes || [])].filter((r) => testi.has(testo(r))));
-      }
-    }
+  // Cosa mostra la home a chi passa da `lastSeen` a `current` → { punti, mese }: di tutte le versioni saltate, i punti più
+  // importanti; a pari importanza quello che il redattore ha messo prima, poi il più recente. Una versione che non racconta
+  // non mostra niente, e i punti delle notti saltate aspettano la prossima; la minor sì, perché chi sta sul canale
+  // stabile installa solo quelle. Il riassunto di un mese vale per le versioni prima di lui: gli stessi fatti due volte no.
+  function riquadro(lastSeen, current) {
+    const niente = { punti: [], mese: '' };
+    if (!lastSeen || cmpVersion(current, lastSeen) <= 0) return niente;
+    const sua = NOTES.find((n) => cmpVersion(n.version, current) === 0);
+    if (!(sua && Array.isArray(sua.punti)) && !eMinor(current)) return niente;
+    const saltate = NOTES.filter((n) => Array.isArray(n.punti) && cmpVersion(n.version, lastSeen) > 0 && cmpVersion(n.version, current) <= 0)
+      .sort((x, y) => cmpVersion(y.version, x.version));
+    const riassunto = saltate.findIndex((n) => n.riassume);
     const punti = [];
     const visti = new Set();
-    for (let i = 0; punti.length < PUNTI_MAX && file.some((f) => i < f.length); i++) {
-      for (const f of file) {
-        const r = i < f.length ? riga(f[i]) : null;
-        if (!r || !r.testo || visti.has(r.testo) || punti.length >= PUNTI_MAX) continue;
-        visti.add(r.testo);
-        punti.push(r);
-      }
+    const inFila = (riassunto < 0 ? saltate : saltate.slice(0, riassunto + 1))
+      .flatMap((n) => n.punti.map((p, posto) => ({ r: riga(p), posto, importanza: (p && p.importanza) || IMPORTANZA_MEDIA })))
+      .sort((x, y) => y.importanza - x.importanza || x.posto - y.posto);
+    for (const { r } of inFila) {
+      if (!r.testo || visti.has(r.testo) || punti.length >= PUNTI_MAX) continue;
+      visti.add(r.testo);
+      punti.push(r);
     }
-    const minor = eMinor(current) ? blocchi.find((n) => n.version === String(current)) : null;
+    const minor = riassunto === 0 && saltate[0] === sua && NOTES.find((n) => n.version === sua.riassume);
     return { punti, mese: punti.length && minor ? meseDi(minor.date) : '' };
   }
 
   global.SN_PATCH_NOTES = {
-    NOTES, SEGNALAZIONI_MAX, PUNTI_MAX, cmpVersion, since, countBehind, latestVersion, segnalazioniDi, segnalazioneValida,
-    apriValido, apriDi, riga, testo, impronta, fotografia, recap, riquadro,
+    NOTES, SEGNALAZIONI_MAX, PUNTI_MAX, cmpVersion, latestVersion, segnalazioniDi, segnalazioneValida,
+    apriValido, apriDi, riga, testo, impronta, riquadro,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
