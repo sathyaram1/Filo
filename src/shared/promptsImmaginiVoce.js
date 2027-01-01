@@ -130,6 +130,10 @@
       `- {"fai":"file","maxMB":2,"formato":"jpg","latoLungo":1600}: peso massimo, formato (jpg, png, webp) e misura della copia che esce, solo quello che serve.\n` +
       `- {"fai":"posizione","lascia":true}: la posizione dello scatto resta nella copia (di partenza si toglie da sé).\n` +
       `- {"fai":"annulla","quanti":1}, {"fai":"ripristina"} (toglie tutte le modifiche), {"fai":"copia"}, {"fai":"salva"} (una copia), {"fai":"sostituisci"} (l'originale: Filo chiede conferma).\n` +
+      `- {"fai":"barra","operazione":"aggiungi","elemento":"Specchia","dove":"cima"}: la barra degli strumenti a destra della foto, non la foto. Serve solo quando l'utente parla della barra o di ` +
+      `un suo strumento («apri gli strumenti», «tieni ferma la barra», «sposta Copia in cima», «riduci Luce e colore»). operazione: apri, chiudi, blocca (la tiene ferma), sblocca, aggiungi, togli, sposta, ` +
+      `riduci, ingrandisci, rimetti (com'era all'inizio), annulla (l'ultima mossa sulla barra). dove: cima, fondo, prima, dopo; oppure "accanto":"<strumento di cui prende il posto>". ` +
+      `Strumenti: ${strumentiFoto()}. Ci sono adesso: lo dice la situazione. «Togli i filtri» con un filtro acceso è la foto (filtro nessuno), altrimenti è la barra.\n` +
       `Regole:\n` +
       `- Fai quello che è chiesto e nient'altro. Se la richiesta è ambigua scegli tu il più probabile: ogni passo si annulla.\n` +
       `- "ancora": true solo se per finire devi rivedere la foto dopo questi passi (per esempio dopo un ritaglio grande). Se no false.\n` +
