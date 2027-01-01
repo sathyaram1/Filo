@@ -1487,7 +1487,7 @@
       menuAperto: () => !!menuAperto,
       nascosteSinistra: () => C.nascosteSinistra(datiSinistra(), layout),
       urlSinistra: (v) => (v.tipo === 'crediti' ? URL_CREDITI : null),
-      elencoCambiato: (aperto) => deps.elencoCambiato?.(aperto),
+      elencoCambiato: (aperto) => { if (!aperto) d.finito(); },
     });
     // Una voce del computer che arriva (la prima lettura) o che l'utente nasconde cambia i posti pieni della griglia.
     if (Sistema()) Sistema().quandoCambia(() => disegna(), vociNelPiu);
