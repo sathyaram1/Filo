@@ -422,7 +422,6 @@ async function giudicaUscita(action, { sender = null, contesto = null, provenien
   // Un comando che va in rete: la stessa regola per ogni indirizzo che contatta (#2293). Il peggiore decide.
   if (tipo === 'ESEGUI_COMANDO') {
     const lista = Array.isArray(v.indirizzi) ? v.indirizzi : [];
-    if (!testoDiSconosciuti(azioni)) return v;
     // Un sito che non si legge, o un testo che va al sito oltre all'indirizzo, chiede anche quando l'indirizzo è noto (#2293.1).
     const oltre = v.oltre ? { uscitaComando: v.oltre } : {};
     const esiti = [];
