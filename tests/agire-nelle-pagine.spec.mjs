@@ -302,7 +302,7 @@ test('quello che Filo ha scritto non parte senza il sì, qualunque pulsante o sc
   const s = await serverDelleProve();
   try {
     await home(app);
-    await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app);
     const avanti = `${s.base}/avanti`;
     await aperta(app, avanti);
     expect((await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url: avanti, elemento: 1, testo: 'Commander' })).executed).toBe(true);
