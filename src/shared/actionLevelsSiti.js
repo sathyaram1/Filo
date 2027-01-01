@@ -33,7 +33,8 @@
       return cosa ? ['Non so cosa fa questo pulsante: ', cosa, ...dove] : ['Non so cosa fa un pulsante senza scritta', ...dove];
     }
     if (b.genere === 'accesso') {
-      return ['Accedere', ...dove, ...(cosa ? [' con ', cosa] : []), '\n\nLa password, se serve, la scrivi tu: Filo non scrive credenziali.'];
+      return ['Accedere', ...dove, ...(cosa ? [' con ', cosa] : []),
+        b.costo === 4 ? '\n\nIl sito riceve l\'accesso al tuo account.' : '\n\nLa password, se serve, la scrivi tu: Filo non scrive credenziali.'];
     }
     if (b.genere === 'invio' && b.verbo) return [b.verbo, ...dove, ...(cosa ? [' premendo ', cosa] : []), ...destinatari().parti(b.destinatari)];
     if (b.genere === 'invio') return ['Inviare', ...dove, ...(cosa ? [' con ', cosa] : []), ...destinatari().parti(b.destinatari), '\n\nIl sito riceve quello che c\'è nel modulo.'];
