@@ -173,7 +173,7 @@ test('Modifica e Salva mandano i campi ripuliti, solo i toccati cambiano, e la r
   await expect(form).toHaveCount(0);
   const [salva] = await inviati(page, 'ricorrente_salva');
   expect(salva.ricorrente).toEqual({
-    id: 'rev-domande', nome: 'Revisione serale', testo: REVISIONE.testo, giorni: [1, 2, 3, 4, 5, 6], ora: '21:15', ambito: 'coda',
+    id: 'rev-domande', nome: 'Revisione serale', testo: REVISIONE.testo, giorni: [1, 2, 3, 4, 5, 6], ora: '21:15', ambito: 'rami',
     urgenza: 46, modello: 'sonnet', sforzo: 'xhigh', tettoUsd: null, attivo: true, domandaFineTurno: 'Cosa ti è mancato?',
   });
   await expect(r.locator('.mg-cp-nome')).toHaveText('Revisione serale');
