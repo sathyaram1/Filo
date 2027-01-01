@@ -72,7 +72,7 @@ Salute.imposta({
     renameSync(v.percorso, scheda.file);
     return { ok: true, peso: v.peso, custodia: id };
   },
-  adesso: () => c.adesso, fermo: () => 600, cartella: () => c.custodia, intervista: async () => ({ finita: c.finita }),
+  adesso: () => c.adesso, fermo: () => 600, intervista: async () => ({ finita: c.finita, da: c.cominciata }),
   turnoInCorso: () => c.occupato, conta: (e) => c.conti.push(e), cambiata: () => {}, annuncia: () => {},
 });
 const messaggi = async () => (await Chats.list()).flatMap((x) => x.messages).filter((m) => m.spontaneo);
