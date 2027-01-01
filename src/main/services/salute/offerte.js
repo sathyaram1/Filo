@@ -68,6 +68,11 @@ Parte 'windows' {
   }
   Elenco $out
 }
+# Di firmware ne arrivano tanti (il touchpad, la ricarica): quello che accende il computer è di tipo 1 nell'elenco di UEFI.
+function Sistema([string]$hw) {
+  if ($hw -notmatch '(\{[0-9a-fA-F-]{36}\})') { return $false }
+  (Get-ItemProperty -LiteralPath ('HKLM:\HARDWARE\UEFI\ESRT\' + $matches[1]) -ErrorAction SilentlyContinue).Type -eq 1
+}
 Parte 'pilota' {
   $out = New-Object System.Collections.ArrayList
   foreach ($u in (Cerca "IsInstalled=0 and IsHidden=0 and Type='Driver'")) {
