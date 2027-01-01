@@ -33,6 +33,8 @@ const CASI = [
   { _gestione: { nome: 'n', dopo: '1', prima: '2', allenta: true } },
   { operazione: 'crea' },
   { operazione: 'elimina' },
+  { operazione: 'sistema' },
+  { operazione: 'guarda' },
   { _daSola: true },
   { cosa: 'fotogramma' },
 ];
