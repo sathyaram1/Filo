@@ -207,7 +207,7 @@ function decidiAllAvvio({ piattaforma, versioneInUso, modo, pronto, installatore
     return apri(dopo, dopo.falliti >= TENTATIVI_DA_SOLI);
   }
   if (!piano(piattaforma, modo).allAvvio || p.tentativi >= TENTATIVI_DA_SOLI) return apri(p);
-  if (automatici === false && chiesta !== p.versione) return apri(p);
+  if ((automatici === false || p.rifiutata) && chiesta !== p.versione) return apri(p);
   if (installatoreValido !== true) return apri(null);
   return { azione: 'installa', pronto: { ...p, tentativi: p.tentativi + 1 }, avvisa: false };
 }
