@@ -414,7 +414,7 @@ test('nascondere e ripristinare: «come all’inizio» rimette anche le carte di
 // #2556.1 — chi torna alla disposizione di partenza non perde la sua.
 test('la disposizione di partenza mette da parte quella dell\'utente, che torna intera anche dopo un riavvio', () => {
   const [A, B, N] = ['a', 'b', 'n'].map((x) => `${C.PREFISSO_COLLEGAMENTO}${x}`);
-  let mia = C.applica(diPrima(), { tipo: 'collegamenti', ids: [A, B] }).layout;
+  let mia = C.applica(C.applica(conTutte(), { tipo: 'collegamenti', ids: [A, B] }).layout, { tipo: 'rinnova' }).layout;
   for (const m of [{ tipo: 'togli', carta: 'mazzi' }, { tipo: 'sposta', carta: 'cerca', cella: 17 }, { tipo: 'togli', carta: 'profilo' }, { tipo: 'nascondi', chiave: 'crediti' }]) mia = C.applica(mia, m).layout;
   assert.equal(C.diPartenza(mia), false);
   const parte = C.normalizza(JSON.parse(JSON.stringify(C.applica(mia, { tipo: 'ripristina' }).layout)));
