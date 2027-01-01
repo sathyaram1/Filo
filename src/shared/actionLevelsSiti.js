@@ -117,7 +117,7 @@
       // letto nel turno) sale a costo 2, e il popup mostra la query. Il
       // flag `_exfil` lo calcola il main (→ urlExfil.js); mai l'LLM.
       costo: (a) => (a && a._exfil ? 2 : 0),
-      uscita:(a) => String((a && (a.query ?? a.q ?? a.testo ?? a.text)) || ''),
+      uscita: (a) => String((a && (a.query ?? a.q ?? a.testo ?? a.text)) || ''),
       describe: (a) => {
         const q = a.query || a.q || a.testo || a.text || '';
         if (a && a._exfil) {
@@ -132,7 +132,7 @@
     // Con `sfondo` cambia anche lo sfondo della home (#3498): costo 1, come IMPOSTA_ESTETICA.
     IMMAGINI_WEB: {
       costo: (a) => (a && a._exfil ? 2 : modoSfondo(a) ? 1 : 0),
-      uscita:(a) => ricercaImmaginiDi(a),
+      uscita: (a) => ricercaImmaginiDi(a),
       describe: (a) => {
         const q = ricercaImmaginiDi(a);
         if (a && a._exfil) {
