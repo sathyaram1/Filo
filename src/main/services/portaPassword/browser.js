@@ -101,7 +101,7 @@ function lancia(b, cartella, { spawn = require('node:child_process').spawn } = {
 function apriPagina(b, { platform = process.platform, spawn = require('node:child_process').spawn } = {}) {
   if (platform !== 'darwin') return false;
   try {
-    const c = spawn('/usr/bin/open', ['-a', b.app, b.pagina], { detached: true, stdio: 'ignore' });
+    const c = spawn('/usr/bin/open', ['-a', b.app, b.pagina], { detached: true, stdio: 'ignore', windowsHide: true });
     c.once('error', () => {});
     c.unref();
     return true;
