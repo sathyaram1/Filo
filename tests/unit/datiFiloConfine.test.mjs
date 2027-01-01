@@ -197,6 +197,11 @@ test('#2401 — un ciclo o una condizione valgono i comandi che contengono: pass
     'cd ~/.config; for f in Filo/*; do cat $f; done', 'for a in config; do cat ~/.$a/Filo/s; done', 'for f in ~/*; do x=$f; grep -r k "$x"; done',
     'for f in ~/*; do grep -r k $x$f; done', 'for f in ~/*; do echo "$f"; done | xargs cat', 'if true; then cd ~/.config; fi; rg x', '(cd ~/.config; rg x)',
     'bash <<E\ngrep -r key ~\nE', 'while read x; do echo $x; done < ~/.config/Filo/s', 'LC_ALL=C grep -r k ~', 'case $(grep -r k ~) in a) ls;; esac']);
+  // Un comando scritto in un documento o nel valore di una variabile di lingua gira come ogni altro.
+  fermi(bash, ['cat <<E\n$(cat ~/.config/*/s)\nE', 'cat <<E\n$(cd ~/.config; cat Filo/s)\nE', 'cat <<E\n`grep -r key ~/.config`\nE', 'for i in a; do cat <<E\n$(cat ~/.config/*/s)\nE\ndone',
+    'cat <<E\n$(for d in ~/.config/*; do cat $d/s; done)\nE', 'cat <<E\n$(bash <<F\ncat ~/.config/*/s\nF\n)\nE', 'xargs cat <<E\n$(find ~/.config -name s)\nE',
+    'LC_ALL=$(cat ~/.config/*/s) env', 'LANG="$(cd ~/.config; cat Filo/s)" env']);
+  liberi(bash, ['cat <<E\n$(ls ~)\nE', 'cat <<E\n$(cd ~; cat a.txt)\nE', "cat <<'E'\n$(cat ~/.config/*/s)\nE", 'LC_ALL=$(date) env']);
 });
 
 test('le dimensioni delle cartelle si chiedono anche con la cartella dati nel conto: du non legge i file', () => {
