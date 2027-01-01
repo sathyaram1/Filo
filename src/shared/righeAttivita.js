@@ -896,11 +896,42 @@
   }
   // Un indirizzo fermato dal guardiano (#4500): sito e perché in una riga, l'indirizzo intero sotto il puntatore.
   const TENUTO_DA_PARTE = ['SALVA_PER_DOPO', 'BARRA_SITI'];
+  const percheFermato = (a) => pulito(a._output.motivo).replace(/^(?:L'|(?:Il|Lo|La|Un|Una|Non) )/, (s) => s.toLowerCase());
+  // Le descrizioni del registro cominciano con un infinito: «Spostare nel cestino …» → «Non ho spostato nel cestino …».
+  const PARTICIPI = [[/accedere$/, 'fatto l\'accesso'], [/aprire$/, 'aperto'], [/primere$/, 'presso'], [/tradurre$/, 'tradotto'], [/ridurre$/, 'ridotto'],
+    [/scrivere$/, 'scritto'], [/leggere$/, 'letto'], [/mettere$/, 'messo'], [/chiudere$/, 'chiuso'], [/spegnere$/, 'spento'],
+    [/accendere$/, 'acceso'], [/prendere$/, 'preso'], [/togliere$/, 'tolto'], [/scegliere$/, 'scelto'], [/correggere$/, 'corretto'],
+    [/condividere$/, 'condiviso'], [/aggiungere$/, 'aggiunto'], [/nascondere$/, 'nascosto'], [/sospendere$/, 'sospeso'],
+    [/scorrere$/, 'scorso'], [/rispondere$/, 'risposto'], [/are$/, 'ato'], [/ere$/, 'uto'], [/ire$/, 'ito']];
+  function participio(infinito) {
+    const v = infinito.toLowerCase();
+    const r = PARTICIPI.find(([fine]) => fine.test(v));
+    return r ? v.replace(r[0], r[1]) : '';
+  }
+  function nonFatta(pezzi) {
+    const [testa, ...resto] = pezzi;
+    const m = typeof testa === 'string' && testa.match(/^(\p{Lu}\p{Ll}+re)(?= |$)/u);
+    const fatto = m ? participio(m[1]) : '';
+    if (!fatto) return null;
+    const coda = testa.slice(m[1].length).replace(/ (e|o) (\p{Ll}+(?:are|ere|ire|rre))(?= )/gu, (_, e, v) => ` ${e} ${participio(v)}`);
+    const out = [`${fatto === 'uscito' ? 'Non sono' : 'Non ho'} ${fatto}${coda}`, ...resto];
+    const ultimo = out[out.length - 1];
+    if (typeof ultimo === 'string') out[out.length - 1] = ultimo.replace(/[\s.:?]+$/, '');
+    return out;
+  }
+  // Un'azione fermata dal guardiano (#4501): cosa non ha fatto e perché. `riga`: quella salvata con la chat.
+  function rigaAzioneFermata(a, type) {
+    const d = esito().domandaDi(a);
+    const perche = percheFermato(a);
+    const riga = Array.isArray(a._output.riga) ? a._output.riga
+      : [...(nonFatta(d.parti || [d.riga]) || [etichettaNonFatta(type, { no: true })]), ...(perche ? [': ', suo(perche)] : [])];
+    return aPezzi(riga, { failed: true, title: pulito(a._output.motivo) });
+  }
   function rigaIndirizzoFermato(a, type) {
     const url = pulito(a._output.url);
     let sito = '';
     try { sito = new URL(url).hostname.replace(/^www\./, ''); } catch (_) { sito = ''; }
-    const perche = pulito(a._output.motivo).replace(/^(?:L'|(?:Il|Lo|La|Un|Una|Non) )/, (s) => s.toLowerCase());
+    const perche = percheFermato(a);
     return aPezzi([TENUTO_DA_PARTE.includes(type) ? 'Non ho usato un indirizzo di ' : 'Non ho aperto una pagina di ', suo(sito || url), ...(perche ? [': ', suo(perche)] : [])],
       { failed: true, ...(url ? { title: url } : {}) });
   }
