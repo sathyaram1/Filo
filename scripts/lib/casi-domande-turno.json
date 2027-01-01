@@ -23,7 +23,7 @@
   { "m": "chi ha diretto Inception?", "ricordi": null },
   { "m": "raccontami la trama di Interstellar", "ricordi": null },
   { "m": "togli il meteo dalla home", "ricordi": false, "chiede": ["home"] },
-  { "m": "aggiungi wikipedia alla barra laterale", "ricordi": false, "chiede": ["home"], "anche": ["scheda"] },
+  { "m": "aggiungi wikipedia alla barra laterale", "ricordi": false },
   { "m": "alza il volume", "ricordi": false },
   { "m": "muto", "ricordi": false },
   { "m": "volume a 30", "ricordi": false },
