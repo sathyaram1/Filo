@@ -99,6 +99,8 @@
   // Dove stava un gruppo `( \u2026 )`: un valore che si conosce solo eseguendolo (vedi `smonta`).
   const SEGNO_GRUPPO = '\uE000';
   const SEGNAPOSTO = `$_${SEGNO_GRUPPO}`;
+  // Dove va l'ultimo argomento del comando prima (`$_`), che si conosce comando per comando (cmdAlbero.js).
+  const SEGNO_ULTIMO = '\uE003';
   // `'` e `\"` dove sono un carattere qualunque (vedi `comeLaShell`): nessun controllo li prende per virgolette.
   const APICE_TESTO = '\u02BC';
   const VIRGOLETTE_TESTO = '\u02BA';
