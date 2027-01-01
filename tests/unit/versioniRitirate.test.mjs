@@ -94,6 +94,13 @@ function memoriaFinta() {
 const vive = (tipo) => carte.filter((n) => !n.dismissed && (!tipo || n.action?.tipo === tipo)).map((n) => n.action.versione);
 const calma = async () => { for (let i = 0; i < 40; i++) await new Promise((r) => setImmediate(r)); };
 
+// Una versione pronta ha la sua carta solo dopo un giorno passato senza un momento buono (#4296).
+const dopoUnGiorno = async (registro) => {
+  registro.ora += 24 * 3600 * 1000;
+  await registro.giro();
+  await calma();
+};
+
 async function avvia({ piattaforma = 'win32', modo, automatici = true, ...m } = {}) {
   const mondo = { inUso: IN_USO, ultima: '0.3.12', suGitHub: ['0.3.9', '0.3.10', '0.3.11', '0.3.12'], ritirate: [], ...m };
   mondo.pubblicate ||= [...mondo.suGitHub].reverse();
