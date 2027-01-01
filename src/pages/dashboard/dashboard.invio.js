@@ -23,6 +23,7 @@ async function riscattaDallaChat(testo) {
 // testo porta un nome scelto da altri.
 async function submitMessage(text, { daModello = false, soloTesto = false, daFuori = false } = {}) {
   if ((!text && pendingImages.length === 0 && pendingFiles.length === 0 && !riferimenti.length && (soloTesto || !Rispondi.commenti())) || sending) return;
+  barra?.inviata();
   const c = soloTesto && text ? composizione(text, { daFuori, incollati: daFuori ? [text] : [] }) : prendiComposizione(text);
   await inviaComposto(c, { daModello });
 }
