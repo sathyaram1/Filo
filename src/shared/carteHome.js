@@ -526,7 +526,8 @@
 
   const uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-  const GRIGLIA_PIENA = 'la griglia è piena: prima metti un\'app nel «+»';
+  const GRIGLIA_PIENA = 'la griglia è piena: prima togli o rimpicciolisci un\'app';
+  const NON_ENTRA = 'lì non ci sta: prima togli, sposta o rimpicciolisci un\'app';
   // L'avviso di chi è finito nel «+» chiuso: il nuovo che non ci sta, o l'app che gli ha fatto posto (#2711.2). Una
   // frase sola per l'avviso, la riga della chat e Filo; a pezzi, un nome può essere un riquadro `{ citazione }`.
   function partiNelPiu(nomi) {
