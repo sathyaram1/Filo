@@ -668,14 +668,16 @@
     if (tipo !== 'aggiungi' && tipo !== 'sposta') return [l, 'mossa sconosciuta'];
     if ((tipo === 'aggiungi' || dove < 0) && cella == null && suRif == null && !m.verso) {
       if (dove >= 0) return [l];
-      const libero = l.griglia.indexOf(null);
-      if (libero < 0) return [l, GRIGLIA_PIENA];
-      return [posa(l, id, libero)];
+      for (const [w, h] of misureIngresso(l, id)) {
+        const libero = liberaIn(l, w, h);
+        if (libero >= 0) return posa(l, id, libero, [w, h]);
+      }
+      return [l, GRIGLIA_PIENA];
     }
-    if (cella != null) return [posa(l, id, cella)];
-    if (suRif != null) return [posa(l, id, suRif)];
-    if (m.verso === 'cima') return [posa(l, id, 0)];
-    if (m.verso === 'fondo') return [posa(l, id, CELLE - 1)];
+    if (cella != null) return mette(cella);
+    if (suRif != null) return mette(suRif);
+    if (m.verso === 'cima') return primoCheVa(tutte);
+    if (m.verso === 'fondo') return primoCheVa(tutte.reverse());
     if (!m.verso) return [l, `dove? serve un verso, un posto da 1 a ${CELLE} o un'altra app della griglia`];
     if (!Object.prototype.hasOwnProperty.call(PASSI, m.verso)) return [l, rifiutoVerso(m.verso, true)];
     if (dove < 0) return [l, 'è nel «+»: prima va rimessa in vista'];
