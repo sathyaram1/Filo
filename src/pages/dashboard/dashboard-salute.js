@@ -151,7 +151,7 @@
 
   function monta(bolla, salute) {
     bolle.set(bolla, { salute: { id: salute.id, tipo: salute.tipo, voce: salute.voce || '' }, vista: null });
-    bolla.classList.add('dash-salute');
+    bolla.classList.add('dash-salute', `dash-salute-${salute.tipo}`);
     rileggi(bolla);
   }
 
