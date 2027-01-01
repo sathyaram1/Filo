@@ -26,6 +26,7 @@ dentro un sito. Stessa forma di [`PATTERNS.md`](PATTERNS.md), che dice anche com
 - **[Un protocollo di sistema ti consegna tutto: filtra l'host, e distingui il silenzio dal rifiuto](patterns/un-protocollo-di-sistema-ti-consegna-tutto-filtra-lhost.md)** — Altri host: silenzio. Il nostro scritto male: si dice.
 - **[Anonimo si guarda campo per campo, non a colpo d'occhio](patterns/anonimo-si-guarda-campo-per-campo.md)** — «Dice chi è stato?» si chiede a ogni campo; uno non riscrivibile si rifiuta.
 - **[Il computer si comanda con script fissi, e i parametri stanno nell'ambiente](patterns/il-computer-si-comanda-con-script-fissi.md)** — I nomi si risolvono contro l'elenco vero; chat e tasti, stessa porta.
+- **[Il modello propone, e il codice decide cosa si tocca sul computer](patterns/il-modello-propone-e-il-codice-tocca-il-computer.md)** — Elenco chiuso di tipi, ogni voce ricontrollata prima, custodia di 30 giorni.
 - **[Chi suona sono i programmi e le schede, in una lista sola](patterns/chi-suona-sono-i-programmi-e-le-schede.md)** — Titoli e nomi delle uscite restano fuori dal modello e dai siti.
 - **[Leggere in blocco i file dell'utente: il cloud resta nel cloud](patterns/leggere-in-blocco-i-file-dell-utente-il-cloud.md)** — Su Mac niente Documenti, Scrivania e Download prima di una richiesta.
 - **[Una somma su meno di cinque copie non dice il numero](patterns/una-somma-su-meno-di-cinque-copie-non-dice-il-numero.md)** — Si scrive «meno di 5», e la soglia la applica il main.
