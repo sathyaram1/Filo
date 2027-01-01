@@ -32,6 +32,7 @@ test('la cassaforte la aprono solo le righe della proposta, il salvataggio, i su
     'src/main/proposteSalvataggio.js',
     'src/main/services/cassaforte.js',
     'src/main/services/handlers/credenziali.js',
+    'src/main/services/portaPassword/index.js',
     'src/main/services/segretiCustoditi.js',
   ]);
 });
