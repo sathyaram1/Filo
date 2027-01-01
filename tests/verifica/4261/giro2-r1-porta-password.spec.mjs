@@ -1,5 +1,5 @@
 // Verifica #4261, giro 2: l'app «Sicurezza di Windows» già aperta ferma la strada automatica; dopo «Non ora» la chat
-// mostra all'utente la frase scritta per il modello.
+// mostra all'utente la frase scritta per il modello; l'intervista non sente il rifiuto; il file ha due regole.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test as base, expect, aspettaFinestra } from '../../fixtures/electron.mjs';
