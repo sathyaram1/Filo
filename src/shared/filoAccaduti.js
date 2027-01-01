@@ -203,6 +203,9 @@
   const testo = (s) => (typeof s === 'string' ? s.trim() : '');
   const riuscito = (r) => oggetto(r) && r.ok !== false && !stringa(r.error);
   const erroreDi = (r) => (oggetto(r) ? [r.error, r.errore, r.frase].find(stringa) : '') || 'non riuscita';
+  // In chat la stessa mossa ha un nome suo: senza, il segno direbbe «misura» a chi rilegge.
+  const OPERAZIONE_CARTA = (x) => (x.tipo === 'misura' ? { operazione: Number(x.passo) < 0 ? 'riduci' : 'ingrandisci' }
+    : x.tipo === 'annulla' ? { operazione: 'annulla' } : {});
   const GESTI = {
     filo_installa_aggiornamento: {
       azione: () => ({ type: 'INSTALLA_AGGIORNAMENTO' }),
