@@ -4,9 +4,7 @@
 (function (global) {
   'use strict';
 
-  if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');
-  if (!global.SN_LIVELLI_FONTI && typeof require === 'function') require('./actionLevelsFonti.js');
-  const { cit, elenco, cartellaFotoFuori } = global.SN_LIVELLI_COMUNI;
+  if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');  const { cit, elenco, cartellaFotoFuori } = global.SN_LIVELLI_COMUNI;
   const { fonteDocumento } = global.SN_LIVELLI_FONTI;
 
   // Perché la cartella di CERCA_DOCUMENTI esce dal perimetro ('' se ci sta, o se si cerca nelle cartelle di sempre).
