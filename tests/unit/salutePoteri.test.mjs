@@ -68,13 +68,53 @@ test('chi si collega senza conoscere il segno non passa per il processo di Filo;
   s.chiudi();
 });
 
+let finito;
+const lancia = async (c) => {
+  const p = spawn(POWERSHELL, ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(c, 'utf16le').toString('base64')], { env: ENV_POWERSHELL, stdio: 'ignore' });
+  finito = new Promise((ok) => p.once('exit', ok));
+  return '';
+};
+/** La risposta del copione vero a un passo solo. */
+async function fai(voce, o) {
+  const s = await apri([voce], { ...o, lancia, attesaMs: TETTO_ATTESA_MS });
+  assert.equal(s.ok, true, s.causa);
+  const r = await s.passo({ fai: 'passo', id: voce.id }, TETTO_ATTESA_MS);
+  s.chiudi();
+  await finito;
+  return r;
+}
+
+const soloWindows = { skip: process.platform !== 'win32' && 'serve Windows: lo prova GitHub' };
+test('Windows: un disinstallatore che sta dove scrive chiunque non gira coi poteri', soloWindows, async (t) => {
+  const dir = cartellaTemporanea('filo-poteri-');
+  const esca = join(dir, 'via.exe');
+  const segno = join(dir, 'girato.txt');
+  copyFileSync(join(process.env.SystemRoot, 'System32', 'cmd.exe'), esca);
+  const chiave = `Filo prova ${process.pid}`;
+  const reg = (...a) => spawnSync('reg.exe', a, { encoding: 'utf8' });
+  const ramo = (r) => `${r}\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${chiave}`;
+  const scrivi = (r) => [['DisplayName', chiave], ['UninstallString', `"${esca}" /c echo x>"${segno}"`]].every(([n, v]) => reg('add', ramo(r), '/v', n, '/t', 'REG_SZ', '/d', v, '/f').status === 0);
+  const voce = (r) => ({ id: 'p1', tipo: 'programma', ramo: r, chiave, nome: chiave, come: 'mano' });
+  t.after(() => { for (const r of ['HKLM', 'HKCU']) reg('delete', ramo(r), '/f'); togliCartella(dir); });
+  // La controprova: lo stesso disinstallatore, lanciato come l'utente, gira.
+  assert.ok(scrivi('HKCU'));
+  await fai(voce('HKCU'), { mio: true });
+  assert.ok(existsSync(segno), 'la prova non lancia niente: non direbbe nulla');
+  rmSync(segno);
+  if (!scrivi('HKLM')) {
+    assert.ok(!process.env.CI, 'in GitHub si è amministratori: la prova deve girare');
+    t.skip('per scrivere la voce serve un amministratore');
+    return;
+  }
+  assert.equal((await fai(voce('HKLM'))).causa, 'mano');
+  assert.equal(existsSync(segno), false);
+});
+
+test('Windows: un BIOS diverso da quello scritto nella proposta ferma tutto prima di toccarlo', soloWindows, async () => {
+  assert.equal((await fai({ id: 'b1', tipo: 'bios', uid: UID, rev: 1, prima: 'Filo prova 0.0' })).causa, 'cambiato');
+});
+
 test('il copione vero: fa solo i suoi passi, per id, e un file cambiato dopo il lancio non gira', { skip: !POWERSHELL && 'niente PowerShell su questa macchina: lo prova GitHub' }, async () => {
-  let finito;
-  const lancia = async (c) => {
-    const p = spawn(POWERSHELL, ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(c, 'utf16le').toString('base64')], { env: ENV_POWERSHELL, stdio: 'ignore' });
-    finito = new Promise((ok) => p.once('exit', ok));
-    return '';
-  };
   const s = await apri([{ ...opera, ramo: 'HKCU', chiave: 'Filo prova che non esiste' }], { mio: true, lancia, attesaMs: TETTO_ATTESA_MS });
   assert.equal(s.ok, true, s.causa);
   assert.deepEqual(await s.passo({ fai: 'passo', id: 'p1' }, TETTO_ATTESA_MS).then((r) => [r.ok, r.gia]), [true, true], 'non c\'è più: è già tolto');
