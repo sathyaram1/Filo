@@ -1102,7 +1102,22 @@
   const fraseRicordoFermo = (mossa) => (mossa === 'correggi' || mossa === 'dimentica' ? 'un ricordo non è stato cambiato' : 'un ricordo non è stato salvato');
   // Le righe salvate prima di #4500 non hanno un nome loro.
   const idRicordo = (o) => (o && (o.id || (o.imparato ? `${o.imparato.ts}|${o.imparato.text}` : ''))) || '';
-  const indirizzoFermato = (a) => !!(a && a._executed === false && a._output && a._output.blocked === 'guardiano');
+  const fermataDalGuardiano = (a) => !!(a && a._executed === false && a._output && a._output.blocked === 'guardiano');
+  // Le fermate di una risposta che valgono ancora: se la stessa azione poi è partita, o è chiesta qui sotto, la riga mentirebbe.
+  function fermateRimaste(azioni) {
+    const l = (Array.isArray(azioni) ? azioni : []).filter(Boolean);
+    const firma = (a) => (global.SN_ACTION_LEVELS ? global.SN_ACTION_LEVELS.firmaModifica(a) : '');
+    const poi = new Set(l.filter((a) => !fermataDalGuardiano(a) && (a._executed === true || a._confirm)).map(firma));
+    const viste = new Set();
+    return l.filter((a) => {
+      if (!fermataDalGuardiano(a)) return false;
+      if (a._output.url || a._output.riga) return true;
+      const f = firma(a);
+      if (poi.has(f) || viste.has(f)) return false;
+      viste.add(f);
+      return true;
+    });
+  }
   // Vale anche per «Mi ricorderò» del benvenuto: la riga può stare nel profilo o nelle preferenze, e non si nomina.
   const LEZIONE_UNITA = 'L\'ho già unito ad altro che so di te, si toglie dal quaderno delle memorie';
   function rigaArchivio(a) {
