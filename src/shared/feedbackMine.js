@@ -26,7 +26,7 @@
   const MAX_ID = 2000;
 
   function vuoto() {
-    return { ids: [], checkedAt: 0, ereditaFinoA: 0, ereditaUltimoGiro: 0 };
+    return { ids: [], checkedAt: 0, versione: '', ereditaFinoA: 0, ereditaUltimoGiro: 0 };
   }
 
   /** Lo stato normalizzato, qualunque cosa ci fosse su disco. PURA. */
