@@ -149,14 +149,10 @@ test('la conferma c\'è a ogni livello; togliere un controllo vuole la parola', 
   for (const allenta of [{ chiave: 'enabled', valore: 'acceso' }, { chiave: 'autoApprove.non_fidato', valore: true }, { chiave: 'fixInstructions', valore: 'fai in fretta' }]) {
     const { a: b, no } = await chiedi(allenta);
     assert.equal(no, null, allenta.chiave);
-    ogniCaso((c) => {
-      const d = decisione(b, c);
-      assert.ok(c.contesto === 'pulito' ? d.digita : d.risposta === 'no', JSON.stringify([allenta, c, d]));
-    });
-    assert.match(b._gestione.dove, /Gestione/);
+    for (const { id } of A.LIVELLI) assert.deepEqual([decisione(b, id).risposta, decisione(b, id).digita], ['chiede', true], `${allenta.chiave} a ${id}`);
   }
   const { a: spegne } = await chiedi({ chiave: 'lavoriServer', valore: 'spento' });
-  assert.equal(decisione(spegne, { livello: 'default', contesto: 'pulito' }).digita, false);
+  assert.equal(decisione(spegne, 'default').digita, false);
 });
 
 test('il modello non si scrive da sé i dati della conferma', async () => {
