@@ -121,17 +121,18 @@ async function esporta({ driver, browser, lancia, salvaIn, arrivato, segnale, pa
   });
   if (!scritta || !await mani.invio(f, scritta)) return fine('guidata');
 
-  let vuotoDa = 0;
+  let mancaDa = 0;
   const comando = await finche(tempi.pagina, async () => {
     const nodi = await albero(f);
     if (!sullaPagina(nodi, browser)) return null;
     const c = comandoEsporta(nodi);
-    if (c !== 'vuoto') { vuotoDa = 0; return c; }
+    if (typeof c !== 'string') { mancaDa = 0; return c; }
     // L'elenco delle password arriva un attimo dopo la pagina.
-    vuotoDa = vuotoDa || Date.now();
-    return Date.now() - vuotoDa >= tempi.assente ? c : null;
+    mancaDa = mancaDa || Date.now();
+    return Date.now() - mancaDa >= tempi.assente ? c : null;
   });
-  if (comando === 'vuoto') return fine('vuoto');
+  if (comando === 'senzaTasto') return fine('senzaTasto');
+  if (comando === 'cambiato') return fine('guidata', { sullaPagina: true, senzaTasto: true });
   if (!comando) return fine('guidata');
   if (comando.stato && comando.stato.abilitato === false) return fine('vietato');
   const aperte = new Set(((await finestre()) || []).map((x) => x.id));
