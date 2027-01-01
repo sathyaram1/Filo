@@ -389,7 +389,7 @@
     per() {
       this.i += 3;
       this.spazi();
-      const m = /^([A-Za-z_]\w*)(?=[ \t\n;])/.exec(this.s.slice(this.i, this.i + 200));
+      const m = this.qui(/([A-Za-z_]\w*)(?=[ \t\n;])/y);
       if (!m) no();
       this.i += m[0].length;
       this.spaziEAcapo();
