@@ -167,14 +167,42 @@
       if (verso && zoom.k <= 1 && opts.sfoglia && opts.sfoglia(verso)) e.preventDefault();
     });
 
-    const colonna = global.SN_FOTO_COLONNA.crea({
-      host: radice,
-      chiudi: opts.chiudi,
-      voci: () => (opts.voci && corrente ? opts.voci(corrente) : []),
+    // ── la barra destra: c'è finché c'è una foto ──
+    const app = global.SN_FOTO_APP.crea({
       cercaDati: () => (lettore.proposte ? lettore.proposte.cercaDati() : null),
+      file: opts.file,
+      lasciata: (id, x, y) => !!(lettore.proposte && lettore.proposte.accogli(global.SN_PANNELLI_APP.nome('foto', id), x, y)),
     });
-
-    if (!opts.chiudi) colonna.accendi(true);
+    let pannello = null;
+    pannello = global.SN_PANNELLO_DESTRO.crea({
+      app: global.SN_FOTO_APP.APP, elementi: app.definizioni, ...app.extra, spento: true, suCambio: () => stringi(),
+      appartiene: global.SN_FOTO_PIANO.appartiene,
+    });
+    app.collega(pannello);
+    window.addEventListener('resize', () => stringi(true));
+    function accendi(si) {
+      if (si === !!pannello.app) return;
+      pannello.cambiaApp(si ? global.SN_FOTO_APP.APP : '', si ? app.definizioni : {});
+      stringi(true);
+    }
+    if (opts.chiudi) {
+      const x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'fv-chiudi';
+      x.setAttribute('aria-label', 'Chiudi la foto');
+      x.dataset.tip = 'Chiudi la foto';
+      x.innerHTML = global.SN_FOTO_BOX.icona('chiudi', 18);
+      x.addEventListener('click', () => opts.chiudi());
+      radice.appendChild(x);
+    }
+    // Esc toglie una cosa alla volta; l'elenco e una pagina aperta nella barra li chiude la griglia, prima di arrivare qui.
+    function esci() {
+      if (lettore.proposte && lettore.proposte.chiudiRisposta()) return true;
+      if (pannello.aperto() && !pannello.bloccato()) { pannello.chiudi(); return true; }
+      if (zoom.k > 1) { ingrandisci(1, 0, 0); return true; }
+      if (opts.chiudi) { opts.chiudi(); return true; }
+      return false;
+    }
 
     // `src` è l'originale: quello che si vede può essere la versione modificata. `chiave` riconosce la stessa foto riaperta;
     // il resto va alla sessione com'è (storia, conserva, uscita).
