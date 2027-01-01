@@ -253,7 +253,7 @@ test('#479: scaricare chiede un OK, dentro le chiavi è un costo 4, e il popup d
   ]) {
     const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando });
     expect(r.executed, comando).toBe(false);
-    expect(r.no, `${comando}: dopo una lettura un costo 4 non parte`).toBe(true);
+    expect(r.needsConfirm, comando).toBe(3);
   }
 
   // Le altre forme di scaricare, `--spider` compreso, valgono come il download: nessuna esenzione letta dal testo.
