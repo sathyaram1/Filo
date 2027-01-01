@@ -427,7 +427,7 @@
     const sonda = typeof ctx.esiste === 'function';
     // Il segno scritto nel comando stesso vale un nome qualunque.
     cmd = cmd.replace(/\uE0F2/g, '\uFFFD');
-    const { testo, ripristina } = conVariabili(cmd, ctx.variabili);
+    const { testo, ripristina } = conVariabili(cmd, ctx.variabili, P.shellPosix(c0));
     if (scrittaNelTesto(ripristina(testo), ctx, c0, dati)) return 'percorso';
     cmd = P.conSpaziVeri(cmd, c0);
     c0.nominati = nominatiIn(cmd, dati, c0);
