@@ -154,6 +154,8 @@ test('installatore della versione pronta sparito: la carta smette di dire «pron
   const { dati, file } = cacheFinta();
   await app.evaluate((_e, c) => { globalThis.__prova = globalThis.__filoUpdater.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: c, avvisoVero: false }); }, dati);
   await app.evaluate((_e, f) => { globalThis.__prova.finto.emit('update-downloaded', { version: '0.2.234', downloadedFile: f }); }, file);
+  await expect.poll(() => existsSync(join(dati, 'aggiornamento-pronto.json'))).toBe(true);
+  await unGiornoDopo(app);
   const pronta = home.locator('#accade .dash-carta[data-tipo="avviso"]', { hasText: '0.2.234' });
   await expect(pronta.locator('.dash-carta-az.principale')).toHaveText('Riavvia e aggiorna', { timeout: 10_000 });
 
