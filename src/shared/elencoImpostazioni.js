@@ -100,7 +100,7 @@
       }),
     } },
     { nome: 'Riavvio del computer', voci: {
-      'riavvioPc.acceso': siNo('Su Windows, quando un aggiornamento aspetta un riavvio Filo lo fa da solo a PC fermo e senza programmi aperti. Spento, resta l\'avviso dell\'ora fissata da Windows.'),
+      'riavvioPc.acceso': siNo('Il riavvio che un aggiornamento di Windows aspetta: Filo lo fa a PC fermo e senza programmi aperti.'),
       'riavvioPc.minuti': numero('Da quanti minuti il PC è fermo quando Filo lo riavvia.', limiti(global.SN_RIAVVIO_PC.LIMITI.minuti), 5),
       'riavvioPc.soloAvviso': siNo('Filo dice nella home che il riavvio aspetta, e non lo fa mai da solo.'),
     } },
