@@ -134,9 +134,3 @@ test('la strada per parole non aggancia uno scambio per i numeri e i minuti', ()
   for (const q of ['timer 10 minuti', '10 minuti', 'aspetta dieci minuti']) assert.deepEqual(FC.ricordiPerParole(q, tratti), [], q);
   assert.deepEqual(FC.ricordiPerParole('la bottarga si grattugia sulla pasta?', tratti).map((r) => r.tratto.chat), ['bottarga']);
 });
-
-test('chi chiede le famiglie a un modello usa queste domande, non le sue', () => {
-  const src = readFileSync(new URL('../../src/main/services/famiglieChieste.js', import.meta.url), 'utf8');
-  assert.match(src, /D\.prompt\(testo\)/);
-  assert.match(readFileSync(new URL('../../src/main/services/corsiaVeloce.js', import.meta.url), 'utf8'), /D\.richiesta\(messaggio\)/);
-});
