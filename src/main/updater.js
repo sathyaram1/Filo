@@ -1271,35 +1271,6 @@ function togliCarte(via, { tipi = [TIPO_DISPONIBILE] } = {}) {
   });
 }
 
-// Il marcatore resta diverso per sistema: unificarlo farebbe ricomparire un avviso già scartato.
-const AGGIORNAMENTO_BLOCCATO = {
-  darwin: {
-    tipo: 'aggiornamento-mac',
-    scarica: true,
-    testo: (v, dove) => `C'è la versione ${v} di Filo, ma su Mac non riesce a installarsi da sola.\n`
-      + `Scaricala da ${dove} e sostituisci l'app. Ci vuole un minuto.`,
-  },
-  linux: {
-    tipo: 'aggiornamento-linux',
-    scarica: true,
-    // Il file nuovo arriva senza il permesso di esecuzione, come il primo: se l'avviso non lo dice, il doppio clic non parte.
-    testo: (v, dove) => `C'è la versione ${v} di Filo, ma su Linux non riesce a installarsi da sola.\n`
-      + `Scaricala da ${dove}, sostituisci il file di Filo con quello nuovo e ridagli il permesso `
-      + 'di esecuzione (tasto destro, Proprietà, «Consenti l\'esecuzione»). Ci vuole un minuto.',
-  },
-};
-const INSTALLAZIONE_FALLITA = {
-  tipo: 'aggiornamento-windows',
-  scarica: true,
-  testo: (v, dove) => `La versione ${v} di Filo non è riuscita a installarsi, per due volte.\n`
-    + `Scaricala da ${dove} e aprila: si installa sopra quella che hai, e le tue cose restano.`,
-};
-// La carta della home con «Riavvia e aggiorna»: l'avviso a tempo se ne va in cinque secondi, lei finché serve.
-const PRONTO = { tipo: 'aggiornamento-pronto', kind: 'info' };
-// Quella che l'utente sta usando è stata ritirata (#2120): fuori da TIPI_AVVISO, che parla solo di versioni da prendere.
-const TIPO_RITIRATA = 'versione-ritirata';
-const TIPI_AVVISO = [AGGIORNAMENTO_BLOCCATO.darwin.tipo, AGGIORNAMENTO_BLOCCATO.linux.tipo, INSTALLAZIONE_FALLITA.tipo, PRONTO.tipo, TIPO_DISPONIBILE];
-
 // Una scheda per versione, e chi l'ha già scartata non se la ritrova. Il riconoscimento passa da `action`, che la
 // scheda non mostra.
 async function scriviAvviso(caso, versione) {
