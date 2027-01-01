@@ -45,7 +45,6 @@
       // arriva resta la domanda. Vuota o oltre il tetto → 1: niente da confermare, il dispatch la respinge. Così anche
       // `_tolta`, che scrive solo il main: dice una riga che l'utente ha tolto (D-65, #1565).
       costo: (a) => { const l = lezione(a); return l.testo && !l.rifiuto && !lezioneDellAccoglienza(a) && !(a && a._tolta === true) ? 2 : 1; },
-      campo: null,
       describe: (a) => {
         const l = lezione(a);
         if (!l.testo || l.rifiuto) return 'Ricordare una cosa';
@@ -58,7 +57,6 @@
       // dell'utente e di Filo sono di classe 1; sporcano le pagine visitate, le risposte nate da testo di altri e le
       // parole scritte nell'Aiuto sopra un sito (#1508, le ultime da `daFuori`).
       costo: 0,
-      campo: null,
       fonte: (a, out) => {
         const viste = fonteDiPagine(Array.isArray(out.pagine) ? out.pagine : [], 'visitate', MOTIVI_VISITATE);
         const c = Number(out.classeLetta);
@@ -77,7 +75,6 @@
     // arrivati da fuori tornano sospetti come la prima volta (§ Il sospetto non passa nel riassunto).
     ESPANDI_FILO: {
       costo: 0,
-      campo: null,
       fonte: (a, out) => {
         if (out && out.esterno) return { classe: 5, campo: 'web', chiave: 'filo:espanso', motivo: 'ho riletto il filo di quelle ore, con pagine e testi arrivati da fuori' };
         const c = Number(out && out.classeLetta);
@@ -91,14 +88,12 @@
     // sospetto dell'esito da cui viene, che il main tiene con le pagine.
     LEGGI_ESITO: {
       costo: 0,
-      campo: null,
       fonte: (a, out) => (out && out.fonte && Number(out.fonte.classe) > 0 ? { ...out.fonte } : null),
       describe: () => 'Leggere il seguito di un esito lungo',
     },
     LEGGI_MEMORIA: {
       // #2536.1 — la stessa memoria che la chat ha di solito nel CONTESTO: sola lettura, niente esce.
       costo: 0,
-      campo: null,
       describe: () => 'Rileggere la memoria',
       describeDone: () => 'Riletta la memoria',
     },
@@ -106,7 +101,6 @@
       // Cancella tutti i moduli di memoria di Filo (PROFILO, PREFERENZE, espansioni), le lezioni non ancora
       // compattate, il diario delle conversazioni e le righe nascoste del quaderno. Irreversibile: cancellare per sempre, costo 4.
       costo: 4,
-      campo: null,
       dove: 'Le righe della memoria e del diario le può togliere l\'utente, una per una, nel quaderno delle memorie (filo://quaderno/quaderno.html); '
         + 'le interviste di benvenuto conservate, con la × accanto a ciascuna in Preferenze (filo://preferences/preferences.html).',
       describe: () => 'Eliminare DEFINITIVAMENTE tutta la memoria di Filo: '
@@ -121,7 +115,6 @@
       // quaderno, da dove si rimettono: costo 1 (decisione dell'owner, #872). Il «per sempre» butta il testo: costo 4.
       // `_larga`: dal diario se ne va più di quello che la frase nomina (un giorno che dice anche altro, più righe): si chiede.
       costo: (a) => (a && a.per_sempre === true ? 4 : (a && a._larga ? 2 : 1)),
-      campo: null,
       dove: (a) => (a && a.per_sempre === true ? 'Senza «per sempre» la riga si nasconde, e dal quaderno delle memorie (filo://quaderno/quaderno.html) si cancella per sempre a mano.' : ''),
       describe: (a) => {
         const righe = Array.isArray(a && a._righe) ? a._righe : [];
@@ -145,7 +138,6 @@
     // decisione dell'owner). Il «per sempre» butta il testo: cancellare per sempre, costo 4. La chat la trova il main.
     TOGLI_CHAT: {
       costo: (a) => (a && a.per_sempre === true ? 4 : 1),
-      campo: null,
       dove: (a) => (a && a.per_sempre === true ? `Una conversazione l'utente la cancella per sempre a mano dalla home: tasto destro su un suo messaggio, «${perCancellare(a).voce}»; una nascosta, dal tasto «Cerca nel filo» fra le app a destra: tasto destro sul campo della ricerca, «Mostra le conversazioni nascoste».` : ''),
       describe: (a) => {
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -167,7 +159,6 @@
     },
     RIMETTI_CHAT: {
       costo: 1,
-      campo: null,
       describe: (a) => ['Rimettere nel filo la conversazione ', cit(String((a && a._titolo) || 'senza titolo').replace(/\s+/g, ' ').trim().slice(0, 80))],
       describeDone: (a) => {
         const o = (a && a._output) || {};
@@ -179,7 +170,6 @@
     // cancella (costo 4). Quali voci sono lo trova il main, e il loro contenuto non entra in nessuna frase.
     TOGLI_APPUNTI: {
       costo: (a) => (a && a.per_sempre === true ? 4 : 1),
-      campo: null,
       dove: (a) => (a && a.per_sempre === true ? 'L\'utente toglie per sempre le voci a mano da Impostazioni → Sicurezza, «Cronologia appunti»: «Rimuovi» accanto a una voce, «Svuota cronologia» per tutte.' : ''),
       describe: (a) => {
         const q = String((a && a._quali) || 'delle voci');
@@ -196,7 +186,6 @@
     },
     RIMETTI_APPUNTI: {
       costo: 1,
-      campo: null,
       describe: (a) => `Rimettere in vista nella cronologia degli appunti ${String((a && a._quali) || 'delle voci')}`,
       describeDone: (a) => {
         const o = (a && a._output) || {};
@@ -206,7 +195,6 @@
     // #3031 — sposta solo la vista della home (o ne apre una), niente cambia e niente esce → costo 0.
     VAI_ALLA_CHAT: {
       costo: 0,
-      campo: null,
       dove: 'L\'utente ci arriva a mano dalla home, col tasto «Cerca nel filo» fra le app a destra: tasto destro su un risultato, «Vai a questo punto del filo».',
       describe: (a) => ['Aprire nel filo la conversazione ', cit(String((a && a._titolo) || 'senza titolo').replace(/\s+/g, ' ').trim().slice(0, 80))],
       describeDone: (a) => {
@@ -223,7 +211,6 @@
         const l = correzione(a);
         return r.length === 1 && l.testo && !l.rifiuto ? 2 : 1;
       },
-      campo: null,
       describe: (a) => {
         const r = Array.isArray(a && a._righe) ? a._righe : [];
         const l = correzione(a);
