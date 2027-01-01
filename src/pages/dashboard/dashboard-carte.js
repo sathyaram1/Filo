@@ -842,6 +842,13 @@
       const st = el('div', `dash-carta-stato${c.grande ? ' grande' : ''}${c.lungo ? ' lungo' : ''}`, c.stato);
       // Uno stato lungo si accorcia a qualche riga: intero sta al passaggio del puntatore, e nel filo.
       if (!c.grande) st.title = c.hover || c.stato;
+      st.classList.toggle('porta', !!c.apriStato);
+      st.addEventListener('click', (e) => {
+        if (!art._carta.apriStato) return;
+        e.stopPropagation();
+        contaUso(art, 'clic');
+        art._carta.apriStato();
+      });
       art.appendChild(st);
     }
     if (c.avanza != null) {
