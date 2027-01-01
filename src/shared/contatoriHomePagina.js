@@ -95,7 +95,7 @@
       ];
       case 'risali': return [...nomi(FASCE_PEZZI)];
       case 'intervista_rifatta': return [RIAPERTA, ...prodotto(['fine'], [...passi(), COMPLETA])];
-      case 'proposta_sulla_pagina': return [...prodotto(TIPI_PROPOSTA, ESITI_PROPOSTA), ...prodotto(['email_account'], ['accettata'], COME_EMAIL)];
+      case 'proposta_sulla_pagina': return [...prodotto(TIPI_PROPOSTA, ESITI_PROPOSTA), ...prodotto(['email_account'], ['accettata'], COME_EMAIL), ...prodotto([SALUTE], ESITI_SALUTE)];
       case 'automatismo_fatto': return [...AUTOMATISMI];
       case 'automatismo_disfatto': return [...DISFACIBILI];
       default: return [];
