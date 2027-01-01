@@ -165,7 +165,7 @@
         const vera = jollyVeri(a);
         if (!/[*?[{]|\uE0F0/.test(vera)) return [];
         const aperte = graffe([vera]);
-        return (aperte || [vera]).flatMap((f) => puntiDi(ripristina(f), aperte ? { ...c, salita: 'aperte' } : c));
+        return (aperte || [vera]).map(ripristina).flatMap((f) => puntiDi(f, aperte ? { ...c, salita: 'aperte' } : c, !!aperte && /^-\S+$/.test(f)));
       });
     };
     const salgono = P.shellPosix(c) && !tagliato ? dentro(lette) : [];
