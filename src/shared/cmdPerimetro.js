@@ -934,6 +934,6 @@
     PS_IMPOSTA_AUTOMATICA_RE, PS_PARAMETRO_VARIABILE, nomiVariabili, shellPosix, forsePowerShell, forseDash, APICE_CHE_DASH_CHIUDE, graffe,
     segniInterni, argomenti, pezzi, dove, dentroCasa, nomeNorm, nomeCorto, cartellaDa, contesto, fuoriDa, valoreDuePunti, parametro, qualeFind,
     assolutoDi, perimetroDi, LETTORI, ELENCHI, ELENCHI_COL_TESTO, ELENCA_CARTELLA, operandiLettore, operandiGrep, operandiFindstr,
-    operandiSls, operandiRg,
+    operandiSls, operandiRg, sicura, fraApici,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
