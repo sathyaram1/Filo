@@ -512,7 +512,6 @@
     const righe = [];
     const cicli = new Map();
     let aTratti = false;
-    let diversa = false;
     let nota = true;
     const scritta = (p) => { if (p.pezzi.some((x) => x.tipo === 'sostituzione')) nota = false; return p.scritta; };
     const testoDi = (n) => {
