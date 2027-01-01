@@ -419,6 +419,7 @@ async function dopoIlRiavvio() {
   if (r.da === 'fuori' && a.aspetta !== false) { st.ricordo = null; await salva(); return; }
   st.riga = { quando, aggiornamento: r.aggiornamento, fallito: a.male > 0, mancano: [], tornati: [], controllato: false, vista: 0 };
   await togliAvviso(RIGA);
+  await togliAvviso(CARTA); // la proposta di prima del riavvio
   const n = await normale(() => Mem().addNotification({ kind: 'info', text: testoRiga(), action: { tipo: RIGA } }));
   _dip.annuncia();
   const programmi = r.programmi.filter((g) => !g.resta);
