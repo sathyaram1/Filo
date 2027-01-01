@@ -218,17 +218,13 @@ function aPezzi(e) {
   return parti ? { parti } : {};
 }
 // Il verso del freno lo giudica la regola delle preferenze sul pezzo che l'annullo scriverebbe adesso (#1840): rimettere
-// com'era una protezione la stringe. Senza saperlo giudicare, vale come abbassata. `dove`: la pagina per farlo a mano.
-const DOVE_IGNOTO = 'Si rimette a mano nelle impostazioni di Filo, dove sta la voce.';
+// com'era una protezione la stringe. Senza saperlo giudicare, vale come abbassata.
 async function annulloAllenta(e) {
   try {
     if (e.tipo === 'gestione') return require('./gestioneDaChat').annulloAllenta(e);
-    const P = globalThis.SN_PREF;
-    if (!P || typeof P.doveSeAllenta !== 'function') return { allenta: true, dove: DOVE_IGNOTO };
     const correnti = await globalThis.SN_STORAGE.getSettings();
-    const dove = P.doveSeAllenta(K().annulloImpostazioni(e, correnti, globalThis.SN_STORAGE.REPLACE_KEYS), correnti);
-    return { allenta: !!dove, dove };
-  } catch (_) { return { allenta: true, dove: DOVE_IGNOTO }; }
+    return { allenta: globalThis.SN_PREF.allentaParziale(K().annulloImpostazioni(e, correnti, globalThis.SN_STORAGE.REPLACE_KEYS), correnti) };
+  } catch (_) { return { allenta: true }; }
 }
 
 // Senza id: l'ultimo cambio ancora in piedi che non sia a sua volta un annullo.

@@ -20,7 +20,7 @@ const { noteDellaVoce } = require('./schermo');
 const { immaginiForPrompt } = require('./osservazioniImmagini');
 const { getEffectiveSettings } = require('./impostazioniEffettive');
 const { analizzaPer, chiamataPerModello, apriDaFilo, esitoSistemaPerModello } = require('./porteUscita');
-const { segnaLetturaAiuto, lettureGettoniAiuto } = require('./autonomiaFonti');
+const { lettureGettoniAiuto } = require('./autonomiaFonti');
 // Questi vivono in moduli che caricano questo: si chiedono al momento della chiamata, non al caricamento.
 const filtroDelicate = (...a) => require('./archivioChat').filtroDelicate(...a);
 const restaQui = (...a) => require('./archivioChat').restaQui(...a);
@@ -517,7 +517,7 @@ async function cambiPerChat(query) {
 function rilettura(chat, { da = null, cap }) {
   // Per la regola dell'indirizzo scritto (#553) contano solo le parole dell'utente: non quelle di Filo, che le ha scritte
   // il modello, né quelle scritte nell'Aiuto sopra un sito, che le vedeva il sito (#1508).
-  const { daFuori, parole: scrittoDallUtente, classeLetta } = globalThis.SN_FILO_CONTESTO.provenienzaDellaChat(chat);
+  const { daFuori, parole: scrittoDallUtente } = globalThis.SN_FILO_CONTESTO.provenienzaDellaChat(chat);
   const transcript = ChatArchive.transcriptForReading(chat.messages, { da, cap, pezzo: Math.min(ChatArchive.PEZZO_RILETTURA, cap) });
   const conDa = da != null && da !== '' && Number.isFinite(Number(da));
   return {
@@ -530,7 +530,6 @@ function rilettura(chat, { da = null, cap }) {
     ...(!conDa && transcript.length <= cap ? { intera: true } : {}),
     linkUtente: PageRead.linkNelTesto(scrittoDallUtente),
     ...(daFuori.length ? { daFuori } : {}),
-    ...(classeLetta > 1 ? { classeLetta } : {}),
   };
 }
 
@@ -563,7 +562,6 @@ async function espandiFilo(daRaw, aRaw, { max, pagine = true } = {}) {
     da: daRaw, a: aRaw,
     chat: (await FiloChats.list()).map((c) => ({ ...c, title: c.title || ChatArchive.fallbackTitle(c.messages) })),
     eventi: await ContestoFilo.eventiDa(new Date(t0).toISOString(), undefined, { pagine, chiuse: true }),
-    classeDelMessaggio: globalThis.SN_FILO_CONTESTO && globalThis.SN_FILO_CONTESTO.classeDelMessaggio,
     ...(max ? { max } : {}),
   });
 }
@@ -943,9 +941,7 @@ async function lettureDellAiuto(schede, sender) {
   if (wc) lettureGettoniAiuto.set(wc, gia);
   const nuove = await lettureDeiGettoni(schede.filter((s) => !gia.has(s.url)), sender);
   for (const l of nuove) gia.set(l.url, l);
-  const letture = schede.map((s) => gia.get(s.url)).filter(Boolean);
-  for (const l of letture) segnaLetturaAiuto(sender, l);
-  return letture;
+  return schede.map((s) => gia.get(s.url)).filter(Boolean);
 }
 // La cronologia dell'Aiuto con la pagina di ogni scheda accanto al messaggio che l'ha portata.
 async function storiaAiutoConLetture(storia, sender) {
@@ -1028,6 +1024,7 @@ function pageReadsForPrompt(actions) {
     // Quanto di questo pezzo viene dalla lettura vera: il resto è della copia scaricata, e sta in una busta sua.
     const letti = conSeguito ? Math.max(0, Math.min(testo.length, out.seguitoDa - da)) : testo.length;
     const meta = [(letti > 0 && { scheda: 'letta dalla scheda aperta', resa: 'aperta a parte, il testo che si vede' }[out.fonte]) || 'scaricata'];
+    if (out.sitoFidato) meta.push('sito fidato per l\'utente');
     if (out.tipo === 'application/pdf') meta.push(out.pagine ? `un PDF di ${out.pagine} ${out.pagine === 1 ? 'pagina' : 'pagine'}` : 'un PDF');
     if (da > 0 || out.troncata || parziale) meta.push(`caratteri da ${da} a ${finoQui} su ${totale}`);
     const busta = (corpo) => E.imbustaCampi({ tipo: 'PAGINA_WEB', campi, corpo, conIntestazione: true, max: PageRead.MAX_TEXT_CHARS + 4000 });
@@ -1312,7 +1309,7 @@ function observationsForPrompt(tutte) {
     apertureFermateDopoForPrompt(actions),
     fermateForPrompt(actions), testiDiFuoriForPrompt(actions),
     ...(Array.isArray(actions) ? actions : []).filter((a) => a && a._output && a._output.blocked === 'guardiano')
-      .map((a) => `[${fermatoDalGuardiano(chiamataPerModello(a.type), a._output)} Indirizzo: ${JSON.stringify(String(a._output.url || ''))}]`),
+      .map((a) => `[${fermatoDalGuardiano(chiamataPerModello(a.type), a._output)}${a._output.url ? ` Indirizzo: ${JSON.stringify(String(a._output.url))}` : ''}]`),
   ].filter(Boolean).join('\n\n');
 }
 
@@ -1473,12 +1470,7 @@ function conTitolo(frase, titolo) {
 }
 
 
-// L'indirizzo che il guardiano non ha fatto partire (#4500): il perché, e che c'è un'altra strada.
-function fermatoDalGuardiano(nome, o) {
-  return `Azione ${nome} NON fatta: il controllo degli indirizzi scritti a memoria non fa partire questo. Motivo: ${JSON.stringify(String(o.motivo || ''))}. `
-    + 'Nessuna conferma lo sblocca: non riproporlo e non chiedere all\'utente di aprirlo. Cerca un\'altra strada (un indirizzo '
-    + 'preso da web(cerca) o da una pagina letta, senza dati dell\'utente), o rispondi con quello che hai.';
-}
+const fermatoDalGuardiano = (nome, o) => `Azione ${nome} ${PROMPTS.azioneFermata(o)}`;
 
 function toolResultText({ action, res, rendered }, giro = null) {
   const type = String(action.type || '').toUpperCase();

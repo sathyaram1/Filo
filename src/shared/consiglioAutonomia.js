@@ -1,5 +1,5 @@
 // Il consiglio a chi conferma tutto al volo (#811): soglie, finestra, livello consigliato e testo, logica pura.
-// Non cambia il livello e non decide se un'azione parte: rifà la regola con SN_AUTONOMIA.decideDettaglio.
+// Non cambia il livello e non decide se un'azione parte: rifà la regola con SN_AUTONOMIA.decide.
 // Regole: tests/unit/consiglioAutonomia.test.mjs; il registro e l'avviso li tiene src/main/services/consiglioAutonomia.js.
 
 (function (global) {
@@ -18,7 +18,7 @@
   // Ben oltre dieci conferme al giorno per novanta giorni: oltre, cadono le più vecchie, che la finestra non guarda più.
   const MAX_VOCI = 2000;
   const MAX_COSA = 80;
-  const CAMPI_INGRESSI = ['costo', 'difesa', 'campo', 'manopole', 'chiesta', 'parola', 'molti', 'origine', 'dentroPerimetro', 'classe'];
+  const CAMPI_INGRESSI = ['costo', 'consenso', 'origine'];
 
   function A() {
     if (!global.SN_AUTONOMIA && typeof require === 'function') { try { require('./autonomia.js'); } catch (_) { /* resta senza */ } }
@@ -44,8 +44,7 @@
     return { ...SOGLIE_DI_SERIE, ...pulisci(remote) };
   }
 
-  // Gli ingressi della decisione di adesso, senza il livello e lo stato: la classe peggiore letta basta a rifare lo
-  // stato a ogni livello, perché la soglia del pulito cambia col livello.
+  // Gli ingressi della decisione di adesso, senza il livello: bastano a rifarla a ogni altro.
   function ingressi(x) {
     const o = x && typeof x === 'object' ? x : {};
     const out = {};
@@ -95,26 +94,18 @@
   }
 
   // La risposta che la richiesta avrebbe avuto a un altro livello, con la stessa regola del dispatch.
-  function rispostaA(v, livello) {
-    const Aut = A();
-    const ing = v.ingressi || {};
-    const classe = Number.isInteger(ing.classe) ? ing.classe : 5;
-    const stato = classe <= Aut.SOGLIA_PULITO[livello] ? 'pulito' : 'contaminato';
-    const { classe: _c, ...resto } = ing;
-    return Aut.decideDettaglio({ ...resto, livello, stato, guardiano: false }).risposta;
-  }
+  function rispostaA(v, livello) { return A().decide({ ...v.ingressi, livello }).risposta; }
 
   // Il consiglio, o null. `livello`: quello salvato; `ultimo`: quando l'avviso è comparso l'ultima volta; `attivo`:
-  // falso dopo «Non dirmelo più». Il livello consigliato è il primo sopra quello di adesso che alleggerisce almeno una
-  // delle richieste confermate (non la chiede più, o vuole un OK invece della parola): un passo alla volta, mai uno
-  // che non si sceglie. Senza il guardiano un sì da costo 2 in su chiede a ogni livello: lì nessun livello aiuta.
+  // falso dopo «Non dirmelo più». Il livello consigliato è il primo sopra quello di adesso che non chiederebbe più almeno
+  // una delle richieste confermate: un passo alla volta.
   function valuta(registro, { livello, ora = Date.now(), soglie: s = SOGLIE_DI_SERIE, ultimo = 0, attivo = true } = {}) {
     const Aut = A();
     if (!Aut || attivo === false) return null;
     const sg = soglie(s);
     if (numero(ultimo) && ora - ultimo < sg.ripetiGiorni * GIORNO) return null;
     const lv = Aut.livelloAttivo(livello);
-    const sopra = Aut.livelliSelezionabili().filter((l) => Aut.indice(l.id) > Aut.indice(lv));
+    const sopra = Aut.LIVELLI.filter((l) => Aut.indice(l.id) > Aut.indice(lv));
     if (!sopra.length) return null;
     const da = ora - sg.giorni * GIORNO;
     const nella = pota(registro, ora).filter((v) => v.t >= da && v.livello === lv);
@@ -123,20 +114,17 @@
     if (veloci.length < sg.conferme || veloci.length / nella.length < sg.quota) return null;
     for (const l of sopra) {
       let tolte = 0;
-      let alleggerite = 0;
       const perCosa = new Map();
       for (const v of approvate) {
-        const r = rispostaA(v, l.id);
-        if (r === 'si') tolte += 1;
-        else if (r === 'chiede' && v.risposta === 'conferma') alleggerite += 1;
-        else continue;
+        if (rispostaA(v, l.id) === 'chiede') continue;
+        tolte += 1;
         const k = v.cosa || 'altro';
         perCosa.set(k, (perCosa.get(k) || 0) + 1);
       }
-      if (!tolte && !alleggerite) continue;
+      if (!tolte) continue;
       return {
         livello: l.id, nome: l.nome, da: lv, risposte: nella.length, approvate: approvate.length, veloci: veloci.length,
-        tolte, alleggerite, cose: [...perCosa].sort((a, b) => b[1] - a[1]).map(([cosa, n]) => ({ cosa, n })), soglie: sg,
+        tolte, cose: [...perCosa].sort((a, b) => b[1] - a[1]).map(([cosa, n]) => ({ cosa, n })), soglie: sg,
       };
     }
     return null;
@@ -157,11 +145,9 @@
     const quasi = c.veloci === c.approvate ? 'tutte' : `${c.veloci}`;
     const cose = c.cose.slice(0, MAX_COSE).map((x) => (x.n > 1 ? `${x.cosa} (${x.n})` : x.cosa));
     const altre = c.cose.length > MAX_COSE ? `, e altre ${c.cose.slice(MAX_COSE).reduce((n, x) => n + x.n, 0)}` : '';
-    const effetti = [];
-    if (c.tolte) effetti.push(c.tolte === 1 ? 'una di queste non te la chiederei più' : `${c.tolte} di queste non te le chiederei più`);
-    if (c.alleggerite) effetti.push(`per ${c.alleggerite === 1 ? 'una' : c.alleggerite} basterebbe un OK invece di scrivere «conferma»`);
+    const effetto = c.tolte === 1 ? 'una di queste non te la chiederei più' : `${c.tolte} di queste non te le chiederei più`;
     return `${quandoDetto(c.soglie.giorni)} hai confermato ${c.approvate} richieste su ${c.risposte}, ${quasi} in meno di `
-      + `${secondiDetti(c.soglie.secondi)}. Con il livello ${c.nome} ${effetti.join(' e ')}: ${cose.join('; ')}${altre}. `
+      + `${secondiDetti(c.soglie.secondi)}. Con il livello ${c.nome} ${effetto}: ${cose.join('; ')}${altre}. `
       + 'Il livello lo scegli tu, in Preferenze o scrivendomelo con la parola «conferma»: da solo non lo cambio.';
   }
 

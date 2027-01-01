@@ -13,7 +13,7 @@ const isFeedbackAction = (a) => !!a && String(a.type || '').toUpperCase() === 'I
 function azioniFatte(rawActions, segnale) {
   const tutte = (Array.isArray(rawActions) ? rawActions : []).filter(Boolean);
   if (segnale !== 'chiesto') return tutte;
-  return tutte.filter((a) => !globalThis.SN_ACTION_LEVELS.diSolaLettura(a) && String(a.type || '').toUpperCase() !== globalThis.SN_PERIMETRO.DICHIARA);
+  return tutte.filter((a) => !globalThis.SN_ACTION_LEVELS.diSolaLettura(a));
 }
 
 const vociLette = (rawActions) => (Array.isArray(rawActions) ? rawActions : [])

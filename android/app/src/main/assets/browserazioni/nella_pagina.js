@@ -211,11 +211,11 @@ function esegui(cmd) {
   if (cmd.op === 'premi') {
     // Senza un gesto una finestra nuova non si apre: ci va chi ha chiesto, al link che ha già guardato.
     if (g.altrove) return { ok: true, altrove: true };
-    const r = motore({ op: 'clicca', rif: cmd.rif, costoMax: 3 });
+    const r = motore({ op: 'clicca', rif: cmd.rif, costoMax: 4 });
     return typeof r.then === 'function' ? { ok: true } : r;
   }
   if (cmd.op === 'scrivi') {
-    const r = motore({ op: 'scrivi', rif: cmd.rif, testo: cmd.testo, costoMax: 3 });
+    const r = motore({ op: 'scrivi', rif: cmd.rif, testo: cmd.testo, costoMax: 4 });
     // Il motore lo accorcia: qui si confronta con ciò che si voleva scrivere, per intero.
     const el = elementoDi(cmd.rif);
     return r.ok && el && !g.scelta ? { ...r, valore: String(el.isContentEditable ? el.innerText : el.value) } : r;

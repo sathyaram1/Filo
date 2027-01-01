@@ -19,6 +19,7 @@
     fidato: 'lancia il codice di un autore a cui hai dato fiducia',
     admin: 'chiede i permessi di amministratore',
     storia: 'riscrive la storia di git: i salvataggi tolti, qui o sul server, possono non tornare',
+    pubblica: 'pubblica i tuoi salvataggi di git su un altro computer',
     ingresso: 'scrive dove si decide chi entra nel computer o cosa parte all\'avvio: chiavi, avvio automatico, profili della shell',
     metaIgnota: 'scrive in un posto che non si sa prima di lanciarlo: può essere fra le chiavi, nell\'avvio automatico o nei profili della shell',
     delicato: 'legge una cartella delicata: chiavi, password o profili del browser',
@@ -34,7 +35,7 @@
   const SCARICANO = new Set([M.scarica, M.scaricaOpzioni]);
   const simile = (k) => `installa un pacchetto dal nome simile a «${k}», molto più usato: controlla di averlo scritto giusto`;
 
-  const metti = (det, costo, motivo) => ({ ...det, costo, motivoCosto: motivo });
+  const metti = (det, costo, motivo) => ({ ...det, costo, motivoCosto: motivo, noto: undefined, ignoto: undefined });
   const almeno = (det, costo, motivo) => (costoDi(det) >= costo ? det : metti(det, costo, motivo));
 
   // ── posti delicati e porte d'ingresso, dalla cartella personale o dalla radice ─────────────────────────────
@@ -141,7 +142,12 @@
     return chi === IGNOTO || !u || conVariabile(u) ? IGNOTO : u;
   }
   // Maiuscole comprese: `bit.ly/Abc` e `bit.ly/abc` sono di due persone. Dove non contano le ha già tolte `autoreDi`.
-  const fidato = (autore, c) => !senzaNome(autore) && c.fiducia.fidati.includes(autore);
+  // Il codice di un altro chiede a ogni livello, anche fidato: la nota lo dice a chi decide la conferma (#4501).
+  const fidato = (autore, c) => {
+    const si = !senzaNome(autore) && c.fiducia.fidati.includes(autore);
+    if (si && c.note) c.note.altrui = true;
+    return si;
+  };
   const segnaFiducia = (autore, c, cosa) => { if (c.note && !senzaNome(autore)) c.note.fiducia.set(autore, cosa); };
   function conFiducia(det, autore, c, cosa) {
     if (fidato(autore, c)) return almeno(det, 3, M.fidato);
@@ -226,6 +232,7 @@
     const { sub, resto, cartelle } = gitParti(parole);
     const flag = (re) => resto.some((t) => re.test(t));
     if (sub === 'push' && (flag(/^(?:-f|--force(?:-with-lease(?:=.*)?|-if-includes)?|--mirror|--delete|-d|--prune)$/) || resto.some((t) => /^\+|^:/.test(t)))) return metti(det, 4, M.storia);
+    if (sub === 'push') return almeno(det, 3, M.pubblica);
     if (sub === 'rebase' && !flag(/^--(?:abort|quit|show-current-patch)$/)) return metti(det, 4, M.storia);
     if (sub === 'reset' && flag(/^--(?:hard|merge|keep)$/)) return metti(det, 4, M.storia);
     if (sub === 'filter-branch' || sub === 'filter-repo') return metti(det, 4, M.storia);
@@ -331,6 +338,7 @@
       // Non si sa se quella parola sia davvero il comando: il file che sostituirebbe si dice, non si sposta.
       if (note.cestino.size) d = almeno(d, 4, M.sovrascriveIgnoto);
       if (!c.note) return;
+      if (note.altrui) c.note.altrui = true;
       for (const f of note.esce) c.note.esce.add(f);
       for (const [a, cosa] of note.fiducia) c.note.fiducia.set(a, cosa);
       c.note.arrivati.push(...note.arrivati.filter((a) => !c.note.arrivati.includes(a)));
@@ -605,6 +613,8 @@
     let d = det;
     if (ADMIN.has(prog) || ADMIN.has(dietroAiLanciatori(parole))) return metti(det, 4, M.admin);
     if (/^(?:start-process|saps|start)$/.test(prog) && parole.some((t, i) => /^-verb$/i.test(t) && /^runas$/i.test(parole[i + 1] || ''))) return metti(det, 4, M.admin);
+    const grave = P.graveDi(prog, parole);
+    if (grave) return metti(det, 4, grave);
     // L'avvio automatico scritto con un comando: crontab con un file o `-e`, un compito pianificato, la chiave Run.
     if ((prog === 'crontab' && !parole.slice(1).every((t) => t === '-l' || /^-u/.test(t)))
       || (prog === 'schtasks' && parole.some((t) => /^\/create$/i.test(t)))
@@ -703,6 +713,7 @@
     const scritti = meta ? meta.map((t) => posto(t, c)).filter(Boolean)
       : nominati.filter(([t, p]) => !p.programmi || suoi.nomi(t)).map(([, p]) => p);
     if (meta && c.note) for (const p of posti) if (!scritti.some((s) => s.assoluto === p.assoluto)) c.note.soloLetti.add(p.assoluto);
+    if (scrivente && (meta || prog === 'tee') && scritti.some((p) => P.eDisco(p.assoluto))) return metti(d, 4, P.MOTIVO_DISCO);
     // Dove il `cd` di prima avrebbe dovuto fallire non scrive nessuno: conta la cartella in cui il comando parte.
     if (scrivente && !c.cdFallito && (scritti.some((p) => p.ingresso) || (qui && qui.ingresso && !quiNo))) d = almeno(d, 4, M.ingresso);
     // Spostarsi in una cartella delicata non legge niente: conta quello che si fa dopo, lì dentro.
@@ -721,7 +732,7 @@
     return d;
   }
 
-  const noteVuote = () => ({ esce: new Set(), cestino: new Set(), sostituiti: [], servono: new Map(), fiducia: new Map(), arrivati: [], risponde: [], scrive: false, soloLetti: new Set() });
+  const noteVuote = () => ({ esce: new Set(), cestino: new Set(), sostituiti: [], servono: new Map(), fiducia: new Map(), arrivati: [], risponde: [], scrive: false, altrui: false, soloLetti: new Set() });
 
   // Dove scrive un programma che legge da una parte e scrive dall'altra: null se non si sa (allora conta ogni parola).
   function scrittoSolo(prog, parole) {
@@ -751,6 +762,17 @@
 
   // Le redirezioni scrivono dove dice il testo dopo `>`: una porta d'ingresso vale 4, un file che c'è già va nel cestino.
   const REDIREZIONE = /(?:^|[^<>&\d])(?:\d|&)?(>>?)\|?\s*("[^"]*"|'[^']*'|[^\s;&|<>()]+)/g;
+  // Il comando senza le sue scritture su file, quando di ognuna si sa il posto (#4501): scrivere un file costa 2, e il
+  // resto si misura da solo. '' se non ce ne sono, se una meta non si legge o se è git a leggerla (impostazioni, hook).
+  function senzaScritture(cmd, c) {
+    let tutte = !P.toccaIlCuoreDiGit(cmd, c);
+    const resto = String(cmd).replace(REDIREZIONE, (m, segno, meta) => {
+      const t = meta.replace(/^["']|["']$/g, '');
+      if (!t || t.startsWith('&') || /[$`%*?{]/.test(t) || (!P.eDispositivo(t, c) && !posto(t, c))) tutte = false;
+      return /^[^<>&\d]/.test(m) ? m[0] : ' ';
+    }).trim();
+    return tutte && resto !== String(cmd).trim() ? resto : '';
+  }
   function redirezioni(cmd, c, note) {
     let costo = 0;
     let motivo = '';
@@ -759,7 +781,7 @@
       if (!t || t.startsWith('&') || P.eDispositivo(t, c)) continue;
       const p = posto(t, c);
       if (!p) continue;
-      if (p.ingresso) { costo = 4; motivo = M.ingresso; }
+      if (p.ingresso || P.eDisco(p.assoluto)) { costo = 4; motivo = p.ingresso ? M.ingresso : P.MOTIVO_DISCO; }
       let stato = null;
       try { stato = m[1] === '>' && c.esiste ? c.esiste(p.assoluto) : null; } catch (_) { stato = null; }
       if (stato === 'file') note.cestino.add(p.assoluto);
@@ -786,5 +808,5 @@
 
   const base = P.classifyOneDet;
   P.classifyOneDet = (raw, c) => costoPezzo(raw, c, base(raw, c));
-  Object.assign(P, { PORTE: { inCasa: INGRESSO_IN_CASA.concat(PROGRAMMI_IN_CASA), diSistema: INGRESSO_DI_SISTEMA, profiliPs: PROFILI_PS }, LANCIATORI, SCARICANO_ALTRI, gitParti, scaricatoDa, costoPezzo, costoDeiPezzi, scaricatiNelTubo, scrittureNet, postoDelComando: posto, MOTIVI_COSTO: M, noteVuote, redirezioni, scriveIlDet: scrive, costoScaricaELancia, costoSpedizioniDalTesto });
+  Object.assign(P, { PORTE: { inCasa: INGRESSO_IN_CASA.concat(PROGRAMMI_IN_CASA), diSistema: INGRESSO_DI_SISTEMA, profiliPs: PROFILI_PS }, LANCIATORI, SCARICANO_ALTRI, gitParti, scaricatoDa, costoPezzo, costoDeiPezzi, scaricatiNelTubo, scrittureNet, postoDelComando: posto, MOTIVI_COSTO: M, noteVuote, redirezioni, senzaScritture, scriveIlDet: scrive, costoScaricaELancia, costoSpedizioniDalTesto });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

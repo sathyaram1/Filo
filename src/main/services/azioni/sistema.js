@@ -40,8 +40,6 @@ async function azioneEseguiComando(action, { sender, confirmed, daChiedere, cart
   if (prima.cestinati.length) out.cestinati = prima.cestinati;
   if (out.cwd) setAssistantCwd(sender, out.cwd);
   PageRead.ricordaLetturaRiservata(`${out.stdout || ''}\n${out.stderr || ''}`);
-  // La classe di ciò che ha letto si misura qui, col perimetro in mano: l'azione che torna dalla pagina non lo porta (#2987).
-  try { out.letto = AL.REGISTRY.ESEGUI_COMANDO.fonte(action, out); } catch (_) {}
   return { executed: out.code === 0, kept: true, output: out };
 }
 
@@ -255,7 +253,7 @@ async function preparaEseguiComando(action, { sender, confirmed, assistente, per
   action._perimetro = perimetroLettura(sender, cartella);
   // Il comando si giudica come lo legge la shell che lo eseguirà, e parte con quella stessa (#1072.1: cmd toglie i `^`).
   action._perimetro.shell = await shellDeiComandi();
-  // I nomi e i file della cartella Download li ha scelti chi li ha fatti: la classe dell'uscita lo sa (#2987).
+  // Un file della cartella Download è codice di altri: eseguirlo costa di più (#2987).
   try { action._perimetro.scaricati = require('../downloads').downloadsDir() || ''; } catch (_) {}
   // #810.14 — la cartella dati di Filo è un confine fisso: qui, prima del gate, a ogni livello e anche alla conferma.
   const DatiFilo = require('../datiFilo');
@@ -288,7 +286,6 @@ async function preparaVediSchermo(action, { sender, confirmed }) {
 // scritta qui sempre, sopra qualunque valore arrivato col modello.
 async function preparaComandoDiSistema(action, { sender, confirmed, type }) {
   const C = require('../comandiSistema');
-  if (!confirmed) { delete action._nomeTrovato; delete action._nomeTrovatoNuovo; }
   const q = C.normalizzaRichiesta(richiestaDiSistema(type, action));
   // Una richiesta che non partirebbe torna al modello subito, senza un popup che chiede di confermarla.
   if (q.errore) return { executed: false, kept: false, output: { ok: false, cosa: type.toLowerCase(), errore: 'richiesta', frase: q.errore } };
@@ -307,12 +304,6 @@ async function preparaComandoDiSistema(action, { sender, confirmed, type }) {
     } else {
       const trovato = await C.risolviNome(q);
       if (trovato.esito) return { executed: false, kept: false, output: trovato.esito };
-      // Il nome vero l'ha scelto chi gestisce la rete o il dispositivo: entra nel compito come una lettura.
-      if (trovato.nome && trovato.nome !== q.nome) {
-        action._nomeTrovato = true;
-        // Una rete o un dispositivo mai usati: il nome è di uno sconosciuto (#3782).
-        if (trovato.nuovo) action._nomeTrovatoNuovo = true;
-      }
       if (trovato.nome) nome = trovato.nome;
       if (trovato.indirizzo) indirizzo = trovato.indirizzo;
       if (trovato.mostrato) action._nomeMostrato = trovato.mostrato;
@@ -338,7 +329,6 @@ async function preparaComandoDiSistema(action, { sender, confirmed, type }) {
 // #2407 — il nome vero del programma o della scheda si trova prima, come per reti e dispositivi: la conferma lo dice.
 async function preparaBatteria(action, { sender, confirmed, type }) {
   const Batteria = require('../batteria');
-  if (!confirmed) delete action._nomeTrovato;
   const richiesta = richiestaDiSistema(type, action);
   const q = Batteria.normalizza(richiesta);
   if (q.errore) return { executed: false, kept: false, output: { ok: false, cosa: 'batteria', ...Batteria.frasi(q.errore) } };
@@ -350,7 +340,6 @@ async function preparaBatteria(action, { sender, confirmed, type }) {
     else if (!confirmed) {
       const trovato = await require('../comandiSistema').risolviNome(richiesta);
       if (trovato.esito) return { executed: false, kept: false, output: trovato.esito };
-      if (trovato.nome && trovato.nome !== q.nome) action._nomeTrovato = true;
       if (trovato.nome) nome = trovato.nome;
     }
   }

@@ -15,16 +15,15 @@
     return global.SN_SISTEMA.alPercento(p);
   };
 
-  // La regola dell'indirizzo scritto (#553, decisione dell'owner su D-20): `_nonCompare` lo scrive il main
-  // (src/main/services/handlers.js → controllaUscita), mai l'LLM, e può solo alzare.
+  // `_nonCompare`, un indirizzo scritto dal modello (#553), e `_exfil`, uno che porta fuori dati: li scrive il main
+  // (porteUscita.js → controllaUscita), mai l'LLM, e possono solo alzare.
   const RISCHIO_INVENTATO = 'Non compare da nessuna parte: non nelle tue parole, non nei risultati, non nelle pagine lette. '
     + 'Un indirizzo inventato può portare fuori tuoi dati anche scritto con parole normali. Conferma solo se l\'hai chiesto tu.';
   function costoIndirizzo(a, base) {
     // `_uscitaComando` (#2293.1): un comando il cui sito non si legge, o che manda al sito altro testo. Lo scrive il main.
-    if (a && (a._nonCompare || a._uscitaComando)) return 3;
+    if (a && a._uscitaComando) return 3;
     // Un file del computer col percorso che l'utente non ha scritto (#1905): `_fileNonScritto` lo scrive il main.
-    if (a && a._fileNonScritto) return Math.max(base, 2);
-    return a && a._exfil ? Math.max(base, 2) : base;
+    return a && (a._nonCompare || a._exfil || a._fileNonScritto) ? Math.max(base, 2) : base;
   }
 
   // La regola è quella dei link (src/shared/urlNav.js); senza il modulo ogni indirizzo vale fuori.

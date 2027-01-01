@@ -120,7 +120,7 @@
       if (a._exfilReason) parti.push(`Questo ${a._exfilReason}:\n`);
       parti.push(...a._confirm.parti.filter(quale));
     }
-    parti.push('\n\nUn indirizzo può portare fuori tuoi dati anche scritto con parole normali. Conferma solo se li hai chiesti tu.', primo.a._confirm.parti.at(-1));
+    parti.push('\n\nUn indirizzo può portare fuori tuoi dati anche scritto con parole normali. Conferma solo se li hai chiesti tu.');
     const { btn } = primo;
     const suoi = [...btn.childNodes];
     btn.textContent = testa;
@@ -211,7 +211,9 @@
       // Le azioni distruttive (livello 3) e i comandi restano a click esplicito.
       const AUTO_CONFIRM_TYPES = ['IMPOSTA_PREFERENZA', 'IMPOSTA_GESTIONE','IMPOSTA_ESTETICA', 'INVIA_FEEDBACK', 'RITIRA_FEEDBACK', 'SALVA_LEZIONE', 'DIMENTICA', 'CORREGGI_MEMORIA', 'RINOMINA_FILE', 'ELIMINA_FILE', 'BLUETOOTH', 'WIFI', 'BATTERIA', 'INSTALLA_AGGIORNAMENTO', 'VEDI_SCHERMO', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE', 'OSSERVA_SCHEDA', 'USA_COMPUTER', 'PARTENZA_PER_TUTTI', 'CERCA_FOTO', 'CAROSELLO', 'SALUTE_COMPUTER'];
       // Una difesa abbassata (#530) vuole la parola, ma non è distruttiva: il box si apre da solo come il popup.
-      if (AUTO_CONFIRM_TYPES.includes(type) && (a._confirm.level === 2 || a._confirm.avviso)) {
+      // Lo stesso al secondo blocco del guardiano: Filo si è fermato lì, e la domanda è il passo dopo.
+      const fermato = a._confirm.level === 2 && a._confirm.guardiano && !a._confirm.muto;
+      if (fermato || (AUTO_CONFIRM_TYPES.includes(type) && (a._confirm.level === 2 || a._confirm.avviso))) {
         btn.dataset.autoConfirm = '1';
       }
       // La conferma (popup + esecuzione) è una funzione a sé, così renderActions
@@ -224,7 +226,7 @@
         if (btn.disabled) return;
         const Conferma = window.SN_CONFERMA_AZIONE;
         const insieme = btn._insieme;
-        const opts = { title: 'Filo chiede conferma', text: a._confirm.text || '', parti: a._confirm.parti, avviso: a._confirm.avviso || '' };
+        const opts = { title: 'Filo chiede conferma', text: a._confirm.text || '', parti: a._confirm.parti, avviso: a._confirm.avviso || '', guardiano: a._confirm.guardiano || '' };
         // #1668 — gli allegati di una segnalazione si vedono in miniatura prima del sì; li prende il main dalla chat.
         const preparati = {};
         const chatQui = chat || chatAttuale() || '';

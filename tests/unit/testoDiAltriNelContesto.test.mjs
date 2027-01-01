@@ -146,8 +146,7 @@ test('un comando di volume, Bluetooth o Wi-Fi scritto nel registro dichiara i no
   assert.deepEqual(TV.rendiEventi([azione('VOLUME', { livello: 30 }), azione('WIFI', { acceso: false }, { eseguita: false, errore: 'Il Wi-Fi è spento.' }), azione('TIMER', { nome: 'Pasta' })], { rif: ts }).daFuori, []);
 });
 
-test('gli esiti di VOLUME, BLUETOOTH, WIFI e BATTERIA che elencano nomi scelti da altri: testo di sconosciuti, e la stessa regola per l\'autonomia', () => {
-  const AL = globalThis.SN_ACTION_LEVELS;
+test('gli esiti di VOLUME, BLUETOOTH, WIFI e BATTERIA che elencano nomi scelti da altri: testo di sconosciuti', () => {
   const casi = [
     { type: 'BLUETOOTH', _output: { ok: true, cosa: 'bluetooth', elenco: [{ nome: `Cuffie ${CODICE}`, collegato: true }] } },
     { type: 'WIFI', _output: { ok: true, cosa: 'wifi', elenco: [{ nome: `Casa ${CODICE}`, attiva: true }] } },
@@ -165,12 +164,10 @@ test('gli esiti di VOLUME, BLUETOOTH, WIFI e BATTERIA che elencano nomi scelti d
     const v = X.valutaUscita(USCITA, { azioni: [a] });
     assert.equal(v.blocca, true, a.type);
     assert.match(v.frase, new RegExp(`${fonte}$`));
-    assert.equal(AL.fonteDi(a).classe, 3, `${a.type}: il compito lo legge come le uscite`);
   }
   // Il nome di un collegamento è quello che l'utente ha chiesto; acceso, spento e il volume li dice Filo.
   for (const out of [{ ok: true, cosa: 'wifi', rete: 'Casa', confermato: true }, { ok: true, cosa: 'wifi', acceso: true }]) {
     assert.equal(X.contestoDaAzioni([{ type: 'WIFI', _output: out }]).nonFidato, false);
-    assert.equal(AL.fonteDi({ type: 'WIFI', _output: out }), null);
   }
   assert.equal(X.contestoDaAzioni([{ type: 'VOLUME', _output: { ok: true, cosa: 'volume', volume: 40 } }]).nonFidato, false);
 });

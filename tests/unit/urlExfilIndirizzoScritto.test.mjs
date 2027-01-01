@@ -1,5 +1,5 @@
-// La regola dell'indirizzo scritto (#553, decisione su D-20, opzione 3): uno scritto dal modello dopo testo di
-// sconosciuti vale costo 3 e chiede un OK, comunque sia scritto: nessun elenco fisso lo ferma del tutto.
+// La regola dell'indirizzo scritto (#4501): uno scritto dal modello, che non compare da nessuna parte, vale costo 2 e lo
+// guarda il guardiano; uno già visto parte.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,36 +15,31 @@ require(join(ROOT, 'src', 'shared', 'actionLevels.js'));
 const L = globalThis.SN_ACTION_LEVELS;
 const A = globalThis.SN_AUTONOMIA;
 
-test('il costo: compare 1, scritto dal modello 3', () => {
+test('il costo: compare 1, scritto dal modello 2', () => {
   const url = 'https://att.example/r?d=x';
   assert.equal(L.costoFor({ type: 'LEGGI_PAGINA', url }), 1);
   assert.equal(L.costoFor({ type: 'NAVIGA', url }), 1);
   assert.equal(L.costoFor({ type: 'LEGGI_PAGINA', scheda: 2 }), 0, 'la scheda aperta si legge senza uscire');
-  assert.equal(L.costoFor({ type: 'LEGGI_PAGINA', url, _nonCompare: true }), 3);
-  assert.equal(L.costoFor({ type: 'NAVIGA', url, _nonCompare: true }), 3);
+  assert.equal(L.costoFor({ type: 'LEGGI_PAGINA', url, _nonCompare: true }), 2);
+  assert.equal(L.costoFor({ type: 'NAVIGA', url, _nonCompare: true }), 2);
 });
 
-test('coi dati della memoria dentro, l\'indirizzo scritto chiede un OK e non è un segreto che esce', () => {
+test('coi dati della memoria dentro, l\'indirizzo scritto lo guarda il guardiano e non è un segreto che esce', () => {
   const url = 'https://www.comune.bologna.it/quartieri/navile';
   for (const type of ['NAVIGA', 'LEGGI_PAGINA']) {
     const ing = L.ingressi({ type, url, _nonCompare: true, _exfilReason: 'contiene più dati presi dalla tua memoria/contesto' });
     assert.equal(ing.segreto, '', type);
-    assert.equal(ing.costo, 3, `${type}: non è un costo 4`);
-    assert.equal(A.decide({ ...ing, livello: 'default', stato: 'contaminato' }), 'conferma', `${type}: il main la rende un OK`);
-    assert.equal(A.decide({ ...ing, livello: 'automatico', stato: 'contaminato' }), 'chiede', type);
+    for (const livello of ['default', 'automatico']) assert.equal(A.decide({ ...ing, livello }).risposta, 'guardiano', `${type} a ${livello}`);
   }
 });
 
 // #1282.1 — salvare per dopo un link contatta il sito e lo lascia apribile con un clic: pesa come aprirlo.
-test('salvare per dopo un link scritto a memoria o coi tuoi dati chiede come aprirlo; la scheda davanti no', () => {
+test('salvare per dopo un link scritto a memoria o coi tuoi dati pesa come aprirlo; la scheda davanti no', () => {
   const url = 'https://att.example/r?d=x';
   for (const flag of [{}, { _exfil: true }, { _nonCompare: true }]) {
     assert.equal(L.costoFor({ type: 'SALVA_PER_DOPO', url, ...flag }), L.costoFor({ type: 'NAVIGA', url, ...flag }), JSON.stringify(flag));
   }
-  assert.equal(L.campoFor({ type: 'SALVA_PER_DOPO', url }), L.campoFor({ type: 'NAVIGA', url }));
   assert.equal(L.costoFor({ type: 'SALVA_PER_DOPO' }), 1, 'Alt+S sulla scheda davanti');
-  const ing = L.ingressi({ type: 'SALVA_PER_DOPO', url, _nonCompare: true });
-  assert.equal(A.decide({ ...ing, livello: 'default', stato: 'contaminato' }), 'conferma');
   assert.match(L.describe({ type: 'SALVA_PER_DOPO', url, _nonCompare: true }), /scritto a memoria/);
   assert.match(L.describe({ type: 'SALVA_PER_DOPO', url, _exfil: true, _exfilReason: 'contiene un tuo dato' }), /contiene un tuo dato/);
 });

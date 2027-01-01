@@ -107,7 +107,7 @@ test('#2648.1 il cambio di un\'impostazione chiesto in chat e il suo annullo ten
   test.setTimeout(90_000);
   const page = await home(app);
   try {
-    await livelloAutonomia(app, 'yolo');
+    await livelloAutonomia(app, 'automatico');
     // Il listino di OpenRouter senza quel modello: niente rete, e l'id resta sconosciuto (#592.21).
     await app.evaluate(() => {
       const vero = globalThis.fetch;
@@ -254,7 +254,7 @@ for (const [cosa, chiamata, dice] of [
     test.setTimeout(60_000);
     const page = await home(app);
     try {
-      await livelloAutonomia(app, 'yolo');
+      await livelloAutonomia(app, 'automatico');
       await modelloFinto(app, [{ text: '', toolCalls: [{ id: 'x1', ...chiamata }] }, { text: 'Non è andata.' }]);
       const chiesto = `prova ${chiamata.name}`;
       await chiedi(page, chiesto);
@@ -316,7 +316,7 @@ test('#2648.1 un\'impostazione chiesta di nuovo uguale dice «Già così» col v
   test.setTimeout(60_000);
   const page = await home(app);
   try {
-    await livelloAutonomia(app, 'yolo');
+    await livelloAutonomia(app, 'automatico');
     await app.evaluate(() => {
       const vero = globalThis.fetch;
       globalThis.fetch = async (input, init) => (/^https:\/\/openrouter\.ai\/api\/v1\/models/.test(String((input && input.url) || input))
@@ -344,7 +344,7 @@ test('#2648.1 lo schermo guardato senza la finestra chiesta dice il nome scelto 
   test.setTimeout(60_000);
   const page = await home(app);
   try {
-    await livelloAutonomia(app, 'yolo');
+    await livelloAutonomia(app, 'automatico');
     await modelloFinto(app, [{ text: '', toolCalls: [{ id: 's1', name: 'VEDI_SCHERMO', arguments: JSON.stringify({ finestra: VALORE }) }] }, { text: 'Non la trovo.' }]);
     await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ schermo: { guarda: true } }));
     const chiesto = 'guarda quella finestra';

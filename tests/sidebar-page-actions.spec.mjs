@@ -6,15 +6,13 @@
 // Feedback alpha #192.1/.2/.3. Qui asseriamo il SUCCESSO dell'azione (la
 // funzione giusta viene invocata sull'elemento/selezione giusti, l'azione
 // esterna apre la scheda giusta, l'apertura link passa per il ponte NAVIGA),
-// non la semplice assenza d'errore. Le azioni che escono verso l'esterno
-// (cerca/condividi) passano dal popup di conferma di Filo, e le ricerche anche
-// dal ponte NAVIGA (#810).
+// non la semplice assenza d'errore. Le ricerche passano dal ponte NAVIGA (#810) e
+// dalla sua domanda.
 //
 // Giriamo su filo://newtab/ (pagina interna, contextIsolation off → un solo
 // mondo) iniettando un'immagine e un link nel DOM: così possiamo stubbare
-// window.open / SN_ACTIONS nello stesso mondo del content script. Una pagina di
-// Filo non porta testo scritto da altri nel compito: perché le uscite chiedano
-// come su un sito, qui il livello è Conservativo (#530, la regola sta nel main).
+// window.open / SN_ACTIONS nello stesso mondo del content script. Il livello è
+// Prudente: lì una ricerca scritta dal modello chiede, senza guardiano.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { CONFIRM_HOST, clickConfirm, confirmState } from './helpers/confirm.mjs';
@@ -195,14 +193,12 @@ test('link: salva link per dopo è immediato e salva l\'href indicato', async ({
   await expect(page.locator('.sn-sidebar-log').last()).toContainText('fatto');
 });
 
-test('link: condividi link chiede conferma; OK invoca la condivisione sull\'href', async ({ openTab }) => {
+test('link: condividi link apre subito la condivisione sull\'href: a chi mandarlo lo sceglie l\'utente lì', async ({ openTab }) => {
   const page = await openTab(NEWTAB);
   await prep(page);
   await page.evaluate(() => { window.__filoSidebarTest.runPageAction({ op: 'share_link', selector: '#lnk' }); });
-  await expect(page.locator(CONFIRM_HOST)).toBeVisible();
-  await clickConfirm(page, 'ok');
-  await expect.poll(() => page.evaluate(() => window.__calls.shareLink.length)).toBe(1);
-  expect(await page.evaluate(() => window.__calls.shareLink[0])).toBe('https://example.com/article');
+  await expect.poll(() => page.evaluate(() => window.__calls.shareLink)).toEqual(['https://example.com/article']);
+  await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
 });
 
 test('link: apri in nuova scheda passa per il ponte NAVIGA (azione di sistema di #192.1)', async ({ openTab }) => {

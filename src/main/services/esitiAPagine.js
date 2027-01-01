@@ -17,9 +17,9 @@ function togli(id) {
 }
 
 // Il testo che il modello riceve per un esito: intero sotto il tetto, se no la prima pagina con la riga del seguito.
-// `fonte`: il sospetto dell'esito (SN_ACTION_LEVELS.fonteDi), che ogni pagina riletta porta con sé.
+// `esterno`: l'esito porta testo di altri, e ogni pagina riletta lo ridice alla porta delle uscite.
 // L'id nasce dal testo, dal tetto e dalla modalità: lo stesso esito ridà la stessa pagina, e la cache la riusa.
-function nelTetto(testo, { tetto, fonte = null, tipo = '', incognito = false } = {}) {
+function nelTetto(testo, { tetto, esterno = false, tipo = '', incognito = false } = {}) {
   const FC = globalThis.SN_FILO_CONTESTO;
   const s = String(testo == null ? '' : testo);
   const pagine = FC.pagineDellEsito(s, tetto);
@@ -27,7 +27,7 @@ function nelTetto(testo, { tetto, fonte = null, tipo = '', incognito = false } =
   const id = `esito-${crypto.createHash('sha256').update(`${incognito ? 1 : 0}|${tetto}|${s}`).digest('hex').slice(0, 12)}`;
   togli(id);
   const peso = pagine.reduce((n, p) => n + p.length, 0);
-  deposito.set(id, { pagine, fonte: fonte || null, tipo: String(tipo || ''), incognito: !!incognito, caratteri: peso });
+  deposito.set(id, { pagine, esterno: !!esterno, tipo: String(tipo || ''), incognito: !!incognito, caratteri: peso });
   caratteri += peso;
   while (deposito.size > 1 && (deposito.size > MAX_ESITI || caratteri > MAX_CARATTERI)) togli(deposito.keys().next().value);
   return FC.paginaDellEsito(pagine, 1, id);
@@ -39,8 +39,8 @@ function pagina(id, da, { incognito = false } = {}) {
   if (!e || e.incognito !== !!incognito) return { ok: false, motivo: 'perso' };
   const n = e.pagine.length;
   const k = Number.parseInt(String(da == null || da === '' ? 2 : da), 10);
-  if (!Number.isInteger(k) || k < 1 || k > n) return { ok: false, motivo: 'fuori', pagine: n, fonte: e.fonte, tipo: e.tipo };
-  return { ok: true, testo: globalThis.SN_FILO_CONTESTO.paginaDellEsito(e.pagine, k, String(id).trim()), pagina: k, pagine: n, fonte: e.fonte, tipo: e.tipo };
+  if (!Number.isInteger(k) || k < 1 || k > n) return { ok: false, motivo: 'fuori', pagine: n, esterno: e.esterno, tipo: e.tipo };
+  return { ok: true, testo: globalThis.SN_FILO_CONTESTO.paginaDellEsito(e.pagine, k, String(id).trim()), pagina: k, pagine: n, esterno: e.esterno, tipo: e.tipo };
 }
 
 function svuota() { deposito.clear(); caratteri = 0; }

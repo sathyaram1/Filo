@@ -7,7 +7,6 @@
 const Motore = require('../motorePagina');
 const PageRead = require('../pageRead');
 const Schede = require('../schedeAperte');
-const Fiducia = require('../fiduciaStore');
 const Storage = globalThis.SN_STORAGE;
 const { winOf, targetWebTab, schedeLeggibili, schedaDelWc } = require('../handlersComuni');
 const { schedaPerNumero } = require('../osservazioniPerModello');
@@ -90,6 +89,8 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
   const A = R();
   const sito = A.sitoDi(s.url);
   const etichetta = String((r.tratti && r.tratti.testo) || '').slice(0, 80);
+  // Quello che il guardiano deve sapere per dire quanto è grave.
+  const incerto = (g) => (A.gravitaIncerta(g) ? { incerto: true, modulo: !!r.tratti.modulo, prezzi: r.tratti.prezzi || [], carta: A.chiedePagamento(r.tratti) } : {});
   // Se il pulsante è un altro lo ferma e lo racconta l'esecuzione: rifare la domanda qui proporrebbe un'azione che
   // nessuno ha chiesto.
   const confronta = (b) => {
@@ -107,13 +108,15 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
     // Una scelta che il sito manda appena cambia è un invio: chiede come il pulsante che invia.
     // Una casella fuori da un modulo Filo non sa cosa accende: chiede anche lei.
     const invia = A.sceltaCheInvia(r.tratti);
-    action._bersaglio = invia ? { genere: invia.genere, costo: invia.costo, etichetta, sito, scelta: true, ...(invia.verbo ? { verbo: invia.verbo } : {}) }
+    action._bersaglio = invia ? { genere: invia.genere, costo: invia.costo, etichetta, sito, scelta: true, ...(invia.verbo ? { verbo: invia.verbo } : {}), ...incerto(invia) }
       : { genere: 'scrivi', costo: 0, etichetta, sito };
     confronta(action._bersaglio);
     return null;
   }
   const g = r.giudizio || { genere: 'naviga', costo: 0 };
-  action._bersaglio = { genere: g.genere, costo: g.costo, etichetta, sito, ...(g.verbo ? { verbo: g.verbo } : {}), ...(g.perche === 'consenso' ? { consenso: true } : {}) };
+  action._bersaglio = {
+    genere: g.genere, costo: g.costo, etichetta, sito, ...(g.verbo ? { verbo: g.verbo } : {}), ...(g.perche === 'consenso' ? { consenso: true } : {}), ...incerto(g),
+  };
   if (g.genere === 'invio' && r.tratti.destinatari) action._bersaglio.destinatari = r.tratti.destinatari;
   if (g.genere === 'acquisto') {
     const imp = await impostazioniAcquisti();
@@ -249,19 +252,10 @@ const PREPARA = {
   SCRIVI_NELLA_PAGINA: preparaNellaPagina,
 };
 
-// #534 — l'esito dice se il testo tornato viene da un sito fidato: il registro delle fonti legge solo questo segno.
-const conFiducia = (azione) => async (action, ctx) => {
-  const res = await azione(action, ctx);
-  const out = res && res.output;
-  const fidato = out && out.url ? await Fiducia.sitoFidato(out.url) : '';
-  if (fidato) out.sitoFidato = fidato;
-  return res;
-};
-
 module.exports = {
-  ELEMENTI_PAGINA: conFiducia(azioneGuarda),
-  CLICCA: conFiducia(azioneClicca),
-  SCRIVI_NELLA_PAGINA: conFiducia(azioneScrivi),
+  ELEMENTI_PAGINA: azioneGuarda,
+  CLICCA: azioneClicca,
+  SCRIVI_NELLA_PAGINA: azioneScrivi,
   primaDellUscita: { SCRIVI_NELLA_PAGINA: sitoDelCampo },
   prepara: PREPARA,
 };

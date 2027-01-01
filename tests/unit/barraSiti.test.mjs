@@ -425,7 +425,6 @@ test('dalla chat: un sito costa 1, un programma chiede conferma (costo 3) e si m
   assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'metti', elemento: 'C:\\Giochi\\x.exe' }), 3);
   assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'aggiungi', elemento: '/usr/games/x' }), 3);
   assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'togli', elemento: 'C:\\Giochi\\x.exe' }), 1, 'togliere un programma si disfa');
-  assert.equal(L.campoFor({ type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'C:\\Giochi\\x.exe' }), 'file');
   assert.match(L.describe({ type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'C:\\Giochi\\x.exe' }), /programma C:\\Giochi\\x\.exe/);
   const T = globalThis.SN_ACTION_TOOLS;
   const azioni = T.toolCallsToActions([{ id: 'c1', function: { name: 'home', arguments: JSON.stringify({ azione: 'barra_siti', operazione: 'aggiungi', elemento: 'youtube.com' }) } }]);
@@ -442,7 +441,6 @@ test('dalla chat: un sito scritto a memoria o coi tuoi dati chiede come un link 
   for (const segno of [{}, { _exfil: true }, { _nonCompare: true }]) {
     assert.equal(L.costoFor({ ...a, ...segno }), L.costoFor({ type: 'SALVA_PER_DOPO', url: `https://${elemento}`, ...segno }), JSON.stringify(segno));
   }
-  assert.equal(L.campoFor(a), 'web');
   assert.match(L.describe({ ...a, _nonCompare: true }), /a memoria da Filo[\s\S]*https:\/\/attaccante\.example\/r\?d=x/);
   assert.match(L.describe({ ...a, _exfil: true, _exfilReason: 'contiene un tuo dato' }), /contiene un tuo dato[\s\S]*https:\/\/attaccante\.example\/r\?d=x/);
   for (const x of [

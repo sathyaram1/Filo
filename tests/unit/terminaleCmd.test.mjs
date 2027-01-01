@@ -394,7 +394,7 @@ test('#2986 — la sezione del computer dice shell vera e regole solo a terminal
     assert.ok(regole.length <= 1200, `${shell}: ${regole.length} caratteri`);
     const acceso = P.filoChatComputer('win32', { shell, regole });
     assert.match(acceso, new RegExp(`li esegue ${nome}`));
-    for (const pezzo of [esempio, 'git status', 'cartella intera', '«conferma»', '--force', 'git grep -e a -e b', 'file(leggi)', 'quella che chiede meno']) {
+    for (const pezzo of [esempio, 'git status', 'cartella intera', '--force', 'git grep -e a -e b', 'file(leggi)', 'quella che chiede meno']) {
       assert.ok(acceso.includes(pezzo), `${shell}: manca «${pezzo}»`);
     }
   }
@@ -402,17 +402,17 @@ test('#2986 — la sezione del computer dice shell vera e regole solo a terminal
   assert.ok(!C.regoleInBreve('sh').includes('Get-ChildItem'));
   assert.ok(C.regoleInBreve('sh').includes('find'));
   // Ogni frase compare solo se i suoi esempi valgono il livello promesso: una regola che cambia la toglie, e qui si vede.
-  const clic = ['cercare in una cartella intera', 'leggere fuori dalla cartella personale', 'creare, copiare o spostare file',
-    'git che cambia qualcosa', 'curl', 'scaricare (wget)', 'un pacchetto molto usato'];
-  // #1313 — scaricare è costo 2; il pacchetto poco usato e il codice arrivato da fuori stanno fra quelli da confermare.
-  const conferma = ['programmi che Filo non conosce', '${…}', 'backtick', 'redirezioni', '&', 'blocchi che chiamano altri comandi',
+  const guardiano = ['cercare in una cartella intera', 'leggere fuori dalla cartella personale', 'creare, copiare o spostare file',
+    'git che cambia qualcosa', 'curl', 'scaricare (wget)', 'un pacchetto molto usato', 'scrivere in un file con >'];
+  // #1313 — scaricare è costo 2; il pacchetto poco usato e il codice arrivato da fuori stanno fra quelli che chiedono.
+  const chiede = ['git push', 'programmi che Filo non conosce', '${…}', 'backtick', '&', 'blocchi che chiamano altri comandi',
     'pacchetti poco usati', 'codice scaricato o appena clonato',
     'opzioni che forzano o cancellano (--force, --hard, --delete, -rf)'];
   for (const shell of ['powershell', 'cmd', 'sh']) {
     const righe = C.regoleInBreve(shell).split('\n');
     const riga = (inizio) => righe.find((r) => r.startsWith(inizio)) || '';
-    for (const f of clic) assert.ok(riga('- Chiede un clic').includes(f), `${shell}: clic «${f}»`);
-    for (const f of conferma) assert.ok(riga('- Chiede di scrivere').includes(f), `${shell}: conferma «${f}»`);
+    for (const f of guardiano) assert.ok(riga('- Parte se serve alla richiesta').includes(f), `${shell}: guardiano «${f}»`);
+    for (const f of chiede) assert.ok(riga('- Chiede all\'utente').includes(f), `${shell}: chiede «${f}»`);
     assert.ok(riga('- Parte da solo').includes('anche in un tubo'), shell);
     assert.ok(riga('- Parte da solo').includes('| ; & < >'), shell);
   }

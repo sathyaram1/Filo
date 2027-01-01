@@ -149,39 +149,37 @@
   // L'agente "Aiuto" può eseguire le stesse azioni del menu contestuale su
   // testo/immagine/link. A differenza delle azioni tipizzate di Filo, queste
   // vivono nel content script (SN_ACTIONS in src/content/actions.js, SN_TTS in
-  // tts.js) e operano sull'elemento o sulla selezione corrente. Ognuna dichiara
-  // solo il suo COSTO: se parte, chiede o no lo decide il main con la stessa
-  // regola del dispatch (#530, MSG.FILO_DECIDI_PAGINA). Uscire verso l'esterno
-  // (cercare, condividere) costa 2; il resto resta sul computer e costa 1.
+  // tts.js) e operano sull'elemento o sulla selezione corrente. Restano tutte sul
+  // computer e si rifanno con un gesto: partono a ogni livello. Condividere apre il
+  // riquadro del sistema, dove sceglie l'utente. Quelle che escono (cercare, aprire
+  // un link, `viaFilo`) passano da NAVIGA, che il dispatch decide da sé.
   //
   // SN_ACTIONS/SN_TTS sono caricati DOPO questo file (vedi i preload), quindi si
   // risolvono al volo dentro la funzione, non al top dell'IIFE.
   const AZIONI = Object.freeze({
     // testo / selezione
-    copy:         { target: 'text',  costo: 1, label: 'copia testo' },
-    cut:          { target: 'text',  costo: 1, label: 'taglia testo' },
-    search_text:  { target: 'text',  costo: 2, label: 'cerca testo sul web', viaFilo: true },
-    read_aloud:   { target: 'text',  costo: 1, label: 'leggi ad alta voce' },
-    stop_reading: { target: 'none',  costo: 1, label: 'ferma la lettura' },
-    edit_text:    { target: 'text',  costo: 1, label: 'modifica testo' },
+    copy:         { target: 'text',  label: 'copia testo' },
+    cut:          { target: 'text',  label: 'taglia testo' },
+    search_text:  { target: 'text',  label: 'cerca testo sul web', viaFilo: true },
+    read_aloud:   { target: 'text',  label: 'leggi ad alta voce' },
+    stop_reading: { target: 'none',  label: 'ferma la lettura' },
+    edit_text:    { target: 'text',  label: 'modifica testo' },
     // immagini
-    copy_image:      { target: 'image', costo: 1, label: 'copia immagine' },
-    save_image:      { target: 'image', costo: 1, label: 'salva immagine' },
-    copy_image_link: { target: 'image', costo: 1, label: 'copia link immagine' },
-    search_image:    { target: 'image', costo: 2, label: 'cerca immagine sul web', viaFilo: true },
-    transcribe_image: { target: 'image', costo: 1, label: 'trascrivi immagine' },
+    copy_image:      { target: 'image', label: 'copia immagine' },
+    save_image:      { target: 'image', label: 'salva immagine' },
+    copy_image_link: { target: 'image', label: 'copia link immagine' },
+    search_image:    { target: 'image', label: 'cerca immagine sul web', viaFilo: true },
+    transcribe_image: { target: 'image', label: 'trascrivi immagine' },
     // La porzione la sceglie l'utente col mouse: l'Aiuto apre la scelta e basta.
-    transcribe_region: { target: 'none', costo: 1, label: 'trascrivi una porzione' },
-    // `viaFilo`: passa da NAVIGA, che il dispatch decide da sé (una ricerca porta `cerca` e costa 2 anche lì).
-    // Chiedere anche qui farebbe due domande per la stessa uscita.
-    open_link:  { target: 'link', costo: 1, label: 'apri link in nuova scheda', viaFilo: true },
-    copy_link:  { target: 'link', costo: 1, label: 'copia link' },
-    save_link:  { target: 'link', costo: 1, label: 'salva link per dopo' },
-    share_link: { target: 'link', costo: 2, label: 'condividi link' },
+    transcribe_region: { target: 'none', label: 'trascrivi una porzione' },
+    open_link:  { target: 'link', label: 'apri link in nuova scheda', viaFilo: true },
+    copy_link:  { target: 'link', label: 'copia link' },
+    save_link:  { target: 'link', label: 'salva link per dopo' },
+    share_link: { target: 'link', label: 'condividi link' },
     // la pagina intera: la stessa strada di «Salva per dopo» del menu, che poi chiude la scheda (niente passo dopo).
-    save_page: { target: 'none', costo: 1, label: 'salva la pagina per dopo', chiude: true },
+    save_page: { target: 'none', label: 'salva la pagina per dopo', chiude: true },
     // #504 — la traduzione dell'icona, con le stesse risposte della chat: «traduci» non torna mai all'originale.
-    translate_page: { target: 'none', costo: 1, label: 'traduci la pagina' },
+    translate_page: { target: 'none', label: 'traduci la pagina' },
   });
 
   // Le risposte e le loro righe sono quelle della chat (src/shared/traduzioneDellaPagina.js).
@@ -258,12 +256,12 @@
     const Tts = global.SN_TTS;
     const label = spec.label;
 
-    // Risolvi il bersaglio in anticipo: se manca, niente popup né esecuzione.
+    // Risolvi il bersaglio in anticipo: se manca, niente esecuzione.
     let text = '';
     let imgEl = null;
     let linkEl = null;
     if (spec.target === 'text') {
-      // Prima della conferma, che sposta il fuoco: tagliare e modificare tornano su questa selezione.
+      // Prima di tutto il resto, che può spostare il fuoco: tagliare e modificare tornano su questa selezione.
       Actions?.prendiLaSelezioneDiAdesso?.();
       text = resolveActionText(page);
       if (!text && page.op !== 'edit_text') return { ok: false, nonTrovato: true, riga: `${label}: nessun testo selezionato` };
@@ -276,34 +274,6 @@
       if (!linkEl && !(page.op === 'open_link' && fallbackUrl)) return { ok: false, nonTrovato: true, riga: `${label}: link non trovato` };
     } else if (page.op === 'save_page' && nonSiSalva()) {
       return { ok: false, riga: `${label}: ${nonSiSalva()}` };
-    }
-
-    // Senza risposta dal main si chiede: il caso prudente.
-    if (!spec.viaFilo) {
-      let d = null;
-      try { d = await chrome.runtime.sendMessage({ type: MSG.FILO_DECIDI_PAGINA, costo: spec.costo, campo: 'web' }); } catch (_) {}
-      const risposta = d && d.ok ? d.risposta : 'chiede';
-      if (risposta === 'no') return { ok: false, riga: `${label}: non applicata, ${(d && d.no) || 'Filo non la fa da solo'}` };
-      if (risposta !== 'si') {
-        const Ui = global.SN_CONFIRM_UI;
-        // Il testo intero e nel suo riquadro: si conferma quello che si legge, e il
-        // testo non può chiudere le virgolette e parlare come Filo (#592.7).
-        let detail = '';
-        if (spec.target === 'text') detail = text;
-        else if (imgEl) detail = imgEl.currentSrc || imgEl.src || '';
-        else if (linkEl) detail = Actions.indirizzoDelLink(linkEl);
-        const perche = d && d.perche ? `\n\n${d.perche}` : '';
-        const parti = [...(detail ? [`${label}:`, { citazione: detail, nuda: spec.target !== 'text' }] : [label]), ...(perche ? [perche] : [])];
-        const opts = { title: 'Filo chiede conferma', text: `${label}${detail ? `:\n“${detail}”` : ''}${perche}`, parti };
-        let ok = false;
-        try {
-          ok = Ui ? await (d && d.digita ? Ui.confirmTyped(opts) : Ui.confirm(opts)) : global.confirm(opts.text);
-        } catch (_) { ok = false; }
-        if (d && d.conferma) {
-          try { global.SN_POPUP?.conta?.({ misura: 'conferma', chiave: String(d.conferma), esito: ok ? 'approvata' : 'rifiutata' }); } catch (_) {}
-        }
-        if (!ok) return { ok: false, riga: `${label}: annullata` };
-      }
     }
 
     try {

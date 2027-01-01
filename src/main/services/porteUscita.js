@@ -104,7 +104,7 @@ async function navExfilCorpus() {
     try { const EF = require('./editorFiles'); notes = await EF.notesCorpusText(); } catch (_) {}
     const TV = globalThis.SN_TRATTO_VIVO;
     // Un ingresso per ognuno di INGRESSI_CON_DATI (dei file il testo intero, non il riassunto della chat): la sentinella
-    // in tests/unit/perimetroUscite.test.mjs confronta le chiavi di questo oggetto con quelle che le sezioni dichiarano.
+    // in tests/unit/usciteSegreti.test.mjs confronta le chiavi di questo oggetto con quelle che le sezioni dichiarano.
     const ingressi = { profilo, preferenze, espansioni, filo: diario, stile, files: notes };
     const mancano = TV.INGRESSI_CON_DATI.filter((k) => !Object.hasOwn(ingressi, k));
     if (mancano.length) console.warn('[Filo] corpus delle uscite senza', mancano.join(', '));
@@ -430,11 +430,10 @@ async function giudicaUscita(action, { sender = null, contesto = null, provenien
     daPagina,
     letto,
   });
-  if (v.blocca || !provenienza) return v;
+  if ((v.blocca && !v.letto) || !provenienza) return v;
   // Un comando che va in rete: la stessa regola per ogni indirizzo che contatta (#2293). Il peggiore decide.
   if (tipo === 'ESEGUI_COMANDO') {
     const lista = Array.isArray(v.indirizzi) ? v.indirizzi : [];
-    if (!testoDiSconosciuti(azioni)) return v;
     // Un sito che non si legge, o un testo che va al sito oltre all'indirizzo, chiede anche quando l'indirizzo è noto (#2293.1).
     const oltre = v.oltre ? { uscitaComando: v.oltre } : {};
     const esiti = [];
@@ -448,9 +447,6 @@ async function giudicaUscita(action, { sender = null, contesto = null, provenien
   // Si giudica l'indirizzo che partirà: senza «https://», fra virgolette o con due barre, lettura e apertura lo completano.
   const web = indirizzoCaricato(tipo, indirizzo);
   if (!/^https?:/i.test(web)) return v;
-  // La regola dell'indirizzo scritto (#553, decisione su D-20) vale solo dopo che nella chat è entrato testo di
-  // sconosciuti: prima nessuno può aver dettato al modello dove portare i dati.
-  if (!testoDiSconosciuti(azioni)) return v;
   return indirizzoScritto(tipo, web, v, { sender, azioni, provenienza, testoParole, memoria });
 }
 
@@ -472,10 +468,6 @@ async function indirizzoScritto(tipo, web, v, { sender, azioni, provenienza, tes
   }
   // Se il controllo di prima ci vede dei dati, il pannello lo dice.
   return { ...v, exfil: false, reason: '', nonCompare: true, datiReason: v.exfil ? v.reason : '' };
-}
-
-function testoDiSconosciuti(azioni) {
-  try { return !!globalThis.SN_URL_EXFIL.contestoDaAzioni(Array.isArray(azioni) ? azioni : []).nonFidato; } catch (_) { return true; }
 }
 
 function indirizzoCaricato(tipo, indirizzo) {
@@ -507,8 +499,8 @@ const chiamataPerModello = (type) => (globalThis.SN_ACTION_TOOLS ? globalThis.SN
 
 // «Cerca X sul sito Y» (#553): dall'elenco dei siti comuni, o dal modulo di ricerca della home del sito. L'indirizzo
 // che ne esce lo costruisce Filo, e le parole passano dal controllo della ricerca sul web. Senza modulo, o con un sito
-// che dopo testo di sconosciuti l'utente non ha nominato, il modello può scrivere lui l'indirizzo: lo giudica il guardiano.
-async function ricercaNelSito(action, { provenienza, contesto = null, parole = '', sender = null } = {}) {
+// che l'utente non ha nominato, il modello può scrivere lui l'indirizzo: lo giudica il guardiano.
+async function ricercaNelSito(action, { provenienza, parole = '', sender = null } = {}) {
   const q = String(action.cerca_nel_sito ?? action.cercaNelSito ?? '').replace(/\s+/g, ' ').trim();
   if (!q) return null;
   const Levels = globalThis.SN_ACTION_LEVELS;
@@ -523,23 +515,21 @@ async function ricercaNelSito(action, { provenienza, contesto = null, parole = '
     action.url = dallElenco;
     return null;
   }
-  // Le parole vanno a chi possiede il sito. Dopo testo di sconosciuti il sito deve averlo nominato l'utente: uno che
-  // compare solo in una pagina letta o nei risultati può averlo scelto chi ha scritto quella pagina.
-  if (testoDiSconosciuti(contesto)) {
-    const sue = PageRead.contestoChat();
-    PageRead.annotaLink(sue, parole);
-    if (!PageRead.verificaIndirizzo(sue, home, { parole }).compare) {
-      return {
-        executed: false,
-        kept: false,
-        rejected: true,
-        senzaModulo: true,
-        error: `Azione ${chiamataPerModello(type)} NON fatta: cerca_nel_sito vale per i siti comuni e per i siti che l'utente ha nominato, e ${home} `
-          + 'non è fra questi. Se serve, scrivi tu l\'indirizzo della ricerca di quel sito. '
-          + 'Oppure cerca la pagina con web(cerca).',
-        output: { senzaModulo: true, url: home },
-      };
-    }
+  // Le parole vanno a chi possiede il sito, e il sito deve averlo nominato l'utente: uno che compare solo in una pagina
+  // letta o nei risultati può averlo scelto chi ha scritto quella pagina.
+  const sue = PageRead.contestoChat();
+  PageRead.annotaLink(sue, parole);
+  if (!PageRead.verificaIndirizzo(sue, home, { parole }).compare) {
+    return {
+      executed: false,
+      kept: false,
+      rejected: true,
+      senzaModulo: true,
+      error: `Azione ${chiamataPerModello(type)} NON fatta: cerca_nel_sito vale per i siti comuni e per i siti che l'utente ha nominato, e ${home} `
+        + 'non è fra questi. Se serve, scrivi tu l\'indirizzo della ricerca di quel sito. '
+        + 'Oppure cerca la pagina con web(cerca).',
+      output: { senzaModulo: true, url: home },
+    };
   }
   const modulo = await PageRead.moduloDellaHome(home, { analizza: analizzaPer(sender) });
   if (!modulo) {
@@ -597,18 +587,23 @@ function indirizziCliccabili(testo) {
 // I collegamenti web di un testo scritto da un modello che, aperti da lui con questo contesto, chiederebbero l'OK.
 // `indirizzi` = quelli dei bottoni che il modello ha messo sotto la risposta, cliccabili come i collegamenti.
 // Il giudizio sta in verdettiUscite.js (giudica): una porta guasta o un collegamento oltre il tetto chiedono l'OK.
-async function linkCheChiedonoOk(testo, { sender = null, contesto = null, provenienza = null, fontiLette = null, parole = '', domanda = '', richiesta = '', origine = 'chat', sempre = false, indirizzi = [] } = {}) {
+async function linkCheChiedonoOk(testo, { sender = null, contesto = null, provenienza = null, parole = '', domanda = '', richiesta = '', origine = 'chat', sempre = false, indirizzi = [] } = {}) {
   const Levels = globalThis.SN_ACTION_LEVELS;
   let impostazioni = null;
+  // Il collegamento lo apre l'utente col suo clic, senza guardiano: uno scritto a memoria chiede solo se qualcuno che non
+  // è lui ha scritto nella conversazione, e può averlo dettato.
+  let dettabile = true;
+  try { dettabile = !!globalThis.SN_URL_EXFIL.contestoDaAzioni(Array.isArray(contesto) ? contesto : []).nonFidato; } catch (_) {}
   return VerdettiUscite.giudica([...indirizzi, ...indirizziCliccabili(testo)], {
     porta: (url) => controllaUscita({ type: 'NAVIGA', url }, { sender, contesto, provenienza, parole, domanda, soloGiudizio: true }),
     chiede: async (url, u) => {
       if (sempre || !Levels) return true;
+      if (u.nonCompare && !u.datiReason && !dettabile) return false;
       if (!impostazioni) { try { impostazioni = await Storage.getSettings(); } catch (_) { impostazioni = {}; } }
       const verdetto = u.nonCompare ? { _nonCompare: true } : { _exfil: true };
       const action = { type: 'NAVIGA', url, ...verdetto, _exfilReason: u.reason };
       const ing = Levels.ingressi(action, { richiesta, impostazioni, uscitaLetta: await uscitaLetta(action) });
-      return !ing || decisioneAutonomia(ing, { sender, contesto, fontiLette, assistente: false, origine, dentroPerimetro: ing.dentroPerimetro, impostazioni }).risposta !== 'si';
+      return !ing || decisioneAutonomia(ing, { origine, impostazioni }).risposta !== 'si';
     },
   });
 }
@@ -626,7 +621,7 @@ async function exfilChiedeOk(indirizzo, u, { wc = null, pagina = '' } = {}) {
   try { impostazioni = await Storage.getSettings(); } catch (_) {}
   const action = { type: 'NAVIGA', url: indirizzo, _exfil: true, _exfilReason: u.reason };
   const ing = Levels ? Levels.ingressi(action, { impostazioni, uscitaLetta: await uscitaLetta(action) }) : null;
-  return !ing || decisioneAutonomia(ing, { sender: { wc, url: pagina }, assistente: true, dentroPerimetro: ing.dentroPerimetro, impostazioni }).risposta !== 'si';
+  return !ing || decisioneAutonomia(ing, { impostazioni }).risposta !== 'si';
 }
 
 // `proposta`: il collegamento l'ha scritto un modello in una pagina di Filo (src/shared/filoMarkdown.js): se non ha un

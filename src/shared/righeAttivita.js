@@ -842,8 +842,7 @@
   }
   // Si raccontano SOLO col bottone: la riga ripeterebbe ciò che l'utente ha già
   // davanti. Ogni azione sta qui o in ACTIVITY_ROWS: lo pretende una sentinella.
-  // DICHIARA_USCITE (#533) non ha né riga né bottone: è conto del motore, e il blocco del lavoro la salta.
-  const SOLO_BOTTONE = ['APRI_FILE', 'NAVIGA', 'ESEGUI_COMANDO', 'DICHIARA_USCITE'];
+  const SOLO_BOTTONE = ['APRI_FILE', 'NAVIGA', 'ESEGUI_COMANDO'];
   // Detto di un'azione che la regola ha fermato prima di cominciare: dove l'etichetta di sopra parla di un esito.
   const NO_LABELS = {
     ESEGUI_COMANDO: 'Comando non eseguito', DIMENTICA: 'Non dimenticato', CORREGGI_MEMORIA: 'Non corretto',
@@ -903,11 +902,25 @@
   }
   // Un indirizzo fermato dal guardiano (#4500): sito e perché in una riga, l'indirizzo intero sotto il puntatore.
   const TENUTO_DA_PARTE = ['SALVA_PER_DOPO', 'BARRA_SITI'];
+  const percheFermato = (a) => pulito(a._output.motivo).replace(/^(?:L'|(?:Il|Lo|La|Un|Una|Non) )/, (s) => s.toLowerCase());
+  function nonFatta(a) {
+    if (!global.SN_RIGHE_FERMATE && typeof require === 'function') { try { require('./righeFermate.js'); } catch (_) {} }
+    const d = esito().domandaDi(a);
+    const L = global.SN_ACTION_LEVELS;
+    return global.SN_RIGHE_FERMATE.nonFatta(d.parti || [d.riga], L ? L.describeParts(a) : []);
+  }
+  // Un'azione fermata dal guardiano (#4501): cosa non ha fatto e perché. `riga`: quella salvata con la chat.
+  function rigaAzioneFermata(a, type) {
+    const perche = percheFermato(a);
+    const riga = Array.isArray(a._output.riga) ? a._output.riga
+      : [...(type === 'ESEGUI_COMANDO' ? ['Non ho eseguito il comando ', suo(corto(a.command || a.comando, 80))] : nonFatta(a) || [etichettaNonFatta(type, { no: true })]), ...(perche ? [': ', suo(perche)] : [])];
+    return aPezzi(riga, { failed: true, title: pulito(a._output.motivo) });
+  }
   function rigaIndirizzoFermato(a, type) {
     const url = pulito(a._output.url);
     let sito = '';
     try { sito = new URL(url).hostname.replace(/^www\./, ''); } catch (_) { sito = ''; }
-    const perche = pulito(a._output.motivo).replace(/^(?:L'|(?:Il|Lo|La|Un|Una|Non) )/, (s) => s.toLowerCase());
+    const perche = percheFermato(a);
     return aPezzi([TENUTO_DA_PARTE.includes(type) ? 'Non ho usato un indirizzo di ' : 'Non ho aperto una pagina di ', suo(sito || url), ...(perche ? [': ', suo(perche)] : [])],
       { failed: true, ...(url ? { title: url } : {}) });
   }
@@ -922,7 +935,7 @@
     // Un segreto che sarebbe uscito (#810): cosa è stato fermato e da dove veniva, frase del main.
     const fermata = a._output && a._output.blocked === 'segreto' ? String(a._output.frase || '').trim() : '';
     if (fermata) return { text: fermata.charAt(0).toUpperCase() + fermata.slice(1), tipo: 'FERMATA' };
-    if (a._output && a._output.blocked === 'guardiano') return rigaIndirizzoFermato(a, type);
+    if (a._output && a._output.blocked === 'guardiano') return a._output.url ? rigaIndirizzoFermato(a, type) : rigaAzioneFermata(a, type);
     // Il pannello chiede con la domanda che la voce d'archivio salva: riaperta, la stessa riga (#1685.8).
     if (a._domanda) {
       const d = esito().domandaDi(a);
@@ -1078,7 +1091,22 @@
   const fraseRicordoFermo = (mossa) => (mossa === 'correggi' || mossa === 'dimentica' ? 'un ricordo non è stato cambiato' : 'un ricordo non è stato salvato');
   // Le righe salvate prima di #4500 non hanno un nome loro.
   const idRicordo = (o) => (o && (o.id || (o.imparato ? `${o.imparato.ts}|${o.imparato.text}` : ''))) || '';
-  const indirizzoFermato = (a) => !!(a && a._executed === false && a._output && a._output.blocked === 'guardiano');
+  const fermataDalGuardiano = (a) => !!(a && a._executed === false && a._output && a._output.blocked === 'guardiano');
+  // Le fermate di una risposta che valgono ancora: se la stessa azione poi è partita, o è chiesta qui sotto, la riga mentirebbe.
+  function fermateRimaste(azioni) {
+    const l = (Array.isArray(azioni) ? azioni : []).filter(Boolean);
+    const firma = (a) => (global.SN_ACTION_LEVELS ? global.SN_ACTION_LEVELS.firmaModifica(a) : '');
+    const poi = new Set(l.filter((a) => !fermataDalGuardiano(a) && (a._executed === true || a._confirm)).map(firma));
+    const viste = new Set();
+    return l.filter((a) => {
+      if (!fermataDalGuardiano(a)) return false;
+      if (a._output.url || a._output.riga) return true;
+      const f = firma(a);
+      if (poi.has(f) || viste.has(f)) return false;
+      viste.add(f);
+      return true;
+    });
+  }
   // Vale anche per «Mi ricorderò» del benvenuto: la riga può stare nel profilo o nelle preferenze, e non si nomina.
   const LEZIONE_UNITA = 'L\'ho già unito ad altro che so di te, si toglie dal quaderno delle memorie';
   function rigaArchivio(a) {
@@ -1165,7 +1193,7 @@
   global.SN_RIGHE_ATTIVITA = {
     riga: rigaAttivita, rigaArchivio, contoCancellazione, proveSenzaEffetto, fraseDiOggi, testoSegnalazione, pulito, FAILED_LABELS, etichettaFallita, etichettaNonFatta, NO_LABELS, SOLO_BOTTONE, DOMANDE_PANNELLO, rigaLetturaPagina, indirizzoLetto,
     rifiutataDallaRegola, sceltaContatori, sceltaAutonomia, testoRicercaDocumenti, testoRicercaSalvate, testoRinominati, testoEliminati,
-    rigaConfermaChiesta, rigaNonRiuscita, LEZIONE_UNITA, fraseRicordoFermo, idRicordo, indirizzoFermato,
+    rigaConfermaChiesta, rigaNonRiuscita, LEZIONE_UNITA, fraseRicordoFermo, idRicordo, fermataDalGuardiano, fermateRimaste,
     aspettaUtente, stileAccoglienza, lezioneAccoglienza, lezioneImparata, rigaLezioneImparata, apribileComunque, permessoDaConcedere, salvateDaMostrare, rigaEBottone,
     rigaEBottoneInsieme, nienteDaCliccare, esitoDiComando, bottoneSotto,
   };

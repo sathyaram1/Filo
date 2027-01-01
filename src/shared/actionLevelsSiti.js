@@ -5,13 +5,10 @@
   'use strict';
 
   if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');
-  if (!global.SN_LIVELLI_FONTI && typeof require === 'function') require('./actionLevelsFonti.js');
   const {
     cit, elenco, alPercento, RISCHIO_INVENTATO, costoIndirizzo, indirizzoCheEsce, proxyDomain, indirizzoDi,
     ricercaImmaginiDi, descrizioneImmagineDi, modoSfondo, alOriginale, destinatari,
   } = global.SN_LIVELLI_COMUNI;
-  const { fonteAgita, fonteFidata } = global.SN_LIVELLI_FONTI;
-
   // Lo scontrino ha cinque campi fissi, riempiti dal motore (src/shared/agirePagina.js): un numero ignoto è un trattino.
   function righeScontrino(s) {
     const x = s || {};
@@ -36,11 +33,30 @@
       return cosa ? ['Non so cosa fa questo pulsante: ', cosa, ...dove] : ['Non so cosa fa un pulsante senza scritta', ...dove];
     }
     if (b.genere === 'accesso') {
-      return ['Accedere', ...dove, ...(cosa ? [' con ', cosa] : []), '\n\nLa password, se serve, la scrivi tu: Filo non scrive credenziali.'];
+      return ['Accedere', ...dove, ...(cosa ? [' con ', cosa] : []),
+        b.costo === 4 ? '\n\nIl sito riceve l\'accesso al tuo account.' : '\n\nLa password, se serve, la scrivi tu: Filo non scrive credenziali.'];
     }
     if (b.genere === 'invio' && b.verbo) return [b.verbo, ...dove, ...(cosa ? [' premendo ', cosa] : []), ...destinatari().parti(b.destinatari)];
     if (b.genere === 'invio') return ['Inviare', ...dove, ...(cosa ? [' con ', cosa] : []), ...destinatari().parti(b.destinatari), '\n\nIl sito riceve quello che c\'è nel modulo.'];
     return cosa ? ['Cliccare ', cosa, ...dove] : 'Cliccare in una pagina';
+  }
+
+  // Il costo che le regole della pagina danno all'elemento; senza, 0: il motore non clicca niente che costi.
+  function costoDelBersaglio(a) {
+    const b = a && a._bersaglio;
+    return b && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 4 ? b.costo : 0;
+  }
+  const bersaglioIncerto = (a) => !!(a && a._bersaglio && a._bersaglio.incerto);
+  function fattiDelBersaglio(a) {
+    const b = (a && a._bersaglio) || {};
+    return [
+      b.sito ? `Il sito è ${JSON.stringify(b.sito)}.` : '',
+      b.genere ? (b.etichetta ? `L'elemento della pagina porta la scritta ${JSON.stringify(b.etichetta)}.` : 'L\'elemento della pagina non ha una scritta.') : '',
+      b.modulo ? 'Sta in un modulo.' : '',
+      b.prezzi && b.prezzi.length ? `Prezzi nella pagina: ${b.prezzi.map((p) => JSON.stringify(p)).join(', ')}.` : '',
+      b.carta ? 'La pagina ha i campi di una carta o un riquadro di pagamento.' : '',
+      a && a._exfilReason ? `Il testo ${a._exfilReason}.` : '',
+    ];
   }
 
   // Le location curate combaciano con ProxyTab.LOCATIONS; ogni altro alpha-2 valido ripiega
@@ -70,16 +86,10 @@
 
   const REGISTRY = {
     NAVIGA: {
-      // Aprire un link è di norma innocuo → costo 1. ECCEZIONE
-      // anti-esfiltrazione: se l'URL trasporta FUORI dati sensibili che il
-      // modello aveva nel contesto (taint-match) o ha la forma di un payload di
-      // esfiltrazione da origine non fidata (fallback strutturale), sale a
-      // costo 2, e dove la risposta è chiedere il popup mostra l'URL. Il flag `_exfil` lo calcola il
-      // main (src/main/services/handlers.js → src/shared/urlExfil.js); mai l'LLM.
-      // La ricerca dell'Aiuto (`cerca`) porta fuori testo della pagina: costo 2, deciso qui una volta sola
-      // (#530). Il campo può solo alzare il costo, quindi chi lo forgia non ottiene niente.
+      // Aprire un link costa 1; 2 quando l'indirizzo l'ha scritto il modello o porta fuori dati che il modello aveva
+      // davanti (`_nonCompare`, `_exfil`: li scrive il main, src/shared/urlExfil.js, mai l'LLM). `cerca`, la ricerca
+      // dell'Aiuto, porta fuori testo della pagina: può solo alzare il costo, chi lo forgia non ottiene niente.
       costo: (a) => costoIndirizzo(a, a && a.cerca ? 2 : 1),
-      campo: 'web',
       uscita: indirizzoCheEsce,
       describe: (a) => {
         const url = indirizzoDi(a) || 'una pagina';
@@ -114,10 +124,7 @@
       // letto nel turno) sale a costo 2, e il popup mostra la query. Il
       // flag `_exfil` lo calcola il main (→ urlExfil.js); mai l'LLM.
       costo: (a) => (a && a._exfil ? 2 : 0),
-      campo: 'web',
       uscita: (a) => String((a && (a.query ?? a.q ?? a.testo ?? a.text)) || ''),
-      fonte: (a, out) => (Array.isArray(out.results) && out.results.length
-        ? { classe: 5, campo: 'web', chiave: 'web:ricerca', motivo: 'ho fatto una ricerca sul web' } : null),
       describe: (a) => {
         const q = a.query || a.q || a.testo || a.text || '';
         if (a && a._exfil) {
@@ -132,10 +139,7 @@
     // Con `sfondo` cambia anche lo sfondo della home (#3498): costo 1, come IMPOSTA_ESTETICA.
     IMMAGINI_WEB: {
       costo: (a) => (a && a._exfil ? 2 : modoSfondo(a) ? 1 : 0),
-      campo: 'web',
       uscita: (a) => ricercaImmaginiDi(a),
-      fonte: (a, out) => (Array.isArray(out.immagini) && out.immagini.length
-        ? { classe: 5, campo: 'web', chiave: 'web:immagini', motivo: 'ho cercato immagini sul web' } : null),
       describe: (a) => {
         const q = ricercaImmaginiDi(a);
         if (a && a._exfil) {
@@ -149,13 +153,11 @@
     // Disegnare costa qualche centesimo e non tocca niente dell'utente: si annulla ignorando l'immagine.
     GENERA_IMMAGINE: {
       costo: 1,
-      campo: null,
       describe: (a) => [modoSfondo(a) ? 'Disegnare lo sfondo della home: ' : 'Disegnare un\'immagine: ', cit(descrizioneImmagineDi(a))],
     },
     // #949 — togliere una risposta ricordata non concede niente: il sito torna a chiedere.
     TOGLI_PERMESSO_SITO: {
       costo: 1,
-      campo: null,
       describe: (a) => {
         const sito = String((a && (a.sito ?? a.dominio)) || '').trim();
         const p = String((a && a.permesso) || '').trim();
@@ -171,12 +173,7 @@
       // Leggere è sola lettura, ma scaricare è una richiesta che esce: costa come aprire lo stesso indirizzo (NAVIGA).
       // La scheda già aperta si legge senza uscire: resta in chat. `_nonCompare` ed `_exfil` li scrive il main, mai l'LLM.
       costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),
-      campo: 'web',
       uscita: indirizzoCheEsce,
-      // Chi scrive la pagina è un autore ignoto, anche quando la pagina è una scheda dell'utente, salvo un sito fidato.
-      fonte: (a, out) => (out && (out.testo || out.text)
-        ? fonteFidata(out) || { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: out.fonte === 'scheda' ? 'ho letto una pagina aperta in una tua scheda' : 'ho letto una pagina web' }
-        : null),
       describe: (a) => {
         const url = indirizzoDi(a);
         if (!url && a && a.scheda) return ['Leggere la pagina aperta nella scheda ', cit(a.scheda)];
@@ -199,11 +196,7 @@
     TRASCRIVI_MEDIA: {
       // Come LEGGI_PAGINA: scarica un indirizzo (o legge la scheda aperta) e il parlato è testo di uno sconosciuto (#519).
       costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),
-      campo: 'web',
       uscita: indirizzoCheEsce,
-      fonte: (a, out) => (out && out.trascrizione
-        ? { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho trascritto un audio dal web' }
-        : null),
       describe: (a) => {
         const url = indirizzoDi(a);
         if (!url && a && a.scheda) return ['Trascrivere l\'audio della scheda ', cit(a.scheda)];
@@ -224,7 +217,6 @@
       // #3076 — scarica il video come TRASCRIVI_MEDIA e ne salva dei pezzi nei Download: ogni file resta lì, da aprire
       // o cancellare. Nell'esito non torna testo del sito, solo tempi e i titoli scelti dal modello.
       costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),
-      campo: 'web',
       uscita: indirizzoCheEsce,
       describe: (a) => {
         const url = indirizzoDi(a);
@@ -255,7 +247,6 @@
     // gli appunti: costo 1.
     COMANDA_VIDEO: {
       costo: (a) => (salvaDalVideo(a) ? 1 : 0),
-      campo: null,
       describe: (a) => ({ fotogramma: 'Salvare un fotogramma del video nei Download', salva_pezzo: 'Salvare un pezzo del video nei Download', salva_copia: 'Salvare una copia del video nei Download', condividi: 'Condividere il video' })[salvaDalVideo(a)] || 'Comandare il video aperto',
     },
     // ── proxy per-tab via linguaggio naturale (#152) ──────────────────────────
@@ -266,22 +257,18 @@
     // geo-block (che invece propone quando ci sono login attivi) vive altrove.
     PROXY_TAB: {
       costo: 1,
-      campo: 'web',
       describe: (a) => `Aprire questa scheda da ${countryLabel(proxyCountry(a)) || 'un altro paese'}`,
     },
     RIMUOVI_PROXY: {
       costo: 1,
-      campo: 'web',
       describe: () => 'Riportare questa scheda alla connessione diretta (Italia)',
     },
     RIMUOVI_PROXY_TUTTE: {
       costo: 1,
-      campo: 'web',
       describe: () => 'Riportare tutte le schede instradate da un altro paese alla connessione diretta',
     },
     REGOLA_PROXY_DOMINIO: {
       costo: 1,
-      campo: 'web',
       describe: (a) => {
         const d = proxyDomain(a);
         const da = ` da ${countryLabel(proxyCountry(a)) || 'un altro paese'}`;
@@ -290,7 +277,6 @@
     },
     RIMUOVI_REGOLA_PROXY: {
       costo: 1,
-      campo: 'web',
       describe: (a) => {
         const d = proxyDomain(a);
         return ['Togliere la regola "apri sempre da un altro paese" per ', d ? cit(d, true) : 'questo sito'];
@@ -305,7 +291,6 @@
     // prima dell'iniezione: niente at-rule, url(), graffe o markup.
     STILE_PAGINA: {
       costo: 1,
-      campo: 'web',
       describe: (a) => {
         const d = a && (a.descrizione ?? a.description);
         if (d && String(d).trim()) return ["Cambiare l'aspetto della pagina:\n", cit(String(d).trim())];
@@ -314,13 +299,11 @@
     },
     RIPRISTINA_STILE_PAGINA: {
       costo: 1,
-      campo: 'web',
       describe: () => 'Togliere le modifiche di stile applicate alla pagina',
     },
     // #756.1 — costo 1: con la privacy massima il sito si dimentica comunque qualche minuto dopo; qui solo subito.
     DIMENTICA_SITO: {
       costo: 1,
-      campo: 'web',
       describe: () => 'Dimenticare adesso il sito della scheda (cookie e dati), ricaricando la pagina',
     },
     // ── zoom della pagina via chat (#686) ────────────────────────────────────
@@ -328,7 +311,6 @@
     // reversibile in un tasto.
     ZOOM_PAGINA: {
       costo: 1,
-      campo: null,
       describe: (a) => {
         const Z = global.SN_ZOOM;
         const perc = Z ? Z.leggiPercentuale(a && (a.percentuale ?? a.percent ?? a.valore)) : null;
@@ -341,30 +323,25 @@
       },
     },
     // #504 — la traduzione della pagina chiesta a parole: la stessa dell'icona, che si disfa con «Mostra originale». Costa
-    // i token della traduzione come il clic; dopo una lettura di testo altrui, al livello Conservativo chiede.
+    // i token della traduzione come il clic.
     TRADUCI_PAGINA: {
       costo: 1,
-      campo: null,
       describe: (a) => (alOriginale(a) ? 'Rimettere la pagina nella sua lingua originale' : 'Tradurre la pagina in italiano'),
     },
     // #575, #1656 — dentro una pagina: leggere e navigare partono liberi a ogni livello; il costo di un clic lo leggono le
     // regole fisse sulla pagina (`_bersaglio`, scritto solo dal main in azioni/pagina.js): i costi stanno in agirePagina.js.
+    // Dove dalla scritta non si sa quanto è grave (`incerto`) lo rivede il guardiano, con quello che il motore sa (`fatti`).
     ELEMENTI_PAGINA: {
       costo: 0,
-      campo: 'web',
-      fonte: fonteAgita,
       // Guardare comprende scorrere (`verso`) e aspettare che compaia un testo (`cerca`): tutte letture.
       describe: (a) => (a && a.url ? ['Guardare la pagina ', cit(a.url, true)] : 'Guardare una pagina aperta'),
       describeDone: () => 'Guardata la pagina',
     },
     CLICCA: {
-      costo: (a) => {
-        const b = a && a._bersaglio;
-        return b && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 3 ? b.costo : 0;
-      },
-      campo: 'web',
+      costo: (a) => costoDelBersaglio(a),
+      ignota: bersaglioIncerto,
+      fatti: fattiDelBersaglio,
       destinatari: (a) => a && a._bersaglio && a._bersaglio.destinatari,
-      fonte: fonteAgita,
       describe: descriviClic,
       describeDone: (a) => {
         const b = (a && a._bersaglio) || {};
@@ -372,18 +349,13 @@
       },
     },
     SCRIVI_NELLA_PAGINA: {
-      // Con dentro dati dell'utente che il modello aveva nel contesto (`_exfil`, dal main) chiede come un link che li porta fuori;
-      // una scelta che il sito manda appena cambia, o un interruttore che Filo non riconosce (`_bersaglio`, dalle regole
-      // fisse), chiede come il clic.
-      costo: (a) => {
-        const b = a && a._bersaglio;
-        const invio = b && /^(invio|ignoto)$/.test(b.genere) && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 3 ? b.costo : 0;
-        return Math.max(a && a._exfil ? 2 : 0, invio);
-      },
-      campo: 'web',
+      // Il sito legge il campo mentre si scrive; una scelta che manda appena cambia, o un interruttore che Filo non
+      // riconosce, costa come il clic.
+      costo: (a) => Math.max(2, costoDelBersaglio(a)),
+      ignota: bersaglioIncerto,
+      fatti: fattiDelBersaglio,
       // Quello che Filo scrive in un campo lo legge il sito: passa dalla porta delle uscite come ogni testo che esce.
       uscita: (a) => String((a && (a.testo ?? a.text)) ?? ''),
-      fonte: fonteAgita,
       describe: (a) => {
         const b = (a && a._bersaglio) || {};
         return [b.scelta ? 'Scegliere ' : 'Scrivere ', cit(String((a && a.testo) ?? '')), b.etichetta ? ' nel campo ' : ' in un campo', ...(b.etichetta ? [cit(b.etichetta)] : []),
@@ -398,7 +370,6 @@
     // Un'immagine dell'utente va a Google: costo 2, come la ricerca dell'Aiuto che porta fuori testo della pagina.
     CERCA_IMMAGINE: {
       costo: 2,
-      campo: 'web',
       describe: (a) => {
         const n = Number(a && a.immagine);
         if (Number.isInteger(n) && n > 0) return `Cercare con Google Lens l'immagine ${n} di questa chat`;

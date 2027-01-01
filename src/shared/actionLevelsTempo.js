@@ -32,7 +32,6 @@
   const REGISTRY = {
     TIMER: {
       costo: 1,
-      campo: null,
       describe: (a) => {
         const nome = a.label || a.etichetta;
         return nome ? ['Avviare il timer ', cit(nome)] : 'Avviare un timer';
@@ -40,7 +39,6 @@
     },
     SVEGLIA: {
       costo: 1,
-      campo: null,
       describe: (a) => {
         const ora = String(a.time || a.orario || '').trim();
         // Un orario di sole cifre resta nella frase: il resto è testo del modello e va nel riquadro.
@@ -59,7 +57,6 @@
     // sulla forma della richiesta ("tutte" → 2), che è il caso prudente.
     CANCELLA_SVEGLIA: {
       costo: (a) => (targetCount(a) > 1 || (targetCount(a) == null && wantsAll(a)) ? 2 : 1),
-      campo: null,
       describe: (a) => {
         const list = targetList(a);
         if (list.length) {
@@ -75,7 +72,6 @@
       // d'una: cambiare in blocco l'orario di cose che l'utente non ha in mente
       // è indistinguibile da un errore di comprensione.
       costo: (a) => (targetCount(a) > 1 ? 2 : 1),
-      campo: null,
       describe: (a) => {
         const list = targetList(a);
         // #2097 — Posponi e Ripeti: un numero e un sì, mai testo del modello.
@@ -101,20 +97,17 @@
         return ['Spostare ', timerRefLabel(a), `${cifre ? dove : ''}${quando}`, ...(cifre ? [] : ['\n\nNuovo orario:\n', cit(when, true)])];
       },
     },
-    // #3452 — un compito resta e lavora da solo: scriverlo costa quanto una lezione in memoria, e dopo una pagina letta si
-    // chiede col testo esatto. Eliminare il cerca bonus cancella anche i dati dell'utente, che non tornano.
+    // #3452 — un compito resta e lavora da solo: scriverlo costa quanto una lezione in memoria. Eliminare il
+    // cerca bonus cancella per sempre anche i dati dell'utente.
     COMPITO_RICORRENTE: {
       costo: (a) => {
         const op = String((a && a.operazione) || '');
         // Con `_errore` non succederà niente: chiedere un sì per poi rispondere con un errore è un giro a vuoto per l'utente.
         if (op === 'elenca' || (a && a._errore)) return 0;
         // Senza preparazione non si sa quale: il caso prudente. `null` è «nessuno con quel nome», e lo dice l'esito.
-        if (op === 'elimina' && (a._bersaglio === undefined || (a._bersaglio && a._bersaglio.tipo === 'bonus'))) return 3;
+        if (op === 'elimina' && (a._bersaglio === undefined || (a._bersaglio && a._bersaglio.tipo === 'bonus'))) return 4;
         return op === 'crea' || op === 'modifica' ? 2 : 1;
       },
-      campo: null,
-      fonte: (a, out) => (Array.isArray(out.compiti) && out.compiti.some((c) => c && Array.isArray(c.novita) && c.novita.length)
-        ? { classe: 5, campo: 'web', chiave: 'web:ricerca', motivo: 'ho riletto cosa hanno trovato sul web i tuoi compiti ricorrenti' } : null),
       describe: (a) => {
         const op = String((a && a.operazione) || '');
         const nome = cit((a && a._bersaglio && a._bersaglio.titolo) || (a && (a.etichetta || a.titolo)) || 'senza nome');
@@ -136,7 +129,6 @@
     },
     EVENTO_CALENDARIO: {
       costo: 1,
-      campo: null,
       describe: (a) => {
         const t = a.title || a.titolo;
         return t ? ["Creare l'evento ", cit(t)] : 'Creare un evento';

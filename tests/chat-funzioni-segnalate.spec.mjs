@@ -4,7 +4,6 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { clickConfirm, confirmText, CONFIRM_HOST } from './helpers/confirm.mjs';
-import { DOPO_UNA_RICERCA, livelloAutonomia } from './helpers/autonomia.mjs';
 
 const schede = (app) => app.evaluate(({ BrowserWindow }) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w.isDestroyed())._filoTabs;
@@ -340,70 +339,6 @@ test('salva per dopo e cerca immagine sulla scheda indicata col numero, non su q
   await chiedi(chat, `salva per dopo la scheda ${numero}`);
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_SAVED_PAGES.list()).map((p) => p.url)), { timeout: 10_000 }).toEqual([a]);
   await expect.poll(async () => (await schede(app)).map((t) => t.url).filter((u) => u === a || u === b)).toEqual([b]);
-});
-
-// La pagina nominata nella conferma è quella salvata e chiusa, anche se intanto davanti ce n'è un'altra.
-test('«salvala per dopo» con la conferma: si salva la pagina nominata, e se è stata chiusa non se ne tocca un\'altra', async ({ app, openTab, testServer }) => {
-  test.setTimeout(90_000);
-  await home(app);
-  const homeId = (await attiva(app)).id;
-  const a = testServer.html('<title>Pagina nominata</title><h1>A</h1>');
-  const b = testServer.html('<title>Arrivata dopo</title><h1>B</h1>');
-  await openTab(a);
-  const esegui = (azione, opz) => app.evaluate(({ BrowserWindow }, { azione, opz, homeId }) => {
-    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-    const t = tm.tabs.find((x) => x.id === homeId);
-    const sender = { url: t.view.webContents.getURL(), tab: { id: t.id }, wc: t.view.webContents };
-    return globalThis.SN_EXECUTE_FILO_ACTION(azione, { ...opz, sender }).then((r) => ({ r: JSON.parse(JSON.stringify(r)), azione }));
-  }, { azione, opz, homeId });
-  const chiesta = await esegui({ type: 'SALVA_PER_DOPO' }, { ...DOPO_UNA_RICERCA,parole: 'salvala per dopo' });
-  expect(chiesta.azione._titolo).toBe('Pagina nominata');
-  expect(chiesta.azione._targetIds).toHaveLength(1);
-  // Intanto l'utente ne apre un'altra, che ora è quella davanti.
-  await openTab(b);
-  const url = (r) => r.map((p) => p.url);
-  const fatta = await esegui(chiesta.azione, { confirmed: true, parole: 'salvala per dopo' });
-  expect(fatta.r.executed, JSON.stringify(fatta.r)).toBe(true);
-  expect(url(await app.evaluate(() => globalThis.SN_SAVED_PAGES.list()))).toEqual([a]);
-  await expect.poll(async () => (await schede(app)).some((t) => t.url === a)).toBe(false);
-  const ancora = await esegui(chiesta.azione, { confirmed: true, parole: 'salvala per dopo' });
-  expect(ancora.r.executed).toBeFalsy();
-  expect((await schede(app)).some((t) => t.url === b), 'chiusa un\'altra pagina').toBe(true);
-  expect(url(await app.evaluate(() => globalThis.SN_SAVED_PAGES.list()))).toEqual([a]);
-});
-
-test('«riapri l\'ultima» con la conferma: nomina quella che riapre, e se intanto l\'ultima è un\'altra non ne apre nessuna', async ({ app, shell, openTab, testServer }) => {
-  test.setTimeout(90_000);
-  await home(app);
-  const homeId = (await attiva(app)).id;
-  const a = testServer.html('<title>Chiusa per prima</title><h1>A</h1>');
-  const b = testServer.html('<title>Chiusa dopo</title><h1>B</h1>');
-  await openTab(a);
-  await openTab(b);
-  const chiudi = async (u) => {
-    const id = (await schede(app)).find((t) => t.url === u).id;
-    await shell.evaluate((i) => window.filoShell.tabs.close(i), id);
-    await expect.poll(async () => (await schede(app)).some((t) => t.url === u)).toBe(false);
-  };
-  const esegui = (azione, opz) => app.evaluate(({ BrowserWindow }, { azione, opz, homeId }) => {
-    const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.id === homeId);
-    const sender = { url: t.view.webContents.getURL(), tab: { id: t.id }, wc: t.view.webContents };
-    return globalThis.SN_EXECUTE_FILO_ACTION(azione, { ...opz, sender }).then((r) => ({ r: JSON.parse(JSON.stringify(r)), azione }));
-  }, { azione, opz, homeId });
-  await livelloAutonomia(app, 'conservativo');
-  await chiudi(a);
-  const chiesta = await esegui({ type: 'RIAPRI_SCHEDA' }, { ...DOPO_UNA_RICERCA,parole: 'riapri l\'ultima' });
-  expect(chiesta.r.executed, JSON.stringify(chiesta.r)).toBeFalsy();
-  expect(chiesta.azione._titolo).toBe('Chiusa per prima');
-  await chiudi(b);
-  const cambiata = await esegui({ ...chiesta.azione }, { confirmed: true, parole: 'riapri l\'ultima' });
-  expect(cambiata.r.executed).toBeFalsy();
-  expect(cambiata.r.output.error).toContain('è diventata un\'altra');
-  expect((await schede(app)).filter((t) => t.url === a || t.url === b)).toEqual([]);
-  const nuova = await esegui({ type: 'RIAPRI_SCHEDA' }, { ...DOPO_UNA_RICERCA,parole: 'riapri l\'ultima' });
-  expect(nuova.azione._titolo).toBe('Chiusa dopo');
-  expect((await esegui(nuova.azione, { confirmed: true, parole: 'riapri l\'ultima' })).r.executed).toBe(true);
-  expect((await schede(app)).map((t) => t.url).filter((u) => u === a || u === b)).toEqual([b]);
 });
 
 test('una domanda di discussione non fa nascere la proposta; il segno del modello decide e non si vede mai', async ({ app }) => {

@@ -14,8 +14,6 @@
     return Object.prototype.hasOwnProperty.call(ALIAS_ACCOUNT, k) ? ALIAS_ACCOUNT[k] : '';
   }
 
-  // L'utente che chiede di mandare una segnalazione la nomina: chi non la nomina non l'ha chiesta.
-  const CHIESTA_SEGNALAZIONE = /\b(?:segnal\w*|feedback|sviluppator\w*|report\w*|bug)\b|\bdi['’]\s+al\s+team\b|\bal\s+team\s+di\s+filo\b/i;
   // La regola sta in src/shared/allegatiSegnalazione.js; senza il modulo, un campo d'allegato presente basta a chiedere.
   const segnalazioneConAllegati = (a) => {
     const A = global.SN_ALLEGATI_SEGNALAZIONE;
@@ -74,13 +72,11 @@
       // Esce dall'app verso un destinatario scelto (Firestore) → costo 2;
       // quando si chiede, il popup mostra il testo che partirebbe.
       costo: 2,
-      campo: null,
       uscita: (a) => { const c = campiSegnalazione(a); return [c.titolo, c.testo].join('\n'); },
-      // Il prompt fa proporre a Filo la segnalazione quando ammette una mancanza: se l'utente non ha chiesto
-      // di segnalare, l'uscita è fuori dal perimetro del compito e chiede, anche a compito pulito.
-      // Con degli allegati chiede sempre: le miniature di quello che parte stanno nel riquadro (#1668).
-      perimetro: (a, ctx) => !segnalazioneConAllegati(a) && CHIESTA_SEGNALAZIONE.test(String((ctx && ctx.richiesta) || '')),
-      perchePerimetro: (a) => (segnalazioneConAllegati(a) ? 'Con degli allegati te lo chiedo sempre: guarda cosa parte.' : 'Parte solo col tuo sì: prima leggi il testo.'),
+      // Con degli allegati chiede sempre: le miniature di quello che parte stanno nel riquadro (#1668). `_proposta`, del
+      // main: l'idea di segnalare è di Filo.
+      consenso: (a) => (segnalazioneConAllegati(a) ? 'Con degli allegati te lo chiedo sempre: guarda cosa parte.'
+        : a && a._proposta === true ? 'Parte solo col tuo sì: prima leggi il testo.' : ''),
       describe: (a) => {
         // Il popup mostra il testo INTERO, mai una versione tagliata: è quello
         // che parte a nome dell'utente, e un consenso su un testo che non si
@@ -96,7 +92,6 @@
     // Titolo e numero li scrive il main (azioni/segnalazioni.js), mai il modello.
     RITIRA_FEEDBACK: {
       costo: (a) => (a && a.id ? 2 : 0),
-      campo: null,
       describe: (a) => {
         if (!a || !a.id) return 'Guardare le segnalazioni che hai mandato';
         return [`Ritirare la segnalazione ${/^[\d.]+$/.test(a._num || '') ? `#${a._num} ` : ''}`, cit(a._titolo || 'senza testo'),
@@ -108,17 +103,6 @@
         return a._titolo ? `Ritirata la segnalazione ${a._num ? `#${a._num} ` : ''}«${a._titolo}»` : 'Ritirata una segnalazione';
       },
     },
-    // #533 — fissa cosa la richiesta cambierà: non tocca niente dell'utente, stringe soltanto.
-    DICHIARA_USCITE: {
-      costo: 0,
-      campo: null,
-      describe: () => 'Dire prima cosa questa richiesta cambierà',
-      describeDone: (a) => {
-        const P = global.SN_PERIMETRO;
-        const l = a && a._output && Array.isArray(a._output.perimetro) ? a._output.perimetro : [];
-        return l.length && P ? `Prima di leggere, detto cosa potrà fare: ${l.map(P.etichetta).join('; ')}` : 'Prima di leggere, detto che risponderà soltanto';
-      },
-    },
     ONBOARDING: {
       // Filo tiene il conto della micro-intervista di benvenuto (#524): spunta
       // le cose che ha scoperto o detto e dichiara quando l'intervista è
@@ -128,7 +112,6 @@
       // l'accoglienza è quello che l'utente vuole appena dice "basta così", e
       // dalle Preferenze la si rilancia quando vuole. Costo 1.
       costo: 1,
-      campo: null,
       describe: (a) => {
         if (a && /^(true|1|si|sì|yes)$/i.test(String(a.autonomia ?? ''))) return 'Mostrarti i livelli di autonomia, da scegliere tu';
         if (a && /^(true|1|si|sì|yes)$/i.test(String(a.privacy ?? ''))) return 'Mostrarti i livelli di privacy, da scegliere tu';
@@ -142,7 +125,6 @@
       // fare X?" (#F2). Sola lettura di dati statici interni, nessun effetto
       // collaterale né uscita verso l'esterno: resta in chat → costo 0.
       costo: 0,
-      campo: null,
       describe: (a) => {
         const ids = Array.isArray(a.ids) ? a.ids : (a.id ? [a.id] : []);
         return ids.length ? ['Verificare cosa sa fare Filo:\n', elenco(ids)] : 'Verificare cosa sa fare Filo';
@@ -151,7 +133,6 @@
     LEGGI_IMPOSTAZIONI: {
       // #949 — rilegge le impostazioni dell'utente, senza le chiavi: sola lettura, niente esce.
       costo: 0,
-      campo: null,
       describe: (a) => {
         const cerca = String((a && (a.cerca ?? a.query ?? a.chiave)) || '').replace(/\s+/g, ' ').trim();
         return cerca ? ['Leggere com\'è impostato ', cit(cerca.slice(0, 60))] : 'Leggere le impostazioni';
@@ -163,7 +144,6 @@
     },
     LEGGI_GESTIONE: {
       costo: 0,
-      campo: null,
       describe: (a) => {
         const cerca = String((a && a.cerca) || '').replace(/\s+/g, ' ').trim();
         return cerca ? ['Leggere in Gestione ', cit(cerca.slice(0, 60))] : 'Leggere le impostazioni di Gestione';
@@ -174,11 +154,8 @@
     // toglie un controllo) lo scrive il main prima del gate, mai il modello.
     IMPOSTA_GESTIONE: {
       costo: 3,
-      campo: null,
       difesa: (a) => !(a && a._gestione && a._gestione.allenta === false),
-      dove: (a) => (a && a._gestione && a._gestione.dove) || '',
-      perimetro: () => false,
-      perchePerimetro: 'Le impostazioni di Gestione te le chiedo sempre prima di cambiarle.',
+      consenso: 'Le impostazioni di Gestione te le chiedo sempre prima di cambiarle.',
       describe: (a) => {
         const g = a && a._gestione;
         if (!g) return 'Cambiare un\'impostazione di Gestione';
@@ -198,7 +175,6 @@
       // usi questo modello?", "che fine fanno i miei dati?". Sola lettura di
       // testo statico incluso nell'app, nessuna uscita verso l'esterno → 1.
       costo: 0,
-      campo: null,
       describe: (a) => (a && a.doc ? ['Rileggere la pagina di trasparenza ', cit(String(a.doc), true)] : 'Rileggere la pagina di trasparenza'),
     },
     IMPOSTA_PREFERENZA: {
@@ -211,22 +187,18 @@
         const built = prefBuilt(a, ctx && ctx.impostazioni);
         return built && !built.rifiuto ? built.costo : 1;
       },
-      campo: null,
       difesa: (a, ctx) => {
         if (a && a._invariato) return false;
         const built = prefBuilt(a, ctx && ctx.impostazioni);
         return !!(built && !built.rifiuto && built.allenta);
       },
-      dove: (a) => { const built = prefBuilt(a); return (built && built.dove) || ''; },
       // Il setter legge chiave e valore in ogni forma (false, «spento», off): due proposte che scrivono lo stesso sono una.
       modifica: (a) => { const built = prefBuilt(a); return built && !built.rifiuto ? built : null; },
-      // Un setter che vuole sempre l'OK (`chiede` in preferences.js) sta fuori dal perimetro: un clic, a ogni livello.
-      perimetro: (a) => {
-        if (a && a._invariato) return true;
-        const built = prefBuilt(a);
-        return !(built && !built.rifiuto && built.chiede);
+      // Un setter che vuole sempre l'OK (`chiede` in preferences.js): un clic, a ogni livello.
+      consenso: (a) => {
+        const built = a && a._invariato ? null : prefBuilt(a);
+        return built && !built.rifiuto && built.chiede ? 'Te lo chiedo sempre prima di accenderla.' : '';
       },
-      perchePerimetro: 'Te lo chiedo sempre prima di accenderla.',
       describe: (a) => {
         const built = prefBuilt(a);
         if (!built || built.rifiuto) return 'Modificare una preferenza';
@@ -264,9 +236,7 @@
     // #3072 — arriva a tutti gli utenti: chiede sempre, a ogni livello. `_partenze` lo scrive il main (azioni/partenze.js).
     PARTENZA_PER_TUTTI: {
       costo: 3,
-      campo: null,
-      perimetro: () => false,
-      perchePerimetro: 'Cambia Filo per tutti: te lo chiedo sempre.',
+      consenso: 'Cambia Filo per tutti: te lo chiedo sempre.',
       describe: (a) => {
         const voci = a && Array.isArray(a._partenze) ? a._partenze : [];
         if (!voci.length) return 'Cambiare la partenza di un\'impostazione per tutti';
@@ -283,7 +253,6 @@
       // sale a 2. Il flag `_illegible` lo calcola
       // il main process (ha i token correnti); mai l'LLM.
       costo: (a) => (a && a._illegible ? 2 : 1),
-      campo: null,
       describe: (a) => {
         const T = global.SN_THEME_TOKENS;
         const t = T && T.get(estTok(a));
@@ -308,7 +277,6 @@
     // uscire ferma sincronia e segnalazioni finché non si rientra, che si fa con un gesto (2).
     ACCOUNT: {
       costo: (a) => (cosaAccount(a) === 'esci' ? 2 : 1),
-      campo: null,
       describe: (a) => ({
         accedi: 'Aprire l\'accesso a Filo con Google',
         collega_google: 'Collegare YouTube, Gmail e Drive nelle schede al tuo account Google',
@@ -334,11 +302,9 @@
     // riabbassare una difesa (la protezione dell'IP spenta): chiede quanto chiederebbe spegnerla.
     ANNULLA_CAMBIO: {
       costo: (a) => (a && a._livelloCambio === 1 ? 1 : 2),
-      campo: null,
       // Toglie un freno solo se rimettere com'era lo allenta (`_allentaCambio`, scritto dal main): riaccendere una
-      // protezione la stringe, e dopo una lettura non riceve il no (#1840).
+      // protezione la stringe (#1840).
       difesa: (a) => !(a && a._livelloCambio === 1) && !(a && a._allentaCambio === false),
-      dove: (a) => (a && typeof a._doveCambio === 'string' ? a._doveCambio : ''),
       describe: (a) => {
         const f = fraseDelCambio(a);
         // Il cambio sta sulla prima riga: è lei a fare da bottone (#1619.5).
@@ -364,20 +330,12 @@
         if (p !== 'ripristina_tutto') return 1;
         return frasiRipristino(a).length ? 2 : 0;
       },
-      campo: null,
       // Toglie un freno solo se le impostazioni di serie ne allentano uno (`_ripristino.allenta`, scritto dal main, #1840).
       difesa: (a) => pulsante(a) === 'ripristina_tutto' && frasiRipristino(a).length > 0
         && !(a && a._ripristino && a._ripristino.livello === 1) && !(a && a._ripristino && a._ripristino.allenta === false),
-      dove: (a) => {
-        const p = pulsante(a);
-        if (p === 'ripristina_tutto') return 'Le impostazioni di serie l\'utente le rimette a mano in Preferenze (filo://preferences/preferences.html), sezione «Ripristina tutto».';
-        if (p === 'esporta_dati' || p === 'importa_dati') return 'Esportare e importare i dati l\'utente lo fa a mano nella pagina Sicurezza (filo://security/security.html), coi pulsanti «Esporta» e «Importa».';
-        if (p === 'porta_password') return 'Portare qui le password di un altro browser l\'utente lo fa dalla pagina Password (filo://password/password.html), col pulsante «Importa da…».';
-        return '';
-      },
       // Tutte insieme non si rimettono senza un clic, a nessun livello: un «rimetti com'era» capito male le perderebbe.
-      perimetro: (a) => !(pulsante(a) === 'ripristina_tutto' && frasiRipristino(a).length > 0),
-      perchePerimetro: 'Rimettere tutte le impostazioni di serie te lo chiedo sempre prima.',
+      consenso: (a) => (pulsante(a) === 'ripristina_tutto' && frasiRipristino(a).length > 0
+        ? 'Rimettere tutte le impostazioni di serie te lo chiedo sempre prima.' : ''),
       describe: (a) => {
         const p = pulsante(a);
         if (p === 'prova_suono' || p === 'prova_suoneria') {
@@ -434,7 +392,6 @@
     // chiudono e non tornano, e «aggiorna» vuol dire anche «ricarica»). `_riavvio` lo scrive il main, mai il modello.
     INSTALLA_AGGIORNAMENTO: {
       costo: (a) => (a && a._riavvio === true ? 3 : 1),
-      campo: null,
       describe: (a) => (a && a.annulla === true ? 'Non installare la versione nuova di Filo'
         : a && a._riavvio === true
           ? `Riavviare Filo per installare la versione ${a._versione || 'nuova'}.\n\n`

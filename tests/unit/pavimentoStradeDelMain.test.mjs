@@ -46,7 +46,7 @@ test('ogni strada trova il dato riservato alla prima lettura, e il processo prin
   const action = { type: 'INVIA_FEEDBACK', titolo: 'accesso', testo: 'la mia password è Tr7#kq29Lm' };
   const ing = await senzaFermarsi('uscita', async () => AL.ingressi(action, { richiesta: 'manda una segnalazione', uscitaLetta: await uscitaLetta(action) }));
   assert.equal(ing.segreto, 'password');
-  assert.equal(ing.chiesta, false);
+  assert.equal(ing.costo, 4);
   // I segreti letti valgono solo per il testo da cui vengono: cambiato quello, si rilegge.
   assert.equal(AL.ingressi({ ...action, testo: 'il tasto non va' }, { uscitaLetta: await uscitaLetta(action) }).segreto, '');
 });

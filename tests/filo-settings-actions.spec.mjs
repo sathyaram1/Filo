@@ -26,8 +26,6 @@ const getSettings = (page) =>
   page.evaluate(async () => (await chrome.runtime.sendMessage({ type: 'get_settings' })).settings);
 
 const setPref = (chiave, valore, extra = {}) => ({ type: 'IMPOSTA_PREFERENZA', chiave, valore, ...extra });
-// Un compito che ha letto una ricerca sul web: testo scritto da altri nel contesto.
-const DOPO_UNA_RICERCA = { contesto: [{ type: 'CERCA_WEB', query: 'x', _output: { results: [{ url: 'https://esempio.test/' }] } }] };
 
 test('livello 1: un\'impostazione semplice cambia subito, senza conferma', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
@@ -40,21 +38,15 @@ test('livello 1: un\'impostazione semplice cambia subito, senza conferma', async
   await expect.poll(async () => (await getSettings(page)).featureFlags?.spellcheck).toBe(false);
 });
 
-test('costo 2: chiede anche a compito pulito finché manca il guardiano; dopo una ricerca dice perché, e cambia con la conferma', async ({ app, openTab }) => {
+test('costo 2: col guardiano che non risponde chiede, dice che non ha potuto controllare, e cambia con la conferma', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
   const before = await getSettings(page);
 
-  const pulito = await execAction(app, setPref('ordine_host', 'prezzo'));
-  expect(pulito.executed).toBe(false);
-  expect(pulito.needsConfirm).toBe(2);
-  expect(pulito.describe).not.toContain('Te lo chiedo perché in questo compito');
-
-  // Dopo aver letto altro: NON applica, torna la spiegazione per il popup col perché.
   const action = setPref('ordine_host', 'latenza');
-  const r = await execAction(app, action, DOPO_UNA_RICERCA);
+  const r = await execAction(app, action);
   expect(r.executed).toBe(false);
   expect(r.needsConfirm).toBe(2);
-  expect(r.describe).toContain('Te lo chiedo perché in questo compito ho fatto una ricerca sul web.');
+  expect(r.guardiano).toBe('Non sono riuscito a controllare questa azione.');
   expect((await getSettings(page)).ordineHost || '').not.toBe('latency');
 
   // Con la conferma (MSG.FILO_CONFIRM_ACTION): applica davvero, e i campi vicini restano.
@@ -66,8 +58,8 @@ test('costo 2: chiede anche a compito pulito finché manca il guardiano; dopo un
   expect(after.security?.blockPopups).toBe(before.security?.blockPopups);
   expect(after.security?.fingerprint?.mode).toBe(before.security?.fingerprint?.mode);
 
-  // Stringere una protezione è costo 1: si fa da solo, anche dopo una lettura.
-  const subito = await execAction(app, setPref('fingerprint', 'privacy'), DOPO_UNA_RICERCA);
+  // Stringere una protezione è costo 1: si fa da solo.
+  const subito = await execAction(app, setPref('fingerprint', 'privacy'));
   expect(subito.executed).toBe(true);
   expect(subito.needsConfirm).toBeUndefined();
   await expect.poll(async () => (await getSettings(page)).security?.fingerprint?.mode).toBe('privacy');
@@ -77,7 +69,7 @@ test('costo 2: chiede anche a compito pulito finché manca il guardiano; dopo un
   expect(Array.isArray((await getSettings(page)).security?.cookies?.trustedSites)).toBe(true);
 });
 
-test('togliere un freno vuole «conferma» anche a compito pulito: provider, cookie meno stretti', async ({ app, openTab }) => {
+test('togliere un freno vuole «conferma»: provider, cookie meno stretti', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
   const action = setPref('provider', 'openrouter');
   const r = await execAction(app, action, { richiesta: 'usa openrouter come provider' });

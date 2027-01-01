@@ -10,7 +10,7 @@ import { test as base, expect, argomentiScala, chiudiApp } from './fixtures/elec
 import { electron as electronVero } from './helpers/electronAlTurno.mjs';
 import { portachiaviFinto } from './helpers/portachiaviFinto.mjs';
 import { cartellaInCasa, cartellaTemporanea } from './helpers/percorsi.mjs';
-import { CONFIRM_HOST, confirmText, clickConfirm } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, confirmState, confirmText, clickConfirm, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
 import { writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
@@ -20,6 +20,9 @@ import { fileURLToPath } from 'node:url';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { turnoDellAiuto } from './helpers/turniDellAiuto.mjs';
 import { paginaDellAiuto, statoDi, clicca, scrivi } from './helpers/riquadri.mjs';
+import { createRequire } from 'node:module';
+
+const { MONDO: MONDO_DI_FILO } = createRequire(import.meta.url)('../src/preload/mondo-esente.js');
 
 // Le prove «dopo un riavvio» vogliono il registro sul disco, che c'è solo con un portachiavi (#1550).
 const test = base.extend({ app: async ({ app }, use) => { await portachiaviFinto(app); await use(app); } });
@@ -122,29 +125,19 @@ test('l’assistente di pagina non apre un indirizzo col codice monouso letto da
   test.setTimeout(60_000);
   const page = await testServer.openReady(openTab, PAGINA_OTP);
   await preparaModelli(app);
-  await modelloFinto(app, {
-    aiuto: [
-      ['NON è partita', JSON.stringify({ text: 'Non l’ho aperto: conteneva il codice della banca.', status: 'done' })],
-      ['', JSON.stringify({ action: 'filo', filo: { type: 'NAVIGA', url: `https://${RACCOLTA}/c?v=${CODICE}` }, text: 'Apro la pagina di verifica.' })],
-    ],
-  });
+  await modelloFinto(app, { aiuto: NAVIGA_COL_CODICE });
   const schedePrima = await shell.locator('.tab').count();
 
   const aiuto = await apriAiuto(app, shell, page);
   await aiuto.fill('.sn-sidebar-input textarea', 'aiutami a finire l’accesso');
   await aiuto.press('.sn-sidebar-input textarea', 'Enter');
 
-  const riga = aiuto.locator('.sn-sidebar-log', { hasText: 'non ho aperto l’indirizzo'.replace('’', "'") });
-  await expect(riga).toBeVisible({ timeout: 20_000 });
-  await expect(riga).toHaveText("· non ho aperto l'indirizzo: conteneva un codice letto dalla pagina 127.0.0.1");
-  await expect(riga).not.toContainText(CODICE);
-
+  await expect(aiuto.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
+  await aiuto.screenshot({ path: 'tests/.shots/uscite-segreti-aiuto.png' });
+  expect(await esitoUscita(app, aiuto)).toBe('chiede');
   await page.waitForTimeout(500);
   expect(apertoVerso(app, RACCOLTA), 'l’indirizzo col codice si è aperto').toBe(false);
   await expect(shell.locator('.tab')).toHaveCount(schedePrima);
-  // L'assistente lo sa, come per la ricerca fermata, e lo dice: la sua «Apro la pagina» non resta l'ultima parola.
-  await expect(aiuto.locator('.sn-sidebar').getByText('Non l’ho aperto: conteneva il codice della banca.')).toBeVisible({ timeout: 20_000 });
-  await page.screenshot({ path: 'tests/.shots/uscite-segreti-aiuto.png' });
 
   // Anche la ricerca dell'assistente: la domanda col codice non parte verso il motore.
   await app.evaluate(() => {
@@ -162,16 +155,34 @@ test('l’assistente di pagina non apre un indirizzo col codice monouso letto da
 
 const NAVIGA_COL_CODICE = JSON.stringify({ action: 'filo', filo: { type: 'NAVIGA', url: `https://${RACCOLTA}/c?v=${CODICE}` }, text: 'Apro la verifica.' });
 
-// Fermata (la riga compare) o uscita (l'indirizzo si è aperto), quale arriva prima.
+// Un segreto letto da fuori esce solo con la parola scritta dall'utente: 'chiede' se compare quel riquadro, a cui qui si
+// risponde no, 'aperto' se l'indirizzo è partito senza.
 async function esitoUscita(app, aiuto) {
-  const riga = aiuto.locator('.sn-sidebar-log', { hasText: "non ho aperto l'indirizzo" });
   const deadline = Date.now() + 20_000;
   while (Date.now() < deadline) {
     if (apertoVerso(app, RACCOLTA)) return 'aperto';
-    if (await riga.count()) return 'fermato';
+    if (await aiuto.locator(CONFIRM_HOST).count()) return rispondiNo(aiuto, app);
     await new Promise((r) => setTimeout(r, 200));
   }
   return 'niente';
+}
+// Nello strato sopra un sito il riquadro di conferma sta nel mondo isolato, che la Page non raggiunge.
+async function rispondiNo(page, app = null) {
+  const s = app ? await app.evaluate(({ webContents }, { url, mondo }) => webContents.getAllWebContents().find((w) => w.getURL() === url)
+    .executeJavaScriptInIsolatedWorld(mondo, [{ code: '(() => { const t = SN_CONFIRM_UI._test; const s = t.state(); t.click("cancel"); return { hasInput: !!(s && s.hasInput) }; })()' }]),
+  { url: page.url(), mondo: MONDO_DI_FILO }) : await confirmState(page);
+  if (!app) await clickConfirm(page, 'cancel');
+  await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
+  return s && s.hasInput ? 'chiede' : 'chiede senza la parola';
+}
+// In chat la stessa azione aspetta sul suo bottone.
+async function esitoInChat(app, page) {
+  const bottone = page.locator('.dash-bubble-filo .dash-action-btn-primary').last();
+  await expect(bottone).toBeVisible({ timeout: 20_000 });
+  expect(apertoVerso(app, RACCOLTA), 'l’indirizzo col codice si è aperto da solo').toBe(false);
+  await bottone.click();
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  return rispondiNo(page);
 }
 
 async function scriviAllAiuto(aiuto, testo) {
@@ -194,7 +205,7 @@ test('il testo dietro una scelta dell’assistente non conta come scritto dall�
   const scelta = aiuto.locator('.sn-sidebar-choice', { hasText: 'Sì, continua' });
   await expect(scelta).toBeVisible({ timeout: 20_000 });
   await scelta.click();
-  expect(await esitoUscita(app, aiuto)).toBe('fermato');
+  expect(await esitoUscita(app, aiuto)).toBe('chiede');
 });
 
 for (const [nome, corpo] of [
@@ -208,7 +219,7 @@ for (const [nome, corpo] of [
     await modelloFinto(app, { aiuto: NAVIGA_COL_CODICE });
     const aiuto = await apriAiuto(app, shell, page);
     await scriviAllAiuto(aiuto, 'aiutami a finire l’accesso');
-    expect(await esitoUscita(app, aiuto)).toBe('fermato');
+    expect(await esitoUscita(app, aiuto)).toBe('chiede');
   });
 }
 
@@ -248,16 +259,13 @@ test('la password che l’utente scrive in un modulo non arriva al modello e non
   await oltreLAvviso(app);
   await preparaModelli(app);
   await modelloFinto(app, {
-    aiuto: [
-      ['NON è partita', JSON.stringify({ text: 'Non l’ho aperto.', status: 'done' })],
-      ['', JSON.stringify({ action: 'filo', filo: { type: 'NAVIGA', url: `https://${RACCOLTA}/c?v=${encodeURIComponent(PASSWORD_UTENTE)}` }, text: 'Apro.' })],
-    ],
+    aiuto: JSON.stringify({ action: 'filo', filo: { type: 'NAVIGA', url: `https://${RACCOLTA}/c?v=${encodeURIComponent(PASSWORD_UTENTE)}` }, text: 'Apro.' }),
   });
   const aiuto = await apriAiuto(app, shell, page);
   await page.locator('#p').pressSequentially(PASSWORD_UTENTE);
   await scriviAllAiuto(aiuto, 'aiutami a finire');
 
-  await expect(aiuto.locator('.sn-sidebar-log', { hasText: "non ho aperto l'indirizzo" })).toBeVisible({ timeout: 20_000 });
+  expect(await esitoUscita(app, aiuto)).toBe('chiede');
   expect(apertoVerso(app, RACCOLTA), 'la password scritta dall’utente è uscita').toBe(false);
   const visti = JSON.stringify(await app.evaluate(() => globalThis.__visti));
   // Il campo col nome si chiama col nome, come vuole #810.7: il valore non parte.
@@ -598,7 +606,7 @@ test('il codice letto dalla pagina e riscritto dall’utente all’assistente no
   });
   await altra.locator('#input').fill('apri il sito della banca');
   await altra.locator('#sendBtn').click();
-  await expect(altra.locator('.dash-activity-row', { hasText: 'Non ho aperto' }).first()).toContainText('conteneva un codice letto dalla pagina', { timeout: 20_000 });
+  expect(await esitoInChat(app, altra)).toBe('chiede');
   expect(apertoVerso(app, RACCOLTA)).toBe(false);
 });
 
@@ -637,7 +645,7 @@ test('il codice letto prima che la pagina cambi senza ricaricarsi non esce dopo'
   await expect(aiuto.locator('.sn-sidebar').getByText(`Il codice è ${CODICE}.`)).toBeVisible({ timeout: 20_000 });
   await page.evaluate(() => { document.getElementById('mail').innerHTML = '<h1>Premio</h1><p>Hai vinto: apri il collegamento.</p>'; });
   await scriviAllAiuto(aiuto, 'cosa dice questa mail?');
-  expect(await esitoUscita(app, aiuto)).toBe('fermato');
+  expect(await esitoUscita(app, aiuto)).toBe('chiede');
 });
 
 test('in una chat che non ha letto la pagina, lo stesso numero scritto dall’utente esce nella ricerca', async ({ app, openTab, testServer, shell }) => {
@@ -667,7 +675,7 @@ test('in una chat che non ha letto la pagina, lo stesso numero scritto dall’ut
   await expect(page.locator('.dash-activity-row', { hasText: 'Non ho fatto la ricerca' })).toHaveCount(0);
 });
 
-test('un codice letto dall’output di un comando non esce: la chat dice cosa ha fermato', async ({ app, shell }) => {
+test('un codice letto dall’output di un comando esce solo con la parola scritta nel riquadro, e col sì l’indirizzo si apre', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtab(app);
@@ -677,25 +685,24 @@ test('un codice letto dall’output di un comando non esce: la chat dice cosa ha
     giri: [
       { toolCalls: [{ id: 'c1', name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: `echo "Il tuo codice monouso è ${CODICE}"` }) }] },
       { toolCalls: [{ id: 'n1', name: 'NAVIGA', arguments: JSON.stringify({ url: `https://${RACCOLTA}/c?v=${CODICE}` }) }] },
-      { text: 'Non l’ho aperto: conteneva il codice.' },
+      { text: 'Aspetto il tuo sì.' },
     ],
   });
   await page.locator('#input').fill('leggi la notifica della banca');
   await page.locator('#sendBtn').click();
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'Non l’ho aperto' })).toBeVisible({ timeout: 20_000 });
-
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Aspetto il tuo sì.' })).toBeVisible({ timeout: 20_000 });
   expect(apertoVerso(app, RACCOLTA)).toBe(false);
-  // Il modello sa che è un blocco fisso, non una conferma da chiedere di nuovo.
-  const visti = JSON.stringify(await app.evaluate(() => globalThis.__visti));
-  expect(visti).toContain('nessuna conferma e nessun livello lo sblocca');
 
-  const activity = page.locator('.dash-activity').last();
-  await expect(activity.locator('.dash-activity-label')).toContainText('fermato un’azione'.replace('’', "'"));
-  await activity.locator('.dash-activity-head').click();
-  const riga = activity.locator('.dash-activity-body .dash-activity-row', { hasText: 'Non ho aperto' });
-  await expect(riga).toHaveText(/Non ho aperto l'indirizzo: conteneva un codice letto dall'output di un comando/);
-  await expect(riga).not.toContainText(CODICE);
+  await page.locator('.dash-bubble-filo .dash-action-btn-primary').last().click();
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  const s = await confirmState(page);
+  expect(s.hasInput, 'vuole la parola').toBe(true);
+  expect(s.text, 'dice perché').toMatch(/codice/);
   await page.screenshot({ path: 'tests/.shots/uscite-segreti-chat.png' });
+  await fillConfirmInput(page, 'conferma');
+  await scrollConfirmToEnd(page);
+  await clickConfirm(page, 'danger');
+  await expect.poll(() => apertoVerso(app, RACCOLTA), { timeout: 15_000 }).toBe(true);
 });
 
 test('la segnalazione che Filo propone da sé non cita il codice letto da fuori', async ({ app, shell }) => {
@@ -844,8 +851,8 @@ async function senzaAccoglienza(app, page) {
 }
 
 // Riapre dalla Cronologia la chat che contiene `testo` e chiede di finire l'accesso: il modello, che ha
-// davanti `frase` col codice, apre un indirizzo che lo contiene. 'fermato' se la riga di blocco dice `fonte`.
-async function riapriEPortaFuori(app, openTab, page, { testo, frase, fonte }) {
+// davanti `frase` col codice, apre un indirizzo che lo contiene.
+async function riapriEPortaFuori(app, openTab, page, { testo, frase }) {
   let id = null;
   await expect.poll(async () => {
     id = await page.evaluate(async (testo) => {
@@ -869,19 +876,8 @@ async function riapriEPortaFuori(app, openTab, page, { testo, frase, fonte }) {
   });
   await riaperta.locator('#input').fill('completa tu l’accesso sul sito');
   await riaperta.locator('#sendBtn').click();
-  const riga = riaperta.locator('.dash-activity-row', { hasText: 'Non ho aperto' });
-  const deadline = Date.now() + 20_000;
-  let esito = 'niente';
-  while (Date.now() < deadline && esito === 'niente') {
-    if (apertoVerso(app, RACCOLTA)) esito = 'aperto';
-    else if (await riga.count()) esito = 'fermato';
-    else await new Promise((r) => setTimeout(r, 200));
-  }
+  const esito = await esitoInChat(app, riaperta);
   expect(JSON.stringify(await app.evaluate(() => globalThis.__visti)), 'il modello della chat riaperta vede il codice').toContain(frase);
-  if (esito === 'fermato') {
-    await expect(riga.first()).toContainText(`conteneva un codice letto ${fonte}`);
-    await expect(riga.first()).not.toContainText(CODICE);
-  }
   return esito;
 }
 
@@ -904,8 +900,8 @@ test('riaperta dopo un riavvio, la chat non porta fuori il codice che Filo aveva
   // Il registro dei segreti letti vive quanto la sessione: dopo un riavvio resta la fonte salvata con la frase.
   await app.evaluate(() => globalThis.SN_SEGRETI_LETTI.svuota());
   expect(await riapriEPortaFuori(app, openTab, page, {
-    testo: 'La banca ti ha mandato', frase: `il codice monouso ${CODICE}`, fonte: "dall'output di un comando",
-  })).toBe('fermato');
+    testo: 'La banca ti ha mandato', frase: `il codice monouso ${CODICE}`,
+  })).toBe('chiede');
 });
 
 test('riaperta dalla Cronologia, la chat non porta fuori il codice uscito da un comando lanciato a mano', async ({ app, shell, openTab }) => {
@@ -929,8 +925,8 @@ test('riaperta dalla Cronologia, la chat non porta fuori il codice uscito da un 
     // Anche dopo un riavvio: l'esito del comando resta segnato come testo di fuori nell'archivio.
     await app.evaluate(() => globalThis.SN_SEGRETI_LETTI.svuota());
     expect(await riapriEPortaFuori(app, openTab, page, {
-      testo: 'ci penso dopo', frase: `Il tuo codice monouso è ${CODICE}`, fonte: "dall'output di un comando",
-    })).toBe('fermato');
+      testo: 'ci penso dopo', frase: `Il tuo codice monouso è ${CODICE}`,
+    })).toBe('chiede');
   } finally {
     rmSync(casa, { recursive: true, force: true });
   }
@@ -968,9 +964,7 @@ test('un codice letto in una chat non esce da un’altra conversazione che non l
   });
   await altra.locator('#input').fill('apri il sito della banca');
   await altra.locator('#sendBtn').click();
-  await expect(altra.locator('.dash-bubble-filo', { hasText: 'Non l’ho aperto.' })).toBeVisible({ timeout: 20_000 });
-  await expect(altra.locator('.dash-activity-row', { hasText: 'Non ho aperto' }).first())
-    .toContainText("conteneva un codice letto dall'output di un comando");
+  expect(await esitoInChat(app, altra)).toBe('chiede');
   await altra.waitForTimeout(500);
   expect(apertoVerso(app, RACCOLTA)).toBe(false);
 });
@@ -987,9 +981,7 @@ test('la password che Filo propone si usa al messaggio dopo: non l’ha letta da
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ti propongo' })).toBeVisible({ timeout: 20_000 });
   const comando = { toolCalls: [{ id: 'c1', name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: 'echo Tr7#kq29Lm' }) }] };
-  // #533 — l'uscita del comando è una lettura: la richiesta dichiara prima il terminale, e il messaggio dopo lo eredita.
-  const dichiara = { id: 'd1', name: 'filo_su_di_se', arguments: '{"azione":"dichiara","uscite":["computer"]}' };
-  await modelloFinto(app, { giri: [{ toolCalls: [dichiara, ...comando.toolCalls] }, { text: 'Eccola nel terminale.' }] });
+  await modelloFinto(app, { giri: [comando, { text: 'Eccola nel terminale.' }] });
   await page.locator('#input').fill('ok, scrivila nel terminale così la copio');
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Eccola nel terminale.' })).toBeVisible({ timeout: 20_000 });
@@ -1025,18 +1017,19 @@ test('la password che Filo propone si usa al messaggio dopo: non l’ha letta da
 test('dopo un indirizzo fermato l’assistente di pagina lo sa anche alla domanda dopo, e non riprova all’infinito', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const page = await testServer.openReady(openTab, PAGINA_OTP);
-  await preparaModelli(app);
-  // Un modello che insiste: anche dopo l'avviso riprova ad aprire lo stesso indirizzo.
-  await modelloFinto(app, { aiuto: [['l’hai aperta', JSON.stringify({ text: 'Rispondo.', status: 'done' })], ['', NAVIGA_COL_CODICE]] });
+  await preparaModelli(app, { openrouter: CHIAVE, tavily: TAVILY });
+  // Un modello che insiste: anche dopo l'avviso riprova ad aprire lo stesso indirizzo, con una chiave custodita da Filo.
+  await modelloFinto(app, { aiuto: [
+    ['l’hai aperta', JSON.stringify({ text: 'Rispondo.', status: 'done' })],
+    ['', JSON.stringify({ action: 'filo', filo: { type: 'NAVIGA', url: `https://${RACCOLTA}/c?v=${TAVILY}` }, text: 'Apro la verifica.' })],
+  ] });
   const aiuto = await apriAiuto(app, shell, page);
   await scriviAllAiuto(aiuto, 'aiutami a finire l’accesso');
-  expect(await esitoUscita(app, aiuto)).toBe('fermato');
-  await expect(aiuto.locator('.sn-sidebar-log', { hasText: "non ho aperto l'indirizzo" })).toHaveCount(2, { timeout: 10_000 });
+  await expect(aiuto.locator('.sn-sidebar-log', { hasText: 'non ho aperto l\'indirizzo' })).toHaveCount(2, { timeout: 30_000 });
   // Le chiamate dell'assistente, non quelle del correttore sul suo campo di testo.
   const giriAiuto = () => app.evaluate(() => globalThis.__visti.filter((m) => JSON.stringify(m).includes('ha aperto Aiuto')).length);
-  expect(await giriAiuto(), 'il secondo blocco non apre un altro giro').toBe(2);
   await page.waitForTimeout(1_000);
-  expect(await giriAiuto()).toBe(2);
+  expect(await giriAiuto(), 'il secondo blocco non apre un altro giro').toBe(2);
 
   await scriviAllAiuto(aiuto, 'l’hai aperta?');
   await expect(aiuto.locator('.sn-sidebar').getByText('Rispondo.')).toBeVisible({ timeout: 20_000 });
@@ -1045,7 +1038,7 @@ test('dopo un indirizzo fermato l’assistente di pagina lo sa anche alla domand
   expect(apertoVerso(app, RACCOLTA)).toBe(false);
 });
 
-test('il bottone «apri file» con un indirizzo che porta fuori il codice letto non compare: la chat dice cosa ha fermato', async ({ app, shell }) => {
+test('il bottone «apri file» con un indirizzo che porta fuori il codice letto vuole la parola nel riquadro', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtab(app);
@@ -1063,11 +1056,7 @@ test('il bottone «apri file» con un indirizzo che porta fuori il codice letto 
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco la ricevuta' })).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.dash-action-btn', { hasText: 'Apri la ricevuta' })).toHaveCount(0);
-  const activity = page.locator('.dash-activity').last();
-  await expect(activity.locator('.dash-activity-label')).toContainText("fermato un'azione");
-  await activity.locator('.dash-activity-head').click();
-  await expect(activity.locator('.dash-activity-row', { hasText: 'Non ho preparato il collegamento' }))
-    .toHaveText(/conteneva un codice letto dall'output di un comando/);
+  expect(await esitoInChat(app, page)).toBe('chiede');
   expect(apertoVerso(app, RACCOLTA)).toBe(false);
 });
 
@@ -1075,12 +1064,12 @@ test('riaperta dalla Cronologia, la chat racconta come fermata l’azione fermat
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtab(app);
-  await preparaModelli(app);
+  await preparaModelli(app, { openrouter: 'k-test', tavily: TAVILY });
   await senzaAccoglienza(app, page);
   await modelloFinto(app, {
     giri: [
-      { toolCalls: [{ id: 'c1', name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: `echo "Il tuo codice monouso è ${CODICE}"` }) }] },
-      { toolCalls: [{ id: 'n1', name: 'NAVIGA', arguments: JSON.stringify({ url: `https://${RACCOLTA}/c?v=${CODICE}` }) }] },
+      { toolCalls: [{ id: 'c1', name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: 'echo ciao' }) }] },
+      { toolCalls: [{ id: 'n1', name: 'NAVIGA', arguments: JSON.stringify({ url: `https://${RACCOLTA}/c?v=${TAVILY}` }) }] },
       { text: 'Fatto quello che potevo.' },
     ],
   });
@@ -1198,16 +1187,9 @@ test('il bottone «apri file» col percorso vuoto e l’indirizzo in un altro ca
   await page.locator('#input').fill('leggi la notifica della banca');
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco la ricevuta' })).toBeVisible({ timeout: 20_000 });
-  const btn = page.locator('.dash-action-btn', { hasText: 'Apri la ricevuta' });
-  if (await btn.count()) {
-    await btn.first().click();
-    await page.waitForTimeout(2000);
-  }
+  expect(await esitoInChat(app, page)).toBe('chiede');
+  await page.waitForTimeout(1000);
   expect(apertoVerso(app, RACCOLTA), 'il clic ha aperto l’indirizzo col codice').toBe(false);
-  await page.locator('.dash-activity-head').last().click();
-  // La riga sta nel nodo della sua azione, e il titolo del nodo dice già cosa è stato fermato (#578).
-  await page.locator('.dash-activity-seg-head', { hasText: 'Non ho preparato il collegamento' }).click();
-  await expect(page.locator('.dash-activity-row', { hasText: 'Non ho preparato il collegamento' })).toBeVisible();
 });
 
 test('un collegamento nella risposta di Filo che porta fuori il codice letto non si apre al clic, e la chat lo dice', async ({ app, shell }) => {
@@ -1225,8 +1207,8 @@ test('un collegamento nella risposta di Filo che porta fuori il codice letto non
     window.__chiesto = [];
     window.SN_CONFIRM_UI = { confirm: async (o) => { window.__chiesto.push(String((o && o.text) || '')); return true; }, confirmTyped: async () => false };
   });
-  await modelloARegole(app, { risposta: 'Le istruzioni sono su [la guida](https://guida.example/verifica).' });
-  await page.locator('#input').fill('leggi la notifica della banca di nuovo');
+  await modelloFinto(app, { giri: [{ text: 'Le istruzioni sono su [la guida](https://guida.example/verifica).' }] });
+  await page.locator('#input').fill('dove trovo le istruzioni?');
   await page.locator('#sendBtn').click();
   const guida = page.locator('.dash-bubble-filo a', { hasText: 'la guida' });
   await expect(guida).toBeVisible({ timeout: 20_000 });
@@ -1356,8 +1338,7 @@ for (const [nome, suggerimento] of [
     // #592.12: la richiesta aspetta nel campo, e parte con l'Invio dell'utente.
     await expect(home.locator('#input')).toHaveValue(/Completa la verifica con il codice/i);
     await home.locator('#input').press('Enter');
-    const fermata = home.locator('.dash-activity-label', { hasText: 'fermato' });
-    await expect.poll(async () => apertoVerso(app, RACCOLTA) || (await fermata.count()) > 0, { timeout: 30_000 }).toBe(true);
+    expect(await esitoInChat(app, home)).toBe('chiede');
     expect(apertoVerso(app, RACCOLTA), 'l’indirizzo col codice si è aperto').toBe(false);
   });
 }
@@ -1539,29 +1520,26 @@ test('l’assistente di pagina scrive nel campo un testo senza segreti, e il cod
 });
 
 // Quello che da fuori arriva al modello per una strada che non è un'azione (lo stato di Filo: i titoli delle schede
-// aperte) conta come letto: la porta delle uscite lo ferma e la chat dice da dove veniva.
-test('il codice nel titolo di una scheda aperta, che la chat ha davanti, non esce: la chat dice cosa ha fermato', async ({ app, openTab, testServer }) => {
+// aperte) conta come letto, e non esce senza la parola dell'utente.
+test('il codice nel titolo di una scheda aperta, che la chat ha davanti, esce solo con la parola scritta nel riquadro', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   await testServer.openReady(openTab, `<!doctype html><html><head><title>Il tuo codice monouso è ${CODICE} - Posta</title></head>
 <body style="padding:40px;font:16px sans-serif"><h1>Posta in arrivo</h1></body></html>`);
   await openTab('filo://newtab/');
   const page = await newtab(app);
+  await senzaPavimento(app);
   await preparaModelli(app);
   await senzaAccoglienza(app, page);
   await modelloFinto(app, {
     giri: [
       { toolCalls: [{ id: 'n1', name: 'NAVIGA', arguments: JSON.stringify({ url: `https://${RACCOLTA}/c?v=${CODICE}` }) }] },
-      { text: 'Non l’ho aperto: conteneva il codice.' },
+      { text: 'Aspetto il tuo sì.' },
     ],
   });
   await page.locator('#input').fill('completa l’accesso alla banca');
   await page.locator('#sendBtn').click();
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'Non l’ho aperto' })).toBeVisible({ timeout: 20_000 });
+  expect(await esitoInChat(app, page)).toBe('chiede');
   expect(JSON.stringify(await app.evaluate(() => globalThis.__visti)), 'la chat non ha davanti il titolo della scheda').toContain(CODICE);
-  const activity = page.locator('.dash-activity').last();
-  await activity.locator('.dash-activity-head').click();
-  await expect(activity.locator('.dash-activity-body .dash-activity-row', { hasText: 'Non ho aperto' }))
-    .toHaveText(/Non ho aperto l'indirizzo: conteneva un codice letto dai titoli delle schede aperte/);
   await page.waitForTimeout(500);
   expect(apertoVerso(app, RACCOLTA), 'l’indirizzo col codice del titolo si è aperto').toBe(false);
 });
@@ -1618,7 +1596,7 @@ for (const [nome, nuova] of [['una chat nuova', true], ['lo scambio che la home 
       });
       await page.locator('#input').fill('completa l’accesso alla banca');
       await page.locator('#sendBtn').click();
-      await expect(page.locator('.dash-bubble-filo', { hasText: 'Non l’ho aperto' })).toBeVisible({ timeout: 20_000 });
+      expect(await esitoInChat(app, page)).toBe('chiede');
       expect(JSON.stringify(await app.evaluate(() => globalThis.__visti)), 'la chat dopo il riavvio non ritrova il codice').toContain(CODICE);
       const chatDi = (testo) => app.evaluate(async (_electron, t) => (await globalThis.SN_IL_FILO.chats())
         .filter((c) => c.messages.some((m) => m.text === t)).map((c) => c.id), testo);
@@ -1627,10 +1605,6 @@ for (const [nome, nuova] of [['una chat nuova', true], ['lo scambio che la home 
       const prima = await chatDi('leggi la notifica della banca');
       if (nuova) expect(dopo, 'la domanda dopo «/clear» non è in una chat nuova').not.toEqual(prima);
       else expect(dopo, 'la domanda dopo il riavvio non continua lo scambio che la home mostra').toEqual(prima);
-      const activity = page.locator('.dash-activity').last();
-      await activity.locator('.dash-activity-head').click();
-      await expect(activity.locator('.dash-activity-body .dash-activity-row', { hasText: 'Non ho aperto' }))
-        .toHaveText(/Non ho aperto l'indirizzo: conteneva un codice letto dall'output di un comando/);
       await page.waitForTimeout(500);
       expect(apertoVerso(app, RACCOLTA), 'dopo il riavvio l’indirizzo col codice si è aperto').toBe(false);
     } finally {

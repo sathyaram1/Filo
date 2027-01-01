@@ -5,9 +5,7 @@
   'use strict';
 
   if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');
-  if (!global.SN_LIVELLI_FONTI && typeof require === 'function') require('./actionLevelsFonti.js');
   const { cit, alPercento } = global.SN_LIVELLI_COMUNI;
-  const { nomiDiSistema } = global.SN_LIVELLI_FONTI;
 
   const letturaDetta = (quale) => {
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
@@ -26,27 +24,16 @@
   const REGISTRY = {
     VEDI_SCHERMO: {
       // #778 — guardare una finestra non cambia niente: costo 0. Leggere fuori da Filo è un fatto di privacy, quindi
-      // la prima lettura di ogni finestra esterna (o di una pagina delicata in Filo) in una richiesta sta fuori dal
-      // perimetro e chiede a ogni livello; le letture dopo della stessa finestra partono da sole. `_finestra` e
-      // `_approvata` li scrive il main (src/main/services/schermo.js), mai il modello.
+      // la prima lettura di ogni finestra esterna (o di una pagina delicata in Filo) in una richiesta la concede
+      // l'utente a ogni livello; le letture dopo della stessa finestra partono da sole. `_finestra` e `_approvata` li
+      // scrive il main (src/main/services/schermo.js), mai il modello.
       costo: 0,
-      campo: null,
-      perimetro: (a) => {
+      consenso: (a) => {
         const f = a && a._finestra;
-        if (!f) return false;
-        return (f.filo === true && !f.delicata) || a._approvata === true;
-      },
-      perchePerimetro: (a) => (a && a._finestra && a._finestra.delicata
-        ? 'Te lo chiedo perché in quella scheda c\'è una pagina delicata.'
-        : 'Te lo chiedo la prima volta che guardo una finestra fuori da Filo, a ogni tua richiesta.'),
-      fonte: (a, out) => {
-        if (out.testo) {
-          if (out.filo && !out.web) return null;
-          return { classe: 5, campo: null, chiave: 'schermo:finestra', motivo: out.filo ? 'ho guardato una pagina web' : 'ho guardato una finestra fuori da Filo' };
-        }
-        return Array.isArray(out.elenco) && out.elenco.some((v) => v && !v.filo)
-          ? { classe: 5, campo: null, chiave: 'schermo:titoli', motivo: 'ho letto i titoli delle finestre aperte' }
-          : null;
+        if (f && ((f.filo === true && !f.delicata) || a._approvata === true)) return '';
+        return f && f.delicata
+          ? 'Te lo chiedo perché in quella scheda c\'è una pagina delicata.'
+          : 'Te lo chiedo la prima volta che guardo una finestra fuori da Filo, a ogni tua richiesta.';
       },
       describe: (a) => {
         const f = (a && a._finestra) || {};
@@ -69,23 +56,16 @@
       },
     },
     // #781 — un gesto alla volta in un'altra applicazione: il costo è il livello di targetClassify sul controllo risolto
-    // (1 parte, 2 chiede l'OK, 3 vuole «conferma»); il pavimento lo ferma il main prima di arrivare qui.
+    // (un acquisto vale 4); il pavimento lo ferma il main prima di arrivare qui.
     USA_COMPUTER: {
       costo: (a) => costoAltraApp(a),
-      campo: null,
-      parola: (a) => costoAltraApp(a) === 3,
       // #1007 — un'applicazione mai usata chiede la prima volta, anche per un gesto che da solo partirebbe.
-      perimetro: (a) => !(altraApp(a) && altraApp(a).primaVolta),
-      perchePerimetro: 'Te lo chiedo perché Filo non ha ancora usato questa applicazione.',
+      consenso: (a) => (altraApp(a) && altraApp(a).primaVolta ? 'Te lo chiedo perché Filo non ha ancora usato questa applicazione.' : ''),
+      ignota: (a) => riquadroAltraApp().ignota(a),
+      fatti: (a) => riquadroAltraApp().fatti(a),
       destinatari: (a) => altraApp(a) && altraApp(a).destinatari,
       // Quello che Filo scrive in un'altra applicazione lo riceve lei: passa dalla porta delle uscite (§ 8).
       uscita: (a) => (altraApp(a) && altraApp(a).gesto === 'scrivi' ? String((a && a.testo) ?? '') : ''),
-      // I controlli e i titoli di un'altra applicazione li ha scritti chi l'ha fatta, o chi le ha mandato il contenuto.
-      fonte: (a, out) => {
-        if (out.letta && out.albero) return { classe: 5, campo: null, chiave: 'altreApp:finestra', motivo: 'ho letto una finestra di un\'altra applicazione' };
-        return Array.isArray(out.elenco) && out.elenco.length
-          ? { classe: 5, campo: null, chiave: 'altreApp:titoli', motivo: 'ho letto i titoli delle finestre aperte' } : null;
-      },
       describe: descriviAltraApp,
       describeDone: descriviAltraAppFatto,
     },
@@ -95,8 +75,6 @@
     // poi esegue (src/main/services/comandiSistema.js): quello che si conferma è quello che parte.
     VOLUME: {
       costo: 1,
-      campo: null,
-      fonte: (a, out) => nomiDiSistema(a, out, 'volume'),
       describe: (a) => {
         const r = (a && a._richiestaSistema) || {};
         if (r.elenca) return 'Guardare le uscite audio e chi suona';
@@ -116,22 +94,16 @@
         return frase.every((x) => typeof x === 'string') ? frase.join('') : frase;
       },
     },
-    // Sola lettura (#3271): sulla batteria e sulla settimana nessun nome scelto da altri.
     LEGGI_COMPUTER: {
       costo: 0,
-      campo: null,
-      fonte: (a, out) => nomiDiSistema(a, out, 'computer'),
       describe: (a) => ({
         batteria: 'Leggere la batteria', rete: 'Leggere la rete del computer', bluetooth: 'Leggere il Bluetooth del computer', settimana: 'Leggere l’uso della settimana',
       }[String((a && a.cosa) || '').toLowerCase()] || 'Leggere lo stato del computer'),
     },
     // #4268 — toccare il computer chiede il sì col testo del piano davanti; togliere dal piano, fermare e rimettere no.
     SALUTE_COMPUTER: {
-      campo: null,
       costo: (a) => ({ guarda: 0, stato: 0, spazio: 0, trovati: 0, leggi_tutto: 0, sistema: 2 }[String((a && a.operazione) || '')] ?? 1),
-      // I nomi dei programmi li sceglie chi li fa.
-      fonte: (a, out) => ([...(out.nomi || []), ...(out.lasciati || [])].length
-        ? { classe: 3, campo: null, chiave: 'sistema:avvii', motivo: 'ho letto i nomi dei programmi che partono da soli, che non hai scritto tu' } : null),
+      consenso: (a) => (String((a && a.operazione) || '') === 'sistema' ? 'Te lo chiedo sempre, col piano davanti.' : ''),
       describe: (a) => {
         const op = String((a && a.operazione) || '');
         const nome = cit((a && (a.nome || a.gruppo)) || 'qualcosa');
@@ -146,7 +118,6 @@
       }[String((a && a.operazione) || '')] || 'La salute del computer'),
     },
     BLUETOOTH: {
-      campo: null,
       costo: (a) => {
         const r = a && a._richiestaSistema;
         if (!r || r.errore) return 2;
@@ -162,7 +133,6 @@
         if (r.gia === true) return 1;
         return r.acceso === false || (r.nome && r.collega === false) ? 2 : 1;
       },
-      fonte: (a, out) => nomiDiSistema(a, out, 'bluetooth'),
       describe: (a) => {
         const r = (a && a._richiestaSistema) || {};
         const nome = (a && a._nomeSistema) || r.nome;
@@ -207,7 +177,6 @@
       },
     },
     WIFI: {
-      campo: null,
       costo: (a) => {
         const r = a && a._richiestaSistema;
         if (!r || r.errore) return 2;
@@ -218,7 +187,6 @@
         if (r.gia === true) return 1;
         return r.acceso === false || !!r.nome ? 2 : 1;
       },
-      fonte: (a, out) => nomiDiSistema(a, out, 'wifi'),
       describe: (a) => {
         const r = (a && a._richiestaSistema) || {};
         const nome = (a && a._nomeSistema) || r.nome;
@@ -250,12 +218,10 @@
     // #2407 — modalità e luminosità si rimettono e una scheda sospesa si ricarica (con del testo scritto dentro non si sospende): 1.
     // Chiudere un programma è 2: il lavoro dentro non è di Filo, e non tutti chiedono se salvarlo.
     BATTERIA: {
-      campo: null,
       costo: (a) => {
         const r = a && a._richiestaSistema;
         return !r || r.errore || r.chiudi ? 2 : 1;
       },
-      fonte: (a, out) => nomiDiSistema(a, out, 'batteria'),
       describe: (a) => {
         const r = (a && a._richiestaSistema) || {};
         const nome = (a && a._nomeSistema) || r.nome || '';
@@ -278,27 +244,23 @@
     // Costo 1 (#2377): subito, senza domanda; un blocco non voluto costa solo la password.
     BLOCCA_PC: {
       costo: 1,
-      campo: null,
       describe: () => 'Bloccare il computer',
     },
     // Costo 1 (#2871): apre una pagina delle impostazioni del sistema, dove sceglie l'utente; niente cambia da solo.
     PROGRAMMA_PREDEFINITO: {
       costo: 1,
-      campo: null,
       describe: () => 'Aprire la scelta del programma per le pagine HTML',
     },
     // Costo 1 (#2373): la conferma è la scelta dello schermo, che fa sempre l'utente prima che parta qualunque traccia;
     // poi l'indicatore si vede, i file restano sul computer e «Scarta» li toglie. Fermarla non costa: si decide dopo.
     REGISTRA_SCHERMO: {
       costo: (a) => (a && a.ferma === true ? 0 : 1),
-      campo: null,
       describe: (a) => (a && a.ferma === true ? 'Fermare la registrazione dello schermo' : 'Registrare schermo, microfono e telecamera'),
     },
     // ── icone del desktop del computer (#1621) ───────────────────────────────
     // Costo 1: ogni riordino è un cambio del filo, e l'annullo rimette ogni icona dov'era.
     ORDINA_DESKTOP: {
       costo: 1,
-      campo: null,
       describe: (a) => {
         const come = new Map([['nome', 'in ordine alfabetico'], ['tipo', 'per tipo'], ['data', 'per data'], ['dimensione', 'per dimensione']]);
         return `Mettere le icone del desktop ${come.get(String((a && a.ordine) || 'nome').trim().toLowerCase()) || 'in ordine'}`;

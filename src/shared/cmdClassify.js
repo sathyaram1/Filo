@@ -79,7 +79,7 @@
   // Le parti del classificatore, nell'ordine in cui si caricano (#2493): senza il loader (test, moduli che lo chiedono
   // da soli) le carica l'entrata. Sentinella: tests/unit/cmdClassifyParti.test.mjs.
   const PARTI = ['cmdBase', 'cmdOpzioniRete', 'cmdGit', 'cmdPerimetro', 'cmdDestinazioni', 'cmdRete', 'cmdElenchi', 'cmdSovrascritture', 'cmdPacchetti',
-    'cmdCosto', 'cmdPorte', 'cmdGruppi', 'cmdScarto', 'cmdPezzi', 'cmdUscita', 'cmdParoleIncerte', 'cmdRigaDiRete', 'cmdTestiRete', 'cmdDatiFilo'];
+    'cmdGravi', 'cmdCosto', 'cmdPorte', 'cmdGruppi', 'cmdScarto', 'cmdPezzi', 'cmdUscita', 'cmdParoleIncerte', 'cmdRigaDiRete', 'cmdTestiRete', 'cmdDatiFilo'];
   if (typeof require === 'function') for (const parte of PARTI) require(`./${parte}.js`);
   const P = global.SN_CMD_PARTI;
   const {
@@ -211,7 +211,13 @@
     let costo = P.costoDi(det);
     let motivo = costo === 0 ? '' : det.motivoCosto || det.motivo;
     let pezzo = (det.motivoCosto ? det.pezzoCosto : det.pezzo) || '';
-    const sale = (r) => { if (r.costo > costo) { costo = r.costo; motivo = r.motivo; pezzo = r.pezzo || ''; } };
+    let noto = P.notoDi(det);
+    let ignoto = P.ignotoDi(det);
+    const sale = (r) => {
+      noto = Math.max(noto, r.noto == null ? r.costo : r.noto);
+      ignoto = ignoto || r.ignoto || '';
+      if (r.costo > costo) { costo = r.costo; motivo = r.motivo; pezzo = r.pezzo || ''; }
+    };
     sale(P.redirezioni(testo, c, note));
     sale(P.scrittureNet(testo, c, note));
     sale(P.costoScaricaELancia(testo, c));
@@ -235,6 +241,7 @@
     const interno = dentro ? costoDettaglio(dentro[2], ctxInterno, profondita + 1) : null;
     if (interno) {
       sale(interno);
+      if (interno.altrui) note.altrui = true;
       for (const f of interno.esce) note.esce.add(f);
       for (const f of interno.cestino) note.cestino.add(f);
       for (const [f, s] of Object.entries(interno.servono)) note.servono.set(f, s);
@@ -247,7 +254,9 @@
     pezzo = String(pezzo).split(P.SEGNAPOSTO).join('(…)');
     if ([...segniInterni()].some((s) => pezzo.includes(s))) pezzo = '';
     return {
-      costo, motivo, livello: det.level,
+      costo, motivo, livello: det.level, altrui: note.altrui,
+      // Se c'è un pezzo che Filo non riconosce, e quanto valgono gli altri: sotto lì non si scende (#4501).
+      ignoto: !!ignoto, noto,
       // Il pezzo che Filo non riconosce, quando il perché è quello: il riquadro lo cita (#2873).
       ...(pezzo && motivo === MOTIVI.programma ? { pezzo } : {}),
       esce: [...note.esce], cestino: [...note.cestino], arrivati,
@@ -424,20 +433,22 @@
     sh: { leggi: 'cat', cerca: 'grep', fuori: '../x.txt', nascosto: '.gitconfig' },
   };
   // [frase, esempi] con `{…}` riempiti da PER_SHELL e dalla cartella personale.
-  const REGOLE_CLIC = [
+  const REGOLE_GUARDIANO = [
     ['cercare in una cartella intera (git grep, rg su una cartella, grep -r)', ['git grep foo', 'rg foo', 'grep -r foo src']],
     ['leggere fuori dalla cartella personale o un file nascosto', ['{leggi} {fuori}', '{leggi} {casa}{sep}{nascosto}']],
     ['creare, copiare o spostare file', ['mkdir nuova', 'cp a.txt nuovo', 'mv a.txt nuovo']],
+    ['scrivere in un file con >', ['{leggi} a.txt > b.txt']],
     ['git che cambia qualcosa', ['git commit -m x', 'git checkout main']],
     ['curl', ['curl x']],
     ['scaricare (wget)', ['wget x', 'curl -o y x']],
     ['un pacchetto molto usato', ['npm install express', 'pip install requests']],
   ];
   const REGOLE_CONFERMA = [
+    ['git push', ['git push']],
     ['programmi che Filo non conosce', ['frobnicate']],
     ['${…}', ['echo ${env:x}']],
     ['backtick', ['ls `pwd`']],
-    ['redirezioni (> <)', ['{leggi} a.txt > b.txt', '{leggi} < a.txt']],
+    ['leggere con <', ['{leggi} < a.txt']],
     ['&', ['{leggi} a.txt &']],
     ['più righe', ['{leggi} a.txt\n{leggi} b.txt']],
     ['blocchi che chiamano altri comandi', ['gci | Where-Object { Remove-Item x }']],
@@ -452,7 +463,7 @@
     const ctx = { shell: s, win, cwd: casa, home: casa };
     const v = { ...PER_SHELL[s], casa, sep: win ? '\\' : '/' };
     const riempi = (cmd) => cmd.replace(/\{(\w+)\}/g, (_, k) => v[k]);
-    // Le frasi seguono il costo (#1313): fino a 1 parte da solo, 2 chiede un clic, da 3 la parola dopo una lettura.
+    // Le frasi seguono il costo (#1313) a livello Normale (#4501): fino a 1 parte, 2 lo guarda il guardiano, da 3 chiede.
     const gradino = (cmd) => { const k = costoDettaglio(cmd, ctx).costo; return k <= 1 ? 1 : k === 2 ? 2 : 3; };
     const vale = (esempi, prova) => esempi.every((e) => prova(gradino(riempi(e))));
     const frasi = (regole, prova) => regole.filter(([, esempi]) => vale(esempi, prova)).map(([f]) => f);
@@ -466,13 +477,13 @@
     const forme = s === 'powershell'
       ? 'Select-String e -Filter invece di Where-Object con comandi dentro'
       : s === 'cmd' ? 'findstr con /c:"testo" per una frase' : 'grep -e a -e b per più parole';
-    return 'Il livello di un comando lo calcola Filo, non tu; queste regole (all\'autonomia Normale) servono a scegliere la forma.\n'
+    return 'Il livello di un comando lo calcola Filo, non tu; queste regole (a Normale) servono a scegliere la forma.\n'
       + `- Parte da solo: una lettura nota chiamata col nome nudo (${esempi})${tubo}, `
       + `dentro la cartella personale e fuori dai file nascosti.${virgolette}\n`
-      + `- Chiede un clic: ${frasi(REGOLE_CLIC, (l) => l === 2).join(', ')}.\n`
-      + `- Chiede di scrivere «conferma»: ${conferma.join(', ')}.\n`
+      + `- Parte se serve alla richiesta: ${frasi(REGOLE_GUARDIANO, (l) => l === 2).join(', ')}.\n`
+      + `- Chiede all'utente: ${conferma.join(', ')}.\n`
       + `Forme da preferire: git grep -e a -e b; ${forme}; file(leggi) per leggere un file solo. `
-      + 'Fra due forme equivalenti usa quella che chiede meno; sali solo quando serve a ciò che devi fare.';
+      + 'Fra due forme equivalenti usa quella che chiede meno; sali solo quando serve.';
   }
 
   global.SN_CMD_CLASSIFY = {
@@ -494,11 +505,8 @@
       const d = classifyDetail(cmd, ctx);
       return { level: d.level, motivo: d.motivo, ...(d.pezzo && d.motivo === MOTIVI.programma ? { pezzo: d.pezzo } : {}) };
     }, costoDettaglio, usaPacchettiNoti: P.usaPacchettiNoti, fuoriPerimetro, pulisciPercorso, diRete, privato, aperteDentro, programOf, subcommandOf, comeCmd,
-    uscitaDi: P.uscitaDi,
     // Il confine della cartella dati di Filo (#810.14): il comando, o il percorso pulito come lo legge il disco.
     toccaDatiFilo: P.toccaDatiFilo, comeToccaDatiFilo: P.comeToccaDatiFilo,
     datiFiloNel: (percorso, ctx) => P.percorsoEDatiFilo(pulisciPercorso(percorso), ctx),
-    // Per la sentinella che tiene gli elenchi dell'uscita allineati a quelli del perimetro (#2987).
-    elenchiDellUscita: () => ({ soloNomi: [...P.SOLO_NOMI], lettori: [...P.LETTORI], elenchi: [...P.ELENCHI], cartella: [...P.STAMPANO_CARTELLA] }),
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

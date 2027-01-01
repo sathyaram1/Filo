@@ -48,7 +48,7 @@
     [ACTIONS.DECKS_AUTOTAG]: 'Mazzi — etichette',
     [ACTIONS.DECKS_SEARCH_FILTER]: 'Mazzi — filtro ricerca',
     [ACTIONS.SAFEBROWSE_JUDGE]: 'Siti pericolosi — giudizio',
-    [ACTIONS.GUARDIANO]: 'Guardiano di indirizzi e ricordi',
+    [ACTIONS.GUARDIANO]: 'Guardiano di azioni, indirizzi e ricordi',
     [ACTIONS.GEOBLOCK_CLASSIFY]: 'Blocco geografico — riconoscimento',
     [ACTIONS.CATEGORIA_SITI]: 'Categorie bloccate — elenco della categoria',
     [ACTIONS.CATEGORIA_PAGINA]: 'Categorie bloccate — riconoscimento delle pagine',

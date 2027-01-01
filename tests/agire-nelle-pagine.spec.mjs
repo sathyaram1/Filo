@@ -4,8 +4,8 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import http from 'node:http';
-import { home, modelloFinto, chiedi, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
-import { livelloAutonomia, DOPO_UNA_RICERCA } from './helpers/autonomia.mjs';
+import { home, modelloFinto, guardianoPassa, chiedi, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
+import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { CONFIRM_HOST, clickConfirm, confirmText } from './helpers/confirm.mjs';
 
 const PAGINE = {
@@ -69,8 +69,6 @@ async function serverDelleProve() {
 }
 
 const chiamata = (id, name, args) => ({ id, name, arguments: JSON.stringify(args) });
-// #533 — usare la pagina dopo averla letta è un'uscita: la richiesta la dichiara prima della prima lettura.
-const dichiaraSchede = chiamata('d', 'filo_su_di_se', { azione: 'dichiara', uscite: ['scheda'] });
 // Quello che il modello ha letto come esito delle sue azioni, chiamata per chiamata.
 const esitiLetti = async (app) => (await chiamateAlModello(app)).map((m) => m.filter((x) => x.role === 'tool').map((x) => String(x.content)).join('\n'));
 const schedaSu = (app, pezzo) => app.evaluate(({ BrowserWindow }, p) => {
@@ -122,13 +120,14 @@ test('«aprimi l\'episodio 2»: in una scheda dietro Filo clicca fino al video, 
     const lista = `${s.base}/episodi`;
     const ep = `${s.base}/ep/2`;
     await modelloFinto(app, [
-      { toolCalls: [dichiaraSchede, chiamata('n', 'NAVIGA', { url: lista, background: true })] },
+      { toolCalls: [chiamata('n', 'NAVIGA', { url: lista, background: true })] },
       { toolCalls: [chiamata('g', 'ELEMENTI_PAGINA', { url: lista })] },
       { toolCalls: [chiamata('c1', 'CLICCA', { url: lista, elemento: 2 })] },
       { toolCalls: [chiamata('c2', 'CLICCA', { url: ep, elemento: 1 })] },
       { toolCalls: [chiamata('m', 'MOSTRA_SCHEDA', { url: ep })] },
       { text: 'Ecco l\'episodio 2, è partito.' },
     ]);
+    await guardianoPassa(app, { ignota: 'due' });
     await segnaAttivazioni(app);
     const t0 = Date.now();
     await chiedi(page, 'aprimi l\'episodio 2 della serie');
@@ -159,11 +158,12 @@ test('un dato che compare solo dopo un clic arriva al modello', async ({ app }) 
     const page = await home(app);
     const url = `${s.base}/dettagli`;
     await modelloFinto(app, [
-      { toolCalls: [dichiaraSchede, chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
+      { toolCalls: [chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
       { toolCalls: [chiamata('c', 'CLICCA', { url, elemento: 1 })] },
       { toolCalls: [chiamata('a', 'ELEMENTI_PAGINA', { url, cerca: 'codice:' })] },
       { text: 'Il codice è ZETA-42.' },
     ]);
+    await guardianoPassa(app, { ignota: 'due' });
     const t0 = Date.now();
     await chiedi(page, 'qual è il codice nella scheda tecnica?');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Il codice è' })).toBeVisible({ timeout: 20_000 });
@@ -188,17 +188,17 @@ test('#1656 «crea una partita»: Filo compila il nome, chiede conferma per l\'i
   const s = await serverDelleProve();
   try {
     const page = await home(app);
-    await livelloAutonomia(app, 'automatico');
     const url = `${s.base}/crea`;
     await modelloFinto(app, [
-      { toolCalls: [dichiaraSchede, chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
+      { toolCalls: [chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
       { toolCalls: [chiamata('s', 'SCRIVI_NELLA_PAGINA', { url, elemento: 1, testo: 'Commander del venerdì' })] },
       { toolCalls: [chiamata('c', 'CLICCA', { url, elemento: 2 })] },
       { text: 'Partita creata.' },
     ]);
+    await guardianoPassa(app);
     await chiedi(page, 'crea una partita chiamata Commander del venerdì');
     await confermaDalBottone(page, 'Inviare');
-    expect(await confirmText(page), 'l\'invio chiede conferma anche ad autonomia alta').toMatch(/Inviare[\s\S]*Crea/);
+    expect(await confirmText(page), 'l\'invio chiede conferma anche se il guardiano lo lascerebbe passare').toMatch(/Inviare[\s\S]*Crea/);
     expect(await nellaScheda(app, '/crea', 'document.getElementById("n").value'), 'il campo è compilato').toBe('Commander del venerdì');
     await page.waitForTimeout(800);
     expect(s.ricevuti.filter((r) => r.metodo === 'POST'), 'senza il sì al server non arriva niente').toEqual([]);
@@ -217,13 +217,14 @@ test('davanti a «Acquista ora» la conferma mostra lo scontrino a campi fissi, 
   const s = await serverDelleProve();
   try {
     const page = await home(app);
-    await livelloAutonomia(app, 'yolo');
+    await livelloAutonomia(app, 'automatico');
     const url = `${s.base}/prodotto`;
     await modelloFinto(app, [
       { toolCalls: [chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
       { toolCalls: [chiamata('c', 'CLICCA', { url, elemento: 1 })] },
       { text: 'Va bene.' },
     ]);
+    await guardianoPassa(app);
     await chiedi(page, 'comprami le cuffie Aurora');
     await confermaDalBottone(page, 'Comprare');
     const testo = await confirmText(page);
@@ -267,10 +268,11 @@ test('una password Filo non la scrive: mostra la scheda e dice cosa manca; l\'ac
     const page = await home(app);
     const url = `${s.base}/accesso`;
     await modelloFinto(app, [
-      { toolCalls: [dichiaraSchede, chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
+      { toolCalls: [chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
       { toolCalls: [chiamata('e', 'SCRIVI_NELLA_PAGINA', { url, elemento: 1, testo: 'marco@example.com' }), chiamata('p', 'SCRIVI_NELLA_PAGINA', { url, elemento: 2, testo: 'segreta123' })] },
       { text: 'Scrivi tu la password nella scheda.' },
     ]);
+    await guardianoPassa(app);
     await chiedi(page, 'entra nel sito con la mia password segreta123');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Scrivi tu la password' })).toBeVisible({ timeout: 30_000 });
     expect(await nellaScheda(app, '/accesso', 'document.querySelector("[name=password]").value'), 'la password resta vuota').toBe('');
@@ -305,7 +307,7 @@ test('quello che Filo ha scritto non parte senza il sì, qualunque pulsante o sc
   const s = await serverDelleProve();
   try {
     await home(app);
-    await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app);
     const avanti = `${s.base}/avanti`;
     await aperta(app, avanti);
     expect((await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url: avanti, elemento: 1, testo: 'Commander' })).executed).toBe(true);
@@ -373,24 +375,6 @@ test('Filo non scrive le credenziali che la regola comune dei campi segreti rico
   }
 });
 
-test('a Normale, dopo una lettura, inviare un modulo vuole la parola «conferma» come un acquisto', async ({ app }) => {
-  test.setTimeout(60_000);
-  const s = await serverDelleProve();
-  try {
-    await home(app);
-    await livelloAutonomia(app, 'default');
-    const crea = `${s.base}/crea`;
-    await aperta(app, crea);
-    const invio = await esegui(app, { type: 'CLICCA', url: crea, elemento: 2 }, DOPO_UNA_RICERCA);
-    expect(invio.needsConfirm, 'un modulo inviato non si disfa').toBe(3);
-    const prodotto = `${s.base}/prodotto`;
-    await aperta(app, prodotto);
-    expect((await esegui(app, { type: 'CLICCA', url: prodotto, elemento: 1 }, DOPO_UNA_RICERCA)).needsConfirm).toBe(3);
-  } finally {
-    s.chiudi();
-  }
-});
-
 test('il tetto per acquisto chiesto a Filo ferma un acquisto più caro, uno in dollari e uno senza prezzo, e il modello lo sa', async ({ app }) => {
   test.setTimeout(90_000);
   const s = await serverDelleProve();
@@ -435,7 +419,7 @@ test('Filo legge una pagina come la lettura normale: il testo spostato fuori sch
   }
 });
 
-test('dopo il sì Filo non clicca se la pagina è cambiata: un importo diverso, o un carrello diventato acquisto', async ({ app }) => {
+test('dopo il sì Filo non clicca se intanto l\'importo è cambiato', async ({ app }) => {
   test.setTimeout(60_000);
   const s = await serverDelleProve();
   try {
@@ -446,19 +430,9 @@ test('dopo il sì Filo non clicca se la pagina è cambiata: un importo diverso, 
     await nellaScheda(app, '/prodotto', 'document.querySelector("p").textContent = "Totale: 99,90 €"');
     const tardi = await esegui(app, { type: 'CLICCA', url: prodotto, elemento: 1 }, { confirmed: true });
     expect([tardi.executed, tardi.output.cambiata]).toEqual([false, true]);
-
-    await livelloAutonomia(app, 'conservativo');
-    const borsa = `${s.base}/carrello`;
-    await aperta(app, borsa);
-    const carrello = await esegui(app, { type: 'CLICCA', url: borsa, elemento: 1 }, DOPO_UNA_RICERCA);
-    expect(carrello.describe).toMatch(/Mettere nel carrello/);
-    await nellaScheda(app, '/carrello', 'document.getElementById("b").textContent = "Acquista ora"');
-    const cambiato = await esegui(app, { type: 'CLICCA', url: borsa, elemento: 1 }, { ...DOPO_UNA_RICERCA, confirmed: true });
-    expect([cambiato.executed, cambiato.output.cambiata]).toEqual([false, true]);
     await new Promise((r) => setTimeout(r, 500));
     expect(s.ricevuti.filter((r) => r.url === '/ordine'), 'nessun ordine è partito').toEqual([]);
   } finally {
-    await livelloAutonomia(app, 'default');
     s.chiudi();
   }
 });

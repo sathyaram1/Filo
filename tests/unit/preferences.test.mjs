@@ -27,7 +27,7 @@ const P = globalThis.SN_PREF;
 const build = (k, v) => P.buildPreferencePartial(k, v);
 
 test('preferenze estetiche/comportamentali → livello 1, partial giusto', () => {
-  assert.deepEqual(build('tema', 'scuro'), { partial: { theme: 'dark' }, label: 'Tema → Scuro', costo: 1, allenta: false, dove: '', risk: '' });
+  assert.deepEqual(build('tema', 'scuro'), { partial: { theme: 'dark' }, label: 'Tema → Scuro', costo: 1, allenta: false, risk: '' });
   assert.equal(build('correttore', 'off').costo, 1);
   assert.deepEqual(build('correttore', 'off').partial, { featureFlags: { spellcheck: false } });
   assert.deepEqual(build('sidebar_aiuto', 'attiva').partial, { featureFlags: { help: true } });
@@ -366,7 +366,7 @@ test('#592: una lezione oltre il tetto è rifiutata col perché; il testo è que
 
 // #630 — durata e suono degli avvisi si cambiano anche a parole, con gli stessi limiti del campo nelle Preferenze.
 test('durata_notifiche: secondi, minuti, «restano», e oltre il tetto un rifiuto col numero', () => {
-  assert.deepEqual(build('durata_notifiche', 10), { partial: { notifications: { durationSec: 10 } }, label: 'Durata degli avvisi → 10 s', costo: 1, allenta: false, dove: '', risk: '' });
+  assert.deepEqual(build('durata_notifiche', 10), { partial: { notifications: { durationSec: 10 } }, label: 'Durata degli avvisi → 10 s', costo: 1, allenta: false, risk: '' });
   assert.deepEqual(build('durata_notifiche', '8 secondi').partial, { notifications: { durationSec: 8 } });
   assert.deepEqual(build('durata delle notifiche', '2 minuti').partial, { notifications: { durationSec: 120 } });
   assert.deepEqual(build('durata_notifiche', 0).partial, { notifications: { durationSec: 0 } });
@@ -382,7 +382,7 @@ test('suono_notifiche: sì/no lo accende o spegne, un tono lo accende con quel t
   assert.deepEqual(build('suono_notifiche', true).partial, { notifications: { soundEnabled: true } });
   assert.deepEqual(build('suono_notifiche', 'no').partial, { notifications: { soundEnabled: false } });
   assert.deepEqual(build('suono_notifiche', 'carillon'), {
-    partial: { notifications: { soundEnabled: true, sound: 'chime' } }, label: 'Suono degli avvisi → Carillon', costo: 1, allenta: false, dove: '', risk: '',
+    partial: { notifications: { soundEnabled: true, sound: 'chime' } }, label: 'Suono degli avvisi → Carillon', costo: 1, allenta: false, risk: '',
   });
   assert.deepEqual(build('suono delle notifiche', 'Delicata').partial, { notifications: { soundEnabled: true, sound: 'gentle' } });
   assert.equal(build('suono_notifiche', 'tromba'), null);

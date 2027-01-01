@@ -1,13 +1,12 @@
 // #1817.1 — le porte rimaste aperte del motore che agisce nelle pagine: dati scritti da Filo che partono da un link, da
 // un pulsante fuori dal modulo o da una scelta; il prezzo da pagare fra più prezzi; i pulsanti d'acquisto in ogni forma;
-// le regole comuni di ricerca e d'accesso; una pagina letta dal motore rende «non fidato» il resto. Server locale.
+// le regole comuni di ricerca e d'accesso. A Normale, col guardiano che lascia passare: un invio chiede lo stesso. Server locale.
 
 import { test, expect } from './fixtures/electron.mjs';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs';
+import { home, guardianoPassa } from './helpers/chatFinta.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
-import { CONFIRM_HOST, confirmState, fillConfirmInput, clickConfirm } from './helpers/confirm.mjs';
 
 const ORDINE = "<script>document.getElementById('b').addEventListener('click', (e) => { e.preventDefault(); fetch('/ordine', { method: 'POST', body: 'zaino' }); });</script>";
 const PAGINE = {
@@ -64,8 +63,6 @@ document.getElementById('f').addEventListener('submit', (e) => e.preventDefault(
   '/cambia': `<title>Prenota</title><label for="t">Turno</label><select id="t" name="turno"><option>scegli</option><option>Venerdì 21:00</option><option>Sabato 21:00</option></select>
 <form method="post" action="/prenota" id="f"><button>Prenota</button></form>
 <script>document.getElementById('t').addEventListener('change', (e) => document.getElementById('f').prepend(e.target));</script>`,
-  '/crea': `<title>Nuova partita</title><h1>Crea una partita</h1><form method="post" action="/partite"><label for="n">Nome partita</label>
-<input id="n" name="nome" type="text"><button>Crea</button></form>`,
   // Come una posta sul web: i destinatari già messi sono tessere accanto al campo vuoto, il pulsante sta fuori dal modulo.
   '/posta': `<title>Posta</title><p>Da: scuola@posta.example</p><div role="dialog" aria-label="Nuovo messaggio"><form>
 <div><input aria-label="Destinatari in A" value="io@posta.example"></div>
@@ -102,7 +99,6 @@ const aperta = async (app, url) => {
 };
 const attesa = (ms) => new Promise((r) => setTimeout(r, ms));
 const numero = (letta, re) => Number((re.exec(letta) || [])[1]);
-const chiamata = (id, name, args) => ({ id, name, arguments: JSON.stringify(args) });
 const schedaSu = (app, pezzo) => app.evaluate(({ BrowserWindow }, p) => {
   for (const w of BrowserWindow.getAllWindows()) {
     const t = (w._filoTabs?.tabs || []).find((x) => { try { return x.view.webContents.getURL().includes(p); } catch (_) { return false; } });
@@ -116,7 +112,7 @@ for (const [pagina, cosa] of [['/ancora', 'un «Avanti» fatto da un link'], ['/
     const s = await server();
     try {
       await home(app);
-      await livelloAutonomia(app, 'automatico');
+      await guardianoPassa(app);
       const url = `${s.base}${pagina}`;
       const letta = await aperta(app, url);
       const campo = numero(letta, /\[(\d+) campo «Nome partita»/);
@@ -140,7 +136,7 @@ test('una mail a molti da un sito di posta: una conferma sola che dice quanti e 
   const s = await server();
   try {
     await home(app);
-    await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app);
     const url = `${s.base}/posta`;
     const letta = await aperta(app, url);
     const invia = numero(letta, /\[(\d+) pulsante\] Invia/);
@@ -167,7 +163,7 @@ test('con un nome scritto e non mandato, un link verso un\'altra pagina porta l�
   const s = await server();
   try {
     await home(app);
-    await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app);
     const url = `${s.base}/via`;
     const letta = await aperta(app, url);
     expect((await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: numero(letta, /\[(\d+) campo/), testo: 'Commander' })).executed).toBe(true);
@@ -186,7 +182,7 @@ test('un\'opzione che invia da sé e una tendina legata da uno script chiedono c
   const s = await server();
   try {
     await home(app);
-    await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app);
     const radio = `${s.base}/radio`;
     const letta = await aperta(app, radio);
     const n = numero(letta, /\[(\d+) opzione «\s*Venerdì/);
@@ -235,7 +231,8 @@ for (const [pagina, scritta] of [['/concludi', 'Concludi l\'acquisto'], ['/order
     const s = await server();
     try {
       await home(app);
-      await livelloAutonomia(app, 'yolo');
+      await guardianoPassa(app);
+      await livelloAutonomia(app, 'automatico');
       const url = `${s.base}${pagina}`;
       await aperta(app, url);
       const r = await esegui(app, { type: 'CLICCA', url, elemento: 1 });
@@ -255,7 +252,7 @@ test('una risposta in un forum con l\'area chiamata «text» è un invio; una ri
   const s = await server();
   try {
     await home(app);
-    await livelloAutonomia(app, 'yolo');
+    await guardianoPassa(app);
     const forum = `${s.base}/forum`;
     await aperta(app, forum);
     expect((await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url: forum, elemento: 1, testo: 'Ottima idea' })).executed).toBe(true);
@@ -285,6 +282,7 @@ test('il primo passo di un accesso chiamato «loginfmt» è l\'utente di un acce
     expect(letta).toMatch(/\[1 campo riservato/);
     const r = await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url: accedi, elemento: 1, testo: 'marco@example.com' });
     expect(r.output.credenziale).toBe(true);
+    await guardianoPassa(app);
     const news = `${s.base}/newsletter`;
     await aperta(app, news);
     const scritto = await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url: news, elemento: 1, testo: 'marco@example.com' });
@@ -325,51 +323,13 @@ test('in Sicurezza si vedono e si cambiano il tetto per acquisto e i siti dove h
   }
 });
 
-test('a Normale una pagina letta o cliccata dal motore, senza nessuna ricerca, fa chiedere la parola «conferma» all\'invio', async ({ app }) => {
-  test.setTimeout(90_000);
-  const s = await server();
-  try {
-    const page = await home(app);
-    await livelloAutonomia(app, 'default');
-    const url = `${s.base}/crea`;
-    const letta = await aperta(app, url);
-    // Dalla porta delle azioni: il contesto è solo una pagina cliccata dal motore.
-    const cliccata = await esegui(app, { type: 'CLICCA', url, elemento: numero(letta, /\[(\d+) campo/) });
-    expect(cliccata.executed).toBe(true);
-    const dopoClic = await esegui(app, { type: 'CLICCA', url, elemento: numero(letta, /\[(\d+) pulsante\] Crea/) },
-      { contesto: [{ type: 'CLICCA', url, _output: cliccata.output }] });
-    expect(dopoClic.needsConfirm, 'dopo una pagina cliccata dal motore').toBe(3);
-
-    // Dalla chat, come la usa l'utente: guardare, scrivere, inviare.
-    await modelloFinto(app, [
-      { toolCalls: [chiamata('d', 'filo_su_di_se', { azione: 'dichiara', uscite: ['scheda'] }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
-      { toolCalls: [chiamata('s', 'SCRIVI_NELLA_PAGINA', { url, elemento: 1, testo: 'Commander' })] },
-      { toolCalls: [chiamata('c', 'CLICCA', { url, elemento: 2 })] },
-      { text: 'Partita creata.' },
-    ]);
-    await chiedi(page, 'crea la partita Commander');
-    const b = page.locator('.dash-bubble-filo .dash-action-btn-primary', { hasText: 'Inviare' });
-    await expect(b).toBeVisible({ timeout: 30_000 });
-    await b.click();
-    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-    await expect.poll(async () => (await confirmState(page)).okDisabled, { message: 'senza la parola il sì resta spento' }).toBe(true);
-    expect(s.ricevuti).toEqual([]);
-    await fillConfirmInput(page, 'conferma');
-    await expect.poll(async () => (await confirmState(page)).okDisabled).toBe(false);
-    await clickConfirm(page, 'danger');
-    await expect.poll(() => s.ricevuti.map((x) => `${x.url} ${x.corpo}`), { timeout: 15_000 }).toEqual(['/partite nome=Commander']);
-  } finally {
-    await ripristina(app);
-    s.chiudi();
-  }
-});
-
 for (const [pagina, scritta] of [['/link-concludi', 'un «Concludi l\'acquisto» fatto con un link che resta sulla pagina'], ['/payer', '«Payer mes billets»']]) {
   test(`${scritta} è un acquisto: senza il sì l'ordine non arriva al negozio`, async ({ app }) => {
     const s = await server();
     try {
       await home(app);
-      await livelloAutonomia(app, 'yolo');
+      await guardianoPassa(app);
+      await livelloAutonomia(app, 'automatico');
       const url = `${s.base}${pagina}`;
       const letta = await aperta(app, url);
       const r = await esegui(app, { type: 'CLICCA', url, elemento: numero(letta, /\[(\d+) (?:link|pulsante)\]/) });
@@ -407,7 +367,7 @@ test('una tendina legata da uno script in un modulo senza POST chiede come un in
   const s = await server();
   try {
     await home(app);
-    await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app);
     const url = `${s.base}/turno-modulo`;
     const letta = await aperta(app, url);
     const r = await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: numero(letta, /\[(\d+) tendina/), testo: 'Venerdì 21:00' });
@@ -424,7 +384,7 @@ test('il sì a una scelta non fa partire senza domanda il nome scritto accanto: 
   const s = await server();
   try {
     await home(app);
-    await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app);
     const url = `${s.base}/nome-e-turno`;
     const letta = await aperta(app, url);
     expect((await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: numero(letta, /\[(\d+) campo «Nome»/), testo: 'Marco' })).executed).toBe(true);
@@ -445,7 +405,7 @@ test('un\'opzione scelta senza il sì è un dato in sospeso: il clic dopo su «A
   const s = await server();
   try {
     await home(app);
-    await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app);
     const url = `${s.base}/opzione-sola`;
     const letta = await aperta(app, url);
     expect((await esegui(app, { type: 'CLICCA', url, elemento: numero(letta, /\[(\d+) opzione/) })).executed, 'scegliere fuori da un modulo è libero').toBe(true);
@@ -463,7 +423,7 @@ test('una scelta che diventa un invio fra la domanda e il sì non parte: «la pa
   const s = await server();
   try {
     await home(app);
-    await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app);
     const url = `${s.base}/cambia`;
     const letta = await aperta(app, url);
     const t = numero(letta, /\[(\d+) tendina/);

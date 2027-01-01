@@ -11,7 +11,25 @@
   function costo(a) {
     const x = altraApp(a);
     const l = x ? x.livello : null;
+    if (x && /:denaro$/.test(String(x.motivo || ''))) return 4;
     return l === 1 || l === 2 || l === 3 ? l : 3;
+  }
+  // Filo non sa che cosa tocca il gesto, o se ciò che elimina si recupera: lo rivede il guardiano coi fatti qui sotto.
+  const elimina = (x) => /:distruttivi$/.test(String(x.motivo || ''));
+  function ignota(a) {
+    const x = altraApp(a);
+    return !x || (costo(a) === 3 && (elimina(x) || ['', 'pixel', 'non-risolto', 'fuoco-ignoto'].includes(String(x.motivo || ''))));
+  }
+  function fatti(a) {
+    const x = altraApp(a);
+    if (!x) return [];
+    // I nomi li sceglie l'altro programma, o la pagina che mostra: stanno citati, mai fra le parole del programma.
+    const q = (v) => JSON.stringify(String(v));
+    return [
+      x.applicazione && `applicazione: ${q(x.applicazione)}`, x.finestra && `finestra: ${q(x.finestra)}`,
+      x.nome ? `controllo: ${NOMI_RUOLO[x.ruolo] || 'controllo'} ${q(x.nome)}` : (x.controllo || x.fuoco) && 'controllo senza nome',
+      elimina(x) && percheDi(x),
+    ];
   }
   const NOMI_RUOLO = {
     pulsante: 'il pulsante', campo: 'il campo', casella: 'la casella', opzione: 'l\'opzione', collegamento: 'il collegamento',
@@ -112,5 +130,5 @@
     return 'Gesto non fatto';
   }
 
-  global.SN_RIQUADRO_ALTRA_APP = { altraApp, costo, descrivi, descriviFatto, senzaAppunti };
+  global.SN_RIQUADRO_ALTRA_APP = { altraApp, costo, ignota, fatti, descrivi, descriviFatto, senzaAppunti };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

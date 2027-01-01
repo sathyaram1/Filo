@@ -57,9 +57,8 @@ test('non entra nel turno in corso come parole dell\'utente: parte dopo, come te
   const [, secondo, terzo] = await chiamate(app);
   expect(secondo, 'il turno in corso ha letto la richiesta del modello').not.toContain(RICHIESTA);
   expect(terzo).toContain(RICHIESTA);
-  const { messaggi, fonti } = await conversazioneCon(app, DOMANDA);
+  const { messaggi } = await conversazioneCon(app, DOMANDA);
   expect(messaggi.find((m) => m.text === RICHIESTA)).toEqual({ role: 'user', text: RICHIESTA, daModello: true });
-  expect(fonti).toContain('chat:suggerimento');
 });
 
 test('a turno finito non si esegue come comando con la barra: va al modello', async ({ app }) => {
@@ -79,7 +78,6 @@ test('a scheda chiusa resta nella conversazione come testo del modello, non dell
   await lascia(app, 'pensa');
   await expect.poll(async () => (await conversazioneCon(app, DOMANDA)).messaggi.find((m) => m.text === RICHIESTA), { timeout: 15_000 })
     .toEqual({ role: 'user', text: RICHIESTA, daModello: true });
-  await expect.poll(async () => (await conversazioneCon(app, DOMANDA)).fonti, { timeout: 5_000 }).toContain('chat:suggerimento');
 });
 
 test('rimesso nel campo dal tasto destro o dalla pagina ricaricata, anche con Annulla, resta del modello', async ({ app }) => {

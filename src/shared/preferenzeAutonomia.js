@@ -24,29 +24,24 @@
 
   const VOCI = [
     // Il livello di autonomia è il primo freno: alzarlo è costo 4, abbassarlo 1 (#1312), con la regola di Preferenze.
-    // Senza le impostazioni attuali ogni cambio vale alzarlo, e yolo non si sceglie finché manca il guardiano.
+    // Senza le impostazioni attuali ogni cambio vale alzarlo.
     // Sta in fondo perché i sinonimi corti («auto») trovino prima le voci di sopra.
     {
       scrive: ['autonomia.livello'],
       aiuto: () => {
         const A = global.SN_AUTONOMIA;
-        const nomi = A ? A.livelliSelezionabili().map((l) => `"${l.nome.toLowerCase()}"`).join(' | ') : '"conservativo" | "normale" | "automatico"';
+        const nomi = A ? A.LIVELLI.map((l) => `"${l.nome.toLowerCase()}"`).join(' | ') : '"prudente" | "normale" | "automatico"';
         return `${nomi} (quanto Filo fa da solo; abbassarlo vale subito, alzarlo vuole che l'utente scriva «conferma»; leggere pagine e ricordare non chiedono mai, a nessun livello: le controlla un secondo modello)`;
       },
       keys: ['autonomia', 'livello di autonomia', 'livello autonomia', 'livello_autonomia', 'quanto fa da solo', 'autonomia di filo'],
       costo: 2,
       allenta: (r, at) => !at || global.SN_AUTONOMIA.richiestaCambioLivello((at.autonomia || {}).livello, r.partial.autonomia.livello) !== 'si',
-      dove: 'Il livello di autonomia si cambia anche in Preferenze, sotto «Autonomia di Filo».',
       risk: 'Cambia quante cose Filo fa da solo senza chiederti prima.',
       build(v) {
         const A = global.SN_AUTONOMIA;
         if (!A) return null;
-        const s = String(v == null ? '' : v).trim().toLowerCase();
-        const lv = A.LIVELLI.find((l) => l.id === s || l.nome.toLowerCase() === s);
+        const lv = A.livelloDetto(v);
         if (!lv) return null;
-        if (!A.selezionabile(lv.id)) {
-          return { rifiuto: `${lv.nome} non si può ancora scegliere`, perModello: `I livelli che l'utente può scegliere sono ${A.livelliSelezionabili().map((l) => l.nome).join(', ')}.` };
-        }
         // `fatto`: la riga della chat dopo il cambio dice cosa vuol dire il livello e dove si ricambia (#1591).
         return {
           partial: { autonomia: { livello: lv.id } },

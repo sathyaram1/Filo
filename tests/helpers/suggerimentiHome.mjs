@@ -53,15 +53,14 @@ export async function homeConSuggerimenti(app, voci, { apri = null } = {}) {
   return { page, carta, campo: page.locator('#input'), suggerimento };
 }
 
-/** I messaggi della conversazione che contiene `testo`, e le chiavi delle sue letture. */
+/** I messaggi della conversazione che contiene `testo`. `propria`: le parole dell'utente, quando non sono tutte sue. */
 export const conversazioneCon = (app, testo) => app.evaluate(async (_e, t) => {
   for (const c of await globalThis.SN_FILO_CHATS.list()) {
     const chat = await globalThis.SN_FILO_CHATS.get(c.id);
     if (!chat || !chat.messages.some((m) => m.text === t)) continue;
     return {
-      messaggi: chat.messages.map((m) => ({ role: m.role, text: m.text, daModello: !!m.daModello })),
-      fonti: (chat.fonti || []).map((f) => f.chiave),
+      messaggi: chat.messages.map((m) => ({ role: m.role, text: m.text, daModello: !!m.daModello, ...(typeof m.propria === 'string' ? { propria: m.propria } : {}) })),
     };
   }
-  return { messaggi: [], fonti: [] };
+  return { messaggi: [] };
 }, testo);

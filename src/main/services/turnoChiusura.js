@@ -16,8 +16,7 @@ const Onboarding = globalThis.SN_ONBOARDING;
 const TurniVivi = require('./turniVivi');
 const { broadcastToTabs } = require('./broadcast');
 const { testoDiAltriNelleAzioni, linkCheChiedonoOk } = require('./porteUscita');
-const { classeLettaDelCompito, executeFiloAction } = require('./autonomiaFonti');
-const PerimetroCompiti = require('./perimetroCompiti');
+const { executeFiloAction } = require('./autonomiaFonti');
 const LavoroFuori = require('./altreApp/lavoroFuori');
 const {
   RISPOSTA_PROXY_NON_DISPONIBILE, unisciTesti, soloLetture, fraseSenzaRisposta, observationsForPrompt,
@@ -35,7 +34,7 @@ function confermaDaEsito(res) {
   return {
     id: require('./confermeDate').nuovoId(), level: res.needsConfirm, text: res.describe || '', parti: res.parti,
     ...(res.avviso ? { avviso: res.avviso } : {}), ...(res.motivo ? { motivo: res.motivo } : {}),
-    ...(res.muto ? { muto: true } : {}),
+    ...(res.muto ? { muto: true } : {}), ...(res.guardiano ? { guardiano: res.guardiano } : {}),
   };
 }
 
@@ -45,10 +44,10 @@ const senzaNote = ({ notes, risposta, sollecitato }, t, o) => (notes.length || r
 // Il punto per cui passa ogni testo di risposta che resta in chat o va in archivio: finita, fermata, fallita (#868.6,
 // #868.13). I collegamenti che il modello non avrebbe aperto senza un OK lo chiedono al clic; senza giudizio, tutti (#1505).
 async function giudicaCollegamenti(T, testo, fontiDelTesto = []) {
-  const { sender, azioniViste, provenienza, fontiLette, paroleUtente, domandaDiAdesso, richiesta, renderedActions } = T;
+  const { sender, azioniViste, provenienza, paroleUtente, domandaDiAdesso, richiesta, renderedActions } = T;
   try {
     const linkDaConfermare = await linkCheChiedonoOk(testo, {
-      sender, contesto: azioniViste, provenienza, fontiLette, parole: paroleUtente, domanda: domandaDiAdesso, richiesta,
+      sender, contesto: azioniViste, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, richiesta,
       // Il bottone di NAVIGA apre l'indirizzo caricato («localhost:3000» → http://…): il verdetto va a quello (#1318).
       indirizzi: [...renderedActions.flatMap((a) => (a ? [a.url, a.url && globalThis.SN_URL_NAV?.indirizzoChiesto?.(String(a.url)), a.percorso, a.path, a.link, a.href] : [])), ...fontiDelTesto.map((f) => f && f.url)],
     });
@@ -70,7 +69,7 @@ function conLeConfermate({ dopoOk, threadHistory, renderedActions }) {
 // parte di risposta già scritta coi bottoni, come nella bolla. Riaperta, la chat racconta lo stesso. `conIlGiro`:
 // fermato, nella bolla resta anche il pezzo del giro interrotto; fallito, la scheda lo toglie.
 async function archiviaGiaFatto(T, { conIlGiro = false } = {}) {
-  const { chatId, sender, onbActive, azioniViste, fontiLette, renderedActions, risposta, scrittoNelGiro, cambiStimati, numeriScritti, reasoningReqId } = T;
+  const { chatId, onbActive, renderedActions, risposta, scrittoNelGiro, cambiStimati, numeriScritti, reasoningReqId } = T;
   const successe = renderedActions.filter(globalThis.SN_ESITO.successa);
   const aMeta = conIlGiro ? (Calc ? Calc.resolveCalcMarkers(scrittoNelGiro, { cambiStimati, numeriScritti }) : scrittoNelGiro).trim() : '';
   // Anche la parte già scritta porta le sue fonti e immagini controllate, mai i marcatori grezzi (#2383, #2272).
@@ -82,9 +81,8 @@ async function archiviaGiaFatto(T, { conIlGiro = false } = {}) {
   const resta = successe.length || renderedActions.some(globalThis.SN_ESITO.trascrittaAMeta);
   if (!chatId || (!resta && !giaScritta && !citate.immagini.length)) return verdetti;
   const cambi = successe.flatMap((x) => (x && Array.isArray(x._cambi) ? x._cambi.map((c) => c.id) : []));
-  const classeLetta = await classeLettaDelCompito(sender, { contesto: azioniViste, fontiLette });
   const dopo = await appendToChatArchive(chatId, {
-    role: 'filo', text: giaScritta, actions: successe, esiti: renderedActions, classeLetta, ...verdetti, ...(cambi.length ? { cambi } : {}),
+    role: 'filo', text: giaScritta, actions: successe, esiti: renderedActions,...verdetti, ...(cambi.length ? { cambi } : {}),
     ...(citate.fonti.length ? { fonti: citate.fonti } : {}),
     ...(citate.immagini.length ? { immagini: citate.immagini } : {}),
   }, { onboarding: onbActive });
@@ -116,21 +114,17 @@ async function chiudiTurno(T) {
   // Qui i giri sono finiti e niente cambia più lo stato del turno: si estrae anche ciò che durante i giri si legge da T.
   const {
     userMessage, threadHistory, internal, dopoOk, daModello, daFuori, chatId, sender, sitoOsservato, turnoDellUtente, onbActive, volo, conto,
-    push, cleanHistory, tettiChat, filo, conFileNelTetto, threadMessages, azioniViste, provenienza, fontiLette,
-    compito, indiceDomanda, incognitoTurno, renderedActions, pagineLasciate, fileOltreIlTetto, paroleUtente, richiesta,
-    domandaDiAdesso, ultimaStima, r, risposta, fermato, costEur, keyFallback, exhausted, passi, rawActions,
+    push, cleanHistory, tettiChat, filo, conFileNelTetto, threadMessages, azioniViste,
+    indiceDomanda, incognitoTurno, renderedActions, pagineLasciate, fileOltreIlTetto, paroleUtente, richiesta,
+    ultimaStima, r, risposta, fermato, costEur, keyFallback, exhausted, passi, rawActions,
     notes, noteAllaRisposta, noteAlRifiuto, interrotta, azioneTagliata, tettoPassi, giroChiusura, giroReplicabile,
-    seguitiLetti, seguitiNelFilo, famiglie, noteDiLavoro, reasoningReqId,
+    seguitiLetti, seguitiNelFilo, noteDiLavoro, reasoningReqId,
   } = T;
   let { textReply } = T;
   const inEsame = volo.ricordi.chiamate;
   const reasoningDetails = inEsame.size ? [] : T.reasoningDetails;
 
   const azioniNelGiro = renderedActions.length;
-  await famiglie.segnaPronte(compito);
-  // Quello che l'ultimo giro ha letto vale per il messaggio dopo, che eredita da qui il perimetro dichiarato.
-  await PerimetroCompiti.aggiorna(compito, { sender, contesto: azioniViste, fontiLette });
-  PerimetroCompiti.salva(compito);
   if (fermato) {
     // Già scritto al clic (segnaStopAccoglienza); riscritto qui per uno stop che il turno ha visto da sé.
     if (onbActive) await saveOnboarding(Onboarding.segnaFermato(await FiloMem.getOnboarding()));
@@ -255,14 +249,17 @@ async function chiudiTurno(T) {
   if (proposal) {
     // La proposta è un'uscita come le altre: passa dalla porta con quello che la chat ha letto (#810).
     // Se la risposta citata porta un segreto letto da fuori, la proposta parte senza citarla.
-    // La segnalazione la propone Filo, non l'ha chiesta l'utente: è fuori dal perimetro del compito (#530).
+    // La segnalazione la propone Filo, non l'ha chiesta l'utente: `_proposta` la fa partire solo col suo sì.
     // Nel filo resta con la sua chat (#1561.2): porta le parole dell'utente, e togliendo la chat se ne va.
-    const conContesto = { sender, contesto: azioniViste, parole: paroleUtente, fontiLette, richiesta, dentroPerimetro: false, chiesta: false, nelFilo: 'segnalazione', chatNelFilo: chatId || '', compito };
+    const conContesto = { sender, contesto: azioniViste, parole: paroleUtente, richiesta, nelFilo: 'segnalazione', chatNelFilo: chatId || '' };
+    proposal._proposta = true;
+    const portaUnSegreto = (r) => !!((r.output && r.output.blocked === 'segreto') || r.needsConfirm === 3);
     let res = await executeFiloAction(proposal, conContesto);
-    if (res.output && res.output.blocked === 'segreto') {
+    if (portaUnSegreto(res)) {
       proposal = await maybeProposeFeedbackAction({ textReply, rawActions, userMessage, segnale, threadHistory: cleanHistory, citaRisposta: false });
-      res = proposal ? await executeFiloAction(proposal, conContesto) : { kept: false };
-      if (res.output && res.output.blocked === 'segreto') { proposal = null; res = { kept: false }; }
+      if (proposal) proposal._proposta = true;
+      res =proposal ? await executeFiloAction(proposal, conContesto) : { kept: false };
+      if (portaUnSegreto(res)) { proposal = null; res = { kept: false }; }
     }
     if (res.kept) {
       const rendered = res.needsConfirm
@@ -277,7 +274,7 @@ async function chiudiTurno(T) {
   // #947 — il documento che la risposta nomina ha il suo bottone anche se il modello non l'ha mostrato con APRI_FILE:
   // «eccolo» senza niente da cliccare è una promessa che dipende dal modello.
   for (const a of fileNominatiDallaRisposta(textReply, renderedActions)) {
-    const res = await executeFiloAction(a, { sender, contesto: azioniViste, parole: paroleUtente, fontiLette, richiesta, chatNelFilo: chatId || '', compito });
+    const res = await executeFiloAction(a, { sender, contesto: azioniViste, parole: paroleUtente, richiesta, chatNelFilo: chatId || '' });
     if (res && res.kept && res.executed && !res.needsConfirm) {
       renderedActions.push({ ...a, _executed: true, ...(res.output ? { _output: res.output } : {}) });
       conto.recupero('file_aggiunto');
@@ -301,11 +298,10 @@ async function chiudiTurno(T) {
     // ferma sulla conferma (#1294, #1130.2). Una conferma data dopo la aggiunge la scheda (FILO_CHAT_NOTE).
     const successe = renderedActions.filter(globalThis.SN_ESITO.successa);
     const cambi = renderedActions.flatMap((x) => (x && Array.isArray(x._cambi) ? x._cambi.map((c) => c.id) : []));
-    const classeLetta = await classeLettaDelCompito(sender, { contesto: azioniViste, fontiLette });
     const dopo = await appendToChatArchive(
       chatId,
       {
-        role: 'filo', text: textReply, actions: successe, esiti: renderedActions, classeLetta,
+        role: 'filo', text: textReply, actions: successe, esiti: renderedActions,
         ...(lettiRisposta.length ? { letti: lettiRisposta } : {}),
         ...(linkDaConfermare.length ? { linkDaConfermare } : {}),
         ...(senzaVerdetto ? { senzaVerdetto } : {}),

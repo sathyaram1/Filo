@@ -4,10 +4,9 @@
 (function (global) {
   'use strict';
 
-  // Leggere e navigare partono liberi a ogni livello; il carrello costa 1. Inviare un modulo, accedere e pagare costano 3,
-  // come «un modulo inviato» nella scala dei costi (src/shared/autonomia.js): a Normale, dopo una lettura, vogliono «conferma».
-  // `ignoto` è il pulsante che Filo non riconosce (#3783): può fare qualunque cosa, quindi chiede sempre.
-  const COSTI = Object.freeze({ naviga: 0, carrello: 1, ignoto: 2, invio: 3, accesso: 3, acquisto: 3 });
+  // La scala dei costi di src/shared/autonomia.js. `account`: un'altra applicazione riceve l'accesso a un account dell'utente.
+  // `ignoto` è il pulsante che Filo non riconosce (#3783): può fare qualunque cosa.
+  const COSTI = Object.freeze({ naviga: 0, carrello: 1, ignoto: 3, invio: 3, accesso: 3, acquisto: 4, account: 4 });
 
   const norma = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '')
     .toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
@@ -19,6 +18,7 @@
     accesso: /\b(accedi|accesso|login|log ?in|sign ?in|autenticati|continua con (google|apple|facebook|microsoft|github)|continue with (google|apple|facebook|microsoft|github))\b/,
     invio: /\b(invia(re)?|crea(re)?|pubblica(re)?|registrati|registrazione|iscriviti|conferma(re)?|prenota(re)?|salva(re)?|elimina(re)?|cancella(re)?|rimuovi|disiscriviti|send|submit|create|post|publish|sign ?up|register|book|reserve|save|delete|remove|confirm|unsubscribe|manda(re)?|inoltra(re)?|rispondi|reply|senden|absenden|abschicken|einreichen|antworten|veroffentlichen|bestatigen|speichern|envoyer|envoyez|soumettre|repondre|publier|publiez|confirmer|confirmez|enregistrer|enviar|mandar|responder|publicar|confirmar|guardar|salvar)\b/,
   });
+  const DA_ACCOUNT = /\b((continua|accedi|entra|registrati|continue|log ?in|sign ?(in|up)) (con|with) (google|apple|facebook|microsoft|github)|consenti (l')?accesso|(allow|grant) access)\b/;
   // Le azioni verso altri che pesano come un invio: la conferma le nomina in italiano, la scritta resta quella del sito.
   const VERBI = Object.freeze([
     ['Autorizzare', /\b(autorizza(re)?|autorizzo|authori[sz]e|grant|autorisieren|freigeben|autoriser|autorisez|autori[sz]ar)\b/],
@@ -31,6 +31,9 @@
   const verboDi = (scritta) => (VERBI.find(([, r]) => r.test(scritta)) || [''])[0];
   // Davanti ai campi di una carta questi concludono il pagamento, come «Conferma».
   const CONCLUDE_IL_PAGAMENTO = Object.freeze(['Autorizzare', 'Approvare', 'Trasferire']);
+  // Quanto è grave lo rivede il guardiano (costo da 2 a 4): un pulsante non riconosciuto, e un verbo che può togliere un
+  // filtro o un account intero, spostare una foto o dei soldi.
+  const gravitaIncerta = (g) => !!g && (g.genere === 'ignoto' || (!!g.verbo && g.verbo !== 'Condividere'));
 
   // Le scritte che cambiano solo ciò che si vede (#3783): valgono intere, mai come pezzo di un'altra, perché tutto ciò che
   // non sta qui chiede. Un complemento con «a», «e» o «con» può dire a chi si mostra, o un'altra azione.
@@ -199,6 +202,7 @@
     return (Array.isArray(t.riquadri) ? t.riquadri : []).some((s) => RIQUADRI_PAGAMENTO.test(String(s || '')));
   };
   const accessoConGoogle = (href) => /^https:\/\/accounts\.google\.com\/(o\/oauth2|signin|v3\/signin|servicelogin)/i.test(String(href || ''));
+  const contoAltrui = (href) => /^https:\/\/accounts\.google\.com\/o\/oauth2/i.test(String(href || ''));
 
   // Un link che porta soltanto a un altro documento: niente gestore scritto sull'elemento, niente scaricamento.
   function linkAltraPagina(x) {
@@ -216,6 +220,7 @@
   }
 
   const esito = (genere, perche, verbo = '') => ({ genere, costo: COSTI[genere], perche, ...(verbo ? { verbo } : {}) });
+  const daAccount = (perche) => ({ ...esito('accesso', perche), costo: COSTI.account });
 
   // Una scelta (tendina, casella, opzione) che può far partire dati: sta in un modulo che non è una ricerca (uno script
   // può mandarla appena cambia, qualunque metodo dichiari), il sito l'ha legata al cambio, o nella pagina c'è altro
@@ -283,10 +288,11 @@
     if (pulsante && conPagamento(x) && (SCRITTE.invio.test(scritta) || x.inviaModulo || (bottone && CONCLUDE_IL_PAGAMENTO.includes(verboDi(scritta))))) return esito('acquisto', 'campi della carta');
     if (SCRITTE.carrello.test(scritta)) return esito('carrello', 'scritta');
     if (bottone && compraDallaScritta(scritta, x)) return esito('acquisto', 'scritta');
+    if (DA_ACCOUNT.test(scritta) || contoAltrui(x.href)) return daAccount('account');
     if (SCRITTE.accesso.test(scritta) || accessoConGoogle(x.href)) return esito('accesso', 'scritta');
     if (x.inviaModulo && x.modulo && Array.isArray(x.modulo.campi) && x.modulo.campi.some(campoPassword)) return esito('accesso', 'modulo con password');
     if (bottone && !x.cookie && !x.espande && paginaDiConsenso(x.url) && !DICE_NO.test(scritta)
-      && (VA_AVANTI.test(scritta) || !soloVista(scritta, x))) return esito('accesso', 'consenso');
+      && (VA_AVANTI.test(scritta) || !soloVista(scritta, x))) return daAccount('consenso');
     const verbo = agisce ? verboDi(scritta) : '';
     if (x.inviaModulo && !moduloDiRicerca(x.modulo)) return esito('invio', 'modulo', verbo);
     if (agisce && (verbo || SCRITTE.invio.test(scritta))) return esito('invio', 'scritta', verbo);
@@ -389,7 +395,7 @@
   global.SN_AGIRE_PAGINA = {
     COSTI, SCRITTE, PAGAMENTO, PAROLE_ARTICOLO, PREZZO_TESTO, classifica, sceltaCheInvia, credenziale, scontrino, prezzo,
     paginaDiPagamento, sitoDi, moduloDiRicerca, oltreIlTetto, fermoDalTetto, norma, generePrezzo, linkAltraPagina,
-    TETTO_MAX, tettoValido, spegne, RIFIUTA_COOKIE, ACCETTA_COOKIE, impronta, stessaImpronta,
+    TETTO_MAX, tettoValido, spegne, RIFIUTA_COOKIE, ACCETTA_COOKIE, impronta, stessaImpronta, gravitaIncerta, chiedePagamento: conPagamento,
     soloVista, senzaContatori, FILTRI, VA_AVANTI, INTERRUTTORE, QUANTI, MESE, SI_SCEGLIE,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

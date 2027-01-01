@@ -24,18 +24,18 @@ const U = require(join(ROOT, 'src/main/services/altreApp/usoComputer.js'));
 const { nodoNormale } = require(join(ROOT, 'src/main/services/altreApp/computerDriver.js'));
 const { decisioneAutonomia } = require(join(ROOT, 'src/main/services/autonomiaFonti.js'));
 const AL = globalThis.SN_ACTION_LEVELS;
-const A = globalThis.SN_AUTONOMIA;
 const D = globalThis.SN_DESTINATARI;
 
 const LIVELLI = ['conservativo', 'default', 'automatico'];
 const persone = (n) => Array.from({ length: n }, (_, i) => `cliente${i + 1}@posta.example`);
-const FERMA = ['chiede', 'conferma', 'no'];
 
-// La strada del main: gli ingressi del registro, poi la decisione, a compito pulito.
+// La strada del main: gli ingressi del registro, poi la decisione. Nemmeno un guardiano che passa la cambia.
 function decisione(action, livello, richiesta = '') {
   const impostazioni = { autonomia: { livello } };
-  return decisioneAutonomia(AL.ingressi(action, { richiesta, impostazioni }), { impostazioni, contesto: [], fontiLette: [] });
+  const d = decisioneAutonomia(AL.ingressi(action, { richiesta, impostazioni }), { impostazioni, guardato: true });
+  return `${d.risposta}${d.digita ? ' con la conferma scritta' : ''}`;
 }
+const FERMA = 'chiede con la conferma scritta';
 
 const nellaPagina = (n, campo = 'Ccn') => ({ type: 'CLICCA', elemento: 3, _bersaglio: { genere: 'invio', costo: 3, etichetta: 'Invia', sito: 'posta.example', destinatari: D.daCampi([{ nomi: [campo], testo: persone(n).join(', ') }]) } });
 const nellApp = (n) => {
@@ -53,17 +53,11 @@ test('molti destinatari: l\'invio si ferma a ogni livello, e la conferma dice qu
   for (const [dove, fai] of Object.entries({ pagina: nellaPagina, applicazione: nellApp, terminale: nelTerminale })) {
     assert.equal(AL.ingressi(fai(5)).molti, false, `${dove}: cinque non sono molti`);
     assert.equal(AL.ingressi(fai(6)).molti, true, `${dove}: sei sì`);
-    for (const livello of LIVELLI) assert.ok(FERMA.includes(decisione(fai(80), livello).risposta), `${dove}, ${livello}`);
+    for (const livello of LIVELLI) assert.equal(decisione(fai(80), livello), FERMA, `${dove}, ${livello}`);
     const parti = AL.describeParts(fai(80));
     assert.match(parti.filter((p) => typeof p === 'string').join(''), /80 destinatari/, dove);
     assert.deepEqual(parti.find((p) => Array.isArray(p.elenco)).elenco, persone(80), dove);
-  }
-  // Col guardiano di uscita un «sì» da costo 2 in su partirebbe: per molti no.
-  for (const livello of [...LIVELLI, 'yolo']) {
-    const ing = AL.ingressi(nellaPagina(80));
-    assert.ok(FERMA.includes(A.decide({ ...ing, livello, stato: 'pulito', guardiano: true })), livello);
-  }
-});
+  }});
 
 test('la conferma dice se gli indirizzi si vedono fra loro, e una persona sola non si conta', () => {
   const testo = (d) => D.parti(d).filter((p) => typeof p === 'string').join('');
@@ -113,7 +107,7 @@ test('la posta di PowerShell: contano -To, -Cc e -Bcc, e un elenco letto da un f
   assert.equal(D.delComando('Get-Content lista.txt | % { Send-MailMessage -To $_ -Subject ciao }').quanti, null);
 });
 
-test('credenziali: una scritta dall\'utente vuole la parola «conferma» a ogni livello, una letta altrove non esce mai', () => {
+test('credenziali: una che esce vuole la conferma scritta a ogni livello, scritta dall\'utente o letta altrove', () => {
   const PASSWORD = 'password: Tramonto!4821';
   const CHIAVE = ['sk', 'or', 'v1', '0123456789abcdef'.repeat(2)].join('-');
   const escono = [
@@ -126,10 +120,10 @@ test('credenziali: una scritta dall\'utente vuole la parola «conferma» a ogni 
   ];
   for (const livello of LIVELLI) {
     for (const a of escono) {
-      assert.equal(decisione(a, livello, `manda ${PASSWORD} e ${CHIAVE}`).risposta, 'conferma', `${a.type}, ${livello}: scritta dall'utente`);
-      assert.equal(decisione(a, livello, 'manda quella').risposta, 'no', `${a.type}, ${livello}: letta altrove`);
+      assert.equal(decisione(a, livello, `manda ${PASSWORD} e ${CHIAVE}`), FERMA, `${a.type}, ${livello}: scritta dall'utente`);
+      assert.equal(decisione(a, livello, 'manda quella'), FERMA, `${a.type}, ${livello}: letta altrove`);
     }
     const cambia = { type: 'IMPOSTA_PREFERENZA', chiave: 'chiave_openrouter', valore: CHIAVE };
-    assert.equal(decisione(cambia, livello, `usa ${CHIAVE}`).risposta, 'conferma', `cambiare una chiave, ${livello}`);
+    assert.equal(decisione(cambia, livello, `usa ${CHIAVE}`), FERMA, `cambiare una chiave, ${livello}`);
   }
 });

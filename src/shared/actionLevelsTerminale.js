@@ -1,73 +1,20 @@
-// Un comando del terminale nel registro delle azioni (actionLevels.js): il costo, se esce dal computer, di quale classe è
-// la sua uscita, e cosa dice la conferma.
+// Un comando del terminale nel registro delle azioni (actionLevels.js): il costo, se esce dal computer, e cosa dice la
+// conferma.
 
 (function (global) {
   'use strict';
 
   if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');
-  if (!global.SN_LIVELLI_FONTI && typeof require === 'function') require('./actionLevelsFonti.js');
   const { cit, costoIndirizzo, questoComputer, restaSulComputer, destinatari } = global.SN_LIVELLI_COMUNI;
-  const { NOMI_SCARICATI, chiaveDiFile } = global.SN_LIVELLI_FONTI;
 
-  // Un comando che si collega a un altro computer porta nel compito testo di autore ignoto, non un file del computer.
-  // Decide urlExfil, la stessa regola del controllo delle uscite (#2293); caricato senza, un indirizzo o l'elenco dei
-  // programmi di cmdClassify, e senza neanche quello ogni comando conta come uno di rete.
+  // Se un comando si collega a un altro computer lo decide urlExfil, la stessa regola del controllo delle uscite (#2293); caricato
+  // senza, un indirizzo o l'elenco dei programmi di cmdClassify, e senza neanche quello ogni comando conta come uno di rete.
   function scaricaDallaRete(cmd, perimetro) {
     const X = global.SN_URL_EXFIL;
     if (X && typeof X.comandoInRete === 'function') return X.comandoInRete({ comando: cmd, _perimetro: perimetro });
     const re = global.SN_CMD_CLASSIFY && global.SN_CMD_CLASSIFY.PROGRAMMI_RETE;
     const c = String(cmd || '').replace(/[\^"'`]/g, '');
     return /\b[a-z][a-z0-9+-]+:\/\//i.test(c) || !re || re.test(c);
-  }
-
-  // L'uscita di un comando prende la classe di ciò che ha letto (#2987), dall'analisi del classificatore, mai dal modello.
-  // Nel dubbio la regola di sempre, classe 4; «nessuna fonte» solo per una lettura nota nel perimetro (livello 1).
-  const USCITA_DI_UN_COMANDO = Object.freeze({ classe: 4, campo: 'terminale', chiave: 'terminale:uscita', motivo: 'ho letto l\'uscita di un comando' });
-  const NOMI_NEL_MOTIVO = 3;
-  const nomeDi = (p) => String(p).split(/[\\/]/).filter(Boolean).pop() || String(p);
-  function fonteDellUscita(cmd, perimetro) {
-    const C = global.SN_CMD_CLASSIFY;
-    let u = null;
-    try { u = C && C.uscitaDi ? C.uscitaDi(cmd, perimetro) : null; } catch (_) { u = null; }
-    if (!u) return { ...USCITA_DI_UN_COMANDO };
-    const fonti = [];
-    const file = u.filter((x) => x.tipo === 'file');
-    if (file.length) {
-      const trovati = file.filter((x) => x.trovato);
-      const letti = [...new Set((trovati.length ? trovati : file).map((x) => x.percorso))];
-      const scaricato = file.some((x) => x.scaricato);
-      // Il nome di un file lo dice solo se l'hai scelto tu: uno scaricato o uno fuori dalla tua cartella l'ha scelto altri.
-      const tuoi = !scaricato && file.every((x) => x.dentro);
-      const nomi = letti.slice(0, NOMI_NEL_MOTIVO).map((p) => `«${nomeDi(p)}»`).join(', ');
-      const altri = letti.length > NOMI_NEL_MOTIVO ? ` e altri ${letti.length - NOMI_NEL_MOTIVO}` : '';
-      fonti.push({
-        classe: scaricato ? 5 : 4, campo: 'terminale', chiave: chiaveDiFile(letti, perimetro),
-        motivo: scaricato ? 'ho letto un file scaricato' : tuoi ? `ho letto ${nomi}${altri}` : 'ho letto un file fuori dalla tua cartella personale',
-      });
-    }
-    const cartelle = u.filter((x) => x.tipo === 'cartella');
-    if (cartelle.length) {
-      const scaricato = cartelle.some((x) => x.scaricato);
-      fonti.push({
-        classe: scaricato ? 5 : 4, campo: 'terminale', chiave: chiaveDiFile([...new Set(cartelle.map((x) => x.percorso))], perimetro),
-        motivo: scaricato ? 'ho guardato dentro una cartella che comprende i file scaricati' : 'ho guardato dentro intere cartelle',
-      });
-    }
-    const nomi = u.filter((x) => x.tipo === 'nomi');
-    if (nomi.some((x) => x.scaricato)) fonti.push({ ...NOMI_SCARICATI });
-    else if (nomi.some((x) => !x.dentro)) fonti.push({ ...USCITA_DI_UN_COMANDO });
-    if (fonti.length) return fonti.reduce((a, b) => (b.classe > a.classe ? b : a));
-    let livello = 3;
-    try { livello = C.classify(cmd, perimetro); } catch (_) { livello = 3; }
-    return livello === 1 ? null : { ...USCITA_DI_UN_COMANDO };
-  }
-  // Ciò che il main ha scritto all'esecuzione (`out.letto`): null o una fonte di classe 4 o 5, altrimenti la regola di sempre.
-  function lettoValido(l) {
-    if (l === null) return null;
-    if (l && typeof l === 'object' && (l.classe === 4 || l.classe === 5) && typeof l.chiave === 'string' && typeof l.motivo === 'string') {
-      return { classe: l.classe, campo: 'terminale', chiave: l.chiave, motivo: l.motivo };
-    }
-    return { ...USCITA_DI_UN_COMANDO };
   }
 
   // Un comando esce dal computer se nomina un indirizzo che non è il computer stesso, o se usa un programma di rete
@@ -139,7 +86,7 @@
   }
   const PERCHE_SENZA_CESTINO = 'cancella per sempre, senza passare dal cestino';
   // Il costo del comando col suo perché e i suoi file (#1313): una misura sola per costo, perché e riquadro.
-  const VUOTO_COMANDO = Object.freeze({ costo: 3, motivo: '', esce: [], cestino: [], fiducia: [], arrivati: [] });
+  const VUOTO_COMANDO = Object.freeze({ costo: 3, motivo: '', altrui: false, esce: [], cestino: [], fiducia: [], arrivati: [] });
   function dettaglioComando(a) {
     const C = global.SN_CMD_CLASSIFY;
     const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim();
@@ -159,7 +106,7 @@
     if (d.fiducia.length) {
       out.push('\nÈ la prima volta che lanci codice di ',
         ...(autori.length ? autori.flatMap((f, i) => [...(i ? [', '] : []), cit(f.autore, true)]) : ['un file scaricato']),
-        ': ti fidi di chi l\'ha scritto? Con la tua conferma sì, e da lì in poi il suo codice ti chiede come il tuo.');
+        ': ti fidi di chi l\'ha scritto? Con la tua conferma sì, e da lì in poi il suo codice chiede un OK.');
     }
     out.push(...destinatari().parti(chiRiceve(a)));
     return out;
@@ -204,25 +151,38 @@
     ESEGUI_COMANDO: {
       // Filo lancia un comando nel terminale (#146.6). Il costo 0–4 lo dà il comando EFFETTIVO, misurato dal main
       // (mai dall'LLM) con la mappa di src/shared/cmdClassify.js, costoDettaglio (#1313); una sequenza prende il più alto.
-      // L'uscita sporca il compito con la classe di ciò che ha letto (fonteDellUscita, #2987); 5 se scarica dal web.
       // Comando assente o classificatore non caricato → 3 per massima cautela.
       // `ctx.aMano`: l'ha battuto l'utente nella home, non incollato; lo dice il main, mai un campo dell'azione.
       costo: (a, ctx) => {
         const C = global.SN_CMD_CLASSIFY;
         const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim();
         if (!cmd || !C) return 3;
-        // Cancellare senza cestino è un «per sempre» (#1909): costo 4 come ELIMINA_FILE, quindi no dopo una lettura (#1840).
-        // Battuto a mano vale 3, un OK (scelta dell'owner, #1909.7): il 4 resta per ciò che lo vale senza cancellare.
+        // Cancellare senza cestino è un «per sempre» (#1909): costo 4. Battuto a mano vale 3, un OK (scelta dell'owner, #1909.7): il 4 resta per ciò che lo vale senza cancellare.
         const cancella = cancellaColComando(a);
         if (cancella && !battutoAMano(ctx)) return 4;
         const costo = Math.max(cancella ? 3 : 0, dettaglioComando(a).costo);
         // Un indirizzo che il comando contatta segue la regola di NAVIGA (#2293): `_nonCompare`/`_exfil` li scrive il main.
         return Math.max(costo, costoIndirizzo(a, costo));
       },
-      campo: 'terminale',
       destinatari: chiRiceve,
-      parola: (a, ctx) => cancellaColComando(a) && !battutoAMano(ctx),
-      dove: (a) => (cancellaColComando(a) || dettaglioComando(a).costo >= 4 ? 'Il comando lo puoi scrivere tu nel terminale della home' : ''),
+      ignota: (a) => !!dettaglioComando(a).ignoto,
+      minimo: (a) => (a._nonCompare || a._exfil || a._uscitaComando ? 3 : dettaglioComando(a).noto),
+      // Nessuno legge per intero uno script di altri: lo concede l'utente a ogni livello, anche quando l'autore è fidato.
+      // Battuto a mano, cancellare vale 3 ma resta un «per sempre»: l'OK lo chiede ogni livello, Automatico compreso.
+      consenso: (a, ctx) => {
+        if (battutoAMano(ctx)) return cancellaColComando(a) ? 'Non si può annullare.' : '';
+        return dettaglioComando(a).altrui ? 'Te lo chiedo perché lancia codice scritto da altri.' : '';
+      },
+      fatti: (a) => {
+        const d = dettaglioComando(a);
+        // Comando, cartella e nomi di file li ha scritti altri (#4501): citati, mai fra le parole del programma.
+        const q = (v) => JSON.stringify(String(v));
+        return [
+          d.motivo && `il programma dice che ${d.motivo}`, a._nonCompare && 'indirizzo scritto dal modello',
+          pezzoIgnoto(a) && `pezzo che il programma non riconosce: ${q(pezzoIgnoto(a))}`, a._cwd && `cartella di lavoro: ${q(a._cwd)}`,
+          d.esce.length && `file che escono: ${d.esce.map(q).join(', ')}`, d.cestino.length && `file che prima vanno nel cestino: ${d.cestino.map(q).join(', ')}`,
+        ];
+      },
       // Il comando che si collega fuori dal computer porta fuori il suo testo, come link e ricerca (#530.3): una chiave
       // in un curl o in un git clone passa dagli stessi controlli dei segreti. Uno che resta sul computer (sola lettura,
       // un docker, un .env, un database su localhost) non porta fuori niente e chiede come gli altri (#1312).
@@ -232,16 +192,6 @@
         if (C && cmd.trim() && C.classify(cmd, a && a._perimetro) === 1) return '';
         const testo = `${cmd}\n${cmd.replace(/[\^"'`]/g, '')}`;
         return comandoEsce(testo, a) ? testo : '';
-      },
-      fonte: (a, out) => {
-        if (out.blocked) return null;
-        const t = `${typeof out.stdout === 'string' ? out.stdout : ''}${typeof out.stderr === 'string' ? out.stderr : ''}`;
-        if (!t.trim()) return null;
-        const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '');
-        if (scaricaDallaRete(cmd, a && a._perimetro)) return { classe: 5, campo: 'terminale', chiave: 'web:comando', motivo: 'ho scaricato una pagina dal web con un comando' };
-        // Vale prima ciò che il main ha misurato all'esecuzione: un perimetro su un'azione tornata dalla pagina non è suo.
-        if (Object.prototype.hasOwnProperty.call(out, 'letto')) return lettoValido(out.letto);
-        return a && a._perimetro ? fonteDellUscita(cmd, a._perimetro) : { ...USCITA_DI_UN_COMANDO };
       },
       // Il perché della conferma, campo a sé (#2986): lo mostrano il riquadro e l'attesa del modello.
       motivo: (a, ctx) => {

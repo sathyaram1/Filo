@@ -5,8 +5,7 @@ module.exports = function register(on, ctx) {
   const {
     MSG, handleAIRequest, getEffectiveSettings, modelForAction, buildAttemptChain,
     providerRouting, openWeightsBlockReason, modelGate,
-    Defaults, isAdmin, broadcastToTabs, controllaUscita: portaUscite, ricordaLettoDallAiuto, segnaLetturaAiuto, winOf,
-    segnaPaginaDiFiloNellAiuto,
+    Defaults, isAdmin, broadcastToTabs, controllaUscita: portaUscite, ricordaLettoDallAiuto, winOf,
   } = ctx;
   const { SN_CONST } = globalThis;
   const WebSearch = globalThis.SN_WEB_SEARCH;
@@ -329,7 +328,6 @@ module.exports = function register(on, ctx) {
       // pagina: da un sito sarebbe testo di fuori con le istruzioni per cambiarlo.
       if ('documento' in msg.payload && !/^filo:\/\/(?:editor|documento|audio|contenuto)\//i.test(String(origin || ''))) delete msg.payload.documento;
       msg.payload.percorsiNoti = !(await chiedePrima(msg, sender, 'testo'));
-      try { segnaPaginaDiFiloNellAiuto && segnaPaginaDiFiloNellAiuto(sender); } catch (_) {}
       require('../autonomiaFonti').segnaImmaginiNellAiuto(sender, msg.payload.history);
     }
     // Quello che l'assistente di pagina ha davanti resta noto alla porta delle uscite (#810),
@@ -1111,7 +1109,6 @@ module.exports = function register(on, ctx) {
 
   // La domanda esce verso il motore di ricerca: passa dalla porta delle uscite come la
   // ricerca della chat (#810). Solo il blocco: qui non c'è un popup per l'OK in più.
-  // La ricerca dell'Aiuto è una lettura del suo compito come CERCA_WEB in chat (#530): la stessa fonte.
   on(MSG.WEB_SEARCH, async (msg, sender) => {
     try {
       const parole = (Array.isArray(msg && msg.parole) ? msg.parole : [])
@@ -1128,7 +1125,6 @@ module.exports = function register(on, ctx) {
       const cerca = () => WebSearch.search({ query: msg.query, tavilyKey, maxResults: 5, da: 'aiuto' });
       const r = await require('../registroCambi').con({ conversazione: true, ...(chat ? { chat } : {}) }, cerca);
       if (r && r.pavimento) return { ok: false, blocked: 'segreto', frase: r.reason, results: [] };
-      segnaLetturaAiuto(sender, { type: 'CERCA_WEB', query: msg.query, _output: r });
       const results = Array.isArray(r?.results) ? r.results : [];
       ctx.azioneDellAiuto({ type: 'CERCA_WEB', query: msg.query },
         { executed: results.length > 0, output: { search: msg.query, results, provider: r?.provider || '', reason: r?.reason || '' } }, sender);
@@ -1154,10 +1150,8 @@ module.exports = function register(on, ctx) {
         avanzamento: (raccolti, dichiarati, fase) => diretta.manda({ type: MSG.AIUTO_COMMENTI_AVANZAMENTO, raccolti, dichiarati, riassunto: !!fase }),
       });
       if (diretta.signal.aborted) return { ok: false, code: 'FERMATO' };
-      const azione = { type: 'LEGGI_PAGINA', url, commenti: true };
-      ctx.azioneDellAiuto(azione, { executed: !!r.ok, output: r }, sender);
+      ctx.azioneDellAiuto({ type: 'LEGGI_PAGINA', url, commenti: true }, { executed: !!r.ok, output: r }, sender);
       if (!r.ok) return { ok: false, dettaglio: r.dettaglio || 'commenti non raccolti' };
-      segnaLetturaAiuto(sender, { ...azione, _output: r });
       return { ok: true, raccolti: r.commenti.raccolti, nota: r.commenti.nota, commenti: { titolo: r.titolo, testo: r.testo } };
     } finally { diretta.fine(); }
   }));
