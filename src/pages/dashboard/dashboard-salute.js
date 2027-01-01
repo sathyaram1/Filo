@@ -206,8 +206,8 @@
     const riga = e.closest('.dash-salute-riga');
     if (riga) {
       const { salute: id, voce: v, nome, tipo, menu, motivo } = riga.dataset;
-      const fai = async (cosa) => {
-        const r = await manda(cosa, { id, voce: v });
+      const fai = async (cosa, altro) => {
+        const r = await manda(cosa, { id, voce: v, ...altro });
         for (const [b, s] of bolle) if (b.isConnected && s.salute.id === id) s.errore = r && r.ok ? '' : `Non mi è riuscito${r && r.error ? `: ${r.error}` : ', riprova'}.`;
         await rileggiId(id);
       };
