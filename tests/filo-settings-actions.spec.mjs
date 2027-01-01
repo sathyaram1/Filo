@@ -26,8 +26,6 @@ const getSettings = (page) =>
   page.evaluate(async () => (await chrome.runtime.sendMessage({ type: 'get_settings' })).settings);
 
 const setPref = (chiave, valore, extra = {}) => ({ type: 'IMPOSTA_PREFERENZA', chiave, valore, ...extra });
-// Un compito che ha letto una ricerca sul web: testo scritto da altri nel contesto.
-const DOPO_UNA_RICERCA = { contesto: [{ type: 'CERCA_WEB', query: 'x', _output: { results: [{ url: 'https://esempio.test/' }] } }] };
 
 test('livello 1: un\'impostazione semplice cambia subito, senza conferma', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
