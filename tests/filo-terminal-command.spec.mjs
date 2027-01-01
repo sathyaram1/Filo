@@ -165,7 +165,7 @@ test('#516 — una lettura composta (conteggio, controllo che la cartella esista
     expect(r.executed).toBe(true);
     expect(r.output.stdout.trim()).toBe('3');
 
-    // Lo stesso costrutto con dentro una cancellazione resta a «conferma» (dopo una lettura è un no), e il file c'è ancora.
+    // Lo stesso costrutto con dentro una cancellazione resta a «conferma», e il file c'è ancora.
     const file = path.join(dir, 'a.txt');
     for (const pericoloso of [`if (Test-Path "${file}") { Remove-Item "${file}" }`, `ls (Remove-Item "${file}")`]) {
       const p = await execAction(app, { type: 'ESEGUI_COMANDO', comando: pericoloso }, {});
