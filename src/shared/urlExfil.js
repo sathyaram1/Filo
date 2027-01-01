@@ -929,8 +929,8 @@
   // ciò che ha letto prima; `parole` = ciò che l'utente ha scritto (un codice suo passa). `memoria`, `daPagina` e
   // `domanda` (le parole di adesso, dentro `parole`) servono all'OK in più di #587. `letto` = il comando già letto con la
   // shell che lo eseguirà (SN_INDIRIZZI_COMANDO.leggi). Torna { blocca, frase } oppure { exfil, reason }.
-  // Per un comando `perimetro` (cartelle e shell, dal main) dice se resta su questo computer, `allegati` [{ testo, scritto }]
-  // sono i file e gli appunti che spedirebbe. `collegamenti` = Map indirizzo → valori, i link dei mittenti già letti.
+  // Per un comando `perimetro` (cartelle e shell, dal main) dice se resta su questo computer, `allegati` [{ testo, scritto, come }]
+  // sono i file e gli appunti che spedirebbe (`come`: cosa dire, se non che il codice è lì). `collegamenti` = Map indirizzo → valori, i link dei mittenti già letti.
   function valutaUscita(action, {
     segreti = [], azioni = [], pagina = null, letti = [], parole = '', memoria = '', daPagina = false, domanda = '', letto = null,
     perimetro = null, allegati = [], collegamenti = null, preparabile = false,
