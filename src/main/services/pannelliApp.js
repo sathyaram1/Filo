@@ -12,6 +12,7 @@ const CHIAVE = 'sn_pannelli_app';
 const COLLEZIONE_EDITOR = 'filo.editor.collection';
 
 const P = () => globalThis.SN_PANNELLI_APP;
+const dellaMossaPrima = new Map();
 let coda = Promise.resolve();
 
 function inFila(lavoro) {
