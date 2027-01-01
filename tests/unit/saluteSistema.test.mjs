@@ -100,6 +100,11 @@ test('un antivirus si toglie da solo solo se quello di Windows è già acceso; s
   assert.equal(smista(mcafee), 'tolto');
   assert.equal(smista(mcafee, { antivirus: { possibile: true, difesa: false, altri } }), 'chiesto');
   assert.equal(smista(mcafee, { antivirus: { possibile: false, difesa: false, altri } }), 'lasciato');
+  // Uno che nessun elenco conosce vale come antivirus se lo dice Windows.
+  const ignoto = opera({ nome: 'Zorblax Shield', chiave: 'zx', quieto: '"C:\\Program Files\\Zorblax\\u.exe" /q' });
+  const dice = { possibile: false, difesa: false, altri: [{ nome: 'Zorblax Shield', attivo: true }] };
+  assert.equal(smista(ignoto), 'tolto');
+  assert.equal(smista(ignoto, { antivirus: dice }), 'lasciato');
   const v = { ...mcafee, tipo: 'programma', antivirus: true };
   const fatta = { ...v, ...SS.esito(v, { ok: true, letto: true, difesa: false }) };
   assert.match(S.testoResoconto({ prima: {}, dopo: {}, fatte: [fatta], piano: {}, scade: ORA }), /^Attenzione: ho tolto l'antivirus e quello di Windows non risulta acceso/, 'è la prima cosa che si legge');
