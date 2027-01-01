@@ -629,14 +629,7 @@
         // Ciò che sta nel blocco riceve e passa il tubo del blocco intero, e finisce nel suo file.
         tubo.forEach((n, i) => {
           const file = n.rimandi.filter((r) => r.op.startsWith('>')).map((r) => `cat ${r.op} ${r.parola.scritta}`);
-          const gira = giri > 0 && (n.tipo === 'per' || n.tipo === 'finche') && listeDi(n).some(spostano);
-          // Di un `for` con le sue voci scritte si sa che ogni giro parte, se niente lo interrompe.
-          const certo = gira && tubo.length === 1 && n.valori && n.valori.length && !n.rimandi.length
-            && ![...comandiDi(n.corpo)].some((x) => x.parole && x.parole.length && nomina(x, [INTERROMPONO]));
-          if (!certo && testi[i] === null) aTratti = true;
-          const da = righe.length;
           for (const l of listeDi(n)) scendi(l, [...prima, ...vicini(0, i)], [...file, ...vicini(i + 1), ...dopo]);
-          if (gira) ripeti(n, da);
         });
       }
     };
