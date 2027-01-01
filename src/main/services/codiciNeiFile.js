@@ -140,9 +140,10 @@ function valoriTrovati(p, s, cosa, comeNome) {
   }
   const b = leggi(p);
   for (const x of cosa.perMisura.get(s.size) || []) if (x.impronta === improntaDi(b, s.size)) return x.valori;
-  const n = norma(b.toString('latin1'));
+  const aperto = spacchetta(b);
+  const n = norma(aperto.toString('latin1'));
   const forse = [...cosa.valori.filter((v) => n.includes(v.norma)), ...(t ? t.valori : [])];
-  return forse.length ? quali(testoDi(b), forse) : [];
+  return forse.length ? quali(testoDi(aperto), forse) : [];
 }
 
 // I file col codice nei `posti`: { cartella, segs, fondo }, dove `segs` sono i pezzi coi jolly ancora da trovare sul disco e
