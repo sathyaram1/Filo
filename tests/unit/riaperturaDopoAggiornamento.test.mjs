@@ -51,7 +51,8 @@ function finestra() {
     showInactive() { s.visibile = true; },
     maximize() { s.massimizzata = true; w.emit('maximize'); },
     unmaximize() { s.massimizzata = false; w.emit('unmaximize'); },
-    minimize() { s.icona = true; w.emit('minimize'); },
+    // `minimize` lo chiama Filo, `riduci` è l'utente.
+    minimize: riduci, riduci,
   });
 }
 
