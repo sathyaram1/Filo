@@ -166,7 +166,7 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
   const detto = scrivi(p.testo, { id: p.id, tipo: 'proposta' }).then((dove) => { Object.assign(p, dove); return salva(); });
   if (!chiesto) await detto; else detto.catch((e) => console.warn('[Filo] salute, messaggio non scritto:', e?.message || e));
   if (p.piano.voci.length) _dip.conta('mostrata');
-  return { esito: 'detto', id: p.id, testo: p.testo };
+  return { esito: 'detto', id: p.id, testo: p.testo, piano: p.piano };
 }
 
 // ── Il lavoro ───────────────────────────────────────────────────────────────
