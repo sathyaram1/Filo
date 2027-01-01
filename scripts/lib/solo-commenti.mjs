@@ -3,6 +3,7 @@
 // come cambiato davvero. Regole: tests/unit/soloCommenti.test.mjs.
 
 import { execFileSync } from './lanci-nascosti.cjs';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
