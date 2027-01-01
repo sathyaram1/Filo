@@ -118,6 +118,12 @@ class ScriviOvunque {
     wc.on('before-input-event', (event, input) => this._tasto(event, input, tab, wc));
   }
 
+  // Chi tiene la tastiera quando questa scheda torna davanti: la sua barra, se ci si stava scrivendo.
+  tastieraPer(tab) {
+    const b = tab.id === this.tm.activeId ? this._barra() : null;
+    return b && b.tastiera && this.chat.barraVisibile() ? this.chat.webContents() : null;
+  }
+
   _sua(tab) {
     if (tab.id !== this.tm.activeId) return false;
     const b = this._barra();
