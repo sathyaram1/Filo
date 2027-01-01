@@ -479,12 +479,30 @@ async function finisci(p) {
   await scrivi(p.resoconto, { id: p.id, tipo: 'resoconto' });
   await prossimoDubbio(p);
 }
+const testoFinale = (p) => {
+  const fatte = p.fatte.filter((v) => !v.tornata);
+  return p.genere === 'bios' ? SS().resocontoBios({ fatte, saltate: p.saltate })
+    : S().testoResoconto({ prima: p.prima, dopo: p.dopo, fatte, saltate: p.saltate, piano: p.piano, scade: p.scade, mancaSpazio: Math.max(0, ...p.saltate.map((v) => v.manca || 0)), pezzi: p.lettura.pezzi });
+};
+// Una cosa alla volta: i programmi in una domanda sola, poi i file grossi, e per ultimo il BIOS col suo sì.
 async function prossimoDubbio(p) {
+  if (!p || stato.piani.some((x) => x.di === p.id && ['scelta', 'proposta', 'lavoro', 'ferma'].includes(x.stato))) return;
+  const programmi = (p.chiedere || []).filter((v) => !stato.programmiChiesti.includes(v.id));
+  p.chiedere = [];
+  if (programmi.length) { await chiediProgrammi(programmi, p.id); return; }
+  if ((p.dubbi || []).some((x) => x.stato === 'attesa')) return;
   const d = (p.dubbi || []).find((x) => x.stato === 'da chiedere');
-  if (!d || (p.dubbi || []).some((x) => x.stato === 'attesa')) return;
-  d.stato = 'attesa';
-  await salva();
-  await scrivi(S().testoDubbio(d.voce), { id: p.id, tipo: 'dubbio', voce: d.voce.id });
+  if (d) {
+    d.stato = 'attesa';
+    await salva();
+    await scrivi(S().testoDubbio(d.voce), { id: p.id, tipo: 'dubbio', voce: d.voce.id });
+    return;
+  }
+  // Con un riavvio in sospeso Windows non prepara un BIOS: si riprende da qui dopo.
+  if (!p.bios || daRiavviare(p)) return;
+  const b = p.bios;
+  p.bios = null;
+  if ((await normale(config)).bios && stato.biosDetto !== b.nuova.versione) await proponiBios(b, p.id);
 }
 
 async function ferma(id) {
