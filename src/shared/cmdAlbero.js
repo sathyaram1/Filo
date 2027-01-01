@@ -479,8 +479,7 @@
     return out.length ? out : [null];
   }
 
-  // `[[ … ]]` calcola i termini dei confronti fra numeri, e zsh anche quelli di `test`: un nome lì dentro può eseguire
-  // comandi (#3782).
+  // `[[ … ]]` calcola i termini dei confronti fra numeri: un nome lì dentro può eseguire comandi (#3782).
   const CONFRONTI = new Set(['-eq', '-ne', '-lt', '-le', '-gt', '-ge']);
   function calcola(parole) {
     const testi = parole.map(testoDellaParola);
