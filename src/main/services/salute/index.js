@@ -527,7 +527,7 @@ async function aperta() {
 }
 async function perPreferenze() {
   await carica();
-  return { tolti: await tolti(), daNonToccare: stato.daNonToccare.map((x) => x.nome), letta: stato.letta || null, guardando: !!leggendo };
+  return { tolti: await tolti(), daNonToccare: [...new Set(stato.daNonToccare.map((x) => x.nome))], letta: stato.letta || null, guardando: !!leggendo, lunga: await lunga.stato(), domande: await lunga.inAttesa() };
 }
 async function toglieDaNonToccare(nome) {
   await carica();
