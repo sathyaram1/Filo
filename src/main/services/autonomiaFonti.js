@@ -1,11 +1,8 @@
-// Autonomia e fonti: chi ha chiesto un'azione, cosa ha letto la chat, la decisione su conferma o no, executeFiloAction.
-// Libreria nata da handlers.js: le regole stanno in tests/unit/autonomia.test.mjs.
+// Autonomia: la decisione su un'azione col livello dell'utente, il comando scritto a mano, executeFiloAction.
+// Libreria nata da handlers.js: la tabella sta in src/shared/autonomia.js, le regole in tests/unit/autonomia.test.mjs.
 
 const Registro = require('./registroCambi');
-const ContestoFilo = require('./contestoFilo');
-const Compattazione = require('./compattazioneFilo');
 const Storage = globalThis.SN_STORAGE;
-const FiloChats = globalThis.SN_FILO_CHATS;       // #525 — archivio delle chat con Filo
 const { contaSe, winOf } = require('./handlersComuni');
 const {
   cartellaDelComando, displayCwd, pendingConfirmKey, perimetroLettura, segretiCustoditi,
