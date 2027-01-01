@@ -259,7 +259,7 @@ async function chiudiTurno(T) {
       proposal = await maybeProposeFeedbackAction({ textReply, rawActions, userMessage, segnale, threadHistory: cleanHistory, citaRisposta: false });
       if (proposal) proposal._proposta = true;
       res =proposal ? await executeFiloAction(proposal, conContesto) : { kept: false };
-      if (res.output && res.output.blocked === 'segreto') { proposal = null; res = { kept: false }; }
+      if (portaUnSegreto(res)) { proposal = null; res = { kept: false }; }
     }
     if (res.kept) {
       const rendered = res.needsConfirm
