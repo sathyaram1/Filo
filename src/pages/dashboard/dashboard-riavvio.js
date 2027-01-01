@@ -50,7 +50,7 @@
     if (s.fase === 'elenco') {
       return { ...c, voci: s.righe.map(riga), nota: s.nota, principale: { etichetta: s.chiude ? 'Chiudi e riavvia' : 'Riavvia', forte: true, fai: fai('conferma') }, secondaria: LASCIA };
     }
-    if (s.fase === 'ferma') return { ...c, principale: { etichetta: 'Continua', forte: true, fai: fai('conferma') }, secondaria: LASCIA };
+    if (s.fase === 'ferma') return { ...c, principale: { etichetta: 'Continua', verbo: 'resume', forte: true, fai: fai('conferma') }, secondaria: LASCIA };
     if (s.fase === 'riavvio' || s.fase === 'avviso') return { ...c, inCorso: true, principale: null, secondaria: null };
     if (s.fase) return { ...c, inCorso: true, principale: null, secondaria: LASCIA };
     return {
