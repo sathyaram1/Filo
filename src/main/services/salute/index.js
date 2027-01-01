@@ -685,13 +685,19 @@ async function lascia({ id = '', voce = '', nome = '', gruppo = '' } = {}) {
   if (detto && !stato.daNonToccare.some((x) => S().piatto(x.nome) === S().piatto(detto))) stato.daNonToccare.push({ nome: detto, ts: _dip.adesso() });
   if (!gruppo && !detto) return no('dimmi cosa lasciare');
   if (!p) { await salva(); return { ok: true, lasciati: 0, gia: 0, testo: '' }; }
-  const prima = mancano(p);
   // Ciò che a lavoro partito è già stato tolto, o lo è in questo momento: chi lo nomina deve saperlo.
   const gia = [...p.fatte.filter((x) => !x.tornata), ...p.piano.voci.filter((x) => x.id === p.ora)];
   const giaTolte = (gruppo ? gia.filter((x) => x.tipo === gruppo) : S().combaciano(detto, gia)).length;
-  await aggiorna(p);
-  const resta = new Set(p.piano.voci.map((x) => x.id));
-  return { ok: true, lasciati: prima.filter((x) => !resta.has(x.id)).length, gia: giaTolte, testo: p.testo };
+  const lasciati = new Set();
+  // «Non toccare i driver» vale per ogni proposta che aspetta, non solo per l'ultima.
+  for (const x of stato.piani.filter((y) => ATTIVI.includes(y.stato))) {
+    const prima = mancano(x);
+    if (x !== p && gruppo) x.fuori.push(gruppo);
+    await aggiorna(x);
+    const resta = new Set(x.piano.voci.map((y) => y.id));
+    for (const y of prima) if (!resta.has(y.id)) lasciati.add(y.id);
+  }
+  return { ok: true, lasciati: lasciati.size, gia: giaTolte, testo: p.testo };
 }
 async function riammetti({ id = '', nome = '', gruppo = '' } = {}) {
   await carica();
