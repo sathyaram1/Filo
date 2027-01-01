@@ -29,7 +29,7 @@
 
   const FRASE_COMUNE = 'A ogni livello chiede prima di pagare, cancellare per sempre, togliere una protezione o far uscire una password.';
   const GUARDIANO_SPIEGATO = 'Un secondo modello che vede le tue parole e ciò che Filo sta per fare, ma non le pagine lette.';
-  const GUARDIANO_SPENTO = Object.freeze(['Il ', { spiega: 'guardiano', con: GUARDIANO_SPIEGATO }, ' è spento: Filo ti chiederà più spesso.']);
+  const GUARDIANO_SPENTO = 'Il guardiano è spento: Filo ti chiederà più spesso.';
   // Cosa chiede un comando nel terminale (costi in actionLevelsTerminale.js): una volta sola per Preferenze e manifesto.
   const FRASI_TERMINALE = Object.freeze({
     normale: 'Con Normale un comando che cambia qualcosa qui, come uno che sposta file nel cestino o installa un programma conosciuto, parte se è quello che hai chiesto: lo controlla il guardiano, un secondo modello. Chiede un OK per ciò che arriva ad altri, per un programma poco conosciuto e per un comando che non riconosce. Un file che il comando sostituirebbe lo sposta prima nel cestino.',
