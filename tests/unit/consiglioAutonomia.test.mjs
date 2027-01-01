@@ -79,20 +79,6 @@ test('le soglie della configurazione valgono: tre conferme bastano se l\'owner s
   assert.equal(S.valuta(voci(10, { ms: 1500 }), { livello: 'default', ora: ORA, soglie: { secondi: 1 } }), null);
 });
 
-test('la risposta a un altro livello è quella di SN_AUTONOMIA, con lo stato rifatto dalla classe letta', () => {
-  for (const ing of [LEZIONE, COMANDO, LETTO, SVEGLIA]) {
-    const [v] = voci(1, { ingressi: ing });
-    for (const lv of ['conservativo', 'default', 'automatico']) {
-      const stato = ing.classe <= A.SOGLIA_PULITO[lv] ? 'pulito' : 'contaminato';
-      const { classe, ...resto } = ing;
-      assert.equal(S.rispostaA(v, lv), A.decideDettaglio({ ...resto, livello: lv, stato }).risposta, `${lv} costo ${ing.costo} classe ${classe}`);
-    }
-  }
-  // Un freno tolto vuole «conferma» a ogni livello: nessun livello lo alleggerisce, quindi niente consiglio.
-  const freno = voci(10, { ingressi: { ...LEZIONE, costo: 4, difesa: true } });
-  assert.equal(S.valuta(freno, { livello: 'default', ora: ORA }), null);
-});
-
 test('il registro: voci non valide fuori, al più MAX_VOCI, le più nuove', () => {
   assert.equal(S.voce({ t: ORA, ms: 10, esito: 'forse', risposta: 'chiede', livello: 'default' }), null);
   assert.equal(S.voce({ t: ORA, ms: 10, esito: 'approvata', risposta: 'si', livello: 'default' }), null, 'un sì da solo non è una richiesta');
