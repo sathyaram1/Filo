@@ -284,11 +284,16 @@ function createMainWindow() {
     if (win.isDestroyed()) return;
     const tSessione = Date.now();
     let restored = false;
-    try { restored = await tabs.restoreSession(); } catch (_) { restored = false; }
+    try { restored = await tabs.restoreSession({ comeEra: ripresa }); } catch (_) { restored = false; }
     if (!restored) tabs.openTab('filo://newtab/');
     pronta({ ripristinata: restored });
     passo('sessione_ripristinata', tSessione);
-    revealWindow(win);
+    if (ripresa && ripresa.quieta) Riapertura.mostra(win, ripresa);
+    else {
+      if (ripresa) Riapertura.rimetti(win, ripresa);
+      revealWindow(win);
+      if (ripresa && ripresa.finestra.massimizzata) win.maximize();
+    }
     if (avvio) {
       avvio.visto();
       const davanti = tabs.tabs.find((t) => t.id === tabs.activeId);
