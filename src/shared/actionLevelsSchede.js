@@ -82,7 +82,6 @@
     // #884 — le schede chiuse: titoli e riassunti scritti dai siti (o da un modello che li ha letti).
     SCHEDE_CHIUSE: {
       costo: 0,
-      fonte: (a, out) => fonteSchedeChiuse(Array.isArray(out.schede) ? out.schede.filter(Boolean) : []),
       describe: (a) => {
         const q = String((a && (a.cerca ?? a.query)) || '').replace(/\s+/g, ' ').trim();
         return q ? ['Cercare fra le schede chiuse ', cit(q.slice(0, 60))] : 'Guardare le schede chiuse';
