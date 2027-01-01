@@ -19,7 +19,7 @@ function togli(id) {
 // Il testo che il modello riceve per un esito: intero sotto il tetto, se no la prima pagina con la riga del seguito.
 // `esterno`: l'esito porta testo di altri, e ogni pagina riletta lo ridice alla porta delle uscite.
 // L'id nasce dal testo, dal tetto e dalla modalità: lo stesso esito ridà la stessa pagina, e la cache la riusa.
-function nelTetto(testo, { tetto, fonte = null, tipo = '', incognito = false } = {}) {
+function nelTetto(testo, { tetto, esterno = false, tipo = '', incognito = false } = {}) {
   const FC = globalThis.SN_FILO_CONTESTO;
   const s = String(testo == null ? '' : testo);
   const pagine = FC.pagineDellEsito(s, tetto);
