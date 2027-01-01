@@ -202,19 +202,15 @@
       const k = testi.findIndex((x, j) => j > i && /^\/[ck]$/i.test(x || ''));
       return k < 0 || k + 1 >= testi.length ? null : { shell: 'cmd', da: k + 1, resto: true };
     }
-    let data = false;
-    if (nome === 'powershell' || nome === 'pwsh') {
-      for (i += 1; !data && /^[-/]/.test(testi[i] || ''); i += 1) {
-        data = /^[-/]c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?$/i.test(testi[i]);
-        // Un file o un testo in codice non si leggono.
-        if (/^[-/](?:f|ec?$|en)/i.test(testi[i])) return null;
-        if (/^[-/](?:ex|ep|v|o|i(?!nte)|w|ps|conf|cus|se)/i.test(testi[i])) i += 1;
-      }
-      // Una riga senza opzione la esegue solo Windows PowerShell: per pwsh è il nome di un file.
-      return (data || nome === 'powershell') && i < testi.length ? { shell: 'powershell', da: i, resto: true } : null;
-    }
     const shell = P.shellInterna(nome);
-    const o = opzioniDiSh(testi, i + 1);
+    const o = opzioniDellaShell(nome, testi, i + 1);
+    if (diPs(nome)) {
+      const manca = o.fine >= testi.length;
+      if (o.codice || (manca && (o.data || o.file))) return null;
+      if (manca || /^(?:-|\/dev\/stdin)$/.test(testi[o.fine])) return { shell, da: -1, resto: false };
+      // Una riga senza opzione la esegue solo Windows PowerShell: per pwsh è il nome di un file.
+      return o.data || (nome === 'powershell' && !o.file) ? { shell, da: o.fine, resto: true } : null;
+    }
     if (o.data) return o.fine < testi.length ? { shell, da: o.fine, resto: false } : null;
     return o.ingresso || o.fine >= testi.length || /^\/dev\/(?:stdin|fd\/0)$/.test(testi[o.fine]) ? { shell, da: -1, resto: false } : null;
   }
