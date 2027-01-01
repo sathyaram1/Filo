@@ -28,6 +28,7 @@ const filo = { role: 'filo', text: 'Non sono riuscito a disegnarla.' };
 const TASTO = { role: 'user', text: riprova, interno: true, daModello: true };
 
 test('un IBAN che sta solo nella descrizione di un disegno non passa per parole dell\'utente dopo «Riprova», anche interrotto e seguito da un turno normale', () => {
+  assert.ok(riprova.includes(IBAN), 'il testo di «Riprova» porta la descrizione');
   const prima = [io('disegnami un cartello'), filo];
   const turni = {
     'il clic': P.delTurno({ davanti: prima, scheda: prima, messaggio: riprova, interno: true, daModello: true }),
