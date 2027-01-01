@@ -526,7 +526,7 @@ async function controlla() {
     if (!cfg.acceso) return 'spenta';
     const { finita, da = 0 } = await _dip.intervista();
     if (finita) trovataAMeta = false; else if (trovataAMeta === null) trovataAMeta = !!s.letta;
-    const lasciata = trovataAMeta || (da > 0 && _dip.adesso() - da > GIORNO);
+    const lasciata = !finita && (trovataAMeta || (da > 0 && _dip.adesso() - da > GIORNO));
     if (!finita && !lasciata) {
       // `daDire` resta scritto: a Filo chiuso a metà intervista la lettura si perde, la promessa di dirlo no.
       if (!s.letta && !inAttesa) { s.daDire = true; inAttesa = await guarda(); }
