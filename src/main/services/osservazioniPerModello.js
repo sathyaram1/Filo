@@ -1024,6 +1024,7 @@ function pageReadsForPrompt(actions) {
     // Quanto di questo pezzo viene dalla lettura vera: il resto è della copia scaricata, e sta in una busta sua.
     const letti = conSeguito ? Math.max(0, Math.min(testo.length, out.seguitoDa - da)) : testo.length;
     const meta = [(letti > 0 && { scheda: 'letta dalla scheda aperta', resa: 'aperta a parte, il testo che si vede' }[out.fonte]) || 'scaricata'];
+    if (out.sitoFidato) meta.push('sito fidato per l\'utente');
     if (out.tipo === 'application/pdf') meta.push(out.pagine ? `un PDF di ${out.pagine} ${out.pagine === 1 ? 'pagina' : 'pagine'}` : 'un PDF');
     if (da > 0 || out.troncata || parziale) meta.push(`caratteri da ${da} a ${finoQui} su ${totale}`);
     const busta = (corpo) => E.imbustaCampi({ tipo: 'PAGINA_WEB', campi, corpo, conIntestazione: true, max: PageRead.MAX_TEXT_CHARS + 4000 });
