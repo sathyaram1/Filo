@@ -346,25 +346,30 @@ export async function main(argv, { root = repoDelLavoro(), consegna: manda = con
   }
   // Le righe del commit che la pubblicazione costruirà: con quelle di un main più avanti i punti verrebbero scartati.
   const sha = scritta && typeof scritta.commit === 'string' && /^[0-9a-f]{7,40}$/.test(scritta.commit) ? scritta.commit : '';
-  const bl = await bloccoDaRiscrivere(root, sha, { verde });
+  const bl = await noteDaLeggere(root, sha, { verde });
   if (bl.errore) { console.error(`RIFIUTATO: ${bl.errore}.`); return 1; }
-  const { blocco } = bl;
-  if (!blocco) { console.error('RIFIUTATO: non trovo il blocco in cima alle novità.'); return 1; }
+  if (!bl.note.length) { console.error('RIFIUTATO: non trovo nessun blocco nelle novità.'); return 1; }
+  // Il blocco della minor del mese nasce su main a mezzanotte, e le sue prove finiscono dopo che il redattore è partito.
+  const noteMain = [noteAlCommit(root, 'origin/main'), bl.note].find((n) => n.length);
+  const ultimaMinor = noteMain.map((n) => String(n.version)).filter(eMinor).sort(PN.cmpVersion).pop() || bl.prossima || bl.note[0].version;
+  const m = await chiediMese(minorPrima(ultimaMinor, noteMain), ticket, root);
+  if (m.outcome !== 'ok') return nonRiuscito(m);
+  const { raccontate = null } = m.body;
+  const blocco = daRaccontare({ note: bl.note, prossima: bl.prossima, raccontate });
+  const minor = minorDaRiassumere({ note: noteMain, raccontate });
+  const mese = minor ? righeDelMese({ versione: minor, giorni: m.body.giorni || [], note: noteMain }) : null;
   if (!scritta) {
-    const niente = nienteDaScegliere(blocco, versioneUscita(root));
-    if (niente) { console.log(`NIENTE DA SCEGLIERE: ${niente}. Chiudi col rapporto.`); return 0; }
-  }
-  let mese = null;
-  if (eMinor(blocco.version)) {
-    const m = await chiediMese(minorPrima(blocco.version, bl.note), ticket, root);
-    if (m.outcome !== 'ok') return nonRiuscito(m);
-    mese = righeDelMese({ versione: blocco.version, giorni: m.body.giorni || [], note: bl.note });
-  }
-  if (!scritta) {
-    console.log(contestoRedattore({ blocco, mese, capacita: manifesto.renderIndexForPrompt(), commit: bl.commit, motivo: bl.motivo, inCorsa: bl.inCorsa }));
+    if (!righeDi(blocco).length && !mese) {
+      // Lo dice lui al server: una consegna vuota è una risposta, una che manca fa partire l'allarme della pubblicazione.
+      const r = await manda({ versione: blocco.version, punti: [], fonti: [], importanza: [], originali: [] }, ticket, root);
+      if (r.outcome !== 'ok') return nonRiuscito(r);
+      console.log('NIENTE DA SCEGLIERE: tutte le righe sono già raccontate, e il server lo sa. Chiudi col rapporto.');
+      return 0;
+    }
+    console.log(contestoRedattore({ blocco, mese, capacita: manifesto.renderIndexForPrompt(), commit: bl.commit, motivo: bl.motivo }));
     return 0;
   }
-  const c = controllaNovita(scritta, { blocco, mese, manifesto });
+  const c = controllaNovita(scritta, { blocco, mese, minor, manifesto });
   if (!c.ok) { console.error(`RIFIUTATO, non consegnato:\n- ${c.errori.join('\n- ')}`); return 1; }
   const r = await manda(c.novita, ticket, root);
   if (r.outcome !== 'ok') return nonRiuscito(r);
