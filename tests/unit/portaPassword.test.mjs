@@ -106,7 +106,8 @@ function finestraFinta({ tasti, suExport = (s) => { s.salva = true; }, suSalva =
   const F = { id: 9, pid: 1, applicazione: 'Google Chrome', titolo: 'Google Chrome' };
   const driver = {
     windows: async () => ({ ok: true, finestre: [{ id: 1, pid: 5, applicazione: 'Google Chrome', titolo: 'già aperta' }, ...(s.aperta ? [F] : []), ...s.altre] }),
-    tree: async () => {
+    tree: async (id) => {
+      if (id !== F.id) return { ok: true, nodi: [{ id: 'f8', ruolo: 'finestra' }, { id: 'barra di prima', genitore: 'f8', ruolo: 'campo', valore: 'posta.example' }] };
       const nodi = [{ id: 'f', ruolo: 'finestra' }, { id: 'barra', genitore: 'f', ruolo: 'campo', nome: 'Barra degli indirizzi', valore: s.barra }, { id: 'doc', genitore: 'f', ruolo: 'documento' }];
       if (/password-manager/.test(s.pagina)) nodi.push(...(tasti || [
         { id: 'importa', nome: 'Seleziona file', idAutomazione: 'selectFileButtonLinkRow' },
