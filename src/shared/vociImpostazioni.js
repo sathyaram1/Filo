@@ -198,6 +198,8 @@
         riflessionePausa: 'riflessione.pausaMin',
         riflessioneBatteria: 'riflessione.batteriaMin',
         riflessioneSpesa: 'riflessione.spesaMax',
+        saluteAccesa: 'salute.acceso',
+        saluteGiorni: 'salute.ogniGiorni',
         tabPreviewRitardo: 'tabPreview.ritardoMs',
         ctrlTabElenco: 'ctrlTab.elencoMs',
         scriviNellaFila: 'scriviNellaFila',
