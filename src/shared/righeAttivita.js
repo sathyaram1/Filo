@@ -501,6 +501,8 @@
         voce = !!(def && !tasto && !C.carta(id));
       }
       const op = String(a.operazione || '').toLowerCase();
+      const MISURA = { ingrandisci: 'App ingrandita', riduci: 'App rimpicciolita' };
+      if (op === 'annulla') return { text: 'Home com\'era prima dell\'ultima mossa' };
       // Un collegamento dell'utente (#2711): il nome glielo dà l'esito.
       if (o.collegamento && !o.error) {
         const fatto = { ...MISURA, togli: 'Messo nel «+»', rimetti: 'Rimesso in vista', aggiungi: 'Rimesso in vista', sposta: 'Spostato fra le app della home' }[op] || 'App della home';
