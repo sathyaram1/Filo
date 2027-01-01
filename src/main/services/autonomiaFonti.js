@@ -223,7 +223,12 @@ async function classeLettaDelCompito(sender, { contesto = null, fontiLette = nul
     try { aut = (await Storage.getSettings()).autonomia || {}; } catch (_) {}
     const classeDi = (fonti) => A.stato({ fonti, livello: A.livelloAttivo(aut.livello), spostamenti: aut.fonti, manopole: aut.manopole }).classe;
     const { sue, ereditate } = globalThis.SN_PRUDENZA.dividi(contesto, { altrui, classeDi: (a) => classeDi([globalThis.SN_ACTION_LEVELS.fonteDi(a)]) });
-    return { classeLetta: classeDi(fontiDelCompito(sender, sue, fontiLette)), ...(ereditate.length ? { ereditate } : {}) };
+    const classeLetta = classeDi(fontiDelCompito(sender, sue, fontiLette));
+    const note = (Array.isArray(fontiLette) ? fontiLette : []).filter(Boolean);
+    const letture = note.map((f) => ({ classe: classeDi([f]), ts: f.ts }));
+    // Ciò che la chat non ha segnato con la sua ora vale letto adesso.
+    if (!letture.some((l) => l.classe >= classeLetta)) letture.push({ classe: classeLetta });
+    return { classeLetta, ...(classeLetta > 1 ? { lette: globalThis.SN_PRUDENZA.unisciLetture(letture) } : {}), ...(ereditate.length ? { ereditate } : {}) };
   } catch (_) { return { classeLetta: 5 }; }
 }
 
