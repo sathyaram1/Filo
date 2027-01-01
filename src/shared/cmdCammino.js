@@ -21,6 +21,8 @@
   const LO_TENGONO = new Set(['export', 'declare', 'typeset', 'local', 'readonly']);
   const DANNO_VALORI = new Set([...LO_TENGONO, 'read', 'unset', 'mapfile', 'readarray', 'getopts', 'printf', 'let']);
   const CAMBIANO_TUTTO = new Set(['eval', 'source', '.']);
+  // In un valore o in un percorso, il posto di un pezzo che si sa solo eseguendo.
+  const IGNOTO = '\uE0F2';
 
   // Uno stato: il contesto `c` con la sua cartella, i `valori` scritti nella riga, per nome, e, solo se la riga torna indietro
   // (`cd -`, `popd`), la cartella di prima (`vecchia`) e quelle messe da parte (`pila`). `rimasta`: l'ultimo cambio di cartella può non
