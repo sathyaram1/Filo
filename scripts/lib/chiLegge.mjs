@@ -193,9 +193,8 @@ function leggiFile(testo, nomeFile, ts) {
         || (ts.isArrowFunction(su) && su.body === e && !su.parameters.length && ts.isVariableDeclaration(su.parent))
         || (ts.isBinaryExpression(su) && PASSANO.has(su.operatorToken.kind)))) break;
     }
-    const perChiave = (k) => (chiavi.has(k) ? { come: 'chiave' } : null);
-    if (ts.isPropertyAccessExpression(su)) return perChiave(su.name.text);
-    if (ts.isElementAccessExpression(su) && su.expression === e && ts.isStringLiteralLike(su.argumentExpression)) return perChiave(su.argumentExpression.text);
+    if (ts.isPropertyAccessExpression(su)) return chiavi.has(su.name.text);
+    if (ts.isElementAccessExpression(su) && su.expression === e && ts.isStringLiteralLike(su.argumentExpression)) return chiavi.has(su.argumentExpression.text);
     if (ts.isVariableDeclaration(su)) return ts.isIdentifier(su.name) ? { altro: su.name } : daVincolo(su.name, chiavi);
     if (assegna(su) && su.right === e && ts.isIdentifier(su.left)) return { altro: su.left };
     const controlla = ts.isPrefixUnaryExpression(su) || ts.isTypeOfExpression(su) || ts.isIfStatement(su) || ts.isExpressionStatement(su)
