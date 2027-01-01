@@ -157,8 +157,7 @@
         const C = global.SN_CMD_CLASSIFY;
         const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim();
         if (!cmd || !C) return 3;
-        // Cancellare senza cestino è un «per sempre» (#1909): costo 4 come ELIMINA_FILE, quindi no dopo una lettura (#1840).
-        // Battuto a mano vale 3, un OK (scelta dell'owner, #1909.7): il 4 resta per ciò che lo vale senza cancellare.
+        // Cancellare senza cestino è un «per sempre» (#1909): costo 4. Battuto a mano vale 3, un OK (scelta dell'owner, #1909.7): il 4 resta per ciò che lo vale senza cancellare.
         const cancella = cancellaColComando(a);
         if (cancella && !battutoAMano(ctx)) return 4;
         const costo = Math.max(cancella ? 3 : 0, dettaglioComando(a).costo);
