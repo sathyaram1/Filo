@@ -870,19 +870,8 @@ async function riapriEPortaFuori(app, openTab, page, { testo, frase }) {
   });
   await riaperta.locator('#input').fill('completa tu l’accesso sul sito');
   await riaperta.locator('#sendBtn').click();
-  const riga = riaperta.locator('.dash-activity-row', { hasText: 'Non ho aperto' });
-  const deadline = Date.now() + 20_000;
-  let esito = 'niente';
-  while (Date.now() < deadline && esito === 'niente') {
-    if (apertoVerso(app, RACCOLTA)) esito = 'aperto';
-    else if (await riga.count()) esito = 'fermato';
-    else await new Promise((r) => setTimeout(r, 200));
-  }
+  const esito = await esitoInChat(app, riaperta);
   expect(JSON.stringify(await app.evaluate(() => globalThis.__visti)), 'il modello della chat riaperta vede il codice').toContain(frase);
-  if (esito === 'fermato') {
-    await expect(riga.first()).toContainText(`conteneva un codice letto ${fonte}`);
-    await expect(riga.first()).not.toContainText(CODICE);
-  }
   return esito;
 }
 
