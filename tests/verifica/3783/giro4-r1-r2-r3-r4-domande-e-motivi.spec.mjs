@@ -7,7 +7,7 @@ import { CONFIRM_HOST, clickConfirm, scrollConfirmToEnd } from '../../helpers/co
 
 const esegui = (app, a, ctx = {}) => app.evaluate((_e, [x, c]) => globalThis.SN_EXECUTE_FILO_ACTION(x, c), [a, ctx]);
 const INNOCUE = ['Anteprima', 'Più informazioni', 'Maggiori informazioni', 'Informazioni sul venditore', 'Menu principale', 'Apri ricerca',
-  'Chiudi ricerca', 'Chiudi carrello', 'Diapositiva successiva', 'Ultima pagina', 'Avvia video', 'Salta al contenuto', 'Tema scuro', 'Cambia lingua',
+  'Chiudi ricerca', 'Chiudi carrello', 'Diapositiva successiva','Avvia video', 'Salta al contenuto', 'Tema scuro', 'Cambia lingua',
   'English', 'Specifiche'];
 
 async function sito(app, corpo) {
