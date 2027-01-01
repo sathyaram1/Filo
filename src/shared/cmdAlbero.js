@@ -452,20 +452,37 @@
     try { return scorri(leggiPosix(cmd, { dash: !!c.senzaAnsi })) ? out : null; } catch (e) { if (e instanceof NonSiLegge) return null; throw e; }
   }
 
-  // Le parole di ogni comando della riga, come le riceve il programma, sostituzioni comprese: dove una parola si sa solo
-  // eseguendo resta vuota. [] se la riga non si legge.
-  function paroleDeiComandi(cmd) {
-    const out = [];
-    const dentro = (n) => [...(n.parole || []), ...(n.valori || []), ...(n.assegna || []).map((a) => a.parola), ...n.rimandi.map((r) => r.parola)].filter(Boolean);
+  // I comandi della riga, sostituzioni comprese, per chi guarda cosa lanciano: `comandi`, ognuno con le sue `parole` (null dove si
+  // sa solo eseguendo) e `dati`, tutto il testo che può ricevere; `documenti`, i testi dati in ingresso. null se non si legge.
+  function comandiScritti(cmd, c) {
+    if (letture(cmd, c).length > 1) return null;
+    const comandi = [];
+    const documenti = [];
+    const valori = [];
+    const testi = (parole) => parole.flatMap((p) => p.pezzi.flatMap((x) => {
+      if (x.tipo !== 'sostituzione') return x.tipo === 'testo' ? [x.v] : [];
+      return [...comandiDi(x.lista)].flatMap((n) => testi([...(n.parole || []), ...(n.valori || [])]));
+    }));
+    // Un pezzo di parola da solo non dice il nome: `r''m` è `rm`.
+    const intera = (p) => testoDellaParola(p) ?? testi([p]).join(' ');
     const scorri = (lista) => {
       for (const n of comandiDi(lista)) {
-        if (n.tipo === 'semplice' && n.parole.length) out.push(n.parole.map((p) => testoDellaParola(p) ?? ''));
-        for (const p of dentro(n)) for (const x of p.pezzi) if (x.tipo === 'sostituzione') scorri(x.lista);
+        const date = (n.assegna || []).filter((a) => !DI_LINGUA.test(a.nome)).map((a) => intera(a.parola));
+        const parole = n.tipo === 'semplice' ? n.parole : [];
+        if (parole.length) {
+          const variabile = parole.some((p) => p.pezzi.some((x) => x.tipo !== 'testo'));
+          comandi.push({ parole: parole.map(testoDellaParola), dati: parole.map(intera), davanti: date, variabile });
+        } else valori.push(...date, ...(n.valori || []).map(intera));
+        for (const r of n.rimandi) documenti.push(r.documento ?? intera(r.parola));
+        const tutte = [...(n.parole || []), ...(n.valori || []), ...(n.assegna || []).map((a) => a.parola), ...n.rimandi.map((r) => r.parola)];
+        for (const p of tutte.filter(Boolean)) for (const x of p.pezzi) if (x.tipo === 'sostituzione') scorri(x.lista);
       }
     };
-    try { scorri(leggiPosix(cmd)); } catch (e) { if (!(e instanceof NonSiLegge)) throw e; }
-    return out;
+    try { scorri(leggiPosix(cmd, { dash: !!c.senzaAnsi, zsh: c.shell === 'zsh' })); } catch (e) { if (e instanceof NonSiLegge) return null; throw e; }
+    // Una variabile può portare il valore che la riga le ha dato.
+    for (const x of comandi) { if (x.variabile) x.dati = [...x.dati, ...valori]; x.dati.push(...x.davanti); }
+    return { comandi, documenti };
   }
 
-  Object.assign(P, { misuraPosix, tubiPosix, paroleDeiComandi });
+  Object.assign(P, { misuraPosix, tubiPosix, comandiScritti });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
