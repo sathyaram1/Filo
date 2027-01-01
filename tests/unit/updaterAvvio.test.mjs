@@ -54,8 +54,7 @@ test('scaricato l\'aggiornamento, all\'apertura dopo parte l\'installatore visib
   const prova = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: dati, avvisoVero: false });
   scaricato(prova);
   assert.equal(ricordo().versione, '0.2.234', 'la versione scaricata non è stata ricordata: all\'avvio non si saprebbe cosa c\'è');
-  assert.equal(prova.registro.avvisi.length, 1, 'nessun avviso discreto con «Riavvia e aggiorna»');
-  assert.match(prova.registro.avvisi[0], /0\.2\.234/);
+  assert.equal(prova.registro.avvisi.length, 0, 'un avviso in basso a destra per una versione che si installa da sola (#4296)');
   assert.equal(prova.registro.lanciati.length, 0, 'l\'installatore è partito subito, senza che l\'utente lo chiedesse');
 
   const partito = await U.installaAllAvvioSeServe({}, { forza: true });
