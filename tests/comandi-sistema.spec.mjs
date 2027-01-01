@@ -563,7 +563,7 @@ test('con tante reti conosciute il riquadro scorre, con la rotella e con le frec
   await expect(ultima).toBeAttached({ timeout: 5_000 });
   await altre.click();
   await riquadro(page).locator('.sn-select-option').first().focus();
-  for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowUp');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp');
   await page.waitForTimeout(300);
   await expect(page.locator(':focus')).toHaveAttribute('data-rete', 'Rete numero 40');
   await page.keyboard.press('Enter');
