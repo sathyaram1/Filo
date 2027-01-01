@@ -141,7 +141,7 @@
 
   function puntiDi(parola, c) {
     const out = [];
-    for (const f of formeDi(parola, c)) {
+    for (const f of formeDi(parola, c).flatMap(daIgnoto)) {
       const r = postiPossibili(f, c);
       if (typeof r !== 'string') out.push(...r);
     }
