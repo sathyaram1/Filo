@@ -273,9 +273,8 @@ async function eseguiGiri(T) {
         if (!res.senzaModulo) push('filo:action', { kind: 'done', action: rendered, kept: !res.rejected, executed: !!res.executed });
         PageRead.annotaAzione(provenienza, rendered);
         results.push({ action: a, res, rendered });
-        azioniViste.push(rendered);
         ricordaLettoInChat([rendered]);
-        await segnaFonteLetta(chatId, fontiLette, rendered);
+        await entraLettura(chatId, T, rendered);
         registraNelCompito(rendered);
       };
       // Le letture di un giro valgono dal giro dopo: il modello ha scelto le azioni di questo prima di vederne l'esito.
