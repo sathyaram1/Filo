@@ -277,6 +277,12 @@
     function adotta(elenco) {
       for (const t of elenco) { const el = sceltaIn(t); if (el && valore(el) !== diPartenza(el)) registra(el, diPartenza(el), voce(el, 'scelta')); }
     }
+    // Il tocco che ha fatto arrivare Filo in un riquadro: com'era la pagina prima non si sa più, e vale come cambiata.
+    function primoGesto(e) {
+      if (e.type === 'keydown') onTasto(e);
+      else if (gesto(e) && !e.button && utile(e.target)) comincia(e.target, 'clic');
+      if (giro) giro.cambiata = true;
+    }
     // Il modulo è partito: il browser l'ha mandato davvero.
     function inviato(form) {
       if (giro) { clearTimeout(giro.timer); giro.mo.disconnect(); giro = null; }
