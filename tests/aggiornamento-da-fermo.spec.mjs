@@ -207,10 +207,39 @@ test('ferma l\'aggiornamento ciò che l\'utente ha scelto o fatto in una pagina,
   expect(persi, 'si perdono, aggiornando').toEqual([]);
 });
 
-test('un comando della pagina (ordine, filtro, tema, lingua, una domanda aperta) non ferma l\'aggiornamento', async ({ app, openTab, testServer }) => {
+test('su un sito giudica il modello: un comando della pagina (ordine, filtro, tema, lingua, una domanda aperta) non ferma l\'aggiornamento, un quiz sì', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
+  await app.evaluate(async () => {
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false, apiKeys: { openrouter: 'test-key', tavily: '' },
+      models: { ...globalThis.SN_TEST_MODELS.models }, modelRegistry: { ...globalThis.SN_TEST_MODELS.registry },
+    });
+    globalThis.__chiesto = [];
+    globalThis.SN_PROVIDERS.completeWithFallback = async ({ messages }) => {
+      const testo = JSON.stringify(messages);
+      if (/sta per chiudersi da solo/.test(testo)) globalThis.__chiesto.push(testo);
+      return { text: `{"perde": ${/Titolo: Quiz/.test(testo)}}`, provider: 'openrouter', model: 'finto', usage: {} };
+    };
+  });
   const fermi = [];
+  const quiz = '<h1 id="q">Domanda 1</h1><input id="nome"><button id="x" onclick="q.textContent=\'Domanda 2\'">Roma</button>';
+  const p = await testServer.openReady(openTab, `<title>Quiz</title>${quiz}`, { pubblico: true });
+  await p.locator('#nome').fill('Zeffirino');
+  await p.locator('#x').click();
+  await expect.poll(() => impedimento(app)).toBe(`testo ${p.url()}`);
+  const chiesto = (await app.evaluate(() => globalThis.__chiesto)).join('\n');
+  expect(chiesto).toContain('Roma');
+  expect(chiesto, 'al modello va ciò che l\'utente ha fatto, non ciò che ha scritto').not.toContain('Zeffirino');
+  await chiudi(app, p.url());
+  // Una pagina della rete di casa non va al modello: Filo aspetta.
+  const casa = await testServer.openReady(openTab, `<title>Router</title>${quiz}`);
+  await casa.locator('#x').click();
+  await expect.poll(() => impedimento(app)).toBe(`testo ${casa.url()}`);
+  expect(await app.evaluate(() => globalThis.__chiesto.some((t) => /Router/.test(t)))).toBe(false);
+  await chiudi(app, casa.url());
+
   for (const [cosa, html, gesto] of [
+    ['volume di un lettore', '<input type="range" id="x" value="50">', freccia(1)],
     ['ordina per', `<select id="x"><option>Consigliati<option>Prezzo</select>${ELENCO}<script>x.onchange=()=>{history.replaceState(null,'','?sort=prezzo')}</script>`, freccia(1)],
     ['filtro lento', `<form><input type="checkbox" name="d" id="x"></form>${ELENCO}<script>x.onchange=()=>setTimeout(()=>{l.innerHTML='<li>c'},1000)</script>`, clic],
     ['ordina con una tendina disegnata', `${ELENCO}${TENDINA('l.innerHTML=\'<li>c<li>d\'')}`, scegliRoma],
