@@ -22,7 +22,7 @@ function percorsiDelRamo(root) {
 
 /**
  * `file` → { ok, consegna } | { errore }. La prova dei test nuovi si riprende se è della stessa punta, altrimenti si
- * corre qui; quella scritta a mano nel file non vale mai. `prova` e `percorsi` sono iniettabili per i test.
+ * corre o si finisce qui; quella scritta a mano nel file non vale mai. `prova` e `percorsi` sono iniettabili per i test.
  */
 export function leggiConsegna(file, root, { prova = null, percorsi = null, log = (s) => console.error(s) } = {}) {
   let testo;
