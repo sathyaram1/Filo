@@ -141,8 +141,8 @@
       html.classList.toggle('pd-accanto', aiuto > barra);
       html.classList.toggle('pd-sopra-casella', a.sotto > 0);
       const eraStretto = stretto;
-      stretto = window.innerWidth - Math.max(barra, aiuto) - LARGHEZZA < MIN_FOGLIO;
-      aiutoSpinge = riserva > 0 && window.innerWidth - Math.max(barra, a.largo) >= MIN_FOGLIO;
+      stretto = window.innerWidth - Math.max(barra, aiuto) - larghezza() < minimo();
+      aiutoSpinge = riserva > 0 && window.innerWidth - Math.max(barra, a.largo) >= minimo();
       if (stretto !== eraStretto && bloccato()) {
         // Bloccato in una finestra stretta si comporta da sbloccato, e torna a tenere aperto appena c'è spazio.
         if (stretto && aperto && !dentro) chiudi();
