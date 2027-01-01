@@ -64,8 +64,7 @@ async function carica() {
   if (stato) return stato;
   const s = await normale(() => Storage().getRaw(STATO, null));
   if (stato) return stato;
-  // `trovati`, `disco`, `base`, `visti`, `cerca`, `spesa`: della lettura lunga e dei controlli (lunga.js).
-  stato = { letta: 0, proposta: 0, detta: null, daNonToccare: [], spenti: {}, riaccesi: [], dubbiChiusi: [], piani: [], trovati: [], disco: { visto: 0 }, ...(s && typeof s === 'object' ? s : {}) };
+  stato = { letta: 0, proposta: 0, detta: null, daNonToccare: [], spenti: {}, riaccesi: [], dubbiChiusi: [], piani: [], offerte: null, programmiChiesti: [], biosDetto: '', ...(s && typeof s === 'object' ? s : {}) };
   // Un lavoro rimasto «in corso» è di un Filo che si è chiuso: riprende dal suo «Continua».
   for (const p of stato.piani) if (p.stato === 'lavoro') { p.stato = 'ferma'; p.interrotto = true; }
   return stato;
