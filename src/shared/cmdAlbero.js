@@ -659,10 +659,11 @@
 
   // Le sole redirezioni che scrivono, per chi cerca `>` nel testo. Com'è scritta se un programma può eseguire il testo che
   // riceve (`sh -c "… > f"`, `find -exec`), o se non si legge.
+  const LANCIANO_TESTO = new Set(Object.keys(LEVEL1_ESEGUE));
+  const esegueTesto = (n) => n.tipo === 'semplice' && !!n.parole.length && (nomina(n, [LANCIANO_TESTO]) || !(soloTesto(n) || nomina(n, [P.LEVEL1, P.LEVEL2])));
   function scrittureDi(cmd, c) {
-    const lanciano = new Set(Object.keys(LEVEL1_ESEGUE));
     // La riga data a un'altra shell si misura da sé, nella sua cartella.
-    const nonEsegue = (n) => n.tipo !== 'semplice' || !n.parole.length || rigaInterna(n, statoDa(c)) ||(!nomina(n, [lanciano]) && (soloTesto(n) || nomina(n, [P.LEVEL1, P.LEVEL2])));
+    const nonEsegue = (n) => !esegueTesto(n) || rigaInterna(n, statoDa(c));
     return [...new Set(alberi(cmd, c).map((lista) => {
       const tutti = lista && [...ovunque(lista)];
       if (!tutti || !tutti.every(nonEsegue)) return cmd;
