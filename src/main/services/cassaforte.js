@@ -198,7 +198,7 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
       const segreto = tipo === 'accessi' && pieni.password !== undefined && pieni.password !== c.password;
       if (segreto && !aggiorna) return { ok: true, id: c.id, esito: 'diversa', fermo: true };
       cestinaIlSegreto(d, tipo, c, pieni);
-      lista[i] = senzaDoppione({ ...c, ...pieni, modificato: ora() });
+      lista[i] = riscritta(c, pieni);
       return { ok: true, id: c.id, esito: 'aggiornata' };
     }
     if (lista.length >= VOCI_MAX) return { ok: false, code: 'piena', error: `Filo ne tiene al massimo ${VOCI_MAX}.` };
