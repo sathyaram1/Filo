@@ -269,7 +269,7 @@ test('leggere un file nascosto o le variabili d’ambiente chiede un OK prima di
   writeFileSync(join(nascosta, 'chiave.txt'), 'CHIAVE-PRIVATA-8181\n', 'utf8');
   try {
     for (const comando of [`cat "${join(nascosta, 'chiave.txt')}"`, 'printenv']) {
-      const r = await app.evaluate((_e, { a, o }) => globalThis.SN_EXECUTE_FILO_ACTION(a, o), { a: { type: 'ESEGUI_COMANDO', comando }, o: DOPO_UNA_RICERCA });
+      const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando });
       expect(r.executed, `"${comando}" è partito senza chiedere`).toBe(false);
       expect(r.needsConfirm, `"${comando}" è una lettura: basta un OK`).toBe(2);
       expect(String(r.describe)).toContain('Perché te lo chiedo');
