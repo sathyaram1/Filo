@@ -194,9 +194,9 @@ test('LEGGI_DOCUMENTO: stesso perimetro del terminale', () => {
 });
 
 test('#587 giro 11 — scritture equivalenti del percorso non aggirano il perimetro', () => {
-  // bash `$'…'`/`$"…"`: il $ è prefisso di quoting, la stringa torna com'è.
+  // bash `$'…'`: il $ è prefisso di quoting, la stringa torna com'è. `$"…"` chiede sempre: la traduzione può eseguire un comando (#2401).
   assert.equal(lvl("cat $'.ssh/config'", LINUX), 2);
-  assert.equal(lvl('cat $".ssh/config"', LINUX), 2);
+  for (const cmd of ['cat $".ssh/config"', 'git diff --no-index $".ssh/config" a.txt', 'cat $"nota di spesa.txt"']) assert.equal(lvl(cmd, LINUX), 3, cmd);
   assert.equal(lvl("cat $'.config/Filo/storage.json'", LINUX), 2);
   assert.equal(lvl("head $'.ssh/id_rsa'", LINUX), 2);
   assert.equal(lvl("cd $'.ssh' && cat config", LINUX), 2);
