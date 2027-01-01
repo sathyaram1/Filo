@@ -195,7 +195,7 @@
   // fanno parte anche le parole dopo. null se non ce n'è una. `testi`: le parole, null dove si sanno solo eseguendo.
   function shellLanciata(testi) {
     if (/^(?:eval|iex|invoke-expression)$/i.test(testi[0] || '')) return testi.length > 1 ? { shell: '', da: 1, resto: true } : null;
-    let i = LANCIANO_ALTRI.has(programOf(testi[0] || '')) ? testi.findIndex(shellDi) : 0;
+    const i = LANCIANO_ALTRI.has(programOf(testi[0] || '')) ? testi.findIndex(shellDi) : 0;
     const nome = shellDi(testi[i]);
     if (!nome) return null;
     if (nome === 'cmd') {
