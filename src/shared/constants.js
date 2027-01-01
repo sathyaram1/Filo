@@ -645,8 +645,8 @@
 
   const DEFAULT_SETTINGS = {
     provider: DEFAULT_PROVIDER,
-    // #530 — quanto Filo fa da solo (src/shared/autonomia.js). Manopole e fonti spostate: solo dati, finché non arriva la posta.
-    autonomia: { livello: 'default', manopole: {}, fonti: {} },
+    // Quanto Filo fa da solo (src/shared/autonomia.js).
+    autonomia: { livello: 'default' },
     // #811 — il consiglio a chi conferma tutto al volo (src/shared/consiglioAutonomia.js): «Non dirmelo più» lo spegne.
     consiglioAutonomia: { attivo: true },
     // "Usa modelli predefiniti": quando true (default), Filo funziona da subito
