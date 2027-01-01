@@ -386,7 +386,7 @@
       return leggera.r && leggera.r.blob.size < r.blob.size * 0.6 ? leggera.r.blob.size : 0;
     }
     // Il riquadro di condivisione del sistema c'è solo su Mac: altrove la foto va negli appunti, pronta da incollare.
-    async function condividi({ leggera: meno = false } = {}) {
+    async function condividiFoto({ leggera: meno = false } = {}) {
       if (!foto) return false;
       lasciaStrumento();
       if (global.SN_TASTI && global.SN_TASTI.suMac()) {
