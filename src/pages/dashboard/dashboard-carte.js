@@ -652,7 +652,7 @@
         filo: `Il mazzo «${x.nome || 'Mazzo'}» è nei Mazzi${coda ? ` (ultima modifica: ${coda})` : ''}.`,
       };
     });
-    if (mazzi.length > VOCI_IN_CARTA) voci.push({ testo: `altri ${mazzi.length - VOCI_IN_CARTA} nei Mazzi`, fai: () => apri(URL_MAZZI), piano: true });
+    if (mazzi.length > quante) voci.push({ testo: `altri ${mazzi.length - quante} nei Mazzi`, fai: () => apri(URL_MAZZI), piano: true });
     const nomi = mazzi.slice(0, 3).map((x) => `«${x.nome || 'Mazzo'}»`).join(', ');
     return {
       stato: m ? (mazzi.length ? plurale(mazzi.length, 'mazzo', 'mazzi') : 'nessun mazzo') : '…',
