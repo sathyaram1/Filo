@@ -46,6 +46,13 @@ const CASI = {
   vista: { html: () => '<div id="q"><textarea id="x"></textarea></div>', fai: async (p) => { await scrivi('#x')(p); await p.waitForTimeout(1200); await p.evaluate(() => { history.pushState(null, '', '#altra'); document.getElementById('q').innerHTML = 'altra'; }); }, leggi: (p) => p.evaluate(() => document.body.innerText) },
   lungo: { html: () => '<textarea id="x"></textarea>', fai: async (p, app) => { await app.evaluate(({ clipboard }) => clipboard.writeText('parola '.repeat(30000))); await p.locator('#x').click(); await p.keyboard.press('Control+v'); }, leggi: async (p) => String((await val('#x')(p)).length) },
   campomaschera: { html: () => '<input id="x" name="iban"><script>x.oninput=()=>{x.value=x.value.replace(/\\s/g,"").replace(/(.{4})/g,"$1 ").trim()}</script>', fai: scrivi('#x', 'IT60X0542811101000000123456'), leggi: val('#x') },
+  // secondo giro di casi
+  precompinput: { html: () => '<form><label>Titolo <input id="x" name="titolo" value="Vendo bici"></label><button>Salva</button></form>', fai: async (p) => { await p.locator('#x').click(); await p.keyboard.press('End'); await p.keyboard.type(' da corsa, usata poco, 250 euro'); }, leggi: val('#x') },
+  precompeditor: { html: () => '<div id="x" contenteditable style="width:400px;height:100px"><p>Il mio commento di ieri.</p></div>', fai: async (p) => { await p.locator('#x').click(); await p.keyboard.press('Control+End'); await p.keyboard.type(' E una frase aggiunta oggi, lunga'); }, leggi: (p) => p.locator('#x').innerText() },
+  dueeditor: { html: () => '<div class="e" contenteditable style="width:400px;height:60px;border:1px solid"></div><div class="e" contenteditable style="width:400px;height:60px;border:1px solid"></div>', fai: async (p) => { await p.locator('.e').nth(0).click(); await p.keyboard.type('Primo testo lungo a mano'); await p.locator('.e').nth(1).click(); await p.keyboard.type('Secondo testo lungo a mano'); }, leggi: (p) => p.evaluate(() => [...document.querySelectorAll('.e')].map((n) => n.innerText).join('|')) },
+  unocasuale: { html: () => `<textarea id="r${casuale()}" name="n${casuale()}"></textarea>`, fai: scrivi('textarea'), leggi: val('textarea') },
+  idreact: { html: () => `<label for="a${casuale()}">Commento</label><textarea class="c${casuale()}"></textarea><label>Note <textarea class="c${casuale()}"></textarea></label>`, fai: async (p) => { await p.locator('textarea').nth(1).click(); await p.keyboard.type(T); }, leggi: (p) => p.evaluate(() => [...document.querySelectorAll('textarea')].map((n) => n.value).join('|')) },
+  datitardi: { html: () => '<form><input id="x" name="titolo"></form><script>setTimeout(()=>{x.value="Vendo bici"},1500)</script>', fai: async (p) => { await p.waitForTimeout(2000); await p.locator('#x').click(); await p.keyboard.press('End'); await p.keyboard.type(' da corsa, usata poco'); }, leggi: async (p) => { await p.waitForTimeout(3000); return val('#x')(p); } },
   videofermo: { html: () => '<video id="v" src="/film.mp4" controls width="300"></video>', fai: async (p) => { await p.evaluate(async () => { await v.play(); v.currentTime = 20; await new Promise((r) => setTimeout(r, 600)); v.pause(); }); }, leggi: async (p) => { await p.waitForTimeout(2500); return p.evaluate(() => `${Math.round(v.currentTime)} fermo=${v.paused}`); } },
   videoautomatico: { html: () => '<video id="v" src="/film.mp4" autoplay controls width="300"></video>', fai: async (p) => { await p.evaluate(async () => { await v.play(); v.currentTime = 30; await new Promise((r) => setTimeout(r, 600)); v.pause(); }); }, leggi: async (p) => { await p.waitForTimeout(3000); return p.evaluate(() => `${Math.round(v.currentTime)} fermo=${v.paused}`); } },
   videoscript: { html: () => '<div id="d"></div><script>setTimeout(()=>{window.v=document.createElement("video");v.src="/film.mp4";v.width=300;d.append(v);v.play().catch(()=>{})},1500)</script>', fai: async (p) => { await p.waitForFunction(() => window.v && !window.v.paused, null, { timeout: 8000 }).catch(() => p.evaluate(() => window.v.play())); await p.evaluate(async () => { v.currentTime = 25; await new Promise((r) => setTimeout(r, 600)); v.pause(); }); }, leggi: async (p) => { await p.waitForTimeout(5000); return p.evaluate(() => `${Math.round(v.currentTime)} fermo=${v.paused}`); } },
@@ -95,12 +102,13 @@ test('r1 cosa torna dopo uno e due riavvii', async () => {
       } else tieni.push(k);
     }
     await attiva(app, casa.id);
-    for (let giro = 1; giro <= 2; giro++) {
+    for (let giro = 1; giro <= (+process.env.GIRI || 2); giro++) {
       expect(await chiudiBene(app)).toBe(true);
       await chiudiApp(app);
       app = await lancia(dati, ['--updated']);
       await primaFinestra(app);
       await new Promise((r) => setTimeout(r, 4000));
+      if (process.env.VIDEO) dice(JSON.stringify(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.map((t) => [t.url.slice(-16), t.restoreVideo]))));
       dice('riavvio', giro, 'schede', (await schede(app)).length, 'impedimento', await impedimento(app));
     }
     for (const k of tieni) {
@@ -110,6 +118,7 @@ test('r1 cosa torna dopo uno e due riavvii', async () => {
       const p = await pagina(base + k);
       await p.waitForFunction(() => document.documentElement.dataset.filoReady === '1').catch(() => {});
       await p.waitForTimeout(1500);
+      await p.screenshot({ path: join(ROOT, 'tests', '.shots', `g5-${k}.png`) }).catch(() => {});
       const v = await CASI[k].leggi(p).catch((e) => `errore ${e.message.slice(0, 80)}`);
       dice(v === valori[k] ? 'UGUALE  ' : 'DIVERSO ', k, '|', String(v).slice(0, 120), v === valori[k] ? '' : `| prima ${String(valori[k]).slice(0, 120)}`);
     }
