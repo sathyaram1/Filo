@@ -668,10 +668,7 @@ function registerIpcHandlers() {
     const v = await decisioneComandoAMano({ comando: command, cwd: cartellaDellaSessione(event.sender.id, shell, cwd), shell: resolveShell(shell), daFuori });
     if (v.risposta === 'si') { contaSe('confermaDecisa', 'ESEGUI_COMANDO', v.contati, 'automatica'); return { ok: true, risposta: 'si' }; }
     if (v.risposta === 'no') { contaSe('confermaDecisa', 'ESEGUI_COMANDO', v.contati, 'negata'); return { ok: true, risposta: 'no', no: v.no }; }
-    const gettone = `comando:${require('node:crypto').randomBytes(12).toString('hex')}`;
-    const ora = Date.now();
-    for (const [g, c] of comandiDaConfermare) if (c.scade < ora) comandiDaConfermare.delete(g);
-    comandiDaConfermare.set(gettone, { chi: event.sender.id, comando: command.trim(), daFuori, scade: ora + CONFERMA_COMANDO_MS });
+    const gettone = DaConfermare.metti({ chi: event.sender.id, comando: command.trim(), daFuori });
     contaSe('confermaChiesta', gettone, 'ESEGUI_COMANDO', v.contati);
     return { ok: true, risposta: v.risposta, digita: v.digita === true, parti: v.parti, gettone, ...(v.avviso ? { avviso: v.avviso } : {}) };
   });
