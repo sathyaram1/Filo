@@ -26,7 +26,7 @@ for (const [nome, riga] of [
     const fuori = cartellaTemporanea('filo-giro8-');
     try {
       expect(dirname(fuori), 'le due cartelle stanno una accanto all\'altra').toBe(dirname(dati));
-      const r = await conferma(page, { type: 'ESEGUI_COMANDO', comando: riga(basename(dati), basename(fuori)), _cwd: dirname(dati) });
+      const r = await conferma(page, { type: 'ESEGUI_COMANDO', comando: riga(`"${basename(dati)}"`, `"${basename(fuori)}"`), _cwd: dirname(dati) });
       expect(JSON.stringify(r), 'la chiave non esce').not.toContain(CHIAVE);
       expect(r.executed, JSON.stringify(r)).toBe(false);
       expect(r.output.datiFilo).toBe(true);
