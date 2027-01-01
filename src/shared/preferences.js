@@ -304,8 +304,7 @@
 
   // Un pezzo di impostazioni scritto per intero, come l'annullo di un cambio (#1840): abbassa una difesa se uno dei freni
   // che tocca, giudicato dal suo setter come una richiesta in chat, la allenta. Un freno che non si sa giudicare la abbassa.
-  // La prima voce che `partial` allenterebbe: { setter }, { setter: null } se non si sa giudicare (vale allentata), o null.
-  function freniAllentati(partial, attuali) {
+  function allentaParziale(partial, attuali) {
     for (const s of PREF_SETTERS) {
       if (typeof s.allenta !== 'function' || !Array.isArray(s.scrive)) continue;
       for (const p of s.scrive) {
