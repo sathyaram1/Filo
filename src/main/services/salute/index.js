@@ -43,7 +43,7 @@ const _dip = {
   poteri: (voci, o) => require('./poteri').apri(voci, o),
   corrente: () => Offerte.corrente(),
   difesa: () => Offerte.difesa(),             // l'antivirus di Windows è acceso? null se non si sa
-  riavvia: () => Offerte.riavvia(),
+  riavvia: (da) => require('../riavvioPc').chiedi({ da }),
   avviato: () => Date.now() - os.uptime() * 1000,
   sveglio: () => { const b = electron().powerSaveBlocker; if (!b) return () => {}; const n = b.start('prevent-app-suspension'); return () => b.stop(n); },
   adesso: () => Date.now(),
