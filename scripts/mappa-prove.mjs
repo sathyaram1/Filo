@@ -113,11 +113,11 @@ function testoScelta({ prove, senzaProve, ignoti, mappa, fonte, nota = '', soloC
       for (const p of xs) righe.push(`  ${p.spec.padEnd(58)} ${secondi(p.ms).padStart(6)}   ${p.file.slice(0, 3).join(', ')}${p.file.length > 3 ? ` e altri ${p.file.length - 3}` : ''}`);
     }
   };
-  const lancia = prove.filter((p) => SI_LANCIA.has(p.livello));
+  const lancia = prove.filter((p) => p.parte);
   const resto = prove.length - lancia.length;
   gruppi(true);
   righe.push('', lancia.length
-    ? `Fin qui li lancia finish:check: ${lancia.length} spec, ${tempo(lancia)} in fila.${resto ? ` Gli altri ${resto} li corre la suite su main.` : ''}`
+    ? `Fin qui li lancia finish:check, al più circa ${MINUTI_DI_PROVE} minuti dai più vicini: ${lancia.length} spec, ${tempo(lancia)} in fila.${resto ? ` Gli altri ${resto} li corre la suite su main.` : ''}`
     : `Nessuno spec è legato a queste righe${resto ? `: i ${resto} qui sotto li corre la suite su main` : ''}.`);
   gruppi(false);
   if (senzaProve.length) righe.push('', `Nessuna prova li carica, che la mappa sappia, e nessuna ne porta il nome: ${senzaProve.join(', ')}`);
