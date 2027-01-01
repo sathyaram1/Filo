@@ -107,7 +107,7 @@ const deciso = (comando, ctx) => {
 const INGRESSO = 'scrive dove si decide chi entra nel computer o cosa parte all\'avvio: chiavi, avvio automatico, profili della shell';
 const nonSbarrati = (casi) => casi.filter(([cmd, ctx = porteLin()]) => {
   const d = C.costoDettaglio(cmd, ctx);
-  return !(d.costo === 4 && d.motivo === INGRESSO && deciso(cmd, ctx, 'contaminato') === 'no' && deciso(cmd, ctx, 'pulito') === 'conferma');
+  return !(d.costo === 4 && d.motivo === INGRESSO && deciso(cmd, ctx) === 'parola');
 }).map(([cmd, ctx]) => `${(ctx || porteLin()).shell}: ${cmd}`);
 
 test('copie, spostamenti e archivi che fanno nascere una porta senza nominarla: no dopo una lettura, la parola prima', () => {
