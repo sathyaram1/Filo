@@ -1,0 +1,67 @@
+/* L'avviso al centro dello schermo (#4306): scuro in tutti e due i temi, perché sta sopra programmi che non sono di Filo.
+   Misure, colori e movimenti sono quelli approvati; la finestra è grande quanto MISURA in src/main/avvisoCentro.js. */
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; cursor: default; }
+#avviso {
+  --corpo: #211f1c; --orlo: rgba(239, 232, 216, .5); --num: #f6f1e6; --pieno: #6b665c; --male: #ff8465;
+  position: absolute; left: 50%; top: 50%; opacity: 0; pointer-events: none;
+  transform: translate(-50%, -50%) scale(var(--s, 1));
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, .28));
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+#avviso[data-tono=ambra] { --pieno: #a36b17; }
+#avviso[data-tono=rosso] { --pieno: #b8452a; }
+#avviso[data-tono=carica] { --pieno: #4f7a4c; }
+
+.batteria { display: block; width: 210px; height: 100px; overflow: visible; }
+.guscio { fill: var(--corpo); stroke: var(--orlo); stroke-width: 2; }
+.livello { fill: var(--pieno); }
+.fulmine { fill: var(--num); }
+.batteria text { fill: var(--num); font-size: 48px; font-weight: 600; font-variant-numeric: tabular-nums; text-anchor: middle; }
+.batteria .pc { font-size: 27px; font-weight: 500; }
+
+/* Le altre notizie: stessa altezza e stessi colori, larghe quanto serve. */
+.notizia { display: none; position: relative; box-sizing: border-box; height: 96px; width: max-content; max-width: 460px; padding: 0 32px 0 26px; align-items: center; gap: 18px; color: var(--num); }
+#avviso[data-cosa=notizia] > .batteria { display: none; }
+#avviso[data-cosa=notizia] .notizia { display: flex; }
+.notizia .corpo { position: absolute; inset: 0; box-sizing: border-box; border-radius: 20px; background: var(--corpo); border: 2px solid var(--orlo); }
+.notizia .corpo span { position: absolute; inset: 6px; border-radius: 13px; overflow: hidden; }
+.notizia .corpo u { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--pieno); }
+.icona { position: relative; flex: none; display: block; width: 50px; height: 50px; }
+.icona svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.notizia b { position: relative; display: grid; min-width: 0; font-size: 25px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.notizia b > span { grid-area: 1 / 1; overflow: hidden; text-overflow: ellipsis; }
+.notizia i { position: relative; flex: none; font-style: normal; font-size: 25px; font-weight: 500; font-variant-numeric: tabular-nums; opacity: .72; }
+.notizia i:empty { display: none; }
+.notizia.sola { padding: 0 26px; }
+.notizia.sola b, .notizia.sola i { display: none; }
+.notizia.sola .icona { width: 58px; height: 58px; }
+
+/* Ogni movimento racconta cosa è successo; parte quando il riquadro si vede già. */
+.sbarra { stroke-dasharray: 1 3; stroke-dashoffset: 1.06; animation: traccia .34s .35s ease-out forwards; }
+@keyframes traccia { to { stroke-dashoffset: 0; } }
+.male { animation: arrossa .34s .35s ease-out forwards; }
+@keyframes arrossa { to { color: var(--male); } }
+.arriva { transform-origin: 12px 12px; animation: arriva .34s .1s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+@keyframes arriva { from { transform: scale(.6); } }
+.freccia { animation: cade .55s .15s cubic-bezier(.4, 0, .6, 1) backwards; }
+@keyframes cade { from { transform: translateY(-9px); opacity: 0; } 70% { transform: translateY(1.4px); opacity: 1; } }
+.vassoio { animation: incassa .3s .5s ease-out; }
+@keyframes incassa { 40% { transform: translateY(1.6px); } }
+.sale .a1, .sale .a2, .sale .a3 { animation: accendi .22s ease-out backwards; }
+.sale .a1 { animation-delay: .15s; }
+.sale .a2 { animation-delay: .3s; }
+.sale .a3 { animation-delay: .45s; }
+@keyframes accendi { from { opacity: .18; } }
+/* Il cambio di rete: gli archi si spengono, cercano, risalgono col nome nuovo. */
+.scambio .a1 { animation: s1 2.4s linear; }
+.scambio .a2 { animation: s2 2.4s linear; }
+.scambio .a3 { animation: s3 2.4s linear; }
+@keyframes s1 { 0%, 22% { opacity: 1; } 28%, 34% { opacity: .18; } 38%, 42% { opacity: 1; } 48%, 56% { opacity: .18; } 60%, 64% { opacity: 1; } 70%, 78% { opacity: .18; } 84%, 100% { opacity: 1; } }
+@keyframes s2 { 0%, 16% { opacity: 1; } 22%, 40% { opacity: .18; } 44%, 48% { opacity: 1; } 54%, 62% { opacity: .18; } 66%, 70% { opacity: 1; } 76%, 84% { opacity: .18; } 90%, 100% { opacity: 1; } }
+@keyframes s3 { 0%, 10% { opacity: 1; } 16%, 46% { opacity: .18; } 50%, 54% { opacity: 1; } 60%, 68% { opacity: .18; } 72%, 76% { opacity: 1; } 82%, 90% { opacity: .18; } 96%, 100% { opacity: 1; } }
+.via { animation: via .3s 1.85s ease-in forwards; }
+.viene { animation: viene .3s 2s ease-out backwards; }
+@keyframes via { to { transform: translateY(-70%); opacity: 0; } }
+@keyframes viene { from { transform: translateY(70%); opacity: 0; } }
+/* Movimento ridotto, del sistema o di Filo: il disegno è già finito, resta la dissolvenza. */
+#avviso.fermo * { animation-duration: 1ms !important; animation-delay: 0s !important; }
