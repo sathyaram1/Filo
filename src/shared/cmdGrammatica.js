@@ -458,7 +458,7 @@
           if (this.s[this.i] === '(') no();
           n.assegna.push({ nome: m[1], aggiunge: !!m[2], parola: this.parola() });
         } else {
-          if (!n.parole.length && /^[A-Za-z_]\w*\[/.test(this.s.slice(this.i, this.i + 300))) no();
+          if (!n.parole.length && this.qui(/[A-Za-z_]\w*\[/y)) no();
           const daQui = this.i;
           if (programma < 0) programma = daQui;
           n.parole.push(this.parola());
