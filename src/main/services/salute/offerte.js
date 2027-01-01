@@ -190,12 +190,19 @@ async function leggi({ chiesto = false, driver = true, prima = null } = {}) {
 
 // ── I programmi da togliere ─────────────────────────────────────────────────
 const PERSONALI = /\.(docx?|xlsx?|pptx?|odt|ods|pdf|jpe?g|png|mp[34]|mov|csv|kdbx|psd|sav)$/i;
+// Nella cartella del programma immagini, suoni e manuali sono i suoi: lì contano solo documenti e archivi.
+const PERSONALI_NEL_PROGRAMMA = /\.(docx?|xlsx?|odt|ods|kdbx|sav|mdb|accdb|dbf|fdb|gdb)$/i;
 const elencoDi = async (d) => { try { return await fsp.readdir(d, { withFileTypes: true }); } catch (_) { return []; } };
-async function personaliIn(dir, fondo = 4) {
+const stessa = (a, b) => path.normalize(`${a}/`).toLowerCase() === path.normalize(`${b}/`).toLowerCase();
+async function personaliIn(dir, suoi, fondo = 4) {
+  const tipi = suoi.some((d) => stessa(d, dir)) ? PERSONALI_NEL_PROGRAMMA : null;
+  return cerca(dir, suoi, tipi || PERSONALI, fondo);
+}
+async function cerca(dir, suoi, tipi, fondo) {
   for (const f of await elencoDi(dir)) {
     const p = path.join(dir, f.name);
-    if (f.isDirectory()) { if (fondo > 0 && await personaliIn(p, fondo - 1)) return true; }
-    else if (PERSONALI.test(f.name)) return true;
+    if (f.isDirectory()) { if (fondo > 0 && await cerca(p, suoi, suoi.some((d) => stessa(d, p)) ? PERSONALI_NEL_PROGRAMMA : tipi, fondo - 1)) return true; }
+    else if (tipi.test(f.name)) return true;
     // Le password salvate di un browser: il file c'è sempre, e vuoto non contiene indirizzi.
     else if (f.name === 'Login Data' && (await fsp.readFile(p).catch(() => Buffer.alloc(0))).includes('http')) return true;
   }
