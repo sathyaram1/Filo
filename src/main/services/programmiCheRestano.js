@@ -44,8 +44,11 @@ const INTERPRETI = /^(?:python[\d.]*|pypy3?|py|node|nodejs|deno|bun|ruby|perl|ph
 const SHELL = /^(?:(?:ba|z|da|k|fi)?sh|powershell|pwsh|cmd)$/;
 const ESEGUONO_TESTO = /^(?:eval|iex|invoke-expression)$/;
 // Con una di queste parole anche chi costruisce, o un programma qualunque nella cartella personale, manda via dove si trova.
-const INTERA = /^-*(?:push|publish|deploy|upload|sync|serve|runserver|http\.server|simplehttpserver|httpd|http-server|live-server|backup|share|release|tunnel|expose|mirror|sendfile|webdav)$/i;
-const LANCIANO_ALTRI = /^-*(?:exec|dlx|x|pack|link)$/i;
+const INTERA = /^(?:-*(?:push|publish|deploy|upload|share)|sync|serve|http\.server|simplehttpserver|httpd|http-server|live-server|backup|release|tunnel|expose|mirror|webdav)$/i;
+const LANCIANO_ALTRI = /^(?:exec|dlx|x|pack|link)$/i;
+// Solo per chi scarica: la parola è la stessa ma porta qui le librerie del progetto.
+const SYNC_SCARICA = /^(?:uv|poetry|pipenv|conda)$/;
+const SCARICANO = /^(?:yt-dlp|youtube-dl|gallery-dl|openssl|speedtest(?:-cli)?|mtr)$/;
 const MODULI_PYTHON = /^(?:json\.tool|venv|pip|ensurepip|pytest|unittest|doctest|compileall|py_compile|zipfile|tarfile|timeit|calendar|this|black|ruff|mypy|isort|flake8|pylint|build|site|sysconfig)$/;
 // `fetch` e `pull` portano qui; push, archive, bundle, send-email, un alias e gli altri restano fuori.
 const GIT = elenco(`status log diff show add commit checkout switch branch pull fetch clone init merge rebase stash restore reset tag remote config blame rev-parse rev-list
