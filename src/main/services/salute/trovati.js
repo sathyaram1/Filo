@@ -84,8 +84,9 @@ const PERCHE = {
   segreto: 'Guardo solo il nome. Il file non l\'ho aperto, e al modello non è andato niente.',
 };
 
-// Il primo è la proposta, il secondo il no: hanno lo stesso peso. `tieni`: il nome della cartella da cui non si toglie.
-function pulsanti(t, { tieni = '' } = {}) {
+// Il primo è la proposta, il secondo il no: hanno lo stesso peso. `tieni`: quale copia resta, come la nomina il pulsante;
+// `via`: dove stanno le altre, per l'hover.
+function pulsanti(t, { tieni = '', via = '' } = {}) {
   const lascia = (nome, hover = 'Non te lo chiedo più') => ({ nome, risposta: 'lascia', hover });
   const mostra = { nome: 'Mostra', risposta: 'mostra', hover: 'Apro la cartella in cui sta' };
   if (t.stato === 'lasciato' || t.stato === 'spento') return [{ nome: 'Annulla', risposta: 'annulla', hover: t.stato === 'spento' ? 'Torna a partire da solo' : 'Torno a chiedertelo' }];
