@@ -909,6 +909,20 @@ async function dopoIlRiavvio() {
   await salva(p.id);
   await prossimoDubbio(p.di ? pianoDi(p.di) : p);
 }
+// L'antivirus di Windows lo può accendere anche l'utente, senza riavviare: l'allarme nel resoconto se ne va da solo.
+let prossimaDifesa = 0;
+async function guardaDifesa() {
+  const ora = _dip.adesso();
+  const scoperti = stato.piani.filter((p) => p.finito && ora - p.finito < 7 * GIORNO && p.fatte.some(SS().scoperto));
+  if (!scoperti.length || ora < prossimaDifesa) return;
+  prossimaDifesa = ora + RIPROVA_MS;
+  if (await _dip.difesa() !== true) return;
+  for (const p of scoperti) {
+    p.fatte = p.fatte.map((v) => (SS().scoperto(v) ? { ...v, difesa: true, riavvio: false } : v));
+    p.resoconto = testoFinale(p);
+    await salva(p.id);
+  }
+}
 // Il pulsante del BIOS segue il caricatore: chi lo collega non deve cercare dove riprovare.
 function guardaCorrente() {
   const p = stato && stato.piani.find((x) => x.genere === 'bios' && x.stato === 'proposta' && x.manca);
