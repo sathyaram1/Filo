@@ -16,7 +16,12 @@ const rimettiVideo = ({ t, d }) => `(()=>{const fine=Date.now()+20000;const prov
 if(Math.abs(v.duration-${Number(d)})<1){if(v.paused&&v.currentTime<${Number(t)}-1)v.currentTime=${Number(t)};return}
 if(Date.now()<fine)setTimeout(prova,500)};prova()})()`;
 
-const attesa = (ms) => new Promise((r) => setTimeout(() => r(null), ms));
+// Come il browser, che lo chiede solo a una pagina che l'utente ha toccato.
+const AVVISA = `(()=>{if(!navigator.userActivation||!navigator.userActivation.hasBeenActive)return false;
+const e=document.createEvent('BeforeUnloadEvent');e.initEvent('beforeunload',false,true);window.dispatchEvent(e);
+return e.defaultPrevented||(typeof e.returnValue==='string'&&e.returnValue!=='')})()`;
+
+const attesa = (ms, v = null) => new Promise((r) => setTimeout(() => r(v), ms));
 const vivo = (wc) => !!wc && !wc.isDestroyed();
 
 class PrimaDiAggiornare {
