@@ -255,7 +255,7 @@
       else if (antivirus && av.possibile === false) lascia('quello di Windows non può prendere il suo posto');
       else if (nominati.includes(p.id)) out.togliere.push(v);
       // Un antivirus non si apre mai: «mai aperto» non vuol dire «mai servito», se è lui quello acceso.
-      else if (u.stato !== 'mai' || c === 'mano' || (antivirus && !(av.difesa === true && !acceso(p, av)))) out.chiedere.push(v);
+      else if (u.stato !== 'mai' || c === 'mano' || decisi.includes(p.id) || (antivirus && !(av.difesa === true && !acceso(p, av)))) out.chiedere.push(v);
       else out.togliere.push(v);
     }
     return out;
