@@ -411,7 +411,7 @@
     // ── computer ──
     ESEGUI_COMANDO: {
       via: ['computer', 'comando'], risultato: true,
-      description: 'un comando shell per chiamata (la cartella resta); spiegazione: cosa fa, in prima persona, per chi non conosce il terminale. Per cancellare file c\'è file(elimina). «[dato riservato]» scrivilo così, fra apici, anche nei link, nelle ricerche e negli appunti: il valore lo mette Filo. Se ce n\'è più d\'uno, con le parole che ha accanto: «[dato riservato: codice di verifica]».',
+      description: 'un comando shell per chiamata (la cartella resta); spiegazione: cosa fa, in prima persona, per chi non conosce il terminale. Per cancellare file c\'è file(elimina). «[dato riservato]» scrivilo così, fra apici, anche nei link, nelle ricerche e negli appunti: il valore lo mette Filo. Se ce n\'è più d\'uno, con le parole che ha accanto o il suo posto: «[dato riservato: codice di verifica]», «[dato riservato: ultimo]», «[dato riservato: tutti]».',
       properties: { comando: S(), spiegazione: S() }, required: ['comando', 'spiegazione'],
     },
     VEDI_SCHERMO: {
