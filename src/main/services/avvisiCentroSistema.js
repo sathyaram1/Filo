@@ -1,6 +1,6 @@
 // Ciò che gli avvisi al centro (#4306) chiedono al sistema oltre alle letture della home: la finestra in cui si lavora, se
 // è a schermo intero, la carica dei dispositivi Bluetooth. Gli script di Windows e Mac stanno in batteriaSistema.js, con
-// quelli della batteria; su Linux si legge da qui. Prove: tests/unit/avvisiCentroSistema.test.mjs.
+// quelli della batteria; su Linux si legge da qui.
 'use strict';
 
 const fs = require('node:fs');
