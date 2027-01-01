@@ -137,7 +137,7 @@ test('con Download su un altro disco niente si promette né si tocca: lo spazio 
     const voci = [...await File.installatori(dir, [{ file: 'BlenderSetup.exe', prodotto: 'Blender', versione: '4.1' }], programmi), ...await File.zip(dir)];
     assert.deepEqual(voci.map((v) => [v.nome, v.dubbio, !!v.chiedibile]), [['BlenderSetup.exe', 'sta su un altro disco', false], ['rilievo.zip', 'sta su un altro disco', false]]);
     assert.deepEqual(await File.temporanei(dir, fra(8)), []);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  } finally { process.env.HOME = casa; }
 });
 
 test('dei temporanei solo gli avanzi vecchi, e delle cache solo quelle note di un programma chiuso', async () => {
