@@ -49,6 +49,7 @@
       case 'aggiornamenti.automatici': return $('aggiornamentiAutomatici').checked;
       case 'aggiornamenti.installa': return $('aggiornamentiInstalla').value === 'chiusura' ? 'chiusura' : 'avvio';
       case 'aggiornamenti.ogniOre': return window.SN_CONST.oreControlloAggiornamenti({ aggiornamenti: { ogniOre: Number($('aggiornamentiOgniOre').value) } });
+      case 'aggiornamenti.fermoMinuti': return window.SN_CONST.minutiFermoAggiornamenti({ aggiornamenti: { fermoMinuti: Number($('aggiornamentiFermoMinuti').value) } });
       case 'aggiornamenti.canale': return canaleScelto();
       case 'bluetoothSondaggio': return sondaggioBluetooth($('bluetoothSondaggio').value);
       case 'bluetoothSondaggioFuori': return sondaggioBluetooth($('bluetoothSondaggioFuori').value);
