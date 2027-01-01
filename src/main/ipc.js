@@ -673,9 +673,9 @@ function registerIpcHandlers() {
     return { ok: true, risposta: v.risposta, digita: v.digita === true, parti: v.parti, gettone, ...(v.avviso ? { avviso: v.avviso } : {}) };
   });
   ipcMain.on('shell:annulla', (event, { gettone } = {}) => {
-    const c = comandiDaConfermare.get(gettone);
+    const c = DaConfermare.leggi(gettone);
     if (!c || c.chi !== event.sender.id) return;
-    comandiDaConfermare.delete(gettone);
+    DaConfermare.togli(gettone);
     contaSe('confermaRisposta', gettone, 'rifiutata');
   });
 
