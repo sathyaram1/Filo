@@ -156,6 +156,83 @@ test('il riavvio si propone, e dopo si rilegge: ciò che Windows propone ancora 
   const v = await Salute.vista({ id: g.id, tipo: 'resoconto' });
   assert.match(v.testo, /Ho installato il driver .*Non fatto: un aggiornamento di Windows/);
   assert.equal(v.riavvio, undefined);
+  // Anche un driver completato dal riavvio si riporta indietro, e da sé Filo non lo rimette più.
+  assert.equal((await Salute.indietro(g.id, 'd-1')).ok, true);
+  c.offerte = offerte({ windows: [] });
+  c.adesso += 8 * GIORNO;
+  await Salute.controlla();
+  const dopo = await Salute.proponi({ chiesto: true });
+  assert.equal(dopo.piano, undefined, 'neanche chiedendo del computer in generale');
+  assert.deepEqual((await Salute.proponi({ chiesto: true, gruppo: 'driver' })).piano.voci.map((x) => x.id), ['d-1'], 'chiesto apposta sì');
+});
+
+test('«Riprova» rifà solo ciò che non è riuscito, nello stesso messaggio', async () => {
+  c.esiti['d-1'] = { ok: false, causa: 'scarica' };
+  const g = await giro();
+  assert.match(g.resoconto, /Non fatto: il driver/);
+  assert.equal((await Salute.vista({ id: g.id, tipo: 'resoconto' })).riprova, true);
+  c.esiti = {};
+  c.passi = [];
+  const r = await Salute.riprova(g.id);
+  assert.equal(r.ok, true, r.error);
+  await r.fine;
+  const v = await Salute.vista({ id: g.id, tipo: 'resoconto' });
+  assert.deepEqual([c.passi, v.riprova], [['ripristino', 'd-1'], undefined]);
+  assert.match(v.testo, /Ho installato .*un aggiornamento di Windows e il driver/);
+  assert.doesNotMatch(v.testo, /Non fatto/);
+});
+
+test('un programma lasciato alla domanda non finisce più da solo sotto «Sistema tutto»', async () => {
+  const mcafee = (difesa) => offerte({ windows: [], driver: [], antivirus: { possibile: true, difesa, altri: [{ nome: 'McAfee', attivo: !difesa }] } });
+  computer({ installati: [programma('p-mc', 'McAfee LiveSafe')], offerte: mcafee(false) });
+  assert.equal((await Salute.proponi({ chiesto: true })).aParte, 'programmi');
+  c.offerte = mcafee(true); // la prova è scaduta
+  c.adesso += 8 * GIORNO;
+  await Salute.controlla();
+  const r = await Salute.proponi({ chiesto: true });
+  assert.ok(!r.piano || !r.piano.voci.some((v) => v.id === 'p-mc'));
+});
+
+test('chi chiede del computer ha subito una risposta coi dati dell\'ultima volta; la prima volta gli aggiornamenti arrivano dopo', { timeout: 20000 }, async () => {
+  let trovati;
+  c.cerca = new Promise((ok) => { trovati = ok; });
+  const r = await Salute.proponi({ chiesto: true });
+  assert.match(r.testo, /li sto ancora cercando/);
+  assert.equal(r.piano, undefined, 'senza sapere degli antivirus e degli altri account non si toglie niente da soli');
+  trovati();
+  await finoA(async () => (await Salute.controlla()) === 'detto');
+  assert.match((await ultimo('proposta')).text, /un aggiornamento di Windows/);
+  // Una settimana dopo, con una ricerca che non finisce: bastano gli ultimi.
+  c.adesso += 8 * GIORNO;
+  c.cerca = new Promise((ok) => { trovati = ok; });
+  assert.ok((await Salute.proponi({ chiesto: true })).piano.voci.some((v) => v.id === 'w-1'));
+  trovati();
+});
+
+test('un sì dato il giorno dopo senza risposta da Windows Update fa ciò che c\'era scritto', async () => {
+  const r = await Salute.proponi({ chiesto: true });
+  await ultimo('proposta');
+  await new Promise((x) => setTimeout(x, 20));
+  c.adesso += 2 * GIORNO;
+  c.offerte = { ...offerte(), windows: null, driver: null };
+  const s = await Salute.sistema(r.id);
+  assert.deepEqual([s.ok, s.cambiato], [true, undefined], s.testo);
+  await s.fine;
+  assert.deepEqual(c.passi, ['ripristino', 'w-1', 'd-1', 'p-opera']);
+});
+
+test('coi driver spenti a NVIDIA non si chiede; se il modello tace, la settimana dopo si rigiudica', async () => {
+  let giudizi = 0;
+  computer({ installati: [] });
+  Salute.imposta({ chiama: async () => { giudizi += 1; return { text: JSON.stringify({ parla: false, rari: [], avvii: [], aggressivi: [], frase: '' }) }; } });
+  c.installati = [programma('p-opera', 'Opera')];
+  assert.equal(await Salute.controlla(), 'niente');
+  assert.equal(c.ricerche.at(-1).driver, true);
+  await St.updateSettings({ salute: { driver: false } });
+  c.adesso += 8 * GIORNO;
+  await Salute.controlla();
+  Salute.imposta({ chiama: async () => ({ text: '' }) });
+  assert.deepEqual([giudizi, c.ricerche.at(-1).driver], [2, false]);
 });
 
 test('il BIOS ha un sì a parte: mai sotto «Sistema tutto», mai senza corrente, e il riavvio è quello che ha detto il pulsante', async () => {
