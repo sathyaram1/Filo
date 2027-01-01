@@ -54,8 +54,9 @@ async function pagina(app, url) {
 
 test('si chiude e si riapre com\'era: schede, silenzio, scheda davanti, scorrimento, finestra, testo; la riga nel filo lo dice', async ({ testServer }) => {
   const dati = cartellaTemporanea('filo-da-fermo-');
-  const lunga = testServer.html('<title>Lunga</title><div style="height:6000px">alto</div><p id="fondo">fondo</p>');
-  const altra = testServer.html('<title>Altra</title><p>altra</p>');
+  const lunga = testServer.html('<title>Lunga</title><div style="height:120000px">alto</div><p id="fondo">fondo</p>');
+  // Qui scorre un riquadro, non la pagina: come nella posta o in una chat.
+  const altra = testServer.html('<title>Altra</title><body style="margin:0"><div id="s" style="height:100vh;overflow:auto"><div style="height:9000px">alto</div>fine</div>');
   const bozza = testServer.html('<title>Bozza</title><textarea id="t" style="width:300px;height:80px"></textarea>');
   let app = await lancia(dati);
   try {
