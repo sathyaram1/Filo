@@ -192,17 +192,23 @@
   const candidato = (p, dalModello) => !!p.nome && p.chiave && (noto(p) ? true : dalModello.includes(p.id) && !S().protetto({ nome: p.nome, editore: p.editore }));
 
   const ultimo = (t) => String(t || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop().toLowerCase();
-  /** L'uso scritto da Windows per questo account: per cartella, per eseguibile e per collegamento. → ts, 0 senza data, null mai */
+  /**
+   * L'uso scritto da Windows per questo account. → ts, 0 senza data, null mai. Il collegamento può chiamarsi in un altro
+   * modo («Browser Opera») e al posto del percorso può esserci l'identificativo dell'app: basta la prima parola del nome.
+   * Chi somiglia per caso diventa una domanda; il contrario toglierebbe un programma usato.
+   */
   function usatoIl(p, uso) {
     const exe = ultimo((/([^"]+?\.exe)/i.exec(p.icona || '') || [])[1]);
     const suo = exe && !/^(?:unins|uninst|setup|install|msiexec)/.test(exe) ? exe : '';
     const dir = ultimo(p.dove);
     const nome = nomePiatto(p);
+    const prima = nome.split(' ')[0];
     let t = null;
     for (const u of uso) {
       const q = String(u.nome || '').toLowerCase();
       const lnk = q.endsWith('.lnk') ? S().piatto(ultimo(q).slice(0, -4)) : '';
-      if ((suo && ultimo(q) === suo) || (dir.length > 2 && q.includes(`\\${dir}\\`)) || (lnk.length > 2 && (nome.includes(lnk) || lnk.includes(nome)))) t = Math.max(t || 0, Number(u.quando) || 0);
+      const suoNome = prima.length > 2 && (` ${S().piatto(q)} `.includes(` ${prima} `) || (prima.length > 3 && !q.includes('\\') && q.includes(prima)));
+      if (suoNome || (suo && ultimo(q) === suo) || (dir.length > 2 && q.includes(`\\${dir}\\`)) || (lnk.length > 2 && (nome.includes(lnk) || lnk.includes(nome)))) t = Math.max(t || 0, Number(u.quando) || 0);
     }
     return t;
   }
