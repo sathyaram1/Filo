@@ -6,6 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync, rmSync, readdirSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
+import { conLeCarteSotto } from './helpers/tastiHome.mjs';
 
 const SHOTS = 'tests/.shots/editor-dal-campo';
 
