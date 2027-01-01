@@ -753,9 +753,13 @@
     // non ha trovato posto. `chiestaNelPiu`: quella che l'utente ci ha messo. Le mosse che la home fa da sé non lo dicono.
     let daDire = false;
     let chiestaNelPiu = null;
+    const spente = lista(m.spente).filter((id) => ID_SISTEMA.includes(id));
     const fine = (layout, errore) => {
-      const n = normalizza(layout);
       if (errore) return { layout: prima, cambiato: false, errore };
+      // La prima mossa su un'app della griglia di partenza la fa dell'utente: da qui Filo non la rifà più.
+      const suoi = ['griglia', 'riposti', 'misure'];
+      const sua = prima.partenza && layout.partenza && !['ripristina', 'riprendi', 'collegamenti', 'colloca'].includes(tipo) && suoi.some((k) => !uguali(layout[k], prima[k]));
+      const n = normalizza(sua ? { ...layout, partenza: false } : layout);
       const spinte = daDire ? n.riposti.filter((x) => x !== chiestaNelPiu && !prima.riposti.includes(x)) : [];
       return { layout: n, cambiato: !uguali(n, prima), ...(spinte.length ? { spinte } : {}) };
     };
