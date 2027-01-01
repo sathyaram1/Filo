@@ -12,7 +12,6 @@ module.exports = function register(on, ctx) {
   const controllaUscita = require('../contatoriSicurezza').contaUscite(portaUscite);
   const contatori = () => globalThis.SN_CONTATORI_MAIN || null;
   const { soloFilo: soloSuperficiDiFilo } = require('./origine');
-  const { fontiDellaChat } = require('../autonomiaFonti');
   const { SN_CONST } = globalThis;
   const FiloMem = globalThis.SN_FILO_MEMORY;
   const FiloState = globalThis.SN_FILO_STATE;
