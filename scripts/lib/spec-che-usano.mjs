@@ -257,7 +257,7 @@ export function specCheUsano(changed, sorgenti) {
   return new Map([...new Set(changed)].map((f) => [f, usatoDa.get(f) || []]));
 }
 
-/** Per ogni file cambiato, `[file, area, partono, uso]`: gli spec che porta per nome o per uso, quelli che ne partono, e quelli per uso. PURA. */
+/** Per ogni file cambiato, `[file, area, partono, uso]`: gli spec per nome o uso, quelli che ne partono, quelli per uso. PURA. */
 function areeDi({ changed, tracked, sorgenti, soglia = SOGLIA_AREA }) {
   const vivi = new Set(tracked.map(senzaEstensione));
   return [...specCheUsano(changed, sorgenti)].map(([f, uso]) => {
