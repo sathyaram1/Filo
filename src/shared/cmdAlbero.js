@@ -532,7 +532,9 @@
       }
     };
     scendi(albero, [], []);
-    const soloTesto = (n) => n.tipo !== 'semplice' || !n.parole.length || LEGGONO.some((s) => s.has(programOf(testoDellaParola(n.parole[0]) || '')));
+    // Di un documento in ingresso stampano il testo, o non lo guardano.
+    const leggono = [P.LETTORI, P.STAMPANO, P.SOLO_NOMI];
+    const soloTesto = (n) => n.tipo !== 'semplice' || !n.parole.length || leggono.some((s) => s.has(programOf(testoDellaParola(n.parole[0]) || '')));
     const tutti = [...comandiDi(albero)];
     for (const n of tutti) {
       for (const r of n.rimandi) {
