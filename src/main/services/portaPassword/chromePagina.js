@@ -139,8 +139,11 @@ async function esporta({ driver, browser, lancia, salvaIn, arrivato, segnale, pa
       const s = salvaCon(await albero(x));
       if (!s) continue;
       if (++provati > 3 || !await mani.nomeFile(x, s.campo)) return 'guidata';
-      const poi = salvaCon(await albero(x));
-      if (!poi || poi.campo.valore !== salvaIn) return 'guidata';
+      const poi = await finche(tempi.scritto, async () => {
+        const p = salvaCon(await albero(x));
+        return p && p.campo.valore === salvaIn ? p : null;
+      });
+      if (!poi) return 'guidata';
       if (!await mani.salva(x, poi.tasto)) return 'guidata';
       salvato = Date.now();
       return null;
