@@ -664,7 +664,8 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
   giro = null;
   giroInCorso = false;
   soloTagDiRilascio(au);
-  Object.assign(stato, nuovoStato(), { attivo: true, automatici, chiesta, annuncia, modo, canale, ogniOre });
+  Object.assign(stato, nuovoStato(), { attivo: true, automatici, chiesta, annuncia, modo, canale, ogniOre, fermoMinuti });
+  cartaMostrata = false;
   senzaInstallatore.clear();
   regola();
   au.on('checking-for-update', () => {
