@@ -170,7 +170,11 @@
     scriviLucchetto();
     disponi();
     new ResizeObserver(() => { if (sciolta && !foto) api.posa(); }).observe(d.form);
-    chrome.runtime.onMessage.addListener((msg) => { if (msg && msg.type === MSG().PANNELLO_APP_CAMBIATO && msg.app === APP) daStato(msg); });
+    chrome.runtime.onMessage.addListener((msg) => {
+      if (!msg) return;
+      if (msg.type === MSG().PANNELLO_APP_CAMBIATO && msg.app === APP) daStato(msg);
+      else if (msg.type === MSG().PANNELLO_APP_COMANDO && msg.azione === 'usa') usaAParole(String(msg.elemento || ''));
+    });
     d.send({ type: MSG().PANNELLO_APP_LEGGI, app: APP }).then(daStato, () => {});
   }
 
