@@ -129,7 +129,7 @@ async function segnaFonte(chatId, fontiLette, f, { giaVista = false } = {}) {
   if (!f || !Array.isArray(fontiLette)) return;
   const voce = { classe: f.classe, campo: f.campo || null, chiave: String(f.chiave || ''), motivo: String(f.motivo || ''), ts: new Date().toISOString() };
   const gia = fontiLette.find((x) => x && x.chiave === voce.chiave && x.classe === voce.classe);
-  if (gia && (giaVista || Date.now() - Date.parse(gia.ts) < STESSA_LETTURA_MS)) return;
+  if (gia && (giaVista || Math.abs(Date.now() - Date.parse(gia.ts)) < STESSA_LETTURA_MS)) return;
   if (gia) gia.ts = voce.ts; else fontiLette.push(voce);
   if (chatId && FiloChats && FiloChats.segnaFonti) {
     try { await FiloChats.segnaFonti(chatId, [voce]); } catch (e) { console.warn('[Filo] fonte della chat non archiviata:', e?.message || e); }
