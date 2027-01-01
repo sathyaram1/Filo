@@ -590,6 +590,10 @@
         if (motivi.length) out.motivi = motivi.slice(-50);
         // Riscrive il messaggio spontaneo che lo precede invece di aggiungersi (src/shared/filoCoda.js, siFonde).
         if (turn.fonde) out.fonde = true;
+        const s = turn.salute;
+        if (s && typeof s.id === 'string' && ['proposta', 'resoconto', 'dubbio'].includes(s.tipo)) {
+          out.salute = { id: s.id.slice(0, 60), tipo: s.tipo, ...(typeof s.voce === 'string' && s.voce ? { voce: s.voce.slice(0, 80) } : {}) };
+        }
       }
       // Di una finestra guardata resta il nome (#778): l'immagine e quello che c'era non entrano nell'archivio.
       const guardate = [
