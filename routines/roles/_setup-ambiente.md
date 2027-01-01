@@ -9,5 +9,5 @@ git fetch origin main
 git rebase origin/main
 ```
 
-Senza `scrot` si prosegue. Un'altra che cade per la rete si riprova una volta. Se no chiudi il giro: un conflitto non si
-rattoppa.
+Senza `scrot` si prosegue: le schermate le compone Electron. Un'altra riga che cade per la rete si riprova una volta. Se non
+riesce chiudi il giro: un conflitto non si rattoppa.
