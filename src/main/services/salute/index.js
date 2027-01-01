@@ -531,6 +531,7 @@ async function perPreferenze() {
 }
 async function toglieDaNonToccare(nome) {
   await carica();
+  lunga.riammessa(stato, stato.daNonToccare.filter((x) => x.nome === nome).map((x) => x.chiave).filter(Boolean));
   stato.daNonToccare = stato.daNonToccare.filter((x) => x.nome !== nome);
   await salva('*');
   return { ok: true };
