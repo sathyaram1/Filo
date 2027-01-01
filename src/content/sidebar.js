@@ -1290,6 +1290,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     while (dopo && !dopo.classList.contains('sn-sidebar-msg-user')) dopo = dopo.nextElementSibling;
     conv.insertBefore(el, dopo);
     conv.scrollTop = conv.scrollHeight;
+    cambiato();
   }
 
   function appendChatMessage(role, text, { nelFilo = true, catena = null } = {}) {
