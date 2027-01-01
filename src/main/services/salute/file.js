@@ -250,6 +250,9 @@ async function cache(processi, { piattaforma = process.platform, R = radici() } 
   return out;
 }
 
+// Le cartelle che l'elenco di sopra spiega già.
+const cartelleCache = async (R = radici()) => (await Promise.all(CACHE_NOTE.flatMap((c) => c[process.platform] || []).map((d) => espandi(d, R)))).flat();
+
 // ── L'ultimo controllo, e il gesto ──────────────────────────────────────────
 // Il piano può essere di ore o di giorni prima: qui si riguarda il disco, voce per voce. '' se si può, o la causa.
 const PESANTI = new Set(['disco', 'modello', 'resto']);
