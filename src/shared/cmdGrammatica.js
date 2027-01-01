@@ -258,7 +258,7 @@
       this.spazi();
       const daQui = this.i;
       const parola = this.parola();
-      if (this.i === daQui || (this.zsh && op.endsWith('&') && /-./.test(`${testoDi(parola)}.`) && testoDi(parola) !== '-')) no();
+      if (this.i === daQui) no();
       // Il nome dopo `>&` bash lo espande due volte, anche fra apici.
       if (op.endsWith('&') && parola.pezzi.some((x) => x.citato)) no();
       const r = { op, parola };
