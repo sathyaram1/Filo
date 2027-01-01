@@ -97,6 +97,13 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     return nuovo;
   }
   const supera = (s, quale) => { for (const t of s.trovati) if (APERTI.includes(t.stato) && quale(t)) { t.stato = 'superato'; _dip.cambiata(t.id); } };
+  async function senzaFile(s) {
+    const spariti = new Set();
+    for (const t of s.trovati) if (APERTI.includes(t.stato) && t.percorso && !await esiste(t.percorso)) spariti.add(t.id);
+    supera(s, (t) => spariti.has(t.id));
+  }
+  // Un file buttato da un'altra pagina di Filo: la sua domanda si chiude subito, non al controllo dopo.
+  async function buttato() { await senzaFile(await carica()); await salva('*'); }
 
   // Una cosa al giorno, quando c'è qualcuno che la legge; anche «Sistema tutto» conta. Chi era già stato chiesto non torna.
   async function parla(cfg, disco) {
