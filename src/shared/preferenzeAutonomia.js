@@ -24,7 +24,7 @@
 
   const VOCI = [
     // Il livello di autonomia è il primo freno: alzarlo è costo 4, abbassarlo 1 (#1312), con la regola di Preferenze.
-    // Senza le impostazioni attuali ogni cambio vale alzarlo, e yolo non si sceglie finché manca il guardiano.
+    // Senza le impostazioni attuali ogni cambio vale alzarlo.
     // Sta in fondo perché i sinonimi corti («auto») trovino prima le voci di sopra.
     {
       scrive: ['autonomia.livello'],
