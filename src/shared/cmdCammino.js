@@ -56,7 +56,10 @@
       }
       return fatte.get(k).map((c) => c || s.c);
     };
-    const senzaDoppi = (stati) => [...new Map(stati.map((s) => [chiave(s), s])).values()];
+    const senzaDoppi = (stati) => {
+      if ((passi += stati.length) > PASSI_MAX) throw new Troppo();
+      return [...new Map(stati.map((s) => [chiave(s), s])).values()];
+    };
     const unisci = (...gruppi) => {
       const out = senzaDoppi(gruppi.flat());
       if (out.length <= STATI_MAX) return out;
