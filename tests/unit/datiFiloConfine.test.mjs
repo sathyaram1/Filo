@@ -219,7 +219,7 @@ test('#2401 — un cambio di cartella, un jolly o un valore incerto non portano 
   }
   fermi(posix[1], ['for f in {~/.config/*/storage.json,a}; do cat "$f"; done', 'for f in {..,a}/.config/*/storage.json; do cat $f; done']);
   fermi(MAC, ['cat .*./../Users/mario/Library/Application*/Filo/storage.json']);
-  fermi(WIN, ['echo a\ufeff#;cat ~/AppData/Roaming/F*/storage.json', 'echo a\u0085#;cat ~/AppData/Roaming/F*/storage.json']);
+  fermi(WIN, ['echo a\ufeff#;cat ~/AppData/Roaming/F*/storage.json', 'cat\u0085~/AppData/Roaming/F*/storage.json']);
 });
 
 test('le dimensioni delle cartelle si chiedono anche con la cartella dati nel conto: du non legge i file', () => {
