@@ -41,26 +41,24 @@ const ricordo = (dati) => {
   return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null;
 };
 
-test('scaricato l\'aggiornamento compare «Riavvia e aggiorna»: il clic lancia l\'installatore visibile e chiude Filo', async ({ app, avvisi, shell }) => {
+const cartaPronta = (page) => page.locator('#accade .dash-carta[data-tipo="avviso"]', { hasText: 'Riavvia e aggiorna' });
+
+test('scaricato l\'aggiornamento Filo tace; dopo un giorno la home ha «Riavvia e aggiorna», che lancia l\'installatore visibile e chiude Filo', async ({ app }) => {
   const { dati, file } = cacheFinta();
   await updaterFinto(app, { cartella: dati });
+  const page = await home(app);
   await scaricato(app, file);
+  await expect.poll(() => ricordo(dati)?.versione).toBe('0.2.234');
+  await app.evaluate(() => globalThis.__prova.registro.giro());
+  expect((await registro(app)).avvisi).toEqual([]);
+  await expect(cartaPronta(page)).toHaveCount(0);
 
-  const vista = await avvisi();
-  const carta = vista.locator('.shell-notif.show', { hasText: '0.2.234' });
-  await expect(carta).toBeVisible({ timeout: 10_000 });
-  await expect(carta.locator('.shell-notif-msg')).toContainText('si installa la prossima volta che apri Filo');
-  const pulsante = carta.locator('.shell-notif-action', { hasText: 'Riavvia e aggiorna' });
-  await expect(pulsante).toBeEnabled();
+  // Senza ricaricare: la home aperta la riceve da sola.
+  await unGiornoDopo(app);
+  await expect(cartaPronta(page)).toContainText('La versione 0.2.234 aspetta: il computer non è mai rimasto fermo per 10 minuti', { timeout: 10_000 });
   mkdirSync(SHOTS, { recursive: true });
-  await vista.screenshot({ path: join(SHOTS, 'aggiornamento-avviso.png') });
-  const sfondo = () => vista.evaluate(() => getComputedStyle(document.querySelector('.shell-notif')).backgroundColor);
-  const chiaro = await sfondo();
-  await shell.emulateMedia({ colorScheme: 'dark' });
-  await expect.poll(sfondo).not.toBe(chiaro);
-  await vista.screenshot({ path: join(SHOTS, 'aggiornamento-avviso-scuro.png') });
-
-  await pulsante.click();
+  await cartaPronta(page).screenshot({ path: join(SHOTS, 'aggiornamento-carta-pronto.png') });
+  await cartaPronta(page).locator('.dash-carta-az.principale').click();
   await expect.poll(async () => (await registro(app)).lanciati.length).toBe(1);
   const r = await registro(app);
   expect(r.lanciati[0]).toEqual({ cmd: file, argv: ['--updated', '--force-run'] });
