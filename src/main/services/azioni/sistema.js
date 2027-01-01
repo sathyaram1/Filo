@@ -10,20 +10,21 @@ const { Schermo, winOf } = require('../handlersComuni');
 const { Gate } = require('../impostazioniEffettive');
 const Storage = globalThis.SN_STORAGE;
 const {
-  getAssistantCwd, setAssistantCwd, chiaveSchermo, shellDeiComandi, richiestaDaEseguire, cartellaDelComando, displayCwd,
+  getAssistantCwd, setAssistantCwd, chiaveSchermo, shellDeiComandi, richiestaDaEseguire, cartellaDelComando, displayCwd, cartellaMostrata,
   primaVoltaDelTerminale, perimetroLettura, bersagliMostrati, richiestaDiSistema,
 } = require('../porteUscita');
 const { dallaChat } = require('../autonomiaFonti');
 
-async function azioneEseguiComando(action, { sender, confirmed, daChiedere }) {
+async function azioneEseguiComando(action, { sender, confirmed, daChiedere, cartella = '' }) {
   // Si esegue il comando ESATTO classificato: mai una divergenza fra valutato e lanciato.
   const cmd = String(action.comando ?? action.command ?? action.cmd ?? '').trim();
   if (!cmd) return { executed: false, kept: true, output: { command: '', blocked: 'empty' } };
   const shell = (action._perimetro && action._perimetro.shell) || await shellDeiComandi();
   const { runCommand } = require('../terminal');
   // cwd PERSISTENTE: si parte dalla cartella corrente e si cattura quella risultante, così
-  // un `cd` resta valido per il comando dopo e il client aggiorna la barra.
-  const cwd = getAssistantCwd(sender);
+  // un `cd` resta valido per il comando dopo e il client aggiorna la barra. Dopo un sì è quella della domanda (#3783), e
+  // la scheda ci si sposta: l'esito dice al modello dove si trova.
+  const cwd = cartella || getAssistantCwd(sender);
   // Un file che il comando sostituirebbe va prima nel cestino (#1313): se non ci va, il comando non parte.
   const Fiducia = require('../terminaleFiducia');
   const prima = await Fiducia.primaDiLanciare(cmd, action._perimetro);
@@ -224,7 +225,7 @@ async function azioneComandoFinestra(action, { sender }) {
 
 // Modalità terminale: gate duro, indipendente dal livello (#146.6). Con la modalità spenta Filo non esegue ALCUN
 // comando, e il controllo viene prima del gate dei livelli: un terminale spento non fa comparire il box da digitare.
-async function preparaEseguiComando(action, { sender, confirmed, assistente }) {
+async function preparaEseguiComando(action, { sender, confirmed, assistente, perEsecuzione }) {
   const cmd = String(action.comando ?? action.command ?? action.cmd ?? '').trim();
   let s = {};
   try { s = await Storage.getSettings(); } catch (_) {}
@@ -233,15 +234,23 @@ async function preparaEseguiComando(action, { sender, confirmed, assistente }) {
   }
   // La cartella del popup la calcola il main sulla cwd vera, mai l'LLM, e non decide il livello: l'assistente la
   // sposta da sé con `cd`. Se è sparita il comando girerà nella home, e il popup dice quella (#551). Il prefisso `_`
-  // la tiene fuori dalla firma dell'azione (actionSignature), così RUN e CONFIRM combaciano.
-  action._cwd = displayCwd(cartellaDelComando(getAssistantCwd(sender)));
+  // la tiene fuori dalla firma dell'azione (actionSignature), così RUN e CONFIRM combaciano. Al sì vale la cartella
+  // mostrata, per costo, confine ed esecuzione: un `cd` partito intanto o una chat riaperta non la cambiano (#3783).
+  if (confirmed) {
+    const vista = String((bersagliMostrati(sender, action) || {}).cartella || '');
+    perEsecuzione.cartella = vista ? cartellaMostrata(vista) : '';
+    if (vista && !perEsecuzione.cartella) perEsecuzione.richiedi = 'Rifaccio la domanda: la cartella di prima non c\'è più, e il comando girerebbe in quella scritta qui sotto.';
+    else if (!vista) perEsecuzione.seChiede = 'Rifaccio la domanda: quella di prima non diceva in quale cartella sarebbe girato il comando.';
+  }
+  const cartella = perEsecuzione.cartella || cartellaDelComando(getAssistantCwd(sender));
+  action._cwd = displayCwd(cartella);
   // Ripulita qui una volta, la stessa per popup, bottone e conferma (idempotente: la firma regge).
   const AL = globalThis.SN_ACTION_LEVELS;
   if (AL && AL.spiegazioneComando) action.spiegazione = AL.spiegazioneComando(action);
   // La frase che spiega il terminale va coi comandi in chat finché non è stata
   // mostrata (#892); la conferma è un secondo giro della stessa proposta.
   if (cmd && !confirmed && !assistente && await primaVoltaDelTerminale()) action._primaVolta = true;
-  action._perimetro = perimetroLettura(sender);
+  action._perimetro = perimetroLettura(sender, cartella);
   // Il comando si giudica come lo legge la shell che lo eseguirà, e parte con quella stessa (#1072.1: cmd toglie i `^`).
   action._perimetro.shell = await shellDeiComandi();
   // I nomi e i file della cartella Download li ha scelti chi li ha fatti: la classe dell'uscita lo sa (#2987).

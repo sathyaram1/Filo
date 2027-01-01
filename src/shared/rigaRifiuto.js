@@ -69,8 +69,8 @@
     }
     if (r && r.needsConfirm) {
       r = await Conferma.manda(manda, { action, parole, ...(PAGINA_DI_FILO ? {} : { assistente: true }) });
-      // Fermata dalla rilettura, e l'utente ha detto di non mandarla.
-      if (r && !r.executed && r.output && r.output.rilettura) return false;
+      // Fermata dalla rilettura o da una domanda rifatta, e l'utente ha detto di non mandarla.
+      if (r && !r.executed && (r.ripensata || (r.output && r.output.rilettura))) return false;
     }
     if (r && r.executed) return true;
     const o = (r && r.output) || {};

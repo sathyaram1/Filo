@@ -317,6 +317,8 @@ body { container: dash-pagina / inline-size; }
 .dash-carta-voce.piano { color: var(--dash-ink-mute); font-size: 12px; }
 .dash-carta-voce-testo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-carta-voce-coda { flex: none; font-size: 11px; color: var(--dash-ink-mute); font-variant-numeric: tabular-nums; }
+/* Un nome di sito lungo si accorcia dall'inizio: di chi è il sito lo dice la fine. */
+.dash-carta-voce-coda.sito { flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; }
 .dash-carta-voce-ico {
   flex: none;
   width: 16px;

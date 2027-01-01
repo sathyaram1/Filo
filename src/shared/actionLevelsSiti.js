@@ -26,13 +26,19 @@
         '\n\nSe il sì parte, il sito riceve l\'ordine e il pagamento: non si annulla da Filo.'];
     }
     if (b.genere === 'carrello') return ['Mettere nel carrello', ...dove, ...(cosa ? [': ', cosa] : [])];
+    if (b.genere === 'accesso' && b.consenso) {
+      return ['Dare il consenso a un\'altra app', ...dove, ...(cosa ? [' premendo ', cosa] : []), '\n\nL\'app riceve gli accessi elencati nella pagina: leggili prima di dire sì.'];
+    }
+    if (b.genere === 'ignoto') {
+      return cosa ? ['Non so cosa fa questo pulsante: ', cosa, ...dove] : ['Non so cosa fa un pulsante senza scritta', ...dove];
+    }
     if (b.genere === 'accesso') {
       return ['Accedere', ...dove, ...(cosa ? [' con ', cosa] : []),
         b.costo === 4 ? '\n\nIl sito riceve l\'accesso al tuo account.' : '\n\nLa password, se serve, la scrivi tu: Filo non scrive credenziali.'];
     }
+    if (b.genere === 'invio' && b.verbo) return [b.verbo, ...dove, ...(cosa ? [' premendo ', cosa] : []), ...destinatari().parti(b.destinatari)];
     if (b.genere === 'invio') return ['Inviare', ...dove, ...(cosa ? [' con ', cosa] : []), ...destinatari().parti(b.destinatari), '\n\nIl sito riceve quello che c\'è nel modulo.'];
-    const ignoto = b.genere === 'ignoto' ? ['\n\nNon riconosco questo pulsante: non so dire cosa fa.'] : [];
-    return cosa || ignoto.length ? ['Cliccare ', cosa || 'un pulsante senza scritta', ...dove, ...ignoto] : 'Cliccare in una pagina';
+    return cosa ? ['Cliccare ', cosa, ...dove] : 'Cliccare in una pagina';
   }
 
   // Il costo che le regole della pagina danno all'elemento; senza, 0: il motore non clicca niente che costi.
@@ -40,6 +46,7 @@
     const b = a && a._bersaglio;
     return b && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 4 ? b.costo : 0;
   }
+  const bersaglioIncerto = (a) => !!(a && a._bersaglio && a._bersaglio.incerto);
   function fattiDelBersaglio(a) {
     const b = (a && a._bersaglio) || {};
     return [
@@ -322,8 +329,8 @@
       describe: (a) => (alOriginale(a) ? 'Rimettere la pagina nella sua lingua originale' : 'Tradurre la pagina in italiano'),
     },
     // #575, #1656 — dentro una pagina: leggere e navigare partono liberi a ogni livello; il costo di un clic lo leggono le
-    // regole fisse sulla pagina (src/shared/agirePagina.js, in `_bersaglio`, scritto solo dal main). Un pulsante che non
-    // riconoscono vale 3, e lo rivede il guardiano con quello che il motore sa (`fatti`).
+    // regole fisse sulla pagina (`_bersaglio`, scritto solo dal main in azioni/pagina.js): i costi stanno in agirePagina.js.
+    // Dove dalla scritta non si sa quanto è grave (`incerto`) lo rivede il guardiano, con quello che il motore sa (`fatti`).
     ELEMENTI_PAGINA: {
       costo: 0,
       // Guardare comprende scorrere (`verso`) e aspettare che compaia un testo (`cerca`): tutte letture.
@@ -332,7 +339,7 @@
     },
     CLICCA: {
       costo: (a) => costoDelBersaglio(a),
-      ignota: (a) => !!(a && a._bersaglio && a._bersaglio.genere === 'ignoto'),
+      ignota: bersaglioIncerto,
       fatti: fattiDelBersaglio,
       destinatari: (a) => a && a._bersaglio && a._bersaglio.destinatari,
       describe: descriviClic,
@@ -342,8 +349,10 @@
       },
     },
     SCRIVI_NELLA_PAGINA: {
-      // Il sito legge il campo mentre si scrive; una scelta che manda appena cambia costa come un invio.
+      // Il sito legge il campo mentre si scrive; una scelta che manda appena cambia, o un interruttore che Filo non
+      // riconosce, costa come il clic.
       costo: (a) => Math.max(2, costoDelBersaglio(a)),
+      ignota: bersaglioIncerto,
       fatti: fattiDelBersaglio,
       // Quello che Filo scrive in un campo lo legge il sito: passa dalla porta delle uscite come ogni testo che esce.
       uscita: (a) => String((a && (a.testo ?? a.text)) ?? ''),
@@ -351,7 +360,9 @@
         const b = (a && a._bersaglio) || {};
         return [b.scelta ? 'Scegliere ' : 'Scrivere ', cit(String((a && a.testo) ?? '')), b.etichetta ? ' nel campo ' : ' in un campo', ...(b.etichetta ? [cit(b.etichetta)] : []),
           ...(b.sito ? [' su ', cit(b.sito, true)] : []),
-          ...(b.genere === 'invio' ? ['\n\nIl sito invia il modulo appena la scelta cambia: riceve quello che c\'è dentro.'] : []),
+          ...(b.genere === 'ignoto' ? ['\n\nNon so cosa cambia questa scelta.'] : []),
+          ...(b.genere === 'invio' && b.verbo ? [`\n\nÈ una scelta che può ${b.verbo.toLowerCase()} qualcosa.`] : []),
+          ...(b.genere === 'invio' && !b.verbo ? ['\n\nIl sito invia il modulo appena la scelta cambia: riceve quello che c\'è dentro.'] : []),
           ...(a && a._exfil ? [`\n\nIl testo ${a._exfilReason ? `${a._exfilReason}: ` : ''}il sito lo legge appena è scritto. Conferma solo se l'hai chiesto tu.`] : [])];
       },
       describeDone: () => 'Scritto nel campo',

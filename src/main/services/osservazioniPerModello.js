@@ -1058,14 +1058,19 @@ function pagineAgiteForPrompt(actions) {
   if (!Array.isArray(actions)) return '';
   const E = globalThis.SN_ESTERNO;
   const blocks = [];
+  const delSito = (o) => {
+    const busta = E.imbustaCampi({ tipo: 'DATI_PAGINA', max: 40000,
+      campi: { Scritta: o.etichetta, Indirizzo: o.indirizzo, 'Voci della tendina': (Array.isArray(o.voci) ? o.voci : []).join(' | ') } });
+    return busta && `\n${busta}`;
+  };
   for (const a of actions) {
     const tipo = String((a && a.type) || '').toUpperCase();
     const o = a && a._output;
     if (!AGITE.has(tipo) || !o || !o.paginaAgita) continue;
     if (o.credenziale) {
-      blocks.push(`[NON scritto: quel campo${o.etichetta ? ` («${E.perCanaleSistema(String(o.etichetta).slice(0, 80))}»)` : ''} chiede una credenziale `
+      blocks.push('[NON scritto: quel campo chiede una credenziale '
         + '(password, codice, utente di un accesso o dati della carta) e Filo non le scrive mai. Ho mostrato la scheda all\'utente: '
-        + 'digli in una riga cosa deve scrivere lui e dove, poi fermati.]');
+        + `digli in una riga cosa deve scrivere lui e dove, poi fermati.]${delSito(o)}`);
       continue;
     }
     if (o.oltreTetto) {
@@ -1076,8 +1081,7 @@ function pagineAgiteForPrompt(actions) {
       continue;
     }
     if (o.errore) {
-      const voci = Array.isArray(o.voci) && o.voci.length ? ` Le voci sono: ${o.voci.map((v) => E.perCanaleSistema(String(v))).join(' | ')}.` : '';
-      blocks.push(`[NON fatto: ${E.perCanaleSistema(String(o.errore))}.${voci} Se non ci riesci, mostra la scheda all'utente con scheda(mostra) e digli a che punto è rimasto il lavoro.]`);
+      blocks.push(`[NON fatto: ${E.perCanaleSistema(String(o.errore))}. Se non ci riesci, mostra la scheda all'utente con scheda(mostra) e digli a che punto è rimasto il lavoro.]${delSito(o)}`);
       continue;
     }
     if (tipo === 'SCRIVI_NELLA_PAGINA') {

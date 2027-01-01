@@ -155,8 +155,6 @@
     // dell'utente l'azione parte davvero via MSG.FILO_CONFIRM_ACTION.
     if (a._confirm && a._confirm.level >= 2) {
       if (aspetta) gruppo.pendenti.add(a);
-      const domanda = global.SN_ESITO.rigaDellaDomanda(a._confirm);
-      if (!a._rigaChiesta) { a._rigaChiesta = domanda.riga; a._rigaChiestaParti = domanda.parti; }
       const btn = document.createElement('button');
       btn.className = 'dash-action-btn dash-action-btn-primary';
       btn.type = 'button';
@@ -166,12 +164,6 @@
       const isCmd = type === 'ESEGUI_COMANDO';
       const MAX_CMD = global.SN_ESITO.MAX_RIGA;
       const short = cmdText.length > MAX_CMD ? `${cmdText.slice(0, MAX_CMD - 1)}…` : cmdText;
-      // Il testo completo (cosa fa + rischi, #183) vive nel popup. Sul bottone —
-      // che resta solo come ripiego se l'utente annulla — basta la prima riga.
-      const fullText = String(a._confirm.text || '');
-      // I due punti finali annunciano il testo che segue nel popup ("…a tuo
-      // nome:"): sul bottone, dove quel testo non c'è, restano appesi nel vuoto.
-      const shortLabel = global.SN_ESITO.primaRigaConferma(fullText) || 'Esegui';
       // Un comando dice prima a parole cosa fa, e sotto il comando vero (#892).
       const cosa = isCmd ? spiegazioneDi(a) : '';
       const segnaComando = (simbolo) => {
@@ -185,20 +177,29 @@
         codice.textContent = short;
         btn.replaceChildren(riga, codice);
       };
-      if (isCmd) {
-        // Un comando che non sta su una riga va a capo: la pillola si fa riquadro come col «cosa fa».
-        if (cosa || short.length > 60) btn.classList.add('dash-cmd-btn');
-        if (short !== cmdText) btn.title = cmdText;
-        segnaComando('▶');
-      } else {
+      // Il bottone da premere, e di nuovo da premere dopo un no alla domanda rifatta, che può dire un'altra cosa (#3783).
+      const daPremere = () => {
+        const domanda = global.SN_ESITO.rigaDellaDomanda(a._confirm);
+        // Resta la prima: è con lei che l'archivio ritrova la voce da chiudere.
+        if (!a._rigaChiesta) { a._rigaChiesta = domanda.riga; a._rigaChiestaParti = domanda.parti; }
+        if (isCmd) {
+          // Un comando che non sta su una riga va a capo: la pillola si fa riquadro come col «cosa fa».
+          if (cosa || short.length > 60) btn.classList.add('dash-cmd-btn');
+          if (short !== cmdText) btn.title = cmdText;
+          segnaComando('▶');
+          return;
+        }
+        // Il testo completo (cosa fa + rischi, #183) vive nel popup: sul bottone basta la prima riga, senza i due punti
+        // che annunciano il resto.
         if (domanda.parti) {
           const s = document.createElement('span');
           conRiquadri(s, domanda.parti);
           btn.replaceChildren(s);
-        } else btn.textContent = shortLabel;
+        } else btn.textContent = global.SN_ESITO.primaRigaConferma(String(a._confirm.text || '')) || 'Esegui';
         const segnalazione = RA.testoSegnalazione(a);
         if (segnalazione) btn.title = segnalazione;
-      }
+      };
+      daPremere();
       // #159/#414 — le azioni di livello 2 che Filo PROPONE da sé aprono il
       // popup di conferma da sole: marchiamo il bottone perché renderActions lo
       // possa aprire automaticamente. Oltre alle impostazioni (preferenza/
@@ -276,7 +277,6 @@
         if (type === 'CERCA_FOTO') btn.textContent = 'Guardo fra le tue foto…';
         // Le parole di un'altra conversazione non sbloccano niente in questa (#810).
         const qui = !chat || chat === chatAttuale();
-        const chiesta = primaRigaConferma(a);
         const scelti = opts.allegati ? opts.allegati.filter((v) => v.tieni).map((v) => v.id) : [];
         const r = await Conferma.manda(send, {
           action: a, pagina: paginaMia(), parole: qui ? paroleUtente() : [], chatId: chat || chatAttuale() || '',
@@ -288,6 +288,13 @@
         });
         // Partita da un'altra home (#1685.2): l'esito lo porta il suo annuncio, e il lavoro riprende là.
         if (r && r.giaRisposta) return;
+        if (r && r.ripensata) {
+          btn.disabled = false;
+          daPremere();
+          scriviIlNo(a, chat, { gruppo, activity });
+          return;
+        }
+        const chiesta = primaRigaConferma(a);
         // #1373 — la conferma è una pausa del lavoro, non la sua fine: com'è andata (fatta o no) torna al modello, che
         // continua o chiude. Un segreto fermato non torna: il modello cercherebbe un'altra strada per farlo uscire.
         const riprende = !!(r && !r.rejected && !(r.output && r.output.blocked === 'segreto'));

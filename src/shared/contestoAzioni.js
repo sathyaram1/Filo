@@ -49,7 +49,7 @@
   function testoDelSito(action, out) {
     const testo = (v) => (typeof v === 'string' ? v : '');
     const unaRiga = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
-    const letti = [testo(out.titolo), testo(out.testo), testo(out.etichetta), testo(out.cliccato),
+    const letti = [testo(out.titolo), testo(out.testo), testo(out.etichetta), testo(out.indirizzo), testo(out.cliccato),
       ...(Array.isArray(out.voci) ? out.voci.map(testo) : [])];
     const valore = unaRiga(testo(out.valore));
     const scritto = unaRiga(action && (action.testo ?? action.text));

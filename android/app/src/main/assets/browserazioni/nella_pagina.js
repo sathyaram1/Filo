@@ -8,29 +8,29 @@ const elementoDi = (rif) => {
   return el && el.isConnected ? el : null;
 };
 
-// Sul PC queste scritte non hanno un genere loro: fuori da un modulo «Accetto» parte libero. Qui chiedono sempre.
+// Sul PC queste scritte non hanno un genere loro. Qui la domanda dice cosa succede.
 const CANCELLA = /\b(elimina(re)?|cancella(re)?|rimuovi|svuota|disdici|disdire|disattiva|(sposta|metti|butta) nel cestino|cestina|annulla (la |il |l'|tutt[ei] )?(prenotazion|ordin|abbonament|appuntament|iscrizion)[a-z]*|chiudi (l'|il )?(account|conto)|delete|remove|erase|move to (trash|bin)|unsubscribe|deactivate|cancel (my |your |the )?(booking|order|subscription|reservation|appointment|membership)|loschen|entfernen|kundigen|stornieren|supprimer|effacer|eliminar|borrar)\b/;
-const CONDIZIONI = /\b(accett[a-z]*|acconsent[a-z]*|autorizzo|presto il consenso|do il consenso|d'accordo|dichiaro|agree|accept|allow all|i consent|zustimmen|akzeptieren|einverstanden|accepter|j'accepte|acepto|aceptar)\b/;
+const CONDIZIONI = /\b(accett[a-z]*|acconsent[a-z]*|autorizzo|presto il consenso|do il consenso|d'accordo|dichiaro|consenti tutt[io]|agree|accept|allow all|i consent|zustimmen|akzeptieren|einverstanden|accepter|j'accepte|acepto|aceptar)\b/;
 const NON_ACCETTA = /\b(non accett[a-z]*|senza accettare|without accepting|rifiut[a-z]*|reject|decline)\b/;
 const MANDA = /\b(invia(re)?|manda(re)?|rispondi|commenta|pubblica(re)?|send|reply|post|publish|comment|senden|envoyer|enviar)\b/;
 const MESSAGGIO = /\b(messaggi[oa]?|message|email|mail|commento|comment)\b/;
 // Un link che conferma o manda fa partire qualcosa col solo aprirsi.
 const LINK_CHE_FA = /^(conferma(re)?|confirm|invia|send|submit|attiva|activate)\b/;
 
-// Fuori da un modulo la pagina non dice cosa fa un tasto, e l'elenco di ciò che impegna non finirebbe mai: parte senza chiedere
-// solo ciò che di sicuro guarda o si sposta. Un nome che non sta qui sotto chiede.
-// L'elenco (lavoro/nomi_che_spostano.json) è lo stesso delle app, e lo mette qui davanti NellaPagina.kt.
+// Ciò che di sicuro guarda o si sposta lo dicono la regola del PC (R.soloVista) e i nomi interi che il telefono usa anche nelle
+// app (lavoro/nomi_che_spostano.json, davanti a questo per mano di NellaPagina.kt). Un nome che non sta lì chiede. I nomi che
+// contano solo per come cominciano li giudica la regola del PC, che guarda anche il resto: «Mostra a tutti» chiede.
 const nomi = (gruppo) => NOMI_CHE_SPOSTANO[gruppo].join('|').replace(/<([A-Z_]+)>/g, (_, parte) => NOMI_CHE_SPOSTANO.parti[parte]);
-const intero = (gruppo) => new RegExp(`^(${nomi(gruppo)})$`);
-const GUARDA = new RegExp(`^(${nomi('guarda')})\\b`);
-const SI_SPOSTA = intero('intere');
-const FILTRI = intero('filtri');
-const AVANTI = intero('avanti');
-const ALTRO_INSIEME = new RegExp(nomi('insieme'));
-const UNA_MISURA = intero('misure');
+const SI_SPOSTA = new RegExp(`^(${nomi('intere')})$`);
+const UNA_MISURA = new RegExp(`^(${nomi('misure')})$`);
+// Queste scritte non dicono cosa fanno: può essere il passo dopo, o l'ultimo. Lo si giudica dal posto.
+const AVANTI = new RegExp(`^(${nomi('avanti')}|(vai |go )?(avanti|successiv[ao]|seguente|prossim[ao]|proxim[ao]|forward|nachste[rsn]?)|go|${R.SI_SCEGLIE}( .*)?)$`);
 // Lì una scritta generica risponde a qualcosa che sta per succedere.
 const STA_PER = /\b(verra|verranno|sara|saranno|vuoi|stai per|sei sicur[oa]|confermi|si rinnova|will be|do you want|you are about|you're about|are you sure|renews)\b/;
 const DIALOGO = '[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog';
+const ALTRO_INSIEME = new RegExp(nomi('insieme'));
+// «Set» in inglese è «imposta», come sul PC.
+const IMPOSTA = /^set\b/;
 
 const testoDi = (el) => String((el && (el.innerText || el.textContent)) || '').replace(/\s+/g, ' ').trim();
 const nomeVisto = (el) => String(el.innerText || el.value || '').replace(/\s+/g, ' ').trim();
@@ -88,34 +88,24 @@ function importoAccanto(el) {
   return false;
 }
 
-function rifiutaICookie(el, scritta) {
-  if (!R.RIFIUTA_COOKIE.test(scritta)) return false;
-  const avviso = el.closest('[id*="cookie" i], [class*="cookie" i], [id*="consent" i], [class*="consent" i], [role="dialog"], dialog');
-  return /cookie/i.test(scritta) || /cookie/i.test(testoDi(avviso));
-}
-
 // Un tasto con scritto solo «+», «›» o «14» lo spiega il nome per chi non vede: parla di quanti, di quando o di dove si guarda.
 const SOLO_UN_SEGNO = /^[\d\s.:/×✕✖x‹›<>«»←→+−–-]{1,12}$/;
-const { QUANTI, MESI, DI_COSA } = NOMI_CHE_SPOSTANO.parti;
-const SPIEGA_IL_SEGNO = new RegExp(`\\b(${QUANTI}|${MESI}|mese|month|giorno|day|settimana|week|anno|year|pagina|page|foto|photo|immagine|image|slide|tavol[oi]|tables?|disponibil[ei]|available|zoom|successiv[ao]|precedente|next|previous|${DI_COSA})\\b`);
+const SPIEGA_IL_SEGNO = new RegExp(`\\b(${R.QUANTI}|${R.MESE}|mese|month|giorno|day|settimana|week|anno|year|pagina|page|foto|photo|immagine|image|slide|tavol[oi]|tables?|disponibil[ei]|available|zoom|successiv[ao]|precedente|next|previous|finestra|menu|avviso|banner|popup|dialog|window|modal)\\b`);
 
 function siSposta(el, tr, scritta, visto, nomeDetto) {
-  if (tr.campo || /^(range|color|file)$/.test(tr.tag === 'input' ? tr.tipo : '')) return true;
   if (tr.tag === 'a' && !el.hasAttribute('onclick')) {
     const qui = location.href.split('#')[0];
     const [la, dentro] = tr.href.split('#');
     if (/^https?:/i.test(la) && la !== qui) return true;
     if (dentro && la === qui && document.getElementById(dentro)) return true;
   }
-  if (tr.espande || !/^(false)?$/.test(el.getAttribute('aria-haspopup') || '')) return true;
-  if (!scritta) return false;
-  if (/^(tab|option|radio|menuitemradio|checkbox|slider)$/.test(tr.ruolo)) return true;
-  if (R.PREZZO_TESTO.test(scritta)) return false;
-  // Un modulo che manda ha già il suo genere: qui arrivano solo le ricerche.
-  if (tr.inviaModulo || UNA_MISURA.test(scritta) || rifiutaICookie(el, scritta)) return true;
-  if (visto && SOLO_UN_SEGNO.test(visto) && SPIEGA_IL_SEGNO.test(nomeDetto)) return true;
-  if (ALTRO_INSIEME.test(scritta)) return false;
-  return GUARDA.test(scritta) || SI_SPOSTA.test(scritta) || (AVANTI.test(scritta) && !ultimoPasso(el));
+  // Dove porta il link è già detto qui sopra: il resto lo decide la regola del PC, prima da com'è fatto e poi da cosa c'è scritto.
+  const senzaLink = { ...tr, href: '' };
+  if (R.soloVista('', senzaLink)) return true;
+  if (!scritta || R.INTERRUTTORE.test(tr.ruolo) || R.PREZZO_TESTO.test(scritta)) return false;
+  if ((UNA_MISURA.test(scritta) && !IMPOSTA.test(scritta)) || (visto && SOLO_UN_SEGNO.test(visto) && SPIEGA_IL_SEGNO.test(nomeDetto))) return true;
+  if (R.VA_AVANTI.test(scritta) || (AVANTI.test(scritta) && !ALTRO_INSIEME.test(scritta))) return !ultimoPasso(el);
+  return SI_SPOSTA.test(scritta) || R.soloVista(scritta, senzaLink);
 }
 
 function siVede(el) {
@@ -131,12 +121,14 @@ function genereDi(el, tr, nome, valori, visto, nomeDetto) {
   const scrive = tr.campo && !/^(select|checkbox|radio)$/.test(tr.campo.tipo);
   if (g.genere === 'acquisto' || scrive || tr.tag === 'video' || tr.tag === 'audio') return g.genere;
   // Se manda un modulo o ciò che Filo ha scritto, il motivo non è la scritta.
-  if (FILTRI.test(scritta) && !ALTRO_INSIEME.test(scritta) && (g.costo === 0 || /^(scritta|cancella)$/.test(g.perche))) return 'naviga';
+  if (g.costo === 0 && R.FILTRI.test(scritta)) return 'naviga';
   if (CANCELLA.test(scritta)) return 'cancella';
   if (tr.tag !== 'select' && CONDIZIONI.test(scritta) && !NON_ACCETTA.test(scritta)) return 'condizioni';
   if (g.genere === 'accesso') return 'accesso';
   if (MANDA.test(scritta) && (MESSAGGIO.test(scritta) || valori.some((v) => v.lungo))) return 'messaggio';
-  if (g.costo > 0) return g.genere;
+  // Ciò che la regola del PC non riconosce il telefono lo giudica anche dal posto: qui sotto o va da sé o chiede.
+  if (g.costo > 0 && g.genere !== 'ignoto') return g.genere;
+  if (g.perche === 'interruttore') return 'ignoto';
   if (tr.tag === 'a' && LINK_CHE_FA.test(scritta)) return 'invio';
   if (siSposta(el, tr, scritta, R.norma(visto), nomeDetto)) return 'naviga';
   // Un'icona senza nome può fare qualunque cosa: il modello la vede vuota, e l'utente deve saperlo.
@@ -195,7 +187,8 @@ function guarda(rif, testo) {
     cosa: genere === 'acquisto' ? conto.articolo : '',
   };
   const link = tr.tag === 'a' && /^https?:/i.test(tr.href) ? tr.href : '';
-  const impronta = JSON.stringify([qui, detto]);
+  // Quanti l'hanno già fatto non cambia cosa fa il tasto.
+  const impronta = JSON.stringify([qui, { ...detto, nome: R.senzaContatori(nome) }]);
   if (cheOraEra.size > 200) cheOraEra.clear();
   cheOraEra.set(impronta, Date.now());
   return {

@@ -905,9 +905,21 @@
     return 'no';
   }
   // Manda l'azione confermata. La rilettura può fermare una segnalazione: il riquadro lo dice, e un secondo sì la manda.
+  // Se ciò che la domanda mostrava è cambiato (#3783) il main non esegue e la rifà: qui si richiede, e `ripensata` è il no.
   async function mandaDopoIlSi(manda, conferma) {
+    const { action } = conferma;
     const messaggio = { type: global.SN_MSG.MSG.FILO_CONFIRM_ACTION, ...conferma };
-    const r = await manda(messaggio);
+    let r = await manda(messaggio);
+    while (r && !r.executed && r.needsConfirm && r.richiesta) {
+      const { richiesta, describe: text = '', parti, avviso = '', needsConfirm: level } = r;
+      Object.assign(action, r.mostrati);
+      if (action._confirm) Object.assign(action._confirm, { level, text, parti, avviso });
+      const opts = {
+        title: 'Filo chiede conferma', text: `${richiesta}\n\n${text}`, parti: Array.isArray(parti) ? [`${richiesta}\n\n`, ...parti] : null, avviso,
+      };
+      if (await chiedi({ livello: level, opts, action, manda }) !== 'si') return { ...r, ripensata: true };
+      r = await manda(messaggio);
+    }
     const riletta = r && !r.executed && r.output && r.output.rilettura;
     return riletta && await dopoRilettura(riletta) ? manda({ ...messaggio, senzaRilettura: true }) : r;
   }

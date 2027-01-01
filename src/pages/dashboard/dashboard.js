@@ -144,6 +144,7 @@ const percorsiImmagini = new Map();
 //   SN_DASH_VOLUME      l'app Volume della colonna: uscite, chi suona, microfono (#2406)
 //   SN_DASH_ASCOLTO     la carta «In ascolto»: l'audio del lettore, comandato da qui (#3492)
 //   SN_DASH_POSTA       le carte della posta letta in sottofondo: il conto, gli avvisi, le proposte (#535)
+//   SN_DASH_SUGGERIMENTI  la carta «Filo ti suggerisce»: le voci, e il sito che ognuna apre (#3783)
 //   SN_DASH_TASTIERA  un campo solo che prende la battitura, e il doppio tocco di una lettera (#2372)
 //
 // Lo stato che due parti condividono non si copia: si chiede a chi lo
@@ -427,15 +428,18 @@ const Ascolto = self.SN_DASH_ASCOLTO;
 Ascolto.init({ send, avviso: Carte.avviso, disegna: Carte.disegna, volume: () => Sistema.apri('volume') });
 const Posta = self.SN_DASH_POSTA;
 Posta.init({ send, avviso: Carte.avviso, disegna: Carte.disegna });
+const Suggerimenti = self.SN_DASH_SUGGERIMENTI;
+Suggerimenti.init({
+  onSuggestionClick: (s, vicino, posizione) => onSuggestionClick(s, vicino, posizione),
+  aggiornaSuggerimenti: () => loadDashboard({ force: true }).catch(() => {}),
+  iconaDelSito: (url, opz) => iconaDelSito(url, opz),
+});
 Carte.init({
   send,
   accadeEl,
   tieniEl: $('tieni'),
   altroEl: $('altro'),
   refreshLive: () => refreshLive(),
-  onSuggestionClick: (s, vicino, posizione) => onSuggestionClick(s, vicino, posizione),
-  aggiornaSuggerimenti: () => loadDashboard({ force: true }).catch(() => {}),
-  iconaDelSito: (url, opz) => iconaDelSito(url, opz),
   apriRicerca: () => Cerca.apri(),
   decoraProfilo: (btn, ic) => decoraProfilo(btn, ic),
   apriNelFilo: (o) => apriNelFilo(o),
