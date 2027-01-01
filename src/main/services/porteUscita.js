@@ -258,7 +258,13 @@ function statoSulDisco(p) {
   // Un'unità che porta a un altro computer non si guarda nemmeno (#1072): resta da chiedere.
   const u = /^([A-Za-z]):/.exec(String(p || ''));
   try { if (u && require('./shell').unitaDiRete(p).includes(`${u[1].toLowerCase()}:`)) return 'ignoto'; } catch (_) { return 'ignoto'; }
-  try { return require('node:fs').statSync(p).isDirectory() ? 'cartella' : 'file'; } catch (e) {
+  const fs = require('node:fs');
+  try {
+    if (!fs.statSync(p).isDirectory()) return 'file';
+    // Una cartella in cui non si può entrare: un `cd` lì non sposta la shell.
+    fs.accessSync(p, fs.constants.X_OK);
+    return 'cartella';
+  } catch (e) {
     return e && (e.code === 'ENOENT' || e.code === 'ENOTDIR') ? null : 'ignoto';
   }
 }
