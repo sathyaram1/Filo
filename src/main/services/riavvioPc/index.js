@@ -186,8 +186,7 @@ async function unGiro() {
   const f = await leggi();
   if (!f) { tieniSveglio(false); return GIRO_MS; }
   const m = R().motivi(f, cfg, ora);
-  visto = { perche: m, aperti: nomiDi(f.finestre), scade: f.scade };
-  // `elenco`, `ferma`: l'utente sta decidendo sulla carta, e non gli si riavvia sotto le mani.
+  visto = guardato(f, m, cfg);
   if (cfg.acceso && !m.length && !vivo.fase) { tieniSveglio(false); await daSolo(cfg); return GIRO_MS; }
   tieniSveglio(cfg.acceso && R().mancaSoloTempo(m));
   const dire = R().daDire({ ...f, aspetta: a.aspetta }, m, cfg, st.detti, ora);
