@@ -432,6 +432,40 @@ function bozzaPartita() {
   bozzaMandata = false;
 }
 
+// La frase a metà torna con la sua scheda quando Filo si riapre (#4308): la tiene la sessione, col segno di chi l'ha
+// scritta. Ciò che con lei non può tornare (un allegato, una citazione, una risposta all'intervista) si dice, e il riavvio
+// del computer non parte da solo.
+const casellaAlSicuro = self.SN_CASELLE.crea();
+let casellaDetta = '';
+let casellaRipresa = false;
+function diCasella() {
+  const testo = inputEl.value;
+  const altro = !!(pendingImages.length || pendingFiles.length || riferimenti.length || inArrivo.length || Rispondi.inCorso() || (Gettoni && Gettoni.schede().length));
+  const piena = !!testo.trim() || altro;
+  const casella = piena ? { piena, intera: !altro && !Accoglienza.isActive(), testo, daFuori: testoDaFuori, daModello: testoDelModello, pezzi: pezziDaFuori } : { piena };
+  const ora = JSON.stringify(casella);
+  if (ora === casellaDetta) return;
+  casellaDetta = ora;
+  Promise.resolve(send({ type: MSG.CASA_CASELLA, casella })).catch(() => {});
+}
+casellaAlSicuro.registra('casella', diCasella);
+async function riprendiCasella() {
+  const r = await send({ type: MSG.CASA_CASELLA, leggi: true }).catch(() => null);
+  casellaRipresa = true;
+  const c = r && r.ok && r.casella;
+  if (c && !inputEl.value && !Accoglienza.isActive()) {
+    inputEl.value = c.testo;
+    segnaDaFuori(c.daFuori);
+    testoDelModello = c.daModello;
+    if (testoDelModello) richiesteDelModello.ricorda(c.testo);
+    pezziDaFuori = c.pezzi;
+    autoGrowInput();
+    Comandi.updateInputClass();
+    inputEl.setSelectionRange(c.testo.length, c.testo.length);
+  }
+  aggiornaTasto();
+}
+
 // ===== Bridge cambio stato live dal background =====
 // Filo ha scritto di sua iniziativa (#869): il suo turno in fondo al filo, o al posto del suo messaggio di prima.
 function filoParla(msg) {
