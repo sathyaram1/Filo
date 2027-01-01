@@ -59,11 +59,14 @@
 
   // ── Il pulsante ─────────────────────────────────────────────────────────────
   const AZIONI = {
-    proposta: { proposta: ['Sistema tutto', 'sistema', 'Ricontrollo ogni voce prima di toccarla. Non riavvio niente.'], lavoro: ['Ferma', 'ferma', 'Finisco la voce in corso e mi fermo'], ferma: ['Continua', 'sistema', 'Riparto da dove mi sono fermato'] },
+    proposta: ['Sistema tutto', 'sistema', 'Ricontrollo ogni voce prima di toccarla. Non riavvio niente.'],
+    lavoro: ['Ferma', 'ferma', 'Finisco la voce in corso e mi fermo'],
+    ferma: ['Continua', 'sistema', 'Riparto da dove mi sono fermato'],
+    annullato: ['Rifai', 'rifai', 'Tolgo di nuovo quello che ho rimesso'],
   };
   function pulsanti(v) {
     if (v.tipo === 'dubbio') {
-      if (v.stato === 'attesa') return [['Toglilo', 'dubbio', 'Lo tengo da parte 30 giorni', { risposta: 'togli' }], ['Lascialo', 'dubbio', 'Resta dov\'è', { risposta: 'lascia' }]];
+      if (v.stato === 'attesa') return [['Toglilo', 'dubbio', `Lo tengo da parte ${S().GIORNI_CUSTODIA} giorni`, { risposta: 'togli' }], ['Lascialo', 'dubbio', 'Resta dov\'è', { risposta: 'lascia' }]];
       return v.stato === 'tolto' ? [['Annulla', 'dubbio', 'Lo rimetto dov\'era', { risposta: 'annulla' }]] : [];
     }
     if (v.tipo === 'resoconto') {
