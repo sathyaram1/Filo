@@ -355,6 +355,8 @@
       carta.hover = scheda.titolo || n.text;
       carta.apriStato = () => d.send({ type: MSG.FOCUS_TAB, id: String(scheda.id) }).catch(() => {});
     }
+    const riavvio = global.SN_DASH_RIAVVIO.carta(n, carta);
+    if (riavvio) return riavvio;
     // #906 — i giudici fermi: la carta dice uno stato del server e se ne va da sola quando il server lo azzera.
     if (tipo === 'giudici-fermi') return { ...carta, secondaria: null, togli: null, etichettaTogli: null };
     // #811 — il consiglio sul livello: chiuso può tornare fra un mese, «Non dirmelo più» lo spegne (si riaccende dalla chat).
