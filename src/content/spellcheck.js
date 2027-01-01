@@ -1012,6 +1012,9 @@
     if (!ascoltate.has(el)) {
       ascoltate.add(el);
       zigzagSpentoNellOmbra(el);
+      // Lo stesso campo può smettere di volere il correttore, e poi rivolerlo: la casella della chat quando è la barra (#4303).
+      new MutationObserver(() => { if (campoEscluso(el)) detach(el); else adottaIlFuoco(); })
+        .observe(el, { attributes: true, attributeFilter: ['spellcheck'] });
       el.addEventListener('input', (e) => {
         const vivo = monitored.get(el);
         if (vivo) vivo.inputVisti++;
