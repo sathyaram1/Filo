@@ -1390,6 +1390,7 @@ const api = {
   sondaDalLettore,
   leggiAdesso,
   leggiUnaVolta,
+  letturaDiGuardia,
   offline,
   ferma,
   sullaBatteria,
