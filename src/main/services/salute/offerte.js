@@ -134,11 +134,17 @@ const voci = (xml) => [...String(xml).matchAll(/<LookupValue(?=[\s>])([^>]*)>([\
   padre: (/ParentID="(\d+)"/.exec(m[1]) || [])[1] || '', nome: ((/<Name>([^<]*)<\/Name>/.exec(m[2]) || [])[1] || '').trim(), id: (/<Value>(\d+)<\/Value>/.exec(m[2]) || [])[1] || '',
 }));
 const soloNome = (t) => S().piatto(t).replace(/^nvidia /, '');
-/** L'id che NVIDIA dà a questa scheda: nome identico, e della serie per portatili se il computer lo è. '' se non è sicuro. */
+// Windows aggiunge al nome la memoria e «with Max-Q Design»: sono la stessa scheda, e lo stesso driver.
+const senzaTaglia = (t) => soloNome(t).replace(/ \d+ ?gb\b| with max q design\b| max q\b/g, '');
+/** L'id che NVIDIA dà a questa scheda, della serie per portatili se il computer lo è. '' se non è sicuro. */
 function prodottoNvidia(nome, portatile, serieXml, prodottiXml) {
   const mobile = new Map(voci(serieXml).map((s) => [s.id, /notebook|quadro blade/i.test(s.nome)]));
-  const suoi = voci(prodottiXml).filter((p) => p.id && soloNome(p.nome) === soloNome(nome) && mobile.get(p.padre) === portatile);
-  return new Set(suoi.map((p) => p.id)).size === 1 ? suoi[0].id : '';
+  const suoi = voci(prodottiXml).filter((p) => p.id && mobile.get(p.padre) === portatile);
+  for (const come of [soloNome, senzaTaglia]) {
+    const id = new Set(suoi.filter((p) => come(p.nome) === come(nome)).map((p) => p.id));
+    if (id.size) return id.size === 1 ? [...id][0] : '';
+  }
+  return '';
 }
 function rispostaNvidia(r) {
   const i = r && Array.isArray(r.IDS) && r.IDS[0] && r.IDS[0].downloadInfo;
