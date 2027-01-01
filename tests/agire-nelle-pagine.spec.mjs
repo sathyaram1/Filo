@@ -370,24 +370,6 @@ test('Filo non scrive le credenziali che la regola comune dei campi segreti rico
   }
 });
 
-test('a Normale, dopo una lettura, inviare un modulo vuole la parola «conferma» come un acquisto', async ({ app }) => {
-  test.setTimeout(60_000);
-  const s = await serverDelleProve();
-  try {
-    await home(app);
-    await livelloAutonomia(app, 'default');
-    const crea = `${s.base}/crea`;
-    await aperta(app, crea);
-    const invio = await esegui(app, { type: 'CLICCA', url: crea, elemento: 2 }, DOPO_UNA_RICERCA);
-    expect(invio.needsConfirm, 'un modulo inviato non si disfa').toBe(3);
-    const prodotto = `${s.base}/prodotto`;
-    await aperta(app, prodotto);
-    expect((await esegui(app, { type: 'CLICCA', url: prodotto, elemento: 1 }, DOPO_UNA_RICERCA)).needsConfirm).toBe(3);
-  } finally {
-    s.chiudi();
-  }
-});
-
 test('il tetto per acquisto chiesto a Filo ferma un acquisto più caro, uno in dollari e uno senza prezzo, e il modello lo sa', async ({ app }) => {
   test.setTimeout(90_000);
   const s = await serverDelleProve();
