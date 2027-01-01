@@ -182,7 +182,8 @@ export function specsForChangedFiles(changed, tracked) {
 
 /**
  * Per un file, gli spec fra i tracciati che portano il suo nome (di un'area larga, solo quelli che lo nominano), e quanto
- * quel nome è suo: 1 l'omonimo, gli altri come dice quantoSuo, 0 chi è soltanto della sua area. PURA. → Map spec → quanto
+ * quel nome è suo: l'omonimo per primo, gli altri come dice quantoSuo, 0 chi è soltanto della sua area. PURA.
+ * → Map spec → quanto
  */
 export function omonimeFra(tracked, { soglia = SOGLIA_AREA, tempi = new Map() } = {}) {
   const fatti = new Map();
