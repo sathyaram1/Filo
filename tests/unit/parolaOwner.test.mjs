@@ -27,7 +27,7 @@ function finti({ cifra = true, leggiLancia = false } = {}) {
   return { disco, deposito, appunti };
 }
 
-test('senza parola d’ordine «Discutiamone» copia la sola riga, come prima', () => {
+test('senza parola d’ordine «Discutiamone» copia la sola riga, come prima', async () => {
   const f = finti();
   const p = P.crea(f);
   assert.deepEqual(p.stato(), { salvata: false, suDisco: false });
