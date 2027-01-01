@@ -1125,7 +1125,6 @@ module.exports = function register(on, ctx) {
       const cerca = () => WebSearch.search({ query: msg.query, tavilyKey, maxResults: 5, da: 'aiuto' });
       const r = await require('../registroCambi').con({ conversazione: true, ...(chat ? { chat } : {}) }, cerca);
       if (r && r.pavimento) return { ok: false, blocked: 'segreto', frase: r.reason, results: [] };
-      segnaLetturaAiuto(sender, { type: 'CERCA_WEB', query: msg.query, _output: r });
       const results = Array.isArray(r?.results) ? r.results : [];
       ctx.azioneDellAiuto({ type: 'CERCA_WEB', query: msg.query },
         { executed: results.length > 0, output: { search: msg.query, results, provider: r?.provider || '', reason: r?.reason || '' } }, sender);
