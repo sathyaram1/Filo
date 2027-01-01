@@ -380,6 +380,26 @@
       return () => { const [x, y] = vivo() ? righe() : ['–', '–']; if (a.textContent !== x) a.textContent = x; if (b.textContent !== y) b.textContent = y; };
     }
 
+    // ── la barra a parole, dalla casella della foto: le stesse mosse del mouse (pannelliApp.js § aParole) ──
+    const barra = {
+      situazione() {
+        const s = pannello.stato();
+        return `Barra degli strumenti: ${pannello.aperto() ? 'aperta' : 'nascosta'}, ${s.bloccato ? 'ferma' : 'a scomparsa'}. Dentro, in ordine: ${s.griglia.map((p) => `${P().nome(APP, p.id)}${p.w * p.h > 1 ? ' (grande)' : ''}`).join(', ')}.`;
+      },
+      async comanda(m) {
+        const fai = String((m && m.operazione) || '').toLowerCase();
+        if (fai === 'apri') { pannello.apri('chat'); return {}; }
+        if (fai === 'chiudi') { pannello.chiudi(); return {}; }
+        const a = fai === 'blocca' || fai === 'sblocca' ? { op: { op: 'blocca', bloccato: fai === 'blocca' } } : P().aParole(APP, pannello.stato(), m);
+        if (a.errore) return { errore: a.id ? `«${P().nome(APP, a.id)}»: ${a.errore}.` : 'Non ho capito quale strumento della barra: prova a dirmi il suo nome.' };
+        const r = await pannello.mossa(a.op);
+        if (!r || (!r.ok && fai !== 'sposta' && fai !== 'annulla' && fai !== 'togli')) return { errore: 'Non sono riuscito a cambiare la barra: riprova.' };
+        // Cambiata a barra chiusa, chi l'ha chiesto la vede cambiata.
+        if (r.cambiato && fai !== 'sblocca') pannello.apri('chat');
+        return { siAnnulla: !!r.cambiato && fai !== 'annulla' && a.op.op !== 'blocca' };
+      },
+    };
+
     // ── la sessione cambia sotto la barra, che resta la stessa ──
     let dopo = null;
     const smetti = FR().ascolta((s) => {
