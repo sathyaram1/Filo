@@ -58,6 +58,12 @@ test('limite raggiunto, modalità leggera e lista d’attesa si dicono come nell
   const attesa = FS.renderForPrompt(baseState({ settimana: settimana({ personale: false, posto: { stato: 'attesa', posizione: 3 } }) }));
   assert.match(attesa, /lista d'attesa \(posizione 3\)/);
   assert.doesNotMatch(attesa, /crediti|mezzanotte/);
+  // Chi torna dopo una pausa e chi è sospeso (#3460): il perché, e nessuna percentuale della chiave di prima.
+  const tornato = FS.renderForPrompt(baseState({ settimana: settimana({ personale: false, posto: { stato: 'attesa', posizione: 3, ritorno: true } }) }));
+  assert.match(tornato, /posizione 3\): non usava Filo da un po' e il suo posto si è liberato/);
+  const fermo = FS.renderForPrompt(baseState({ settimana: settimana({ posto: { stato: 'fermo' } }) }));
+  assert.match(fermo, /è stato sospeso da chi gestisce Filo/);
+  assert.doesNotMatch(fermo, /\d+% del limite/);
 });
 
 test('un turno di chat riceve subito l\'ultima settimana letta con la sua ora, e la lettura nuova parte dietro (#3271)', async () => {

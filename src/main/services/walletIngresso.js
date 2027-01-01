@@ -128,14 +128,16 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
 
   // ── La chiave personale rifiutata da OpenRouter (#3460) ────────────────────
   // Chi torna dopo una pausa trova la chiave spenta e il posto liberato: lo si richiede subito, e la chiamata rifiutata
-  // riparte con la chiave nuova. → { key } | { frase } (perché Filo non può rispondere) | null (il rifiuto è altro).
-  // Le chiamate insieme fanno una richiesta sola, e il verdetto vale un minuto.
+  // riparte con la chiave nuova. → { key } | { frase } (perché Filo non può rispondere) | null (l'ingresso è spento).
+  // Le chiamate insieme fanno una richiesta sola, e una risposta del server vale un minuto; un guasto non si ricorda.
   const RIFIUTO_VALE_MS = 60 * 1000;
   let rifiuto = null; // { key, at, esito }
   let rifiutoInVolo = null;
   async function chiaveRifiutata(key) {
-    if (rifiutoInVolo) { try { await rifiutoInVolo; } catch (_) {} }
+    let insieme = null;
+    if (rifiutoInVolo) { try { insieme = await rifiutoInVolo; } catch (_) {} }
     const adesso = walletStore.personalKey();
+    if (insieme && key === adesso) return insieme;
     if (key !== adesso) {
       // Una chiamata partita con la chiave di prima, mentre un'altra la cambiava.
       if (!rifiuto || rifiuto.key !== key) return null;
@@ -144,7 +146,7 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
     if (!key) return null;
     if (rifiuto && rifiuto.key === key && Date.now() - rifiuto.at < RIFIUTO_VALE_MS) return rifiuto.esito;
     if (!rifiutoInVolo) {
-      rifiutoInVolo = rinnova().then((esito) => { rifiuto = { key, at: Date.now(), esito }; return esito; })
+      rifiutoInVolo = rinnova().then((esito) => { rifiuto = esito && esito.guasto ? null : { key, at: Date.now(), esito }; return esito; })
         .finally(() => { rifiutoInVolo = null; });
     }
     return rifiutoInVolo;
@@ -152,11 +154,13 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
   async function rinnova() {
     await caricamento;
     if (!attivo()) return null;
+    const guasto = (riprovaIl) => ({ frase: I.fraseNonAdesso(riprovaIl), guasto: true });
     let s = null;
-    try { s = await callable('walletState'); } catch (_) { return null; }
+    try { s = await callable('walletState'); } catch (_) { return guasto(); }
     try { globalThis.SN_LIMITE_MAIN?.dalServer(s); } catch (_) {}
     let d = I.dopoRifiuto(s);
     if (d.azione === 'riscatta') d = await chiediPosto();
+    if (d.azione === 'ritira') d = await chiediChiave();
     if (d.azione === 'salva') { await entra(d.r); return { key: d.r.key }; }
     if (d.azione === 'attesa') {
       walletStore.metteDaParte();
@@ -164,7 +168,7 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
       return { frase: fraseSenzaChiave() };
     }
     if (d.azione === 'fermo') { await segnaFermo(); return { frase: I.FRASE_FERMO }; }
-    return null;
+    return guasto(d.riprovaIl);
   }
   // OpenRouter accetta di nuovo la chiave: chi l'aveva spenta l'ha riaccesa.
   async function chiaveAccettata() {
@@ -344,13 +348,13 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
   }
   async function esegui(d) {
     const eraInAttesa = Boolean(posto && posto.stato === 'attesa');
+    if (d.azione === 'ritira') d = await chiediChiave();
     if (d.azione === 'salva') {
       await entra(d.r);
       if (eraInAttesa) await setNotice('posto', I.FRASE_POSTO);
       return 'ok';
     }
     if (d.azione === 'attesa') { tentativi = 0; await segnaAttesa(d); return 'attesa'; }
-    if (d.azione === 'ritira') return ritira(eraInAttesa);
     if (d.azione === 'fermo') { await segnaFermo(); return 'fermo'; }
     return ritenta(d.errore, d.ricontrollaTra);
   }
@@ -361,25 +365,22 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
     programma(tra);
     return 'ritenta';
   }
-  // Il server ha già una chiave per questa installazione ma qui non c'è: se ne chiede una nuova, al più una al giorno.
+  // Il server ha già dato una chiave a questa installazione, ma qui non c'è o è quella di prima, spenta: se ne chiede una
+  // nuova, al più una al giorno. → { azione: 'salva'|'fermo'|'ritenta', … } come le altre risposte del server.
   const RITIRO_KEY = 'walletPostoRitiro';
-  async function ritira(eraInAttesa) {
-    const ultimo = Number(await getRaw(RITIRO_KEY, 0)) || 0;
-    const manca = ultimo + I.RITIRA_OGNI_MS - Date.now();
-    if (manca > 0) return ritenta('ritiro', manca);
-    await setRaw(RITIRO_KEY, Date.now());
+  async function chiediChiave() {
+    const nonPrima = (Number(await getRaw(RITIRO_KEY, 0)) || 0) + I.RITIRA_OGNI_MS;
+    const ora = Date.now();
+    if (nonPrima > ora) return { azione: 'ritenta', errore: 'ritiro', ricontrollaTra: nonPrima - ora, riprovaIl: nonPrima };
     let r = null;
-    try { r = await callable('walletReissue', {}); } catch (e) { return ritenta('rete'); }
-    if (r && r.status === 'disabled') { await segnaFermo(); return 'fermo'; }
-    if (!r || r.status !== 'ok' || !r.key) {
-      const status = (r && r.status) || 'internal';
-      const nonAdesso = I.RITIRO_NON_ADESSO.includes(status);
-      if (nonAdesso) await setRaw(RITIRO_KEY, ultimo);
-      return ritenta(status, nonAdesso ? I.RICONTROLLO_MS : I.RITIRA_OGNI_MS);
-    }
-    await entra(r);
-    if (eraInAttesa) await setNotice('posto', I.FRASE_POSTO);
-    return 'ok';
+    try { r = await callable('walletReissue', {}); } catch (e) { return { azione: 'ritenta', errore: 'rete' }; }
+    const status = (r && r.status) || 'internal';
+    if (status === 'disabled') return { azione: 'fermo' };
+    const data = status === 'ok' && Boolean(r.key);
+    if (data || status === 'too_many_reissues') await setRaw(RITIRO_KEY, ora);
+    if (data) return { azione: 'salva', r };
+    if (status === 'too_many_reissues') return { azione: 'ritenta', errore: status, ricontrollaTra: I.RITIRA_OGNI_MS, riprovaIl: ora + I.RITIRA_OGNI_MS };
+    return { azione: 'ritenta', errore: status, ...(I.RITIRO_NON_ADESSO.includes(status) ? { ricontrollaTra: I.RICONTROLLO_MS } : {}) };
   }
 
   // All'avvio: un invito che aspetta questa installazione ha la precedenza, poi il posto si chiede da solo.
