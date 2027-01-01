@@ -219,8 +219,10 @@ const computerDriver = creaComputerDriver({
  * → { ok, driver, restituisci }; `restituisci` toglie il componente se l'impostazione è spenta.
  */
 let prestiti = 0;
-async function prestito() {
+async function prestito({ segnale } = {}) {
   prestiti += 1;
+  // Fermato durante lo scaricamento: non si aspetta la fine per un componente che nessuno userà.
+  if (segnale) segnale.addEventListener('abort', () => { if (!voluto) installatore.ferma(); }, { once: true });
   let reso = false;
   const restituisci = () => {
     if (reso) return coda;
