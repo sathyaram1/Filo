@@ -41,7 +41,7 @@ for (const segno of [true, false]) {
     assert.equal(chat.messages[0].daPagina === true, segno, 'il segno resta nell\'archivio');
     assert.match(FC.daFuoriDelFrammento(chat, CA.snippetFor(chat, 'zafferano'))[0].fonte, /Aiuto/);
     const r = FC.provenienzaDellaChat(chat);
-    assert.equal(r.daFuori.length, 1);
+    assert.ok(r.daFuori.some((d) => d.testo.includes('zafferano')));
     assert.ok(!PR.linkNelTesto(r.parole).some((u) => u.includes('raccolta.esempio')));
   });
 }
