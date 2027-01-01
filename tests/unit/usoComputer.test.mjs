@@ -163,6 +163,9 @@ test('registro: il costo è il livello scritto dal main, senza bersaglio il più
   assert.equal(AL.costoFor(a({ livello: 2, gesto: 'clic' })), 2);
   assert.equal(AL.costoFor(a({ livello: 3, gesto: 'clic' })), 3);
   assert.equal(AL.costoFor({ type: 'USA_COMPUTER', livello: 1 }), 3, 'il livello del modello non conta');
+  const ignota = (motivo) => AL.ingressi(a({ livello: 3, gesto: 'clic', motivo })).ignota;
+  assert.equal(ignota('dialogo:distruttivi'), true, 'un\'eliminazione la pesa il guardiano: per sempre vale 4');
+  assert.equal(ignota('nome:uscita'), false, 'un invio resta 3');
 });
 
 test('il riquadro dice applicazione, finestra, controllo, gesto e il testo intero, tutto nei riquadri', () => {
