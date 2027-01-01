@@ -70,10 +70,12 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     return memoria;
   }
   const scriviMemoria = async () => { if (memoria) await require('../scritturaAtomica').scrivi(file(), JSON.stringify(memoria)); };
-  async function dimentica(s) {
-    if (!s.disco.visto && !memoria) return;
+  // Spenta la funzione, o solo lo spazio: l'indice del disco se ne va, e resta ciò che si può ancora rimettere.
+  async function dimentica(s, { tutto = false } = {}) {
+    if (!s.disco.visto && !(tutto && s.visti)) return;
     memoria = null;
-    Object.assign(s, { disco: { visto: 0 }, base: null, calo: null, cerca: null, visti: null, trovati: s.trovati.filter((t) => t.custodia) });
+    const resta = (t) => t.custodia || t.stato === 'spento' || t.stato === 'lasciato' || (!tutto && T.ARGOMENTO[t.tipo] !== 'spazio');
+    Object.assign(s, { disco: { visto: 0 }, base: null, calo: null, cerca: null, ...(tutto ? { visti: null } : {}), trovati: s.trovati.filter(resta) });
     await fsp.rm(file(), { force: true }).catch(() => {});
     await salva('*');
   }
