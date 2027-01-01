@@ -24,8 +24,8 @@ async function eseguiGiri(T) {
   const {
     userMessage, reasoningReqId, internal, chatId, sender, turnoDellUtente, onbActive, volo, turno, conto, corsia, inizioTurno,
     canPush, push, onReasoning, onText, onToolCall, idChiamate, cambiStimati, modelloChat, modelloPrimo, testoDellEsito,
-    esitiNelTetto, accoglienza, attesePrimaDelModello, schedeViste, threadMessages, azioniViste, provenienza, fontiLette, compito,
-    registraNelCompito, conversazioneScheda, resiCoda, Tools, tools, payloadBase, stimaRichiesta, compattaSeServe, renderedActions,
+    esitiNelTetto, accoglienza, attesePrimaDelModello, schedeViste, threadMessages, azioniViste, provenienza,
+    conversazioneScheda, resiCoda, Tools, tools, payloadBase, stimaRichiesta, compattaSeServe, renderedActions,
     capRilettura, riletture, pagineLette, pagineNellaFinestra, contoLetture, stringiDopoRifiuto, senzaFotoDopoRifiuto,
     fotoTurno, comando, famiglie, ripresa, indiceDomanda,
   } = T;
