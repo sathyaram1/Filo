@@ -37,13 +37,9 @@
   }
 
   const REGISTRY = {
-    // #845 — la lista «Aperti per dopo»: l'ha fatta l'utente, ma titoli e indirizzi li hanno scritti i siti che ha
-    // scelto di tenere (classe 3, come i siti segnati da lui). Sola lettura, niente esce → costo 0.
+    // #845 — la lista «Aperti per dopo»: sola lettura, niente esce → costo 0.
     CERCA_SALVATE: {
       costo: 0,
-      fonte: (a, out) => (Array.isArray(out.pagine) && out.pagine.length
-        ? { classe: 3, campo: 'web', chiave: 'salvate:titoli', motivo: 'ho letto i titoli delle pagine che hai salvato per dopo, scritti dai siti' }
-        : null),
       describe: (a) => {
         const q = String((a && (a.cerca ?? a.query ?? a.testo)) || '').replace(/\s+/g, ' ').trim();
         const quali = a && a.tolte === true ? 'le pagine tolte di recente da «Aperti per dopo»' : 'le pagine salvate per dopo';
