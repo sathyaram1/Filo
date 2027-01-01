@@ -182,16 +182,15 @@ export function specsForChangedFiles(changed, tracked) {
 
 /**
  * Per un file, gli spec fra i tracciati che portano il suo nome (di un'area larga, solo quelli che lo nominano), e quanto
- * quel nome è suo: 1 l'omonimo, meno se lo portano in tanti, 0 chi è soltanto della sua area. PURA. → Map spec → quanto
+ * quel nome è suo: 1 l'omonimo, gli altri come dice quantoSuo, 0 chi è soltanto della sua area. PURA. → Map spec → quanto
  */
-export function omonimeFra(tracked, soglia = SOGLIA_AREA) {
+export function omonimeFra(tracked, { soglia = SOGLIA_AREA, tempi = new Map() } = {}) {
   const fatti = new Map();
   return (f) => {
     if (!fatti.has(f)) {
       const area = specsForChangedFiles([f], tracked);
-      const suoi = new Set(cheNominano(f, area, soglia));
-      const quanto = (s) => (omonimo(f, s) ? 1 : suoi.has(s) ? 1 / suoi.size : 0);
-      fatti.set(f, new Map((area.length > soglia ? [...suoi] : area).map((s) => [s, quanto(s)])));
+      const suoi = quantoSuo(cheNominano(f, area, soglia), (s) => tempi.get(`${s}.spec.mjs`));
+      fatti.set(f, new Map((area.length > soglia ? [...suoi.keys()] : area).map((s) => [s, omonimo(f, s) ? 1 : suoi.get(s) || 0])));
     }
     return fatti.get(f);
   };
