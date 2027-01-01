@@ -57,7 +57,7 @@ Una per riga. Le altre stanno già in `CLAUDE.md`: fine
 riga, quale prova resta, prove di un giro, prove che chiedono al sistema, letture delegate a Haiku.
 
 - Una difesa si prova dove esce, sul prompt o sul corpo vero della richiesta.
-- Un unit da solo si lancia con `npm run test:unit -- --solo <file>`: lì ogni richiesta fuori dalla macchina si rifiuta. `node --test <file>` a mano la chiude solo nei file che importano `senzaSessione.mjs` o `ingressoFinto.mjs`.
+- Un unit da solo si lancia con `npm run test:unit -- --solo <file>`: lì ogni richiesta fuori dalla macchina si rifiuta. `node --test <file>` a mano la chiude solo nei file che importano `senzaSessione.mjs` o `ingressoFinto.mjs`. Un file pubblico che serve alla prova per girare si prende con `tests/helpers/scaricaPerLeProve.mjs`.
 - Chi misura uno scorrimento clicca con `page.mouse` o con la tastiera: `locator.click` scorre da sé se il bersaglio si muove.
 - Un controllo guarda dentro il file, non il nome, e l'insieme che sorveglia se lo fa dare da chi lo costruisce.
 - [Una suite accorpata riparte pulita a ogni prova](../patterns/una-suite-accorpata-riparte-pulita-a-ogni-prova.md): `appCondivisa()`; chi dipende da ciò che non si azzera resta in un file suo.
