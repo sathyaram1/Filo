@@ -58,17 +58,9 @@
         return q ? ['Cercare nel filo ', cit(q)] : 'Cercare nel filo';
       },
     },
-    // SPEC-CONTESTO § Tre livelli: sotto una riga del diario c'è il grezzo. Sola lettura → costo 0; pagine e testi
-    // arrivati da fuori tornano sospetti come la prima volta (§ Il sospetto non passa nel riassunto).
+    // SPEC-CONTESTO § Tre livelli: sotto una riga del diario c'è il grezzo. Sola lettura → costo 0.
     ESPANDI_FILO: {
       costo: 0,
-      fonte: (a, out) => {
-        if (out && out.esterno) return { classe: 5, campo: 'web', chiave: 'filo:espanso', motivo: 'ho riletto il filo di quelle ore, con pagine e testi arrivati da fuori' };
-        const c = Number(out && out.classeLetta);
-        return Number.isInteger(c) && c > 1 && c <= 5
-          ? { classe: c, campo: null, chiave: 'filo:altra-chat', motivo: c === 2 ? 'ho riletto risposte nate dai tuoi file' : 'ho riletto risposte nate da testo scritto da altri' }
-          : null;
-      },
       describe: () => 'Rileggere il filo di quelle ore',
     },
     // Un'altra pagina di un esito già arrivato (SPEC-CONTESTO § Gli esiti degli strumenti): sola lettura → costo 0, col
