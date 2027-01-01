@@ -304,9 +304,9 @@ const specTracciati = (root) => git(['ls-files', '-z', 'tests/*.spec.mjs'], root
 
 /**
  * Gli spec che partono, da `prove` in ordine di vicinanza: le `fisse` sempre, e dei livelli SI_LANCIA le più vicine
- * finché il tempo di tutte, misurato dalla suite o stimato, arriva a `minuti`. Le fisse contano nel tempo. PURA.
+ * finché il tempo di tutte, fisse comprese, arriva a MINUTI_DI_PROVE: misurato dalla suite, o stimato. PURA.
  */
-export function entroIlTempo(prove, { fisse = new Set(), minuti = MINUTI_DI_PROVE, tempi = new Map() } = {}) {
+function entroIlTempo(prove, fisse, tempi) {
   const dura = (p) => minutiDelloSpec(senzaEstensione(p.spec), tempi);
   const partono = new Set(prove.filter((p) => fisse.has(p.spec)).map((p) => p.spec));
   let min = prove.reduce((s, p) => s + (fisse.has(p.spec) ? dura(p) : 0), 0);
