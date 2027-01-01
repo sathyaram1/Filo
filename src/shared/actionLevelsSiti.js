@@ -274,7 +274,7 @@
       },
     },
     // #504 — la traduzione della pagina chiesta a parole: la stessa dell'icona, che si disfa con «Mostra originale». Costa
-    // i token della traduzione come il clic; dopo una lettura di testo altrui, al livello Conservativo chiede.
+    // i token della traduzione come il clic.
     TRADUCI_PAGINA: {
       costo: 1,      describe: (a) => (alOriginale(a) ? 'Rimettere la pagina nella sua lingua originale' : 'Tradurre la pagina in italiano'),
     },
