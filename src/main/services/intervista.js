@@ -23,6 +23,15 @@ async function saveOnboarding(state, { via = '' } = {}) {
   return next;
 }
 
+// La voce sulle password di un altro browser (#4261) dove non c'è niente da portare è già fatta: la spunta l'app, senza
+// contarla, e il modello non la propone.
+async function senzaPasswordDaPortare(state) {
+  if (Onboarding.isTicked(state, 'password')) return state;
+  const c = require('./cassaforte').cassaforte();
+  if (require('./portaPassword').offerta() && c.stato().disponibile && !c.lista('accessi').length) return state;
+  return FiloMem.setOnboarding(Onboarding.tick(state, ['password']).state);
+}
+
 // Rifare l'intervista dalle Preferenze o dalla chat riparte dal benvenuto; quella di prima resta nell'archivio (`past`).
 // `riprendi` (#1297): la stessa intervista, da dove si era fermata.
 async function ricominciaIntervista({ riprendi = false } = {}) {
