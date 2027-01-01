@@ -1268,11 +1268,19 @@ async function statoAggiornamento() {
     canale: stato.canale,
     automatici: stato.automatici,
     riavvio: !!p && puoInstallare(),
-    // «Perché non ti sei aggiornato?» e «quando ti sei aggiornato?» (#4296).
-    attesa: motivoDellAttesa()?.frase || null,
-    fermoMinuti: stato.fermoMinuti,
-    ultimoAggiornamento: await require('./chiusuraPerAggiornare').ultimoAggiornamento(),
   };
+}
+
+// «Che versione hai?», «quando ti sei aggiornato?», «perché non ti sei aggiornato?» (#4296).
+async function raccontaStato() {
+  const p = stato.attivo ? await prontoDaInstallare() : null;
+  return R.fraseStato({
+    versioneInUso: versioneInUso(),
+    ultimo: await require('./chiusuraPerAggiornare').ultimoAggiornamento(),
+    pronta: p && p.versione,
+    attesa: motivoDellAttesa()?.frase,
+    scarica: stato.fase === 'scarica' ? stato.versione : null,
+  });
 }
 
 // Sotto «Arriva con l'aggiornamento» (#3487): il pulsante serve finché quella versione non gira, anche in una chat riaperta.
