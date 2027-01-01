@@ -218,7 +218,7 @@ function esegui(cmd) {
   if (cmd.op === 'premi') {
     // Senza un gesto una finestra nuova non si apre: ci va chi ha chiesto, al link che ha già guardato.
     if (g.altrove) return { ok: true, altrove: true };
-    const r = motore({ op: 'clicca', rif: cmd.rif, costoMax: 3 });
+    const r = motore({ op: 'clicca', rif: cmd.rif, costoMax: 4 });
     return typeof r.then === 'function' ? { ok: true } : r;
   }
   if (cmd.op === 'scrivi') {
