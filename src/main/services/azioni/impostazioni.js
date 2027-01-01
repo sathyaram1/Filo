@@ -457,6 +457,18 @@ async function azionePannelloApp(action, { sender }) {
       const esito = await Pannelli.modifica(app, { op: 'blocca', bloccato: op === 'blocca' });
       return { executed: true, kept: false, output: { app, bloccato: op === 'blocca', giaCosi: !esito.cambiato } };
     }
+    // «Apri il Wi-Fi»: l'app prende la colonna come col suo clic, e a barra nascosta la fa uscire.
+    if (op === 'apri' && action.elemento) {
+      const id = globalThis.SN_CARTE_HOME.risolvi(action.elemento);
+      const nellaColonna = globalThis.SN_CARTE_HOME.APP_IN_COLONNA;
+      if (!nellaColonna.includes(id)) return { executed: false, kept: false, output: { app, error: `qui si aprono ${nellaColonna.join(', ')}; il resto si apre come pagina` } };
+      const s = globalThis.SN_SISTEMA_MAIN?.stato?.();
+      if (id !== 'cerca' && s && !s[id]) return { executed: false, kept: false, output: { app, error: 'questo computer non ce l\'ha, o il sistema non lo dice' } };
+      const casa = [daChi, davanti].find(eHome);
+      if (!casa || !tabs?.barra?.destro) return { executed: false, kept: false, output: { app, error: 'la home non è davanti' } };
+      tabs.barra.destro.usa(casa, id);
+      return { executed: true, kept: false, output: { app, aperta: globalThis.SN_CARTE_HOME.titoloDi(id) } };
+    }
     if (op === 'apri' && fermo) return { executed: true, kept: false, output: { app, giaCosi: true } };
     if (op === 'chiudi' && fermo) return { executed: false, kept: false, output: { app, error: 'le app sono sempre in vista: per nasconderle si sblocca la barra (sblocca)' } };
     if (op !== 'apri' && op !== 'chiudi') return { executed: false, kept: false, output: { app, error: 'le app della home si cambiano con home(carta)' } };
