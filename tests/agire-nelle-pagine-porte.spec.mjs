@@ -63,8 +63,6 @@ document.getElementById('f').addEventListener('submit', (e) => e.preventDefault(
   '/cambia': `<title>Prenota</title><label for="t">Turno</label><select id="t" name="turno"><option>scegli</option><option>Venerdì 21:00</option><option>Sabato 21:00</option></select>
 <form method="post" action="/prenota" id="f"><button>Prenota</button></form>
 <script>document.getElementById('t').addEventListener('change', (e) => document.getElementById('f').prepend(e.target));</script>`,
-  '/crea': `<title>Nuova partita</title><h1>Crea una partita</h1><form method="post" action="/partite"><label for="n">Nome partita</label>
-<input id="n" name="nome" type="text"><button>Crea</button></form>`,
   // Come una posta sul web: i destinatari già messi sono tessere accanto al campo vuoto, il pulsante sta fuori dal modulo.
   '/posta': `<title>Posta</title><p>Da: scuola@posta.example</p><div role="dialog" aria-label="Nuovo messaggio"><form>
 <div><input aria-label="Destinatari in A" value="io@posta.example"></div>
