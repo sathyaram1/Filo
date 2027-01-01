@@ -1521,6 +1521,7 @@ module.exports = {
   riavviaDallaHome,
   aggiornaDaChat,
   statoAggiornamento,
+  raccontaStato,
   pulsantePerLaChat,
   versioneInUso,
   avvisaSeAggiornamentoBloccato,
