@@ -118,4 +118,4 @@ async function primoIncontro(settings) {
   } catch (_) { return false; }
 }
 
-module.exports = { leggi, modifica, mostraVoce,primoIncontro, allineaCollegamenti, nomiCollegamenti, nomiSpinte };
+module.exports = { leggi, modifica, annulla, ricordaVoce, rinnova, mostraVoce, primoIncontro, allineaCollegamenti, nomiCollegamenti, nomiSpinte };
