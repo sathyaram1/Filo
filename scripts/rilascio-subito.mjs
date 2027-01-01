@@ -1,5 +1,5 @@
-// rilascio-subito.mjs — una priorità 3 fusa esce subito: se fra l'ultima versione e il commit verde c'è una fusione col
-// segno del server, lancia release.yml. Non pubblica da sé. Il segno lo scrive il server (rilascioSubito.js, RIGA).
+// rilascio-subito.mjs — una priorità 3 che ripara un guasto visibile esce subito: se fra l'ultima versione e il commit
+// verde c'è una fusione col segno del server, lancia release.yml. Il segno lo decide il server (rilascioSubito.js, RIGA).
 // Garanzie: tests/unit/rilascioSubito.test.mjs.
 
 import { execFileSync } from 'node:child_process';
