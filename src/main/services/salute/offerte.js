@@ -98,10 +98,12 @@ Parte 'pilota' {
 }
 `;
 const PS_CORRENTE = String.raw`Add-Type -AssemblyName System.Windows.Forms
-$b = [Windows.Forms.SystemInformation]::PowerStatus
-Dice 'batteria' ([string][int](([int]$b.BatteryChargeStatus -band 128) -eq 0))
-Dice 'collegata' ([string][int]([string]$b.PowerLineStatus -eq 'Online'))
-Dice 'livello' ([string][int]($b.BatteryLifePercent * 100))
+$c = Corrente ([Windows.Forms.SystemInformation]::PowerStatus)
+if ($null -ne $c) {
+  Dice 'batteria' ([string][int]$c.batteria)
+  Dice 'collegata' ([string][int]$c.collegata)
+  Dice 'livello' ([string]$c.livello)
+}
 `;
 
 const scripts = () => {
