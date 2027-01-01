@@ -163,7 +163,7 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
   if (!chiesto) s.proposta = _dip.adesso();
   if (!p.piano.voci.length) p.stato = 'solo testo';
   await salva();
-  const detto = scrivi(p.testo, { id: p.id, tipo: 'proposta' }).then((dove) => { Object.assign(p, dove); return salva(); });
+  const detto = scrivi(p.testo, { id: p.id, tipo: 'proposta' }).then((dove) => { p.chat = dove.chat; return salva(); });
   if (!chiesto) await detto; else detto.catch((e) => console.warn('[Filo] salute, messaggio non scritto:', e?.message || e));
   if (p.piano.voci.length) _dip.conta('mostrata');
   return { esito: 'detto', id: p.id, testo: p.testo, piano: p.piano };
