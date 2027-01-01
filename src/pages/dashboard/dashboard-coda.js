@@ -429,7 +429,8 @@
 
   function ultimoMessaggio() {
     for (let n = d.bubblesEl.lastElementChild; n; n = n.previousElementSibling) {
-      if (n.matches('.dash-bubble, .dash-riga-app') && aSchermo(n)) return n;
+      // Il dubbio arriva insieme al resoconto dei suoi numeri: in cima resta quello, o nessuno lo leggerebbe (#4268).
+      if (n.matches('.dash-bubble, .dash-riga-app') && aSchermo(n) && !n.matches('[data-salute="resoconto"] + [data-salute="dubbio"]')) return n;
     }
     return null;
   }
