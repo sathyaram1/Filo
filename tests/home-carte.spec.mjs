@@ -714,9 +714,9 @@ test('la carta dei Crediti tolta va in «altro» e si rimette da sola: la destra
   await menuDi(page).scegli(menuDi(page).locator('.sn-menu-griglia .sn-menu-row-btn[aria-label^="Togli"]').first());
   await expect(crediti).toHaveCount(0);
 
-  const inAltro = page.locator('#altro .dash-altro-app[data-tolta="1"]', { hasText: 'Uso di Filo' });
-  await expect(inAltro).toHaveCount(1);
+  const inAltro = page.locator('#altroFuori .dash-altro-app', { hasText: 'Uso di Filo' });
   await fuoriVista(page);
+  await expect(inAltro).toHaveCount(1);
   await inAltro.click({ button: 'right' });
   await expect.poll(() => menuDi(page).scritte()).toEqual(['Apri Uso di Filo', 'Rimetti nella home']);
   await menuDi(page).scegli('Rimetti');
