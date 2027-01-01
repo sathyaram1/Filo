@@ -84,6 +84,7 @@ const PERCHE = {
   segreto: 'Guardo solo il nome. Il file non l\'ho aperto, e al modello non è andato niente.',
 };
 
+const APP = { nome: 'Apri le app installate', risposta: 'app', hover: 'La pagina di Windows da cui si disinstalla' };
 // Il primo è la proposta, il secondo il no: hanno lo stesso peso. `tieni`: quale copia resta, come la nomina il pulsante;
 // `via`: dove stanno le altre, per l'hover.
 function pulsanti(t, { tieni = '', via = '' } = {}) {
