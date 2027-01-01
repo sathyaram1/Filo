@@ -143,7 +143,11 @@ function principale() {
     if (opt.rapporto) { try { durate = durateDaRapporto(JSON.parse(readFileSync(opt.rapporto, 'utf8'))); } catch (e) { console.error(`mappa-prove: il rapporto ${opt.rapporto} non si legge (${e.message}), i tempi restano a zero`); } }
     const sorgente = (rel) => { try { return readFileSync(join(ROOT, rel), 'utf8'); } catch (_) { return null; } };
     const mappa = costruisciMappa({ registrazioni: regs, sorgente, root: ROOT, durate, commit: opt.commit || git(['rev-parse', 'HEAD'], ROOT).out.trim(), corsa: opt.corsa || '' });
+    // Una mappa vuota diventerebbe l'ultima, e nasconderebbe quella buona della corsa prima.
+    if (!mappa.prove.length) fermati(1, `nessuna prova registrata in ${opt.registrazioni}, non pubblico una mappa vuota`);
     mappa.creata = new Date().toISOString();
+    const arrivate = jsonDi(opt.registrazioni).map((f) => Number(f.match(/copertura-parte-(\d+)\.json$/)?.[1])).filter(Boolean);
+    mappa.mancanze = mancanzeDellaMappa(mappa, { attese: Number(opt.parti) || 0, arrivate });
     if (opt.out) writeFileSync(opt.out, JSON.stringify(mappa));
     const righe = righeDellaMappa(mappa);
     for (const r of righe) console.log(r);
