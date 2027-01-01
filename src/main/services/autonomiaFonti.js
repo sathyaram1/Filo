@@ -70,54 +70,8 @@ function immagineDataAllAiuto(sender, dataUrl) {
   const date = sender && sender.wc && immaginiPerAiuto.get(sender.wc);
   return !!date && typeof dataUrl === 'string' && date.has(impronta(dataUrl));
 }
-function segnaLetturaAiuto(sender, action) {
-  const wc = sender && sender.wc;
-  segnaFonteAiuto(sender, wc && globalThis.SN_ACTION_LEVELS && globalThis.SN_ACTION_LEVELS.fonteDi(action));
-}
-// Un testo incollato o trascinato, o un'immagine, mandati nell'Aiuto: lettura come nella chat della home (#1840).
-function segnaTestoNellAiuto(sender, { immagini = false } = {}) {
-  segnaFonteAiuto(sender, immagini
-    ? { classe: 5, campo: null, chiave: 'aiuto:immagine', motivo: 'ho guardato un\'immagine che hai incollato' }
-    : { classe: 5, campo: null, chiave: 'aiuto:testo-di-altri', motivo: 'è entrato un testo che non hai scritto tu' });
-}
-// Una pagina di Filo che l'Aiuto legge vale lettura, salvo quelle che mostrano solo cose di Filo e tue: nomi di file,
-// titoli e segnalazioni li scrivono altri, e una pagina nuova parte sporca finché non entra qui (#1840). Sicurezza no:
-// mostra gli appunti copiati e i titoli delle pagine visitate.
-const PAGINE_DI_FILO_SOLO_TUE = Object.freeze(['preferences', 'options', 'quaderno', 'editor', 'novita', 'credits', 'transparency', 'menu']);
-function segnaPaginaDiFiloNellAiuto(sender) {
-  const url = String(sender?.tab?.url || sender?.url || '');
-  const m = /^filo:\/\/([^/?#]+)/i.exec(url);
-  if (!m || PAGINE_DI_FILO_SOLO_TUE.includes(m[1].toLowerCase())) return;
-  segnaFonteAiuto(sender, { classe: 5, campo: null, chiave: `${DALLA_PAGINA_DI_FILO}${m[1].toLowerCase()}`, motivo: 'ho letto una pagina di Filo con nomi scritti da altri' });
-}
-const DALLA_PAGINA_DI_FILO = 'aiuto:pagina-di-filo:';
-const dellaPaginaDiFilo = (f) => String(f.chiave).startsWith(DALLA_PAGINA_DI_FILO);
-function segnaFonteAiuto(sender, f) {
-  const wc = sender && sender.wc;
-  if (!wc || !f) return;
-  if (!aiutoAscoltato.has(wc)) {
-    aiutoAscoltato.add(wc);
-    try { wc.on('did-navigate', () => fontiPerAiuto.delete(wc)); } catch (_) {}
-  }
-  const fonti = fontiPerAiuto.get(wc) || [];
-  const voce = { classe: f.classe, campo: f.campo || null, chiave: String(f.chiave || ''), motivo: String(f.motivo || '') };
-  if (!fonti.some((x) => x.chiave === voce.chiave && x.classe === voce.classe)) fonti.push(voce);
-  fontiPerAiuto.set(wc, fonti);
-}
 
-// La classe peggiore che il compito ha letto quando Filo risponde: la risposta la porta nell'archivio, e chi la rilegge
-// da un'altra conversazione la eredita (#1508). Gli spostamenti scelti dall'utente valgono come per lo stato.
-async function classeLettaDelCompito(sender, { contesto = null, fontiLette = null } = {}) {
-  try {
-    const A = globalThis.SN_AUTONOMIA;
-    let aut = {};
-    try { aut = (await Storage.getSettings()).autonomia || {}; } catch (_) {}
-    const fonti = fontiDelCompito(sender, contesto, fontiLette);
-    return A.stato({ fonti, livello: A.livelloAttivo(aut.livello), spostamenti: aut.fonti, manopole: aut.manopole }).classe;
-  } catch (_) { return null; }
-}
-
-// Un documento della cartella Download l'ha scritto qualcun altro: classe 5, non 4 (#530).
+// Un documento della cartella Download l'ha scritto qualcun altro.
 function fileScaricato(p) {
   if (!p) return false;
   try {
