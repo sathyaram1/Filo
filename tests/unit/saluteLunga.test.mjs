@@ -148,7 +148,7 @@ test('di un gruppo resta sempre una copia, quella cambiata dopo la lettura si la
   const { id } = (await ultimo()).salute;
   const tutte = () => [foto, scrivania, scaricati].map((p) => [0, 1].map((i) => existsSync(p(i))));
   const v = await Salute.vista({ id, tipo: 'trovato' });
-  assert.deepEqual(v.righe.map((r) => [r.nome, r.menu]), [['Desktop/Foto backup', 'tieni'], ['Downloads/Foto', 'tieni'], ['Foto', '']]);
+  assert.deepEqual(v.righe.map((r) => [r.nome, r.menu]), [[join('Desktop', 'Foto backup'), 'tieni'], [join('Downloads', 'Foto'), 'tieni'], ['Foto', '']]);
   // L'utente ne sceglie un'altra, e intanto ne modifica una.
   assert.equal((await Salute.rispondi(id, 'tieni', { voce: 'r0' })).ok, true);
   assert.match((await Salute.vista({ id, tipo: 'trovato' })).pulsanti[0].nome, /Foto backup/);

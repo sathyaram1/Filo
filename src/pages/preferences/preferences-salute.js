@@ -71,7 +71,7 @@
     const attiva = $('saluteAccesa').checked && $('saluteSpazio').checked;
     $('saluteLettura').hidden = !attiva || !lettura;
     $('saluteRicercaBlocco').hidden = !attiva;
-    for (const id of ['saluteSpazio', 'saluteProgrammi', 'saluteAggiornamenti', 'salutePassword', 'saluteGiorni']) $(id).disabled = !$('saluteAccesa').checked;
+    for (const id of ['saluteWindows', 'saluteDriver', 'saluteDaTogliere', 'saluteBios', 'saluteSpazio', 'saluteProgrammi', 'saluteAggiornamenti', 'salutePassword', 'saluteGiorni']) $(id).disabled = !$('saluteAccesa').checked;
     if (!lettura) return;
     const l = lettura;
     const [nome, frase] = l.stato === 'lavora' ? ['Ferma', `Leggo il disco: ${l.percento}%. Puoi usare il computer intanto.`]
@@ -143,7 +143,7 @@
   async function guarda() {
     const b = $('saluteGuarda');
     b.disabled = true;
-    dice('Guardo il computer, ci metto fino a mezzo minuto…');
+    dice('Guardo il computer, ci metto fino a un minuto…');
     const r = await manda('guarda');
     b.disabled = false;
     dice(!r || !r.ok ? nonRiuscito(r) : r.piano ? 'Ti ho scritto nella home cosa posso sistemare.' : r.domande ? 'Qui sotto c\'è quello che ho trovato.' : r.testo || 'Il computer è in ordine.');
@@ -160,12 +160,16 @@
     return [voce('undo', 'Rimetti', () => rimetti(r.dataset.ref)), ...(r.dataset.tipo === 'avvio' ? [] : [mostra({ ref: r.dataset.ref })])];
   }
 
-  const CASELLE = { acceso: 'saluteAccesa', spazio: 'saluteSpazio', programmi: 'saluteProgrammi', aggiornamenti: 'saluteAggiornamenti', password: 'salutePassword', ricerca: 'saluteRicerca' };
+  const CASELLE = { acceso: 'saluteAccesa', windows: 'saluteWindows', driver: 'saluteDriver', daTogliere: 'saluteDaTogliere', bios: 'saluteBios', spazio: 'saluteSpazio', programmi: 'saluteProgrammi', aggiornamenti: 'saluteAggiornamenti', password: 'salutePassword', ricerca: 'saluteRicerca' };
   const NUMERI = { ogniGiorni: 'saluteGiorni', spesaMax: 'saluteSpesa' };
   function valoreDelCampo(k) {
     const numero = (c) => S().normalizza({ [c]: parseFloat($(NUMERI[c]).value) })[c];
     switch (k) {
       case 'salute.acceso': return $(CASELLE.acceso).checked;
+      case 'salute.windows': return $(CASELLE.windows).checked;
+      case 'salute.driver': return $(CASELLE.driver).checked;
+      case 'salute.daTogliere': return $(CASELLE.daTogliere).checked;
+      case 'salute.bios': return $(CASELLE.bios).checked;
       case 'salute.spazio': return $(CASELLE.spazio).checked;
       case 'salute.programmi': return $(CASELLE.programmi).checked;
       case 'salute.aggiornamenti': return $(CASELLE.aggiornamenti).checked;

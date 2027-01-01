@@ -18,5 +18,9 @@
 /* Il nome si accorcia per primo: intero sta nell'hover della riga. */
 .dash-salute-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-salute-motivo { flex: 1 1 0; min-width: 7rem; font-weight: 400; font-size: 12px; color: var(--sn-muted); }
+.dash-salute-scelte { margin-top: 8px; }
+.dash-salute-scelte > .dash-salute-riga { align-items: center; padding: 4px 6px; cursor: pointer; }
+.dash-salute-scelte > .dash-salute-riga input { flex: none; margin: 0; accent-color: var(--dash-ink); }
+.dash-salute-azioni button:disabled { opacity: 0.45; pointer-events: none; }
 .dash-salute-peso { flex: none; font-variant-numeric: tabular-nums; }
 .dash-salute-modello { margin-top: 10px; font-size: 12px; color: var(--sn-muted); }

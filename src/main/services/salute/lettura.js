@@ -4,6 +4,7 @@
 'use strict';
 
 const { execFile } = require('node:child_process');
+const crypto = require('node:crypto');
 const fsp = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
@@ -25,17 +26,22 @@ function Elenco($x) { ,@($x) }
 `;
 const PS_PROGRAMMI = String.raw`Parte 'programmi' {
   $out = New-Object System.Collections.ArrayList
-  foreach ($k in 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*') {
-    foreach ($p in @(Get-ItemProperty $k -ErrorAction SilentlyContinue)) {
+  foreach ($k in @('HKLM', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'), @('HKLM32', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'), @('HKCU', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
+    foreach ($p in @(Get-ItemProperty $k[1] -ErrorAction SilentlyContinue)) {
       if ((-not $p.DisplayName) -or ($p.SystemComponent -eq 1) -or $p.ParentKeyName) { continue }
-      $null = $out.Add(@{ nome = [string]$p.DisplayName; versione = [string]$p.DisplayVersion; icona = [string]$p.DisplayIcon; dove = [string]$p.InstallLocation })
+      $null = $out.Add(@{ nome = [string]$p.DisplayName; versione = [string]$p.DisplayVersion; icona = [string]$p.DisplayIcon; dove = [string]$p.InstallLocation; ramo = $k[0]; chiave = [string]$p.PSChildName; editore = [string]$p.Publisher; togli = [string]$p.UninstallString; quieto = [string]$p.QuietUninstallString; msi = ($p.WindowsInstaller -eq 1) })
     }
   }
   Elenco $out
 }
 `;
 const PS_LEGGI = String.raw`Parte 'versione' { @{ nome = [string](Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').DisplayVersion } }
-Parte 'negozio' { Elenco @(Get-AppxPackage | Where-Object { (-not $_.IsFramework) -and (-not $_.NonRemovable) } | ForEach-Object { @{ nome = [string]$_.Name } }) }
+# Il nome che l'utente conosce sta in Start; quello del pacchetto è «SpotifyAB.SpotifyMusic».
+Parte 'negozio' {
+  $titoli = @{}
+  try { foreach ($a in @(Get-StartApps)) { $f = ([string]$a.AppID).Split('!')[0]; if (-not $titoli.ContainsKey($f)) { $titoli[$f] = [string]$a.Name } } } catch {}
+  Elenco @(Get-AppxPackage | Where-Object { (-not $_.IsFramework) -and (-not $_.NonRemovable) } | ForEach-Object { @{ nome = [string]$_.Name; pacchetto = [string]$_.PackageFamilyName; titolo = [string]$titoli[[string]$_.PackageFamilyName] } })
+}
 Parte 'uso' {
   $out = New-Object System.Collections.ArrayList
   foreach ($c in @(Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\UserAssist' -ErrorAction Stop)) {
@@ -45,9 +51,10 @@ Parte 'uso' {
       $b = $k.GetValue($n)
       if (($b -isnot [byte[]]) -or $b.Length -lt 68) { continue }
       $t = [BitConverter]::ToInt64($b, 60)
-      if ($t -le 0) { continue }
+      # Un conto senza data: è stato aperto, non si sa quando.
+      if ($t -le 0 -and [BitConverter]::ToInt32($b, 4) -le 0) { continue }
       $chiaro = -join ($n.ToCharArray() | ForEach-Object { $x = [int]$_; if ($x -ge 97 -and $x -le 122) { [char](($x - 84) % 26 + 97) } elseif ($x -ge 65 -and $x -le 90) { [char](($x - 52) % 26 + 65) } else { $_ } })
-      $null = $out.Add(@{ nome = $chiaro; quando = (Ms ([DateTime]::FromFileTimeUtc($t))) })
+      $null = $out.Add(@{ nome = $chiaro; quando = $(if ($t -gt 0) { Ms ([DateTime]::FromFileTimeUtc($t)) } else { 0 }) })
     }
   }
   Elenco $out
@@ -148,15 +155,9 @@ async function disco() {
   try { const s = await fsp.statfs(os.homedir()); return { liberi: s.bavail * s.bsize, totali: s.blocks * s.bsize }; } catch (_) { return null; }
 }
 
-// La data dell'ultimo uso sta sotto il percorso del programma: si lega per il nome del suo eseguibile.
-function conUltimoUso(programmi, uso) {
-  const per = new Map();
-  for (const u of uso) { const n = File.nomeProcesso(u.nome); if (n && (per.get(n) || 0) < u.quando) per.set(n, u.quando); }
-  return programmi.map((p) => {
-    const exe = /([^\\/]+\.exe)/i.exec(p.icona || '');
-    return { nome: p.nome, versione: p.versione || '', ultimoUso: (exe && per.get(File.nomeProcesso(exe[1]))) || null };
-  });
-}
+const idDi = (p) => `p-${crypto.createHash('sha1').update(`${p.ramo}|${p.chiave}`).digest('hex').slice(0, 16)}`;
+// L'ultimo uso che il modello legge è lo stesso con cui si decide se togliere.
+const perIlModello = (installati, uso) => installati.map((p) => ({ id: p.id, nome: p.nome, versione: p.versione || '', ultimoUso: globalThis.SN_SALUTE_SISTEMA.usatoIl(p, uso) || null }));
 
 /** `scaricamenti`: la cartella Download, o '' per non guardarla (su Mac il sistema chiederebbe il permesso all'utente). */
 async function leggi({ scaricamenti = '' } = {}) {
@@ -169,7 +170,10 @@ async function leggi({ scaricamenti = '' } = {}) {
     for (const v of u.voci) if (v.k === 'manca') mancano.push(v.v);
     const grezzi = lista(u, 'programmi');
     const uso = lista(u, 'uso');
-    l.programmi = [...conUltimoUso(grezzi, uso), ...lista(u, 'negozio').map((p) => ({ nome: p.nome, versione: '', ultimoUso: Math.max(0, ...uso.filter((x) => String(x.nome).startsWith(`${p.nome}_`)).map((x) => x.quando)) || null }))];
+    // Come si tolgono e chi li ha aperti: serve a chi decide, e non va al modello.
+    l.installati = grezzi.filter((p) => p.chiave).map((p) => ({ ...p, id: idDi(p) }));
+    l.uso = uso;
+    l.programmi = [...perIlModello(l.installati, uso), ...lista(u, 'negozio').filter((p) => p.nome)];
     l.avvii = Avvii.daWindows(lista(u, 'avvii'), uso);
     l.sistema = { nome: `Windows ${Number(os.release().split('.')[2]) >= 22000 ? '11' : '10'} ${(parte(u, 'versione') || {}).nome || ''}`.trim() };
     l.antivirus = parte(u, 'antivirus');
@@ -201,4 +205,4 @@ async function cambiaAvvio(v, acceso, prima) {
   return u.primo('fatto') === '1' ? { ok: true, prima: u.primo('prima') || '' } : { ok: false, causa: 'permesso' };
 }
 
-module.exports = { leggi, processi, disco, programmi, avvii, cambiaAvvio, scripts, _prove: { conUltimoUso } };
+module.exports = { leggi, processi, disco, programmi, avvii, cambiaAvvio, scripts, PS_PARTI, _prove: { perIlModello } };

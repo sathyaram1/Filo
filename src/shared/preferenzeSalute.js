@@ -6,6 +6,13 @@
 
   if (!global.SN_SALUTE && typeof require === 'function') require('./saluteComputer.js');
 
+  const PARTI = [
+    ['windows', 'aggiornamenti di Windows', 'propone anche gli aggiornamenti di Windows', ['aggiornamenti di windows', 'aggiorna windows da solo']],
+    ['driver', 'driver', 'propone anche i driver più nuovi', ['driver', 'aggiornamento dei driver']],
+    ['daTogliere', 'programmi da togliere', 'propone anche di togliere i programmi che arrivano con la pubblicità', ['programmi da togliere', 'programmi indesiderati']],
+    ['bios', 'BIOS', 'propone a parte un BIOS più nuovo', ['bios', 'aggiornamento del bios']],
+  ];
+
   function setters({ parsePrefBool, durataDetta, parseItalianNumber, conVirgola }) {
     const interruttore = (campo, nome, aiuto, keys) => ({
       scrive: [`salute.${campo}`],
@@ -18,6 +25,16 @@
       },
     });
     return [
+      ...PARTI.map(([k, nome, fa, chiavi]) => ({
+        scrive: [`salute.${k}`],
+        costo: 1,
+        aiuto: `true | false (Su Windows la salute del computer ${fa})`,
+        keys: [`salute_${k}`, ...chiavi, `salute.${k}`].map((x) => x.toLowerCase()),
+        build(v) {
+          const b = parsePrefBool(v);
+          return b === null ? null : { partial: { salute: { [k]: b } }, label: `Salute del computer, ${nome} → ${b ? 'sì' : 'no'}` };
+        },
+      })),
       interruttore('spazio', 'Lettura del disco', 'di notte Filo legge il disco, trova doppioni e cose dimenticate, e dice se lo spazio cala', ['lettura del disco', 'cerca i doppioni da solo', 'spazio sul disco da solo']),
       interruttore('aggiornamenti', 'Avviso sugli aggiornamenti che non riescono', 'Filo dice se un aggiornamento di Windows fallisce da più di una settimana', ['avviso aggiornamenti falliti', 'aggiornamenti che non riescono']),
       interruttore('programmi', 'Avviso sui programmi che partono da soli', 'Filo dice se un programma nuovo parte da solo o se uno tolto è tornato', ['avviso programmi nuovi', 'programmi che tornano da soli']),

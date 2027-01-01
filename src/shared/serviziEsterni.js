@@ -439,6 +439,15 @@
       dove: ['src/main/services/wifiSistema.js'],
     },
     {
+      id: 'driver-nvidia', nome: 'NVIDIA, per il driver della scheda video',
+      base: ['https://www.nvidia.com/Download/API/', 'https://gfwsl.geforce.com/services_toolkit/'],
+      quando: 'funzione',
+      occasione: 'quando Filo guarda la salute del computer su Windows con una scheda NVIDIA GeForce, al più una volta al giorno, e quando dici di sì al driver nuovo',
+      riceve: 'il modello della scheda video e se hai Windows 10 o 11',
+      frase: 'NVIDIA, per il driver della scheda video',
+      dove: ['src/main/services/salute/offerte.js'],
+    },
+    {
       id: 'scryfall', nome: 'Scryfall, per le carte di Magic',
       base: ['https://api.scryfall.com'],
       quando: 'funzione',

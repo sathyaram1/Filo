@@ -20,6 +20,9 @@ const Sistema = require(join(SERVIZI, 'comandiSistema.js'));
 const Icone = require(join(SERVIZI, 'iconeDesktop.js'));
 const Lettore = require(join(SERVIZI, 'statoSistema.js'));
 const Salute = require(join(SERVIZI, 'salute', 'lettura.js'));
+for (const m of ['saluteComputer.js', 'saluteSistema.js']) require(join(ROOT, 'src', 'shared', m)); // gli elenchi che il copione porta con sé
+const Offerte = require(join(SERVIZI, 'salute', 'offerte.js'));
+const Poteri = require(join(SERVIZI, 'salute', 'poteriScript.js'));
 
 const WINDOWS = process.platform === 'win32';
 // Su Windows PowerShell c'è sempre: se non parte è un rosso, non un salto.
@@ -27,12 +30,13 @@ const salta = !WINDOWS && !POWERSHELL && 'niente PowerShell su questa macchina: 
 
 // I file con del PowerShell dentro. I nomi interi servono anche alla prova veloce su Windows della fusione, che sceglie
 // gli unit da lanciare cercandoci i nomi dei file cambiati.
-const FILE = ['audioSistema.js', 'batteriaSistema.js', 'bluetoothNuovi.js', 'comandiSistema.js', 'iconeDesktop.js', 'salute/lettura.js', 'statoSistema.js', 'wifiSistema.js'];
+const FILE = ['audioSistema.js', 'batteriaSistema.js', 'bluetoothNuovi.js', 'comandiSistema.js', 'iconeDesktop.js', 'salute/lettura.js', 'salute/offerte.js', 'salute/poteriScript.js', 'statoSistema.js', 'wifiSistema.js'];
 
 const SCRIPT = {
   ...Object.fromEntries(Object.entries(Sistema.SCRIPT.win32).map(([n, s]) => [`comando ${n}`, s])),
   ...Object.fromEntries(Object.entries(Icone.SCRIPT.win32).map(([n, s]) => [`icone ${n}`, s])),
   ...Object.fromEntries(Object.entries(Salute.scripts()).map(([n, s]) => [`salute ${n}`, s])),
+  ...Object.fromEntries([Offerte, Poteri].flatMap((m) => Object.entries(m.scripts())).map(([n, s]) => [`salute da amministratore ${n}`, s])),
   'lettore di sistema': Lettore.scriptWindows(1234),
 };
 
@@ -86,6 +90,14 @@ test('uno script rotto si vede, col nome e la riga', { skip: salta }, () => {
   assert.deepEqual(letti, ['sano', 'rotto']);
   assert.ok(errori.length > 0, 'nessun errore trovato');
   for (const e of errori) assert.match(e, /^rotto, riga 2: \S/);
+});
+
+// #4269: dentro 255, «non si sa», c'è anche il segno di «senza batteria», e da lì un BIOS partirebbe senza caricatore.
+test('una batteria che Windows non sa leggere non passa per un computer senza batteria', { skip: salta }, () => {
+  const stato = (carica, linea) => lancia(`${Offerte.PS_COMUNI}
+$c = Corrente @{ BatteryChargeStatus = ${carica}; PowerLineStatus = '${linea}'; BatteryLifePercent = 1 }
+if ($null -eq $c) { 'ignoto' } else { [string]$c.batteria + ' ' + [string]$c.collegata }`);
+  assert.deepEqual([stato(255, 'Offline'), stato(128, 'Online'), stato(8, 'Offline')], ['ignoto', 'False True', 'True False']);
 });
 
 test('Windows: il PowerShell di serie compila il C# di ogni script', { skip: !WINDOWS && 'serve il PowerShell di Windows: lo compila GitHub' }, () => {
