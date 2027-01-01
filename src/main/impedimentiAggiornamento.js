@@ -33,7 +33,8 @@ const scheda = (t) => (t ? { scheda: { id: t.id, titolo: String(t.title || t.url
 async function fraLeSchede(f, domanda) {
   for (const w of f.finestre()) {
     const t = w._filoTabs && await domanda(w._filoTabs);
-    if (t) return scheda(t);
+    // `true`: qualcosa che sta nella finestra ma non in una scheda.
+    if (t) return t === true ? t : scheda(t);
   }
   return null;
 }
