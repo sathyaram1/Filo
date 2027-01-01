@@ -85,8 +85,29 @@
     if (!dati.some((d) => d.radice === p.radice) || (p.radice === '/' && MONTAGGI.has(String(p.segs[0] || '').toLowerCase()))) return r;
     // Il disco risponde una volta per percorso: una riga con molti `cd` chiede gli stessi centinaia di volte.
     const posto = assolutoDi(p, c);
-    if (!dati.reali.has(posto)) dati.reali.set(posto, rispettoAiDati(dove(realeDi(posto, c.win), { ...c, cwd: null }), dati, c));
-    return peggiore(r, dati.reali.get(posto));
+    if (!dati.reali.has(posto)) dati.reali.set(posto, dove(realeDi(posto, c.win), { ...c, cwd: null }));
+    return peggiore(r, rispettoAiDati(dati.reali.get(posto), dati, c));
+  }
+
+  // Un pezzo che si sa solo eseguendo: un comando fra accenti o parentesi, una variabile. Attaccato a un nome non vale niente
+  // (``.`true`config`` è `.config`); intero fra due barre resta segnato, e lo legge `relazione`.
+  const IGNOTO = '\uE0F2';
+  const IGNOTO_RE = /`[^`]*`|\$_\uE000|\$\(\([^()]*\)\)|\$\([^()]*\)|\$\{[^{}]*\}|\$(?:[A-Za-z_]\w*|[0-9@*#?!$-])/g;
+  const ATTACCATO_RE = /(?<=[^\s/=;|&(),:<>])\uE0F2|\uE0F2(?=[^\s/=;|&(),:<>])/g;
+  const senzaAttaccati = (t) => t.replace(/\uE0F2+/g, IGNOTO).replace(ATTACCATO_RE, '');
+  function conIgnoti(riga) {
+    let t = riga;
+    for (let prima = ''; t !== prima;) { prima = t; t = t.replace(IGNOTO_RE, IGNOTO); }
+    return t;
+  }
+  // Davanti a un percorso può valere anche la cartella personale, o niente.
+  const daIgnoto = (f) => (f.startsWith(`${IGNOTO}/`) ? [f, `~${f.slice(1)}`, f.slice(1)] : [f]);
+
+  // I nomi della cartella dati che la riga scrive da qualche parte, anche con un jolly (`x=$(echo Filo)`, `$(ls -d ~/.c*)`).
+  function nominatiIn(cmd, dati, c) {
+    const testo = cmd.replace(/\\(?=\s)/g, '');
+    const parole = testo.split(/[\s\\/'"`$(){}|;&<>=,:]+/).filter((x) => /[\p{L}\p{N}]/u.test(x));
+    return new Set(dati.flatMap((d) => d.segs).filter((n) => (/\s/.test(n) ? testo.includes(n) : parole.some((x) => stessoNome(x, n, c)))));
   }
 
   // Le forme in cui una parola porta un percorso: intera, valore di un'opzione (`--file=x`, `-Path:x`, `if=x`, `-fx`),
