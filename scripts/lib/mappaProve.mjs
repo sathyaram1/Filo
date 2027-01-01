@@ -296,8 +296,12 @@ export function proveDelCambio(mappa, cambi, { soglia = SOGLIA_TROPPE, sogliaInt
     if (v.livello !== 'funzione' && (nominano.has(p) || [...v.file].some((rel) => nomi.get(rel).has(spec)))) v.livello = 'nome';
   }
   const prove = [...punti].map(([p, v]) => ({ spec: mappa.prove[p].spec, ms: mappa.prove[p].ms, livello: v.livello, peso: v.peso, file: [...v.file] }));
-  prove.sort((a, b) => ORDINE[a.livello] - ORDINE[b.livello] || b.peso - a.peso || a.ms - b.ms || a.spec.localeCompare(b.spec));
-  return { prove, senzaProve };
+  return { prove: prove.sort(primaILegati), senzaProve };
+}
+
+/** Per livello, poi quanto il legame è stretto, poi i più brevi (quelli mai misurati dopo). */
+export function primaILegati(a, b) {
+  return ORDINE[a.livello] - ORDINE[b.livello] || b.peso - a.peso || (a.ms || Number.MAX_VALUE) - (b.ms || Number.MAX_VALUE) || a.spec.localeCompare(b.spec);
 }
 
 /** Dal più specifico al più largo; `regola` e `area` li mette spec-che-usano.mjs, dove la mappa non sa. */
