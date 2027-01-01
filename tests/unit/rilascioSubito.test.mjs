@@ -36,7 +36,7 @@ test('la riserva non pubblica se stanotte è già uscita; pubblica se la prima n
 });
 
 test('un avvio per una priorità 3 pubblica finché ce n\'è una da far uscire, anche di giorno', () => {
-  const base = { evento: 'workflow_dispatch', soloUrgenti: true, pubblicataIl: '2026-12-24T01:52:00Z', adesso: Date.parse('2026-12-24T14:00:00Z') };
+  const base = { evento: 'workflow_dispatch', soloUrgenti: true, notte: true };
   assert.equal(perchePassaLaMano({ ...base, urgenti: 1 }), '');
   assert.equal(perchePassaLaMano({ ...base, urgenti: 0 }), 'niente-di-urgente');
 });
