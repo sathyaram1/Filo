@@ -422,16 +422,25 @@ async function lavora(p, s) {
     // Il piano si rilegge a ogni voce: «non toccare Java» scritto adesso vale anche per questo lavoro.
     for (let v; (v = p.piano.voci.find((x) => !passata(p, x)));) {
       if (fermate.has(p.id)) { p.stato = 'ferma'; break; }
+      // «Comincio» si scrive prima: se il computer si spegne a metà, si sa su cosa.
       p.ora = v.id;
       await salva(p.id);
+      console.info(`[Filo] salute, comincio: ${v.tipo} ${v.id}`);
       let r;
-      if (v.tipo === 'avvio') r = await spegni(v, s);
+      if (SS().DEL_SISTEMA.has(v.tipo)) r = await giro.fai(v);
+      else if (v.tipo === 'avvio') r = await Passi.conTempo(spegni(v, s), SS().massimo(v));
       else if (v.percorso && gia.has(v.percorso)) r = { ok: true, peso: v.peso, custodia: gia.get(v.percorso) };
-      else r = await _dip.togli(v, { dir, programmi, processi: await _dip.processi(), adesso: _dip.adesso() });
-      if (r.ok) p.fatte.push({ ...v, peso: r.peso == null ? v.peso : r.peso, custodia: r.custodia || '', quando: _dip.adesso() });
-      else p.saltate.push({ id: v.id, tipo: v.tipo, nome: v.nome, programma: v.programma || '', causa: r.causa });
+      else r = await Passi.conTempo(_dip.togli(v, { dir, programmi, processi: await _dip.processi(), adesso: _dip.adesso() }), SS().massimo(v));
+      if (r.ok) p.fatte.push({ ...v, peso: r.peso == null ? v.peso : r.peso, custodia: r.custodia || '', quando: _dip.adesso(), ...(r.riavvio ? { riavvio: true } : {}), ...(r.ora ? { ora: r.ora } : {}), ...('difesa' in r ? { difesa: r.difesa } : {}) });
+      else p.saltate.push({ id: v.id, tipo: v.tipo, nome: v.nome, programma: v.programma || '', causa: r.causa, ...(r.manca ? { manca: r.manca } : {}) });
     }
-  } finally { p.ora = null; chiudi(); }
+  } finally {
+    p.ora = null;
+    p.attende = false;
+    if (giro) { giro.chiudi(); s.offerte = null; } // ciò che si è appena installato non è più un'offerta
+    lasciaDormire();
+    chiudi();
+  }
   if (p.stato === 'ferma') { await salva(p.id); return; }
   await finisci(p);
 }
