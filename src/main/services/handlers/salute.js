@@ -15,6 +15,7 @@ module.exports = function register(on, ctx) {
   const testo = (v, max = 200) => String(v == null ? '' : v).slice(0, max);
   const FA = {
     vista: async (m) => ({ ok: true, vista: await Salute.vista({ id: m.id, tipo: testo(m.tipo), voce: testo(m.voce) }) }),
+    aperta: async () => ({ ok: true, messaggio: await Salute.aperta() }),
     sistema: async (m) => { const r = await Salute.sistema(m.id); return { ok: r.ok, error: r.error, cambiato: r.cambiato }; },
     ferma: (m) => Salute.ferma(m.id),
     annulla: (m) => Salute.annulla(m.id, { voce: testo(m.voce) }),
