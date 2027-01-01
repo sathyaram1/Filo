@@ -33,34 +33,28 @@ function dueFile() {
 // `cp` è anche l'alias di Copy-Item in PowerShell: lo stesso comando vale su ogni sistema.
 const copia = (da, a) => `cp "${da}" "${a}"`;
 
-test('scritto a mano: la copia sopra un file che c\'è già chiede, quella su un file nuovo parte', async ({ app }) => {
+const TRASH = path.join(os.homedir(), '.local', 'share', 'Trash', 'files');
+function nelCestinoCEra() {
+  if (process.platform !== 'linux' || !existsSync(TRASH)) return;
+  const dentro = readdirSync(TRASH).filter((n) => n.startsWith('lettera')).map((n) => readFileSync(path.join(TRASH, n), 'utf8'));
+  expect(dentro, 'nel cestino c\'è il testo di prima').toContain('testo da tenere');
+}
+
+test('scritto a mano: la copia sopra un file che c\'è già parte, e il file di prima si ritrova nel cestino', async ({ app }) => {
   const { dir, nuovo, vecchio } = dueFile();
   const page = await newtabPage(app);
   const input = page.locator('#input');
 
   await input.fill(`/${copia(nuovo, vecchio)}`);
   await input.press('Enter');
-  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  const st = await confirmState(page);
-  expect(st.fuori, 'la domanda dice a parole cosa succede al file di prima').toMatch(/sostituisce un file che c'è già: prima lo sposto nel cestino/);
-  await page.screenshot({ path: 'tests/.shots/892-2-sovrascrive.png' }).catch(() => {});
-  await clickConfirm(page, 'cancel');
-  expect(readFileSync(vecchio, 'utf8'), 'col no il file resta com\'era').toBe('testo da tenere');
+  await expect.poll(() => (existsSync(vecchio) ? readFileSync(vecchio, 'utf8') : ''), { timeout: 12_000 }).toBe('testo nuovo');
+  nelCestinoCEra();
 
   const terzo = path.join(dir, 'copia.txt');
   await input.fill(`/${copia(nuovo, terzo)}`);
   await input.press('Enter');
-  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  expect((await confirmState(page)).fuori || '', 'sul file nuovo non c\'è niente da sovrascrivere').not.toMatch(/sostituisce|cestino/);
-  await clickConfirm(page, 'ok');
   await expect.poll(() => existsSync(terzo), { timeout: 12_000 }).toBe(true);
   await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
-
-  // Il comando sopra, col sì: sovrascrive davvero.
-  await input.fill(`/${copia(nuovo, vecchio)}`);
-  await input.press('Enter');
-  await clickConfirm(page, 'ok', { timeout: 10_000 });
-  await expect.poll(() => readFileSync(vecchio, 'utf8'), { timeout: 12_000 }).toBe('testo nuovo');
 });
 
 test('proposto da Filo: sovrascrivere chiede col suo rischio, la copia su un file nuovo con un OK semplice', async ({ app, openTab }) => {
