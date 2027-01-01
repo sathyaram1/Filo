@@ -45,6 +45,9 @@
 
     vede(t) { return this.s.startsWith(t, this.i); }
 
+    // Ciò che `re` (col segno `y`) trova proprio qui, per intero.
+    qui(re) { re.lastIndex = this.i; return re.exec(this.s); }
+
     prende(t) { if (!this.vede(t)) return false; this.i += t.length; return true; }
 
     // Spazi, righe continuate e commenti; l'a capo resta, perché separa i comandi.
