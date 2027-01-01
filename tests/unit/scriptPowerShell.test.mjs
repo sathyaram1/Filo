@@ -20,6 +20,7 @@ const Sistema = require(join(SERVIZI, 'comandiSistema.js'));
 const Icone = require(join(SERVIZI, 'iconeDesktop.js'));
 const Lettore = require(join(SERVIZI, 'statoSistema.js'));
 const Salute = require(join(SERVIZI, 'salute', 'lettura.js'));
+for (const m of ['saluteComputer.js', 'saluteSistema.js']) require(join(ROOT, 'src', 'shared', m)); // gli elenchi che il copione porta con sé
 const Offerte = require(join(SERVIZI, 'salute', 'offerte.js'));
 const Poteri = require(join(SERVIZI, 'salute', 'poteriScript.js'));
 
