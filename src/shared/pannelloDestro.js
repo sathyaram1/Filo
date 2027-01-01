@@ -8,6 +8,8 @@
   const LARGHEZZA = 272;
   // Sotto questo foglio libero il lucchetto non tiene aperto il pannello: spinto, il testo andrebbe a capo a ogni parola.
   const MIN_FOGLIO = 320;
+  // Una griglia di app sta accanto a una foto, che piccola si vede ancora intera.
+  const MIN_ACCANTO_ALLA_GRIGLIA = 120;
   // Chi parte da un elemento e si muove meno di così sta cliccando, non trascinando.
   const SOGLIA_TRASCINA = 5;
 
