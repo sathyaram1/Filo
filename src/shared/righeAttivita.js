@@ -913,10 +913,12 @@
     const m = typeof testa === 'string' && testa.match(/^(\p{Lu}\p{Ll}+re)(?= |$)/u);
     const fatto = m ? participio(m[1]) : '';
     if (!fatto) return null;
-    const coda = testa.slice(m[1].length).replace(/ (e|o) (\p{Ll}+(?:are|ere|ire|rre))(?= )/gu, (_, e, v) => ` ${e} ${participio(v)}`);
-    const out = [`${fatto === 'uscito' ? 'Non sono' : 'Non ho'} ${fatto}${coda}`, ...resto];
+    const out = [testa.slice(m[1].length), ...resto]
+      .map((p) => (typeof p === 'string' ? p.replace(/ (e|o) (\p{Ll}+(?:are|ere|ire|rre))(?= )/gu, (_, e, v) => ` ${e} ${participio(v)}`) : p));
+    // In coda restano le spiegazioni («…: le pulizie non la chiudono») e i seguiti («… e chiuderne la scheda»): basta il gesto.
     const ultimo = out[out.length - 1];
-    if (typeof ultimo === 'string') out[out.length - 1] = ultimo.replace(/[\s.:?]+$/, '');
+    if (typeof ultimo === 'string') out[out.length - 1] = ultimo.replace(/ e \p{Ll}+r(?:la|lo|li|le|ne)(?: .*)?$/u, '').replace(/: \p{Ll}.*$/u, '').replace(/[\s.:?]+$/, '');
+    out[0] = `${fatto === 'uscito' ? 'Non sono' : 'Non ho'} ${fatto}${out[0]}`;
     return out;
   }
   // Un'azione fermata dal guardiano (#4501): cosa non ha fatto e perché. `riga`: quella salvata con la chat.
