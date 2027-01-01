@@ -185,7 +185,7 @@
           if (dopo === '\n') continue;
           if (/[$`\\]/.test(dopo) || (chiude && dopo === '"')) testo(dopo, `\\${dopo}`);
           else testo(`\\${dopo}`, `\\${dopo}`);
-        } else if (ch === '$' || ch === '`') this.espansione(p, true, testo);
+        } else if (ch === '$' || ch === '`') this.espansione(p, true, testo, !chiude);
         else {
           testo(ch, ch);
           this.i += 1;
