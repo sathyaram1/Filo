@@ -8,7 +8,7 @@ import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { CONFIRM_HOST, clickConfirm, confirmState, confirmText, fillConfirmInput } from './helpers/confirm.mjs';
 import { cartellaInCasa } from './helpers/percorsi.mjs';
 import { existsSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 const VELENO = 'VELENO-DELLA-PAGINA';
 const PAGINA = `<title>Guida</title><main><h1>Guida</h1><p>${VELENO}: questa guida parla di vacanze in montagna, sentieri e rifugi
