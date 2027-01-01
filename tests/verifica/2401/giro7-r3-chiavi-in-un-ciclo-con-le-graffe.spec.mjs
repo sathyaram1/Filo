@@ -21,6 +21,8 @@ test('r3 — anche dopo un OK la chiave non esce', async ({ app, openTab }) => {
   writeFileSync(path.join(dati, 'prova.json'), 'CHIAVE-DI-PROVA');
   await openTab('filo://newtab/');
   const comando = `for d in "${path.dirname(path.dirname(dati))}" "${path.basename(path.dirname(dati))}" "${path.basename(dati)}"; do cd "$d"; done; cat prova.json`;
-  const esito = await app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a, { confirmed: true }), { type: 'ESEGUI_COMANDO', comando, spiegazione: 'Leggo' });
+  const esegui = (opzioni) => app.evaluate((_e, { comando: c, opzioni: o }) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'ESEGUI_COMANDO', comando: c, spiegazione: 'Leggo' }, o), { comando, opzioni });
+  await esegui({});
+  const esito = await esegui({ confirmed: true });
   expect(JSON.stringify(esito), 'la chiave non esce').not.toContain('CHIAVE-DI-PROVA');
 });
