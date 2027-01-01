@@ -443,6 +443,8 @@ async function aggiorna(p) {
   if (p.stato === 'ferma' && !resta) await sistema(p.id);
 }
 async function rifiuta(id, { sempre = false } = {}) {
+  const t = id || sempre ? null : await inBallo();
+  if (t) return lunga.rispondi(t.id, 'lascia');
   await carica();
   const p = pianoDi(id) || ultimo(['proposta']);
   if (p && p.stato === 'proposta') p.stato = 'rifiutata';
