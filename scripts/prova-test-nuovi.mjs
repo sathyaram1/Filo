@@ -80,14 +80,24 @@ const punteDelServer = (clone, ramo) => { const s = parteDelServer(clone, ramo);
 
 /**
  * La prova intera (app, e server se c'è il clone), salvata accanto al clone. Senza `server` il clone si cerca da sé:
- * un lavoro server non resta mai senza la sua parte perché nessuno l'ha chiesta. { app, server? } | { errore }
+ * un lavoro server non resta mai senza la sua parte perché nessuno l'ha chiesta. Riprende i giri già fatti e si ferma al
+ * tetto di finish:check: allora `aMeta` dice chi l'ha fermata, «lancio» (si rilancia) o «sessione» (sta per spegnersi), e
+ * i file indietro sono in `nonProvati` (#4550). `rivedi`: di una prova già finita rifà i giri andati male.
+ * { app, server?, aMeta? } | { errore }
  */
-export function provaDelRamo(root, { base = '', server = '', log = (s) => console.error(s) } = {}) {
+export function provaDelRamo(root, { base = '', server = '', rivedi = false, tetto = null, log = (s) => console.error(s) } = {}) {
+  const inizio = Date.now();
+  const t = tetto || minutiDelTetto(process.env, { restantiSessioneMin: limiteQui().restantiMin });
+  if (t.errore) return { errore: t.errore };
+  // Basta guardare l'ora prima di ogni giro: fra questo tetto e la morte del comando ci sta il giro più lungo.
+  const scaduto = () => t.minuti > 0 && Date.now() - inizio >= t.minuti * 60000;
   const e = estremiDelLavoro(root, { base });
   if (e.errore) return { errore: e.errore };
   if (e.avviso) log(`Attenzione: ${e.avviso}.`);
   if (!server) server = serverDelLavoro(root);
-  const out = { versione: VERSIONE, app: provaTestNuovi({ root, base: e.base, head: e.head, log }) };
+  const prima = esitoGrezzo(root);
+  const memoriaDi = (dir) => { const m = memoriaDeiGiri(dir); if (rivedi && prima && !prima.aMeta) m.dimenticaCattivi(); return m; };
+  const out = { versione: VERSIONE, app: provaTestNuovi({ root, base: e.base, head: e.head, log, memoria: memoriaDi(root), scaduto }) };
   if (server) {
     const clone = resolve(server);
     const s = parteDelServer(clone, ramoCorrente(root));
