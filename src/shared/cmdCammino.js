@@ -179,8 +179,7 @@
         return { ok: unisci(ok), ko: unisci(ko) };
       }
       if (!n.parole.length) {
-        // Se il file di una redirezione non si apre, la shell può saltare l'assegnazione.
-        return esito(n.assegna.length ? unisci(stati.map((s) => n.assegna.reduce((x, a) => con(x, a.nome, a.aggiunge ? null : valoreDi(a.parola, x, da.mutevoli)), s)), senzaRimandi(n) ? [] : stati) : stati);
+        return esito(n.assegna.length ? unisci(saltato, stati.map((s) => n.assegna.reduce((x, a) => con(x, a.nome, a.aggiunge ? null : valoreDi(a.parola, x, da.mutevoli)), s))) : stati);
       }
       if (nome === 'exit') return esito([]);
       if (INTERROMPONO.has(nome) && da.fermi.length) {
