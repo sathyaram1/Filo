@@ -813,6 +813,7 @@
     tit.title = c.titolo;
     testa.appendChild(tit);
     art.appendChild(testa);
+    const inGriglia = colonna === 'griglia';
     const mani = el('div', 'dash-carta-mani');
     const filo = el('button', 'dash-carta-filo', 'apri nel filo');
     filo.type = 'button';
