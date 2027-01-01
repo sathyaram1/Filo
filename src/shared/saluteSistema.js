@@ -427,7 +427,7 @@
     if (v.tipo === 'windows') return `installo ${v.nome.replace(/^Aggiornamento/, 'l\'aggiornamento')}`;
     if (v.tipo === 'bios') return 'preparo il BIOS nuovo. Non spegnere il computer';
     if (v.tipo === 'driver') return `aggiorno ${v.nome.replace(/^Driver/, 'il driver')}${eVideo(v) ? '. Lo schermo può diventare nero qualche secondo' : ''}`;
-    return `tolgo ${v.nome}`;
+    return `tolgo ${v.nome}${v.come === 'mano' ? '. Si apre la sua finestra: segui i passi fino in fondo' : ''}`;
   }
   // Dove si torna indietro: solo se il driver di prima è un pacchetto suo, che Windows tiene ancora. Di uno completato dal
   // riavvio il pacchetto nuovo non si sa (`ora` null): lo legge chi torna indietro.
