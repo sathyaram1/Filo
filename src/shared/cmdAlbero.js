@@ -542,8 +542,10 @@
       const voci = (n.valori || []).map((p) => { scritta(p); return p.pezzi.map((x) => (x.tipo === 'variabile' ? `$${x.nome}` : x.v)).join(''); });
       cicli.set(n.nome, [...(cicli.get(n.nome) || []), ...voci]);
     }
-    // Il valore di un ciclo passato a un'altra variabile non si segue.
+    // Il valore di un ciclo passato a un'altra variabile non si segue, e nemmeno attaccato a una che non si sa (`$x$f`).
     const daUnCiclo = (p) => p.pezzi.some((x) => x.tipo === 'variabile' && cicli.has(x.nome));
+    const conAltre = (p) => daUnCiclo(p) && p.pezzi.some((x) => x.tipo === 'variabile' && !cicli.has(x.nome));
+    if (tutti.some((n) => (n.tipo === 'per' ? [] : n.parole || []).some(conAltre))) nota = false;
     if (tutti.some((n) => [...(n.assegna || []).map((a) => a.parola), ...(n.tipo === 'per' ? n.valori || [] : [])].some(daUnCiclo))) nota = false;
     return nota && { riga: righe.join('\n'), cicli, aTratti };
   }
