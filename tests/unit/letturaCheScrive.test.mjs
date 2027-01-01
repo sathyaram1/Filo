@@ -197,8 +197,7 @@ test('sentinella: ogni lettura di git sta nella tabella delle forme che scrivono
         assert.ok(C.classify(comando, ctx) >= minimo, `git ${nome}: «${comando}» deve essere almeno ${minimo}`);
         if (!ctx) continue;
         const costo = AL.costoFor({ type: 'ESEGUI_COMANDO', comando, _perimetro: ctx });
-        const d = A.decideDettaglio({ livello: 'default', stato: 'contaminato', costo, campo: 'terminale' });
-        assert.notEqual(d.risposta, 'si', `«${comando}» partirebbe senza domanda`);
+        assert.equal(daSoloANormale(costo), false, `«${comando}» partirebbe da solo`);
       }
     }
   }
