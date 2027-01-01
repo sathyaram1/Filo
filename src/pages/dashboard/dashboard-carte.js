@@ -349,6 +349,12 @@
       togli: chiudi, etichettaTogli: 'Chiudi l’avviso',
       filo: n.text,
     };
+    // #4296 — la versione aspetta per via di una scheda: il clic sul motivo ci porta, e al passaggio si legge quale.
+    const scheda = pronto && n.aggiornamento && n.aggiornamento.scheda;
+    if (scheda) {
+      carta.hover = scheda.titolo || n.text;
+      carta.apriStato = () => d.send({ type: MSG.FOCUS_TAB, id: String(scheda.id) }).catch(() => {});
+    }
     // #906 — i giudici fermi: la carta dice uno stato del server e se ne va da sola quando il server lo azzera.
     if (tipo === 'giudici-fermi') return { ...carta, secondaria: null, togli: null, etichettaTogli: null };
     // #811 — il consiglio sul livello: chiuso può tornare fra un mese, «Non dirmelo più» lo spegne (si riaccende dalla chat).
