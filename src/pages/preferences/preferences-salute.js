@@ -160,24 +160,13 @@
     return [voce('undo', 'Rimetti', () => rimetti(r.dataset.ref)), ...(r.dataset.tipo === 'avvio' ? [] : [mostra({ ref: r.dataset.ref })])];
   }
 
-  const CASELLE = { acceso: 'saluteAccesa', spazio: 'saluteSpazio', programmi: 'saluteProgrammi', aggiornamenti: 'saluteAggiornamenti', password: 'salutePassword', ricerca: 'saluteRicerca' };
-  const NUMERI = { ogniGiorni: 'saluteGiorni', spesaMax: 'saluteSpesa' };
+  const CASELLE = { 'salute.acceso': 'saluteAccesa', 'salute.windows': 'saluteWindows', 'salute.driver': 'saluteDriver', 'salute.programmi': 'saluteProgrammi', 'salute.bios': 'saluteBios' };
   function valoreDelCampo(k) {
-    const numero = (c) => S().normalizza({ [c]: parseFloat($(NUMERI[c]).value) })[c];
-    switch (k) {
-      case 'salute.acceso': return $(CASELLE.acceso).checked;
-      case 'salute.spazio': return $(CASELLE.spazio).checked;
-      case 'salute.programmi': return $(CASELLE.programmi).checked;
-      case 'salute.aggiornamenti': return $(CASELLE.aggiornamenti).checked;
-      case 'salute.password': return $(CASELLE.password).checked;
-      case 'salute.ricerca': return $(CASELLE.ricerca).checked;
-      case 'salute.ogniGiorni': return numero('ogniGiorni');
-      case 'salute.spesaMax': return numero('spesaMax');
-      default: return undefined;
-    }
+    if (Object.hasOwn(CASELLE, k)) return $(CASELLE[k]).checked;
+    return k === 'salute.ogniGiorni' ? S().normalizza({ ogniGiorni: $('saluteGiorni').value }).ogniGiorni : undefined;
   }
   function valoreSalvato(s, k) {
-    return k.startsWith('salute.') ? S().normalizza(s.salute)[k.slice('salute.'.length)] : undefined;
+    return Object.hasOwn(CASELLE, k) || k === 'salute.ogniGiorni' ? S().normalizza(s.salute)[k.slice('salute.'.length)] : undefined;
   }
 
   window.SN_PREF_SALUTE = {
