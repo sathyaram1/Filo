@@ -635,7 +635,7 @@
     const scendi = (lista, prima, dopo) => {
       for (const { tubo } of lista) {
         tutti.push(...tubo);
-        const testi = tubo.map(testoDi);
+        const testi = tubo.map(rimandi ? testoDi : senzaRimandi);
         const vicini = (da, a) => testi.slice(da, a).filter((t) => t !== null);
         tubo.forEach((n, i) => {
           // I comandi scritti in un documento girano prima di chi lo riceve, che li legge come da un tubo.
