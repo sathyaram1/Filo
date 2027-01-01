@@ -89,8 +89,8 @@ async function eseguiAzioneFilo(action, {
   // rami per tipo. Quello che scrive sull'azione lo scrive il main, mai l'LLM.
   const perEsecuzione = {};
   const opzioni = {
-    confirmed, sender, contesto, provenienza, fontiLette, assistente, parole, avanzamento, chatId, richiesta, origine,
-    dentroPerimetro, chiesta, accoglienza, segnale, nascostiDellaChat, domanda, capRilettura, schedeViste,
+    confirmed, sender, contesto, provenienza, assistente, parole, avanzamento, chatId, richiesta, origine,
+    accoglienza, segnale, nascostiDellaChat, domanda, capRilettura, schedeViste,
     intervista, senzaRilettura, turnoDellUtente, type, perEsecuzione,
   };
   const primaDellUscita = await TabellaAzioni.prepara(TABELLA, 'primaDellUscita', type, action, opzioni);
