@@ -163,8 +163,12 @@ test('in chat: «non toccare Java» cambia lo stesso messaggio, il sì a parole 
   await casa.keyboard.press('Escape');
 
   await scrivi('sì, sistema tutto');
-  await casa.waitForTimeout(3000);
+  // Il modello da solo non si dà il permesso: il sì scritto apre la conferma col piano davanti.
+  await casa.getByRole('button', { name: 'Sistemare il computer' }).click();
+  await expect.poll(() => confirmText(casa)).toMatch(/Il disco è quasi pieno, restano 3 GB liberi/);
+  expect(pc.c('Blender-setup.exe')).toBe(true);
   await dueTemi(casa, 'conferma');
+  await clickConfirm(casa, 'ok');
   const d = bolla(casa, 'dubbio');
   await expect(d).toContainText('un installatore di Cinema 4D, che non hai più, 6 GB. Lo tolgo?', { timeout: 20_000 });
   expect([pc.c('Blender-setup.exe'), pc.c('jre-8u202.exe'), pc.c('Cinema4D-setup.exe')]).toEqual([false, true, true]);
