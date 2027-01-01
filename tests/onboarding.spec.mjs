@@ -466,7 +466,7 @@ test('nel benvenuto il livello di autonomia si sceglie con un clic, e il clic è
   await livelli.filter({ hasText: 'Prudente' }).click();
   await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
   await expect.poll(() => livelloAutonomia(app), { timeout: 10_000 }).toBe('conservativo');
-  await expect(bolleUtente(page).last()).toHaveText('Scelgo Conservativo.');
+  await expect(bolleUtente(page).last()).toHaveText('Scelgo Prudente.');
   // Filo spunta la voce: l'elenco è finito e l'intervista lascia il posto alla home.
   await expect(page.locator('body')).toHaveAttribute('data-state', 'home', { timeout: 40_000 });
   const fine = await onbState(app);
@@ -563,7 +563,7 @@ test('nel benvenuto la scelta dell’autonomia resta a schermo finché l’utent
   await queueChat(app, { text: 'Va bene così.', actions: [{ type: 'ONBOARDING', spunta: ['autonomia'] }] });
   await scelta.locator('.dash-autonomia-livello', { hasText: 'Prudente' }).click();
   await expect.poll(() => livelloAutonomia(app), { timeout: 10_000 }).toBe('conservativo');
-  await expect(bolleUtente(page).last()).toHaveText('Scelgo Conservativo.');
+  await expect(bolleUtente(page).last()).toHaveText('Scelgo Prudente.');
   await expect(page.locator('body')).toHaveAttribute('data-state', 'home', { timeout: 40_000 });
   expect((await onbState(app)).ticked).toContain('autonomia');
 });
@@ -609,7 +609,7 @@ test('nel benvenuto lungo, il cursore fermo su un livello non fa saltare la scel
   await page.waitForTimeout(300);
   await page.mouse.down(); await page.waitForTimeout(90); await page.mouse.up();
   await expect.poll(() => livelloAutonomia(app), { timeout: 5_000 }).toBe('conservativo');
-  await expect(bolleUtente(page).last()).toHaveText('Scelgo Conservativo.');
+  await expect(bolleUtente(page).last()).toHaveText('Scelgo Prudente.');
 });
 
 // #1188 — il blocco di attività dice «Non partita» solo di un'azione nominata e mai arrivata: la riga della scelta
