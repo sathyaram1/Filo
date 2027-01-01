@@ -473,14 +473,15 @@
           n.assegna.push({ nome: m[1], aggiunge: !!m[2], parola: this.parola() });
         } else {
           if (!n.parole.length && this.qui(/[A-Za-z_]\w*\[/y)) no();
-          const daQui = this.i;
-          if (programma < 0) programma = daQui;
+          if (programma < 0) programma = qui;
           n.parole.push(this.parola());
-          if (this.i === daQui) no();
+          if (this.i === qui) no();
         }
+        netto.push(this.s.slice(qui, this.i));
       }
       if (!n.parole.length && !n.assegna.length && !n.rimandi.length) no();
-      // Com'è nella riga: intero, e dal programma in poi.
+      // Com'è nella riga: senza redirezioni, intero, e dal programma in poi.
+      n.netto = netto.join(' ');
       n.testo = this.s.slice(inizio, this.i);
       n.comando = programma < 0 ? '' : this.s.slice(programma, this.i);
       return n;
