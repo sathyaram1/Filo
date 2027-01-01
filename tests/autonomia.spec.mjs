@@ -62,6 +62,7 @@ test('Preferenze: tre livelli con le tre frasi; alzare vuole «conferma», abbas
 });
 
 test('Preferenze: tolto il modello del guardiano, una riga dice che Filo chiederà di più e porta ai Modelli', async ({ app, openTab }) => {
+  await guardianoPassa(app);
   const page = await openTab(PREFS);
   await expect(page.locator('#autonomia-default')).toBeChecked();
   await expect(page.locator('#autonomiaSpento')).toBeHidden();
