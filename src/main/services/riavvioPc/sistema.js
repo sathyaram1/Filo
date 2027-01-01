@@ -377,7 +377,7 @@ const apriCartella = async (d) => !(await require('electron').shell.openPath(d))
 // I percorsi vicino all'orologio hanno la cartella di Windows scritta come {codice}: conta ciò che viene dopo.
 function vicinoAllOrologio(vicino, processi, io = process.execPath) {
   const code = (vicino || []).map((x) => String(x).replace(/^\{[^}]+\}/, '').toLowerCase()).filter((x) => x.length > 4);
-  const radice = String(process.env.SystemRoot || process.env.windir || 'C:\\Windows').toLowerCase();
+  const radice = String(process.env.SystemRoot || process.env.windir || '').toLowerCase();
   const visti = new Set();
   return (processi || []).filter((x) => {
     const e = String(x.e || '').toLowerCase();
