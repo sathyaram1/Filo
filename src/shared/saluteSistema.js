@@ -392,7 +392,7 @@
     if (!b) return `Il BIOS è rimasto com'era: ${lasciatoPer((saltate[0] || {}).causa)}.`;
     return b.riavvio ? 'Il BIOS nuovo è pronto e si installa al riavvio. Non spegnere il computer finché non torna il desktop.' : `Il BIOS è aggiornato, ${daA(b.adesso, b.nuova)}.`;
   }
-  const SPIEGA_BIOS ='Il BIOS è il primo programma che parte quando accendi il computer: riconosce i pezzi e avvia Windows. Aggiornarlo corregge difetti e buchi di sicurezza. Se la corrente manca a metà, il computer può non accendersi più: per questo lo decidi tu, a parte.';
+  const SPIEGA_BIOS = 'Il BIOS è il primo programma che parte quando accendi il computer: riconosce i pezzi e avvia Windows. Aggiornarlo corregge difetti e buchi di sicurezza. Se la corrente manca a metà, il computer può non accendersi più: per questo lo decidi tu, a parte.';
 
   const testoProgrammi = (voci) => `${voci.length === 1 ? 'C\'è un programma' : `Ci sono ${voci.length} programmi`} di quelli che di solito arrivano con la pubblicità, ma ${voci.length === 1 ? 'non sono sicuro che non ti serva' : 'non sono sicuro che non ti servano'}. Scegli cosa togliere, il resto rimane.${voci.some(serveAdmin) ? ' Windows ti chiederà il permesso.' : ''}`;
 
