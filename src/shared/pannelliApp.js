@@ -388,7 +388,7 @@
 
   // Il nome di uno strumento detto a parole, quando chi racconta la mossa non sa quale app aveva davanti.
   function nomeDetto(detto, app) {
-    for (const a of catalogo(app) ? [app] : ['editor', 'codice']) {
+    for (const a of catalogo(app) ? [app] : ['editor', 'codice', 'foto']) {
       const id = risolvi(a, detto);
       if (id) return nome(a, id);
     }
