@@ -430,6 +430,13 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, guar
   }
 
   // ── A richiesta ───────────────────────────────────────────────────────────
+  // «Guarda adesso»: il piano, e anche ciò che il controllo leggero guarda da solo.
+  async function guardaAdesso() {
+    const l = await leggiComputer({ chiesto: true });
+    const r = await proponi({ chiesto: true, lettura: l });
+    await leggero(l, S().normalizza((await impostazioni()).salute), { chiesto: true });
+    return { ...r, domande: (await inAttesa()).length };
+  }
   // Chiesta dall'utente va anche col computer in uso. A batteria aspetta la corrente.
   async function comincia() {
     const s = await carica();
