@@ -3,6 +3,8 @@
 // Regole: patterns/i-poteri-di-amministratore-hanno-un-elenco-chiuso.md. Prove: tests/unit/salutePoteri.test.mjs.
 'use strict';
 
+const { PS_COMUNI } = require('./offerte');
+
 const SS = () => globalThis.SN_SALUTE_SISTEMA;
 
 const GUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
