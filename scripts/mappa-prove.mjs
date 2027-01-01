@@ -26,7 +26,7 @@ const AIUTO = `Uso:
 export function leggiArgomenti(argv) {
   const a = Array.isArray(argv) ? argv.map(String) : [];
   const out = { comando: 'scegli', file: [], json: false };
-  const conValore = new Set(['--base', '--diff', '--mappa', '--corsa', '--registrazioni', '--rapporto', '--commit', '--out']);
+  const conValore = new Set(['--base', '--diff', '--mappa', '--corsa', '--registrazioni', '--rapporto', '--commit', '--parti', '--out']);
   let i = 0;
   if (a[0] === 'unisci' || a[0] === 'costruisci') { out.comando = a[0]; i = 1; }
   for (; i < a.length; i += 1) {
