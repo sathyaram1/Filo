@@ -458,6 +458,15 @@
   });
   // Trascinata in una chat, una voce arriverebbe a un modello.
   document.addEventListener('dragstart', (e) => e.preventDefault());
+  // Il file con le password lasciato qui si importa; da buttarlo lo si chiede, perché qui nessuno l'ha ancora detto.
+  const conFile = (e) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  document.addEventListener('dragover', (e) => { if (conFile(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+  document.addEventListener('drop', (e) => {
+    if (!conFile(e)) return;
+    e.preventDefault();
+    const file = e.dataTransfer.files[0] && window.filo.percorsoDelFile(e.dataTransfer.files[0]);
+    if (file) importa(file);
+  });
 
   // ── Disegno ───────────────────────────────────────────────────────────────
 
