@@ -167,8 +167,8 @@ function leggiFile(testo, nomeFile, ts) {
   const PASSANO = new Set([K.BarBarToken, K.QuestionQuestionToken, K.AmpersandAmpersandToken]);
   const CONFRONTANO = new Set([K.EqualsEqualsToken, K.EqualsEqualsEqualsToken, K.ExclamationEqualsToken, K.ExclamationEqualsEqualsToken, K.InstanceOfKeyword]);
   /**
-   * Come il nome `id` legge la cosa cambiata: `come` 'nome', o con `chiavi` 'chiave' se ne legge una e 'intera' se legge
-   * tutta la tabella; `altro`: la mette in un altro nome, che si segue. Null se non la legge, o controlla solo che ci sia.
+   * Se il nome `id` legge la cosa cambiata: con `chiavi`, una di quelle o tutta la tabella. `altro`: la mette in un altro
+   * nome, che si segue. Falso anche quando controlla solo che ci sia.
    * `daFuori`: vale come proprietà di un modulo (`X.nome`, `const { nome } = X`), non un nome uguale di quel file.
    */
   const legge = (id, chiavi, daFuori) => {
