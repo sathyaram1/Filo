@@ -30,7 +30,7 @@ p { margin: 0; }
   border-radius: 2px;
   background: var(--sn-accent);
   transform-origin: left;
-  transition: transform calc(1s * min(var(--sn-motion, 1), 1)) linear;
+  transition: transform calc(1s * var(--sn-motion, 1)) linear;
 }
 .buio { font-size: clamp(14px, 1.1vw, 18px); color: var(--sn-muted); }
 main.annullato .tempo, main.annullato .buio, main.annullato .invito { visibility: hidden; }
