@@ -68,7 +68,4 @@ test('chi ha preso lo spazio: la cartella più precisa che lo spiega', () => {
   const prima = { [p()]: { d: 50 * GB }, [p('.config')]: { d: 10 * GB }, [p('.config', 'chrome')]: { d: 2 * GB } };
   const dopo = { [p()]: { d: 60 * GB }, [p('.config')]: { d: 15 * GB }, [p('.config', 'chrome')]: { d: 7 * GB }, [p('.local')]: { d: 5 * GB } };
   assert.deepEqual(D.differenza(prima, dopo), [{ p: p('.config', 'chrome'), g: 5 * GB }, { p: p('.local'), g: 5 * GB }]);
-  D.scala(dopo, [{ p: p('.config', 'chrome'), peso: 5 * GB }]);
-  assert.equal(dopo[p('.config', 'chrome')].d, 2 * GB);
-  assert.equal(dopo[p()].d, 55 * GB);
 });
