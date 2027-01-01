@@ -232,7 +232,7 @@ export function rigaSullaMappa(r, blocchi) {
  * Ordine: per livello, poi quanto il legame è stretto (insiemi piccoli pesano di più), poi i più brevi. `senzaProve`: i
  * file che nessuna prova carica.
  */
-export function proveDelCambio(mappa, cambi, { soglia = SOGLIA_TROPPE, sogliaIntera = SOGLIA_TABELLA_INTERA, sorgente = null, omonime = null } = {}) {
+export function proveDelCambio(mappa, cambi, { soglia = SOGLIA_TROPPE, sogliaIntera = SOGLIA_TABELLA_INTERA, sorgente = null, adesso = undefined, omonime = null } = {}) {
   const punti = new Map();
   const nominano = new Set();
   const senzaProve = [];
