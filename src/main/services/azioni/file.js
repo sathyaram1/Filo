@@ -6,7 +6,7 @@ const {
   getAssistantCwd, cartellaDelComando, bersagliMostrati, perimetroLettura, LOTTO_ELIMINA, motivoEliminazione,
   motivoNonEliminato, LOTTO_RINOMINA, preparaRinomina, preparaEliminazione, perSempreDetto, percorsiDellAzione,
 } = require('../porteUscita');
-const { fileScaricato, ricercaSuAltroComputer } = require('../autonomiaFonti');
+const { ricercaSuAltroComputer } = require('../autonomiaFonti');
 
 async function azioneLeggiFile(action) {
   // Filo vede solo i riassunti e chiede il file intero quando vale la pena. Sola lettura.
@@ -28,14 +28,6 @@ async function azioneLeggiFile(action) {
       da: pezzo.da, fino: pezzo.fino, totale: pezzo.totale,
     },
   };
-}
-
-// La stessa chiave che prende il file letto da un comando (#2987); maiuscole e separatori come in perimetroLettura.
-function chiaveDelFileLetto(p) {
-  const AL = globalThis.SN_ACTION_LEVELS;
-  if (!p || !AL || typeof AL.chiaveDiFile !== 'function') return '';
-  const win = process.platform === 'win32';
-  return AL.chiaveDiFile([require('node:path').resolve(String(p))], { win, maiuscole: win || process.platform === 'darwin' });
 }
 
 async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
@@ -66,11 +58,10 @@ async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
   // #810.14 — il file trovato sta nella cartella dati di Filo (anche oltre un collegamento o col nome quasi giusto).
   if (r.error === 'dati_filo') return require('../datiFilo').fermo('LEGGI_DOCUMENTO', { documentRead: String(percorso == null ? '' : percorso) });
   // Il nome quasi giusto (#551) può aver portato a un file diverso da
-  // quello valutato dal gate: se è fuori dal perimetro e nessuno ha
-  // confermato, il testo non esce di qui.
+  // quello valutato dal gate: se il gate l'ha creduto dentro la cartella
+  // personale e invece è fuori, il testo non esce di qui.
   const C = globalThis.SN_CMD_CLASSIFY;
-  const fuori = r.path && !confirmed && (!C || C.fuoriPerimetro(r.path, action._perimetro))
-    && decisione.conCosto(2) !== 'si';
+  const fuori = r.path && !confirmed && decisione.costo < 2 && (!C || C.fuoriPerimetro(r.path, action._perimetro));
   if (fuori) {
     return {
       executed: false,
@@ -90,8 +81,6 @@ async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
     output: {
       documentRead: String(percorso == null ? '' : percorso),
       ok: !!r.ok,
-      scaricato: fileScaricato(r.path),
-      chiaveFile: chiaveDelFileLetto(r.path),
       // Il percorso chiesto, quando NON è quello aperto davvero: il nome
       // era quasi giusto (accenti, trattino lungo) e il file è stato
       // ritrovato lo stesso. Va detto, non taciuto (#551).
@@ -125,9 +114,9 @@ async function azioneCercaDocumenti(action, { confirmed, avanzamento, segnale, d
   const cartella = String(action.cartella ?? '').trim();
   const Indice = require('../documentiIndice');
   // Come LEGGI_DOCUMENTO: la cartella risolta si rimisura prima di toccarla, e se il gate ne ha misurata un'altra
-  // senza OK non si legge (#1499).
+  // non si legge (#1499).
   const C = globalThis.SN_CMD_CLASSIFY;
-  const fuori = (p) => (confirmed || decisione.conCosto(2) === 'si' ? ''
+  const fuori = (p) => (confirmed || decisione.costo >= 2 ? ''
     : (!C ? 'non si sa dove legge' : C.fuoriPerimetro(p, action._perimetro)));
   let r;
   try {
@@ -157,15 +146,13 @@ async function azioneCercaDocumenti(action, { confirmed, avanzamento, segnale, d
       },
     };
   }
-  const risultati = r.risultati.map((x) => ({ ...x, scaricato: fileScaricato(x.percorso) }));
   return {
     executed: !r.cartellaMancante,
     kept: true,
     output: {
       cercato: cosa,
       cartella,
-      risultati,
-      scaricato: risultati.some((x) => x.scaricato),
+      risultati: r.risultati,
       indice: r.indice,
       fermata: !!r.fermata,
       cartellaMancante: r.cartellaMancante || '',
@@ -272,7 +259,6 @@ async function azioneRinominaFile(action, { sender }) {
     kept: true,
     output: {
       rinominati, falliti, saltati: Array.isArray(action._saltati) ? action._saltati : [],
-      ...(rinominati.some((r) => fileScaricato(r.da)) ? { scaricati: true } : {}),
     },
   };
 }
@@ -323,7 +309,6 @@ async function preparaRinominaFile(action, { sender, confirmed, avanzamento }) {
   action._proposte = prep.proposte;
   action._saltati = prep.saltati;
   action._oltre = prep.oltre;
-  action._daScaricati = prep.proposte.some((p) => fileScaricato(p && p.da));
   if (!prep.proposte.length) {
     const errore = prep.errore || (prep.saltati.length ? 'nessuno dei file si può rinominare' : 'nessun file da rinominare');
     return { executed: false, kept: false, output: { error: errore, saltati: prep.saltati } };

@@ -598,8 +598,6 @@ const REGOLE_IMPORT = {
   FILO_MEMORY: 'contenuto',
   FILO_MEMORY_FONTI: 'contenuto',
   FILO_DASHBOARD_CACHE: 'stato',
-  // #533 — cosa potevano fare le richieste di QUESTO profilo: un backup non lo riscrive.
-  FILO_COMPITI: 'stato',
   FILO_RICORRENTI: 'ricorrenti',
   FILO_NOTES: 'contenuto',
   FILO_TIMERS: 'sveglie',

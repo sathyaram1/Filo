@@ -194,11 +194,6 @@ module.exports = function register(on, ctx) {
         try { (sender.strato || sender.frame || wc).send('filo:broadcast', { type: MSG.AIUTO_DOCUMENTI_AVANZAMENTO, fatti, totali }); } catch (_) {}
       },
     });
-    if (r.ok) {
-      // Quello che il modello vede dei documenti sporca il compito come un documento letto in chat (#530).
-      const scaricato = r.candidati.some((c) => ctx.fileScaricato(AiutoDoc.percorsoDi(wc, c.chiave)));
-      try { ctx.segnaLetturaAiuto(sender, { type: 'CERCA_DOCUMENTI', cosa: r.cercato, _output: { cercato: r.cercato, risultati: r.candidati, scaricato } }); } catch (_) {}
-    }
     try {
       ctx.azioneDellAiuto({ type: 'CERCA_DOCUMENTI', cosa: msg.cosa, ...(msg.cartella ? { cartella: msg.cartella } : {}) },
         { executed: !!(r && r.ok), output: r && r.ok ? { cercato: r.cercato, risultati: r.candidati } : { error: (r && (r.error || r.code)) || 'non riuscita' } }, sender);

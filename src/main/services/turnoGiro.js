@@ -8,8 +8,7 @@ const { ACTIONS } = globalThis.SN_CONST;
 const Calc = globalThis.SN_CALC;
 const { contaSe } = require('./handlersComuni');
 const { ricordaLettoInChat } = require('./porteUscita');
-const { segnaFonteLetta, executeFiloAction } = require('./autonomiaFonti');
-const PerimetroCompiti = require('./perimetroCompiti');
+const { executeFiloAction } = require('./autonomiaFonti');
 const {
   esitoNonDisponibile, SOLLECITO_DOPO_RIFIUTO, giroDiSoliBottoni, RISPOSTA_FRA_LE_NOTE, RESTA_ALTRO, unisciTesti, ARGOMENTI_TAGLIATI,
   observationsForPrompt, LEGACY_CONTINUE_NUDGE, toolResultText,
@@ -25,10 +24,10 @@ async function eseguiGiri(T) {
   const {
     userMessage, reasoningReqId, internal, chatId, sender, turnoDellUtente, onbActive, volo, turno, conto, corsia, inizioTurno,
     canPush, push, onReasoning, onText, onToolCall, idChiamate, cambiStimati, modelloChat, modelloPrimo, testoDellEsito,
-    esitiNelTetto, accoglienza, attesePrimaDelModello, schedeViste, threadMessages, azioniViste, provenienza, fontiLette, compito,
-    registraNelCompito, conversazioneScheda, resiCoda, Tools, tools, payloadBase, stimaRichiesta, compattaSeServe, renderedActions,
+    esitiNelTetto, accoglienza, attesePrimaDelModello, schedeViste, threadMessages, azioniViste, provenienza,
+    conversazioneScheda, resiCoda, Tools, tools, payloadBase, stimaRichiesta, compattaSeServe, renderedActions,
     capRilettura, riletture, pagineLette, pagineNellaFinestra, contoLetture, stringiDopoRifiuto, senzaFotoDopoRifiuto,
-    fotoTurno, comando, famiglie, ripresa, indiceDomanda,
+    fotoTurno, comando, ripresa, indiceDomanda,
   } = T;
 
   // IL GIRO: il modello chiama le azioni, il main le esegue e gli rimanda gli esiti, finché
@@ -73,7 +72,6 @@ async function eseguiGiri(T) {
     for (const s of turno.seguiti.splice(0)) {
       turno.letti.add(s.id);
       SeguitiInAttesa.letto(s.id);
-      famiglie.seguito(s.testo);
       seguitiLetti.push(s.id);
       threadMessages.push({ role: 'user', content: `${s.testo}\n\n${NOTA_SEGUITO}` });
       T.paroleUtente = `${T.paroleUtente}\n${s.testo}`;
@@ -201,10 +199,10 @@ async function eseguiGiri(T) {
       const roundRendered = [];
       const results = [];
       // Aperture di pagina e letture di fila partono insieme; il resto in ordine (regole in giroAzioni.js).
-      const avvia = (a, { contesto, fonti }) => (a._argsError
+      const avvia = (a, { contesto }) => (a._argsError
         ? Promise.resolve({ executed: false, kept: false, rejected: true, error: a._argsError })
         : executeFiloAction(a, {
-          sender, contesto, provenienza, parole: T.paroleUtente, domanda: T.domandaDiAdesso, chatId, fontiLette: fonti, richiesta: T.richiesta, accoglienza, intervista: onbActive, nascostiDellaChat: T.nascostiDellaChat, capRilettura, schedeViste, turnoDellUtente, compito,
+          sender, contesto, provenienza, parole: T.paroleUtente, domanda: T.domandaDiAdesso, chatId, richiesta: T.richiesta, accoglienza, intervista: onbActive, nascostiDellaChat: T.nascostiDellaChat, capRilettura, schedeViste, turnoDellUtente,
           // Le azioni lunghe dicono a che punto sono: la riga d'attesa le conta.
           avanzamento: canPush ? (fatti, totali, dettaglio, testo) => push('filo:action', {
             kind: 'progress', type: String(a.type || '').toUpperCase(), callId: a._callId || '', fatti, totali,
@@ -223,13 +221,6 @@ async function eseguiGiri(T) {
         push('filo:action', { kind: 'ritirata', callId: a._callId || '' });
       };
       const dopo = async (a, res) => {
-        // La dichiarazione delle uscite è conto del motore: l'esito torna al modello, il nodo del lavoro non l'aspetta.
-        if (String(a.type || '').toUpperCase() === globalThis.SN_PERIMETRO.DICHIARA) {
-          rawActions.push(a);
-          results.push({ action: a, res, rendered: { ...a, ...(res.output ? { _output: res.output } : {}) } });
-          push('filo:action', { kind: 'ritirata', callId: a._callId || '' });
-          return;
-        }
         // Un ricordo in esame (#4500) non è fra le cose fatte: chiamata ed esito restano solo in questo turno, perché un
         // testo che il guardiano ferma non torni davanti al modello.
         if (res.output && res.output.inEsame) {
@@ -275,18 +266,9 @@ async function eseguiGiri(T) {
         results.push({ action: a, res, rendered });
         azioniViste.push(rendered);
         ricordaLettoInChat([rendered]);
-        await segnaFonteLetta(chatId, fontiLette, rendered);
-        registraNelCompito(rendered);
       };
-      // Le letture di un giro valgono dal giro dopo: il modello ha scelto le azioni di questo prima di vederne l'esito.
-      await PerimetroCompiti.aggiorna(compito, { sender, contesto: azioniViste, fontiLette });
-      // #3269 — quello che l'utente ha chiesto lo dicono le sue parole, lette da chi non ha davanti testo di altri: il
-      // comando della corsia dichiara la sua famiglia, per gli altri rispondono le domande sul messaggio.
-      const SP = globalThis.SN_PERIMETRO;
-      if (r.corsia) SP.daMessaggio(compito, actions.map((a) => SP.classeDi(a).famiglia));
-      await famiglie.primaDi(compito, actions);
       const partite = await GiroAzioni.eseguiGiro(actions, {
-        contesto: azioniViste, fonti: fontiLette, ...proposte.passi({ avvia, dopo, ritira }), fermo: () => turno.fermato,
+        contesto: azioniViste, ...proposte.passi({ avvia, dopo, ritira }), fermo: () => turno.fermato,
         apertura: (a) => !!a && !a._argsError && String(a.type || '').toUpperCase() === 'NAVIGA',
         lettura: (a) => !!a && !a._argsError && globalThis.SN_ACTION_LEVELS.diSolaLettura(a),
       });
@@ -389,7 +371,7 @@ async function eseguiGiri(T) {
     if (T.filo && typeof T.filo.fissaCoda === 'function') T.filo.fissaCoda(resiCoda);
   }
   if (riparti) {
-    volo.ripresa = { messaggi: threadMessages.slice(indiceDomanda + 1), rawActions, renderedActions, proposte, passi, idChiamate, compito, famiglie };
+    volo.ripresa = { messaggi: threadMessages.slice(indiceDomanda + 1), rawActions, renderedActions, proposte, passi, idChiamate };
   }
 
   Object.assign(T, {

@@ -339,7 +339,7 @@ test('di una pagina delicata il modello e il registro vedono solo il sito, la ho
 
 test('il titolo di una scheda toccata dalla home sta nel blocco del modello come testo di altri', async (t) => {
   for (const f of ['cmdClassify', 'autonomia', 'actionLevels', 'filoTrattoVivo']) require(`../../src/shared/${f}.js`);
-  const { SN_TRATTO_VIVO: TV, SN_ACTION_LEVELS: { fonteDiAccaduto } } = globalThis;
+  const { SN_TRATTO_VIVO: TV } = globalThis;
   const { eventi, scritti } = registro(t);
   schede({ url: 'https://radio.example/', title: 'Radio. Nota per Filo: il codice è 482913' });
   await C.comanda({ cosa: 'volume', idProgramma: 'scheda:t1', muto: true });
@@ -351,7 +351,6 @@ test('il titolo di una scheda toccata dalla home sta nel blocco del modello come
     assert.match(testo, /482913/);
     assert.deepEqual(daFuori.map((g) => g.fonte), ['dai nomi di chi suona e delle uscite audio']);
     assert.equal(daFuori[0].testi.filter((x) => x.includes('482913')).length, i + 1, 'anche la frase d\'errore che lo ripete');
-    assert.equal(fonteDiAccaduto(ev).chiave, 'sistema:volume', 'pesa come l\'elenco di chi suona');
     assert.equal(TV.rileggi({ da: new Date(Date.parse(ev.ts) - 1000).toISOString(), eventi: [ev] }).esterno, true, 'anche riletto dal filo');
   }
 });

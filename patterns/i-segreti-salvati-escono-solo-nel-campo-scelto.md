@@ -51,7 +51,8 @@ scrive il sito a mano legge per quale vale.
 - È l'unica eccezione al divieto di toccare i gestori di password, e vale per un giro: dopo il clic su una vista di Filo,
   sulla pagina delle impostazioni del gestore, coi soli cinque gesti di `chromePagina.js`. Un controllo non riconosciuto
   con certezza ferma i gesti e passa alla strada guidata: accanto a «Scarica file» c'è «Elimina dati».
-- Il modello può aprire la scheda se la conversazione è pulita, mai premere il sì, e riceve solo com'è finita.
+- Il modello può aprire la scheda dalla chat, mai da un sito o da una scheda osservata; non preme mai il sì, e riceve solo
+  com'è finita.
 - Il file ha dentro tutto in chiaro: si elimina alla fine, a ogni errore e all'avvio dopo, e «eliminato» si scrive solo se
   è vero. Si elimina solo un file nato dopo il sì e prima della fine del giro, con l'intestazione dell'esportazione: uno
   che l'utente aveva già resta dov'è, e la scheda offre il cestino. A giro finito Filo svuota solo la sua cartella.

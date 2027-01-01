@@ -120,8 +120,6 @@ test('una clip che non è riuscita si rifà con «Riprova» dalla pagina Downloa
 });
 
 // Tagliare un indirizzo lo scarica come trascriverlo: le stesse regole della porta delle uscite, nello stesso compito.
-const DOPO_UNA_RICERCA = { contesto: [{ type: 'CERCA_WEB', query: 'x', _output: { results: [{ url: 'https://esempio.test/' }] } }] };
-
 test('un indirizzo che porta fuori i dati della memoria chiede l\'OK prima di scaricare, come per trascriverlo', async ({ app, openTab }) => {
   await openTab('filo://newtab/');
   ilCaso({ titolo: 'Video della segnalazione', pausaMs: 20, contenuto: sorgente });
@@ -129,7 +127,7 @@ test('un indirizzo che porta fuori i dati della memoria chiede l\'OK prima di sc
   const url = 'https://www.youtube.com/watch?v=Ytv8CmYK12c&d=Mario_Rossi_Bologna';
   const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
   for (const azione of [{ type: 'TRASCRIVI_MEDIA', url }, { type: 'RITAGLIA_VIDEO', url, pezzi: ['0:01-0:04 Fuori'] }]) {
-    const r = await app.evaluate((_e, { azione, opts }) => globalThis.SN_EXECUTE_FILO_ACTION(azione, opts), { azione, opts: DOPO_UNA_RICERCA });
+    const r = await app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a, {}), azione);
     expect(r.executed, azione.type).toBe(false);
     expect(r.needsConfirm, azione.type).toBeTruthy();
     expect(String(r.describe || ''), azione.type).toContain(url);

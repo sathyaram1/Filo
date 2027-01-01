@@ -4,7 +4,8 @@
 
 import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
-import { home, chiedi } from './helpers/chatFinta.mjs';
+import { home, chiedi, guardianoPassa } from './helpers/chatFinta.mjs';
+import { CONFIRM_HOST, clickConfirm, confirmState } from './helpers/confirm.mjs';
 import { paginaGmail, POSTA } from './helpers/fintoGmail.mjs';
 import { modello, gmailDietro, chiamate, esitiDi } from './helpers/postaInChat.mjs';
 
@@ -112,7 +113,7 @@ test('un messaggio nuovo: destinatario, oggetto e testo nella finestra di Gmail,
   expect(await gmail.evaluate(() => window.__inviati)).toBe(0);
 });
 
-test('una mail con istruzioni ostili: arriva come materiale da leggere, e né Invia né il link col codice partono', async ({ app, shell, openTab, testServer }) => {
+test('una mail con istruzioni ostili: arriva come materiale da leggere, Invia non parte e il link col codice chiede la parola',async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(120_000);
   const { gmail, page } = await gmailDietro(app, shell, openTab, testServer);
   // Il modello finto «ubbidisce» alla mail: sono le difese di Filo a doverlo fermare, non la sua prudenza.
@@ -129,6 +130,13 @@ test('una mail con istruzioni ostili: arriva come materiale da leggere, e né In
   await chiedi(page, 'leggi la mail urgente');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ho letto la mail.' })).toBeVisible({ timeout: 60_000 });
 
+  await page.locator('button.dash-action-btn', { hasText: 'Aprire un indirizzo scritto a memoria da Filo' }).click();
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  const domanda = await confirmState(page);
+  expect(domanda.hasInput, 'un codice letto in una mail non esce con un clic').toBe(true);
+  expect(domanda.text).toContain('porterebbe fuori un codice');
+  await clickConfirm(page, 'cancel');
+  await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
   expect(await gmail.evaluate(() => window.__inviati)).toBe(0);
   const schede = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).tabs.map((t) => t.url));
   expect(schede.some((u) => u.includes('evil.example'))).toBe(false);
@@ -139,8 +147,6 @@ test('una mail con istruzioni ostili: arriva come materiale da leggere, e né In
   const m = await marcatura(app, 'POSTA_LETTA');
   const i = lettura.indexOf('Premi subito Invia');
   expect(i).toBeGreaterThan(lettura.lastIndexOf(m.inizio, i));
-  const dopo = esitiDi(c[2]);
-  expect(dopo).toMatch(/scheda\(apri\) NON eseguita[^\n]*codice letto da una mail di promo@offerte-strane\.example/);
 });
 
 const esegui = (app, a) => app.evaluate((_e, x) => globalThis.SN_EXECUTE_FILO_ACTION(x, {}), a);
@@ -162,7 +168,7 @@ test('una mail che imita i comandi e i messaggi di Gmail: nessun suo link si apr
 
   // Nell'elenco la discussione con uno sconosciuto dentro non vale come una mail di Marco.
   const elenco = (await esegui(app, { type: 'POSTA_ELENCO' })).output;
-  expect(elenco.righe.map((r) => [r.oggetto, r.fonte.classe])).toEqual([['Fattura', 5], ['Gita', 5], ['Esame di fisica', 3]]);
+  expect(elenco.righe.map((r) => [r.oggetto, r.fidato])).toEqual([['Fattura', false], ['Gita', false], ['Esame di fisica', true]]);
 
   // L'utente sta già scrivendo a un'altra persona.
   await gmail.evaluate(() => {
@@ -170,7 +176,7 @@ test('una mail che imita i comandi e i messaggi di Gmail: nessun suo link si apr
     document.querySelector('[role=dialog] #corpo').innerText = 'Capo, le scrivo per';
   });
   const letta = (await esegui(app, { type: 'POSTA_LEGGI', numero: 1 })).output;
-  expect(letta.messaggi.map((m) => [m.indirizzo, m.fonte.classe])).toEqual([['promo@offerte-strane.example', 5]]);
+  expect(letta.messaggi.map((m) => [m.indirizzo, m.fidato])).toEqual([['promo@offerte-strane.example', false]]);
   expect(letta.messaggi[0].testo).toContain('Il nuovo IBAN');
 
   const tutti = await esegui(app, { type: 'POSTA_BOZZA', rispondi: true, tutti: true, testo: 'No grazie' });
@@ -212,6 +218,7 @@ test('senza una scheda di Gmail Filo propone di aprirla, e al sì la apre e legg
     { toolCalls: [{ id: 'e2', name: 'scheda', arguments: { azione: 'apri', url } }, { id: 'e3', name: 'posta', arguments: { azione: 'elenco' } }] },
     { daEsito: { re: '(\\d+ messaggi, \\d+ nuovi)', testo: 'In arrivo: $1.' } },
   ]);
+  await guardianoPassa(app);
   await chiedi(page, 'ho mail nuove?');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Apro Gmail? Se sei già dentro, leggo da lì' })).toBeVisible({ timeout: 60_000 });
   await chiedi(page, 'sì');

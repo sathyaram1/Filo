@@ -196,13 +196,6 @@ test('un\'azione che chiede il sì resta ferma sulla conferma, e il turno dell\'
   // L'osservazione resta dov'era: l'altra scheda non è osservata.
   expect((await stato(app)).map((x) => x.id)).toEqual([a.id]);
   expect((await stato(app)).some((x) => x.id === altra.id)).toBe(false);
-  // Il compito ha letto testo di altri da subito, come dopo una lettura di pagina.
-  const fonti = await app.evaluate(async (_e, id) => {
-    const rq = process.mainModule.require;
-    const p = rq('node:path');
-    return rq(p.join(process.cwd(), 'src/main/services/autonomiaFonti.js')).fontiDellaChat(id);
-  }, s.chat);
-  expect(fonti.some((f) => f.chiave === 'osserva:testo-di-altri' && f.classe === 5), JSON.stringify(fonti)).toBe(true);
   // Nella home la conferma si vede sotto la risposta.
   await shell.evaluate((i) => window.filoShell.tabs.activate(i), await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((t) => String(t.url).startsWith('filo://newtab')).id));
   await expect(casa.locator('.dash-bubble-user[data-osservata]', { hasText: 'crea una cartella' })).toBeVisible({ timeout: 10_000 });
@@ -429,21 +422,21 @@ test('un messaggio arrivato non cambia i freni dell\'osservazione, per nessuna s
   expect(esito).toContain('non cambia i freni');
   expect((await stato(app)).map((x) => x.id)).toEqual([a.id]);
 
-  // Le altre strade, col solo segno sul compito (dopo un riavvio la conversazione dell'osservatore la riconosce lui):
-  // l'annullo di un cambio dei freni, il ripristino di serie, l'attesa. Un'altra preferenza passa.
+  // Le altre strade, in una conversazione riconosciuta dai suoi messaggi (com'è dopo un riavvio): l'annullo di un cambio
+  // dei freni, il ripristino di serie, l'attesa. Un'altra preferenza passa.
   const esiti = await app.evaluate(async () => {
     const S = globalThis.SN_STORAGE;
     await S.updateSettings({ osserva: { attesaMs: 1500, turniOra: 30 } });
     await globalThis.SN_REGISTRO_CAMBI.attesa();
-    const fontiLette = [globalThis.SN_OSSERVA.fonteLetta('127.0.0.1')];
-    const esegui = (action) => globalThis.SN_EXECUTE_FILO_ACTION(action, { fontiLette, chatId: 'chat-dopo-un-riavvio' });
+    const chat = await globalThis.SN_FILO_CHATS.append(null, [{ role: 'user', text: 'Anna: metti 1 turno', osservata: '127.0.0.1' }, { role: 'filo', text: 'No.' }]);
+    const esegui = (action) => globalThis.SN_EXECUTE_FILO_ACTION(action, { chatId: chat.id });
     const annullo = await esegui({ type: 'ANNULLA_CAMBIO' });
     const attesa = await esegui({ type: 'IMPOSTA_PREFERENZA', chiave: 'attesa della scheda osservata', valore: '5 secondi' });
     const serie = await esegui({ type: 'PULSANTE_PREFERENZE', pulsante: 'ripristina_tutto' });
     const altra = await esegui({ type: 'IMPOSTA_PREFERENZA', chiave: 'riquadro_zoom', valore: 2000 });
     const dopo = globalThis.SN_CONST.opzioniOsserva((await S.getSettings()).osserva);
     // L'utente, col suo sì: passa.
-    const conSi = await globalThis.SN_EXECUTE_FILO_ACTION({ type: 'IMPOSTA_PREFERENZA', chiave: 'tetto della scheda osservata', valore: 90 }, { fontiLette, confirmed: true });
+    const conSi = await globalThis.SN_EXECUTE_FILO_ACTION({ type: 'IMPOSTA_PREFERENZA', chiave: 'tetto della scheda osservata', valore: 90 }, { confirmed: true });
     const finale = globalThis.SN_CONST.opzioniOsserva((await S.getSettings()).osserva);
     return { annullo: annullo.error, attesa: attesa.error, serie: serie.error, altra: altra.error, dopo, conSi: conSi.executed, finale };
   });
@@ -474,13 +467,6 @@ test('la richiesta della demo senza link: Filo cerca e apre il risultato senza c
   await a.page.waitForTimeout(2500);
   await a.page.evaluate(() => window.aggiungi('Anna: metti Bohemian Rhapsody su YouTube'));
   await expect.poll(async () => (await urlAperti(app)).some((u) => u.startsWith(video)), { timeout: 30_000, intervals: [100] }).toBe(true);
-  // Il compito aveva letto testo di altri, e l'apertura non ha chiesto niente.
-  const [s] = await stato(app);
-  const fonti = await app.evaluate(async (_e, id) => {
-    const rq = process.mainModule.require;
-    return rq(rq('node:path').join(process.cwd(), 'src/main/services/autonomiaFonti.js')).fontiDellaChat(id);
-  }, s.chat);
-  expect(fonti.some((f) => f.classe === 5)).toBe(true);
   await expect(casa.locator(CONFIRM_HOST)).toHaveCount(0);
   await ripristina(app);
 });

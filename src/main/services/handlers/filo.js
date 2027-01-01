@@ -5,14 +5,13 @@ module.exports = function register(on, ctx) {
   const {
     MSG, winOf, broadcastLiveUpdate, handleFiloChat, fermaFiloChat, seguitoFiloChat, handleFiloGenerateDashboard, contaHomeVista,
     executeFiloAction, controllaUscita: portaUscite, apriDaFilo, SCHEMI_USCITA, ricordaLettoInChat, ricordaVerdettiArchiviati, closeAndTriageChat,
-    archiviaCongedoAccoglienza, decisioneAzionePagina, segnaLetturaAiuto, segnaTestoNellAiuto, nuovaConversazioneAiuto,
+    archiviaCongedoAccoglienza, nuovaConversazioneAiuto,
     saveOnboarding, finishOnboarding, claimOnboardingResume, chiaveConferma, ricominciaIntervista,
   } = ctx;
   // Ogni blocco della porta si conta fra le uscite fermate (#1474), qualunque porta arrivi da ctx.
   const controllaUscita = require('../contatoriSicurezza').contaUscite(portaUscite);
   const contatori = () => globalThis.SN_CONTATORI_MAIN || null;
   const { soloFilo: soloSuperficiDiFilo } = require('./origine');
-  const { fontiDellaChat } = require('../autonomiaFonti');
   const { SN_CONST } = globalThis;
   const FiloMem = globalThis.SN_FILO_MEMORY;
   const FiloState = globalThis.SN_FILO_STATE;
@@ -33,10 +32,6 @@ module.exports = function register(on, ctx) {
     .filter((x) => typeof x === 'string').join('\n').slice(-200000);
   // L'ultima è la richiesta di adesso: i dati che porta possono uscire, quelli detti prima chiedono l'OK (#868.6).
   const domandaDa = (msg) => (Array.isArray(msg && msg.parole) ? msg.parole : []).filter((x) => typeof x === 'string').slice(-1).join('');
-
-  // #533 — cosa ogni richiesta che ha letto poteva fare: la pagina Sicurezza lo mostra e lo svuota.
-  on(MSG.FILO_COMPITI_RECENTI, soloFilo(async (msg) => ({ ok: true, ...(await require('../perimetroCompiti').recenti(Number(msg && msg.max) || 200)) })));
-  on(MSG.FILO_COMPITI_SVUOTA, soloFilo(async () => require('../perimetroCompiti').svuota()));
 
   // #525 — «l'elenco delle chat è cambiato». Lo ascolta la Cronologia aperta.
   const annunciaChat = () => {
@@ -139,7 +134,6 @@ module.exports = function register(on, ctx) {
     }
     if (azione !== msg.action && Array.isArray(msg.allegatiFermi)) azione._allegatiFermi = msg.allegatiFermi;
     const r = await executeFiloAction(azione, { confirmed: true, sender, assistente: msg.assistente === true, parole: paroleDa(msg), domanda: domandaDa(msg), chatNelFilo: chatId, nelFilo: 'conferma', senzaRilettura });
-    if (r && r.output && msg.assistente === true) segnaLetturaAiuto(sender, { ...msg.action, _output: r.output });
     // Dopo l'OK il pulsante dice la cosa fatta, non quella proposta («Filo vuole…»): il testo lo dà il registro,
     // col risultato vero davanti (quante pagine cancellate, quante schede archiviate), come la riga del diario.
     const Levels = globalThis.SN_ACTION_LEVELS;
@@ -192,13 +186,9 @@ module.exports = function register(on, ctx) {
   on(MSG.FILO_RUN_ACTION, async (msg, sender, origin) => {
     // Lo usa anche la home per un tasto dell'utente (il riordino): lo dice lei, e solo da una pagina di Filo.
     const via = isFilo(origin) && msg.interfaccia === true ? 'interfaccia' : undefined;
-    // «Segnala» sotto un rifiuto (#2187): dalla home il compito è quello della chat, con le sue letture, non dell'Aiuto.
-    const delRifiuto = msg.rifiuto === true;
-    const chat = delRifiuto && isFilo(origin) && typeof msg.chatId === 'string' ? msg.chatId : '';
-    const r = await executeFiloAction(msg.action, {
-      sender, assistente: !chat, fontiLette: chat ? await fontiDellaChat(chat) : null, delRifiuto, via, parole: paroleDa(msg), domanda: domandaDa(msg),
-    });
-    if (r && r.output && !chat) segnaLetturaAiuto(sender, { ...msg.action, _output: r.output });
+    // «Segnala» sotto un rifiuto (#2187) arriva anche dalla home: lì la conversazione è quella della chat, non dell'Aiuto.
+    const daChat = msg.rifiuto === true && isFilo(origin) && typeof msg.chatId === 'string' && !!msg.chatId;
+    const r = await executeFiloAction(msg.action, { sender, assistente: !daChat, via, parole: paroleDa(msg), domanda: domandaDa(msg) });
     return { ok: true, ...r };
   });
 
@@ -273,21 +263,9 @@ module.exports = function register(on, ctx) {
     return { ok: true, blocca: !!u.blocca, frase: u.blocca ? u.frase : '' };
   });
 
-  // Anche da una pagina web, di proposito: la sidebar vive lì. Risponde solo cosa farebbe Filo; l'azione la
-  // esegue comunque il codice di Filo nel content script, quindi chi lo chiama non ottiene niente di più.
-  on(MSG.FILO_DECIDI_PAGINA, async (msg, sender) => {
-    const r = await decisioneAzionePagina({ costo: msg && msg.costo, campo: msg && msg.campo, sender });
-    return { ok: true, ...r };
-  });
-
-  // Anche da una pagina web: toglie solo ciò che ha letto l'Aiuto di quella scheda, e lì la pagina sporca comunque.
+  // Anche da una pagina web: dimentica solo la conversazione dell'Aiuto di quella scheda.
   on(MSG.FILO_AIUTO_NUOVO, async (msg, sender) => {
     nuovaConversazioneAiuto(sender);
-    return { ok: true };
-  });
-  // Anche da una pagina web: può solo restringere quello che l'Aiuto di quella scheda fa da sé.
-  on(MSG.FILO_AIUTO_TESTO_DI_ALTRI, async (msg, sender) => {
-    segnaTestoNellAiuto(sender, { immagini: !!(msg && msg.immagini === true) });
     return { ok: true };
   });
 

@@ -589,10 +589,8 @@ test('una conferma di Filo detta di no si conta coi suoi ingressi, e l’azione 
   await expect.poll(async () => (await oggi(app))?.conferme?.PULISCI_TAB || null, { timeout: 8_000 }).not.toBeNull();
   const conferme = Object.keys((await oggi(app)).conferme.PULISCI_TAB);
   expect(conferme).toHaveLength(1);
-  const [livello, stato, costo, perimetro, origine, risposta, esito] = conferme[0].split('|');
-  expect({ livello, costo, perimetro, origine, esito }).toEqual({ livello: 'default', costo: '2', perimetro: 'dentro', origine: 'chat', esito: 'rifiutata' });
-  expect(['chiede', 'conferma']).toContain(risposta);
-  expect(['pulito', 'contaminato']).toContain(stato);
+  const [livello, , costo, , origine, risposta, esito] = conferme[0].split('|');
+  expect({ livello, costo, origine, risposta, esito }).toEqual({ livello: 'default', costo: '2', origine: 'chat', risposta: 'chiede', esito: 'rifiutata' });
 });
 
 test('«Cerca nel filo» conta l’apertura del pannello e la chiusura senza scelta, mai cosa si cerca', async ({ app, shell }) => {
@@ -837,20 +835,9 @@ test('una spiegazione preparata e riaperta due volte conta un anticipo aperto, n
   expect((await oggi(app)).anticipi.explain).toEqual({ preparati: 1, aperti: 1 });
 });
 
-test('le conferme dell’Aiuto nella pagina e dei pannelli contano la risposta calcolata e quello che sceglie la persona', async ({ app }) => {
+test('le conferme dei pannelli contano la risposta calcolata e quello che sceglie la persona', async ({ app }) => {
   test.setTimeout(60_000);
   const home = await homeDi(app);
-  // L'Aiuto chiede prima di un'azione cara: la chiave della domanda torna alla pagina, che manda la scelta.
-  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'conservativo' } }); });
-  const d = await home.evaluate(() => chrome.runtime.sendMessage({ type: globalThis.SN_MSG.MSG.FILO_DECIDI_PAGINA, costo: 3, campo: 'web' }));
-  expect(['chiede', 'conferma']).toContain(d.risposta);
-  expect(d.conferma).toMatch(/^pagina:[0-9a-f]{16}$/);
-  await home.evaluate((k) => chrome.runtime.sendMessage({ type: globalThis.SN_MSG.MSG.CONTATORI_EVENTO, misura: 'conferma', chiave: k, esito: 'rifiutata' }), d.conferma);
-  await expect.poll(async () => Object.keys((await oggi(app))?.conferme?.AZIONE_PAGINA || {}), { timeout: 8_000 }).toHaveLength(1);
-  const [chiave, n] = Object.entries((await oggi(app)).conferme.AZIONE_PAGINA)[0];
-  expect(chiave.split('|').slice(0, 2)).toEqual(['conservativo', 'pulito']);
-  expect(chiave.split('|').pop()).toBe('rifiutata');
-  expect(n).toBe(1);
   // Il pannello del riordino: la domanda la fa lui, la risposta arriva con la sua chiave.
   await app.evaluate(() => globalThis.SN_CONTATORI_MAIN.confermaChiesta('pannello:PULISCI_TAB', 'PULISCI_TAB', { livello: 'default', stato: 'pulito', costo: 2, perimetro: 'dentro', origine: 'chat', risposta: 'chiede' }));
   await home.evaluate(() => chrome.runtime.sendMessage({ type: globalThis.SN_MSG.MSG.CONTATORI_EVENTO, misura: 'conferma', chiave: 'pannello:PULISCI_TAB', esito: 'approvata' }));

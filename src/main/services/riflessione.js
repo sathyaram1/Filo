@@ -197,7 +197,6 @@ async function controllaParola(action, { fonti, parole }) {
 const CONTROLLI = { paroleBarra: controllaParola };
 
 const breve = (s, n = 300) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
-const LETTA = { classe: 5, campo: null, chiave: 'riflessione', motivo: 'ho riletto la tua giornata, con testi scritti da altri' };
 
 // L'azione sta fra quelle dell'argomento? Si guarda prima di proporla e di nuovo al sì.
 function esamina(argomento, action) {
@@ -254,7 +253,7 @@ async function unaAzione(grezza, giro) {
   const firma = JSON.stringify({ ...action, _callId: undefined });
   if (voci.some((v) => v.firma === firma)) return { risposta: 'Già proposto: decide la persona.' };
   if (await rifiutata(firma)) return { risposta: 'Errore: la persona ha già detto di no.' };
-  const res = await _dip.esegui(action, { via: 'riflessione', origine: 'automazione', chiesta: false, fontiLette: [LETTA], contesto: eseguite });
+  const res = await _dip.esegui(action, { via: 'riflessione', origine: 'automazione', contesto: eseguite });
   const voce = {
     id: `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, argomento: argomento.id, titolo: argomento.titolo,
     fonte: daCodice.fonte || breve(fonte), perche: breve(perche, 600), letto: argomento.fonti.map((f) => R().NOMI_FONTI[f]).join(', '),
@@ -263,7 +262,7 @@ async function unaAzione(grezza, giro) {
     const testo = await frasePrima(action, setter, res.describe);
     if (!testo) return { risposta: 'Era già così.' };
     return {
-      voce: { ...voce, k: 'proposta', stato: 'attesa', firma, testo, azione: action, ...(res.needsConfirm === 3 ? { digita: { testo: String(res.describe || ''), avviso: res.avviso || '' } } : {}) },
+      voce: { ...voce, k: 'proposta', stato: 'attesa', firma, testo, azione: action, ...(res.needsConfirm === 3 ? { digita: { testo: String(res.describe || ''), avviso: res.avviso || '', guardiano: res.guardiano || '' } } : {}) },
       risposta: 'Proposto: decide la persona quando torna.',
     };
   }
@@ -459,7 +458,7 @@ async function rispondi({ giorno, voce: id, si, confermato = false }, sender) {
     if (si) {
       const azione = await eQuelloCheDice(v);
       if (!azione) return { ok: false, error: 'questa proposta non è una cosa che la riflessione può fare' };
-      const res = await _dip.esegui(azione, { via: 'riflessione', confirmed: true, nelFilo: 'conferma', fontiLette: [LETTA], sender });
+      const res = await _dip.esegui(azione, { via: 'riflessione', confirmed: true, nelFilo: 'conferma', sender });
       if (!res || !res.executed) return { ok: false, error: breve((res && (res.error || (res.output && res.output.error))) || 'non è riuscito') };
       const cambi = (res.cambi || []).map((c) => c.id);
       const testo = breve((res.cambi || []).map((c) => c.frase).filter(Boolean).join('; '));

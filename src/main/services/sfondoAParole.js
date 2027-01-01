@@ -37,6 +37,7 @@ async function scegli(testo) {
 function frasePer(azione, o) {
   if (o.carosello && o.carosello.errore) return `${maiuscola(o.carosello.errore)} ${maiuscola(o.carosello.saltate)}`.trim();
   if (o.nonMesso) return maiuscola(o.nonMesso);
+  if (o.blocked === 'guardiano') return `Non l'ho fatto. ${maiuscola(o.motivo)}`.trim();
   if (o.cartellaMancante) return `La cartella «${riga(o.cartellaMancante)}» non c'è.`;
   if (o.error || o.reason) return maiuscola(o.error || o.reason);
   if (tipoDi(azione) === 'CERCA_FOTO') {
@@ -62,7 +63,7 @@ async function esegui({ testo, azione, confermata, sender }, executeFiloAction) 
   if (!TIPI.includes(tipoDi(azione))) return { ok: false, frase: 'Questa richiesta non è uno sfondo.' };
   const parole = riga(testo).slice(0, TESTO_MAX);
   const fai = (a, confirmed) => executeFiloAction(a, { sender, parole: [parole], domanda: parole, richiesta: parole, confirmed, turnoDellUtente: true });
-  const conferma = (r, a) => ({ ok: true, conferma: { livello: r.needsConfirm, testo: r.describe || '', parti: r.parti || null }, azione: a });
+  const conferma = (r, a) => ({ ok: true, conferma: { livello: r.needsConfirm, testo: r.describe || '', parti: r.parti || null, guardiano: r.guardiano || '' }, azione: a });
   const r = await fai(azione, confermata === true);
   if (r && r.needsConfirm) return conferma(r, azione);
   const o = (r && r.output) || {};

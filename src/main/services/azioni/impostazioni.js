@@ -12,7 +12,7 @@ const { winOf, bannerDellaScheda, targetWebTab } = require('../handlersComuni');
 const { getEffectiveSettings, applySettingsUpdate, resolveTheme, righeModelli, modelliInUso } = require('../impostazioniEffettive');
 const { idDelCambio, bersagliMostrati, testoDiAltriNelleAzioni } = require('../porteUscita');
 const { daPaginaNonDiFilo } = require('../handlers/origine');
-const { compitoSenzaTestoDiAltri, segnalazioneConfermataPulita, segnalazioneSenzaPersona, eseguiAccount, immagineDataAllAiuto } = require('../autonomiaFonti');
+const { segnalazioneSenzaPersona, eseguiAccount, immagineDataAllAiuto } = require('../autonomiaFonti');
 const {
   saveOnboarding, ricominciaIntervista, ripristinaImpostazioni, apriIntervistaRifatta, anteprimaRipristino,
 } = require('../intervista');
@@ -82,13 +82,10 @@ async function azioneOnboarding(action, { intervista }) {
 }
 
 async function azioneInviaFeedback(action, {
-  confirmed, sender, contesto, fontiLette, assistente, chatId, impostazioni, senzaRilettura = false, segretiConfermati = [], delRifiuto = false,
+  sender, assistente, chatId, senzaRilettura = false, segretiConfermati = [],
 }) {
-  // Filo invia un feedback a nome dell'utente (#146.5). Livello 2: a
-  // questo punto la conferma è già passata (il gate sopra ha lasciato
-  // procedere solo con confirmed:true). Il feedback parte come quelli
-  // inviati dal box: stesso schema, ma clientId 'filo:chat' così in
-  // dashboard si vede che l'ha mandato Filo. Dall'owner porta la sua prova; è suo solo a compito pulito (#953).
+  // Parte come quelli del box, ma clientId 'filo:chat' dice che l'ha mandato Filo: le parole le ha scritte lui, e anche
+  // dall'owner passano dai giudici come quelle di chiunque (#953).
   const { titolo, testo } = globalThis.SN_ALLEGATI_SEGNALAZIONE.campi(action);
   if (!testo) return { executed: false, kept: false };
   const FB = globalThis.SN_FEEDBACK;
@@ -97,10 +94,7 @@ async function azioneInviaFeedback(action, {
   try { const { app } = require('electron'); userAgent = `Filo desktop ${app.getVersion()}`; } catch (_) {}
   try {
     const Mittente = require('../feedbackMittente');
-    const pulita = confirmed
-      ? segnalazioneConfermataPulita(sender, action)
-      : compitoSenzaTestoDiAltri(sender, { contesto, fontiLette, assistente, impostazioni, delRifiuto });
-    const firmato = Mittente.firma('filo:chat', { perConto: !pulita });
+    const firmato = Mittente.firma('filo:chat', { perConto: true });
     let payload = { text: testo, name: titolo, clientId: firmato.clientId, userAgent };
     // #1668 — gli allegati li prende il main dalla conversazione, di nuovo qui. Con degli allegati si passa sempre dal
     // riquadro, e FILO_CONFIRM_ACTION lascia solo quelli che l'utente ha visto in miniatura e tenuto.
@@ -547,12 +541,12 @@ async function azioneBarraSiti(action, { sender }) {
   return esito;
 }
 
-// #4261 — la scheda del sì per le password di un altro browser. Chi l'ha chiesta dev'essere l'utente: con testo di altri
-// nel compito, da un sito o da un lavoro in sottofondo non si mostra nemmeno. Al modello torna solo com'è finita.
-async function portaPassword({ sender, contesto, fontiLette, assistente, impostazioni, segnale, no }) {
+// #4261 — la scheda del sì per le password di un altro browser: senza il clic dell'utente lì sopra non parte niente. Da un
+// sito o da un lavoro in sottofondo non si mostra nemmeno. Al modello torna solo com'è finita.
+async function portaPassword({ sender, assistente, segnale, no }) {
   const pagina = 'pagina Password (filo://password/password.html)';
-  if (!sender || !sender.wc || !compitoSenzaTestoDiAltri(sender, { contesto, fontiLette, assistente, impostazioni })) {
-    return no(`da qui non apro la scheda, perché in questa conversazione c'è anche testo che non ha scritto l'utente: la apre lui dalla ${pagina}, pulsante «Importa da…»`, { rifiuto: true });
+  if (!sender || !sender.wc || assistente) {
+    return no(`da qui non apro la scheda: la apre l'utente dalla ${pagina}, pulsante «Importa da…»`, { rifiuto: true });
   }
   const stop = new Promise((r) => {
     if (segnale && segnale.aborted) r('annullata');
@@ -566,7 +560,7 @@ async function portaPassword({ sender, contesto, fontiLette, assistente, imposta
     : no('non è riuscita, e la scheda gli ha già detto perché');
 }
 
-async function azionePulsantePreferenze(action, { sender, contesto, fontiLette, assistente, impostazioni, segnale }) {
+async function azionePulsantePreferenze(action, { sender, assistente, segnale }) {
   // #1619 — i pulsanti delle Preferenze con le loro stesse funzioni: la chat li preme invece di spiegarli.
   const P = globalThis.SN_PULSANTI_PREFERENZE;
   const pulsante = P ? P.pulsanteDi(action) : '';
@@ -594,7 +588,7 @@ async function azionePulsantePreferenze(action, { sender, contesto, fontiLette, 
       ? { executed: true, kept: false, output: { usiRimessi: true } }
       : no('da quando Filo è aperto i conti d\'uso non sono stati azzerati: non c\'è niente da rimettere', { invariato: true });
   }
-  if (pulsante === 'porta_password') return portaPassword({ sender, contesto, fontiLette, assistente, impostazioni, segnale, no });
+  if (pulsante === 'porta_password') return portaPassword({ sender, assistente, segnale, no });
   // #1268 — i pulsanti della pagina Sicurezza: il file lo sceglie l'utente nella finestra del sistema, mai Filo.
   if (pulsante === 'esporta_dati') {
     let r;
@@ -772,7 +766,6 @@ async function preparaAnnullaCambio(action, { sender, confirmed, perEsecuzione }
   action._fraseCambio = bersaglio ? bersaglio.frase : '';
   action._fraseCambioParti = bersaglio && bersaglio.parti ? bersaglio.parti : null;
   action._allentaCambio = !bersaglio || bersaglio.allenta !== false;
-  action._doveCambio = bersaglio && action._allentaCambio ? String(bersaglio.dove || '') : '';
 }
 
 // #1619 — il ripristino pesa quanto quello che cambierebbe adesso: lo legge il main, sempre, sopra qualunque

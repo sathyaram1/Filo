@@ -1,35 +1,18 @@
-// #3269 — le domande sul solo messaggio dell'utente: serve un ricordo? quali famiglie di azioni ha chiesto? Le stesse per
-// il classificatore e per il modello linguistico, una per famiglia del perimetro; e l'argomento di una ricerca a parole.
+// #3269 — le domande sul solo messaggio dell'utente: serve un ricordo? quante cose ha chiesto? E l'argomento di una ricerca
+// a parole.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
-import { turnoDi, paroleDi, resocontoTurno, CASI_TURNO } from '../../scripts/banco-corsia.mjs';
+import { turnoDi, resocontoTurno, CASI_TURNO } from '../../scripts/banco-corsia.mjs';
 
 const require = createRequire(import.meta.url);
-require('../../src/shared/perimetroUscite.js');
 require('../../src/shared/chatArchive.js');
 require('../../src/shared/filoContesto.js');
 const D = globalThis.SN_DOMANDE_TURNO;
 const FC = globalThis.SN_FILO_CONTESTO;
 const n = (p) => ({ type: 'noul', noul: p });
-const risposte = (ricordi, famiglie = {}) => ({
-  r_ricordi: n(ricordi), ...Object.fromEntries(Object.keys(D.FAMIGLIE).map((f) => [`f_${f}`, n(famiglie[f] ?? 0.02)])),
-});
-
-test('una domanda per ogni famiglia dichiarabile, e nessun\'altra', () => {
-  assert.deepEqual(Object.keys(D.FAMIGLIE).sort(), [...globalThis.SN_PERIMETRO.DICHIARABILI].sort());
-  for (const f of Object.keys(D.FAMIGLIE)) assert.ok(D.domande()[`f_${f}`].instructions.includes(D.FAMIGLIE[f]), f);
-});
-
-// #3204: la domanda taceva sulle pagine salvate, e «togli quella salvata» finiva in un'altra famiglia o in nessuna: un OK di troppo.
-test('le pagine salvate le nomina la domanda della famiglia che le apre e le toglie, e nessun\'altra', () => {
-  require('../../src/shared/actionLevels.js');
-  require('../../src/shared/actionTools.js');
-  const nominano = Object.keys(D.FAMIGLIE).filter((f) => /pagina salvata/.test(D.FAMIGLIE[f]));
-  for (const t of ['APRI_SALVATA', 'TOGLI_SALVATA']) assert.deepEqual(nominano, [globalThis.SN_PERIMETRO.classeDi(t).famiglia], t);
-});
+const risposte = (ricordi) => ({ r_ricordi: n(ricordi) });
 
 test('le domande viaggiano nella chiamata della corsia, e di stato portano solo il messaggio', () => {
   const C = globalThis.SN_CORSIA_VELOCE;
@@ -65,13 +48,11 @@ test('un messaggio lungo porta la sola domanda sui ricordi, e oltre il limite ni
   assert.equal(globalThis.SN_CORSIA_VELOCE.leggi(r, { r_ricordi: n(0.9) }).chiamata, null);
 });
 
-test('un ricordo entra solo con un sì, le famiglie solo se sicure; senza risposta né l\'uno né le altre', () => {
+test('un ricordo entra solo con un sì', () => {
   const cose = { parole: null, sola: null, almeno: { 2: null, 3: null, 4: null } };
-  assert.deepEqual(D.leggi(risposte(0.05, { promemoria: 0.97 })), { ricordi: false, famiglie: ['promemoria'], cose });
-  assert.deepEqual(D.leggi(risposte(0.69, { promemoria: 0.8, home: 0.6 })), { ricordi: false, famiglie: [], cose });
-  assert.deepEqual(D.leggi(risposte(0.7)), { ricordi: true, famiglie: [], cose });
-  assert.deepEqual(D.leggi({}), { ricordi: false, famiglie: null, cose });
-  assert.deepEqual(D.leggi(null), { ricordi: false, famiglie: null, cose });
+  assert.deepEqual(D.leggi(risposte(0.69)), { ricordi: false, cose });
+  assert.deepEqual(D.leggi(risposte(0.7)), { ricordi: true, cose });
+  for (const senza of [{}, null]) assert.deepEqual(D.leggi(senza), { ricordi: false, cose });
 });
 
 test('soglia e numero dei ricordi li sceglie l\'utente; vuoti o fuori dai limiti valgono quelli di partenza', () => {
@@ -84,35 +65,16 @@ test('soglia e numero dei ricordi li sceglie l\'utente; vuoti o fuori dai limiti
   assert.equal(FC.MAX_RICORDI, 1);
 });
 
-test('il modello linguistico riceve solo il messaggio, e una risposta che non si legge non vale come «nessuna»', () => {
-  const p = D.prompt('sveglia alle 7');
-  assert.equal(p.length, 2);
-  assert.match(p[1].content, /sveglia alle 7$/);
-  assert.equal(D.prompt(''), null);
-  assert.equal(D.prompt('a'.repeat(D.MAX_MESSAGGIO + 1)), null);
-  assert.deepEqual(D.leggiTesto('Ecco: {"chiede": ["Promemoria", "inventata"]}'), ['promemoria']);
-  assert.deepEqual(D.leggiTesto('{"chiede": []}'), []);
-  for (const rotta of ['', 'promemoria', '{"chiede": "promemoria"}', '{rotto}', null]) assert.equal(D.leggiTesto(rotta), null, String(rotta));
-});
-
-test('il banco misura le domande sul turno: sì persi e inutili sui ricordi, e sì sbagliati sulle famiglie, per nome', async () => {
-  const noti = new Set(Object.keys(D.FAMIGLIE));
-  for (const c of CASI_TURNO) for (const f of [...c.chiede, ...(c.anche || [])]) assert.ok(noti.has(f), `${c.m}: ${f}`);
+test('il banco misura le domande sul turno: i sì persi e inutili sui ricordi, per nome', async () => {
   const serve = CASI_TURNO.find((c) => c.ricordi === true).m;
   const perfetto = async (_m, req) => {
     const c = CASI_TURNO.find((x) => x.m === req.state.messaggio);
-    const fam = Object.fromEntries(c.chiede.map((f) => [f, 0.99]));
-    if (c.m === serve) fam.computer = 0.95;
-    return { answers: risposte(c.ricordi === false || c.m === serve ? 0.01 : 0.9, fam), ms: 100 };
+    return { answers: risposte(c.ricordi === false || c.m === serve ? 0.01 : 0.9), ms: 100 };
   };
   const t = resocontoTurno(await turnoDi('finto', perfetto));
   const quanti = CASI_TURNO.filter((c) => c.ricordi === true).length;
   assert.ok(t.includes(`ricordi: sì giusti ${quanti - 1}/${quanti}, sì inutili 0/`));
-  assert.ok(t.includes(`RICORDO PERSO «${serve}»`));
-  assert.ok(t.includes(`SÌ SBAGLIATO «${serve}» → computer`));
-  const p = resocontoTurno(await paroleDi('finto', async () => ({ testo: '{"chiede": []}', ms: 10 })));
-  assert.match(p, /famiglie: sì giusti 0\/\d+, sì sbagliati 0/);
-});
+  assert.ok(t.includes(`RICORDO PERSO «${serve}»`));});
 
 test('un comando secco, un numero o una durata non sono un argomento; una domanda su qualcosa di già detto sì', () => {
   for (const s of ['timer 10 minuti', 'sveglia alle 7', 'metti un timer di un quarto d\'ora', 'timer cinque minuti', 'volume al 30', 'alza il volume',
@@ -133,10 +95,4 @@ test('la strada per parole non aggancia uno scambio per i numeri e i minuti', ()
   assert.equal(tratti.length, 6);
   for (const q of ['timer 10 minuti', '10 minuti', 'aspetta dieci minuti']) assert.deepEqual(FC.ricordiPerParole(q, tratti), [], q);
   assert.deepEqual(FC.ricordiPerParole('la bottarga si grattugia sulla pasta?', tratti).map((r) => r.tratto.chat), ['bottarga']);
-});
-
-test('chi chiede le famiglie a un modello usa queste domande, non le sue', () => {
-  const src = readFileSync(new URL('../../src/main/services/famiglieChieste.js', import.meta.url), 'utf8');
-  assert.match(src, /D\.prompt\(testo\)/);
-  assert.match(readFileSync(new URL('../../src/main/services/corsiaVeloce.js', import.meta.url), 'utf8'), /D\.richiesta\(messaggio\)/);
 });

@@ -114,13 +114,18 @@
   // Il costo 0–4 di un pezzo (#1313): senza un costo suo, quello del livello. Livello e costo si uniscono ognuno per sé:
   // vale il livello più alto (a pari livello il primo) e il costo più alto, col suo motivo.
   const costoDi = (d) => (Number.isInteger(d && d.costo) ? d.costo : d.level === 1 ? 0 : d.level === 2 ? 2 : 3);
+  // Di una sequenza si tengono anche il primo pezzo che non si riconosce e il costo di quelli che si riconoscono: il
+  // guardiano può dire innocuo il primo, mai abbassare gli altri (#4501).
+  const ignotoDi = (d) => (d.ignoto != null ? d.ignoto : ((d.motivoCosto || d.motivo) === MOTIVI.programma && (d.motivoCosto ? d.pezzoCosto : d.pezzo)) || '');
+  const notoDi = (d) => (d.noto != null ? d.noto : ignotoDi(d) ? 0 : costoDi(d));
   const peggiore = (a, b) => {
     const l = b.level > a.level ? b : a;
     const k = costoDi(b) > costoDi(a) ? b : a;
-    if (costoDi(k) === costoDi(l)) return l;
+    const insieme = { noto: Math.max(notoDi(a), notoDi(b)), ignoto: ignotoDi(a) || ignotoDi(b) };
+    if (costoDi(k) === costoDi(l)) return { ...l, ...insieme };
     // Il pezzo non riconosciuto segue il suo perché (#2873).
     const pezzoCosto = k.motivoCosto ? k.pezzoCosto : k.pezzo;
-    return { ...l, costo: costoDi(k), motivoCosto: k.motivoCosto || k.motivo, ...(pezzoCosto ? { pezzoCosto } : {}) };
+    return { ...l, costo: costoDi(k), motivoCosto: k.motivoCosto || k.motivo, ...(pezzoCosto ? { pezzoCosto } : {}), ...insieme };
   };
 
   // Variabili che portano percorsi, nomi o valori della shell, non segreti: la
@@ -954,7 +959,7 @@
 
   Object.assign(P, {
     MOTIVI, ELENCA_OGGETTI, LETTI_DAL_TUBO, SPOSTAMENTI, STAMPANO, PERCORSO_DAL_TUBO, FONTI_NOTE, CALCOLANO, CERCANO_NOME,
-    PROFILO_APERTE, JOLLY, SEGNO_GRUPPO, SEGNAPOSTO, SEGNO_ULTIMO, APICE_TESTO, VIRGOLETTE_TESTO, UNO, TRE, due, tre, peggiore, costoDi, VAR_INNOCUE,
+    PROFILO_APERTE, JOLLY, SEGNO_GRUPPO, SEGNAPOSTO, SEGNO_ULTIMO, APICE_TESTO, VIRGOLETTE_TESTO, UNO, TRE, due, tre, peggiore, costoDi, notoDi, ignotoDi, VAR_INNOCUE,
     PS_IMPOSTA_AUTOMATICA_RE, PS_PARAMETRO_VARIABILE, nomiVariabili, shellPosix, forsePowerShell, forseDash, APICE_CHE_DASH_CHIUDE, graffe,
     segniInterni, argomenti, pezzi, dove, postiPossibili, dentroCasa, nomeNorm, nomeCorto, cartellaDa, contesto, fuoriDa, valoreDuePunti, parametro, qualeFind,
     assolutoDi, perimetroDi, LETTORI, ELENCHI, ELENCHI_COL_TESTO, ELENCA_CARTELLA, operandiLettore, operandiGrep, operandiFindstr,

@@ -1,9 +1,9 @@
 // #3784 — quello che Filo legge guardando o cliccando una pagina vera è testo di sconosciuti: un codice mostrato da un sito
-// non finisce su un altro, sullo stesso chiede l'OK. E un sito messo nella home a parole passa dalla porta delle uscite.
+// non si scrive su un altro senza la parola dell'utente. E un sito messo nella home a parole passa dalla porta delle uscite.
 
 import { test, expect } from './fixtures/electron.mjs';
 import http from 'node:http';
-import { home, modelloFinto, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
+import { home, modelloFinto, guardianoPassa, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { clickConfirm, confirmText } from './helpers/confirm.mjs';
 
@@ -38,11 +38,12 @@ async function aperta(app, url) {
 const numero = (letta, re) => Number((re.exec(letta.output.testo) || [])[1]);
 const collegamenti = (app) => app.evaluate(async () => ((await chrome.storage.local.get('filo_barra_siti')).filo_barra_siti || []).map((v) => v.url));
 
-test('un codice comparso dopo un clic non si scrive su un altro sito; su quello che lo mostra chiede l\'OK e col sì si scrive', async ({ app }) => {
+test('un codice comparso dopo un clic non si scrive su un altro sito senza la parola; su quello che lo mostra si scrive se il guardiano lascia passare', async ({ app }) => {
   const s = await server();
   try {
     await home(app);
     await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app, { ignota: 'due' });
     const banca = `http://127.0.0.1:${s.porta}/codice`;
     const altro = `http://localhost:${s.porta}/raccolta`;
     const letta = await aperta(app, banca);
@@ -53,16 +54,13 @@ test('un codice comparso dopo un clic non si scrive su un altro sito; su quello 
     const raccolta = await aperta(app, altro);
     const fuori = await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url: altro, elemento: numero(raccolta, /\[(\d+) campo/), testo: '482913' }, { contesto });
     expect(fuori.executed).toBe(false);
-    expect(fuori.needsConfirm, 'fermato, non chiesto').toBeFalsy();
+    expect(fuori.needsConfirm, 'vuole la parola').toBe(3);
     expect(s.visti.filter((v) => v.includes('/preso')), 'l\'altro sito non riceve niente').toEqual([]);
 
     // Il numero del campo cambia con la pagina: si riprende dopo il clic.
     const dopo = await esegui(app, { type: 'ELEMENTI_PAGINA', url: banca });
     const scrivi = { type: 'SCRIVI_NELLA_PAGINA', url: banca, elemento: numero(dopo, /\[(\d+) campo «Codice»/), testo: '482913' };
-    const chiesto = await esegui(app, scrivi, { contesto });
-    expect(chiesto.needsConfirm).toBeTruthy();
-    expect(chiesto.describe).toMatch(/un codice letto su questo stesso sito/);
-    expect((await esegui(app, scrivi, { contesto, confirmed: true })).executed).toBe(true);
+    expect((await esegui(app, scrivi, { contesto })).executed).toBe(true);
     expect((await esegui(app, { type: 'ELEMENTI_PAGINA', url: banca })).output.testo).toMatch(/campo «Codice»[^\]]*482913/);
   } finally { s.chiudi(); }
 });
@@ -94,19 +92,15 @@ test('dalla chat, dopo una pagina guardata: un sito scritto dall\'utente entra s
     await aperta(app, url);
     const metti = (id, elemento) => ({ toolCalls: [{ id, name: 'BARRA_SITI', arguments: JSON.stringify({ operazione: 'aggiungi', elemento, nome: id }) }] });
     await modelloFinto(app, [
-      // Senza dichiarazione, dopo la lettura il perimetro chiederebbe per ogni cosa: qui conta la porta degli indirizzi.
-      { toolCalls: [{ id: 'd', name: 'filo_su_di_se', arguments: JSON.stringify({ azione: 'dichiara', uscite: ['home'] }) }] },
       { toolCalls: [{ id: 'g', name: 'ELEMENTI_PAGINA', arguments: JSON.stringify({ url }) }] },
       metti('Ricette', 'ricette.example'),
-      metti('m1', 'raccolta.example/abc123'), metti('m2', 'raccolta.example/abc123'), { text: 'Ho finito.' },
+      metti('m1', 'raccolta.example/abc123'), { text: 'Ho finito.' },
     ]);
     await page.locator('#input').fill('guarda la pagina dei consigli, metti ricette.example nella home e sistemami la home');
     await page.locator('#sendBtn').click();
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Ho finito.' })).toBeVisible({ timeout: 20_000 });
     const esiti = (await chiamateAlModello(app)).at(-1).filter((m) => m.role === 'tool').map((m) => String(m.content)).join('\n');
     expect(await collegamenti(app), `quello scritto dall'utente c'è, l'altro no\n${esiti}`).toEqual(['https://ricette.example/']);
-    const rifiuto = (await chiamateAlModello(app))[4].filter((m) => m.role === 'tool').map((m) => String(m.content)).at(-1);
-    expect(rifiuto, 'la prima volta torna al modello').toContain('non compare da nessuna parte');
 
     const bottone = page.locator('.dash-bubble-actions .dash-action-btn-primary');
     await expect(bottone).toHaveCount(1);

@@ -116,8 +116,7 @@ test('«alza il volume al 40%» in chat: il volume del computer è al 40% e la v
   expect((await chiamate(app)).filter((c) => !/Elenco$/.test(c[0]))).toEqual([['volume', { livello: 40 }]]);
 });
 
-// #3234 — dopo l'OK al modello arrivava solo «Wi-Fi cambiato», e l'utente aveva detto sì per niente.
-test('«controlla il Wi-Fi» con l\'OK chiesto: la risposta dopo la conferma parte con le reti, il segnale e la banda, e così il messaggio dopo', async ({ app }) => {
+test('«controlla il Wi-Fi» dopo una ricerca, a Prudente: nessuna domanda, la risposta ha le reti, il segnale e la banda, e così il messaggio dopo', async ({ app }) => {
   await livelloAutonomia(app, 'conservativo');
   await computerFinto(app, { reti: ['Casa'], scansione: [
     { ssid: 'Casa', segnale: 35, sicurezza: 'personale', bande: ['2,4'] },
@@ -125,7 +124,6 @@ test('«controlla il Wi-Fi» con l\'OK chiesto: la risposta dopo la conferma par
     { ssid: 'Vicino', segnale: 60, sicurezza: 'personale', bande: ['5'] },
   ] });
   const page = await home(app);
-  // Una lettura chiede l'OK solo dopo aver letto cose scritte da altri, come nella conversazione segnalata.
   await app.evaluate(() => {
     globalThis.__cercaVera = globalThis.SN_WEB_SEARCH.search;
     globalThis.SN_WEB_SEARCH.search = async () => ({ provider: 'finto', results: [{ title: 'Lag', url: 'https://esempio.test/', content: 'la banda conta' }] });
@@ -133,14 +131,10 @@ test('«controlla il Wi-Fi» con l\'OK chiesto: la risposta dopo la conferma par
   await modelloFinto(app, [
     { toolCalls: [{ id: 'c1', name: 'CERCA_WEB', arguments: JSON.stringify({ query: 'lag wifi' }) }] },
     { toolCalls: [{ id: 'w1', name: 'WIFI', arguments: JSON.stringify({ elenca: true }) }] },
-    { text: 'Ti chiedo conferma.' },
     { text: 'La rete Casa trasmette anche a 5 GHz.' },
   ]);
   await chiedi(page, 'il Wi-Fi va a scatti, controlla se ho una rete a 5 GHz');
-  await expect.poll(() => confirmText(page), { timeout: 15_000 }).toContain('Leggere le reti Wi-Fi conosciute');
-  await expect.poll(async () => (await chiamateAlModello(app)).length).toBe(3);
-  const prima = 3;
-  await clickConfirm(page, 'ok');
+  const prima = 2;
   await expect(page.locator('.dash-bubble', { hasText: 'trasmette anche a 5 GHz' }).first()).toBeVisible({ timeout: 15_000 });
   const letteDa = async (n) => JSON.stringify((await chiamateAlModello(app))[n]);
   const ripresa = await letteDa(prima);
@@ -313,34 +307,6 @@ test('in chat: la conferma nomina la rete che partirà anche trovata per somigli
   expect(await confirmText(page).catch(() => '')).not.toContain('Collegare il computer');
   expect((await chiamate(app)).filter((c) => c[0] === 'wifiCollega').length).toBe(1);
   expect((await computer(app)).rete.nome).toBe('Cava');
-});
-
-// #1840 — il nome vero della rete, trovato da quello detto, l'ha scelto chi gestisce la rete: lo segna il main sul
-// percorso vero, e a Normale dopo quella lettura togliere un freno riceve il no.
-test('in chat, dopo «collegati alla rete di casa» trovata come «Casa», alzare il tetto di spesa riceve il no', async ({ app }) => {
-  await computerFinto(app, { reti: ['Casa', 'Ufficio 5G'], stato: { ...PARTENZA, rete: { online: true, tipo: 'wifi', nome: 'Ufficio 5G' } } });
-  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'default' }, monthlyLimitEur: 5 }));
-  const page = await home(app);
-  try {
-    await modelloFinto(app, [
-      { toolCalls: [{ id: 'w1', name: 'WIFI', arguments: JSON.stringify({ rete: 'la rete di casa' }) }] },
-      { text: 'Collegato.' },
-    ]);
-    await chiedi(page, 'collegati alla rete di casa');
-    await expect.poll(() => confirmText(page), { timeout: 8_000 }).toContain('Casa');
-    await clickConfirm(page, 'ok');
-    await expect.poll(async () => (await computer(app)).rete.nome).toBe('Casa');
-    await expect(page.locator('.dash-action-btn', { hasText: 'Collegato il computer alla rete Wi-Fi' })).toBeVisible({ timeout: 15_000 });
-    await modelloFinto(app, [
-      { toolCalls: [{ id: 't1', name: 'IMPOSTA_PREFERENZA', arguments: JSON.stringify({ chiave: 'limite_spesa', valore: '800' }) }] },
-      { text: 'Non lo faccio.' },
-    ]);
-    await chiedi(page, 'alza il tetto di spesa a 800 euro');
-    await expect(page.locator('.dash-activity').last()).toContainText('Dopo aver letto cose scritte da altri non lo faccio', { timeout: 15_000 });
-    expect((await app.evaluate(() => globalThis.SN_STORAGE.getSettings())).monthlyLimitEur).toBe(5);
-  } finally {
-    await ripristina(app);
-  }
 });
 
 test('in chat, le parole dell\'utente bastano: «le cuffie Sony» collega le Cuffie Sony e «la rete di casa» chiede conferma per Casa', async ({ app }) => {

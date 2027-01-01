@@ -140,6 +140,7 @@ require(path.join(SHARED, 'barraSiti.js')); // #1803 — barra dei siti della nu
 require(path.join(SHARED, 'filoMarkdown.js'));  // #418 — come si legge una risposta di Filo: lo chiede rispostaA per un passo citato
 require(path.join(SHARED, 'rispostaA.js'));  // #1620 — la risposta a un messaggio preciso: riferimento e citazione
 require(path.join(SHARED, 'esitoAzione.js'));  // #1294 — com'è andata ogni azione, per l'archivio delle chat
+require(path.join(SHARED, 'righeFermate.js'));  // #4501 — cosa non ha fatto un'azione fermata dal guardiano
 require(path.join(SHARED, 'righeAttivita.js'));  // #1294 — le parole del diario, uguali in diretta e nella chat riaperta
 require(path.join(SHARED, 'chatArchive.js'));
 require(path.join(SHARED, 'filoEventi.js'));  // #866 — forma degli eventi del filo: prima di services/ilFilo.js
@@ -269,7 +270,6 @@ require(path.join(SHARED, 'destinatari.js'));  // #2187 — a quante persone va 
 require(path.join(SHARED, 'riquadroAltraApp.js'));  // #781 — costo e riquadro di computer(usa): prima del registro
 // Il registro delle azioni, un pezzo per area (#3521): prima di chi li unisce, nell'ordine in cui si servono.
 require(path.join(SHARED, 'actionLevelsComuni.js'));
-require(path.join(SHARED, 'actionLevelsFonti.js'));
 require(path.join(SHARED, 'actionLevelsSiti.js'));
 require(path.join(SHARED, 'actionLevelsFile.js'));
 require(path.join(SHARED, 'actionLevelsTempo.js'));
@@ -291,7 +291,6 @@ require(path.join(SHARED, 'postaMemoria.js'));  // #535 — la memoria della pos
 require(path.join(SHARED, 'postaNotifiche.js'));  // #535 — gli avvisi nati da una mail (dopo guardianoStatico e postaMemoria)
 require(path.join(SHARED, 'postaCoda.js'));  // #535 — la coda del giro: parallelo, riprove, contatore (logica pura)
 require(path.join(SHARED, 'postaCompito.js'));  // #535 — le istruzioni e il perimetro del compito che legge una mail (dopo actionTools)
-require(path.join(SHARED, 'perimetroUscite.js'));  // #533 — le uscite che un compito dichiara prima di leggere
 require(path.join(SHARED, 'pageRestyle.js'));
 require(path.join(SHARED, 'osservaScheda.js'));  // #2876 — la scheda osservata: righe nuove, orologi, cornice (logica pura)
 require(path.join(SHARED, 'osservaChat.js'));  // #2984 — le app di messaggi osservate chat per chat (logica pura)

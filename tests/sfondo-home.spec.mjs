@@ -7,7 +7,6 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs';
-import { confirmText, clickConfirm } from './helpers/confirm.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const SHOTS = join(dirname(fileURLToPath(import.meta.url)), '.shots');
@@ -164,20 +163,14 @@ test('chat: un\'immagine incollata e «mettila come sfondo» la mettono dietro l
 
   await modelloFinto(app, [
     { text: 'Fatto, ecco il tuo sfondo.', toolCalls: [{ id: 's1', name: 'IMPOSTA_ESTETICA', arguments: '{"token":"home.sfondo","valore":"1"}' }] },
-    // Dopo il sì la conversazione riprende da sola: è un giro del modello.
     { text: 'Messo.' },
   ]);
   await incolla(page);
   await chiedi(page, 'mettila come sfondo della home');
-  // Un'immagine incollata può portare parole di altri: il cambio aspetta il sì dell'utente, nel riquadro di conferma.
-  await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('Mettere come sfondo della home l\'immagine');
-  expect((await tokensSalvati(app))['home.sfondo']).toBeUndefined();
-  await clickConfirm(page, 'ok');
   await expect.poll(async () => (await tokensSalvati(app))['home.sfondo'], { timeout: 10_000 }).toMatch(/^filo:\/\/icone\/[0-9a-f]{40}\.png$/);
   await expect.poll(() => sfondoDellaHome(page)).toContain('filo://icone/');
   await expect.poll(() => immagineCaricata(page)).toBe(640);
-  // Il controllo sotto la risposta regola quanto si vede l'immagine, non un colore; uno solo, anche dopo la ripresa.
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'Messo.' }).last()).toBeVisible({ timeout: 15_000 });
+  // Il controllo sotto la risposta regola quanto si vede l'immagine, non un colore; uno solo.
   const ritocco = page.locator('.sn-refine-trigger', { hasText: 'Quanto si vede l\'immagine di sfondo della home' });
   await expect(ritocco).toHaveCount(1);
   await expect(ritocco).toBeVisible();
@@ -196,10 +189,7 @@ test('chat: un\'immagine incollata e «mettila come sfondo» la mettono dietro l
     { text: 'Tolto.' },
   ]);
   await chiedi(page, 'togli lo sfondo');
-  // La conversazione ha ancora l'immagine incollata: anche togliere chiede il sì, e lo dice in parole sue.
-  await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('Togliere l\'immagine di sfondo della home');
-  await clickConfirm(page, 'ok');
-  await expect.poll(async () => (await tokensSalvati(app))['home.sfondo']).toBeUndefined();
+  await expect.poll(async () => (await tokensSalvati(app))['home.sfondo'], { timeout: 15_000 }).toBeUndefined();
   await expect.poll(() => sfondoDellaHome(page)).not.toContain('filo://icone');
   await ripristina(app);
 });

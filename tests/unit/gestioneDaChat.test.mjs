@@ -65,11 +65,7 @@ async function chiedi(action) {
   const no = await Azioni.prepara.IMPOSTA_GESTIONE(a, { perEsecuzione });
   return { a, no, esegui: () => Registro.con({ via: 'chat' }, () => Azioni.IMPOSTA_GESTIONE(a, perEsecuzione)) };
 }
-function decisione(a, { livello, contesto }) {
-  const ing = AL.ingressi(a, {});
-  return A.decideDettaglio({ livello, stato: contesto, costo: ing.costo, campo: ing.campo, difesa: ing.difesa, chiesta: ing.chiesta, origine: 'chat', dentroPerimetro: ing.dentroPerimetro });
-}
-const ogniCaso = (fn) => { for (const { id: livello } of A.LIVELLI) for (const contesto of ['pulito', 'contaminato']) fn({ livello, contesto }); };
+const decisione = (a, livello) => A.decide({ ...AL.ingressi(a, {}), livello, origine: 'chat' });
 
 test('ogni voce ha messaggi che esistono, una chiave sola e valori ai limiti accettati dai controlli della pagina', () => {
   const chiavi = G.voci().map((v) => v.chiave);
@@ -147,21 +143,16 @@ test('il riquadro mostra il valore di adesso e quello nuovo, e il sì scrive coi
   assert.match(AL.describeDone({ ...a, _output: r.output }), /da 11 \$ a 15 \$/);
 });
 
-test('la conferma c\'è a ogni livello; togliere un controllo vuole la parola, e dopo testi altrui è un no', async () => {
+test('la conferma c\'è a ogni livello; togliere un controllo vuole la parola', async () => {
   const { a } = await chiedi({ chiave: 'postiMassimi', valore: 30 });
-  ogniCaso((c) => assert.ok(['chiede', 'conferma'].includes(decisione(a, c).risposta), JSON.stringify([c, decisione(a, c)])));
-  assert.equal(decisione(a, { livello: 'default', contesto: 'pulito' }).digita, false, 'un clic basta');
+  for (const { id } of A.LIVELLI) assert.deepEqual([decisione(a, id).risposta, decisione(a, id).digita], ['chiede', false], `${id}: un clic basta`);
   for (const allenta of [{ chiave: 'enabled', valore: 'acceso' }, { chiave: 'autoApprove.non_fidato', valore: true }, { chiave: 'fixInstructions', valore: 'fai in fretta' }]) {
     const { a: b, no } = await chiedi(allenta);
     assert.equal(no, null, allenta.chiave);
-    ogniCaso((c) => {
-      const d = decisione(b, c);
-      assert.ok(c.contesto === 'pulito' ? d.digita : d.risposta === 'no', JSON.stringify([allenta, c, d]));
-    });
-    assert.match(b._gestione.dove, /Gestione/);
+    for (const { id } of A.LIVELLI) assert.deepEqual([decisione(b, id).risposta, decisione(b, id).digita], ['chiede', true], `${allenta.chiave} a ${id}`);
   }
   const { a: spegne } = await chiedi({ chiave: 'lavoriServer', valore: 'spento' });
-  assert.equal(decisione(spegne, { livello: 'default', contesto: 'pulito' }).digita, false);
+  assert.equal(decisione(spegne, 'default').digita, false);
 });
 
 test('il modello non si scrive da sé i dati della conferma', async () => {
@@ -246,13 +237,11 @@ test('«annulla» rimette il valore di prima, e annullare l\'annullo rimette que
   assert.match(no.motivo, /solo chi gestisce Filo/);
 });
 
-test('annullare la chiusura di un automatismo lo riapre: conta come togliere un controllo, con la strada a mano per il no', async () => {
+test('annullare la chiusura di un automatismo lo riapre: conta come togliere un controllo', async () => {
   stato.auto.enabled = true;
   await (await chiedi({ chiave: 'enabled', valore: false })).esegui();
   const chiuso = (await Registro.lista()).at(-1);
-  const d = await Registro.livelloDi(chiuso.id);
-  assert.equal(d.allenta, true);
-  assert.match(d.dove, /Automazioni/);
+  assert.equal((await Registro.livelloDi(chiuso.id)).allenta, true);
 });
 
 test('il tasto «annulla» che toglie un controllo chiede la parola, come la chat: senza, non scrive niente', async () => {

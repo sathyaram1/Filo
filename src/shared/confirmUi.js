@@ -9,6 +9,8 @@
 //     `altroLabel`: un secondo sì, diverso da OK, che risolve 'altro'; solo nelle pagine di Filo.
 //     `allegati`/`scartati`/`limiti`: le miniature di quello che parte (#1668); il `tieni` di ogni voce dice cosa resta.
 //
+//     `guardiano`: la riga del guardiano, subito sopra i tasti; vale anche per `confirmTyped`.
+//
 //   SN_CONFIRM_UI.confirmTyped({ title, text, word, avviso }) → Promise<bool>
 //     Livello 3: box con attrito maggiore — il bottone resta disabilitato
 //     finché l'utente non digita espressamente la parola ("conferma").
@@ -192,6 +194,15 @@
   overflow: hidden;
   field-sizing: content;
 }
+/* Il giudizio del guardiano sta dove si decide: subito sopra i tasti, e mai sotto il testo che scorre. */
+.sn-confirm-guardiano {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sn-confirm-box:has(.sn-confirm-guardiano) .sn-confirm-text { max-height: min(640px, calc(100vh - 280px)); }
 .sn-confirm-row {
   display: flex;
   flex-wrap: wrap;
@@ -498,7 +509,7 @@
     const prima = campoAttivo(doc);
     const campo = !copre && scrivibile(prima);
     const richiesta = { tipo, scriveva: !copre && staScrivendo(prima), campo };
-    for (const k of ['title', 'text', 'okLabel', 'cancelLabel', 'word', 'avviso']) {
+    for (const k of ['title', 'text', 'okLabel', 'cancelLabel', 'word', 'avviso', 'guardiano']) {
       if (opts && opts[k] != null) richiesta[k] = String(opts[k]);
     }
     for (const k of BANDIERE) if (opts && opts[k] === true) richiesta[k] = true;
@@ -551,7 +562,13 @@
     btn.title = prepara || (attesa ? 'Scorri fino in fondo per confermare' : '');
   }
 
-  function buttonRow(box) {
+  function buttonRow(box, guardiano = '') {
+    if (guardiano) {
+      const riga = global.document.createElement('div');
+      riga.className = 'sn-confirm-guardiano';
+      riga.textContent = String(guardiano);
+      box.appendChild(riga);
+    }
     const row = global.document.createElement('div');
     row.className = 'sn-confirm-row';
     box.appendChild(row);
@@ -664,7 +681,7 @@
       const allegati = allegatiIn(box, opts || {}, () => { allegati.aggiornaNota(); aggiorna(); });
       const campo = box.querySelector('.sn-confirm-campo');
       const spento = () => !!(allegati.oltre() || allegati.prepara()) || !!(campo && !campo.value.trim());
-      const row = buttonRow(box);
+      const row = buttonRow(box, opts && opts.guardiano);
       const cancel = makeBtn(row, cancelLabel, 'sn-confirm-btn-cancel');
       // Anche il secondo sì aspetta il testo letto e il mezzo secondo, come OK.
       const si = [[okLabel, 'sn-confirm-btn-ok', true]];
@@ -712,7 +729,7 @@
       input.setAttribute('spellcheck', 'false');
       box.appendChild(input);
 
-      const row = buttonRow(box);
+      const row = buttonRow(box, opts && opts.guardiano);
       const cancel = makeBtn(row, cancelLabel, 'sn-confirm-btn-cancel');
       const ok = makeBtn(row, okLabel, 'sn-confirm-btn-danger');
       ok.disabled = true;
@@ -800,6 +817,7 @@
           bgBox: box ? global.getComputedStyle(box).backgroundColor : '',
           font: box ? global.getComputedStyle(box).fontFamily : '',
         } : null,
+        guardiano: q('.sn-confirm-guardiano')?.textContent || '',
         okDisabled: !!(okBtn && (okBtn.disabled || okBtn.getAttribute('aria-disabled') === 'true')),
         textScrollTop: textEl ? textEl.scrollTop : 0,
         hasInput: !!q('.sn-confirm-input'),

@@ -1,14 +1,12 @@
-// Parte di cmdClassify.js (#2987): cosa stampa un comando di lettura (nomi, contenuto di file, cartelle intere), per la
-// classe della sua uscita. Nomi e contenuto si ricavano dagli elenchi del perimetro (LETTORI, ELENCHI): qui nessun elenco
-// di programmi innocui. La classe la decide ESEGUI_COMANDO.fonte (actionLevelsTerminale.js); sentinella tests/unit/comandoFonte.test.mjs.
+// Parte di cmdClassify.js (#2987): cosa stampa un comando di lettura (nomi, contenuto di file, cartelle intere), per il
+// confine della cartella dati di Filo (cmdDatiFilo.js). Nomi e contenuto si ricavano dagli elenchi del perimetro.
 (function (global) {
   'use strict';
   const P = global.SN_CMD_PARTI;
   const {
-    LETTORI, ELENCHI, ELENCHI_COL_TESTO, ELENCA_CARTELLA, SPOSTAMENTI, LETTI_DAL_TUBO, operandiLettore, operandiGrep,
-    operandiFindstr, operandiSls, operandiRg, argomenti, dove, fuoriDa, contesto, assolutoDi, valoreDuePunti, parametro,
-    qualeFind, shellPosix, forsePowerShell, JOLLY, nomeNorm, segniInterni, mascheraSeparatori, sequenzaDiTubi,
-    famigliaDi, comeLaShell, programOf, dequote, spostati, chiaveCwd,
+    LETTORI, ELENCHI, ELENCHI_COL_TESTO, ELENCA_CARTELLA, LETTI_DAL_TUBO, operandiLettore, operandiGrep, operandiFindstr,
+    operandiSls, operandiRg, argomenti, valoreDuePunti, parametro, qualeFind, shellPosix, forsePowerShell, JOLLY, nomeNorm,
+    programOf, dequote,
   } = P;
   // Solo nel main (e nelle prove): un collegamento si segue sul disco. Senza, vale il percorso scritto.
   const fs = (() => { try { return typeof require === 'function' ? require('node:fs') : null; } catch (_) { return null; } })();
@@ -19,7 +17,6 @@
   const SOLO_NOMI = new Set([...ELENCHI].filter((p) => !ELENCHI_COL_TESTO.has(p)));
   // Senza operandi guardano la cartella di lavoro (`du` tutto il suo albero).
   const GUARDANO_LA_CARTELLA = new Set([...ELENCA_CARTELLA, 'du']);
-  const CANDIDATE_MAX = 8;
   // Opzioni corte che prendono il valore nella parola dopo: quella parola può non essere un percorso.
   const VALORE_CORTO = { ls: 'ITw', du: 'BdtX', tree: 'HILPTo', stat: 'cft' };
   const VALORE_DEL_FILTRO = { head: 'nc', tail: 'ncs', cut: 'bcdf', uniq: 'fsw', column: 'cos', nl: 'bdfhilnsvw' };
@@ -160,9 +157,6 @@
     return null;
   }
 
-  // Un gruppo, un blocco o una sostituzione stampano ciò che si sa solo eseguendoli.
-  const conGruppo = (s) => /[(){}]/.test(String(s).replace(/'[^']*'|"[^"]*"/g, ''));
-
   // PowerShell: Select-Object e simili con le sole proprietà di nome e metadati.
   function formaDiNomi(testi) {
     let attesa = '';
@@ -205,41 +199,6 @@
     return !!cerca && !cerca.ignoto && !cerca.nomi && !cerca.ricorsivo && !cerca.file.length;
   }
 
-  // Le letture di una riga come la legge la shell: una sequenza di letture e `cd`, ogni pezzo in ogni cartella possibile.
-  function lettureDellaRiga(riga, c) {
-    const seq = shellPosix(c) ? P.tubiPosix(riga, c) : sequenzaDiTubi(mascheraSeparatori(P.senzaForme(riga, c).trim(), famigliaDi(c)));
-    if (!seq || !seq.length) return null;
-    let cands = [c];
-    const out = [];
-    for (const [parte, ...filtri] of seq) {
-      if (conGruppo(parte) || filtri.some(conGruppo)) return null;
-      const prog = programOf(dequote(parte));
-      if (filtri.length && (SPOSTAMENTI.has(prog) || cands.some((cc) => !filtri.every((f) => filtroDelTubo(f, cc))))) return null;
-      // In cmd `cd` da solo stampa la cartella di lavoro, come `pwd`.
-      if (c.shell === 'cmd' && (prog === 'cd' || prog === 'chdir') && argomenti(parte, c).length === 1) {
-        for (const cc of cands) out.push({ tipo: 'nomi', op: '.', c: cc });
-        continue;
-      }
-      if (SPOSTAMENTI.has(prog)) {
-        // pushd e popd stampano la pila delle cartelle, che viene dai comandi di prima.
-        if (prog === 'pushd' || prog === 'popd') return null;
-        const visti = new Map();
-        // Un `cd` che fallisce lascia la cartella di prima: valgono tutte e due.
-        for (const cc of cands.concat(cands.map((x) => spostati(parte, x)))) visti.set(chiaveCwd(cc), cc);
-        cands = [...visti.values()];
-        if (cands.length > CANDIDATE_MAX || cands.some((cc) => !cc.cwd || cc.cwd.rete || cc.cwd.provider)) return null;
-        for (const cc of cands) out.push({ tipo: 'nomi', op: '.', c: cc });
-        continue;
-      }
-      for (const cc of cands) {
-        const l = lettureDi(parte, prog, cc);
-        if (!l) return null;
-        out.push(...l.map((x) => ({ ...x, c: cc })));
-      }
-    }
-    return out;
-  }
-
   const uguali = (a, b, c) => (c.maiuscole ? nomeNorm(a) === nomeNorm(b) : a === b);
 
   // Un pezzo di percorso col jolly prende il nome `nome`? Nel dubbio sì. Su Windows `*.*` prende anche un nome senza punto.
@@ -262,27 +221,6 @@
       const r = new RegExp(`^${re}$`, c.maiuscole ? 'is' : 's');
       return r.test(nome) || (c.win && r.test(`${nome}.`));
     } catch (_) { return true; }
-  }
-
-  // Il punto `p` può stare nella cartella `d` (o esserla, se non `stretto`)? Un `**` scende ovunque.
-  function sotto(p, d, c, stretto) {
-    if (p.radice !== d.radice) return false;
-    for (let i = 0; i < d.segs.length; i++) {
-      const s = p.segs[i];
-      if (s === undefined) return false;
-      if (s.includes('**')) return true;
-      if (!combacia(s, d.segs[i], c)) return false;
-    }
-    return !stretto || p.segs.length > d.segs.length;
-  }
-
-  // L'albero sotto `p` (fino al primo jolly) comprende la cartella `d`, o sta dentro di lei?
-  function nellAlbero(p, d, c) {
-    if (p.radice !== d.radice) return false;
-    const k = p.segs.findIndex((s) => JOLLY.test(s));
-    const q = k < 0 ? p.segs : p.segs.slice(0, k);
-    for (let i = 0; i < Math.min(q.length, d.segs.length); i++) if (!uguali(q[i], d.segs[i], c)) return false;
-    return true;
   }
 
   // Dove porta davvero un percorso assoluto, oltre collegamenti e giunzioni: la parte che sul disco non c'è resta com'è.
@@ -316,53 +254,5 @@
     return a;
   }
 
-  // Cosa stampa il comando, come lo eseguirà la shell nel contesto del perimetro (più `scaricati`, la cartella Download):
-  // [{ tipo: 'nomi'|'file'|'cartella', percorso, dentro, scaricato, trovato }], o null se non si sa con certezza.
-  // `dentro`: nel perimetro di lettura; `scaricato`: tocca la cartella Download; `trovato`: il file c'è sul disco.
-  // Con la sonda del disco (`esiste`) un percorso vale anche per dove porta davvero: un collegamento alla cartella
-  // Download, o fuori dalla cartella personale, non è un nome scelto da te.
-  function uscitaDi(cmd, ctx) {
-    if (typeof cmd !== 'string' || !cmd.trim() || !ctx || !ctx.scaricati) return null;
-    if ([...segniInterni()].some((s) => cmd.includes(s))) return null;
-    const c = contesto(ctx);
-    const d = dove(String(ctx.scaricati), { ...c, cwd: null });
-    if (!d || typeof d !== 'object') return null;
-    const righe = shellPosix(c) ? [cmd] : comeLaShell(cmd, c);
-    if (!righe) return null;
-    let disco = null;
-    if (typeof ctx.esiste === 'function' && fs) {
-      const cr = contesto({ ...ctx, home: realeDi(String(ctx.home || ''), c.win), cwd: '' });
-      const dr = dove(realeDi(String(ctx.scaricati), c.win), cr);
-      if (dr && typeof dr === 'object') disco = { c: cr, d: dr };
-    }
-    const out = [];
-    for (const riga of righe) {
-      const l = lettureDellaRiga(riga, c);
-      if (!l) return null;
-      for (const { tipo, op, c: cc } of l) {
-        const p = dove(op, cc);
-        if (!p || typeof p !== 'object') return null;
-        const a = assolutoDi(p, cc);
-        const percorso = cc.win ? a.charAt(0).toUpperCase() + a.slice(1) : a;
-        const nelScaricato = (q, dd, ccc) => (tipo === 'cartella' ? nellAlbero(q, dd, ccc) : sotto(q, dd, ccc, tipo === 'file'));
-        let scaricato = nelScaricato(p, d, cc);
-        let dentro = fuoriDa(op, cc) === '';
-        if (disco) {
-          const r = realeDi(percorso, cc.win);
-          const pr = dove(r, disco.c);
-          if (!pr || typeof pr !== 'object') dentro = false;
-          else {
-            scaricato = scaricato || nelScaricato(pr, disco.d, disco.c);
-            dentro = dentro && fuoriDa(r, disco.c) === '';
-          }
-        }
-        let trovato = false;
-        try { trovato = tipo === 'file' && P.statoDi(op, cc) === 'file'; } catch (_) { trovato = false; }
-        out.push({ tipo, percorso, dentro, scaricato, trovato });
-      }
-    }
-    return out;
-  }
-
-  Object.assign(P, { uscitaDi, SOLO_NOMI, STAMPANO_CARTELLA, DANNO_FORMA, lettureDi, filtroDelTubo, realeDi, combacia });
+  Object.assign(P, { SOLO_NOMI, STAMPANO_CARTELLA, lettureDi, filtroDelTubo, realeDi, combacia });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

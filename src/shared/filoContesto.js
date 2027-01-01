@@ -291,58 +291,25 @@
     return [testa, ...pezzi.flatMap(({ c, commento }) => [notaRisposta(c), commento])].filter(Boolean).join('\n');
   }
 
-  // Una risposta di Filo riletta altrove vale la classe peggiore che la sua chat aveva letto (#1508); una salvata prima
-  // del campo, la peggiore fra le fonti della chat. Testi da fuori e parole dell'utente li conta daFuoriDi.
-  function classeDelMessaggio(m, fontiDellaChat = null) {
-    if (!m || m.role === 'user' || daFuoriIl(m)) return 1;
-    const c = Number(m.classeLetta);
-    if (Number.isInteger(c) && c >= 1 && c <= 5) return c;
-    let peggiore = 1;
-    for (const f of Array.isArray(fontiDellaChat) ? fontiDellaChat : []) {
-      const k = Number(f && f.classe);
-      if (Number.isInteger(k) && k > peggiore && k <= 5) peggiore = k;
-    }
-    return peggiore;
-  }
-  function classeDelleRisposte(messaggi, fontiDellaChat = null) {
-    let peggiore = 1;
-    for (const m of Array.isArray(messaggi) ? messaggi : []) peggiore = Math.max(peggiore, classeDelMessaggio(m, fontiDellaChat));
-    return peggiore;
-  }
-
-  // Le risposte di altre chat nel tratto (#1508) hanno la forma di una ricerca fra le chat, come i ricordi: stato, uscite e
-  // accoglienza le contano uguali. `classeLetta` è già risolta da src/main/services/contestoFilo.js (messaggiDi).
-  function trattoComeAzione(visti, { chatCorrente = null } = {}) {
-    const altre = (Array.isArray(visti) ? visti : []).filter((m) => m && !m.riga && m.chat !== chatCorrente);
-    const classe = classeDelleRisposte(altre);
-    if (classe <= 1) return null;
-    return { type: 'CERCA_CHAT', _tratto: true, _executed: true, _output: { classeLetta: classe } };
-  }
-
-  // Cosa porta nel compito una conversazione dell'archivio riletta per intero (#1508): i testi da fuori, le parole
-  // dell'utente (per la regola dell'indirizzo scritto, #553) e la classe peggiore delle risposte di Filo.
+  // Cosa porta nel contesto una conversazione dell'archivio riletta per intero (#1508): i testi da fuori e le parole
+  // dell'utente (per la regola dell'indirizzo scritto, #553).
   function provenienzaDellaChat(chat) {
     const A = global.SN_FILO_APP;
     const msgs = A ? A.conProvenienza(chat) : (Array.isArray(chat && chat.messages) ? chat.messages : []);
     return {
       daFuori: daFuoriDi(msgs),
       parole: global.SN_PAROLE_UTENTE.testi(msgs).join('\n'),
-      classeLetta: classeDelleRisposte(msgs, chat && chat.fonti),
     };
   }
 
-  // Di una conversazione trovata dalla ricerca torna solo il frammento: porta la lettura dei messaggi da cui viene. Se
-  // non si riconosce da dove, vale la chat intera.
-  function provenienzaDelFrammento(chat, frammento) {
+  // Di una conversazione trovata dalla ricerca torna solo il frammento: i testi da fuori dei messaggi da cui viene.
+  function daFuoriDelFrammento(chat, frammento) {
     const A = global.SN_FILO_APP;
     const msgs = A ? A.conProvenienza(chat) : (Array.isArray(chat && chat.messages) ? chat.messages : []);
     const pezzo = String(frammento || '').replace(/^…|…$/g, '').trim();
     const da = pezzo ? msgs.filter((m) => m && String(m.text == null ? '' : m.text).replace(/\s+/g, ' ').includes(pezzo)) : [];
     const fuori = daFuoriDi(da);
-    return {
-      daFuori: fuori.length ? [{ testo: pezzo, fonte: fuori[0].fonte }] : [],
-      classeLetta: classeDelleRisposte(da.length ? da : msgs, chat && chat.fonti),
-    };
+    return fuori.length ? [{ testo: pezzo, fonte: fuori[0].fonte }] : [];
   }
 
   // `prima`: il messaggio che precede nel blocco. Ora e conversazione stanno sui messaggi dell'utente; su quelli di
@@ -624,7 +591,7 @@
       if (!m || !m.chat || m.riga) continue;
       let t = aperti.get(m.chat);
       if (m.role === 'user' || !t) {
-        t = { chiave: chiave(m), chat: m.chat, ts: m.ts, fine: m.ts, righe: [], daFuori: [], classeLetta: 1, titolo: (titoli ? titoli(m.chat) : m.titolo) || '' };
+        t = { chiave: chiave(m), chat: m.chat, ts: m.ts, fine: m.ts, righe: [], daFuori: [], titolo: (titoli ? titoli(m.chat) : m.titolo) || '' };
         aperti.set(m.chat, t);
         out.push(t);
       }
@@ -634,7 +601,6 @@
       const riga = CA ? CA.rigaTrascritta(m) : '';
       if (riga) t.righe.push(riga);
       t.daFuori.push(...daFuoriDi([m]));
-      t.classeLetta = Math.max(t.classeLetta, classeDelMessaggio(m));
       t.fine = m.ts;
     }
     return out.filter((t) => t.righe.length).map((t) => ({ ...t, testo: t.righe.join('\n') }));
@@ -875,10 +841,9 @@
     // Lo stesso testo che il modello ha davanti (testa e coda), così le uscite contano tutto quello che ha letto.
     const results = lista.map((r) => ({ id: r.tratto.chat, title: r.tratto.titolo || '', date: r.tratto.ts, snippet: testoRicordo(r.tratto) }));
     const daFuori = lista.flatMap((r) => (Array.isArray(r.tratto.daFuori) ? r.tratto.daFuori : []));
-    const classeLetta = lista.reduce((c, r) => Math.max(c, Number(r.tratto.classeLetta) || 1), 1);
     return {
       type: 'CERCA_CHAT', _auto: true, _callId: `ricordo_${Number(ora).toString(36)}`, _executed: true,
-      _output: { automatica: true, results, ...(daFuori.length ? { daFuori } : {}), ...(classeLetta > 1 ? { classeLetta } : {}) },
+      _output: { automatica: true, results, ...(daFuori.length ? { daFuori } : {}) },
     };
   }
 
@@ -985,8 +950,8 @@
     TETTI_DI_SERIE, LIMITI, DURATE_CACHE, durataIn, CARATTERI_PER_TOKEN, tettoDelTratto, MESSAGGI_CON_ESITI, MESSAGGI_DELLA_CHAT, QUOTA_RIPRESI, SOGLIA_RICORDO, MAX_RICORDI,
     TOKEN_PER_IMMAGINE, MAX_IMMAGINI_RIMANDATE, MAX_CARATTERI_IMMAGINI, fotoNeiTetti, tokenDi, caratteriDi, numeroImmagini, notaImmagini, notaRisposta, conCitazioni,
     tetti, numeroIn, NUMERI_DEI_TETTI, campoDelTetto, numeroDelTetto, limitiAiCampi, stimatoreSoglia, stimatoreBudget, stimatoreMemoria, stimaToken, taglio, passoTaglio, etichettaChat, quando, intestazione, chiave,
-    ESTERNO_COMANDO, ESTERNO_RACCONTO, ESTERNO_AIUTO, letturaDaFuori, daFuoriDi, fraseDellUtente, pagineAlModello, classeDelMessaggio, classeDelleRisposte, trattoComeAzione,
-    provenienzaDellaChat, provenienzaDelFrammento, finestra, tratti, testoPerIndice, scegliRicordi, ricordiPerParole, testoRicordo,
+    ESTERNO_COMANDO, ESTERNO_RACCONTO, ESTERNO_AIUTO, letturaDaFuori, daFuoriDi, fraseDellUtente, pagineAlModello,
+    provenienzaDellaChat, daFuoriDelFrammento, finestra, tratti, testoPerIndice, scegliRicordi, ricordiPerParole, testoRicordo,
     MARGINE_RICORDO, MIN_CONFRONTI_RICORDO, ricordiPerVicinanza, domandaConArgomento, rendiRicordi,
     pianoDellaCache, richiesta, indiceDellaDomanda, rendiMessaggio: rendi, conGiro,
     giaDavanti, senzaCancellati, ricordoComeAzione, frasePagineLasciate, avvisoRipartizione,

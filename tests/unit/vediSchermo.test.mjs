@@ -23,20 +23,15 @@ const AL = globalThis.SN_ACTION_LEVELS;
 const A = globalThis.SN_AUTONOMIA;
 const CA = globalThis.SN_CHAT_ARCHIVE;
 const FCx = globalThis.SN_FILO_CONTESTO;
-const LIVELLI = A.livelliSelezionabili().map((l) => l.id);
+const LIVELLI = A.LIVELLI.map((l) => l.id);
 const ACCESA = { schermo: { guarda: true } };
 
-function decisione(action, { livello = 'default', stato = 'pulito', origine = 'chat' } = {}) {
+function decisione(action, { livello = 'default', origine = 'chat' } = {}) {
   const ing = AL.ingressi(action, {});
   assert.ok(ing, 'l\'azione è registrata con un costo');
-  return A.decideDettaglio({
-    livello, stato, costo: ing.costo, campo: ing.campo, difesa: ing.difesa, chiesta: ing.chiesta,
-    origine, dentroPerimetro: ing.dentroPerimetro,
-  });
+  return A.decide({ ...ing, livello, origine });
 }
-const ogniCaso = (fn) => {
-  for (const livello of LIVELLI) for (const stato of ['pulito', 'contaminato']) fn({ livello, stato });
-};
+const ogniCaso = (fn) => { for (const livello of LIVELLI) fn({ livello }); };
 
 const immagine = ({ colore = 200, w = 1200, h = 800 } = {}) => ({
   isEmpty: () => false,
@@ -96,12 +91,12 @@ function sistemaFinto({ piattaforma = 'win32', permesso = 'granted', wayland = f
   return sistema;
 }
 
-test('la finestra di Filo parte da sola a ogni livello, pulito o no (livello 1)', () => {
+test('la finestra di Filo parte da sola a ogni livello', () => {
   const a = { type: 'VEDI_SCHERMO', finestra: 'Filo: Ricette', _finestra: { id: 'filo:1', nome: 'Filo: Ricette', tipo: 'finestra', filo: true } };
   ogniCaso((c) => assert.equal(decisione(a, c).risposta, 'si', JSON.stringify(c)));
 });
 
-test('la finestra di un\'altra app chiede alla prima occhiata, a ogni livello (livello 2), con il suo nome nel popup', () => {
+test('la finestra di un\'altra app chiede alla prima occhiata, a ogni livello, con il suo nome nel popup', () => {
   const a = { type: 'VEDI_SCHERMO', finestra: 'Word', _finestra: { id: 'window:101:0', nome: 'Documento1 - Word', tipo: 'finestra', filo: false } };
   ogniCaso((c) => {
     const d = decisione(a, c);
@@ -109,7 +104,7 @@ test('la finestra di un\'altra app chiede alla prima occhiata, a ogni livello (l
     assert.equal(d.digita, false, 'un clic, non la parola «conferma»');
   });
   assert.match(AL.describe(a), /Documento1 - Word/);
-  assert.match(AL.ingressi(a).perchePerimetro, /prima volta/);
+  assert.match(AL.ingressi(a).consenso, /prima volta/);
   // Già guardata in questa richiesta: parte da sola.
   ogniCaso((c) => assert.equal(decisione({ ...a, _approvata: true }, c).risposta, 'si', JSON.stringify(c)));
   // Da un'automazione non parte e non chiede: propone.
@@ -658,7 +653,7 @@ test('Wayland: niente elenco delle altre app, si passa dal selettore del sistema
   assert.equal(Schermo.sessioneWayland({ XDG_SESSION_TYPE: 'wayland', WAYLAND_DISPLAY: 'wayland-0' }, 'darwin'), false);
 });
 
-test('l\'impostazione si accende con un OK a ogni livello (la parola solo dove la tabella la vuole per il costo 2), e si spegne da sola', () => {
+test('l\'impostazione si accende con un OK a ogni livello, e si spegne da sola', () => {
   const on = { type: 'IMPOSTA_PREFERENZA', chiave: 'guarda_schermo', valore: 'on' };
   const built = globalThis.SN_PREF.buildPreferencePartial('guarda_schermo', 'on');
   assert.equal(built.costo, 2);
@@ -668,11 +663,7 @@ test('l\'impostazione si accende con un OK a ogni livello (la parola solo dove l
   assert.deepEqual(built.partial, { schermo: { guarda: true } });
   ogniCaso((c) => {
     const d = decisione(on, c);
-    // Conservativo dopo una lettura vuole «conferma» per ogni costo 2 (tabella del 30/09, #1312): non è un freno tolto.
-    const parola = c.livello === 'conservativo' && c.stato === 'contaminato';
-    assert.ok(d.risposta === (parola ? 'conferma' : 'chiede'), JSON.stringify(c));
-    assert.equal(d.digita, parola);
-    assert.notEqual(d.regola, 'difesa');
+    assert.deepEqual([d.risposta, d.digita], ['chiede', false], JSON.stringify(c));
   });
   assert.match(AL.describe(on), /guardare lo schermo/i);
   assert.equal(decisione({ type: 'IMPOSTA_PREFERENZA', chiave: 'guarda_schermo', valore: 'off' }).risposta, 'si');

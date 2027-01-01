@@ -1,5 +1,5 @@
 // #575, #1656 — le regole fisse con cui Filo giudica un clic o una scrittura in una pagina: acquisti riconosciuti dalle
-// scritte, dai campi della carta e dagli indirizzi di pagamento; carrello 1, invio, accesso e acquisto 3; credenziali
+// scritte, dai campi della carta e dagli indirizzi di pagamento; carrello 1, invio e accesso 3, acquisto e accesso dato a un'app 4; credenziali
 // mai scritte; lo scontrino a cinque campi. Il registro dei livelli prende il costo da qui, mai dal modello.
 
 import { test } from 'node:test';
@@ -23,11 +23,11 @@ const bottone = (testo, extra = {}) => ({ tag: 'button', tipo: '', testo, url: '
 const link = (testo, href = 'https://negozio.example/altro', extra = {}) => ({ tag: 'a', testo, href, url: 'https://negozio.example/', ...extra });
 const campo = (tipo, extra = {}) => ({ tipo, auto: '', nome: '', visibile: true, ...extra });
 
-test('le scritte dei pulsanti d\'acquisto costano 3, in italiano e in inglese, anche con accenti e maiuscole', () => {
+test('le scritte dei pulsanti d\'acquisto costano 4, in italiano e in inglese, anche con accenti e maiuscole', () => {
   for (const s of ['Acquista ora', 'COMPRA', 'Paga 12,99 €', 'Ordina', 'Conferma l\'ordine', 'Completa l’acquisto', 'Buy now', 'Place your order', 'Pay with PayPal', 'Confirm and pay']) {
     const g = A.classifica(bottone(s));
     assert.equal(g.genere, 'acquisto', s);
-    assert.equal(g.costo, 3, s);
+    assert.equal(g.costo, 4, s);
   }
 });
 
@@ -71,7 +71,7 @@ test('mettere nel carrello costa 1; leggere e navigare costano 0', () => {
 
 test('#3783 un pulsante che Filo non riconosce chiede; ciò che agisce verso altri pesa come un invio, in ogni lingua principale', () => {
   for (const s of ['Procedi', 'OK', 'Accetta', 'Consenti', 'Freischalten', 'Chiudi account', 'Mostra a tutti', 'Leggi e accetta', 'Vai online', '+', '', 'Übernehmen']) {
-    assert.deepEqual([A.classifica(bottone(s)).genere, A.classifica(bottone(s)).costo], ['ignoto', 2], s || 'senza scritta');
+    assert.deepEqual([A.classifica(bottone(s)).genere, A.classifica(bottone(s)).costo], ['ignoto', 3], s || 'senza scritta');
   }
   for (const [s, verbo] of [['Autorizza', 'Autorizzare'], ['Authorize app', 'Autorizzare'], ['Freigeben', 'Autorizzare'], ['Trasferisci', 'Trasferire'], ['Überweisen', 'Trasferire'],
     ['Condividi', 'Condividere'], ['Partager', 'Condividere'], ['Approva', 'Approvare'], ['Aprobar', 'Approvare'], ['Disattiva', 'Disattivare'], ['Turn off', 'Disattivare'],
@@ -110,16 +110,16 @@ test('#3783 un interruttore o una casella fuori da un modulo chiede, premuto o c
   assert.equal(A.classifica(bottone('Notifiche', { ruolo: 'switch' })).genere, 'ignoto');
   assert.equal(A.classifica(bottone('Mostra il profilo', { ruolo: 'switch' })).genere, 'ignoto', 'un interruttore non è innocuo per la sua scritta');
   const casella = { ...bottone('Notifiche'), tag: 'input', tipo: 'checkbox', campo: campo('checkbox') };
-  assert.equal(A.classifica(casella).costo, 2);
+  assert.equal(A.classifica(casella).costo, 3);
   assert.equal(A.sceltaCheInvia(casella).genere, 'ignoto');
   assert.equal(A.sceltaCheInvia({ ...casella, testo: 'Condividi la posizione' }).costo, 3);
   const opzione = (testo) => ({ ...bottone(testo), tag: 'input', tipo: 'radio', campo: campo('radio') });
   assert.equal(A.sceltaCheInvia(opzione('Condividi con tutti')).costo, 3, 'un\'opzione che agisce chiede anche scelta scrivendo');
   assert.equal(A.sceltaCheInvia(opzione('Solo io')), null);
   assert.equal(A.sceltaCheInvia({ ...casella, modulo: { metodo: 'get', ruolo: 'search', campi: [] } }), null, 'un filtro di una ricerca resta libero');
-  assert.equal(L.costoFor({ type: 'SCRIVI_NELLA_PAGINA', elemento: 1, testo: 'sì', _bersaglio: { genere: 'ignoto', costo: 2, scelta: true } }), 2);
+  assert.equal(L.costoFor({ type: 'SCRIVI_NELLA_PAGINA', elemento: 1, testo: 'sì', _bersaglio: { genere: 'ignoto', costo: 3, scelta: true } }), 3);
   const consenso = { url: 'https://login.example/oauth2/authorize?client_id=1&scope=mail' };
-  for (const s of ['Consenti', 'Continua', 'Accetta', '']) assert.deepEqual([A.classifica(bottone(s, consenso)).genere, A.classifica(bottone(s, consenso)).costo], ['accesso', 3], s);
+  for (const s of ['Consenti', 'Continua', 'Accetta', '']) assert.deepEqual([A.classifica(bottone(s, consenso)).genere, A.classifica(bottone(s, consenso)).costo], ['accesso', 4], s);
   for (const s of ['Annulla', 'Mostra dettagli']) for (const valore of ['', s]) assert.equal(A.classifica(bottone(s, { ...consenso, valore })).costo, 0, s);
   assert.match(L.describe({ type: 'CLICCA', _bersaglio: { genere: 'ignoto', costo: 2, etichetta: 'Freischalten', sito: 'portale.example' } }), /Non so cosa fa questo pulsante: .*Freischalten.*portale\.example/);
   assert.match(L.describe({ type: 'CLICCA', _bersaglio: { genere: 'ignoto', costo: 2, etichetta: '', sito: 'portale.example' } }), /un pulsante senza scritta su .*portale\.example/);
@@ -204,14 +204,14 @@ test('accedere costa 3: la scritta, il modulo con la password, il link di Google
 
 test('basta un segnale per l\'acquisto: campi della carta, riquadro di pagamento, pagina di pagamento dei negozi grandi', () => {
   const carta = { metodo: 'post', azione: '', ruolo: '', campi: [campo('text', { auto: 'cc-number' }), campo('text', { nome: 'cvc' })] };
-  assert.equal(A.classifica(bottone('Continua', { inviaModulo: true, modulo: carta })).costo, 3);
+  assert.equal(A.classifica(bottone('Continua', { inviaModulo: true, modulo: carta })).costo, 4);
   const riquadri = ['https://js.stripe.com/v3/elements-inner-card.html'];
   for (const s of ['Invia', 'Autorizza', 'Approva']) assert.equal(A.classifica(bottone(s, { riquadri })).genere, 'acquisto', s);
   assert.equal(A.classifica(bottone('Condividi', { riquadri })).genere, 'invio');
   for (const url of ['https://www.amazon.it/gp/buy/spc/handlers/display.html', 'https://www.paypal.com/checkoutnow?token=1',
     'https://checkout.stripe.com/c/pay/cs_1', 'https://negozio.example/checkouts/abc', 'https://www.zalando.it/checkout/confirm']) {
     assert.equal(A.paginaDiPagamento(url), true, url);
-    assert.equal(A.classifica(bottone('Continua', { url })).costo, 3, url);
+    assert.equal(A.classifica(bottone('Continua', { url })).costo, 4, url);
   }
   assert.equal(A.paginaDiPagamento('https://www.amazon.it/dp/B000'), false);
   assert.equal(A.classifica(link('Torna al negozio', 'https://negozio.example/', { url: 'https://negozio.example/checkout' })).costo, 0);
@@ -290,7 +290,7 @@ test('il registro prende il costo del clic da `_bersaglio` scritto dal main; sen
   assert.equal(L.costoFor({ type: 'CLICCA', elemento: 3, _bersaglio: { genere: 'invio', costo: 3 } }), 3);
   assert.equal(L.costoFor({ type: 'SCRIVI_NELLA_PAGINA', elemento: 3, testo: 'Venerdì', _bersaglio: { genere: 'invio', costo: 3, scelta: true } }), 3,
     'una scelta che il sito manda appena cambia costa come un invio');
-  for (const t of ['ELEMENTI_PAGINA', 'SCRIVI_NELLA_PAGINA']) assert.equal(L.costoFor({ type: t }), 0, t);
+  assert.equal(L.costoFor({ type: 'SCRIVI_NELLA_PAGINA', elemento: 1, testo: 'Roma' }), 2);
   assert.equal(L.costoFor({ type: 'ELEMENTI_PAGINA', verso: 'giu', cerca: 'Episodio' }), 0, 'scorrere e aspettare sono letture');
   const parti = L.describeParts({ type: 'CLICCA', _bersaglio: { genere: 'acquisto', costo: 3, etichetta: 'Paga ora', sito: 'negozio.example' },
     _scontrino: { importo: 12.99, valuta: 'EUR', sito: 'negozio.example', venditoreUsato: false, articolo: 'Cuffie' } });
@@ -308,8 +308,6 @@ test('scrivere in un campo è un\'uscita: un pezzo di un documento letto nel tur
   const v = E.valutaUscita(action, { azioni: [letto] });
   assert.equal(v.exfil, true);
   assert.equal(E.verboUscita('SCRIVI_NELLA_PAGINA'), 'non ho scritto nel campo');
-  assert.equal(L.costoFor({ ...action, _exfil: true }), 2);
-  assert.equal(L.costoFor({ type: 'SCRIVI_NELLA_PAGINA', elemento: 1, testo: 'Commander del venerdì' }), 0);
 });
 
 test('il modello non può scrivere `_bersaglio`: gli strumenti tolgono i campi col trattino basso', () => {

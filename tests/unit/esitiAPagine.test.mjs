@@ -61,14 +61,13 @@ test('una busta tagliata a metà si chiude a fine pagina e si riapre in testa al
 test('il deposito: stesso esito, stessa pagina; filo(esito) dà il seguito, rifiuta numeri fuori e non passa fra incognito e no', () => {
   Esiti.svuota();
   const testo = lungo(3000);
-  const fonte = { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina' };
-  const prima = Esiti.nelTetto(testo, { tetto: 20000, fonte, tipo: 'LEGGI_PAGINA' });
-  assert.equal(Esiti.nelTetto(testo, { tetto: 20000, fonte, tipo: 'LEGGI_PAGINA' }), prima, 'la cache ritrova lo stesso testo');
+  const prima = Esiti.nelTetto(testo, { tetto: 20000, esterno: true, tipo: 'LEGGI_PAGINA' });
+  assert.equal(Esiti.nelTetto(testo, { tetto: 20000, esterno: true, tipo: 'LEGGI_PAGINA' }), prima, 'la cache ritrova lo stesso testo');
   const id = prima.match(/id "([^"]+)"/)[1];
   const due = Esiti.pagina(id, 2);
   assert.equal(due.ok, true);
+  assert.equal(due.esterno, true, 'il seguito di una pagina resta testo di altri');
   assert.match(due.testo, /pagina 2 di \d+/);
-  assert.deepEqual(due.fonte, fonte, 'la pagina porta il sospetto dell\'esito intero');
   assert.equal(Esiti.pagina(id, '').pagina, 2, 'senza numero, la pagina dopo la prima');
   assert.equal(Esiti.pagina(id, 99).motivo, 'fuori');
   assert.equal(Esiti.pagina(id, 2, { incognito: true }).motivo, 'perso', 'da una chat in incognito non si legge');
@@ -79,12 +78,10 @@ test('il deposito: stesso esito, stessa pagina; filo(esito) dà il seguito, rifi
   assert.equal(Esiti.pagina(id, 2).motivo, 'perso');
 });
 
-test('filo(esito) è una lettura a costo 0 col sospetto dell\'esito, sta fra gli strumenti e le uscite la leggono di fuori', () => {
-  const a = { type: 'LEGGI_ESITO', id: 'esito-a', da: 2, _output: { esitoLungo: 'esito-a', pagina: 2, pagine: 3, testo: 'seguito', fonte: { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'x' } } };
+test('filo(esito) è una lettura a costo 0, sta fra gli strumenti e le uscite la leggono di fuori', () => {
+  const a = { type: 'LEGGI_ESITO', id: 'esito-a', da: 2, _output: { esitoLungo: 'esito-a', esterno: true, pagina: 2, pagine: 3, testo: 'seguito' } };
   assert.equal(AL.costoFor(a), 0);
   assert.ok(AL.diSolaLettura('LEGGI_ESITO'));
-  assert.equal(AL.fonteDi(a).classe, 5);
-  assert.equal(AL.fonteDi({ ...a, _output: { ...a._output, fonte: null } }), null, 'un esito di Filo resta pulito');
   assert.equal(globalThis.SN_URL_EXFIL.contestoDaAzioni([a]).nonFidato, true);
   const T = globalThis.SN_ACTION_TOOLS;
   const filo = T.definitions().find((t) => t.function.name === 'filo');

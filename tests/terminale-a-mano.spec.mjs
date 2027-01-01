@@ -31,7 +31,7 @@ function cartellaDaCancellare() {
 const rmDi = (cartella) => (process.platform === 'win32'
   ? `Remove-Item -Recurse -Force "${cartella}"`
   : `rm -rf "${cartella}"`);
-// Un costo 3 che non cancella: scritto a mano chiede un OK, incollato la parola.
+// Un costo 3 che non cancella: chiede un OK.
 const permessiDi = (cartella) => (process.platform === 'win32' ? `icacls "${cartella}"` : `chmod 700 "${cartella}"`);
 
 test('profilo nuovo: una cancellazione scritta a mano chiede un OK, col no torna nella barra, col sì parte', async ({ app }) => {
@@ -338,9 +338,8 @@ test('il percorso di un documento, di una cartella o una faccina dopo la barra v
   }
 });
 
-// #892.5 — una riga incollata, cancellata e riportata con Annulla è sempre incollata: un comando che chiede vuole la
-// parola «conferma». Anche Ripeti la riporta incollata.
-test('incollata, svuotata e riportata con Annulla: un comando che chiede vuole «conferma»', async ({ app }) => {
+// #892.5 — una riga incollata, cancellata e riportata con Annulla è sempre incollata, e la domanda lo dice.
+test('incollata, svuotata e riportata con Annulla: la domanda dice ancora che non l\'ha scritta l\'utente',async ({ app }) => {
   const bersaglio = cartellaDaCancellare();
   const page = await newtabPage(app);
   const input = page.locator('#input');
@@ -357,17 +356,17 @@ test('incollata, svuotata e riportata con Annulla: un comando che chiede vuole �
   await expect(input).toHaveValue(comando);
   await input.press('Enter');
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  expect((await confirmState(page)).hasInput, 'la riga riportata con Annulla resta incollata').toBe(true);
+  expect((await confirmState(page)).text, 'la riga riportata con Annulla resta incollata').toContain('incollato o trascinato, non scritto tu');
   await clickConfirm(page, 'cancel');
   await expect(input).toHaveValue(comando);
   expect(existsSync(bersaglio)).toBe(true);
 
-  // Scritta a mano da capo, la stessa riga è dell'utente: chiede un OK, non la parola.
+  // Scritta a mano da capo, la stessa riga è dell'utente.
   await input.fill('');
   await input.pressSequentially(comando, { delay: 0 });
   await input.press('Enter');
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  expect((await confirmState(page)).hasInput, 'scritta a mano basta un OK').toBe(false);
+  expect((await confirmState(page)).text).toMatch(/^Il comando che hai scritto/);
   await clickConfirm(page, 'cancel');
   expect(existsSync(bersaglio)).toBe(true);
 });

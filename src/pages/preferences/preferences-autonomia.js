@@ -19,9 +19,10 @@
     if (!box || !Autonomia) return;
     box.textContent = '';
     window.SN_MENU_IMPOSTAZIONI.segna(box, 'autonomia.livello', () => scegliAutonomia(Autonomia.LIVELLO_PREDEFINITO), 'Autonomia di Filo');
-    for (const l of Autonomia.livelliSelezionabili()) {
+    for (const l of Autonomia.LIVELLI) {
       const label = document.createElement('label');
       label.className = 'sn-cookie-mode';
+      label.title = l.esempi;
       const input = document.createElement('input');
       input.type = 'radio';
       input.name = 'autonomia';
@@ -39,15 +40,26 @@
       label.append(input, testo);
       box.appendChild(label);
     }
-    const letture = $('autonomiaLetture');
-    if (letture) {
-      letture.textContent = Autonomia.FRASE_LETTURE || '';
-      letture.title = Autonomia.FRASE_LETTURE_ECCEZIONE || '';
-    }
-    const sempre = $('autonomiaSempre');
-    if (sempre) sempre.textContent = Autonomia.FRASE_COSTO_4 || '';
+    $('autonomiaSempre').textContent = Autonomia.FRASE_COMUNE;
     const frasiTerminale = Autonomia.FRASI_TERMINALE || {};
     for (const el of document.querySelectorAll('[data-frase-terminale]')) el.textContent = frasiTerminale[el.dataset.fraseTerminale] || '';
+  }
+
+  // La riga compare solo senza un modello per il guardiano: tolto dai Modelli, o con i soli modelli aperti.
+  async function mostraSpento() {
+    const p = $('autonomiaSpento');
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_FUNZIONE, action: window.SN_CONST.ACTIONS.GUARDIANO }); } catch (_) {}
+    const spento = !!(r && r.ok && !r.stima);
+    if (spento && !p.firstChild) {
+      const Spiega = window.SN_SPIEGAZIONI;
+      const a = document.createElement('a');
+      a.href = 'filo://options/options.html';
+      a.textContent = 'Scegli il modello';
+      p.append(Spiega.testoCon(document, Autonomia.GUARDIANO_SPENTO, { parola: 'guardiano', testo: Autonomia.GUARDIANO_SPIEGATO }), ' ', a);
+      Spiega.attacca(p);
+    }
+    p.hidden = !spento;
   }
 
   function mostraAutonomia(livello) {
@@ -78,10 +90,12 @@
   function disegna(settings) {
     disegnaAutonomia();
     mostraAutonomia(settings.autonomia && settings.autonomia.livello);
+    mostraSpento();
   }
 
   function riallinea(settings) {
     if (!sceltaInCorso) mostraAutonomia(settings.autonomia && settings.autonomia.livello);
+    mostraSpento();
   }
 
   window.SN_PREF_AUTONOMIA = {

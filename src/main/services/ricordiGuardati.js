@@ -13,6 +13,7 @@ const Attesa = () => require('./compattazioneFilo');
 const Filo = () => globalThis.SN_IL_FILO;
 
 const MOSSE = { SALVA_LEZIONE: 'scrivi', CORREGGI_MEMORIA: 'correggi', DIMENTICA: 'dimentica' };
+const eUnRicordo = (type) => Object.hasOwn(MOSSE, type);
 const RIPROVA_MS = 10 * 60 * 1000;
 const SCELTA_TUA = 'Hai scelto tu di non salvarlo.';
 const SPARITA = 'Quella riga non c\'è più nella memoria: era già cambiata.';
@@ -402,4 +403,4 @@ const tornatoInAttesa = (p) => inFila(async () => {
   if (t) await cambiaRiga(chat, t, rigaDi(p, 'attesa'));
 }).catch(() => {});
 
-module.exports = { esamina, esaminaRiassunto, rigiudica, avvia, applica, mossa, decisoDalQuaderno, tornatoInAttesa };
+module.exports = { eUnRicordo, esamina, esaminaRiassunto, rigiudica, avvia, applica, mossa, decisoDalQuaderno, tornatoInAttesa };

@@ -46,7 +46,7 @@ const stato = (wc) => chiama(wc, 'posta.stato');
 async function conFonti(righe) {
   const F = globalThis.SN_FIDUCIA;
   const fid = await Store.leggi();
-  return (Array.isArray(righe) ? righe : []).map((r) => ({ ...r, fonte: F.fonteMittenti(fid, r.indirizzi) }));
+  return (Array.isArray(righe) ? righe : []).map((r) => ({ ...r, fidato: F.fidatiTutti(fid, r.indirizzi) }));
 }
 
 // Gli indirizzi a cui l'utente ha scritto, dalla cartella Inviati: una volta a settimana, poi indietro dov'era.
@@ -183,7 +183,7 @@ async function leggiConversazione(wc) {
   const conv = (await chiama(wc, 'posta.conversazione')) || {};
   const F = globalThis.SN_FIDUCIA;
   const fid = await Store.leggi();
-  const messaggi = (Array.isArray(conv.messaggi) ? conv.messaggi : []).map((m) => ({ ...m, fonte: F.fonteMittente(fid, m.indirizzo) }));
+  const messaggi = (Array.isArray(conv.messaggi) ? conv.messaggi : []).map((m) => ({ ...m, fidato: F.fidatoMittente(fid, m.indirizzo) }));
   return { ok: true, vista: 'conversazione', oggetto: String(conv.oggetto || ''), messaggi };
 }
 

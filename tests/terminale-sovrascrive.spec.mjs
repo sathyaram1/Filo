@@ -1,9 +1,8 @@
-// #892.2 — un comando che sovrascrive o svuota un file che c'è già chiede prima di partire, scritto a mano nella home
-// come proposto da Filo: il contenuto di prima non torna, e la domanda lo dice. Sul file nuovo la copia è costo 2: a
-// Normale, finché manca il guardiano, chiede un OK semplice, senza il rischio di sovrascrivere (#1840).
+// #892.2 — un comando che sovrascrive un file che c'è già: il contenuto di prima va nel cestino e si ritrova. Scritto a
+// mano nella home parte; proposto da Filo, qui senza guardiano, chiede un OK e dice cosa succede al file.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { CONFIRM_HOST, confirmState, clickConfirm } from './helpers/confirm.mjs';
+import { CONFIRM_HOST } from './helpers/confirm.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -33,34 +32,28 @@ function dueFile() {
 // `cp` è anche l'alias di Copy-Item in PowerShell: lo stesso comando vale su ogni sistema.
 const copia = (da, a) => `cp "${da}" "${a}"`;
 
-test('scritto a mano: la copia sopra un file che c\'è già chiede, quella su un file nuovo parte', async ({ app }) => {
+const TRASH = path.join(os.homedir(), '.local', 'share', 'Trash', 'files');
+function nelCestinoCEra() {
+  if (process.platform !== 'linux' || !existsSync(TRASH)) return;
+  const dentro = readdirSync(TRASH).filter((n) => n.startsWith('lettera')).map((n) => readFileSync(path.join(TRASH, n), 'utf8'));
+  expect(dentro, 'nel cestino c\'è il testo di prima').toContain('testo da tenere');
+}
+
+test('scritto a mano: la copia sopra un file che c\'è già parte, e il file di prima si ritrova nel cestino', async ({ app }) => {
   const { dir, nuovo, vecchio } = dueFile();
   const page = await newtabPage(app);
   const input = page.locator('#input');
 
   await input.fill(`/${copia(nuovo, vecchio)}`);
   await input.press('Enter');
-  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  const st = await confirmState(page);
-  expect(st.fuori, 'la domanda dice a parole cosa succede al file di prima').toMatch(/sostituisce un file che c'è già: prima lo sposto nel cestino/);
-  await page.screenshot({ path: 'tests/.shots/892-2-sovrascrive.png' }).catch(() => {});
-  await clickConfirm(page, 'cancel');
-  expect(readFileSync(vecchio, 'utf8'), 'col no il file resta com\'era').toBe('testo da tenere');
+  await expect.poll(() => (existsSync(vecchio) ? readFileSync(vecchio, 'utf8') : ''), { timeout: 12_000 }).toBe('testo nuovo');
+  nelCestinoCEra();
 
   const terzo = path.join(dir, 'copia.txt');
   await input.fill(`/${copia(nuovo, terzo)}`);
   await input.press('Enter');
-  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  expect((await confirmState(page)).fuori || '', 'sul file nuovo non c\'è niente da sovrascrivere').not.toMatch(/sostituisce|cestino/);
-  await clickConfirm(page, 'ok');
   await expect.poll(() => existsSync(terzo), { timeout: 12_000 }).toBe(true);
   await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
-
-  // Il comando sopra, col sì: sovrascrive davvero.
-  await input.fill(`/${copia(nuovo, vecchio)}`);
-  await input.press('Enter');
-  await clickConfirm(page, 'ok', { timeout: 10_000 });
-  await expect.poll(() => readFileSync(vecchio, 'utf8'), { timeout: 12_000 }).toBe('testo nuovo');
 });
 
 test('proposto da Filo: sovrascrivere chiede col suo rischio, la copia su un file nuovo con un OK semplice', async ({ app, openTab }) => {
@@ -82,11 +75,7 @@ test('proposto da Filo: sovrascrivere chiede col suo rischio, la copia su un fil
   expect(sostituito.executed, JSON.stringify(sostituito.output)).toBe(true);
   expect(readFileSync(vecchio, 'utf8')).toBe('testo nuovo');
   expect(sostituito.output.cestinati, 'il file di prima è passato dal cestino').toEqual([vecchio]);
-  if (process.platform === 'linux' && existsSync(path.join(os.homedir(), '.local', 'share', 'Trash', 'files'))) {
-    const cestino = path.join(os.homedir(), '.local', 'share', 'Trash', 'files');
-    const dentro = readdirSync(cestino).filter((n) => n.startsWith('lettera')).map((n) => readFileSync(path.join(cestino, n), 'utf8'));
-    expect(dentro, 'nel cestino c\'è il testo di prima').toContain('testo da tenere');
-  }
+  nelCestinoCEra();
 
   const terzo = path.join(dir, 'copia.txt');
   const nuova = await esegui(copia(nuovo, terzo));

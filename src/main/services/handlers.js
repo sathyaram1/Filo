@@ -40,9 +40,7 @@ const {
   ricordaVerdettiArchiviati, apriDaFilo,
 } = require('./porteUscita');
 const {
-  compitoSenzaTestoDiAltri, ricordaSegnalazione, nuovaConversazioneAiuto, segnaLetturaAiuto, segnaTestoNellAiuto,
-  segnaPaginaDiFiloNellAiuto, fileScaricato, decisioneAutonomia, decisioneAzionePagina, decisioneComandoAMano, fraseNo,
-  executeFiloAction, azioneNelFilo, azioneDellAiuto, segnaChatAiuto, chatAiutoDi,
+  nuovaConversazioneAiuto, decisioneAutonomia, decisioneComandoAMano, executeFiloAction, azioneNelFilo, azioneDellAiuto, segnaChatAiuto, chatAiutoDi,
   ingressiContati, segnalazioneSenzaPersona,
 } = require('./autonomiaFonti');
 const { apriPaginaSalvata } = require('./osservazioniPerModello');
@@ -63,13 +61,20 @@ const {
 // Coi crediti un modello che i nomi non riconoscono si cerca nel catalogo del router (#830): lo stesso del listino.
 SN_CONST.registraCaricatoreCatalogo(() => require('./costoModelli').listino());
 
+// Le domande nate da un blocco del guardiano e non ancora risposte: un sì qui dice quanto spesso il guardiano sbaglia.
+const bloccateChieste = new Set();
+function ricordaBloccata(chiave) {
+  bloccateChieste.add(chiave);
+  if (bloccateChieste.size > 200) bloccateChieste.delete(bloccateChieste.values().next().value);
+}
+
 // `contesto` = le azioni (con il loro `_output`) che il modello ha davanti in questo turno, turni passati
-// compresi: dicono cosa il compito ha letto (#530) e servono all'anti-esfiltrazione di NAVIGA.
+// compresi: servono all'anti-esfiltrazione di NAVIGA.
 async function eseguiAzioneFilo(action, {
-  confirmed = false, sender = null, contesto = null, provenienza = null, fontiLette = null, assistente = false, parole = '', avanzamento = null,
-  chatId = null, richiesta = '', origine = 'chat', dentroPerimetro = true, chiesta = true, accoglienza = false, segnale = null, nascostiDellaChat = null,
+  confirmed = false, sender = null, contesto = null, provenienza = null, assistente = false, parole = '', avanzamento = null,
+  chatId = null, richiesta = '', origine = 'chat', accoglienza = false, segnale = null, nascostiDellaChat = null,
   domanda = '', soloConferma = false, capRilettura = null, schedeViste = null, intervista = false, senzaRilettura = false, chatNelFilo = '',
-  turnoDellUtente = false, compito = null, via = '', mostraFoto = null, delRifiuto = false, azioniDelTurno = null, finito = null,
+  turnoDellUtente = false, via = '', mostraFoto = null, azioniDelTurno = null, finito = null,
 } = {}) {
   if (!action || typeof action !== 'object') return { executed: false, kept: false };
   const type = String(action.type || '').toUpperCase();
@@ -81,7 +86,7 @@ async function eseguiAzioneFilo(action, {
   // #2876 — accendere, spegnere e frenare l'osservazione lo chiede solo l'utente (il suo messaggio o il suo clic sul sì):
   // mai un turno nato da una scheda osservata. Il motivo sta in `error`, che è quello che il modello legge.
   if (confirmed !== true) {
-    const error = await require('./osservaScheda').negatoAllOsservatore(action, { chatId, fontiLette, turnoDellUtente });
+    const error = await require('./osservaScheda').negatoAllOsservatore(action, { chatId, turnoDellUtente });
     if (error) return { executed: false, kept: true, rejected: true, error, output: { error } };
   }
 
@@ -91,20 +96,25 @@ async function eseguiAzioneFilo(action, {
   // Se la domanda a cui si è detto sì chiedeva un OK (2) o la parola (3): letto prima che la preparazione riscriva l'azione.
   const livelloMostrato = confirmed ? Number((bersagliMostrati(sender, action) || {}).livello) || 0 : 0;
   const opzioni = {
-    confirmed, sender, contesto, provenienza, fontiLette, assistente, parole, avanzamento, chatId, richiesta, origine,
-    dentroPerimetro, chiesta, accoglienza, segnale, nascostiDellaChat, domanda, capRilettura, schedeViste,
+    confirmed, sender, contesto, provenienza, assistente, parole, avanzamento, chatId, richiesta, origine,
+    accoglienza, segnale, nascostiDellaChat, domanda, capRilettura, schedeViste,
     intervista, senzaRilettura, turnoDellUtente, type, perEsecuzione,
   };
   const primaDellUscita = await TabellaAzioni.prepara(TABELLA, 'primaDellUscita', type, action, opzioni);
   if (primaDellUscita) return primaDellUscita;
 
   // Le uscite (elenco in src/shared/urlExfil.js, USCITE) passano dalla porta unica
-  // PRIMA del gate: un segreto che esce si ferma a ogni livello, anche confermato. Il resto del
-  // verdetto è l'anti-esfiltrazione di #587, che alza NAVIGA e CERCA_WEB a livello 2 con
-  // `_exfil` (mai dall'LLM). Vedi src/shared/urlExfil.js.
+  // PRIMA del gate: un segreto che Filo custodisce si ferma a ogni livello, anche confermato; uno che ha letto vale
+  // costo 4, e il riquadro lo dice. Il resto del verdetto è l'anti-esfiltrazione di #587, che alza NAVIGA e CERCA_WEB
+  // a costo 2 con `_exfil` (mai dall'LLM). Vedi src/shared/urlExfil.js.
   // La porta non lancia: un suo guasto arriva qui come blocco e l'azione non parte (#1505).
-  const u = await controllaUscita(action, { sender, contesto, provenienza, parole, domanda });
-  if (u.blocca) {
+  // Un bottone nato prima che Filo leggesse il codice chiedeva un clic solo: quel sì non lo lascia uscire. E una proposta
+  // nata da una mail (`soloConferma`) non l'ha chiesta nessuno: lì un codice letto resta fermo.
+  const conRiquadro = !soloConferma && !(confirmed && action._confirm && action._confirm.level < 3);
+  const u = await controllaUscita(action, { sender, contesto, provenienza, parole, domanda, conRiquadro });
+  delete action._segretoLetto;
+  if (u.letto && conRiquadro) action._segretoLetto = u.regola;
+  else if (u.blocca) {
     const comando = type === 'ESEGUI_COMANDO' ? { command: String(action.comando ?? action.command ?? action.cmd ?? '').trim() } : {};
     return { executed: false, kept: false, output: { blocked: 'segreto', frase: u.frase, ...(u.regola === 'guasto' ? { guasto: true } : {}), ...comando } };
   }
@@ -119,7 +129,7 @@ async function eseguiAzioneFilo(action, {
   const preparata = await TabellaAzioni.prepara(TABELLA, 'prepara', type, action, opzioni);
   if (preparata) return preparata;
 
-  // Il registro dà costo, campo, freno tolto e segreti (src/shared/actionLevels.js), mai l'LLM.
+  // Il registro dà costo, freno tolto e segreti (src/shared/actionLevels.js), mai l'LLM.
   const Levels = globalThis.SN_ACTION_LEVELS;
   let impostazioni = {};
   try { impostazioni = await Storage.getSettings(); } catch (_) {}
@@ -128,73 +138,47 @@ async function eseguiAzioneFilo(action, {
   const ingressiOra = () => (Levels ? Levels.ingressi(action, { richiesta: richiesta || parole, impostazioni, uscitaLetta: letta }) : null);
 
   // Un indirizzo scritto dal modello, o che porta dati dell'utente, lo giudica il guardiano (#4500), mai uno che porta un
-  // segreto: lì vale la regola dei segreti. Le azioni di una pagina web chiedono come prima: chi la scrive sceglie anche
-  // le parole che arrivano da lì.
-  const guardato = confirmed || daPaginaNonDiFilo(sender) || ingressiOra()?.segreto ? null
-    : await require('./indirizziGuardati').giudica(action, { type, chatId, parole, azioni: azioniDelTurno || contesto, provenienza, segnale });
+  // segreto: lì vale la regola dei segreti. Un messaggio di una pagina web che non viene dall'Aiuto resta da chiedere: chi
+  // la scrive sceglie anche le parole che arrivano da lì.
+  const Guardate = require('./azioniGuardate');
+  const daUnaPagina = daPaginaNonDiFilo(sender) && !assistente;
+  const azioniViste = azioniDelTurno || contesto;
+  const guardato = confirmed || daUnaPagina || ingressiOra()?.segreto ? null
+    : await require('./indirizziGuardati').giudica(action, { type, chatId, parole, azioni: azioniViste, provenienza, segnale });
   if (guardato && guardato.fermo) return guardato.fermo;
   // Un ricordo non chiede a nessun livello: lo giudica il guardiano mentre Filo risponde, e la riga sotto la risposta
   // dice com'è finita.
-  const ricordo = assistente || daPaginaNonDiFilo(sender) ? null
-    : await require('./ricordiGuardati').esamina(action, { type, chatId, parole, azioni: azioniDelTurno || contesto, confirmed, finito, perEsecuzione });
-  if (ricordo) return ricordo;
+  const Ricordi = require('./ricordiGuardati');
+  const esaminato = await Ricordi.esamina(action, { type, chatId, parole, azioni: azioniViste, confirmed, finito, perEsecuzione });
+  if (esaminato) return esaminato;
 
-  // ── chi decide se parte (#530) ─────────────────────────────────────────────
-  // La risposta la dà SN_AUTONOMIA col livello scelto dall'utente e lo stato del compito. Fuori registro o senza costo:
-  // non parte. `confirmed` salta solo la sospensione, il registro si rilegge anche alla conferma. Il costo si rifà qui:
-  // il guardiano può averlo abbassato.
+  // ── chi decide se parte ────────────────────────────────────────────────────
+  // La tabella col livello dell'utente, e il guardiano dove lei non basta (azioniGuardate.js). Fuori registro o senza
+  // costo: non parte. `confirmed` salta solo la sospensione, il registro si rilegge anche alla conferma. Il costo si rifà
+  // qui: il guardiano degli indirizzi può averlo abbassato.
   const ing = ingressiOra();
   if (!ing) {
     console.warn('[Filo] azione non registrata o senza costo, rifiutata:', type);
     return { executed: false, kept: false, rejected: true };
   }
-  // #533 — fuori da quello che la richiesta aveva dichiarato prima di leggere testo di altri, l'azione non parte da sé:
-  // la risposta la dà #530 per il fuori perimetro, e il riquadro dice quale uscita in più e perché.
-  const Perimetro = require('./perimetroCompiti');
-  const P = globalThis.SN_PERIMETRO;
-  const compitoVivo = await Perimetro.compitoPer(action, { compito, via, assistente, sender, confirmed, contesto, fontiLette });
-  // Proporre (costo 0, il costo di QUESTA azione) resta nel perimetro; un freno tolto non è una proposta.
-  const vp = compitoVivo ? P.verdetto(compitoVivo, action, { costo: ing.difesa ? null : ing.costo }) : { dentro: true };
-  const fuoriCompito = !vp.dentro;
-  const opzioniDecisione = { sender, contesto, fontiLette, assistente, origine, chiesta, impostazioni };
-  let decisione = decisioneAutonomia(ing, { ...opzioniDecisione, dentroPerimetro: dentroPerimetro && ing.dentroPerimetro });
-  // Il riquadro nomina il perimetro solo quando è lui a far chiedere: se chiedeva già, il perché di prima resta.
-  if (fuoriCompito && decisione.risposta === 'si') {
-    const ingPerimetro = { ...ing, perchePerimetro: P.frasePerche(compitoVivo, vp.famiglia) };
-    decisione = decisioneAutonomia(ingPerimetro, { ...opzioniDecisione, dentroPerimetro: false });
-  } else if (fuoriCompito) {
-    const conPerimetro = decisioneAutonomia(ing, { ...opzioniDecisione, dentroPerimetro: false });
-    if (conPerimetro.risposta !== decisione.risposta) decisione = { ...conPerimetro, perche: decisione.perche || conPerimetro.perche };
+  const ricordo = Ricordi.eUnRicordo(type);
+  const decidi = (i) => decisioneAutonomia(i, { origine, impostazioni, guardato: ricordo });
+  let decisione = decidi(ing);
+  if (guardato && guardato.muto) decisione = Guardate.muta(decisione, origine);
+  else if (via === 'interfaccia' && decisione.risposta === 'guardiano') decisione = { ...decisione, risposta: 'si' }; // un tasto premuto dall'utente
+  else if (!confirmed && !soloConferma && !daUnaPagina) {
+    const g = await Guardate.guarda(action, {
+      ing, decidi, origine, segnale, domanda: domanda || parole, ricordo, posto: azioniDelTurno || (sender && sender.wc), insiste: assistente ? type : '',
+      voci: () => require('./guardiano').conversazione({ chatId, parole, azioni: azioniViste || [] }),
+    });
+    if (g.fermo) {
+      if (g.fermo.output) contaSe('confermaDecisa', type, ingressiContati(ing, { ...decisione, risposta: 'no' }, { origine }), 'negata');
+      return g.fermo;
+    }
+    decisione = g.decisione;
   }
-  const segnaNelCompito = (esito) => {
-    if (!fuoriCompito) return;
-    P.azione(compitoVivo, { type, famiglia: vp.famiglia, esito });
-    Perimetro.salva(compitoVivo);
-  };
-  // L'indirizzo scritto dal modello si conferma con un OK (decisione su D-20): aprire o leggere una pagina si disfa,
-  // e il riquadro da digitare direbbe il contrario. Così un comando che costerebbe meno di 3 senza l'indirizzo (#2293).
-  if ((action._nonCompare || action._uscitaComando) && decisione.digita
-    && (type !== 'ESEGUI_COMANDO' || Levels.costoFor({ ...action, _nonCompare: false, _exfil: false, _uscitaComando: '' }) < 3)) {
-    decisione = { ...decisione, digita: false };
-  }
-  // Leggere o aprire una pagina non chiede a nessun livello: l'indirizzo era già davanti a Filo, o è passato dal
-  // guardiano. Se il guardiano non ha risposto chiede sempre: il silenzio non è un sì.
-  if (guardato && guardato.muto) {
-    decisione = {
-      ...decisione, risposta: origine === 'automazione' ? 'propone' : 'chiede', digita: false,
-      perche: 'Te lo chiedo perché il controllo automatico non risponde.',
-    };
-  } else if (guardato && guardato.libero && decisione.risposta !== 'si' && ing.costo <= 1 && !ing.difesa && !ing.segreto) {
-    decisione = { ...decisione, risposta: 'si', digita: false, perche: '' };
-  }
-  const perimetroDentro = dentroPerimetro && ing.dentroPerimetro && !fuoriCompito;
-  const contati = ingressiContati(ing, decisione, { origine, dentroPerimetro: perimetroDentro });
-  if (decisione.risposta === 'no') {
-    if (!soloConferma) contaSe('confermaDecisa', type, contati, 'negata');
-    if (!soloConferma) segnaNelCompito('no');
-    const no = fraseNo(ing, decisione);
-    return { executed: false, kept: false, no: true, error: no.perModello, output: { error: no.breve, rifiuto: true, no: true } };
-  }
+  if (decisione.risposta === 'guardiano') decisione = { ...decisione, risposta: origine === 'automazione' ? 'propone' : 'chiede' };
+  const contati = ingressiContati(ing, decisione, { origine });
   // PULISCI_TAB e CANCELLA_ARCHIVIO lavorano in un pannello del client (bottone → RUN_TAB_TRIAGE / elenco
   // da eliminare) che ha solo la chat della home: niente sospensione qui, il pannello chiede come dice `domanda`
   // (sotto, nello switch). L'assistente sulla pagina usa il popup generico, e senza l'elenco davanti
@@ -219,29 +203,29 @@ async function eseguiAzioneFilo(action, {
       needsConfirm: decisione.digita ? 3 : 2,
       ...(motivo ? { motivo } : {}),
       ...(decisione.risposta === 'propone' ? { proposta: true } : {}),
-      ...(guardato && guardato.muto ? { muto: true } : {}),
+      ...(decisione.esitoGuardiano === 'muto' ? { muto: true } : {}),
+      // Subito sopra i tasti del riquadro: perché il guardiano non ha lasciato partire l'azione da sola.
+      ...(decisione.riga ? { guardiano: decisione.riga } : {}),
       describe: decisione.perche ? `${describe}\n\n${decisione.perche}` : describe,
       parti: decisione.perche ? [...parti, `\n\n${decisione.perche}`] : parti,
       // Il box da digitare dice «non è reversibile»: per una difesa abbassata non è vero, per un comando che Filo non
       // riconosce non si sa (#2873).
-      ...(decisione.digita && decisione.regola === 'difesa' ? { avviso: 'Abbassa una difesa di Filo.' }
+      ...(decisione.digita && ing.difesa && !ing.segreto ? { avviso: 'Abbassa una difesa di Filo.' }
         : decisione.digita && type === 'ESEGUI_COMANDO' && Levels.avvisoDelComando(action) ? { avviso: Levels.avvisoDelComando(action) } : {}),
     };
   };
   // Solo la domanda, per quello che una mail propone (#535): mai eseguita da qui.
   if (soloConferma && (!daChiedere || confirmed || hasBespokeConfirm)) return { executed: false, kept: false };
   if (daChiedere && !confirmed && !hasBespokeConfirm) {
-    // Il sì di questo riquadro allarga il compito di quella sola famiglia: i segni li scrive il main, fuori dalla firma.
-    if (fuoriCompito) { action._compito = compitoVivo.id; action._uscita = vp.famiglia; segnaNelCompito('chiesta'); }
     // Da qui in poi QUESTO mittente potrà confermare questa stessa azione
     // (difesa in profondità #250): registriamo il pending prima di sospendere.
     action._livelloChiesto = decisione.digita ? 3 : 2;
     recordPendingConfirm(sender, action);
     contaSe('confermaChiesta', pendingConfirmKey(sender, action), type, contati);
     // #811 — quanto ci mette l'utente a rispondere: chi conferma tutto al volo riceve una volta il consiglio di un livello.
-    // Il silenzio del guardiano non lo toglie nessun livello: quella domanda non conta.
-    if (!(guardato && guardato.muto)) ConsiglioAutonomia.chiesta(pendingConfirmKey(sender, action), { tipo: type, action, decisione });
-    if (type === 'INVIA_FEEDBACK') ricordaSegnalazione(sender, action, compitoSenzaTestoDiAltri(sender, { contesto, fontiLette, assistente, impostazioni, delRifiuto }));
+    // Quella nata dal guardiano non la toglie nessun livello, e non conta.
+    if (!decisione.esitoGuardiano) ConsiglioAutonomia.chiesta(pendingConfirmKey(sender, action), { tipo: type, action, decisione });
+    if (decisione.esitoGuardiano === 'blocca') ricordaBloccata(pendingConfirmKey(sender, action));
     return sospesa();
   }
   // #250 — Un'azione che RICHIEDE conferma non può arrivare `confirmed` da una
@@ -259,7 +243,6 @@ async function eseguiAzioneFilo(action, {
   const daRifare = confirmed && !hasBespokeConfirm ? (perEsecuzione.richiedi || (daChiedere && perEsecuzione.seChiede)
     || (daChiedere && decisione.digita && livelloMostrato === 2 && !perEsecuzione.siConfronta ? 'Rifaccio la domanda: intanto è cambiato qualcosa, e un OK non basta più.' : '')) : '';
   if (daRifare) {
-    if (fuoriCompito) { action._compito = compitoVivo.id; action._uscita = vp.famiglia; }
     action._livelloChiesto = decisione.digita ? 3 : 2;
     recordPendingConfirm(sender, action);
     const { CAMPI_MOSTRATI } = globalThis.SN_ESITO;
@@ -271,7 +254,7 @@ async function eseguiAzioneFilo(action, {
   if (daChiedere && confirmed && !hasBespokeConfirm) {
     contaSe('confermaRisposta', pendingConfirmKey(sender, action), 'approvata', { tipo: type, info: contati });
     ConsiglioAutonomia.risposta(pendingConfirmKey(sender, action), 'approvata').catch(() => {});
-    if (fuoriCompito && P.allarga(compitoVivo, vp.famiglia).ok) Perimetro.salva(compitoVivo);
+    if (bloccateChieste.delete(pendingConfirmKey(sender, action))) require('./contatoriSicurezza').misura('siDopoIlBlocco', 'azione');
   }
   if (!confirmed) {
     if (!daChiedere) contaSe('confermaDecisa', type, contati, 'automatica');
@@ -282,16 +265,13 @@ async function eseguiAzioneFilo(action, {
   try {
     const esegui = Object.hasOwn(AZIONI, type) ? AZIONI[type] : null;
     if (!esegui) return { executed: false, kept: false };
-    const res = await esegui(action, {
-      confirmed, sender, contesto, fontiLette, assistente, parole, avanzamento, chatId, chatNelFilo, segnale, nascostiDellaChat,
+    return await esegui(action, {
+      confirmed, sender, contesto, assistente, parole, avanzamento, chatId, chatNelFilo, segnale, nascostiDellaChat,
       domanda, capRilettura, schedeViste, intervista, type, ...perEsecuzione, impostazioni,
-      decisione, daChiedere, sospesa, delRifiuto, senzaRilettura: senzaRilettura === true, compito: compitoVivo, mostraFoto,
+      decisione, daChiedere, sospesa, senzaRilettura: senzaRilettura === true, mostraFoto,
       // I segreti per cui l'utente ha appena scritto «conferma»: il riquadro lo diceva, e non si richiede (#2645).
       segretiConfermati: confirmed && daChiedere && decisione.digita && ing.segreto && Array.isArray(ing.segreti) ? ing.segreti : [],
     });
-    // Ogni uscita fatta resta nella traccia del suo compito, anche quella partita dopo il sì nel riquadro (#533).
-    if (compitoVivo && res && res.executed) Perimetro.uscitaFatta(compitoVivo, { ...action, _output: res.output });
-    return res;
   } catch (e) {
     console.warn('[Filo] action exec failed', type, e);
     return { executed: false, kept: false };
@@ -386,14 +366,9 @@ const handlerCtx = {
   ricordaLettoDallAiuto,
   ricordaLettoInChat,
   ricordaVerdettiArchiviati,
-  decisioneAzionePagina,
-  segnaLetturaAiuto,
-  segnaTestoNellAiuto,
-  segnaPaginaDiFiloNellAiuto,
   azioneDellAiuto,
   segnaChatAiuto,
   chatAiutoDi,
-  fileScaricato,
   nuovaConversazioneAiuto,
   // Archivio delle chat (#525)
   closeAndTriageChat,

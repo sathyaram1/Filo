@@ -53,7 +53,7 @@
     let r = await d.send(msg);
     if (r && r.error === 'conferma' && r.digita) {
       const C = global.SN_CONFIRM_UI;
-      const si = C ? await C.confirmTyped({ title: 'Lo faccio adesso?', text: r.digita.testo, avviso: r.digita.avviso }).catch(() => false) : false;
+      const si = C ? await C.confirmTyped({ title: 'Lo faccio adesso?', text: r.digita.testo, avviso: r.digita.avviso, guardiano: r.digita.guardiano }).catch(() => false) : false;
       if (!si) return { ok: false, rinuncia: true };
       r = await d.send({ ...msg, confermato: true });
     }

@@ -212,7 +212,7 @@ test('B —un\'azione che chiede, chiamata come strumento, apre la conferma, e i
   const page = await newtabPage(app);
   await expect(page.locator('#input')).toBeVisible();
   await configureModel(app);
-  // A Conservativo il costo 2 chiede anche a compito pulito (#530).
+  // A Prudente il costo 2 chiede.
   await livelloAutonomia(app, 'conservativo');
 
   await app.evaluate(async () => {
@@ -400,9 +400,7 @@ test('F — nove ricerche e poi niente: la chat dice che si è fermato con «Con
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts }) => {
       n += 1;
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [], text: '' };
-      // #533 — il timer del messaggio dopo eredita quello che la prima richiesta aveva dichiarato prima di cercare.
-      const dichiara = n === 1 ? [{ id: 'd1', name: 'filo_su_di_se', arguments: '{"azione":"dichiara","uscite":["promemoria"]}' }] : [];
-      if (n <= 9) return { ...base, finishReason: 'tool_calls', toolCalls: [...dichiara, { id: `w${n}`, name: 'CERCA_WEB', arguments: JSON.stringify({ query: `orari treni ${n}` }) }] };
+      if (n <= 9) return { ...base, finishReason: 'tool_calls', toolCalls: [{ id: `w${n}`, name: 'CERCA_WEB', arguments: JSON.stringify({ query: `orari treni ${n}` }) }] };
       if (n === 11) return { ...base, finishReason: 'tool_calls', toolCalls: [{ id: 't11', name: 'TIMER', arguments: '{"secondi":600,"etichetta":"Pasta"}' }] };
       return { ...base, toolCalls: [], finishReason: 'stop' };
     };

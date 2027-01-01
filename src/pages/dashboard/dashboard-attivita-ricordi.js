@@ -159,18 +159,20 @@
     r.el.append(...bottoni());
   }
 
-  // ── Gli indirizzi non aperti ───────────────────────────────────────────────
+  // ── Ciò che il guardiano ha fermato: gli indirizzi in una riga sola, ogni azione nella sua ───────────────────────────
   const motivoDi = (a) => a._output.motivo || '';
-  function disegnaIndirizzi(r) {
+  const testoFermato = (a) => a._output.url || a._output.azione || global.SN_ACTION_LEVELS.describe(a);
+  const testoTrascinato = (r) => r.fermati.map((a) => [testoFermato(a), motivoDi(a)].filter(Boolean).join('\n')).join('\n');
+  function disegnaFermati(r) {
     const uno = r.fermati.length === 1 ? RA.riga(r.fermati[0]) : null;
-    const fatta = makeActivityRow('LEGGI_PAGINA', uno ? uno.parti || uno.text : `Non ho aperto ${r.fermati.length} pagine`);
+    const fatta = makeActivityRow(r.azione ? uno.icona : 'LEGGI_PAGINA', uno ? uno.parti || uno.text : `Non ho aperto ${r.fermati.length} pagine`);
     r.el.className = 'dash-action-step dash-activity-row dash-imparato';
-    r.el.dataset.stato = 'indirizzo';
+    r.el.dataset.stato = r.azione ? 'azione' : 'indirizzo';
     r.el.title = r.aperta ? '' : r.fermati.map(motivoDi).join('\n');
     r.el.draggable = true;
     r.el.replaceChildren(...fatta.childNodes);
-    // Di uno solo il perché è già nella riga.
-    apribile(r, r.el.children[1], () => r.fermati.flatMap((a) => [voceDi('', a._output.url), ...(uno ? [] : [elemento('div', 'dash-fermo-motivo', motivoDi(a))])]));
+    // Di un indirizzo solo il perché è già nella riga.
+    apribile(r, r.el.children[1], () => r.fermati.flatMap((a) => [voceDi('', testoFermato(a)), ...(uno && !r.azione ? [] : [elemento('div', 'dash-fermo-motivo', motivoDi(a))])]));
   }
 
   // ── La scatola sotto la risposta ───────────────────────────────────────────
@@ -184,7 +186,7 @@
       for (const g of [0, 1, 2, 3]) {
         const del = s.righe.filter((r) => gruppoDi(r) === g);
         const viste = s.aperti.has(g) || del.length <= VISTE ? del : del.slice(0, VISTE);
-        for (const r of viste) { (r.fermati ? disegnaIndirizzi : disegnaRicordo)(r); nodi.push(r.el); }
+        for (const r of viste) { (r.fermati ? disegnaFermati : disegnaRicordo)(r); nodi.push(r.el); }
         if (viste.length === del.length) continue;
         const altri = elemento('button', 'dash-ricordi-altri', `e altri ${del.length - viste.length}`);
         altri.addEventListener('click', () => { s.aperti.add(g); s.disegna(); });
@@ -198,9 +200,10 @@
           const id = RA.idRicordo(a._output);
           const gia = s.righe.find((r) => r.a && RA.idRicordo(r.a._output) === id);
           if (gia) gia.a = a; else s.righe.push({ a, chat, scatola: s, el: elemento('div', '') });
-        } else if (RA.indirizzoFermato(a)) {
-          let r = s.righe.find((x) => x.fermati);
-          if (!r) { r = { fermati: [], scatola: s, el: elemento('div', '') }; s.righe.push(r); }
+        } else {
+          const azione = !a._output.url;
+          let r = azione ? null : s.righe.find((x) => x.fermati && !x.azione);
+          if (!r) { r = { fermati: [], azione, scatola: s, el: elemento('div', '') }; s.righe.push(r); }
           r.fermati.push(a);
         }
       }
@@ -210,7 +213,10 @@
     return s;
   }
   // Cosa di una risposta sta qui e non fra le azioni.
-  const suoi = (azioni) => (Array.isArray(azioni) ? azioni : []).filter((a) => RA.lezioneImparata(a) || RA.indirizzoFermato(a));
+  const suoi = (azioni) => {
+    const l = Array.isArray(azioni) ? azioni : [];
+    return [...l.filter((a) => RA.lezioneImparata(a)), ...RA.fermateRimaste(l)];
+  };
   // → l'elemento da appendere alla risposta, o null se non c'è niente.
   function per(azioni, { chat = '' } = {}) {
     const miei = suoi(azioni);
@@ -256,6 +262,7 @@
     const r = rigaDi(target);
     if (!r) return [];
     const voce = (label, nome, onClick) => ({ type: 'item', icon: icona(nome), label, elemento: r.el, onClick });
+    if (r.azione) return [voce('Copia il testo', 'copy', () => copia(testoTrascinato(r)))];
     if (r.fermati) {
       const uno = r.fermati.length === 1;
       return [
@@ -279,7 +286,7 @@
     document.addEventListener('dragstart', (e) => {
       const r = rigaDi(e.target);
       if (!r || !e.dataTransfer || (r.a && r.a._output.stato)) return;
-      e.dataTransfer.setData('text/plain', r.fermati ? r.fermati.map((a) => [a._output.url, motivoDi(a)].filter(Boolean).join('\n')).join('\n') : r.a._output.imparato.text);
+      e.dataTransfer.setData('text/plain', r.fermati ? testoTrascinato(r) : r.a._output.imparato.text);
       e.dataTransfer.effectAllowed = 'copy';
     });
   }

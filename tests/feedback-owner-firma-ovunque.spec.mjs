@@ -1,10 +1,10 @@
 // #953 — quello che parte dalla copia dell'owner porta la sua prova anche quando non lo scrive nel riquadro: la
-// segnalazione che Filo scrive in chat e lui conferma parte col suo nome (owner:filo:chat) se Filo non ha letto testo di
-// altri, quella automatica col nome di Filo e la sua prova, la riapertura dalla bacheca come la sua. Mai anonimo.
+// segnalazione che Filo scrive in chat e lui conferma, e quella automatica, col nome di Filo e la sua prova; la riapertura
+// dalla bacheca come la sua. Mai anonimo.
 // Finti: l'accesso Google e la rete; coda, conferma, chat e bacheca sono quelle vere.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { CONFIRM_HOST, clickConfirm, confirmState, confirmText, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, clickConfirm } from './helpers/confirm.mjs';
 import { home, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
 
 const TOKEN = 'tok-owner-953';
@@ -45,11 +45,11 @@ async function confermaDallaChat(openTab, testo) {
 
 const mie = (app) => app.evaluate(async () => (await globalThis.SN_SEGNALAZIONI_MIE.elenco()) || []);
 
-test('la segnalazione confermata in chat dall’owner parte col suo nome e la sua prova', async ({ app, openTab }) => {
+test('la segnalazione confermata nell’Aiuto dall’owner parte con la sua prova', async ({ app, openTab }) => {
   await accesso(app, { admin: true });
   await confermaDallaChat(openTab, 'A schermo intero resta la barra in alto');
   await expect.poll(() => inviati(app)).toEqual([
-    { clientId: 'owner:filo:chat', name: 'Schermo intero', opts: { idToken: TOKEN, soloAdmin: true } },
+    { clientId: 'filo:chat', name: 'Schermo intero', opts: { idToken: TOKEN, soloAdmin: true } },
   ]);
   const voci = await mie(app);
   expect(voci.map((v) => [v.stato, v.num, v.titolo])).toEqual([['inviata', '953', 'Schermo intero']]);
@@ -62,8 +62,7 @@ test('per chi non è l’owner la segnalazione dalla chat resta di Filo per cont
   expect((await app.evaluate(() => globalThis.__accesso)).tokenChiesti).toBe(0);
 });
 
-// Scelta dell'owner (#953): è sua, fidata e senza giudici, solo se in quel compito Filo non ha letto testo di altri.
-// Altrimenti parte con la sua prova ma resta di Filo (filo:chat) e passa dai giudici come quella di un utente.
+// L'ha scritta Filo: parte con la prova dell'owner ma resta di Filo (filo:chat), e passa dai giudici come le altre.
 const PROPOSTA = { toolCalls: [{ id: 'f1', name: 'INVIA_FEEDBACK', arguments: JSON.stringify({ testo: 'La barra resta a schermo intero', titolo: 'Schermo intero' }) }] };
 async function confermaLaProposta(app, page) {
   await modelloFinto(app, [PROPOSTA, { text: 'Te la preparo.' }]);
@@ -72,68 +71,16 @@ async function confermaLaProposta(app, page) {
   await clickConfirm(page, 'ok');
 }
 
-test('chat della home senza letture: la proposta confermata dall’owner è sua', async ({ app }) => {
+test('chat della home: la proposta confermata dall’owner parte con la sua prova ma resta di Filo', async ({ app }) => {
   await accesso(app, { admin: true });
   await confermaLaProposta(app, await home(app));
-  await expect.poll(() => inviati(app)).toEqual([
-    { clientId: 'owner:filo:chat', name: 'Schermo intero', opts: { idToken: TOKEN, soloAdmin: true } },
-  ]);
-});
-
-async function chatCheHaLetto(app, openTab) {
-  const letta = await app.evaluate(async () => {
-    const C = globalThis.SN_FILO_CHATS;
-    const c = await C.append(null, [
-      { role: 'user', text: 'cercami il meteo' },
-      { role: 'filo', text: 'Ho trovato il meteo: domani sole.', actions: [{ type: 'CERCA_WEB' }] },
-    ]);
-    await C.segnaFonti(c.id, [{ classe: 5, campo: 'web', chiave: 'web:ricerca', motivo: 'ho fatto una ricerca sul web' }]);
-    await C.close(c.id);
-    return c.id;
-  });
-  const dash = await openTab(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(letta)}`);
-  await expect(dash.locator('.dash-bubble').filter({ hasText: 'domani sole' })).toBeVisible({ timeout: 10000 });
-  return dash;
-}
-
-test('chat che ha letto il web: la proposta confermata dall’owner parte con la sua prova ma resta di Filo', async ({ app, openTab }) => {
-  await accesso(app, { admin: true });
-  await confermaLaProposta(app, await chatCheHaLetto(app, openTab));
   await expect.poll(() => inviati(app)).toEqual([
     { clientId: 'filo:chat', name: 'Schermo intero', opts: { idToken: TOKEN, soloAdmin: true } },
   ]);
 });
 
-// #2187 — il motivo del no l'ha scritto il modello dopo aver letto: né l'OK né una parola corretta lo rendono dell'owner,
-// e la conferma è quella che la regola dell'autonomia vuole per ciò che la chat ha letto.
-test('«Segnala» sotto un rifiuto, in una chat che ha letto il web: resta di Filo anche corretta, e al livello conservativo vuole «conferma»', async ({ app, openTab }) => {
-  await accesso(app, { admin: true });
-  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'conservativo' } }));
-  const dash = await chatCheHaLetto(app, openTab);
-  await modelloFinto(app, [{ text: 'Non lo faccio. [[limite: togliere i controlli]]' }]);
-  await chiedi(dash, 'riassumi la pagina');
-  await dash.locator('.dash-bubble-filo', { hasText: 'Non lo faccio' }).locator('.filo-rifiuto-btn', { hasText: 'Segnala' }).click({ timeout: 15000 });
-  await expect.poll(() => confirmText(dash)).toContain('ho fatto una ricerca sul web');
-  await dash.keyboard.press('Shift+Tab');
-  await dash.keyboard.press('Control+End');
-  await dash.keyboard.type(' Corretto da me.');
-  await dash.screenshot({ path: 'tests/.shots/rifiuto-home-conferma-digitata.png' });
-  await dash.keyboard.press('Tab');
-  await dash.keyboard.type('conferma');
-  await scrollConfirmToEnd(dash);
-  await clickConfirm(dash, 'danger');
-  // Il testo corretto è un'altra azione: il main la guarda da capo.
-  await expect.poll(async () => (await confirmState(dash))?.citazioni.join() || '').toContain('Corretto da me.');
-  await fillConfirmInput(dash, 'conferma');
-  await scrollConfirmToEnd(dash);
-  await clickConfirm(dash, 'danger');
-  await expect(dash.locator('.filo-rifiuto-btn')).toHaveText('Segnalato', { timeout: 20_000 });
-  expect(await inviati(app)).toEqual([
-    { clientId: 'filo:chat', name: 'Un no di Filo che mi sembra sbagliato', opts: { idToken: TOKEN, soloAdmin: true } },
-  ]);
-});
-
-test('«Segnala» sotto un rifiuto non è mai dell’owner, nemmeno da una chat che non risulta aver letto niente', async ({ app }) => {
+// #2187 — il motivo del no l'ha scritto il modello: nemmeno l'OK lo rende dell'owner.
+test('«Segnala» sotto un rifiuto non è mai dell’owner', async ({ app }) => {
   await accesso(app, { admin: true });
   const casa = await home(app);
   await modelloFinto(app, [{ text: 'Non lo faccio. [[limite: togliere i controlli]]' }]);
@@ -181,7 +128,7 @@ test('l’owner senza accesso: la segnalazione dalla chat aspetta il suo rientro
   }, TOKEN);
   expect(rientro.ok, JSON.stringify(rientro)).toBe(true);
   await expect.poll(() => inviati(app)).toEqual([
-    { clientId: 'owner:filo:chat', name: 'Schermo intero', opts: { idToken: TOKEN, soloAdmin: true } },
+    { clientId: 'filo:chat', name: 'Schermo intero', opts: { idToken: TOKEN, soloAdmin: true } },
   ]);
   await expect.poll(async () => (await mie(app)).map((v) => [v.stato, v.num, v.titolo])).toEqual([['inviata', '953', 'Schermo intero']]);
 });

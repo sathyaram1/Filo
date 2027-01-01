@@ -1,6 +1,5 @@
 // Cosa hanno portato nel contesto del modello le azioni di un compito: testo di altri, dati del computer, indirizzi visti,
 // ognuno con la sua provenienza. Lo leggono le regole d'uscita (urlExfil.js), che ne riesportano i nomi.
-// Sentinella: tests/unit/autonomia.test.mjs (ogni fonte di classe 3 o più del registro ha qui il suo ramo, e viceversa).
 
 (function (global) {
   'use strict';
@@ -34,8 +33,7 @@
 
   // Il testo di altri che il contesto di un turno porta senza passare da un'azione (#2293, #2305): titoli delle pagine e
   // delle schede, nomi di reti e dispositivi, testi salvati. Un gruppo per sezione, con la sua fonte (`daFuori` di
-  // filoState.js e filoTrattoVivo.js). Accende testo di sconosciuti, ma non è una fonte del compito: contarlo nei
-  // livelli di autonomia è una scelta dell'owner (domanda aperta su #2293).
+  // filoState.js e filoTrattoVivo.js).
   const DAI_SITI = 'CONTESTO_DAI_SITI';
   function testoDeiSitiComeAzione(gruppi) {
     const dalContesto = (Array.isArray(gruppi) ? gruppi : [])
@@ -162,17 +160,17 @@
         for (const p of pagine) if (p.url) linkNoti.add(chiaveLink(p.url));
         daFuori(pagine.map((p) => `${testo(p.title)}\n${testo(p.url)}\n${testo(p.riassunto)}`).join('\n'), 'dalle pagine visitate');
       } else if (type === 'ESPANDI_FILO') {
-        // Il grezzo di quelle ore: pagine e risposte nate da testo di altri sono di fuori, come la prima volta; le sole
-        // parole dell'utente e di Filo no (la stessa regola di fonte in actionLevels.js).
+        // Il grezzo di quelle ore: le pagine e i testi di altri sono di fuori, come la prima volta; le parole dell'utente e
+        // di Filo no.
         const t = testo(out.testo);
         conversazioni.push(t);
         leggi({ da: 'dal filo riletto' }, t);
-        if (t.trim() && (out.esterno || Number(out.classeLetta) > 1)) { nonFidato = true; daFuori(t, 'dal filo riletto'); }
+        if (t.trim() && out.esterno) { nonFidato = true; daFuori(t, 'dal filo riletto'); }
       } else if (type === 'LEGGI_ESITO') {
-        // Un'altra pagina di un esito: di fuori quando lo era l'esito intero (la sua fonte, tenuta con le pagine).
+        // Un'altra pagina di un esito: di fuori quando lo era l'esito intero (`esterno`, tenuto con le pagine).
         const t = testo(out.testo);
         leggi({ da: 'dal seguito di un esito lungo' }, t);
-        if (t.trim() && out.fonte) { nonFidato = true; daFuori(t, "dal seguito di un esito lungo"); }
+        if (t.trim() && out.esterno) { nonFidato = true; daFuori(t, "dal seguito di un esito lungo"); }
       } else if (type === 'LEGGI_PAGINA') {
         // Una pagina letta è testo di sconosciuti (#553): i suoi codici non escono, e il suo indirizzo il modello l'ha visto.
         if (!out.ok) continue;

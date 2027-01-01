@@ -1,5 +1,5 @@
 // La compattazione del filo (SPEC-CONTESTO fase 4): riassume il pezzo più vecchio del tratto vivo nelle righe delle ore,
-// una volta al giorno le ore nei giorni, e tiene le memorie proposte da un tratto sospetto finché l'utente non decide.
+// una volta al giorno le ore nei giorni, e tiene le memorie proposte finché il guardiano o l'utente non decide.
 // Logica pura in src/shared/filoCompattazione.js; il tratto lo compone src/main/services/contestoFilo.js.
 
 'use strict';
@@ -45,13 +45,6 @@ const _dip = {
   esamina: null,
   applicaMemoria: scriviMemoria,
   riordina: null,
-  livello: async () => {
-    let aut = {};
-    try { aut = (await globalThis.SN_STORAGE.getSettings()).autonomia || {}; } catch (_) {}
-    return aut;
-  },
-  fileDelCodice: () => require('./fileCodice').elenco(),
-  fileScaricato: (percorso) => !!require('./downloads').scaricamentoDi({ percorso }) || require('./autonomiaFonti').fileScaricato(percorso),
   cartella: () => path.join(require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ||require('electron').app.getPath('userData'), 'filo'),
 };
 
@@ -111,45 +104,9 @@ function compattato(incognito) {
   return s && s.a ? { da: s.da, a: s.a } : null;
 }
 
-// Una fonte letta prima del punto compattato del suo lato non conta più: il suo testo è uscito dal tratto (SPEC-CONTESTO
-// § Il sospetto non passa nel riassunto, punto 2). Una fonte senza ora vale scaduta.
-function fonteScaduta(f, incognito) {
-  const c = compattato(!!incognito);
-  return !!c && !!f && !(Date.parse(f.ts) >= Date.parse(c.a));
-}
-
-// Una lettura sopra la soglia di pulito del livello di autonomia: chi compatta non ne vede il testo (§ Il sospetto, punto 1).
-async function giudice() {
-  const A = globalThis.SN_AUTONOMIA;
-  const Lv = globalThis.SN_ACTION_LEVELS;
-  const aut = await _dip.livello();
-  const livello = A.livelloAttivo(aut.livello);
-  const sopra = (fonti) => A.stato({ fonti, livello, spostamenti: aut.fonti, manopole: aut.manopole }).stato === 'contaminato';
-  return {
-    // La stessa regola che decide la sicurezza della chat: una lettura senza fonte non ha portato dentro niente di fuori.
-    sospetta: (a) => {
-      const f = Lv && Lv.fonteDi(a);
-      return !!f && sopra([f]);
-    },
-    classeSospetta: (c) => sopra([{ classe: c, campo: 'web', chiave: 'filo:tratto', motivo: '' }]),
-    fontiSospette: sopra,
-  };
-}
-
-// Le fonti del nome nella riga di una conversazione dell'Editor o dei Mazzi. Un file del codice uscito dall'elenco vale
-// scaricato: da dove veniva non lo dice più nessuno.
-async function fontiDelleRighe(pezzo) {
-  if (!pezzo.some((m) => m && m.riga)) return () => [];
-  let file = [];
-  try { file = await _dip.fileDelCodice(); } catch (_) {}
-  const perId = new Map(file.map((f) => [f.id, f.percorso]));
-  return (m) => {
-    const f = globalThis.SN_ACTION_LEVELS.fonteDellaConversazione(m, {
-      scaricato: (id) => !perId.has(id) || _dip.fileScaricato(perId.get(id)),
-    });
-    return f ? [f] : [];
-  };
-}
+// Un'azione che ha portato testo di altri: chi compatta non ne vede il testo (SPEC-CONTESTO
+// § Il testo di altri non passa nel riassunto).
+const daAltri = (a) => globalThis.SN_URL_EXFIL.contestoDaAzioni([a]).nonFidato;
 
 // I messaggi del filo che il tratto può ancora avere davanti e non sono compattati, in ordine di tempo.
 async function daCompattare(incognito, { ora, tetti }) {
@@ -230,10 +187,7 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
   }
   const pezzo = lista.slice(0, fine);
   if (!pezzo.length) return { fatto: false, motivo: 'niente' };
-  const g = await giudice();
-  const { righe, sospetto, sospette } = L().righePerChiCompatta(pezzo, {
-    esiti: CF().esitiPerCompattare, preambolo: CF().preamboloPerCompattare, fontiRiga: await fontiDelleRighe(pezzo), ...g,
-  });
+  const righe = L().righePerChiCompatta(pezzo, { esiti: CF().esitiPerCompattare, preambolo: CF().preamboloPerCompattare, daAltri });
   const messages = L().richiesta({ parteUtente, righe });
   const volta = svuotati[lato(incognito)];
   const svuotato = () => svuotati[lato(incognito)] !== volta;
@@ -302,11 +256,9 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
   s.guasto = 0;
   const inAttesa = [];
   // Ogni memoria passa dal guardiano (#4500), che ne vede le conversazioni (`chats`); dall'incognito non ne nasce nessuna.
-  // Ogni memoria tiene i messaggi che la dicono (`origine`: il controllo delle righe tolte guarda quelli) e, da un tratto
-  // sospetto, anche la lettura che lo rende tale. Senza messaggi citati le fonti sono tutto il pezzo e `origine` resta
-  // vuota: decide il testo.
+  // Ogni memoria tiene i messaggi che la dicono (`origine`: il controllo delle righe tolte guarda quelli). Senza messaggi
+  // citati le fonti sono tutto il pezzo e `origine` resta vuota: decide il testo.
   if (!incognito) {
-    const lette = sospetto && letto.memorie.length ? await eventiDeiMessaggi(sospette) : [];
     let tuttoIlPezzo = null;
     for (const m of letto.memorie) {
       const origine = m.fonti.length ? await eventiDeiMessaggi(m.fonti) : [];
@@ -318,7 +270,7 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
       const daDove = suoi.length ? suoi : pezzo;
       const ultimo = daDove.reduce((a, b) => (Date.parse(b.ts) >= Date.parse(a.ts) ? b : a));
       const p = {
-        id: id(), mossa: 'scrivi', testo: m.testo, ts: new Date(ora).toISOString(), fonti: globalThis.SN_QUADERNO.unisci(fonti, lette), origine,
+        id: id(), mossa: 'scrivi', testo: m.testo, ts: new Date(ora).toISOString(), fonti, origine,
         chat: ultimo.chat, chats: [...new Set(daDove.map((x) => x.chat))], dopo: ultimo.ts,
         ...(m.argomento ? { argomento: m.argomento } : {}),
       };
@@ -352,7 +304,7 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
   })().catch((e) => console.warn('[Filo] memorie del riassunto:', e?.message || e));
   return {
     fatto: true, motivo, ricevuto: messages.map((x) => x.content).join('\n\n'), ore: letto.ore, memorie: letto.memorie.map((m) => m.testo), inAttesa, esame,
-    fino: s.a, sospetto,
+    fino: s.a,
   };
 }
 
@@ -366,7 +318,7 @@ function avvisaInAttesa(n) {
   } catch (_) {}
 }
 
-// Chi tiene copie di quello che il tratto ha letto (le fonti delle chat) le pota quando il tratto si chiude.
+// Chi mostra le memorie in attesa le rilegge quando una compattazione ne lascia di nuove.
 function suCompattazione(fn) { if (typeof fn === 'function') ascoltatori.add(fn); return () => ascoltatori.delete(fn); }
 
 // Chi mostra il diario lo rilegge quando cambia: una compattazione, un giorno riassunto, una riga corretta o tolta.
@@ -834,7 +786,7 @@ function azzera() { ultimaScartata = null; stati.normale = null; stati.incognito
 function imposta(dip) { Object.assign(_dip, dip || {}); }
 
 module.exports = {
-  _dip, imposta, carica, compattato, fonteScaduta, compatta, riassumiGiorni, sezione, dimenticaChat, dimenticaPagine, righe, tokenDelTratto,
+  _dip, imposta, carica, compattato, compatta, riassumiGiorni, sezione, dimenticaChat, dimenticaPagine, righe, tokenDelTratto,
   diario, aParole, testiVivi, correggiRiga, togliRiga, rimettiRiga, cancellaRiga, svuota, suDiario,
   segnaBase, base, limiti, scriviMemoria, inAttesa, metti, esci, finitoEsame, decidi, rimettiProposta, suCompattazione, programmaFermo, avvia, dimenticaIncognito, azzera,
 };

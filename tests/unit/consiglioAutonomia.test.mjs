@@ -18,15 +18,10 @@ const P = globalThis.SN_PREF;
 const GIORNO = 24 * 60 * 60 * 1000;
 const ORA = Date.UTC(2026, 11, 10, 12);
 
-// Una lezione in memoria (costo 2) a compito pulito: senza guardiano chiede a ogni livello.
-const LEZIONE = { costo: 2, difesa: false, campo: null, chiesta: true, parola: false, origine: 'chat', dentroPerimetro: true, classe: 1 };
-// Un comando che modifica (costo 3) a compito pulito: chiede a ogni livello, finché manca il guardiano.
-const COMANDO = { ...LEZIONE, costo: 3 };
-// Lo stesso dopo una ricerca sul web: a Normale vuole la parola, ad Automatico basta un OK.
-const LETTO = { ...COMANDO, classe: 5 };
-// Una sveglia (costo 1) dopo una ricerca: a Conservativo chiede, a Normale parte da sola.
-const SVEGLIA = { ...LEZIONE, costo: 1, classe: 5 };
-function voci(n, { ms = 800, livello = 'default', ingressi = LETTO, esito = 'approvata', risposta = 'conferma', cosa = 'lanciare un comando', giorniFa = 1 } = {}) {
+const CESTINO = { costo: 2, consenso: '', origine: 'chat' };
+const COMANDO = { ...CESTINO, costo: 3 };
+const PAGAMENTO = { ...CESTINO, costo: 4 };
+function voci(n, { ms = 800, livello = 'default', ingressi = COMANDO, esito = 'approvata', risposta = 'chiede', cosa = 'lanciare un comando', giorniFa = 1 } = {}) {
   return Array.from({ length: n }, (_, i) => ({
     t: ORA - giorniFa * GIORNO + i * 1000, ms, esito, risposta, livello, tipo: 'ESEGUI_COMANDO', cosa, ingressi,
   }));
@@ -39,27 +34,27 @@ test('soglie: quelle di partenza, sostituite campo per campo dalla configurazion
   assert.deepEqual(S.pulisci({ conferme: 4, altro: 1 }), { conferme: 4 }, 'nel documento resta solo ciò che l\'owner ha scritto');
 });
 
-test('dieci conferme al volo a Normale dopo una lettura: consiglia Automatico, dice quante e quali richieste si alleggeriscono', () => {
+test('dieci conferme al volo a Normale: consiglia Automatico, e dice quante e quali richieste non farebbe più', () => {
   const c = S.valuta(voci(10), { livello: 'default', ora: ORA });
   assert.ok(c, 'il consiglio deve comparire');
   assert.equal(c.livello, 'automatico');
-  assert.deepEqual([c.tolte, c.alleggerite], [0, 10]);
+  assert.equal(c.tolte, 10);
   const t = S.testo(c);
   assert.match(t, /^Nell'ultima settimana hai confermato 10 richieste su 10, tutte in meno di 2 secondi\./);
-  assert.match(t, /Con il livello Automatico per 10 basterebbe un OK invece di scrivere «conferma»: lanciare un comando \(10\)\./);
+  assert.match(t, /Con il livello Automatico 10 di queste non te le chiederei più: lanciare un comando \(10\)\./);
   assert.match(t, /da solo non lo cambio/);
 });
 
-test('a Conservativo, sveglie confermate al volo dopo una lettura: consiglia Normale, che non le chiede più', () => {
-  const c = S.valuta(voci(10, { livello: 'conservativo', ingressi: SVEGLIA, risposta: 'chiede', cosa: 'mettere una sveglia' }), { livello: 'conservativo', ora: ORA });
+test('a Prudente, file cestinati confermati al volo: consiglia Normale, che non li chiede più', () => {
+  const c = S.valuta(voci(10, { livello: 'conservativo', ingressi: CESTINO, cosa: 'spostare un file nel cestino' }), { livello: 'conservativo', ora: ORA });
   assert.equal(c.livello, 'default', 'un passo alla volta');
-  assert.deepEqual([c.tolte, c.alleggerite], [10, 0]);
-  assert.match(S.testo(c), /Con il livello Normale 10 di queste non te le chiederei più: mettere una sveglia \(10\)\./);
+  assert.match(S.testo(c), /Con il livello Normale 10 di queste non te le chiederei più: spostare un file nel cestino \(10\)\./);
 });
 
-test('nessun consiglio quando nessun livello cambierebbe quelle richieste: senza guardiano un OK resta un OK', () => {
-  assert.equal(S.valuta(voci(10, { ingressi: COMANDO, risposta: 'chiede' }), { livello: 'default', ora: ORA }), null);
-  assert.equal(S.valuta(voci(10, { livello: 'conservativo', ingressi: LEZIONE, risposta: 'chiede' }), { livello: 'conservativo', ora: ORA }), null);
+test('nessun consiglio quando nessun livello cambierebbe quelle richieste: un costo 4, o un consenso da dare ogni volta', () => {
+  for (const ingressi of [PAGAMENTO, { ...CESTINO, consenso: 'perché parte un allegato' }]) {
+    assert.equal(S.valuta(voci(10, { ingressi }), { livello: 'default', ora: ORA }), null);
+  }
 });
 
 test('niente consiglio: risposte lente, troppo poche, troppi no, fuori finestra, a un altro livello', () => {
@@ -84,20 +79,6 @@ test('le soglie della configurazione valgono: tre conferme bastano se l\'owner s
   assert.equal(S.valuta(voci(10, { ms: 1500 }), { livello: 'default', ora: ORA, soglie: { secondi: 1 } }), null);
 });
 
-test('la risposta a un altro livello è quella di SN_AUTONOMIA, con lo stato rifatto dalla classe letta', () => {
-  for (const ing of [LEZIONE, COMANDO, LETTO, SVEGLIA]) {
-    const [v] = voci(1, { ingressi: ing });
-    for (const lv of ['conservativo', 'default', 'automatico']) {
-      const stato = ing.classe <= A.SOGLIA_PULITO[lv] ? 'pulito' : 'contaminato';
-      const { classe, ...resto } = ing;
-      assert.equal(S.rispostaA(v, lv), A.decideDettaglio({ ...resto, livello: lv, stato }).risposta, `${lv} costo ${ing.costo} classe ${classe}`);
-    }
-  }
-  // Un freno tolto vuole «conferma» a ogni livello: nessun livello lo alleggerisce, quindi niente consiglio.
-  const freno = voci(10, { ingressi: { ...LEZIONE, costo: 4, difesa: true } });
-  assert.equal(S.valuta(freno, { livello: 'default', ora: ORA }), null);
-});
-
 test('il registro: voci non valide fuori, al più MAX_VOCI, le più nuove', () => {
   assert.equal(S.voce({ t: ORA, ms: 10, esito: 'forse', risposta: 'chiede', livello: 'default' }), null);
   assert.equal(S.voce({ t: ORA, ms: 10, esito: 'approvata', risposta: 'si', livello: 'default' }), null, 'un sì da solo non è una richiesta');
@@ -118,7 +99,7 @@ test('cosa chiedeva il riquadro, senza il testo citato che può venire da fuori'
 
 // #1591 — alzare il livello dalla chat costa 4 (la parola), abbassarlo 1: lo decide SN_AUTONOMIA.richiestaCambioLivello.
 test('#1591: il costo del cambio dalla chat segue la direzione, in ogni coppia di livelli, e la riga dopo dice nome e frase', () => {
-  const ids = A.livelliSelezionabili().map((l) => l.id);
+  const ids = A.LIVELLI.map((l) => l.id);
   for (const da of ids) {
     for (const a of ids) {
       const att = { autonomia: { livello: da } };
@@ -127,16 +108,13 @@ test('#1591: il costo del cambio dalla chat segue la direzione, in ogni coppia d
       assert.equal(sale, A.indice(a) > A.indice(da), `${da} → ${a}`);
       assert.equal(AL.costoFor(azione, { impostazioni: att }), sale ? 4 : 1, `${da} → ${a}`);
       assert.equal(AL.ingressi(azione, { impostazioni: att }).difesa, sale, `${da} → ${a}`);
-      const d = A.decideDettaglio({ livello: da, stato: 'pulito', ...AL.ingressi(azione, { impostazioni: att }) });
-      assert.equal(d.risposta, sale ? 'conferma' : 'si', `${da} → ${a}`);
-      const letto = A.decideDettaglio({ livello: da, stato: 'contaminato', ...AL.ingressi(azione, { impostazioni: att }) }).risposta;
-      if (sale) assert.equal(letto, 'no', `${da} → ${a}: dopo una lettura il rialzo non parte`);
-      else assert.notEqual(letto, 'no', `${da} → ${a}: dopo una lettura abbassare resta possibile`);
+      const d = A.decide({ livello: da, ...AL.ingressi(azione, { impostazioni: att }) });
+      assert.deepEqual([d.risposta, d.digita], sale ? ['chiede', true] : ['si', false], `${da} → ${a}`);
       const info = A.infoLivello(a);
       const riga = AL.describeDone(azione);
       assert.equal(riga, `Autonomia: ${info.nome}. ${info.frase} Si cambia anche in Preferenze.`);
       assert.ok(riga.length <= 300, 'la riga del diario non si taglia');
     }
   }
-  assert.ok(P.buildPreferencePartial('autonomia', 'yolo').rifiuto, 'dalla chat yolo non si sceglie, come nel selettore');
+  assert.ok(!P.buildPreferencePartial('autonomia', 'carta bianca')?.partial, 'carta bianca non è un livello');
 });
