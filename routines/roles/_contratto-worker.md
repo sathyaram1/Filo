@@ -55,9 +55,9 @@ Il file è un JSON coi campi di SPEC-DOMANDE § 3.1:
 
 ## Un guasto si dichiara nel rilascio
 
-Guasto è ciò che da qui dovrebbe funzionare, non va e ti ferma. Non si chiede all'owner. Se può essere passeggero (rete, un servizio che non
-risponde) riprova quando ha senso; se il messaggio torna uguale, insistere brucia crediti: dichiaralo. Un rifiuto del
-server o dei permessi non è passeggero: non si ritenta e non si aggira, nemmeno in un'altra forma.
+Guasto è ciò che da qui dovrebbe funzionare, non va e ti ferma. Non si chiede all'owner. Se può essere passeggero (rete, un
+servizio che non risponde) riprova quando ha senso; se il messaggio torna uguale, insistere brucia crediti: dichiaralo. Un
+rifiuto del server o dei permessi non è passeggero: non si ritenta e non si aggira, nemmeno in un'altra forma.
 
 ```bash
 node scripts/routine-channel.mjs release <biglietto> --role <ruolo> --guasto "<gruppo>: <messaggio esatto e intero>"
