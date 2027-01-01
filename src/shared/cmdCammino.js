@@ -16,7 +16,7 @@
   const POSTI_MAX = 48;
   const VALORE_MAX = 4096;
   class Troppo extends Error {}
-  const INTERROMPONO = new Set(['break', 'continue', 'exit', 'return']);
+  const INTERROMPONO = new Set(['break', 'continue']);
   // Danno un valore alle variabili che nominano: i primi solo se c'è un `=`, gli ultimi a qualunque.
   const LO_TENGONO = new Set(['export', 'declare', 'typeset', 'local', 'readonly']);
   const DANNO_VALORI = new Set([...LO_TENGONO, 'read', 'unset', 'mapfile', 'readarray', 'getopts', 'printf', 'let']);
