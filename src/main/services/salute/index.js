@@ -725,7 +725,7 @@ async function vista({ id, tipo = 'proposta', voce = '' }) {
     alModello: p.alModello ? 'Al modello sono andati pesi, conteggi e nomi dei programmi. Nessun nome di file.' : 'Al modello non è andato niente.',
     avanzamento: !conclusa && (p.stato === 'lavoro' || p.stato === 'ferma') ? {
       fatte: p.fatte.length + p.saltate.length, voci: voci.length,
-      testo: totale ? `${p.stato === 'ferma' ? 'Mi sono fermato a' : 'Tolti'} ${fatto ? S().peso(fatto) : '0'} di ${S().peso(totale)}` : `${p.fatte.length} di ${voci.length}`,
+      testo: delSistema || !totale ? (p.stato === 'ferma' ? `Mi sono fermato a ${p.fatte.length} di ${voci.length}` : passo) : totale ? `${p.stato === 'ferma' ? 'Mi sono fermato a' : 'Tolti'} ${fatto ? S().peso(fatto) : '0'} di ${S().peso(totale)}` : `${p.fatte.length} di ${voci.length}`,
       ora: ora ? (ora.tipo === 'avvio' ? `spengo ${ora.nome}` : ora.nome) : '',
     } : null,
   };
