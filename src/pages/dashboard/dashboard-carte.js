@@ -1288,7 +1288,8 @@
     art.addEventListener('dragstart', (e) => {
       if (e.target !== art) return;
       chiudiMenu();
-      prendi({ chiave: art.dataset.chiave, colonna: art.dataset.colonna, el: art, fissa: art.dataset.fissa === '1' });
+      prendi(art.dataset.colonna === 'griglia' ? { chiave: art.dataset.chiave, colonna: 'tasti', carta: true, el: art, scarto: Griglia().scarto(art, e) }
+        : { chiave: art.dataset.chiave, colonna: art.dataset.colonna, el: art, fissa: art.dataset.fissa === '1' });
       const c = art._carta;
       e.dataTransfer.effectAllowed = 'copyMove';
       e.dataTransfer.setData('application/x-filo-carta', art.dataset.chiave);
