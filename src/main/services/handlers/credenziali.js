@@ -90,12 +90,38 @@ async function leggiCsv(file) {
   };
 }
 
+let altraTolta = null; // { id, altra }: l'ultima tolta, per «Annulla». La pagina non la vede.
+
+const altraDi = (id) => {
+  const x = cassaforte().trova('accessi', id);
+  return x && x.altra ? x.altra.password : '';
+};
+const SPARITA = { ok: false, code: 'assente', error: 'Quella password non c’è più.' };
+
 const OPERAZIONI = {
   elenco: () => elenco(),
   mostra: ({ tipo, id }) => {
     const x = cassaforte().trova(tipo, id);
-    return x ? { ok: true, dati: x } : { ok: false, code: 'assente', error: 'Questa voce non c’è più.' };
+    if (!x) return { ok: false, code: 'assente', error: 'Questa voce non c’è più.' };
+    const { altra: _altra, ...dati } = x;
+    return { ok: true, dati };
   },
+  mostraAltra: ({ id }) => { const v = altraDi(id); return v ? { ok: true, password: v } : SPARITA; },
+  copiaAltra: ({ id }) => { const v = altraDi(id); return v ? copia(v, true) : SPARITA; },
+  usaAltra: ({ id }) => cassaforte().usaAltra(id),
+  togliAltra: ({ id }) => {
+    const r = cassaforte().mettiAltra(id, null);
+    if (r.ok && r.tolta) altraTolta = { id, altra: r.tolta };
+    return { ok: r.ok, error: r.error };
+  },
+  rimettiAltra: ({ id }) => {
+    if (!altraTolta || altraTolta.id !== id) return SPARITA;
+    const r = cassaforte().mettiAltra(id, altraTolta.altra);
+    if (r.ok) altraTolta = null;
+    return { ok: r.ok, error: r.error };
+  },
+  // Apre la scheda del sì e basta: l'esito lo dice lei, e qui arriva l'avviso che l'elenco è cambiato.
+  porta: (_m, win) => { Email.portaQui(win); return { ok: true }; },
   copia: ({ tipo, id, campo }) => {
     const x = cassaforte().trova(tipo, id);
     const v = x && Object.hasOwn(x, campo) ? String(x[campo] || '') : '';
