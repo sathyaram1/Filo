@@ -25,10 +25,10 @@ function Elenco($x) { ,@($x) }
 `;
 const PS_PROGRAMMI = String.raw`Parte 'programmi' {
   $out = New-Object System.Collections.ArrayList
-  foreach ($k in 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*') {
-    foreach ($p in @(Get-ItemProperty $k -ErrorAction SilentlyContinue)) {
+  foreach ($k in @('HKLM', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'), @('HKLM32', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'), @('HKCU', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
+    foreach ($p in @(Get-ItemProperty $k[1] -ErrorAction SilentlyContinue)) {
       if ((-not $p.DisplayName) -or ($p.SystemComponent -eq 1) -or $p.ParentKeyName) { continue }
-      $null = $out.Add(@{ nome = [string]$p.DisplayName; versione = [string]$p.DisplayVersion; icona = [string]$p.DisplayIcon; dove = [string]$p.InstallLocation })
+      $null = $out.Add(@{ nome = [string]$p.DisplayName; versione = [string]$p.DisplayVersion; icona = [string]$p.DisplayIcon; dove = [string]$p.InstallLocation; ramo = $k[0]; chiave = [string]$p.PSChildName; editore = [string]$p.Publisher; togli = [string]$p.UninstallString; quieto = [string]$p.QuietUninstallString; msi = ($p.WindowsInstaller -eq 1) })
     }
   }
   Elenco $out
