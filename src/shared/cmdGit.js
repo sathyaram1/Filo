@@ -272,7 +272,8 @@
   // CREANO (2) con un operando; `checkout` e `stash` hanno anche forme distruttive (3).
   const GIT_DUAL = {
     tag:(cmd) => (hasOperand(gitArgsAfterSub(cmd)) ? 2 : 1),
-    branch: (cmd) => (hasOperand(gitArgsAfterSub(cmd)) ? 2 : 1),
+    // `--edit-description` apre l'editor e scrive la descrizione del ramo.
+    branch: (cmd) => { const args = gitArgsAfterSub(cmd); return hasOperand(args) || conOpzione(args, 'edit-description') ? 2 : 1; },
     // `git checkout` è distruttivo quando prende di mira un pathspec: ripristina i file dal ref
     // buttando via le modifiche locali → 3. Cambio o creazione di ramo restano 2.
     checkout: (cmd) => {
