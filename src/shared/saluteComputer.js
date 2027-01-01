@@ -74,7 +74,7 @@
   ];
   const protetto = (voce) => {
     const t = [voce.nome, voce.editore, voce.file].map(piatto).join(' ');
-    return PROTETTI.some((re) => re.test(t));
+    return PROTETTI.some((re) => re.test(t)) || SS().eAntivirus({ nome: t });
   };
   const CATEGORIE_SPENTE = ['giochi', 'messaggi', 'musica', 'aggiornatore', 'assistente_negozio', 'ufficio', 'browser', 'altro'];
 
