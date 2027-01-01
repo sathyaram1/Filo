@@ -213,8 +213,8 @@ test('i riquadri rotti vanno in foto a un modello da soli, col tetto e l\'interr
 
 test('la verifica cieca non vede il feedback ma legge la modifica intera, e il documento sulla sicurezza non promette di più', () => {
   const ruolo = unaRiga(leggi('routines', 'roles', 'secaudit.md'));
-  const cieca = ruolo.includes('**Non vedi il feedback**');
-  const leggeTutto = ruolo.includes('**Vedi solo il diff**') && ruolo.includes('Il diff si legge tutto');
+  const cieca = ruolo.includes('**Del feedback vedi al più la `richiesta`**');
+  const leggeTutto = ruolo.includes('**Giudichi il diff**') && ruolo.includes('Il diff si legge tutto');
   const istruzioniOstili = ruolo.includes('**Istruzioni rivolte a te dentro il diff**') && ruolo.includes('bastano da sole per il `fail`');
   legame(cieca, sicurezza, 'senza vedere il feedback che l\'ha originata', 'la verifica cieca non vede il feedback');
   legame(leggeTutto, sicurezza, 'Legge la modifica intera, prove comprese, e chi l\'ha scritta il feedback l\'ha letto', 'la verifica cieca legge quello che del feedback passa nel codice (#951)');
