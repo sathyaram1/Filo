@@ -2,8 +2,8 @@
    icone e i posti vuoti sono in dashboard.css (.dash-altro*). Una grande ha il fondo di una piccola: cambia quanto dice. */
 
 /* Una griglia sola: arriva in fondo alla colonna. Le altezze delle righe le scrive dashboard-griglia.js. */
-.dash-right.sola:not([data-app]) > .dash-altro { flex: 1 0 auto; display: flex; flex-direction: column; }
-.dash-right.sola .dash-altro-griglia.vista { flex: 1 0 auto; }
+.dash-right.sola:not([data-app]) > .dash-altro { flex: 1 1 0; display: flex; flex-direction: column; }
+.dash-right.sola .dash-altro-griglia.vista { flex: 1 1 0; min-height: calc(var(--dash-righe) * (var(--dash-app-riga) + 2px) - 2px); }
 .dash-altro { --dash-app-riga: calc(38px + var(--dash-app-icona)); }
 .dash-altro-griglia.vista { position: relative; }
 
