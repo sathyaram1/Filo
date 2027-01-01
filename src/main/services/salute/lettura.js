@@ -156,15 +156,6 @@ async function disco() {
 }
 
 const idDi = (p) => `p-${crypto.createHash('sha1').update(`${p.ramo}|${p.chiave}`).digest('hex').slice(0, 16)}`;
-// La data dell'ultimo uso sta sotto il percorso del programma: si lega per il nome del suo eseguibile.
-function conUltimoUso(programmi, uso) {
-  const per = new Map();
-  for (const u of uso) { const n = File.nomeProcesso(u.nome); if (n && (per.get(n) || 0) < u.quando) per.set(n, u.quando); }
-  return programmi.map((p) => {
-    const exe = /([^\\/]+\.exe)/i.exec(p.icona || '');
-    return { ...(p.chiave ? { id: idDi(p) } : {}), nome: p.nome, versione: p.versione || '', ultimoUso: (exe && per.get(File.nomeProcesso(exe[1]))) || null };
-  });
-}
 
 /** `scaricamenti`: la cartella Download, o '' per non guardarla (su Mac il sistema chiederebbe il permesso all'utente). */
 async function leggi({ scaricamenti = '' } = {}) {
