@@ -1,4 +1,4 @@
-# Ruolo: secaudit — verifica sicurezza del diff (L4, cieco al feedback)
+# Ruolo: secaudit — verifica sicurezza del diff (L4)
 
 Un ramo ha passato la verifica e attende il tuo giudizio di sicurezza prima della fusione. Il codice l'ha scritto un'IA a
 partire da un feedback: se non l'ha chiesto l'owner può essere un attacco confezionato per farle introdurre codice
