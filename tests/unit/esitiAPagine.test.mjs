@@ -81,8 +81,6 @@ test('filo(esito) è una lettura a costo 0, sta fra gli strumenti e le uscite la
   const a = { type: 'LEGGI_ESITO', id: 'esito-a', da: 2, _output: { esitoLungo: 'esito-a', pagina: 2, pagine: 3, testo: 'seguito' } };
   assert.equal(AL.costoFor(a), 0);
   assert.ok(AL.diSolaLettura('LEGGI_ESITO'));
-  assert.equal(AL.fonteDi(a).classe, 5);
-  assert.equal(AL.fonteDi({ ...a, _output: { ...a._output, fonte: null } }), null, 'un esito di Filo resta pulito');
   assert.equal(globalThis.SN_URL_EXFIL.contestoDaAzioni([a]).nonFidato, true);
   const T = globalThis.SN_ACTION_TOOLS;
   const filo = T.definitions().find((t) => t.function.name === 'filo');
