@@ -911,10 +911,23 @@ async function controlla() {
       return (await proponi({ lettura: l, promesso })).esito;
     }
     if (!cfg.acceso) return 'spenta';
-    if (s.letta && _dip.adesso() - s.letta < cfg.ogniGiorni * GIORNO) return 'attesa';
-    if (_dip.fermo() < PAUSA_S) return 'in uso';
-    return (await proponi()).esito;
+    const fermoS = _dip.fermo();
+    if (fermoS < lunga.PRESENTE_S && await lunga.parla(cfg, _dip.disco)) return 'detto';
+    // Un calo di spazio appena visto si riguarda il giorno dopo.
+    if (s.letta && _dip.adesso() - s.letta < (s.calo ? 1 : cfg.ogniGiorni) * GIORNO) return (await lunga.lavora(cfg, fermoS)) || 'attesa';
+    if (fermoS < PAUSA_S) return 'in uso';
+    const l = await guarda();
+    const { esito } = await proponi({ lettura: l, conCalma: true });
+    await lunga.leggero(l, cfg);
+    return esito;
   } finally { alLavoro = false; }
+}
+// «Guarda adesso»: il piano, e anche ciò che il controllo leggero guarda da solo.
+async function guardaAdesso() {
+  const l = await guarda({ chiesto: true });
+  const r = await proponi({ chiesto: true, lettura: l });
+  await lunga.leggero(l, await normale(config), { chiesto: true });
+  return { ...r, domande: (await lunga.inAttesa()).length };
 }
 // Il resoconto si completa nello stesso messaggio, con ciò che il computer dice adesso.
 async function dopoIlRiavvio() {
