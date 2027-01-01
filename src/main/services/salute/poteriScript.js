@@ -30,7 +30,7 @@ function passo(v, { mio = false } = {}) {
   }
   if (v.tipo === 'programma') {
     if (!(mio ? ['HKCU'] : ['HKLM', 'HKLM32']).includes(v.ramo)) no('ramo');
-    if (!CHIAVE.test(String(v.chiave))) no('programma');
+    if (!SS().chiaveBuona(v.chiave)) no('programma');
     if (!['msi', 'quieto', 'inno', 'nsis', 'opera', 'mano'].includes(v.come)) no('modo');
     return { id, tipo: 'programma', limite, ramo: v.ramo, chiave: String(v.chiave), nome: String(v.nome), come: v.come, antivirus: v.antivirus === true };
   }
