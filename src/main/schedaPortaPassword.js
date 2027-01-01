@@ -12,7 +12,7 @@ const STACCO = 12;
 // Un clic o un Invio partiti prima di leggerla non valgono un sì.
 const ARMA_MS = 500;
 const PAGINA = 'filo://shell/porta-password.html';
-const FAI = new Set(['scelta', 'si', 'no', 'riprova', 'riapri', 'scegli', 'file', 'quali', 'indietro']);
+const FAI = new Set(['scelta', 'si', 'no', 'riprova', 'riapri', 'scegli', 'file', 'quali', 'indietro', 'cestina']);
 const QUALI = new Set(['nuove', 'uguali', 'diverse']);
 
 const aperte = new Map();
