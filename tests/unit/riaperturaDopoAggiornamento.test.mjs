@@ -74,6 +74,6 @@ test('massimizzata e ridotta a icona si riapre così, anche dopo due aggiornamen
   Riapertura.segui(piccola);
   piccola.maximize();
   piccola.unmaximize();
-  piccola.minimize();
+  piccola.riduci();
   assert.equal(Riapertura.fotografa(piccola).massimizzata, false, 'tornata piccola prima di ridurla');
 });
