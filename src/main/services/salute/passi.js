@@ -89,8 +89,8 @@ function dopoRiavvio(p, offerte) {
   const resta = [];
   for (const v of p.fatte) {
     if (!v.riavvio) { resta.push(v); continue; }
-    const fatto = v.tipo === 'bios' ? S() && SS().confronta((offerte.bios || {}).versione, v.nuova.versione) === 0 || !ancora.has(v.uid) : !v.uid || !ancora.has(v.uid);
-    if (fatto) resta.push({ ...v, riavvio: false });
+    const letta = v.tipo === 'bios' && v.prima && offerte.bios && offerte.bios.versione;
+    if (letta ? letta !== v.prima : !ancora.has(v.uid)) resta.push({ ...v, riavvio: false });
     else p.saltate.push({ id: v.id, tipo: v.tipo, nome: v.nome, causa: 'uguale' });
   }
   p.fatte = resta;
