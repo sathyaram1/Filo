@@ -144,6 +144,9 @@ const OPERAZIONI = {
   elimina: ({ id, tutte }) => (id || tutte === true ? cassaforte().elimina(tutte === true ? '' : String(id)) : { ok: false, code: 'assente' }),
   mai: ({ origine, mai }) => (mai ? cassaforte().escludi(origine) : cassaforte().riammetti(origine)),
   importaScegli: (_m, win) => scegliCsv(win),
+  // Un file lasciato sulla pagina: solo se è un CSV, e di ciò che c'è dentro tornano solo i conti.
+  importaFile: ({ file }) => (typeof file === 'string' && path.isAbsolute(file) && /\.csv$/i.test(file) ? leggiCsv(file)
+    : { ok: false, error: 'Qui puoi lasciare il file con le password esportate da un browser.' }),
   importa: ({ gettone, usaFile }) => {
     if (!inArrivo || inArrivo.gettone !== gettone) return { ok: false, error: 'Scegli di nuovo il file.' };
     const r = cassaforte().importa(inArrivo.voci, { aggiorna: usaFile === true });
