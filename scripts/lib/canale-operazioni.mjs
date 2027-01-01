@@ -46,7 +46,8 @@ export function testoSegnalaRiuscita(body = {}) {
   const dove = (body.nota && note) || body.num || body.id;
   if (body.nota && body.fusioneAMeta) return `OK: aggiunta come nota a ${dove}, fuso a metà (l'app su main di Filo, il server non ancora): il rosso del server può venire da lì. Non riprovare: se resta dopo la fusione intera lo dice la pubblicazione del server.`;
   if (body.nota) return `OK: aggiunta come nota a ${dove}, che segue già lo stesso rosso su main: non riprovare.`;
-  return `OK: segnalazione ${dove} aperta (${body.fiducia === 'fidato' ? 'fidata' : 'non fidata'}).`;
+  const resto = note ? ` per le sole prove nuove; quelle già seguite sono una nota su ${note}` : '';
+  return `OK: segnalazione ${dove} aperta (${body.fiducia === 'fidato' ? 'fidata' : 'non fidata'})${resto}.`;
 }
 
 /** La riga di `rapporto` riuscito: un parziale (#2303.1) lascia il compito aperto, e chi lavora deve saperlo. PURA. */
