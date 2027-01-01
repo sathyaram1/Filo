@@ -128,7 +128,7 @@
     // #4268 — toccare il computer chiede il sì col testo del piano davanti; togliere dal piano, fermare e rimettere no.
     SALUTE_COMPUTER: {
       campo: null,
-      costo: (a) => ({ guarda: 0, stato: 0, sistema: 2 }[String((a && a.operazione) || '')] ?? 1),
+      costo: (a) => ({ guarda: 0, stato: 0, spazio: 0, trovati: 0, leggi_tutto: 0, sistema: 2 }[String((a && a.operazione) || '')] ?? 1),
       // I nomi dei programmi li sceglie chi li fa.
       fonte: (a, out) => ([...(out.nomi || []), ...(out.lasciati || [])].length
         ? { classe: 3, campo: null, chiave: 'sistema:avvii', motivo: 'ho letto i nomi dei programmi che partono da soli, che non hai scritto tu' } : null),
@@ -139,10 +139,10 @@
         if (op === 'lascia') return ['Non toccare ', nome, ' quando sistemo il computer'];
         if (op === 'riammetti') return ['Rimettere nel piano ', nome];
         if (op === 'rimetti') return a.nome || a.gruppo ? ['Rimettere al suo posto ', nome] : 'Rimettere tutto quello che ho tolto dal computer';
-        return { guarda: 'Guardare come sta il computer', stato: 'Leggere cosa ho sistemato nel computer', ferma: 'Fermare la sistemazione del computer', annulla: 'Rimettere il computer com\'era', no: 'Lasciare il computer com\'è' }[op] || 'La salute del computer';
+        return { spazio: 'Guardare chi ha preso spazio sul disco', trovati: 'Rileggere cosa ho trovato nel computer', leggi_tutto: 'Leggere tutto il disco', guarda: 'Guardare come sta il computer', stato: 'Leggere cosa ho sistemato nel computer', ferma: 'Fermare la sistemazione del computer', annulla: 'Rimettere il computer com\'era', no: 'Lasciare il computer com\'è' }[op] || 'La salute del computer';
       },
       describeDone: (a) => ({
-        guarda: 'Guardato il computer', stato: 'Riletto cosa ho sistemato', lascia: 'Piano aggiornato', riammetti: 'Piano aggiornato', sistema: 'Sistemo il computer', ferma: 'Mi fermo', annulla: 'Computer rimesso com\'era', rimetti: 'Rimesso al suo posto', no: 'Computer lasciato com\'è',
+        spazio: 'Guardo chi ha preso spazio', trovati: 'Riletto cosa ho trovato', leggi_tutto: 'Leggo tutto il disco', guarda: 'Guardato il computer', stato: 'Riletto cosa ho sistemato', lascia: 'Piano aggiornato', riammetti: 'Piano aggiornato', sistema: 'Sistemo il computer', ferma: 'Mi fermo', annulla: 'Computer rimesso com\'era', rimetti: 'Rimesso al suo posto', no: 'Computer lasciato com\'è',
       }[String((a && a.operazione) || '')] || 'La salute del computer'),
     },
     BLUETOOTH: {

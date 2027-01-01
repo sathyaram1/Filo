@@ -7,6 +7,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { variabileDiProva } = require('../variabiliDiProva');
+const { mentreFermo } = require('./mentreFermo');
 
 const R = () => globalThis.SN_RIFLESSIONE;
 const P = () => globalThis.SN_PAROLE_BARRA;
@@ -18,9 +19,6 @@ const Filo = () => require('./ilFilo');
 const CARTELLA = path.join(__dirname, '..', '..', 'argomenti');
 const STATO = 'filo_riflessione';
 const GIRO_MS = 30 * 1000;
-// Mentre lavora guarda più spesso: chi torna non deve accorgersi di niente.
-const VEGLIA_MS = 1000;
-const TORNATO_S = 5;
 const MAX_GIORNATA = 90000;
 const MINUTO = 60 * 1000;
 // Quanto si aspetta prima di riprovare, per tipo di errore.
@@ -429,12 +427,10 @@ async function guarda() {
   if (!d.parte && !(soloCompiti(d) && await require('./compitiRicorrenti').daFareOggi())) return d;
   d = R().decidi({ ...base, batteria: await _dip.batteria() });
   if (!d.parte && !soloCompiti(d)) return d;
-  const stop = new AbortController();
-  const veglia = setInterval(() => { try { if (_dip.fermo() < TORNATO_S || _dip.incognito()) stop.abort(); } catch (_) {} }, VEGLIA_MS);
-  try {
-    if (!d.parte) return await poiCompiti({ parte: true, giorno: R().giornoDi(adesso) }, stop.signal);
-    return await poiCompiti({ ...d, ...(await rifletti(d.giorno, stop.signal)) }, stop.signal);
-  } finally { clearInterval(veglia); }
+  return mentreFermo(async (segnale) => {
+    if (!d.parte) return poiCompiti({ parte: true, giorno: R().giornoDi(adesso) }, segnale);
+    return poiCompiti({ ...d, ...(await rifletti(d.giorno, segnale)) }, segnale);
+  }, { fermo: () => _dip.fermo(), basta: () => _dip.incognito() });
 }
 
 // Quello che Preferenze dice accanto al costo: quanto è durata l'ultima, e se l'ha fermata il tetto.

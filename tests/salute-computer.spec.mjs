@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { home, modelloFinto } from './helpers/chatFinta.mjs';
+import { riempi } from './helpers/cassaforte.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { homeIntera } from './helpers/tastiHome.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
@@ -234,4 +235,117 @@ test('un computer in ordine non scrive niente da solo, e da Preferenze lo dice',
   await pref.locator('#saluteGuarda').click();
   await expect(pref.locator('#saluteEsito')).toContainText('è in ordine. Liberi 300 GB su 476 GB');
   await expect(casa.locator('.dash-salute')).toHaveCount(0);
+});
+
+// ── #4270: la lettura di tutto il disco e i controlli dopo ──────────────────
+const DISCO_JS = join(dirname(FILE_JS), 'disco.js');
+// La casa che si legge è una cartella della prova: le foto copiate tre volte sono vere, il giorno e chi è al computer no.
+async function casaDaLeggere(app) {
+  await computer(app, { liberi: 300, conFile: false });
+  const casa = cartellaTemporanea('filo-salute-casa-');
+  const scrivi = (p, b, anni = 0) => {
+    const x = join(casa, p);
+    mkdirSync(dirname(x), { recursive: true });
+    writeFileSync(x, b);
+    const d = new Date(Date.now() - anni * 365 * 86400000);
+    utimesSync(x, d, d);
+    return x;
+  };
+  await app.evaluate((_e, { casa, DISCO_JS }) => {
+    const D = process.mainModule.require(DISCO_JS);
+    const { gruppi } = D;
+    D.gruppi = (i) => gruppi(i, { minimo: 1 }); // mezzo GB di copie non si scrive in una prova
+    const g = Object.assign(globalThis.__salute, { fermo: 3600, corrente: true, quando: new Date().setHours(23, 30, 0, 0), pagine: [] });
+    const { apriPassword } = process.mainModule.require(DISCO_JS.replace(/services.salute.disco\.js$/, 'propostaEmail.js'));
+    const File = process.mainModule.require(DISCO_JS.replace(/disco\.js$/, 'file.js'));
+    globalThis.SN_SALUTE_MAIN.imposta({
+      togli: File.togli, fermo: () => g.fermo, corrente: () => g.corrente, carico: () => 0, adesso: () => g.quando, apriPagina: (a) => { g.pagine.push(a); apriPassword(null, a); },
+      luoghi: (o) => ({ ...D.luoghi({ casa, env: {}, piattaforma: 'linux', ...o }), escluse: [] }), radici: () => [casa],
+    });
+  }, { casa, DISCO_JS });
+  const poi = (cosa) => app.evaluate((_e, c) => { Object.assign(globalThis.__salute, c); }, cosa);
+  const mattina = () => app.evaluate(() => { const g = globalThis.__salute; g.quando = new Date(g.quando + 86400000).setHours(9, 0, 0, 0); g.fermo = 2; });
+  return { scrivi, poi, mattina };
+}
+
+test('la notte legge il disco, la mattina una domanda sola: l\'utente sceglie la copia che resta, e «Lasciale tutte» si ricorda', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  const pc = await casaDaLeggere(app);
+  const MB = 1024 ** 2;
+  const foto = [['Foto', 3], ['Desktop/Foto backup', 2], ['Downloads/Foto', 1]].map(([d, a]) => [0, 1].map((i) => pc.scrivi(`${d}/img${i}.jpg`, Buffer.alloc(2 * MB, `f${i}`), a)));
+  const ci = () => foto.map((l) => l.map((p) => existsSync(p)));
+  const casa = await home(app);
+  expect(await controlla(app), 'il primo sguardo').toBe('niente');
+  await pc.poi({ corrente: false });
+  expect(await controlla(app)).toBe('a batteria');
+  await pc.poi({ corrente: true });
+  expect(await controlla(app)).toBe('letto');
+  await expect(casa.locator('.dash-salute'), 'di notte non scrive a nessuno').toHaveCount(0);
+  await pc.mattina();
+  expect(await controlla(app)).toBe('detto');
+  const m = casa.locator('.dash-bubble.dash-salute-trovato');
+  await expect(m).toContainText('Tre copie identiche degli stessi 2 file occupano 12 MB. Ne tengo una e metto le altre da parte 30 giorni? Poi si liberano 8 MB.');
+  await expect(m.locator('.dash-salute-azioni button')).toHaveText(['Tieni solo quella in «Foto»', 'Lasciale tutte']);
+  await dueTemi(casa, 'trovato');
+
+  await m.locator('.filo-spiega').click();
+  const righe = casa.locator('.filo-spiega-riquadro .dash-salute-riga');
+  await expect(righe).toHaveCount(3);
+  await expect(righe.filter({ hasText: 'questa resta' })).toHaveCount(1);
+  await dueTemi(casa, 'trovato-riquadro');
+  await righe.filter({ hasText: 'Foto backup' }).click({ button: 'right' });
+  await expect.poll(() => menuDi(casa).scritte()).toEqual(expect.arrayContaining(['Tieni questa', 'Mostra nella cartella']));
+  await menuDi(casa).scegli('Tieni questa');
+  await casa.keyboard.press('Escape');
+  const clic = Date.now();
+  // Due clic per sbaglio, il secondo sul pulsante che compare lì: non annulla e non elimina.
+  await m.getByRole('button', { name: 'Tieni solo quella in «Foto backup»' }).dblclick({ delay: 120 });
+  await expect(m).toContainText('8 MB da parte, si liberano il');
+  console.log(`[misura] dal sì alle copie tolte: ${Date.now() - clic} ms`);
+  expect(ci()).toEqual([[false, false], [true, true], [false, false]]);
+  await dueTemi(casa, 'trovato-tolto');
+  await m.getByRole('button', { name: 'Annulla' }).click();
+  await expect.poll(() => ci().flat().filter(Boolean).length).toBe(6);
+
+  const pref = await openTab('filo://preferences/preferences.html#sec-salute');
+  await expect(pref.locator('.salute-domanda')).toHaveCount(1);
+  await expect(pref.locator('#saluteLetturaStato')).toContainText('Disco letto il');
+  await pref.locator('#saluteAccesa').scrollIntoViewIfNeeded();
+  await dueTemi(pref, 'lettura');
+  await m.getByRole('button', { name: 'Lasciale tutte' }).click();
+  await expect(m).toContainText('Va bene, lo lascio com\'è.');
+  await expect(pref.locator('#saluteDomandeBlocco')).toBeHidden();
+  await expect(pref.locator('#saluteFermi')).toContainText('Copie in');
+  await pc.mattina();
+  await pref.locator('#saluteLeggi').click();
+  await expect(pref.locator('#saluteLeggi')).toHaveText('Leggi di nuovo');
+  expect(await controlla(app)).not.toBe('detto');
+  await expect(m).toHaveCount(1);
+});
+
+test('un file di password esportato: Filo lo dice dal nome, «Porta in Password» lo importa, e buttato il file la domanda si chiude', async ({ app }) => {
+  const pc = await casaDaLeggere(app);
+  const file = pc.scrivi('Desktop/Chrome Passwords.csv', 'name,url,username,password,note\r\nbanca,https://banca.example/login,anna,Segreta-1,\r\n');
+  await riempi(app);
+  await app.evaluate(({ shell }) => { shell.trashItem = async (f) => { process.getBuiltinModule('node:fs').rmSync(f); }; });
+  const casa = await home(app);
+  await controlla(app);
+  await pc.mattina();
+  expect(await controlla(app)).toBe('detto');
+  const m = casa.locator('.dash-bubble.dash-salute-trovato');
+  await expect(m).toContainText('Sulla scrivania c\'è un elenco di password esportato da un browser');
+  await dueTemi(casa, 'password');
+  await m.locator('.filo-spiega').click();
+  await expect(casa.locator('.filo-spiega-riquadro')).toContainText('Chrome Passwords.csv');
+  await casa.keyboard.press('Escape');
+  await m.getByRole('button', { name: 'Porta in Password' }).click();
+  let pagina = null;
+  await expect.poll(() => { pagina = app.windows().find((p) => p.url().startsWith('filo://password/')); return !!pagina; }).toBe(true);
+  await expect.poll(() => confirmText(pagina)).toContain('1 password nuova da aggiungere.');
+  await clickConfirm(pagina, 'ok');
+  await expect.poll(() => confirmText(pagina)).toContain('le password sono in chiaro');
+  await clickConfirm(pagina, 'ok');
+  await expect.poll(() => existsSync(file)).toBe(false);
+  await expect(m).toContainText('Non c\'è più niente da fare.');
+  expect(await app.evaluate(() => JSON.stringify(globalThis.__salute.chiamate))).toBe('[]');
 });

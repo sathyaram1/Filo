@@ -10,6 +10,8 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { dentro } = require('../dentroCartella');
+const Copie = require('./copie');
+const { pesaCartella } = require('./disco');
 
 const S = () => globalThis.SN_SALUTE || require('../../../shared/saluteComputer.js');
 const NomiFile = () => require('../nomiFile');
@@ -248,9 +250,18 @@ async function cache(processi, { piattaforma = process.platform, R = radici() } 
   return out;
 }
 
+// Le cartelle che l'elenco di sopra spiega già.
+const cartelleCache = async (R = radici()) => (await Promise.all(CACHE_NOTE.flatMap((c) => c[process.platform] || []).map((d) => espandi(d, R)))).flat();
+
 // ── L'ultimo controllo, e il gesto ──────────────────────────────────────────
 // Il piano può essere di ore o di giorni prima: qui si riguarda il disco, voce per voce. '' se si può, o la causa.
+const PESANTI = new Set(['disco', 'modello', 'resto']);
 async function ricontrolla(v, { processi = [], programmi = null, adesso = Date.now() } = {}) {
+  if (v.tipo === 'doppi') return '';
+  if (PESANTI.has(v.tipo)) {
+    const x = await pesaCartella(v.percorso);
+    return x && Math.round(x.m) === Math.round(v.m) && !(await inGit(v.percorso)) ? '' : 'cambiato';
+  }
   if (v.tipo === 'cache') return !notaDi(v) ? 'cambiato' : aperto(notaDi(v).processi, processi) ? 'aperto' : '';
   if (v.tipo === 'temporaneo') return '';
   if (!(v.tipo === 'zip' ? /\.zip$/i : /\.(exe|msi)$/i).test(v.percorso || '')) return 'cambiato';
@@ -290,6 +301,10 @@ async function togli(v, { dir, adesso = Date.now(), ...resto } = {}) {
   const no = await ricontrolla(v, { ...resto, adesso });
   if (no) return { ok: false, causa: no };
   try {
+    if (v.tipo === 'doppi') {
+      const r = await Copie.custodisci({ insiemi: v.insiemi, adesso, scade: adesso + S().GIORNI_CUSTODIA * GIORNO }, { dir, inGit });
+      return r ? { ok: true, peso: r.peso, custodia: r.id, lasciati: r.lasciati, quante: r.quante } : { ok: false, causa: 'cambiato' };
+    }
     if (v.tipo === 'cache' || v.tipo === 'temporaneo') {
       let tolti = 0;
       let causa = '';
@@ -365,31 +380,52 @@ async function libera(dir, s) {
 async function rimetti(dir, id) {
   const s = (await custoditi(dir)).find((x) => x.id === id);
   if (!s) return { ok: false, causa: 'cambiato' };
+  if (s.pezzi) {
+    if (!await Copie.rimetti(s)) return { ok: false, causa: 'permesso', nome: s.nome };
+    await libera(dir, s);
+    return { ok: true, nome: s.nome, percorso: s.percorso, scheda: s };
+  }
   await fsp.mkdir(path.dirname(s.percorso), { recursive: true }).catch(() => {});
-  const r = await NomiFile().spostaLibero(s.file, path.dirname(s.percorso), s.nome);
+  const r = await NomiFile().spostaLibero(s.file, path.dirname(s.percorso), s.nome, { cartella: await cartellaVera(s.file) });
   if (!r.ok) return { ok: false, causa: causaDi(r.causa), nome: s.nome };
   await libera(dir, s);
   return { ok: true, nome: r.nome, percorso: r.a, scheda: s };
 }
-// A scadenza lo spazio si libera. Uno zip il cui estratto intanto è cambiato è l'unico originale rimasto: torna a posto.
+// Elimina per davvero. Uno zip il cui estratto intanto è cambiato, o una copia rimasta sola, sono l'unico originale:
+// tornano a posto. → i nomi di ciò che è tornato.
+async function elimina(dir, s) {
+  if (s.pezzi) {
+    const r = await Copie.elimina(s);
+    if (r.finita) await libera(dir, s);
+    return Array(r.tornate).fill(s.nome);
+  }
+  if (s.tipo === 'zip') {
+    const voci = await indiceZip(s.file).catch(() => null);
+    if (!voci || !(await estrattoUguale(voci, s.base, { contenuto: true }))) {
+      const r = await rimetti(dir, s.id);
+      return r.ok ? [r.nome] : [];
+    }
+  }
+  await fsp.rm(s.file, { force: true, recursive: true });
+  await libera(dir, s);
+  return [];
+}
+// A scadenza lo spazio si libera.
 async function scaduti(dir, adesso = Date.now()) {
   const tornati = [];
   for (const s of await custoditi(dir)) {
     if (s.scade > adesso) continue;
-    if (s.tipo === 'zip') {
-      const voci = await indiceZip(s.file).catch(() => null);
-      if (!voci || !(await estrattoUguale(voci, s.base, { contenuto: true }))) {
-        const r = await rimetti(dir, s.id);
-        if (r.ok) tornati.push(r.nome);
-        continue;
-      }
-    }
-    try { await fsp.rm(s.file, { force: true }); await libera(dir, s); } catch (_) { /* in uso: si riprova al giro dopo */ }
+    try { tornati.push(...await elimina(dir, s)); } catch (_) { /* in uso: si riprova al giro dopo */ }
   }
   return tornati;
 }
+async function eliminaSubito(dir, id) {
+  const s = (await custoditi(dir)).find((x) => x.id === id);
+  if (!s) return { ok: false, causa: 'cambiato' };
+  try { const tornati = await elimina(dir, s); return { ok: true, tornati: tornati.length }; } catch (e) { return { ok: false, causa: causaDi(e) }; }
+}
 
 module.exports = {
-  idDi, installatori, zip, temporanei, cache, ricontrolla, togli, custoditi, rimetti, scaduti, radici, nomeProcesso,
+  idDi, installatori, zip, temporanei, cache, cartelleCache, ricontrolla, togli, custoditi, rimetti, scaduti, eliminaSubito, radici, nomeProcesso,
   _prove: { indiceZip, estrattoUguale, versioneAlmeno, programmaDi, eInstallatore, CACHE_NOTE, inGit },
 };

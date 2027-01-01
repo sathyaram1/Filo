@@ -6,8 +6,36 @@
 
   if (!global.SN_SALUTE && typeof require === 'function') require('./saluteComputer.js');
 
-  function setters({ parsePrefBool, durataDetta }) {
+  function setters({ parsePrefBool, durataDetta, parseItalianNumber, conVirgola }) {
+    const interruttore = (campo, nome, aiuto, keys) => ({
+      scrive: [`salute.${campo}`],
+      costo: 1,
+      aiuto: `true | false (${aiuto})`,
+      keys: [...keys, `salute.${campo}`],
+      build(v) {
+        const b = parsePrefBool(v);
+        return b === null ? null : { partial: { salute: { [campo]: b } }, label: `${nome} → ${b ? 'attiva' : 'spenta'}` };
+      },
+    });
     return [
+      interruttore('spazio', 'Lettura del disco', 'di notte Filo legge il disco, trova doppioni e cose dimenticate, e dice se lo spazio cala', ['lettura del disco', 'cerca i doppioni da solo', 'spazio sul disco da solo']),
+      interruttore('aggiornamenti', 'Avviso sugli aggiornamenti che non riescono', 'Filo dice se un aggiornamento di Windows fallisce da più di una settimana', ['avviso aggiornamenti falliti', 'aggiornamenti che non riescono']),
+      interruttore('programmi', 'Avviso sui programmi che partono da soli', 'Filo dice se un programma nuovo parte da solo o se uno tolto è tornato', ['avviso programmi nuovi', 'programmi che tornano da soli']),
+      interruttore('password', 'Ricerca dei file con password', 'Filo dice se un file dal nome contiene password; non lo apre', ['ricerca dei file con password', 'file con password in chiaro']),
+      interruttore('ricerca', 'Ricerca sulle cartelle che non si spiegano', 'un modello guarda nomi e pesi delle cartelle grosse dei programmi', ['ricerca sul disco', 'ricerca sulle cartelle grosse']),
+      {
+        scrive: ['salute.spesaMax'],
+        costo: 1,
+        aiuto: 'dollari 0,05-20 (quanto può spendere al mese la ricerca sulle cartelle grosse)',
+        keys: ['spesa della ricerca sul disco', 'tetto della ricerca sul disco', 'salute.spesamax'],
+        build(v) {
+          const n = parseItalianNumber(v);
+          if (!Number.isFinite(n)) return null;
+          const [min, max] = global.SN_SALUTE.LIMITI.spesaMax;
+          if (n < min || n > max) return { rifiuto: `${conVirgola(n)} $ è fuori dai limiti: da ${conVirgola(min)} a ${conVirgola(max)} $` };
+          return { partial: { salute: { spesaMax: n } }, label: `Spesa al mese della ricerca sul disco → ${conVirgola(n)} $` };
+        },
+      },
       {
         scrive: ['salute.acceso'],
         costo: 1,

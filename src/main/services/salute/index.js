@@ -52,7 +52,8 @@ async function carica() {
   if (stato) return stato;
   const s = await normale(() => Storage().getRaw(STATO, null));
   if (stato) return stato;
-  stato = { letta: 0, proposta: 0, detta: null, daNonToccare: [], spenti: {}, riaccesi: [], dubbiChiusi: [], piani: [], ...(s && typeof s === 'object' ? s : {}) };
+  // `trovati`, `disco`, `base`, `visti`, `cerca`, `spesa`: della lettura lunga e dei controlli (lunga.js).
+  stato = { letta: 0, proposta: 0, detta: null, daNonToccare: [], spenti: {}, riaccesi: [], dubbiChiusi: [], piani: [], trovati: [], disco: { visto: 0 }, ...(s && typeof s === 'object' ? s : {}) };
   // Un lavoro rimasto «in corso» è di un Filo che si è chiuso: riprende dal suo «Continua».
   for (const p of stato.piani) if (p.stato === 'lavoro') { p.stato = 'ferma'; p.interrotto = true; }
   return stato;
@@ -68,21 +69,22 @@ const pianoDi = (id) => stato.piani.find((p) => p.id === id) || null;
 const ultimo = (stati) => [...stato.piani].reverse().find((p) => stati.includes(p.stato)) || null;
 const attivo = (id, stati) => { const p = id ? pianoDi(id) : ultimo(stati); return p && stati.includes(p.stato) ? p : null; };
 const passata = (p, v) => p.fatte.some((x) => x.id === v.id) || p.saltate.some((x) => x.id === v.id);
-const nomiDaLasciare = () => stato.daNonToccare.map((x) => x.nome);
+// Una voce con la sua chiave vale per quella cosa sola: il nome di un file non deve fermare un programma che gli somiglia.
+const nomiDaLasciare = () => stato.daNonToccare.filter((x) => !x.chiave).map((x) => x.nome);
 
 // ── Scrivere nel filo ───────────────────────────────────────────────────────
 // Una richiesta fatta in chat ha la sua risposta: il messaggio aspetta che quel turno finisca, o ci finirebbe in mezzo.
 async function dopoIlTurno() {
   for (let n = 0; n < 1200 && _dip.turnoInCorso(); n++) await new Promise((r) => setTimeout(r, 150));
 }
-async function scrivi(testo, salute, { aspetta = true } = {}) {
-  if (aspetta) await dopoIlTurno();
+async function scrivi(testo, salute, { nome = false } = {}) {
+  await dopoIlTurno();
   return normale(async () => {
     const corrente = await require('../codaFilo').chatCorrente();
     const chat = corrente ? corrente.id : crypto.randomUUID();
-    // Solo la domanda sul dubbio porta un nome scritto da altri (sta nel file). Segnare anche gli altri messaggi farebbe
+    // Il dubbio e certe cose trovate (`nome`) portano un nome scritto da altri. Segnare anche gli altri messaggi farebbe
     // chiedere conferma a ogni «non toccare Java».
-    const esterno = salute && salute.tipo === 'dubbio' ? { esterno: globalThis.SN_FILO_CONTESTO.ESTERNO_RACCONTO } : {};
+    const esterno = nome || (salute && salute.tipo === 'dubbio') ? { esterno: globalThis.SN_FILO_CONTESTO.ESTERNO_RACCONTO } : {};
     const scritta = await globalThis.SN_FILO_CHATS.append(chat, { role: 'filo', text: testo, spontaneo: true, ...esterno, salute });
     const i = scritta ? scritta.messages.length - 1 : 0;
     const ts = (scritta && scritta.messages[i] && scritta.messages[i].ts) || new Date().toISOString();
@@ -100,8 +102,10 @@ function guarda({ chiesto = false } = {}) {
     const l = await _dip.leggi({ scaricamenti: process.platform === 'darwin' && !chiesto ? '' : _dip.scaricamenti() });
     const s = await carica();
     s.letta = _dip.adesso();
-    // Un avvio spento da Filo che ora parte l'ha riacceso l'utente: è una risposta, e non si ripropone.
-    for (const v of l.avvii) if (s.spenti[v.id]) { delete s.spenti[v.id]; if (!s.riaccesi.includes(v.id)) s.riaccesi.push(v.id); }
+    // Un avvio spento da Filo che ora parte: o l'ha riacceso l'utente, o si è rimesso da solo. Si chiede una volta, e il
+    // piano non lo ripropone.
+    const cfg = await normale(config);
+    for (const v of l.avvii) if (s.spenti[v.id]) { lunga.riacceso(s, v, s.spenti[v.id].ts, cfg); delete s.spenti[v.id]; if (!s.riaccesi.includes(v.id)) s.riaccesi.push(v.id); }
     l.avviiTotali = l.avvii.length;
     await salva();
     return l;
@@ -166,7 +170,7 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
   const superati = [];
   for (const x of s.piani) if (['proposta', 'vuota', 'ferma'].includes(x.stato)) { x.stato = 'superata'; superati.push(x.id); }
   s.piani = [...s.piani, p].slice(-PIANI_TENUTI);
-  if (!chiesto) s.proposta = _dip.adesso();
+  if (!chiesto) { s.proposta = _dip.adesso(); s.parlato = globalThis.SN_RIFLESSIONE.giornoDi(s.proposta); }
   if (!p.piano.voci.length) p.stato = 'solo testo';
   await salva();
   for (const id of superati) _dip.cambiata(id);
@@ -205,6 +209,13 @@ function eseguibile(id) {
 }
 // Ciò che la conferma mostra, e con cui si riconosce se intanto il piano è cambiato.
 async function daConfermare() {
+  const t = await inBallo();
+  if (t) {
+    const v = await lunga.vista(t.id);
+    const testo = v.testo.replace(/\*/g, '');
+    // Quale copia resta lo legge chi conferma; al modello va la frase senza il nome della cartella.
+    return { id: t.id, testo: v.resta ? `${testo} ${v.resta}` : testo, perModello: testo, impronta: crypto.createHash('sha1').update(JSON.stringify([v.pulsanti[0], v.righe.map((x) => [x.id, x.nome, x.peso])])).digest('hex') };
+  }
   await carica();
   const { p, error } = eseguibile('');
   if (!p) return { error };
@@ -214,6 +225,8 @@ async function daConfermare() {
 
 async function sistema(id) {
   const s = await carica();
+  const domanda = id && await lunga.vista(id);
+  if (domanda) return domanda.pulsanti.length ? { domanda: true, ...(await lunga.rispondi(id, domanda.pulsanti[0].risposta)) } : no(NON_CE);
   const e = id ? eseguibile(id) : no(NON_CE);
   if (!e.ok) return e;
   const { p } = e;
@@ -284,6 +297,7 @@ async function finisci(p) {
   const [d, a] = await Promise.all([_dip.disco(), _dip.avvii().catch(() => null)]);
   p.dopo = { liberi: d ? d.liberi : null, avvii: a ? a.length : null };
   const tolte = p.fatte.filter((v) => !v.tornata);
+  lunga.pulito(stato);
   p.stato = tolte.length ? 'fatto' : 'niente fatto';
   p.scade = _dip.adesso() + S().GIORNI_CUSTODIA * GIORNO;
   const rifatto = !!p.resoconto; // «Rifai»: il messaggio e la domanda ci sono già
@@ -372,6 +386,7 @@ async function rimetti({ refs = [], nome = '', gruppo = '' } = {}) {
     if (!buono) continue;
     fatti.push(t.nome);
     for (const p of stato.piani) for (const v of p.fatte || []) if (v.custodia === t.ref || (v.tipo === 'avvio' && v.id === t.ref)) v.tornata = true;
+    for (const x of stato.trovati) if (x.custodia === t.ref || (x.stato === 'spento' && x.avvio.id === t.ref)) Object.assign(x, { stato: 'detto', custodia: '' });
   }
   await salva('*');
   return fatti.length ? { ok: true, rimessi: fatti } : no(scelti.length ? 'non mi è riuscito: la cartella di prima non si lascia scrivere' : 'fra le cose che ho tolto non c\'è');
@@ -405,6 +420,7 @@ async function riammetti({ id = '', nome = '', gruppo = '' } = {}) {
   if (p && p.stato === 'lavoro') return no('sto lavorando sul piano a cui l\'utente ha detto sì: si rimette quando ho finito');
   const via = new Set(nome ? S().combaciano(nome, stato.daNonToccare.map((x, n) => ({ id: String(n), nome: x.nome }))).map((x) => Number(x.id)) : []);
   const tolte = stato.daNonToccare.filter((_, n) => via.has(n)).map((x) => x.nome);
+  lunga.riammessa(stato, stato.daNonToccare.filter((_, n) => via.has(n)).map((x) => x.chiave).filter(Boolean));
   stato.daNonToccare = stato.daNonToccare.filter((_, n) => !via.has(n));
   if (p) {
     const nomi = new Set(p.piano.lasciati.filter((x) => tolte.includes(x.nome)).map((x) => x.id));
@@ -428,6 +444,8 @@ async function aggiorna(p) {
   if (p.stato === 'ferma' && !resta) await sistema(p.id);
 }
 async function rifiuta(id, { sempre = false } = {}) {
+  const t = id || sempre ? null : await inBallo();
+  if (t) return lunga.rispondi(t.id, 'lascia');
   await carica();
   const p = pianoDi(id) || ultimo(['proposta']);
   if (p && p.stato === 'proposta') p.stato = 'rifiutata';
@@ -468,6 +486,7 @@ async function dubbio({ id, voce, risposta }) {
 // Mai un percorso: la pagina rimanda l'id, e il percorso lo ritrova il main.
 async function vista({ id, tipo = 'proposta', voce = '' }) {
   await carica();
+  if (tipo === 'trovato') return lunga.vista(id);
   const p = pianoDi(id);
   if (!p) return null;
   if (tipo === 'dubbio') {
@@ -506,6 +525,7 @@ async function vista({ id, tipo = 'proposta', voce = '' }) {
 async function dove({ id, voce, ref }) {
   await carica();
   if (ref) return ((await File.custoditi(_dip.cartella())).find((c) => c.id === ref) || {}).file || '';
+  if (await lunga.trova(id)) return lunga.dove(id, voce);
   const p = pianoDi(id);
   const v = p && [...p.fatte, ...p.piano.voci, ...(p.lettura.file || [])].find((x) => x.id === voce);
   if (!v) return '';
@@ -520,10 +540,11 @@ async function aperta() {
 }
 async function perPreferenze() {
   await carica();
-  return { tolti: await tolti(), daNonToccare: stato.daNonToccare.map((x) => x.nome), letta: stato.letta || null, guardando: !!leggendo };
+  return { tolti: await tolti(), daNonToccare: [...new Set(stato.daNonToccare.map((x) => x.nome))], letta: stato.letta || null, guardando: !!leggendo, lunga: await lunga.stato(), domande: await lunga.inAttesa() };
 }
 async function toglieDaNonToccare(nome) {
   await carica();
+  lunga.riammessa(stato, stato.daNonToccare.filter((x) => x.nome === nome).map((x) => x.chiave).filter(Boolean));
   stato.daNonToccare = stato.daNonToccare.filter((x) => x.nome !== nome);
   await salva('*');
   return { ok: true };
@@ -551,8 +572,8 @@ async function controlla() {
     const s = await carica();
     // Senza il nome del file: ciò che sta nel filo arriva al modello coi messaggi dopo.
     const tornati = (await File.scaduti(_dip.cartella(), _dip.adesso())).length;
-    if (tornati) await scrivi(`Ho rimesso in Download ${tornati === 1 ? 'uno zip che tenevo da parte' : `${tornati} zip che tenevo da parte`}: i file estratti nel frattempo sono cambiati, e l'originale sta solo lì.`, undefined);
-    if (!cfg.acceso) return 'spenta';
+    if (tornati) await scrivi(`Ho rimesso al suo posto ${tornati === 1 ? 'un file che tenevo' : `${tornati} file che tenevo`} da parte: l'altra copia nel frattempo è cambiata o non c'è più, e l'originale è questo.`, undefined);
+    if (!cfg.acceso) { await lunga.dimentica(s, { tutto: true }); return 'spenta'; }
     const { finita, da = 0 } = await _dip.intervista();
     if (finita) trovataAMeta = false; else if (trovataAMeta === null) trovataAMeta = !!s.letta;
     const lasciata = !finita && (trovataAMeta || (da > 0 && _dip.adesso() - da > GIORNO));
@@ -568,10 +589,34 @@ async function controlla() {
       await salva();
       return (await proponi({ lettura: l })).esito;
     }
-    if (s.letta && _dip.adesso() - s.letta < cfg.ogniGiorni * GIORNO) return 'attesa';
-    if (_dip.fermo() < PAUSA_S) return 'in uso';
-    return (await proponi()).esito;
+    const fermoS = _dip.fermo();
+    if (fermoS < lunga.PRESENTE_S && await lunga.parla(cfg, _dip.disco)) return 'detto';
+    // Un calo di spazio appena visto si riguarda il giorno dopo.
+    if (s.letta && _dip.adesso() - s.letta < (s.calo ? 1 : cfg.ogniGiorni) * GIORNO) return (await lunga.lavora(cfg, fermoS)) || 'attesa';
+    if (fermoS < PAUSA_S) return 'in uso';
+    const l = await guarda();
+    const { esito } = await proponi({ lettura: l });
+    await lunga.leggero(l, cfg);
+    return esito;
   } finally { alLavoro = false; }
+}
+// «Guarda adesso»: il piano, e anche ciò che il controllo leggero guarda da solo.
+async function guardaAdesso() {
+  const l = await guarda({ chiesto: true });
+  const r = await proponi({ chiesto: true, lettura: l });
+  await lunga.leggero(l, await normale(config), { chiesto: true });
+  return { ...r, domande: (await lunga.inAttesa()).length };
+}
+
+const lunga = require('./lunga')({
+  _dip, carica, salva, scrivi, proponi, spegni, riaccendi, inLavoro, impostazioni: () => normale(() => Storage().getSettings()),
+});
+// Un sì o un no scritto in chat vale per l'ultima cosa che Filo ha detto: una domanda, o il piano.
+async function inBallo() {
+  await carica();
+  const t = await lunga.ultima();
+  const p = ultimo(['proposta', 'ferma']);
+  return t && !(p && p.ts > t.detto) ? t : null;
 }
 let timer = null;
 function avvia() {
@@ -599,7 +644,9 @@ async function rimettiTutto() {
 
 module.exports = {
   imposta, avvia, controlla, guarda, proponi, daConfermare, sistema, ferma, annulla, rifai, tolti, rimetti, lascia, riammetti, rifiuta, dubbio,
-  vista, dove, aperta, perPreferenze, toglieDaNonToccare, inBreve, rimettiTutto,
-  _azzera() { stato = null; inAttesa = null; alLavoro = false; trovataAMeta = null; fermate.clear(); },
+  vista, dove, aperta, perPreferenze, toglieDaNonToccare, inBreve, rimettiTutto, guardaAdesso,
+  esportato: async (id) => { const t = await lunga.trova(id); return !!t && t.tipo === 'segreto' && t.k === 'esportato'; },
+  rispondi: lunga.rispondi, leggiTutto: lunga.comincia, fermaLettura: lunga.ferma, chiHaPreso: lunga.chiHaPreso, dimmi: lunga.dimmi, buttato: lunga.buttato,
+  _azzera() { stato = null; inAttesa = null; alLavoro = false; trovataAMeta = null; fermate.clear(); lunga._azzera(); },
 };
 globalThis.SN_SALUTE_MAIN = module.exports;
