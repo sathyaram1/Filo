@@ -7,7 +7,6 @@
 const Motore = require('../motorePagina');
 const PageRead = require('../pageRead');
 const Schede = require('../schedeAperte');
-const Fiducia = require('../fiduciaStore');
 const Storage = globalThis.SN_STORAGE;
 const { winOf, targetWebTab, schedeLeggibili, schedaDelWc } = require('../handlersComuni');
 const { schedaPerNumero } = require('../osservazioniPerModello');
