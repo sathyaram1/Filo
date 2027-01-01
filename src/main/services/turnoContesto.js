@@ -15,8 +15,6 @@ const Onboarding = globalThis.SN_ONBOARDING;
 const { contaSe, winOf } = require('./handlersComuni');
 const { getEffectiveSettings, modelForAction } = require('./impostazioniEffettive');
 const { ricordaLettoInChat } = require('./porteUscita');
-const { fontiDellaChat, segnaFonteLetta, segnaFonte, fonteDelMessaggio } = require('./autonomiaFonti');
-const PerimetroCompiti = require('./perimetroCompiti');
 const {
   notaDeiGettoni, observationsForPrompt, interruptedActionsForPrompt, toolResultText, editorFileSummariesList,
 } = require('./osservazioniPerModello');
