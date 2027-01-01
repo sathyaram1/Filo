@@ -6,6 +6,7 @@
   'use strict';
 
   // Nel main le carica il loader; negli unit test che caricano solo questo file le porta require.
+  if (!global.SN_SCRIVI_OVUNQUE && typeof require === 'function') require('./scriviOvunque.js');
   const PARTI = ['Comuni', 'Elenchi', 'Aspetto', 'Autonomia', 'AvvisiCentro', 'Bluetooth', 'Bordi', 'Campi', 'Cartelle', 'Categorie', 'Chat', 'Computer',
     'Correttore', 'LettoreAudio', 'Modelli', 'Pagine', 'Privacy', 'Schede', 'Sicurezza', 'Siti', 'Suoni', 'Tasti', 'Voce'];
   for (const parte of PARTI) {
