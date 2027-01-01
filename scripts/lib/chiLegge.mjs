@@ -223,9 +223,8 @@ const lettiPerSorgente = new WeakMap();
  * `lette`: le righe `[file, riga]` che leggono, di file in file, i nomi dichiarati fuori dalle funzioni sulle righe
  * `righe` di `rel`: nel file stesso, e in quelli fra `file` che nominano il suo modulo (il percorso o il suo SN_…) e un
  * nome che lui offre. Un nome messo in un'altra costante si segue anche lì. `dentro(file, riga)`: la riga sta in una
- * funzione eseguita, e a quella basta lei. `largo`: lì si legge la tabella intera, non la voce cambiata, e chi esegue
- * quella riga può non provare quella voce. `chiavi`: quelle delle voci cambiate. `adesso(rel)`: il testo dopo il cambio,
- * per non seguire i nomi che in una riga cambiata sono rimasti com'erano. PURO, salvo `sorgente` e `adesso`.
+ * funzione eseguita, e a quella basta lei. `chiavi`: quelle delle voci cambiate. `adesso(rel)`: il testo dopo il
+ * cambio, per non seguire i nomi che in una riga cambiata sono rimasti com'erano. PURO, salvo `sorgente` e `adesso`.
  */
 export function chiLegge({ rel, righe, file, sorgente, dentro, adesso = () => null }) {
   const ts = typescript();
