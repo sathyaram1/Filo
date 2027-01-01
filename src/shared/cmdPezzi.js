@@ -170,7 +170,7 @@
       if (ps && ch === '<' && dopo === '#') { i = fino(s, i + 2, '#>') + 1; continue; }
       if (ch === '#' && !cmd && inizioParola(cur, come)) { i = fino(s, i, '\n') - 1; continue; }
       if (ch === '<' || ch === '>' || (ch === '&' && dopo === '>')) {
-        if (dopo === '(') { chiudi(); i += 1; continue; }
+        if (dopo === '(') { chiudi(); parentesi = ultimo; i += 1; continue; }
         senzaFile();
         // `sh <<< testo` è `echo testo | sh`.
         if (posix && s.startsWith('<<<', i)) {
