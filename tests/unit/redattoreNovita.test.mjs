@@ -158,8 +158,8 @@ describe('il contesto del redattore', () => {
     const ctx = contestoRedattore({ blocco: minor, mese });
     assert.match(ctx, /il riquadro racconta il mese finito/);
     assert.match(ctx, /Il mese:\n1\. \[segnalazione 900\] Scelta del 30\.\n2\. Correzione scelta\.\n3\. \[segnalazioni 812, 815\] Ritoccata\./);
-    const r = controllaNovita({ versione: '0.4.0', punti: [punto(SFONDO)] }, { blocco: minor, mese });
-    assert.deepEqual(r.novita, { versione: '0.4.0', punti: [{ testo: SFONDO, segnalazione: 900 }], fonti: [{ righe: [impronta(scelta)] }], originali: [] });
+    const r = controllaNovita({ versione: '0.4.0', punti: [punto(SFONDO)] }, { blocco: minor, mese, minor: '0.4.0' });
+    assert.deepEqual(r.novita, { versione: '0.4.0', punti: [{ testo: SFONDO, segnalazione: 900 }], fonti: [{ righe: [impronta(scelta)] }], importanza: [3], riassume: '0.4.0', originali: [] });
   });
 });
 
