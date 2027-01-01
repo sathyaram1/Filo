@@ -129,6 +129,9 @@ export function testoIgnoti({ ignoti, mappa }) {
   return ignoti ? `${ignoti} spec la mappa non li conosce (ne ha registrati ${mappa.prove.length}; gli altri sono nuovi, o in una parte della suite che non è arrivata in fondo): quelli li scelgo per area e nome.` : '';
 }
 
+/** Una delle `mancanze` di una mappa (mancanzeDellaMappa), per finish:check e per lo strumento. PURA. */
+export const testoMancanza = (m) => `Mappa incompleta: ${m}. Lì scelgo per area e nome.`;
+
 /** Cosa ha scelto la mappa, o perché non c'era: finish:check lo stampa prima di partire. PURA. */
 export function testoDellaMappa({ letta, daMappa }) {
   if (!letta) return '';
