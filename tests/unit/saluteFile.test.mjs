@@ -126,14 +126,13 @@ test('l\'installatore di una versione superata si presenta col nome suo, non con
 
 const ALTRO = '/dev/shm';
 test('con Download su un altro disco niente si promette né si tocca: lo spazio che manca è su quello della home', { skip: !existsSync(ALTRO) || statSync(ALTRO).dev === statSync(process.env.HOME).dev }, async () => {
-  const dir = mkdtempSync(join(ALTRO, 'filo-salute-'));
+  const { dir } = scaricati();
+  writeFileSync(join(dir, 'BlenderSetup.exe'), 'exe');
+  utimesSync(join(dir, 'BlenderSetup.exe'), new Date(fra(-10)), new Date(fra(-10)));
+  writeFileSync(join(dir, 'vecchio.tmp'), 'x');
+  const casa = process.env.HOME;
+  process.env.HOME = ALTRO;
   try {
-    writeFileSync(join(dir, 'BlenderSetup.exe'), 'exe');
-    utimesSync(join(dir, 'BlenderSetup.exe'), new Date(fra(-10)), new Date(fra(-10)));
-    writeFileSync(join(dir, 'rilievo.zip'), zipDi({ 'pianta.dwg': 'linee' }));
-    mkdirSync(join(dir, 'rilievo'));
-    writeFileSync(join(dir, 'rilievo', 'pianta.dwg'), 'linee');
-    writeFileSync(join(dir, 'vecchio.tmp'), 'x');
     const programmi = [{ nome: 'Blender', versione: '4.1' }];
     const voci = [...await File.installatori(dir, [{ file: 'BlenderSetup.exe', prodotto: 'Blender', versione: '4.1' }], programmi), ...await File.zip(dir)];
     assert.deepEqual(voci.map((v) => [v.nome, v.dubbio, !!v.chiedibile]), [['BlenderSetup.exe', 'sta su un altro disco', false], ['rilievo.zip', 'sta su un altro disco', false]]);
