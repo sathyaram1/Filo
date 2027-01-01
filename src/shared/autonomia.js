@@ -117,7 +117,7 @@
     if (!global.SN_GUARDIANO_STATICO && typeof require === 'function') { try { require('./guardianoStatico.js'); } catch (_) { /* resta senza */ } }
     const G = global.SN_GUARDIANO_STATICO;
     if (!G || typeof G.segretiInUscita !== 'function') { yield { tipo: 'chiave', valore: '' }; return; }
-    for (const x of G.segretiInUscita(t)) yield { tipo: TIPO_DI_REGOLA[x.regola] || 'chiave', valore: x.valore };
+    for (const x of G.segretiInUscita(t)) yield { tipo: tipoDiSegreto(x.regola), valore: x.valore };
   }
 
   // Il segreto che `testo` porterebbe fuori: { tipo, valori }, tipo '' se nessuno. Le coordinate bancarie che l'utente ha
