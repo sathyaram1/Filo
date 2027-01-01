@@ -626,6 +626,7 @@
     INSTALLA_AGGIORNAMENTO: (a) => {
       const o = a._output || {};
       if (o.aggiornamento === 'annullato') return { text: o.versione ? `Versione ${o.versione} non installata` : 'Aggiornamento annullato' };
+      if (o.aggiornamento === 'stato') return { text: 'Versione di Filo' };
       if (o.aggiornamento === 'aggiornato') return { text: 'Filo è già aggiornato' };
       if (o.aggiornamento === 'pronta') return { text: `Versione ${o.versione} pronta` };
       if (o.aggiornamento === 'scarica') return { text: `Scarico la versione ${o.versione}` };

@@ -35,6 +35,7 @@ const path = require('node:path');
 // solo, accanto ai comandi one-shot dell'assistente: due copie divergono.
 const { resolveShell, PRELUDI_CODIFICA, righePowerShell, invocaCodificato, PREPARA_STDIN_POWERSHELL, ambienteComandi } = require('./terminal');
 const { fermaAlbero } = require('./alberoProcessi');
+const Rimasti = require('./processiRimasti');
 
 function defaultCwd() {
   return os.homedir();
@@ -329,7 +330,8 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
   try {
     const programma = programmaIntero(cfg.file);
     if (!programma) throw new Error(`${cfg.file} non è nel PATH`);
-    proc = spawn(programma, cfg.args, { ...cfg.options, windowsHide: true });
+    proc = spawn(programma, cfg.args, { ...cfg.options, windowsHide: true, ...Rimasti.PROPRIO_GRUPPO });
+    Rimasti.segui(proc, { sessione: true });
   } catch (err) {
     session.dead = true;
     session._spawnError = err.message || String(err);

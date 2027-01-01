@@ -150,7 +150,32 @@ function normalizza(p) {
     amministratore: p.amministratore === true,
     tentativi: intero(p.tentativi),
     falliti: Math.min(intero(p.falliti), intero(p.tentativi)),
+    // Da quando è pronta, se a computer fermo si è già provato a installarla, e se l'utente ha detto di no (#4296).
+    ...(intero(p.dal) ? { dal: intero(p.dal) } : {}),
+    ...(p.daFermo === true ? { daFermo: true } : {}),
+    ...(p.rifiutata === true ? { rifiutata: true } : {}),
   };
+}
+
+// ── A computer fermo (#4296): Filo si installa da sé e si riapre com'era, una volta sola per versione ──
+const CARTA_DOPO_MS = 24 * 3600 * 1000;
+
+function minutiFermo(impostazioni) {
+  if (!globalThis.SN_CONST) require('../shared/constants.js');
+  return globalThis.SN_CONST.minutiFermoAggiornamenti(impostazioni);
+}
+
+// Chi vuole i permessi di amministratore fa comparire una richiesta di Windows: a computer fermo resterebbe lì.
+function daFermo({ pronto, piattaforma, appImageScrivibile = false, automatici = true } = {}) {
+  const p = normalizza(pronto);
+  return !!p && automatici !== false && !p.daFermo && !p.rifiutata && !p.amministratore && haPulsante(piattaforma, { appImageScrivibile });
+}
+
+// La carta «Riavvia e aggiorna» serve quando il momento non è arrivato in un giorno, o non arriverà più.
+function cartaDovuta({ ora, ...di } = {}) {
+  if (!daFermo(di)) return true;
+  const dal = normalizza(di.pronto).dal;
+  return !!dal && ora - dal >= CARTA_DOPO_MS;
 }
 
 // La stessa versione con lo stesso file tiene il conto dei tentativi; una versione nuova riparte da zero.
@@ -158,13 +183,13 @@ function ricordaScaricato(prec, nuovo) {
   const n = normalizza({ ...(nuovo || {}), tentativi: 0, falliti: 0 });
   const p = normalizza(prec);
   if (!n) return p;
-  if (p && p.versione === n.versione && p.sha512 === n.sha512) return { ...p, file: n.file, amministratore: n.amministratore };
+  if (p && p.versione === n.versione && p.sha512 === n.sha512) return { ...(n.dal ? { dal: n.dal } : {}), ...p, file: n.file, amministratore: n.amministratore };
   return n;
 }
 
-function contaTentativo(pronto) {
+function contaTentativo(pronto, { fermo = false } = {}) {
   const p = normalizza(pronto);
-  return p ? { ...p, tentativi: p.tentativi + 1 } : null;
+  return p ? { ...p, tentativi: p.tentativi + 1, ...(fermo ? { daFermo: true } : {}) } : null;
 }
 
 // `pronto: null` vuol dire «togli il ricordo». `avvisa`: è il secondo fallimento, l'utente lo legge fra le notifiche.
@@ -182,26 +207,39 @@ function decidiAllAvvio({ piattaforma, versioneInUso, modo, pronto, installatore
     return apri(dopo, dopo.falliti >= TENTATIVI_DA_SOLI);
   }
   if (!piano(piattaforma, modo).allAvvio || p.tentativi >= TENTATIVI_DA_SOLI) return apri(p);
-  if (automatici === false && chiesta !== p.versione) return apri(p);
+  if ((automatici === false || p.rifiutata) && chiesta !== p.versione) return apri(p);
   if (installatoreValido !== true) return apri(null);
   return { azione: 'installa', pronto: { ...p, tentativi: p.tentativi + 1 }, avvisa: false };
 }
 
 // Il testo dell'avviso discreto quando la versione nuova è scaricata; null dove il pulsante non c'è.
 // `daSolo: false`: l'installazione automatica è spenta e la versione non è stata chiesta, resta solo il pulsante.
-function fraseScaricato({ versione, piattaforma, modo, pronto, appImageScrivibile = false, daSolo = true } = {}) {
+// `motivo`: perché a computer fermo Filo non si è ancora installato (#4296).
+function fraseScaricato({ versione, piattaforma, modo, pronto, appImageScrivibile = false, daSolo = true, motivo = '' } = {}) {
   if (!parti(versione) || !haPulsante(piattaforma, { appImageScrivibile })) return null;
   const v = String(versione);
-  if (daSolo === false) return `Filo ${v} è pronto da installare.`;
+  const sua = normalizza(pronto);
+  const mio = sua && sua.versione === v ? sua : null;
+  if (daSolo === false || (mio && mio.rifiutata)) return `Filo ${v} è pronto da installare.`;
+  if (motivo) return `La versione ${v} aspetta: ${motivo}.`;
+  if (mio && mio.daFermo) return `La versione ${v} non è riuscita a installarsi da sola mentre non c'eri.`;
   if (piattaforma === 'win32') {
     if (modo === 'chiusura') return `Filo ${v} è pronto: si installa quando chiudi Filo.`;
-    const p = normalizza(pronto);
-    const daSolo = !p || p.versione !== v || p.tentativi < TENTATIVI_DA_SOLI;
-    return daSolo
+    return !mio || mio.tentativi < TENTATIVI_DA_SOLI
       ? `Filo ${v} è pronto: si installa la prossima volta che apri Filo, in una decina di secondi.`
       : `Filo ${v} è pronto da installare.`;
   }
   return `Filo ${v} è pronto: si installa quando chiudi Filo.`;
+}
+
+// La risposta della chat a «che versione hai?» e «perché non ti sei aggiornato?» (#4296).
+function fraseStato({ versioneInUso, ultimo = null, pronta = null, attesa = null, scarica = null }) {
+  const suo = ultimo && ultimo.versione === versioneInUso && Number.isFinite(ultimo.ora) ? ultimo : null;
+  const quando = suo ? new Date(suo.ora).toLocaleString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+  const frasi = [`La versione in uso è la ${versioneInUso || '—'}${suo ? `, installata ${suo.daSolo ? 'da Filo da solo, a computer fermo, ' : ''}${quando}` : ''}.`];
+  if (pronta) frasi.push(attesa ? `La ${pronta} è pronta e aspetta: ${attesa}.` : `La ${pronta} è pronta da installare con «aggiornati».`);
+  else if (scarica) frasi.push(`La ${scarica} si sta scaricando.`);
+  return frasi.join(' ');
 }
 
 // Solo i tag v* sono protetti su GitHub, e l'aggiornatore prende la release «più recente» qualunque tag abbia:
@@ -332,6 +370,7 @@ module.exports = {
   oreScelte, attesaControllo, controllaAlRisveglio,
   confrontaVersioni, etichettaCoincide, fileDellaRelease, releaseCoerente, modoScelto, piano, sceltaNonVale, haPulsante,
   canaleScelto, versioneDelCanale, tagStabile, PAGINA_DOWNLOAD, PAGINA_RELEASE, doveScaricare,
-  ricordaScaricato, contaTentativo, decidiAllAvvio, fraseScaricato, tagAccettato, tagDiGitHubAccettato, fileDiRilascio,
+  CARTA_DOPO_MS, minutiFermo, daFermo, cartaDovuta,
+  ricordaScaricato, contaTentativo, decidiAllAvvio, fraseScaricato, fraseStato, tagAccettato, tagDiGitHubAccettato, fileDiRilascio,
   impronteDellAncora, fileDaAncorare, esitoAncora, improntaDaRicordare,
 };

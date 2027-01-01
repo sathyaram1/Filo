@@ -17,7 +17,18 @@
       o.textContent = h === 1 ? 'Ogni ora' : `Ogni ${h} ore`;
       sel.appendChild(o);
     }
+    const fermo = $('aggiornamentiFermoMinuti');
+    fermo.textContent = '';
+    for (const m of window.SN_CONST.AGGIORNAMENTI_FERMO_MINUTI) fermo.appendChild(new Option(m === 60 ? '1 ora' : `${m} minuti`, String(m)));
+    window.chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.AGGIORNAMENTO_IN_BREVE }).then((r) => {
+      siInstallaDaSolo = !!(r && r.siInstallaDaSolo);
+      mostraFermo();
+    }).catch(() => {});
   }
+
+  // L'attesa a computer fermo (#4296) non compare dove Filo non sa installarsi (Mac) o a interruttore spento.
+  let siInstallaDaSolo = false;
+  const mostraFermo = () => { $('aggiornamentiFermo').hidden = !siInstallaDaSolo || !$('aggiornamentiAutomatici').checked; };
 
   function canaleScelto() {
     const r = document.querySelector('input[name="aggiornamenti-canale"]:checked');
@@ -38,6 +49,7 @@
       case 'aggiornamenti.automatici': return $('aggiornamentiAutomatici').checked;
       case 'aggiornamenti.installa': return $('aggiornamentiInstalla').value === 'chiusura' ? 'chiusura' : 'avvio';
       case 'aggiornamenti.ogniOre': return window.SN_CONST.oreControlloAggiornamenti({ aggiornamenti: { ogniOre: Number($('aggiornamentiOgniOre').value) } });
+      case 'aggiornamenti.fermoMinuti': return window.SN_CONST.minutiFermoAggiornamenti({ aggiornamenti: { fermoMinuti: Number($('aggiornamentiFermoMinuti').value) } });
       case 'aggiornamenti.canale': return canaleScelto();
       case 'bluetoothSondaggio': return sondaggioBluetooth($('bluetoothSondaggio').value);
       case 'bluetoothSondaggioFuori': return sondaggioBluetooth($('bluetoothSondaggioFuori').value);
@@ -59,6 +71,7 @@
       case 'aggiornamenti.automatici': return !(s.aggiornamenti && s.aggiornamenti.automatici === false);
       case 'aggiornamenti.installa': return s.aggiornamenti && s.aggiornamenti.installa === 'chiusura' ? 'chiusura' : 'avvio';
       case 'aggiornamenti.ogniOre': return window.SN_CONST.oreControlloAggiornamenti(s);
+      case 'aggiornamenti.fermoMinuti': return window.SN_CONST.minutiFermoAggiornamenti(s);
       case 'aggiornamenti.canale': return canaleSalvato(s);
       case 'bluetoothSondaggio': return sondaggioBluetooth(s.bluetoothSondaggio);
       case 'bluetoothSondaggioFuori': return sondaggioBluetooth(s.bluetoothSondaggioFuori);
@@ -77,6 +90,8 @@
     if (vuole('archivi.leggiDentro')) $('archiviLeggiDentro').checked = !(settings.archivi && settings.archivi.leggiDentro === false);
     if (vuole('altreApp.enabled'))$('altreAppEnabled').checked = !!(settings.altreApp && settings.altreApp.enabled === true);
     if (vuole('aggiornamenti.automatici')) $('aggiornamentiAutomatici').checked = !(settings.aggiornamenti && settings.aggiornamenti.automatici === false);
+    mostraFermo();
+    if (vuole('aggiornamenti.fermoMinuti')) $('aggiornamentiFermoMinuti').value = String(window.SN_CONST.minutiFermoAggiornamenti(settings));
     if (vuole('aggiornamenti.installa')) {
       $('aggiornamentiInstalla').value = settings.aggiornamenti && settings.aggiornamenti.installa === 'chiusura' ? 'chiusura' : 'avvio';
     }
@@ -107,6 +122,8 @@
     $('archiviLeggiDentro').addEventListener('change', persist);
     $('altreAppEnabled').addEventListener('change', persist);
     $('aggiornamentiAutomatici').addEventListener('change', persist);
+    $('aggiornamentiAutomatici').addEventListener('change', mostraFermo);
+    $('aggiornamentiFermoMinuti').addEventListener('change', persist);
     $('bluetoothSondaggio').addEventListener('change', persist);
     $('bluetoothSondaggioFuori').addEventListener('change', persist);
     $('bluetoothAccesi').addEventListener('change', persist);

@@ -405,6 +405,11 @@ try {
         try { si = ipcRenderer.sendSync('filo:volume-legge', true) !== false; } catch (_) {}
         if (si) e.preventDefault();
       }], [`${nome}-fine`, () => { try { ipcRenderer.send('filo:volume-legge', false); } catch (_) {} }]);
+      // Il microfono, la fotocamera o lo schermo accesi dalla pagina: finché lo sono Filo non si chiude da solo (#4296).
+      let accesa = false;
+      const riferisci = (v) => { accesa = v; try { ipcRenderer.send('filo:ripresa', v); } catch (_) {} };
+      corpi.push(require('./tracce-vive.js').buildTracceViveCorpo(`${nome}-ripresa`));
+      ascolti.push([`${nome}-ripresa`, (e) => riferisci(e.detail === true)], ['pagehide', () => { if (accesa) riferisci(false); }]);
     }
     // La diagnostica delle passkey (#1608, preload/diagnosi-passkey.js): spenta, qui non entra niente.
     const passkey = require('./diagnosi-passkey.js');
@@ -1442,7 +1447,11 @@ if (!IS_SUBFRAME) {
   // che monta e rigioca il clic.
   for (const ev of ['pointerdown', 'keydown', 'focusin']) {
     try {
-      window.addEventListener(ev, () => ensureContentScripts(), { capture: true, passive: true, once: true });
+      window.addEventListener(ev, (e) => {
+        // Chi segue i gesti (content.js) arriva dopo: il primo glielo si tiene (#4296).
+        if (ev !== 'focusin') globalThis.SN_PRIMO_GESTO ||= e;
+        ensureContentScripts();
+      }, { capture: true, passive: true, once: true });
     } catch (_) {}
   }
   // #1124 — un campo email in un riquadro qui dentro chiede dove sta: il gesto è stato là, ma la misura tocca a noi.

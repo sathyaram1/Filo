@@ -160,6 +160,7 @@
       nome: 'installazione degli aggiornamenti', valori: { avvio: 'all\'apertura, con la barra', chiusura: 'in silenzio alla chiusura' }, livello: 1,
     },
     'aggiornamenti.ogniOre': { nome: 'controllo delle versioni nuove', valore: (v) => (Number(v) === 1 ? 'ogni ora' : `ogni ${numero(v)} ore`), livello: 1 },
+    'aggiornamenti.fermoMinuti': { nome: 'attesa a computer fermo prima di aggiornarsi', valore: (v) => `${numero(v)} minuti`, livello: 1 },
     'aggiornamenti.canale': {
       nome: 'canale degli aggiornamenti', valori: { veloce: 'veloce, ogni versione', stabile: 'stabile, una versione il lunedì' }, livello: 1,
     },

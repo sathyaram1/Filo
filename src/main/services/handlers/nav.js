@@ -171,6 +171,7 @@ module.exports = function register(on, ctx) {
     return msg && msg.avvisa === true ? U.riavviaDallaHome() : U.riavviaEAggiorna();
   }));
   on(MSG.AGGIORNAMENTO_PULSANTE, soloFilo(async (msg) => require('../../updater').pulsantePerLaChat(msg && msg.versione)));
+  on(MSG.AGGIORNAMENTO_IN_BREVE, soloFilo(async () => require('../../updater').inBreve()));
 
   on(MSG.NAV_BACK, async (msg, sender) => {
     // Ctrl/Cmd+Z fuori da un campo subito dopo un'azione di Filo la annulla (#1461).

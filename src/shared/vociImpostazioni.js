@@ -114,6 +114,7 @@
         aggiornamentiAutomatici: 'aggiornamenti.automatici',
         aggiornamentiInstalla: 'aggiornamenti.installa',
         aggiornamentiOgniOre: 'aggiornamenti.ogniOre',
+        aggiornamentiFermoMinuti: 'aggiornamenti.fermoMinuti',
         aggiornamentiCanale: 'aggiornamenti.canale',
         propostaEmailAttiva: 'propostaEmail.attiva',
         propostaEmailIncognito: 'propostaEmail.incognito',

@@ -235,6 +235,8 @@ class FinestreDellaPagina {
     pwc.on('did-navigate-in-page', mostraSito);
     installZoom(pwc);
     registraFinestraDelSito(win, this.win);
+    // Un accesso a metà non torna riaprendo Filo (impedimentiAggiornamento.js).
+    win._filoFinestrella = true;
     Permessi.seguiGesti(pwc);
     this._seguiRifiutiDiChromium(pwc);
     MenuDiRiserva.segui(pwc);

@@ -87,12 +87,17 @@ async function azioneAnnullaAggiornamento() {
   const r = await require('../../updater').annullaInstallazione();
   if (!r.ok) return { executed: false, kept: false, output: { aggiornamento: 'errore', frase: r.error, error: r.error } };
   if (!r.annullato) return { executed: false, kept: false, output: { aggiornamento: 'niente', frase: FRASI_ANNULLA[r.stato], error: FRASI_ANNULLA[r.stato] } };
-  const frase = `Annullato: la versione ${r.versione || 'nuova'} non si installa. Sulla carta dell'aggiornamento c'è di nuovo «Installa».`;
+  const frase = r.soloQuesta
+    ? `La versione ${r.versione} non si installa da sola: se cambi idea dimmi «aggiornati». Le versioni dopo si installano come sempre.`
+    : `Annullato: la versione ${r.versione || 'nuova'} non si installa. Sulla carta dell'aggiornamento c'è di nuovo «Installa».`;
   return { executed: true, kept: false, output: { aggiornamento: 'annullato', versione: r.versione, frase } };
 }
 
 async function azioneInstallaAggiornamento(action) {
   if (action && action.annulla === true) return azioneAnnullaAggiornamento();
+  if (action && action.stato === true) {
+    return { executed: true, kept: false, output: { aggiornamento: 'stato', frase: await require('../../updater').raccontaStato() } };
+  }
   // #786 — da spento è la stessa porta di «Installa» sulla carta; con una versione pronta riavvia (#1039).
   const r = await require('../../updater').aggiornaDaChat({ riavvio: action._riavvio === true });
   const aggiornamento = r.aggiornamento || { pronto: 'pronta' }[r.esito] || r.esito;
@@ -362,11 +367,11 @@ async function preparaBatteria(action, { sender, confirmed, type }) {
 
 // #1039 — «aggiornati» riavvia Filo solo se una versione è già pronta: lo dice l'updater, mai il modello.
 async function preparaInstallaAggiornamento(action) {
-  // «non installare l'aggiornamento» (#786.1): l'unico valore di `operazione` che questa azione conosce.
-  action.annulla = String(action.operazione || '').trim().toLowerCase() === 'annulla';
-  if (!action.annulla) delete action.annulla;
+  // «non installare l'aggiornamento» (#786.1), e «che versione hai?» (#4296): i soli valori che `operazione` conosce.
+  const operazione = String(action.operazione || '').trim().toLowerCase();
+  for (const o of ['annulla', 'stato']) { if (operazione === o) action[o] = true; else delete action[o]; }
   let st = null;
-  if (!action.annulla) { try { st = await require('../../updater').statoAggiornamento(); } catch (_) {} }
+  if (!action.annulla && !action.stato) { try { st = await require('../../updater').statoAggiornamento(); } catch (_) {} }
   action._riavvio = !!(st && st.riavvio);
   action._versione = action._riavvio ? st.versione : null;
   action._conBarra = action._riavvio && st.piattaforma === 'win32';

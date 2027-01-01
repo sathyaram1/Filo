@@ -505,6 +505,9 @@
     // Pallini, spunte e tendine di un questionario (#824.5): le pagine di Filo salvano da sole.
     const scelte = !PAGINA_DI_FILO && globalThis.SN_SCELTE_MODULO
       ? globalThis.SN_SCELTE_MODULO.crea({ diFilo: (el) => diFilo(el), cambiato: () => aggiorna() }) : null;
+    // Ciò che ferma l'aggiornamento da solo e non la pulizia: i gesti che hanno cambiato la pagina (#4296).
+    const gesti = !PAGINA_DI_FILO && globalThis.SN_SCELTE_MODULO
+      ? globalThis.SN_SCELTE_MODULO.creaGesti({ gesto: (e) => gesto(e), diFilo: (el) => diFilo(el), campoDiTesto, fuori: (el) => aree.has(el) || diRicerca(el) }) : null;
     // Un modulo di scelte mandato da uno script della pagina: lo spegne la prima richiesta riuscita che segue.
     const inviiDiScelte = [];
     const TIPI_DI_TESTO = /^(text|search|email|url|tel|password|number)$/;
@@ -560,6 +563,9 @@
     // Campo di una riga \u2192 il suo testo dopo l'ultima scrittura dell'utente: se la pagina lo cambia
     // (una voce scelta dai suggerimenti, una correzione) quel testo non \u00E8 pi\u00F9 suo.
     const digitati = new WeakMap();
+    // Cambiati dall'utente senza che resti un testo nuovo da leggere: svuotati da lui, o solo con un'altra formattazione.
+    const svuotate = new WeakSet();
+    const formattate = new WeakSet();
     const sostituito = (area) => !lunghe.has(area) && digitati.has(area) && essenziale(testo(area)) !== digitati.get(area);
     // Un riquadro tolto dalla pagina lascia i suoi nodi «connessi» a un documento morto.
     const viva = (a) => a.isConnected && !!(a.ownerDocument && a.ownerDocument.defaultView);
@@ -702,6 +708,22 @@
       h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
       return (h2 >>> 0).toString(36) + (h1 >>> 0).toString(36);
     }
+    // `daPerdere`: qui c'è un testo scritto o cambiato a mano che il sito non ha ricevuto, in qualunque campo; Filo non
+    // prova a indovinare se saprebbe rimetterlo. Fra i gesti va quello che il sito ha ricevuto (di solito è arrivato, ma
+    // un'anteprima lo riceve e non lo tiene) e il campo svuotato, di cui una richiesta non può dire se lo porta.
+    function testiDaInviare() {
+      const st = gesti ? gesti.stato() : { gesti: [] };
+      let daPerdere = opachi.size > 0 || orfani.length > 0;
+      for (const [area, base] of aree) {
+        if (!viva(area)) continue;
+        const t = pulito(testo(area));
+        if (t === pulito(base) && !(t && formattate.has(area))) continue;
+        const mandato = !!t && ricevuti.get(area) === t;
+        if (t && !mandato) daPerdere = true;
+        else if (gesti && (mandato || svuotate.has(area))) st.gesti.push({ t: scrittoIl.get(area) || 0, come: 'testo', nome: gesti.nome(area), volte: 1, mandato });
+      }
+      return { daPerdere, ...st };
+    }
     function impronte() {
       const out = new Set(partiti);
       for (const [area, base] of aree) {
@@ -776,6 +798,7 @@
     const aPiuRighe = (el) => !!el && (el.tagName.toUpperCase() === 'TEXTAREA' || el.isContentEditable);
     function scritto(area, base, campo) {
       if (!aree.has(area)) aree.set(area, base);
+      if (pulito(testo(area))) svuotate.delete(area); else svuotate.add(area);
       if (/^(input|textarea)$/i.test(area.tagName)) { const r = righeDi(area); if (r.length) ultimeRighe.set(area, r); }
       if (aPiuRighe(area) || aPiuRighe(campo)) lunghe.add(area);
       else {
@@ -831,6 +854,7 @@
       const area = areaDi(campo);
       // Il «change» arriva lasciando il campo o con Invio, dopo l'ultimo tasto: non è una scrittura nuova.
       if (e.type !== 'change') scrittoIl.set(area, Date.now());
+      if (/^format/.test(e.inputType || '')) { formattate.add(area); ricevuti.delete(area); }
       scritto(area, basi.has(area) ? basi.get(area) : iniziale(area), campo);
     }
     function onScelta(e) {
@@ -857,6 +881,7 @@
     function onSubmit(e) {
       const form = e.target;
       const conScelte = !!form && !!scelte && scelte.contaNel(form);
+      if (form && gesti) setTimeout(() => { if (!e.defaultPrevented) gesti.inviato(form); }, 0);
       if (!form || (!aree.size && !conScelte)) return;
       mandaImpronte();
       setTimeout(() => {
@@ -1000,6 +1025,7 @@
         win.addEventListener('input', onFormInput, o);
         win.addEventListener('change', onFormInput, o);
         win.addEventListener('change', onScelta, o);
+        if (gesti) gesti.ascolta(win);
         win.addEventListener('paste', onIncolla, o);
         win.addEventListener('drop', onIncolla, o);
         win.addEventListener('submit', onSubmit, o);
@@ -1034,6 +1060,7 @@
       let nav = null;
       try { nav = performance.getEntriesByType('navigation')[0]; } catch (_) {}
       if (!nav || nav.type !== 'back_forward') return;
+      if (gesti) gesti.adotta(document.querySelectorAll('input, select'));
       for (const el of document.querySelectorAll('input, textarea')) {
         if (!campoDiTesto(el) || diRicerca(el) || !grande(el) || el.value === el.defaultValue) continue;
         aree.set(el, el.defaultValue);
@@ -1043,6 +1070,10 @@
     adottaRipristinati();
     // In un riquadro Filo si monta al primo tocco: quel che si è scritto prima
     // dell'arrivo di questo script sta nel campo col fuoco.
+    if (IS_SUBFRAME && gesti) {
+      gesti.adotta([document.activeElement]);
+      if (globalThis.SN_PRIMO_GESTO) gesti.primoGesto(globalThis.SN_PRIMO_GESTO);
+    }
     const attivo = IS_SUBFRAME && campoDiTesto(document.activeElement);
     if (attivo && !diRicerca(attivo) && areaDi(attivo) === attivo
       && (attivo.isContentEditable || attivo.value !== attivo.defaultValue)) {
@@ -1081,6 +1112,7 @@
       try { ricomparsi(); } catch (_) {}
       manda(stato(), false);
       mandaImpronte();
+      if (msg.testi === true) invia({ type: MSG.TAB_ACTIVITY, daInviare: testiDaInviare() });
     });
   }
 
@@ -3161,11 +3193,11 @@
     if (IS_SUBFRAME || !Sidebar?.stato) return;
     const s = Sidebar.stato();
     const spento = motivoBlocco() || (aiutoAcceso() ? '' : 'aiuto');
-    const firma = `${s.pannello}|${s.voce}|${spento}`;
+    const firma = `${s.pannello}|${s.voce}|${spento}|${s.daPerdere}`;
     try {
       if (firma !== aiutoRiferito) {
         aiutoRiferito = firma;
-        Promise.resolve(chrome.runtime.sendMessage({ type: MSG.AIUTO_STATO, pannello: s.pannello, voce: s.voce, spento })).catch(() => {});
+        Promise.resolve(chrome.runtime.sendMessage({ type: MSG.AIUTO_STATO, pannello: s.pannello, voce: s.voce, spento, daPerdere: s.daPerdere })).catch(() => {});
       }
       if (s.nonLetta !== rispostaRiferita) {
         rispostaRiferita = s.nonLetta;

@@ -36,8 +36,7 @@ const inFlightStreams = new Map(); // requestId → AbortController
 // processo (variabili, $env, cwd persistono). Muore alla chiusura della scheda.
 const shellSessions = new Map(); // webContents.id → sessione shell persistente
 const comandiInCorso = new Map(); // `${webContents.id}:${execId}` → { chi, voce, chiudi }: il comando e la sua carta nella home (#870)
-const comandiDaConfermare = new Map(); // gettone → { chi, comando, scade }: il sì della persona a un comando scritto a mano (#892.1)
-const CONFERMA_COMANDO_MS = 10 * 60 * 1000;
+const DaConfermare = require('./services/comandiDaConfermare');
 
 // Finestra e ambito di chi parla: src/main/mittente.js.
 const Mittente = require('./mittente');
@@ -365,6 +364,7 @@ function registerIpcHandlers() {
     require('./services/permessiPagine').schermoVecchio(event.sender, event.senderFrame);
     event.returnValue = true;
   });
+  ipcMain.on('filo:ripresa', (event, accesa) => { require('./services/ripresaInCorso').riferita(event.sender, event.senderFrame, accesa); });
   // #1608 — la diagnostica delle passkey, che scrive solo se acceso da chi lancia Filo (services/diagnosiPasskey.js).
   require('./services/diagnosiPasskey').avvia();
   ipcMain.on('filo:passkey-diagnosi', (event, testo) => { require('./services/diagnosiPasskey').registra(event, testo); });
@@ -668,17 +668,14 @@ function registerIpcHandlers() {
     const v = await decisioneComandoAMano({ comando: command, cwd: cartellaDellaSessione(event.sender.id, shell, cwd), shell: resolveShell(shell), daFuori });
     if (v.risposta === 'si') { contaSe('confermaDecisa', 'ESEGUI_COMANDO', v.contati, 'automatica'); return { ok: true, risposta: 'si' }; }
     if (v.risposta === 'no') { contaSe('confermaDecisa', 'ESEGUI_COMANDO', v.contati, 'negata'); return { ok: true, risposta: 'no', no: v.no }; }
-    const gettone = `comando:${require('node:crypto').randomBytes(12).toString('hex')}`;
-    const ora = Date.now();
-    for (const [g, c] of comandiDaConfermare) if (c.scade < ora) comandiDaConfermare.delete(g);
-    comandiDaConfermare.set(gettone, { chi: event.sender.id, comando: command.trim(), daFuori, scade: ora + CONFERMA_COMANDO_MS });
+    const gettone = DaConfermare.metti({ chi: event.sender.id, comando: command.trim(), daFuori });
     contaSe('confermaChiesta', gettone, 'ESEGUI_COMANDO', v.contati);
     return { ok: true, risposta: v.risposta, digita: v.digita === true, parti: v.parti, gettone, ...(v.avviso ? { avviso: v.avviso } : {}) };
   });
   ipcMain.on('shell:annulla', (event, { gettone } = {}) => {
-    const c = comandiDaConfermare.get(gettone);
+    const c = DaConfermare.leggi(gettone);
     if (!c || c.chi !== event.sender.id) return;
-    comandiDaConfermare.delete(gettone);
+    DaConfermare.togli(gettone);
     contaSe('confermaRisposta', gettone, 'rifiutata');
   });
 
@@ -691,16 +688,16 @@ function registerIpcHandlers() {
     };
     const key = event.sender.id;
     // Un comando incollato resta incollato fino alla partenza: il gettone ricorda com'era quando è stato chiesto.
-    const daFuoriAllaDomanda = !!gettone && comandiDaConfermare.get(gettone)?.daFuori === true;
+    const daFuoriAllaDomanda = !!gettone && DaConfermare.leggi(gettone)?.daFuori === true;
     const v = await decisioneComandoAMano({ comando: command, cwd: cartellaDellaSessione(key, shell, cwd), shell: resolveShell(shell), daFuori: daFuoriAllaDomanda || daFuori });
     if (v.risposta !== 'si') {
-      const c = gettone ? comandiDaConfermare.get(gettone) : null;
+      const c = gettone ? DaConfermare.leggi(gettone) : null;
       const valido = v.risposta !== 'no' && !!c && c.chi === key && c.comando === command.trim() && c.scade >= Date.now();
       if (!valido) {
         send('error', { message: v.risposta === 'no' ? v.no : 'Questo comando aspetta la tua conferma: premi di nuovo Invio.' });
         return { ok: false, error: 'conferma' };
       }
-      comandiDaConfermare.delete(gettone);
+      DaConfermare.togli(gettone);
       contaSe('confermaRisposta', gettone, 'approvata');
     }
     // Come per i comandi di Filo (#1313): prima il cestino per ciò che il comando sostituirebbe, poi la fiducia data.
