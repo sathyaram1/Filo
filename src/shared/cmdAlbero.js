@@ -382,8 +382,8 @@
       for (const p of pezzi) det = peggiore(det, p.det);
       // Il valore di un gruppo verso chi riceve dal tubo può essere un'opzione qualunque.
       if (pezzi.some((p, i) => p.ignoto && i > 0)) det = peggiore(det, TRE);
-      const righe = pezzi.map((p) => p.raw);
-      const misura = righe.some(usaUltimo) ? nonSiSa : classificaTubo;
+      const righe = pezzi.map((p) => inChiaro(p.raw));
+      const misura = pezzi.some((p) => usaUltimo(p.raw)) ? nonSiSa : classificaTubo;
       for (const c of st.cands) det = peggiore(det, misura(righe, pezzi.some((p) => p.letto) ? { ...c, valoriIgnoti: true } : c));
     } else for (const n of tubo) det = peggiore(det, misuraComando(n, { ...copia(st, n === tubo[tubo.length - 1]), ultimi: null }, false));
     // Quale pezzo di un tubo giri nella shell stessa dipende dalla shell: `$_` e un suo `cd` dopo non si sanno.
