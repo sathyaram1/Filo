@@ -303,8 +303,25 @@ export function leggiSorgenti(root) {
 const specTracciati = (root) => git(['ls-files', '-z', 'tests/*.spec.mjs'], root).out.split('\u0000').filter(Boolean);
 
 /**
- * La scelta con la mappa, una sola per finish:check, che lancia i livelli SI_LANCIA, e per lo strumento, che li stampa
- * tutti. Dove la mappa conosce le funzioni di un file sceglie lei dalle righe cambiate; `regola` sono gli spec che mette
+ * Gli spec che partono, da `prove` in ordine di vicinanza: le `fisse` sempre, e dei livelli SI_LANCIA le più vicine
+ * finché il tempo di tutte, misurato dalla suite o stimato, arriva a `minuti`. Le fisse contano nel tempo. PURA.
+ */
+export function entroIlTempo(prove, { fisse = new Set(), minuti = MINUTI_DI_PROVE, tempi = new Map() } = {}) {
+  const dura = (p) => minutiDelloSpec(senzaEstensione(p.spec), tempi);
+  const partono = new Set(prove.filter((p) => fisse.has(p.spec)).map((p) => p.spec));
+  let min = prove.reduce((s, p) => s + (fisse.has(p.spec) ? dura(p) : 0), 0);
+  for (const p of prove) {
+    if (min >= minuti) break;
+    if (partono.has(p.spec) || !SI_LANCIA.has(p.livello)) continue;
+    partono.add(p.spec);
+    min += dura(p);
+  }
+  return partono;
+}
+
+/**
+ * La scelta con la mappa, una sola per finish:check e per lo strumento, che stampa l'elenco intero: `parte` dice quali
+ * lancia finish:check. Dove la mappa conosce le funzioni di un file sceglie lei dalle righe cambiate; `regola` sono gli spec che mette
  * la scelta per nome e uso: dei file che lei non conosce (nuovi, test, script, fogli di stile), di quelli che partono
  * sempre, e fra gli spec che non ha mai visto; `area` il resto di un'area larga. `cambiati`: i soli file da guardare di
  * `diff` (fatto da `primaDi`), anche quelli che lui non elenca; `interi`: file da prendere tutti.
