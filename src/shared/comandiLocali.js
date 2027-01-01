@@ -183,12 +183,28 @@
     return null;
   }
 
+  // I programmi degli appunti, un elenco solo: anche per chi guarda cosa può uscire dagli appunti (cosaNomina.js) e per chi
+  // sa quali programmi restano qui (programmiCheRestano.js). `xclip` e `xsel` fanno tutte e due le cose, secondo le opzioni.
+  const LEGGONO_APPUNTI = 'pbpaste|get-clipboard|gcb|wl-paste';
+  const SCRIVONO_APPUNTI = 'pbcopy|wl-copy|set-clipboard|scb|clip';
+  const XSEL_SCRIVE = '[^|;&]*\\s-(?:[bps]*i|-input)';
+  const APPUNTI = {
+    programmi: new RegExp(`^(?:${LEGGONO_APPUNTI}|${SCRIVONO_APPUNTI}|xclip|xsel)$`),
+    leggono: new RegExp(`^(?:${LEGGONO_APPUNTI})$`),
+    scrivono: new RegExp(`^(?:${SCRIVONO_APPUNTI}|xclip|xsel)$`),
+    // In un comando intero: chi li legge, chi comincia scrivendoli, chi li nomina in qualunque modo (`the clipboard`, `copyq`,
+    // klipper, un Ctrl+V mandato da tastiera).
+    letti: new RegExp(`(?:^|[^\\w-])(?:${LEGGONO_APPUNTI}|xclip(?=[^|;&]*\\s-o)|xsel(?!${XSEL_SCRIVE}))(?![\\w-])`, 'i'),
+    scritti: new RegExp(`^\\s*(?:(?:${SCRIVONO_APPUNTI})(?:\\.exe)?(?=\\s|$)|xclip\\b(?!.*\\s-o)|xsel\\b(?=${XSEL_SCRIVE}))`, 'i'),
+    nominati: new RegExp(`${LEGGONO_APPUNTI}|${SCRIVONO_APPUNTI}|paste|xsel|copyq|parcellite|diodon|keystroke|ctrl\\s*\\+\\s*v|\\^v\\b`, 'i'),
+  };
+
   // `testo`: quello che arriva dal tubo, null se il pezzo è il primo. Torna il testo copiato, o null.
   function negliAppunti(p, testo, fam) {
     const [w, ...altre] = p.parole;
     const nome = nomeDi(w);
     const dato = p.su === '<<<' ? p.dove.t : testo;
-    if (p.su && p.su !== '<<<') return null;
+    if (!APPUNTI.scrivono.test(nome) || (p.su && p.su !== '<<<')) return null;
     if (fam === 'powershell' && (nome === 'set-clipboard' || nome === 'scb')) {
       const q = parametri(altre, ['value'], ['append']);
       if (!q || q.pos.length > 1 || (q.pos.length && q.nomi.value)) return null;
