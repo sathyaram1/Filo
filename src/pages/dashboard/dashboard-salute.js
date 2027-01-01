@@ -24,7 +24,7 @@
     Object.assign(r.dataset, { salute: id, voce: x.id, nome: x.nome, tipo: x.tipo || '', menu });
     r.draggable = true;
     r.title = x.nome;
-    r.append(el('span', 'dash-salute-nome', x.nome), el('span', 'dash-salute-motivo', x.motivo || ''), el('span', 'dash-salute-peso', x.tipo === 'avvio' ? '' : S().peso(x.peso)));
+    r.append(el('span', 'dash-salute-nome', x.nome), el('span', 'dash-salute-motivo', x.motivo || ''), el('span', 'dash-salute-peso', x.tipo === 'avvio' || x.peso === null ? '' : S().peso(x.peso)));
     return r;
   }
   const SI_LASCIA = ['proposta', 'lavoro', 'ferma'];
