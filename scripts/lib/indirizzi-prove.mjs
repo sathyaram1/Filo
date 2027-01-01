@@ -12,7 +12,7 @@ const delMain = (nome) => createRequire(import.meta.url)(`../../src/main/${nome}
 
 const PACCHETTO = /[\\/](?:preload-pacchetto|generato)[\\/]([\w-]+\.js)$/;
 // Le righe che `componi` di preloadPacchetto.js mette davanti a un modulo e a un testo.
-const MODULO = /^"\/(src\/[^"]+)": function \(/;
+const MODULO = /^"\/(src\/[^"]+\.js)": function \(exports/;
 const TESTO = /^"\/(src\/[^"]+)": "/;
 
 /** Gli inizi di riga di un testo, per passare da un offset alla riga (da 1). */
