@@ -162,7 +162,7 @@
         nome: () => { const n = F().nomePasso(sess.storia()); return n ? `Annulla · ${n}` : 'Annulla'; },
         voci: () => [[...voceRifai(), ...voceOriginale()], { elenco: passi() }],
         // Spento è solo il clic: ciò che si era annullato si rifà da qui.
-        vociDaSpento: () => voceRifai(),
+        vociDaSpento: () => (vivo() ? voceRifai() : []),
       },
       rifai: { icona: 'rifai', spento: () => (sess.puoAvanti() ? '' : 'non c\'è niente da rifare'), usa: () => sess.avanti() },
       originale: { icona: 'tornaOriginale', spento: () => (sess.modificata() ? '' : 'è già com\'era'), usa: () => sess.ripristina() },
