@@ -55,7 +55,7 @@ namespace FiloEnergia {
 }
 `;
 
-// Le finestre che l'utente vede come sue, dalla prima davanti. Senza titolo, o di un'altra finestra, non lo sono.
+// Le finestre che l'utente vede come sue, dalla prima davanti: quali, lo dice la regola del riavvio.
 // Esci è la domanda che Windows fa a un programma prima di un aggiornamento: chi non può risponde di no, e resta.
 const CS_FINESTRE = String.raw`using System;
 using System.Collections.Generic;
