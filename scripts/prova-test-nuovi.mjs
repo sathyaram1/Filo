@@ -106,10 +106,12 @@ export function provaDelRamo(root, { base = '', server = '', rivedi = false, tet
     else {
       // Le prove del server che leggono Filo lo cercano in FILO_PUBLIC_REPO: senza, si saltano (#3157).
       const env = { ...process.env, FILO_PUBLIC_REPO: root };
-      const p = provaTestNuovi({ root: clone, base: s.base, head: s.head, prove: PROVE_SERVER, moduli: ['functions/node_modules'], cwdRel: 'functions', env, log });
+      const contesto = chiaveDelContenuto(root, e.head);
+      const p = provaTestNuovi({ root: clone, base: s.base, head: s.head, prove: PROVE_SERVER, moduli: ['functions/node_modules'], cwdRel: 'functions', env, log, memoria: memoriaDi(clone), contesto, scaduto });
       out.server = { clone, ...p };
     }
   }
+  if (out.app.nonProvati || (out.server && out.server.nonProvati)) out.aMeta = t.perSessione ? 'sessione' : 'lancio';
   try { writeFileSync(fileDellEsito(root), JSON.stringify(out, null, 2) + '\n'); } catch (_) { /* la consegna la rifà */ }
   return out;
 }
