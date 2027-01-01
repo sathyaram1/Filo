@@ -391,7 +391,7 @@
 
   Object.assign(P, {
     CHAIN_RE, CANCELLANO, ALWAYS_3, ARBITRARY_CODE, VERSION_TOKENS, isVersionQuery, provaCalcola, calcoloVecchio, LEVEL1,
-    LEVEL1_MUTATES, LEVEL1_ESEGUE,
+    LEVEL1_MUTATES, LEVEL1_ESEGUE, OPZIONI_DI_FIND,
     treeUscita, opzioneLunga, uniqUscita, LEVEL2, PS_READ, PS_PIPE_ONLY, eWhereExe, qualeWhere, SENZA_CONTESTO,
     segmentIsRead, sequenzaDiTubi, DANGEROUS_FLAG_RE, LUNGHE_PERICOLOSE, lungaPericolosa, ROBOCOPY_DESTRUCTIVE_RE,
     tokens, unquote, dequote, nomeProgramma, programOf, isBareName, subcommandOf, SEGNI_SEPARATORI, stringheChiuse, mascheraSeparatori,
