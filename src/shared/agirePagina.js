@@ -180,7 +180,8 @@
       if (linkAltraPagina(x)) return esito('naviga', 'link diretto');
       return esito('invio', 'dati scritti da Filo');
     }
-    return esito('naviga', '');
+    const innocuo = !bottone || x.espande || x.inviaModulo || MOSTRA.test(scritta) || RIFIUTA_COOKIE.test(scritta);
+    return esito('naviga', innocuo ? '' : 'ignoto');
   }
 
   // «12,99 €», «€ 1.234,56», «$12.99», «1,234.56 USD» → { importo, valuta } o null.
