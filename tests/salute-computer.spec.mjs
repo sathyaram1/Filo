@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { home, modelloFinto } from './helpers/chatFinta.mjs';
+import { riempi } from './helpers/cassaforte.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { homeIntera } from './helpers/tastiHome.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
