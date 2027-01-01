@@ -57,7 +57,7 @@ test('si prende ed elimina solo il file esportato dopo il sì: quelli di prima e
 });
 
 test('Filo cade a metà: all’avvio dopo il file esportato sparisce, e solo quello', async () => {
-  const { scaricati, r, nuova } = banco();
+  const { scaricati, nuova } = banco();
   const prima = join(scaricati, 'prima.csv');
   writeFileSync(prima, ESPORTATO);
   // Un sì dato fra dieci secondi, oltre lo scarto concesso all'orologio del disco, e i file nati subito dopo.
