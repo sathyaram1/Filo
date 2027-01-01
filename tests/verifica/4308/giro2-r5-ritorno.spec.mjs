@@ -59,7 +59,7 @@ test('r7 una finestra in incognito di Chrome non torna: l’elenco lo dice, e la
   await windowsFinto(app);
   await app.evaluate(async () => {
     const g = globalThis.__pc;
-    g.finestre = [g.f('chrome', 21, 'Banca - Google Chrome', { nome: 'Google Chrome' }), g.f('chrome', 21, 'Viaggio - Google Chrome (in incognito)', { h: 'h22', nome: 'Google Chrome' })];
+    g.finestre = [g.f('chrome', 21, 'Banca - Google Chrome'), g.f('chrome', 21, 'Viaggio - Google Chrome (in incognito)', { h: 'h22' })];
     const R = globalThis.SN_RIAVVIO_PC_MAIN;
     await R.giro();
     await R.chiedi();
