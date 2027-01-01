@@ -182,7 +182,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const T = {
     userMessage, threadHistory, reasoningReqId, internal, dopoOk, daModello, daFuori, chatId, inVista, sender,
     sitoOsservato, doveOsservato, turnoDellUtente, onbActive, onbBefore, imageList, citazione, messaggioDaFuori, lettiDaiGettoni,
-    volo, turno, conto, corsia, vettore, comando, famiglie, ripresa, inizioTurno,
+    volo, turno, conto, corsia, vettore, comando, ripresa, inizioTurno,
     // La risposta dell'ultimo giro, per la finestra del modello che l'ha servito.
     r: null,
   };
