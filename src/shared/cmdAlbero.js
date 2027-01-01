@@ -507,35 +507,46 @@
   // se qualcosa può partire o no. null se una parte si sa solo eseguendo.
   function righePiatte(cmd, c) {
     const tutte = alberi(senzaCommentiPosix(cmd, c), c).map((lista) => lista && piatta(lista));
-    return tutte.every(Boolean) ? tutte : null;
+    return tutte.every((p) => p && p.nota) ? tutte : null;
   }
+  const nomina = (n, elenchi) => { const nome = programOf(testoDellaParola(n.parole[0]) || ''); return elenchi.some((e) => e.has(nome)); };
+  // Di un documento in ingresso stampano il testo, o non lo guardano.
+  const soloTesto = (n) => n.tipo !== 'semplice' || !n.parole.length || nomina(n, [P.LETTORI, P.STAMPANO, P.SOLO_NOMI]);
   function piatta(albero) {
     const righe = [];
+    const tutti = [];
     const cicli = new Map();
     let aTratti = false;
     let nota = true;
-    const scritta = (p) => { if (p.pezzi.some((x) => x.tipo === 'sostituzione')) nota = false; return p.scritta; };
+    const scritta = (p) => { if (listeNelle([p]).length) nota = false; return p.scritta; };
     const testoDi = (n) => {
       if (n.tipo === 'prova') return `[ ${n.parole.map(scritta).join(' ')} ]`;
       if (n.tipo === 'caso') n.parole.forEach(scritta);
       if (n.tipo !== 'semplice') return null;
-      return n.comando && !n.rimandi.length && n.assegna.every((a) => DI_LINGUA.test(a.nome)) ? n.comando : n.testo;
+      return n.comando && !n.rimandi.length && n.assegna.every((a) => DI_LINGUA.test(a.nome) && !listeNelle([a.parola]).length) ? n.comando : n.testo;
     };
     const scendi = (lista, prima, dopo) => {
       for (const { tubo } of lista) {
+        tutti.push(...tubo);
         const testi = tubo.map(testoDi);
+        const vicini = (da, a) => testi.slice(da, a).filter((t) => t !== null);
+        tubo.forEach((n, i) => {
+          // I comandi scritti in un documento girano prima di chi lo riceve, che li legge come da un tubo.
+          for (const l of listeNelle(n.rimandi.filter((r) => r.documento !== undefined).map((r) => r.parola))) {
+            aTratti = true;
+            scendi(l, [], n.tipo !== 'semplice' ? ['sh'] : [...vicini(soloTesto(n) ? i + 1 : i), ...dopo]);
+          }
+        });
         if (testi.every((t) => t !== null)) { righe.push([...prima, ...testi, ...dopo].join(' | ')); continue; }
         aTratti = true;
-        // Ciò che sta nel blocco riceve e passa il tubo del blocco intero.
-        const vicini = (da, a) => testi.slice(da, a).filter((t) => t !== null);
-        tubo.forEach((n, i) => { if (testi[i] === null) for (const l of listeDi(n)) scendi(l, [...prima, ...vicini(0, i)], [...vicini(i + 1), ...dopo]); });
+        // Ciò che sta nel blocco riceve e passa il tubo del blocco intero, e finisce nel suo file.
+        tubo.forEach((n, i) => {
+          const file = n.rimandi.filter((r) => r.op.startsWith('>')).map((r) => `cat ${r.op} ${r.parola.scritta}`);
+          for (const l of listeDi(n)) scendi(l, [...prima, ...vicini(0, i)], [...file, ...vicini(i + 1), ...dopo]);
+        });
       }
     };
     scendi(albero, [], []);
-    // Di un documento in ingresso stampano il testo, o non lo guardano.
-    const leggono = [P.LETTORI, P.STAMPANO, P.SOLO_NOMI];
-    const soloTesto = (n) => n.tipo !== 'semplice' || !n.parole.length || leggono.some((s) => s.has(programOf(testoDellaParola(n.parole[0]) || '')));
-    const tutti = [...comandiDi(albero)];
     for (const n of tutti) {
       for (const r of n.rimandi) {
         if (r.documento !== undefined && !tutti.every(soloTesto)) righe.push(r.documento);
