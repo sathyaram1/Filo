@@ -192,6 +192,15 @@
   overflow: hidden;
   field-sizing: content;
 }
+/* Il giudizio del guardiano sta dove si decide: subito sopra i tasti, e mai sotto il testo che scorre. */
+.sn-confirm-guardiano {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sn-confirm-box:has(.sn-confirm-guardiano) .sn-confirm-text { max-height: min(640px, calc(100vh - 280px)); }
 .sn-confirm-row {
   display: flex;
   flex-wrap: wrap;
