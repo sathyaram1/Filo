@@ -61,9 +61,8 @@ test('una busta tagliata a metà si chiude a fine pagina e si riapre in testa al
 test('il deposito: stesso esito, stessa pagina; filo(esito) dà il seguito, rifiuta numeri fuori e non passa fra incognito e no', () => {
   Esiti.svuota();
   const testo = lungo(3000);
-  const fonte = { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina' };
-  const prima = Esiti.nelTetto(testo, { tetto: 20000, fonte, tipo: 'LEGGI_PAGINA' });
-  assert.equal(Esiti.nelTetto(testo, { tetto: 20000, fonte, tipo: 'LEGGI_PAGINA' }), prima, 'la cache ritrova lo stesso testo');
+  const prima = Esiti.nelTetto(testo, { tetto: 20000, tipo: 'LEGGI_PAGINA' });
+  assert.equal(Esiti.nelTetto(testo, { tetto: 20000, tipo: 'LEGGI_PAGINA' }), prima, 'la cache ritrova lo stesso testo');
   const id = prima.match(/id "([^"]+)"/)[1];
   const due = Esiti.pagina(id, 2);
   assert.equal(due.ok, true);
