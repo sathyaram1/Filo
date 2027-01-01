@@ -225,7 +225,7 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
   if (gruppo === 'bios') return l.bios ? proponiBios(l.bios) : { esito: 'niente', testo: SS().niente('bios', o, { nonAdmin: !!o && o.admin === false }) };
   const firma = S().firma(l, { avvii: l.avvii.filter((v) => !S().protetto(v)).length });
   if (!chiesto) {
-    const presto = s.proposta && _dip.adesso() - s.proposta < S().FRA_PROPOSTE;
+    const presto = !promesso && s.proposta && _dip.adesso() - s.proposta < S().FRA_PROPOSTE;
     if (!S().valeLaPena(l)) return l.bios && !presto && s.biosDetto !== l.bios.nuova.versione ? proponiBios(l.bios) : { esito: 'niente' };
     if (!S().peggiora(s.detta, firma) || presto) return { esito: 'già detto' };
   }
