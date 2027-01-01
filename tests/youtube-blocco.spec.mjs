@@ -151,7 +151,7 @@ fixture('con le regole vere scaricate da uAssets il video parte senza pubblicitÃ
   const base = 'https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/';
   let testi = null;
   try {
-    const prendi = async (n) => { const r = await fetch(base + n, { signal: AbortSignal.timeout(20_000) }); if (!r.ok) throw new Error(String(r.status)); return r.text(); };
+    const prendi = async (n) => (await scaricaPerLeProve(base + n, { tetto: 20_000 })).toString('utf8');
     const [filtri, rapide] = await Promise.all([prendi('filters.txt'), prendi('quick-fixes.txt')]);
     const inclusi = [...filtri.matchAll(/^!#include\s+([\w.-]+\.txt)$/gm)].map((m) => m[1]);
     testi = [filtri, rapide, ...(await Promise.all(inclusi.map(prendi)))];
