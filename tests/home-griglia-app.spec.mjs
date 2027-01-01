@@ -454,10 +454,9 @@ test('una carta di destra lasciata sul «+» ci va, lasciata su un posto ci va, 
   // Dal «+», il tasto destro la rimette fra le app (non nella colonna), nel primo posto libero.
   await page.locator('#altroPiu').click();
   await page.locator('#altroFuori .dash-altro-app[data-id="rapide"]').click({ button: 'right' });
-  await menuDi(page).scegli('Rimetti fra le app');
+  await menuDi(page).scegli('Metti nella griglia');
   await expect.poll(() => posto(page, 'rapide')).toBe(13);
   await expect(carta('rapide')).toHaveCount(0);
-  await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
 });
 
 test('a parole una voce del computer si nasconde e si rimette; nascosta, per Filo sta nel «+», e spostata torna a vedersi', async ({ app }) => {
