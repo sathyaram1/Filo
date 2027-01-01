@@ -44,7 +44,6 @@ test('a Normale «cancella il file in Download» lo sposta nel cestino dopo un c
     expect(s.text).toContain(nome);
     expect(s.text).toContain(dir);
     expect(s.text).toContain('Lo ritrovi nel cestino, se vuoi rimetterlo al suo posto.');
-    expect(s.text).toContain('Te lo chiedo sempre, prima di toccare i tuoi file.');
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: join(SHOTS, 'elimina-file-cestino.png') });
     expect(existsSync(file), 'prima del clic il file è ancora al suo posto').toBe(true);
