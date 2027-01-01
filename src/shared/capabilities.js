@@ -526,7 +526,7 @@
     {
       id: 'svuota-cache', title: 'Svuota la cache', category: 'settings',
       desc: 'Toglie le copie delle pagine che Filo tiene per aprirle più in fretta (la cache di navigazione), in tutte le schede e nei siti con l’accesso salvato. Cookie, accessi, pagine visitate e schede chiuse restano.',
-      invoke: 'Pagina Sicurezza (filo://security/security.html), sezione «Pagine visitate»: «Svuota la cache», poi OK. Oppure a parole: «svuota la cache», dopo il tuo OK.',
+      invoke: 'Pagina Sicurezza (filo://security/security.html), sezione «Pagine visitate»: «Svuota la cache», poi OK. Oppure a parole: «svuota la cache» (a Prudente ti chiede prima l’OK).',
       doesNot: 'Non ti fa uscire dai siti e non cancella la cronologia: per quella c’è «Cancella» nella stessa sezione. Dopo, la prima volta i siti si aprono un po’ più lenti.',
     },
     {
