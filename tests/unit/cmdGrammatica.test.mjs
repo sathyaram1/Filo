@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { costoInUnita } from '../helpers/tempoRelativo.mjs';
 
 createRequire(import.meta.url)('../../src/shared/cmdClassify.js');
 const C = globalThis.SN_CMD_CLASSIFY;
