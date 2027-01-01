@@ -259,10 +259,36 @@
       }
     }
 
+    // ── la griglia di app, per chi ne ha una ─────────────────────────────────
+    function creaGriglia() {
+      return global.SN_GRIGLIA_PANNELLO.crea({
+        pannello, app, menu: opts.menu,
+        definizione: (id) => definiti[id] || null,
+        mossa: (m) => manda({ ...m, type: MSG().PANNELLO_APP_MODIFICA, app }).then(applica),
+        bloccato,
+        blocca: (si) => blocca(si),
+        preferenze,
+        tieni: () => { if (!aperto) apri('tasto'); else motivo = 'tasto'; },
+        cambiata: () => { if (aperto && !restaAperto()) programmaUscita(); avvisaApp(); },
+        avviso: (t, o) => opts.avviso && opts.avviso(t, o),
+        lasciata: (id, x, y) => !!(opts.lasciata && opts.lasciata(id, x, y)),
+      });
+    }
+
     // ── le mosse passano dal main, che le annuncia a ogni pagina ─────────────
     function applica(r) {
-      if (r && r.ok && r.stato) { stato = P.normalizza(app, r.stato); disegnaElenco(); avvisaApp(); }
+      if (r && r.ok && r.stato) conStato(r.stato);
       return r;
+    }
+    function conStato(s) {
+      const tenuto = bloccato();
+      stato = P.normalizza(app, s);
+      disegnaElenco();
+      if (tenuto !== bloccato()) {
+        if (tiene() && !aperto) { apri('bloccato'); return; }
+        disegnaStato();
+      }
+      avvisaApp();
     }
     function aggiungi(id, primaDi = null) {
       return manda({ type: MSG().PANNELLO_APP_MODIFICA, app, op: 'posa', id, primaDi }).then(applica);
