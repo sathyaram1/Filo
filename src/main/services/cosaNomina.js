@@ -228,7 +228,8 @@ function cosaNomina(comando, perimetro) {
   const assegna = (p, nome) => new RegExp(fam === 'powershell' ? `\\$${nome}\\s*(?:\\+?=|in\\b)` : `(?<![\\w$%{-])${nome}(?=\\+?=|\\s|$)`, 'i').test(p.grezzo);
   const stesso = (a, b) => b.parole.some((y) => y.nome == null && a.parole.some((x) => x.nome == null && (y.cartella === x.cartella || y.cartella.startsWith(`${x.cartella}.`))));
   const fuori = new Set(pezzi.filter((p) => p.rete));
-  if (DISPOSITIVO_DI_RETE.test(s) || DEVIA.test(s)) for (const p of pezzi) fuori.add(p);
+  // Oltre qualche centinaio di pezzi non vale la pena di seguirli: nel dubbio escono tutti.
+  if (DISPOSITIVO_DI_RETE.test(s) || DEVIA.test(s) || pezzi.length > 300) for (const p of pezzi) fuori.add(p);
   for (let prima = -1; prima !== fuori.size;) {
     prima = fuori.size;
     for (const p of pezzi) {
