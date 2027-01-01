@@ -531,7 +531,7 @@
         // Sopra l'Aiuto accanto si passa per andare al pannello o venirne: si chiude uscendo sul foglio o con un clic.
         fermaUscita();
         if (dentro) { dentro = false; riferisci(); }
-      } else if (dentro || motivo === 'clic') {
+      } else if (dentro || motivo === 'clic' || subito()) {
         dentro = false;
         programmaUscita();
       }
