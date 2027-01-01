@@ -151,7 +151,48 @@ test('la carta compare dopo 24 ore, col motivo, e non prima', async () => {
   assert.deepEqual(U.conStatoAggiornamento(carte())[0].aggiornamento.scheda, { id: 7, titolo: 'Modulo PA' });
 });
 
-test('non parte a interruttore spento, dopo un «non installarlo», con una versione ritirata, su Mac e dove il file non si riscrive', async () => {
+test('dopo un «non installarlo» quella versione non si installa: né a computer fermo, né alla chiusura, né riaprendo Filo', async () => {
+  const appImage = join(cartellaTemporanea('filo-fermo-appimage-'), 'Filo.AppImage');
+  writeFileSync(appImage, 'appimage');
+  for (const sistema of [{ piattaforma: 'win32' }, { piattaforma: 'linux', appImage }]) {
+    const linux = sistema.piattaforma === 'linux';
+    const r = pronta(sistema);
+    assert.equal(r.allaChiusura(), linux, 'la prova non guarda niente: già prima non si sarebbe installata');
+    await U.annullaInstallazione();
+    assert.equal(r.allaChiusura(), false, `${sistema.piattaforma}: si installa chiudendo Filo`);
+    await r.passa(30);
+    assert.equal(r.chiusure + r.guardiani + r.installazioni, 0, `${sistema.piattaforma}: a computer fermo`);
+
+    // electron-updater ritrova il file già scaricato e ridice «scaricato».
+    const dopo = pronta({ ...sistema, cartella: dati });
+    assert.equal(await U.installaAllAvvioSeServe({}, { forza: true }), false, `${sistema.piattaforma}: riaprendo Filo`);
+    assert.equal(dopo.lanciati.length, 0);
+    assert.equal(dopo.allaChiusura(), false, `${sistema.piattaforma}: alla chiusura dopo`);
+    assert.equal(await dopo.passa(30), 'niente');
+  }
+  // La prova sa dire quando parte: senza il rifiuto, riaprendo Filo su Windows si installa.
+  const senza = pronta();
+  await U.installaAllAvvioSeServe({}, { forza: true });
+  assert.equal(senza.lanciati.length, 1);
+});
+
+test('senza rete, o finché c\'è altro da aspettare, le pagine non sentono il finto «stai per chiudere»', async () => {
+  let rete = false;
+  const r = pronta({ ritirate: async () => { if (!rete) throw new Error('senza rete'); return []; } });
+  const chiesti = [];
+  const salvato = { codice: 'non-salvato', frase: 'una pagina ha un lavoro non salvato' };
+  r.impedimento = ({ ultimo = false } = {}) => { chiesti.push(ultimo); return ultimo ? salvato : null; };
+  assert.equal(await r.passa(15), 'rinuncia');
+  assert.equal(chiesti.includes(true), false, 'le pagine che si coprono alla chiusura restano coperte');
+  rete = true;
+  await r.passa(1);
+  assert.equal(chiesti.includes(true), true);
+  assert.equal(r.guardiani + r.chiusure, 0, 'si è chiuso sopra un lavoro non salvato');
+  r.impedimento = null;
+  assert.equal(await r.passa(0.5), 'installa');
+});
+
+test('non parte a interruttore spento, con una versione ritirata, su Mac e dove il file non si riscrive', async () => {
   const mai = async (r, cosa) => {
     await r.passa(30);
     assert.equal(r.chiusure + r.guardiani + r.installazioni, 0, cosa);
