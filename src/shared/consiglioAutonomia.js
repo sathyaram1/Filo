@@ -124,7 +124,7 @@
       if (!tolte) continue;
       return {
         livello: l.id, nome: l.nome, da: lv, risposte: nella.length, approvate: approvate.length, veloci: veloci.length,
-        tolte, alleggerite, cose: [...perCosa].sort((a, b) => b[1] - a[1]).map(([cosa, n]) => ({ cosa, n })), soglie: sg,
+        tolte, cose: [...perCosa].sort((a, b) => b[1] - a[1]).map(([cosa, n]) => ({ cosa, n })), soglie: sg,
       };
     }
     return null;
