@@ -720,7 +720,8 @@ inputEl.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
     // Invio tenuto premuto è un colpo solo: la ripetizione non ferma e poi riprende, né rimanda.
-    if (e.repeat) return;
+    // Nella barra (#4303) la chat non si vede: a casella vuota non ferma e non riprende niente.
+    if (e.repeat || barra?.vuota()) return;
     // Mentre Filo lavora, con qualcosa nella casella Invio manda un seguito (#1296); a casella vuota è il quadrato.
     if (sending) {
       if (inArrivo.length) aspettaInvio = true;
