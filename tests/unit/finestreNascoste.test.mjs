@@ -18,6 +18,7 @@ const FINESTRA_VOLUTA = {
   'scripts/admin-login.mjs': [1, 'apre il browser sulla pagina di accesso'],
   'scripts/lancia-electron.mjs': [1, 'il comando apre una finestra di Electron da guardare'],
   'src/main/services/barraSiti.js': [1, 'apre un programma che la persona ha messo nella barra'],
+  'src/main/services/riavvioPc/sistema.js': [1, 'riapre i programmi che la persona aveva aperti prima del riavvio'],
   'src/main/aggiornamentoDisco.js': [1, 'l\'installatore, che riapre Filo'],
   'src/main/services/portaPassword/browser.js': [1, 'apre il browser da cui l\'utente porta le password'],
 };
