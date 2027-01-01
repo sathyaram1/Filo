@@ -399,6 +399,8 @@ function riapriUnaVolta(si) {
   return lancia(inSystem32('reg.exe'), ['add', CHIAVE_UNA_VOLTA, '/v', NOME_UNA_VOLTA, '/t', 'REG_SZ', '/d', comando, '/f']);
 }
 const RIPRENDONO = new Set(['chrome.exe', 'msedge.exe', 'brave.exe', 'vivaldi.exe']);
+/** Torna com'era da sé, anche senza un documento da passargli. */
+const riprende = (g) => RIPRENDONO.has(nomeExe(g.exe));
 function avvia(file, args) {
   return new Promise((ok) => {
     try {
