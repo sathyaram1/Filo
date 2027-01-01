@@ -229,7 +229,7 @@ class Giro {
     const l = this.tenuti;
     this.tenuti = [];
     for (const f of l) { try { await require('../cestino').cestina(f); } catch (_) { this.tenuti.push(f); } }
-    if (this.chiusa || this.fase !== 'esito') return;
+    if (this.chiusa || this.fase !== 'esito' || this.annullata) return;
     this._esito([{ testo: this.tenuti.length ? `Non sono riuscito a spostare ${nomiDei(this.tenuti)} nel cestino: cancellalo tu, dentro le password sono in chiaro.` : `${nomiDei(l)} è nel cestino.`, titolo: l.join('\n') }]);
   }
 
