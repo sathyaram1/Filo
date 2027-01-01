@@ -74,14 +74,15 @@ test('chi si collega senza conoscere il segno non passa per il processo di Filo;
 });
 
 let finito;
-const lancia = async (c) => {
-  const p = spawn(POWERSHELL, ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(c, 'utf16le').toString('base64')], { env: ENV_POWERSHELL, stdio: 'ignore' });
+const lanciaCon = (env) => async (c) => {
+  const p = spawn(POWERSHELL, ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(c, 'utf16le').toString('base64')], { env, stdio: 'ignore' });
   finito = new Promise((ok) => p.once('exit', ok));
   return '';
 };
+const lancia = lanciaCon(ENV_POWERSHELL);
 /** La risposta del copione vero a un passo solo. */
 async function fai(voce, o) {
-  const s = await apri([voce], { ...o, lancia, attesaMs: TETTO_ATTESA_MS });
+  const s = await apri([voce], { lancia, ...o, attesaMs: TETTO_ATTESA_MS });
   assert.equal(s.ok, true, s.causa);
   const r = await s.passo({ fai: 'passo', id: voce.id }, TETTO_ATTESA_MS);
   s.chiudi();
