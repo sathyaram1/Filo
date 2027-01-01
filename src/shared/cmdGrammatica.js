@@ -76,6 +76,7 @@
         if (!d.crudo && /\\$/.test(riga)) no();
         testo += `${riga}\n`;
       }
+      d.rimando.documento = testo;
       if (d.crudo) return;
       const dentro = this.interno(testo);
       d.rimando.parola = dentro.doppie('');
