@@ -157,6 +157,10 @@ class ScriviOvunque {
   _verdetto(d, frame = null) {
     const a = this.attesa;
     if (!a) return;
+    if (d.esito === 'libera' && !a.libera) {
+      a.libera = () => this._verdetto(d, frame);
+      if (this._chiediAgliAltri(a, frame)) return;
+    }
     this.attesa = null;
     clearTimeout(a.timer);
     if (d.esito === 'libera' && a.tab.id === this.tm.activeId) {
