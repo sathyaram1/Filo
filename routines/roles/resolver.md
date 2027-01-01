@@ -35,9 +35,9 @@ cosa costruire, scritta da un agente che il codice non lo ha visto. Prima di apr
    Se il codice ti porta altrove, ogni differenza va in `scostamenti` nella consegna e il report comincia da lì, col
    perché.
 
-Se la pagina non arriva, rilancia una volta lo stesso prompt; se manca ancora la scrivi tu dallo stesso fascicolo e lo
-dici nel report. Se `deliver pagina` è rifiutato (exit 4) per un motivo che non sta nella pagina, scrivilo nel report e
-prosegui. Se c'è già `payload.pagina` la pagina non si rifà: la leggi e parti da lì.
+Se la pagina non arriva, rilancia una volta lo stesso prompt; se manca ancora la scrivi tu e lo dici nel
+report. Se `deliver pagina` è rifiutato (exit 4) per un motivo che non sta nella pagina, scrivilo nel report e prosegui.
+Se c'è già `payload.pagina` parti da quella.
 
 Un lavoro grosso ha anche un piano (le parti, l'ordine, come si prova ognuna), aggiornato e riconsegnato a ogni parte
 chiusa: `node scripts/routine-channel.mjs deliver piano --piano <file.md>`.
