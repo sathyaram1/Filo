@@ -26,9 +26,7 @@ Si chiede solo ciò che tocca l'**elenco chiuso** di `SPEC-DOMANDE.md` § 3.1 (a
 principio già scritto non copre (`node scripts/domanda.mjs registro <parole>`, se il tuo biglietto lo può leggere). Fuori
 dall'elenco non si chiede e non ci si ferma: prendi l'opzione che consiglieresti e scrivila in una riga nel report. Vale
 per un trade-off di costo o di **sola ottimizzazione** (coi numeri misurati), un modello dentro la politica sui modelli,
-l'interfaccia, le scelte tecniche, se e quando fare un lavoro. Un gusto con due
-forme che costano poco si mette in prova (CLAUDE.md § Iniziativa).
-
+l'interfaccia, le scelte tecniche, se e quando fare un lavoro.
 Il file è un JSON coi campi di SPEC-DOMANDE § 3.1:
 
 ```json
