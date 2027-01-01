@@ -27,7 +27,7 @@ async function eseguiGiri(T) {
     esitiNelTetto, accoglienza, attesePrimaDelModello, schedeViste, threadMessages, azioniViste, provenienza,
     conversazioneScheda, resiCoda, Tools, tools, payloadBase, stimaRichiesta, compattaSeServe, renderedActions,
     capRilettura, riletture, pagineLette, pagineNellaFinestra, contoLetture, stringiDopoRifiuto, senzaFotoDopoRifiuto,
-    fotoTurno, comando, famiglie, ripresa, indiceDomanda,
+    fotoTurno, comando, ripresa, indiceDomanda,
   } = T;
 
   // IL GIRO: il modello chiama le azioni, il main le esegue e gli rimanda gli esiti, finché
