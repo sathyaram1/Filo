@@ -221,7 +221,8 @@
       // argomento (`iwr("sito")`): il contenuto è un comando a sé, e al suo posto resta una variabile, o la stringa che è.
       if (ps && ch === '{' && !/[$@]$/.test(cur)) {
         const f = fineGruppo(s, i + 1, come, 0, '{}');
-        dentro(s.slice(i + 1, f));
+        // Un blocco riceve anche quello che arriva a chi lo esegue (`gc f | % { curl $_ }`).
+        for (const p of dentro(s.slice(i + 1, f))) mio.verso.push(p);
         cur += ' $_SOTTO ';
         i = f;
         continue;
