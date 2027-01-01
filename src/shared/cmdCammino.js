@@ -136,7 +136,7 @@
         if (prima.length) suo.prima = [...da.prima.map((p) => ({ ...p, testi: [...p.testi, ...prima] })), { testi: prima, stati }];
         uscita = nodo(n, stati, suo, testi[i]);
       });
-      return nodi.length === 1 ? uscita : unisci(stati, uscita);
+      return nodi.length === 1 ? uscita : esiti(esito(stati), uscita);
     }
 
     // Un tubo di soli comandi: da ogni stato, i contesti in cui può lasciare la shell. Chi lo alimenta è partito da dove stava.
