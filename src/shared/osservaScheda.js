@@ -144,16 +144,6 @@
 
   function titolo(sito) { return `Osservo ${sito || 'una scheda'}`; }
 
-  // Il segno sul compito che ha letto il testo di una scheda osservata. Dopo un riavvio è l'unica cosa che riconosce la
-  // conversazione dell'osservatore: chi lo scrive e chi lo riconosce passano di qui.
-  const FONTE = 'osserva:testo-di-altri';
-  function fonteLetta(sito) {
-    return { classe: 5, campo: null, chiave: FONTE, motivo: `è arrivato un messaggio scritto da altri nella scheda che osservi (${sito})` };
-  }
-  function haLettoUnaScheda(fontiLette) {
-    return (Array.isArray(fontiLette) ? fontiLette : []).some((f) => f && f.chiave === FONTE);
-  }
-
   // I freni dell'osservazione (attesa, turni in un'ora) sono dell'utente: un percorso d'impostazioni che li tocca.
   function toccaIFreni(percorsi) {
     return (Array.isArray(percorsi) ? percorsi : []).some((p) => /^osserva(\.|$)/.test(String(p || '')));
