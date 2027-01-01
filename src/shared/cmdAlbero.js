@@ -423,7 +423,7 @@
   }
   const TEST = { scritta: 'test', pezzi: [{ tipo: 'testo', v: 'test', citato: false }] };
   function misuraProva(n, st) {
-    const r = prepara({ parole: [TEST, ...n.parole], rimandi: [] }, st);
+    const r = prepara({ tipo: 'prova', parole: [TEST, ...n.parole], rimandi: [] }, st);
     let det = calcola(n.parole) ? peggiore(r.det, tre(MOTIVI.calcolo)) : r.det;
     for (const c of st.cands) det = peggiore(det, P.classifyOneDet(r.raw.replace(ULTIMO_ARG_RE, '$'), r.letto ? { ...c, valoriIgnoti: true } : c));
     st.ultimi = null;
