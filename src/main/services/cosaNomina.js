@@ -236,7 +236,7 @@ function cosaNomina(comando, perimetro) {
     }
   }
 
-  const combacia = (nome, f) => new RegExp(`^${nome.split(/(\*|\?|\[[^\]]*\]|\uE000)/).map((x, i) => (i % 2 ? (x === '?' ? '.' : x[0] === '[' ? '.' : '.*') : perRegex(x))).join('')}$`, maiuscole).test(path.basename(f));
+  const puoEssere = (nome, f) => { const vero = path.basename(f); return perimetro.maiuscole ? combacia(nome.toLowerCase(), vero.toLowerCase()) : combacia(nome, vero); };
   const lettere = (x) => x.replace(/\.[^.]*$/, '').replace(/\[[^\]]*\]/g, '').replace(/[^\p{L}\p{N}]/gu, '').length;
   const prende = (w, f) => dentro(w.cartella, f, perimetro.maiuscole) &&(!w.nome || (combacia(w.nome, f) && (/[\p{L}\p{N}*?[]/u.test(w.nome) || (w.scritta && COMPONE.test(s)))));
   const senzaVirgolette = (t) => SENZA_INDIRIZZI(t).replace(fam === 'posix' ? /["'\\]/g : /["']/g, '');
