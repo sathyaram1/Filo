@@ -217,6 +217,39 @@ test('più profili: si sceglie; una password diversa resta accanto a quella di F
   expect((await salvate(app)).accessi[0].password).toBe('Di-Filo-Nuova-1');
 });
 
+test('tre profili e un doppio clic: si apre una volta, ogni frase dice il profilo, e un file che c’era già resta finché non lo si cestina', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  browser({ id: 'chrome', profili: { Default: { name: 'Lavoro' }, 'Profile 1': { name: 'Casa' }, 'Profile 2': { name: 'Ospiti' } } });
+  await riempi(app);
+  const vecchio = join(lavoro, 'vecchio-computer.csv');
+  writeFileSync(vecchio, csv(testServer.origin, ['banca,android://z@com.banca/,x,y,']));
+  await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, vecchio);
+  const page = await openTab('filo://password/password.html');
+  await page.waitForSelector('body[data-pronto="1"]');
+  await page.getByRole('button', { name: 'Importa da Chrome' }).click();
+  const s = await scheda(app);
+  await s.waitForTimeout(700);
+  for (const name of ['Casa', 'Ospiti']) await s.getByRole('checkbox', { name }).click();
+  await s.getByRole('button', { name: 'Portale qui' }).dblclick();
+  await expect(s.locator('#testo')).toContainText('In Chrome (Lavoro)', { timeout: 15000 });
+  await s.waitForTimeout(1500);
+  expect(aperti()).toHaveLength(1);
+  await esporta(app, csv(testServer.origin).replace(SEGRETO, 'Di-Lavoro-9'), 'uno.csv');
+  await expect(s.locator('#testo')).toContainText('In Chrome (Casa)', { timeout: 15000 });
+  await premi(s, 'Scegli il file');
+  await expect(s.locator('#testo')).toContainText('In Chrome (Ospiti)', { timeout: 15000 });
+  await esporta(app, 'name,url,username,password,note\n', 'tre.csv');
+  for (const t of ['1 password portata qui.', '1 diversa', 'In Chrome (Ospiti) non ci sono password.', 'Ho lasciato vecchio-computer.csv']) {
+    await expect(s.locator('#testo')).toContainText(t, { timeout: 15000 });
+  }
+  await s.screenshot({ path: 'tests/.shots/porta-password-tenuto.png' });
+  expect(existsSync(vecchio)).toBe(true);
+  expect(await rimasti(app)).toEqual([]);
+  await premi(s, 'Sposta nel cestino');
+  await expect(s.locator('#testo')).toContainText('vecchio-computer.csv è nel cestino.', { timeout: 15000 });
+  expect(existsSync(vecchio)).toBe(false);
+});
+
 test('rifiutata con la × non torna più, e nelle impostazioni si riaccende', async ({ app, openTab, testServer }) => {
   browser({ id: 'chrome' });
   await riempi(app);
