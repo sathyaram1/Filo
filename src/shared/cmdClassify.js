@@ -214,7 +214,7 @@
     const posix = P.shellPosix(c);
     const righe = posix ? P.righeDeiComandi(testo, c) : testo;
     // `git apply` e `git am` scrivono i file nominati da un testo della riga.
-    if (/\b(?:apply|am)\b/i.test(testo)) note.scritti = posix ? P.testiScritti(testo, c) : { testi: [testo.replace(/`[rn]/g, '\n').replace(/[$`%]/g, '_')], documento: false };
+    note.scritti = () => (posix ? P.testiScritti(testo, c) : { testi: [testo.replace(/`[rn]/g, '\n').replace(/[$`%]/g, '_')], documento: false });
     try { note.arrivati.push(...P.scaricatiNelTubo(righe, c)); } catch (_) { /* senza, il lancio resta al costo del suo livello */ }
     const det = classifyDetail(posix ? cmd : testo, ctx, note);
     let costo = P.costoDi(det);
