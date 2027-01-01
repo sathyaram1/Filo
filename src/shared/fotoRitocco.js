@@ -348,12 +348,13 @@
       c.getContext('2d').drawImage(b, 0, 0);
       return global.SN_FOTO_USCITA.comeBlob(c, 'image/png');
     }
-    async function copia() {
+    // `leggera`: la copia ridotta di condividi(); `coda`: cosa farne, per chi aveva chiesto altro che copiarla.
+    async function copia({ leggera = false, coda: poi = '' } = {}) {
       if (!foto) return false;
       lasciaStrumento();
       try {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': uscita().then(comePng) })]);
-        avvisaUscita('Copiata');
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': (leggera ? ridotta() : uscita()).then(comePng) })]);
+        avvisaUscita('Copiata', poi);
         return true;
       } catch (_) {
         avviso('Non sono riuscito a copiare la foto: riprova');
