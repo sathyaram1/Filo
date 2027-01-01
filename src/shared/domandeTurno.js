@@ -116,7 +116,7 @@
   }
 
   global.SN_DOMANDE_TURNO = Object.freeze({
-    SI_RICORDI, LIMITI_RICORDI, SI_FAMIGLIA, MAX_MESSAGGIO, RICORDI, FAMIGLIE, domande, richiesta,
-    LIMITI_MASSIMO, sogliaIn, massimoIn, sogliaRicordi, massimoRicordi, leggi, restaAltro, resta, prompt, leggiTesto,
+    SI_RICORDI, LIMITI_RICORDI, MAX_MESSAGGIO, RICORDI, domande, richiesta,
+    LIMITI_MASSIMO, sogliaIn, massimoIn, sogliaRicordi, massimoRicordi, leggi, restaAltro, resta,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
