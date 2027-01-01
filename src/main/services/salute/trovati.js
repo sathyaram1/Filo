@@ -134,7 +134,7 @@ function messaggi(voci, { utente = '', adesso = Date.now() } = {}) {
     '- si_riscarica: il programma la riscarica o la ricostruisce da solo, senza perdere niente di suo.',
     '- serve: il programma la usa, o contiene cose dell\'utente. non_so: nel dubbio. Un errore cancella le cose di qualcuno, un «non so» non costa niente.',
     '- programma: il nome con cui lo conosce l\'utente, al massimo quattro parole.',
-    `- guarda: gli id di cui vuoi vedere le cartelle che ci sono dentro, prima di decidere. Puoi chiederlo al massimo ${GIRI - 1} volte.`,
+    `- guarda: gli id di cui vuoi vedere le cartelle che ci sono dentro, prima di decidere. Arrivano i nomi tecnici (cache, logs, backup) e quante sono le altre, che possono portare nomi di persone. Puoi chiederlo al massimo ${GIRI - 1} volte.`,
   ].join('\n') }, { role: 'user', content: E().imbusta({ tipo: 'TESTO_SALVATO', testo: righe.join('\n'), conIntestazione: true }) }];
 }
 const seguito = (dentro, utente) => ({ role: 'user', content: E().imbusta({ tipo: 'TESTO_SALVATO', testo: dentro.map(({ id, nomi }) => `${id} contiene: ${nomi.map((n) => nomeCartella(n, utente)).join(', ') || 'nessuna cartella'}`).join('\n'), conIntestazione: true }) });
