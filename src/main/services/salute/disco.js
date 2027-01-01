@@ -398,5 +398,5 @@ function percento(st, usati) {
 }
 
 module.exports = {
-  luoghi, zona, nomeProgramma, genere, gestito, segreto, segretiIn, nuovoStato, cammina, copie, impronta, gruppi, scelta, differenza, vociProgrammi, dentroLa, pesaCartella, percento,
+  luoghi, zona, nomeProgramma, genere, gestito, segreto, segretiIn, nuovoStato, cammina, copie, impronta, gruppi, ancora, scelta, copieDi, sincronizzata, differenza, vociProgrammi, dentroLa, pesaCartella, percento,
 };
