@@ -307,7 +307,7 @@
   }
   // La promessa la scrive il codice, in una frase sola: cosa non torna e cosa resta dov'è. Il resto sta nel riquadro.
   function avvertenza(piano) {
-    if (!piano.voci.some((v) => v.tipo !== 'avvio')) return [];
+    if (!piano.voci.some((v) => DA_TOGLIERE.includes(v.tipo))) return [];
     const inst = piano.voci.some((v) => v.tipo === 'installatore' && v.subito);
     const cache = piano.voci.some((v) => SI_RICREA.has(v.tipo));
     const cosa = cache && inst ? 'Le cache non si rimettono ma si ricreano, gli installatori si riscaricano'
