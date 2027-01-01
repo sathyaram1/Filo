@@ -469,7 +469,7 @@
     const forme = s === 'powershell'
       ? 'Select-String e -Filter invece di Where-Object con comandi dentro'
       : s === 'cmd' ? 'findstr con /c:"testo" per una frase' : 'grep -e a -e b per più parole';
-    return 'Il livello di un comando lo calcola Filo, non tu; queste regole (all\'autonomia Normale) servono a scegliere la forma.\n'
+    return 'Il livello di un comando lo calcola Filo, non tu; queste regole (a Normale) servono a scegliere la forma.\n'
       + `- Parte da solo: una lettura nota chiamata col nome nudo (${esempi})${tubo}, `
       + `dentro la cartella personale e fuori dai file nascosti.${virgolette}\n`
       + `- Parte se serve alla richiesta: ${frasi(REGOLE_GUARDIANO, (l) => l === 2).join(', ')}.\n`
