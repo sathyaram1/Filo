@@ -277,9 +277,18 @@
     const altrui = [...tutti, ...p.chiedere].filter((v) => !puo(v));
     return {
       passi: tutti.filter(puo), chiedere: p.chiedere.filter(puo), nonAdmin: altrui.length > 0,
-      lasciati: [...p.lasciati, ...altrui.map((v) => ({ id: v.id, tipo: v.tipo, nome: v.nome, peso: null, motivo: 'serve un amministratore' }))],
-      bios: scelte.bios === false || nonAdmin ? null : a.bios,
+      lasciati: [...p.lasciati, ...altrui.map((v) => ({ id: v.id, tipo: v.tipo, nome: v.nome, peso: null, motivo: SOLO_ADMIN }))],
+      bios: scelte.bios === false || nonAdmin || !a.bios ? null : { ...a.bios, letto: o.quando || 0 },
     };
+  }
+  const SOLO_ADMIN = 'serve un amministratore';
+  // Quando da fare resta solo ciò che questo account non può: dirlo «in ordine» sarebbe falso.
+  function senzaPoteri(l) {
+    if (!l.nonAdmin) return '';
+    const quali = (l.lasciati || []).filter((v) => v.motivo === SOLO_ADMIN).map((v) => (v.tipo === 'driver' ? { ...v, classe: /scheda video/.test(v.nome) ? 'Display' : '' } : v));
+    const f = frasi(quali);
+    const cosa = [elenco([f.WINDOWS, f.DRIVER].filter(Boolean)), f.PROGRAMMI].filter(Boolean).map((t, i) => `${i || !(f.WINDOWS || f.DRIVER) ? 'da togliere' : 'da installare'} ${t}`);
+    return `${cosa.length ? `Ci sarebbe ${cosa.join(' e ')}, ma il` : 'Il'} tuo account non è amministratore: lo può fare solo chi lo è.`;
   }
 
   // ── Il piano ────────────────────────────────────────────────────────────────
