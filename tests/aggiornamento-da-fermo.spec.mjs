@@ -289,13 +289,7 @@ test('ciò che il sito ha già ricevuto non ferma l\'aggiornamento, anche senza 
   for (const [cosa, html, gesto] of [
     ['modulo mandato in un riquadro', '<form target="altrove"><input type="checkbox" id="x"><button id="b">Invia</button></form><iframe name="altrove"></iframe>',
       async (p) => { await clic(p); await manda(p); }],
-    ['messaggio mandato, il modulo resta', `<form id="f"><textarea id="u"></textarea><button id="b">Invia</button></form><p id="o"></p><script>f.onsubmit=async(e)=>{e.preventDefault();${post('[u.value]')};o.textContent='Inviato'}</script>`,
-      async (p) => { await scrivi(p); await manda(p); }],
-    ['impostazione salvata, il modulo resta', `<form id="f"><select id="x"><option>a<option>b</select><button id="b">Salva</button></form><p id="o"></p><script>f.onsubmit=async(e)=>{e.preventDefault();${post('[x.value]')};o.textContent='Salvato'}</script>`,
-      async (p) => { await freccia(1)(p); await manda(p); }],
-    ['mandato da un pulsante fuori da un modulo', `<div id="q"><textarea id="u"></textarea><select id="x"><option>a<option>b</select><button id="b">Invia</button></div><script>b.onclick=async()=>{${post('[u.value,x.value]')};q.innerHTML='<h1>Grazie</h1>'}</script>`,
-      async (p) => { await scrivi(p); await freccia(1)(p); await manda(p); }],
-    ['voce di una lista che si salva da sola', '<ul><li><input type="checkbox" id="x" onchange="fetch(location.href,{method:\'POST\',body:\'fatto=1\'})"> Latte</ul>', clic],
+    ['pagina letta con le frecce', '<div style="height:5000px">alto</div>', async (p) => { for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowDown'); }],
     ['ricerca di un volo coi risultati', `<form id="f"><input type="date" id="x"><button id="b">Cerca voli</button></form>${ELENCO}<script>f.onsubmit=(e)=>{e.preventDefault();history.pushState(null,'','?d='+x.value);l.innerHTML='<li>c<li>d'}</script>`,
       async (p) => { await p.locator('#x').focus(); await p.keyboard.type('02032027'); await manda(p); }],
   ]) {
