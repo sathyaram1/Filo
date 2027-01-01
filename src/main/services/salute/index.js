@@ -644,10 +644,12 @@ async function rifiuta(id, { sempre = false } = {}) {
   const t = id || sempre ? null : await inBallo();
   if (t) return lunga.rispondi(t.id, 'lascia');
   await carica();
-  const p = pianoDi(id) || ultimo(['proposta']);
-  if (p && p.stato === 'proposta') p.stato = 'rifiutata';
-  if (sempre) await normale(() => Storage().updateSettings({ salute: { acceso: false } }));
+  const p = pianoDi(id) || ultimo(['proposta', 'scelta']);
+  if (p && ['proposta', 'scelta'].includes(p.stato)) { p.stato = 'rifiutata'; p.rimandata = null; }
+  // Un programma chiesto una volta non si richiede; del BIOS si spegne la proposta, non tutta la salute.
+  if (sempre && !(p && p.genere === 'programmi')) await normale(() => Storage().updateSettings({ salute: p && p.genere === 'bios' ? { bios: false } : { acceso: false } }));
   await salva(p && p.id);
+  if (p && p.di) prossimoDubbio(pianoDi(p.di)).catch((e) => console.warn('[Filo] salute, domanda non scritta:', e?.message || e));
   return p || sempre ? { ok: true } : no(NON_CE);
 }
 
