@@ -39,8 +39,8 @@
   function peso(n) {
     if (!(Number(n) >= 0) || n === null) return '–';
     const g = n / GB;
-    if (g >= 10) return `${N().cifra(Math.round(g))} GB`;
-    return g >= 1 ? `${N().cifra(Math.round(g * 10) / 10, g % 1 < 0.05 || g % 1 > 0.95 ? 0 : 1)} GB` : N().byte(n);
+    if (g >= 1) return `${N().cifra(g, { max: g < 10 ? 1 : 0 })} GB`;
+    return n >= 1024 ** 2 ? `${N().cifra(n / 1024 ** 2)} MB` : N().byte(n);
   }
   const quanti = (n, uno, tanti) => `${n === 1 ? (/a$/.test(uno) ? 'una' : 'un') : N().cifra(n)} ${n === 1 ? uno : tanti}`;
   const data = (ts) => new Date(ts).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
