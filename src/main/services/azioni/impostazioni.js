@@ -446,15 +446,17 @@ async function azionePannelloApp(action, { sender }) {
     if (esito === 'si') return { executed: true, kept: false, output: { foto: 'al lavoro' } };
     return { executed: false, kept: false, output: { foto: esito === 'quale' ? 'nel documento ce n\'è più d\'una: l\'utente deve cliccare quella da modificare' : 'nessuna foto aperta: l\'utente deve aprirne una' } };
   }
-  if (op === 'aggiungi' || op === 'togli') {
-    const id = P ? P.risolvi(app, action.elemento ?? action.id) : null;
-    if (!id) return { executed: false, kept: false, output: { elemento: 'sconosciuto', disponibili: P ? P.catalogo(app).elementi.map((e) => e.nome) : [] } };
-    const esito = await require('../pannelliApp').modifica(app, { op: op === 'aggiungi' ? 'posa' : 'togli', id });
-    const dentro = !!(esito && esito.stato && esito.stato.elementi.includes(id));
-    return { executed: true, kept: false, output: { app, elemento: id, nelPannello: dentro, giaCosi: !!(esito && !esito.cambiato) } };
+  const Pannelli = require('../pannelliApp');
+  if (['aggiungi', 'togli', 'sposta', 'riduci', 'ingrandisci', 'rimetti', 'annulla'].includes(op)) {
+    const m = P.aParole(app, await Pannelli.leggi(app), { operazione: op, elemento: action.elemento ?? action.id, dove: action.dove, accanto: action.accanto });
+    if (m.errore) return { executed: false, kept: false, output: { error: m.errore, ...(m.disponibili ? { disponibili: m.disponibili } : {}) } };
+    const esito = await Pannelli.modifica(app, m.op);
+    return { executed: true, kept: false, output: { app, ...(m.id ? { elemento: m.id, nelPannello: !!(esito && esito.stato.elementi.includes(m.id)) } : {}), giaCosi: !!(esito && !esito.cambiato) } };
   }
   if (op === 'blocca' || op === 'sblocca') {
-    await applySettingsUpdate({ pannelloDestro: { bloccato: op === 'blocca' } });
+    // Il lucchetto di una griglia è suo: fermare la barra della foto non ferma quella dei documenti.
+    if (P.catalogo(app).griglia) await Pannelli.modifica(app, { op: 'blocca', bloccato: op === 'blocca' });
+    else await applySettingsUpdate({ pannelloDestro: { bloccato: op === 'blocca' } });
     if (op === 'blocca' && scheda && tabs.barra?.destro) tabs.barra.destro.comanda(scheda, 'apri', 'chat');
     return { executed: true, kept: false, output: { bloccato: op === 'blocca', apertoSu: scheda ? app : null } };
   }
