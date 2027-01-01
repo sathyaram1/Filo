@@ -162,6 +162,6 @@
   global.SN_AUTONOMIA = Object.freeze({
     LIVELLI, LIVELLO_PREDEFINITO, FRASE_COMUNE, GUARDIANO_SPIEGATO, GUARDIANO_SPENTO, FRASI_TERMINALE, COSTI, COSTO_MAX, COSTO_GUARDIANO, SEGRETI,
     livelloValido, livelloAttivo, livelloDetto, infoLivello, indice, costoValido, cella, decide,
-    richiestaCambioLivello, confermaAlzata, piuStretto, segreto, segretoDettaglio, fraseSegreto, rigaGuardiano,
+    richiestaCambioLivello, confermaAlzata, piuStretto, segreto, segretoDettaglio, tipoDiSegreto, fraseSegreto, rigaGuardiano,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
