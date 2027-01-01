@@ -190,8 +190,8 @@ export function omonimeFra(tracked, { soglia = SOGLIA_AREA, tempi = new Map() } 
   return (f) => {
     if (!fatti.has(f)) {
       const area = specsForChangedFiles([f], tracked);
-      const suoi = quantoSuo(cheNominano(f, area, soglia), (s) => tempi.get(`${s}.spec.mjs`));
-      fatti.set(f, new Map((area.length > soglia ? [...suoi.keys()] : area).map((s) => [s, omonimo(f, s) ? 1 : suoi.get(s) || 0])));
+      const suoi = quantoSuo(cheNominano(f, area, soglia), (s) => (omonimo(f, s) ? -1 : tempi.get(`${s}.spec.mjs`)));
+      fatti.set(f, new Map((area.length > soglia ? [...suoi.keys()] : area).map((s) => [s, suoi.get(s) || 0])));
     }
     return fatti.get(f);
   };
