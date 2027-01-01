@@ -149,7 +149,7 @@
       if (n.tipo !== 'semplice') return stati;
       const nome = n.parole.length ? testoDellaParola(n.parole[0]) : '';
       if (n.parole.length && (nome === null || SPOSTAMENTI.has(programOf(nome)) || SPOSTAMENTI.has(programOf(n.comando)))) {
-        const mossi = dopo.flatMap(([s, cs]) => dopoIlCambio(n, s, cs));
+        const mossi = dopo.flatMap(([s, cs]) => dopoIlCambio(n, s, cs, da));
         // Con un file di uscita che non si apre il comando non parte.
         const certo = n.rimandi.every((r) => r.documento !== undefined || /^(?:\d+|-|\/dev\/null)$/.test(r.parola ? testoDellaParola(r.parola) ?? '' : ''));
         return certo ? unisci(mossi) : unisci(stati, mossi);
