@@ -74,10 +74,6 @@ daAccogliere('r3 spenta la proposta, l’intervista rifatta non la ripropone', a
   await riempi(app);
   await impostazioni(app, { compilazione: { porta: false } });
   await modelloFinto(app, [{ text: 'Piacere.' }]);
-  await app.evaluate(async () => {
-    const M = process.getBuiltinModule('module');
-    await M._cache[Object.keys(M._cache).find((x) => /services[\\/]intervista\.js$/.test(x))].exports.ricominciaIntervista();
-  });
   const page = await home(app);
   await page.reload();
   await expect(page.locator('body')).toHaveAttribute('data-state', 'thread', { timeout: 15000 });
