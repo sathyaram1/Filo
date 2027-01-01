@@ -128,24 +128,39 @@ async function valoriPer(tipo, scritto, opzioni, { perimetro, pagina }, numero =
   return esito;
 }
 
-// Lo stesso valore, ovunque l'esito lo ripeta, torna segnaposto.
-function togli(v, valori, restano = null, n = 0) {
+// Lo stesso valore, ovunque l'esito lo ripeta, torna segnaposto. `link`: gli indirizzi riempiti, che tornano com'erano
+// scritti. In un indirizzo il valore può venire dopo un segno codificato («%3D482913»).
+function togli(v, valori, restano = null, link = [], n = 0) {
   if (typeof v === 'string') {
     let t = v;
+    for (const [pieno, scritto] of link) if (t.includes(pieno)) t = t.split(pieno).join(scritto);
     for (const x of valori) {
       if (!t.includes(x)) continue;
       const e = x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      t = t.replace(new RegExp(`(?<![\\p{L}\\p{N}])${e}(?![\\p{L}\\p{N}])`, 'gu'), () => globalThis.SN_PAVIMENTO.SEGNAPOSTO);
+      t = t.replace(new RegExp(`(?:(?<![\\p{L}\\p{N}])|(?<=%[0-9a-fA-F]{2}))${e}(?![\\p{L}\\p{N}])`, 'gu'), () => globalThis.SN_PAVIMENTO.SEGNAPOSTO);
     }
     return t;
   }
   if (n > 12 || !v || typeof v !== 'object') return v;
-  if (Array.isArray(v)) return v.map((y) => togli(y, valori, restano, n + 1));
+  if (Array.isArray(v)) return v.map((y) => togli(y, valori, restano, link, n + 1));
   const o = Object.getPrototypeOf(v);
   if (o !== Object.prototype && o !== null) return v;
-  return Object.fromEntries(Object.entries(v).map(([k, y]) => [k, restano && restano.has(k) ? y : togli(y, valori, restano, n + 1)]));
+  return Object.fromEntries(Object.entries(v).map(([k, y]) => [k, restano && restano.has(k) ? y : togli(y, valori, restano, link, n + 1)]));
 }
-const togliMessi = (v, tipo) => (messi.size ? togli(v, [...messi].sort((a, b) => b.length - a.length), RESTANO[tipo]) : v);
+const dalPiuLungo = (valori) => [...new Set(valori)].sort((a, b) => b.length - a.length);
+const togliMessi = (v, tipo) => (messi.size ? togli(v, dalPiuLungo(messi), RESTANO[tipo]) : v);
+
+// I link che Filo ha riempito: indirizzo vero → { scritto, valori }. Del link usato parlano anche le schede aperte, le pagine
+// salvate e le cose successe, quindi il segnaposto torna all'uscita verso ogni modello (modelGate.js, filtro).
+const aperti = new Map();
+function perIlModello(v) {
+  if (!aperti.size) return v;
+  return togli(v, dalPiuLungo([...aperti.values()].flatMap((x) => x.valori)), null, [...aperti].map(([pieno, x]) => [pieno, x.scritto]));
+}
+// Dell'esito di un link restano il testo della pagina e l'indirizzo: li usano il computer, per la regola di chi l'ha
+// mandato, e la fonte che si clicca. La porta delle uscite nomina il dato a pezzi e in minuscolo.
+const RESTANO_DEL_LINK = new Set(['testo', 'testoIntero', 'url']);
+const pezziDi = (valore) => [valore, ...valore.split(/[^\p{L}\p{N}]+/u).filter((p) => p.length >= 4)].flatMap((p) => [p, p.toLowerCase()]);
 
 function ricorda(dati) {
   for (const d of dati) {
