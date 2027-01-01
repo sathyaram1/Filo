@@ -239,7 +239,7 @@ function cosaNomina(comando, perimetro) {
     });
     // Chi elenca la cartella in cui sta, senza nominarla, a beneficio di chi riceve.
     const nomi = parole.slice(1).filter((t) => !t.startsWith('-'));
-    if ((/^(?:ls|dir|gci|get-childitem|find|tree|du)$/.test(primo) && !nomi.length) || (p.verso.length && (primo === 'git' || (/^(?:rg|fd|fdfind|grep|egrep)$/.test(primo) && nomi.length < 2)))) metti('.', false);
+    if ((/^(?:ls|dir|gci|get-childitem|find|tree|du)$/.test(primo) && !nomi.length) || (primo === 'git' && parole.includes('grep')) || (p.verso.length && (primo === 'git' || (/^(?:rg|fd|fdfind|grep|egrep)$/.test(primo) && nomi.length < 2)))) metti('.', false);
     // Una riga di testo che nessuna shell esegue, o un valore di PowerShell, non è un programma.
     const testoEBasta = (p.documento && !p.verso.some((v) => (codiceScritto(P.argomenti(v.testo, c).map((x) => x.testo)) || {}).shell))
       || (p.fam === 'powershell' && /^\s*(?:["'$\d@-]|\[[\w.]+\](?!::))/.test(p.testo.replace(/\uE000/g, '$')));
