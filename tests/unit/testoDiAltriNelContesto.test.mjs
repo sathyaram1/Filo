@@ -11,7 +11,8 @@ import { dirname, join } from 'node:path';
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 for (const f of ['capabilities.js', 'constants.js', 'contenutoEsterno.js', 'cmdClassify.js', 'autonomia.js', 'actionLevels.js',
-  'guardianoStatico.js', 'stessoSito.js', 'urlExfil.js', 'filoAccaduti.js', 'sistema.js', 'filoState.js', 'filoTrattoVivo.js']) {
+  'guardianoStatico.js', 'stessoSito.js', 'urlExfil.js', 'filoAccaduti.js', 'sistema.js', 'filoState.js', 'filoTrattoVivo.js',
+  'avvisiCentro.js', 'preferences.js', 'azioniPerModello.js']) {
   require(join(ROOT, 'src', 'shared', f));
 }
 const X = globalThis.SN_URL_EXFIL;
