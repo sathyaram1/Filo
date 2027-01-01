@@ -136,7 +136,9 @@ function cosaNomina(comando, perimetro) {
   const arrivi = new Set();
   // Un `cd` in un sotto-processo, o in una cartella che non c'è, lascia il comando dov'era.
   const inUnAltro = fam === 'posix' && /\(|\bcd\b[^;&|\n]*(?:\|(?!\|)|&(?!&))|\b(?:ba|z|da|k)?sh\b/.test(s);
-  const luogo = (t, da) => { c.cwd = da; const r = P.dove(t === '-' ? CALCOLATO : t.replace(/^\$\{HOME\}/i, '~'), c); return r && typeof r === 'object' ? r : null; };
+  // `~$(whoami)` e `~anna` sono la cartella personale.
+  const comeCasa = (t) => t.replace(/^\$\{HOME\}/i, '~').replace(/^~([^\\/]+)(?=[\\/]|$)/, (x, chi) => (casa && (chi.includes(CALCOLATO) || chi === path.basename(casa)) ? '~' : x));
+  const luogo = (t, da) => { c.cwd = da; const r = P.dove(t === '-' ? CALCOLATO : comeCasa(t), c); return r && typeof r === 'object' ? r : null; };
   const uniche = (l) => [...new Map(l.map((r) => [P.assolutoDi(r, c), r])).values()].slice(-20);
 
   const leggi = (p, prima) => {
