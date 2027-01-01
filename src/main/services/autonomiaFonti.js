@@ -134,16 +134,13 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori } 
   contesto.uscitaLetta = await require('./pavimentoIsolato').uscitaLetta(action);
   const ing = Levels ? Levels.ingressi(action, contesto) : null;
   if (!cmd || !ing) return { risposta: 'no', digita: false, no: 'Questo comando non lo lancio.' };
-  let d = decisioneAutonomia(ing, { impostazioni, fontiLette: daFuori === true ? [FONTE_COMANDO_DA_FUORI] : null });
-  // Il terminale della home è la strada «lo fai tu»: una riga incollata che cancella per sempre vuole la parola, non il
-  // no che riceverebbe Filo dopo una lettura (#1909, #1840). Un segreto incollato resta un no (regola 'chiesta').
-  if (daFuori === true && d.risposta === 'no' && d.regola === 'lettura') {
-    d = { ...decisioneAutonomia(ing, { impostazioni, fontiLette: null }), perche: globalThis.SN_AUTONOMIA.frasePerche(FONTE_COMANDO_DA_FUORI) };
+  let d = decisioneAutonomia(ing, { impostazioni });
+  if (d.risposta === 'guardiano') {
+    d = daFuori === false ? { ...d, risposta: 'si' } : { ...d, risposta: 'chiede', perche: d.perche || (daFuori === true ? PERCHE_INCOLLATO : '') };
   }
-  const contati = ingressiContati(ing, d, { origine: 'chat', dentroPerimetro: ing.dentroPerimetro });
+  const contati = ingressiContati(ing, d, { origine: 'chat' });
   // Il perimetro torna a chi lancia: lì il cestino prima di partire e la fiducia dopo (#1313).
   const perimetro = action._perimetro;
-  if (d.risposta === 'no') return { risposta: 'no', digita: false, no: fraseNo(ing, d).breve, contati, perimetro };
   if (d.risposta === 'si') return { risposta: 'si', digita: false, contati, perimetro };
   // Chi incolla una riga da un sito non legge il comando: la domanda dice a parole cosa rischia, con lo stesso perché
   // del riquadro della chat (#2986). Senza un perché, la frase generica.
