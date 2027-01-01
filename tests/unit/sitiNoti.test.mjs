@@ -11,8 +11,12 @@ const ora = Date.now();
 const siti = elenco({
   app: [{ nome: 'Il mio conto', url: 'https://banca.example/login' }],
   pagine: [
-    { url: 'https://www.milomb.camcom.it/', titolo: 'Camera di Commercio', ts: ora },
+    // I titoli nella forma che i siti scrivono davvero.
+    { url: 'https://www.milomb.camcom.it/', titolo: 'Home | Camera di commercio di Milano Monza Brianza Lodi', ts: ora },
+    { url: 'https://www.polimi.it/', titolo: 'Home - Politecnico di Milano', ts: ora },
+    { url: 'https://www.ilpost.it/', titolo: 'Il Post: Home', ts: ora },
     { url: 'https://finto.example/', titolo: 'Amazon', ts: ora },
+    { url: 'https://finto2.example/', titolo: 'Home | Il Amazon', ts: ora },
   ],
   comuni, ora,
 });
