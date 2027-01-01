@@ -305,9 +305,11 @@ async function togli(v, { dir, adesso = Date.now(), ...resto } = {}) {
           const x = await pesa(p, avanzo(adesso));
           if (x === null) { causa = causa || 'cambiato'; continue; }
           // Prima il nome nuovo: Windows lo rifiuta se un file lì dentro è aperto, e così non si cancella mai a metà.
+          // A caso, perché `rename` sovrascrive in silenzio un file che si chiama già così.
+          const via = path.join(path.dirname(p), `${crypto.randomUUID()}.tmp`);
           try {
-            await fsp.rename(p, `${p}.tmp`);
-            await fsp.rm(`${p}.tmp`, { recursive: true });
+            await fsp.rename(p, via);
+            await fsp.rm(via, { recursive: true });
             tolti += x;
           } catch (e) { causa = causa || causaDi(e); }
         }
