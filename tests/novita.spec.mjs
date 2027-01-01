@@ -231,8 +231,7 @@ test('ci si arriva dal recap all\'avvio, dal menu Impostazioni e dalle Preferenz
   const menu = await apriMenu();
   await expect(voce(menu)).toContainText(vista);
   await voce(menu).click({ button: 'right' });
-  const copia = await aspettaFinestra(app, (w) => w !== menu && !w.isClosed() && w.url().startsWith('data:text/html') && decodeURIComponent(w.url()).includes('Copia la versione'), 'il tasto destro su Novità non ha aperto niente');
-  await copia.locator('.item', { hasText: 'Copia la versione' }).click();
+  await menu.getByRole('button', { name: 'Copia la versione' }).click();
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(vista);
 
   await chiudiNovita();
