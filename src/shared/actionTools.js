@@ -454,10 +454,10 @@
     },
     SALUTE_COMPUTER: {
       via: ['computer', 'salute'], risultato: true,
-      description: 'computer lento, disco pieno, cosa parte da solo. guarda propone (gb: lo spazio che serve; avvii: chiede dei programmi all\'accensione); lascia e riammetti cambiano il piano per nome o gruppo; sistema solo dopo il suo sì; no: rifiuta; rimetti: anche settimane dopo. spazio: chi se l\'è preso; trovati: doppioni, file dimenticati o con password.',
+      description: 'computer o gioco lento, disco pieno, cosa parte da solo, aggiornare Windows, driver o BIOS, togliere un programma: sempre da qui, mai dal terminale. guarda propone (gb: lo spazio che serve; avvii: chiede dei programmi all\'accensione; gruppo: solo quello; nome: il programma da disinstallare; minuti: il tempo che ha); rimanda: il messaggio torna fra minuti; lascia e riammetti cambiano il piano per nome o gruppo; sistema solo dopo il suo sì; no: rifiuta; rimetti: anche settimane dopo.',
       properties: {
-        operazione: S({ enum: ['guarda', 'stato', 'lascia', 'riammetti', 'sistema', 'ferma', 'annulla', 'rimetti', 'no', 'spazio', 'trovati', 'leggi_tutto'] }),
-        nome: S(), gruppo: S({ enum: ['installatore', 'zip', 'cache', 'temporaneo', 'avvio', 'password', 'doppi'] }), gb: I(), avvii: B(),
+        operazione: S({ enum: ['guarda', 'stato', 'lascia', 'riammetti', 'rimanda', 'sistema', 'ferma', 'annulla', 'rimetti', 'no'] }),
+        nome: S(), gruppo: S({ enum: ['installatore', 'zip', 'cache', 'temporaneo', 'avvio', 'windows', 'driver', 'programma', 'bios'] }), gb: I(), avvii: B(), minuti: I(),
       },
       required: ['operazione'],
     },
