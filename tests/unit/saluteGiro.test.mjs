@@ -262,7 +262,8 @@ test('una voce in uso si lascia e si dice; un avvio riacceso a mano non si ripro
 
 test('in chat: la proposta aspetta la fine del turno, e nel turno in cui nasce il modello non può dirsi di sì da solo', async () => {
   c.occupato = true;
-  const fai = (a) => Azione.SALUTE_COMPUTER({ type: 'SALUTE_COMPUTER', ...a });
+  c.avvii.push({ id: 'a-ignoto', tipo: 'avvio', nome: 'password banca.txt', mio: true, conosciuto: false });
+  const fai =(a) => Azione.SALUTE_COMPUTER({ type: 'SALUTE_COMPUTER', ...a });
   const g = await fai({ operazione: 'guarda', gb: 100 });
   assert.deepEqual([g.executed, g.output.proposta, g.output.basta, g.output.nomi], [true, true, false, ['Spotify', 'Steam']]);
   assert.equal(JSON.stringify(g.output).includes('jre.exe'), false);
