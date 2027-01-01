@@ -83,7 +83,7 @@ export function cambiDelDiff({ diff, primaDi = '', file = [], salta = () => fals
   const traducibile = Boolean(primaDi) && haCommit(commitMappa, root);
   if (primaDi && commitMappa && !traducibile) nota = `il commit della mappa ${commitMappa.slice(0, 10)} qui non c'è (git fetch origin main): le righe del diff le prendo come sono, e possono essere spostate.`;
   for (const [rel, bs] of blocchi) {
-    if (!rel.startsWith('src/') || cambi.has(rel)) continue;
+    if (!rel.startsWith('src/') || cambi.has(rel) || salta(rel)) continue;
     let righe = bs.flatMap(righeDelBlocco);
     if (tolti.includes(rel)) { cambi.set(rel, null); continue; }
     if (traducibile) {
