@@ -42,7 +42,6 @@
     SALVA_PER_DOPO: 'saveForLater',
     CERCA_IMMAGINE: 'search',
     ONBOARDING: 'checklist',
-    DICHIARA_USCITE: 'checklist',
     CAPACITA_DETTAGLIO: 'clipboard',
     LEGGI_FILE: 'readDocument',
     LEGGI_DOCUMENTO: 'readDocument',
