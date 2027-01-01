@@ -191,6 +191,10 @@ async function chiediPermesso(id) {
 async function disponibile() {
   if (!offerta()) return { ok: false, codice: 'spento', motivo: 'nessuna azione di Filo usa ancora le altre applicazioni' };
   if (!voluto) return { ok: false, codice: 'spento', motivo: 'l\'impostazione «Filo può usare le altre applicazioni» è spenta' };
+  return componentePronto();
+}
+
+function componentePronto() {
   const s = installatore.stato();
   if (installatore.inCorso()) return { ok: false, codice: 'in-installazione', motivo: 'il componente si sta ancora installando' };
   if (s.fase === 'errore') return { ok: false, codice: (s.errore && s.errore.codice) || 'guasto', motivo: (s.errore && s.errore.frase) || 'il componente non funziona' };
