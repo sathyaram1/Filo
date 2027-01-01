@@ -35,8 +35,8 @@ function ascolta(win, ipcRenderer, { diFilo = false } = {}) {
     if (sotto && !doc.hasFocus()) return false;
     const el = aFuoco();
     if (!scrivibile(el)) return false;
-    // In chiaro sopra la pagina una password non ci va mai, nemmeno la prima lettera.
-    if (el && el.type === 'password') return true;
+    // In chiaro sopra la pagina una password non ci va mai, nemmeno la prima lettera: nel dubbio resta alla pagina.
+    if (el && el !== doc.body && el !== doc.documentElement && segreto(el)) return true;
     // Nelle pagine di Filo il campo prende il cursore da solo dopo ogni clic: conta quello cliccato o scritto.
     return diFilo ? usati.has(el) : gesto;
   }
