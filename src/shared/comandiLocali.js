@@ -260,7 +260,7 @@
     if (nome === 'diff') return altre.some((t) => t.startsWith('-') && !/^(?:-[uqrwbBiNas]+|-U\d+|--(?:brief|unified(?:=\d+)?|recursive))$/.test(t));
     if (/^(?:[ef]?grep|zgrep|rg|ag|ack)$/.test(nome)) {
       if (ha(/^--(?:colou?r=(?:always|ansi)|json|repl|pretty|max-columns-p|output)/) || con(/^--colou?r$/, /^(?:always|ansi)$/)) return true;
-      return (nome === 'rg' && ha(/^-[^-efgtTmABCjME]*[rp]/)) || (ha(/^(?:-[^-efgmtTABCDdjMEr]*o|--on)/) && !unaParola(altre));
+      return (nome === 'rg' && ha(/^-[^-efgtTmABCjME]*[rp]/)) || (ha(nome === 'rg' ? /^(?:-[^-efgtTmABCjME]*o|--on)/ : /^(?:-[^-efmABCDd]*o|--on)/) && !unaParola(altre));
     }
     if (/^(?:get-content|gc|cat|type)$/.test(nome)) return ha(/^-(?:de|asb|encoding:byte)/i) || con(/^-enc/i, /^byte$/i);
     if (/^(?:select-string|sls)$/.test(nome)) return ha(/^-allm/i) && !unaParola(altre);
