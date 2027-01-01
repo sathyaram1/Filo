@@ -204,11 +204,16 @@
     const voce = (icon, label, onClick, elemento) => ({ type: 'item', icon: icona(icon), label, elemento, onClick });
     const riga = e.closest('.dash-salute-riga');
     if (riga) {
-      const { salute: id, voce: v, nome, tipo, menu } = riga.dataset;
-      const fai = async (cosa, altro) => { const r = await manda(cosa, { id, voce: v, ...altro }); if (r && r.ok) await rileggiId(id); };
-      if (menu === 'muta') return [];
+      const { salute: id, voce: v, nome, tipo, menu, motivo } = riga.dataset;
+      const fai = async (cosa) => {
+        const r = await manda(cosa, { id, voce: v });
+        for (const [b, s] of bolle) if (b.isConnected && s.salute.id === id) s.errore = r && r.ok ? '' : `Non mi è riuscito${r && r.error ? `: ${r.error}` : ', riprova'}.`;
+        await rileggiId(id);
+      };
       return [
-        ...(menu === 'tieni' ? [voce('pin', 'Tieni questa', () => fai('trovato', { risposta: 'tieni' }), riga)] : []),
+        ...(menu === 'indietro' ? [voce('undo', 'Torna al driver di prima', () => fai('indietro'), riga)] : []),
+        ...(menu === 'reinstalla' ? [voce('download', 'Reinstalla', () => d.chiedi(`Reinstalla «${nome}» dal suo sito ufficiale.`), riga)] : []),
+        ...(menu === 'perche' ? [voce('help', 'Perché non è riuscito?', () => d.chiedi(`Perché non sei riuscito con «${nome}»? Mi hai scritto: ${motivo}.`), riga)] : []),
         ...(menu === 'lascia' ? [voce('pin', 'Lascia questo', () => fai('lascia'), riga)] : []),
         ...(menu === 'rimetti' ? [voce('undo', 'Rimetti', () => fai('annulla'), riga)] : []),
         ...(tipo !== 'avvio' ? [voce('folder', 'Mostra nella cartella', () => fai('mostra'), riga)] : []),
