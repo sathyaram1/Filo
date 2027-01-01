@@ -79,6 +79,16 @@
     return { partial: { scriviNellaFila: modo }, label: `Scrivere accanto al «+» → ${detto}` };
   }
 
+  // Le voci della barra che si apre scrivendo (#4303); l'elenco dei siti sta in preferenzeSiti.js.
+  function pausaScriviOvunque(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    const n = ['subito', 'zero', 'niente', 'nessuna', 'senza pausa'].includes(s) ? 0 : msDaTesto(v, 11);
+    if (n == null || n.rifiuto) return n;
+    const [min, max] = global.SN_SCRIVI_OVUNQUE.LIMITI.pausaMs;
+    if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
+    return { partial: { scriviOvunque: { pausaMs: n } }, label: `Pausa prima che la barra si apra dove il sito usa i tasti → ${cifre(n)} ms` };
+  }
+
   function attesaElencoRecenti(v) {
     const s = String(v == null ? '' : v).trim().toLowerCase();
     const n = ['subito', 'zero', 'niente', 'nessuna', 'senza attesa', 'immediata'].includes(s) ? 0 : msDaTesto(v, 3);
