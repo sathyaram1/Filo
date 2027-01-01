@@ -442,6 +442,7 @@ test('ogni tipo che contestoDaAzioni tratta come non fidato ha una fonte nel reg
     BATTERIA: { _output: { ok: true, cosa: 'batteria', letto: true, consumi: { righe: [{ tipo: 'programma', nome: 'Teams', percento: 20 }] } } },
     VOLUME: { _output: { ok: true, cosa: 'volume', programma: 'Lofi radio', muto: true, trovati: ['Lofi radio'] } },
     LEGGI_COMPUTER: { cosa: 'rete', _output: { cosa: 'rete', fresco: true, righe: ['Rete: collegato'], nomi: ['Wi-Fi: Casa'] } },
+    SALUTE_COMPUTER: { operazione: 'guarda', _output: { operazione: 'guarda', proposta: true, nomi: ['Steam'] } },
     ESPANDI_FILO: { _output: { espanso: true, righe: 1, testo: '- 20:24 pagina di x.example: «x»', esterno: true } },
     LEGGI_ESITO: { id: 'esito-a', da: 2, _output: { esitoLungo: 'esito-a', pagina: 2, pagine: 3, testo: 'seguito', fonte: { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina' } } },
     RINOMINA_FILE: { _proposte: [{ prima: 'scan1.pdf', nome: 'Bolletta luce.pdf' }] },
