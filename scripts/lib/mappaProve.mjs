@@ -177,8 +177,9 @@ export function blocchiDelDiff(testo) {
     if (riga.startsWith('--- ')) { prima = riga === '--- /dev/null' ? null : riga.slice(4).replace(/^a\//, '').replace(/\t.*$/, ''); continue; }
     if (riga.startsWith('+++ ')) {
       dopo = riga === '+++ /dev/null' ? null : riga.slice(4).replace(/^b\//, '').replace(/\t.*$/, '');
-      if (!prima && dopo) nuovi.add(dopo);
+      if (dopo && dopo !== prima) nuovi.add(dopo);
       if (prima && !dopo) tolti.add(prima);
+      if (prima && dopo && dopo !== prima) spostati.set(prima, dopo);
       if (prima && !file.has(prima)) file.set(prima, []);
       continue;
     }
