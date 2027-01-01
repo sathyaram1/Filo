@@ -15,7 +15,7 @@ const cassa = {
   lista: (t) => ({ indirizzi: [CASA], carte: [VISA] })[t] || [],
   trova: (_t, id) => [ANNA, BRUNO, CASA, VISA].find((x) => x.id === id) || null,
 };
-const TUTTE = { password: true, indirizzi: true, carte: true, salva: true };
+const TUTTE = { password: true, indirizzi: true, carte: true, salva: true, porta: true };
 const righe = (c, extra = {}) => P.righePer({ valore: '', digitato: false, origine: QUI, ...c }, { cassa, opzioni: TUTTE, ...extra });
 const valori = (r, c) => P.valoriDi(r, { origine: QUI, ...c }, { cassa });
 
