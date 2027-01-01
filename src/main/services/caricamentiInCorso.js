@@ -28,6 +28,15 @@ function avvia() {
   require('./cookies').osservaRichieste(partita, finita);
 }
 
-const inCorso = () => inViaggio.size > 0;
+const paginaViva = (id) => { const wc = require('electron').webContents.fromId(id); return !!wc && !wc.isDestroyed(); };
+
+// Di una scheda chiusa a metà di un invio Chromium non annuncia la fine.
+function inCorso(viva = paginaViva) {
+  for (const k of inViaggio) {
+    const id = Number(k.split(':')[0]);
+    if (Number.isFinite(id) && !viva(id)) inViaggio.delete(k);
+  }
+  return inViaggio.size > 0;
+}
 
 module.exports = { avvia, inCorso, partita, finita };
