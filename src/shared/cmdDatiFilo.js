@@ -393,31 +393,6 @@
     return ATTACCATO.test(prima) || ATTACCATO.test(dopo) ? '' : m;
   });
 
-  // Le righe da misurare. In sh, bash e zsh cicli e condizioni valgono i comandi che contengono, uno per valore scritto nel
-  // `for` (#2401): `for f in ~/*; do ls "$f"; done` è `ls ~/*`. Dove la grammatica non arriva la riga resta com'è.
-  const VALORI_MAX = 256;
-  const MISURA_MAX = 262144;
-  function daMisurare(cmd, c, variabili) {
-    const comeScritta = () => [{ ...conVariabili(P.senzaCommenti(cmd, c), variabili), c }];
-    // I testi di curl e wget li riconosce `senzaTestiDiRete`, che cicli e variabili li segue sulla riga com'è scritta.
-    const piatte = P.shellPosix(c) && !c.espansioneIgnota && !P.DI_RETE.test(cmd) ? P.righePiatte(cmd, c) : null;
-    if (!piatte) return comeScritta();
-    const out = [];
-    for (const { riga, cicli, aTratti } of piatte) {
-      const nomi = [...Object.keys(variabili || {}), ...cicli.keys()].map((n) => n.toLowerCase());
-      if (cicli.size && new Set(nomi).size < nomi.length) return comeScritta();
-      let scelte = [{}];
-      for (const [nome, voci] of cicli) {
-        const valori = [...new Set(voci)].map((v) => { const x = conVariabili(v, variabili); return x.ripristina(x.testo); });
-        if (!valori.length) continue;
-        if (scelte.length * valori.length > VALORI_MAX) return comeScritta();
-        scelte = scelte.flatMap((s) => valori.map((v) => ({ ...s, [nome]: v })));
-      }
-      if (scelte.length * riga.length > MISURA_MAX) return comeScritta();
-      for (const s of scelte) out.push({ ...conVariabili(riga, { ...variabili, ...s }), c: aTratti ? { ...c, aTratti } : c });
-    }
-    return out;
-  }
   const toccaDatiFilo = (cmd, ctx) => comeToccaDatiFilo(cmd, ctx) !== '';
 
   // Un percorso solo (un documento, una cartella da cercare, un file da aprire): 'dentro', 'antenato' o ''.
