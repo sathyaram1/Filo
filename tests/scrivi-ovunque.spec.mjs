@@ -30,8 +30,8 @@ const barra = (app, si) => expect.poll(() => stato(app).then((s) => s.barra)).to
 const spenti = (app) => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).scriviOvunque.siti);
 
 // La casella già caricata, come la trova chi sta leggendo una pagina da qualche secondo.
-async function apri(app, openTab, testServer) {
-  const page = await testServer.openReady(openTab, SITO);
+async function apri(app, openTab, testServer, sito = SITO) {
+  const page = await testServer.openReady(openTab, sito);
   await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.chatAccanto._vista(); });
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.chatAccanto.pronta)).toBe(true);
   await tastieraAllaPagina(app);
