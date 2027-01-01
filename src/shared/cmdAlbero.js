@@ -234,8 +234,7 @@
     if (!usaUltimo(raw)) return [raw];
     if (!st.ultimi || st.ultimi.size > ULTIMI_MAX || (st.conti.ultimi += st.ultimi.size) > MISURE_MAX) return null;
     // Fuori dalle virgolette la shell divide il valore in parole e apre i suoi jolly: si misurano tutte e due le letture.
-    // dash non lo imposta: lì di solito è vuoto, e la parola dopo diventa il programma.
-    const forme = [...st.ultimi, ...(forseDash(st.cands[0]) ? [''] : [])].flatMap((v) => [...new Set([v ? fraApici(v) : "''", divisa(v)])].map((x) => raw.replace(ULTIMO_ARG_RE, () => x)));
+    const forme = [...st.ultimi].flatMap((v) => [...new Set([v ? fraApici(v) : "''", divisa(v)])].map((x) => raw.replace(ULTIMO_ARG_RE, () => x)));
     return forme.some((f) => f.length > raw.length + VALORE_MAX) ? null : forme;
   }
 
