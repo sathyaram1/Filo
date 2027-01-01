@@ -643,6 +643,8 @@ const SCRIPT_MENU = () => scriptMenu || (scriptMenu = `(() => {
       const sotto = voci()[i].parentElement.querySelector('.subarrow');
       if (!sotto) return;
       sotto.click();
+    } else if ((e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) && i >= 0 && voci()[i].dataset.sub) {
+      if (api) api.select(voci()[i].dataset.sub, giro);
     } else return;
     e.preventDefault();
   });
