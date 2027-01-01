@@ -61,6 +61,20 @@ test('«riassumi» scritto di corsa su un articolo entra intero nella barra, dov
   } finally { await ripristina(app); }
 });
 
+test('chi comincia a scrivere mentre la casella si sta ancora caricando la trova con tutte le lettere', async ({ app, openTab, testServer }) => {
+  await testServer.openReady(openTab, SITO);
+  await tastieraAllaPagina(app);
+  const pronta = await app.evaluate(({ BrowserWindow }) => {
+    const c = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.chatAccanto;
+    c._vista();
+    return c.pronta;
+  });
+  expect(pronta).toBe(false);
+  await batti(app, [...'riassumi']);
+  await barra(app, true);
+  await expect.poll(() => app.windows().find((p) => p.url().includes('accanto=1'))?.locator('#input').inputValue()).toBe('riassumi');
+});
+
 test('un tasto che il sito usa resta suo con quelli dopo, e così ciò che si scrive in un campo', async ({ app, openTab, testServer }) => {
   const { page } = await apri(app, openTab, testServer);
   for (const k of ['m', 'k', 'j']) {
