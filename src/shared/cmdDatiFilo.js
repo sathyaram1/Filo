@@ -314,7 +314,8 @@
         for (const cc of cands) {
           const qui = cc.cwd && !cc.cwd.rete && !cc.cwd.provider ? relazioneVera(cc.cwd, dati, cc, sonda) : '';
           if (qui === 'dentro' && !SPOSTAMENTI.has(prog)) return cc === c0 ? 'dentro' : 'percorso';
-          const tutte = argomenti(pezzo, cc).map((a) => ripristina(a.testo));
+          const lette = argomenti(pezzo, cc);
+          const tutte = lette.map((a) => ripristina(a.testo));
           const parole = prog === 'jq' ? senzaFiltroJq(pezzo, tutte, cc, parentesi, intera) : tutte;
           // Per uscire dalla cartella dati conta solo la destinazione intera: `cd` stesso, o un pezzo di «agenti AI\Desktop»,
           // letti da lì dentro sarebbero sempre dentro.
