@@ -21,9 +21,15 @@ const Sistema = require(join(SERVIZI, 'comandiSistema.js'));
 const Icone = require(join(SERVIZI, 'iconeDesktop.js'));
 const Lettore = require(join(SERVIZI, 'statoSistema.js'));
 const Salute = require(join(SERVIZI, 'salute', 'lettura.js'));
+<<<<<<< origin/main
+for (const m of ['saluteComputer.js', 'saluteSistema.js']) require(join(ROOT, 'src', 'shared', m)); // gli elenchi che il copione porta con sé
+const Offerte = require(join(SERVIZI, 'salute', 'offerte.js'));
+const Poteri = require(join(SERVIZI, 'salute', 'poteriScript.js'));
+=======
 const Schermo = require(join(SERVIZI, 'schermoIntero.js'));
 const Rimasti = require(join(SERVIZI, 'processiRimasti.js'));
 const Guardiano = require(join(ROOT, 'src', 'main', 'guardianoAggiornamento.js'));
+>>>>>>> HEAD
 
 const WINDOWS = process.platform === 'win32';
 // Su Windows PowerShell c'è sempre: se non parte è un rosso, non un salto.
@@ -31,7 +37,11 @@ const salta = !WINDOWS && !POWERSHELL && 'niente PowerShell su questa macchina: 
 
 // I file con del PowerShell dentro. I nomi interi servono anche alla prova veloce su Windows della fusione, che sceglie
 // gli unit da lanciare cercandoci i nomi dei file cambiati.
+<<<<<<< origin/main
+const FILE = ['audioSistema.js', 'batteriaSistema.js', 'bluetoothNuovi.js', 'comandiSistema.js', 'iconeDesktop.js', 'salute/lettura.js', 'salute/offerte.js', 'salute/poteriScript.js', 'statoSistema.js', 'wifiSistema.js'];
+=======
 const FILE = ['audioSistema.js', 'batteriaSistema.js', 'bluetoothNuovi.js', 'comandiSistema.js', 'iconeDesktop.js', 'processiRimasti.js', 'salute/lettura.js', 'schermoIntero.js', 'statoSistema.js', 'wifiSistema.js'];
+>>>>>>> HEAD
 
 const SCRIPT = {
   ...Object.fromEntries(Object.entries(Sistema.SCRIPT.win32).map(([n, s]) => [`comando ${n}`, s])),
