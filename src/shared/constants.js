@@ -828,7 +828,6 @@
         'tldraw.com', 'app.diagrams.net', 'lucid.app', 'codepen.io', 'codesandbox.io', 'stackblitz.com', 'replit.com',
         'vscode.dev', 'github.dev',
       ],
-      pausaMs: 1500,
     },
     // #950 — nome sensato da solo agli scaricamenti col nome che non dice niente. Spento: il contenuto del file
     // andrebbe a un modello senza che l'utente l'abbia chiesto per quel file.
