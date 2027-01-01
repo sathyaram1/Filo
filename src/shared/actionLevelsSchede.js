@@ -43,7 +43,6 @@
     // scelto di tenere (classe 3, come i siti segnati da lui). Sola lettura, niente esce → costo 0.
     CERCA_SALVATE: {
       costo: 0,
-      campo: null,
       fonte: (a, out) => (Array.isArray(out.pagine) && out.pagine.length
         ? { classe: 3, campo: 'web', chiave: 'salvate:titoli', motivo: 'ho letto i titoli delle pagine che hai salvato per dopo, scritti dai siti' }
         : null),
@@ -78,7 +77,6 @@
     // chat) → costo 1. La voce è quella in elenco per id, mai una scritta dal modello.
     TOGLI_SALVATA: {
       costo: 1,
-      campo: null,
       fonte: (a, out) => (out.tolta || out.rimessa
         ? { classe: 3, campo: 'web', chiave: 'salvate:titoli', motivo: 'ho letto il titolo di una pagina che hai salvato per dopo, scritto dal sito' }
         : null),
@@ -98,7 +96,6 @@
     // #884 — le schede chiuse: titoli e riassunti scritti dai siti (o da un modello che li ha letti).
     SCHEDE_CHIUSE: {
       costo: 0,
-      campo: null,
       fonte: (a, out) => fonteSchedeChiuse(Array.isArray(out.schede) ? out.schede.filter(Boolean) : []),
       describe: (a) => {
         const q = String((a && (a.cerca ?? a.query)) || '').replace(/\s+/g, ' ').trim();
@@ -124,7 +121,6 @@
     // La prima riga di describe è quella che il diario mostra mentre si aspetta il clic.
     PULISCI_TAB: {
       costo: 2,
-      campo: null,
       describe: () => 'Riordinare le schede e archiviare quelle non più utili.\n'
         + 'Le schede archiviate restano nel filo della home, e le ritrovi cercandole lì.',
       describeDone: (a) => {
@@ -137,7 +133,6 @@
     // Una bloccata (`_bloccate`, contate dal main) costa 2 anche da sola: l'utente aveva chiesto di tenerla (#2086).
     CHIUDI_SCHEDE: {
       costo: (a) => (targetCount(a) === 1 && !(Number(a && a._bloccate) > 0) ? 1 : 2),
-      campo: null,
       describe: (a) => {
         const list = targetList(a);
         const b = Number(a && a._bloccate) || 0;
@@ -170,7 +165,6 @@
     // Cancellare per sempre è costo 4 (#1312).
     CANCELLA_ARCHIVIO: {
       costo: 4,
-      campo: null,
       dove: 'Le schede archiviate l\'utente le toglie a mano dalla home: le trova col tasto «Cerca nel filo» fra le app a destra, e col tasto destro su ognuna «Togli dal filo».',
       describe: (a) => (a && a.tutto === true
         ? ["Svuotare l'archivio: tutte le schede chiuse.\nVengono eliminate DEFINITIVAMENTE: non si possono recuperare."]
@@ -187,7 +181,6 @@
     // Non tornano più: cancellare per sempre, costo 4.
     CANCELLA_PAGINE: {
       costo: 4,
-      campo: null,
       dove: 'Le pagine visitate l\'utente le cancella a mano nella pagina Sicurezza (filo://security/security.html), sezione «Pagine visitate»: l\'ultima ora, oggi o tutte; una o un gruppo alla volta dalla home, col tasto destro su una pagina nel filo, «Togli dal filo».',
       // #866.1 (D-12): toglie anche le schede chiuse del periodo, come un browser; chat e appunti restano.
       describe: (a) => {
@@ -206,7 +199,6 @@
     // #825.1 — la cache si riempie di nuovo da sola: dura (i siti la prima volta sono più lenti) ma si rimedia.
     SVUOTA_CACHE: {
       costo: 2,
-      campo: null,
       dove: 'L\'utente svuota la cache nella pagina Sicurezza (filo://security/security.html), sezione «Pagine visitate», tasto «Svuota la cache».',
       describe: () => 'Svuotare la cache di navigazione: le copie delle pagine che Filo tiene per aprirle più in fretta.\nCookie, accessi e cronologia restano; la prima volta i siti si aprono un po\' più lenti.',
       describeDone: () => 'Cache di navigazione svuotata',
@@ -235,7 +227,6 @@
     // #1397 — riparte la scheda che suonava, o si riapre il suo indirizzo: si disfa mettendo in pausa o chiudendo.
     RIPRENDI_AUDIO: {
       costo: 1,
-      campo: null,
       describe: (a) => {
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         return t ? ['Far ripartire ', cit(t)] : 'Far ripartire la musica di prima';
@@ -244,7 +235,6 @@
     // Si disfa con RIPRENDI_AUDIO.
     PAUSA_AUDIO: {
       costo: 1,
-      campo: null,
       describe: (a) => {
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         return t ? ['Mettere in pausa ', cit(t)] : 'Mettere in pausa quello che suona';
@@ -252,7 +242,6 @@
     },
     MOSTRA_SCHEDA: {
       costo: 1,
-      campo: null,
       describe: (a) => {
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         if (t) return ['Portarti su ', cit(t)];
@@ -264,7 +253,6 @@
     // #2086 — come la voce del menu della linguetta; si disfano l'una con l'altra. Costo 1.
     BLOCCA_SCHEDA: {
       costo: 1,
-      campo: null,
       describe: (a) => {
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         return t ? ['Bloccare ', cit(t), ': le pulizie non la chiudono'] : 'Bloccare questa scheda: le pulizie non la chiudono';
@@ -272,7 +260,6 @@
     },
     SBLOCCA_SCHEDA: {
       costo: 1,
-      campo: null,
       describe: (a) => {
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         return t ? ['Sbloccare ', cit(t)] : 'Sbloccare questa scheda';
@@ -282,7 +269,6 @@
     // altri. Spegnere toglie autonomia, costo 1. Un turno nato dalla scheda osservata non fa né l'uno né l'altro.
     OSSERVA_SCHEDA: {
       costo: (a) => (a && a.spegni === true ? 1 : 2),
-      campo: null,
       describe: (a) => {
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         if (a && a.spegni === true) return t ? ['Smettere di osservare ', cit(t)] : 'Smettere di osservare la scheda';
