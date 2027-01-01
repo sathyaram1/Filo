@@ -219,7 +219,7 @@
       }
       if (this.vede('$(')) {
         this.i += 2;
-        sostituzione(this.finoAllaParentesi());
+        sostituzione(this.finoAllaParentesi(true));
         return;
       }
       if (this.vede('$[')) no(MOTIVI.calcolo);
