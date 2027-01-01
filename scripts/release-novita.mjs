@@ -1,8 +1,9 @@
-// I punti del giorno scelti dal redattore (SPEC-MANUTENTORE § 8), in locale nell'albero che si costruisce: niente commit,
-// e la pubblicazione non si ferma mai (senza risposta restano le righe dei worker, e parte l'allarme). Gira con la parola
-// della costruzione: patchNotes.js lo LEGGE come dato, mai eseguito. Prove: tests/unit/releaseNovita.test.mjs.
+// I punti scelti dal redattore (SPEC-MANUTENTORE § 8), in locale nell'albero che si costruisce: niente commit, e la
+// pubblicazione non si ferma mai (senza punti la versione esce senza riquadro, e di notte parte l'allarme). Gira con la
+// parola della costruzione: patchNotes.js lo LEGGE come dato, mai eseguito. Prove: tests/unit/releaseNovita.test.mjs.
 //
-// USO   node scripts/release-novita.mjs <X.Y.Z | vX.Y.Z>   (nella cartella del progetto, con FILO_BUILD_PASSPHRASE)
+// USO   node scripts/release-novita.mjs <X.Y.Z | vX.Y.Z> [--notte]   (nella cartella del progetto, con FILO_BUILD_PASSPHRASE)
+//       --notte: questa versione racconta, e prende i punti che aspettavano. Un'uscita immediata non lo passa (#4295).
 // Fuori dalla copia di lavoro vuole accanto build-alarm.mjs (release.yml li copia insieme).
 
 import { readFileSync, writeFileSync } from 'node:fs';
