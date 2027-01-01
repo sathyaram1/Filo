@@ -278,6 +278,43 @@ test('una finestra che Windows non lascia chiudere ferma il riavvio', async () =
   assert.equal(c.riavvii, 0);
 });
 
+const rigaDopo = async () => Riavvio.conStato(await Mem.listNotifications()).find((n) => n.action.tipo === 'riavvio-fatto').riavvio;
+async function dopoIlRiavvio() {
+  c.passa = null;
+  Riavvio._azzera();
+  c.avviato = c.adesso + MINUTO;
+  c.adesso += 3 * MINUTO;
+  await Riavvio.allAvvio();
+  await Riavvio.dopoIlRiavvio();
+}
+
+test('un foglio salvato mentre Excel si chiude torna; con una finestra vuota o una cartella sparita la riga non dice «tutto»', async () => {
+  const due = [finestra('Excel', { titolo: 'Conti.xlsx - Excel' }), finestra('Excel', { h: 'h2', titolo: 'Cartel2 - Excel' })];
+  c.finestre = due;
+  c.rit = { cartelle: ['E:\\Foto'], recenti: ['C:\\Conti.xlsx'], vicino: [] };
+  c.cartellaViva = false;
+  c.allaChiusura = () => { c.finestre = [{ ...due[1], chiede: true }]; return {}; };
+  let giro = 0;
+  c.passa = () => { giro += 1; if (giro === 3) { c.finestre = []; c.rit = { ...c.rit, recenti: ['C:\\Bilancio.xlsx', ...c.rit.recenti] }; } };
+  await Riavvio.chiedi();
+  assert.match(Riavvio.vista().righe[0].coda, /Conti\.xlsx e 1 senza documento/);
+  await Riavvio.conferma();
+  await finoA(() => c.riavvii);
+  c.rit = { cartelle: [], recenti: [], vicino: [] };
+  await dopoIlRiavvio();
+  assert.deepEqual(c.riaperti[0].documenti, ['C:\\Conti.xlsx', 'C:\\Bilancio.xlsx']);
+  assert.match((await rigaDopo()).frase, /Non ho potuto riaprire la cartella Foto\./);
+  c.cartellaViva = true;
+  await Riavvio.riprova();
+  assert.deepEqual([(await rigaDopo()).mancano, (await rigaDopo()).tornati.at(-1).testo], [[], 'Foto']);
+  assert.doesNotMatch((await rigaDopo()).frase, /tutto come prima/);
+});
+
+test('un’app dello Store riparte col suo documento', async () => {
+  await Sistema.riapri({ exe: 'C:\\Program Files\\WindowsApps\\Paint\\mspaint.exe', app: 'Microsoft.Paint_8wekyb3d8bbwe!App', documenti: ['C:\\Foto\\nonna.png'] });
+  assert.deepEqual(aperti, ['C:\\Foto\\nonna.png']);
+});
+
 test('dopo «Riavvia adesso» tornano i programmi coi documenti e le cartelle, e la riga lo dice', async () => {
   c.finestre = [finestra('Excel', { titolo: 'Conti.xlsx - Excel' }), finestra('notepad')];
   c.rit = { cartelle: ['C:\\Foto'], recenti: ['C:\\Lavoro\\Conti.xlsx'], vicino: [] };
