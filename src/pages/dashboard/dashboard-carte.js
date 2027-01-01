@@ -1097,7 +1097,12 @@
     if (at > 0) voci.push({ etichetta: 'Sposta su', fai: () => spostaCarta(art, -1) });
     if (at >= 0 && at < fratelli.length - 1) voci.push({ etichetta: 'Sposta giù', fai: () => spostaCarta(art, 1) });
     // La lettera del doppio tocco di una carta che apre un'app (#2372); «Togli» resta l'ultima voce.
-    if (art.dataset.colonna === 'destra') voci.push(...vociLettera(art.dataset.chiave, c.titolo));
+    const inGriglia = art.dataset.colonna === 'griglia';
+    if (art.dataset.colonna === 'destra' || inGriglia) voci.push(...vociLettera(art.dataset.chiave, c.titolo));
+    if (inGriglia) {
+      const v = appDi(art.dataset.chiave);
+      return v ? [...voci, null, ...Griglia().vociGriglia(v), ...Griglia().vociPresenza(v)] : voci;
+    }
     if (c.togli) voci.push({ etichetta: c.etichettaTogli || 'Togli', fai: () => c.togli() });
     return voci;
   }
