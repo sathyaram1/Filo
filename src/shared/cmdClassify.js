@@ -255,6 +255,8 @@
     if ([...segniInterni()].some((s) => pezzo.includes(s))) pezzo = '';
     return {
       costo, motivo, livello: det.level, altrui: note.altrui,
+      // Se c'è un pezzo che Filo non riconosce, e quanto valgono gli altri: sotto lì non si scende (#4501).
+      ignoto: !!ignoto, noto,
       // Il pezzo che Filo non riconosce, quando il perché è quello: il riquadro lo cita (#2873).
       ...(pezzo && motivo === MOTIVI.programma ? { pezzo } : {}),
       esce: [...note.esce], cestino: [...note.cestino], arrivati,
