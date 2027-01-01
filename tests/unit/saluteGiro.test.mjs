@@ -84,7 +84,7 @@ const proposto = async (o) => { const r = await Salute.proponi(o); await finoA(a
 beforeEach(async () => {
   for (const x of await Chats.list()) await Chats.remove?.(x.id);
   await Disco.remove(['filo_salute', 'filo_chats']);
-  await St.updateSettings({ salute: { acceso: true, ogniGiorni: 7 }, privacyLevel: undefined });
+  await St.updateSettings({ salute: { acceso: true, ogniGiorni: 7 }, security: { privacyLevel: 'anticipo' } });
   Salute._azzera();
   computer();
 });
