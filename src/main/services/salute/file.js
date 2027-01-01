@@ -145,7 +145,7 @@ async function zip(cartella) {
     if (!s || !s.isFile() || soloNelCloud(s)) continue;
     const voci = await indiceZip(percorso).catch(() => null);
     const base = voci && await doveEstratto(percorso, voci);
-    if (base) out.push({ id: idDi('zip', percorso), tipo: 'zip', nome, percorso, peso: s.size, mtime: s.mtimeMs, base });
+    if (base) out.push({ id: idDi('zip', percorso), tipo: 'zip', nome, percorso, peso: s.size, mtime: s.mtimeMs, base, ...(altrove(s) ? { dubbio: ALTRO_DISCO } : {}) });
   }
   return out;
 }
