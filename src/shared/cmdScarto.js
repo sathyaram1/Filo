@@ -5,7 +5,9 @@
   'use strict';
   const P = global.SN_CMD_PARTI;
 
-  const FINE = String.raw`(?=[\s;|&)]|$)`;
+  // Gli spazi si scrivono uno per uno: U+FEFF, che per JavaScript è uno spazio, per PowerShell e cmd sta dentro la parola.
+  const FINE = String.raw`(?=[ \t;|&)]|$)`;
+  const INIZIO = String.raw`(?<=^|[ \t])`;
   // Il numero davanti a `>` è un canale solo se è una parola a sé: `ls x2>$null` elenca `x2`. In sh, bash e zsh lo sa la
   // grammatica (cmdAlbero.js).
   const SCARTI = {
