@@ -26,7 +26,7 @@ export function impronta(r) {
 }
 
 // Il letterale di NOTES: liste, oggetti, stringhe, numeri, true/false/null, commenti e virgole finali. Qualunque altra
-// cosa (un'espressione, un template con ${}) ferma la lettura: meglio le righe dei worker che un registro letto male.
+// cosa (un'espressione, un template con ${}) ferma la lettura: meglio nessun punto che un registro letto male.
 function letterale(s, inizio) {
   let i = inizio;
   const guasto = (cosa) => { throw new Error(`${cosa} al carattere ${i}`); };
