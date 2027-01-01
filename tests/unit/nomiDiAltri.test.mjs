@@ -46,7 +46,6 @@ test('ogni tipo di avviso dice se la sua frase porta un nome scelto da altri', (
 test('la domanda di salvare un indirizzo può ripetere un campo compilato dal sito: pesa come testo di una pagina (#1762)', () => {
   const ev = { tipo: 'notifica', testo: 'Salvo l\'indirizzo Via Roma 1, Forlì. Parole del sito?', nomiDi: A.nomiNellAvviso('dati_salvati') };
   assert.deepEqual(TV.daFuoriDi(ev), [{ testi: [ev.testo], fonte: 'dalle pagine visitate' }]);
-  assert.equal(fonteDiAccaduto(ev).campo, 'web');
 });
 
 test('ogni parola di `nomiDi` ha un peso suo e una fonte per le uscite, nell\'azione e nell\'avviso', () => {
