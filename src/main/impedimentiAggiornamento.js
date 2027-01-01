@@ -68,7 +68,9 @@ const CASI = [
   },
   { codice: 'timer', frase: 'un timer o una sveglia sta per suonare', blocca: async (f) => timerVicino(await f.timer(), f.ora()) },
   { codice: 'aiuto', frase: 'c\'è una conversazione nell\'Aiuto di una scheda', blocca: (f) => fraLeSchede(f, (t) => t.schedaConAiutoAperto()) },
-  { codice: 'testo', frase: 'c\'è qualcosa a metà in una scheda', blocca: (f) => fraLeSchede(f, (t) => t.schedaConTestoDaPerdere()) },
+  { codice: 'irripetibile', frase: 'una pagina aperta non si può riaprire com\'è', blocca: (f) => fraLeSchede(f, (t) => t.schedaCheNonSiRiapre()) },
+  { codice: 'privacy', frase: 'aggiornandomi usciresti da un sito aperto, perché i cookie sono su «Privacy massima»', blocca: (f) => fraLeSchede(f, (t) => t.schedaCheEsce()) },
+  { codice: 'testo', frase: 'in una scheda c\'è qualcosa che potresti perdere', blocca: (f) => fraLeSchede(f, (t) => t.schedaConTestoDaPerdere()) },
   {
     codice: 'schermo', frase: 'un programma è a schermo intero',
     blocca: async (f) => f.finestre().some((w) => w.isFullScreen()) || (await f.schermoIntero()) === true,
