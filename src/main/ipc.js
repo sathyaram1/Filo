@@ -697,7 +697,7 @@ function registerIpcHandlers() {
         send('error', { message: v.risposta === 'no' ? v.no : 'Questo comando aspetta la tua conferma: premi di nuovo Invio.' });
         return { ok: false, error: 'conferma' };
       }
-      comandiDaConfermare.delete(gettone);
+      DaConfermare.togli(gettone);
       contaSe('confermaRisposta', gettone, 'approvata');
     }
     // Come per i comandi di Filo (#1313): prima il cestino per ciò che il comando sostituirebbe, poi la fiducia data.
