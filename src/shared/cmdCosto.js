@@ -414,7 +414,8 @@
   const INTERPRETI = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish', 'csh', 'tcsh', 'python', 'python2', 'python3', 'py',
     'node', 'nodejs', 'deno', 'bun', 'perl', 'ruby', 'php', 'pwsh', 'powershell', 'cmd']);
   const ESEGUE_IL_TESTO = new Set(['iex', 'invoke-expression', 'eval', 'source', '.', '&']);
-  const DAVANTI = new Set(['sudo', 'doas', 'env', 'command', 'exec', 'nice', 'time', 'nohup']);
+  // Le parole della shell contano dove la grammatica non legge la riga.
+  const DAVANTI = new Set(['sudo', 'doas', 'env', 'command', 'exec', 'nice', 'time', 'nohup', 'if', 'then', 'elif', 'else', 'while', 'until', 'do', '!']);
   // Una redirezione può stare anche davanti (`< dati curl …`): non è lei il programma.
   const RIMANDO_DAVANTI = /^([\s({]*(?:\w+=\S*\s+)*)(?:\d*|&)(?:<(?![<(])|>>?\|?)\s*(?:"[^"]*"|'[^']*'|[^\s;&|<>()]+)/;
   const prima = (s) => {
