@@ -30,6 +30,7 @@ function passo(v, { mio = false } = {}) {
     const f = SS().FONTI.nvidia;
     return { id, tipo: 'scaricato', limite, hw: hw(), url: new URL(v.url).href, versione: /^\d{1,4}\.\d\d$/.test(String(v.versione)) ? String(v.versione) : no('versione'), dominio: f.dominio, firmatario: f.firmatario, argomenti: f.argomenti };
   }
+  if (mio && v.ramo === 'NEGOZIO') return { id, tipo: 'negozio', limite, chiave: SS().pacchettoBuono(v.chiave) ? String(v.chiave) : no('programma') };
   if (v.tipo === 'programma') {
     if (!(mio ? ['HKCU'] : ['HKLM', 'HKLM32']).includes(v.ramo)) no('ramo');
     if (!SS().chiaveBuona(v.chiave)) no('programma');
