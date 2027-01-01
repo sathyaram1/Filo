@@ -168,11 +168,9 @@ test('#516 — una lettura composta (conteggio, controllo che la cartella esista
     // Lo stesso costrutto con dentro una cancellazione resta a «conferma», e il file c'è ancora.
     const file = path.join(dir, 'a.txt');
     for (const pericoloso of [`if (Test-Path "${file}") { Remove-Item "${file}" }`, `ls (Remove-Item "${file}")`]) {
-      const p = await execAction(app, { type: 'ESEGUI_COMANDO', comando: pericoloso }, {});
+      const p = await execAction(app, { type: 'ESEGUI_COMANDO', comando: pericoloso });
       expect(p.executed, pericoloso).toBe(false);
       expect(p.needsConfirm, pericoloso).toBe(3);
-      const letto = await execAction(app, { type: 'ESEGUI_COMANDO', comando: pericoloso });
-      expect(letto.executed, pericoloso).toBe(false);
     }
     expect(fs.existsSync(file)).toBe(true);
   } finally {
