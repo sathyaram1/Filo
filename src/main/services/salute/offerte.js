@@ -170,11 +170,21 @@ async function nvidia(o) {
   return { id: `n-${r.versione.replace(/\D/g, '')}`, ...r, bytes: peso, adesso: v.adesso, hw: v.hw, portatile: o.portatile };
 }
 
-/** `chiesto`: qualcuno aspetta la risposta. Fuori da Windows torna null: lì gli aggiornamenti li gestisce il sistema. */
-async function leggi({ chiesto = false } = {}) {
+/**
+ * `chiesto`: qualcuno aspetta la risposta. `driver` false: i driver sono spenti, e a NVIDIA non si chiede niente. `prima`:
+ * l'offerta NVIDIA dell'ultima volta, che vale se adesso il sito non risponde. Fuori da Windows torna null: lì gli
+ * aggiornamenti li gestisce il sistema.
+ */
+async function leggi({ chiesto = false, driver = true, prima = null } = {}) {
   if (!WINDOWS) return null;
   const o = daWindows(await powershell('offerte', chiesto ? TEMPO_CHIESTO_MS : TEMPO_DA_SOLO_MS));
-  o.nvidia = await nvidia(o).catch((e) => { console.warn('[Filo] salute, NVIDIA non risponde:', e?.message || e); return null; });
+  if (driver) {
+    o.nvidia = await nvidia(o).catch((e) => {
+      console.warn('[Filo] salute, NVIDIA non risponde:', e?.message || e);
+      const scheda = prima && o.video.find((v) => v.hw === prima.hw);
+      return scheda && scheda.adesso ? { ...prima, adesso: scheda.adesso } : null;
+    });
+  }
   return { ...o, quando: Date.now() };
 }
 
