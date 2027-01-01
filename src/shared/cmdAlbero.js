@@ -661,7 +661,8 @@
   // riceve (`sh -c "… > f"`, `find -exec`), o se non si legge.
   function scrittureDi(cmd, c) {
     const lanciano = new Set(Object.keys(LEVEL1_ESEGUE));
-    const nonEsegue = (n) => n.tipo !== 'semplice' || !n.parole.length || (!nomina(n, [lanciano]) && (soloTesto(n) || nomina(n, [P.LEVEL1, P.LEVEL2])));
+    // La riga data a un'altra shell si misura da sé, nella sua cartella.
+    const nonEsegue = (n) => n.tipo !== 'semplice' || !n.parole.length || rigaInterna(n.parole, statoDa(c)) || (!nomina(n, [lanciano]) && (soloTesto(n) || nomina(n, [P.LEVEL1, P.LEVEL2])));
     return [...new Set(alberi(cmd, c).map((lista) => {
       const tutti = lista && [...ovunque(lista)];
       if (!tutti || !tutti.every(nonEsegue)) return cmd;
