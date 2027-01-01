@@ -104,7 +104,8 @@ describe('i punti del giorno', () => {
     assert.match(errori(consegna([punto(SFONDO), punto(SFONDO)])), /scritto due volte/);
     for (const da of [undefined, [], [0], [4], ['1'], 1.5]) assert.match(errori(consegna([punto(SFONDO, { da })])), /numeri delle righe da cui nasce, da 1 a 3/, JSON.stringify(da));
     for (const storto of ['Solo testo.', null, { testo: '  ' }]) assert.match(errori(consegna([storto])), /il punto 1 non ha testo/);
-    assert.match(errori(controllaNovita({ versione: '0.3.37', punti: [] }, { blocco })), /il blocco in cima è 0\.3\.38/);
+    for (const importanza of [undefined, 0, 6, 2.5, '3']) assert.match(errori(consegna([punto(SFONDO, { importanza })])), /importanza è un numero da 1 a 5/, String(importanza));
+    assert.match(errori(controllaNovita({ versione: '0.3.37', punti: [] }, { blocco })), /la prossima è 0\.3\.38/);
   });
 
   test('ciò che il redattore consegna entra nel registro, e le righe dei worker restano', () => {
