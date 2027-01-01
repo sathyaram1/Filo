@@ -589,6 +589,21 @@ async function rifai(id) {
   return sistema(id);
 }
 
+// Ciò che non è riuscito e che un altro tentativo può cambiare: il permesso perso, la rete caduta, un programma aperto.
+const daRiprovare = (p) => ['fatto', 'niente fatto'].includes(p.stato) && p.saltate.some((v) => SS().SI_RIPROVA.has(v.causa));
+async function riprova(id) {
+  await carica();
+  const p = pianoDi(id);
+  if (!p || !daRiprovare(p)) return no(NON_CE);
+  if (inLavoro()) return no(OCCUPATO);
+  const era = { stato: p.stato, saltate: p.saltate };
+  p.saltate = p.saltate.filter((v) => !SS().SI_RIPROVA.has(v.causa));
+  p.stato = 'ferma';
+  const r = await sistema(id);
+  if (!r.ok) { Object.assign(p, era); await salva(p.id); }
+  return r;
+}
+
 // Ciò che Filo ha tolto, anche settimane dopo e anche senza il messaggio: `ref` è l'id della custodia o dell'avvio.
 async function tolti() {
   await carica();
