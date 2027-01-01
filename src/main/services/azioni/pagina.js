@@ -106,7 +106,13 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
     return null;
   }
   const g = r.giudizio || { genere: 'naviga', costo: 0 };
-  action._bersaglio = { genere: g.genere, costo: g.costo, etichetta, sito };
+  // `massimo`: oltre, il motore non clicca. Un pulsante che le regole non riconoscono vale 3 e lo rivede il guardiano, coi
+  // fatti che il motore ha visto.
+  const ignoto = g.perche === 'ignoto' || g.perche === 'cancella';
+  action._bersaglio = {
+    genere: ignoto ? 'ignoto' : g.genere, costo: ignoto ? 3 : g.costo, massimo: g.costo, etichetta, sito,
+    ...(ignoto ? { modulo: !!r.tratti.modulo, prezzi: r.tratti.prezzi || [], carta: A.chiedePagamento(r.tratti) } : {}),
+  };
   if (g.genere === 'invio' && r.tratti.destinatari) action._bersaglio.destinatari = r.tratti.destinatari;
   if (g.genere === 'acquisto') {
     const imp = await impostazioniAcquisti();
