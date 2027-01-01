@@ -71,6 +71,7 @@
       if (v.stato === 'attesa') return [['Toglilo', 'dubbio', `Lo tengo da parte ${S().GIORNI_CUSTODIA} giorni`, { risposta: 'togli' }], ['Lascialo', 'dubbio', 'Resta dov\'è', { risposta: 'lascia' }]];
       return v.stato === 'tolto' ? [['Annulla', 'dubbio', 'Lo rimetto dov\'era', { risposta: 'annulla' }]] : [];
     }
+    if (v.tipo === 'trovato') return v.pulsanti.map((b) => [b.nome, 'trovato', b.hover, { risposta: b.risposta }]);
     if (AZIONI[v.stato]) return [AZIONI[v.stato]];
     return v.tipo === 'resoconto' && v.annulla ? [['Annulla', 'annulla', 'Rimetto file e programmi com\'erano']] : [];
   }
