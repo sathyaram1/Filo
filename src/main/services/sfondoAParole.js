@@ -62,7 +62,7 @@ async function esegui({ testo, azione, confermata, sender }, executeFiloAction) 
   if (!TIPI.includes(tipoDi(azione))) return { ok: false, frase: 'Questa richiesta non è uno sfondo.' };
   const parole = riga(testo).slice(0, TESTO_MAX);
   const fai = (a, confirmed) => executeFiloAction(a, { sender, parole: [parole], domanda: parole, richiesta: parole, confirmed, turnoDellUtente: true });
-  const conferma = (r, a) => ({ ok: true, conferma: { livello: r.needsConfirm, testo: r.describe || '', parti: r.parti || null }, azione: a });
+  const conferma = (r, a) => ({ ok: true, conferma: { livello: r.needsConfirm, testo: r.describe || '', parti: r.parti || null, guardiano: r.guardiano || '' }, azione: a });
   const r = await fai(azione, confermata === true);
   if (r && r.needsConfirm) return conferma(r, azione);
   const o = (r && r.output) || {};
