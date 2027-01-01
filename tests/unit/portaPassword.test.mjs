@@ -60,12 +60,11 @@ test('Filo cade a metà: all’avvio dopo il file esportato sparisce, e solo que
   const { scaricati, r, nuova } = banco();
   const prima = join(scaricati, 'prima.csv');
   writeFileSync(prima, ESPORTATO);
-  // Oltre lo scarto concesso all'orologio del disco: questo c'era già prima del sì.
-  await new Promise((ok) => setTimeout(ok, 2100));
-  const g = await r.apri();
-  writeFileSync(g.privato, ESPORTATO);
+  // Un sì dato fra dieci secondi, oltre lo scarto concesso all'orologio del disco, e i file nati subito dopo.
+  const g = await nuova(() => Date.now() + 10_000).apri();
   const fuori = join(scaricati, 'Password.csv');
-  writeFileSync(fuori, ESPORTATO);
+  const dopo = new Date(Date.now() + 11_000);
+  for (const f of [g.privato, fuori]) { writeFileSync(f, ESPORTATO); utimesSync(f, dopo, dopo); }
   await nuova().ripulisci();
   assert.deepEqual([g.privato, fuori, prima].map(existsSync), [false, false, true]);
 });
