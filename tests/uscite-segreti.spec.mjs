@@ -1525,6 +1525,7 @@ test('il codice nel titolo di una scheda aperta, che la chat ha davanti, esce so
 <body style="padding:40px;font:16px sans-serif"><h1>Posta in arrivo</h1></body></html>`);
   await openTab('filo://newtab/');
   const page = await newtab(app);
+  await senzaPavimento(app);
   await preparaModelli(app);
   await senzaAccoglienza(app, page);
   await modelloFinto(app, {
