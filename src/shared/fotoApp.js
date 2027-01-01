@@ -151,8 +151,9 @@
       },
       copia: { icona: 'copia', usa: () => sess.copia(), voci: () => [['salva', 'sostituisci', 'cartella'].filter((id) => !perche(id)).map((id) => ({ nome: P().nome(APP, id), icona: id, fa: definizioni[id].usa }))] },
       condividi: {
-        icona: 'condividi', usa: () => sess.condividi(), nome: () => conPeso('Condividi'),
-        voci: () => { const n = sess.pesoLeggera(); return n ? [{ elenco: [{ nome: `Condividi leggera · ${quanto(n)}`, fa: () => sess.condividi({ leggera: true }) }] }] : []; },
+        // Il peso lo ha solo il file, che parte su Mac: altrove va negli appunti, e la riga dice questo.
+        icona: 'condividi', usa: () => sess.condividiFoto(), nome: () => (suMac() ? conPeso('Condividi') : 'Condividi: copia, poi incolli'),
+        voci: () => { const n = sess.pesoLeggera(); return n ? [{ elenco: [{ nome: `Condividi leggera${suMac() ? ` · ${quanto(n)}` : ''}`, fa: () => sess.condividiFoto({ leggera: true }) }] }] : []; },
       },
       salva: { icona: 'salva', usa: () => sess.salvaCopia(), nome: () => conPeso('Salva una copia') },
       sostituisci: { icona: 'sostituisci', manca: () => (file() ? '' : 'questa foto non è un file del computer'), spento: () => (sess.modificata() ? '' : 'non l\'hai ancora modificata'), usa: () => file().sostituisci() },
