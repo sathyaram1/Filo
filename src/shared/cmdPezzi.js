@@ -210,7 +210,7 @@
           }
           const testo = s.slice(da, Math.min(riga, s.length));
           // Il testo può essere un programma (`bash <<FINE`): si divide anche lui.
-          dentro(testo, d.chi);
+          for (const p of dentro(testo, d.chi)) p.documento = true;
           if (d.espande) sottoComandi(testo, d.chi);
           i = Math.max(i, riga < s.length ? f : s.length);
         }
