@@ -271,6 +271,8 @@ test('chiedere una cosa sola non butta via il BIOS che aspetta né ciò che è r
   await ultimo('proposta');
   assert.equal((await Salute.rimanda(180)).ok, true);
   const opera = await Salute.proponi({ chiesto: true, nome: 'Opera' });
+  await finoA(async () => (await messaggi()).some((m) => m.salute.id === opera.id));
+  await new Promise((x) => setTimeout(x, 20));
   const s = await Salute.sistema(opera.id);
   assert.equal(s.ok, true, s.error);
   await s.fine;
