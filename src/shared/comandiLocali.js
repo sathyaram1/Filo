@@ -246,20 +246,25 @@
 
   // Chi stampa di un testo solo dei pezzi, o lo scrive in un'altra forma: un codice tornerebbe al modello senza che Filo lo
   // riconosca. `grep -o` con una parola intera stampa quella e basta.
-  const opzioneBreve = (re) => (t) => re.test(t);
-  const unaParola = (altre) => /^[\p{L}\p{N}][\p{L}\p{N} _-]{3,}$/u.test(altre.find((t) => !t.startsWith('-')) || '') && !altre.some((t) => /^(?:-[a-zA-Z]*[ef]|--(?:reg|file))/.test(t));
+  function unaParola(altre) {
+    const k = altre.findIndex((t) => /^-patt/i.test(t));
+    const cercata = k >= 0 ? altre[k + 1] : altre.find((t) => !t.startsWith('-'));
+    // `-e` e `-f` danno loro cosa cercare; un'opzione col numero staccato metterebbe il numero al posto della parola.
+    return /^[\p{L}\p{N}][\p{L}\p{N} _-]{3,}$/u.test(cercata || '') && (k >= 0 || !altre.some((t) => /^(?:-[a-zA-Z]*[ef]|--(?:reg|file)|-[^-]*[ABCmdDgtTjM]$)/.test(t)));
+  }
   function spezza(nome, altre) {
-    if (/^(?:head|tail)$/.test(nome)) return altre.some(opzioneBreve(/^(?:-[^-]*c|--b)/));
-    if (nome === 'cut') return altre.some(opzioneBreve(/^(?:-[^-]*[bc]|--(?:b|c))/));
+    const ha = (re) => altre.some((t) => re.test(t));
+    const con = (re, valore) => altre.some((t, i) => re.test(t) && valore.test(altre[i + 1] || ''));
+    if (/^(?:head|tail)$/.test(nome)) return ha(/^(?:-[^-]*c|--b)/);
+    if (nome === 'cut') return ha(/^(?:-[^-]*[bc]|--(?:b|c))/);
     if (nome === 'diff') return altre.some((t) => t.startsWith('-') && !/^(?:-[uqrwbBiNas]+|-U\d+|--(?:brief|unified(?:=\d+)?|recursive))$/.test(t));
     if (/^(?:[ef]?grep|zgrep|rg|ag|ack)$/.test(nome)) {
-      if (altre.some((t, i) => /^--(?:colou?r=(?:always|ansi)|json|repl|pretty|max-columns-p|output)/.test(t) || (/^--colou?r$/.test(t) && /^(?:always|ansi)$/.test(altre[i + 1] || '')))) return true;
-      if (nome === 'rg' && altre.some(opzioneBreve(/^-[^-efgtTmABCjME]*[rp]/))) return true;
-      return altre.some(opzioneBreve(/^(?:-[^-efgmtTABCDdjMEr]*o|--on)/)) && !unaParola(altre);
+      if (ha(/^--(?:colou?r=(?:always|ansi)|json|repl|pretty|max-columns-p|output)/) || con(/^--colou?r$/, /^(?:always|ansi)$/)) return true;
+      return (nome === 'rg' && ha(/^-[^-efgtTmABCjME]*[rp]/)) || (ha(/^(?:-[^-efgmtTABCDdjMEr]*o|--on)/) && !unaParola(altre));
     }
-    if (/^(?:get-content|gc|cat|type)$/.test(nome)) return altre.some(opzioneBreve(/^-(?:d(?:e|$)|asb|encoding:?byte)/i)) || altre.some((t, i) => /^-enc/i.test(t) && /^byte$/i.test(altre[i + 1] || ''));
-    if (/^(?:select-string|sls)$/.test(nome)) return altre.some(opzioneBreve(/^-allm/i));
-    return /^(?:select-object|select|format-list|fl|format-table|ft)$/.test(nome) && altre.some(opzioneBreve(/^(?:matches|captures|groups)$/i));
+    if (/^(?:get-content|gc|cat|type)$/.test(nome)) return ha(/^-(?:de|asb|encoding:byte)/i) || con(/^-enc/i, /^byte$/i);
+    if (/^(?:select-string|sls)$/.test(nome)) return ha(/^-allm/i) && !unaParola(altre);
+    return /^(?:select-object|select|format-list|fl|format-table|ft)$/.test(nome) && ha(/^(?:matches|captures|groups)$/i);
   }
   const siSpezza = (p) => spezza(nomeDi(p.parole[0]), p.parole.slice(1).map((x) => x.t));
 
