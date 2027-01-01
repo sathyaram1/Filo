@@ -129,6 +129,26 @@ test('«Riavvia adesso» dice cosa si chiude, si ferma alla domanda di Excel, e 
   } finally { await chiudiApp(app); }
 });
 
+test('un questionario a metà si perde anche se il testo accanto torna: sta nell’elenco prima del sì', async ({ app, testServer }) => {
+  test.setTimeout(90_000);
+  await homeIntera(app);
+  const casa = await home(app);
+  await windowsFinto(app);
+  const gruppi = [1, 2, 3, 4].map((g) => `<label><input type="radio" name="d${g}" value="a" id="a${g}">a${g}</label><label><input type="radio" name="d${g}" value="b">b${g}</label>`).join('<br>');
+  const url = testServer.html(`<!doctype html><html><head><title>Sondaggio</title></head><body><form method="post"><textarea name="note" id="note"></textarea>${gruppi}<button>Invia</button></form></body></html>`);
+  await (await primaFinestra(app)).evaluate((u) => window.filoShell.tabs.open(u), url);
+  let sito;
+  await expect.poll(() => { sito = app.windows().find((w) => w.url() === url); return !!sito; }, { timeout: 15_000 }).toBe(true);
+  await sito.locator('#note').click();
+  await sito.keyboard.type('una nota a metà');
+  for (const g of [1, 2, 3]) await sito.locator(`#a${g}`).click();
+  await sito.waitForTimeout(1500);
+  await davanti(app, casa);
+  await giro(app);
+  await carta(casa).getByRole('button', { name: 'Riavvia adesso' }).click();
+  await expect(carta(casa)).toContainText('Il testo scritto in «Sondaggio» non torna');
+});
+
 test('l’avviso dell’ultimo minuto: un gesto annulla, e il PC non si riavvia', async ({ app }) => {
   test.setTimeout(90_000);
   await homeIntera(app);
