@@ -458,18 +458,11 @@
   // `id` nel posto `cella`: chi ci stava prende il posto lasciato libero, così nient'altro si muove. Se `id` arriva da
   // fuori della griglia chi ci stava va nel primo posto libero, o nel «+» se non ce n'è.
   function posa(l, id, cella) {
-    const griglia = l.griglia.slice();
-    let riposti = l.riposti.filter((x) => x !== id);
-    const da = griglia.indexOf(id);
-    const chi = griglia[cella];
-    if (da >= 0) griglia[da] = null;
-    griglia[cella] = id;
-    if (chi && chi !== id) {
-      const libero = da >= 0 ? da : griglia.indexOf(null);
-      if (libero >= 0) griglia[libero] = chi;
-      else riposti = [...riposti, chi];
-    }
-    return { ...l, griglia, riposti };
+    const posti = l.griglia.map((x, c) => ({ id: x, c, w: 1, h: 1 })).filter((p) => p.id);
+    const r = G.posa(posti, id, cella, { celleMax: CELLE });
+    const griglia = l.griglia.map(() => null);
+    for (const p of r.posti) griglia[p.c] = p.id;
+    return { ...l, griglia, riposti: [...l.riposti.filter((x) => x !== id), ...r.fuori] };
   }
 
   // Le app (collegamenti, voci del computer) che non stanno né nella griglia né nel «+», nel primo posto libero, poi nel «+».
