@@ -20,7 +20,7 @@ const AIUTO = `Uso:
       già fatto, con --base sul suo lato di prima. La mappa è quella dell'ultima corsa della suite su main
       (--corsa per un'altra, --mappa per un file).
   node scripts/mappa-prove.mjs unisci --registrazioni <cartella> --out <file>
-  node scripts/mappa-prove.mjs costruisci --registrazioni <cartella> [--rapporto <json>] [--commit <sha>] [--corsa <url>] [--out <file>]`;
+  node scripts/mappa-prove.mjs costruisci --registrazioni <cartella> [--rapporto <json>] [--commit <sha>] [--corsa <url>] [--parti <quante>] [--out <file>]`;
 
 /** Le opzioni. PURA. */
 export function leggiArgomenti(argv) {
