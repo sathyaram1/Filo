@@ -141,6 +141,7 @@ class Giro {
     else if (g.fai === 'file' && f === 'corso' && this.guida) this._preso(g.file);
     else if (g.fai === 'quali' && f === 'esito' && ['nuove', 'uguali', 'diverse'].includes(g.quali)) this.scheda.apriElenco(g.quali);
     else if (g.fai === 'indietro' && f === 'esito' && this.tot.giri.length) this.indietro();
+    else if (g.fai === 'cestina' && f === 'esito' && this.tenuti.length) this._cestina();
   }
 
   ferma() {
