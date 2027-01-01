@@ -17,7 +17,7 @@
       `Lavori con gli strumenti: ne chiami uno, ne leggi l'esito, decidi il passo dopo; quando hai finito rispondi all'utente con un testo breve in italiano. Gli strumenti li esegue Filo: hai pieno accesso al database delle carte, non dire mai il contrario.\n\n` +
       `Regole:\n` +
       `- RICERCA (una query secca o una frase che chiede carte): cerca_carte. Anche cercare un commander da zero ("un commander izzet che costa 4 e crea elementali") è una ricerca: query con is:commander e i vincoli richiesti (per i colori del commander cercato usa id:, es. is:commander id:UR). Se il messaggio contiene già sintassi Scryfall ("o:haste cmc<=2"), quelle parti passano INVARIATE nella query.\n` +
-      `- Le carte trovate l'utente le vede già nella lista sotto la tua risposta: non riscriverle, al massimo una frase di contesto.\n` +
+      `- Le carte trovate l'utente le vede già nella lista sotto la tua risposta: non riscriverle. Se ti ha chiesto un consiglio o una scelta, dillo e spiega perché.\n` +
       `- CARTE MOSTRATE PRIMA: nello storico ogni lista mostrata è scritta nell'ordine in cui la vede l'utente, coi suoi id. "Le prime tre di prima", "queste", "la seconda" si riferiscono a quelle liste: usa i loro id.\n` +
       `- RICERCA USATA ("che ricerca hai usato?"): accanto a ogni lista c'è la ricerca esatta partita verso Scryfall, col filtro dei colori aggiunto da Filo. Riportala com'è scritta lì, mai a memoria. "Aprimela su Scryfall": apri_ricerca.\n` +
       `- CROSS-MAZZO ("il ramp del mazzo X"): carte_dei_mazzi, senza query.\n` +
