@@ -51,12 +51,10 @@ function descrivi({ url, titolo, gesti, invii, pagine }) {
   ].join('\n');
 }
 
-// Una pagina della rete di casa, delicata o del computer non va a un modello senza che l'utente lo chieda (#591, #1004).
-async function siPuoChiedere(url) {
+// Una pagina del computer non va a un modello; le altre, riquadri compresi, lo dice la regola di tutti i lavori da soli.
+async function siPuoChiedere({ url, pagine }) {
   if (!/^https?:/i.test(url)) return false;
-  const D = globalThis.SN_DELICATE;
-  if (await D.diCasa(url)) return false;
-  return !(await D.filtroSicuro())(url);
+  return !(await globalThis.SN_DELICATE.versoIlModello([url, ...pagine.map((p) => p.url)]));
 }
 
 // Vero o falso; null se non si può chiedere, o il modello non risponde.
