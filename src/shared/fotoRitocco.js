@@ -305,6 +305,8 @@
       if (conBozza && !bozza) bozza = { ritaglio: corrente().ritaglio || { x: 0, y: 0, w: 1, h: 1 }, angolo: corrente().angolo, prop: 0 };
       strumento = n;
       scelto = null;
+      // Il clic sulla barra lascia il cursore nella casella: da lì Esc e Canc non arriverebbero allo strumento.
+      if (n && inCampo(document.activeElement)) document.activeElement.blur();
       cambiato();
     }
     function chiudiBozza() {
