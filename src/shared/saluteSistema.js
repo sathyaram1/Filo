@@ -404,6 +404,14 @@
     if ((gruppo === 'windows' && !offerte.windows) || ((gruppo === 'driver' || gruppo === 'bios') && !offerte.driver)) return 'Windows Update non mi ha risposto: riprova fra poco.';
     return { windows: 'Windows è aggiornato.', driver: 'Non trovo driver più nuovi di quelli che hai: ho guardato in Windows Update e, per una scheda NVIDIA, sul suo sito.', bios: 'Non trovo un BIOS più nuovo di quello che hai: lo cerco in Windows Update, dove non tutti i produttori lo mettono.', programma: 'Non trovo programmi di quelli che arrivano con la pubblicità.' }[gruppo] || '';
   }
+  // Chi si toglie solo dalla sua finestra aspetta dei clic: chi non lo sa la lascia lì finché scade il tempo.
+  function finestre(voci) {
+    const sue = voci.filter((v) => v.come === 'mano').length;
+    return [
+      voci.some((v) => v.come === 'opera') && 'Opera mostra una sua finestra mentre se ne va.',
+      sue && `${sue === voci.filter((v) => v.tipo === 'programma').length ? (sue === 1 ? 'Si toglie dalla sua finestra' : 'Si tolgono dalle loro finestre') : 'Qualcuno si toglie dalla sua finestra'}: quando si apre, segui i passi fino in fondo.`,
+    ].filter(Boolean);
+  }
   // Ciò che l'utente deve sapere prima del sì: il permesso, il riavvio, e cosa il suo account non può fare.
   function avvisi(piano, l) {
     const suoi = piano.voci.filter((v) => DEL_SISTEMA.has(v.tipo));
