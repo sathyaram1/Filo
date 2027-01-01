@@ -250,31 +250,134 @@ test('su un sito giudica il modello: un comando della pagina (ordine, filtro, te
     ['filtro lasciato in un\'altra schermata', `<div id="q"><select id="x"><option>Tutti<option>Roma</select><button id="b">Apri</button></div><script>b.onclick=()=>{location.hash='#/altra';q.innerHTML='<p>Altra'}</script>`,
       async (p) => { await freccia(1)(p); await p.locator('#b').click(); }],
   ]) {
-    const p = await testServer.openReady(openTab, `<title>Sito</title>${html}`);
-    const url = p.url();
-    await gesto(p);
-    await p.waitForTimeout(3500);
-    if (await impedimento(app) !== null) fermi.push(cosa);
-    await app.evaluate(({ BrowserWindow }, x) => {
-      const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-      t.closeTab(t.tabs.find((s) => s.url.startsWith(x)).id);
-    }, url);
+    const s = await testServer.openReady(openTab, `<title>Sito</title>${html}`, { pubblico: true });
+    const url = s.url();
+    await gesto(s);
+    await s.waitForTimeout(1200);
+    const i = await impedimento(app);
+    if (i !== null) fermi.push(`${cosa}: ${i}`);
+    await chiudiDa(app, url);
   }
   expect(fermi, 'aspettano un comando della pagina').toEqual([]);
 });
 
-test('un modulo rimesso com\'era o già mandato, e il volume di un lettore, non fermano l\'aggiornamento', async ({ app, openTab, testServer }) => {
-  const p = await testServer.openReady(openTab, `<title>Modulo</title><form id="f" target="altrove"><input type="checkbox" id="x"><button id="invia">Invia</button></form>
-    <iframe name="altrove"></iframe><input type="range" id="volume" value="50">`);
-  await p.locator('#x').click();
-  await expect.poll(() => impedimento(app)).toBe(`testo ${p.url()}`);
-  await p.locator('#x').click();
+test('ciò che il sito ha già ricevuto non ferma l\'aggiornamento, anche senza il modello', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  const fermi = [];
+  const post = (corpo) => `await fetch(location.href,{method:'POST',body:JSON.stringify(${corpo})})`;
+  const scrivi = async (p) => { await p.locator('#u').click(); await p.keyboard.type('un messaggio abbastanza lungo scritto a mano'); };
+  const manda = (p) => p.locator('#b').click();
+  for (const [cosa, html, gesto] of [
+    ['modulo mandato in un riquadro', '<form target="altrove"><input type="checkbox" id="x"><button id="b">Invia</button></form><iframe name="altrove"></iframe>',
+      async (p) => { await clic(p); await manda(p); }],
+    ['messaggio mandato, il modulo resta', `<form id="f"><textarea id="u"></textarea><button id="b">Invia</button></form><p id="o"></p><script>f.onsubmit=async(e)=>{e.preventDefault();${post('[u.value]')};o.textContent='Inviato'}</script>`,
+      async (p) => { await scrivi(p); await manda(p); }],
+    ['impostazione salvata, il modulo resta', `<form id="f"><select id="x"><option>a<option>b</select><button id="b">Salva</button></form><p id="o"></p><script>f.onsubmit=async(e)=>{e.preventDefault();${post('[x.value]')};o.textContent='Salvato'}</script>`,
+      async (p) => { await freccia(1)(p); await manda(p); }],
+    ['mandato da un pulsante fuori da un modulo', `<div id="q"><textarea id="u"></textarea><select id="x"><option>a<option>b</select><button id="b">Invia</button></div><script>b.onclick=async()=>{${post('[u.value,x.value]')};q.innerHTML='<h1>Grazie</h1>'}</script>`,
+      async (p) => { await scrivi(p); await freccia(1)(p); await manda(p); }],
+    ['voce di una lista che si salva da sola', '<ul><li><input type="checkbox" id="x" onchange="fetch(location.href,{method:\'POST\',body:\'fatto=1\'})"> Latte</ul>', clic],
+    ['ricerca di un volo coi risultati', `<form id="f"><input type="date" id="x"><button id="b">Cerca voli</button></form>${ELENCO}<script>f.onsubmit=(e)=>{e.preventDefault();history.pushState(null,'','?d='+x.value);l.innerHTML='<li>c<li>d'}</script>`,
+      async (p) => { await p.locator('#x').focus(); await p.keyboard.type('02032027'); await manda(p); }],
+  ]) {
+    const p = await testServer.openReady(openTab, `<title>Sito</title>${html}`);
+    const url = p.url();
+    await gesto(p);
+    try { await expect.poll(() => impedimento(app), { timeout: 8_000 }).toBe(null); } catch (_) { fermi.push(cosa); }
+    await chiudiDa(app, url);
+  }
+  expect(fermi, 'aspettano una cosa già arrivata').toEqual([]);
+});
+
+test('una pagina che non si riapre dal suo indirizzo ferma l\'aggiornamento: la ricevuta di un invio, un documento fatto dal sito, una stampa', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const sito = createServer((q, r) => {
+    r.setHeader('content-type', 'text/html');
+    if (q.method === 'POST') { q.resume(); q.on('end', () => r.end('<title>Ricevuta</title><h1>Pratica 12345 ricevuta</h1>')); return; }
+    r.end(`<title>Sito</title><form method="post" action="/ricevuta"><input name="a"><button id="invia">Invia</button></form><button id="bolletta">Bolletta</button><button id="stampa">Stampa</button><script>
+      bolletta.onclick=()=>open(URL.createObjectURL(new Blob(['<title>Bolletta</title><h1>Bolletta di dicembre</h1>'],{type:'text/html'})));
+      stampa.onclick=()=>{const w=open('');w.document.write('<title>Riepilogo</title><h1>Il tuo riepilogo</h1>');w.document.close()}</script>`);
+  });
+  await new Promise((r) => sito.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${sito.address().port}/`;
+  try {
+    for (const [tasto, apre] of [['#invia', `${url}ricevuta`], ['#bolletta', 'blob:'], ['#stampa', 'about:blank']]) {
+      const p = await openTab(url);
+      expect(await impedimento(app)).toBe(null);
+      await p.locator(tasto).click();
+      await expect.poll(() => impedimento(app), { timeout: 10_000 }).toContain(`irripetibile ${apre}`);
+      await chiudiDa(app, '');
+    }
+  } finally { sito.closeAllConnections(); sito.close(); }
+});
+
+test('con «Privacy massima» l\'aggiornamento aspetta se è aperto un sito da cui farebbe uscire', async ({ app, openTab, testServer }) => {
+  const cookie = (trustedSites) => app.evaluate((_e, t) => globalThis.SN_STORAGE.updateSettings({ security: { cookies: { mode: 'privacy', trustedSites: t } } }), trustedSites);
+  const p = await testServer.openReady(openTab, '<title>Posta</title>', { pubblico: true });
   expect(await impedimento(app)).toBe(null);
-  await p.locator('#x').click();
-  await p.locator('#invia').click();
-  await p.locator('#volume').focus();
-  await p.keyboard.press('ArrowRight');
+  await cookie([]);
+  await expect.poll(() => impedimento(app)).toBe(`privacy ${p.url()}`);
+  await cookie(['sito-pubblico.test']);
   await expect.poll(() => impedimento(app)).toBe(null);
+});
+
+test.describe('un comando di Filo', () => {
+  test.skip(process.platform === 'win32', 'i comandi sono di una shell POSIX');
+  // Solo i processi nati da questa prova: la durata li distingue.
+  const DURATA = { aMano: `7${process.pid}1`, chat: `7${process.pid}2` };
+  const quali = (n) => { try { return execFileSync('pgrep', ['-x', '-f', `sleep ${n}`]).toString().trim().split('\n').filter(Boolean).map(Number); } catch (_) { return []; } };
+  const ferma = (n) => { for (const id of quali(n)) { try { process.kill(id); } catch (_) {} } };
+  test.afterAll(() => Object.values(DURATA).forEach(ferma));
+
+  test('che aspetta il sì, o lasciato acceso in sottofondo, ferma l\'aggiornamento; finito, no', async ({ app }) => {
+    test.setTimeout(90_000);
+    const h = await home(app);
+    await h.locator('#input').fill(`/sleep ${DURATA.aMano} &`);
+    await h.keyboard.press('Enter');
+    await expect(h.locator('.sn-confirm-host')).toBeVisible({ timeout: 10_000 });
+    expect(await impedimento(app)).toBe('conferma');
+    await clickConfirm(h, 'ok');
+    await expect.poll(() => quali(DURATA.aMano).length, { timeout: 10_000 }).toBe(1);
+    await h.waitForTimeout(3000);
+    expect(await impedimento(app)).toBe('comando');
+    ferma(DURATA.aMano);
+    await expect.poll(() => impedimento(app), { timeout: 10_000 }).toBe(null);
+
+    await modelloFinto(app, [{ toolCalls: [{ id: 'a', name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: `nohup sleep ${DURATA.chat} > /dev/null 2>&1 &`, spiegazione: 'avvio il server' }) }] }, { text: 'Il server è partito.' }]);
+    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true, shell: 'bash' } }));
+    await chiedi(h, 'avvia il server');
+    await h.locator(`text=nohup sleep ${DURATA.chat} >> visible=true`).first().click({ timeout: 10_000 });
+    await clickConfirm(h, 'ok', { timeout: 10_000 });
+    await expect.poll(() => quali(DURATA.chat).length, { timeout: 10_000 }).toBe(1);
+    await h.waitForTimeout(3000);
+    await expect.poll(() => impedimento(app)).toBe('comando');
+    ferma(DURATA.chat);
+    await expect.poll(() => impedimento(app), { timeout: 10_000 }).toBe(null);
+  });
+});
+
+test('uno scaricamento a metà e un video che va fermano l\'aggiornamento; finiti, no', async ({ app, openTab, testServer }) => {
+  let finisci = () => {};
+  const sito = createServer((q, r) => {
+    r.writeHead(200, { 'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename="grande.bin"', 'content-length': '200000' });
+    r.write(Buffer.alloc(100_000));
+    finisci = () => r.end(Buffer.alloc(100_000));
+  });
+  await new Promise((r) => sito.listen(0, '127.0.0.1', r));
+  try {
+    const p = await testServer.openReady(openTab, `<title>Sito</title><a id="a" href="http://127.0.0.1:${sito.address().port}/grande.bin">Scarica</a><button id="v">Guarda</button>
+      <canvas id="c" width="320" height="200"></canvas><video id="film" width="320" height="200" muted></video>
+      <script>v.onclick=()=>{const g=c.getContext('2d');setInterval(()=>{g.fillStyle='hsl('+Date.now()%360+' 50% 50%)';g.fillRect(0,0,320,200)},40);film.srcObject=c.captureStream(25);film.play()}</script>`);
+    await p.locator('#a').click();
+    await expect.poll(() => impedimento(app), { timeout: 10_000 }).toBe('scaricamento');
+    await p.waitForTimeout(1000);
+    finisci();
+    await expect.poll(() => impedimento(app), { timeout: 10_000 }).not.toBe('scaricamento');
+    await p.locator('#v').click();
+    await expect.poll(() => impedimento(app), { timeout: 10_000 }).toBe(`suono ${p.url()}`);
+    await chiudi(app, p.url());
+    await expect.poll(() => impedimento(app), { timeout: 10_000 }).toBe(null);
+  } finally { sito.closeAllConnections(); sito.close(); }
 });
 
 test('una domanda lasciata a metà nell\'Aiuto ferma l\'aggiornamento; chiuso l\'Aiuto, no', async ({ app, shell, openTab, testServer }) => {
