@@ -936,6 +936,9 @@ chrome.runtime.onMessage.addListener((msg) => {
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg?.type === MSG.TAB_IN_VISTA && msg.inVista) segnaHomeVista();
 });
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg?.type === MSG.CASA_RICHIESTA_PRONTA) richiestaDellAvviso(Accoglienza.isActive()).catch(() => {});
+});
 if (!ACCANTO) send({ type: MSG.TAB_IN_VISTA_GET }).then((r) => { if (!r || (r.inVista && !r.riserva)) segnaHomeVista(); }, () => segnaHomeVista());
 
 // I popup dell'avvio si incatenano, mai sovrapposti: l'avviso dell'invito

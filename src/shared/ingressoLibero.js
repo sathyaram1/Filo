@@ -9,9 +9,10 @@
   const RICONTROLLO_MS = 15 * MINUTO_MS;
   // Un server che non risponde si riprova presto, poi ogni quarto d'ora: mai a ogni chiamata.
   const RITENTA_MS = Object.freeze([MINUTO_MS, 5 * MINUTO_MS, RICONTROLLO_MS]);
-  // La chiave persa qui si richiede da sola al più una volta al giorno: il server ne conta trenta al mese.
+  // La chiave persa qui si richiede da sola al più una volta al giorno: il server ne conta trenta al mese. Conta la chiave
+  // arrivata, o il no di chi le ha finite: un tentativo andato male non costa un giorno senza Filo.
   const RITIRA_OGNI_MS = 24 * 60 * MINUTO_MS;
-  // I no che passano da soli in dieci minuti (#1503): nessuna chiave è stata data, quindi il giorno non è consumato.
+  // I no che passano da soli in dieci minuti (#1503).
   const RITIRO_NON_ADESSO = Object.freeze(['busy', 'too_soon', 'conflict']);
 
   const intero = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) || Number(v) < 1 ? null : Math.floor(Number(v)));
@@ -61,12 +62,13 @@
   }
 
   // La risposta di walletState quando OpenRouter ha rifiutato la chiave personale (#3460): 'riscatta' se il posto fermo è
-  // stato liberato e si richiede, 'fermo' se chi gestisce Filo l'ha spenta, 'niente' se il rifiuto ha un'altra causa.
+  // stato liberato e si richiede, 'fermo' se chi gestisce Filo l'ha spenta, 'ritira' se il posto c'è e la chiave buona si è
+  // persa per strada, 'ritenta' se il server non sa dirlo.
   function dopoRifiuto(s) {
-    if (!s || typeof s !== 'object' || s.configured === false) return { azione: 'niente' };
+    if (!s || typeof s !== 'object' || s.configured === false) return { azione: 'ritenta' };
     if (s.disabled === true) return { azione: 'fermo' };
-    if (s.posto === 'si' && !s.chiaveDaRitirare) return { azione: 'niente' };
-    return { azione: ['si', 'no', 'attesa'].includes(s.posto) ? 'riscatta' : 'niente' };
+    if (s.posto === 'si') return { azione: s.chiaveDaRitirare ? 'riscatta' : 'ritira' };
+    return { azione: ['no', 'attesa'].includes(s.posto) ? 'riscatta' : 'ritenta' };
   }
 
   function frasePosizione(posizione) {
@@ -81,7 +83,17 @@
   }
   const FRASE_FERMO = 'L’accesso di questa installazione è stato sospeso da chi gestisce Filo. Intanto puoi usare una tua chiave OpenRouter.';
   const FRASE_PREPARA = 'Filo sta ancora preparando il tuo accesso: riprova fra qualche minuto. Intanto puoi usare una tua chiave OpenRouter.';
-  const FRASE_POSTO = 'C’è posto: Filo è pronto.';
+  // Il posto o la chiave non si riescono a richiedere adesso (#3460.1). `riprovaIl`: prima di quell'ora non serve.
+  function fraseNonAdesso(riprovaIl = null, ora = Date.now()) {
+    let quando = 'fra poco';
+    if (riprovaIl > ora) {
+      const d = new Date(riprovaIl);
+      const giorno = d.toDateString() === new Date(ora).toDateString() ? '' : 'domani ';
+      quando = `${giorno}dopo le ${d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`;
+    }
+    return `Adesso Filo non riesce a richiedere il tuo posto: riprova ${quando}. Intanto puoi usare una tua chiave OpenRouter.`;
+  }
+  const FRASE_POSTO ='C’è posto: Filo è pronto.';
   const FRASE_BENVENUTO = 'L’invito ha funzionato: Filo è pronto.';
 
   // Perché Filo non risponde senza chiave, detto a chi scrive: in lista, sospeso, o l'accesso non è ancora pronto.
@@ -93,6 +105,6 @@
 
   global.SN_INGRESSO_LIBERO = {
     RICONTROLLO_MS, RITENTA_MS, RITIRA_OGNI_MS, RITIRO_NON_ADESSO, ritentaTra, dopoRiscatto, dopoStato, dopoRifiuto,
-    fraseAttesa, fraseSenzaChiave, FRASE_FERMO, FRASE_PREPARA, FRASE_POSTO, FRASE_BENVENUTO,
+    fraseAttesa, fraseSenzaChiave, fraseNonAdesso, FRASE_FERMO, FRASE_PREPARA, FRASE_POSTO, FRASE_BENVENUTO,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

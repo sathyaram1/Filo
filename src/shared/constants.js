@@ -815,6 +815,8 @@
     // Ctrl+Tab (#2376): 'recenti' (la scheda usata prima, come Alt+Tab), 'barra' (l'ordine della barra) o 'spento'.
     // elencoMs: quanto si tiene Ctrl dopo il primo Tab prima che compaia l'elenco delle recenti (al secondo Tab subito).
     ctrlTab: { modo: 'recenti', elencoMs: 200 },
+    // Lo spazio dopo il «+» (#4023): si scrive col solo puntatore lì sopra ('puntatore'), solo dopo un 'clic', o mai ('spento').
+    scriviNellaFila: 'puntatore',
     // #950 — nome sensato da solo agli scaricamenti col nome che non dice niente. Spento: il contenuto del file
     // andrebbe a un modello senza che l'utente l'abbia chiesto per quel file.
     nomiSensati: { scaricamenti: false },
@@ -884,7 +886,7 @@
     lunghezzaRisposte: { conversazioni: null, testi: null, brevi: null },
     // #3178 — la confidenza sopra cui la corsia veloce della chat agisce. Vuoto vale come nei Modelli predefiniti, o
     // quella di partenza del modello; limiti in src/shared/corsiaVeloce.js. `bozza` (#3271): il classificatore legge
-    // quello che scrivi nella home già prima dell'invio, secondo il livello di privacy (src/main/services/bozzaChat.js).
+    // quello che scrivi nella home o accanto al «+» già prima dell'invio, secondo il livello di privacy (src/main/services/bozzaChat.js).
     corsiaVeloce: { soglia: null, bozza: true },
     // #3271 — i pezzi di vecchie conversazioni che entrano da soli in un messaggio: da quale confidenza del «serve
     // ricordare», e quanti al massimo (0 = nessuno). Vuoto = domandeTurno.js e filoContesto.js.
@@ -1509,6 +1511,8 @@
     const buono = Number.isFinite(n) && o.ritardoMs !== null && o.ritardoMs !== '' && typeof o.ritardoMs !== 'boolean';
     return buono ? Math.max(min, Math.min(max, n)) : DEFAULT_SETTINGS.tabPreview.ritardoMs;
   }
+  const SCRIVI_FILA_MODI = Object.freeze(['puntatore', 'clic', 'spento']);
+  const scriviNellaFila = (v) => (SCRIVI_FILA_MODI.includes(v) ? v : DEFAULT_SETTINGS.scriviNellaFila);
   // Ctrl+Tab (#2376): un modo sconosciuto prende quello di serie, l'attesa dell'elenco sta fra 0 e 2 s.
   const CTRL_TAB_MODI = Object.freeze(['recenti', 'barra', 'spento']);
   const CTRL_TAB_LIMITI = Object.freeze({ elencoMs: Object.freeze([0, 2000]) });
@@ -1944,14 +1948,10 @@
     RICERCA_FILO_LIMITI,
     opzioniRicercaFilo,
     RISCHIO_STRUMENTI_SVILUPPO,
-    ANTEPRIMA_SCHEDE_LIMITI,
-    ritardoAnteprimaSchede,
-    AGGIORNAMENTI_ORE,
-    oreControlloAggiornamenti,
-    CTRL_TAB_MODI,
-    CTRL_TAB_LIMITI,
+    ANTEPRIMA_SCHEDE_LIMITI, ritardoAnteprimaSchede,
+    AGGIORNAMENTI_ORE, oreControlloAggiornamenti,
+    SCRIVI_FILA_MODI, scriviNellaFila, CTRL_TAB_MODI, CTRL_TAB_LIMITI, ctrlTab,
     POSTA_LIMITI,
-    ctrlTab,
     FILO_PARLA_DOWNLOAD_MIN,
     minutiFraDownload,
     DIMENTICA_SITO_MIN,

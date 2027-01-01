@@ -1,11 +1,11 @@
 // Dentro una prova (node --test) il server vero non si tocca: un biglietto finto mandato lì è un rifiuto nel registro (#2855).
 // Una regola sola per tutti gli strumenti che chiamano il server; la tiene tests/unit/nienteServerVeroInProva.test.mjs.
+import { eQuestaMacchina } from './prove-senza-rete.cjs';
 
 export const MOTIVO_IN_PROVA = 'niente server vero dentro una prova';
 
 // Il freno sulle letture avvolge la fetch globale e ne cambia il nome: il riferimento a quella avvolta lo tiene qui.
 const AVVOLTA = Symbol.for('filo.frenoLetture.avvolta');
-const MACCHINA = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
 /** Vero se `f`, tolti gli involucri che lasciano passare la rete, è la fetch di Node e non una finta messa da una prova. */
 export function fetchDiNode(f = globalThis.fetch) {
@@ -17,8 +17,8 @@ export function fetchDiNode(f = globalThis.fetch) {
 /** Un server finto sta su questa macchina: ogni altro indirizzo, o nessuno, è un server vero. */
 function indirizzoDiProva(url) {
   try {
-    const host = new URL(String(url)).hostname.toLowerCase();
-    return MACCHINA.has(host) || /^127\.\d+\.\d+\.\d+$/.test(host);
+    const { hostname } = new URL(String(url));
+    return !!hostname && eQuestaMacchina(hostname);
   } catch (_) {
     return false;
   }

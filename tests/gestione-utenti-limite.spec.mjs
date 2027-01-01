@@ -23,6 +23,7 @@ const patch = [];
 let applicate = 0;
 const limitiChiesti = [];
 let limitePersonale = null;
+let rispostaLimite = null; // la risposta di walletLimitePersonale coi limiti di tutti oltre il tetto (#3460.1)
 let limiti = null; // il tetto della somma dei limiti (#3460); fattore < 1 = abbassati
 
 function b64url(s) { return Buffer.from(s).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); }
@@ -119,6 +120,7 @@ test.beforeAll(async () => {
         limitiChiesti.push(body.data);
         limitePersonale = body.data.usd;
         const lim = limitePersonale == null ? configDoc.limiteSettimanaleUsd : limitePersonale;
+        if (rispostaLimite) return json(res, 200, { result: rispostaLimite });
         return json(res, 200, { result: { ok: true, limiteUsd: lim, applicato: true } });
       }
       if (url === '/walletUserDetail') {
@@ -147,6 +149,7 @@ test.beforeEach(() => {
   applicate = 0;
   limitiChiesti.length = 0;
   limitePersonale = null;
+  rispostaLimite = null;
   limiti = null;
 });
 
@@ -304,4 +307,11 @@ test('i posti mostrano la settimana in percentuale (trattino se ignota) e il lim
   await expect(scheda.locator('.sn-wallet-limite-msg')).toHaveText('Torna al limite di tutti, 11 $: arrivato alla sua chiave.', { timeout: 15_000 });
   await expect(riga1.locator('td').nth(2)).toHaveText('11 $');
   expect(limitiChiesti).toEqual([{ pseudonym: P1, usd: 30 }, { pseudonym: P1, usd: null }]);
+
+  // Coi posti tutti presi il limite che resta è più basso di quello scritto: lo dice la conferma, col numero degli altri.
+  rispostaLimite = { ok: true, limiteUsd: 76.07, applicato: true, tettoUsd: 276.93, comune: { prima: 11, dopo: 8.36 } };
+  await campo.fill('100');
+  await scheda.locator('.sn-wallet-limite-salva').click();
+  await expect(scheda.locator('.sn-wallet-limite-msg')).toHaveText('Limite personale 76,07 $: arrivato alla sua chiave. I limiti insieme superano il tetto di 276,93 $: vale questo invece di 100 $. Quello di tutti scende da 11 $ a 8,36 $.', { timeout: 15_000 });
+  await scheda.screenshot({ path: join(process.cwd(), 'tests', '.shots', '3460-1-conferma-limite.png') });
 });

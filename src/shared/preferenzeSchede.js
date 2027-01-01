@@ -66,6 +66,19 @@
     return { partial: { ctrlTab: { modo } }, label: `Il tasto che cambia scheda → ${NOMI_CTRL_TAB[modo]}` };
   }
 
+  function modoScriviFila(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    let modo = { puntatore: 'puntatore', mouse: 'puntatore', 'basta il puntatore': 'puntatore', clic: 'clic', click: 'clic',
+      'dopo un clic': 'clic', 'solo dopo un clic': 'clic', spento: 'spento', spenta: 'spento', niente: 'spento' }[s];
+    if (!modo) {
+      const b = parsePrefBool(v);
+      if (b === null) return null;
+      modo = b ? [partenzaDi('scriviNellaFila'), delCodice('scriviNellaFila')].find((x) => x !== 'spento') : 'spento';
+    }
+    const detto = { puntatore: 'basta il puntatore', clic: 'dopo un clic', spento: 'spento' }[modo];
+    return { partial: { scriviNellaFila: modo }, label: `Scrivere accanto al «+» → ${detto}` };
+  }
+
   function attesaElencoRecenti(v) {
     const s = String(v == null ? '' : v).trim().toLowerCase();
     const n = ['subito', 'zero', 'niente', 'nessuna', 'senza attesa', 'immediata'].includes(s) ? 0 : msDaTesto(v, 3);
@@ -198,6 +211,16 @@
         'ritardo dell\'anteprima delle schede', 'attesa anteprima', 'attesa dell\'anteprima', 'attesa anteprima delle schede',
         'attesa dell\'anteprima delle schede', 'attesa della carta dell\'anteprima', 'tabpreview delay'],
       build: (v) => ritardoAnteprima(v),
+    },
+
+    // ── Scrivere accanto al «+» (#4023) — reversibile, innocua → costo 1 ──
+    {
+      scrive: ['scriviNellaFila'],
+      costo: 1,
+      aiuto: '"puntatore" (col mouse sul «+» o nello spazio vuoto alla sua destra, ciò che si batte compare lì e Invio apre una scheda nuova) | "clic" (solo dopo un clic in quello spazio) | "spento"',
+      keys: ['scrivi_nella_fila', 'scrivi nella fila', 'scrivinellafila', 'scrivere accanto al +', 'scrivere accanto al più', 'scrivere nella fila delle schede',
+        'scrivere nello spazio accanto al +', 'scrittura accanto alle schede'],
+      build: (v) => modoScriviFila(v),
     },
 
     // ── Control+Tab (#2376) — reversibile, innocua → costo 1 ──

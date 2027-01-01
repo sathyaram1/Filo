@@ -1086,6 +1086,16 @@
         <input type="number" id="tabPreviewRitardo" min="0" max="3000" step="50" style="width:120px;" />
       </section>
 
+      <section id="sec-scrivi-fila">
+        <h2>Scrivere accanto al «+»</h2>
+        <label for="scriviNellaFila" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quello che scrivi nello spazio vuoto a destra del «+» si apre in una scheda nuova con Invio</label>
+        <select id="scriviNellaFila">
+          <option value="puntatore">Basta il puntatore lì sopra, o sul «+»</option>
+          <option value="clic">Solo dopo un clic nello spazio</option>
+          <option value="spento">Mai</option>
+        </select>
+      </section>
+
       <!-- #2376 — l'attesa dell'elenco delle recenti; il titolo (il nome del tasto) lo scrive preferences.js. -->
       <section id="sec-ctrl-tab-attesa">
         <h2 class="titolo-ctrl-tab"></h2>
@@ -1244,7 +1254,7 @@
       <section id="sec-corsia">
         <h2>Corsia veloce della chat</h2>
         <div class="sn-toggle-row">
-          <label title="A ogni pausa mentre scrivi nella home, il testo che hai scritto fin lì va al modello della corsia veloce, anche se poi lo cancelli. Se mandi proprio quel testo, il comando parte subito e il ricordo che serve è già cercato; se cambi anche una parola, Filo ricontrolla. Fa risparmiare circa 0,3 secondi a messaggio. Il costo qui accanto è della corsia veloce col modello che usa adesso, contando 30 messaggi al giorno. Non parte col livello di privacy «Chiedi sempre», in incognito (se non cambi il suo livello), con testo incollato o trascinato, né se quello che scrivi somiglia a una password, un codice o una chiave. Spento, il testo parte solo quando lo mandi.">
+          <label title="A ogni pausa mentre scrivi nella home, o una domanda accanto al «+», il testo che hai scritto fin lì va al modello della corsia veloce, anche se poi lo cancelli. Se mandi proprio quel testo, il comando parte subito e il ricordo che serve è già cercato; se cambi anche una parola, Filo ricontrolla. Fa risparmiare circa 0,3 secondi a messaggio. Il costo qui accanto è della corsia veloce col modello che usa adesso, contando 30 messaggi al giorno. Non parte col livello di privacy «Chiedi sempre», in incognito (se non cambi il suo livello), con testo incollato o trascinato, né se quello che scrivi somiglia a una password, un codice o una chiave. Spento, il testo parte solo quando lo mandi.">
             <input type="checkbox" id="corsiaBozza" />
             <span>Preparati mentre scrivo nella home <span id="corsiaBozzaStima">(costo al mese —, risposte circa 0,3 s prima)</span></span>
           </label>

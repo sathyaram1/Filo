@@ -9,16 +9,28 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.78', date: '2027-01-01',
+      features: [
+        { testo: 'Filo ricorda le cose di te e apre i siti che conosce senza chiederti il permesso: un secondo modello controlla prima, senza vedere le pagine lette. Sotto la risposta leggi cosa ha imparato, con «Annulla».', segnalazione: 4500, apri: 'filo://newtab/' },
+      ],
+    },
+    {
+      version: '0.3.77', date: '2027-01-01',
+      features: [
+        { testo: 'Porta il mouse sul «+» o nello spazio vuoto alla sua destra e scrivi: il testo compare lì e Invio apre una scheda nuova. Bastano le prime lettere di un sito, anche sbagliate, e accanto vedi dove porta; una domanda va a Filo.', segnalazione: 4023, apri: 'filo://newtab/' },
+      ],
+    },
+    {
       version: '0.3.76', date: '2026-12-31',
       features: [
         { testo: 'Filo legge da solo le mail che arrivano nella tua Gmail e ti avvisa nella home quando una chiede qualcosa a te. Di ogni mail tiene un riassunto sul tuo computer, così a «quando ho l\'esame di fisica?» risponde subito. La tua scheda non si muove e le mail restano da leggere. Nelle Preferenze vedi quello che ha letto, lo cancelli e lo spegni.', segnalazione: 535, apri: 'filo://preferences/preferences.html#sec-posta' },
-        { testo: 'Filo ricorda le cose di te e apre i siti che conosce senza chiederti il permesso: un secondo modello controlla prima, senza vedere le pagine lette. Sotto la risposta leggi cosa ha imparato, con «Annulla».', segnalazione: 4500, apri: 'filo://newtab/' },
       ],
       fixes: [
         { testo: 'Se un sito rifiuta un file, i Download lo dicono subito col motivo, invece di restare «in corso» venti secondi. «Riprova» e «Ri-scarica» tengono il nome che il file aveva la prima volta, e «Salva file» quello che gli dà la pagina, come il clic.', segnalazione: 2294 },
         { testo: 'Su Mac puoi copiare solo l\'indirizzo di una pagina, di un link, di un\'immagine o di un filmato: tasto destro sull\'aeroplanino di Condividi, «Copia l\'indirizzo».', segnalazione: 2294 },
         { testo: 'Con la traduzione «Solo quando le apro», due sezioni aperte una dopo l\'altra si traducono tutte e due.', segnalazione: 2294 },
         { testo: 'Quando Filo conta i file di una cartella su Mac e Linux non ti chiede più conferma: contare non cambia niente.', segnalazione: 2294 },
+        { testo: 'Se torni dopo una pausa e Filo non riesce subito a ridarti il posto, te lo dice e «Riprova» funziona appena può. Prima diceva che la tua chiave era sbagliata, anche se non ne avevi messa una.', segnalazione: 3460 },
       ],
     },
     {

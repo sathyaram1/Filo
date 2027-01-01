@@ -9,6 +9,7 @@ import { gunzipSync } from 'node:zlib';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { scaricaPerLeProve } from './scaricaPerLeProve.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -24,9 +25,7 @@ export async function ffmpegDiProva() {
   const cartella = join(tmpdir(), 'filo-ffmpeg-prove');
   const file = join(cartella, `ffmpeg-${Y.FFMPEG_VERSIONE}${process.platform === 'win32' ? '.exe' : ''}`);
   if (existsSync(file) && funziona(file)) return file;
-  const r = await fetch(`${Y.RILASCIO_FFMPEG}${asset}`);
-  if (!r.ok) throw new Error(`ffmpeg per le prove: HTTP ${r.status}`);
-  const gz = Buffer.from(await r.arrayBuffer());
+  const gz = await scaricaPerLeProve(`${Y.RILASCIO_FFMPEG}${asset}`);
   if (createHash('sha256').update(gz).digest('hex') !== Y.FFMPEG_SHA256[asset]) throw new Error('ffmpeg per le prove: hash diverso');
   mkdirSync(cartella, { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
