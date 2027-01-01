@@ -5,8 +5,8 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SI_LANCIA, SOGLIA_TROPPE, costruisciMappa, durateDaRapporto, righeDellaMappa, unisciRegistrazioni } from './lib/mappaProve.mjs';
-import { git, leggiMappa, testoIgnoti } from './lib/mappaDelRamo.mjs';
+import { SI_LANCIA, SOGLIA_TROPPE, costruisciMappa, durateDaRapporto, mancanzeDellaMappa, righeDellaMappa, unisciRegistrazioni } from './lib/mappaProve.mjs';
+import { git, leggiMappa, testoIgnoti, testoMancanza } from './lib/mappaDelRamo.mjs';
 import { SOGLIA_AREA, sceltaConLaMappa, specDellaScelta } from './lib/spec-che-usano.mjs';
 import { absolutizeOutput, repoDelLavoro } from './lib/tools-pin.mjs';
 
