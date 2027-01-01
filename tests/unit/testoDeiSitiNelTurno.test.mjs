@@ -186,8 +186,7 @@ test('la ricerca su un motore: solo col suo nome su .com, .org o un dominio di p
   assert.deepEqual(R.ricercaNellIndirizzo('https://www.google.com.br/search?q=orche'), { testo: 'orche', sito: 'Google' });
 });
 
-test('un comando che va in rete: la stessa risposta per il controllo delle uscite e per la sua uscita', () => {
-  const fonte = (comando) => AL.fonteDi({ type: 'ESEGUI_COMANDO', comando, _output: { stdout: 'risposta' } }).chiave;
+test('un comando che va in rete si riconosce in ogni forma', () => {
   for (const comando of ['git clone git://raccolta.example/progetto', 'git clone raccolta.com:progetto', 'curl ws://raccolta.example/',
     'H=raccolta.com; curl $H', 'tracert raccolta.com']) {
     assert.equal(X.comandoInRete({ comando }), true, comando);
