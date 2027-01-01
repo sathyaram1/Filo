@@ -229,27 +229,6 @@
     } catch (_) { return true; }
   }
 
-  // Il punto `p` può stare nella cartella `d` (o esserla, se non `stretto`)? Un `**` scende ovunque.
-  function sotto(p, d, c, stretto) {
-    if (p.radice !== d.radice) return false;
-    for (let i = 0; i < d.segs.length; i++) {
-      const s = p.segs[i];
-      if (s === undefined) return false;
-      if (s.includes('**')) return true;
-      if (!combacia(s, d.segs[i], c)) return false;
-    }
-    return !stretto || p.segs.length > d.segs.length;
-  }
-
-  // L'albero sotto `p` (fino al primo jolly) comprende la cartella `d`, o sta dentro di lei?
-  function nellAlbero(p, d, c) {
-    if (p.radice !== d.radice) return false;
-    const k = p.segs.findIndex((s) => JOLLY.test(s));
-    const q = k < 0 ? p.segs : p.segs.slice(0, k);
-    for (let i = 0; i < Math.min(q.length, d.segs.length); i++) if (!uguali(q[i], d.segs[i], c)) return false;
-    return true;
-  }
-
   // Dove porta davvero un percorso assoluto, oltre collegamenti e giunzioni: la parte che sul disco non c'è resta com'è.
   function realeDi(a, win) {
     const vero = fs && (fs.realpathSync.native || fs.realpathSync);
