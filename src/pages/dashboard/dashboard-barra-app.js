@@ -125,10 +125,11 @@
 
   // Un'app prende la colonna (dashboard-colonna.js): a barra nascosta la fa uscire, e chiudendosi la riporta via. Con una
   // frase a metà nella chat il cursore resta lì; la ricerca e una password sono campi loro, e il fuoco lo tengono.
+  let aParole = false;
   function appPresa(nome) {
     if (!d) return;
     if (sciolta && !foto && !api.aperto()) api.apri('app');
-    if (nome === 'cerca' || document.activeElement !== d.input || !d.input.value.trim()) return;
+    if (nome === 'cerca' || document.activeElement !== d.input || !(aParole || d.input.value.trim())) return;
     requestAnimationFrame(() => {
       const ora = document.activeElement;
       if (ora !== d.input && !global.SN_CAMPO_TESTO.campoDiTesto(ora)) d.input.focus({ preventScroll: true });
