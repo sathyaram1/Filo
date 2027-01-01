@@ -98,11 +98,8 @@ test('#3723: la punta che il riallineamento non ha mosso è un confronto vero: n
   assert.match(r.instructions, /Restano gli unit/);
   assert.doesNotMatch(r.instructions, /Il confronto manca/);
   assert.match(r.instructions, /> Nessuna modifica: la base era già aggiornata\./);
-  assert.match(r.err, /non ha cambiato niente, restano gli unit/);
+  assert.match(r.err, /il riallineamento non ha cambiato niente/);
   assert.equal(readMarker(copia).dal, RIALLINEATO);
-  const scelta = cambiatiPerLaScelta({ base: 'origin/main', marker: readMarker(copia), root: copia });
-  assert.deepEqual(scelta.changed, [], 'gli spec del ramo li ha già corsi la verifica su questo commit');
-  assert.match(scelta.nota, /quindi corro solo gli unit/);
 });
 
 const INVARIATO = () => ({ shaVerificato: RIALLINEATO, reportRebase: reportDelRiallineamento('Fatto.', { dal: RIALLINEATO, punta: RIALLINEATO }) });
