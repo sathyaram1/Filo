@@ -235,13 +235,14 @@
       // cartella dei propri programmi si nomina per lanciarli: se qualcuno ci scrive lo dice il suo pezzo.
       if (parole.some((t) => { const p = P.postoDelComando(t, c); return p && p.ingresso && !p.programmi && !note.soloLetti.has(p.assoluto); })) { costo = 4; motivo = P.MOTIVI_COSTO.ingresso; }
     }
-    const dentro = profondita < 3 ? DENTRO_UNA_SHELL.exec(testo) : null;
-    // La riga interna si legge con la shell che la esegue: `powershell -c "Set-Content …"` lanciato da cmd è PowerShell.
-    const shellInterna = !dentro ? '' : /^\s*(?:sudo\s+)?(?:pwsh|powershell)/i.test(testo) ? 'powershell' : /^\s*cmd/i.test(testo) ? 'cmd' : /^\s*(?:sudo\s+)?(?:\/\S*\/)?(?:bash|zsh)\s/i.test(testo) ? 'bash' : 'sh';
-    // Il contesto si eredita, non si copia: le sonde del main (`esiste`, gli hook di git) non sono enumerabili.
-    const ctxInterno = ctx && typeof ctx === 'object' ? Object.assign(Object.create(ctx), { shell: shellInterna }) : ctx;
-    const interno = dentro ? costoDettaglio(dentro[2], ctxInterno, profondita + 1) : null;
-    if (interno) {
+    const viste = new Set();
+    for (const { comando, ...altrove } of note.interne.length ? note.interne : righeDate(testo)) {
+      const chiave = JSON.stringify([comando, altrove]);
+      if (viste.has(chiave)) continue;
+      viste.add(chiave);
+      if ((conto.interne += 1) > INTERNE_MAX) { sale({ costo: 4, motivo: MOTIVI.forma }); break; }
+      // Il contesto si eredita, non si copia: le sonde del main (`esiste`, gli hook di git) non sono enumerabili.
+      const interno = costoDettaglio(comando, ctx && typeof ctx === 'object' ? Object.assign(Object.create(ctx), altrove) : ctx, conto);
       sale(interno);
       for (const f of interno.esce) note.esce.add(f);
       for (const f of interno.cestino) note.cestino.add(f);
