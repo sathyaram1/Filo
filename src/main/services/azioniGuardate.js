@@ -14,7 +14,6 @@ function contaBlocco({ posto, domanda }) {
   return n;
 }
 
-const PRIMA_VERSIONE = Object.freeze({ esito: 'passa', motivo: '' });
 const senzaUtente = (origine) => origine === 'automazione';
 const daChiedere = (decisione, origine, riga) => ({
   ...decisione, risposta: senzaUtente(origine) ? 'propone' : 'chiede', ...(riga ? { riga: riga.testo, esitoGuardiano: riga.esito } : {}),
