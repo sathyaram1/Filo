@@ -335,12 +335,39 @@
     c0.espansioneIgnota = espansioneIgnota(cmd, famigliaDi(c0));
     const altra = c0.espansioneIgnota ? null : altraShell(cmd, famigliaDi(c0), ctx);
     if (altra) return comeToccaDatiFilo(altra.cmd, altra.ctx);
-    const righe = (comeLaShell(testo, c0) || [testo]).map((riga) => (c0.espansioneIgnota ? riga : senzaTestiDiRete(riga, c0)));
-    for (const riga of righe) {
-      const r = rigaTocca(riga, c0, dati, sonda, ripristina, true) || rigaTocca(riga, c0, dati, sonda, ripristina, false);
-      if (r) return r;
+    for (const { testo: t, ripristina: torna, c } of daMisurare(cmd, c0, ctx.variabili)) {
+      for (const scritta of comeLaShell(t, c) || [t]) {
+        const riga = c.espansioneIgnota ? scritta : senzaTestiDiRete(scritta, c);
+        const r = rigaTocca(riga, c, dati, sonda, torna, true) || rigaTocca(riga, c, dati, sonda, torna, false);
+        if (r) return r;
+      }
     }
     return '';
+  }
+
+  // Le righe da misurare. In sh, bash e zsh cicli e condizioni valgono i comandi che contengono, uno per valore scritto nel
+  // `for` (#2401): `for f in ~/*; do ls "$f"; done` è `ls ~/*`. Dove la grammatica non arriva la riga resta com'è.
+  const VALORI_MAX = 256;
+  const MISURA_MAX = 262144;
+  function daMisurare(cmd, c, variabili) {
+    const comeScritta = () => [{ ...conVariabili(P.senzaCommenti(cmd, c), variabili), c }];
+    const piatte = P.shellPosix(c) && !c.espansioneIgnota ? P.righePiatte(cmd, c) : null;
+    if (!piatte) return comeScritta();
+    const out = [];
+    for (const { riga, cicli, aTratti } of piatte) {
+      const nomi = [...Object.keys(variabili || {}), ...cicli.keys()].map((n) => n.toLowerCase());
+      if (cicli.size && new Set(nomi).size < nomi.length) return comeScritta();
+      let scelte = [{}];
+      for (const [nome, voci] of cicli) {
+        const valori = [...new Set(voci)].map((v) => { const x = conVariabili(v, variabili); return x.ripristina(x.testo); });
+        if (!valori.length) continue;
+        if (scelte.length * valori.length > VALORI_MAX) return comeScritta();
+        scelte = scelte.flatMap((s) => valori.map((v) => ({ ...s, [nome]: v })));
+      }
+      if (scelte.length * riga.length > MISURA_MAX) return comeScritta();
+      for (const s of scelte) out.push({ ...conVariabili(riga, { ...variabili, ...s }), c: aTratti ? { ...c, aTratti } : c });
+    }
+    return out;
   }
   const toccaDatiFilo = (cmd, ctx) => comeToccaDatiFilo(cmd, ctx) !== '';
 
