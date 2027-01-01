@@ -207,9 +207,10 @@
       let coda = stati;
       while (coda.length) {
         coda.forEach((s) => viste.add(chiave(s)));
-        if (viste.size > STATI_MAX) throw new Troppo();
         const [fine, esce] = unGiro(coda);
         uscite = unisci(uscite, esce);
+        // Un giro che entra ogni volta più in basso non finirebbe mai.
+        if (viste.size > POSTI_MAX) { note.incompleto = true; break; }
         coda = giroDopo(fine).filter((s) => !viste.has(chiave(s)) && !viste.has(chiave({ ...s, c: { ...s.c, soloDentro: false } })));
       }
       return uscite;
