@@ -654,7 +654,7 @@
     document.body.dataset.pronto = '1';
   }
 
-  // #voce=<id>, #nuova=<tipo>&sito=<origine>, #portate=<quali>, #accessi, #indirizzi, #carte, #esclusi, #cancellate
+  // #voce=<id>, #importa=<id trovato>, #nuova=<tipo>&sito=<origine>, #portate=<quali>, #accessi, #indirizzi, #carte, #esclusi, #cancellate
   function vaiAllAncora() {
     const h = new URLSearchParams(location.hash.slice(1));
     const q = h.get('portate') || '';
