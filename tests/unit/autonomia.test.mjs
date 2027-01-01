@@ -177,7 +177,7 @@ test('togliere una protezione vuole la conferma scritta a ogni livello, metterla
     pref('terminale', 'off'), pref('navigazione_sicura', 'on'), pref('autonomia', 'conservativo'), pref('limite_spesa', '2'), pref('solo_pesi_aperti', 'true'), pref('siti_fidati_cookie', 'togli esempio.it'),
   ]) aOgniLivello(a, 'si', { impostazioni: att });
   assert.equal(AL.ingressi(pref('autonomia', 'normale')).costo, 4, 'livello attuale ignoto: vale il più stretto');
-  assert.ok(P.buildPreferencePartial('autonomia', 'yolo').rifiuto);
+  assert.equal(P.buildPreferencePartial('autonomia', 'yolo'), null);
 });
 
 test('«rimetti com\'era» e il ripristino di serie tolgono una protezione solo nel verso che allenta', () => {
