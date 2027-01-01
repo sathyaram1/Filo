@@ -2,7 +2,7 @@
 // le chiavi di Filo. Su main chiede l'OK e parte.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { cartellaTemporanea, togliCartella } from '../../helpers/percorsi.mjs';
-import { basename, dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const conferma = (page, action) => page.evaluate((a) => chrome.runtime.sendMessage({ type: 'filo_confirm_action', action: a, parole: '' }), action);
