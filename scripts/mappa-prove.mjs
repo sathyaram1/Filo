@@ -151,25 +151,25 @@ function principale() {
     return;
   }
   const letta = leggiMappa({ file: opt.mappa || process.env.FILO_MAPPA_PROVE || '', corsa: opt.corsa || '', root: ROOT });
-  if (letta.errore) { console.error(`mappa-prove: ${letta.errore}`); process.exit(3); }
+  if (letta.errore) fermati(3, letta.errore);
   const { mappa, fonte } = letta;
-  let diff = '';
-  let primaDi = '';
-  let soloCommenti = [];
-  if (opt.diff) {
-    try { diff = readFileSync(opt.diff === '-' ? 0 : opt.diff, 'utf8'); } catch (e) { console.error(`mappa-prove: non leggo ${opt.diff}: ${e.message}`); process.exit(2); }
-    primaDi = opt.base || '';
-  } else if (!opt.file.length) {
+  let scelta;
+  if (opt.diff || opt.file.length) {
+    const { file: interi, errore } = fileDelProgetto(opt.file, mappa);
+    if (errore) fermati(2, errore);
+    let diff = '';
+    if (opt.diff) { try { diff = readFileSync(opt.diff === '-' ? 0 : opt.diff, 'utf8'); } catch (e) { fermati(2, `non leggo ${opt.diff}: ${e.message}`); } }
+    scelta = sceltaConLaMappa({ mappa, diff, primaDi: (opt.diff && opt.base) || '', interi, root: ROOT });
+  } else {
     const base = opt.base || 'origin/main';
     const mb = git(['merge-base', base, 'HEAD'], ROOT);
-    if (!mb.ok) { console.error(`mappa-prove: non trovo la base del ramo con ${base}: ${mb.errore}`); process.exit(2); }
-    primaDi = mb.out.trim();
-    diff = git(['diff', '-U0', '--no-color', '--no-ext-diff', primaDi], ROOT).out;
-    soloCommenti = cambiatiSoloLi(diff, primaDi);
+    if (!mb.ok) fermati(2, `non trovo la base del ramo con ${base}: ${mb.errore}`);
+    const changed = git(['diff', '--name-only', mb.out.trim()], ROOT).out.split('\n').filter(Boolean);
+    scelta = specDellaScelta({ changed, base, root: ROOT, mappa });
   }
-  const scelta = scegli({ mappa, diff, primaDi, file: opt.file, soloCommenti, root: ROOT });
-  if (opt.json) { console.log(JSON.stringify({ fonte, commit: mappa.commit, ...scelta }, null, 2)); return; }
-  console.log(testoScelta({ ...scelta, mappa, fonte }));
+  const { prove, senzaProve, ignoti, nota, soloCommenti = [] } = scelta;
+  if (opt.json) console.log(JSON.stringify({ fonte, commit: mappa.commit, prove, senzaProve, ignoti, nota, soloCommenti }, null, 2));
+  else console.log(testoScelta({ prove, senzaProve, ignoti, nota, soloCommenti, mappa, fonte }));
 }
 
 const eseguitoDirettamente = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
