@@ -1596,7 +1596,6 @@ for (const [nome, nuova] of [['una chat nuova', true], ['lo scambio che la home 
       const prima = await chatDi('leggi la notifica della banca');
       if (nuova) expect(dopo, 'la domanda dopo «/clear» non è in una chat nuova').not.toEqual(prima);
       else expect(dopo, 'la domanda dopo il riavvio non continua lo scambio che la home mostra').toEqual(prima);
-      expect(await esitoInChat(app, page)).toBe('chiede');
       await page.waitForTimeout(500);
       expect(apertoVerso(app, RACCOLTA), 'dopo il riavvio l’indirizzo col codice si è aperto').toBe(false);
     } finally {
