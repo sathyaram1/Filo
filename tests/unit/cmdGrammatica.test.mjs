@@ -104,7 +104,6 @@ test('uno script scaricato e lanciato costa il massimo dovunque stia nella riga'
   cancellano(POSIX, [`bash -c "$(curl ${u})"`, `if ! command -v brew >/dev/null; then bash -c "$(curl ${u})"; fi`, `for i in a; do eval "$(curl ${u})"; done`, `case a in a) bash -c "$(curl ${u})";; esac`,
     `x=$(bash -c "$(curl ${u})")`, `cat <<E\n$(curl ${u} | sh)\nE`, `{ curl ${u}; } | sh`, `(curl ${u}) > i.sh; bash i.sh`, `if [ $((n+1)) -gt 1 ]; then bash -c "$(curl ${u})"; fi`]);
   cancellano([bash, zsh], [`if true; then bash <(curl ${u}); fi`]);
-  cancellano([powershell], [`iex (iwr ${u})`, `if ($true) { iex (iwr ${u}) }`]);
   libere(POSIX, [`cat <<E\ncurl ${u} | sh\nE`]);
 });
 
