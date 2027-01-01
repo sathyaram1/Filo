@@ -108,6 +108,35 @@ test('Windows: il PowerShell di serie compila il C# di ogni script', { skip: !WI
   assert.notEqual(compila('public class Rotta { int x = ; }'), 'ok', 'un C# rotto si vede');
 });
 
+// #4296 — mentre Filo è chiuso resta solo il guardiano: se sbaglia, l'utente torna e Filo non c'è.
+for (const [caso, { installatore, impronta = 'sua', attesi }] of Object.entries({
+  'installato: Filo lo riapre l\'installatore, una volta sola': { installatore: 'apre', attesi: { installato: '--updated /S --force-run', riaperto: false } },
+  'installazione fallita: Filo si riapre com\'era': { installatore: 'fallisce', attesi: { installato: '--updated /S --force-run', riaperto: true } },
+  'file cambiato dopo il controllo: non si lancia, e Filo si riapre': { installatore: 'apre', impronta: 'altra', attesi: { installato: null, riaperto: true } },
+})) {
+  test(`Windows: il guardiano, ${caso}`, { skip: !WINDOWS && 'serve il PowerShell di Windows: lo prova GitHub' }, async () => {
+    // Spazio e apostrofo, come in un nome utente vero.
+    const dir = join(cartellaTemporanea('filo-guardiano-'), 'Casa dell\'utente');
+    mkdirSync(dir);
+    const dove = (n) => join(dir, n);
+    writeFileSync(dove('segno.json'), '{}');
+    writeFileSync(dove('Filo Setup.cmd'), `@echo %*> "%~dp0installato.txt"\r\n${installatore === 'apre' ? '@del "%~dp0segno.json"\r\n' : ''}@exit 0\r\n`);
+    writeFileSync(dove('Filo.cmd'), '@echo %*> "%~dp0riaperto.txt"\r\n@del "%~dp0segno.json"\r\n');
+    const sha512 = createHash('sha512').update(impronta === 'sua' ? readFileSync(dove('Filo Setup.cmd')) : 'un altro').digest('base64');
+    const finito = spawnSync(process.execPath, ['-e', '']);
+    assert.equal(await Guardiano.lancia({ file: dove('Filo Setup.cmd'), sha512, segno: dove('segno.json'), filo: dove('Filo.cmd'), pid: finito.pid }), true);
+    await aspettaChe(() => !existsSync(dove('segno.json')), { cosa: 'Filo riaperto', oltreMs: 120_000 });
+    // Una riapertura di troppo arriverebbe appena dopo.
+    await new Promise((ok) => setTimeout(ok, 3000));
+    const letto = (n) => (existsSync(dove(n)) ? readFileSync(dove(n), 'utf8').trim() : null);
+    assert.deepEqual({ installato: letto('installato.txt'), riaperto: letto('riaperto.txt') === '--updated' }, attesi);
+  });
+}
+
+test('Windows: lo schermo intero si legge', { skip: !WINDOWS && 'serve Windows: lo prova GitHub' }, async () => {
+  assert.equal(typeof await Schermo.occupato(), 'boolean');
+});
+
 test('nessun C# degli script sfugge alla compilazione', () => {
   for (const [nome, s] of Object.entries(SCRIPT)) {
     assert.equal(csharpDi(s).length, s.split('Add-Type -TypeDefinition').length - 1, `${nome}: un Add-Type scritto in un'altra forma`);
