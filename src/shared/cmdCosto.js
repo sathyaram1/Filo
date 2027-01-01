@@ -481,9 +481,9 @@
     if (!P.eInterprete(prog)) return false;
     // awk ha il suo programma fra le parole: dall'ingresso lo legge solo con `-f -`.
     if (prog.endsWith('awk')) return /(?:^| )(?:-f|--file)[ =]?(?:-|\/dev\/stdin)(?: |$)/.test(resto.join(' '));
-    for (let i = 0; i < resto.length; i++) {
+    for (let i = /^(?:deno|bun)$/.test(prog) && resto[0] === 'run' ? 1 : 0; i < resto.length; i++) {
       const t = resto[i];
-      if (t === '-' || t === '-s' || t === '--') return true;
+      if (t === '-' ||t === '-s' || t === '--') return true;
       if (/^-(?:c|command|e|-eval|m|p|-print|r|f|file)$/.test(t)) return /^-(?:c|command)$/.test(t) && resto[i + 1] === '-';
       if (!t.startsWith('-') && !t.startsWith('/')) return false;
     }
