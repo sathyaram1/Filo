@@ -262,12 +262,23 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
   if (p.piano.voci.length) _dip.conta('mostrata');
   return { esito: 'detto', id: p.id, testo: p.testo, piano: p.piano };
 }
+const IN_ATTESA = ['proposta', 'scelta', 'vuota', 'ferma'];
+const suoiId = (x) => (x.scelte || x.piano.voci).map((v) => v.id);
+// Una proposta nuova prende il posto di una vecchia solo se dice già ciò che diceva lei: «togli Opera» non butta via il
+// BIOS che aspetta, né ciò che Filo ha promesso di ripetere a un'ora.
+function prendeIlPosto(p, x) {
+  if (!IN_ATTESA.includes(x.stato) || x.rimandata || (x.genere || '') !== (p.genere || '')) return false;
+  const tuttoIlComputer = !p.genere && !p.solo && !p.minuti && !(x.nominati || []).length;
+  const sue = new Set(suoiId(p));
+  return p.genere === 'bios' || tuttoIlComputer || suoiId(x).every((v) => sue.has(v));
+}
 // Il piano entra nello stato e il suo messaggio nel filo. `detto` è a parte: in chat il messaggio aspetta la fine del turno,
 // e chi lo aspettasse da lì dentro non finirebbe mai.
-async function presenta(p, tipo, { superati = [] } = {}) {
-  const prima = stato.piani.filter((x) => superati.includes(x.stato) && (!p.genere || x.genere === p.genere));
+async function presenta(p, tipo) {
+  const prima = stato.piani.filter((x) => prendeIlPosto(p, x));
   for (const x of prima) x.stato = 'superata';
-  stato.piani = [...stato.piani, p].slice(-PIANI_TENUTI);
+  const vecchi = stato.piani.length + 1 - PIANI_TENUTI;
+  stato.piani = [...stato.piani.filter((x, n) => n >= vecchi || x.rimandata), p];
   await salva();
   for (const x of prima) _dip.cambiata(x.id);
   const detto = scrivi(p.testo, { id: p.id, tipo }).then((dove) => { p.chat = dove.chat; return salva(); });
