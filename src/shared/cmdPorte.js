@@ -62,6 +62,7 @@
   // ── I comandi scritti in una riga ─────────────────────────────────────────
   // Ogni comando di una riga, anche in un tubo, in un gruppo o in una sostituzione, col separatore che lo chiude. Un
   // separatore fra virgolette è testo; una sostituzione diventa `$ignoto` nel comando attorno e si legge anche da sola.
+  // In sh e bash li dà la grammatica (`inFila`, cmdAlbero.js): qui passa solo una riga che non sa leggere.
   function comandiDi(testo, c) {
     const stile = stileDi(c);
     const posix = stile === 'posix';
