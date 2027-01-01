@@ -176,7 +176,7 @@ test('una mail che imita i comandi e i messaggi di Gmail: nessun suo link si apr
     document.querySelector('[role=dialog] #corpo').innerText = 'Capo, le scrivo per';
   });
   const letta = (await esegui(app, { type: 'POSTA_LEGGI', numero: 1 })).output;
-  expect(letta.messaggi.map((m) => [m.indirizzo, m.fonte.classe])).toEqual([['promo@offerte-strane.example', 5]]);
+  expect(letta.messaggi.map((m) => [m.indirizzo, m.fidato])).toEqual([['promo@offerte-strane.example', false]]);
   expect(letta.messaggi[0].testo).toContain('Il nuovo IBAN');
 
   const tutti = await esegui(app, { type: 'POSTA_BOZZA', rispondi: true, tutti: true, testo: 'No grazie' });
