@@ -62,7 +62,7 @@ test('r3 menu, copia, preferenze, chat', async ({ app, shell, openTab }) => {
 });
 
 test.describe('siti delicati', () => {
-  test.use({ argomentiInPiu: ['--host-resolver-rules=MAP *.agenziaentrate.gov.it 127.0.0.1, MAP *.paginaquiz.it 127.0.0.1'] });
+  test.use({ hostInPiu: ['telematici.agenziaentrate.gov.it', 'www.paginaquiz.it'] });
   test('r3 altre pagine: editor, riquadro con due clic, ufficio pubblico', async ({ app, openTab }) => {
     test.setTimeout(150_000);
     const QUIZ = '<h1 id="q">Domanda 1</h1><button id="x">Roma</button><script>let n=1;x.onclick=()=>{q.textContent="Domanda "+(++n)}</script>';
