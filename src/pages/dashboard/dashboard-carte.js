@@ -617,7 +617,6 @@
       const r = b.getBoundingClientRect();
       menuVoce(e, r.left + 12, r.bottom);
     });
-    li.appendChild(b);
     return li;
   }
 
