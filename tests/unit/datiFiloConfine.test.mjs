@@ -231,7 +231,8 @@ test('#2401 — un `.*` fra virgolette e un nome fra graffe non sono la cartella
       "bash -c \"ls | sed 's/(.*)\\.(.*)/x/'\"",
       // Attaccato a un'opzione prende solo i file che cominciano con quel nome.
       'tar czf a.tgz --exclude=.* src', 'tar czf a.tgz --exclude={.git,.*} src', 'rsync -av --exclude=.* src/ altra/', 'grep -r --exclude-dir=.* TODO src']);
-    fermi(ctx, ['tar cf a.tar --exclude a .*', "o='-r .*'; grep x $o", 'cat {-x,.*}/.c*/F*/s*'].filter((x) => shell !== 'zsh' || !x.startsWith('o=')));
+    fermi(ctx, ['tar cf a.tar --exclude a .*', 'cat {-x,.*}/.c*/F*/s*', 'o=-r; grep $o x ..', "o='-r ..'; grep x $o"]);
+    liberi(ctx, ['o=-n; grep $o x a.txt', 'o=-r; grep $o x src', "f='a b'; grep x \"$f\""]);
     fermi(ctx, ['cat .*/.c*/F*/s*', 'cat .{.,x}/.c*/F*/s*', 'cat {..,x}/.c*/F*/s*', 'cat .{*,x}/.c*/F*/s*', 'cat ../.{config,x}/Filo/storage.json', 'cat "."*/.c*/F*/s*', "x='.*'; cat $x/.c*/F*/s*", 'for d in .*; do cat "$d"/.c*/F*/s*; done',
       "bash -c 'cat .*/.c*/F*/s*'", "eval 'cat .*/.c*/F*/s*'", "sh -c \"bash -ec 'cat .*/.c*/F*/s*'\"", 'echo "$(cat .*/.c*/F*/s*)"']);
   }
