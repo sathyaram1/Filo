@@ -36,7 +36,7 @@
     for (const g of v.gruppi || []) {
       const t = el('div', 'dash-salute-gruppo');
       t.append(el('span', 'dash-salute-nome', g.titolo), el('span', 'dash-salute-motivo', g.sorte), el('span', 'dash-salute-peso', g.peso == null ? '' : S().peso(g.peso)));
-      box.append(t, ...g.righe.map((x) => rigaDettaglio(v.id, x, { menu: v.tipo === 'resoconto' ? (x.torna ? 'rimetti' : '') : v.stato === 'proposta' ? 'lascia' : '' })));
+      box.append(t, ...g.righe.map((x) => rigaDettaglio(v.id, x, { menu: menuDi(v, x) })));
     }
     if ((v.lasciati || []).length) {
       const t = el('div', 'dash-salute-gruppo');
