@@ -1169,18 +1169,52 @@
 
   // ===== Spostare, togliere, rimettere =====
   function muovi(mossa) {
-    const prova = C.applica(layout, mossa);
+    const prova = C.applica(layout, { ...mossa, spente: vociNelPiu() });
     if (prova.errore) return Promise.resolve(false);
     const prima = layout;
     layout = prova.layout;
     disegna();
+    if (prova.cambiato && mossa.tipo !== 'colloca') siAnnulla(annulla);
+    const titolo = (id) => (appDi(id) || { titolo: C.titoloDi(id) }).titolo;
     // L'app a cui un'altra ha preso il posto in una griglia piena è nel «+»: senza l'avviso sembrerebbe sparita.
-    const nelPiu = prova.spinte ? C.fraseNelPiu(prova.spinte.map((id) => (appDi(id) || { titolo: C.titoloDi(id) }).titolo)) : '';
+    const nelPiu = prova.spinte ? C.fraseNelPiu(prova.spinte.map(titolo)) : '';
+    const fuori = prova.cambiato && mossa.tipo === 'togli' && layout.riposti.includes(mossa.carta);
     if (prova.cambiato && !mossa.layout && TORNATE[mossa.tipo]) avvisaTornate(mossa.tipo, prima, nelPiu);
     else if (nelPiu) avviso(nelPiu);
+    else if (fuori) avviso(fraseTolta(titolo(mossa.carta)), { etichetta: 'Annulla', verbo: 'undo', fai: annullaAvviso(annulla, () => rimettiInVista({ id: mossa.carta })) });
     return d.send({ type: MSG.CARTE_HOME_MODIFICA, mossa }).then((r) => {
       if (r && r.layout) { layout = C.normalizza(r.layout); disegna(); }
       return !!(r && r.ok);
+    });
+  }
+  const fraseTolta = (titolo) => `${titolo} non è più nella griglia`;
+
+  // «Annulla» (#4310): il main tiene tutte le mosse, qui si sa solo quante ne ha fatte questa home da quando l'utente ha
+  // scritto l'ultima volta: Ctrl+Z vale per quelle, poi torna del testo.
+  let annullabili = [];
+  const siAnnulla = (fai) => { annullabili.push(fai); return fai; };
+  function annulla() {
+    return d.send({ type: MSG.CARTE_HOME_MODIFICA, mossa: { tipo: 'annulla' } }).then((r) => {
+      if (r && r.layout) { layout = C.normalizza(r.layout); disegna(); }
+      return !!(r && r.ok);
+    });
+  }
+  // L'«Annulla» di un avviso vale per la mossa che racconta: se nel frattempo ce n'è stata un'altra, si rimette solo lei.
+  function annullaAvviso(fai, rimetti) {
+    const a = annullabili[annullabili.length - 1];
+    const quante = annullabili.length;
+    return () => {
+      if (annullabili.length !== quante || annullabili[quante - 1] !== a) { rimetti(); return; }
+      annullabili.pop();
+      fai();
+    };
+  }
+  function agganciaAnnulla() {
+    document.addEventListener('input', () => { annullabili = []; }, true);
+    document.addEventListener('keydown', (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || String(e.key).toLowerCase() !== 'z' || e.defaultPrevented || !annullabili.length) return;
+      e.preventDefault();
+      annullabili.pop()();
     });
   }
 
