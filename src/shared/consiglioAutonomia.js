@@ -94,14 +94,7 @@
   }
 
   // La risposta che la richiesta avrebbe avuto a un altro livello, con la stessa regola del dispatch.
-  function rispostaA(v, livello) {
-    const Aut = A();
-    const ing = v.ingressi || {};
-    const classe = Number.isInteger(ing.classe) ? ing.classe : 5;
-    const stato = classe <= Aut.SOGLIA_PULITO[livello] ? 'pulito' : 'contaminato';
-    const { classe: _c, ...resto } = ing;
-    return Aut.decideDettaglio({ ...resto, livello, stato, guardiano: false }).risposta;
-  }
+  function rispostaA(v, livello) { return A().decide({ ...v.ingressi, livello }).risposta; }
 
   // Il consiglio, o null. `livello`: quello salvato; `ultimo`: quando l'avviso è comparso l'ultima volta; `attivo`:
   // falso dopo «Non dirmelo più». Il livello consigliato è il primo sopra quello di adesso che alleggerisce almeno una
