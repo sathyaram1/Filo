@@ -1,8 +1,9 @@
-// #1039 — Un aggiornamento scaricato si annuncia con un avviso discreto e «Riavvia e aggiorna»; il pulsante, la chat
-// («aggiornati») e la scelta delle Preferenze arrivano all'installazione vera. L'updater è finto (perProva): lancio
-// dell'installatore e chiusura di Filo si registrano invece di succedere. Le foto, chiare e scure, vanno in tests/.shots/.
+// #1039 — Il pulsante della carta «Riavvia e aggiorna», la chat («aggiornati») e la scelta delle Preferenze arrivano
+// all'installazione vera. L'updater è finto (perProva): lancio dell'installatore e chiusura di Filo si registrano
+// invece di succedere. L'aggiornamento senza clic sta in aggiornamento-da-fermo.spec.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { unGiornoDopo } from './helpers/unGiornoDopo.mjs';
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
