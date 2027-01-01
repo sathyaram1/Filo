@@ -53,7 +53,7 @@ test('fermata di continuo riprende da dov\'era, e trova solo le copie vere', asy
   assert.equal(st.insiemi.length, 0);
   assert.equal(await D.copie(st), true);
   const gruppi = D.gruppi(st.insiemi, { minimo: 1 });
-  assert.equal(gruppi.length, 1, 'le tre foto sono una domanda sola; quasi uguali, collegati e progetti non contano');
+  assert.equal(gruppi.length, 1, 'le tre foto sono una domanda sola; quasi uguali, collegati, progetti e pezzi di programmi non contano');
   assert.deepEqual([gruppi[0].insiemi.length, gruppi[0].peso], [3, 6 * MB]);
   assert.equal(gruppi[0].tieni, join(casa, 'Foto'), 'si tiene quella fuori dalla scrivania');
   for (const s of D.scelta(gruppi[0])) { assert.ok(s.resta.p.startsWith(join(casa, 'Foto'))); assert.equal(s.via.length, 1); }
