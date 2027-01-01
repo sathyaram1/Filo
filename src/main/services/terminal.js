@@ -5,6 +5,7 @@
 const { spawn, execFileSync } = require('node:child_process');
 
 const { fermaAlbero } = require('./alberoProcessi');
+const Rimasti = require('./processiRimasti');
 
 // Senza l'albero intero le pipe dei figli restano aperte, `close` non scatta e il timeout non libererebbe mai.
 function killTree(child) {
