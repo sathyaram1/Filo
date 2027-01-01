@@ -139,7 +139,8 @@
     const lista = normalizza(segreti);
     const fuori = segretiFuori(valore, lista);
     if (fuori !== valore && typeof tolti === 'function') tolti();
-    return require('./pavimentoIsolato').oscuraTutto(fuori);
+    // E i codici che Filo ha rimesso in un link: in un indirizzo il pavimento può non riconoscerli (D-24).
+    return require('./pavimentoIsolato').oscuraTutto(require('./riempiRiservati').perIlModello(fuori));
   }
 
   function create(deps = {}) {
