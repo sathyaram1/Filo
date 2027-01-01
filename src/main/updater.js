@@ -1357,6 +1357,7 @@ async function scriviCartaPronto({ modo = stato.modo, daSolo = siInstalla() } = 
         pronto: leggiRicordo(),
         appImageScrivibile: appImageScrivibile(),
         daSolo,
+        motivo: stato.pronto && stato.pronto.versione === n.action.versione ? motivoDellAttesa()?.frase : '',
       });
       if (testo && await FiloMem.setNotificationText(n.id, testo)) cambiate++;
     }
