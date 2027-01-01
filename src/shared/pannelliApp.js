@@ -398,6 +398,6 @@
   global.SN_PANNELLI_APP = Object.freeze({
     nomeDetto,
     CATALOGHI, CONTI, catalogo, elemento, noto, nome, normalizza, posa, togli, scambia, rimetti, configura, configDaModuli, migra, migraConfig,
-    scorciatoie, risolvi,
+    scorciatoie, risolvi, misure, mossaGriglia,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
