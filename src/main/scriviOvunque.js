@@ -76,7 +76,7 @@ class ScriviOvunque {
     const wc = this.chat.webContents();
     const z = this.testoGrande * (wc ? wc.getZoomFactor() : 1);
     const p = postoDellaCasella(a.width / z, a.height / z);
-    const alta = Math.min(a.height, this.altezza || 90 * z);
+    const alta = Math.min(a.height - (p.sotto - 6) * z, this.altezza || 90 * z);
     // Sei px attorno per l'ombra e il bordo acceso.
     return {
       x: Math.round(a.x + (p.x - 6) * z), y: Math.round(a.y + a.height - (p.sotto - 6) * z - alta),
