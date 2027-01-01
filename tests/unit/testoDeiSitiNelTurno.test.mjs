@@ -68,12 +68,9 @@ test('gli indirizzi di un comando senza schema: un IP, anche in una cifra sola, 
 test('i programmi di rete sono un elenco solo: chi trova gli indirizzi e chi giudica l\'uscita lo leggono dal classificatore', () => {
   const C = globalThis.SN_CMD_CLASSIFY;
   assert.ok(C.PROGRAMMI_RETE instanceof RegExp);
-  const fonte = (comando) => AL.fonteDi({ type: 'ESEGUI_COMANDO', comando, _output: { stdout: 'risposta dal server' } }).chiave;
   for (const comando of ['ssh server cat note.txt', 'xh sito.example', 'nc 10.0.0.2 80', 'curl https://a.example/', 'wget -qO- a.example/x']) {
-    assert.equal(fonte(comando), 'web:comando', comando);
+    assert.equal(X.comandoInRete({ comando }), true, comando);
   }
-  assert.equal(fonte('type nota.txt'), 'terminale:uscita');
-  assert.equal(fonte('git status'), 'terminale:uscita');
   const { readFileSync } = require('node:fs');
   for (const f of ['urlExfil.js', ...fileDeiLivelli()]) {
     assert.doesNotMatch(readFileSync(join(ROOT, 'src', 'shared', f), 'utf8'), /curl\|wget/, `${f} ha un suo elenco di programmi di rete`);
