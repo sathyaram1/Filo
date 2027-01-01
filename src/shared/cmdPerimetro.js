@@ -454,9 +454,12 @@
     // Una lettera d'unità che punta a un altro computer (`pushd \\host\x` in cmd ne crea una) è rete anche lei.
     if (c.reti && c.reti.has(r.radice)) return MOTIVI.rete;
     const segs = normalizza(r.segs);
+    const sale = r.segs.some((s, i) => puoSalire(s, c) && r.segs.indexOf('..', i) > 0);
     // Su macOS `/net/<host>` monta da solo le cartelle condivise di quel computer.
-    if (!c.win && r.radice === '/' && segs.length > 1 && segs[0] === 'net') return MOTIVI.rete;
-    return { radice: r.radice, segs };
+    const inRete = (x) => !c.win && r.radice === '/' && x.length > 1 && x[0] === 'net';
+    if (inRete(segs) || (sale && inRete(normalizza(r.segs.map((s) => (puoSalire(s, c) ? '..' : s)))))) return MOTIVI.rete;
+    if (crudo) return r;
+    return sale ? MOTIVI.ignoto : { radice: r.radice, segs };
   }
 
   function dentroCasa(r, c) {
