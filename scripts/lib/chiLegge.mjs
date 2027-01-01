@@ -1,208 +1,288 @@
-// Chi legge una costante, una tabella o un'espressione regolare scritta fuori dalle funzioni (#2502): la mappa prova →
-// file registra solo funzioni, e un cambio lì arriva alle prove attraverso le funzioni che usano quel nome, nel suo file
-// e negli altri. PURO, salvo `sorgente`. Regole: tests/unit/mappaProve.test.mjs.
+// Chi legge una costante, una tabella o un testo scritto fuori dalle funzioni (#2502): la mappa prova → file registra solo
+// funzioni, e un cambio lì arriva alle prove attraverso le funzioni che usano quel nome, nel suo file e negli altri.
+// Il codice lo legge il parser vero: regole scritte a mano perdevano un testo a margine o un elenco su una riga.
 
-const DICHIARAZIONE = /^(\s*)(?:export\s+)?(?:const|let|var|class|(?:async\s+)?function\s*\*?)\s*([A-Za-z_$][\w$]*|\{[^}]*\}|\[[^\]]*\])/;
-const CHIUSURA = /^\s*[\]})]/;
-const COMMENTO = /^\s*(?:\/\/|\/?\*)/;
-const APRE_TABELLA = /=\s*(?:Object\.freeze\(|new\s+(?:Set|Map)\()*[[{]\s*(?:\/\/.*)?$/;
-const IN_GLOBALE ='(?:global|globalThis|window|self|root)\\.(SN_\\w+)\\s*=(?!=)';
-const NOME = /[A-Za-z_$][\w$]*/g;
+import { typescript } from './solo-commenti.mjs';
+
+const JS = /\.[cm]?js$/;
+const GLOBALI = new Set(['global', 'globalThis', 'window', 'self', 'root']);
+const CONTENITORI = new Set(['Set', 'Map', 'WeakSet', 'WeakMap']);
 const scappa = (s) => s.replace(/[.$]/g, '\\$&');
-const rientro = (l) => l.length - l.trimStart().length;
 
-/** I nomi che un modulo offre agli altri: `module.exports = {…}`, `global.SN_X = {…}`, `exports.x`, `export …`. PURA. */
-export function nomiEsportati(testo) {
-  const t = String(testo || '');
+/** I nomi che un testo scrive come codice (`.soglia`, `'soglia'`, `soglia:`), non come parole di una frase. PURA. */
+export function nomiNominati(testo) {
   const out = new Set();
-  for (const m of t.matchAll(/\bexport\s+(?:async\s+)?(?:const|let|var|class|function\s*\*?)\s*([A-Za-z_$][\w$]*)|\bexports\.([A-Za-z_$][\w$]*)\s*=/g)) out.add(m[1] || m[2]);
-  for (const m of t.matchAll(new RegExp(`(?:\\bmodule\\.exports\\s*=|\\bexport\\b|${IN_GLOBALE})\\s*(?:Object\\.freeze\\()?\\{`, 'g'))) {
-    let aperte = 1;
-    let i = m.index + m[0].length;
-    const da = i;
-    for (; i < t.length && aperte; i += 1) { if (t[i] === '{') aperte += 1; else if (t[i] === '}') aperte -= 1; }
-    for (const n of t.slice(da, i).match(NOME) || []) out.add(n);
-  }
+  for (const m of String(testo || '').matchAll(/[.'"`]([\w$]+)|(?<![\w$])([\w$]+)(?=\s*:)/g)) out.add(m[1] || m[2]);
   return out;
 }
 
-/** Se un testo nomina la chiave come codice (`.soglia`, `'soglia'`, `soglia:`), non come parola di una frase. PURA. */
-export function nominaChiave(testo, chiave) {
-  const t = String(testo || '');
-  return t.includes(chiave) && new RegExp(`[.'"\`]${scappa(chiave)}(?![\\w$])|(?<![\\w$])${scappa(chiave)}\\s*:`).test(t);
-}
+/** Un file letto una volta: le sue dichiarazioni di modulo, cosa offre agli altri, e dove compare ogni nome. */
+function leggiFile(testo, nomeFile, ts) {
+  const K = ts.SyntaxKind;
+  const sf = ts.createSourceFile(nomeFile, testo, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+  const riga = (pos) => sf.getLineAndCharacterOfPosition(pos).line + 1;
+  const righeDi = (n) => ({ da: riga(n.getStart(sf)), a: riga(Math.max(n.getStart(sf), n.end - 1)) });
+  const nudo = (n) => {
+    let e = n;
+    while (e && (ts.isParenthesizedExpression(e) || ts.isVoidExpression(e) || ts.isPrefixUnaryExpression(e) || ts.isAwaitExpression(e))) e = e.expression || e.operand;
+    return e;
+  };
+  const assegna = (n) => ts.isBinaryExpression(n) && n.operatorToken.kind === K.EqualsToken;
+  const chiaveDi = (p) => (p.name && (ts.isIdentifier(p.name) || ts.isStringLiteralLike(p.name) || ts.isNumericLiteral(p.name)) ? p.name.text : null);
+  const nomiDelVincolo = (n) => (ts.isIdentifier(n) ? [n.text] : n.elements.flatMap((e) => (e.name ? nomiDelVincolo(e.name) : [])));
 
-/** Un file a righe: cosa dichiara la dichiarazione di modulo che contiene una riga, e con quali chiavi. */
-function leggiFile(testo) {
-  const linee = testo.split('\n');
-  // Il livello del modulo: 0 in CommonJS, quello del corpo in un'IIFE.
-  let base = Infinity;
-  for (const l of linee) { const m = l.match(DICHIARAZIONE); if (m) base = Math.min(base, m[1].length); }
-  const dichiarazioneDi = (r) => {
-    for (let i = r - 1; i >= 0; i -= 1) {
-      const l = linee[i];
-      if (!l || !l.trim()) continue;
-      const rin = rientro(l);
-      if (rin > base || (i === r - 1 && rin === base && CHIUSURA.test(l))) continue;
-      const m = rin === base ? l.match(DICHIARAZIONE) : null;
-      return m ? { dove: i + 1, sinistra: m[2] } : null;
+  /** La tabella o l'elenco scritti in un valore, tolto ciò che li avvolge; null se è un'espressione qualunque. */
+  const letterale = (n) => {
+    for (let e = nudo(n); e;) {
+      if (ts.isObjectLiteralExpression(e) || ts.isArrayLiteralExpression(e)) return e;
+      if (assegna(e)) e = nudo(e.right);
+      else if (ts.isCallExpression(e) && /^Object\.(?:freeze|seal)$/.test(e.expression.getText(sf))) e = nudo(e.arguments[0]);
+      else if (ts.isNewExpression(e) && CONTENITORI.has(e.expression.getText(sf))) e = nudo(e.arguments?.[0]);
+      else return null;
     }
     return null;
   };
-  /** Le chiavi del livello più esterno della riga: né quelle di una voce annidata, né ciò che somiglia in testi e commenti. */
-  const chiaviDellaRiga = (l) => {
-    const pulita = l.replace(/(['"`])(?:\\.|(?!\1).)*\1(?!\s*:)/g, "''").replace(/(?:^|\s)\/\/.*$/, '');
-    const trovate = [...pulita.matchAll(/(?:^|[{,])\s*['"]?([\w$]+)['"]?\s*:/g)].map((m) => {
-      const prima = pulita.slice(0, m.index + (m[0][0] === '{' ? 1 : 0));
-      return { chiave: m[1], livello: prima.split(/[[{(]/).length - prima.split(/[\]})]/).length };
-    });
-    const esterno = Math.min(...trovate.map((t) => t.livello));
-    return trovate.length ? new Set(trovate.filter((t) => t.livello === esterno).map((t) => t.chiave)) : null;
+
+  const dichiarazioni = [];
+  const dichiara = (nomi, nodo, valore) => {
+    const t = letterale(valore);
+    const elenco = Boolean(t) && ts.isArrayLiteralExpression(t);
+    const voci = t && (elenco ? t.elements : t.properties).map((v) => ({ ...righeDi(v), chiave: elenco ? null : chiaveDi(v) }));
+    dichiarazioni.push({ ...righeDi(nodo), pos: nodo.getStart(sf), end: nodo.end, nomi, voci, elenco, apre: t ? riga(t.getStart(sf)) : 0 });
   };
-  /** Se la dichiarazione alla riga `dove` è una tabella a più righe, e non un'espressione che ne fa un valore solo. */
-  const tabella = (dove) => {
-    if (!APRE_TABELLA.test(linee[dove - 1])) return false;
-    const chiude = linee.slice(dove).find((l) => l.trim() && rientro(l) <= base);
-    return Boolean(chiude) && /^\s*[\]})]+;?\s*(?:\/\/.*)?$/.test(chiude);
+  const esporta = new Map();
+  const offre = (interno, esterno) => { if (!esporta.has(interno)) esporta.set(interno, new Set()); esporta.get(interno).add(esterno); };
+
+  // Le istruzioni del modulo, anche dentro l'IIFE che lo avvolge o la funzione che è il modulo intero.
+  const istruzioni = [];
+  const delModulo = new Set();
+  const scendi = (elenco) => {
+    for (const s of elenco) {
+      istruzioni.push(s);
+      if (ts.isBlock(s)) scendi(s.statements);
+      else if (ts.isIfStatement(s)) scendi([s.thenStatement, s.elseStatement].filter(Boolean));
+      else if (ts.isTryStatement(s)) scendi([s.tryBlock, ...(s.catchClause ? [s.catchClause.block] : [])]);
+      else if (ts.isExpressionStatement(s)) {
+        let e = nudo(s.expression);
+        while (e && assegna(e)) e = nudo(e.right);
+        if (e && ts.isCallExpression(e)) e = nudo(e.expression);
+        if (e && ts.isPropertyAccessExpression(e)) e = nudo(e.expression);
+        if (e && (ts.isFunctionExpression(e) || ts.isArrowFunction(e)) && ts.isBlock(e.body)) { delModulo.add(e); scendi(e.body.statements); }
+      }
+    }
   };
+  scendi(sf.statements);
+
+  const valori = new Map();
+  for (const s of istruzioni) {
+    const esportata = (s.modifiers || []).some((m) => m.kind === K.ExportKeyword);
+    const nomi = [];
+    if (ts.isVariableStatement(s)) {
+      const tutte = s.declarationList.declarations;
+      for (const d of tutte) {
+        const suoi = nomiDelVincolo(d.name);
+        nomi.push(...suoi);
+        dichiara(suoi, tutte.length === 1 ? s : d, d.initializer);
+        if (ts.isIdentifier(d.name) && d.initializer) valori.set(d.name.text, d.initializer);
+      }
+    } else if ((ts.isFunctionDeclaration(s) || ts.isClassDeclaration(s)) && s.name) {
+      nomi.push(s.name.text);
+      dichiara(nomi, s, null);
+    } else if (ts.isExportDeclaration(s) && s.exportClause?.elements) {
+      for (const e of s.exportClause.elements) offre((e.propertyName || e.name).text, e.name.text);
+    }
+    if (esportata) for (const n of nomi) offre(n, n);
+  }
+  /** Una cosa offerta col nome `k`: un nome del modulo, o un valore scritto lì, che è una dichiarazione anche lui. */
+  const offreValore = (k, valore, nodo) => {
+    const v = nudo(valore);
+    if (v && ts.isIdentifier(v)) offre(v.text, k); else { offre(k, k); dichiara([k], nodo, valore); }
+  };
+  const offreTabella = (valore) => {
+    const v = nudo(valore);
+    const t = letterale(v && ts.isIdentifier(v) ? valori.get(v.text) : valore);
+    for (const p of t && ts.isObjectLiteralExpression(t) ? t.properties : []) {
+      const k = chiaveDi(p);
+      if (k && ts.isShorthandPropertyAssignment(p)) offre(k, k); else if (k) offreValore(k, p.initializer, p);
+    }
+  };
+  const globali = new Set();
+  const ilModulo = (n) => {
+    if (/^(?:module\.)?exports$/.test(n.getText(sf))) return true;
+    if (!ts.isPropertyAccessExpression(n) || !GLOBALI.has(n.expression.getText(sf)) || !/^SN_\w+$/.test(n.name.text)) return false;
+    globali.add(n.name.text);
+    return true;
+  };
+  for (const s of istruzioni) {
+    const valore = nudo(ts.isExpressionStatement(s) ? s.expression : ts.isVariableStatement(s) ? s.declarationList.declarations[0].initializer : null);
+    for (let e = valore; e && assegna(e); e = nudo(e.right)) {
+      if (ilModulo(e.left)) offreTabella(e.right);
+      else if (ts.isPropertyAccessExpression(e.left) && ilModulo(e.left.expression)) offreValore(e.left.name.text, e.right, s);
+    }
+    if (valore && ts.isCallExpression(valore) && valore.expression.getText(sf) === 'Object.assign' && valore.arguments[0] && ilModulo(valore.arguments[0])) valore.arguments.slice(1).forEach(offreTabella);
+  }
+
+  let nodi = null;
+  const compare = (n) => {
+    if (!nodi) {
+      nodi = new Map();
+      const giro = (x) => { if (ts.isIdentifier(x)) { if (!nodi.has(x.text)) nodi.set(x.text, []); nodi.get(x.text).push(x); } ts.forEachChild(x, giro); };
+      giro(sf);
+    }
+    return nodi.get(n) || [];
+  };
+
   /**
-   * Cosa cambia la riga `r` (con `.5`: una riga aggiunta fra due) fuori dalle funzioni: i nomi dichiarati lì, e di una
-   * tabella le chiavi della sua voce di primo livello; `voce`: il resto della tabella è rimasto com'era.
+   * Cosa cambia la riga `r` (con `.5`: una riga aggiunta fra due) fuori dalle funzioni, per ogni dichiarazione che la
+   * contiene: i nomi, e di una tabella le chiavi delle voci toccate; `voce`: il resto della tabella è rimasto com'era.
    */
   const cambiaQui = (r) => {
-    const aggiunta = !Number.isInteger(r);
-    const piena = (i) => Boolean(linee[i - 1]?.trim());
-    let qui = Math.floor(r);
-    if (aggiunta) while (qui > 0 && !piena(qui)) qui -= 1;
-    if (qui < 1 || !piena(qui)) return null;
-    const d = dichiarazioneDi(qui);
-    if (!d) return null;
-    const nomi = d.sinistra.match(NOME) || [];
-    if (aggiunta) {
-      let dopo = Math.ceil(r);
-      while (dopo <= linee.length && !piena(dopo)) dopo += 1;
-      if (dichiarazioneDi(dopo)?.dove !== d.dove) return null;
-      // Una voce aggiunta accanto non cambia nessuna chiave che qualcuno già legge.
-      if (tabella(d.dove)) return { nomi, chiavi: new Set(), voce: true };
-    } else if (qui === d.dove) {
-      const chiavi = chiaviDellaRiga(linee[qui - 1]);
-      return { nomi, chiavi, voce: Boolean(chiavi) };
+    const [p, q] = [Math.floor(r), Math.ceil(r)];
+    const out = [];
+    for (const { da, a, nomi, voci, elenco, apre } of dichiarazioni) {
+      if (da > p || a < q) continue;
+      const toccate = (voci || []).filter((v) => v.da <= p && v.a >= q);
+      if (!voci || (!toccate.length && p === q && p <= apre)) out.push({ nomi, chiavi: null, voce: false });
+      // Fra le voci, una riga cambiata è un commento o la chiusura; una aggiunta è una voce nuova, che nessuno legge per nome.
+      else if (toccate.length || p !== q) out.push({ nomi, chiavi: elenco || toccate.some((v) => v.chiave === null) ? null : new Set(toccate.map((v) => v.chiave)), voce: true });
     }
-    if (!tabella(d.dove)) return { nomi, chiavi: null, voce: false };
-    if (COMMENTO.test(linee[qui - 1])) return { nomi, chiavi: new Set(), voce: true };
-    // Dentro una voce annidata conta la chiave di primo livello che la contiene.
-    const primo = rientro(linee.slice(d.dove).find((l) => l.trim() && !COMMENTO.test(l)));
-    let su = qui;
-    while (su > d.dove + 1 && (!piena(su) || COMMENTO.test(linee[su - 1]) || rientro(linee[su - 1]) > primo || CHIUSURA.test(linee[su - 1]))) su -= 1;
-    const elenco = /\[\s*(?:\/\/.*)?$/.test(linee[d.dove - 1]) || rientro(linee[qui - 1]) <= base;
-    return { nomi, chiavi: elenco ? null : chiaviDellaRiga(linee[su - 1]), voce: true };
+    return out;
   };
-  return { linee, dichiarazioneDi, cambiaQui };
+
+  const daVincolo = (n, chiavi) => {
+    if (!chiavi) return { come: 'nome' };
+    if (!ts.isObjectBindingPattern(n) || n.elements.some((e) => e.dotDotDotToken)) return { come: 'intera' };
+    return n.elements.some((e) => chiavi.has((e.propertyName || e.name).text)) ? { come: 'chiave' } : null;
+  };
+  const PASSANO = new Set([K.BarBarToken, K.QuestionQuestionToken, K.AmpersandAmpersandToken]);
+  const CONFRONTANO = new Set([K.EqualsEqualsToken, K.EqualsEqualsEqualsToken, K.ExclamationEqualsToken, K.ExclamationEqualsEqualsToken, K.InstanceOfKeyword]);
+  /**
+   * Come il nome `id` legge la cosa cambiata: `come` 'nome', o con `chiavi` 'chiave' se ne legge una e 'intera' se legge
+   * tutta la tabella; `altro`: la mette in un altro nome, che si segue. Null se non la legge, o controlla solo che ci sia.
+   * `daFuori`: vale come proprietà di un modulo (`X.nome`, `const { nome } = X`), non un nome uguale di quel file.
+   */
+  const legge = (id, chiavi, daFuori) => {
+    let e = id;
+    const p = id.parent;
+    if (ts.isPropertyAccessExpression(p) && p.name === id) {
+      if (!daFuori) return null;
+      e = p;
+    } else if ((ts.isBindingElement(p) || ts.isImportSpecifier(p)) && (p.propertyName || p.name) === id) {
+      let su = p;
+      while (ts.isBindingElement(su)) su = su.parent.parent;
+      if (!daFuori || ts.isArrayBindingPattern(p.parent) || ts.isParameter(su)) return null;
+      return ts.isIdentifier(p.name) ? { altro: p.name } : daVincolo(p.name, chiavi);
+    } else if (daFuori || (p.name === id && !ts.isShorthandPropertyAssignment(p)) || ts.isExportSpecifier(p)) return null;
+    if (!chiavi) return { come: 'nome' };
+    let su = e.parent;
+    for (; ; e = su, su = e.parent) {
+      if (ts.isBinaryExpression(su) && su.operatorToken.kind === K.AmpersandAmpersandToken && su.left === e) return null;
+      if (ts.isConditionalExpression(su) && su.condition === e) return null;
+      if (!(ts.isParenthesizedExpression(su) || ts.isConditionalExpression(su)
+        || (ts.isCallExpression(su) && su.expression === e && !su.arguments.length)
+        || (ts.isArrowFunction(su) && su.body === e && !su.parameters.length && ts.isVariableDeclaration(su.parent))
+        || (ts.isBinaryExpression(su) && PASSANO.has(su.operatorToken.kind)))) break;
+    }
+    const perChiave = (k) => (chiavi.has(k) ? { come: 'chiave' } : null);
+    if (ts.isPropertyAccessExpression(su)) return perChiave(su.name.text);
+    if (ts.isElementAccessExpression(su) && su.expression === e && ts.isStringLiteralLike(su.argumentExpression)) return perChiave(su.argumentExpression.text);
+    if (ts.isVariableDeclaration(su)) return ts.isIdentifier(su.name) ? { altro: su.name } : daVincolo(su.name, chiavi);
+    if (assegna(su) && su.right === e && ts.isIdentifier(su.left)) return { altro: su.left };
+    const controlla = ts.isPrefixUnaryExpression(su) || ts.isTypeOfExpression(su) || ts.isIfStatement(su) || ts.isExpressionStatement(su)
+      || (ts.isBinaryExpression(su) && CONFRONTANO.has(su.operatorToken.kind));
+    return controlla ? null : { come: 'intera' };
+  };
+
+  return {
+    globali,
+    esporta,
+    compare,
+    legge,
+    cambiaQui,
+    rigaDi: (n) => riga(n.getStart(sf)),
+    dichiaratiIntorno: (n) => dichiarazioni.filter((d) => d.pos <= n.pos && n.end <= d.end).flatMap((d) => d.nomi),
+    // La funzione fuori dalla quale il nome dichiarato lì è un altro nome; null se è del modulo.
+    ambitoDi: (n) => { const f = ts.findAncestor(n.parent, ts.isFunctionLike); return f && !delModulo.has(f) ? f : null; },
+  };
 }
 
-/** `nome` in una destrutturazione o in un elenco di soli nomi (`const { A, B: b } = X()`): come si chiama lì, o ''. */
-function presoDa(riga, nome) {
-  const elenco = riga.match(/\{([^{}]*)\}\s*(?:=(?!=)|from\b)/)?.[1] ?? (/^[\s\w$,:]+$/.test(riga) && /,\s*$/.test(riga) ? riga : '');
-  const m = elenco.match(new RegExp(`(?<![\\w$])${scappa(nome)}(?![\\w$])\\s*(?:(?::|\\bas\\b)\\s*([A-Za-z_$][\\w$]*))?`));
-  return m ? m[1] || nome : '';
-}
-
-/** Il nome che una riga dà alla tabella intera (`const M = (global.SN_X && global.SN_X.NOME) || {}`), o ''. */
-function altroNome(riga, nome) {
-  const m = riga.match(/^\s*(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=(?!=)\s*(?:\(\)\s*=>\s*)?(.*)$/);
-  const destra = m ? m[2].replace(/\/\/.*$/, '') : '';
-  // Una chiamata con argomenti, o una sola chiave, non è la stessa tabella.
-  const stessa = /^[\w$.?()|&{}\s;]*$/.test(destra) && !/[\w$]\(\s*[^)\s]/.test(destra)
-    && new RegExp(`(?<![\\w$])${scappa(nome)}(?![\\w$])`).test(destra)
-    && !new RegExp(`(?<![\\w$])${scappa(nome)}(?:\\(\\))?\\s*\\??\\.\\s*[\\w$]`).test(destra);
-  return stessa ? m[1] : '';
-}
+// I file letti restano per la stessa sorgente: un diff con venti file guarda ogni volta gli stessi moduli.
+const lettiPerSorgente = new WeakMap();
 
 /**
- * Come la riga legge `nome`: 'nome', o con `chiavi` 'chiave' se legge una di quelle e 'intera' se legge tutta la tabella
- * (`X[k]`, `...X`, `f(X)`, `of X`); '' se non lo legge, o lo nomina solo per controllare che ci sia. `daFuori`: vale come
- * proprietà (`X.nome`), non un nome uguale di quel file.
- */
-function legge(riga, nome, chiavi, daFuori) {
-  let come = '';
-  for (const m of riga.matchAll(new RegExp(`(?<![\\w$])${scappa(nome)}(?![\\w$])(?:\\(\\))?(?:\\s*\\??\\.\\s*([A-Za-z_$][\\w$]*))?`, 'g'))) {
-    const prima = riga.slice(0, m.index).trimEnd();
-    if (prima.endsWith('.') !== daFuori && !prima.endsWith('...')) continue;
-    if (!chiavi) return 'nome';
-    if (m[1] && chiavi.has(m[1])) return 'chiave';
-    if (m[1]) continue;
-    const dopo = riga.slice(m.index + m[0].length).trimStart();
-    const testa = prima.replace(/[\w$.?]+$/, '').trimEnd();
-    if (/^\??\.?\[/.test(dopo) || /(?:\.\.\.|[=:]|\b(?:of|in|return))$/.test(testa) || (/[({,]$/.test(testa) && /^[,)}]/.test(dopo))) come = 'intera';
-  }
-  return come;
-}
-
-/**
- * `lette`: le righe `[file, riga, largo]` che leggono, di file in file, i nomi dichiarati fuori dalle funzioni sulle righe `righe`
- * di `rel`: nel file stesso, e in quelli fra `file` che nominano il suo modulo (il percorso o il suo SN_…) e un nome che
- * lui esporta. Un nome messo in un'altra costante di modulo si segue anche lì. `dentro(file, riga)`: la riga sta in una
+ * `lette`: le righe `[file, riga, largo]` che leggono, di file in file, i nomi dichiarati fuori dalle funzioni sulle righe
+ * `righe` di `rel`: nel file stesso, e in quelli fra `file` che nominano il suo modulo (il percorso o il suo SN_…) e un
+ * nome che lui offre. Un nome messo in un'altra costante si segue anche lì. `dentro(file, riga)`: la riga sta in una
  * funzione eseguita, e a quella basta lei. `largo`: lì si legge la tabella intera, non la voce cambiata, e chi esegue
- * quella riga può non provare quella voce. `chiavi`: quelle delle voci cambiate.
+ * quella riga può non provare quella voce. `chiavi`: quelle delle voci cambiate. PURO, salvo `sorgente`.
  */
 export function chiLegge({ rel, righe, file, sorgente, dentro }) {
-  const letti = new Map();
+  const ts = typescript();
+  if (!lettiPerSorgente.has(sorgente)) lettiPerSorgente.set(sorgente, new Map());
+  const letti = lettiPerSorgente.get(sorgente);
   const di = (f) => {
-    if (!letti.has(f)) { const t = sorgente(f); letti.set(f, t == null ? null : { testo: t, ...leggiFile(t) }); }
+    if (!letti.has(f)) {
+      const testo = sorgente(f);
+      let albero = null;
+      letti.set(f, testo == null ? null : { testo, get albero() { return (albero ||= leggiFile(testo, f, ts)); } });
+    }
     return letti.get(f);
   };
+  if (!ts || !JS.test(rel) || !di(rel)) return { lette: [], chiavi: [] };
+
+  // Una volta per nome, non per riga: una tabella spostata altrove sono mille righe della stessa dichiarazione.
+  const cambiate = new Map();
+  for (const r of righe) {
+    for (const { nomi, chiavi, voce } of dentro(rel, r) ? [] : di(rel).albero.cambiaQui(r)) {
+      for (const n of nomi) {
+        const c = cambiate.get(n) || { chiavi: new Set(), voce: true };
+        cambiate.set(n, { chiavi: chiavi && c.chiavi ? new Set([...c.chiavi, ...chiavi]) : null, voce: voce && c.voce });
+      }
+    }
+  }
+
   const out = new Map();
   const visti = new Set();
   const coda = [];
-  const segui = (f, nome, chiavi, voce, largo) => {
-    const k = `${f} ${nome} ${chiavi ? [...chiavi].sort().join() : '*'} ${voce} ${largo}`;
-    if (visti.has(k) || visti.has(`${f} ${nome} * false false`)) return;
+  const segui = (f, nome, { chiavi, voce, largo, ambito = null }) => {
+    const dove = `${f} ${nome} ${ambito ? ambito.pos : ''}`;
+    const k = `${dove} ${chiavi ? [...chiavi].sort().join() : '*'} ${voce} ${largo}`;
+    if (visti.has(k) || visti.has(`${dove} * false false`)) return;
     visti.add(k);
-    coda.push([f, nome, chiavi, voce, largo]);
+    coda.push({ f, nome, chiavi, voce, largo, ambito });
   };
   const metti = (f, r, largo) => { const k = `${f}:${r}`; if (!out.has(k) || !largo) out.set(k, [f, r, largo]); };
-  const cerca = (f, nome, chiavi, voce, giaLargo, daFuori) => {
-    const { linee, dichiarazioneDi } = di(f);
-    linee.forEach((l, i) => {
-      const r = i + 1;
-      if (!l.includes(nome) || COMMENTO.test(l)) return;
-      // Dentro una funzione, senza chiavi da distinguere, basta la funzione; altrimenti il nome si segue.
+  const cerca = (f, nome, { chiavi, voce, largo, ambito }, daFuori) => {
+    const a = di(f).albero;
+    for (const id of a.compare(nome)) {
+      if (ambito && (id.pos < ambito.pos || id.end > ambito.end)) continue;
+      const l = a.legge(id, chiavi, daFuori);
+      if (!l) continue;
+      const r = a.rigaDi(id);
       const qui = dentro(f, r);
-      const preso = daFuori ? presoDa(l, nome) : '';
-      if (preso) { if (qui && !chiavi) metti(f, r, giaLargo || voce); else segui(f, preso, chiavi, voce, giaLargo); return; }
-      const altro = chiavi && legge(l, nome, null, daFuori) ? altroNome(l, nome) : '';
-      if (altro) { segui(f, altro, chiavi, voce, giaLargo); return; }
-      const come = legge(l, nome, chiavi, daFuori);
-      if (!come) return;
-      const d = qui ? null : dichiarazioneDi(r);
-      const dichiarati = (d && d.sinistra.match(NOME)) || [];
-      if (d && d.dove === r && dichiarati.includes(nome)) return;
-      const intera = voce && come !== 'chiave';
-      const largo = giaLargo || intera;
-      metti(f, r, largo);
-      for (const n of dichiarati) segui(f, n, null, intera, largo);
-    });
+      if (l.altro) {
+        // Dentro una funzione, senza chiavi da distinguere, basta la funzione; altrimenti il nome si segue.
+        if (qui && !chiavi) metti(f, r, largo || voce); else segui(f, l.altro.text, { chiavi, voce, largo, ambito: a.ambitoDi(l.altro) });
+        continue;
+      }
+      const intera = voce && l.come !== 'chiave';
+      metti(f, r, largo || intera);
+      for (const n of qui ? [] : a.dichiaratiIntorno(id)) segui(f, n, { chiavi: null, voce: intera, largo: largo || intera });
+    }
   };
-  const qui = di(rel);
-  if (!qui) return { lette: [], chiavi: [] };
-  const cambiate = new Set();
-  for (const r of righe) {
-    const c = dentro(rel, r) ? null : qui.cambiaQui(r);
-    for (const k of c?.chiavi || []) cambiate.add(k);
-    for (const n of c ? c.nomi : []) segui(rel, n, c.chiavi, c.voce, false);
-  }
+  for (const [n, c] of cambiate) segui(rel, n, { ...c, largo: false });
   while (coda.length) {
-    const [f, nome, chiavi, voce, largo] = coda.pop();
-    cerca(f, nome, chiavi, voce, largo, false);
-    const { testo } = di(f);
-    if (!nomiEsportati(testo).has(nome)) continue;
-    const modulo = f.slice(f.lastIndexOf('/') + 1).replace(/\.\w+$/, '');
-    const chiamato = new RegExp([`/${scappa(modulo)}(?:\\.[cm]?js)?['"]|['"]${scappa(modulo)}\\.[cm]?js['"]`,...[...testo.matchAll(new RegExp(IN_GLOBALE, 'g'))].map((m) => `\\b${m[1]}\\b`)].join('|'));
-    for (const altro of file) {
-      if (altro === f || !/\.[cm]?js$/.test(altro)) continue;
-      const a = di(altro);
-      if (a && a.testo.includes(nome) && chiamato.test(a.testo)) cerca(altro, nome, chiavi, voce, largo, true);
+    const c = coda.pop();
+    cerca(c.f, c.nome, c, false);
+    const { esporta, globali } = di(c.f).albero;
+    const fuori = (!c.ambito && esporta.get(c.nome)) || [];
+    const modulo = scappa(c.f.slice(c.f.lastIndexOf('/') + 1).replace(/\.\w+$/, ''));
+    const chiamato = new RegExp([`/${modulo}(?:\\.[cm]?js)?['"]|['"]${modulo}\\.[cm]?js['"]`, ...[...globali].map((g) => `\\b${g}\\b`)].join('|'));
+    for (const n of fuori) {
+      for (const altro of file) {
+        if (altro !== c.f && JS.test(altro) && di(altro)?.testo.includes(n) && chiamato.test(di(altro).testo)) cerca(altro, n, { ...c, ambito: null }, true);
+      }
     }
   }
-  return { lette: [...out.values()], chiavi: [...cambiate] };
+  return { lette: [...out.values()], chiavi: [...new Set([...cambiate.values()].flatMap((c) => [...(c.chiavi || [])]))] };
 }
