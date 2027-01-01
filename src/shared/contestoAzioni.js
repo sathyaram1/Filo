@@ -235,6 +235,9 @@
         if (immagini.length) nonFidato = true;
         for (const i of immagini) if (i.pagina) linkNoti.add(chiaveLink(i.pagina));
         daFuori(immagini.map((i) => `${testo(i.titolo)}\n${testo(i.pagina)}`).join('\n'), 'dai risultati di una ricerca di immagini');
+      } else if (type === 'SALUTE_COMPUTER') {
+        const nomi = [].concat(out.nomi || [], out.lasciati || []).map(testo).filter(Boolean);
+        if (nomi.length) { nonFidato = true; daFuori(nomi.join('\n'), 'dai nomi dei programmi che partono da soli'); }
       } else if (type === 'COMPITO_RICORRENTE') {
         // #3452 — le novità («titolo: indirizzo») nascono da pagine lette sul web, come i risultati di una ricerca.
         const novita = (Array.isArray(out.compiti) ? out.compiti : []).flatMap((c) => (c && Array.isArray(c.novita) ? c.novita : [])).map(testo).filter(Boolean);
