@@ -193,8 +193,9 @@
     function dopoIlCambio(n, s, cs, da) {
       const verso = n.parole.slice(1).map(testoDellaParola);
       const via = programOf(testoDellaParola(n.parole[0]) || '');
-      if (torna && via === 'popd') return [s.pila && s.pila.length ? { ...s, c: s.pila[0], vecchia: s.c, pila: s.pila.slice(1) } : s];
-      if (torna && via === 'cd' && verso.length === 1 && verso[0] === '-') return [s.vecchia ? { ...s, c: s.vecchia, vecchia: s.c } : s];
+      const a = (c, pila) => [c ? { ...s, c, vecchia: s.c, pila, rimasta: false } : { ...s, rimasta: true }];
+      if (torna && via === 'popd') return a((s.pila || [])[0], (s.pila || []).slice(1));
+      if (torna && via === 'cd' && verso.length === 1 && verso[0] === '-') return a(s.vecchia, s.pila);
       // `cd $x` con `x` vuota porta nella cartella personale.
       const dove = n.parole.slice(1).filter((p) => !/^-/.test(p.scritta));
       const vuoto = dove.length === 1 && dove[0].pezzi.every((x) => x.tipo !== 'testo' && !x.citato) && !valoreDi(dove[0], s, da.mutevoli);
