@@ -241,10 +241,12 @@
   }
 
   const LANCIANO_ALTRI = new Set(['sudo', 'doas', 'xargs', 'find', 'fd', 'parallel', ...P.LANCIATORI]);
-  // La riga che questo comando dà a un'altra shell (`bash -euo pipefail -c "…"`), null se non ce n'è una che si legge.
-  function rigaInterna(parole, st) {
+  // La riga che questo comando dà a un'altra shell (`bash -euo pipefail -c "…"`, `sh <<E`) o a `eval`, null se non ce n'è una
+  // che si legge.
+  function rigaInterna({ parole, rimandi }, st) {
     const SHELL = /^(?:\/\S*\/)?(sh|bash|zsh|dash|ksh)$/;
     const t = parole.map((p) => { const v = valoreDi(p, st); return v && v.testo; });
+    if (t[0] === 'eval') return t.length > 1 && t.every((x) => x !== null) ? { comando: t.slice(1).join(' '), shell: st.cands[0].shell } : null;
     let i = LANCIANO_ALTRI.has(programOf(t[0] || '')) ? t.findIndex((x) => SHELL.test(x || '')) : 0;
     const m = SHELL.exec(t[i] || '');
     if (!m) return null;
