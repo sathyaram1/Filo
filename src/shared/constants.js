@@ -857,12 +857,9 @@
     testoDeiCampi: { attivo: true, giorni: 7 },
     // #3490 — `attivo` spento, un PDF si apre nel visore del browser; `riprendi`: un documento si riapre dove si era.
     lettorePdf: { attivo: true, riprendi: true },
-    // Colore identità delle tab (spec "Colore identità delle tab"): i sei
-    // parametri che governano come si estrae il colore dal favicon e quanto
-    // tinge la tab. La fonte di verità dei default/range/commenti è
-    // IDENTITY_PARAM_META in src/shared/tabColor.js; i valori qui sotto devono
-    // restare allineati a quei default. L'utente li cambia a voce dalla chat
-    // ("voglio colori più vivaci nelle tab") o nelle Preferenze avanzate.
+    // Colore identità delle tab: come si estrae il colore dal favicon e quanto tinge la tab. La fonte di verità dei
+    // default è IDENTITY_PARAM_META in src/shared/tabColor.js; i valori qui sotto devono restare allineati a quelli.
+    // L'utente li cambia a voce dalla chat («voglio colori più vivaci nelle tab») o nelle Preferenze avanzate.
     tabColor: {
       soglia_saturazione: 0.30,
       peso_centralita: 5.0,
