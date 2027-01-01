@@ -48,7 +48,7 @@ test('al primo avvio senza crediti la home mostra solo la carta dei Crediti', as
   test.setTimeout(60_000);
   const page = await home(app);
   await expect(crediti(page)).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('#tieni')).toBeHidden();
+  await expect(page.locator('#altro .dash-carta[data-chiave="editor"]')).toBeHidden();
   await expect(page.locator('#altroPiu')).toBeHidden();
   expect(await visibili(page)).toEqual(['crediti']);
   // L'orologio non è una carta: resta, al suo posto nella griglia, con le altre voci del computer e nient'altro.
@@ -65,7 +65,7 @@ test('al primo avvio senza crediti la home mostra solo la carta dei Crediti', as
   // Riaperta, è ancora il primo incontro.
   await page.reload();
   await expect(crediti(page)).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('#tieni')).toBeHidden();
+  await expect(page.locator('#altro .dash-carta[data-chiave="editor"]')).toBeHidden();
 });
 
 test('tolta la carta dei Crediti torna la home intera, e dal «+» la si rimette', async ({ app }) => {
@@ -82,7 +82,7 @@ test('tolta la carta dei Crediti torna la home intera, e dal «+» la si rimette
   await expect(rimetti).toBeVisible();
   await rimetti.click();
   await expect(crediti(page)).toBeVisible();
-  await expect(page.locator('#tieni')).toBeHidden();
+  await expect(page.locator('#altro .dash-carta[data-chiave="editor"]')).toBeHidden();
   await expect(page.locator('#altroPiu')).toBeHidden();
 });
 
@@ -99,7 +99,7 @@ test('arrivati i crediti l’intervista resta sola, e chiusa l’accoglienza com
   await expect(page.locator('body')).toHaveAttribute('data-state', 'thread', { timeout: 20_000 });
   await expect(page.locator('.dash-bubble-filo').first()).toContainText('Ciao, sono Filo', { timeout: 10_000 });
   await expect(crediti(page)).toHaveCount(0, { timeout: 10_000 });
-  await expect(page.locator('#tieni')).toBeHidden();
+  await expect(page.locator('#altro .dash-carta[data-chiave="editor"]')).toBeHidden();
   await expect(page.locator('#altroPiu')).toBeHidden();
   await page.screenshot({ path: 'tests/.shots/1661-primo-incontro-intervista.png' });
 
