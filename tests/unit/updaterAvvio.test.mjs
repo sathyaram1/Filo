@@ -194,7 +194,8 @@ test('su Linux il pulsante c\'è solo con l\'AppImage riscrivibile, e Filo si ri
 
   const senza = U.perProva({ piattaforma: 'linux', cartella: dati, appImage: null, avvisoVero: false });
   scaricato(senza);
-  assert.equal(senza.registro.avvisi.length, 0, 'un pulsante che non può riuscire');
+  await dopoUnGiorno(senza);
+  assert.equal(carteAttive('aggiornamento-pronto').length, 0, 'un pulsante che non può riuscire');
 });
 
 test('su Mac nessun pulsante: resta l\'avviso che c\'è già', async () => {
