@@ -57,6 +57,10 @@ const MESSAGGIO_A_META = '!!self.SN_MESSAGGIO_A_META&&self.SN_MESSAGGIO_A_META()
 const attesa = (ms, v = null) => new Promise((r) => setTimeout(() => r(v), ms));
 const vivo = (wc) => !!wc && !wc.isDestroyed();
 
+// I campi scritti nel lettore PDF di Filo: li sa lui, anche delle pagine che non disegna più.
+const compilatoNelLettore = (t) => !!LettorePdf.idDellaScheda(t)
+  && Promise.race([t.view.webContents.executeJavaScript('!!self.SN_PDF&&self.SN_PDF.compilato()', false).catch(() => true), attesa(2000, true)]);
+
 class PrimaDiAggiornare {
   schedaCheSuona() {
     return this.tabs.find(suona) || null;
