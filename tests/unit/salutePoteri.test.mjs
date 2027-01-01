@@ -51,7 +51,7 @@ function finto(rispondi, { segno } = {}) {
 test('chi si collega senza conoscere il segno non passa per il processo di Filo; un passo muto scade e si va avanti', async () => {
   assert.deepEqual(await apri([windows], { lancia: finto(() => null, { segno: 'indovinato' }), attesaMs: 300 }), { ok: false, causa: 'poteri' });
   assert.deepEqual(await apri([windows], { lancia: async () => 'rifiutato' }), { ok: false, causa: 'rifiutato' });
-  const s = await apri([windows], { lancia: finto((m) => (m.fai === 'passo' ? { n: m.n, ok: true, letto: true } : null)), attesaMs: 5000 });
+  const s = await apri([windows], { lancia: finto((m) => (m.fai === 'passo' ? { n: m.n, ok: true, letto: true } : null)), attesaMs: TETTO_ATTESA_MS });
   assert.equal(s.ok, true);
   assert.equal((await s.passo({ fai: 'ripristino' }, 50)).causa, 'occupato');
   assert.equal((await s.passo({ fai: 'passo', id: 'w1' }, 5000)).letto, true);
