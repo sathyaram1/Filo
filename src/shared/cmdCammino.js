@@ -5,46 +5,55 @@
   'use strict';
   const P = global.SN_CMD_PARTI;
   const {
-    testoDellaParola, graffe, chiaveCwd, SPOSTAMENTI, programOf, alberi, listeDi, comandiDi, paroleDi, listeNelle, soloTesto, nomina, senzaCommentiPosix,
+    testoDellaParola, graffe, chiaveCwd, SPOSTAMENTI, programOf, alberi, listeDi, comandiDi, paroleDi, listeNelle, soloTesto, nomina, senzaCommentiPosix, DI_LINGUA,
   } = P;
 
   // Il giudizio gira nel processo che disegna la finestra: oltre queste misure la ferma per secondi, e decide la riga com'è scritta.
   const VISITE_MAX = 3000;
+  const PASSI_MAX = 30000;
   const STATI_MAX = 256;
+  const VALORE_MAX = 4096;
   class Troppo extends Error {}
   const INTERROMPONO = new Set(['break', 'continue', 'exit', 'return']);
+  // Comandi che danno o tolgono il valore a una variabile; gli ultimi a qualunque.
+  const DANNO_VALORI = new Set(['export', 'declare', 'typeset', 'local', 'readonly', 'read', 'unset', 'mapfile', 'readarray', 'getopts', 'printf', 'let']);
+  const LO_TENGONO = new Set(['export', 'declare', 'typeset', 'local', 'readonly']);
+  const CAMBIANO_TUTTO = new Set(['eval', 'source', '.']);
 
-  // Uno stato: il contesto `c`, con la sua cartella, e i `valori` scritti nella riga, per nome.
-  const chiave = (s) => `${chiaveCwd(s.c)}\n${!!s.c.soloDentro}\n${JSON.stringify(Object.entries(s.valori).sort())}`;
-  const con = ({ c, valori }, nome, v) => {
-    const nuovi = { ...valori };
-    delete nuovi[nome];
-    if (v !== null) nuovi[nome] = v;
-    return { c, valori: nuovi };
+  // Uno stato: il contesto `c` con la sua cartella, i `valori` scritti nella riga, per nome, e, solo se la riga torna indietro
+  // (`cd -`, `popd`), la cartella di prima (`vecchia`) e quelle messe da parte (`pila`). `rimasta`: un cambio di cartella può non essere riuscito.
+  const chiave = (s) => [chiaveCwd(s.c), !!s.c.soloDentro, !!s.rimasta, JSON.stringify(Object.entries(s.valori).sort()),
+    s.vecchia ? chiaveCwd(s.vecchia) : '', (s.pila || []).map(chiaveCwd).join(':')].join('\n');
+  const con = (s, nome, v) => {
+    const valori = { ...s.valori };
+    delete valori[nome];
+    if (v !== null) valori[nome] = v;
+    return { ...s, valori };
   };
+  const TORNA = /(?:^|\s)-(?=$|[\s;&|)}])|\bpopd\b/;
 
   // `visita(testo, stato)` guarda un comando coi suoi tubi e dà i contesti in cui la shell può trovarsi dopo. `note` raccoglie ciò
   // che il cammino non segue: allora conta anche la riga com'è scritta.
-  function cammina(albero, c0, visita, note) {
+  function cammina(albero, c0, { variabili, visita, note, torna }) {
     let visite = 0;
+    let passi = 0;
     const fatte = new Map();
     const guarda = (testo, s) => {
-      const k = `${testo}\n${/\$/.test(testo) ? chiave(s) : chiaveCwd(s.c) + !!s.c.soloDentro}`;
+      const k = `${testo}\n${chiaveCwd(s.c)}\n${!!s.c.soloDentro}\n${/\$/.test(testo) ? JSON.stringify(Object.entries(s.valori).sort()) : ''}`;
       if (!fatte.has(k)) {
         if ((visite += 1) > VISITE_MAX) throw new Troppo();
         fatte.set(k, visita(testo, s));
       }
       return fatte.get(k);
     };
+    const senzaDoppi = (stati) => [...new Map(stati.map((s) => [chiave(s), s])).values()];
     const unisci = (...gruppi) => {
-      const out = new Map();
-      for (const s of gruppi.flat()) { const k = chiave(s); if (!out.has(k)) out.set(k, s); }
-      if (out.size <= STATI_MAX) return [...out.values()];
+      const out = senzaDoppi(gruppi.flat());
+      if (out.length <= STATI_MAX) return out;
       note.incompleto = true;
-      const sole = new Map();
-      for (const s of out.values()) { const k = chiave({ c: s.c, valori: {} }); if (!sole.has(k)) sole.set(k, { c: s.c, valori: {} }); }
-      if (sole.size > STATI_MAX) throw new Troppo();
-      return [...sole.values()];
+      const sole = senzaDoppi(out.map((s) => ({ ...s, valori: {} })));
+      if (sole.length > STATI_MAX) throw new Troppo();
+      return sole;
     };
 
     // Il valore scritto di una parola, null se si sa solo eseguendo. Uno che cresce a ogni giro del ciclo non si segue.
@@ -52,11 +61,15 @@
       let t = '';
       for (const x of p.pezzi) {
         if (x.tipo === 'testo') { t += x.v; continue; }
-        const v = x.tipo === 'variabile' && !mutevoli.has(x.nome) ? (x.nome === 'HOME' ? '~' : s.valori[x.nome]) : undefined;
-        if (v === undefined) { note.incompleto = true; return null; }
+        if (x.tipo !== 'variabile') return null;
+        if (mutevoli.has(x.nome)) { note.incompleto = true; return null; }
+        const v = s.valori[x.nome] ?? variabili[x.nome] ?? (x.nome === 'HOME' ? '~' : undefined);
+        if (v === undefined) return null;
         t += v;
       }
-      return t;
+      if (t.length <= VALORE_MAX) return t;
+      note.incompleto = true;
+      return null;
     };
     // Le voci di un `for`, con le graffe aperte; null al posto di una che si sa solo eseguendo.
     const vociDi = (n, s, mutevoli) => (n.valori || []).flatMap((p) => {
@@ -69,7 +82,7 @@
     const testoDi = (n) => {
       if (n.tipo === 'prova') return `[ ${n.parole.map((p) => p.scritta).join(' ')} ]`;
       if (n.tipo !== 'semplice') return null;
-      return n.comando && !n.rimandi.length && n.assegna.every((a) => P.DI_LINGUA.test(a.nome) && !listeNelle([a.parola]).length) ? n.comando : n.testo;
+      return n.comando && !n.rimandi.length && n.assegna.every((a) => DI_LINGUA.test(a.nome) && !listeNelle([a.parola]).length) ? n.comando : n.testo;
     };
     const assegnate = (liste) => liste.flatMap((l) => [...comandiDi(l)].flatMap((n) => (n.assegna || []).map((a) => a.nome)));
     const siFerma = (liste) => liste.some((l) => [...comandiDi(l)].some((n) => n.tipo === 'semplice' && n.parole.length && nomina(n, [INTERROMPONO])));
@@ -91,30 +104,30 @@
     }
 
     function tubo(nodi, stati, da) {
+      if ((passi += stati.length) > PASSI_MAX) throw new Troppo();
       const testi = nodi.map(testoDi);
       if (testi.every((t) => t !== null)) {
         nodi.forEach((n, i) => parole(n, stati, { ...da, dopo: [...testi.slice(i + 1), ...da.dopo] }));
-        const testo = [...testi, ...da.dopo].join(' | ');
-        for (const p of da.prima) for (const s of p.stati) guarda([...p.testi, testo].join(' | '), s);
-        const dopo = stati.map((s) => [s, guarda(testo, s)]);
-        if (nodi.length === 1) return semplice(nodi[0], dopo, da);
+        const dopo = passa([...testi, ...da.dopo], stati, da);
         // Solo l'ultimo pezzo di un tubo può girare nella shell stessa, e solo in alcune.
-        return nomeDi(nodi[nodi.length - 1], stati) ? unisci(stati, dopo.flatMap(([s, cs]) => cs.map((c) => ({ ...s, c })))) : stati;
+        return nodi.length === 1 ? semplice(nodi[0], dopo, da) : unisci(stati, semplice(nodi[nodi.length - 1], dopo, da));
       }
       let uscita = [];
       nodi.forEach((n, i) => {
         const prima = testi.slice(0, i).filter((t) => t !== null);
-        uscita = nodo(n, stati, { ...da, prima: prima.length ? [...da.prima.map((p) => ({ ...p, testi: [...p.testi, ...prima] })), { testi: prima, stati }] : da.prima,
-          dopo: [...testi.slice(i + 1).filter((t) => t !== null), ...da.dopo] }, testi[i]);
+        const suo = { ...da, dopo: [...testi.slice(i + 1).filter((t) => t !== null), ...da.dopo] };
+        if (prima.length) suo.prima = [...da.prima.map((p) => ({ ...p, testi: [...p.testi, ...prima] })), { testi: prima, stati }];
+        uscita = nodo(n, stati, suo, testi[i]);
       });
       return nodi.length === 1 ? uscita : unisci(stati, uscita);
     }
 
-    // Se il comando può cambiare cartella.
-    const nomeDi = (n, stati) => n.tipo === 'semplice' && n.parole.length > 0 && stati.some((s) => {
-      const t = n.parole[0].pezzi.map((x) => (x.tipo === 'variabile' ? s.valori[x.nome] ?? '' : x.v || '')).join('');
-      return SPOSTAMENTI.has(programOf(t)) || SPOSTAMENTI.has(programOf(n.comando));
-    });
+    // Un tubo di soli comandi: da ogni stato, i contesti in cui può lasciare la shell. Chi lo alimenta è partito da dove stava.
+    function passa(testi, stati, da) {
+      const testo = testi.join(' | ');
+      for (const p of da.prima) for (const s of p.stati) guarda([...p.testi, testo].join(' | '), s);
+      return stati.map((s) => [s, guarda(testo, s)]);
+    }
 
     // I comandi dentro le parole e i documenti: girano prima, in un'altra shell.
     function parole(n, stati, da) {
@@ -129,27 +142,48 @@
       }
     }
 
+    // Gli stati dopo un comando solo, dati i contesti in cui può aver lasciato la shell.
     function semplice(n, dopo, da) {
-      if (nomeDi(n, dopo.map(([s]) => s))) return unisci(dopo.flatMap(([s, cs]) => cs.map((c) => ({ ...s, c }))));
       const stati = dopo.map(([s]) => s);
-      if (n.tipo !== 'semplice' || n.parole.length || !n.assegna.length) return stati;
-      return unisci(stati.map((s) => n.assegna.reduce((x, a) => {
-        const v = a.aggiunge ? null : valoreDi(a.parola, x, da.mutevoli);
-        return con(x, a.nome, v);
+      if (n.tipo !== 'semplice') return stati;
+      const nome = n.parole.length ? testoDellaParola(n.parole[0]) : '';
+      if (n.parole.length && (nome === null || SPOSTAMENTI.has(programOf(nome)) || SPOSTAMENTI.has(programOf(n.comando)))) {
+        const mossi = dopo.flatMap(([s, cs]) => dopoIlCambio(n, s, cs));
+        // Con un file di uscita che non si apre il comando non parte.
+        const certo = n.rimandi.every((r) => r.documento !== undefined || /^(?:\d+|-|\/dev\/null)$/.test(r.parola ? testoDellaParola(r.parola) ?? '' : ''));
+        return certo ? unisci(mossi) : unisci(stati, mossi);
+      }
+      if (!n.parole.length) {
+        return n.assegna.length ? unisci(stati.map((s) => n.assegna.reduce((x, a) => con(x, a.nome, a.aggiunge ? null : valoreDi(a.parola, x, da.mutevoli)), s))) : stati;
+      }
+      if (CAMBIANO_TUTTO.has(nome)) return unisci(stati.map((s) => ({ ...s, valori: {} })));
+      if (!DANNO_VALORI.has(nome)) return stati;
+      return unisci(stati.map((s) => n.parole.slice(1).reduce((x, p) => {
+        const m = /^(\w+)(=?)/.exec(p.scritta);
+        if (!m || (!m[2] && LO_TENGONO.has(nome))) return x;
+        const v = m[2] && !da.mutevoli.has(m[1]) ? valoreDi(p, x, da.mutevoli) : null;
+        return con(x, m[1], v === null ? null : v.slice(m[0].length));
       }, s)));
     }
 
+    function dopoIlCambio(n, s, cs) {
+      const verso = n.parole.slice(1).map(testoDellaParola);
+      const via = programOf(testoDellaParola(n.parole[0]) || '');
+      if (torna && via === 'popd') return [s.pila && s.pila.length ? { ...s, c: s.pila[0], vecchia: s.c, pila: s.pila.slice(1) } : s];
+      if (torna && via === 'cd' && verso.length === 1 && verso[0] === '-') return [s.vecchia ? { ...s, c: s.vecchia, vecchia: s.c } : s];
+      return cs.map((c) => {
+        if (chiaveCwd(c) === chiaveCwd(s.c)) return { ...s, c, rimasta: true };
+        return torna ? { ...s, c, vecchia: s.c, pila: via === 'pushd' ? [s.c, ...(s.pila || [])] : s.pila } : { ...s, c };
+      });
+    }
+
     function nodo(n, stati, da, testo) {
-      if (testo !== null) {
-        for (const p of da.prima) for (const s of p.stati) guarda([...p.testi, testo, ...da.dopo].join(' | '), s);
-        parole(n, stati, da);
-        return semplice(n, stati.map((s) => [s, guarda([testo, ...da.dopo].join(' | '), s)]), da);
-      }
       parole(n, stati, da);
-      for (const r of n.rimandi) if (r.parola && r.documento === undefined) for (const s of stati) guarda(`cat ${r.op} ${r.parola.scritta}`, s);
+      if (testo !== null) return semplice(n, passa([testo, ...da.dopo], stati, da), da);
+      const file = n.rimandi.filter((r) => r.parola && r.documento === undefined).map((r) => [r.op, `cat ${r.op} ${r.parola.scritta}`]);
+      for (const [, t] of file) for (const s of stati) guarda(t, s);
       // Ciò che sta nel blocco finisce anche nel file del blocco.
-      const dentro = { ...da, dopo: [...n.rimandi.filter((r) => r.op.startsWith('>') && r.parola).map((r) => `cat ${r.op} ${r.parola.scritta}`), ...da.dopo] };
-      const dopo = struttura(n, stati, dentro);
+      const dopo = struttura(n, stati, { ...da, dopo: [...file.filter(([op]) => op.startsWith('>')).map(([, t]) => t), ...da.dopo] });
       if (n.sotto) return stati;
       // Con una redirezione che non riesce il pezzo intero non parte.
       return n.rimandi.length ? unisci(stati, dopo) : dopo;
@@ -158,35 +192,45 @@
     function struttura(n, stati, da) {
       if (n.tipo === 'gruppo') return lista(n.lista, stati, da);
       if (n.tipo === 'caso') return unisci(stati, ...n.rami.map((r) => lista(r, stati, da)));
-      if (n.tipo === 'se') {
-        let prova = stati;
-        const uscite = n.rami.map((r) => { prova = lista(r.prima, prova, da); return lista(r.corpo, prova, da); });
-        return unisci(...uscite, n.altro ? lista(n.altro, prova, da) : prova);
-      }
-      // Un ciclo: ogni giro parte da dove può averlo lasciato quello prima, finché non nascono posti nuovi.
+      if (n.tipo !== 'se') return ciclo(n, stati, da);
+      let prova = stati;
+      const uscite = n.rami.map((r) => { prova = lista(r.prima, prova, da); return lista(r.corpo, prova, da); });
+      return unisci(...uscite, n.altro ? lista(n.altro, prova, da) : prova);
+    }
+
+    // Ogni giro parte da dove può averlo lasciato quello prima, finché non nascono posti nuovi.
+    function ciclo(n, stati, da) {
       const corpo = listeDi(n);
       const giro = { ...da, salta: da.salta || siFerma(corpo), mutevoli: new Set([...da.mutevoli, ...assegnate(corpo)]) };
+      const perVoce = n.tipo === 'per' ? stati.map((s) => (n.valori ? vociDi(n, s, da.mutevoli) : [null])) : [];
+      const voci = [...new Set(perVoce.flat())];
+      // Di un `for` con le sue voci scritte si sa che ogni giro parte, se niente lo interrompe, e quale valore resta.
+      const gira = n.tipo === 'per' && !giro.salta && perVoce.every((v) => v.some((x) => x !== null));
+      const resta = gira && perVoce.length === 1 && !giro.mutevoli.has(n.nome) ? perVoce[0][perVoce[0].length - 1] : null;
+      const unGiro = (coda) => {
+        if (n.tipo !== 'finche') {
+          const fine = unisci(...voci.map((v) => lista(n.corpo, coda.map((s) => con(s, n.nome, v)), giro))).map((s) => con(s, n.nome, null));
+          return [fine, fine];
+        }
+        const prova = lista(n.prima, coda, giro);
+        const fine = lista(n.corpo, prova, giro);
+        return [fine, giro.salta ? [...prova, ...fine] : prova];
+      };
       const viste = new Set();
       let uscite = [];
       let coda = n.tipo === 'per' ? unisci(stati.map((s) => con(s, n.nome, null))) : stati;
-      let gira = n.tipo === 'per' && !giro.salta;
       while (coda.length) {
         coda.forEach((s) => viste.add(chiave(s)));
-        let fine;
-        if (n.tipo === 'finche') {
-          const prova = lista(n.prima, coda, giro);
-          fine = lista(n.corpo, prova, giro);
-          uscite = unisci(uscite, prova, giro.salta ? fine : []);
-        } else {
-          const voci = coda.map((s) => [s, n.valori ? vociDi(n, s, giro.mutevoli) : [null]]);
-          if (voci.some(([, vv]) => !vv.some((v) => v !== null))) gira = false;
-          fine = unisci(...voci.map(([s, vv]) => vv.flatMap((v) => lista(n.corpo, [con(s, n.nome, v)], giro))));
-          uscite = unisci(uscite, fine);
-          fine = unisci(fine.map((s) => con(s, n.nome, null)));
-        }
-        coda = fine.filter((s) => !viste.has(chiave(s)));
         if (viste.size > STATI_MAX) throw new Troppo();
+        const [fine, esce] = unGiro(coda);
+        uscite = unisci(uscite, esce);
+        coda = unisci(fine).filter((s) => !viste.has(chiave(s))).map((s) => {
+          // Dopo un cambio non riuscito ogni `cd ..` sale di uno in più: da lassù conta un percorso scritto, non una ricerca che scende.
+          return s.rimasta && !s.c.soloDentro ? { ...s, c: { ...s.c, soloDentro: true } } : s;
+        }).filter((s) => !viste.has(chiave(s)) && !viste.has(chiave({ ...s, c: { ...s.c, soloDentro: false } })));
       }
+      if (n.tipo !== 'per') return uscite;
+      uscite = uscite.map((s) => con(s, n.nome, resta));
       return gira ? uscite : unisci(stati, uscite);
     }
 
@@ -194,24 +238,23 @@
   }
 
   // Ciò che il cammino non sa seguire: voci di ciclo scritte da un comando, o un valore attaccato a uno che non si sa (`$x$f`).
-  function daGuardareScritta(albero) {
-    const tutti = [...comandiDi(albero)];
+  function daGuardareScritta(tutti) {
     const cicli = new Set(tutti.filter((n) => n.tipo === 'per').map((n) => n.nome));
     const mista = (p) => p.pezzi.some((x) => x.tipo === 'variabile' && cicli.has(x.nome)) && p.pezzi.some((x) => x.tipo === 'variabile' && !cicli.has(x.nome));
     return tutti.some((n) => (n.tipo === 'per' ? listeNelle(n.valori || []).length > 0 : (n.parole || []).some(mista)));
   }
 
   // Cammina su ogni lettura della riga. Vero se ogni comando è stato visto da ogni posto: se no conta anche la riga com'è scritta.
-  // `nomi`, le variabili dell'ambiente di cui si conosce il valore: una riga che ne riassegna una non si segue.
-  function camminaPosix(cmd, c, nomi, visita) {
-    const tutti = alberi(senzaCommentiPosix(cmd, c), c);
+  // `variabili`, quelle dell'ambiente di cui si conosce il valore: una riga che ne riassegna una non si segue.
+  function camminaPosix(cmd, c, variabili, visita) {
     const note = { incompleto: false };
-    for (const albero of tutti) {
-      if (!albero) { note.incompleto = true; continue; }
-      const dati = [...comandiDi(albero)].flatMap((n) => [...(n.assegna || []).map((a) => a.nome), ...(n.tipo === 'per' ? [n.nome] : [])]);
-      if (dati.some((n) => nomi.some((x) => x.toLowerCase() === n.toLowerCase()))) { note.incompleto = true; continue; }
-      if (daGuardareScritta(albero)) note.incompleto = true;
-      try { cammina(albero, c, visita, note); } catch (e) { if (!(e instanceof Troppo)) throw e; note.incompleto = true; }
+    const note2 = Object.keys(variabili).map((x) => x.toLowerCase());
+    for (const albero of alberi(senzaCommentiPosix(cmd, c), c)) {
+      const tutti = albero ? [...comandiDi(albero)] : [];
+      const date = tutti.flatMap((n) => [...(n.assegna || []).map((a) => a.nome), ...(n.tipo === 'per' ? [n.nome] : [])]);
+      if (!albero || date.some((n) => note2.includes(n.toLowerCase()))) { note.incompleto = true; continue; }
+      if (daGuardareScritta(tutti)) note.incompleto = true;
+      try { cammina(albero, c, { variabili, visita, note, torna: TORNA.test(cmd) }); } catch (e) { if (!(e instanceof Troppo)) throw e; note.incompleto = true; }
     }
     return !note.incompleto;
   }
