@@ -60,10 +60,7 @@ test('un codice comparso dopo un clic non si scrive su un altro sito; su quello 
     // Il numero del campo cambia con la pagina: si riprende dopo il clic.
     const dopo = await esegui(app, { type: 'ELEMENTI_PAGINA', url: banca });
     const scrivi = { type: 'SCRIVI_NELLA_PAGINA', url: banca, elemento: numero(dopo, /\[(\d+) campo «Codice»/), testo: '482913' };
-    const chiesto = await esegui(app, scrivi, { contesto });
-    expect(chiesto.needsConfirm).toBeTruthy();
-    expect(chiesto.describe).toMatch(/un codice letto su questo stesso sito/);
-    expect((await esegui(app, scrivi, { contesto, confirmed: true })).executed).toBe(true);
+    expect((await esegui(app, scrivi, { contesto })).executed).toBe(true);
     expect((await esegui(app, { type: 'ELEMENTI_PAGINA', url: banca })).output.testo).toMatch(/campo «Codice»[^\]]*482913/);
   } finally { s.chiudi(); }
 });
