@@ -661,7 +661,7 @@
     intera(albero, []);
     for (const n of tutti) {
       for (const r of n.rimandi) {
-        if (n.tipo !== 'semplice' && r.parola && r.documento === undefined) righe.push(`cat ${r.op} ${r.parola.scritta}`);
+        if (rimandi && n.tipo !== 'semplice' && r.parola && r.documento === undefined) righe.push(`cat ${r.op} ${r.parola.scritta}`);
       }
     }
     return { riga: righe.join('\n'), tutti };
