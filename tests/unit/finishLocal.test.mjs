@@ -646,8 +646,7 @@ test('con la verifica superata gli spec delle aree non si rifanno, e si dice per
 
 test('senza verifica superata, o con --check, gli spec si rifanno come sempre', () => {
   assert.deepEqual(specDaRilanciare({ checkOnly: false, ok: false, sha: 'a'.repeat(40) }), { rilancia: true, nota: '' });
-  // `--check` è il comando che lancia chi verifica: per lui la verifica è la
-  // sua, ancora senza esito, e deve fare i controlli davvero.
+  // `--check` promette i controlli: li fa davvero, con o senza verifica.
   assert.deepEqual(specDaRilanciare({ checkOnly: true, ok: true, sha: 'a'.repeat(40) }), { rilancia: true, nota: '' });
   assert.deepEqual(specDaRilanciare({ checkOnly: true, ok: false }), { rilancia: true, nota: '' });
 });
