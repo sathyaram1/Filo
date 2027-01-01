@@ -203,7 +203,7 @@
     r.raw = scritte.join(' ');
     if (r.raw.length > RIGA_MAX) throw new NonSiLegge(MOTIVI.forma);
     r.det = peggiore(r.det, misuraRimandi(n.rimandi, st));
-    const interna = rigaInterna(n.parole, st);
+    const interna = rigaInterna(n, st);
     if (interna) for (const c of st.cands) if (c.note) c.note.interne.push({ ...interna, cwd: c.cwd ? P.assolutoDi(c.cwd, c) : '' });
     const prog = programOf(dequote(r.raw));
     if ((prog === 'test' || prog === '[') && st.cands[0].shell === 'zsh' && calcola(n.parole)) r.det = peggiore(r.det, tre(MOTIVI.calcolo));
