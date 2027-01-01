@@ -654,7 +654,8 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   font-size: 12px; color: var(--dash-ink-mute); padding: 4px 10px; border-radius: 10px;
   transition: background calc(0.16s * var(--sn-motion, 1)) ease, color calc(0.16s * var(--sn-motion, 1)) ease;
 }
-.dash-cambio { align-self: stretch; }
+.dash-cambio, .dash-aggiornato { align-self: stretch; }
+.dash-aggiornato { text-decoration: none; }
 /* Le righe sottili di fila stanno strette come le righe di un registro (#1490): lo spazio pieno resta intorno alle bolle. */
 :is(.dash-cambio, .dash-pagine, .dash-riflessione) + :is(.dash-cambio, .dash-pagine, .dash-riflessione) { margin-top: calc(2px - var(--dash-filo-gap, 14px)); }
 .dash-cambio:hover, .dash-pagine-testa:hover, .dash-pagine-testa:focus-visible { background: var(--dash-line); color: var(--dash-ink-soft); outline: none; }
