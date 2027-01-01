@@ -38,7 +38,7 @@ test('finish:check: un ramo che tocca android/ fa partire prepara e test, uno ch
     assert.deepEqual(chiesti(), []);
     assert.match(fuori.out, /Durata prevista: [^\n]*solo unit/);
 
-    const lavoro = ramo('android', { 'android/app/Prova.kt': 'fun prova() = 2\n' }, 'tocca android');
+    ramo('android', { 'android/app/Prova.kt': 'fun prova() = 2\n' }, 'tocca android');
     const dentro = finish(r, '--check');
     assert.equal(dentro.status, 0, dentro.out);
     assert.deepEqual(chiesti(), ['prepara', 'test']);
