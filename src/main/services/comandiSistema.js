@@ -643,7 +643,8 @@ if "$B" --paired --format json 2>/dev/null | grep -qi "$I"; then dice dimenticat
   for (const p of PIATTAFORME) Object.assign(SCRIPT[p], nuovi[p], reti[p]);
   // #2398 — l'uscita audio sul dispositivo appena collegato: uscitaAudio.js (su Windows senza uno script suo).
   const uscita = require('./uscitaAudio').script({ SH_INIZIO });
-  // #2407 — consumi, modalità di alimentazione e salute della batteria: batteriaSistema.js.
+  // #2407, #4306 — consumi, modalità di alimentazione e salute della batteria, finestra davanti e carica dei dispositivi
+  // per gli avvisi al centro: batteriaSistema.js.
   const batteria = BatteriaSistema.script({ PS_INIZIO, SH_INIZIO, psCompila });
   // #2406 — uscite, microfoni e programmi che suonano: audioSistema.js.
   const suoni = Audio.script({ PS_INIZIO, SH_INIZIO, psCompila });
