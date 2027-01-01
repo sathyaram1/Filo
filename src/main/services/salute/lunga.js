@@ -512,7 +512,7 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
   function riammessa(s, chiavi) { for (const t of s.trovati) if (chiavi.includes(t.chiave) && t.stato === 'lasciato') t.stato = 'attesa'; }
 
   // ── Cosa vedono le pagine ─────────────────────────────────────────────────
-  const breve = (L, p) => { const r = path.relative(L.casa, p); return !r || r.startsWith('..') ? p : r; };
+  const breve = (L, p) => (dentro(L.casa, p) && p !== L.casa ? path.relative(L.casa, p) : p);
   async function vista(id) {
     const t = await trova(id);
     if (!t) return null;
