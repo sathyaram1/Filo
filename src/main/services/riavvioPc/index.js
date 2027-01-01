@@ -319,6 +319,7 @@ async function conferma() {
   return { ok: true };
 }
 function lancia(mia) {
+  passa({ fase: 'chiusura', chiuso: true });
   chiudiTutto(mia).catch((e) => { console.warn('[Filo] riavvio del computer:', e?.message || e); if (mia === corsa) passa({ fase: 'ferma', causa: 'windows' }); });
 }
 
