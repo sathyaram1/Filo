@@ -194,13 +194,11 @@
       },
       // Il setter legge chiave e valore in ogni forma (false, «spento», off): due proposte che scrivono lo stesso sono una.
       modifica: (a) => { const built = prefBuilt(a); return built && !built.rifiuto ? built : null; },
-      // Un setter che vuole sempre l'OK (`chiede` in preferences.js) sta fuori dal perimetro: un clic, a ogni livello.
-      perimetro: (a) => {
-        if (a && a._invariato) return true;
-        const built = prefBuilt(a);
-        return !(built && !built.rifiuto && built.chiede);
+      // Un setter che vuole sempre l'OK (`chiede` in preferences.js): un clic, a ogni livello.
+      consenso: (a) => {
+        const built = a && a._invariato ? null : prefBuilt(a);
+        return built && !built.rifiuto && built.chiede ? 'Te lo chiedo sempre prima di accenderla.' : '';
       },
-      perchePerimetro: 'Te lo chiedo sempre prima di accenderla.',
       describe: (a) => {
         const built = prefBuilt(a);
         if (!built || built.rifiuto) return 'Modificare una preferenza';
