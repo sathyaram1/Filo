@@ -263,7 +263,10 @@
     const lunghe = new Set();
     for (const p of app) if (p.h > 1 && SI_ALLUNGANO.includes(p.id)) for (let y = 0; y < p.h; y++) lunghe.add(G().riga(p.c) + y);
     const righe = Math.ceil((C.CELLE + 1) / C.COLONNE);
-    griglia.style.gridTemplateRows = Array.from({ length: righe }, (_, r) => `minmax(var(--dash-app-riga), ${lunghe.has(r) ? '1fr' : `${RIGA_MASSIMA}px`})`).join(' ');
+    griglia.style.setProperty('--dash-righe', righe);
+    // Finché lo spazio non basta per tutte, le righe sono uguali: chi elenca qualcosa cresce solo con quello che avanza.
+    const pari = `clamp(var(--dash-app-riga), (100% + 2px) / ${righe} - 2px, ${RIGA_MASSIMA}px)`;
+    griglia.style.gridTemplateRows = Array.from({ length: righe }, (_, r) => (lunghe.has(r) ? `minmax(${pari}, 1fr)` : pari)).join(' ');
   }
 
   // ===== Le app grandi: cosa dicono in più =====
