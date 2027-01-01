@@ -23,11 +23,12 @@
   // Le cartelle speciali di .NET che portano alla cartella dati o sopra di lei, col nome della variabile che le vale.
   const CARTELLE_SPECIALI = { applicationdata: 'APPDATA', localapplicationdata: 'LOCALAPPDATA', userprofile: 'USERPROFILE' };
 
-  function conVariabili(testo, variabili) {
+  // In sh, bash e zsh (`posix`) `$DIR` e `$dir` sono due variabili (#2401); le forme delle altre shell non guardano le maiuscole.
+  function conVariabili(testo, variabili, posix = false) {
     const nomi = Object.keys(variabili || {});
     const valori = [];
-    const segno = (nome) => {
-      const k = nome && nomi.find((n) => n.toLowerCase() === nome.toLowerCase());
+    const segno = (nome, esatto) => {
+      const k = nome && nomi.find((n) => (esatto ? n === nome : n.toLowerCase() === nome.toLowerCase()));
       if (k === undefined || !variabili[k]) return null;
       valori.push(String(variabili[k]));
       return `${SEGNO_A}${valori.length - 1}${SEGNO_B}`;
