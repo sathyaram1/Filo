@@ -410,27 +410,6 @@ body { container: dash-pagina / inline-size; }
 /* Ogni icona della griglia, disegno, foto o icona del sito, prende la stessa misura (#2865). */
 .dash-altro-app svg { width: var(--dash-app-icona); height: var(--dash-app-icona); }
 .dash-altro-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dash-altro-rimetti {
-  position: absolute;
-  top: 2px;
-  right: 4px;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--dash-accent);
-  color: var(--dash-paper);
-  font-family: inherit;
-  font-size: 13px;
-  line-height: 18px;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity calc(0.18s * var(--sn-motion, 1)) ease, transform calc(0.12s * var(--sn-motion, 1)) ease;
-}
-.dash-altro-cella:hover .dash-altro-rimetti,
-.dash-altro-cella:focus-within .dash-altro-rimetti { opacity: 1; }
-.dash-altro-rimetti:hover { transform: scale(1.1); }
 .dash-altro-app.presa { opacity: 0.4; }
 .dash-altro-app .account-avatar { display: block; width: var(--dash-app-icona); height: var(--dash-app-icona); border-radius: 50%; object-fit: cover; }
 /* Il «+» (#2372): fisso nell'ultimo posto, apre quelli fuori vista; il numero dice quanti sono. Aperto, ruota e
