@@ -118,7 +118,7 @@
           if (dopo === undefined) { if (this.zsh || this.prof) no(); this.i -= 1; testo('\\', true, '\\'); } else if (dopo !== '\n') testo(dopo, true, `\\${dopo}`);
         } else if (ch === '\'') {
           const f = this.s.indexOf('\'', this.i + 1);
-          if (f < 0) no();
+          if (f < 0) aperte(this);
           testo(this.s.slice(this.i + 1, f), true, this.s.slice(this.i, f + 1));
           this.i = f + 1;
         } else if (ch === '"') {
