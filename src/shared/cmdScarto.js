@@ -6,16 +6,14 @@
   const P = global.SN_CMD_PARTI;
 
   const FINE = String.raw`(?=[\s;|&)]|$)`;
-  // Il numero davanti a `>` è un canale solo se è una parola a sé: `ls x2>/dev/null` elenca `x2`.
-  // `&>` è una redirezione solo in bash: per dash `&` chiude il comando e ciò che segue ne è un altro.
+  // Il numero davanti a `>` è un canale solo se è una parola a sé: `ls x2>$null` elenca `x2`. In sh, bash e zsh lo sa la
+  // grammatica (cmdAlbero.js).
   const SCARTI = {
-    bash: new RegExp(String.raw`(?:(?<=^|[^\\]\s)\d|&)?>(?:&(?:\d|-)|[>|]?\s*/dev/null)${FINE}`, 'y'),
-    dash: new RegExp(String.raw`(?:(?<=^|[^\\]\s)\d)?(?<!&\s*)>(?:&(?:\d|-)|[>|]?\s*/dev/null)${FINE}`, 'y'),
     // Per PowerShell `>&1` senza il canale davanti non unisce niente: la `&` manda il comando in sottofondo.
     ps: new RegExp(String.raw`(?:(?<=^|\s)[\d*]>&1|(?:(?<=^|\s)[\d*])?>>?\s*\$null)${FINE}`, 'iy'),
     cmd: new RegExp(String.raw`(?:(?<=^|\s)\d)?>(?:&\d|>?\s*nul)${FINE}`, 'iy'),
   };
-  const FUGA = { posix: '\\', ps: '`', cmd: '^' };
+  const FUGA = { ps: '`', cmd: '^' };
 
   // Il testo con ciò che sta fuori dalle virgolette passato a `fuori(k)`, che ritorna quanti caratteri diventano uno
   // spazio. null se le virgolette non si leggono con certezza.
