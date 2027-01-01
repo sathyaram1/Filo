@@ -560,6 +560,7 @@ function avvia() {
 async function rimettiTutto() {
   await carica();
   const n = { file: 0, avvii: 0 };
+  for (const p of stato.piani) if (p.stato === 'lavoro') fermate.add(p.id);
   const dir = _dip.cartella();
   for (const c of await File.custoditi(dir)) if ((await File.rimetti(dir, c.id)).ok) n.file += 1;
   for (const v of Object.values(stato.spenti)) if (await riaccendi(v).catch(() => false)) n.avvii += 1;
