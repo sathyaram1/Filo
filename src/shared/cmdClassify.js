@@ -213,7 +213,7 @@
     return [{ comando: m[2], shell }];
   }
   const DENTRO_UNA_SHELL = /^\s*(?:sudo\s+)?(?:(?:\/\S*\/)?(?:sh|bash|zsh|dash|ksh)\s+(?:-[a-z]*\s+)*-[a-z]*c[a-z]*|cmd(?:\.exe)?\s+\/[ck]|(?:pwsh|powershell)(?:\.exe)?\s+(?:-\w+\s+)*-c(?:ommand)?)\s+(["'])([\s\S]*)\1\s*$/i;
-  function costoDettaglio(cmd, ctx, profondita = 0) {
+  function costoDettaglio(cmd, ctx, conto = { interne: 0 }) {
     const note = P.noteVuote();
     // `${HOME}` è `$HOME` per la shell: scritto così si legge dove porta.
     const c = { ...contesto(ctx), note };
