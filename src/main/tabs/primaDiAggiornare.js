@@ -139,10 +139,10 @@ class PrimaDiAggiornare {
     const gesti = pagine.flatMap((r) => r.gesti);
     if (!gesti.length) return false;
     const wc = tab.view.webContents;
-    const invii = Invii.dopo(wc.id, tab.url, Math.min(...gesti.map((g) => g.t)));
-    const firma = JSON.stringify([tab.url, gesti, invii.length]);
+    const firma = JSON.stringify([tab.url, gesti]);
     let g = tab._giudizioRiapertura;
     if (!g || g.firma !== firma || g.scade < Date.now()) {
+      const invii = Invii.dopo(wc.id, tab.url, Math.min(...gesti.map((x) => x.t)));
       const perde = await Giudizio.perderebbe({ url: tab.url, titolo: tab.title, gesti, invii, pagine });
       g = { firma, perde, scade: perde === null ? Date.now() + RICHIEDI_MS : Infinity };
       tab._giudizioRiapertura = g;
