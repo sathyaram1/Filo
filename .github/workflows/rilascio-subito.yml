@@ -1,4 +1,4 @@
-# Una priorità 3 fusa su main esce appena le sue prove importanti sono verdi, senza aspettare il rilascio della notte.
+# Una priorità 3 che ripara un guasto visibile esce appena le sue prove importanti sono verdi, senza aspettare la notte.
 # Un lavoro a parte: dentro importanti.yml la corsa sarebbe ancora aperta, e un suo rosso renderebbe il commit non
 # pubblicabile. Nessun segreto. Garanzie: tests/unit/rilascioSubito.test.mjs.
 
