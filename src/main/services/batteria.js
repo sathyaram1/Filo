@@ -691,7 +691,7 @@ const _perProve = {
 };
 let modelloVero;
 
-const api = { livelloLetto, comanda, risolvi, durataPerChat, perModello, usaModello, _perProve };
+const api = { livelloLetto, comanda, risolvi, durataPerChat, durataPerHome, perModello, usaModello, _perProve };
 globalThis.SN_BATTERIA_MAIN = api;
 
 module.exports = { ...api, LIMITI, partiDiFilo, letturaFilo, mosse, messaggiConsiglio, leggiConsiglio, normalizza, frasi };
