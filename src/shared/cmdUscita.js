@@ -286,25 +286,29 @@
   }
 
   // Dove porta davvero un percorso assoluto, oltre collegamenti e giunzioni: la parte che sul disco non c'è resta com'è.
-  // `mancano`: i percorsi che il disco ha già detto che non ci sono; ciò che sta sotto non si chiede.
-  function realeDi(a, win, mancano = new Set()) {
+  // `mancano`: i percorsi che il disco ha già detto che non ci sono, con dove portano; ciò che sta sotto non si chiede.
+  function realeDi(a, win, mancano = new Map()) {
     const vero = fs && (fs.realpathSync.native || fs.realpathSync);
     if (!vero || !a) return a;
     const sep = win ? '\\' : '/';
     let testa = a;
+    let soloMancanti = true;
     const coda = [];
     for (let i = 0; i < 256; i++) {
       const prova = win && /^[A-Za-z]:$/.test(testa) ? `${testa}\\` : (testa || '/');
       const k = Math.max(testa.lastIndexOf('/'), testa.lastIndexOf('\\'));
-      if (mancano.has(testa) || (k > 0 && mancano.has(testa.slice(0, k)))) mancano.add(testa);
-      else {
-        try {
-          const r = vero(prova);
-          // Un percorso dell'altro sistema (le prove di Linux su Windows) non si cerca sul disco di questo.
-          if (win ? !/^[A-Za-z]:/.test(r) : !r.startsWith('/')) return a;
-          return coda.length ? `${r.replace(/[\\/]+$/, '')}${sep}${coda.reverse().join(sep)}` : r;
-        } catch (e) { if (e && e.code === 'ENOENT') mancano.add(testa); /* si risale */ }
-      }
+      try {
+        let r = mancano.get(testa) ?? vero(prova);
+        // Un percorso dell'altro sistema (le prove di Linux su Windows) non si cerca sul disco di questo.
+        if (win ? !/^[A-Za-z]:/.test(r) : !r.startsWith('/')) return a;
+        for (let qui = testa.length; coda.length;) {
+          const nome = coda.pop();
+          r = `${r.replace(/[\\/]+$/, '')}${sep}${nome}`;
+          qui += nome.length + 1;
+          if (soloMancanti) mancano.set(a.slice(0, qui), r);
+        }
+        return r;
+      } catch (e) { soloMancanti = soloMancanti && !!e && e.code === 'ENOENT'; /* si risale */ }
       if (k < 0 || prova === '/' || /^[A-Za-z]:\\$/.test(prova)) return a;
       coda.push(testa.slice(k + 1));
       testa = testa.slice(0, k);
