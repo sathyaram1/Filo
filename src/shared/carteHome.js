@@ -871,10 +871,16 @@
     const l = normalizza(raw);
     const via = vociNelPiu(l, visibili);
     const nome = (id) => titoloDi(id, nomi);
+    const inGriglia = posti(l).filter((p) => !via.includes(p.id));
+    const celle = new Array(CELLE).fill(null);
+    for (const p of inGriglia) for (const c of G.celle(p)) celle[c] = nome(p.id);
+    const grandi = inGriglia.filter((p) => p.w * p.h > 1);
     return {
       destra: l.destra.map((id) => carta(id).titolo),
-      // I posti della griglia dal primo, tre per riga: null è un posto vuoto.
-      griglia: vistaDi(l).map((id) => (id && !via.includes(id) ? nome(id) : null)),
+      // I posti della griglia dal primo, tre per riga: null è un posto vuoto, e un'app più grande ripete il suo nome in
+      // ogni posto che copre.
+      griglia: celle,
+      ...(grandi.length ? { misure: Object.fromEntries(grandi.map((p) => [nome(p.id), `${p.w}x${p.h}`])) } : {}),
       // Nel «+»: quello che l'utente ci ha messo o non aveva posto. Una voce che il computer non dice non si vede.
       altro: unici([...l.riposti.filter((id) => !l.assenti.includes(id)), ...via]).map(nome),
     };
