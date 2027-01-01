@@ -167,11 +167,29 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     return esegui(cosa, { fermo: () => _dip.fermo(), basta: () => !_dip.corrente() || _dip.carico() > CPU_ALTRUI });
   }
   async function esegui(cosa, { fermo, basta = () => false, chiesto = false }) {
-    const mio = attivo = { cosa, percento: 0, ferma: false };
+    const mio = attivo = { cosa, percento: 0, ferma: false, dopo: false };
     _dip.cambiata('disco');
+    // Spegnerla, da qualunque pagina o a parole, ferma ciò che è partito: non aspetta il giro dopo.
+    const spenta = async () => { const c = S().normalizza((await impostazioni()).salute); return !c.acceso || !c.spazio ? { tutto: !c.acceso } : null; };
+    const guarda = setInterval(() => spenta().then((x) => { if (x) mio.ferma = true; }).catch(() => {}), 1000);
     try {
       return await mentreFermo((segnale) => FASI[cosa](segnale, { chiesto }), { fermo, basta: () => mio.ferma || basta() });
-    } finally { attivo = null; _dip.cambiata('disco'); }
+    } finally {
+      clearInterval(guarda);
+      attivo = null;
+      const via = await spenta();
+      if (via) await dimentica(await carica(), via);
+      else if (mio.dopo && !mio.ferma) await riparti();
+      _dip.cambiata('disco');
+    }
+  }
+  // Chiesto dall'utente: va anche col computer in uso, e non si aspetta.
+  const parti = (cosa, basta) => { esegui(cosa, { fermo: () => Infinity, basta, chiesto: true }).catch((e) => console.warn(`[Filo] salute, ${cosa} del disco:`, e?.message || e)); };
+  // Ciò che l'utente ha chiesto mentre un altro giro era in corso.
+  async function riparti() {
+    const { disco } = await carica();
+    if (disco.voluta && _dip.corrente()) parti('lettura', () => !_dip.corrente());
+    else if (disco.cammino === 'chiesto') parti('mappa');
   }
 
   // ── La lettura ────────────────────────────────────────────────────────────
