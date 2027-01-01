@@ -666,7 +666,7 @@
         if (!pulito(ora) || !dentro(ora, righeDi(area))) continue;
         if (lunghe.has(area) || !(cercato(area) || diAccesso(area))) ricevuti.set(area, pulito(ora)); else aree.set(area, ora);
       }
-      if (scelte) for (const s of inviiDiScelte.splice(0)) if (Date.now() - s.at < CERCA_MS) scelte.spegni(s.form);
+      if (scelte) for (const s of inviiDiScelte.splice(0)) if (Date.now() - s.at < CERCA_MS) { scelte.spegni(s.form); cambiati.inviato(s.form, true); }
       for (let i = orfani.length - 1; i >= 0; i--) if (dentro(orfani[i].t, orfani[i].righe)) orfani.splice(i, 1);
       aggiorna();
     }
