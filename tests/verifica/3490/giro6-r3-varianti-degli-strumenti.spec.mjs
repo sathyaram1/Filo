@@ -25,8 +25,9 @@ test('r3 il tasto destro su Gira la vista e Stampa offre le varianti', async ({ 
   }, { timeout: 15_000 }).toBe(true);
   await expect(p.locator('.page canvas').first()).toBeVisible({ timeout: 15_000 });
   await p.evaluate(() => document.querySelector('.pd-striscia').click());
-  await p.locator('.pd-piu').click();
   for (const [id, atteso] of [['gira', 'Gira dall\'altra parte'], ['stampa', 'Stampa solo la pagina']]) {
+    if (!(await p.locator('html.pd-aperto').count())) await p.evaluate(() => document.querySelector('.pd-striscia').click());
+    if (!(await p.locator('.pd-voce[data-elemento=gira]').isVisible())) await p.locator('.pd-piu').click();
     await p.locator(`.pd-voce[data-elemento=${id}]`).click({ button: 'right' });
     const menu = menuDi(p);
     await expect(menu.voce('Aggiungi al pannello')).toHaveCount(1);
