@@ -35,7 +35,7 @@ function completaPerimetro(perimetro, shell) {
 }
 
 // I file in cui un comando di Filo ha messo un dato letto: da lì in poi mandarli è un'uscita. `derivati`: quelli che un
-// comando ha fatto da loro (compressi, codificati, uno script che li apre), dove il dato non si riconosce più. Per tutti e
+// comando ha fatto da loro (una copia, un archivio, uno script che li apre), dove il dato può non riconoscersi. Per tutti e
 // due file → { testo, quando }. In memoria: dopo un riavvio resta la lettura dei file che un comando di rete nomina.
 const scritti = new Map();
 const derivati = new Map();
