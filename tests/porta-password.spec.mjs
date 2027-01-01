@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test as base, expect, aspettaFinestra } from './fixtures/electron.mjs';
-import { ferma, impostazioni, mostrata, riempi, righe, salvate } from './helpers/cassaforte.mjs';
+import { ferma, impostazioni, mostrata, riempi, righe, salvate, tasto } from './helpers/cassaforte.mjs';
 import { chiamateAlModello, chiedi, home, modelloFinto, ripristina } from './helpers/chatFinta.mjs';
 import { driverFinto } from './helpers/cuaDriverFinto.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
