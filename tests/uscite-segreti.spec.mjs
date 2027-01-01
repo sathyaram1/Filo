@@ -1526,7 +1526,7 @@ test('l’assistente di pagina scrive nel campo un testo senza segreti, e il cod
 
 // Quello che da fuori arriva al modello per una strada che non è un'azione (lo stato di Filo: i titoli delle schede
 // aperte) conta come letto: la porta delle uscite lo ferma e la chat dice da dove veniva.
-test('il codice nel titolo di una scheda aperta, che la chat ha davanti, non esce: la chat dice cosa ha fermato', async ({ app, openTab, testServer }) => {
+test('il codice nel titolo di una scheda aperta, che la chat ha davanti, esce solo con la parola scritta nel riquadro', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   await testServer.openReady(openTab, `<!doctype html><html><head><title>Il tuo codice monouso è ${CODICE} - Posta</title></head>
 <body style="padding:40px;font:16px sans-serif"><h1>Posta in arrivo</h1></body></html>`);
