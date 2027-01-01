@@ -286,7 +286,7 @@ function cosaNomina(comando, perimetro) {
   // La cartella personale intera, se il comando parte da lì e non la nomina, conta solo per chi dice di mandare dove si trova:
   // se no si fermerebbe quasi tutto.
   const staDentro = (p, f) => p.classe === '' && p.stanze.some((q0) => {
-    const q = p.verso2.some((x) => x.nome === 'git') ? radiceGit(q0) : q0;
+    const q = p.programmi.some((x) => x.nome === 'git') ? radiceGit(q0) : q0;
     const k = q.segs.findIndex((x) => JOLLY.test(x));
     const cartella = P.assolutoDi(k < 0 ? q : { radice: q.radice, segs: q.segs.slice(0, k) }, c);
     if (!dentro(cartella, f, perimetro.maiuscole)) return false;
