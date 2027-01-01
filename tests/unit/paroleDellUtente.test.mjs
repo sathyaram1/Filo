@@ -1,5 +1,5 @@
-// Le parole dell'utente (#3497): la descrizione di un disegno l'ha scritta il modello, e «Riprova» che la ripete non
-// apre la porta a un IBAN né mette una segnalazione dentro il perimetro. Con le regole vere della porta delle uscite.
+// Le parole dell'utente (#3497), quelle che il guardiano legge come permesso: la descrizione di un disegno l'ha scritta
+// il modello, e «Riprova» che la ripete non la fa diventare dell'utente.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
