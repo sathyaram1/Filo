@@ -244,6 +244,7 @@ test('se l\'elenco delle ritirate non si legge non si scarica niente, e «aggior
 
 test('ritirata dopo lo scaricamento: carta e ricordo spariscono, e non si installa da nessuna strada', perOgniSistema(async (s) => {
   const { u, registro, mondo, ricordo } = await avvia(s);
+  await dopoUnGiorno(registro);
   assert.deepEqual(vive('aggiornamento-pronto'), ['0.3.12']);
   mondo.ritirate = ['0.3.12', '0.3.11'];
   await u.giro();
