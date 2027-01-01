@@ -494,7 +494,6 @@
       const d = classifyDetail(cmd, ctx);
       return { level: d.level, motivo: d.motivo, ...(d.pezzo && d.motivo === MOTIVI.programma ? { pezzo: d.pezzo } : {}) };
     }, costoDettaglio, usaPacchettiNoti: P.usaPacchettiNoti, fuoriPerimetro, pulisciPercorso, diRete, privato, aperteDentro, programOf, subcommandOf, comeCmd,
-    uscitaDi: P.uscitaDi,
     // Il confine della cartella dati di Filo (#810.14): il comando, o il percorso pulito come lo legge il disco.
     toccaDatiFilo: P.toccaDatiFilo, comeToccaDatiFilo: P.comeToccaDatiFilo,
     datiFiloNel: (percorso, ctx) => P.percorsoEDatiFilo(pulisciPercorso(percorso), ctx),
