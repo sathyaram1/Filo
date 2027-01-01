@@ -28,6 +28,8 @@
   window.SN_PDF = {
     // Quello che si copia, si condivide e si salva per dopo.
     indirizzo: '',
+    // Se c'è un campo scritto: lo chiede il main prima di chiudere Filo da solo (#4296).
+    compilato: () => !!F && !!F.doc && F.doc.annotationStorage.size > 0,
     async testo() {
       await letto.promise;
       return (await cerca.indicizza()).map((t) => String(t || '').normalize('NFKC'));
