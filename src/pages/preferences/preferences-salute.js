@@ -37,8 +37,98 @@
     return r;
   }
 
+  // Le cose trovate che aspettano una risposta: un messaggio vecchio in chat si perde, qui no.
+  function rigaDomanda(v) {
+    const r = document.createElement('div');
+    r.className = 'mem-riga salute-domanda';
+    Object.assign(r.dataset, { id: v.id, voce: v.righe[0] && v.righe[0].tipo !== 'avvio' ? v.righe[0].id : '' });
+    const testo = document.createElement('span');
+    testo.className = 'mem-testo';
+    testo.textContent = v.testo.replace(/\*/g, '');
+    testo.title = [...v.righe.map((x) => [x.nome, x.motivo].filter(Boolean).join(', ')), v.perche].join('\n');
+    const tasti = v.pulsanti.map((p) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sn-btn sn-btn-secondary';
+      b.textContent = p.nome;
+      b.title = p.hover;
+      b.addEventListener('click', async () => {
+        for (const x of tasti) x.disabled = true;
+        const x = await manda('trovato', { id: v.id, risposta: p.risposta });
+        dice(x && x.ok ? x.testo || '' : nonRiuscito(x));
+        mostrato = '';
+        await leggi();
+      });
+      return b;
+    });
+    r.append(testo, ...tasti);
+    return r;
+  }
+
+  // ── La lettura del disco ────────────────────────────────────────────────────
+  let lettura = null;
+  function disegnaLettura() {
+    const attiva = $('saluteAccesa').checked && $('saluteSpazio').checked;
+    $('saluteLettura').hidden = !attiva || !lettura;
+    $('saluteRicercaBlocco').hidden = !attiva;
+    for (const id of ['saluteSpazio', 'saluteProgrammi', 'saluteAggiornamenti', 'salutePassword', 'saluteGiorni']) $(id).disabled = !$('saluteAccesa').checked;
+    if (!lettura) return;
+    const l = lettura;
+    const [nome, frase] = l.stato === 'lavora' ? ['Ferma', `Leggo il disco: ${l.percento}%. Puoi usare il computer intanto.`]
+      : l.aspetta ? ['Ferma', 'Comincio appena attacchi la corrente.']
+        : l.stato === 'a metà' ? ['Continua adesso', 'A metà: riprendo quando il computer è fermo e in corrente.']
+          : l.stato === 'fatta' ? ['Leggi di nuovo', `Disco letto il ${S().data(l.quando)}.${l.mancano ? ' Mancano le cartelle per cui il sistema ti chiede un permesso: le leggo se premi qui.' : ''}`]
+            : ['Leggi il disco', 'Mai letto: comincio una notte che il computer è fermo e in corrente.'];
+    $('saluteLeggi').textContent = nome;
+    $('saluteLeggi').dataset.cosa = nome === 'Ferma' ? 'smetti' : 'leggi';
+    $('saluteLetturaStato').textContent = frase;
+  }
+  async function premiLettura() {
+    const b = $('saluteLeggi');
+    b.disabled = true;
+    const r = await manda(b.dataset.cosa);
+    b.disabled = false;
+    if (!r || !r.ok) dice(nonRiuscito(r));
+    await leggi();
+  }
+
+  // ── Il costo della ricerca ──────────────────────────────────────────────────
+  // Un computer pieno ne fa due o tre la prima volta; poi una ogni tanto, per le cartelle nuove.
+  const CHIAMATE = 3;
+  let costo = null;
+  async function stima() {
+    const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_FUNZIONE, action: window.SN_CONST.ACTIONS.SALUTE_COMPUTER }).catch(() => null);
+    costo = { stima: (r && r.ok && r.stima) || null };
+    scriviStima();
+  }
+  function scriviStima() {
+    if (!costo) return;
+    const R = window.SN_RIFLESSIONE;
+    const C = window.SN_STIMA_COSTO;
+    const s = costo.stima;
+    const noto = !!(s && s.usd > 0);
+    const una = noto ? s.usd : R.COSTO_IGNOTO;
+    const basta = R.entroIlTetto({ spesaMax: parseFloat($('saluteSpesa').value) }, 0, una);
+    $('saluteStima').textContent = [
+      noto ? `Circa ${C.cifraDollari(una * CHIAMATE).testo} il primo mese, poi quasi niente. Ci mette un minuto, mentre non usi il computer.` : 'Costo al mese —: il prezzo del modello non si sa.',
+      basta ? '' : `Questo tetto non basta per una chiamata, che costa circa ${C.cifraDollari(una).testo}.`,
+      lettura && lettura.tetto ? 'Questo mese si è fermata al tetto.' : '',
+    ].filter(Boolean).join(' ');
+  }
+
+  let mostrato = '';
   async function leggi() {
     const r = await manda('preferenze');
+    lettura = (r && r.ok && r.lunga) || null;
+    disegnaLettura();
+    scriviStima();
+    // Mentre il disco si legge questo giro torna ogni secondo: gli elenchi si rifanno solo se sono cambiati.
+    const ora = JSON.stringify(r && [r.tolti, r.daNonToccare, r.domande]);
+    if (ora === mostrato) return;
+    mostrato = ora;
+    const domande = (r && r.ok && r.domande) || [];
+    $('saluteDomandeBlocco').hidden = !domande.length;
+    $('saluteDomande').replaceChildren(...domande.map(rigaDomanda));
     const tolti = (r && r.ok && r.tolti) || [];
     const fermi = (r && r.ok && r.daNonToccare) || [];
     $('saluteToltiBlocco').hidden = !tolti.length;
