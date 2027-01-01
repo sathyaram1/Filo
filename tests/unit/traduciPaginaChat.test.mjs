@@ -14,7 +14,6 @@ require('../../src/shared/sistema.js');
 require('../../src/shared/esitoAzione.js');
 require('../../src/shared/actionLevels.js');
 require('../../src/shared/actionTools.js');
-require('../../src/shared/autonomia.js');
 require('../../src/shared/righeAttivita.js');
 require('../../src/shared/capabilities.js');
 const Tools = globalThis.SN_ACTION_TOOLS;
