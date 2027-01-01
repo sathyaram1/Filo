@@ -1,0 +1,76 @@
+// Cosa perderebbero le schede se Filo si chiudesse adesso per aggiornarsi da solo (#4296), e il secondo dei video fermi.
+// Metodi agganciati a TabManager, `this` è il gestore delle schede; prova: tests/aggiornamento-da-fermo.spec.mjs.
+
+const Permessi = require('../services/permessiPagine');
+const TestoDeiCampi = require('../services/testoDeiCampi');
+
+// Queste pagine di Filo tengono da sole quello che ci si scrive; nelle altre (il campo della home) si perde.
+const SI_SALVANO = /^filo:\/\/(?:editor|chatpura)\//i;
+const IN_USO = new Set(['audio', 'video', 'schermo']);
+
+// Il video più lungo della pagina, se è fermo a metà: { t: il secondo, d: la durata }.
+const LEGGI_VIDEO = `(()=>{let v=null;for(const x of document.querySelectorAll('video'))if(Number.isFinite(x.duration)&&(!v||x.duration>v.duration))v=x;
+return v&&v.paused&&!v.ended&&v.currentTime>1?{t:v.currentTime,d:v.duration}:null})()`;
+// Rimesso allo stesso secondo appena la pagina ha quel video, se l'utente non l'ha già fatto partire.
+const rimettiVideo = ({ t, d }) => `(()=>{const fine=Date.now()+20000;const prova=()=>{for(const v of document.querySelectorAll('video'))
+if(Math.abs(v.duration-${Number(d)})<1){if(v.paused&&v.currentTime<${Number(t)}-1)v.currentTime=${Number(t)};return}
+if(Date.now()<fine)setTimeout(prova,500)};prova()})()`;
+
+const attesa = (ms) => new Promise((r) => setTimeout(() => r(null), ms));
+const vivo = (wc) => !!wc && !wc.isDestroyed();
+
+class PrimaDiAggiornare {
+  schedaCheSuona() {
+    return this.tabs.find((t) => t.audible || t._mediaInCorso) || null;
+  }
+
+  schedaInRipresa() {
+    return this.tabs.find((t) => {
+      const segni = Permessi.segniDi(t.view && t.view.webContents);
+      return !!segni && segni.usati.some((p) => IN_USO.has(p));
+    }) || null;
+  }
+
+  // La scheda con del testo che riaprendo Filo non tornerebbe, o null. Si chiede alle pagine adesso.
+  async schedaConTestoDaPerdere() {
+    for (const t of this.tabs) t._daInviare = new Map();
+    try {
+      await this._ricontrollaModuli({ testi: true });
+      return this.tabs.find((t) => this._perderebbeTesto(t)) || null;
+    } finally {
+      for (const t of this.tabs) t._daInviare = null;
+    }
+  }
+
+  _perderebbeTesto(tab) {
+    if (this._invioNonTenuto(tab) || this._bozzaLasciata(tab)) return true;
+    if (!tab.formDirty) return false;
+    if (SI_SALVANO.test(tab.url || '')) return false;
+    for (const k of tab._moduli || ['']) {
+      const r = tab._daInviare && tab._daInviare.get(k);
+      if (!r || r.incerto || !TestoDeiCampi.rimettibili(tab.view.webContents.id, r.testi)) return true;
+    }
+    return false;
+  }
+
+  // { id della scheda: { t, d } }. Una scheda non ancora ricaricata tiene il secondo di prima.
+  async videoFermi() {
+    const out = {};
+    await Promise.all(this.tabs.map(async (t) => {
+      const wc = t.view && t.view.webContents;
+      const v = t.restoreVideo || (!t.isInternal && !t._rinviata && vivo(wc)
+        ? await Promise.race([wc.executeJavaScript(LEGGI_VIDEO, false).catch(() => null), attesa(1000)]) : null);
+      if (v && Number.isFinite(v.t) && Number.isFinite(v.d)) out[t.id] = { t: v.t, d: v.d };
+    }));
+    return out;
+  }
+
+  _rimettiVideo(tab, wc) {
+    const v = tab.restoreVideo;
+    if (!v || !vivo(wc)) return;
+    tab.restoreVideo = null;
+    wc.executeJavaScript(rimettiVideo(v), false).catch(() => {});
+  }
+}
+
+module.exports = { PrimaDiAggiornare };
