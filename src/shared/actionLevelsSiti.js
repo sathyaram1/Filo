@@ -288,10 +288,9 @@
       describeDone: () => 'Guardata la pagina',
     },
     CLICCA: {
-      costo: (a) => {
-        const b = a && a._bersaglio;
-        return b && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 3 ? b.costo : 0;
-      },      destinatari: (a) => a && a._bersaglio && a._bersaglio.destinatari,      describe: descriviClic,
+      costo: (a) => costoDelBersaglio(a && a._bersaglio),
+      ignota: (a) => !(a && a._bersaglio && a._bersaglio.genere),
+      fatti: (a) => fattiDelBersaglio(a && a._bersaglio),      destinatari: (a) => a && a._bersaglio && a._bersaglio.destinatari,      describe: descriviClic,
       describeDone: (a) => {
         const b = (a && a._bersaglio) || {};
         return b.etichetta ? `Cliccato «${String(b.etichetta).slice(0, 60)}»` : 'Cliccato nella pagina';
