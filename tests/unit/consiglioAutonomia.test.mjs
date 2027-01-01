@@ -34,7 +34,7 @@ test('soglie: quelle di partenza, sostituite campo per campo dalla configurazion
   assert.deepEqual(S.pulisci({ conferme: 4, altro: 1 }), { conferme: 4 }, 'nel documento resta solo ciò che l\'owner ha scritto');
 });
 
-test('dieci conferme al volo a Normale dopo una lettura: consiglia Automatico, dice quante e quali richieste si alleggeriscono', () => {
+test('dieci conferme al volo a Normale: consiglia Automatico, e dice quante e quali richieste non farebbe più', () => {
   const c = S.valuta(voci(10), { livello: 'default', ora: ORA });
   assert.ok(c, 'il consiglio deve comparire');
   assert.equal(c.livello, 'automatico');
