@@ -441,7 +441,10 @@
 
   const testoProgrammi = (voci, poi = []) => [`${voci.length === 1 ? 'C\'è un programma' : `Ci sono ${voci.length} programmi`} di quelli che di solito arrivano con la pubblicità, ma ${voci.length === 1 ? 'non sono sicuro che non ti serva' : 'non sono sicuro che non ti servano'}. Scegli cosa togliere, il resto rimane.`, voci.some(serveAdmin) && 'Windows ti chiederà il permesso.', ...poi].filter(Boolean).join(' ');
   // Una ricerca di aggiornamenti può durare minuti: chi ha chiesto del computer in generale non la aspetta.
-  const CERCO = 'Gli aggiornamenti di Windows e i driver li sto ancora cercando: se ne trovo che contano te lo scrivo.';
+  const RICERCA = {
+    cerco: 'Gli aggiornamenti di Windows e i driver li sto ancora cercando: se ne trovo che contano te lo scrivo.',
+    muto: 'Windows Update non mi ha risposto: di aggiornamenti e driver per ora non so dirti.',
+  };
 
   // Cosa vale un messaggio senza che l'utente abbia chiesto: un driver minore da solo no.
   function valeLaPena(l) {
