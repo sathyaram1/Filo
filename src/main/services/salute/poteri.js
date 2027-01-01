@@ -33,7 +33,7 @@ async function chiediAWindows(comando) {
 async function apri(voci, { mio = false, lancia = mio ? senzaPoteri : chiediAWindows, attesaMs = ATTESA_SI_MS } = {}) {
   const pipe = `filo-salute-${crypto.randomUUID()}`;
   const segno = crypto.randomUUID();
-  const testo = Buffer.from(copione({ voci, pipe, segno }), 'utf8');
+  const testo = Buffer.from(copione({ voci, pipe, segno, mio }), 'utf8');
   const file = path.join(os.tmpdir(), `${pipe}.ps1`);
   let presa = null;
   let arrivato = () => {};
