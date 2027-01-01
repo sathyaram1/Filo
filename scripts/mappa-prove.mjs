@@ -86,69 +86,49 @@ function registrazioniDa(cartella) {
 // Zero vuol dire che la suite non l'ha misurato: un trattino, non «0 s».
 const secondi = (ms) => (ms >= 90_000 ? `${Math.round(ms / 60_000)} min` : ms > 0 ? `${Math.max(1, Math.round(ms / 1000))} s` : '–');
 const LIVELLI = [
-  ['funzione', 'passano dalle funzioni cambiate'],
-  ['nome', 'nominano un file o una voce cambiata, e ci passano'],
-  ['usa', 'usano gli aiuti delle prove o gli script cambiati'],
-  ['larga', 'passano da funzioni che quasi tutte le prove eseguono, o che leggono intera una tabella cambiata'],
-  ['file', 'caricano solo i file cambiati'],
+  ['funzione', () => 'Passano dalle funzioni cambiate'],
+  ['nome', () => 'Nominano un file o una voce cambiata, e ci passano'],
+  ['regola', () => 'Scelti per area, nome o uso dove la mappa non sa, o fissi per i file cambiati'],
+  ['area', () => `Altri che usano o nominano un file con più di ${SOGLIA_AREA} spec`],
+  ['larga', (n) => `Passano da funzioni che eseguono più di ${SOGLIA_TROPPE} dei ${n} spec registrati, o che leggono intera una tabella cambiata`],
+  ['file', () => 'Caricano soltanto i file cambiati'],
 ];
 
 /** Il testo per chi lavora. PURA. */
-export function testoScelta({ prove, senzaProve, nuovi, mappa, fonte, nota = '', specDelRamo = [], soloCommenti = [] }) {
-  const righe = [];
+function testoScelta({ prove, senzaProve, ignoti, mappa, fonte, nota = '', soloCommenti = [] }) {
   const quando = mappa.creata ? `, ${String(mappa.creata).slice(0, 10)}` : '';
-  righe.push(`Mappa prova → file: ${fonte}, commit ${String(mappa.commit || '?').slice(0, 10)}${quando}, ${mappa.prove.length} spec registrati.`);
+  const righe = [`Mappa prova → file: ${fonte}, commit ${String(mappa.commit || '?').slice(0, 10)}${quando}, ${mappa.prove.length} spec registrati.`];
+  if (ignoti) righe.push(`▸ ${testoIgnoti({ ignoti, mappa })}`);
   if (nota) righe.push(`▸ ${nota}`);
   if (soloCommenti.length) righe.push(`▸ Cambiano solo nei commenti, e non scelgono spec: ${soloCommenti.join(', ')}.`);
-  if (specDelRamo.length) righe.push('', `Spec cambiati (${specDelRamo.length}): ${specDelRamo.join(', ')}`);
   const tempo = (xs) => {
-    const ignoti = xs.filter((p) => !p.ms).length;
+    const mai = xs.filter((p) => !p.ms).length;
     const noto = xs.reduce((s, p) => s + (p.ms || 0), 0);
-    return noto ? `circa ${secondi(noto)}${ignoti ? `, più ${ignoti} mai misurati` : ''}` : 'tempo mai misurato';
+    return noto ? `circa ${secondi(noto)}${mai ? `, più ${mai} mai misurati` : ''}` : 'tempo mai misurato';
   };
-  for (const [l, titolo] of LIVELLI) {
-    const xs = prove.filter((p) => p.livello === l);
-    if (!xs.length) continue;
-    righe.push('', `Spec che ${titolo} (${xs.length}, ${tempo(xs)}):`);
-    for (const p of xs) righe.push(`  ${p.spec.padEnd(58)} ${secondi(p.ms).padStart(6)}   ${p.file.slice(0, 3).join(', ')}${p.file.length > 3 ? ` e altri ${p.file.length - 3}` : ''}`);
-  }
-  if (!prove.length && !specDelRamo.length) righe.push('', 'Nessuno spec passa dalle righe cambiate.');
-  const fuori = [...new Set([...senzaProve, ...nuovi])];
-  if (fuori.length) righe.push('', `Nessuna prova li carica (nuovi, o mai toccati dalla suite): ${fuori.join(', ')}`);
-  if (prove.length) righe.push('', `In tutto ${prove.length} spec, ${tempo(prove)} in fila. Si lanciano quelli del comportamento cambiato; il resto lo corre la suite su main.`);
+  const gruppi = (siLanciano) => {
+    for (const [l, titolo] of LIVELLI.filter(([x]) => SI_LANCIA.has(x) === siLanciano)) {
+      const xs = prove.filter((p) => p.livello === l);
+      if (xs.length) righe.push('', `${titolo(mappa.prove.length)} (${xs.length}, ${tempo(xs)}):`);
+      for (const p of xs) righe.push(`  ${p.spec.padEnd(58)} ${secondi(p.ms).padStart(6)}   ${p.file.slice(0, 3).join(', ')}${p.file.length > 3 ? ` e altri ${p.file.length - 3}` : ''}`);
+    }
+  };
+  const lancia = prove.filter((p) => SI_LANCIA.has(p.livello));
+  const resto = prove.length - lancia.length;
+  gruppi(true);
+  righe.push('', lancia.length
+    ? `Fin qui li lancia finish:check: ${lancia.length} spec, ${tempo(lancia)} in fila.${resto ? ` Gli altri ${resto} li corre la suite su main.` : ''}`
+    : `Nessuno spec è legato a queste righe${resto ? `: i ${resto} qui sotto li corre la suite su main` : ''}.`);
+  gruppi(false);
+  if (senzaProve.length) righe.push('', `Nessuna prova li carica, che la mappa sappia, e nessuna ne porta il nome: ${senzaProve.join(', ')}`);
   return righe.join('\n');
-}
-
-/**
- * Gli spec per un diff o dei file: quelli della mappa (src/) e quelli dei file di prova e degli script. `soloCommenti`:
- * i file del diff che cambiano solo lì, e non ne scelgono, come in finish:check.
- */
-export function scegli({ mappa, diff = '', primaDi = '', file = [], soloCommenti = [], root }) {
-  const { cambi, nuovi, nota } = cambiDelDiff({ diff, primaDi, file: file.filter((f) => f.startsWith('src/')), commitMappa: mappa.commit, root });
-  for (const f of soloCommenti) cambi.delete(f);
-  const tracciati = git(['ls-files', 'tests/*.spec.mjs'], root).out.split('\n').filter(Boolean);
-  const daMappa = proveDelCambio(mappa, cambi, { sorgente: sorgenteDellaMappa(mappa, root), omonime: omonimeFra(tracciati) });
-  const { file: blocchi, nuovi: aggiunti, tolti } = blocchiDelDiff(diff);
-  const altri = [...file, ...blocchi.keys(), ...aggiunti].filter((f) => !f.startsWith('src/') && !soloCommenti.includes(f) && !(SPEC.test(f) && tolti.includes(f)));
-  const { specDelRamo, prove: usano, senzaProve } = proveDeiFileDiProva(altri, altri.length ? leggiSorgenti(root) : new Map(), new Map(mappa.prove.map((p) => [p.spec, p.ms])));
-  // Uno spec che la mappa già nomina fra i più specifici non torna una seconda volta; uno che caricava e basta sale.
-  const stretti = new Set(daMappa.prove.filter((p) => SI_LANCIA.has(p.livello)).map((p) => p.spec));
-  const daUso = usano.filter((p) => !stretti.has(p.spec));
-  const presi = new Set(daUso.map((p) => p.spec));
-  const prove = [...daMappa.prove.filter((p) => stretti.has(p.spec)), ...daUso, ...daMappa.prove.filter((p) => !stretti.has(p.spec) && !presi.has(p.spec))];
-  return { prove, senzaProve: [...daMappa.senzaProve, ...senzaProve], nuovi, specDelRamo, soloCommenti, nota };
-}
-
-/** I file che dalla base a quelli su disco (anche non salvati nel commit) cambiano solo nei commenti. */
-function cambiatiSoloLi(diff, primaDi) {
-  const adesso = (f) => { try { return readFileSync(join(ROOT, f), 'utf8'); } catch (_) { return null; } };
-  return [...blocchiDelDiff(diff).file.keys()].filter((f) => soloNeiCommenti(git(['show', `${primaDi}:${f}`], ROOT).out, adesso(f), f));
 }
 
 function principale() {
   absolutizeOutput(ROOT);
   const opt = leggiArgomenti(process.argv.slice(2));
-  if (opt.errore) { console.error(opt.errore); process.exit(2); }
+  const fermati = (codice, perche) => { console.error(`mappa-prove: ${perche}`); process.exit(codice); };
+  if (opt.errore) fermati(2, opt.errore);
   if (opt.comando === 'aiuto') { console.log(AIUTO); return; }
   if (opt.comando === 'unisci') {
     const { regs, rotte } = registrazioniDa(opt.registrazioni);
