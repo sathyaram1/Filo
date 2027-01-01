@@ -24,26 +24,16 @@
   const REGISTRY = {
     VEDI_SCHERMO: {
       // #778 — guardare una finestra non cambia niente: costo 0. Leggere fuori da Filo è un fatto di privacy, quindi
-      // la prima lettura di ogni finestra esterna (o di una pagina delicata in Filo) in una richiesta sta fuori dal
-      // perimetro e chiede a ogni livello; le letture dopo della stessa finestra partono da sole. `_finestra` e
-      // `_approvata` li scrive il main (src/main/services/schermo.js), mai il modello.
+      // la prima lettura di ogni finestra esterna (o di una pagina delicata in Filo) in una richiesta la concede
+      // l'utente a ogni livello; le letture dopo della stessa finestra partono da sole. `_finestra` e `_approvata` li
+      // scrive il main (src/main/services/schermo.js), mai il modello.
       costo: 0,
-      perimetro: (a) => {
+      consenso: (a) => {
         const f = a && a._finestra;
-        if (!f) return false;
-        return (f.filo === true && !f.delicata) || a._approvata === true;
-      },
-      perchePerimetro: (a) => (a && a._finestra && a._finestra.delicata
-        ? 'Te lo chiedo perché in quella scheda c\'è una pagina delicata.'
-        : 'Te lo chiedo la prima volta che guardo una finestra fuori da Filo, a ogni tua richiesta.'),
-      fonte: (a, out) => {
-        if (out.testo) {
-          if (out.filo && !out.web) return null;
-          return { classe: 5, campo: null, chiave: 'schermo:finestra', motivo: out.filo ? 'ho guardato una pagina web' : 'ho guardato una finestra fuori da Filo' };
-        }
-        return Array.isArray(out.elenco) && out.elenco.some((v) => v && !v.filo)
-          ? { classe: 5, campo: null, chiave: 'schermo:titoli', motivo: 'ho letto i titoli delle finestre aperte' }
-          : null;
+        if (f && ((f.filo === true && !f.delicata) || a._approvata === true)) return '';
+        return f && f.delicata
+          ? 'Te lo chiedo perché in quella scheda c\'è una pagina delicata.'
+          : 'Te lo chiedo la prima volta che guardo una finestra fuori da Filo, a ogni tua richiesta.';
       },
       describe: (a) => {
         const f = (a && a._finestra) || {};
