@@ -236,9 +236,17 @@ function Cartella {
 }
 $scaricati = @{}
 function Scarica($d) {
-  # Dopo un giro interrotto il driver può esserci già: 566.36 sono le ultime cinque cifre di 32.0.15.6636.
+  # Da quando si è guardato il driver può esserci già, o essercene uno più nuovo: 566.36 sono le ultime cinque cifre di
+  # 32.0.15.6636.
   $c = LeggiDriver $d.hw
-  if (($null -ne $c) -and ($c.versione.Replace('.', '')).EndsWith($d.versione.Replace('.', ''))) { return @{ ok = $true; gia = $true } }
+  if ($null -ne $c) {
+    $cifre = $c.versione.Replace('.', '')
+    if ($cifre -match '^\d{5,}$') {
+      $ha = [int]$cifre.Substring($cifre.Length - 5); $nuovo = [int]$d.versione.Replace('.', '')
+      if ($ha -eq $nuovo) { return @{ ok = $true; gia = $true } }
+      if ($ha -gt $nuovo) { return @{ ok = $false; causa = 'vecchio' } }
+    }
+  }
   Cartella
   $file = [IO.Path]::Combine($script:mia, $d.id + '.exe')
   [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
