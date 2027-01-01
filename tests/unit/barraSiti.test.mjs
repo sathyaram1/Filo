@@ -558,7 +558,7 @@ test('#3927 «aggiungi wikipedia.org prima di Memorie» a griglia piena prende i
 
 test('#2711 le parole del verso valgono uguali per le carte e per i collegamenti', async () => {
   const CH = globalThis.SN_CARTE_HOME;
-  const l0 = CH.predefinita();
+  const l0 = CH.predefinitaDiPrima();
   for (const [verso, dove] of [['inizio', 0], ['primo', 0], ['cima', 0], ['fine', CH.CELLE - 1], ['ultima', CH.CELLE - 1], ['Fondo', CH.CELLE - 1]]) {
     const e = CH.applica(l0, { tipo: 'sposta', carta: 'impostazioni', verso });
     assert.equal(e.errore, undefined, verso);
