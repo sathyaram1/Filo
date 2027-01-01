@@ -21,7 +21,7 @@ base.afterAll(() => togliCartella(lavoro));
 const aperture = join(lavoro, 'aperture.txt');
 const elenco = join(lavoro, 'browser.json');
 const programma = join(lavoro, 'browser-finto.cjs');
-const test = base.extend({ envInPiu: [{ FILO_BROWSER_PROVA: elenco, ELECTRON_RUN_AS_NODE: '' }, { option: true }] });
+const test = base.extend({ envInPiu: [{ FILO_BROWSER_PROVA: elenco }, { option: true }] });
 
 /** I browser che Filo troverà: { id, automatico, tempi, profili }. */
 function browser(...lista) {
