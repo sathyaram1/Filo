@@ -2,7 +2,7 @@
 // niente passaggio da «…», niente carta rifatta. #2949: un cambio che non tocca la prontezza non lo dice affatto.
 import { test, expect } from './fixtures/electron.mjs';
 
-const CARTA = '#tieni .dash-carta[data-tipo="suggerimenti"]';
+const CARTA = '#right .dash-carta[data-tipo="suggerimenti"]';
 
 // Senza un modello i suggerimenti della home sono le pagine salvate per dopo.
 const salva = (app, url, title) => app.evaluate((_e, p) => globalThis.SN_SAVED_PAGES.save(p), { url, title });
