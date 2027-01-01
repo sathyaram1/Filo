@@ -428,7 +428,7 @@
       const s = sess;
       const lavora = st.giro === g;
       const tolti = g.passi.map((p) => M().uguali(AG().senza(s.stato(), p.prima, p.dopo), s.stato()));
-      const f = JSON.stringify([g.richiesta, g.passi.map((p) => p.nome), tolti, g.risposta, lavora, g.fermo, !!g.conferma]);
+      const f = JSON.stringify([g.richiesta, g.passi.map((p) => p.nome), tolti, g.risposta, lavora, g.fermo, !!g.conferma, !!g.barra]);
       if (f === mostrata) return;
       mostrata = f;
       risposta.replaceChildren();
