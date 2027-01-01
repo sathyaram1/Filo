@@ -186,7 +186,7 @@
     if (nellaGriglia().has(v.id)) return [...rimettiSotto, { etichetta: TOGLI, fai: () => togli(v) }];
     const piena = prova({ tipo: v.sistema ? 'aggiungi' : 'sposta', carta: v.id }).errore;
     return [
-      piena ? { etichetta: 'La griglia è piena: togli o rimpicciolisci un\'app', spenta: true } : { etichetta: 'Metti nella griglia', fai: () => X.rimettiInVista(v) },
+      piena ? { etichetta: 'La griglia è piena: togli o rimpicciolisci un\'app', verbo: 'add', spenta: true } : { etichetta: 'Metti nella griglia', fai: () => X.rimettiInVista(v) },
       ...rimettiSotto,
     ];
   }
