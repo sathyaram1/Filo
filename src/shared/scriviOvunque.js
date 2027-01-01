@@ -65,7 +65,7 @@
   const ePagina = (voce) => PAGINA.test(String(voce || ''));
   const leggibile = (voce) => (ePagina(voce) ? voce : N().leggibile(voce));
 
-  const api = { DEFAULT, LIMITI, daScritto, voceDi, vociPer, opzioni, cambia, ePagina, leggibile };
+  const api = { LIMITI, daScritto, voceDi, vociPer, opzioni, cambia, ePagina, leggibile };
   global.SN_SCRIVI_OVUNQUE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
