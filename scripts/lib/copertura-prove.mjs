@@ -22,20 +22,25 @@ function segui(app, prova, dir, { accumula: accumulaIn, comeIndirizzi }) {
   const sessioni = new Set();
   const accumula = (res) => accumulaIn(viste, res);
   const prendi = () => Promise.all([...sessioni].map((s) => s.send('Profiler.takePreciseCoverage').then(accumula, () => sessioni.delete(s))));
-  const aggancia = async (page) => {
+  const aggancia = async (bersaglio) => {
     try {
-      const s = await app.context().newCDPSession(page);
+      const s = await app.context().newCDPSession(bersaglio);
       await s.send('Profiler.enable');
       await s.send('Profiler.startPreciseCoverage', { callCount: false, detailed: false });
       sessioni.add(s);
-      page.once('close', () => sessioni.delete(s));
     } catch (_) {}
+  };
+  const agganciaPagina = (page) => {
+    aggancia(page);
+    // Un riquadro di un altro sito sta in un processo suo, che la pagina non registra; di uno che sta nel suo la sessione
+    // non si apre.
+    page.on('framenavigated', (f) => { if (f.parentFrame()) aggancia(f); });
   };
   let contesto = null;
   try { contesto = app.context(); } catch (_) {}
   if (contesto) {
-    for (const p of contesto.pages()) aggancia(p);
-    contesto.on('page', aggancia);
+    for (const p of contesto.pages()) agganciaPagina(p);
+    contesto.on('page', agganciaPagina);
   }
   const timer = setInterval(() => { prendi().catch(() => {}); }, OGNI_MS);
   timer.unref?.();
