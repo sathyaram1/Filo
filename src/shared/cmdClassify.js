@@ -256,6 +256,7 @@
       const arrivati = [...c.fiducia.arrivati, ...note.arrivati];
       const interno = costoDettaglio(comando, ctx && typeof ctx === 'object' ? Object.assign(Object.create(ctx), altrove, { arrivati }) : ctx, conto);
       sale(interno);
+      if (interno.altrui) note.altrui = true;
       for (const f of interno.esce) note.esce.add(f);
       for (const f of interno.cestino) note.cestino.add(f);
       for (const [f, s] of Object.entries(interno.servono)) note.servono.set(f, s);
