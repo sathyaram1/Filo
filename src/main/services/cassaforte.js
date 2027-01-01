@@ -293,25 +293,26 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
     });
   }
 
-  const conAltra = (id, fn) => cambia((d) => {
+  // `fn(voce, posto)` rende la voce cambiata; `posto` è quello dell'altra password, -1 se non c'è.
+  const conAltra = (id, quale, fn) => cambia((d) => {
     const i = d.accessi.findIndex((x) => x.id === id);
     if (i < 0) return { ok: false, code: 'assente', error: 'Questa voce non c’è più.' };
-    return fn(d, i, d.accessi[i]);
+    const r = fn(d.accessi[i], (d.accessi[i].altre || []).findIndex((a) => a.id === quale));
+    if (!r) return { ok: false, code: 'assente', error: 'Quella password non c’è più.' };
+    const { voce, ...esito } = r;
+    d.accessi[i] = voce;
+    return { ok: true, ...esito };
   });
 
-  // Si scambiano: la password di prima resta accanto, e rifarlo riporta tutto com'era.
-  const usaAltra = (id) => conAltra(id, (d, i, v) => {
-    if (!v.altra) return { ok: false, code: 'assente', error: 'Quella password non c’è più.' };
-    const diQui = v.altra.da === '';
-    d.accessi[i] = { ...v, password: v.altra.password, modificato: ora(), altra: { password: v.password, da: diQui ? testo(v.altra.era) : '', era: v.altra.da, quando: v.altra.quando } };
-    return { ok: true };
+  // Si scambiano: la password di prima resta accanto, allo stesso posto, e rifarlo riporta tutto com'era.
+  const usaAltra = (id, quale) => conAltra(id, quale, (v, j) => {
+    if (j < 0) return null;
+    const a = v.altre[j];
+    return { voce: { ...v, password: a.password, da: a.da, modificato: ora(), altre: v.altre.with(j, { ...a, password: v.password, da: testo(v.da) }) } };
   });
 
-  const mettiAltra = (id, altra) => conAltra(id, (d, i, v) => {
-    const { altra: tolta, ...resto } = v;
-    d.accessi[i] = altra ? { ...resto, altra } : resto;
-    return { ok: true, tolta: tolta || null };
-  });
+  const togliAltra = (id, quale) => conAltra(id, quale, (v, j) => (j < 0 ? null : { voce: { ...v, altre: v.altre.toSpliced(j, 1) }, tolta: v.altre[j], posto: j }));
+  const rimettiAltra = (id, altra, posto) => conAltra(id, altra.id, (v, j) => ({ voce: j >= 0 ? v : { ...v, altre: (v.altre || []).toSpliced(posto, 0, altra) } }));
 
   return {
     leggi,
