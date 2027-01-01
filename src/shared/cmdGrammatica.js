@@ -54,6 +54,7 @@
         else if (this.vede('\\\n')) this.i += 2;
         else if (this.s[this.i] === '#') {
           const f = this.s.indexOf('\n', this.i);
+          this.commenti.push([this.i, f < 0 ? this.s.length : f]);
           this.i = f < 0 ? this.s.length : f;
         } else return;
       }
