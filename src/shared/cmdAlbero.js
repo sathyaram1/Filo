@@ -601,9 +601,11 @@
 
   // La riga coi soli comandi, uno per riga coi suoi tubi, senza commenti, parole della shell e variabili di lingua: cicli e
   // condizioni valgono ciò che contengono. Una voce per lettura: `cicli`, i valori scritti di ogni variabile di `for`; `aTratti`,
-  // se qualcosa può partire o no. null se una parte si sa solo eseguendo.
+  // se qualcosa può partire o no. null se una parte si sa solo eseguendo. Un ciclo che cambia cartella si ripete giro per giro: il
+  // `cd` di un giro vale in quello dopo, e uno che non si sa quanto duri risale al più tutta la cartella di partenza.
   function righePiatte(cmd, c) {
-    const tutte = alberi(senzaCommentiPosix(cmd, c), c).map((lista) => lista && piatta(lista));
+    const giri = ((c.cwd && c.cwd.segs) || []).length + 8;
+    const tutte = alberi(senzaCommentiPosix(cmd, c), c).map((lista) => lista && piatta(lista, giri));
     return tutte.every((p) => p && p.nota) ? tutte : null;
   }
   const nomina = (n, elenchi) => { const nome = programOf(testoDellaParola(n.parole[0]) || ''); return elenchi.some((e) => e.has(nome)); };
