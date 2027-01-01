@@ -212,9 +212,9 @@ test('livello 3 con un testo lungo: Invio e clic portano avanti il testo, e in f
   expect(await page.evaluate(() => window.__typedResult)).toBe(true);
 });
 
-// #479, #1313 — scaricare un file è costo 2 (un OK); farlo atterrare fra le chiavi, che lo dica il nome, la cartella o
-// un `cd ~/.ssh` fatto prima (subito, senza chiedere niente), è costo 4: dopo una lettura non parte. Il popup dice DOVE
-// il comando agisce: nel testo del comando la cartella non compare.
+// #479, #1313 — scaricare un file è costo 2 (qui il guardiano non risponde: un OK); farlo atterrare fra le chiavi, che lo
+// dica il nome, la cartella o un `cd ~/.ssh` fatto prima (subito, senza chiedere niente), è costo 4. Il popup dice DOVE il
+// comando agisce: nel testo del comando la cartella non compare.
 test('#479: scaricare chiede un OK, dentro le chiavi è un costo 4, e il popup dice dove', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
   // La modalità terminale è il gate hard: senza, nessun comando arriva al livello.
