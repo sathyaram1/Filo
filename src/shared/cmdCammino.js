@@ -43,8 +43,9 @@
     const guarda = (testo, s) => {
       const k = `${testo}\n${chiaveCwd(s.c)}\n${!!s.c.soloDentro}\n${/\$/.test(testo) ? JSON.stringify(Object.entries(s.valori).sort()) : ''}`;
       if (!fatte.has(k)) {
-        if ((visite += 1) > VISITE_MAX) throw new Troppo();
-        fatte.set(k, visita(testo, s));
+        const dove = visita(testo, s);
+        if ((visite += dove.length) > VISITE_MAX) throw new Troppo();
+        fatte.set(k, dove);
       }
       return fatte.get(k);
     };
