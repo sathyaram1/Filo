@@ -24,8 +24,7 @@ test('r1: una prova che apre un sito è nominata per un cambio al codice che Fil
   await page.waitForTimeout(6500);
 
   const regs = readdirSync(REG).filter((n) => n.endsWith('.json')).map((n) => JSON.parse(readFileSync(join(REG, n), 'utf8')));
-  // Le pagine scrivono alla chiusura dell'app: qui basta il main, che conosce ogni pacchetto che consegna ai siti, o le
-  // pagine se hanno già scritto. Per non dipendere da quando, l'app si chiude e si rilegge nel caso dopo.
+  // Le pagine scrivono alla chiusura dell'app: la mappa la guarda il caso dopo.
   expect(regs.length).toBeGreaterThan(0);
 });
 
