@@ -398,6 +398,13 @@ class PropostaEmail {
     if (!riga) return;
     const uguale = (r) => r.tipo === riga.tipo && r.id === riga.id && r.testo === riga.testo;
     if (!frameVivo(c.frame) || origineDi(c.frame) !== c.origine || !this._righe(c).some(uguale)) { this.fine(); return; }
+    // Non riempie niente: apre la scheda del sì, e il campo torna a proporre quando l'utente ci rientra.
+    if (riga.tipo === 'porta') {
+      c.chiusa = true;
+      this.posa();
+      portaQui(this.win);
+      return;
+    }
     const valori = Righe.valoriDi(riga, c);
     if (!valori.length) { this.fine(); return; }
     // I tipi che la voce sa riempire dicono solo dove portare il fuoco: gli altri valori non partono.
