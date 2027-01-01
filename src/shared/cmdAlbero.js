@@ -9,6 +9,8 @@
     leggiPosix, testoDellaParola, NonSiLegge, classificaTubo, nonSiSa, gruppoComeArgomento, forseDash, graffe, argomenti, dopoIlCd,
     chiaveCwd, programOf, dequote, mascheraSeparatori, rimettiSeparatori,
   } = P;
+  // Di un documento in ingresso stampano il testo, o non lo guardano.
+  const LEGGONO = [P.LETTORI, P.STAMPANO, P.SOLO_NOMI];
 
   const CARTELLE_MAX = 8;
   // Le misure di tutti i giri di tutti i cicli di una riga: annidati si moltiplicano, e il conto gira nel main.
