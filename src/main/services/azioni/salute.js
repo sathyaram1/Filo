@@ -52,7 +52,7 @@ async function azioneSalute(action) {
   }
   if (op === 'spazio') { const r = await Salute.chiHaPreso(); return si({ esito: r.esito, da: r.da ? S.data(r.da) : '' }); }
   if (op === 'trovati') {
-    const r = await Salute.dimmi({ argomento: Object.hasOwn(S.ARGOMENTI, String(action.argomento || '')) ? action.argomento : '' });
+    const r = await Salute.dimmi({ argomento: action.gruppo === 'password' ? 'password' : action.gruppo === 'avvio' ? 'programmi' : '' });
     return si({ trovata: r.trovata, altre: r.altre, lettura: r.lettura.stato });
   }
   if (op === 'leggi_tutto') { const r = await Salute.leggiTutto(); return r.ok ? si({ aspetta: !!r.aspetta }) : no(r.error); }
