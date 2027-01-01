@@ -99,7 +99,15 @@ function toastFallito(d, altri, r) {
 }
 
 // Collega `d` togliendo l'audio agli `altri`; se non riesce, gli altri tornano com'erano. → { ok, gia?, r }
+// Lo dice il toast: l'avviso al centro (#4306) tace, salvo per chi si era collegato da solo, che il toast non ha.
 async function collegaAlPosto(d, altri, via) {
+  const centro = globalThis.SN_AVVISI_CENTRO_MAIN;
+  const ids = [d, ...altri].map((x) => x.indirizzo);
+  if (centro) centro.taci(ids);
+  let esito = null;
+  try { return (esito = await collegaOra(d, altri, via)); } finally { if (centro) centro.libera(ids, { mostra: !!(esito && esito.ok && esito.gia) }); }
+}
+async function collegaOra(d, altri, via) {
   const scollegati = [];
   for (const x of altri) {
     const s = await comanda(richiesta(x, false), via);

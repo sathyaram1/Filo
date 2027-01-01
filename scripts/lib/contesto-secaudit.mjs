@@ -1,6 +1,6 @@
-// Ciò che il controllo di sicurezza riceve oltre al diff (#3802): l'origine del lavoro (#3430), l'esito del controllo prima
-// e i soli file da rileggere. Un campo fuori forma si ignora intero: il controllo legge tutto, col sospetto pieno.
-// Nessun altro campo passa: da qui non deve arrivargli testo del feedback.
+// Ciò che il controllo di sicurezza riceve oltre al diff (#3802): l'origine del lavoro (#3430), l'esito del controllo prima,
+// i soli file da rileggere e la richiesta, se l'ha decisa l'owner (#4312). Un campo fuori forma si ignora intero: il
+// controllo legge tutto, col sospetto pieno. Nessun altro campo passa: di altri testi del feedback non deve arrivargliene.
 
 import { codiceNuovo, inBusta } from './busta.mjs';
 
@@ -48,6 +48,14 @@ function soloFile(x) {
   return { app: x.app, server: x.server, gesto: x.gesto };
 }
 
+// La manda il server solo se l'owner l'ha scritta o dichiarata fidata, e nessuno l'ha cambiata dopo (fidatoDallOwner.js).
+function richiesta(x) {
+  if (!oggetto(x) || typeof x.testo !== 'string' || !x.testo.trim() || typeof x.titolo !== 'string') return null;
+  const codice = codiceNuovo(x.titolo, x.testo);
+  const busta = (nome, testo) => inBusta(`${nome} della richiesta che l'owner ha deciso`, testo, codice);
+  return { ...(x.titolo.trim() ? { titolo: busta('Titolo', x.titolo) } : {}), testo: busta('Testo', x.testo) };
+}
+
 // Le calcola il server (origineDelLavoro.js): un valore che non è fra questi vale `altro`, mai di più.
 export const ORIGINI = Object.freeze(['owner', 'manutentore', 'altro']);
 
@@ -56,5 +64,6 @@ export function contestoSecaudit(ctx) {
   const prec = controlloPrecedente(ctx && ctx.controlloPrecedente);
   const solo = soloFile(ctx && ctx.soloFile);
   const origine = ORIGINI.includes(ctx && ctx.origine) ? ctx.origine : 'altro';
-  return { origine, ...(prec ? { controlloPrecedente: prec } : {}), ...(solo ? { soloFile: solo } : {}) };
+  const chiesto = richiesta(ctx && ctx.richiesta);
+  return { origine, ...(chiesto ? { richiesta: chiesto } : {}), ...(prec ? { controlloPrecedente: prec } : {}), ...(solo ? { soloFile: solo } : {}) };
 }

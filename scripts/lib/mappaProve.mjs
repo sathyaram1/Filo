@@ -9,11 +9,11 @@ import { iniziDiRiga, rigaDi, traduttore } from './indirizzi-prove.mjs';
 export const VERSIONE_MAPPA = 1;
 export const SEGNO_RIGA = '[mappa-prove]';
 const PEZZO = 8000;
-// Una funzione che eseguono più prove di così (l'avvio, la barra) non ne sceglie nessuna: con la suite di dicembre 2026,
-// 1.115 prove, lanciarle sarebbe da un quinto a tutta. È l'eccezione a «tutte le prove che ci passano» di D-339.
+// Una funzione che eseguono più prove di così (l'avvio, la barra) non ne sceglie nessuna: non dice chi la prova, e a un
+// ritocco all'avvio, 3 minuti di prove sue, aggiungerebbe fino al tempo massimo prove prese a caso dalla suite.
 export const SOGLIA_TROPPE = 200;
-// Chi legge una tabella intera, non la voce cambiata, vale come prova di quella voce solo se lo eseguono in pochi.
-export const SOGLIA_TABELLA_INTERA = 25;
+// La chiave di una voce che nominano più prove di così (`id`, `testo`) è una parola comune: non dice chi prova la voce.
+const NOME_COMUNE = 25;
 
 /**
  * Le registrazioni di una parte della suite, una per prova: i lanci della stessa prova (un'app per caso, main e
@@ -241,18 +241,16 @@ export function rigaSullaMappa(r, blocchi) {
 /**
  * Gli spec che passano dalle righe cambiate. `cambi`: Map file → righe nella numerazione della mappa, o null per il
  * file intero, cioè tutte le sue funzioni. Ogni riga prende la funzione più stretta che la contiene fra quelle eseguite:
- * `funzione` se è una funzione vera eseguita da non più di `soglia` spec, `larga` se la eseguono in troppi per dire chi
- * la prova, `file` se è solo il caricamento del modulo. Con `sorgente(rel)` (il testo al commit della mappa) una
- * riga fuori dalle funzioni vale anche per le funzioni che leggono i nomi che dichiara, tolti quelli rimasti uguali in
- * `adesso(rel)` (chiLegge); chi legge la tabella intera è specifico solo fino a `sogliaIntera` spec. Una regola sola
- * decide chi, fra gli spec non specifici, si lancia comunque (`nome`): quelli che nominano la cosa cambiata, col nome
- * del file (`omonime(rel)`, `tests/<nome>`) o con la chiave della voce nel testo.
- * Ordine: per livello, poi quanto il legame è stretto (insiemi piccoli pesano di più), poi i più brevi. `senzaProve`: i
- * file che nessuna prova carica.
+ * `funzione` se è una funzione vera, `larga` se la eseguono più di SOGLIA_TROPPE spec, `file` se è solo il caricamento
+ * del modulo. Con `sorgente(rel)` (il testo al commit della mappa) una riga fuori dalle funzioni vale anche per le
+ * funzioni che leggono i nomi che dichiara, tolti quelli rimasti uguali in `adesso(rel)` (chiLegge). Uno spec non
+ * specifico vale lo stesso (`nome`) se nomina la cosa cambiata, col nome del file (`omonime(rel)`: spec → quanto è suo)
+ * o con la chiave della voce nel testo.
+ * `nome`, `stretto` e `peso` servono all'ordine (piuVicine). `senzaProve`: i file che nessuna prova carica.
  */
-export function proveDelCambio(mappa, cambi, { soglia = SOGLIA_TROPPE, sogliaIntera = SOGLIA_TABELLA_INTERA, sorgente = null, adesso = undefined, omonime = null } = {}) {
+export function proveDelCambio(mappa, cambi, { sorgente = null, adesso = undefined, omonime = () => new Map() } = {}) {
   const punti = new Map();
-  const nominano = new Set();
+  const nominano = new Map();
   const senzaProve = [];
   const nomiDellaProva = new Map();
   const nomina = (p, k) => {
@@ -262,9 +260,10 @@ export function proveDelCambio(mappa, cambi, { soglia = SOGLIA_TROPPE, sogliaInt
   const dai = (insieme, livello, rel) => {
     const chi = mappa.insiemi[insieme] || [];
     for (const p of chi) {
-      const v = punti.get(p) || { livello: 'file', peso: 0, file: new Set() };
+      const v = punti.get(p) || { livello: 'file', stretto: 0, peso: 0, file: new Set() };
       if (ORDINE[livello] < ORDINE[v.livello]) v.livello = livello;
-      v.peso += 1 / Math.max(1, chi.length);
+      if (livello === 'funzione') v.stretto = Math.max(v.stretto, 1 / chi.length);
+      v.peso += 1 / chi.length;
       v.file.add(rel);
       punti.set(p, v);
     }
@@ -275,7 +274,7 @@ export function proveDelCambio(mappa, cambi, { soglia = SOGLIA_TROPPE, sogliaInt
     if (!interi.has(rel)) interi.set(rel, mappa.file[rel].funzioni.reduce((m, x) => Math.max(m, x[1]), 1));
     return a - da + 1 < 0.9 * interi.get(rel);
   };
-  const livelloDi = (insieme, massimo) => (mappa.insiemi[insieme].length > massimo ? 'larga' : 'funzione');
+  const livelloDi = (insieme) => (mappa.insiemi[insieme].length > SOGLIA_TROPPE ? 'larga' : 'funzione');
   const funzioneDi = (rel, r) => {
     const { funzioni } = mappa.file[rel];
     let meglio = null;
@@ -290,13 +289,12 @@ export function proveDelCambio(mappa, cambi, { soglia = SOGLIA_TROPPE, sogliaInt
     if (!f) { senzaProve.push(rel); continue; }
     if (!righe) {
       dai(f.carico, 'file', rel);
-      for (const x of f.funzioni) if (vera(rel, x)) dai(x[2], livelloDi(x[2], soglia), rel);
+      for (const x of f.funzioni) if (vera(rel, x)) dai(x[2], livelloDi(x[2]), rel);
       continue;
     }
     const { lette, chiavi } = sorgente ? chiLegge({ rel, righe, file: Object.keys(mappa.file), sorgente, adesso, dentro: (g, r) => funzioneDi(g, r).vera }) : { lette: [], chiavi: [] };
     const prese = new Set();
-    // Le letture larghe per ultime: una funzione letta anche per la voce cambiata resta fra le specifiche.
-    for (const [g, r, largo] of [...righe.map((x) => [rel, x, false]), ...lette.filter((x) => !x[2]), ...lette.filter((x) => x[2])]) {
+    for (const [g, r] of [...righe.map((x) => [rel, x]), ...lette]) {
       const { meglio, vera: eseguita } = funzioneDi(g, r);
       // Chi carica un altro file che legge il nome non passa per forza da lui: conta solo chi esegue la funzione.
       if (g !== rel && !eseguita) continue;
@@ -304,30 +302,44 @@ export function proveDelCambio(mappa, cambi, { soglia = SOGLIA_TROPPE, sogliaInt
       if (prese.has(chiave)) continue;
       prese.add(chiave);
       const insieme = meglio ? meglio[2] : f.carico;
-      const livello = eseguita ? livelloDi(insieme, largo ? sogliaIntera : soglia) : 'file';
-      dai(insieme, livello, rel);
-      // Una chiave che nominano in tanti (`id`, `testo`) non distingue nessuno.
-      for (const k of livello === 'larga' ? chiavi : []) {
+      dai(insieme, eseguita ? livelloDi(insieme) : 'file', rel);
+      for (const k of eseguita ? chiavi : []) {
         const chi = mappa.insiemi[insieme].filter((p) => nomina(p, k));
-        if (chi.length <= sogliaIntera) for (const p of chi) nominano.add(p);
+        if (chi.length > NOME_COMUNE) continue;
+        for (const [p, q] of quantoSuo(chi, (x) => mappa.prove[x].ms)) nominano.set(p, Math.max(nominano.get(p) || 0, q));
       }
     }
   }
-  const nomi = new Map([...cambi.keys()].map((rel) => [rel, new Set(omonime ? omonime(rel) : [])]));
-  for (const [p, v] of punti) {
-    const spec = mappa.prove[p].spec.replace(/\.spec\.m?js$/, '');
-    if (v.livello !== 'funzione' && (nominano.has(p) || [...v.file].some((rel) => nomi.get(rel).has(spec)))) v.livello = 'nome';
-  }
-  const prove = [...punti].map(([p, v]) => ({ spec: mappa.prove[p].spec, ms: mappa.prove[p].ms, livello: v.livello, peso: v.peso, file: [...v.file] }));
-  return { prove: prove.sort(primaILegati), senzaProve };
+  const prove = [...punti].map(([p, v]) => {
+    const { spec, ms } = mappa.prove[p];
+    const suoi = [...v.file].map((rel) => omonime(rel).get(spec.replace(/\.spec\.m?js$/, '')));
+    const nomina = nominano.has(p) || suoi.some((x) => x !== undefined);
+    return { spec, ms, livello: v.livello !== 'funzione' && nomina ? 'nome' : v.livello, nome: Math.max(nominano.get(p) || 0, ...suoi.map((x) => x || 0)), stretto: v.stretto, peso: v.peso, file: [...v.file] };
+  });
+  return { prove, senzaProve };
 }
 
-/** Per livello, poi quanto il legame è stretto, poi i più brevi (quelli mai misurati dopo). */
-export function primaILegati(a, b) {
-  return ORDINE[a.livello] - ORDINE[b.livello] || b.peso - a.peso || (a.ms || Number.MAX_VALUE) - (b.ms || Number.MAX_VALUE) || a.spec.localeCompare(b.spec);
+const breve = (ms) => ms || Number.MAX_VALUE;
+
+/**
+ * Fra chi porta lo stesso nome il più breve vale 1, il secondo 1/2 e così via: col tempo contato ogni file e ogni voce
+ * cambiata ha la sua prima prova avanti alla seconda di un altro. PURA. → Map voce → quanto
+ */
+export function quantoSuo(elenco, ms) {
+  return new Map([...elenco].sort((a, b) => breve(ms(a)) - breve(ms(b))).map((x, i) => [x, 1 / (i + 1)]));
 }
 
-/** Dal più specifico al più largo; `regola` e `area` li mette spec-che-usano.mjs, dove la mappa non sa. */
+/**
+ * L'ordine in cui le prove si scelgono: chi porta il nome del file o della voce (quantoSuo), poi chi passa dalla funzione
+ * eseguita da meno prove, poi chi passa da più cose cambiate, poi le più brevi (quelle mai misurate dopo). In fondo i
+ * livelli che non si lanciano.
+ */
+export function piuVicine(a, b) {
+  return SI_LANCIA.has(b.livello) - SI_LANCIA.has(a.livello) || b.nome - a.nome || (a.nome ? breve(a.ms) - breve(b.ms) : 0)
+    || b.stretto - a.stretto || b.peso - a.peso || breve(a.ms) - breve(b.ms) || a.spec.localeCompare(b.spec);
+}
+
+/** Dal legame più stretto al più largo; `regola` e `area` li mette spec-che-usano.mjs, dove la mappa non sa. */
 export const ORDINE = { funzione: 0, nome: 1, regola: 2, area: 3, larga: 4, file: 5 };
-/** I livelli che finish:check lancia: gli altri li corre la suite su main. */
+/** I livelli fra cui sceglie finish:check, finché c'è tempo: gli altri li corre la suite su main. */
 export const SI_LANCIA = new Set(['funzione', 'nome', 'regola']);

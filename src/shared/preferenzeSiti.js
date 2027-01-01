@@ -69,6 +69,32 @@
     };
   }
 
+  // #4303 — dove la barra di chi scrive non compare: un sito, o una pagina di Filo (filo://history).
+  function sitiSenzaBarra() {
+    const percorso = 'scriviOvunque.siti';
+    const nome = 'Siti dove la barra non si apre scrivendo';
+    return {
+      ...elenco({
+        keys: ['siti_senza_barra', 'siti senza barra', 'siti dove la barra non si apre', 'siti dove la barra è spenta',
+          'non aprire la barra su questo sito', 'riaccendi la barra sul sito', 'scriviovunque.siti'],
+        percorso,
+        nome,
+        aiuto: 'siti (coi sottodomini) dove la barra per chiedere a Filo non compare quando si scrive fuori da una casella: «non aprire '
+          + 'la barra qui» è aggiungi, «riaccendila» è togli. Una pagina di Filo si scrive filo://history. Per quello che è davanti: «questo sito»',
+      }),
+      costo: 1,
+      build(v) {
+        const o = opElenco(v, null, global.SN_SCRIVI_OVUNQUE.daScritto);
+        if (!o || o.rifiuto) return o;
+        const lista = o.voci.map(global.SN_SCRIVI_OVUNQUE.leggibile).join(', ');
+        const label = o.op === 'aggiungi' ? `La barra non si apre più scrivendo su ${lista}`
+          : o.op === 'togli' ? `La barra si apre di nuovo scrivendo su ${lista}`
+            : (o.voci.length ? `${nome} → solo ${lista}` : `${nome} → svuota l'elenco`);
+        return { partial: nidifica(percorso, o.voci), label, elenco: { percorso, op: o.op, voci: o.voci, nome } };
+      },
+    };
+  }
+
   // #967 — i siti di cui l'utente si fida: lì l'avviso «sospetto» non torna. Aggiungerne uno abbassa una difesa (costo 3
   // e la parola «conferma», decisione dell'owner D48); toglierlo la rialza (costo 1). La voce è quella del «Continua»
   // (SN_SAFEBROWSE.voceFidata, nel main): il sito, o la pagina su una piattaforma dove chiunque pubblica.
@@ -318,6 +344,7 @@
       }),
       costo: 1,
     },
+    sitiSenzaBarra(),
   ];
 
   global.SN_PREFERENZE_SITI = { VOCI_BLOCCHI, VOCI_FIDATI, VOCI_FILO };

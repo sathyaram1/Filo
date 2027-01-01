@@ -336,6 +336,11 @@ module.exports = function register(on, ctx) {
   on(MSG.SISTEMA_ABBINA_RISPOSTA, require('./origine').soloFilo(async (msg) => require('../bluetoothNuovi').risposta(msg)));
   // #2398 — «Collega» o «Annulla» sul toast di un dispositivo Bluetooth che si è acceso.
   on(MSG.BLUETOOTH_ACCESO, require('./origine').soloFilo(async (msg) => require('../bluetoothAccesi').azione(msg)));
+  // #4306 — gli avvisi al centro dello schermo.
+  const Centro = require('../avvisiCentro');
+  on(MSG.AVVISI_CENTRO_VOCI, soloDaFilo(async () => ({ ok: true, voci: Centro.disponibili() })));
+  on(MSG.AVVISI_CENTRO_ESEMPIO, soloDaFilo(async (msg) => ({ ok: Centro.mostraCampo(String(msg.campo || ''), msg.valore) })));
+  on(MSG.AVVISI_CENTRO_WINDOWS, soloDaFilo(async (msg) => Centro.scambiaWindows(msg.windows === true)));
   on(MSG.SISTEMA_APRI_IMPOSTAZIONI, require('./origine').soloFilo(async (msg) => {
     const C = require('../comandiSistema');
     // `pannello` (bluetooth, wifi, audio) lo traduce il main per la piattaforma; `chiave` è già una voce dell'elenco.

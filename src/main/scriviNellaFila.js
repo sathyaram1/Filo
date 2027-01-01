@@ -32,6 +32,13 @@ function carattere(i) {
   return k;
 }
 
+// Chi preme nella pagina vuole scrivere lì. Il riquadro di un altro sito (accesso, pagamenti) non passa da `input-event`,
+// e un dito nemmeno da qui: quello lo dice il preload (prima-lettera.js).
+function alPremere(wc, fn) {
+  wc.on('before-mouse-event', (_e, i) => { if (i && i.type === 'mouseDown') fn(); });
+  try { wc.ipc.on('filo:dito', () => fn()); } catch (_) {}
+}
+
 let bozzaRipresa = false;
 
 class ScriviNellaFila {
@@ -192,9 +199,10 @@ class ScriviNellaFila {
       if (principale) tab._campiInUso.clear(); else tab._campiInUso.delete(`${processId}:${routingId}`);
     });
     wc.on('input-event', (_e, input) => {
+      if (input.type === 'mouseMove' && tab.id === this.tm.activeId && !this.attivo) this.sopra = '';
+    });
+    alPremere(wc, () => {
       if (tab.id !== this.tm.activeId) return;
-      if (input.type === 'mouseMove') { if (!this.attivo) this.sopra = ''; return; }
-      if (input.type !== 'mouseDown') return;
       this.svuotato = false;
       if (this.nata === tab.id) this.nata = null;
       this._smetti();
@@ -516,4 +524,4 @@ class ScriviNellaFila {
   }
 }
 
-module.exports = { ScriviNellaFila };
+module.exports = { ScriviNellaFila, MODIFICATORI, carattere, alPremere };

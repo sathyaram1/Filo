@@ -51,7 +51,9 @@ function foglie(o, base = '', out = []) {
 const CAMPIONI = ['scuro', 'grande', 'sì', 'no', '12', '0,5', '1', 'privacy', 'automatico', 'off', 'openrouter',
   'sk-or-v1-abcdefgh1234', '20 euro', 'più vivaci', 'delicata', 'media', 'powershell', 'Rispondi breve.', 'automatica',
   'aggiungi esempio.it', 'nessuno', 'Excel: usa', 'Chat con Filo: deepseek', 'Chat con Filo: predefinito', 'tutto', 'sanità', 'y youtube.com', 'e editor',
-  'non guardare più le ricerche della home', 'bollette = enel energia', 'settimana', 'Condividi: nessuna'];
+  'non guardare più le ricerche della home', 'bollette = enel energia', 'settimana', 'Condividi: nessuna', 'taci Cuffie'];
+// I dispositivi li conosce il processo principale (#4306).
+globalThis.SN_AVVISI_CENTRO_MAIN ||= { trovaDispositivo: (nome) => ({ id: 'AA:BB', nome }) };
 // Gli argomenti della riflessione li conosce il processo principale, che ne legge i testi.
 const ARGOMENTI = path.join(radice, 'src', 'argomenti');
 globalThis.SN_RIFLESSIONE.conosci(fs.readdirSync(ARGOMENTI).filter((f) => f.endsWith('.txt'))
@@ -330,6 +332,9 @@ test('la pagina Preferenze salva esattamente le voci della fonte unica', () => {
   const lettore = fs.readFileSync(path.join(radice, 'src/pages/preferences/preferences-lettore.js'), 'utf8');
   for (const m of lettore.match(/const CAMPI = .*/)[0].matchAll(/k: '([a-zA-Z.]+)'/g)) salvati.add(m[1]);
   for (const x of globalThis.SN_PREFERENZE_LETTORE.VOCI) salvati.add(x.k);
+  // Gli avvisi al centro (#4306) tengono i loro campi in due mappe, per tipo di controllo.
+  const centro = fs.readFileSync(path.join(radice, 'src/pages/preferences/preferences-avvisiCentro.js'), 'utf8');
+  for (const k of ['soglie', ...Object.keys(C.DEFAULT_SETTINGS.avvisiCentro).filter((x) => new RegExp(`\\b${x}: (?:'|\\{ id:)`).test(centro))]) salvati.add(`avvisiCentro.${k}`);
   const voci = new Set(Object.values(V.campi('preferences')));
   assert.deepEqual([...voci].filter((p) => !salvati.has(p)), [], 'voci che la pagina non sa salvare');
   assert.deepEqual([...salvati].filter((p) => !voci.has(p)), [], 'campi della pagina senza voce');
@@ -440,8 +445,8 @@ test('una chiave detta a metà che indica più voci è un rifiuto con le chiavi,
   assert.deepEqual(P.buildPreferencePartial('adblocker', false).partial, { security: { adblock: { enabled: false } } });
   assert.deepEqual(P.buildPreferencePartial('tracker', false).partial, { security: { adblock: { enabled: false } } });
   // Ogni chiave dichiarata resta raggiungibile da sola.
-  for (const s of P.PREF_SETTERS) {
-    const r2 = P.buildPreferencePartial(s.keys[0], 'x');
+  for (const s of P.PREF_SETTERS.filter((x) => !(typeof x.nascosta === 'function' && x.nascosta()))) {
+    const r2= P.buildPreferencePartial(s.keys[0], 'x');
     assert.ok(!(r2 && r2.rifiuto && /più impostazioni/.test(r2.rifiuto)), `${s.keys[0]} risulta ambigua`);
   }
 });

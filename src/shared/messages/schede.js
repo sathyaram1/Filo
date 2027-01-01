@@ -144,6 +144,10 @@
     CHAT_ACCANTO_PREPARA: 'chat_accanto_prepara',    // main → chat accanto { riferimento?, invia? }
     CHAT_ACCANTO_FUOCO: 'chat_accanto_fuoco',        // main → chat accanto: il cursore nella casella
     CHAT_ACCANTO_CHIUDI: 'chat_accanto_chiudi',      // chat accanto → main: la sua X
+    // La chat accanto ridotta alla sola casella, aperta scrivendo fuori da un campo (#4303). main → chat { op: modo|scheda|
+    // aperta|chiusa|scordata|casella|azione, … }; chat → main { op: stato|esc|inviata|metti|spegni|menu|etichetta|… }.
+    CHAT_ACCANTO_BARRA: 'chat_accanto_barra',
+    SCRIVI_OVUNQUE_SITO: 'scrivi_ovunque_sito',      // solo Filo: { voce: sito o filo://pagina, spenta } → { ok, cambiata }
     // L'Aiuto di un sito sta nello strato (#1509.3) e lavora sulla pagina sotto: lo strato chiede, il frame principale
     // della pagina fa e risponde; la pagina gli manda i gesti dell'utente sui passi indicati.
     AIUTO_ALLA_PAGINA: 'aiuto_alla_pagina',          // solo dallo strato: { op, args } → { ok, esito }

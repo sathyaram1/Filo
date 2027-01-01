@@ -405,7 +405,7 @@ test('#2986 — la sezione del computer dice shell vera e regole solo a terminal
   const clic = ['cercare in una cartella intera', 'leggere fuori dalla cartella personale', 'creare, copiare o spostare file',
     'git che cambia qualcosa', 'curl', 'scaricare (wget)', 'un pacchetto molto usato'];
   // #1313 — scaricare è costo 2; il pacchetto poco usato e il codice arrivato da fuori stanno fra quelli da confermare.
-  const conferma = ['programmi che Filo non conosce', '${…}', 'backtick', 'redirezioni', '&', 'blocchi che chiamano altri comandi',
+  const conferma = ['programmi che Filo non conosce', '${…}', 'redirezioni (>)', 'blocchi che chiamano altri comandi',
     'pacchetti poco usati', 'codice scaricato o appena clonato',
     'opzioni che forzano o cancellano (--force, --hard, --delete, -rf)'];
   for (const shell of ['powershell', 'cmd', 'sh']) {
@@ -416,9 +416,11 @@ test('#2986 — la sezione del computer dice shell vera e regole solo a terminal
     assert.ok(riga('- Parte da solo').includes('anche in un tubo'), shell);
     assert.ok(riga('- Parte da solo').includes('| ; & < >'), shell);
   }
-  // In PowerShell più righe di sole letture partono da sole: la frase non c'è.
-  assert.ok(!C.regoleInBreve('powershell').includes('più righe'));
-  for (const shell of ['cmd', 'sh']) assert.ok(C.regoleInBreve(shell).includes('più righe'), shell);
+  // In PowerShell e in sh più righe di sole letture partono da sole: la frase non c'è. In sh anche backtick, `&` e `<`.
+  const senza = { powershell: ['più righe'], cmd: [], sh: ['più righe', 'backtick', ', &', ', <'] };
+  for (const [shell, frasi] of Object.entries(senza)) {
+    for (const f of ['più righe', 'backtick', ', &', ', <']) assert.equal(C.regoleInBreve(shell).includes(f), !frasi.includes(f), `${shell}: ${f}`);
+  }
 });
 
 test('il terminale dove scrive l\'utente resta il cmd di sempre: un programma della cartella parte per nome', SOLO_FUORI, async () => {

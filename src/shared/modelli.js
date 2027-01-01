@@ -895,9 +895,15 @@
     return bloccaLInterruttore ? 'pesi-aperti' : 'modelli';
   }
 
+  // §3.2 ricerca semantica: dimensione del vettore di indicizzazione
+  // (Matryoshka: 256 dim = buon compromesso qualità/peso), quantizzato a int8.
+  // L'archivio delle schede non ha tetti (patterns/un-archivio-che-cresce-sta-in-file-suoi-a-sole-aggiunte.md).
+  // QUALE modello indicizza NON si decide qui: è la funzione ARCHIVE_EMBED.
+  const EMBED_DIM = 256;
+
   // Le chiavi che constants.js mette su SN_CONST: un nome qui finisce lì, quelli di servizio restano dentro.
   return {
-    ACTION_LABELS, actionLabel, DEFAULT_MODEL_REGISTRY, DEFAULT_MODELS, EXCLUDED_PROVIDER_KINDS,
+    EMBED_DIM, ACTION_LABELS, actionLabel, DEFAULT_MODEL_REGISTRY, DEFAULT_MODELS, EXCLUDED_PROVIDER_KINDS,
     DEFAULT_EXCLUDED_PROVIDER_REASONS, hostPolicyViolation, MODEL_AUTHOR_PROVIDERS, modelProducer, unexcludedProducer,
     zdrCatalogFrom, isZdrHost, ritenzioneZeroRichiesta, hostSenzaRitenzione, giudizioCambioModello, missingExcludedProviders, providerIgnoreList, excludedProviderReasons, providerCoversCatalog,
     closestCatalogProvider, isOpenWeightsRef, OPEN_WEIGHTS_SUBSTITUTES, OPEN_WEIGHTS_EXTRA_EXCLUDED,

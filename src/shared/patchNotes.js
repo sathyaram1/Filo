@@ -16,6 +16,11 @@
         { testo: 'Gli strumenti della foto stanno in una griglia sul bordo destro: ferma lì il mouse ed esce, con i cursori della luce e i filtri provati sulla tua foto. Li trascini dove vuoi, il «+» mostra tutti gli altri, e col lucchetto la barra resta ferma senza coprire la foto.', segnalazione: 4298 },
         { testo: 'Su Windows «Sistema tutto» aggiorna anche Windows e i driver, compreso quello della scheda video, e toglie i programmi mai aperti che arrivano con la pubblicità. Windows ti chiede il permesso una volta sola, e il riavvio lo decidi tu. Un BIOS più nuovo Filo te lo propone a parte. Puoi anche chiederglielo: «il gioco va a scatti», «togli Opera».', segnalazione: 4269, apri: 'filo://preferences/preferences.html#sec-salute' },
         { testo: 'Le app della home riempiono la colonna, e quelle che hanno altro da dire si ingrandiscono dall\'angolo: l\'ora, i documenti, il volume. Il «+» le mostra tutte: un clic le usa, trascinarle le tiene. Se avevi già sistemato la griglia la ritrovi com\'era. Dal lucchetto in fondo le app si nascondono e la chat si allarga: tornano portando il mouse sul bordo destro.', segnalazione: 4310, apri: 'filo://newtab/' },
+        { testo: 'La batteria che cala, le cuffie che si collegano, la rete che cade: un simbolo te lo dice al centro dello schermo, sopra qualunque programma, e sparisce da solo mentre continui a scrivere. Su Windows prende il posto dell\'avviso del 10% da chiudere a mano. Ogni voce si spegne in Preferenze.', segnalazione: 4306, apri: 'filo://preferences/preferences.html#sec-avvisi-centro' },
+        { testo: 'Su qualunque sito comincia a scrivere senza cliccare niente: in basso compare la barra per chiedere a Filo con quello che scrivi. Invio manda, Esc chiude. I tasti che il sito usa restano suoi. Col tasto destro sulla barra la togli da un sito.', segnalazione: 4303, apri: 'filo://preferences/preferences.html#sec-scrivi-ovunque' },
+      ],
+      fixes: [
+        { testo: 'Su Mac e Linux Filo legge più file di fila, o passa in rassegna una cartella con un comando di più righe, senza chiederti conferma. Se una delle righe cambia qualcosa te lo chiede ancora.', segnalazione: 2401 },
       ],
     },
     {

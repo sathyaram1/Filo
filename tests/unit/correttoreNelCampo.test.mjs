@@ -51,6 +51,7 @@ function correttore({ sbagliate = [], impostazioni = {}, protocollo = 'https:' }
     setInterval: () => 0, clearInterval: () => {},
     requestAnimationFrame: () => 0,
     ResizeObserver: class { observe() {} disconnect() {} },
+    MutationObserver: class { observe() {} disconnect() {} },
     location: { protocol: protocollo, hostname: 'chat.example' },
     document: {
       hidden: false, title: 'Chat', body: node('BODY'), documentElement: { dataset: {} },

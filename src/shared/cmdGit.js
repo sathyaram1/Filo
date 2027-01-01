@@ -272,7 +272,8 @@
   // CREANO (2) con un operando; `checkout` e `stash` hanno anche forme distruttive (3).
   const GIT_DUAL = {
     tag:(cmd) => (hasOperand(gitArgsAfterSub(cmd)) ? 2 : 1),
-    branch: (cmd) => (hasOperand(gitArgsAfterSub(cmd)) ? 2 : 1),
+    // `--edit-description` apre l'editor e scrive la descrizione del ramo.
+    branch: (cmd) => { const args = gitArgsAfterSub(cmd); return hasOperand(args) || conOpzione(args, 'edit-description') ? 2 : 1; },
     // `git checkout` è distruttivo quando prende di mira un pathspec: ripristina i file dal ref
     // buttando via le modifiche locali → 3. Cambio o creazione di ramo restano 2.
     checkout: (cmd) => {
@@ -433,6 +434,10 @@
     return null;
   }
 
+  // Una scrittura di git può aprire l'editor, che eredita l'ingresso: vi e vim ne eseguono i comandi (`:!…`). Solo per questi due
+  // ciò che arriva è sempre una modifica, e nessuna opzione (`--file=-`) ne aggiunge altri: un'altra la può annullare.
+  const GIT_RICEVE_MODIFICHE = new Set(['apply', 'am']);
+
   function classifyGit(cmd, grezzo = cmd) {
     const sub = subcommandOf(cmd);
     const globali = tokens(cmd).slice(1).map(unquote);
@@ -499,5 +504,5 @@
     return 3; // run/exec/start/test/publish/sconosciuti → 3
   }
 
-  Object.assign(P, { GIT_READ, GIT_DESTROY, GIT_GLOBALI_INNOCUE, GIT_GLOBALE_CARTELLA, gitChiaveInerte, gitScriveFile, gitUscita, gitSenzaHook, gitProgrammaScritto, gitIndiceSottoComando, GIT_GLOBALI_COL_VALORE, classifyGit, classifyNpm });
+  Object.assign(P, { GIT_READ, GIT_DESTROY, GIT_GLOBALI_INNOCUE, GIT_GLOBALE_CARTELLA, gitChiaveInerte, gitScriveFile, gitUscita, gitSenzaHook, gitProgrammaScritto, gitIndiceSottoComando, GIT_RICEVE_MODIFICHE,GIT_GLOBALI_COL_VALORE, classifyGit, classifyNpm });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

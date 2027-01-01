@@ -23,6 +23,7 @@ async function riscattaDallaChat(testo) {
 // testo porta un nome scelto da altri.
 async function submitMessage(text, { daModello = false, soloTesto = false, daFuori = false } = {}) {
   if ((!text && pendingImages.length === 0 && pendingFiles.length === 0 && !riferimenti.length && (soloTesto || !Rispondi.commenti())) || sending) return;
+  barra?.inviata();
   const c = soloTesto && text ? composizione(text, { daFuori, incollati: daFuori ? [text] : [] }) : prendiComposizione(text);
   await inviaComposto(c, { daModello });
 }
@@ -250,6 +251,7 @@ async function retryTurn(errBubble, args, rileggiConfig = false) {
 // stesso posto offre di riprendere finché l'utente non scrive altro.
 function aggiornaTasto() {
   preparaBozza();
+  barra?.dillo();
   const vuoto = !inputEl.value.trim() && !pendingImages.length && !pendingFiles.length && !inArrivo.length
     && !riferimenti.length && !Rispondi.commenti();
   const quadrato = sending || (ripresa && vuoto && appenaFermato());
@@ -390,6 +392,7 @@ function contaReazione(voce) {
 // subito in attesa e il turno lo legge al suo passo dopo; se non ne ha, parte appena il turno finisce. A casella vuota
 // Invio resta lo stop.
 function accodaSeguito() {
+  barra?.inviata();
   const c = prendiComposizione(inputEl.value.trim());
   const t = turnoVivo;
   const s = { id: `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, c, bolla: bollaUtente(c), turno: null };

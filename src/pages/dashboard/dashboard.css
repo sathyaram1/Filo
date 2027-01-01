@@ -2373,3 +2373,22 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
 }
 .dash-accanto-chiudi:hover,
 .dash-accanto-chiudi:focus-visible { background: rgba(var(--sn-accent-rgb), 0.12); color: var(--dash-ink); }
+
+/* La stessa casella da sola, sopra la pagina di un sito (#4303): il resto è trasparente, e la riga piccola sta nella
+   pastiglia sopra il campo, così si legge su qualunque pagina. Cresce verso l'alto: il campo non si sposta. */
+html.dash-barra, .dash-barra body { background: transparent; border: 0; overflow: hidden; }
+html.dash-barra::before, .dash-barra .dash-center { display: none; }
+.dash-barra .dash { position: static; display: block; height: 0; padding: 0; }
+.dash-barra .dash-input-wrap { position: fixed; left: 6px; bottom: 6px; width: calc(100% - 12px); max-width: none; margin: 0; }
+.dash-barra .dash-img-previews { padding: 2px 8px 0; }
+.dash-barra .dash-rif.dash-file-chip { height: 26px; padding: 0 12px; font-size: 12px; }
+.dash-barra .dash-rif b { -webkit-line-clamp: 1; }
+.dash-barra-riga { flex-basis: 100%; display: flex; min-width: 0; padding: 2px 8px 0; }
+.dash-barra-voce {
+  max-width: 100%; box-sizing: border-box; padding: 3px 10px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--dash-ink-soft); font: inherit; font-size: 12px; text-align: left; cursor: pointer;
+  transition: background calc(0.15s * var(--sn-motion, 1)) ease, color calc(0.15s * var(--sn-motion, 1)) ease;
+}
+.dash-barra-voce:hover,
+.dash-barra-voce:focus-visible { background: rgba(var(--sn-accent-rgb), 0.12); color: var(--dash-ink); outline: none; }
+.dash-barra-lasciato > span:first-child { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dash-ink-mute); }

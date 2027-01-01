@@ -600,6 +600,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   try { require('../confermeSopraPagina').seguiTema(merged); } catch (_) {}
   try { require('../schedaPortaPassword').seguiTema(merged); } catch (_) {}
   try { require('../strisciaLavoro').seguiTema(merged); } catch (_) {}
+  try { globalThis.SN_AVVISI_CENTRO_MAIN?.seguiImpostazioni(merged, partial); } catch (_) {}
   try { require('../barraIndirizzo').seguiTema(merged); } catch (_) {}
   broadcastToTabs({ type: MSG.SETTINGS_UPDATED, settings: merged, ...(ripristino ? { ripristino: true } : {}) });
   avvisaSeLaProntezzaCambia().catch(() => {});
@@ -620,6 +621,8 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
       try { w._filoTabs?.anteprime?.impostazioni(merged.tabPreview); } catch (_) {}
       try { w._filoTabs?.impostaCtrlTab?.(merged.ctrlTab); } catch (_) {}
       try { w._filoTabs?.scrivi?.impostazioni(merged); } catch (_) {}
+      // Un sito tolto dalla barra in incognito resta una scelta di quella finestra.
+      try { if (!daIncognito || w._filoIncognito) w._filoTabs?.scriviOvunque?.impostazioni(merged); } catch (_) {}
     }
   } catch (_) {}
   try { require('./fingerprint').setMode(merged); } catch (_) {}

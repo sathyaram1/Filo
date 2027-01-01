@@ -116,6 +116,8 @@
       valore: (v) => (Array.isArray(v) && v.length ? v.map((p) => ({ trascrivi: 'trascrivi', ripeti: 'ripeti il pezzo' }[p] || p)).join(', ') : 'nessuna'),
     },
     scriviNellaFila: { nome: 'scrivere nello spazio a destra del «+»', valori: { puntatore: 'basta il puntatore', clic: 'dopo un clic', spento: 'spento' }, livello: 1 },
+    'scriviOvunque.acceso': { nome: 'barra che si apre scrivendo fuori da una casella', valore: ATTIVA, livello: 1 },
+    'scriviOvunque.pausaMs': { nome: 'pausa prima che la barra si apra dove il sito usa i tasti', valore: millisecondi, livello: 1 },
     'ctrlTab.modo': { nome: 'il tasto che passa da una scheda all\'altra', valori: { recenti: 'la scheda usata prima', barra: 'la scheda dopo nella barra', spento: 'niente' }, livello: 1 },
     'ctrlTab.elencoMs': { nome: 'attesa dell\'elenco delle schede recenti', valore: millisecondi, livello: 1 },
     'tabColor.*': { nome: (k) => `colore delle tab, ${etichettaColoreTab(k)}`, insieme: 'colore delle tab', valore: numero, livello: 1 },
@@ -375,6 +377,23 @@
     'notifications.breviSec': { nome: 'durata delle conferme brevi', valore: inProporzione, livello: 1 },
     'notifications.pulsanteSec': { nome: 'durata degli avvisi con un pulsante', valore: inProporzione, livello: 1 },
     'notifications.soundVolume': { nome: 'volume del suono delle notifiche', valore: (v) => `${numero(v)}%`, livello: 1 },
+    'avvisiCentro.batteria': { nome: 'avvisi della batteria al centro dello schermo', valore: ATTIVI, livello: 1 },
+    'avvisiCentro.dispositivi': { nome: 'avvisi dei dispositivi al centro dello schermo', valore: ATTIVI, livello: 1 },
+    'avvisiCentro.rete': { nome: 'avvisi della rete al centro dello schermo', valore: ATTIVI, livello: 1 },
+    'avvisiCentro.download': { nome: 'avvisi dei download finiti al centro dello schermo', valore: ATTIVI, livello: 1 },
+    'avvisiCentro.avvisoWindows': { nome: 'avviso di Windows al 10% di batteria', valore: ATTIVO, livello: 1 },
+    'avvisiCentro.suono': { nome: 'suono della batteria quasi scarica', valore: ATTIVO, livello: 1 },
+    'avvisiCentro.suonoVolume': { nome: 'volume del suono della batteria quasi scarica', valore: (v) => `${numero(v)}%`, livello: 1 },
+    'avvisiCentro.soglie': { nome: 'cariche a cui avvisa la batteria', valore: (v) => (Array.isArray(v) && v.length ? v.map((n) => `${n}%`).join(', ') : 'nessuna'), livello: 1 },
+    'avvisiCentro.ogniUno': { nome: 'carica da cui la batteria avvisa a ogni punto', valore: (v) => (Number(v) ? `dal ${numero(v)}% in giù` : 'mai'), livello: 1 },
+    'avvisiCentro.opacita': { nome: 'opacità degli avvisi al centro dello schermo', valore: (v) => `${numero(v)}%`, livello: 1 },
+    'avvisiCentro.comparsaMs': { nome: 'tempo in cui un avviso al centro compare', valore: millisecondi, livello: 1 },
+    'avvisiCentro.restaMs': { nome: 'durata degli avvisi al centro senza testo', valore: millisecondi, livello: 1 },
+    'avvisiCentro.restaTestoMs': { nome: 'durata degli avvisi al centro con un testo', valore: millisecondi, livello: 1 },
+    'avvisiCentro.svanisceMs': { nome: 'tempo in cui un avviso al centro svanisce', valore: millisecondi, livello: 1 },
+    'avvisiCentro.altezza': { nome: 'altezza degli avvisi al centro dello schermo', valore: (v) => `${numero(v)}% dall'alto`, livello: 1 },
+    'avvisiCentro.grandezza': { nome: 'grandezza degli avvisi al centro dello schermo', valore: (v) => `${numero(v)}%`, livello: 1 },
+    'avvisiCentroZittiti.*': { nome: 'avvisi di un dispositivo Bluetooth', valore: (v) => (v ? 'spenti' : 'accesi'), livello: 1 },
     'featureFlags.spellcheck': { nome: 'errori del correttore', valore: ATTIVI, livello: 1 },
     'featureFlags.spellcheckContext': { nome: 'suggerimenti del correttore', valore: ATTIVI, livello: 1 },
     'correttore.modelloErrori': { nome: 'controllo degli errori col modello', valore: ATTIVO, livello: 1 },
@@ -407,6 +426,7 @@
     'lettore.log': { nome: 'log aperto come registro', valore: ATTIVO, livello: 1 },
     blocklist: { nome: 'siti dove Filo è spento', elenco: true, livello: 1 },
     'menuDelSito.siti': { nome: 'siti dove il tasto destro apre il menu del sito', elenco: true, livello: 1 },
+    'scriviOvunque.siti': { nome: 'siti dove la barra non si apre scrivendo', elenco: true, livello: 1 },
     bluetoothPreferiti: { nome: 'dispositivi Bluetooth preferiti', elenco: true, livello: 1 },
     'bluetoothNomi.*': { nome: 'nome di un dispositivo Bluetooth nella home', valore: (v) => v || 'quello scelto da Filo', livello: 1 },
     'wifiNomi.*': { nome: 'nome di una rete Wi-Fi nella home', valore: (v) => v || 'quello scelto da Filo', livello: 1 },
@@ -813,6 +833,7 @@
       const p = global.SN_PAROLE_BARRA && global.SN_PAROLE_BARRA.leggi(k.slice('paroleBarra.'.length));
       if (p) return [p.comando ? 'il comando ' : 'la parola ', suo(breve(p.nome, 40)), !c.dopo ? ' non trova più ' : (p.comando ? ' vale ' : ' trova anche '), suo(breve(p.a, 60))];
     }
+    if (k.startsWith('avvisiCentroZittiti.')) return ['gli avvisi di ', suo(breve(String(c.dopo || c.prima || 'un dispositivo'), 40)), c.dopo ? ' sono spenti' : ' sono di nuovo accesi'];
     // #2398 — cosa fa Filo quando quel dispositivo si accende.
     if (k.startsWith('bluetoothAccesiPer.')) {
       const V = global.SN_DISPOSITIVI_VICINI;

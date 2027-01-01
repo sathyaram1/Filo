@@ -104,6 +104,7 @@ const DURATE = {
   'correttore.ogniRapidoMs': ['un secondo e mezzo', (p) => p.correttore.ogniRapidoMs, 1500],
   'correttore.pausaRagionatoMs': ['un secondo e mezzo', (p) => p.correttore.pausaRagionatoMs, 1500],
   'tabPreview.ritardoMs': ['mezzo secondo', (p) => p.tabPreview.ritardoMs, 500],
+  'scriviOvunque.pausaMs': ['due secondi e mezzo', (p) => p.scriviOvunque.pausaMs, 2500],
   'ctrlTab.elencoMs': ['mezzo secondo', (p) => p.ctrlTab.elencoMs, 500],
   'dictation.silenceSec': ['tre secondi', (p) => p.dictation.silenceSec, 3],
   'dictation.cancelSec': ['due secondi', (p) => p.dictation.cancelSec, 2],
@@ -113,6 +114,10 @@ const DURATE = {
   'aggiornamenti.ogniOre': ['un giorno', (p) => p.aggiornamenti.ogniOre, 24],
   'riflessione.pausaMin': ['un\'ora e mezza', (p) => p.riflessione.pausaMin, 90],
   'salute.ogniGiorni': ['due settimane', (p) => p.salute.ogniGiorni, 14],
+  'avvisiCentro.comparsaMs': ['mezzo secondo', (p) => p.avvisiCentro.comparsaMs, 500],
+  'avvisiCentro.restaMs': ['un secondo e mezzo', (p) => p.avvisiCentro.restaMs, 1500],
+  'avvisiCentro.restaTestoMs': ['tre secondi', (p) => p.avvisiCentro.restaTestoMs, 3000],
+  'avvisiCentro.svanisceMs': ['un secondo', (p) => p.avvisiCentro.svanisceMs, 1000],
 };
 
 const aiutoDi = (s) => { try { return typeof s.aiuto === 'function' ? String(s.aiuto({}) || '') : String(s.aiuto || ''); } catch (_) { return ''; } };

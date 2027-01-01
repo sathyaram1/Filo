@@ -142,7 +142,7 @@ function leggiFile(testo, nomeFile, ts) {
 
   /**
    * Cosa cambia la riga `r` (con `.5`: una riga aggiunta fra due) fuori dalle funzioni, per ogni dichiarazione che la
-   * contiene: i nomi, e di una tabella le chiavi delle voci toccate; `voce`: il resto della tabella è rimasto com'era.
+   * contiene: i nomi, e di una tabella le chiavi delle voci toccate.
    */
   const cambiaQui = (r) => {
     const [p, q] = [Math.floor(r), Math.ceil(r)];
@@ -150,58 +150,56 @@ function leggiFile(testo, nomeFile, ts) {
     for (const { da, a, nomi, voci, elenco, apre } of dichiarazioni) {
       if (da > p || a < q) continue;
       const toccate = (voci || []).filter((v) => v.da <= p && v.a >= q);
-      if (!voci || (!toccate.length && p === q && p <= apre)) out.push({ nomi, chiavi: null, voce: false });
+      if (!voci || (!toccate.length && p === q && p <= apre)) out.push({ nomi, chiavi: null });
       // Fra le voci, una riga cambiata è un commento; una aggiunta è una voce nuova, che nessuno legge ancora per nome.
       else if (toccate.length || p !== q || p === a) {
         const tutta = elenco || (p === q && !toccate.length) || toccate.some((v) => v.chiave === null);
-        out.push({ nomi, chiavi: tutta ? null : new Set(toccate.map((v) => v.chiave)), voce: true });
+        out.push({ nomi, chiavi: tutta ? null : new Set(toccate.map((v) => v.chiave)) });
       }
     }
     return out;
   };
 
   const daVincolo = (n, chiavi) => {
-    if (!chiavi) return { come: 'nome' };
-    if (!ts.isObjectBindingPattern(n) || n.elements.some((e) => e.dotDotDotToken)) return { come: 'intera' };
-    return n.elements.some((e) => chiavi.has((e.propertyName || e.name).text)) ? { come: 'chiave' } : null;
+    if (!chiavi || !ts.isObjectBindingPattern(n)) return true;
+    return n.elements.some((e) => e.dotDotDotToken || chiavi.has((e.propertyName || e.name).text));
   };
   const PASSANO = new Set([K.BarBarToken, K.QuestionQuestionToken, K.AmpersandAmpersandToken]);
   const CONFRONTANO = new Set([K.EqualsEqualsToken, K.EqualsEqualsEqualsToken, K.ExclamationEqualsToken, K.ExclamationEqualsEqualsToken, K.InstanceOfKeyword]);
   /**
-   * Come il nome `id` legge la cosa cambiata: `come` 'nome', o con `chiavi` 'chiave' se ne legge una e 'intera' se legge
-   * tutta la tabella; `altro`: la mette in un altro nome, che si segue. Null se non la legge, o controlla solo che ci sia.
+   * Se il nome `id` legge la cosa cambiata: con `chiavi`, una di quelle o tutta la tabella. `altro`: la mette in un altro
+   * nome, che si segue. Falso anche quando controlla solo che ci sia.
    * `daFuori`: vale come proprietà di un modulo (`X.nome`, `const { nome } = X`), non un nome uguale di quel file.
    */
   const legge = (id, chiavi, daFuori) => {
     let e = id;
     const p = id.parent;
     if (ts.isPropertyAccessExpression(p) && p.name === id) {
-      if (!daFuori) return null;
+      if (!daFuori) return false;
       e = p;
     } else if ((ts.isBindingElement(p) || ts.isImportSpecifier(p)) && (p.propertyName || p.name) === id) {
       let su = p;
       while (ts.isBindingElement(su)) su = su.parent.parent;
-      if (!daFuori || ts.isArrayBindingPattern(p.parent) || ts.isParameter(su)) return null;
+      if (!daFuori || ts.isArrayBindingPattern(p.parent) || ts.isParameter(su)) return false;
       return ts.isIdentifier(p.name) ? { altro: p.name } : daVincolo(p.name, chiavi);
-    } else if (daFuori || (p.name === id && !ts.isShorthandPropertyAssignment(p)) || ts.isExportSpecifier(p)) return null;
-    if (!chiavi) return { come: 'nome' };
+    } else if (daFuori || (p.name === id && !ts.isShorthandPropertyAssignment(p)) || ts.isExportSpecifier(p)) return false;
+    if (!chiavi) return true;
     let su = e.parent;
     for (; ; e = su, su = e.parent) {
-      if (ts.isBinaryExpression(su) && su.operatorToken.kind === K.AmpersandAmpersandToken && su.left === e) return null;
-      if (ts.isConditionalExpression(su) && su.condition === e) return null;
+      if (ts.isBinaryExpression(su) && su.operatorToken.kind === K.AmpersandAmpersandToken && su.left === e) return false;
+      if (ts.isConditionalExpression(su) && su.condition === e) return false;
       if (!(ts.isParenthesizedExpression(su) || ts.isConditionalExpression(su)
         || (ts.isCallExpression(su) && su.expression === e && !su.arguments.length)
         || (ts.isArrowFunction(su) && su.body === e && !su.parameters.length && ts.isVariableDeclaration(su.parent))
         || (ts.isBinaryExpression(su) && PASSANO.has(su.operatorToken.kind)))) break;
     }
-    const perChiave = (k) => (chiavi.has(k) ? { come: 'chiave' } : null);
-    if (ts.isPropertyAccessExpression(su)) return perChiave(su.name.text);
-    if (ts.isElementAccessExpression(su) && su.expression === e && ts.isStringLiteralLike(su.argumentExpression)) return perChiave(su.argumentExpression.text);
+    if (ts.isPropertyAccessExpression(su)) return chiavi.has(su.name.text);
+    if (ts.isElementAccessExpression(su) && su.expression === e && ts.isStringLiteralLike(su.argumentExpression)) return chiavi.has(su.argumentExpression.text);
     if (ts.isVariableDeclaration(su)) return ts.isIdentifier(su.name) ? { altro: su.name } : daVincolo(su.name, chiavi);
     if (assegna(su) && su.right === e && ts.isIdentifier(su.left)) return { altro: su.left };
     const controlla = ts.isPrefixUnaryExpression(su) || ts.isTypeOfExpression(su) || ts.isIfStatement(su) || ts.isExpressionStatement(su)
       || (ts.isBinaryExpression(su) && CONFRONTANO.has(su.operatorToken.kind));
-    return controlla ? null : { come: 'intera' };
+    return !controlla;
   };
 
   return {
@@ -222,12 +220,11 @@ function leggiFile(testo, nomeFile, ts) {
 const lettiPerSorgente = new WeakMap();
 
 /**
- * `lette`: le righe `[file, riga, largo]` che leggono, di file in file, i nomi dichiarati fuori dalle funzioni sulle righe
+ * `lette`: le righe `[file, riga]` che leggono, di file in file, i nomi dichiarati fuori dalle funzioni sulle righe
  * `righe` di `rel`: nel file stesso, e in quelli fra `file` che nominano il suo modulo (il percorso o il suo SN_…) e un
  * nome che lui offre. Un nome messo in un'altra costante si segue anche lì. `dentro(file, riga)`: la riga sta in una
- * funzione eseguita, e a quella basta lei. `largo`: lì si legge la tabella intera, non la voce cambiata, e chi esegue
- * quella riga può non provare quella voce. `chiavi`: quelle delle voci cambiate. `adesso(rel)`: il testo dopo il cambio,
- * per non seguire i nomi che in una riga cambiata sono rimasti com'erano. PURO, salvo `sorgente` e `adesso`.
+ * funzione eseguita, e a quella basta lei. `chiavi`: quelle delle voci cambiate. `adesso(rel)`: il testo dopo il
+ * cambio, per non seguire i nomi che in una riga cambiata sono rimasti com'erano. PURO, salvo `sorgente` e `adesso`.
  */
 export function chiLegge({ rel, righe, file, sorgente, dentro, adesso = () => null }) {
   const ts = typescript();
@@ -252,13 +249,13 @@ export function chiLegge({ rel, righe, file, sorgente, dentro, adesso = () => nu
     return dopo.get(n) === di(rel).albero.testi.get(n);
   };
   for (const r of righe) {
-    for (const { nomi, chiavi, voce } of dentro(rel, r) ? [] : di(rel).albero.cambiaQui(r)) {
+    for (const { nomi, chiavi } of dentro(rel, r) ? [] : di(rel).albero.cambiaQui(r)) {
       for (const n of nomi) {
         if (comePrima(n)) continue;
-        const c = cambiate.get(n) || { chiavi: new Set(), voce: true };
+        const finora = cambiate.has(n) ? cambiate.get(n) : new Set();
         // Una tabella su una riga sola: contano le voci cambiate, non le vicine. Nessuna diversa: è cambiato altro, e valgono tutte.
         const diverse = [...(chiavi || [])].filter((k) => !comePrima(`${n}.${k}`));
-        cambiate.set(n, { chiavi: chiavi && c.chiavi ? new Set([...c.chiavi, ...(diverse.length ? diverse : chiavi)]) : null, voce: voce && c.voce });
+        cambiate.set(n, chiavi && finora ? new Set([...finora, ...(diverse.length ? diverse : chiavi)]) : null);
       }
     }
   }
@@ -266,15 +263,15 @@ export function chiLegge({ rel, righe, file, sorgente, dentro, adesso = () => nu
   const out = new Map();
   const visti = new Set();
   const coda = [];
-  const segui = (f, nome, { chiavi, voce, largo, ambito = null }) => {
+  const segui = (f, nome, chiavi, ambito = null) => {
     const dove = `${f} ${nome} ${ambito ? ambito.pos : ''}`;
-    const k = `${dove} ${chiavi ? [...chiavi].sort().join() : '*'} ${voce} ${largo}`;
-    if (visti.has(k) || visti.has(`${dove} * false false`)) return;
+    const k = `${dove} ${chiavi ? [...chiavi].sort().join() : '*'}`;
+    if (visti.has(k) || visti.has(`${dove} *`)) return;
     visti.add(k);
-    coda.push({ f, nome, chiavi, voce, largo, ambito });
+    coda.push({ f, nome, chiavi, ambito });
   };
-  const metti = (f, r, largo) => { const k = `${f}:${r}`; if (!out.has(k) || !largo) out.set(k, [f, r, largo]); };
-  const cerca = (f, nome, { chiavi, voce, largo, ambito }, daFuori) => {
+  const metti = (f, r) => out.set(`${f}:${r}`, [f, r]);
+  const cerca = (f, nome, { chiavi, ambito }, daFuori) => {
     const a = di(f).albero;
     for (const id of a.compare(nome)) {
       if (ambito && (id.pos < ambito.pos || id.end > ambito.end)) continue;
@@ -284,15 +281,14 @@ export function chiLegge({ rel, righe, file, sorgente, dentro, adesso = () => nu
       const qui = dentro(f, r);
       if (l.altro) {
         // Dentro una funzione, senza chiavi da distinguere, basta la funzione; altrimenti il nome si segue.
-        if (qui && !chiavi) metti(f, r, largo || voce); else segui(f, l.altro.text, { chiavi, voce, largo, ambito: a.ambitoDi(l.altro) });
+        if (qui && !chiavi) metti(f, r); else segui(f, l.altro.text, chiavi, a.ambitoDi(l.altro));
         continue;
       }
-      const intera = voce && l.come !== 'chiave';
-      metti(f, r, largo || intera);
-      for (const n of qui ? [] : a.dichiaratiIntorno(id)) segui(f, n, { chiavi: null, voce: intera, largo: largo || intera });
+      metti(f, r);
+      for (const n of qui ? [] : a.dichiaratiIntorno(id)) segui(f, n, null);
     }
   };
-  for (const [n, c] of cambiate) segui(rel, n, { ...c, largo: false });
+  for (const [n, chiavi] of cambiate) segui(rel, n, chiavi);
   while (coda.length) {
     const c = coda.pop();
     cerca(c.f, c.nome, c, false);
@@ -306,5 +302,5 @@ export function chiLegge({ rel, righe, file, sorgente, dentro, adesso = () => nu
       }
     }
   }
-  return { lette: [...out.values()], chiavi: [...new Set([...cambiate.values()].flatMap((c) => [...(c.chiavi || [])]))] };
+  return { lette: [...out.values()], chiavi: [...new Set([...cambiate.values()].flatMap((c) => [...(c || [])]))] };
 }

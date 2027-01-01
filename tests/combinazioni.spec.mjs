@@ -124,6 +124,8 @@ test('dove l\'azione non esiste un cenno e nient\'altro; tolta, il tasto torna a
 test('una sequenza di lettere scrive nei campi e agisce fuori; lasciata a metà torna alla pagina', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, SITO);
   await usa(app, { share: 'G I' });
+  // La barra che si apre scrivendo prenderebbe la seconda lettera (#4303): qui conta chi riceve quelle della sequenza.
+  await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ scriviOvunque: { acceso: false } }));
   await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
   await page.locator('#campo').click();
   await page.locator('#vai').hover();

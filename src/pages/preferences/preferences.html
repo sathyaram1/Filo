@@ -27,6 +27,7 @@
   <script src="filo://shared/onboarding.js"></script>
   <script src="filo://shared/caselleAlSicuro.js"></script>
   <script src="filo://shared/nomiSito.js"></script>
+  <script src="filo://shared/scriviOvunque.js"></script>
   <script src="filo://shared/tasti.js"></script>
   <script src="filo://shared/disposizioneIcone.js"></script>
   <script src="filo://shared/combinazioni.js"></script>
@@ -430,6 +431,43 @@
         <input type="range" id="notifSoundVolume" min="0" max="100" step="5" style="width:220px;" />
         <span id="notifSoundVolumeVal" class="sn-muted"></span>
       </div>
+      <!-- #4306 — sopra qualunque programma, e spariscono da soli. Le voci che il computer non può dare non si mostrano. -->
+      <h3 class="fid-gruppo" id="sec-avvisi-centro">Al centro dello schermo</h3>
+      <div class="sn-toggle-row" data-centro="batteria">
+        <label title="Quando la carica scende e quando attacchi o stacchi la spina.">
+          <input type="checkbox" id="centroBatteria" />
+          <span>Batteria</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row" data-centro="avvisoWindows" style="margin-left:26px;">
+        <label title="Il riquadro di Windows da chiudere a mano. Spento, torna da solo quando Filo è chiuso o non avvisa più lui.">
+          <input type="checkbox" id="centroAvvisoWindows" />
+          <span>Avviso di Windows al 10%</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row" data-centro="dispositivi">
+        <label title="Quando un dispositivo Bluetooth si collega, si stacca o ha poca carica.">
+          <input type="checkbox" id="centroDispositivi" />
+          <span>Dispositivi</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row">
+        <label title="Quando la rete cade per più di 5 secondi, torna o cambia.">
+          <input type="checkbox" id="centroRete" />
+          <span>Rete</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row">
+        <label title="Quando finisce un download durato più di 30 secondi e stai usando un altro programma.">
+          <input type="checkbox" id="centroDownload" />
+          <span>Download</span>
+        </label>
+      </div>
+      <div id="centroZittiti" hidden>
+        <p class="sn-muted" style="margin-top:12px;">Dispositivi che non avvisano</p>
+        <div id="avvisiCentroZittiti" class="mem-box" data-impostazione="avvisiCentroZittiti" role="group" aria-label="Dispositivi che non avvisano"></div>
+        <span id="avvisiCentroZittitiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+      </div>
     </section>
 
     <section>
@@ -645,6 +683,25 @@
       <p class="sn-muted">Su questi siti il tasto destro apre il menu del sito; quello di Filo resta a <span id="menuDelSitoTasto"></span> + tasto destro.</p>
       <div id="menuDelSitoSiti" class="mem-box" data-impostazione="menuDelSito.siti"></div>
       <span id="menuDelSitoHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+    </section>
+
+    <section id="sec-scrivi-ovunque">
+      <h2>Scrivi ovunque per chiedere a Filo</h2>
+      <div class="sn-toggle-row">
+        <label title="Se cominci a scrivere fuori da una casella, su un sito o su una pagina di Filo, quello che scrivi compare in basso nella barra per chiedere a Filo: Invio lo manda, Esc la chiude. Se il sito usa quel tasto, resta suo.">
+          <input type="checkbox" id="scriviOvunqueAcceso" />
+          <span>La barra compare quando scrivi fuori da una casella</span>
+        </label>
+      </div>
+      <p class="sn-muted" id="scriviOvunqueAiuto" hidden>Adesso non compare: dipende da <a href="#sec-funzioni">«Aiuto nelle pagine»</a>, che è spento.</p>
+      <h3 class="fid-gruppo">Dove non compare</h3>
+      <div id="scriviOvunqueSiti" class="mem-box fid-box" data-impostazione="scriviOvunque.siti"></div>
+      <form class="fid-aggiungi" id="scriviOvunqueForm" autocomplete="off">
+        <input type="text" id="scriviOvunqueNuovo" placeholder="figma.com" aria-label="Sito dove la barra non deve comparire" />
+        <button type="submit" class="sn-btn sn-btn-secondary">Aggiungi</button>
+      </form>
+      <p class="fid-errore" id="scriviOvunqueErrore" hidden></p>
+      <span id="scriviOvunqueHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
     </section>
 
     <!-- #2372 — le lettere del doppio tocco: le righe e l'aggiunta le scrive preferences.js. -->
@@ -899,6 +956,39 @@
         <input type="number" id="suoneriaBipMinuti" min="0" max="600" step="1" style="width:120px;" />
       </section>
 
+      <!-- #4306 — muovendo un cursore l'avviso compare dal vero con quel valore (preferences-avvisiCentro.js). -->
+      <section id="sec-avvisi-centro-avanzate">
+        <h2>Avvisi al centro dello schermo</h2>
+        <div data-centro="batteria">
+          <label for="centroSoglie" class="sn-muted" style="display:block;margin-bottom:4px;">La batteria avvisa al (percentuali, separate da virgole)</label>
+          <input type="text" id="centroSoglie" style="width:220px;" />
+          <label for="centroOgniUno" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Poi a ogni 1%: <span id="centroOgniUnoVal"></span></label>
+          <input type="range" id="centroOgniUno" style="width:100%;max-width:360px;display:block;" />
+          <div class="sn-toggle-row" style="margin-top:12px;">
+            <label title="Un colpo solo al 10%, al 6%, e se stacchi la spina dal 10% in giù.">
+              <input type="checkbox" id="centroSuono" />
+              <span>Suono quando la batteria è quasi scarica</span>
+            </label>
+          </div>
+          <label for="centroSuonoVolume" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Volume del suono: <span id="centroSuonoVolumeVal"></span></label>
+          <input type="range" id="centroSuonoVolume" style="width:100%;max-width:360px;display:block;margin-bottom:12px;" />
+        </div>
+        <label for="centroOpacita" class="sn-muted" style="display:block;margin-bottom:4px;">Quanto sono pieni: <span id="centroOpacitaVal"></span></label>
+        <input type="range" id="centroOpacita" style="width:100%;max-width:360px;display:block;" />
+        <label for="centroGrandezza" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Grandezza: <span id="centroGrandezzaVal"></span></label>
+        <input type="range" id="centroGrandezza" style="width:100%;max-width:360px;display:block;" />
+        <label for="centroAltezza" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Posto, dall'alto dello schermo: <span id="centroAltezzaVal"></span></label>
+        <input type="range" id="centroAltezza" style="width:100%;max-width:360px;display:block;" />
+        <label for="centroComparsaMs" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Compaiono in: <span id="centroComparsaMsVal"></span></label>
+        <input type="range" id="centroComparsaMs" style="width:100%;max-width:360px;display:block;" />
+        <label for="centroRestaMs" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Restano, senza testo: <span id="centroRestaMsVal"></span></label>
+        <input type="range" id="centroRestaMs" style="width:100%;max-width:360px;display:block;" />
+        <label for="centroRestaTestoMs" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Restano, con un testo: <span id="centroRestaTestoMsVal"></span></label>
+        <input type="range" id="centroRestaTestoMs" style="width:100%;max-width:360px;display:block;" />
+        <label for="centroSvanisceMs" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Svaniscono in: <span id="centroSvanisceMsVal"></span></label>
+        <input type="range" id="centroSvanisceMs" style="width:100%;max-width:360px;display:block;" />
+      </section>
+
       <!-- #1446 — i due segni del correttore, la parte del modello degli errori, le ripetizioni, i tempi e i modelli. -->
       <section id="sec-correttore">
         <h2>Correttore</h2>
@@ -1096,6 +1186,12 @@
           <option value="clic">Solo dopo un clic nello spazio</option>
           <option value="spento">Mai</option>
         </select>
+      </section>
+
+      <section id="sec-scrivi-ovunque-pausa">
+        <h2>Scrivi ovunque per chiedere a Filo</h2>
+        <label for="scriviOvunquePausa" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Su un sito che usa i tasti, quanto stare senza scrivere perché la barra possa comparire (millisecondi, da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
+        <input type="number" id="scriviOvunquePausa" step="100" style="width:120px;" />
       </section>
 
       <!-- #2376 — l'attesa dell'elenco delle recenti; il titolo (il nome del tasto) lo scrive preferences.js. -->
@@ -1622,6 +1718,8 @@
   </main>
 
   <script src="preferences-dispositivi.js"></script>
+  <script src="filo://shared/avvisiCentro.js"></script>
+  <script src="preferences-avvisiCentro.js"></script>
   <script src="preferences-riflessione.js"></script>
   <script src="preferences-salute.js"></script>
   <script src="preferences-altreApp.js"></script>
@@ -1650,6 +1748,7 @@
   <script src="filo://shared/spiegazioniAzioni.js"></script>
   <script src="preferences-combinazioni.js"></script>
   <script src="preferences-scorciatoie.js"></script>
+  <script src="preferences-scrivi-ovunque.js"></script>
   <script src="preferences-siti.js"></script>
   <script src="preferences-stile.js"></script>
   <script src="preferences-stime.js"></script>

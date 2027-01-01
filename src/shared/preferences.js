@@ -6,7 +6,8 @@
   'use strict';
 
   // Nel main le carica il loader; negli unit test che caricano solo questo file le porta require.
-  const PARTI = ['Comuni', 'Elenchi', 'Aspetto', 'Autonomia', 'Bluetooth', 'Bordi', 'Campi', 'Cartelle', 'Categorie', 'Chat', 'Computer',
+  if (!global.SN_SCRIVI_OVUNQUE && typeof require === 'function') require('./scriviOvunque.js');
+  const PARTI = ['Comuni', 'Elenchi', 'Aspetto', 'Autonomia', 'AvvisiCentro', 'Bluetooth', 'Bordi', 'Campi', 'Cartelle', 'Categorie', 'Chat', 'Computer',
     'Correttore', 'LettoreAudio', 'Modelli', 'Pagine', 'Privacy', 'Schede', 'Sicurezza', 'Siti', 'Suoni', 'Tasti', 'Voce'];
   for (const parte of PARTI) {
     if (!global[`SN_PREFERENZE_${parte.toUpperCase()}`] && typeof require === 'function') require(`./preferenze${parte}.js`);
@@ -43,6 +44,11 @@
     if (e.op === 'aggiungi') nuovo = attuale.concat(e.voci.filter((x) => !attuale.some((a) => a === x || vocePer(e.percorso, a) === x)));
     else if (e.op === 'togli') nuovo = attuale.filter((x) => !presente(e.voci, x));
     else nuovo = e.voci.slice();
+    // Qui una voce copre i suoi sottodomini: «riaccendila su docs.figma.com» toglie anche figma.com (#4303).
+    if (e.percorso === 'scriviOvunque.siti' && e.op !== 'sostituisci') {
+      const O = global.SN_SCRIVI_OVUNQUE;
+      nuovo = e.voci.reduce((l, v) => O.cambia(l, v, e.op === 'aggiungi') || l, attuale);
+    }
     const abbinato = e.op === 'togli' && TOGLIE_ANCHE[e.percorso] ? TOGLIE_ANCHE[e.percorso](correnti) : null;
     const primaAbbinato = abbinato && Array.isArray(dentro(correnti, abbinato)) ? dentro(correnti, abbinato) : [];
     const dopoAbbinato = primaAbbinato.filter((x) => !presente(e.voci, x));
@@ -105,6 +111,7 @@
     ...global.SN_PREFERENZE_MODELLI.VOCI_FORNITORI,
     ...global.SN_PREFERENZE_SCHEDE.VOCI_COLORE,
     ...global.SN_PREFERENZE_SUONI.VOCI,
+    ...global.SN_PREFERENZE_AVVISICENTRO.VOCI,
     ...global.SN_PREFERENZE_SCHEDE.VOCI_ANTEPRIMA,
     ...global.SN_PREFERENZE_LETTOREAUDIO.VOCI,
     ...global.SN_PREFERENZE_SCHEDE.VOCI_PARAMETRI_COLORE,

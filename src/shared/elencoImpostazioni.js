@@ -22,6 +22,7 @@
   const TONI = Object.keys(global.SN_PREF.TONI_ETICHETTE);
   const TASTIERA = global.SN_TASTIERA_SCHERMO;
   const SUONERIA = global.SN_SUONERIA_TEMPI.LIMITI;
+  const CENTRO = global.SN_AVVISI_CENTRO.LIMITI;
   const fra = ({ min, max }) => ({ min, max });
   const MS = 50;
   const DIFESA = 'Fa parte delle difese di chi usa Filo.';
@@ -103,6 +104,9 @@
       'tabPreview.size': scelta('Quanto è grande la carta di una scheda.', ['piccola', 'media', 'grande']),
       'tabPreview.ritardoMs': numero('Millisecondi col mouse fermo prima che la carta compaia.', limiti(C.ANTEPRIMA_SCHEDE_LIMITI.ritardoMs), MS),
       scriviNellaFila: scelta('Quando si scrive nello spazio vuoto a destra del «+»: Invio apre una scheda nuova.', C.SCRIVI_FILA_MODI),
+      'scriviOvunque.acceso': siNo('Chi scrive fuori da una casella vede comparire in basso la barra per chiedere a Filo.'),
+      'scriviOvunque.siti': siti('Siti dove la barra per chiedere a Filo non compare scrivendo.'),
+      'scriviOvunque.pausaMs': numero('Millisecondi senza scrivere dopo cui la barra può comparire su un sito che usa i tasti.', limiti(global.SN_SCRIVI_OVUNQUE.LIMITI.pausaMs), 100),
       'ctrlTab.modo': scelta('Dove porta il tasto che passa da una scheda all\'altra.', C.CTRL_TAB_MODI),
       'ctrlTab.elencoMs': numero('Millisecondi col tasto premuto prima che compaia l\'elenco delle schede.', limiti(C.CTRL_TAB_LIMITI.elencoMs), MS),
       ...protette(PERMESSO, {
@@ -162,6 +166,27 @@
       'notifications.soundEnabled': siNo('Un avviso fa anche un suono.'),
       'notifications.sound': scelta('Quale suono fa un avviso.', TONI),
       'notifications.soundVolume': numero('Quanto è forte il suono degli avvisi, in percento.', { min: 0, max: 100 }, 5),
+      'avvisiCentro.batteria': siNo('La carica compare al centro dello schermo quando scende, e quando si attacca o si stacca la spina.'),
+      'avvisiCentro.dispositivi': siNo('Un dispositivo Bluetooth che si collega, si stacca o si sta scaricando compare al centro dello schermo.'),
+      'avvisiCentro.rete': siNo('La rete che cade, torna o cambia compare al centro dello schermo.'),
+      'avvisiCentro.download': siNo('Un download lungo che finisce con Filo dietro compare al centro dello schermo.'),
+      'avvisiCentro.avvisoWindows': siNo('Al 10% di carica avvisa anche Windows, con un riquadro da chiudere.'),
+      'avvisiCentro.suono': siNo('La carica che arriva al 10 e al 6% fa anche un suono, come la spina staccata sotto il 10%.'),
+      'avvisiCentro.suonoVolume': numero('Quanto è forte il suono della carica bassa, in percento.', limiti(CENTRO.suonoVolume), 10),
+      'avvisiCentro.ogniUno': numero('Da quale carica in giù l\'avviso esce a ogni punto. Con 0 mai.', limiti(CENTRO.ogniUno)),
+      'avvisiCentro.opacita': numero('Quanto sono pieni gli avvisi al centro, in percento di quelli di serie.', limiti(CENTRO.opacita), 5),
+      'avvisiCentro.comparsaMs': numero('Millisecondi in cui un avviso al centro compare.', limiti(CENTRO.comparsaMs), 50),
+      'avvisiCentro.restaMs': numero('Millisecondi in cui resta un avviso al centro senza testo.', limiti(CENTRO.restaMs), 100),
+      'avvisiCentro.restaTestoMs': numero('Millisecondi in cui resta un avviso al centro con un testo.', limiti(CENTRO.restaTestoMs), 100),
+      'avvisiCentro.svanisceMs': numero('Millisecondi in cui un avviso al centro svanisce.', limiti(CENTRO.svanisceMs), 100),
+      'avvisiCentro.altezza': numero('A che altezza compare un avviso al centro, in percento dello schermo dall\'alto.', limiti(CENTRO.altezza)),
+      'avvisiCentro.grandezza': numero('Quanto è grande un avviso al centro, in percento.', limiti(CENTRO.grandezza), 5),
+      ...seguito('È una lista di numeri: serve un controllo suo.', {
+        'avvisiCentro.soglie': { nome: 'cariche a cui avvisa la batteria', spiega: 'A quali cariche la batteria del computer compare al centro dello schermo.' },
+      }),
+      ...fuori(PERSONALE, {
+        avvisiCentroZittiti: { nome: 'dispositivi che non avvisano', spiega: 'I dispositivi Bluetooth zittiti negli avvisi al centro dello schermo.' },
+      }),
       timerRingtone: scelta('Quale suono fanno timer e sveglie.', TONI),
       timerRingtoneVolume: numero('Quanto è forte la suoneria di timer e sveglie, in percento.', { min: 0, max: 100 }, 5),
       'suoneriaDurata.minuti': numero('Per quanti minuti suonano un timer o una sveglia.', limiti(SUONERIA.minuti)),
@@ -468,7 +493,7 @@
     'autonomia.manopole': 'come dice il livello', 'autonomia.fonti': 'come dice il livello',
     'altreApp.applicazioni': 'chiede la prima volta', models: 'i modelli predefiniti',
     contestoFilo: 'come i predefiniti', lunghezzaRisposte: 'come i predefiniti',
-    'riflessione.argomenti': 'tutti',
+    'riflessione.argomenti': 'tutti', avvisiCentroZittiti: 'nessuno',
   });
   const vuoto = (x) => x == null || x === '' || (typeof x === 'object' && Object.values(x).every(vuoto));
 

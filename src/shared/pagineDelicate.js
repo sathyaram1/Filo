@@ -145,7 +145,8 @@
   // «Questo sito», «questa pagina», «scheda: <titolo o sito>» in un elenco di siti detto a parole: la chat vede i titoli
   // delle schede, non gli indirizzi. `schede` [{url, title}], `attiva` la scheda web davanti.
   // Torna { valore } coi siti al posto dei riferimenti, o { rifiuto } se un riferimento non porta a un sito solo.
-  function risolviSchede(valore, { schede = [], attiva = '' } = {}) {
+  // `voceDi`: come l'indirizzo di quella davanti diventa una voce, per un elenco che tiene anche le pagine di Filo.
+  function risolviSchede(valore, { schede = [], attiva = '', voceDi = host } = {}) {
     let testo = String(valore == null ? '' : valore);
     const web = (Array.isArray(schede) ? schede : []).filter((t) => t && host(t.url));
     let rifiuto = null;
@@ -165,7 +166,7 @@
     testo = testo.replace(/\b(?:(?:la|della|nella)\s+)?scheda\s*:?\s*[«"“]([^»"”]*)[»"”]/gi, (_m, t) => perTitolo(t));
     testo = testo.replace(/\b(?:(?:la|della|nella)\s+)?scheda\s*:\s*([^,;\n]*)/gi, (_m, t) => perTitolo(t));
     testo = testo.replace(/\b(questo sito|questa pagina|questa scheda|la pagina aperta|il sito aperto)\b/gi, () => {
-      const h = host(attiva);
+      const h = voceDi(attiva);
       if (!h) rifiuto = rifiuto || 'non c\'è una pagina web aperta';
       return h;
     });

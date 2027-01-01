@@ -32,6 +32,9 @@ un'icona isolata ha il nome vicino al puntatore; un gruppo di icone dentro un ri
 l'hover su un comando suggerisce cosa fa: lo mostra se è sensato, altrimenti dice dove. non cambia dati.
 corsivo con spiegazione: una parola che merita una spiegazione si scrive in corsivo, e passandoci sopra compare un riquadro che la dà. vale nelle risposte di filo, nelle impostazioni (si spiega ogni voce senza fare del menu un saggio) e negli errori.
 
+AVVISI AL CENTRO
+il modo principale di dare una notizia: un simbolo che sparisce da solo. solo se l'utente non deve fare niente e perderlo non costa nulla.
+come: patterns/gli-avvisi-al-centro.md
 
 L'ATTESA è ATTRITO
 minimizza l'attesa il più possibile: pre calcola/carica tutto ciò che puoi: se degli elementi hanno delle immagini o testo di un LLM (o qualunque altra cosa richieda tempo) come hover/click appena gli elementi sono visibili filo deve iniziare a caricarli iniziando da quello che più probabilmente l'utente cliccherà (in una lista scrollabile l'utente vorrà presumibilmente vedere prima il primo elemento). 

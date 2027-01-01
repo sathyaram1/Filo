@@ -51,7 +51,8 @@ function applica(view) {
   if (!wc || wc.isDestroyed()) { viste.delete(view); return; }
   let url = '';
   try { url = wc.getURL(); } catch (_) {}
-  const c = coloreDellaVista(url);
+  // La casella della chat sopra la pagina (#4303) lascia vedere la pagina attorno.
+  const c = view._filoTrasparente ? '#00000000' : coloreDellaVista(url);
   if (view._filoSfondo === c) return;
   try { view.setBackgroundColor(c); view._filoSfondo = c; } catch (_) {}
 }
@@ -110,6 +111,6 @@ function ascolta(cancello) {
 }
 
 module.exports = {
-  ascolta, segui, vesti, colore, coloreDellaVista, coloreDellaFinestra, temaRisolto, perLaPagina, SFONDO_SITI,
+  ascolta, segui, vesti, applica, colore, coloreDellaVista, coloreDellaFinestra, temaRisolto, perLaPagina, SFONDO_SITI,
   SFONDO_FINESTRA_INCOGNITO,
 };

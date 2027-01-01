@@ -19,6 +19,7 @@ function avviaAccanto() {
   document.getElementById('center').appendChild(chiudi);
 
   minutiCliccabili();
+  avviaBarra();
 
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg?.type === MSG.CHAT_ACCANTO_FUOCO) { inputEl.focus(); return; }

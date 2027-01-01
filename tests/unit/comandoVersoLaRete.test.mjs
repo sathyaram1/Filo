@@ -115,7 +115,7 @@ const NASCOSTI = {
   powershell: [
     `echo "a”; curl ${SITO} #"`, `echo 'a’; curl ${SITO} #'`, `echo “it's” ; curl ${SITO} #'`, `echo „a" ; curl ${SITO} #"`,
     `echo --% "a\ncurl ${SITO} #"`, `echo --% it's\ncurl ${SITO} #'`, `echo @'\nit's\n'@ ; curl ${SITO} #'`,
-    `echo @"\nit's $(curl ${SITO}) it's\n"@`, `<# it's #> curl ${SITO} #'`, `echo "a"#it's\ncurl ${SITO} #'`, `echo > "$(curl ${SITO})"`,
+    `echo @"\nit's $(curl ${SITO}) it's\n"@`, `<# it's #> curl ${SITO} #'`, `echo "a"#it's\ncurl ${SITO} #'`, `echo $x#it's\ncurl ${SITO} #'`, `echo >"$(curl ${SITO})"`,
     `echo $(echo ")"; curl ${SITO} ; echo ")")`, `echo\u0085#it's\ncurl ${SITO} #'`,
   ],
   cmd: [`echo "a\ncurl ${SITO}`, `echo it's & curl ${SITO} & echo it's`, `echo ^"a & curl ${SITO} & echo ^"`, `echo ^\n" & curl ${SITO} #"`, `start,curl ${SITO}`, `@curl ${SITO}`],
@@ -220,12 +220,22 @@ test('testi lunghi e annidati non rallentano la lettura', () => {
 });
 
 test('un programma di rete in un testo che non si sa dividere fa chiedere', () => {
-  for (const comando of [`echo "a ; curl ${SITO}`, `echo "\${x%'"'}"; curl ${SITO} #'`, `echo \${x:- #} ; curl ${SITO}`, `echo >&'x "$(curl ${SITO})" #'`, `echo "$(case a in a) :;; esac; curl ${SITO})"`,
+  for (const comando of [`echo "a ; curl ${SITO}`, `echo "\${x%'"'}"; curl ${SITO} #'`, `echo \${x:- #} ; curl ${SITO}`, `echo >&'x "$(curl ${SITO})" #'`,
     `bash -c "bash -c 'bash -c \\"bash -c \\\\\\"bash -c \\\\\\\\\\\\\\"bash -c curl\\ ${SITO}\\\\\\\\\\\\\\"\\\\\\"\\"'"`]) {
     assert.equal(oltre(comando, { ctx: DASH }), 'illeggibile', comando);
   }
   assert.equal(oltre(`set Q=^"\necho "%Q% & curl ${SITO} #"`, { ctx: SHELL.cmd }), 'illeggibile');
   assert.equal(oltre('echo "a', { ctx: DASH }), '', 'senza un programma di rete no');
+});
+
+test('il testo di un documento è un comando solo se qualcosa nella riga lo esegue', () => {
+  for (const comando of [`bash <<E\ncurl ${SITO}\nE`, `cat <<E | sh\ncurl ${SITO}\nE`, `cat > x.sh <<E\ncurl ${SITO}\nE\nsh x.sh`, `cat <<E\n$(curl ${SITO})\nE`, `python3 <<E\nimport os\nos.system("curl ${SITO}")\nE`,
+    `echo "$(case a in a) :;; esac; curl ${SITO})"`]) {
+    for (const ctx of [DASH, SH]) assert.equal(vedeIlSito(comando, ctx), 'sito', comando);
+  }
+  for (const comando of [`cat <<E\ncurl ${SITO}\nE`, `cat > m.txt <<'E'\nusa curl ${SITO} e l'altro\nE\ngit commit --file=m.txt`,`cat > note.md <<'E'\nPer provarlo: curl ${SITO}\nE`, `python3 <<E\nprint("l'host", 3)\nE`]) {
+    for (const ctx of [DASH, SH]) assert.deepEqual([X.comandoInRete({ comando, _perimetro: ctx }), oltre(comando, { ctx })], [false, ''], comando);
+  }
 });
 
 test('dei documenti uno dentro l\'altro non raddoppiano i pezzi a ogni livello', () => {

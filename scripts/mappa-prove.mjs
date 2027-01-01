@@ -5,9 +5,9 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SI_LANCIA, SOGLIA_TROPPE, costruisciMappa, durateDaRapporto, mancanzeDellaMappa, righeDellaMappa, unisciRegistrazioni } from './lib/mappaProve.mjs';
+import { SOGLIA_TROPPE, costruisciMappa, durateDaRapporto, mancanzeDellaMappa, righeDellaMappa, unisciRegistrazioni } from './lib/mappaProve.mjs';
 import { git, leggiMappa, testoIgnoti, testoMancanza } from './lib/mappaDelRamo.mjs';
-import { SOGLIA_AREA, sceltaConLaMappa, specDellaScelta } from './lib/spec-che-usano.mjs';
+import { MINUTI_DI_PROVE, SOGLIA_AREA, sceltaConLaMappa, specDellaScelta } from './lib/spec-che-usano.mjs';
 import { absolutizeOutput, repoDelLavoro } from './lib/tools-pin.mjs';
 
 // Dalla copia degli strumenti il ramo da guardare è quello del lavoro, non la copia.
@@ -86,12 +86,12 @@ function registrazioniDa(cartella) {
 // Zero vuol dire che la suite non l'ha misurato: un trattino, non «0 s».
 const secondi = (ms) => (ms >= 90_000 ? `${Math.round(ms / 60_000)} min` : ms > 0 ? `${Math.max(1, Math.round(ms / 1000))} s` : '–');
 const LIVELLI = [
-  ['funzione', () => 'Passano dalle funzioni cambiate'],
-  ['nome', () => 'Nominano un file o una voce cambiata, e ci passano'],
-  ['regola', () => 'Scelti per area, nome o uso dove la mappa non sa, o fissi per i file cambiati'],
-  ['area', () => `Altri che usano o nominano un file con più di ${SOGLIA_AREA} spec`],
-  ['larga', (n) => `Passano da funzioni che eseguono più di ${SOGLIA_TROPPE} dei ${n} spec registrati, o che leggono intera una tabella cambiata`],
-  ['file', () => 'Caricano soltanto i file cambiati'],
+  ['funzione', 'Passano dalle funzioni cambiate'],
+  ['nome', 'Nominano un file o una voce cambiata, e lo caricano'],
+  ['regola', 'Scelti per area, nome o uso dove la mappa non sa, o fissi per i file cambiati'],
+  ['area', `Altri che usano o nominano un file con più di ${SOGLIA_AREA} spec`],
+  ['larga', `Passano soltanto da funzioni che eseguono più di ${SOGLIA_TROPPE} spec`],
+  ['file', 'Caricano soltanto i file cambiati'],
 ];
 
 /** Il testo per chi lavora. PURA. */
@@ -107,18 +107,18 @@ function testoScelta({ prove, senzaProve, ignoti, mappa, fonte, nota = '', soloC
     const noto = xs.reduce((s, p) => s + (p.ms || 0), 0);
     return noto ? `circa ${secondi(noto)}${mai ? `, più ${mai} mai misurati` : ''}` : 'tempo mai misurato';
   };
-  const gruppi = (siLanciano) => {
-    for (const [l, titolo] of LIVELLI.filter(([x]) => SI_LANCIA.has(x) === siLanciano)) {
-      const xs = prove.filter((p) => p.livello === l);
-      if (xs.length) righe.push('', `${titolo(mappa.prove.length)} (${xs.length}, ${tempo(xs)}):`);
+  const gruppi = (partono) => {
+    for (const [l, titolo] of LIVELLI) {
+      const xs = prove.filter((p) => p.livello === l && p.parte === partono);
+      if (xs.length) righe.push('', `${titolo} (${xs.length}, ${tempo(xs)}):`);
       for (const p of xs) righe.push(`  ${p.spec.padEnd(58)} ${secondi(p.ms).padStart(6)}   ${p.file.slice(0, 3).join(', ')}${p.file.length > 3 ? ` e altri ${p.file.length - 3}` : ''}`);
     }
   };
-  const lancia = prove.filter((p) => SI_LANCIA.has(p.livello));
+  const lancia = prove.filter((p) => p.parte);
   const resto = prove.length - lancia.length;
   gruppi(true);
   righe.push('', lancia.length
-    ? `Fin qui li lancia finish:check: ${lancia.length} spec, ${tempo(lancia)} in fila.${resto ? ` Gli altri ${resto} li corre la suite su main.` : ''}`
+    ? `Fin qui li lancia finish:check, al più circa ${MINUTI_DI_PROVE} minuti dai più vicini: ${lancia.length} spec, ${tempo(lancia)} in fila.${resto ? ` Gli altri ${resto} li corre la suite su main.` : ''}`
     : `Nessuno spec è legato a queste righe${resto ? `: i ${resto} qui sotto li corre la suite su main` : ''}.`);
   gruppi(false);
   if (senzaProve.length) righe.push('', `Nessuna prova li carica, che la mappa sappia, e nessuna ne porta il nome: ${senzaProve.join(', ')}`);

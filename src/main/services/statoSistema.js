@@ -981,6 +981,7 @@ function pubblica(grezzo, { fresco = true, radio = [] } = {}) {
     annuncia();
     if (prima && cambiato) { try { require('./accaduti').sistema(prima, nuovo); } catch (_) {} }
   }
+  try { globalThis.SN_AVVISI_CENTRO_MAIN?.letto(nuovo, { fresco }).catch(() => {}); } catch (_) {}
   return stato;
 }
 
@@ -1389,6 +1390,7 @@ const api = {
   sondaDalLettore,
   leggiAdesso,
   leggiUnaVolta,
+  letturaDiGuardia,
   offline,
   ferma,
   sullaBatteria,

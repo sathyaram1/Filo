@@ -88,7 +88,8 @@
   const SONDE = /^(?:ping|dig|ftp)$/;
   // Scrivono un testo senza lanciarlo, oltre a quelli che il classificatore conosce.
   const SCRIVONO = new Set(['printf', 'print', 'set-content', 'add-content', 'out-file', 'sc', 'ac', 'hash']);
-  const INTERPRETI = /^(?:(?:ba|da|k|z|fi)?sh|pwsh|powershell|cmd|python[\d.]*|node|perl|ruby|php|iex|invoke-expression|eval|source|at|batch|crontab|osascript)$/;
+  // Eseguono quello che ricevono, oltre alle shell e ai linguaggi che il classificatore conosce.
+  const ESEGUONO = /^(?:iex|invoke-expression|eval|source|at|batch|crontab)$/;
   // I sotto-comandi di git dove una frase è un messaggio, un testo cercato o un nome.
   const GIT_DI_TESTO = new Set(['commit', 'tag', 'merge', 'notes', 'stash', 'log', 'show', 'grep', 'diff', 'blame', 'revert', 'cherry-pick', 'checkout', 'switch', 'branch',
     'add', 'rm', 'mv', 'status', 'describe', 'shortlog']);
@@ -295,11 +296,11 @@
       });
     }
     // Un testo che un programma lancia come comando, anche scritto dopo un nome (`core.pager=curl x`, `--to-command=curl x`).
-    function lanciato(testo, c, prof) {
+    function lanciato(testo, c, prof, codice) {
       const m = /^(?:[\w.:-]+=)+(?=\s*\S)/.exec(testo);
       const valore = m ? testo.slice(m[0].length) : testo;
       const t = m && nomina(valore) ? valore : testo;
-      if (prof < 4) comandoIntero(t, c, prof + 1);
+      if (prof < 4) comandoIntero(t, c, prof + 1, codice);
       else if (C.nominaRete(t)) illeggibile();
     }
 
@@ -317,13 +318,17 @@
           return;
         }
         lancia = true;
-        const interprete = nomi.findIndex((n) => INTERPRETI.test(n));
-        if (tubo && interprete >= 0 && (testi.slice(interprete + 1).every((t) => /^-|^\/dev\/stdin$/.test(t)) || testi.includes('-s'))) leggeIngresso = true;
+        const esegue = (n) => C.eInterprete(n) || ESEGUONO.test(n);
+        const interprete = nomi.findIndex(esegue);
+        const originali = testi.slice(interprete + 1);
+        if (tubo && interprete >= 0 && (C.eInterprete(nomi[interprete]) ? C.leggeLoStdin({ prog: nomi[interprete], resto: originali.map((t) => t.toLowerCase()), originali })
+          : originali.every((t) => /^-|^\/dev\/stdin$/.test(t)))) leggeIngresso = true;
         const daVariabile = parole.findIndex((p) => p.variabile);
         if (daVariabile >= 0 && parole.slice(daVariabile + 1).some((p) => (daVariabile === 0 && p.variabile) || sembraSito(p.testo))) chiamato = true;
         else if (parole.slice(1).some((p) => /^[^/\\]+[/?#:]/.test(p.testo) && sembraSito(p.testo))) chiamato = true;
-        const dentro = /^(?:pwsh|powershell)$/.test(nomi[0]) ? 'powershell' : nomi[0] === 'cmd' ? 'cmd' : /^(?:ba|z)sh$/.test(nomi[0]) ? 'bash' : /^(?:da|k)?sh$/.test(nomi[0]) ? 'sh' : '';
-        for (const t of testi.slice(1)) if (/\s/.test(t)) lanciato(t, dentro ? { ...c, senzaAnsi: false, shell: dentro } : c, prof);
+        const dentro = C.shellInterna(nomi[0]);
+        const codice = nomi.some((n) => C.linguaggi.test(n)) && !nomi.some((n) => esegue(n) && !C.linguaggi.test(n));
+        for (const t of testi.slice(1)) if (/\s/.test(t)) lanciato(t, dentro ? { ...c, senzaAnsi: false, shell: dentro } : c, prof, codice);
         i = nomi.findIndex((n, k) => k > 0 && rete(n));
         const scritto = testi.slice(0, i < 0 ? undefined : i).filter((t, k) => !k || !/\s/.test(t)).join(' ');
         nelTesto(scritto, true);
@@ -363,14 +368,16 @@
 
     // Ogni modo in cui la shell può leggere il comando conta: un sito visto da una lettura sola è un sito.
     const visti = new Set();
-    function comandoIntero(testo, c0, prof) {
+    function comandoIntero(testo, c0, prof, diLinguaggio = false) {
       const mandati = new Set();
-      for (const { c, pezzi } of C.pezzi(testo, c0)) {
+      for (const { c, pezzi } of C.pezzi(testo, c0, diLinguaggio)) {
         const chiave = JSON.stringify([c.shell, c.win, !!c.senzaAnsi, prof, pezzi]);
         if (visti.has(chiave)) continue;
         visti.add(chiave);
         const da = esito.testi.length;
-        for (const { testo: t, aperta, tubo, dubbio } of pezzi) {
+        for (const { testo: t, aperta, tubo, dubbio, codice } of pezzi) {
+          // Una riga di un altro linguaggio: il programma di rete sta fra le sue parole, intero o no.
+          if (codice) { lancia = true; if (nomina(t)) nelTesto(t, true); else if (C.nominaRete(t)) illeggibile(); continue; }
           // Una virgoletta che non si chiude, o un testo che non si divide: il programma di rete che c'è dentro può partire.
           if ((aperta || dubbio) && C.nominaRete(t)) illeggibile();
           if (dubbio) continue;

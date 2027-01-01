@@ -586,7 +586,7 @@
   // queste (dispositiviVicini.js ICONE), mai un disegno suo.
   const DISPOSITIVI = {
     inEar: `<circle cx="7.5" cy="7.5" r="3"/><path d="M9.6 9.6v8.9"/><circle cx="16.5" cy="7.5" r="3"/><path d="M14.4 9.6v8.9"/>`,
-    cuffie: `<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6.5" rx="1.75"/><rect x="17" y="14" width="4" height="6.5" rx="1.75"/>`,
+    cuffie: `<path d="M4.9 14.5V12a7.1 7.1 0 0 1 14.2 0v2.5"/><rect x="3" y="13" width="4.6" height="7.6" rx="2.2" fill="currentColor"/><rect x="16.4" y="13" width="4.6" height="7.6" rx="2.2" fill="currentColor"/>`,
     cassaPiccola: `<rect x="2.5" y="7.5" width="19" height="10" rx="5"/><circle cx="8.5" cy="12.5" r="2.25"/><circle cx="15.5" cy="12.5" r="2.25"/>`,
     cassaGrande: `<rect x="6" y="2.5" width="12" height="19" rx="2"/><circle cx="12" cy="15" r="3.5"/><circle cx="12" cy="7" r="1.75"/>`,
     hifi: `<rect x="2.5" y="7" width="5" height="12" rx="1"/><rect x="16.5" y="7" width="5" height="12" rx="1"/><rect x="9.5" y="11" width="5" height="8" rx="1"/>`

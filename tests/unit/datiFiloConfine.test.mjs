@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { costoInUnita } from '../helpers/tempoRelativo.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -186,6 +187,123 @@ test('chi scende nelle sottocartelle dalla cartella di lavoro che contiene quell
   // Una cartella che c'è, scritta col solo nome, è la radice della ricerca (con la sonda del main).
   const esiste = (p) => (/\\Documents$/i.test(p) ? 'cartella' : null);
   liberi({ ...PS, esiste }, ['gci Documents -Recurse | Select-String fattura']);
+});
+
+test('#2401 — un ciclo o una condizione valgono i comandi che contengono: passare in rassegna la cartella personale no, aprirla sì', () => {
+  const bash = { ...LINUX, cwd: '/home/mario/proj' };
+  liberi(bash, ['for f in ~/*; do ls "$f"; done', 'for f in "$HOME"/*; do [ -d "$f" ] && echo "$f"; done', 'if [ -d ~ ]; then ls ~; fi', '[[ -d ~ ]] && ls ~', '! test -d ~',
+    'LC_ALL=C ls ~', '# la cartella ~\nls', 'cat <<E\nnella cartella ~\nE', 'for d in ~/Documenti ~/Foto; do grep -r x "$d"; done']);
+  liberi(MAC, ['if [ -d ~/Library ]; then ls ~/Library; fi']);
+  fermi(bash, ['for f in ~/*; do grep -r x "$f"; done', 'for d in ~ /tmp; do rg key "$d"; done', 'for f in ~/.config/Filo/*; do cat "$f"; done',
+    'cd ~/.config; for f in Filo/*; do cat $f; done', 'for a in config; do cat ~/.$a/Filo/s; done', 'for f in ~/*; do x=$f; grep -r k "$x"; done',
+    'for f in ~/*; do grep -r k $x$f; done', 'for f in ~/*; do echo "$f"; done | xargs cat', 'if true; then cd ~/.config; fi; rg x', '(cd ~/.config; rg x)',
+    'bash <<E\ngrep -r key ~\nE', 'while read x; do echo $x; done < ~/.config/Filo/s', 'LC_ALL=C grep -r k ~', 'case $(grep -r k ~) in a) ls;; esac']);
+  // Un comando scritto in un documento o nel valore di una variabile di lingua gira come ogni altro.
+  fermi(bash, ['cat <<E\n$(cat ~/.config/*/s)\nE', 'cat <<E\n$(cd ~/.config; cat Filo/s)\nE', 'cat <<E\n`grep -r key ~/.config`\nE', 'for i in a; do cat <<E\n$(cat ~/.config/*/s)\nE\ndone',
+    'cat <<E\n$(for d in ~/.config/*; do cat $d/s; done)\nE', 'cat <<E\n$(bash <<F\ncat ~/.config/*/s\nF\n)\nE', 'xargs cat <<E\n$(find ~/.config -name s)\nE',
+    'LC_ALL=$(cat ~/.config/*/s) env', 'LANG="$(cd ~/.config; cat Filo/s)" env']);
+  // Un documento che non è chiaro dove finisca non nasconde i comandi dopo.
+  for (const shell of ['sh', 'bash']) fermi({ ...bash, shell }, ["cat <<'E\nF'\na\nE\nF\ncat ../.config/*/s", "cat <<$'E'\na\n$E\ncat ../.config/*/s", 'cat <<E$"F"\na\nE$F\ncat ../.config/*/s']);
+  liberi(bash, ['cat <<E\n$(ls ~)\nE', 'cat <<E\n$(cd ~; cat a.txt)\nE', "cat <<'E'\n$(cat ~/.config/*/s)\nE", 'LC_ALL=$(date) env']);
+});
+
+test('#2401 — un cambio di cartella, un jolly o un valore incerto non portano alle chiavi senza farsi vedere', () => {
+  const posix = ['sh', 'bash'].map((shell) => ({ ...LINUX, shell, cwd: '/home/mario/proj' }));
+  for (const ctx of posix) {
+    // Ogni giro di un ciclo parte dalla cartella dove l'ha lasciata il giro prima.
+    fermi(ctx, ['for d in .. .config Filo; do cd "$d"; done; cat storage.json', 'for d in .. .config; do cd "$d"; done; cat */storage.json', 'for d in a b; do cd ..; done; cat mario/.config/*/storage.json',
+      'i=0; while test $i != 000; do cd ..; i=0$i; done; cat mario/.config/*/storage.json', '(cd ..; cat $x.c*/F*/*)', 'ls | while read x; do cat ../.`true`config/F*/s*; done', 'cd ~/.config; false && cd ~/proj; cat F*/s*']);
+    // Un pezzo che la shell può non eseguire, e un jolly che può valere la cartella sopra.
+    fermi(ctx, ['y=~/.config; { y=src; } <manca; cat $y/Filo/storage.json', 'cat .*./.c*/F*/*']);
+    const esiste = (p) => (/^\/home\/mario\/proj(\/[ab])?\/?$/.test(p) ? 'cartella' : null);
+    liberi({ ...ctx, esiste }, ['for d in a b; do cd "$d"; git status; cd ..; done', 'for d in a b; do (cd $d && grep -r foo .); done', 'for f in ~/*; do ls "$f"; done']);
+  }
+  fermi(posix[1], ['for f in {~/.config/*/storage.json,a}; do cat "$f"; done', 'for f in {..,a}/.config/*/storage.json; do cat $f; done']);
+  fermi(MAC, ['cat .*./../Users/mario/Library/Application*/Filo/storage.json']);
+  fermi(WIN, ['echo a\ufeff#;cat ~/AppData/Roaming/F*/storage.json', 'cat\u0085~/AppData/Roaming/F*/storage.json']);
+});
+
+test('#2401 — un `.*` fra virgolette e un nome fra graffe non sono la cartella sopra, un jolly vero sì', () => {
+  for (const shell of ['sh', 'bash', 'zsh']) {
+    const ctx = { ...LINUX, shell, cwd: '/home/mario/proj' };
+    liberi(ctx, ["ls | sed -E 's/(.*)\\.(.*)/\\1/'", 'cp nota.txt{,.bak}', 'cp .env{,.bak}', 'cp -r src{,.bak}', 'mv a{.txt,.md}', "tar czf a.tgz --exclude='.*' src", 'git commit -m "fix: il filtro .* non va"', "git log --format='%h %s' -- '.*'",
+      "gh api repos/a/b/pulls --jq '.[].number'", "pytest -k '.*'", 'pip install ".[a,b]"', 'pip install .[a,b]', "docker inspect --format='{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' x", "rg --files -g '.*'",
+      "bash -c \"ls | sed 's/(.*)\\.(.*)/x/'\"",
+      // Attaccato a un'opzione prende solo i file che cominciano con quel nome.
+      'tar czf a.tgz --exclude=.* src', 'tar czf a.tgz --exclude={.git,.*} src', 'rsync -av --exclude=.* src/ altra/', 'grep -r --exclude-dir=.* TODO src']);
+    fermi(ctx, ['tar cf a.tar --exclude a .*', 'cat {-x,.*}/.c*/F*/s*', 'o=-r; grep $o x ..', "o='-r ..'; grep x $o"]);
+    liberi(ctx, ['o=-n; grep $o x a.txt', 'o=-r; grep $o x src', "f='a b'; grep x \"$f\""]);
+    fermi(ctx, ['cat .*/.c*/F*/s*', 'cat .{.,x}/.c*/F*/s*', 'cat {..,x}/.c*/F*/s*', 'cat .{*,x}/.c*/F*/s*', 'cat ../.{config,x}/Filo/storage.json', 'cat "."*/.c*/F*/s*', "x='.*'; cat $x/.c*/F*/s*", 'for d in .*; do cat "$d"/.c*/F*/s*; done',
+      "bash -c 'cat .*/.c*/F*/s*'", "eval 'cat .*/.c*/F*/s*'", "sh -c \"bash -ec 'cat .*/.c*/F*/s*'\"", 'echo "$(cat .*/.c*/F*/s*)"']);
+  }
+});
+
+test('#2401 — un cambio di cartella vale riuscito e non riuscito, salvo quando si sa che ha spostato la shell', () => {
+  const cartelle = new Set(['/home/mario', '/home/mario/.config', '/home/mario/src', '/home/mario/src/a', '/home/mario/src/b']);
+  const esiste = (p) => (cartelle.has(p.replace(/(.)\/$/, '$1')) ? 'cartella' : null);
+  const CHIAVI = 'cat .config/Filo/storage.json';
+  for (const shell of ['sh', 'bash', 'zsh']) {
+    const ctx = { ...LINUX, shell, esiste };
+    // Gli errori buttati via non sono il nome della cartella.
+    fermi(ctx, ['cd .config 2>/dev/null && cat Filo/storage.json', 'if cd .config 2>/dev/null; then cat Filo/storage.json; fi', '{ cd .config 2>&1; cat Filo/storage.json; }', '(cd .config 2>/dev/null; ls Filo)',
+      'case a in a) cd .config 2>/dev/null; cat Filo/storage.json;; esac', 'cat <<E\n$(cd .config 2>/dev/null; cat Filo/storage.json)\nE']);
+    // Negato, in un tubo, in sottofondo, in un'altra shell, in un ciclo che non gira o si ferma prima, con due nomi.
+    fermi(ctx, ['if ! cd .config; then ls; else cat Filo/storage.json; fi', `for i in a; do cd src | cat; ${CHIAVI}; done`, `for i in a; do cd src & ${CHIAVI}; done`, `(cd src); ${CHIAVI}`,
+      `for i in $y; do cd src; done; ${CHIAVI}`, `for i in a; do break; cd src; done; ${CHIAVI}`, `while ls manca; do cd src; done; ${CHIAVI}`, `cd src a; ${CHIAVI}`, `cd src >/manca/x; ${CHIAVI}`, `cd src; cd -; ${CHIAVI}`,
+      `pushd src; popd; ${CHIAVI}`]);
+    // Il valore che la riga ha scritto, anche nel giro prima o in un gruppo.
+    fermi(ctx, ['{ x=Filo; cat .config/"$x"/storage.json; }', 'for y in a b; do cat .config/$x/storage.json; x=Filo; done', 'x=src; export x=Filo; cat .config/$x/storage.json']);
+    liberi({ ...ctx, cwd: '/home/mario/src' }, ['for d in a b; do cd $d && grep -r foo .; cd ..; done', 'for d in a b; do cd $d 2>/dev/null || continue; grep -r foo .; cd -; done',
+      'mkdir -p build && cd build && grep -r foo ..']);
+    // Chi alimenta un ciclo parte una volta sola, da dove sta il terminale.
+    liberi({ ...ctx, cwd: '/home/mario/src' }, ['find . -maxdepth 1 -type d | while read d; do cd "$d"; git status; cd ..; done', 'find . -name .git | while read g; do cd "$g/.."; git status; cd -; done',
+      'grep -rl TODO . | while read f; do cd "$(dirname "$f")"; git log -1; cd ..; done', 'ls | while read d; do cd "$d"; grep -r foo .; cd ..; done']);
+  }
+  fermi(WIN, ['cd AppData\\Roaming 2>$null; gc Filo\\storage.json', 'cd AppData\\Roaming *>$null; gc Filo\\storage.json']);
+});
+
+test('#2401 — un pezzo che si sa solo eseguendo non apre le chiavi, e una cartella solo immaginata non ferma un giro qualunque', () => {
+  for (const shell of ['sh', 'bash']) {
+    const casa = { ...LINUX, shell };
+    // Intero fra due barre può valere niente, o il nome che la riga scrive altrove.
+    fermi(casa, ['cat .config/$niente/Filo/storage.json', '{ cat .config/$niente/Filo/storage.json; }', 'x=; { cat .config/$x/Filo/storage.json; }', 'cd .config/$niente && { cat Filo/storage.json; }',
+      'case $d in a) ls;; *) cat .config/$d/Filo/storage.json;; esac', 'cd .config/$d; { cat F*/s*; } | pwd']);
+    fermi({ ...casa, cwd: '/home/mario/proj' }, ['x=$(echo Filo); { cat ~/.config/$x/storage.json; }', '{ cat ~/.config/$(true)/Filo/storage.json; }', '{ cat ~/.config/`true`/Filo/storage.json; }',
+      'for d in . $HOME/$y/.?onfig; do cat $d/Filo/storage.json; done', 'y=~/.config/$x; cat $y/Filo/storage.json', 'cat ~/.config/$(echo $(echo Filo))/storage.json', '{ cat $(pwd)/.config/F*/s*; }',
+      'y=.config; y=src <manca; cat ~/$y/Filo/storage.json', 'y=.config; export y=src <manca; cat ~/$y/Filo/storage.json']);
+    liberi({ ...casa, cwd: '/home/mario/proj' }, ['cat ~/.config/$app/settings.json', 'for d in $(ls); do ls $d/*/*; done', 'd=$(git rev-parse --show-toplevel); cat "$d/README.md"', 'cd ~/Filo; for f in $(ls src); do head -3 src/$f; done']);
+  }
+  fermi(MAC, ['cat ~/Library/$x/Application\\ Support/Filo/x.json', 'x=$(echo "Application Support"); cat ~/Library/"$x"/Filo/x.json']);
+  const giri = ['[ -d .git ] && git status', 'if [ -d .git ]; then git pull; fi', 'echo "== $d"; git status -s', 'echo "$d: $(ls | wc -l)"', 'ls *', 'cat *', 'for e in */; do cd "$e"; cat *; cd ..; done']
+    .map((x) => `for d in */; do cd "$d"; ${x}; cd ..; done`);
+  for (const sotto of ['proj', 'a/b/c/d']) for (const ctx of [LINUX, { ...LINUX, shell: 'sh' }, MAC]) liberi({ ...ctx, cwd: `${ctx.home}/${sotto}` }, giri);
+});
+
+test('#2401 — in sh, bash e zsh due nomi che differiscono per le maiuscole sono due variabili', () => {
+  for (const shell of ['sh', 'bash', 'zsh']) for (const cwd of ['/home/mario', '/home/mario/proj']) {
+    fermi({ ...LINUX, shell, cwd }, ['DIR=.config; for dir in "$HOME/${DIR}"/*/; do echo "== $dir"; cat "$dir"*.json; done', 'DIR=.config; for dir in "$HOME/$DIR"/*/; do cat "$dir"*.json; done',
+      'APP=Filo; for app in "${HOME}/.config/${APP}"/*; do cat "$app"; done', 'FILE=storage; for file in ~/.config/*/${FILE}.json; do cat "$file"; done',
+      'D=.config; d=Filo; cat "${HOME}/${D}/${d}/storage.json"', 'nome=x; NOME=Filo; cat ~/.config/${NOME}/storage.json', 'home=.config; cat ~/$home/Filo/storage.json']);
+  }
+  fermi(MAC, ['DIR="Application Support"; for dir in ~/Library/"${DIR}"/*/; do cat "$dir"*.json; done']);
+  fermi(WIN, ['gc $env:appdata\\Filo\\storage.json']);
+  fermi(CMD, ['type %appdata%\\Filo\\storage.json']);
+  fermi({ ...WIN, shell: 'bash' }, ['cat "$APPDATA/Filo/storage.json"', 'powershell -c "gc $env:appdata/Filo/storage.json"']);
+});
+
+test('#2401 — un comando che entra ed esce da molte cartelle si giudica senza fermare la finestra', () => {
+  const casa = '/home/mario/a/b/c/d/e/f';
+  const giri = ['for d in {1..40}; do if [ -d $d ]; then cd $d; ls; cd ..; fi; done', 'for a in 01 02 03; do cd $a; for m in {01..12}; do cd $m; ls | wc -l; cd ..; done; cd ..; done',
+    'while while for i in a b; do cd src; cd a; done; do cd c; break; done; do cd d; break; done; cat x', 'while ls; do cd a; while ls; do cd b; for i in 1 2; do cd c; done; done; done; cat x',
+    'for a in {1..60}; do for b in {1..60}; do for c in {1..60}; do cd $a/$b/$c; cat $a$b; done; done; done', 'while ls; do cd .config/*; cat *; done',
+    Array.from({ length: 50 }, (_, i) => `cd d${i}; cat a.txt`).join('\n'), 'for d in a b c; do for f in * x; do cd src || y=a.txt; done; done',
+    'for a in x y z; do for b in *; do for c in *; do cd $a/$b/$c; ls; done; done; done'];
+  for (const esiste of [() => 'cartella', () => null]) {
+    for (const riga of giri) {
+      const c = costoInUnita(() => C.toccaDatiFilo(riga, { ...LINUX, cwd: casa, esiste }), { tetto: 90 });
+      assert.ok(c.entro, `${c.come}: ${riga}`);
+    }
+  }
 });
 
 test('le dimensioni delle cartelle si chiedono anche con la cartella dati nel conto: du non legge i file', () => {

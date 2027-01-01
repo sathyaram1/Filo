@@ -207,7 +207,7 @@
 
   // Le letture di una riga come la legge la shell: una sequenza di letture e `cd`, ogni pezzo in ogni cartella possibile.
   function lettureDellaRiga(riga, c) {
-    const seq = sequenzaDiTubi(mascheraSeparatori(P.senzaForme(riga, c).trim(), famigliaDi(c)));
+    const seq = shellPosix(c) ? P.tubiPosix(riga, c) : sequenzaDiTubi(mascheraSeparatori(P.senzaForme(riga, c).trim(), famigliaDi(c)));
     if (!seq || !seq.length) return null;
     let cands = [c];
     const out = [];
@@ -286,21 +286,29 @@
   }
 
   // Dove porta davvero un percorso assoluto, oltre collegamenti e giunzioni: la parte che sul disco non c'è resta com'è.
-  function realeDi(a, win) {
+  // `mancano`: i percorsi che il disco ha già detto che non ci sono, con dove portano; ciò che sta sotto non si chiede.
+  function realeDi(a, win, mancano = new Map()) {
     const vero = fs && (fs.realpathSync.native || fs.realpathSync);
     if (!vero || !a) return a;
     const sep = win ? '\\' : '/';
     let testa = a;
+    let soloMancanti = true;
     const coda = [];
     for (let i = 0; i < 256; i++) {
       const prova = win && /^[A-Za-z]:$/.test(testa) ? `${testa}\\` : (testa || '/');
+      const k = Math.max(testa.lastIndexOf('/'), testa.lastIndexOf('\\'));
       try {
-        const r = vero(prova);
+        let r = mancano.get(testa) ?? vero(prova);
         // Un percorso dell'altro sistema (le prove di Linux su Windows) non si cerca sul disco di questo.
         if (win ? !/^[A-Za-z]:/.test(r) : !r.startsWith('/')) return a;
-        return coda.length ? `${r.replace(/[\\/]+$/, '')}${sep}${coda.reverse().join(sep)}` : r;
-      } catch (_) { /* si risale */ }
-      const k = Math.max(testa.lastIndexOf('/'), testa.lastIndexOf('\\'));
+        for (let qui = testa.length; coda.length;) {
+          const nome = coda.pop();
+          r = `${r.replace(/[\\/]+$/, '')}${sep}${nome}`;
+          qui += nome.length + 1;
+          if (soloMancanti) mancano.set(a.slice(0, qui), r);
+        }
+        return r;
+      } catch (e) { soloMancanti = soloMancanti && !!e && e.code === 'ENOENT'; /* si risale */ }
       if (k < 0 || prova === '/' || /^[A-Za-z]:\\$/.test(prova)) return a;
       coda.push(testa.slice(k + 1));
       testa = testa.slice(0, k);
@@ -319,7 +327,7 @@
     const c = contesto(ctx);
     const d = dove(String(ctx.scaricati), { ...c, cwd: null });
     if (!d || typeof d !== 'object') return null;
-    const righe = comeLaShell(cmd, c);
+    const righe = shellPosix(c) ? [cmd] : comeLaShell(cmd, c);
     if (!righe) return null;
     let disco = null;
     if (typeof ctx.esiste === 'function' && fs) {

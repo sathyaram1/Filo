@@ -86,7 +86,8 @@
       // Il fuoco torna nel campo prima che il tasto agisca: il browser consegna la battuta a chi ha il fuoco adesso.
       campo.focus({ preventScroll: true });
     } else if (sovrapposto()) return;
-    if (chat) {
+    // Nella barra sopra una pagina (#4303) una lettera è sempre testo: trattenerla la farebbe comparire in ritardo.
+    if (chat && !document.documentElement.classList.contains('dash-barra')) {
       const cfg = d.impostazioni() && d.impostazioni().doppioTocco;
       const esito = tocco.battuta({ key: e.key, repeat: e.repeat, mod, t: e.timeStamp, vuoto: campo.value === '' }, cfg);
       if (esito && esito.scatta) {

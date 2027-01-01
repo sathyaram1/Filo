@@ -16,6 +16,10 @@
     'remove-item', 'ri', 'clear-recyclebin', 'format', 'diskpart',
   ]);
 
+  // Le shell, e le parole di sh e bash che stanno davanti a un comando: un elenco solo di ognuna, per tutte le parti.
+  const SHELL = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish', 'csh', 'tcsh', 'pwsh', 'powershell', 'cmd']);
+  const PRIMA_DI_UN_COMANDO = ['if', 'then', 'elif', 'else', 'while', 'until', 'do', '!'];
+
   // Codice arbitrario o distruzione di stato: SEMPRE 3, controllati per primi, backstop
   // anche se finissero in una whitelist.
   const ALWAYS_3 = new Set([
@@ -26,7 +30,7 @@
     'chmod', 'chown', 'chgrp', 'attrib', 'icacls', 'takeown',
     // Shell ed esecutori diretti: SEMPRE 3, senza l'eccezione «versione» — anche `bash` da
     // solo apre una sessione interattiva.
-    'sh', 'bash', 'zsh', 'fish', 'powershell', 'pwsh', 'cmd', 'eval', 'exec',
+    ...SHELL, 'eval', 'exec',
     'ssh', 'scp', 'sudo', 'su', 'doas',
   ]);
 
@@ -92,6 +96,9 @@
     return fuori.includes('$[') || fuori.replace(/["'\\]/g, '').includes('$[');
   }
 
+  // Letture solo dove le esegue la shell stessa: in PowerShell e cmd sono un programma qualsiasi.
+  const SOLO_POSIX = new Set(['test', '[', 'true', 'false', ':', 'break', 'continue']);
+
   // Sola lettura, nessun effetto sullo stato: livello 1.
   const LEVEL1 = new Set([
     // `cd` cambia solo la cartella di lavoro ed è la primitiva di navigazione dell'assistente:
@@ -107,21 +114,21 @@
     'md5sum', 'sha1sum', 'sha256sum', 'cksum',
     // Cercano nel contenuto (rg) e nei nomi (find di sh; quello di Windows cerca testo): il perimetro misura dove (#2986).
     'rg', 'find',
-    // Chiedono se un file o una cartella c'è, come Test-Path; solo in sh, bash e zsh (#2392.2).
-    'test', '[',
+    // Chiedono se un file o una cartella c'è, come Test-Path (#2392.2), o non fanno niente: parole di sh, bash e zsh.
+    ...SOLO_POSIX,
   ]);
 
   // Letture che con certe opzioni lanciano altri programmi, cancellano o scrivono file: il motivo (chiave di MOTIVI) del
   // loro 3, '' se leggono. `-z` di rg decomprime con programmi esterni; `--pre`, `--hostname-bin` li scrive chi manda.
+  const OPZIONI_DI_FIND = new Map([['-exec', 'lancia'], ['-execdir', 'lancia'], ['-ok', 'lancia'], ['-okdir', 'lancia'], ['-delete', 'cancella'],
+    ['-fprint', 'scriveFile'], ['-fprint0', 'scriveFile'], ['-fprintf', 'scriveFile'], ['-fls', 'scriveFile']]);
   const LEVEL1_ESEGUE = {
     rg: (cmd) => (tokens(cmd).slice(1).map(unquote).some((t) => /^-[A-Za-z]*z/.test(t)
       || [['pre', 3], ['pre-glob', 4], ['hostname-bin', 3], ['search-zip', 3]].some(([n, m]) => opzioneLunga(t, n, m) != null))
       ? 'lancia' : ''),
     find: (cmd) => {
-      const t = tokens(cmd).slice(1).map(unquote);
-      if (t.some((x) => /^-(?:exec|execdir|ok|okdir)$/.test(x))) return 'lancia';
-      if (t.includes('-delete')) return 'cancella';
-      return t.some((x) => /^-(?:fprint0?|fprintf|fls)$/.test(x)) ? 'scriveFile' : '';
+      const fa = tokens(cmd).slice(1).map((x) => OPZIONI_DI_FIND.get(unquote(x)));
+      return ['lancia', 'cancella', 'scriveFile'].find((x) => fa.includes(x)) || '';
     },
   };
 
@@ -227,17 +234,17 @@
   const PS_FOREACH = new Set(['foreach-object', 'foreach', '%']);
 
   // Uno scriptblock è il buco della pipeline: `gci | % { Remove-Item $_ }` è una cancellazione
-  // travestita. Non si interpreta il contenuto: si pretende INERTE, nessun token che invochi.
+  // travestita. Si pretende un'espressione, valori uniti da operatori: ogni altra parola in testa è un comando (`7z x`,
+  // #2401). Le stringhe arrivano già come `0`; si converte solo in tipi che non aprono niente.
+  const VALORE = String.raw`(?:\[(?:int|long|double|decimal|string|datetime|version|bool|char)\]\s*)?-?(?:\d+(?:\.\d+)?(?:[kmgtp]b)?|\$[A-Za-z_]\w*(?::\w+)?)(?:\.[A-Za-z_]\w*|\[-?\d+\])*`;
+  const OPERATORE = String.raw`(?:-[A-Za-z]+(?![\w-])|[+*/%,]|-(?=\s))`;
+  const TERMINE = String.raw`(?:(?:!|-not(?![\w-]))\s*)*${VALORE}(?![\w$[\]\\/.:-])`;
+  const ESPRESSIONE_RE = new RegExp(String.raw`^\s*(?:${TERMINE}(?:\s*${OPERATORE}\s*${TERMINE})*\s*)?$`, 'i');
   function scriptBlockIsInert(inner) {
-    const s = String(inner);
-    if (/[=(){}`;&|<>@]|::/.test(s)) return false;
-    for (const t of s.trim().split(/\s+/).filter(Boolean)) {
-      if (/^[A-Za-z_]/.test(t)) return false;              // parola nuda = comando
-      if (/^\.{1,2}$/.test(t)) return false;               // dot-sourcing
-      if (/[\\/]/.test(t) && !/^-/.test(t)) return false;  // percorso di un eseguibile
-    }
-    return true;
+    return ESPRESSIONE_RE.test(String(inner));
   }
+  // Il nome del programma è la parola intera, virgolette comprese: `ls' \..\evil'` lancia `evil`, non `ls` (#2401).
+  const nomeConSpazi = (cmd) => /\s/.test((/^(?:"[^"]*"|'[^']*'|[^\s"'])+/.exec(String(cmd).trim()) || [''])[0]);
 
   // Senza contesto: cartella di lavoro e home coincidono, un relativo si dà per interno.
   const SENZA_CONTESTO = { cwd: '/~', home: '/~', win: false, maiuscole: false };
@@ -246,17 +253,19 @@
   // non divergono. Riceve il segmento GREZZO: i letterali quotati vanno visti prima.
   function segmentIsRead(seg, inPipeline, c = SENZA_CONTESTO) {
     // `%{...}` e `?{...}` senza spazio sono PowerShell normale: le graffe si isolano come
-    // token a sé prima di guardare programma e blocco.
-    const norm = String(seg).replace(/\{/g, ' { ').replace(/\}/g, ' } ');
+    // token a sé prima di guardare programma e blocco. In sh, bash e zsh sono più parole (`ls {a,b}`).
+    const posix = c !== SENZA_CONTESTO && P.shellPosix(c);
+    const norm = posix ? String(seg) : String(seg).replace(/\{/g, ' { ').replace(/\}/g, ' } ');
     // Il primo token dev'essere il comando NUDO: senza `isBareName` un file su disco chiamato
     // come il cmdlet fidato verrebbe scambiato per lui.
-    if (!isBareName(tokens(norm)[0])) return false;
+    if (!isBareName(tokens(norm)[0]) || nomeConSpazi(norm)) return false;
     // I letterali fra virgolette sono inerti e diventano `0`: un confronto con una stringa passa
     // e un metacarattere dentro le virgolette non alza il livello. Ciò che invoca sta fuori.
     const noStr = norm.replace(/'[^']*'/g, ' 0 ').replace(/"[^"]*"/g, ' 0 ');
     // Sottoespressioni, chiamate, hashtable, redirezioni, membri statici: dentro può
     // nascondersi qualunque cosa.
     if (/[`()<>;&|@]|\$\(|\$\{|::/.test(noStr)) return false;
+    if (posix) return inPipeline && classifyOneLetto(seg, c).level === 1;
     const open = (noStr.match(/\{/g) || []).length;
     const close = (noStr.match(/\}/g) || []).length;
     if (open !== close || open > 1) return false; // graffe sbilanciate o annidate
@@ -365,6 +374,16 @@
   const nomeProgramma = (parola) => String(parola || '').split(/[\\/]/).pop().toLowerCase().replace(/\.(exe|cmd|bat|ps1|com|msi)$/i, '');
   const programOf = (cmd) => nomeProgramma(unquote(tokens(cmd)[0] || ''));
 
+  // Chi esegue il testo che riceve: un elenco solo, per il costo e per chi cerca dove un comando va in rete.
+  const LINGUAGGI = /^(?:(?:python|node|perl|ruby|php)[\d.]*|py|nodejs|deno|bun|osascript|[gmn]?awk)$/;
+  const eInterprete = (nome) => SHELL.has(nome) || LINGUAGGI.test(nome);
+  // Con che regole si legge la riga data a questa shell, '' se non è una di quelle che si leggono. zsh si legge come bash.
+  function shellInterna(nome) {
+    if (/^(?:bash|zsh)$/.test(nome)) return 'bash';
+    if (/^(?:da|k)?sh$/.test(nome)) return 'sh';
+    return nome === 'pwsh' ? 'powershell' : nome === 'powershell' || nome === 'cmd' ? nome : '';
+  }
+
   // Se il primo token ha un'estensione eseguibile è un FILE su disco, non il comando di
   // sistema che ne condivide il nome.
   const EXE_EXT_RE = /\.(exe|cmd|bat|ps1|psm1|com|msi|vbs|vbe|wsf|wsh|scr|pif|cpl|msc|jar|js|jse|ps1xml)$/i;
@@ -390,11 +409,11 @@
   }
 
   Object.assign(P, {
-    CHAIN_RE, CANCELLANO, ALWAYS_3, ARBITRARY_CODE, VERSION_TOKENS, isVersionQuery, provaCalcola, calcoloVecchio, LEVEL1,
-    LEVEL1_MUTATES, LEVEL1_ESEGUE,
+    CHAIN_RE, CANCELLANO, SHELL, PRIMA_DI_UN_COMANDO, SOLO_POSIX, ALWAYS_3, ARBITRARY_CODE, VERSION_TOKENS, isVersionQuery, provaCalcola, calcoloVecchio, LEVEL1,
+    LEVEL1_MUTATES, LEVEL1_ESEGUE, OPZIONI_DI_FIND,
     treeUscita, opzioneLunga, uniqUscita, LEVEL2, PS_READ, PS_PIPE_ONLY, eWhereExe, qualeWhere, SENZA_CONTESTO,
     segmentIsRead, sequenzaDiTubi, DANGEROUS_FLAG_RE, LUNGHE_PERICOLOSE, lungaPericolosa, ROBOCOPY_DESTRUCTIVE_RE,
     tokens, unquote, dequote, nomeProgramma, programOf, isBareName, subcommandOf, SEGNI_SEPARATORI, stringheChiuse, mascheraSeparatori,
-    rimettiSeparatori,
+    rimettiSeparatori, nomeConSpazi, LINGUAGGI, eInterprete, shellInterna,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

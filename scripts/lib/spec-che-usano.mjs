@@ -7,10 +7,15 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cambiatiSoloNeiCommenti } from './solo-commenti.mjs';
-import { ORDINE, SI_LANCIA, blocchiDelDiff, primaILegati, proveDelCambio } from './mappaProve.mjs';
+import { ORDINE, SI_LANCIA, blocchiDelDiff, piuVicine, proveDelCambio, quantoSuo } from './mappaProve.mjs';
 import { cambiDelDiff, git, sorgenteDellaMappa } from './mappaDelRamo.mjs';
+import { minutiDelloSpec } from './tetto-controlli.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+// Quanto durano al più, circa, le prove di un finish:check: senza, su una mappa piena un lavoro su quattro ne pagava oltre
+// 140 minuti. Quello che resta fuori lo trova poco dopo la suite su main, che prova tutto.
+export const MINUTI_DI_PROVE = 20;
 
 // Per file cambiato, contando insieme nome e uso. A 20-30 secondi l'uno, 25 spec sono una decina di minuti; le aree più larghe (103 spec manage-*, 37 dashboard-*) arrivavano all'ora, pagata da chi scrive, corregge e verifica.
 export const SOGLIA_AREA = 25;
@@ -35,6 +40,9 @@ export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/cmdClassify.js', PROVE_COMANDI],
   ['src/shared/cmdBase.js', PROVE_COMANDI],
   ['src/shared/cmdGruppi.js', PROVE_COMANDI],
+  ['src/shared/cmdGrammatica.js', PROVE_COMANDI],
+  ['src/shared/cmdAlbero.js', PROVE_COMANDI],
+  ['src/shared/cmdCammino.js', PROVE_COMANDI],
   ['src/shared/cmdScarto.js', PROVE_COMANDI],
   ['src/shared/cmdGit.js', PROVE_COMANDI],
   ['src/shared/cmdPerimetro.js', PROVE_COMANDI],
@@ -70,6 +78,7 @@ export const PROVE_DI_CHI_DECIDE = new Map([
 ]);
 
 const senzaEstensione = (t) => String(t).replace(/\\/g, '/').replace(/\.spec\.mjs$/, '');
+const inKebab = (nome) => nome.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 
 /** Le parole al singolare possibile, italiano o inglese (`riquadri` → riquadro, riquadre; `cookies` → cookie). PURA. */
 function singolari(parola) {
@@ -98,7 +107,7 @@ function contieneParole(parole, composta) {
  * `cookies-riquadro-rotto`), e con `prima` la sua prima parola è un'area (`editorNotes` → `editor-*`). PURA.
  */
 function riconosce(nome, { prima = true } = {}) {
-  const kebab = nome.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+  const kebab = inKebab(nome);
   const parole = kebab.split('-');
   const aree = new Set([nome.toLowerCase(), kebab]);
   if (prima && parole.length > 1 && parole[0].length >= 4) aree.add(parole[0]);
@@ -133,12 +142,16 @@ function nomiDiArea(f) {
  * resta il solo spec omonimo. PURA.
  */
 function cheNominano(f, area, soglia) {
-  const nome = posix.basename(f).replace(/\.[^.]+$/, '').replace(/\./g, '-');
+  const nome = nomeDelFile(f);
   const nomi = [nome, `${posix.basename(posix.dirname(f))}-${nome}`];
   const chi = nomi.map((n) => riconosce(n, { prima: false }));
   const trovati = area.filter((s) => chi.some((r) => r(s)));
-  return trovati.length > soglia ? trovati.filter((s) => s === `tests/${nome.toLowerCase()}`) : trovati;
+  return trovati.length > soglia ? trovati.filter((s) => omonimo(f, s)) : trovati;
 }
+
+const nomeDelFile = (f) => posix.basename(f).replace(/\.[^.]+$/, '').replace(/\./g, '-');
+/** Lo spec che si chiama proprio come il file: `cmdRete.js` → `tests/cmdrete` o `tests/cmd-rete`. */
+const omonimo = (f, s) => [nomeDelFile(f).toLowerCase(), inKebab(nomeDelFile(f))].some((n) => s === `tests/${n}`);
 
 /**
  * Gli spec che un file porta sempre, anche in un'area larga: lui stesso se è uno spec, e PROVE_DI_CHI_DECIDE (per nome
@@ -170,9 +183,21 @@ export function specsForChangedFiles(changed, tracked) {
   return [...specs];
 }
 
-/** Per un file, gli spec fra i tracciati che portano il suo nome; di un'area larga, solo quelli che lo nominano. PURA. */
-export function omonimeFra(tracked, soglia = SOGLIA_AREA) {
-  return (f) => { const area = specsForChangedFiles([f], tracked); return area.length > soglia ? cheNominano(f, area, soglia) : area; };
+/**
+ * Per un file, gli spec fra i tracciati che portano il suo nome (di un'area larga, solo quelli che lo nominano), e quanto
+ * quel nome è suo: l'omonimo per primo, gli altri come dice quantoSuo, 0 chi è soltanto della sua area. PURA.
+ * → Map spec → quanto
+ */
+export function omonimeFra(tracked, { soglia = SOGLIA_AREA, tempi = new Map() } = {}) {
+  const fatti = new Map();
+  return (f) => {
+    if (!fatti.has(f)) {
+      const area = specsForChangedFiles([f], tracked);
+      const suoi = quantoSuo(cheNominano(f, area, soglia), (s) => (omonimo(f, s) ? -1 : tempi.get(`${s}.spec.mjs`)));
+      fatti.set(f, new Map((area.length > soglia ? [...suoi.keys()] : area).map((s) => [s, suoi.get(s) || 0])));
+    }
+    return fatti.get(f);
+  };
 }
 
 const JS = /\.(?:m|c)?js$/;
@@ -235,18 +260,18 @@ export function specCheUsano(changed, sorgenti) {
   return new Map([...new Set(changed)].map((f) => [f, usatoDa.get(f) || []]));
 }
 
-/** Per ogni file cambiato, `[file, area, partono]`: gli spec che porta per nome o per uso, e quelli che ne partono. PURA. */
+/** Per ogni file cambiato, `[file, area, partono, uso]`: gli spec per nome o uso, quelli che ne partono, quelli per uso. PURA. */
 function areeDi({ changed, tracked, sorgenti, soglia = SOGLIA_AREA }) {
   const vivi = new Set(tracked.map(senzaEstensione));
   return [...specCheUsano(changed, sorgenti)].map(([f, uso]) => {
     const area = [...new Set([...specsForChangedFiles([f], tracked), ...uso])].filter((s) => vivi.has(s));
-    return [f, area, area.length > soglia ? [...sempre(f), ...cheNominano(f, area, soglia)].filter((s) => vivi.has(s)) : area];
+    return [f, area, area.length > soglia ? [...sempre(f), ...cheNominano(f, area, soglia)].filter((s) => vivi.has(s)) : area, uso];
   });
 }
 
 /**
- * La scelta: per ogni file cambiato gli spec che porta per nome o per uso, fra i tracciati. Se sono più di `soglia` ne
- * partono solo quelli che partono sempre e quelli che nominano il file; un altro file cambiato può comunque sceglierne
+ * La scelta per nome e uso, prima del tempo: per ogni file cambiato gli spec che porta, fra i tracciati. Se sono più di
+ * `soglia` ne partono solo quelli che partono sempre e quelli che nominano il file; un altro file cambiato può comunque sceglierne
  * altri. PURA. → { specs, troppoLarghi: [{ file, spec, lanciati }], lasciati }: quanti spec ha il file e quanti ne
  * partono, e quanti in tutto restano a main.
  */
@@ -254,8 +279,7 @@ export function scegliSpec({ changed, tracked, sorgenti, soglia = SOGLIA_AREA })
   return dalleAree(areeDi({ changed, tracked, sorgenti, soglia }), soglia);
 }
 
-function dalleAree(aree, soglia = SOGLIA_AREA) {
-  const specs = new Set(aree.flatMap(([, , partono]) => partono));
+function dalleAree(aree, soglia = SOGLIA_AREA, specs = new Set(aree.flatMap(([, , partono]) => partono))) {
   const larghe = aree.filter(([, area]) => area.length > soglia);
   return {
     specs: [...specs],
@@ -282,9 +306,26 @@ export function leggiSorgenti(root) {
 const specTracciati = (root) => git(['ls-files', '-z', 'tests/*.spec.mjs'], root).out.split('\u0000').filter(Boolean);
 
 /**
- * La scelta con la mappa, una sola per finish:check, che lancia i livelli SI_LANCIA, e per lo strumento, che li stampa
- * tutti. Dove la mappa conosce le funzioni di un file sceglie lei dalle righe cambiate; `regola` sono gli spec che mette
- * la scelta per nome e uso: dei file che lei non conosce (nuovi, test, script, fogli di stile), di quelli che partono
+ * Gli spec che partono, da `prove` in ordine di vicinanza: le `fisse` sempre, e dei livelli SI_LANCIA le più vicine
+ * finché il tempo di tutte, fisse comprese, arriva a MINUTI_DI_PROVE: misurato dalla suite, o stimato. PURA.
+ */
+function entroIlTempo(prove, fisse, tempi) {
+  const dura = (p) => minutiDelloSpec(senzaEstensione(p.spec), tempi);
+  const partono = new Set(prove.filter((p) => fisse.has(p.spec)).map((p) => p.spec));
+  let min = prove.reduce((s, p) => s + (fisse.has(p.spec) ? dura(p) : 0), 0);
+  for (const p of prove) {
+    if (min >= MINUTI_DI_PROVE) break;
+    if (partono.has(p.spec) || !SI_LANCIA.has(p.livello)) continue;
+    partono.add(p.spec);
+    min += dura(p);
+  }
+  return partono;
+}
+
+/**
+ * La scelta con la mappa, una sola per finish:check e per lo strumento, che stampa l'elenco intero: `parte` dice quali
+ * lancia finish:check. Dove la mappa conosce le funzioni di un file sceglie lei dalle righe cambiate; `regola` sono gli
+ * spec che mette la scelta per nome e uso: dei file che lei non conosce (nuovi, test, script, fogli di stile), di quelli che partono
  * sempre, e fra gli spec che non ha mai visto; `area` il resto di un'area larga. `cambiati`: i soli file da guardare di
  * `diff` (fatto da `primaDi`), anche quelli che lui non elenca; `interi`: file da prendere tutti.
  */
@@ -304,16 +345,24 @@ export function sceltaConLaMappa({ mappa, diff = '', primaDi = '', cambiati = nu
   const tracked = specTracciati(root);
   const sorgenti = leggiSorgenti(root);
   const { cambi, nota } = cambiDelDiff({ diff, primaDi, file: interi, salta, commitMappa: mappa.commit, root });
-  const daMappa = proveDelCambio(mappa, cambi, { sorgente: sorgenteDellaMappa(mappa, root), adesso, omonime: omonimeFra(tracked) });
-
   const tempi = new Map(mappa.prove.map((p) => [p.spec, p.ms]));
+  const omonime = omonimeFra(tracked, { tempi });
+  const daMappa = proveDelCambio(mappa, cambi, { sorgente: sorgenteDellaMappa(mappa, root), adesso, omonime });
+
   const vivi = new Set(tracked);
   const prove = new Map(daMappa.prove.filter((p) => vivi.has(p.spec)).map((p) => [p.spec, p]));
-  const aggiungi = (s, livello, f) => {
+  const aggiungi = (s, livello, f, stretto = 0) => {
     const spec = `${s}.spec.mjs`;
-    const c = prove.get(spec) || { spec, ms: tempi.get(spec) || 0, livello: 'file', peso: 0, file: [] };
-    if (!vivi.has(spec) || ORDINE[c.livello] < ORDINE[livello]) return;
-    prove.set(spec, { ...c, livello, peso: c.peso + 1, file: [...new Set([...c.file, f])] });
+    if (!vivi.has(spec)) return;
+    const c = prove.get(spec) || { spec, ms: tempi.get(spec) || 0, livello, nome: 0, stretto: 0, peso: 0, file: [] };
+    prove.set(spec, {
+      ...c,
+      livello: ORDINE[livello] < ORDINE[c.livello] ? livello : c.livello,
+      nome: Math.max(c.nome, omonime(f).get(s) || 0),
+      stretto: Math.max(c.stretto, stretto),
+      peso: c.peso + stretto,
+      file: [...new Set([...c.file, f])],
+    });
   };
   const conosce = (f) => Boolean(mappa.file[f]?.funzioni.length);
   const note = file.filter(conosce);
@@ -321,21 +370,22 @@ export function sceltaConLaMappa({ mappa, diff = '', primaDi = '', cambiati = nu
   const gruppi = [areeDi({ changed: file.filter((f) => !conosce(f)), tracked, sorgenti }), areeDi({ changed: note, tracked: ignoti, sorgenti })];
   for (const f of note) for (const s of sempre(f)) aggiungi(s, 'regola', f);
   for (const aree of gruppi) {
-    for (const [f, area, partono] of aree) {
-      for (const s of partono) aggiungi(s, 'regola', f);
+    for (const [f, area, partono, uso] of aree) {
+      for (const s of partono) aggiungi(s, 'regola', f, 1 / (uso.includes(s) ? uso : area).length);
       for (const s of area) if (!partono.includes(s)) aggiungi(s, 'area', f);
     }
   }
-  const tutte = [...prove.values()].sort(primaILegati);
+  const tutte = [...prove.values()].sort(piuVicine);
+  const partono = entroIlTempo(tutte, new Set(file.flatMap(sempre).map((s) => `${s}.spec.mjs`)), tempi);
   const toccati = new Set(tutte.flatMap((p) => p.file));
-  const contati = gruppi.map((aree) => dalleAree(aree));
+  const contati = gruppi.map((aree) => dalleAree(aree, SOGLIA_AREA, new Set([...partono].map(senzaEstensione))));
   return {
-    prove: tutte,
+    prove: tutte.map((p) => ({ ...p, parte: partono.has(p.spec) })),
     provati: file.filter((f) => toccati.has(f)),
     // Unit e prove dei giri sono prove loro stesse, che si lanciano per nome o per numero.
     senzaProve: file.filter((f) => /^(?:src|scripts|tests\/(?!unit\/|verifica\/))/.test(f) && !toccati.has(f)),
     troppoLarghi: contati.flatMap((c) => c.troppoLarghi),
-    lasciati: contati.reduce((n, c) => n + c.lasciati, 0),
+    lasciati: tutte.length - partono.size,
     ignoti: ignoti.length,
     nota,
   };
@@ -343,23 +393,22 @@ export function sceltaConLaMappa({ mappa, diff = '', primaDi = '', cambiati = nu
 
 /**
  * La scelta sull'albero `root`, coi file che non scelgono perché cambiano solo nei commenti. Con la `mappa` della suite è
- * quella di sceltaConLaMappa (#2502), senza è tutta per nome e uso.
+ * quella di sceltaConLaMappa (#2502), senza è tutta per nome e uso, coi tempi stimati. `specs`: quelli che si lanciano.
  */
 export function specDellaScelta({ changed, base, root = ROOT, mappa = null }) {
   const soloCommenti = cambiatiSoloNeiCommenti(changed, { base, root });
-  const veri = changed.filter((f) => !soloCommenti.includes(f));
-  if (!mappa) return { soloCommenti, ...scegliSpec({ changed: veri, tracked: specTracciati(root), sorgenti: leggiSorgenti(root) }) };
+  const cambiati = changed.filter((f) => !soloCommenti.includes(f));
+  const nomi = (prove) => prove.filter((p) => p.parte).map((p) => senzaEstensione(p.spec));
+  if (!mappa) {
+    const scelta = sceltaConLaMappa({ mappa: { prove: [], insiemi: [], file: {} }, cambiati, root });
+    return { ...scelta, soloCommenti, specs: nomi(scelta.prove) };
+  }
   const mb = git(['merge-base', base, 'HEAD'], root);
   const primaDi = mb.ok ? mb.out.trim() : base;
   const diff = git(['diff', '-U0', '--no-color', '--no-ext-diff', primaDi], root).out;
-  const scelta = sceltaConLaMappa({ mappa, diff, primaDi, cambiati: veri, root });
-  const nomi = (...livelli) => scelta.prove.filter((p) => livelli.includes(p.livello)).map((p) => senzaEstensione(p.spec));
-  return {
-    ...scelta,
-    soloCommenti,
-    specs: nomi(...SI_LANCIA),
-    daMappa: { specs: nomi('funzione', 'nome'), soloCaricano: nomi('larga', 'file'), ignoti: scelta.ignoti, nota: scelta.nota },
-  };
+  const scelta = sceltaConLaMappa({ mappa, diff, primaDi, cambiati, root });
+  const legate = scelta.prove.filter((p) => p.livello === 'funzione' || p.livello === 'nome');
+  return { ...scelta, soloCommenti, specs: nomi(scelta.prove), daMappa: { specs: nomi(legate), legati: legate.length, ignoti: scelta.ignoti, nota: scelta.nota } };
 }
 
 function elencoCorto(file, mostrati = 8) {
@@ -367,17 +416,18 @@ function elencoCorto(file, mostrati = 8) {
 }
 
 /**
- * Perché la scelta degli spec è quella, quando non è ovvio: nessuno spec, un'area larga lasciata a main, o file tolti
- * perché cambiano solo nei commenti. Un lavoro sul server fa girare qui solo gli unit, e chi legge deve sapere perché
- * (#2425). `provati`: i file di cui la mappa conosce le prove, anche se qui non ne parte nessuna. PURA.
+ * Perché la scelta degli spec è quella, quando non è ovvio: nessuno spec, un'area larga, file tolti perché cambiano solo
+ * nei commenti, e quante prove restano alla suite. Un lavoro sul server fa girare qui solo gli unit, e chi legge deve
+ * sapere perché (#2425). `provati`: i file di cui la mappa conosce le prove, anche se qui non ne parte nessuna. PURA.
  */
 export function motivoDellaScelta({ changed = [], soloCommenti = [], troppoLarghi = [], provati = [], lasciati = 0, specs = 0 }) {
   const tolti = soloCommenti.filter((f) => changed.includes(f));
   const larghi = troppoLarghi.filter((l) => changed.includes(l.file));
   const rigaLarghi = larghi.length
-    ? `▸ Aree oltre ${SOGLIA_AREA} spec, da cui lancio solo quelli che servono al file: ${elencoCorto(larghi.map((l) => `${l.file} (${l.lanciati || 'nessuno'} di ${l.spec})`))}. Gli altri ${lasciati} li prova main dopo la fusione.`
+    ? `▸ Aree oltre ${SOGLIA_AREA} spec, da cui lancio solo quelli che servono al file: ${elencoCorto(larghi.map((l) => `${l.file} (${l.lanciati || 'nessuno'} di ${l.spec})`))}.`
     : '';
-  const conLarghi = (riga) => [riga, rigaLarghi].filter(Boolean).join('\n');
+  const rigaLasciati = lasciati ? `▸ Qui al più circa ${MINUTI_DI_PROVE} minuti di prove, dalle più vicine al codice cambiato: altre ${lasciati} le corre la suite dopo la fusione.` : '';
+  const conLarghi = (riga) => [riga, rigaLarghi, rigaLasciati].filter(Boolean).join('\n');
   if (specs > 0) return conLarghi(tolti.length ? `▸ Cambiano solo nei commenti, e non scelgono spec: ${elencoCorto(tolti)}.` : '');
   if (!changed.length) return '▸ Nessuno spec da lanciare: il ramo non cambia file rispetto alla linea principale. Corro solo gli unit.';
   const nonDetti = changed.filter((f) => !tolti.includes(f) && !larghi.some((l) => l.file === f));
