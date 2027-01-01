@@ -192,13 +192,9 @@ module.exports = function register(on, ctx) {
   on(MSG.FILO_RUN_ACTION, async (msg, sender, origin) => {
     // Lo usa anche la home per un tasto dell'utente (il riordino): lo dice lei, e solo da una pagina di Filo.
     const via = isFilo(origin) && msg.interfaccia === true ? 'interfaccia' : undefined;
-    // «Segnala» sotto un rifiuto (#2187): dalla home il compito è quello della chat, con le sue letture, non dell'Aiuto.
-    const delRifiuto = msg.rifiuto === true;
-    const chat = delRifiuto && isFilo(origin) && typeof msg.chatId === 'string' ? msg.chatId : '';
-    const r = await executeFiloAction(msg.action, {
-      sender, assistente: !chat, fontiLette: chat ? await fontiDellaChat(chat) : null, delRifiuto, via, parole: paroleDa(msg), domanda: domandaDa(msg),
-    });
-    if (r && r.output && !chat) segnaLetturaAiuto(sender, { ...msg.action, _output: r.output });
+    // «Segnala» sotto un rifiuto (#2187) arriva anche dalla home: lì la conversazione è quella della chat, non dell'Aiuto.
+    const daChat = msg.rifiuto === true && isFilo(origin) && typeof msg.chatId === 'string' && !!msg.chatId;
+    const r = await executeFiloAction(msg.action, { sender, assistente: !daChat, via, parole: paroleDa(msg), domanda: domandaDa(msg) });
     return { ok: true, ...r };
   });
 
