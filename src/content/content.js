@@ -1012,6 +1012,7 @@
         win.addEventListener('beforeinput', onPrima, o);
         win.addEventListener('input', onFormInput, o);
         win.addEventListener('change', onFormInput, o);
+        win.addEventListener('input', onScelta, o);
         win.addEventListener('change', onScelta, o);
         win.addEventListener('paste', onIncolla, o);
         win.addEventListener('drop', onIncolla, o);
