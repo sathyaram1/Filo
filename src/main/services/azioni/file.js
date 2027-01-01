@@ -146,7 +146,6 @@ async function azioneCercaDocumenti(action, { confirmed, avanzamento, segnale, d
       },
     };
   }
-  const risultati = r.risultati.map((x) => ({ ...x, scaricato: fileScaricato(x.percorso) }));
   return {
     executed: !r.cartellaMancante,
     kept: true,
