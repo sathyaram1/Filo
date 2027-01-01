@@ -2114,13 +2114,14 @@ test('#1994 — in PowerShell una variabile senza env: non è un valore noto', (
   for (const cmd of ['git log -1 $env:temp', 'git log $null', 'Get-ChildItem $home', 'git log -1 $_']) assert.equal(C.classify(cmd, ps), 1, cmd);
 });
 
-test('#1994 — le graffe si aprono in un tempo che cresce con la lunghezza, non col suo quadrato', () => {
+test('#1994 — le graffe si aprono in un tempo che cresce con la lunghezza, non col suo quadrato', async () => {
   const ctx = { cwd: '/home/u/proj', home: '/home/u', shell: 'bash' };
-  // Una passata lineare costa una ventina di unità; quella quadratica ne costava trecento per il solo primo comando.
-  const c = costoInUnita(() => {
-    C.classify(`git log ${'{'.repeat(30000)}${'}'.repeat(30000)}`, ctx);
-    C.classify(`echo ${'{x}'.repeat(30000)}`, ctx);
-  }, { tetto: 100 });
+  const graffe = (n) => () => {
+    C.classify(`git log ${'{'.repeat(n)}${'}'.repeat(n)}`, ctx);
+    C.classify(`echo ${'{x}'.repeat(n)}`, ctx);
+  };
+  // Dieci volte più lunghe costano circa dieci volte tanto; col quadrato oltre sessanta.
+  const c = await rapportoFraCosti(graffe(3000), graffe(30000), { tetto: 30, campioni: 3 });
   assert.ok(c.entro, c.come);
   // Come bash: `--{x,{output=y,}}` è `--x --output=y --`, `--{{out}put=x,}` è `--{out}put=x --`.
   assert.equal(C.classify('git log --{x,{output=y,}}', ctx), 3);
