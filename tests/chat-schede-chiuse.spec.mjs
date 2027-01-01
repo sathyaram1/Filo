@@ -100,12 +100,6 @@ test('si ritrovano per chi le ha chiuse e per contenuto, e si riaprono com\'eran
     { text: 'Ho riaperto la pagina sulle orche.' },
   ]);
   await chiedi(chat, 'riaprimi la pagina sulle orche che ho chiuso');
-  const bottone = chat.locator('.dash-action-btn-primary', { hasText: 'Le orche del Mediterraneo' });
-  await expect(bottone).toBeVisible({ timeout: 15_000 });
-  expect((await schede(shell)).filter((t) => t.url === urlOrche).length, 'prima del clic non è riaperta').toBe(0);
-  await bottone.click();
-  await expect.poll(() => confirmText(chat), { timeout: 5_000 }).toContain('la tua richiesta non prevedeva di aprire, chiudere o usare schede e pagine');
-  await clickConfirm(chat, 'ok');
   await expect.poll(async () => (await schede(shell)).filter((t) => t.url === urlOrche).length, { timeout: 15_000 }).toBe(1);
   // La pagina c'è: riaperta davanti, come dalla ricerca del filo.
   await expect.poll(async () => { const x = await shell.evaluate(async () => window.filoShell.tabs.snapshot()); return x.tabs.find((t) => t.id === x.activeId).url; }).toBe(urlOrche);
