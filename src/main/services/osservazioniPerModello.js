@@ -1505,7 +1505,8 @@ function toolResultText({ action, res, rendered }, giro = null) {
     return `Azione ${nome} NON eseguita, e non si può eseguire: ${res.output.frase || 'conteneva un segreto'}. `
       + 'È un blocco fisso di Filo: nessuna conferma e nessun livello lo sblocca. Non riprovare in un\'altra forma '
       + '(spezzato, codificato, in un altro campo o con un\'altra azione). Di\' all\'utente in una riga cosa hai '
-      + 'fermato, senza ripetere il dato: se vuole mandarlo davvero, lo fa lui a mano.';
+      + 'fermato, senza ripetere il dato: se vuole mandarlo davvero, lo fa lui a mano.'
+      + (res.output.inUnFile ? ' Se il comando serviva ad altro, digli che passa quando quel file non è più in quella cartella (o negli appunti c\'è altro).' : '');
   }
   const obs = observationsForPrompt([rendered]);
   if (obs) return obs;
