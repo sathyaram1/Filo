@@ -142,8 +142,11 @@
   // La foto ingrandita usa lo stesso pannello, uno per pagina: finché c'è, gli strumenti sono i suoi.
   function prestaAllaFoto(si) {
     foto = si;
-    if (si) return;
-    if (sciolta) { api.chiudi(); accendi(); } else api.cambiaApp('');
+    if (si) { if (sciolta) api.chiudi(); return; }
+    api.chiudi();
+    if (!sciolta) { api.cambiaApp(''); return; }
+    accendi();
+    if (Colonna().di()) api.apri('app');
   }
 
   function init(deps) {
