@@ -583,14 +583,17 @@
   // ===== Le carte di destra =====
   // Il clic chiede alla carta di adesso cosa fare: due documenti con lo stesso titolo che si scambiano di
   // posto non rifanno la carta, e il pulsante deve aprire quello che mostra.
-  function voceLista({ testo, coda, codaSito, titolo, iconaEl }, art, i) {
+  function voceLista({ testo, coda, codaSito, codaLunga, rischio, titolo, iconaEl, fai }, art, i) {
     const li = el('li');
-    const b = el('button', 'dash-carta-voce');
-    b.type = 'button';
+    const b = el(fai ? 'button' : 'div', `dash-carta-voce${rischio ? ' rischio' : ''}${fai ? '' : ' ferma'}`);
     if (iconaEl) b.appendChild(iconaEl);
     b.appendChild(el('span', 'dash-carta-voce-testo', testo));
-    if (coda) b.appendChild(el('span', `dash-carta-voce-coda${codaSito ? ' sito' : ''}`, coda));
+    if (coda) b.appendChild(el('span', `dash-carta-voce-coda${codaSito ? ' sito' : ''}${codaLunga ? ' lunga' : ''}`, coda));
     b.title = titolo || testo;
+    li.appendChild(b);
+    // Una voce che si legge e basta: clic e tasto destro sono quelli della carta.
+    if (!fai) return li;
+    b.type = 'button';
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       const v = art._carta && art._carta.voci && art._carta.voci[i];
