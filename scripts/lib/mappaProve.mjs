@@ -225,11 +225,16 @@ export function rigaSullaMappa(r, blocchi) {
  * Ordine: per livello, poi quanto il legame è stretto (insiemi piccoli pesano di più), poi i più brevi. `senzaProve`: i
  * file che nessuna prova carica.
  */
-export function proveDelCambio(mappa, cambi, { soglia = SOGLIA_QUASI_TUTTE, sogliaIntera = SOGLIA_TABELLA_INTERA, sorgente = null, omonime = null } = {}) {
+export function proveDelCambio(mappa, cambi, { soglia = SOGLIA_TROPPE, sogliaIntera = SOGLIA_TABELLA_INTERA, sorgente = null, omonime = null } = {}) {
   const punti = new Map();
   const nominano = new Set();
   const senzaProve = [];
-  const dai= (insieme, livello, rel) => {
+  const nomiDellaProva = new Map();
+  const nomina = (p, k) => {
+    if (!nomiDellaProva.has(p)) nomiDellaProva.set(p, nomiNominati(sorgente(mappa.prove[p].spec)));
+    return nomiDellaProva.get(p).has(k);
+  };
+  const dai = (insieme, livello, rel) => {
     const chi = mappa.insiemi[insieme] || [];
     for (const p of chi) {
       const v = punti.get(p) || { livello: 'file', peso: 0, file: new Set() };
