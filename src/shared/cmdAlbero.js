@@ -240,31 +240,23 @@
     return COL_TESTO.has(prima) || DUE_TESTI.has(prima) || (DUE_TESTI.has(dopo) && (i === 1 || PRIMA_DI_UN_TESTO.has(prima)));
   }
 
-  const LANCIANO_ALTRI = new Set(['sudo', 'doas', 'xargs', 'find', 'fd', 'parallel', ...P.LANCIATORI]);
-  // La riga che questo comando dà a un'altra shell (`bash -euo pipefail -c "…"`, `sh <<E`) o a `eval`, null se non ce n'è una
-  // che si legge.
+  // La riga che questo comando dà a un'altra shell o a `eval`, anche dall'ingresso (`sh <<E`), null se non ce n'è una che si legge.
   function rigaInterna({ parole, rimandi }, st) {
-    const SHELL = /^(?:\/\S*\/)?(sh|bash|zsh|dash|ksh)$/;
     const t = parole.map((p) => { const v = valoreDi(p, st); return v && v.testo; });
-    if (t[0] === 'eval') return t.length > 1 && t.every((x) => x !== null) ? { comando: t.slice(1).join(' '), shell: st.cands[0].shell } : null;
-    let i = LANCIANO_ALTRI.has(programOf(t[0] || '')) ? t.findIndex((x) => SHELL.test(x || '')) : 0;
-    const m = SHELL.exec(t[i] || '');
-    if (!m) return null;
-    let data = false;
-    for (i += 1; /^[-+]/.test(t[i] || ''); i += 1) {
-      if (/^-[a-z]*c[a-z]*$/i.test(t[i])) data = true;
-      if (/^(?:[-+][a-z]*o|--(?:rc|init-)file)$/i.test(t[i])) i += 1;
-    }
-    const shell = m[1] === 'bash' || m[1] === 'zsh' ? 'bash' : 'sh';
-    if (!data && i >= t.length) {
+    const s = P.shellLanciata(t);
+    if (!s) return null;
+    const shell = s.shell || st.cands[0].shell;
+    const daQui = t.slice(s.da);
+    let comando = null;
+    if (s.da < 0) {
       const r = rimandi.filter((x) => x.op.startsWith('<')).pop();
-      const v = r && r.op.startsWith('<<') ? (r.parola && valoreDi(r.parola, st)?.testo) ?? r.documento ?? null : null;
-      return v === null ? null : { comando: v, shell };
+      comando = r && r.op.startsWith('<<') ? (r.parola && valoreDi(r.parola, st)?.testo) ?? r.documento ?? null : null;
+    } else if (s.resto && daQui.length > 1) comando = daQui.every((x) => x !== null) ? daQui.join(' ') : null;
+    else {
+      // Un testo fra virgolette con dentro valori che non si sanno si misura com'è scritto.
+      const cruda = /^(["'])([\s\S]*)\1$/.exec(parole[s.da].scritta);
+      comando = daQui[0] ?? (cruda && !cruda[2].includes(SEGNAPOSTO) ? cruda[2] : null);
     }
-    if (!data || i >= t.length) return null;
-    // Un testo fra virgolette con dentro valori che non si sanno si misura com'è scritto.
-    const cruda = /^(["'])([\s\S]*)\1$/.exec(parole[i].scritta);
-    const comando = t[i] ?? (cruda && !cruda[2].includes(SEGNAPOSTO) ? cruda[2] : null);
     return comando === null ? null : { comando, shell };
   }
 
