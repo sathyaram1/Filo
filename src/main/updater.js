@@ -1192,7 +1192,7 @@ function controllaAdesso(tettoMs = 20000) {
   });
 }
 
-// Dove il pulsante non c'è (Mac, un Linux che non riscrive il file) l'avviso con «Riavvia e aggiorna» non arriverà.
+// Dove il pulsante non c'è (Mac, un Linux che non riscrive il file) «Riavvia e aggiorna» non arriverà.
 function esitoScarica(versione, { gia = false } = {}) {
   if (!puoInstallare()) return { eseguito: true, esito: 'a-mano', versione, frase: fraseSoloAMano(dip.piattaforma(), versione) };
   const pct = gia && Number.isFinite(stato.percentuale) ? ` (${stato.percentuale}%)` : '';
