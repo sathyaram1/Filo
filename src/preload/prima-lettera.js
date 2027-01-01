@@ -19,7 +19,8 @@ function ascolta(win, ipcRenderer) {
   const doc = win.document;
   const Campo = globalThis.SN_CAMPO_TESTO;
   const manda = (canale, dati) => { try { ipcRenderer.send(canale, dati); } catch (_) {} };
-  let detto = false;
+  let detto = '';
+  let segreti = null;
   let scorsaAlle = 0;
   let giro = null;
   // I campi a cui «Metti nella casella» può dare il testo: l'ultimo usato, o il solo vuoto in vista.
