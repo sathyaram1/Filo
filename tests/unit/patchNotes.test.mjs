@@ -217,12 +217,10 @@ test('registro: `punti` è un elenco di righe entro il tetto, e `apri` solo una 
   assert.equal(PN.apriValido('filo://options/options.html#sfondo'), true);
 });
 
-test('sei righe di chi ha lavorato: il riquadro ne mostra al massimo cinque, e con la scelta del redattore mostra quella', () => {
-  const righe6 = ['uno', 'due', 'tre', 'quattro'];
-  conNote([{ version: '0.3.39', date: '2026-12-24', features: righe6, fixes: ['cinque', 'sei'] }], () => {
-    assert.deepEqual(testiDi(PN.riquadro('0.3.38', '0.3.39')), ['uno', 'due', 'tre', 'quattro', 'cinque']);
-  });
-  conNote([{ version: '0.3.39', date: '2026-12-24', features: righe6, fixes: ['cinque', 'sei'], punti: [{ testo: 'Il punto.', segnalazione: 12, apri: 'filo://board/board.html' }] }], () => {
+test('il riquadro mostra i punti del redattore, mai le righe di chi ha lavorato (#4295)', () => {
+  const blocco = { version: '0.3.39', date: '2026-12-24', features: ['uno'], fixes: ['due'] };
+  conNote([blocco], () => assert.deepEqual(PN.riquadro('0.3.38', '0.3.39'), { punti: [], mese: '' }));
+  conNote([{ ...blocco, punti: [{ testo: 'Il punto.', segnalazione: 12, apri: 'filo://board/board.html', importanza: 4 }] }], () => {
     assert.deepEqual(PN.riquadro('0.3.38', '0.3.39'), { punti: [{ testo: 'Il punto.', segnalazioni: [12], apri: 'filo://board/board.html' }], mese: '' });
   });
 });
