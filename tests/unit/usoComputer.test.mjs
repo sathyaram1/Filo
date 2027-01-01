@@ -137,7 +137,7 @@ test('il riquadro dice applicazione, finestra, controllo, gesto e il testo inter
     /Cliccare il pulsante «Elimina»[\s\S]*Perché te lo chiedo: il controllo cancella/);
 });
 
-test('l\'albero letto è testo di altri: sporca il compito e fa salire un link o una scrittura che ne porta fuori un pezzo', () => {
+test('l\'albero letto è testo di altri: fa salire un link o una scrittura che ne porta fuori un pezzo', () => {
   const letta = { type: 'USA_COMPUTER', gesto: 'leggi', _output: { letta: true, finestra: 'Posta', albero: '- testo «codice cliente ZQ7781XK993»' } };
   const ctx = X.contestoDaAzioni([letta]);
   assert.equal(ctx.nonFidato, true);
