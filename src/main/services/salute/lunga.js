@@ -415,7 +415,9 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
   // Un calo visto una volta può essere un aggiornamento a metà: si dice se c'è ancora il giorno dopo, o se il posto finisce.
   function calo(s, l, ora) {
     if (!l.disco || !s.disco.fatta) return;
-    if (!s.base || l.disco.liberi > s.base.liberi) { nuovaBase(s, l.disco.liberi); return; }
+    // Il confronto parte sempre dal giorno in cui si sono pesate le cartelle. Se si libera molto posto si ripesano: col
+    // solo numero nuovo, il calo e i pesi partirebbero da due giorni diversi.
+    if (!s.base || l.disco.liberi - s.base.liberi >= CALO) { s.calo = null; s.disco.cammino = s.disco.cammino || 'pesi'; return; }
     if (s.base.liberi - l.disco.liberi < CALO) { s.calo = null; return; }
     if (S().stretto(l.disco) || (s.calo && ora - s.calo > 20 * 60 * MINUTO)) s.disco.cammino = s.disco.cammino || 'calo';
     else if (!s.calo) s.calo = ora;
