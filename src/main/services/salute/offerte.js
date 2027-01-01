@@ -28,6 +28,13 @@ function DifesaPossibile {
   $v = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender' -ErrorAction SilentlyContinue).DisableAntiSpyware
   ($v -ne 1) -and ($null -ne (Get-Service WinDefend -ErrorAction SilentlyContinue))
 }
+# 255 vuol dire «non si sa», e dentro ha anche il segno di «senza batteria».
+function Corrente($b) {
+  $c = [int]$b.BatteryChargeStatus
+  if ($c -eq 255) { return $null }
+  @{ batteria = (($c -band 128) -eq 0); collegata = ([string]$b.PowerLineStatus -eq 'Online'); livello = [int]($b.BatteryLifePercent * 100) }
+}
+function VersioneBios { ([string](Get-CimInstance Win32_BIOS -ErrorAction Stop).SMBIOSBIOSVersion).Trim() }
 `;
 const PS_OFFERTE = String.raw`Parte 'computer' {
   $s = Get-CimInstance Win32_ComputerSystem
