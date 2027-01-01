@@ -1,0 +1,147 @@
+// #4308 — il riavvio che Windows aspetta, dall'app vera con un Windows finto: il comando che riavvia è un contatore, e il
+// PC che si spegne è il processo ucciso. Le condizioni del riavvio automatico stanno in tests/unit/riavvioPcGiro.test.mjs.
+
+import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
+import { electron } from './helpers/electronAlTurno.mjs';
+import { mkdirSync } from 'node:fs';
+import { home } from './helpers/chatFinta.mjs';
+import { homeIntera } from './helpers/tastiHome.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
+
+const SHOTS = 'tests/.shots';
+mkdirSync(SHOTS, { recursive: true });
+const ICONA = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+// Excel con un documento non salvato e Premiere che lavora. `__pc.finestre` è ciò che Windows vede aperto.
+const windowsFinto = (app) => app.evaluate((_e, icona) => {
+  const f = (nome, p, titolo) => ({ h: `h${p}`, p, exe: `C:\\Programmi\\${nome}.exe`, app: '', titolo, nome, appesa: false, chiede: false });
+  const pc = globalThis.__pc = { finestre: [f('Excel', 11, 'Conti.xlsx - Excel'), f('Premiere', 12, 'Nozze - Premiere')], chiuse: [], riaperti: [], davanti: [], riavvii: 0, letture: 0, avviato: 0, fermoS: 5, suChiudi: null };
+  globalThis.SN_RIAVVIO_PC_MAIN.imposta({
+    adatto: () => true, aspetta: async () => ({ aspetta: true, quali: ['kb1'] }),
+    stato: async () => {
+      pc.letture += 1;
+      return { aspetta: true, quali: ['kb1'], installa: false, scade: null, finestre: pc.finestre, copia: false, utenti: false, stampa: false, ascolta: false, corrente: true, password: true,
+        misura: { ora: pc.letture * 60000, rete: 0, processi: [{ p: 12, a: 1, e: 'C:\\Programmi\\Premiere.exe', c: pc.letture * 50, b: 0 }] } };
+    },
+    finestre: async () => ({ finestre: pc.finestre, copia: false }), ritorno: async () => ({ cartelle: [], recenti: ['C:\\Lavoro\\Conti.xlsx'], vicino: [] }), esito: async () => ({ aspetta: false, male: 0 }), suona: async () => false,
+    chiudi: async (w) => {
+      pc.chiuse.push(...w.map((x) => x.nome));
+      pc.finestre = pc.finestre.filter((x) => x.nome === 'Excel').map((x) => ({ ...x, chiede: true }));
+      return Object.fromEntries(w.map((x) => [`${x.h}:${x.p}`, 'chiesto']));
+    },
+    davanti: async (w) => { pc.davanti.push(w.nome); }, riavvia: async () => { pc.riavvii += 1; return true; }, riapriUnaVolta: async () => true,
+    riapri: async (g) => { pc.riaperti.push([g.nome, g.documenti]); pc.finestre = [...pc.finestre, f(g.nome, 20 + pc.riaperti.length, g.nome)]; return true; },
+    apriCartella: async () => true, vicino: () => [], icona: async () => icona, bios: async () => false, fermoS: () => pc.fermoS, avviato: () => pc.avviato, notifica: () => {},
+    pausa: (ms) => new Promise((r) => setTimeout(r, Math.min(ms, 120))),
+  });
+}, ICONA);
+const pc = (app, k) => app.evaluate((_e, k2) => globalThis.__pc[k2], k);
+const giro = (app) => app.evaluate(() => globalThis.SN_RIAVVIO_PC_MAIN.giro());
+const carta = (page) => page.locator('#accade .dash-carta', { hasText: 'Windows' });
+async function dueTemi(page, nome) {
+  for (const [t, coda] of [['dark', '-scuro'], ['light', '']]) {
+    await page.evaluate((theme) => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme } }), t);
+    await expect(page.locator('html')).toHaveAttribute('data-sn-theme', t);
+    await page.screenshot({ path: `${SHOTS}/riavvio-${nome}${coda}.png` });
+  }
+}
+
+const PAGINA = '<!doctype html><html><head><title>Lettera</title></head><body><form method="post"><textarea name="messaggio" id="messaggio"></textarea></form></body></html>';
+
+test('«Riavvia adesso» dice cosa si chiude, si ferma alla domanda di Excel, e dopo il riavvio schede, testi e programmi sono al loro posto', async ({ testServer }) => {
+  test.setTimeout(150_000);
+  const userData = cartellaTemporanea('filo-riavvio-');
+  const lancia = () => electron.launch({ args: [...argomentiScala, '.'], env: { ...process.env, FILO_USER_DATA: userData, NODE_ENV: 'test' } });
+  const url = testServer.url(PAGINA);
+  let app = await lancia();
+  try {
+    let casa = await home(app);
+    await homeIntera(app);
+    await windowsFinto(app);
+    // Un testo a metà in un sito, in una scheda sua.
+    await casa.evaluate((u) => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.OPEN_TAB, url: u, background: true }), url);
+    let sito;
+    await expect.poll(() => { sito = app.windows().find((w) => w.url() === url); return !!sito; }, { timeout: 15_000 }).toBe(true);
+    await sito.locator('#messaggio').click();
+    await sito.keyboard.type('cara zia, ti scrivo');
+    await expect.poll(() => app.evaluate(async () => { const rq = process.mainModule.require; return (await rq(rq('node:path').join(process.cwd(), 'src/main/services/testoDeiCampi.js')).stato()).campi; }), { timeout: 8000 }).toBe(1);
+
+    await giro(app);
+    const c = carta(casa);
+    await expect(c).toContainText('Windows vuole riavviarsi per finire un aggiornamento');
+    await expect(c.locator('.dash-carta-stato')).toHaveAttribute('title', /perché sono aperti Excel e Premiere/);
+    await expect(c.locator('.dash-carta-az')).toHaveText(['Riavvia adesso', 'Più tardi']);
+    await dueTemi(casa, 'carta');
+    await c.click({ button: 'right', position: { x: 10, y: 10 } });
+    await expect.poll(() => menuDi(casa).scritte()).toEqual(expect.arrayContaining(['Ricordamelo stasera', 'Apri Windows Update', 'Non riavviare più da solo', 'Apri nel filo']));
+    await casa.keyboard.press('Escape');
+
+    const tasto = c.getByRole('button', { name: 'Riavvia adesso' });
+    const prima = await tasto.boundingBox();
+    await tasto.click();
+    const conferma = c.getByRole('button', { name: 'Chiudi e riavvia' });
+    await expect(conferma).toBeVisible();
+    expect(Math.round((await conferma.boundingBox()).y), 'il tasto resta dov’era').toBe(Math.round(prima.y));
+    await expect(c.locator('.dash-carta-voce')).toHaveText([/Premiere sta lavorando: chiudendolo si interrompe/, /Excel.*Conti\.xlsx/]);
+    await expect(c).toContainText('Dopo il riavvio il PC chiede la password');
+    await dueTemi(casa, 'elenco');
+    await c.locator('.dash-carta-voce', { hasText: 'Excel' }).click();
+    await expect.poll(() => pc(app, 'davanti')).toEqual(['Excel']);
+    await c.locator('.dash-carta-voce', { hasText: 'Premiere' }).click({ button: 'right' });
+    await menuDi(casa).voce('Non riaprirlo dopo').click();
+    await expect(c.locator('.dash-carta-voce', { hasText: 'Premiere' })).toContainText('non lo riapro');
+
+    await conferma.click();
+    await expect(c).toContainText('Excel ti chiede se salvare. Rispondi lì, poi continuo io.');
+    await dueTemi(casa, 'attende');
+    expect(await pc(app, 'riavvii'), 'con la domanda aperta non riavvia').toBe(0);
+    // L'utente salva, e Excel si chiude.
+    await app.evaluate(() => { globalThis.__pc.finestre = []; });
+    await expect.poll(() => pc(app, 'riavvii'), { timeout: 20_000 }).toBe(1);
+
+    // Il PC si spegne: il processo muore senza le sue uscite.
+    process.kill(app.process().pid, 'SIGKILL');
+    await chiudiApp(app, { tetto: 1000 });
+    app = await lancia();
+    casa = await home(app);
+    await expect.poll(() => { sito = app.windows().find((w) => w.url() === url); return !!sito; }, { timeout: 20_000 }).toBe(true);
+    await expect(sito.locator('#messaggio')).toHaveValue('cara zia, ti scrivo', { timeout: 15_000 });
+    await windowsFinto(app);
+    await app.evaluate(async () => {
+      globalThis.__pc.finestre = [];
+      globalThis.__pc.avviato = Date.now();
+      const R = globalThis.SN_RIAVVIO_PC_MAIN;
+      await R.allAvvio();
+      await R.dopoIlRiavvio();
+    });
+    expect(await pc(app, 'riaperti')).toEqual([['Excel', ['C:\\Lavoro\\Conti.xlsx']]]);
+    const riga = carta(casa);
+    await expect(riga).toContainText(/Il PC si è riavviato alle \d\d:\d\d per un aggiornamento di Windows\. È tutto come prima\./);
+    await riga.click({ position: { x: 10, y: 10 } });
+    await expect(riga.locator('.dash-carta-voce')).toContainText(['schede di Filo', 'Excel']);
+    await dueTemi(casa, 'riga');
+  } finally { await chiudiApp(app); }
+});
+
+test('l’avviso dell’ultimo minuto: un gesto annulla, e il PC non si riavvia', async ({ app }) => {
+  test.setTimeout(90_000);
+  await homeIntera(app);
+  await windowsFinto(app);
+  await app.evaluate(async () => {
+    const g = globalThis.__pc;
+    g.finestre = [];
+    g.fermoS = 7200;
+    const R = globalThis.SN_RIAVVIO_PC_MAIN;
+    R.imposta({ adesso: () => Date.now() + g.letture * 300_000 });
+    for (let i = 0; i < 4; i++) { const p = R.giro(); await Promise.race([p, new Promise((r) => setTimeout(r, 400))]); }
+  });
+  let avviso;
+  await expect.poll(() => { avviso = app.windows().find((w) => w.url().includes('riquadri/riavvio.html')); return !!avviso; }, { timeout: 15_000 }).toBe(true);
+  await expect(avviso.locator('#frase')).toHaveText(/Il PC si riavvia fra \d+ secondi per finire un aggiornamento\. Ritrovi tutto com’è\./);
+  await avviso.screenshot({ path: `${SHOTS}/riavvio-avviso.png` });
+  await avviso.keyboard.press('a');
+  await expect(avviso.locator('#frase')).toHaveText('Annullato');
+  await expect.poll(() => app.evaluate(() => globalThis.SN_RIAVVIO_PC_MAIN.vista().fase)).toBe('');
+  expect(await pc(app, 'riavvii')).toBe(0);
+});
