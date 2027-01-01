@@ -267,7 +267,7 @@ function areeDi({ changed, tracked, sorgenti, soglia = SOGLIA_AREA }) {
 }
 
 /**
- * La scelta: per ogni file cambiato gli spec che porta per nome o per uso, fra i tracciati. Se sono più di `soglia` ne
+ * La scelta per nome e uso, prima del tempo: per ogni file cambiato gli spec che porta per nome o per uso, fra i tracciati. Se sono più di `soglia` ne
  * partono solo quelli che partono sempre e quelli che nominano il file; un altro file cambiato può comunque sceglierne
  * altri. PURA. → { specs, troppoLarghi: [{ file, spec, lanciati }], lasciati }: quanti spec ha il file e quanti ne
  * partono, e quanti in tutto restano a main.
