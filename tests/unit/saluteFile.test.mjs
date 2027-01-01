@@ -10,6 +10,7 @@ import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 
 const require = createRequire(import.meta.url);
 require('../../src/shared/saluteComputer.js');
+require('../../src/shared/nomiFile.js');
 const File = require('../../src/main/services/salute/file.js');
 const GIORNO = 24 * 60 * 60 * 1000;
 const fra = (giorni) => Date.now() + giorni * GIORNO;
