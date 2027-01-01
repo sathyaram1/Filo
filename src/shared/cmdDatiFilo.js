@@ -400,6 +400,8 @@
     const dati = datiDi(ctx, c0);
     if (!dati.length) return '';
     const sonda = typeof ctx.esiste === 'function';
+    // Il segno scritto nel comando stesso vale un nome qualunque.
+    cmd = cmd.replace(/\uE0F2/g, '\uFFFD');
     const { testo, ripristina } = conVariabili(cmd, ctx.variabili);
     if (scrittaNelTesto(ripristina(testo), ctx, c0, dati)) return 'percorso';
     cmd = P.conSpaziVeri(cmd, c0);
