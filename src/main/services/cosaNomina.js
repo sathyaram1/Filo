@@ -98,7 +98,8 @@ function assegnate(testo, fam) {
     const dopo = testo[t.index + t[0].length] || '';
     const intero = fam === 'cmd' || !dopo || /[\s;&|)}]/.test(dopo);
     const k = nome.toLowerCase();
-    m.set(k, !intero || (m.has(k) && m.get(k) !== valore) ? CALCOLATO : valore);
+    const aggiunge = m.has(k) && /^[^"'=]*\+=/.test(t[0]);
+    m.set(k, !intero || (!aggiunge && m.has(k) && m.get(k) !== valore) ? CALCOLATO : (aggiunge ? m.get(k) : '') + valore);
   }
   return m;
 }
