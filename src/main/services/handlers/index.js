@@ -55,6 +55,7 @@ const DOMINI = [
   () => require('./compitiRicorrenti'), // #3452 — la pagina Ricorrenti e la chat di avvio del cerca bonus
   () => require('./posta'), // #535 — la posta letta in sottofondo: colonna della home e memoria
   () => require('./salute'), // #4268 — la salute del computer: il messaggio della home e la voce nelle Preferenze
+  () => require('./riavvioPc'), // #4308 — il riavvio che un aggiornamento di Windows aspetta: la carta della home
 ];
 
 module.exports = function registraDomini(on, handlerCtx) {
