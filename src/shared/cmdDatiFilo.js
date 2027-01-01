@@ -400,6 +400,7 @@
     const { testo, ripristina } = conVariabili(cmd, ctx.variabili);
     if (scrittaNelTesto(ripristina(testo), ctx, c0, dati)) return 'percorso';
     cmd = P.conSpaziVeri(cmd, c0);
+    c0.nominati = nominatiIn(cmd, dati, c0);
     // Un comando dentro l'altro è più corto di chi lo contiene: la ricorsione finisce.
     // Con un'espansione che può leggere un file (`"${C:…}"`) nessun testo è solo un testo: la riga si misura com'è scritta.
     c0.espansioneIgnota = espansioneIgnota(cmd, famigliaDi(c0));
