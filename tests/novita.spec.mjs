@@ -26,7 +26,7 @@ async function noteFinte(app) {
     PN.NOTES.push(
       { version: '99.0.0', date: '2026-12-01', features: ['Riga della versione che non è ancora uscita'], fixes: [] },
       { version: v, date: '2026-10-31', features: [{ testo: 'Le novità si cercano mentre scrivi.', segnalazione: 4242 }],
-        fixes: ['Il download riparte da dove si era fermato.'] },
+        fixes: ['Il download riparte da dove si era fermato.'], punti: ['Cerca fra le novità mentre scrivi.'] },
       { version: '0.0.2', date: '2026-09-15', features: ['Le schede si riordinano per colore.'],
         fixes: ['L\'aggiornamento non chiude più le finestre aperte.'] },
     );
