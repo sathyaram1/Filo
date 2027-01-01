@@ -137,6 +137,31 @@ test('prima del sì si sa che Windows chiede il permesso; senza un account ammin
   assert.deepEqual(S.componi({ lettura: l }).voci.map((v) => v.id), ['c', 'p-mio']);
   assert.match(testo(l), /non è amministratore/);
   assert.doesNotMatch(testo(l), /ti chiederà il permesso/);
+  // Anche quando non resta altro da fare, e anche con Windows fermo da un anno.
+  for (const ultimo of [ORA - MESE / 6, ORA - 13 * MESE]) {
+    const solo = { quando: ORA, disco: { liberi: 200 * GB, totali: 476 * GB }, file: [], avvii: [], aggiornamenti: { ultimo, falliti: [] } };
+    Object.assign(solo, SS.prepara({ offerte }));
+    const detto = S.testoProposta({ piano: S.componi({ lettura: solo }), lettura: solo, chiesto: true });
+    assert.match(detto, /un aggiornamento di Windows, ma il tuo account non è amministratore/);
+    assert.doesNotMatch(detto, /in ordine|non trovo/);
+  }
+});
+
+test('i dati dell\'utente in un programma si trovano dove stanno davvero, e le figure del programma non lo sono', async () => {
+  const conFile = async (...percorso) => {
+    const casa = cartellaTemporanea('filo-dati-');
+    const f = join(casa, ...percorso);
+    mkdirSync(dirname(f), { recursive: true });
+    writeFileSync(f, percorso.at(-1) === 'Login Data' ? 'SQLite https://posta.example' : 'x');
+    return O.haDati({ nome: 'OneLaunch', dove: join(casa, 'AppData', 'Local', 'OneLaunch') }, casa);
+  };
+  assert.equal(await conFile('Documents', 'OneLaunch', 'appunti.txt'), true);
+  assert.equal(await conFile('Saved Games', 'OneLaunch', 'partita.dat'), true);
+  assert.equal(await conFile('AppData', 'Roaming', 'OneLaunch', 'Default', 'Login Data'), true);
+  assert.equal(await conFile('AppData', 'Roaming', 'OneLaunch', 'lettera.docx'), true);
+  assert.equal(await conFile('AppData', 'Local', 'OneLaunch', 'archivio.mdb'), true, 'un gestionale tiene gli archivi in casa sua');
+  assert.equal(await conFile('AppData', 'Local', 'OneLaunch', '5.1', 'logo.png'), false);
+  assert.equal(await conFile('Documents', 'Altro', 'lettera.docx'), false);
 });
 
 test('«fatto» lo dice lo stato riletto, non chi ha finito', () => {
