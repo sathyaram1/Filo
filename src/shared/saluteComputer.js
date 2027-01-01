@@ -421,7 +421,7 @@
 
   global.SN_SALUTE = {
     GB, GIORNO, GIORNI_CUSTODIA, PREDEFINITA, INTERRUTTORI, LIMITI, ARGOMENTI, FRA_PROPOSTE, TIPI, DA_TOGLIERE, SI_RICREA, CATEGORIE_SPENTE,
-    normalizza, peso, data, piatto, nomePulito, protetto, combaciano, tuttoIlNome, soglia, stretto, componi, valeLaPena, problemi,
+    normalizza, peso, data, piatto, inRiga, nomePulito, protetto, combaciano, tuttoIlNome, soglia, stretto, componi, valeLaPena, problemi,
     mesiSenzaAggiornamenti, fermiPerSpazio, messaggi, leggiRisposta, tempo, fraseDelModello, fraseDelCodice,
     testoProposta, inSospeso, testoInOrdine, testoResoconto, gruppi, dubbi, testoDubbio, firma, peggiora,
   };
