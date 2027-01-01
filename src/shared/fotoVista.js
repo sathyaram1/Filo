@@ -261,7 +261,7 @@
     function chiudi() {
       if (corrente) corrente.sess.sospendi();
       corrente = null;
-      colonna.accendi(false);
+      accendi(false);
       img.removeAttribute('src');
       delete img.dataset.originale;
     }
