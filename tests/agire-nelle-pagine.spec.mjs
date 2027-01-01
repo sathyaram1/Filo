@@ -4,8 +4,8 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import http from 'node:http';
-import { home, modelloFinto, chiedi, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
-import { livelloAutonomia, DOPO_UNA_RICERCA } from './helpers/autonomia.mjs';
+import { home, modelloFinto, guardianoPassa, chiedi, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
+import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { CONFIRM_HOST, clickConfirm, confirmText } from './helpers/confirm.mjs';
 
 const PAGINE = {
