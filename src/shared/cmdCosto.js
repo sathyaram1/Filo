@@ -169,6 +169,27 @@
     }
     return o;
   }
+  // Lo stesso per PowerShell: se dopo viene una riga (`-Command`), un file (`-File`) o un testo in codice, che non si legge.
+  function opzioniDiPs(testi, da) {
+    const o = { fine: da, data: false, file: false, codice: false };
+    for (; !o.data && !o.file && !o.codice && /^(?:-.|\/[a-z]+$)/i.test(testi[o.fine] || ''); o.fine += 1) {
+      const t = testi[o.fine].replace(/^(?:--?|\/)/, '');
+      o.data = /^c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?$/i.test(t);
+      o.file = /^f/i.test(t);
+      o.codice = /^(?:ec?$|en)/i.test(t);
+      if (/^(?:ex|ep|v|o|i(?!nte)|w|ps|conf|cus|se)/i.test(t)) o.fine += 1;
+    }
+    return o;
+  }
+  const diPs = (nome) => P.shellInterna(nome) === 'powershell';
+  const opzioniDellaShell = (nome, testi, da) => (diPs(nome) ? opzioniDiPs : opzioniDiSh)(testi, da);
+  // Quale parola è lo script che la shell lancia (`bash -eo pipefail i.sh`, `pwsh -ep Bypass -File i.ps1`), -1 se nessuna.
+  function fileDellaShell(testi) {
+    const nome = shellDi(testi[0]);
+    if (!diSh(nome) && !diPs(nome)) return -1;
+    const o = opzioniDellaShell(nome, testi, 1);
+    return o.data || o.ingresso || o.codice || (nome === 'powershell' && !o.file) || o.fine >= testi.length ? -1 : o.fine;
+  }
   // A quale shell un comando dà una riga (`bash -euo pipefail -c "…"`, `cmd /c …`, `powershell -NoProfile -c …`, `eval …`): { shell,
   // da, resto }. `shell` vuota: la stessa di qui. `da`: la parola in cui la riga comincia, -1 se la legge dall'ingresso. `resto`: ne
   // fanno parte anche le parole dopo. null se non ce n'è una. `testi`: le parole, null dove si sanno solo eseguendo.
