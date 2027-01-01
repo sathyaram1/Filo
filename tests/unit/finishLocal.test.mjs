@@ -631,10 +631,8 @@ test('senza --check la verifica mancante ferma la chiusura, come sempre', () => 
   assert.deepEqual(esitoVerificaPerCheck({ checkOnly: true, ok: true }), { ferma: false, nota: '' });
 });
 
-// Gli spec delle aree toccate sono la parte lunga della chiusura, e chi
-// verifica li lancia in partenza per obbligo del suo ruolo: rifarli qui, sullo
-// stesso commit, è la stessa ora pagata due volte (regola del 23/09/2026). Si
-// salta solo con un verdetto valido in mano; senza, non cambia niente.
+// Gli spec delle aree toccate sono la parte lunga della chiusura: li corre chi consegna, e la suite su main dopo (#4553).
+// Si saltano solo con un verdetto valido in mano; senza, non cambia niente.
 test('con la verifica superata gli spec delle aree non si rifanno, e si dice perché', () => {
   const r = specDaRilanciare({ checkOnly: false, ok: true, sha: 'a'.repeat(40) });
   assert.equal(r.rilancia, false);
