@@ -306,35 +306,41 @@ function gruppi(insiemi, { minimo = MIN_GROSSO } = {}) {
     const radici = radiciDi(dirs);
     const dove = new Map(dirs.map((d, i) => [d, radici[i]]));
     const chiave = [...new Set(radici)].sort().join('\n');
-    if (!per.has(chiave)) per.set(chiave, { radici: [...new Set(radici)].sort(), insiemi: [], peso: 0, totale: 0 });
-    const g = per.get(chiave);
-    g.insiemi.push({ d: s.d, h: s.h, f: s.f.map((x) => ({ ...x, r: dove.get(path.dirname(x.p)) })) });
-    g.peso += s.d * (s.f.length - 1);
-    g.totale += s.d * s.f.length;
+    if (!per.has(chiave)) per.set(chiave, []);
+    per.get(chiave).push({ d: s.d, h: s.h, f: s.f.map((x) => ({ ...x, r: dove.get(path.dirname(x.p)) })) });
   }
-  return [...per.values()].filter((g) => g.peso >= minimo).sort((a, b) => b.peso - a.peso).map((g) => {
-    const eta = (r) => Math.min(...g.insiemi.flatMap((s) => s.f.filter((x) => x.r === r).map((x) => x.m)));
-    const tieni = g.radici.slice().sort((a, b) => malus(a) - malus(b) || eta(a) - eta(b) || a.length - b.length)[0];
-    return { ...g, tieni };
-  });
+  return [...per.values()].map((l) => componi(l)).filter((g) => g.peso >= minimo).sort((a, b) => b.peso - a.peso);
 }
-// Di ogni insieme, chi resta e chi se ne va: almeno uno resta sempre.
+/** Le copie che ci sono ancora, com'erano quando si sono lette: lo stesso gruppo, uno più piccolo, o null. */
+async function ancora(g) {
+  const insiemi = [];
+  let cambiato = false;
+  for (const s of g.insiemi) {
+    const f = [];
+    for (const x of s.f) { const c = await stat(x.p); if (c && c.isFile() && c.size === s.d && c.mtimeMs === x.m) f.push(x); }
+    if (f.length < s.f.length) cambiato = true;
+    if (f.length > 1) insiemi.push({ ...s, f });
+  }
+  return !cambiato ? g : insiemi.length ? componi(insiemi, g.tieni) : null;
+}
+// Di ogni insieme, chi resta e chi se ne va: almeno uno resta sempre. `s.tieni` è quella che ha scelto l'utente.
 function scelta(g) {
   return g.insiemi.map((s) => {
-    const ordine = s.f.slice().sort((a, b) => (b.r === g.tieni) - (a.r === g.tieni) || malus(a.p) - malus(b.p) || a.p.length - b.p.length);
+    const ordine = s.f.slice().sort((a, b) => (b.p === s.tieni) - (a.p === s.tieni) || (b.r === g.tieni) - (a.r === g.tieni) || migliore(a.p, b.p) || a.p.length - b.p.length);
     return { d: s.d, h: s.h, resta: ordine[0], via: ordine.slice(1) };
   });
 }
+/** Una per una e sempre nello stesso ordine, con l'insieme a cui appartengono. */
+const copieDi = (g) => scelta(g).flatMap(({ resta }, i) => g.insiemi[i].f.map((f) => ({ s: g.insiemi[i], f, resta: f.p === resta.p })));
 
 // ── La differenza ───────────────────────────────────────────────────────────
-/** Chi è cresciuto fra due mappe, la cartella più precisa che lo spiega. */
+/** Chi è cresciuto fra due mappe: la cartella più precisa, e sopra di lei solo ciò che lei non spiega. */
 function differenza(prima, dopo, { minimo = 1024 * MB } = {}) {
   const cresce = Object.entries(dopo).map(([p, v]) => ({ p, g: v.d - ((prima[p] || {}).d || 0) })).filter((x) => x.g >= minimo).sort((a, b) => b.p.length - a.p.length);
-  let out = [];
+  const out = [];
   for (const x of cresce) {
-    const sotto = out.filter((y) => dentro(x.p, y.p, { stretto: true }));
-    if (sotto.reduce((t, y) => t + y.g, 0) >= x.g * 0.7) continue;
-    out = [...out.filter((y) => !sotto.includes(y)), x];
+    const resto = x.g - out.reduce((t, y) => t + (dentro(x.p, y.p, { stretto: true }) ? y.g : 0), 0);
+    if (resto >= minimo) out.push({ p: x.p, g: resto });
   }
   return out.sort((a, b) => b.g - a.g);
 }
