@@ -297,19 +297,15 @@
       const form = t && t.nodeType === 1 && !diFilo(t) && moduloDi(t);
       for (const x of [editor, form]) if (x && !perGirare(x) && !diRicerca(x) && !cambiati.has(x)) segna(x, valore(x), { comando: false });
     }
-    // Un segno disegnato dalla pagina (i moduli di Google) non manda «change»: si rilegge dopo il clic o il tasto.
-    function rileggi(el) {
-      const prima = nascosti;
-      nascosti = new Map();
-      if (!el && !prima.size) return;
-      setTimeout(() => {
-        for (const x of el ? segniVicini(el) : []) if (valore(x) !== ricorda(x)) onCambio(x, {});
-        for (const [x, v] of prima) if (x.value !== v && !cambiati.has(x)) segna(x, v, { tolto: true });
-      }, 0);
+    // Un segno disegnato dalla pagina (i moduli di Google) non manda «change»: si segue dal clic o dal tasto, e si confronta dopo.
+    function seguiSegno(el) {
+      if (el && tipo(el) === 'segno') for (const x of segniVicini(el)) segna(x, ricorda(x), { comando: x === el });
     }
     function onClic(t) {
-      const el = controllo(t);
-      rileggi(el && tipo(el) === 'segno' ? el : null);
+      seguiSegno(controllo(t));
+      const prima = nascosti;
+      nascosti = new Map();
+      if (prima.size) setTimeout(() => { for (const [x, v] of prima) if (x.value !== v && !cambiati.has(x)) segna(x, v, { tolto: true }); }, 0);
     }
     function onTasto(t, tasto) {
       const scelto = /^(Enter|Tab)$/.test(tasto);
