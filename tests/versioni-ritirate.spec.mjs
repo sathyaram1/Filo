@@ -223,7 +223,7 @@ test('chi ha una versione ritirata lo legge nella home e in un avviso, senza un 
   let home = null;
   await expect.poll(() => Boolean(home = app.windows().find((w) => { try { return w.url().startsWith('filo://newtab'); } catch (_) { return false; } }))).toBe(true);
   await home.waitForLoadState('domcontentloaded');
-  await expect(home.locator('#tieni')).toBeVisible({ timeout: 10_000 });
+  await expect(home.locator('#altro')).toBeVisible({ timeout: 10_000 });
   await home.screenshot({ path: `${SHOTS}/2120-home-senza-ritiri.png` });
   await app.evaluate(async () => {
     globalThis.__filoUpdater.perProva({ versione: '0.3.12', ritirate: ['0.3.12'] });
