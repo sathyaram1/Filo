@@ -40,24 +40,6 @@ export function unisciRegistrazioni(registrazioni, root) {
   }));
 }
 
-/** Gli inizi di riga di un testo, per passare da un offset alla riga (da 1). */
-export function iniziDiRiga(testo) {
-  const out = [0];
-  const t = String(testo || '');
-  for (let i = 0; i < t.length; i += 1) if (t.charCodeAt(i) === 10) out.push(i + 1);
-  return out;
-}
-
-export function rigaDi(inizi, offset) {
-  let lo = 0;
-  let hi = inizi.length - 1;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (inizi[mid] <= offset) lo = mid; else hi = mid - 1;
-  }
-  return lo + 1;
-}
-
 /** I millisecondi di ogni spec (tests/<nome>.spec.mjs) dal JSON di Playwright: l'ultimo tentativo di ogni caso. */
 export function durateDaRapporto(rapporto) {
   const out = new Map();
