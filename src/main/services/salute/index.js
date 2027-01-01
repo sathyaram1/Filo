@@ -721,7 +721,7 @@ async function vista({ id, tipo = 'proposta', voce = '' }) {
     ...(p.rimandata && p.stato === 'proposta' ? { rimandata: p.rimandata } : {}),
     id, tipo, stato: conclusa ? 'fatto' : p.stato, testo: tipo === 'resoconto' ? p.resoconto : p.testo, annulla, dopoAnnulla: conclusa ? '' : p.dopoAnnulla || '',
     interrotto: !!p.interrotto, gruppi: S().gruppi(righe),
-    lasciati: tipo === 'resoconto' ? p.saltate.map((v) => ({ id: v.id, nome: v.nome, motivo: v.causa === 'aperto' || v.causa === 'in_uso' ? 'era aperto' : 'era cambiato' })) : p.piano.lasciati.slice().sort((a, b) => (b.peso || 0) - (a.peso || 0)),
+    lasciati: tipo === 'resoconto' ? p.saltate.map(saltata) : p.piano.lasciati.slice().sort((a, b) => (b.peso || 0) - (a.peso || 0)),
     alModello: p.alModello ? 'Al modello sono andati pesi, conteggi e nomi dei programmi. Nessun nome di file.' : 'Al modello non è andato niente.',
     avanzamento: !conclusa && (p.stato === 'lavoro' || p.stato === 'ferma') ? {
       fatte: p.fatte.length + p.saltate.length, voci: voci.length,
