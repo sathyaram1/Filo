@@ -1,5 +1,5 @@
 // Il consiglio a chi conferma tutto al volo (#811): soglie, finestra, livello consigliato e testo, logica pura.
-// Non cambia il livello e non decide se un'azione parte: rifà la regola con SN_AUTONOMIA.decideDettaglio.
+// Non cambia il livello e non decide se un'azione parte: rifà la regola con SN_AUTONOMIA.decide.
 // Regole: tests/unit/consiglioAutonomia.test.mjs; il registro e l'avviso li tiene src/main/services/consiglioAutonomia.js.
 
 (function (global) {
