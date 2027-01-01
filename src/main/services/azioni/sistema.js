@@ -95,6 +95,9 @@ async function azioneAnnullaAggiornamento() {
 
 async function azioneInstallaAggiornamento(action) {
   if (action && action.annulla === true) return azioneAnnullaAggiornamento();
+  if (action && action.stato === true) {
+    return { executed: true, kept: false, output: { aggiornamento: 'stato', frase: await require('../../updater').raccontaStato() } };
+  }
   // #786 — da spento è la stessa porta di «Installa» sulla carta; con una versione pronta riavvia (#1039).
   const r = await require('../../updater').aggiornaDaChat({ riavvio: action._riavvio === true });
   const aggiornamento = r.aggiornamento || { pronto: 'pronta' }[r.esito] || r.esito;
