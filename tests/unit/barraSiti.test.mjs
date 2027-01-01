@@ -509,7 +509,7 @@ test('#2711 a griglia piena il nuovo collegamento va nel «+», e chi lo mostra 
 });
 
 test('#3927 chiesto di nuovo un sito che sta nel «+»: si dice che è lì, e con un posto libero torna in vista', async () => {
-  storageFinto();
+  grigliaDiIcone();
   const S = Servizio();
   const CH = globalThis.SN_CARTE_HOME;
   for (const m of ['contenutoEsterno.js', 'actionLevels.js', 'azioniPerModello.js']) require(join(ROOT, 'src', 'shared', m));
