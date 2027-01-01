@@ -1,0 +1,111 @@
+// #4303 — chi scrive fuori da una casella trova in basso la barra di Filo con tutte le lettere; i tasti che il sito usa, e
+// quelli battuti in un campo, restano del sito, e una pagina non la apre da sola. Regole: patterns/la-barra-dei-tasti-chiede-alla-pagina.md
+
+import { test, expect } from './fixtures/electron.mjs';
+import { batti, tastieraAllaPagina } from './helpers/barraIndirizzo.mjs';
+import { modelloFinto, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
+import { menuAperto, scegliNelMenu } from './helpers/barra.mjs';
+
+// M toglie l'audio, K si ferma all'evento, J sposta il fuoco su una riga: tre modi in cui un sito usa un tasto.
+const SITO = `<!doctype html><title>Un articolo</title><body style="height:3000px"><input id="q"><video id="v"></video>
+  <p tabindex="0" id="riga">Il knockout serve a capire cosa fa un gene.</p><script>
+  window.tasti = '';
+  addEventListener('keydown', (e) => {
+    window.tasti += e.key;
+    if (e.key === 'm') { const v = document.getElementById('v'); v.muted = !v.muted; }
+    if (e.key === 'k') e.preventDefault();
+    if (e.key === 'j') document.getElementById('riga').focus();
+  });</script></body>`;
+
+const stato = (app) => app.evaluate(({ BrowserWindow, webContents }) => {
+  const tm = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs;
+  const c = tm.chatAccanto;
+  return {
+    barra: c.barraVisibile(), colonna: c.visibile(), bordi: c.vista ? c.vista.getBounds() : null,
+    pagina: tm.tabs.find((x) => x.id === tm.activeId).view.getBounds(),
+    allaPagina: webContents.getFocusedWebContents() === tm.tabs.find((x) => x.id === tm.activeId).view.webContents,
+  };
+});
+const barra = (app, si) => expect.poll(() => stato(app).then((s) => s.barra)).toBe(si);
+const spenti = (app) => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).scriviOvunque.siti);
+
+// La casella già caricata, come la trova chi sta leggendo una pagina da qualche secondo.
+async function apri(app, openTab, testServer) {
+  const page = await testServer.openReady(openTab, SITO);
+  await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.chatAccanto._vista(); });
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.chatAccanto.pronta)).toBe(true);
+  await tastieraAllaPagina(app);
+  return { page, chat: app.windows().find((p) => p.url().includes('accanto=1')) };
+}
+
+test('«riassumi» scritto di corsa su un articolo entra intero nella barra, dove sta quella della home, e Invio lo manda', async ({ app, openTab, testServer }) => {
+  await modelloFinto(app, [{ text: 'Il knockout toglie un gene.' }]);
+  try {
+    const home = await openTab('filo://newtab/');
+    await home.waitForTimeout(600);
+    const sua = await home.locator('#inputForm').boundingBox();
+    const { page, chat } = await apri(app, openTab, testServer);
+    await batti(app, [...'riassumi']);
+    await expect(chat.locator('#input')).toHaveValue('riassumi');
+    await barra(app, true);
+    expect(await page.evaluate(() => window.tasti), 'il sito vede solo la prima lettera').toBe('r');
+
+    const { bordi, pagina } = await stato(app);
+    const mia = await chat.locator('#inputForm').boundingBox();
+    expect([bordi.x + mia.x, bordi.y + mia.y, mia.width, mia.height].map(Math.round), 'stesso posto della home')
+      .toEqual([pagina.x + sua.x, pagina.y + sua.y, sua.width, sua.height].map(Math.round));
+
+    await batti(app, ['Return']);
+    await expect.poll(async () => JSON.stringify(await chiamateAlModello(app))).toContain('riassumi');
+    await expect.poll(() => stato(app)).toMatchObject({ barra: false, colonna: true, allaPagina: true });
+  } finally { await ripristina(app); }
+});
+
+test('un tasto che il sito usa resta suo con quelli dopo, e così ciò che si scrive in un campo', async ({ app, openTab, testServer }) => {
+  const { page } = await apri(app, openTab, testServer);
+  for (const k of ['m', 'k', 'j']) {
+    const prima = await page.evaluate(() => { window.tasti = ''; document.activeElement.blur(); return document.getElementById('v').muted; });
+    await batti(app, [k, 'i', 'o']);
+    await expect.poll(() => page.evaluate(() => window.tasti), `${k}: le lettere arrivano tutte al sito`).toBe(`${k}io`);
+    expect((await stato(app)).barra, `${k}: la barra non compare`).toBe(false);
+    if (k === 'm') expect(await page.evaluate(() => document.getElementById('v').muted)).toBe(!prima);
+    await page.waitForTimeout(1700);
+  }
+  await page.locator('#q').click();
+  await batti(app, [...'mare']);
+  await expect(page.locator('#q')).toHaveValue('mare');
+  expect((await stato(app)).barra).toBe(false);
+});
+
+test('una pagina che simula i tasti non la apre', async ({ app, openTab, testServer }) => {
+  const { page } = await apri(app, openTab, testServer);
+  await page.evaluate(() => {
+    for (const key of 'ciao') for (const t of ['keydown', 'keypress', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(t, { key, bubbles: true }));
+  });
+  await page.waitForTimeout(600);
+  expect((await stato(app)).barra).toBe(false);
+  await batti(app, ['c']);
+  await barra(app, true);
+});
+
+test('dal tasto destro si spegne su un sito: lì non torna, e «Annulla» la rimette', async ({ app, openTab, testServer }) => {
+  const { page, chat } = await apri(app, openTab, testServer);
+  await batti(app, ['c', 'i']);
+  await barra(app, true);
+  await chat.locator('#input').dispatchEvent('contextmenu', { bubbles: true, button: 2, clientX: 60, clientY: 30 });
+  await scegliNelMenu(await menuAperto(app), 'Non aprirla su questo sito');
+  await barra(app, false);
+  await expect.poll(() => spenti(app)).toContain('127.0.0.1');
+  await tastieraAllaPagina(app);
+  await page.evaluate(() => { window.tasti = ''; });
+  await batti(app, ['c', 'i']);
+  await expect.poll(() => page.evaluate(() => window.tasti)).toBe('ci');
+  expect((await stato(app)).barra).toBe(false);
+
+  const avvisi = app.windows().find((p) => p.url() === 'filo://shell/avvisi.html');
+  await avvisi.locator('.shell-notif', { hasText: 'La barra non si apre più' }).getByText('Annulla', { exact: true }).dispatchEvent('click');
+  await expect.poll(() => spenti(app)).not.toContain('127.0.0.1');
+  await tastieraAllaPagina(app);
+  await batti(app, ['c', 'i']);
+  await barra(app, true);
+});
