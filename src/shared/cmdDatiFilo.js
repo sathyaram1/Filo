@@ -427,5 +427,5 @@
     return r;
   }
 
-  Object.assign(P, { toccaDatiFilo, comeToccaDatiFilo, percorsoEDatiFilo });
+  Object.assign(P, { toccaDatiFilo, comeToccaDatiFilo, percorsoEDatiFilo, IGNOTO });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
