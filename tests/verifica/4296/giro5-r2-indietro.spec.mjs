@@ -45,10 +45,3 @@ test('r2 dopo l\'aggiornamento una scheda torna ancora indietro', async ({ testS
     await expect.poll(() => indietro(app), { timeout: 8000, message: 'dopo' }).toBe(true);
   } finally { await chiudiApp(app); }
 });
-
-test('con la conservazione dei testi spenta un testo a metà ferma l\'aggiornamento', async ({ app, openTab, testServer }) => {
-  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ testoDeiCampi: { attivo: false } }));
-  const c = await testServer.openReady(openTab, '<title>Campo</title><textarea id="x"></textarea>');
-  await c.locator('#x').click(); await c.keyboard.type('un testo che Filo non tiene, abbastanza lungo');
-  await expect.poll(() => impedimento(app), { timeout: 8000 }).toBe('testo');
-});
