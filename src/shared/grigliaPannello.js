@@ -150,7 +150,7 @@
       let agg = null;
       if (largo) {
         n.dataset.misura = `${p.w}x${p.h}`;
-        agg = d.disegna(n, `${p.w}x${p.h}`, { nomina });
+        agg = d.disegna(n, `${p.w}x${p.h}`, aiuti(p.id));
       } else n.innerHTML = menu.icona(d.icona, 26);
       if (n.tagName === 'DIV') { n.setAttribute('role', 'group'); n.tabIndex = 0; } else {
         n.type = 'button';
