@@ -97,7 +97,7 @@ test('dalla chat, dopo una pagina guardata: un sito scritto dall\'utente entra s
     await modelloFinto(app, [
       { toolCalls: [{ id: 'g', name: 'ELEMENTI_PAGINA', arguments: JSON.stringify({ url }) }] },
       metti('Ricette', 'ricette.example'),
-      metti('m1', 'raccolta.example/abc123'), metti('m2', 'raccolta.example/abc123'), { text: 'Ho finito.' },
+      metti('m1', 'raccolta.example/abc123'), { text: 'Ho finito.' },
     ]);
     await page.locator('#input').fill('guarda la pagina dei consigli, metti ricette.example nella home e sistemami la home');
     await page.locator('#sendBtn').click();
