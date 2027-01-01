@@ -168,8 +168,10 @@ test('riletta dal filo e rimessa con Modifica, o commento di una citazione, la r
   await cita(1);
   await expect(campo).toHaveValue('');
   await campo.fill('grazie');
-  await app.evaluate(() => { globalThis.__segnate = []; const F = globalThis.SN_FILO_CHATS; const o = F.segnaFonti; F.segnaFonti = (id, v) => { globalThis.__segnate.push(...v.map((x) => x.chiave)); return o.call(F, id, v); }; });
   await campo.press('Enter');
   await expect(risposte).toHaveCount(3, { timeout: 15_000 });
-  expect(await app.evaluate(() => globalThis.__segnate)).toContain('chat:testo-di-altri');
+  const { messaggi } = await conversazioneCon(app, CERCA_RICHIESTA);
+  const ultima = messaggi.filter((m) => m.role === 'user').pop();
+  expect(ultima.text).toContain('grazie');
+  expect(ultima.daModello || ultima.daFuori, JSON.stringify(ultima)).toBe(true);
 });
