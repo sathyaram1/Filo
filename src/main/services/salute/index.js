@@ -207,7 +207,6 @@ async function sistema(id) {
     p.stato = 'ferma';
     await salva(p.id);
   });
-  p.corsa = undefined;
   return { ok: true, id: p.id, fine };
 }
 
