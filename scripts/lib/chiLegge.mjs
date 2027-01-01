@@ -44,7 +44,11 @@ function leggiFile(testo, nomeFile, ts) {
   };
 
   const dichiarazioni = [];
+  // Il testo che dichiara ogni nome: se adesso è lo stesso, la riga è cambiata per un altro nome che sta con lui.
+  const testi = new Map();
+  const ricorda = (nome, testo) => testi.set(nome, `${testi.get(nome) || ''}${testo}\n`);
   const dichiara = (nomi, nodo, valore) => {
+    if (!ts.isVariableStatement(nodo) && !ts.isVariableDeclaration(nodo)) for (const n of nomi) ricorda(n, nodo.getText(sf));
     const t = letterale(valore);
     const elenco = Boolean(t) && ts.isArrayLiteralExpression(t);
     const voci = t && (elenco ? t.elements : t.properties).map((v) => ({ ...righeDi(v), chiave: elenco ? null : chiaveDi(v) }));
