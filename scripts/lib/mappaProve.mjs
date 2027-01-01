@@ -245,9 +245,14 @@ export function proveDelCambio(mappa, cambi, { soglia = SOGLIA_TROPPE, sogliaInt
     }
   };
   const interi = new Map();
+  // Il modulo intero, o l'IIFE che lo avvolge, gira a ogni caricamento: vale come il file, non come una funzione.
+  const vera = (rel, [da, a]) => {
+    if (!interi.has(rel)) interi.set(rel, mappa.file[rel].funzioni.reduce((m, x) => Math.max(m, x[1]), 1));
+    return a - da + 1 < 0.9 * interi.get(rel);
+  };
+  const livelloDi = (insieme, massimo) => (mappa.insiemi[insieme].length > massimo ? 'larga' : 'funzione');
   const funzioneDi = (rel, r) => {
     const { funzioni } = mappa.file[rel];
-    if (!interi.has(rel)) interi.set(rel, funzioni.reduce((m, x) => Math.max(m, x[1]), 1));
     let meglio = null;
     for (const x of funzioni) {
       if (x[0] > r) break;
