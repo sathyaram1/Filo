@@ -75,6 +75,6 @@
   // Un sito come lo legge l'utente, ovunque: il «www» e un «http://» restano, perché la voce vale solo per quell'indirizzo.
   const nomeDelSito = (origine) => String(origine || '').replace(/^https:\/\//, '');
 
-  global.SN_CSV_PASSWORD = { leggi, origineDi, nomeDelSito };
+  global.SN_CSV_PASSWORD = { leggi, origineDi, nomeDelSito, esportazione };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_CSV_PASSWORD;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
