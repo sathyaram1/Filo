@@ -58,7 +58,7 @@ async function pagina(app, url) {
   return p;
 }
 
-test('si chiude e si riapre com\'era: schede, silenzio, scheda davanti, scorrimento, finestra, testo; la riga nel filo lo dice', async ({ testServer }) => {
+test('si chiude e si riapre com\'era: schede, silenzio, scheda davanti, scorrimento, finestra; la riga nel filo lo dice', async ({ testServer }) => {
   const dati = cartellaTemporanea('filo-da-fermo-');
   const lunga = testServer.html('<title>Lunga</title><div style="height:120000px">alto</div><p id="fondo">fondo</p>');
   // Qui scorre un riquadro, non la pagina: come nella posta o in una chat.
