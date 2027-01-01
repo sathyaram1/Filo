@@ -171,7 +171,7 @@ async function azioneClicca(action, ctx) {
   const s = await schedaPerAgire(action, ctx);
   if (s.errore) return errore(s.errore);
   const b = action._bersaglio || null;
-  let costoMax = b && Number.isInteger(b.costo) ? b.costo : 0;
+  let costoMax = b && Number.isInteger(b.massimo) ? b.massimo : 0;
   // Al sì vale quello che la domanda ha mostrato: un clic che adesso costa di più, o un importo cambiato, non parte.
   if (ctx.confirmed) {
     const k = chiaveMostrata(s.wc, rif);
