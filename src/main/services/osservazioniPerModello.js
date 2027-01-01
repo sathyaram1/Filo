@@ -1066,9 +1066,9 @@ function pagineAgiteForPrompt(actions) {
     const o = a && a._output;
     if (!AGITE.has(tipo) || !o || !o.paginaAgita) continue;
     if (o.credenziale) {
-      blocks.push(`[NON scritto: quel campo${o.etichetta ? ` («${E.perCanaleSistema(String(o.etichetta).slice(0, 80))}»)` : ''} chiede una credenziale `
+      blocks.push('[NON scritto: quel campo chiede una credenziale '
         + '(password, codice, utente di un accesso o dati della carta) e Filo non le scrive mai. Ho mostrato la scheda all\'utente: '
-        + 'digli in una riga cosa deve scrivere lui e dove, poi fermati.]');
+        + `digli in una riga cosa deve scrivere lui e dove, poi fermati.]${delSito(o)}`);
       continue;
     }
     if (o.oltreTetto) {
