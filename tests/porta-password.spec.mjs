@@ -203,7 +203,7 @@ test('più profili: si sceglie; una password diversa resta accanto a quella di F
   await expect(s.locator('#testo')).toContainText('1 diversa', { timeout: 15000 });
   await premi(s, /1 diversa/);
   await expect(page.locator('#portate')).toBeVisible({ timeout: 8000 });
-  await premi(s, 'Chiudi');
+  await chiudi(app, s);
   await page.locator('.pw-riga').first().click();
   const altra = page.locator('.pw-altra');
   await expect(altra).toContainText('In Chrome era diversa');
