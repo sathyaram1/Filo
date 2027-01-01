@@ -199,6 +199,16 @@
     return r;
   }
 
+  // In `[ -d "$f" ]` il nome preso dai file è una parola sola: può valere `-v`, che calcola l'indice del nome dopo, ma lì un
+  // indice non c'è. In `[[ … ]]` nessun valore diventa un'opzione.
+  function restaUnFile(n, i, prog) {
+    const p = n.parole[i];
+    if (!p.pezzi.some((x) => x.tipo === 'variabile')) return false;
+    if (n.tipo === 'prova') return true;
+    const dopo = n.parole[i + 1];
+    return (prog === 'test' || prog === '[') && p.pezzi.every((x) => x.citato) && (!dopo || /^[\w=!~\]-]+$/.test(testoDellaParola(dopo) ?? ''));
+  }
+
   // Un jolly in testa a una parola può diventare un file che si chiama come un'opzione (`git log *` con un file
   // `--output=x`): dipende dai file che ci sono, quindi chiede. Vale per i programmi che con un'opzione scrivono o lanciano,
   // e per quelli che con un'opzione stampano un file, salvo quando l'estensione scritta dice già quale file.
