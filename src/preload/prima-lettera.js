@@ -112,7 +112,7 @@ function ascolta(win, ipcRenderer) {
     g.occhio.disconnect();
     let esito = 'libera';
     try {
-      if (qui()) esito = 'campo';
+      if (qui() || tendina()) esito = 'campo';
       else if (g.presa || mutata || cambiata(g.prima)) esito = 'usata';
       else if (gioco()) esito = 'gioco';
       else if (inVistaFra(SEGRETI).length) esito = 'segreto';
