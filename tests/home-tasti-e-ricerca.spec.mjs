@@ -103,7 +103,7 @@ test('tasto destro su un tasto: sposta, metti nel «+», rimetti in vista; e a p
   await fuori(page, 'cronologia').click({ button: 'right' });
   await expect(menu.principale).toBeVisible();
   expect(await menu.vociScritte()).toEqual(['Apri Memorie', 'Metti nella griglia', 'Assegna una lettera']);
-  await menu.scegli('Rimetti in vista');
+  await menu.scegli('Metti nella griglia');
   await expect.poll(() => inVista(page)).toContain('cronologia');
 
   // A parole, con l'azione della chat: il tasto delle impostazioni va nel «+», le carte non si toccano.
@@ -550,7 +550,7 @@ test('col tasto del Profilo in vista o nel «+» c’è la foto dell’account, 
   await expect.poll(() => avatar(fuori(page, 'profilo')).evaluate((i) => i.naturalWidth)).toBe(1);
   // Rimesso in vista, il tasto ridisegnato ha la sua foto.
   await fuori(page, 'profilo').click({ button: 'right' });
-  await menuDi(page).scegli('Rimetti in vista');
+  await menuDi(page).scegli('Metti nella griglia');
   await expect(tasto(page, 'profilo')).toBeVisible();
   await expect(page.locator('.dash-altro-griglia.vista .dash-altro-app[data-id="profilo"] img.account-avatar')).toHaveAttribute('src', foto);
   // Un altro ridisegno (il «+» richiuso) non la perde.
