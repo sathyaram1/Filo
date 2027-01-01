@@ -469,8 +469,7 @@
       riposa() { mostraElenco(false); chiudiPagina(); },
       occupata: () => elenco || !!presa || !!(menu.aperto && menu.aperto()),
       contiene: (t) => elencoEl.contains(t) || !!(t.closest && t.closest('.fc-box')),
-      spegni(si) { for (const n of [corpo, piede]) n.hidden = si; if (si) { mostraElenco(false); chiudiPagina(); } },
-      via() { window.removeEventListener('keydown', tasti, true); for (const n of [corpo, piede, elencoEl]) n.remove(); },
+      via() { document.documentElement.classList.remove('gp-con-elenco'); window.removeEventListener('keydown', tasti, true); for (const n of [corpo, piede, elencoEl]) n.remove(); },
     };
   }
 
