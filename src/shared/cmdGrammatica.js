@@ -213,6 +213,8 @@
         let f = this.i + 3;
         for (let dentro = 0; NEL_CALCOLO.test(s[f] || '') && (dentro || s[f] !== ')'); f += 1) dentro += (s[f] === '(') - (s[f] === ')');
         if (!s.startsWith('))', f)) no(MOTIVI.calcolo);
+        // Se il conto fallisce bash salta il resto della riga, assegnazioni comprese, e passa a quella dopo.
+        if (s.includes('\n') && !contoSicuro(s.slice(this.i + 3, f))) no(MOTIVI.calcolo);
         this.i = f + 2;
         testo('0', '0');
         return;
