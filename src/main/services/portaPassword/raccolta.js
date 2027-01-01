@@ -120,7 +120,10 @@ function crea({ cartella, cartelle = () => [], ora = () => Date.now(), elimina =
     const s = await leggiSegno();
     await svuota();
     if (!s) return { tolti: [], restati: [] };
-    const via = new Set(Array.isArray(s.daTogliere) ? s.daTogliere.filter((f) => typeof f === 'string' && ESTENSIONE.test(f)) : []);
+    const via = new Set();
+    for (const f of Array.isArray(s.daTogliere) ? s.daTogliere : []) {
+      if (typeof f === 'string' && ESTENSIONE.test(f) && await fsp.access(f).then(() => true, () => false)) via.add(f);
+    }
     const fino = (Number(s.dal) || 0) + CODA_MS;
     for (const d of Array.isArray(s.dirs) ? s.dirs : []) {
       for (const f of await csvDi(d)) if (f.quando >= s.dal && f.quando <= fino && await eEsportazione(f)) via.add(f.file);
