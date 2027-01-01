@@ -71,6 +71,13 @@ test('il finto «stai per chiudere» arriva alle pagine solo un attimo prima di 
   assert.equal(sentito, 1);
 });
 
+test('la domanda al modello per sapere se chiudersi non conta come un lavoro in corso: fermerebbe lei l\'aggiornamento', async () => {
+  const C = require(join(ROOT, 'src', 'main', 'services', 'chiamateInCorso.js'));
+  const chiama = C.segui(async () => C.alLavoro());
+  assert.equal(await C.nonContare(chiama), false);
+  assert.equal(await chiama(), true, 'quella di un lavoro sì');
+});
+
 test('il motivo porta alla scheda che ferma, e una domanda che si rompe ferma anche lei', async () => {
   assert.deepEqual((await con(nella('schedaConTestoDaPerdere'))).scheda, { id: 7, titolo: 'Modulo PA' });
   assert.equal((await con({ scaricamenti: () => { throw new Error('rotto'); } }))?.codice, 'scaricamento', 'nel dubbio Filo si chiudeva');
