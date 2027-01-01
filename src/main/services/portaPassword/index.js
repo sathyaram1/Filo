@@ -249,6 +249,7 @@ class Giro {
   // → true se le password di quel profilo sono dentro, { esito } o { testo } se no.
   async _profilo({ b, p }) {
     const altre = [Browser.scaricamentiDi(b, p.cartella)];
+    const chi = this.chi(b, p);
     let premuto = false;
     let c = null;
     if (this.automatico(b)) {
