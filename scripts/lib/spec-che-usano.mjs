@@ -372,10 +372,13 @@ export function motivoDellaScelta({ changed = [], soloCommenti = [], troppoLargh
   const conLarghi = (riga) => [riga, rigaLarghi].filter(Boolean).join('\n');
   if (specs > 0) return conLarghi(tolti.length ? `▸ Cambiano solo nei commenti, e non scelgono spec: ${elencoCorto(tolti)}.` : '');
   if (!changed.length) return '▸ Nessuno spec da lanciare: il ramo non cambia file rispetto alla linea principale. Corro solo gli unit.';
-  const altri = changed.filter((f) => !tolti.includes(f) && !larghi.some((l) => l.file === f));
+  const nonDetti = changed.filter((f) => !tolti.includes(f) && !larghi.some((l) => l.file === f));
+  const aMain = nonDetti.filter((f) => provati.includes(f));
+  const altri = nonDetti.filter((f) => !aMain.includes(f));
   const parti = [
     ...(tolti.length ? [`${tolti.length} cambiano solo nei commenti (${elencoCorto(tolti)})`] : []),
-    ...(altri.length ? [`${tolti.length || larghi.length ? 'gli altri' : `tutti (${changed.length})`} non li prova nessuno spec (${elencoCorto(altri)})`] : []),
+    ...(aMain.length ? [`${aMain.length} li prova solo la suite su main (${elencoCorto(aMain)})`] : []),
+    ...(altri.length ? [`${tolti.length || larghi.length || aMain.length ? 'gli altri' : `tutti (${changed.length})`} non li prova nessuno spec (${elencoCorto(altri)})`] : []),
   ];
   return conLarghi(parti.length ? `▸ Nessuno spec da lanciare, corro solo gli unit: dei file cambiati, ${parti.join('; ')}.` : '▸ Nessuno spec da lanciare, corro solo gli unit.');
 }
