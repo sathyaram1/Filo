@@ -13,7 +13,8 @@ toccare lo dice un elenco chiuso di tipi nel codice (`src/shared/saluteComputer.
   si ricrea o si riscarica, e solo se il messaggio l'ha detto prima del sì. Che un installatore si riscarichi lo dice il
   modello: senza il suo giudizio, o se è di una versione superata, va in custodia.
 - Ciò che Filo scrive nel filo arriva al modello coi messaggi dopo: lì niente nomi di file.
-- Il modello non si dà il sì da solo: scritto in chat, apre la conferma col piano davanti.
+- Il modello non si dà il sì da solo: scritto in chat, apre la conferma col piano davanti. Il piano lo sceglie una
+  funzione sola, per la domanda e per l'esecuzione, e il sì vale per quello: se intanto è cambiato si richiede.
 - Il resoconto dice numeri letti prima e dopo, mai stimati.
 
 **Perché.** Un errore qui cancella cose dell'utente, e un nome di file o di programma lo scrive chiunque.
