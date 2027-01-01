@@ -71,7 +71,7 @@
     const attiva = $('saluteAccesa').checked && $('saluteSpazio').checked;
     $('saluteLettura').hidden = !attiva || !lettura;
     $('saluteRicercaBlocco').hidden = !attiva;
-    for (const id of ['saluteSpazio', 'saluteProgrammi', 'saluteAggiornamenti', 'salutePassword', 'saluteGiorni']) $(id).disabled = !$('saluteAccesa').checked;
+    for (const id of ['saluteWindows', 'saluteDriver', 'saluteDaTogliere', 'saluteBios', 'saluteSpazio', 'saluteProgrammi', 'saluteAggiornamenti', 'salutePassword', 'saluteGiorni']) $(id).disabled = !$('saluteAccesa').checked;
     if (!lettura) return;
     const l = lettura;
     const [nome, frase] = l.stato === 'lavora' ? ['Ferma', `Leggo il disco: ${l.percento}%. Puoi usare il computer intanto.`]
