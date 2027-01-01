@@ -414,7 +414,7 @@ test('Filo legge una pagina come la lettura normale: il testo spostato fuori sch
   }
 });
 
-test('dopo il sì Filo non clicca se la pagina è cambiata: un importo diverso, o un carrello diventato acquisto', async ({ app }) => {
+test('dopo il sì Filo non clicca se intanto l\'importo è cambiato', async ({ app }) => {
   test.setTimeout(60_000);
   const s = await serverDelleProve();
   try {
