@@ -27,7 +27,20 @@ const dentro = (cartella, file, maiuscole) => {
   return a === b || b.startsWith(/[\\/]$/.test(a) ? a : `${a}${path.sep}`);
 };
 
-const famigliaDi =(c) => (c.win && !/sh$/.test(c.shell) ? c.shell : c.shell === 'powershell' || c.shell === 'pwsh' ? 'powershell' : 'posix');
+const famigliaDi = (c) => (c.shell === 'cmd' || c.shell === 'powershell' ? c.shell : c.win && !globalThis.SN_CMD_PARTI.shellPosix(c) ? 'powershell' : 'posix');
+
+// `nome`, coi suoi jolly, può essere `vero`? Il tempo non cresce coi jolly, come farebbe un'espressione regolare.
+function combacia(nome, vero) {
+  const n = [...nome.replace(/\[[^\]]*\]/g, '?')];
+  const v = [...vero];
+  let i = 0;
+  let stella = -1;
+  let ripresa = 0;
+  for (let j = 0; j < v.length;) {
+    if (n[i] === '*' || n[i] === CALCOLATO) { stella = i; i += 1; ripresa = j; } else if (n[i] === '?' || (i < n.length && n[i] === v[j])) { i += 1; j += 1; } else if (stella >= 0) { i = stella + 1; ripresa += 1; j = ripresa; } else return false;
+  }
+  return n.slice(i).every((x) => x === '*' || x === CALCOLATO);
+}
 
 // Il comando nei suoi pezzi, `{ testo, va }`: `va` è il pezzo che ne riceve l'uscita, il vicino nel tubo o chi contiene `$(…)`.
 function scomponi(s, fam) {
