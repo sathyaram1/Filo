@@ -95,8 +95,8 @@ const snellisci = (src) => inAscii(src
   .replace(/^[ \t]*\/\/.*$/gm, ''));
 
 /**
- * Compone il preload impacchettato. `codice` è il file; `moduli` e `testi` cosa porta; `assenti` i moduli di Node che
- * qualcuno chiede e la sandbox non ha (a chiamata la sandbox li rifiuta, come farebbe senza pacchetto); `dinamici` le
+ * Compone il preload impacchettato. `codice` è il file; `moduli` e `testi` cosa porta; `righe` la riga di `codice` prima
+ * della prima di ogni modulo (la mappa delle prove, #2502); `assenti` i moduli di Node che qualcuno chiede e la sandbox non ha (a chiamata la sandbox li rifiuta, come farebbe senza pacchetto); `dinamici` le
  * require() che non si leggono da ferme; `rotti` i file con un errore di sintassi. PURA a parte la lettura dei sorgenti.
  */
 function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
