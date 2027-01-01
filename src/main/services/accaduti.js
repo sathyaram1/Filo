@@ -277,7 +277,12 @@ function sistema(prima, dopo) {
   return Promise.all(cambi.map((c) => annota(T().SISTEMA, c, { incognito: false, via: null, autore: 'automazione' })));
 }
 
-// Una ricerca nel filo o un comando della barra della home, com'è andata (#3450): la riflessione impara da quelle a vuoto.
+// Filo si è aggiornato da solo a computer fermo (#4296).
+function aggiornato(versione) {
+  return annota(T().SISTEMA, { cosa: 'aggiornamento', versione }, { incognito: false, via: null, autore: 'automazione' });
+}
+
+// Una ricerca nel filo o un comando della barra della home,com'è andata (#3450): la riflessione impara da quelle a vuoto.
 // `chat`: un comando sconosciuto parte anche come messaggio, e la sua copia qui se ne va con quella conversazione.
 function barra({ testo, dove, risultati, chat }) {
   const q = String(testo || '').replace(/\s+/g, ' ').trim();
