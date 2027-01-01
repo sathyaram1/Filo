@@ -90,26 +90,6 @@ function decisioneAutonomia(ing, { origine = 'chat', impostazioni = null, guarda
   return { ...d, livello, perche, ingressi };
 }
 
-// Le azioni che l'agente sulla pagina fa da sé nel content script (copia, cerca, condividi) dichiarano solo
-// il costo: la risposta è quella della tabella, e dove toccherebbe al guardiano si chiede.
-async function decisioneAzionePagina({ costo } = {}) {
-  const A = globalThis.SN_AUTONOMIA;
-  let impostazioni = {};
-  try { impostazioni = await Storage.getSettings(); } catch (_) {}
-  const ing = { costo: A.costoValido(costo) ? costo : A.COSTO_MAX };
-  const d = decisioneAutonomia(ing, { impostazioni });
-  const risposta = d.risposta === 'si' ? 'si' : 'chiede';
-  // I contatori (#1461): la risposta calcolata e, quando chiede, quello che sceglie la persona nel box della pagina.
-  const contati = ingressiContati(ing, { ...d, risposta }, { origine: 'chat' });
-  let conferma = '';
-  if (risposta === 'si') contaSe('confermaDecisa', 'AZIONE_PAGINA', contati, 'automatica');
-  else {
-    conferma = `pagina:${require('node:crypto').randomBytes(8).toString('hex')}`;
-    contaSe('confermaChiesta', conferma, 'AZIONE_PAGINA', contati);
-  }
-  return { risposta, digita: d.digita, perche: d.perche, ...(conferma ? { conferma } : {}) };
-}
-
 // #892.1 — un comando scritto a mano nella home passa dagli stessi livelli di quelli di Filo, giudicato nella cartella
 // e con la shell della sessione che lo eseguirà. L'ha scritto la persona: dove toccherebbe al guardiano, parte. Una riga
 // incollata o trascinata può averla scritta un sito che dice «scrivi questo in Filo» (#892.1): lì si chiede.
