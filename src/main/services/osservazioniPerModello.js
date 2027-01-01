@@ -517,7 +517,7 @@ async function cambiPerChat(query) {
 function rilettura(chat, { da = null, cap }) {
   // Per la regola dell'indirizzo scritto (#553) contano solo le parole dell'utente: non quelle di Filo, che le ha scritte
   // il modello, né quelle scritte nell'Aiuto sopra un sito, che le vedeva il sito (#1508).
-  const { daFuori, parole: scrittoDallUtente, classeLetta } = globalThis.SN_FILO_CONTESTO.provenienzaDellaChat(chat);
+  const { daFuori, parole: scrittoDallUtente } = globalThis.SN_FILO_CONTESTO.provenienzaDellaChat(chat);
   const transcript = ChatArchive.transcriptForReading(chat.messages, { da, cap, pezzo: Math.min(ChatArchive.PEZZO_RILETTURA, cap) });
   const conDa = da != null && da !== '' && Number.isFinite(Number(da));
   return {
