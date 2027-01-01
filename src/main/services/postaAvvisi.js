@@ -114,7 +114,7 @@ async function proposta({ id, proposta: quale, si, confermato = false }, sender)
       // Dal disco torna solo ciò che il giro poteva proporre, coi soli campi del suo strumento.
       const { azione } = globalThis.SN_ACTION_TOOLS.allaLettera(p.azione);
       if (!azione || !globalThis.SN_POSTA_COMPITO.PROPONIBILI.includes(azione.type)) return no('questa proposta non è una cosa che Filo può fare da una mail');
-      const opzioni = { via: 'posta', confirmed: true, nelFilo: 'conferma', fontiLette: r.fonte ? [r.fonte] : [], sender };
+      const opzioni = { via: 'posta', confirmed: true, nelFilo: 'conferma', sender };
       let res = await Giro._dip.esegui({ ...azione }, opzioni);
       const tm = sender && sender.win && sender.win._filoTabs;
       if (res && res.output && res.output.errore === 'nessuna-scheda' && tm) {
