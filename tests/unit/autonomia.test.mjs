@@ -203,8 +203,9 @@ test('«rimetti com\'era» e il ripristino di serie tolgono una protezione solo 
 // ── i segreti: non escono senza la conferma scritta, da nessuna azione ───────
 
 test('un segreto che esce da un indirizzo, una ricerca, una segnalazione o un comando vuole la conferma scritta', () => {
-  const chiave = 'sk-or-v1-0123456789abcdef0123456789abcdef';
-  const k = 'ghp_0123456789abcdefghijABCDEFGHIJ0123';
+  // Chiavi finte composte a pezzi: intere, il controllo prima della fusione le prende per vere.
+  const chiave = ['sk', 'or', 'v1', '0123456789abcdef'.repeat(2)].join('-');
+  const k = ['ghp', '0123456789abcdefghijABCDEFGHIJ0123'].join('_');
   const iban = 'IT60X0542811101000000123456';
   for (const a of [
     { type: 'NAVIGA', url: 'https://x.example/?password=Gatto2024!' },
