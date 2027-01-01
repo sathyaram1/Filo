@@ -441,7 +441,7 @@
   function puoSaltare({ op, parola, documento }) {
     if (!parola || documento !== undefined || op.startsWith('<<')) return false;
     const file = testoDellaParola(parola);
-    return file === null || !(op.endsWith('&') && op.length === 2 && op !== '>>' ? /^(?:[012]|-)$/ : /^\/dev\/null$/).test(file);
+    return file === null || !(op === '>&' || op === '<&' ? /^(?:[012]|-)$/ : /^\/dev\/null$/).test(file);
   }
   function misuraComando(n, st, soloE) {
     if (!n.rimandi.some(puoSaltare)) return misuraPezzo(n, st, soloE);
