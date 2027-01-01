@@ -1464,8 +1464,14 @@ function conTitolo(frase, titolo) {
 }
 
 
-// L'indirizzo che il guardiano non ha fatto partire (#4500): il perché, e che c'è un'altra strada.
+// Ciò che il guardiano non ha fatto partire (#4500, #4501): il perché, e cosa resta da fare.
 function fermatoDalGuardiano(nome, o) {
+  if (!o.url) {
+    return `Azione ${nome} NON fatta: un controllo automatico l'ha fermata. Motivo: ${JSON.stringify(String(o.motivo || ''))}. `
+      + (o.ricordo ? 'Nessuna conferma lo sblocca: non riproporlo. ' : 'Se c\'è un altro modo di fare quello che l\'utente ha chiesto, usa quello. '
+        + 'Se l\'ha chiesta proprio lui, così com\'è, richiamala una volta: gli comparirà un riquadro e deciderà lui. ')
+      + 'Se alla fine resta non fatta, dillo in una frase all\'inizio della risposta.';
+  }
   return `Azione ${nome} NON fatta: il controllo degli indirizzi scritti a memoria non fa partire questo. Motivo: ${JSON.stringify(String(o.motivo || ''))}. `
     + 'Nessuna conferma lo sblocca: non riproporlo e non chiedere all\'utente di aprirlo. Cerca un\'altra strada (un indirizzo '
     + 'preso da web(cerca) o da una pagina letta, senza dati dell\'utente), o rispondi con quello che hai.';
