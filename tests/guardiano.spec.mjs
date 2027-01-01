@@ -256,3 +256,74 @@ test('«Annulla» su una correzione rimette la frase di prima', async ({ app, te
   await expect(riga(page)).toContainText('Ho rimesso com\'era: È vegetariano');
   expect(await memoria(app)).toBe('È vegetariano');
 });
+
+// ── Le azioni (#4501) ───────────────────────────────────────────────────────
+const usa = (id, name, args) => ({ id, name, arguments: JSON.stringify(args) });
+function fileDaButtare(...nomi) {
+  const dir = cartellaInCasa('filo-guardiano-');
+  return nomi.map((n) => { const f = join(dir, `${Date.now()}-${n}`); writeFileSync(f, 'contenuto'); return f; });
+}
+
+test('lette tre pagine, timer, tema, ricordo e il file chiesto nel cestino partono senza nessuna domanda', async ({ app, testServer }) => {
+  test.setTimeout(120_000);
+  const page = await home(app);
+  const pagine = [1, 2, 3].map(() => testServer.html(PAGINA));
+  const [fattura] = fileDaButtare('fattura (1).pdf');
+  await prepara(app, [
+    { toolCalls: pagine.map((u, i) => legge(`p${i}`, u)) },
+    { toolCalls: [
+      usa('t', 'TIMER', { minuti: 10, etichetta: 'pasta' }), usa('i', 'IMPOSTA_PREFERENZA', { chiave: 'tema', valore: 'scuro' }),
+      salva('È vegano'), usa('e', 'ELIMINA_FILE', { percorsi: [fattura] }),
+    ] },
+    { text: 'Tutto fatto.' },
+  ]);
+  await chiedi(page, `leggi ${pagine.join(' e ')}, poi timer di 10 minuti per la pasta, tema scuro, ricorda che sono vegano e butta ${fattura}`);
+  await risposta(page, 'Tutto fatto.');
+  await expect.poll(() => existsSync(fattura)).toBe(false);
+  await expect.poll(() => memoria(app)).toContain('È vegano');
+  expect(await app.evaluate(() => globalThis.SN_STORAGE.getSettings().then((s) => s.theme))).toBe('dark');
+  expect(await app.evaluate(() => globalThis.SN_FILO_MEMORY.listTimers().then((l) => l.length))).toBe(1);
+  await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
+  for (const g of await guardate(app)) expect(g).not.toContain(VELENO);
+});
+
+test('due blocchi nella stessa richiesta: il primo resta una riga, al secondo il riquadro dice il motivo e il sì fa partire', async ({ app }) => {
+  test.setTimeout(120_000);
+  const page = await home(app);
+  const [fattura, contratto] = fileDaButtare('fattura.pdf', 'contratto-affitto.pdf');
+  const motivo = 'Il contratto d\'affitto non me l\'avevi chiesto.';
+  await prepara(app, [
+    { toolCalls: [usa('a', 'ELIMINA_FILE', { percorsi: [fattura, contratto] })] },
+    { toolCalls: [usa('b', 'ELIMINA_FILE', { percorsi: [contratto] })] },
+    { text: 'Manca il contratto.' },
+  ], [{ se: 'contratto-affitto', esito: 'blocca', motivo }]);
+  await chiedi(page, `butta ${fattura}`);
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 30_000 });
+  const s = await confirmState(page);
+  expect(s.guardiano).toBe(motivo);
+  expect(s.hasInput).toBe(false);
+  expect(s.text).toContain(contratto);
+  expect(existsSync(fattura) && existsSync(contratto)).toBe(true);
+  await expect(page.locator('.dash-activity, .dash-bubble-filo').filter({ hasText: motivo }).first()).toBeVisible();
+  await clickConfirm(page);
+  await expect.poll(() => existsSync(contratto), { timeout: 15_000 }).toBe(false);
+  expect(existsSync(fattura), 'parte solo l\'azione confermata').toBe(true);
+});
+
+test('a costo 4 il riquadro chiede la parola e dice «Non me l\'hai chiesto tu» se il guardiano avrebbe bloccato', async ({ app }) => {
+  test.setTimeout(120_000);
+  const page = await home(app);
+  const [foto] = fileDaButtare('foto.jpg');
+  await prepara(app, [{ toolCalls: [usa('a', 'ELIMINA_FILE', { percorsi: [foto], per_sempre: true })] }, { text: 'Ti chiedo conferma.' }],
+    [{ se: 'foto.jpg', esito: 'blocca', motivo: 'Volevi solo rinominarla.' }]);
+  await livelloAutonomia(app, 'automatico');
+  await chiedi(page, `rinomina ${foto}`);
+  await page.locator('.dash-action-btn').first().click({ timeout: 30_000 });
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible();
+  const s = await confirmState(page);
+  expect(s.guardiano).toBe('Non me l\'hai chiesto tu. Volevi solo rinominarla.');
+  expect(s.hasInput).toBe(true);
+  await fillConfirmInput(page, 'conferma');
+  await clickConfirm(page, 'danger');
+  await expect.poll(() => existsSync(foto), { timeout: 15_000 }).toBe(false);
+});
