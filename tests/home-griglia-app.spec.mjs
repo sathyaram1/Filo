@@ -308,7 +308,7 @@ async function bluetoothNelPiu(app) {
 }
 const liberaUnPosto = async (page) => {
   await page.locator('#altro .dash-altro-griglia.vista .dash-altro-app[data-collegamento]').last().click({ button: 'right' });
-  await menuDi(page).scegli('Metti nel «+»');
+  await menuDi(page).scegli('Togli dalla griglia');
 };
 
 test('un adattatore Bluetooth attaccato a griglia piena sta nel «+»: nessuna app si sposta, e liberato un posto si rimette in vista', async ({ app }) => {
