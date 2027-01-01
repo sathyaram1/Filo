@@ -75,6 +75,7 @@ export const PROVE_DI_CHI_DECIDE = new Map([
 ]);
 
 const senzaEstensione = (t) => String(t).replace(/\\/g, '/').replace(/\.spec\.mjs$/, '');
+const inKebab = (nome) => nome.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 
 /** Le parole al singolare possibile, italiano o inglese (`riquadri` → riquadro, riquadre; `cookies` → cookie). PURA. */
 function singolari(parola) {
