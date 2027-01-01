@@ -424,8 +424,11 @@ async function vista({ id, tipo = 'proposta', voce = '' }) {
     const d = (p.dubbi || []).find((x) => x.voce.id === voce);
     return d ? { id, tipo, voce, stato: d.stato, testo: S().testoDubbio(d.voce), nome: d.voce.nome } : null;
   }
-  const annulla = p.fatte.some((v) => !v.tornata && (v.custodia || v.tipo === 'avvio'));
-  const righe = tipo === 'resoconto' ? p.fatte.map((v) => ({ ...v, torna: !v.tornata && !!(v.custodia || v.tipo === 'avvio') })) : p.piano.voci;
+  // Dopo i 30 giorni, o rimesso dalle Preferenze, non c'è più niente da annullare.
+  const ciSono = new Set((await File.custoditi(_dip.cartella())).map((c) => c.id));
+  const torna = (v) => !v.tornata && (v.tipo === 'avvio' ? !!stato.spenti[v.id] : ciSono.has(v.custodia));
+  const annulla = p.fatte.some(torna);
+  const righe = tipo === 'resoconto' ? p.fatte.map((v) => ({ ...v, torna: torna(v) })) : p.piano.voci;
   const totale = p.piano.libera + p.piano.dopo;
   const fatto = p.fatte.reduce((t, v) => t + (v.tipo === 'avvio' ? 0 : v.peso || 0), 0);
   const ora = p.ora && p.piano.voci.find((v) => v.id === p.ora);
