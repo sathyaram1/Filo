@@ -84,7 +84,7 @@ function parolePulite(p) {
 }
 
 // Torna `{ testo, dati: [{ valore, regola, fonte }], fonte }` o `{ errore }`.
-async function valoriPer(tipo, scritto, opzioni, { perimetro, pagina }) {
+async function valoriPer(tipo, scritto, opzioni, { perimetro, pagina }, numero = '') {
   const P = globalThis.SN_PAVIMENTO;
   const link = apreUnLink(tipo);
   const chiesti = new Map();
