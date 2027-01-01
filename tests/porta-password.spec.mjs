@@ -209,7 +209,7 @@ test('più profili: si sceglie; una password diversa resta accanto a quella di F
   await chiudi(app, s);
   await page.locator('.pw-riga').first().click();
   const altra = page.locator('.pw-altra');
-  await expect(altra).toContainText('In Chrome era diversa');
+  await expect(altra).toContainText('In Chrome (Casa) era diversa');
   expect(await page.content()).not.toContain(SEGRETO);
   await altra.getByRole('button').click();
   await expect(altra).toContainText(SEGRETO);
