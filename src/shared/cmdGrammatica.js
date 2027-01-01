@@ -367,7 +367,7 @@
       if (r === 'while' || r === 'until') {
         this.i += r.length;
         const prima = this.fino('do');
-        return { tipo: 'finche', prima, corpo: this.corpo(), rimandi: this.rimandi() };
+        return { tipo: 'finche', fuori: r === 'until', prima, corpo: this.corpo(), rimandi: this.rimandi() };
       }
       if (r === 'for') return this.per();
       if (r === 'case') return this.caso();
