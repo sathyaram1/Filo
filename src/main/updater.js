@@ -1461,7 +1461,7 @@ function perProva({ piattaforma = 'win32', versione = '0.2.233', appImage = null
   const { EventEmitter } = require('node:events');
   const registro = { lanciati: [], chiusure: 0, uscite: 0, riaperture: [], installazioni: 0, controlli: 0, scaricamenti: 0, risposta: null, avvisi: [] };
   const finto = new EventEmitter();
-  finto.install = () => { registro.installazioni++; return true; };
+  finto.install = () => { registro.installazioni++; return registro.lanciaFallisce !== true; };
   // Resta a scaricare finché lo spec non emette «update-downloaded».
   // Un «Annulla» lo ferma col gettone, come electron-updater: la promessa si rompe e arriva l'errore.
   finto.downloadUpdate = (gettone) => {
