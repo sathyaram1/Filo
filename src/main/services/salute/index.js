@@ -230,7 +230,11 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
   const firma = S().firma(l, { avvii: l.avvii.filter((v) => !S().protetto(v)).length });
   if (!chiesto) {
     const presto = !promesso && s.proposta && _dip.adesso() - s.proposta < S().FRA_PROPOSTE;
-    if (!S().valeLaPena(l)) return l.bios && !presto && s.biosDetto !== l.bios.nuova.versione ? proponiBios(l.bios) : { esito: 'niente' };
+    if (!S().valeLaPena(l)) {
+      if (!l.bios || presto || s.biosDetto === l.bios.nuova.versione) return { esito: 'niente' };
+      s.parlato = oggi();
+      return proponiBios(l.bios);
+    }
     if (!S().peggiora(s.detta, firma) || presto) return { esito: 'già detto' };
   }
   const solo = nome ? ['programma'] : gruppo ? soloDi(gruppo, l) : null;
