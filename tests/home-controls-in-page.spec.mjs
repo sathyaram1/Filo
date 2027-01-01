@@ -4,7 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { barraPage, comandaBarra, menuAperto, pannelloFermo } from './helpers/barra.mjs';
-import { homeIntera, TASTO } from './helpers/tastiHome.mjs';
+import { homeIntera, grigliaDiPrima, TASTO } from './helpers/tastiHome.mjs';
 
 test('Nella home Impostazioni e Profilo sono app della griglia; le altre voci stanno nella barra laterale', async ({ app, openTab }) => {
   await homeIntera(app);
