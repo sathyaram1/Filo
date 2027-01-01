@@ -305,6 +305,7 @@ test('Invio con il fuoco sull\'«OK» di un\'eliminazione definitiva vuole «con
   const page = await home(app);
   await accendi(page);
   await modelloFinto(app, [usa('k1', { gesto: 'tasto', tasto: 'Invio' }), { text: 'Ti chiedo conferma.' }]);
+  await guardianoPassa(app, { ignota: 'quattro' });
   await contaPopup(page);
   await chiedi(page, 'conferma il dialogo nel blocco note');
   const bottone = page.locator('.dash-bubble-actions button.dash-action-btn-primary', { hasText: 'Premere' });
