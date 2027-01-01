@@ -162,6 +162,9 @@ test('una riga data a un\'altra shell vale quanto da sola, dovunque stia', () =>
     for (const riga of ['ls; bash -c "mv a.txt b.txt"', 'if ls; then sh -c "mv a.txt b.txt"; fi', 'eval "mv a.txt b.txt"', 'sh <<E\nmv a.txt b.txt\nE']) assert.deepEqual(cestino(riga, ctx), ['/home/u/proj/b.txt'], riga);
     assert.ok(cestino('cd src && bash -c "mv a.txt b.txt"', ctx).includes('/home/u/proj/src/b.txt'));
   }
+  cancellano([powershell], ['cd src; powershell -c "git reset --hard"', 'powershell -NoProfile -ExecutionPolicy Bypass -Command "git reset --hard"', 'ls | % { pwsh -c "git reset --hard" }', 'cd src; cmd /c "git reset --hard"']);
+  cancellano([cmd], ['cd src & cmd /c "git reset --hard"', 'cd src & powershell -c "git reset --hard"']);
+  for (const [ctx, e] of [[powershell, ';'], [cmd, '&']]) assert.ok(cestino(`cd src ${e} powershell -c "cp a.txt b.txt"`, ctx).includes('C:\\Users\\u\\src\\b.txt'), ctx.shell);
 });
 
 test('un jolly chiede solo se nella cartella c\'è un nome che comincia col trattino', () => {
