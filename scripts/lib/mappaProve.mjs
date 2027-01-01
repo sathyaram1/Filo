@@ -314,7 +314,7 @@ export function proveDelCambio(mappa, cambi, { sorgente = null, adesso = undefin
     const { spec, ms } = mappa.prove[p];
     const suoi = [...v.file].map((rel) => omonime(rel).get(spec.replace(/\.spec\.m?js$/, '')));
     const nomina = nominano.has(p) || suoi.some((x) => x !== undefined);
-    return { spec, ms, livello: v.livello === 'file' && nomina ? 'nome' : v.livello, nome: Math.max(nominano.get(p) || 0, ...suoi.map((x) => x || 0)), stretto: v.stretto, peso: v.peso, file: [...v.file] };
+    return { spec, ms, livello: v.livello !== 'funzione' && nomina ? 'nome' : v.livello, nome: Math.max(nominano.get(p) || 0, ...suoi.map((x) => x || 0)), stretto: v.stretto, peso: v.peso, file: [...v.file] };
   });
   return { prove, senzaProve };
 }
