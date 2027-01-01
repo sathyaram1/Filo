@@ -2120,8 +2120,8 @@ test('#1994 — le graffe si aprono in un tempo che cresce con la lunghezza, non
     C.classify(`git log ${'{'.repeat(n)}${'}'.repeat(n)}`, ctx);
     C.classify(`echo ${'{x}'.repeat(n)}`, ctx);
   };
-  // Dieci volte più lunghe costano circa dieci volte tanto; col quadrato oltre sessanta.
-  const c = await rapportoFraCosti(graffe(3000), graffe(30000), { tetto: 30, campioni: 3 });
+  // Dodici volte più lunghe costano circa 17 volte tanto; col quadrato oltre 150.
+  const c = await rapportoFraCosti(graffe(5000), graffe(60000), { tetto: 50, campioni: 2 });
   assert.ok(c.entro, c.come);
   // Come bash: `--{x,{output=y,}}` è `--x --output=y --`, `--{{out}put=x,}` è `--{out}put=x --`.
   assert.equal(C.classify('git log --{x,{output=y,}}', ctx), 3);
