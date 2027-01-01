@@ -373,8 +373,8 @@ export async function main(argv, { root = repoDelLavoro(), consegna: manda = con
   if (!c.ok) { console.error(`RIFIUTATO, non consegnato:\n- ${c.errori.join('\n- ')}`); return 1; }
   const r = await manda(c.novita, ticket, root);
   if (r.outcome !== 'ok') return nonRiuscito(r);
-  console.log(c.novita.punti.length ? `Punti della ${r.body.versione} accettati dal server (${c.novita.punti.length}): escono con la prossima pubblicazione.`
-    : `Accettato: per la ${r.body.versione} il riquadro delle novità non compare.`);
+  console.log(c.novita.punti.length ? `Punti accettati dal server (${c.novita.punti.length}): escono con la prossima pubblicazione della notte.`
+    : 'Accettato: con la prossima pubblicazione della notte non c\'è niente da raccontare.');
   return 0;
 }
 
