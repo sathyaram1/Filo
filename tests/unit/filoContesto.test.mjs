@@ -269,9 +269,7 @@ test('col ragionamento allegato alle risposte, due turni di fila hanno lo stesso
 
 test('il testo di fuori resta una lettura anche quando torna dall\'archivio: ricordo, ricerca, rilettura (#868, giro 7)', () => {
   require(join(ROOT, 'src', 'shared', 'urlExfil.js'));
-  require(join(ROOT, 'src', 'shared', 'actionLevels.js'));
   const X = globalThis.SN_URL_EXFIL;
-  const L = globalThis.SN_ACTION_LEVELS;
   const lungo = Array.from({ length: 80 }, (_, i) => `riga ${i} di appunti qualunque`).join('\n');
   const vecchi = [
     { chat: 'v', role: 'user', text: '/cat note.txt', ts: fa(24 * 6), actions: [] },
