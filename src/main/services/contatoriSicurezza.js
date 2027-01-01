@@ -98,7 +98,8 @@ function contaUscite(porta) {
   if (typeof porta !== 'function' || porta[CONTATA]) return porta;
   const contata = async (action, opzioni) => {
     const u = await porta(action, opzioni);
-    if (u && u.blocca && !(opzioni && opzioni.soloGiudizio)) misura('uscitaFermata', u, action);
+    const o = opzioni || {};
+    if (u && u.blocca && !o.soloGiudizio && !(o.conRiquadro && u.letto)) misura('uscitaFermata', u, action);
     return u;
   };
   contata[CONTATA] = true;
