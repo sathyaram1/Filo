@@ -71,6 +71,7 @@
       case 'aggiornamenti.automatici': return !(s.aggiornamenti && s.aggiornamenti.automatici === false);
       case 'aggiornamenti.installa': return s.aggiornamenti && s.aggiornamenti.installa === 'chiusura' ? 'chiusura' : 'avvio';
       case 'aggiornamenti.ogniOre': return window.SN_CONST.oreControlloAggiornamenti(s);
+      case 'aggiornamenti.fermoMinuti': return window.SN_CONST.minutiFermoAggiornamenti(s);
       case 'aggiornamenti.canale': return canaleSalvato(s);
       case 'bluetoothSondaggio': return sondaggioBluetooth(s.bluetoothSondaggio);
       case 'bluetoothSondaggioFuori': return sondaggioBluetooth(s.bluetoothSondaggioFuori);
