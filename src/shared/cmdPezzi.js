@@ -78,7 +78,7 @@
       }
       // cmd chiude una virgoletta a fine riga.
       if (cmd && ch === '\n') { chiudi(!!q); q = ''; continue; }
-      if (ps && espande && ch === '$' && dopo === '(') { const f = fineGruppo(s, i + 2); dentro(s.slice(i + 2, f)); cur += '$_SOTTO'; i = f; continue; }
+      if (ps && espande && ch === '$' && dopo === '(') { const f = fineGruppo(s, i + 2, come); dentro(s.slice(i + 2, f)); cur += '$_SOTTO'; i = f; continue; }
       if (ps && espande && ch === '`') {
         if (dopo !== undefined && dopo !== '\n') cur += !q ? letterale(dopo) : dopo === '"' ? '"\'"\'"' : dopo;
         i += 1;
