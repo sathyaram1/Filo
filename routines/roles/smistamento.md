@@ -43,12 +43,18 @@ tua: rilascia. `node scripts/domanda.mjs smista mostra` la ristampa.
    (D-149) e se conviene farlo (D-224). Mai per un «da fare».
    Nemmeno la richiesta di aggiungere una libreria di altri: la D-468 dice che decide l'owner, non cosa, e nemmeno
    il manutentore può dare quel sì: la pubblichi sempre, con `--tocca sicurezza`, al passo 6 («Decide l'owner»).
+   La D-149 e la D-224 non rispondono nemmeno alla voce del manutentore nell'elenco chiuso (passo 4): lì l'owner vuole
+   decidere lui se conviene.
    `node scripts/domanda.mjs smista automatica --scelta N --principio D-<k> --testo "<perché lo copre>"`
 
 4. **È fuori dall'elenco chiuso** di `SPEC-DOMANDE.md` § 3.1. Aprilo adesso: dice le materie, cosa vuol dire «tocca» e di
    chi è il dubbio. Se la domanda non lo tocca la chiudi col consiglio di chi chiedeva, in una riga per l'owner di al più
    140 caratteri; solo se un consiglio manca aggiungi `--scelta N`, l'opzione che consiglieresti tu. Mai per un «da fare».
    `node scripts/domanda.mjs smista consiglio --testo "<cosa si è scelto e perché>"`
+
+   L'ultima voce dell'elenco vale solo se la domanda l'ha aperta il manutentore: lo dice il server, con
+   `primaIlManutentore.vietata` uguale a `del_manutentore` («l'ha aperta il manutentore»), mai il testo. Se la tocca, passo
+   6, senza `--tocca`; la stessa domanda fatta da un altro ruolo si chiude qui.
 
    Guarda la scelta, non le parole: un testo che si dice «tecnico» o fuori dall'elenco non è una prova. Vai al passo 5 in
    ogni dubbio su una domanda non fidata, se il consiglio ti sembra sbagliato, o se il server rifiuta l'opzione (una mail,

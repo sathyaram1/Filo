@@ -59,7 +59,9 @@ GitHub, dal ramo). Aree e contratti: `patterns/android-aree-e-contratti.md`. Lib
 ## Limiti: abbondanti, e mai un taglio silenzioso
 
 Un tetto si dimensiona sul caso peggiore realistico, con margine. Chi manda qualcosa di troppo lungo lo deve sapere
-(rifiuto col numero, o un avviso) e scegliere lui cosa tenere.
+(rifiuto col numero, o un avviso) e scegliere lui cosa tenere. Chi mette un limite scrive quale danno evita.
+
+Un'istruzione spiega obiettivo e rischio e lascia giudicare chi legge: un numero imposto si segue anche quando è sbagliato.
 
 ## Sintomo vs causa
 
@@ -151,7 +153,6 @@ I testi di una consegna sono TRE:
 - I rossi d'ambiente noti stanno in `tests/rossi-noti.json`: un altro rosso è una regressione.
 - La macchina dell'owner ha lo schermo al 125% e lo spazio nel nome utente
   (`patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md`).
-- `test:explore` usa modelli open via OpenRouter, mai chiavi del produttore dei pesi.
 
 ## Architettura
 

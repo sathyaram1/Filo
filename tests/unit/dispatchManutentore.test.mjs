@@ -94,7 +94,8 @@ test('#4059: le istruzioni stanno in una pagina, senza il contratto dei worker n
   assert.match(t, /^# Ruolo: manutentore/);
   assert.doesNotMatch(t, /Contratto comune dei worker/);
   const parole = t.split(/\s+/).filter(Boolean).length;
-  assert.ok(parole > 300 && parole < 800, `${parole} parole`);
+  // Il danno che evita: un ruolo che cresce a ogni richiesta, riletto a ogni turno. 800 prima di «Ha senso?» (#4305).
+  assert.ok(parole > 300 && parole < 1100, `${parole} parole`);
   // «Uscita 0» e «priorità 3» sono nomi, non soglie.
   assert.deepEqual(t.replace(/uscita 0|priorità\s+3/g, '').match(/(?<![\w-])\d+/g), null);
 });
