@@ -184,25 +184,20 @@ describe('le righe della prossima pubblicazione, con main più avanti (#3487)', 
     return { radice, scrivi };
   }
 
-  test('con la minor appena scritta e le prove in corsa, il redattore ha la minor e il mese; le righe fuse dopo no', async () => {
+  test('con la minor appena scritta e le prove in corsa: il mese c’è già, le righe restano quelle dell’ultimo verde', async (t) => {
     const { radice, scrivi } = repo();
+    copyFileSync(join(REPO, 'src', 'shared', 'capabilities.js'), join(radice, 'src', 'shared', 'capabilities.js'));
     const prima = scrivi([['0.3.45', ['Del 31.']], ['0.3.44', ['Del 30.']]]);
-    const minor = scrivi([['0.4.0', ['Del 31.']], ['0.3.44', ['Del 30.']]]);
-    scrivi([['0.4.0', ['Del 31.', 'Fusa dopo.']], ['0.3.44', ['Del 30.']]]);
-    const b = await bloccoDaRiscrivere(radice, '', verde(prima));
-    assert.deepEqual([b.motivo, b.blocco.version, b.blocco.features, b.commit, b.inCorsa], [undefined, '0.4.0', ['Del 31.'], minor, true]);
-    assert.deepEqual(righeDelMese({ versione: '0.4.0', note: b.note }), ['Del 30.']);
-    assert.match(contestoRedattore({ ...b, commit: b.commit }), /il primo di main con questo numero/);
-    const poi = await bloccoDaRiscrivere(radice, '', verde(minor));
-    assert.deepEqual([poi.commit, poi.inCorsa], [minor, undefined], 'verdi le sue prove, è l’ultimo verde');
-  });
-
-  test('stesso numero su main: valgono le righe dell’ultimo verde, non quelle arrivate dopo', async () => {
-    const { radice, scrivi } = repo();
-    const prima = scrivi([['0.3.45', ['Una.']]]);
-    scrivi([['0.3.45', ['Una.', 'Dopo.']]]);
-    const b = await bloccoDaRiscrivere(radice, '', verde(prima));
-    assert.deepEqual([b.commit, b.blocco.features, b.inCorsa], [prima, ['Una.'], undefined]);
+    scrivi([['0.4.0', ['Fusa dopo.']], ['0.3.45', ['Del 31.']], ['0.3.44', ['Del 30.']]]);
+    const b = await noteDaLeggere(radice, '', verde(prima));
+    assert.deepEqual([b.motivo, b.note[0].version, b.commit], [undefined, '0.3.45', prima]);
+    const out = []; const log = console.log;
+    console.log = (x) => out.push(String(x));
+    t.after(() => { console.log = log; });
+    assert.equal(await main([], { root: radice, verde: async () => ({ sha: prima }),
+      mese: async () => ({ outcome: 'ok', body: { ok: true, giorni: [], raccontate: { da: '0.3.45', mese: '0.3.44', righe: [] } } }) }), 0);
+    assert.match(out.join('\n'), /Novità:\n1\. Del 31\.\n[\s\S]*Il mese:\n2\. Del 31\.\n3\. Del 30\.\n/);
+    assert.doesNotMatch(out.join('\n'), /Fusa dopo/);
   });
 });
 
