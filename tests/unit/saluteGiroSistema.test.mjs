@@ -122,7 +122,7 @@ test('un no al permesso, un passo che non finisce, un punto di ripristino mancat
   await altroComputer({ esiti: { ripristino: { ok: false, causa: 'ripristino' } } });
   assert.match((await giro()).resoconto, /Non fatto: il driver .*punto di ripristino/);
   assert.deepEqual(c.passi, ['ripristino', 'w-1']);
-  computer({ esiti: { 'w-1': { ok: false, causa: 'occupato' } } });
+  await altroComputer({ esiti: { 'w-1': { ok: false, causa: 'occupato' } } });
   await giro();
   assert.deepEqual(c.passi, ['ripristino', 'w-1'], 'con un installatore ancora al lavoro non ne parte un altro');
   computer({ liberi: 5 * S.GB });
