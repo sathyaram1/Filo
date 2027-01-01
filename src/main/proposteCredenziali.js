@@ -92,6 +92,9 @@ function righePer(c, { email = '', porta = '', opzioni: o, cassa = cassaforte() 
   if (chiedeEmail && email && passa(email) && !out.some((r) => r.testo.toLowerCase() === email.toLowerCase())) {
     out.push({ tipo: 'email', id: '', icona: 'user', testo: email, dettaglio: '' });
   }
+  if (porta && c.origine && o.password && o.porta && !c.pieno && !c.valore && (c.tipo === 'password' || c.tipo === 'utente') && !cassa.lista('accessi').length) {
+    out.push({ tipo: 'porta', id: '', icona: 'key', testo: porta, dettaglio: '', mai: 'Non proporlo più' });
+  }
   return out;
 }
 
