@@ -398,8 +398,10 @@
     let det = UNO;
     // Una riga di soli `&&` si ferma al primo `cd` che fallisce.
     const soloE = lista.every((v, i) => !v.sfondo && (!i || v.op === '&&'));
+    let sfondo = null;
     for (const v of lista) {
-      const dove = v.sfondo ? copia(st) : st;
+      if (v.sfondo && v.op === ';') sfondo = copia(st);
+      const dove = v.sfondo ? sfondo : st;
       const prima = dove.ultimi;
       if (v.op !== ';') dove.incerto += 1;
       det = peggiore(det, misuraTubo(v.tubo, dove, soloE));
