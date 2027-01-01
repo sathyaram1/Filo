@@ -405,6 +405,9 @@ async function poiCompiti(d, segnale) {
 
 // Un'occhiata: se è il momento, riflette; mentre lavora guarda se l'utente torna.
 let alLavoro = false;
+// Il lavoro vero, non l'occhiata: chi chiude Filo per aggiornarlo lo lascia finire (#4296).
+let riflette = false;
+const staRiflettendo = () => riflette || !!inCorso;
 async function controlla() {
   if (alLavoro) return { parte: false, perche: 'occupata' };
   alLavoro = true;
