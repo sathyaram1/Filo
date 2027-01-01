@@ -322,7 +322,7 @@ test('a schermo intero la barra resta raggiungibile, e il primo Esc chiude lei, 
   await expect.poll(async () => (await statoBarra(app)).schermoIntero).toBe(false);
 });
 
-test('le voci che stavano in alto nella home sono in fondo alla barra; nella home Impostazioni e Profilo sono tasti di «altro»', async ({ app, openTab }) => {
+test('le voci che stavano in alto nella home sono in fondo alla barra; nella home Impostazioni e Profilo sono fra le app del «+»', async ({ app, openTab }) => {
   await apriRedteamATutti(app);
   const home = await openTab('filo://newtab/');
   await home.locator('#altroPiu').click();
