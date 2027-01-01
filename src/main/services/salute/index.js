@@ -513,6 +513,7 @@ async function inBreve() {
 // ── Da solo ─────────────────────────────────────────────────────────────────
 let inAttesa = null; // la lettura fatta mentre l'intervista va avanti
 let alLavoro = false;
+let trovataAMeta = null; // l'intervista era già a metà quando Filo si è aperto
 async function controlla() {
   if (alLavoro) return 'occupata';
   alLavoro = true;
