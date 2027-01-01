@@ -108,13 +108,15 @@ class ScriviOvunque {
       this.barre.delete(tab.id);
       this.chat.barra({ op: 'scordata', id: tab.id });
     });
-    wc.on('input-event', (_e, input) => {
-      if (input.type !== 'mouseDown' || tab.id !== this.tm.activeId) return;
+    alPremere(wc, () => {
+      if (tab.id !== this.tm.activeId) return;
+      const sua = this._sua(tab);
       this.passaggio = 0;
       const b = this._barra();
-      if (!b) return;
-      b.tastiera = false;
-      if (b.vuota) this.chiudi(tab.id, { fuoco: false });
+      if (b) b.tastiera = false;
+      if (b && b.vuota) this.chiudi(tab.id, { fuoco: false });
+      // Un clic o un dito arrivato dopo che la chat si era ripresa il fuoco: ciò che si batte adesso è della pagina.
+      if (sua && vivo(wc) && !wc.isFocused()) wc.focus();
     });
     // Una pagina che si riprende il fuoco mentre si scrive leggerebbe il resto della domanda.
     wc.on('focus', () => {
