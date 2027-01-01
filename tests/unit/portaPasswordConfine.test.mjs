@@ -6,7 +6,6 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const require = createRequire(import.meta.url);
 const RADICE = fileURLToPath(new URL('../../', import.meta.url));
 function sorgenti(dir, out = []) {
   for (const n of readdirSync(dir)) {
