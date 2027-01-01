@@ -50,18 +50,8 @@
       describeDone: (a) => `Ricordato: «${lezione(a).testo}»`,
     },
     CERCA_CHAT: {
-      // #525 — Filo rilegge il filo per riprendere un discorso di ieri: sola lettura, niente esce → costo 0. Le parole
-      // dell'utente e di Filo sono di classe 1; sporcano le pagine visitate, le risposte nate da testo di altri e le
-      // parole scritte nell'Aiuto sopra un sito (#1508, le ultime da `daFuori`).
+      // #525 — Filo rilegge il filo per riprendere un discorso di ieri: sola lettura, niente esce → costo 0.
       costo: 0,
-      fonte: (a, out) => {
-        const viste = fonteDiPagine(Array.isArray(out.pagine) ? out.pagine : [], 'visitate', MOTIVI_VISITATE);
-        const c = Number(out.classeLetta);
-        const risposte = Number.isInteger(c) && c > 1 && c <= 5
-          ? { classe: c, campo: null, chiave: 'filo:altra-chat', motivo: c === 2 ? 'ho riletto risposte di altre conversazioni nate dai tuoi file' : 'ho riletto risposte di altre conversazioni nate da testo scritto da altri' }
-          : null;
-        return viste && (!risposte || viste.classe >= risposte.classe) ? viste : risposte;
-      },
       describe: (a) => {
         const q = String((a && (a.query ?? a.testo)) || '').trim();
         if (a && a.id && !q) return 'Rileggere una conversazione passata';
