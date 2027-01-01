@@ -402,11 +402,15 @@
   }
 
   function misuraPosix(cmd, c) {
-    return letture(cmd, c).map((cc) => {
+    const tutte = letture(cmd, c);
+    let mute = 0;
+    return tutte.map((cc) => {
       try {
         return misuraLista(leggiPosix(cmd, { dash: !!cc.senzaAnsi, zsh: cc.shell === 'zsh' }), statoDa(cc));
       } catch (e) {
         if (!(e instanceof NonSiLegge)) throw e;
+        // La shell che rifiuta la riga non lancia niente: decide l'altra lettura, se c'è.
+        if (e.nonParte && (mute += 1) < tutte.length) return UNO;
         // Non si sa leggere: chiede. I pezzi che si riconoscono si misurano lo stesso, per il costo.
         return P.costoDeiPezzi(mascheraSeparatori(cmd, 'posix').split(/&&|\|\||[;&|\r\n]/).map(rimettiSeparatori), cc, tre(e.motivo));
       }
