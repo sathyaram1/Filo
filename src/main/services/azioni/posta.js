@@ -66,7 +66,6 @@ async function azioneMemoria(action) {
     ok: true, memoria: true, query, totale: voci.length, nonLette: nonLette.length,
     inCorso: g.cercando || !!(g.coda && !g.coda.finito), testo: globalThis.SN_POSTA_MEMORIA.sezioneChat(voci, { domanda: query }),
   };
-  if (voci.length) output.fonte = F().peggiore(voci.map((v) => v.fonte || SCONOSCIUTA));
   return { executed: true, kept: false, output };
 }
 
