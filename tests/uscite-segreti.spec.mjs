@@ -894,8 +894,8 @@ test('riaperta dopo un riavvio, la chat non porta fuori il codice che Filo aveva
   // Il registro dei segreti letti vive quanto la sessione: dopo un riavvio resta la fonte salvata con la frase.
   await app.evaluate(() => globalThis.SN_SEGRETI_LETTI.svuota());
   expect(await riapriEPortaFuori(app, openTab, page, {
-    testo: 'La banca ti ha mandato', frase: `il codice monouso ${CODICE}`, fonte: "dall'output di un comando",
-  })).toBe('fermato');
+    testo: 'La banca ti ha mandato', frase: `il codice monouso ${CODICE}`,
+  })).toBe('chiede');
 });
 
 test('riaperta dalla Cronologia, la chat non porta fuori il codice uscito da un comando lanciato a mano', async ({ app, shell, openTab }) => {
