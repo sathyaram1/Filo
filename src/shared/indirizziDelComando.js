@@ -295,7 +295,7 @@
       });
     }
     // Un testo che un programma lancia come comando, anche scritto dopo un nome (`core.pager=curl x`, `--to-command=curl x`).
-    function lanciato(testo, c, prof) {
+    function lanciato(testo, c, prof, codice) {
       const m = /^(?:[\w.:-]+=)+(?=\s*\S)/.exec(testo);
       const valore = m ? testo.slice(m[0].length) : testo;
       const t = m && nomina(valore) ? valore : testo;
