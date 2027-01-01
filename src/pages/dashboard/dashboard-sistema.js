@@ -216,6 +216,7 @@
     }
     for (const q of viste()) aggiornaVista(q, d);
     global.SN_DASH_VOLUME?.statoNuovo(d.volume);
+    if (disegnata) disegnata();
   }
 
   // ── Il riquadro della voce: tasto destro, clic, Invio. Dice tutto quello che la voce sa, e la toglie ──
