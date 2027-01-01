@@ -516,6 +516,8 @@ function quandoScaricato(info) {
   stato.versione = versione;
   stato.percentuale = 100;
   stato.pronto = r && r.versione === versione ? r : null;
+  // Rifiutata in una sessione di prima: il ricordo arriva adesso, e alla chiusura non si deve installare (#4296).
+  if (rifiutata()) { stato.agganciata = false; regola(); }
   console.log('[updater] update scaricato:', versione, updater && updater.autoInstallOnAppQuit ? '— sarà applicato alla chiusura' : '');
   segnalaPronto();
   stato.annuncia();
