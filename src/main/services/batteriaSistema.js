@@ -298,6 +298,10 @@ Dice 'chiuso' '0'
 `,
     },
     darwin: {
+      // La prima finestra normale dall'alto: i suoi bordi non chiedono il permesso di registrare lo schermo.
+      'av-finestra': SH_INIZIO + String.raw`r=$(osascript -l JavaScript -e 'ObjC.import("CoreGraphics"); var l = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(17, 0))) || []; var f = l.filter(function (w) { return w.kCGWindowLayer === 0; })[0]; f ? [f.kCGWindowBounds.X, f.kCGWindowBounds.Y, f.kCGWindowBounds.Width, f.kCGWindowBounds.Height].join(",") : ""' 2>/dev/null)
+dice finestra "$r"
+`,
       'bat-misura': SH_INIZIO + String.raw`export LC_ALL=C
 dice blocco processi
 ps -Ao pid=,ppid=,rss=,etime=,time=,comm= 2>/dev/null | grezzo
