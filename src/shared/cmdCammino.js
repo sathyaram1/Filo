@@ -45,7 +45,9 @@
       const k = `${testo}\n${chiaveCwd(s.c)}\n${!!s.c.soloDentro}\n${/\$/.test(testo) ? JSON.stringify(Object.entries(s.valori).sort()) : ''}`;
       if (!fatte.has(k)) {
         const dove = visita(testo, s);
-        if ((visite += dove.length) > VISITE_MAX) throw new Troppo();
+        // Una cartella più in basso costa di più: si chiede al disco un pezzo alla volta.
+        visite += dove.reduce((t, c) => t + 1 + ((c.cwd && c.cwd.segs) || []).length / 8, 0);
+        if (visite > VISITE_MAX) throw new Troppo();
         fatte.set(k, dove);
       }
       return fatte.get(k);
