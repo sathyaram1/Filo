@@ -695,6 +695,10 @@
       cambiaApp,
       apri, chiudi, commuta, aggiungi, togli, configura, rispostaInAttesa, posa,
       aperto: () => aperto,
+      motivo: () => motivo,
+      // Ciò che la tratteneva è finito: se il puntatore è già altrove, se ne va.
+      rivedi: () => { if (aperto) programmaUscita(); },
+      vociBordo,
       bloccato,
       espanso: () => espanso,
       // Di quanto il contenuto deve stringersi, in px della pagina.
