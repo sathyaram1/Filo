@@ -184,6 +184,7 @@ test('una voce in uso si lascia e si dice; un avvio riacceso a mano non si ripro
   await (await Salute.sistema(id)).fine;
   assert.match((await messaggi()).find((m) => m.salute && m.salute.id === id && m.salute.tipo === 'resoconto').text, /Ho lasciato una cosa: in uso\./);
   c.spenti.delete('a-Spotify');
+  c.liberi = 3 * S.GB;
   const poi = await proposto({ chiesto: true });
   assert.equal(poi.piano.voci.some((v) => v.id === 'a-Spotify'), false);
   await Salute.rifiuta(poi.id);
