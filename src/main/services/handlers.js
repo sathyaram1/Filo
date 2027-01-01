@@ -108,7 +108,9 @@ async function eseguiAzioneFilo(action, {
   // La porta non lancia: un suo guasto arriva qui come blocco e l'azione non parte (#1505).
   const u = await controllaUscita(action, { sender, contesto, provenienza, parole, domanda, conRiquadro: true });
   delete action._segretoLetto;
-  if (u.letto) action._segretoLetto = u.regola;
+  // Un bottone nato prima che Filo leggesse il codice chiedeva un clic solo: quel sì non lo lascia uscire.
+  const chiestoPrima = confirmed && action._confirm && action._confirm.level < 3;
+  if (u.letto && !chiestoPrima) action._segretoLetto = u.regola;
   else if (u.blocca) {
     const comando = type === 'ESEGUI_COMANDO' ? { command: String(action.comando ?? action.command ?? action.cmd ?? '').trim() } : {};
     return { executed: false, kept: false, output: { blocked: 'segreto', frase: u.frase, ...(u.regola === 'guasto' ? { guasto: true } : {}), ...comando } };
