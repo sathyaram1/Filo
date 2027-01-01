@@ -197,7 +197,6 @@
         v.n.classList.toggle('gp-spenta', no);
         v.n.setAttribute('aria-disabled', String(no));
         v.n.setAttribute('aria-label', etichettaDi(id));
-        if (v.n.classList.contains('gp-widget')) v.n.inert = no;
         const acceso = !no && !!(d.acceso && d.acceso());
         v.n.classList.toggle('gp-accesa', acceso);
         if (d.acceso) v.n.setAttribute('aria-pressed', String(acceso));
