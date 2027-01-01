@@ -586,6 +586,7 @@ async function linkCheChiedonoOk(testo, { sender = null, contesto = null, proven
     porta: (url) => controllaUscita({ type: 'NAVIGA', url }, { sender, contesto, provenienza, parole, domanda, soloGiudizio: true }),
     chiede: async (url, u) => {
       if (sempre || !Levels) return true;
+      if (u.nonCompare && !u.datiReason && !dettabile) return false;
       if (!impostazioni) { try { impostazioni = await Storage.getSettings(); } catch (_) { impostazioni = {}; } }
       const verdetto = u.nonCompare ? { _nonCompare: true } : { _exfil: true };
       const action = { type: 'NAVIGA', url, ...verdetto, _exfilReason: u.reason };
