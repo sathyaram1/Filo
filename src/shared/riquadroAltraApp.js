@@ -26,6 +26,7 @@
     return [
       x.applicazione && `applicazione: ${x.applicazione}`, x.finestra && `finestra: ${x.finestra}`,
       x.nome ? `controllo: ${NOMI_RUOLO[x.ruolo] || 'controllo'} «${x.nome}»` : (x.controllo || x.fuoco) && 'controllo senza nome',
+      elimina(x) && percheDi(x),
     ];
   }
   const NOMI_RUOLO = {
