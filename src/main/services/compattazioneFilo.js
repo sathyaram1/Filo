@@ -270,7 +270,7 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
       const daDove = suoi.length ? suoi : pezzo;
       const ultimo = daDove.reduce((a, b) => (Date.parse(b.ts) >= Date.parse(a.ts) ? b : a));
       const p = {
-        id: id(), mossa: 'scrivi', testo: m.testo, ts: new Date(ora).toISOString(), fonti: globalThis.SN_QUADERNO.unisci(fonti, lette), origine,
+        id: id(), mossa: 'scrivi', testo: m.testo, ts: new Date(ora).toISOString(), fonti, origine,
         chat: ultimo.chat, chats: [...new Set(daDove.map((x) => x.chat))], dopo: ultimo.ts,
         ...(m.argomento ? { argomento: m.argomento } : {}),
       };
