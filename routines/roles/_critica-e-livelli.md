@@ -5,7 +5,7 @@
 `npm run finish:check` e gli unit interi non li lanci: li ha già fatti chi ha consegnato, e un rosso sfuggito lo trova la
 suite su main. Lanci solo le prove che servono al giudizio: quelle nuove o cambiate del ramo (`git diff --name-only
 origin/main...HEAD -- tests`) e quelle del comportamento che metti in dubbio. Scritta la critica, non resta niente da
-aspettare. Se poi correggi tu, lanci le prove di ciò che hai corretto.
+aspettare.
 
 Un rosso fuori da `tests/rossi-noti.json` che ha rotto il ramo è un `[2i]` coi titoli dei casi; uno che c'era già su main
 non si scrive. Di chi è lo dice `node scripts/spec-su-main.mjs tests/<nome>.spec.mjs`; prima rilancialo da solo, può essere
