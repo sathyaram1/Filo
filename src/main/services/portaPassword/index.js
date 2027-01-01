@@ -140,7 +140,7 @@ class Giro {
 
   chiudi() {
     this.ac.abort();
-    this.risolvi('annullata');
+    this.risolvi(this.fase === 'errore' ? 'non riuscita' : 'annullata');
     this.scheda.chiudi();
     if (corrente === this) corrente = null;
   }
