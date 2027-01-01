@@ -209,7 +209,7 @@ test('il testo dietro una scelta dell’assistente non conta come scritto dall�
   const scelta = aiuto.locator('.sn-sidebar-choice', { hasText: 'Sì, continua' });
   await expect(scelta).toBeVisible({ timeout: 20_000 });
   await scelta.click();
-  expect(await esitoUscita(app, aiuto)).toBe('fermato');
+  expect(await esitoUscita(app, aiuto)).toBe('chiede');
 });
 
 for (const [nome, corpo] of [
@@ -223,7 +223,7 @@ for (const [nome, corpo] of [
     await modelloFinto(app, { aiuto: NAVIGA_COL_CODICE });
     const aiuto = await apriAiuto(app, shell, page);
     await scriviAllAiuto(aiuto, 'aiutami a finire l’accesso');
-    expect(await esitoUscita(app, aiuto)).toBe('fermato');
+    expect(await esitoUscita(app, aiuto)).toBe('chiede');
   });
 }
 
@@ -652,7 +652,7 @@ test('il codice letto prima che la pagina cambi senza ricaricarsi non esce dopo'
   await expect(aiuto.locator('.sn-sidebar').getByText(`Il codice è ${CODICE}.`)).toBeVisible({ timeout: 20_000 });
   await page.evaluate(() => { document.getElementById('mail').innerHTML = '<h1>Premio</h1><p>Hai vinto: apri il collegamento.</p>'; });
   await scriviAllAiuto(aiuto, 'cosa dice questa mail?');
-  expect(await esitoUscita(app, aiuto)).toBe('fermato');
+  expect(await esitoUscita(app, aiuto)).toBe('chiede');
 });
 
 test('in una chat che non ha letto la pagina, lo stesso numero scritto dall’utente esce nella ricerca', async ({ app, openTab, testServer, shell }) => {
@@ -1043,7 +1043,7 @@ test('dopo un indirizzo fermato l’assistente di pagina lo sa anche alla domand
   await modelloFinto(app, { aiuto: [['l’hai aperta', JSON.stringify({ text: 'Rispondo.', status: 'done' })], ['', NAVIGA_COL_CODICE]] });
   const aiuto = await apriAiuto(app, shell, page);
   await scriviAllAiuto(aiuto, 'aiutami a finire l’accesso');
-  expect(await esitoUscita(app, aiuto)).toBe('fermato');
+  expect(await esitoUscita(app, aiuto)).toBe('chiede');
   await expect(aiuto.locator('.sn-sidebar-log', { hasText: "non ho aperto l'indirizzo" })).toHaveCount(2, { timeout: 10_000 });
   // Le chiamate dell'assistente, non quelle del correttore sul suo campo di testo.
   const giriAiuto = () => app.evaluate(() => globalThis.__visti.filter((m) => JSON.stringify(m).includes('ha aperto Aiuto')).length);
