@@ -529,7 +529,7 @@ test('#3927 chiesto di nuovo un sito che sta nel «+»: si dice che è lì, e co
 });
 
 test('#3927 «aggiungi wikipedia.org prima di Memorie» a griglia piena prende il posto di Memorie, come trascinandolo lì', async () => {
-  storageFinto();
+  grigliaDiIcone();
   const S = Servizio();
   const CH = globalThis.SN_CARTE_HOME;
   const salvata = () => disco[globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME];
