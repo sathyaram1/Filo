@@ -436,6 +436,7 @@
     ['un pacchetto molto usato', ['npm install express', 'pip install requests']],
   ];
   const REGOLE_CONFERMA = [
+    ['git push', ['git push']],
     ['programmi che Filo non conosce', ['frobnicate']],
     ['${…}', ['echo ${env:x}']],
     ['backtick', ['ls `pwd`']],
