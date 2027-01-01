@@ -681,9 +681,14 @@
     if (!m.verso) return [l, `dove? serve un verso, un posto da 1 a ${CELLE} o un'altra app della griglia`];
     if (!Object.prototype.hasOwnProperty.call(PASSI, m.verso)) return [l, rifiutoVerso(m.verso, true)];
     if (dove < 0) return [l, 'è nel «+»: prima va rimessa in vista'];
-    const meta = dove + PASSI[m.verso];
-    if (meta < 0 || meta >= CELLE) return [l, 'è già al bordo della griglia'];
-    return [posa(l, id, meta)];
+    // Un passo che finirebbe su un'app più grande la scavalca; un'app larga quanto la griglia si muove di una riga.
+    const w = (l.misure && l.misure[id] ? l.misure[id][0] : 1);
+    const passo = w === COLONNE ? Math.sign(PASSI[m.verso]) * COLONNE : PASSI[m.verso];
+    for (let c = dove + passo; c >= 0 && c < CELLE; c += passo) {
+      const p = G.dentro(c, w) === c ? posa(l, id, c) : [l, NON_ENTRA];
+      if (!p[1]) return p;
+    }
+    return [l, 'è già al bordo della griglia'];
   }
 
   // Una mossa → { layout, cambiato, errore? }. Una mossa che non si può fare dice perché e lascia tutto com'era.
