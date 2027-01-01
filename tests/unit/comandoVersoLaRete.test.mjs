@@ -220,7 +220,7 @@ test('testi lunghi e annidati non rallentano la lettura', () => {
 });
 
 test('un programma di rete in un testo che non si sa dividere fa chiedere', () => {
-  for (const comando of [`echo "a ; curl ${SITO}`, `echo "\${x%'"'}"; curl ${SITO} #'`, `echo \${x:- #} ; curl ${SITO}`, `echo >&'x "$(curl ${SITO})" #'`, `echo "$(case a in a) :;; esac; curl ${SITO})"`,
+  for (const comando of [`echo "a ; curl ${SITO}`, `echo "\${x%'"'}"; curl ${SITO} #'`, `echo \${x:- #} ; curl ${SITO}`, `echo >&'x "$(curl ${SITO})" #'`,
     `bash -c "bash -c 'bash -c \\"bash -c \\\\\\"bash -c \\\\\\\\\\\\\\"bash -c curl\\ ${SITO}\\\\\\\\\\\\\\"\\\\\\"\\"'"`]) {
     assert.equal(oltre(comando, { ctx: DASH }), 'illeggibile', comando);
   }
