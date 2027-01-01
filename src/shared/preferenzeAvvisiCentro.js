@@ -5,6 +5,7 @@
   'use strict';
 
   const { parsePrefBool, parseItalianNumber, conVirgola, cifre, msDaTesto, predefinito } = global.SN_PREFERENZE_COMUNI;
+  if (!global.SN_AVVISI_CENTRO && typeof require === 'function') require('./avvisiCentro.js');
   const centro = () => global.SN_AVVISI_CENTRO;
   const { LIMITI } = centro();
 
