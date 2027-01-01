@@ -151,8 +151,7 @@
     IMMAGINI_DELICATE: 'filo_immagini_delicate',
     // { versione } su cui l'utente ha premuto «Installa» da spento (#786): vale anche dopo un riavvio a metà scaricamento.
     AGGIORNAMENTO_CHIESTO: 'filo_aggiornamento_chiesto',
-    // { versione, ora, daSolo }: la versione in uso e da quando (#4296).
-    ULTIMO_AGGIORNAMENTO: 'filo_ultimo_aggiornamento',
+    ULTIMO_AGGIORNAMENTO: 'filo_ultimo_aggiornamento', // { versione, ora, daSolo }: quella in uso e da quando (#4296)
     // Ultima versione di cui l'utente ha chiuso il riquadro delle novità: da lì in poi i punti non li ha visti
     // (patchNotes.riquadro). Resta indietro quando una versione non racconta niente.
     LAST_SEEN_VERSION: 'filo_last_seen_version',
