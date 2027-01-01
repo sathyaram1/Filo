@@ -131,6 +131,23 @@ export function costruisciMappa({ registrazioni, sorgente, root, durate = new Ma
   };
 }
 
+// Il codice che gira nelle pagine, registrato ognuno da un aggancio suo (copertura-prove.mjs).
+const NELLE_PAGINE = [['src/pages/', 'le pagine di Filo'], ['src/renderer/', 'la barra'], ['src/content/', 'i siti']];
+
+/**
+ * Cosa manca a una mappa appena fatta, in frasi: le parti della suite senza registrazioni, e le pagine dove nessuna prova
+ * risulta aver eseguito niente, cioè un aggancio rotto. La scelta ripiega da sola sulle aree: senza dirlo, nessuno lo sa.
+ */
+export function mancanzeDellaMappa(mappa, { attese = 0, arrivate = [] } = {}) {
+  const out = [];
+  const parti = [...Array(attese)].map((_, i) => i + 1).filter((k) => !arrivate.includes(k));
+  if (parti.length) out.push(`mancano le registrazioni di ${parti.length} parti della suite su ${attese} (${parti.join(', ')})`);
+  const conosciuti = Object.entries(mappa.file).filter(([, f]) => f.funzioni.length).map(([rel]) => rel);
+  const mute = NELLE_PAGINE.filter(([da]) => !conosciuti.some((rel) => rel.startsWith(da))).map(([, nome]) => nome);
+  if (mute.length) out.push(`nessuna funzione registrata dentro ${mute.join(', ')}: la registrazione delle pagine è rotta`);
+  return out;
+}
+
 /** La tabella come righe di registro: gzip, base64, a pezzi numerati. */
 export function righeDellaMappa(mappa) {
   const b = gzipSync(Buffer.from(JSON.stringify(mappa))).toString('base64');
