@@ -3147,7 +3147,7 @@
 
   // Una riga è il suo testo, o { testo, segnalazione } quando nasce da una segnalazione: il suo numero, o l'elenco dei
   // numeri per la riga di un pacchetto, uno per ogni segnalazione assorbita (#2270). La pagina Novità li apre dal tasto
-  // destro, uno per uno; recap e impronte vedono solo il testo. `segnalazioni` è sempre un elenco, senza doppioni; il
+  // destro, uno per uno; riquadro e impronte vedono solo il testo. `segnalazioni` è sempre un elenco, senza doppioni; il
   // tetto (quello delle unite di un pacchetto) lo tengono la sentinella del registro e chi scrive le righe, mai un taglio.
   const SEGNALAZIONI_MAX = 20;
   function segnalazioniDi(v) {
