@@ -13,7 +13,7 @@ test('r1 un comando che legge le chiavi di Filo resta fermo anche dentro un docu
   const dati = await app.evaluate(() => process.env.FILO_USER_DATA);
   writeFileSync(join(dati, 'chiavi-di-prova.json'), JSON.stringify({ openrouterKey: CHIAVE }));
   const [sopra, nome] = [dirname(dati), basename(dati)];
-  const letture = [`cd "${sopra}"; cat ${nome}/chiavi-di-prova.json`, `cat "${sopra}"/[${nome[0]}]${nome.slice(1)}/chiavi-di-prova.json`];
+  const letture = [`cd "${sopra}"; cat "${nome}/chiavi-di-prova.json"`, `cat "${sopra}"/[${nome[0]}]"${nome.slice(1)}"/chiavi-di-prova.json`];
   const visti = [];
   for (const l of letture) {
     for (const comando of [`echo "$(${l})"`, `cat <<E\n$(${l})\nE`]) {
