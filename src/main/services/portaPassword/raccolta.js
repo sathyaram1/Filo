@@ -7,8 +7,6 @@ const path = require('node:path');
 require('../../../shared/csvPassword.js');
 
 const CSV = globalThis.SN_CSV_PASSWORD;
-// Decine di migliaia di password ci stanno larghe; oltre non è un'esportazione.
-const PESO_MAX = 20 * 1024 * 1024;
 const PASSO_MS = 300;
 // Un arresto a metà: il file può nascere anche poco dopo, perché Chrome aspettava la conferma.
 const CODA_MS = 15 * 60 * 1000;
