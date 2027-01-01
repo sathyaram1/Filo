@@ -182,8 +182,8 @@ function leggiFile(testo, nomeFile, ts) {
       while (ts.isBindingElement(su)) su = su.parent.parent;
       if (!daFuori || ts.isArrayBindingPattern(p.parent) || ts.isParameter(su)) return false;
       return ts.isIdentifier(p.name) ? { altro: p.name } : daVincolo(p.name, chiavi);
-    } else if (daFuori || (p.name === id && !ts.isShorthandPropertyAssignment(p)) || ts.isExportSpecifier(p)) return null;
-    if (!chiavi) return { come: 'nome' };
+    } else if (daFuori || (p.name === id && !ts.isShorthandPropertyAssignment(p)) || ts.isExportSpecifier(p)) return false;
+    if (!chiavi) return true;
     let su = e.parent;
     for (; ; e = su, su = e.parent) {
       if (ts.isBinaryExpression(su) && su.operatorToken.kind === K.AmpersandAmpersandToken && su.left === e) return null;
