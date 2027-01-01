@@ -591,7 +591,7 @@ async function linkCheChiedonoOk(testo, { sender = null, contesto = null, proven
       const verdetto = u.nonCompare ? { _nonCompare: true } : { _exfil: true };
       const action = { type: 'NAVIGA', url, ...verdetto, _exfilReason: u.reason };
       const ing = Levels.ingressi(action, { richiesta, impostazioni, uscitaLetta: await uscitaLetta(action) });
-      return !ing || decisioneAutonomia(ing, { sender, contesto, fontiLette, assistente: false, origine, dentroPerimetro: ing.dentroPerimetro, impostazioni }).risposta !== 'si';
+      return !ing || decisioneAutonomia(ing, { origine, impostazioni }).risposta !== 'si';
     },
   });
 }
