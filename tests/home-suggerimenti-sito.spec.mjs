@@ -3,6 +3,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { home } from './helpers/chatFinta.mjs';
 import { superficieDelMenu } from './helpers/menuContestuale.mjs';
+import { conLeCarteSotto } from './helpers/tastiHome.mjs';
 
 const CARTA = '#tieni .dash-carta[data-tipo="suggerimenti"]';
 
