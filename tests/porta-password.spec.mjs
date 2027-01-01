@@ -101,7 +101,7 @@ test('dal campo di accesso: un sì, il file esportato entra e sparisce, e lo ste
   expect(await page.inputValue('#u'), 'la pagina resta com’era').toBe('qualcosa di scritto');
   await page.click('#u');
   await page.click('#p');
-  await expect.poll(async () => (await righe(app))?.testi.join(), { timeout: 8000 }).toContain('anna');
+  await expect.poll(async () => (await righe(app))?.testi.join(), { timeout: 8000 }).toContain(CHI);
   await scegliRiga(app, page);
   await expect(page.locator('#p')).toHaveValue(SEGRETO);
 });
