@@ -156,6 +156,8 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
   if (giudizio || chiuso) s.detta = firma;
   const taciuto = !p.testo || (!chiesto && (giudizio ? !giudizio.parla && !S().problemi(l).length : !S().problemi(l).length && p.piano.libera < S().GB));
   if (taciuto) { await salva(); return { esito: 'niente' }; }
+  if (chiesto && !p.piano.voci.length) { await salva(); return { esito: 'niente', testo: p.testo }; }
+  s.detta = firma;
   for (const x of s.piani) if (x.stato === 'proposta') x.stato = 'superata';
   s.piani = [...s.piani, p].slice(-PIANI_TENUTI);
   if (!chiesto) s.proposta = _dip.adesso();
