@@ -109,7 +109,7 @@ test('un modulo usato da troppi spec si nomina col conto, non come «non provato
   const larghi = (lanciati) => [{ file: 'tests/fixtures/electron.mjs', spec: 721, lanciati }];
   const solo = motivoDellaScelta({ changed: ['tests/fixtures/electron.mjs', 'README.md'], troppoLarghi: larghi(0), lasciati: 721, specs: 0 });
   assert.match(solo, /gli altri non li prova nessuno spec \(README\.md\)/);
-  assert.match(solo, /tests\/fixtures\/electron\.mjs \(nessuno di 721\).*721 li prova main/);
+  assert.match(solo, /tests\/fixtures\/electron\.mjs \(nessuno di 721\)[^]*altre 721 le corre la suite dopo la fusione/);
   assert.doesNotMatch(solo, /non li prova nessuno spec \([^)]*electron/);
   assert.match(motivoDellaScelta({ changed: ['tests/fixtures/electron.mjs'], troppoLarghi: larghi(4), lasciati: 717, specs: 4 }), /electron\.mjs \(4 di 721\).*717 li prova main/);
 });
