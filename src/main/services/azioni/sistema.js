@@ -367,11 +367,11 @@ async function preparaBatteria(action, { sender, confirmed, type }) {
 
 // #1039 — «aggiornati» riavvia Filo solo se una versione è già pronta: lo dice l'updater, mai il modello.
 async function preparaInstallaAggiornamento(action) {
-  // «non installare l'aggiornamento» (#786.1): l'unico valore di `operazione` che questa azione conosce.
-  action.annulla = String(action.operazione || '').trim().toLowerCase() === 'annulla';
-  if (!action.annulla) delete action.annulla;
+  // «non installare l'aggiornamento» (#786.1), e «che versione hai?» (#4296): i soli valori che `operazione` conosce.
+  const operazione = String(action.operazione || '').trim().toLowerCase();
+  for (const o of ['annulla', 'stato']) { if (operazione === o) action[o] = true; else delete action[o]; }
   let st = null;
-  if (!action.annulla) { try { st = await require('../../updater').statoAggiornamento(); } catch (_) {} }
+  if (!action.annulla && !action.stato) { try { st = await require('../../updater').statoAggiornamento(); } catch (_) {} }
   action._riavvio = !!(st && st.riavvio);
   action._versione = action._riavvio ? st.versione : null;
   action._conBarra = action._riavvio && st.piattaforma === 'win32';
