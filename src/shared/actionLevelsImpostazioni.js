@@ -236,8 +236,7 @@
     // #3072 — arriva a tutti gli utenti: chiede sempre, a ogni livello. `_partenze` lo scrive il main (azioni/partenze.js).
     PARTENZA_PER_TUTTI: {
       costo: 3,
-      perimetro: () => false,
-      perchePerimetro: 'Cambia Filo per tutti: te lo chiedo sempre.',
+      consenso: 'Cambia Filo per tutti: te lo chiedo sempre.',
       describe: (a) => {
         const voci = a && Array.isArray(a._partenze) ? a._partenze : [];
         if (!voci.length) return 'Cambiare la partenza di un\'impostazione per tutti';
