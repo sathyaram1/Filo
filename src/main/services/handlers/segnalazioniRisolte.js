@@ -115,7 +115,7 @@ module.exports = function register(on, ctx) {
       // Una voce ancora aperta nell'elenco si chiede anche ad annuncio già fatto: il suo stato non dipende da quello.
       const daChiedere = guardati.filter((fid) => !dette[fid] || aperte.has(fid));
       if (!scansione && daChiedere.length === 0) {
-        await MINE.segnaControllo(adesso, { visti: guardati });
+        await MINE.segnaControllo(adesso, { visti: guardati, versione });
         return empty;
       }
 
