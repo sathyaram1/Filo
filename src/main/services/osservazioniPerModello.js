@@ -1447,6 +1447,8 @@ function dopoPulsante(o) {
     return ' La scelta del file è aperta nella pagina Sicurezza: l\'utente sceglie l\'archivio, vede cosa contiene e conferma lì. '
       + 'Non è ancora entrato niente: non dire che i dati sono importati.';
   }
+  // Quante e quali lo dice la scheda all'utente: qui non arriva niente di ciò che è entrato.
+  if (o.porta) return ' Il conto l\'ha già letto sulla scheda, e le password le trova nella pagina Password. Non sai quante né quali siano: dillo in una riga e prosegui.';
   if (o.sistema) return ' La frase la legge adesso la pagina della chat con la voce di riserva del sistema, con velocità e tono salvati.';
   if (o.voce) {
     return ' La frase la legge adesso la pagina della chat; se la voce naturale non è disponibile si sente quella del '
@@ -1743,6 +1745,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
   if (type === 'CANCELLA_SVEGLIA' && res.output && Array.isArray(res.output.removed)) {
     return res.output.removed.length ? `Tolte:\n${nomiSalvati(res.output.removed)}` : 'Nessuna sveglia o timer corrispondeva: niente da togliere. Non ripetere uguale: chiedi all\'utente quale intende.';
   }
+  if (type === 'SALUTE_COMPUTER' && res.output) return require('./azioni/salute').perModello(res.output);
   if (type === 'COMPITO_RICORRENTE' && res.output && !res.needsConfirm) {
     const o = res.output;
     if (o.error) return `Niente di fatto: ${o.error}.${o.nomi ? (o.nomi.length ? ` Ci sono:\n${nomiSalvati(o.nomi)}` : ' Non ce ne sono.') : ''}`;

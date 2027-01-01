@@ -17,8 +17,8 @@ I rilievi stanno in `payload.ripresa.rilievi`. Il `motivo` dice da dove vengono:
 
 ## Il lavoro
 
-Di ogni rilievo chiudi la causa, con le altre porte della stessa causa. Lanci solo la prova del rilievo che chiudi: le
-altre le corre chi verifica. **Niente oltre ai rilievi e alla risposta dell'owner.** I criteri della verifica:
+Di ogni rilievo chiudi la causa, con le altre porte della stessa causa. Delle prove dei giri lanci solo quella del rilievo
+che chiudi: le altre le corre chi verifica. **Niente oltre ai rilievi e alla risposta dell'owner.** I criteri della verifica:
 
 <!-- includi: _criteri-verifica.md -->
 
@@ -28,8 +28,9 @@ altre le corre chi verifica. **Niente oltre ai rilievi e alla risposta dell'owne
 
 ## Consegna
 
-Prima, in sottofondo, `npm run finish:check`. Il report dice cosa hai corretto, cosa hai applicato della risposta e cosa hai
-lasciato com'era.
+Prima, in sottofondo, `npm run test:unit` e gli spec che riguardano i file della correzione, compresa quella che hai
+trovato già fatta. Non `finish:check`: rifarebbe le prove di tutto il ramo. Il report dice cosa hai corretto, cosa hai
+applicato della risposta e cosa hai lasciato com'era.
 
 ```bash
 node scripts/dispatch.mjs --record-fixed <id> "[report]" --motivo ripresa [--frase "[frase]"] [--domanda <file.json>] [--prova <cartella>]

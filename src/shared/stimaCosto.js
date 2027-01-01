@@ -34,6 +34,8 @@
     compito: { prompt: 20000, completion: 800 },
     // Una mail letta in sottofondo: le regole e gli strumenti, uguali per tutte, più il testo della mail.
     mail: { prompt: 5000, completion: 400 },
+    // La salute del computer: le regole e l'elenco dei programmi, e un modello che ragiona prima di scrivere due frasi.
+    salute: { prompt: 5000, completion: 1500 },
     // La corsia veloce: le domande chiuse pesano più del messaggio, e un modello di decisione non scrive. Fra 3.100 e
     // 3.900 token sul banco (patterns/il-ricordo-si-stacca-dal-rumore.md).
     decisione: { prompt: 3800, completion: 0 },
@@ -91,6 +93,7 @@
     [A.BT_DISPOSITIVO]: ['breve', U('dispositivo', 'dispositivi')],
     [A.WIFI_RETE]: ['breve', U('rete', 'reti')],
     [A.BATTERIA_CONSIGLIO]: ['breve', U('suggerimento', 'suggerimenti')],
+    [A.SALUTE_COMPUTER]: ['salute', U('giro', 'giri')],
     [A.PRECARICO_LINK]: ['breve', U('pagina', 'pagine')],
     [A.RIFLESSIONE]: ['riflessione', U('passo', 'passi')],
     [A.COMPITO_RICORRENTE]: ['compito', U('passo', 'passi')],

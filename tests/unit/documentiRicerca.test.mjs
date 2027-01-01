@@ -5,7 +5,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { rmSync, unlinkSync, writeFileSync, mkdirSync, truncateSync, statSync, existsSync, symlinkSync } from 'node:fs';
+import { readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync, mkdirSync, truncateSync, statSync, existsSync, symlinkSync } from 'node:fs';
 import fsp from 'node:fs/promises';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { cartellaDellaProva, BOLLETTA_MARZO, pdf, docx } from '../helpers/documentiFinti.mjs';
@@ -100,6 +100,23 @@ test('un file nuovo si trova alla ricerca dopo, uno cancellato sparisce, uno cam
   unlinkSync(join(DOC, 'z_nuovo.docx'));
   Indice._azzera();
   assert.ok(!(await Indice.cerca('preventivo falegname')).risultati.some((x) => x.nome === 'z_nuovo.docx'));
+});
+
+test('le password esportate da un browser non entrano nell\'indice: né nella ricerca né sul disco', async () => {
+  const file = join(DOC, 'esportato.csv');
+  writeFileSync(file, 'name,url,username,password,note\nbanca,https://banca-segreta.example/,anna.verdi,Gatto-Blu-47!,\n');
+  try {
+    Indice._azzera();
+    assert.ok(!(await Indice.cerca('banca-segreta anna.verdi')).risultati.some((x) => x.nome === 'esportato.csv'));
+    await Indice.aggiorna();
+    const suDisco = readdirSync(DATI, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => readFileSync(join(f.parentPath, f.name), 'utf8')).join('');
+    assert.ok(suDisco.includes('esportato.csv'), 'il file si conosce per nome');
+    assert.ok(!/Gatto-Blu|anna\.verdi/.test(suDisco));
+  } finally {
+    unlinkSync(file);
+    Indice._azzera();
+    await Indice.cerca('bolletta');
+  }
 });
 
 test('l\'indice resta su disco: dopo un riavvio i documenti già letti non si rileggono', async () => {

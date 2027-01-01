@@ -966,7 +966,7 @@ service cloud.firestore {
         'feedback-title', 'manage-search', 'manage-search-classify', 'provider-test', 'feedback-l0', 'feedback-l0-immagini', 'bluetooth-device', 'wifi-network',
         'image-gen', 'categoria-siti', 'categoria-pagina', 'chat-pura', 'scacchissimi', 'filo-chat-corsia',
         'prefetch-link-judge', 'commenti-riassunto', 'riflessione', 'page-tab-judge', 'compito-ricorrente', 'battery-advice',
-        'photo-data', 'photo-edit', 'posta', 'guardiano'
+        'photo-data', 'photo-edit', 'posta', 'guardiano', 'salute-computer'
       ];
     }
     function chiuse(m, chiavi, tetto, valori) {
@@ -1398,7 +1398,7 @@ service cloud.firestore {
           && conti(d.ricerca_home, '^((risultati[:](r0|r1_3|r4_10|oltre)|aperto[:](messaggio|pagina|scheda_chiusa|conversazione_nascosta)[:](p1|p2_3|p4_10|oltre)[:](ms500|s1|s2|s5|s10|s30|oltre)|vuota_ripetuta)(#(risultati[:](r0|r1_3|r4_10|oltre)|aperto[:](messaggio|pagina|scheda_chiusa|conversazione_nascosta)[:](p1|p2_3|p4_10|oltre)[:](ms500|s1|s2|s5|s10|s30|oltre)|vuota_ripetuta))*)?$', 7000, 2400)
           && conti(d.risali, '^((n1|n2_3|n4_10|oltre)(#(n1|n2_3|n4_10|oltre))*)?$', 100, 100)
           && conti(d.intervista_rifatta, '^((riaperta|fine[:][a-z][a-z0-9_]{0,29})(#(riaperta|fine[:][a-z][a-z0-9_]{0,29}))*)?$', 1440, 400)
-          && conti(d.proposta_sulla_pagina, '^(((apri_da_altro_paese|email_account|riquadro_rotto|resta_connesso)[:](accettata|rifiutata|spenta_per_sempre|ignorata)|email_account[:]accettata[:](clic|tastiera|menu))(#((apri_da_altro_paese|email_account|riquadro_rotto|resta_connesso)[:](accettata|rifiutata|spenta_per_sempre|ignorata)|email_account[:]accettata[:](clic|tastiera|menu)))*)?$', 1200, 400)
+          && conti(d.proposta_sulla_pagina, '^(((apri_da_altro_paese|email_account|riquadro_rotto|resta_connesso)[:](accettata|rifiutata|spenta_per_sempre|ignorata)|email_account[:]accettata[:](clic|tastiera|menu)|salute_computer[:](mostrata|accettata|annullata))(#((apri_da_altro_paese|email_account|riquadro_rotto|resta_connesso)[:](accettata|rifiutata|spenta_per_sempre|ignorata)|email_account[:]accettata[:](clic|tastiera|menu)|salute_computer[:](mostrata|accettata|annullata)))*)?$', 1200, 400)
           && conti(d.automatismo_fatto, '^((banner_cookie|zoom_ricordato|segnalazione_automatica|pubblicita_saltata)(#(banner_cookie|zoom_ricordato|segnalazione_automatica|pubblicita_saltata))*)?$', 200, 100)
           && conti(d.automatismo_disfatto, '^((banner_cookie|zoom_ricordato|segnalazione_automatica)(#(banner_cookie|zoom_ricordato|segnalazione_automatica))*)?$', 200, 100);
       }

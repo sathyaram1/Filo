@@ -229,6 +229,8 @@ Rispondi.init({
 });
 const Riflessione = self.SN_DASH_RIFLESSIONE;
 Riflessione.init({ send, impostazioni: () => impostazioniHome });
+const Salute = self.SN_DASH_SALUTE;
+Salute.init({ send, bubblesEl, setBubbleText: (el, t) => setBubbleText(el, t, true), chiedi: (testo) => submitMessage(testo, { soloTesto: true }) });
 // La coda del filo al centro (#869) e il campo per cercarci dentro.
 const Coda = self.SN_DASH_CODA;
 const lasciateConRighe = new Set();

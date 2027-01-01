@@ -116,6 +116,7 @@ input:disabled, select:disabled { opacity: 0.55; cursor: default; }
 /* Righe che si tolgono una alla volta (cartelle dei documenti): la × si accende al passaggio. */
 .mem-box { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
 .mem-riga { display: flex; align-items: flex-start; gap: 10px; padding: 6px 8px; border-radius: 8px; transition: background calc(0.15s * var(--sn-motion, 1)) ease; }
+.salute-tolta { align-items: center; }
 .mem-riga:hover { background: var(--sn-hover, rgba(127, 127, 127, 0.12)); }
 .mem-testo { flex: 1 1 auto; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .mem-via { flex: 0 0 auto; border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 6px; border-radius: 6px; opacity: 0.35; transition: opacity calc(0.15s * var(--sn-motion, 1)) ease, background calc(0.15s * var(--sn-motion, 1)) ease; }

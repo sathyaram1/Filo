@@ -41,6 +41,7 @@
   <script src="filo://shared/doppioCtrl.js"></script>
   <script src="filo://shared/riflessione.js"></script>
   <script src="filo://shared/paroleBarra.js"></script>
+  <script src="filo://shared/saluteComputer.js"></script>
   <script src="filo://shared/stimaCosto.js"></script>
   <script src="filo://shared/tastieraSchermo.js"></script>
   <script src="filo://shared/vociImpostazioni.js"></script>
@@ -1144,6 +1145,30 @@
         <input type="number" id="riflessioneBatteria" min="0" max="100" step="5" style="width:120px;" />
       </section>
 
+      <section id="sec-salute">
+        <h2>Salute del computer</h2>
+        <div class="sn-toggle-row">
+          <label title="Legge spazio, programmi che partono da soli e aggiornamenti, senza toccare niente. Se vale la pena te lo scrive nella home, e fa qualcosa solo dopo il tuo sì.">
+            <input type="checkbox" id="saluteAccesa" />
+            <span>Filo guarda il computer e propone di sistemarlo</span>
+          </label>
+        </div>
+        <label for="saluteGiorni" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Ogni quanti giorni guarda (da <span data-limite="min">1</span> a <span data-limite="max">90</span>)</label>
+        <input type="number" id="saluteGiorni" min="1" max="90" step="1" style="width:120px;" />
+        <div class="sn-row" style="margin-top:12px;gap:12px;align-items:center;">
+          <button type="button" class="sn-btn sn-btn-secondary" id="saluteGuarda">Guarda adesso</button>
+          <span id="saluteEsito" class="sn-muted" role="status"></span>
+        </div>
+        <div id="saluteToltiBlocco" hidden>
+          <p class="sn-muted" style="margin-top:12px;">Tolti da Filo</p>
+          <div id="saluteTolti" class="mem-box" role="group" aria-label="Tolti da Filo"></div>
+        </div>
+        <div id="saluteFermiBlocco" hidden>
+          <p class="sn-muted" style="margin-top:12px;">Da non toccare</p>
+          <div id="saluteFermi" class="mem-box" role="group" aria-label="Da non toccare"></div>
+        </div>
+      </section>
+
       <section id="sec-posta-avanzate">
         <h2>Posta letta in sottofondo</h2>
         <label for="postaParallelo" class="sn-muted" style="display:block;margin-bottom:4px;" title="Di più: il giro finisce prima. Il costo non cambia, ma oltre le tre insieme chi offre i modelli può rallentarle.">Quante mail legge insieme (da <span data-limite="min">1</span> a <span data-limite="max">10</span>)</label>
@@ -1453,6 +1478,12 @@
             <span>Chiedi di salvare quelli nuovi</span>
           </label>
         </div>
+        <div class="sn-toggle-row">
+          <label title="Compare nei campi di accesso finché Filo non ha nessuna password. In incognito non compare mai.">
+            <input type="checkbox" id="compilaPorta" />
+            <span>Proponi di portare le password da un altro browser</span>
+          </label>
+        </div>
       </section>
 
       <section id="sec-aggiornamenti">
@@ -1522,6 +1553,7 @@
 
   <script src="preferences-dispositivi.js"></script>
   <script src="preferences-riflessione.js"></script>
+  <script src="preferences-salute.js"></script>
   <script src="preferences-altreApp.js"></script>
   <script src="filo://shared/lettoreAudio.js"></script>
   <script src="preferences-lettoreAudio.js"></script>

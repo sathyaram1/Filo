@@ -123,6 +123,8 @@
       'Una volta per ogni rete che l\'app Wi-Fi mostra (le conosciute e le nuove più forti in vista), e una seconda quando l\'hai usata qualche volta: dal nome della rete e da quando la usi sceglie l\'icona (casa, ufficio, hotspot, locale, viaggio) e un nome che si capisce («Casa» per TIM-12345678). Senza modello resta il nome vero.'),
     user('battery-advice', 'Suggerimento della batteria', 'Home', A.BATTERIA_CONSIGLIO,
       'Con l\'app Batteria della home aperta e il computer a batteria, al più ogni 5 minuti: legge cosa consuma, l\'ora e il livello, e decide se vale la pena proporre una mossa (risparmio, chiudere un programma, sospendere una scheda). Senza modello non arriva nessun suggerimento.'),
+    user('salute-computer', 'Salute del computer', 'Home', A.SALUTE_COMPUTER,
+      'Dopo che Filo ha guardato il computer (al primo avvio, poi una volta alla settimana) decide se c\'è qualcosa che vale la pena dirti, quali programmi non servono appena accendi, e scrive le due frasi. Riceve pesi, conteggi e nomi di programmi, mai nomi di file. Una chiamata ogni volta che i numeri peggiorano, al più una proposta al mese: con un modello medio circa 0,02 $ a giro, in cinque secondi che non aspetti. Vuoto: il modello della chat.'),
 
     user('prefetch-link-judge', 'Pagine pronte prima del clic: link che fanno un\'azione', 'Pagine web', A.PRECARICO_LINK,
       'A pagina ferma e dopo uno scorrimento legge testo e indirizzo dei link dello stesso sito che hai sullo schermo e dice quali fanno un\'azione (uscire, disdire, aggiungere al carrello): quelli non si scaricano in anticipo. Un giudizio per link, ricordato sul computer. Senza modello i link partono solo quando premi il tasto.'),

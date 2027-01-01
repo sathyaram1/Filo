@@ -429,8 +429,8 @@ function bozzaPartita() {
 // ===== Bridge cambio stato live dal background =====
 // Filo ha scritto di sua iniziativa (#869): il suo turno in fondo al filo, o al posto del suo messaggio di prima.
 function filoParla(msg) {
-  if (Accoglienza.isActive()) return;
-  const voce = { k: 'msg', key: `m:${msg.chat}:${msg.i}`, chat: msg.chat, role: 'filo', text: String(msg.testo || ''), ts: msg.ts, spontaneo: true };
+  if (Accoglienza.isActive()) { Accoglienza.posaSalute(msg); return; }
+  const voce = { k: 'msg', key: `m:${msg.chat}:${msg.i}`, chat: msg.chat, role: 'filo', text: String(msg.testo || ''), ts: msg.ts, spontaneo: true, ...(msg.salute ? { salute: msg.salute } : {}) };
   Coda.metti(voce);
   if (!chatId && !sending) chatId = msg.chat;
   if (msg.chat !== chatId) return;

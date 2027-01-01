@@ -330,6 +330,8 @@ app.whenReady().then(async () => {
     try { require('./services/filoParla').configura(s); } catch (_) {}
     // #779 — il componente delle altre applicazioni segue l'impostazione: in sottofondo, l'avvio non lo aspetta.
     try { require('./services/altreApp').seguiImpostazioni(s); } catch (_) {}
+    // Il file di password che un'importazione interrotta ha lasciato (#4261): via prima che qualcuno lo legga.
+    try { require('./services/portaPassword').ripulisci().catch(() => {}); } catch (_) {}
     // Le copie fatte negli altri programmi (#2557), da quando Filo è aperto.
     try { require('./services/guardiaAppunti').seguiImpostazioni(s); } catch (_) {}
     // Le miniature grandi di «Aperti per dopo» (#839), qualche secondo dopo: l’avvio non le aspetta.
@@ -446,6 +448,8 @@ app.whenReady().then(async () => {
   try { require('./services/ricordiGuardati').avvia(); } catch (e) { console.warn('[Filo] ricordi in attesa non ripresi:', e?.message || e); }
   // #3450 — la riflessione guarda da sé quando l'utente è fermo.
   try { require('./services/riflessione').avvia(); } catch (e) { console.warn('[Filo] riflessione non avviata:', e?.message || e); }
+  // #4268 — la salute del computer: guarda da sola, e parla solo se c'è qualcosa da sistemare.
+  try { require('./services/salute').avvia(); } catch (e) { console.warn('[Filo] salute del computer non avviata:', e?.message || e); }
   // #535 — le mail nuove di Gmail, lette in sottofondo.
   try { require('./services/postaGiro').avvia(); } catch (e) { console.warn('[Filo] giro della posta non avviato:', e?.message || e); }
 

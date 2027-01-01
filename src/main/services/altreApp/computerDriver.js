@@ -70,7 +70,7 @@ function posizione(p) {
 }
 
 /** Il nodo come esce da Filo: solo i campi dichiarati, e mai il valore (né un nome ricavato dal valore) di un campo password. */
-function nodoNormale(n) {
+function nodoNormale(n, { conId = false } = {}) {
   const isPassword = ePassword(n);
   const valore = stringa(n.valore);
   let nome = stringa(n.nome, 500);
@@ -92,6 +92,7 @@ function nodoNormale(n) {
     stato,
     posizione: posizione(n.posizione),
     isPassword,
+    ...(conId ? { idAutomazione: stringa(n.idAutomazione, 200) || '' } : {}),
   };
 }
 
@@ -176,8 +177,9 @@ function bersaglioValido(b, gesto) {
 /**
  * `disponibile()` → { ok:true, motore } | { ok:false, codice, motivo }: dice se il driver c'è, è acceso e può partire.
  * Il motore fa il lavoro grezzo (finestre, albero, immagine, gesto); qui si valida l'ingresso e si pulisce l'uscita.
+ * `conId`: nei nodi anche l'id del controllo, per chi riconosce un comando in ogni lingua (portaPassword).
  */
-function creaComputerDriver({ disponibile, log = () => {}, nonParte = () => {} } = {}) {
+function creaComputerDriver({ disponibile, log = () => {}, nonParte = () => {}, conId = false } = {}) {
   async function conMotore(fn) {
     let d;
     try { d = await disponibile(); } catch (e) { d = { ok: false, codice: 'guasto', motivo: 'il driver non risponde' }; log(e); }
@@ -229,7 +231,7 @@ function creaComputerDriver({ disponibile, log = () => {}, nonParte = () => {} }
       return conMotore(async (m) => {
         const r = await m.albero(w, { maxNodi, cerca: typeof opzioni.cerca === 'string' ? opzioni.cerca.slice(0, 200) : undefined });
         if (!r || !r.ok) return { ok: false, disponibile: true, codice: (r && r.codice) || 'guasto', motivo: (r && r.motivo) || 'albero non leggibile' };
-        const nodi = (Array.isArray(r.nodi) ? r.nodi : []).map(nodoNormale);
+        const nodi = (Array.isArray(r.nodi) ? r.nodi : []).map((n) => nodoNormale(n, { conId }));
         return {
           ok: true,
           finestra: {

@@ -366,6 +366,13 @@ test('le domande aperte che non fermano arrivano a chi verifica, risolve, ripren
   assert.equal(buildPayload(b, serverCtx(b, { payload: { feedback: { text: 's' }, provvisorie: 'D-1' } })).provvisorie, undefined);
 });
 
+// #2704.2: senza, chi verifica dopo la risposta rifà il giro come se nessuno avesse chiesto.
+test('la risposta del manutentore a chi verificava prima arriva a chi verifica adesso', () => {
+  const risposteManutentore = [{ domanda: 'Bastano i dati di prova?', risposta: 'Sì.' }];
+  const b = { role: 'verifier', id: 'A', num: '#7', branch: 'worker/A' };
+  assert.deepEqual(buildPayload(b, serverCtx(b, { payload: { feedback: { text: 's' }, risposteManutentore } })).risposteManutentore, risposteManutentore);
+});
+
 // ─── Lo storico delle critiche (caso #502: sei giri per un difetto da due) ────
 
 test('buildPayload: lo storico delle critiche arriva a chi verifica, e a nessun altro', () => {
@@ -469,14 +476,13 @@ test('emit: consegnare un ruolo lo registra per chi accoderà feedback', () => {
   assert.equal(readRole(TMP), 'verifier');
 });
 
-// finish:check sceglie gli spec anche dai conflitti del riallineamento solo se sa da che commit guardare.
 test('emit: un giro di riallineamento lascia nel marcatore il commit che aveva passato la verifica', async () => {
   const { readMarker } = await import('../../scripts/lib/routine-role.mjs');
   const sha = 'abcdef1234567890abcdef1234567890abcdef12';
   silently(() => emit({ role: 'verifier', id: 'x', branch: 'worker/x' }, { scope: 'riallineamento', perimetro: { shaVerificato: sha } }));
   assert.equal(readMarker(TMP).dal, sha);
   silently(() => emit({ role: 'verifier', id: 'x', branch: 'worker/x' }, { scope: 'pieno', perimetro: { shaVerificato: sha } }));
-  assert.equal(readMarker(TMP).dal, undefined, 'fuori dal riallineamento il ramo contro main basta');
+  assert.equal(readMarker(TMP).dal, undefined);
 });
 
 test('emit: un GUASTO cancella il marcatore invece di lasciare quello vecchio', () => {

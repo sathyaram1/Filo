@@ -358,7 +358,8 @@
     PULSANTE_PREFERENZE: {
       costo: (a) => {
         const p = pulsante(a);
-        if (p.startsWith('prova_')) return 0;
+        // Le password si portano solo col clic sulla scheda che si apre: chiederlo anche qui sarebbe un sì in più.
+        if (p.startsWith('prova_') || p === 'porta_password') return 0;
         // L'aspetto si rimette dal segno come un IMPOSTA_ESTETICA: 1.
         if (p !== 'ripristina_tutto') return 1;
         return frasiRipristino(a).length ? 2 : 0;
@@ -371,6 +372,7 @@
         const p = pulsante(a);
         if (p === 'ripristina_tutto') return 'Le impostazioni di serie l\'utente le rimette a mano in Preferenze (filo://preferences/preferences.html), sezione «Ripristina tutto».';
         if (p === 'esporta_dati' || p === 'importa_dati') return 'Esportare e importare i dati l\'utente lo fa a mano nella pagina Sicurezza (filo://security/security.html), coi pulsanti «Esporta» e «Importa».';
+        if (p === 'porta_password') return 'Portare qui le password di un altro browser l\'utente lo fa dalla pagina Password (filo://password/password.html), col pulsante «Importa da…».';
         return '';
       },
       // Tutte insieme non si rimettono senza un clic, a nessun livello: un «rimetti com'era» capito male le perderebbe.
@@ -397,6 +399,7 @@
         if (p === 'esporta_dati') return 'Esportare tutti i tuoi dati in un file .zip: scegli tu dove salvarlo. Le chiavi API restano fuori.';
         if (p === 'azzera_usi_icone') return 'Azzerare i conti d\'uso delle icone del tasto destro: tornano nell\'ordine di partenza, tranne quelle bloccate';
         if (p === 'rimetti_usi_icone') return 'Rimettere i conti d\'uso delle icone del tasto destro com\'erano prima di azzerarli';
+        if (p === 'porta_password') return 'Aprire la scheda per portare qui le password di un altro browser: parte solo se premi tu «Portale qui».';
         if (p === 'importa_dati') return 'Aprire la scelta del file da importare: prima di scrivere ti mostro cosa contiene e aspetto il tuo sì.';
         if (p === 'ripristina_tutto') {
           const f = frasiRipristino(a);
@@ -420,6 +423,7 @@
         if (p === 'rimetti_usi_icone') return 'Rimessi i conti d\'uso delle icone del tasto destro';
         if (p === 'rifai_intervista') return 'Ricominciata l\'intervista di benvenuto in una home nuova';
         if (p === 'esporta_dati') return o.percorso ? ['Dati esportati in ', cit(String(o.percorso))] : 'Dati esportati';
+        if (p === 'porta_password') return 'Portate qui le password di un altro browser';
         if (p === 'importa_dati') return 'Aperta la scelta del file da importare nella pagina Sicurezza';
         if (p === 'ripristina_tutto') return 'Impostazioni riportate ai valori di serie';
         return 'Fatto';

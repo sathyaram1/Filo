@@ -45,6 +45,8 @@
     if (Array.isArray(m.fotoInMemoria) && m.fotoInMemoria.length) v.fotoInMemoria = m.fotoInMemoria.slice();
     if (Array.isArray(m.guardate) && m.guardate.length) v.guardate = m.guardate.slice();
     if (m.spontaneo) v.spontaneo = true;
+    // Un messaggio della salute del computer (#4268): i suoi pulsanti li disegna la home, con lo stato di adesso.
+    if (m.spontaneo && m.salute) v.salute = { ...m.salute };
     // Arrivato in una scheda osservata (#2876): la bolla dice da dove, non è dell'utente.
     if (m.role === 'user' && typeof m.osservata === 'string' && m.osservata) v.osservata = m.osservata;
     if (v.osservata && typeof m.osservataDove === 'string' && m.osservataDove) v.osservataDove = m.osservataDove;
@@ -269,7 +271,8 @@
     const lista = Array.isArray(chats) ? chats : [];
     const c = lista.find((x) => x && x.id === chat);
     const m = c && Array.isArray(c.messages) ? c.messages[c.messages.length - 1] : null;
-    if (!m || !m.spontaneo || m.role !== 'filo') return false;
+    // Il messaggio della salute porta un piano coi suoi pulsanti: riscriverlo li lascerebbe sotto un testo d'altro.
+    if (!m || !m.spontaneo || m.salute || m.role !== 'filo') return false;
     const t = ms(m.ts);
     if (!Number.isFinite(t) || ora - t > FUSIONE_MS || giornoDi(t) !== giornoDi(ora)) return false;
     const dopo = (iso) => ms(iso) > t;

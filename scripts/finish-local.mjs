@@ -72,7 +72,6 @@ import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
 import { lottiPerRigaDiComando } from './lib/riga-di-comando.mjs';
 import { readKnownRed, splitKnownRed } from './lib/rossi-noti.mjs';
 import { chiaveDelContenuto, leggiSpecVerdi, memoriaSpecVerdi, rigaVerdi as rigaDeiVerdi, segnaSpecVerdi, specDaRiprendere } from './lib/spec-verdi.mjs';
-import { readMarker } from './lib/routine-role.mjs';
 import { cambiatiPerLaScelta, mainUgualeAlRamo, testoRamoUgualeAMain } from './lib/confronto-con-main.mjs';
 import { PROVE_DI_CHI_DECIDE, specsForChangedFiles, motivoDellaScelta, specDellaScelta } from './lib/spec-che-usano.mjs';
 import { NOME_PARTE, dopoLaFusione, partiServerInSospeso, riaperturaConAltraInArrivo } from './lib/parti-lavoro.mjs';
@@ -357,26 +356,16 @@ export function esitoVerificaPerCheck({ checkOnly, ok, reason }) {
 export { esitoUnitDelRamo };
 
 /**
- * Gli spec delle aree toccate si rilanciano, o li ha già corsi chi ha
- * verificato sullo stesso contenuto? PURA.
- *
- * Sono la parte lunga della chiusura (vedi stimaDurataControlli), e
- * chi verifica li lancia in partenza per obbligo del suo ruolo: rifarli qui,
- * sullo stesso commit, è la stessa ora pagata due volte. Si saltano solo con un
- * verdetto valido in mano, che è già legato a quel contenuto — senza verifica
- * superata non cambia niente. `--check` non salta mai: promette «i controlli e
- * basta», e chi lo lancia è spesso proprio chi sta verificando.
- *
- * La logica pura NON si salta: le prove del giro che chi verifica committa
- * dopo aver lanciato i controlli passano solo di qui (le sentinelle su quella
- * cartella stanno negli unit test), e costa millisecondi.
+ * Gli spec delle aree toccate si lanciano? PURA. Sono la parte lunga della chiusura: li corre `finish:check` prima
+ * della consegna, e un lavoro che ha passato la verifica si fonde senza rifarli (#4553), perché la suite su main li
+ * riprova dopo. La logica pura non si salta: le prove del giro committate da chi verifica passano solo di qui.
  */
 export function specDaRilanciare({ checkOnly, ok, sha, tollerato }) {
   if (checkOnly || !ok) return { rilancia: true, nota: '' };
   const dove = String(sha || '').slice(0, 8) || '—';
   return {
     rilancia: false,
-    nota: `▸ Spec delle aree toccate: li ha già corsi la verifica indipendente su ${dove}${tollerato ? ' (da lì il ramo si è mosso solo dentro le prove del giro)' : ''}, non li rifaccio.\n  La logica pura gira lo stesso: le prove del giro committate dopo quel controllo passano solo di qui.`,
+    nota: `▸ Spec delle aree toccate: il lavoro ha passato la verifica indipendente su ${dove}${tollerato ? ' (da lì il ramo si è mosso solo dentro le prove del giro)' : ''}, non li lancio. Li corre \`npm run finish:check\` prima della consegna, e la suite intera su main dopo la fusione.\n  La logica pura gira lo stesso: le prove del giro passano solo di qui.`,
   };
 }
 
@@ -692,9 +681,8 @@ async function main() {
     return;
   }
 
-  // L'esito della verifica si legge PRIMA dei controlli: è lui a dire se gli
-  // spec delle aree sono già stati corsi su questo contenuto (il cancello vero
-  // resta più sotto, dopo i controlli, dov'è sempre stato).
+  // L'esito della verifica si legge PRIMA dei controlli: è lui a dire se gli spec delle aree si saltano (il cancello
+  // vero resta più sotto, dopo i controlli).
   const v = verdictForCurrentBranch(ROOT);
   const spec = specDaRilanciare({ checkOnly, ok: v.ok, sha: v.entry && v.entry.sha, tollerato: v.tollerato });
   let unitRossi = false;
@@ -708,16 +696,13 @@ async function main() {
     // Gli spec si scelgono PRIMA dei controlli di logica: se non potranno partire, ci si ferma
     // adesso e non dopo gli unit test.
     if (!spec.rilancia) console.log(`\n${spec.nota}`);
-    const scelta = spec.rilancia ? cambiatiPerLaScelta({ base, marker: readMarker(ROOT), root: albero.dir }) : { changed: [], nota: '' };
-    if (scelta.nota) console.log(`\n${scelta.nota}`);
-    const changed = scelta.changed;
-    // Android guarda tutto il ramo contro main, anche in un riallineamento: il lato di main la suite su GitHub non lo prova.
-    const android = proveAndroid({ cambiati: cambiatiPerLaScelta({ base, marker: null, root: albero.dir }).changed, lontane });
+    const delRamo = cambiatiPerLaScelta({ base, root: albero.dir });
+    const changed = spec.rilancia ? delRamo : [];
+    const android = proveAndroid({ cambiati: delRamo, lontane });
     const strumentoAndroid = join(albero.dir, 'scripts', 'android.mjs');
     const provaAndroid = android.corre && existsSync(strumentoAndroid);
     const { specs, soloCommenti, troppoLarghi, lasciati } = specDellaScelta({ changed, base, root: albero.dir });
-    // Il riallineamento senza file risolti l'ha già detto nella sua nota.
-    const motivo = spec.rilancia && (changed.length || !scelta.nota) ? motivoDellaScelta({ changed, soloCommenti, troppoLarghi, lasciati, specs: specs.length }) : '';
+    const motivo = spec.rilancia ?motivoDellaScelta({ changed, soloCommenti, troppoLarghi, lasciati, specs: specs.length }) : '';
     if (motivo) console.log(`\n${motivo}`);
     // Sul PC dell'owner gli spec arrivati da main li prova GitHub, come gli unit (D-185, #1737 giro 1).
     const divisi = specDelPc({ lontane, specs, dir: albero.dir });
@@ -730,7 +715,7 @@ async function main() {
     const memoria = memoriaSpecVerdi(ROOT, shaProvato);
     const androidPronto = provaAndroid && existsSync(segnoDiPronta(join(albero.dir, 'android')));
     console.log(`\n${stimaDelLancio([blocking, informative], memoria && memoria.verdi, tetto ? tetto.minuti : 0, { android: provaAndroid, androidPronto }).testo}`);
-    // Coi soli controlli, senza schermo gli unit girano lo stesso prima di fermarsi: la critica ne porta l'esito (#3357).
+    // Coi soli controlli, senza schermo gli unit girano lo stesso prima di fermarsi: il report ne porta l'esito (#3357).
     let senzaSchermo = '';
     if (qui.length) {
       const schermo = preparaLancioElectron('npx', []);

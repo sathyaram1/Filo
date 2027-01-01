@@ -4,19 +4,22 @@
 
 import { execFileSync } from './lib/lanci-nascosti.cjs';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { absolutizeOutput, repoDelLavoro } from './lib/tools-pin.mjs';
 import { estremiDelLavoro, parteDelServer, ramoCorrente } from './lib/lettura-diff.mjs';
 import { cartellaDelServer } from './lib/ramo-server.mjs';
+import { limiteQui } from './lib/limite-sessione.mjs';
+import { minutiDelTetto, USCITA_A_META } from './lib/tetto-controlli.mjs';
+import { chiaveDelContenuto } from './lib/spec-verdi.mjs';
+import { cartellaGit, memoriaDeiGiri, soloTesto, testoNominato } from './lib/memoria-prova-nuovi.mjs';
 import { PROVE_SERVER, provaTestNuovi, testoDellaProva, VERSIONE } from './lib/prova-test-nuovi.mjs';
 
 const USO = 'node scripts/prova-test-nuovi.mjs [--base <sha>] [--server <clone>] [--json]';
 
 /** Dove resta l'esito: nella cartella di git del clone, che il salvataggio automatico non vede. */
 export function fileDellEsito(root) {
-  const gd = execFileSync('git', ['rev-parse', '--absolute-git-dir'], { cwd: root, encoding: 'utf8' }).trim();
-  return join(gd, 'filo-prova-test-nuovi.json');
+  return join(cartellaGit(root), 'filo-prova-test-nuovi.json');
 }
 
 const punta = (dir) => { try { return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' }).trim(); } catch (_) { return ''; } };
@@ -40,10 +43,6 @@ export function serverDelLavoro(root, { clone = '' } = {}) {
   return s.head ? c : '';
 }
 
-// Dopo la prova, la riga delle novità e i testi in .md non cambiano l'esito dei test: la prova si riprende. Non un .md che
-// un file provato nomina (la sentinella che lo legge, #2505.1): lì l'esito di prima non è più quello della punta.
-const SOLO_TESTI = (p) => p === 'src/shared/patchNotes.js' || (/\.md$/i.test(p) && !/^tests\//.test(p));
-
 /** I testi dei file di prova dell'esito salvato; null se uno non si legge (allora non si riprende). */
 function testiDelleProve(root, puntaApp, e) {
   const lati = [[root, puntaApp, e.app], ...(e.server && e.server.clone ? [[e.server.clone, e.server.punta, e.server]] : [])];
@@ -60,22 +59,20 @@ function soloTestiDopo(root, da, a, e) {
   try {
     execFileSync('git', ['merge-base', '--is-ancestor', da, a], { cwd: root, stdio: 'ignore' });
     const toccati = execFileSync('git', ['diff', '--name-only', '-z', da, a], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
-    if (!toccati.every(SOLO_TESTI)) return false;
-    const md = toccati.filter((p) => /\.md$/i.test(p));
-    if (!md.length) return true;
+    if (!toccati.every(soloTesto)) return false;
     const testi = testiDelleProve(root, a, e);
-    return !!testi && !md.some((p) => testi.some((t) => t.includes(basename(p))));
+    return !!testi && !toccati.some((p) => testi.some((t) => testoNominato(p, t)));
   } catch (_) { return false; }
 }
 
 /**
  * L'esito salvato, se vale ancora: la punta dell'app di allora, o una che da lì cambia solo testi; se c'era il server
- * la stessa punta del suo ramo; e in un lavoro server deve avere la parte del server. null se no.
+ * la stessa punta del suo ramo; e in un lavoro server deve avere la parte del server. null se no, o se è a metà.
  */
 export function esitoSalvato(root) {
   const e = esitoGrezzo(root);
   const ora = punta(root);
-  if (!e || e.versione !== VERSIONE || !e.app || !e.app.punta) return null;
+  if (!e || e.versione !== VERSIONE || e.aMeta || !e.app || !e.app.punta) return null;
   if (e.app.punta !== ora && !soloTestiDopo(root, e.app.punta, ora, e)) return null;
   if (e.server && e.server.clone && e.server.punta && punteDelServer(e.server.clone, ramoCorrente(root)) !== e.server.punta) return null;
   if (!e.server && serverDelLavoro(root)) return null;
@@ -86,14 +83,24 @@ const punteDelServer = (clone, ramo) => { const s = parteDelServer(clone, ramo);
 
 /**
  * La prova intera (app, e server se c'è il clone), salvata accanto al clone. Senza `server` il clone si cerca da sé:
- * un lavoro server non resta mai senza la sua parte perché nessuno l'ha chiesta. { app, server? } | { errore }
+ * un lavoro server non resta mai senza la sua parte perché nessuno l'ha chiesta. Riprende i giri già fatti e si ferma al
+ * tetto di finish:check: allora `aMeta` dice chi l'ha fermata, «lancio» (si rilancia) o «sessione» (sta per spegnersi), e
+ * i file indietro sono in `nonProvati` (#4550). `rivedi`: di una prova già finita rifà i giri andati male.
+ * { app, server?, aMeta? } | { errore }
  */
-export function provaDelRamo(root, { base = '', server = '', log = (s) => console.error(s) } = {}) {
+export function provaDelRamo(root, { base = '', server = '', rivedi = false, tetto = null, log = (s) => console.error(s) } = {}) {
+  const inizio = Date.now();
+  const t = tetto || minutiDelTetto(process.env, { restantiSessioneMin: limiteQui().restantiMin });
+  if (t.errore) return { errore: t.errore };
+  // Basta guardare l'ora prima di ogni giro: fra questo tetto e la morte del comando ci sta il giro più lungo.
+  const scaduto = () => t.minuti > 0 && Date.now() - inizio >= t.minuti * 60000;
   const e = estremiDelLavoro(root, { base });
   if (e.errore) return { errore: e.errore };
   if (e.avviso) log(`Attenzione: ${e.avviso}.`);
   if (!server) server = serverDelLavoro(root);
-  const out = { versione: VERSIONE, app: provaTestNuovi({ root, base: e.base, head: e.head, log }) };
+  const prima = esitoGrezzo(root);
+  const memoriaDi = (dir) => { const m = memoriaDeiGiri(dir); if (rivedi && prima && !prima.aMeta) m.dimenticaCattivi(); return m; };
+  const out = { versione: VERSIONE, app: provaTestNuovi({ root, base: e.base, head: e.head, log, memoria: memoriaDi(root), scaduto }) };
   if (server) {
     const clone = resolve(server);
     const s = parteDelServer(clone, ramoCorrente(root));
@@ -102,12 +109,22 @@ export function provaDelRamo(root, { base = '', server = '', log = (s) => consol
     else {
       // Le prove del server che leggono Filo lo cercano in FILO_PUBLIC_REPO: senza, si saltano (#3157).
       const env = { ...process.env, FILO_PUBLIC_REPO: root };
-      const p = provaTestNuovi({ root: clone, base: s.base, head: s.head, prove: PROVE_SERVER, moduli: ['functions/node_modules'], cwdRel: 'functions', env, log });
+      const contesto = chiaveDelContenuto(root, e.head);
+      const p = provaTestNuovi({ root: clone, base: s.base, head: s.head, prove: PROVE_SERVER, moduli: ['functions/node_modules'], cwdRel: 'functions', env, log, memoria: memoriaDi(clone), contesto, scaduto });
       out.server = { clone, ...p };
     }
   }
+  if (out.app.nonProvati || (out.server && out.server.nonProvati)) out.aMeta = t.perSessione ? 'sessione' : 'lancio';
   try { writeFileSync(fileDellEsito(root), JSON.stringify(out, null, 2) + '\n'); } catch (_) { /* la consegna la rifà */ }
   return out;
+}
+
+/** Cosa fare di una prova a metà. PURA. */
+export function testoAMeta(e) {
+  const testa = 'Prova dei test nuovi a metà, non è un guasto: ';
+  return testa + (e.aMeta === 'sessione'
+    ? 'la sessione cloud si spegne fra poco. Se il lavoro è pronto consegna adesso: la consegna parte lo stesso e porta l\'elenco dei file non provati.'
+    : 'è finito il tempo di questo lancio. Rilancia lo stesso comando, in sottofondo: riprende da dove era.');
 }
 
 /** Il testo intero, app e server. PURA. */
@@ -128,7 +145,8 @@ if (isMain) {
     else if (['--base', '--server'].includes(argv[i]) && argv[i + 1]) o[argv[i].slice(2)] = argv[++i];
     else { console.error(`argomento non capito: ${argv[i]}. Uso: ${USO}`); process.exit(1); }
   }
-  const e = provaDelRamo(root, { base: o.base, server: o.server });
+  const e = provaDelRamo(root, { base: o.base, server: o.server, rivedi: true });
   if (e.errore) { console.error(`Non riesco a provare i test nuovi: ${e.errore}.`); process.exit(3); }
   console.log(o.json ? JSON.stringify(e, null, 2) : testoDelRamo(e));
+  if (e.aMeta) { console.error(testoAMeta(e)); process.exitCode = USCITA_A_META; }
 }

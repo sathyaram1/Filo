@@ -146,7 +146,7 @@ function leggiJson(f) {
 
 /**
  * La richiesta per il lettore, accanto ai pezzi della consegna: `richiesta` è il payload del verificatore (feedback,
- * decisioni, provvisorie, immagini) o, in locale, il testo. La sua presenza dice che la lettura è attesa.
+ * decisioni, provvisorie, risposte del manutentore, immagini) o, in locale, il testo. La sua presenza dice che la lettura è attesa.
  * `radiceServer`: il repo di filo-security di un lavoro server, che la lettura deve leggere insieme all'app.
  */
 export function scriviRichiesta(root, { ramo = '', richiesta, radiceServer = '' } = {}, { dir = '' } = {}) {
@@ -158,7 +158,7 @@ export function scriviRichiesta(root, { ramo = '', richiesta, radiceServer = '' 
 /** Dal payload, la sola richiesta: la serie delle critiche passate al lettore non serve. `inPiu`: altri campi. PURA. */
 export function richiestaDalPayload(payload, inPiu = []) {
   const p = payload && typeof payload === 'object' ? payload : {};
-  const campi = ['id', 'num', ...inPiu, 'feedback', 'decisioni', 'provvisorie', 'immagini'];
+  const campi = ['id', 'num', ...inPiu, 'feedback', 'decisioni', 'provvisorie', 'risposteManutentore', 'immagini'];
   const out = Object.fromEntries(campi.filter((k) => p[k] !== undefined && p[k] !== null).map((k) => [k, p[k]]));
   const esterni = Object.entries((p.fileEsterni && typeof p.fileEsterni === 'object') ? p.fileEsterni : {})
     .filter(([k]) => campi.includes(k.split('.')[0]));

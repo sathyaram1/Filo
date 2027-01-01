@@ -69,6 +69,11 @@
     const P = global.SN_PREFERENZE_RIFLESSIONE;
     return P ? P.setters({ parsePrefBool, durataDetta, parseItalianNumber, conVirgola }) : [];
   }
+  // La salute del computer (#4268), anche lei in un file suo.
+  function salute() {
+    if (!global.SN_PREFERENZE_SALUTE && typeof require === 'function') { try { require('./preferenzeSalute.js'); } catch (_) {} }
+    return global.SN_PREFERENZE_SALUTE ? global.SN_PREFERENZE_SALUTE.setters({ parsePrefBool, durataDetta }) : [];
+  }
 
   // Ogni voce: sinonimi di chiave + build(valore) → { partial, label }; `partial` si fonde nelle impostazioni.
   // `costo` (0-3) è il costo di sbagliare quando la cambia FILO dalla chat. Una voce con `allenta(r, attuali)` è un
@@ -84,6 +89,7 @@
     ...global.SN_PREFERENZE_TASTI.VOCI_DOPPIE,
     ...global.SN_PREFERENZE_CHAT.VOCI_RICERCA,
     ...riflessione(),
+    ...salute(),
     ...global.SN_PREFERENZE_COMPUTER.VOCI,
     ...global.SN_PREFERENZE_CAMPI.VOCI_EMAIL,
     ...global.SN_PREFERENZE_AUTONOMIA.VOCI_CONSIGLIO,

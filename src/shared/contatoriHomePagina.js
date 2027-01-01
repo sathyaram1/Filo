@@ -47,6 +47,9 @@
   const ESITI_PROPOSTA = Object.freeze(['accettata', 'rifiutata', 'spenta_per_sempre', 'ignorata']);
   // Come si accetta la proposta dell'account email (src/main/propostaEmail.js).
   const COME_EMAIL = Object.freeze(['clic', 'tastiera', 'menu']);
+  // La salute del computer (#4268): quante volte proposta, accettata, annullata, e nient'altro.
+  const SALUTE = 'salute_computer';
+  const ESITI_SALUTE = Object.freeze(['mostrata', 'accettata', 'annullata']);
 
   const AUTOMATISMI = Object.freeze(['banner_cookie', 'zoom_ricordato', 'segnalazione_automatica', 'pubblicita_saltata']);
   // La pubblicità saltata non ha un ritorno: il suo conto dice solo se la funzione lavora.
@@ -92,7 +95,7 @@
       ];
       case 'risali': return [...nomi(FASCE_PEZZI)];
       case 'intervista_rifatta': return [RIAPERTA, ...prodotto(['fine'], [...passi(), COMPLETA])];
-      case 'proposta_sulla_pagina': return [...prodotto(TIPI_PROPOSTA, ESITI_PROPOSTA), ...prodotto(['email_account'], ['accettata'], COME_EMAIL)];
+      case 'proposta_sulla_pagina': return [...prodotto(TIPI_PROPOSTA, ESITI_PROPOSTA), ...prodotto(['email_account'], ['accettata'], COME_EMAIL), ...prodotto([SALUTE], ESITI_SALUTE)];
       case 'automatismo_fatto': return [...AUTOMATISMI];
       case 'automatismo_disfatto': return [...DISFACIBILI];
       default: return [];
@@ -105,7 +108,7 @@
       + `${alternative(nomi(FASCE_POSIZIONE))}[:]${alternative(nomi(FASCE_TEMPO))}|${VUOTA_RIPETUTA})`,
     risali: alternative(nomi(FASCE_PEZZI)),
     intervista_rifatta: `(${RIAPERTA}|fine[:]${FORMA_PASSO})`,
-    proposta_sulla_pagina: `(${alternative(TIPI_PROPOSTA)}[:]${alternative(ESITI_PROPOSTA)}|email_account[:]accettata[:]${alternative(COME_EMAIL)})`,
+    proposta_sulla_pagina: `(${alternative(TIPI_PROPOSTA)}[:]${alternative(ESITI_PROPOSTA)}|email_account[:]accettata[:]${alternative(COME_EMAIL)}|${SALUTE}[:]${alternative(ESITI_SALUTE)})`,
     automatismo_fatto: alternative(AUTOMATISMI),
     automatismo_disfatto: alternative(DISFACIBILI),
   });
@@ -182,6 +185,7 @@
   }
 
   function chiaveProposta(tipo, esito, come = '') {
+    if (tipo === SALUTE) return ESITI_SALUTE.includes(esito) ? `${tipo}:${esito}` : '';
     if (!TIPI_PROPOSTA.includes(tipo) || !ESITI_PROPOSTA.includes(esito)) return '';
     if (tipo === 'email_account' && esito === 'accettata' && COME_EMAIL.includes(come)) return `${tipo}:${esito}:${come}`;
     return `${tipo}:${esito}`;

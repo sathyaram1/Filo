@@ -9,5 +9,6 @@ contextBridge.exposeInMainWorld('propostaEmail', {
   },
   scegli: (giro, i) => ipcRenderer.send('proposta-email:scegli', { giro, i }),
   menu: (giro, x, y, i) => ipcRenderer.send('proposta-email:menu', { giro, x, y, i }),
+  mai: (giro, i) => ipcRenderer.send('proposta-email:mai', { giro, i }),
   misura: (giro, w, h) => ipcRenderer.send('proposta-email:misura', { giro, w, h }),
 });

@@ -87,15 +87,15 @@ function righeRebaseMancante(mancante, scartato, baseVecchia, server) {
     : '**Il riallineamento non è su questo ramo.** La punta poggia su una base di `main` più vecchia di commit che `main` aveva già quando è stata scritta: nessun rebase l\'ha toccata.';
   if (scartato === 'punta' && server) {
     return ['', testa,
-      'La punta è ancora il commit che aveva passato la verifica: nell\'app non c\'è niente da verificare, e i suoi controlli e le',
-      'sue prove dei giri non si rilanciano.',
+      'La punta è ancora il commit che aveva passato la verifica: nell\'app non c\'è niente da verificare, e le sue prove dei giri',
+      'non si rilanciano.',
       ...righeParteServer(server),
       'Nel riassunto scrivi anche che nell\'app il riallineamento non è arrivato sul ramo: il lavoro torna alla fusione, che lo rifà se serve.'];
   }
   if (scartato === 'punta') {
     return ['', testa,
-      'La punta è ancora il commit che aveva passato la verifica: in questo giro non c\'è niente da verificare, e i controlli',
-      'automatici e le prove dei giri rifarebbero prove già fatte. Non lanciarli: registra la critica senza rilievi, con un riassunto',
+      'La punta è ancora il commit che aveva passato la verifica: in questo giro non c\'è niente da verificare, e le prove',
+      'dei giri sarebbero già fatte. Non lanciarle: registra la critica senza rilievi, con un riassunto',
       'che dica che il riallineamento non è arrivato sul ramo e che il lavoro è ancora quello verificato, poi rilascia.',
       'Il lavoro torna alla fusione: se passa è fuso, se si ferma di nuovo il riallineamento si rifà, e la consegna ora lo',
       'registra solo se il ramo su origin contiene `main`.'];
@@ -127,11 +127,10 @@ export function perimetroNote(scope, perimetro, { scartato = '', mancante = [], 
         '',
         `**Il riallineamento non ha cambiato niente nell'app.** La punta di questo ramo è ancora \`${sha}\`, il commit che aveva`,
         'passato la verifica: i file risolti sono zero e non c\'è un diff da leggere. Le prove dei giri dell\'app sono già passate su',
-        'questo commit: non rilanciarle. Restano gli unit, che lanci con `npm run finish:check`: un rosso lì si giudica come dice',
-        'questo testo.',
+        'questo commit: non rilanciarle.',
         ...(server ? ['', ...righeParteServer(server)] : []),
         ...(elencati.length ? ['', 'Restano anche i file che il server elenca qui sotto: per ognuno prova che la cosa chiesta e quella arrivata da `main` funzionino.'] : []),
-        ...(server || elencati.length ? [] : ['Se è verde registra la critica senza rilievi, e nel riassunto scrivi che il lavoro è ancora quello verificato.']),
+        ...(server || elencati.length ? [] : ['Non c\'è niente da provare: registra la critica senza rilievi, e nel riassunto scrivi che il lavoro è ancora quello verificato.']),
         '',
         'Cosa ha scritto chi ha rifatto la base:',
         report.split('\n').map((l) => `> ${l}`).join('\n'),

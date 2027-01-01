@@ -1,0 +1,605 @@
+// La salute del computer (#4268): quando guardare, quando dirlo, il lavoro dopo il sì e come si torna indietro. Cosa si
+// può toccare lo decide src/shared/saluteComputer.js, chi lo tocca sta in file.js e avvii.js. I messaggi stanno nel filo
+// normale. Regole: patterns/il-modello-propone-e-il-codice-tocca-il-computer.md. Prove: tests/unit/saluteGiro.test.mjs.
+'use strict';
+
+const crypto = require('node:crypto');
+const os = require('node:os');
+const path = require('node:path');
+const File = require('./file');
+const Lettura = require('./lettura');
+const { variabileDiProva } = require('../../variabiliDiProva');
+
+const S = () => globalThis.SN_SALUTE;
+const Storage = () => globalThis.SN_STORAGE;
+const electron = () => { try { return require('electron'); } catch (_) { return {}; } };
+
+const STATO = 'filo_salute';
+const GIRO_MS = 30 * 1000;
+const PAUSA_S = 5 * 60;
+const GIORNO = 24 * 60 * 60 * 1000;
+const PIANI_TENUTI = 20;
+const ATTESA_MODELLO_MS = 60 * 1000;
+
+const _dip = {
+  chiama: null,             // ({ messages, signal }) → { text }; lo dà chiamateModello.js
+  annuncia: () => {},       // un messaggio nuovo nel filo
+  cambiata: () => {},       // un piano è cambiato: le home aperte lo rileggono
+  leggi: (o) => Lettura.leggi(o),
+  disco: () => Lettura.disco(),
+  processi: () => Lettura.processi(),
+  programmi: () => Lettura.programmi(),
+  avvii: () => Lettura.avvii(),
+  cambiaAvvio: (...a) => Lettura.cambiaAvvio(...a),
+  togli: (v, o) => File.togli(v, o),
+  adesso: () => Date.now(),
+  fermo: () => electron().powerMonitor.getSystemIdleTime(),
+  cartella: () => path.join(require('../datiFilo').cartella(), 'custodia-salute'),
+  scaricamenti: () => require('../downloads').downloadsDir(),
+  intervista: async () => { const o = await globalThis.SN_FILO_MEMORY.getOnboarding(); return { finita: !o || !!o.done, da: Date.parse(o && o.startedAt) || 0 }; },
+  turnoInCorso: () => require('../turniInCorso').occupato(),
+  conta: (esito) => { try { require('../contatoriHomePagina').misura('proposta', 'salute_computer', esito); } catch (_) {} },
+};
+function imposta(d) { Object.assign(_dip, d || {}); }
+
+const normale = (fn) => require('../../shim/storage').runNormale(fn);
+const config = async () => S().normalizza((await Storage().getSettings()).salute);
+
+// ── Lo stato ────────────────────────────────────────────────────────────────
+// Una copia in memoria, scritta a ogni passo: se il computer si spegne a metà si sa dove si era arrivati.
+let stato = null;
+async function carica() {
+  if (stato) return stato;
+  const s = await normale(() => Storage().getRaw(STATO, null));
+  if (stato) return stato;
+  stato = { letta: 0, proposta: 0, detta: null, daNonToccare: [], spenti: {}, riaccesi: [], dubbiChiusi: [], piani: [], ...(s && typeof s === 'object' ? s : {}) };
+  // Un lavoro rimasto «in corso» è di un Filo che si è chiuso: riprende dal suo «Continua».
+  for (const p of stato.piani) if (p.stato === 'lavoro') { p.stato = 'ferma'; p.interrotto = true; }
+  return stato;
+}
+let scritture = Promise.resolve();
+function salva(id) {
+  const copia = JSON.parse(JSON.stringify(stato));
+  scritture = scritture.then(() => normale(() => Storage().setRaw(STATO, copia))).catch((e) => console.warn('[Filo] salute non salvata:', e?.message || e));
+  if (id) _dip.cambiata(id);
+  return scritture;
+}
+const pianoDi = (id) => stato.piani.find((p) => p.id === id) || null;
+const ultimo = (stati) => [...stato.piani].reverse().find((p) => stati.includes(p.stato)) || null;
+const attivo = (id, stati) => { const p = id ? pianoDi(id) : ultimo(stati); return p && stati.includes(p.stato) ? p : null; };
+const passata = (p, v) => p.fatte.some((x) => x.id === v.id) || p.saltate.some((x) => x.id === v.id);
+const nomiDaLasciare = () => stato.daNonToccare.map((x) => x.nome);
+
+// ── Scrivere nel filo ───────────────────────────────────────────────────────
+// Una richiesta fatta in chat ha la sua risposta: il messaggio aspetta che quel turno finisca, o ci finirebbe in mezzo.
+async function dopoIlTurno() {
+  for (let n = 0; n < 1200 && _dip.turnoInCorso(); n++) await new Promise((r) => setTimeout(r, 150));
+}
+async function scrivi(testo, salute, { aspetta = true } = {}) {
+  if (aspetta) await dopoIlTurno();
+  return normale(async () => {
+    const corrente = await require('../codaFilo').chatCorrente();
+    const chat = corrente ? corrente.id : crypto.randomUUID();
+    // Solo la domanda sul dubbio porta un nome scritto da altri (sta nel file). Segnare anche gli altri messaggi farebbe
+    // chiedere conferma a ogni «non toccare Java».
+    const esterno = salute && salute.tipo === 'dubbio' ? { esterno: globalThis.SN_FILO_CONTESTO.ESTERNO_RACCONTO } : {};
+    const scritta = await globalThis.SN_FILO_CHATS.append(chat, { role: 'filo', text: testo, spontaneo: true, ...esterno, salute });
+    const i = scritta ? scritta.messages.length - 1 : 0;
+    const ts = (scritta && scritta.messages[i] && scritta.messages[i].ts) || new Date().toISOString();
+    _dip.annuncia({ chat, i, ts, testo, fuso: false, salute });
+    return { chat };
+  });
+}
+
+// ── Guardare ────────────────────────────────────────────────────────────────
+let leggendo = null;
+// Su Mac la cartella Download la fa aprire il sistema con una domanda: lì solo se l'ha chiesto l'utente.
+function guarda({ chiesto = false } = {}) {
+  if (leggendo) return leggendo;
+  leggendo = (async () => {
+    const l = await _dip.leggi({ scaricamenti: process.platform === 'darwin' && !chiesto ? '' : _dip.scaricamenti() });
+    const s = await carica();
+    s.letta = _dip.adesso();
+    // Un avvio spento da Filo che ora parte l'ha riacceso l'utente: è una risposta, e non si ripropone.
+    for (const v of l.avvii) if (s.spenti[v.id]) { delete s.spenti[v.id]; if (!s.riaccesi.includes(v.id)) s.riaccesi.push(v.id); }
+    l.avviiTotali = l.avvii.length;
+    await salva();
+    return l;
+  })().finally(() => { leggendo = null; });
+  return leggendo;
+}
+// Gli avvii che si possono proporre: dell'utente, e mai uno che ha già voluto riacceso.
+const mostrabile = (l) => ({ ...l, avvii: l.avvii.filter((v) => v.mio && !stato.riaccesi.includes(v.id)) });
+
+async function giudica(l) {
+  if (typeof _dip.chiama !== 'function') return null;
+  const stop = new AbortController();
+  const t = setTimeout(() => stop.abort(), ATTESA_MODELLO_MS);
+  let utente = '';
+  try { utente = os.userInfo().username; } catch (_) { /* senza nome non c'è niente da togliere */ }
+  try {
+    const r = await _dip.chiama({ messages: S().messaggi(l, { utente }), signal: stop.signal });
+    return S().leggiRisposta(r && r.text, l);
+  } catch (e) {
+    console.warn('[Filo] salute, giudizio del modello mancato:', e?.message || e);
+    return null;
+  } finally { clearTimeout(t); }
+}
+
+// ── Il piano ────────────────────────────────────────────────────────────────
+function ricomponi(p) {
+  p.piano = S().componi({ lettura: p.lettura, giudizio: p.giudizio, daNonToccare: nomiDaLasciare(), fuori: p.fuori, richiesti: p.richiesti, eliminabili: p.eliminabili || null });
+  p.testo = S().testoProposta({ piano: p.piano, lettura: p.lettura, frase: p.giudizio ? p.giudizio.frase : '', chiesto: p.chiesto });
+}
+// Del computer si tiene ciò che serve al piano: l'elenco dei programmi e dei processi non resta scritto.
+function ridotta(l) {
+  const { programmi, consumi, memoria, ...resto } = l;
+  return resto;
+}
+
+/**
+ * Guarda, e se c'è qualcosa lo dice. `chiesto`: l'ha chiesto l'utente, quindi la risposta arriva sempre; `avvii`: ha
+ * chiesto dei programmi che partono da soli; `richiesti`: i byte che gli servono. → { esito, testo?, piano? }: senza
+ * niente da sistemare il testo lo dice chi ha chiesto (la chat, le Preferenze), e nel filo non si scrive un messaggio.
+ */
+async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura = null } = {}) {
+  const s = await carica();
+  const l = mostrabile(lettura || await guarda({ chiesto }));
+  const impostazioni = await normale(() => Storage().getSettings());
+  const firma = S().firma(l, { avvii: l.avvii.filter((v) => !S().protetto(v)).length });
+  if (!chiesto) {
+    if (!S().valeLaPena(l)) return { esito: 'niente' };
+    if (!S().peggiora(s.detta, firma) || (s.proposta && _dip.adesso() - s.proposta < S().FRA_PROPOSTE)) return { esito: 'già detto' };
+  }
+  const chiuso = globalThis.SN_LIVELLI_PRIVACY.regola(impostazioni).livello === 'sempre' && !(chiesto && avvii);
+  const giudizio = chiuso ? null : await giudica(l);
+  const p = {
+    id: crypto.randomUUID(), ts: _dip.adesso(), stato: 'proposta', chiesto, richiesti, giudizio, alModello: !chiuso && !!giudizio, lettura: ridotta(l), fuori: [], fatte: [], saltate: [],
+  };
+  ricomponi(p);
+  // Senza la risposta del modello non si è deciso niente: la prossima lettura riprova.
+  if (giudizio || chiuso) s.detta = firma;
+  const taciuto = !p.testo || (!chiesto && !S().problemi(l).length && (giudizio ? !giudizio.parla : p.piano.libera + p.piano.dopo < S().GB));
+  if (taciuto) { await salva(); return { esito: 'niente' }; }
+  if (chiesto && !p.piano.voci.length) { await salva(); return { esito: 'niente', testo: p.testo }; }
+  s.detta = firma;
+  const superati = [];
+  for (const x of s.piani) if (['proposta', 'vuota', 'ferma'].includes(x.stato)) { x.stato = 'superata'; superati.push(x.id); }
+  s.piani = [...s.piani, p].slice(-PIANI_TENUTI);
+  if (!chiesto) s.proposta = _dip.adesso();
+  if (!p.piano.voci.length) p.stato = 'solo testo';
+  await salva();
+  for (const id of superati) _dip.cambiata(id);
+  const detto = scrivi(p.testo, { id: p.id, tipo: 'proposta' }).then((dove) => { p.chat = dove.chat; return salva(); });
+  if (!chiesto) await detto; else detto.catch((e) => console.warn('[Filo] salute, messaggio non scritto:', e?.message || e));
+  if (p.piano.voci.length) _dip.conta('mostrata');
+  return { esito: 'detto', id: p.id, testo: p.testo, piano: p.piano };
+}
+
+// ── Il lavoro ───────────────────────────────────────────────────────────────
+const VECCHIO_MS = 12 * 60 * 60 * 1000;
+const fermate = new Set();
+const no = (error) => ({ ok: false, error });
+const NON_CE = 'questo piano non c\'è più: chiedimi di guardare di nuovo il computer';
+const OCCUPATO = 'sto ancora finendo un altro lavoro sul computer';
+const inLavoro = () => stato.piani.some((p) => p.stato === 'lavoro');
+
+// Un sì dato molto dopo: si rilegge. Se il piano di adesso toglie cose che il messaggio non diceva, serve un altro sì.
+async function rileggi(p) {
+  const l = mostrabile(await guarda({ chiesto: p.chiesto }));
+  const prima = new Map(p.piano.voci.map((v) => [v.id, v]));
+  p.lettura = ridotta(l);
+  p.ts = _dip.adesso();
+  p.eliminabili = null;
+  ricomponi(p);
+  return p.piano.voci.every((v) => { const x = prima.get(v.id); return x && (x.subito || !v.subito) && (v.peso || 0) <= (x.peso || 0) * 1.1 + 50 * 1024 ** 2; });
+}
+
+// Il piano che un sì può far partire, per la conferma e per l'esecuzione. Senza id, l'ultimo in attesa.
+function eseguibile(id) {
+  const p = attivo(id, ['proposta', 'ferma']);
+  if (!p) return no(NON_CE);
+  // Un sì vale su ciò che l'utente ha letto: nel turno in cui nasce, la proposta non è ancora arrivata.
+  if (!p.chat) return no('l\'utente non ha ancora visto la proposta: aspetta il suo sì');
+  return inLavoro() ? no(OCCUPATO) : { ok: true, p };
+}
+// Ciò che la conferma mostra, e con cui si riconosce se intanto il piano è cambiato.
+async function daConfermare() {
+  await carica();
+  const { p, error } = eseguibile('');
+  if (!p) return { error };
+  const voci = JSON.stringify(p.piano.voci.filter((v) => !passata(p, v)).map((v) => [v.id, !!v.subito]));
+  return { id: p.id, testo: p.testo.replace(/\*/g, ''), impronta: crypto.createHash('sha1').update(voci).digest('hex') };
+}
+
+async function sistema(id) {
+  const s = await carica();
+  const e = id ? eseguibile(id) : no(NON_CE);
+  if (!e.ok) return e;
+  const { p } = e;
+  if (p.stato === 'proposta' && !p.fatte.length && _dip.adesso() - p.ts > VECCHIO_MS) {
+    p.stato = 'rilegge';
+    await salva(p.id);
+    let uguale = false;
+    try { uguale = await rileggi(p); } finally { p.stato = p.piano.voci.length ? 'proposta' : 'solo testo'; }
+    if (!uguale || !p.piano.voci.length) {
+      p.testo = p.piano.voci.length ? `Da allora qualcosa è cambiato, ecco il piano di adesso. ${p.testo}` : S().testoInOrdine(p.lettura, { richiesti: p.richiesti });
+      await salva(p.id);
+      return { ok: true, cambiato: true, testo: p.testo };
+    }
+  }
+  fermate.delete(p.id);
+  p.stato = 'lavoro';
+  p.interrotto = false;
+  // Il piano può cambiare anche a lavoro partito: ciò che nel sì andava in custodia non diventa da eliminare.
+  p.eliminabili = p.eliminabili || p.piano.voci.filter((v) => v.subito).map((v) => v.id);
+  if (!p.prima) _dip.conta('accettata');
+  await salva(p.id);
+  const fine = lavora(p, s).catch(async (e) => {
+    console.warn('[Filo] salute, lavoro fermato:', e?.message || e);
+    p.stato = 'ferma';
+    await salva(p.id);
+  });
+  return { ok: true, id: p.id, fine };
+}
+
+async function lavora(p, s) {
+  const { inizia } = require('../lavoriInCorso');
+  const chiudi = inizia({ tipo: 'salute', chat: p.chat || null, testo: 'Sistemo il computer' });
+  try {
+    if (!p.prima) {
+      const [d, a] = await Promise.all([_dip.disco(), _dip.avvii().catch(() => null)]);
+      p.prima = { liberi: d ? d.liberi : null, avvii: a ? a.length : null };
+    }
+    const programmi = (p.lettura.file || []).some((v) => v.tipo === 'installatore') ? await _dip.programmi().catch(() => []) : [];
+    const dir = _dip.cartella();
+    // Ciò che era finito in custodia un istante prima di uno spegnimento è già fatto.
+    const gia = new Map((await File.custoditi(dir)).map((c) => [c.percorso, c.id]));
+    // Il piano si rilegge a ogni voce: «non toccare Java» scritto adesso vale anche per questo lavoro.
+    for (let v; (v = p.piano.voci.find((x) => !passata(p, x)));) {
+      if (fermate.has(p.id)) { p.stato = 'ferma'; break; }
+      p.ora = v.id;
+      await salva(p.id);
+      let r;
+      if (v.tipo === 'avvio') r = await spegni(v, s);
+      else if (v.percorso && gia.has(v.percorso)) r = { ok: true, peso: v.peso, custodia: gia.get(v.percorso) };
+      else r = await _dip.togli(v, { dir, programmi, processi: await _dip.processi(), adesso: _dip.adesso() });
+      if (r.ok) p.fatte.push({ ...v, peso: r.peso == null ? v.peso : r.peso, custodia: r.custodia || '', quando: _dip.adesso() });
+      else p.saltate.push({ id: v.id, tipo: v.tipo, nome: v.nome, programma: v.programma || '', causa: r.causa });
+    }
+  } finally { p.ora = null; chiudi(); }
+  if (p.stato === 'ferma') { await salva(p.id); return; }
+  await finisci(p);
+}
+async function spegni(v, s) {
+  // Se c'è già, lo stava spegnendo un Filo che si è chiuso: lo stato di prima è quello scritto allora.
+  const gia = s.spenti[v.id];
+  if (!gia) { s.spenti[v.id] = { ...v, prima: '', ts: _dip.adesso() }; await salva(); }
+  const r = await _dip.cambiaAvvio(v, false);
+  if (!r.ok) { delete s.spenti[v.id]; return { ok: false, causa: r.causa || 'permesso' }; }
+  if (!gia) s.spenti[v.id].prima = r.prima || '';
+  return { ok: true };
+}
+async function finisci(p) {
+  const [d, a] = await Promise.all([_dip.disco(), _dip.avvii().catch(() => null)]);
+  p.dopo = { liberi: d ? d.liberi : null, avvii: a ? a.length : null };
+  const tolte = p.fatte.filter((v) => !v.tornata);
+  p.stato = tolte.length ? 'fatto' : 'niente fatto';
+  p.scade = _dip.adesso() + S().GIORNI_CUSTODIA * GIORNO;
+  const rifatto = !!p.resoconto; // «Rifai»: il messaggio e la domanda ci sono già
+  p.resoconto = S().testoResoconto({ prima: p.prima, dopo: p.dopo, fatte: tolte, saltate: p.saltate, piano: p.piano, scade: p.scade });
+  if (rifatto) { await salva(p.id); return; }
+  p.dubbi = S().dubbi(p.lettura, [...stato.dubbiChiusi, ...p.piano.lasciati.filter((x) => x.chiesto).map((x) => x.id)]).slice(0, 3).map((voce) => ({ voce, stato: 'da chiedere' }));
+  await salva(p.id);
+  await scrivi(p.resoconto, { id: p.id, tipo: 'resoconto' });
+  await prossimoDubbio(p);
+}
+async function prossimoDubbio(p) {
+  const d = (p.dubbi || []).find((x) => x.stato === 'da chiedere');
+  if (!d || (p.dubbi || []).some((x) => x.stato === 'attesa')) return;
+  d.stato = 'attesa';
+  await salva();
+  await scrivi(S().testoDubbio(d.voce), { id: p.id, tipo: 'dubbio', voce: d.voce.id });
+}
+
+async function ferma(id) {
+  await carica();
+  const p = pianoDi(id) || (id ? null : ultimo(['lavoro']));
+  if (!p || p.stato !== 'lavoro') return no('non sto lavorando sul computer');
+  fermate.add(p.id);
+  return { ok: true };
+}
+
+// ── Tornare indietro ────────────────────────────────────────────────────────
+async function riaccendi(v) {
+  const r = await _dip.cambiaAvvio(v, true, v.prima);
+  if (r.ok) delete stato.spenti[v.id];
+  return r.ok;
+}
+// Rimette file e avvii di un piano, o solo quelli nominati. Ciò che non torna lo dice.
+async function annulla(id, { voce = '' } = {}) {
+  await carica();
+  // Un lavoro fermato e poi superato da una proposta nuova ha ancora ciò che aveva tolto.
+  const p = pianoDi(id) || (id ? null : [...stato.piani].reverse().find((x) => ['fatto', 'ferma'].includes(x.stato) || (x.stato === 'superata' && x.fatte.some((v) => !v.tornata))));
+  if (!p) return no(NON_CE);
+  const dir = _dip.cartella();
+  const quali = p.fatte.filter((v) => !v.tornata && (!voce || v.id === voce));
+  const tornati = { file: 0, avvii: 0 };
+  let persi = 0;
+  const nonTornano = new Set();
+  for (const v of quali) {
+    if (v.tipo === 'avvio') {
+      if (!stato.spenti[v.id] || await riaccendi(stato.spenti[v.id])) { v.tornata = true; tornati.avvii += 1; } else persi += 1;
+    } else if (v.custodia) {
+      const r = await File.rimetti(dir, v.custodia);
+      if (r.ok) { v.tornata = true; v.nome = r.nome; v.percorso = r.percorso; tornati.file += 1; } else persi += 1;
+    } else nonTornano.add(v.tipo === 'installatore' ? 'gli installatori si riscaricano' : 'le cache se le ricreano i programmi');
+  }
+  if (!voce && (tornati.file || tornati.avvii)) { p.stato = 'annullato'; _dip.conta('annullata'); }
+  const pezzi = [tornati.file ? (tornati.file === 1 ? 'un file' : `${tornati.file} file`) : '', tornati.avvii ? (tornati.avvii === 1 ? 'un programma che parte da solo' : `${tornati.avvii} programmi che partono da soli`) : ''].filter(Boolean);
+  const testo = `${pezzi.length ? `Ho rimesso ${pezzi.join(' e ')}.` : 'Non c\'era più niente da rimettere.'}${nonTornano.size ? ` Il resto non torna: ${[...nonTornano].join(', ')}.` : ''}${persi ? ` ${persi === 1 ? 'Una cosa non mi è riuscito rimetterla' : `${persi} cose non mi è riuscito rimetterle`}: riprova da Preferenze, «Tolti da Filo».` : ''}`;
+  if (!voce) p.dopoAnnulla = testo;
+  await salva(p.id);
+  return { ok: pezzi.length > 0, testo, ...(pezzi.length ? {} : { error: testo }) };
+}
+async function rifai(id) {
+  await carica();
+  const p = pianoDi(id);
+  if (!p || p.stato !== 'annullato') return no(NON_CE);
+  if (inLavoro()) return no(OCCUPATO);
+  // Un file rimesso può avere un altro nome: vale quello di adesso. I numeri di partenza restano quelli veri.
+  const tornate = new Map(p.fatte.filter((v) => v.tornata).map(({ tornata, custodia, quando, ...v }) => [v.id, v]));
+  p.fatte = p.fatte.filter((v) => !v.tornata);
+  p.piano.voci = p.piano.voci.map((v) => tornate.get(v.id) || v);
+  p.dopoAnnulla = '';
+  p.stato = 'ferma';
+  return sistema(id);
+}
+
+// Ciò che Filo ha tolto, anche settimane dopo e anche senza il messaggio: `ref` è l'id della custodia o dell'avvio.
+async function tolti() {
+  await carica();
+  const file = (await File.custoditi(_dip.cartella())).map((c) => ({ ref: c.id, tipo: c.tipo, nome: c.nome, peso: c.peso, scade: c.scade }));
+  const spenti = Object.values(stato.spenti).map((v) => ({ ref: v.id, tipo: 'avvio', nome: v.nome, peso: null, scade: null }));
+  return [...file, ...spenti];
+}
+async function rimetti({ refs = [], nome = '', gruppo = '' } = {}) {
+  const tutti = await tolti();
+  const scelti = refs.length ? tutti.filter((t) => refs.includes(t.ref)) : gruppo ? tutti.filter((t) => t.tipo === gruppo) : nome ? S().combaciano(nome, tutti.map((t) => ({ ...t, id: t.ref }))).map((t) => tutti.find((x) => x.ref === t.ref)) : tutti;
+  const fatti = [];
+  for (const t of scelti) {
+    const buono = t.tipo === 'avvio' ? await riaccendi(stato.spenti[t.ref]) : (await File.rimetti(_dip.cartella(), t.ref)).ok;
+    if (!buono) continue;
+    fatti.push(t.nome);
+    for (const p of stato.piani) for (const v of p.fatte || []) if (v.custodia === t.ref || (v.tipo === 'avvio' && v.id === t.ref)) v.tornata = true;
+  }
+  await salva('*');
+  return fatti.length ? { ok: true, rimessi: fatti } : no(scelti.length ? 'non mi è riuscito: la cartella di prima non si lascia scrivere' : 'fra le cose che ho tolto non c\'è');
+}
+
+// ── Cambiare il piano ───────────────────────────────────────────────────────
+// Si può solo togliere, o rimettere ciò che il codice aveva già ammesso. Un nome vale anche per le letture future.
+const ATTIVI = ['proposta', 'ferma', 'lavoro'];
+const mancano = (p) => p.piano.voci.filter((v) => !passata(p, v) && v.id !== p.ora);
+async function lascia({ id = '', voce = '', nome = '', gruppo = '' } = {}) {
+  await carica();
+  const p = attivo(id, ATTIVI);
+  if (gruppo && S().TIPI[gruppo]) { if (!p) return no(NON_CE); p.fuori.push(gruppo); }
+  const v = voce && p ? p.piano.voci.find((x) => x.id === voce) : null;
+  const detto = String((v && v.nome) || nome || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (v) p.fuori.push(v.id);
+  if (detto && !stato.daNonToccare.some((x) => S().piatto(x.nome) === S().piatto(detto))) stato.daNonToccare.push({ nome: detto, ts: _dip.adesso() });
+  if (!gruppo && !detto) return no('dimmi cosa lasciare');
+  if (!p) { await salva(); return { ok: true, lasciati: 0, gia: 0, testo: '' }; }
+  const prima = mancano(p);
+  // Ciò che a lavoro partito è già stato tolto, o lo è in questo momento: chi lo nomina deve saperlo.
+  const gia = [...p.fatte.filter((x) => !x.tornata), ...p.piano.voci.filter((x) => x.id === p.ora)];
+  const giaTolte = (gruppo ? gia.filter((x) => x.tipo === gruppo) : S().combaciano(detto, gia)).length;
+  await aggiorna(p);
+  const resta = new Set(p.piano.voci.map((x) => x.id));
+  return { ok: true, lasciati: prima.filter((x) => !resta.has(x.id)).length, gia: giaTolte, testo: p.testo };
+}
+async function riammetti({ id = '', nome = '', gruppo = '' } = {}) {
+  await carica();
+  const p = attivo(id, [...ATTIVI, 'vuota']);
+  if (p && p.stato === 'lavoro') return no('sto lavorando sul piano a cui l\'utente ha detto sì: si rimette quando ho finito');
+  const via = new Set(nome ? S().combaciano(nome, stato.daNonToccare.map((x, n) => ({ id: String(n), nome: x.nome }))).map((x) => Number(x.id)) : []);
+  const tolte = stato.daNonToccare.filter((_, n) => via.has(n)).map((x) => x.nome);
+  stato.daNonToccare = stato.daNonToccare.filter((_, n) => !via.has(n));
+  if (p) {
+    const nomi = new Set(p.piano.lasciati.filter((x) => tolte.includes(x.nome)).map((x) => x.id));
+    p.fuori = p.fuori.filter((x) => x !== gruppo && !nomi.has(x));
+    await aggiorna(p);
+  } else await salva();
+  return tolte.length || gruppo ? { ok: true, testo: p ? p.testo : '' } : no('fra le cose da non toccare non c\'è');
+}
+async function aggiorna(p) {
+  const prima = new Set(p.piano.voci.map((v) => v.id));
+  ricomponi(p);
+  // A lavoro partito il piano può solo accorciarsi: ciò che nel sì non c'era non vi rientra.
+  const nuove = p.stato === 'lavoro' ? p.piano.voci.filter((v) => !prima.has(v.id)) : [];
+  if (nuove.length) { p.fuori.push(...nuove.map((v) => v.id)); ricomponi(p); }
+  const resta = p.piano.voci.some((v) => !passata(p, v));
+  const cominciato = p.fatte.length > 0 || p.saltate.length > 0 || !!p.ora;
+  if (!resta) p.testo = cominciato ? 'Va bene, il resto lo lascio com\'è.' : 'Va bene, lascio tutto com\'è.';
+  if (p.stato !== 'lavoro' && !(p.stato === 'ferma' && (resta || cominciato))) p.stato = resta ? 'proposta' : 'vuota';
+  await salva(p.id);
+  // Fermato a metà e senza più niente da fare: il lavoro è finito, e arriva il resoconto.
+  if (p.stato === 'ferma' && !resta) await sistema(p.id);
+}
+async function rifiuta(id, { sempre = false } = {}) {
+  await carica();
+  const p = pianoDi(id) || ultimo(['proposta']);
+  if (p && p.stato === 'proposta') p.stato = 'rifiutata';
+  if (sempre) await normale(() => Storage().updateSettings({ salute: { acceso: false } }));
+  await salva(p && p.id);
+  return p || sempre ? { ok: true } : no(NON_CE);
+}
+
+async function dubbio({ id, voce, risposta }) {
+  await carica();
+  const p = pianoDi(id);
+  const d = p && (p.dubbi || []).find((x) => x.voce.id === voce);
+  if (!d) return no(NON_CE);
+  if (risposta === 'annulla') {
+    if (d.stato !== 'tolto') return no(NON_CE);
+    const r = await File.rimetti(_dip.cartella(), d.custodia);
+    if (!r.ok) return no('non mi è riuscito rimetterlo');
+    d.stato = 'lasciato';
+    await salva(p.id);
+    return { ok: true };
+  }
+  if (d.stato !== 'attesa') return no(NON_CE);
+  if (risposta === 'togli') {
+    const r = await _dip.togli({ ...d.voce, confermato: true, subito: false }, { dir: _dip.cartella(), programmi: [], processi: [], adesso: _dip.adesso() });
+    if (!r.ok) return no(r.causa === 'in_uso' ? 'il file è aperto in un altro programma: chiudilo e riprova' : 'quel file nel frattempo è cambiato, lo lascio');
+    Object.assign(d, { stato: 'tolto', custodia: r.custodia });
+  } else if (risposta === 'lascia' || risposta === 'mai') d.stato = 'lasciato';
+  else return no('risposta sconosciuta');
+  // Chiesto una volta: la risposta vale anche per le letture dopo.
+  stato.dubbiChiusi.push(voce);
+  if (risposta === 'mai') for (const x of p.dubbi) if (x.stato === 'da chiedere') x.stato = 'lasciato';
+  await salva(p.id);
+  prossimoDubbio(p).catch((e) => console.warn('[Filo] salute, domanda non scritta:', e?.message || e));
+  return { ok: true };
+}
+
+// ── Cosa vedono le pagine ───────────────────────────────────────────────────
+// Mai un percorso: la pagina rimanda l'id, e il percorso lo ritrova il main.
+async function vista({ id, tipo = 'proposta', voce = '' }) {
+  await carica();
+  const p = pianoDi(id);
+  if (!p) return null;
+  if (tipo === 'dubbio') {
+    const d = (p.dubbi || []).find((x) => x.voce.id === voce);
+    return d ? { id, tipo, voce, stato: d.stato, testo: S().testoDubbio(d.voce), nome: d.voce.nome, peso: d.voce.peso } : null;
+  }
+  // Dopo i 30 giorni, o rimesso dalle Preferenze, non c'è più niente da annullare.
+  const ciSono = new Set((await File.custoditi(_dip.cartella())).map((c) => c.id));
+  const torna = (v) => !v.tornata && (v.tipo === 'avvio' ? !!stato.spenti[v.id] : ciSono.has(v.custodia));
+  const annulla = p.fatte.some(torna);
+  // Ciò che è già tolto resta al suo posto nell'elenco e si riconosce; ciò che si è chiesto di lasciare dopo va in fondo.
+  const gia = new Map(p.fatte.map((v) => [v.id, v]));
+  const nelPiano = new Set(p.piano.voci.map((v) => v.id));
+  const voci = [...p.piano.voci.map((v) => gia.get(v.id) || v), ...p.fatte.filter((v) => !nelPiano.has(v.id))];
+  const esito = (v) => (v.tornata ? 'rimesso' : tipo === 'resoconto' ? '' : gia.has(v.id) ? 'tolto' : p.saltate.some((x) => x.id === v.id) ? 'lasciato' : v.id === p.ora ? 'ora' : '');
+  const righe = (tipo === 'resoconto' ? p.fatte : voci).map((v) => ({ ...v, esito: esito(v), torna: p.stato !== 'lavoro' && gia.has(v.id) && torna(v) }));
+  const somma = (l) => l.reduce((t, v) => t + (v.tipo === 'avvio' ? 0 : v.peso || 0), 0);
+  const totale = somma(voci);
+  const fatto = somma(p.fatte.filter((v) => !v.tornata));
+  const ora = p.ora && voci.find((v) => v.id === p.ora);
+  // Dopo il resoconto «Annulla» e «Rifai» stanno lì: la proposta è conclusa.
+  const conclusa = tipo === 'proposta' && !!p.resoconto;
+  return {
+    id, tipo, stato: conclusa ? 'fatto' : p.stato, testo: tipo === 'resoconto' ? p.resoconto : p.testo, annulla, dopoAnnulla: conclusa ? '' : p.dopoAnnulla || '',
+    interrotto: !!p.interrotto, gruppi: S().gruppi(righe),
+    lasciati: tipo === 'resoconto' ? p.saltate.map((v) => ({ id: v.id, nome: v.nome, motivo: v.causa === 'aperto' || v.causa === 'in_uso' ? 'era aperto' : 'era cambiato' })) : p.piano.lasciati.slice().sort((a, b) => (b.peso || 0) - (a.peso || 0)),
+    alModello: p.alModello ? 'Al modello sono andati pesi, conteggi e nomi dei programmi. Nessun nome di file.' : 'Al modello non è andato niente.',
+    avanzamento: !conclusa && (p.stato === 'lavoro' || p.stato === 'ferma') ? {
+      fatte: p.fatte.length + p.saltate.length, voci: voci.length,
+      testo: totale ? `${p.stato === 'ferma' ? 'Mi sono fermato a' : 'Tolti'} ${fatto ? S().peso(fatto) : '0'} di ${S().peso(totale)}` : `${p.fatte.length} di ${voci.length}`,
+      ora: ora ? (ora.tipo === 'avvio' ? `spengo ${ora.nome}` : ora.nome) : '',
+    } : null,
+  };
+}
+// Il percorso di una voce, per «Mostra nella cartella»: di ciò che è ancora dov'era, o della sua custodia.
+async function dove({ id, voce, ref }) {
+  await carica();
+  if (ref) return ((await File.custoditi(_dip.cartella())).find((c) => c.id === ref) || {}).file || '';
+  const p = pianoDi(id);
+  const v = p && [...p.fatte, ...p.piano.voci, ...(p.lettura.file || [])].find((x) => x.id === voce);
+  if (!v) return '';
+  if (v.custodia && !v.tornata) return dove({ ref: v.custodia });
+  return v.percorso || (v.parti && v.parti[0]) || '';
+}
+// La proposta ancora aperta, per la home che mostra l'intervista lasciata a metà al posto del filo.
+async function aperta() {
+  await carica();
+  const p = ultimo(ATTIVI);
+  return p && p.chat ? { testo: p.testo, salute: { id: p.id, tipo: 'proposta' } } : null;
+}
+async function perPreferenze() {
+  await carica();
+  return { tolti: await tolti(), daNonToccare: stato.daNonToccare.map((x) => x.nome), letta: stato.letta || null, guardando: !!leggendo };
+}
+async function toglieDaNonToccare(nome) {
+  await carica();
+  stato.daNonToccare = stato.daNonToccare.filter((x) => x.nome !== nome);
+  await salva('*');
+  return { ok: true };
+}
+// Per la chat: cosa c'è in ballo, in parole e numeri, senza nomi di file.
+async function inBreve() {
+  await carica();
+  const p = ultimo(['proposta', 'lavoro', 'ferma', 'fatto', 'annullato']);
+  const t = await tolti();
+  return {
+    piano: p ? { stato: p.stato, testo: p.stato === 'fatto' ? p.resoconto : p.testo, avvii: p.piano.voci.filter((v) => v.tipo === 'avvio').map((v) => v.nome) } : null,
+    inCustodia: t.filter((x) => x.tipo !== 'avvio').length, avviiSpenti: t.filter((x) => x.tipo === 'avvio').map((x) => x.nome), daNonToccare: stato.daNonToccare.length,
+  };
+}
+
+// ── Da solo ─────────────────────────────────────────────────────────────────
+let inAttesa = null; // la lettura fatta mentre l'intervista va avanti
+let alLavoro = false;
+let trovataAMeta = null; // l'intervista era già a metà quando Filo si è aperto
+async function controlla() {
+  if (alLavoro) return 'occupata';
+  alLavoro = true;
+  try {
+    const cfg = await normale(config);
+    const s = await carica();
+    // Senza il nome del file: ciò che sta nel filo arriva al modello coi messaggi dopo.
+    const tornati = (await File.scaduti(_dip.cartella(), _dip.adesso())).length;
+    if (tornati) await scrivi(`Ho rimesso in Download ${tornati === 1 ? 'uno zip che tenevo da parte' : `${tornati} zip che tenevo da parte`}: i file estratti nel frattempo sono cambiati, e l'originale sta solo lì.`, undefined);
+    if (!cfg.acceso) return 'spenta';
+    const { finita, da = 0 } = await _dip.intervista();
+    if (finita) trovataAMeta = false; else if (trovataAMeta === null) trovataAMeta = !!s.letta;
+    const lasciata = !finita && (trovataAMeta || (da > 0 && _dip.adesso() - da > GIORNO));
+    if (!finita && !lasciata) {
+      // `daDire` resta scritto: a Filo chiuso a metà intervista la lettura si perde, la promessa di dirlo no.
+      if (!s.letta && !inAttesa) { s.daDire = true; inAttesa = await guarda(); }
+      return 'intervista';
+    }
+    if (inAttesa || s.daDire) {
+      const l = lasciata ? null : inAttesa;
+      inAttesa = null;
+      s.daDire = false;
+      await salva();
+      return (await proponi({ lettura: l })).esito;
+    }
+    if (s.letta && _dip.adesso() - s.letta < cfg.ogniGiorni * GIORNO) return 'attesa';
+    if (_dip.fermo() < PAUSA_S) return 'in uso';
+    return (await proponi()).esito;
+  } finally { alLavoro = false; }
+}
+let timer = null;
+function avvia() {
+  // Nelle prove dell'app il computer è quello di chi le lancia: lì si guarda solo quando lo chiede una prova.
+  if (timer || variabileDiProva('FILO_USER_DATA')) return;
+  const giro = () => controlla().catch((e) => console.warn('[Filo] salute:', e?.message || e));
+  timer = setInterval(giro, GIRO_MS);
+  if (timer.unref) timer.unref();
+  const primo = setTimeout(giro, 3000);
+  if (primo.unref) primo.unref();
+}
+
+// Prima di «Cancella tutti i dati»: i file in custodia sono dell'utente, e con lo stato se ne andrebbe anche il ricordo
+// dei programmi spenti. Tornano tutti com'erano.
+async function rimettiTutto() {
+  await carica();
+  const n = { file: 0, avvii: 0 };
+  for (const p of stato.piani) if (p.stato === 'lavoro') fermate.add(p.id);
+  const dir = _dip.cartella();
+  for (const c of await File.custoditi(dir)) if ((await File.rimetti(dir, c.id)).ok) n.file += 1;
+  for (const v of Object.values(stato.spenti)) if (await riaccendi(v).catch(() => false)) n.avvii += 1;
+  await salva();
+  return n;
+}
+
+module.exports = {
+  imposta, avvia, controlla, guarda, proponi, daConfermare, sistema, ferma, annulla, rifai, tolti, rimetti, lascia, riammetti, rifiuta, dubbio,
+  vista, dove, aperta, perPreferenze, toglieDaNonToccare, inBreve, rimettiTutto,
+  _azzera() { stato = null; inAttesa = null; alLavoro = false; trovataAMeta = null; fermate.clear(); },
+};
+globalThis.SN_SALUTE_MAIN = module.exports;

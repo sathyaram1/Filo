@@ -411,6 +411,8 @@ const SEGNO_DAI_TASTI = {
     'CANCELLA_PAGINE', 'TOGLI_CHAT', 'RIMETTI_CHAT', 'TOGLI_APPUNTI', 'RIMETTI_APPUNTI', 'IMPOSTA_PREFERENZA', 'IMPOSTA_ESTETICA', 'REGOLA_PROXY_DOMINIO',
     'RIMUOVI_REGOLA_PROXY', 'ANNULLA_CAMBIO', 'ZOOM_PAGINA', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE',
     'RIAPRI_SCHEDA', 'SALVA_PER_DOPO', 'CERCA_IMMAGINE', 'BLOCCA_SCHEDA', 'SBLOCCA_SCHEDA', 'OSSERVA_SCHEDA', 'COMPITO_RICORRENTE', 'CAROSELLO',
+    // #4268 — il messaggio nel filo dice cosa è stato fatto al computer, chiunque l'abbia chiesto.
+    'SALUTE_COMPUTER',
     // #3072 — dalla Gestione lascia la riga nel registro delle partenze.
     'PARTENZA_PER_TUTTI',
     // #534 — dalle Preferenze lo stato è l'elenco stesso (filo_fiducia).

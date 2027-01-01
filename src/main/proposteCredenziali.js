@@ -33,7 +33,7 @@ function sicura(origine) {
 
 function opzioni(s) {
   const p = (s && s.compilazione) || {};
-  return { password: p.password !== false, indirizzi: p.indirizzi !== false, carte: p.carte !== false, salva: p.salva !== false };
+  return { password: p.password !== false, indirizzi: p.indirizzi !== false, carte: p.carte !== false, salva: p.salva !== false, porta: p.porta !== false };
 }
 
 const unione = (l, sep = ', ') => l.filter(Boolean).join(sep);
@@ -51,8 +51,9 @@ function rigaIndirizzo(x, tipo, forma) {
  * Le righe per un campo, la più probabile per prima.
  * c: { tipo, valore, digitato, pieno, utente, origine }: `origine` è quella ammessa (origineAmmessa), '' se non lo è.
  * email: quella dell'account da proporre, '' se l'interruttore è spento.
+ * porta: come si chiama l'offerta di portare qui le password di un altro browser (#4261), '' se qui non si fa.
  */
-function righePer(c, { email = '', opzioni: o, cassa = cassaforte() }) {
+function righePer(c, { email = '', porta = '', opzioni: o, cassa = cassaforte() }) {
   const genere = K.genereDi(c.tipo);
   const out = [];
   const passa = (testo) => C.daProporre(c.valore, testo, c.digitato);
@@ -90,6 +91,9 @@ function righePer(c, { email = '', opzioni: o, cassa = cassaforte() }) {
   const chiedeEmail = c.tipo === 'utente' || c.tipo === 'email' || c.tipo === 'indirizzo.email';
   if (chiedeEmail && email && passa(email) && !out.some((r) => r.testo.toLowerCase() === email.toLowerCase())) {
     out.push({ tipo: 'email', id: '', icona: 'user', testo: email, dettaglio: '' });
+  }
+  if (porta && c.origine && o.password && o.porta && !c.pieno && !c.valore && (c.tipo === 'password' || c.tipo === 'utente') && !cassa.lista('accessi').length) {
+    out.push({ tipo: 'porta', id: '', icona: 'key', testo: porta, dettaglio: '', mai: 'Non proporlo più' });
   }
   return out;
 }

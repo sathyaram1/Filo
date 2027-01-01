@@ -1,0 +1,22 @@
+/* La salute del computer nella home (#4268): il messaggio è una bolla come le altre, qui c'è solo il riquadro del corsivo
+   e la riga di avanzamento. Il riquadro è quello delle spiegazioni (theme.css), più largo per i pesi a destra. */
+.dash-salute-azioni { align-items: center; }
+.dash-salute-azioni[hidden] { display: none; }
+.dash-salute-nota { font-size: 12.5px; color: var(--dash-ink-mute); font-variant-numeric: tabular-nums; }
+.dash-salute-nota:empty { display: none; }
+.filo-spiega-riquadro:has(.dash-salute-dettagli) {
+  width: min(27rem, calc(100vw / var(--sn-zoom, 1) - 16px));
+  max-width: none;
+  max-height: min(26rem, calc(100vh / var(--sn-zoom, 1) - 16px));
+}
+.dash-salute-gruppo,
+.dash-salute-riga { display: flex; align-items: baseline; gap: 10px; }
+.dash-salute-gruppo { margin-top: 10px; font-weight: 600; }
+.dash-salute-dettagli > .dash-salute-gruppo:first-child { margin-top: 0; }
+.dash-salute-riga { padding: 2px 6px; margin: 0 -6px; border-radius: 6px; transition: background-color calc(120ms * var(--sn-motion, 1)) ease; }
+.dash-salute-riga:hover { background: var(--sn-hover); }
+/* Il nome si accorcia per primo: intero sta nell'hover della riga. */
+.dash-salute-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-salute-motivo { flex: 1 1 0; min-width: 7rem; font-weight: 400; font-size: 12px; color: var(--sn-muted); }
+.dash-salute-peso { flex: none; font-variant-numeric: tabular-nums; }
+.dash-salute-modello { margin-top: 10px; font-size: 12px; color: var(--sn-muted); }

@@ -118,7 +118,7 @@ function inCoda(fn) {
 
 async function allinea({ avvio }) {
   const d = await installatore.sulDisco();
-  if (!voluto) {
+  if (!voluto && !prestiti) {
     if (d.esiste) { motore.ferma(); await installatore.disinstalla(); }
     else installatore.imposta({ fase: 'assente' });
     return;
@@ -191,6 +191,10 @@ async function chiediPermesso(id) {
 async function disponibile() {
   if (!offerta()) return { ok: false, codice: 'spento', motivo: 'nessuna azione di Filo usa ancora le altre applicazioni' };
   if (!voluto) return { ok: false, codice: 'spento', motivo: 'l\'impostazione «Filo può usare le altre applicazioni» è spenta' };
+  return componentePronto();
+}
+
+function componentePronto() {
   const s = installatore.stato();
   if (installatore.inCorso()) return { ok: false, codice: 'in-installazione', motivo: 'il componente si sta ancora installando' };
   if (s.fase === 'errore') return { ok: false, codice: (s.errore && s.errore.codice) || 'guasto', motivo: (s.errore && s.errore.frase) || 'il componente non funziona' };
@@ -209,8 +213,36 @@ const computerDriver = creaComputerDriver({
   },
 });
 
+/**
+ * Il componente in prestito per un'importazione sola (#4261), dopo il sì dell'utente: l'impostazione resta com'è e al
+ * modello `disponibile` continua a dire di no. Chi può chiederlo: tests/unit/portaPasswordConfine.test.mjs.
+ * → { ok, driver, restituisci }; `restituisci` toglie il componente se l'impostazione è spenta.
+ */
+let prestiti = 0;
+async function prestito({ segnale } = {}) {
+  prestiti += 1;
+  // Fermato durante lo scaricamento: non si aspetta la fine per un componente che nessuno userà.
+  if (segnale) segnale.addEventListener('abort', () => { if (!voluto) installatore.ferma(); }, { once: true });
+  let reso = false;
+  const restituisci = () => {
+    if (reso) return coda;
+    reso = true;
+    prestiti -= 1;
+    if (voluto || prestiti) return coda;
+    motore.ferma();
+    installatore.ferma();
+    return inCoda(() => allinea({ avvio: false }));
+  };
+  if (!offerta()) return { ok: false, restituisci };
+  if (!voluto) await inCoda(() => allinea({ avvio: false }));
+  else await coda;
+  const pronto = () => (reso ? { ok: false, codice: 'spento', motivo: 'il prestito è finito' } : componentePronto());
+  return { ok: pronto().ok, driver: creaComputerDriver({ disponibile: async () => pronto(), log, conId: true }), restituisci };
+}
+
 module.exports = {
   computerDriver,
+  prestito,
   attiva,
   seguiImpostazioni,
   reinstalla,

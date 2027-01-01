@@ -94,6 +94,7 @@
       const name = pulito(a.label || a.etichetta);
       return aPezzi(['Sveglia impostata', ...(when ? [' · ', suo(when)] : []), ...(name ? [' · ', suo(name)] : [])]);
     },
+    SALUTE_COMPUTER: (a) => ({ text: globalThis.SN_ACTION_LEVELS.REGISTRY.SALUTE_COMPUTER.describeDone(a) }),
     COMPITO_RICORRENTE: (a) => {
       const o = a._output || {};
       const verbo = { crea: 'Compito ricorrente ', modifica: 'Compito cambiato ', sospendi: 'Compito sospeso ', riprendi: 'Compito ripreso ', elimina: 'Compito eliminato ', rimetti: 'Compito rimesso ', lancia: 'Compito lanciato ' }[a.operazione];
@@ -614,6 +615,7 @@
       }
       if (p === 'azzera_usi_icone') return { text: 'Conti d\'uso delle icone azzerati' };
       if (p === 'rimetti_usi_icone') return { text: 'Conti d\'uso delle icone rimessi' };
+      if (p === 'porta_password') return { text: 'Password portate qui da un altro browser' };
       if (p === 'importa_dati') return { text: 'Scelta del file da importare aperta in Sicurezza' };
       if (p === 'ripristina_tutto') {
         const n = Number(o.ripristinate) || 0;
@@ -760,7 +762,7 @@
     TRASCRIVI_MEDIA: 'Audio non trascritto',
     RITAGLIA_VIDEO: 'Clip non tagliate', COMANDA_VIDEO: 'Il video non ha risposto',
     VEDI_SCHERMO: 'Finestra non guardata',
-    USA_COMPUTER: 'Gesto non fatto', LEGGI_COMPUTER: 'Computer non letto',
+    USA_COMPUTER: 'Gesto non fatto', LEGGI_COMPUTER: 'Computer non letto', SALUTE_COMPUTER: 'Computer: niente di cambiato',
     CERCA_DOCUMENTI: 'Ricerca nei documenti non riuscita', APRI_FILE: 'File non mostrato',
     CERCA_SALVATE: 'Ricerca fra le pagine salvate non riuscita',
     APRI_SALVATA: 'Pagina salvata non aperta',

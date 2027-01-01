@@ -59,7 +59,9 @@ GitHub, dal ramo). Aree e contratti: `patterns/android-aree-e-contratti.md`. Lib
 ## Limiti: abbondanti, e mai un taglio silenzioso
 
 Un tetto si dimensiona sul caso peggiore realistico, con margine. Chi manda qualcosa di troppo lungo lo deve sapere
-(rifiuto col numero, o un avviso) e scegliere lui cosa tenere.
+(rifiuto col numero, o un avviso) e scegliere lui cosa tenere. Chi mette un limite scrive quale danno evita.
+
+Un'istruzione spiega obiettivo e rischio e lascia giudicare chi legge: un numero imposto si segue anche quando è sbagliato.
 
 ## Sintomo vs causa
 
@@ -92,9 +94,10 @@ Il codice toccato si **esegue** e se ne osserva l'esito:
 - **UI o flusso**: usalo in Filo, con lo spec dell'area (`npx playwright test tests/<feature>.spec.mjs`) o uno usa e getta
   (`tests/_audit-<cosa>.spec.mjs`, ignorato da git);
 - **modifica visiva**: in più `npm run test:shoot -- "<scenario>"`, e GUARDA lo screenshot;
-- **prima di consegnare**: `npm run finish:check` (unit, prove importanti, spec delle aree toccate), e i criteri di
-  **`routines/roles/_criteri-verifica.md`** applicati da te. L'elenco delle prove importanti lo cambiano solo l'owner e
-  il manutentore. La suite completa gira in GitHub: non la lancia nessuno.
+- **prima di consegnare**: `npm run finish:check` (unit, prove importanti, spec delle aree toccate; in routine solo
+  alla prima consegna: gli altri ruoli dicono le loro prove), e i criteri di
+  **`routines/roles/_criteri-verifica.md`** applicati da te. L'elenco delle prove importanti lo cambiano solo l'owner e il manutentore. La suite completa gira in GitHub: non la
+  lancia nessuno.
 
 **Eseguire non vuol dire lasciare una prova.** Resta nel repo solo quella che ferma un guasto che un utente noterebbe, o
 che tocca sicurezza, dati o soldi suoi; asserisce il **successo dal punto di vista dell'utente** e **senza il fix è
@@ -151,7 +154,6 @@ I testi di una consegna sono TRE:
 - I rossi d'ambiente noti stanno in `tests/rossi-noti.json`: un altro rosso è una regressione.
 - La macchina dell'owner ha lo schermo al 125% e lo spazio nel nome utente
   (`patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md`).
-- `test:explore` usa modelli open via OpenRouter, mai chiavi del produttore dei pesi.
 
 ## Architettura
 

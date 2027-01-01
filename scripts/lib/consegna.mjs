@@ -5,7 +5,7 @@ import { execFileSync } from './lanci-nascosti.cjs';
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import '../../src/shared/consegna.js';
-import { cloneDellUltimaProva, esitoSalvato, provaDelRamo, testoDelRamo } from '../prova-test-nuovi.mjs';
+import { cloneDellUltimaProva, esitoSalvato, provaDelRamo, testoAMeta, testoDelRamo } from '../prova-test-nuovi.mjs';
 import { estremiDelLavoro } from './lettura-diff.mjs';
 
 const C = globalThis.SN_CONSEGNA;
@@ -22,7 +22,7 @@ function percorsiDelRamo(root) {
 
 /**
  * `file` → { ok, consegna } | { errore }. La prova dei test nuovi si riprende se è della stessa punta, altrimenti si
- * corre qui; quella scritta a mano nel file non vale mai. `prova` e `percorsi` sono iniettabili per i test.
+ * corre o si finisce qui; quella scritta a mano nel file non vale mai. `prova` e `percorsi` sono iniettabili per i test.
  */
 export function leggiConsegna(file, root, { prova = null, percorsi = null, log = (s) => console.error(s) } = {}) {
   let testo;
@@ -39,13 +39,15 @@ export function leggiConsegna(file, root, { prova = null, percorsi = null, log =
   if (motivi.length) return { errore: `la consegna non è completa:\n- ${motivi.join('\n- ')}` };
   let esito = prova || esitoSalvato(root);
   if (!esito) {
-    log('Prova dei test nuovi: per questa punta non ce n\'è una salvata (o dopo è cambiato del codice), la faccio qui, senza '
-      + 'il lavoro e con: con degli spec nuovi dura minuti. La prossima volta lanciala dopo l\'ultimo commit di codice: '
+    log('Prova dei test nuovi: per questa punta non ce n\'è una finita (o dopo è cambiato del codice), la faccio o la finisco '
+      + 'qui: con degli spec nuovi dura minuti. La prossima volta lanciala dopo l\'ultimo commit di codice: '
       + 'la riga delle novità e i .md che nessuna prova legge, dopo, non la invalidano.');
     // Il clone del server della prova di prima, o quello del lavoro server: la parte del server non si perde.
     esito = provaDelRamo(root, { log, server: cloneDellUltimaProva(root) });
     if (esito.errore) return { errore: `la prova dei test nuovi non è riuscita: ${esito.errore}` };
   }
   log(testoDelRamo(esito));
+  // A metà si consegna solo se la sessione si spegne: chi ha ancora tempo finisce la prova (#4550).
+  if (esito.aMeta === 'lancio') return { errore: testoAMeta(esito) };
   return { ok: true, consegna: { versione: C.VERSIONE, ...c, provaTest: esito } };
 }

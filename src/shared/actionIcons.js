@@ -14,6 +14,7 @@
     CANCELLA_SVEGLIA: 'alarmOff',
     MODIFICA_SVEGLIA: 'alarmShift',
     COMPITO_RICORRENTE: 'repeat',
+    SALUTE_COMPUTER: 'broom',
     SALVA_APPUNTO: 'note',
     SALVA_LEZIONE: 'pin',
     INVIA_FEEDBACK: 'feedback',

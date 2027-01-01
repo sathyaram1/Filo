@@ -362,9 +362,10 @@ export function testoDelCompito(c) {
 // Le decisioni dell'owner fanno parte della richiesta per chi verifica, risolve
 // e corregge: il server le mette nel payload, e qui non si perdono per strada.
 // Con loro le provvisorie, le domande aperte che non fermano: senza, chi verifica rifà la misura già consegnata (#1931).
+// E per chi verifica le risposte del manutentore alle domande di processo (#2704.2).
 function conDecisioni(ctx) {
   const lista = (k) => (Array.isArray(ctx && ctx[k]) && ctx[k].length ? { [k]: ctx[k] } : {});
-  return { ...lista('decisioni'), ...lista('provvisorie') };
+  return { ...lista('decisioni'), ...lista('provvisorie'), ...lista('risposteManutentore') };
 }
 // Il codice della busta che il server mette attorno ai testi del fascicolo (#1514): senza, chi lavora non sa dove finiscono.
 export function conBusta(ctx) {

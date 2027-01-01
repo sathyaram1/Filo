@@ -96,7 +96,8 @@
     // su più aperture della scheda.
     resetHistory(state);
     if (thread.length > 1 && Onb?.RESUME_NOTE) bubblesEl.appendChild(stepTrace(Onb.RESUME_NOTE));
-    for (const m of thread) {
+    for (const [i, m] of thread.entries()) {
+      for (const p of posate) if (p.dopo === i) bubblesEl.appendChild(p.bolla);
       const role = m.role === 'filo' ? 'filo' : 'user';
       pushHistory({ role, text: m.text });
       const bolla = makeBubble({ role, text: m.text, markdown: role === 'filo' });
@@ -111,10 +112,29 @@
         bolla.appendChild(wrap);
       }
     }
+    for (const p of posate) if (p.dopo >= thread.length) bubblesEl.appendChild(p.bolla);
     const ultimo = thread[thread.length - 1];
     if (state.fermato && ultimo && ultimo.role !== 'filo' && segnaFermato) segnaFermato();
     if (Cambi && segni.length) Cambi.rimetti(bubblesEl, segni);
     bubblesEl.scrollTop = bubblesEl.scrollHeight;
+  }
+
+  // I messaggi della salute del computer arrivati con un'intervista lasciata a metà a schermo: stanno nel filo, che qui non
+  // si vede, e senza questo la proposta non la leggerebbe nessuno (#4268).
+  let posate = [];
+  function posaSalute(m) {
+    const s = m && m.salute;
+    if (!s || !onboardingActive || posate.some((p) => p.chiave === `${s.id}|${s.tipo}|${s.voce || ''}`)) return;
+    const giu = bubblesEl.scrollHeight - bubblesEl.scrollTop - bubblesEl.clientHeight < 40;
+    const bolla = makeBubble({ role: 'filo', text: String(m.testo || ''), markdown: true });
+    posate.push({ chiave: `${s.id}|${s.tipo}|${s.voce || ''}`, bolla, dopo: bubblesEl.querySelectorAll('.dash-bubble:not(.dash-salute)').length });
+    bubblesEl.appendChild(bolla);
+    global.SN_DASH_SALUTE.monta(bolla, s);
+    if (giu) bubblesEl.scrollTop = bubblesEl.scrollHeight;
+  }
+  async function riprendiSalute() {
+    const r = await send({ type: MSG.SALUTE_COMPUTER, cosa: 'aperta' }).catch(() => null);
+    if (r && r.ok) posaSalute(r.messaggio);
   }
 
   // Apre (o riprende) l'intervista. Se l'ultimo messaggio è dell'utente (ha
@@ -126,7 +146,10 @@
     segnaPagina(!!state.rifatta);
     if (allApertura) allApertura();
     goThread();
+    posate = [];
     renderOnboardingThread(state);
+    // Un'intervista rifatta sta in una pagina sua: lì il filo col messaggio c'è ancora altrove.
+    if (!state.rifatta) riprendiSalute();
     showSkipOnboarding();
     inputEl.focus();
     const last = (state.thread || [])[(state.thread || []).length - 1];
@@ -681,6 +704,7 @@
     isActive: () => onboardingActive,
     fetchOnboarding,
     openOnboarding,
+    posaSalute,
     onboardingUpdated,
     onboardingClosing,
     onboardingDone,

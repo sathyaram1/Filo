@@ -104,6 +104,7 @@ function togliDaiTurni(id, wcId) {
 const NOTA_SEGUITO ='[L\'utente ha scritto questo mentre lavoravi alla sua richiesta di prima.]';
 
 module.exports = {
+  occupato: () => turniInCorso.size > 0,
   turnoAccoglienzaInVolo,
   claimOnboardingResume,
   releaseOnboardingResume,

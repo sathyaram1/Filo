@@ -19,6 +19,7 @@ const FINESTRA_VOLUTA = {
   'scripts/lancia-electron.mjs': [1, 'il comando apre una finestra di Electron da guardare'],
   'src/main/services/barraSiti.js': [1, 'apre un programma che la persona ha messo nella barra'],
   'src/main/aggiornamentoDisco.js': [1, 'l\'installatore, che riapre Filo'],
+  'src/main/services/portaPassword/browser.js': [1, 'apre il browser da cui l\'utente porta le password'],
 };
 
 // Chi prende child_process intero: non lancia niente di suo.

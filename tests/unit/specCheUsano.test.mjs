@@ -96,7 +96,7 @@ test('un ramo che cambia solo un aiuto dei test lancia gli spec che lo usano, e 
     g('checkout', '-q', '-b', 'lavoro');
     scrivi('tests/agent/provaPreparazione.mjs', 'export const preparaFilo = () => 2;\n');
     g('add', '-A'); g('commit', '-qm', 'aiuto');
-    const { changed } = cambiatiPerLaScelta({ base: 'main', marker: null, root: dir });
+    const changed = cambiatiPerLaScelta({ base: 'main', root: dir });
     const { specs, soloCommenti, troppoLarghi } = specDellaScelta({ changed, base: 'main', root: dir });
     assert.deepEqual(specs.sort(), ['tests/prova-da-utente', 'tests/prova-da-utente-filo']);
     assert.equal(motivoDellaScelta({ changed, soloCommenti, troppoLarghi, specs: specs.length }), '');

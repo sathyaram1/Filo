@@ -92,7 +92,7 @@ finché il ramo non cambia.
   sotto-agente.
 - I sotto-agenti si lanciano in primo piano (`run_in_background: false`), più d'uno nello stesso messaggio se sono
   indipendenti.
-- `finish:check` che esce 40 è «a metà»: rilancialo, riprende da dove era.
+- `finish:check` o `prova-test-nuovi` che esce 40 è «a metà»: rilancialo, riprende da dove era.
 - Il battito lo tiene dispatch. Venti minuti senza un passo tuo o di un tuo processo, e il lavoro ti viene tolto.
 
 ## Gli esiti del canale, consegne e rilascio

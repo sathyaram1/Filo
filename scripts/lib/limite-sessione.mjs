@@ -72,7 +72,7 @@ export function testoLimite(stato) {
     const utile = Math.max(0, resta - MARGINE_RILASCIO_MIN);
     return `LIMITE DELLA SESSIONE: questa sessione cloud ha ${ore(stato.etaMin)} e si spegne da sola verso le ${ore(stato.durataMin)}, `
       + `senza preavviso: restano circa ${resta} minuti. Se lavori un biglietto, aggiorna adesso il piano e consegnalo (deliver piano), e `
-      + `non lanciare niente che non finisca entro ${utile} minuti (finish:check si ferma da sé in tempo). Se il lavoro non ci sta, `
+      + `non lanciare niente che non finisca entro ${utile} minuti (finish:check e prova-test-nuovi si fermano da sé in tempo; se manca solo la prova dei test nuovi, consegna lo stesso coi file non provati elencati). Se il lavoro non ci sta, `
       + `consegna il piano e ${ripresa}`;
   }
   return `LIMITE DELLA SESSIONE: restano circa ${resta} minuti prima che la sessione si spenga da sola. Se lavori un biglietto e non `

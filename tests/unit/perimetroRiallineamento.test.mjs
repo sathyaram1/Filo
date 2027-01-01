@@ -63,7 +63,6 @@ Object.assign(process.env, {
 const { emit, serverCtx, esaminaShaVerificato, perimetroNote } = await import('../../scripts/dispatch.mjs');
 const { readMarker } = await import('../../scripts/lib/routine-role.mjs');
 const { reportDelRiallineamento } = await import('../../scripts/lib/verifier-scope.mjs');
-const { cambiatiPerLaScelta } = await import('../../scripts/lib/confronto-con-main.mjs');
 
 test.after(() => { for (const d of [BASE, STRUMENTI, TEMP]) { try { togliCartella(d); } catch (_) {} } });
 
@@ -87,22 +86,19 @@ test('il commit «verificato» che è la punta riallineata non promette un diff,
   assert.match(r.instructions, /Il confronto manca: dichiaralo nella critica/);
   assert.ok(!r.instructions.includes(`git diff ${RIALLINEATO}..HEAD`), 'un diff vuoto non si consegna come confronto');
   assert.match(r.instructions, /> conflitto in b\.js/);
-  assert.equal(readMarker(copia).dal, undefined, 'finish:check non deve scegliere gli spec da un confronto vuoto');
+  assert.equal(readMarker(copia).dal, undefined);
   assert.match(r.err, /è la punta del ramo/);
 });
 
-test('#3723: la punta che il riallineamento non ha mosso è un confronto vero: niente da leggere, e finish:check corre solo gli unit', () => {
+test('#3723: la punta che il riallineamento non ha mosso è un confronto vero: niente da leggere e niente da provare', () => {
   const reportRebase = reportDelRiallineamento('Nessuna modifica: la base era già aggiornata.', { dal: RIALLINEATO, punta: RIALLINEATO });
   const r = consegna({ shaVerificato: RIALLINEATO, reportRebase });
   assert.match(r.instructions, /Il riallineamento non ha cambiato niente/);
-  assert.match(r.instructions, /Restano gli unit/);
+  assert.doesNotMatch(r.instructions, /finish:check|gli unit/, 'li ha già lanciati chi ha rifatto la base (#4553)');
   assert.doesNotMatch(r.instructions, /Il confronto manca/);
   assert.match(r.instructions, /> Nessuna modifica: la base era già aggiornata\./);
-  assert.match(r.err, /non ha cambiato niente, restano gli unit/);
+  assert.match(r.err, /il riallineamento non ha cambiato niente/);
   assert.equal(readMarker(copia).dal, RIALLINEATO);
-  const scelta = cambiatiPerLaScelta({ base: 'origin/main', marker: readMarker(copia), root: copia });
-  assert.deepEqual(scelta.changed, [], 'gli spec del ramo li ha già corsi la verifica su questo commit');
-  assert.match(scelta.nota, /quindi corro solo gli unit/);
 });
 
 const INVARIATO = () => ({ shaVerificato: RIALLINEATO, reportRebase: reportDelRiallineamento('Fatto.', { dal: RIALLINEATO, punta: RIALLINEATO }) });
@@ -118,7 +114,6 @@ test('#3928: a punta ferma il giro si chiude senza rilievi solo se anche il serv
     assert.doesNotMatch(p, CHIUDI, nome);
     assert.match(p, /Resta la parte del server/, nome);
     assert.match(p, /log --merges --remerge-diff origin\/main\.\.HEAD/, nome);
-    assert.match(p, /Restano gli unit/, nome);
   }
   // La stessa porta quando il rebase dichiarato manca dall'app: il server può essere andato avanti lo stesso.
   const base = { scartato: 'punta', baseVecchia: true };
@@ -134,20 +129,6 @@ test('#3928: a punta ferma i file che il server elenca restano da provare, senza
     assert.match(p, /Restano anche i file che il server elenca/);
     assert.match(p, /`b\.js`/);
     assert.doesNotMatch(p, CHIUDI);
-  }
-});
-
-test('#3928: a punta ferma un main che intanto va in conflitto col lavoro non fa correre spec', () => {
-  consegna(INVARIATO());
-  const prima = git(copia, ['rev-parse', 'refs/remotes/origin/main']);
-  git(altro, ['checkout', '-q', 'main']);
-  const inConflitto = commit(altro, 'b.js', 'main tocca lo stesso file\n', 'arrivato dopo');
-  try {
-    git(copia, ['fetch', '-q', altro, `${inConflitto}:refs/remotes/origin/main`]);
-    const scelta = cambiatiPerLaScelta({ base: 'origin/main', marker: readMarker(copia), root: copia });
-    assert.deepEqual(scelta.changed, [], scelta.nota);
-  } finally {
-    git(copia, ['update-ref', 'refs/remotes/origin/main', prima]);
   }
 });
 
@@ -178,7 +159,7 @@ test('un commit verificato che origin non ha: il compito lo dice e indica come r
   const r = consegna({ shaVerificato: ignoto });
   assert.match(r.instructions, /in questa copia non c'è e da origin non è arrivato/);
   assert.match(r.instructions, new RegExp(`git fetch origin ${ignoto}`));
-  assert.equal(readMarker(copia).dal, ignoto, 'finish:check ritenta da sé, e dice se non arriva');
+  assert.equal(readMarker(copia).dal, ignoto);
 });
 
 test('senza git che risponde non si scarta niente: non aver potuto guardare non è un commit sbagliato', () => {

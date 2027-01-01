@@ -122,8 +122,12 @@
 
   const quante = (n, una, tante) => (n === 1 ? `1 ${una}` : `${n} ${tante}`);
 
-  async function importa() {
-    const f = await chiedi('importaScegli');
+  // Da un altro browser Filo apre la sua scheda del sì; senza uno supportato resta il file.
+  const daBrowser = () => (dati.browser ? chiedi('porta').then((r) => { if (!r.ok) flash(erroreDi(r)); }) : importa());
+  const nomeImporta = () => (!dati.browser ? 'Importa da un file' : `Importa da ${dati.browser.nome || 'un altro browser'}`);
+
+  async function importa(file) {
+    const f = await (file ? chiedi('importaFile', { file }) : chiedi('importaScegli'));
     if (f.annullato) return;
     if (!f.ok) { flash(erroreDi(f)); return; }
     const saltate = f.senzaSito + f.senzaPassword + f.scartate;
@@ -154,6 +158,58 @@
 
   // ── Il modulo di una voce ─────────────────────────────────────────────────
 
+  // Le password diverse che avevano gli altri browser: coperte finché non le si chiede, e mai proposte nei siti.
+  const nomeAltra = (a) => (a.da ? `In ${a.da} era diversa` : 'Quella che aveva Filo');
+
+  async function usaAltra(chi) {
+    const r = await chiedi('usaAltra', chi);
+    flash(r.ok ? 'Password scambiata.' : erroreDi(r), r.ok ? ['Annulla', () => chiedi('usaAltra', chi)] : null);
+  }
+  async function togliAltra(chi) {
+    const r = await chiedi('togliAltra', chi);
+    flash(r.ok ? 'Password tolta.' : erroreDi(r), r.ok ? ['Annulla', () => chiedi('rimettiAltra', chi)] : null);
+  }
+  async function copiaAltra(chi) {
+    const r = await chiedi('copiaAltra', chi);
+    flash(r.ok ? 'Password negli appunti per un minuto.' : erroreDi(r));
+  }
+
+  function rigaAltra(m, a) {
+    const chi = { id: m.id, quale: a.id };
+    const el = crea('div', 'pw-altra');
+    const b = crea('button', '', NASCOSTO);
+    b.type = 'button';
+    b.title = 'Mostra';
+    const r = { el, bottone: b, chiara: false, timer: null };
+    b.addEventListener('click', async () => {
+      if (r.chiara) { copriAltra(r); return; }
+      const v = await chiedi('mostraAltra', chi);
+      if (!v.ok) { flash(erroreDi(v)); return; }
+      if (aperta !== m || !el.isConnected) return;
+      r.chiara = true;
+      b.textContent = v.password;
+      b.title = 'Nascondi';
+      clearTimeout(r.timer);
+      r.timer = setTimeout(() => copriAltra(r), MOSTRATO_MS);
+    });
+    el.append(crea('span', '', nomeAltra(a)), b);
+    vociDi.set(el, () => [['Usa questa', () => usaAltra(chi)], ['Copia', () => copiaAltra(chi)], ['Togli', () => togliAltra(chi)]]);
+    return r;
+  }
+
+  function segnaAltre(m) {
+    for (const r of m.altre || []) { clearTimeout(r.timer); r.el.remove(); }
+    m.altre = (m.x.altre || []).map((a) => rigaAltra(m, a));
+    m.el.querySelector('.pw-piede').before(...m.altre.map((r) => r.el));
+  }
+
+  function copriAltra(r) {
+    clearTimeout(r.timer);
+    r.chiara = false;
+    r.bottone.textContent = NASCOSTO;
+    r.bottone.title = 'Mostra';
+  }
+
   const nascosto = (c) => !!c.coperto;
   function inChiaro(c, si) {
     if (c.come !== 'segreto') return;
@@ -180,6 +236,7 @@
   function copri(m) {
     clearTimeout(m.timer);
     if (m.nuovo) return;
+    for (const r of m.altre || []) copriAltra(r);
     for (const c of m.campi.values()) {
       if (!c.come || c.coperto) continue;
       // Una modifica a metà resta scritta, coperta: si salva quando l'utente esce dal campo.
@@ -283,6 +340,7 @@
     m.vale.setAttribute('role', 'status');
     piede.append(m.errore, m.vale);
     m.el.appendChild(piede);
+    if (!nuovo) segnaAltre(m);
     copri(m);
     return m;
   }
@@ -399,10 +457,21 @@
   });
   // Trascinata in una chat, una voce arriverebbe a un modello.
   document.addEventListener('dragstart', (e) => e.preventDefault());
+  // Il file con le password lasciato qui si importa; da buttarlo lo si chiede, perché qui nessuno l'ha ancora detto.
+  const conFile = (e) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  document.addEventListener('dragover', (e) => { if (conFile(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+  document.addEventListener('drop', (e) => {
+    if (!conFile(e)) return;
+    e.preventDefault();
+    const file = e.dataTransfer.files[0] && window.filo.percorsoDelFile(e.dataTransfer.files[0]);
+    if (file) importa(file);
+  });
 
   // ── Disegno ───────────────────────────────────────────────────────────────
 
   const sezioni = new Map();
+  const bImporta = crea('button', 'sn-btn sn-btn-secondary');
+  bImporta.type = 'button';
   function sezione(chiave, titolo, bottoni) {
     const el = crea('section', 'pw-sezione');
     el.id = `sez-${chiave}`;
@@ -418,7 +487,11 @@
   }
   for (const t of TIPI) {
     const b = [bottone(PARTI[t].aggiungi, 'sn-btn-secondary', () => nuova(t))];
-    if (t === 'accessi') b.unshift(bottone('Importa da Chrome', 'sn-btn-secondary', () => importa()));
+    if (t === 'accessi') {
+      bImporta.addEventListener('click', daBrowser);
+      vociDi.set(bImporta, () => (dati && dati.browser ? [['Importa da un file…', () => importa()]] : []));
+      b.unshift(bImporta);
+    }
     sezione(t, PARTI[t].titolo, b).vuota.textContent = PARTI[t].vuota;
   }
   sezione('esclusi', 'Siti dove non chiede di salvare', []);
@@ -468,7 +541,10 @@
         const m = aperta && aperta.id === x.id ? aperta : null;
         if (!m) return;
         // Cambiata altrove: si aggiornano i campi che l'utente non sta toccando.
+        const scambiata = JSON.stringify(m.x.altre) !== JSON.stringify(x.altre);
         m.x = x;
+        // Scambiata la password, quella scoperta qui sopra non è più la sua.
+        if (scambiata) { segnaAltre(m); copri(m); }
         for (const c of m.campi.values()) if (!c.come && c.el.value === c.prima && document.activeElement !== c.el) c.el.value = c.prima = String(x[c.chiave] || '');
       };
       return r;
@@ -512,24 +588,49 @@
     $('avviso').hidden = !testo;
   }
 
+  // Solo le voci di un numero cliccato nel conto dell'importazione.
+  const PORTATE = {
+    nuove: (n) => quante(n, 'password portata qui', 'password portate qui'),
+    uguali: (n) => quante(n, 'password che c’era già', 'password che c’erano già'),
+    diverse: (n) => quante(n, 'password che nell’altro browser era diversa', 'password che nell’altro browser erano diverse'),
+  };
+  let quali = '';
+  function segnaPortate() {
+    const ids = quali && dati.portate ? dati.portate[quali] : null;
+    if (!ids) quali = '';
+    $('portate').hidden = !quali;
+    if (!quali) return null;
+    const ci = dati.accessi.filter((x) => ids.includes(x.id));
+    $('portate').replaceChildren(crea('span', '', PORTATE[quali](ci.length)), bottone('Mostra tutte', 'sn-btn-secondary', () => {
+      history.replaceState(null, '', location.pathname);
+      quali = '';
+      disegna();
+    }));
+    return new Set(ids);
+  }
+
   function disegna() {
     if (!dati) return;
     avviso();
+    const solo = segnaPortate();
+    bImporta.textContent = nomeImporta();
+    bImporta.title = dati.browser ? `Filo le prende da ${dati.browser.nome || 'lì'}` : '';
     const scrive = dati.stato.disponibile && !dati.incognito;
     let tot = 0;
     for (const t of TIPI) {
       const p = PARTI[t];
-      const l = dati[t].filter((x) => (aperta && aperta.id === x.id) || passa(p.nome(x), p.dettaglio(x), x.origine))
+      const l = (solo && t !== 'accessi' ? [] : dati[t])
+        .filter((x) => (aperta && aperta.id === x.id) || ((!solo || solo.has(x.id)) && passa(p.nome(x), p.dettaglio(x), x.origine)))
         .sort((a, b) => p.ordine(a).localeCompare(p.ordine(b), 'it'));
       const n = metti(t, t, l, rigaVoce(t));
       const s = sezioni.get(t);
       s.vuota.hidden = !!n;
-      s.el.hidden = !n && (!!filtro || !scrive);
+      s.el.hidden = !n && (!!filtro || !!solo || !scrive);
       for (const b of s.bottoni) b.hidden = !scrive;
       tot += n;
     }
-    const e = metti('esclusi', '', dati.mai.filter((x) => passa(x.sito)), rigaEsclusa);
-    const c = metti('cancellate', '', dati.cestino.filter((x) => passa(PARTI[x.tipo].nome(x), PARTI[x.tipo].dettaglio(x))), rigaCancellata);
+    const e = metti('esclusi', '', dati.mai.filter((x) => !solo && passa(x.sito)), rigaEsclusa);
+    const c = metti('cancellate', '', dati.cestino.filter((x) => !solo && passa(PARTI[x.tipo].nome(x), PARTI[x.tipo].dettaglio(x))), rigaCancellata);
     sezioni.get('esclusi').el.hidden = !e;
     sezioni.get('cancellate').el.hidden = !c;
     for (const k of ['esclusi', 'cancellate']) { sezioni.get(k).vuota.hidden = true; for (const b of sezioni.get(k).bottoni) b.hidden = !scrive || !!filtro; }
@@ -553,9 +654,11 @@
     document.body.dataset.pronto = '1';
   }
 
-  // #voce=<id>, #nuova=<tipo>&sito=<origine>, #accessi, #indirizzi, #carte, #esclusi, #cancellate
+  // #voce=<id>, #nuova=<tipo>&sito=<origine>, #portate=<quali>, #accessi, #indirizzi, #carte, #esclusi, #cancellate
   function vaiAllAncora() {
     const h = new URLSearchParams(location.hash.slice(1));
+    const q = h.get('portate') || '';
+    if (Object.hasOwn(PORTATE, q) || quali) { quali = Object.hasOwn(PORTATE, q) ? q : ''; disegna(); if (quali) return; }
     const id = h.get('voce');
     if (id) {
       const t = TIPI.find((x) => dati[x].some((v) => v.id === id));
@@ -574,6 +677,7 @@
     // Un segreto non resta a schermo in una scheda che nessuno guarda. Lo dice il main: qui `document.hidden` resta falso.
     if (m && m.type === MSG.TAB_IN_VISTA && m.inVista === false && aperta) copri(aperta);
   });
-  window.addEventListener('hashchange', () => { if (dati) vaiAllAncora(); });
+  // Riletto: il conto dell'importazione nasce dopo che le voci sono cambiate.
+  window.addEventListener('hashchange', () => carica().then(() => { if (dati) vaiAllAncora(); }));
   carica().then(() => { if (dati) vaiAllAncora(); });
 })();

@@ -23,7 +23,7 @@ dirne la sede. La lettura del diff qui non si lancia.
 <!-- includi: _cornice-feedback.md -->
 
 Se `payload.history` non è vuoto e la cartella c'è, rilancia in sottofondo
-`npx playwright test tests/verifica/<numero>`. Se Filo da qui non
-si apre, giudica su codice e `npm run test:unit` e dichiaralo nella critica.
+`npx playwright test tests/verifica/<numero>`. Se Filo da qui non si apre, giudica sul codice e sui suoi unit, e dichiaralo
+nella critica.
 
 <!-- includi: _critica-e-livelli.md -->
