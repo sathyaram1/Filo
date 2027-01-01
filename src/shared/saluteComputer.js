@@ -13,10 +13,13 @@
   const GB = 1024 ** 3;
   const GIORNO = 24 * 60 * 60 * 1000;
   const GIORNI_CUSTODIA = 30;
-  const PREDEFINITA = Object.freeze({ acceso: true, ogniGiorni: 7, windows: true, driver: true, bios: true, programmi: true });
-  // Il gruppo del piano e il suo interruttore nelle Preferenze.
-  const INTERRUTTORI = Object.freeze({ windows: 'windows', driver: 'driver', bios: 'bios', programma: 'programmi' });
-  const LIMITI = Object.freeze({ ogniGiorni: [1, 90] });
+  // `ricerca`: il modello guarda le cartelle grosse che nessuna regola spiega, e spende al più `spesaMax` dollari al mese.
+  const PREDEFINITA = Object.freeze({ acceso: true, ogniGiorni: 3, windows: true, driver: true, bios: true, daTogliere: true, ricerca: true, spesaMax: 0.3, spazio: true, aggiornamenti: true, programmi: true, password: true });
+  // Il gruppo del piano e il suo interruttore nelle Preferenze (#4269).
+  const INTERRUTTORI = Object.freeze({ windows: 'windows', driver: 'driver', bios: 'bios', programma: 'daTogliere' });
+  const LIMITI = Object.freeze({ ogniGiorni: [1, 90], spesaMax: [0.05, 20] });
+  // Ciò di cui Filo parla da solo, ognuno col suo interruttore (#4270).
+  const ARGOMENTI = Object.freeze({ spazio: 'lo spazio sul disco', aggiornamenti: 'gli aggiornamenti che non riescono', programmi: 'i programmi che arrivano o ripartono da soli', password: 'i file con le password' });
   const FRA_PROPOSTE = 30 * GIORNO;
 
   // L'elenco chiuso: un tipo che non sta qui non entra nel piano, qualunque cosa dica il modello.
