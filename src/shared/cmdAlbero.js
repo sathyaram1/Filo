@@ -540,7 +540,7 @@
   const alberi = (cmd, c) => letture(cmd, c).map((cc) => alberoDi(cmd, cc));
   function alberoDi(cmd, cc) {
     const commenti = [];
-    try { return Object.assign(leggiPosix(cmd, { dash: !!cc.senzaAnsi, zsh: cc.shell === 'zsh', commenti }), { commenti }); } catch (e) { if (e instanceof NonSiLegge) return null; throw e; }
+    try { return Object.assign(leggiPosix(cmd, { dash: !!cc.senzaAnsi, commenti }), { commenti }); } catch (e) { if (e instanceof NonSiLegge) return null; throw e; }
   }
 
   // La riga senza i commenti; com'è scritta se non si legge, o se le sue letture li mettono in posti diversi.
