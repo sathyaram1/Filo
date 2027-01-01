@@ -304,14 +304,9 @@
       },
     },
     SCRIVI_NELLA_PAGINA: {
-      // Con dentro dati dell'utente che il modello aveva nel contesto (`_exfil`, dal main) chiede come un link che li porta fuori;
-      // una scelta che il sito manda appena cambia, o un interruttore che Filo non riconosce (`_bersaglio`, dalle regole
-      // fisse), chiede come il clic.
-      costo: (a) => {
-        const b = a && a._bersaglio;
-        const invio = b && /^(invio|ignoto)$/.test(b.genere) && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 3 ? b.costo : 0;
-        return Math.max(a && a._exfil ? 2 : 0, invio);
-      },      // Quello che Filo scrive in un campo lo legge il sito: passa dalla porta delle uscite come ogni testo che esce.
+      // Il sito legge il campo mentre si scrive; una scelta che manda appena cambia costa come un invio.
+      costo: (a) => Math.max(2, costoDelBersaglio(a)),
+      fatti: fattiDelBersaglio,      // Quello che Filo scrive in un campo lo legge il sito: passa dalla porta delle uscite come ogni testo che esce.
       uscita: (a) => String((a && (a.testo ?? a.text)) ?? ''),      describe: (a) => {
         const b = (a && a._bersaglio) || {};
         return [b.scelta ? 'Scegliere ' : 'Scrivere ', cit(String((a && a.testo) ?? '')), b.etichetta ? ' nel campo ' : ' in un campo', ...(b.etichetta ? [cit(b.etichetta)] : []),
