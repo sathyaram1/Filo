@@ -178,7 +178,7 @@ async function azioneComandoFinestra(action, { sender }) {
     return { executed: r.ok, kept: false, output: { window: cmd, ...(r.gia ? { gia: true } : {}) } };
   }
   if (Scaricamenti.COMANDI[cmd]) {
-    const r = Scaricamenti.esegui(win, cmd, action.cerca);
+    const r = await Scaricamenti.esegui(win, cmd, action.cerca);
     return { executed: r.ok, kept: false, output: { window: cmd, ...(r.ok ? {} : { error: r.error }), ...(r.fra > 1 ? { fra: r.fra } : {}) } };
   }
   // Da quale strada (#1468): l'Aiuto lo conta chi lo apre.
