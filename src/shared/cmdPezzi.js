@@ -84,7 +84,7 @@
     let crudo = false; // dopo `--%`
     let documenti = []; // i `<<FINE` di cui si aspetta il testo
     let tubo = false;
-    let mio = { verso: [], file: [] }; // il pezzo che si sta leggendo
+    let mio = nuovo(); // il pezzo che si sta leggendo
     let ultimo = null;
     let sorgenti = []; // chi ha davanti un tubo aperto
     let parentesi = null; // chi usa `<(…)` o `>(…)`
