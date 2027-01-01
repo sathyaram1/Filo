@@ -203,26 +203,57 @@
     const dir = ultimo(p.dove);
     const nome = nomePiatto(p);
     const prima = nome.split(' ')[0];
+    const pacchetto = delNegozio(p) && p.chiave ? `${p.chiave.toLowerCase()}!` : '';
     let t = null;
     for (const u of uso) {
-      const q = String(u.nome || '').toLowerCase();
-      const lnk = q.endsWith('.lnk') ? S().piatto(ultimo(q).slice(0, -4)) : '';
-      const suoNome = prima.length > 2 && (` ${S().piatto(q)} `.includes(` ${prima} `) || (prima.length > 3 && !q.includes('\\') && q.includes(prima)));
-      if (suoNome || (suo && ultimo(q) === suo) || (dir.length > 2 && q.includes(`\\${dir}\\`)) || (lnk.length > 2 && (nome.includes(lnk) || lnk.includes(nome)))) t = Math.max(t || 0, Number(u.quando) || 0);
+      const { q, piatta, fine, lnk } = usoLetto(u);
+      const suoNome = prima.length > 2 && (piatta.includes(` ${prima} `) || (prima.length > 3 && !q.includes('\\') && q.includes(prima)));
+      if (suoNome || (pacchetto && q.startsWith(pacchetto)) || (suo && fine === suo) || (dir.length > 2 && q.includes(`\\${dir}\\`)) || (lnk.length > 2 && (nome.includes(lnk) || lnk.includes(nome)))) t = Math.max(t || 0, Number(u.quando) || 0);
     }
     return t;
+  }
+  // Centinaia di programmi per centinaia di righe: ogni riga si normalizza una volta sola.
+  const usiLetti = new WeakMap();
+  function usoLetto(u) {
+    if (!usiLetti.has(u)) {
+      const q = String(u.nome || '').toLowerCase();
+      usiLetti.set(u, { q, piatta: ` ${S().piatto(q)} `, fine: ultimo(q), lnk: q.endsWith('.lnk') ? S().piatto(ultimo(q).slice(0, -4)) : '' });
+    }
+    return usiLetti.get(u);
   }
   /** 'mai' solo se si è letto l'uso di chiunque può averlo aperto: nel dubbio «non si sa». */
   function uso(p, { uso: letto = [], altri = null, predefinito = '' } = {}) {
     const t = usatoIl(p, letto);
     if (t) return { stato: 'usato', quando: t };
-    const soloMio = p.ramo === 'HKCU' || altri === 0;
+    const soloMio = MIEI.has(p.ramo) || altri === 0;
     const apre = predefinito && S().piatto(predefinito).includes(nomePiatto(p).split(' ')[0]);
-    return { stato: t === null && letto.length && soloMio && !apre && (p.dove || p.icona) ? 'mai' : 'ignoto', quando: null };
+    return { stato: t === null && letto.length && soloMio && !apre && (p.dove || p.icona || delNegozio(p)) ? 'mai' : 'ignoto', quando: null };
   }
+
+  // ── Il Microsoft Store ──────────────────────────────────────────────────────
+  // I suoi programmi non stanno nel registro: la lettura ne dà il pacchetto, e il nome solo se Windows lo mostra in Start.
+  const delNegozio = (p) => p.ramo === 'NEGOZIO';
+  const nomeDalPacchetto = (t) => String(t || '').split('.').pop().replace(/([a-z])(?=[A-Z0-9])|([A-Z])(?=[A-Z][a-z])/g, '$1$2 ').trim();
+  /** Una lettura coi programmi dello Store al loro posto: fra gli installati, e con un id nell'elenco per il modello. */
+  function conNegozio(l) {
+    const suoi = [];
+    const programmi = (l.programmi || []).map((p) => {
+      if (p.id) return p;
+      const v = {
+        id: `s-${(p.pacchetto || p.nome).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(-56)}`, nome: p.titolo || nomeDalPacchetto(p.nome), ramo: 'NEGOZIO', chiave: p.pacchetto || '',
+        editore: String(p.nome).split('.')[0], dove: '', icona: '', togli: '', quieto: '',
+      };
+      suoi.push(v);
+      return { ...p, id: v.id, nome: v.nome, ultimoUso: usatoIl(v, l.uso || []) || p.ultimoUso || null };
+    });
+    return { ...l, programmi, installati: [...(l.installati || []), ...suoi] };
+  }
+
   // La chiave del registro che il copione coi poteri accetta. Chi non ci passa non entra nel piano: lì fermerebbe il giro.
   const chiaveBuona = (t) => /^[^\\"`$\u0000-\u001f]{1,255}$/.test(String(t));
+  const pacchettoBuono = (t) => /^[A-Za-z0-9.-]{3,50}_[a-z0-9]{13}$/.test(String(t));
   function come(p) {
+    if (delNegozio(p)) return pacchettoBuono(p.chiave) ? 'negozio' : '';
     if (!chiaveBuona(p.chiave)) return '';
     const exe = ultimo((/^\s*"([^"]+)"/.exec(p.togli || '') || /^\s*(.+?\.exe)/i.exec(p.togli || '') || [])[1]);
     if (p.msi && /^\{[0-9A-F-]{36}\}$/i.test(p.chiave)) return 'msi';
