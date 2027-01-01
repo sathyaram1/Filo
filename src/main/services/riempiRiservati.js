@@ -36,9 +36,11 @@ const haPosto = (s) => typeof s === 'string' && s.search(POSTO) >= 0;
 const NON_SO = {
   niente: 'nelle cose lette adesso non trovo il dato da mettere al posto di [dato riservato]: rileggi la pagina o il documento e riprova',
   troppi: 'in quello che hai letto per ultimo ci sono più dati riservati: rifai la stessa azione dicendo quale, con le parole che gli '
-    + 'stanno accanto nel testo, così: [dato riservato: codice di verifica]',
+    + 'stanno accanto nel testo, così: [dato riservato: codice di verifica]. Se sono uguali, col suo posto nel testo, [dato riservato: '
+    + 'secondo] o [dato riservato: ultimo], o tutti insieme, [dato riservato: tutti]',
   quale: 'da quelle parole non capisco quale dei dati riservati: usa quelle che nel testo letto stanno accanto a quello giusto e non agli '
-    + 'altri, così: [dato riservato: codice di verifica]. Se non bastano, di\' all\'utente di copiarlo a mano da lì',
+    + 'altri, così: [dato riservato: codice di verifica], o il suo posto nel testo, così: [dato riservato: secondo], [dato riservato: '
+    + 'ultimo], [dato riservato: tutti]. Se non bastano, di\' all\'utente di copiarlo a mano da lì',
   comando: 'al posto di [dato riservato] Filo mette il valore solo in un comando semplice che resta su questo computer: copiarlo negli '
     + 'appunti, scriverlo in un file di testo della cartella personale che non si sincronizza, cercarlo fra i file. Scrivilo fra '
     + 'virgolette semplici, da solo nel comando',
