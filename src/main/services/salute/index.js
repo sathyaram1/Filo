@@ -569,7 +569,7 @@ async function rimettiTutto() {
 
 module.exports = {
   imposta, avvia, controlla, guarda, proponi, sistema, ferma, annulla, rifai, tolti, rimetti, lascia, riammetti, rifiuta, dubbio,
-  vista, dove, perPreferenze, toglieDaNonToccare, inBreve, rimettiTutto,
-  _azzera() { stato = null; inAttesa = null; alLavoro = false; fermate.clear(); },
+  vista, dove, aperta, perPreferenze, toglieDaNonToccare, inBreve, rimettiTutto,
+  _azzera() { stato = null; inAttesa = null; alLavoro = false; trovataAMeta = null; fermate.clear(); },
 };
 globalThis.SN_SALUTE_MAIN = module.exports;
