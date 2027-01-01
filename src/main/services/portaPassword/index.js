@@ -386,4 +386,4 @@ async function apri(win) {
 
 const ripulisci = () => raccolta().ripulisci();
 
-module.exports = { apri, offerta, ripulisci, ultimoGiro: () => ultimo, _test: { Giro, parti, usaRaccolta: (r) => { unica = r; } } };
+module.exports = { apri, offerta, daProporre, ripulisci, ultimoGiro: () => ultimo, _test: { Giro, parti, usaRaccolta: (r) => { unica = r; } } };
