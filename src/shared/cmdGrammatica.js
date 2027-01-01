@@ -208,8 +208,7 @@
         sostituzione(tutto(this.interno(dentro)));
         return;
       }
-      const resto = s.slice(this.i, this.i + 300);
-      if (resto.startsWith('$((')) {
+      if (this.vede('$((')) {
         // In un calcolo il valore di un nome si calcola a sua volta, e può eseguire comandi: si leggono solo i numeri.
         // È un calcolo solo se le due parentesi finali chiudono le due iniziali: `$(((1)) && rm x)` è un comando.
         let f = this.i + 3;
