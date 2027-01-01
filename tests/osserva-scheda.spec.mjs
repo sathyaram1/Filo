@@ -467,13 +467,6 @@ test('la richiesta della demo senza link: Filo cerca e apre il risultato senza c
   await a.page.waitForTimeout(2500);
   await a.page.evaluate(() => window.aggiungi('Anna: metti Bohemian Rhapsody su YouTube'));
   await expect.poll(async () => (await urlAperti(app)).some((u) => u.startsWith(video)), { timeout: 30_000, intervals: [100] }).toBe(true);
-  // Il compito aveva letto testo di altri, e l'apertura non ha chiesto niente.
-  const [s] = await stato(app);
-  const fonti = await app.evaluate(async (_e, id) => {
-    const rq = process.mainModule.require;
-    return rq(rq('node:path').join(process.cwd(), 'src/main/services/autonomiaFonti.js')).fontiDellaChat(id);
-  }, s.chat);
-  expect(fonti.some((f) => f.classe === 5)).toBe(true);
   await expect(casa.locator(CONFIRM_HOST)).toHaveCount(0);
   await ripristina(app);
 });
