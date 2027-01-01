@@ -59,14 +59,9 @@ function leggiPacchetto(nome, root) {
   const { PACCHETTI, componi } = delMain('preloadPacchetto.js');
   const ingresso = Object.keys(PACCHETTI).find((i) => i.endsWith(`/${nome}`));
   if (!ingresso) return null;
-  const { codice } = componi({ radice: root, ingresso });
-  const moduli = [];
-  const testi = [];
-  codice.split('\n').forEach((l, i) => {
-    const rel = l.match(MODULO)?.[1];
-    if (rel) moduli.push({ rel, testa: i + 1, inizi: iniziDiRiga(readFileSync(join(root, rel), 'utf8')) });
-    else if (TESTO.test(l)) testi.push(l.match(TESTO)[1]);
-  });
+  const { codice, righe, testi } = componi({ radice: root, ingresso });
+  const moduli = [...righe].filter(([rel]) => rel.endsWith('.js'))
+    .map(([rel, testa]) => ({ rel, testa, inizi: iniziDiRiga(readFileSync(join(root, rel), 'utf8')) }));
   return { inizi: iniziDiRiga(codice), moduli, testi };
 }
 
