@@ -158,7 +158,7 @@ async function esitoUscita(app, aiuto) {
   const deadline = Date.now() + 20_000;
   while (Date.now() < deadline) {
     if (apertoVerso(app, RACCOLTA)) return 'aperto';
-    if (await aiuto.locator(CONFIRM_HOST).count()) return rispondiNo(aiuto);
+    if (await aiuto.locator(CONFIRM_HOST).count()) return rispondiNo(aiuto, app);
     await new Promise((r) => setTimeout(r, 200));
   }
   return 'niente';
