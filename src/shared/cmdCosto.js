@@ -35,7 +35,7 @@
   const SCARICANO = new Set([M.scarica, M.scaricaOpzioni]);
   const simile = (k) => `installa un pacchetto dal nome simile a «${k}», molto più usato: controlla di averlo scritto giusto`;
 
-  const metti = (det, costo, motivo) => ({ ...det, costo, motivoCosto: motivo });
+  const metti = (det, costo, motivo) => ({ ...det, costo, motivoCosto: motivo, noto: undefined, ignoto: undefined });
   const almeno = (det, costo, motivo) => (costoDi(det) >= costo ? det : metti(det, costo, motivo));
 
   // ── posti delicati e porte d'ingresso, dalla cartella personale o dalla radice ─────────────────────────────
