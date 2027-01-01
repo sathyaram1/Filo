@@ -208,11 +208,11 @@ test('un testo dato a un comando che apre l\'editor chiede: vi e vim eseguono i 
   }
   chiedono(POSIX, [`x=commit; git $x ${E}`, `echo commit; git $_ ${E}`]);
   chiedono([powershell, cmd], ['git commit < f', 'echo x | git commit', 'echo x | git branch --edit-description']);
-  // Un profilo della shell nominato lì dentro torna a contare.
-  cancellano(POSIX, ["git commit <<'E'\n:!cp x ~/.bashrc\nE", "{ git commit; } <<'E'\n:!cp x ~/.bashrc\nE"]);
-  // Un testo che git legge come dato, o nessun testo, resta una scrittura come le altre.
-  const due = ["git commit --file=- <<'E'\ncp x ~/.bashrc\nE", `git commit -a --file - ${E}`, `git tag -a v1 --file=- ${E}`, 'git add --pathspec-from-file=- < f', 'git commit', 'git apply < f', 'git commit < /dev/null'];
-  valgono(POSIX, due, (l) => l === 2, 2);
+  // Un profilo della shell nominato lì dentro torna a contare, qualunque opzione ci sia.
+  const profilo = "<<'E'\n:!cp x ~/.bashrc\nE";
+  cancellano(POSIX, [`{ git commit; } ${profilo}`, ...['commit', 'commit --file=-', 'commit -F -', 'commit --file=- --no-file', 'tag -a v1 --file=- --no-file'].map((x) => `git ${x} ${profilo}`)]);
+  // Una modifica, o nessun testo, resta una scrittura come le altre.
+  valgono(POSIX, ['git commit', 'git commit -m "x"', 'git apply < f', 'git commit < /dev/null'], (l) => l === 2, 2);
   libere(POSIX, [`git log ${E}`, 'git branch < f']);
 });
 
