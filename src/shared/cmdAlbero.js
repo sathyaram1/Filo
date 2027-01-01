@@ -537,11 +537,10 @@
   }
 
   // L'albero della riga in ogni sua lettura, coi posti dei suoi commenti; null al posto di una che non si legge.
-  function alberi(cmd, c) {
-    return letture(cmd, c).map((cc) => {
-      const commenti = [];
-      try { return Object.assign(leggiPosix(cmd, { dash: !!cc.senzaAnsi, zsh: cc.shell === 'zsh', commenti }), { commenti }); } catch (e) { if (e instanceof NonSiLegge) return null; throw e; }
-    });
+  const alberi = (cmd, c) => letture(cmd, c).map((cc) => alberoDi(cmd, cc));
+  function alberoDi(cmd, cc) {
+    const commenti = [];
+    try { return Object.assign(leggiPosix(cmd, { dash: !!cc.senzaAnsi, zsh: cc.shell === 'zsh', commenti }), { commenti }); } catch (e) { if (e instanceof NonSiLegge) return null; throw e; }
   }
 
   // La riga senza i commenti; com'è scritta se non si legge, o se le sue letture li mettono in posti diversi.
