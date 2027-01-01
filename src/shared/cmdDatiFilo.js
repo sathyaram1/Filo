@@ -310,6 +310,8 @@
     for (const tubo of tubiDi(riga, c0, parentesi)) {
       for (let k = 0; k < tubo.length; k++) {
         const pezzo = tubo[k];
+        // In sh, bash e zsh un valore può essere un'opzione, o più parole: chi scende lo si sa coi valori al loro posto.
+        const letto = P.shellPosix(c0) ? ripristina(pezzo) : pezzo;
         const prog = programOf(dequote(ripristina(pezzo)));
         // Le parentesi di `[ -d x ]` non sono un percorso con un jolly.
         const condizione = P.shellPosix(c0) && /^\[\[?$/.test(prog);
