@@ -352,12 +352,13 @@ class Giro {
 
   _guida(nota) {
     if (!this.guida || this.fermato) return;
-    const { b, premuto, sullaPagina } = this.guida;
+    const { b, p, premuto, sullaPagina, avviso } = this.guida;
     const premi = b.come || `premi “${b.tasto}”`;
-    const testo = premuto ? `Salva il file che ${b.nome} ti propone: il resto lo faccio io.`
-      : sullaPagina ? `In ${b.nome} ${premi} e salva: il resto lo faccio io.`
-        : `In ${b.nome} incolla l’indirizzo che ho già copiato e premi Invio. Poi ${premi} e salva: il resto lo faccio io.`;
-    this.passo(testo, { guida: true, nota, breve: premuto ? 'Salva il file' : sullaPagina ? `Premi “${b.tasto}” e salva` : `Incolla l’indirizzo, Invio, poi “${b.tasto}”` });
+    const chi = this.chi(b, p);
+    const testo = premuto ? `Salva il file che ${chi} ti propone: il resto lo faccio io.`
+      : sullaPagina ? `In ${chi} ${premi} e salva: il resto lo faccio io.`
+        : `In ${chi} incolla l’indirizzo che ho già copiato e premi Invio. Poi ${premi} e salva: il resto lo faccio io.`;
+    this.passo(testo, { guida: true, nota: nota || avviso, breve: premuto ? 'Salva il file' : sullaPagina ? `Premi “${b.tasto}” e salva` : `Incolla l’indirizzo, Invio, poi “${b.tasto}”` });
   }
 
   async _scegliFile() {
