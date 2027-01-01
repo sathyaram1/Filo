@@ -1188,7 +1188,7 @@ function pulsantePerLaChat(versione) {
 // Il pulsante della home non ha un avviso suo che dica il fallimento: lo dice la barra.
 async function riavviaDallaHome() {
   const r = await riavviaEAggiorna();
-  if (r && r.ok === false && r.frase) mandaAvviso(r.frase, { pulsante: false, tentativi: 0, errore: 'aggiornamento_non_avviato' });
+  if (r && r.ok === false && r.frase) mandaAvviso(r.frase, { tentativi: 0, errore: 'aggiornamento_non_avviato' });
   return r;
 }
 
