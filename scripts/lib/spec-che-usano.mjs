@@ -413,8 +413,8 @@ function elencoCorto(file, mostrati = 8) {
 }
 
 /**
- * Perché la scelta degli spec è quella, quando non è ovvio: nessuno spec, un'area larga lasciata a main, o file tolti
- * perché cambiano solo nei commenti. Un lavoro sul server fa girare qui solo gli unit, e chi legge deve sapere perché
+ * Perché la scelta degli spec è quella, quando non è ovvio: nessuno spec, un'area larga, file tolti perché cambiano solo
+ * nei commenti, e quante prove restano alla suite. Un lavoro sul server fa girare qui solo gli unit, e chi legge deve sapere perché
  * (#2425). `provati`: i file di cui la mappa conosce le prove, anche se qui non ne parte nessuna. PURA.
  */
 export function motivoDellaScelta({ changed = [], soloCommenti = [], troppoLarghi = [], provati = [], lasciati = 0, specs = 0 }) {
