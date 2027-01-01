@@ -21,7 +21,7 @@ const PROVE_COMANDI = ['filo-terminal-command', 'terminale-a-mano', 'terminale-s
 const PROVE_ESFILTRAZIONE = ['filo-naviga-exfil', 'uscite-segreti', 'uscite-verdetti'];
 const unione = (...gruppi) => [...new Set(gruppi.flat())];
 // Il registro delle azioni e i suoi pezzi (#3521): un livello può cambiare in ognuno.
-const PEZZI_DEL_REGISTRO = ['', 'Comuni', 'Fonti', 'Siti', 'Posta', 'File', 'Tempo', 'Memoria', 'Impostazioni', 'Schede', 'Terminale', 'Home', 'Sistema', 'Turno'];
+const PEZZI_DEL_REGISTRO = ['', 'Comuni', 'Siti', 'Posta', 'File', 'Tempo', 'Memoria', 'Impostazioni', 'Schede', 'Terminale', 'Home', 'Sistema', 'Turno'];
 export const PROVE_DI_CHI_DECIDE = new Map([
   ...PEZZI_DEL_REGISTRO.map((p) => [`src/shared/actionLevels${p}.js`, unione(PROVE_AUTONOMIA, PROVE_COMANDI)]),
   ['src/shared/autonomia.js', PROVE_AUTONOMIA],
