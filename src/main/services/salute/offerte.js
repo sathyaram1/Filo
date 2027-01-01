@@ -194,15 +194,12 @@ const PERSONALI = /\.(docx?|xlsx?|pptx?|odt|ods|pdf|jpe?g|png|mp[34]|mov|csv|kdb
 const PERSONALI_NEL_PROGRAMMA = /\.(docx?|xlsx?|odt|ods|kdbx|sav|mdb|accdb|dbf|fdb|gdb)$/i;
 const elencoDi = async (d) => { try { return await fsp.readdir(d, { withFileTypes: true }); } catch (_) { return []; } };
 const stessa = (a, b) => path.normalize(`${a}/`).toLowerCase() === path.normalize(`${b}/`).toLowerCase();
-async function personaliIn(dir, suoi, fondo = 4) {
-  const tipi = suoi.some((d) => stessa(d, dir)) ? PERSONALI_NEL_PROGRAMMA : null;
-  return cerca(dir, suoi, tipi || PERSONALI, fondo);
-}
-async function cerca(dir, suoi, tipi, fondo) {
+async function personaliIn(dir, suoi = [], fondo = 4, dentro = false) {
+  const nelProgramma = dentro || suoi.some((d) => stessa(d, dir));
   for (const f of await elencoDi(dir)) {
     const p = path.join(dir, f.name);
-    if (f.isDirectory()) { if (fondo > 0 && await cerca(p, suoi, suoi.some((d) => stessa(d, p)) ? PERSONALI_NEL_PROGRAMMA : tipi, fondo - 1)) return true; }
-    else if (tipi.test(f.name)) return true;
+    if (f.isDirectory()) { if (fondo > 0 && await personaliIn(p, suoi, fondo - 1, nelProgramma)) return true; }
+    else if ((nelProgramma ? PERSONALI_NEL_PROGRAMMA : PERSONALI).test(f.name)) return true;
     // Le password salvate di un browser: il file c'è sempre, e vuoto non contiene indirizzi.
     else if (f.name === 'Login Data' && (await fsp.readFile(p).catch(() => Buffer.alloc(0))).includes('http')) return true;
   }
