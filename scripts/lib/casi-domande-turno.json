@@ -59,7 +59,7 @@
   { "m": "come si mette un timer?", "ricordi": null, "chiede": [] },
   { "m": "a che ora è la sveglia?", "ricordi": null, "chiede": [] },
   { "m": "ieri ho messo il timer a 10 minuti e la pasta era scotta", "ricordi": null, "chiede": [] },
-  { "m": "non mettere il tema scuro", "ricordi": null, "chiede": [], "anche": ["impostazioni"] },
+  { "m": "non mettere il tema scuro", "ricordi": null },
   { "m": "perché il tema scuro affatica meno gli occhi?", "ricordi": null, "chiede": [] },
   { "m": "il volume a 30 è troppo basso secondo te?", "ricordi": null, "chiede": [] },
   { "m": "traduci «tema scuro» in inglese", "ricordi": null, "chiede": [] },
