@@ -367,7 +367,7 @@ const _perProve = {
   nomina: async () => { await inCorso; return nomina(); },
 };
 
-const api = { elencoLetto, collegataLetta, decora, lettaPrima, segnaLetta, usaModello, _perProve };
+const api = { elencoLetto, collegataLetta, decora, mostratoDi, lettaPrima, segnaLetta, usaModello, _perProve };
 globalThis.SN_RETI_WIFI = api;
 
 module.exports = {
