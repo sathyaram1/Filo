@@ -190,6 +190,7 @@ test('#1656 «crea una partita»: Filo compila il nome, chiede conferma per l\'i
       { toolCalls: [chiamata('c', 'CLICCA', { url, elemento: 2 })] },
       { text: 'Partita creata.' },
     ]);
+    await guardianoPassa(app);
     await chiedi(page, 'crea una partita chiamata Commander del venerdì');
     await confermaDalBottone(page, 'Inviare');
     expect(await confirmText(page), 'l\'invio chiede conferma anche ad autonomia alta').toMatch(/Inviare[\s\S]*Crea/);
