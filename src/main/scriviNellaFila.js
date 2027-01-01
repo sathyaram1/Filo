@@ -524,4 +524,4 @@ class ScriviNellaFila {
   }
 }
 
-module.exports = { ScriviNellaFila, MODIFICATORI, carattere };
+module.exports = { ScriviNellaFila, MODIFICATORI, carattere, alPremere };
