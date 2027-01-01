@@ -203,7 +203,7 @@ export function controllaNovita(consegna, { blocco, mese = null, minor = '', man
   const fonti = [];
   for (const [i, p] of c.punti.entries()) {
     const t = unaRiga(testoRiga(p));
-    if (!p || typeof p !== 'object' || typeof p.testo !== 'string' || !t) { errori.push(`il punto ${i + 1} non ha testo: { "testo": "…", "da": [1], "capacita": "<id>" }`); continue; }
+    if (!p || typeof p !== 'object' || typeof p.testo !== 'string' || !t) { errori.push(`il punto ${i + 1} non ha testo: { "testo": "…", "da": [1], "capacita": "<id>", "importanza": 3 }`); continue; }
     const male = (m) => errori.push(`${breve(t)}: ${m}`);
     const tetto = i === 0 ? PRIMO_MAX : PUNTO_MAX;
     if (t.length > tetto) male(`${t.length} caratteri, il massimo qui è ${tetto}`);
