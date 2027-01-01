@@ -143,7 +143,6 @@
     // cancella (costo 4). Quali voci sono lo trova il main, e il loro contenuto non entra in nessuna frase.
     TOGLI_APPUNTI: {
       costo: (a) => (a && a.per_sempre === true ? 4 : 1),
-      dove: (a) => (a && a.per_sempre === true ? 'L\'utente toglie per sempre le voci a mano da Impostazioni → Sicurezza, «Cronologia appunti»: «Rimuovi» accanto a una voce, «Svuota cronologia» per tutte.' : ''),
       describe: (a) => {
         const q = String((a && a._quali) || 'delle voci');
         if (!(a && a.per_sempre === true)) return `Nascondere dalla cronologia degli appunti ${q}.\nResta sul computer: la rimetti in vista da Impostazioni → Sicurezza, o chiedendolo a Filo.`;
