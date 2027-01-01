@@ -892,7 +892,9 @@
   global.SN_DASH_SISTEMA = {
     interruttori, commuta,
     quandoInterruttori: (fn) => { perInterruttori = fn; },
-    init, aggiornato, applicaImpostazioni, elencoArrivato, chiudiBox, scrive, apri, imposta,
+    init, aggiornato, applicaImpostazioni, elencoArrivato, chiudiBox, scrive, apri, usa, imposta,
+    quandoDisegna: (fn) => { disegnata = fn; },
+    durataBatteria: () => durata,
     voce: (v) => (voci[v] ? voci[v].el : null),
     mostrata: (v) => ORDINE.includes(v) && mostra(v, descrizione()),
     letta: () => !!stato,
