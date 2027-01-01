@@ -1,4 +1,4 @@
-// Gli editor veri dei siti: una frase scritta e non mandata ferma l'aggiornamento da solo?
+// Gli editor veri dei siti, con un articolo già dentro: una modifica che l'editor fa da sé ferma l'aggiornamento?
 import fs from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,24 +15,43 @@ const impedimento = (app) => app.evaluate(async ({ BrowserWindow }, f) => {
   return t ? `${r.codice} ${t.url}` : r.codice;
 }, join(ROOT, 'src', 'main', 'impedimentiAggiornamento.js'));
 
-const AVVII = { slate: 'avviaSL', draft: 'avviaDR', ckeditor: 'avviaCK', quill: 'avviaQL', prosemirror: 'avviaPM', lexical: 'avviaLX' };
-const batti = async (p) => { await p.keyboard.type('Una frase intera lasciata a metà', { delay: 15 }); };
-const incolla = async (p, app) => {
-  await app.evaluate(({ clipboard }) => clipboard.writeText('Una frase intera incollata'));
-  await p.keyboard.press(process.platform === 'darwin' ? 'Meta+v' : 'Control+v');
+const TESTO = 'Il testo di ieri era questo.';
+const EDITORI = {
+  ckeditor: ['avviaCK', () => window.ckEditor.setData('<p>Il testo di ieri era questo.</p>')],
+  prosemirror: ['avviaPM', () => { const v = window.pmView; v.dispatch(v.state.tr.insertText('Il testo di ieri era questo.')); }],
+  quill: ['avviaQL', () => window.qlEditor.setText('Il testo di ieri era questo.\n')],
 };
-for (const file of Object.keys(AVVII)) {
-  for (const [come, gesto, atteso] of [['battuta', batti, 'lasciata'], ['incollata', incolla, 'incollata']]) {
-    test(`r1 ${file}: una frase ${come} nell'editor e non mandata ferma l'aggiornamento`, async ({ app, openTab, testServer }) => {
-      const p = await testServer.openReady(openTab, html(file, AVVII[file]), { pubblico: true });
+const cancella = async (p) => {
+  for (let i = 0; i < 2; i++) await p.keyboard.press('ControlOrMeta+Shift+ArrowLeft');
+  await p.keyboard.press('Delete');
+};
+for (const [file, [avvio, riempi]] of Object.entries(EDITORI)) {
+  for (const [cosa, gesto] of [['una parola cancellata', cancella],
+    ...(file === 'quill' ? [['un grassetto da tastiera', async (p) => { await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.press('ControlOrMeta+b'); }]] : [])]) {
+    test(`r1 ${file}: ${cosa} nell'articolo che c'era ferma l'aggiornamento`, async ({ app, openTab, testServer }) => {
+      const p = await testServer.openReady(openTab, html(file, avvio), { pubblico: true });
       const campo = p.locator('#m [contenteditable="true"], .ck-editor__editable').first();
       await expect(campo).toBeVisible();
-      expect(await impedimento(app)).toBe(null);
+      await p.evaluate(riempi);
+      await expect(campo).toContainText(TESTO);
       await campo.click();
-      await gesto(p, app);
-      await expect(campo).toContainText(atteso);
+      await p.keyboard.press('ControlOrMeta+End');
+      expect(await impedimento(app)).toBe(null);
+      const prima = await campo.innerHTML();
+      await gesto(p);
+      await expect.poll(() => campo.innerHTML()).not.toBe(prima);
       await p.waitForTimeout(1500);
       expect(await impedimento(app), 'Filo si chiuderebbe adesso').toBe(`testo ${p.url()}`);
     });
   }
 }
+
+test('r1 un editor che scrive da sé le lettere: una frase aggiunta al testo che c\'era ferma l\'aggiornamento', async ({ app, openTab, testServer }) => {
+  const p = await testServer.openReady(openTab, `<title>Articolo</title><div id="x" contenteditable style="width:500px;height:120px">${TESTO}</div>
+    <script>let m=x.textContent;x.addEventListener('beforeinput',(e)=>{e.preventDefault();if(e.data){m+=e.data;x.textContent=m;getSelection().selectAllChildren(x);getSelection().collapseToEnd()}})</script>`);
+  await p.locator('#x').click();
+  await p.keyboard.type(' Una frase scritta adesso');
+  await expect(p.locator('#x')).toHaveText(`${TESTO} Una frase scritta adesso`);
+  await p.waitForTimeout(1500);
+  expect(await impedimento(app), 'Filo si chiuderebbe adesso').toBe(`testo ${p.url()}`);
+});
