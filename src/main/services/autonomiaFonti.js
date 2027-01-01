@@ -160,15 +160,6 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori } 
   return { risposta: d.risposta, digita: d.digita, parti, contati, perimetro, ...(avviso ? { avviso } : {}) };
 }
 
-// Il testo di un «no» lo dà SN_AUTONOMIA.fraseNo: breve per il diario, intero per il modello, con la strada che resta.
-function fraseNo(ing, decisione) {
-  return globalThis.SN_AUTONOMIA.fraseNo({
-    regola: decisione.regola, segreto: ing.segreto, dove: ing.dove,
-    fonte: decisione.stato && decisione.stato.fonte,
-    nuova: !!decisione.nuova,
-  });
-}
-
 // L'esito di una ricerca fra i documenti chiesta in una cartella di un altro computer (#1499): niente disco, si dice.
 function ricercaSuAltroComputer(action) {
   const cosa = String(action.cosa ?? action.query ?? action.testo ?? action.q ?? '').trim();
