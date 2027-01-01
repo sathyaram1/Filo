@@ -122,6 +122,7 @@
     const guardati = new Set((Array.isArray(visti) ? visti : []).map(String));
     const tuttoGuardato = s.ids.every((id) => guardati.has(id));
     s.checkedAt = tuttoGuardato ? (Number(at) || 0) : 0;
+    if (versione) s.versione = String(versione);
     if (scansione) s.ereditaUltimoGiro = Number(at) || 0;
     await scrivi(s);
     return s;
