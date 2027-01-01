@@ -1322,7 +1322,7 @@
     'file-names': 'file(rinomina)', 'delete-files': 'file(elimina)', 'terminal-mode': 'computer(comando)',
     'gmail-from-tab': 'posta(leggi)', 'posta-in-sottofondo': 'posta(memoria)', 'trusted-senders-sites': 'posta(fidati)',
     'read-web-pages': 'web(leggi)', 'all-page-comments': 'web(leggi)', 'look-at-screen': 'computer(guarda)', 'generate-dashboard': 'impostazioni(imposta)',
-    'agent-actions': 'scheda(apri)', 'autonomy-levels': 'impostazioni(imposta)', riflessione: 'impostazioni(imposta)', 'compiti-ricorrenti': 'promemoria(ricorrente)', 'perimetro-uscite': 'filo_su_di_se(dichiara)', 'filo-memory': 'memoria(correggi)', 'chat-pura': 'scheda(apri)',
+    'agent-actions': 'scheda(apri)', 'autonomy-levels': 'impostazioni(imposta)', riflessione: 'impostazioni(imposta)', 'compiti-ricorrenti': 'promemoria(ricorrente)', 'filo-memory': 'memoria(correggi)', 'chat-pura': 'scheda(apri)',
     'filo-notes': 'file(appunto)', 'filo-timers': 'promemoria(timer)', 'filo-alarms': 'promemoria(sveglia)',
     'filo-calendar-event': 'promemoria(evento)', 'filo-notifications': 'home(carta)', 'system-status': 'computer(stato)',
     'system-control': 'computer(volume)', 'bluetooth-acceso': 'computer(bluetooth)', 'batteria-app': 'computer(batteria)', 'desktop-icons': 'computer(ordina_desktop)', 'home-page': 'scheda(finestra)',
