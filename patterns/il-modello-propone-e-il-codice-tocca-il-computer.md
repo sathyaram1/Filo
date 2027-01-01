@@ -10,7 +10,9 @@ toccare lo dice un elenco chiuso di tipi nel codice (`src/shared/saluteComputer.
 - I numeri li mette il codice al posto dei segnaposti: una frase con una cifra del modello si scarta.
 - Ogni voce si ricontrolla sul disco subito prima del gesto: il sì può avere giorni.
 - Ciò che si toglie va in custodia 30 giorni, non nel cestino, che chiunque può svuotare. Si elimina subito solo ciò che
-  si ricrea o si riscarica, e solo se il messaggio l'ha detto prima del sì.
+  si ricrea o si riscarica, e solo se il messaggio l'ha detto prima del sì. Che un installatore si riscarichi lo dice il
+  modello: senza il suo giudizio, o se è di una versione superata, va in custodia.
+- Ciò che Filo scrive nel filo arriva al modello coi messaggi dopo: lì niente nomi di file.
 - Il modello non si dà il sì da solo: scritto in chat, apre la conferma col piano davanti.
 - Il resoconto dice numeri letti prima e dopo, mai stimati.
 
