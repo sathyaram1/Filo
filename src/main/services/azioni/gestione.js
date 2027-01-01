@@ -66,7 +66,6 @@ async function prepara(action, { perEsecuzione }) {
     aiuto: voce.aiuto || '',
     nota: [G().differenza(voce, ora.valore, nuovo.valore), conto, voce.nota].filter(Boolean).join('\n\n'),
     allenta: G().allenta(voce, nuovo.valore, ora.valore),
-    dove: G().dove(voce),
   };
   return null;
 }
