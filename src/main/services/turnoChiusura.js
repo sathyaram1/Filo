@@ -249,9 +249,10 @@ async function chiudiTurno(T) {
   if (proposal) {
     // La proposta è un'uscita come le altre: passa dalla porta con quello che la chat ha letto (#810).
     // Se la risposta citata porta un segreto letto da fuori, la proposta parte senza citarla.
-    // La segnalazione la propone Filo, non l'ha chiesta l'utente: è fuori dal perimetro del compito (#530).
+    // La segnalazione la propone Filo, non l'ha chiesta l'utente: `_proposta` la fa partire solo col suo sì.
     // Nel filo resta con la sua chat (#1561.2): porta le parole dell'utente, e togliendo la chat se ne va.
-    const conContesto = { sender, contesto: azioniViste, parole: paroleUtente, fontiLette, richiesta, dentroPerimetro: false, chiesta: false, nelFilo: 'segnalazione', chatNelFilo: chatId || '', compito };
+    const conContesto = { sender, contesto: azioniViste, parole: paroleUtente, richiesta, nelFilo: 'segnalazione', chatNelFilo: chatId || '' };
+    proposal._proposta = true;
     let res = await executeFiloAction(proposal, conContesto);
     if (res.output && res.output.blocked === 'segreto') {
       proposal = await maybeProposeFeedbackAction({ textReply, rawActions, userMessage, segnale, threadHistory: cleanHistory, citaRisposta: false });
