@@ -14,6 +14,7 @@ const DentroCartella = require('./dentroCartella');
 const DatiFilo = require('./datiFilo');
 const { tipoDi } = require('./documentiTesto');
 const { variabileDiProva } = require('../variabiliDiProva');
+require('../../shared/csvPassword.js');
 
 // Le cartelle di serie, come le chiama l'impostazione (documenti.cartelle) e come le dice la pagina.
 const DI_SERIE = {
