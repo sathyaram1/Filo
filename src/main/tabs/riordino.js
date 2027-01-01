@@ -204,7 +204,8 @@ class RiordinoSchede {
   // La pulizia decide da cosa c'è nei campi adesso, non da cosa c'era: ogni scheda
   // lo riconferma frame per frame (un campo svuotato dopo l'invio, un riquadro
   // sparito, un editor che ha messo il testo dopo l'ultimo segnale).
-  async _ricontrollaModuli() {
+  // `testi`: la pagina dice anche quali testi ha, in impronta.
+  async _ricontrollaModuli({ testi = false } = {}) {
     let chiesto = false;
     for (const tab of this.tabs) {
       let frames = [];
