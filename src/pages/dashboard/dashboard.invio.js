@@ -391,6 +391,7 @@ function contaReazione(voce) {
 // subito in attesa e il turno lo legge al suo passo dopo; se non ne ha, parte appena il turno finisce. A casella vuota
 // Invio resta lo stop.
 function accodaSeguito() {
+  barra?.inviata();
   const c = prendiComposizione(inputEl.value.trim());
   const t = turnoVivo;
   const s = { id: `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, c, bolla: bollaUtente(c), turno: null };
