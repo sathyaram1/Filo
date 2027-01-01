@@ -490,7 +490,7 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     },
     spazio: async (_s, t) => { const r = await proponi({ chiesto: true, richiesti: t.peso }); t.stato = 'fatto'; return { ok: true, testo: r.piano ? '' : r.testo || '' }; },
     aggiornamenti: async () => { await _dip.apri('ms-settings:windowsupdate'); return { ok: true }; },
-    app: async () => { await _dip.apri('ms-settings:appsfeatures'); return { ok: true }; },
+    app: async (_s, t) => { await _dip.apri('ms-settings:appsfeatures'); t.stato = 'fatto'; return { ok: true }; },
     password: async () => { _dip.apriPagina('accessi'); return { ok: true }; },
     importa: async (_s, t) => { _dip.apriPagina(`importa=${t.id}`); return { ok: true }; },
     async mostra(_s, t) {
