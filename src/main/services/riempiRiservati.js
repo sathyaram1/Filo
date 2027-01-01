@@ -2,6 +2,7 @@
 // o aprirne il link (D-24), il valore vero lo rimette il computer qui, e il modello continua a non vederlo.
 // Prove: tests/unit/riempiRiservati.test.mjs, tests/uscite-dopo-un-codice.spec.mjs.
 
+const { randomUUID } = require('node:crypto');
 const SegretiLetti = require('./segretiLetti');
 const { qualeDato } = require('./qualeDato');
 
