@@ -90,6 +90,8 @@
     if (vuole('archivi.leggiDentro')) $('archiviLeggiDentro').checked = !(settings.archivi && settings.archivi.leggiDentro === false);
     if (vuole('altreApp.enabled'))$('altreAppEnabled').checked = !!(settings.altreApp && settings.altreApp.enabled === true);
     if (vuole('aggiornamenti.automatici')) $('aggiornamentiAutomatici').checked = !(settings.aggiornamenti && settings.aggiornamenti.automatici === false);
+    mostraFermo();
+    if (vuole('aggiornamenti.fermoMinuti')) $('aggiornamentiFermoMinuti').value = String(window.SN_CONST.minutiFermoAggiornamenti(settings));
     if (vuole('aggiornamenti.installa')) {
       $('aggiornamentiInstalla').value = settings.aggiornamenti && settings.aggiornamenti.installa === 'chiusura' ? 'chiusura' : 'avvio';
     }
