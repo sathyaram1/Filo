@@ -245,6 +245,9 @@ function Cartella {
 }
 $scaricati = @{}
 function Scarica($d) {
+  # Dopo un giro interrotto il driver può esserci già: 566.36 sono le ultime cinque cifre di 32.0.15.6636.
+  $c = LeggiDriver $d.hw
+  if (($null -ne $c) -and ($c.versione.Replace('.', '')).EndsWith($d.versione.Replace('.', ''))) { return @{ ok = $true; gia = $true } }
   Cartella
   $file = [IO.Path]::Combine($script:mia, $d.id + '.exe')
   [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
