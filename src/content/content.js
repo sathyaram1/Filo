@@ -693,16 +693,20 @@
       aggiorna();
       mandaImpronte();
     }
-    // Ogni testo che qui si perderebbe chiudendo Filo, in impronta; `incerto`: c'è qualcosa che non si sa leggere (un
-    // componente chiuso, un campo tolto dalla pagina) o non si sa rimettere (una data, una spunta). Il main li confronta coi testi tenuti.
+    // Ogni testo che qui si perderebbe chiudendo Filo, in impronta: il main li confronta coi testi tenuti. `incerto`: c'è
+    // del testo che non si sa leggere (un componente chiuso, un campo tolto dalla pagina). Un testo che il sito ha già
+    // ricevuto si dice fra i gesti: di solito è arrivato, ma un'anteprima lo riceve e non lo tiene.
     function testiDaInviare() {
       const testi = [];
+      const st = gesti ? gesti.stato() : { gesti: [] };
       for (const [area, base] of aree) {
         if (!viva(area)) continue;
         const t = pulito(testo(area));
-        if (t && t !== pulito(base) && !sostituito(area)) testi.push(impronta(t));
+        if (!t || t === pulito(base) || sostituito(area)) continue;
+        if (ricevuti.get(area) === t) st.gesti.push({ t: scrittoIl.get(area) || 0, come: 'testo', nome: gesti ? gesti.nome(area) : '', volte: 1, mandato: true });
+        else testi.push(impronta(t));
       }
-      return { testi, incerto: opachi.size > 0 || orfani.length > 0 || (!!cambiati && cambiati.daPerdere()) };
+      return { testi, incerto: opachi.size > 0 || orfani.length > 0, ...st };
     }
     function impronte() {
       const out = new Set(partiti);
