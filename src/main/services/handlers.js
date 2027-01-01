@@ -97,12 +97,14 @@ async function eseguiAzioneFilo(action, {
   if (primaDellUscita) return primaDellUscita;
 
   // Le uscite (elenco in src/shared/urlExfil.js, USCITE) passano dalla porta unica
-  // PRIMA del gate: un segreto che esce si ferma a ogni livello, anche confermato. Il resto del
-  // verdetto è l'anti-esfiltrazione di #587, che alza NAVIGA e CERCA_WEB a livello 2 con
-  // `_exfil` (mai dall'LLM). Vedi src/shared/urlExfil.js.
+  // PRIMA del gate: un segreto che Filo custodisce si ferma a ogni livello, anche confermato; uno che ha letto vale
+  // costo 4, e il riquadro lo dice. Il resto del verdetto è l'anti-esfiltrazione di #587, che alza NAVIGA e CERCA_WEB
+  // a costo 2 con `_exfil` (mai dall'LLM). Vedi src/shared/urlExfil.js.
   // La porta non lancia: un suo guasto arriva qui come blocco e l'azione non parte (#1505).
-  const u = await controllaUscita(action, { sender, contesto, provenienza, parole, domanda });
-  if (u.blocca) {
+  const u = await controllaUscita(action, { sender, contesto, provenienza, parole, domanda, conRiquadro: true });
+  delete action._segretoLetto;
+  if (u.letto) action._segretoLetto = u.regola;
+  else if (u.blocca) {
     const comando = type === 'ESEGUI_COMANDO' ? { command: String(action.comando ?? action.command ?? action.cmd ?? '').trim() } : {};
     return { executed: false, kept: false, output: { blocked: 'segreto', frase: u.frase, ...(u.regola === 'guasto' ? { guasto: true } : {}), ...comando } };
   }
