@@ -16,6 +16,8 @@ import { clickConfirm } from './helpers/confirm.mjs';
 import { premiNellaBarra } from './helpers/barra.mjs';
 import { paginaDellAiuto } from './helpers/riquadri.mjs';
 import { unGiornoDopo } from './helpers/unGiornoDopo.mjs';
+import { chatAccanto, accantoAperta } from './helpers/chatAccanto.mjs';
+import { pdfConModulo } from './helpers/pdfConModulo.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = join(ROOT, 'tests', '.shots');
