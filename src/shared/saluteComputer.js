@@ -298,8 +298,11 @@
     if (guai.length && problemi(lettura).includes('antivirus')) testo.push(guai[0]);
     return testo.join(' ');
   }
-  function testoInOrdine(l) {
+  // Niente da togliere: col disco quasi pieno, o se serviva spazio, non vuol dire che va tutto bene.
+  function testoInOrdine(l, { richiesti = 0 } = {}) {
     const n = (l.avvii || []).length;
+    const pieno = stretto(l.disco);
+    if (pieno || richiesti) return `${pieno ? `Il disco è quasi pieno: liberi ${peso(l.disco.liberi)} su ${peso(l.disco.totali)}` : `Liberi adesso ci sono ${l.disco ? peso(l.disco.liberi) : '–'}`}, e da togliere senza rischi non trovo niente. Chiedimi in chat i file più grandi, e te li cerco.`;
     return `Ho guardato il computer: è in ordine.${l.disco ? ` Liberi ${peso(l.disco.liberi)} su ${peso(l.disco.totali)}` : ''}${n ? `${l.disco ? ', e a' : ' A'}ll'accensione ${n === 1 ? 'parte un programma' : `partono ${programmi(n)}`}` : ''}${l.disco || n ? '.' : ''}`;
   }
 
