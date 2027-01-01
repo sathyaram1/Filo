@@ -53,8 +53,9 @@ scrive il sito a mano legge per quale vale.
   con certezza ferma i gesti e passa alla strada guidata: accanto a «Scarica file» c'è «Elimina dati».
 - Il modello può aprire la scheda se la conversazione è pulita, mai premere il sì, e riceve solo com'è finita.
 - Il file ha dentro tutto in chiaro: si elimina alla fine, a ogni errore e all'avvio dopo, e «eliminato» si scrive solo se
-  è vero. Si tocca solo un file nato dopo il sì, con l'intestazione dell'esportazione.
-- Si aggiunge e basta: una password diversa da quella di Filo le resta accanto (`altra`), e non si propone nei siti.
+  è vero. Si elimina solo un file nato dopo il sì e prima della fine del giro, con l'intestazione dell'esportazione: uno
+  che l'utente aveva già resta dov'è, e la scheda offre il cestino. A giro finito Filo svuota solo la sua cartella.
+- Si aggiunge e basta: ogni password diversa da quella di Filo le resta accanto (`altre`), e non si propone nei siti.
 
 **Chi aggiunge una strada** (esportare, generare, sincronizzare) la mette fra gli handler di
 `handlers/credenziali.js`, non in un'azione della chat. Le sentinelle stanno in
