@@ -312,8 +312,9 @@
           if (sopra && (scendeNellAlbero(pezzo, prog, parole, cc) || !tubo.slice(k + 1).every((f) => filtro(f, cc)))) return sopra;
           if (SPOSTAMENTI.has(prog)) {
             const n = dopoIlCd(parole, cc);
-            if (n) nuove.push(...n.cands);
+            // Prima chi è rimasto: oltre il tetto si perdono i posti dove la shell arriva solo se riescono tutti i cambi.
             if (!n || !n.certa) nuove.push(cc);
+            if (n) nuove.push(...n.cands);
           }
         }
         if (nuove.length) cands = unaVolta(nuove);
