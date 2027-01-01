@@ -237,6 +237,7 @@
   function copri(m) {
     clearTimeout(m.timer);
     if (m.nuovo) return;
+    copriAltra(m);
     for (const c of m.campi.values()) {
       if (!c.come || c.coperto) continue;
       // Una modifica a metà resta scritta, coperta: si salva quando l'utente esce dal campo.
