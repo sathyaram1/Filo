@@ -30,7 +30,7 @@
     'chmod', 'chown', 'chgrp', 'attrib', 'icacls', 'takeown',
     // Shell ed esecutori diretti: SEMPRE 3, senza l'eccezione «versione» — anche `bash` da
     // solo apre una sessione interattiva.
-    'sh', 'bash', 'zsh', 'fish', 'powershell', 'pwsh', 'cmd', 'eval', 'exec',
+    ...SHELL, 'eval', 'exec',
     'ssh', 'scp', 'sudo', 'su', 'doas',
   ]);
 
