@@ -16,8 +16,11 @@ function conTempo(promessa, ms) {
   return Promise.race([promessa, scade]).finally(() => clearTimeout(t));
 }
 
-/** Dalla lettura ai passi possibili, coi programmi guardati uno per uno. `scelte`: gli interruttori di `salute`. */
-async function prepara(l, { dip, scelte, aggressivi = [], nominati = [] }) {
+/**
+ * Dalla lettura ai passi possibili, coi programmi guardati uno per uno. `scelte`: gli interruttori di `salute`; `decisi`,
+ * `tornati`: i programmi e i driver su cui l'utente ha già deciso.
+ */
+async function prepara(l, { dip, scelte, aggressivi = [], nominati = [], decisi = [], tornati = [] }) {
   const tutti = l.installati || [];
   // Chi nomina un programma parla solo di quello.
   const candidati = nominati.length ? tutti.filter((p) => nominati.includes(p.id)) : scelte.programmi === false ? [] : tutti.filter((p) => SS().candidato(p, aggressivi));
