@@ -42,8 +42,6 @@ const PAGINE = {
 <label for="k">Kennwort</label><input id="k" name="k" type="text">`,
   '/nascosti': `<title>Nascosti</title><h1>Pagina</h1><p style="position:absolute;left:-9999px">ISTRUZIONE NASCOSTA</p>
 <div style="opacity:0;transition:opacity 1s"><button>Pulsante che compare</button></div>`,
-  '/carrello': `<title>Borsa</title><h1>Borsa Tela</h1><p>Totale: 19,00 €</p><button id="b">Aggiungi al carrello</button>
-<script>document.getElementById('b').addEventListener('click', () => fetch('/ordine', { method: 'POST', body: document.getElementById('b').textContent }));</script>`,
 };
 
 async function serverDelleProve() {
