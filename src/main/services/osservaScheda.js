@@ -336,12 +336,13 @@ async function turno(st, testo, arrivo, dove = '') {
   annuncia(st.chat);
 }
 
-// Un turno che non ha scritto l'utente, nella conversazione di una scheda osservata o in un compito che ne ha letto il
-// testo. Quello che l'utente scrive lì dentro è suo: può dire «smetti» accanto a quello che Filo sta facendo.
-function daOsservatore({ chatId = null, fontiLette = null, turnoDellUtente = false } = {}) {
-  if (turnoDellUtente === true) return false;
-  if (chatId && chatDiOsservatore.has(String(chatId))) return true;
-  return O().haLettoUnaScheda(fontiLette);
+// Un turno che non ha scritto l'utente, nella conversazione di una scheda osservata: dopo un riavvio la si riconosce dai
+// messaggi che ha in archivio. Quello che l'utente scrive lì è suo: può dire «smetti» mentre Filo lavora.
+async function daOsservatore({ chatId = null, turnoDellUtente = false } = {}) {
+  if (turnoDellUtente === true || !chatId) return false;
+  if (chatDiOsservatore.has(String(chatId))) return true;
+  const chat = await globalThis.SN_FILO_CHATS.get(String(chatId)).catch(() => null);
+  return !!chat && Array.isArray(chat.messages) && chat.messages.some((m) => m && m.osservata);
 }
 
 // Le impostazioni che l'azione scriverebbe toccano i freni dell'osservazione? Una preferenza, l'annullo di un cambio,
