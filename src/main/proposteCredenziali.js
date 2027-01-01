@@ -33,7 +33,7 @@ function sicura(origine) {
 
 function opzioni(s) {
   const p = (s && s.compilazione) || {};
-  return { password: p.password !== false, indirizzi: p.indirizzi !== false, carte: p.carte !== false, salva: p.salva !== false };
+  return { password: p.password !== false, indirizzi: p.indirizzi !== false, carte: p.carte !== false, salva: p.salva !== false, porta: p.porta !== false };
 }
 
 const unione = (l, sep = ', ') => l.filter(Boolean).join(sep);
