@@ -213,7 +213,7 @@
       const v = {
         id: p.id, tipo: 'programma', nome: p.nome, chiave: p.chiave, ramo: p.ramo, dove: p.dove || '', togli: p.togli || '', quieto: p.quieto || '', come: c, antivirus,
         uso: u.stato, ultimoUso: u.quando, incerto: c !== 'msi' && c !== 'quieto',
-        motivo: [chi, u.stato === 'mai' ? 'mai aperto' : u.quando ? `usato il ${S().data(u.quando)}` : 'non si sa se l\'hai usato'].filter(Boolean).join(', '),
+        motivo: [chi, u.stato === 'mai' ? 'mai aperto' : u.quando ? `usato il ${S().data(u.quando)}` : 'non si sa se l\'hai usato', p.dati ? 'tiene dati tuoi' : ''].filter(Boolean).join(', '), dati: p.dati === true,
         dettaglio: chi ? `${maiuscola(chi)}.` : '',
       };
       const lascia = (motivo) => out.lasciati.push({ id: v.id, tipo: 'programma', nome: v.nome, peso: null, motivo });
