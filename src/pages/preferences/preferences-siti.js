@@ -68,6 +68,7 @@
       case 'compilazione.indirizzi': return !(s.compilazione && s.compilazione.indirizzi === false);
       case 'compilazione.carte': return !(s.compilazione && s.compilazione.carte === false);
       case 'compilazione.salva': return !(s.compilazione && s.compilazione.salva === false);
+      case 'compilazione.porta': return !(s.compilazione && s.compilazione.porta === false);
       case 'testoDeiCampi.attivo': return window.SN_TESTO_CAMPI.opzioni(s).attivo;
       case 'testoDeiCampi.giorni': return window.SN_TESTO_CAMPI.opzioni(s).giorni;
       case 'schedePagine.giudizio': return !(s.schedePagine && s.schedePagine.giudizio === false);
