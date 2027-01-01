@@ -131,6 +131,12 @@ async function segretiIn(L, { segnale = null, tetto = 20000, fondo = 4 } = {}) {
 
 // ── Camminare ───────────────────────────────────────────────────────────────
 const PACCHI = /\.(app|photoslibrary|lrdata|lrlibrary|bundle|framework|sparsebundle|aplibrary)$/i;
+// Una cartella con un programma dentro: due programmi che hanno la stessa libreria servono tutti e due. L'installatore da
+// solo non lo è, e in un posto di passaggio (Download, scrivania) uno solo non dice niente di tutto il resto.
+const PROGRAMMA = /\.(exe|dll|sys|ocx|so(\.[\d.]+)?|dylib|pyd|jar|x86_64)$/i;
+const DI_PROGRAMMA = /^(pyvenv\.cfg|conda-meta|site-packages|node_modules|binaries|bin|lib|lib64)$/i;
+const programma = (L, p, voci) => p !== L.casa && p !== L.radice && !L.esposti.includes(p)
+  && voci.some((v) => DI_PROGRAMMA.test(v.name) || (v.isFile() && PROGRAMMA.test(v.name) && !/setup|instal/i.test(v.name)));
 const nuovoStato = ({ copie = true, chiesto = false } = {}) => ({ v: 1, fase: 'cammina', copie, chiesto, pila: [], radici: null, letti: 0, file: 0, grandi: {}, grossi: [], mappa: {}, insiemi: [], coda: null, fatti: 0 });
 const cartella = (p, sopra) => ({ p, d: 0, n: 0, m: 0, e: {}, f: null, g: sopra ? sopra.g : false });
 // Di che tipo è ciò che c'è dentro: bastano le estensioni più pesanti.
