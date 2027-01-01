@@ -49,7 +49,8 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
   const diServe = {
     datiFilo: () => require('../datiFilo').cartella(),
     luoghi: (o) => D.luoghi({ casa: os.homedir(), escludi: [diServe.datiFilo()].filter(Boolean), ...o }),
-    radici: null,
+    // Nelle prove dell'app il disco è quello di chi le lancia: si legge solo la cartella che la prova dà.
+    radici: variabileDiProva('FILO_USER_DATA') ? () => [] : null,
     corrente: () => !globalThis.SN_SISTEMA_MAIN.sullaBatteria(),
     carico: caricoAltrui,
     stima: null,
