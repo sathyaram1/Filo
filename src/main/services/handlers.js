@@ -229,7 +229,7 @@ async function eseguiAzioneFilo(action, {
     }
     contaSe('confermaRisposta', pendingConfirmKey(sender, action), 'approvata', { tipo: type, info: contati });
     ConsiglioAutonomia.risposta(pendingConfirmKey(sender, action), 'approvata').catch(() => {});
-    if (fuoriCompito && P.allarga(compitoVivo, vp.famiglia).ok) Perimetro.salva(compitoVivo);
+    if (bloccateChieste.delete(pendingConfirmKey(sender, action))) require('./contatoriSicurezza').misura('siDopoIlBlocco', 'azione');
   }
   if (!confirmed) {
     if (!daChiedere) contaSe('confermaDecisa', type, contati, 'automatica');
