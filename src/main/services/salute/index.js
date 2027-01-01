@@ -449,12 +449,20 @@ async function vista({ id, tipo = 'proposta', voce = '' }) {
   const ciSono = new Set((await File.custoditi(_dip.cartella())).map((c) => c.id));
   const torna = (v) => !v.tornata && (v.tipo === 'avvio' ? !!stato.spenti[v.id] : ciSono.has(v.custodia));
   const annulla = p.fatte.some(torna);
-  const righe = tipo === 'resoconto' ? p.fatte.map((v) => ({ ...v, torna: torna(v) })) : p.piano.voci;
-  const totale = p.piano.libera + p.piano.dopo;
-  const fatto = p.fatte.reduce((t, v) => t + (v.tipo === 'avvio' ? 0 : v.peso || 0), 0);
-  const ora = p.ora && p.piano.voci.find((v) => v.id === p.ora);
+  // Ciò che è già tolto resta al suo posto nell'elenco e si riconosce; ciò che si è chiesto di lasciare dopo va in fondo.
+  const gia = new Map(p.fatte.map((v) => [v.id, v]));
+  const nelPiano = new Set(p.piano.voci.map((v) => v.id));
+  const voci = [...p.piano.voci.map((v) => gia.get(v.id) || v), ...p.fatte.filter((v) => !nelPiano.has(v.id))];
+  const esito = (v) => (v.tornata ? 'rimesso' : tipo === 'resoconto' ? '' : gia.has(v.id) ? 'tolto' : p.saltate.some((x) => x.id === v.id) ? 'lasciato' : v.id === p.ora ? 'ora' : '');
+  const righe = (tipo === 'resoconto' ? p.fatte : voci).map((v) => ({ ...v, esito: esito(v), torna: p.stato !== 'lavoro' && gia.has(v.id) && torna(v) }));
+  const somma = (l) => l.reduce((t, v) => t + (v.tipo === 'avvio' ? 0 : v.peso || 0), 0);
+  const totale = somma(voci);
+  const fatto = somma(p.fatte.filter((v) => !v.tornata));
+  const ora = p.ora && voci.find((v) => v.id === p.ora);
+  // Dopo il resoconto «Annulla» e «Rifai» stanno lì: la proposta è conclusa.
+  const conclusa = tipo === 'proposta' && !!p.resoconto;
   return {
-    id, tipo, stato: p.stato, testo: tipo === 'resoconto' ? p.resoconto : p.testo, annulla, dopoAnnulla: p.dopoAnnulla || '',
+    id, tipo, stato: conclusa ? 'fatto' : p.stato, testo: tipo === 'resoconto' ? p.resoconto : p.testo, annulla, dopoAnnulla: conclusa ? '' : p.dopoAnnulla || '',
     interrotto: !!p.interrotto, gruppi: S().gruppi(righe),
     lasciati: tipo === 'resoconto' ? p.saltate.map((v) => ({ id: v.id, nome: v.nome, motivo: v.causa === 'aperto' || v.causa === 'in_uso' ? 'era aperto' : 'era cambiato' })) : p.piano.lasciati.slice().sort((a, b) => (b.peso || 0) - (a.peso || 0)),
     alModello: p.alModello ? 'Al modello sono andati pesi, conteggi e nomi dei programmi. Nessun nome di file.' : 'Al modello non è andato niente.',
