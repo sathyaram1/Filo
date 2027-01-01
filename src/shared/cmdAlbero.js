@@ -490,20 +490,15 @@
       if (x.tipo !== 'sostituzione') return x.v || '';
       return ` ${[...comandiDi(x.lista)].flatMap((n) => [...(n.parole || []), ...(n.valori || [])].map(intera)).join(' ')} `;
     }).join('');
-    const scorri = (lista) => {
-      for (const n of comandiDi(lista)) {
-        const date = (n.assegna || []).filter((a) => !DI_LINGUA.test(a.nome)).map((a) => intera(a.parola));
-        const parole = n.tipo === 'semplice' ? n.parole : n.tipo === 'prova' ? [TEST, ...n.parole] : [];
-        if (parole.length) {
-          const variabile = parole.some((p) => p.pezzi.some((x) => x.tipo !== 'testo'));
-          comandi.push({ parole: parole.map(testoDellaParola), dati: parole.map(intera), davanti: date, variabile });
-        } else valori.push(...date, ...(n.valori || []).map(intera));
-        for (const r of n.rimandi) documenti.push(r.documento ?? intera(r.parola));
-        const tutte = [...(n.parole || []), ...(n.valori || []), ...(n.assegna || []).map((a) => a.parola), ...n.rimandi.map((r) => r.parola)];
-        for (const p of tutte.filter(Boolean)) for (const x of p.pezzi) if (x.tipo === 'sostituzione') scorri(x.lista);
-      }
-    };
-    scorri(albero);
+    for (const n of ovunque(albero)) {
+      const date = (n.assegna || []).filter((a) => !DI_LINGUA.test(a.nome)).map((a) => intera(a.parola));
+      const parole = n.tipo === 'semplice' ? n.parole : n.tipo === 'prova' ? [TEST, ...n.parole] : [];
+      if (parole.length) {
+        const variabile = parole.some((p) => p.pezzi.some((x) => x.tipo !== 'testo'));
+        comandi.push({ parole: parole.map(testoDellaParola), dati: parole.map(intera), davanti: date, variabile });
+      } else valori.push(...date, ...(n.valori || []).map(intera));
+      for (const r of n.rimandi) documenti.push(r.documento ?? intera(r.parola));
+    }
     // Una variabile può portare il valore che la riga le ha dato.
     for (const x of comandi) if (x.variabile) x.dati.push(...valori);
     return { comandi, documenti };
