@@ -55,7 +55,7 @@
     if (s.fase) return { ...c, inCorso: true, principale: null, secondaria: LASCIA };
     return {
       ...c,
-      principale: { etichetta: 'Riavvia adesso', forte: true, fai: fai('chiedi') },
+      principale: { etichetta: 'Riavvia adesso', verbo: 'reload', forte: true, fai: fai('chiedi') },
       secondaria: { etichetta: 'Più tardi', titolo: 'Lo faccio io quando i programmi sono chiusi e non usi il PC', fai: fai('tardi') },
       altreVoci: [
         { etichetta: 'Ricordamelo stasera', verbo: 'later', fai: fai('stasera') },
