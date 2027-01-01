@@ -63,6 +63,7 @@ export function leggiMappa({ file = '', corsa = '', root, gh = ghVero, copie = C
     conserva(`${id}.json`, JSON.stringify(m.mappa));
     return { mappa: m.mappa, fonte: `corsa ${id}` };
   }
+  if (guasto) return { errore: guasto };
   return { errore: corsa ? `la corsa ${corsa} non ha una mappa nel registro del verdetto` : `nessuna delle ultime ${corse.length} corse della suite su main arrivate in fondo ha una mappa nel registro del verdetto` };
 }
 
