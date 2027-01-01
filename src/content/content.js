@@ -808,6 +808,7 @@
     }
     function onFuoco(e) { if (cambiati) cambiati.onTocco(bersaglio(e)); }
     function onTasto(e) {
+      if (cambiati && gesto(e)) cambiati.onTasto(bersaglio(e), String(e.key));
       if (e.key !== 'Enter') return;
       if (e.isTrusted) ultimoInvioAMano = Date.now();
       fotografaRighe();
