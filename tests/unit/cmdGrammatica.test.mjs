@@ -159,7 +159,7 @@ test('un nome che nessun programma legge dall\'ambiente si può assegnare, maius
 
 test('una condizione che confronta il testo di una lettura è una lettura', () => {
   libere(POSIX, ['if [ -z "$(ls -A src)" ]; then echo vuota; fi', '[ "$(uname)" = Darwin ] && echo mac', 'test -n "$(git status --porcelain)" && echo sporco']);
-  libere([sh, bash], ['[ "$(ls | wc -l)" -gt 3 ] && echo tanti', 'n=$(ls | wc -l); [ "$n" -gt 3 ] && echo tanti']);
+  libere(POSIX, ['[ "$(ls | wc -l)" -gt 3 ] && echo tanti', 'n=$(ls | wc -l); [ "$n" -gt 3 ] && echo tanti']);
   chiedono(POSIX, ['[ -n "$(rm x)" ]', '[ -n $(ls) ]', '[ "$(ls)" a ]', '[ -v "$(ls)" ]', '[ -v "$(ls)" = a ]', '[ -n "$(cat /etc/passwd)" ]'], 2);
   chiedono([zsh], ['n=$(ls | wc -l); [ "$n" -gt 3 ]'], 2);
 });
