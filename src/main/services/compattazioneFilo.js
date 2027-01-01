@@ -304,7 +304,7 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
   })().catch((e) => console.warn('[Filo] memorie del riassunto:', e?.message || e));
   return {
     fatto: true, motivo, ricevuto: messages.map((x) => x.content).join('\n\n'), ore: letto.ore, memorie: letto.memorie.map((m) => m.testo), inAttesa, esame,
-    fino: s.a, sospetto,
+    fino: s.a,
   };
 }
 
