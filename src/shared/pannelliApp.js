@@ -153,6 +153,9 @@
         { id: 'ordina', nome: 'Ordina', parole: ['ordine', 'ordinamento'] },
       ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
     }),
+    // La home (#4310): la barra è la colonna delle app, che la pagina tiene coi dati di src/shared/carteHome.js. Di suo il
+    // pannello ha solo il lucchetto, chiuso di partenza. `ospite`: il contenuto è un nodo della pagina.
+    home: Object.freeze({ nome: 'Home', etichetta: 'App', ospite: true, partenza: Object.freeze([]), elementi: Object.freeze([]) }),
   });
 
   const lista = (v) => (Array.isArray(v) ? v : []);
