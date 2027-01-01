@@ -381,7 +381,7 @@ function vicinoAllOrologio(vicino, processi, io = process.execPath) {
   const visti = new Set();
   return (processi || []).filter((x) => {
     const e = String(x.e || '').toLowerCase();
-    if (!e || visti.has(e) || pari(e, io) || e.startsWith(radice) || !code.some((c) => e.endsWith(c))) return false;
+    if (!e || visti.has(e) || pari(e, io) || (radice && e.startsWith(radice)) || !code.some((c) => e.endsWith(c))) return false;
     visti.add(e);
     return true;
   }).map((x) => ({ exe: x.e, nome: path.win32.basename(x.e, '.exe') }));
