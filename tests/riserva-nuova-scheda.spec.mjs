@@ -178,11 +178,12 @@ test('una carta tolta e il tema cambiati prima del Ctrl+T si vedono nella scheda
   const s = await schede(app);
   const home = await paginaDi(app, s.attiva.wcId);
   const riserva = await paginaDi(app, r.wcId);
-  await expect(riserva.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(1);
+  const suggeriti = (p) => p.locator('#right .dash-carta[data-tipo="suggerimenti"]');
+  await expect(suggeriti(riserva)).toHaveCount(1);
 
-  await home.locator('#tieni .dash-carta[data-tipo="mazzi"]').click({ button: 'right' });
-  await menuDi(home).scegli('Togli dalla home');
-  await expect(home.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(0);
+  await suggeriti(home).click({ button: 'right' });
+  await menuDi(home).scegli('Togli dalla griglia');
+  await expect(suggeriti(home)).toHaveCount(0);
 
   const temaPrima = await riserva.evaluate(() => document.documentElement.dataset.snTheme);
   const tema = temaPrima === 'dark' ? 'light' : 'dark';
