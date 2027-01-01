@@ -77,8 +77,8 @@ const nomiDaLasciare = () => stato.daNonToccare.filter((x) => !x.chiave).map((x)
 async function dopoIlTurno() {
   for (let n = 0; n < 1200 && _dip.turnoInCorso(); n++) await new Promise((r) => setTimeout(r, 150));
 }
-async function scrivi(testo, salute, { aspetta = true } = {}) {
-  if (aspetta) await dopoIlTurno();
+async function scrivi(testo, salute, { nome = false } = {}) {
+  await dopoIlTurno();
   return normale(async () => {
     const corrente = await require('../codaFilo').chatCorrente();
     const chat = corrente ? corrente.id : crypto.randomUUID();
