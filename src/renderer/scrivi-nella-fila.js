@@ -139,6 +139,9 @@
     api.manda('menu', { x: e.clientX, y: e.clientY, selezione: campo.selectionEnd > campo.selectionStart });
   });
 
+  // Da vuoto è ancora la barra della finestra; a schermo intero non c'è niente da ingrandire.
+  campo.addEventListener('dblclick', () => { if (!pieno() && window.filoShell) window.filoShell.window.toggleMaximize(); });
+
   // Col cursore già sulla barra (dopo un clic sul «+») la lettera non passa dal main: basta dare il cursore al campo.
   window.addEventListener('keydown', (e) => {
     if (modo !== 'puntatore' || !sopra || aFuoco() || e.defaultPrevented || e.repeat || e.isComposing) return;
