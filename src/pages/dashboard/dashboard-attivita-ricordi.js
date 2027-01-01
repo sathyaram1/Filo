@@ -185,7 +185,7 @@
       for (const g of [0, 1, 2, 3]) {
         const del = s.righe.filter((r) => gruppoDi(r) === g);
         const viste = s.aperti.has(g) || del.length <= VISTE ? del : del.slice(0, VISTE);
-        for (const r of viste) { (r.fermati ? disegnaIndirizzi : disegnaRicordo)(r); nodi.push(r.el); }
+        for (const r of viste) { (r.fermati ? disegnaFermati : disegnaRicordo)(r); nodi.push(r.el); }
         if (viste.length === del.length) continue;
         const altri = elemento('button', 'dash-ricordi-altri', `e altri ${del.length - viste.length}`);
         altri.addEventListener('click', () => { s.aperti.add(g); s.disegna(); });
