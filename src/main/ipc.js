@@ -365,6 +365,7 @@ function registerIpcHandlers() {
     require('./services/permessiPagine').schermoVecchio(event.sender, event.senderFrame);
     event.returnValue = true;
   });
+  ipcMain.on('filo:ripresa', (event, accesa) => { require('./services/ripresaInCorso').riferita(event.sender, event.senderFrame, accesa); });
   // #1608 — la diagnostica delle passkey, che scrive solo se acceso da chi lancia Filo (services/diagnosiPasskey.js).
   require('./services/diagnosiPasskey').avvia();
   ipcMain.on('filo:passkey-diagnosi', (event, testo) => { require('./services/diagnosiPasskey').registra(event, testo); });
