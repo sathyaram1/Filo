@@ -19,7 +19,6 @@ async function esegui(app, openTab, riga) {
     const progetto = join(casa, 'progetto');
     mkdirSync(dati, { recursive: true });
     mkdirSync(join(progetto, 'uno', 'due'), { recursive: true });
-    mkdirSync(join(progetto, 'src'));
     writeFileSync(join(progetto, 'uno', 'due', 'trovato.txt'), 'x');
     writeFileSync(join(dati, 'chiavi.json'), JSON.stringify({ openrouterKey: CHIAVE }));
     await app.evaluate(({ app: a }, d) => { const vero = a.getPath.bind(a); a.getPath = (n) => (n === 'userData' ? d : vero(n)); }, dati);
