@@ -127,6 +127,7 @@ test('«apri questa pagina» senza parole: una chiamata sola, la scheda si apre 
     { text: '', toolCalls: [{ id: 'n1', name: 'NAVIGA', arguments: JSON.stringify({ url }) }] },
     { text: SECONDO_GIRO },
   ]);
+  await guardianoPassa(app);
   await chiedi(page, 'apri la posta');
 
   await expect(shell.locator('.tab')).toHaveCount(2, { timeout: 10_000 });
