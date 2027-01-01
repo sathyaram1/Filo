@@ -16,6 +16,10 @@
     'remove-item', 'ri', 'clear-recyclebin', 'format', 'diskpart',
   ]);
 
+  // Le shell, e le parole di sh e bash che stanno davanti a un comando: un elenco solo di ognuna, per tutte le parti.
+  const SHELL = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish', 'csh', 'tcsh', 'pwsh', 'powershell', 'cmd']);
+  const PRIMA_DI_UN_COMANDO = ['if', 'then', 'elif', 'else', 'while', 'until', 'do', '!'];
+
   // Codice arbitrario o distruzione di stato: SEMPRE 3, controllati per primi, backstop
   // anche se finissero in una whitelist.
   const ALWAYS_3 = new Set([
