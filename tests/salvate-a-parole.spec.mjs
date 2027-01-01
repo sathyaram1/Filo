@@ -100,7 +100,7 @@ test('«aprila» al turno dopo: la pagina trovata si apre e lascia la lista; con
   await semina(app, SALVATE);
   try {
     await modelloFinto(app, [
-      { toolCalls: [DICHIARA, { id: 's1', name: 'CERCA_SALVATE', arguments: JSON.stringify({ cerca: 'campeggio' }) }] },
+      { toolCalls: [{ id: 's1', name: 'CERCA_SALVATE', arguments: JSON.stringify({ cerca: 'campeggio' }) }] },
       { text: 'Hai salvato «Campeggio sul lago di Bolsena: le piazzole».' },
       { toolCalls: [{ id: 'a1', name: 'APRI_SALVATA', arguments: JSON.stringify({ id: 'p2' }) }] },
       { text: 'Fatto.' },
@@ -206,7 +206,7 @@ test('dalla chat: «togli quella del campeggio» la toglie, «Annulla» la rimet
   await app.evaluate(async () => globalThis.chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.SAVED_PAGES_TOLTE]: [] }));
   try {
     await modelloFinto(app, [
-      { toolCalls: [DICHIARA, { id: 's1', name: 'CERCA_SALVATE', arguments: JSON.stringify({ cerca: 'campeggio' }) }] },
+      { toolCalls: [{ id: 's1', name: 'CERCA_SALVATE', arguments: JSON.stringify({ cerca: 'campeggio' }) }] },
       { toolCalls: [{ id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2' }) }] },
       { text: 'Tolta.' },
       // Al primo giro togliere parla da sé (la riga col suo «Annulla»): il turno si chiude senza richiamare il modello.
@@ -260,7 +260,7 @@ test('dalla chat: tolta e rimessa a parole, l\'«Annulla» della prima risposta 
   await app.evaluate(async () => globalThis.chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.SAVED_PAGES_TOLTE]: [] }));
   try {
     await modelloFinto(app, [
-      { toolCalls: [DICHIARA, { id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2' }) }] },
+      { toolCalls: [{ id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2' }) }] },
       { text: 'Tolta.' },
       { toolCalls: [{ id: 't2', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2', rimetti: true }) }] },
       // Rimetterla di nuovo a parole: è già in lista, e lo strumento lo dice riuscito.
