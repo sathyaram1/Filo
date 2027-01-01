@@ -757,5 +757,5 @@
   const comandiInFila = (cmd, c) => alberi(cmd, c).map((lista) => lista && inFila(lista));
 
   Object.assign(P, { pezziPosix, misuraPosix, tubiPosix, comandiScritti, senzaCommentiPosix, righeDeiComandi, scrittureDi, senzaTesti, inFila, comandiInFila,
-    alberi, listeDi, comandiDi, paroleDi, listeNelle, soloTesto, nomina, testoDi });
+    alberi, listeDi, comandiDi, ovunque, paroleDi, listeNelle, soloTesto, nomina, testoDi });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
