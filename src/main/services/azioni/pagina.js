@@ -224,19 +224,10 @@ const PREPARA = {
   SCRIVI_NELLA_PAGINA: preparaNellaPagina,
 };
 
-// #534 — l'esito dice se il testo tornato viene da un sito fidato: il registro delle fonti legge solo questo segno.
-const conFiducia = (azione) => async (action, ctx) => {
-  const res = await azione(action, ctx);
-  const out = res && res.output;
-  const fidato = out && out.url ? await Fiducia.sitoFidato(out.url) : '';
-  if (fidato) out.sitoFidato = fidato;
-  return res;
-};
-
 module.exports = {
-  ELEMENTI_PAGINA: conFiducia(azioneGuarda),
-  CLICCA: conFiducia(azioneClicca),
-  SCRIVI_NELLA_PAGINA: conFiducia(azioneScrivi),
+  ELEMENTI_PAGINA: azioneGuarda,
+  CLICCA: azioneClicca,
+  SCRIVI_NELLA_PAGINA: azioneScrivi,
   primaDellUscita: { SCRIVI_NELLA_PAGINA: sitoDelCampo },
   prepara: PREPARA,
 };
