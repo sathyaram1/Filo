@@ -373,7 +373,7 @@ export function sceltaConLaMappa({ mappa, diff = '', primaDi = '', cambiati = nu
     }
   }
   const tutte = [...prove.values()].sort(piuVicine);
-  const partono = entroIlTempo(tutte, { fisse: new Set(file.flatMap(sempre).map((s) => `${s}.spec.mjs`)), tempi });
+  const partono = entroIlTempo(tutte, new Set(file.flatMap(sempre).map((s) => `${s}.spec.mjs`)), tempi);
   const toccati = new Set(tutte.flatMap((p) => p.file));
   const contati = gruppi.map((aree) => dalleAree(aree, SOGLIA_AREA, new Set([...partono].map(senzaEstensione))));
   return {
