@@ -195,7 +195,6 @@
       if (sess) sess.sospendi();
       sess = null;
       sotto.hidden = true;
-      colonna.accendi(false);
       if (spinta) { document.documentElement.style.removeProperty('--ed-spinta-foto'); spinta = null; }
       pannello.cambiaApp('editor', opts.editor.elementi, opts.editor.extra);
     }
