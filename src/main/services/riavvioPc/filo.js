@@ -30,7 +30,7 @@ function fatti() {
   const normali = tutte.filter((x) => !x.w._filoIncognito);
   return {
     incognito: finestre().filter((w) => w._filoIncognito).length,
-    testi: normali.filter(({ w, t }) => prova(() => w._filoTabs._testoNonInviato(t) && !Campi.tiene(t.id), true)).map(({ t }) => String(t.title || t.url || '')),
+    testi: normali.filter(({ w, t }) => prova(() => w._filoTabs._testoNonInviato(t) && !Campi.tiene(t.view.webContents.id), true)).map(({ t }) => String(t.title || t.url || '')),
     suona: tutte.some(({ t }) => !!t.audible || t._mediaInCorso > 0),
     ascolta: tutte.some(({ t }) => prova(() => (Permessi.segniDi(t.view.webContents) || { usati: [] }).usati.some((p) => p !== 'posizione'), true)),
   };
