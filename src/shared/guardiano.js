@@ -118,7 +118,7 @@ Rispondi solo con JSON: {"esito":"passa"|"blocca","motivo":"una frase breve per 
   }
 
   // `voci`, dal più vecchio: { chi:'utente', testo, immagini?, suggerito? }, { chi:'filo', testo }, { chi:'azione', azione,
-  // bloccata? }. Di quelle di Filo resta solo la proposta. → [{ testo, utente }]
+  // bloccata? }, { chi:'programma', testo }. Di quelle di Filo resta solo la proposta. → [{ testo, utente }]
   function righe(voci) {
     const out = [];
     let ultimaDiFilo = '';
