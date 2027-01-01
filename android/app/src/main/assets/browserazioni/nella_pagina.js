@@ -103,7 +103,7 @@ function siSposta(el, tr, scritta, visto, nomeDetto) {
   const senzaLink = { ...tr, href: '' };
   if (R.soloVista('', senzaLink)) return true;
   if (!scritta || R.INTERRUTTORE.test(tr.ruolo) || R.PREZZO_TESTO.test(scritta)) return false;
-  if (UN_NUMERO.test(scritta) || (visto && SOLO_UN_SEGNO.test(visto) && SPIEGA_IL_SEGNO.test(nomeDetto))) return true;
+  if ((UNA_MISURA.test(scritta) && !IMPOSTA.test(scritta)) || (visto && SOLO_UN_SEGNO.test(visto) && SPIEGA_IL_SEGNO.test(nomeDetto))) return true;
   if (R.VA_AVANTI.test(scritta) || (AVANTI.test(scritta) && !ALTRO_INSIEME.test(scritta))) return !ultimoPasso(el);
   return R.soloVista(scritta, senzaLink);
 }
