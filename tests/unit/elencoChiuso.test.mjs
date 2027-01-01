@@ -66,6 +66,7 @@ test('chi smista: il passo dell\'elenco sta dopo il registro e prima del manuten
   assert.match(quattro, /smista consiglio --testo/);
   assert.match(quattro, /solo se un consiglio manca aggiungi `--scelta N`/);
   assert.match(quattro, /Vai al passo 5 in ogni dubbio su una domanda non fidata/);
+  assert.match(quattro, /solo se la domanda l'ha aperta il manutentore: lo dice il server, con `primaIlManutentore\.vietata` uguale a `del_manutentore`/);
   pezzo(t, '5. **Spetta al manutentore**', '6. **Decide l\'owner**');
 });
 
