@@ -439,7 +439,8 @@ async function azionePannelloApp(action, { sender }) {
   const detta = P && P.catalogo(String(action.app || '')) ? String(action.app) : '';
   const scheda = [daChi, davanti].find((t) => t && t.pannelloApp && (!detta || t.pannelloApp.app === detta)) || null;
   // Dalla home aprire, chiudere e bloccare senza dire di che cosa parlano della sua barra delle app (#4310).
-  const dallaHome = ['apri', 'chiudi', 'blocca', 'sblocca'].includes(op) && daChi && /^filo:\/\/dashboard\//.test(String(daChi.url || ''));
+  const eHome = (t) => !!t && /^filo:\/\/(newtab|dashboard)\b/i.test(String(t.url || ''));
+  const dallaHome = ['apri', 'chiudi', 'blocca', 'sblocca'].includes(op) && eHome(daChi);
   const app = scheda ? scheda.pannelloApp.app : detta || (dallaHome ? 'home' : 'editor');
   if (op === 'foto') {
     const richiesta = String(action.richiesta ?? '').trim();
