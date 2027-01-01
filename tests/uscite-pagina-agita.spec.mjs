@@ -38,7 +38,7 @@ async function aperta(app, url) {
 const numero = (letta, re) => Number((re.exec(letta.output.testo) || [])[1]);
 const collegamenti = (app) => app.evaluate(async () => ((await chrome.storage.local.get('filo_barra_siti')).filo_barra_siti || []).map((v) => v.url));
 
-test('un codice comparso dopo un clic non si scrive su un altro sito; su quello che lo mostra chiede l\'OK e col sì si scrive', async ({ app }) => {
+test('un codice comparso dopo un clic non si scrive su un altro sito senza la parola; su quello che lo mostra si scrive se il guardiano lascia passare', async ({ app }) => {
   const s = await server();
   try {
     await home(app);
