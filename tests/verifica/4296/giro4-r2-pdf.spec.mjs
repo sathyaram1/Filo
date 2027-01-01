@@ -79,7 +79,7 @@ test('r2 pdf', async () => {
     await shell.waitForTimeout(1500);
     await scatta(app, url, 'g4-pdf-2.png');
     dice('pdf compilato', await impedimento(app), h);
-    await manda(app, url, Array.from({ length: 10 }, () => ({ type: 'mouseWheel', x, y: 400, deltaX: 0, deltaY: -300, canScroll: true })));
+    for (let i = 0; i < 6; i++) await pag.mouse.wheel(0, 500);
     await shell.waitForTimeout(1500);
     await scatta(app, url, 'g4-pdf-3.png');
     dice('pdf scorso', await impedimento(app));
