@@ -84,6 +84,10 @@
     } },
     { nome: 'Salute del computer', voci: {
       'salute.acceso': siNo('Filo guarda il computer e propone di sistemarlo, al massimo una volta al mese (circa 0,02 $ a proposta).'),
+      'salute.windows': siNo('Su Windows, nella proposta ci sono anche gli aggiornamenti di Windows.'),
+      'salute.driver': siNo('Su Windows, nella proposta ci sono anche i driver più nuovi, da Windows Update o dal sito NVIDIA.'),
+      'salute.programmi': siNo('Su Windows, nella proposta ci sono anche i programmi mai aperti che arrivano con la pubblicità; quelli usati li chiede dopo.'),
+      'salute.bios': siNo('Su Windows, Filo propone a parte un BIOS più nuovo. Non lo aggiorna mai senza quel sì.'),
       'salute.ogniGiorni': numero('Ogni quanti giorni Filo riguarda il computer, mentre non lo usi. Guardare è gratis.', limiti(global.SN_SALUTE.LIMITI.ogniGiorni)),
       'salute.spazio': siNo('A computer fermo e in corrente Filo legge il disco, cerca copie e cose dimenticate, e dice se lo spazio cala.'),
       'salute.aggiornamenti': siNo('Filo dice se un aggiornamento di Windows non riesce da più di una settimana.'),
