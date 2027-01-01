@@ -97,8 +97,8 @@
         return ['Spostare ', timerRefLabel(a), `${cifre ? dove : ''}${quando}`, ...(cifre ? [] : ['\n\nNuovo orario:\n', cit(when, true)])];
       },
     },
-    // #3452 — un compito resta e lavora da solo: scriverlo costa quanto una lezione in memoria, e dopo una pagina letta si
-    // chiede col testo esatto. Eliminare il cerca bonus cancella anche i dati dell'utente, che non tornano.
+    // #3452 — un compito resta e lavora da solo: scriverlo costa quanto una lezione in memoria. Eliminare il
+    // cerca bonus cancella per sempre anche i dati dell'utente.
     COMPITO_RICORRENTE: {
       costo: (a) => {
         const op = String((a && a.operazione) || '');
