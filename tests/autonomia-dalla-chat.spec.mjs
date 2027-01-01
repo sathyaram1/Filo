@@ -150,8 +150,7 @@ test('#811: dieci conferme al volo fanno comparire una volta il consiglio col li
   // Sotto xvfb il riquadro arriva dopo il giro del modello: «al volo» qui vale dieci secondi.
   await soglieDiProva(app, { secondi: 10 });
   try {
-    await contaminaLaChat(app, page);
-    await confermeDiTema(app, page, 9);
+    await confermeDiStile(app, page, 9);
     await expect(cartaConsiglio(page), 'nove non bastano').toHaveCount(0);
     await confermeDiTema(app, page, 1, { base: 9 });
     const carta = cartaConsiglio(page);
