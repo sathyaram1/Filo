@@ -3,7 +3,6 @@
 // Prove: tests/unit/saluteSistema.test.mjs (il resto vuole un Windows vero).
 'use strict';
 
-const { execFile } = require('node:child_process');
 const fsp = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
