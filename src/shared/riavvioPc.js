@@ -1,6 +1,6 @@
 // Il riavvio che un aggiornamento di Windows aspetta (#4308): quando Filo lo può fare da solo, quando lo dice, e le frasi.
 // Logica pura: cosa c'è sul computer lo legge src/main/services/riavvioPc/. Decide il codice e non un modello perché un
-// errore qui fa perdere il lavoro dell'utente. Prove: tests/unit/riavvioPc.test.mjs.
+// errore qui fa perdere il lavoro dell'utente. Prove: tests/unit/riavvioPcGiro.test.mjs.
 (function (global) {
   'use strict';
 
