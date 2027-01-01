@@ -99,6 +99,8 @@ class PrimaDiAggiornare {
   async schedaCheNonSiRiapre() {
     for (const t of this.tabs) {
       const wc = t.view && t.view.webContents;
+      // Anche nel lettore di Filo: il PDF dato da un modulo, o creato da una pagina, il sito non lo ridà.
+      if (!t._rinviata && LettorePdf.documento(LettorePdf.idDellaScheda(t))?.inviato) return t;
       if (t.isInternal || t._rinviata || !vivo(wc)) continue;
       const url = wc.getURL();
       if (Invii.natoDaUnInvio(wc.id, url) || /^(blob|data):/i.test(url)) return t;
