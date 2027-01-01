@@ -345,7 +345,6 @@ export async function main(argv, { root = repoDelLavoro(), consegna: manda = con
   if (cosa === 'consegna') {
     try { scritta = JSON.parse(readFileSync(resolve(file), 'utf8')); } catch (e) { console.error(`RIFIUTATO: il file della consegna non si legge come JSON (${e.message}).`); return 1; }
   }
-  // Le righe del commit che la pubblicazione costruirà: con quelle di un main più avanti i punti verrebbero scartati.
   const sha = scritta && typeof scritta.commit === 'string' && /^[0-9a-f]{7,40}$/.test(scritta.commit) ? scritta.commit : '';
   const bl = await noteDaLeggere(root, sha, { verde });
   if (bl.errore) { console.error(`RIFIUTATO: ${bl.errore}.`); return 1; }
