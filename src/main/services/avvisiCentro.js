@@ -113,7 +113,7 @@ async function mostra(v, dove) {
   mio.inVista = v;
   mio.dove = dove;
   if (!v.esempio) {
-    mio.ultimi.push({ ora: Date.now(), testo: R().descrivi(v) });
+    mio.ultimi.push({ ora: Date.now(), testo: R().descrivi(v), nomiDi: R().nomiDi(v) });
     if (mio.ultimi.length > ULTIMI_MAX) mio.ultimi.shift();
   }
   const p = Finestra.mostra(d, dove.bounds, { altezza: (v.cfg || cfg).altezza, fermo: ferma });
