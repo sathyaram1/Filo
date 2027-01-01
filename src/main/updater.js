@@ -1491,7 +1491,17 @@ function perProva({ piattaforma = 'win32', versione = '0.2.233', appImage = null
   dip.avvia = async (cmd, argv) => { registro.lanciati.push({ cmd, argv }); return registro.lanciaFallisce !== true; };
   dip.esci = () => { registro.uscite++; };
   dip.chiudi = () => { registro.chiusure++; };
-  dip.riapri = (p) => { registro.riaperture.push(p); };
+  dip.riapri = (p, args = []) => { registro.riaperture.push(p); registro.argomentiRiapertura = args; };
+  // A computer fermo (#4296): orologio, inattività e impedimenti li muove la prova, e il guardiano si registra e basta.
+  Object.assign(registro, { ora: Date.now(), fermoDa: 0, impedimento: null, guardiani: 0, segni: 0, lasciati: 0 });
+  dip.ora = () => registro.ora;
+  dip.fermoDaMs = () => registro.fermoDa;
+  dip.impedimento = async () => registro.impedimento;
+  dip.chiudiBene = async (v) => { registro.segni++; registro.alSalvataggio?.(v); return registro.salvaFallisce !== true; };
+  dip.lasciaStare = () => { registro.lasciati++; };
+  dip.guardiano = async () => { registro.guardiani++; registro.alGuardiano?.(); return registro.lanciaFallisce !== true; };
+  dip.tra = (fn) => { registro.scadenza = fn; };
+  registro.giro = () => aspetta.giro();
   dip.avviso = (t, o) => { registro.avvisi.push(t); if (avvisoVero) mandaAvviso(t, o); };
   dip.argv = () => registro.argv || [];
   ancoraPerProva(ancora, { ritirate, pubblicate });
