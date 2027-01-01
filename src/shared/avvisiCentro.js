@@ -225,8 +225,8 @@
       case 'caduta': return 'la rete è caduta';
       case 'tornata': return v.testo ? `la rete è tornata: ${v.testo}` : 'la rete è tornata';
       case 'cambiata': return `la rete è cambiata da ${v.testo} a ${v.poi}`;
-      case 'collegato': return `${chi} si è collegato${v.nota ? `, carica ${v.nota}` : ''}`;
-      case 'staccato': return `${chi} si è scollegato`;
+      case 'collegato': return `dispositivo collegato: ${chi}${v.nota ? `, carica ${v.nota}` : ''}`;
+      case 'staccato': return `dispositivo scollegato: ${chi}`;
       case 'carica': return `carica di ${chi} al ${v.carica}%`;
       case 'radio': return 'il Bluetooth si è spento';
       case 'download': return v.quanti > 1 ? `${v.quanti} file scaricati` : `download finito: ${v.testo}`;
