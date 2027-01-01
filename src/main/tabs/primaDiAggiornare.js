@@ -16,6 +16,29 @@ const rimettiVideo = ({ t, d }) => `(()=>{const fine=Date.now()+20000;const prov
 if(Math.abs(v.duration-${Number(d)})<1){if(v.paused&&v.currentTime<${Number(t)}-1)v.currentTime=${Number(t)};return}
 if(Date.now()<fine)setTimeout(prova,500)};prova()})()`;
 
+// Dove si sta leggendo: la pagina, e i riquadri interni che l'utente ha fatto scorrere (posta, chat, documenti). Ogni
+// riquadro si ritrova dal suo posto nella pagina, a partire dal primo antenato con un id.
+const LEGGI_PUNTO = `(()=>{const posto=(n)=>{const p=[];for(;n&&n!==document.body&&n.parentElement;n=n.parentElement){
+if(n.id&&document.querySelectorAll('#'+CSS.escape(n.id)).length===1){p.unshift('#'+CSS.escape(n.id));return p.join('>')}
+p.unshift(n.tagName.toLowerCase()+':nth-child('+([...n.parentElement.children].indexOf(n)+1)+')')}return ['body',...p].join('>')};
+const r=[...document.querySelectorAll('body *')].filter((n)=>n.scrollTop>0&&n.clientHeight>50&&!/^(textarea|select)$/i.test(n.tagName))
+.sort((a,b)=>b.clientHeight*b.clientWidth-a.clientHeight*a.clientWidth).slice(0,10).map((n)=>({s:posto(n),y:n.scrollTop}));
+const d=document.documentElement;return {y:scrollY,m:Math.max(1,d.scrollHeight-innerHeight),in:r}})()`;
+// Il contenuto può arrivare dopo il caricamento: si riprova finché il punto c'è, e si smette appena l'utente tocca la pagina.
+const rimettiPunto = (p, url) => `(()=>{${CHIAVE_PAGINA_JS}
+const qui=()=>chiavePagina(location.href)===${JSON.stringify(chiavePagina(url))};if(!qui())return;
+const p=${JSON.stringify(p)};const fine=Date.now()+15000;let suo=false;
+for(const e of ['wheel','pointerdown','keydown'])addEventListener(e,(x)=>{if(x.isTrusted)suo=true},{once:true,capture:true,passive:true});
+const metti=(n,y)=>{if(n.scrollHeight-n.clientHeight<y-1)return false;n.scrollTop=y;return Math.abs(n.scrollTop-y)<2};
+const pagina=document.scrollingElement||document.documentElement;
+const prova=()=>{if(suo||!qui())return;const tardi=Date.now()>fine;
+if(p.y>0&&metti(pagina,p.y))p.y=0;else if(p.y>0){const max=pagina.scrollHeight-pagina.clientHeight;if(max>0)pagina.scrollTop=max*Math.min(1,p.y/p.m)}
+p.in=p.in.filter((r)=>{const n=document.querySelector(r.s);return !(n&&metti(n,r.y))});
+if(!tardi&&(p.y>0||p.in.length))setTimeout(prova,500)};prova()})()`;
+
+// La scheda vuota in cui un sito ha scritto una pagina sua, per esempio un riepilogo da stampare.
+const SCRITTA_DAL_SITO = '__DA_SCRIVERE__';
+
 // Come il browser, che lo chiede solo a una pagina che l'utente ha toccato.
 const AVVISA = `(()=>{if(!navigator.userActivation||!navigator.userActivation.hasBeenActive)return false;
 const e=document.createEvent('BeforeUnloadEvent');e.initEvent('beforeunload',false,true);window.dispatchEvent(e);
