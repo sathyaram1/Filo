@@ -77,7 +77,7 @@ function mostra(root, rev, file) {
 }
 
 /**
- * Dei file cambiati da HEAD rispetto a `base`, quelli che cambiano solo nei commenti: il confronto parte dal punto
+ * Dei file cambiati su disco rispetto a `base`, quelli che cambiano solo nei commenti: il confronto parte dal punto
  * in cui il ramo si è staccato, come il diff a tre punti che li ha elencati.
  */
 export function cambiatiSoloNeiCommenti(changed, { base, root = ROOT }) {
