@@ -139,7 +139,7 @@
     segreto_oscurato: `${alternative(TIPI_SEGRETO)}[:]${FORMA_FUNZIONE}`,
     uscita_fermata: `(${CUSTODITO}[:]${alternative(TIPI_SEGRETO)}|${alternative(REGOLE_SENZA_TIPO)})[:]${alternative(VERBI)}`,
     tetto_toccato: alternative(TETTI_CODICE),
-    guardiano: `(${alternative(GUARDATI)}[:]${alternative(ESITI_GUARDIANO)}[:]${alternative(nomi(FASCE_DURATA))}|si_dopo_blocco[:]ricordo)`,
+    guardiano: `(${alternative(GUARDATI)}[:]${alternative(ESITI_GUARDIANO)}[:]${alternative(nomi(FASCE_DURATA))}|${SI_DOPO_BLOCCO}[:]${alternative(CON_UN_SI)})`,
   });
   const unite = (voce) => `^(${voce}(#${voce})*)?$`;
   const FORME = Object.freeze({
