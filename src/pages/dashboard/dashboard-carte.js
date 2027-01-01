@@ -1323,7 +1323,7 @@
     if (!presa) return false;
     const daAltro = presa.colonna === 'altro';
     // Una carta tolta torna carta dalla griglia o dal «+», per chi ne tiene sotto la griglia.
-    if (host === tieniEl) return !layout.unica && (presa.colonna === 'destra' || ((daAltro || presa.colonna === 'tasti') && !!presa.carta);
+    if (host === tieniEl) return !layout.unica && (presa.colonna === 'destra' || ((daAltro || presa.colonna === 'tasti') && !!presa.carta));
     return host === accadeEl && ((presa.colonna === 'sinistra' && !presa.fissa) || (daAltro && presa.sinistra));
   }
   function agganciaColonna(host) {
