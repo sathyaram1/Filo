@@ -206,7 +206,7 @@ test('Haiku dice «già risolto» e l\'agente non conferma: non si archivia; Hai
   } finally { togliCartella(dir); }
 });
 
-test('Haiku lanciato dal comando: il suo «già risolto» decide il controllo, non quello che scrive l\'agente', async () => {
+test('Haiku lanciato dal comando è un indizio: archivia la verifica dell\'agente, anche contro il suo «ancora valido» (#4332)', async () => {
   const dir = cartellaTemporanea('giro-haiku-vero-');
   try {
     const s = serverFinto({ giro: prepara() });
