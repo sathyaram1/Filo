@@ -1,6 +1,6 @@
 // La mappa prova → file dell'ultima suite di main, e il ramo messo a confronto con lei (#2502): la parte che legge
-// GitHub, git e i sorgenti, per lo strumento (scripts/mappa-prove.mjs) e per finish:check (spec-che-usano.mjs).
-// La logica pura sta in mappaProve.mjs. Regole: tests/unit/mappaDelRamo.test.mjs.
+// GitHub, git e i sorgenti. La logica pura sta in mappaProve.mjs, la scelta per finish:check e per lo strumento
+// (scripts/mappa-prove.mjs) in spec-che-usano.mjs.
 
 import { execFileSync } from './lanci-nascosti.cjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
