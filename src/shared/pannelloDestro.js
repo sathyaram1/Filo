@@ -519,7 +519,7 @@
     // Un cursore o una spunta toccati restano a fuoco, ma lì non si scrive niente.
     const scriveQui = () => siScrive(document.activeElement) && !document.activeElement.matches('input[type="range"], input[type="checkbox"]') && suoi(document.activeElement);
     const subito = () => !!(opts.subito && opts.subito());
-    const restaAperto = () => dentro || tiene() || (!subito() && (motivo === 'tasto' || motivo === 'chat')) || !!trascina || !!menuEl || scriveQui()
+    const restaAperto = () => dentro || tiene() || trattenuto() || (!subito() && (motivo === 'tasto' || motivo === 'chat')) || !!trascina || !!menuEl || scriveQui()
       || premuto || !!(aGriglia() && griglia && griglia.occupata());
     function programmaUscita() {
       if (timerUscita || restaAperto()) return;
