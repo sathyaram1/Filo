@@ -143,7 +143,7 @@
   async function guarda() {
     const b = $('saluteGuarda');
     b.disabled = true;
-    dice('Guardo il computer, ci metto fino a mezzo minuto…');
+    dice('Guardo il computer, ci metto fino a un minuto…');
     const r = await manda('guarda');
     b.disabled = false;
     dice(!r || !r.ok ? nonRiuscito(r) : r.piano ? 'Ti ho scritto nella home cosa posso sistemare.' : r.domande ? 'Qui sotto c\'è quello che ho trovato.' : r.testo || 'Il computer è in ordine.');
