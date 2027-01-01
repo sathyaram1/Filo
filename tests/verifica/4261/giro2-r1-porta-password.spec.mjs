@@ -68,7 +68,7 @@ test('r1 con l’app «Sicurezza di Windows» già aperta Filo risponde lo stess
 });
 
 const daAccogliere = test.extend({ accoglienzaFatta: [false, { option: true }] });
-daAccogliere('r3 spenta la proposta, l’intervista rifatta non la ripropone', async ({ app }) => {
+daAccogliere('r3 spenta la proposta, l’intervista non la ripropone', async ({ app }) => {
   test.setTimeout(90000);
   browser({ id: 'chrome' });
   await riempi(app);
