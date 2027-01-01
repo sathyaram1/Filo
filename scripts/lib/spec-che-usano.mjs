@@ -262,7 +262,7 @@ function areeDi({ changed, tracked, sorgenti, soglia = SOGLIA_AREA }) {
   const vivi = new Set(tracked.map(senzaEstensione));
   return [...specCheUsano(changed, sorgenti)].map(([f, uso]) => {
     const area = [...new Set([...specsForChangedFiles([f], tracked), ...uso])].filter((s) => vivi.has(s));
-    return [f, area, area.length > soglia ? [...sempre(f), ...cheNominano(f, area, soglia)].filter((s) => vivi.has(s)) : area];
+    return [f, area, area.length > soglia ? [...sempre(f), ...cheNominano(f, area, soglia)].filter((s) => vivi.has(s)) : area, uso];
   });
 }
 
