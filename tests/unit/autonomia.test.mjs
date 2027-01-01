@@ -376,14 +376,13 @@ test('sentinella: ogni superficie che fa agire Filo chiede la risposta al modulo
   assert.equal((h.match(/\bneedsConfirm:/g) || []).length, 1, 'needsConfirm si decide in un posto solo');
   assert.ok(corpo.indexOf('decisioneAutonomia(') > 0 && corpo.indexOf('decisioneAutonomia(') < corpo.indexOf('needsConfirm:'));
   assert.match(h, /function decisioneAutonomia[\s\S]*?A\.decide\(/);
-  // L'agente sulla pagina: le sue azioni locali dichiarano il costo e chiedono la risposta al main.
+  // L'agente sulla pagina: ciò che esce dal computer torna al dispatch, che decide.
   const side = readFileSync(join(ROOT, 'src', 'content', 'aiutoPagina.js'), 'utf8');
-  const tab = side.slice(side.indexOf('const AZIONI = Object.freeze({'), side.indexOf('});', side.indexOf('const AZIONI = Object.freeze({')));
-  assert.ok(tab.length > 100, 'la tabella delle azioni sulla pagina c\'è');
-  assert.doesNotMatch(tab, /confirm\s*:/, 'un\'azione della pagina non decide da sé se chiedere');
-  for (const riga of tab.split('\n').filter((r) => /^\s+[a-z_]+:\s*\{/.test(r))) assert.match(riga, /costo:\s*[0-3]/, riga.trim());
-  assert.match(side, /MSG\.FILO_DECIDI_PAGINA/);
-  assert.match(h, /async function decisioneAzionePagina[\s\S]*?decisioneAutonomia\(/);
+  for (const op of ['search_text', 'search_image', 'open_link']) {
+    assert.match(side, new RegExp(`${op}:\\s*\\{[^}]*viaFilo: true`), op);
+    assert.match(side, new RegExp(`case '${op}': return \\{ filo: \\{[\\s\\S]{0,160}?type: 'NAVIGA'`), op);
+  }
+  assert.match(readFileSync(join(ROOT, 'src', 'content', 'sidebar.js'), 'utf8'), /if \(r\.filo && r\.filo\.action\) return runFiloAction\(r\.filo\.action/);
   // I pannelli propri della chat (riordino delle schede, svuota archivio) chiedono come dice la risposta del main.
   const pezzo = (n) => readFileSync(join(ROOT, 'src', 'pages', 'dashboard', `dashboard-attivita-${n}.js`), 'utf8');
   const pannelli = `${pezzo('schede')}\n${pezzo('esiti')}`.replace(/async function chiediSecondoRegola[\s\S]*?\n {2}\}\n/, '');
