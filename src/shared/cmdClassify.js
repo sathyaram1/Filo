@@ -230,7 +230,7 @@
     sale(porte);
     // Chi scrive e nomina una porta d'ingresso in un pezzo che il livello non separa (`cd ~/.ssh && echo x > k`).
     if (costo < 4 && (note.scrive || P.scriveIlDet(det))) {
-      const parole = testo.split(/[\s;&|<>()]+/).filter(Boolean);
+      const parole = (posix ? P.senzaTesti(testo, c) : testo).split(/[\s;&|<>()]+/).filter(Boolean);
       // Le chiavi che un pezzo ha solo letto (archiviate, copiate altrove) non sono una scrittura fra le chiavi. La
       // cartella dei propri programmi si nomina per lanciarli: se qualcuno ci scrive lo dice il suo pezzo.
       if (parole.some((t) => { const p = P.postoDelComando(t, c); return p && p.ingresso && !p.programmi && !note.soloLetti.has(p.assoluto); })) { costo = 4; motivo = P.MOTIVI_COSTO.ingresso; }
