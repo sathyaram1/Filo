@@ -183,6 +183,49 @@ test('in chat: «non toccare Java» cambia lo stesso messaggio, il sì a parole 
   await expect.poll(() => pc.c('Cinema4D-setup.exe')).toBe(true);
 });
 
+test('fermato a metà: il riquadro dice cosa è già tolto, e dal tasto destro torna', async ({ app }) => {
+  const pc = await computer(app, { lento: 700 });
+  const casa = await home(app);
+  await controlla(app);
+  const p = bolla(casa, 'proposta');
+  await p.getByRole('button', { name: 'Sistema tutto' }).click();
+  await expect.poll(() => pc.c('Blender-setup.exe'), { timeout: 15_000, intervals: [50] }).toBe(false);
+  await p.getByRole('button', { name: 'Ferma' }).click();
+  await expect(p.getByRole('button', { name: 'Continua' })).toBeVisible();
+  await p.locator('.filo-spiega').click();
+  const riga = casa.locator('.filo-spiega-riquadro .dash-salute-riga', { hasText: 'Blender-setup.exe' });
+  await expect(riga).toContainText('tolto');
+  await dueTemi(casa, 'ferma');
+  await riga.click({ button: 'right' });
+  await expect.poll(() => menuDi(casa).scritte()).toContain('Rimetti');
+  await menuDi(casa).scegli('Rimetti');
+  await expect.poll(() => pc.c('Blender-setup.exe')).toBe(true);
+  await expect(riga).toContainText('rimesso');
+});
+
+test('con l\'intervista lasciata a metà, a Filo riaperto la proposta si vede e si usa lì', async ({ app }) => {
+  const pc = await computer(app);
+  await app.evaluate(async () => {
+    const O = globalThis.SN_ONBOARDING;
+    let s = { done: false, ticked: [], thread: [] };
+    for (const [role, text] of [['filo', 'Ciao, come ti chiami?'], ['user', 'Luisa'], ['filo', 'Che lavoro fai?']]) s = O.appendTurn(s, { role, text });
+    await globalThis.SN_FILO_MEMORY.setOnboarding(s);
+  });
+  expect(await controlla(app)).toBe('intervista');
+  await app.evaluate(() => globalThis.SN_SALUTE_MAIN._azzera()); // Filo chiuso e riaperto
+  const casa = await home(app);
+  await casa.reload();
+  await expect(casa.locator('.dash-bubble', { hasText: 'Che lavoro fai?' })).toBeVisible();
+  expect(await controlla(app)).toBe('detto');
+  const p = bolla(casa, 'proposta');
+  await expect(p).toBeInViewport({ ratio: 1 });
+  await dueTemi(casa, 'intervista');
+  await casa.reload();
+  await p.getByRole('button', { name: 'Sistema tutto' }).click();
+  await expect(bolla(casa, 'resoconto')).toContainText('Avevi 3 GB liberi, ora 31 GB.', { timeout: 15_000 });
+  expect(pc.c('Blender-setup.exe')).toBe(false);
+});
+
 test('un computer in ordine non scrive niente da solo, e da Preferenze lo dice', async ({ app, openTab }) => {
   await computer(app, { liberi: 300, conFile: false });
   const casa = await home(app);
