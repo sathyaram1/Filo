@@ -6,7 +6,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { conX11, comando } = require('./batteriaSistema');
-const { jsonDi } = require('./uscitaScript');
+const { jsonDi, elencoPs } = require('./uscitaScript');
 
 // La finestra davanti in pixel veri, col suo schermo. Il desktop e la barra non sono una finestra in cui si lavora. A
 // schermo intero: copre tutto lo schermo, e non è una finestra ingrandita con la barra di Windows nascosta.
