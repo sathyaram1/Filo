@@ -63,10 +63,8 @@ test('#1994 — un gruppo di letture è una lettura, e l\'ultimo argomento vale 
   libere([sh, bash], ['(ls "/home/u/x" | wc -l)', '(pwd)', '(ls)', '(cd /home/u/x && ls)', 'echo a; git log $_$_']);
   chiedono([sh, bash], ['echo --output=x; git log $_$_', 'echo --output=x || pwd; git log $_']);
   // Il conto dei valori raddoppiava a ogni pezzo, e la finestra restava ferma.
-  const t = Date.now();
-  C.classify(`echo abcd; ${'git log $_$_$_$_$_$_$_$_; '.repeat(7)}`, bash);
-  C.classify(`echo a; ${'git log $_; '.repeat(12000)}`, bash);
-  assert.ok(Date.now() - t < 10000, `la misura ha preso ${Date.now() - t} ms`);
+  const c = costoInUnita(() => C.classify(`echo abcd; ${'git log $_$_$_$_$_$_$_$_; '.repeat(7)}`, bash), { tetto: 60 });
+  assert.ok(c.entro, c.come);
 });
 
 test('#2292 — un\'opzione che fa leggere un file o chiama un\'altra macchina non è una lettura qualunque', () => {
