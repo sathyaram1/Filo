@@ -109,7 +109,7 @@
   const CAMPO = 'input:not([type=hidden i]), select, textarea, [contenteditable], [role="option" i], [role^="menuitem" i]';
   const SCRITTO = 'textarea, [contenteditable], input:not([type]), input:is([type=text i], [type=email i], [type=tel i], [type=url i], [type=date i], [type=file i])';
   const A_TESTO = /^(input|textarea)$/i;
-  const TEMA =/^(lang|dir)=|dark|light|theme|tema|scheme|scuro|chiaro/i;
+  const TEMA = /^(lang|dir)=|dark|light|theme|tema|scheme|scuro|chiaro/i;
 
   function creaCambiati({ diFilo = () => false, diRicerca = () => false } = {}) {
     const primaDi = new WeakMap();
