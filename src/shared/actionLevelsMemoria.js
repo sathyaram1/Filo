@@ -37,7 +37,6 @@
   const REGISTRY = {
     SALVA_APPUNTO: {
       costo: 1,
-      campo: 'file',
       describe: () => 'Salvare un appunto',
     },
     SALVA_LEZIONE: {
