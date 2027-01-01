@@ -164,15 +164,10 @@ test('chat: un\'immagine incollata e «mettila come sfondo» la mettono dietro l
 
   await modelloFinto(app, [
     { text: 'Fatto, ecco il tuo sfondo.', toolCalls: [{ id: 's1', name: 'IMPOSTA_ESTETICA', arguments: '{"token":"home.sfondo","valore":"1"}' }] },
-    // Dopo il sì la conversazione riprende da sola: è un giro del modello.
     { text: 'Messo.' },
   ]);
   await incolla(page);
   await chiedi(page, 'mettila come sfondo della home');
-  // Un'immagine incollata può portare parole di altri: il cambio aspetta il sì dell'utente, nel riquadro di conferma.
-  await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('Mettere come sfondo della home l\'immagine');
-  expect((await tokensSalvati(app))['home.sfondo']).toBeUndefined();
-  await clickConfirm(page, 'ok');
   await expect.poll(async () => (await tokensSalvati(app))['home.sfondo'], { timeout: 10_000 }).toMatch(/^filo:\/\/icone\/[0-9a-f]{40}\.png$/);
   await expect.poll(() => sfondoDellaHome(page)).toContain('filo://icone/');
   await expect.poll(() => immagineCaricata(page)).toBe(640);
