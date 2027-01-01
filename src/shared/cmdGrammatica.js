@@ -271,7 +271,7 @@
       if (this.i === daQui) no();
       // Il nome dopo `>&` bash lo espande due volte, anche fra apici.
       if (op.endsWith('&') && parola.pezzi.some((x) => x.citato)) no();
-      const r = { op, parola };
+      const r = { op, parola, testo: this.s.slice(daQui, this.i) };
       rimandi.push(r);
       if (op === '<<' || op === '<<-') {
         // Dove finisce un documento le shell lo decidono ognuna a modo suo, se la parola che lo chiude non è semplice (`'E'`, `E`)
