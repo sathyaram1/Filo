@@ -589,7 +589,8 @@
   // Le sole redirezioni che scrivono, per chi cerca `>` nel testo. Com'è scritta se un programma può eseguire il testo che
   // riceve (`sh -c "… > f"`, `find -exec`), o se non si legge.
   function scrittureDi(cmd, c) {
-    const nonEsegue = (n) => soloTesto(n) || (nomina(n, [P.LEVEL1, P.LEVEL2]) && !nomina(n, [new Set(Object.keys(LEVEL1_ESEGUE))]));
+    const lanciano = new Set(Object.keys(LEVEL1_ESEGUE));
+    const nonEsegue = (n) => soloTesto(n) ? !(n.parole && n.parole.length && nomina(n, [lanciano])) : nomina(n, [P.LEVEL1, P.LEVEL2]);
     return [...new Set(alberi(cmd, c).map((lista) => {
       const tutti = lista && [...ovunque(lista)];
       if (!tutti || !tutti.every(nonEsegue)) return cmd;
