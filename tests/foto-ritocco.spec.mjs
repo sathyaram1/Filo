@@ -390,7 +390,7 @@ test('Editor: la foto incollata si segna e si ritaglia sul posto; Ctrl+Z annulla
 
   // Coperta e lasciata subito: riaperto, il documento mostra la foto coperta.
   const c = await foto.boundingBox();
-  await strumento(ed, 'copri').click();
+  await usa(ed, 'copri');
   await tira(ed, [c.x + c.width * 0.4, c.y + c.height * 0.4], [c.x + c.width * 0.6, c.y + c.height * 0.6]);
   await ed.reload();
   await expect.poll(() => foto.evaluate(async (x) => {
