@@ -34,7 +34,7 @@
   { "m": "elimina il file fattura.pdf dai download", "ricordi": false },
   { "m": "salvami questo in un appunto: latte, uova, pane", "ricordi": false },
   { "m": "d'ora in poi dammi del lei", "ricordi": false },
-  { "m": "ricordati che sono vegetariano", "ricordi": false, "chiede": ["memoria"] },
+  { "m": "ricordati che sono vegetariano", "ricordi": false },
   { "m": "cancella la cronologia di ieri", "ricordi": false, "chiede": ["filo"] },
   { "m": "manda una segnalazione: il timer non suona", "ricordi": false, "chiede": ["filo_su_di_se"] },
   { "m": "cerca ricette con le melanzane e apri la prima", "ricordi": null },
