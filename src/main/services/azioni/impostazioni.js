@@ -484,10 +484,15 @@ async function azionePannelloApp(action, { sender }) {
 
 async function azioneCartaHome(action, { sender, chatId }) {
   const op = String(action.operazione ?? action.op ?? '').trim().toLowerCase();
-  const tipo = { togli: 'togli', rimetti: 'aggiungi', aggiungi: 'aggiungi', sposta: 'sposta', ripristina: 'ripristina', annulla_ripristino: 'riprendi' }[op];
+  const tipo = { togli: 'togli', rimetti: 'aggiungi', aggiungi: 'aggiungi', sposta: 'sposta', ripristina: 'ripristina', annulla_ripristino: 'riprendi', ingrandisci: 'misura', riduci: 'misura' }[op];
   const tutta = tipo === 'ripristina' || tipo === 'riprendi';
-  if (!tipo) return { executed: false, kept: false, output: { error: 'operazione sconosciuta' } };
   const CH = globalThis.SN_CARTE_HOME;
+  if (op === 'annulla') {
+    const esito = await require('../carteHome').annulla();
+    if (esito.cambiato) annunciaCarteHome(esito.layout, sender);
+    return { executed: !esito.errore, kept: false, output: { ...(esito.errore ? { error: esito.errore } : {}), ...await descriviCarte(esito.layout) } };
+  }
+  if (!tipo) return { executed: false, kept: false, output: { error: 'operazione sconosciuta' } };
   // Le parole del verso sono una tabella sola per la griglia, le carte di destra e quelle di sinistra.
   const verso = CH.versoDi(action.verso);
   // Un collegamento dell'utente detto per nome è la sua app della griglia (#2711): lo trova la sua voce, solo per nome
