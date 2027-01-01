@@ -1,8 +1,8 @@
 // Cosa perderebbero le schede se Filo si chiudesse adesso per aggiornarsi da solo (#4296), e il secondo dei video fermi.
 // Metodi agganciati a TabManager, `this` è il gestore delle schede; prova: tests/aggiornamento-da-fermo.spec.mjs.
 
-const Permessi = require('../services/permessiPagine');
 const TestoDeiCampi = require('../services/testoDeiCampi');
+const { suona, riprende } = require('./mediaInUso');
 
 // Queste pagine di Filo tengono da sole quello che ci si scrive; nelle altre (il campo della home) si perde.
 const SI_SALVANO = /^filo:\/\/(?:editor|chatpura)\//i;
