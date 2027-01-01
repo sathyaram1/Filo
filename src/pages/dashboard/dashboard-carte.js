@@ -1550,7 +1550,8 @@
       if (C.tasto(id)) usaTasto(id, altroEl && altroEl.querySelector(`.dash-altro-app[data-id="${CSS.escape(id)}"]`));
       else apri(x.url);
       return true;
-    },    setVive({ timers, notifiche }) {
+    },
+    setVive({ timers, notifiche }) {
       dati.timers = Array.isArray(timers) ? timers : [];
       dati.notifiche = Array.isArray(notifiche) ? notifiche : [];
       disegna();
