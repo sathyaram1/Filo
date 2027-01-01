@@ -466,9 +466,9 @@ async function vista({ id, tipo = 'proposta', voce = '' }) {
     interrotto: !!p.interrotto, gruppi: S().gruppi(righe),
     lasciati: tipo === 'resoconto' ? p.saltate.map((v) => ({ id: v.id, nome: v.nome, motivo: v.causa === 'aperto' || v.causa === 'in_uso' ? 'era aperto' : 'era cambiato' })) : p.piano.lasciati.slice().sort((a, b) => (b.peso || 0) - (a.peso || 0)),
     alModello: p.alModello ? 'Al modello sono andati pesi, conteggi e nomi dei programmi. Nessun nome di file.' : 'Al modello non è andato niente.',
-    avanzamento: p.stato === 'lavoro' || p.stato === 'ferma' ? {
-      fatte: p.fatte.length + p.saltate.length, voci: p.piano.voci.length,
-      testo: totale ? `${p.stato === 'ferma' ? 'Mi sono fermato a' : 'Tolti'} ${fatto ? S().peso(fatto) : '0'} di ${S().peso(totale)}` : `${p.fatte.length} di ${p.piano.voci.length}`,
+    avanzamento: !conclusa && (p.stato === 'lavoro' || p.stato === 'ferma') ? {
+      fatte: p.fatte.length + p.saltate.length, voci: voci.length,
+      testo: totale ? `${p.stato === 'ferma' ? 'Mi sono fermato a' : 'Tolti'} ${fatto ? S().peso(fatto) : '0'} di ${S().peso(totale)}` : `${p.fatte.length} di ${voci.length}`,
       ora: ora ? (ora.tipo === 'avvio' ? `spengo ${ora.nome}` : ora.nome) : '',
     } : null,
   };
