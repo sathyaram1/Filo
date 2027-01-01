@@ -305,6 +305,12 @@
       const piene = parole.filter(Boolean);
       if (piene.length) out.push(piene[piene.length - 1]);
     }
+    // `$_` tiene il percorso già aperto: la tilde vale la cartella personale, anche se poi sta fra virgolette.
+    for (const v of [...out]) {
+      if (!v.startsWith('~')) continue;
+      if (!/^~(?:\/|$)/.test(v) || !c.home || !c.home.segs) return null;
+      out.push(P.assolutoDi(c.home, c) + v.slice(1));
+    }
     return out.some((v) => v.includes(SEGNO_GRUPPO) || v.length > VALORE_MAX) ? null : out;
   }
 
