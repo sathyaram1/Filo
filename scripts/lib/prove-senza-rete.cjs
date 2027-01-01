@@ -89,4 +89,4 @@ function chiudiRete({ figli = true } = {}) {
 
 if (process.env.FILO_PROVE_SENZA_RETE === '1') chiudiRete();
 
-module.exports = { MARCA, conReteChiusa, chiudiRete };
+module.exports = { MARCA, eQuestaMacchina, conReteChiusa, chiudiRete };
