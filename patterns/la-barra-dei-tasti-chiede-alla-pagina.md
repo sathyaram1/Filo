@@ -1,0 +1,20 @@
+# La barra dei tasti chiede alla pagina, e la pagina non la vede
+
+[← Tutti i pattern di sicurezza](../PATTERNS-SICUREZZA.md)
+
+**Regola.** Un tasto battuto fuori da una casella apre la barra di Filo (`src/main/scriviOvunque.js`) solo se la pagina lo
+ha ricevuto e non ne ha fatto niente.
+
+- La prima lettera va alla pagina: è l'unico modo di sapere se la usa. Le altre le trattiene il main finché arriva il
+  verdetto (`src/preload/prima-lettera.js`), poi vanno tutte alla barra o tornano tutte alla pagina, in ordine.
+- «Usata» vuol dire: evento fermato, documento cambiato durante il tasto, scorrimento, video, indirizzo o fuoco. Nel dubbio,
+  e se la pagina non risponde, il tasto è suo.
+- Ad aprire è sempre un tasto visto dal main (`before-input-event`): il verdetto di una pagina da solo non apre niente.
+- Il messaggio della pagina dice l'esito e la selezione, mai quale lettera. Alla pagina non torna niente di ciò che si
+  scrive, tranne col clic su «Metti nella casella».
+- La barra è la chat accanto in una striscia: una vista del main, non un pezzo del documento.
+
+**Perché.** Un sito potrebbe aprirla da solo, o leggere una domanda, e ogni lettera rubata a un video o a un gioco è un
+comando perso.
+
+**Quando.** Si aggiunge un gesto di tastiera che vale sopra le pagine, o si cambia chi riceve un tasto.
