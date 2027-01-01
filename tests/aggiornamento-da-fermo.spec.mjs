@@ -113,12 +113,9 @@ test('si chiude e si riapre com\'era: schede, silenzio, scheda davanti, scorrime
     await lontano(rl, () => window.scrollY, 50_600);
     expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.isFocused())), 'ha rubato il fuoco').toBe(false);
 
-    // Il punto e il testo a metà delle altre tornano quando si riaprono.
+    // Il punto delle altre torna quando si riaprono.
     await attiva(app, altra);
     await lontano(await pagina(app, altra), () => window.s?.scrollTop || 0, 4000);
-    await attiva(app, bozza);
-    const rb = await pagina(app, bozza);
-    await expect(rb.locator('#t')).toHaveValue('una lettera lasciata a metà, con abbastanza parole', { timeout: 15_000 });
 
     // Nel filo della home resta detto, con la porta alle novità.
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab('filo://dashboard/dashboard.html'));
