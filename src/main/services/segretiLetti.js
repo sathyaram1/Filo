@@ -162,7 +162,8 @@ function salvaOra() {
   if (inAttesa) { clearTimeout(inAttesa); inAttesa = null; }
   // Prima del caricamento si coprirebbe il file con le sole voci di adesso.
   if (!deposito || !caricato) return;
-  const voci = [...letti.esporta(), ...(suoi.size ? [{ sale }] : []), ...[...suoi].map(([suo, { at, lotto }]) => ({ suo, at, lotto }))];
+  const voci = [...letti.esporta(), ...(suoi.size ? [{ sale }] : []), ...[...suoi].map(([suo, { at, lotto }]) => ({ suo, at, lotto })),
+    ...[...neiFile].map(([file, t]) => ({ file, ...t }))];
   try { deposito.scrivi(JSON.stringify(voci)); } catch (e) { console.warn('[Filo] segreti letti non salvati', e?.message || e); }
 }
 
