@@ -285,6 +285,7 @@ function prendeIlPosto(p, x) {
 async function presenta(p, tipo) {
   const prima = stato.piani.filter((x) => prendeIlPosto(p, x));
   for (const x of prima) x.stato = 'superata';
+  p.detto = _dip.adesso();
   const vecchi = stato.piani.length + 1 - PIANI_TENUTI;
   stato.piani = [...stato.piani.filter((x, n) => n >= vecchi || x.rimandata), p];
   await salva();
