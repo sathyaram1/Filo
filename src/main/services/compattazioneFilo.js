@@ -187,10 +187,7 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
   }
   const pezzo = lista.slice(0, fine);
   if (!pezzo.length) return { fatto: false, motivo: 'niente' };
-  const g = await giudice();
-  const { righe, sospetto, sospette } = L().righePerChiCompatta(pezzo, {
-    esiti: CF().esitiPerCompattare, preambolo: CF().preamboloPerCompattare, fontiRiga: await fontiDelleRighe(pezzo), ...g,
-  });
+  const righe = L().righePerChiCompatta(pezzo, { esiti: CF().esitiPerCompattare, preambolo: CF().preamboloPerCompattare, daAltri });
   const messages = L().richiesta({ parteUtente, righe });
   const volta = svuotati[lato(incognito)];
   const svuotato = () => svuotati[lato(incognito)] !== volta;
