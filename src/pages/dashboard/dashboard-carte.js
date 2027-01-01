@@ -1487,7 +1487,7 @@
     // Bluetooth, Wi-Fi e muto cambiati da un riquadro, dalla chat o dal computer: le Impostazioni rapide li seguono.
     if (Sistema() && Sistema().quandoInterruttori) Sistema().quandoInterruttori(() => disegna());
     // Un collegamento aggiunto, rinominato o eliminato: la griglia lo mostra com'è.
-    if (Coll()) Coll().alCambio(() => { formaAltro = ''; disegna(); });
+    if (Coll()) Coll().alCambio(() => { Griglia().rifai(); disegna(); });
     const Ascolto = global.SN_DASH_ASCOLTO;
     chrome.runtime.onMessage.addListener((msg) => {
       if (!msg) return;
