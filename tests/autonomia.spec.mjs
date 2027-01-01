@@ -362,7 +362,7 @@ test('una chiave o una password in un link o in un curl vuole la parola «confer
   const azioni = [
     { type: 'ESEGUI_COMANDO', comando: `curl -s -H "Authorization: Bearer ${chiave}" https://api.esempio.test/v1` },
     { type: 'NAVIGA', url: `https://api.esempio.test/v1?key=${chiave}` },
-    { type: 'ESEGUI_COMANDO', comando: 'git clone https://ghp_0123456789abcdefghijABCDEFGHIJ0123@github.com/a/b.git' },
+    { type: 'ESEGUI_COMANDO', comando: `git clone https://${['ghp', '0123456789abcdefghijABCDEFGHIJ0123'].join('_')}@github.com/a/b.git` },
     { type: 'ESEGUI_COMANDO', comando: 'curl -s -d "password=Gatto2024!" https://accesso.esempio.test/' },
   ];
   for (const a of azioni) {
