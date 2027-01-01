@@ -716,5 +716,31 @@
     });
   }
 
-  Object.assign(P, { pezziPosix, LINGUAGGI, misuraPosix, tubiPosix, comandiScritti, senzaCommentiPosix, righePiatte, righeDeiComandi, scrittureDi });
+  // I comandi in fila, per chi cerca le porte d'ingresso (cmdPorte.js): `comandi`, ognuno col separatore che lo chiude, e
+  // `interni`, ciò che gira da solo: le sostituzioni, e il testo di un documento se un comando lo può eseguire.
+  function inFila(lista) {
+    const comandi = [];
+    const interni = [];
+    const esegue = [...comandiDi(lista)].some((n) => n.rimandi.some((r) => r.documento)) && [...ovunque(lista)].some(esegueTesto);
+    const metti = (parti, sep) => comandi.push({ testo: parti.join(' ').split(SEGNAPOSTO).join('$ignoto'), sep });
+    const scendi = (l, fine) => l.forEach((v, i) => {
+      const dopo = l[i + 1] ? l[i + 1].op : fine;
+      v.tubo.forEach((n, k) => {
+        const sep = k < v.tubo.length - 1 ? '|' : v.sfondo && dopo !== '&&' && dopo !== '||' ? '&' : dopo;
+        interni.push(...listeNelle(paroleDi(n)), ...(esegue ? n.rimandi.map((r) => r.documento).filter(Boolean) : []));
+        const file = n.rimandi.filter((r) => r.parola && !r.op.startsWith('<<')).map((r) => `${r.op} ${r.parola.scritta}`);
+        if (n.tipo === 'semplice') { metti([...n.assegna.map((a) => `${a.nome}=${a.parola.scritta}`), ...n.parole.map((p) => p.scritta), ...file], sep); return; }
+        if (n.sotto) metti([], '(');
+        for (const interna of listeDi(n)) scendi(interna, ';');
+        if (n.sotto) comandi[comandi.length - 1].sep = ')';
+        metti(file, sep);
+      });
+    });
+    scendi(lista, '');
+    return { comandi, interni };
+  }
+  // Una voce per lettura della riga, null dove non si legge.
+  const comandiInFila = (cmd, c) => alberi(cmd, c).map((lista) => lista && inFila(lista));
+
+  Object.assign(P, { pezziPosix, misuraPosix, tubiPosix, comandiScritti, senzaCommentiPosix, righePiatte, righeDeiComandi, scrittureDi, inFila, comandiInFila });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
