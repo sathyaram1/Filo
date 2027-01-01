@@ -33,9 +33,8 @@ l'hover su un comando suggerisce cosa fa: lo mostra se è sensato, altrimenti di
 corsivo con spiegazione: una parola che merita una spiegazione si scrive in corsivo, e passandoci sopra compare un riquadro che la dà. vale nelle risposte di filo, nelle impostazioni (si spiega ogni voce senza fare del menu un saggio) e negli errori.
 
 AVVISI AL CENTRO
-un simbolo che compare per un attimo al centro dello schermo, sopra qualunque programma, e sparisce da solo: non prende il fuoco, i clic ci passano attraverso, non si chiude. è il modo principale di dare una notizia (la batteria cala, la rete è caduta, le cuffie sono collegate).
-si usa solo se l'utente non deve fare niente e se perderlo non costa nulla. sveglie, timer, errori, conferme e ogni avviso con un pulsante restano com'erano.
-una notizia nuova entra con un simbolo e al massimo una riga, il suo interruttore in preferenze accanto agli altri, e si ricontrolla prima di uscire: se non è più vera non esce.
+il modo principale di dare una notizia: un simbolo che sparisce da solo. solo se l'utente non deve fare niente e perderlo non costa nulla.
+come: patterns/gli-avvisi-al-centro.md
 
 L'ATTESA è ATTRITO
 minimizza l'attesa il più possibile: pre calcola/carica tutto ciò che puoi: se degli elementi hanno delle immagini o testo di un LLM (o qualunque altra cosa richieda tempo) come hover/click appena gli elementi sono visibili filo deve iniziare a caricarli iniziando da quello che più probabilmente l'utente cliccherà (in una lista scrollabile l'utente vorrà presumibilmente vedere prima il primo elemento). 
