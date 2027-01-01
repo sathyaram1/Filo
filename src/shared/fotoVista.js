@@ -196,7 +196,7 @@
     // Esc toglie una cosa alla volta; l'elenco e una pagina aperta nella barra li chiude la griglia, prima di arrivare qui.
     function esci() {
       if (lettore.proposte && lettore.proposte.chiudiRisposta()) return true;
-      if (pannello.aperto() && !pannello.bloccato()) { pannello.chiudi(); return true; }
+      if (pannello.aperto() && !pannello.tiene()) { pannello.chiudi(); return true; }
       if (zoom.k > 1) { ingrandisci(1, 0, 0); return true; }
       if (opts.chiudi) { opts.chiudi(); return true; }
       return false;
