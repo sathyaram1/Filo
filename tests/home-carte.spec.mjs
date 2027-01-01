@@ -206,7 +206,7 @@ test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono fra le a
 
     // Dal suo tasto destro si rimettono, in fondo.
     await icona.click({ button: 'right' });
-    await menuDi(page).scegli('Rimetti nella home');
+    await menuDi(page).scegli('Rimetti sotto la griglia');
     await expect.poll(() => ordineDestra(page)).toEqual(['editor', 'suggerimenti', 'rapide', ...resto, 'mazzi']);
 
     // E si ritolgono, e l'Editor va in fondo: dopo il riavvio è tutto com'era.
