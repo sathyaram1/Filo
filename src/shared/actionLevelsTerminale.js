@@ -167,7 +167,11 @@
       destinatari: chiRiceve,
       ignota: (a) => !!pezzoIgnoto(a),
       // Nessuno legge per intero uno script di altri: lo concede l'utente a ogni livello, anche quando l'autore è fidato.
-      consenso: (a, ctx) => (dettaglioComando(a).altrui && !battutoAMano(ctx) ? 'Te lo chiedo perché lancia codice scritto da altri.' : ''),
+      // Battuto a mano, cancellare vale 3 ma resta un «per sempre»: l'OK lo chiede ogni livello, Automatico compreso.
+      consenso: (a, ctx) => {
+        if (battutoAMano(ctx)) return cancellaColComando(a) ? 'Non si può annullare.' : '';
+        return dettaglioComando(a).altrui ? 'Te lo chiedo perché lancia codice scritto da altri.' : '';
+      },
       fatti: (a) => {
         const d = dettaglioComando(a);
         return [
