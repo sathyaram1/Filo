@@ -205,8 +205,10 @@ async function personaliIn(dir, suoi = [], fondo = 4, dentro = false) {
   }
   return false;
 }
+const eseguibile = (t) => (/^\s*"([^"]+\.exe)"/i.exec(t || '') || /^\s*(.+?\.exe)/i.exec(t || '') || [])[1] || '';
 /** Il programma tiene qualcosa dell'utente? Una sua cartella piena fra i documenti, o file personali fra i suoi dati. */
 async function haDati(p, casa = os.homedir()) {
+  const suoi = [p.dove, ...[p.icona, p.togli].map((t) => eseguibile(t) && path.dirname(eseguibile(t)))].map((d) => String(d || '').replace(/^"|"$/g, '')).filter((d) => d.length > 3);
   const nome = S().piatto(p.nome);
   const prima = nome.split(' ')[0];
   const sua = (d) => { const t = S().piatto(d); return t.length > 2 && (nome === t || nome.startsWith(`${t} `) || t.startsWith(`${nome} `) || (prima.length > 3 && t.split(' ')[0] === prima)); };
