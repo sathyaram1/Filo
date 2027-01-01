@@ -1387,6 +1387,18 @@
     layout = C.normalizza(r && r.ok ? r.layout : null);
     if (giro === giroPrimo) primoIncontro = !!(r && r.ok && r.primoIncontro);
     disegna();
+    // Chi non aveva mai toccato la griglia riceve quella nuova, e con «Annulla» riprende la sua.
+    if (r && r.rinnovata && !primoIncontro) avviso('La griglia delle app è cambiata', { etichetta: 'Annulla', verbo: 'undo', fai: () => muovi({ tipo: 'riprendi' }) });
+  }
+  // Quando suona la prossima sveglia, per l'ora grande.
+  function prossimaSveglia() {
+    const s = dati.timers.filter((t) => t.kind === 'alarm' && !t.ringing && !t.paused && Date.parse(t.endsAt) > Date.now())
+      .sort((a, b) => Date.parse(a.endsAt) - Date.parse(b.endsAt))[0];
+    if (!s) return '';
+    const dt = new Date(s.endsAt);
+    const ora = new Date();
+    const giorni = Math.round((new Date(dt).setHours(0, 0, 0, 0) - new Date(ora).setHours(0, 0, 0, 0)) / 864e5);
+    return `${giorni ? `${giorni === 1 ? 'domani' : giorni < 7 ? dt.toLocaleDateString('it-IT', { weekday: 'long' }) : `${dt.getDate()} ${MESI[dt.getMonth()]}`}, ` : ''}${hhmm(dt)}`;
   }
   // Finisce con l'accoglienza e dipende da cosa manca a Filo per rispondere. La disposizione di questa risposta no:
   // può essere più vecchia di una mossa annunciata nel frattempo.
