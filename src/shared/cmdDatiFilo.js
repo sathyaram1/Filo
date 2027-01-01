@@ -286,6 +286,8 @@
       for (let k = 0; k < tubo.length; k++) {
         const pezzo = tubo[k];
         const prog = programOf(dequote(ripristina(pezzo)));
+        // Le parentesi di `[ -d x ]` non sono un percorso con un jolly.
+        const condizione = P.shellPosix(c0) && /^\[\[?$/.test(prog);
         const nuove = [];
         for (const cc of cands) {
           const qui = cc.cwd && !cc.cwd.rete && !cc.cwd.provider ? relazioneVera(cc.cwd, dati, cc, sonda) : '';
