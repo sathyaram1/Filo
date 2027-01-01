@@ -85,15 +85,17 @@
     const v = st && st.vista;
     if (!v) return;
     const giu = d.bubblesEl && d.bubblesEl.scrollHeight - d.bubblesEl.scrollTop - d.bubblesEl.clientHeight < 40;
-    const dettagliOra = JSON.stringify([v.testo, v.stato === 'proposta', v.gruppi, v.lasciati]);
-    if (v.testo && st.dettagli !== dettagliOra) {
-      st.dettagli = dettagliOra;
+    const dettagliOra = JSON.stringify([v.testo, v.stato, v.gruppi, v.lasciati]);
+    const nuovi = st.dettagli !== dettagliOra;
+    // Il testo si ridisegna solo se cambia: a ogni voce tolta cambiano le righe, e il riquadro aperto resta dov'è.
+    if (v.testo && st.testo !== v.testo) {
+      st.testo = v.testo;
       const resta = [...bolla.children].filter((n) => n.matches('.dash-msg-azioni'));
       d.setBubbleText(bolla, conCorsivo(v.testo));
       bolla.append(...resta);
-      corsivo(bolla, v);
       st.riga = null;
     }
+    if (nuovi) { st.dettagli = dettagliOra; corsivo(bolla, v); }
     bolla.dataset.saluteStato = v.stato;
     // Lo stesso pulsante nello stesso punto: cambia nome, non nodo.
     if (!st.riga) {
