@@ -8,6 +8,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { execFile } = require('node:child_process');
 const { intero, elencoPs, jsonDi } = require('./uscitaScript');
+const { CS_VISTA } = require('./riavvioPc/sistema');
 
 const MODALITA = ['risparmio', 'bilanciata', 'prestazioni'];
 
