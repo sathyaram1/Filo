@@ -64,12 +64,12 @@ function soloTestiDopo(root, da, a, e) {
 
 /**
  * L'esito salvato, se vale ancora: la punta dell'app di allora, o una che da lì cambia solo testi; se c'era il server
- * la stessa punta del suo ramo; e in un lavoro server deve avere la parte del server. null se no.
+ * la stessa punta del suo ramo; e in un lavoro server deve avere la parte del server. null se no, o se è a metà.
  */
 export function esitoSalvato(root) {
   const e = esitoGrezzo(root);
   const ora = punta(root);
-  if (!e || e.versione !== VERSIONE || !e.app || !e.app.punta) return null;
+  if (!e || e.versione !== VERSIONE || e.aMeta || !e.app || !e.app.punta) return null;
   if (e.app.punta !== ora && !soloTestiDopo(root, e.app.punta, ora, e)) return null;
   if (e.server && e.server.clone && e.server.punta && punteDelServer(e.server.clone, ramoCorrente(root)) !== e.server.punta) return null;
   if (!e.server && serverDelLavoro(root)) return null;
