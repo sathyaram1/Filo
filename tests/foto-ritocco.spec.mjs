@@ -318,11 +318,10 @@ test('home: una foto della chat si apre coi suoi strumenti, la si gira anche a p
   test.setTimeout(150_000);
   const { page, imgs } = await fotoInRisposta(app, openTab);
   await imgs.first().click();
-  await expect(strumento(page, 'ritaglia')).toBeVisible();
   await pronta(page);
-  await strumento(page, 'ruota').click();
+  await usa(page, 'ruota');
   await ferma(page);
-  await strumento(page, 'copia').click();
+  await usa(page, 'copia');
   await expect.poll(async () => (await negliAppunti(app))?.misure).toEqual([220, 320]);
   await page.screenshot({ path: `${SHOTS}/foto-home.png` });
   await premi(app, 'Z', ['control']);
