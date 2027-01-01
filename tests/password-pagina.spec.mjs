@@ -148,7 +148,7 @@ test('il CSV di Chrome: prima si vede cosa entra, poi si importa senza coprire, 
   }, file);
   const page = await apri(openTab);
   await catturaConferme(page);
-  await page.getByRole('button', { name: 'Importa da Chrome' }).click();
+  await page.getByRole('button', { name: 'Importa da un file' }).click();
   const detto = await conferma(page, true);
   expect(detto).toContain('1 password nuova da aggiungere.');
   expect(detto).toContain('1 c’è già, uguale.');
