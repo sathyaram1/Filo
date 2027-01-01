@@ -356,7 +356,7 @@ test('«salvala per dopo» con la conferma: si salva la pagina nominata, e se è
     const sender = { url: t.view.webContents.getURL(), tab: { id: t.id }, wc: t.view.webContents };
     return globalThis.SN_EXECUTE_FILO_ACTION(azione, { ...opz, sender }).then((r) => ({ r: JSON.parse(JSON.stringify(r)), azione }));
   }, { azione, opz, homeId });
-  const chiesta = await esegui({ type: 'SALVA_PER_DOPO' }, { ...DOPO_UNA_RICERCA,parole: 'salvala per dopo' });
+  const chiesta = await esegui({ type: 'SALVA_PER_DOPO' }, { parole: 'salvala per dopo' });
   expect(chiesta.azione._titolo).toBe('Pagina nominata');
   expect(chiesta.azione._targetIds).toHaveLength(1);
   // Intanto l'utente ne apre un'altra, che ora è quella davanti.
