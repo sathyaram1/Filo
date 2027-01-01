@@ -5,7 +5,8 @@ import { menuDi } from '../../helpers/menuContestuale.mjs';
 import { computer, controlla, messaggio } from './computer.mjs';
 
 test('r6 fermato a metà: dal messaggio si rimette ciò che è già tolto', async ({ app }) => {
-  const pc = await computer(app, { lento: 1200, cache: 0, avvii: [] });
+  // La cache basta allo spazio che manca: l'installatore, il più pesante e quindi il primo, va da parte e può tornare.
+  const pc = await computer(app, { lento: 1200, avvii: [], installatori: [{ file: 'Blender-setup.exe', prodotto: 'Blender', versione: '4.1.0', peso: 40 }] });
   const casa = await home(app);
   await controlla(app);
   const p = messaggio(casa, 'proposta');
