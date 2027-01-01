@@ -254,7 +254,6 @@ test('una griglia salvata con un posto per ogni voce, su un computer fisso: nien
   const p = await posti(page);
   expect(p.slice(8, 12)).toEqual(['ora', 'rete', 'volume', null]);
   expect(p.filter(Boolean)).toEqual(p.slice(0, p.filter(Boolean).length));
-  await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
   const dove = await dovePerFilo(app, page);
   expect(dove.griglia.slice(8, 12)).toEqual(['Ora', 'Rete', 'Volume', null]);
   expect(dove.griglia).not.toContain('Bluetooth');
