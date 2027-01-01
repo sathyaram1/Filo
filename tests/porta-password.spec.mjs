@@ -159,6 +159,9 @@ test('dove Filo preme i tasti: dal sì alle password senza altri gesti, e la con
   await expect(s.locator('#testo')).toContainText('Nessun file è rimasto.');
   await s.screenshot({ path: 'tests/.shots/porta-password-errore.png' });
   expect((await salvate(app)).accessi).toEqual([]);
+  // Da qui un'esportazione la fa l'utente: è sua, anche se Chrome poteva ancora consegnare quella negata.
+  await esporta(app, csv(testServer.origin), 'a-mano.csv');
+  await s.waitForTimeout(2500);
 
   finto.azzera();
   writeFileSync(aperture, '');
