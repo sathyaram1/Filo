@@ -277,11 +277,12 @@ test('chiedere una cosa sola non butta via il BIOS che aspetta né ciò che è r
   assert.equal(s.ok, true, s.error);
   await s.fine;
   assert.equal((await Salute.vista({ id: delBios.salute.id, tipo: 'bios' })).stato, 'proposta');
+  await Azione.SALUTE_COMPUTER({ type: 'SALUTE_COMPUTER', operazione: 'lascia', gruppo: 'driver' });
   c.adesso += 181 * 60000;
   await Salute.controlla();
   const torna = await finoA(async () => (await messaggi()).filter((m) => m.salute.id === sera.id)[1]);
-  assert.match(torna.text, /un aggiornamento di Windows e il driver/);
-  assert.doesNotMatch(torna.text, /programma che arriva/);
+  assert.match(torna.text, /installo un aggiornamento di Windows/);
+  assert.doesNotMatch(torna.text, /programma che arriva|il driver/);
 });
 
 test('l\'allarme sull\'antivirus se ne va quando quello di Windows si accende, col riavvio o a mano', async () => {
