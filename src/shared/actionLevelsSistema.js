@@ -56,13 +56,13 @@
       },
     },
     // #781 — un gesto alla volta in un'altra applicazione: il costo è il livello di targetClassify sul controllo risolto
-    // (1 parte, 2 chiede l'OK, 3 vuole «conferma»); il pavimento lo ferma il main prima di arrivare qui.
+    // (un acquisto vale 4); il pavimento lo ferma il main prima di arrivare qui.
     USA_COMPUTER: {
       costo: (a) => costoAltraApp(a),
-      parola: (a) => costoAltraApp(a) === 3,
       // #1007 — un'applicazione mai usata chiede la prima volta, anche per un gesto che da solo partirebbe.
-      perimetro: (a) => !(altraApp(a) && altraApp(a).primaVolta),
-      perchePerimetro: 'Te lo chiedo perché Filo non ha ancora usato questa applicazione.',
+      consenso: (a) => (altraApp(a) && altraApp(a).primaVolta ? 'Te lo chiedo perché Filo non ha ancora usato questa applicazione.' : ''),
+      ignota: (a) => riquadroAltraApp().ignota(a),
+      fatti: (a) => riquadroAltraApp().fatti(a),
       destinatari: (a) => altraApp(a) && altraApp(a).destinatari,
       // Quello che Filo scrive in un'altra applicazione lo riceve lei: passa dalla porta delle uscite (§ 8).
       uscita: (a) => (altraApp(a) && altraApp(a).gesto === 'scrivi' ? String((a && a.testo) ?? '') : ''),
