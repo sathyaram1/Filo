@@ -106,10 +106,10 @@ function testoScelta({ prove, senzaProve, ignoti, mappa, fonte, nota = '', soloC
     const noto = xs.reduce((s, p) => s + (p.ms || 0), 0);
     return noto ? `circa ${secondi(noto)}${mai ? `, più ${mai} mai misurati` : ''}` : 'tempo mai misurato';
   };
-  const gruppi = (siLanciano) => {
-    for (const [l, titolo] of LIVELLI.filter(([x]) => SI_LANCIA.has(x) === siLanciano)) {
-      const xs = prove.filter((p) => p.livello === l);
-      if (xs.length) righe.push('', `${titolo(mappa.prove.length)} (${xs.length}, ${tempo(xs)}):`);
+  const gruppi = (partono) => {
+    for (const [l, titolo] of LIVELLI) {
+      const xs = prove.filter((p) => p.livello === l && p.parte === partono);
+      if (xs.length) righe.push('', `${titolo} (${xs.length}, ${tempo(xs)}):`);
       for (const p of xs) righe.push(`  ${p.spec.padEnd(58)} ${secondi(p.ms).padStart(6)}   ${p.file.slice(0, 3).join(', ')}${p.file.length > 3 ? ` e altri ${p.file.length - 3}` : ''}`);
     }
   };
