@@ -33,8 +33,16 @@ const dip = {
   // L'avvio non ha aperto niente: si esce subito, prima che l'installatore cerchi Filo.exe acceso.
   esci: () => { try { require('./shim/storage').flushSync(); } catch (_) {} electronApp().exit(0); },
   chiudi: () => electronApp().quit(),
-  riapri: (execPath) => electronApp().relaunch({ execPath, args: [] }),
+  riapri: (execPath, args = []) => electronApp().relaunch({ execPath, args }),
   avviso: mandaAvviso,
+  // A computer fermo (#4296): l'orologio, l'inattività di tutto il computer, cosa si perderebbe, e chi installa in silenzio.
+  ora: () => Date.now(),
+  fermoDaMs: () => require('electron').powerMonitor.getSystemIdleTime() * 1000,
+  impedimento: () => require('./impedimentiAggiornamento').impedimento(),
+  chiudiBene: (versione) => require('./chiusuraPerAggiornare').chiudiBene(versione),
+  lasciaStare: () => Riapertura.togli(),
+  guardiano: (p) => Guardiano.lancia({ file: p.file, sha512: p.sha512, segno: Riapertura.percorso() }),
+  tra: (fn, ms) => setTimeout(fn, ms).unref?.(),
   leggiAncora: (tag) => require('./ancoraRilascio').leggiAncora(tag),
   leggiRitirate: (tettoMs) => require('./ancoraRilascio').leggiRitirate(tettoMs),
   leggiPubblicate: () => require('./ancoraRilascio').leggiPubblicate(),
