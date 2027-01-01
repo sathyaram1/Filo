@@ -267,23 +267,37 @@ function cosaNomina(comando, perimetro) {
   };
   // La cartella personale intera, se il comando parte da lì e non la nomina, conta solo per chi dice di mandare dove si trova:
   // se no si fermerebbe quasi tutto.
-  const staDentro = (p, f) => p.classe === '' && p.stanze.some((q0) => {
+  const staIn = (p) => (p.classe !== '' ? [] : p.stanze.flatMap((q0) => {
     const q = p.programmi.some((x) => x.nome === 'git') ? radiceGit(q0) : q0;
     const k = q.segs.findIndex((x) => JOLLY.test(x));
     const cartella = P.assolutoDi(k < 0 ? q : { radice: q.radice, segs: q.segs.slice(0, k) }, c);
-    if (!dentro(cartella, f, perimetro.maiuscole)) return false;
-    if (k >= 0) return q.segs[k].includes(CALCOLATO) || combacia(q.segs[k], f.slice(cartella.length).split(/[\\/]/).filter(Boolean)[0] || '');
-    return !casa || !dentro(cartella, casa, perimetro.maiuscole) || mandaDoveSta(p.argomenti);
-  });
-  const nomina = (p) => APPUNTI_NOMINATI.test(p.testo) && !SCRIVE_APPUNTI.test(p.testo);
+    return k >= 0 || !casa || !dentro(cartella, casa, perimetro.maiuscole) || mandaDoveSta(p.argomenti) ? [{ cartella, segs: k < 0 ? [] : q.segs.slice(k) }] : [];
+  }));
+  const A = globalThis.SN_COMANDI_LOCALI.APPUNTI;
+  const nomina = (p) => A.nominati.test(p.testo) && !A.scritti.test(p.testo);
   // I pezzi il cui contenuto torna al modello a pezzetti o in un'altra forma.
   const daNomi = /\b(?:xargs|for|foreach)\b/i.test(s);
   const letti = [...new Set(pezzi.filter((p) => trasforma(p.argomenti, p.scritto)).flatMap((p) => [p, ...monte(p, pezzi)]))].filter((p) => daNomi || leggeTutto(p.argomenti));
+  const portano = pezzi.filter((p) => fuori.has(p) || p.classe !== 'qui' || letti.includes(p));
+
+  // Dove guardare sul disco. Sotto un pezzo calcolato, o `**`, si guarda tutto; nella cartella personale intera solo se del
+  // nome non si sa niente.
+  const posto = (w, p = null) => {
+    if (p && /\s(?:\/s|-recurse)\b/i.test(p.testo)) return { cartella: w.cartella, segs: [], fondo: true };
+    const larga = !!casa && dentro(w.cartella, casa, perimetro.maiuscole);
+    const k = w.segs.findIndex((x) => x === '**' || (x.includes(CALCOLATO) && !(larga && /[\p{L}\p{N}]/u.test(x))));
+    return { cartella: w.cartella, segs: k < 0 ? w.segs : w.segs.slice(0, k), fondo: !!p || k >= 0 };
+  };
+  const postiDi = (quali) => quali.flatMap((p) => p.parole.filter(diceQualcosa).map((w) => posto(w, p)));
   return {
     rete: fuori.size > 0,
     percorsi: [...new Set(tutte.map((w) => w.cartella))],
     arrivi: [...arrivi],
-    appunti: APPUNTI_LETTI.test(s) || sospetti.length > 0 || pezzi.some((p) => nomina(p) && [...inRete, ...ignoti].some((q) => q !== p || p.rete)),
+    // I posti da cui può uscire qualcosa, coi file nominati uno per uno; e quelli il cui contenuto passa in un altro file.
+    escono: [...(sospetti.length && casa ? [{ cartella: casa, segs: [], fondo: true }] : []), ...postiDi(portano),
+      ...pezzi.flatMap(staIn).map((w) => posto(w, {})), ...tutte.filter(diceQualcosa).map((w) => posto(w))],
+    toccati: postiDi(pezzi.filter((p) => daNomi || /\$\(|`/.test(s) || leggeTutto(p.argomenti))),
+    appunti: A.letti.test(s) || sospetti.length > 0 || pezzi.some((p) => nomina(p) && [...inRete, ...ignoti].some((q) => q !== p || p.rete)),
     diretto: (f) => {
       const nome = path.basename(f);
       // Un nome senza estensione è anche una parola qualunque: conta come percorso.
