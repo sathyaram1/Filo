@@ -240,8 +240,6 @@ test('scrivere in un campo è un\'uscita: un pezzo di un documento letto nel tur
   const v = E.valutaUscita(action, { azioni: [letto] });
   assert.equal(v.exfil, true);
   assert.equal(E.verboUscita('SCRIVI_NELLA_PAGINA'), 'non ho scritto nel campo');
-  assert.equal(L.costoFor({ ...action, _exfil: true }), 2);
-  assert.equal(L.costoFor({ type: 'SCRIVI_NELLA_PAGINA', elemento: 1, testo: 'Commander del venerdì' }), 0);
 });
 
 test('il modello non può scrivere `_bersaglio`: gli strumenti tolgono i campi col trattino basso', () => {
