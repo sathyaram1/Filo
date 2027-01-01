@@ -27,7 +27,7 @@ async function prepara(app, { giri = [], corsia = null, vettoriMs = 0 } = {}) {
     await process.mainModule.require(`${_e.app.getAppPath()}/src/main/services/pavimentoIsolato`).prepara();
     globalThis.SN_LETTURA_PAGINE._dip.scarica = (u, o) => fetch(u, o);
     const attesa = (ms) => new Promise((r) => setTimeout(r, ms));
-    globalThis.__turno = { chat: [], famiglie: [], corsia: 0 };
+    globalThis.__turno = { chat: [], corsia: 0 };
     const O = globalThis.SN_PROVIDER_OPENROUTER;
     // «minuti» e la bottarga stanno vicini: è il ricordo che non c'entra.
     const TEMI = ['bottarga', 'minuti', 'tema', 'sveglia'];
