@@ -828,7 +828,7 @@
       x.addEventListener('click', (e) => { e.stopPropagation(); art._carta.togli(); });
       mani.appendChild(x);
     }
-    art.appendChild(mani);
+    if (!inGriglia) art.appendChild(mani);
 
     if (c.stato != null) {
       const st = el('div', `dash-carta-stato${c.grande ? ' grande' : ''}${c.lungo ? ' lungo' : ''}`, c.stato);
