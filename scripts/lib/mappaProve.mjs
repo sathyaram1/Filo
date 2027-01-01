@@ -253,8 +253,7 @@ export function proveDelCambio(mappa, cambi, { soglia = SOGLIA_TROPPE, sogliaInt
       if (x[0] > r) break;
       if (x[1] >= r && (!meglio || x[1] - x[0] < meglio[1] - meglio[0])) meglio = x;
     }
-    // Il modulo intero, o l'IIFE che lo avvolge, gira a ogni caricamento: vale come il file, non come una funzione.
-    return { meglio, vera: Boolean(meglio) && (meglio[1] - meglio[0] + 1) < 0.9 * interi.get(rel) };
+    return { meglio, vera: Boolean(meglio) && vera(rel, meglio) };
   };
   for (const [rel, righe] of cambi) {
     const f = mappa.file[rel];
