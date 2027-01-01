@@ -1108,7 +1108,8 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
       const src = readFileSync(join(ROOT, 'src', 'main', f), 'utf8');
       if (/\.act\(/.test(src)) chiamanti.push(String(f).replace(/\\/g, '/'));
     }
-    assert.deepEqual(chiamanti, ['services/azioni/altreApp.js'], `gesti al driver da fuori dall'azione: ${chiamanti.join(', ')}`);
+    // L'importazione delle password (#4261) scrive solo l'indirizzo di una pagina e un percorso suoi, niente dell'utente.
+    assert.deepEqual(chiamanti, ['services/azioni/altreApp.js', 'services/portaPassword/chromePagina.js'], `gesti al driver da fuori dall'azione: ${chiamanti.join(', ')}`);
     // Il gesto può stare in una funzione a parte del modulo, purché ogni strada che ci arriva parta da USA_COMPUTER.
     const src = readFileSync(join(ROOT, 'src', 'main', 'services', 'azioni', 'altreApp.js'), 'utf8');
     const funzioni = new Map();
