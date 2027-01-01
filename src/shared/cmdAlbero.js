@@ -552,5 +552,5 @@
     return nota && { riga: aTratti || diversa ? righe.join('\n') : intera, cicli, aTratti };
   }
 
-  Object.assign(P, { misuraPosix, tubiPosix, comandiScritti, commentiPosix, righePiatte });
+  Object.assign(P, { misuraPosix, tubiPosix, comandiScritti, senzaCommentiPosix, righePiatte });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
