@@ -91,6 +91,7 @@ function dopoRiavvio(p, offerte) {
   const resta = [];
   for (const v of p.fatte) {
     if (!v.riavvio) { resta.push(v); continue; }
+    if (SS().scoperto(v)) { resta.push({ ...v, riavvio: false, difesa: !!offerte.antivirus && offerte.antivirus.difesa === true }); continue; }
     const letta = v.tipo === 'bios' && v.prima && offerte.bios && offerte.bios.versione;
     // `ora` era letto prima del riavvio: il driver di allora.
     if (letta ? letta !== v.prima : !ancora.has(v.uid)) resta.push({ ...v, riavvio: false, ora: null });
