@@ -151,7 +151,7 @@
         } else if (tellActionInActivity(activity, a) && !anche) {
           continue;
         }
-      } else if (!RA.indirizzoFermato(a)) {
+      } else if (!RA.fermataDalGuardiano(a)) {
         const row = activityRowFor(a);
         if (row) {
           const riga = makeActivityRow(row.icona, row.parti || row.text,row.cambi, row.title || '');
