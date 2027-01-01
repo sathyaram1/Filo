@@ -266,7 +266,7 @@ test('in chat: la proposta aspetta la fine del turno, e nel turno in cui nasce i
   const fai =(a) => Azione.SALUTE_COMPUTER({ type: 'SALUTE_COMPUTER', ...a });
   const g = await fai({ operazione: 'guarda', gb: 100 });
   assert.deepEqual([g.executed, g.output.proposta, g.output.basta, g.output.nomi], [true, true, false, ['Spotify', 'Steam']]);
-  assert.equal(JSON.stringify(g.output).includes('jre.exe'), false);
+  assert.doesNotMatch(JSON.stringify(g.output) + Azione.perModello(g.output), /jre\.exe|password/);
   assert.equal((await fai({ operazione: 'sistema' })).executed, false);
   assert.equal((await messaggi()).length, 0);
   c.occupato = false;
