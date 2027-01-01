@@ -21,17 +21,18 @@
   // ── Il riquadro del corsivo ─────────────────────────────────────────────────
   function rigaDettaglio(id, x, { menu }) {
     const r = el('div', 'dash-salute-riga');
-    Object.assign(r.dataset, { salute: id, voce: x.id, nome: x.nome, tipo: x.tipo || '', menu });
+    Object.assign(r.dataset, { salute: id, voce: x.id, nome: x.nome, tipo: x.tipo || '', menu, motivo: x.motivo || '', spiega: x.spiega || '' });
     r.draggable = true;
-    r.title = x.nome;
-    r.append(el('span', 'dash-salute-nome', x.nome), el('span', 'dash-salute-motivo', x.motivo || ''), el('span', 'dash-salute-peso', x.tipo === 'avvio' || x.peso === null ? '' : S().peso(x.peso)));
+    r.title = x.spiega || x.nome;
+    r.append(el('span', 'dash-salute-nome', x.nome), el('span', 'dash-salute-motivo', x.motivo || ''), el('span', 'dash-salute-peso', x.peso == null ? '' : S().peso(x.peso)));
     return r;
   }
   const SI_LASCIA = ['proposta', 'lavoro', 'ferma'];
-  const menuDi = (v, x) => (x.torna ? 'rimetti' : v.tipo === 'proposta' && SI_LASCIA.includes(v.stato) && !x.esito ? 'lascia' : '');
+  const menuDi = (v, x) => x.menu || (x.torna ? 'rimetti' : v.tipo === 'proposta' && SI_LASCIA.includes(v.stato) && !x.esito ? 'lascia' : '');
   function dettagli(v) {
     const box = el('div', 'dash-salute-dettagli');
     Object.assign(box.dataset, { salute: v.id, tipo: v.tipo });
+    if (v.tipo === 'bios') { box.append(el('div', '', v.spiega)); return box; }
     if (v.tipo === 'dubbio') box.append(rigaDettaglio(v.id, { id: v.voce, tipo: 'installatore', nome: v.nome, peso: v.peso }, { menu: '' }));
     box.append(...(v.righe || []).map((x) => rigaDettaglio(v.id, x, { menu: x.menu })));
     for (const g of v.gruppi || []) {
