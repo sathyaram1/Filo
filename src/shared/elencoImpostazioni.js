@@ -217,6 +217,7 @@
         'compilazione.indirizzi': 'Nei moduli dei siti Filo propone gli indirizzi salvati.',
         'compilazione.carte': 'Nei pagamenti dei siti Filo propone le carte salvate.',
         'compilazione.salva': 'Dopo un accesso, un indirizzo o un pagamento Filo chiede se salvare i dati nuovi.',
+        'compilazione.porta': 'Finché non hai password salvate, nei campi di accesso Filo propone di portarle dal browser che usavi.',
       }),
       'osserva.attesaMs': numero('Millisecondi che Filo aspetta dopo l\'ultimo messaggio di una scheda osservata.', limiti(C.OSSERVA_LIMITI.attesaMs), 100),
       'osserva.turniOra': numero('Quante volte in un\'ora Filo risponde a una scheda osservata.', limiti(C.OSSERVA_LIMITI.turniOra)),

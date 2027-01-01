@@ -105,6 +105,7 @@
         compilaIndirizzi: 'compilazione.indirizzi',
         compilaCarte: 'compilazione.carte',
         compilaSalva: 'compilazione.salva',
+        compilaPorta: 'compilazione.porta',
         testoCampiAttivo: 'testoDeiCampi.attivo',
         testoCampiGiorni: 'testoDeiCampi.giorni',
         documentiApriQui: 'documenti.apriQui',

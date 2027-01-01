@@ -51,6 +51,8 @@
         ['proponi le carte', 'proponi carte', 'compila le carte', 'autocompila carte', 'carte di pagamento nei siti']],
       ['salva', 'dopo un accesso, un indirizzo o un pagamento chiede se salvare i dati nuovi; mai in incognito', 'Domanda se salvare password, indirizzi e carte', 'attiva', 'spenta',
         ['chiedi di salvare le password', 'salva le password', 'salvataggio password', 'offri di salvare le password', 'chiedi di salvare']],
+      ['porta', 'finché non c’è nessuna password salvata, nei campi di accesso propone di portarle da un altro browser; per portarle adesso c’è il pulsante porta_password', 'Proposta di portare le password da un altro browser', 'attiva', 'spenta',
+        ['proponi di portare le password', 'proponi di importare le password', 'proposta di portare le password']],
     ].map(([k, aiuto, nome, si, no, keys]) => ({
       scrive: [`compilazione.${k}`],
       aiuto: `true | false (${aiuto}; Filo non vede cosa è salvato e non lo può leggere)`,

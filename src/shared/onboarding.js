@@ -109,6 +109,14 @@
       applica: 'Diglielo in una riga con parole tue e nello stesso turno chiama filo_su_di_se(intervista) con "contatori": true: sotto la tua risposta compaiono Sì e No, e sceglie lui con un clic, che ti arriva come suo messaggio già applicato. Se invece risponde a parole, applica tu quello che ha detto con impostazioni(imposta), chiave "contatori" e valore true o false; se non si capisce, rimostra la scelta. Spunta la voce quando ha scelto, col clic o a parole, non nel turno in cui mostri la scelta.',
     },
     {
+      // #4261: c'è solo se sul computer c'è un browser da cui prenderle e qui non ce n'è nessuna (intervista.js).
+      id: 'password',
+      kind: 'scoprire',
+      label: 'Se vuole qui le password che ha in Chrome o nel browser che usava',
+      detail: 'Così entra nei suoi siti come prima, senza scriverle. Le prende Filo, l’utente conferma e basta.',
+      applica: 'Diglielo in una riga con parole tue e nello stesso turno chiama impostazioni(pulsante) con pulsante "porta_password": Filo mostra la scheda con «Portale qui» e «Non ora», e sceglie lui lì. Un «sì» scritto in chat non basta. Comunque vada, quando torna l’esito spunta la voce e vai avanti: un «Non ora» è un no, non insistere.',
+    },
+    {
       id: 'modelli',
       kind: 'dire',
       label: 'L’impegno sui modelli',

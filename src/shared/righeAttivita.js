@@ -614,6 +614,7 @@
       }
       if (p === 'azzera_usi_icone') return { text: 'Conti d\'uso delle icone azzerati' };
       if (p === 'rimetti_usi_icone') return { text: 'Conti d\'uso delle icone rimessi' };
+      if (p === 'porta_password') return { text: 'Password portate qui da un altro browser' };
       if (p === 'importa_dati') return { text: 'Scelta del file da importare aperta in Sicurezza' };
       if (p === 'ripristina_tutto') {
         const n = Number(o.ripristinate) || 0;

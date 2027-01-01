@@ -187,6 +187,27 @@ test('la pagina delle password di un altro browser non arriva al modello, nemmen
   expect(await esitoPerIlModello(app, 'l2')).toContain('segreto-3783');
 });
 
+test('sulla pagina delle password di un browser il modello non legge, nemmeno cercando, e non scorre', async ({ app }) => {
+  test.setTimeout(90_000);
+  const finestra = 'Gestore delle password - Google Chrome';
+  D.scena([{ id: 4242, app: 'Google Chrome', titolo: finestra }], [
+    el(0, 'Window', finestra), el(1, 'Edit', 'Barra degli indirizzi', { value: 'chrome://password-manager/passwords' }),
+    el(2, 'Document', 'Gestore delle password'), el(3, 'Button', 'banca.example, anna.verdi', { depth: 2, parent_index: 2 }),
+  ]);
+  const page = await home(app);
+  await accendi(page);
+  await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { altreApp: { enabled: true, applicazioni: { 'Google Chrome': 'usa' } } } }));
+  const gesti = [{ gesto: 'leggi' }, { gesto: 'leggi', cerca: 'banca' }, { gesto: 'scorri', direzione: 'giu' }];
+  await modelloFinto(app, [...gesti.map((g, i) => usa(`w${i}`, { finestra, ...g })), { text: 'Lì guardi tu.' }]);
+  await chiedi(page, 'quali siti ho salvato in chrome');
+  for (let i = 0; i < gesti.length; i++) {
+    const esito = await esitoPerIlModello(app, `w${i}`);
+    expect(esito).toContain('di persona');
+    expect(esito).not.toContain('banca.example');
+  }
+  expect(atti()).toEqual([]);
+});
+
 test('la finestra cambia fra la proposta e l\'atto: dopo OK il driver non riceve niente', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);

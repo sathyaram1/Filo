@@ -51,7 +51,7 @@ test("l'elenco copre le cose da scoprire E quelle da dire", () => {
   }
   // I contatori anonimi sono una scelta da fare, non una cosa da dire (#1461); la privacy pure: quanto Filo manda ai
   // modelli lo dice l'utente, con un clic (#1589).
-  assert.deepEqual(O.ITEMS.filter((i) => i.kind === 'scoprire').map((i) => i.id), ['profilo', 'stile', 'autonomia', 'privacy', 'contatori']);
+  assert.deepEqual(O.ITEMS.filter((i) => i.kind === 'scoprire').map((i) => i.id), ['profilo', 'stile', 'autonomia', 'privacy', 'contatori', 'password']);
   assert.equal(new Set(ids).size, ids.length, 'id duplicati');
   for (const i of O.ITEMS) {
     assert.ok(i.label && i.detail, `voce ${i.id} senza etichetta o dettaglio`);

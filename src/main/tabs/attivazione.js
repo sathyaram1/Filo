@@ -17,6 +17,7 @@ require('../../shared/tasti');
 const { indiceSaltoScheda, comandoNavigazione, comandoNavigazioneFuoriDalCampo } = globalThis.SN_TASTI;
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./riservaNuovaScheda');
 const PaginaPrecostruita = require('./paginaPrecostruita');
+const SchedaPorta = require('../schedaPortaPassword');
 const ZoomPerSito = require('./zoomPerSito');
 const { ospiteDelloZoom, ospiteDelSito } = ZoomPerSito;
 
@@ -134,6 +135,7 @@ class AttivazioneSchede {
     this.riquadri.posa();
     this.schermoPieno.posa();
     this.propostaEmail.posa();
+    SchedaPorta.posa(this.win);
     this.barraIndirizzo.posa();
     this.strato.posa();
     if (this.chatAccanto) this.chatAccanto.posa();
@@ -234,6 +236,7 @@ class AttivazioneSchede {
     this.schermoPieno.posa();
     if (this.filaSchermoIntero) this.filaSchermoIntero.posa();
     this.propostaEmail.posa();
+    SchedaPorta.posa(this.win);
     this.conferme.posa();
     this.barraIndirizzo.posa();
     this.barra.posa();

@@ -162,6 +162,17 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
     if (tipo === 'accessi' && nuova.password !== undefined && nuova.password !== c.password) cestina(d, tipo, { ...c, id: nuovoId() });
   };
 
+  // Le password diverse che avevano gli altri browser stanno accanto alla voce (`altre`: { id, password, da, quando });
+  // scritta una di quelle, non è più un'altra. `da` sulla voce: da dove viene quella in uso, '' se è di Filo.
+  const riscritta = (c, nuova) => {
+    const v = { ...c, ...nuova, modificato: ora() };
+    if (v.password === c.password) return v;
+    delete v.da;
+    if (v.altre) v.altre = v.altre.filter((a) => a.password !== v.password);
+    if (v.altre && !v.altre.length) delete v.altre;
+    return v;
+  };
+
   // Una voce nuova o cambiata. `aggiorna:false` non tocca quella che c'è già con un altro valore (l'importazione).
   function metti(d, tipo, nuova, { id = '', aggiorna = true } = {}) {
     const lista = d[tipo];
@@ -172,7 +183,7 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
       if (doppia && tipo !== 'indirizzi') return { ok: false, code: 'doppia', error: tipo === 'accessi' ? 'Per questo sito c’è già lo stesso nome utente.' : 'Questa carta c’è già.' };
       if (Object.entries(nuova).every(([k, v]) => lista[i][k] === v)) return { ok: true, id, esito: 'uguale', fermo: true };
       cestinaIlSegreto(d, tipo, lista[i], nuova);
-      lista[i] = { ...lista[i], ...nuova, modificato: ora() };
+      lista[i] = riscritta(lista[i], nuova);
       return { ok: true, id, esito: 'aggiornata' };
     }
     let i = lista.findIndex((x) => UGUALI[tipo](x, nuova));
@@ -187,7 +198,7 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
       const segreto = tipo === 'accessi' && pieni.password !== undefined && pieni.password !== c.password;
       if (segreto && !aggiorna) return { ok: true, id: c.id, esito: 'diversa', fermo: true };
       cestinaIlSegreto(d, tipo, c, pieni);
-      lista[i] = { ...c, ...pieni, modificato: ora() };
+      lista[i] = riscritta(c, pieni);
       return { ok: true, id: c.id, esito: 'aggiornata' };
     }
     if (lista.length >= VOCI_MAX) return { ok: false, code: 'piena', error: `Filo ne tiene al massimo ${VOCI_MAX}.` };
@@ -237,12 +248,84 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
     return cambia(giro);
   }
 
+  // Le password portate da un altro browser (#4261): si aggiunge e basta. Dove Filo ne ha una diversa resta la sua, e
+  // ogni altra si conserva accanto. `giro` serve a tornare indietro: { id, prima, dopo } di ogni voce toccata.
+  function porta(voci, { da = '' } = {}) {
+    return cambia((d) => {
+      const r = { ok: true, nuove: [], uguali: [], diverse: [], scartate: 0, giro: [] };
+      const prima = new Map(d.accessi.map((x) => [x.id, x]));
+      const toccate = new Set();
+      for (const v of voci) {
+        const c = componi('accessi', v);
+        if (c.no) { r.scartate++; continue; }
+        const e = metti(d, 'accessi', c.dati, { aggiorna: false });
+        if (!e.ok) return e;
+        if (e.esito === 'diversa') {
+          const i = d.accessi.findIndex((x) => x.id === e.id);
+          const altre = d.accessi[i].altre || [];
+          if (!altre.some((a) => a.password === c.dati.password)) {
+            d.accessi[i] = { ...d.accessi[i], altre: [...altre, { id: nuovoId(), password: c.dati.password, da: testo(da), quando: ora() }] };
+            toccate.add(e.id);
+          }
+        } else if (e.esito !== 'uguale') toccate.add(e.id);
+        const dove = e.esito === 'nuova' ? r.nuove : e.esito === 'diversa' ? r.diverse : r.uguali;
+        if (!dove.includes(e.id)) dove.push(e.id);
+      }
+      const adesso = new Map(d.accessi.map((x) => [x.id, x]));
+      for (const id of toccate) r.giro.push({ id, prima: prima.get(id) || null, dopo: JSON.stringify({ ...adesso.get(id), usato: 0 }) });
+      if (!r.giro.length) r.fermo = true;
+      return r;
+    });
+  }
+
+  // Le voci di quel giro come prima, tolte davvero. Una che l'utente ha cambiato nel frattempo resta, contata.
+  function annullaPorta(giro) {
+    return cambia((d) => {
+      const r = { ok: true, tolte: 0, tenute: 0 };
+      for (const g of giro) {
+        const i = d.accessi.findIndex((x) => x.id === g.id);
+        if (i < 0) { if (!g.prima) d.cestino = d.cestino.filter((c) => c.voce.id !== g.id); continue; }
+        if (JSON.stringify({ ...d.accessi[i], usato: 0 }) !== g.dopo) { r.tenute++; continue; }
+        if (g.prima) d.accessi[i] = { ...g.prima, usato: d.accessi[i].usato };
+        else { d.accessi.splice(i, 1); r.tolte++; }
+      }
+      return r;
+    });
+  }
+
+  // `fn(voce, posto)` rende la voce cambiata; `posto` è quello dell'altra password, -1 se non c'è.
+  const conAltra = (id, quale, fn) => cambia((d) => {
+    const i = d.accessi.findIndex((x) => x.id === id);
+    if (i < 0) return { ok: false, code: 'assente', error: 'Questa voce non c’è più.' };
+    const r = fn(d.accessi[i], (d.accessi[i].altre || []).findIndex((a) => a.id === quale));
+    if (!r) return { ok: false, code: 'assente', error: 'Quella password non c’è più.' };
+    const { voce, ...esito } = r;
+    d.accessi[i] = voce;
+    return { ok: true, ...esito };
+  });
+
+  // Si scambiano: la password di prima resta accanto, allo stesso posto, e rifarlo riporta tutto com'era. `scambi` dice
+  // alla pagina che il segreto è un altro anche quando vengono tutti e due dallo stesso browser.
+  const usaAltra = (id, quale) => conAltra(id, quale, (v, j) => {
+    if (j < 0) return null;
+    const a = v.altre[j];
+    return { voce: { ...v, password: a.password, da: a.da, modificato: ora(), altre: v.altre.with(j, { ...a, password: v.password, da: testo(v.da), scambi: (a.scambi || 0) + 1 }) } };
+  });
+
+  const togliAltra = (id, quale) => conAltra(id, quale, (v, j) => (j < 0 ? null : { voce: { ...v, altre: v.altre.toSpliced(j, 1) }, tolta: v.altre[j], posto: j }));
+  const rimettiAltra = (id, altra, posto) => conAltra(id, altra.id, (v, j) => ({ voce: j >= 0 ? v : { ...v, altre: (v.altre || []).toSpliced(posto, 0, altra) } }));
+
   return {
     leggi,
     trova,
     salva,
     confronta,
     importa,
+    porta,
+    annullaPorta,
+    usaAltra,
+    togliAltra,
+    rimettiAltra,
     stato() {
       const si = cifratura.disponibile();
       if (si) leggi();
@@ -288,7 +371,7 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
       const d = leggi();
       const cestino = (t) => d.cestino.filter((c) => c.tipo === t).map((c) => c.voce);
       return [
-        ...[...d.accessi, ...cestino('accessi')].map((x) => x.password).filter(riconoscibile).map((valore) => ({ valore, password: true })),
+        ...[...d.accessi, ...cestino('accessi')].flatMap((x) => [x.password, ...(x.altre || []).map((a) => a.password)]).filter(riconoscibile).map((valore) => ({ valore, password: true })),
         ...[...d.carte, ...cestino('carte')].map((x) => x.numero),
       ];
     },

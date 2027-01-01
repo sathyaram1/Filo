@@ -1447,6 +1447,8 @@ function dopoPulsante(o) {
     return ' La scelta del file è aperta nella pagina Sicurezza: l\'utente sceglie l\'archivio, vede cosa contiene e conferma lì. '
       + 'Non è ancora entrato niente: non dire che i dati sono importati.';
   }
+  // Quante e quali lo dice la scheda all'utente: qui non arriva niente di ciò che è entrato.
+  if (o.porta) return ' Il conto l\'ha già letto sulla scheda, e le password le trova nella pagina Password. Non sai quante né quali siano: dillo in una riga e prosegui.';
   if (o.sistema) return ' La frase la legge adesso la pagina della chat con la voce di riserva del sistema, con velocità e tono salvati.';
   if (o.voce) {
     return ' La frase la legge adesso la pagina della chat; se la voce naturale non è disponibile si sente quella del '

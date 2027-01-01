@@ -29,7 +29,7 @@
     "aggiornamenti": { "automatici": false, "installa": "chiusura", "ogniOre": 1 },
     "bluetoothSondaggio": "lento", "bluetoothSondaggioFuori": "lento", "bluetoothAccesi": "chiedi",
     "propostaEmail": { "attiva": false, "incognito": true },
-    "compilazione": { "password": false, "indirizzi": false, "carte": false, "salva": false },
+    "compilazione": { "password": false, "indirizzi": false, "carte": false, "salva": false, "porta": false },
     "testoDeiCampi": { "attivo": false, "giorni": 1 }, "schedePagine": { "giudizio": false },
     "commentiTutti": { "modo": "votati" }, "traduzionePagina": { "nascoste": "apertura" }, "letturaPagineAccessi": "con",
     "security": { "cookies": { "dimenticaDopoMin": 0 } },
