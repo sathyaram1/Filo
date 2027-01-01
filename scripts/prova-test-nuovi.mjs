@@ -15,8 +15,7 @@ const USO = 'node scripts/prova-test-nuovi.mjs [--base <sha>] [--server <clone>]
 
 /** Dove resta l'esito: nella cartella di git del clone, che il salvataggio automatico non vede. */
 export function fileDellEsito(root) {
-  const gd = execFileSync('git', ['rev-parse', '--absolute-git-dir'], { cwd: root, encoding: 'utf8' }).trim();
-  return join(gd, 'filo-prova-test-nuovi.json');
+  return join(cartellaGit(root), 'filo-prova-test-nuovi.json');
 }
 
 const punta = (dir) => { try { return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' }).trim(); } catch (_) { return ''; } };
