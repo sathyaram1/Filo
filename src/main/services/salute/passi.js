@@ -23,7 +23,7 @@ function conTempo(promessa, ms) {
 async function prepara(l, { dip, scelte, aggressivi = [], nominati = [], decisi = [], tornati = [] }) {
   const tutti = l.installati || [];
   // Chi nomina un programma parla solo di quello.
-  const candidati = nominati.length ? tutti.filter((p) => nominati.includes(p.id)) : scelte.programmi === false ? [] : tutti.filter((p) => SS().candidato(p, aggressivi));
+  const candidati = nominati.length ? tutti.filter((p) => nominati.includes(p.id)) : scelte.daTogliere === false ? [] : tutti.filter((p) => SS().candidato(p, aggressivi));
   const programmi = candidati.length ? await dip.dettagli(candidati) : [];
   return Object.assign(l, SS().prepara({ offerte: l.offerte, programmi, uso: l.uso, nominati, scelte, decisi, tornati }));
 }
