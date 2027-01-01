@@ -94,8 +94,8 @@ function righeRebaseMancante(mancante, scartato, baseVecchia, server) {
   }
   if (scartato === 'punta') {
     return ['', testa,
-      'La punta è ancora il commit che aveva passato la verifica: in questo giro non c\'è niente da verificare, e i controlli',
-      'automatici e le prove dei giri rifarebbero prove già fatte. Non lanciarli: registra la critica senza rilievi, con un riassunto',
+      'La punta è ancora il commit che aveva passato la verifica: in questo giro non c\'è niente da verificare, e le prove',
+      'dei giri sarebbero già fatte. Non lanciarle: registra la critica senza rilievi, con un riassunto',
       'che dica che il riallineamento non è arrivato sul ramo e che il lavoro è ancora quello verificato, poi rilascia.',
       'Il lavoro torna alla fusione: se passa è fuso, se si ferma di nuovo il riallineamento si rifà, e la consegna ora lo',
       'registra solo se il ramo su origin contiene `main`.'];
