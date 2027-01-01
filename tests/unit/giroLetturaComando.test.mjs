@@ -221,9 +221,8 @@ test('Haiku lanciato dal comando è un indizio: archivia la verifica dell\'agent
     const a = lancioFinto(() => flusso(esito), (n) => (['3000', '3001'].includes(n) ? 'gia_risolto' : 'ancora_valido'));
     const r = await cattura(() => G.giro(['--solo-lettura', '--cartella', join(dir, 'g')], { chiama: s.chiama, lancio: a.lancio }));
     assert.equal(r.codice, 0, r.testo);
-    assert.match(r.testo, /Da archiviare: #3001 \(gia_risolto\)\./);
+    assert.match(r.testo, /Da archiviare: #3001 \(gia_risolto\), #3002 \(superato\)\./);
     assert.match(r.testo, /archiviazione senza la conclusione dell'agente: #3000\./);
-    assert.match(r.testo, /archiviazione di un feedback vecchio senza il «già risolto» o «superato» del controllo: #3002\./);
     assert.equal(datiDelPrompt(a.lanci.find((x) => x.args.includes('opus')).input).candidati.find((c) => c.numero === '3000').haiku, 'gia_risolto');
   } finally { togliCartella(dir); }
 });
