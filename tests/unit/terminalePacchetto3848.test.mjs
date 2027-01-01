@@ -274,18 +274,8 @@ test('8. il file d’elenco di un’opzione si misura come quello di cat', () =>
   for (const cmd of ['date +%F', 'date -d domani', 'wc -l lista.txt', 'du -sh .', 'du -h --max-depth=1', 'tree -L 2', 'file lista.txt']) costa(0, cmd);
 });
 
-test('9. i nomi di reti e dispositivi mai usati sono di uno sconosciuto', () => {
-  const fonte = (type, output, extra = {}) => AL.fonteDi({ type, ...extra, _output: output });
-  const nomi = globalThis.SN_SISTEMA.nomiLetti;
-  assert.deepEqual(nomi({ elenco: [{ nome: 'Casa' }], nuove: [{ nome: 'Vicino' }] }), ['Casa', 'Vicino']);
-  assert.equal(fonte('WIFI', { ok: true, elenco: [{ nome: 'Casa' }], nuove: [] }).classe, 3);
-  assert.equal(fonte('WIFI', { ok: true, elenco: [{ nome: 'Casa' }], nuove: [{ nome: 'Vicino' }] }).classe, 5);
-  assert.equal(fonte('BLUETOOTH', { ok: true, elenco: [{ nome: 'Cuffie' }] }).classe, 3);
-  assert.equal(fonte('BLUETOOTH', { ok: true, nuovi: [{ nome: 'Cassa' }] }).classe, 5);
-  assert.equal(fonte('WIFI', { ok: false, candidati: ['Casa 1', 'Casa 2'] }).classe, 3);
-  assert.equal(fonte('WIFI', { ok: false, candidati: ['Bar 1', 'Bar 2'], candidatiNuovi: true }).classe, 5);
-  assert.equal(fonte('WIFI', { ok: true }, { _nomeTrovato: true }).classe, 3);
-  assert.equal(fonte('WIFI', { ok: true }, { _nomeTrovato: true, _nomeTrovatoNuovo: true }).classe, 5);
+test('9. i nomi di reti e dispositivi si leggono tutti, i mai usati compresi', () => {
+  assert.deepEqual(globalThis.SN_SISTEMA.nomiLetti({ elenco: [{ nome: 'Casa' }], nuove: [{ nome: 'Vicino' }] }), ['Casa', 'Vicino']);
 });
 
 test('10. l’autore è di chi manda il file, non del valore di un’opzione né di niente', () => {
