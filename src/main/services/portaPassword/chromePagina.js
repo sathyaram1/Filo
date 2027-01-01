@@ -14,7 +14,7 @@ const ID_SALVA = '1';
 const CONFERMA = /CredentialUIBroker|Windows Security|Sicurezza di Windows|Protezione di Windows/i;
 const DI_CHI = { chrome: /chrome/i, brave: /brave/i, vivaldi: /vivaldi/i, chromium: /chrom/i };
 
-const TEMPI = { passo: 250, finestra: 15000, pagina: 12000, assente: 2500, rifiuto: 6000, conferma: 3 * 60 * 1000, salvato: 15000 };
+const TEMPI = { passo: 250, finestra: 15000, pagina: 12000, scritto: 3000, assente: 2500, rifiuto: 6000, conferma: 3 * 60 * 1000, salvato: 15000 };
 const attesa = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const piatto = (s) => String(s || '').replace(/&/g, '').trim().toLowerCase();
 
