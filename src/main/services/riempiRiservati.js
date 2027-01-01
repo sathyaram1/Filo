@@ -112,7 +112,9 @@ async function valoriPer(tipo, scritto, opzioni, { perimetro, pagina }, numero =
     if (tipo === 'SALVA_APPUNTO' && esito.dati.some((d) => P.oscura(esito.testo).includes(d.valore))) return { errore: NON_SO.appunto };
     esito.fonte = [...new Set(esito.dati.map((d) => d.fonte))].join(' e ');
   }
-  if (!esito.errore) tieni(confermati, chiave, MAX_CONFERME, esito);
+  if (esito.errore) return esito;
+  esito.numero = randomUUID();
+  for (const k of [chiave, `${esito.numero}\n${chiave}`]) tieni(confermati, k, MAX_CONFERME, esito);
   return esito;
 }
 
