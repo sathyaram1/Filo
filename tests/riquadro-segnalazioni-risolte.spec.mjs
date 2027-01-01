@@ -83,7 +83,7 @@ test('risolta: il riquadro viene prima delle novità, e «Provalo» apre la pagi
 for (const [quando, conLeNovitaAperte] of [['mentre si leggono le novità', true], ['a novità già chiuse', false]]) {
   test(`rete lenta: la risolta arriva ${quando}, esce dopo di loro e mai sopra`, async ({ app }) => {
     const page = await laHome(app);
-    await semina(app, [FATTA], { vista: '0.0.1', novita: { features: ['La home prende una tua foto come sfondo.'] } });
+    await semina(app, [FATTA], { vista: '0.0.1', novita: { punti: ['La home prende una tua foto come sfondo.'] } });
     await app.evaluate(() => {
       const subito = globalThis.SN_FEEDBACK.getManyPublic;
       const via = new Promise((ok) => { globalThis.__arrivaLaRisolta = ok; });
