@@ -137,6 +137,7 @@ async function installatori(cartella, letti, programmi, adesso = Date.now()) {
 
 async function zip(cartella) {
   const out = [];
+  const altrove = await discoDiCasa();
   for (const nome of await fsp.readdir(cartella).catch(() => [])) {
     if (!/\.zip$/i.test(nome)) continue;
     const percorso = path.join(cartella, nome);
