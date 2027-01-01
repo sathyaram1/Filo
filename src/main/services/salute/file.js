@@ -19,7 +19,10 @@ const idDi = (tipo, chiave) => `${tipo[0]}${crypto.createHash('sha1').update(`${
 const stat = (p) => fsp.lstat(p).catch(() => null);
 const cartellaVera = async (p) => { const s = await stat(p); return !!s && s.isDirectory() && !s.isSymbolicLink(); };
 // Un file che sta solo nel cloud: leggerlo lo scaricherebbe, e toglierlo lo toglierebbe ovunque.
-const soloNelCloud = (s) => s.size > 4096 && s.blocks === 0;
+const soloNelCloud = (s) => require('../documentiIndice').soloNelCloud(s);
+// Lo spazio che manca è quello del disco della cartella home: togliere da un altro non lo libera.
+const ALTRO_DISCO = 'sta su un altro disco';
+const discoDiCasa = async () => { const s = await fsp.stat(os.homedir()).catch(() => null); return (x) => !!s && s.dev !== x.dev; };
 
 // Dentro un progetto git non si tocca niente: `.git` è una cartella, o un file nei worktree.
 async function inGit(p) {
