@@ -341,7 +341,8 @@
     SCRIVI_NELLA_PAGINA: {
       // Il sito legge il campo mentre si scrive; una scelta che manda appena cambia costa come un invio.
       costo: (a) => Math.max(2, costoDelBersaglio(a)),
-      fatti: fattiDelBersaglio,      // Quello che Filo scrive in un campo lo legge il sito: passa dalla porta delle uscite come ogni testo che esce.
+      fatti: fattiDelBersaglio,
+      // Quello che Filo scrive in un campo lo legge il sito: passa dalla porta delle uscite come ogni testo che esce.
       uscita: (a) => String((a && (a.testo ?? a.text)) ?? ''),
       describe:(a) => {
         const b = (a && a._bersaglio) || {};
