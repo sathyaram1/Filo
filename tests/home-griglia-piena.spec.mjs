@@ -82,8 +82,8 @@ test('l’ora si ingrandisce dall’angolo e dal menu, e l’app tolta, rimessa 
 
 test('dal «+» un clic usa un’app senza tenerla, trascinarla nella griglia la tiene, anche dopo il riavvio', async ({ app }) => {
   const page = await casa(app);
-  const menu = await menuDi(app, page, cella(page, 'scaricamenti').locator('button'));
-  await menu.scegli('Togli dalla griglia');
+  await cella(page, 'scaricamenti').locator('button').click({ button: 'right' });
+  await menuDi(page).scegli('Togli dalla griglia');
   await expect(cella(page, 'scaricamenti')).toHaveCount(0);
   await expect(vuoti(page)).toHaveCount(1);
 
