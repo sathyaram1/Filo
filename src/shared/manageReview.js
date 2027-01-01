@@ -2591,7 +2591,7 @@
     // Il conto lo registra il server in chiaro; dal dettaglio solo se manca.
     const verdiSenza = Number.isFinite(c.verdiSenza) ? c.verdiSenza
       : parti.reduce((n, [, p]) => n + p.casi.filter((x) => x && x.senza === 'verde').length, 0);
-    const riepilogo = !pt ? '' : !casi.length ? 'nessun caso di prova nuovo o cambiato'
+    const riepilogo = !pt ? '' : !casi.length ? (indietro.length ? 'nessun caso provato' : 'nessun caso di prova nuovo o cambiato')
       : `${casi.length} ${casi.length === 1 ? 'caso' : 'casi'}, ${verdiSenza} ${verdiSenza === 1 ? 'verde' : 'verdi'} anche senza il lavoro`;
     return {
       classe: String(c.classe), titolo, righe, leggibile: !!d, motivo: d ? String(d.motivo || '') : '',
