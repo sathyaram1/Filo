@@ -162,6 +162,7 @@
   // ── Ciò che il guardiano ha fermato: gli indirizzi in una riga sola, ogni azione nella sua ───────────────────────────
   const motivoDi = (a) => a._output.motivo || '';
   const testoFermato = (a) => a._output.url || a._output.azione || global.SN_ACTION_LEVELS.describe(a);
+  const testoTrascinato = (r) => r.fermati.map((a) => [testoFermato(a), motivoDi(a)].filter(Boolean).join('\n')).join('\n');
   function disegnaFermati(r) {
     const uno = r.fermati.length === 1 ? RA.riga(r.fermati[0]) : null;
     const fatta = makeActivityRow(r.azione ? uno.icona : 'LEGGI_PAGINA', uno ? uno.parti || uno.text : `Non ho aperto ${r.fermati.length} pagine`);
