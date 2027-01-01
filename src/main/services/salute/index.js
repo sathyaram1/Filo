@@ -595,7 +595,7 @@ async function rimettiTutto() {
 }
 
 module.exports = {
-  imposta, avvia, controlla, guarda, proponi, sistema, ferma, annulla, rifai, tolti, rimetti, lascia, riammetti, rifiuta, dubbio,
+  imposta, avvia, controlla, guarda, proponi, daConfermare, sistema, ferma, annulla, rifai, tolti, rimetti, lascia, riammetti, rifiuta, dubbio,
   vista, dove, aperta, perPreferenze, toglieDaNonToccare, inBreve, rimettiTutto,
   _azzera() { stato = null; inAttesa = null; alLavoro = false; trovataAMeta = null; fermate.clear(); },
 };
