@@ -52,11 +52,11 @@ test('il giro di lettura legge e consegna l’esito, ma non cambia priorità né
 });
 
 test('fuori ambito, sconosciuta e non ancora attiva sono rifiuti diversi; le universali valgono per tutti', () => {
-  assert.deepEqual(A.consente(['coda'], 'coda.leggi'), { ok: true });
-  assert.equal(A.consente(['coda'], 'feedback.leggi').errore, 'fuori_ambito');
-  assert.equal(A.consente(['coda'], 'unisci.scrivi').errore, 'fuori_ambito');
-  assert.equal(A.consente(['coda'], 'coda.scrivi').errore, 'operazione_sconosciuta');
-  assert.equal(A.consente(['coda'], 'taccuino.scrivi').errore, 'operazione_non_attiva');
+  assert.deepEqual(A.consente(['rami'], 'feedback.leggi'), { ok: true });
+  assert.equal(A.consente(['rami'], 'domande.leggi').errore, 'fuori_ambito');
+  assert.equal(A.consente(['rami'], 'unisci.scrivi').errore, 'fuori_ambito');
+  assert.equal(A.consente(['rami'], 'rami.scrivi').errore, 'operazione_sconosciuta');
+  assert.equal(A.consente(['rami'], 'taccuino.scrivi').errore, 'operazione_non_attiva');
   assert.equal(A.consente(['posta'], 'posta.leggi').errore, 'fuori_ambito', 'un ambito non ancora attivo non dà niente');
   assert.deepEqual(A.consente(['domande'], 'domande.principio'), { ok: true }, 'la revisione risponde coi principi (#2003)');
   assert.equal(A.consente(['coda'], 'domande.principio').errore, 'fuori_ambito');
