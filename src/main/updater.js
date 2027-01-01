@@ -355,6 +355,9 @@ async function installaAllAvvioSeServe(impostazioni, { forza = false } = {}) {
 
 // ── Durante la sessione ──
 
+// «Non installare l'aggiornamento» detto per la versione pronta: la ferma ogni strada che parte da sola (#4296).
+const rifiutata = () => !!(stato.pronto && stato.pronto.rifiutata);
+
 // Da spento nessuna strada scarica o installa da sola finché non c'è «Installa». Su Windows alla chiusura si
 // installa solo se l'utente l'ha scelto in Preferenze (#1039).
 function regola() {
