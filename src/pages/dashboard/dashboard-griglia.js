@@ -475,7 +475,11 @@
     if (!aperto || !elenco) return;
     const r = altroEl.getBoundingClientRect();
     const z = global.SN_PUNTI_FINESTRA.zoom(elenco);
-    elenco.style.right = `${Math.max(0, (document.documentElement.clientWidth * (r.width ? 1 : 0) - r.left) / z + 8)}px`;
+    const fino = `${Math.max(0, (r.width ? document.documentElement.clientWidth - r.left : 0) / z + 8)}px`;
+    // Nella barra a scomparsa le app stanno sopra la pagina: l'elenco ci passa sotto, e non lascia scoperto un pezzo di chat.
+    const sopra = !!altroEl.closest('.pd-pannello');
+    elenco.style.right = sopra ? '0px' : fino;
+    elenco.style.paddingRight = sopra ? `calc(${fino} + 24px)` : '';
   }
   function agganciaElenco() {
     // Un'app della griglia lasciata sull'elenco ne esce.
