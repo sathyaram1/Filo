@@ -3177,7 +3177,7 @@
     try {
       if (firma !== aiutoRiferito) {
         aiutoRiferito = firma;
-        Promise.resolve(chrome.runtime.sendMessage({ type: MSG.AIUTO_STATO, pannello: s.pannello, voce: s.voce, spento })).catch(() => {});
+        Promise.resolve(chrome.runtime.sendMessage({ type: MSG.AIUTO_STATO, pannello: s.pannello, voce: s.voce, spento, daPerdere: s.daPerdere })).catch(() => {});
       }
       if (s.nonLetta !== rispostaRiferita) {
         rispostaRiferita = s.nonLetta;
