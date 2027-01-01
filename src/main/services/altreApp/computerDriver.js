@@ -92,6 +92,7 @@ function nodoNormale(n) {
     stato,
     posizione: posizione(n.posizione),
     isPassword,
+    ...(conId ? { idAutomazione: stringa(n.idAutomazione, 200) || '' } : {}),
   };
 }
 
