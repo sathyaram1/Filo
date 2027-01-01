@@ -396,8 +396,20 @@
     return out;
   }
 
-  // Dove porta un operando: `{ radice, segs }` assoluto, oppure il motivo per cui non si sa.
-  function dove(p0, c) {
+  // In sh e bash `.*`, `.?` e `.[.]` prendono anche `..`: il `..` che li segue allora sale ancora, invece di tornare al punto di prima.
+  const puoSalire = (s, c) => s.startsWith('.') && JOLLY.test(s) && shellPosix(c) && (/\[[^\]]*\[[:.=]/.test(s) || P.combacia(s, '..', c));
+  // I posti a cui un percorso può portare, una voce per ogni valore di quei pezzi; il motivo se non si sa. `dove` ne dà uno solo.
+  const SALITE_MAX = 64;
+  function postiPossibili(p, c) {
+    const r = dove(p, c, true);
+    if (typeof r === 'string') return r;
+    const forme = r.segs.reduce((fatte, s) => (puoSalire(s, c) && fatte.length < SALITE_MAX
+      ? fatte.flatMap((f) => [s, '..', '.'].map((x) => [...f, x])) : fatte.map((f) => [...f, s])), [[]]);
+    return forme.map((segs) => ({ radice: r.radice, segs: normalizza(segs) }));
+  }
+
+  // Dove porta un operando: `{ radice, segs }` assoluto, oppure il motivo per cui non si sa. `crudo`: coi suoi `..` ancora dentro.
+  function dove(p0, c, crudo = false) {
     if (!p0) return MOTIVI.ignoto;
     // La cartella personale scritta con una variabile è la cartella personale.
     const p = p0.replace(/^(\$env:userprofile|\$env:home|\$home|%userprofile%|%homedrive%%homepath%)(?=$|[\\/])/i, '~');
