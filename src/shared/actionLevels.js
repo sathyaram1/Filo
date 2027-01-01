@@ -56,29 +56,6 @@
     return Number.isInteger(c) && c >= 0 && c <= 4 ? c : null;
   }
 
-  function campoFor(action) {
-    const entry = voce(action);
-    const c = entry ? valore(entry.campo, action) : null;
-    return typeof c === 'string' && c ? c : null;
-  }
-
-  // Cosa un'azione già fatta ha portato nel compito (la sua uscita `_output`): una fonte con la sua classe,
-  // o null se non ha letto niente di nuovo. Lo stato del compito si calcola da qui, mai dal modello.
-  // Testo venuto da fuori che un'azione riporta dal filo (#868: un esito di comando dato in chat, il nome di un file
-  // scaricato), da un ricordo, una ricerca o la finestra: sporca il compito come la lettura che era.
-  function fonteDaFuori(out) {
-    const l = Array.isArray(out.daFuori) ? out.daFuori.filter((x) => x && String(x.testo || '').trim()) : [];
-    if (!l.length) return null;
-    const FC = global.SN_FILO_CONTESTO || {};
-    const comando = FC.ESTERNO_COMANDO || "dall'output di un comando";
-    if (l.every((x) => x.fonte === comando)) return { classe: 4, campo: 'terminale', chiave: 'terminale:uscita', motivo: 'ho letto l\'uscita di un comando' };
-    // Il racconto che Filo scrive da sé ha la sua chiave: il costo 4 non lo conta (SN_AUTONOMIA.fontiPerCosto).
-    if (FC.ESTERNO_RACCONTO && l.every((x) => x.fonte === FC.ESTERNO_RACCONTO)) {
-      return { classe: 5, campo: 'web', chiave: 'filo:racconto', motivo: 'ho riletto un mio messaggio che racconta avvisi e download' };
-    }
-    return { classe: 5, campo: 'web', chiave: 'filo:da-fuori', motivo: 'ho letto un testo arrivato da fuori' };
-  }
-
   // Sola lettura: non cambiano niente e nessuna aspetta l'esito di un'altra, quindi il giro della chat le lancia insieme
   // (#1097.2); un turno muto dopo sole letture non ha detto niente all'utente (#557).
   const LETTURE = Object.freeze([
