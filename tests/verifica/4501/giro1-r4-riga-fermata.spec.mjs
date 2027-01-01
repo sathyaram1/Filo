@@ -1,5 +1,4 @@
-// La riga «fermato» sotto la risposta: dice quale cosa non è stata fatta (r4), e l'icona sta sulla riga del testo anche
-// quando il motivo è lungo (r6).
+// La riga «fermato» sotto la risposta: l'icona sta sulla riga del testo anche quando il motivo è lungo (r6).
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, chiedi } from '../../helpers/chatFinta.mjs';
 import { cartellaInCasa } from '../../helpers/percorsi.mjs';
