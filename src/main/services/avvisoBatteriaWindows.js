@@ -15,14 +15,16 @@ const GUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/i;
 let cartella = () => require('electron').app.getPath('userData');
 let prova = null;
 
-const programma = () => path.join(process.env.SystemRoot || process.env.windir || 'C:\\Windows', 'System32', 'powercfg.exe');
-const OPZIONI = { windowsHide: true, timeout: 5000, encoding: 'utf8' };
+function programma() {
+  const radice = process.env.SystemRoot || process.env.windir;
+  return radice ? path.join(radice, 'System32', 'powercfg.exe') : 'powercfg.exe';
+}
 function esegui(args) {
   if (prova) return Promise.resolve(prova(args));
-  return new Promise((ok, no) => execFile(programma(), args, OPZIONI, (e, uscita) => (e ? no(e) : ok(String(uscita)))));
+  return new Promise((ok, no) => execFile(programma(), args, { windowsHide: true, timeout: 5000, encoding: 'utf8' }, (e, uscita) => (e ? no(e) : ok(String(uscita)))));
 }
 // All'uscita non c'è tempo di aspettare: il processo di Filo sta finendo.
-const eseguiSubito = (args) => (prova ? prova(args) : String(execFileSync(programma(), args, OPZIONI)));
+const eseguiSubito = (args) => (prova ? prova(args) : String(execFileSync(programma(), args, { windowsHide: true, timeout: 5000, encoding: 'utf8' })));
 
 // ── Il file: una sezione INI, che l'installatore sa leggere ──
 
