@@ -388,7 +388,10 @@
       st.ultimo = giro;
       aggiorna();
       const azione = async (nome, quanti) => {
-        if (nome === 'annulla') { for (let i = 0; i < quanti && s.puoIndietro(); i++) s.indietro(); }
+        if (nome === 'barra') {
+          const r = opts.barra ? await opts.barra.comanda(quanti) : { errore: 'Qui la barra si cambia dalla chat.' };
+          if (r.errore) giro.barraNo = r.errore; else if (r.siAnnulla) giro.barra = true;
+        } else if (nome === 'annulla') { for (let i = 0; i < quanti && s.puoIndietro(); i++) s.indietro(); }
         else if (nome === 'ripristina') s.ripristina();
         else if (nome === 'copia') await s.copia();
         else if (nome === 'salva') await s.salvaCopia();
