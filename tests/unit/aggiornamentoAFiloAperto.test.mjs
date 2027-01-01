@@ -201,7 +201,7 @@ test('con uno scaricamento in corso il giro e il risveglio non ne avviano un sec
   assert.equal(u.scaricamenti, 1, 'durante lo scaricamento ne è partito un secondo');
   u.finisci();
   await calma();
-  assert.equal(diTipo('aggiornamento-pronto').length, 1);
+  assert.equal(await pronta(), '0.3.0');
   // Finito lo scaricamento il giro riprende.
   await avanza(3 * ORA + 5 * MIN);
   assert.ok(u.controlli >= 2, 'finito lo scaricamento il giro non è ripartito');
