@@ -266,5 +266,55 @@
     return esiti.includes('ignoto') ? { costo: 4, motivo: M.metaIgnota } : { costo: 0, motivo: '' };
   }
 
-  Object.assign(P, { puoAprire, costoDellePorte, daiProgrammi });
+  // ── Una modifica data a git nella riga ────────────────────────────────────
+  // I file che una modifica nomina, in ogni forma che git legge. Quanti pezzi in testa al nome toglie dipende da `-p`, dalla
+  // cartella e dalla forma: si tengono tutte le code.
+  const NOMINA_UN_FILE = /^[ \t]*(\+\+\+|---|(?:rename|copy) (?:from|to|old|new)|diff --git)[ \t]+(.+)$/gm;
+  function fileDellaModifica(testi) {
+    const out = new Set();
+    const metti = (nome) => {
+      // Fra virgolette git scrive i caratteri in ottale; un jolly o una tilde lì sono lettere.
+      const t = nome.replace(/^"|"$/g, '').replace(/\\([0-7]{3})/g, (_, n) => String.fromCharCode(parseInt(n, 8))).replace(/[*?[\]{}]/g, '_');
+      if (t === '/dev/null') return;
+      if (/^(?:\/|[A-Za-z]:)/.test(t)) out.add(t);
+      const segs = t.split('/');
+      segs.forEach((_, i) => { const coda = segs.slice(i).join('/'); if (coda) out.add(`./${coda}`); });
+    };
+    for (const t of testi) {
+      for (const [, tipo, resto] of t.replace(/(?:\\|`)[rn]/g, '\n').replace(/\r/g, '').matchAll(NOMINA_UN_FILE)) {
+        // Dopo il nome può esserci una data.
+        if (tipo !== 'diff --git') { metti(resto.split('\t')[0].replace(/ +\d{4}-\d\d-\d\d.*$/, '').trim()); continue; }
+        // Una modifica binaria ha solo questa riga: due nomi uguali, anche con degli spazi dentro.
+        for (const nome of resto.match(/"(?:[^"\\]|\\.)*"|\S+/g)) metti(nome);
+        metti(resto.slice(Math.ceil(resto.length / 2)).trim());
+      }
+    }
+    return out;
+  }
+
+  // Quanto vale `git apply` o `git am` se la modifica sta nella riga: il suo testo dice quali file scrive, quindi almeno 3, e 4
+  // se uno può essere una porta. `cartelle`: da dove git può partire. null se la riga non ne porta una.
+  function costoDellaModifica(resto, cartelle, c) {
+    const { scritti, modifiche } = c.note || {};
+    if (!scritti) return null;
+    if (!modifiche.file) modifiche.file = fileDellaModifica(scritti.testi);
+    if (!scritti.documento && !modifiche.file.size) return null;
+    const k = resto.findIndex((t) => /^--di[a-z]*(?:=|$)/.test(t));
+    const sotto = k < 0 ? '' : resto[k].includes('=') ? resto[k].slice(resto[k].indexOf('=') + 1) : String(resto[k + 1] || '');
+    let esito = '';
+    for (const da of cartelle) {
+      // Un ciclo ripete le stesse cartelle.
+      const chiave = `${P.chiaveCwd(da)}\n${sotto}`;
+      if (!modifiche.esiti.has(chiave)) {
+        const esiti = new Set();
+        for (const f of modifiche.file) { esiti.add(puoAprire(sotto ? `${sotto.replace(/\/+$/, '')}/${f}` : f, da)); if (esiti.has('ingresso')) break; }
+        modifiche.esiti.set(chiave, esiti.has('ingresso') ? 'ingresso' : esiti.has('ignoto') ? 'ignoto' : '');
+      }
+      const e = modifiche.esiti.get(chiave);
+      if (e === 'ingresso' || (e && !esito)) esito = e;
+    }
+    return esito ? { costo: 4, motivo: esito === 'ingresso' ? M.ingresso : M.metaIgnota } : { costo: 3, motivo: MOTIVI.scriveFile };
+  }
+
+  Object.assign(P, { puoAprire, costoDellePorte, costoDellaModifica, daiProgrammi });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
