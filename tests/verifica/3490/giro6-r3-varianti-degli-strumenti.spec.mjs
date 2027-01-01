@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home } from '../../helpers/chatFinta.mjs';
 import { pdf } from '../../helpers/documentiFinti.mjs';
+import { menuDi } from '../../helpers/menuContestuale.mjs';
 import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
 import { paginaDellaScheda } from '../../helpers/schede.mjs';
 
