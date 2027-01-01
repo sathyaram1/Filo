@@ -21,9 +21,14 @@ function ascolta(win, ipcRenderer, { diFilo = false } = {}) {
   function scrivibile(el) {
     if (!el || el === doc.body || el === doc.documentElement) return doc.designMode === 'on';
     if (el.localName === 'input') return !NON_SCRIVE.has(el.type);
-    if (el.localName === 'textarea' || el.isContentEditable) return true;
-    // Un componente con l'ombra chiusa non dice se dentro ha un campo: nel dubbio le lettere restano alla pagina.
-    return el.localName.includes('-') && !el.shadowRoot;
+    return el.localName === 'textarea' || el.isContentEditable || chiuso(el);
+  }
+  // Un'ombra chiusa non dice se dentro ha un campo. La tradisce il cursore su un elemento che da solo non può averlo.
+  function chiuso(el) {
+    return !el.shadowRoot && (el.localName.includes('-') || (el.tabIndex < 0 && !el.hasAttribute('tabindex')));
+  }
+  function segreto(el) {
+    return el.type === 'password' || /password/i.test(el.getAttribute('autocomplete') || '') || chiuso(el);
   }
   function inUso() {
     // Il campo di un riquadro resta il suo attivo anche quando si torna a scrivere fuori.
