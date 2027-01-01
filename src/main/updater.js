@@ -1138,7 +1138,6 @@ async function riavvia(fermo) {
     // Tornato mentre il guardiano partiva: senza il segno, quello lascia stare.
     if (fermo && !fermo.ancora()) return indietro({ rinuncia: true });
     stato.pronto = conto;
-    if (fermo) contaAggiornamento('installazione_lanciata_da_fermo', p.versione);
     dip.chiudi();
     // Una chiusura che non arriva lascerebbe gli aggiornamenti fermi: il guardiano ha già rinunciato, e si dà per fallito.
     if (fermo) dip.tra(() => { riavvioInCorso = false; stato.pronto = { ...conto, falliti: conto.tentativi }; fallitaDaFermo(); }, (Guardiano.CHIUSURA_S + 30) * 1000);
