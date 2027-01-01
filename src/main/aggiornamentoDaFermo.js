@@ -72,6 +72,10 @@ function crea(dip) {
 
   return {
     avvia, ferma, giro,
+    // La scheda del motivo non c'è più: il motivo nemmeno.
+    schedaChiusa: (id) => {
+      if (motivo?.scheda?.id === id) nuovoMotivo({ codice: 'attesa', frase: `il computer deve restare fermo per ${dip.minuti()} minuti` });
+    },
     // Perché la versione pronta non si è ancora installata.
     motivo: () => motivo || { codice: 'in-uso', frase: `il computer non è mai rimasto fermo per ${dip.minuti()} minuti` },
   };
