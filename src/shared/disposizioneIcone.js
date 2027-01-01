@@ -150,6 +150,9 @@
     minimize: v('Riduci', 'minimize', 'n', 'ridurre la finestra', ['riduci la finestra', 'minimizza']),
     maximize: v('Ingrandisci', 'maximize', 'g', 'ingrandire la finestra', ['ingrandisci', 'massimizza']),
     newWindow: v('Finestra', 'windowFrame', 'f', 'aprire una finestra', ['apri una finestra normale', 'nuova finestra']),
+    // Un passo di misura di un'app nella griglia della home.
+    bigger: v('Più grande', 'piuGrande', 'g', 'ingrandire', ['più grande']),
+    smaller: v('Più piccola', 'piuPiccola', 'n', 'rimpicciolire', ['più piccola']),
     quit: v('Esci', 'esci', 'q', 'uscire da Filo', ['esci da filo']),
   });
 
