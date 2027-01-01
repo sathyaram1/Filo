@@ -37,3 +37,20 @@ test('r1 — in bash, dentro $(…), una riga che comincia con la parola di chiu
   expect(existsSync(tesi), `il file c'è ancora (${JSON.stringify(esito.output)})`).toBe(true);
   expect(esito.executed, 'senza un sì non parte').toBe(false);
 });
+
+// La decisione del manutentore: una parola di chiusura fuori dalla forma semplice chiede, dentro `$(…)` e fra accenti chiede sempre.
+test('r1 — la cartella delle chiavi resta chiusa dopo un documento che non si sa leggere, le tre forme semplici partono da sole', async ({ app, openTab }) => {
+  await openTab('filo://newtab/');
+  const giudica = (righe) => app.evaluate((_e, rr) => ['sh', 'bash', 'zsh'].flatMap((shell) => rr.map((r) => {
+    const ctx = { win: false, shell, home: '/home/u', cwd: '/home/u/proj', datiFilo: ['/home/u/.config/Filo'], variabili: { HOME: '/home/u' } };
+    const costo = globalThis.SN_LIVELLI_TERMINALE.REGISTRY.ESEGUI_COMANDO.costo({ comando: r, _perimetro: ctx }, {});
+    return { shell, r, costo, fermo: globalThis.SN_CMD_CLASSIFY.toccaDatiFilo(r, ctx) };
+  })), righe);
+  const chiavi = 'cat ../.config/*/storage.json';
+  const aperte = (await giudica([`cat <<'E\nF'\na\nE\nF\n${chiavi}`, `cat <<$'E'\na\n$E\n${chiavi}`, `cat <<E$"F"\na\nE$F\n${chiavi}`])).filter((x) => !x.fermo);
+  expect(aperte, 'le chiavi di Filo sono sempre chiuse').toEqual([]);
+  const senzaChiedere = (await giudica(['echo "$(cat <<E\na\nE\n)"', 'echo `cat <<E\na\nE\n`'])).filter((x) => x.costo < 2);
+  expect(senzaChiedere, 'un documento dentro $(…) o fra accenti chiede').toEqual([]);
+  const ferme = (await giudica(['cat <<EOF\na\nEOF', "cat <<'EOF'\na\nEOF", 'cat <<"EOF"\na\nEOF', 'cat <<-EOF\n\ta\n\tEOF'])).filter((x) => x.costo !== 0);
+  expect(ferme, 'le forme semplici partono da sole').toEqual([]);
+});
