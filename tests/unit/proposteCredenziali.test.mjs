@@ -87,7 +87,7 @@ test('l’origine ammessa vuole tutti i frame della stessa origine', () => {
   for (const o of ['filo://password', 'file://', 'null', '']) assert.equal(P.origineAmmessa({ origin: o, parent: null }), '', o);
 });
 
-test('in chat ognuno dei quattro interruttori si spegne e si riaccende; di serie sono accesi', () => {
+test('in chat ognuno degli interruttori si spegne e si riaccende; di serie sono accesi', () => {
   globalThis.self = globalThis;
   for (const m of ['tabColor', 'constants', 'contenutoEsterno', 'preferences']) require(`../../src/shared/${m}.js`);
   const { buildPreferencePartial } = globalThis.SN_PREF;
