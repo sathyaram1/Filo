@@ -54,6 +54,9 @@
       case 'bluetoothSondaggio': return sondaggioBluetooth($('bluetoothSondaggio').value);
       case 'bluetoothSondaggioFuori': return sondaggioBluetooth($('bluetoothSondaggioFuori').value);
       case 'bluetoothAccesi': return sceltaAccesi($('bluetoothAccesi').value);
+      case 'riavvioPc.acceso': return $('riavvioAcceso').checked;
+      case 'riavvioPc.minuti': return window.SN_RIAVVIO_PC.normalizza({ minuti: parseFloat($('riavvioMinuti').value) }).minuti;
+      case 'riavvioPc.soloAvviso': return $('riavvioSoloAvviso').checked;
       case 'batteriaSuggerimenti': return $('batteriaSuggerimenti').checked;
       default: return undefined;
     }
