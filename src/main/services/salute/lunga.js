@@ -365,8 +365,10 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     await senzaFile(s);
     if (visti.avvii) {
       for (const v of l.avvii) {
-        if (visti.avvii.includes(v.id) || !cfg.programmi || !v.mio || v.conosciuto === false || v.ultimoUso || S().protetto(v) || s.riaccesi.includes(v.id)) continue;
-        aggiungi(s, { tipo: 'nuovo', chiave: `avvio:${v.id}`, nome: v.nome, avvio: v, maiAperto: v.ultimoUso === null });
+        if (visti.avvii.includes(v.id) || !cfg.programmi || (v.mio && v.conosciuto === false) || v.ultimoUso || S().protetto(v) || s.riaccesi.includes(v.id)) continue;
+        // Quello di tutti gli utenti lo cambia solo l'amministratore; uno avviato da un'attività pianificata nella pagina
+        // di Windows non c'è, e se ne va col suo programma.
+        aggiungi(s, { tipo: 'nuovo', chiave: `avvio:${v.id}`, nome: v.nome, avvio: v, maiAperto: v.ultimoUso === null, solo: v.mio ? '' : v.dove === 'pianificata' ? 'app' : 'avvio' });
       }
     }
     visti.avvii = [...new Set([...(visti.avvii || []), ...accesi])];
