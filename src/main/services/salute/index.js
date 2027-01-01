@@ -841,22 +841,17 @@ async function controlla() {
       if (!s.letta && !inAttesa) { s.daDire = true; cerca(); inAttesa = await guarda(); }
       return 'intervista';
     }
-    if (inAttesa || s.daDire) {
+    if ((inAttesa || s.daDire) && !inLavoro()) {
       const l = lasciata ? null : inAttesa;
       inAttesa = null;
       s.daDire = false;
       await salva();
-      return (await proponi({ lettura: l })).esito;
+      return (await proponi({ lettura: l, promesso })).esito;
     }
-    const fermoS = _dip.fermo();
-    if (fermoS < lunga.PRESENTE_S && await lunga.parla(cfg, _dip.disco)) return 'detto';
-    // Un calo di spazio appena visto si riguarda il giorno dopo.
-    if (s.letta && _dip.adesso() - s.letta < (s.calo ? 1 : cfg.ogniGiorni) * GIORNO) return (await lunga.lavora(cfg, fermoS)) || 'attesa';
-    if (fermoS < PAUSA_S) return 'in uso';
-    const l = await guarda();
-    const { esito } = await proponi({ lettura: l });
-    await lunga.leggero(l, cfg);
-    return esito;
+    if (!cfg.acceso) return 'spenta';
+    if (s.letta && _dip.adesso() - s.letta < cfg.ogniGiorni * GIORNO) return 'attesa';
+    if (_dip.fermo() < PAUSA_S) return 'in uso';
+    return (await proponi()).esito;
   } finally { alLavoro = false; }
 }
 // Il resoconto si completa nello stesso messaggio, con ciò che il computer dice adesso.
