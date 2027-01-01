@@ -487,8 +487,8 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
   };
   /** Dopo una pulizia i pesi di prima non valgono più: se no ciò che ricresce sembrerebbe lo stesso. */
   function pulito(s) { if (s.disco.fatta && !s.disco.cammino) s.disco.cammino = 'pesi'; }
-  function riammessa(chiavi) { for (const t of (chiavi.length ? memoriaTrovati() : [])) if (chiavi.includes(t.chiave) && t.stato === 'lasciato') t.stato = 'attesa'; }
-  let memoriaTrovati = () => [];
+  // Tolta dalle cose da non toccare, Filo può riparlarne.
+  function riammessa(s, chiavi) { for (const t of s.trovati) if (chiavi.includes(t.chiave) && t.stato === 'lasciato') t.stato = 'attesa'; }
 
   // ── Cosa vedono le pagine ─────────────────────────────────────────────────
   const breve = (L, p) => { const r = path.relative(L.casa, p); return !r || r.startsWith('..') ? p : r; };
