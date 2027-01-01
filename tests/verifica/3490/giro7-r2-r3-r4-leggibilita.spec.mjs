@@ -89,7 +89,8 @@ for (const [come, riquadro] of [['col suo riquadro', true], ['senza', false]]) {
     await p.locator('.annotationLayer .textAnnotation').first().hover();
     const aperti = p.locator('.annotationLayer .popup:visible');
     await expect(aperti.first()).toContainText('deposito cauzionale');
-    expect.soft(await aperti.count(), 'il commento compare una volta').toBe(1);
+    await p.waitForTimeout(600);
+    expect.soft(await aperti.count(),'il commento compare una volta').toBe(1);
     const r = await aperti.first().evaluate((e) => ({ destra: e.getBoundingClientRect().right, schermo: innerWidth }));
     expect(r.destra, 'e sta tutto sullo schermo').toBeLessThanOrEqual(r.schermo);
   });
