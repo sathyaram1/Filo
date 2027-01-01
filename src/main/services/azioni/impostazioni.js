@@ -587,6 +587,7 @@ async function azionePulsantePreferenze(action, { sender, contesto, fontiLette, 
       ? { executed: true, kept: false, output: { usiRimessi: true } }
       : no('da quando Filo è aperto i conti d\'uso non sono stati azzerati: non c\'è niente da rimettere', { invariato: true });
   }
+  if (pulsante === 'porta_password') return portaPassword({ sender, contesto, fontiLette, assistente, impostazioni, segnale, no });
   // #1268 — i pulsanti della pagina Sicurezza: il file lo sceglie l'utente nella finestra del sistema, mai Filo.
   if (pulsante === 'esporta_dati') {
     let r;
