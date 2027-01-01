@@ -941,9 +941,7 @@ async function lettureDellAiuto(schede, sender) {
   if (wc) lettureGettoniAiuto.set(wc, gia);
   const nuove = await lettureDeiGettoni(schede.filter((s) => !gia.has(s.url)), sender);
   for (const l of nuove) gia.set(l.url, l);
-  const letture = schede.map((s) => gia.get(s.url)).filter(Boolean);
-  for (const l of letture) segnaLetturaAiuto(sender, l);
-  return letture;
+  return schede.map((s) => gia.get(s.url)).filter(Boolean);
 }
 // La cronologia dell'Aiuto con la pagina di ogni scheda accanto al messaggio che l'ha portata.
 async function storiaAiutoConLetture(storia, sender) {
