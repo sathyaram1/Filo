@@ -105,7 +105,7 @@
         // Con `_errore` non succederà niente: chiedere un sì per poi rispondere con un errore è un giro a vuoto per l'utente.
         if (op === 'elenca' || (a && a._errore)) return 0;
         // Senza preparazione non si sa quale: il caso prudente. `null` è «nessuno con quel nome», e lo dice l'esito.
-        if (op === 'elimina' && (a._bersaglio === undefined || (a._bersaglio && a._bersaglio.tipo === 'bonus'))) return 3;
+        if (op === 'elimina' && (a._bersaglio === undefined || (a._bersaglio && a._bersaglio.tipo === 'bonus'))) return 4;
         return op === 'crea' || op === 'modifica' ? 2 : 1;
       },
       describe: (a) => {
