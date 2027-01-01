@@ -503,7 +503,7 @@
         const f = p.su ? null : inUnFile(p, '', fam);
         const a = f && arrivo(f.w, pezzi[0].parole.slice(1));
         if (!a) return null;
-        scrive.push({ da: '', a });
+        scrive.push(a);
       }
     }
     return scrive;
