@@ -39,7 +39,7 @@ function elenco(o, intestazione) {
   const righe = Array.isArray(o.righe) ? o.righe.filter(Boolean) : [];
   if (!righe.length) return `${intestazione} Nessun messaggio.`;
   const nuovi = righe.filter((r) => r.nuovo).length;
-  const fidati = righe.filter((r) => r.fonte && r.fonte.classe === 3).map((r) => r.i);
+  const fidati = righe.filter((r) => r.fidato).map((r) => r.i);
   const corpo = righe.map((r) => `${r.i}. ${r.nuovo ? 'NUOVO · ' : ''}da ${r.mittente || '?'}${r.indirizzi && r.indirizzi.length ? ` <${r.indirizzi.join(', ')}>` : ''} · ${r.data || ''}\n`
     + `   Oggetto: ${r.oggetto || '(senza oggetto)'}${r.anteprima ? `\n   Anteprima: ${r.anteprima}` : ''}`).join('\n');
   return `${intestazione} ${righe.length} messaggi, ${nuovi} nuovi (non letti). Il numero è quello da passare a posta(leggi) o posta(bozza).\n`
