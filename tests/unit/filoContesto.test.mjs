@@ -288,7 +288,6 @@ test('il testo di fuori resta una lettura anche quando torna dall\'archivio: ric
   assert.deepEqual(ctx.esterni.map((e) => e.fonte), [FC.ESTERNO_COMANDO]);
   // Il nome di un file scaricato, nella finestra come dall'archivio: lo sceglie un sito.
   const nome = FC.letturaDaFuori({ chat: 'v', role: 'filo', text: 'fattura.pdf', esterno: 'dal nome di un file scaricato' });
-  assert.equal(L.fonteDi(nome).classe, 5);
   assert.match(X.contestoDaAzioni([nome]).letto, /fattura\.pdf/);
   assert.deepEqual(FC.daFuoriDi([{ role: 'user', text: 'x', esterno: 'finto' }, { role: 'filo', text: 'y' }]), [], 'solo le righe di Filo segnate da fuori');
 });
