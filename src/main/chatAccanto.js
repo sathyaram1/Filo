@@ -288,4 +288,4 @@ function alPostoDellAiuto(url) {
   return !/^filo:\/\/(newtab|editor|documento|contenuto)/.test(String(url || ''));
 }
 
-module.exports = { ChatAccanto, alPostoDellAiuto, eventiDi, INDIRIZZO, SPIEGA, LARGHEZZA };
+module.exports = { ChatAccanto, alPostoDellAiuto, eventiDi, batti, INDIRIZZO, SPIEGA, LARGHEZZA };
