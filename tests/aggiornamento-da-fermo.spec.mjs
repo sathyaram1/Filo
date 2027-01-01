@@ -231,6 +231,9 @@ test('ferma l\'aggiornamento ciò che l\'utente ha scelto o fatto in una pagina,
       <script>addEventListener('paste',(e)=>{for(const f of e.clipboardData.files)l.innerHTML+='<li>'+f.name})</script>`, incolla],
     ['allegato preso da un campo che si svuota', `<form><input type="file" id="x"><ul id="l"></ul></form><script>x.onchange=()=>{l.innerHTML='<li>cv';x.value=''}</script>`,
       (p) => p.locator('#x').setInputFiles({ name: 'cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') })],
+    ['scelta in una pagina che manda statistiche', MODULO(`<select id="x"><option>Scegli<option>Roma</select><script>onchange=async()=>{${post('{}')}}</script>`), freccia(1)],
+    ['partita giocata con le frecce', '<p id="x">0</p><script>onkeydown=(e)=>{e.preventDefault();x.textContent=+x.textContent+2}</script>', (p) => p.keyboard.press('ArrowDown')],
+    ['partita disegnata', '<canvas width="300" height="100"></canvas><script>onkeydown=(e)=>e.preventDefault()</script>', (p) => p.keyboard.press('ArrowDown')],
   ]) {
     const p = await testServer.openReady(openTab, `<title>Modulo</title>${html}`);
     const prima = await impedimento(app);
