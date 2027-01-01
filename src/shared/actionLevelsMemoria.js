@@ -63,11 +63,9 @@
       costo: 0,
       describe: () => 'Rileggere il filo di quelle ore',
     },
-    // Un'altra pagina di un esito già arrivato (SPEC-CONTESTO § Gli esiti degli strumenti): sola lettura → costo 0, col
-    // sospetto dell'esito da cui viene, che il main tiene con le pagine.
+    // Un'altra pagina di un esito già arrivato (SPEC-CONTESTO § Gli esiti degli strumenti): sola lettura → costo 0.
     LEGGI_ESITO: {
       costo: 0,
-      fonte: (a, out) => (out && out.fonte && Number(out.fonte.classe) > 0 ? { ...out.fonte } : null),
       describe: () => 'Leggere il seguito di un esito lungo',
     },
     LEGGI_MEMORIA: {
