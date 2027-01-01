@@ -66,7 +66,7 @@ function salvaCon(nodi) {
 
 /**
  * Apre la pagina, preme l'esportazione e risponde alla finestra del salvataggio con `salvaIn`.
- * `arrivato()`: il file c'è. → { esito: 'fatto' | 'guidata' | 'vuoto' | 'vietato' | 'rifiutata' | 'chiuso' | 'tempo' | 'fermato', premuto }
+ * `arrivato()`: il file c'è. → { esito: 'fatto' | 'guidata' | 'senzaTasto' | 'vietato' | 'rifiutata' | 'chiuso' | 'tempo' | 'fermato', premuto }
  */
 async function esporta({ driver, browser, lancia, salvaIn, arrivato, segnale, passo = () => {}, tempi: t0 = {} }) {
   const tempi = { ...TEMPI, ...t0 };
