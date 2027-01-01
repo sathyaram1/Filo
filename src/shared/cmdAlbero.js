@@ -340,7 +340,7 @@
     const forme = conUltimo(r.raw, st);
     const conLetti = (c) => (r.letto ? { ...c, valoriIgnoti: true } : c);
     if (!forme) {
-      for (const c of st.cands) det = peggiore(det, nonSiSa([r.raw], conLetti(c)));
+      for (const c of st.cands) det = peggiore(det, nonSiSa([inChiaro(r.raw)], conLetti(c)));
       st.ultimi = null;
     }
     const ultimi = new Set();
