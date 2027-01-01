@@ -29,7 +29,7 @@ async function componiRichiesta(T) {
   const {
     userMessage, internal, chatId, onbActive, onbBefore, imageList, cambiP, settingsChat, modelloChat, modelloPrimo, componiFilo,
     nascostiDi, ricordiP, memoriaNascosta, profilo, preferenze, espansioni, sezioniDelTurno, fileList, fileSummaries,
-    onboardingText, threadMessages, azioniViste, lettureGettoni, fontiLette, indiceDomanda, giaLetta, gettoniLetti,
+    onboardingText, threadMessages, azioniViste, lettureGettoni, indiceDomanda, giaLetta, gettoniLetti,
     origineImmagini, push, onToolCall, comando, ripresa,
   } = T;
 
