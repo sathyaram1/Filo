@@ -66,8 +66,7 @@ node scripts/routine-channel.mjs release <biglietto> --role <ruolo> --guasto "<g
 
 Il gruppo: `guasto: filo-security`, `guasto: github`, `guasto: npm`, `guasto: electron`, o `guasto: <causa> <nome>` con
 la causa fra `credenziali`, `clone`, `rete`, `servizio`, `strumento`, `permessi`. Il lavoro resta sul ramo finché il
-manutentore lo sblocca. Un comando negato dal controllo dei permessi non si riprova in un'altra forma: è un guasto
-`permessi`, col motivo del rifiuto.
+manutentore lo sblocca. Un comando negato dal controllo dei permessi, in nessuna forma, è un guasto `permessi` col motivo.
 
 ## Strumenti e file
 
