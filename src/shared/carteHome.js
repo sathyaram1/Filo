@@ -199,16 +199,51 @@
     }
     for (const id of daPosare) {
       if (griglia.includes(id) || riposti.includes(id)) continue;
-      const i = griglia.indexOf(null);
+      // Nella griglia unica un'app nuova del catalogo aspetta nel «+»: un posto vuoto l'ha voluto l'utente.
+      const i = unica ? -1 : liberaIn({ griglia, misure });
       if (i >= 0) griglia[i] = id;
       else riposti.push(id);
     }
     const sinistra = unici(lista(r.sinistra).filter(chiaveValida)).slice(0, TETTO_ORDINE);
     const nascoste = unici(lista(r.nascoste).filter(chiaveValida)).slice(-TETTO_NASCOSTE);
-    const assenti = unici(lista(r.assenti).filter((id) => DAL_COMPUTER.includes(id)));
     // La disposizione dell'utente messa da parte da «ripristina» (#2556.1): una sola, l'ultima, senza la sua di prima.
     const daParte = r.daParte && typeof r.daParte === 'object' ? { daParte: senzaDaParte(normalizza({ ...r.daParte, daParte: null })) } : {};
-    return { versione: VERSIONE, destra, tolte, griglia, riposti, sinistra, nascoste, assenti, ...daParte };
+    return {
+      // Una disposizione più vecchia tiene la sua versione finché la mossa `rinnova` non l'ha guardata.
+      versione: unica || r.versione === VERSIONE ? VERSIONE : 2,
+      destra, tolte, griglia, riposti, sinistra, nascoste, assenti,
+      ...(Object.keys(misure).length ? { misure } : {}), ...(unica ? { unica } : {}), ...(!unica && r.fissa === true ? { fissa: true } : {}),
+      ...(mai || r.partenza === true ? { partenza: true } : {}), ...daParte,
+    };
+  }
+  function misuraSalvata(misure, id) {
+    const m = misure && typeof misure === 'object' && Object.prototype.hasOwnProperty.call(misure, id) ? misure[id] : null;
+    return (Array.isArray(m) && misureDi(id).find((x) => x[0] === m[0] && x[1] === m[1])) || [1, 1];
+  }
+  // I posti come li conta grigliaApp.js, e ritorno.
+  const postiDi = (l) => l.griglia.map((id, c) => { const [w, h] = (id && l.misure && l.misure[id]) || [1, 1]; return { id, c, w, h }; }).filter((p) => p.id);
+  function conPosti(l, posti) {
+    const griglia = new Array(CELLE).fill(null);
+    const misure = {};
+    for (const p of posti) { griglia[p.c] = p.id; if (p.w * p.h > 1) misure[p.id] = [p.w, p.h]; }
+    return { ...l, griglia, misure };
+  }
+  const liberaIn = (l, w = 1, h = 1) => G.libera(postiDi(l), w, h, CELLE);
+
+  // I collegamenti dell'utente sono l'unica cosa che entra in una griglia non toccata: prendono il posto delle icone
+  // messe da Filo, che restano nel «+», e tengono quello che hanno.
+  function grigliaDiPartenza(assenti, r) {
+    const riserva = RISERVA.slice();
+    const messe = DI_PARTENZA.map(([id, c, m]) => (assenti.includes(id) ? { id: riserva.shift(), c, w: 1, h: 1, riserva: true } : { id, c, w: m ? m[0] : 1, h: m ? m[1] : 1 }));
+    const cedono = [...messe.filter((p) => p.riserva), ...['scaricamenti', 'perDopo'].map((id) => messe.find((p) => p.id === id))];
+    const prima = lista(r.griglia);
+    const suoi = unici([...prima, ...lista(r.riposti)].filter(collegamento));
+    const posti = new Map();
+    for (const id of suoi) { const p = cedono.find((x) => x.c === prima.indexOf(id)); if (p) posti.set(p, id); }
+    for (const id of suoi) { const p = [...posti.values()].includes(id) ? null : cedono.find((x) => !posti.has(x)); if (p) posti.set(p, id); }
+    const { griglia, misure } = conPosti({}, messe.map((p) => (posti.has(p) ? { ...p, id: posti.get(p) } : p)));
+    const riposti = [...ID_TASTI, ...IDS, ...suoi].filter((id) => !griglia.includes(id));
+    return { griglia, misure, riposti };
   }
   function senzaDaParte(l) {
     const { daParte, ...resto } = l;
