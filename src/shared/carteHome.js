@@ -768,6 +768,13 @@
       daDire = true;
       return fine({ ...diSerie(prima), daParte: diPartenza(prima) ? prima.daParte : prima });
     }
+    // Una volta, alla prima home con la griglia unica (#4310): chi non aveva mai toccato niente riceve la partenza nuova, e
+    // la sua torna con «Annulla». Una voce del computer nascosta (`spente`) è una cosa toccata. Nel dubbio non cambia.
+    if (tipo === 'rinnova') {
+      if (prima.versione >= VERSIONE) return fine(prima);
+      if (spente.length || !maiToccata(prima)) return fine({ ...prima, versione: VERSIONE });
+      return fine({ ...diSerie(prima), sinistra: prima.sinistra, nascoste: prima.nascoste, daParte: prima });
+    }
     // Rimette la disposizione messa da parte, o `layout`, quella di un attimo prima («Annulla»). Quella che c'era si mette
     // da parte a sua volta, se era dell'utente. Un collegamento eliminato nel frattempo non torna.
     if (tipo === 'riprendi') {
