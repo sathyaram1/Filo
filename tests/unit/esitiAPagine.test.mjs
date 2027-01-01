@@ -78,7 +78,7 @@ test('il deposito: stesso esito, stessa pagina; filo(esito) dà il seguito, rifi
 });
 
 test('filo(esito) è una lettura a costo 0, sta fra gli strumenti e le uscite la leggono di fuori', () => {
-  const a = { type: 'LEGGI_ESITO', id: 'esito-a', da: 2, _output: { esitoLungo: 'esito-a', pagina: 2, pagine: 3, testo: 'seguito' } };
+  const a = { type: 'LEGGI_ESITO', id: 'esito-a', da: 2, _output: { esitoLungo: 'esito-a', esterno: true, pagina: 2, pagine: 3, testo: 'seguito' } };
   assert.equal(AL.costoFor(a), 0);
   assert.ok(AL.diSolaLettura('LEGGI_ESITO'));
   assert.equal(globalThis.SN_URL_EXFIL.contestoDaAzioni([a]).nonFidato, true);
