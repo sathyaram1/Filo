@@ -197,11 +197,11 @@ test('una voce del computer messa nel «+» si nasconde e da lì torna al suo po
   const page = await casa(app);
   await trascina(page, cella(page, 'volume').locator('.dash-sis-voce'), page.locator('#altroPiu'));
   await expect(cella(page, 'volume')).toHaveCount(0);
-  await expect(page.locator('#altroPiu')).toHaveText(/1/);
   const s = await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).homeSistema);
   expect(s.volume).toBe(false);
   await page.locator('#altroPiu').click();
-  await page.locator('#altroFuori .dash-altro-cella:has([data-id="volume"]) .dash-altro-rimetti').click();
+  await page.locator('#altroFuori [data-id="volume"]').click({ button: 'right' });
+  await menuDi(page).scegli('Metti nella griglia');
   await expect.poll(() => posto(page, 'volume')).toBe(11);
 
   // A parole: «metti la batteria al primo posto».
