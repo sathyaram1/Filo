@@ -170,6 +170,7 @@ export function blocchiDelDiff(testo) {
   const file = new Map();
   const nuovi = new Set();
   const tolti = new Set();
+  const spostati = new Map();
   let prima = null;
   let dopo = null;
   for (const riga of String(testo || '').split('\n')) {
