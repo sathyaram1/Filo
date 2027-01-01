@@ -58,6 +58,11 @@ async function premi(s, nome) {
   await s.waitForTimeout(700);
   await b.click();
 }
+// La scheda sparisce sotto il clic: Playwright può dirlo come un errore, e conta che non ci sia più.
+async function chiudi(app, s) {
+  await premi(s, 'Chiudi').catch((e) => { if (!/has been closed/.test(e.message)) throw e; });
+  await expect.poll(() => app.windows().some((w) => w.url() === 'filo://shell/porta-password.html')).toBe(false);
+}
 async function dalCampo(app, openTab, testServer, campo = '#p') {
   const page = await testServer.openReady(openTab, ACCESSO);
   await page.click(campo);
