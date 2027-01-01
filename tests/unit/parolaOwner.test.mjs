@@ -108,7 +108,7 @@ test('la riga già copiata incollata di nuovo tiene la sola parola; emoji e spaz
   assert.equal(P.controlla('Parola d\'ordine:   ').ok, false);
 });
 
-test('una domanda che non è un numero di domanda non tocca gli appunti', () => {
+test('una domanda che non è un numero di domanda non tocca gli appunti', async () => {
   const f = finti();
   const p = P.crea(f);
   p.salva(PAROLA);
