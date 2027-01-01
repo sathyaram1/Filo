@@ -150,7 +150,7 @@ test('#1657 una scheda trascinata sulla griglia diventa un\'app: resta al riavvi
   const menu = menuDi(p);
   await expect(menu.principale).toBeVisible();
   const voci = await menu.vociScritte();
-  for (const v of ['Apri Ricette di casa', 'Rinomina…', 'Copia l\'indirizzo', 'Metti nel «+»', 'Elimina']) expect(voci).toContain(v);
+  for (const v of ['Apri Ricette di casa', 'Rinomina…', 'Copia l\'indirizzo', 'Togli dalla griglia', 'Elimina']) expect(voci).toContain(v);
   await scatta(p, 'menu-collegamento');
   await menu.scegli('Elimina');
   await expect(collegamento(p, 'Ricette di casa')).toHaveCount(0);
