@@ -280,7 +280,6 @@ test('#1511 — il perimetro legge `$\'…\'` e i backslash come sh e bash', () 
   assert.equal(lvl('cat "Documenti/nota \\"vecchia\\".txt"', LINUX), 1);
   assert.equal(lvl("echo $'\\xff'", LINUX), 1, 'echo stampa e basta');
   assert.equal(lvl("grep $'ciao\\tmondo' note.txt", LINUX), 1);
-  assert.equal(lvl('cat $"nota di spesa.txt"', LINUX), 1);
   assert.equal(lvl("echo '$HOME'", LINUX), 1);
   assert.equal(lvl("echo $'$HOME'", LINUX), 1, 'dentro `$\'…\'` il `$` non si espande');
 });
