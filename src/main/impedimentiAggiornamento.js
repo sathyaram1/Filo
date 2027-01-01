@@ -53,7 +53,7 @@ const CASI = [
   { codice: 'incognito', frase: 'c\'è una finestra in incognito aperta', blocca: (f) => f.finestre().some((w) => w._filoIncognito) },
   { codice: 'accesso', frase: 'c\'è una finestra di accesso aperta', blocca: (f) => f.finestre().some((w) => w._filoFinestrella && w.isVisible()) },
   { codice: 'lavoro', frase: 'sto facendo un lavoro che mi hai chiesto', blocca: (f) => { const l = f.lavoro(); return !!l && l.tipo !== 'comando'; } },
-  { codice: 'comando', frase: 'un comando che ho avviato gira ancora', blocca: (f) => !!f.lavoro() },
+  { codice: 'comando', frase: 'un comando che ho avviato gira ancora', blocca: async (f) => !!f.lavoro() || f.rimasti() },
   { codice: 'riflessione', frase: 'sto rileggendo la giornata', blocca: (f) => f.riflette() },
   { codice: 'registrazione', frase: 'c\'è una registrazione in corso', blocca: (f) => f.registra() },
   { codice: 'trascrizione', frase: 'sto ascoltando dal microfono', blocca: (f) => f.microfono() },
