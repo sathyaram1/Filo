@@ -90,7 +90,7 @@
       // davanti (`_nonCompare`, `_exfil`: li scrive il main, src/shared/urlExfil.js, mai l'LLM). `cerca`, la ricerca
       // dell'Aiuto, porta fuori testo della pagina: può solo alzare il costo, chi lo forgia non ottiene niente.
       costo: (a) => costoIndirizzo(a, a && a.cerca ? 2 : 1),
-      uscita:indirizzoCheEsce,
+      uscita: indirizzoCheEsce,
       describe: (a) => {
         const url = indirizzoDi(a) || 'una pagina';
         const N0 = global.SN_URL_NAV;
@@ -173,7 +173,7 @@
       // Leggere è sola lettura, ma scaricare è una richiesta che esce: costa come aprire lo stesso indirizzo (NAVIGA).
       // La scheda già aperta si legge senza uscire: resta in chat. `_nonCompare` ed `_exfil` li scrive il main, mai l'LLM.
       costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),
-      uscita:indirizzoCheEsce,
+      uscita: indirizzoCheEsce,
       describe: (a) => {
         const url = indirizzoDi(a);
         if (!url && a && a.scheda) return ['Leggere la pagina aperta nella scheda ', cit(a.scheda)];
@@ -196,7 +196,7 @@
     TRASCRIVI_MEDIA: {
       // Come LEGGI_PAGINA: scarica un indirizzo (o legge la scheda aperta) e il parlato è testo di uno sconosciuto (#519).
       costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),
-      uscita:indirizzoCheEsce,
+      uscita: indirizzoCheEsce,
       describe: (a) => {
         const url = indirizzoDi(a);
         if (!url && a && a.scheda) return ['Trascrivere l\'audio della scheda ', cit(a.scheda)];
@@ -217,7 +217,7 @@
       // #3076 — scarica il video come TRASCRIVI_MEDIA e ne salva dei pezzi nei Download: ogni file resta lì, da aprire
       // o cancellare. Nell'esito non torna testo del sito, solo tempi e i titoli scelti dal modello.
       costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),
-      uscita:indirizzoCheEsce,
+      uscita: indirizzoCheEsce,
       describe: (a) => {
         const url = indirizzoDi(a);
         const n = Array.isArray(a && a.pezzi) ? a.pezzi.length : 0;
