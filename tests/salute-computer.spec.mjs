@@ -165,7 +165,6 @@ test('in chat: «non toccare Java» cambia lo stesso messaggio, il sì a parole 
 
   await scrivi('sì, sistema tutto');
   // Il modello da solo non si dà il permesso: il sì scritto apre la conferma col piano davanti.
-  await casa.getByRole('button', { name: 'Sistemare il computer' }).click();
   await expect.poll(() => confirmText(casa)).toMatch(/Il disco è quasi pieno, restano 3 GB liberi/);
   expect(pc.c('Blender-setup.exe')).toBe(true);
   await dueTemi(casa, 'conferma');
