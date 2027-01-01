@@ -16,7 +16,7 @@
   // sola (src/shared/esitoAzione.js), a caldo come riaperta.
   function azione(a) {
     const tipo = String((a && a.type) || '').toUpperCase();
-    if (!tipo || tipo === 'DICHIARA_USCITE') return null;
+    if (!tipo) return null;
     const E = global.SN_ESITO;
     let v = null;
     try { v = E && E.voceArchivio ? E.voceArchivio(a) : null; } catch (_) { v = null; }
