@@ -158,6 +158,59 @@
 
   // ── Il modulo di una voce ─────────────────────────────────────────────────
 
+  // La password diversa che aveva l'altro browser: coperta finché non la si chiede, e mai proposta nei siti.
+  const nomeAltra = (a) => (a.da ? `In ${a.da} era diversa` : 'Quella che aveva Filo');
+
+  async function usaAltra(m) {
+    const r = await chiedi('usaAltra', { id: m.id });
+    flash(r.ok ? 'Password scambiata.' : erroreDi(r), r.ok ? ['Annulla', () => chiedi('usaAltra', { id: m.id })] : null);
+  }
+  async function togliAltra(m) {
+    const r = await chiedi('togliAltra', { id: m.id });
+    flash(r.ok ? 'Password tolta.' : erroreDi(r), r.ok ? ['Annulla', () => chiedi('rimettiAltra', { id: m.id })] : null);
+  }
+  async function copiaAltra(m) {
+    const r = await chiedi('copiaAltra', { id: m.id });
+    flash(r.ok ? 'Password negli appunti per un minuto.' : erroreDi(r));
+  }
+
+  function segnaAltra(m) {
+    const a = m.x.altra;
+    if (!a) { if (m.altra) { m.altra.el.remove(); m.altra = null; } return; }
+    if (!m.altra) {
+      const el = crea('div', 'pw-altra');
+      const nome = crea('span', '');
+      const b = crea('button', '', NASCOSTO);
+      b.type = 'button';
+      b.title = 'Mostra';
+      b.addEventListener('click', async () => {
+        if (m.altra.chiara) { copriAltra(m); return; }
+        const r = await chiedi('mostraAltra', { id: m.id });
+        if (!r.ok) { flash(erroreDi(r)); return; }
+        if (aperta !== m || !m.altra) return;
+        m.altra.chiara = true;
+        b.textContent = r.password;
+        b.title = 'Nascondi';
+        clearTimeout(m.altra.timer);
+        m.altra.timer = setTimeout(() => copriAltra(m), MOSTRATO_MS);
+      });
+      el.append(nome, b);
+      vociDi.set(el, () => [['Usa questa', () => usaAltra(m)], ['Copia', () => copiaAltra(m)], ['Togli', () => togliAltra(m)]]);
+      m.el.querySelector('.pw-piede').before(el);
+      m.altra = { el, nome, bottone: b, chiara: false, timer: null };
+    }
+    m.altra.nome.textContent = nomeAltra(a);
+    copriAltra(m);
+  }
+
+  function copriAltra(m) {
+    if (!m.altra) return;
+    clearTimeout(m.altra.timer);
+    m.altra.chiara = false;
+    m.altra.bottone.textContent = NASCOSTO;
+    m.altra.bottone.title = 'Mostra';
+  }
+
   const nascosto = (c) => !!c.coperto;
   function inChiaro(c, si) {
     if (c.come !== 'segreto') return;
