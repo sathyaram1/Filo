@@ -145,9 +145,8 @@
         if (/^riparla$/i.test(m[1])) {
           const id = Object.keys(ora).find((k) => k === nome || String(ora[k]).toLowerCase() === nome.toLowerCase());
           if (!id) return { rifiuto: `«${nome}» non è fra i dispositivi zittiti` };
-          const detto = ora[id] || nome;
           delete ora[id];
-          return { partial: { avvisiCentroZittiti: ora }, label: `Avvisi di ${detto} → accesi` };
+          return { partial: { avvisiCentroZittiti: ora }, ...detto('accesi') };
         }
         const d = global.SN_AVVISI_CENTRO_MAIN && global.SN_AVVISI_CENTRO_MAIN.trovaDispositivo(nome);
         if (!d) return { rifiuto: `non trovo un dispositivo Bluetooth chiamato «${nome}»` };
