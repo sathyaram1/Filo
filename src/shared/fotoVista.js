@@ -265,7 +265,7 @@
     }
 
     // Nella home la scorciatoia del microfono è già della chat sotto: qui vale solo dalla casella della foto.
-    const proposte = global.SN_FOTO_PROPOSTE ? global.SN_FOTO_PROPOSTE.crea({ dove: fondo, casella: true, ambito: opts.chiudi ? fondo : document }) : null;
+    const proposte = global.SN_FOTO_PROPOSTE ? global.SN_FOTO_PROPOSTE.crea({ dove: fondo, casella: true, ambito: opts.chiudi ? fondo : document, barra: app.barra }) : null;
     const lettore = {
       img, campo, fondo, pannello, apri, chiudi, proposte,
       sessione: () => (corrente ? corrente.sess : null),
