@@ -217,6 +217,8 @@ export function controllaNovita(consegna, { blocco, mese = null, minor = '', man
     if (!daOk) male(`da sono i numeri delle righe da cui nasce, da 1 a ${lette.length}`);
     const suManifesto = controlloSulManifesto(t, p.capacita, manifesto);
     if (suManifesto) male(suManifesto);
+    if (!(Number.isInteger(p.importanza) && p.importanza >= 1 && p.importanza <= 5)) male('importanza è un numero da 1 a 5');
+    importanza.push(p.importanza);
     const sue = segnalazioniRiga(p);
     if (!sue) male(`segnalazione è un numero intero, o un elenco da 1 a ${PN.SEGNALAZIONI_MAX}`);
     else for (const n of sue.filter((x) => !ammesse.has(x))) male(`la segnalazione ${n} non sta fra le righe`);
