@@ -114,3 +114,67 @@ test('r4 due profili con una password diversa per lo stesso accesso: l’esito l
   await expect(s.locator('#testo')).toContainText('1 password portata qui', { timeout: 15000 });
   await expect(s.locator('#testo')).toContainText('1 diversa');
 });
+
+test('r5 sulla pagina delle password del browser il clic chiesto dal modello si ferma sempre', async () => {
+  const U = createRequire(import.meta.url)('../../../src/main/services/altreApp/usoComputer.js');
+  const titolo = 'Impostazioni - Google Chrome';
+  const nodi = [
+    { id: '0', ruolo: 'finestra', nome: titolo },
+    { id: '1', genitore: '0', ruolo: 'campo', nome: 'Barra degli indirizzi e di ricerca', valore: 'chrome://password-manager/settings' },
+    { id: '2', genitore: '0', ruolo: 'documento', nome: titolo },
+    { id: '3', genitore: '2', ruolo: 'pulsante', nome: 'Scarica file' },
+  ];
+  const b = U.bersaglio({ id: 9, applicazione: 'Google Chrome', titolo }, nodi[3], nodi);
+  expect(U.classifica(b, { nome: 'clic', tipo: 'clic' }, nodi[3]).livello).toBe('floor');
+});
+
+test('r6 un file di prima, scelto a mano, non sparisce senza averlo chiesto', async ({ app, openTab }) => {
+  test.setTimeout(90000);
+  browser({ id: 'chrome' });
+  const vecchio = join(cartellaTemporanea('filo-verifica-csv-'), 'vecchio-computer.csv');
+  writeFileSync(vecchio, csv('a,https://uno.example/,anna,Parola-1-x,', 'app,android://chiave@com.banca.app/,anna,Parola-2-y,'));
+  const s = await apriScheda(app, openTab);
+  await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, vecchio);
+  await s.getByRole('button', { name: 'Portale qui' }).click();
+  await expect(s.locator('#testo')).toContainText('Scarica file', { timeout: 15000 });
+  await s.waitForTimeout(900);
+  await s.getByRole('button', { name: 'Scegli il file' }).click();
+  await expect(s.locator('#testo')).toContainText('1 password portata qui', { timeout: 15000 });
+  expect(existsSync(vecchio), 'la riga dell’app non è entrata, e il file era l’unico posto dove stava').toBe(true);
+});
+
+test('r7 detto di no alla conferma, un’esportazione fatta a mano subito dopo resta dov’è', async ({ app, openTab }) => {
+  test.setTimeout(150000);
+  browser({ id: 'chrome', automatico: true, tempi: { rifiuto: 800 } });
+  const s = await apriScheda(app, openTab);
+  await s.getByRole('button', { name: 'Portale qui' }).click();
+  const CHROME = { id: 9, app: 'Google Chrome', titolo: 'Google Chrome' };
+  const EDITOR = { id: 1, app: 'Editor', titolo: 'Editor' };
+  const PAGINA = 'chrome://password-manager/settings';
+  const nodi = (barra, tasti = []) => [
+    { element_index: 0, role: 'Window', depth: 0, label: 'Google Chrome' },
+    { element_index: 1, role: 'Edit', depth: 1, parent_index: 0, label: 'Barra degli indirizzi e di ricerca', value: barra, enabled: true },
+    { element_index: 2, role: 'Document', depth: 1, parent_index: 0, label: 'Gestore delle password' },
+    ...tasti.map((t, i) => ({ element_index: 3 + i, role: 'Button', depth: 2, parent_index: 2, enabled: true, ...t })),
+  ];
+  const TASTI = [{ label: 'Scarica file', automation_id: 'exportPasswordsButton' }];
+  const arriva = (chiamata, prova) => expect.poll(() => finto.atti().some((a) => a.chiamata === chiamata && prova(a.argomenti)), { timeout: 20000 }).toBe(true);
+  await expect.poll(() => aperti().length, { timeout: 60000 }).toBe(1);
+  finto.scena([EDITOR, CHROME], nodi('about:blank'));
+  await arriva('type_text', (a) => a.text === PAGINA);
+  finto.scena([EDITOR, CHROME], nodi(PAGINA));
+  await arriva('press_key', (a) => /enter/i.test(a.key));
+  finto.scena([EDITOR, CHROME], nodi(PAGINA, TASTI));
+  await arriva('click', (a) => /:3$/.test(a.element_token));
+  finto.scena([EDITOR, CHROME, { id: 30, app: 'CredentialUIBroker', titolo: 'Sicurezza di Windows' }], nodi(PAGINA, TASTI));
+  await expect(s.locator('#testo')).toContainText('Conferma nella finestra di Windows');
+  await s.waitForTimeout(800);
+  finto.scena([EDITOR, CHROME], nodi(PAGINA, TASTI));
+  await expect(s.locator('#testo')).toContainText('Non hai confermato', { timeout: 15000 });
+  await s.waitForTimeout(700);
+  await s.getByRole('button', { name: 'Chiudi' }).click().catch(() => {});
+  await esporta(app, csv('a,https://uno.example/,anna,Parola-1-x,'), 'a-mano.csv');
+  const file = await app.evaluate(() => `${process.env.FILO_DOWNLOAD_DIR}/a-mano.csv`);
+  await new Promise((r) => { setTimeout(r, 5000); });
+  expect(existsSync(file)).toBe(true);
+});
