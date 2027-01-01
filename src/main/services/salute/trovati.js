@@ -137,7 +137,7 @@ function messaggi(voci, { utente = '', adesso = Date.now() } = {}) {
     `- guarda: gli id di cui vuoi vedere le cartelle che ci sono dentro, prima di decidere. Arrivano i nomi tecnici (cache, logs, backup) e quante sono le altre, che possono portare nomi di persone. Puoi chiederlo al massimo ${GIRI - 1} volte.`,
   ].join('\n') }, { role: 'user', content: E().imbusta({ tipo: 'TESTO_SALVATO', testo: righe.join('\n'), conIntestazione: true }) }];
 }
-const seguito = (dentro, utente) => ({ role: 'user', content: E().imbusta({ tipo: 'TESTO_SALVATO', testo: dentro.map(({ id, nomi }) => `${id} contiene: ${nomi.map((n) => nomeCartella(n, utente)).join(', ') || 'nessuna cartella'}`).join('\n'), conIntestazione: true }) });
+const seguito = (dentro) => ({ role: 'user', content: E().imbusta({ tipo: 'TESTO_SALVATO', testo: dentro.map(({ id, nomi, altre }) => `${id} contiene: ${[...nomi, ...(altre ? [`${altre} ${altre === 1 ? 'cartella' : 'cartelle'} con altri nomi`] : [])].join(', ') || 'nessuna cartella'}`).join('\n'), conIntestazione: true }) });
 
 const GIUDIZI = new Set(['resto', 'si_riscarica', 'serve', 'non_so']);
 /** Passa solo ciò che nomina una voce vera con un giudizio dell'elenco. null se non si legge. */
