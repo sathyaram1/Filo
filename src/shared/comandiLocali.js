@@ -480,5 +480,5 @@
     return scrive;
   }
 
-  global.SN_COMANDI_LOCALI = { comandoLocale, azioneLocale, riempito, restaQui, sincronizzata, comandoDi };
+  global.SN_COMANDI_LOCALI = { comandoLocale, azioneLocale, riempito, restaQui, sincronizzata, comandoDi, spezza, unaParola };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
