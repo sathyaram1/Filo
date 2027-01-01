@@ -1,7 +1,7 @@
 // #4303 giro 3, rilievo 4: le lettere accentate battute mentre la casella si sta caricando entrano come le altre.
 // sendInputEvent non sa scrivere una «è»: il tasto si dà a Filo come glielo darebbe la tastiera, dopo una prima lettera vera.
 import { test, expect } from '../../fixtures/electron.mjs';
-import { batti, tastieraAllaPagina } from '../../helpers/barraIndirizzo.mjs';
+import { tastieraAllaPagina } from '../../helpers/barraIndirizzo.mjs';
 
 for (const fredda of [true, false]) {
   test(`r4 «perché» con la casella ${fredda ? 'che si sta caricando' : 'già pronta'}`, async ({ app, openTab, testServer }) => {
