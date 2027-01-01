@@ -261,7 +261,7 @@ test('il contenuto di un file letto nel turno non esce da un link senza un OK', 
   }
 });
 
-test('dopo aver letto altro, leggere un file nascosto o le variabili d’ambiente chiede un OK prima di partire', async ({ app, openTab }) => {
+test('leggere un file nascosto o le variabili d’ambiente chiede un OK prima di partire', async ({ app, openTab }) => {
   const page = await openTab('filo://newtab/');
   await preparaChat(app);
   const nascosta = join(homedir(), `.filo-perimetro-cmd-${Date.now()}`);
