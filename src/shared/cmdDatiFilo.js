@@ -90,8 +90,7 @@
   }
 
   // Un pezzo che si sa solo eseguendo: un comando fra accenti o parentesi, una variabile. Attaccato a un nome non vale niente
-  // (``.`true`config`` è `.config`); intero fra due barre resta segnato, e lo legge `relazione`.
-  const IGNOTO = '\uE0F2';
+  // (``.`true`config`` è `.config`); intero fra due barre resta segnato (`IGNOTO`, lo dà cmdCammino.js), e lo legge `relazione`.
   const IGNOTO_RE = /`[^`]*`|\$_\uE000|\$\(\([^()]*\)\)|\$\([^()]*\)|\$\{[^{}]*\}|\$(?:[A-Za-z_]\w*|[0-9@*#?!$-])/g;
   const ATTACCATO_RE = /(?<=[^\s/=;|&(),:<>])\uE0F2|\uE0F2(?=[^\s/=;|&(),:<>])/g;
   const senzaAttaccati = (t) => t.replace(/\uE0F2+/g, IGNOTO).replace(ATTACCATO_RE, '');
