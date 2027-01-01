@@ -168,7 +168,7 @@ function minutiFermo(impostazioni) {
 // Chi vuole i permessi di amministratore fa comparire una richiesta di Windows: a computer fermo resterebbe lì.
 function daFermo({ pronto, piattaforma, appImageScrivibile = false, automatici = true } = {}) {
   const p = normalizza(pronto);
-  return !!p && automatici !== false && !p.daFermo && !p.amministratore && haPulsante(piattaforma, { appImageScrivibile });
+  return !!p && automatici !== false && !p.daFermo && !p.rifiutata && !p.amministratore && haPulsante(piattaforma, { appImageScrivibile });
 }
 
 // La carta «Riavvia e aggiorna» serve quando il momento non è arrivato in un giorno, o non arriverà più.
