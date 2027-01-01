@@ -95,8 +95,6 @@
     RITIRA_FEEDBACK: ['Ritirata una segnalazione', (k) => `Ritirate ${n(k)} segnalazioni`, 'segnalazione ritirata'],
     ELENCO_SEGNALAZIONI: ['Guardate le tue segnalazioni', (k) => `Guardate le tue segnalazioni ${n(k)} volte`, 'segnalazioni'],
     ONBOARDING: ['Proseguita l\'accoglienza', (k) => `Proseguita l'accoglienza ${n(k)} volte`, 'accoglienza'],
-    // #533 — il nodo non la mostra (è conto del motore), ma un titolo lo ha come ogni azione registrata.
-    DICHIARA_USCITE: ['Detto cosa potrà fare', (k) => `Detto ${n(k)} volte cosa potrà fare`, 'dichiarazione'],
     PROXY_TAB: ['Aperta la scheda da un altro paese', (k) => `Aperte ${n(k)} schede da un altro paese`, 'paese'],
     RIMUOVI_PROXY: ['Riportata la scheda in Italia', (k) => `Riportate ${n(k)} schede in Italia`, 'paese'],
     RIMUOVI_PROXY_TUTTE: ['Riportate le schede in Italia', (k) => `Riportate le schede in Italia ${n(k)} volte`, 'paese'],
