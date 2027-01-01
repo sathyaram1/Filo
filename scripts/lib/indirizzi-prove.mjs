@@ -78,7 +78,7 @@ export function traduttore(root) {
     if (!nome) {
       const rel = percorsoDaIndirizzo(indirizzo, root);
       // Il main registra `file://`, le pagine `filo://`: un percorso semplice è un modulo chiesto dal preload.
-      const davanti = /^[a-z]+:\/\//.test(indirizzo) ? 0 : INVOLUCRO;
+      const davanti = /^[a-z]+:\/\//.test(indirizzo) || IN_SANDBOX.test(rel) ? 0 : INVOLUCRO;
       return rel ? [[rel, (intervalli || []).map(([da, a]) => [Math.max(0, da - davanti), a - davanti])]] : [];
     }
     if (!pacchetti.has(nome)) pacchetti.set(nome, leggiPacchetto(nome, root));
