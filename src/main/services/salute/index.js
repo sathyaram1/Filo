@@ -163,7 +163,13 @@ async function giudica(l) {
 
 // ── Il piano ────────────────────────────────────────────────────────────────
 function ricomponi(p) {
-  p.piano = S().componi({ lettura: p.lettura, giudizio: p.giudizio, daNonToccare: nomiDaLasciare(), fuori: p.fuori, richiesti: p.richiesti, eliminabili: p.eliminabili || null });
+  // La domanda sui programmi e il BIOS hanno voci loro: si può solo toglierne.
+  if (p.genere) {
+    const via = new Set([...p.fuori, ...nomiDaLasciare().flatMap((n) => S().combaciano(n, p.piano.voci).map((v) => v.id))]);
+    p.piano.voci = p.piano.voci.filter((v) => !via.has(v.id) && !via.has(v.tipo));
+    return;
+  }
+  p.piano = S().componi({ lettura: p.lettura, giudizio: p.giudizio, daNonToccare: nomiDaLasciare(), fuori: p.fuori, richiesti: p.richiesti, eliminabili: p.eliminabili || null, solo: p.solo || null, minuti: p.minuti || 0 });
   p.testo = S().testoProposta({ piano: p.piano, lettura: p.lettura, frase: p.giudizio ? p.giudizio.frase : '', chiesto: p.chiesto });
 }
 // Del computer si tiene ciò che serve al piano: l'elenco dei programmi e dei processi non resta scritto.
