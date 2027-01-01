@@ -64,10 +64,9 @@ test('i messaggi: quelli dell\'intervallo, e si sa se uno porta testo di altri',
       { role: 'user', ts: ts(90), text: 'fuori dall\'intervallo' },
     ],
   }];
-  const r = rileggi([], { chat, classeDelMessaggio: (m) => m.classe || 1 });
+  const r = rileggi([], { chat });
   assert.equal(r.righe, 2);
   assert.equal(r.esterno, false);
-  assert.equal(r.classeLetta, 5);
   assert.match(r.testo, /utente nella chat «Ricette» \(id c1\): una ricetta/);
   assert.equal(rileggi([], { chat: [{ id: 'c2', messages: [{ role: 'user', ts: ts(1), text: 'incollato', esterno: 'da una pagina' }] }] }).esterno, true);
 });
