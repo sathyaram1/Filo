@@ -361,7 +361,7 @@ test('incollata, svuotata e riportata con Annulla: la domanda dice ancora che no
   await expect(input).toHaveValue(comando);
   expect(existsSync(bersaglio)).toBe(true);
 
-  // Scritta a mano da capo, la stessa riga è dell'utente: chiede un OK, non la parola.
+  // Scritta a mano da capo, la stessa riga è dell'utente.
   await input.fill('');
   await input.pressSequentially(comando, { delay: 0 });
   await input.press('Enter');
