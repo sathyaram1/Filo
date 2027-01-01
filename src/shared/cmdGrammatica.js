@@ -121,8 +121,8 @@
         if (ch === '\\') {
           const dopo = this.s[this.i + 1];
           this.i += 2;
-          // In fondo alla riga la barra è testo, tranne in zsh che la toglie.
-          if (dopo === undefined) { if (this.zsh || this.prof) no(); this.i -= 1; testo('\\', true, '\\'); } else if (dopo !== '\n') testo(dopo, true, `\\${dopo}`);
+          // In fondo alla riga la barra è testo.
+          if (dopo === undefined) { if (this.prof) no(); this.i -= 1; testo('\\', true, '\\'); } else if (dopo !== '\n') testo(dopo, true, `\\${dopo}`);
         } else if (ch === '\'') {
           const f = this.s.indexOf('\'', this.i + 1);
           if (f < 0) aperte(this);
