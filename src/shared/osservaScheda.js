@@ -150,7 +150,7 @@
   }
 
   global.SN_OSSERVA = Object.freeze({
-    RIPARTI_RIGHE, RIPARTI_CARATTERI, TETTO_VISTE, FONTE,
+    RIPARTI_RIGHE, RIPARTI_CARATTERI, TETTO_VISTE,
     righe, conta, nuove, segna, stabili, senzaScorrevoli, dopoLaRilettura, contoDopoLaLettura, stessoTesto, troppe, host, nonOsservabile, cornice, titolo,
     fonteLetta, haLettoUnaScheda, toccaIFreni,
   });
