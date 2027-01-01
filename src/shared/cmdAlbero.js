@@ -396,7 +396,7 @@
 
   // ── la riga intera ────────────────────────────────────────────────────────────────────────────────────────
   // Dove /bin/sh può essere dash le stesse lettere possono dire altro: vale la lettura peggiore.
-  const DASH_LEGGE_ALTRO = /\$['"]|&>|>&(?![\d-])|\[\[|<\(|<<<|\|&/;
+  const DASH_LEGGE_ALTRO = new RegExp(String.raw`${P.APICE_CHE_DASH_CHIUDE.source}|&>|>&(?![\d-])|\[\[|<\(|<<<|\|&`);
   function letture(cmd, c) {
     return forseDash(c) && DASH_LEGGE_ALTRO.test(cmd) ? [c, { ...c, senzaAnsi: true }] : [c];
   }
