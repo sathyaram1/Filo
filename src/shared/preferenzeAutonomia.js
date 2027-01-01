@@ -40,12 +40,8 @@
       build(v) {
         const A = global.SN_AUTONOMIA;
         if (!A) return null;
-        const s = String(v == null ? '' : v).trim().toLowerCase();
-        const lv = A.LIVELLI.find((l) => l.id === s || l.nome.toLowerCase() === s);
+        const lv = A.livelloDetto(v);
         if (!lv) return null;
-        if (!A.selezionabile(lv.id)) {
-          return { rifiuto: `${lv.nome} non si può ancora scegliere`, perModello: `I livelli che l'utente può scegliere sono ${A.livelliSelezionabili().map((l) => l.nome).join(', ')}.` };
-        }
         // `fatto`: la riga della chat dopo il cambio dice cosa vuol dire il livello e dove si ricambia (#1591).
         return {
           partial: { autonomia: { livello: lv.id } },
