@@ -388,7 +388,12 @@ async function unaVoltaPerCerto() {
 // ── Dopo ────────────────────────────────────────────────────────────────────
 let riavviato = false;
 /** Prima che nasca la finestra: questo Filo è quello che si riapre dopo un riavvio? */
-async function allAvvio() {
+let avvio = Promise.resolve();
+function allAvvio() {
+  avvio = leggiAvvio().catch((e) => console.warn('[Filo] riavvio del computer:', e?.message || e));
+  return avvio;
+}
+async function leggiAvvio() {
   if (!_dip.adatto()) return;
   await carica();
   const avviato = _dip.avviato();
