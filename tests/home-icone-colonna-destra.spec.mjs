@@ -12,6 +12,7 @@ const SHOTS = join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), 'test
 
 async function home(app, openTab) {
   await homeIntera(app);
+  await grigliaDiPrima(app);
   const page = await openTab('filo://newtab/');
   await expect(page.locator(TASTO('impostazioni'))).toBeVisible({ timeout: 8_000 });
   return page;
