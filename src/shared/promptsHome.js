@@ -38,10 +38,14 @@
       `2) SUGGERIMENTI: lista di azioni che l'utente potrebbe voler fare adesso. Ogni suggerimento:\n` +
       `  - icon: nome breve del servizio/app (gmail, calendar, file, editor, link, note, web)\n` +
       `  - text: PERCHÉ è rilevante (non solo cosa) — es. "Marco ti ha risposto sul progetto" non "hai una mail"\n` +
-      `  - action: { type, ...params } — usa lo stesso schema delle azioni di chat (NAVIGA, APRI_FILE, ecc.)\n` +
-      `  - importance: 1..5 (vedi scala importanza: 1=passivo, 3=visibile-default, 5=critico)\n` +
-      `Massimo 12 suggerimenti totali. Considera: notifiche non gestite, lavori interrotti da riprendere, eventi calendario imminenti, appunti da elaborare, articoli salvati. Ignora tab inattive da molte ore se non rilevanti.\n` +
-      `Se le SCHEDE WEB APERTE sono molte (indicativamente 20+), aggiungi UN suggerimento (icon "web", importance 2-3) che propone di fare pulizia delle schede, con action {"type":"PULISCI_TAB"}: Filo le valuterà e archivierà quelle non più utili (restano nel filo della home). Non proporlo se le schede sono poche.\n\n` +
+      // I tipi che onSuggestionClick (dashboard.chat.js) sa eseguire.
+      `  - action: cosa fa il clic, una di queste tre e nessun'altra:\n` +
+      `      {"type":"NAVIGA","url":"<indirizzo intero>"} apre una pagina: un indirizzo scritto qui sopra, o un file dell'editor con filo://editor/editor.html?file=<il suo id>\n` +
+      `      {"type":"CHAT","prompt":"<la richiesta, con le parole dell'utente>"} la mette nel campo della chat, pronta da inviare: per tutto quello che deve fare Filo\n` +
+      `      {"type":"PULISCI_TAB"} riordina le schede aperte: Filo archivia quelle non più utili, che restano nel filo della home\n` +
+      `  - importance: 1..5 (1=passivo, 3=visibile-default, 5=critico)\n` +
+      `Solo quelli che toccherebbe davvero adesso: pochi, o nessuno, va bene. Considera: notifiche non gestite, lavori interrotti da riprendere, eventi calendario imminenti, appunti da elaborare, articoli salvati. Ignora tab inattive da molte ore se non rilevanti.\n` +
+      `Il riordino (icon "web", importance 2-3) proponilo quando le SCHEDE WEB APERTE sono così tante da essere d'intralcio.\n\n` +
       `Output: SOLO JSON valido, niente markdown, niente \`\`\`:\n` +
       `{\n` +
       `  "message": "<testo centro dashboard>",\n` +
