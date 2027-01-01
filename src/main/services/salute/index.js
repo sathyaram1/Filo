@@ -578,10 +578,34 @@ async function controlla() {
       await salva();
       return (await proponi({ lettura: l })).esito;
     }
-    if (s.letta && _dip.adesso() - s.letta < cfg.ogniGiorni * GIORNO) return 'attesa';
-    if (_dip.fermo() < PAUSA_S) return 'in uso';
-    return (await proponi()).esito;
+    const fermoS = _dip.fermo();
+    if (fermoS < lunga.PRESENTE_S && await lunga.parla(cfg, _dip.disco)) return 'detto';
+    // Un calo di spazio appena visto si riguarda il giorno dopo.
+    if (s.letta && _dip.adesso() - s.letta < (s.calo ? 1 : cfg.ogniGiorni) * GIORNO) return (await lunga.lavora(cfg, fermoS)) || 'attesa';
+    if (fermoS < PAUSA_S) return 'in uso';
+    const l = await guarda();
+    const { esito } = await proponi({ lettura: l });
+    await lunga.leggero(l, cfg);
+    return esito;
   } finally { alLavoro = false; }
+}
+// «Guarda adesso»: il piano, e anche ciò che il controllo leggero guarda da solo.
+async function guardaAdesso() {
+  const l = await guarda({ chiesto: true });
+  const r = await proponi({ chiesto: true, lettura: l });
+  await lunga.leggero(l, await normale(config), { chiesto: true });
+  return { ...r, domande: (await lunga.inAttesa()).length };
+}
+
+const lunga = require('./lunga')({
+  _dip, carica, salva, scrivi, proponi, spegni, riaccendi, inLavoro, impostazioni: () => normale(() => Storage().getSettings()),
+});
+// Un sì o un no scritto in chat vale per l'ultima cosa che Filo ha detto: una domanda, o il piano.
+async function inBallo() {
+  await carica();
+  const t = await lunga.ultima();
+  const p = ultimo(['proposta', 'ferma']);
+  return t && !(p && p.ts > t.detto) ? t : null;
 }
 let timer = null;
 function avvia() {
