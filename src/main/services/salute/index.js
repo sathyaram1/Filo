@@ -247,7 +247,9 @@ async function presenta(p, tipo, { superati = [] } = {}) {
   stato.piani = [...stato.piani, p].slice(-PIANI_TENUTI);
   await salva();
   for (const x of prima) _dip.cambiata(x.id);
-  return { then: undefined, ...{} } && scrivi(p.testo, { id: p.id, tipo }).then((dove) => { p.chat = dove.chat; return salva(); });
+  const detto = scrivi(p.testo, { id: p.id, tipo }).then((dove) => { p.chat = dove.chat; return salva(); });
+  detto.catch((e) => console.warn('[Filo] salute, messaggio non scritto:', e?.message || e));
+  return { detto };
 }
 
 // ── Ciò che si chiede a parte (#4269) ───────────────────────────────────────
