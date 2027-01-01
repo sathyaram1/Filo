@@ -1,6 +1,6 @@
 // Parte di cmdClassify.js (#2493): un comando diviso nei pezzi che la shell lancia uno per uno (#2293.1), per chi cerca dove
-// va in rete (indirizziDelComando.js). Un pezzo che qui sembra testo e per la shell è un comando nasconde un sito: dove le
-// letture possibili sono più d'una si danno tutte. Prove: tests/unit/comandoVersoLaRete.test.mjs.
+// va in rete (indirizziDelComando.js). Quelli di sh, bash e zsh li dà la grammatica (cmdAlbero.js); qui si dividono PowerShell
+// e cmd: dove le letture possibili sono più d'una si danno tutte. Prove: tests/unit/comandoVersoLaRete.test.mjs.
 (function (global) {
   'use strict';
   const P = global.SN_CMD_PARTI;
@@ -13,56 +13,32 @@
   // per un testo che non si sa dividere.
   const nominaRete = (testo) => P.PROGRAMMI_RETE.test(String(testo).replace(/[\^"'`\\\u2018-\u201E]/g, ''));
 
-  // Il `#` apre un commento solo all'inizio di una parola. Uno spazio dopo una barra rovescia fa parte della parola.
-  function inizioParola(cur, { posix, cancelletto }) {
-    if (!cur) return true;
-    if (!posix) return /\s$/.test(cur) || (!!cancelletto && /(?:["')}\]]|\$_SOTTO)$/.test(cur));
-    const m = /(\\*)[ \t\n]$/.exec(cur.slice(-64));
-    return !!m && m[1].length % 2 === 0;
-  }
+  // Il `#` apre un commento solo all'inizio di una parola.
+  const inizioParola = (cur, { cancelletto }) => !cur || /\s$/.test(cur) || (!!cancelletto && /(?:["')}\]]|\$_SOTTO)$/.test(cur));
   const fino = (s, k, segno) => { const f = s.indexOf(segno, k); return f < 0 ? s.length : f; };
-  const fineAnsi = (s, k) => { while (k < s.length && s[k] !== '\'') k += s[k] === '\\' ? 2 : 1; return k; };
-  // L'accento che chiude: la shell lo cerca prima di guardare le virgolette.
-  const fineAccento = (s, k) => { while (k < s.length && s[k] !== '`') k += s[k] === '\\' ? 2 : 1; return k; };
 
-  function fineDoppie(s, k, come, prof) {
-    const fuga = come.posix ? '\\' : '`';
+  function fineDoppie(s, k, prof) {
     for (; k < s.length; k++) {
       if (s[k] === '"') return k;
-      if (s[k] === fuga) k += 1;
-      else if (s[k] === '$' && s[k + 1] === '(') k = fineGruppo(s, k + 2, come, prof + 1);
-      else if (come.posix && s[k] === '`') k = fineAccento(s, k + 1);
+      if (s[k] === '`') k += 1;
+      else if (s[k] === '$' && s[k + 1] === '(') k = fineGruppo(s, k + 2, prof + 1);
     }
     return s.length;
   }
   // La parentesi che chiude `$(`: una fra virgolette, dopo un escape o in un commento non chiude niente.
-  function fineGruppo(s, k, come, prof = 0, [apre, chiude] = '()') {
+  function fineGruppo(s, k, prof = 0, [apre, chiude] = '()') {
     if (prof > ANNIDATE_MAX) return s.length;
     let n = 1;
     for (; k < s.length; k++) {
       const ch = s[k];
-      if (ch === (come.posix ? '\\' : '`')) k += 1;
-      else if (come.posix && ch === '$' && s[k + 1] === '$') k += 1;
-      else if (come.ansi && ch === '$' && s[k + 1] === '\'') k = fineAnsi(s, k + 2);
+      if (ch === '`') k += 1;
       else if (ch === '\'') k = fino(s, k + 1, '\'');
-      else if (ch === '"') k = fineDoppie(s, k + 1, come, prof);
-      else if (come.posix && ch === '`') k = fineAccento(s, k + 1);
+      else if (ch === '"') k = fineDoppie(s, k + 1, prof);
       else if (ch === '#' && /[\s;(|&]/.test(s[k - 1] || ' ')) k = fino(s, k, '\n');
       else if (ch === apre) n += 1;
       else if (ch === chiude && !--n) return k;
     }
     return s.length;
-  }
-  // La parola dopo `<<<`, com'è scritta.
-  function fineParola(s, k, come) {
-    for (; k < s.length && !/[\s|;&<>()]/.test(s[k]); k++) {
-      if (s[k] === '\\') k += 1;
-      else if (s[k] === '\'') k = fino(s, k + 1, '\'');
-      else if (s[k] === '"') k = fineDoppie(s, k + 1, come, 0);
-      else if (s[k] === '`') k = fineAccento(s, k + 1);
-      else if (s[k] === '$' && s[k + 1] === '(') k = fineGruppo(s, k + 2, come);
-    }
-    return Math.min(k, s.length);
   }
   const STRINGA_PS = /^\s*(?:'[^']*'|"[^"$`]*")\s*$/;
 
@@ -70,28 +46,26 @@
   const letterale = (ch) => (ch === '"' ? '\'"\'' : /[\s|;&<>()'^`]/.test(ch) ? `"${ch}"` : ch);
 
   // I pezzi: { testo, aperta (una virgoletta non si chiude, e le parole non sono certe), tubo (legge quello che stampa il
-  // pezzo prima), dubbio (non si divide più) }. Un
-  // separatore fra virgolette o dopo un escape è testo, una redirezione se ne va col suo file, un sotto-comando (`$(…)`)
-  // diventa un pezzo a sé e lascia al suo posto una variabile.
+  // pezzo prima), dubbio (non si divide più), codice (una riga di un altro linguaggio) }. Un separatore fra virgolette o dopo
+  // un escape è testo, una redirezione se ne va col suo file, un sotto-comando (`$(…)`) diventa un pezzo a sé e lascia al suo
+  // posto una variabile.
   function dividi(s, come, prof = 0) {
-    const { posix, ansi, cmd } = come;
-    const ps = !posix && !cmd;
+    const { cmd } = come;
+    const ps = !cmd;
     const pezzi = [];
     let cur = '';
     let q = '';
     let prima = null; // il pezzo prima di una redirezione, mentre si legge il nome del file
     let crudo = false; // dopo `--%`
-    let documenti = []; // i `<<FINE` di cui si aspetta il testo
     let tubo = false;
     const senzaFile = () => { if (prima !== null) { cur = `${prima} `; prima = null; } };
     const chiudi = (aperta = false) => { senzaFile(); if (cur.trim()) { pezzi.push({ testo: cur, aperta, tubo }); tubo = false; } cur = ''; };
-    // Lo stesso testo si divide una volta: un documento dentro l'altro ci arriva da due strade, e raddoppierebbe a ogni livello.
-    const dentro = (testo) => { if (come.visti.has(testo)) return; come.visti.add(testo); if (prof < PROF_MAX) for (const p of dividi(testo, come, prof + 1)) pezzi.push(p); else pezzi.push({ testo, dubbio: true }); };
-    // Nel testo di un documento le virgolette non proteggono niente: un sotto-comando parte lo stesso.
+    const dentro = (testo) => { if (prof < PROF_MAX) for (const p of dividi(testo, come, prof + 1)) pezzi.push(p); else pezzi.push({ testo, dubbio: true }); };
+    // Nel testo di una stringa su più righe le virgolette non proteggono niente: un sotto-comando parte lo stesso.
     const sottoComandi = (testo) => {
       for (let k = 0; k < testo.length; k++) {
-        if (testo[k] === (posix ? '\\' : '`')) k += 1;
-        else if (testo[k] === '$' && testo[k + 1] === '(') { const f = fineGruppo(testo, k + 2, come); dentro(testo.slice(k + 2, f)); k = f; } else if (posix && testo[k] === '`') { const f = fineAccento(testo, k + 1); dentro(testo.slice(k + 1, f).replace(/\\([\\$`])/g, '$1')); k = f; }
+        if (testo[k] === '`') k += 1;
+        else if (testo[k] === '$' && testo[k + 1] === '(') { const f = fineGruppo(testo, k + 2); dentro(testo.slice(k + 2, f)); k = f; }
       }
     };
     for (let i = 0; i < s.length; i++) {
@@ -104,17 +78,7 @@
       }
       // cmd chiude una virgoletta a fine riga.
       if (cmd && ch === '\n') { chiudi(!!q); q = ''; continue; }
-      if (posix && espande && ch === '\\' && dopo !== undefined) { if (dopo !== '\n') cur += ch + dopo; i += 1; continue; }
-      if (posix && espande && ch === '$' && dopo === '$') { cur += '$$'; i += 1; continue; }
-      if (ansi && !q && ch === '$' && dopo === '\'') { const f = fineAnsi(s, i + 2); cur += s.slice(i, f + 1); i = f; continue; }
-      if (!cmd && espande && ch === '$' && dopo === '(') { const f = fineGruppo(s, i + 2, come); dentro(s.slice(i + 2, f)); cur += '$_SOTTO'; i = f; continue; }
-      if (posix && espande && ch === '`') {
-        const f = fineAccento(s, i + 1);
-        dentro(s.slice(i + 1, f).replace(q ? /\\([\\$`"])/g : /\\([\\$`])/g, '$1'));
-        cur += '$_SOTTO';
-        i = f;
-        continue;
-      }
+      if (ps && espande && ch === '$' && dopo === '(') { const f = fineGruppo(s, i + 2); dentro(s.slice(i + 2, f)); cur += '$_SOTTO'; i = f; continue; }
       if (ps && espande && ch === '`') {
         if (dopo !== undefined && dopo !== '\n') cur += !q ? letterale(dopo) : dopo === '"' ? '"\'"\'"' : dopo;
         i += 1;
@@ -140,68 +104,29 @@
         }
       }
       if (ps && come.crudo && s.startsWith('--%', i) && !/\S/.test(s[i + 3] || ' ') && inizioParola(cur, come)) { crudo = true; i += 2; continue; }
-      if (ch === '"' || (ch === '\'' && !cmd)) { q = ch; cur += ch; continue; }
+      if (ch === '"' || (ps && ch === '\'')) { q = ch; cur += ch; continue; }
       if (ps && ch === '<' && dopo === '#') { i = fino(s, i + 2, '#>') + 1; continue; }
-      if (ch === '#' && !cmd && inizioParola(cur, come)) { i = fino(s, i, '\n') - 1; continue; }
+      if (ps && ch === '#' && inizioParola(cur, come)) { i = fino(s, i, '\n') - 1; continue; }
       if (ch === '<' || ch === '>' || (ch === '&' && dopo === '>')) {
         if (dopo === '(') { chiudi(); i += 1; continue; }
         senzaFile();
-        // `sh <<< testo` è `echo testo | sh`.
-        if (posix && s.startsWith('<<<', i)) {
-          let da = i + 3;
-          while (/[ \t]/.test(s[da] || '')) da += 1;
-          const f = fineParola(s, da, come);
-          dentro(`echo ${s.slice(da, f)}`);
-          tubo = true;
-          cur += ' ';
-          i = f - 1;
-          continue;
-        }
-        const m = posix && /^<<(-?)[ \t]*((?:\\[^\n]|'[^']*'|"[^"]*"|[^\s|;&()<>'"\\])+)/.exec(s.slice(i, i + 1000));
-        if (m && s[i + 2] !== '<') {
-          documenti.push({ fine: m[2].replace(/\\(.)|["']/g, '$1'), tab: !!m[1], espande: !/["'\\]/.test(m[2]) });
-          cur += ' ';
-          i += m[0].length - 1;
-          continue;
-        }
         prima = cur.replace(/(^|\s)[\d*]$/, '$1');
         cur = '';
         while (/[<>&|]/.test(s[i + 1] || '')) i += 1;
         while (/[ \t]/.test(s[i + 1] || '')) i += 1;
         continue;
       }
-      if (ch === '\n' && documenti.length) {
-        chiudi();
-        for (const d of documenti) {
-          const da = i + 1;
-          let riga = da;
-          let f = s.length;
-          while (riga < s.length) {
-            f = fino(s, riga, '\n');
-            const testo = s.slice(riga, f);
-            if ((d.tab ? testo.replace(/^\t+/, '') : testo) === d.fine) break;
-            riga = f + 1;
-          }
-          const testo = s.slice(da, Math.min(riga, s.length));
-          // Il testo può essere un programma (`bash <<FINE`): si divide anche lui.
-          dentro(testo);
-          if (d.espande) sottoComandi(testo);
-          i = Math.max(i, riga < s.length ? f : s.length);
-        }
-        documenti = [];
-        continue;
-      }
       // PowerShell apre un blocco anche attaccato alla parola prima (`%{curl x}`), e una parentesi dopo una parola è un suo
       // argomento (`iwr("sito")`): il contenuto è un comando a sé, e al suo posto resta una variabile, o la stringa che è.
       if (ps && ch === '{' && !/[$@]$/.test(cur)) {
-        const f = fineGruppo(s, i + 1, come, 0, '{}');
+        const f = fineGruppo(s, i + 1, 0, '{}');
         dentro(s.slice(i + 1, f));
         cur += ' $_SOTTO ';
         i = f;
         continue;
       }
       if (ps && ch === '(' && (cur.trim() || /&\s*$/.test(s.slice(Math.max(0, i - 20), i)))) {
-        const f = fineGruppo(s, i + 1, come);
+        const f = fineGruppo(s, i + 1);
         const interno = s.slice(i + 1, f);
         const stringa = STRINGA_PS.test(interno);
         if (!stringa) dentro(interno);
@@ -209,7 +134,7 @@
         i = f;
         continue;
       }
-      if (/[|;&\n()]/.test(ch) || (!posix && ch === '\r')) {
+      if (/[|;&\n\r()]/.test(ch)) {
         const vuoto = !cur.trim() && prima === null;
         chiudi();
         if (ch === '|') tubo = dopo !== '|' && s[i - 1] !== '|';
@@ -223,18 +148,15 @@
     return pezzi;
   }
 
-  // Dove le virgolette seguono regole che qui non si seguono: dentro `${…}`, un `case` o un documento dentro `$(…)`, una
+  // Dove le virgolette seguono regole che qui non si seguono: dentro `${…}`, una stringa su più righe dentro una parentesi, una
   // variabile di cmd che può portarne una.
-  function nonSiDivide(s, { posix, cmd }) {
+  function nonSiDivide(s, { cmd }) {
     if (cmd) return (s.match(/"[^"\n]*[%!][^"\n]*(?:"|$)/gm) || []).some(nominaRete);
-    if (/\$[{[][^}\]]*(?:["'`\\]|\s#)/.test(s)) return true;
-    // bash espande due volte il file di `>&`, anche fra apici.
-    if (posix && /[<>]&[ \t]*(?![\d-])[^\s;|&]*["'\\]/.test(s)) return true;
-    return posix ? /\$\(|`|[<>]\(/.test(s) && /\bcase\b|<</.test(s) : /\(/.test(s) && /@['"][^\S\n]*\n/.test(s);
+    return /\$[{[][^}\]]*(?:["'`\\]|\s#)/.test(s) || (/\(/.test(s) && /@['"][^\S\n]*\n/.test(s));
   }
 
   // Le letture di un comando nella shell del contesto `c`, una per ogni modo in cui può dividerlo: { testo, c, pezzi }. Senza
-  // contesto la shell non si sa, e valgono tutte.
+  // contesto la shell non si sa, e valgono tutte. `codice`: il testo è dato a un linguaggio, e può non essere un comando.
   function letture(testo, c, codice = false) {
     if (c.sistemaIgnoto) {
       const base = { ...c, sistemaIgnoto: false };
@@ -253,9 +175,7 @@
       const cancelletti = /["')}\]]#/.test(dritto) ? [false, true] : [false];
       for (const crudo of crudi) for (const cancelletto of cancelletti) modi.push({ testo: dritto, come: { crudo, cancelletto }, c: win });
     }
-    return modi.map(({ testo: t, come, c: cc }) => ({
-      testo: t, c: cc, pezzi: dividi(t, { ...come, visti: new Set() }).concat(nonSiDivide(t, come) ? [{ testo: t, dubbio: true }] : []),
-    }));
+    return modi.map(({ testo: t, come, c: cc }) => ({ testo: t, c: cc, pezzi: dividi(t, come).concat(nonSiDivide(t, come) ? [{ testo: t, dubbio: true }] : []) }));
   }
 
   Object.assign(P, { pezziDelComando: letture, nominaRete });
