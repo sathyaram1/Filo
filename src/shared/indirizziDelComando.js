@@ -88,7 +88,8 @@
   const SONDE = /^(?:ping|dig|ftp)$/;
   // Scrivono un testo senza lanciarlo, oltre a quelli che il classificatore conosce.
   const SCRIVONO = new Set(['printf', 'print', 'set-content', 'add-content', 'out-file', 'sc', 'ac', 'hash']);
-  const INTERPRETI = /^(?:(?:ba|da|k|z|fi)?sh|pwsh|powershell|cmd|python[\d.]*|node|perl|ruby|php|iex|invoke-expression|eval|source|at|batch|crontab|osascript)$/;
+  // Eseguono quello che ricevono, oltre alle shell e ai linguaggi che il classificatore conosce.
+  const ESEGUONO = /^(?:iex|invoke-expression|eval|source|at|batch|crontab)$/;
   // I sotto-comandi di git dove una frase è un messaggio, un testo cercato o un nome.
   const GIT_DI_TESTO = new Set(['commit', 'tag', 'merge', 'notes', 'stash', 'log', 'show', 'grep', 'diff', 'blame', 'revert', 'cherry-pick', 'checkout', 'switch', 'branch',
     'add', 'rm', 'mv', 'status', 'describe', 'shortlog']);
