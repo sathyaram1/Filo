@@ -209,7 +209,7 @@
     if ((prog === 'test' || prog === '[') && st.cands[0].shell === 'zsh' && calcola(n.parole)) r.det = peggiore(r.det, tre(MOTIVI.calcolo));
     if (puoDiventareOpzione(prog, scritte.slice(1).map(inChiaro), st.cands)) r.det = peggiore(r.det, due(MOTIVI.ignoto));
     if (r.strano) {
-      r.det = peggiore(r.det, r.raw.startsWith(SEGNAPOSTO) ? tre(MOTIVI.dentro) : { ...tre(MOTIVI.programma), pezzo: r.raw });
+      r.det = peggiore(r.det, r.raw.startsWith(SEGNAPOSTO) ? tre(MOTIVI.dentro) : { ...tre(MOTIVI.programma), pezzo: inChiaro(r.raw) });
     } else if (r.ignoto && !gruppoComeArgomento(prog)) {
       r.det = peggiore(r.det, TRE);
       // Il livello è già il massimo: il costo si misura con un nome qualunque al posto di ciò che non si sa.
