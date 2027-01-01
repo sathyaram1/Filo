@@ -7,7 +7,8 @@
 .dash-altro { --dash-app-riga: calc(38px + var(--dash-app-icona)); }
 .dash-altro-griglia.vista { position: relative; }
 
-.dash-altro-cella.grande { min-height: 0; display: flex; }
+/* Quanto è alta lo dicono le righe, mai i suoi documenti: un elenco lungo non spinge la griglia oltre la colonna. */
+.dash-altro-cella.grande { contain: size; min-height: 0; display: flex; }
 .dash-altro-ombra { position: absolute; inset: 0; z-index: 2; border-radius: 12px; background: var(--dash-line); box-shadow: inset 0 0 0 1px var(--dash-line-strong); pointer-events: none; }
 .dash-altro-angolo { position: absolute; right: 0; bottom: 0; z-index: 1; width: 18px; height: 18px; cursor: nwse-resize; opacity: 0; transition: opacity calc(0.18s * var(--sn-motion, 1)) ease; }
 .dash-altro-angolo::after { content: ''; position: absolute; right: 5px; bottom: 5px; width: 6px; height: 6px; border: solid var(--dash-ink-mute); border-width: 0 2px 2px 0; border-bottom-right-radius: 4px; }
