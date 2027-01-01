@@ -16,8 +16,6 @@ for (const f of ['constants.js', 'contenutoEsterno.js', 'capabilities.js', 'them
 }
 const P = globalThis.SN_PAROLE_UTENTE;
 const I = globalThis.SN_IMMAGINI_RISPOSTA;
-const A = globalThis.SN_AUTONOMIA;
-const AL = globalThis.SN_ACTION_LEVELS;
 
 const IBAN = 'IT60X0542811101000000123456';
 const riprova = I.chiediDiRifare(I.daRifare([{
