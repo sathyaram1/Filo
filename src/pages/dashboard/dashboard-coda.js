@@ -105,6 +105,16 @@
     statoCambio(r, v);
     return r;
   }
+  // Filo aggiornato da solo (#4296). Un collegamento: clic, tasto destro e trascinamento sono quelli di ogni pagina.
+  function rigaAggiornato(v) {
+    const r = el('a', 'dash-aggiornato');
+    r.href = 'filo://novita/';
+    const ic = el('span', 'dash-cambio-ico');
+    ic.innerHTML = icona('novita', 13);
+    r.append(el('span', 'dash-cambio-ora', ora(v.ts)), ic, el('span', 'dash-cambio-testo', `Filo si è aggiornato alla ${v.versione}`));
+    r.addEventListener('click', (e) => { e.preventDefault(); d.send({ type: MSG.OPEN_URL, url: r.href }); });
+    return r;
+  }
   // Anche la frase: un ritocco fuso nel cambio (cambi.js, fondi) la riscrive, «125% → 114%» diventa «125% → 100%».
   function statoCambio(r, v) {
     r._vista = v;
