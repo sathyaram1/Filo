@@ -21,7 +21,6 @@ dentro un sito. Stessa forma di [`PATTERNS.md`](PATTERNS.md), che dice anche com
 - **[Il lettore video è la scheda del video, vestita](patterns/il-lettore-video-e-la-scheda-del-video-vestita.md)** — L'indirizzo resta quello vero; dal lettore arrivano numeri e nomi da un elenco, mai un percorso.
 - **[Un collegamento dice dove porta](patterns/un-collegamento-dice-dove-porta.md)** — La scritta nomina il sito: si accorcia il percorso, mai la coda del sito.
 - **[Azioni di Filo: livello di sicurezza statico nel registro, mai deciso dall'LLM](patterns/azioni-di-filo-livello-di-sicurezza-statico-nel-registro.md)** — Controllo: `tests/unit/autonomia.test.mjs`.
-- **[Un potere che legge testo di altri si dichiara prima di leggere](patterns/un-potere-che-legge-testo-di-altri-si-dichiara-prima.md)** — Dopo la lettura partono da sé solo le uscite dichiarate; le altre chiedono.
 - **[Il codice di Filo nella pagina usa solo funzioni prese prima di lei](patterns/il-codice-di-filo-nella-pagina-usa-solo-funzioni-prese-prima-di-lei.md)** — Prese all'avvio, chiamate con `Reflect.apply`, oggetti senza prototipo.
 - **[Un protocollo di sistema ti consegna tutto: filtra l'host, e distingui il silenzio dal rifiuto](patterns/un-protocollo-di-sistema-ti-consegna-tutto-filtra-lhost.md)** — Altri host: silenzio. Il nostro scritto male: si dice.
 - **[Anonimo si guarda campo per campo, non a colpo d'occhio](patterns/anonimo-si-guarda-campo-per-campo.md)** — «Dice chi è stato?» si chiede a ogni campo; uno non riscrivibile si rifiuta.
