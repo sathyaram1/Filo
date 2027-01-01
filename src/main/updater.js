@@ -494,6 +494,7 @@ function quandoScaricato(info) {
     file,
     sha512: impronta,
     amministratore: meta?.isAdminRightsRequired === true,
+    dal: dip.ora(),
   }) : null;
   if (r && r.versione === versione) scriviRicordo(r);
   // Senza l'impronta ancorata non resta niente da installare all'avvio, nemmeno il ricordo di prima di quella versione.
