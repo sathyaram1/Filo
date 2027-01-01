@@ -35,7 +35,7 @@
     };
     const out = String(testo).replace(VARIABILE_RE, (m, ...g) => {
       const speciale = g[6] ? CARTELLE_SPECIALI[g[6].toLowerCase()] : '';
-      return segno(speciale || g.slice(0, 6).find(Boolean)) ?? m;
+      return segno(speciale || g.slice(0, 6).find(Boolean), posix && !!(g[3] || g[4])) ?? m;
     });
     return { testo: out, ripristina: (s) => String(s).replace(SEGNO_RE, (m, i) => valori[+i] ?? m) };
   }
