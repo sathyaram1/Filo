@@ -233,9 +233,10 @@ test('foto del telefono storta e pesante: le proposte la portano nel limite del 
   await p.screenshot({ path: `${SHOTS}/foto-telefono-corretta.png` });
 
   // I cursori seguono la mano: dal movimento al disegno, su 12 megapixel.
-  await strumento(p, 'piu').click();
-  await expect(p.locator('.fc-dati')).toContainText('20 dicembre 2026');
-  const cursore = p.locator('.fc-cursore input').first();
+  await usa(p, 'dati');
+  await expect(p.locator('.fa-dati')).toContainText('20 dicembre 2026');
+  await p.locator('.gp-torna').click();
+  const cursore = p.locator('.fa-riga input').first();
   const c = await cursore.boundingBox();
   await cursore.evaluate((el) => {
     window.__tempi = [];
