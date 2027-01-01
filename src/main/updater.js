@@ -207,7 +207,7 @@ function avvisaRitirata(versione) {
   });
   return inFila(async () => {
     if (await scriviAvviso({ tipo: TIPO_RITIRATA, testo: () => testo }, versione)) {
-      dip.avviso(testo.replace('\n', ' '), { pulsante: false });
+      dip.avviso(testo.replace('\n', ' '));
       return;
     }
     // La carta già scritta segue la scelta di adesso su chi installa.
