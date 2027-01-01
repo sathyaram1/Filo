@@ -1202,10 +1202,10 @@
   }
   // L'«Annulla» di un avviso vale per la mossa che racconta: se nel frattempo ce n'è stata un'altra, si rimette solo lei.
   function annullaAvviso(fai, rimetti) {
-    const a = annullabili[annullabili.length - 1];
-    const quante = annullabili.length;
+    const giro = giroMosse;
     return () => {
-      if (annullabili.length !== quante || annullabili[quante - 1] !== a) { rimetti(); return; }
+      if (giroMosse !== giro) { rimetti(); return; }
+      giroMosse += 1;
       annullabili.pop();
       fai();
     };
