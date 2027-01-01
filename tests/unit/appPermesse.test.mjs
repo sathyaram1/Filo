@@ -76,9 +76,8 @@ test('a voce: «non toccare mai la banca» stringe con un clic, permettere una �
 test('il gate dei livelli: un\'applicazione mai vista chiede anche per un gesto di livello 1', () => {
   const az = (altra) => ({ type: 'USA_COMPUTER', gesto: 'scorri', finestra: 'x', _altraApp: { gesto: 'scorri', livello: 1, motivo: 'inerte', applicazione: 'Blocco note', finestra: 'x', ...altra } });
   const prima = L.ingressi(az({ primaVolta: true }), { richiesta: 'scorri', impostazioni: {} });
-  assert.equal(prima.dentroPerimetro, false);
-  assert.match(prima.perchePerimetro, /non ha ancora usato/);
-  assert.equal(L.ingressi(az({}), { richiesta: 'scorri', impostazioni: {} }).dentroPerimetro, true);
+  assert.match(prima.consenso, /non ha ancora usato/);
+  assert.equal(L.ingressi(az({}), { richiesta: 'scorri', impostazioni: {} }).consenso, '');
   assert.match(L.describe(az({ primaVolta: true })), /Con OK Filo potrà usare questa applicazione anche le prossime volte/);
   assert.doesNotMatch(L.describe(az({})), /Con OK/);
 });
