@@ -29,9 +29,7 @@ test('coi dati della memoria dentro, l\'indirizzo scritto lo guarda il guardiano
   for (const type of ['NAVIGA', 'LEGGI_PAGINA']) {
     const ing = L.ingressi({ type, url, _nonCompare: true, _exfilReason: 'contiene più dati presi dalla tua memoria/contesto' });
     assert.equal(ing.segreto, '', type);
-    assert.equal(ing.costo, 3, `${type}: non è un costo 4`);
-    assert.equal(A.decide({ ...ing, livello: 'default', stato: 'contaminato' }), 'conferma', `${type}: il main la rende un OK`);
-    assert.equal(A.decide({ ...ing, livello: 'automatico', stato: 'contaminato' }), 'chiede', type);
+    for (const livello of ['default', 'automatico']) assert.equal(A.decide({ ...ing, livello }).risposta, 'guardiano', `${type} a ${livello}`);
   }
 });
 
