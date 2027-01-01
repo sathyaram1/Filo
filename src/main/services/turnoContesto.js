@@ -202,7 +202,7 @@ async function preparaContesto(T) {
   // Ciò che un'altra conversazione ha letto è davanti al modello ma non diventa una lettura di questa: passa alla
   // risposta con la sua ora, e la prudenza finisce tre giorni dopo di lei (#1508.1, src/shared/prudenza.js).
   const altrui = new Map((filo ? filo.altrui : []).map((x) => [x.azione, x.ts]));
-  for (const a of azioniViste) if (!altrui.has(a)) await segnaFonteLetta(chatId, fontiLette, a);
+  for (const a of azioniViste) if (!altrui.has(a)) await segnaFonteLetta(chatId, fontiLette, a, { giaVista: !lettureGettoni.includes(a) });
   // Nel benvenuto il testo di altri (incollato, trascinato, da un sito) sporca il compito: lo stile torna al riquadro (#592.2).
   if (onbActive && !accoglienza) {
     await segnaFonte(chatId, fontiLette, { classe: 5, campo: null, chiave: 'benvenuto:testo-di-altri', motivo: 'è entrato un testo che non hai scritto tu' });
