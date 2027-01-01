@@ -184,10 +184,12 @@
     function confronta(g) {
       for (const [el, prima] of g.prima) if (valore(el) !== prima) registra(el, prima, g);
     }
-    function registra(el, base, { t, da }) {
-      if (fuori(el) || nostro(el)) return;
+    function registra(el, base, g) {
+      if (nostro(el)) return;
+      // Il testo lo segue chi segue il testo; se l'ha scritto la pagina, conta il gesto: un suggerimento preso con Invio.
+      if (fuori(el)) { g.cambiata = true; return; }
       const c = campi.get(el);
-      if (c) c.t = t; else campi.set(el, { base, t, da, form: formDi(el) });
+      if (c) c.t = g.t; else campi.set(el, { base, t: g.t, da: g.da, form: formDi(el) });
     }
     function comincia(el, come, { premuto = false } = {}) {
       chiudi();
