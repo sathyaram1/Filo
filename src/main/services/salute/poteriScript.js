@@ -374,7 +374,7 @@ $PS_WU = @'
 ${PS_WU}'@
 $PS_RIPRISTINO = @'
 ${PS_RIPRISTINO}'@
-${PS_CORPO}`;
+${PS_COMUNI}${PS_CORPO}`;
 }
 
 // Il file col copione sta fra quelli dell'utente: si legge una volta sola, e gira solo se l'impronta è quella. Col punto
