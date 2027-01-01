@@ -113,7 +113,7 @@ function mostra(win, s) {
   if (win.isVisible() && !HIDDEN) return;
   rimetti(win, s);
   win.showInactive();
-  if (f.massimizzata) win.maximize();
+  if (f.massimizzata) { win.maximize(); massimizzate.set(win, true); }
   if (f.icona) win.minimize();
   else if (!f.davanti) dietro(win);
 }
