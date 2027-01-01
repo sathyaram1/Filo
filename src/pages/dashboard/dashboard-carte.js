@@ -932,13 +932,8 @@
     ordine.forEach((art, i) => { if (host.children[i] !== art) host.insertBefore(art, host.children[i] || null); });
   }
 
-  // ===== La griglia delle app (#2372, #2781): tasti, voci del computer e carte tolte, ognuno nel suo posto =====
-  // Si rifà solo quando cambia quello che mostra: il conto alla rovescia ridisegna la home ogni secondo.
-  // Il «+» sta nell'ultimo posto e tiene quello che l'utente ci ha messo, le voci del computer nascoste e le carte di
-  // sinistra nascoste: ognuno si rimette da solo.
-  const ICONA_SINISTRA = { crediti: 'hourglass', download: 'download', lavoro: 'sparkles', timer: 'timer', sveglia: 'alarm', avviso: 'bell', ascolto: 'volume', posta: 'mailOpen' };
-  let formaAltro = '';
-  let fuoriAperto = false;
+  // ===== Le app della griglia (#2372, #2781): cosa sono e cosa fa il loro clic. Le disegna dashboard-griglia.js =====
+  const Griglia = () => global.SN_DASH_GRIGLIA;
   const Sistema = () => global.SN_DASH_SISTEMA;
   // I collegamenti dell'utente, siti e programmi (#2711): voci, icone e mosse in dashboard-barra-siti.js.
   const Coll = () => global.SN_DASH_BARRA_SITI;
