@@ -482,7 +482,7 @@ test('emit: un giro di riallineamento lascia nel marcatore il commit che aveva p
   silently(() => emit({ role: 'verifier', id: 'x', branch: 'worker/x' }, { scope: 'riallineamento', perimetro: { shaVerificato: sha } }));
   assert.equal(readMarker(TMP).dal, sha);
   silently(() => emit({ role: 'verifier', id: 'x', branch: 'worker/x' }, { scope: 'pieno', perimetro: { shaVerificato: sha } }));
-  assert.equal(readMarker(TMP).dal, undefined, 'fuori dal riallineamento il ramo contro main basta');
+  assert.equal(readMarker(TMP).dal, undefined);
 });
 
 test('emit: un GUASTO cancella il marcatore invece di lasciare quello vecchio', () => {
