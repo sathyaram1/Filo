@@ -37,7 +37,7 @@ function main() {
   const da = ultimaVersione(sha);
   const urgenti = fusioniUrgenti({ da, a: sha });
   if (!urgenti.length) {
-    console.log(`Nessuna priorità 3 fra ${da || 'l\'inizio'} e ${sha.slice(0, 9)}: esce col rilascio della notte.`);
+    console.log(`Nessun guasto urgente fra ${da || 'l\'inizio'} e ${sha.slice(0, 9)}: esce col rilascio della notte.`);
     return;
   }
   for (const u of urgenti) console.log(`Da far uscire subito: ${u.sha.slice(0, 9)} ${u.oggetto}`);
