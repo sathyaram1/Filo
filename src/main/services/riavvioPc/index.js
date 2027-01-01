@@ -519,7 +519,7 @@ async function ricorda(traMs) {
   return { ok: true, quando: st.detti.rimandaA };
 }
 /** «Riavvia stanotte»: non prima di quell'ora, e sempre alle condizioni di chi riavvia da solo. Dice subito cosa lo fermerebbe. */
-async function programma(quando) {
+async function programma(traMs) {
   if (!_dip.adatto()) return no(NON_QUI);
   if (IN_MOTO.has(vivo.fase)) return no(GIA);
   await carica();
