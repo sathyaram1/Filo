@@ -54,7 +54,7 @@ test('chi si collega senza conoscere il segno non passa per il processo di Filo;
   const s = await apri([windows], { lancia: finto((m) => (m.fai === 'passo' ? { n: m.n, ok: true, letto: true } : null)), attesaMs: TETTO_ATTESA_MS });
   assert.equal(s.ok, true);
   assert.equal((await s.passo({ fai: 'ripristino' }, 50)).causa, 'occupato');
-  assert.equal((await s.passo({ fai: 'passo', id: 'w1' }, 5000)).letto, true);
+  assert.equal((await s.passo({ fai: 'passo', id: 'w1' }, TETTO_ATTESA_MS)).letto, true);
   s.chiudi();
 });
 
