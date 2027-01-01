@@ -432,7 +432,7 @@ test('dopo il sì Filo non clicca se la pagina è cambiata: un importo diverso, 
     const carrello = await esegui(app, { type: 'CLICCA', url: borsa, elemento: 1 });
     expect(carrello.describe).toMatch(/Mettere nel carrello/);
     await nellaScheda(app, '/carrello', 'document.getElementById("b").textContent = "Acquista ora"');
-    const cambiato = await esegui(app, { type: 'CLICCA', url: borsa, elemento: 1 }, { ...DOPO_UNA_RICERCA, confirmed: true });
+    const cambiato = await esegui(app, { type: 'CLICCA', url: borsa, elemento: 1 }, { confirmed: true });
     expect([cambiato.executed, cambiato.output.cambiata]).toEqual([false, true]);
     await new Promise((r) => setTimeout(r, 500));
     expect(s.ricevuti.filter((r) => r.url === '/ordine'), 'nessun ordine è partito').toEqual([]);
