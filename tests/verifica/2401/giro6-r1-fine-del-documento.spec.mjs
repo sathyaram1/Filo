@@ -1,4 +1,4 @@
-// #2401, giro 5 — /bin/sh di Debian e Ubuntu è dash: se la parola che chiude un documento ha dentro un a capo o un
+// #2401, giri 5 e 6 —/bin/sh di Debian e Ubuntu è dash: se la parola che chiude un documento ha dentro un a capo o un
 // dollaro prima delle virgolette, dash chiude dove Filo crede che il documento continui.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
