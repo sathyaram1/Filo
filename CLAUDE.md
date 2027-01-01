@@ -89,7 +89,7 @@ Ricostruisci **l'intento** e completa ciò che implica.
 
 Il codice toccato si **esegue** e se ne osserva l'esito:
 
-- **niente da aprire** (logica, testi, strumenti): eseguilo senza aprire Filo, e `npm run test:unit`;
+- **niente da aprire** (logica, testi, strumenti): eseguilo, e `npm run test:unit`;
 - **UI o flusso**: usalo in Filo, con lo spec dell'area (`npx playwright test tests/<feature>.spec.mjs`) o uno usa e getta
   (`tests/_audit-<cosa>.spec.mjs`, ignorato da git);
 - **modifica visiva**: in più `npm run test:shoot -- "<scenario>"`, e GUARDA lo screenshot;
