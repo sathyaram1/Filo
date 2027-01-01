@@ -75,7 +75,7 @@ function crea(dip = {}) {
     scrivi((ora) => S.registraGuardiano(ora, cosa, esito, ms));
     return true;
   }
-  function siDopoIlBlocco() { scrivi((ora) => S.registraSiDopoIlBlocco(ora)); return true; }
+  function siDopoIlBlocco(cosa) { scrivi((ora) => S.registraSiDopoIlBlocco(ora, cosa)); return true; }
 
   return {
     verdetto, controllo, cambiato, scelta, paginaDelicata, filtroGuasto, segretiTolti, uscitaFermata, tetto, guardiano, siDopoIlBlocco,
