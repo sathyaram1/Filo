@@ -646,6 +646,7 @@
   // Il costo di un pezzo solo, dato il suo livello: `c.note` raccoglie i file che escono, il cestino e la fiducia.
   function costoPezzo(raw, c, det) {
     if (!c || !c.fiducia) return det;
+    if (c.note && !P.shellPosix(c)) segnaRigaData(raw, c);
     const parole = argomenti(raw, c).map((a) => a.testo);
     const prog = programOf(dequote(raw));
     let d = det;
