@@ -605,10 +605,10 @@
     apri(URL_EDITOR);
   }
 
-  function cartaEditor() {
+  function cartaEditor(quante) {
     const e = dati.editor;
     const file = (e && e.file) || [];
-    const voci = file.slice(0, VOCI_IN_CARTA).map((f) => {
+    const voci = file.slice(0, quante).map((f) => {
       const coda = quando(f.modificato);
       return {
         testo: f.titolo, coda,
