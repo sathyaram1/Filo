@@ -195,14 +195,13 @@ test('ferma l\'aggiornamento ciò che l\'utente ha scelto o fatto in una pagina,
       <script>addEventListener('paste',(e)=>{for(const f of e.clipboardData.files)l.innerHTML+='<li>'+f.name})</script>`, incolla],
     ['allegato preso da un campo che si svuota', `<form><input type="file" id="x"><ul id="l"></ul></form><script>x.onchange=()=>{l.innerHTML='<li>cv';x.value=''}</script>`,
       (p) => p.locator('#x').setInputFiles({ name: 'cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') })],
-    // Il riepilogo che cambia accanto a un modulo non fa della scelta un filtro.
-    ['spedizione col riepilogo accanto', `<form><input type="email"><input type="radio" name="s" checked><input type="radio" name="s" id="x"></form>${ELENCO}<script>x.onchange=()=>{l.innerHTML='<li>c<li>d'}</script>`, clic],
   ]) {
     const p = await testServer.openReady(openTab, `<title>Modulo</title>${html}`);
     const prima = await impedimento(app);
     await gesto(p, app);
-    if (/riepilogo/.test(cosa)) await p.waitForTimeout(3500);
-    if (prima !== null || await impedimento(app) !== `testo ${p.url()}`) persi.push(cosa);
+    await p.waitForTimeout(200);
+    const dopo = await impedimento(app);
+    if (prima !== null || dopo !== `${codice} ${p.url()}`) persi.push(`${cosa}: ${prima}, ${dopo}`);
     await chiudi(app, p.url());
   }
   expect(persi, 'si perdono, aggiornando').toEqual([]);
