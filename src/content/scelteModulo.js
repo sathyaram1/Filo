@@ -113,8 +113,9 @@
 
     // Il controllo che fa da chiave: dei pallini con lo stesso nome, il primo.
     function controllo(t) {
-      const el = t && t.nodeType === 1 ? t.closest('label')?.control || t : null;
-      if (!el || diFilo(el)) return null;
+      if (!t || t.nodeType !== 1) return null;
+      const el = /^(input|select)$/i.test(t.tagName) ? t : t.closest('label')?.control || t;
+      if (diFilo(el)) return null;
       const k = tipo(el);
       // Fuori da un modulo un cursore è il volume o l'avanzamento di un lettore.
       if (k === 'select' || k === 'checkbox' || DI_VALORE.test(k) || (k === 'range' && el.form)) return el;
