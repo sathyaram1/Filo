@@ -449,7 +449,9 @@
     if (!P.forsePowerShell(c)) return dividi(testo);
     const unite = dividi(testo.replace(TABELLA, (t) => t.replace(/[;\n\r]/g, ' ')));
     const voci = [...testo.matchAll(TABELLA)].flatMap((m) => dividi(m[1])).map((v) => v.replace(/^\s*["']?[\w-]+["']?\s*=\s*/, ''));
-    return [...new Set([...(c.shell === 'powershell' ? [] : dividi(testo)), ...unite, ...voci])];
+    // Un blocco (`if ($x) { … }`) vale i comandi che contiene.
+    const blocchi = /[{}]/.test(testo) ? dividi(testo.replace(/[{}]/g, ';')) : [];
+    return [...new Set([...(c.shell === 'powershell' ? [] : dividi(testo)), ...unite, ...voci, ...blocchi])];
   }
   const SOSTITUZIONE = /(?:<\(|\$\(|`|\(\s*\(?)\s*(?:sudo\s+)?(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|new-object\b)/i;
   // Lo scaricato stampato a schermo e mandato in un file (`curl … > i.sh`, `| tee i.sh`, `| Out-File i.ps1`): arriva
