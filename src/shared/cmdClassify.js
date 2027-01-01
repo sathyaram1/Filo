@@ -386,7 +386,8 @@
     const cancella = (x) => {
       if (cancellaDa(x.parole.map((p) => (p ?? '').toLowerCase()), 0)) return true;
       if (inerte(x) && nomeProgramma(x.parole[0]) !== 'git') return false;
-      const parole = senzaVirgolette(x.dati.join(' ').replace(/[;&|(){}\r\n]/g, ' '));
+      // Un programma scritto da una variabile o da un altro comando non si sa quale sia.
+      const parole = senzaVirgolette([...(x.parole[0] === null ? ['$'] : []), ...x.dati].join(' ').replace(/[;&|(){}\r\n]/g, ' '));
       return parole.split(PEZZI).some((pezzo) => pezzoCancella(paroleDi(pezzo)));
     };
     const scritto = (l) => l.some((s) => testoCancella(senzaVirgolette(s)));
