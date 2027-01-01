@@ -196,6 +196,8 @@ function nominati(nome, l) {
   return (esatti.length ? esatti : tutti).map((p) => p.id);
 }
 const daChiedere = (l) => (l.chiedere || []).filter((v) => !stato.programmiChiesti.includes(v.id));
+// Ciò su cui l'utente ha già deciso non torna da sé sotto «Sistema tutto». Chi chiede apposta dei driver li rivede.
+const giaDeciso = (driverChiesti) => ({ decisi: stato.programmiChiesti, tornati: driverChiesti ? [] : stato.tornati });
 
 /**
  * Guarda, e se c'è qualcosa lo dice. `chiesto`: l'ha chiesto l'utente, quindi la risposta arriva sempre; `avvii`: ha
