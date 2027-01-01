@@ -66,6 +66,8 @@ function salva(id) {
 }
 const pianoDi = (id) => stato.piani.find((p) => p.id === id) || null;
 const ultimo = (stati) => [...stato.piani].reverse().find((p) => stati.includes(p.stato)) || null;
+const attivo = (id, stati) => { const p = id ? pianoDi(id) : ultimo(stati); return p && stati.includes(p.stato) ? p : null; };
+const passata = (p, v) => p.fatte.some((x) => x.id === v.id) || p.saltate.some((x) => x.id === v.id);
 const nomiDaLasciare = () => stato.daNonToccare.map((x) => x.nome);
 
 // ── Scrivere nel filo ───────────────────────────────────────────────────────
