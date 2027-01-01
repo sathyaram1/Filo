@@ -908,6 +908,16 @@ function annullabile() {
 // Una versione già scaricata resta in cache: un «Installa» dopo non la riscarica.
 async function annullaInstallazione() {
   if (!updater) return { ok: false, error: 'Questa copia di Filo non si aggiorna da sé: non c\'è niente da annullare.' };
+  // Accesa l'installazione da sola, si ferma quella già pronta (#4296): la prossima versione si installa come sempre.
+  if (stato.automatici && stato.pronto && !rifiutata() && !riavvioInCorso && puoInstallare()) {
+    stato.pronto = { ...stato.pronto, rifiutata: true };
+    scriviRicordo(stato.pronto);
+    regola();
+    segnalaPronto();
+    contaAggiornamento('installazione_annullata', stato.pronto.versione);
+    stato.annuncia();
+    return { ok: true, annullato: true, versione: stato.pronto.versione, soloQuesta: true };
+  }
   if (!annullabile()) {
     return { ok: true, annullato: false, stato: riavvioInCorso ? 'partita' : stato.automatici ? 'automatici' : 'niente' };
   }
