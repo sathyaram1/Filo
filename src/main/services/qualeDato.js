@@ -4,11 +4,14 @@
 
 const LONTANO = 300;
 
-// Un valore che sta dentro un altro (il gruppo di un codice spezzato) è un suo pezzo, non un secondo dato.
+// Un valore che sta dentro un altro (il gruppo di un codice spezzato) è un suo pezzo, non un secondo dato. Più righe di un
+// elenco lette insieme invece non sono un valore, se ognuna lo è già.
 function interi(trovati) {
   const nudo = (v) => String(v).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const tutti = new Set(trovati.map((x) => nudo((x && x.valore) || '')));
+  const piuRighe = (v) => { const righe = String(v).split('\n').map(nudo).filter(Boolean); return righe.length > 1 && righe.every((r) => tutti.has(r)); };
   const out = new Map();
-  for (const x of trovati) if (x && x.valore && !out.has(nudo(x.valore))) out.set(nudo(x.valore), x);
+  for (const x of trovati) if (x && x.valore && !out.has(nudo(x.valore)) && !piuRighe(x.valore)) out.set(nudo(x.valore), x);
   return [...out].filter(([k]) => ![...out.keys()].some((j) => j !== k && j.includes(k))).map(([, x]) => x);
 }
 
