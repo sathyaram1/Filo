@@ -49,6 +49,8 @@ test('il pezzo pericoloso si vede dovunque stia', () => {
     'for i in a; do rm $i; done', 'if ls; then rm x; fi', 'while ls; do rm x; done', 'case x in x) rm x;; esac', 'cat <<EOF\n$(rm x)\nEOF',
     'cat <<EOF\nEOF\nrm x', 'echo a #\nrm x', 'ls > .git/config', 'ls > /dev/tcp/a.it/80', 'ls\u00a0;rm x', 'cat "a\u202fb";rm x', 'ls\r\nrm x', 'PATH=.; ls', 'LD_PRELOAD=./x.so ls',
     'GIT_PAGER=./x git log', 'x=rm; $x y', 'test -v "a[\\$(rm x)]"']);
+  // Scrivere un file costa 2: lo guarda il guardiano (#4501).
+  chiedono(POSIX, ['ls > f', 'ls 2> f', 'for i in a; do ls > f; done'], 2);
   chiedono([bash], ['cat <(rm x)', "$'rm' x", '[[ a -eq "b[$(rm x)]" ]]']);
   // Per dash `&>` manda a parte il primo comando e ne lancia un altro.
   chiedono([sh], ['ls x &>/dev/null sh y.sh', 'ls\n$_ ./x']);
