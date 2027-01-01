@@ -7,6 +7,7 @@ import { mkdirSync } from 'node:fs';
 import { home } from './helpers/chatFinta.mjs';
 import { homeIntera } from './helpers/tastiHome.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 
 const SHOTS = 'tests/.shots';
