@@ -982,19 +982,17 @@
   function rimettiInVista(v) {
     if (v.sinistra) return muovi({ tipo: 'mostra', chiave: v.id });
     const mossa = { tipo: v.sistema ? 'aggiungi' : 'sposta', carta: v.id };
-    const { errore } = C.applica(layout || C.predefinita(), mossa);
+    const { errore } = C.applica(layout || C.predefinita(), { ...mossa, spente: vociNelPiu() });
     if (errore) { avviso(errore.charAt(0).toUpperCase() + errore.slice(1)); return Promise.resolve(false); }
     const fatta = muovi(mossa);
     if (v.sistema && Sistema().visibili()[v.id] === false) Sistema().imposta(v.id, true);
     return fatta;
   }
   const rimettiCarta = (v) => muovi({ tipo: 'aggiungi', carta: v.id });
-  // Una carta tolta (o una di sinistra nascosta) torna carta; un tasto o una voce del computer torna fra le app.
-  const rimettiNome = (v) => (v.tasto || v.sistema || v.collegamento ? 'Rimetti in vista' : 'Rimetti nella home');
-  const rimettiDefault = (v) => (v.carta ? rimettiCarta(v) : rimettiInVista(v));
 
-  // Chi si prende: dalla griglia (`tasti`), dal «+» aperto (`altro`) o una carta di destra (`destra`). I posti della
-  // griglia si vedono, leggeri, solo mentre si porta qualcosa che ci può andare.
+  // Chi si prende: dalla griglia (`tasti`), dall'elenco del «+» (`altro`) o una carta sotto la griglia (`destra`). I posti
+  // della griglia si vedono, leggeri, solo mentre si porta qualcosa che ci può andare. `scarto`: da quale casella di
+  // un'app grande la si è presa.
   function prendi(p) {
     presa = p;
     trascinando = true;
