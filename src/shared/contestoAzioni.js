@@ -33,8 +33,7 @@
 
   // Il testo di altri che il contesto di un turno porta senza passare da un'azione (#2293, #2305): titoli delle pagine e
   // delle schede, nomi di reti e dispositivi, testi salvati. Un gruppo per sezione, con la sua fonte (`daFuori` di
-  // filoState.js e filoTrattoVivo.js). Accende testo di sconosciuti, ma non è una fonte del compito: contarlo nei
-  // livelli di autonomia è una scelta dell'owner (domanda aperta su #2293).
+  // filoState.js e filoTrattoVivo.js).
   const DAI_SITI = 'CONTESTO_DAI_SITI';
   function testoDeiSitiComeAzione(gruppi) {
     const dalContesto = (Array.isArray(gruppi) ? gruppi : [])
