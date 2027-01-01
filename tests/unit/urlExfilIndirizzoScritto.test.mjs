@@ -20,11 +20,11 @@ test('il costo: compare 1, scritto dal modello 2', () => {
   assert.equal(L.costoFor({ type: 'LEGGI_PAGINA', url }), 1);
   assert.equal(L.costoFor({ type: 'NAVIGA', url }), 1);
   assert.equal(L.costoFor({ type: 'LEGGI_PAGINA', scheda: 2 }), 0, 'la scheda aperta si legge senza uscire');
-  assert.equal(L.costoFor({ type: 'LEGGI_PAGINA', url, _nonCompare: true }), 3);
-  assert.equal(L.costoFor({ type: 'NAVIGA', url, _nonCompare: true }), 3);
+  assert.equal(L.costoFor({ type: 'LEGGI_PAGINA', url, _nonCompare: true }), 2);
+  assert.equal(L.costoFor({ type: 'NAVIGA', url, _nonCompare: true }), 2);
 });
 
-test('coi dati della memoria dentro, l\'indirizzo scritto chiede un OK e non è un segreto che esce', () => {
+test('coi dati della memoria dentro, l\'indirizzo scritto lo guarda il guardiano e non è un segreto che esce', () => {
   const url = 'https://www.comune.bologna.it/quartieri/navile';
   for (const type of ['NAVIGA', 'LEGGI_PAGINA']) {
     const ing = L.ingressi({ type, url, _nonCompare: true, _exfilReason: 'contiene più dati presi dalla tua memoria/contesto' });
