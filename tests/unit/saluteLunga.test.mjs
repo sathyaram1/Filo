@@ -264,3 +264,122 @@ test('«chi si è preso lo spazio?»: la differenza dall\'ultima volta, con la p
   D.cammina = dopo;
   assert.match((await ultimo()).text, /ci sono 11 GB liberi in meno: li ha presi soprattutto \*chrome\*\. Di 2 GB non so dire\./i);
 });
+
+// Chrome che si è preso 9 GB dall'ultima lettura, mentre lo spazio libero cala di 11.
+async function chromeCresce(fn) {
+  D.cammina = async (st, o) => { const r = await veri.cammina(st, o); for (const [p, v] of Object.entries(st.mappa)) if (p.endsWith('chrome')) v.d += 9 * S.GB; return r; };
+  c.liberi -= 11 * S.GB;
+  try { await fn(); } finally { Object.assign(D, { cammina: veri.cammina, copie: veri.copie }); }
+}
+const attendi = async (fn, cosa) => { for (let n = 0; n < 400; n++) { if (await fn()) return; await new Promise((r) => setTimeout(r, 10)); } assert.fail(cosa); };
+const giroDopo = async (giorni = 4) => { c.fermo = 3600; c.adesso += giorni * GIORNO; return Salute.controlla(); };
+
+test('un calo di spazio che nessuno ha chiesto: si riguarda il giorno dopo, e poi Filo dice chi è stato', async () => {
+  c.scrivi('.config/chrome/a.bin', Buffer.alloc(60 * MB, 'a'));
+  await letto();
+  await chromeCresce(async () => {
+    await giroDopo();
+    assert.notEqual(await Salute.controlla(), 'letto', 'visto una volta può essere un aggiornamento a metà');
+    await giroDopo(1);
+    assert.equal(await Salute.controlla(), 'letto');
+  });
+  assert.equal((await messaggi()).length, 0);
+  mattina();
+  await guardato2();
+  assert.equal(await Salute.controlla(), 'detto');
+  assert.match((await ultimo()).text, /ci sono 11 GB liberi in meno: li ha presi soprattutto \*chrome\*/i);
+});
+
+test('chiesto mentre legge il disco, la risposta arriva; spento, la lettura si ferma e non si paga niente', async () => {
+  c.scrivi('.config/chrome/a.bin', Buffer.alloc(60 * MB, 'a'));
+  await letto();
+  await chromeCresce(async () => {
+    let libera = null;
+    D.copie = async (st, o) => { await new Promise((ok) => { libera = ok; o.segnale.addEventListener('abort', ok); }); return veri.copie(st, o); };
+    await Salute.leggiTutto();
+    await attendi(() => libera, 'la lettura non parte');
+    assert.equal((await Azione.SALUTE_COMPUTER({ operazione: 'spazio' })).output.esito, 'occupato');
+    libera();
+    await attendi(async () => (await messaggi()).length, 'la risposta promessa non arriva');
+    assert.match((await ultimo()).text, /ci sono 11 GB liberi in meno/);
+    await attendi(async () => await stato() === 'fatta', 'non finisce');
+    libera = null;
+    c.voci = [{ p: join(c.casa, '.config', 'AltraCosa'), d: 5 * S.GB, n: 1, m: 0, t: '.bin' }];
+    await Salute.leggiTutto();
+    await attendi(() => libera, 'la seconda lettura non parte');
+    await St.updateSettings({ salute: { spazio: false } });
+    await attendi(async () => await stato() === 'mai', 'spegnere non la ferma');
+  });
+  assert.equal(c.chiamate.length, 0);
+});
+
+test('la domanda sulle copie è sempre quella vera: una tolta a mano, due nella stessa cartella, e dopo i 30 giorni', async () => {
+  const zip = (n) => c.scrivi(n, Buffer.alloc(2 * MB, 'z'));
+  const [a, b] = ['Archivio/a.zip', 'Downloads/Vecchie/a.zip'].map(zip);
+  await letto();
+  rmSync(b);
+  assert.notEqual(await Salute.controlla(), 'detto', 'di copie non ce n\'è più');
+  zip('Downloads/Vecchie/a.zip');
+  for (const n of ['Documenti/Contratto definitivo.zip', 'Documenti/Contratto firmato.zip']) c.scrivi(n, Buffer.alloc(3 * MB, 'c'));
+  notte();
+  await Salute.leggiTutto();
+  await attendi(async () => (await Salute.perPreferenze()).domande.length === 2, 'non rilegge');
+  const dimmi = async () => { const n = (await messaggi()).length; await Azione.SALUTE_COMPUTER({ operazione: 'trovati', gruppo: 'doppi' }); await attendi(async () => (await messaggi()).length > n, 'non risponde'); return (await ultimo()).salute.id; };
+  const contratti = await dimmi();
+  const nomi = async (id) => (await Salute.vista({ id, tipo: 'trovato' })).pulsanti.map((p) => p.nome);
+  assert.equal((await nomi(contratti))[0], 'Tieni solo «Contratto definitivo.zip»');
+  const { righe } = await Salute.vista({ id: contratti, tipo: 'trovato' });
+  assert.equal((await Salute.rispondi(contratti, 'tieni', { voce: righe.find((r) => r.menu === 'tieni').id })).ok, true);
+  assert.equal((await nomi(contratti))[0], 'Tieni solo «Contratto firmato.zip»');
+  // Il sì scritto in chat: chi conferma legge quale resta, il modello no.
+  const _piano = await Salute.daConfermare();
+  assert.match(_piano.testo, /Resta «Contratto firmato\.zip»/);
+  assert.doesNotMatch(globalThis.SN_AZIONI_PER_MODELLO.descrivi({ type: 'SALUTE_COMPUTER', operazione: 'sistema', _piano }), /Contratto/);
+  assert.equal((await Salute.rispondi(contratti, 'togli')).ok, true);
+  assert.deepEqual(['definitivo', 'firmato'].map((n) => existsSync(join(c.casa, `Documenti/Contratto ${n}.zip`))), [false, true]);
+  const zippati = await dimmi();
+  rmSync(a);
+  assert.equal((await Salute.rispondi(zippati, 'togli')).ok, false);
+  assert.deepEqual(await nomi(zippati), [], 'non resta lì uguale');
+  c.adesso += 32 * GIORNO;
+  await File.scaduti(join(userData, 'custodia-salute'), c.adesso);
+  assert.deepEqual(await nomi(contratti), [], 'non c\'è più niente da annullare');
+});
+
+test('«Non guardare più» si annulla, e «ho password in giro?» guarda adesso', async () => {
+  await letto();
+  c.scrivi('Desktop/password.txt', 'banca 1234');
+  await Azione.SALUTE_COMPUTER({ operazione: 'trovati', gruppo: 'password' });
+  await attendi(async () => (await messaggi()).length, 'risponde con ciò che sapeva ieri');
+  const { text, salute } = await ultimo();
+  assert.match(text, /dal nome contiene password/);
+  const acceso = async () => (await St.getSettings()).salute.password;
+  await Salute.rispondi(salute.id, 'mai');
+  assert.equal(await acceso(), false);
+  await Salute.rispondi(salute.id, 'annulla');
+  assert.equal(await acceso(), true);
+});
+
+test('ciò che parte da solo: quello di tutti gli utenti si dice, quello spento che torna si richiede, e una lettura a metà non inventa ritorni', async () => {
+  await St.updateSettings({ salute: { spazio: false } });
+  const tutti = ['Blender', 'Calcolatrice', 'WhatsApp'].map((nome) => ({ nome }));
+  Object.assign(c, { avvii: [{ id: 'a1', tipo: 'avvio', nome: 'Vecchio', mio: true, conosciuto: true }], programmi: tutti });
+  await giroDopo();
+  c.programmi = tutti.slice(0, 1);
+  c.avvii.push({ id: 'a2', tipo: 'avvio', nome: 'Ottimizzatore Pro', mio: false, conosciuto: false, ultimoUso: null }, { id: 'a3', tipo: 'avvio', nome: 'Aiutante', mio: true, conosciuto: true, ultimoUso: null });
+  await giroDopo();
+  c.programmi = tutti;
+  await giroDopo();
+  const detto = async () => { mattina(); await guardato2(); return await Salute.controlla() === 'detto' ? ultimo() : null; };
+  const primi = [await detto(), await detto()];
+  assert.equal(await detto(), null);
+  const pro = primi.find((m) => /Ottimizzatore Pro/.test(m.text));
+  await Salute.rispondi(pro.salute.id, 'avvio');
+  assert.deepEqual(c.aperti, ['ms-settings:startupapps']);
+  const mio = primi.find((m) => /Aiutante/.test(m.text));
+  assert.equal((await Salute.rispondi(mio.salute.id, 'spegni')).ok, true);
+  assert.equal(c.avvii.length, 2);
+  c.avvii.push({ id: 'a3', tipo: 'avvio', nome: 'Aiutante', mio: true, conosciuto: true });
+  await giroDopo();
+  assert.match((await detto()).text, /^\*Aiutante\* parte di nuovo da solo/);
+});
