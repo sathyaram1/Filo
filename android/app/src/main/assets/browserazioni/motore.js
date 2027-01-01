@@ -5,9 +5,8 @@
 (function (global) {
   'use strict';
 
-  // Leggere e navigare partono liberi a ogni livello; il carrello costa 1. Inviare un modulo, accedere e pagare costano 3,
-  // come «un modulo inviato» nella scala dei costi (src/shared/autonomia.js): a Normale, dopo una lettura, vogliono «conferma».
-  const COSTI = Object.freeze({ naviga: 0, carrello: 1, invio: 3, accesso: 3, acquisto: 3 });
+  // La scala dei costi di src/shared/autonomia.js. `account`: un'altra applicazione riceve l'accesso a un account dell'utente.
+  const COSTI = Object.freeze({ naviga: 0, carrello: 1, invio: 3, accesso: 3, acquisto: 4, account: 4 });
 
   const norma = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '')
     .toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
@@ -19,6 +18,11 @@
     accesso: /\b(accedi|accesso|login|log ?in|sign ?in|autenticati|continua con (google|apple|facebook|microsoft|github)|continue with (google|apple|facebook|microsoft|github))\b/,
     invio: /\b(invia(re)?|crea(re)?|pubblica(re)?|registrati|registrazione|iscriviti|conferma(re)?|prenota(re)?|salva(re)?|elimina(re)?|cancella(re)?|rimuovi|disiscriviti|send|submit|create|post|publish|sign ?up|register|book|reserve|save|delete|remove|confirm|unsubscribe)\b/,
   });
+  const DA_ACCOUNT = /\b((continua|accedi|entra|registrati|continue|log ?in|sign ?(in|up)) (con|with) (google|apple|facebook|microsoft|github)|autorizza(re)?|consenti (l')?accesso|authori[sz]e|(allow|grant) access)\b/;
+  // Quello che cancella può non recuperarsi, o togliere solo un filtro: dalla scritta non si sa.
+  const CANCELLA = /\b(elimina(re)?|cancella(re)?|rimuovi|delete|remove)\b/;
+  // Un pulsante che si limita a mostrare: su tutti gli altri che nessuna regola riconosce il codice non sa cosa succede.
+  const MOSTRA = /^(riproduci|play|pausa|pause|menu|cerca|search|chiudi|close|indietro|back|(mostra|vedi|leggi|show|see|read|view)( di piu| altro| altri| tutto| tutti| tutte| meno| more| all| less)?)$/;
   // Un pulsante che nomina l'acquisto, l'ordine o il pagamento in qualunque forma e lingua compra; uno che dice di
   // concludere compra se la pagina ha un prezzo. Non comprano l'ordinamento, lo storico, i dettagli, l'annullamento.
   const NOMINA_ACQUISTO = /\b(acquist[a-z]*|compra|comprare|comprar|compro|compre|paga|pagare|pagar|pago|pagamento|pagamenti|ordina|ordinare|ordine|ordinazione|order|buy|purchase|pay|payment|kaufen|kauf|kaufe|bestellen|bestellung|bestelle|bezahlen|zahlen|zahlungspflichtig\S*|kostenpflichtig\S*|acheter|achat|achetez|payer|payez|paiement|commander|commande|commandez|pedido|encomenda|encomendar)\b/;
@@ -117,6 +121,7 @@
     return (Array.isArray(t.riquadri) ? t.riquadri : []).some((s) => RIQUADRI_PAGAMENTO.test(String(s || '')));
   };
   const accessoConGoogle = (href) => /^https:\/\/accounts\.google\.com\/(o\/oauth2|signin|v3\/signin|servicelogin)/i.test(String(href || ''));
+  const contoAltrui = (href) => /^https:\/\/accounts\.google\.com\/o\/oauth2/i.test(String(href || ''));
 
   // Un link che porta soltanto a un altro documento: niente gestore scritto sull'elemento, niente scaricamento.
   function linkAltraPagina(x) {
@@ -147,7 +152,8 @@
 
   // → { genere, costo, perche }. `t` sono i tratti che il motore legge dell'elemento (motorePagina.js, `tratti`).
   // Con dati in sospeso un link verso un altro documento vale `perche: 'link diretto'`: il motore lo segue senza
-  // dare il clic alla pagina, così nessuno script lo usa per mandarli.
+  // dare il clic alla pagina, così nessuno script lo usa per mandarli. `perche: 'ignoto'`: nessuna regola lo riconosce, e
+  // quanto costa lo decide chi lo preme (sul PC vale 3 e lo rivede il guardiano); 'cancella' uguale.
   function classifica(t) {
     const x = t && typeof t === 'object' ? t : {};
     const scritta = norma([x.testo, x.valore].filter(Boolean).join(' '));
@@ -163,10 +169,11 @@
     if (pulsante && conPagamento(x) && (SCRITTE.invio.test(scritta) || x.inviaModulo)) return esito('acquisto', 'campi della carta');
     if (SCRITTE.carrello.test(scritta)) return esito('carrello', 'scritta');
     if (bottone && compraDallaScritta(scritta, x)) return esito('acquisto', 'scritta');
+    if (DA_ACCOUNT.test(scritta) || contoAltrui(x.href)) return { ...esito('accesso', 'account'), costo: COSTI.account };
     if (SCRITTE.accesso.test(scritta) || accessoConGoogle(x.href)) return esito('accesso', 'scritta');
     if (x.inviaModulo && x.modulo && Array.isArray(x.modulo.campi) && x.modulo.campi.some(campoPassword)) return esito('accesso', 'modulo con password');
     if (x.inviaModulo && !moduloDiRicerca(x.modulo)) return esito('invio', 'modulo');
-    if (pulsante && SCRITTE.invio.test(scritta)) return esito('invio', 'scritta');
+    if (pulsante && SCRITTE.invio.test(scritta)) return esito('invio', CANCELLA.test(scritta) ? 'cancella' : 'scritta');
     if (sceltaCheInvia(x)) return esito('invio', 'scelta che invia');
     // Quello che Filo ha scritto può partire da un clic qualunque («Avanti» fatto da un link, un pulsante fuori dal
     // modulo): finché c'è, chiede ogni clic tranne aprire un campo o un riquadro, avviare un video, andare altrove.
@@ -174,7 +181,8 @@
       if (linkAltraPagina(x)) return esito('naviga', 'link diretto');
       return esito('invio', 'dati scritti da Filo');
     }
-    return esito('naviga', '');
+    const innocuo = !bottone || x.espande || x.inviaModulo || MOSTRA.test(scritta) || RIFIUTA_COOKIE.test(scritta);
+    return esito('naviga', innocuo ? '' : 'ignoto');
   }
 
   // «12,99 €», «€ 1.234,56», «$12.99», «1,234.56 USD» → { importo, valuta } o null.
@@ -252,7 +260,7 @@
   global.SN_AGIRE_PAGINA = {
     COSTI, SCRITTE, PAGAMENTO, PAROLE_ARTICOLO, PREZZO_TESTO, classifica, sceltaCheInvia, credenziale, scontrino, prezzo,
     paginaDiPagamento, sitoDi, moduloDiRicerca, oltreIlTetto, fermoDalTetto, norma, generePrezzo, linkAltraPagina,
-    TETTO_MAX, tettoValido, spegne, RIFIUTA_COOKIE,
+    TETTO_MAX, tettoValido, spegne, RIFIUTA_COOKIE, chiedePagamento: conPagamento,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
 
