@@ -484,8 +484,7 @@
         if (NON_COPIANO.test(nome) || (nome === 'gio' && altre.length && altre[0].t === 'trash')) continue;
         if (/^(?:mkdir|md)$/.test(nome) && altre.length && altre.every((x) => (x.nudo && x.t === '-p') || arrivo({ t: `${x.t}/x` }))) continue;
         if (SPOSTANO[fam].test(nome)) { if (!sposta(nome, altre)) return null; continue; }
-        const aperti = altre.filter((x) => x.t);
-        if (APRONO.test(nome) && aperti.length === 1 && !aperti[0].t.startsWith('-') && SEMPLICE.test(ultimo(aperti[0].t))) continue;
+        if (apre(nome, altre)) continue;
       }
       for (const [i, p] of pezzi.entries()) {
         const q = { ...p, su: '' };
