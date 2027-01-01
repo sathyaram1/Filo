@@ -418,6 +418,10 @@ app.whenReady().then(async () => {
     setTimeout(() => { require('./services/unitaDiRete').avvia().catch(() => {}); }, 3000).unref?.();
     // #1982 — la tastiera su schermo lasciata aperta si riapre dov'era.
     require('./tastieraSchermo').ripristina(mainWindow).catch(() => {});
+    // #4306 — gli avvisi al centro leggono il computer vero: nelle prove li accende chi li prova, con uno finto.
+    if (process.env.NODE_ENV !== 'test' && !variabileDiProva('FILO_SMOKE')) {
+      setTimeout(() => { require('./services/avvisiCentro').avvia().catch((e) => console.warn('[Filo] avvisi al centro non avviati:', e?.message || e)); }, 2000).unref?.();
+    }
   });
   try { require('./cancellaTutto').annuncia(); } catch (_) {}
   // Chi è entrato in Filo quando l'accesso passava dal browser trova una volta l'invito a collegare YouTube, Gmail e
