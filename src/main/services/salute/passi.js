@@ -4,7 +4,6 @@
 'use strict';
 
 const SS = () => globalThis.SN_SALUTE_SISTEMA;
-const S = () => globalThis.SN_SALUTE;
 
 // Il copione si ferma da sé al suo massimo; questo vale se non risponde più.
 const GIOCO_MS = 2 * 60 * 1000;
