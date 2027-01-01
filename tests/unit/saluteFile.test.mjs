@@ -152,6 +152,12 @@ test('dei temporanei solo gli avanzi vecchi, e delle cache solo quelle note di u
   assert.equal(v.peso, 100);
   assert.equal((await File.togli(v, { dir: tmp, adesso: fra(8) })).ok, true);
   assert.deepEqual(readdirSync(tmp).sort(), ['disegno.dwg', 'misto']);
+  writeFileSync(join(tmp, 'dati.log'), 'vecchio');
+  const [log] = await File.temporanei(tmp, fra(8));
+  writeFileSync(join(tmp, 'dati.log.tmp'), 'di oggi');
+  assert.equal((await File.togli(log, { dir: tmp, adesso: fra(8) })).ok, true);
+  assert.equal(existsSync(join(tmp, 'dati.log')), false);
+  assert.equal(readFileSync(join(tmp, 'dati.log.tmp'), 'utf8'), 'di oggi', 'il file accanto col nome simile non si sovrascrive');
 
   const casa = cartellaTemporanea('filo-salute-casa-');
   const R = File.radici({}, casa);
