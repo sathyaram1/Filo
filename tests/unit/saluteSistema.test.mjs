@@ -78,6 +78,7 @@ test('un programma aggressivo mai usato si toglie col sì generale; usato o senz
   assert.equal(smista(opera()), 'tolto');
   for (const [perche, p, o] of [
     ['usato una volta', opera(), { uso: [altroUso, { nome: '{6D80}\\Opera\\opera.exe', quando: ORA - 20 * MESE }] }],
+    ...['{9E3995AB}\\TaskBar\\Opera Browser.lnk', '{A77F5D77}\\Browser Opera.lnk', 'OperaSoftware.OperaWebBrowser.1712345678'].map((nome) => [`usato, scritto come ${nome}`, opera(), { uso: [altroUso, { nome, quando: ORA }] }]),
     ['aperto, ma senza la data', opera(), { uso: [altroUso, { nome: '{6D80}\\Opera\\opera.exe', quando: 0 }] }],
     ['l\'uso non si legge', opera(), { uso: [] }],
     ['ci sono altri account, e il loro uso non si vede', opera(), { altri: 1 }],
