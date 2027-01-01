@@ -21,10 +21,7 @@
   const lettore = window.SN_FOTO_VISTA.crea({
     radice: document.getElementById('lettore'),
     sfoglia: (verso) => { if (!id) return false; vicina(verso); return true; },
-    voci: () => (id ? [
-      { nome: 'Mostra nella cartella', icona: 'cartella', fa: () => disco('mostra') },
-      ...(lettore.sessione() && lettore.sessione().modificata() ? [{ nome: 'Sostituisci l\'originale', icona: 'sostituisci', fa: sostituisci }] : []),
-    ] : []),
+    file: () => (id ? { sostituisci, mostra: () => disco('mostra') } : null),
   });
   lettore.img.id = 'foto';
 
