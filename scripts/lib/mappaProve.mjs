@@ -131,8 +131,8 @@ export function costruisciMappa({ registrazioni, sorgente, root, durate = new Ma
   };
 }
 
-// Il codice che gira nelle pagine, registrato ognuno da un aggancio suo (copertura-prove.mjs).
-const NELLE_PAGINE = [['src/pages/', 'le pagine di Filo'], ['src/renderer/', 'la barra'], ['src/content/', 'i siti']];
+// Il codice che gira solo nelle pagine (src/content/ no: qualche suo modulo lo carica anche il main).
+const NELLE_PAGINE = [['src/pages/', 'le pagine di Filo'], ['src/renderer/', 'la barra'], ['src/preload/page-preload.js', 'i siti']];
 
 /**
  * Cosa manca a una mappa appena fatta, in frasi: le parti della suite senza registrazioni, e le pagine dove nessuna prova
