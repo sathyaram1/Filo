@@ -569,7 +569,7 @@ test('chiesta a parole col solo nome, la carta di sinistra si trova: la richiest
   // Le istruzioni generali mandano anche le carte di sinistra allo strumento delle carte. La riga la scrive il catalogo
   // (carteHome.mappa): si prova il senso (carte, avvisi compresi, che si tolgono), non la frase.
   const istruzioni = String((await app.evaluate(() => globalThis.__letti[0][0].content)) || '');
-  expect(istruzioni).toMatch(/a sinistra le carte\b[^\n]*avvisi[^\n]*la × la toglie/);
+  expect(istruzioni).toMatch(/a sinistra le carte\b[^\n]*avvisi[^\n]*× → via/);
   expect(istruzioni).not.toMatch(/si tolgono togliendo la cosa/);
   // La riga di attività nomina la carta tolta davvero, non l'Editor che ha «documento» fra i suoi nomi.
   await page.getByText('Ha sistemato 2 carte della home').click();
