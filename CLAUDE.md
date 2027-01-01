@@ -83,7 +83,7 @@ Ricostruisci **l'intento** e completa ciò che implica.
 - **Trade-off di costo** (contro velocità o qualità, o fra risorse tecniche come memoria e tempi): lo decidi tu, coi
   numeri; sui modelli col metodo di `filo_design.txt` § GESTIONE DEI MODELLI. Nel report una riga.
 - **All'owner si chiede solo l'elenco chiuso** di `SPEC-DOMANDE.md` § 3.1. Il resto (anche interfaccia,
-  ottimizzazione, un modello dentro la politica) no: prendi l'opzione che consiglieresti e dillo in una riga del report.
+  ottimizzazione, un modello dentro la politica) non si chiede: prendi l'opzione che consiglieresti e dillo in una riga del report.
 - **Gusto che si prova**: `patterns/il-gusto-che-costa-poco-si-mette-in-prova.md`.
 
 ## Verifica: niente "fatto" senza aver eseguito
