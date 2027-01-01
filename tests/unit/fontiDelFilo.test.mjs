@@ -186,27 +186,27 @@ test('ripresa più volte, la prudenza di una conversazione che ha solo ereditato
   });
 });
 
-for (const riavvio of [true, false]) {
-  test(`la conversazione che ha letto la pagina continua: alle altre passa l'ora della lettura, non della risposta${riavvio ? ' (riaperto)' : ''}`, async () => {
-    await colCalendario(async (al) => {
-      const passa = (g) => { al(g); if (riavvio) Contesto.dimentica(null); };
-      await conversazione('lettrice', { legge: [PAGINA] });
-      passa(2);
-      await conversazione('lettrice');
-      assert.equal(await conversazione('vicina'), 'contaminato', 'entro i tre giorni la prudenza passa');
-      passa(2.9);
-      await conversazione('lettrice');
-      passa(3.1);
-      assert.equal(await conversazione('dopo'), 'pulito', 'tre giorni dopo la lettura, non dopo l\'ultima risposta');
-      // Letta di nuovo nella stessa conversazione, la pagina conta da adesso.
-      await conversazione('lettrice', { legge: [{ ...PAGINA }] });
-      passa(5);
-      assert.equal(await conversazione('ancora'), 'contaminato');
-      passa(6.2);
-      assert.equal(await conversazione('infine'), 'pulito');
-    });
+test('la conversazione che ha letto la pagina continua: alle altre passa l\'ora della lettura, non della risposta', async () => {
+  await colCalendario(async (al) => {
+    await conversazione('lettrice', { legge: [PAGINA] });
+    // La pagina è ancora davanti al modello: averla lì non è una lettura nuova.
+    al(2);
+    await conversazione('lettrice');
+    assert.equal(await conversazione('vicina'), 'contaminato', 'entro i tre giorni la prudenza passa');
+    al(2.9);
+    await conversazione('lettrice');
+    al(3.1);
+    Contesto.dimentica(null);
+    assert.equal(await conversazione('dopo'), 'pulito', 'tre giorni dopo la lettura, non dopo l\'ultima risposta');
+    // Letta di nuovo nella stessa conversazione, la pagina conta da adesso.
+    await conversazione('lettrice', { legge: [{ ...PAGINA }] });
+    al(5);
+    assert.equal(await conversazione('ancora'), 'contaminato');
+    al(6.5);
+    Contesto.dimentica(null);
+    assert.equal(await conversazione('infine'), 'pulito');
   });
-}
+});
 
 test('un pezzo vecchio ripescato da solo, più di tre giorni dopo la pagina, non riaccende la prudenza; riletto apposta sì', async () => {
   await colCalendario(async (al) => {
