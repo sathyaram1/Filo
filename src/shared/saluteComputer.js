@@ -251,7 +251,7 @@
     if (usati.some((s) => !v[s])) return '';
     if (piano.libera && !usati.includes('LIBERA')) return '';
     if (piano.avvii && !usati.includes('AVVII')) return '';
-    if (/\d/.test(frase.replace(/windows 1[01]/gi, '')) || /https?:|www\.|[<>`#]|\]\(/.test(frase)) return '';
+    if (/\d/.test(frase.replace(/windows 1[01]/gi, '')) || /https?:|www\.|[<>`#{}|]|\]\(/.test(frase)) return '';
     return frase.replace(/\[([^\]]*)\]/g, (_, s) => v[s]);
   }
   function fraseDelCodice(piano, lettura) {
