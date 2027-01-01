@@ -994,7 +994,7 @@
     }
     for (const x of Array.isArray(letti) ? letti : []) if (x && x.valore) candidati.push(x);
     const scritte = parole ? formeDi(parole) : null;
-    const ferma = (regola, fonte) => ({ ...niente, blocca: true, regola, frase: `${verbo}: conteneva ${LETTI[regola] || LETTI.codice} ${fonte || 'da fuori'}` });
+    const ferma = (regola, fonte) => ({ ...valutaAvvisi(tipo, action, avvisi, niente), blocca: true, letto: true, regola, frase: `${verbo}: conteneva ${LETTI[regola] || LETTI.codice} ${fonte || 'da fuori'}` });
     // Un codice riscritto in un campo del sito che lo mostra (il numero di un ordine, un codice sconto) non dice al sito
     // niente di nuovo: chiede l'OK. `_hostArrivo` lo scrive il main (azioni/pagina.js). Una password no: resta ferma.
     const dalSitoStesso = tipo === 'SCRIVI_NELLA_PAGINA' && action._hostArrivo ? fonteDallaPagina(action._hostArrivo) : '';
