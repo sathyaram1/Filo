@@ -184,7 +184,7 @@
     if (st.salute.tipo === 'proposta' && st.vista.stato === 'proposta') {
       return [voce('close', 'Non adesso', () => dopo(manda('no', { id }))), voce('blocked', 'Non propormelo più', () => dopo(manda('no', { id, sempre: true })))];
     }
-    if (st.salute.tipo === 'dubbio' && st.vista.stato === 'attesa') return [voce('bellOff', 'Non chiedermelo più', () => dopo(manda('dubbio', { id, voce: dubbio, risposta: 'mai' })))];
+    if (st.salute.tipo === 'dubbio' && st.vista.stato === 'attesa') return [voce('blocked', 'Non chiedermelo più', () => dopo(manda('dubbio', { id, voce: dubbio, risposta: 'mai' })))];
     return [];
   }
   const rileggiId = (id) => Promise.all([...bolle.entries()].filter(([b, s]) => b.isConnected && (id === '*' || s.salute.id === id)).map(([b]) => rileggi(b)));
