@@ -519,6 +519,9 @@ async function riaccendi(v) {
   if (r.ok) delete stato.spenti[v.id];
   return r.ok;
 }
+const NON_TORNA = {
+  installatore: 'gli installatori si riscaricano', windows: 'gli aggiornamenti di Windows restano', programma: 'i programmi tolti si reinstallano dal tasto destro sulla riga', driver: 'i driver tornano uno per uno, dal tasto destro sulla riga', bios: 'il BIOS resta quello nuovo',
+};
 // Rimette file e avvii di un piano, o solo quelli nominati. Ciò che non torna lo dice.
 async function annulla(id, { voce = '' } = {}) {
   await carica();
