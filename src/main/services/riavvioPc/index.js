@@ -630,7 +630,7 @@ function allUscita() {
 }
 
 module.exports = {
-  CHIAVE, CARTA, RIGA, imposta, giro, chiedi, conferma, lascia, piuTardi, ricorda, programma, comeVa, vai, resta, riprova, conStato, vista,
+  CHIAVE, CARTA, RIGA, imposta, giro, chiedi, conferma, lascia, piuTardi, ricorda, programma, disdici, comeVa, vai, resta, riprova, conStato, vista,
   allAvvio, appenaRiavviato, dopoIlRiavvio, avvia, cambiata, allUscita,
   _azzera() { st = null; vivo = FERMO(); visto = { perche: [], aperti: [], scade: null }; misura = null; quietoDa = null; alLavoro = []; riavviato = false; inGiro = null; corsa += 1; tieniSveglio(false); },
 };
