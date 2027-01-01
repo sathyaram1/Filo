@@ -59,7 +59,7 @@ Un esito lungo arriva a pagine e dice quante sono; il modello decide se chiedere
 
 ## Le costanti
 
-I valori di serie stanno in `src/shared/filoContesto.js`. Li cambiano l'owner nei modelli predefiniti e l'utente nelle Preferenze. I tetti di parte fissa e strumenti valgono per chi scrive Filo e li tiene `tests/unit/tettiDelContesto.test.mjs`: senza, il prompt ricresce in silenzio.
+I valori di serie stanno in `src/shared/filoContesto.js`. Li cambiano l'owner nei modelli predefiniti e l'utente nelle Preferenze. I tetti di parte fissa e strumenti valgono per chi scrive Filo e li tiene `tests/unit/tettiDelContesto.test.mjs`: sono larghi, e fermano un blocco intero finito per errore nel prompt di ogni messaggio. Una funzione nuova non li alza. Il limite vero sono i 100.000 token della richiesta intera, nello stesso file: oltre, il listino di Anthropic costa cinque volte tanto.
 
 ## Fornitore e chiavi
 
