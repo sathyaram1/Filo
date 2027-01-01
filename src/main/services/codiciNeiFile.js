@@ -69,8 +69,10 @@ function annota(file, valori, trasformato = false) {
   const prima = T.get(file);
   const tutti = new Map([...(prima ? prima.valori : []), ...valori].map(({ valore, regola }) => [`${regola}:${valore}`, { valore, regola }]));
   const ora = Date.now();
+  // Un archivio già fatto resta fatto, anche se un comando dopo lo nomina di nuovo.
+  const tiene = prima && (!trasformato || (prima.trasformato && natoDa(statDi(file), prima.quando)));
   T.delete(file);
-  T.set(file, { valori: [...tutti.values()], primo: prima ? prima.primo : ora, quando: trasformato || !prima ? ora : prima.quando, trasformato: trasformato || !!(prima && prima.trasformato) });
+  T.set(file, { valori: [...tutti.values()], primo: prima ? prima.primo : ora, quando: tiene ? prima.quando : ora, trasformato: trasformato || !!(prima && prima.trasformato) });
   while (T.size > MAX_TRACCE) T.delete(T.keys().next().value);
   SegretiLetti.salvaPresto();
 }
