@@ -101,7 +101,7 @@ $vivi = @()
 
 function Occupato { (($null -ne $script:aperto) -and -not $script:aperto.IsCompleted) -or (@($script:vivi | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue }).Count -gt 0) }
 function InTempo([string]$codice, $dati, [int]$secondi) {
-  $s = [hashtable]::Synchronized(@{ fase = 'prepara'; esito = $null })
+  $s = [hashtable]::Synchronized(@{ fase = 'prepara'; basta = $false; esito = $null })
   $ps = [PowerShell]::Create()
   $null = $ps.AddScript($codice).AddArgument($s).AddArgument($dati)
   $h = $ps.BeginInvoke()
