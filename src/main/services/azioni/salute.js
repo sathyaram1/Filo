@@ -63,7 +63,10 @@ function perModello(o) {
   }
   if (o.operazione === 'stato') return `Piano: ${o.stato || 'nessuno'}. File tenuti da parte: ${o.inCustodia}. Programmi spenti all'accensione: ${o.spenti}. Cose da non toccare: ${o.daNonToccare}.${nomi('Programmi nel piano o già spenti', o.nomi)}`;
   if (o.operazione === 'sistema') return o.cambiato ? 'Dall\'ultima volta qualcosa è cambiato: il messaggio dice il piano di adesso e aspetta un altro sì. Non ho toccato niente.' : 'Partito: avanza nel suo messaggio, e alla fine arriva il resoconto. Rispondi in poche parole.';
-  if (o.operazione === 'lascia') return `Fatto: il messaggio è già aggiornato${o.quanti ? ` (${o.quanti} ${o.quanti === 1 ? 'voce tolta' : 'voci tolte'} dal piano)` : '. Nel piano non c\'era niente con quel nome, e d\'ora in poi non lo proporrò'}. Una riga basta.`;
+  if (o.operazione === 'lascia') {
+    const gia = o.gia ? ` ${o.gia === 1 ? 'Una cosa con quel nome era già stata tolta' : `${o.gia} cose con quel nome erano già state tolte`} prima che lo dicesse: diglielo, e con operazione "rimetti" torna ciò che è ancora da parte.` : '';
+    return `Fatto: il messaggio è già aggiornato${o.quanti ? ` (${o.quanti} ${o.quanti === 1 ? 'voce tolta' : 'voci tolte'} dal piano)` : o.gia ? ', e d\'ora in poi non lo proporrò' : '. Nel piano non c\'era niente con quel nome, e d\'ora in poi non lo proporrò'}.${gia} Una riga basta.`;
+  }
   if (o.operazione === 'rimetti') return `Rimesso al suo posto: ${o.quanti}.`;
   return o.testo || 'Fatto.';
 }
