@@ -250,8 +250,18 @@
       x = Math.max(8, window.innerWidth - 250);
       y = 86;
     }
+    ultimoMenu = { x, y };
     api.popupMenu(entries, x, y, opzioni);
   }
+
+  // La versione installata, accanto a «Novità» (#4296).
+  let versioneFilo = '';
+  if (MSG_FILO.AGGIORNAMENTO_IN_BREVE) {
+    api.message({ type: MSG_FILO.AGGIORNAMENTO_IN_BREVE }).then((r) => { if (r && r.ok && r.versione) versioneFilo = String(r.versione); }).catch(() => {});
+  }
+  const copiaVersione = () => api.message({ type: MSG_FILO.COPY_TEXT_TO_CLIPBOARD, text: versioneFilo })
+    .then((r) => NOTIFS.show(r && r.ok ? `Versione ${versioneFilo} copiata` : 'Copia non riuscita', { tipo: 'versione_copiata' }))
+    .catch(() => {});
 
   settingsBtn.addEventListener('click', () => showNativeMenu(settingsBtn, buildSettings(), { prepara: 'impostazioni' }));
   // Lo stato di adesso; una copia scaduta il main la rilegge in sottofondo e annuncia il cambio.
