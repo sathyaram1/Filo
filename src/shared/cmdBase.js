@@ -92,6 +92,9 @@
     return fuori.includes('$[') || fuori.replace(/["'\\]/g, '').includes('$[');
   }
 
+  // Letture solo dove le esegue la shell stessa: in PowerShell e cmd sono un programma qualsiasi.
+  const SOLO_POSIX = new Set(['test', '[', 'true', 'false', ':', 'break', 'continue']);
+
   // Sola lettura, nessun effetto sullo stato: livello 1.
   const LEVEL1 = new Set([
     // `cd` cambia solo la cartella di lavoro ed è la primitiva di navigazione dell'assistente:
