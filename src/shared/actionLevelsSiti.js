@@ -79,7 +79,8 @@
       // Aprire un link costa 1; 2 quando l'indirizzo l'ha scritto il modello o porta fuori dati che il modello aveva
       // davanti (`_nonCompare`, `_exfil`: li scrive il main, src/shared/urlExfil.js, mai l'LLM). `cerca`, la ricerca
       // dell'Aiuto, porta fuori testo della pagina: può solo alzare il costo, chi lo forgia non ottiene niente.
-      costo: (a) => costoIndirizzo(a, a && a.cerca ? 2 : 1),      uscita: indirizzoCheEsce,
+      costo: (a) => costoIndirizzo(a, a && a.cerca ? 2 : 1),
+      uscita:indirizzoCheEsce,
       describe: (a) => {
         const url = indirizzoDi(a) || 'una pagina';
         const N0 = global.SN_URL_NAV;
@@ -112,7 +113,8 @@
       // la query trasporta FUORI un segreto (memoria, o ciò che il modello ha
       // letto nel turno) sale a costo 2, e il popup mostra la query. Il
       // flag `_exfil` lo calcola il main (→ urlExfil.js); mai l'LLM.
-      costo: (a) => (a && a._exfil ? 2 : 0),      uscita: (a) => String((a && (a.query ?? a.q ?? a.testo ?? a.text)) || ''),
+      costo: (a) => (a && a._exfil ? 2 : 0),
+      uscita:(a) => String((a && (a.query ?? a.q ?? a.testo ?? a.text)) || ''),
       describe:(a) => {
         const q = a.query || a.q || a.testo || a.text || '';
         if (a && a._exfil) {
@@ -126,7 +128,8 @@
     // #2272 — come CERCA_WEB: la ricerca porta fuori la sua query, e il main alza il costo se ci viaggia un segreto.
     // Con `sfondo` cambia anche lo sfondo della home (#3498): costo 1, come IMPOSTA_ESTETICA.
     IMMAGINI_WEB: {
-      costo: (a) => (a && a._exfil ? 2 : modoSfondo(a) ? 1 : 0),      uscita: (a) => ricercaImmaginiDi(a),
+      costo: (a) => (a && a._exfil ? 2 : modoSfondo(a) ? 1 : 0),
+      uscita:(a) => ricercaImmaginiDi(a),
       describe:(a) => {
         const q = ricercaImmaginiDi(a);
         if (a && a._exfil) {
@@ -159,7 +162,8 @@
     LEGGI_PAGINA: {
       // Leggere è sola lettura, ma scaricare è una richiesta che esce: costa come aprire lo stesso indirizzo (NAVIGA).
       // La scheda già aperta si legge senza uscire: resta in chat. `_nonCompare` ed `_exfil` li scrive il main, mai l'LLM.
-      costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),      uscita: indirizzoCheEsce,
+      costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),
+      uscita:indirizzoCheEsce,
       describe:(a) => {
         const url = indirizzoDi(a);
         if (!url && a && a.scheda) return ['Leggere la pagina aperta nella scheda ', cit(a.scheda)];
@@ -181,7 +185,8 @@
     },
     TRASCRIVI_MEDIA: {
       // Come LEGGI_PAGINA: scarica un indirizzo (o legge la scheda aperta) e il parlato è testo di uno sconosciuto (#519).
-      costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),      uscita: indirizzoCheEsce,
+      costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),
+      uscita:indirizzoCheEsce,
       describe:(a) => {
         const url = indirizzoDi(a);
         if (!url && a && a.scheda) return ['Trascrivere l\'audio della scheda ', cit(a.scheda)];
@@ -201,7 +206,8 @@
     RITAGLIA_VIDEO: {
       // #3076 — scarica il video come TRASCRIVI_MEDIA e ne salva dei pezzi nei Download: ogni file resta lì, da aprire
       // o cancellare. Nell'esito non torna testo del sito, solo tempi e i titoli scelti dal modello.
-      costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),      uscita: indirizzoCheEsce,
+      costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),
+      uscita:indirizzoCheEsce,
       describe: (a) => {
         const url = indirizzoDi(a);
         const n = Array.isArray(a && a.pezzi) ? a.pezzi.length : 0;
