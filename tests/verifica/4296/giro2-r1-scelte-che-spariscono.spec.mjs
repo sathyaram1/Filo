@@ -39,7 +39,7 @@ for (const [cosa, html, gesto] of [
   test(`r1 ferma l'aggiornamento: ${cosa}`, async ({ app, openTab, testServer }) => {
     const p = await testServer.openReady(openTab, `<title>Modulo</title>${html}`);
     expect(await impedimento(app)).toBe(null);
-    await gesto(p);
+    await gesto(p, app);
     await expect.poll(() => impedimento(app), { timeout: 5_000 }).toBe('testo');
   });
 }
