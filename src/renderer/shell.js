@@ -262,7 +262,7 @@
   const copiaVersione = () => api.message({ type: MSG_FILO.COPY_TEXT_TO_CLIPBOARD, text: versioneFilo })
     .then((r) => !!(r && r.ok), () => false)
     .then((ok) => (ok ? NOTIFS.show(`Versione ${versioneFilo} copiata`, { tipo: 'versione_negli_appunti' })
-      : avvisoErrore('Non sono riuscito a copiare la versione: riprova', 'appunti_non_scritti')));
+      : avvisoErrore('Gli appunti non si sono lasciati scrivere: riprova', 'appunti_non_scritti')));
 
   settingsBtn.addEventListener('click', () => showNativeMenu(settingsBtn, buildSettings(), { prepara: 'impostazioni' }));
   // Lo stato di adesso; una copia scaduta il main la rilegge in sottofondo e annuncia il cambio.
