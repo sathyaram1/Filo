@@ -60,7 +60,7 @@ async function siPuoChiedere({ url, pagine }) {
 // Vero o falso; null se non si può chiedere, o il modello non risponde.
 async function perderebbe(pagina) {
   try {
-    if (!(await siPuoChiedere(pagina.url))) return null;
+    if (!(await siPuoChiedere(pagina))) return null;
     const { Gate } = require('./impostazioniEffettive');
     const messages = [
       { role: 'system', content: ISTRUZIONI },
