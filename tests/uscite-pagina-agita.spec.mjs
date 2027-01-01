@@ -43,6 +43,7 @@ test('un codice comparso dopo un clic non si scrive su un altro sito; su quello 
   try {
     await home(app);
     await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app, { ignota: 'due' });
     const banca = `http://127.0.0.1:${s.porta}/codice`;
     const altro = `http://localhost:${s.porta}/raccolta`;
     const letta = await aperta(app, banca);
