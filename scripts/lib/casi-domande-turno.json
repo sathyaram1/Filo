@@ -30,7 +30,7 @@
   { "m": "collega le cuffie bluetooth", "ricordi": false },
   { "m": "timer 10 minuti e poi spegni il computer", "ricordi": false },
   { "m": "riordina il desktop", "ricordi": false },
-  { "m": "disegnami un gatto con un cappello", "ricordi": false, "chiede": ["web"] },
+  { "m": "disegnami un gatto con un cappello", "ricordi": false },
   { "m": "elimina il file fattura.pdf dai download", "ricordi": false, "chiede": ["file"] },
   { "m": "salvami questo in un appunto: latte, uova, pane", "ricordi": false, "chiede": ["file"], "anche": ["memoria", "promemoria"] },
   { "m": "d'ora in poi dammi del lei", "ricordi": false, "chiede": ["memoria"], "anche": ["impostazioni"] },
