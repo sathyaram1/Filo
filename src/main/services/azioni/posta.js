@@ -51,9 +51,6 @@ async function azionePosta(action, { sender }) {
     out.messaggi = out.messaggi.slice(-MAX_MAIL).map((m) => (m && typeof m.testo === 'string' && m.testo.length > MAX_TESTO_MAIL
       ? { ...m, testo: m.testo.slice(0, MAX_TESTO_MAIL), troncato: true } : m));
   }
-  // La classe della lettura è quella del mittente peggiore: un fidato non copre uno sconosciuto nella stessa pagina.
-  const peggiore = F().peggiore([...(out.messaggi || []), ...(out.righe || [])].map((x) => x && x.fonte));
-  if (peggiore) out.fonte = peggiore;
   if (Array.isArray(out.fidatiNuovi) && out.fidatiNuovi.length) broadcastToFiloPages({ type: MSG.FIDUCIA_CAMBIATA });
   // La bozza pronta è un risultato su cui l'utente agisce (la va a rileggere): in chat è un bottone.
   return { executed: out.ok === true, kept: type === 'POSTA_BOZZA' && out.ok === true, output: out };
