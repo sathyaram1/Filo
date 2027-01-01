@@ -167,7 +167,7 @@
       }, s)));
     }
 
-    function dopoIlCambio(n, s, cs) {
+    function dopoIlCambio(n, s, cs, da) {
       const verso = n.parole.slice(1).map(testoDellaParola);
       const via = programOf(testoDellaParola(n.parole[0]) || '');
       if (torna && via === 'popd') return [s.pila && s.pila.length ? { ...s, c: s.pila[0], vecchia: s.c, pila: s.pila.slice(1) } : s];
