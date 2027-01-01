@@ -120,6 +120,7 @@
     return (Array.isArray(t.riquadri) ? t.riquadri : []).some((s) => RIQUADRI_PAGAMENTO.test(String(s || '')));
   };
   const accessoConGoogle = (href) => /^https:\/\/accounts\.google\.com\/(o\/oauth2|signin|v3\/signin|servicelogin)/i.test(String(href || ''));
+  const contoAltrui = (href) => /^https:\/\/accounts\.google\.com\/o\/oauth2/i.test(String(href || ''));
 
   // Un link che porta soltanto a un altro documento: niente gestore scritto sull'elemento, niente scaricamento.
   function linkAltraPagina(x) {
