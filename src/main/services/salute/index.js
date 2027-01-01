@@ -312,7 +312,7 @@ async function annulla(id, { voce = '' } = {}) {
       if (r.ok) { v.tornata = true; v.nome = r.nome; v.percorso = r.percorso; tornati.file += 1; } else persi += 1;
     } else nonTornano.add(v.tipo === 'installatore' ? 'gli installatori si riscaricano' : 'le cache se le ricreano i programmi');
   }
-  if (!voce &&(tornati.file || tornati.avvii)) { p.stato = 'annullato'; _dip.conta('annullata'); }
+  if (!voce && (tornati.file || tornati.avvii)) { p.stato = 'annullato'; _dip.conta('annullata'); }
   const pezzi = [tornati.file ? (tornati.file === 1 ? 'un file' : `${tornati.file} file`) : '', tornati.avvii ? (tornati.avvii === 1 ? 'un programma che parte da solo' : `${tornati.avvii} programmi che partono da soli`) : ''].filter(Boolean);
   const testo = `${pezzi.length ? `Ho rimesso ${pezzi.join(' e ')}.` : 'Non c\'era più niente da rimettere.'}${nonTornano.size ? ` Il resto non torna: ${[...nonTornano].join(', ')}.` : ''}${persi ? ` ${persi === 1 ? 'Una cosa non mi è riuscito rimetterla' : `${persi} cose non mi è riuscito rimetterle`}: riprova da Preferenze, «Tolti da Filo».` : ''}`;
   if (!voce) p.dopoAnnulla = testo;
