@@ -478,7 +478,9 @@
   // L'interprete legge il programma dallo standard input: senza un file da lanciare né un codice scritto lì.
   function leggeLoStdin({ prog, resto }) {
     if (ESEGUE_IL_TESTO.has(prog)) return prog !== 'source' && prog !== '.' ? true : resto.includes('/dev/stdin');
-    if (!INTERPRETI.has(prog)) return false;
+    if (!P.eInterprete(prog)) return false;
+    // awk ha il suo programma fra le parole: dall'ingresso lo legge solo con `-f -`.
+    if (prog.endsWith('awk')) return /(?:^| )(?:-f|--file)[ =]?(?:-|\/dev\/stdin)(?: |$)/.test(resto.join(' '));
     for (let i = 0; i < resto.length; i++) {
       const t = resto[i];
       if (t === '-' || t === '-s' || t === '--') return true;
