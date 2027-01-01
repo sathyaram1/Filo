@@ -24,9 +24,9 @@
         aiuto: 'giorni 1-90 (ogni quanto Filo riguarda il computer, mentre non lo usi)',
         keys: ['salute_ogni_giorni', 'ogni quanto guarda il computer', 'giorni fra i controlli del computer', 'salute.ognigiorni'],
         build(v) {
-          const t = String(v == null ? '' : v).replace(/^\s*ogni\s+/i, '');
-          const n = /settiman/i.test(t) ? (parseItalianNumber(t) || 1) * 7 : /mes[ei]/i.test(t) ? (parseItalianNumber(t) || 1) * 30 : parseItalianNumber(t);
-          if (!Number.isFinite(n)) return null;
+          // «ogni settimana» è una sola.
+          const n = durataDetta(String(v == null ? '' : v).replace(/^\s*ogni\s+/i, '').replace(/^(?=settimana|mese|giorno)/i, '1 '), 'g');
+          if (n == null || n.rifiuto) return n;
           const [min, max] = global.SN_SALUTE.LIMITI.ogniGiorni;
           if (n < min || n > max) return { rifiuto: `${Math.round(n)} giorni è fuori dai limiti: da ${min} a ${max} giorni` };
           return { partial: { salute: { ogniGiorni: Math.round(n) } }, label: `Salute del computer, ogni quanto guarda → ${Math.round(n)} giorni` };
