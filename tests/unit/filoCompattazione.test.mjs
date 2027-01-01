@@ -56,7 +56,6 @@ function azzera({ chiama = null, memorie = [], guardiano = 'passa' } = {}) {
   const chiamate = [];
   Comp.imposta({
     cartella: () => join(cartella, 'filo'),
-    livello: async () => ({ livello: 'default' }),
     applicaMemoria: async (t, o) => { scritte.push(t); fontiScritte.push((o && o.fonti) || []); opzioniScritte.push(o); return true; },
     esamina: async (ps) => { for (const p of ps) if (guardiano === 'passa') await Comp.decidi(p.id, true, { daSola: true }); else Comp.finitoEsame(p.id); },
     chiama: chiama || (async ({ messages }) => {
