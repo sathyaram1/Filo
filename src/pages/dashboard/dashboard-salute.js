@@ -78,7 +78,7 @@
     if (v.stato === 'scelta') return [['Togli quelli scelti', 'scegli', 'Gli altri restano, e non te li chiedo più']];
     if (AZIONI[v.stato]) return [AZIONI[v.stato]];
     if (v.tipo !== 'resoconto') return [];
-    return [...(v.riavvio ? [['Riavvia ora', 'riavvia', 'Salva prima i lavori aperti. Puoi anche farlo più tardi, quando spegni']] : []), ...(v.annulla ? [['Annulla', 'annulla', 'Rimetto file e programmi com\'erano']] : [])];
+    return [...(v.riavvio ? [['Riavvia ora', 'riavvia', 'Salva prima i lavori aperti. Puoi anche farlo più tardi, quando spegni']] : []), ...(v.riprova ? [['Riprova', 'riprova', 'Rifaccio solo ciò che non è riuscito']] : []), ...(v.annulla ? [['Annulla', 'annulla', 'Rimetto file e programmi com\'erano']] : [])];
   }
   const quando = (ts) => new Date(ts).toLocaleString('it-IT', { ...(new Date(ts).toDateString() === new Date().toDateString() ? {} : { weekday: 'long' }), hour: '2-digit', minute: '2-digit' });
   function nota(v) {
