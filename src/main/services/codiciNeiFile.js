@@ -10,6 +10,7 @@ const SegretiLetti = require('./segretiLetti');
 const { combacia, dentro } = require('./nomiConJolly');
 
 const MAX_PEZZO = 1024 * 1024;
+const VOCE_ZIP = Buffer.from('PK\x03\x04', 'latin1');
 const MAX_TRACCE = 5000;
 // Un codice più corto combacia per caso con un anno o un prezzo: di lui si riconoscono il file e le sue copie identiche.
 const MIN_CERCATO = 6;
