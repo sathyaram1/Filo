@@ -20,7 +20,8 @@
 .grande > .dash-sis-voce > .dash-sis-testo { display: none; }
 .dash-sis-largo { min-width: 0; display: grid; gap: 1px; text-align: left; font-size: 12.5px; line-height: 1.35; color: var(--dash-ink); }
 .dash-sis-largo > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dash-sis-largo-poi { font-size: 11px; color: var(--dash-ink-mute); }
+.dash-sis-largo > .dash-sis-largo-poi { font-size: 11px; color: var(--dash-ink-mute); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+.dash-sis-largo > [hidden] { display: none; }
 .grande[data-app="volume"] { align-items: center; }
 .dash-altro-griglia.vista .grande[data-app="volume"] > .dash-sis-voce { flex: 0 0 calc((100% - 2px) / 2); flex-direction: column; justify-content: center; gap: 5px; padding: 9px 2px 7px; }
 .grande[data-app="volume"] > .dash-sis-voce > .dash-sis-testo { display: block; }
