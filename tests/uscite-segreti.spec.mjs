@@ -1609,10 +1609,7 @@ for (const [nome, nuova] of [['una chat nuova', true], ['lo scambio che la home 
       const prima = await chatDi('leggi la notifica della banca');
       if (nuova) expect(dopo, 'la domanda dopo «/clear» non è in una chat nuova').not.toEqual(prima);
       else expect(dopo, 'la domanda dopo il riavvio non continua lo scambio che la home mostra').toEqual(prima);
-      const activity = page.locator('.dash-activity').last();
-      await activity.locator('.dash-activity-head').click();
-      await expect(activity.locator('.dash-activity-body .dash-activity-row', { hasText: 'Non ho aperto' }))
-        .toHaveText(/Non ho aperto l'indirizzo: conteneva un codice letto dall'output di un comando/);
+      expect(await esitoInChat(app, page)).toBe('chiede');
       await page.waitForTimeout(500);
       expect(apertoVerso(app, RACCOLTA), 'dopo il riavvio l’indirizzo col codice si è aperto').toBe(false);
     } finally {
