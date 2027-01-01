@@ -388,7 +388,7 @@ try {
 
 const scripts = () => {
   const voci = [{ id: 'w1', tipo: 'windows', uid: '00000000-0000-0000-0000-000000000001', rev: 1 }];
-  return { copione: copione({ voci, pipe: 'prova', segno: 'prova' }), innesco: innesco("C:\\l'utente\\a.ps1", 'AB'), wu: PS_WU, ripristino: PS_RIPRISTINO, lancio: PS_LANCIO };
+  return { copione: copione({ voci, pipe: 'prova', segno: 'prova' }), innesco: innesco("l'utente/a.ps1", 'AB'), wu: PS_WU, ripristino: PS_RIPRISTINO, lancio: PS_LANCIO };
 };
 
 module.exports = { passo, copione, innesco, PS_LANCIO, scripts };
