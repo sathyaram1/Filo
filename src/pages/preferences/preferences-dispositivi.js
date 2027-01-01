@@ -15,6 +15,7 @@
     bluetoothNomi: (v) => window.SN_SISTEMA.nomiDati(v),
     wifiNomi: (v) => window.SN_SISTEMA.nomiDati(v),
     bluetoothAccesiPer: (v) => window.SN_CONST.accesiPerDispositivo(v),
+    avvisiCentroZittiti: (v) => window.SN_SISTEMA.nomiDati(v),
   };
 
   // Il nome vero di un indirizzo lo dice l'elenco degli abbinati, letto solo se serve; senza, resta l'indirizzo.
