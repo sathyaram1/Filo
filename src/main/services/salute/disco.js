@@ -108,7 +108,7 @@ function segreto(nome) {
   if (!TESTI.has(est)) return '';
   const t = base.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[^a-zàèéìòù0-9]+/g, ' ').trim();
   const gestore = GESTORE.test(t) && (est === '.csv' || ESPORTATO.test(t));
-  if (!(gestore || CHIAVE_PRIVATA.test(t) || PAROLA_SEGRETA.test(t) || LOGIN.test(t)) || t.split(' ').length > 8 || NON_SEGRETA.test(t)) return '';
+  if (!(gestore || CHIAVE_PRIVATA.test(t) || PAROLA_SEGRETA.test(t) || (est !== '.pdf' && LOGIN.test(t))) || t.split(' ').length > 10 || NON_SEGRETA.test(t)) return '';
   if (CHIAVE_PRIVATA.test(t)) return 'chiave';
   return est === '.csv' && (gestore || LOGIN.test(t) || /password/.test(t)) ? 'esportato' : 'appunto';
 }
