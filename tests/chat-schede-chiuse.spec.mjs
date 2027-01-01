@@ -201,7 +201,7 @@ test('«riaprila» detto due volte non apre una seconda copia: la scheda già to
 
   for (const k of [1, 2]) {
     await modelloFinto(app, [
-      { text: '', toolCalls: [...(k === 1 ? [DICHIARA] : []), { id: `d${k}`, name: 'RIAPRI_SCHEDA', arguments: JSON.stringify({ id }) }] },
+      { text: '', toolCalls: [{ id: `d${k}`, name: 'RIAPRI_SCHEDA', arguments: JSON.stringify({ id }) }] },
       { text: `fatto ${k}` },
     ]);
     await tornaAllaHome(shell);
