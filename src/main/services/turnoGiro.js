@@ -371,7 +371,7 @@ async function eseguiGiri(T) {
     if (T.filo && typeof T.filo.fissaCoda === 'function') T.filo.fissaCoda(resiCoda);
   }
   if (riparti) {
-    volo.ripresa = { messaggi: threadMessages.slice(indiceDomanda + 1), rawActions, renderedActions, proposte, passi, idChiamate, compito, famiglie };
+    volo.ripresa = { messaggi: threadMessages.slice(indiceDomanda + 1), rawActions, renderedActions, proposte, passi, idChiamate };
   }
 
   Object.assign(T, {
