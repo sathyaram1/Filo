@@ -32,30 +32,6 @@ const eCartella = (p) => { try { return fs.statSync(p).isDirectory(); } catch (_
 
 const famigliaDi = (c) => (c.shell === 'cmd' || c.shell === 'powershell' ? c.shell : c.win && !globalThis.SN_CMD_PARTI.shellPosix(c) ? 'powershell' : 'posix');
 
-// `nome`, coi suoi jolly, può essere `vero`? Il tempo non cresce coi jolly, come farebbe un'espressione regolare.
-function combacia(nome, vero) {
-  const n = [...nome.replace(/\[[^\]]*\]/g, '?')];
-  const v = [...vero];
-  let i = 0;
-  let stella = -1;
-  let ripresa = 0;
-  for (let j = 0; j < v.length;) {
-    if (n[i] === '*' || n[i] === CALCOLATO) {
-      stella = i;
-      ripresa = j;
-      i += 1;
-    } else if (i < n.length && (n[i] === '?' || n[i] === v[j])) {
-      i += 1;
-      j += 1;
-    } else if (stella >= 0) {
-      i = stella + 1;
-      ripresa += 1;
-      j = ripresa;
-    } else return false;
-  }
-  return n.slice(i).every((x) => x === '*' || x === CALCOLATO);
-}
-
 // I pezzi del comando, con quelli scritti dentro un `bash -c "…"` prima del pezzo che li lancia.
 function pezziDi(comando, c, prof = 0) {
   const P = globalThis.SN_CMD_PARTI;
