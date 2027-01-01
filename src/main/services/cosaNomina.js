@@ -25,7 +25,7 @@ const NASCONDE = /\b(?:exec\w*|eval|popen|subprocess|spawn\w*|child_process|chr|
 const APPUNTI_LETTI = /(?:^|[^\w-])(?:pbpaste|get-clipboard|gcb|wl-paste|xclip(?=[^|;&]*\s-o)|xsel(?![^|;&]*\s-(?:[bps]*i|-input)))(?![\w-])/i;
 // Gli appunti nominati in qualunque modo (`the clipboard`, `copyq`, `gpaste-client`, klipper, un Ctrl+V mandato da tastiera).
 const APPUNTI_NOMINATI = /clip|paste|xsel|copyq|parcellite|diodon|keystroke|ctrl\s*\+\s*v|\^v\b/i;
-const SCRIVE_APPUNTI = /^(?:pbcopy|wl-copy|set-clipboard|scb|clip)$/;
+const SCRIVE_APPUNTI = /^\s*(?:(?:pbcopy|wl-copy|set-clipboard|scb|clip(?:\.exe)?)(?=\s|$)|xclip\b(?!.*\s-o)|xsel\b(?=.*\s-(?:[bps]*i|-input)))/i;
 const SENZA_INDIRIZZI = (s) => s.replace(/\bhttps?:\/\/[^\s"'`$<>|()\uE000]*/gi, ' ');
 const perRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
