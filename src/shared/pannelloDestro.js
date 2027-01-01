@@ -677,6 +677,9 @@
       aperto: () => aperto,
       bloccato,
       espanso: () => espanso,
+      // Di quanto il contenuto deve stringersi, in px della pagina.
+      spinta: () => spinta,
+      griglia: () => (aGriglia() ? griglia : null),
       elementi: () => stato.elementi.slice(),
       config: (id) => ({ ...(stato.config[id] || {}) }),
       host: (id) => { const n = nodi.get(id); return n ? n.querySelector('.pd-contenuto') : null; },
