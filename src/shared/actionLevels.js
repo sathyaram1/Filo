@@ -102,6 +102,8 @@
       } catch (_) { /* non si è potuto guardare: conta come una chiave */ }
       if (s.tipo) { segreto = s.tipo; segreti = s.valori; }
     }
+    // Un segreto che Filo ha letto e che l'azione porterebbe fuori: lo riconosce la porta delle uscite, mai l'LLM.
+    if (!segreto && action._segretoLetto) segreto = A ? A.tipoDiSegreto(action._segretoLetto) : 'chiave';
     // Una regola che si rompe vale per la più stretta.
     const vale = (campo) => { try { return !!valore(entry[campo], action, ctx); } catch (_) { return true; } };
     const difesa = vale('difesa');
