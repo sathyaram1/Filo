@@ -564,7 +564,7 @@ test('#2711 le parole del verso valgono uguali per le carte e per i collegamenti
     assert.equal(e.errore, undefined, verso);
     assert.equal(CH.vista(e.layout)[dove], 'impostazioni', verso);
   }
-  storageFinto();
+  grigliaDiIcone();
   const S = Servizio();
   await S.daChat({ type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'youtube.com', nome: 'YouTube' });
   const r = await S.daChat({ type: 'BARRA_SITI', operazione: 'sposta', elemento: 'YouTube', verso: 'inizio' });
