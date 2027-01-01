@@ -34,7 +34,12 @@ function passo(v, { mio = false } = {}) {
     if (!['msi', 'quieto', 'inno', 'nsis', 'opera', 'mano'].includes(v.come)) no('modo');
     return { id, tipo: 'programma', limite, ramo: v.ramo, chiave: String(v.chiave), nome: String(v.nome), come: v.come, antivirus: v.antivirus === true };
   }
-  if (v.tipo === 'indietro') return { id, tipo: 'indietro', limite, hw: hw(), inf: /^oem\d{1,5}\.inf$/i.test(String(v.inf)) ? String(v.inf).toLowerCase() : no('driver') };
+  if (v.tipo === 'indietro') {
+    // Senza `inf` si toglie il pacchetto di adesso, e solo se non è quello a cui si vuole tornare.
+    const inf = v.inf ? (/^oem\d{1,5}\.inf$/i.test(String(v.inf)) ? String(v.inf).toLowerCase() : no('driver')) : '';
+    const prima = /^[\w.-]{1,80}\.inf$/i.test(String(v.prima)) ? String(v.prima).toLowerCase() : '';
+    return inf || (prima && hw()) ? { id, tipo: 'indietro', limite, hw: hw(), inf, prima } : no('driver');
+  }
   return no('tipo');
 }
 
