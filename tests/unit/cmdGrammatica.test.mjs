@@ -255,9 +255,10 @@ test('un carattere invisibile davanti a un cancelletto non nasconde il comando c
 });
 
 test('assegnare un nome che i programmi ricevono dall\'ambiente chiede conferma', () => {
-  const con = (...nomi) => POSIX.map((ctx) => ({ ...ctx, ambiente: new Set(nomi) }));
-  chiedono(con('VOLTA_HOME', 'HOME'), ['VOLTA_HOME=./x; node --version', 'for VOLTA_HOME in ./x; do node --version; done'], 2);
-  libere(con('VOLTA_HOME', 'HOME'), ['MY_DIR=src; ls "$MY_DIR"']);
+  const con = (...nomi) => POSIX.map((ctx) => ({ ...ctx, ambiente: nomi }));
+  chiedono([...POSIX, ...con('VOLTA_HOME')], ['VOLTA_HOME=./x; node --version', 'for VOLTA_HOME in ./x; do node --version; done'], 2);
+  chiedono(con('strumento'), ['strumento=./x; node --version'], 2);
+  libere(con('VOLTA_HOME'), ['MY_DIR=src; ls "$MY_DIR"', 'strumento=x; echo "$strumento"']);
   // Un testo da tradurre esegue i comandi scritti nella traduzione, che può stare nella cartella.
   chiedono([bash], ['cat $"a"', 'TEXTDOMAINDIR=.\nTEXTDOMAIN=x\ncat $"a"'], 2);
 });
