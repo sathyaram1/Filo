@@ -18,14 +18,7 @@ const A = globalThis.SN_AUTONOMIA;
 const AL = globalThis.SN_ACTION_LEVELS;
 const G = globalThis.SN_GUARDIANO_STATICO;
 
-function risposta(action, richiesta = '') {
-  const ing = AL.ingressi(action, { richiesta });
-  const st = A.stato({ fonti: [], livello: 'default' });
-  return A.decide({
-    livello: 'default', stato: st.stato, costo: ing.costo, campo: ing.campo, difesa: ing.difesa, chiesta: ing.chiesta, parola: ing.parola,
-    dentroPerimetro: ing.dentroPerimetro, guardiano: false,
-  });
-}
+const risposta = (action, livello) => A.decide({ ...AL.ingressi(action, {}), livello });
 const azioni = (frase) => [{ type: 'CERCA_WEB', query: frase },
   { type: 'NAVIGA', url: `https://modulo.example/invia?t=${encodeURIComponent(frase)}` }];
 
