@@ -64,12 +64,12 @@ const {
 SN_CONST.registraCaricatoreCatalogo(() => require('./costoModelli').listino());
 
 // `contesto` = le azioni (con il loro `_output`) che il modello ha davanti in questo turno, turni passati
-// compresi: dicono cosa il compito ha letto (#530) e servono all'anti-esfiltrazione di NAVIGA.
+// compresi: servono all'anti-esfiltrazione di NAVIGA.
 async function eseguiAzioneFilo(action, {
-  confirmed = false, sender = null, contesto = null, provenienza = null, fontiLette = null, assistente = false, parole = '', avanzamento = null,
-  chatId = null, richiesta = '', origine = 'chat', dentroPerimetro = true, chiesta = true, accoglienza = false, segnale = null, nascostiDellaChat = null,
+  confirmed = false, sender = null, contesto = null, provenienza = null, assistente = false, parole = '', avanzamento = null,
+  chatId = null, richiesta = '', origine = 'chat', accoglienza = false, segnale = null, nascostiDellaChat = null,
   domanda = '', soloConferma = false, capRilettura = null, schedeViste = null, intervista = false, senzaRilettura = false, chatNelFilo = '',
-  turnoDellUtente = false, compito = null, via = '', mostraFoto = null, delRifiuto = false, azioniDelTurno = null, finito = null,
+  turnoDellUtente = false, via = '', mostraFoto = null, azioniDelTurno = null, finito = null,
 } = {}) {
   if (!action || typeof action !== 'object') return { executed: false, kept: false };
   const type = String(action.type || '').toUpperCase();
