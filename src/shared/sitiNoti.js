@@ -112,7 +112,7 @@
   // Il nome che un sito dà a sé nel titolo della sua pagina iniziale: il pezzo più corto fra i separatori.
   function nomeDalTitolo(titolo) {
     const pezzi = String(titolo || '').replace(/^\(\d+\+?\)\s*/, '').split(/\s+[-–—·•]\s+|\s*\|\s*|\s*:\s+/).map((x) => x.trim())
-      .filter((x) => x && !DELLA_PAGINA.has(attaccato(x)));
+      .filter((x) => x && !DELLA_PAGINA.test(attaccato(x)));
     return pezzi.sort((a, b) => a.length - b.length)[0] || '';
   }
 
