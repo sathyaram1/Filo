@@ -9,6 +9,7 @@
     leggiPosix, testoDellaParola, NonSiLegge, classificaTubo, nonSiSa, gruppoComeArgomento, forseDash, graffe, argomenti, dopoIlCd,
     chiaveCwd, programOf, dequote, mascheraSeparatori, rimettiSeparatori,
   } = P;
+
   const CARTELLE_MAX = 8;
   // Le misure di tutti i giri di tutti i cicli di una riga: annidati si moltiplicano, e il conto gira nel main.
   const GIRI_MAX = 4096;
