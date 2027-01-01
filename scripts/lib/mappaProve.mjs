@@ -261,7 +261,8 @@ export function proveDelCambio(mappa, cambi, { sorgente = null, adesso = undefin
     const chi = mappa.insiemi[insieme] || [];
     for (const p of chi) {
       const v = punti.get(p) || { livello: 'file', stretto: 0, peso: 0, file: new Set() };
-      if (livello === 'funzione') { v.livello = livello; v.stretto = Math.max(v.stretto, 1 / chi.length); }
+      if (ORDINE[livello] < ORDINE[v.livello]) v.livello = livello;
+      if (livello === 'funzione') v.stretto = Math.max(v.stretto, 1 / chi.length);
       v.peso += 1 / chi.length;
       v.file.add(rel);
       punti.set(p, v);
