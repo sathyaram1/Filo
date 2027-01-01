@@ -77,19 +77,10 @@
     try { return String(u(a) || '').trim() ? 'esterno' : ''; } catch (_) { return 'esterno'; }
   }
 
-  // Anche un'azione senza esito può aver portato testo nel compito (i nomi di una rinomina in attesa dell'OK).
-  function fonteDi(action) {
-    const entry = voce(action);
-    const out = action && action._output && typeof action._output === 'object' ? action._output : {};
-    let f = null;
-    if (entry && typeof entry.fonte === 'function') { try { f = entry.fonte(action, out) || null; } catch (_) { f = null; } }
-    const g = fonteDaFuori(out);
-    return g && (!f || g.classe > f.classe) ? g : f;
-  }
-
   // Gli ingressi del dispatch per SN_AUTONOMIA. `ctx.richiesta` = cosa ha scritto l'utente nel compito,
   // `ctx.impostazioni` = le impostazioni correnti (per sapere se una preferenza toglie un freno).
-  // Un segreto che uscirebbe è costo 4: `chiesta` dice se l'utente l'ha scritto lui (la porta delle uscite di #810).
+  // Un segreto che uscirebbe, un freno tolto (`difesa`) e un invio a molti valgono 4, qualunque sia il costo dell'azione.
+  // `consenso`: l'utente la concede ogni volta. `ignota`: il codice non sa che cosa fa, e il costo lo rivede il guardiano.
   // `ctx.uscitaLetta` = { testo, valori }, i segreti già letti in un thread (pavimentoIsolato.js): valgono per quel testo.
   function testoInUscita(action) {
     const entry = voce(action);
