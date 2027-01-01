@@ -272,7 +272,7 @@ test('file del computer: la copia accanto nasce e sparisce coi passi, riaprendol
   await expect(proposta(p, 'Schiarisci')).toBeVisible({ timeout: 10_000 });
   await expect(proposta(p, 'Raddrizza')).toHaveCount(0);
   const b = await p.locator('#foto').boundingBox();
-  await strumento(p, 'copri').click();
+  await usa(p, 'copri');
   await tira(p, [b.x + b.width * 0.3, b.y + b.height * 0.3], [b.x + b.width * 0.5, b.y + b.height * 0.4]);
   await expect.poll(file, { timeout: 15_000 }).toEqual(['razzo - coperta.jpg', 'razzo.jpg']);
   await p.keyboard.press('Escape');
