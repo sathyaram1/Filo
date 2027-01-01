@@ -295,7 +295,7 @@ const pianoFisso = (genere, voci, testo, altro) => ({
 async function chiediProgrammi(voci, di = '', poi = []) {
   const p = pianoFisso('programmi', [], SS().testoProgrammi(voci, poi), { stato: 'scelta', scelte: voci, di });
   stato.programmiChiesti.push(...voci.map((v) => v.id).filter((id) => !stato.programmiChiesti.includes(id)));
-  await presenta(p, 'programmi', { superati: ['scelta'] });
+  await presenta(p, 'programmi');
   return { esito: 'detto', id: p.id, testo: p.testo, piano: p.piano, aParte: 'programmi' };
 }
 async function proponiBios(voce, di = '') {
