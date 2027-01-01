@@ -269,7 +269,6 @@ export function proveDelCambio(mappa, cambi, { sorgente = null, adesso = undefin
     if (!interi.has(rel)) interi.set(rel, mappa.file[rel].funzioni.reduce((m, x) => Math.max(m, x[1]), 1));
     return a - da + 1 < 0.9 * interi.get(rel);
   };
-  const livelloDi = (insieme, massimo) => (mappa.insiemi[insieme].length > massimo ? 'larga' : 'funzione');
   const funzioneDi = (rel, r) => {
     const { funzioni } = mappa.file[rel];
     let meglio = null;
