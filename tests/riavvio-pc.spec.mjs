@@ -23,7 +23,7 @@ const windowsFinto = (app) => app.evaluate((_e, icona) => {
     stato: async () => {
       pc.letture += 1;
       return { aspetta: true, quali: ['kb1'], installa: false, scade: null, finestre: pc.finestre, copia: false, utenti: false, stampa: false, ascolta: false, corrente: true, password: true,
-        misura: { ora: pc.letture * 60000, rete: 0, processi: [{ p: 12, a: 1, e: 'C:\\Programmi\\Premiere.exe', c: pc.letture * 50, b: 0 }] } };
+        misura: { ora: pc.letture * 60000, rete: 0, processi: [{ p: 12, a: 1, e: 'C:\\Programmi\\Premiere.exe', c: pc.finestre.length ? pc.letture * 50 : 0, b: 0 }] } };
     },
     finestre: async () => ({ finestre: pc.finestre, copia: false }), ritorno: async () => ({ cartelle: [], recenti: ['C:\\Lavoro\\Conti.xlsx'], vicino: [] }), esito: async () => ({ aspetta: false, male: 0 }), suona: async () => false,
     chiudi: async (w) => {
