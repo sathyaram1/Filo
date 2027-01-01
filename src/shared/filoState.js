@@ -248,6 +248,7 @@
       dashboard: dashboardCache,
       settimana,
       sistema,
+      avvisi: conSistema && global.SN_AVVISI_CENTRO_MAIN ? global.SN_AVVISI_CENTRO_MAIN.ultimi().slice(0, 8) : [],
       autonomia,
     };
 
