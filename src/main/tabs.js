@@ -445,7 +445,7 @@ function aggancia(Classe, ...moduli) {
     }
   }
 }
-aggancia(TabManager, CorniceSchede, AperturaSchede, ChiusuraSchede, RiaperturaSchede, ProxySchede, RiordinoSchede, AttivazioneSchede, NavigazioneSchede, EventiSchede, FinestreDellaPagina, GuardieSchede, SessioneSchede, SchedeInGiudizio, SospensioneSchede);
+aggancia(TabManager, CorniceSchede, AperturaSchede, ChiusuraSchede, RiaperturaSchede, ProxySchede, RiordinoSchede, AttivazioneSchede, NavigazioneSchede, EventiSchede, FinestreDellaPagina, GuardieSchede, SessioneSchede, SchedeInGiudizio, SospensioneSchede, PrimaDiAggiornare);
 
 // Installa i blocchi estratti come metodi di TabManager (mixin). Le definizioni
 // vivono in moduli separati per leggibilità; qui li agganciamo al prototype così
