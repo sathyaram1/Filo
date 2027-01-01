@@ -387,7 +387,7 @@ async function lascia() {
 }
 const chiavi = (finestre) => new Set(R().programmi(finestre, []).map((g) => g.chiave));
 // Chi ha appena ricevuto la X può metterci qualche secondo ad andarsene: si riguarda per un po', mentre l'utente fa altro.
-const GIRI_DI_CODA = 6;
+const CODA_MS = 10 * 1000;
 async function riapriChiusi(programmi) {
   const mia = corsa;
   let restano = programmi;
