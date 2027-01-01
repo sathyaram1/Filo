@@ -1013,7 +1013,7 @@
       if (!scritto ? !spedito(x) : suo(x)) continue;
       if (scritte && esce(x.valore, x.regola, scritte)) continue;
       if (x.regola === 'codice' && dalSitoStesso && x.fonte === dalSitoStesso) { riscritto = true; continue; }
-      return ferma(x.regola, x.fonte);
+      return ferma(x.regola, x.fonte, scritto ? 'conteneva' : 'usava un file o gli appunti dove c\'è');
     }
     for (const f of saturi) if (pezzoPresente(u, f.testo, parole)) return ferma('codice', f.fonte);
     const v = valutaAvvisi(tipo, action, avvisi, niente);
