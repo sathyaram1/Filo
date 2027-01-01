@@ -111,6 +111,6 @@ function ascolta(cancello) {
 }
 
 module.exports = {
-  ascolta, segui, vesti, colore, coloreDellaVista, coloreDellaFinestra, temaRisolto, perLaPagina, SFONDO_SITI,
+  ascolta, segui, vesti, applica, colore, coloreDellaVista, coloreDellaFinestra, temaRisolto, perLaPagina, SFONDO_SITI,
   SFONDO_FINESTRA_INCOGNITO,
 };
