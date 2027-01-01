@@ -221,7 +221,8 @@ async function espandi([radice, ...pezzi], R) {
   return buone;
 }
 const nomeProcesso = (t) => String(t || '').split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, '').trim();
-const aperto = (nomi, processi) => processi.some((x) => { const p = nomeProcesso(x); return nomi.some((n) => p === n || p.startsWith(`${n} helper`)); });
+// Un elenco vuoto è una lettura fallita, non un computer senza programmi aperti.
+const aperto = (nomi, processi) => !processi.length || processi.some((x) => { const p = nomeProcesso(x); return nomi.some((n) => p === n || p.startsWith(`${n} helper`)); });
 const notaDi = (v) => CACHE_NOTE.find((c) => c.programma === v.programma);
 
 async function cache(processi, { piattaforma = process.platform, R = radici() } = {}) {
