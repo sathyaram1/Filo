@@ -91,8 +91,8 @@ async function eseguiAzioneFilo(action, {
   // Se la domanda a cui si è detto sì chiedeva un OK (2) o la parola (3): letto prima che la preparazione riscriva l'azione.
   const livelloMostrato = confirmed ? Number((bersagliMostrati(sender, action) || {}).livello) || 0 : 0;
   const opzioni = {
-    confirmed, sender, contesto, provenienza, fontiLette, assistente, parole, avanzamento, chatId, richiesta, origine,
-    dentroPerimetro, chiesta, accoglienza, segnale, nascostiDellaChat, domanda, capRilettura, schedeViste,
+    confirmed, sender, contesto, provenienza, assistente, parole, avanzamento, chatId, richiesta, origine,
+    accoglienza, segnale, nascostiDellaChat, domanda, capRilettura, schedeViste,
     intervista, senzaRilettura, turnoDellUtente, type, perEsecuzione,
   };
   const primaDellUscita = await TabellaAzioni.prepara(TABELLA, 'primaDellUscita', type, action, opzioni);
