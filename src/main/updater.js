@@ -1268,6 +1268,10 @@ async function statoAggiornamento() {
     canale: stato.canale,
     automatici: stato.automatici,
     riavvio: !!p && puoInstallare(),
+    // «Perché non ti sei aggiornato?» e «quando ti sei aggiornato?» (#4296).
+    attesa: motivoDellAttesa()?.frase || null,
+    fermoMinuti: stato.fermoMinuti,
+    ultimoAggiornamento: await require('./chiusuraPerAggiornare').ultimoAggiornamento(),
   };
 }
 
