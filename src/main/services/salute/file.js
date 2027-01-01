@@ -388,22 +388,38 @@ async function rimetti(dir, id) {
   await libera(dir, s);
   return { ok: true, nome: r.nome, percorso: r.a, scheda: s };
 }
-// A scadenza lo spazio si libera. Uno zip il cui estratto intanto è cambiato è l'unico originale rimasto: torna a posto.
+// Elimina per davvero. Uno zip il cui estratto intanto è cambiato, o una copia rimasta sola, sono l'unico originale:
+// tornano a posto. → i nomi di ciò che è tornato.
+async function elimina(dir, s) {
+  if (s.pezzi) {
+    const r = await Copie.elimina(s);
+    if (r.finita) await libera(dir, s);
+    return Array(r.tornate).fill(s.nome);
+  }
+  if (s.tipo === 'zip') {
+    const voci = await indiceZip(s.file).catch(() => null);
+    if (!voci || !(await estrattoUguale(voci, s.base, { contenuto: true }))) {
+      const r = await rimetti(dir, s.id);
+      return r.ok ? [r.nome] : [];
+    }
+  }
+  await fsp.rm(s.file, { force: true, recursive: true });
+  await libera(dir, s);
+  return [];
+}
+// A scadenza lo spazio si libera.
 async function scaduti(dir, adesso = Date.now()) {
   const tornati = [];
   for (const s of await custoditi(dir)) {
     if (s.scade > adesso) continue;
-    if (s.tipo === 'zip') {
-      const voci = await indiceZip(s.file).catch(() => null);
-      if (!voci || !(await estrattoUguale(voci, s.base, { contenuto: true }))) {
-        const r = await rimetti(dir, s.id);
-        if (r.ok) tornati.push(r.nome);
-        continue;
-      }
-    }
-    try { await fsp.rm(s.file, { force: true }); await libera(dir, s); } catch (_) { /* in uso: si riprova al giro dopo */ }
+    try { tornati.push(...await elimina(dir, s)); } catch (_) { /* in uso: si riprova al giro dopo */ }
   }
   return tornati;
+}
+async function eliminaSubito(dir, id) {
+  const s = (await custoditi(dir)).find((x) => x.id === id);
+  if (!s) return { ok: false, causa: 'cambiato' };
+  try { const tornati = await elimina(dir, s); return { ok: true, tornati: tornati.length }; } catch (e) { return { ok: false, causa: causaDi(e) }; }
 }
 
 module.exports = {
