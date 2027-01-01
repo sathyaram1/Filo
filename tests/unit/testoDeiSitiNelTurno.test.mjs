@@ -166,7 +166,7 @@ test('gli indirizzi di un comando in ogni grafia che il programma accetta: li gu
   for (const [comando, atteso] of Object.entries(casi)) {
     assert.deepEqual(di(comando), [atteso], comando);
     const curl = { type: 'ESEGUI_COMANDO', comando, _nonCompare: true };
-    assert.equal(risposta(curl), 'chiede', comando);
+    assert.equal(risposta(curl), 'guardiano', comando);
   }
   // I file e i numeri restano fuori, anche col nome di un dominio vero quando sono il valore di un'opzione dei file.
   assert.deepEqual(di('curl -o install.sh https://a.example/'), ['https://a.example/']);
