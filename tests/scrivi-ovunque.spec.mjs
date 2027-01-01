@@ -102,7 +102,7 @@ test('dal tasto destro si spegne su un sito: lì non torna, e «Annulla» la rim
   await expect.poll(() => page.evaluate(() => window.tasti)).toBe('ci');
   expect((await stato(app)).barra).toBe(false);
 
-  await (await avvisi()).locator('.shell-notif', { hasText: 'La barra non si apre più' }).getByText('Annulla', { exact: true }).dispatchEvent('click');
+  await (await avvisi()).locator('.shell-notif.show', { hasText: 'La barra non si apre più' }).getByText('Annulla', { exact: true }).dispatchEvent('click');
   await expect.poll(() => spenti(app)).not.toContain('127.0.0.1');
   await tastieraAllaPagina(app);
   await batti(app, ['c', 'i']);
