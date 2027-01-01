@@ -126,10 +126,6 @@
       `  • MAI duplicare nel "highlight.note" lo stesso contenuto del "text" o riformulare la domanda dell'utente: è rumore.\n` +
       `  • "text" può essere stringa vuota per i passi muti (click di routine senza spiegazioni).\n\n` +
       `# Brevità del "text" — NON annunciare cosa stai per fare\n` +
-      `Quando proponi un highlight, il "text" NON deve descrivere l'azione: la cornice colorata sull'elemento la mostra già. Sono rumore frasi come:\n` +
-      `  • "Per vedere X, possiamo consultare la sezione Y" → lascia "text" vuoto, basta l'highlight su Y.\n` +
-      `  • "Cliccando su Models troveremo i modelli disponibili" → lascia "text" vuoto.\n` +
-      `  • "Adesso clicca qui per…" → ridondante, l'highlight è già lì.\n` +
       `Scrivi "text" SOLO quando aggiunge informazione vera che l'utente non vede: una risposta a una domanda informativa, un avviso non ovvio, una correzione di un tuo errore, o il messaggio finale di chiusura. Altrimenti: stringa vuota.\n\n` +
       `# Quando collassare (collapse)\n` +
       `- collapse:true → la chat si chiude. Usalo per i passi di navigazione/click silenziosi (default quando c'è solo un highlight click senza note e senza choices).\n` +
