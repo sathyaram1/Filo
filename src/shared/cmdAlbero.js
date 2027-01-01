@@ -454,23 +454,20 @@
     try { return scorri(leggiPosix(cmd, { dash: !!c.senzaAnsi })) ? out : null; } catch (e) { if (e instanceof NonSiLegge) return null; throw e; }
   }
 
-  // L'albero della riga in ogni sua lettura, null al posto di una che non si legge.
-  function alberi(cmd, c, altro = {}) {
+  // L'albero della riga in ogni sua lettura, coi posti dei suoi commenti; null al posto di una che non si legge.
+  function alberi(cmd, c) {
     return letture(cmd, c).map((cc) => {
-      try { return leggiPosix(cmd, { dash: !!cc.senzaAnsi, zsh: cc.shell === 'zsh', ...altro }); } catch (e) { if (e instanceof NonSiLegge) return null; throw e; }
+      const commenti = [];
+      try { return Object.assign(leggiPosix(cmd, { dash: !!cc.senzaAnsi, zsh: cc.shell === 'zsh', commenti }), { commenti }); } catch (e) { if (e instanceof NonSiLegge) return null; throw e; }
     });
   }
 
   // La riga senza i commenti; com'è scritta se non si legge, o se le sue letture li mettono in posti diversi.
-  function commentiPosix(cmd, c) {
+  function senzaCommentiPosix(cmd, c) {
     if (!cmd.includes('#')) return cmd;
-    const trovati = letture(cmd, c).map((cc) => {
-      const commenti = [];
-      try { leggiPosix(cmd, { dash: !!cc.senzaAnsi, zsh: cc.shell === 'zsh', commenti }); } catch (e) { if (e instanceof NonSiLegge) return null; throw e; }
-      return commenti;
-    });
-    if (trovati.some((t) => !t || String(t) !== String(trovati[0]))) return cmd;
-    return trovati[0].reduceRight((t, [da, a]) => t.slice(0, da) + t.slice(a), cmd);
+    const lette = alberi(cmd, c);
+    if (lette.some((l) => !l || String(l.commenti) !== String(lette[0].commenti))) return cmd;
+    return lette[0].commenti.reduceRight((t, [da, a]) => t.slice(0, da) + t.slice(a), cmd);
   }
 
   // Una voce per lettura della riga, null dove non si legge: i comandi, sostituzioni comprese, per chi guarda cosa lanciano.
