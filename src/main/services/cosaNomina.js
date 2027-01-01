@@ -22,7 +22,12 @@ const APPUNTI_LETTI = /(?:^|[^\w-])(?:pbpaste|get-clipboard|gcb|wl-paste|xclip(?
 const SENZA_INDIRIZZI = (s) => s.replace(/\bhttps?:\/\/[^\s"'`$<>|()\uE000]*/gi, ' ');
 const perRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const famigliaDi = (c) => (c.win && !/sh$/.test(c.shell) ? c.shell : c.shell === 'powershell' || c.shell === 'pwsh' ? 'powershell' : 'posix');
+const dentro = (cartella, file, maiuscole) => {
+  const [a, b] = maiuscole ? [cartella.toLowerCase(), file.toLowerCase()] : [cartella, file];
+  return a === b || b.startsWith(/[\\/]$/.test(a) ? a : `${a}${path.sep}`);
+};
+
+const famigliaDi =(c) => (c.win && !/sh$/.test(c.shell) ? c.shell : c.shell === 'powershell' || c.shell === 'pwsh' ? 'powershell' : 'posix');
 
 // Il comando nei suoi pezzi, `{ testo, va }`: `va` è il pezzo che ne riceve l'uscita, il vicino nel tubo o chi contiene `$(…)`.
 function scomponi(s, fam) {
