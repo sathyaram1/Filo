@@ -863,7 +863,7 @@
 
   // Le funzioni che, senza un modello proprio che possa partire, usano quello della chat (#1381.1): chiamata, stima e
   // descrizione dei modelli in uso chiedono qui di quale funzione prendere il modello. Sentinella: tests/unit/chatPura.test.mjs.
-  const CON_RIPIEGO_CHAT = [ACTIONS.FILO_COMPATTAZIONE, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI, ACTIONS.COMMENTI_RIASSUNTO, ACTIONS.RIFLESSIONE, ACTIONS.COMPITO_RICORRENTE];
+  const CON_RIPIEGO_CHAT = [ACTIONS.FILO_COMPATTAZIONE, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI, ACTIONS.COMMENTI_RIASSUNTO, ACTIONS.RIFLESSIONE, ACTIONS.COMPITO_RICORRENTE, ACTIONS.SALUTE_COMPUTER];
   // Le foto hanno bisogno di un modello che vede: quello della chat può non farlo, quello che trascrive le immagini sì.
   const CON_RIPIEGO_IMMAGINI = [ACTIONS.PHOTO_DATA, ACTIONS.PHOTO_EDIT];
   function funzioneDelModello(cfg, action) {
