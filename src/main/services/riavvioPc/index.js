@@ -236,7 +236,7 @@ async function righeDi(f, programmi, rit, da) {
   const nascosti = f.misura ? _dip.vicino(rit.vicino, f.misura.processi.filter((x) => alLavoro.includes(x.p) && !conFinestra.has(x.p))) : [];
   for (const g of nascosti) rischio(`${g.nome} sta lavorando: ${SI_INTERROMPE}`);
   if (f.schede.incognito) rischio(f.schede.incognito > 1 ? 'Le finestre in incognito non tornano' : 'La finestra in incognito non torna');
-  for (const t of f.schede.testi) rischio(`Il testo scritto in «${t}» non torna`);
+  for (const t of f.schede.testi) rischio(`Ciò che hai scritto in «${t}» non torna`);
   const icone = await Promise.all(programmi.map((g) => (g.exe ? Promise.resolve(_dip.icona(g.exe)).catch(() => '') : '')));
   programmi.forEach((g, i) => righe.push({
     id: g.chiave, programma: true, rischio: g.lavora, icona: icone[i],
