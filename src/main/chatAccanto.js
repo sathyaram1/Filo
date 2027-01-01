@@ -122,7 +122,8 @@ class ChatAccanto {
   // Carica la chat prima che serva: la prima lettera trova la casella già pronta.
   prepara() {
     if (this.vista || this._prepara || process.env.FILO_RISERVA_NUOVA_SCHEDA === '0') return;
-    this._prepara = setTimeout(() => { this._prepara = null; if (this.aiutoAcceso()) this._vista(); }, PREPARA_MS);
+    // Chi intanto è passato alla home o a un'altra scheda senza barra non la paga.
+    this._prepara = setTimeout(() => { this._prepara = null; if (this.tm.scriviOvunque.possibile() && this.aiutoAcceso()) this._vista(); }, PREPARA_MS);
     this._prepara.unref?.();
   }
 
