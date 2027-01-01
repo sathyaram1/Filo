@@ -760,7 +760,8 @@
       const suoi = ['griglia', 'riposti', 'misure'];
       const sua = prima.partenza && layout.partenza && !['ripristina', 'riprendi', 'collegamenti', 'colloca'].includes(tipo) && suoi.some((k) => !uguali(layout[k], prima[k]));
       const n = normalizza(sua ? { ...layout, partenza: false } : layout);
-      const spinte = daDire ? n.riposti.filter((x) => x !== chiestaNelPiu && !prima.riposti.includes(x)) : [];
+      // Tornando di partenza le app di Filo rimaste fuori sono quelle che la partenza non ha: si dicono solo i collegamenti.
+      const spinte = daDire ? n.riposti.filter((x) => x !== chiestaNelPiu && !prima.riposti.includes(x) && (tipo !== 'ripristina' || collegamento(x))) : [];
       return { layout: n, cambiato: !uguali(n, prima), ...(spinte.length ? { spinte } : {}) };
     };
     // La disposizione di partenza mette da parte quella dell'utente, che «riprendi» rimette (#2556.1).
