@@ -160,6 +160,8 @@
       }
     }
 
+    // Falso se un file del comando può non aprirsi: allora il comando non parte.
+    const senzaRimandi = (n) => n.rimandi.every((r) => r.documento !== undefined || /^(?:\d+|-|\/dev\/null)$/.test(r.parola ? testoDellaParola(r.parola) ?? '' : ''));
     // Gli stati dopo un comando solo, dati i contesti in cui può aver lasciato la shell.
     function semplice(n, dopo, da) {
       const stati = dopo.map(([s]) => s);
