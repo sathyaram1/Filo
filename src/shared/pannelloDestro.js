@@ -437,9 +437,10 @@
         { etichetta: 'Apri il pannello degli strumenti', fa: () => apri('clic') },
         { etichetta: opzioni.striscia ? 'Nascondi la striscia sul bordo' : 'Mostra la striscia sul bordo', fa: () => scriviOpzioni({ striscia: !opzioni.striscia }) },
         { etichetta: opzioni.spinta ? 'Non aprirlo spingendo sul bordo' : 'Aprilo spingendo sul bordo', fa: () => scriviOpzioni({ spinta: !opzioni.spinta }) },
-        { etichetta: 'Regola il pannello…', fa: () => manda({ type: MSG().OPEN_URL, url: 'filo://preferences/preferences.html#sec-pannello' }) },
+        { etichetta: 'Regola il pannello…', fa: preferenze },
       ];
     }
+    function preferenze() { manda({ type: MSG().OPEN_URL, url: 'filo://preferences/preferences.html#sec-pannello' }); }
 
     // ── aperto, chiuso, bloccato ────────────────────────────────────────────
     function riferisci() {
