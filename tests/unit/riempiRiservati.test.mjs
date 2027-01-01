@@ -69,13 +69,20 @@ describe('il valore vero arriva dove l’utente lo vuole', () => {
     assert.equal((await chiedi(comando("wl-copy '[dato riservato]'"), { contesto: [], parole: 'copiami il codice monouso: 739204' })).fatta.comando, "wl-copy '739204'");
   });
 
-  test('il riquadro dell’OK dice da dove viene il dato, e non lo contiene', async () => {
+  test('il riquadro dell’OK dice quale dato è e da dove viene, e non lo contiene', async () => {
     const L = globalThis.SN_ACTION_LEVELS;
-    for (const a of [comando("echo '[dato riservato]' > ~/ok.txt"), { type: 'NAVIGA', url: 'https://app.example.com/verifica?codice=[dato riservato]' }]) {
-      const res = await Riempi.esegui(a, { contesto: [letta()] }, async (x) => ({ executed: false, needsConfirm: 2, describe: L.describe(x), parti: L.describeParts(x) }),
+    const due = letta('La password provvisoria è Gatto!2024x, cambiala.\nIl tuo codice di verifica è 482913. Non darlo a nessuno.');
+    const CASI = [
+      [comando("echo '[dato riservato]' > ~/ok.txt"), letta(), ' (il codice)'],
+      [comando("echo '[dato riservato: codice di verifica]' > ~/ok.txt"), due, ' (il codice)'],
+      [comando("echo '[dato riservato: password]' > ~/ok.txt"), due, ' (la password)'],
+      [{ type: 'NAVIGA', url: 'https://app.example.com/verifica?codice=[dato riservato]' }, letta(), ''],
+    ];
+    for (const [a, lettura, quale] of CASI) {
+      const res = await Riempi.esegui(a, { contesto: [lettura] }, async (x) => ({ executed: false, needsConfirm: 2, describe: L.describe(x), parti: L.describeParts(x) }),
         { perimetro: async () => POSIX, pagina: async () => null });
-      assert.ok(!JSON.stringify(res).includes('482913'), JSON.stringify(res));
-      const frase = `Al posto di [dato riservato] va il dato vero, letto ${X.fonteDallaPagina('mail.example.org')}.`;
+      assert.ok(!/482913|Gatto/.test(JSON.stringify(res)), JSON.stringify(res));
+      const frase = `Al posto di [dato riservato] va il dato vero${quale}, letto ${X.fonteDallaPagina('mail.example.org')}.`;
       assert.ok(res.describe.endsWith(frase) && res.parti.at(-1).endsWith(frase), JSON.stringify(res));
     }
   });
