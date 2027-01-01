@@ -324,7 +324,7 @@ async function indietro(id, voce) {
   const v = p && p.fatte.find((x) => x.id === voce);
   if (!v || !SS().tornaDriver(v)) return no('il driver di prima non c\'è più');
   if (inLavoro()) return no(OCCUPATO);
-  const passo = { id: v.id, tipo: 'indietro', hw: v.hw, inf: v.ora.inf };
+  const passo = { id: v.id, tipo: 'indietro', hw: v.hw, inf: v.ora ? v.ora.inf : '', prima: v.adesso.inf };
   const giro = Passi.giro([passo], { dip: _dip });
   try {
     const r = await giro.fai(passo);
