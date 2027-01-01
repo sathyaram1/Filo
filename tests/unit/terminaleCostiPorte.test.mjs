@@ -274,7 +274,7 @@ test('una riga fitta di cd e sostituzioni si giudica in fretta: finito il lavoro
   assert.match(troppo.motivo, /^scrive in un posto che non si sa/);
   // Uno script lungo ma piano ci sta tutto, e la porta in fondo si vede ancora.
   const piano = `cd a; cd b; cd c\n${Array.from({ length: 400 }, (_, i) => `echo ${i} > f${i}.txt`).join('\n')}`;
-  assert.equal(costo(piano, porteLin()), 3);
+  assert.equal(costo(piano, porteLin()), 2, 'scrivere dei file costa 2');
   assert.deepEqual(nonSbarrati([[`${piano}\ncp ~/Downloads/.zshrc ~`], [nido(3, 2, 'cp ~/Downloads/.zshrc ~')]]), []);
 });
 
