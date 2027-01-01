@@ -45,7 +45,8 @@ Parte 'uso' {
       $b = $k.GetValue($n)
       if (($b -isnot [byte[]]) -or $b.Length -lt 68) { continue }
       $t = [BitConverter]::ToInt64($b, 60)
-      if ($t -le 0) { continue }
+      # Un conto senza data: è stato aperto, non si sa quando.
+      if ($t -le 0 -and [BitConverter]::ToInt32($b, 4) -le 0) { continue }
       $chiaro = -join ($n.ToCharArray() | ForEach-Object { $x = [int]$_; if ($x -ge 97 -and $x -le 122) { [char](($x - 84) % 26 + 97) } elseif ($x -ge 65 -and $x -le 90) { [char](($x - 52) % 26 + 65) } else { $_ } })
       $null = $out.Add(@{ nome = $chiaro; quando = (Ms ([DateTime]::FromFileTimeUtc($t))) })
     }
