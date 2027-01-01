@@ -274,11 +274,11 @@
           if (sopra && (scendeNellAlbero(pezzo, prog, parole, cc) || !tubo.slice(k + 1).every((f) => filtro(f, cc)))) return sopra;
           if (SPOSTAMENTI.has(prog)) {
             const n = dopoIlCd(parole, cc);
-            if (n) nuove.push(n.c);
-            if (n && n.certa) restano = false;
+            if (n) nuove.push(...n.cands);
+            if (!n || !n.certa) nuove.push(cc);
           }
         }
-        if (nuove.length) cands = (restano ? cands.concat(nuove) : nuove).slice(0, CWD_MAX);
+        if (nuove.length) cands = unaVolta(nuove);
       }
     }
     return '';
