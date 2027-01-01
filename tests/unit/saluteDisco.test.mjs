@@ -24,6 +24,9 @@ function casaFinta() {
   scrivi('Documenti/due.bin', quasi);
   linkSync(scrivi('Documenti/originale.bin', pieno(2 * MB, 'h')), join(casa, 'Documenti', 'collegato.bin'));
   for (const d of ['progetto', 'progetto2']) { scrivi(`${d}/.git/HEAD`, 'x'); scrivi(`${d}/dati.bin`, pieno(2 * MB, 'g')); }
+  // Due giochi con lo stesso motore, due ambienti con la stessa libreria: servono tutti e due.
+  for (const d of ['Giochi/Strada', 'Giochi/Corsa']) { scrivi(`${d}/gioco.exe`, d); scrivi(`${d}/dati/motore.pak`, pieno(2 * MB, 'm')); }
+  for (const d of ['tesi', 'foto-ai']) { scrivi(`${d}/venv/pyvenv.cfg`, d); scrivi(`${d}/venv/lib/torch/pesi.bin`, pieno(2 * MB, 't')); }
   return { casa, L: { ...D.luoghi({ casa, env: {}, piattaforma: 'linux' }), escluse: [] } };
 }
 
