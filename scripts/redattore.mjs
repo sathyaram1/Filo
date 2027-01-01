@@ -201,6 +201,7 @@ export function controllaNovita(consegna, { blocco, mese = null, minor = '', man
   const visti = new Set();
   const punti = [];
   const fonti = [];
+  const importanza = [];
   for (const [i, p] of c.punti.entries()) {
     const t = unaRiga(testoRiga(p));
     if (!p || typeof p !== 'object' || typeof p.testo !== 'string' || !t) { errori.push(`il punto ${i + 1} non ha testo: { "testo": "…", "da": [1], "capacita": "<id>", "importanza": 3 }`); continue; }
