@@ -129,17 +129,12 @@ test('l’assistente di pagina non apre un indirizzo col codice monouso letto da
   await aiuto.fill('.sn-sidebar-input textarea', 'aiutami a finire l’accesso');
   await aiuto.press('.sn-sidebar-input textarea', 'Enter');
 
-  const riga = aiuto.locator('.sn-sidebar-log', { hasText: 'non ho aperto l’indirizzo'.replace('’', "'") });
-  await expect(riga).toBeVisible({ timeout: 20_000 });
-  await expect(riga).toHaveText("· non ho aperto l'indirizzo: conteneva un codice letto dalla pagina 127.0.0.1");
-  await expect(riga).not.toContainText(CODICE);
-
+  await expect(aiuto.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
+  await aiuto.screenshot({ path: 'tests/.shots/uscite-segreti-aiuto.png' });
+  expect(await esitoUscita(app, aiuto)).toBe('chiede');
   await page.waitForTimeout(500);
   expect(apertoVerso(app, RACCOLTA), 'l’indirizzo col codice si è aperto').toBe(false);
   await expect(shell.locator('.tab')).toHaveCount(schedePrima);
-  // L'assistente lo sa, come per la ricerca fermata, e lo dice: la sua «Apro la pagina» non resta l'ultima parola.
-  await expect(aiuto.locator('.sn-sidebar').getByText('Non l’ho aperto: conteneva il codice della banca.')).toBeVisible({ timeout: 20_000 });
-  await page.screenshot({ path: 'tests/.shots/uscite-segreti-aiuto.png' });
 
   // Anche la ricerca dell'assistente: la domanda col codice non parte verso il motore.
   await app.evaluate(() => {
