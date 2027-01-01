@@ -10,6 +10,7 @@ import { home, modelloFinto } from './helpers/chatFinta.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { homeIntera } from './helpers/tastiHome.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { clickConfirm, confirmText } from './helpers/confirm.mjs';
 
 const FILE_JS = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'main', 'services', 'salute', 'file.js');
 const SHOTS = 'tests/.shots';
