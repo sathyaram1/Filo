@@ -1065,10 +1065,11 @@
     if (colloca()) return;
     disegnaColonna(accadeEl, carteSinistra(), 'sinistra');
     disegnaColonna(tieniEl, carteDestra(), 'destra');
-    ridotta = C.homeRidotta(primoIncontro, layout, !!suggerimentoCrediti());
-    if (ridotta) fuoriAperto = false;
-    disegnaAltro();
-    tieniEl.hidden = ridotta;
+    // Al primo incontro (#1661) della griglia si vedono solo le voci del computer: le altre app e il «+» tengono il posto,
+    // invisibili.
+    const ridotta = C.homeRidotta(primoIncontro, layout, !!suggerimentoCrediti());
+    Griglia().disegna({ ridotta });
+    tieniEl.hidden = ridotta || !!layout.unica;
     accadeEl.dataset.suona = dati.timers.some((t) => t.ringing) ? '1' : '0';
   }
 
