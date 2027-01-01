@@ -1,5 +1,5 @@
 // La compattazione del filo (SPEC-CONTESTO fase 4): riassume il pezzo più vecchio del tratto vivo nelle righe delle ore,
-// una volta al giorno le ore nei giorni, e tiene le memorie proposte da un tratto sospetto finché l'utente non decide.
+// una volta al giorno le ore nei giorni, e tiene le memorie proposte finché il guardiano o l'utente non decide.
 // Logica pura in src/shared/filoCompattazione.js; il tratto lo compone src/main/services/contestoFilo.js.
 
 'use strict';
