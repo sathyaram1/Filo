@@ -106,8 +106,8 @@ test('Preferenze e manifesto dicono che il comando scritto a mano non passa dal 
   const prefs = corpoDa(leggi('src', 'pages', 'preferences', 'preferences.html'), '<section id="sec-terminal">', '</p>')
     .replace(/<span data-frase-terminale="(\w+)"><\/span>/g, (_, n) => globalThis.SN_AUTONOMIA.FRASI_TERMINALE[n]);
   for (const [dove, testo] of [['manifesto', voce.desc], ['Preferenze', prefs]]) {
-    assert.match(testo, /conta chi ha scritto il comando, non quello che (Filo|la conversazione) ha letto/, dove);
-    assert.doesNotMatch(testo, /stesse regole/, `${dove}: il comando a mano non segue la regola delle letture`);
+    assert.match(testo, /scritto da te non passa dal guardiano[\s\S]*incollato[^.]*\.?[^.]*chiede/, dove);
+    assert.doesNotMatch(testo, /stesse regole/, dove);
     assert.doesNotMatch(testo, /[.»][A-ZÀ-Ý]/, `${dove}: manca uno spazio dopo la fine di una frase`);
   }
 });
