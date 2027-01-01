@@ -44,7 +44,7 @@
   function carta(n, base) {
     const s = n.riavvio || { fase: '', frase: n.text, righe: [] };
     const c = {
-      ...base, icona: 'refresh', titolo: 'Windows', stato: [s.frase, s.aperti].filter(Boolean).join(' '), hover: s.perche || '',
+      ...base, icona: 'reload', titolo: 'Windows', stato: [s.frase, s.aperti].filter(Boolean).join(' '), hover: s.perche || '',
       piedeSopra: true, filo: s.frase, togli: null, etichettaTogli: null,
     };
     if (s.fase === 'elenco') {
