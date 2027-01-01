@@ -369,7 +369,7 @@
     filo_chat_corsia: 'filo-chat-corsia', filo_tab_triage: 'tab-triage', filo_tab_summary: 'tab-summary',
     archive_embed: 'archive-embed', filo_tab_search: 'tab-search', editor_title: 'editor-title',
     editor_summary: 'editor-summary', file_name: 'file-name', bluetooth_device: 'bluetooth-device',
-    wifi_network: 'wifi-network', riflessione: 'riflessione', compito_ricorrente: 'compito-ricorrente', posta_giro: 'posta', battery_advice: 'battery-advice', prefetch_link_judge: 'prefetch-link-judge', page_tab_judge: 'page-tab-judge', image_gen: 'image-gen', chat_pura_ai: 'chat-pura', scacchissimi_ai: 'scacchissimi',
+    wifi_network: 'wifi-network', riflessione: 'riflessione', compito_ricorrente: 'compito-ricorrente', posta_giro: 'posta', battery_advice: 'battery-advice', salute_computer: 'salute-computer',prefetch_link_judge: 'prefetch-link-judge', page_tab_judge: 'page-tab-judge', image_gen: 'image-gen', chat_pura_ai: 'chat-pura', scacchissimi_ai: 'scacchissimi',
     commenti_riassunto: 'commenti-riassunto',
     decks_chat_ai: 'decks-chat', decks_opinion_ai: 'decks-opinion', decks_autotag_ai: 'decks-autotag',
     decks_search_filter_ai: 'decks-search-filter', safebrowse_judge: 'safebrowse-judge',
