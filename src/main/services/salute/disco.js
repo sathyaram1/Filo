@@ -292,10 +292,6 @@ function differenza(prima, dopo, { minimo = 1024 * MB } = {}) {
   }
   return out.sort((a, b) => b.g - a.g);
 }
-// Ciò che Filo ha appena tolto non è più nella mappa: se no la prossima ricrescita resterebbe coperta dal vecchio peso.
-function scala(mappa, tolti) {
-  for (const { p, peso } of tolti) for (const k of Object.keys(mappa)) if (dentro(k, p)) mappa[k].d = Math.max(0, mappa[k].d - peso);
-}
 
 /** Le cartelle di programmi sopra `minimo`, alla profondità in cui il nome dice qualcosa. */
 function vociProgrammi(st, L, { minimo = 1024 * MB } = {}) {
