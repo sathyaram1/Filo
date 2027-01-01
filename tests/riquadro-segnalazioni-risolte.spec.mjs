@@ -111,6 +111,27 @@ for (const [quando, conLeNovitaAperte] of [['mentre si leggono le novità', true
   });
 }
 
+test('uscita immediata: niente novità, ma chi aveva segnalato il guasto legge subito che è riparato; dopo non si richiede a ogni apertura', async ({ app }) => {
+  const page = await laHome(app);
+  await semina(app, [FATTA], { vista: '0.0.1', controllatoOra: true, novita: { fixes: [{ testo: 'La foto sullo sfondo si vede intera.', segnalazione: 2649 }] } });
+  await riapri(page);
+  const riquadro = page.locator('#thanksOverlay');
+  await expect(riquadro.locator('.dash-thanks-item-body')).toHaveText(/tua foto come sfondo/);
+  await riquadro.locator('.dash-recap-x').click();
+  await expect(riquadro).toHaveCount(0);
+  await expect(page.locator('#recapOverlay')).toHaveCount(0);
+  // L'ultima versione col riquadro letto resta la 0.0.1: non deve bastare a rileggere le schede ogni volta.
+  await app.evaluate(async () => {
+    await globalThis.SN_FEEDBACK_MINE.segnaControllo(Date.now(), { visti: ['fbFatta'] });
+    const registro = await globalThis.SN_FEEDBACK_MINE.leggi();
+    await globalThis.SN_FEEDBACK_MINE.scrivi({ ...registro, ids: ['fbFatta', 'fbAperta'] });
+    globalThis.__lette = 0;
+    globalThis.SN_FEEDBACK.getManyPublic = async () => { globalThis.__lette += 1; return []; };
+  });
+  await riapri(page);
+  expect(await app.evaluate(() => globalThis.__lette)).toBe(0);
+});
+
 test('«Non mi convince» senza accesso: parte una segnalazione figlia, collegata, e il testo vuoto si ferma', async ({ app }) => {
   const page = await laHome(app);
   await semina(app, [FATTA]);
