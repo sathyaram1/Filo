@@ -137,6 +137,7 @@ test('dopo «conferma» il clic su «Elimina» arriva', async ({ app }) => {
   const page = await home(app);
   await accendi(page);
   await modelloFinto(app, [usa('e2', { gesto: 'clic', nome: 'Elimina' }), { text: 'Ti chiedo conferma.' }]);
+  await guardianoPassa(app, { ignota: 'quattro' });
   await chiedi(page, 'premi elimina nel blocco note');
   await apriDalBottone(page);
   await fillConfirmInput(page, 'conferma');
