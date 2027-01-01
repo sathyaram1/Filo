@@ -616,9 +616,7 @@
       const M = MSG();
       if (!msg || typeof msg !== 'object') return;
       if (msg.type === M.PANNELLO_APP_CAMBIATO && msg.app === app && msg.stato) {
-        stato = P.normalizza(app, msg.stato);
-        disegnaElenco();
-        avvisaApp();
+        conStato(msg.stato);
       } else if (msg.type === M.PANNELLO_APP_COMANDO) {
         if (spento) return;
         if (msg.azione === 'apri') apri(String(msg.motivo || 'clic'));
