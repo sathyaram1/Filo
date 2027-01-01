@@ -36,12 +36,15 @@ function ascolta(win, ipcRenderer) {
     return a;
   }
 
+  // In una tendina le lettere scelgono la voce, ma il testo della barra lì non ci va.
+  const tendina = () => { const a = aFuoco(); return !!a && !!a.closest('select'); };
+
   function dillo() {
-    const ora = (win.top === win || doc.hasFocus()) && qui();
-    if (ora) usato = new WeakRef(aFuoco());
+    const ora = win.top !== win && !doc.hasFocus() ? '' : qui() ? 'campo' : tendina() ? 'tendina' : '';
+    if (ora === 'campo') usato = new WeakRef(aFuoco());
     if (ora === detto) return;
     detto = ora;
-    manda('filo:si-scrive', { on: ora });
+    manda('filo:si-scrive', { on: !!ora, casella: ora === 'campo' });
   }
 
   function inVista(el) {
