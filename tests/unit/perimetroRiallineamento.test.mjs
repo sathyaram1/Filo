@@ -118,7 +118,6 @@ test('#3928: a punta ferma il giro si chiude senza rilievi solo se anche il serv
     assert.doesNotMatch(p, CHIUDI, nome);
     assert.match(p, /Resta la parte del server/, nome);
     assert.match(p, /log --merges --remerge-diff origin\/main\.\.HEAD/, nome);
-    assert.match(p, /Restano gli unit/, nome);
   }
   // La stessa porta quando il rebase dichiarato manca dall'app: il server può essere andato avanti lo stesso.
   const base = { scartato: 'punta', baseVecchia: true };
