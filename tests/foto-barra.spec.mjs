@@ -1,7 +1,7 @@
 // #4298 — la barra della foto è una griglia che ognuno sistema: chi aveva la colonna di prima ritrova i suoi strumenti,
 // e ciò che sposta, toglie e rimette resta dopo il riavvio. I conti della griglia: tests/unit/pannelliApp.test.mjs.
 
-import { copyFileSync, mkdirSync, rmSync } from 'node:fs';
+import { copyFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { test } from '@playwright/test';
