@@ -76,6 +76,7 @@
     // Il BIOS a metà non si ferma: finché manca qualcosa, o mentre lavora, al posto del pulsante c'è scritto cosa.
     if (v.tipo === 'bios') return ['proposta', 'ferma'].includes(v.stato) && !v.manca ? [['Aggiorna e riavvia', 'sistema', 'Salva prima i lavori aperti: quando è pronto il computer si riavvia']] : [];
     if (v.stato === 'scelta') return [['Togli quelli scelti', 'scegli', 'Gli altri restano, e non te li chiedo più']];
+    if (v.tipo === 'trovato') return v.pulsanti.map((b) => [b.nome, 'trovato', b.hover, { risposta: b.risposta }]);
     if (AZIONI[v.stato]) return [AZIONI[v.stato]];
     if (v.tipo !== 'resoconto') return [];
     return [...(v.riavvio ? [['Riavvia ora', 'riavvia', 'Salva prima i lavori aperti. Puoi anche farlo più tardi, quando spegni']] : []), ...(v.riprova ? [['Riprova', 'riprova', 'Rifaccio solo ciò che non è riuscito']] : []), ...(v.annulla ? [['Annulla', 'annulla', 'Rimetto file e programmi com\'erano']] : [])];
