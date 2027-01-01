@@ -335,12 +335,16 @@
     return `Ho guardato il computer: è in ordine.${l.disco ? ` Liberi ${peso(l.disco.liberi)} su ${peso(l.disco.totali)}` : ''}${n ? `${l.disco ? ', e a' : ' A'}ll'accensione ${n === 1 ? 'parte un programma' : `partono ${programmi(n)}`}` : ''}${l.disco || n ? '.' : ''}`;
   }
 
-  // `prima` e `dopo` sono letti dal sistema, mai sommati.
-  function testoResoconto({ prima, dopo, fatte, saltate = [], piano, scade }) {
-    const fuori = [];
+  // `prima` e `dopo` sono letti dal sistema, mai sommati. `mancaSpazio`: quanto ne voleva ancora un aggiornamento saltato.
+  function testoResoconto({ prima, dopo, fatte: tutte, saltate: no = [], piano, scade, mancaSpazio = 0, pezzi = null }) {
+    const sistema = (v) => SS().DEL_SISTEMA.has(v.tipo);
+    const fatte = tutte.filter((v) => !sistema(v));
+    const saltate = no.filter((v) => !sistema(v));
+    const suoi = SS().resoconto({ fatte: tutte, saltate: no, mancaSpazio, pezzi });
+    const fuori = [SS().senzaDifesa(tutte)];
     const tolte = fatte.filter((v) => v.tipo !== 'avvio');
     const spenti = fatte.filter((v) => v.tipo === 'avvio');
-    if (!fatte.length) return saltate.length ? `Non ho tolto niente: ${perche(saltate)}.` : 'Non ho tolto niente.';
+    if (!fatte.length && !suoi.length) return saltate.length ? `Non ho tolto niente: ${perche(saltate)}.` : 'Non ho tolto niente.';
     if (tolte.some((v) => v.subito) && prima.liberi != null && dopo.liberi != null) fuori.push(`Avevi ${peso(prima.liberi)} liberi, ora ${peso(dopo.liberi)}.`);
     if (spenti.length && prima.avvii != null && dopo.avvii != null) fuori.push(`All'accensione ${dopo.avvii === 1 ? 'parte' : 'partono'} ${programmi(dopo.avvii)} invece di ${N().cifra(prima.avvii)}.`);
     const custodia = tolte.filter((v) => !v.subito).reduce((t, v) => t + v.peso, 0);
