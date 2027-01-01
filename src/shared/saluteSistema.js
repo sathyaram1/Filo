@@ -27,7 +27,10 @@
   });
   const AL_MINUTO = 300 * 1024 ** 2; // uno scaricamento a 5 MB al secondo
   const voceTempi = (v) => MINUTI[v.fonte === 'nvidia' ? 'nvidia' : v.come === 'mano' ? 'mano' : v.tipo] || MINUTI.file;
-  const stima = (v) => (DEL_SISTEMA.has(v.tipo) ? voceTempi(v).stima + Math.min(60, (v.scarica || 0) / AL_MINUTO) : 0);
+  // Il peso scritto da Windows Update a volte è di decine di GB più del vero: oltre questo è come non averlo.
+  const PESO_CREDIBILE = 20 * GB;
+  const pesoVero = (v) => ((v.scarica || 0) > PESO_CREDIBILE ? 0 : v.scarica || 0);
+  const stima = (v) => (DEL_SISTEMA.has(v.tipo) ? voceTempi(v).stima + pesoVero(v) / AL_MINUTO : 0);
   // Verificare uno zip vuol dire rileggerlo: il tetto cresce col peso.
   const massimo = (v) => (voceTempi(v).max + (DEL_SISTEMA.has(v.tipo) || v.tipo === 'avvio' ? 0 : (v.peso || 0) / GB)) * 60 * 1000;
 
