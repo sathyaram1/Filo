@@ -9,7 +9,9 @@ della richiesta di Windows. Dopo, Filo può solo dire «fai il passo con questo 
 - Percorsi chiesti a Windows, non all'ambiente: quello lo scrive qualunque programma dell'utente.
 - Un file scaricato si controlla e si lancia da una cartella dove scrive solo l'amministratore.
 - Ogni passo ha un massimo. Chi sta ancora installando si lascia finire, e non ne parte un altro.
-- «Fatto» lo dice lo stato riletto.
+- «Fatto» lo dice lo stato riletto. Anche prima di cambiare un driver o il BIOS si rilegge: se non è più quello della
+  proposta, ci si ferma.
+- Un dato che Windows non sa dare (255 della batteria) vale un no, come due versioni che non si confrontano.
 - Due versioni che non si confrontano valgono un no.
 
 **Perché.** Un errore qui lo paga tutto il computer.
