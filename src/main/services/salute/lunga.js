@@ -309,7 +309,7 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     const m = await ricorda();
     const tutte = await impostazioni();
     const cfg = S().normalizza(tutte.salute);
-    if (!s.cerca || segnale.aborted) return '';
+    if (!s.cerca || segnale.aborted || !cfg.acceso || !cfg.spazio) return '';
     const fine = async (x) => { s.cerca = x; await scriviMemoria(); await salva('disco'); return ''; };
     if (!cfg.ricerca || !m.mappa || typeof _dip.chiama !== 'function' || globalThis.SN_LIVELLI_PRIVACY.regola(tutte).livello === 'sempre') return fine(null);
     const L = _dip.luoghi({});
