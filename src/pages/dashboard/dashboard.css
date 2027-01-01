@@ -2362,7 +2362,7 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
 .dash-accanto body { border-left: 1px solid var(--sn-border); box-sizing: border-box; }
 .dash-accanto .dash { grid-template-columns: minmax(0, 1fr); column-gap: 0; padding: 8px 12px 12px; }
 .dash-accanto .dash-left,
-.dash-accanto .dash-right { display: none; }
+.dash-accanto .dash-destra { display: none; }
 .dash-accanto .dash-center,
 .dash-accanto .dash-input-wrap { grid-column: 1; }
 .dash-accanto-chiudi {
