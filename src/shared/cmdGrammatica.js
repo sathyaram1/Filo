@@ -496,7 +496,7 @@
 
   // L'albero di una riga intera; solleva NonSiLegge, col perché, davanti a ciò che non sa leggere.
   function leggi(testo, come = {}) {
-    if (SEGNI_STRANI.test(testo)) no(/\r/.test(testo) ? MOTIVI.righe : MOTIVI.forma);
+    if (DI_CONTROLLO.test(testo)) no(/\r/.test(testo) ? MOTIVI.righe : MOTIVI.forma);
     return tutto(new Lettore(testo, come));
   }
 
