@@ -256,6 +256,7 @@
       // Un file lo sceglie sempre l'utente, anche quando a metterlo nel campo è la pagina. Molte lo prendono e svuotano il campo.
       if (e.type === 'change' && /^input$/i.test(t.tagName) && tipo(t) === 'file') { if (t.files?.length) subito(t, 'file'); return; }
       if (!gesto(e)) return;
+      if (giro && giro.prima.has(t) && campoDiTesto(t)) { giro.prima.set(t, valore(t)); return; }
       if (sceltaIn(t)) {
         if (giro && giro.prima.has(t)) { confronta(giro); prolunga(); } else registra(t, diPartenza(t), voce(t, 'scelta'));
       // Da un componente chiuso il cambio arriva al suo contenitore, che non si legge.
