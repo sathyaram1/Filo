@@ -195,14 +195,16 @@ test('su Linux la conferma di «aggiornati» non promette la barra di avanzament
   expect(await confirmText(page)).not.toContain('barra');
 });
 
-// La carta resta per giorni: la sua frase segue i tentativi falliti e la scelta in Preferenze.
+// La carta resta per giorni: la sua frase segue i tentativi falliti.
 test('dopo due installazioni fallite la carta della home non promette più l\'installazione all\'apertura', async ({ app }) => {
   const { dati, file } = cacheFinta();
   await updaterFinto(app, { cartella: dati });
   const page = await home(app);
   await scaricato(app, file);
-  const carta = page.locator('#accade .dash-carta[data-tipo="avviso"]', { hasText: 'Riavvia e aggiorna' });
-  await expect(carta).toContainText('la prossima volta che apri Filo', { timeout: 10_000 });
+  await expect.poll(() => ricordo(dati)?.versione).toBe('0.2.234');
+  await unGiornoDopo(app);
+  const carta = cartaPronta(page);
+  await expect(carta).toContainText('La versione 0.2.234 aspetta', { timeout: 10_000 });
   // Quattro aperture con la versione vecchia ancora in uso: due tentativi, due fallimenti.
   for (let i = 0; i < 4; i++) {
     await updaterFinto(app, { cartella: dati });
