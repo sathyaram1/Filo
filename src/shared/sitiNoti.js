@@ -83,11 +83,12 @@
     return restano.length <= parole.length ? Math.min(peggiore, 3) : 0;
   }
 
-  function punti({ q, parole }, sito) {
+  function punti({ q, corto, parole }, sito) {
     if (q.length < (sito.visto ? MIN_LETTERE : MIN_LETTERE_MAI_VISTO) || !parole.length) return 0;
     let p = 0;
     for (const n of sito.forme) {
-      p = Math.max(p, somiglia(q, n.intero), somigliaAParole(parole, n.parole));
+      // Anche senza articoli e preposizioni: «post» è «Il Post», «camera commercio» l'inizio di «Camera di commercio di Milano».
+      p = Math.max(p, somiglia(q, n.intero), somiglia(corto, n.corto), somigliaAParole(parole, n.parole));
       // «cla» trova anche «Il mio Claude»: vale l'inizio di una parola del nome, ma dopo l'inizio del nome intero.
       if (parole.length === 1) for (const w of n.parole) if (w.length > 3 && w.startsWith(q)) p = Math.max(p, 2.5);
     }
