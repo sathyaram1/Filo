@@ -44,8 +44,7 @@
     return { ...SOGLIE_DI_SERIE, ...pulisci(remote) };
   }
 
-  // Gli ingressi della decisione di adesso, senza il livello e lo stato: la classe peggiore letta basta a rifare lo
-  // stato a ogni livello, perché la soglia del pulito cambia col livello.
+  // Gli ingressi della decisione di adesso, senza il livello: bastano a rifarla a ogni altro.
   function ingressi(x) {
     const o = x && typeof x === 'object' ? x : {};
     const out = {};
