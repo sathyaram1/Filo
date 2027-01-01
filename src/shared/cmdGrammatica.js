@@ -39,8 +39,8 @@
       this.commenti = commenti; // [da, a] nella riga scritta; quelli di un testo ricostruito (fra accenti) si perdono
     }
 
-    interno(testo) {
-      return new Lettore(testo, { dash: this.dash, zsh: this.zsh, prof: this.prof + 1, commenti: testo === this.s ? this.commenti : [] });
+    interno(testo, sostituito = this.sostituito) {
+      return new Lettore(testo, { dash: this.dash, prof: this.prof + 1, commenti: testo === this.s ? this.commenti : [], sostituito });
     }
 
     vede(t) { return this.s.startsWith(t, this.i); }
