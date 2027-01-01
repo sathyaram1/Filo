@@ -503,23 +503,21 @@ async function ricercaNelSito(action, { provenienza, contesto = null, parole = '
     action.url = dallElenco;
     return null;
   }
-  // Le parole vanno a chi possiede il sito. Dopo testo di sconosciuti il sito deve averlo nominato l'utente: uno che
-  // compare solo in una pagina letta o nei risultati può averlo scelto chi ha scritto quella pagina.
-  if (testoDiSconosciuti(contesto)) {
-    const sue = PageRead.contestoChat();
-    PageRead.annotaLink(sue, parole);
-    if (!PageRead.verificaIndirizzo(sue, home, { parole }).compare) {
-      return {
-        executed: false,
-        kept: false,
-        rejected: true,
-        senzaModulo: true,
-        error: `Azione ${chiamataPerModello(type)} NON fatta: cerca_nel_sito vale per i siti comuni e per i siti che l'utente ha nominato, e ${home} `
-          + 'non è fra questi. Se serve, scrivi tu l\'indirizzo della ricerca di quel sito. '
-          + 'Oppure cerca la pagina con web(cerca).',
-        output: { senzaModulo: true, url: home },
-      };
-    }
+  // Le parole vanno a chi possiede il sito, e il sito deve averlo nominato l'utente: uno che compare solo in una pagina
+  // letta o nei risultati può averlo scelto chi ha scritto quella pagina.
+  const sue = PageRead.contestoChat();
+  PageRead.annotaLink(sue, parole);
+  if (!PageRead.verificaIndirizzo(sue, home, { parole }).compare) {
+    return {
+      executed: false,
+      kept: false,
+      rejected: true,
+      senzaModulo: true,
+      error: `Azione ${chiamataPerModello(type)} NON fatta: cerca_nel_sito vale per i siti comuni e per i siti che l'utente ha nominato, e ${home} `
+        + 'non è fra questi. Se serve, scrivi tu l\'indirizzo della ricerca di quel sito. '
+        + 'Oppure cerca la pagina con web(cerca).',
+      output: { senzaModulo: true, url: home },
+    };
   }
   const modulo = await PageRead.moduloDellaHome(home, { analizza: analizzaPer(sender) });
   if (!modulo) {
