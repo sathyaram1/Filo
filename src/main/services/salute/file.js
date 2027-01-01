@@ -295,7 +295,12 @@ async function togli(v, { dir, adesso = Date.now(), ...resto } = {}) {
         } else if (dentro(v.radice, p, { stretto: true })) {
           const x = await pesa(p, avanzo(adesso));
           if (x === null) { causa = causa || 'cambiato'; continue; }
-          try { await fsp.rm(p, { recursive: true }); tolti += x; } catch (e) { causa = causa || causaDi(e); }
+          // Prima il nome nuovo: Windows lo rifiuta se un file lì dentro è aperto, e così non si cancella mai a metà.
+          try {
+            await fsp.rename(p, `${p}.tmp`);
+            await fsp.rm(`${p}.tmp`, { recursive: true });
+            tolti += x;
+          } catch (e) { causa = causa || causaDi(e); }
         }
       }
       return tolti ? { ok: true, peso: tolti } : { ok: false, causa: causa || 'cambiato' };
