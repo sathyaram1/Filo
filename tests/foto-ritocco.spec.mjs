@@ -276,9 +276,9 @@ test('file del computer: la copia accanto nasce e sparisce coi passi, riaprendol
   await tira(p, [b.x + b.width * 0.3, b.y + b.height * 0.3], [b.x + b.width * 0.5, b.y + b.height * 0.4]);
   await expect.poll(file, { timeout: 15_000 }).toEqual(['razzo - coperta.jpg', 'razzo.jpg']);
   await p.keyboard.press('Escape');
-  await strumento(p, 'copia').click();
+  await usa(p, 'copia');
   await expect.poll(async () => (await negliAppunti(app, [0.4, 0.35]))?.colore).toEqual(NERO);
-  // Trascinata fuori, l'icona Copia porta il file coperto.
+  // Trascinata fuori, la foto porta il file coperto.
   await app.evaluate(({ BrowserWindow }) => {
     globalThis.__usciti = [];
     for (const w of BrowserWindow.getAllWindows()) for (const t of w._filoTabs?.tabs || []) { const wc = t.view?.webContents; if (wc) wc.startDrag = (i) => { globalThis.__usciti.push(i.file); }; }
