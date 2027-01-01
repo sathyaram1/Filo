@@ -202,7 +202,7 @@ async function eseguiGiri(T) {
       const avvia = (a, { contesto }) => (a._argsError
         ? Promise.resolve({ executed: false, kept: false, rejected: true, error: a._argsError })
         : executeFiloAction(a, {
-          sender, contesto, provenienza, parole: T.paroleUtente, domanda: T.domandaDiAdesso, chatId, fontiLette: fonti, richiesta: T.richiesta, accoglienza, intervista: onbActive, nascostiDellaChat: T.nascostiDellaChat, capRilettura, schedeViste, turnoDellUtente, compito,
+          sender, contesto, provenienza, parole: T.paroleUtente, domanda: T.domandaDiAdesso, chatId, richiesta: T.richiesta, accoglienza, intervista: onbActive, nascostiDellaChat: T.nascostiDellaChat, capRilettura, schedeViste, turnoDellUtente,
           // Le azioni lunghe dicono a che punto sono: la riga d'attesa le conta.
           avanzamento: canPush ? (fatti, totali, dettaglio, testo) => push('filo:action', {
             kind: 'progress', type: String(a.type || '').toUpperCase(), callId: a._callId || '', fatti, totali,
