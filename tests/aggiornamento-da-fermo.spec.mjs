@@ -68,7 +68,7 @@ test('si chiude e si riapre com\'era: schede, silenzio, scheda davanti, scorrime
   try {
     const shell = await primaFinestra(app);
     // L'ordine non è quello in cui sono nate, e davanti non c'è né la prima né l'ultima.
-    for (const u of [lunga, altra, bozza]) {
+    for (const u of [lunga, altra, terza]) {
       await shell.evaluate((x) => window.filoShell.tabs.open(x), u);
       await pagina(app, u);
     }
