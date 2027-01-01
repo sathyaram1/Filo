@@ -134,4 +134,3 @@ I file citati sopra; permessi dei client in `firestore.rules`.
 - **La via d'uscita non sta dentro la cosa da riparare**: una seconda strada, con la stessa identità e gli stessi controlli.
 - **Le cose che aspettano una decisione dell'owner stanno in UN posto**: Ricevuti se c'è da giudicare una segnalazione nuova, Aspettano se è fermo un lavoro, Automazioni se la cosa non ha una pratica.
 - **Un mittente nuovo si classifica su DUE assi, da dove viene e quanto ci si fida**: i permessi li dà solo `fiducia`.
-- **La priorità dice quanto una cosa conta oggi, non il posto in coda.**
