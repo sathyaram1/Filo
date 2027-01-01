@@ -213,18 +213,18 @@
       for (const [, t] of file) for (const s of stati) guarda(t, s);
       // Ciò che sta nel blocco finisce anche nel file del blocco.
       const dopo = struttura(n, stati, { ...da, dopo: [...file.filter(([op]) => op.startsWith('>')).map(([, t]) => t), ...da.dopo] });
-      if (n.sotto) return stati;
+      if (n.sotto) return esito(stati);
       // Con una redirezione che non riesce il pezzo intero non parte.
-      return n.rimandi.length ? unisci(stati, dopo) : dopo;
+      return n.rimandi.length ? { ok: dopo.ok, ko: unisci(dopo.ko, stati) } : dopo;
     }
 
     function struttura(n, stati, da) {
       if (n.tipo === 'gruppo') return lista(n.lista, stati, da);
-      if (n.tipo === 'caso') return unisci(stati, ...n.rami.map((r) => lista(r, stati, da)));
-      if (n.tipo !== 'se') return ciclo(n, stati, da);
-      let prova = stati;
-      const uscite = n.rami.map((r) => { prova = lista(r.prima, prova, da); return lista(r.corpo, prova, da); });
-      return unisci(...uscite, n.altro ? lista(n.altro, prova, da) : prova);
+      if (n.tipo === 'caso') return esiti(esito(stati), ...n.rami.map((r) => lista(r, stati, da)));
+      if (n.tipo !== 'se') return esito(ciclo(n, stati, da));
+      let resto = stati;
+      const uscite = n.rami.map((r) => { const prova = lista(r.prima, resto, da); resto = prova.ko; return lista(r.corpo, prova.ok, da); });
+      return esiti(...uscite, n.altro ? lista(n.altro, resto, da) : esito(resto));
     }
 
     // Il giro dopo parte da dove può averlo lasciato quello prima. Dove si arriva con un `cd ..` dopo un cambio non riuscito, e ogni
