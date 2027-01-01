@@ -51,7 +51,8 @@ function leggiFile(testo, nomeFile, ts) {
     if (!ts.isVariableStatement(nodo) && !ts.isVariableDeclaration(nodo)) for (const n of nomi) ricorda(n, nodo.getText(sf));
     const t = letterale(valore);
     const elenco = Boolean(t) && ts.isArrayLiteralExpression(t);
-    const voci = t && (elenco ? t.elements : t.properties).map((v) => ({ ...righeDi(v), chiave: elenco ? null : chiaveDi(v) }));
+    const voci = t && (elenco ? t.elements : t.properties).map((v) => ({ ...righeDi(v), chiave: elenco ? null : chiaveDi(v), testo: v.getText(sf) }));
+    for (const v of voci || []) if (v.chiave !== null) for (const n of nomi) ricorda(`${n}.${v.chiave}`, v.testo);
     dichiarazioni.push({ ...righeDi(nodo), pos: nodo.getStart(sf), end: nodo.end, nomi, voci, elenco, apre: t ? riga(t.getStart(sf)) : 0 });
   };
   const esporta = new Map();
@@ -255,7 +256,9 @@ export function chiLegge({ rel, righe, file, sorgente, dentro, adesso = () => nu
       for (const n of nomi) {
         if (comePrima(n)) continue;
         const c = cambiate.get(n) || { chiavi: new Set(), voce: true };
-        cambiate.set(n, { chiavi: chiavi && c.chiavi ? new Set([...c.chiavi, ...chiavi]) : null, voce: voce && c.voce });
+        // Una tabella su una riga sola: contano le voci cambiate, non le vicine. Nessuna diversa: è cambiato altro, e valgono tutte.
+        const diverse = [...(chiavi || [])].filter((k) => !comePrima(`${n}.${k}`));
+        cambiate.set(n, { chiavi: chiavi && c.chiavi ? new Set([...c.chiavi, ...(diverse.length ? diverse : chiavi)]) : null, voce: voce && c.voce });
       }
     }
   }

@@ -46,6 +46,8 @@ export function leggiMappa({ file = '', corsa = '', root, gh = ghVero, copie = C
         .filter((r) => r.conclusion !== 'cancelled').slice(0, CORSE_GUARDATE);
   } catch (e) { return { errore: `le corse della suite non si leggono: ${String(e.stderr || e.message).trim().split('\n')[0]}` }; }
   const conserva = (nome, testo) => { try { mkdirSync(copie, { recursive: true }); writeFileSync(join(copie, nome), testo); } catch (_) {} };
+  // Un registro che non si scarica è un guasto della lettura, non una corsa senza mappa: si dice quale.
+  let guasto = '';
   for (const { id } of corse) {
     const copia = join(copie, `${id}.json`);
     if (existsSync(copia)) {
@@ -54,13 +56,14 @@ export function leggiMappa({ file = '', corsa = '', root, gh = ghVero, copie = C
     // Una corsa finita non cambia: quella senza mappa non si riscarica a ogni domanda.
     if (existsSync(join(copie, `${id}.senza`))) continue;
     let registro;
-    try { registro = registroDelVerdetto({ repo, corsa: id, gh }); } catch (_) { continue; }
-    if (!registro) continue;
+    try { registro = registroDelVerdetto({ repo, corsa: id, gh }); } catch (e) { guasto ||= `il registro della corsa ${id} non si legge: ${String(e.stderr || e.message).trim().split('\n')[0]}`; continue; }
+    if (!registro) { guasto ||= `la corsa ${id} non ha il registro del lavoro «verdetto»`; continue; }
     const m = mappaDaRegistro(registro);
     if (m.errore) { conserva(`${id}.senza`, m.errore); continue; }
     conserva(`${id}.json`, JSON.stringify(m.mappa));
     return { mappa: m.mappa, fonte: `corsa ${id}` };
   }
+  if (guasto) return { errore: guasto };
   return { errore: corsa ? `la corsa ${corsa} non ha una mappa nel registro del verdetto` : `nessuna delle ultime ${corse.length} corse della suite su main arrivate in fondo ha una mappa nel registro del verdetto` };
 }
 
@@ -129,6 +132,9 @@ export function testoIgnoti({ ignoti, mappa }) {
   return ignoti ? `${ignoti} spec la mappa non li conosce (ne ha registrati ${mappa.prove.length}; gli altri sono nuovi, o in una parte della suite che non è arrivata in fondo): quelli li scelgo per area e nome.` : '';
 }
 
+/** Una delle `mancanze` di una mappa (mancanzeDellaMappa), per finish:check e per lo strumento. PURA. */
+export const testoMancanza = (m) => `Mappa incompleta: ${m}. Lì scelgo per area e nome.`;
+
 /** Cosa ha scelto la mappa, o perché non c'era: finish:check lo stampa prima di partire. PURA. */
 export function testoDellaMappa({ letta, daMappa }) {
   if (!letta) return '';
@@ -136,6 +142,7 @@ export function testoDellaMappa({ letta, daMappa }) {
   if (!daMappa) return '';
   const righe = [`▸ Mappa prova → file (${letta.fonte}, commit ${String(letta.mappa.commit || '?').slice(0, 10)}): ${daMappa.specs.length ? `${daMappa.specs.length} spec passano dalle funzioni cambiate, o nominano il file o la voce cambiata, e li lancio` : 'nessuno spec passa dalle funzioni cambiate'}.`];
   if (daMappa.soloCaricano.length) righe.push(`  Altri ${daMappa.soloCaricano.length} caricano soltanto i file cambiati, o passano da funzioni che eseguono più di ${SOGLIA_TROPPE} prove o che leggono intera una tabella cambiata: non li lancio, li corre la suite su main. Tutti in ordine, col tempo previsto: node scripts/mappa-prove.mjs`);
+  for (const m of letta.mappa.mancanze || []) righe.push(`  ${testoMancanza(m)}`);
   if (daMappa.ignoti) righe.push(`  ${testoIgnoti({ ignoti: daMappa.ignoti, mappa: letta.mappa })}`);
   if (daMappa.nota) righe.push(`  ${daMappa.nota}`);
   return righe.join('\n');

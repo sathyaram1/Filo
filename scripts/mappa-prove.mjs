@@ -5,8 +5,8 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SI_LANCIA, SOGLIA_TROPPE, costruisciMappa, durateDaRapporto, righeDellaMappa, unisciRegistrazioni } from './lib/mappaProve.mjs';
-import { git, leggiMappa, testoIgnoti } from './lib/mappaDelRamo.mjs';
+import { SI_LANCIA, SOGLIA_TROPPE, costruisciMappa, durateDaRapporto, mancanzeDellaMappa, righeDellaMappa, unisciRegistrazioni } from './lib/mappaProve.mjs';
+import { git, leggiMappa, testoIgnoti, testoMancanza } from './lib/mappaDelRamo.mjs';
 import { SOGLIA_AREA, sceltaConLaMappa, specDellaScelta } from './lib/spec-che-usano.mjs';
 import { absolutizeOutput, repoDelLavoro } from './lib/tools-pin.mjs';
 
@@ -20,13 +20,13 @@ const AIUTO = `Uso:
       già fatto, con --base sul suo lato di prima. La mappa è quella dell'ultima corsa della suite su main
       (--corsa per un'altra, --mappa per un file).
   node scripts/mappa-prove.mjs unisci --registrazioni <cartella> --out <file>
-  node scripts/mappa-prove.mjs costruisci --registrazioni <cartella> [--rapporto <json>] [--commit <sha>] [--corsa <url>] [--out <file>]`;
+  node scripts/mappa-prove.mjs costruisci --registrazioni <cartella> [--rapporto <json>] [--commit <sha>] [--corsa <url>] [--parti <quante>] [--out <file>]`;
 
 /** Le opzioni. PURA. */
 export function leggiArgomenti(argv) {
   const a = Array.isArray(argv) ? argv.map(String) : [];
   const out = { comando: 'scegli', file: [], json: false };
-  const conValore = new Set(['--base', '--diff', '--mappa', '--corsa', '--registrazioni', '--rapporto', '--commit', '--out']);
+  const conValore = new Set(['--base', '--diff', '--mappa', '--corsa', '--registrazioni', '--rapporto', '--commit', '--parti', '--out']);
   let i = 0;
   if (a[0] === 'unisci' || a[0] === 'costruisci') { out.comando = a[0]; i = 1; }
   for (; i < a.length; i += 1) {
@@ -98,6 +98,7 @@ const LIVELLI = [
 function testoScelta({ prove, senzaProve, ignoti, mappa, fonte, nota = '', soloCommenti = [] }) {
   const quando = mappa.creata ? `, ${String(mappa.creata).slice(0, 10)}` : '';
   const righe = [`Mappa prova → file: ${fonte}, commit ${String(mappa.commit || '?').slice(0, 10)}${quando}, ${mappa.prove.length} spec registrati.`];
+  for (const m of mappa.mancanze || []) righe.push(`▸ ${testoMancanza(m)}`);
   if (ignoti) righe.push(`▸ ${testoIgnoti({ ignoti, mappa })}`);
   if (nota) righe.push(`▸ ${nota}`);
   if (soloCommenti.length) righe.push(`▸ Cambiano solo nei commenti, e non scelgono spec: ${soloCommenti.join(', ')}.`);
@@ -143,11 +144,15 @@ function principale() {
     if (opt.rapporto) { try { durate = durateDaRapporto(JSON.parse(readFileSync(opt.rapporto, 'utf8'))); } catch (e) { console.error(`mappa-prove: il rapporto ${opt.rapporto} non si legge (${e.message}), i tempi restano a zero`); } }
     const sorgente = (rel) => { try { return readFileSync(join(ROOT, rel), 'utf8'); } catch (_) { return null; } };
     const mappa = costruisciMappa({ registrazioni: regs, sorgente, root: ROOT, durate, commit: opt.commit || git(['rev-parse', 'HEAD'], ROOT).out.trim(), corsa: opt.corsa || '' });
+    // Una mappa vuota diventerebbe l'ultima, e nasconderebbe quella buona della corsa prima.
+    if (!mappa.prove.length) fermati(1, `nessuna prova registrata in ${opt.registrazioni}, non pubblico una mappa vuota`);
     mappa.creata = new Date().toISOString();
+    const arrivate = jsonDi(opt.registrazioni).map((f) => Number(f.match(/copertura-parte-(\d+)\.json$/)?.[1])).filter(Boolean);
+    mappa.mancanze = mancanzeDellaMappa(mappa, { attese: Number(opt.parti) || 0, arrivate });
     if (opt.out) writeFileSync(opt.out, JSON.stringify(mappa));
     const righe = righeDellaMappa(mappa);
     for (const r of righe) console.log(r);
-    console.error(`mappa-prove costruisci: ${mappa.prove.length} spec, ${Object.keys(mappa.file).length} file, ${mappa.insiemi.length} insiemi, ${righe.length} righe; registrazioni senza prova ${mappa.senzaProva}, illeggibili ${rotte}`);
+    console.error(`mappa-prove costruisci: ${mappa.prove.length} spec, ${Object.keys(mappa.file).length} file, ${mappa.insiemi.length} insiemi, ${righe.length} righe; registrazioni senza prova ${mappa.senzaProva}, illeggibili ${rotte}${mappa.mancanze.map((m) => `; ${m}`).join('')}`);
     return;
   }
   const letta = leggiMappa({ file: opt.mappa || process.env.FILO_MAPPA_PROVE || '', corsa: opt.corsa || '', root: ROOT });
