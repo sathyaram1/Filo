@@ -575,9 +575,13 @@ function indirizziCliccabili(testo) {
 // I collegamenti web di un testo scritto da un modello che, aperti da lui con questo contesto, chiederebbero l'OK.
 // `indirizzi` = quelli dei bottoni che il modello ha messo sotto la risposta, cliccabili come i collegamenti.
 // Il giudizio sta in verdettiUscite.js (giudica): una porta guasta o un collegamento oltre il tetto chiedono l'OK.
-async function linkCheChiedonoOk(testo, { sender = null, contesto = null, provenienza = null, fontiLette = null, parole = '', domanda = '', richiesta = '', origine = 'chat', sempre = false, indirizzi = [] } = {}) {
+async function linkCheChiedonoOk(testo, { sender = null, contesto = null, provenienza = null, parole = '', domanda = '', richiesta = '', origine = 'chat', sempre = false, indirizzi = [] } = {}) {
   const Levels = globalThis.SN_ACTION_LEVELS;
   let impostazioni = null;
+  // Il collegamento lo apre l'utente col suo clic, senza guardiano: uno scritto a memoria chiede solo se qualcuno che non
+  // è lui ha scritto nella conversazione, e può averlo dettato.
+  let dettabile = true;
+  try { dettabile = !!globalThis.SN_URL_EXFIL.contestoDaAzioni(Array.isArray(contesto) ? contesto : []).nonFidato; } catch (_) {}
   return VerdettiUscite.giudica([...indirizzi, ...indirizziCliccabili(testo)], {
     porta: (url) => controllaUscita({ type: 'NAVIGA', url }, { sender, contesto, provenienza, parole, domanda, soloGiudizio: true }),
     chiede: async (url, u) => {
