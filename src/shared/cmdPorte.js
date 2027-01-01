@@ -5,7 +5,7 @@
   'use strict';
   const P = global.SN_CMD_PARTI;
   const { dove, nomeNorm, argomenti, graffe, programOf, dequote, puoEssere, stileDi, dopoIlCd, atterraggi, POSANO, nomeProgramma: programma,
-    MOTIVI, PORTE, LANCIATORI } = P;
+    MOTIVI, PORTE, LANCIANO_ALTRI } = P;
   const M = P.MOTIVI_COSTO;
 
   // ── Un posto può essere una porta? ────────────────────────────────────────
