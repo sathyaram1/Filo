@@ -402,8 +402,9 @@
     const testi = parole.map(testoDellaParola);
     return testi.some((t, i) => CONFRONTI.has(t) && ![testi[i - 1], testi[i + 1]].every((x) => /^-?\d+$/.test(x ?? '')));
   }
+  const TEST = { scritta: 'test', pezzi: [{ tipo: 'testo', v: 'test', citato: false }] };
   function misuraProva(n, st) {
-    const r = prepara({ parole: [{ scritta: 'test', pezzi: [{ tipo: 'testo', v: 'test', citato: false }] }, ...n.parole], rimandi: [] }, st);
+    const r = prepara({ parole: [TEST, ...n.parole], rimandi: [] }, st);
     let det = calcola(n.parole) ? peggiore(r.det, tre(MOTIVI.calcolo)) : r.det;
     for (const c of st.cands) det = peggiore(det, P.classifyOneDet(r.raw.replace(ULTIMO_ARG_RE, '$'), r.letto ? { ...c, valoriIgnoti: true } : c));
     st.ultimi = null;
