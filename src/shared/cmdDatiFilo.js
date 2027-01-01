@@ -153,8 +153,9 @@
   const jollyVeri = ({ scritta, testo }) => (scritta.includes('$\'') ? testo : scritta.replace(CITATO, (m) => (m[0] === '\\' ? m[1]
     : m[0] === '"' ? m.slice(1, -1).replace(/\\([$`"\\])/g, '$1') : m.slice(1, -1)).replace(/[*?[\]{},]/g, 'x')));
   // I posti di ogni parola: com'è, senza salire, e di nuovo dove un jolly vero può prendere `..`, con le graffe aperte nei nomi che
-  // contengono. La riga data a un'altra shell ha le sue parole e le sue virgolette.
-  function puntiDelleParole(lette, c, ripristina) {
+  // contengono. La riga data a un'altra shell ha le sue parole e le sue virgolette. In un pezzo `tagliato` alle parentesi le virgolette
+  // non si vedono più: lì si sale solo nella lettura della riga intera.
+  function puntiDelleParole(lette, c, ripristina, tagliato) {
     const dentro = (parole) => {
       const s = P.shellLanciata(parole.map((a) => a.testo));
       return parole.map((a, k) => {
