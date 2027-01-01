@@ -224,7 +224,7 @@
     return `${t.slice(0, testa)}\n(… ${numero(parole(mezzo))} parole in mezzo non riportate qui: il testo intero resta nella conversazione …)\n${t.slice(t.length - coda)}`;
   }
 
-  // La riga che il codice scrive al posto di un testo di altri (SPEC-CONTESTO § Il sospetto non passa nel riassunto,
+  // La riga che il codice scrive al posto di un testo di altri (SPEC-CONTESTO § Il testo di altri non passa nel riassunto,
   // punto 1): ora, cosa, dove, titolo, lunghezza. Il testo letto non arriva a chi compatta.
   function rigaLettura(a, ts) {
     const o = (a && a._output && typeof a._output === 'object') ? a._output : {};
