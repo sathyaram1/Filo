@@ -265,7 +265,7 @@
       return global.SN_GRIGLIA_PANNELLO.crea({
         pannello, app, menu: opts.menu,
         definizione: (id) => definiti[id] || null,
-        mossa: (m) => manda({ ...m, type: MSG().PANNELLO_APP_MODIFICA, app }).then(applica),
+        mossa: (m) => api.mossa(m),
         bloccato,
         blocca: (si) => blocca(si),
         preferenze,
