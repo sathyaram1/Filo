@@ -216,8 +216,8 @@
         ...(menu === 'perche' ? [voce('help', 'Perché non è riuscito?', () => d.chiedi(`Perché non sei riuscito con «${nome}»? Mi hai scritto: ${motivo}.`), riga)] : []),
         ...(menu === 'lascia' ? [voce('pin', 'Lascia questo', () => fai('lascia'), riga)] : []),
         ...(menu === 'rimetti' ? [voce('undo', 'Rimetti', () => fai('annulla'), riga)] : []),
-        ...(tipo !== 'avvio' ? [voce('folder', 'Mostra nella cartella', () => fai('mostra'), riga)] : []),
-        ...(['avvio', 'cache', 'resto'].includes(tipo) ? [voce('help', 'Cos\'è?', () => d.chiedi(`Cos'è «${nome}» e a cosa mi serve?`), riga)] : []),
+        ...(S().DA_TOGLIERE.includes(tipo) ? [voce('folder', 'Mostra nella cartella', () => fai('mostra'), riga)] : []),
+        ...(['avvio', 'cache', 'programma', 'driver', 'windows'].includes(tipo) ? [voce('help', 'Cos\'è?', () => d.chiedi(`Cos'è «${nome}» e a cosa mi serve?`), riga)] : []),
       ];
     }
     const bolla = e.closest('.dash-salute');
