@@ -875,6 +875,7 @@ async function controlla() {
       await salva(p.id);
     }
     await dopoIlRiavvio();
+    await guardaDifesa();
     const promesso = s.daDire === 'promessa';
     if (!cfg.acceso && !promesso) return 'spenta';
     const { finita, da = 0 } = await _dip.intervista();
