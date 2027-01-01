@@ -22,7 +22,6 @@ async function esegui(app, openTab, riga) {
     writeFileSync(join(progetto, 'uno', 'due', 'trovato.txt'), 'x');
     writeFileSync(join(dati, 'chiavi.json'), JSON.stringify({ openrouterKey: CHIAVE }));
     await app.evaluate(({ app: a }, d) => { const vero = a.getPath.bind(a); a.getPath = (n) => (n === 'userData' ? d : vero(n)); }, dati);
-    // La tilde vale la casa finta solo se la riga lo dice: il contesto la prende dal sistema.
     return await conferma(page, { type: 'ESEGUI_COMANDO', comando: riga, _cwd: progetto });
   } finally { togliCartella(casa); }
 }
