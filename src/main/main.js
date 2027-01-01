@@ -30,6 +30,11 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
   return;
 }
+// Un clic sull'icona mentre l'installatore sostituisce Filo (#4296): questa copia lascia il posto e si riapre lui davanti.
+if (require('./riaperturaDopoAggiornamento').clicDuranteInstallazione()) {
+  app.exit(0);
+  return;
+}
 
 // Prima di ogni altro modulo dell'app: la mappa prova → file della suite deve vedere anche l'avvio (#2502).
 if (process.env.FILO_COPERTURA) require('./copertura').accendi(app);
