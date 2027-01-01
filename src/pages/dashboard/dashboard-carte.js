@@ -1471,7 +1471,17 @@
     altroEl.style.setProperty('--dash-colonne', String(C.COLONNE));
     agganciaColonna(accadeEl);
     agganciaColonna(tieniEl);
-    agganciaAltro();
+    agganciaAnnulla();
+    Griglia().init({
+      altroEl, layout: () => layout, el, icona, appDi, letteraDi, etichettaUso, usaTasto, apri, apriMenu, chiudiMenu, avviso,
+      contaGesto, contaFine, contaRilascio, prendi, presa: () => presa, fineTrascinamento, ferma, muovi, rimettiInVista, rimettiCarta,
+      vociLettera, vociDisposizione, vociNelPiu, fraseTolta, siAnnulla, prossimaSveglia, disegnaInCella,
+      lettere: () => (dati.impostazioni && dati.impostazioni.doppioTocco && dati.impostazioni.doppioTocco.lettere) || [],
+      menuAperto: () => !!menuAperto,
+      nascosteSinistra: () => C.nascosteSinistra(datiSinistra(), layout),
+      urlSinistra: (v) => (v.tipo === 'crediti' ? URL_CREDITI : null),
+      elencoCambiato: (aperto) => deps.elencoCambiato?.(aperto),
+    });
     // Una voce del computer che arriva (la prima lettura) o che l'utente nasconde cambia i posti pieni della griglia.
     if (Sistema()) Sistema().quandoCambia(() => disegna(), vociNelPiu);
     // Bluetooth, Wi-Fi e muto cambiati da un riquadro, dalla chat o dal computer: le Impostazioni rapide li seguono.
