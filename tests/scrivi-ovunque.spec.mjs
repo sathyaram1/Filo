@@ -66,6 +66,7 @@ test('chi comincia a scrivere mentre la casella si sta ancora caricando la trova
   await tastieraAllaPagina(app);
   const pronta = await app.evaluate(({ BrowserWindow }) => {
     const c = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.chatAccanto;
+    c._butta();
     c._vista();
     return c.pronta;
   });
