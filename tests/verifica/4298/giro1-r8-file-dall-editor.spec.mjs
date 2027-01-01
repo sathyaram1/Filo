@@ -34,6 +34,7 @@ test('r8 con un peso massimo, l\'avviso dopo Copia dice una strada che nell\'Edi
   await massimo.press('Enter');
   await ed.locator('.gp-torna').click();
   await nella(ed, 'copia').click();
-  await expect(ed.locator('.sn-toasts')).toContainText('Copiata', { timeout: 15_000 });
-  await expect(ed.locator('.sn-toasts')).not.toContainText('si prende trascinando la foto');
+  const avviso = ed.getByText(/^Copiata/).first();
+  await expect(avviso).toBeVisible({ timeout: 15_000 });
+  await expect(avviso).not.toContainText('si prende trascinando la foto');
 });
