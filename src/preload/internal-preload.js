@@ -33,6 +33,7 @@ try { require('./cmd-freccia.js')(window, ipcRenderer); } catch (e) { console.er
 try { require('./trascina-bordo.js')(window, ipcRenderer); } catch (e) { console.error('[Filo internal] trascina-bordo', e); }
 if (IS_FILO_ORIGIN) { try { require('./presenza.js').ascolta(window, ipcRenderer); } catch (e) { console.error('[Filo internal] presenza', e); } }
 try { require('./campo-in-uso.js').ascolta(window, ipcRenderer, { diFilo: IS_FILO_ORIGIN }); } catch (e) { console.error('[Filo internal] campo in uso', e); }
+try { require('./prima-lettera.js').ascolta(window, ipcRenderer); } catch (e) { console.error('[Filo internal] prima lettera', e); }
 // I tempi di risposta dei gesti e dell'apertura della pagina (#3181): solo su filo://, mai su un documento d'altri.
 if (IS_FILO_ORIGIN) {
   try {
