@@ -23,7 +23,7 @@ async function riscattaDallaChat(testo) {
 // testo porta un nome scelto da altri.
 async function submitMessage(text, { daModello = false, soloTesto = false, daFuori = false } = {}) {
   if ((!text && pendingImages.length === 0 && pendingFiles.length === 0 && !riferimenti.length && (soloTesto || !Rispondi.commenti())) || sending) return;
-  const c = soloTesto && text ? composizione(text, { daFuori }) :prendiComposizione(text);
+  const c = soloTesto && text ? composizione(text, { daFuori, incollati: daFuori ? [text] : [] }) : prendiComposizione(text);
   await inviaComposto(c, { daModello });
 }
 // Una domanda nata da un'app della colonna (#2407): mentre Filo risponde aspetta nel campo, se è vuoto.
@@ -55,13 +55,22 @@ function prendiComposizione(text) {
   // Un riferimento porta il testo intero della carta, che può citare altri (il titolo di un documento): come incollato.
   const daFuori = incollato || immagini.length > 0 || rif.length > 0;
   const daModello = testoDelModello;
+  // Un pezzo ritoccato dopo l'incolla non si ritrova più: allora vale tutto il messaggio come testo di altri.
+  const pezzi = pezziDaFuori.filter((p) => p.trim());
+  const ritrovati = pezzi.length > 0 && !(conCitate && conCitate.daFuori) && pezzi.every((p) => String(text || '').includes(p.trim()));
+  const incollati = !incollato || !text ? [] : ritrovati ? pezzi : [String(text)];
+  pezziDaFuori = [];
   testoDaFuori = false;
   testoDelModello = false;
   const daScrivere = [...file.map((f) => f.percorso), ...immagini.map((d) => percorsi.get(d))].filter(Boolean);
   clearImagePreviews();
   if (daScrivere.length) text = self.SN_RIFERIMENTI_CHAT.conFile(text || (immagini.length ? DOMANDA_SOLO_IMMAGINI : ''), daScrivere);
   // #870.1 — i riferimenti in coda al messaggio: il modello li legge interi anche nei turni dopo, la bolla li disegna.
-  if (rif.length) text = self.SN_RIFERIMENTI_CHAT.inCoda(text, rif);
+  if (rif.length) {
+    const prima = String(text || '');
+    text = self.SN_RIFERIMENTI_CHAT.inCoda(text, rif);
+    incollati.push(text.startsWith(prima) ? text.slice(prima.length) : text);
+  }
   // Svuota subito la textarea: la bolla utente è già visibile, niente attesa.
   inputEl.value = '';
   bozzaPartita();
@@ -69,7 +78,7 @@ function prendiComposizione(text) {
   const citata = conCitate ? conCitate.citate : null;
   const schede = Gettoni ? Gettoni.schede() : [];
   if (Gettoni) Gettoni.svuota();
-  return composizione(text, { immagini, daFuori, daModello, scritto, incollato, file, percorsi, citata, schede, riferimenti: rif });
+  return composizione(text, { immagini, daFuori, daModello, scritto, incollato, incollati, file, percorsi, citata, schede, riferimenti: rif });
 }
 // La forma di un messaggio sta in src/shared/composizioneChat.js: la barra la riempie, «Spiegami di più» (#2388) la manda
 // col solo testo.
@@ -523,7 +532,10 @@ function rimettiNellaCasella(tornati) {
   const bozza = inputEl.value.trim() ? [inputEl.value] : [];
   inputEl.value = [...testi, ...bozza].join('\n');
   if (Gettoni) Gettoni.riporta(tornati.flatMap((c) => c.schede || []));
-  if (tornati.some((c) => c.incollato)) segnaDaFuori();
+  if (tornati.some((c) => c.incollato)) {
+    segnaDaFuori();
+    pezziDaFuori.push(...tornati.flatMap((c) => c.incollati || []).filter((p) => inputEl.value.includes(p.trim())));
+  }
   if (tornati.some((c) => c.daModello)) { testoDelModello = true; richiesteDelModello.ricorda(inputEl.value); }
   // Gli allegati della bozza, come il suo testo, vanno dopo quelli che tornano.
   const bozzaImmagini = pendingImages.map((d) => [d, percorsiImmagini.get(d)]);

@@ -193,18 +193,32 @@ async function chiedi(giro, { messages, tools }) {
 }
 
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return ''; } };
+const paroleDi = (compito) => `${compito.titolo}\n${compito.testo}`;
+// Gli indirizzi che il giro ha davanti: quelli scritti nel compito, poi quelli dei risultati e delle pagine lette.
+function provenienzaDi(compito) {
+  const PageRead = require('./pageRead');
+  const c = PageRead.contestoChat();
+  PageRead.annotaLink(c, paroleDi(compito));
+  return c;
+}
 // Cerca e legge con le azioni di Filo, dalla loro porta: qualunque cosa chiederebbe una conferma qui non si fa.
 async function webDi(nome, args, giro) {
   const action = nome === 'cerca' ? { type: 'CERCA_WEB', query: String(args.query || '') } : { type: 'LEGGI_PAGINA', url: String(args.url || ''), da: Number(args.da) || 0 };
   giro.passo(nome === 'cerca' ? 'Cerca sul web' : `Legge ${host(action.url) || 'una pagina'}`);
   const res = await _dip.esegui(action, {
-    via: 'riflessione', origine: 'automazione', ricorrente: true, fontiLette: [CONTATTO], contesto: giro.eseguite, parole: `${giro.compito.titolo}\n${giro.compito.testo}`,
+    via: 'riflessione', origine: 'automazione', ricorrente: true, fontiLette: [CONTATTO], contesto: giro.eseguite, parole: paroleDi(giro.compito),
+    provenienza: giro.provenienza, segnale: giro.segnale,
   });
   const out = res && res.output;
+  if (res && res.muto) {
+    giro.saltate.add(action.url);
+    return 'Pagina saltata: il controllo automatico sugli indirizzi non risponde. Continua con le altre.';
+  }
   if (!res || res.needsConfirm) return 'Non si può fare senza la persona, e adesso non c\'è: prova un\'altra strada.';
   if (out && out.provider === 'tavily') giro.speso += globalThis.SN_WEB_SEARCH.USD_PER_CREDITO_TAVILY;
   if (nome === 'leggi' && out && out.ok) for (const u of [action.url, out.url]) { const k = C().chiaveUrl(u); if (k) giro.lette.add(k); }
   giro.eseguite.push({ ...action, _output: out, _executed: !!res.executed });
+  require('./pageRead').annotaAzione(giro.provenienza, giro.eseguite[giro.eseguite.length - 1]);
   return require('./osservazioniPerModello').observationsForPrompt(giro.eseguite.slice(-1)) || `Non riuscito: ${breve(res.error || (out && (out.reason || out.error)) || 'niente trovato')}`;
 }
 
@@ -382,7 +396,7 @@ function corri(quale, { segnale = null, chiesto = false, giorno = null } = {}) {
     const da = new Date(_dip.adesso()).toISOString();
     const partito = Date.now();
     const giro = {
-      compito, segnale: stop.signal, speso: 0, nuovi: 0, pagato: false, eseguite: [], lette: new Set(),
+      compito, segnale: stop.signal, speso: 0, nuovi: 0, pagato: false, eseguite: [], lette: new Set(), saltate: new Set(), provenienza: provenienzaDi(compito),
       passo: (t) => { g.passo = t; avvisa(); },
       tenta: () => cambiaUno(quale, (x) => ({ ...x, tentativi: { giorno: oggi(), n: C().tentati(x, oggi()) + 1 } })),
       mostra: async (voci) => { await Riflessione().aggiungiVoci(dove, da, voci.map((v) => ({ ...v, ...(chiesto ? { chiesto: true } : {}) }))); conta({ cosa: 'mostrati', tipo: compito.tipo, quanti: voci[0].quanti || voci.length }); },
@@ -395,7 +409,7 @@ function corri(quale, { segnale = null, chiesto = false, giorno = null } = {}) {
     }
     const corso = ['fatto', 'tetto', 'giri'].includes(esito);
     if (corso) conta({ cosa: 'giro', tipo: compito.tipo });
-    const ultimo = { ts: new Date(_dip.adesso()).toISOString(), esito, nuovi: giro.nuovi, usd: giro.speso, ms: Date.now() - partito, ...(error ? { error } : {}) };
+    const ultimo = { ts: new Date(_dip.adesso()).toISOString(), esito, nuovi: giro.nuovi, usd: giro.speso, ms: Date.now() - partito, ...(giro.saltate.size ? { saltate: giro.saltate.size } : {}), ...(error ? { error } : {}) };
     // Senza aver chiamato il modello e fermato dall'utente non è un giro: resta l'ultimo vero.
     if (corso || esito !== 'interrotto') {
       // Il cerca bonus cancellato durante il giro è tornato spento: non gli si riscrive niente addosso.

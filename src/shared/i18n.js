@@ -467,6 +467,7 @@
       'Oggi questo interruttore non cambia niente: Filo non esclude nessun fornitore perché produce modelli, e quelli che ha visto servire male restano esclusi anche con la tua chiave.',
     options_open_weights_switched: 'Cambiano modello %s funzioni, che passano a: %s',
     options_open_weights_unavailable: 'Si fermano (nessun equivalente a pesi aperti): %s',
+    options_open_weights_guardiano: '%s: nessun modello aperto è ancora stato provato. Filo ti chiede prima di aprire questi indirizzi, e i ricordi aspettano il tuo sì.',
     options_open_weights_test_blocked:
       'Non provabile: «Solo modelli a pesi aperti» è acceso e questo modello non è a pesi aperti (o passa dall\'API di chi lo produce).',
     options_open_weights_catalog_blocked:
@@ -573,6 +574,7 @@
     options_action_edit_text: 'Riscrittura del testo selezionato',
     options_action_explain_link: 'Spiegazione di un link',
     options_action_safebrowse_judge: 'Rilevamento siti pericolosi — giudizio',
+    options_action_guardiano: 'Guardiano — indirizzi e ricordi',
     options_action_geoblock_classify: 'Riconoscimento dei blocchi geografici',
     options_action_categoria_siti: 'Categorie di siti bloccate — elenco della categoria scritta',
     options_action_categoria_pagina: 'Categorie di siti bloccate — riconoscimento delle pagine',

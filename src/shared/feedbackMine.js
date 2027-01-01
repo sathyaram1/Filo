@@ -26,7 +26,7 @@
   const MAX_ID = 2000;
 
   function vuoto() {
-    return { ids: [], checkedAt: 0, ereditaFinoA: 0, ereditaUltimoGiro: 0 };
+    return { ids: [], checkedAt: 0, versione: '', ereditaFinoA: 0, ereditaUltimoGiro: 0 };
   }
 
   /** Lo stato normalizzato, qualunque cosa ci fosse su disco. PURA. */
@@ -43,6 +43,7 @@
     }
     if (s.ids.length > MAX_ID) s.ids = s.ids.slice(s.ids.length - MAX_ID);
     s.checkedAt = Number(raw.checkedAt) || 0;
+    s.versione = String(raw.versione || '');
     s.ereditaFinoA = Number(raw.ereditaFinoA) || 0;
     s.ereditaUltimoGiro = Number(raw.ereditaUltimoGiro) || 0;
     return s;
@@ -112,14 +113,16 @@
    * l'attesa resta azzerata e la prossima apertura ci torna sopra.
    *
    * @param {number} at quando è stato fatto il controllo
-   * @param {{visti?: string[], impara?: string[], scansione?: boolean}} opts
+   * @param {{visti?: string[], impara?: string[], scansione?: boolean, versione?: string}} opts `versione`: il Filo che
+   *   ha guardato. Con un altro installato si riguarda subito: può aver portato la correzione che mancava.
    */
-  async function segnaControllo(at, { visti = [], impara = [], scansione = false } = {}) {
+  async function segnaControllo(at, { visti = [], impara = [], scansione = false, versione = '' } = {}) {
     let s = await leggi();
     for (const id of Array.isArray(impara) ? impara : []) s = conId(s, id);
     const guardati = new Set((Array.isArray(visti) ? visti : []).map(String));
     const tuttoGuardato = s.ids.every((id) => guardati.has(id));
     s.checkedAt = tuttoGuardato ? (Number(at) || 0) : 0;
+    if (versione) s.versione = String(versione);
     if (scansione) s.ereditaUltimoGiro = Number(at) || 0;
     await scrivi(s);
     return s;

@@ -173,9 +173,13 @@ class FilaSchermoIntero {
     const wc = vista.webContents;
     wc.setWindowOpenHandler(() => ({ action: 'deny' }));
     wc.on('will-navigate', (e) => e.preventDefault());
-    // La tastiera resta alla pagina: un clic sulla fila gliela restituisce al giro dopo, come la pillola.
-    wc.on('focus', () => setTimeout(() => this.restituisciTastiera(), 0));
+    // La tastiera resta alla pagina: un clic sulla fila gliela restituisce al giro dopo, come la pillola. Non mentre si
+    // scrive nello spazio a destra del «+» (#4023), dove anche Esc è del testo.
+    const Scrivi = this.tm.scrivi;
+    if (Scrivi) Scrivi.seguiFila(wc);
+    wc.on('focus', () => setTimeout(() => { if (!Scrivi || !(Scrivi.scrive() || Scrivi.sulloSpazio())) this.restituisciTastiera(); }, 0));
     wc.on('before-input-event', (e, input) => {
+      if (Scrivi && Scrivi.scrive()) return;
       if (input && input.type === 'keyDown' && String(input.key || '') === 'Escape') { e.preventDefault(); this.tm.setContentFullscreen(false); }
     });
     try { require('./shortcuts').collegaScorciatoie(wc, this.win); } catch (_) {}

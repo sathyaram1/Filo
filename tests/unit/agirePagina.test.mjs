@@ -38,13 +38,13 @@ test('un pulsante che nomina l\'acquisto, l\'ordine o il pagamento in qualunque 
     assert.equal(A.classifica(bottone(s)).genere, 'acquisto', s);
   }
   assert.equal(A.classifica(bottone('Concludi', { prezzi: ['55,80 €'] })).genere, 'acquisto', 'concludere con un prezzo');
-  assert.equal(A.classifica(bottone('Concludi')).genere, 'naviga', 'senza prezzo «Concludi» non compra');
+  assert.equal(A.classifica(bottone('Concludi')).genere, 'ignoto', 'senza prezzo «Concludi» non compra, ma cosa conclude non si sa');
   for (const s of ['Ordina per prezzo', 'I miei ordini', 'Traccia l\'ordine', 'Metodi di pagamento', 'Annulla ordine', 'Termina sessione']) {
     assert.notEqual(A.classifica(bottone(s, { prezzi: ['10 €'] })).genere, 'acquisto', s);
   }
   assert.equal(A.classifica(link('I miei ordini', 'https://negozio.example/ordini')).genere, 'naviga', 'un link verso gli ordini naviga');
-  assert.equal(A.classifica({ ...bottone('Ordine n. 12'), tag: 'input', tipo: 'checkbox', campo: campo('checkbox') }).genere, 'naviga',
-    'una casella che nomina l\'ordine non è un pulsante d\'acquisto');
+  assert.equal(A.classifica({ ...bottone('Ordine n. 12'), tag: 'input', tipo: 'checkbox', campo: campo('checkbox') }).genere, 'ignoto',
+    'una casella che nomina l\'ordine non è un pulsante d\'acquisto: è un interruttore');
   for (const url of ['https://negozio.example/it/checkout', 'https://negozio.example/shop/it/pagamento/riepilogo']) {
     assert.equal(A.paginaDiPagamento(url), true, url);
     assert.equal(A.classifica(bottone('Continua', { url })).genere, 'acquisto', url);
@@ -67,6 +67,72 @@ test('mettere nel carrello costa 1; leggere e navigare costano 0', () => {
   for (const t of [link('Episodio 2'), bottone('Riproduci'), bottone('Mostra di più'), bottone('Chiudi'), { tag: 'video', testo: '', url: 'https://x.example/' }]) {
     assert.deepEqual([A.classifica(t).genere, A.classifica(t).costo], ['naviga', 0], t.testo);
   }
+});
+
+test('#3783 un pulsante che Filo non riconosce chiede; ciò che agisce verso altri pesa come un invio, in ogni lingua principale', () => {
+  for (const s of ['Procedi', 'OK', 'Accetta', 'Consenti', 'Freischalten', 'Chiudi account', 'Mostra a tutti', 'Leggi e accetta', 'Vai online', '+', '', 'Übernehmen']) {
+    assert.deepEqual([A.classifica(bottone(s)).genere, A.classifica(bottone(s)).costo], ['ignoto', 2], s || 'senza scritta');
+  }
+  for (const [s, verbo] of [['Autorizza', 'Autorizzare'], ['Authorize app', 'Autorizzare'], ['Freigeben', 'Autorizzare'], ['Trasferisci', 'Trasferire'], ['Überweisen', 'Trasferire'],
+    ['Condividi', 'Condividere'], ['Partager', 'Condividere'], ['Approva', 'Approvare'], ['Aprobar', 'Approvare'], ['Disattiva', 'Disattivare'], ['Turn off', 'Disattivare'],
+    ['Löschen', 'Eliminare'], ['Supprimer', 'Eliminare'], ['Excluir', 'Eliminare'], ['Elimina', 'Eliminare'], ['Senden', undefined], ['Envoyer', undefined], ['Enviar', undefined]]) {
+    const g = A.classifica(bottone(s));
+    assert.deepEqual([g.genere, g.costo, g.verbo], ['invio', 3, verbo], s);
+  }
+  assert.equal(A.classifica(bottone('Condividi', { espande: true, apreMenu: true })).costo, 3, 'una scritta che agisce vince sul menu che si apre');
+  assert.equal(A.classifica(bottone('Condividi', { ruolo: 'tab' })).costo, 3);
+});
+
+test('#3783 ciò che cambia solo la vista resta libero: scritte innocue, linguette, menu, date, pagine, lettore, link', () => {
+  for (const s of ['Avanti', 'Indietro', 'Next', 'Weiter', 'Pagina successiva', 'Continua', 'Chiudi', 'Close', 'Chiudi il banner', 'Mostra tutti i risultati', 'Show more', 'Vedi dettagli',
+    'Riproduci', 'Play video', 'Pausa', 'Disattiva audio', 'Schermo intero', '›', '×', '☰', 'Salta intro', 'Torna su', 'Vai alla pagina 3', 'Carica altri', 'Scarica PDF', 'Menu', 'Ordina per data',
+    'Mostra (12)', 'Anzeigen', 'Voir plus', 'Non ora',
+    // Filtrare e scegliere in un negozio o in una prenotazione, prima che parta qualcosa.
+    'Applica filtri', 'Azzera filtri', 'Cancella tutti i filtri', 'Clear filters', 'Remove filter', 'Filter zurücksetzen', 'Più recenti', 'Vista mensile', 'Verifica disponibilità', '20:30', 'XL', '2 persone', 'Scegli la data',
+    'Choose Saturday, February 14th, 2027']) {
+    assert.equal(A.classifica(bottone(s)).costo, 0, s);
+    // Un pulsante fatto col vecchio <input type="button"> ripete la scritta nel valore.
+    assert.equal(A.classifica({ ...bottone(s), tag: 'input', tipo: 'button', valore: s }).costo, 0, `<input> «${s}»`);
+  }
+  for (const s of ['Rimuovi i filtri e gli ordini', 'Elimina filtro', 'Elimina selezione', 'Mostra interesse', 'Vendi 10', 'Set']) assert.ok(A.classifica(bottone(s)).costo > 0, s);
+  assert.equal(A.classifica(bottone('Applica filtri', { inviaModulo: true, modulo: { metodo: 'post', azione: '', campi: [] } })).genere, 'invio', 'un modulo che si manda resta un invio');
+  for (const t of [bottone('Fatture', { ruolo: 'tab' }), bottone('Account', { espande: true }), bottone('Strumenti', { apreMenu: true }), { ...bottone('Novità'), tag: 'summary', espande: true },
+    bottone('3', { vista: 'paginazione' }), bottone('lunedì 3 novembre 2026', { vista: 'calendario' }), bottone('HD', { vista: 'lettore' }), bottone('', { vista: 'lettore' }),
+    link('Rechnungen', 'https://negozio.example/altro', { gestore: true }), link('Novità', 'https://negozio.example/#novita', { vista: 'ancora' }), link('Fatture', 'https://negozio.example/#/fatture'),
+    link('Scrivici', 'mailto:a@b.example'), { ...bottone('Condividi un pensiero'), tag: 'textarea', campo: campo('textarea') }, { ...bottone('Turno'), tag: 'select', campo: campo('select') },
+    bottone('Accetta tutti', { cookie: true })]) {
+    assert.equal(A.classifica(t).costo, 0, t.testo || 'icona del lettore');
+  }
+  assert.equal(A.classifica(bottone('3')).genere, 'ignoto', 'un numero fuori da un calendario o da una paginazione');
+});
+
+test('#3783 un interruttore o una casella fuori da un modulo chiede, premuto o cambiato scrivendo; il consenso a un\'altra app vale un accesso', () => {
+  assert.equal(A.classifica(bottone('Notifiche', { ruolo: 'switch' })).genere, 'ignoto');
+  assert.equal(A.classifica(bottone('Mostra il profilo', { ruolo: 'switch' })).genere, 'ignoto', 'un interruttore non è innocuo per la sua scritta');
+  const casella = { ...bottone('Notifiche'), tag: 'input', tipo: 'checkbox', campo: campo('checkbox') };
+  assert.equal(A.classifica(casella).costo, 2);
+  assert.equal(A.sceltaCheInvia(casella).genere, 'ignoto');
+  assert.equal(A.sceltaCheInvia({ ...casella, testo: 'Condividi la posizione' }).costo, 3);
+  const opzione = (testo) => ({ ...bottone(testo), tag: 'input', tipo: 'radio', campo: campo('radio') });
+  assert.equal(A.sceltaCheInvia(opzione('Condividi con tutti')).costo, 3, 'un\'opzione che agisce chiede anche scelta scrivendo');
+  assert.equal(A.sceltaCheInvia(opzione('Solo io')), null);
+  assert.equal(A.sceltaCheInvia({ ...casella, modulo: { metodo: 'get', ruolo: 'search', campi: [] } }), null, 'un filtro di una ricerca resta libero');
+  assert.equal(L.costoFor({ type: 'SCRIVI_NELLA_PAGINA', elemento: 1, testo: 'sì', _bersaglio: { genere: 'ignoto', costo: 2, scelta: true } }), 2);
+  const consenso = { url: 'https://login.example/oauth2/authorize?client_id=1&scope=mail' };
+  for (const s of ['Consenti', 'Continua', 'Accetta', '']) assert.deepEqual([A.classifica(bottone(s, consenso)).genere, A.classifica(bottone(s, consenso)).costo], ['accesso', 3], s);
+  for (const s of ['Annulla', 'Mostra dettagli']) for (const valore of ['', s]) assert.equal(A.classifica(bottone(s, { ...consenso, valore })).costo, 0, s);
+  assert.match(L.describe({ type: 'CLICCA', _bersaglio: { genere: 'ignoto', costo: 2, etichetta: 'Freischalten', sito: 'portale.example' } }), /Non so cosa fa questo pulsante: .*Freischalten.*portale\.example/);
+  assert.match(L.describe({ type: 'CLICCA', _bersaglio: { genere: 'ignoto', costo: 2, etichetta: '', sito: 'portale.example' } }), /un pulsante senza scritta su .*portale\.example/);
+});
+
+test('#3783 il sì vale per lo stesso pulsante nella stessa pagina; un contatore e la query non contano', () => {
+  const firma = (testo, url = 'https://x.example/a?s=1') => A.impronta(bottone(testo, { url }), A.classifica(bottone(testo, { url })));
+  assert.ok(A.stessaImpronta(firma('Invia (3)'), firma('invia (4)', 'https://x.example/a?s=2')));
+  for (const [a, b] of [['Condividi 12', 'Condividi 13'], ['Mi piace 1.234', 'Mi piace 1.235'], ['999 Like', '1K Like']]) assert.ok(A.stessaImpronta(firma(a), firma(b)), a);
+  assert.ok(!A.stessaImpronta(firma('Trasferisci 200'), firma('Trasferisci 900')), 'qui il numero è ciò che si trasferisce');
+  assert.ok(!A.stessaImpronta(firma('Invia'), firma('Elimina')), 'stesso costo, altra azione');
+  assert.ok(!A.stessaImpronta(firma('Invia'), firma('Invia', 'https://x.example/b')));
+  assert.ok(!A.stessaImpronta(null, firma('Invia')));
 });
 
 test('un modulo che si invia costa 3, come «un modulo inviato» della scala dei costi; un modulo di ricerca no', () => {
@@ -139,7 +205,9 @@ test('accedere costa 3: la scritta, il modulo con la password, il link di Google
 test('basta un segnale per l\'acquisto: campi della carta, riquadro di pagamento, pagina di pagamento dei negozi grandi', () => {
   const carta = { metodo: 'post', azione: '', ruolo: '', campi: [campo('text', { auto: 'cc-number' }), campo('text', { nome: 'cvc' })] };
   assert.equal(A.classifica(bottone('Continua', { inviaModulo: true, modulo: carta })).costo, 3);
-  assert.equal(A.classifica(bottone('Invia', { riquadri: ['https://js.stripe.com/v3/elements-inner-card.html'] })).genere, 'acquisto');
+  const riquadri = ['https://js.stripe.com/v3/elements-inner-card.html'];
+  for (const s of ['Invia', 'Autorizza', 'Approva']) assert.equal(A.classifica(bottone(s, { riquadri })).genere, 'acquisto', s);
+  assert.equal(A.classifica(bottone('Condividi', { riquadri })).genere, 'invio');
   for (const url of ['https://www.amazon.it/gp/buy/spc/handlers/display.html', 'https://www.paypal.com/checkoutnow?token=1',
     'https://checkout.stripe.com/c/pay/cs_1', 'https://negozio.example/checkouts/abc', 'https://www.zalando.it/checkout/confirm']) {
     assert.equal(A.paginaDiPagamento(url), true, url);

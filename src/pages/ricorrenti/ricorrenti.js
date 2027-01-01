@@ -51,7 +51,8 @@
       return `${u.error}${poi}.`.replace(/\.\.$/, '.');
     }
     const fermo = { tetto: ', fermato al limite di spesa', giri: ', fermato dopo troppi passaggi' }[u.esito] || '';
-    return `${maiuscola(giornoDetto(u.giorno))}: ${u.nuovi ? quante(c, u.nuovi) : 'niente di nuovo'}${fermo}.`;
+    const saltate = u.saltate ? ` Non ho letto ${u.saltate === 1 ? 'una pagina' : `${u.saltate} pagine`}: il controllo automatico non rispondeva.` : '';
+    return `${maiuscola(giornoDetto(u.giorno))}: ${u.nuovi ? quante(c, u.nuovi) : 'niente di nuovo'}${fermo}.${saltate}`;
   }
   function rigaDiStato(c) {
     if (c.inCorso) return `${c.inCorso}…`;

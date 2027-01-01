@@ -1,11 +1,10 @@
-// Ciò che Filo impara, detto in chat col modo di toglierlo (dashboard-attivita.js): lo stile e le lezioni del benvenuto, e
-// le lezioni che Filo si scrive da solo.
+// Ciò che Filo impara nel benvenuto, detto in chat col modo di toglierlo (dashboard-attivita.js): lo stile e le lezioni. I
+// ricordi delle altre chat: dashboard-attivita-ricordi.js.
 
 (function (global) {
   'use strict';
 
   const { MSG } = global.SN_MSG;
-  const { makeActivityRow } = global.SN_DASH_ATT_RIGHE;
   const { firmaDelBottone, ricordaIlBottone } = global.SN_DASH_ATT_ESITI;
   const RA = global.SN_RIGHE_ATTIVITA;
 
@@ -86,9 +85,8 @@
   }
 
   // #1835.1 — tolta dalla chat, la lezione si rimette da lì («Rimetti» al posto del bottone, col fuoco); unita ad altro
-  // da un riordino di prima, «Apri il quaderno». `campo`: lo stato in `_output`; `ids`: le nascoste da rimettere;
-  // `fonti`: quelle date alla ×, perché il main ritrovi la lezione negli stessi posti.
-  function dopoLaLezioneTolta(a, chat, lezione, campo, rimessa, fonti = null) {
+  // da un riordino di prima, «Apri il quaderno». `campo`: lo stato in `_output`; `ids`: le nascoste da rimettere.
+  function dopoLaLezioneTolta(a, chat, lezione, campo, rimessa) {
     const o = a._output;
     const rimetti = document.createElement('button');
     rimetti.type = 'button';
@@ -110,7 +108,7 @@
       let ricordata = false;
       for (const id of ids()) {
         let r = null;
-        try { r = await send({ type: MSG.FILO_MEMORY_RESTORE, id, lezione, ...(Array.isArray(fonti) ? { fonti } : {}), da: 'chat' }); } catch (_) { r = null; }
+        try { r = await send({ type: MSG.FILO_MEMORY_RESTORE, id, lezione, da: 'chat' }); } catch (_) { r = null; }
         if (!r || !r.ok) { ok = false; break; }
         if (r.ricordata) ricordata = true;
       }
@@ -120,8 +118,8 @@
         return;
       }
       rimetti.textContent = 'Rimetti';
-      // La riga dice quello che la memoria tiene (#1835.3): tornata da un posto qualunque è di nuovo «Ho imparato», con la
-      // sua ×; da nessuno (cancellata per sempre dal quaderno) non c'è più niente da rimettere, e la riga non lo promette.
+      // La riga dice quello che la memoria tiene (#1835.3): tornata da un posto qualunque è di nuovo «Mi ricorderò», col
+      // suo Annulla; da nessuno (cancellata per sempre dal quaderno) non c'è più niente da rimettere, e la riga non lo promette.
       if (ricordata) { delete o[campo]; delete o.ids; delete o.perSempre; } else o.perSempre = true;
       ricordaIlBottone(a, chat, prima);
       rimessa();
@@ -142,61 +140,9 @@
     };
   }
 
-  // #592.5 (D101) — la lezione che Filo si è scritto da solo: «Ho imparato: …» nel diario, con la × che la toglie dalla
-  // memoria (resta fra le nascoste del quaderno, da dove si rimette). Riaperta, la chat la ridisegna uguale.
-  function rigaLezioneImparataEl(a, chat = '') {
-    const o = a._output;
-    const riga = document.createElement('div');
-    riga.className = 'dash-action-step dash-activity-row dash-imparato';
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'dash-imparato-togli';
-    btn.textContent = '×';
-    btn.title = 'Non ricordarlo';
-    btn.setAttribute('aria-label', 'Non ricordarlo');
-    const l = o.imparato;
-    const dopo = dopoLaLezioneTolta(a, chat, { ts: l.ts, text: l.text }, 'tolta', () => { mostra(); btn.focus(); }, Array.isArray(l.fonti) ? l.fonti : null);
-    const mostra = () => {
-      const r = RA.rigaLezioneImparata(a);
-      const fatta = makeActivityRow(r.icona, r.parti || r.text);
-      riga.replaceChildren(...fatta.childNodes);
-      riga.classList.toggle('dash-imparato-tolto', o.tolta === 'si');
-      btn.hidden = !!o.tolta;
-      dopo.mostra();
-      riga.append(btn, ...dopo.bottoni);
-    };
-    btn.addEventListener('click', async () => {
-      if (btn.disabled) return;
-      btn.disabled = true;
-      const prima = firmaDelBottone(a);
-      let r = null;
-      try {
-        r = await send({ type: MSG.FILO_MEMORY_FORGET, lezione: { ts: l.ts, text: l.text }, ...(Array.isArray(l.fonti) ? { fonti: l.fonti } : {}), da: 'chat' });
-      } catch (_) { r = null; }
-      btn.disabled = false;
-      if (r && r.ok) { dopo.tolta(r); mostra(); ricordaIlBottone(a, chat, prima); dopo.fuoco(); return; }
-      // Un rifiuto non è muto: la frase resta accanto alla ×, che riprova.
-      let errore = riga.querySelector('.dash-imparato-errore');
-      if (!errore) {
-        errore = document.createElement('span');
-        errore.className = 'dash-imparato-errore';
-        riga.insertBefore(errore, btn);
-      }
-      errore.textContent = 'Non sono riuscito a toglierlo: riprova.';
-    });
-    mostra();
-    return riga;
-  }
-  // Le lezioni annunciate dal main dopo il turno (MSG.FILO_LEZIONI_IMPARATE): le righe da appendere alla risposta.
-  function lezioniImparate(voci, { chat = '' } = {}) {
-    const E = global.SN_ESITO;
-    return (Array.isArray(voci) ? voci : []).map((v) => E.azioneRiaperta(v)).filter((a) => a && RA.lezioneImparata(a))
-      .map((a) => rigaLezioneImparataEl(a, chat));
-  }
-
   function init(deps) {
     send = deps.send;
   }
 
-  global.SN_DASH_ATT_LEZIONI = { init, rigaStileAccoglienza, rigaLezioneAccoglienza, rigaLezioneImparataEl, lezioniImparate };
+  global.SN_DASH_ATT_LEZIONI = { init, rigaStileAccoglienza, rigaLezioneAccoglienza };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -10,7 +10,7 @@ const Onboarding = globalThis.SN_ONBOARDING;
 const { cancelliDelModello, annunciaCarteHome, annunciaBarraSiti } = require('../broadcast');
 const { winOf, bannerDellaScheda, targetWebTab } = require('../handlersComuni');
 const { getEffectiveSettings, applySettingsUpdate, resolveTheme, righeModelli, modelliInUso } = require('../impostazioniEffettive');
-const { idDelCambio, testoDiAltriNelleAzioni } = require('../porteUscita');
+const { idDelCambio, bersagliMostrati, testoDiAltriNelleAzioni } = require('../porteUscita');
 const { daPaginaNonDiFilo } = require('../handlers/origine');
 const { compitoSenzaTestoDiAltri, segnalazioneConfermataPulita, segnalazioneSenzaPersona, eseguiAccount, immagineDataAllAiuto } = require('../autonomiaFonti');
 const {
@@ -382,7 +382,7 @@ async function azioneCapacitaDettaglio(action) {
 async function azioneAnnullaCambio(action, { assistente }) {
   // «Rimetti come prima»: vale per i cambi chiesti in chat e per quelli fatti dalle pagine.
   // Il cancello ha già chiesto la parola scritta: un annullo che alza quanto esce ha il livello di una difesa.
-  const r = await Registro.annulla(idDelCambio(action), { via: assistente ? 'assistente' : 'chat', confermato: true });
+  const r = await Registro.annulla(action._idCambio || idDelCambio(action), { via: assistente ? 'assistente' : 'chat', confermato: true });
   if (!r.ok) return { executed: false, kept: false, output: { error: r.motivo, ...(r.id ? { id: r.id } : {}) } };
   return { executed: true, kept: false, output: { annullato: r.id, frase: r.frase, ...(r.parti ? { fraseParti: r.parti } : {}), saltati: r.saltati || [], ...(r.saltatiPerche ? { saltatiPerche: r.saltatiPerche } : {}) } };
 }
@@ -733,9 +733,13 @@ async function preparaSpostaIcona(action) {
 }
 
 // Il livello di un annullo è quello del cambio che rimette: lo legge il main dal registro, sempre,
-// sopra qualunque valore arrivato con l'azione.
-async function preparaAnnullaCambio(action) {
-  const bersaglio = await Registro.livelloDi(idDelCambio(action));
+// sopra qualunque valore arrivato con l'azione. «L'ultimo» si cerca una volta sola: al sì vale il cambio che la domanda ha
+// nominato, anche se intanto ne è arrivato un altro (#3783).
+async function preparaAnnullaCambio(action, { sender, confirmed, perEsecuzione }) {
+  const nominato = String((confirmed && (bersagliMostrati(sender, action) || {}).idCambio) || '') || idDelCambio(action);
+  const bersaglio = await Registro.livelloDi(nominato);
+  if (confirmed && !nominato && bersaglio) perEsecuzione.richiedi = 'Rifaccio la domanda: quella di prima non diceva quale cambio avrei rimesso com\'era.';
+  action._idCambio = nominato || (bersaglio ? bersaglio.id : '');
   action._livelloCambio = bersaglio ? bersaglio.livello : 1;
   action._fraseCambio = bersaglio ? bersaglio.frase : '';
   action._fraseCambioParti = bersaglio && bersaglio.parti ? bersaglio.parti : null;

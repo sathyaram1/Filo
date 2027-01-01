@@ -1410,6 +1410,7 @@ function startColoreSito() {
 }
 
 try { require('./gestoDiAvvio.js')(); } catch (e) { console.error('[Filo CS] gestoDiAvvio', e); } // #1819 — PRIMA di chi monta i content script
+try { require('./campo-in-uso.js').ascolta(window, ipcRenderer); } catch (e) { console.error('[Filo CS] campo in uso', e); }
 try { require(path.join(CONTENT_DIR, 'nascitaDeiCampi.js')); } catch (e) { console.error('[Filo CS] nascitaDeiCampi', e); } // #3377 — PRIMA di chi monta i content script: in un riquadro li monta lo stesso clic che apre la casella
 
 if (!IS_SUBFRAME) {

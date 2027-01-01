@@ -118,6 +118,8 @@ function segnaDaFuori(daFuori = true) {
 }
 // Il testo del Ctrl+V nativo: l'evento `input` che segue non lo porta con sé (#968).
 let testoIncollato = null;
+// I pezzi entrati da fuori, com'erano: il guardiano legge il messaggio senza di loro (#4500).
+let pezziDaFuori = [];
 const percorsiImmagini = new Map();
 
 // ===== Le parti della home =====
@@ -142,6 +144,7 @@ const percorsiImmagini = new Map();
 //   SN_DASH_VOLUME      l'app Volume della colonna: uscite, chi suona, microfono (#2406)
 //   SN_DASH_ASCOLTO     la carta «In ascolto»: l'audio del lettore, comandato da qui (#3492)
 //   SN_DASH_POSTA       le carte della posta letta in sottofondo: il conto, gli avvisi, le proposte (#535)
+//   SN_DASH_SUGGERIMENTI  la carta «Filo ti suggerisce»: le voci, e il sito che ognuna apre (#3783)
 //   SN_DASH_TASTIERA  un campo solo che prende la battitura, e il doppio tocco di una lettera (#2372)
 //
 // Lo stato che due parti condividono non si copia: si chiede a chi lo
@@ -425,15 +428,18 @@ const Ascolto = self.SN_DASH_ASCOLTO;
 Ascolto.init({ send, avviso: Carte.avviso, disegna: Carte.disegna, volume: () => Sistema.apri('volume') });
 const Posta = self.SN_DASH_POSTA;
 Posta.init({ send, avviso: Carte.avviso, disegna: Carte.disegna });
+const Suggerimenti = self.SN_DASH_SUGGERIMENTI;
+Suggerimenti.init({
+  onSuggestionClick: (s, vicino, posizione) => onSuggestionClick(s, vicino, posizione),
+  aggiornaSuggerimenti: () => loadDashboard({ force: true }).catch(() => {}),
+  iconaDelSito: (url, opz) => iconaDelSito(url, opz),
+});
 Carte.init({
   send,
   accadeEl,
   tieniEl: $('tieni'),
   altroEl: $('altro'),
   refreshLive: () => refreshLive(),
-  onSuggestionClick: (s, vicino, posizione) => onSuggestionClick(s, vicino, posizione),
-  aggiornaSuggerimenti: () => loadDashboard({ force: true }).catch(() => {}),
-  iconaDelSito: (url, opz) => iconaDelSito(url, opz),
   apriRicerca: () => Cerca.apri(),
   decoraProfilo: (btn, ic) => decoraProfilo(btn, ic),
   apriNelFilo: (o) => apriNelFilo(o),
@@ -742,8 +748,9 @@ inputEl.addEventListener('input', (e) => {
   if (e.inputType === 'insertFromPaste') {
     const incollato = typeof e.data === 'string' ? e.data : testoIncollato;
     testoIncollato = null;
+    if (incollato) pezziDaFuori.push(incollato);
     Term.virgoletteSuInserito(incollato, inputEl.selectionEnd);
-  }
+  } else if (e.inputType === 'insertFromDrop' && typeof e.data === 'string') pezziDaFuori.push(e.data);
 });
 
 // Il tasto microfono: si parla, e la richiesta parte come col tasto d'invio (o resta da correggere).
@@ -932,6 +939,9 @@ chrome.runtime.onMessage.addListener((msg) => {
 });
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg?.type === MSG.TAB_IN_VISTA && msg.inVista) segnaHomeVista();
+});
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg?.type === MSG.CASA_RICHIESTA_PRONTA) richiestaDellAvviso(Accoglienza.isActive()).catch(() => {});
 });
 if (!ACCANTO) send({ type: MSG.TAB_IN_VISTA_GET }).then((r) => { if (!r || (r.inVista && !r.riserva)) segnaHomeVista(); }, () => segnaHomeVista());
 

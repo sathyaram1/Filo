@@ -59,6 +59,11 @@ test('chi non dichiara e poi legge resta con la sola chat; leggere resta libero'
   const L = globalThis.SN_ACTION_LEVELS;
   assert.equal(P.verdetto(c, 'APRI_FILE', { costo: L.costoFor({ type: 'APRI_FILE', percorso: '/x.pdf' }) }).dentro, true);
   assert.equal(P.verdetto(c, 'CLICCA', { costo: L.costoFor({ type: 'CLICCA', _bersaglio: { costo: 3 } }) }).dentro, false);
+  // #3783 — un pulsante che le regole della pagina non riconoscono: dopo una lettura, senza «scheda» dichiarata, è fuori.
+  const giudizio = globalThis.SN_AGIRE_PAGINA.classifica({ tag: 'button', testo: 'Freischalten', url: 'https://portale.example/' });
+  const ignoto = { costo: L.costoFor({ type: 'CLICCA', _bersaglio: giudizio }) };
+  assert.equal(P.verdetto(c, 'CLICCA', ignoto).dentro, false, 'un pulsante non riconosciuto partiva da sé');
+  assert.equal(P.verdetto(letto(['scheda']), 'CLICCA', ignoto).dentro, true);
   assert.equal(P.verdetto(c, 'SCRIVI_NELLA_PAGINA', { costo: L.costoFor({ type: 'SCRIVI_NELLA_PAGINA', testo: 'x', _exfil: true }) }).dentro, false,
     'un testo con un tuo dato dentro non è una proposta');
 });

@@ -5,6 +5,12 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 // I tempi di risposta dei gesti (#3181): src/shared/tempiRisposta.js.
 contextBridge.exposeInMainWorld('filoTempi', (l) => ipcRenderer.send('filo:tempi', Array.isArray(l) ? l : []));
 
+// Lo spazio dove scrivere a destra del «+» (#4023): src/renderer/scrivi-nella-fila.js. Uguale nella fila a schermo intero.
+contextBridge.exposeInMainWorld('filoScrivi', {
+  manda: (cosa, dati) => ipcRenderer.send(`scrivi:${cosa}`, dati && typeof dati === 'object' ? dati : {}),
+  su: (fn) => { for (const c of ['modo', 'batti', 'dove', 'svuota', 'lascia', 'bozza']) ipcRenderer.on(`scrivi:${c}`, (_event, dati) => { try { fn(c, dati || {}); } catch (_) {} }); },
+});
+
 contextBridge.exposeInMainWorld('filoShell', {
   // Alla barra serve per nominare il tasto giusto: regola in CLAUDE.md § Mac.
   sistema: process.platform,

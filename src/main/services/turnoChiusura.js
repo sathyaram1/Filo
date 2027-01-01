@@ -35,6 +35,7 @@ function confermaDaEsito(res) {
   return {
     id: require('./confermeDate').nuovoId(), level: res.needsConfirm, text: res.describe || '', parti: res.parti,
     ...(res.avviso ? { avviso: res.avviso } : {}), ...(res.motivo ? { motivo: res.motivo } : {}),
+    ...(res.muto ? { muto: true } : {}),
   };
 }
 
@@ -91,8 +92,24 @@ async function archiviaGiaFatto(T, { conIlGiro = false } = {}) {
   if (ultimo && ultimo.role === 'filo') {
     TurniVivi.segnaArchiviata(reasoningReqId);
     ContestoFilo.ricordaEsiti(chatId, ultimo.ts, { azioni: successe });
+    T.volo.rispostaTs = ultimo.ts;
   }
   return verdetti;
+}
+
+// Il giro come torna al modello nei turni dopo, senza i ricordi in esame (#4500): né la chiamata né l'esito né il
+// ragionamento, che ne ripete il testo. Quelli salvati li legge dalla memoria.
+function senzaRicordi(messaggi, chiamate) {
+  if (!chiamate.size) return messaggi;
+  return messaggi.flatMap((m) => {
+    if (!m || (m.role === 'tool' && chiamate.has(m.tool_call_id))) return [];
+    if (m.role !== 'assistant') return [m];
+    const { reasoning_details: _r, ...resto } = m;
+    if (!Array.isArray(m.tool_calls)) return [resto];
+    const altre = m.tool_calls.filter((c) => !chiamate.has(c.id));
+    if (altre.length === m.tool_calls.length) return [resto];
+    return altre.length ? [{ ...resto, tool_calls: altre }] : [];
+  });
 }
 
 async function chiudiTurno(T) {
@@ -101,35 +118,19 @@ async function chiudiTurno(T) {
     userMessage, threadHistory, internal, dopoOk, daModello, daFuori, chatId, sender, sitoOsservato, turnoDellUtente, onbActive, volo, conto,
     push, cleanHistory, tettiChat, filo, conFileNelTetto, threadMessages, azioniViste, provenienza, fontiLette,
     compito, indiceDomanda, incognitoTurno, renderedActions, pagineLasciate, fileOltreIlTetto, paroleUtente, richiesta,
-    domandaDiAdesso, ultimaStima, r, risposta, fermato, reasoningDetails, costEur, keyFallback, exhausted, passi, rawActions,
-    lasciati, notes, noteAllaRisposta, noteAlRifiuto, interrotta, azioneTagliata, tettoPassi, giroChiusura, giroReplicabile,
+    domandaDiAdesso, ultimaStima, r, risposta, fermato, costEur, keyFallback, exhausted, passi, rawActions,
+    notes, noteAllaRisposta, noteAlRifiuto, interrotta, azioneTagliata, tettoPassi, giroChiusura, giroReplicabile,
     seguitiLetti, seguitiNelFilo, famiglie, noteDiLavoro, reasoningReqId,
   } = T;
   let { textReply } = T;
+  const inEsame = volo.ricordi.chiamate;
+  const reasoningDetails = inEsame.size ? [] : T.reasoningDetails;
 
   const azioniNelGiro = renderedActions.length;
   await famiglie.segnaPronte(compito);
   // Quello che l'ultimo giro ha letto vale per il messaggio dopo, che eredita da qui il perimetro dichiarato.
   await PerimetroCompiti.aggiorna(compito, { sender, contesto: azioniViste, fontiLette });
   PerimetroCompiti.salva(compito);
-  if (!fermato && lasciati.size) {
-    for (const a of lasciati.values()) {
-      let res = null;
-      try {
-        res = await executeFiloAction(a, {
-          sender, contesto: azioniViste, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, chatId, fontiLette, richiesta, soloConferma: true, turnoDellUtente, compito,
-        });
-      } catch (_) { res = null; }
-      if (!res || !res.needsConfirm) continue;
-      const rendered = { ...a };
-      delete rendered._argsError;
-      rendered._confirm = confermaDaEsito(res);
-      if (res.domanda) rendered._domanda = res.domanda;
-      rendered._executed = false;
-      renderedActions.push(rendered);
-      push('filo:action', { kind: 'done', action: rendered, kept: true, executed: false });
-    }
-  }
   if (fermato) {
     // Già scritto al clic (segnaStopAccoglienza); riscritto qui per uno stop che il turno ha visto da sé.
     if (onbActive) await saveOnboarding(Onboarding.segnaFermato(await FiloMem.getOnboarding()));
@@ -157,7 +158,8 @@ async function chiudiTurno(T) {
   const sepolta = exhausted || interrotta ? '' : GiroAzioni.rispostaFraLeNote(notes.slice(noteAllaRisposta), textReply, {
     diLavoro: (i) => noteDiLavoro.has(noteAllaRisposta + i),
   });
-  const mutoDopoLetture = !exhausted && !interrotta && !sepolta && !String(textReply || '').trim() && rawActions.length > 0 && soloLetture(renderedActions);
+  const soloRicordi = inEsame.size > 0 && !renderedActions.length;
+  const mutoDopoLetture = !soloRicordi && !exhausted && !interrotta && !sepolta && !String(textReply || '').trim() && rawActions.length > 0 && soloLetture(renderedActions);
   let nonDisponibile = false;
   if (exhausted) {
     senzaRisposta = { passi, motivo: 'tetto_giri' };
@@ -185,6 +187,8 @@ async function chiudiTurno(T) {
     }
     textReply = APezzi.unisci([...risposta, sepolta, textReply]);
   }
+  // La riga del ricordo arriva fra un attimo sotto la risposta: senza un testo non avrebbe dove stare.
+  if (soloRicordi && !String(textReply || '').trim()) textReply = 'Ok.';
   if (tettoPassi) {
     // Per i contatori è un tetto come quello dei giri (elenco chiuso anche sul server); la scheda ci mette «Basta così».
     senzaRisposta = { passi, motivo: 'tetto_giri', tettoPassi: true };
@@ -319,12 +323,12 @@ async function chiudiTurno(T) {
       TurniVivi.segnaArchiviata(reasoningReqId);
       ContestoFilo.ricordaEsiti(chatId, risposta.ts, { azioni: renderedActions, reasoningDetails });
     }
-    if (risposta && risposta.role === 'filo' && typeof risposta.ts === 'string') rispostaTs = risposta.ts;
+    if (risposta && risposta.role === 'filo' && typeof risposta.ts === 'string') { rispostaTs = risposta.ts; volo.rispostaTs = rispostaTs; }
     // I turni passati non si riscrivono (SPEC-CONTESTO § La richiesta): il giro torna com'era, e con lui il ragionamento.
     if (risposta && risposta.role === 'filo' && !internal && giroReplicabile && filo && filo.haDomanda) {
       const dopoIlGiro = observationsForPrompt(renderedActions.slice(azioniNelGiro));
       ContestoFilo.ricordaGiro(chatId, risposta.ts, {
-        messaggi: [...threadMessages.slice(indiceDomanda + 1), ...(giroChiusura || [])].map(conFileNelTetto),
+        messaggi: senzaRicordi([...threadMessages.slice(indiceDomanda + 1), ...(giroChiusura || [])], inEsame).map(conFileNelTetto),
         testo: dopoIlGiro ? `${textReply}\n\n${dopoIlGiro}` : textReply,
         reasoningDetails: giroChiusura ? [] : reasoningDetails,
         azioni: renderedActions,

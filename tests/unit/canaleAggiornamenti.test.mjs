@@ -202,19 +202,17 @@ test('passare al veloce richiede subito: la versione nuova arriva senza riavviar
   assert.equal(ricordo().versione, '0.3.7');
 });
 
-test('le novità: chi arriva alla minor dallo stabile legge insieme le righe di tutte le patch che ha saltato', () => {
+test('le novità: chi arriva alla minor dallo stabile vede i punti delle notti saltate, anche se la minor non ne ha di suoi', () => {
   require(join(ROOT, 'src', 'shared', 'patchNotes.js'));
   const PN = globalThis.SN_PATCH_NOTES;
-  const [a, b] = PN.NOTES[0].version.split('.').map(Number);
-  const [minor, dopo] = [`${a}.${b + 1}.0`, `${a}.${b + 2}.0`];
-  const da = PN.NOTES[8].version;
-  const attese = PN.NOTES.filter((n) => PN.cmpVersion(n.version, da) > 0)
-    .flatMap((n) => [...(n.features || []), ...(n.fixes || [])]).map(PN.testo);
-  assert.ok(attese.length > 5, 'la prova guarda davvero più versioni');
-  const righe = PN.recap(da, minor, PN.fotografia(da)).flatMap((n) => [...n.features, ...n.fixes]);
-  assert.deepEqual(new Set(righe), new Set(attese));
-  // La minor successiva, dalla fotografia della prima: solo il nuovo della settimana.
-  assert.deepEqual(PN.recap(minor, dopo, PN.fotografia(minor)), []);
+  const salvate = PN.NOTES.splice(0, PN.NOTES.length,
+    { version: '0.3.9', date: '2027-01-10', features: [], fixes: ['uscita immediata'] },
+    { version: '0.3.8', date: '2027-01-09', punti: [{ testo: 'sabato', importanza: 2 }] },
+    { version: '0.3.7', date: '2027-01-08', punti: [{ testo: 'venerdì', importanza: 5 }] });
+  try {
+    assert.deepEqual(PN.riquadro('0.3.0', '0.4.0').punti.map((p) => p.testo), ['venerdì', 'sabato']);
+    assert.deepEqual(PN.riquadro('0.4.0', '0.5.0').punti, [], 'la settimana dopo solo il nuovo');
+  } finally { PN.NOTES.splice(0, PN.NOTES.length, ...salvate); }
 });
 
 // ── a mano: il sito dà l'ultima uscita, sullo stabile si porta alla pagina della minor ─────────────────────────────

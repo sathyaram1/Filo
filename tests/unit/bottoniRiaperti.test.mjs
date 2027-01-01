@@ -82,12 +82,16 @@ test('le voci di prima del ridisegno ridanno i loro bottoni come allora', () => 
     { type: 'NAVIGA', esito: 'fatto', riga: 'Aperta', link: { url: 'https://posta.test/' } },
     { type: 'SALVA_APPUNTO', esito: 'fatto', riga: 'Appunto salvato' },
     { type: 'EVENTO_CALENDARIO', esito: 'proposto', riga: 'Proposto', evento: { data: '2026-12-01', titolo: 'Cena' } },
-    { type: 'ESEGUI_COMANDO', esito: 'chiesto', riga: 'Creo la cartella', azione: { comando: 'mkdir x' }, conferma: { livello: 2, testo: 'Creo la cartella' } },
+    { type: 'ESEGUI_COMANDO', esito: 'chiesto', riga: 'Creo la cartella', azione: { comando: 'mkdir x', _cwd: '~' }, conferma: { livello: 2, testo: 'Creo la cartella' } },
   ];
   for (const v of vecchie) {
     const r = E.azioneRiaperta(E.voceArchivio(v));
     assert.ok(r && RA.bottoneSotto(r), v.type);
   }
+  // Un comando salvato senza la cartella (#3783): il sì non saprebbe dove farlo girare.
+  const { _cwd, ...azione } = vecchie.at(-1).azione;
+  assert.equal(_cwd, '~');
+  assert.equal(E.azioneRiaperta(E.voceArchivio({ ...vecchie.at(-1), azione })), null);
 });
 
 test('una voce scritta altrove non apre più di quanto apriva il bottone', () => {
@@ -272,7 +276,7 @@ test('sentinella: il no al bottone e il no al pannello si scrivono da una strada
   assert.match(noAlBottone, /scriviIlNo\(a, chat,/, 'il no al bottone');
   assert.match(corpo('pannelloSenzaEsito'), /if \(no\) \{ scriviIlNo\(a, chat,/, 'il no al pannello');
   assert.equal((src.match(/_rifiutata = true/g) || []).length, 1, 'il no si segna in un posto solo');
-  assert.equal((src.match(/proposta: primaRigaConferma\(a\)/g) || []).length, 1, 'un no o un guasto si archivia in un posto solo');
+  assert.equal((src.match(/proposta: a\._rigaChiesta \|\| primaRigaConferma\(a\)/g) || []).length, 1, 'un no o un guasto si archivia in un posto solo');
   for (const passo of ['archiviaAzione(', 'rigaDellaRisposta(', 'proseguiQuandoLibero(']) {
     assert.ok(!noAlBottone.includes(passo) && !corpo('pannelloSenzaEsito').includes(passo), `${passo} sta solo in chiudiLaDomanda`);
     assert.ok(corpo('chiudiLaDomanda').includes(passo));
@@ -281,7 +285,7 @@ test('sentinella: il no al bottone e il no al pannello si scrivono da una strada
 
 // #1685.2 — in diretta il no lascia il bottone da premere: riaperta, la chat lo ridà accanto alla riga del no.
 const comando = (id) => ({
-  type: 'ESEGUI_COMANDO', comando: 'mkdir otto', _executed: false,
+  type: 'ESEGUI_COMANDO', comando: 'mkdir otto', _cwd: '~/Documenti', _executed: false,
   _confirm: { ...(id ? { id } : {}), level: 2, text: 'Creo la cartella otto' },
 });
 test('dopo un no la chat riaperta ridà il bottone con la stessa conferma, e resta un no', () => {

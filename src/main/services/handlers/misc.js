@@ -877,17 +877,14 @@ module.exports = function register(on, ctx) {
       await markUpdateSeen(current);
       return { ok: true, current, lastSeen: null, punti: [] };
     }
-    const foto = await globalThis.SN_STORAGE.getRaw(KEYS.LAST_SEEN_NOTES, null);
-    const { punti, mese } = PN.riquadro(lastSeen, current, foto);
-    // Niente da raccontare: la versione passa per vista adesso, o le sue righe tornerebbero dentro un riquadro dopo.
-    if (!punti.length && lastSeen !== current) await markUpdateSeen(current);
+    // Niente da raccontare: la versione NON passa per vista, o i punti delle notti saltate prima di un'uscita immediata
+    // non li vedrebbe più nessuno (#4295).
+    const { punti, mese } = PN.riquadro(lastSeen, current);
     return { ok: true, current, lastSeen, punti: punti.map((p) => p.testo), mese };
   });
 
-  // Versione e fotografia si scrivono insieme: recap() usa la fotografia solo se è della versione vista.
   async function markUpdateSeen(version) {
     const KEYS = globalThis.SN_CONST.STORAGE_KEYS;
-    try { await globalThis.SN_STORAGE.setRaw(KEYS.LAST_SEEN_NOTES, globalThis.SN_PATCH_NOTES.fotografia(version)); } catch (_) {}
     try { await globalThis.SN_STORAGE.setRaw(KEYS.LAST_SEEN_VERSION, version); } catch (_) {}
   }
 

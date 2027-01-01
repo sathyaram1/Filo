@@ -5,7 +5,7 @@
 (function (global) {
   'use strict';
 
-  // Le frasi descrivono la tabella com'è oggi, senza guardiano: un «sì» da costo 2 in su chiede.
+  // Le frasi descrivono la tabella com'è oggi, senza il guardiano delle azioni: un «sì» da costo 2 in su chiede.
   const LIVELLI = Object.freeze([
     Object.freeze({ id: 'conservativo', nome: 'Conservativo', frase: 'Senza chiederti fa solo quello che resta in chat o si disfa con un gesto, e per ciò che non si disfa vuole la parola «conferma». Dopo aver letto cose scritte da altri chiede anche per quello che si disfa, e vuole «conferma» per ciò che dura.' }),
     Object.freeze({ id: 'default', nome: 'Normale', frase: 'Fa da solo quello che si disfa e ti chiede prima di ciò che dura o non si disfa. Dopo aver letto cose scritte da altri, per ciò che non si disfa vuole la parola «conferma».' }),
@@ -15,6 +15,9 @@
   const LIVELLO_PREDEFINITO = 'default';
   // Comune a ogni livello: la riga che le superfici mostrano sotto la scelta, scritta qui una volta sola.
   const FRASE_COSTO_4 = 'A ogni livello, per togliere un freno che hai messo, cambiare una chiave di un servizio o cancellare per sempre vuole la parola «conferma». Dopo aver letto cose scritte da altri non lo fa: lo fai tu a mano, dove sta la voce.';
+  // Indirizzi e ricordi non passano dalla tabella: li giudica il guardiano (guardiano.js, #4500).
+  const FRASE_LETTURE = 'Leggere pagine e ricordare non chiedono mai, a nessun livello: le controlla un secondo modello.';
+  const FRASE_LETTURE_ECCEZIONE = 'Se il secondo modello non risponde, Filo ti chiede prima di aprire l\'indirizzo, e il ricordo aspetta il tuo sì. Cancellare per sempre chiede comunque.';
   // Cosa chiede un comando nel terminale (costi di ESEGUI_COMANDO in actionLevelsTerminale.js): una volta sola per Preferenze,
   // manifesto e riquadro dell'impostazione. La sentinella in tests/unit/terminaleFrasi.test.mjs le rifà dalla tabella.
   const FRASI_TERMINALE = Object.freeze({
@@ -335,7 +338,7 @@
   }
 
   global.SN_AUTONOMIA = Object.freeze({
-    LIVELLI, LIVELLO_PREDEFINITO, FRASE_COSTO_4, FRASI_TERMINALE, GUARDIANO_REGISTRI, CLASSI, SOGLIA_PULITO, COSTI, COSTO_MAX, COSTO_GUARDIANO,
+    LIVELLI, LIVELLO_PREDEFINITO, FRASE_COSTO_4, FRASE_LETTURE, FRASE_LETTURE_ECCEZIONE, FRASI_TERMINALE, GUARDIANO_REGISTRI, CLASSI, SOGLIA_PULITO, COSTI, COSTO_MAX, COSTO_GUARDIANO,
     TABELLA, CAMPI, MANOPOLE, RISPOSTE, SEGRETI, SENZA_GUARDIANO,
     livelloValido, livelloDa, livelloAttivo, selezionabile, infoLivello, livelliSelezionabili, unisciPiuStretta, indice,
     costoValido, campoValido, classeValida, costoEffettivo, costoReale, classeFonte, stato, FONTI_SENZA_PESO_COSTO_4, fontiPerCosto,

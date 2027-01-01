@@ -121,15 +121,24 @@ export function rilascioFermo({
 }
 
 /**
- * Perché questa corsa non pubblica un verde che pure c'è: 'gia-uscita' per una corsa pianificata quando la versione di
- * stanotte è già fuori (è la riserva), 'niente-di-urgente' per una lanciata da una priorità 3 che intanto è già uscita;
- * '' se pubblica. L'avvio a mano pubblica sempre. PURA.
+ * Le corse pianificate di release.yml che oggi, dall'ora della notte, hanno pubblicato. Non basta la data dell'ultima
+ * versione: un'uscita immediata di stamattina non racconta niente, e toglierebbe quella della notte che racconta (#4295).
+ * `lavoriDi(corsa)` i suoi lavori. PURA (con la domanda iniettata).
  */
-export function perchePassaLaMano({ evento = '', soloUrgenti = false, urgenti = 0, pubblicataIl = '', adesso = Date.now() } = {}) {
+export function notteUscita(corse, lavoriDi, adesso = Date.now()) {
+  const da = new Date(adesso).setUTCHours(ORA_DELLA_NOTTE_UTC, 0, 0, 0);
+  return (Array.isArray(corse) ? corse : []).some((r) => r?.event === 'schedule' && Date.parse(r.created_at) >= da
+    && lavoroPassato(lavoriDi(r), 'release'));
+}
+
+/**
+ * Perché questa corsa non pubblica un verde che pure c'è: 'gia-uscita' per una corsa pianificata quando quella di
+ * stanotte ha già pubblicato (è la riserva), 'niente-di-urgente' per una lanciata da una priorità 3 che intanto è già
+ * uscita; '' se pubblica. L'avvio a mano pubblica sempre. PURA.
+ */
+export function perchePassaLaMano({ evento = '', soloUrgenti = false, urgenti = 0, notte = false } = {}) {
   if (soloUrgenti) return urgenti > 0 ? '' : 'niente-di-urgente';
-  if (evento !== 'schedule') return '';
-  const uscita = Date.parse(pubblicataIl || '');
-  return Number.isFinite(uscita) && uscita >= new Date(adesso).setUTCHours(ORA_DELLA_NOTTE_UTC, 0, 0, 0) ? 'gia-uscita' : '';
+  return evento === 'schedule' && notte ? 'gia-uscita' : '';
 }
 
 /** Una corsa in una riga: esito, commit, quando, link. PURA. */
@@ -382,8 +391,16 @@ async function main() {
   const stabile = process.argv.includes('--stabile');
   const soloUrgenti = process.env.SOLO_URGENTI === 'true';
   // La minor dovuta esce da qualunque corsa del lunedì, anche dalla riserva o da quella di una priorità 3 già uscita.
+  const evento = process.env.GITHUB_EVENT_NAME;
+  let notte = false;
+  if (evento === 'schedule' && verdeDopoTag && !stabile) {
+    // Illeggibili: si pubblica. Una versione in più costa meno di una notte senza.
+    try { notte = notteUscita(ghApi(`repos/${repo}/actions/workflows/release.yml/runs?branch=main&event=schedule&per_page=20`, SOLO_CORSE)?.workflow_runs, (r) => leggiLavori(repo, r.id)); } catch (e) {
+      console.error(`[verde] se stanotte è già uscita non si è letto: ${primaRiga(e)}`);
+    }
+  }
   const salta = verdeDopoTag && !stabile ? perchePassaLaMano({
-    evento: process.env.GITHUB_EVENT_NAME, soloUrgenti, pubblicataIl,
+    evento, soloUrgenti, notte,
     urgenti: soloUrgenti ? fusioniUrgenti({ da: tag, a: verde }).length : 0,
   }) : '';
   const sha = salta ? '' : shaDaPubblicare({ verde, tagSha, eAntenato, stabile });

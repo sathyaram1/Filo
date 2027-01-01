@@ -70,7 +70,20 @@ export async function modelloFinto(app, giri) {
   }, giri);
 }
 
-export const chiamateAlModello = (app) => app.evaluate(() => globalThis.__chatFinta_calls || []);
+/** Il guardiano (#4500) che lascia passare tutto, davanti al modello finto già montato: senza, un ricordo aspetta un clic. */
+export const guardianoPassa = (app) => app.evaluate(async () => {
+  const S = globalThis.SN_STORAGE;
+  const P = globalThis.SN_PROVIDERS;
+  await S.updateSettings({ models: { ...(await S.getSettings()).models, [globalThis.SN_CONST.ACTIONS.GUARDIANO]: 'deepseek-flash' } });
+  for (const nome of ['completeWithFallback', 'streamCompleteWithFallback']) {
+    const prima = P[nome];
+    P[nome] = async (a) => (String(a.messages[0]?.content || '').startsWith('Sei il guardiano di Filo')
+      ? { model: a.attempts[0].model, provider: a.attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop', text: '{"esito":"passa","motivo":""}' }
+      : prima(a));
+  }
+});
+
+export const chiamateAlModello =(app) => app.evaluate(() => globalThis.__chatFinta_calls || []);
 export const ripristina = (app) => app.evaluate(() => { try { globalThis.__chatFinta_restore?.(); } catch (_) {} });
 
 // Gli id di una richiesta al modello: quelli delle sue chiamate, quelli a cui rispondono gli esiti, e gli esiti che non

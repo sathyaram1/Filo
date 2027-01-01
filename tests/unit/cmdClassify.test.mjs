@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync, readFileSync } from 'node:fs';
-import { costoInUnita } from '../helpers/tempoRelativo.mjs';
+import { costoInUnita, rapportoFraCosti } from '../helpers/tempoRelativo.mjs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { sorgenteDelClassificatore } from '../helpers/sorgenteClassificatore.mjs';
 
@@ -2115,29 +2115,27 @@ test('#1994 — in PowerShell una variabile senza env: non è un valore noto', (
   for (const cmd of ['git log -1 $env:temp', 'git log $null', 'Get-ChildItem $home', 'git log -1 $_']) assert.equal(C.classify(cmd, ps), 1, cmd);
 });
 
-test('#1994 — le graffe si aprono in un tempo che cresce con la lunghezza, non col suo quadrato', () => {
+test('#1994 — le graffe si aprono in un tempo che cresce con la lunghezza, non col suo quadrato', async () => {
   const ctx = { cwd: '/home/u/proj', home: '/home/u', shell: 'bash' };
-  // Una passata lineare costa una ventina di unità; quella quadratica ne costava trecento per il solo primo comando.
-  const c = costoInUnita(() => {
-    C.classify(`git log ${'{'.repeat(30000)}${'}'.repeat(30000)}`, ctx);
-    C.classify(`echo ${'{x}'.repeat(30000)}`, ctx);
-  }, { tetto: 100 });
+  const graffe = (n) => () => {
+    C.classify(`git log ${'{'.repeat(n)}${'}'.repeat(n)}`, ctx);
+    C.classify(`echo ${'{x}'.repeat(n)}`, ctx);
+  };
+  // Dodici volte più lunghe costano circa 17 volte tanto; col quadrato oltre 150.
+  const c = await rapportoFraCosti(graffe(5000), graffe(60000), { tetto: 50, campioni: 2 });
   assert.ok(c.entro, c.come);
   // Come bash: `--{x,{output=y,}}` è `--x --output=y --`, `--{{out}put=x,}` è `--{out}put=x --`.
   assert.equal(C.classify('git log --{x,{output=y,}}', ctx), 3);
   assert.equal(C.classify('git log --{{out}put=x,}', ctx), 1);
 });
 
-test('#1994.1 — una lunga catena che si passa $_ si misura in un tempo che cresce con la lunghezza', () => {
+test('#1994.1 — una lunga catena che si passa $_ si misura in un tempo che cresce con la lunghezza', async () => {
   for (const shell of ['bash', 'sh']) {
     const ctx = { cwd: '/home/u/proj', home: '/home/u', shell };
-    // Col conto rifatto a ogni `$_` le tre righe costavano quasi quattromila unità; lineari una ventina su Linux e
-    // quasi settanta sul Windows del cancello (#2652): il tetto sta in mezzo, lontano da tutti e due.
-    const c = costoInUnita(() => {
-      C.classify(`echo a; ${'git log $_; '.repeat(4000)}`, ctx);
-      C.classify(`echo a; ${'git log $_; '.repeat(12000)}`, ctx);
-      C.classify(`${'echo x || '.repeat(15)}echo a; ${'git log $_; '.repeat(12000)}`, ctx);
-    }, { tetto: 500 });
+    const catena = (n) => () => C.classify(`${'echo x || '.repeat(15)}echo a; ${'git log $_; '.repeat(n)}`, ctx);
+    // Novantasei volte più lunga costa fra 60 e 90 volte tanto; col conto rifatto a ogni `$_`, oltre 300. Il rapporto non
+    // dipende da quanto costa un comando solo, che cresce coi controlli: un tetto in unità lo superava (#4533).
+    const c = await rapportoFraCosti(catena(250), catena(24000), { tetto: 200, campioni: 2 });
     assert.ok(c.entro, `${shell}: ${c.come}`);
     // Dentro il tetto delle misure `$_` vale ancora il suo valore; oltre, la riga chiede.
     assert.equal(C.classify(`echo a; ${'git log $_; '.repeat(4000)}`, ctx), 1, shell);

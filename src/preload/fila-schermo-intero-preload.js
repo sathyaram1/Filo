@@ -5,6 +5,12 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 const manda = (canale, dati) => ipcRenderer.send(canale, dati && typeof dati === 'object' ? dati : {});
 
+// Lo spazio dove scrivere (#4023), uguale a quello della shell: un preload isolato non può prendere un file in comune.
+contextBridge.exposeInMainWorld('filoScrivi', {
+  manda: (cosa, dati) => manda(`scrivi:${cosa}`, dati),
+  su: (fn) => { for (const c of ['modo', 'batti', 'dove', 'svuota', 'lascia', 'bozza']) ipcRenderer.on(`scrivi:${c}`, (_event, dati) => { try { fn(c, dati || {}); } catch (_) {} }); },
+});
+
 contextBridge.exposeInMainWorld('filaSchermoIntero', {
   onStato: (fn) => {
     ipcRenderer.on('fila-schermo-intero:stato', (_event, stato) => { try { fn(stato); } catch (_) {} });

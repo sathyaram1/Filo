@@ -1,5 +1,9 @@
 // La funzione del server che riceve i feedback senza account (#1400), finta: per gli unit di SN_FEEDBACK.submit.
-// Tiene i campi arrivati e risponde come il server; `risposta(data)` ne dà una diversa.
+// Tiene i campi arrivati e risponde come il server; `risposta(data)` ne dà una diversa. La rete si chiude: un codice che
+// non passa da questo finto (quello di prima di #1742) scriverebbe feedback veri, anche con un `node --test` a mano (#4027).
+import { chiudiRete } from '../../scripts/lib/prove-senza-rete.cjs';
+
+chiudiRete();
 
 export function ingressoFinto({ num = 6, risposta = null } = {}) {
   const ricevuti = [];

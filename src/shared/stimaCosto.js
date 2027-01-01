@@ -37,6 +37,8 @@
     // La corsia veloce: le domande chiuse pesano più del messaggio, e un modello di decisione non scrive. Fra 3.100 e
     // 3.900 token sul banco (patterns/il-ricordo-si-stacca-dal-rumore.md).
     decisione: { prompt: 3800, completion: 0 },
+    // Il guardiano: le sue istruzioni più la conversazione, e poche righe di ragionamento.
+    guardiano: { prompt: 2600, completion: 250 },
   });
 
   const U = (s, p) => ({ s, p });
@@ -74,6 +76,7 @@
     [A.DECKS_AUTOTAG]: ['breve', U('giro', 'giri')],
     [A.DECKS_SEARCH_FILTER]: ['breve', U('giro', 'giri')],
     [A.SAFEBROWSE_JUDGE]: ['breve', U('sito', 'siti')],
+    [A.GUARDIANO]: ['guardiano', U('controllo', 'controlli')],
     [A.GEOBLOCK_CLASSIFY]: ['breve', U('pagina', 'pagine')],
     [A.CATEGORIA_SITI]: ['breve', U('categoria', 'categorie')],
     [A.CATEGORIA_PAGINA]: ['breve', U('sito', 'siti')],
@@ -266,6 +269,8 @@
   // ogni pausa, circa cinque volte. Preferenze e Opzioni prendono il conto da qui.
   const MESSAGGI_AL_MESE = 900;
   const LETTURE_CON_BOZZA = 5;
+  // Il guardiano (#4500): 30 controlli al giorno; il tempo è quello misurato con Haiku 5.5 in una conversazione lunga.
+  const CONTROLLI_AL_MESE = 900;
   // `s`: la stima di un messaggio, con dentro le letture che la pagina ha contato (`s.chiamate`).
   function corsiaAlMese(s, { bozza }) {
     return alMese(s, (MESSAGGI_AL_MESE * (bozza ? LETTURE_CON_BOZZA : 1)) / ((s && s.chiamate) || 1));
@@ -334,6 +339,10 @@
       const letture = { ...s, chiamate };
       const bozza = chiamate > 1;
       return { ...letture, testo: `${s.testo}${bozza ? ` Un messaggio scritto nella home è letto circa ${chiamate} volte, perché Filo si prepara mentre scrivi.` : ''} Con 30 messaggi al giorno, ${corsiaAlMese(letture, { bozza })}.` };
+    }
+    if (action === A.GUARDIANO) {
+      const tempo = /claude-haiku-5\.5/.test(model) ? ', in circa 2,5 secondi l\'uno' : '';
+      return { ...s, testo: `${s.testo} Con 30 controlli al giorno, ${alMese(s, CONTROLLI_AL_MESE)}${tempo}.` };
     }
     if (fonte !== 'immagine') return s;
     const attesa = global.SN_IMMAGINI_MODELLI.attesa(model, c.risoluzione);

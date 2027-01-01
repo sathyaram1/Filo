@@ -24,7 +24,8 @@ const FILE_ESCLUSI = {
   'src/shared/patchNotes.js': 'testo del changelog',
   'src/vendor/public-suffix-list/privata.js': 'dati della Public Suffix List: l’indirizzo è la fonte che scripts/aggiorna-psl.mjs clona',
   'src/vendor/siti-piu-visitati/elenco.js': 'dati del Chrome UX Report: l’indirizzo è la fonte che scripts/aggiorna-piu-visitati.mjs scarica',
-  'src/shared/sitiComuni.js': 'gli indirizzi che il modello può scrivere a memoria: li contatta solo la lettura o l’apertura di una pagina (voce «pagine-lette»)',
+  'src/shared/sitiNoti.js': 'i siti che lo spazio accanto al «+» propone: li contatta solo la scheda che l’utente apre',
+  'src/shared/sitiComuni.js':'gli indirizzi che il modello può scrivere a memoria: li contatta solo la lettura o l’apertura di una pagina (voce «pagine-lette»)',
 };
 const DATI_DI_TERZI = { cartella: 'src/vendor/', perche: 'regole e licenze impacchettate: i loro indirizzi sono selettori di pagina' };
 
@@ -136,7 +137,7 @@ const IMMAGINI_DAI_DATI = [
   { file: 'src/shared/schedeInChat.js', funzione: 'icona', testo: 'img.src = s.icona;', perche: 'l’icona della scheda già scaricata dal main, un data: (normalizza non lascia passare altro)' },
   { file: 'src/renderer/shell.js', funzione: 'renderAccount', testo: 'img.src = authProfile.picture;', perche: 'la copia della foto del profilo (filo://icone/), controllata sopra' },
   { file: 'src/renderer/barra.js', funzione: 'disegnaAccount', testo: 'img.src = a.foto;', perche: 'la copia della foto del profilo (filo://icone/), controllata sopra' },
-  { file: 'src/pages/dashboard/dashboard-carte.js', funzione: 'faviconDi', testo: 'img.src = dato', perche: 'l’icona del sito che il main consegna come data: (voce «icone-dei-siti»)' },
+  { file: 'src/pages/dashboard/dashboard-carte-suggerimenti.js', funzione: 'faviconDi', testo: 'img.src = dato', perche: 'l’icona del sito che il main consegna come data: (voce «icone-dei-siti»)' },
   { file: 'src/pages/dashboard/dashboard-attivita-salvate.js', funzione: 'iconaSitoEl', testo: 'img.src = dato', perche: 'l’icona del sito che il main consegna come data: (voce «icone-dei-siti»)' },
   { file: 'src/pages/dashboard/dashboard-barra-siti.js', funzione: 'metti', testo: 'img.src = src;', perche: 'l’icona di un collegamento fra le app della home: un data: salvato dal main (SN_BARRA_SITI.normalizza non lascia passare altro) o consegnato dalla voce «icone-dei-siti»' },
   { file: 'src/pages/dashboard/dashboard-attivita-salvate.js', funzione: 'iconaDellaScheda', testo: 'img.src = dato', perche: 'l’icona appena trovata da una scheda, un data: che il main annuncia e la funzione ricontrolla' },
@@ -145,6 +146,7 @@ const IMMAGINI_DAI_DATI = [
   { file: 'src/renderer/shell.js', funzione: 'fontiDelloSchermo', testo: 'img.src = f.anteprima;', perche: 'l’anteprima della fonte, un data: controllato sopra' },
   { file: 'src/renderer/anteprima.js', testo: 'img.src = d.src;', perche: 'un data: controllato sopra' },
   { file: 'src/renderer/anteprima.js', testo: 'img.src = d.icona;', perche: 'l’icona della scheda portata sotto il puntatore, un data: controllato sopra' },
+  { file: 'src/renderer/scrivi-nella-fila.js', funzione: 'mostraDove', testo: 'img.src = d.icona;', perche: 'l’icona del sito proposto accanto al «+», un data: controllato sopra' },
   { file: 'src/renderer/recenti.js', funzione: 'icona', testo: 'img.src = v.icona;', perche: 'l’icona della scheda nell’elenco di Ctrl+Tab, un data: controllato sopra (e già dal main)' },
   { file: 'src/pages/registra/registra.js', funzione: 'mostraScelta', testo: 'img.src = f.anteprima;', perche: 'l’anteprima dello schermo da registrare, un data: controllato sopra' },
   { file: 'src/pages/registra/registra.js', funzione: 'mostraFine', testo: 'grande.src = url(principale);', perche: 'la registrazione appena fatta, servita dal main da filo://registra/file/ (solo nella sua sessione)' },

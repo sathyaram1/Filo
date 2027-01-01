@@ -100,7 +100,7 @@
       'Rifà da solo, ogni giorno, settimana o mese, quello che gli hai chiesto di tenere d\'occhio: cerca sul web, legge le pagine e riporta solo il nuovo. Lo usa anche il cerca bonus, che accetta solo fornitori che non conservano i dati: un modello che si compra solo dal suo produttore lì non parte. Ogni giro ha un tetto di spesa. Vuoto: il modello della chat.'),
     // `facoltativa`: senza modello la funzione è spenta e non ferma niente; il registro di prova non gliene dà uno.
     { ...user('filo-chat-corsia', 'Corsia veloce della chat', 'Home', A.FILO_CHAT_CORSIA,
-      'Un classificatore a domande chiuse legge il messaggio mentre il modello della chat pensa: con un comando semplice riconosciuto con sicurezza (tema, zoom, volume, timer, sveglia, un sito scritto per intero) Filo lo esegue subito; con un saluto o una domanda da una frase fa rispondere il modello senza ragionamento. Dice anche se serve una conversazione passata e quali azioni hai chiesto e quante, così quelle partono senza conferma e nessuna resta indietro. Riceve solo il testo del messaggio, e quello che scrivi nella home già prima dell\'invio, a ogni pausa, anche se poi lo cancelli: sono circa cinque letture a messaggio invece di una (si spegne in Preferenze, «Preparati mentre scrivo nella home»). Mille letture costano circa 0,08 $, un terzo di secondo l\'una mentre il modello già lavora. Vuoto: la corsia è spenta e risponde sempre il modello della chat.'),
+      'Un classificatore a domande chiuse legge il messaggio mentre il modello della chat pensa: con un comando semplice riconosciuto con sicurezza (tema, zoom, volume, timer, sveglia, un sito scritto per intero) Filo lo esegue subito; con un saluto o una domanda da una frase fa rispondere il modello senza ragionamento. Dice anche se serve una conversazione passata e quali azioni hai chiesto e quante, così quelle partono senza conferma e nessuna resta indietro. Riceve solo il testo del messaggio, e quello che scrivi nella home o accanto al «+» già prima dell\'invio, a ogni pausa, anche se poi lo cancelli: sono circa cinque letture a messaggio invece di una (si spegne in Preferenze, «Preparati mentre scrivo nella home»). Mille letture costano circa 0,08 $, un terzo di secondo l\'una mentre il modello già lavora. Vuoto: la corsia è spenta e risponde sempre il modello della chat.'),
     facoltativa: true },
 
     user('tab-triage', 'Riordino automatico delle schede', 'Schede', A.FILO_TAB_TRIAGE),
@@ -146,6 +146,9 @@
     { ...user('decks-search-filter', 'Mazzi — filtro dei risultati di ricerca', 'Mazzi', A.DECKS_SEARCH_FILTER), cancello: 'mazzi' },
 
     user('safebrowse-judge', 'Giudizio sui siti pericolosi', 'Sicurezza', A.SAFEBROWSE_JUDGE),
+    { ...user('guardiano', 'Guardiano: indirizzi e ricordi', 'Sicurezza', A.GUARDIANO,
+      'Controlla gli indirizzi che Filo scrive a memoria e i ricordi, prima che partano. Vede le tue parole e le azioni, non le pagine. Parte da Haiku 5.5 comprato da Anthropic, con il ragionamento basso: senza ragionamento sbaglia molto di più, e un modello diverso non è stato provato. Vuoto: è spenta, e Filo ti chiede prima di aprire quegli indirizzi, e i ricordi aspettano il tuo sì.'),
+    facoltativa: true },
     user('geoblock-classify', 'Riconoscimento dei blocchi geografici', 'Sicurezza', A.GEOBLOCK_CLASSIFY),
     user('categoria-siti', 'Categorie di siti bloccate: elenco della categoria scritta', 'Sicurezza', A.CATEGORIA_SITI,
       'Quando scrivi una categoria da bloccare che Filo non riconosce dalle parole, dice a quale elenco di siti noto corrisponde.'),

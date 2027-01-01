@@ -73,6 +73,12 @@
     'safebrowse_approfondimenti', 'link_accorciati', 'segreti_saturo', 'contatori_combinazioni', 'automatiche_precarico',
     'automatiche_traduzione', 'automatiche_schede']);
 
+  // Il guardiano (#4500): cosa ha giudicato, com'è finita e quanto si è aspettato; e quante volte, dopo un suo blocco, il
+  // ricordo l'ha salvato l'utente.
+  const GUARDATI = Object.freeze(['indirizzo', 'ricordo']);
+  const ESITI_GUARDIANO = Object.freeze(['passa', 'blocca', 'muto']);
+  const SI_DOPO_BLOCCO = 'si_dopo_blocco:ricordo';
+
   // Il nome di una funzione contata (#969) come lo tengono le regole: l'elenco lo tiene l'app, e cresce.
   const FORMA_FUNZIONE = '[a-z][a-z0-9-]{0,39}';
 
@@ -100,7 +106,7 @@
   // ── Le chiavi di ogni misura: l'elenco chiuso intero, e la forma che ne tengono le regole ──────────────────────
   const prodotto = (...liste) => liste.reduce((acc, l) => acc.flatMap((a) => l.map((b) => (a ? `${a}:${b}` : b))), ['']);
   const MAPPE = Object.freeze(['sito_verdetto', 'sito_approfondito', 'avviso_scelta', 'pagina_delicata', 'segreto_oscurato',
-    'uscita_fermata', 'tetto_toccato']);
+    'uscita_fermata', 'tetto_toccato', 'guardiano']);
   const CAMPI = Object.freeze(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', ...MAPPE]);
   const CATEGORIE_CONTATE = Object.freeze([...CATEGORIE_DELICATE, FILTRO_GUASTO]);
   const REGOLE_SENZA_TIPO = Object.freeze(REGOLE_USCITA.filter((r) => r !== CUSTODITO));
@@ -118,6 +124,7 @@
       case 'segreto_oscurato': return prodotto(TIPI_SEGRETO, funzioni());
       case 'uscita_fermata': return [...prodotto([CUSTODITO], TIPI_SEGRETO, VERBI), ...prodotto(REGOLE_SENZA_TIPO, VERBI)];
       case 'tetto_toccato': return [...TETTI_CODICE];
+      case 'guardiano': return [...prodotto(GUARDATI, ESITI_GUARDIANO, nomi(FASCE_DURATA)), SI_DOPO_BLOCCO];
       default: return [];
     }
   }
@@ -131,6 +138,7 @@
     segreto_oscurato: `${alternative(TIPI_SEGRETO)}[:]${FORMA_FUNZIONE}`,
     uscita_fermata: `(${CUSTODITO}[:]${alternative(TIPI_SEGRETO)}|${alternative(REGOLE_SENZA_TIPO)})[:]${alternative(VERBI)}`,
     tetto_toccato: alternative(TETTI_CODICE),
+    guardiano: `(${alternative(GUARDATI)}[:]${alternative(ESITI_GUARDIANO)}[:]${alternative(nomi(FASCE_DURATA))}|si_dopo_blocco[:]ricordo)`,
   });
   const unite = (voce) => `^(${voce}(#${voce})*)?$`;
   const FORME = Object.freeze({
@@ -143,7 +151,7 @@
   const TETTI = Object.freeze({
     sito_verdetto: [3600, 1700], sito_approfondito: [3800, 2300], avviso_scelta: [1500, 500], pagina_delicata: [2700, 1200],
     segreto_oscurato: [FUNZIONI_PREVISTE * TIPI_SEGRETO.length * 54, FUNZIONI_PREVISTE * TIPI_SEGRETO.length * 10],
-    uscita_fermata: [7200, 2900], tetto_toccato: [400, 200],
+    uscita_fermata: [7200, 2900], tetto_toccato: [400, 200], guardiano: [2200, 900],
   });
 
   // ── L'ora, in memoria ─────────────────────────────────────────────────
@@ -243,6 +251,13 @@
     return TETTI_CODICE.includes(tetto) ? piuUno(ora, 'tetto_toccato', tetto) : false;
   }
 
+  function registraGuardiano(ora, cosa, esito, ms) {
+    const f = fasciaIn(FASCE_DURATA, ms);
+    if (!GUARDATI.includes(cosa) || !ESITI_GUARDIANO.includes(esito) || !f) return false;
+    return piuUno(ora, 'guardiano', `${cosa}:${esito}:${f}`);
+  }
+  const registraSiDopoIlBlocco = (ora) => piuUno(ora, 'guardiano', SI_DOPO_BLOCCO);
+
   // ── Il documento che esce: ricostruito dagli elenchi chiusi, mai copiato ───────────────────────────────────
   function contiPuliti(mappa, ammesse) {
     const out = {};
@@ -313,7 +328,7 @@
     TETTI_CODICE,
     funzioni, chiaviDi, fasciaIn, chiaviVerdetto, categoriaDi, chiaveUscita,
     vuota, dati, registraVerdetto, registraControllo, registraCambiato, registraScelta, registraPaginaDelicata,
-    registraSegreti, registraUscita, registraTetto,
+    registraSegreti, registraUscita, registraTetto, GUARDATI, ESITI_GUARDIANO, registraGuardiano, registraSiDopoIlBlocco,
     documento, senzaDati, valida,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

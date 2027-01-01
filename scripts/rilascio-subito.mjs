@@ -1,12 +1,12 @@
-// rilascio-subito.mjs — una priorità 3 fusa esce subito: se fra l'ultima versione e il commit verde c'è una fusione col
-// segno del server, lancia release.yml. Non pubblica da sé. Il segno lo scrive il server (rilascioSubito.js, RIGA).
+// rilascio-subito.mjs — una priorità 3 che ripara un guasto visibile esce subito: se fra l'ultima versione e il commit
+// verde c'è una fusione col segno del server, lancia release.yml. Il segno lo decide il server (rilascioSubito.js, RIGA).
 // Garanzie: tests/unit/rilascioSubito.test.mjs.
 
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** La riga nel corpo del messaggio di fusione di un feedback a priorità 3: uguale sul server. */
+/** La riga nel corpo della fusione di un feedback a priorità 3 che aggiunge una correzione alle novità: uguale sul server. */
 export const RIGA = 'Rilascio: subito';
 
 const git = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024, windowsHide: true });
@@ -37,7 +37,7 @@ function main() {
   const da = ultimaVersione(sha);
   const urgenti = fusioniUrgenti({ da, a: sha });
   if (!urgenti.length) {
-    console.log(`Nessuna priorità 3 fra ${da || 'l\'inizio'} e ${sha.slice(0, 9)}: esce col rilascio della notte.`);
+    console.log(`Nessun guasto urgente fra ${da || 'l\'inizio'} e ${sha.slice(0, 9)}: esce col rilascio della notte.`);
     return;
   }
   for (const u of urgenti) console.log(`Da far uscire subito: ${u.sha.slice(0, 9)} ${u.oggetto}`);

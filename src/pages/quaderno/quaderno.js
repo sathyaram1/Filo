@@ -53,10 +53,9 @@
 
   function gruppi(d) {
     const out = [];
-    // Le memorie che la compattazione ha proposto da una conversazione che aveva letto testo di fuori: entrano solo col
-    // sì dell'utente (SPEC-CONTESTO § Il sospetto non passa nel riassunto), quindi stanno in cima.
+    // I ricordi che il controllo automatico non ha potuto giudicare (#4500): non valgono finché qualcuno decide, e stanno in cima.
     if (d.inAttesa && d.inAttesa.length) {
-      out.push({ id: 'proposte', titolo: 'Da confermare', righe: d.inAttesa.map((p) => ({ ...p, tipo: 'proposta', fonti: Array.isArray(p.fonti) ? p.fonti : [] })) });
+      out.push({ id: 'proposte', titolo: 'Da controllare', righe: d.inAttesa.map((p) => ({ ...p, tipo: 'proposta', fonti: Array.isArray(p.fonti) ? p.fonti : [] })) });
     }
     const posto = (n) => (n === 'PROFILO' ? 0 : n === 'PREFERENZE' ? 1 : 2);
     for (const m of [...(d.moduli || [])].sort((a, b) => posto(a.nome) - posto(b.nome))) {
@@ -175,6 +174,9 @@
   }
 
   const siCorregge = (it) => it.tipo === 'riga' || it.tipo === 'diario';
+  // Un ricordo da controllare si può correggere prima di salvarlo: solo dal tasto destro, dove la voce dice che lo salva.
+  const siSalvaCorretta = (it) => it.tipo === 'proposta' && it.mossa !== 'dimentica';
+  const nomeSalva = (it) => (it.mossa === 'dimentica' ? 'Dimentica' : 'Salva');
   const nomeTogli = (it) => (it.tipo === 'diario' ? 'Togli dal diario' : 'Togli dalla memoria');
   const nomeRimetti = (it) => (it.diario ? 'Rimetti nel diario' : 'Rimetti in memoria');
 
@@ -184,13 +186,14 @@
     const el = r.el;
     el.className = `qd-riga${it.tipo === 'nascosta' ? ' qd-nascosta' : ''}`;
     el.dataset.chiave = chiave(it);
-    el.draggable = true;
+    el.draggable = it.tipo !== 'proposta';
     el.textContent = '';
     const corpo = document.createElement('div');
     corpo.className = 'qd-corpo';
     const t = document.createElement('span');
     t.className = 'qd-testo';
-    t.textContent = it.testo;
+    t.textContent = it.mossa === 'dimentica' ? `Dimenticare: ${it.testo}` : it.mossa === 'correggi' && it.prima ? `${it.testo} (prima: ${it.prima})` : it.testo;
+    if (it.tipo === 'proposta') t.title = 'Il controllo automatico non risponde: lo rifaccio appena posso';
     if (siCorregge(it)) {
       t.title = 'Doppio clic per correggere';
       t.addEventListener('dblclick', () => correggi(r));
@@ -250,8 +253,8 @@
         : 'Togli dalla memoria\nResta fra le nascoste, così Filo non la reimpara. Per toglierla del tutto: «Cancella per sempre».';
       tasti.append(via);
     } else if (it.tipo === 'proposta') {
-      tasti.append(tasto('check', 'Tienila in memoria', () => decidi(it, true)));
-      tasti.append(tasto('close', 'Non tenerla', () => decidi(it, false), 'qd-via'));
+      tasti.append(tasto('check', nomeSalva(it), () => decidi(it, true)));
+      tasti.append(tasto('close', 'Lascia stare', () => decidi(it, false), 'qd-via'));
     } else if (it.tipo === 'sito') {
       tasti.append(tasto('close', 'Non tenerlo più aperto', () => togli(it), 'qd-via'));
     } else {
@@ -283,8 +286,8 @@
 
   async function decidi(it, tieni) {
     const r = await send({ type: MSG.FILO_MEMORIA_PROPOSTA, id: it.id, tieni });
-    const perche = r && r.rifiuto ? r.rifiuto : 'somiglia a una riga che avevi tolto';
-    if (r && r.ok) esito(tieni ? (r.scritta ? 'Tenuta in memoria.' : `Non l'ho scritta: ${perche}.`) : 'Non la terrò.', tieni ? {} : { rimetti: () => rimettiCom({ proposta: it.id }) });
+    const perche = r && r.rifiuto ? r.rifiuto : (it.mossa && it.mossa !== 'scrivi' ? 'quella riga non c\'è più' : 'somiglia a una riga che avevi tolto');
+    if (r && r.ok) esito(tieni ? (r.scritta ? (it.mossa === 'dimentica' ? 'Dimenticata.' : 'Salvata in memoria.') : `Non l'ho scritta: ${perche}.`) : 'Non la terrò.', tieni ? {} : { rimetti: () => rimettiCom({ proposta: it.id }) });
     else esito('Non ci sono riuscito: riprova.');
     await carica();
   }
@@ -359,10 +362,20 @@
     try { chrome.tabs.create({ url: `filo://dashboard/dashboard.html?evento=${encodeURIComponent(fonte.id)}` }); } catch (_) {}
   }
 
+  function illumina(testo) {
+    const r = [...nodi.values()].find((x) => x.it && x.it.testo === testo);
+    if (!r) return null;
+    r.el.classList.remove('qd-viva');
+    void r.el.offsetWidth;
+    r.el.classList.add('qd-viva');
+    return r.el;
+  }
+
   // La correzione si scrive sul posto: Invio, ✓ o uscire dalla riga la salvano (vuota, la toglie); Esc o × lasciano
   // com'era. Un clic dentro la riga non porta via il fuoco dal campo, sennò salverebbe prima di fare quello che chiede.
   function correggi(r) {
-    if (!siCorregge(r.it)) return;
+    const proposta = siSalvaCorretta(r.it);
+    if (!siCorregge(r.it) && !proposta) return;
     if (inModifica === chiave(r.it)) { const c = r.el.querySelector('.qd-campo'); if (c) c.focus(); return; }
     if (inModifica) { const altra = nodi.get(inModifica); if (altra && altra.chiudi) altra.chiudi(true); }
     const k = chiave(r.it);
@@ -391,12 +404,13 @@
     const nostra = (el) => { try { return !!(el && window.SN_FILO_UI && window.SN_FILO_UI.inside(el)); } catch (_) { return false; } };
     const fuori = (e) => {
       const verso = e.relatedTarget;
-      if (!finito && !ridisegno && !(verso && (r.el.contains(verso) || nostra(verso)))) chiudi(true);
+      // Uscire da un ricordo da controllare non lo salva: lì salvare è anche dire di sì.
+      if (!finito && !ridisegno && !(verso && (r.el.contains(verso) || nostra(verso)))) chiudi(!proposta);
     };
     const clicFuori = (e) => {
       if (finito || r.el.contains(document.activeElement)) return;
       const t = e.composedPath()[0];
-      if (!r.el.contains(t) && !nostra(t)) chiudi(true);
+      if (!r.el.contains(t) && !nostra(t)) chiudi(!proposta);
     };
     const smonta = () => {
       r.el.removeEventListener('mousedown', tieni);
@@ -409,10 +423,11 @@
       finito = true;
       r.chiudi = null;
       const nuovo = campo.value.replace(/\s+/g, ' ').trim();
-      if (salva && nuovo !== r.it.testo) {
+      if (salva && (proposta ? nuovo : nuovo !== r.it.testo)) {
         const fonti = (Array.isArray(r.it.fonti) ? r.it.fonti : []).map((f) => f && f.id).filter(Boolean);
         const diario = r.it.tipo === 'diario';
         const res = diario ? await alDiario(r.it.id, 'correggi', { testo: nuovo })
+          : proposta ? await send({ type: MSG.FILO_MEMORIA_PROPOSTA, id: r.it.id, tieni: true, testo: nuovo })
           : await send({ type: MSG.FILO_MEMORY_EDIT, via: r.it.via, testo: nuovo, fonti });
         if (!res || !res.ok) {
           const errore = res && res.rifiuto && res.error ? String(res.error) : 'Non sono riuscito a salvarla: riprova.';
@@ -428,11 +443,11 @@
         }
         smonta();
         if (inModifica === k) inModifica = null;
-        if ('tolta' in res) tolta(res, diario);
+        if (proposta) esito(res.scritta ? 'Salvata in memoria.' : `Non l'ho scritta: ${res.rifiuto || 'quella riga non c\'è più'}.`);
+        else if ('tolta' in res) tolta(res, diario);
         else esito(res.corretta ? 'Corretta: vale dal prossimo messaggio' : 'Non c\'era più: ecco com\'è adesso');
         await carica();
-        const dopo = res.testo ? [...nodi.values()].find((x) => x.it && x.it.testo === res.testo) : null;
-        if (dopo) { dopo.el.classList.remove('qd-viva'); void dopo.el.offsetWidth; dopo.el.classList.add('qd-viva'); }
+        if (res.testo) illumina(res.testo);
         return;
       }
       smonta();
@@ -466,8 +481,9 @@
     const it = r.it;
     const voci = [];
     if (it.tipo === 'proposta') {
-      voci.push({ type: 'item', icon: icona('check', 16), label: 'Tienila in memoria', onClick: () => { decidi(it, true).catch(() => {}); } });
-      voci.push({ type: 'item', icon: icona('close', 16), label: 'Non tenerla', onClick: () => { decidi(it, false).catch(() => {}); } });
+      voci.push({ type: 'item', icon: icona('check', 16), label: nomeSalva(it), onClick: () => { decidi(it, true).catch(() => {}); } });
+      if (siSalvaCorretta(it)) voci.push({ type: 'item', icon: icona('pencil', 16), label: 'Correggi e salva', onClick: () => correggi(r) });
+      voci.push({ type: 'item', icon: icona('close', 16), label: 'Lascia stare', onClick: () => { decidi(it, false).catch(() => {}); } });
     } else if (siCorregge(it)) {
       voci.push({ type: 'item', icon: icona('pencil', 16), label: 'Correggi', onClick: () => correggi(r) });
       voci.push({ type: 'item', icon: icona('close', 16), label: nomeTogli(it), onClick: () => { togli(it).catch(() => {}); } });
@@ -517,6 +533,13 @@
       window.SN_PAGE_BOOTSTRAP.applyTheme(settings.theme);
     } catch (_) {}
     await carica();
+    // Dalla riga di un ricordo in chat (#4500): il quaderno si apre lì, anche se è fra le nascoste.
+    const el = illumina(new URLSearchParams(location.search).get('riga') || '');
+    if (el) {
+      const chiuso = el.closest('details');
+      if (chiuso) chiuso.open = true;
+      el.scrollIntoView({ block: 'center' });
+    }
     try {
       chrome.runtime.onMessage.addListener((m) => {
         if (m && (m.type === MSG.FILO_MEMORY_CHANGED || m.type === MSG.FILO_DIARIO_CAMBIATO || m.type === MSG.FILO_CHATS_UPDATED)) presto();

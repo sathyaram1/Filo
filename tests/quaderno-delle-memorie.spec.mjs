@@ -5,6 +5,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
+import { guardianoPassa } from './helpers/chatFinta.mjs';
 import { clickConfirm, confirmState } from './helpers/confirm.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { campoRicerca } from './helpers/tastiHome.mjs';
@@ -50,18 +51,12 @@ async function configura(app) {
     globalThis.SN_PROVIDERS.completeWithFallback = rispondi;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = rispondi;
   });
+  await guardianoPassa(app);
 }
 
-// Il turno, e il sì dell'utente nel riquadro col testo esatto a ogni memoria che lascia da confermare.
-const turno = (app, chatId, userMessage) => app.evaluate(async (_e, a) => {
-  const r = await globalThis.SN_HANDLE_FILO_CHAT({ userMessage: a.userMessage, threadHistory: [], chatId: a.chatId });
-  for (const x of (r && r.actions) || []) {
-    if (x && x._confirm && x.type === 'SALVA_LEZIONE') {
-      await globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.FILO_CONFIRM_ACTION, action: x, chatId: a.chatId }, { url: 'filo://newtab/' });
-    }
-  }
-  return r;
-}, { chatId, userMessage });
+const turno = (app, chatId, userMessage) => app.evaluate(
+  (_e, a) => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: a.userMessage, threadHistory: [], chatId: a.chatId }), { chatId, userMessage },
+);
 const memoria = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory());
 // La memoria che il modello ha davanti: quella del CONTESTO e le righe arrivate dopo nei messaggi, ognuna nella sua
 // busta (#1562).
@@ -166,11 +161,6 @@ test('a parole «non sono vegetariano, sono vegano»: la riga cambia e tiene le 
     ];
   });
   await turno(app, 'chat-correzione', 'non sono vegetariano, sono vegano');
-  // Correggere una riga che entra in ogni prompt costa 2: senza guardiano chiede l'OK (#1312), poi cambia.
-  expect((await memoria(app)).PREFERENZE).toBe('È vegetariano');
-  const ok = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION(
-    { type: 'CORREGGI_MEMORIA', testo: 'vegetariano', nuovo: 'È vegano' }, { confirmed: true }));
-  expect(ok.executed).toBe(true);
   await expect.poll(async () => (await memoria(app)).PREFERENZE, { timeout: 10_000 }).toBe('È vegano');
   const dopo = await app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.quaderno()).moduli.find((m) => m.nome === 'PREFERENZE').righe[0]);
   expect(dopo.fonti).toEqual(prima);

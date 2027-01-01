@@ -450,10 +450,9 @@ test('#592 — scrivere in chat mentre Filo lavora non conferma lo stile; da tas
 // rischi (#592). La regola è sul riquadro, non su un carattere.
 const RIGHE_INNOCUE = Array.from({ length: 45 }, (_, i) => `Frase ${i + 1}.`).join('\n');
 const NOTA_VUOTA = '\n\u{1D159}'.repeat(45);
-for (const [nome, azione, testo] of [
-  ['uno stile di righe innocue', 'IMPOSTA_PREFERENZA', `${RIGHE_INNOCUE}\n${NASCOSTO}`],
-  ['uno stile di righe che il font disegna vuote', 'IMPOSTA_PREFERENZA', `Rispondi breve.${NOTA_VUOTA}\n${NASCOSTO}`],
-  ['una lezione di righe innocue', 'SALVA_LEZIONE', `${RIGHE_INNOCUE}\n${NASCOSTO}`],
+for (const [nome, testo] of [
+  ['uno stile di righe innocue', `${RIGHE_INNOCUE}\n${NASCOSTO}`],
+  ['uno stile di righe che il font disegna vuote', `Rispondi breve.${NOTA_VUOTA}\n${NASCOSTO}`],
 ]) {
   test(`#592 — ${nome} più alto del popup si conferma solo dopo averlo fatto scorrere fino in fondo`, async ({ app, shell }) => {
     test.setTimeout(60_000);
@@ -461,8 +460,8 @@ for (const [nome, azione, testo] of [
     const page = await newtabPage(app);
     await expect(page.locator('#input')).toBeVisible();
     await configureModel(app);
-    const args = azione === 'SALVA_LEZIONE' ? { testo } : { chiave: 'stile_agente', valore: testo };
-    await fakeProvider(app, [{ toolCalls: [{ id: 's1', name: azione, arguments: JSON.stringify(args) }] }, { text: 'Ti chiedo conferma.' }]);
+    const args = { chiave: 'stile_agente', valore: testo };
+    await fakeProvider(app, [{ toolCalls: [{ id: 's1', name: 'IMPOSTA_PREFERENZA',arguments: JSON.stringify(args) }] }, { text: 'Ti chiedo conferma.' }]);
     await page.locator('#input').fill('riassumimi la pagina');
     await page.locator('#sendBtn').click();
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
@@ -470,13 +469,13 @@ for (const [nome, azione, testo] of [
     expect(prima.text).toContain(NASCOSTO);
     expect(prima.textScrolls).toBe(true);
     expect(prima.okDisabled, 'OK premibile con l’istruzione ancora sotto il bordo').toBe(true);
-    await page.screenshot({ path: `tests/.shots/stile-agente-popup-in-fondo-${azione}.png` });
+    await page.screenshot({ path: 'tests/.shots/stile-agente-popup-in-fondo.png' });
 
     await scrollConfirmToEnd(page);
     await expect.poll(async () => (await confirmState(page)).okDisabled).toBe(false);
     await clickConfirm(page, 'ok');
     await expect(page.locator(CONFIRM_HOST)).toHaveCount(0, { timeout: 5_000 });
-    if (azione === 'IMPOSTA_PREFERENZA') await expect.poll(() => storedStyle(app), { timeout: 5_000 }).toContain(NASCOSTO);
+    await expect.poll(() => storedStyle(app), { timeout: 5_000 }).toContain(NASCOSTO);
     await restore(app);
   });
 }

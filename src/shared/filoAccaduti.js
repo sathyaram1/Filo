@@ -218,6 +218,19 @@
         : { type: 'DIMENTICA', ...(oggetto(m.lezione) ? { lezione: m.lezione } : { modulo: m.modulo, riga: m.riga }) }),
       riuscita: (r) => riuscito(r) && r.tolta === true,
     },
+    // Il gesto sulla riga di un ricordo in chat: il testo lo dice la voce che torna, la pagina non lo manda.
+    filo_ricordo: {
+      azione: (m, r) => {
+        const o = oggetto(r) && oggetto(r.voce) && oggetto(r.voce.ridisegno) ? r.voce.ridisegno.output : null;
+        const detto = oggetto(o) && oggetto(o.imparato) ? testo(o.imparato.text) : '';
+        if (!detto) return null;
+        if (m.cosa === 'correggi') return { type: 'CORREGGI_MEMORIA', nuovo: detto };
+        if (m.cosa !== 'annulla' || o.tolta !== 'si') return null;
+        if (o.mossa === 'correggi') return { type: 'CORREGGI_MEMORIA', nuovo: testo(o.prima) };
+        return o.mossa === 'dimentica' ? null : { type: 'DIMENTICA', lezione: { text: detto } };
+      },
+      riuscita: (r) => riuscito(r) && r.ok === true,
+    },
     filo_diario_riga: {
       azione: (m) => {
         if (m.cosa === 'per_sempre') return { type: 'DIMENTICA', per_sempre: true, id: m.id };
@@ -275,7 +288,7 @@
     if (!g || !oggetto(msg)) return null;
     if (oggetto(res) && (res.code === 'forbidden' || res.error === 'forbidden' || res.error === 'bad_request')) return null;
     let action = null;
-    try { action = g.azione(msg); } catch (_) { action = null; }
+    try { action = g.azione(msg, res); } catch (_) { action = null; }
     if (!action) return null;
     const ok = g.riuscita(res);
     return { action, res: { executed: ok, ...(ok ? {} : { error: erroreDi(res) }) } };

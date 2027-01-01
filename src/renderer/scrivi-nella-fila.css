@@ -1,0 +1,95 @@
+/* Lo spazio dove scrivere a destra del «+» (#4023): da vuoto non si vede. Sta dentro lo spazio della fila senza
+   occuparne, così le schede e il «+» non si spostano mai. */
+.tab-drag-spacer { position: relative; }
+
+.scrivi {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow: hidden;
+  /* Le schede sono alte 32px dentro i 40 della fila: il testo sta sulla riga dei loro titoli. */
+  padding: 0 6px;
+  box-sizing: border-box;
+  font-size: 13px;
+  cursor: text;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+.scrivi[hidden] { display: none; }
+
+/* Poco spazio: si allarga verso sinistra, sopra il «+» e le ultime schede, mai sui pulsanti della finestra. */
+.scrivi.stretto {
+  left: auto;
+  right: 0;
+  z-index: 5;
+  background: var(--bg-deep);
+}
+
+.scrivi-campo {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  caret-color: var(--accent);
+}
+/* Con del testo il campo è largo quanto lui, e la destinazione gli sta accanto. */
+.scrivi.usato .scrivi-campo:not(:placeholder-shown) { flex: 0 1 auto; field-sizing: content; }
+
+/* Il segno che lì si può scrivere: una sbarretta tenue, solo col puntatore sopra. */
+.scrivi::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 1px;
+  height: 15px;
+  margin-top: -7px;
+  background: var(--fg-soft);
+  opacity: 0;
+  transition: opacity calc(80ms * var(--sn-motion, 1)) ease-out;
+}
+.scrivi:not(.usato):hover::before { opacity: .6; }
+
+/* Lasciato a metà resta lì, più tenue di quello che si sta scrivendo. */
+.scrivi.usato:not(:focus-within) { opacity: .55; }
+.scrivi.usato:not(:focus-within):hover { opacity: .8; }
+
+.scrivi-campo.prima { mask-image: linear-gradient(to right, transparent, #000 24px); }
+.scrivi-campo.dopo { mask-image: linear-gradient(to left, transparent, #000 24px); }
+.scrivi-campo.prima.dopo { mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
+
+.scrivi-dove {
+  flex: 0 0 auto;
+  max-width: 55%;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg-soft);
+  font: inherit;
+  cursor: default;
+}
+.scrivi-dove[hidden], .scrivi.posato .scrivi-dove { display: none; }
+.scrivi-dove:hover { background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--fg); }
+.scrivi-icona { flex: 0 0 14px; height: 14px; display: inline-flex; }
+.scrivi-icona img { width: 14px; height: 14px; object-fit: contain; }
+.scrivi-nome, .scrivi-host { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Il nome lo sceglie il sito: se lo spazio manca si accorcia prima lui, e chi è davvero resta leggibile. */
+.scrivi-nome { flex: 0 4 auto; }
+.scrivi-host { flex: 0 1 auto; }
+.scrivi-host[hidden] { display: none; }

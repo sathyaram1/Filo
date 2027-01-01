@@ -375,6 +375,7 @@
           Promise.resolve(chrome.runtime.sendMessage({ type: MSG.FILO_AIUTO_TESTO_DI_ALTRI, immagini: !testoDiAltri && !riferimenti.length })).catch(() => {});
         } catch (_) {}
       }
+      const incollato = testoDiAltri || riferimenti.length > 0;
       testoDiAltri = false;
       ta.value = '';
       adattaCasella(form, ta);
@@ -382,7 +383,7 @@
       allegati = { immagini: [], riferimenti: [] };
       disegnaAllegati();
       aggiornaTasto();
-      submit({ userMessage: text, immagini, riferimenti, schede });
+      submit({ userMessage: text, immagini, riferimenti, schede, incollato });
     };
     inviaQuandoPronte = invia;
     // Ctrl+V di un'immagine e un'immagine lasciata sul pannello entrano come quelle lasciate sulla pagina: solo dall'utente.
@@ -1263,7 +1264,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
 
   // Ogni messaggio mostrato entra nel filo come parte della riga ripiegata di questa conversazione (#974): una
   // strada nuova che risponde ci passa da sé. Errori e note dell'interfaccia no (`nelFilo: false`).
-  function nelFiloAiuto(role, text, schede = []) {
+  function nelFiloAiuto(role, text, schede = [], incollato = false) {
     if (!convFilo || !String(text || '').trim()) return;
     // Nell'Editor la riga è del documento («nell'Editor su tesi»), come quella della chat che c'era lì prima.
     let conv = null;
@@ -1271,7 +1272,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     try {
       chrome.runtime.sendMessage({
         type: MSG.FILO_CONVERSAZIONE_APP, ...(conv || { app: 'aiuto', rif: convFilo, soggetto: paginaOra().titolo }),
-        messaggi: [{ role: role === 'user' ? 'user' : 'filo', text: String(text), ...(schede.length ? { schede } : {}) }],
+        messaggi: [{ role: role === 'user' ? 'user' : 'filo', text: String(text), ...(schede.length ? { schede } : {}), ...(incollato ? { incollato: true } : {}) }],
       }).catch(() => {});
     } catch (_) {}
   }
@@ -1976,6 +1977,10 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           action, assistente: true, parole: paroleUtente(), ...(tenute ? { immaginiAiuto: tenute, allegatiFermi: qui.filter((v) => v.avviso).map((v) => v.id) } : {}),
         });
       } catch (_) {}
+      if (c && c.ripensata) {
+        appendActionLog(`${label}: annullata`);
+        return false;
+      }
       if (c && c.output && c.output.blocked === 'segreto') {
         fermata(c.output.frase || `${label}: fermata`);
         return false;
@@ -2417,7 +2422,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
 
   // `ripeti`: il «Riprova» di un turno fallito, il cui messaggio è già a schermo e in cronologia. `diValuta`: la
   // valutazione a cui si riferisce una scelta. `diPrima`: la catena del turno che questo prosegue.
-  async function turno({ userMessage: scritto = '', immagini = [], riferimenti = [], schede = [], userAction = '', esterno = null, preActionUrl = '', daScelta = false, dopoDocumenti = false, daGesto = false, valuta = '', ripeti = false, diValuta = null, catena: diPrima = null } = {}, mia = epoca, vivo = {}) {
+  async function turno({ userMessage: scritto = '', immagini = [], riferimenti = [], schede = [], incollato = false, userAction = '', esterno = null, preActionUrl = '', daScelta = false, dopoDocumenti = false, daGesto = false, valuta = '', ripeti = false, diValuta = null, catena: diPrima = null } = {}, mia = epoca, vivo = {}) {
     if (!root) return;
     // Dalla domanda all'ultimo passo che ne nasce: il campo valutato, la voce in cronologia, la bolla (#1449.1). Con due
     // domande in volo ognuna risponde al suo posto e scrive nel suo campo.
@@ -2484,7 +2489,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         if (elBolla && schede.length && !valuta) global.SN_SCHEDE_IN_CHAT?.nellaBolla(elBolla, bolla, schede, global.SN_SCHEDE_IN_CHAT.azioni());
         immaginiNellaBolla(elBolla, immagini, riferimenti);
         // Nel filo le immagini non si salvano, ma il messaggio c'è e dice quante erano.
-        nelFiloAiuto('user', [Allegati.testoNelFilo(bolla, immagini.length), ...riferimenti.map((r) => `Riferimento: ${r.titolo}`)].filter(Boolean).join('\n'), valuta ? [] : schede);
+        nelFiloAiuto('user', [Allegati.testoNelFilo(bolla, immagini.length), ...riferimenti.map((r) => `Riferimento: ${r.titolo}`)].filter(Boolean).join('\n'), valuta ? [] : schede, incollato);
       }
       // Il messaggio entra in cronologia prima della richiesta, anche col testo del campo di «Valuta»: la richiesta lo
       // compone da lì, con le immagini, come ai turni dopo (#1717.1). Le immagini restano per i passi fatti da solo.

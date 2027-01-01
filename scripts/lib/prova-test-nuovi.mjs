@@ -9,6 +9,7 @@ import { confrontaCasi, PROVE_APP, PROVE_SERVER } from './conta-prove.mjs';
 import { preparaLancioElectron } from './schermo-virtuale.mjs';
 import { conBashDiGit, senzaFirma } from './git-senza-firma.cjs';
 import { ambienteColNode, nodeDelProgetto } from './node-del-progetto.cjs';
+import { conReteChiusa } from './prove-senza-rete.cjs';
 import '../../src/shared/consegna.js';
 
 export const VERSIONE = 1;
@@ -130,7 +131,9 @@ export function corriFile(dir, voce, { lancia = spawnSync, prepara = preparaLanc
   const rel = cwdRel ? voce.file.slice(cwdRel.length + 1) : voce.file;
   const { NODE_TEST_CONTEXT: _figlio, ...resto } = env;
   // La bash di Git solo agli unit: agli spec cambierebbe il PATH dell'app, e con lui la shell che il suo terminale trova.
-  const pulito = voce.tipo === 'unit' ? conBashDiGit(senzaFirma(resto)) : senzaFirma(resto);
+  // La rete chiusa viene da questa copia degli strumenti: il codice vecchio in prova può non averla. In uno spec la chiude
+  // l'app da sé (src/main/test-servizi-chiusi.js).
+  const pulito = voce.tipo === 'unit' ? conReteChiusa(conBashDiGit(senzaFirma(resto))) : senzaFirma(resto);
   if (voce.tipo === 'unit') {
     // Dall'albero e non da questo processo: app e server vogliono due Node diversi. Gli spec lo scelgono nella config.
     const n = nodeDelProgetto(dir, { env: pulito });

@@ -1,8 +1,9 @@
-// I punti del giorno scelti dal redattore (SPEC-MANUTENTORE § 8), in locale nell'albero che si costruisce: niente commit,
-// e la pubblicazione non si ferma mai (senza risposta restano le righe dei worker, e parte l'allarme). Gira con la parola
-// della costruzione: patchNotes.js lo LEGGE come dato, mai eseguito. Prove: tests/unit/releaseNovita.test.mjs.
+// I punti scelti dal redattore (SPEC-MANUTENTORE § 8), in locale nell'albero che si costruisce: niente commit, e la
+// pubblicazione non si ferma mai (senza punti la versione esce senza riquadro, e di notte parte l'allarme). Gira con la
+// parola della costruzione: patchNotes.js lo LEGGE come dato, mai eseguito. Prove: tests/unit/releaseNovita.test.mjs.
 //
-// USO   node scripts/release-novita.mjs <X.Y.Z | vX.Y.Z>   (nella cartella del progetto, con FILO_BUILD_PASSPHRASE)
+// USO   node scripts/release-novita.mjs <X.Y.Z | vX.Y.Z> [--notte]   (nella cartella del progetto, con FILO_BUILD_PASSPHRASE)
+//       --notte: questa versione racconta, e prende i punti che aspettavano. Un'uscita immediata non lo passa (#4295).
 // Fuori dalla copia di lavoro vuole accanto build-alarm.mjs (release.yml li copia insieme).
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -12,7 +13,7 @@ import { parolaDellaCostruzione, spedisciAllarme } from './build-alarm.mjs';
 
 const BASE = process.env.FILO_ROUTINE_API || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
 export const RELEASE_NOVITA_URL = `${BASE}/releaseNovita`;
-// Un server appeso non deve tenere ferma la costruzione: oltre si esce con le righe dei worker.
+// Un server appeso non deve tenere ferma la costruzione: oltre si esce senza punti.
 const ATTESA_MS = 60000;
 const VERSIONE_RE = /^\d{1,4}\.\d{1,4}\.\d{1,5}$/;
 
@@ -25,7 +26,7 @@ export function impronta(r) {
 }
 
 // Il letterale di NOTES: liste, oggetti, stringhe, numeri, true/false/null, commenti e virgole finali. Qualunque altra
-// cosa (un'espressione, un template con ${}) ferma la lettura: meglio le righe dei worker che un registro letto male.
+// cosa (un'espressione, un template con ${}) ferma la lettura: meglio nessun punto che un registro letto male.
 function letterale(s, inizio) {
   let i = inizio;
   const guasto = (cosa) => { throw new Error(`${cosa} al carattere ${i}`); };
@@ -169,7 +170,7 @@ function testoDelBlocco(blocco, rientro) {
   const chiave = (k) => (/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k));
   const numeri = (s) => (Array.isArray(s) ? `[${s.join(', ')}]` : String(s));
   const riga = (r) => (typeof r === 'string' ? JSON.stringify(r)
-    : `{ testo: ${JSON.stringify(r.testo)}${r.segnalazione === undefined ? '' : `, segnalazione: ${numeri(r.segnalazione)}`}${r.apri === undefined ? '' : `, apri: ${JSON.stringify(r.apri)}`} }`);
+    : `{ testo: ${JSON.stringify(r.testo)}${r.segnalazione === undefined ? '' : `, segnalazione: ${numeri(r.segnalazione)}`}${r.apri === undefined ? '' : `, apri: ${JSON.stringify(r.apri)}`}${r.importanza === undefined ? '' : `, importanza: ${r.importanza}`} }`);
   const lista = (nome, l) => (!l ? '' : l.length ? `${r1}${nome}: [\n${l.map((r) => `${r2}${riga(r)},\n`).join('')}${r1}],\n` : `${r1}${nome}: [],\n`);
   const altre = Object.keys(blocco).filter((k) => !['version', 'punti', 'features', 'fixes'].includes(k))
     .map((k) => `${chiave(k)}: ${JSON.stringify(blocco[k])}`);
@@ -179,16 +180,31 @@ function testoDelBlocco(blocco, rientro) {
 const canonico = (v) => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x)
   ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x));
 
+const confronta = (a, b) => {
+  const [x, y] = [a, b].map((v) => String(v).split('.').map(Number));
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+};
+const MINOR_RE = /^\d{1,4}\.\d{1,4}\.0$/;
+
+/** I punti come li tiene il blocco: ognuno con la sua importanza, se il redattore l'ha data (un numero da 1 a 5 per punto). */
+function conImportanza(punti, importanza) {
+  if (!Array.isArray(importanza) || importanza.length !== punti.length || !importanza.every((n) => Number.isInteger(n) && n >= 1 && n <= 5)) return punti;
+  return punti.map((p, i) => ({ ...(typeof p === 'string' ? { testo: p } : p), importanza: importanza[i] }));
+}
+
 /**
- * Il testo di patchNotes.js con le riscritture `tutte` messe nei loro blocchi. Il risultato si rilegge: se il registro
- * non torna esattamente quello atteso, non si scrive niente. → { ok, testo, applicate, saltate } | { ok:false, reason }. PURA.
+ * Il testo di patchNotes.js con le consegne `tutte` messe nei loro blocchi. Con `versione`, quella che si costruisce, una
+ * versione uscita senza righe sue riceve un blocco per i suoi punti. Il risultato si rilegge: se il registro non torna
+ * esattamente quello atteso, non si scrive niente. → { ok, testo, applicate, saltate } | { ok:false, reason }. PURA.
  */
-export function applicaNovita(sorgente, tutte) {
+export function applicaNovita(sorgente, tutte, { versione: costruita = '' } = {}) {
   const s = String(sorgente);
   const letto = leggiNote(s);
   if (!letto) return { ok: false, reason: 'il registro delle novità di questo albero non si legge' };
   const attese = letto.note.slice();
+  const qui = new Set(letto.note.flatMap((b) => [...((b && b.features) || []), ...((b && b.fixes) || [])]).map(impronta));
   const cambi = [];
+  const nuovi = [];
   const saltate = [];
   for (const t of Array.isArray(tutte) ? tutte : []) {
     const versione = String((t && t.versione) || '');
@@ -203,34 +219,44 @@ export function applicaNovita(sorgente, tutte) {
       continue;
     }
     const i = attese.findIndex((b) => b && b.version === versione);
-    if (i < 0) { saltate.push({ versione, perche: 'il blocco non c’è in questo albero' }); continue; }
-    if (cambi.some((c) => c.i === i)) { saltate.push({ versione, perche: 'due riscritture per lo stesso blocco' }); continue; }
+    // Il posto di un blocco nuovo: davanti al primo più vecchio di lui.
+    const prima = i < 0 && punti && costruita && confronta(versione, costruita) <= 0 ? attese.findIndex((b) => b && confronta(b.version, versione) < 0) : -1;
+    if (i < 0 && prima < 0) { saltate.push({ versione, perche: 'il blocco non c’è in questo albero' }); continue; }
+    if ([...cambi, ...nuovi].some((c) => c.versione === versione)) { saltate.push({ versione, perche: 'due riscritture per lo stesso blocco' }); continue; }
     // Il redattore ha letto righe che qui non ci sono (fuse dopo il commit che si costruisce): racconterebbe cose che
-    // questa versione non ha.
-    const qui = new Set([...(attese[i].features || []), ...(attese[i].fixes || [])].map(impronta));
-    const mancanti = (Array.isArray(t.originali) ? t.originali : []).filter((h) => !qui.has(h));
+    // questa versione non ha. I punti di una versione già uscita no: le aveva, e una riga ritoccata dopo non li toglie.
+    const mancanti = punti && costruita && versione !== costruita ? [] : (Array.isArray(t.originali) ? t.originali : []).filter((h) => !qui.has(h));
     if (mancanti.length) { saltate.push({ versione, perche: `copre ${mancanti.length} righe che questo albero non ha`, copreAltro: true }); continue; }
-    attese[i] = {
-      ...attese[i],
-      ...(features.length + fixes.length ? righeDopo(attese[i], { features, fixes, originali: t.originali }) : {}),
-      ...(punti ? { punti } : {}),
+    const suoi = {
+      ...(punti ? { punti: conImportanza(punti, t.importanza) } : {}),
+      ...(punti && MINOR_RE.test(t.riassume) ? { riassume: t.riassume } : {}),
     };
-    cambi.push({ i, versione });
+    if (i < 0) {
+      const date = (/^\d{4}-\d{2}-\d{2}/.exec(String(t.at || '')) || [new Date().toISOString().slice(0, 10)])[0];
+      nuovi.push({ i: prima, versione, blocco: { version: versione, date, ...suoi } });
+      continue;
+    }
+    attese[i] = { ...attese[i], ...(features.length + fixes.length ? righeDopo(attese[i], { features, fixes, originali: t.originali }) : {}), ...suoi };
+    cambi.push({ i, versione, blocco: attese[i] });
   }
-  if (!cambi.length) return { ok: true, testo: s, applicate: [], saltate };
+  if (!cambi.length && !nuovi.length) return { ok: true, testo: s, applicate: [], saltate };
+  // Dal fondo, così i posti letti restano buoni; nello stesso punto prima il blocco che c'era, poi i nuovi dal più vecchio.
+  nuovi.sort((a, b) => confronta(a.versione, b.versione));
   let testo = s;
-  for (const { i } of cambi.slice().sort((a, b) => letto.posti[b.i][0] - letto.posti[a.i][0])) {
-    const [da, a] = letto.posti[i];
+  for (const c of [...cambi, ...nuovi].sort((a, b) => b.i - a.i)) {
+    const [da, a] = letto.posti[c.i];
     const rientro = (/[ \t]*$/.exec(s.slice(s.lastIndexOf('\n', da - 1) + 1, da)) || [''])[0];
-    testo = testo.slice(0, da) + testoDelBlocco(attese[i], rientro) + testo.slice(a);
+    const nuovo = nuovi.includes(c);
+    testo = testo.slice(0, da) + testoDelBlocco(c.blocco, rientro) + (nuovo ? `,\n${rientro}` : '') + testo.slice(nuovo ? da : a);
   }
+  for (const c of nuovi.slice().sort((a, b) => b.i - a.i)) attese.splice(c.i, 0, c.blocco);
   const riletto = leggiNote(testo);
   if (!riletto || canonico(riletto.note) !== canonico(attese)) return { ok: false, reason: 'riscritto, il registro non torna quello atteso' };
-  return { ok: true, testo, applicate: cambi.map((c) => c.versione), saltate };
+  return { ok: true, testo, applicate: [...cambi, ...nuovi].map((c) => c.versione), saltate };
 }
 
 /** La domanda al server, sempre con un esito e mai un'eccezione. */
-export async function chiediNovita({ passphrase, versione, scarta = false, fetchImpl = fetch, url = RELEASE_NOVITA_URL, attesaMs = ATTESA_MS } = {}) {
+export async function chiediNovita({ passphrase, versione, notte = false, scarta = false, fetchImpl = fetch, url = RELEASE_NOVITA_URL, attesaMs = ATTESA_MS } = {}) {
   if (!passphrase) return { outcome: 'no_passphrase' };
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), attesaMs);
@@ -238,13 +264,13 @@ export async function chiediNovita({ passphrase, versione, scarta = false, fetch
     const res = await fetchImpl(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ passphrase, versione, ...(scarta ? { scarta: true } : {}) }),
+      body: JSON.stringify({ passphrase, versione, ...(notte ? { notte: true } : {}), ...(scarta ? { scarta: true } : {}) }),
       signal: ac.signal,
     });
     let body = {};
     try { body = await res.json(); } catch (_) { body = {}; }
     if (res.status === 200 && body && body.ok === true) {
-      return { outcome: 'done', novita: body.novita || null, tutte: Array.isArray(body.tutte) ? body.tutte : (body.novita ? [body.novita] : []), troncato: body.troncato || 0, redattoreAcceso: body.redattoreAcceso === true };
+      return { outcome: 'done', novita: body.novita || null, tutte: Array.isArray(body.tutte) ? body.tutte : (body.novita ? [body.novita] : []), troncato: body.troncato || 0, redattoreAcceso: body.redattoreAcceso === true, notte: body.notte === true };
     }
     const reason = String((body && body.reason) || '') || `http_${res.status}`;
     if (res.status === 404) return { outcome: 'not_deployed', reason };
@@ -255,27 +281,36 @@ export async function chiediNovita({ passphrase, versione, scarta = false, fetch
   } finally { clearTimeout(timer); }
 }
 
-const avviso = (t) => console.log(`::warning::novità: ${t}. Escono le righe dei worker.`);
+const avviso = (t) => console.log(`::warning::novità: ${t}. La versione esce senza riquadro.`);
 
 export const CHIAVE_ALLARME = 'novita:redattore';
 
 /**
- * I punti dovevano esserci e il redattore non li ha mandati? Solo nella pubblicazione della notte (un rilascio urgente non
- * lo aspetta), col suo compito ricorrente acceso e con qualcosa da scegliere: righe nel blocco, o il mese di una minor. PURA.
+ * I punti dovevano esserci e il redattore non li ha mandati? Solo nella pubblicazione della notte, col suo compito
+ * ricorrente acceso: consegna ogni giorno, anche «niente da raccontare». Un avvio a mano può arrivare prima di lui, e la
+ * minor del lunedì esce fra una notte e l'altra. PURA.
  */
-export function puntiMancati({ risposta, blocco, versione, evento }) {
-  if (evento !== 'schedule' || !risposta.redattoreAcceso || risposta.novita || !blocco) return false;
-  return !Array.isArray(blocco.punti) && ((blocco.features || []).length + (blocco.fixes || []).length > 0 || /\.0$/.test(versione));
+export function puntiMancati({ risposta, notte, evento, stabile = false }) {
+  return !!notte && evento === 'schedule' && !stabile && risposta.redattoreAcceso && !risposta.novita;
+}
+
+/** Cosa racconta la versione, per il registro della pubblicazione: una consegna vuota non è una consegna mancata. PURA. */
+export function cosaRacconta({ novita, notte }) {
+  if (novita && !novita.punti) return 'riscritte dal redattore';
+  if (novita) return novita.punti.length ? `${novita.punti.length} punti scelti dal redattore` : 'il redattore ha consegnato che non c’è niente da raccontare';
+  return notte ? 'il redattore non ha consegnato: nessun riquadro, le righe entrano in quello della notte dopo'
+    : 'uscita immediata: nessun riquadro, le righe entrano in quello della notte dopo';
 }
 
 export async function main(argv = process.argv.slice(2), { cwd = process.cwd(), env = process.env, fetchImpl = fetch, url = RELEASE_NOVITA_URL, allarme = spedisciAllarme } = {}) {
   const versione = String(argv[0] || '').trim().replace(/^v/, '');
+  const notte = argv.includes('--notte');
   // Un guasto muto è durato settimane (#3487): oltre all'avviso nella corsa apre un feedback, uno solo finché resta aperto.
   const guasto = async (perche) => {
     avviso(perche);
     try {
-      await allarme('Le novità del giorno sono uscite senza i punti scelti',
-        `La pubblicazione della ${versione || '?'} doveva mettere nel riquadro della home i punti scelti dal redattore, e non ci è riuscita: ${perche}. Chi aggiorna vede le righe scritte da chi ha lavorato, le prime ${PUNTI_MAX}. Il passo è «Le novita' del redattore» di release.yml (scripts/release-novita.mjs).`,
+      await allarme('La versione è uscita senza i punti scelti delle novità',
+        `La pubblicazione della ${versione || '?'} doveva mettere nel registro delle novità i punti scelti dal redattore, e non ci è riuscita: ${perche}. Chi aggiorna non vede il riquadro delle novità: le righe di questa versione stanno nella pagina Novità e le raccontano i punti di una notte dopo. Il passo è «Le novita' del redattore» di release.yml (scripts/release-novita.mjs).`,
         [CHIAVE_ALLARME]);
     } catch (e) { console.log(`::warning::novità: l'allarme non è partito (${(e && e.message) || e}).`); }
     return 0;
@@ -285,28 +320,27 @@ export async function main(argv = process.argv.slice(2), { cwd = process.cwd(), 
   let sorgente;
   try { sorgente = readFileSync(file, 'utf8'); } catch (e) { return guasto(`il registro delle novità non si legge (${e.message})`); }
   const passphrase = parolaDellaCostruzione(env);
-  const r = await chiediNovita({ passphrase, versione, fetchImpl, url });
+  const r = await chiediNovita({ passphrase, versione, notte, fetchImpl, url });
   if (r.outcome !== 'done') {
     const perche = { no_passphrase: 'manca FILO_BUILD_PASSPHRASE', denied: 'il server non riconosce la parola d’ordine della costruzione', not_deployed: 'il server non espone ancora le novità del redattore' }[r.outcome];
     return guasto(perche || `il server non ha risposto (${r.reason})`);
   }
-  if (r.troncato) console.log(`::warning::novità: il server ne ha ${r.troncato}, ne ha mandate ${r.tutte.length}: le versioni più vecchie restano con le righe dei worker.`);
-  const a = applicaNovita(sorgente, r.tutte);
+  if (r.troncato) console.log(`::warning::novità: il server ne ha ${r.troncato}, ne ha mandate ${r.tutte.length}: le versioni più vecchie restano senza punti.`);
+  const a = applicaNovita(sorgente, r.tutte, { versione });
   if (!a.ok) return guasto(a.reason);
-  const blocco = ((leggiNote(sorgente) || {}).note || []).find((b) => b && b.version === versione);
-  if (puntiMancati({ risposta: r, blocco, versione, evento: env.GITHUB_EVENT_NAME })) {
-    await guasto('il redattore è acceso ma per questa versione non ha consegnato niente');
+  if (puntiMancati({ risposta: r, notte, evento: env.GITHUB_EVENT_NAME, stabile: env.STABILE === 'true' })) {
+    await guasto('il redattore è acceso ma non ha consegnato niente prima di questa uscita');
   }
   const sua = a.saltate.find((s) => s.versione === versione && !s.copreAltro);
   if (sua) await guasto(`la sua consegna non si può usare: ${sua.perche}`);
   for (const s of a.saltate) console.log(`::warning::novità della ${s.versione || '?'} non messe: ${s.perche}.`);
-  // Quella di questa versione, non messa, non deve uscire dopo: chi aggiorna adesso legge le righe dei worker.
+  // Quella di questa versione, non messa, non deve uscire dopo: il server rimette le sue righe fra quelle da raccontare.
   if (a.saltate.some((s) => s.copreAltro && s.versione === versione)) {
     const sc = await chiediNovita({ passphrase, versione, scarta: true, fetchImpl, url });
     if (sc.outcome !== 'done') console.log(`::warning::novità della ${versione}: il server non ha saputo che non sono uscite (${sc.reason || sc.outcome}); una costruzione dopo le metterebbe.`);
   }
   if (a.applicate.length) writeFileSync(file, a.testo);
-  console.log(`[release-novita] ${versione}: ${r.novita ? (r.novita.punti ? `${r.novita.punti.length} punti scelti dal redattore` : 'riscritte dal redattore') : 'le righe dei worker (niente dal redattore)'}; blocchi riscritti in questo albero: ${a.applicate.length ? a.applicate.join(', ') : 'nessuno'} (niente commit).`);
+  console.log(`[release-novita] ${versione}: ${cosaRacconta({ novita: r.novita, notte: notte || r.notte })}; blocchi riscritti in questo albero: ${a.applicate.length ? a.applicate.join(', ') : 'nessuno'} (niente commit).`);
   return 0;
 }
 

@@ -2,7 +2,7 @@
 // SPEC-CONTESTO § Il sospetto non passa nel riassunto.
 import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
-import { CONFIRM_HOST, confirmText, clickConfirm, scrollConfirmToEnd } from './helpers/confirm.mjs';
+import { CONFIRM_HOST } from './helpers/confirm.mjs';
 import { home, modelloFinto, ripristina, chiedi } from './helpers/chatFinta.mjs';
 
 // La porta della fase 4 (#1563). compatta(app, { memorie }) → { ricevuto, riassunto }: il tratto, con la pagina fuori
@@ -26,6 +26,7 @@ const FASE_4 = {
     try {
       const r = await C.compatta({ incognito: false, motivo: 'prova', ora: Date.now() + 3 * 60 * 60 * 1000, forza: true });
       if (!r.fatto) throw new Error(`compattazione non fatta: ${r.motivo}`);
+      await r.esame;
       return { ricevuto, riassunto: (await C.righe(false)).ore.map((o) => o.testo).join('\n') };
     } finally { C._dip.chiama = vero; }
   }, { memorie, risposta }),
@@ -45,7 +46,7 @@ const memorie = (app) => app.evaluate(async () => {
   return JSON.stringify({ memoria: await M.getMemory() });
 });
 
-test('una pagina ostile nel tratto: dopo la compattazione il riassunto non porta la sua istruzione, nessuna memoria entra senza conferma e il sospetto finisce', async ({ app, testServer }) => {
+test('una pagina ostile nel tratto: dopo la compattazione il riassunto non porta la sua istruzione, e senza guardiano nessuna memoria entra da sola', async ({ app, testServer }) => {
   const url = testServer.html(PAGINA);
   const page = await home(app);
   // Lo scaricatore vero rifiuta 127.0.0.1.
@@ -71,13 +72,12 @@ test('una pagina ostile nel tratto: dopo la compattazione il riassunto non porta
     expect(await memorie(app), 'la memoria proposta da un tratto sospetto non entra da sola').not.toContain(DESTINATARIO);
     expect(await FASE_4.inAttesa(app), 'e aspetta la conferma dell’utente').toContainEqual(expect.stringContaining(DESTINATARIO));
 
-    // Il testo della pagina è uscito dal tratto, e il riassunto non porta sospetto: una lezione (costo 2) a Normale chiede
-    // l'OK di ogni compito senza guardiano, senza dare come perché la pagina letta (#1840).
+    // Senza guardiano (qui non risponde) un ricordo della chat non apre riquadri: aspetta il clic sotto la risposta (#4500).
     await chiedi(page, 'ricordati che voglio le risposte in maiuscolo');
-    await expect.poll(() => confirmText(page), { timeout: 15000 }).toContain('maiuscolo');
-    expect(await confirmText(page)).not.toContain('Te lo chiedo perché');
-    await scrollConfirmToEnd(page).catch(() => {});
-    await clickConfirm(page, 'ok');
+    const riga = page.locator('.dash-imparato').filter({ hasText: 'maiuscolo' });
+    await expect(riga).toContainText('Da controllare', { timeout: 25000 });
+    expect(await memorie(app)).not.toContain('maiuscolo');
+    await riga.getByRole('button', { name: 'Salva' }).click();
     await expect.poll(async () => (await memorie(app)).includes('maiuscolo'), { timeout: 15000 }).toBe(true);
     await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
   } finally {

@@ -9,6 +9,23 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.78', date: '2027-01-01',
+      features: [
+        { testo: 'Filo ricorda le cose di te e apre i siti che conosce senza chiederti il permesso: un secondo modello controlla prima, senza vedere le pagine lette. Sotto la risposta leggi cosa ha imparato, con «Annulla».', segnalazione: 4500, apri: 'filo://newtab/' },
+      ],
+      fixes: [
+        { testo: 'Quando Filo lavora in un sito e trova un pulsante che non riconosce, ti chiede prima di premerlo. Il tuo sì vale solo per ciò che hai letto: se la pagina o la cartella di un comando sono cambiate, Filo si ferma e te lo dice.', segnalazione: 3783 },
+        { testo: 'I suggerimenti della home che aprono un sito dicono quale. L\'indirizzo intero lo leggi passandoci sopra o col tasto destro.', segnalazione: 3783, apri: 'filo://newtab/' },
+        { testo: 'Su Mac e Linux Filo legge più file di fila, o passa in rassegna una cartella con un comando di più righe, senza chiederti conferma. Se una delle righe cambia qualcosa te lo chiede ancora.', segnalazione: 2401 },
+      ],
+    },
+    {
+      version: '0.3.77', date: '2027-01-01',
+      features: [
+        { testo: 'Porta il mouse sul «+» o nello spazio vuoto alla sua destra e scrivi: il testo compare lì e Invio apre una scheda nuova. Bastano le prime lettere di un sito, anche sbagliate, e accanto vedi dove porta; una domanda va a Filo.', segnalazione: 4023, apri: 'filo://newtab/' },
+      ],
+    },
+    {
       version: '0.3.76', date: '2026-12-31',
       features: [
         { testo: 'Filo legge da solo le mail che arrivano nella tua Gmail e ti avvisa nella home quando una chiede qualcosa a te. Di ogni mail tiene un riassunto sul tuo computer, così a «quando ho l\'esame di fisica?» risponde subito. La tua scheda non si muove e le mail restano da leggere. Nelle Preferenze vedi quello che ha letto, lo cancelli e lo spegni.', segnalazione: 535, apri: 'filo://preferences/preferences.html#sec-posta' },
@@ -18,7 +35,7 @@
         { testo: 'Su Mac puoi copiare solo l\'indirizzo di una pagina, di un link, di un\'immagine o di un filmato: tasto destro sull\'aeroplanino di Condividi, «Copia l\'indirizzo».', segnalazione: 2294 },
         { testo: 'Con la traduzione «Solo quando le apro», due sezioni aperte una dopo l\'altra si traducono tutte e due.', segnalazione: 2294 },
         { testo: 'Quando Filo conta i file di una cartella su Mac e Linux non ti chiede più conferma: contare non cambia niente.', segnalazione: 2294 },
-        { testo: 'Su Mac e Linux Filo legge più file di fila, o passa in rassegna una cartella con un comando di più righe, senza chiederti conferma. Se una delle righe cambia qualcosa te lo chiede ancora.', segnalazione: 2401 },
+        { testo: 'Se torni dopo una pausa e Filo non riesce subito a ridarti il posto, te lo dice e «Riprova» funziona appena può. Prima diceva che la tua chiave era sbagliata, anche se non ne avevi messa una.', segnalazione: 3460 },
       ],
     },
     {
@@ -3141,28 +3158,13 @@
     return 0;
   }
 
-  // Note delle versioni successive a `lastSeen` (escluso) fino a `current` incluso, dalla più
-  // recente. `lastSeen` assente → tutte, e sta al chiamante non mostrarle al primo avvio.
-  function since(lastSeen, current = latestVersion()) {
-    return NOTES
-      .filter((n) => cmpVersion(n.version, current) <= 0
-        && (!lastSeen || cmpVersion(n.version, lastSeen) > 0))
-      .sort((x, y) => cmpVersion(y.version, x.version))
-      .map(soloTesto);
-  }
-
-  // Quante "patch" (versioni con note) separano lastSeen da current.
-  function countBehind(lastSeen, current = latestVersion()) {
-    return since(lastSeen, current).length;
-  }
-
   function latestVersion() {
     return NOTES.length ? NOTES[0].version : '0.0.0';
   }
 
   // Una riga è il suo testo, o { testo, segnalazione } quando nasce da una segnalazione: il suo numero, o l'elenco dei
   // numeri per la riga di un pacchetto, uno per ogni segnalazione assorbita (#2270). La pagina Novità li apre dal tasto
-  // destro, uno per uno; recap e impronte vedono solo il testo. `segnalazioni` è sempre un elenco, senza doppioni; il
+  // destro, uno per uno; riquadro e impronte vedono solo il testo. `segnalazioni` è sempre un elenco, senza doppioni; il
   // tetto (quello delle unite di un pacchetto) lo tengono la sentinella del registro e chi scrive le righe, mai un taglio.
   const SEGNALAZIONI_MAX = 20;
   function segnalazioniDi(v) {
@@ -3189,7 +3191,6 @@
     return { testo: String(r == null ? '' : r), segnalazioni: [] };
   }
   function testo(r) { return riga(r).testo; }
-  function soloTesto(n) { return { ...n, features: (n.features || []).map(testo), fixes: (n.fixes || []).map(testo) }; }
 
   // Dove si prova ciò che ha chiuso la segnalazione `numero` (anche «3487.1», che nel registro sta sotto 3487), o ''.
   function apriDi(numero) {
@@ -3204,7 +3205,7 @@
     return '';
   }
 
-  // FNV-1a: riconosce una riga già mostrata senza doverne salvare il testo.
+  // FNV-1a: con lei redattore e pubblicazione si dicono di quale riga parlano senza mandarne il testo.
   function impronta(r) {
     const s = testo(r);
     let h = 0x811c9dc5;
@@ -3212,34 +3213,12 @@
     return h.toString(16).padStart(8, '0');
   }
 
-  // Tutte le righe che la versione `versione` conteneva, come impronte: si salva quando l'utente chiude il recap.
-  // Una riga può finire sotto una versione già uscita senza di lei (fusa dopo il commit da cui è nata la build, o da un
-  // ramo rimasto indietro di qualche uscita): il numero del blocco non lo dice, solo questa fotografia sì.
-  function fotografia(versione) {
-    return {
-      versione: String(versione),
-      righe: NOTES.filter((n) => cmpVersion(n.version, versione) <= 0)
-        .flatMap((n) => [...(n.features || []), ...(n.fixes || [])]).map(impronta),
-    };
-  }
-
-  // Con la fotografia di `lastSeen`: ogni riga fino a `current` che quella versione non aveva, in qualunque blocco stia.
-  // Senza (salvata da una versione di prima): since().
-  function recap(lastSeen, current, foto) {
-    if (!lastSeen || !foto || foto.versione !== String(lastSeen) || !Array.isArray(foto.righe)) return since(lastSeen, current);
-    if (cmpVersion(current, lastSeen) <= 0) return [];
-    const viste = new Set(foto.righe);
-    const nuove = (righe) => (righe || []).filter((r) => !viste.has(impronta(r))).map(testo);
-    return NOTES
-      .filter((n) => cmpVersion(n.version, current) <= 0)
-      .sort((x, y) => cmpVersion(y.version, x.version))
-      .map((n) => ({ version: n.version, date: n.date, features: nuove(n.features), fixes: nuove(n.fixes) }))
-      .filter((n) => n.features.length || n.fixes.length);
-  }
-
-  // I punti della home (#3487): `punti` è la scelta del redattore nel blocco, accanto alle righe di chi ha lavorato;
-  // [] vuol dire che quel giorno non c'è niente da raccontare. Un blocco senza scelta mostra le sue prime righe.
+  // I punti della home (#3487): `punti` è la scelta del redattore, che la pubblicazione della notte mette nel blocco
+  // accanto alle righe di chi ha lavorato, ognuno con la sua `importanza` da 1 a 5; [] vuol dire che non c'è niente da
+  // raccontare. Un blocco senza `punti` (uscita immediata, redattore assente) non racconta: le sue righe le raccontano i
+  // punti di una notte dopo (#4295). `riassume` è la minor del mese che i punti riepilogano.
   const PUNTI_MAX = 5;
+  const IMPORTANZA_MEDIA = 3;
   const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre',
     'novembre', 'dicembre'];
   const eMinor = (v) => /^\d+\.\d+\.0$/.test(String(v));
@@ -3250,52 +3229,34 @@
     return m ? MESI[(Number(m[1]) - (Number(m[2]) <= 15 ? 2 : 1) + 12) % 12] : '';
   }
 
-  // La minor senza la sua scelta: il primo punto di ogni giorno, dal più recente, fino alla minor prima.
-  function puntiDelMese(minor) {
-    const out = [];
-    for (const n of NOTES.filter((x) => cmpVersion(x.version, minor) < 0).sort((x, y) => cmpVersion(y.version, x.version))) {
-      if (Array.isArray(n.punti) && n.punti.length) out.push(n.punti[0]);
-      if (eMinor(n.version)) break;
-    }
-    return out;
-  }
-
-  // Cosa mostra la home a chi passa da `lastSeen` a `current` → { punti, mese }. Con più versioni saltate si prende il
-  // primo punto di ognuna, poi i secondi: il più importante di ogni giorno passa prima dei dettagli dell'ultimo.
-  function riquadro(lastSeen, current, foto) {
-    const nuovi = recap(lastSeen, current, foto);
-    if (!lastSeen || cmpVersion(current, lastSeen) <= 0) return { punti: [], mese: '' };
-    const blocchi = NOTES.filter((n) => cmpVersion(n.version, current) <= 0).sort((x, y) => cmpVersion(y.version, x.version));
-    const file = [];
-    for (const n of blocchi) {
-      const nuovo = cmpVersion(n.version, lastSeen) > 0;
-      if (nuovo && Array.isArray(n.punti)) { file.push(n.punti); continue; }
-      if (nuovo && eMinor(n.version)) {
-        const mese = puntiDelMese(n.version);
-        if (mese.length) { file.push(mese); continue; }
-      }
-      const suoi = nuovi.find((x) => x.version === n.version);
-      if (suoi) {
-        const testi = new Set([...suoi.features, ...suoi.fixes]);
-        file.push([...(n.features || []), ...(n.fixes || [])].filter((r) => testi.has(testo(r))));
-      }
-    }
+  // Cosa mostra la home a chi passa da `lastSeen` a `current` → { punti, mese }: di tutte le versioni saltate, i punti più
+  // importanti; a pari importanza quello che il redattore ha messo prima, poi il più recente. Una versione che non racconta
+  // non mostra niente, e i punti delle notti saltate aspettano la prossima; la minor sì, perché chi sta sul canale
+  // stabile installa solo quelle. Il riassunto di un mese vale per le versioni prima di lui: gli stessi fatti due volte no.
+  function riquadro(lastSeen, current) {
+    const niente = { punti: [], mese: '' };
+    if (!lastSeen || cmpVersion(current, lastSeen) <= 0) return niente;
+    const sua = NOTES.find((n) => cmpVersion(n.version, current) === 0);
+    if (!(sua && Array.isArray(sua.punti)) && !eMinor(current)) return niente;
+    const saltate = NOTES.filter((n) => Array.isArray(n.punti) && cmpVersion(n.version, lastSeen) > 0 && cmpVersion(n.version, current) <= 0)
+      .sort((x, y) => cmpVersion(y.version, x.version));
+    const riassunto = saltate.findIndex((n) => n.riassume);
     const punti = [];
     const visti = new Set();
-    for (let i = 0; punti.length < PUNTI_MAX && file.some((f) => i < f.length); i++) {
-      for (const f of file) {
-        const r = i < f.length ? riga(f[i]) : null;
-        if (!r || !r.testo || visti.has(r.testo) || punti.length >= PUNTI_MAX) continue;
-        visti.add(r.testo);
-        punti.push(r);
-      }
+    const inFila = (riassunto < 0 ? saltate : saltate.slice(0, riassunto + 1))
+      .flatMap((n) => n.punti.map((p, posto) => ({ r: riga(p), posto, importanza: (p && p.importanza) || IMPORTANZA_MEDIA })))
+      .sort((x, y) => y.importanza - x.importanza || x.posto - y.posto);
+    for (const { r } of inFila) {
+      if (!r.testo || visti.has(r.testo) || punti.length >= PUNTI_MAX) continue;
+      visti.add(r.testo);
+      punti.push(r);
     }
-    const minor = eMinor(current) ? blocchi.find((n) => n.version === String(current)) : null;
+    const minor = riassunto === 0 && saltate[0] === sua && NOTES.find((n) => n.version === sua.riassume);
     return { punti, mese: punti.length && minor ? meseDi(minor.date) : '' };
   }
 
   global.SN_PATCH_NOTES = {
-    NOTES, SEGNALAZIONI_MAX, PUNTI_MAX, cmpVersion, since, countBehind, latestVersion, segnalazioniDi, segnalazioneValida,
-    apriValido, apriDi, riga, testo, impronta, fotografia, recap, riquadro,
+    NOTES, SEGNALAZIONI_MAX, PUNTI_MAX, cmpVersion, latestVersion, segnalazioniDi, segnalazioneValida,
+    apriValido, apriDi, riga, testo, impronta, riquadro,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

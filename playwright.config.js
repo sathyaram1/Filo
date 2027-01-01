@@ -7,6 +7,7 @@ import { defineConfig } from '@playwright/test';
 import { passaAlNodeDelProgetto } from './scripts/lib/node-del-progetto.cjs';
 import { usaSchermoDelLavoratore } from './scripts/lib/schermo-virtuale.mjs';
 import { senzaFirma } from './scripts/lib/git-senza-firma.cjs';
+import { chiudiRete } from './scripts/lib/prove-senza-rete.cjs';
 
 // Solo il comando di Playwright: i lavoratori ereditano il suo Node, e una prova che importa questo file non si rilancia.
 // `__dirname`: Playwright carica la config come CommonJS, e con `import.meta` non si carica più.
@@ -17,6 +18,9 @@ usaSchermoDelLavoratore();
 
 // I depositi git delle prove non firmano: lo dice scripts/lib/git-senza-firma.cjs.
 Object.assign(process.env, senzaFirma(process.env));
+
+// Uno spec che carica il codice di Filo nel processo delle prove non raggiunge la produzione (#4027).
+chiudiRete({ figli: false });
 
 // Finestre invisibili per TUTTA la suite (vedi src/main/test-window-mode.js).
 // Sta qui e non nella fixture perché una cinquantina di spec lancia Electron per

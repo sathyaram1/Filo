@@ -38,6 +38,8 @@ const CAPACITA = [
 const dati = () => N.leggi(JSON.parse(JSON.stringify(N.componi({ versione: '0.3.31', note: NOTE, capacita: CAPACITA }))), '0.3.31');
 const QUI = [{ id: 'vecchia', title: 'Una voce', desc: 'Fa una cosa.' }];
 const MIE = [{ num: '#2649', creataIl: '2026-11-22T10:00:00.000Z', titolo: 'Sfondo', testo: 'vorrei una mia immagine dietro le carte' }];
+// Il giorno si scrive senza anno solo nell'anno in corso: con l'orologio vero queste prove diventano rosse a capodanno.
+const ORA = Date.parse('2026-12-21T12:00:00Z');
 
 test('l\'allegato porta righe e manifesto senza le voci dietro un cancello; uno rotto o di un\'altra versione non vale', () => {
   const d = dati();
@@ -102,7 +104,7 @@ test('una segnalazione dell\'utente risolta nella versione nuova si riconosce an
   const arrivo = (m) => N.inArrivo({ dati: dati(), inUso: '0.3.30', capacita: QUI, mie: [{ ...chiesta, ...m }] });
   const Q = 'esporta il calendario in excel';
   assert.deepEqual(N.cerca(Q, arrivo()), { versione: '0.3.31', testo: 'Adesso trovi il calendario fra le cose da salvare.', chiestaIl: chiesta.creataIl });
-  assert.match(N.righePerChat(arrivo()), /\[0\.3\.31\] Adesso trovi il calendario fra .+ \(l'utente l'aveva chiesto il 22 novembre\)/);
+  assert.match(N.righePerChat(arrivo(), ORA), /\[0\.3\.31\] Adesso trovi il calendario fra .+ \(l'utente l'aveva chiesto il 22 novembre\)/);
   assert.equal(N.cerca(Q, arrivo({ risposta: '' })).testo, chiesta.titolo, 'senza la frase resta il titolo');
   for (const [perche, m] of [['già installata', { versione: '0.3.30' }], ['oltre quella uscita', { versione: '0.3.32' }], ['versione ignota', { versione: undefined }], ['ancora aperta', { stato: 'inviata' }], ['chiusa senza modifiche', { stato: 'chiusa' }]]) {
     assert.equal(N.cerca(Q, arrivo(m)), null, perche);
@@ -112,16 +114,15 @@ test('una segnalazione dell\'utente risolta nella versione nuova si riconosce an
 });
 
 test('la frase dice la versione, e il giorno in cui l\'utente l\'aveva chiesto', () => {
-  const ora = Date.parse('2026-12-21T12:00:00Z');
-  assert.equal(N.frase({ versione: '0.3.31', testo: FOTO }, ora), `Arriva con l'aggiornamento: è nella 0.3.31. «${FOTO}»`);
-  assert.match(N.frase({ versione: '0.3.31', testo: FOTO, chiestaIl: '2026-11-22T10:00:00Z' }, ora), /^Arriva con l'aggiornamento: l'avevi chiesto il 22 novembre, è nella 0\.3\.31\./);
-  assert.match(N.frase({ versione: '0.3.31', testo: FOTO, chiestaIl: '2025-11-08T10:00:00Z' }, ora), /chiesto l'8 novembre 2025/);
+  assert.equal(N.frase({ versione: '0.3.31', testo: FOTO }, ORA), `Arriva con l'aggiornamento: è nella 0.3.31. «${FOTO}»`);
+  assert.match(N.frase({ versione: '0.3.31', testo: FOTO, chiestaIl: '2026-11-22T10:00:00Z' }, ORA), /^Arriva con l'aggiornamento: l'avevi chiesto il 22 novembre, è nella 0\.3\.31\./);
+  assert.match(N.frase({ versione: '0.3.31', testo: FOTO, chiestaIl: '2025-11-08T10:00:00Z' }, ORA),/chiesto l'8 novembre 2025/);
   assert.ok(N.detta('Arriva con l’aggiornamento: potrai farlo.') && !N.detta('Ho aggiornato la pagina.'));
 });
 
 test('le righe per il modello segnano chi l\'aveva chiesto, stanno su una riga e contano quelle rimaste fuori', () => {
   const a = N.inArrivo({ dati: dati(), inUso: '0.3.30', capacita: QUI, mie: MIE });
-  assert.match(N.righePerChat(a), /\[0\.3\.31\] Ora la home può avere .+ \(l'utente l'aveva chiesto il 22 novembre\)/);
+  assert.match(N.righePerChat(a, ORA), /\[0\.3\.31\] Ora la home può avere .+ \(l'utente l'aveva chiesto il 22 novembre\)/);
   const tante = { versione: '0.4.0', voci: [], righe: Array.from({ length: 400 }, (_, i) => ({ versione: '0.4.0', testo: `Riga ${i} ${'lunga '.repeat(12)}` })) };
   const righe = N.righePerChat(tante);
   assert.ok(righe.length < N.MAX_CARATTERI + 200);
