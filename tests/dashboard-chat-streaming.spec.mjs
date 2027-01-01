@@ -69,6 +69,7 @@ test('la risposta compare MENTRE viene scritta, poi l’azione arriva in coda', 
       return { text: full, model: attempts[0].model, provider: attempts[0].provider, usage: {} };
     };
   }, { sito });
+  await guardianoPassa(app);
 
   await page.locator('#input').fill('ciao filo, aprimi https://example.com');
   await page.locator('#sendBtn').click();
