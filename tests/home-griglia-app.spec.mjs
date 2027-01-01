@@ -184,7 +184,7 @@ test('dalla disposizione di partenza si torna alla propria: subito con «Annulla
   // Il giorno dopo.
   await page.reload();
   await expect(cella(page, 'batteria')).toHaveCount(1, { timeout: 8_000 });
-  await celle(page).nth(18).click({ button: 'right' });
+  await page.locator('#altroPiu').click({ button: 'right' });
   await expect(menu.principale).toBeVisible();
   await menu.superficie.screenshot({ path: join(SHOTS, '2556-rimetti-menu.png') });
   await menu.scegli('Rimetti le mie carte');
