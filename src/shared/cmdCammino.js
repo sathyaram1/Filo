@@ -299,7 +299,7 @@
   // `variabili`, quelle dell'ambiente di cui si conosce il valore: una riga che ne riassegna una non si segue.
   function camminaPosix(cmd, c, variabili, visita) {
     const note = { incompleto: false };
-    const fisse = Object.keys(variabili).map((x) => x.toLowerCase());
+    const fisse = Object.keys(variabili);
     for (const albero of alberi(senzaCommentiPosix(cmd, c), c)) {
       const tutti = albero ? [...ovunque(albero)] : [];
       const date = tutti.flatMap((n) => [...(n.assegna || []).map((a) => a.nome), ...(n.tipo === 'per' ? [n.nome] : [])]);
