@@ -95,7 +95,8 @@ async function valoriPer(tipo, scritto, opzioni, { perimetro, pagina }, numero =
     return posto;
   });
   const chiave = `${tipo}\n${normale}`;
-  if (opzioni.confirmed === true && confermati.has(chiave)) return confermati.get(chiave);
+  const suo = numero ? `${numero}\n${chiave}` : chiave;
+  if (opzioni.confirmed === true && confermati.has(suo)) return confermati.get(suo);
   const testi = await letture({ contesto: opzioni.contesto, pagina, parole: opzioni.parole });
   let esito = link ? delLink(normale, testi) : { testo: normale, dati: [] };
   if (!link) {
