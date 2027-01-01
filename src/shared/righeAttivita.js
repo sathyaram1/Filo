@@ -503,7 +503,7 @@
       const op = String(a.operazione || '').toLowerCase();
       // Un collegamento dell'utente (#2711): il nome glielo dà l'esito.
       if (o.collegamento && !o.error) {
-        const fatto = { togli: 'Messo nel «+»', rimetti: 'Rimesso in vista', aggiungi: 'Rimesso in vista', sposta: 'Spostato fra le app della home' }[op] || 'App della home';
+        const fatto = { ...MISURA, togli: 'Messo nel «+»', rimetti: 'Rimesso in vista', aggiungi: 'Rimesso in vista', sposta: 'Spostato fra le app della home' }[op] || 'App della home';
         return aPezzi([fatto, ' · ', suo(corto(o.collegamento))]);
       }
       // Un tasto della griglia (#2372) tolto va nel «+»; una voce del computer (#2781) si nasconde.
