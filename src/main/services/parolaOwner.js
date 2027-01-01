@@ -99,9 +99,9 @@ function crea({ deposito, appunti } = {}) {
     if (D.numeroDi(id) === null) return { ok: false, error: 'Domanda sconosciuta.' };
     const pulito = String(id).trim();
     const parola = leggi();
-    try { ap.scrivi(D.testoDiscuti(pulito, parola)); } catch (_) {
-      return { ok: false, error: 'Gli appunti non rispondono: riprova.' };
-    }
+    let presa = false;
+    try { presa = await ap.scrivi(D.testoDiscuti(pulito, parola)); } catch (_) { /* come non presa */ }
+    if (!presa) return { ok: false, error: 'Gli appunti non rispondono: riprova.' };
     return { ok: true, conParola: !!parola, riga: D.rigaDiscuti(pulito) };
   }
 
