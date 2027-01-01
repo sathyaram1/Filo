@@ -162,25 +162,32 @@
     // Gli stati dopo un comando solo, dati i contesti in cui può aver lasciato la shell.
     function semplice(n, dopo, da) {
       const stati = dopo.map(([s]) => s);
-      if (n.tipo !== 'semplice') return stati;
+      if (n.tipo !== 'semplice') return esito(stati);
       const nome = n.parole.length ? testoDellaParola(n.parole[0]) : '';
       if (n.parole.length && (nome === null || SPOSTAMENTI.has(programOf(nome)) || SPOSTAMENTI.has(programOf(n.comando)))) {
-        const mossi = dopo.flatMap(([s, cs]) => dopoIlCambio(n, s, cs, da));
+        const mossi = unisci(dopo.flatMap(([s, cs]) => dopoIlCambio(n, s, cs, da)));
+        const ok = mossi.filter((s) => !s.rimasta);
         // Con un file di uscita che non si apre il comando non parte.
         const certo = n.rimandi.every((r) => r.documento !== undefined || /^(?:\d+|-|\/dev\/null)$/.test(r.parola ? testoDellaParola(r.parola) ?? '' : ''));
-        return certo ? unisci(mossi) : unisci(stati, mossi);
+        // Una cartella che non si sa qual è: può essere riuscito, e conta quella di prima.
+        return { ok: ok.length ? ok : mossi, ko: unisci(mossi.filter((s) => s.rimasta), certo ? [] : stati) };
       }
       if (!n.parole.length) {
-        return n.assegna.length ? unisci(stati.map((s) => n.assegna.reduce((x, a) => con(x, a.nome, a.aggiunge ? null : valoreDi(a.parola, x, da.mutevoli)), s))) : stati;
+        return esito(n.assegna.length ? unisci(stati.map((s) => n.assegna.reduce((x, a) => con(x, a.nome, a.aggiunge ? null : valoreDi(a.parola, x, da.mutevoli)), s))) : stati);
       }
-      if (CAMBIANO_TUTTO.has(nome)) return unisci(stati.map((s) => ({ ...s, valori: {} })));
-      if (!DANNO_VALORI.has(nome)) return stati;
-      return unisci(stati.map((s) => n.parole.slice(1).reduce((x, p) => {
+      if (nome === 'exit') return esito([]);
+      if (INTERROMPONO.has(nome) && da.fermi.length) {
+        for (const f of n.parole.length > 1 ? da.fermi : da.fermi.slice(-1)) f.push(...stati);
+        return esito([]);
+      }
+      if (CAMBIANO_TUTTO.has(nome)) return esito(unisci(stati.map((s) => ({ ...s, valori: {} }))));
+      if (!DANNO_VALORI.has(nome)) return esito(stati);
+      return esito(unisci(stati.map((s) => n.parole.slice(1).reduce((x, p) => {
         const m = /^(\w+)(=?)/.exec(p.scritta);
         if (!m || (!m[2] && LO_TENGONO.has(nome))) return x;
         const v = m[2] && !da.mutevoli.has(m[1]) ? valoreDi(p, x, da.mutevoli) : null;
         return con(x, m[1], v === null ? null : v.slice(m[0].length));
-      }, s)));
+      }, s))));
     }
 
     function dopoIlCambio(n, s, cs, da) {
