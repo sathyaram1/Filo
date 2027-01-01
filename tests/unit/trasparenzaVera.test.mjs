@@ -124,12 +124,11 @@ test('cancellare le pagine visitate è cancellare per sempre, e il documento sul
   legame(false, sicurezza, 'Le pagine visitate si cancellano con un OK', 'cronologia cancellata con un OK');
 });
 
-test('i costi vanno da 0 a 4 e il guardiano non c\'è ancora, e il documento sulla sicurezza lo dice', () => {
-  const aut = leggi('src', 'shared', 'autonomia.js');
-  const cinque = /const COSTO_MAX = 4;/.test(aut);
-  const senzaGuardiano = /const GUARDIANO_REGISTRI = false;/.test(aut);
-  legame(cinque, sicurezza, '4. **Toglie un freno che hai messo, o non torna più.**', 'il costo 4');
-  legame(senzaGuardiano, sicurezza, 'Finché non c\'è, quello che dal costo 2 in su potrebbe partire da solo chiede un OK.', 'il guardiano che manca');
+test('i costi vanno da 0 a 4 e il guardiano guarda le azioni, e il documento sulla sicurezza lo dice', () => {
+  const cinque = /const COSTO_MAX = 4;/.test(leggi('src', 'shared', 'autonomia.js'));
+  const guardiano = /azioniGuardate'\)/.test(leggi('src', 'main', 'services', 'handlers.js'));
+  legame(cinque, sicurezza, '4. **Fa danno grave se è sbagliata.**', 'il costo 4');
+  legame(guardiano, sicurezza, 'Quello che il livello non chiede a te passa dal guardiano.', 'il guardiano delle azioni');
   legame(false, sicurezza, 'I livelli sono tre', 'i tre livelli di prima');
 });
 
