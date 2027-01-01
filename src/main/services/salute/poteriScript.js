@@ -214,7 +214,7 @@ function Togli($d) {
     # Un disinstallatore che sta dove scrive chiunque non gira coi poteri.
     $file = [IO.Path]::GetFullPath($file)
     $custodia = [IO.Path]::Combine([Environment]::GetFolderPath('CommonApplicationData'), 'Package Cache') + '\'
-    if (-not ((DiChi $file) -or $file.StartsWith($sistema + '\', [StringComparison]::OrdinalIgnoreCase) -or $file.StartsWith($custodia, [StringComparison]::OrdinalIgnoreCase))) { return @{ ok = $false; causa = 'mano' } }
+    if (-not ($mio -or (DiChi $file) -or $file.StartsWith($sistema + '\', [StringComparison]::OrdinalIgnoreCase) -or $file.StartsWith($custodia, [StringComparison]::OrdinalIgnoreCase))) { return @{ ok = $false; causa = 'mano' } }
     if (-not [IO.File]::Exists($file)) { return @{ ok = $false; causa = 'cambiato' } }
     $aggiunta = @{ inno = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'; nsis = '/S'; opera = '--uninstall --runimmediately --deleteuserprofile=0' }[[string]$d.come]
     if ($aggiunta) { $arg = ($arg + ' ' + $aggiunta).Trim() }
