@@ -120,12 +120,14 @@
         b.addEventListener('click', () => premi(bolla, b));
         st.nota.before(b);
       }
-      // «Elimina adesso» compare dove un istante prima c'era il sì: il secondo di un doppio clic non deve prenderlo.
-      const nuovo = altro && altro.risposta === 'elimina' && b.textContent !== nome;
+      // Dove c'era il sì compare «Annulla», o «Elimina adesso»: il secondo di un doppio clic non deve prenderlo.
+      if (v.tipo === 'trovato' && ci[i] && b.textContent !== nome) {
+        b._attende = Date.now() + DOPPIO_CLIC_MS;
+        setTimeout(() => { if (Date.now() >= b._attende) b.disabled = false; }, DOPPIO_CLIC_MS + 10);
+      }
       b.textContent = nome;
       b.title = hover;
-      b.disabled = !!nuovo;
-      if (nuovo) setTimeout(() => { b.disabled = false; }, 800);
+      b.disabled = Date.now() < (b._attende || 0);
       b._fa = [cosa, altro];
     });
     for (const b of ci.slice(voluti.length)) b.remove();
