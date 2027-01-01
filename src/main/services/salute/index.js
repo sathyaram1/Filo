@@ -174,9 +174,17 @@ function ricomponi(p) {
 }
 // Del computer si tiene ciò che serve al piano: l'elenco dei programmi e dei processi non resta scritto.
 function ridotta(l) {
-  const { programmi, consumi, memoria, ...resto } = l;
-  return resto;
+  const { programmi, consumi, memoria, installati, uso, offerte: o, chiedere, bios, ...resto } = l;
+  return { ...resto, pezzi: (o && o.pezzi) || null };
 }
+// Chi chiede degli aggiornamenti di Windows e non ha posto chiede anche lo spazio: senza, non partono.
+const soloDi = (gruppo, l) => (gruppo === 'windows' && (S().stretto(l.disco) || S().fermiPerSpazio(l)) ? [...S().DA_TOGLIERE, 'windows'] : [gruppo]);
+function nominati(nome, l) {
+  const tutti = (l.installati || []).filter((p) => S().tuttoIlNome(nome, p));
+  const esatti = tutti.filter((p) => S().piatto(p.nome) === S().piatto(nome));
+  return (esatti.length ? esatti : tutti).map((p) => p.id);
+}
+const daChiedere = (l) => (l.chiedere || []).filter((v) => !stato.programmiChiesti.includes(v.id));
 
 /**
  * Guarda, e se c'è qualcosa lo dice. `chiesto`: l'ha chiesto l'utente, quindi la risposta arriva sempre; `avvii`: ha
