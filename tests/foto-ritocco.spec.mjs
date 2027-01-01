@@ -307,7 +307,7 @@ test('file del computer: la copia accanto nasce e sparisce coi passi, riaprendol
   // Aperta la copia si ritrovano la foto intera e i suoi passi, non una foto già nera.
   const q = await apriFoto(app, join(dir, 'razzo - coperta.jpg'));
   expect((await stato(q)).coperture).toHaveLength(2);
-  await strumento(q, 'copia').click({ button: 'right' });
+  await usa(q, 'copia', { button: 'right' });
   await voce(q, 'Sostituisci l\'originale').click();
   await expect.poll(() => !existsSync(join(dir, 'razzo.jpg')) || readFileSync(join(dir, 'razzo.jpg')).equals(prima), { timeout: 15_000 }).toBe(false);
   await q.locator('.sn-msg-rimedio').click();
