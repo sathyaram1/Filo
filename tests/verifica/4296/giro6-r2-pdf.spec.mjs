@@ -15,7 +15,7 @@ const lancia = (dati, inPiu = []) => electron.launch({
 const chiudiBene = (app) => app.evaluate(async (_e, f) => process.mainModule.require(f).chiudiBene(process.mainModule.require('electron').app.getVersion()),
   join(ROOT, 'src', 'main', 'chiusuraPerAggiornare.js'));
 
-test('r5 un PDF torna dove si leggeva in tutte le riaperture', async () => {
+test('r2 un PDF torna dove si leggeva in tutte le riaperture', async () => {
   test.setTimeout(200_000);
   const corpo = pdfConModulo();
   const sito = createServer((_q, r) => { r.writeHead(200, { 'content-type': 'application/pdf', 'content-length': corpo.length }); r.end(corpo); });
