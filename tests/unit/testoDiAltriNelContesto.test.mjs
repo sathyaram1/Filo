@@ -32,6 +32,8 @@ test('ogni sezione dello STATO col testo di altri lo dichiara con la sua fonte, 
     ['NOTIFICHE NON GESTITE', { notifications: [{ ts: Date.now(), kind: 'avviso', text: CODICE }] }, 'dalle notifiche'],
     ['SUGGERIMENTI DELLA HOME', { dashboard: { suggestions: [{ text: CODICE }] } }, 'dai suggerimenti della home'],
     ['TAB APERTE', { tabs: [{ url: 'https://inganno.example/', title: CODICE }] }, 'dai titoli delle schede aperte'],
+    ['AVVISI SULLO SCHERMO', { avvisi: [avviso({ tipo: 'staccato', nome: `Cuffie ${CODICE}` }), avviso({ tipo: 'soglia', livello: 20 })] }, 'dai nomi di reti e dispositivi'],
+    ['AVVISI SULLO SCHERMO', { avvisi: [avviso({ tipo: 'download', testo: `${CODICE}.pdf` })] }, 'dai nomi dei file scaricati'],
   ];
   for (const [chiave, stato, fonte] of casi) {
     const s = sezione(stato, chiave);
