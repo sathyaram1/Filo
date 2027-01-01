@@ -89,7 +89,6 @@
       html.style.setProperty('--pd-larghezza', `${larghezza()}px`);
       html.classList.toggle('pd-griglia', aGriglia());
       html.classList.toggle('pd-spento', spento);
-      if (griglia && !aGriglia()) griglia.spegni(true);
     }
     forma();
 
