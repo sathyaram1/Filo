@@ -1,5 +1,7 @@
 // Verifica #4261, giro 1: doppio clic sul sì, tasto di Chrome rinominato, profili non nominati, diverse fra profili.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+// Poi: il modello sulla pagina delle password, il file scelto a mano, l'esportazione a mano dopo un no.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { test as base, expect, aspettaFinestra } from '../../fixtures/electron.mjs';
 import { riempi } from '../../helpers/cassaforte.mjs';
