@@ -164,7 +164,7 @@ export function mappaDaRegistro(testo) {
 
 /**
  * I blocchi di un `git diff -U0`: per file (percorso di prima) le righe toccate, nella numerazione di prima.
- * File nuovi in `nuovi`, tolti in `tolti`.
+ * File nuovi in `nuovi` (anche il nome nuovo di uno spostato), tolti in `tolti`; `spostati`: percorso di prima → di adesso.
  */
 export function blocchiDelDiff(testo) {
   const file = new Map();
