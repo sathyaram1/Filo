@@ -87,7 +87,9 @@ async function azioneAnnullaAggiornamento() {
   const r = await require('../../updater').annullaInstallazione();
   if (!r.ok) return { executed: false, kept: false, output: { aggiornamento: 'errore', frase: r.error, error: r.error } };
   if (!r.annullato) return { executed: false, kept: false, output: { aggiornamento: 'niente', frase: FRASI_ANNULLA[r.stato], error: FRASI_ANNULLA[r.stato] } };
-  const frase = `Annullato: la versione ${r.versione || 'nuova'} non si installa. Sulla carta dell'aggiornamento c'è di nuovo «Installa».`;
+  const frase = r.soloQuesta
+    ? `La versione ${r.versione} non si installa da sola: se cambi idea dimmi «aggiornati». Le versioni dopo si installano come sempre.`
+    : `Annullato: la versione ${r.versione || 'nuova'} non si installa. Sulla carta dell'aggiornamento c'è di nuovo «Installa».`;
   return { executed: true, kept: false, output: { aggiornamento: 'annullato', versione: r.versione, frase } };
 }
 
