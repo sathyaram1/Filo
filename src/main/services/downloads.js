@@ -65,8 +65,6 @@ let sitiFidati = [];
 // #950 — un nome sensato da solo agli scaricamenti che arrivano con un nome che non dice niente. Spento di
 // serie: il contenuto del file va a un modello senza che l'utente l'abbia chiesto per quel file.
 let nomeDaSolo = false;
-// Riacceso l'interruttore, l'avviso «senza modello» torna a dirsi (senzaNome).
-let avvisatoSenzaNome = false;
 
 function configureFromSettings(settings) {
   const d = (settings && settings.security && settings.security.downloads) || {};
