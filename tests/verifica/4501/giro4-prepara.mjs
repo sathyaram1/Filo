@@ -32,6 +32,7 @@ export async function prepara(app, { giri = [], aiuto = [], verdetti = [], ignot
       if (sistema.startsWith('Sei il guardiano di Filo')) {
         globalThis.__guardiano.push(ultimo);
         const v = verdetti.find((x) => ultimo.slice(ultimo.indexOf('AZIONE DA GIUDICARE')).includes(x.se || '')) || { esito: 'passa' };
+        if (v.ms) await new Promise((r) => setTimeout(r, v.ms));
         if (v.esito === 'muto') throw new Error('503');
         return { ...base, text: JSON.stringify({ esito: v.esito, motivo: v.motivo || '' }) };
       }
