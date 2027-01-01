@@ -298,6 +298,7 @@ export function proveDelCambio(mappa, cambi, { soglia = SOGLIA_TROPPE, sogliaInt
   return { prove, senzaProve };
 }
 
-const ORDINE = { funzione: 0, nome: 1, larga: 2, file: 3 };
+/** Dal più specifico al più largo; `regola` e `area` li mette spec-che-usano.mjs, dove la mappa non sa. */
+export const ORDINE = { funzione: 0, nome: 1, regola: 2, area: 3, larga: 4, file: 5 };
 /** I livelli che finish:check lancia: gli altri li corre la suite su main. */
-export const SI_LANCIA = new Set(['funzione', 'nome']);
+export const SI_LANCIA = new Set(['funzione', 'nome', 'regola']);
