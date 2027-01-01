@@ -36,7 +36,7 @@ const ECCEZIONI = {
 
 // Il vecchio conto detto con altre parole. Restano il conto in banca dell'utente e quello della sua chiave OpenRouter.
 const CONTO = /(?<![\w\-="'.#[/])(?:sald[oi]|portafogli[oa]?)(?![\w\-])/i;
-const ALTRI_CONTI = /saldo contabile|il saldo della chiave|come il saldo o il testo di una mail/gi;
+const ALTRI_CONTI = /saldo contabile|nomi, codici, saldi, salute|il saldo della chiave|come il saldo o il testo di una mail/gi;
 
 /** Parla dei crediti tolti: quelli «delle routine» esistono ancora, e si nominano così. PURA. */
 function parlaDiCrediti(testo, nome) {

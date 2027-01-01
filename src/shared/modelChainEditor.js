@@ -50,6 +50,7 @@
       [A.EXPLAIN_LINK, 'options_action_explain_link'],
       [A.FILO_COMPATTAZIONE, 'options_action_filo_compattazione'],
       [A.SAFEBROWSE_JUDGE, 'options_action_safebrowse_judge'],
+      [A.GUARDIANO, 'options_action_guardiano'],
       [A.GEOBLOCK_CLASSIFY, 'options_action_geoblock_classify'],
       [A.CATEGORIA_SITI, 'options_action_categoria_siti'],
       [A.CATEGORIA_PAGINA, 'options_action_categoria_pagina'],

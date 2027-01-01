@@ -404,10 +404,12 @@
       const modelli = [...new Set(impact.substituted.map((s) => s.to))];
       lines.push(I18n.t('options_open_weights_switched', String(impact.substituted.length), modelli.join(', ')));
     }
-    if (impact.unavailable.length) {
-      const names = impact.unavailable.map((u) => ModelChain.etichetta(u.action));
-      lines.push(I18n.t('options_open_weights_unavailable', names.join(', ')));
+    // Senza guardiano non si ferma niente: Filo torna a chiedere, e lo dice una riga sua.
+    const ferme = impact.unavailable.filter((u) => u.action !== C.ACTIONS.GUARDIANO);
+    if (ferme.length) {
+      lines.push(I18n.t('options_open_weights_unavailable', ferme.map((u) => ModelChain.etichetta(u.action)).join(', ')));
     }
+    if (ferme.length < impact.unavailable.length) lines.push(I18n.t('options_open_weights_guardiano', ModelChain.etichetta(C.ACTIONS.GUARDIANO)));
     if (!lines.length) { host.hidden = true; return; }
 
     for (const line of lines) {

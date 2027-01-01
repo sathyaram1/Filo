@@ -895,6 +895,16 @@
     const testo = r && !r.title ? testoSegnalazione(a) : '';
     return testo ? { ...r, title: testo } : r;
   }
+  // Un indirizzo fermato dal guardiano (#4500): sito e perché in una riga, l'indirizzo intero sotto il puntatore.
+  const TENUTO_DA_PARTE = ['SALVA_PER_DOPO', 'BARRA_SITI'];
+  function rigaIndirizzoFermato(a, type) {
+    const url = pulito(a._output.url);
+    let sito = '';
+    try { sito = new URL(url).hostname.replace(/^www\./, ''); } catch (_) { sito = ''; }
+    const perche = pulito(a._output.motivo).replace(/^(?:L'|(?:Il|Lo|La|Un|Una|Non) )/, (s) => s.toLowerCase());
+    return aPezzi([TENUTO_DA_PARTE.includes(type) ? 'Non ho usato un indirizzo di ' : 'Non ho aperto una pagina di ', suo(sito || url), ...(perche ? [': ', suo(perche)] : [])],
+      { failed: true, ...(url ? { title: url } : {}) });
+  }
   function rigaSenzaFumetto(a) {
     if (!a) return null;
     // In attesa di conferma: il bottone lo mostra la chat, ma nel diario resta
@@ -906,6 +916,7 @@
     // Un segreto che sarebbe uscito (#810): cosa è stato fermato e da dove veniva, frase del main.
     const fermata = a._output && a._output.blocked === 'segreto' ? String(a._output.frase || '').trim() : '';
     if (fermata) return { text: fermata.charAt(0).toUpperCase() + fermata.slice(1), tipo: 'FERMATA' };
+    if (a._output && a._output.blocked === 'guardiano') return rigaIndirizzoFermato(a, type);
     // Il pannello chiede con la domanda che la voce d'archivio salva: riaperta, la stessa riga (#1685.8).
     if (a._domanda) {
       const d = esito().domandaDi(a);
@@ -1035,8 +1046,8 @@
     },
     LEZIONE_IMPARATA: (a) => rigaLezioneImparata(a),
   };
-  // #592.5 — una lezione che Filo si è scritto da solo dopo il turno (D101): la riga col testo intero, nel suo riquadro
-  // perché lo ha scritto un modello. La × che la toglie la disegna la home.
+  // #592.5 — un ricordo che Filo ha scritto, corretto o dimenticato (D101): la riga col testo intero, nel suo riquadro
+  // perché lo ha scritto un modello. I suoi gesti li disegna la home (dashboard-attivita-ricordi.js).
   function lezioneImparata(a) {
     const r = a && a._output && a._output.imparato;
     return isType(a, 'LEZIONE_IMPARATA') && a._executed !== false && !!r && typeof r.text === 'string' && !!r.text.trim();
@@ -1044,10 +1055,24 @@
   function rigaLezioneImparata(a) {
     if (!lezioneImparata(a)) return null;
     const o = a._output;
+    const testo = suo(o.imparato.text);
+    const com = { icona: 'LEZIONE_IMPARATA' };
+    // Fermato dal guardiano (#4500): la riga chiusa non ne ripete il testo, che può averlo dettato una pagina.
+    if (o.stato === 'bloccato') { const f = fraseRicordoFermo(o.mossa); return aPezzi([f[0].toUpperCase() + f.slice(1)], com); }
+    const cosi = o.mossa === 'correggi' && o.prima ? [testo, ' (prima: ', suo(o.prima), ')'] : [testo];
+    if (o.stato === 'attesa') return aPezzi(['Da controllare: ', ...(o.mossa === 'dimentica' ? ['dimenticare '] : []), ...cosi], com);
+    if (o.tolta === 'si' && o.mossa === 'correggi') return aPezzi(['Ho rimesso com\'era: ', suo(o.prima)], com);
+    if (o.tolta === 'si' && o.mossa === 'dimentica') return aPezzi(['Lo ricordo di nuovo: ', testo], com);
+    if (o.mossa === 'correggi') return aPezzi(['Ho corretto: ', ...cosi], com);
+    if (o.mossa === 'dimentica') return aPezzi(['Ho dimenticato: ', testo], com);
     // 'tardi': unita ad altro da un riordino che non ne teneva il testo; si toglie dal quaderno, che la riga apre.
-    const prima = o.tolta === 'si' ? 'Non lo ricordo più: ' : o.tolta === 'tardi' ? `${LEZIONE_UNITA}: ` : 'Ho imparato: ';
-    return aPezzi([prima, suo(o.imparato.text)], { icona: 'LEZIONE_IMPARATA' });
+    return aPezzi([o.tolta === 'si' ? 'Non lo ricordo più: ' : o.tolta === 'tardi' ? `${LEZIONE_UNITA}: ` : 'Ho imparato: ', testo], com);
   }
+  // Quello che di un ricordo fermato sa anche il modello, che lo legge al posto del testo.
+  const fraseRicordoFermo = (mossa) => (mossa === 'correggi' || mossa === 'dimentica' ? 'un ricordo non è stato cambiato' : 'un ricordo non è stato salvato');
+  // Le righe salvate prima di #4500 non hanno un nome loro.
+  const idRicordo = (o) => (o && (o.id || (o.imparato ? `${o.imparato.ts}|${o.imparato.text}` : ''))) || '';
+  const indirizzoFermato = (a) => !!(a && a._executed === false && a._output && a._output.blocked === 'guardiano');
   // Vale anche per «Mi ricorderò» del benvenuto: la riga può stare nel profilo o nelle preferenze, e non si nomina.
   const LEZIONE_UNITA = 'L\'ho già unito ad altro che so di te, si toglie dal quaderno delle memorie';
   function rigaArchivio(a) {
@@ -1134,7 +1159,7 @@
   global.SN_RIGHE_ATTIVITA = {
     riga: rigaAttivita, rigaArchivio, contoCancellazione, proveSenzaEffetto, fraseDiOggi, testoSegnalazione, pulito, FAILED_LABELS, etichettaFallita, etichettaNonFatta, NO_LABELS, SOLO_BOTTONE, DOMANDE_PANNELLO, rigaLetturaPagina, indirizzoLetto,
     rifiutataDallaRegola, sceltaContatori, sceltaAutonomia, testoRicercaDocumenti, testoRicercaSalvate, testoRinominati, testoEliminati,
-    rigaConfermaChiesta, rigaNonRiuscita, LEZIONE_UNITA,
+    rigaConfermaChiesta, rigaNonRiuscita, LEZIONE_UNITA, fraseRicordoFermo, idRicordo, indirizzoFermato,
     aspettaUtente, stileAccoglienza, lezioneAccoglienza, lezioneImparata, rigaLezioneImparata, apribileComunque, permessoDaConcedere, salvateDaMostrare, rigaEBottone,
     rigaEBottoneInsieme, nienteDaCliccare, esitoDiComando, bottoneSotto,
   };

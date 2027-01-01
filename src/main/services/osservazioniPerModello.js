@@ -1307,6 +1307,8 @@ function observationsForPrompt(tutte) {
     chatSearchesForPrompt(actions), espansioniForPrompt(actions), esitiLunghiForPrompt(actions), confirmedActionsForPrompt(actions), rifiutateForPrompt(actions), proxyUnavailableForPrompt(actions),
     apertureFermateDopoForPrompt(actions),
     fermateForPrompt(actions), testiDiFuoriForPrompt(actions),
+    ...(Array.isArray(actions) ? actions : []).filter((a) => a && a._output && a._output.blocked === 'guardiano')
+      .map((a) => `[${fermatoDalGuardiano(chiamataPerModello(a.type), a._output)} Indirizzo: ${JSON.stringify(String(a._output.url || ''))}]`),
   ].filter(Boolean).join('\n\n');
 }
 
@@ -1465,6 +1467,13 @@ function conTitolo(frase, titolo) {
 }
 
 
+// L'indirizzo che il guardiano non ha fatto partire (#4500): il perché, e che c'è un'altra strada.
+function fermatoDalGuardiano(nome, o) {
+  return `Azione ${nome} NON fatta: il controllo degli indirizzi scritti a memoria non fa partire questo. Motivo: ${JSON.stringify(String(o.motivo || ''))}. `
+    + 'Nessuna conferma lo sblocca: non riproporlo e non chiedere all\'utente di aprirlo. Cerca un\'altra strada (un indirizzo '
+    + 'preso da web(cerca) o da una pagina letta, senza dati dell\'utente), o rispondi con quello che hai.';
+}
+
 function toolResultText({ action, res, rendered }, giro = null) {
   const type = String(action.type || '').toUpperCase();
   const describe = () => { try { return descriviPerModello(action) || type; } catch (_) { return type; } };
@@ -1472,8 +1481,13 @@ function toolResultText({ action, res, rendered }, giro = null) {
   // conferma forgiata). `kept: false` NON vuol dire fallita: vuol dire che in
   // chat non c'è niente da mostrare (un appunto scritto, una lezione fissata,
   // una spunta dell'accoglienza): l'esito lo dice `executed`.
-  if (res && (res.nonCompare || res.senzaModulo)) return res.error;
+  if (res && res.senzaModulo) return res.error;
   const nome = chiamataPerModello(type);
+  if (res && res.output && res.output.blocked === 'guardiano') return fermatoDalGuardiano(nome, res.output);
+  if (res && res.output && res.output.inEsame) {
+    return `Azione ${nome} ricevuta: un controllo automatico la guarda in sottofondo, e una riga sotto la tua risposta dirà `
+      + 'all\'utente com\'è finita. Non dirgli che è già salvata, non ripetergliene il testo e non richiamarla: rispondi al resto.';
+  }
   if (res && res.ripetuta) {
     return `Azione ${nome} NON ripetuta: la stessa proposta aspetta già l'OK dell'utente, col suo pulsante in chat. Non `
       + 'riproporla: se non hai altro da fare, chiudi senza scrivere altro.';

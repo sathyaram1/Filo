@@ -29,7 +29,7 @@ function pulisci(messaggi) {
       // Le schede lasciate nel messaggio (#2085): la riga ripiegata ridisegna i gettoni come il filo della home.
       const G = globalThis.SN_SCHEDE_IN_CHAT;
       const schede = m.role === 'user' && G ? G.perIlDisco(m.schede) : [];
-      return { role: m.role === 'user' ? 'user' : 'filo', text: m.text, ...(schede.length ? { schede } : {}) };
+      return { role: m.role === 'user' ? 'user' : 'filo', text: m.text, ...(schede.length ? { schede } : {}), ...(m.role === 'user' && m.incollato === true ? { propria: globalThis.SN_GUARDIANO.INCOLLATO } : {}) };
     });
 }
 
@@ -72,7 +72,7 @@ function annota({ app: nome, rif, soggetto, dove, messaggi, daPagina = false } =
     }
     for (const m of senzaRiprova(c ? c.messages : [], nuovi)) {
       eventi.push(t.evento(T().MESSAGGIO, {
-        chat: id, msg: { role: m.role, text: m.text, ...(m.schede ? { schede: m.schede } : {}), ...(m.role === 'filo' ? { esterno: ESTERNO[nome] } : (daPagina === true ? { daPagina: true } : {})) },
+        chat: id, msg: { role: m.role, text: m.text, ...(m.schede ? { schede: m.schede } : {}), ...(m.propria ? { propria: m.propria } : {}), ...(m.role === 'filo' ? { esterno: ESTERNO[nome] } : (daPagina === true ? { daPagina: true } : {})) },
       }, { autore: m.role === 'user' ? 'utente' : 'filo' }));
     }
     await t.scrivi(eventi);

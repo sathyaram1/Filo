@@ -48,6 +48,7 @@
     [ACTIONS.DECKS_AUTOTAG]: 'Mazzi — etichette',
     [ACTIONS.DECKS_SEARCH_FILTER]: 'Mazzi — filtro ricerca',
     [ACTIONS.SAFEBROWSE_JUDGE]: 'Siti pericolosi — giudizio',
+    [ACTIONS.GUARDIANO]: 'Guardiano di indirizzi e ricordi',
     [ACTIONS.GEOBLOCK_CLASSIFY]: 'Blocco geografico — riconoscimento',
     [ACTIONS.CATEGORIA_SITI]: 'Categorie bloccate — elenco della categoria',
     [ACTIONS.CATEGORIA_PAGINA]: 'Categorie bloccate — riconoscimento delle pagine',
@@ -120,6 +121,7 @@
     [ACTIONS.FILO_CHAT_CORSIA]: '',
     [ACTIONS.TTS]: '',
     [ACTIONS.SAFEBROWSE_JUDGE]: '',
+    [ACTIONS.GUARDIANO]: '',
     [ACTIONS.GEOBLOCK_CLASSIFY]: '',
     [ACTIONS.CATEGORIA_SITI]: '',
     [ACTIONS.CATEGORIA_PAGINA]: '',
@@ -355,6 +357,9 @@
     'flash-lite-3-or': 'gemma-lite',
     'claude-haiku': 'deepseek',
   };
+  // Il guardiano non si sostituisce da solo: un modello che nessuno ha provato sui suoi casi lascerebbe passare. Chi ne
+  // sceglie uno aperto di persona lo ottiene.
+  const SENZA_SOSTITUTO = [ACTIONS.GUARDIANO];
 
   // Fornitori esclusi in più quando l'interruttore è acceso. Gli host di Anthropic
   // non sono nella lista base (la politica ammette i suoi modelli): qui ci finiscono
@@ -622,7 +627,7 @@
       if (!ref) continue;
       let use = ref;
       if (!isOpenWeightsRef(ref, reg)) {
-        const alt = OPEN_WEIGHTS_SUBSTITUTES[ref];
+        const alt = SENZA_SOSTITUTO.includes(action) ? '' : OPEN_WEIGHTS_SUBSTITUTES[ref];
         // Il sostituto vale solo se esiste davvero, è davvero aperto e fa il mestiere della
         // funzione: una sostituzione verso un modello incapace sembrerebbe funzionare.
         if (alt && reg[alt] && isOpenWeightsEntry(reg[alt]) && substituteFitsAction(reg[alt], action, alt)) {

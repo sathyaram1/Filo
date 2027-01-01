@@ -38,7 +38,10 @@ async function handleFiloChat(richiesta) {
   // dell'intervista, che non chiama il modello) non si conta.
   const conto = contaSe('turnoChat', ACTIONS.FILO_CHAT) || TURNO_MUTO;
   const wc = richiesta && richiesta.sender && richiesta.sender.wc;
-  const volo = { accoglienza: false, turno: registraTurno(reqId, wc), conto, esito: '' };
+  const volo = { accoglienza: false, turno: registraTurno(reqId, wc), conto, esito: '', rispostaTs: '' };
+  // I ricordi in esame (#4500): le chiamate da non rimandare al modello, e quando la risposta è in archivio, con la sua ora.
+  let risolvi = null;
+  volo.ricordi = { chiamate: new Set(), finito: new Promise((ok) => { risolvi = ok; }) };
   // #782 — il compito che agisce nelle altre applicazioni: un messaggio dell'utente ne apre uno nuovo, un seguito lo continua.
   volo.fuori = LavoroFuori.turno(LavoroFuori.chiaveDi({ chatId: richiesta && richiesta.chatId, sender: richiesta && richiesta.sender }), {
     nuovo: !(richiesta && richiesta.internal),
@@ -65,6 +68,7 @@ async function handleFiloChat(richiesta) {
     try { const fuori = volo.fuori.esito(); if (fuori && e && typeof e === 'object') e.fuori = fuori; } catch (_) {}
     throw e;
   } finally {
+    risolvi(volo.rispostaTs);
     volo.fuori.fine();
     try { conto.fine(volo.esito); } catch (_) {}
     if (volo.accoglienza) turnoAccoglienzaInVolo(-1);
@@ -74,7 +78,7 @@ async function handleFiloChat(richiesta) {
 }
 
 // `daModello`: il messaggio l'ha scritto un modello (un suggerimento della home), anche se parte dalla casella dell'utente.
-async function turnoFiloChat({ userMessage, threadHistory, image, images, reasoningReqId = null, internal = false, dopoOk = null, daModello = false, daFuori = false, chatId = null, inVista = null, rispostaA = null, schede = null, sender = null, osservata = '', osservataDove = '' }, volo) {
+async function turnoFiloChat({ userMessage, threadHistory, image, images, reasoningReqId = null, internal = false, dopoOk = null, daModello = false, daFuori = false, incollati = [], chatId = null, inVista = null, rispostaA = null, schede = null, sender = null, osservata = '', osservataDove = '' }, volo) {
   const inizioTurno = Date.now();
   // #3269 — il comando della corsia è partito senza preparazione e non ha chiuso il turno: si riparte da ciò che ha fatto.
   const ripresa = volo.ripresa || null;
@@ -125,7 +129,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     if (sender && sender.wc && !onbActive) affidaChat(chatId, sender.wc);
     if (onbActive) await archiviaAperturaAccoglienza(chatId, onbBefore);
     if (!ripresa) await archiviaDomanda(chatId, {
-      testo: userMessage, immagini: imageList, daModello, ref: citazione.ref, schede: gettoni, osservata: sitoOsservato, osservataDove: doveOsservato,
+      testo: userMessage, immagini: imageList, daModello, ref: citazione.ref, schede: gettoni, osservata: sitoOsservato, osservataDove: doveOsservato, incollati,
     }, { onboarding: onbActive });
   }
   // La conversazione dell'intervista viene tenuta da parte mano a mano: è così

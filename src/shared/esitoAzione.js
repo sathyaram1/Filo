@@ -688,6 +688,12 @@
     if (x._auto) return null;
     const o = x._output || {};
     if (o.blocked === 'segreto') return senzaVuoti({ type: 'FERMATA', esito: FALLITO, riga: breve(o.frase || '', MAX_RIGA) });
+    // L'indirizzo fermato dal guardiano (#4500): la riga della diretta, e l'indirizzo nel perché.
+    if (o.blocked === 'guardiano') {
+      const r = rigaDelDiario(x);
+      const d = r && r.parti ? rigaDellaDomanda({ text: r.text, parti: r.parti }) : { riga: (r && r.text) || '', parti: null };
+      return senzaVuoti({ type, esito: FALLITO, riga: breve(d.riga, MAX_RIGA), parti: d.parti, senzaEffetto: true, motivo: breve(o.url || '', MAX_MOTIVO), ridisegno: ridisegnoDi(x) });
+    }
     const L = global.SN_ACTION_LEVELS;
     // Un no alla conferma è un esito: chi rilegge sa che l'utente ha rifiutato, e il modello non la ripropone (#1373). Al
     // bottone o al pannello che chiede col suo `_domanda` (#1685.5).
@@ -893,7 +899,7 @@
     const comeNelDiario = (r) => ({ icona: r.icona, testo: r.text, fallita: true, ...(r.parti ? { parti: r.parti } : {}), ...(r.title ? { title: r.title } : {}) });
     if (v.esito === CHIESTO) return R ? comeNelDiario(R.rigaConfermaChiesta({ text: riga, parti }, v.type)) : null;
     if (v.esito === FALLITO && v.senzaEffetto === true) {
-      return { icona: v.type, testo: riga || 'Era già così', fallita: true, ...(parti ? { parti } : {}) };
+      return { icona: v.type, testo: riga || 'Era già così', fallita: true, ...(parti ? { parti } : {}), ...(/^https?:/i.test(pulito(v.motivo)) ? { title: pulito(v.motivo) } : {}) };
     }
     if (v.esito === FALLITO) {
       const perche = pulito(v.motivo);
@@ -936,8 +942,13 @@
       return ` (${chi}; testo intero: «${corpo}»)`;
     };
     return (Array.isArray(voci) ? voci : []).map((voce) => {
-      // La lezione imparata il modello la legge dalla memoria: dalla storia tornerebbe anche dopo la × (#592.5).
-      if (!voce || !voce.type || voce.type === 'LEZIONE_IMPARATA') return '';
+      if (!voce || !voce.type) return '';
+      // Il ricordo il modello lo legge dalla memoria: dalla storia tornerebbe anche dopo «Annulla» (#592.5). Di uno fermato
+      // sa solo che è fermo (#4500).
+      if (voce.type === 'LEZIONE_IMPARATA') {
+        const o = voce.ridisegno && voce.ridisegno.output;
+        return o && o.stato === 'bloccato' ? `- ${global.SN_RIGHE_ATTIVITA.fraseRicordoFermo(o.mossa)}` : '';
+      }
       const v = comeInDiretta(voce);
       const cosa = campo(v.riga) || v.type;
       if (v.type === 'FERMATA') return `- NON fatta, fermata da Filo (un segreto non esce): ${cosa}`;

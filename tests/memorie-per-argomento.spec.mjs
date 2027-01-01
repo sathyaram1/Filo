@@ -6,6 +6,7 @@
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
 import { test as testSenzaFixture } from '@playwright/test';
 import { electron } from './helpers/electronAlTurno.mjs';
+import { guardianoPassa } from './helpers/chatFinta.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
@@ -53,6 +54,7 @@ async function configura(app) {
     globalThis.SN_PROVIDERS.completeWithFallback = rispondi;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = rispondi;
   });
+  await guardianoPassa(app);
 }
 const giri = (app, g) => app.evaluate((_e, x) => { globalThis.__m_giri = x; }, g);
 const chiama = (id, args) => ({ id, name: 'memoria', arguments: JSON.stringify(args) });
@@ -60,13 +62,8 @@ const turno = (app, chatId, userMessage) => app.evaluate(
   (_e, a) => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: a.userMessage, threadHistory: [], chatId: a.chatId }),
   { chatId, userMessage },
 );
-// Il sì nel riquadro col testo esatto, per ogni memoria che il turno ha lasciato da confermare: la strada della chat.
-const confermaLeMemorie = (app, risposta, chatId) => app.evaluate(async (_e, { azioni, chatId: chat }) => {
-  for (const a of azioni) await globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.FILO_CONFIRM_ACTION, action: a, chatId: chat }, { url: 'filo://newtab/' });
-  return azioni.length;
-}, { azioni: ((risposta && risposta.actions) || []).filter((a) => a && a._confirm && a.type === 'SALVA_LEZIONE'), chatId });
 
-test('memoria per argomento confermata in chat: gruppo nel quaderno, testo modificabile, indice nel messaggio seguente e memoria(leggi)',async ({ app, shell, openTab }) => {
+test('memoria per argomento scritta in chat: gruppo nel quaderno, testo modificabile, indice nel messaggio seguente e memoria(leggi)',async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await configura(app);
@@ -80,9 +77,7 @@ test('memoria per argomento confermata in chat: gruppo nel quaderno, testo modif
     { text: 'Che bei nomi!' },
   ]);
   const inizio = Date.now();
-  const risposta = await turno(app, 'chat-gatti', 'ho due gatti, Miso e Pepe, e Miso mangia solo crocchette al salmone');
-  expect((await memoria(app)).Animali, 'prima del sì nel riquadro la memoria non c’è').toBeUndefined();
-  expect(await confermaLeMemorie(app, risposta, 'chat-gatti')).toBe(2);
+  await turno(app, 'chat-gatti', 'ho due gatti, Miso e Pepe, e Miso mangia solo crocchette al salmone');
   await expect.poll(async () => (await memoria(app)).Animali, { timeout: 10_000 })
     .toBe('Ha due gatti, Miso e Pepe.\nMiso mangia solo crocchette al salmone.');
   expect((await memoria(app)).PREFERENZE, 'un argomento detto con altre maiuscole è la stessa memoria').toBe('Risposte brevi');

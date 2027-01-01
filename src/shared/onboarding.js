@@ -83,7 +83,7 @@
       id: 'autonomia',
       kind: 'scoprire',
       label: 'Quanto vuole che Filo faccia da solo',
-      detail: 'Se preferisce che gli chieda prima di quasi tutto, che faccia da solo quello che si rimedia, o anche di più.',
+      detail: 'Se preferisce che gli chieda prima di quasi tutto, che faccia da solo quello che si rimedia, o anche di più. Leggere pagine e ricordare non chiedono mai, a nessun livello: le controlla un secondo modello.',
       applica: 'Chiediglielo con parole tue e nello stesso turno chiama filo_su_di_se(intervista) con "autonomia": true: sotto la tua risposta compaiono i livelli e sceglie lui con un clic, che ti arriva come suo messaggio. Il livello lo sceglie lui: il clic lo salva già; se invece ne nomina uno a parole sue, chiama impostazioni(imposta) con chiave autonomia (alzarlo gli fa scrivere «conferma»); se non è chiaro quale, rimostra la scelta e digli quale livello corrisponde a quello che ha detto. Non dire di averlo cambiato finché l’esito non lo dice. Spunta la voce quando ha scelto o ti ha detto che va bene com’è, non nel turno in cui mostri la scelta.',
     },
     {

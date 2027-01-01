@@ -218,10 +218,13 @@ async function summarizeTab(title, content) {
 // è di più.
 // Un messaggio dell'utente entra nella conversazione da qui, che parta col turno o resti a scheda chiusa (#1700).
 // Le immagini restano accanto al loro messaggio: ai turni dopo tornano al modello con lui (#1166).
-async function archiviaDomanda(chatId, { testo, immagini = [], daModello = false, ref = null, schede = [], osservata = '', osservataDove = '' }, meta) {
+// `incollati`: i pezzi del messaggio che non ha scritto lui, che al guardiano non arrivano (#4500).
+async function archiviaDomanda(chatId, { testo, immagini = [], daModello = false, ref = null, schede = [], osservata = '', osservataDove = '', incollati = [] }, meta) {
+  const propria = globalThis.SN_GUARDIANO.parolePropie(testo, incollati);
   const archiviata = await appendToChatArchive(chatId, {
     role: 'user',
     text: String(testo || ''),
+    ...(propria !== String(testo || '') ? { propria } : {}),
     images: immagini.length,
     ...(daModello ? { daModello: true } : {}),
     ...(osservata ? { osservata } : {}),
@@ -240,33 +243,6 @@ async function appendToChatArchive(chatId, turn, meta) {
   if (chatCancellate.has(String(chatId))) return null;
   try { return await FiloChats.append(chatId, turn, meta); }
   catch (e) { console.warn('[Filo] chat non archiviata:', e?.message || e); return null; }
-}
-
-// #592.5 (D101) — «Ho imparato: …» sotto la risposta del turno (`turno`, la sua ora), con la ×. `dopo` al posto di
-// `turno`: l'ora di un messaggio, e il turno è la prima risposta di Filo da lì (le memorie del riassunto, #1835.1).
-async function annunciaLezioniImparate({ chat, righe, turno = '', dopo = '' } = {}) {
-  const E = globalThis.SN_ESITO;
-  const voci = (Array.isArray(righe) ? righe : []).filter((r) => r && typeof r.text === 'string' && r.text.trim())
-    .map((r) => E.voceArchivio({
-      type: 'LEZIONE_IMPARATA', _executed: true,
-      _output: { imparato: { ts: r.ts, text: r.text, ...(Array.isArray(r.fonti) && r.fonti.length ? { fonti: r.fonti } : {}) } },
-    }))
-    .filter(Boolean);
-  if (!voci.length || !chat) return [];
-  let ora = turno;
-  try {
-    const c = !chatCancellate.has(String(chat)) && FiloChats ? await FiloChats.get(chat) : null;
-    if (c) {
-      if (!ora && dopo) {
-        const t = Date.parse(dopo);
-        const r = (Array.isArray(c.messages) ? c.messages : []).find((m) => m && m.role === 'filo' && !m.confermaDopo && Date.parse(m.ts) >= t);
-        ora = r ? r.ts : dopo;
-      }
-      await FiloChats.append(chat, { role: 'filo', text: '', esiti: voci.map((v) => ({ ...v, ...(ora ? { turno: ora } : {}) })), confermaDopo: true });
-    }
-  } catch (e) { console.warn('[Filo] lezioni imparate non archiviate:', e?.message || e); }
-  try { broadcastToTabs({ type: MSG.FILO_LEZIONI_IMPARATE, chat, turno: ora || '', voci }); } catch (_) {}
-  return voci;
 }
 
 // Le risposte che il messaggio cita (#1620), o i loro passi (#2346), ritrovate nell'archivio: si salva il loro posto, e
@@ -984,7 +960,6 @@ module.exports = {
   cosineInt,
   archiviaDomanda,
   appendToChatArchive,
-  annunciaLezioniImparate,
   citazioneDelMessaggio,
   affidaChat,
   dimenticaChat,

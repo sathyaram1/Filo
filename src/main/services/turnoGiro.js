@@ -37,9 +37,6 @@ async function eseguiGiri(T) {
   let tokenDelTurno = 0;
   const budgetDelTurno = () => (T.tettiChat ? T.tettiChat.budget : globalThis.SN_FILO_CONTESTO.TETTI_DI_SERIE.budget);
   const rawActions = ripresa ? ripresa.rawActions : [];
-  // Gli indirizzi scritti dal modello e rifiutati, che il modello non ha poi trovato altrove (#553): a fine turno
-  // restano sotto la risposta come bottone da confermare, senza popup.
-  const lasciati = new Map();
   const notes = [];
   // Le note scritte aspettando un esito, per indice: non diventano risposta per quanto lunghe (giroAzioni.notaDiLavoro).
   const noteDiLavoro = new Set();
@@ -213,7 +210,7 @@ async function eseguiGiri(T) {
             kind: 'progress', type: String(a.type || '').toUpperCase(), callId: a._callId || '', fatti, totali,
             ...(dettaglio ? { dettaglio: String(dettaglio) } : {}), ...(testo ? { testo: String(testo) } : {}),
           }) : null,
-          segnale: turno.ctrl.signal, mostraFoto: fotoTurno.arriva,
+          segnale: turno.ctrl.signal, mostraFoto: fotoTurno.arriva, azioniDelTurno: renderedActions, finito: volo.ricordi.finito,
         }));
       // Una copia di una proposta in attesa (#2796.1): al modello torna che aspetta già l'OK; in chat e nel diario resta
       // la prima, il nodo aperto in diretta non l'aspetta più, e i contatori l'hanno contata una volta, con la prima.
@@ -230,6 +227,15 @@ async function eseguiGiri(T) {
         if (String(a.type || '').toUpperCase() === globalThis.SN_PERIMETRO.DICHIARA) {
           rawActions.push(a);
           results.push({ action: a, res, rendered: { ...a, ...(res.output ? { _output: res.output } : {}) } });
+          push('filo:action', { kind: 'ritirata', callId: a._callId || '' });
+          return;
+        }
+        // Un ricordo in esame (#4500) non è fra le cose fatte: chiamata ed esito restano solo in questo turno, perché un
+        // testo che il guardiano ferma non torni davanti al modello.
+        if (res.output && res.output.inEsame) {
+          rawActions.push(a);
+          volo.ricordi.chiamate.add(GiroAzioni.perIlModello(a));
+          results.push({ action: a, res, rendered: { ...a, _output: res.output, _executed: false } });
           push('filo:action', { kind: 'ritirata', callId: a._callId || '' });
           return;
         }
@@ -264,16 +270,8 @@ async function eseguiGiri(T) {
           renderedActions.push(rendered);
           roundRendered.push(rendered);
         }
-        // Un indirizzo rifiutato prima di partire torna al modello, che lo cerca: nel diario non c'è niente da dire (#553).
-        if (!res.nonCompare && !res.senzaModulo) push('filo:action', { kind: 'done', action: rendered, kept: !res.rejected, executed: !!res.executed });
+        if (!res.senzaModulo) push('filo:action', { kind: 'done', action: rendered, kept: !res.rejected, executed: !!res.executed });
         PageRead.annotaAzione(provenienza, rendered);
-        const tipoUscita = String(a.type || '').toUpperCase();
-        if (tipoUscita === 'NAVIGA' || tipoUscita === 'LEGGI_PAGINA' || tipoUscita === 'TRASCRIVI_MEDIA' || tipoUscita === 'RITAGLIA_VIDEO') {
-          const dove = globalThis.SN_ACTION_LEVELS.indirizzoDi(a);
-          if (res.nonCompare) lasciati.set(dove, a);
-          else if (res.executed) lasciati.clear();
-          else if (res.needsConfirm) lasciati.delete(dove);
-        }
         results.push({ action: a, res, rendered });
         azioniViste.push(rendered);
         ricordaLettoInChat([rendered]);
@@ -287,7 +285,7 @@ async function eseguiGiri(T) {
       const SP = globalThis.SN_PERIMETRO;
       if (r.corsia) SP.daMessaggio(compito, actions.map((a) => SP.classeDi(a).famiglia));
       await famiglie.primaDi(compito, actions);
-      const partite =await GiroAzioni.eseguiGiro(actions, {
+      const partite = await GiroAzioni.eseguiGiro(actions, {
         contesto: azioniViste, fonti: fontiLette, ...proposte.passi({ avvia, dopo, ritira }), fermo: () => turno.fermato,
         apertura: (a) => !!a && !a._argsError && String(a.type || '').toUpperCase() === 'NAVIGA',
         lettura: (a) => !!a && !a._argsError && globalThis.SN_ACTION_LEVELS.diSolaLettura(a),
@@ -395,7 +393,7 @@ async function eseguiGiri(T) {
   }
 
   Object.assign(T, {
-    riparti, fermato,textReply, reasoningDetails, costEur, keyFallback, exhausted, passi, rawActions, lasciati, notes, noteAllaRisposta,
+    riparti, fermato, textReply, reasoningDetails, costEur, keyFallback, exhausted, passi, rawActions, notes, noteAllaRisposta,
     noteDiLavoro, sollecitato, noteAlRifiuto, interrotta, azioneTagliata, tettoPassi, giroChiusura, giroReplicabile, seguitiLetti, seguitiNelFilo,
   });
 }

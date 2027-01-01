@@ -4,7 +4,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { clickConfirm, confirmText, CONFIRM_HOST } from './helpers/confirm.mjs';
-import { DOPO_UNA_RICERCA } from './helpers/autonomia.mjs';
+import { DOPO_UNA_RICERCA, livelloAutonomia } from './helpers/autonomia.mjs';
 
 const schede = (app) => app.evaluate(({ BrowserWindow }) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w.isDestroyed())._filoTabs;
@@ -356,7 +356,7 @@ test('«salvala per dopo» con la conferma: si salva la pagina nominata, e se è
     const sender = { url: t.view.webContents.getURL(), tab: { id: t.id }, wc: t.view.webContents };
     return globalThis.SN_EXECUTE_FILO_ACTION(azione, { ...opz, sender }).then((r) => ({ r: JSON.parse(JSON.stringify(r)), azione }));
   }, { azione, opz, homeId });
-  const chiesta = await esegui({ type: 'SALVA_PER_DOPO' }, { ...DOPO_UNA_RICERCA, soloConferma: true, parole: 'salvala per dopo' });
+  const chiesta = await esegui({ type: 'SALVA_PER_DOPO' }, { ...DOPO_UNA_RICERCA,parole: 'salvala per dopo' });
   expect(chiesta.azione._titolo).toBe('Pagina nominata');
   expect(chiesta.azione._targetIds).toHaveLength(1);
   // Intanto l'utente ne apre un'altra, che ora è quella davanti.
@@ -390,15 +390,17 @@ test('«riapri l\'ultima» con la conferma: nomina quella che riapre, e se intan
     const sender = { url: t.view.webContents.getURL(), tab: { id: t.id }, wc: t.view.webContents };
     return globalThis.SN_EXECUTE_FILO_ACTION(azione, { ...opz, sender }).then((r) => ({ r: JSON.parse(JSON.stringify(r)), azione }));
   }, { azione, opz, homeId });
+  await livelloAutonomia(app, 'conservativo');
   await chiudi(a);
-  const chiesta = await esegui({ type: 'RIAPRI_SCHEDA' }, { ...DOPO_UNA_RICERCA, soloConferma: true, parole: 'riapri l\'ultima' });
+  const chiesta = await esegui({ type: 'RIAPRI_SCHEDA' }, { ...DOPO_UNA_RICERCA,parole: 'riapri l\'ultima' });
+  expect(chiesta.r.executed, JSON.stringify(chiesta.r)).toBeFalsy();
   expect(chiesta.azione._titolo).toBe('Chiusa per prima');
   await chiudi(b);
   const cambiata = await esegui({ ...chiesta.azione }, { confirmed: true, parole: 'riapri l\'ultima' });
   expect(cambiata.r.executed).toBeFalsy();
   expect(cambiata.r.output.error).toContain('è diventata un\'altra');
   expect((await schede(app)).filter((t) => t.url === a || t.url === b)).toEqual([]);
-  const nuova = await esegui({ type: 'RIAPRI_SCHEDA' }, { ...DOPO_UNA_RICERCA, soloConferma: true, parole: 'riapri l\'ultima' });
+  const nuova = await esegui({ type: 'RIAPRI_SCHEDA' }, { ...DOPO_UNA_RICERCA,parole: 'riapri l\'ultima' });
   expect(nuova.azione._titolo).toBe('Chiusa dopo');
   expect((await esegui(nuova.azione, { confirmed: true, parole: 'riapri l\'ultima' })).r.executed).toBe(true);
   expect((await schede(app)).map((t) => t.url).filter((u) => u === a || u === b)).toEqual([b]);

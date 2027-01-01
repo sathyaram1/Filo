@@ -1,9 +1,10 @@
-// #1593 (D-65) — «sono stanca» in chat: Filo propone la riga con memoria(scrivi) e, col sì, la tiene in Memoria (da
-// vedere e da togliere); i modelli che rispondono hanno davanti la riga e la regola su come usarla; tolta la riga, un
+// #1593 (D-65) — «sono stanca» in chat: Filo scrive la riga con memoria(scrivi) e la tiene in Memoria (da vedere e da
+// togliere); i modelli che rispondono hanno davanti la riga e la regola su come usarla; tolta la riga, un
 // altro «sono stanca» non la ripropone e la regola li manda alle forme neutre. Chat finta: scrive il genere solo se il
 // prompt glielo chiede.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { guardianoPassa } from './helpers/chatFinta.mjs';
 
 const QUADERNO = 'filo://quaderno/quaderno.html';
 const RIGA = 'Parla di sé al femminile: rivolgiti a lei al femminile.';
@@ -41,17 +42,13 @@ async function configura(app) {
     globalThis.SN_PROVIDERS.completeWithFallback = rispondi;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = rispondi;
   }, { riga: RIGA });
+  await guardianoPassa(app);
 }
 
 const turno = (app, chatId, userMessage) => app.evaluate(
   (_e, a) => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: a.userMessage, threadHistory: [], chatId: a.chatId }),
   { chatId, userMessage },
 );
-const daConfermare = (r) => ((r && r.actions) || []).filter((a) => a && a._confirm && a.type === 'SALVA_LEZIONE');
-// Il sì nel riquadro col testo esatto: la strada della chat.
-const conferma = (app, azioni, chatId) => app.evaluate(async (_e, { azioni: tutte, chatId: chat }) => {
-  for (const a of tutte) await globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.FILO_CONFIRM_ACTION, action: a, chatId: chat }, { url: 'filo://newtab/' });
-}, { azioni, chatId });
 const ultimaChat =(app) => app.evaluate(() => globalThis.__g_chat[globalThis.__g_chat.length - 1]);
 const memoriaNelPrompt = (prompt) => [...String(prompt).matchAll(/<<<MEMORIA_FILO>>>([\s\S]*?)<<<FINE_MEMORIA_FILO>>>/g)].map((m) => m[1]).join('\n');
 const regola = (app) => app.evaluate(() => globalThis.SN_CONST.GENERE_UTENTE);
@@ -71,9 +68,7 @@ test('«sono stanca»: la memoria lo impara e lo mostra, la risposta dopo lo ha 
   expect(prompt).toContain(R);
   expect(memoriaNelPrompt(prompt)).not.toContain('femminile');
 
-  const proposta = daConfermare(await turno(app, 'chat-1', 'sono stanca, oggi ho lavorato tanto'));
-  expect(proposta.map((a) => a.testo), 'la riga la propone col testo esatto').toEqual([RIGA]);
-  await conferma(app, proposta, 'chat-1');
+  await turno(app, 'chat-1', 'sono stanca, oggi ho lavorato tanto');
   await expect.poll(async () => (await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory())).PROFILO, { timeout: 10_000 }).toBe(RIGA);
 
   // Il quaderno la mostra subito, in «Chi sei».
@@ -91,8 +86,7 @@ test('«sono stanca»: la memoria lo impara e lo mostra, la risposta dopo lo ha 
   await nota.locator('.qd-tasto[title="Togli dalla memoria"]').click();
   await expect(page.locator('.qd-gruppo', { hasText: 'Chi sei' })).toHaveCount(0, { timeout: 5_000 });
   const prima = await app.evaluate(() => globalThis.__g_esiti.length);
-  const ancora = await turno(app, 'chat-3', 'sono stanca anche oggi');
-  expect(daConfermare(ancora), 'una riga tolta non torna a chiedere il sì').toEqual([]);
+  await turno(app, 'chat-3', 'sono stanca anche oggi');
   await expect.poll(() => app.evaluate(() => globalThis.__g_esiti.length), { timeout: 10_000 }).toBeGreaterThan(prima);
   expect(await app.evaluate(() => globalThis.__g_esiti[globalThis.__g_esiti.length - 1])).toContain('aveva tolto dalla memoria');
   expect(await tutta(app)).not.toContain('femminile');

@@ -1262,16 +1262,28 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
   color: var(--dash-ink-soft);
 }
 .dash-stile-accoglienza-testo { min-width: 0; overflow-wrap: anywhere; }
-/* «Ho imparato: …» (#592.5): una riga del diario come le altre, la × piccola in coda e piena solo al passaggio. */
-.dash-imparato > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
-.dash-imparato-tolto > span:nth-child(2) { opacity: 0.6; }
-.dash-imparato-togli {
-  flex: none; font: inherit; font-size: 14px; line-height: 1; cursor: pointer;
-  border: none; background: transparent; color: inherit; opacity: 0.55;
-  border-radius: 50%; width: 20px; height: 20px; padding: 0;
-  transition: opacity calc(0.15s * var(--sn-motion, 1)) ease, background calc(0.15s * var(--sn-motion, 1)) ease, color calc(0.15s * var(--sn-motion, 1)) ease;
+/* I ricordi e i blocchi sotto la risposta (#592.5, #4500): una riga ciascuno, nel colore del testo secondario. Un blocco
+   non è un allarme: niente rosso, e chiuso è la riga più tenue. */
+.dash-ricordi { flex-basis: 100%; margin-top: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.dash-esiti-archiviati > .dash-ricordi { margin-top: 0; }
+.dash-imparato { display: flex; flex-wrap: wrap; gap: 4px 8px; max-width: 100%; opacity: 1; }
+.dash-ricordi .dash-imparato.dash-activity-row { color: var(--dash-ink-soft); }
+.dash-imparato-testo { min-width: 0; max-width: calc(100% - 24px); overflow-wrap: anywhere; cursor: pointer; border-radius: 4px; transition: color calc(0.15s * var(--sn-motion, 1)) ease; }
+/* Icona e spazio fanno i 24 px tolti al testo: un pixel di più e una riga corta va a capo da sola. */
+.dash-imparato > .dash-activity-row-icon { flex: 0 0 16px; }
+.dash-imparato-testo:hover, .dash-imparato-testo:focus-visible { color: var(--dash-ink); }
+.dash-imparato-tolto > .dash-imparato-testo { opacity: 0.6; }
+.dash-imparato-errore { flex-basis: 100%; }
+.dash-imparato-campo {
+  flex: 1 1 260px; min-width: 0; font: inherit; line-height: 1.35; resize: none; overflow: hidden; padding: 3px 8px;
+  color: var(--dash-ink); background: transparent; border: 1px solid var(--dash-ink); border-radius: 8px;
 }
-.dash-imparato-togli:hover, .dash-imparato-togli:focus-visible { opacity: 1; background: var(--dash-ink); color: var(--dash-paper); }
+.dash-fermo-testa { cursor: pointer; border-radius: 4px; transition: color calc(0.15s * var(--sn-motion, 1)) ease; }
+.dash-fermo-testa:hover, .dash-fermo-testa:focus-visible { color: var(--dash-ink); }
+.dash-fermo-corpo { flex-basis: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding-left: 22px; }
+.dash-fermo-voce { max-width: 100%; overflow-wrap: anywhere; user-select: text; }
+.dash-ricordi-altri { font: inherit; font-size: 12.5px; cursor: pointer; border: none; background: transparent; color: var(--dash-ink-soft); padding: 0 0 0 22px; }
+.dash-ricordi-altri:hover, .dash-ricordi-altri:focus-visible { color: var(--dash-ink); text-decoration: underline; }
 .dash-stile-accoglienza .dash-action-btn, .dash-imparato .dash-action-btn { flex: none; padding: 3px 10px; font-size: 12.5px; transition: background calc(0.15s * var(--sn-motion, 1)) ease, color calc(0.15s * var(--sn-motion, 1)) ease; }
 /* La frase della prima volta: una riga a sé sopra i bottoni, discreta come una nota. */
 .dash-cmd-primavolta {

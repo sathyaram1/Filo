@@ -729,9 +729,13 @@ function materialeRiservato(indirizzo) {
 
 // La regola dell'indirizzo scritto (#553, decisione dell'owner su D-20): un indirizzo che il modello chiede dalla chat
 // «compare» se sta così com'è nelle parole dell'utente, nei risultati, nelle pagine lette e nei loro link, nelle schede o
-// nella cronologia; se no l'ha scritto lui, e vale costo 3. Nessuna analisi della forma. Prove: tests/unit/pageRead.test.mjs.
+// nella cronologia; se no l'ha scritto lui, e lo giudica il guardiano (#4500). Nessuna analisi della forma. Prove: tests/unit/pageRead.test.mjs.
 function contestoChat() {
-  return { noti: new Set(), ricerche: new Map(), rifiutati: new Set(), senzaModulo: new Set(), scritti: new Set(), cronologia: null };
+  return { noti: new Set(), ricerche: new Map(), scritti: new Set(), cronologia: null };
+}
+// Un indirizzo che il guardiano ha lasciato partire: richiamato, o cliccato nella risposta, non torna in esame (#4500).
+function annotaPassato(ctx, url) {
+  if (ctx) for (const k of [chiaveForma(url), chiaveScaricata(url)]) if (k) ctx.noti.add(k);
 }
 
 // Qui conta tutto quello che l'indirizzo porta fuori: anche il frammento, che la pagina aperta legge, e le credenziali.
@@ -809,23 +813,14 @@ function annotaScritti(ctx, azione) {
   }
 }
 
-// Gli indirizzi che le azioni hanno messo davanti al modello, e i rifiuti che ha già ricevuto. L'uscita di un comando e
+// Gli indirizzi che le azioni hanno messo davanti al modello. L'uscita di un comando e
 // la finestra di Filo vista sullo schermo non contano: le scrive il modello stesso (#553, giro 19).
 function annotaAzione(ctx, azione) {
   if (!ctx || !azione) return;
   annotaScritti(ctx, azione);
   const tipo = String(azione.type || '').toUpperCase();
   const out = azione._output || {};
-  if (out.nonCompare) {
-    const k = chiaveForma(out.url || '');
-    if (k) ctx.rifiutati.add(k);
-    return;
-  }
-  if (out.senzaModulo) {
-    const { u } = analizzaUrl(out.url || '');
-    if (u) ctx.senzaModulo.add(u.hostname.toLowerCase());
-    return;
-  }
+  if (out.blocked === 'guardiano' || out.senzaModulo) return;
   if (tipo === 'CERCA_WEB' && Array.isArray(out.results)) {
     for (const r of out.results) annotaLink(ctx, r && r.url);
   } else if (tipo === 'LEGGI_PAGINA' && out.ok) {
@@ -871,24 +866,18 @@ function homeNominata(url, parole) {
   return detto.includes(nome.replace(/[^a-z0-9]/g, ''));
 }
 
-// { compare, sito, insiste }. `sito` = costruito dall'elenco o dal modulo di un sito: { tipo, parole }.
-// `insiste` = il modello l'aveva già chiesto e ricevuto il rifiuto, o la home del sito non aveva un modulo di ricerca.
+// { compare, sito }. `sito` = costruito dall'elenco o dal modulo di un sito: { tipo, parole }.
 // `scaricata`: la lettura scarica l'indirizzo senza frammento e senza credenziali, quindi si confronta quello.
 function verificaIndirizzo(ctx, url, { schede = [], cronologia = null, parole = '', scaricata = false } = {}) {
   const k = scaricata ? chiaveScaricata(url) : chiaveForma(url);
-  if (!ctx || !k) return { compare: true, sito: null, insiste: false };
+  if (!ctx || !k) return { compare: true, sito: null };
   const chiave = scaricata ? chiaveScaricata : chiaveForma;
-  if (ctx.noti.has(k) || schede.some((s) => chiave(s) === k) || (cronologia && cronologia.has(k))) {
-    return { compare: true, sito: null, insiste: false };
-  }
-  if (ctx.ricerche.has(k)) return { compare: false, sito: { tipo: 'cerca', parole: ctx.ricerche.get(k) }, insiste: false };
+  if (ctx.noti.has(k) || schede.some((s) => chiave(s) === k) || (cronologia && cronologia.has(k))) return { compare: true, sito: null };
+  if (ctx.ricerche.has(k)) return { compare: false, sito: { tipo: 'cerca', parole: ctx.ricerche.get(k) } };
   const S = globalThis.SN_SITI_COMUNI;
   const r = S ? S.riconosci(url) : null;
-  if (r) return { compare: r.tipo === 'home', sito: r, insiste: false };
-  if (homeNominata(url, parole)) return { compare: true, sito: null, insiste: false };
-  const { u } = analizzaUrl(url);
-  const insiste = ctx.rifiutati.has(k) || !!(u && ctx.senzaModulo.has(u.hostname.toLowerCase()));
-  return { compare: false, sito: null, insiste };
+  if (r) return { compare: r.tipo === 'home', sito: r };
+  return { compare: homeNominata(url, parole), sito: null };
 }
 
 // La cronologia come insieme di chiavi, una volta per conversazione.
@@ -976,6 +965,7 @@ const api = {
   testoDellaScheda,
   contestoChat,
   annotaLink,
+  annotaPassato,
   linkNelTesto,
   annotaAzione,
   annotaRicerca,
