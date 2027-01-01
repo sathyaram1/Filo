@@ -217,7 +217,7 @@ test('una versione già pronta ritrovata dal giro non si riscarica', async () =>
   await avanza(3 * ORA + 5 * MIN);
   assert.equal(u.controlli, 2);
   assert.equal(u.scaricamenti, 1, 'la stessa versione pronta si è riscaricata (e rifarebbe l\'avviso a ogni giro)');
-  assert.equal(diTipo('aggiornamento-pronto').length, 1);
+  assert.equal(await pronta(), '0.3.0');
 });
 
 test('con una versione pronta e una più nuova nel feed si scarica la più nuova, ed è quella che si installa', async () => {
