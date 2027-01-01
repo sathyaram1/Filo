@@ -126,8 +126,8 @@
   const daBrowser = () => (dati.browser ? chiedi('porta').then((r) => { if (!r.ok) flash(erroreDi(r)); }) : importa());
   const nomeImporta = () => (!dati.browser ? 'Importa da un file' : `Importa da ${dati.browser.nome || 'un altro browser'}`);
 
-  async function importa(file) {
-    const f = await (file ? chiedi('importaFile', { file }) : chiedi('importaScegli'));
+  async function importa(file, trovato = '') {
+    const f = await (trovato ? chiedi('importaTrovato', { id: trovato }) : file ? chiedi('importaFile', { file }) : chiedi('importaScegli'));
     if (f.annullato) return;
     if (!f.ok) { flash(erroreDi(f)); return; }
     const saltate = f.senzaSito + f.senzaPassword + f.scartate;
