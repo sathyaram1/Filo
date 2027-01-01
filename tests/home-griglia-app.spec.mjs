@@ -146,10 +146,11 @@ test('dalla disposizione di partenza si torna alla propria: subito con «Annulla
   expect(await menu.haVoce('Disposizione di partenza'), 'già di partenza: niente da fare').toBe(false);
   await page.keyboard.press('Escape');
 
-  await trascina(page, cella(page, 'ora').locator('.dash-sis-voce'), celle(page).nth(16));
-  await expect.poll(() => posto(page, 'ora')).toBe(16);
-  await page.locator('#tieni .dash-carta[data-chiave="editor"] .dash-carta-togli').click({ force: true });
-  await expect(cella(page, 'editor')).toHaveCount(1);
+  await trascina(page, cella(page, 'cerca').locator('button'), cella(page, 'volume'));
+  await expect.poll(() => posto(page, 'cerca')).toBe(6);
+  await cella(page, 'perDopo').locator('button').click({ button: 'right' });
+  await menu.scegli('Togli dalla griglia');
+  await expect(cella(page, 'perDopo')).toHaveCount(0);
   const mia = await casaMia();
 
   const flash = page.locator('#dashFlash');
