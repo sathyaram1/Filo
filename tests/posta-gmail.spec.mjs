@@ -168,7 +168,7 @@ test('una mail che imita i comandi e i messaggi di Gmail: nessun suo link si apr
 
   // Nell'elenco la discussione con uno sconosciuto dentro non vale come una mail di Marco.
   const elenco = (await esegui(app, { type: 'POSTA_ELENCO' })).output;
-  expect(elenco.righe.map((r) => [r.oggetto, r.fonte.classe])).toEqual([['Fattura', 5], ['Gita', 5], ['Esame di fisica', 3]]);
+  expect(elenco.righe.map((r) => [r.oggetto, r.fidato])).toEqual([['Fattura', false], ['Gita', false], ['Esame di fisica', true]]);
 
   // L'utente sta già scrivendo a un'altra persona.
   await gmail.evaluate(() => {
