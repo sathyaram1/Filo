@@ -47,7 +47,7 @@
 - Il nome di una scorciatoia si chiede a `SN_TASTI.etichetta()` (`src/shared/tasti.js`); un tasto nuovo si controlla con
   `SN_TASTI.riservato()`.
 - Niente percorsi di Windows scritti a mano, e un ramo `process.platform` ha sempre l'altro lato.
-- Shell della finestra e ricette dei pacchetti solo dopo aver letto `patterns/mac-e-linux-si-rompono-in-silenzio.md`.
+- Prima di toccare shell della finestra o ricette dei pacchetti: `patterns/mac-e-linux-si-rompono-in-silenzio.md`.
 
 ## Android
 
