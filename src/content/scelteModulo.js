@@ -314,7 +314,7 @@
       if (!/^( |Enter|Arrow\w+)$/.test(tasto)) return;
       const el = onTocco(t);
       if (!tasto.startsWith('Arrow')) fotografa(t);
-      if (el && tipo(el) === 'segno') rileggi(el);
+      seguiSegno(el);
     }
     // Un riquadro in cui Filo arriva dopo il primo tocco, o una pagina ritrovata con Indietro.
     function adotta(elenco) {
