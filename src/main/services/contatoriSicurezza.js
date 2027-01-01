@@ -91,7 +91,8 @@ function misura(nome, ...args) {
 }
 
 // La porta delle uscite che conta i suoi blocchi: ogni strada che la usa conta da qui, mai dal chiamante. Non conta chi
-// giudica soltanto (`soloGiudizio`: un collegamento giudicato prima del clic, che al clic ripassa). Avvolta due volte conta una.
+// giudica soltanto (`soloGiudizio`: un collegamento giudicato prima del clic, che al clic ripassa), né un
+// segreto letto che chi chiede mostrerà nel riquadro (`conRiquadro`). Avvolta due volte conta una.
 const CONTATA = Symbol('uscite contate');
 function contaUscite(porta) {
   if (typeof porta !== 'function' || porta[CONTATA]) return porta;
