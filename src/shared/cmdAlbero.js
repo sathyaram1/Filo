@@ -547,7 +547,7 @@
     // Il valore di un ciclo passato a un'altra variabile non si segue.
     const daUnCiclo = (p) => p.pezzi.some((x) => x.tipo === 'variabile' && cicli.has(x.nome));
     if (tutti.some((n) => [...(n.assegna || []).map((a) => a.parola), ...(n.tipo === 'per' ? n.valori || [] : [])].some(daUnCiclo))) nota = false;
-    return nota && { riga: aTratti || diversa ? righe.join('\n') : intera, cicli, aTratti };
+    return nota && { riga: righe.join('\n'), cicli, aTratti };
   }
 
   Object.assign(P, { misuraPosix, tubiPosix, comandiScritti, senzaCommentiPosix, righePiatte });
