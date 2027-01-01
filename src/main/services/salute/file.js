@@ -259,7 +259,7 @@ async function ricontrolla(v, { processi = [], programmi = null, adesso = Date.n
   if (await inGit(v.percorso)) return 'cambiato';
   if (v.tipo === 'installatore') {
     if (v.confermato) return '';
-    const p = programmi && programmi.find((x) => x.nome === v.programma);
+    const p = programmi && programmi.find((x) => x.nome === v.installato);
     return p && versioneAlmeno(p.versione, v.versione) && adesso - s.mtimeMs < ANNI_VECCHIO * 365 * GIORNO ? '' : 'cambiato';
   }
   const voci = await indiceZip(v.percorso).catch(() => null);
