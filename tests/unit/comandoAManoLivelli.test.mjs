@@ -95,9 +95,8 @@ test('la home chiede prima di mostrare il comando, e il no non lancia niente', (
   assert.match(c, /if \(partito === false\) rimettiNellaBarra\(/, 'col no il comando torna nella barra');
 });
 
-// #892.3 — per un comando scritto a mano conta chi l'ha scritto, non quello che la conversazione ha letto: le frasi
-// delle Preferenze e del manifesto lo dicono, e non promettono «le stesse regole» dei comandi di Filo.
-test('Preferenze e manifesto dicono che per il comando a mano conta chi l\'ha scritto, non quello che Filo ha letto', async () => {
+// #892.3 — un comando scritto a mano non segue le stesse regole di quelli di Filo: Preferenze e manifesto lo dicono.
+test('Preferenze e manifesto dicono che il comando scritto a mano non passa dal guardiano, e uno incollato chiede', async () => {
   const { createRequire } = await import('node:module');
   const require = createRequire(import.meta.url);
   require(join(ROOT, 'src', 'shared', 'capabilities.js'));
