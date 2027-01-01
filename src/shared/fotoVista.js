@@ -10,6 +10,8 @@
   const BORDO = 28;
   const FONDO = 118;
   const INGRANDIMENTO_MAX = 12;
+  // Quanto ci mette la barra a entrare (grigliaPannello.css): la foto si stringe insieme a lei.
+  const STRINGE_MS = 260;
 
   function nomeDa(src, nome) {
     if (nome) return String(nome);
