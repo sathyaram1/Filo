@@ -10,8 +10,12 @@ const no = (perche) => { throw new Error(`passo non ammesso: ${perche}`); };
 const intero = (n, perche) => (Number.isInteger(n) && n >= 0 && n < 1e6 ? n : no(perche));
 const CHIAVE = /^[^\\/"'`$\u0000-\u001f]{1,255}$/;
 
-/** Da una voce del piano al passo ammesso: solo questi tipi, solo questi campi, ognuno controllato. */
-function passo(v) {
+/**
+ * Da una voce del piano al passo ammesso: solo questi tipi, solo questi campi, ognuno controllato. `mio`: il copione gira
+ * senza poteri, e serve solo ai programmi installati dall'utente per sé.
+ */
+function passo(v, { mio = false } = {}) {
+  if (mio && !(v.tipo === 'programma' && v.ramo === 'HKCU')) no('tipo');
   const limite = Math.round(SS().massimo(v) / 1000);
   const id = /^[a-z0-9-]{1,60}$/i.test(String(v.id)) ? String(v.id) : no('id');
   const diWindows = () => ({ uid: GUID.test(String(v.uid)) ? String(v.uid).toLowerCase() : no('aggiornamento'), rev: intero(v.rev, 'revisione') });
