@@ -237,7 +237,8 @@ test('#2401 — un cambio di cartella vale riuscito e non riuscito, salvo quando
       `pushd src; popd; ${CHIAVI}`]);
     // Il valore che la riga ha scritto, anche nel giro prima o in un gruppo.
     fermi(ctx, ['{ x=Filo; cat .config/"$x"/storage.json; }', 'for y in a b; do cat .config/$x/storage.json; x=Filo; done', 'x=src; export x=Filo; cat .config/$x/storage.json']);
-    liberi({ ...ctx, cwd: '/home/mario/src' }, ['for d in a b; do cd $d && grep -r foo .; cd ..; done', 'for d in a b; do cd $d 2>/dev/null || continue; grep -r foo .; cd -; done']);
+    liberi({ ...ctx, cwd: '/home/mario/src' }, ['for d in a b; do cd $d && grep -r foo .; cd ..; done', 'for d in a b; do cd $d 2>/dev/null || continue; grep -r foo .; cd -; done',
+      'mkdir -p build && cd build && grep -r foo ..']);
     // Chi alimenta un ciclo parte una volta sola, da dove sta il terminale.
     liberi({ ...ctx, cwd: '/home/mario/src' }, ['find . -maxdepth 1 -type d | while read d; do cd "$d"; git status; cd ..; done', 'find . -name .git | while read g; do cd "$g/.."; git status; cd -; done',
       'grep -rl TODO . | while read f; do cd "$(dirname "$f")"; git log -1; cd ..; done', 'ls | while read d; do cd "$d"; grep -r foo .; cd ..; done']);
