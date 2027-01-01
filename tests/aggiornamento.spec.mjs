@@ -74,8 +74,8 @@ test('se l\'installatore non parte Filo resta aperto, e l\'avviso lo dice', asyn
   await scaricato(app, file);
   await expect.poll(() => ricordo(dati)?.versione).toBe('0.2.234');
   await unGiornoDopo(app);
-  const vista = await avvisi();
   await cartaPronta(page).locator('.dash-carta-az.principale').click({ timeout: 10_000 });
+  const vista = await avvisi();
   await expect(vista.locator('.shell-notif.show .shell-notif-msg', { hasText: 'Non sono riuscito ad avviare l\'installazione' })).toBeVisible({ timeout: 10_000 });
   const r = await registro(app);
   expect(r.chiusure).toBe(0);
