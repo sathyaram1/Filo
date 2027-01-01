@@ -167,7 +167,7 @@
 
   // ── I programmi ─────────────────────────────────────────────────────────────
   // Quelli che arrivano con la pubblicità o dentro altri installatori. Il modello ne può riconoscere altri; se sono mai
-  // stati usati, se tengono dati e come si tolgono lo stabilisce sempre il codice.
+  // stati usati, se tengono dati e come si tolgono lo stabilisce sempre il codice. `true`: è un antivirus.
   const AGGRESSIVI = [
     [/^opera\b|^opera gx/, 'un browser che arriva spesso dentro altri installatori'],
     [/toolbar|\bbarra (?:degli strumenti|di ricerca)|babylon|conduit|search protect|web companion|browser assistant/, 'una barra o un aiutante che cambia la ricerca'],
