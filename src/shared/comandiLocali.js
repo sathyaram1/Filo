@@ -493,7 +493,7 @@
         if (p.su === '>' || p.su === '>>') {
           const a = arrivo(p.dove, p.parole.slice(1));
           if (!a) return null;
-          scrive.push({ da: '', a });
+          scrive.push(a);
         }
         if (siSpezza(p)) return null;
         if (p.su !== '<<<' && (LEGGONO[fam].test(mio) || cerca(q, fam, c) || (i && accorcia(q, fam)))) continue;
