@@ -127,8 +127,10 @@
           continue;
         }
         if (FINE_PAROLA.test(ch)) break;
+        if (SPAZIO_STRANO.test(ch)) no();
         if (ch === '\\') {
           const dopo = this.s[this.i + 1];
+          if (SPAZIO_STRANO.test(dopo || '')) no();
           this.i += 2;
           // In fondo alla riga la barra è testo.
           if (dopo === undefined) { if (this.prof) no(); this.i -= 1; testo('\\', true, '\\'); } else if (dopo !== '\n') testo(dopo, true, `\\${dopo}`);
