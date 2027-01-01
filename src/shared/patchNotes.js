@@ -16,6 +16,9 @@
         { testo: 'Gli strumenti della foto stanno in una griglia sul bordo destro: ferma lì il mouse ed esce, con i cursori della luce e i filtri provati sulla tua foto. Li trascini dove vuoi, il «+» mostra tutti gli altri, e col lucchetto la barra resta ferma senza coprire la foto.', segnalazione: 4298 },
         { testo: 'Filo fa da solo più cose che gli chiedi, anche dopo aver letto una pagina: cestina un file o installa un programma conosciuto senza una conferma. Il secondo modello ferma quello che non hai chiesto, e in chat leggi perché. «Automatico» ora manda e pubblica da solo. A ogni livello prima di pagare, cancellare per sempre o far uscire una password te lo chiede. Tolte la sezione «Cosa poteva fare Filo» e le regole per singola azione.', segnalazione: 4501, apri: 'filo://preferences/preferences.html#autonomia' },
       ],
+      fixes: [
+        { testo: 'Un pulsante che Filo non riconosce non fa più comparire sempre una domanda: il secondo modello guarda cosa fa, e Filo chiede solo se resta il dubbio o se il pulsante paga, cancella o dà un accesso.', segnalazione: 4501 },
+      ],
     },
     {
       version: '0.3.78', date: '2027-01-01',
