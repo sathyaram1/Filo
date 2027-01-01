@@ -167,21 +167,10 @@ async function preparaContesto(T) {
   const threadMessages = [];
   // Le azioni il cui esito il modello ha davanti, da qualunque scheda e giorno: decidono se un NAVIGA di questo
   // turno può portare fuori dati (#587).
-  const azioniViste = [...(filo ? filo.azioni : []), ...(ripresa ? ripresa.renderedActions : [])];
   const lettureGettoni = await lettiDaiGettoni;
-  azioniViste.push(...lettureGettoni);
-  const FCx = globalThis.SN_FILO_CONTESTO;
-  for (const m of codaScheda) {
-    if (m && Array.isArray(m.actions)) azioniViste.push(...m.actions);
-    const fuori = FCx.letturaDaFuori(m);
-    if (fuori) azioniViste.push(fuori);
-  }
-  // Le risposte di altre conversazioni davanti al modello portano quello che avevano letto, anche dopo un riavvio (#1508).
-  const dalTratto = FCx.trattoComeAzione(vistiDalFilo, { chatCorrente: chatId });
-  if (dalTratto) azioniViste.push(dalTratto);
-  // Il testo di altri nei blocchi davanti ai messaggi (pagine visitate, nomi di dispositivi, timer), senza un'azione (#2293).
-  const dalPreambolo = globalThis.SN_URL_EXFIL.testoDeiSitiComeAzione((filo && filo.daFuori) || []);
-  if (dalPreambolo) azioniViste.push(dalPreambolo);
+  const { azioniViste, fontiLette } = await apriLetture(chatId, {
+    filo, ripresa: ripresa ? ripresa.renderedActions : [], nuove: lettureGettoni, coda: codaScheda,
+  });
   // Il compito è la conversazione di questa scheda come la vede il modello: nel filo, più la coda.
   const conversazioneScheda = filo && chatId ? [...vistiDalFilo.filter((m) => m && m.chat === chatId), ...codaScheda] : codaScheda;
   // Le parole dell'utente: un codice che ha scritto lui può uscire (#810), le coordinate bancarie del compito le ha
