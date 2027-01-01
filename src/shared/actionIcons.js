@@ -15,7 +15,7 @@
     MODIFICA_SVEGLIA: 'alarmShift',
     COMPITO_RICORRENTE: 'repeat',
     SALUTE_COMPUTER: 'broom',
-    RIAVVIO_PC: 'refresh',
+    RIAVVIO_PC: 'reload',
     SALVA_APPUNTO: 'note',
     SALVA_LEZIONE: 'pin',
     INVIA_FEEDBACK: 'feedback',
