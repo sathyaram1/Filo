@@ -58,8 +58,7 @@
       describe: (a) => [
         `Segnare come fidato ${eSito(a) ? 'il sito' : 'il mittente'} `, cit(voceDi(a).slice(0, 260)), '.\n',
         a && a._sconsiglio ? `${a._sconsiglio}\n` : '',
-        eSito(a) ? 'Da adesso quello che Filo ci legge non conta più come scritto da uno sconosciuto. '
-          : 'Da adesso le sue mail non contano più come scritte da uno sconosciuto. ',
+        `Da adesso, quando legge ${eSito(a) ? 'una sua pagina' : 'una sua mail'}, Filo sa che te ne fidi. `,
         'Confermalo solo se l\'hai chiesto tu: una pagina o una mail potrebbe provare a fartelo fare.',
       ].filter(Boolean),
       describeDone: (a) => ['Segnato come fidato: ', cit(voceDi(a).slice(0, 260))],
