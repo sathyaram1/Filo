@@ -317,6 +317,6 @@ function attesa() {
 }
 
 module.exports = {
-  annota, azione, provenienzaDelFile, comandoSistema, azioneFatta, azioneDalPunto, fileAperto, schedaAperta, schedaChiusa, schedaDavanti, ricerca, download, timerScattato, notifica, avviso, avvisoInCornice, sistema, barra, riflessione, avvia, attesa,
+  annota, azione, provenienzaDelFile, comandoSistema, azioneFatta, azioneDalPunto, fileAperto, schedaAperta, schedaChiusa, schedaDavanti, ricerca, download, timerScattato, notifica, avviso, avvisoInCornice, sistema, aggiornato, barra, riflessione, avvia, attesa,
 };
 globalThis.SN_ACCADUTI = module.exports;
