@@ -150,7 +150,11 @@ async function cerca(posti, { maiuscole = false, home = '' } = {}) {
   const casa = home ? reale(home) : '';
   const visti = new Set();
   const nuovo = (k) => !visti.has(k) && !!visti.add(k);
-  const guarda = (p, s) => { const v = nuovo(`f ${p}`) && s ? valoriTrovati(p, s, cosa, comeNome) : []; if (v && v.length) trovati.set(p, v); };
+  const guarda = (p, s) => {
+    if (!s || !nuovo(`f ${p}`)) return;
+    const v = valoriTrovati(p, s, cosa, comeNome);
+    if (v.length) trovati.set(p, v);
+  };
   const inizio = Date.now();
   let fetta = inizio;
   const daVedere = posti.map((x) => ({ p: x.cartella, segs: x.segs, fondo: x.fondo }));
