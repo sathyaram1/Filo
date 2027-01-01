@@ -244,6 +244,8 @@ function perimetroLettura(sender, cartella = null) {
     if (!trattini.has(dir)) trattini.set(dir, statoSulDisco(dir) !== 'cartella' || require('node:fs').readdirSync(dir).some((n) => n.startsWith('-')));
     return trattini.get(dir);
   } });
+  // #2401 — i nomi che i comandi trovano già nell'ambiente: assegnarne uno nella riga lo cambia per i programmi.
+  try { Object.defineProperty(perimetro, 'ambiente', { value: Object.keys(require('./terminal').ambienteDelModello()) }); } catch (_) {}
   // #3782 — i profili di PowerShell stanno nella cartella Documenti vera, che Windows può tenere in OneDrive.
   let documenti = '';
   try { documenti = require('electron').app.getPath('documents') || ''; } catch (_) {}
