@@ -520,7 +520,7 @@
   // decide daFuoriDi, la stessa regola del blocco di ogni messaggio. Oltre il tetto di un esito (SPEC-CONTESTO § Gli
   // esiti degli strumenti) si ferma e dice da dove riprendere. Regole: tests/unit/filoRiletto.test.mjs.
   const RILETTO_MAX_CARATTERI = 70000;
-  function rileggi({ da, a = null, chat = [], eventi = [], classeDelMessaggio = null, max = RILETTO_MAX_CARATTERI } = {}) {
+  function rileggi({ da, a = null, chat = [], eventi = [], max = RILETTO_MAX_CARATTERI } = {}) {
     const t0 = Date.parse(String(da ?? ''));
     if (!Number.isFinite(t0)) return { errore: '«da» non è un istante: scrivilo come 2026-11-12T20:24' };
     const t1 = a == null || a === '' ? t0 + 60 * 60 * 1000 : Date.parse(String(a));
