@@ -21,6 +21,15 @@
   const descriviAltraApp = (a) => riquadroAltraApp().descrivi(a);
   const descriviAltraAppFatto = (a) => riquadroAltraApp().descriviFatto(a);
 
+  // L'ora la sceglie il modello: il sì si dà vedendola.
+  const nonPrimaDelle = (a) => {
+    const minuti = Math.round(Number(a && a.minuti)) || 0;
+    if (!(minuti > 0)) return 'più tardi';
+    if (!global.SN_RIAVVIO_PC && typeof require === 'function') require('./riavvioPc.js');
+    const ora = Date.now();
+    return `${global.SN_RIAVVIO_PC.quandoDetto(ora + minuti * 60000, ora)} o dopo`;
+  };
+
   const REGISTRY = {
     VEDI_SCHERMO: {
       // #778 — guardare una finestra non cambia niente: costo 0. Leggere fuori da Filo è un fatto di privacy, quindi
