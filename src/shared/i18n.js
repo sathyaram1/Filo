@@ -467,7 +467,7 @@
       'Oggi questo interruttore non cambia niente: Filo non esclude nessun fornitore perché produce modelli, e quelli che ha visto servire male restano esclusi anche con la tua chiave.',
     options_open_weights_switched: 'Cambiano modello %s funzioni, che passano a: %s',
     options_open_weights_unavailable: 'Si fermano (nessun equivalente a pesi aperti): %s',
-    options_open_weights_guardiano: '%s: nessun modello aperto è ancora stato provato. Filo ti chiede prima di aprire questi indirizzi, e i ricordi aspettano il tuo sì.',
+    options_open_weights_guardiano: '%s: nessun modello aperto è ancora stato provato. È spento, e al suo posto Filo chiede a te.',
     options_open_weights_test_blocked:
       'Non provabile: «Solo modelli a pesi aperti» è acceso e questo modello non è a pesi aperti (o passa dall\'API di chi lo produce).',
     options_open_weights_catalog_blocked:
