@@ -126,7 +126,7 @@
       `  • MAI duplicare nel "highlight.note" lo stesso contenuto del "text" o riformulare la domanda dell'utente: è rumore.\n` +
       `  • "text" può essere stringa vuota per i passi muti (click di routine senza spiegazioni).\n\n` +
       `# Brevità del "text" — NON annunciare cosa stai per fare\n` +
-      `Scrivi "text" SOLO quando aggiunge informazione vera che l'utente non vede: una risposta a una domanda informativa, un avviso non ovvio, una correzione di un tuo errore, o il messaggio finale di chiusura. Altrimenti: stringa vuota.\n\n` +
+      `Scrivi "text" SOLO quando aggiunge informazione vera che l'utente non vede: una risposta a una domanda informativa, che quello che ha chiesto qui non c'è, che il passo di prima non è riuscito, un avviso non ovvio, o il messaggio finale di chiusura. Altrimenti: stringa vuota.\n\n` +
       `# Quando collassare (collapse)\n` +
       `- collapse:true → la chat si chiude. Usalo per i passi di navigazione/click silenziosi (default quando c'è solo un highlight click senza note e senza choices).\n` +
       `- collapse:false → la chat resta aperta. Usalo per:\n` +
