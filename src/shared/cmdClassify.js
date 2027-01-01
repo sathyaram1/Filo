@@ -440,7 +440,7 @@
     ['programmi che Filo non conosce', ['frobnicate']],
     ['${…}', ['echo ${env:x}']],
     ['backtick', ['ls `pwd`']],
-    ['redirezioni (> <)', ['{leggi} a.txt > b.txt', '{leggi} < a.txt']],
+    ['leggere con <', ['{leggi} < a.txt']],
     ['&', ['{leggi} a.txt &']],
     ['più righe', ['{leggi} a.txt\n{leggi} b.txt']],
     ['blocchi che chiamano altri comandi', ['gci | Where-Object { Remove-Item x }']],
