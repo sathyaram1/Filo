@@ -36,8 +36,8 @@
   const scriviNegliAppunti = (text, html) => global.SN_AZIONI_MESSAGGIO.copiaTesto(text, typeof html === 'string' ? { html } : {});
 
   // Una copia del menu non è mai muta: anche quando né il main né la pagina riescono a scrivere gli appunti (#589.9).
-  async function copyToClipboard(text, html = '') {
-    if (await scriviNegliAppunti(text, html)) { Popup.showToast(I18n.t('toast_copied')); return true; }
+  async function copyToClipboard(text, html = '', detto = 'toast_copied') {
+    if (await scriviNegliAppunti(text, html)) { Popup.showToast(I18n.t(detto)); return true; }
     Popup.toastErrore('appunti_non_scritti');
     return false;
   }
@@ -106,7 +106,7 @@
   const paginaDErrore = () => indirizzoDellaPagina() !== String(location.href || '');
 
   // Un indirizzo copiato puntandolo porta anche il collegamento con le sue parole, per chi incolla dove ci sta (#2557).
-  const copiaIndirizzo = (url, nome = '') => copyToClipboard(forme().nudo(url), forme().diLink(url, nome));
+  const copiaIndirizzo = (url, nome = '', detto = undefined) => copyToClipboard(forme().nudo(url), forme().diLink(url, nome), detto);
 
   // Un'immagine scritta nella pagina (data:image/…) non ha un indirizzo, ma la sua stringa la ricrea ovunque: si copia
   // intera e l'avviso dice cos'è e quanto è lunga (#456). Gli altri data: restano «non è un indirizzo».
@@ -117,16 +117,16 @@
     return true;
   }
 
-  function copyUrlToClipboard(url, nome = '') {
+  function copyUrlToClipboard(url, nome = '', detto = undefined) {
     if (!isAddress(url)) {
       Popup.toastErrore('toast_not_an_address');
       return false;
     }
-    copiaIndirizzo(String(url).trim(), nome);
+    copiaIndirizzo(String(url).trim(), nome, detto);
     return true;
   }
 
-  // «Copia URL immagine» e la sua variante in Condividi: un indirizzo vero si copia o condivide; un'immagine data: si
+  // «Copia l'indirizzo dell'immagine» e la sua variante in Condividi: un indirizzo vero si copia o condivide; un'immagine data: si
   // copia. Con l'elemento, la copia porta anche l'immagine e il collegamento che la contiene.
   function copiaIndirizzoImmagine(src, { condividi = false, imgEl = null } = {}) {
     const s = String(src || '').trim();
@@ -1368,7 +1368,10 @@
       return;
     }
     try {
-      const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_LINK, url: href });
+      const nome = (linkEl.getAttribute && linkEl.getAttribute('download')) || '';
+      const politiche = politicheReferrer(linkEl);
+      if (/(^|\s)noreferrer(\s|$)/i.test(String((linkEl.getAttribute && linkEl.getAttribute('rel')) || ''))) politiche.push('no-referrer');
+      const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_LINK, url: href, nome, politiche });
       if (res && res.ok === false) Popup.toastErrore('toast_file_save_failed');
     } catch (_) {
       Popup.toastErrore('toast_file_save_failed');
@@ -1385,7 +1388,7 @@
     await condividiIndirizzo(indirizzoDellaPagina(), document.title);
   }
 
-  // L'indirizzo deve essere apribile: vale il discorso di «Copia URL» (#437).
+  // L'indirizzo deve essere apribile: vale il discorso di copyUrlToClipboard (#437).
   async function shareLink(linkEl) {
     await condividiIndirizzo(indirizzoDelLink(linkEl), nomeDelLink(linkEl));
   }
@@ -1396,13 +1399,23 @@
 
   // Un filmato si condivide da dove lo si guarda: il collegamento che lo apre, il suo file, o la pagina quando il file
   // non ha un indirizzo (uno streaming, blob:).
-  async function shareMedia(el, link = null) {
+  // null per un file del computer aperto nel lettore: il suo indirizzo altrove non apre niente (#3491).
+  function indirizzoDelMedia(el, link = null) {
     const src = mediaSrc(el);
-    // Un file del computer aperto nel lettore: il suo indirizzo altrove non apre niente, si manda il file (#3491).
-    if (/^file:/i.test(src) && global.SN_LETTORE_VIDEO_PAGINA) { await global.SN_LETTORE_VIDEO_PAGINA.condividiVideo(); return; }
+    if (/^file:/i.test(src) && global.SN_LETTORE_VIDEO_PAGINA) return null;
     const dalLink = link ? indirizzoDelLink(link) : '';
-    const url = isAddress(dalLink) ? dalLink : src && !/^(blob:|data:)/i.test(src) && isAddress(src) ? src : indirizzoDellaPagina();
-    await condividiIndirizzo(url, url === dalLink ? nomeDelLink(link) : '');
+    if (isAddress(dalLink)) return { url: dalLink, nome: nomeDelLink(link) };
+    if (src && !/^(blob:|data:)/i.test(src) && isAddress(src)) return { url: src, nome: '' };
+    return { url: indirizzoDellaPagina(), nome: '', dellaPagina: true };
+  }
+  async function shareMedia(el, link = null) {
+    const suo = indirizzoDelMedia(el, link);
+    if (!suo) { await global.SN_LETTORE_VIDEO_PAGINA.condividiVideo(); return; }
+    await condividiIndirizzo(suo.url, suo.nome);
+  }
+  function copiaIndirizzoMedia(el, link = null) {
+    const suo = indirizzoDelMedia(el, link);
+    if (suo) copyUrlToClipboard(suo.url, suo.nome, suo.dellaPagina ? 'toast_copied_page_address' : undefined);
   }
 
   // Il costruttore sta in urlNav, dove la conferma riconosce la stessa ricerca (#1840).
@@ -2302,6 +2315,8 @@
     shareCurrentPage,
     shareLink,
     shareMedia,
+    indirizzoDelMedia,
+    copiaIndirizzoMedia,
     searchTextOnWeb,
     apriInSchedaNuova,
     searchUrlFor,

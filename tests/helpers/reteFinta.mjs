@@ -39,7 +39,7 @@ export const test = filoTest.extend({
       colpi.set(k, (colpi.get(k) || 0) + 1);
       const r = pagine.get(k);
       if (!r) { res.writeHead(404); res.end('no'); return; }
-      if (r.to) { res.writeHead(302, { Location: r.to }); res.end(); return; }
+      if (r.to) { setTimeout(() => { res.writeHead(302, { Location: r.to }); res.end(); }, r.ritardoMs || 0); return; }
       setTimeout(() => {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         res.end(typeof r.html === 'function' ? r.html(colpi.get(k)) : r.html);
@@ -58,7 +58,7 @@ export const test = filoTest.extend({
       },
       // Quante richieste ha ricevuto la pagina.
       colpi: (host, path) => colpi.get(`${host}${path}`) || 0,
-      rimbalzo(host, path, to) { pagine.set(`${host}${path}`, { to }); return `http://${host}${path}`; },
+      rimbalzo(host, path, to, { ritardoMs = 0 } = {}) { pagine.set(`${host}${path}`, { to, ritardoMs }); return `http://${host}${path}`; },
     });
     try { server.closeAllConnections?.(); } catch (_) {}
     await new Promise((r) => server.close(r));

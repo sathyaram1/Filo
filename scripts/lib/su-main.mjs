@@ -4,7 +4,8 @@
 
 import { execFileSync } from './lanci-nascosti.cjs';
 import { createRequire } from 'node:module';
-import { idNelRamo, leggiTentativo, stampoDi, tentativiSuperati, viviInCima } from './tentativi.mjs';
+import { proveTolteFra } from './solo-tolte.mjs';
+import { idNelRamo,leggiTentativo, stampoDi, tentativiSuperati, viviInCima } from './tentativi.mjs';
 
 // Caricata solo da chi confronta file: dispatch importa questo modulo anche da una copia degli strumenti senza src/.
 const regoleSchede = () => globalThis.SN_SCHEDE || (createRequire(import.meta.url)('../../src/shared/schede.js'), globalThis.SN_SCHEDE);
@@ -137,7 +138,8 @@ export function fileInConflitto(root, { prima, base = 'origin/main' } = {}) {
  * Dopo un riallineamento, i file in cui la punta nuova non è quello che git ottiene da sé rifacendo la modifica
  * verificata sopra la base nuova: lì il correttore ha scritto qualcosa, anche solo spostato una riga nello stesso file
  * (un confronto delle righe cambiate senza la loro posizione non lo vede). Più quelli che erano in conflitto con main.
- * Un riallineamento pulito dà due elenchi vuoti, anche se main ha cambiato le righe vicine.
+ * Un riallineamento pulito dà due elenchi vuoti, anche se main ha cambiato le righe vicine. Le prove del giro tolte dopo
+ * la verifica non contano (proveTolteFra).
  * → { ok: true, file, conflitti, basi } | { ok: false, errore }
  */
 export function fileRiscritti(root, { prima, dopo = 'HEAD', base = 'origin/main' } = {}) {
@@ -146,9 +148,11 @@ export function fileRiscritti(root, { prima, dopo = 'HEAD', base = 'origin/main'
     const baseDopo = git(root, ['merge-base', dopo, base]).trim();
     const rifatto = mergeTree(root, [`--merge-base=${basePrima}`, baseDopo, prima]).split('\n')[0].trim();
     if (!/^[0-9a-f]{40,64}$/.test(rifatto)) throw new Error(`git merge-tree non ha dato un albero («${rifatto.slice(0, 40)}»)`);
+    const tolte = new Set(proveTolteFra(rifatto, dopo, root));
     const file = git(root, ['diff', '--name-only', '--no-renames', '--no-ext-diff', rifatto, dopo])
-      .split('\n').map((r) => r.trim()).filter(Boolean).sort();
-    return { ok: true, file, conflitti: fileInConflitto(root, { prima, base }), basi: { prima: basePrima, dopo: baseDopo } };
+      .split('\n').map((r) => r.trim()).filter((f) => f && !tolte.has(f)).sort();
+    const conflitti = fileInConflitto(root, { prima, base }).filter((f) => !tolte.has(f));
+    return { ok: true, file, conflitti, basi: { prima: basePrima, dopo: baseDopo } };
   } catch (e) {
     return { ok: false, errore: String((e && (e.stderr || e.message)) || e).trim().split('\n')[0] };
   }

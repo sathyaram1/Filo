@@ -20,6 +20,16 @@
 
   function wait(ms) { return new Promise((r) => setTimeout(r, Math.max(0, ms || 0))); }
 
+  // Una ricerca che guarda se una parte si vede misura la pagina, e fra un passo e l'altro lo stile torna da calcolare.
+  function measures(o) {
+    if (!o || typeof o !== 'object') return false;
+    if (o.displayFilter != null || Array.isArray(o.styleFilters)) return true;
+    return [o.target, o.parent, o.childFilter, o.dragTarget, o.onMatcher, o.offMatcher].some(measures);
+  }
+  function styled(o) {
+    return measures(o) ? new Promise((r) => global.SN_A_STILE_FATTO.subito(r)) : null;
+  }
+
   // ─── selezione (Tools.js) ──────────────────────────────────────────────────
 
   function findElements(ctx, opts, parent) {
@@ -119,6 +129,9 @@
 
   async function run(ctx, a, consents) {
     if (!a || ctx.stopped) return;
+    // Un clic con una pausa guarda prima se il pulsante si vede.
+    if (a.type === 'slide' || (a.type === 'click' && a.noTimeout !== true)) await styled({ displayFilter: true });
+    else await styled(a);
     switch (a.type) {
       case 'list':
         for (const x of asList(a.actions)) await run(ctx, x, consents);
@@ -153,6 +166,7 @@
           if (a.negated ? !hit : hit) return;
           if (retries-- <= 0 || ctx.stopped) return;
           await wait(every);
+          await styled(a);
         }
       }
       case 'foreach': {
@@ -227,6 +241,7 @@
 
   async function setConsent(ctx, c, enabled) {
     const matcher = c.matcher || null;
+    await styled(matcher);
     if (c.toggleAction) {
       if (!matcher) return;
       try { if (matches(ctx, matcher) !== enabled) await run(ctx, c.toggleAction, REJECT_ALL); } catch (_) {}

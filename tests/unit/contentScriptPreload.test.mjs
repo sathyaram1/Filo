@@ -25,6 +25,7 @@ const DIFFERENZE = {
     'src/content/youtubeRipiego.js': 'video di YouTube incorporati nei siti: le pagine interne non ne incorporano',
     'src/content/cookies.js': 'banner dei cookie: le pagine interne non ne hanno',
     'src/content/cookieRiconosci.js': 'come si riconosce un banner dei cookie: le pagine interne non ne hanno',
+    'src/content/cookieCmp.js': 'i gestori di consenso scritti a mano: le pagine interne non ne hanno',
     'src/content/cookieRules.js':'regole dei banner dei cookie: le pagine interne non ne hanno',
     'src/content/cookieBanners.js': 'banner dei cookie da nascondere: le pagine interne non ne hanno',
     'src/content/adSkip.js': 'pubblicità dei video da saltare: le pagine interne non ne hanno',

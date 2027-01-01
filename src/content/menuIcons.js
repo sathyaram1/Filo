@@ -50,7 +50,9 @@
       screenshot:    { id: 'screenshot',    icon: I('screenshot'),  label: I18n.t('menu_screenshot'),        onClick: () => Actions.takeScreenshot() },
       screenshotCrop:{ id: 'screenshotCrop',icon: I('screenshotCrop'),label: I18n.t('menu_screenshot_crop'), onClick: () => Actions.takePartialScreenshot() },
       transcribe:    { id: 'transcribe',    icon: I('transcribe'),  label: I18n.t('menu_transcribe'),        onClick: () => Actions.transcribeRegion() },
-      share:         { id: 'share',         icon: I('share'),       label: I18n.t('menu_share'),             onClick: () => Actions.shareCurrentPage() },
+      share:         { id: 'share',         icon: I('share'),       label: I18n.t('menu_share'),             onClick: () => Actions.shareCurrentPage(),
+        // Come sugli oggetti della pagina: solo dove Condividi non copia già (content.js, copieSuMac).
+        ...(global.SN_TASTI.suMac() ? { varianti: [{ label: I18n.t('menu_copy_link'), onClick: () => Actions.copyUrlToClipboard(Actions.indirizzoDellaPagina(), document.title) }] } : {}) },
       saveForLater:  { id: 'saveForLater',  icon: I('saveForLater'),label: I18n.t('menu_save_for_later'),    onClick: () => Actions.savePage() },
       colorPicker:   { id: 'colorPicker',   icon: I('colorPicker'), label: I18n.t('menu_color_picker'),      onClick: () => Actions.pickColor() },
       qrCode:        { id: 'qrCode',        icon: I('qrCode'),      label: I18n.t('menu_qr_code'),           onClick: () => Actions.showPageQrCode() },
@@ -235,6 +237,10 @@
         }));
       }
       if (Array.isArray(a.varianti)) v.varianti = [...(v.varianti || []), ...a.varianti];
+      const copie = scelte.filter((x) => x.copia).map((x) => ({
+        ...x.copia, copiaDi: x.oggetto, bersaglio: x.bersaglio || bersaglioDi(x.oggetto), ...(x.azione ? { azione: x.azione } : {}),
+      }));
+      if (copie.length) v.varianti = [...(v.varianti || []), ...copie];
       return v;
     }
     if (IS_SUBFRAME) return null;
@@ -294,6 +300,8 @@
       const stessa = s.verbo && tutte.find((v) => v.verbo === s.verbo);
       if (!stessa) { restano.push(s); continue; }
       const scritta = { label: s.label, onClick: s.onClick, bersaglio: s.bersaglio, ...misura(s) };
+      // La pagina ha già la sua voce che copia quell'indirizzo: due sarebbero la stessa cosa.
+      if (s.verbo === 'share' && /^copia\s/i.test(s.label) && stessa.varianti) stessa.varianti = stessa.varianti.filter((x) => x.copiaDi !== 'link');
       // Un'azione su tutto l'elemento senza contorno («Chiedi a Filo» generico): la voce che la pagina scrive per il suo
       // elemento sa di cosa chiedere, e prende lei il clic.
       const suTutto = stessa.oggettoChiave === 'elemento' && !(area(stessa.bersaglio) > 0);

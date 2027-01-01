@@ -85,3 +85,44 @@ test('clic destro su un link a un file → "Salva file" scarica e registra il fi
     await new Promise((r) => fileServer.close(r));
   }
 });
+
+// Un sito che dà il file solo a chi arriva da una pagina: come al clic, il nome è quello della pagina, il suo sito vede da
+// dove si arriva, un altro solo l'origine, e nessuno se il collegamento chiede di tacerlo.
+test('«Salva file» prende il nome dato dalla pagina e dice da dove si arriva quanto il clic', async ({ shell, openTab }) => {
+  const viste = {};
+  let deposito = '';
+  const srv = createServer((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    if (u.pathname === '/p') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(`<!doctype html><meta charset=utf-8><body style="padding:40px"><a id="nome" download="fattura marzo.pdf" href="/get?id=5">fattura</a>
+        <p><a id="altrove" href="/via/listino.pdf">listino</a></p><p><a id="muto" rel="noreferrer" href="/get/muto.pdf">muto</a></p>`);
+      return;
+    }
+    if (u.pathname === '/favicon.ico') { res.writeHead(404); res.end(); return; }
+    const da = req.headers.referer || '';
+    (viste[req.url] ||= new Set()).add(da);
+    if (u.pathname.startsWith('/via/')) { res.writeHead(302, { Location: `${deposito}/get/listino.pdf` }); res.end(); return; }
+    if (!da) { res.writeHead(403, { 'Content-Type': 'text/plain' }); res.end('no'); return; }
+    res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': FILE.length });
+    res.end(FILE);
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  deposito = `http://localhost:${srv.address().port}`;
+  const riga = (nome) => shell.evaluate((n) => window.filoShell.downloads.list().then((r) => ((r && r.items) || []).find((x) => x.filename === n)?.state || null), nome);
+  try {
+    const page = await openTab(`${base}/p`);
+    await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+    for (const [id, nome, esito] of [['#nome', 'fattura marzo.pdf', 'completed'], ['#altrove', 'listino.pdf', 'completed'], ['#muto', 'muto.pdf', 'interrupted']]) {
+      await page.locator(id).click({ button: 'right' });
+      await menuDi(page).locator('.sn-menu button', { hasText: 'Salva file' }).click();
+      await expect.poll(() => riga(nome), { timeout: 15000 }).toBe(esito);
+    }
+    const dette = Object.fromEntries(Object.entries(viste).map(([u, s]) => [u, [...s].filter(Boolean)]));
+    expect(dette).toEqual({ '/get?id=5': [`${base}/p`], '/via/listino.pdf': [`${base}/p`], '/get/listino.pdf': [`${base}/`], '/get/muto.pdf': [] });
+  } finally {
+    try { srv.closeAllConnections?.(); } catch (_) {}
+    await new Promise((r) => srv.close(r));
+  }
+});

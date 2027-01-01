@@ -27,6 +27,8 @@
 //     shell di default su Windows è PowerShell, e lì leggere significa scrivere
 //     pipeline. Un solo segmento non riconosciuto, o uno scriptblock che
 //     potrebbe invocare qualcosa, e la pipeline resta 3.
+//   • buttare via l'uscita (`2>/dev/null`) e l'`if … fi` di sh si tolgono prima
+//     di misurare (cmdScarto.js): non cambiano cosa fa il comando.
 //   • background (&), redirezioni (>, >>, <), `${...}`, backtick e newline NON
 //     sono semplici sequenze: il comando non è "interamente riconoscibile" → 3,
 //     sempre. Un falso positivo qui costa solo più attrito (digitare
@@ -77,7 +79,7 @@
   // Le parti del classificatore, nell'ordine in cui si caricano (#2493): senza il loader (test, moduli che lo chiedono
   // da soli) le carica l'entrata. Sentinella: tests/unit/cmdClassifyParti.test.mjs.
   const PARTI = ['cmdBase', 'cmdOpzioniRete', 'cmdGit', 'cmdPerimetro', 'cmdDestinazioni', 'cmdRete', 'cmdElenchi', 'cmdSovrascritture', 'cmdPacchetti',
-    'cmdCosto', 'cmdPorte', 'cmdGruppi', 'cmdPezzi', 'cmdUscita', 'cmdParoleIncerte', 'cmdRigaDiRete', 'cmdTestiRete', 'cmdDatiFilo'];
+    'cmdCosto', 'cmdPorte', 'cmdGruppi', 'cmdScarto', 'cmdPezzi', 'cmdUscita', 'cmdParoleIncerte', 'cmdRigaDiRete', 'cmdTestiRete', 'cmdDatiFilo'];
   if (typeof require === 'function') for (const parte of PARTI) require(`./${parte}.js`);
   const P = global.SN_CMD_PARTI;
   const {
@@ -201,8 +203,8 @@
   function costoDettaglio(cmd, ctx, profondita = 0) {
     const note = P.noteVuote();
     // `${HOME}` è `$HOME` per la shell: scritto così si legge dove porta.
-    const testo = typeof cmd === 'string' ? cmd.replace(/\$\{(HOME|USERPROFILE)\}/g, '$$$1') : '';
     const c = { ...contesto(ctx), note };
+    const testo = typeof cmd === 'string' ? P.senzaForme(cmd.replace(/\$\{(HOME|USERPROFILE)\}/g, '$$$1'), c) : '';
     note.risponde.push(...P.proxyNellAmbiente(testo));
     try { note.arrivati.push(...P.scaricatiNelTubo(testo, c)); } catch (_) { /* senza, il lancio resta al costo del suo livello */ }
     const det = classifyDetail(testo, ctx, note);
@@ -227,7 +229,7 @@
     }
     const dentro = profondita < 3 ? DENTRO_UNA_SHELL.exec(testo) : null;
     // La riga interna si legge con la shell che la esegue: `powershell -c "Set-Content …"` lanciato da cmd è PowerShell.
-    const shellInterna = !dentro ? '' : /^\s*(?:sudo\s+)?(?:pwsh|powershell)/i.test(testo) ? 'powershell' : /^\s*cmd/i.test(testo) ? 'cmd' : 'bash';
+    const shellInterna = !dentro ? '' : /^\s*(?:sudo\s+)?(?:pwsh|powershell)/i.test(testo) ? 'powershell' : /^\s*cmd/i.test(testo) ? 'cmd' : /^\s*(?:sudo\s+)?(?:\/\S*\/)?(?:bash|zsh)\s/i.test(testo) ? 'bash' : 'sh';
     // Il contesto si eredita, non si copia: le sonde del main (`esiste`, gli hook di git) non sono enumerabili.
     const ctxInterno = ctx && typeof ctx === 'object' ? Object.assign(Object.create(ctx), { shell: shellInterna }) : ctx;
     const interno = dentro ? costoDettaglio(dentro[2], ctxInterno, profondita + 1) : null;

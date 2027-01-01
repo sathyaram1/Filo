@@ -62,14 +62,9 @@
     // da `indirizzo` (quello del video cliccato) se è dello stesso sito.
     // { kind:'video'|'audio', titolo, indirizzo? } → { ok, path, filename } | { ok:false, cancelled? , motivo?, frase?, spento? }
     SAVE_STREAMING_VIDEO: 'save_streaming_video',
-    // "Salva file" dal menu contestuale su un link a un file (#410.2). NON
-    // scarica byte a mano come DOWNLOAD_IMAGE/MEDIA: fa partire il download
-    // NATIVO della scheda (webContents.downloadURL), così passa per
-    // l'intercettazione will-download di #410.1 e ottiene ESATTAMENTE lo stesso
-    // trattamento del clic sul link — avanzamento in barra, salvataggio in
-    // cartella Download, avviso finale, voce in cronologia (parità dei cammini).
-    // { url, diFilo, parole } → { ok } | { ok:false, error, frase }. `diFilo`: il collegamento l'ha scritto un modello
-    // di Filo, e lo scaricamento passa dalla porta delle uscite (#810).
+    // «Salva file» su un link (#410.2): lo scarica Chromium, come al clic. `nome` e `politiche`: il nome che la pagina dà al
+    // file e cosa concede di dire da dove si arriva. `diFilo`: il link l'ha scritto un modello, passa dalle uscite (#810).
+    // { url, nome, politiche, diFilo, parole } → { ok } | { ok:false, error, frase }
     DOWNLOAD_LINK: 'download_link',
     // Download nativi della navigazione, RISERVATI alle superfici interne: la cronologia espone
     // i percorsi assoluti e i comandi aprono file, quindi da http(s) l'handler dice 'forbidden'.
