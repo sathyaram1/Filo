@@ -24,8 +24,9 @@
   //         aperta anche se il puntatore è altrove), cambiata() (elenco o pagina aperti o chiusi), chiudi(),
   //         menu: { apri, aperto, icona }, avviso(testo, { azione }), lasciata?(id, x, y) → vero se l'ha presa un altro }
   // Una definizione: { icona, nome?() (cosa dice la riga), usa?(), premi?(si), acceso?(), spento?() (perché adesso non va),
-  //         manca?() (perché qui non può andare: fuori dall'elenco), voci?() → righe del menu, apre? (il clic apre la pagina
-  //         anche dal widget), disegna?(host, misura, aiuti) → come si aggiorna }: con `disegna` l'app ha una pagina sua.
+  //         manca?() (perché qui non può andare: fuori dall'elenco), voci?() → righe del menu, vociDaSpento?() → voci,
+  //         apre? (il clic apre la pagina anche dal widget), disegna?(host, misura | 'pagina', aiuti) → come si aggiorna }:
+  //         con `disegna` l'app ha una pagina sua.
   function crea(opts) {
     const { pannello, menu } = opts;
     const cat = P().catalogo(opts.app);
