@@ -581,6 +581,8 @@ test('nel lettore PDF di Filo: si riapre alla stessa pagina; una domanda a metà
     let p = await aperto(app);
     await p.locator('#foglio').evaluate((f) => { f.scrollTop = f.scrollHeight * 0.55; });
     await expect(p.locator('#numero')).toHaveText('4 di 6');
+    // Filo si aggiorna dopo minuti di computer fermo: il punto, che si scrive poco dopo lo scorrimento, c'è già.
+    await expect.poll(() => { try { return Object.values(JSON.parse(readFileSync(join(dati, 'lettore-pdf.json'), 'utf8')).viste).map((v) => v.p); } catch (_) { return []; } }).toEqual([4]);
     expect(await impedimento(app), 'letto soltanto').toBe(null);
     expect(await app.evaluate((_e, f) => process.mainModule.require(f).chiudiBene(process.mainModule.require('electron').app.getVersion()), join(ROOT, 'src', 'main', 'chiusuraPerAggiornare.js'))).toBe(true);
     await chiudiApp(app);
