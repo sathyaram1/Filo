@@ -378,7 +378,7 @@ async function rifiuta(id, { sempre = false } = {}) {
   await carica();
   const p = pianoDi(id) || ultimo(['proposta']);
   if (p && p.stato === 'proposta') p.stato = 'rifiutata';
-  if (sempre) await normale(() => Storage().setSettings({ salute: { acceso: false } }));
+  if (sempre) await normale(() => Storage().updateSettings({ salute: { acceso: false } }));
   await salva(p && p.id);
   return p || sempre ? { ok: true } : no(NON_CE);
 }
