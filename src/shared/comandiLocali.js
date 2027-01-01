@@ -441,7 +441,6 @@
     if (!fam || !c.home) return null;
     const scrive = [];
     const fuori = (w) => /:\/\/|[\\/]dev[\\/](?:tcp|udp)(?:[\\/]|$)/i.test(w.t) || P.dove(w.t, c) === P.MOTIVI.rete;
-    const ultimo = (t) => t.replace(/[\\/]+$/, '').split(/[\\/]/).pop();
     const estensione = (t) => (/\.[^.\\/]+$/.exec(ultimo(t)) || [''])[0].toLowerCase();
     // Il file o la cartella che riceve, se è della cartella personale e non cambia il formato di chi ci arriva.
     const arrivo = (w, sorgenti = []) => {
