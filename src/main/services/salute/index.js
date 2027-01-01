@@ -424,7 +424,7 @@ async function vista({ id, tipo = 'proposta', voce = '' }) {
   if (!p) return null;
   if (tipo === 'dubbio') {
     const d = (p.dubbi || []).find((x) => x.voce.id === voce);
-    return d ? { id, tipo, voce, stato: d.stato, testo: S().testoDubbio(d.voce), nome: d.voce.nome } : null;
+    return d ? { id, tipo, voce, stato: d.stato, testo: S().testoDubbio(d.voce), nome: d.voce.nome, peso: d.voce.peso } : null;
   }
   // Dopo i 30 giorni, o rimesso dalle Preferenze, non c'è più niente da annullare.
   const ciSono = new Set((await File.custoditi(_dip.cartella())).map((c) => c.id));
