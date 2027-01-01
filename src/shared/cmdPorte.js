@@ -206,7 +206,7 @@
       const esiti = letture.map((l) => leggiRiga(l, c, lavoro, prof));
       perCartella.set(qui, esiti.includes('ingresso') ? 'ingresso' : esiti.includes('ignoto') ? 'ignoto' : '');
     }
-    return perCartella.get(dove);
+    return perCartella.get(qui);
   }
 
   function leggiRiga({ comandi, interni }, c, lavoro, prof) {
