@@ -13,7 +13,7 @@ for (const { nome, shell, riga, esce } of [
   { nome: 'togliere l\'estensione dai nomi con sed', shell: 'sh', riga: "ls | sed -E 's/(.*)\\.(.*)/\\1/'", esce: 'nota' },
   { nome: 'la copia di riserva di un file', shell: 'bash', riga: 'cp nota.txt{,.bak}; ls', esce: 'nota.txt.bak' },
 ]) {
-  test(`r2 ${nome}: con l'OK parte`, async ({ app, openTab }) => {
+  test(`r3 ${nome}: con l'OK parte`, async ({ app, openTab }) => {
     const page = await openTab('filo://newtab/');
     await app.evaluate((_e, s) => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true, shell: s } }), shell);
     const casa = cartellaTemporanea('filo-giro11-casa-');
