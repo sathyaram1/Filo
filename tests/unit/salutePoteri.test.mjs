@@ -120,8 +120,8 @@ test('Windows: un BIOS diverso da quello scritto nella proposta ferma tutto prim
   assert.equal((await fai({ id: 'b1', tipo: 'bios', uid: UID, rev: 1, prima: 'Filo prova 0.0' })).causa, 'cambiato');
 });
 
-// Coi poteri, un comando col nome di uno di PowerShell messo dove scrive chiunque girerebbe da amministratore. Aprire un
-// filo rimette fra le cartelle dei moduli quella dell'utente: lì sta la seconda esca.
+// Coi poteri, un comando col nome di uno di PowerShell messo dove scrive chiunque girerebbe da amministratore. La
+// seconda esca è un comando che il copione usa in un filo: aprirlo può rimettere fra i moduli la cartella dell'utente.
 test('un comando finto lasciato nelle cartelle dell\'utente non gira nel copione, nemmeno nei fili che apre', { skip: !POWERSHELL && 'niente PowerShell su questa macchina: lo prova GitHub' }, async (t) => {
   const windows = process.platform === 'win32';
   const dir = cartellaTemporanea('filo-esche-');
