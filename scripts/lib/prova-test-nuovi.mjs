@@ -10,9 +10,11 @@ import { preparaLancioElectron } from './schermo-virtuale.mjs';
 import { conBashDiGit, senzaFirma } from './git-senza-firma.cjs';
 import { ambienteColNode, nodeDelProgetto } from './node-del-progetto.cjs';
 import { conReteChiusa } from './prove-senza-rete.cjs';
+import { chiaviDeiGiri } from './memoria-prova-nuovi.mjs';
 import '../../src/shared/consegna.js';
 
 export const VERSIONE = 1;
+const NOME_GIRO = { senza: 'senza il lavoro', con: 'con il lavoro', stretto: 'verde senza il lavoro, riprovo coi moduli di prova di main' };
 // Uno spec lento sta sotto i dieci minuti; oltre, il file conta come «errore», non come rosso.
 const TETTO_FILE_MS = 20 * 60 * 1000;
 
