@@ -409,8 +409,7 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
   async function segreti(s, { chiesto }) {
     const L = _dip.luoghi({ chiesto });
     const ci = await D.segretiIn(_dip.radici ? { ...L, esposti: L.esposti.filter((e) => _dip.radici().some((r) => dentro(r, e))) } : L);
-    const sincro = (p) => /onedrive|dropbox|google ?drive|icloud|nextcloud/i.test(p);
-    const dove = (p) => (sincro(p) ? 'In una cartella che si sincronizza' : /[\\/](desktop|scrivania)[\\/]/i.test(p) ? 'Sulla scrivania' : /[\\/](downloads|scaricati)[\\/]/i.test(p) ? 'Negli scaricati' : 'Nei documenti');
+    const dove = (p) => (D.sincronizzata(p) ? 'In una cartella che si sincronizza' : /[\\/](desktop|scrivania)[\\/]/i.test(p) ? 'Sulla scrivania' : /[\\/](downloads|scaricati)[\\/]/i.test(p) ? 'Negli scaricati' : 'Nei documenti');
     for (const { p, k } of ci) aggiungi(s, { tipo: 'segreto', chiave: `segreto:${p}`, percorso: p, k, dove: dove(p) });
   }
   // Un calo visto una volta può essere un aggiornamento a metà: si dice se c'è ancora il giorno dopo, o se il posto finisce.
