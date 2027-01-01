@@ -307,5 +307,5 @@
     return !note.incompleto;
   }
 
-  Object.assign(P, { camminaPosix });
+  Object.assign(P, { camminaPosix, IGNOTO });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
