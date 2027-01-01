@@ -141,7 +141,12 @@
     return chi === IGNOTO || !u || conVariabile(u) ? IGNOTO : u;
   }
   // Maiuscole comprese: `bit.ly/Abc` e `bit.ly/abc` sono di due persone. Dove non contano le ha già tolte `autoreDi`.
-  const fidato = (autore, c) => !senzaNome(autore) && c.fiducia.fidati.includes(autore);
+  // Il codice di un altro chiede a ogni livello, anche fidato: la nota lo dice a chi decide la conferma (#4501).
+  const fidato = (autore, c) => {
+    const si = !senzaNome(autore) && c.fiducia.fidati.includes(autore);
+    if (si && c.note) c.note.altrui = true;
+    return si;
+  };
   const segnaFiducia = (autore, c, cosa) => { if (c.note && !senzaNome(autore)) c.note.fiducia.set(autore, cosa); };
   function conFiducia(det, autore, c, cosa) {
     if (fidato(autore, c)) return almeno(det, 3, M.fidato);
