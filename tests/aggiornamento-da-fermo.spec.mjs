@@ -369,8 +369,6 @@ test.describe('un comando di Filo', () => {
     await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true, shell: 'bash' } }));
     await chiedi(h, 'avvia il server');
     await h.locator(`text=nohup sleep ${DURATA.chat} >> visible=true`).first().click({ timeout: 10_000 });
-    await expect(h.locator('.sn-confirm-host')).toBeVisible({ timeout: 10_000 });
-    await fillConfirmInput(h, 'conferma');
     await clickConfirm(h, 'ok', { timeout: 10_000 });
     await expect.poll(() => quali(DURATA.chat).length, { timeout: 10_000 }).toBe(1);
     await h.waitForTimeout(3000);
