@@ -256,9 +256,9 @@ export function proveDelCambio(mappa, cambi, { sorgente = null, adesso = undefin
   const dai = (insieme, livello, rel) => {
     const chi = mappa.insiemi[insieme] || [];
     for (const p of chi) {
-      const v = punti.get(p) || { livello: 'file', peso: 0, file: new Set() };
-      if (ORDINE[livello] < ORDINE[v.livello]) v.livello = livello;
-      v.peso += 1 / Math.max(1, chi.length);
+      const v = punti.get(p) || { livello: 'file', stretto: 0, peso: 0, file: new Set() };
+      if (livello === 'funzione') { v.livello = livello; v.stretto = Math.max(v.stretto, 1 / chi.length); }
+      v.peso += 1 / chi.length;
       v.file.add(rel);
       punti.set(p, v);
     }
