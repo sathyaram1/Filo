@@ -288,7 +288,7 @@
     api.onMenuAction((action) => {
       if (action === 'open-incognito' && api.openIncognito) api.openIncognito();
       else if (action === 'novita-menu') {
-        api.popupMenu([{ type: 'griglia', di: `Filo ${versioneFilo}` }, { label: 'Copia la versione', nome: 'Copia la versione', verbo: 'copy', action: 'novita-copia' }], ultimoMenu.x, ultimoMenu.y);
+        api.popupMenu([{ type: 'griglia', oggetto: 'versione' }, { label: 'Copia la versione', nome: 'Copia la versione', verbo: 'copy', action: 'novita-copia' }], ultimoMenu.x, ultimoMenu.y);
       } else if (action === 'novita-copia') copiaVersione();
     });
   }
