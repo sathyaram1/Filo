@@ -826,6 +826,7 @@
       const p = global.SN_PAROLE_BARRA && global.SN_PAROLE_BARRA.leggi(k.slice('paroleBarra.'.length));
       if (p) return [p.comando ? 'il comando ' : 'la parola ', suo(breve(p.nome, 40)), !c.dopo ? ' non trova più ' : (p.comando ? ' vale ' : ' trova anche '), suo(breve(p.a, 60))];
     }
+    if (k.startsWith('avvisiCentroZittiti.')) return ['gli avvisi di ', suo(breve(String(c.dopo || c.prima || 'un dispositivo'), 40)), c.dopo ? ' sono spenti' : ' sono di nuovo accesi'];
     // #2398 — cosa fa Filo quando quel dispositivo si accende.
     if (k.startsWith('bluetoothAccesiPer.')) {
       const V = global.SN_DISPOSITIVI_VICINI;
