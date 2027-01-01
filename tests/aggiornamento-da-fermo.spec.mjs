@@ -14,6 +14,7 @@ import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { home, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
 import { clickConfirm } from './helpers/confirm.mjs';
 import { premiNellaBarra } from './helpers/barra.mjs';
+import { batti, tastieraAllaPagina } from './helpers/barraIndirizzo.mjs';
 import { paginaDellAiuto } from './helpers/riquadri.mjs';
 import { unGiornoDopo } from './helpers/unGiornoDopo.mjs';
 import { chatAccanto, accantoAperta } from './helpers/chatAccanto.mjs';
