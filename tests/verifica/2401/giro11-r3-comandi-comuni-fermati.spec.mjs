@@ -1,4 +1,4 @@
-// #2401, giro 11, rilievo 2 (già al giro 10): in una cartella subito sotto quella personale un `.*` fra virgolette o un nome col
+// #2401, giro 11, rilievo 3 (già al giro 10): in una cartella subito sotto quella personale un `.*` fra virgolette o un nome col
 // punto fra graffe vale per Filo «la cartella sopra», e il comando è fermato anche con l'OK. Su main chiede l'OK e parte.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { cartellaTemporanea, togliCartella } from '../../helpers/percorsi.mjs';
