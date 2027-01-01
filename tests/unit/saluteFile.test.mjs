@@ -139,6 +139,6 @@ test('dei temporanei solo gli avanzi vecchi, e delle cache solo quelle note di u
   const altrove = join(casa, 'foto');
   mkdirSync(altrove);
   writeFileSync(join(altrove, 'nonna.jpg'), 'x');
-  assert.equal((await File.togli({ ...c, parti: [altrove, ...c.parti] }, { dir: tmp, processi: [], R })).ok, true);
+  assert.equal((await File.togli({ ...c, parti: [altrove, ...c.parti] }, { dir: tmp, processi: ['bash'], R })).ok, true);
   assert.deepEqual([readdirSync(dir), readdirSync(altrove)], [[], ['nonna.jpg']], 'un piano salvato non porta altrove');
 });
