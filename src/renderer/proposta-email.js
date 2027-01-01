@@ -92,7 +92,8 @@
 
   riquadro.addEventListener('click', (e) => {
     const i = indice(e);
-    if (e.isTrusted && e.button === 0 && i >= 0) api.scegli(giro, i);
+    if (!e.isTrusted || e.button !== 0 || i < 0) return;
+    if (e.target.closest('.mai')) api.mai(giro, i); else api.scegli(giro, i);
   });
   document.addEventListener('contextmenu', (e) => {
     e.preventDefault();
