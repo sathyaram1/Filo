@@ -26,6 +26,7 @@ async function home(app) {
   while (Date.now() < scadenza) {
     const w = app.windows().find((x) => { try { return x.url().startsWith('filo://newtab'); } catch (_) { return false; } });
     if (w) {
+      if (ricarica) await w.reload();
       await w.waitForLoadState('domcontentloaded');
       await expect(w.locator('#tieni .dash-carta').first()).toBeVisible({ timeout: 10_000 });
       return w;
