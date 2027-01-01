@@ -36,7 +36,12 @@ const PS_PROGRAMMI = String.raw`Parte 'programmi' {
 }
 `;
 const PS_LEGGI = String.raw`Parte 'versione' { @{ nome = [string](Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').DisplayVersion } }
-Parte 'negozio' { Elenco @(Get-AppxPackage | Where-Object { (-not $_.IsFramework) -and (-not $_.NonRemovable) } | ForEach-Object { @{ nome = [string]$_.Name } }) }
+# Il nome che l'utente conosce sta in Start; quello del pacchetto è «SpotifyAB.SpotifyMusic».
+Parte 'negozio' {
+  $titoli = @{}
+  try { foreach ($a in @(Get-StartApps)) { $f = ([string]$a.AppID).Split('!')[0]; if (-not $titoli.ContainsKey($f)) { $titoli[$f] = [string]$a.Name } } } catch {}
+  Elenco @(Get-AppxPackage | Where-Object { (-not $_.IsFramework) -and (-not $_.NonRemovable) } | ForEach-Object { @{ nome = [string]$_.Name; pacchetto = [string]$_.PackageFamilyName; titolo = [string]$titoli[[string]$_.PackageFamilyName] } })
+}
 Parte 'uso' {
   $out = New-Object System.Collections.ArrayList
   foreach ($c in @(Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\UserAssist' -ErrorAction Stop)) {
