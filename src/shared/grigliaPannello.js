@@ -338,7 +338,7 @@
       destro(torna, () => [vociPosto(id)]);
       const host = nodo('div', 'gp-pagina-corpo');
       foglio.append(torna, host);
-      pagina = { id, agg: def(id).disegna(host, 'pagina', { nomina }) };
+      pagina = { id, agg: def(id).disegna(host, 'pagina', aiuti(id)) };
       griglia.hidden = true;
       foglio.hidden = false;
       if (pagina.agg) pagina.agg();
