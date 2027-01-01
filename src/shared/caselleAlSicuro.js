@@ -96,6 +96,7 @@
     }
 
     function cambiato(nome, e, o) {
+      conservata(e && e.target);
       avanza(nome);
       daSpedire.add(nome);
       segnala();
