@@ -22,7 +22,7 @@
   const CHIUDONO = new Set(['then', 'elif', 'else', 'fi', 'do', 'done', 'esac', '}']);
   // Definiscono funzioni, menu e processi con nome: non si misurano.
   const NON_LETTE = new Set(['select', 'function', 'coproc', 'foreach', 'repeat', 'end']);
-  const SOLO_NUMERI = /^[\d\s+\-*/%()]*$/;
+  const NEL_CALCOLO = /[\d\s+\-*/%()]/;
 
   // `dash`: /bin/sh di Debian e Ubuntu, che di bash non conosce `$'…'`, `[[`, `&>`, `<<<`, `<(…)`.
   // `zsh`: dopo il nome di una variabile `:h` ne cambia il valore e `[…]` calcola; `>&2-` scrive nel file `2-`.
