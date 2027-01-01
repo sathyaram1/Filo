@@ -68,6 +68,10 @@
     } catch (_) { return ''; }
   }
 
+  // L'intestazione esatta con cui Chrome e i suoi parenti esportano: chi la trova sa che il file è pieno di password in
+  // chiaro, e non lo scambia per una tabella qualunque con una colonna che si chiama così.
+  const esportazione = (testo) => /^\uFEFF?name,url,username,password(,note)?[ \t]*(\r?\n|$)/i.test(String(testo || ''));
+
   // Un sito come lo legge l'utente, ovunque: il «www» e un «http://» restano, perché la voce vale solo per quell'indirizzo.
   const nomeDelSito = (origine) => String(origine || '').replace(/^https:\/\//, '');
 
