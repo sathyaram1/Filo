@@ -39,7 +39,7 @@ function finto(rispondi, { segno } = {}) {
   return async (comando) => {
     const copione = readFileSync(/ReadAllBytes\('([^']+)'\)/.exec(comando)[1], 'utf8');
     const lavoro = JSON.parse(Buffer.from(/FromBase64String\('([^']+)'\)/.exec(copione)[1], 'base64').toString());
-    const s = net.connect(process.platform === 'win32' ? `\\\\.\\pipe\\${lavoro.pipe}` : `${require('node:os').tmpdir()}/CoreFxPipe_${lavoro.pipe}`);
+    const s = net.connect(process.platform === 'win32' ? `\\\\.\\pipe\\${lavoro.pipe}` : `${tmpdir()}/CoreFxPipe_${lavoro.pipe}`);
     s.on('error', () => {});
     s.write(`${JSON.stringify({ pronto: segno || lavoro.segno })}\n`);
     s.on('data', (d) => { for (const r of String(d).split('\n').filter(Boolean)) { const x = rispondi(JSON.parse(r)); if (x) s.write(`${JSON.stringify(x)}\n`); } });
