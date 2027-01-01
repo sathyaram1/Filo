@@ -116,6 +116,11 @@ class AttivazioneSchede {
       const imp = activity.impronte.filter((x) => typeof x === 'string' && x.length <= 32).slice(0, 50);
       tab._impronte.set(frame ? chiaveFrame(frame) : '', imp);
     }
+    // La risposta a _ricontrollaModuli({ testi: true }), frame per frame (primaDiAggiornare.js).
+    const da = activity.daInviare;
+    if (da && typeof da === 'object' && Array.isArray(da.testi) && tab._daInviare) {
+      tab._daInviare.set(frame ? chiaveFrame(frame) : '', { testi: da.testi.map(String), incerto: da.incerto !== false });
+    }
   }
 
   // Un clic o un tasto vero sulla barra della finestra appena prima: vale per la pagina che la barra apre (#814.12).
