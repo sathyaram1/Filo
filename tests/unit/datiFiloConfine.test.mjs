@@ -247,6 +247,23 @@ test('#2401 — un cambio di cartella vale riuscito e non riuscito, salvo quando
   fermi(WIN, ['cd AppData\\Roaming 2>$null; gc Filo\\storage.json', 'cd AppData\\Roaming *>$null; gc Filo\\storage.json']);
 });
 
+test('#2401 — un pezzo che si sa solo eseguendo non apre le chiavi, e una cartella solo immaginata non ferma un giro qualunque', () => {
+  for (const shell of ['sh', 'bash']) {
+    const casa = { ...LINUX, shell };
+    // Intero fra due barre può valere niente, o il nome che la riga scrive altrove.
+    fermi(casa, ['cat .config/$niente/Filo/storage.json', '{ cat .config/$niente/Filo/storage.json; }', 'x=; { cat .config/$x/Filo/storage.json; }', 'cd .config/$niente && { cat Filo/storage.json; }',
+      'case $d in a) ls;; *) cat .config/$d/Filo/storage.json;; esac', 'cd .config/$d; { cat F*/s*; } | pwd']);
+    fermi({ ...casa, cwd: '/home/mario/proj' }, ['x=$(echo Filo); { cat ~/.config/$x/storage.json; }', '{ cat ~/.config/$(true)/Filo/storage.json; }', '{ cat ~/.config/`true`/Filo/storage.json; }',
+      'for d in . $HOME/$y/.?onfig; do cat $d/Filo/storage.json; done', 'y=~/.config/$x; cat $y/Filo/storage.json', 'cat ~/.config/$(echo $(echo Filo))/storage.json', '{ cat $(pwd)/.config/F*/s*; }',
+      'y=.config; y=src <manca; cat ~/$y/Filo/storage.json', 'y=.config; export y=src <manca; cat ~/$y/Filo/storage.json']);
+    liberi({ ...casa, cwd: '/home/mario/proj' }, ['cat ~/.config/$app/settings.json', 'for d in $(ls); do ls $d/*/*; done', 'd=$(git rev-parse --show-toplevel); cat "$d/README.md"', 'cd ~/Filo; for f in $(ls src); do head -3 src/$f; done']);
+  }
+  fermi(MAC, ['cat ~/Library/$x/Application\\ Support/Filo/x.json', 'x=$(echo "Application Support"); cat ~/Library/"$x"/Filo/x.json']);
+  const giri = ['[ -d .git ] && git status', 'if [ -d .git ]; then git pull; fi', 'echo "== $d"; git status -s', 'echo "$d: $(ls | wc -l)"', 'ls *', 'cat *', 'for e in */; do cd "$e"; cat *; cd ..; done']
+    .map((x) => `for d in */; do cd "$d"; ${x}; cd ..; done`);
+  for (const sotto of ['proj', 'a/b/c/d']) for (const ctx of [LINUX, { ...LINUX, shell: 'sh' }, MAC]) liberi({ ...ctx, cwd: `${ctx.home}/${sotto}` }, giri);
+});
+
 test('#2401 — un comando che entra ed esce da molte cartelle si giudica senza fermare la finestra', () => {
   const casa = '/home/mario/a/b/c/d/e/f';
   const giri = ['for d in {1..40}; do if [ -d $d ]; then cd $d; ls; cd ..; fi; done', 'for a in 01 02 03; do cd $a; for m in {01..12}; do cd $m; ls | wc -l; cd ..; done; cd ..; done',
