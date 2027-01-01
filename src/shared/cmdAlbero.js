@@ -437,7 +437,24 @@
     return det;
   }
 
+  // Una redirezione che può non riuscire (il file non c'è): allora la shell salta il pezzo intero.
+  function puoSaltare({ op, parola, documento }) {
+    if (!parola || documento !== undefined || op.startsWith('<<')) return false;
+    const file = testoDellaParola(parola);
+    return file === null || !(op.endsWith('&') && op.length === 2 && op !== '>>' ? /^(?:[012]|-)$/ : /^\/dev\/null$/).test(file);
+  }
   function misuraComando(n, st, soloE) {
+    if (!n.rimandi.some(puoSaltare)) return misuraPezzo(n, st, soloE);
+    const prima = st.cands;
+    const det = misuraPezzo(n, st, soloE);
+    // Dopo, ciò che il pezzo ha assegnato o spostato può essere ancora com'era.
+    if (!n.sotto) dimentica([[{ tubo: [n] }]], st);
+    unisciCartelle(st, prima);
+    st.ultimi = null;
+    return det;
+  }
+
+  function misuraPezzo(n, st, soloE) {
     if (n.tipo === 'semplice') return misuraSemplice(n, st, soloE);
     let det = misuraRimandi(n.rimandi, st);
     const interne = listeDi(n);
