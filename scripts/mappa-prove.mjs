@@ -90,6 +90,7 @@ const LIVELLI = [
   ['nome', 'Nominano un file o una voce cambiata, e lo caricano'],
   ['regola', 'Scelti per area, nome o uso dove la mappa non sa, o fissi per i file cambiati'],
   ['area', `Altri che usano o nominano un file con più di ${SOGLIA_AREA} spec`],
+  ['larga', `Passano soltanto da funzioni che eseguono più di ${SOGLIA_TROPPE} spec`],
   ['file', 'Caricano soltanto i file cambiati'],
 ];
 
