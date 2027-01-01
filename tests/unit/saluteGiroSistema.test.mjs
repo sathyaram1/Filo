@@ -119,7 +119,7 @@ test('un no al permesso, un passo che non finisce, un punto di ripristino mancat
   const g = await giro();
   assert.deepEqual(c.passi, ['ripristino', 'w-1', 'd-1', 'p-opera'], 'scaduto uno, si passa al prossimo');
   assert.match(g.resoconto, /Non fatto: un aggiornamento di Windows, perché ci metteva troppo/);
-  computer({ esiti: { ripristino: { ok: false, causa: 'ripristino' } } });
+  await altroComputer({ esiti: { ripristino: { ok: false, causa: 'ripristino' } } });
   assert.match((await giro()).resoconto, /Non fatto: il driver .*punto di ripristino/);
   assert.deepEqual(c.passi, ['ripristino', 'w-1']);
   computer({ esiti: { 'w-1': { ok: false, causa: 'occupato' } } });
