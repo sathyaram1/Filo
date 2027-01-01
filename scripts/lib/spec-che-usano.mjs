@@ -367,16 +367,17 @@ export function sceltaConLaMappa({ mappa, diff = '', primaDi = '', cambiati = nu
   const gruppi = [areeDi({ changed: file.filter((f) => !conosce(f)), tracked, sorgenti }), areeDi({ changed: note, tracked: ignoti, sorgenti })];
   for (const f of note) for (const s of sempre(f)) aggiungi(s, 'regola', f);
   for (const aree of gruppi) {
-    for (const [f, area, partono] of aree) {
-      for (const s of partono) aggiungi(s, 'regola', f);
+    for (const [f, area, partono, uso] of aree) {
+      for (const s of partono) aggiungi(s, 'regola', f, 1 / (uso.includes(s) ? uso : area).length);
       for (const s of area) if (!partono.includes(s)) aggiungi(s, 'area', f);
     }
   }
-  const tutte = [...prove.values()].sort(primaILegati);
+  const tutte = [...prove.values()].sort(piuVicine);
+  const partono = entroIlTempo(tutte, { fisse: new Set(file.flatMap(sempre).map((s) => `${s}.spec.mjs`)), tempi });
   const toccati = new Set(tutte.flatMap((p) => p.file));
-  const contati = gruppi.map((aree) => dalleAree(aree));
+  const contati = gruppi.map((aree) => dalleAree(aree, SOGLIA_AREA, new Set([...partono].map(senzaEstensione))));
   return {
-    prove: tutte,
+    prove: tutte.map((p) => ({ ...p, parte: partono.has(p.spec) })),
     provati: file.filter((f) => toccati.has(f)),
     // Unit e prove dei giri sono prove loro stesse, che si lanciano per nome o per numero.
     senzaProve: file.filter((f) => /^(?:src|scripts|tests\/(?!unit\/|verifica\/))/.test(f) && !toccati.has(f)),
