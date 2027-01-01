@@ -291,36 +291,8 @@
     return [testa, ...pezzi.flatMap(({ c, commento }) => [notaRisposta(c), commento])].filter(Boolean).join('\n');
   }
 
-  // Una risposta di Filo riletta altrove vale la classe peggiore che la sua chat aveva letto (#1508); una salvata prima
-  // del campo, la peggiore fra le fonti della chat. Testi da fuori e parole dell'utente li conta daFuoriDi.
-  function classeDelMessaggio(m, fontiDellaChat = null) {
-    if (!m || m.role === 'user' || daFuoriIl(m)) return 1;
-    const c = Number(m.classeLetta);
-    if (Number.isInteger(c) && c >= 1 && c <= 5) return c;
-    let peggiore = 1;
-    for (const f of Array.isArray(fontiDellaChat) ? fontiDellaChat : []) {
-      const k = Number(f && f.classe);
-      if (Number.isInteger(k) && k > peggiore && k <= 5) peggiore = k;
-    }
-    return peggiore;
-  }
-  function classeDelleRisposte(messaggi, fontiDellaChat = null) {
-    let peggiore = 1;
-    for (const m of Array.isArray(messaggi) ? messaggi : []) peggiore = Math.max(peggiore, classeDelMessaggio(m, fontiDellaChat));
-    return peggiore;
-  }
-
-  // Le risposte di altre chat nel tratto (#1508) hanno la forma di una ricerca fra le chat, come i ricordi: stato, uscite e
-  // accoglienza le contano uguali. `classeLetta` è già risolta da src/main/services/contestoFilo.js (messaggiDi).
-  function trattoComeAzione(visti, { chatCorrente = null } = {}) {
-    const altre = (Array.isArray(visti) ? visti : []).filter((m) => m && !m.riga && m.chat !== chatCorrente);
-    const classe = classeDelleRisposte(altre);
-    if (classe <= 1) return null;
-    return { type: 'CERCA_CHAT', _tratto: true, _executed: true, _output: { classeLetta: classe } };
-  }
-
-  // Cosa porta nel compito una conversazione dell'archivio riletta per intero (#1508): i testi da fuori, le parole
-  // dell'utente (per la regola dell'indirizzo scritto, #553) e la classe peggiore delle risposte di Filo.
+  // Cosa porta nel contesto una conversazione dell'archivio riletta per intero (#1508): i testi da fuori e le parole
+  // dell'utente (per la regola dell'indirizzo scritto, #553).
   function provenienzaDellaChat(chat) {
     const A = global.SN_FILO_APP;
     const msgs = A ? A.conProvenienza(chat) : (Array.isArray(chat && chat.messages) ? chat.messages : []);
