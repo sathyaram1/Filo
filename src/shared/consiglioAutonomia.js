@@ -114,17 +114,14 @@
     if (veloci.length < sg.conferme || veloci.length / nella.length < sg.quota) return null;
     for (const l of sopra) {
       let tolte = 0;
-      let alleggerite = 0;
       const perCosa = new Map();
       for (const v of approvate) {
-        const r = rispostaA(v, l.id);
-        if (r === 'si') tolte += 1;
-        else if (r === 'chiede' && v.risposta === 'conferma') alleggerite += 1;
-        else continue;
+        if (rispostaA(v, l.id) === 'chiede') continue;
+        tolte += 1;
         const k = v.cosa || 'altro';
         perCosa.set(k, (perCosa.get(k) || 0) + 1);
       }
-      if (!tolte && !alleggerite) continue;
+      if (!tolte) continue;
       return {
         livello: l.id, nome: l.nome, da: lv, risposte: nella.length, approvate: approvate.length, veloci: veloci.length,
         tolte, alleggerite, cose: [...perCosa].sort((a, b) => b[1] - a[1]).map(([cosa, n]) => ({ cosa, n })), soglie: sg,
