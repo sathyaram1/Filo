@@ -80,6 +80,10 @@
     if (!global.SN_PREFERENZE_SALUTE && typeof require === 'function') { try { require('./preferenzeSalute.js'); } catch (_) {} }
     return global.SN_PREFERENZE_SALUTE ? global.SN_PREFERENZE_SALUTE.setters({ parsePrefBool, durataDetta, parseItalianNumber, conVirgola }) : [];
   }
+  function riavvio() {
+    if (!global.SN_PREFERENZE_RIAVVIO && typeof require === 'function') { try { require('./preferenzeRiavvio.js'); } catch (_) {} }
+    return global.SN_PREFERENZE_RIAVVIO ? global.SN_PREFERENZE_RIAVVIO.setters({ parsePrefBool, durataDetta }) : [];
+  }
 
   // Ogni voce: sinonimi di chiave + build(valore) → { partial, label }; `partial` si fonde nelle impostazioni.
   // `costo` (0-3) è il costo di sbagliare quando la cambia FILO dalla chat. Una voce con `allenta(r, attuali)` è un
