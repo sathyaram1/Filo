@@ -256,7 +256,7 @@
       }
       sess = s;
       // Il pannello bloccato teneva stretto il foglio: resta così, o la riga che si stava leggendo salterebbe.
-      if (pannello.bloccato() && pannello.aperto()) {
+      if (pannello.tiene() && pannello.aperto()) {
         spinta = getComputedStyle(document.documentElement).getPropertyValue('--pd-spinta') || '0px';
         document.documentElement.style.setProperty('--ed-spinta-foto', spinta);
       }
