@@ -226,6 +226,15 @@ test('ci si arriva dal recap all\'avvio, dal menu Impostazioni e dalle Preferenz
   await voce(await apriMenu()).click();
   await expect.poll(inPrimoPiano, { message: 'il menu Impostazioni non ha aperto la pagina Novità' }).toBe(NOVITA);
 
+  // Accanto a «Novità» c'è la versione installata, e il tasto destro la copia (#4296).
+  await app.evaluate(({ clipboard }) => clipboard.writeText(''));
+  const menu = await apriMenu();
+  await expect(voce(menu)).toContainText(vista);
+  await voce(menu).click({ button: 'right' });
+  const copia = await aspettaFinestra(app, (w) => w !== menu && !w.isClosed() && w.url().startsWith('data:text/html') && decodeURIComponent(w.url()).includes('Copia la versione'), 'il tasto destro su Novità non ha aperto niente');
+  await copia.locator('.item', { hasText: 'Copia la versione' }).click();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(vista);
+
   await chiudiNovita();
   const pref = await openTab('filo://preferences/preferences.html');
   await pref.locator('#apriNovita').click();
