@@ -244,7 +244,6 @@ function cosaNomina(comando, perimetro) {
     const testoEBasta = (p.documento && !p.verso.some((v) => (codiceScritto(P.argomenti(v.testo, c).map((x) => x.testo)) || {}).shell))
       || (p.fam === 'powershell' && /^\s*(?:["'$\d@-]|\[[\w.]+\](?!::))/.test(p.testo.replace(/\uE000/g, '$')));
     p.classe = testoEBasta ? 'qui' : classeDi(parole);
-    p.verso2 = programmi;
     p.rete = p.rete || !I || COMPUTER.test(testo) || programmaDiRete(testo) || I.indirizziDelComando({ comando: testo }).length > 0;
     return dopo;
   };
