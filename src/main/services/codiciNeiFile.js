@@ -58,10 +58,19 @@ function leggi(p) {
 // PowerShell di Windows scrive in UTF-16.
 const testoDi = (b) => b.toString(b[0] === 0xff && b[1] === 0xfe ? 'utf16le' : 'utf8');
 const leggiFile = (p) => testoDi(leggi(p));
-// Un `.gz`, un `.tgz` e gli oggetti di git si aprono qui; gli altri archivi si riconoscono dall'impronta.
+// Gli archivi comuni (`.gz`, `.tgz`, `.zip`, gli oggetti di git) si aprono qui; gli altri si riconoscono dall'impronta.
 function spacchetta(b) {
-  if (!((b[0] === 0x1f && b[1] === 0x8b) || (b[0] === 0x78 && ((b[0] << 8) | b[1]) % 31 === 0))) return b;
-  try { return zlib.unzipSync(b, { finishFlush: zlib.constants.Z_SYNC_FLUSH, maxOutputLength: 32 * MAX_PEZZO }); } catch (_) { return b; }
+  const o = { finishFlush: zlib.constants.Z_SYNC_FLUSH, maxOutputLength: 32 * MAX_PEZZO };
+  try {
+    if ((b[0] === 0x1f && b[1] === 0x8b) || (b[0] === 0x78 && ((b[0] << 8) | b[1]) % 31 === 0)) return zlib.unzipSync(b, o);
+  } catch (_) { return b; }
+  if (!b.subarray(0, 4).equals(VOCE_ZIP)) return b;
+  const pezzi = [b];
+  for (let i = 0; i >= 0 && i + 30 < b.length; i = b.indexOf(VOCE_ZIP, i + 4)) {
+    if (b.readUInt16LE(i + 8) !== 8) continue;
+    try { pezzi.push(zlib.inflateRawSync(b.subarray(i + 30 + b.readUInt16LE(i + 26) + b.readUInt16LE(i + 28)), o)); } catch (_) {}
+  }
+  return Buffer.concat(pezzi);
 }
 const improntaDi =(b, misura) => `${misura}:${createHash('sha256').update(b).digest('hex')}`;
 
