@@ -146,7 +146,7 @@ test('un questionario a metà si perde anche se il testo accanto torna: sta nell
   await davanti(app, casa);
   await giro(app);
   await carta(casa).getByRole('button', { name: 'Riavvia adesso' }).click();
-  await expect(carta(casa)).toContainText('Il testo scritto in «Sondaggio» non torna');
+  await expect(carta(casa)).toContainText('Ciò che hai scritto in «Sondaggio» non torna');
 });
 
 test('l’avviso dell’ultimo minuto: un gesto annulla, e il PC non si riavvia', async ({ app }) => {
