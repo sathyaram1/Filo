@@ -160,9 +160,6 @@
     return null;
   }
 
-  // Un gruppo, un blocco o una sostituzione stampano ciò che si sa solo eseguendoli.
-  const conGruppo = (s) => /[(){}]/.test(String(s).replace(/'[^']*'|"[^"]*"/g, ''));
-
   // PowerShell: Select-Object e simili con le sole proprietà di nome e metadati.
   function formaDiNomi(testi) {
     let attesa = '';
