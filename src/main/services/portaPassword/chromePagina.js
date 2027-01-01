@@ -131,7 +131,7 @@ async function esporta({ driver, browser, lancia, salvaIn, arrivato, segnale, pa
     const ora = await finestre();
     if (!ora) return null;
     // La finestra della conferma è del sistema: si sa solo che c'è, non la si legge e non la si tocca.
-    if (ora.some((x) => CONFERMA.test(`${x.applicazione} ${x.titolo}`))) { vista = Date.now(); return null; }
+    if (ora.some((x) => CONFERMA.test(`${x.applicazione} ${x.titolo}`))) { vista = Date.now(); sparita = 0; return null; }
     senzaFinestra = ora.some((x) => x.id === f.id) ? 0 : senzaFinestra + 1;
     if (senzaFinestra >= 3) return 'chiuso';
     if (salvato) return Date.now() - salvato > tempi.salvato ? 'guidata' : null;
