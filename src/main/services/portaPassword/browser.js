@@ -54,7 +54,7 @@ function installati({ platform = process.platform, env = process.env, casa = os.
     const dati = eseguibile ? cartellaDati(b, { platform, env, casa }) : '';
     // Installato e mai aperto: non ha niente da dare.
     if (!dati || !esiste(path.join(dati, 'Local State'))) continue;
-    out.push({ id: b.id, nome: b.nome, pagina: b.pagina, stessa: b.stessa, tasto: b.tasto || TASTO, app: b.mac, eseguibile, prima: [], dati });
+    out.push({ id: b.id, nome: b.nome, pagina: b.pagina, stessa: b.stessa, tasto: b.tasto || TASTO, come: b.come, app: b.mac, eseguibile, prima: [], dati });
   }
   return out;
 }
