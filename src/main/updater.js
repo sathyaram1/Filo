@@ -1196,13 +1196,14 @@ function controllaAdesso(tettoMs = 20000) {
 function esitoScarica(versione, { gia = false } = {}) {
   if (!puoInstallare()) return { eseguito: true, esito: 'a-mano', versione, frase: fraseSoloAMano(dip.piattaforma(), versione) };
   const pct = gia && Number.isFinite(stato.percentuale) ? ` (${stato.percentuale}%)` : '';
+  const poi = stato.automatici
+    ? 'Appena non usi il computer lo installo da solo; se lo vuoi prima, quando è pronto dimmi «aggiornati».'
+    : `Quando è pronto trovi «${ETICHETTA_PULSANTE}» nella home.`;
   return {
     eseguito: true,
     esito: 'scarica',
     versione,
-    frase: gia
-      ? `Sto già scaricando Filo ${versione}${pct}: quando è pronto compare un avviso con «${ETICHETTA_PULSANTE}».`
-      : `C'è Filo ${versione}: lo sto scaricando. Quando è pronto compare un avviso con «${ETICHETTA_PULSANTE}».`,
+    frase: `${gia ? `Sto già scaricando Filo ${versione}${pct}.` : `C'è Filo ${versione}: lo sto scaricando.`} ${poi}`,
   };
 }
 
