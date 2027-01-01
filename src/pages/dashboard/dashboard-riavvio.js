@@ -56,7 +56,7 @@
     return {
       ...c,
       principale: { etichetta: 'Riavvia adesso', verbo: 'reload', forte: true, fai: fai('chiedi') },
-      secondaria: { etichetta: 'Più tardi', titolo: 'Lo faccio io quando i programmi sono chiusi e non usi il PC', fai: fai('tardi') },
+      secondaria: { etichetta: 'Più tardi', verbo: 'later', titolo: 'Lo faccio io quando i programmi sono chiusi e non usi il PC', fai: fai('tardi') },
       altreVoci: [
         { etichetta: 'Ricordamelo stasera', verbo: 'later', fai: fai('stasera') },
         { etichetta: 'Apri Windows Update', fai: fai('windows') },
