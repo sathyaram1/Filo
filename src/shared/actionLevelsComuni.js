@@ -21,10 +21,9 @@
     + 'Un indirizzo inventato può portare fuori tuoi dati anche scritto con parole normali. Conferma solo se l\'hai chiesto tu.';
   function costoIndirizzo(a, base) {
     // `_uscitaComando` (#2293.1): un comando il cui sito non si legge, o che manda al sito altro testo. Lo scrive il main.
-    if (a && (a._nonCompare || a._uscitaComando)) return 3;
+    if (a && a._uscitaComando) return 3;
     // Un file del computer col percorso che l'utente non ha scritto (#1905): `_fileNonScritto` lo scrive il main.
-    if (a && a._fileNonScritto) return Math.max(base, 2);
-    return a && a._exfil ? Math.max(base, 2) : base;
+    return a && (a._nonCompare || a._exfil || a._fileNonScritto) ? Math.max(base, 2) : base;
   }
 
   // La regola è quella dei link (src/shared/urlNav.js); senza il modulo ogni indirizzo vale fuori.
