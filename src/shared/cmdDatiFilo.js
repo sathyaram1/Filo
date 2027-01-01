@@ -386,7 +386,7 @@
     dati.aperte = assoluti(elenco(ctx.datiFiloAperte), c)
       .filter((a) => dati.some((d) => a.segs.length > d.segs.length && relazione(a, d, c) === 'dentro'));
     dati.reali = new Map();
-    dati.mancano = new Set();
+    dati.mancano = new Map();
     return dati;
   }
 
