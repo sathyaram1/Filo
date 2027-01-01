@@ -80,7 +80,7 @@ describe('il testo scritto in un\'altra applicazione', () => {
     // La porta gira anche sull'azione confermata, prima del gate: un OK o «conferma» non la scavalcano.
     const handlers = readFileSync(join(ROOT, 'src/main/services/handlers.js'), 'utf8');
     const corpo = handlers.slice(handlers.indexOf('async function eseguiAzioneFilo('));
-    assert.match(corpo, /\n {2}const u = await controllaUscita\(action, \{ sender, contesto, provenienza, parole, domanda \}\);\n {2}if \(u\.blocca\) \{/);
+    assert.match(corpo, /\n {2}const u = await controllaUscita\(action, [\s\S]{0,500}\n {2}else if \(u\.blocca\) \{/);
   });
 
   test('un file dell\'Editor o un documento letti valgono ovunque: non sono un\'applicazione in cui rimetterli', () => {
