@@ -152,6 +152,8 @@
   const ADMIN = new Set(['sudo', 'su', 'doas', 'pkexec', 'runas', 'gsudo', 'run0', 'sudo-rs']);
   // Programmi che lanciano quello scritto dopo di loro (`env sudo …`, `nice sudo …`): conta quello lanciato.
   const LANCIATORI = new Set(['env', 'nice', 'time', 'command', 'nohup', 'exec', 'ionice', 'stdbuf', 'chrt', 'taskset', 'timeout', 'builtin']);
+  // Anche chi lo lancia da amministratore, o una volta per ogni cosa che trova.
+  const LANCIANO_ALTRI = new Set([...LANCIATORI, ...ADMIN, 'xargs', 'find', 'fd', 'parallel', '%', 'foreach-object']);
   function dietroAiLanciatori(parole) {
     const nome = (t) => String(t || '').replace(/^.*[\\/]/, '').toLowerCase();
     if (!LANCIATORI.has(nome(parole[0]))) return '';
