@@ -289,8 +289,8 @@
   function testoProposta({ piano, lettura, frase = '', chiesto = false }) {
     const guai = frasiProblemi(lettura, problemi(lettura));
     if (!piano.voci.length) {
-      if (guai.length) return guai.join(' ');
-      if (piano.richiesti) return `Liberi adesso ci sono ${lettura.disco ? peso(lettura.disco.liberi) : '–'}, e da togliere senza rischi non trovo niente. Posso cercarti i file più grandi.`;
+      const spazio = piano.richiesti || (chiesto && stretto(lettura.disco)) ? [testoInOrdine(lettura, { richiesti: piano.richiesti })] : [];
+      if (guai.length || spazio.length) return [...guai, ...spazio].join(' ');
       return chiesto ? testoInOrdine(lettura) : '';
     }
     const testo = [fraseDelModello(frase, piano, lettura) || fraseDelCodice(piano, lettura), ...avvertenza(piano)];
