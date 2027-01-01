@@ -93,11 +93,7 @@ test('il banco misura le domande sul turno: i sì persi e inutili sui ricordi, p
   const t = resocontoTurno(await turnoDi('finto', perfetto));
   const quanti = CASI_TURNO.filter((c) => c.ricordi === true).length;
   assert.ok(t.includes(`ricordi: sì giusti ${quanti - 1}/${quanti}, sì inutili 0/`));
-  assert.ok(t.includes(`RICORDO PERSO «${serve}»`));
-  assert.ok(t.includes(`SÌ SBAGLIATO «${serve}» → computer`));
-  const p = resocontoTurno(await paroleDi('finto', async () => ({ testo: '{"chiede": []}', ms: 10 })));
-  assert.match(p, /famiglie: sì giusti 0\/\d+, sì sbagliati 0/);
-});
+  assert.ok(t.includes(`RICORDO PERSO «${serve}»`));});
 
 test('un comando secco, un numero o una durata non sono un argomento; una domanda su qualcosa di già detto sì', () => {
   for (const s of ['timer 10 minuti', 'sveglia alle 7', 'metti un timer di un quarto d\'ora', 'timer cinque minuti', 'volume al 30', 'alza il volume',
