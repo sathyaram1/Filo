@@ -43,6 +43,11 @@
     if (e.op === 'aggiungi') nuovo = attuale.concat(e.voci.filter((x) => !attuale.some((a) => a === x || vocePer(e.percorso, a) === x)));
     else if (e.op === 'togli') nuovo = attuale.filter((x) => !presente(e.voci, x));
     else nuovo = e.voci.slice();
+    // Qui una voce copre i suoi sottodomini: «riaccendila su docs.figma.com» toglie anche figma.com (#4303).
+    if (e.percorso === 'scriviOvunque.siti' && e.op !== 'sostituisci') {
+      const O = global.SN_SCRIVI_OVUNQUE;
+      nuovo = e.voci.reduce((l, v) => O.cambia(l, v, e.op === 'aggiungi') || l, attuale);
+    }
     const abbinato = e.op === 'togli' && TOGLIE_ANCHE[e.percorso] ? TOGLIE_ANCHE[e.percorso](correnti) : null;
     const primaAbbinato = abbinato && Array.isArray(dentro(correnti, abbinato)) ? dentro(correnti, abbinato) : [];
     const dopoAbbinato = primaAbbinato.filter((x) => !presente(e.voci, x));
