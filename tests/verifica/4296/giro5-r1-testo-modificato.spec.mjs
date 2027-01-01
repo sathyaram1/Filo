@@ -67,7 +67,8 @@ test('r1 un testo modificato a mano torna, o ferma l\'aggiornamento', async () =
     await primaFinestra(app);
     const persi = [];
     for (const k of Object.keys(prima)) {
-      await conScheda(base + k, 'activate');
+      // Le schede possono ancora star tornando.
+      await expect(() => conScheda(base + k, 'activate')).toPass({ timeout: 15_000 });
       const p = await pagina(base + k);
       try { await expect.poll(() => (CASI[k][2] || testi)(p), { timeout: 6000 }).toBe(prima[k]); } catch (_) { persi.push(`${k}: era «${prima[k]}», è «${await (CASI[k][2] || testi)(p)}»`); }
     }
