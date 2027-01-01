@@ -677,6 +677,8 @@
       const P = global.SN_PANNELLI_APP;
       const op = String(a.operazione || '').toLowerCase();
       const nome = P ? P.nomeDetto(a.elemento, (a._output && a._output.app) || a.app) : '';
+      const diHome = ((a._output && a._output.app) || a.app) === 'home' && { apri: 'App della home in vista', chiudi: 'App della home chiuse', blocca: 'App della home sempre in vista', sblocca: 'App della home nascoste' }[op];
+      if (diHome) return { text: `${diHome}${a._output && a._output.giaCosi ? ' · già così' : ''}` };
       // La mossa non ha cambiato niente: raccontarla come fatta manderebbe a cercare un cambio che non c'è.
       if (a._output && a._output.giaCosi) return { text: op === 'annulla' ? 'Pannello degli strumenti: niente da annullare' : `Pannello degli strumenti già così${nome ? ` · ${nome}` : ''}` };
       const testo = {
