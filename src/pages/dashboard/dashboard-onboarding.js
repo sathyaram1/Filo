@@ -112,6 +112,7 @@
         bolla.appendChild(wrap);
       }
     }
+    for (const p of posate) if (p.dopo >= thread.length) bubblesEl.appendChild(p.bolla);
     const ultimo = thread[thread.length - 1];
     if (state.fermato && ultimo && ultimo.role !== 'filo' && segnaFermato) segnaFermato();
     if (Cambi && segni.length) Cambi.rimetti(bubblesEl, segni);
