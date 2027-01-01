@@ -139,6 +139,7 @@ test('leggere un PDF del sito tiene l\'accesso oltre il margine, e dalla sua sch
   await tastoDestro(shell, `.tab[data-id="${id}"]`);
   await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Dimentica questo sito adesso'));
   await scegli(app, 'Dimentica questo sito adesso');
+  await rispondi(app, 'ok');
   await expect(shell.locator(`.tab[data-id="${id}"]`), 'il PDF resta aperto').toContainText('bolletta');
   await laScheda(id, 'goBack');
   expect(await titolo(app, id)).toBe('C=-');
