@@ -94,6 +94,7 @@
     return out;
   }
 
+  // Un mittente si riconosce dall'indirizzo, mai dal nome mostrato, che chiunque può scegliersi.
   function fidatoMittente(stato, addr) {
     const a = indirizzo(addr);
     return !!a && norm(stato).mittenti.some((m) => m.indirizzo === a);
