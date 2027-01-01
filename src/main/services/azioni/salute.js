@@ -45,7 +45,7 @@ async function azioneSalute(action) {
   if (op === 'guarda') {
     const gb = Number(action.gb);
     const r = await Salute.proponi({ chiesto: true, avvii: action.avvii === true, richiesti: gb > 0 ? Math.min(gb, MAX_GB) * S.GB : 0, gruppo: gruppo === 'programma' && nome ? '' : gruppo, nome, minuti: Math.max(0, minuti) });
-    if (r.aParte) return si({ proposta: true, aParte: r.aParte, quanti: r.quanti || 1 });
+    if (r.aParte) return si({ proposta: true, aParte: r.aParte });
     const p = r.piano;
     const restano = p ? p.lasciati.filter((v) => v.tipo === 'avvio') : [];
     return si({
