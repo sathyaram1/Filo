@@ -185,7 +185,8 @@ function deposito() {
 }
 const A = { origine: 'https://a.example', utente: 'anna', password: 'DiFilo-1' };
 const B = { origine: 'https://b.example', utente: 'anna', password: 'DiChrome-2' };
-const accessi = (c) => c.leggi().accessi.map((x) => [x.origine, x.password, x.altra ? x.altra.password : '']);
+const accessi = (c) => c.leggi().accessi.map((x) => [x.origine, x.password, (x.altre || []).map((a) => a.password).join()]);
+const quale = (c, password) => c.leggi().accessi[0].altre.find((a) => a.password === password).id;
 
 test('portare aggiunge e basta: la password di Filo resta, quella diversa le sta accanto, e «Annulla» riporta com’era', () => {
   const c = deposito();
