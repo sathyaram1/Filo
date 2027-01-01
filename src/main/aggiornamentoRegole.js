@@ -213,10 +213,14 @@ function decidiAllAvvio({ piattaforma, versioneInUso, modo, pronto, installatore
 
 // Il testo dell'avviso discreto quando la versione nuova è scaricata; null dove il pulsante non c'è.
 // `daSolo: false`: l'installazione automatica è spenta e la versione non è stata chiesta, resta solo il pulsante.
-function fraseScaricato({ versione, piattaforma, modo, pronto, appImageScrivibile = false, daSolo = true } = {}) {
+// `motivo`: perché a computer fermo Filo non si è ancora installato (#4296).
+function fraseScaricato({ versione, piattaforma, modo, pronto, appImageScrivibile = false, daSolo = true, motivo = '' } = {}) {
   if (!parti(versione) || !haPulsante(piattaforma, { appImageScrivibile })) return null;
   const v = String(versione);
   if (daSolo === false) return `Filo ${v} è pronto da installare.`;
+  if (motivo) return `La versione ${v} aspetta: ${motivo}.`;
+  const mio = normalizza(pronto);
+  if (mio && mio.versione === v && mio.daFermo) return `La versione ${v} non è riuscita a installarsi da sola mentre non c'eri.`;
   if (piattaforma === 'win32') {
     if (modo === 'chiusura') return `Filo ${v} è pronto: si installa quando chiudi Filo.`;
     const p = normalizza(pronto);
