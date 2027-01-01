@@ -251,6 +251,12 @@
     '--reference-if-able', '--template', '-u', '--upload-pack', '-j', '--jobs', '--filter', '--separate-git-dir',
     '--shallow-since', '--shallow-exclude', '--server-option', '--bundle-uri', '--revision']);
 
+  function doveLavoraGit(cartelle, progetti, c) {
+    const spostato = (x, da) => { const r = dove(x, da); return { ...c, cwd: r && typeof r === 'object' ? r : null }; };
+    const qui = cartelle.reduce((da, x) => spostato(x, da), c);
+    return [qui, ...progetti.map((x) => spostato(x, qui))];
+  }
+
   // Una scrittura in un progetto arrivato da fuori fa partire i programmi che il progetto si porta dietro (gli hook di
   // commit, checkout, push): è il codice di quell'autore. Se ce ne sono lo dice la sonda del main (#3782).
   function costoGit(det, parole, c) {
