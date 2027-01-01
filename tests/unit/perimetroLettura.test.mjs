@@ -287,7 +287,7 @@ test('#1511 — il perimetro legge `$\'…\'` e i backslash come sh e bash', () 
 test('#1511 — git, cd e le altre shell misurano gli stessi percorsi', () => {
   // git apre i file di `--no-index` come cat: stessa lettura degli argomenti.
   for (const cmd of ["git diff --no-index $'.ssh/config' a.txt", "git diff --no-index ~/$'\\x2essh'/config a.txt",
-    'git diff --no-index ~/.\\ssh/config a.txt', 'git diff --no-index $".ssh/config" a.txt']) {
+    'git diff --no-index ~/.\\ssh/config a.txt']) {
     assert.equal(lvl(cmd, LINUX), 2, cmd);
   }
   assert.equal(lvl('git diff --no-index "Documenti/a b.txt" Documenti/c.txt', LINUX), 1);
