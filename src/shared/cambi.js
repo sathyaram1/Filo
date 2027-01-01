@@ -283,7 +283,7 @@
     'salute.acceso': { nome: 'salute del computer', valore: ATTIVA, livello: 1 },
     'salute.windows': { nome: 'aggiornamenti di Windows nella salute del computer', valore: ATTIVO, livello: 1 },
     'salute.driver': { nome: 'driver nella salute del computer', valore: ATTIVO, livello: 1 },
-    'salute.programmi': { nome: 'programmi da togliere nella salute del computer', valore: ATTIVO, livello: 1 },
+    'salute.daTogliere': { nome: 'programmi da togliere nella salute del computer', valore: ATTIVO, livello: 1 },
     'salute.bios': { nome: 'proposta del BIOS nuovo', valore: ATTIVA, livello: 1 },
     'salute.ogniGiorni': { nome: 'giorni fra un controllo del computer e l\'altro', valore: numero, livello: 1 },
     'salute.ricerca': { nome: 'ricerca sulle cartelle che non si spiegano', valore: ATTIVA, livello: 1 },
