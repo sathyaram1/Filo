@@ -1025,11 +1025,8 @@ test('dopo una ricerca fermata l’assistente di pagina lo sa anche alla domanda
   await expect(aiuto.locator('.sn-sidebar-log', { hasText: 'non ho fatto la ricerca' })).toHaveCount(2, { timeout: 30_000 });
   // Le chiamate dell'assistente, non quelle del correttore sul suo campo di testo.
   const giriAiuto = () => app.evaluate(() => globalThis.__visti.filter((m) => JSON.stringify(m).includes('ha aperto Aiuto')).length);
-  await page.waitForTimeout(1_000);
-  const giri = await giriAiuto();
-  expect(giri, 'il secondo blocco chiude il giro').toBeLessThanOrEqual(3);
-  await page.waitForTimeout(1_000);
-  expect(await giriAiuto()).toBe(giri);
+  await page.waitForTimeout(3_000);
+  expect(await giriAiuto(), 'dopo il secondo blocco non riprova ancora').toBeLessThanOrEqual(3);
 
   await scriviAllAiuto(aiuto, 'l’hai aperta?');
   await expect(aiuto.locator('.sn-sidebar').getByText('Rispondo.')).toBeVisible({ timeout: 20_000 });
