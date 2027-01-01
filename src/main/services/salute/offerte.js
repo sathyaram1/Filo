@@ -41,10 +41,7 @@ Parte 'conti' {
 }
 Parte 'difesa' {
   $altri = @(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction SilentlyContinue | Where-Object { $_.displayName -notmatch 'Defender' } | ForEach-Object { @{ nome = [string]$_.displayName; attivo = (([int]$_.productState -band 0x1000) -ne 0) } })
-  $sua = $false
-  try { $m = Get-MpComputerStatus; $sua = [bool]($m.AntivirusEnabled -and $m.RealTimeProtectionEnabled) } catch {}
-  $spenta = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender' -ErrorAction SilentlyContinue).DisableAntiSpyware
-  @{ altri = $altri; difesa = $sua; possibile = (($spenta -ne 1) -and ($null -ne (Get-Service WinDefend -ErrorAction SilentlyContinue))) }
+  @{ altri = $altri; difesa = [bool](Difesa); possibile = [bool](DifesaPossibile) }
 }
 Parte 'apre' { @{ nome = [string](Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice').ProgId } }
 Parte 'disco' {
