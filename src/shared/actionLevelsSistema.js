@@ -5,9 +5,7 @@
   'use strict';
 
   if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');
-  if (!global.SN_LIVELLI_FONTI && typeof require === 'function') require('./actionLevelsFonti.js');
   const { cit, alPercento } = global.SN_LIVELLI_COMUNI;
-  const { nomiDiSistema } = global.SN_LIVELLI_FONTI;
 
   const letturaDetta = (quale) => {
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
