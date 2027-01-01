@@ -16,9 +16,10 @@ function avviaBarra() {
   riga.hidden = true;
   inputForm.insertBefore(riga, inputEl);
 
-  // Il testo di ogni scheda finché la sua barra è aperta; `null` è quello della chat a colonna.
+  // Il testo di ogni scheda finché la sua barra è aperta; `null` è quello della chat a colonna. Senza scheda ancora, le
+  // lettere arrivate mentre la pagina nasceva sono della prima che si nomina.
   const bozze = new Map();
-  let scheda = null;
+  let scheda;
   // Chiusa con una domanda dentro: la volta dopo si può riprendere.
   let lasciato = '';
   let casella = false;
