@@ -8,7 +8,7 @@ sotto una versione uscita intanto, non è un rilievo.
 
 Il livello:
 
-- **3**: non risolve nella maggior parte dei casi, o introduce un problema più grave di quello che risolve. Sempre 3 un
+- **3**: non risolve nella maggior parte dei casi, o introduce un problema più grave. Sempre 3 un
   buco di sicurezza, una perdita di dati o Filo inutilizzabile con un'azione normale. Una **libreria di altri** che il
   ramo aggiunge senza il sì dell'owner (D-468) vale 3, senza `?`: si corregge togliendola, e se serve la chiede chi
   corregge.
