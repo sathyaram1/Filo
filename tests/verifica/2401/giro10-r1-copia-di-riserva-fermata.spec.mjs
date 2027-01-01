@@ -15,8 +15,7 @@ for (const { nome, shell, riga, nasce } of [
 ]) {
   test(`r1 ${nome}: con l'OK parte`, async ({ app, openTab }) => {
     const page = await openTab('filo://newtab/');
-    await conferma(page, { type: 'IMPOSTA_PREFERENZA', chiave: 'terminale', valore: 'on' });
-    await page.evaluate((s) => globalThis.SN_STORAGE?.saveSettings?.({ terminal: { shell: s } }), shell);
+    await app.evaluate((_e, s) => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true, shell: s } }), shell);
     const casa = cartellaTemporanea('filo-giro10-casa-');
     try {
       const dati = join(casa, '.config', 'Filo');
