@@ -1043,6 +1043,7 @@
       let nav = null;
       try { nav = performance.getEntriesByType('navigation')[0]; } catch (_) {}
       if (!nav || nav.type !== 'back_forward') return;
+      if (cambiati) cambiati.adotta(document.querySelectorAll('input, select'));
       for (const el of document.querySelectorAll('input, textarea')) {
         if (!campoDiTesto(el) || diRicerca(el) || !grande(el) || el.value === el.defaultValue) continue;
         aree.set(el, el.defaultValue);
