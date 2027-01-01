@@ -304,7 +304,7 @@
     }
     // { gesti: [{ t, come, nome, volte, nellIndirizzo }], testo, intorno }: nomi e testo della pagina, mai il valore di un campo.
     function stato() {
-      const g = giro;
+      const g = giro && !daSola(giro) ? giro : null;
       if (g) confronta(g);
       const gesti = fatti.map(({ form, ...x }) => x);
       if (g && g.cambiata) gesti.push({ t: g.t, come: g.come, nome: nome(g.el), volte: 1, nellIndirizzo: nuovaRicerca(g.da, indirizzo(g.el.ownerDocument)) });
