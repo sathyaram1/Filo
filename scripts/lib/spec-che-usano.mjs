@@ -1,12 +1,14 @@
-// Quali spec lancia finish:check per i file cambiati: quelli dell'area per nome, e quelli che usano il modulo seguendo
-// import, require e i percorsi passati a join/resolve (#2551). Un'area oltre la soglia non parte intera (#4168): la prova
-// main. Regole: tests/unit/specCheUsano.test.mjs e finishLocal.test.mjs.
+// Quali spec lancia finish:check, e stampa scripts/mappa-prove.mjs: quelli della mappa della suite che passano dalle righe
+// cambiate (#2502); dove lei non sa, quelli dell'area per nome e quelli che usano il modulo di rimando in rimando
+// (#2551), un'area larga non intera (#4168). Regole: tests/unit/specCheUsano.test.mjs e finishLocal.test.mjs.
 
 import { execFileSync } from './lanci-nascosti.cjs';
 import { readFileSync } from 'node:fs';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cambiatiSoloNeiCommenti } from './solo-commenti.mjs';
+import { ORDINE, SI_LANCIA, blocchiDelDiff, primaILegati, proveDelCambio } from './mappaProve.mjs';
+import { cambiDelDiff, git, sorgenteDellaMappa } from './mappaDelRamo.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -168,6 +170,11 @@ export function specsForChangedFiles(changed, tracked) {
   return [...specs];
 }
 
+/** Per un file, gli spec fra i tracciati che portano il suo nome; di un'area larga, solo quelli che lo nominano. PURA. */
+export function omonimeFra(tracked, soglia = SOGLIA_AREA) {
+  return (f) => { const area = specsForChangedFiles([f], tracked); return area.length > soglia ? cheNominano(f, area, soglia) : area; };
+}
+
 const JS = /\.(?:m|c)?js$/;
 const SPEC = /^tests\/[^/]+\.spec\.mjs$/;
 const IMPORT = /(?:\bimport|\bexport)\s[^'"`;]*?\bfrom\s*['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)|\bimport\s*['"]([^'"]+)['"]|\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
@@ -228,6 +235,15 @@ export function specCheUsano(changed, sorgenti) {
   return new Map([...new Set(changed)].map((f) => [f, usatoDa.get(f) || []]));
 }
 
+/** Per ogni file cambiato, `[file, area, partono]`: gli spec che porta per nome o per uso, e quelli che ne partono. PURA. */
+function areeDi({ changed, tracked, sorgenti, soglia = SOGLIA_AREA }) {
+  const vivi = new Set(tracked.map(senzaEstensione));
+  return [...specCheUsano(changed, sorgenti)].map(([f, uso]) => {
+    const area = [...new Set([...specsForChangedFiles([f], tracked), ...uso])].filter((s) => vivi.has(s));
+    return [f, area, area.length > soglia ? [...sempre(f), ...cheNominano(f, area, soglia)].filter((s) => vivi.has(s)) : area];
+  });
+}
+
 /**
  * La scelta: per ogni file cambiato gli spec che porta per nome o per uso, fra i tracciati. Se sono più di `soglia` ne
  * partono solo quelli che partono sempre e quelli che nominano il file; un altro file cambiato può comunque sceglierne
@@ -235,20 +251,16 @@ export function specCheUsano(changed, sorgenti) {
  * partono, e quanti in tutto restano a main.
  */
 export function scegliSpec({ changed, tracked, sorgenti, soglia = SOGLIA_AREA }) {
-  const vivi = new Set(tracked.map(senzaEstensione));
-  const perUso = specCheUsano(changed, sorgenti);
-  const specs = new Set();
-  const larghe = new Map();
-  for (const [f, uso] of perUso) {
-    const area = [...new Set([...specsForChangedFiles([f], tracked), ...uso])].filter((s) => vivi.has(s));
-    const larga = area.length > soglia;
-    if (larga) larghe.set(f, area);
-    for (const s of larga ? [...sempre(f), ...cheNominano(f, area, soglia)] : area) if (vivi.has(s)) specs.add(s);
-  }
+  return dalleAree(areeDi({ changed, tracked, sorgenti, soglia }), soglia);
+}
+
+function dalleAree(aree, soglia = SOGLIA_AREA) {
+  const specs = new Set(aree.flatMap(([, , partono]) => partono));
+  const larghe = aree.filter(([, area]) => area.length > soglia);
   return {
     specs: [...specs],
-    troppoLarghi: [...larghe].map(([file, area]) => ({ file, spec: area.length, lanciati: area.filter((s) => specs.has(s)).length })),
-    lasciati: [...new Set([...larghe.values()].flat())].filter((s) => !specs.has(s)).length,
+    troppoLarghi: larghe.map(([file, area]) => ({ file, spec: area.length, lanciati: area.filter((s) => specs.has(s)).length })),
+    lasciati: [...new Set(larghe.flatMap(([, area]) => area))].filter((s) => !specs.has(s)).length,
   };
 }
 
@@ -266,18 +278,87 @@ export function leggiSorgenti(root) {
   return sorgenti;
 }
 
+// `ls-files` e filtro in memoria: `--error-unmatch` stampava un errore per ogni spec inesistente, e sembrava un guasto.
+const specTracciati = (root) => git(['ls-files', '-z', 'tests/*.spec.mjs'], root).out.split('\u0000').filter(Boolean);
+
 /**
- * La scelta di scegliSpec sull'albero `root`, con in più i file che non scelgono perché cambiano solo nei commenti.
+ * La scelta con la mappa, una sola per finish:check, che lancia i livelli SI_LANCIA, e per lo strumento, che li stampa
+ * tutti. Dove la mappa conosce le funzioni di un file sceglie lei dalle righe cambiate; `regola` sono gli spec che mette
+ * la scelta per nome e uso: dei file che lei non conosce (nuovi, test, script, fogli di stile), di quelli che partono
+ * sempre, e fra gli spec che non ha mai visto; `area` il resto di un'area larga. `cambiati`: i soli file da guardare di
+ * `diff` (fatto da `primaDi`), anche quelli che lui non elenca; `interi`: file da prendere tutti.
  */
-export function specDellaScelta({ changed, base, root = ROOT }) {
-  // `ls-files` e filtro in memoria: `--error-unmatch` stampava un errore per ogni spec inesistente, e sembrava un guasto.
-  let tracked = [];
-  try {
-    tracked = execFileSync('git', ['ls-files', '-z', 'tests/*.spec.mjs'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }).split('\u0000').filter(Boolean);
-  } catch { /* senza git non c'è niente da scegliere */ }
+export function sceltaConLaMappa({ mappa, diff = '', primaDi = '', cambiati = null, interi = [], root = ROOT }) {
+  const { file: blocchi, nuovi, spostati, oggetti } = blocchiDelDiff(diff);
+  // Il diff può finire su un commit qualunque: il testo di dopo è quello che nomina lui, sul disco se git non ce l'ha.
+  const adesso = (f) => {
+    if (!oggetti.has(f)) return null;
+    const o = git(['cat-file', 'blob', oggetti.get(f)], root);
+    if (o.ok) return o.out;
+    try { return readFileSync(join(root, spostati.get(f) || f), 'utf8'); } catch { return null; }
+  };
+  const delDiff = [...blocchi.keys(), ...nuovi];
+  const voluti = new Set(cambiati || delDiff);
+  const salta = (f) => !voluti.has(f) && !voluti.has(spostati.get(f));
+  const file = [...new Set([...interi, ...voluti, ...delDiff.filter((f) => !salta(f))])];
+  const tracked = specTracciati(root);
+  const sorgenti = leggiSorgenti(root);
+  const { cambi, nota } = cambiDelDiff({ diff, primaDi, file: interi, salta, commitMappa: mappa.commit, root });
+  const daMappa = proveDelCambio(mappa, cambi, { sorgente: sorgenteDellaMappa(mappa, root), adesso, omonime: omonimeFra(tracked) });
+
+  const tempi = new Map(mappa.prove.map((p) => [p.spec, p.ms]));
+  const vivi = new Set(tracked);
+  const prove = new Map(daMappa.prove.filter((p) => vivi.has(p.spec)).map((p) => [p.spec, p]));
+  const aggiungi = (s, livello, f) => {
+    const spec = `${s}.spec.mjs`;
+    const c = prove.get(spec) || { spec, ms: tempi.get(spec) || 0, livello: 'file', peso: 0, file: [] };
+    if (!vivi.has(spec) || ORDINE[c.livello] < ORDINE[livello]) return;
+    prove.set(spec, { ...c, livello, peso: c.peso + 1, file: [...new Set([...c.file, f])] });
+  };
+  const conosce = (f) => Boolean(mappa.file[f]?.funzioni.length);
+  const note = file.filter(conosce);
+  const ignoti = note.length ? tracked.filter((s) => /^tests\/[^/]+$/.test(s) && !tempi.has(s)) : [];
+  const gruppi = [areeDi({ changed: file.filter((f) => !conosce(f)), tracked, sorgenti }), areeDi({ changed: note, tracked: ignoti, sorgenti })];
+  for (const f of note) for (const s of sempre(f)) aggiungi(s, 'regola', f);
+  for (const aree of gruppi) {
+    for (const [f, area, partono] of aree) {
+      for (const s of partono) aggiungi(s, 'regola', f);
+      for (const s of area) if (!partono.includes(s)) aggiungi(s, 'area', f);
+    }
+  }
+  const tutte = [...prove.values()].sort(primaILegati);
+  const toccati = new Set(tutte.flatMap((p) => p.file));
+  const contati = gruppi.map((aree) => dalleAree(aree));
+  return {
+    prove: tutte,
+    provati: file.filter((f) => toccati.has(f)),
+    senzaProve: file.filter((f) => /^(?:src|scripts|tests\/(?!unit\/))/.test(f) && !toccati.has(f)),
+    troppoLarghi: contati.flatMap((c) => c.troppoLarghi),
+    lasciati: contati.reduce((n, c) => n + c.lasciati, 0),
+    ignoti: ignoti.length,
+    nota,
+  };
+}
+
+/**
+ * La scelta sull'albero `root`, coi file che non scelgono perché cambiano solo nei commenti. Con la `mappa` della suite è
+ * quella di sceltaConLaMappa (#2502), senza è tutta per nome e uso.
+ */
+export function specDellaScelta({ changed, base, root = ROOT, mappa = null }) {
   const soloCommenti = cambiatiSoloNeiCommenti(changed, { base, root });
   const veri = changed.filter((f) => !soloCommenti.includes(f));
-  return { soloCommenti, ...scegliSpec({ changed: veri, tracked, sorgenti: leggiSorgenti(root) }) };
+  if (!mappa) return { soloCommenti, ...scegliSpec({ changed: veri, tracked: specTracciati(root), sorgenti: leggiSorgenti(root) }) };
+  const mb = git(['merge-base', base, 'HEAD'], root);
+  const primaDi = mb.ok ? mb.out.trim() : base;
+  const diff = git(['diff', '-U0', '--no-color', '--no-ext-diff', primaDi], root).out;
+  const scelta = sceltaConLaMappa({ mappa, diff, primaDi, cambiati: veri, root });
+  const nomi = (...livelli) => scelta.prove.filter((p) => livelli.includes(p.livello)).map((p) => senzaEstensione(p.spec));
+  return {
+    ...scelta,
+    soloCommenti,
+    specs: nomi(...SI_LANCIA),
+    daMappa: { specs: nomi('funzione', 'nome'), soloCaricano: nomi('larga', 'file'), ignoti: scelta.ignoti, nota: scelta.nota },
+  };
 }
 
 function elencoCorto(file, mostrati = 8) {
@@ -287,9 +368,9 @@ function elencoCorto(file, mostrati = 8) {
 /**
  * Perché la scelta degli spec è quella, quando non è ovvio: nessuno spec, un'area larga lasciata a main, o file tolti
  * perché cambiano solo nei commenti. Un lavoro sul server fa girare qui solo gli unit, e chi legge deve sapere perché
- * (#2425). PURA.
+ * (#2425). `provati`: i file di cui la mappa conosce le prove, anche se qui non ne parte nessuna. PURA.
  */
-export function motivoDellaScelta({ changed = [], soloCommenti = [], troppoLarghi = [], lasciati = 0, specs = 0 }) {
+export function motivoDellaScelta({ changed = [], soloCommenti = [], troppoLarghi = [], provati = [], lasciati = 0, specs = 0 }) {
   const tolti = soloCommenti.filter((f) => changed.includes(f));
   const larghi = troppoLarghi.filter((l) => changed.includes(l.file));
   const rigaLarghi = larghi.length
@@ -298,10 +379,13 @@ export function motivoDellaScelta({ changed = [], soloCommenti = [], troppoLargh
   const conLarghi = (riga) => [riga, rigaLarghi].filter(Boolean).join('\n');
   if (specs > 0) return conLarghi(tolti.length ? `▸ Cambiano solo nei commenti, e non scelgono spec: ${elencoCorto(tolti)}.` : '');
   if (!changed.length) return '▸ Nessuno spec da lanciare: il ramo non cambia file rispetto alla linea principale. Corro solo gli unit.';
-  const altri = changed.filter((f) => !tolti.includes(f) && !larghi.some((l) => l.file === f));
+  const nonDetti = changed.filter((f) => !tolti.includes(f) && !larghi.some((l) => l.file === f));
+  const aMain = nonDetti.filter((f) => provati.includes(f));
+  const altri = nonDetti.filter((f) => !aMain.includes(f));
   const parti = [
     ...(tolti.length ? [`${tolti.length} cambiano solo nei commenti (${elencoCorto(tolti)})`] : []),
-    ...(altri.length ? [`${tolti.length || larghi.length ? 'gli altri' : `tutti (${changed.length})`} non li prova nessuno spec (${elencoCorto(altri)})`] : []),
+    ...(aMain.length ? [`${aMain.length} li prova solo la suite su main (${elencoCorto(aMain)})`] : []),
+    ...(altri.length ? [`${tolti.length || larghi.length || aMain.length ? 'gli altri' : `tutti (${changed.length})`} non li prova nessuno spec (${elencoCorto(altri)})`] : []),
   ];
   return conLarghi(parti.length ? `▸ Nessuno spec da lanciare, corro solo gli unit: dei file cambiati, ${parti.join('; ')}.` : '▸ Nessuno spec da lanciare, corro solo gli unit.');
 }

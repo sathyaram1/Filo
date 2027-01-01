@@ -1,5 +1,5 @@
 // Protocollo filo://: serve pagine interne e asset dal disco (la tabella
-// host → cartella sta in filoHandler). Registrato standard+secure+fetch, quindi
+// host → cartella sta in percorsoFilo.js). Registrato standard+secure+fetch, quindi
 // non deve MAI servire un file fuori dalla root del progetto (filo://icone: dalla cartella dati).
 
 const { protocol, net } = require('electron');
@@ -9,10 +9,10 @@ const { pathToFileURL } = require('node:url');
 const { dentro } = require('./services/dentroCartella');
 const { cartellaDelGioco } = require('./giochi');
 const misure = require('./misure');
+const { percorsoFilo } = require('./percorsoFilo');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SRC = path.join(ROOT, 'src');
-const ASSETS = path.join(ROOT, 'assets');
 
 // CSP applicata ai soli documenti HTML serviti via filo:// (vedi filoHandler).
 const FILO_PAGE_CSP = [
@@ -135,33 +135,10 @@ async function filoHandler(request) {
     // I byte del video aperto nel lettore, dietro un gettone (#3491).
     if (host === 'video-aperto') return require('./services/lettoreVideo').risposta(request, rel);
 
-    let fsPath;
-    if (host === 'shell') {
-      fsPath = path.join(SRC, 'renderer', rel || 'shell.html');
-    } else if (host === 'newtab') {
-      // La home sta nella cartella dashboard: «newtab.html» è il nome che la regola <host>/<host>.html delle altre
-      // pagine fa scrivere, e deve aprire la home invece di un file che non c'è (#830.4).
-      const home = !rel || rel.toLowerCase() === 'newtab.html';
-      fsPath = path.join(SRC, 'pages', 'dashboard', home ? 'dashboard.html' : rel);
-    } else if (host === 'asset') {
-      fsPath = path.join(ASSETS, rel);
-    } else if (host === 'style') {
-      fsPath = path.join(SRC, 'styles', rel);
-    } else if (host === 'shared') {
-      fsPath = path.join(SRC, 'shared', rel);
-    } else if (host === 'src') {
-      // Il codice portato chiama chrome.runtime.getURL('src/...') e lo shim
-      // costruisce filo://src/..., che atterra qui.
-      fsPath = path.join(SRC, rel);
-    } else if (cartellaDelGioco(host)) {
-      // I giochi preinstallati (#1378) stanno fuori da src/, e non escono dalla loro cartella.
-      const cartella = cartellaDelGioco(host);
-      fsPath = path.join(cartella, rel || `${host}.html`);
-      if (!dentro(cartella, path.resolve(fsPath))) return new Response('Forbidden', { status: 403 });
-    } else {
-      // filo://<page>/<file?> → src/pages/<page>/<file or page.html>
-      fsPath = path.join(SRC, 'pages', host, rel || `${host}.html`);
-    }
+    // I giochi preinstallati (#1378) stanno fuori da src/, e non escono dalla loro cartella.
+    const gioco = cartellaDelGioco(host);
+    const fsPath = gioco ? path.join(gioco, rel || `${host}.html`) : path.join(ROOT, percorsoFilo(host, rel));
+    if (gioco && !dentro(gioco, path.resolve(fsPath))) return new Response('Forbidden', { status: 403 });
 
     const resolved = path.resolve(fsPath);
     if (!dentro(ROOT, resolved)) {
@@ -170,6 +147,8 @@ async function filoHandler(request) {
 
     const servito = (await paginaInPausa(resolved)) || resolved;
     misure.richiesta(servito);
+    // Nella suite la mappa prova → file sa così chi carica i fogli di stile e gli HTML (#2502).
+    if (process.env.FILO_COPERTURA) require('./copertura').servito(request.url);
     const media = await require('./services/rispostaAPezzi').risposta(request, servito);
     if (media) return media;
     const res = await leggi(servito);

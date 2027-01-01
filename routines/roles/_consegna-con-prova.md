@@ -24,5 +24,8 @@
 
 Prima di consegnare, in sottofondo: `npm run finish:check` e `node scripts/prova-test-nuovi.mjs` (i casi nuovi devono
 essere rossi senza il lavoro; quello che non lo è si corregge o si spiega nel criterio 1).
+`node scripts/mappa-prove.mjs` (pochi secondi) stampa, col tempo previsto, gli spec che `finish:check` lancia e sotto
+gli altri che passano dalle righe cambiate, e dice quanti la mappa non ne conosce. Fra gli altri lancia tu quelli del
+comportamento che hai cambiato, e aggiorna quelli rimasti indietro.
 Una funzione che si prova usandola si dà anche a `npm run test:prova -- --compito "<cosa deve riuscire a fare un
 utente>"`; la cartella che lascia va con la consegna, `--prova <cartella>`.
