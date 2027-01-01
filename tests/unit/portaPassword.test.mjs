@@ -142,6 +142,18 @@ test('dopo il sì: l’indirizzo, l’esportazione, il salvataggio nella cartell
   assert.deepEqual(f.s.gesti, ['scrivi barra', 'tasto barra', 'clic esporta', 'scrivi nome', 'clic ok']);
 });
 
+test('se Chrome riapre anche le finestre di prima, l’indirizzo va solo in quella vuota; senza una vuota, guidata', async () => {
+  const diPrima = { id: 8, pid: 1, applicazione: 'Google Chrome', titolo: 'Posta' };
+  const f = finestraFinta({ suSalva: (s) => { s.arrivato = true; } });
+  f.driver.windows = async () => ({ ok: true, finestre: f.s.aperta ? [diPrima, { ...diPrima, id: 9 }] : [] });
+  assert.equal((await esporta(f)).esito, 'fatto');
+  assert.ok(!f.s.gesti.some((g) => /di prima/.test(g)), f.s.gesti.join());
+  const g = finestraFinta();
+  g.driver.windows = async () => ({ ok: true, finestre: g.s.aperta ? [diPrima] : [] });
+  assert.equal((await esporta(g)).esito, 'guidata');
+  assert.deepEqual(g.s.gesti, []);
+});
+
 const CONFERMA = { id: 20, pid: 77, applicazione: 'CredentialUIBroker', titolo: 'Sicurezza di Windows' };
 for (const [nome, opz, esito, premuto] of [
   ['la conferma negata', { suExport: (s) => { s.altre = [CONFERMA]; setTimeout(() => { s.altre = []; }, 40); } }, 'rifiutata', true],
