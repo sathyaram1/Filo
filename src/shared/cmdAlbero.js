@@ -619,9 +619,17 @@
     if (n.tipo !== 'semplice') return null;
     return n.comando && !n.rimandi.length && n.assegna.every((a) => DI_LINGUA.test(a.nome) && !listeNelle([a.parola]).length) ? n.comando : n.testo;
   };
+  // Lo stesso senza redirezioni, che non dicono cosa un programma esegue. Ciò che entra da una sostituzione (`bash < <(curl …)`) arriva
+  // come da un tubo.
+  const senzaRimandi = (n) => {
+    if (n.tipo !== 'semplice') return testoDi(n);
+    const entrano = n.rimandi.filter((r) => r.op.startsWith('<') && r.documento === undefined && listeNelle([r.parola]).length);
+    const davanti = n.assegna.filter((a) => !DI_LINGUA.test(a.nome)).map((a) => `${a.nome}=${a.parola.scritta}`);
+    return [...entrano.map((r) => `echo ${r.parola.scritta} |`), ...davanti, ...n.parole.map((p) => p.scritta)].join(' ');
+  };
   // I soli comandi, uno per riga coi suoi tubi, senza parole della shell e variabili di lingua: cicli e condizioni valgono ciò
-  // che contengono.
-  function piatta(albero) {
+  // che contengono. `rimandi` falso: anche senza redirezioni.
+  function piatta(albero, rimandi) {
     const righe = [];
     const tutti = [];
     const scendi = (lista, prima, dopo) => {
