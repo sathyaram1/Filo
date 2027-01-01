@@ -9,6 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { absolutizeOutput, repoDelLavoro } from './lib/tools-pin.mjs';
 import { estremiDelLavoro, parteDelServer, ramoCorrente } from './lib/lettura-diff.mjs';
 import { cartellaDelServer } from './lib/ramo-server.mjs';
+import { limiteQui } from './lib/limite-sessione.mjs';
+import { minutiDelTetto, USCITA_A_META } from './lib/tetto-controlli.mjs';
+import { chiaveDelContenuto } from './lib/spec-verdi.mjs';
+import { cartellaGit, memoriaDeiGiri, soloTesto, testoNominato } from './lib/memoria-prova-nuovi.mjs';
 import { PROVE_SERVER, provaTestNuovi, testoDellaProva, VERSIONE } from './lib/prova-test-nuovi.mjs';
 
 const USO = 'node scripts/prova-test-nuovi.mjs [--base <sha>] [--server <clone>] [--json]';
