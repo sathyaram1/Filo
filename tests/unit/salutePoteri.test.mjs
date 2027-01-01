@@ -33,6 +33,16 @@ test('entra solo l\'elenco chiuso: un comando, un indirizzo o una chiave scritti
     { id: 'i', tipo: 'indietro', inf: '..\\a.inf' }, { id: 'i', tipo: 'indietro', inf: 'machine.inf' },
   ]) assert.throws(() => passo(v), /non ammesso/, JSON.stringify(v));
   assert.throws(() => passo(opera, { mio: true }), /non ammesso/, 'senza poteri si tocca solo ciò che è dell\'utente');
+  for (const chiave of ['Mirror\'s Edge', 'TCP/IP Booster']) assert.equal(passo({ ...opera, chiave }).chiave, chiave, 'un nome vero non ferma il giro');
+  // Di un driver completato dal riavvio il pacchetto nuovo lo legge il copione: qui deve sapere da cosa si torna.
+  assert.equal(passo({ id: 'i', tipo: 'indietro', inf: '', hw: 'PCI\\A', prima: 'oem1.inf' }).prima, 'oem1.inf');
+  assert.throws(() => passo({ id: 'i', tipo: 'indietro', inf: '', hw: 'PCI\\A' }), /non ammesso/);
+});
+
+test('di un programma tolto, la cartella rimasta coi file dentro non si cancella', () => {
+  const { copione } = scripts();
+  assert.match(copione, /function Resti[\s\S]{0,200}\[IO\.Directory\]::Delete\(\$d\)/, 'così cancella solo una cartella vuota');
+  assert.doesNotMatch(copione, /Delete\(\$d, *\$true\)|Remove-Item -LiteralPath \$d\b/);
 });
 
 // Il processo finto: legge nel file lanciato la pipe e il segno, come quello vero.
