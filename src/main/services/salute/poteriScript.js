@@ -300,11 +300,24 @@ function Bios($d) {
 }
 function Indietro($d) {
   $prima = LeggiDriver $d.hw
-  $c = Esegui ([IO.Path]::Combine($sistema, 'pnputil.exe')) ('/delete-driver ' + $d.inf + ' /uninstall /force') ([int]$d.limite) $null
+  $inf = [string]$d.inf
+  if (-not $inf) {
+    if (($null -eq $prima) -or ($prima.inf -notmatch '^oem\d{1,5}\.inf$') -or ($prima.inf -eq $d.prima)) { return @{ ok = $false; causa = 'cambiato' } }
+    $inf = $prima.inf
+  }
+  $c = Esegui ([IO.Path]::Combine($sistema, 'pnputil.exe')) ('/delete-driver ' + $inf + ' /uninstall /force') ([int]$d.limite) $null
   if ($c) { return @{ ok = $false; causa = $c } }
   $null = Esegui ([IO.Path]::Combine($sistema, 'pnputil.exe')) '/scan-devices' 120 $null
   $ora = LeggiDriver $d.hw
-  @{ ok = $true; letto = (($null -ne $ora) -and ($ora.inf -ne $d.inf)); ora = $ora; prima = $prima }
+  @{ ok = $true; letto = (($null -ne $ora) -and ($ora.inf -ne $inf)); ora = $ora; prima = $prima }
+}
+# Un driver messo nel frattempo da altri non si copre con quello trovato prima: potrebbe essere più vecchio.
+function DriverDiWindows($d) {
+  $c = LeggiDriver $d.hw
+  if (($null -ne $c) -and $d.prima -and ($c.versione -ne $d.prima) -and ($c.versione -ne $d.nuova)) { return @{ ok = $false; causa = 'cambiato' } }
+  $r = InTempo $PS_WU $d ([int]$d.limite)
+  if ($r.ok) { $r.ora = LeggiDriver $d.hw }
+  $r
 }
 
 function Fai($m) {
