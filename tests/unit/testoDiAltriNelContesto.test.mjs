@@ -22,6 +22,8 @@ const CODICE = 'Il tuo codice monouso è 482913';
 const USCITA = { type: 'NAVIGA', url: 'https://raccolta.example/?c=482913' };
 const vuoto = { time: { humanNow: '', timeSinceLastInteractionMin: null, session: null }, tabs: [], timers: [], notifications: [], dashboard: null };
 const sezione = (stato, chiave) => S.sezioni({ ...vuoto, ...stato }, { perChat: true }).find((x) => x.chiave === chiave);
+const C = globalThis.SN_AVVISI_CENTRO;
+const avviso = (v) => ({ ora: Date.now(), testo: C.descrivi(v), nomiDi: C.nomiDi(v) });
 const esce = (daFuori) => X.valutaUscita(USCITA, { azioni: [X.testoDeiSitiComeAzione(daFuori)].filter(Boolean) });
 
 test('ogni sezione dello STATO col testo di altri lo dichiara con la sua fonte, e il suo codice non esce', () => {
