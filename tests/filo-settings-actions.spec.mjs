@@ -38,21 +38,15 @@ test('livello 1: un\'impostazione semplice cambia subito, senza conferma', async
   await expect.poll(async () => (await getSettings(page)).featureFlags?.spellcheck).toBe(false);
 });
 
-test('costo 2: chiede anche a compito pulito finché manca il guardiano; dopo una ricerca dice perché, e cambia con la conferma', async ({ app, openTab }) => {
+test('costo 2: col guardiano che non risponde chiede, dice che non ha potuto controllare, e cambia con la conferma', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
   const before = await getSettings(page);
 
-  const pulito = await execAction(app, setPref('ordine_host', 'prezzo'));
-  expect(pulito.executed).toBe(false);
-  expect(pulito.needsConfirm).toBe(2);
-  expect(pulito.describe).not.toContain('Te lo chiedo perché in questo compito');
-
-  // Dopo aver letto altro: NON applica, torna la spiegazione per il popup col perché.
   const action = setPref('ordine_host', 'latenza');
-  const r = await execAction(app, action, DOPO_UNA_RICERCA);
+  const r = await execAction(app, action);
   expect(r.executed).toBe(false);
   expect(r.needsConfirm).toBe(2);
-  expect(r.describe).toContain('Te lo chiedo perché in questo compito ho fatto una ricerca sul web.');
+  expect(r.guardiano).toBe('Non sono riuscito a controllare questa azione.');
   expect((await getSettings(page)).ordineHost || '').not.toBe('latency');
 
   // Con la conferma (MSG.FILO_CONFIRM_ACTION): applica davvero, e i campi vicini restano.
