@@ -528,7 +528,7 @@
         return !spostano([v]) && listeDi(v.tubo[0]).every(scorri);
       }
       if (v.sfondo || !v.tubo.every(semplice)) return false;
-      out.push(v.tubo.map((n) => prepara(n, statoDa(c)).raw));
+      out.push(v.tubo.map((n) => inChiaro(prepara(n, statoDa(c)).raw)));
       return true;
     });
     try { return scorri(leggiPosix(cmd, { dash: !!c.senzaAnsi })) ? out : null; } catch (e) { if (e instanceof NonSiLegge) return null; throw e; }
