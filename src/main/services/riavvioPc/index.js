@@ -248,7 +248,7 @@ async function righeDi(f, programmi, rit) {
   programmi.forEach((g, i) => righe.push({
     id: g.chiave, programma: true, rischio: g.lavora, icona: icone[i],
     testo: g.lavora ? `${g.nome} sta lavorando: chiudendolo ${SI_INTERROMPE}` : g.nome,
-    coda: g.documenti.length ? g.documenti.map(R().nomeFile).join(', ') : da === 'solo' ? '' : 'torna senza documento',
+    coda: g.documenti.length || !g.senza ? R().codaDi(g) : 'torna senza documento',
     titolo: g.documenti.length ? g.documenti.join('\n') : g.titoli.join('\n') || g.nome,
   }));
   return righe.sort((a, b) => Number(!!b.rischio) - Number(!!a.rischio));
