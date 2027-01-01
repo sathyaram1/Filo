@@ -214,8 +214,9 @@ test('ESEGUI_COMANDO (#146.6): il costo dipende dal comando, classificato dal re
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd ..' }), 0);
   // ma un `cd` con metacaratteri (sostituzione/concatenazione) no: dentro c'è una cancellazione per sempre, 4.
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd $(rm -rf x)' }), 4);
-  // Modifica recuperabile → 2 (popup); le dipendenze del progetto lanciano i loro programmi → 3.
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'git push' }), 2);
+  // Modifica recuperabile → 2; ciò che arriva ad altri, e le dipendenze che lanciano i loro programmi → 3.
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'mkdir nuova' }), 2);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'git push' }), 3);
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'npm install' }), 3);
   // Cancellare senza cestino → 4, come ELIMINA_FILE per sempre (#1840); non riconosciuto → 3.
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'rm -rf build' }), 4);
