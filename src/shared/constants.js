@@ -1951,7 +1951,7 @@
     opzioniRicercaFilo,
     RISCHIO_STRUMENTI_SVILUPPO,
     ANTEPRIMA_SCHEDE_LIMITI, ritardoAnteprimaSchede,
-    AGGIORNAMENTI_ORE, oreControlloAggiornamenti,
+    AGGIORNAMENTI_ORE, oreControlloAggiornamenti, AGGIORNAMENTI_FERMO_MINUTI, minutiFermoAggiornamenti,
     SCRIVI_FILA_MODI, scriviNellaFila, CTRL_TAB_MODI, CTRL_TAB_LIMITI, ctrlTab,
     POSTA_LIMITI,
     FILO_PARLA_DOWNLOAD_MIN,
