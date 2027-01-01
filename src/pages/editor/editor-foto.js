@@ -250,7 +250,7 @@
           passo: (delta) => passo(img, delta),
           tocca: () => false,
           scoperti: () => (proposte ? proposte.scoperti() : null),
-          esci: () => { lascia(); return true; },
+          esci: () => { if (pannello.aperto() && !pannello.tiene()) pannello.chiudi(); else lascia(); return true; },
         });
         sessioni.set(img, s);
       }
