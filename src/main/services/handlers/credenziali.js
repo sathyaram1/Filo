@@ -90,11 +90,12 @@ async function leggiCsv(file) {
   };
 }
 
-let altraTolta = null; // { id, altra }: l'ultima tolta, per «Annulla». La pagina non la vede.
+let altraTolta = null; // { id, altra, posto }: l'ultima tolta, per «Annulla». La pagina non la vede.
 
-const altraDi = (id) => {
+const altraDi = (id, quale) => {
   const x = cassaforte().trova('accessi', id);
-  return x && x.altra ? x.altra.password : '';
+  const a = x && (x.altre || []).find((v) => v.id === quale);
+  return a ? a.password : '';
 };
 const SPARITA = { ok: false, code: 'assente', error: 'Quella password non c’è più.' };
 
