@@ -324,10 +324,18 @@ const inLavoro = () => stato.piani.some((p) => p.stato === 'lavoro');
 
 // Un sì dato molto dopo: si rilegge. Se il piano di adesso toglie cose che il messaggio non diceva, serve un altro sì.
 async function rileggi(p) {
-  const l = mostrabile(await guarda({ chiesto: p.chiesto }));
   const prima = new Map(p.piano.voci.map((v) => [v.id, v]));
-  p.lettura = ridotta(l);
+  const [letta, o] = await Promise.all([p.genere ? null : guarda({ chiesto: p.chiesto }), p.genere === 'programmi' ? null : offerte({ chiesto: true, entro: ATTESA_OFFERTE_MS, aspetta: p.genere === 'bios' || p.piano.voci.some((v) => SS().DEL_SISTEMA.has(v.tipo)) })]);
   p.ts = _dip.adesso();
+  if (p.genere) {
+    // Un programma lo ricontrolla per nome chi lo toglie; un BIOS si propone di nuovo solo se è ancora quello giusto.
+    if (p.genere === 'bios') p.piano.voci = [SS().aggiornamenti(o || {}).bios].filter(Boolean);
+    if (p.genere === 'bios' && p.piano.voci.length) p.testo = SS().testoBios(p.piano.voci[0]);
+    return p.piano.voci.every((v) => prima.has(v.id));
+  }
+  const l = mostrabile({ ...letta, offerte: o });
+  await Passi.prepara(l, { dip: _dip, scelte: await normale(config), aggressivi: (p.giudizio && p.giudizio.aggressivi) || [], nominati: p.nominati || [] });
+  p.lettura = ridotta(l);
   p.eliminabili = null;
   ricomponi(p);
   return p.piano.voci.every((v) => { const x = prima.get(v.id); return x && (x.subito || !v.subito) && (v.peso || 0) <= (x.peso || 0) * 1.1 + 50 * 1024 ** 2; });
