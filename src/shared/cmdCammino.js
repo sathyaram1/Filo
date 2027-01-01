@@ -173,7 +173,7 @@
         for (const [s, cs] of dopo) {
           const mossi = dopoIlCambio(n, s, cs, da);
           // Verso una cartella che non si sa qual è può essere riuscito: conta quella di prima.
-          ok.push(...mossi.filter((x) => !x.rimasta || cs.every((c) => c === s.c)));
+          ok.push(...mossi.filter((x) => !x.rimasta || cs.every((c) => c === s.c || (c.soloDentro && !s.c.soloDentro))));
           ko.push(...mossi.filter((x) => x.rimasta));
         }
         return { ok: unisci(ok), ko: unisci(ko) };
