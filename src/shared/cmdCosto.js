@@ -556,7 +556,9 @@
       for (const t of tappe) {
         const p = prima(t);
         const daQui = String(t).toLowerCase();
-        const dopoIlProgramma = daQui.slice(daQui.indexOf(p.prog) + p.prog.length);
+        const dopo = daQui.slice(daQui.indexOf(p.prog) + p.prog.length);
+        const parole = dopo.trim().split(/\s+/);
+        const dopoIlProgramma = diSh(p.prog) ? parole.slice(opzioniDiSh(parole, 0).fine).join(' ') : dopo;
         const interprete = P.eInterprete(p.prog) || ESEGUE_IL_TESTO.has(p.prog);
         // `-o` vuole un nome dopo di sé: saltate le opzioni, la sostituzione è la prima parola.
         const opzioni = /^(?:\s+(?:(?:[-+][a-z]*o|--(?:rc|init-)file)\s+[^\s<$`(-]\S*|[-+][\w-]+(?=\s)))*/i.exec(dopoIlProgramma)[0];
