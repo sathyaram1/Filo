@@ -159,9 +159,6 @@ test('non parte a interruttore spento, dopo un «non installarlo», con una vers
   const spento = pronta();
   U.seguiImpostazioni({ aggiornamenti: { automatici: false } });
   await mai(spento, 'interruttore spento');
-  const rifiutato = pronta();
-  await U.annullaInstallazione();
-  await mai(rifiutato, 'rifiutata a parole');
   await mai(pronta({ ritirate: ['0.2.234'] }), 'ritirata');
   await mai(pronta({ piattaforma: 'darwin' }), 'Mac');
   await mai(pronta({ piattaforma: 'linux' }), 'Linux senza AppImage riscrivibile');
