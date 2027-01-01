@@ -508,7 +508,7 @@
     const tutte = alberi(senza, c).map((lista) => lista && piatta(lista, senza));
     return tutte.every(Boolean) ? tutte : null;
   }
-  function piatta(albero, intera) {
+  function piatta(albero) {
     const righe = [];
     const cicli = new Map();
     let aTratti = false;
