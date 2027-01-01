@@ -44,7 +44,7 @@ const senzaNote = ({ notes, risposta, sollecitato }, t, o) => (notes.length || r
 // Il punto per cui passa ogni testo di risposta che resta in chat o va in archivio: finita, fermata, fallita (#868.6,
 // #868.13). I collegamenti che il modello non avrebbe aperto senza un OK lo chiedono al clic; senza giudizio, tutti (#1505).
 async function giudicaCollegamenti(T, testo, fontiDelTesto = []) {
-  const { sender, azioniViste, provenienza, fontiLette, paroleUtente, domandaDiAdesso, richiesta, renderedActions } = T;
+  const { sender, azioniViste, provenienza, paroleUtente, domandaDiAdesso, richiesta, renderedActions } = T;
   try {
     const linkDaConfermare = await linkCheChiedonoOk(testo, {
       sender, contesto: azioniViste, provenienza, fontiLette, parole: paroleUtente, domanda: domandaDiAdesso, richiesta,
