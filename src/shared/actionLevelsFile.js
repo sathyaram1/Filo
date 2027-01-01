@@ -100,13 +100,10 @@
         return n === 1 ? 'Rinominato un file (si rimette com\'era con «Annulla»)' : `Rinominati ${n} file (si rimettono com'erano con «Annulla»)`;
       },
     },
-    // #1909 — cancellare un file del computer vuol dire spostarlo nel cestino: si rimedia, costo 2, e chiede sempre con
-    // un clic (fuori perimetro). Il «per sempre» non si recupera: costo 4. I file li trova il main (`_file`) prima del
-    // gate, mai il modello.
+    // #1909 — cancellare un file del computer vuol dire spostarlo nel cestino: si rimedia, costo 2. Il «per
+    // sempre» non si recupera: costo 4. I file li trova il main (`_file`) prima del gate, mai il modello.
     ELIMINA_FILE: {
-      costo: (a) => (perSempre(a) ? 4 : 2),      dove: (a) => (perSempre(a) ? 'Senza «per sempre» Filo sposta i file nel cestino, da dove si svuotano a mano.' : ''),
-      perimetro: () => false,
-      perchePerimetro: 'Te lo chiedo sempre, prima di toccare i tuoi file.',
+      costo: (a) => (perSempre(a) ? 4 : 2),
       describe: (a) => descriviEliminazione(a),
       // Senza i nomi: vengono dal disco, e questa frase torna al modello fuori dal recinto. Li dicono riga e bottone.
       describeDone: (a) => {
