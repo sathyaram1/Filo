@@ -127,7 +127,7 @@ test('un indirizzo che porta fuori i dati della memoria chiede l\'OK prima di sc
   const url = 'https://www.youtube.com/watch?v=Ytv8CmYK12c&d=Mario_Rossi_Bologna';
   const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
   for (const azione of [{ type: 'TRASCRIVI_MEDIA', url }, { type: 'RITAGLIA_VIDEO', url, pezzi: ['0:01-0:04 Fuori'] }]) {
-    const r = await app.evaluate((_e, { azione, opts }) => globalThis.SN_EXECUTE_FILO_ACTION(azione, opts), { azione, opts: DOPO_UNA_RICERCA });
+    const r = await app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a, {}), azione);
     expect(r.executed, azione.type).toBe(false);
     expect(r.needsConfirm, azione.type).toBeTruthy();
     expect(String(r.describe || ''), azione.type).toContain(url);
