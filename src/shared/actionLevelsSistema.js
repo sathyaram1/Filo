@@ -102,11 +102,8 @@
     },
     // #4268 — toccare il computer chiede il sì col testo del piano davanti; togliere dal piano, fermare e rimettere no.
     SALUTE_COMPUTER: {
-      campo: null,
       costo: (a) => ({ guarda: 0, stato: 0, spazio: 0, trovati: 0, leggi_tutto: 0, sistema: 2 }[String((a && a.operazione) || '')] ?? 1),
-      // I nomi dei programmi li sceglie chi li fa.
-      fonte: (a, out) => ([...(out.nomi || []), ...(out.lasciati || [])].length
-        ? { classe: 3, campo: null, chiave: 'sistema:avvii', motivo: 'ho letto i nomi dei programmi che partono da soli, che non hai scritto tu' } : null),
+      consenso: (a) => (String((a && a.operazione) || '') === 'sistema' ? 'Te lo chiedo sempre, col piano davanti.' : ''),
       describe: (a) => {
         const op = String((a && a.operazione) || '');
         const nome = cit((a && (a.nome || a.gruppo)) || 'qualcosa');

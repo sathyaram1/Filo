@@ -5,7 +5,8 @@
   'use strict';
 
   // La scala dei costi di src/shared/autonomia.js. `account`: un'altra applicazione riceve l'accesso a un account dell'utente.
-  const COSTI = Object.freeze({ naviga: 0, carrello: 1, invio: 3, accesso: 3, acquisto: 4, account: 4 });
+  // `ignoto` è il pulsante che Filo non riconosce (#3783): può fare qualunque cosa.
+  const COSTI = Object.freeze({ naviga: 0, carrello: 1, ignoto: 3, invio: 3, accesso: 3, acquisto: 4, account: 4 });
 
   const norma = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '')
     .toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
@@ -17,11 +18,91 @@
     accesso: /\b(accedi|accesso|login|log ?in|sign ?in|autenticati|continua con (google|apple|facebook|microsoft|github)|continue with (google|apple|facebook|microsoft|github))\b/,
     invio: /\b(invia(re)?|crea(re)?|pubblica(re)?|registrati|registrazione|iscriviti|conferma(re)?|prenota(re)?|salva(re)?|elimina(re)?|cancella(re)?|rimuovi|disiscriviti|send|submit|create|post|publish|sign ?up|register|book|reserve|save|delete|remove|confirm|unsubscribe|manda(re)?|inoltra(re)?|rispondi|reply|senden|absenden|abschicken|einreichen|antworten|veroffentlichen|bestatigen|speichern|envoyer|envoyez|soumettre|repondre|publier|publiez|confirmer|confirmez|enregistrer|enviar|mandar|responder|publicar|confirmar|guardar|salvar)\b/,
   });
-  const DA_ACCOUNT = /\b((continua|accedi|entra|registrati|continue|log ?in|sign ?(in|up)) (con|with) (google|apple|facebook|microsoft|github)|autorizza(re)?|consenti (l')?accesso|authori[sz]e|(allow|grant) access)\b/;
-  // Quello che cancella può non recuperarsi, o togliere solo un filtro: dalla scritta non si sa.
-  const CANCELLA = /\b(elimina(re)?|cancella(re)?|rimuovi|delete|remove)\b/;
-  // Un pulsante che si limita a mostrare: su tutti gli altri che nessuna regola riconosce il codice non sa cosa succede.
-  const MOSTRA = /^(riproduci|play|pausa|pause|menu|cerca|search|chiudi|close|indietro|back|(mostra|vedi|leggi|show|see|read|view)( di piu| altro| altri| tutto| tutti| tutte| meno| more| all| less)?)$/;
+  const DA_ACCOUNT = /\b((continua|accedi|entra|registrati|continue|log ?in|sign ?(in|up)) (con|with) (google|apple|facebook|microsoft|github)|consenti (l')?accesso|(allow|grant) access)\b/;
+  // Le azioni verso altri che pesano come un invio: la conferma le nomina in italiano, la scritta resta quella del sito.
+  const VERBI = Object.freeze([
+    ['Autorizzare', /\b(autorizza(re)?|autorizzo|authori[sz]e|grant|autorisieren|freigeben|autoriser|autorisez|autori[sz]ar)\b/],
+    ['Trasferire', /\b(trasferisci|trasferire|transfer|ubertragen|uberweisen|transferer|transferez|transferir)\b/],
+    ['Condividere', /\b(condividi|condividere|share|teilen|partager|partagez|compartir|compartilhar)\b/],
+    ['Approvare', /\b(approva(re)?|approve|genehmigen|approuver|approuvez|aprobar|aprovar)\b/],
+    ['Disattivare', /\b(disattiva(re)?|disabilita(re)?|deactivate|disable|(turn|switch) off|deaktivieren|ausschalten|desactiver|desactivez|desactivar|desativar)\b/],
+    ['Eliminare', /\b(elimina(re)?|cancella(re)?|rimuovi|delete|remove|erase|loschen|entfernen|supprimer|supprimez|effacer|eliminar|borrar|excluir|apagar|remover)\b/],
+  ]);
+  const verboDi = (scritta) => (VERBI.find(([, r]) => r.test(scritta)) || [''])[0];
+  // Davanti ai campi di una carta questi concludono il pagamento, come «Conferma».
+  const CONCLUDE_IL_PAGAMENTO = Object.freeze(['Autorizzare', 'Approvare', 'Trasferire']);
+  // Quanto è grave lo rivede il guardiano (costo da 2 a 4): un pulsante non riconosciuto, e un verbo che può togliere un
+  // filtro o un account intero, spostare una foto o dei soldi.
+  const gravitaIncerta = (g) => !!g && (g.genere === 'ignoto' || (!!g.verbo && g.verbo !== 'Condividere'));
+
+  // Le scritte che cambiano solo ciò che si vede (#3783): valgono intere, mai come pezzo di un'altra, perché tutto ciò che
+  // non sta qui chiede. Un complemento con «a», «e» o «con» può dire a chi si mostra, o un'altra azione.
+  const UN = "(?:il |lo |la |i |gli |le |l'|un |una |un'|the |a |an |your |die |der |das |le |les |el |los |las |o |os |as )?";
+  const CON_COSA = "(?: (?!(?:e|ed|o|a|ai|al|agli|alle|con|and|or|to|with|und|oder|an|mit|et|ou|avec|y|con|com)\\b|pubblic|public|everyone|interess|interest|&|\\+)\\S+){0,8}";
+  const DI_VISTA = '(?:pagina|passo|passaggio|mese|giorno|settimana|anno|foto|immagine|video|episodio|capitolo|slide|scheda|page|step|month|day|week|year|photo|image|picture|episode|chapter|seite|schritt|monat|tag|woche|jahr|bild|etape|mois|jour|semaine|annee|paso|mes|dia|semana|ano|imagen|imagem)';
+  const PASSO = '(?:avanti|indietro|successiv[oa]|precedente|seguente|prossim[oa]|next|previous|prev|back|forward|weiter|zuruck|nachste[rsn]?|vorherige[rsn]?|suivante?|retour|siguiente|anterior|atras|volver|proxim[oa]|seguinte|voltar)';
+  const RIQUADRO = '(?:finestra|menu|avviso|banner|popup|pop-up|riquadro|pannello|barra|notifica|messaggio|galleria|video|annuncio|dialog|dialogue|window|modal|panel|sidebar|notification|message|gallery|ad|fenster|meldung|fenetre|ventana|aviso|janela)';
+  // Cosa si chiede prenotando: quanti, quando, dove. Una scelta così si cambia finché non parte la richiesta.
+  const QUANTI = '(?:person[ae]|ospit[ei]|adult[io]|bambin[io]|nott[ei]|post[io]|camer[ae]|quantita|guests?|people|adults?|nights?|children|rooms?|quantity)';
+  const MESE = '(?:gen(?:naio)?|feb(?:braio|ruary)?|mar(?:zo|ch)?|apr(?:ile?)?|mag(?:gio)?|giu(?:gno)?|lug(?:lio)?|ago(?:sto)?|set(?:tembre)?|ott(?:obre)?|nov(?:embre|ember)?|dic(?:embre)?|jan(?:uary)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|dec(?:ember)?)';
+  const SETTIMANA = '(?:lun(?:edi)?|mar(?:tedi)?|mer(?:coledi)?|gio(?:vedi)?|ven(?:erdi)?|sab(?:ato)?|dom(?:enica)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)';
+  const STATO = '(?:,? (?:non )?(?:disponibile|available|selezionat[oa]|selected|oggi|today))';
+  const LIBERO = `${STATO}*`;
+  const SCEGLI = '(?:(?:scegli|seleziona|choose|select) )?';
+  const ORARIO = '\\d{1,2}[:.]\\d{2}';
+  const SI_SCEGLIE = `(?:scegli|seleziona|select|choose) ${UN}(?:data|date|giorn[oi]|day|or[ae]|orari[oo]?|time|turno|tavolo|table|seats?|taglia|size|colore|colou?r|file|lingua|language|paese|country|citta|city|negozio|store|sede|${QUANTI})`;
+  // Un filtro si mette e si toglie quante volte si vuole; «elimina il filtro» può essere la regola di una casella di posta.
+  const IL = "(?: tutt[ie]| all| tous| todos)?(?: i| il| la| gli| le| the| les| los| os)?";
+  const FILTRI = new RegExp(`^(?:${[
+    `(?:applica|apply|rimuovi|togli|svuota|cancella|azzera|reimposta|ripristina|pulisci|resetta|remove|clear|reset|appliquer|reinitialiser|effacer|aplicar|borrar|limpiar|restablecer|quitar|limpar)${IL} (?:filtr[oi]|filters?|filtres?|filtros?)${CON_COSA}`,
+    `(?:svuota|cancella|azzera|reimposta|clear|reset)${IL} (?:ricerca|search)`, `(?:svuota|azzera|reimposta|deseleziona|clear|reset)${IL} (?:selezione|selection)`,
+    '(?:alle )?filter (?:anwenden|zurucksetzen|loschen|entfernen)',
+  ].join('|')})$`);
+  const INNOCUE = new RegExp(`^(?:${[
+    PASSO, `${UN}${PASSO} ${DI_VISTA}`, `${DI_VISTA} ${PASSO}`, `(?:vai ${PASSO}|(?:continua|continue|continuer|continuar|prosegui|fortfahren)|vai|go)`,
+    `(?:vai (?:a|al|alla|all'|alle|ai|agli)|torna(?: (?:a|al|alla|all'|alle|ai|agli|indietro|su))?|go to|back to|return to|scroll to|zuruck zu[mr]?|retour (?:a|au|aux)|volver (?:a|al)|voltar (?:a|ao|para))${CON_COSA}`,
+    `(?:pagina|page|seite) \\d+(?: (?:di|of|von|de|sur) \\d+)?`,
+    `(?:chiudi|close|dismiss|schliessen|fermer|cerrar|fechar)(?: ${UN}(?:this |questo |questa )?${RIQUADRO})?`,
+    `(?:salta|skip)(?: (?:intro|introduzione|annuncio|ad|ads))?|no|non ora|not now|piu tardi|(?:maybe )?later|no,? grazie|no,? thanks|ho capito|capito|got it`,
+    `(?:mostra(?:mi)?|vedi|visualizza|guarda|leggi|scopri|scorri|nascondi|espandi|comprimi|riduci|ingrandisci|rimpicciolisci|cerca|trova|filtra|ordina per|confronta|riproduci|ascolta|scarica|stampa|show|view|see|read|discover|learn|hide|expand|collapse|zoom|search|find|filter|sort by|compare|play|watch|listen|download|print|anzeigen|ansehen|lesen|ausblenden|suchen|herunterladen|abspielen|afficher|voir|lire|masquer|rechercher|chercher|telecharger|ver|leer|mostrar|ocultar|buscar|descargar|reproducir|ler|esconder|baixar|procurar|pesquisar|reproduzir)${CON_COSA}`,
+    `(?:carica|load|charger|cargar|carregar) (?:altr[aeio]|di piu|ancora|more|plus|mas|mais)${CON_COSA}|mehr (?:anzeigen|laden)|weiterlesen`,
+    `(?:apri|open|toggle|offnen|ouvrir|abrir) ${UN}(?:menu|mappa|filtri|calendario|dettagli|galleria|navigazione|map|filters|calendar|details|gallery|navigation)(?: di navigazione| principale| menu)?`,
+    `(?:verifica|controlla) (?:la )?disponibilita|check availability`,
+    `(?:aumenta|diminuisci|increase|decrease) ${UN}(?:(?:numero|number) (?:di |of )?)?${QUANTI}`, `\\d+\\+? ${QUANTI}`, `${SI_SCEGLIE}${CON_COSA}`,
+    `(?:ore |alle )?${ORARIO}(?: ?(?:am|pm)| disponibile| \\d+ (?:posti|tavoli))?`, '(?:eu |it )?(?:x{0,3}s|m|x{0,4}l)',
+    `\\d{1,2}${STATO}+`, `${SCEGLI}${SETTIMANA}\\.?,? ?\\d{1,2}(?: ${MESE}\\.?)?(?: \\d{4})?${LIBERO}`, `${SCEGLI}\\d{1,2} ${MESE}\\.?(?: \\d{4})?${LIBERO}`,
+    // «Set» in inglese è «imposta».
+    `${SCEGLI}(?:${SETTIMANA}\\.?,? ?)?(?!set\\b)${MESE} \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?${LIBERO}`, `(?!set$)${MESE}(?: \\d{4})?`,
+    'colazione|brunch|pranzo|aperitivo|cena|mattin[ao]|pomeriggio|sera|breakfast|lunch|dinner|morning|afternoon|evening|stasera',
+    "dehors|terrazz[ao]|giardino|veranda|interno|esterno|all'(?:aperto|interno|esterno)|al (?:chiuso|coperto)|sala(?: interna| esterna| principale)?|indoors?|outdoors?|inside|outside|terrace|patio",
+    'continua (?:come ospite|senza (?:registrar(?:mi|si|ti)|account))|continue as (?:a )?guest',
+    '(?:i |le )?(?:piu|meno) (?:recenti|vecchi|vecchie|rilevanti|popolari|venduti|votati|economici|cari)|(?:prezzo )?(?:crescente|decrescente)|newest|oldest|most (?:recent|relevant|popular)',
+    'pausa|pause|riprendi|muto|mute|unmute|volume|schermo intero|esci da(?:llo)? schermo intero|(?:exit )?full ?screen|vollbild|plein ecran|pantalla completa|tela cheia|replay|rivedi|sottotitoli|captions|subtitles|velocita|speed|qualita|quality',
+    "(?:copia|copy)(?: (?:il |the )?(?:link|codice|testo|indirizzo|code|text|url))?",
+    'menu|home|aiuto|help|altro|altre|altri|more|less|mehr|plus|mas|mais|info|informazioni|dettagli|details|filtri|filters|mappa|map|lista|elenco|list|griglia|grid|calendario|calendar|galleria|gallery|foto|photos|oggi|domani|today|tomorrow|panoramica|overview|descrizione|description|recensioni|reviews|orari|contatti|opening hours|contacts|apri|open|modifica|edit|vista (?:mensile|settimanale|giornaliera|elenco|lista|griglia|mappa)|(?:list|grid|map|month|week|day) view',
+  ].join('|')})$`);
+  const SOLO_SEGNI = /^[\s‹›«»<>←→↑↓×✕✖⨯▶►▸▾▼▲⏸⏵⏮⏭❮❯☰≡⋮⋯…•.|]+$/;
+  // «14», «lunedì 3 novembre 2026»: un giorno o una pagina, solo dove il motore vede un calendario o una paginazione.
+  const PAROLA_DI_DATA = /^(?:\d{1,4}(?:st|nd|rd|th|er|[.oª°])?|di|de|del|of|the|disponibile|available|oggi|today|selezionat[oa]|selected|(?:gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic|jan|may|jun|jul|aug|sep|oct|dec|mai|okt|dez|fev|avr|jui|aou|ene|abr|out|lun|mer|gio|ven|sab|dom|mon|tue|wed|thu|fri|sat|sun|die|mit|don|fre|sam|son|jeu|dim|mie|jue|vie|seg|ter|qua|qui|sex)[a-z]*\.?)$/;
+  const unaData = (scritta) => { const p = scritta.split(/[\s,/:-]+/).filter(Boolean); return p.length > 0 && p.length < 10 && /\d/.test(scritta) && p.every((w) => PAROLA_DI_DATA.test(w)); };
+  // Un contatore che scorre («Invia (3)», «Riprova (5s)») non cambia la scritta. Senza parentesi lo è solo accanto a
+  // ciò che la gente fa su un post («Mi piace 1.234»): in «Trasferisci 200» il numero è la cosa.
+  const DELLA_GENTE = "(?:condividi|condivisioni|shares?|teilen|partager|compartir|compartilhar|mi piace|likes?|gefallt mir|j'aime|me gusta|curtir|curtidas|commenta|comment[oi]|comments?|kommentieren|kommentare|commenter|commentaires?|comentar|comentarios?|segui|follow|followers?|folgen|suivre|seguir|salva|save|rispondi|risposte|repl(?:y|ies)|vota|voti|votes?|upvote|repost|retweet|ritwitta|ripubblica|preferiti)";
+  const NUMERO_VIVO = '\\d[\\d.,\\u0020]*(?:k|m|mln|mila|mio|tsd)?';
+  const CONTEGGIO = new RegExp(`^(?:${NUMERO_VIVO}[ ·•|:-]*)?(${DELLA_GENTE})(?:[ ·•|:-]*${NUMERO_VIVO})?$`);
+  const senzaContatori = (s) => norma(s).replace(/[([]\s*\d+\s*(?:s|sec|secondi|seconds)?\s*[)\]]/g, ' ').replace(/\s+/g, ' ').trim().replace(CONTEGGIO, '$1');
+  const AUDIO_E_SOTTOTITOLI = /^(?:attiva|disattiva|riattiva|turn (?:on|off)|enable|disable) (?:l'|i |la |the )?(?:audio|volume|suono|sottotitoli|riproduzione automatica|sound|captions|subtitles|autoplay)\b/;
+  function innocua(scritta) {
+    if (SOLO_SEGNI.test(scritta) || AUDIO_E_SOTTOTITOLI.test(scritta)) return true;
+    const nuda = senzaContatori(scritta).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+    return INNOCUE.test(nuda) || FILTRI.test(nuda);
+  }
+  // Ciò che c'è scritto su un comando: in un <input type="button"> etichetta e valore sono spesso la stessa parola.
+  function scrittaDi(x) {
+    const testo = norma(x.testo);
+    const valore = norma(x.valore);
+    return testo.includes(valore) ? testo : valore.includes(testo) ? valore : `${testo} ${valore}`;
+  }
   // Un pulsante che nomina l'acquisto, l'ordine o il pagamento in qualunque forma e lingua compra; uno che dice di
   // concludere compra se la pagina ha un prezzo. Non comprano l'ordinamento, lo storico, i dettagli, l'annullamento.
   const NOMINA_ACQUISTO = /\b(acquist[a-z]*|compra|comprare|comprar|compro|compre|paga|pagare|pagar|pago|pagamento|pagamenti|ordina|ordinare|ordine|ordinazione|order|buy|purchase|pay|payment|kaufen|kauf|kaufe|bestellen|bestellung|bestelle|bezahlen|zahlen|zahlungspflichtig\S*|kostenpflichtig\S*|acheter|achat|achetez|payer|payez|paiement|commander|commande|commandez|pedido|encomenda|encomendar)\b/;
@@ -139,6 +220,7 @@
   }
 
   const esito = (genere, perche, verbo = '') => ({ genere, costo: COSTI[genere], perche, ...(verbo ? { verbo } : {}) });
+  const daAccount = (perche) => ({ ...esito('accesso', perche), costo: COSTI.account });
 
   // Una scelta (tendina, casella, opzione) che può far partire dati: sta in un modulo che non è una ricerca (uno script
   // può mandarla appena cambia, qualunque metodo dichiari), il sito l'ha legata al cambio, o nella pagina c'è altro
@@ -189,8 +271,7 @@
 
   // → { genere, costo, perche }. `t` sono i tratti che il motore legge dell'elemento (motorePagina.js, `tratti`).
   // Con dati in sospeso un link verso un altro documento vale `perche: 'link diretto'`: il motore lo segue senza
-  // dare il clic alla pagina, così nessuno script lo usa per mandarli. `perche: 'ignoto'`: nessuna regola lo riconosce, e
-  // quanto costa lo decide chi lo preme (sul PC vale 3 e lo rivede il guardiano); 'cancella' uguale.
+  // dare il clic alla pagina, così nessuno script lo usa per mandarli.
   function classifica(t) {
     const x = t && typeof t === 'object' ? t : {};
     const scritta = scrittaDi(x);
@@ -207,20 +288,23 @@
     if (pulsante && conPagamento(x) && (SCRITTE.invio.test(scritta) || x.inviaModulo || (bottone && CONCLUDE_IL_PAGAMENTO.includes(verboDi(scritta))))) return esito('acquisto', 'campi della carta');
     if (SCRITTE.carrello.test(scritta)) return esito('carrello', 'scritta');
     if (bottone && compraDallaScritta(scritta, x)) return esito('acquisto', 'scritta');
-    if (DA_ACCOUNT.test(scritta) || contoAltrui(x.href)) return { ...esito('accesso', 'account'), costo: COSTI.account };
+    if (DA_ACCOUNT.test(scritta) || contoAltrui(x.href)) return daAccount('account');
     if (SCRITTE.accesso.test(scritta) || accessoConGoogle(x.href)) return esito('accesso', 'scritta');
     if (x.inviaModulo && x.modulo && Array.isArray(x.modulo.campi) && x.modulo.campi.some(campoPassword)) return esito('accesso', 'modulo con password');
-    if (x.inviaModulo && !moduloDiRicerca(x.modulo)) return esito('invio', 'modulo');
-    if (pulsante && SCRITTE.invio.test(scritta)) return esito('invio', CANCELLA.test(scritta) ? 'cancella' : 'scritta');
-    if (sceltaCheInvia(x)) return esito('invio', 'scelta che invia');
+    if (bottone && !x.cookie && !x.espande && paginaDiConsenso(x.url) && !DICE_NO.test(scritta)
+      && (VA_AVANTI.test(scritta) || !soloVista(scritta, x))) return daAccount('consenso');
+    const verbo = agisce ? verboDi(scritta) : '';
+    if (x.inviaModulo && !moduloDiRicerca(x.modulo)) return esito('invio', 'modulo', verbo);
+    if (agisce && (verbo || SCRITTE.invio.test(scritta))) return esito('invio', 'scritta', verbo);
+    const parte = sceltaCheInvia(x);
+    if (parte) return parte;
     // Quello che Filo ha scritto può partire da un clic qualunque («Avanti» fatto da un link, un pulsante fuori dal
     // modulo): finché c'è, chiede ogni clic tranne aprire un campo o un riquadro, avviare un video, andare altrove.
     if (inSospeso(x).length && !media && !(x.campo && !scelta(x.campo)) && !x.espande) {
       if (linkAltraPagina(x)) return esito('naviga', 'link diretto');
       return esito('invio', 'dati scritti da Filo');
     }
-    const innocuo = !bottone || x.espande || x.inviaModulo || MOSTRA.test(scritta) || RIFIUTA_COOKIE.test(scritta);
-    return esito('naviga', innocuo ? '' : 'ignoto');
+    return !pulsante || soloVista(scritta, x) || (DICE_NO.test(scritta) && paginaDiConsenso(x.url)) ? esito('naviga', '') : esito('ignoto', 'non riconosciuto');
   }
 
   // Ciò per cui vale il sì a un clic (#3783): cosa fa, cosa c'è scritto e in quale pagina. La query cambia da sola. La usano
@@ -311,6 +395,7 @@
   global.SN_AGIRE_PAGINA = {
     COSTI, SCRITTE, PAGAMENTO, PAROLE_ARTICOLO, PREZZO_TESTO, classifica, sceltaCheInvia, credenziale, scontrino, prezzo,
     paginaDiPagamento, sitoDi, moduloDiRicerca, oltreIlTetto, fermoDalTetto, norma, generePrezzo, linkAltraPagina,
-    TETTO_MAX, tettoValido, spegne, RIFIUTA_COOKIE, chiedePagamento: conPagamento,
+    TETTO_MAX, tettoValido, spegne, RIFIUTA_COOKIE, ACCETTA_COOKIE, impronta, stessaImpronta, gravitaIncerta, chiedePagamento: conPagamento,
+    soloVista, senzaContatori, FILTRI, VA_AVANTI, INTERRUTTORE, QUANTI, MESE, SI_SCEGLIE,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
