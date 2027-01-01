@@ -64,7 +64,7 @@ test('l’ora si ingrandisce dall’angolo e dal menu, e l’app tolta, rimessa 
   const page = await casa(app);
   expect((await posti(page)).ora).toBe('0 2x2');
   await cella(page, 'ora').locator('.dash-sis-voce').click({ button: 'right' });
-  await menuDi(page).scegli('Più piccola');
+  await page.locator('.dash-sis-box').getByText('Più piccola').click();
   await expect.poll(async () => (await posti(page)).ora).toBe('0 2x1');
   const prima = await posti(page);
 
