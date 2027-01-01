@@ -19,7 +19,9 @@ import { menuDi, stratoConMenu, davanti } from './helpers/menuContestuale.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = join(ROOT, 'tests', '.shots');
 
+// Le carte sotto la griglia le ha chi aveva già sistemato la home (#4310).
 async function home(app) {
+  const ricarica = await grigliaDiPrima(app);
   const scadenza = Date.now() + 15_000;
   while (Date.now() < scadenza) {
     const w = app.windows().find((x) => { try { return x.url().startsWith('filo://newtab'); } catch (_) { return false; } });
