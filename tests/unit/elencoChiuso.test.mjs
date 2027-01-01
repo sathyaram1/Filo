@@ -29,7 +29,8 @@ const NON_APRE_LA_SPEC = ['_passo-di-disegno.md'];
 test('l\'elenco è intero in SPEC-DOMANDE § 3.1, con di chi è il dubbio e cosa resta fuori', () => {
   const elenco = pezzo(pezzo(leggi('SPEC-DOMANDE.md'), '**3.1 Forma.**', '**3.2 '), '**L\'elenco chiuso**', 'lo smistamento lo passa a un feedback');
   for (const voce of ['- soldi', '- dati degli utenti e privacy', '- sicurezza, segreti e permessi', '- terzi e account: siti, servizi esterni, licenze, credenziali',
-    '- un modello o un fornitore fuori dalla politica sui modelli', '- la direzione del prodotto: cosa fare o non fare, non come farlo', '- un fatto che sa solo l\'owner']) {
+    '- un modello o un fornitore fuori dalla politica sui modelli', '- la direzione del prodotto: cosa fare o non fare, non come farlo', '- un fatto che sa solo l\'owner',
+    '- solo nelle domande aperte dal manutentore: una sua proposta che aggiunge un meccanismo al modo di lavorare, o il suo dissenso su una richiesta dell\'owner']) {
     assert.ok(elenco.includes(voce), voce);
   }
   assert.match(elenco, /«Tocca» ha il criterio di «blocca»: scegliere male lascia un danno che un altro giro non rimedia/);
