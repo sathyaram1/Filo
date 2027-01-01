@@ -212,7 +212,10 @@
     return s;
   }
   // Cosa di una risposta sta qui e non fra le azioni.
-  const suoi = (azioni) => (Array.isArray(azioni) ? azioni : []).filter((a) => RA.lezioneImparata(a) || RA.indirizzoFermato(a));
+  const suoi = (azioni) => {
+    const l = Array.isArray(azioni) ? azioni : [];
+    return [...l.filter((a) => RA.lezioneImparata(a)), ...RA.fermateRimaste(l)];
+  };
   // → l'elemento da appendere alla risposta, o null se non c'è niente.
   function per(azioni, { chat = '' } = {}) {
     const miei = suoi(azioni);
