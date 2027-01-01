@@ -57,6 +57,7 @@
   // In PowerShell il `#` al posto `k` apre un commento? 'commento' in testa a una parola, 'testo' dentro un nome, '' dove non è
   // certo. È la sola regola: chi misura il livello nel dubbio tiene la riga, chi cerca i siti (cmdPezzi.js) la legge nei due modi.
   const PAROLA_MAX = 300;
+  const INIZIA_PAROLA = /[ \t\r\n;|({]/;
   function cancellettoPs(s, k) {
     let da = k;
     while (da > 0 && k - da < PAROLA_MAX && !INIZIA_PAROLA.test(s[da - 1])) da -= 1;
