@@ -34,7 +34,7 @@ const {
   openWeightsBlockReason, AvvisiFuoriPolitica, applySettingsUpdate,
 } = require('./impostazioniEffettive');
 const {
-  pendingConfirmKey, recordPendingConfirm, consumePendingConfirm, daPaginaDiFilo,
+  pendingConfirmKey, recordPendingConfirm, consumePendingConfirm, daPaginaDiFilo, bersagliMostrati,
   segretiCustoditi, ricordaLettoDallAiuto, ricordaLettoInChat, controllaUscita,
   SCHEMI_USCITA, sitoDaConfermare, contattabilePrimaDelClic,
   ricordaVerdettiArchiviati, apriDaFilo,
@@ -88,6 +88,8 @@ async function eseguiAzioneFilo(action, {
   // La preparazione di ogni tipo sta accanto alla sua esecuzione, in services/azioni/ (tabellaAzioni.js): qui niente
   // rami per tipo. Quello che scrive sull'azione lo scrive il main, mai l'LLM.
   const perEsecuzione = {};
+  // Se la domanda a cui si è detto sì chiedeva un OK (2) o la parola (3): letto prima che la preparazione riscriva l'azione.
+  const livelloMostrato = confirmed ? Number((bersagliMostrati(sender, action) || {}).livello) || 0 : 0;
   const opzioni = {
     confirmed, sender, contesto, provenienza, fontiLette, assistente, parole, avanzamento, chatId, richiesta, origine,
     dentroPerimetro, chiesta, accoglienza, segnale, nascostiDellaChat, domanda, capRilettura, schedeViste,
@@ -233,6 +235,7 @@ async function eseguiAzioneFilo(action, {
     if (fuoriCompito) { action._compito = compitoVivo.id; action._uscita = vp.famiglia; segnaNelCompito('chiesta'); }
     // Da qui in poi QUESTO mittente potrà confermare questa stessa azione
     // (difesa in profondità #250): registriamo il pending prima di sospendere.
+    action._livelloChiesto = decisione.digita ? 3 : 2;
     recordPendingConfirm(sender, action);
     contaSe('confermaChiesta', pendingConfirmKey(sender, action), type, contati);
     // #811 — quanto ci mette l'utente a rispondere: chi conferma tutto al volo riceve una volta il consiglio di un livello.
@@ -251,6 +254,21 @@ async function eseguiAzioneFilo(action, {
       console.warn('[Filo] FILO_CONFIRM_ACTION senza conferma legittima: rifiutata', type);
       return { executed: false, kept: false, rejected: true };
     }
+  }
+  // Il sì vale per ciò che la domanda mostrava (#3783): se intanto è cambiato non parte niente, e la domanda si rifà.
+  const daRifare = confirmed && !hasBespokeConfirm ? (perEsecuzione.richiedi || (daChiedere && perEsecuzione.seChiede)
+    || (daChiedere && decisione.digita && livelloMostrato === 2 && !perEsecuzione.siConfronta ? 'Rifaccio la domanda: intanto è cambiato qualcosa, e un OK non basta più.' : '')) : '';
+  if (daRifare) {
+    if (fuoriCompito) { action._compito = compitoVivo.id; action._uscita = vp.famiglia; }
+    action._livelloChiesto = decisione.digita ? 3 : 2;
+    recordPendingConfirm(sender, action);
+    const { CAMPI_MOSTRATI } = globalThis.SN_ESITO;
+    return {
+      ...sospesa(), richiesta: daRifare,
+      ...(daPaginaDiFilo(sender) ? { mostrati: Object.fromEntries(Object.entries(action).filter(([k]) => CAMPI_MOSTRATI.includes(k))) } : {}),
+    };
+  }
+  if (daChiedere && confirmed && !hasBespokeConfirm) {
     contaSe('confermaRisposta', pendingConfirmKey(sender, action), 'approvata', { tipo: type, info: contati });
     ConsiglioAutonomia.risposta(pendingConfirmKey(sender, action), 'approvata').catch(() => {});
     if (fuoriCompito && P.allarga(compitoVivo, vp.famiglia).ok) Perimetro.salva(compitoVivo);

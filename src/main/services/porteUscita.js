@@ -73,10 +73,19 @@ function displayCwd(cwd) {
   let home = '';
   try { home = require('node:os').homedir() || ''; } catch (_) {}
   if (home && require('./dentroCartella').dentro(home, p)) {
-    const resto = require('node:path').relative(home, p).replace(/\\/g, '/');
+    // Fuori da Windows `\` fa parte di un nome: cambiarlo mostrerebbe, e poi farebbe usare, un'altra cartella.
+    const relativo = require('node:path').relative(home, p);
+    const resto = process.platform === 'win32' ? relativo.replace(/\\/g, '/') : relativo;
     return resto ? `~/${resto}` : '~';
   }
   return p;
+}
+// Al sì il comando gira nella cartella che la domanda ha mostrato (#3783): l'inversa di displayCwd. '' se non c'è più.
+function cartellaMostrata(vista) {
+  const nodePath = require('node:path');
+  const v = String(vista || '');
+  const p = /^~(\/|$)/.test(v) ? nodePath.join(require('node:os').homedir(), v.slice(1)) : v;
+  return nodePath.isAbsolute(p) && require('./shell').cartellaViva(p) ? p : '';
 }
 
 // Corpus sensibile dell'anti-esfiltrazione: i dati dell'utente che le sezioni del CONTESTO dichiarano (`dati`, in
@@ -162,10 +171,13 @@ function chiaveSchermo(sender) {
 }
 // All'OK si agisce su quello che il popup ha mostrato, non su ciò che lo stesso
 // riferimento trova adesso: nel frattempo la lista può essere cambiata (#592).
-// Una pagina di Filo rimanda l'azione col popup che ha mostrato; per le altre
-// vale quello registrato alla richiesta di conferma.
+// Una pagina di Filo rimanda l'azione col popup che ha mostrato; per le altre, e per l'Aiuto aperto su una pagina di
+// Filo che rimanda l'azione nuda, vale quello registrato alla richiesta di conferma.
 function bersagliMostrati(sender, action) {
-  if (daPaginaDiFilo(sender)) return globalThis.SN_ESITO.mostratiDi(action);
+  if (daPaginaDiFilo(sender)) {
+    const portati = globalThis.SN_ESITO.mostratiDi(action);
+    if (Object.values(portati).some((v) => v != null)) return portati;
+  }
   const rec = pendingConfirms.get(pendingConfirmKey(sender, action));
   return rec && rec.scade > Date.now() ? rec.mostrati : null;
 }
@@ -907,6 +919,7 @@ module.exports = {
   setAssistantCwd,
   cartellaDelComando,
   displayCwd,
+  cartellaMostrata,
   pendingConfirmKey,
   recordPendingConfirm,
   consumePendingConfirm,

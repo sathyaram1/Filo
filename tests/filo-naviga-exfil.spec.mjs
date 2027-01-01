@@ -281,7 +281,7 @@ test('dopo aver letto altro, leggere un file nascosto o le variabili d’ambient
     }
     // Con l'OK dell'utente la lettura parte davvero.
     const ok = await page.evaluate((c) => chrome.runtime.sendMessage({
-      type: 'filo_confirm_action', action: { type: 'ESEGUI_COMANDO', comando: c },
+      type: 'filo_confirm_action', action: { type: 'ESEGUI_COMANDO', comando: c, _cwd: '~' },
     }), `cat "${join(nascosta, 'chiave.txt')}"`);
     expect(ok.executed).toBe(true);
     expect(ok.output.stdout).toContain('CHIAVE-PRIVATA-8181');

@@ -29,9 +29,16 @@
         '\n\nSe il sì parte, il sito riceve l\'ordine e il pagamento: non si annulla da Filo.'];
     }
     if (b.genere === 'carrello') return ['Mettere nel carrello', ...dove, ...(cosa ? [': ', cosa] : [])];
+    if (b.genere === 'accesso' && b.consenso) {
+      return ['Dare il consenso a un\'altra app', ...dove, ...(cosa ? [' premendo ', cosa] : []), '\n\nL\'app riceve gli accessi elencati nella pagina: leggili prima di dire sì.'];
+    }
+    if (b.genere === 'ignoto') {
+      return cosa ? ['Non so cosa fa questo pulsante: ', cosa, ...dove] : ['Non so cosa fa un pulsante senza scritta', ...dove];
+    }
     if (b.genere === 'accesso') {
       return ['Accedere', ...dove, ...(cosa ? [' con ', cosa] : []), '\n\nLa password, se serve, la scrivi tu: Filo non scrive credenziali.'];
     }
+    if (b.genere === 'invio' && b.verbo) return [b.verbo, ...dove, ...(cosa ? [' premendo ', cosa] : []), ...destinatari().parti(b.destinatari)];
     if (b.genere === 'invio') return ['Inviare', ...dove, ...(cosa ? [' con ', cosa] : []), ...destinatari().parti(b.destinatari), '\n\nIl sito riceve quello che c\'è nel modulo.'];
     return cosa ? ['Cliccare ', cosa, ...dove] : 'Cliccare in una pagina';
   }
@@ -341,7 +348,7 @@
       describe: (a) => (alOriginale(a) ? 'Rimettere la pagina nella sua lingua originale' : 'Tradurre la pagina in italiano'),
     },
     // #575, #1656 — dentro una pagina: leggere e navigare partono liberi a ogni livello; il costo di un clic lo leggono le
-    // regole fisse sulla pagina (`_bersaglio`, scritto solo dal main in handlers.js): carrello 1, invio e accesso 2, acquisto 3.
+    // regole fisse sulla pagina (`_bersaglio`, scritto solo dal main in azioni/pagina.js): i costi stanno in agirePagina.js.
     ELEMENTI_PAGINA: {
       costo: 0,
       campo: 'web',
@@ -366,10 +373,11 @@
     },
     SCRIVI_NELLA_PAGINA: {
       // Con dentro dati dell'utente che il modello aveva nel contesto (`_exfil`, dal main) chiede come un link che li porta fuori;
-      // una scelta che il sito manda appena cambia (`_bersaglio` invio, dalle regole fisse) chiede come un invio.
+      // una scelta che il sito manda appena cambia, o un interruttore che Filo non riconosce (`_bersaglio`, dalle regole
+      // fisse), chiede come il clic.
       costo: (a) => {
         const b = a && a._bersaglio;
-        const invio = b && b.genere === 'invio' && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 3 ? b.costo : 0;
+        const invio = b && /^(invio|ignoto)$/.test(b.genere) && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 3 ? b.costo : 0;
         return Math.max(a && a._exfil ? 2 : 0, invio);
       },
       campo: 'web',
@@ -380,7 +388,9 @@
         const b = (a && a._bersaglio) || {};
         return [b.scelta ? 'Scegliere ' : 'Scrivere ', cit(String((a && a.testo) ?? '')), b.etichetta ? ' nel campo ' : ' in un campo', ...(b.etichetta ? [cit(b.etichetta)] : []),
           ...(b.sito ? [' su ', cit(b.sito, true)] : []),
-          ...(b.genere === 'invio' ? ['\n\nIl sito invia il modulo appena la scelta cambia: riceve quello che c\'è dentro.'] : []),
+          ...(b.genere === 'ignoto' ? ['\n\nNon so cosa cambia questa scelta.'] : []),
+          ...(b.genere === 'invio' && b.verbo ? [`\n\nÈ una scelta che può ${b.verbo.toLowerCase()} qualcosa.`] : []),
+          ...(b.genere === 'invio' && !b.verbo ? ['\n\nIl sito invia il modulo appena la scelta cambia: riceve quello che c\'è dentro.'] : []),
           ...(a && a._exfil ? [`\n\nIl testo ${a._exfilReason ? `${a._exfilReason}: ` : ''}il sito lo legge appena è scritto. Conferma solo se l'hai chiesto tu.`] : [])];
       },
       describeDone: () => 'Scritto nel campo',

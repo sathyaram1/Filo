@@ -194,6 +194,7 @@
     if (tipo === 'TRASCRIVI_MEDIA' && o.errore) return pulito(o.frase);
     // #781 — il perché di un gesto non fatto è una frase di Filo, senza i nomi scritti dall'altra applicazione.
     if (tipo === 'USA_COMPUTER' && o.perche) return pulito(o.perche);
+    if (/^(CLICCA|SCRIVI_NELLA_PAGINA)$/.test(tipo) && o.perche) return o.perche;
     // Un indirizzo fermato dice quale, come lo dice al modello (#1318).
     if (o.blocked === 'scheme' || o.blocked === 'indirizzo') return o.avviso ? pulito(o.avviso) : 'indirizzo non ammesso';
     if (o.blocked === 'file') {
@@ -470,14 +471,18 @@
     righe: '_righe', targetIds: '_targetIds', restano: '_restano', proposte: '_proposte',
     nome: '_nomeSistema', mostrato: '_nomeMostrato', indirizzo: '_indirizzoSistema', finestra: '_finestra', file: '_file',
     altraApp: '_altraApp', appunti: '_appunti',
+    // Dove gira il comando, quale cambio si rimette, cosa si preme nella pagina, e se bastava un OK (2) o serviva la
+    // parola (3) (#3783).
+    cartella: '_cwd', idCambio: '_idCambio', clic: '_visto', livello: '_livelloChiesto',
   };
   const CAMPI_MOSTRATI = Object.values(MOSTRATI);
   function mostratiDi(action) {
     const a = action || {};
     return Object.fromEntries(Object.entries(MOSTRATI).map(([k, campo]) => [k, a[campo]]));
   }
-  // I tipi che all'OK agiscono solo sull'elenco mostrato: una conferma salvata senza (prima di #1685.8) non ridà il bottone.
-  const SENZA_ELENCO_NON_AGISCE = { RINOMINA_FILE: '_proposte', ELIMINA_FILE: '_file', CHIUDI_SCHEDE: '_targetIds', DIMENTICA: '_righe', CORREGGI_MEMORIA: '_righe', TOGLI_APPUNTI: '_appunti', RIMETTI_APPUNTI: '_appunti' };
+  // I tipi che all'OK agiscono solo su ciò che è stato mostrato (un elenco, o la cartella di un comando): una conferma
+  // salvata senza (prima di #1685.8 e #3783) non ridà il bottone.
+  const SENZA_ELENCO_NON_AGISCE = { ESEGUI_COMANDO: '_cwd', RINOMINA_FILE: '_proposte', ELIMINA_FILE: '_file', CHIUDI_SCHEDE: '_targetIds', DIMENTICA: '_righe', CORREGGI_MEMORIA: '_righe', TOGLI_APPUNTI: '_appunti', RIMETTI_APPUNTI: '_appunti' };
   function azioneDi(x, { mostrati = false } = {}) {
     const out = {};
     for (const [k, v] of Object.entries(x || {})) {
@@ -623,7 +628,8 @@
     // Dopo un no il bottone torna come in diretta: chi ci ripensa non deve richiederlo a Filo (#1685.2).
     const rifiutata = soloNo(v) ? { _rifiutata: true } : {};
     if (siRisponde(v) && v.azione && v.conferma) {
-      if (SENZA_ELENCO_NON_AGISCE[type] && !Array.isArray(v.azione[SENZA_ELENCO_NON_AGISCE[type]])) return null;
+      const visto = v.azione[SENZA_ELENCO_NON_AGISCE[type]];
+      if (SENZA_ELENCO_NON_AGISCE[type] && !Array.isArray(visto) && !(type === 'ESEGUI_COMANDO' && visto && typeof visto === 'string')) return null;
       return {
         ...v.azione, type, _executed: false, ...rifiutata,
         _confirm: {
@@ -994,7 +1000,7 @@
     ripartenza,
     daRaccontare,
     esitoAzione, senzaEffetto, nomiFatti, successa, partita, trascrittaAMeta: aMeta, testoTrascritto, conta, valido, voci, motivo, motivoAPezzi, restanoAperte, bloccateChiuse, voceArchivio, vociArchivio, rigaDellaVoce, perModello,
-    perTrascrizione, testoSegnalazione, rigaDelNo, azioneRiaperta, conBottone, siRisponde, idConferma, firmaRidisegno, domandaDi, mostratiDi, soloNo,
+    perTrascrizione, testoSegnalazione, rigaDelNo, azioneRiaperta, conBottone, siRisponde, idConferma, firmaRidisegno, domandaDi, mostratiDi, CAMPI_MOSTRATI, soloNo,
     unisciDopo, rispostaDelTurno, primaRigaConferma: primaRiga, primaRigaParti, rigaDellaDomanda, rigaDiParti, partiDellaRiga, suo, fra, unisci, piatto, MAX_RIGA, MOTIVO_NO, CHIESTO, PROPOSTO, COMPIUTO, FALLITO, FATTO,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

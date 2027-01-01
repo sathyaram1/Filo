@@ -13,6 +13,10 @@
       features: [
         { testo: 'Filo ricorda le cose di te e apre i siti che conosce senza chiederti il permesso: un secondo modello controlla prima, senza vedere le pagine lette. Sotto la risposta leggi cosa ha imparato, con «Annulla».', segnalazione: 4500, apri: 'filo://newtab/' },
       ],
+      fixes: [
+        { testo: 'Quando Filo lavora in un sito e trova un pulsante che non riconosce, ti chiede prima di premerlo. Il tuo sì vale solo per ciò che hai letto: se la pagina o la cartella di un comando sono cambiate, Filo si ferma e te lo dice.', segnalazione: 3783 },
+        { testo: 'I suggerimenti della home che aprono un sito dicono quale. L\'indirizzo intero lo leggi passandoci sopra o col tasto destro.', segnalazione: 3783, apri: 'filo://newtab/' },
+      ],
     },
     {
       version: '0.3.77', date: '2027-01-01',

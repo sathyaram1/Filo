@@ -63,8 +63,9 @@ function sintesi(finestra, nodo, gesto, c, fuoco = null, nodi = []) {
 
 // Legge l'albero e trova il controllo detto dal modello: { finestra, nodo, nodi, fuoco } o l'esito con cui fermarsi.
 async function risolvi(action, gesto, finestra) {
-  // Un tasto senza controllo va a quello col fuoco: senza l'albero non si sa quale.
-  if (!gesto.conControllo && gesto.nome !== 'tasto') return { nodo: null, nodi: [] };
+  // Un tasto senza controllo va a quello col fuoco: senza l'albero non si sa quale. In un browser l'albero dice anche in
+  // quale pagina si scorre (#3783); «leggi» lo guarda all'atto, sull'albero che ha letto.
+  if (!gesto.conControllo && gesto.nome !== 'tasto' && !(gesto.nome === 'scorri' && U.eBrowser(finestra))) return { nodo: null, nodi: [] };
   const t = await driver().tree(finestra.id);
   if (!t.ok) return { esito: no({ manca: t.codice, perche: 'la finestra non si lascia leggere', motivoDriver: t.motivo, applicazione: finestra.applicazione, finestra: finestra.titolo }) };
   if (!gesto.conControllo) return { nodo: null, nodi: t.nodi, fuoco: U.fuocoDi(t.nodi) };
@@ -234,11 +235,16 @@ async function gestoInUnaFinestra(action, a, gesto, s, fermo) {
   const fuori = fuoriConfine(s, { applicazione: a.applicazione }, gesto);
   if (fuori) return fuori;
   if (gesto.nome === 'leggi') {
-    const t = await driver().tree(a.idFinestra, { cerca: typeof action.cerca === 'string' ? action.cerca : undefined });
-    if (!t.ok) return no({ manca: t.codice, perche: 'la finestra non si lascia leggere', motivoDriver: t.motivo, ...dovePer(a) });
-    // Il pavimento vale anche per guardare: un gestore di password o un terminale non si leggono.
-    const c = livelloDi(action, gesto, t.finestra, null, []);
-    if (c.livello === 'floor') return pavimento({ ...a, motivo: c.motivo });
+    const cerca = typeof action.cerca === 'string' && action.cerca.trim() ? action.cerca : undefined;
+    const t = await driver().tree(a.idFinestra, { cerca });
+    // Filtrato con `cerca` l'albero può non avere la barra dell'indirizzo: in un browser si guarda anche quello intero (#3783).
+    const intero = t.ok && cerca && U.eBrowser(t.finestra) ? await driver().tree(a.idFinestra) : t;
+    for (const x of [t, intero]) {
+      if (!x.ok) return no({ manca: x.codice, perche: 'la finestra non si lascia leggere', motivoDriver: x.motivo, ...dovePer(a) });
+      // Il pavimento vale anche per guardare: un gestore di password o un terminale non si leggono.
+      const c = livelloDi(action, gesto, x.finestra, null, x.nodi);
+      if (c.livello === 'floor') return pavimento({ ...a, motivo: c.motivo });
+    }
     const albero = U.alberoInTesto(t.nodi);
     await ricordaConcessa(a);
     return {
