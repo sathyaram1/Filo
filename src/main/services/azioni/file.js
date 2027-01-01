@@ -6,7 +6,7 @@ const {
   getAssistantCwd, cartellaDelComando, bersagliMostrati, perimetroLettura, LOTTO_ELIMINA, motivoEliminazione,
   motivoNonEliminato, LOTTO_RINOMINA, preparaRinomina, preparaEliminazione, perSempreDetto, percorsiDellAzione,
 } = require('../porteUscita');
-const { fileScaricato, ricercaSuAltroComputer } = require('../autonomiaFonti');
+const { ricercaSuAltroComputer } = require('../autonomiaFonti');
 
 async function azioneLeggiFile(action) {
   // Filo vede solo i riassunti e chiede il file intero quando vale la pena. Sola lettura.
