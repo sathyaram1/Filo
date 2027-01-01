@@ -36,7 +36,7 @@ const _dip = {
   fermo: () => electron().powerMonitor.getSystemIdleTime(),
   cartella: () => path.join(require('../datiFilo').cartella(), 'custodia-salute'),
   scaricamenti: () => require('../downloads').downloadsDir(),
-  intervista: async () => { const o = await globalThis.SN_FILO_MEMORY.getOnboarding(); return { finita: !o || !!o.done }; },
+  intervista: async () => { const o = await globalThis.SN_FILO_MEMORY.getOnboarding(); return { finita: !o || !!o.done, da: Date.parse(o && o.startedAt) || 0 }; },
   turnoInCorso: () => require('../turniInCorso').occupato(),
   conta: (esito) => { try { require('../contatoriHomePagina').misura('proposta', 'salute_computer', esito); } catch (_) {} },
 };
