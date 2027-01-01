@@ -296,6 +296,7 @@
   const frasi = (voci) => {
     const [w, d, p] = ['windows', 'driver', 'programma'].map((t) => conta(voci, t));
     const video = voci.find(eVideo);
+    const chiesti = voci.filter((v) => v.tipo === 'programma').every((v) => v.chiesto);
     return {
       WINDOWS: w ? (w === 1 ? 'un aggiornamento di Windows' : `${w} aggiornamenti di Windows`) : '',
       DRIVER: !d ? '' : d === 1 ? voci.find((v) => v.tipo === 'driver').nome.replace(/^Driver/, 'il driver') : video ? `${d} driver, anche quello della scheda video` : `${d} driver`,
