@@ -75,7 +75,6 @@
     // poi esegue (src/main/services/comandiSistema.js): quello che si conferma è quello che parte.
     VOLUME: {
       costo: 1,
-      fonte: (a, out) => nomiDiSistema(a, out, 'volume'),
       describe: (a) => {
         const r = (a && a._richiestaSistema) || {};
         if (r.elenca) return 'Guardare le uscite audio e chi suona';
