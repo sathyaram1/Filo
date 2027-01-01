@@ -214,8 +214,8 @@ function segnaFonteAiuto(sender, f) {
 
 // La classe peggiore che il compito ha letto quando Filo risponde: la risposta la porta nell'archivio, e chi la rilegge
 // da un'altra conversazione la eredita (#1508). Gli spostamenti scelti dall'utente valgono come per lo stato.
-// `classeLetta`: ciò che ha letto questa conversazione, e `lette` quando. `ereditate`: ciò che le arriva dalle altre, con l'ora della lettura
-// vera (#1508.1). `altrui`: azione → ora, gli esiti di altre conversazioni fra quelli davanti al modello.
+// `classeLetta`: ciò che ha letto questa conversazione, e `lette` quando. `ereditate`: ciò che le arriva dalle altre, con
+// l'ora della lettura vera (#1508.1). `altrui`: azione → ora, gli esiti di altre conversazioni davanti al modello.
 async function classeLettaDelCompito(sender, { contesto = null, fontiLette = null, altrui = null } = {}) {
   try {
     const A = globalThis.SN_AUTONOMIA;
