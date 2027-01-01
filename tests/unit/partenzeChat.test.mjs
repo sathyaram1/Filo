@@ -86,6 +86,5 @@ test('un `_partenze` scritto dal modello si butta, e l\'azione chiede sempre un 
   await Azioni.primaDellUscita.PARTENZA_PER_TUTTI(action);
   assert.deepEqual(action._partenze.map((x) => x.voce), ['theme']);
   const ing = Livelli.ingressi(action, { richiesta: 'metti il tema chiaro per tutti', impostazioni: {} });
-  assert.equal(ing.dentroPerimetro, false);
-  assert.match(ing.perchePerimetro, /per tutti/);
+  for (const livello of ['conservativo', 'default', 'automatico']) assert.equal(globalThis.SN_AUTONOMIA.decide({ ...ing, livello }).risposta, 'chiede', livello);
 });
