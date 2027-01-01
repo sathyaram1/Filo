@@ -702,7 +702,7 @@
         const t = pulito(testo(area));
         if (t && t !== pulito(base) && !sostituito(area)) testi.push(impronta(t));
       }
-      return { testi, incerto: opachi.size > 0 || orfani.length > 0 || (!!scelte && scelte.daInviare()) };
+      return { testi, incerto: opachi.size > 0 || orfani.length > 0 || (!!cambiati && cambiati.daPerdere()) };
     }
     function impronte() {
       const out = new Set(partiti);
