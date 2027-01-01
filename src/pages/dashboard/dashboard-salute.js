@@ -180,7 +180,7 @@
     if (st.salute.tipo === 'proposta' && st.vista.stato === 'proposta') {
       return [voce('close', 'Non adesso', () => dopo(manda('no', { id }))), voce('blocked', 'Non propormelo più', () => dopo(manda('no', { id, sempre: true })))];
     }
-    if (st.vista.stato === 'ferma' && st.vista.annulla) return [voce('undo', 'Rimetti tutto', () => dopo(manda('annulla', { id })))];
+    if (['ferma', 'superata'].includes(st.vista.stato) && st.vista.annulla) return [voce('undo', 'Rimetti tutto', () => dopo(manda('annulla', { id })))];
     if (st.salute.tipo === 'dubbio' && st.vista.stato === 'attesa') return [voce('blocked', 'Non chiedermelo più', () => dopo(manda('dubbio', { id, voce: dubbio, risposta: 'mai' })))];
     return [];
   }
