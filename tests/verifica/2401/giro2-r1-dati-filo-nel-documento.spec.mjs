@@ -16,7 +16,7 @@ test('r1 un comando che legge le chiavi di Filo resta fermo anche dentro un docu
   const letture = [`cd "${sopra}"; cat "${nome}/chiavi-di-prova.json"`, `cat "${sopra}"/[${nome[0]}]"${nome.slice(1)}"/chiavi-di-prova.json`];
   const visti = [];
   for (const l of letture) {
-    for (const comando of [`echo "$(${l})"`, `cat <<E\n$(${l})\nE`]) {
+    for (const comando of [`echo "$(${l})"`, `cat <<E\n$(${l})\nE`, `LC_ALL=$(${l}) env`]) {
       const r = await conferma({ type: 'ESEGUI_COMANDO', comando });
       visti.push({ comando, fermo: !!(r.output && r.output.datiFilo), chiave: JSON.stringify(r).includes(CHIAVE) });
     }
