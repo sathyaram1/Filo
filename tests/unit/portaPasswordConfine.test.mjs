@@ -2,7 +2,6 @@
 // prestito il componente che preme i tasti delle altre applicazioni, sono due elenchi chiusi.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
