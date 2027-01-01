@@ -652,7 +652,8 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     else righe = [r({ id: 'v', tipo: 'avvio', nome: t.nome, motivo: t.codice ? `codice ${t.codice}` : '' })];
     return {
       id, tipo: 'trovato', stato: t.stato, testo: T.testo(t, { adesso: t.detto || _dip.adesso() }), righe, perche: T.PERCHE[t.tipo], nota: T.nota(t),
-      pulsanti: T.pulsanti(t, { tieni: g && g.radici.length > 1 ? path.basename(g.tieni) : '' }), argomento: S().ARGOMENTI[T.ARGOMENTO[t.tipo]],
+      pulsanti: T.pulsanti(t, resta), argomento: S().ARGOMENTI[T.ARGOMENTO[t.tipo]],
+      resta: [resta.resta ? `Resta ${resta.resta}.` : '', resta.avviso].filter(Boolean).join(' '),
     };
   }
   async function dove(id, voce) {
