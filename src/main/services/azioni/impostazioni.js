@@ -544,7 +544,9 @@ async function azioneCartaHome(action, { sender, chatId }) {
   const mossa = CH.risolvi(action.carta) || action.carta;
   const accanto = (await require('../carteHome').leggi()).destra.includes(mossa) ? [] : voci.filter((v) => CH.PREFISSO_COLLEGAMENTO + v.id !== mossa);
   const prima = action.prima_di == null ? null : require('../barraSiti').riferimento(accanto, action.prima_di) ?? action.prima_di;
-  const esito = await require('../carteHome').modifica({ tipo, carta: action.carta, verso, prima, ...(cella != null ? { cella } : {}) });
+  const esito = await require('../carteHome').modifica(tipo === 'misura'
+    ? { tipo, carta: action.carta, passo: op === 'ingrandisci' ? 1 : -1 }
+    : { tipo, carta: action.carta, verso, prima, ...(cella != null ? { cella } : {}) });
   if (esito.errore) return { executed: false, kept: false, output: { error: esito.errore, ...await descriviCarte(esito.layout) } };
   if (esito.cambiato) annunciaCarteHome(esito.layout, sender, tutta ? { tipo, prima: esito.prima } : null);
   // Portata in un posto, una voce del computer nascosta torna a vedersi: come trascinata dal «+».
