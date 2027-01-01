@@ -16,6 +16,7 @@ import { repoDelLavoro } from './lib/tools-pin.mjs';
 import { impronta, leggiNote } from './release-novita.mjs';
 import { passaIlCancello, scegliUltimoVerde, WORKFLOW_VERDE } from './ultima-suite-verde.mjs';
 import '../src/shared/patchNotes.js';
+import '../src/shared/novitaFusione.js';
 
 const PN = globalThis.SN_PATCH_NOTES;
 const unaRiga = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
