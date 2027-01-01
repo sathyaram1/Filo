@@ -237,6 +237,13 @@ class ChatAccanto {
       for (const t of trattenuti.splice(0)) for (const ev of eventiDi(t)) { try { wc.sendInputEvent(ev); } catch (_) {} }
     });
     wc.on('render-process-gone', () => { const era = this.aperta; this._butta(); if (era) this.apri(); });
+    // Chi clicca nella chat ci resta: la domanda che manda adesso non ridà la tastiera alla pagina.
+    wc.on('input-event', (_e, i) => {
+      const S = this.tm.scriviOvunque;
+      if (i.type !== 'mouseDown' || !S) return;
+      S.daFuori = false;
+      S.dice({ op: 'tastiera' });
+    });
     wc.loadURL(INDIRIZZO);
     return vista;
   }
