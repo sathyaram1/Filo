@@ -11,8 +11,8 @@
 
   const TIPI = Object.freeze({
     windows: { titolo: 'Aggiornamenti di Windows', sorte: '' },
-    driver: { titolo: 'Driver', sorte: 'si torna a quello di prima dal resoconto' },
-    programma: { titolo: 'Programmi da togliere', sorte: 'si riscaricano' },
+    driver: { titolo: 'Driver', sorte: 'dopo si può tornare a quello di prima' },
+    programma: { titolo: 'Programmi che arrivano con la pubblicità', sorte: 'si riscaricano' },
     bios: { titolo: 'BIOS', sorte: 'non si torna indietro' },
   });
   const GRUPPI = Object.freeze(Object.keys(TIPI));
