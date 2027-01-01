@@ -285,7 +285,8 @@ async function chiediProgrammi(voci, di = '', poi = []) {
   return { esito: 'detto', id: p.id, testo: p.testo, piano: p.piano, aParte: 'programmi' };
 }
 async function proponiBios(voce, di = '') {
-  const p = pianoFisso('bios', [voce], SS().testoBios(voce), { di });
+  // L'età è quella della ricerca: un BIOS trovato la settimana scorsa si ricontrolla al sì.
+  const p = pianoFisso('bios', [voce], SS().testoBios(voce), { di, ts: voce.letto || _dip.adesso() });
   stato.biosDetto = voce.nuova.versione;
   await presenta(p, 'bios', { superati: ['proposta', 'ferma'] });
   return { esito: 'detto', id: p.id, testo: p.testo, piano: p.piano, aParte: 'bios' };
