@@ -228,8 +228,7 @@
     let costo = P.costoDi(det);
     let motivo = costo === 0 ? '' : det.motivoCosto || det.motivo;
     let pezzo = (det.motivoCosto ? det.pezzoCosto : det.pezzo) || '';
-<<<<<<< c945a0142ffd281469c1487e04a41a4eb5f0dba2
-    let noto = P.notoDi(det);
+    let noto =P.notoDi(det);
     let ignoto = P.ignotoDi(det);
     const sale = (r) => {
       noto = Math.max(noto, r.noto == null ? r.costo : r.noto);
