@@ -209,4 +209,4 @@ html.pd-griglia.pd-aperto .sn-toasts { right: calc(20px + var(--pd-destra, 0px) 
 .fc-box-elenco { display: flex; flex-direction: column; max-height: 50vh; overflow-y: auto; min-width: 150px; }
 .fc-box-elenco button { padding: 6px 10px; text-align: left; font-size: 13px; }
 
-@media (prefers-reduced-motion: reduce) { .fc-tasto, .fc-scelta, .fc-box button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fa-filtro, .fc-scelta, .fc-box button, .fv-fondo, .fv-chiudi { transition: none; } }
