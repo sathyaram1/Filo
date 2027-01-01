@@ -511,6 +511,17 @@
       // Dalla chat la foto può essere appena stata aperta: la richiesta aspetta che si legga.
       chiedi(testo) { const t = String(testo || '').trim(); if (t && !manda(t)) attesa = t; },
       chiudiRisposta,
+      // Un'app della barra lasciata sulla casella: il suo nome entra dov'è il cursore, e la frase la finisce chi scrive.
+      accogli(nomeApp, x, y) {
+        const c = casella && casella.contains(document.elementFromPoint(x, y)) ? casella.campo : null;
+        if (!c) return false;
+        const prima = c.value.slice(0, c.selectionStart);
+        c.setRangeText(`${prima && !/\s$/.test(prima) ? ' ' : ''}«${nomeApp}» `, c.selectionStart, c.selectionEnd, 'end');
+        casella.alto();
+        casellaOra();
+        c.focus();
+        return true;
+      },
     };
   }
 
