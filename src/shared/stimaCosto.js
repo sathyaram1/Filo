@@ -93,6 +93,7 @@
     [A.BT_DISPOSITIVO]: ['breve', U('dispositivo', 'dispositivi')],
     [A.WIFI_RETE]: ['breve', U('rete', 'reti')],
     [A.BATTERIA_CONSIGLIO]: ['breve', U('suggerimento', 'suggerimenti')],
+    [A.SALUTE_COMPUTER]: ['salute', U('giro', 'giri')],
     [A.PRECARICO_LINK]: ['breve', U('pagina', 'pagine')],
     [A.RIFLESSIONE]: ['riflessione', U('passo', 'passi')],
     [A.COMPITO_RICORRENTE]: ['compito', U('passo', 'passi')],
