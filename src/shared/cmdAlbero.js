@@ -661,8 +661,9 @@
   // Le sole redirezioni che scrivono, per chi cerca `>` nel testo. Com'è scritta se un programma può eseguire il testo che
   // riceve (`sh -c "… > f"`, `find -exec`), o se non si legge.
   const LANCIANO_TESTO = new Set(Object.keys(LEVEL1_ESEGUE));
-  // Per questi comandi di git il testo in ingresso è un messaggio o una modifica; una variabile davanti può dargli un altro editor.
-  const GIT = new Set(['git']);
+  // Per questi comandi di git il testo in ingresso non gira: è un messaggio o una modifica (i file che nomina li misura
+  // `costoDellaModifica`). Una variabile davanti può dargli un altro editor.
+  const GIT =new Set(['git']);
   const GIT_COL_TESTO = new Set(['commit', 'tag', 'notes', 'merge', 'apply', 'am', 'add', 'status', 'log', 'diff', 'show']);
   const gitColTesto = (n) => nomina(n, [GIT]) && !n.assegna.length && !!n.parole[1] && GIT_COL_TESTO.has(testoDellaParola(n.parole[1]));
   const esegueTesto = (n) => n.tipo === 'semplice' && !!n.parole.length && !gitColTesto(n)
