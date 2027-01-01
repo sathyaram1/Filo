@@ -111,6 +111,24 @@ test('un sì aggiorna Windows e il driver e toglie Opera; il riavvio si propone,
   await expect(righe.locator('.dash-salute-riga', { hasText: 'Driver' })).toContainText('tornato quello di prima');
 });
 
+test('persa la finestra di Windows, «Riprova» sul resoconto richiede il permesso e fa il lavoro', async ({ app }) => {
+  await windowsFinto(app);
+  const casa = await home(app);
+  await app.evaluate(async () => { globalThis.__sis.rifiuta = true; await globalThis.SN_SALUTE_MAIN.proponi({ chiesto: true }); });
+  await bolla(casa, 'proposta').getByRole('button', { name: 'Sistema tutto' }).click();
+  const r = casa.locator('.dash-bubble.dash-salute-resoconto').first();
+  await expect(r).toContainText('hai detto no al permesso', { timeout: 15_000 });
+  const riprova = r.getByRole('button', { name: 'Riprova' });
+  await expect(riprova).toBeVisible();
+  await dueTemi(casa, 'riprova');
+  await app.evaluate(() => { globalThis.__sis.rifiuta = false; });
+  await riprova.click();
+  await expect(r.getByRole('button', { name: 'Ferma' })).toBeVisible();
+  await expect(r).toContainText('Ho installato', { timeout: 15_000 });
+  await expect(r).not.toContainText('hai detto no');
+  await expect(riprova).toHaveCount(0);
+});
+
 test('il BIOS: senza corrente al posto del pulsante c\'è cosa manca; collegata, «Aggiorna e riavvia» lo fa', async ({ app }) => {
   await windowsFinto(app, { lento: 800 });
   const casa = await home(app);
