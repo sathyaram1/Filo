@@ -235,10 +235,10 @@
       p.scritta += `$${m[1]}${graffa && /\w/.test(s[this.i] || '') ? '""' : ''}`;
     }
 
-    finoAllaParentesi() {
+    finoAllaParentesi(sostituito) {
       // Con un documento in sospeso un a capo qui dentro ne sposterebbe l'inizio.
       if (this.documenti.length) no();
-      const dentro = this.interno(this.s);
+      const dentro = this.interno(this.s, sostituito);
       dentro.i = this.i;
       const lista = dentro.lista((l) => l.s[l.i] === ')');
       if (dentro.s[dentro.i] !== ')' || dentro.documenti.length) no();
