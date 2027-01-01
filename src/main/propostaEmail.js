@@ -698,7 +698,7 @@ async function daContenuto(msg, sender) {
   const opz = opzioni(s);
   const incognito = inIncognito(sender);
   // A campo vuoto non c'è niente da proporre: il content script smette di misurarlo finché l'utente non ci rientra.
-  const si = paginaWeb(sender) && righeDi({ frame, origine: origineDi(frame), incognito, ...d, valore: '', pieno: false }, opz).length > 0;
+  const si = paginaWeb(sender) && righeDi({ wc, frame, origine: origineDi(frame), incognito, ...d, valore: '', pieno: false }, opz).length > 0;
   const p = propostaDi(wc, { crea: si });
   if (!si || !p) {
     if (p) p.via(wc, frame, d, { subito: true });
