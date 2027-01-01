@@ -186,7 +186,12 @@ module.exports = function register(on, ctx) {
     const c = cassaforte();
     const o = Righe.opzioni(await globalThis.SN_STORAGE.getSettings().catch(() => ({})));
     if (!o[genere] || (genere === 'carte' && !Righe.sicura(origine))) return { ok: false };
-    return { ok: true, genere, quante: await Email.quante(sender, tipo), escluso: c.escluso(origine), salva: o.salva && !Email.inIncognito(sender) && c.stato().disponibile };
+    const incognito = Email.inIncognito(sender);
+    const quante = await Email.quante(sender, tipo);
+    return {
+      ok: true, genere, quante, escluso: c.escluso(origine), salva: o.salva && !incognito && c.stato().disponibile,
+      porta: genere === 'password' && !quante ? Email.offertaPorta({ wc: sender.wc, incognito }) : '',
+    };
   });
 
   on(MSG.CREDENZIALI_SITO, async (msg, sender) => {
