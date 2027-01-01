@@ -158,14 +158,8 @@
     CERCA_DOCUMENTI: {
       // #947 — Filo cerca fra i documenti dell'utente per contenuto, nell'indice che tiene sul computer. Sola lettura
       // come LEGGI_DOCUMENTO: costo 0 nelle cartelle dell'elenco e nella cartella personale, 2 se la cartella chiesta
-      // sta fuori (#587). Gli squarci dei candidati sono testo di altri: sporcano il compito come un documento letto.
-      costo: (a) => (cartellaDocumentiFuori(a) ? 2 : 0),      fonte: (a, out) => {
-        const r = out && Array.isArray(out.risultati) ? out.risultati : [];
-        if (!r.length) return null;
-        return out.scaricato
-          ? { classe: 5, campo: 'file', chiave: `ricerca:${out.cercato || ''}`, motivo: 'ho letto pezzi di file scaricati' }
-          : { classe: 4, campo: 'file', chiave: `ricerca:${out.cercato || ''}`, motivo: 'ho letto pezzi dei documenti sul tuo disco' };
-      },
+      // sta fuori (#587).
+      costo: (a) => (cartellaDocumentiFuori(a) ? 2 : 0),
       describe: (a) => {
         const q = String((a && (a.cosa ?? a.query ?? a.testo)) || '').trim();
         // La cartella che si leggerà davvero, se il main l'ha risolta: «"/etc» del modello è /etc.
