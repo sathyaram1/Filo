@@ -120,6 +120,27 @@
     else send({ type: MSG.SISTEMA_STATO, segue: false }).catch(() => {});
   }
 
+  // #4306 — gli avvisi al centro dello schermo: lo stesso interruttore di Preferenze, dove viene da cercarlo.
+  const AVVISO_DI = { batteria: 'batteria', rete: 'rete', bluetooth: 'dispositivi' };
+  let avvisi = {};
+  let zittiti = {};
+  let avvisiPossibili = {};
+  const salva = (settings) => send({ type: MSG.UPDATE_SETTINGS, settings }).catch(() => {});
+  function voceAvvisi(v) {
+    const k = AVVISO_DI[v];
+    if (!k || !avvisiPossibili[k]) return null;
+    const accesi = avvisi[k] !== false;
+    return [`Avvisi sullo schermo: ${accesi ? 'spegni' : 'accendi'}`, () => { chiudiBox(); salva({ avvisiCentro: { [k]: !accesi } }); }];
+  }
+  // Con gli avvisi dei dispositivi spenti quelli di uno solo non escono comunque: la voce non compare.
+  function voceAvvisiDispositivo(v) {
+    if (!v.indirizzo || !avvisiPossibili.dispositivi || avvisi.dispositivi === false) return [];
+    const zitto = !!zittiti[v.indirizzo];
+    const dopo = { ...zittiti };
+    if (zitto) delete dopo[v.indirizzo]; else dopo[v.indirizzo] = nomeDi(v);
+    return [voceMenu(`Avvisi di questo dispositivo: ${zitto ? 'accendi' : 'spegni'}`, zitto ? 'bell' : 'blocked', () => salva({ avvisiCentroZittiti: dopo }))];
+  }
+
   let nomiDati = '{}';
   function applicaImpostazioni(settings) {
     const prima = JSON.stringify(preferiti) + nomiDati;
