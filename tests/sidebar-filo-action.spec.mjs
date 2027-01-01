@@ -10,7 +10,8 @@
 // livello 2 → popup di conferma con anteprima, invio solo dopo l'OK).
 
 import { test, expect } from './fixtures/electron.mjs';
-import { CONFIRM_HOST, confirmText, clickConfirm } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, confirmText, confirmState, clickConfirm, aspettaConfermaPronta } from './helpers/confirm.mjs';
+import { paginaDellAiuto, confermaNelloStrato } from './helpers/riquadri.mjs';
 
 const NEWTAB = 'filo://newtab/';
 
