@@ -43,22 +43,15 @@
     if (v.alModello && v.tipo !== 'resoconto') box.append(el('div', 'dash-salute-modello', v.alModello));
     return box;
   }
+  // Le parole fra asterischi diventano la spiegazione delle risposte di Filo; dentro ci vanno le righe, con i loro gesti.
+  const conCorsivo = (t) => t.replace(/[{}|]/g, ' ').replace(/\*([^*]+)\*/, '{{$1|$1}}');
   function corsivo(bolla, v) {
-    const em = bolla.querySelector('em');
-    if (!em || v.tipo === 'dubbio') return;
-    em.classList.add('filo-spiega');
-    em.dataset.spiega = '0';
-    em.tabIndex = 0;
-    const tpl = document.createElement('template');
-    tpl.className = 'filo-spieghe';
-    const def = document.createElement('div');
-    def.dataset.spiegaDef = '0';
-    def.append(dettagli(v));
-    tpl.content.append(def);
-    bolla.append(tpl);
+    const tpl = bolla.querySelector(':scope > template.filo-spieghe');
+    if (!tpl) return;
+    tpl.content.firstElementChild.replaceChildren(dettagli(v));
     // Il riquadro già aperto segue il piano: «Lascia questo» toglie la riga sotto gli occhi.
     for (const aperto of document.querySelectorAll('.filo-spiega-riquadro .dash-salute-dettagli')) {
-      if (aperto.dataset.salute === v.id && em.classList.contains('filo-spiega')) aperto.replaceWith(dettagli(v));
+      if (aperto.dataset.salute === v.id && aperto.dataset.tipo === v.tipo) aperto.replaceWith(dettagli(v));
     }
   }
 
