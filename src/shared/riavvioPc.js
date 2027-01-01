@@ -153,8 +153,9 @@
     const per = new Map();
     for (const w of Array.isArray(finestre) ? finestre : []) {
       const chiave = piatto(w.app || w.exe || w.nome || w.titolo);
-      const g = per.get(chiave) || { chiave, nome: w.nome || w.titolo || 'Programma', exe: w.exe || '', app: w.app || '', finestre: [], documenti: [], titoli: [], lavora: false };
+      const g = per.get(chiave) || { chiave, nome: w.nome || w.titolo || 'Programma', exe: w.exe || '', app: w.app || '', finestre: [], pid: [], documenti: [], titoli: [], lavora: false };
       g.finestre.push(w.h);
+      g.pid.push(w.p);
       if (w.titolo) g.titoli.push(w.titolo);
       const d = documentoDi(w.titolo, recenti);
       if (d && !g.documenti.includes(d)) g.documenti.push(d);
