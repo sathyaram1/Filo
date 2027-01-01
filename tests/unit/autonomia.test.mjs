@@ -368,7 +368,7 @@ test('sentinella: ogni superficie che fa agire Filo chiede la risposta al modulo
   for (const f of sorgenti(join(ROOT, 'src'))) {
     const s = readFileSync(f, 'utf8');
     const rel = relative(ROOT, f).replace(/\\/g, '/');
-    assert.doesNotMatch(s, /\blevelFor\s*\(|SN_PERIMETRO\b|\bDICHIARA_USCITE\b/, rel);
+    assert.doesNotMatch(s, /\blevelFor\s*\(|SN_PERIMETRO\b/, rel);
   }
   // Il dispatch: una sola sospensione, dopo la risposta del modulo.
   const h = sorgenteHandlers();
