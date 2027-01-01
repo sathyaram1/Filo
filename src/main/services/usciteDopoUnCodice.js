@@ -4,8 +4,9 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { cosaNomina, dentro } = require('./cosaNomina');
 
-const MAX_FILE = 1024 * 1024;
+const MAX_FILE= 1024 * 1024;
 const MAX_FILE_LETTI = 100;
 const MAX_SCRITTI = 5000;
 const MAX_COLLEGAMENTI = 5000;
