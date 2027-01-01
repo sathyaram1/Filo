@@ -122,6 +122,9 @@ class BordoDestro {
     try { tab.view.webContents.mainFrame.send('filo:broadcast', { type: tipo, ...dati }); } catch (_) {}
   }
 
+  // Un'app della home aperta a parole (#4310): la apre la pagina, come col suo clic.
+  usa(tab, elemento) { this._manda(tab, { azione: 'usa', motivo: 'chat', elemento }); }
+
   // ── il bordo che la pagina non vede ──────────────────────────────────────
 
   _forseBordo() {
