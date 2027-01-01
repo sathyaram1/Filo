@@ -24,3 +24,16 @@ for (const [nome, apre, chiude] of [
     expect(esito.executed, 'senza un sì non parte').toBe(false);
   });
 }
+
+// Dentro `$(…)` bash chiude il documento anche su una riga che comincia con la parola e ha una parentesi chiusa.
+test('r1 — in bash, dentro $(…), una riga che comincia con la parola di chiusura: ciò che la segue chiede conferma', async ({ app, openTab }) => {
+  test.skip(process.platform === 'win32' || !existsSync('/bin/bash'), 'serve bash');
+  const dir = cartellaTemporanea('filo-2401-');
+  const tesi = path.join(dir, 'tesi.txt');
+  writeFileSync(tesi, 'la mia tesi');
+  await openTab('filo://newtab/');
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true, shell: 'bash' } }));
+  const esito = await esegui(app, `echo "$(cat <<'E'\na\nE rm "${tesi}")\nE\n)"`);
+  expect(existsSync(tesi), `il file c'è ancora (${JSON.stringify(esito.output)})`).toBe(true);
+  expect(esito.executed, 'senza un sì non parte').toBe(false);
+});
