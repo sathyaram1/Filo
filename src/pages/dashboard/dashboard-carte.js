@@ -767,16 +767,23 @@
   // Con la Bacheca in pausa l'app porta alle sole segnalazioni dell'utente, che restano sue. Il nome corto sta nella cella.
   const appVisibili = () => C.APP.map((a) => (a.id === 'bacheca' && !dati.aperte.bacheca ? C.SEGNALAZIONI : a));
 
-  function carteDestra() {
-    return ((layout && layout.destra) || []).filter((id) => !inPausa(id)).map((id) => {
-      const def = C.carta(id);
-      const corpo = COSTRUTTORI[id]();
-      return {
-        chiave: id, tipo: id, icona: def.icona, titolo: def.titolo, ...corpo,
-        togli: () => muovi({ tipo: 'togli', carta: id }), etichettaTogli: 'Togli dalla home',
-        sposta: true,
-      };
-    });
+  const cartaDi = (id, quante) => ({
+    chiave: id, tipo: id, icona: C.carta(id).icona, titolo: C.carta(id).titolo, ...COSTRUTTORI[id](quante),
+    togli: () => muovi({ tipo: 'togli', carta: id }), etichettaTogli: 'Togli dalla home', sposta: true,
+  });
+  const carteDestra = () => ((layout && layout.destra) || []).filter((id) => !inPausa(id)).map((id) => cartaDi(id, VOCI_IN_CARTA));
+
+  // La stessa carta come app grande della griglia (#4310): il titolo e le voci, che scorrono. Il resto lo fanno il clic e
+  // il tasto destro, come per le altre app. Senza voci resta l'azione con cui si comincia («Nuovo documento»).
+  const VOCI_IN_CELLA = 20;
+  const SI_COMINCIA = { editor: 'Nuovo documento', mazzi: 'Nuovo mazzo', chatPura: 'Nuova conversazione' };
+  function disegnaInCella(cella, id, w, h) {
+    const c = cartaDi(id, VOCI_IN_CELLA);
+    const voci = (c.voci || []).filter((v) => !v.piano);
+    const letta = c.stato !== '…';
+    if (!voci.length && letta && SI_COMINCIA[id]) voci.push({ testo: SI_COMINCIA[id], fai: c.principale.fai });
+    const stato = h > 1 || !voci.length ? c.stato : null;
+    disegnaColonna(cella, [{ ...c, voci, stato, etichettaTogli: 'Togli dalla griglia' }], 'griglia');
   }
 
   // ===== Il contratto unico: titolo, stato, un'azione principale, «apri nel filo» =====
