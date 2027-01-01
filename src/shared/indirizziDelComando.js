@@ -320,7 +320,9 @@
         lancia = true;
         const esegue = (n) => C.eInterprete(n) || ESEGUONO.test(n);
         const interprete = nomi.findIndex(esegue);
-        if (tubo && interprete >= 0 && (testi.slice(interprete + 1).every((t) => /^-|^\/dev\/stdin$/.test(t)) || testi.includes('-s'))) leggeIngresso = true;
+        const originali = testi.slice(interprete + 1);
+        if (tubo && interprete >= 0 && (C.eInterprete(nomi[interprete]) ? C.leggeLoStdin({ prog: nomi[interprete], resto: originali.map((t) => t.toLowerCase()), originali })
+          : originali.every((t) => /^-|^\/dev\/stdin$/.test(t)))) leggeIngresso = true;
         const daVariabile = parole.findIndex((p) => p.variabile);
         if (daVariabile >= 0 && parole.slice(daVariabile + 1).some((p) => (daVariabile === 0 && p.variabile) || sembraSito(p.testo))) chiamato = true;
         else if (parole.slice(1).some((p) => /^[^/\\]+[/?#:]/.test(p.testo) && sembraSito(p.testo))) chiamato = true;
