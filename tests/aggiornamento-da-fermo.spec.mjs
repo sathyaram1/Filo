@@ -38,6 +38,11 @@ const chiudi = (app, url) => app.evaluate(({ BrowserWindow }, x) => {
   const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
   t.closeTab(t.tabs.find((s) => s.url === x).id);
 }, url);
+// Le schede dei siti il cui indirizzo comincia così: una pagina può averlo allungato da sé.
+const chiudiDa = (app, inizio) => app.evaluate(({ BrowserWindow }, x) => {
+  const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+  for (const s of [...t.tabs]) if (!s.isInternal && s.url.startsWith(x)) t.closeTab(s.id);
+}, inizio);
 async function pagina(app, url) {
   let p = null;
   await expect.poll(() => { p = app.windows().find((w) => w.url() === url) || null; return !!p; }, { timeout: 20_000 }).toBe(true);
