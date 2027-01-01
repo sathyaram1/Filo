@@ -222,6 +222,43 @@ test('#2401 — un cambio di cartella, un jolly o un valore incerto non portano 
   fermi(WIN, ['echo a\ufeff#;cat ~/AppData/Roaming/F*/storage.json', 'cat\u0085~/AppData/Roaming/F*/storage.json']);
 });
 
+test('#2401 — un cambio di cartella vale riuscito e non riuscito, salvo quando si sa che ha spostato la shell', () => {
+  const C_E = new Set(['/home/mario', '/home/mario/.config', '/home/mario/src', '/home/mario/src/a', '/home/mario/src/b']);
+  const esiste = (p) => (C_E.has(p.replace(/(.)\/$/, '$1')) ? 'cartella' : null);
+  const CHIAVI = 'cat .config/Filo/storage.json';
+  for (const shell of ['sh', 'bash', 'zsh']) {
+    const ctx = { ...LINUX, shell, esiste };
+    // Gli errori buttati via non sono il nome della cartella.
+    fermi(ctx, ['cd .config 2>/dev/null && cat Filo/storage.json', 'if cd .config 2>/dev/null; then cat Filo/storage.json; fi', '{ cd .config 2>&1; cat Filo/storage.json; }', '(cd .config 2>/dev/null; ls Filo)',
+      'case a in a) cd .config 2>/dev/null; cat Filo/storage.json;; esac', 'cat <<E\n$(cd .config 2>/dev/null; cat Filo/storage.json)\nE']);
+    // Negato, in un tubo, in sottofondo, in un'altra shell, in un ciclo che non gira o si ferma prima, con due nomi.
+    fermi(ctx, ['if ! cd .config; then ls; else cat Filo/storage.json; fi', `for i in a; do cd src | cat; ${CHIAVI}; done`, `for i in a; do cd src & ${CHIAVI}; done`, `(cd src); ${CHIAVI}`,
+      `for i in $y; do cd src; done; ${CHIAVI}`, `for i in a; do break; cd src; done; ${CHIAVI}`, `while ls manca; do cd src; done; ${CHIAVI}`, `cd src a; ${CHIAVI}`, `cd src >/manca/x; ${CHIAVI}`, `cd src; cd -; ${CHIAVI}`,
+      `pushd src; popd; ${CHIAVI}`]);
+    // Il valore che la riga ha scritto, anche nel giro prima o in un gruppo.
+    fermi(ctx, ['{ x=Filo; cat .config/"$x"/storage.json; }', 'for y in a b; do cat .config/$x/storage.json; x=Filo; done', 'x=src; export x=Filo; cat .config/$x/storage.json']);
+    liberi({ ...ctx, cwd: '/home/mario/src' }, ['for d in a b; do cd $d && grep -r foo .; cd ..; done', 'for d in a b; do cd $d 2>/dev/null || continue; grep -r foo .; cd -; done']);
+    // Chi alimenta un ciclo parte una volta sola, da dove sta il terminale.
+    liberi({ ...ctx, cwd: '/home/mario/src' }, ['find . -maxdepth 1 -type d | while read d; do cd "$d"; git status; cd ..; done', 'find . -name .git | while read g; do cd "$g/.."; git status; cd -; done',
+      'grep -rl TODO . | while read f; do cd "$(dirname "$f")"; git log -1; cd ..; done', 'ls | while read d; do cd "$d"; grep -r foo .; cd ..; done']);
+  }
+  fermi(PS_LINUX, ['cd .config 2>$null; cat Filo/storage.json']);
+});
+
+test('#2401 — un comando che entra ed esce da molte cartelle si giudica senza fermare la finestra', () => {
+  const casa = '/home/mario/a/b/c/d/e/f';
+  const giri = ['for d in {1..40}; do if [ -d $d ]; then cd $d; ls; cd ..; fi; done', 'for a in 01 02 03; do cd $a; for m in {01..12}; do cd $m; ls | wc -l; cd ..; done; cd ..; done',
+    'while while for i in a b; do cd src; cd a; done; do cd c; break; done; do cd d; break; done; cat x', 'while ls; do cd a; while ls; do cd b; for i in 1 2; do cd c; done; done; done; cat x',
+    'for a in {1..60}; do for b in {1..60}; do for c in {1..60}; do cd $a/$b/$c; cat $a$b; done; done; done', 'while ls; do cd .config/*; cat *; done'];
+  for (const esiste of [() => 'cartella', () => null]) {
+    for (const riga of giri) {
+      const da = Date.now();
+      C.toccaDatiFilo(riga, { ...LINUX, cwd: casa, esiste });
+      assert.ok(Date.now() - da < 2000, `${Date.now() - da} ms: ${riga}`);
+    }
+  }
+});
+
 test('le dimensioni delle cartelle si chiedono anche con la cartella dati nel conto: du non legge i file', () => {
   liberi(LINUX, ['du -sh ~/*', 'du -sh ~/* | sort -h', 'du -ah ~ | sort -h | tail', 'du -sh ~/.config/*',
     'du -ah | sort -rh | head -20']);
