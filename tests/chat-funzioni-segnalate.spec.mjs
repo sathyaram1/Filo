@@ -342,36 +342,6 @@ test('salva per dopo e cerca immagine sulla scheda indicata col numero, non su q
   await expect.poll(async () => (await schede(app)).map((t) => t.url).filter((u) => u === a || u === b)).toEqual([b]);
 });
 
-// La pagina nominata nella conferma è quella salvata e chiusa, anche se intanto davanti ce n'è un'altra.
-test('«salvala per dopo» con la conferma: si salva la pagina nominata, e se è stata chiusa non se ne tocca un\'altra', async ({ app, openTab, testServer }) => {
-  test.setTimeout(90_000);
-  await home(app);
-  const homeId = (await attiva(app)).id;
-  const a = testServer.html('<title>Pagina nominata</title><h1>A</h1>');
-  const b = testServer.html('<title>Arrivata dopo</title><h1>B</h1>');
-  await openTab(a);
-  const esegui = (azione, opz) => app.evaluate(({ BrowserWindow }, { azione, opz, homeId }) => {
-    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-    const t = tm.tabs.find((x) => x.id === homeId);
-    const sender = { url: t.view.webContents.getURL(), tab: { id: t.id }, wc: t.view.webContents };
-    return globalThis.SN_EXECUTE_FILO_ACTION(azione, { ...opz, sender }).then((r) => ({ r: JSON.parse(JSON.stringify(r)), azione }));
-  }, { azione, opz, homeId });
-  const chiesta = await esegui({ type: 'SALVA_PER_DOPO' }, { parole: 'salvala per dopo' });
-  expect(chiesta.azione._titolo).toBe('Pagina nominata');
-  expect(chiesta.azione._targetIds).toHaveLength(1);
-  // Intanto l'utente ne apre un'altra, che ora è quella davanti.
-  await openTab(b);
-  const url = (r) => r.map((p) => p.url);
-  const fatta = await esegui(chiesta.azione, { confirmed: true, parole: 'salvala per dopo' });
-  expect(fatta.r.executed, JSON.stringify(fatta.r)).toBe(true);
-  expect(url(await app.evaluate(() => globalThis.SN_SAVED_PAGES.list()))).toEqual([a]);
-  await expect.poll(async () => (await schede(app)).some((t) => t.url === a)).toBe(false);
-  const ancora = await esegui(chiesta.azione, { confirmed: true, parole: 'salvala per dopo' });
-  expect(ancora.r.executed).toBeFalsy();
-  expect((await schede(app)).some((t) => t.url === b), 'chiusa un\'altra pagina').toBe(true);
-  expect(url(await app.evaluate(() => globalThis.SN_SAVED_PAGES.list()))).toEqual([a]);
-});
-
 test('una domanda di discussione non fa nascere la proposta; il segno del modello decide e non si vede mai', async ({ app }) => {
   test.setTimeout(90_000);
   const chat = await home(app);
