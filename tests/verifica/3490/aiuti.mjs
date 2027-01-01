@@ -1,4 +1,4 @@
-// Ciò che serve alle prove del giro 1 di #3490: PDF fatti al volo con pagine, note e collegamenti, e il lettore aperto.
+// Ciò che serve alle prove del giro 9 di #3490: PDF fatti al volo, e il lettore aperto.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect } from '../../fixtures/electron.mjs';
