@@ -289,7 +289,14 @@ const specTracciati = (root) => git(['ls-files', '-z', 'tests/*.spec.mjs'], root
  * `diff` (fatto da `primaDi`), anche quelli che lui non elenca; `interi`: file da prendere tutti.
  */
 export function sceltaConLaMappa({ mappa, diff = '', primaDi = '', cambiati = null, interi = [], root = ROOT }) {
-  const { file: blocchi, nuovi, spostati } = blocchiDelDiff(diff);
+  const { file: blocchi, nuovi, spostati, oggetti } = blocchiDelDiff(diff);
+  // Il diff può finire su un commit qualunque: il testo di dopo è quello che nomina lui, sul disco se git non ce l'ha.
+  const adesso = (f) => {
+    if (!oggetti.has(f)) return null;
+    const o = git(['cat-file', 'blob', oggetti.get(f)], root);
+    if (o.ok) return o.out;
+    try { return readFileSync(join(root, spostati.get(f) || f), 'utf8'); } catch { return null; }
+  };
   const delDiff = [...blocchi.keys(), ...nuovi];
   const voluti = new Set(cambiati || delDiff);
   const salta = (f) => !voluti.has(f) && !voluti.has(spostati.get(f));
