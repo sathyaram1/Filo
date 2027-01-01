@@ -29,7 +29,7 @@
     const id = r.id;
     corrente = id;
     const opts = {};
-    for (const k of ['title', 'text', 'okLabel', 'cancelLabel', 'word', 'avviso']) if (typeof r[k] === 'string') opts[k] = r[k];
+    for (const k of ['title', 'text', 'okLabel', 'cancelLabel', 'word', 'avviso', 'guardiano']) if (typeof r[k] === 'string') opts[k] = r[k];
     for (const k of ['coprePagina', 'reversibile']) if (r[k] === true) opts[k] = true;
     if (Array.isArray(r.parti)) opts.parti = r.parti;
     const ospite = { scriveva: r.scriveva === true, campo: r.campo === true, tasto: (t) => api.tasto(id, t) };
