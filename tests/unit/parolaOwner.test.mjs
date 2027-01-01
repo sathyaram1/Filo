@@ -45,7 +45,7 @@ test('con la parola d’ordine salvata copia due righe: la parola, poi la domand
   assert.equal(D.testoDiscuti('D-3', '   '), 'Discutiamo la domanda D-3');
 });
 
-test('salvata resta dopo un riavvio, tolta non torna più', () => {
+test('salvata resta dopo un riavvio, tolta non torna più', async () => {
   const f = finti();
   P.crea(f).salva(PAROLA);
   const dopo = P.crea(f);
