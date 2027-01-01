@@ -115,7 +115,7 @@ function ascolta(win, ipcRenderer) {
       if (qui() || tendina()) esito = 'campo';
       else if (g.presa || mutata || cambiata(g.prima)) esito = 'usata';
       else if (gioco()) esito = 'gioco';
-      else if (inVistaFra(SEGRETI).length) esito = 'segreto';
+      else if (segretiInVista().length) esito = 'segreto';
     } catch (_) { esito = 'usata'; }
     if (esito !== 'libera') { manda('filo:prima-lettera', { esito }); return; }
     const c = campoSolo();
