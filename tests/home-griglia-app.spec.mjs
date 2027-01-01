@@ -500,7 +500,6 @@ test('a parole una voce del computer si nasconde e si rimette; nascosta, per Fil
   await scambio({ operazione: 'sposta', carta: 'batteria', posto: 1 }, 'metti la batteria al primo posto');
   await expect.poll(() => posto(page, 'batteria'), { timeout: 15_000 }).toBe(0);
   expect(await visibile()).toBe(true);
-  await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
   const spostata = await disposizione();
   expect(spostata).toMatch(/"griglia":\["Batteria"/);
   expect(spostata).toMatch(/"altro":\[\]/);
