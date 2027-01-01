@@ -90,6 +90,7 @@
   function disegna(settings) {
     disegnaAutonomia();
     mostraAutonomia(settings.autonomia && settings.autonomia.livello);
+    mostraSpento();
   }
 
   function riallinea(settings) {
