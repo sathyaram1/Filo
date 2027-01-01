@@ -1,6 +1,6 @@
 // #2293 — il testo che i siti scrivono nel contesto di un turno senza passare da un'azione (titoli e ricerche delle
 // pagine visitate, titoli delle schede aperte) accende «testo di sconosciuti» per le uscite; un comando che va in rete
-// passa dallo stesso controllo di NAVIGA; i riassunti delle schede chiuse valgono come quelli di CERCA_CHAT.
+// passa dallo stesso controllo di NAVIGA.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
