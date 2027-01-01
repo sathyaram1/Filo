@@ -791,6 +791,11 @@
 
     // Background / redirezioni / sostituzioni: non riconoscibili → 3.
     if (!seq && CHAIN_RE.test(mascherato)) {
+      const senza = P.senzaScritture(mascherato, c);
+      if (senza) {
+        const det = classificaPiatta(rimettiSeparatori(senza), c);
+        return { ...peggiore(tre(MOTIVI.scriveFile), det), ...(P.costoDi(det) > 2 ? { costo: P.costoDi(det), motivoCosto: det.motivoCosto || det.motivo } : { costo: 2, motivoCosto: MOTIVI.scriveFile }) };
+      }
       return P.costoDeiPezzi(mascherato.split(/&&|\|\||[;&|\r\n]/).map(rimettiSeparatori), c, tre(motivoDeiSegni(mascherato)));
     }
     if (usaUltimoArg(trimmed, c)) return TRE;
