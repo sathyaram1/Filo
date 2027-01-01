@@ -97,6 +97,8 @@ module.exports = function register(on, ctx) {
       const adesso = Date.now();
       const dette = await annunciate();
       const registro = await MINE.leggi();
+      const versione = installata();
+      const aggiornato = !!(registro.versione || vista) && (registro.versione || vista) !== versione;
 
       // L'eredità: chi segnalava già prima del registro si cerca le schede una volta al giorno.
       const scansione = MINE.toccaScansione(registro, adesso);
