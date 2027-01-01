@@ -92,7 +92,54 @@ test('un tasto che il sito usa resta suo con quelli dopo, e così ciò che si sc
   expect((await stato(app)).barra).toBe(false);
 });
 
-test('una pagina che simula i tasti non la apre', async ({ app, openTab, testServer }) => {
+test('in una tendina le lettere scelgono la voce', async ({ app, openTab, testServer }) => {
+  const voci = ['Agrigento', 'Milano', 'Modena', 'Monza', 'Roma'].map((x) => `<option>${x}</option>`).join('');
+  const { page } = await apri(app, openTab, testServer, `<!doctype html><title>Modulo</title><body><select id="s">${voci}</select></body>`);
+  await batti(app, ['Tab', ...'mon']);
+  await expect(page.locator('#s')).toHaveValue('Monza');
+  expect((await stato(app)).barra).toBe(false);
+});
+
+// Un riquadro di un altro sito, un componente, un campo che si riconosce solo dal nome: a schermo sono campi come gli altri.
+const ACCESSO = '<input name="user"><input type="password">';
+for (const [dove, dentro] of [
+  ['in un riquadro di un altro sito', (s) => `<iframe src="${s.html(ACCESSO).replace('127.0.0.1', 'localhost')}"></iframe>`],
+  ['dentro un componente', () => `<div id="h"></div><script>document.getElementById('h').attachShadow({ mode: 'open' }).innerHTML = '${ACCESSO}';</script>`],
+  ['detto solo dall’etichetta', () => '<label>Numero carta <input name="n"></label>'],
+]) {
+  test(`dove si vede un campo per password o carta non compare: ${dove}`, async ({ app, shell, openTab, testServer }) => {
+    // L'avviso di sito sospetto terrebbe lui la tastiera.
+    await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { security: { safeBrowse: { trustedSites: ['127.0.0.1', 'localhost'] } } } }));
+    const { page } = await apri(app, openTab, testServer, `<!doctype html><title>Accedi</title><body>${dentro(testServer)}</body>`);
+    await page.waitForTimeout(800);
+    await tastieraAllaPagina(app);
+    await batti(app, [...'passw0rd']);
+    await page.waitForTimeout(700);
+    expect((await stato(app)).barra).toBe(false);
+  });
+}
+
+test('ciò che si scrive nella barra non va a un modello prima di Invio, nemmeno dal correttore', async ({ app, openTab, testServer }) => {
+  await modelloFinto(app, [{ text: 'ok' }]);
+  try {
+    await app.evaluate(() => {
+      globalThis.__partiti = [];
+      for (const n of ['completeWithFallback', 'streamCompleteWithFallback']) {
+        const vero = globalThis.SN_PROVIDERS[n];
+        globalThis.SN_PROVIDERS[n] = (a) => { globalThis.__partiti.push(JSON.stringify(a.messages || '')); return vero(a); };
+      }
+    });
+    const { chat } = await apri(app, openTab, testServer);
+    // La casella della chat ha già il correttore addosso quando diventa la barra.
+    await chat.waitForTimeout(3000);
+    await batti(app, [...'dimmi', 'Space', ...'perche', 'Space', ...'il', 'Space', ...'codyce', 'Space', ...'sbalia']);
+    await expect(chat.locator('#input')).toHaveValue('dimmi perche il codyce sbalia');
+    await chat.waitForTimeout(6000);
+    expect(await app.evaluate(() => globalThis.__partiti.filter((m) => m.includes('codyce')))).toEqual([]);
+  } finally { await ripristina(app); }
+});
+
+test('una pagina che simula i tasti non la apre',async ({ app, openTab, testServer }) => {
   const { page } = await apri(app, openTab, testServer);
   await page.evaluate(() => {
     for (const key of 'ciao') for (const t of ['keydown', 'keypress', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(t, { key, bubbles: true }));
