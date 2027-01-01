@@ -98,7 +98,7 @@ async function togliAvviso(tipo) {
   const n = await avviso(tipo);
   if (n) await normale(() => Mem().dismissNotification(n.id));
 }
-const testoDaSolo = () => (st.aspettaDa ? R().titoloCarta(visto.scade, _dip.adesso()) : 'Il PC deve riavviarsi per finire il lavoro');
+const testoDaSolo = () => (st.aspettaDa ? R().titoloCarta(visto.scade, _dip.adesso()) : vivo.da === 'chat' ? 'Il PC si riavvia quando premi il pulsante' : 'Il PC deve riavviarsi per finire il lavoro');
 async function mostraCarta() {
   const testo = testoDaSolo();
   const n = await avviso(CARTA);
