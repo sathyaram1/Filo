@@ -198,7 +198,10 @@ test('una modifica data a git nella riga vale i file che scrive: le chiavi e l\'
 test('un testo dato a un comando che apre l\'editor chiede: vi e vim eseguono i comandi che ci trovano', () => {
   const E = "<<'E'\n:!touch x\n:q!\nE";
   const git = ['commit', '-C src commit', 'commit -a', 'tag -a v1', 'tag -s v1', 'notes add', 'merge --edit x', 'add -e', 'add -p', 'branch --edit-description', 'revert HEAD', 'cherry-pick -e a', 'config --edit',
-    'commit --file=- -e', 'commit --file=- --edit', 'commit -p --file=-', 'commit --trailer -F -', 'commit -- --file=-'].map((x) => `git ${x}`);
+    'commit --file=- -e', 'commit --file=- --edit', 'commit -p --file=-', 'commit --trailer -F -', 'commit -- --file=-',
+    // `--file=-` da solo sarebbe un messaggio, ma un'altra opzione lo annulla, o è scritto dentro un valore: nessuna opzione fa da eccezione.
+    'commit --file=-', 'commit -a --file -', 'commit -F -', 'tag -a v1 --file=-', 'add --pathspec-from-file=-', 'commit --file=- --no-file', 'commit --file=- --no-fil', 'commit --pathspec-from-file=- --no-pathspec-from-file',
+    'tag -a v1 --file=- --no-file', 'commit --trailer "Nota: a --file=-"', 'commit --author "A --file=- <a@b.c>"'].map((x) => `git ${x}`);
   for (const comando of [...git, 'npm config edit', 'pip config edit']) {
     chiedono(POSIX, [`${comando} ${E}`, `${comando} < f`, `{ ${comando}; } ${E}`, `(${comando}) < f`, `cat f | ${comando}`, `cat f | { ${comando}; }`, `if ls; then ${comando}; fi ${E}`, `{ ls && { ${comando}; }; } ${E}`]);
     chiedono([bash], [`${comando} <<< ':!touch x'`]);
