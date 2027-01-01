@@ -250,6 +250,7 @@
         TERMINALE_FIDATI: 'legge gli autori a cui hai dato fiducia nel terminale per mostrarli: non salva niente',
         TERMINALE_TOGLI_FIDATO: 'toglie la fiducia a un autore del terminale: la fiducia nasce e si toglie fuori dalla chat, che apre la pagina lì',
         OPEN_URL: 'apre una pagina collegata: non salva niente',
+        SALUTE_COMPUTER: 'SALUTE_COMPUTER',
         FILO_RIFLESSIONE: 'legge i titoli degli argomenti della riflessione per disegnarne gli interruttori: non salva niente',
         STIMA_COSTO_FUNZIONE: 'legge la stima del costo della riflessione col modello scelto, da mostrare accanto al tetto: non è un valore da cambiare',
         SISTEMA_COMANDA: 'legge i dispositivi Bluetooth abbinati per scrivere il nome accanto all’indirizzo dei preferiti: non cambia niente',
