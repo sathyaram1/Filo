@@ -120,7 +120,7 @@ note di Gestione). Il criterio: quanto tempo e sforzo serve a chi legge per capi
 - Chi agisce si nomina: «il server fonde il ramo», non «il ramo viene fuso».
 - Un meccanismo si racconta con la sua conseguenza: cosa si vede, cosa si ferma, cosa si perde, per quanto.
 - Un numero porta un confronto; al posto di «migliora molto» va il numero.
-- Elenchi numerati quando l'owner deve poter rispondere a un punto.
+- Elenchi numerati se l'owner deve rispondere a un punto.
 
 Prima: «Avevi ragione sui crediti. Opus 5.5 non permette di spegnere il ragionamento: la documentazione di Anthropic dice
 che la richiesta viene rifiutata. Le quattro funzioni qui sopra usavano Opus a ragionamento spento, quindi fallivano
