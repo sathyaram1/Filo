@@ -126,7 +126,6 @@
     'join-path', 'select-object', 'select', 'sort-object', 'measure-object', 'measure', 'where-object', 'format-table', 'ft',
     'format-list', 'fl', 'format-wide', 'fw', 'out-string', 'get-date']);
   const CERCANO_DENTRO = new Set(['grep', 'findstr', 'select-string', 'sls', 'rg', 'git']);
-  const ESEGUE_TROVATI = /^-(exec|execdir|ok|okdir|delete|fprint\w*|fls)$/;
   function scendeNellAlbero(pezzo, prog, parole, c) {
     if (CERCANO_DENTRO.has(prog) || (prog === 'find' && qualeFind(c) === 'windows')) {
       const l = lettureDi(pezzo, prog, c);
