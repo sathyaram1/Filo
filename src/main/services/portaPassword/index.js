@@ -190,27 +190,47 @@ class Giro {
     turno.fine();
     LavoroFuori.basta(CHIAVE);
     if (this.prestito) { this.prestito.restituisci(); this.prestito = null; }
-    this._fine(guasto);
+    this._fine();
   }
 
-  _fine(guasto) {
+  _fine() {
     const fatte = this.tot.nuove.length + this.tot.uguali.length + this.tot.diverse.length > 0;
     if (this.chiusa) return;
     if (this.fermato && !fatte) { this.chiudi(); return; }
     this.scheda.davanti();
-    const restati = (guasto && guasto.restati.length ? guasto.restati : this.restati) || [];
-    const file = restati.length ? { testo: `Il file non si lascia eliminare: ${nomiDei(restati)}. Ci riprovo al prossimo avvio.`, titolo: restati.join('\n') } : null;
     if (fatte) {
       ultimo = { nuove: [...this.tot.nuove], uguali: [...this.tot.uguali], diverse: [...this.tot.diverse] };
-      this.mostra({
-        fase: 'esito', parti: [...parti(this.tot), file || { testo: 'Il file è stato eliminato.' }, ...(guasto ? [{ testo: guasto.testo }] : [])],
-        indietro: this.tot.giri.length > 0, riprova: !!this.daRifare,
-      });
+      this._esito();
       this.risolvi('fatta');
-    } else if (guasto) {
-      this.mostra({ fase: 'errore', parti: [{ testo: guasto.testo }, file || { testo: NESSUN_FILE }], riprova: !!this.daRifare });
+    } else if (this.guasti.length) {
+      this.mostra({ fase: 'errore', parti: [...this.guasti, ...this._delFile(NESSUN_FILE)], riprova: !!this.daRifare });
       if (!this.daRifare) this.risolvi('non riuscita');
     } else this.chiudi();
+  }
+
+  _esito(altro = []) {
+    this.mostra({
+      fase: 'esito', parti: [...parti(this.tot), ...(altro.length ? altro : this._delFile('Il file è stato eliminato.')), ...this.guasti],
+      indietro: this.tot.giri.length > 0, riprova: !!this.daRifare, cestina: this.tenuti.length > 0,
+    });
+  }
+
+  // Che fine hanno fatto i file, o `se` nessuno è rimasto.
+  _delFile(se) {
+    const restati = this.restati || [];
+    const l = [
+      restati.length ? { testo: `Il file non si lascia eliminare: ${nomiDei(restati)}. Ci riprovo al prossimo avvio.`, titolo: restati.join('\n') } : null,
+      this.tenuti.length ? { testo: `Ho lasciato ${nomiDei(this.tenuti)} dov’era: dentro le password sono in chiaro.`, titolo: this.tenuti.join('\n') } : null,
+    ].filter(Boolean);
+    return l.length ? l : [{ testo: se }];
+  }
+
+  async _cestina() {
+    const l = this.tenuti;
+    this.tenuti = [];
+    for (const f of l) { try { await require('../cestino').cestina(f); } catch (_) { this.tenuti.push(f); } }
+    if (this.chiusa || this.fase !== 'esito') return;
+    this._esito([{ testo: this.tenuti.length ? `Non sono riuscito a spostare ${nomiDei(this.tenuti)} nel cestino: cancellalo tu, dentro le password sono in chiaro.` : `${nomiDei(l)} è nel cestino.`, titolo: l.join('\n') }]);
   }
 
   async _componente() {
