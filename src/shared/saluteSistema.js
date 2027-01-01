@@ -217,7 +217,7 @@
         dettaglio: chi ? `${maiuscola(chi)}.` : '',
       };
       const lascia = (motivo) => out.lasciati.push({ id: v.id, tipo: 'programma', nome: v.nome, peso: null, motivo });
-      if (p.dati) lascia('ci sono dati tuoi');
+      if (p.dati && !nominati.includes(p.id)) lascia('ci sono dati tuoi');
       else if (!c) lascia('non dice come si toglie');
       else if (antivirus && av.possibile === false) lascia('quello di Windows non può prendere il suo posto');
       else if (nominati.includes(p.id)) out.togliere.push(v);
