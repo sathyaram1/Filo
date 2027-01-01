@@ -5,7 +5,7 @@
   'use strict';
   const P = global.SN_CMD_PARTI;
   const {
-    argomenti, dove, contesto, nomeNorm, nomeCorto, JOLLY, SPOSTAMENTI, STAMPANO, STAMPANO_CARTELLA, SOLO_NOMI, LETTORI, programOf, dequote,
+    argomenti, dove, postiPossibili, contesto, nomeNorm, nomeCorto, JOLLY, SPOSTAMENTI, STAMPANO, STAMPANO_CARTELLA, SOLO_NOMI, LETTORI, programOf, dequote,
     mascheraSeparatori, rimettiSeparatori, famigliaDi, comeLaShell, cartellaDa, assolutoDi, qualeFind, lettureDi, filtroDelTubo,
     realeDi, combacia, forsePowerShell, senzaTestiDiRete, paroleIncerte, espansioneIgnota, altraShell, OPZIONI_DI_FIND,
   } = P;
