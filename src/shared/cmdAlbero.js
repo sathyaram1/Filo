@@ -455,7 +455,7 @@
     if (n.tipo === 'finche') return peggiore(det, strade(st, (sempre, forse) => { sempre(n.prima); forse(n.corpo); }));
     for (const p of n.parole || n.valori || []) det = peggiore(det, misuraParola(p, st));
     if (n.tipo === 'caso') return peggiore(det, strade(st, (_, forse) => n.rami.forEach(forse)));
-    if (!DI_CHI_SCRIVE.test(n.nome)) det = peggiore(det, tre(MOTIVI.ambiente));
+    if (!diChiScrive(n.nome)) det = peggiore(det, tre(MOTIVI.ambiente));
     const valori = vociDi(n.valori, st);
     st.nelCiclo += 1;
     det = peggiore(det, strade(st, (_, forse) => {
