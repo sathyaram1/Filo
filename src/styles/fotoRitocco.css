@@ -13,9 +13,18 @@
 .fv-mano.fv-presa, .fv-mano.fv-presa * { cursor: grabbing !important; }
 /* Lo spazio delle proposte e della casella è riservato: quando compaiono la foto non cambia misura. */
 .fv-fondo {
-  position: absolute; left: 24px; right: calc(24px + var(--fc-larghezza, 52px)); bottom: 14px; z-index: 35;
+  position: absolute; left: 24px; right: calc(24px + var(--pd-spinta, 0px)); bottom: 14px; z-index: 35;
   display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
+  transition: right calc(260ms * var(--sn-motion, 1)) cubic-bezier(0.4, 0, 0.2, 1);
 }
+/* La foto ingrandita della home si chiude dal suo angolo, che la barra bloccata sposta con lei. */
+.fv-chiudi {
+  position: absolute; top: 12px; right: calc(16px + var(--pd-spinta, 0px)); z-index: 36; width: 36px; height: 36px; padding: 0; display: grid; place-items: center;
+  border: none; border-radius: 10px; background: var(--sn-bg); color: var(--sn-muted); cursor: pointer;
+  transition: background calc(150ms * var(--sn-motion, 1)), color calc(150ms * var(--sn-motion, 1)), right calc(260ms * var(--sn-motion, 1)) cubic-bezier(0.4, 0, 0.2, 1);
+}
+.fv-chiudi:hover { background: var(--sn-hover); color: var(--sn-accent); }
+.fv-chiudi:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: -2px; }
 .fv-fondo > * { pointer-events: auto; }
 .fv-fondo > .fp-proposte { min-height: 30px; }
 
