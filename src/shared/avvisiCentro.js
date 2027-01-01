@@ -179,12 +179,11 @@
 
   // ── La coda ──
   // Una notizia che smentisce quella ancora in attesa la cancella: staccato e ricollegato durante un film non esce.
-  const SMENTISCE = { staccato: ['collegato', 'carica'], collegato: ['staccato'], tornata: ['caduta'] };
+  const SMENTISCE = { staccato: 'collegato', collegato: 'staccato', tornata: 'caduta' };
   function accoda(coda, v) {
     const vecchia = coda.find((x) => x.chiave === v.chiave);
     const resto = coda.filter((x) => x.chiave !== v.chiave);
-    if (vecchia && (SMENTISCE[v.tipo] || []).includes(vecchia.tipo) && vecchia.tipo !== 'carica') return resto;
-    return [...resto, v];
+    return vecchia && SMENTISCE[v.tipo] === vecchia.tipo ? resto : [...resto, v];
   }
   const passaSempre = (v) => v.chiave === 'batteria' || v.chiave === 'rete';
   function prossima(coda, { intero = false } = {}) {
