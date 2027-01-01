@@ -325,7 +325,7 @@
 
     function daPerdere() {
       for (const [el, s] of cambiati) {
-        if (el.isConnected && el.ownerDocument.defaultView) { if (valore(el) !== s.base) return true; } else if (s.tolto && pagina(el) === s.pagina) return true;
+        if (el.isConnected && el.ownerDocument.defaultView) { if (valore(el) !== s.base) return true; } else if (s.tolto && pagina(el, s.form) === s.pagina) return true;
         else cambiati.delete(el);
       }
       return false;
