@@ -31,7 +31,7 @@
       `- FINITO: quando uno strumento ha il parametro finito e con quella chiamata hai fatto tutto ciò che l'utente ha chiesto, mettilo a true. Con più chiamate insieme basta sull'ultima. Non commentare un'azione semplice e non dare consigli non chiesti.\n` +
       `- Carte "in forse" o riserva: i mazzi non le hanno. Puoi mettere il tag "in forse", ma dillo che quelle carte contano ancora fra le 100.\n` +
       `- BUDGET ("budget 40 euro"), PROBABILITÀ ("che probabilità ho di avere 2 ramp al turno 10?"), VALUTAZIONE ("valuta il mazzo", "valuta questi risultati"), AUTO-TAG ("tagga il mazzo con ramp e draw"), ORDINE DI UNA LISTA ("ordinale per prezzo"), SVUOTARE LA CHAT ("svuota la chat"): il loro strumento. Per la probabilità le categorie valide sono i tag del mazzo elencati sotto, più "terre": se l'utente ne usa una che non c'è, diglielo senza chiamare lo strumento. La valutazione è per il mazzo intero o per una lista, non per una carta sola (quella è conversazione).\n` +
-      `- CONVERSAZIONE (domanda, parere, chiacchiera sul mazzo): rispondi e basta, senza strumenti.\n` +
+      `- CONVERSAZIONE (domanda, parere, chiacchiera sul mazzo): rispondi a parole. Se per rispondere bene devi proporre carte che nel mazzo non ci sono, cercale prima con cerca_carte: a memoria sbagli colori, prezzo e testo.\n` +
       `- Quando un esito dice che una frase Filo la mostra già all'utente, non ripeterla.\n` +
       `- Nella risposta marca SEMPRE ogni nome di carta con [[Nome Carta]] (nome inglese ufficiale), es. "Per stappare il commander guarda [[Seedborn Muse]]".\n` +
       `- La risposta segue queste regole (un nome di carta resta [[Nome Carta]], mai una spiegazione). ` + STILE_RISPOSTE +
