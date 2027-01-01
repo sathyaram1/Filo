@@ -340,8 +340,8 @@
       const motivo = (v) => [esito(v), v.motivo || (misti ? (v.subito ? 'si elimina, si riscarica' : 'si rimette') : '')].filter(Boolean).join(' · ');
       return {
         tipo, titolo: TIPI[tipo].titolo, peso: conPeso ? mie.reduce((t, v) => t + v.peso, 0) : null,
-        sorte: !conPeso ? 'si riaccendono quando vuoi' : SI_RICREA.has(tipo) ? 'si ricreano da sole' : mie.every((v) => v.subito) ? 'si riscaricano' : mie.some((v) => v.subito) ? 'in parte si riscaricano, in parte si rimettono' : `si rimettono per ${GIORNI_CUSTODIA} giorni`,
-        righe: mie.map((v) => ({ id: v.id, tipo, nome: v.nome, peso: conPeso ? v.peso : null, motivo: v.motivo || '', ...(v.torna ? { torna: true } : {}) })),
+        sorte: !conPeso ? 'si riaccendono quando vuoi' : SI_RICREA.has(tipo) ? 'si ricreano da sole' : misti ? `in parte si riscaricano, in parte si rimettono per ${GIORNI_CUSTODIA} giorni` : mie.every((v) => v.subito) ? 'si riscaricano' : `si rimettono per ${GIORNI_CUSTODIA} giorni`,
+        righe: mie.map((v) => ({ id: v.id, tipo, nome: v.nome, peso: conPeso ? v.peso : null, motivo: motivo(v), ...(v.esito ? { esito: v.esito } : {}), ...(v.torna ? { torna: true } : {}) })),
       };
     }).filter(Boolean).sort((a, b) => (b.peso || 0) - (a.peso || 0));
   }
