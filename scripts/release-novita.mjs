@@ -13,7 +13,7 @@ import { parolaDellaCostruzione, spedisciAllarme } from './build-alarm.mjs';
 
 const BASE = process.env.FILO_ROUTINE_API || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
 export const RELEASE_NOVITA_URL = `${BASE}/releaseNovita`;
-// Un server appeso non deve tenere ferma la costruzione: oltre si esce con le righe dei worker.
+// Un server appeso non deve tenere ferma la costruzione: oltre si esce senza punti.
 const ATTESA_MS = 60000;
 const VERSIONE_RE = /^\d{1,4}\.\d{1,4}\.\d{1,5}$/;
 
