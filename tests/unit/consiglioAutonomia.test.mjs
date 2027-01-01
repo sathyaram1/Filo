@@ -41,7 +41,7 @@ test('dieci conferme al volo a Normale: consiglia Automatico, e dice quante e qu
   assert.equal(c.tolte, 10);
   const t = S.testo(c);
   assert.match(t, /^Nell'ultima settimana hai confermato 10 richieste su 10, tutte in meno di 2 secondi\./);
-  assert.match(t, /Con il livello Automatico per 10 basterebbe un OK invece di scrivere «conferma»: lanciare un comando \(10\)\./);
+  assert.match(t, /Con il livello Automatico 10 di queste non te le chiederei più: lanciare un comando \(10\)\./);
   assert.match(t, /da solo non lo cambio/);
 });
 
