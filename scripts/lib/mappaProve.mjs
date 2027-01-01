@@ -283,7 +283,7 @@ export function proveDelCambio(mappa, cambi, { soglia = SOGLIA_TROPPE, sogliaInt
       dai(insieme, livello, rel);
       // Una chiave che nominano in tanti (`id`, `testo`) non distingue nessuno.
       for (const k of livello === 'larga' ? chiavi : []) {
-        const chi = mappa.insiemi[insieme].filter((p) => nominaChiave(sorgente(mappa.prove[p].spec), k));
+        const chi = mappa.insiemi[insieme].filter((p) => nomina(p, k));
         if (chi.length <= sogliaIntera) for (const p of chi) nominano.add(p);
       }
     }
