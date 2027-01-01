@@ -175,10 +175,12 @@
       },
       fatti: (a) => {
         const d = dettaglioComando(a);
+        // Comando, cartella e nomi di file li ha scritti altri (#4501): citati, mai fra le parole del programma.
+        const q = (v) => JSON.stringify(String(v));
         return [
           d.motivo && `il programma dice che ${d.motivo}`, a._nonCompare && 'indirizzo scritto dal modello',
-          pezzoIgnoto(a) && `pezzo che il programma non riconosce: ${pezzoIgnoto(a)}`, a._cwd && `cartella di lavoro: ${a._cwd}`,
-          d.esce.length && `file che escono: ${d.esce.join(', ')}`, d.cestino.length && `file che prima vanno nel cestino: ${d.cestino.join(', ')}`,
+          pezzoIgnoto(a) && `pezzo che il programma non riconosce: ${q(pezzoIgnoto(a))}`, a._cwd && `cartella di lavoro: ${q(a._cwd)}`,
+          d.esce.length && `file che escono: ${d.esce.map(q).join(', ')}`, d.cestino.length && `file che prima vanno nel cestino: ${d.cestino.map(q).join(', ')}`,
         ];
       },
       // Il comando che si collega fuori dal computer porta fuori il suo testo, come link e ricerca (#530.3): una chiave
