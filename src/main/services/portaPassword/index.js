@@ -165,6 +165,8 @@ class Giro {
   }
 
   async parti(scelte) {
+    // Subito, non al primo passo: un doppio clic sul sì partirebbe due volte.
+    this.fase = 'corso';
     if (strascico) strascico.ferma();
     this.ac = new AbortController();
     this.fermato = false;
