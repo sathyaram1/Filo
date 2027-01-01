@@ -79,9 +79,11 @@ async function modifica(app, op) {
 function annuncia(app, stato) {
   const tipo = globalThis.SN_MSG?.MSG?.PANNELLO_APP_CAMBIATO || 'pannello_app_cambiato';
   const soloFilo = (url) => String(url || '').startsWith('filo://');
+  // In incognito i cambi restano nella sua memoria: le finestre normali non li devono vedere, né il contrario.
+  const incognito = !!storage.inIncognito();
   for (const win of BrowserWindow.getAllWindows()) {
     const tabs = win && !win.isDestroyed() && win._filoTabs;
-    if (!tabs) continue;
+    if (!tabs || !!win._filoIncognito !== incognito) continue;
     for (const { wc, inVista } of vistePerAnnunci(tabs)) {
       try { spingiAllaScheda(wc, { type: tipo, app, stato }, { inVista, soloFrame: soloFilo }); } catch (_) {}
     }
