@@ -39,5 +39,7 @@ export async function premi(app, key, modifiers = []) {
     wc.focus(); wc.sendInputEvent({ type: 'keyDown', keyCode: key, modifiers }); wc.sendInputEvent({ type: 'keyUp', keyCode: key, modifiers });
   }, { key, modifiers });
 }
+export const menu = (p) => p.evaluate(() => [...document.querySelectorAll('.fc-box')].map((n) => [...n.querySelectorAll('button, input, [role=button]')].map((b) => (b.getAttribute('aria-label') || b.innerText || b.type) + (b.disabled ? '(off)' : '')).join(', ')).join(' || ') || 'nessun menu');
+export const vm = (p, n) => p.locator(`.fc-box button[aria-label="${n}"]`).first();
 export const azione = (app, a) => app.evaluate(async (_e, a) => { try { return JSON.stringify(await globalThis.SN_EXECUTE_FILO_ACTION({ type: 'PANNELLO_APP', app: 'foto', ...a })); } catch (e) { return 'ERR ' + e.message; } }, a);
 export const avvisi = (p) => p.evaluate(() => [...document.querySelectorAll('.sn-toast, .sn-msg, .sn-toasts > *')].map((n) => n.innerText.replace(/\n/g, ' | ')));
