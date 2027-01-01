@@ -93,6 +93,7 @@
     function forma() {
       html.style.setProperty('--pd-larghezza', `${larghezza()}px`);
       html.classList.toggle('pd-griglia', aGriglia() && !spento);
+      html.classList.toggle('pd-ospite', ospite() && !spento);
       html.classList.toggle('pd-spento', spento);
     }
     forma();
