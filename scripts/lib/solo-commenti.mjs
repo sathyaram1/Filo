@@ -12,9 +12,10 @@ const JS = /\.(?:m|c)?js$/i;
 const CSS = /\.css$/i;
 
 let tsCaricato;
-function typescript() {
-  if (tsCaricato === undefined) {
-    try { tsCaricato = createRequire(join(ROOT, 'package.json'))('typescript'); } catch { tsCaricato = null; }
+/** Il lettore vero del JavaScript, o null. Da una copia degli strumenti, che non porta node_modules, è quello del lavoro. */
+export function typescript() {
+  for (const dir of tsCaricato === undefined ? [ROOT, process.cwd()] : []) {
+    try { tsCaricato = createRequire(join(dir, 'package.json'))('typescript'); break; } catch { tsCaricato = null; }
   }
   return tsCaricato;
 }
