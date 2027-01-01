@@ -129,6 +129,7 @@ test('«non toccare Java» cambia la stessa proposta e vale anche per la lettura
   assert.equal((await Salute.lascia({ nome: 'Java' })).lasciati, 1);
   await (await Salute.sistema(id)).fine;
   assert.deepEqual([existsSync(join(c.dir, 'jre.exe')), existsSync(join(c.dir, 'Blender-setup.exe'))], [true, false]);
+  c.liberi = 3 * S.GB;
   const poi = await proposto({ chiesto: true });
   assert.equal(poi.piano.voci.some((v) => v.nome === 'jre.exe'), false);
   assert.deepEqual((await Salute.perPreferenze()).daNonToccare, ['Java']);
