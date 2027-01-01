@@ -180,7 +180,7 @@ class ScriviOvunque {
     a.chiesti = new Set();
     try {
       for (const f of a.wc.mainFrame.framesInSubtree) {
-        if (f === frame || !riquadroArrivato(f) || (f !== a.wc.mainFrame && !RE_CON_PRELOAD.test(f.url))) continue;
+        if (chiaveFrame(f) === chiaveFrame(frame) || !riquadroArrivato(f) || (f !== a.wc.mainFrame && !RE_CON_PRELOAD.test(f.url))) continue;
         f.send('filo:segreto-in-vista');
         a.chiesti.add(chiaveFrame(f));
       }
