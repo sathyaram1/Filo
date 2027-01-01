@@ -755,7 +755,7 @@ async function vista({ id, tipo = 'proposta', voce = '' }) {
   // Dopo i 30 giorni, o rimesso dalle Preferenze, non c'è più niente da annullare.
   const ciSono = new Set((await File.custoditi(_dip.cartella())).map((c) => c.id));
   const torna = (v) => !v.tornata && (v.tipo === 'avvio' ? !!stato.spenti[v.id] : ciSono.has(v.custodia));
-  const annulla = p.fatte.some(torna);
+  const annulla = !(tornando && tornando.id === id) && p.fatte.some(torna);
   // Ciò che è già tolto resta al suo posto nell'elenco e si riconosce; ciò che si è chiesto di lasciare dopo va in fondo.
   const gia = new Map(p.fatte.map((v) => [v.id, v]));
   const nelPiano = new Set(p.piano.voci.map((v) => v.id));
