@@ -36,8 +36,7 @@ const inFlightStreams = new Map(); // requestId → AbortController
 // processo (variabili, $env, cwd persistono). Muore alla chiusura della scheda.
 const shellSessions = new Map(); // webContents.id → sessione shell persistente
 const comandiInCorso = new Map(); // `${webContents.id}:${execId}` → { chi, voce, chiudi }: il comando e la sua carta nella home (#870)
-const comandiDaConfermare = new Map(); // gettone → { chi, comando, scade }: il sì della persona a un comando scritto a mano (#892.1)
-const CONFERMA_COMANDO_MS = 10 * 60 * 1000;
+const DaConfermare = require('./services/comandiDaConfermare');
 
 // Finestra e ambito di chi parla: src/main/mittente.js.
 const Mittente = require('./mittente');
