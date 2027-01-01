@@ -218,7 +218,7 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
   // Chi chiede degli aggiornamenti aspetta la ricerca; chi chiede del computer ha subito una risposta.
   const aggiornamenti = ['windows', 'driver', 'bios'].includes(gruppo);
   const veloce = chiesto && !aggiornamenti;
-  const [letta, o] = await Promise.all([lettura || guarda({ chiesto }), offerte({ chiesto, aspetta: delSistema, driver: scelte.driver, vanno: veloce, entro: veloce ? ATTESA_BREVE_MS : chiesto || lettura ? ATTESA_OFFERTE_MS : 0 })]);
+  const [letta, o] = await Promise.all([lettura || guarda({ chiesto }), offerte({ chiesto, aspetta: delSistema, driver: scelte.driver, vanno: veloce, entro: veloce ? ATTESA_BREVE_MS : chiesto || (lettura && !conCalma) ? ATTESA_OFFERTE_MS : 0 })]);
   const l = mostrabile({ ...letta, offerte: o, ricerca: delSistema && gruppo !== 'programma' && o && !lette(o) ? (o.cerco ? 'cerco' : 'muto') : '' });
   const suoi = nome ? nominati(nome, l) : [];
   if (nome && !suoi.length) return { esito: 'niente', testo: 'Fra i programmi installati non trovo quello che dici.' };
