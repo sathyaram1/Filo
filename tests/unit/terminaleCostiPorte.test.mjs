@@ -99,7 +99,11 @@ const CASA_W = 'C:\\Users\\Anna';
 const DISCO_W = Object.fromEntries([['', 'cartella'], ['\\progetto', 'cartella'], ['\\Downloads', 'cartella'], ['\\Documents', 'cartella'], ['\\foto', 'cartella'],
   ['\\AppData\\Roaming', 'cartella']].map(([p, s]) => [`${CASA_W}${p}`.toLowerCase(), s]));
 const porteWin = (shell, extra = {}) => ({ ...win(shell), esiste: (p) => DISCO_W[String(p).toLowerCase()] || null, ...extra });
-const deciso = (comando, ctx, stato) => A.decideDettaglio({ ...AL.ingressi({ type: 'ESEGUI_COMANDO', comando, _perimetro: ctx }, { richiesta: comando }), livello: 'default', stato }).risposta;
+// Ad Automatico, il livello più largo: anche lì vuole la parola.
+const deciso = (comando, ctx) => {
+  const d = A.decide({ ...AL.ingressi({ type: 'ESEGUI_COMANDO', comando, _perimetro: ctx }, { richiesta: comando }), livello: 'automatico' });
+  return d.risposta === 'chiede' && d.digita ? 'parola' : d.risposta;
+};
 const INGRESSO = 'scrive dove si decide chi entra nel computer o cosa parte all\'avvio: chiavi, avvio automatico, profili della shell';
 const nonSbarrati = (casi) => casi.filter(([cmd, ctx = porteLin()]) => {
   const d = C.costoDettaglio(cmd, ctx);
