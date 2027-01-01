@@ -137,8 +137,8 @@ I testi di una consegna sono TRE:
    adesso e come provarlo, le scelte diverse da ciò che aveva chiesto. Mai i dettagli di un buco di sicurezza. Se non
    cambia niente di visibile, non si scrive.
 3. **Riga di changelog** in `src/shared/patchNotes.js`, nel blocco in cima: solo se un utente qualunque può usare la
-   cosa. Nata da una segnalazione, si scrive `{ testo, segnalazione: <num> }`; `apri: 'filo://…'` se c'è una pagina dove
-   provarla: diventa il tasto «Provalo» di chi l'ha segnalata.
+   cosa. Da una segnalazione: `{ testo, segnalazione: <num> }`, più `apri: 'filo://…'` se c'è una pagina dove provarla
+   (il tasto «Provalo» di chi l'ha segnalata).
 
 ## Fonti di verità singole (aggiornale nello stesso commit)
 
