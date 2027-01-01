@@ -122,9 +122,12 @@ async function installatori(cartella, letti, programmi, adesso = Date.now()) {
     const p = programmaDi(f, programmi);
     const v = {
       id: idDi('installatore', percorso), tipo: 'installatore', nome: f.file, percorso, peso: s.size, mtime: s.mtimeMs,
-      programma: (p && p.nome) || f.prodotto || '', versione: f.versione || '',
+      // Il nome scritto nel file: quello installato può essere di un'altra versione («Java 8 Update 391»).
+      programma: f.prodotto || (p && p.nome) || '', versione: f.versione || '', installato: (p && p.nome) || '',
+      superata: !!p && !versioneAlmeno(f.versione, p.versione),
     };
-    if (!p) Object.assign(v, { dubbio: 'non trovo il programma installato', chiedibile: true });
+    if (altrove(s)) v.dubbio = ALTRO_DISCO;
+    else if (!p) Object.assign(v, { dubbio: 'non trovo il programma installato', chiedibile: true });
     else if (!versioneAlmeno(p.versione, f.versione)) v.dubbio = 'è di una versione diversa da quella installata';
     else if (adesso - s.mtimeMs > ANNI_VECCHIO * 365 * GIORNO) v.dubbio = 'è vecchio, potrebbe non riscaricarsi più';
     out.push(v);
