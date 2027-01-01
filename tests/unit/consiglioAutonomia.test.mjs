@@ -99,7 +99,7 @@ test('cosa chiedeva il riquadro, senza il testo citato che può venire da fuori'
 
 // #1591 — alzare il livello dalla chat costa 4 (la parola), abbassarlo 1: lo decide SN_AUTONOMIA.richiestaCambioLivello.
 test('#1591: il costo del cambio dalla chat segue la direzione, in ogni coppia di livelli, e la riga dopo dice nome e frase', () => {
-  const ids = A.livelliSelezionabili().map((l) => l.id);
+  const ids = A.LIVELLI.map((l) => l.id);
   for (const da of ids) {
     for (const a of ids) {
       const att = { autonomia: { livello: da } };
