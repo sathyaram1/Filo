@@ -41,8 +41,8 @@
   // ── Versioni ────────────────────────────────────────────────────────────────
   function numeri(t) {
     const s = String(t == null ? '' : t);
-    // «N2JET90W (1.68 )»: la versione di un BIOS Lenovo sta fra parentesi.
-    const m = /\(\s*(\d+(?:\.\d+)+)\s*\)/.exec(s) || /^\s*[vV]?\s*(\d+(?:\.\d+)+)\s*$/.exec(s);
+    // Un BIOS Lenovo scrive «N2JET90W (1.68 )», uno HP «R70 Ver. 01.13.00».
+    const m = /\(\s*(\d+(?:\.\d+)+)\s*\)/.exec(s) || /\bver\.\s*(\d+(?:\.\d+)+)\s*$/i.exec(s) || /^\s*[vV]?\s*(\d+(?:\.\d+)+)\s*$/.exec(s);
     if (!m) return null;
     const n = m[1].split('.').map(Number);
     while (n.length > 1 && n[n.length - 1] === 0) n.pop();
