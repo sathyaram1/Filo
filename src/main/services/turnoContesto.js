@@ -54,12 +54,6 @@ async function preparaContesto(T) {
   const esitoNelTetto = (testo, azioni) => {
     const lista = (Array.isArray(azioni) ? azioni : [azioni]).filter(Boolean);
     if (!lista.length || lista.every((a) => String(a.type || '').toUpperCase() === 'LEGGI_ESITO')) return testo;
-    let fonte = null;
-    for (const a of lista) {
-      let f = null;
-      try { f = globalThis.SN_ACTION_LEVELS.fonteDi(a); } catch (_) { f = null; }
-      if (f && (!fonte || Number(f.classe) > Number(fonte.classe))) fonte = f;
-    }
     let incognito = false;
     try { incognito = !!require('../shim/storage').inIncognito(); } catch (_) {}
     return EsitiAPagine.nelTetto(testo, { tetto: T.tettiChat ? T.tettiChat.esito : undefined, fonte, tipo: lista[0].type, incognito });
