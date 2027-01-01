@@ -183,27 +183,29 @@ async function esegui(action, opzioni, fai, deps = {}) {
   if (r.errore) return { executed: false, kept: true, rejected: true, error: r.errore, output: { error: r.errore } };
   action._riempito = r.numero;
   ricorda(r.dati);
+  if (link) tieni(aperti, r.testo, MAX_MESSI, { scritto: action[campo], valori: r.nelLink });
+  const indietro = link ? (v, restano) => togli(v, dalPiuLungo(r.nelLink.flatMap(pezziDi)), restano, [[r.testo, action[campo]]]) : (v) => togliMessi(v, tipo);
   const piena = { ...action, [campo]: r.testo };
   const res = await fai(piena, opzioni);
-  // Quello che il main annota sull'azione (freni, perimetro) vale anche per quella che resta.
-  for (const k of Object.keys(piena)) if (k.startsWith('_')) action[k] = piena[k];
+  // Quello che il main annota sull'azione (freni, perimetro) vale anche per quella che resta, e la sua voce in chat lo dice.
+  for (const k of Object.keys(piena)) if (k.startsWith('_')) action[k] = indietro(piena[k]);
   if (!res || typeof res !== 'object') return res;
+  const tolto = link ? { ...indietro({ ...res, output: null }), ...('output' in res ? { output: indietro(res.output, RESTANO_DEL_LINK) } : {}) } : indietro(res);
   // Il riquadro mostra il segnaposto: chi dice sì deve sapere quale dato ci va.
-  const quali = [...new Set(r.dati.map((d) => NOMI[d.regola] || NOMI.codice))].join(' e ');
-  const fonte = `\n\nAl posto di ${globalThis.SN_PAVIMENTO.SEGNAPOSTO} va il dato vero${quali ? ` (${quali})` : ''}, letto ${r.fonte}.`;
-  const conFonte = (x) => ({
-    ...(x.describe ? { describe: x.describe + fonte } : {}),
-    ...(Array.isArray(x.parti) ? { parti: [...x.parti, fonte] } : {}),
-  });
-  if (!link) {
-    const tolto = togliMessi(res, tipo);
-    const pulito = { ...tolto, ...conFonte(tolto) };
-    return pulito.output && !pulito.output.blocked ? { ...pulito, output: { ...pulito.output, riempitoDa: r.fonte } } : pulito;
-  }
-  // Di una pagina letta il testo resta com'è: lo legge anche il computer, e verso il modello passa dal pavimento.
-  const indietro = (v) => (typeof v === 'string' ? v.split(r.testo).join(action[campo])
-    : v && typeof v === 'object' && v.citazione ? { ...v, citazione: indietro(v.citazione) } : v);
-  return { ...res, ...conFonte({ describe: indietro(res.describe), parti: Array.isArray(res.parti) ? res.parti.map(indietro) : null }) };
+  const fonte = `\n\nAl posto di ${globalThis.SN_PAVIMENTO.SEGNAPOSTO} ${cosaVa(r.dati)} ${r.fonte}.`;
+  const pulito = {
+    ...tolto,
+    ...(tolto.describe ? { describe: tolto.describe + fonte } : {}),
+    ...(Array.isArray(tolto.parti) ? { parti: [...tolto.parti, fonte] } : {}),
+  };
+  return !link && pulito.output && !pulito.output.blocked ? { ...pulito, output: { ...pulito.output, riempitoDa: r.fonte } } : pulito;
+}
+
+function cosaVa(dati) {
+  const quanti = new Map();
+  for (const d of dati) { const r = NOMI[d.regola] ? d.regola : 'codice'; quanti.set(r, (quanti.get(r) || 0) + 1); }
+  const quali = [...quanti].map(([r, n]) => (n === 1 ? NOMI[r] : `${n} ${NOMI_TANTI[r]}`)).join(' e ');
+  return dati.length > 1 ? `vanno i dati veri (${quali}), letti` : `va il dato vero${quali ? ` (${quali})` : ''}, letto`;
 }
 
 // La ricerca nei documenti chiesta dall'Aiuto di una pagina, che non passa dalle azioni della chat: le parole col dato vero,
