@@ -4,6 +4,7 @@
 'use strict';
 
 const { execFile } = require('node:child_process');
+const crypto = require('node:crypto');
 const fsp = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
