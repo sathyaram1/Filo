@@ -14,6 +14,7 @@
   const piatto = (s) => String(s == null ? '' : s).normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase();
   const attaccato = (s) => piatto(s).replace(/[^\p{L}\p{N}]+/gu, '');
   const paroleDi = (s) => piatto(s).split(/[^\p{L}\p{N}]+/u).filter((p) => p && !CORTE.has(p));
+  const senzaCorte = (s) => { const parole = paroleDi(s); return { parole, corto: parole.join('') }; };
 
   // Il nome dentro l'host: «www.ilmeteo.it» → «ilmeteo», «mail.google.com» → «mail.google» e «google».
   const SECONDI = new Set(['co', 'com', 'org', 'net', 'gov', 'edu', 'ac']);
