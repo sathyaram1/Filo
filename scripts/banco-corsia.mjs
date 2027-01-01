@@ -202,7 +202,6 @@ async function main() {
     }));
     for (const [b, t, c] of lotto) console.log(`${resoconto(b)}\n${resocontoTurno(t)}\n${resocontoCose(c)}\n`);
   }
-  if (aParole) console.log(resocontoTurno(await paroleDi(aParole, scritturaVera(chiave))));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
