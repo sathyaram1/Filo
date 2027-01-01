@@ -7,13 +7,12 @@
 // ===== Il tasto del Profilo =====
 // È un tasto di «altro» come gli altri (#2372): lo disegna dashboard-carte.js, qui gli si mette la foto. Il clic
 // aziona il comando REALE della shell via MSG.SHELL_ACTION, che apre il suo menu nativo.
-let accountCtrlBtn = null; // il tasto del profilo, se è disegnato (anche nel «+»)
-let accountIco = null;
+let tastiProfilo = []; // dove il profilo è disegnato adesso: la griglia e l'elenco di tutte le app
 let ultimoProfilo;
-function decoraProfilo(btn, ic) {
-  accountCtrlBtn = btn;
-  accountIco = ic;
-  if (ultimoProfilo !== undefined) applyAccountProfile(ultimoProfilo);
+function decoraProfilo(btn, ico) {
+  tastiProfilo = [...tastiProfilo.filter((t) => t.btn.isConnected), { btn, ico }];
+  // Il tasto ridisegnato arriva qui prima di entrare nella pagina: la foto la prende lo stesso.
+  if (ultimoProfilo !== undefined) mostraProfilo(btn, ico, ultimoProfilo);
 }
 
 // L'icona profilo mostra la foto Google quando sei loggato, con fallback all'icona utente. Lo
