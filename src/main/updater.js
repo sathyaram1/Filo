@@ -1132,6 +1132,8 @@ async function riavvia(fermo) {
     console.error('[updater] installazione non riuscita:', e?.message || e);
   }
   if (!fatto) return { ok: false, frase: fraseSoloAMano(sis, p.versione) };
+  // Contato anche qui: riaperto con la versione di prima, a computer fermo ricomincerebbe da capo.
+  if (fermo) scriviRicordo(R.contaTentativo(p, { fermo: true }));
   try { dip.riapri(percorsoAppImageNuovo || dip.appImage(), fermo ? [Riapertura.ARGOMENTO] : []); } catch (_) {}
   dip.chiudi();
   return { ok: true };
