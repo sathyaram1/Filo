@@ -79,8 +79,6 @@
   const INIZIALI = Object.freeze({
     lavoro: ambito(LAVORO, 'tutto il resto'),
     server: ambito(LAVORO.concat(['server.spingi']), 'tutto il resto, e vale solo per i biglietti puliti', { soloPuliti: true }),
-    coda: ambito(['coda.elenco', 'coda.leggi', 'coda.priorita', 'coda.unione', 'coda.archivia', 'taccuino.scrivi'],
-      'scrivere testi di feedback, cancellare, toccare Ricevuti'),
     unisci: ambito(['unisci.genitori', 'unisci.scrivi'], 'leggere altro'),
     domande: ambito(['domande.elenco', 'domande.leggi', 'domande.raggruppa', 'domande.priorita', 'domande.supera', 'domande.principio',
       'fusioni.elenco', 'feedback.leggi', 'domande.chiudi', 'domanda.apri'],
