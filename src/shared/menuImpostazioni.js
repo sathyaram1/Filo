@@ -177,7 +177,13 @@
     const icona = (n) => (typeof I[n] === 'function' ? I[n](16) : '');
     const nome = nomeDi(v);
     const voci = [];
-    if (v.torna || global.SN_VOCI_IMPOSTAZIONI.leggi({}, v.percorso) !== undefined) {
+    // #4306 — un avviso al centro dello schermo si capisce vedendolo. Quello di Windows non è di Filo, e non ha un esempio.
+    const campo = /^avvisiCentro\.(?!avvisoWindows$)(\w+)$/.exec(v.percorso);
+    if (campo) {
+      const MSG = global.SN_MSG.MSG;
+      voci.push({ type: 'item', icon: icona('eye'), label: 'Mostrami com’è', onClick: () => { Promise.resolve(global.chrome.runtime.sendMessage({ type: MSG.AVVISI_CENTRO_ESEMPIO, campo: campo[1] })).catch(() => {}); } });
+    }
+    if (v.torna ||global.SN_VOCI_IMPOSTAZIONI.leggi({}, v.percorso) !== undefined) {
       const chiave = segreto(v);
       voci.push({ type: 'item', icon: icona(chiave ? 'trash' : 'undo'), label: chiave ? 'Togli la chiave' : 'Torna alla partenza', onClick: () => { Promise.resolve(tornaAllaPartenza(v, nome)).catch(() => {}); } });
     }
