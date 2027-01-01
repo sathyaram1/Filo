@@ -151,6 +151,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const turno = volo.turno;
   const conto = volo.conto || TURNO_MUTO;
   if (onbActive) {
+    onbBefore = await senzaPasswordDaPortare(onbBefore);
     turno.accoglienza = true;
     if (turno.fermato) onbBefore = await saveOnboarding(Onboarding.segnaFermato(onbBefore));
   }
