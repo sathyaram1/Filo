@@ -20,7 +20,7 @@ const blocco = {
   fixes: [{ testo: 'Il download non si blocca.', segnalazione: [812, 815] }],
 };
 const SFONDO = 'Ora la home può avere una tua foto come sfondo: incollala in chat e chiedilo a Filo.';
-const punto = (testo, altro = {}) => ({ testo, da: [1], capacita: 'sfondo-home', ...altro });
+const punto = (testo, altro = {}) => ({ testo, da: [1], capacita: 'sfondo-home', importanza: 3, ...altro });
 const consegna = (punti, altro = {}) => controllaNovita({ versione: '0.3.38', punti, ...altro }, { blocco });
 const errori = (r) => (r.errori || []).join('\n');
 
