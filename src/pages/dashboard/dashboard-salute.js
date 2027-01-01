@@ -60,6 +60,7 @@
   }
 
   // ── Il pulsante ─────────────────────────────────────────────────────────────
+  const DOPPIO_CLIC_MS = 700;
   const AZIONI = {
     proposta: ['Sistema tutto', 'sistema', 'Ricontrollo ogni voce prima di toccarla. Non riavvio niente.'],
     lavoro: ['Ferma', 'ferma', 'Finisco la voce in corso e mi fermo'],
