@@ -18,7 +18,11 @@ const RIDANNO = new Set(['ESEGUI_COMANDO', 'LEGGI_DOCUMENTO', 'LEGGI_FILE', 'CER
 const RESTANO = { CERCA_DOCUMENTI: new Set(['nome', 'percorso', 'cartella']) };
 // Le regole del pavimento coi nomi della porta delle uscite (urlExfil.js).
 const REGOLE = { password: 'password', chiave: 'chiave', token: 'chiave', iban: 'iban', carta: 'carta' };
-const MAX_CONFERME = 200;
+const NOMI = {
+  codice: 'il codice', password: 'la password', chiave: 'la chiave', segreto: 'la chiave', token: 'il token', iban: 'l\'IBAN',
+  carta: 'il numero della carta', cvv: 'il codice di sicurezza della carta',
+};
+const MAX_CONFERME = 400;
 const MAX_MESSI = 500;
 // In un indirizzo il modello può scriverlo codificato. Dopo i due punti, le parole che dicono quale dato è.
 const POSTO = /(?:\[|%5B)dato(?: |%20|\+)riservato(?:(?::|%3A)([^\][\n]{0,200}?))?(?:\]|%5D)/gi;
