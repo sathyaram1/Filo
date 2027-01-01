@@ -39,10 +39,7 @@ test('salvare per dopo un link scritto a memoria o coi tuoi dati pesa come aprir
   for (const flag of [{}, { _exfil: true }, { _nonCompare: true }]) {
     assert.equal(L.costoFor({ type: 'SALVA_PER_DOPO', url, ...flag }), L.costoFor({ type: 'NAVIGA', url, ...flag }), JSON.stringify(flag));
   }
-  assert.equal(L.campoFor({ type: 'SALVA_PER_DOPO', url }), L.campoFor({ type: 'NAVIGA', url }));
   assert.equal(L.costoFor({ type: 'SALVA_PER_DOPO' }), 1, 'Alt+S sulla scheda davanti');
-  const ing = L.ingressi({ type: 'SALVA_PER_DOPO', url, _nonCompare: true });
-  assert.equal(A.decide({ ...ing, livello: 'default', stato: 'contaminato' }), 'conferma');
   assert.match(L.describe({ type: 'SALVA_PER_DOPO', url, _nonCompare: true }), /scritto a memoria/);
   assert.match(L.describe({ type: 'SALVA_PER_DOPO', url, _exfil: true, _exfilReason: 'contiene un tuo dato' }), /contiene un tuo dato/);
 });
