@@ -709,7 +709,8 @@ inputForm.addEventListener('submit', async (e) => {
   if (inArrivo.length) { aspettaInvio = true; aggiornaTasto(); return; }
   // Il secondo colpo di chi ha appena fermato (clic o Invio) non riprende: il menu, scelta deliberata, sì.
   if (!text && pendingImages.length === 0 && pendingFiles.length === 0 && !riferimenti.length && !Rispondi.commenti()) { if (!appenaFermato()) riprendi(); return; }
-  if (!testoDelModello && await comandoLocale(text, { incollato: testoDaFuori })) { if (!inputEl.value) testoDaFuori = false; return; }
+  const bolle = bubblesEl.childElementCount;
+  if (!testoDelModello && await comandoLocale(text, { incollato: testoDaFuori })) { if (!inputEl.value) testoDaFuori = false; barra?.localeFatto(bolle); return; }
   submitMessage(text);
 });
 
