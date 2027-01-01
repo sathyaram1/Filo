@@ -210,7 +210,7 @@
       return (nudo.includes('{') ? graffe([nudo]) || ['*'] : [nudo]).some((t) => {
         const primo = /^\[[^\]]+\]/.exec(t);
         if (!/^(?:-.*)?[*?[]/.test(t) || (primo && !P.puoEssere(primo[0], '-'))) return false;
-        if (prog === 'find') return OPZIONI_DI_FIND.some((o) => P.puoEssere(t, o));
+        if (prog === 'find') return [...OPZIONI_DI_FIND.keys()].some((o) => P.puoEssere(t, o));
         return modifica || !/\.\w+$/.test(t);
       });
     });
