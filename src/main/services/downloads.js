@@ -1335,10 +1335,9 @@ function attachSession(ses, { scope = '' } = {}) {
     onWillDownload(item, viva, scope, ses, piu.esito === 'chiedi' ? piu.origine : '', sospeso && sospeso.fermo, altra);
     return true;
   };
+  const daAvvisoDi = (item, wc) => { try { return globalThis.SN_SB_SCARICAMENTO.daAvviso(item, wc) === true; } catch (_) { return false; } };
   const sospendi = (item, webContents) => {
     const { altraPagina } = webContents._filoInGiudizio;
-    let daAvviso = false;
-    try { daAvviso = globalThis.SN_SB_SCARICAMENTO.daAvviso(item, webContents) === true; } catch (_) {}
     return {
       fermo: require('./scaricoTrattenuto').trattieni(item, uniquePath(quarantineDir(), safeName(item.getFilename()))),
       chi: require('./permessiPagine').chiScarica(webContents),
