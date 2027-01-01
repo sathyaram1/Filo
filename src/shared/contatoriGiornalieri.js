@@ -452,7 +452,7 @@
   const ESITI_SESSIONE = Object.freeze(['ripristinata', 'niente', 'lettura_fallita']);
   const EVENTI_AGGIORNAMENTO = Object.freeze(['trovato', 'scaricato', 'scaricamento_fallito', 'installatore_non_valido',
     'installazione_lanciata_all_avvio', 'installazione_fallita', 'installazione_fallita_secondo_avviso', 'versione_rifiutata',
-    'bloccato_mac', 'bloccato_linux', 'installatore_non_avviato', 'installazione_lanciata_da_fermo']);
+    'bloccato_mac', 'bloccato_linux', 'installatore_non_avviato']);
 
   // ── Le forme di quello che esce ───────────────────────────────────────────
   // Ogni valore annidato esce come UNA stringa di forma fissa: le regole Firestore non sanno passare in rassegna una
