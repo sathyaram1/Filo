@@ -403,7 +403,8 @@ async function riapriChiusi(programmi) {
   };
   await giroDiCoda();
   (async () => {
-    for (let i = 0; i < GIRI_DI_CODA && restano.length; i++) {
+    const fine = _dip.adesso() + CODA_MS;
+    while (restano.length && _dip.adesso() < fine) {
       await _dip.pausa(PASSO_MS);
       if (mia !== corsa) return;
       await giroDiCoda();
