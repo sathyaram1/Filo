@@ -129,6 +129,8 @@ test('disco pieno: due frasi e un pulsante, il corsivo dice cosa, il sì lo fa c
   await expect(p.locator('.dash-salute-azioni button')).toHaveCount(0);
   expect(await spenti(app)).toEqual(['a-Steam']);
   expect([pc.c('Blender-setup.exe'), pc.c('jre-8u202.exe')]).toEqual([false, false]);
+  await expect(bolla(casa, 'dubbio')).toBeInViewport({ ratio: 1 });
+  await expect(r, 'il dubbio non spinge via i numeri').toBeInViewport({ ratio: 1 });
   await dueTemi(casa, 'resoconto');
 
   const pref = await openTab('filo://preferences/preferences.html#sec-salute');
