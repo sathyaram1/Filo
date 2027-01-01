@@ -218,7 +218,7 @@ test('una versione già pronta ritrovata dal giro non si riscarica', async () =>
   assert.equal(diTipo('aggiornamento-pronto').length, 1);
 });
 
-test('con una versione pronta e una più nuova nel feed si scarica la più nuova e resta una carta sola, sua', async () => {
+test('con una versione pronta e una più nuova nel feed si scarica la più nuova, ed è quella che si installa', async () => {
   const u = aggiornatoreFinto('0.3.1');
   await avvia(u);
   u.finisci();
