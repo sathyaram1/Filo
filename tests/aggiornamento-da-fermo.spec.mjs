@@ -21,11 +21,18 @@ const com_e = (app) => app.evaluate(({ BrowserWindow }) => {
   const { x, y, width, height } = win.getNormalBounds();
   return { finestra: { x, y, width, height }, schede: t.tabs.map((s) => s.url), davanti: t.tabs.find((s) => s.id === t.activeId)?.url };
 });
-const impedimento = (app) => app.evaluate((_e, f) => process.mainModule.require(f).FONTI && (async () => {
-  const win = process.mainModule.require('electron').BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-  const s = await win._filoTabs.schedaConTestoDaPerdere();
-  return s ? s.url : null;
-})(), join(ROOT, 'src', 'main', 'impedimentiAggiornamento.js'));
+// Cosa fermerebbe Filo adesso, con la scheda da cui viene; fuori lo schermo, la batteria e i modelli di questa macchina.
+const impedimento = (app) => app.evaluate(async ({ BrowserWindow }, f) => {
+  const M = process.mainModule.require(f);
+  const r = await M.impedimento({ ...M.FONTI, schermoIntero: async () => false, batteria: async () => null, modelli: () => false });
+  if (!r) return null;
+  const t = r.scheda && BrowserWindow.getAllWindows().flatMap((w) => w._filoTabs?.tabs || []).find((s) => s.id === r.scheda.id);
+  return t ? `${r.codice} ${t.url}` : r.codice;
+}, join(ROOT, 'src', 'main', 'impedimentiAggiornamento.js'));
+const chiudi = (app, url) => app.evaluate(({ BrowserWindow }, x) => {
+  const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+  t.closeTab(t.tabs.find((s) => s.url === x).id);
+}, url);
 async function pagina(app, url) {
   let p = null;
   await expect.poll(() => { p = app.windows().find((w) => w.url() === url) || null; return !!p; }, { timeout: 20_000 }).toBe(true);
