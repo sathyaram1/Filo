@@ -18,6 +18,8 @@ require(join(ROOT, 'src', 'shared', 'actionLevels.js'));
 
 const C = globalThis.SN_CARTE_HOME;
 const ordine = (l) => l.destra.join(',');
+// Chi aveva già la home prima della griglia unica (#4310): le carte sotto, le app piccole e i posti liberi in coda.
+const diPrima = () => C.predefinitaDiPrima();
 // La home di un computer che dice tutte le voci, dopo la prima lettura.
 const conTutte = (l = diPrima()) => C.applica(l, { tipo: 'colloca', voci: C.ID_SISTEMA }).layout;
 
