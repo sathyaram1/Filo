@@ -79,7 +79,19 @@ function righeDi(c, o) {
   if (!frameVivo(c.frame)) return [];
   const email = emailAmmessa(o, c.incognito) ? emailAccount() : '';
   const origine = Righe.origineAmmessa(c.frame);
-  try { return Righe.righePer({ ...c, origine: origine === c.origine ? origine : '' }, { email, opzioni: o.cose }); } catch (_) { return []; }
+  try { return Righe.righePer({ ...c, origine: origine === c.origine ? origine : '' }, { email, porta: offertaPorta(c), opzioni: o.cose }); } catch (_) { return []; }
+}
+
+// La scheda del sì sta sopra una scheda con la barra: in un popup di accesso non ha dove aprirsi.
+function offertaPorta({ wc, incognito }) {
+  if (!wc || incognito || inPopup(wc) || !cassaforte().stato().disponibile) return '';
+  const o = require('./services/portaPassword').offerta();
+  return o ? o.testo : '';
+}
+
+function inPopup(wc) {
+  const w = BrowserWindow.fromWebContents(wc);
+  return !!w && !w._filoTabs && w.webContents === wc;
 }
 
 const istanze = new Set();
