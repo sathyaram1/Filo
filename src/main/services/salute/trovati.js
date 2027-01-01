@@ -108,6 +108,7 @@ function pulsanti(t, { tieni = '', via = '' } = {}) {
 }
 function nota(t) {
   if (t.stato === 'spento') return 'Spento.';
+  if (t.mai && t.stato === 'lasciato') return `Va bene, non guardo più ${S().ARGOMENTI[t.mai]}.`;
   if (t.stato === 'lasciato') return 'Va bene, lo lascio com\'è.';
   if (t.stato === 'superato') return 'Non c\'è più niente da fare.';
   if (t.stato === 'eliminato') return `${S().peso(t.tolti)} liberati.${t.tornate ? ` ${t.tornate === 1 ? 'Una copia l\'ho rimessa' : `${t.tornate} copie le ho rimesse`}: l'altra era cambiata.` : ''}`;
