@@ -251,23 +251,8 @@
       ...(chiede ? { chiede: true } : {}),
       ...(avviso ? { avviso } : {}),
       ...(avvisoUtente ? { avvisoUtente } : {}),
-      dove: setter.dove || (finale === 4 ? doveAMano(setter) : ''),
       risk: setter.risk || '',
     };
-  }
-  // La strada a mano che il «no» del costo 4 dice dopo una lettura (#1312, #835.1): la pagina dove sta la voce.
-  // La pagina la sa il catalogo delle voci (src/shared/vociImpostazioni.js), una fonte sola.
-  const INDIRIZZO_PAGINA = Object.freeze({
-    preferences: 'filo://preferences/preferences.html', security: 'filo://security/security.html',
-    options: 'filo://options/options.html', altro: 'filo://options/altro.html',
-  });
-  function doveAMano(setter) {
-    const scrive = new Set(Array.isArray(setter && setter.scrive) ? setter.scrive.map(String) : []);
-    const voce = (global.SN_VOCI_IMPOSTAZIONI && global.SN_VOCI_IMPOSTAZIONI.voci ? global.SN_VOCI_IMPOSTAZIONI.voci() : [])
-      .find((v) => v.pagina && scrive.has(v.percorso));
-    return voce && INDIRIZZO_PAGINA[voce.pagina]
-      ? `Si cambia a mano nella pagina ${voce.titolo} (${INDIRIZZO_PAGINA[voce.pagina]}).`
-      : 'Si cambia a mano nelle impostazioni di Filo, dove sta la voce.';
   }
 
   // Perché una chiave o un valore non si applicano (buildPreferencePartial ha reso null): { rifiuto, perModello }.
