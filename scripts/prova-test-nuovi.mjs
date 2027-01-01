@@ -40,10 +40,6 @@ export function serverDelLavoro(root, { clone = '' } = {}) {
   return s.head ? c : '';
 }
 
-// Dopo la prova, la riga delle novità e i testi in .md non cambiano l'esito dei test: la prova si riprende. Non un .md che
-// un file provato nomina (la sentinella che lo legge, #2505.1): lì l'esito di prima non è più quello della punta.
-const SOLO_TESTI = (p) => p === 'src/shared/patchNotes.js' || (/\.md$/i.test(p) && !/^tests\//.test(p));
-
 /** I testi dei file di prova dell'esito salvato; null se uno non si legge (allora non si riprende). */
 function testiDelleProve(root, puntaApp, e) {
   const lati = [[root, puntaApp, e.app], ...(e.server && e.server.clone ? [[e.server.clone, e.server.punta, e.server]] : [])];
