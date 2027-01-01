@@ -32,6 +32,23 @@
     return cosa ? ['Cliccare ', cosa, ...dove] : 'Cliccare in una pagina';
   }
 
+  // Il costo che le regole della pagina danno all'elemento; senza, 0: il motore non clicca niente che costi.
+  function costoDelBersaglio(a) {
+    const b = a && a._bersaglio;
+    return b && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 4 ? b.costo : 0;
+  }
+  function fattiDelBersaglio(a) {
+    const b = (a && a._bersaglio) || {};
+    return [
+      b.sito ? `Il sito è ${JSON.stringify(b.sito)}.` : '',
+      b.genere ? (b.etichetta ? `L'elemento della pagina porta la scritta ${JSON.stringify(b.etichetta)}.` : 'L\'elemento della pagina non ha una scritta.') : '',
+      b.modulo ? 'Sta in un modulo.' : '',
+      b.prezzi && b.prezzi.length ? `Prezzi nella pagina: ${b.prezzi.map((p) => JSON.stringify(p)).join(', ')}.` : '',
+      b.carta ? 'La pagina ha i campi di una carta o un riquadro di pagamento.' : '',
+      a && a._exfilReason ? `Il testo ${a._exfilReason}.` : '',
+    ];
+  }
+
   // Le location curate combaciano con ProxyTab.LOCATIONS; ogni altro alpha-2 valido ripiega
   // sul codice maiuscolo: a voce si può chiedere un paese fuori dalla lista.
   const COUNTRY_LABELS = {
