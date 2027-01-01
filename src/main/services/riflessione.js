@@ -429,12 +429,10 @@ async function guarda() {
   if (!d.parte && !(soloCompiti(d) && await require('./compitiRicorrenti').daFareOggi())) return d;
   d = R().decidi({ ...base, batteria: await _dip.batteria() });
   if (!d.parte && !soloCompiti(d)) return d;
-  const stop = new AbortController();
-  const veglia = setInterval(() => { try { if (_dip.fermo() < TORNATO_S || _dip.incognito()) stop.abort(); } catch (_) {} }, VEGLIA_MS);
-  try {
-    if (!d.parte) return await poiCompiti({ parte: true, giorno: R().giornoDi(adesso) }, stop.signal);
-    return await poiCompiti({ ...d, ...(await rifletti(d.giorno, stop.signal)) }, stop.signal);
-  } finally { clearInterval(veglia); }
+  return mentreFermo(async (segnale) => {
+    if (!d.parte) return poiCompiti({ parte: true, giorno: R().giornoDi(adesso) }, segnale);
+    return poiCompiti({ ...d, ...(await rifletti(d.giorno, segnale)) }, segnale);
+  }, { fermo: _dip.fermo, basta: _dip.incognito });
 }
 
 // Quello che Preferenze dice accanto al costo: quanto è durata l'ultima, e se l'ha fermata il tetto.
