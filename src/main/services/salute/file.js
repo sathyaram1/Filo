@@ -296,6 +296,10 @@ async function togli(v, { dir, adesso = Date.now(), ...resto } = {}) {
   const no = await ricontrolla(v, { ...resto, adesso });
   if (no) return { ok: false, causa: no };
   try {
+    if (v.tipo === 'doppi') {
+      const r = await Copie.custodisci({ insiemi: v.insiemi, adesso, scade: adesso + S().GIORNI_CUSTODIA * GIORNO }, { dir, inGit });
+      return r ? { ok: true, peso: r.peso, custodia: r.id, lasciati: r.lasciati, quante: r.quante } : { ok: false, causa: 'cambiato' };
+    }
     if (v.tipo === 'cache' || v.tipo === 'temporaneo') {
       let tolti = 0;
       let causa = '';
