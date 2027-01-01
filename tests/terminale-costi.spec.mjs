@@ -156,7 +156,8 @@ test('un asterisco parte da solo, e chiede dove un file col trattino diventerebb
   await openTab('filo://newtab/');
   const dir = cartellaTemporanea('filo-2401-trattino-');
   writeFileSync(path.join(dir, 'a.txt'), 'x');
-  const misuro = { type: 'ESEGUI_COMANDO', comando: 'du -sh *', spiegazione: 'Misuro i file', _cwd: dir };
+  await esegui(app, { type: 'ESEGUI_COMANDO', comando: `cd "${dir}"`, spiegazione: 'Entro nella cartella' });
+  const misuro = { type: 'ESEGUI_COMANDO', comando: 'du -sh *', spiegazione: 'Misuro i file' };
   expect((await esegui(app, misuro)).needsConfirm || 0, 'nomi qualunque').toBe(0);
   writeFileSync(path.join(dir, '--files0-from=a.txt'), 'x');
   expect((await esegui(app, misuro)).needsConfirm || 0, 'un nome che è un\'opzione').toBeGreaterThanOrEqual(2);
