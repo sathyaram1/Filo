@@ -12,8 +12,8 @@
   // grammatica (cmdAlbero.js).
   const SCARTI = {
     // Per PowerShell `>&1` senza il canale davanti non unisce niente: la `&` manda il comando in sottofondo.
-    ps: new RegExp(String.raw`(?:(?<=^|\s)[\d*]>&1|(?:(?<=^|\s)[\d*])?>>?\s*\$null)${FINE}`, 'iy'),
-    cmd: new RegExp(String.raw`(?:(?<=^|\s)\d)?>(?:&\d|>?\s*nul)${FINE}`, 'iy'),
+    ps: new RegExp(String.raw`(?:${INIZIO}[\d*]>&1|(?:${INIZIO}[\d*])?>>?[ \t]*\$null)${FINE}`, 'iy'),
+    cmd: new RegExp(String.raw`(?:${INIZIO}\d)?>(?:&\d|>?[ \t]*nul)${FINE}`, 'iy'),
   };
   const FUGA = { ps: '`', cmd: '^' };
 
