@@ -19,7 +19,7 @@
       miniature: { icona: icona('miniature'), fa: () => elenco('miniature') },
       stampa: { icona: icona('stampa'), fa: () => opts.stampa(), voci: () => [{ etichetta: `Stampa solo la pagina ${opts.numero(F.corrente())}`, fa: () => opts.stampa([F.corrente()]) }] },
       copia: { icona: icona('download'), fa: () => opts.copia() },
-      gira: { icona: icona('gira'), fa: () => giraDi(1), voci: () => [{ etichetta: 'Gira dall\'altra parte', fa: () => giraDi(-1) }] },
+      gira: { icona: icona('ruota'), fa: () => giraDi(1), voci: () => [{ etichetta: 'Gira dall\'altra parte', fa: () => giraDi(-1) }] },
       due: { icona: icona('duePagine'), fa: affianca, acceso: () => F.due() },
     };
     const pannello = global.SN_PANNELLO_DESTRO.crea({ app: 'pdf', elementi: strumenti, scorrimento: () => F.vista.container, riquadroAperto: opts.riquadroAperto });
