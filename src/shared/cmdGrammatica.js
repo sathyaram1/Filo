@@ -113,7 +113,7 @@
         const ch = this.s[this.i];
         if (!this.dash && ch === '<' && this.s[this.i + 1] === '(' && !p.pezzi.length) {
           this.i += 2;
-          p.pezzi.push({ tipo: 'sostituzione', lista: this.finoAllaParentesi(), citato: true, file: true });
+          p.pezzi.push({ tipo: 'sostituzione', lista: this.finoAllaParentesi(true), citato: true, file: true });
           p.scritta += SEGNAPOSTO;
           continue;
         }
