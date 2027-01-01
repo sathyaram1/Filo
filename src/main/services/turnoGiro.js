@@ -8,8 +8,7 @@ const { ACTIONS } = globalThis.SN_CONST;
 const Calc = globalThis.SN_CALC;
 const { contaSe } = require('./handlersComuni');
 const { ricordaLettoInChat } = require('./porteUscita');
-const { segnaFonteLetta, executeFiloAction } = require('./autonomiaFonti');
-const PerimetroCompiti = require('./perimetroCompiti');
+const { executeFiloAction } = require('./autonomiaFonti');
 const {
   esitoNonDisponibile, SOLLECITO_DOPO_RIFIUTO, giroDiSoliBottoni, RISPOSTA_FRA_LE_NOTE, RESTA_ALTRO, unisciTesti, ARGOMENTI_TAGLIATI,
   observationsForPrompt, LEGACY_CONTINUE_NUDGE, toolResultText,
