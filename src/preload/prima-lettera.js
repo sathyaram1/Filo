@@ -151,6 +151,9 @@ function ascolta(win, ipcRenderer) {
   win.addEventListener('keypress', (e) => { if (e.isTrusted && giro) segui(e, giro); }, true);
   win.addEventListener('scroll', () => { if (!giro) scorsaAlle = Date.now(); }, { capture: true, passive: true });
 
+  // Il main vede il mouse in ogni riquadro, il dito no: chi tocca la pagina si riprende la tastiera.
+  win.addEventListener('pointerdown', (e) => { if (e.isTrusted && e.pointerType === 'touch') manda('filo:dito'); }, true);
+
   // Il nuovo attivo si legge a evento finito: durante `focusout` non c'è ancora.
   for (const t of ['focusin', 'focusout']) win.addEventListener(t, () => queueMicrotask(dillo), true);
   for (const t of ['focus', 'blur']) win.addEventListener(t, () => setTimeout(dillo, 0));
