@@ -283,8 +283,7 @@ test('file del computer: la copia accanto nasce e sparisce coi passi, riaprendol
     globalThis.__usciti = [];
     for (const w of BrowserWindow.getAllWindows()) for (const t of w._filoTabs?.tabs || []) { const wc = t.view?.webContents; if (wc) wc.startDrag = (i) => { globalThis.__usciti.push(i.file); }; }
   });
-  const k = await strumento(p, 'copia').boundingBox();
-  await tira(p, [k.x + k.width / 2, k.y + k.height / 2], [k.x - 200, k.y - 80]);
+  await tira(p, [b.x + b.width * 0.3, b.y + b.height * 0.7], [b.x + 20, b.y + b.height * 0.9]);
   await expect.poll(() => app.evaluate(() => globalThis.__usciti)).toEqual([expect.stringMatching(/razzo - coperta\.jpg$/)]);
 
   await premi(app, 'Z', ['control']);
