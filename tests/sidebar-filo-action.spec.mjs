@@ -92,7 +92,7 @@ test('dalla sidebar: il popup di conferma compare; Annulla NON invia; OK invia d
 
 // #4501 — il guardiano ferma un'azione: l'Aiuto dice perché all'utente e al modello, e chi insiste con un altro messaggio
 // trova il riquadro in cui dire di sì, come nella chat della home.
-test('un\'azione fermata dal guardiano dice il motivo, e se l\'utente insiste può farla partire', async ({ app, openTab, testServer }) => {
+test('un\'azione fermata dal guardiano dice il motivo, e se l\'utente insiste può farla partire', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
   const motivo = 'Non avevi chiesto di segnalarlo.';
   await app.evaluate(async (_e, motivo) => {
