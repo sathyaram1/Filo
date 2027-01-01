@@ -256,8 +256,9 @@ async function casaDaLeggere(app) {
     D.gruppi = (i) => gruppi(i, { minimo: 1 }); // mezzo GB di copie non si scrive in una prova
     const g = Object.assign(globalThis.__salute, { fermo: 3600, corrente: true, quando: new Date().setHours(23, 30, 0, 0), pagine: [] });
     const { apriPassword } = process.mainModule.require(DISCO_JS.replace(/services.salute.disco\.js$/, 'propostaEmail.js'));
+    const File = process.mainModule.require(DISCO_JS.replace(/disco\.js$/, 'file.js'));
     globalThis.SN_SALUTE_MAIN.imposta({
-      fermo: () => g.fermo, corrente: () => g.corrente, carico: () => 0, adesso: () => g.quando, apriPagina: (a) => { g.pagine.push(a); apriPassword(null, a); },
+      togli: File.togli, fermo: () => g.fermo, corrente: () => g.corrente, carico: () => 0, adesso: () => g.quando, apriPagina: (a) => { g.pagine.push(a); apriPassword(null, a); },
       luoghi: (o) => ({ ...D.luoghi({ casa, env: {}, piattaforma: 'linux', ...o }), escluse: [] }), radici: () => [casa],
     });
   }, { casa, DISCO_JS });
