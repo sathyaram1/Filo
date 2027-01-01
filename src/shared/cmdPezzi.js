@@ -96,7 +96,7 @@
         for (const p of sorgenti) p.verso.push(mio);
         if (parentesi) { mio.verso.push(parentesi); parentesi.verso.push(mio); }
         ultimo = mio;
-        mio = { verso: [], file: [] };
+        mio = nuovo();
         sorgenti = [];
         tubo = false;
       }
