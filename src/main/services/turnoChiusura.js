@@ -114,8 +114,8 @@ async function chiudiTurno(T) {
   // Qui i giri sono finiti e niente cambia più lo stato del turno: si estrae anche ciò che durante i giri si legge da T.
   const {
     userMessage, threadHistory, internal, dopoOk, daModello, daFuori, chatId, sender, sitoOsservato, turnoDellUtente, onbActive, volo, conto,
-    push, cleanHistory, tettiChat, filo, conFileNelTetto, threadMessages, azioniViste, provenienza, fontiLette,
-    compito, indiceDomanda, incognitoTurno, renderedActions, pagineLasciate, fileOltreIlTetto, paroleUtente, richiesta,
+    push, cleanHistory, tettiChat, filo, conFileNelTetto, threadMessages, azioniViste,
+    indiceDomanda, incognitoTurno, renderedActions, pagineLasciate, fileOltreIlTetto, paroleUtente, richiesta,
     domandaDiAdesso, ultimaStima, r, risposta, fermato, costEur, keyFallback, exhausted, passi, rawActions,
     notes, noteAllaRisposta, noteAlRifiuto, interrotta, azioneTagliata, tettoPassi, giroChiusura, giroReplicabile,
     seguitiLetti, seguitiNelFilo, famiglie, noteDiLavoro, reasoningReqId,
