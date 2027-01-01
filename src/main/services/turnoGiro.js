@@ -221,13 +221,6 @@ async function eseguiGiri(T) {
         push('filo:action', { kind: 'ritirata', callId: a._callId || '' });
       };
       const dopo = async (a, res) => {
-        // La dichiarazione delle uscite è conto del motore: l'esito torna al modello, il nodo del lavoro non l'aspetta.
-        if (String(a.type || '').toUpperCase() === globalThis.SN_PERIMETRO.DICHIARA) {
-          rawActions.push(a);
-          results.push({ action: a, res, rendered: { ...a, ...(res.output ? { _output: res.output } : {}) } });
-          push('filo:action', { kind: 'ritirata', callId: a._callId || '' });
-          return;
-        }
         // Un ricordo in esame (#4500) non è fra le cose fatte: chiamata ed esito restano solo in questo turno, perché un
         // testo che il guardiano ferma non torni davanti al modello.
         if (res.output && res.output.inEsame) {
