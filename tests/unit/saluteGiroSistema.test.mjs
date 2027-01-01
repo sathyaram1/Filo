@@ -50,7 +50,7 @@ function computer(altro = {}) {
 }
 Salute.imposta({
   chiama: async () => ({ text: '' }),
-  leggi: async () => ({ quando: c.adesso, disco: { liberi: c.liberi, totali: 476 * S.GB }, file: [], avvii: [], programmi: [], installati: c.installati, uso: c.uso }),
+  leggi: async () => ({ quando: c.adesso, disco: { liberi: c.liberi, totali: 476 * S.GB }, file: [], avvii: c.avvii || [], programmi: [], installati: c.installati, uso: c.uso }),
   disco: async () => ({ liberi: c.liberi, totali: 476 * S.GB }), processi: async () => [], programmi: async () => [], avvii: async () => [],
   offerte: async (o) => { (c.ricerche = c.ricerche || []).push(o); await c.cerca; return c.offerte; }, dettagli: async (p) => p,
   poteri: async (voci, o) => {
