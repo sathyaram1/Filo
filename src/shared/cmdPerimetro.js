@@ -418,8 +418,9 @@
   function dove(p0, c, crudo = false) {
     if (!p0) return MOTIVI.ignoto;
     // La cartella personale scritta con una variabile è la cartella personale.
-    const p = p0.replace(/^(\$env:userprofile|\$env:home|\$home|%userprofile%|%homedrive%%homepath%)(?=$|[\\/])/i, '~');
-    const nomi = nomiVariabili(p);
+    const posix = shellPosix(c);
+    const p = p0.replace(/^(\$env:userprofile|\$env:home|\$home|%userprofile%|%homedrive%%homepath%)(?=$|[\\/])/i, (m) => (posix && m === '$home' ? m : '~'));
+    const nomi = nomiVariabili(p, { posix });
     if (nomi.length) {
       if (!nomi.every((n) => VAR_INNOCUE.has(n))) return MOTIVI.variabili;
       // Il valore non si sa, ma `\\host\$env:USERNAME` contatta quel computer comunque (#2401): piena o vuota.
