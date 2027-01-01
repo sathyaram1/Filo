@@ -250,7 +250,7 @@ async function classeLettaDelCompito(sender, { contesto = null, fontiLette = nul
     let aut = {};
     try { aut = (await Storage.getSettings()).autonomia || {}; } catch (_) {}
     const classeDi = (fonti) => A.stato({ fonti, livello: A.livelloAttivo(aut.livello), spostamenti: aut.fonti, manopole: aut.manopole }).classe;
-    const { sue, ereditate } = globalThis.SN_PRUDENZA.dividi(contesto, { altrui, classeDi: (a) => classeDi([globalThis.SN_ACTION_LEVELS.fonteDi(a)]) });
+    const { sue, ereditate } = globalThis.SN_PRUDENZA.dividi(contesto, { altrui: contesto && altruiDi.get(contesto), classeDi: (a) => classeDi([globalThis.SN_ACTION_LEVELS.fonteDi(a)]) });
     const classeLetta = classeDi(fontiDelCompito(sender, sue, fontiLette));
     const note = (Array.isArray(fontiLette) ? fontiLette : []).filter(Boolean);
     const letture = note.map((f) => ({ classe: classeDi([f]), ts: f.ts }));
