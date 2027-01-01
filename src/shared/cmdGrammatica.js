@@ -211,11 +211,11 @@
       const resto = s.slice(this.i, this.i + 300);
       if (resto.startsWith('$((')) {
         // In un calcolo il valore di un nome si calcola a sua volta, e può eseguire comandi: si leggono solo i numeri.
-        const f = s.indexOf('))', this.i + 3);
-        if (f < 0 || !SOLO_NUMERI.test(s.slice(this.i + 3, f))) no(MOTIVI.calcolo);
+        // È un calcolo solo se le due parentesi finali chiudono le due iniziali: `$(((1)) && rm x)` è un comando.
+        let f = this.i + 3;
+        for (let dentro = 0; NEL_CALCOLO.test(s[f] || '') && (dentro || s[f] !== ')'); f += 1) dentro += (s[f] === '(') - (s[f] === ')');
+        if (!s.startsWith('))', f)) no(MOTIVI.calcolo);
         this.i = f + 2;
-        // Le parentesi del calcolo possono chiudersi più in là (`$((1+(2)))`).
-        if (s[this.i] === ')') no(MOTIVI.calcolo);
         testo('0', '0');
         return;
       }
