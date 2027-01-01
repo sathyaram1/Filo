@@ -89,7 +89,7 @@
     const v = st && st.vista;
     if (!v) return;
     const giu = d.bubblesEl && d.bubblesEl.scrollHeight - d.bubblesEl.scrollTop - d.bubblesEl.clientHeight < 40;
-    const dettagliOra = JSON.stringify([v.testo, v.stato, v.gruppi, v.lasciati]);
+    const dettagliOra = JSON.stringify([v.testo, v.stato, v.gruppi, v.lasciati, v.righe]);
     const nuovi = st.dettagli !== dettagliOra;
     // Il testo si ridisegna solo se cambia: a ogni voce tolta cambiano le righe, e il riquadro aperto resta dov'è.
     if (v.testo && st.testo !== v.testo) {
