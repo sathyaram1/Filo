@@ -669,7 +669,7 @@ test('in una chat che non ha letto la pagina, lo stesso numero scritto dall’ut
   await expect(page.locator('.dash-activity-row', { hasText: 'Non ho fatto la ricerca' })).toHaveCount(0);
 });
 
-test('un codice letto dall’output di un comando non esce: la chat dice cosa ha fermato', async ({ app, shell }) => {
+test('un codice letto dall’output di un comando esce solo con la parola scritta nel riquadro, e col sì l’indirizzo si apre', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtab(app);
