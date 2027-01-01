@@ -95,6 +95,7 @@ function nuovoStato() {
     errore: null,
     ogniOre: R.oreScelte(null),
     fermoMinuti: R.minutiFermo(null), // quanto il computer resta fermo prima che Filo si aggiorni da sé (#4296)
+    attesaDal: null,      // da quando c'è una versione pronta: una più nuova non fa ricominciare l'attesa della carta
     controllo: false,    // un controllo è partito e non ha ancora risposto: un suo errore non è uno scaricamento
     ultimoRiuscito: null, // quando l'ultimo controllo ha avuto una risposta dal feed
     bloccata: null,       // su Mac e Linux la versione che non si è installata da sola: i giri dopo non la riscaricano
