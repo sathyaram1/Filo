@@ -561,8 +561,29 @@
     const conAltre = (p) => daUnCiclo(p) && p.pezzi.some((x) => x.tipo === 'variabile' && !cicli.has(x.nome));
     if (tutti.some((n) => (n.tipo === 'per' ? [] : n.parole || []).some(conAltre))) nota = false;
     if (tutti.some((n) => [...(n.assegna || []).map((a) => a.parola), ...(n.tipo === 'per' ? n.valori || [] : [])].some(daUnCiclo))) nota = false;
-    return nota && { riga: righe.join('\n'), cicli, aTratti };
+    return { riga: righe.join('\n'), cicli, aTratti, nota, tutti };
   }
 
-  Object.assign(P, { misuraPosix, tubiPosix, comandiScritti, senzaCommentiPosix, righePiatte });
+  // Ogni comando della riga, anche dentro una sostituzione, uno per riga coi suoi tubi: per chi cerca nel testo un programma
+  // con ciò che riceve. La riga com'è scritta dove non si legge.
+  function righeDeiComandi(cmd, c) {
+    const conInterne = (albero) => {
+      const { riga, tutti } = piatta(albero);
+      return [riga, ...tutti.flatMap((n) => listeNelle(paroleDi(n, false))).map(conInterne)].join('\n');
+    };
+    return [...new Set(alberi(cmd, c).map((lista) => (lista ? conInterne(lista) : cmd)))].join('\n');
+  }
+
+  // Le sole redirezioni che scrivono, per chi cerca `>` nel testo. Com'è scritta se un programma può eseguire il testo che
+  // riceve (`sh -c "… > f"`, `find -exec`), o se non si legge.
+  function scrittureDi(cmd, c) {
+    const nonEsegue = (n) => soloTesto(n) || (nomina(n, [P.LEVEL1, P.LEVEL2]) && !nomina(n, [new Set(Object.keys(LEVEL1_ESEGUE))]));
+    return [...new Set(alberi(cmd, c).map((lista) => {
+      const tutti = lista && [...ovunque(lista)];
+      if (!tutti || !tutti.every(nonEsegue)) return cmd;
+      return tutti.flatMap((n) => n.rimandi).filter((r) => /^&?>/.test(r.op)).map((r) => `${r.op} ${r.parola.scritta}`).join('\n');
+    }))].join('\n');
+  }
+
+  Object.assign(P, { misuraPosix, tubiPosix, comandiScritti, senzaCommentiPosix, righePiatte, righeDeiComandi, scrittureDi });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
