@@ -207,8 +207,6 @@ async function eseguiAzioneFilo(action, {
   // Solo la domanda, per quello che una mail propone (#535): mai eseguita da qui.
   if (soloConferma && (!daChiedere || confirmed || hasBespokeConfirm)) return { executed: false, kept: false };
   if (daChiedere && !confirmed && !hasBespokeConfirm) {
-    // Il sì di questo riquadro allarga il compito di quella sola famiglia: i segni li scrive il main, fuori dalla firma.
-    if (fuoriCompito) { action._compito = compitoVivo.id; action._uscita = vp.famiglia; segnaNelCompito('chiesta'); }
     // Da qui in poi QUESTO mittente potrà confermare questa stessa azione
     // (difesa in profondità #250): registriamo il pending prima di sospendere.
     recordPendingConfirm(sender, action);
