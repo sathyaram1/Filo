@@ -18,9 +18,6 @@ const Filo = () => require('./ilFilo');
 const CARTELLA = path.join(__dirname, '..', '..', 'argomenti');
 const STATO = 'filo_riflessione';
 const GIRO_MS = 30 * 1000;
-// Mentre lavora guarda più spesso: chi torna non deve accorgersi di niente.
-const VEGLIA_MS = 1000;
-const TORNATO_S = 5;
 const MAX_GIORNATA = 90000;
 const MINUTO = 60 * 1000;
 // Quanto si aspetta prima di riprovare, per tipo di errore.
