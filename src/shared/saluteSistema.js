@@ -300,7 +300,7 @@
     return {
       WINDOWS: w ? (w === 1 ? 'un aggiornamento di Windows' : `${w} aggiornamenti di Windows`) : '',
       DRIVER: !d ? '' : d === 1 ? voci.find((v) => v.tipo === 'driver').nome.replace(/^Driver/, 'il driver') : video ? `${d} driver, anche quello della scheda video` : `${d} driver`,
-      PROGRAMMI: p ? (p === 1 ? 'un programma che arriva con la pubblicità' : `${p} programmi che arrivano con la pubblicità`) : '',
+      PROGRAMMI: p && chiesti ? (p === 1 ? 'il programma che hai chiesto' : `i ${p} programmi che hai chiesto`) : p ? (p === 1 ? 'un programma che arriva con la pubblicità' : `${p} programmi che arrivano con la pubblicità`) : '',
     };
   };
   const elenco = (x) => (x.length < 2 ? x.join('') : `${x.slice(0, -1).join(', ')} e ${x[x.length - 1]}`);
