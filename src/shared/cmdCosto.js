@@ -450,7 +450,7 @@
     const unite = dividi(testo.replace(TABELLA, (t) => t.replace(/[;\n\r]/g, ' ')));
     const voci = [...testo.matchAll(TABELLA)].flatMap((m) => dividi(m[1])).map((v) => v.replace(/^\s*["']?[\w-]+["']?\s*=\s*/, ''));
     // Un blocco (`if ($x) { … }`) vale i comandi che contiene.
-    const blocchi = /[{}]/.test(testo) ? dividi(testo.replace(/[{}]/g, ';')) : [];
+    const blocchi = dividi(testo.replace(TABELLA, ' ').replace(/[{}]/g, ';'));
     return [...new Set([...(c.shell === 'powershell' ? [] : dividi(testo)), ...unite, ...voci, ...blocchi])];
   }
   const SOSTITUZIONE = /(?:<\(|\$\(|`|\(\s*\(?)\s*(?:sudo\s+)?(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|new-object\b)/i;
