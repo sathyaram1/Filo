@@ -13,7 +13,7 @@ class SospensioneSchede {
     if (tab.id === this.activeId) return 'davanti';
     if (tab.isInternal || !/^https?:\/\//i.test(tab.url || '')) return 'non-sospendibile';
     if (tab.loading) return 'caricamento';
-    if (tab.audible || tab._mediaInCorso) return 'suona';
+    if (suona(tab)) return 'suona';
     if (this._testoNonInviato(tab)) return 'testo';
     // Tenuta sempre aperta dall'utente, o letta da Filo per lui: ferma non farebbe più quello per cui sta aperta.
     if (this._sempreAperta(tab) || tab.osservata || tab.osservataChat) return 'serve-accesa';
