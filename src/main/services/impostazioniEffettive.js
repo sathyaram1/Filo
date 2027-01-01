@@ -616,6 +616,8 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
       try { w._filoTabs?.anteprime?.impostazioni(merged.tabPreview); } catch (_) {}
       try { w._filoTabs?.impostaCtrlTab?.(merged.ctrlTab); } catch (_) {}
       try { w._filoTabs?.scrivi?.impostazioni(merged); } catch (_) {}
+      // Un sito tolto dalla barra in incognito resta una scelta di quella finestra.
+      try { if (!daIncognito || w._filoIncognito) w._filoTabs?.scriviOvunque?.impostazioni(merged); } catch (_) {}
     }
   } catch (_) {}
   try { require('./fingerprint').setMode(merged); } catch (_) {}
