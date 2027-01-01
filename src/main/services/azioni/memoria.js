@@ -164,14 +164,8 @@ async function azioneCercaChat(action, { chatId, nascostiDellaChat, capRilettura
       snippet: ChatArchive.snippetFor(c, termini),
     }));
     // Un frammento preso da un testo venuto da fuori (l'esito di un comando dato in chat, le parole scritte nell'Aiuto
-    // sopra un sito) resta quella lettura; uno preso da una risposta di Filo porta la classe che lei aveva letto (#1508).
-    const daFuori = [];
-    let classeLetta = 1;
-    found.forEach((c, i) => {
-      const p = globalThis.SN_FILO_CONTESTO.provenienzaDelFrammento(c, results[i].snippet);
-      daFuori.push(...p.daFuori);
-      classeLetta = Math.max(classeLetta, p.classeLetta);
-    });
+    // sopra un sito) resta quella lettura.
+    const daFuori = found.flatMap((c, i) => globalThis.SN_FILO_CONTESTO.daFuoriDelFrammento(c, results[i].snippet));
     return {
       executed: true,
       kept: true,
