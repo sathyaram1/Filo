@@ -244,9 +244,15 @@ export function chiLegge({ rel, righe, file, sorgente, dentro, adesso = () => nu
 
   // Una volta per nome, non per riga: una tabella spostata altrove sono mille righe della stessa dichiarazione.
   const cambiate = new Map();
+  let dopo;
+  const comePrima = (n) => {
+    if (dopo === undefined) { const t = adesso(rel); dopo = t == null ? new Map() : leggiFile(t, rel, ts).testi; }
+    return dopo.get(n) === di(rel).albero.testi.get(n);
+  };
   for (const r of righe) {
     for (const { nomi, chiavi, voce } of dentro(rel, r) ? [] : di(rel).albero.cambiaQui(r)) {
       for (const n of nomi) {
+        if (comePrima(n)) continue;
         const c = cambiate.get(n) || { chiavi: new Set(), voce: true };
         cambiate.set(n, { chiavi: chiavi && c.chiavi ? new Set([...c.chiavi, ...chiavi]) : null, voce: voce && c.voce });
       }
