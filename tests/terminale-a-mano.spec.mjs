@@ -356,7 +356,7 @@ test('incollata, svuotata e riportata con Annulla: la domanda dice ancora che no
   await expect(input).toHaveValue(comando);
   await input.press('Enter');
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  expect((await confirmState(page)).hasInput, 'la riga riportata con Annulla resta incollata').toBe(true);
+  expect((await confirmState(page)).text, 'la riga riportata con Annulla resta incollata').toContain('incollato o trascinato, non scritto tu');
   await clickConfirm(page, 'cancel');
   await expect(input).toHaveValue(comando);
   expect(existsSync(bersaglio)).toBe(true);
