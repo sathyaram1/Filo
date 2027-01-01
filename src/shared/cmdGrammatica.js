@@ -145,10 +145,10 @@
           }
           this.i += 1;
         } else if (ch === '$' && this.s[this.i + 1] === '"') {
-          this.i += 1;
-          // Per dash il `$` è testo.
-          if (this.dash) testo('$', true, '\\$');
-          this.i += 1;
+          // Bash cerca la traduzione del testo in un file che sceglie chi scrive la riga, e la esegue. Per dash il `$` è testo.
+          if (!this.dash) no();
+          testo('$', true, '\\$');
+          this.i += 2;
           this.unisci(p, this.doppie('"'), '"');
         } else if (ch === '$' || ch === '`') this.espansione(p, false);
         else {
