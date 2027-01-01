@@ -1,5 +1,5 @@
 /* La salute del computer nella home (#4268): il messaggio è una bolla come le altre, qui c'è solo il riquadro del corsivo
-   e la riga di avanzamento. Il riquadro è quello delle spiegazioni (theme.css), un po' più largo perché ha i pesi a destra. */
+   e la riga di avanzamento. Il riquadro è quello delle spiegazioni (theme.css), più largo per i pesi a destra. */
 .dash-salute-azioni { align-items: center; }
 .dash-salute-nota { font-size: 12.5px; color: var(--dash-ink-mute); font-variant-numeric: tabular-nums; }
 .dash-salute-nota:empty { display: none; }
