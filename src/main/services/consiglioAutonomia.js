@@ -38,6 +38,13 @@ function chiesta(chiave, { tipo, action, decisione } = {}) {
   return true;
 }
 
+// Un riquadro ancora a schermo in una delle schede `aperteOra` (i loro id): riaprendo Filo non tornerebbe (#4296).
+function inAttesa(aperteOra, ora = Date.now()) {
+  const schede = new Set((aperteOra || []).map(String));
+  for (const [chiave, a] of aperte) if (ora - a.t < 24 * 3600 * 1000 && schede.has(chiave.split('::')[0])) return true;
+  return false;
+}
+
 async function leggiStato() {
   let s = null;
   try { s = await Storage().getRaw(CHIAVE, null); } catch (_) {}
