@@ -234,6 +234,13 @@
     }
   }
 
+  // Di chi è il nome che quella riga porta (le chiavi di `fonteDeiNomi`, filoTrattoVivo.js); '' se è tutta di Filo.
+  function nomiDi(v) {
+    if (v.tipo === 'download') return v.quanti > 1 ? '' : 'scaricati';
+    if (v.tipo === 'tornata' || v.tipo === 'cambiata') return 'wifi';
+    return ['collegato', 'staccato', 'carica'].includes(v.tipo) ? 'bluetooth' : '';
+  }
+
   // I simboli di prova di ogni voce: l'interruttore acceso e i cursori delle avanzate li mostrano dal vero.
   const ESEMPI = {
     batteria: { chiave: 'batteria', tipo: 'soglia', livello: 20, soglia: 20, tono: 'ambra', op: 60 },
