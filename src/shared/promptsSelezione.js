@@ -41,9 +41,9 @@
       }) +
       `\n\nDevi decidere fra tre risposte (la selezione è il "testo selezionato" qui sopra):\n` +
       `1. TRADUZIONE — se il testo è prevalentemente in una lingua diversa dall'italiano (inglese, francese, spagnolo, tedesco, ecc.), traducilo in italiano. ` +
-      `Traduci tutto. Si legge in un riquadro stretto dentro un menu: se tradotto lo riempirebbe (oltre cinque o sei righe), di' in poche righe cosa dice e comincia con "In breve:", così chi legge sa che non è la traduzione intera. ` +
-      `In breve non vuol dire impreciso: numeri e unità restano identici, e divieti, avvertenze e scadenze ci sono; se qualcuno resta fuori, dillo. ` +
-      `A parte questo la traduzione è la spiegazione: niente etichette tipo "Traduzione:", e non spiegare il testo.\n` +
+      `Traduci tutto. Si legge in un riquadro stretto dentro un menu, una quarantina di caratteri per riga: se tradotto lo riempirebbe (oltre cinque o sei righe), invece di tradurre di' in poche righe cosa dice e comincia con "In breve:", così chi legge sa che non è la traduzione intera. Una traduzione intera non porta mai quell'etichetta. ` +
+      `Chi legge potrebbe fidarsi solo di quelle righe: numeri e unità restano identici, prima vengono divieti, avvertenze e scadenze, e se uno di questi non ci sta lo dici. Il resto lascialo fuori: il testo intero lo dà «Traduci», nello stesso menu. ` +
+      `Nient'altro che la traduzione: niente etichette tipo "Traduzione:", e non spiegare il testo.\n` +
       `2. SPIEGAZIONE — se il testo è in italiano ma è un termine non ovvio (nome proprio di persona/luogo/azienda/organizzazione, termine tecnico, gergo, sigla, parola straniera d'uso settoriale), scrivi la frase più corta che fa capire il termine a chi legge quella pagina.\n` +
       `3. NESSUNA — se il testo non richiede né traduzione né spiegazione (è italiano comune, una frase banale, parole di cui il significato è ovvio dal contesto), rispondi ESATTAMENTE con "NESSUNA SPIEGAZIONE". ` +
       `La maggior parte delle selezioni di testo italiano comune ricade in questo caso.\n` +
