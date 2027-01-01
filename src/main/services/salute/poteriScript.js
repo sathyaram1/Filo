@@ -196,8 +196,8 @@ function Togli($d) {
     if ($d.chiave -notmatch '^\{[0-9A-Fa-f-]{36}\}$') { return @{ ok = $false; causa = 'cambiato' } }
     $file = [IO.Path]::Combine($sistema, 'msiexec.exe'); $arg = '/x ' + $d.chiave + ' /qn /norestart'
   } else {
-    $riga = [string]$p.UninstallString
-    if ($d.come -eq 'quieto') { $riga = [string]$p.QuietUninstallString }
+    $riga = $p.UninstallString
+    if ($d.come -eq 'quieto') { $riga = $p.QuietUninstallString }
     if ($riga -match '^\s*"([^"]+)"\s*(.*)$') { $file = $matches[1]; $arg = $matches[2] }
     elseif ($riga -match '^\s*(.+?\.exe)\s*(.*)$') { $file = $matches[1]; $arg = $matches[2] }
     else { return @{ ok = $false; causa = 'mano' } }
