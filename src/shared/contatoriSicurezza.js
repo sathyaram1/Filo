@@ -73,11 +73,12 @@
     'safebrowse_approfondimenti', 'link_accorciati', 'segreti_saturo', 'contatori_combinazioni', 'automatiche_precarico',
     'automatiche_traduzione', 'automatiche_schede']);
 
-  // Il guardiano (#4500): cosa ha giudicato, com'è finita e quanto si è aspettato; e quante volte, dopo un suo blocco, il
-  // ricordo l'ha salvato l'utente.
-  const GUARDATI = Object.freeze(['indirizzo', 'ricordo']);
+  // Il guardiano (#4500): cosa ha giudicato, com'è finita e quanto si è aspettato; e quante volte, dopo un suo blocco,
+  // l'utente ha detto sì. Un indirizzo bloccato non ha un sì.
+  const GUARDATI = Object.freeze(['azione', 'indirizzo', 'ricordo']);
   const ESITI_GUARDIANO = Object.freeze(['passa', 'blocca', 'muto']);
-  const SI_DOPO_BLOCCO = 'si_dopo_blocco:ricordo';
+  const SI_DOPO_BLOCCO = 'si_dopo_blocco';
+  const CON_UN_SI = Object.freeze(['azione', 'ricordo']);
 
   // Il nome di una funzione contata (#969) come lo tengono le regole: l'elenco lo tiene l'app, e cresce.
   const FORMA_FUNZIONE = '[a-z][a-z0-9-]{0,39}';
