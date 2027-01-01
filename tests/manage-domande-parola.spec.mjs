@@ -156,7 +156,7 @@ test('appunti che non rispondono: «Discutiamone» lo dice e mostra la riga da r
     await dq(page, 'D-8').locator('button[data-fai="discuti"]').click();
     await expect(dq(page, 'D-8').locator('.mg-dq-msg')).toHaveText('Non riesco a copiare. La riga è: Discutiamo la domanda D-8');
   } finally {
-    await app.evaluate(({ clipboard }) => { clipboard.writeText = globalThis.__scriviVero; });
+    await app.evaluate(({ clipboard }) => { Object.assign(clipboard, globalThis.__appuntiVeri); });
   }
 });
 
