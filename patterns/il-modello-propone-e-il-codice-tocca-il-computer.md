@@ -6,7 +6,10 @@
 toccare lo dice un elenco chiuso di tipi nel codice (`src/shared/saluteComputer.js`).
 
 - Un id che non sta nella lettura, un tipo fuori elenco, una categoria sconosciuta cadono. «Non so cos'è» resta dov'è.
-- I nomi di programmi vanno al modello imbustati come dati; quelli di file e i percorsi non ci vanno.
+- I nomi di programmi e delle loro cartelle vanno al modello imbustati come dati; quelli di file, i percorsi e le cartelle
+  dell'utente non ci vanno: il nome può dire chi è un cliente.
+- Di un gruppo di copie ne resta sempre una, e ogni altra si riconfronta per intero prima di toglierla.
+- Ciò che l'utente lascia si ricorda con una chiave della cosa, non del messaggio: cresce o cambia data e non torna.
 - I numeri li mette il codice al posto dei segnaposti: una frase con una cifra del modello si scarta.
 - Ogni voce si ricontrolla sul disco subito prima del gesto: il sì può avere giorni.
 - Ciò che si toglie va in custodia 30 giorni, non nel cestino, che chiunque può svuotare. Si elimina subito solo ciò che
