@@ -269,26 +269,37 @@ describe('come la lancia la pubblicazione', () => {
     } finally { togliCartella(dir); }
   });
 
-  test('di notte, col redattore acceso, i punti che mancano aprono un allarme; di giorno, da spento o coi punti no', async () => {
+  test('di notte chiede i punti, e quelli che mancano aprono un allarme; un’uscita immediata non li chiede, e il registro dice quale dei due', async () => {
     let risposta = {};
     const s = await server(() => [200, { ok: true, novita: null, tutte: [], ...risposta }]);
     const dir = progetto();
     const log = console.log;
-    console.log = () => {};
-    const prova = async (r, evento) => {
+    let righe = [];
+    console.log = (t) => righe.push(String(t));
+    const prova = async (r, { evento = 'schedule', notte = true, stabile = '' } = {}) => {
       risposta = r;
+      righe = [];
       const allarmi = [];
-      assert.equal(await main([TOP.version], { cwd: dir, env: { FILO_BUILD_PASSPHRASE: 'p', GITHUB_EVENT_NAME: evento }, url: s.url, allarme: async (...a) => { allarmi.push(a); } }), 0);
-      return allarmi.length;
+      assert.equal(await main([TOP.version, ...(notte ? ['--notte'] : [])], { cwd: dir, env: { FILO_BUILD_PASSPHRASE: 'p', GITHUB_EVENT_NAME: evento, STABILE: stabile }, url: s.url, allarme: async (...a) => { allarmi.push(a); } }), 0);
+      assert.equal(s.corpi.at(-1).notte, notte ? true : undefined);
+      return [allarmi.length, righe.at(-1)];
     };
     try {
-      assert.equal(await prova({ redattoreAcceso: true }, 'schedule'), 1);
-      assert.equal(await prova({ redattoreAcceso: true }, 'workflow_dispatch'), 0, 'un rilascio urgente non aspetta il redattore');
-      assert.equal(await prova({ redattoreAcceso: false }, 'schedule'), 0);
+      const [n, detto] = await prova({ redattoreAcceso: true });
+      assert.equal(n, 1);
+      assert.match(detto, /il redattore non ha consegnato: nessun riquadro/);
+      const [subito, dettoSubito] = await prova({ redattoreAcceso: true }, { evento: 'workflow_dispatch', notte: false });
+      assert.equal(subito, 0);
+      assert.match(dettoSubito, /uscita immediata: nessun riquadro/);
+      assert.equal((await prova({ redattoreAcceso: true }, { evento: 'workflow_dispatch' }))[0], 0, 'a mano può partire prima del redattore');
+      assert.equal((await prova({ redattoreAcceso: true }, { stabile: 'true' }))[0], 0, 'la minor del lunedì esce fra due notti');
+      assert.equal((await prova({ redattoreAcceso: false }))[0], 0);
       const punti = { versione: TOP.version, features: [], fixes: [], punti: [], originali: [] };
-      assert.equal(await prova({ redattoreAcceso: true, novita: punti, tutte: [punti] }, 'schedule'), 0, 'zero punti è una scelta');
+      const [zero, niente] = await prova({ redattoreAcceso: true, novita: punti, tutte: [punti] });
+      assert.equal(zero, 0, 'zero punti è una scelta');
+      assert.match(niente, /niente da raccontare/);
       const troppi = { ...punti, punti: ['1', '2', '3', '4', '5', '6'] };
-      assert.equal(await prova({ redattoreAcceso: true, novita: troppi, tutte: [troppi] }, 'schedule'), 1, 'una consegna inusabile è un guasto');
+      assert.equal((await prova({ redattoreAcceso: true, novita: troppi, tutte: [troppi] }))[0], 1, 'una consegna inusabile è un guasto');
     } finally { console.log = log; await s.chiudi(); togliCartella(dir); }
   });
 
