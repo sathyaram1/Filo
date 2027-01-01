@@ -538,7 +538,9 @@ function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env: 
         env,
         windowsHide: true,
         shell: false,
+        ...Rimasti.PROPRIO_GRUPPO,
       });
+      Rimasti.segui(child);
     } catch (e) {
       resolve({ command: cmd, stdout: '', stderr: `Impossibile avviare la shell: ${e && e.message ? e.message : e}`, code: 127, signal: null, truncated: false, timedOut: false, durationMs: Date.now() - startedAt });
       return;
