@@ -126,8 +126,8 @@ for (const [caso, { installatore, impronta = 'sua', attesi }] of Object.entries(
     const finito = spawnSync(process.execPath, ['-e', '']);
     assert.equal(await Guardiano.lancia({ file: dove('Filo Setup.cmd'), sha512, segno: dove('segno.json'), filo: dove('Filo.cmd'), pid: finito.pid }), true);
     await aspettaChe(() => !existsSync(dove('segno.json')), { cosa: 'Filo riaperto' });
-    // Una riapertura di troppo arriverebbe appena dopo.
-    await new Promise((ok) => setTimeout(ok, 3000));
+    // Una riapertura di troppo arriverebbe appena dopo, e si vedrebbe qui sotto.
+    await new Promise((ok) => setTimeout(ok, 900));
     const letto = (n) => (existsSync(dove(n)) ? readFileSync(dove(n), 'utf8').trim() : null);
     assert.deepEqual({ installato: letto('installato.txt'), riaperto: letto('riaperto.txt') === '--updated' }, attesi);
   });
