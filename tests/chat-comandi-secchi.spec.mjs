@@ -142,7 +142,7 @@ test('«apri questa pagina» senza parole: una chiamata sola, la scheda si apre 
 test('un\'azione che chiede conferma: una chiamata sola, col popup e il pulsante in chat', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
-  // A Conservativo il costo 2 chiede anche a compito pulito (#530).
+  // A Prudente il costo 2 chiede.
   await livelloAutonomia(app, 'conservativo');
   await modelloFinto(app, [
     { text: '', toolCalls: [{ id: 'f1', name: 'INVIA_FEEDBACK', arguments: '{"testo":"Il timer non suona.","titolo":"Timer muto"}' }] },
