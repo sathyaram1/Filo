@@ -405,6 +405,11 @@ try {
         try { si = ipcRenderer.sendSync('filo:volume-legge', true) !== false; } catch (_) {}
         if (si) e.preventDefault();
       }], [`${nome}-fine`, () => { try { ipcRenderer.send('filo:volume-legge', false); } catch (_) {} }]);
+      // Il microfono, la fotocamera o lo schermo accesi dalla pagina: finché lo sono Filo non si chiude da solo (#4296).
+      let accesa = false;
+      const riferisci = (v) => { accesa = v; try { ipcRenderer.send('filo:ripresa', v); } catch (_) {} };
+      corpi.push(require('./tracce-vive.js').buildTracceViveCorpo(`${nome}-ripresa`));
+      ascolti.push([`${nome}-ripresa`, (e) => riferisci(e.detail === true)], ['pagehide', () => { if (accesa) riferisci(false); }]);
     }
     // La diagnostica delle passkey (#1608, preload/diagnosi-passkey.js): spenta, qui non entra niente.
     const passkey = require('./diagnosi-passkey.js');
