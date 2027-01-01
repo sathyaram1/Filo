@@ -66,6 +66,12 @@ test('si chiude e si riapre com\'era: schede, silenzio, scheda davanti, scorrime
       await shell.evaluate((x) => window.filoShell.tabs.open(x), u);
       await pagina(app, u);
     }
+    await attiva(app, altra);
+    const pa = await pagina(app, altra);
+    await pa.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
+    await pa.mouse.move(300, 300);
+    await pa.mouse.wheel(0, 4000);
+    await expect.poll(() => pa.evaluate(() => window.s.scrollTop)).toBe(4000);
     const pb = await pagina(app, bozza);
     await pb.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
     await pb.locator('#t').fill('una lettera lasciata a metà, con abbastanza parole');
