@@ -329,8 +329,9 @@
       const come = { c0, partenza, dati, sonda, ripristina, intera };
       const r = (/[(){}`]/.test(riga) && rigaTocca(riga, { ...come, parentesi: true })) || rigaTocca(riga, { ...come, parentesi: false, arrivi });
       if (r) return r;
-      const vuota = P.shellPosix(c0) ? senzaIgnoti(riga) : riga;
-      if (vuota !== riga && rigaTocca(vuota, { ...come, partenza: { ...partenza, soloDentro: true }, parentesi: true, arrivi })) return 'percorso';
+      if (!P.shellPosix(c0)) continue;
+      const incerta = conIgnoti(riga);
+      if (ripristina(incerta).includes(IGNOTO) && rigaTocca(incerta, { ...come, partenza: { ...partenza, soloDentro: true }, parentesi: true, ignoti: true, arrivi })) return 'percorso';
     }
     return '';
   }
