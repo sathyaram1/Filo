@@ -223,7 +223,7 @@
         if (btn.disabled) return;
         const Conferma = window.SN_CONFERMA_AZIONE;
         const insieme = btn._insieme;
-        const opts = { title: 'Filo chiede conferma', text: a._confirm.text || '', parti: a._confirm.parti, avviso: a._confirm.avviso || '' };
+        const opts = { title: 'Filo chiede conferma', text: a._confirm.text || '', parti: a._confirm.parti, avviso: a._confirm.avviso || '', guardiano: a._confirm.guardiano || '' };
         // #1668 — gli allegati di una segnalazione si vedono in miniatura prima del sì; li prende il main dalla chat.
         const preparati = {};
         const chatQui = chat || chatAttuale() || '';
