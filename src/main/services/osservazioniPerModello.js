@@ -562,7 +562,6 @@ async function espandiFilo(daRaw, aRaw, { max, pagine = true } = {}) {
     da: daRaw, a: aRaw,
     chat: (await FiloChats.list()).map((c) => ({ ...c, title: c.title || ChatArchive.fallbackTitle(c.messages) })),
     eventi: await ContestoFilo.eventiDa(new Date(t0).toISOString(), undefined, { pagine, chiuse: true }),
-    classeDelMessaggio: globalThis.SN_FILO_CONTESTO && globalThis.SN_FILO_CONTESTO.classeDelMessaggio,
     ...(max ? { max } : {}),
   });
 }
