@@ -164,5 +164,5 @@
     return [`\n\nVa a ${d.quanti} destinatari, ${come}:\n`, { elenco: d.indirizzi.slice(0, NEL_RIQUADRO) }, ...(oltre > 0 ? [`\ne altri ${oltre}.`] : [])];
   }
 
-  global.SN_DESTINATARI = { SOGLIA, PERCHE, genereCampo, daCampi, nellaPagina, delComando, molti, uguali, parti };
+  global.SN_DESTINATARI = { SOGLIA, PERCHE, genereCampo, daCampi, nellaPagina, delComando, programmaDiPosta, molti, uguali, parti };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
