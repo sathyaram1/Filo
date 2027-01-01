@@ -229,7 +229,7 @@ class Giro {
     let arrivato = null;
     const file = r.aspetta(fine.signal).then((f) => { arrivato = f; return f; });
     try {
-      let esito = { esito: 'guidata', daAprire: true };
+      let esito = { esito: 'guidata', daLanciare: true };
       if (c && c.ok) {
         esito = await Chrome.esporta({
           driver: c.driver, browser: b, lancia: () => Browser.lancia(b, p.cartella), salvaIn: r.privato, arrivato: () => !!arrivato, segnale: fine.signal,
