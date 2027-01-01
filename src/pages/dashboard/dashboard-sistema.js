@@ -124,7 +124,9 @@
   function applicaImpostazioni(settings) {
     const prima = JSON.stringify(preferiti) + nomiDati;
     const s = settings || {};
-    preferiti = Sis().preferitiBluetooth(s.bluetoothPreferiti);
+    avvisi = s.avvisiCentro || {};
+    zittiti = s.avvisiCentroZittiti || {};
+    preferiti =Sis().preferitiBluetooth(s.bluetoothPreferiti);
     // Anche la scelta all'accensione (#2398): la riga ne mostra nel tasto destro le altre due.
     nomiDati = JSON.stringify([Sis().nomiDati(s.bluetoothNomi), Sis().nomiDati(s.wifiNomi), s.bluetoothAccesiPer || {}, s.bluetoothAccesi || '']);
     cambiaVisibili(Sis().vociVisibili(settings));
