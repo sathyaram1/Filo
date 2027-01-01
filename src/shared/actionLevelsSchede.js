@@ -90,7 +90,6 @@
     // Riaprire si disfa chiudendo: costo 1. L'indirizzo è quello dell'archivio, mai uno scritto dal modello.
     RIAPRI_SCHEDA: {
       costo: 1,
-      fonte: (a, out) => fonteSchedeChiuse(out.titolo || out.riassunto ? [out] : []),
       describe: (a) => {
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         return ['Riaprire ', t ? cit(t) : 'una scheda chiusa'];
