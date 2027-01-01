@@ -6,7 +6,9 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import net from 'node:net';
-import { existsSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { ENV_POWERSHELL, POWERSHELL } from '../helpers/powershell.mjs';
 
 const require = createRequire(import.meta.url);
