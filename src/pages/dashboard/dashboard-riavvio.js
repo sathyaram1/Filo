@@ -70,7 +70,7 @@
     const elenco = (s.tornati || []).map((t) => t.testo + (t.coda ? ` (${t.coda})` : ''));
     const gira = () => { aperta = !aperta; p.disegna(); };
     const principale = s.mancano.length ? { etichetta: 'Riprova', forte: true, fai: fai('riprova') }
-      : s.fallito ? { etichetta: 'Perché?', forte: true, fai: () => p.apri('filo://preferences/preferences.html#sec-salute') } : null;
+      : s.fallito ? { etichetta: 'Perché?', verbo: 'show', forte: true, fai: () => p.apri('filo://preferences/preferences.html#sec-salute') } : null;
     return {
       ...base, icona: 'reload', titolo: 'Windows', stato: s.frase, hover: elenco.length ? `È tornato: ${elenco.join(', ')}` : '',
       principale, secondaria: null, etichettaTogli: 'Togli',
