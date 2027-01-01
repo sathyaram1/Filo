@@ -253,7 +253,7 @@ function perimetroLettura(sender, cartella = null) {
   return perimetro;
 }
 
-// 'file', 'cartella', null se non c'è, 'ignoto' se il disco non risponde. I percorsi di rete li scarta prima chi chiede.
+// 'file', 'cartella', null se non c'è, 'ignoto' se il disco non risponde o non fa entrare. I percorsi di rete li scarta prima chi chiede.
 function statoSulDisco(p) {
   // Un'unità che porta a un altro computer non si guarda nemmeno (#1072): resta da chiedere.
   const u = /^([A-Za-z]):/.exec(String(p || ''));
