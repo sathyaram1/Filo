@@ -128,17 +128,18 @@
   function valoreDi(parola, st) {
     let testo = '';
     let jolly = false;
+    const { home } = st.cands[0];
+    const casa = home && home.segs ? P.assolutoDi(home, st.cands[0]) : null;
     for (const [i, p] of parola.pezzi.entries()) {
       if (p.tipo === 'sostituzione') return null;
-      const v = p.tipo === 'testo' ? p : st.valori.get(p.nome);
+      const v = p.tipo === 'testo' ? p : p.nome === 'HOME' && casa && !st.valori.has('HOME') ? { testo: casa } : st.valori.get(p.nome);
       if (!v) return null;
       if (p.tipo === 'testo' && !p.citato) {
         if (p.v === '~') {
           // La shell mette qui la cartella personale, e il valore la porta con sé anche fra virgolette.
           const dopo = parola.pezzi[i + 1];
-          const { home } = st.cands[0];
-          if (i || !home || !home.segs || (dopo && (dopo.citato || dopo.v !== '/'))) return null;
-          testo += P.assolutoDi(home, st.cands[0]);
+          if (i || !casa || (dopo && (dopo.citato || dopo.v !== '/'))) return null;
+          testo += casa;
           continue;
         }
         if (/[*?[]/.test(p.v)) jolly = true;
