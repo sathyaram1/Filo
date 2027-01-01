@@ -124,7 +124,10 @@ function trasforma(parole, testo) {
   const codice = codiceScritto(parole);
   if (codice && codice.testo && !codice.shell) return /\b(?:open|read\w*|slurp|cat)\b/i.test(codice.testo);
   if (/\.(?:substring|split|tochararray|replace|remove|insert)\b|-split\b|-replace\b|\[char|\$\{\w+:\s*[-(]?\d/i.test(testo)) return true;
-  return programmiDi(parole).some(({ nome: n, i }) => TRASFORMANO.test(n) || L.spezza(n, parole.slice(i + 1)));
+  return programmiDi(parole).some(({ nome: n, i }) => {
+    const git = n === 'git' ? globalThis.SN_CMD_PARTI.gitParti(parole.slice(i)) : null;
+    return TRASFORMANO.test(n) || (git ? L.spezza(git.sub, git.resto) : L.spezza(n, parole.slice(i + 1)));
+  });
 }
 // `grep -rn ciao note` stampa le righe con quella parola: quella col codice, se non la cerca, non c'è.
 const leggeTutto = (parole) => !programmiDi(parole).every(({ nome: n, i }) => SOLO_NOMI.test(n) || (/^(?:[ef]?grep|rg|ag|ack|sls|select-string|findstr)$/.test(n) && globalThis.SN_COMANDI_LOCALI.unaParola(parole.slice(i + 1))));
