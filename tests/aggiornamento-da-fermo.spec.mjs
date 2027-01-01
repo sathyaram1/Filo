@@ -556,6 +556,64 @@ test('un PDF si riapre dove si leggeva, con la chat accanto; compilato, ferma l\
   } finally { await chiudiApp(app); sito.closeAllConnections(); sito.close(); }
 });
 
+test('nel lettore PDF di Filo: si riapre alla stessa pagina; una domanda a metà, un campo scritto o un PDF dato da un modulo fermano l\'aggiornamento', async () => {
+  test.setTimeout(120_000);
+  const corpo = pdfConModulo();
+  const sito = createServer((q, r) => {
+    if (q.url === '/') { r.writeHead(200, { 'content-type': 'text/html' }); r.end('<title>Sportello</title><form method="post" action="/certificato"><button>Certificato</button></form>'); return; }
+    if (q.url === '/certificato' && q.method !== 'POST') { r.writeHead(405); r.end('solo dal modulo'); return; }
+    r.writeHead(200, { 'content-type': 'application/pdf', 'content-length': corpo.length }); r.end(corpo);
+  });
+  await new Promise((r) => sito.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${sito.address().port}/`;
+  const url = `${base}modulo.pdf`;
+  const aperto = async (app) => {
+    let p = null;
+    await expect.poll(() => { p = app.windows().find((w) => w.url().startsWith('filo://pdf/')) || null; return !!p; }, { timeout: 20_000 }).toBe(true);
+    await expect(p.locator('#numero')).toContainText('di 6', { timeout: 20_000 });
+    return p;
+  };
+  const dati = cartellaTemporanea('filo-lettore-');
+  let app = await lancia(dati);
+  try {
+    let shell = await primaFinestra(app);
+    await shell.evaluate((u) => window.filoShell.tabs.open(u), url);
+    let p = await aperto(app);
+    await p.locator('#foglio').evaluate((f) => { f.scrollTop = f.scrollHeight * 0.55; });
+    await expect(p.locator('#numero')).toHaveText('4 di 6');
+    expect(await impedimento(app), 'letto soltanto').toBe(null);
+    expect(await app.evaluate((_e, f) => process.mainModule.require(f).chiudiBene(process.mainModule.require('electron').app.getVersion()), join(ROOT, 'src', 'main', 'chiusuraPerAggiornare.js'))).toBe(true);
+    await chiudiApp(app);
+
+    app = await lancia(dati, ['--updated']);
+    shell = await primaFinestra(app);
+    p = await aperto(app);
+    await expect(p.locator('#numero')).toHaveText('4 di 6');
+    expect((await com_e(app)).schede).toContain(url);
+
+    await p.locator('#domanda').fill('quanto devo pagare?');
+    await expect.poll(() => impedimento(app)).toBe(`messaggio ${url}`);
+    await p.locator('#domanda').fill('');
+    await expect.poll(() => impedimento(app)).toBe(null);
+
+    // Il campo è sulla prima pagina: in fondo al documento il lettore non lo disegna più.
+    await p.locator('#foglio').evaluate((f) => { f.scrollTop = 0; });
+    await p.locator('.annotationLayer input').click();
+    await p.keyboard.type('Maria Rossi');
+    await expect.poll(() => impedimento(app)).toBe(`testo ${url}`);
+    await p.locator('#foglio').evaluate((f) => { f.scrollTop = f.scrollHeight; });
+    await expect(p.locator('#numero')).toHaveText('6 di 6');
+    await expect.poll(() => impedimento(app)).toBe(`testo ${url}`);
+
+    await chiudi(app, url);
+    await expect.poll(() => impedimento(app)).toBe(null);
+    await shell.evaluate((u) => window.filoShell.tabs.open(u), base);
+    await (await pagina(app, base)).locator('button').click();
+    await aperto(app);
+    expect(await impedimento(app)).toBe(`irripetibile ${base}certificato`);
+  } finally { await chiudiApp(app); sito.closeAllConnections(); sito.close(); }
+});
+
 test.describe('microfono', () => {
   test.use({ argomentiInPiu: ['--use-fake-device-for-media-stream'] });
   test('acceso ferma l\'aggiornamento, anche se resta viva solo una copia; spento dalla pagina non più', async ({ app, openTab, testServer }) => {
