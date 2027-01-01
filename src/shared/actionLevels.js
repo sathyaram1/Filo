@@ -113,7 +113,10 @@
     if (segreto || difesa || molti) costo = 4;
     let consenso = 'Te lo chiedo sempre prima.';
     try { consenso = String(valore(entry.consenso, action, ctx) || ''); } catch (_) { /* resta da chiedere */ }
-    return { costo, segreto, segreti, difesa, molti, consenso, ignota: costo === 3 && vale('ignota') };
+    const ignota = costo === 3 && vale('ignota');
+    let minimo = 0;
+    try { minimo = ignota ? Number(valore(entry.minimo, action, ctx)) || 0 : 0; } catch (_) { minimo = costo; }
+    return { costo, segreto, segreti, difesa, molti, consenso, ignota, minimo };
   }
 
   // Le righe che il programma sa per certo di questa azione, per il guardiano: mai parole del modello.
