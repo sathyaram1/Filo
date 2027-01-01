@@ -309,7 +309,7 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
   const usaAltra = (id, quale) => conAltra(id, quale, (v, j) => {
     if (j < 0) return null;
     const a = v.altre[j];
-    return { voce: { ...v, password: a.password, da: a.da, modificato: ora(), altre: v.altre.with(j, { ...a, password: v.password, da: testo(v.da) }) } };
+    return { voce: { ...v, password: a.password, da: a.da, modificato: ora(), altre: v.altre.with(j, { ...a, password: v.password, da: testo(v.da), scambi: (a.scambi || 0) + 1 }) } };
   });
 
   const togliAltra = (id, quale) => conAltra(id, quale, (v, j) => (j < 0 ? null : { voce: { ...v, altre: v.altre.toSpliced(j, 1) }, tolta: v.altre[j], posto: j }));
