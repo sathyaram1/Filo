@@ -327,7 +327,7 @@
         if (this.vede('||')) break;
         if (this.vede('|&')) { if (this.dash) no(); this.i += 2; } else if (!this.prende('|')) break;
       } while (this.i <= this.s.length);
-      return out;
+      return Object.assign(out, { nega });
     }
 
     // La parola riservata `parola`, che deve stare qui.
