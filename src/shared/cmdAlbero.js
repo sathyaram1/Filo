@@ -189,9 +189,10 @@
     n.parole.forEach((p, i) => {
       const x = scrivi(p, st);
       r.det = peggiore(r.det, x.det);
+      let testo = x.testo;
+      if (x.ignoto && siConfronta(n, i, programOf(scritte[0] || ''))) { scritte.push('x'); return; }
       r.ignoto = r.ignoto || x.ignoto;
       r.letto = r.letto || x.letto;
-      let testo = x.testo;
       if (i === 0) {
         // Il programma è la parola intera, come la legge la shell: `ls" /../x"` lancia `x`, non `ls`.
         const nome = testoDellaParola(p);
