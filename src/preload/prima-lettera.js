@@ -52,8 +52,7 @@ function ascolta(win, ipcRenderer) {
   // Un gioco, una mappa, una lavagna: un disegno grande al centro, o il puntatore preso dalla pagina.
   function gioco() {
     if (doc.pointerLockElement || doc.fullscreenElement) return true;
-    const el = doc.elementFromPoint(win.innerWidth / 2, win.innerHeight / 2);
-    const tela = el && (el.localName === 'canvas' ? el : el.querySelector && el.querySelector(':scope > canvas'));
+    const tela = doc.elementsFromPoint(win.innerWidth / 2, win.innerHeight / 2).find((el) => el.localName === 'canvas');
     if (!tela) return false;
     const r = tela.getBoundingClientRect();
     return r.width * r.height >= win.innerWidth * win.innerHeight * 0.4;
