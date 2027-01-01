@@ -264,8 +264,11 @@
       const r = { op, parola };
       rimandi.push(r);
       if (op === '<<' || op === '<<-') {
-        if (parola.pezzi.some((x) => x.tipo !== 'testo')) no();
-        this.documenti.push({ fine: testoDi(parola), tab: op === '<<-', crudo: parola.pezzi.some((x) => x.citato), rimando: r });
+        // Dove finisce un documento le shell lo decidono ognuna a modo suo, se la parola che lo chiude non è semplice (`'E'`, `E`)
+        // o se sta in una sostituzione: lì si chiede.
+        const fine = /^(['"]?)([A-Za-z0-9_]+)\1$/.exec(this.s.slice(daQui, this.i));
+        if (!fine || this.sostituito) no();
+        this.documenti.push({ fine: fine[2], tab: op === '<<-', crudo: !!fine[1], rimando: r });
         r.parola = null;
       }
       return true;
