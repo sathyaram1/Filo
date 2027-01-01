@@ -384,7 +384,11 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     const chiave = (n) => S().piatto(n).replace(/\d+/g, '').replace(/\s+/g, ' ').trim();
     const adesso = new Map(l.programmi.map((p) => [chiave(p.nome), p.nome]));
     const visti = s.visti.programmi;
-    for (const [k, v] of Object.entries(visti)) if (!adesso.has(k) && !v.via) v.via = ora;
+    // Via davvero solo se manca per due controlli interi di fila: una parte che il sistema non ha saputo leggere non è una
+    // disinstallazione di massa.
+    if (!(l.mancano || []).some((x) => x === 'programmi' || x === 'negozio')) {
+      for (const [k, v] of Object.entries(visti)) if (!adesso.has(k) && !v.via) { if (v.manca) v.via = v.manca; else v.manca = ora; }
+    }
     for (const [k, nome] of adesso) {
       const v = visti[k];
       if (v && v.via && cfg.programmi) aggiungi(s, { tipo: 'tornato', chiave: `programma:${k}`, nome, da: v.via });
