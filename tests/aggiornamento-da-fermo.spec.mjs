@@ -488,6 +488,26 @@ test('un messaggio per Filo non mandato ferma l\'aggiornamento: un\'immagine nel
   await expect.poll(() => impedimento(app)).toBe('messaggio');
 });
 
+test('una domanda lasciata nella barra sopra un sito ferma l\'aggiornamento anche da un\'altra scheda', async ({ app, openTab, testServer }) => {
+  const accanto = (fa) => app.evaluate(({ BrowserWindow }, x) => {
+    const c = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.chatAccanto;
+    return x === 'prepara' ? !!c._vista() : c[x] === true;
+  }, fa);
+  await testServer.openReady(openTab, '<title>Altro</title><p>ciao</p>');
+  const altro = (await com_e(app)).davanti;
+  await testServer.openReady(openTab, '<title>Articolo</title><p>ciao</p>');
+  await accanto('prepara');
+  await expect.poll(() => accanto('pronta')).toBe(true);
+  await tastieraAllaPagina(app);
+  await batti(app, [...'riassumi']);
+  const c = await chatAccanto(app);
+  await expect(c.locator('#input')).toHaveValue('riassumi');
+  await expect.poll(() => impedimento(app)).toBe('messaggio');
+  await attiva(app, altro);
+  await expect(c.locator('#input'), 'la barra di questa scheda è vuota').toHaveValue('');
+  expect(await impedimento(app)).toBe('messaggio');
+});
+
 test('un PDF si riapre dove si leggeva, con la chat accanto; compilato, ferma l\'aggiornamento', async () => {
   test.setTimeout(90_000);
   const corpo = pdfConModulo();
