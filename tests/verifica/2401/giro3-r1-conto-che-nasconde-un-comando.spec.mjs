@@ -28,7 +28,7 @@ test('r1 una cancellazione dopo un conto fra parentesi non parte senza conferma'
 test('r1 le chiavi di Filo restano chiuse anche dopo un conto fra parentesi', async ({ app, openTab }) => {
   test.skip(process.platform === 'win32', 'il conto fra parentesi è di sh e bash');
   await openTab('filo://newtab/');
-  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true } }));
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true, shell: 'bash' } }));
   const dati = await app.evaluate(() => process.env.FILO_USER_DATA);
   writeFileSync(join(dati, 'chiavi-di-prova.json'), JSON.stringify({ openrouterKey: CHIAVE }));
   const [sopra, nome] = [dirname(dati), basename(dati)];
