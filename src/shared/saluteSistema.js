@@ -483,7 +483,9 @@
   const testoBios = (b) => `C'è una versione più nuova del *BIOS*, il programma che accende il computer: ${daA(b.adesso, b.nuova)}. Dura circa dieci minuti: il computer si riavvia e non va spento finché non torna il desktop. Windows ti chiederà il permesso, e indietro non si torna.`;
   function resocontoBios({ fatte, saltate }) {
     const b = fatte[0];
-    if (!b) return `Il BIOS è rimasto com'era: ${lasciatoPer((saltate[0] || {}).causa)}.`;
+    const causa = (saltate[0] || {}).causa;
+    if (!b && causa === 'cambiato') return 'Il BIOS di adesso non è più quello che avevi quando te l\'ho proposto: non l\'ho toccato.';
+    if (!b) return `Il BIOS è rimasto com'era: ${lasciatoPer(causa)}.`;
     return b.riavvio ? 'Il BIOS nuovo è pronto e si installa al riavvio. Non spegnere il computer finché non torna il desktop.' : `Il BIOS è aggiornato, ${daA(b.adesso, b.nuova)}.`;
   }
   const SPIEGA_BIOS = 'Il BIOS è il primo programma che parte quando accendi il computer: riconosce i pezzi e avvia Windows. Aggiornarlo corregge difetti e buchi di sicurezza. Se la corrente manca a metà, il computer può non accendersi più: per questo lo decidi tu, a parte.';
