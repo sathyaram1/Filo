@@ -647,7 +647,7 @@
         if (testi.every((t) => t !== null)) { righe.push([...prima, ...testi, ...dopo].join(' | ')); continue; }
         // Ciò che sta nel blocco riceve e passa il tubo del blocco intero, e finisce nel suo file.
         tubo.forEach((n, i) => {
-          const file = n.rimandi.filter((r) => r.op.startsWith('>')).map((r) => `cat ${r.op} ${r.parola.scritta}`);
+          const file = n.rimandi.filter((r) => rimandi && r.op.startsWith('>')).map((r) => `cat ${r.op} ${r.parola.scritta}`);
           for (const l of listeDi(n)) scendi(l, [...prima, ...vicini(0, i)], [...file, ...vicini(i + 1), ...dopo]);
         });
       }
