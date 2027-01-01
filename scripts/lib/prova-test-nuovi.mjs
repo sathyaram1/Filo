@@ -10,9 +10,11 @@ import { preparaLancioElectron } from './schermo-virtuale.mjs';
 import { conBashDiGit, senzaFirma } from './git-senza-firma.cjs';
 import { ambienteColNode, nodeDelProgetto } from './node-del-progetto.cjs';
 import { conReteChiusa } from './prove-senza-rete.cjs';
+import { chiaviDeiGiri } from './memoria-prova-nuovi.mjs';
 import '../../src/shared/consegna.js';
 
 export const VERSIONE = 1;
+const NOME_GIRO = { senza: 'senza il lavoro', con: 'con il lavoro', stretto: 'verde senza il lavoro, riprovo coi moduli di prova di main' };
 // Uno spec lento sta sotto i dieci minuti; oltre, il file conta come «errore», non come rosso.
 const TETTO_FILE_MS = 20 * 60 * 1000;
 
@@ -187,33 +189,49 @@ export function esitoCoiModuli(caso, stretto) {
  * si lanciano le prove (la cartella delle functions nel server); `env`: l'ambiente delle prove. `corri` è iniettabile.
  * Senza il lavoro le prove sono quelle della punta, e anche i moduli di prova: un nuovo spec trova gli aiutanti che usa.
  * Un caso verde lì si riprova coi moduli di main, perché il lavoro può stare proprio in un modulo (#2946).
+ * `memoria` (memoriaDeiGiri): i giri già fatti non si rifanno; `contesto`: vedi chiaviDeiGiri. `scaduto()` vero: non parte
+ * un altro giro, e i file rimasti indietro escono in `nonProvati` (#4550).
  */
-export function provaTestNuovi({ root, base, head, prove = PROVE_APP, moduli = ['node_modules'], cwdRel = '', env = process.env, corri = corriFile, log = () => {} } = {}) {
+export function provaTestNuovi({ root, base, head, prove = PROVE_APP, moduli = ['node_modules'], cwdRel = '', env = process.env, corri = corriFile, log = () => {}, memoria = null, contesto = '', scaduto = () => false } = {}) {
   const voci = testNuoviDelRamo(root, base, head, { prove });
   const file = voci.length ? fileDiProvaDelRamo(root, base, head, { prove }) : { prove: [], moduli: [] };
   const casi = [];
+  const nonProvati = [];
   if (voci.length) {
-    const senza = copiaSenza(root, base, head, [...file.prove, ...file.moduli], moduli);
-    const con = apriCopia(root, head, { moduli });
-    let stretta = null;
+    const chiave = memoria ? chiaviDeiGiri(root, base, head, { moduli: file.moduli, contesto }) : null;
+    const apri = {
+      senza: () => copiaSenza(root, base, head, [...file.prove, ...file.moduli], moduli),
+      con: () => apriCopia(root, head, { moduli }),
+      stretto: () => copiaSenza(root, base, head, file.prove, moduli),
+    };
+    const copie = {};
+    // Un giro dalla memoria o corso adesso; null se il tempo è finito prima.
+    const fai = (v, giro) => {
+      const k = chiave && chiave(v.file, giro);
+      const fatto = k && memoria.leggi(v.file, giro, k);
+      if (fatto) return fatto;
+      if (scaduto()) return null;
+      log(`${v.file}: ${v.casi.length} ${v.casi.length === 1 ? 'caso' : 'casi'}, ${NOME_GIRO[giro]}`);
+      copie[giro] = copie[giro] || apri[giro]();
+      const r = corri(copie[giro].dir, v, { cwdRel, env });
+      if (k) memoria.segna(v.file, giro, k, r, !r.errore && (giro !== 'con' || v.casi.every((t) => r.esiti.get(t) === 'verde')));
+      return r;
+    };
     try {
       for (const v of voci) {
-        log(`${v.file}: ${v.casi.length} ${v.casi.length === 1 ? 'caso' : 'casi'}, senza il lavoro e con`);
-        const s = corri(senza.dir, v, { cwdRel, env });
-        const c = corri(con.dir, v, { cwdRel, env });
-        let questi = v.casi.map((t) => ({ file: v.file, caso: t, ...esitoDelCaso(t, s, c) }));
-        if (file.moduli.length && questi.some((x) => x.senza === 'verde')) {
-          log(`${v.file}: verde senza il lavoro, riprovo coi moduli di prova di main (${file.moduli.join(', ')})`);
-          stretta = stretta || copiaSenza(root, base, head, file.prove, moduli);
-          const st = corri(stretta.dir, v, { cwdRel, env });
-          questi = questi.map((x) => esitoCoiModuli(x, esitoDelCaso(x.caso, st, c).senza));
+        const s = fai(v, 'senza');
+        const c = s && fai(v, 'con');
+        let questi = c && v.casi.map((t) => ({ file: v.file, caso: t, ...esitoDelCaso(t, s, c) }));
+        if (questi && file.moduli.length && questi.some((x) => x.senza === 'verde')) {
+          const st = fai(v, 'stretto');
+          questi = st && questi.map((x) => esitoCoiModuli(x, esitoDelCaso(x.caso, st, c).senza));
         }
-        casi.push(...questi);
+        if (questi) casi.push(...questi); else nonProvati.push(v.file);
       }
-    } finally { senza.chiudi(); con.chiudi(); if (stretta) stretta.chiudi(); }
+    } finally { for (const c of Object.values(copie)) c.chiudi(); }
   }
   return {
-    versione: VERSIONE, base, punta: head, casi, moduli: file.moduli,
+    versione: VERSIONE, base, punta: head, casi, moduli: file.moduli, ...(nonProvati.length ? { nonProvati } : {}),
     verdiSenza: casi.filter((c) => c.senza === 'verde').length,
     nonVerdiCon: casi.filter((c) => c.con !== 'verde').length,
   };
@@ -223,7 +241,8 @@ export function provaTestNuovi({ root, base, head, prove = PROVE_APP, moduli = [
 export function testoDellaProva(p, etichetta = '') {
   const testa = etichetta ? `${etichetta}: ` : '';
   if (!p || !Array.isArray(p.casi)) return `${testa}prova dei test nuovi non fatta`;
-  if (!p.casi.length) return `${testa}nessun caso di prova nuovo o cambiato nel ramo`;
+  const indietro = Array.isArray(p.nonProvati) && p.nonProvati.length ? `File non provati (${p.nonProvati.length}), finito il tempo: ${p.nonProvati.join(', ')}` : '';
+  if (!p.casi.length) return `${testa}${indietro || 'nessun caso di prova nuovo o cambiato nel ramo'}`;
   const righe = p.casi.map((c) => {
     const s = globalThis.SN_CONSEGNA.casoSegnalato(c);
     const segno = s ? `  ${s.toUpperCase()}` : '';
@@ -232,7 +251,7 @@ export function testoDellaProva(p, etichetta = '') {
   const conto = `${p.casi.length} casi, ${p.verdiSenza} verdi anche senza il lavoro, ${p.nonVerdiCon} non verdi col lavoro`;
   const riprovati = p.casi.some((c) => c.coiModuliDelRamo || c.coiModuliDiMain) && Array.isArray(p.moduli) && p.moduli.length;
   const moduli = riprovati ? `\nModuli di prova cambiati dal ramo, contati come lavoro dove il caso era verde senza: ${p.moduli.join(', ')}` : '';
-  return `${testa}${conto}${moduli}\n${righe.join('\n')}`;
+  return `${testa}${conto}${moduli}\n${righe.join('\n')}${indietro ? `\n${indietro}` : ''}`;
 }
 
 /** Il secondo esito di un caso riprovato coi moduli di prova di main, fra parentesi; '' se non riprovato. PURA. */
