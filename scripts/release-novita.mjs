@@ -219,30 +219,40 @@ export function applicaNovita(sorgente, tutte, { versione: costruita = '' } = {}
       continue;
     }
     const i = attese.findIndex((b) => b && b.version === versione);
-    if (i < 0) { saltate.push({ versione, perche: 'il blocco non c’è in questo albero' }); continue; }
-    if (cambi.some((c) => c.i === i)) { saltate.push({ versione, perche: 'due riscritture per lo stesso blocco' }); continue; }
+    // Il posto di un blocco nuovo: davanti al primo più vecchio di lui.
+    const prima = i < 0 && punti && costruita && confronta(versione, costruita) <= 0 ? attese.findIndex((b) => b && confronta(b.version, versione) < 0) : -1;
+    if (i < 0 && prima < 0) { saltate.push({ versione, perche: 'il blocco non c’è in questo albero' }); continue; }
+    if ([...cambi, ...nuovi].some((c) => c.versione === versione)) { saltate.push({ versione, perche: 'due riscritture per lo stesso blocco' }); continue; }
     // Il redattore ha letto righe che qui non ci sono (fuse dopo il commit che si costruisce): racconterebbe cose che
-    // questa versione non ha.
-    const qui = new Set([...(attese[i].features || []), ...(attese[i].fixes || [])].map(impronta));
-    const mancanti = (Array.isArray(t.originali) ? t.originali : []).filter((h) => !qui.has(h));
+    // questa versione non ha. I punti di una versione già uscita no: le aveva, e una riga ritoccata dopo non li toglie.
+    const mancanti = punti && costruita && versione !== costruita ? [] : (Array.isArray(t.originali) ? t.originali : []).filter((h) => !qui.has(h));
     if (mancanti.length) { saltate.push({ versione, perche: `copre ${mancanti.length} righe che questo albero non ha`, copreAltro: true }); continue; }
-    attese[i] = {
-      ...attese[i],
-      ...(features.length + fixes.length ? righeDopo(attese[i], { features, fixes, originali: t.originali }) : {}),
-      ...(punti ? { punti } : {}),
+    const suoi = {
+      ...(punti ? { punti: conImportanza(punti, t.importanza) } : {}),
+      ...(punti && MINOR_RE.test(t.riassume) ? { riassume: t.riassume } : {}),
     };
-    cambi.push({ i, versione });
+    if (i < 0) {
+      const date = (/^\d{4}-\d{2}-\d{2}/.exec(String(t.at || '')) || [new Date().toISOString().slice(0, 10)])[0];
+      nuovi.push({ i: prima, versione, blocco: { version: versione, date, ...suoi } });
+      continue;
+    }
+    attese[i] = { ...attese[i], ...(features.length + fixes.length ? righeDopo(attese[i], { features, fixes, originali: t.originali }) : {}), ...suoi };
+    cambi.push({ i, versione, blocco: attese[i] });
   }
-  if (!cambi.length) return { ok: true, testo: s, applicate: [], saltate };
+  if (!cambi.length && !nuovi.length) return { ok: true, testo: s, applicate: [], saltate };
+  // Dal fondo, così i posti letti restano buoni; nello stesso punto prima il blocco che c'era, poi i nuovi dal più vecchio.
+  nuovi.sort((a, b) => confronta(a.versione, b.versione));
   let testo = s;
-  for (const { i } of cambi.slice().sort((a, b) => letto.posti[b.i][0] - letto.posti[a.i][0])) {
-    const [da, a] = letto.posti[i];
+  for (const c of [...cambi, ...nuovi].sort((a, b) => b.i - a.i)) {
+    const [da, a] = letto.posti[c.i];
     const rientro = (/[ \t]*$/.exec(s.slice(s.lastIndexOf('\n', da - 1) + 1, da)) || [''])[0];
-    testo = testo.slice(0, da) + testoDelBlocco(attese[i], rientro) + testo.slice(a);
+    const nuovo = nuovi.includes(c);
+    testo = testo.slice(0, da) + testoDelBlocco(c.blocco, rientro) + (nuovo ? `,\n${rientro}` : '') + testo.slice(nuovo ? da : a);
   }
+  for (const c of nuovi.slice().sort((a, b) => b.i - a.i)) attese.splice(c.i, 0, c.blocco);
   const riletto = leggiNote(testo);
   if (!riletto || canonico(riletto.note) !== canonico(attese)) return { ok: false, reason: 'riscritto, il registro non torna quello atteso' };
-  return { ok: true, testo, applicate: cambi.map((c) => c.versione), saltate };
+  return { ok: true, testo, applicate: [...cambi, ...nuovi].map((c) => c.versione), saltate };
 }
 
 /** La domanda al server, sempre con un esito e mai un'eccezione. */
