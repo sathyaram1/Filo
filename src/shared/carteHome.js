@@ -291,10 +291,26 @@
     }
     return g;
   }
-  // Una mossa sulla griglia si fa su quella che si vede. → [layout, errore?]
-  function inVista(l, fai) {
-    const [n, errore] = fai({ ...l, griglia: vistaDi(l) });
-    return errore ? [l, errore] : [{ ...n, griglia: salvataDa(n.griglia, l) }];
+  // Una mossa sulla griglia si fa su quella che si vede. → [layout, errore?]. `spente`: le voci del computer che l'utente
+  // ha nascosto, il cui posto si vede vuoto e quindi si può prendere.
+  function inVista(l, fai, spente = []) {
+    if (!ferma(l)) {
+      const [n, errore] = fai({ ...l, griglia: vistaDi(l) });
+      if (errore) return [l, errore];
+      // La prima misura data in una griglia che scalava la ferma com'è sullo schermo.
+      if (Object.keys(n.misure || {}).length) return [{ ...n, fissa: true }];
+      return [{ ...n, griglia: salvataDa(n.griglia, l) }];
+    }
+    const via = [...l.assenti, ...spente];
+    const [n, errore] = fai({ ...l, griglia: l.griglia.map((id) => (via.includes(id) ? null : id)) });
+    if (errore) return [l, errore];
+    const finali = postiDi(n);
+    for (const p of postiDi(l)) {
+      if (!via.includes(p.id) || finali.some((x) => x.id === p.id)) continue;
+      const prese = G.occupate(finali);
+      if (G.celle(p).every((c) => !prese.has(c))) finali.push(p);
+    }
+    return [conPosti(n, finali)];
   }
 
   // Le voci del computer nascoste che stanno nel «+», per la home e per Filo: quelle che il computer dice, secondo
