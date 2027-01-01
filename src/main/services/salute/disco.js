@@ -85,19 +85,32 @@ function insieme(p) {
   return m ? m[1] : p;
 }
 
-// Un file di password si riconosce dal nome e basta: non si apre mai. Meglio perderne uno che disturbare per
-// «come cambiare la password.pdf».
-const TESTI = new Set(['.txt', '.csv', '.doc', '.docx', '.xls', '.xlsx', '.odt', '.ods', '.rtf', '.md', '.json', '.pages', '.numbers', '']);
+// Un file di password si riconosce dal nome e basta: non si apre mai. La parola conta ovunque stia («banca password»);
+// le guide che ne parlano («come cambiare la password.pdf») le toglie il secondo elenco.
+const TESTI = new Set(['.txt', '.csv', '.doc', '.docx', '.xls', '.xlsx', '.odt', '.ods', '.rtf', '.md', '.json', '.pdf', '.pages', '.numbers', '']);
 const CHIAVI = new Set(['.pem', '.ppk', '.p12', '.pfx']);
-const PAROLA_SEGRETA = /^(le |mie |my |all |tutte |elenco |lista |chrome |firefox |edge |microsoft edge |google |brave )*(password|passwords|passwd|pwd|psw|credenziali|credentials|logins?|codici di (recupero|backup)|recovery (codes?|keys?)|backup codes?|seed phrase|frase di recupero|chiav[ei] private?|private keys?|api keys?|chiavi api)\b/;
-const NON_SEGRETA = /\b(reset|recuper(a|are|o) password|come|how|cambi(a|are|o)|change|policy|regole|generator|generatore|manager|gestore|guida|guide|manuale|test|esempio|example|template|modello|dimenticat[ae]|forgot)\b/;
+const parola = (...l) => new RegExp(`(?<![a-z0-9])(${l.join('|')})(?![a-zàèéìòù])`);
+const CHIAVE_PRIVATA = parola('chiav[ei] privat[ae]', 'private keys?', 'priv ?key');
+const PAROLA_SEGRETA = parola('passwords?', 'passwd', 'pwd', 'psw', 'passcodes?', 'credenziali', 'credentials?', '(codic[ei]|dati|chiav[ei]) (di )?(accesso|recupero|backup|sblocco)', '(recovery|backup|access|unlock) (codes?|keys?)',
+  'seed phrase', 'frase (di )?(recupero|seed)', '(api|secret) keys?', 'chiav[ei] api', 'pin (del |della |delle |di )?(bancomat|carta|carte|banca|telefono|sim)');
+// «login» da solo lo dicono anche le pagine e gli schermi: conta solo in testa al nome.
+const LOGIN = /^(le |i |mie |miei |my |all |tutt[ei] |elenco |lista |chrome |firefox |edge |microsoft edge |google |brave )*logins?(?![a-z])/;
+const GESTORE = parola('bit ?warden', '1 ?password', 'last ?pass', 'kee ?pass( ?xc)?', 'dashlane', 'nord ?pass', 'proton ?pass', 'enpass', 'robo ?form');
+const ESPORTATO = parola('export(ed)?', 'esportazione', 'esportat[eo]', 'backup', 'vault', 'emergency kit');
+const NON_SEGRETA = parola('reset', 'recuper(a|are|o) password', 'come', 'how', 'cambi(a|are|o)', 'change', 'policy', 'regole', 'generator', 'generatore', 'manager', 'gestore', 'guida', 'guide', 'manuale', 'test', 'esempio', 'example', 'template', 'modello', 'dimenticat[ae]', 'forgot',
+  'informativa', 'modulo', 'richiesta', 'consigli', 'tips', 'best practices?', 'white ?paper', 'requisiti', 'requirements', 'tutorial', 'corso', 'lezione', 'slides?', 'sicur[aei]', 'security', 'strong', 'fattura', 'invoice', 'protected', 'protett[oaei]', 'encrypted', 'cifrat[oaei]', '(con|senza|with|without|no) (la )?password');
+// «.key» è anche una presentazione di Keynote.
+const CHIAVE_SERVER = /(^|[^a-z])(server|client|priv|private|privkey|ssl|tls|ca|root|domain|host|localhost|cert|certificate|wildcard|https?|vpn|ssh|nginx)([^a-z]|$)|\.[a-z]{2,}$/i;
 function segreto(nome) {
   const est = path.extname(nome).toLowerCase();
-  if (/^id_(rsa|dsa|ecdsa|ed25519)$/i.test(nome) || CHIAVI.has(est)) return 'chiave';
+  const base = nome.slice(0, nome.length - est.length);
+  if (/^id_(rsa|dsa|ecdsa|ed25519)$/i.test(nome) || CHIAVI.has(est) || (est === '.key' && CHIAVE_SERVER.test(base))) return 'chiave';
   if (!TESTI.has(est)) return '';
-  const t = nome.slice(0, nome.length - est.length).toLowerCase().replace(/[^a-zàèéìòù0-9]+/g, ' ').trim();
-  if (!PAROLA_SEGRETA.test(t) || t.split(' ').length > 6 || NON_SEGRETA.test(t)) return '';
-  return est === '.csv' ? 'esportato' : 'appunto';
+  const t = base.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[^a-zàèéìòù0-9]+/g, ' ').trim();
+  const gestore = GESTORE.test(t) && (est === '.csv' || ESPORTATO.test(t));
+  if (!(gestore || CHIAVE_PRIVATA.test(t) || PAROLA_SEGRETA.test(t) || LOGIN.test(t)) || t.split(' ').length > 8 || NON_SEGRETA.test(t)) return '';
+  if (CHIAVE_PRIVATA.test(t)) return 'chiave';
+  return est === '.csv' && (gestore || LOGIN.test(t) || /password/.test(t)) ? 'esportato' : 'appunto';
 }
 /** I file dal nome di password nei luoghi esposti. Un giro corto, che si rifà ogni volta. */
 async function segretiIn(L, { segnale = null, tetto = 20000, fondo = 4 } = {}) {
