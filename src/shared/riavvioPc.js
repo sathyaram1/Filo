@@ -77,8 +77,13 @@
     return out;
   }
 
-  // Manca solo il tempo: il computer resta sveglio fino a lì, o la sospensione arriverebbe prima.
-  const mancaSoloTempo = (m) => m.length > 0 && m.every((k) => k === 'usato' || k === 'lavora');
+  // Manca solo il tempo: il computer resta sveglio fino ai minuti scelti, o la sospensione arriverebbe prima. Oltre no: un
+  // programma che lavora sempre lo terrebbe acceso ogni notte.
+  const mancaSoloTempo = (m) => m.includes('usato') && m.every((k) => k === 'usato' || k === 'lavora');
+
+  // Cosa succede dopo «Più tardi». Con questi motivi non riavvia mai da solo: prometterlo sarebbe falso.
+  const MAI = ['bios', 'ripetuto', 'solo_avviso'];
+  const dopoPiuTardi = (m, cfg) => (!normalizza(cfg).acceso ? 'Per ora lo tolgo da qui' : m.some((k) => MAI.includes(k)) ? 'Te lo ridico domani' : 'Lo faccio io quando i programmi sono chiusi e non usi il PC');
 
   const giornoDi = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   function domani(ms) { const d = new Date(ms); d.setDate(d.getDate() + 1); d.setHours(0, 0, 0, 0); return d.getTime(); }
