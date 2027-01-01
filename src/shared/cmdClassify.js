@@ -248,7 +248,7 @@
     pezzo = String(pezzo).split(P.SEGNAPOSTO).join('(…)');
     if ([...segniInterni()].some((s) => pezzo.includes(s))) pezzo = '';
     return {
-      costo, motivo, livello: det.level,
+      costo, motivo, livello: det.level, altrui: note.altrui,
       // Il pezzo che Filo non riconosce, quando il perché è quello: il riquadro lo cita (#2873).
       ...(pezzo && motivo === MOTIVI.programma ? { pezzo } : {}),
       esce: [...note.esce], cestino: [...note.cestino], arrivati,
