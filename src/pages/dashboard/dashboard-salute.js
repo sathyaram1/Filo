@@ -123,6 +123,7 @@
       d.setBubbleText(bolla, conCorsivo(v.testo));
       bolla.append(...resta);
       st.riga = null;
+      st.scelte = null;
     }
     if (nuovi) { st.dettagli = dettagliOra; corsivo(bolla, v); }
     bolla.dataset.saluteStato = v.stato;
