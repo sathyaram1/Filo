@@ -15,6 +15,15 @@ const impedimento = (app) => app.evaluate(async (_e, f) => {
 const componente = (dentro) => `<div id="h"></div><script>h.attachShadow({mode:'open'}).innerHTML='${dentro}'</script>`;
 const giu = async (p) => { await p.locator('#x').focus(); await p.keyboard.press('ArrowDown'); };
 const clic = (p) => p.locator('#x').click();
+const incolla = async (p, app) => {
+  await app.evaluate(({ clipboard, ClipboardItem, nativeImage }) => {
+    const png = nativeImage.createFromBitmap(Buffer.alloc(40 * 40 * 4, 120), { width: 40, height: 40 }).toPNG();
+    return clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]);
+  });
+  await p.locator('#x').click();
+  await p.keyboard.press(process.platform === 'darwin' ? 'Meta+v' : 'Control+v');
+  await expect(p.locator('img, li')).toHaveCount(1);
+};
 for (const [cosa, html, gesto] of [
   ['una tendina dentro un componente della pagina', componente('<select id="x"><option>Scegli<option>Roma</select>'), giu],
   ['una spunta dentro un componente della pagina', componente('<label><input type="checkbox" id="x">Accetto</label>'), clic],
