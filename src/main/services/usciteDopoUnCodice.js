@@ -3,110 +3,61 @@
 // Prove: tests/unit/usciteDopoUnCodice.test.mjs.
 
 const fs = require('node:fs');
-const path = require('node:path');
-const { cosaNomina, dentro } = require('./cosaNomina');
+const { cosaNomina } = require('./cosaNomina');
+const C = require('./codiciNeiFile');
 
-const MAX_FILE= 1024 * 1024;
 const MAX_FILE_LETTI = 100;
-const MAX_SCRITTI = 5000;
 const MAX_COLLEGAMENTI = 5000;
-
-// Il percorso vero, coi collegamenti seguiti: di un file che ancora non c'è, quello della cartella che lo riceverà.
-function reale(p) {
-  const coda = [];
-  for (let q = p; ;) {
-    try { return path.join(fs.realpathSync.native(q), ...coda); } catch (e) {
-      if (!e || (e.code !== 'ENOENT' && e.code !== 'ENOTDIR')) return '';
-      // Un collegamento che punta a un posto che non c'è: scriverci lo crea lì.
-      try { if (fs.lstatSync(q).isSymbolicLink()) return ''; } catch (_) {}
-    }
-    const su = path.dirname(q);
-    if (su === q) return '';
-    coda.unshift(path.basename(q));
-    q = su;
-  }
-}
+const TROPPO_GRANDE = 'usava una cartella troppo grande per controllare che non ci sia';
 
 function completaPerimetro(perimetro, shell) {
   perimetro.shell = shell;
   perimetro.sincronizzate = [process.env.OneDrive, process.env.OneDriveConsumer, process.env.OneDriveCommercial].filter(Boolean);
-  Object.defineProperty(perimetro, 'reale', { value: reale });
+  Object.defineProperty(perimetro, 'reale', { value: C.reale });
   return perimetro;
 }
 
-// I file in cui un comando di Filo ha messo un dato letto: da lì in poi mandarli è un'uscita. `derivati`: quelli che un
-// comando ha fatto da loro (una copia, un archivio, uno script che li apre), dove il dato può non riconoscersi. Per tutti e
-// due file → { testo, quando }. In memoria: dopo un riavvio resta la lettura dei file che un comando di rete nomina.
-const scritti = new Map();
-const derivati = new Map();
-function annota(mappa, file, testo) {
-  mappa.delete(file);
-  mappa.set(file, { testo, quando: Date.now() });
-  while (mappa.size > MAX_SCRITTI) mappa.delete(mappa.keys().next().value);
-}
+const eCartella = (p) => { try { return fs.statSync(p).isDirectory(); } catch (_) { return false; } };
+const tuttiI = (liste) => [...new Map(liste.flat().map((v) => [`${v.regola}:${v.valore}`, v])).values()];
 
-const statDi = (p) => { try { return fs.statSync(p); } catch (_) { return null; } };
-// Nominato da un comando e mai cambiato da allora, un file non è nato da lì. L'orologio del disco è più grosso del nostro.
-const natoDa = (p, quando) => { const s = statDi(p); return !!s && s.isFile() && s.ctimeMs >= quando - 50; };
-
-function leggiFile(p) {
-  let fd = null;
-  try {
-    // Solo un file vero: una coda con nome o un dispositivo bloccherebbero il main all'apertura.
-    if (!fs.statSync(p).isFile()) return '';
-    fd = fs.openSync(p, 'r');
-    const buf = Buffer.alloc(MAX_FILE);
-    const n = fs.readSync(fd, buf, 0, MAX_FILE, 0);
-    // PowerShell di Windows scrive in UTF-16.
-    return buf.subarray(0, n).toString(buf[0] === 0xff && buf[1] === 0xfe ? 'utf16le' : 'utf8');
-  } catch (_) { return ''; } finally {
-    if (fd != null) { try { fs.closeSync(fd); } catch (_) {} }
-  }
-}
-
-const chiave = (s, perimetro) => (perimetro.maiuscole ? s.toLowerCase() : s);
-
-// Il dato che c'è nei file segnati per cui `vale` dice sì, a comando non ancora eseguito: `[file, testo]`.
-function dentroIFile(n, perimetro, vale) {
-  const testi = [];
-  for (const [f] of scritti) if (vale(f)) testi.push([f, leggiFile(f)]);
-  for (const [f, d] of derivati) if (natoDa(f, d.quando) && vale(f)) testi.push([f, d.testo]);
-  // «codice.txt.gz» accanto a «codice.txt»: molti programmi scrivono accanto al file senza dirlo nel comando.
-  for (const [f, d] of [...scritti, ...derivati]) {
-    for (const p of n.percorsi) if (chiave(p, perimetro).startsWith(`${chiave(f, perimetro)}.`) && natoDa(p, d.quando)) testi.push([p, d.testo]);
-  }
-  return testi.filter(([, t]) => t);
+// I codici che un comando prende dai file in cui Filo li ha scritti: nei posti che può mandare fuori (`escono`), e in
+// quelli che mette in un altro file (`toccati`), a comando non ancora eseguito.
+async function guardaIFile(n, perimetro) {
+  const noti = new Map();
+  for (const [f, t] of C.tracce()) if (n.diretto(f) || n.esce(f) || n.tocca(f)) noti.set(f, C.valoriDi(f, t));
+  const fuori = await C.cerca(n.escono, perimetro);
+  const nasceQualcosa = n.arrivi.length > 0 || n.percorsi.some((p) => !eCartella(p));
+  const dentro = nasceQualcosa ? await C.cerca(n.toccati, perimetro) : { trovati: new Map(), oltre: false };
+  const codici = new Map([...noti, ...dentro.trovati, ...fuori.trovati].filter(([, v]) => v.length));
+  return { codici, oltre: fuori.oltre, nonSo: fuori.oltre || dentro.oltre };
 }
 
 // Il testo che un comando porterebbe fuori oltre a quello che scrive. Chi nomina un file con un codice dentro e non è di
 // quelli che restano qui lo fa uscire, qualunque programma usi; una cartella conta solo se arriva alla rete.
-async function allegatiDi(n, perimetro, appunti) {
+async function allegatiDi(n, { codici, oltre }, appunti) {
   const out = [];
   const metti = (testo, scritto) => { if (testo && out.length < MAX_FILE_LETTI) out.push({ testo, scritto }); };
-  const nominati = new Set([...scritti.keys(), ...derivati.keys()].filter((f) => n.diretto(f)));
   const visti = new Set();
-  for (const [f, testo] of dentroIFile(n, perimetro, (f) => nominati.has(f) || n.esce(f))) { visti.add(f); metti(testo, true); }
-  if (n.rete || nominati.size) for (const p of n.percorsi) if (!visti.has(p) && out.length < MAX_FILE_LETTI) metti(leggiFile(p), false);
+  let nominati = false;
+  for (const [f, valori] of codici) {
+    const diretto = n.diretto(f);
+    nominati = nominati || diretto;
+    if (diretto || n.esce(f)) { visti.add(f); metti(valori.map((v) => v.valore).join('\n'), true); }
+  }
+  if (n.rete || nominati) for (const p of n.percorsi) if (!visti.has(p) && out.length < MAX_FILE_LETTI) metti(C.leggiFile(p), false);
+  if (oltre) out.push({ testo: tuttiI([...C.tracce().values()].map((t) => t.valori)).map((v) => v.valore).join('\n'), scritto: true, come: TROPPO_GRANDE });
   if (n.appunti) metti(await appunti(), true);
   return out;
 }
 
-// I file che questo comando farà dal dato letto: all'invio vale solo chi da allora è cambiato.
-async function segnaDerivati(n, resta, perimetro, appunti) {
-  const testi = dentroIFile(n, perimetro, (f) => n.diretto(f) || n.tocca(f));
-  if (n.appunti) testi.push(['', await appunti()]);
-  const segna = (p, da) => {
-    const altri = da.filter(([f, t]) => t && f !== p).map(([, t]) => t);
-    if (altri.length && !statDi(p)?.isDirectory()) annota(derivati, p, altri.join('\n').slice(0, MAX_FILE));
-  };
-  if (!resta) for (const p of [...n.percorsi, ...n.arrivi]) segna(p, testi);
-  for (const { da, a } of resta || []) {
-    if (!da) { segna(a, testi); continue; }
-    for (const x of testi) {
-      if (!dentro(da, x[0], perimetro.maiuscole)) continue;
-      const dopo = x[0].slice(da.length);
-      for (const p of [a + dopo, path.join(a, path.basename(da)) + dopo]) segna(p, [x]);
-    }
+// I file che questo comando farà dal codice: all'invio vale solo chi da allora è cambiato.
+function segnaDerivati(n, { codici, nonSo }, negliAppunti) {
+  const tocca = [...codici].filter(([f]) => n.diretto(f) || n.tocca(f));
+  for (const [f, valori] of tocca) if (!C.tracce().has(f)) C.annota(f, valori);
+  const altrove = nonSo ? tuttiI([...C.tracce().values()].map((t) => t.valori)) : negliAppunti;
+  for (const p of new Set([...n.percorsi, ...n.arrivi])) {
+    const valori = tuttiI([altrove, ...tocca.filter(([f]) => f !== p).map(([, v]) => v)]);
+    if (valori.length && !eCartella(p)) C.annota(p, valori, true);
   }
 }
 
@@ -143,17 +94,32 @@ async function delComando(action, base, shell, { appunti = async () => await req
   if (globalThis.SN_LINK_DEL_MITTENTE.prepara(action)) preparabile = true;
   const locale = L.azioneLocale(action, perimetro);
   const negliAppunti = async () => { try { return String((await appunti()) || ''); } catch (_) { return ''; } };
+  const letti = require('./segretiLetti').tutti();
   const allegati = [];
-  // Segnato e mai fatto: quello che Filo ci scrive adesso non viene da lì.
-  if (locale && derivati.has(locale.file) && !natoDa(locale.file, derivati.get(locale.file).quando)) derivati.delete(locale.file);
+  C.aggiorna();
   for (const comando of L.comandoDi(action)) {
+    const resta = locale ? [] : L.restaQui(comando, perimetro);
+    // Copiare, spostare e rinominare non lasciano niente da segnare: il file nuovo si riconosce da quello che contiene.
+    if (resta && !resta.length) continue;
     const n = cosaNomina(comando, perimetro);
-    const resta = locale ? (locale.file ? [{ da: '', a: locale.file }] : []) : L.restaQui(comando, perimetro);
-    if (!resta) allegati.push(...await allegatiDi(n, perimetro, negliAppunti));
-    await segnaDerivati(n, resta, perimetro, negliAppunti);
+    const copiati = n.appunti ? C.quali(await negliAppunti(), letti) : [];
+    if (resta) {
+      const valori = tuttiI([copiati, ...[...C.tracce()].filter(([f]) => n.diretto(f) || n.tocca(f)).map(([f, t]) => C.valoriDi(f, t))]);
+      for (const a of resta) C.annota(a, valori);
+      continue;
+    }
+    const file = await guardaIFile(n, perimetro);
+    allegati.push(...await allegatiDi(n, file, negliAppunti));
+    segnaDerivati(n, file, copiati);
   }
-  if (locale && locale.file) annota(scritti, locale.file, `${leggiFile(locale.file)}\n${locale.testo}`);
+  if (locale && locale.file) {
+    C.maiFatto(locale.file);
+    C.annota(locale.file, C.quali(locale.testo, letti));
+  }
   return { perimetro, allegati };
 }
 
-module.exports = { completaPerimetro, delComando, delleLetture, ricordaDalleAzioni, ricordaCollegamenti };
+// A comando finito: i file che ha fatto si riconoscono poi anche con un altro nome.
+const comandoFinito = () => { try { C.aggiorna(); } catch (e) { console.warn('[Filo] codici nei file non segnati', e?.message || e); } };
+
+module.exports = { completaPerimetro, delComando, comandoFinito, delleLetture, ricordaDalleAzioni, ricordaCollegamenti };
