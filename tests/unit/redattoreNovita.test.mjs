@@ -163,7 +163,7 @@ describe('il contesto del redattore', () => {
   });
 });
 
-describe('le righe della prossima pubblicazione, quando main ha appena cambiato numero (#3487)', () => {
+describe('le righe della prossima pubblicazione, con main più avanti (#3487)', () => {
   const registro = (blocchi) => `const NOTES = [\n${blocchi.map(([v, f]) => `  { version: '${v}', date: '2027-01-01', features: ${JSON.stringify(f)}, fixes: [] },`).join('\n')}\n];`;
   // Le corse di GitHub: solo il commit `sha` ha le prove importanti finite.
   const verde = (sha) => ({ gh: async (u) => (/\/jobs/.test(u) ? { jobs: [{ name: 'unit-windows', conclusion: 'success' }] }
