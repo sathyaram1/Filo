@@ -498,7 +498,7 @@
 
   // ---------- Lo stato per la barra laterale (#1432) ----------
 
-  const CHIUSO = Object.freeze({ pannello: 'chiuso', voce: 'pronto', nonLetta: false, angolo: false });
+  const CHIUSO = Object.freeze({ pannello: 'chiuso', voce: 'pronto', nonLetta: false, angolo: false, daPerdere: false });
   // Nel documento di un sito: il pannello sta nello strato, e qui c'è lo stato che lui manda.
   const facciata = { attiva: false, vivo: false, stato: CHIUSO };
   const inFacciata = () => !nelloStrato && !root && facciata.attiva;
