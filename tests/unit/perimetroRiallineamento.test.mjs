@@ -86,7 +86,7 @@ test('il commit «verificato» che è la punta riallineata non promette un diff,
   assert.match(r.instructions, /Il confronto manca: dichiaralo nella critica/);
   assert.ok(!r.instructions.includes(`git diff ${RIALLINEATO}..HEAD`), 'un diff vuoto non si consegna come confronto');
   assert.match(r.instructions, /> conflitto in b\.js/);
-  assert.equal(readMarker(copia).dal, undefined, 'finish:check non deve scegliere gli spec da un confronto vuoto');
+  assert.equal(readMarker(copia).dal, undefined);
   assert.match(r.err, /è la punta del ramo/);
 });
 
