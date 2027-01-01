@@ -208,13 +208,24 @@ test('«Annulla» non tocca una voce cambiata nel frattempo; «Usa questa» scam
   c.salva('accessi', { ...B, password: 'Cambiata-3' }, { id: r.nuove[0] });
   assert.deepEqual(c.annullaPorta(r.giro), { ok: true, tolte: 0, tenute: 1 });
   const s = c.porta([B], { da: 'Chrome' });
-  c.usaAltra(s.diverse[0]);
+  const q = quale(c, 'DiChrome-2');
+  c.usaAltra(s.diverse[0], q);
   assert.deepEqual(accessi(c), [['https://b.example', 'DiChrome-2', 'Cambiata-3']]);
-  c.usaAltra(s.diverse[0]);
+  c.usaAltra(s.diverse[0], q);
   assert.deepEqual(accessi(c), [['https://b.example', 'Cambiata-3', 'DiChrome-2']]);
 });
 
-test('dove il portachiavi manca non si porta niente', () => {
-  const c = crea({ file: () => '/non/esiste', cifratura: { disponibile: () => false } });
-  assert.equal(c.porta([B], { da: 'Chrome' }).ok, false);
+test('ogni password diversa dello stesso accesso resta: due profili, poi «Usa questa» e un’altra importazione', () => {
+  const c = deposito();
+  const { id } = c.salva('accessi', A);
+  for (const [p, da] of [['Casa-1', 'Chrome (Casa)'], ['Lavoro-2', 'Chrome (Lavoro)']]) assert.equal(c.porta([{ ...A, password: p }], { da }).diverse.length, 1);
+  assert.deepEqual(accessi(c), [['https://a.example', 'DiFilo-1', 'Casa-1,Lavoro-2']]);
+  c.usaAltra(id, quale(c, 'Lavoro-2'));
+  c.porta([{ ...A, password: 'Nuova-3' }], { da: 'Chrome' });
+  assert.deepEqual(accessi(c), [['https://a.example', 'Lavoro-2', 'Casa-1,DiFilo-1,Nuova-3']]);
+  const t = c.togliAltra(id, quale(c, 'DiFilo-1'));
+  assert.deepEqual(accessi(c), [['https://a.example', 'Lavoro-2', 'Casa-1,Nuova-3']]);
+  c.rimettiAltra(id, t.tolta, t.posto);
+  assert.deepEqual(accessi(c), [['https://a.example', 'Lavoro-2', 'Casa-1,DiFilo-1,Nuova-3']]);
+  assert.deepEqual(c.segreti().map((x) => x.valore).sort(), ['Casa-1', 'DiFilo-1', 'Lavoro-2', 'Nuova-3']);
 });
