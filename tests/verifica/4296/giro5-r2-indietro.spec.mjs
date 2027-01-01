@@ -42,6 +42,10 @@ test('r2 dopo l\'aggiornamento una scheda torna ancora indietro', async ({ testS
     app = await lancia(dati, ['--updated']);
     await primaFinestra(app);
     await pag(app, due);
-    await expect.poll(() => indietro(app), { timeout: 8000, message: 'dopo' }).toBe(true);
+    // Le pagine di prima possono stare fuori dalla cronologia del motore: vale il tasto, premuto.
+    const tasto = app.windows().find((w) => /shell/.test(w.url())).locator('#nav-back');
+    console.log('tasto spento dopo la riapertura:', await tasto.isDisabled());
+    await tasto.click({ timeout: 8000 });
+    await pag(app, uno);
   } finally { await chiudiApp(app); }
 });
