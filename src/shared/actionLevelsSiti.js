@@ -135,15 +135,11 @@
     },
     // Disegnare costa qualche centesimo e non tocca niente dell'utente: si annulla ignorando l'immagine.
     GENERA_IMMAGINE: {
-      costo: 1,
-      campo: null,
-      describe: (a) => [modoSfondo(a) ? 'Disegnare lo sfondo della home: ' : 'Disegnare un\'immagine: ', cit(descrizioneImmagineDi(a))],
+      costo: 1,      describe: (a) => [modoSfondo(a) ? 'Disegnare lo sfondo della home: ' : 'Disegnare un\'immagine: ', cit(descrizioneImmagineDi(a))],
     },
     // #949 — togliere una risposta ricordata non concede niente: il sito torna a chiedere.
     TOGLI_PERMESSO_SITO: {
-      costo: 1,
-      campo: null,
-      describe: (a) => {
+      costo: 1,      describe: (a) => {
         const sito = String((a && (a.sito ?? a.dominio)) || '').trim();
         const p = String((a && a.permesso) || '').trim();
         return [p ? 'Togliere il permesso ' : 'Togliere i permessi ricordati', ...(p ? [cit(p), ' di '] : [' di ']),
@@ -235,9 +231,7 @@
     // sé il nome di un file scritto da altri. Un file nuovo nei Download si annulla con Ctrl+Z, condividere scrive al più
     // gli appunti: costo 1.
     COMANDA_VIDEO: {
-      costo: (a) => (salvaDalVideo(a) ? 1 : 0),
-      campo: null,
-      describe: (a) => ({ fotogramma: 'Salvare un fotogramma del video nei Download', salva_pezzo: 'Salvare un pezzo del video nei Download', salva_copia: 'Salvare una copia del video nei Download', condividi: 'Condividere il video' })[salvaDalVideo(a)] || 'Comandare il video aperto',
+      costo: (a) => (salvaDalVideo(a) ? 1 : 0),      describe: (a) => ({ fotogramma: 'Salvare un fotogramma del video nei Download', salva_pezzo: 'Salvare un pezzo del video nei Download', salva_copia: 'Salvare una copia del video nei Download', condividi: 'Condividere il video' })[salvaDalVideo(a)] || 'Comandare il video aperto',
     },
     // ── proxy per-tab via linguaggio naturale (#152) ──────────────────────────
     // Tutte costo 1: instradare una scheda da un altro paese (o salvare una
@@ -292,9 +286,7 @@
     // Costo 1: è la stessa cosa che fanno Ctrl +/- e Ctrl 0, visibile e
     // reversibile in un tasto.
     ZOOM_PAGINA: {
-      costo: 1,
-      campo: null,
-      describe: (a) => {
+      costo: 1,      describe: (a) => {
         const Z = global.SN_ZOOM;
         const perc = Z ? Z.leggiPercentuale(a && (a.percentuale ?? a.percent ?? a.valore)) : null;
         if (perc != null) return `Portare lo zoom della pagina ${alPercento(Math.round(perc))}`;
@@ -308,9 +300,7 @@
     // #504 — la traduzione della pagina chiesta a parole: la stessa dell'icona, che si disfa con «Mostra originale». Costa
     // i token della traduzione come il clic; dopo una lettura di testo altrui, al livello Conservativo chiede.
     TRADUCI_PAGINA: {
-      costo: 1,
-      campo: null,
-      describe: (a) => (alOriginale(a) ? 'Rimettere la pagina nella sua lingua originale' : 'Tradurre la pagina in italiano'),
+      costo: 1,      describe: (a) => (alOriginale(a) ? 'Rimettere la pagina nella sua lingua originale' : 'Tradurre la pagina in italiano'),
     },
     // #575, #1656 — dentro una pagina: leggere e navigare partono liberi a ogni livello; il costo di un clic lo leggono le
     // regole fisse sulla pagina (`_bersaglio`, scritto solo dal main in handlers.js): carrello 1, invio e accesso 2, acquisto 3.
