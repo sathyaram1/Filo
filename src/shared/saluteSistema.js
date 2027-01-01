@@ -122,6 +122,7 @@
       if (!d.uid) continue;
       const nuova = { versione: d.versione, data: d.data, fornitore: d.fornitore };
       if (/firmware/i.test(d.classe || '')) {
+        if (d.sistema !== true) continue;
         // Il firmware già arrivato da Windows Update ha la stessa scrittura della versione nuova; quella del BIOS non sempre.
         const adesso = d.adesso && numeri(d.adesso.versione) ? d.adesso : o.bios;
         if (piuNuovo(adesso, nuova, { severo: true }) === true && (!bios || confronta(nuova.versione, bios.nuova.versione) === 1)) {
