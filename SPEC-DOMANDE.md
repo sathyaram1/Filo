@@ -80,7 +80,7 @@ La revisione può assorbire in una domanda quelle che sono casi dello stesso pro
 
 **3.8 Lavori fermi.** Diventano domanda solo se c'è una scelta. Un guasto non arriva all'owner. Un fermo di sicurezza va in Aspettano. Casi in `src/shared/domande.js` e `FEEDBACK-STATES.md` § 5.
 
-## 4. Compiti ricorrenti e gestione del lavoro
+## 4. Compiti ricorrenti e manutentore
 
 **4.1 Ricorrenti.** Sono in `src/shared/ricorrenti.js` e li cambia solo l'owner. Il rapporto che ognuno lascia al giro dopo conserva la sua fiducia, o un testo sporco tornerebbe pulito.
 
