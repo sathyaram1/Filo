@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { fusioniUrgenti, ultimaVersione, RIGA } from '../../scripts/rilascio-subito.mjs';
-import { perchePassaLaMano, ORA_DELLA_NOTTE_UTC } from '../../scripts/ultima-suite-verde.mjs';
+import { notteUscita, perchePassaLaMano, ORA_DELLA_NOTTE_UTC } from '../../scripts/ultima-suite-verde.mjs';
 
 const RADICE = resolve(import.meta.dirname, '..', '..');
 const leggi = (p) => readFileSync(join(RADICE, p), 'utf8');
