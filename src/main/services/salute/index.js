@@ -157,7 +157,7 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
   ricomponi(p);
   // Senza la risposta del modello non si è deciso niente: la prossima lettura riprova.
   if (giudizio || chiuso) s.detta = firma;
-  const taciuto = !p.testo || (!chiesto && (giudizio ? !giudizio.parla && !S().problemi(l).length : !S().problemi(l).length && p.piano.libera < S().GB));
+  const taciuto = !p.testo || (!chiesto && !S().problemi(l).length && (giudizio ? !giudizio.parla : p.piano.libera + p.piano.dopo < S().GB));
   if (taciuto) { await salva(); return { esito: 'niente' }; }
   if (chiesto && !p.piano.voci.length) { await salva(); return { esito: 'niente', testo: p.testo }; }
   s.detta = firma;
