@@ -116,6 +116,14 @@ export function provaDelRamo(root, { base = '', server = '', rivedi = false, tet
   return out;
 }
 
+/** Cosa fare di una prova a metà. PURA. */
+export function testoAMeta(e) {
+  const testa = 'Prova dei test nuovi a metà, non è un guasto: ';
+  return testa + (e.aMeta === 'sessione'
+    ? 'la sessione cloud si spegne fra poco. Se il lavoro è pronto consegna adesso: la consegna parte lo stesso e porta l\'elenco dei file non provati.'
+    : 'è finito il tempo di questo lancio. Rilancia lo stesso comando, in sottofondo: riprende da dove era.');
+}
+
 /** Il testo intero, app e server. PURA. */
 export function testoDelRamo(e) {
   const righe = [testoDellaProva(e.app, 'App')];
