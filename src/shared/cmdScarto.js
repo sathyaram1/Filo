@@ -108,8 +108,7 @@
   function senzaForme(cmd, c) {
     if (c.sistemaIgnoto || typeof cmd !== 'string') return cmd;
     const famiglia = P.famigliaDi(c);
-    const s = senzaScarti(senzaCommenti(cmd, c), famiglia, c);
-    return famiglia === 'posix' ? senzaSe(s) : s;
+    return senzaScarti(senzaCommenti(cmd, c), famiglia, c);
   }
 
   Object.assign(P, { senzaForme, senzaCommenti });
