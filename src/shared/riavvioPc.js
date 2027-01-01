@@ -153,11 +153,12 @@
     return '';
   }
 
-  // Dalle finestre ai programmi: uno per eseguibile, coi suoi documenti.
+  const chiaveDi = (w) => piatto(w.app || w.exe || w.nome || w.titolo);
+  // Dalle finestre ai programmi: uno per eseguibile, coi suoi documenti. `senza`: le finestre che tornano vuote.
   function programmi(finestre, recenti, alLavoroPid = []) {
     const per = new Map();
     for (const w of Array.isArray(finestre) ? finestre : []) {
-      const chiave = piatto(w.app || w.exe || w.nome || w.titolo);
+      const chiave = chiaveDi(w);
       const g = per.get(chiave) || { chiave, nome: w.nome || w.titolo || 'Programma', exe: w.exe || '', app: w.app || '', finestre: [], pid: [], documenti: [], titoli: [], lavora: false };
       g.finestre.push(w.h);
       g.pid.push(w.p);
