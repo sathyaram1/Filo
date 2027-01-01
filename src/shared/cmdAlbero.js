@@ -537,7 +537,7 @@
     const tutti = [...comandiDi(albero)];
     for (const n of tutti) {
       for (const r of n.rimandi) {
-        if (r.documento !== undefined) { diversa = true; if (!tutti.every(soloTesto)) righe.push(r.documento); }
+        if (r.documento !== undefined && !tutti.every(soloTesto)) righe.push(r.documento);
         if (n.tipo !== 'semplice' && r.parola && r.documento === undefined) righe.push(`cat ${r.op} ${scritta(r.parola)}`);
       }
       if (n.tipo !== 'per') continue;
