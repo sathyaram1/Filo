@@ -288,6 +288,7 @@
     { nome: 'Aggiornamenti', voci: {
       'aggiornamenti.installa': scelta('Quando si installa una versione nuova.', ['avvio', 'chiusura']),
       'aggiornamenti.ogniOre': scelta('Ogni quante ore Filo cerca una versione nuova.', C.AGGIORNAMENTI_ORE),
+      'aggiornamenti.fermoMinuti': scelta('Da quanti minuti il computer dev\'essere fermo prima che Filo si aggiorni e si riapra da sé.', C.AGGIORNAMENTI_FERMO_MINUTI),
       'aggiornamenti.canale': scelta('Quali versioni nuove prende Filo.', ['veloce', 'stabile']),
       ...protette(DIFESA, { 'aggiornamenti.automatici': 'Filo installa da sé le versioni nuove.' }),
     } },
