@@ -54,6 +54,13 @@
   function* comandiDi(lista) {
     for (const v of lista) for (const n of v.tubo) { yield n; for (const l of listeDi(n)) yield* comandiDi(l); }
   }
+  const paroleDi = (n, documenti = true) => [...(n.parole || []), ...(n.valori || []), ...(n.assegna || []).map((a) => a.parola),
+    ...n.rimandi.filter((r) => documenti || r.documento === undefined).map((r) => r.parola)];
+  const listeNelle = (parole) => parole.filter(Boolean).flatMap((p) => p.pezzi).filter((x) => x.tipo === 'sostituzione').map((x) => x.lista);
+  // Anche i comandi che scrivono una parola o un documento.
+  function* ovunque(lista) {
+    for (const n of comandiDi(lista)) { yield n; for (const l of listeNelle(paroleDi(n))) yield* ovunque(l); }
+  }
   // Un nome che non si sa leggere può essere un `cd`.
   const spostano = (lista) => [...comandiDi(lista)].some((n) => {
     if (n.tipo !== 'semplice' || !n.parole.length) return false;
