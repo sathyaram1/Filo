@@ -482,7 +482,7 @@
       occasione: 'quando clicchi la posizione fra i dati dello scatto di una foto',
       riceve: 'le coordinate scritte nella foto',
       frase: 'si apre la mappa di OpenStreetMap',
-      dove: ['src/shared/fotoColonna.js'],
+      dove: ['src/shared/fotoApp.js'],
     },
     {
       id: 'pagina-accesso-google', nome: 'La pagina di accesso di Google',
