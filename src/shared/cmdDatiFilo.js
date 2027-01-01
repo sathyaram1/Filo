@@ -263,7 +263,7 @@
           // letti da lì dentro sarebbero sempre dentro.
           const punti = qui === 'dentro' ? parole.slice(1).map((w) => dove(w, cc)).filter((r) => r && typeof r === 'object')
             : parole.flatMap((w) => puntiDi(w, cc));
-          if (qui === 'antenato') {
+          if (qui === 'antenato' && !cc.soloDentro) {
             if (scendeDaQui(pezzo, prog, parole, cc)) punti.push(cc.cwd);
             if (gruppoScendeDaQui(pezzo, prog, cc, ripristina)) return cc === c0 ? 'sotto' : 'percorso';
           }
