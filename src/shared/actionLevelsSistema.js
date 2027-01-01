@@ -94,10 +94,8 @@
         return frase.every((x) => typeof x === 'string') ? frase.join('') : frase;
       },
     },
-    // Sola lettura (#3271): sulla batteria e sulla settimana nessun nome scelto da altri.
     LEGGI_COMPUTER: {
       costo: 0,
-      fonte: (a, out) => nomiDiSistema(a, out, 'computer'),
       describe: (a) => ({
         batteria: 'Leggere la batteria', rete: 'Leggere la rete del computer', bluetooth: 'Leggere il Bluetooth del computer', settimana: 'Leggere l’uso della settimana',
       }[String((a && a.cosa) || '').toLowerCase()] || 'Leggere lo stato del computer'),
