@@ -139,6 +139,9 @@ test('nel cestino va solo un file che la riga sostituisce, non uno nominato in u
     assert.deepEqual(cestino('mkdir -p d && cat > a.md <<E\nbozza > note.txt\nE', ctx), ['a.md']);
     for (const riga of ['echo x > note.txt', 'for i in a; do echo x > "note.txt"; done', '{ ls; } > note.txt', 'cat <<E\n$(ls > note.txt)\nE', 'cd d && sh -c "echo x > note.txt"',
       'sh <<E\necho x > note.txt\nE', 'find . -exec sh -c "echo > note.txt" \\;']) assert.deepEqual(cestino(riga, ctx), ['note.txt'], riga);
+    // Il messaggio di un commit è un testo, e anche ciò che la riga scrive in un file prima di darlo a git.
+    assert.deepEqual(cestino("git commit -F - <<'E'\nbozza > note.txt\nE", ctx), []);
+    assert.deepEqual(cestino("cat > a.md <<'E'\nbozza > note.txt\nE\ngit add a.md && git commit -m x", ctx), ['a.md']);
   }
   assert.deepEqual(cestino('[[ b > a.txt ]]', bash), []);
 });
