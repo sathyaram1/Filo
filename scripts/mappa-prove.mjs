@@ -98,6 +98,7 @@ const LIVELLI = [
 function testoScelta({ prove, senzaProve, ignoti, mappa, fonte, nota = '', soloCommenti = [] }) {
   const quando = mappa.creata ? `, ${String(mappa.creata).slice(0, 10)}` : '';
   const righe = [`Mappa prova → file: ${fonte}, commit ${String(mappa.commit || '?').slice(0, 10)}${quando}, ${mappa.prove.length} spec registrati.`];
+  for (const m of mappa.mancanze || []) righe.push(`▸ ${testoMancanza(m)}`);
   if (ignoti) righe.push(`▸ ${testoIgnoti({ ignoti, mappa })}`);
   if (nota) righe.push(`▸ ${nota}`);
   if (soloCommenti.length) righe.push(`▸ Cambiano solo nei commenti, e non scelgono spec: ${soloCommenti.join(', ')}.`);
