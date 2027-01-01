@@ -150,7 +150,7 @@ function computer(esegui, piattaforma = process.platform) {
     async cariche(indirizzi) {
       if (!indirizzi.length || piattaforma === 'darwin') return new Map();
       if (piattaforma === 'linux') return caricheLinux(indirizzi);
-      return caricheDa(elencoPs(jsonDi((await esegui('av-carica', { indirizzi })).primo('voci')), indirizzi);
+      return caricheDa(elencoPs(jsonDi((await esegui('av-carica', { indirizzi })).primo('voci'))), indirizzi);
     },
     collegamenti: () => (piattaforma === 'linux' ? collegamentiLinux() : null),
   };
