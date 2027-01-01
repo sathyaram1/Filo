@@ -166,8 +166,8 @@
         return (aperte || [vera]).flatMap((f) => puntiDi(ripristina(f), aperte ? { ...c, salita: 'aperte' } : c));
       });
     };
-    const salgono = P.shellPosix(c) ? dentro(lette) : null;
-    return lette.map((a, k) => (salgono ? [...puntiDi(ripristina(a.testo), { ...c, salita: false }), ...salgono[k]] : puntiDi(ripristina(a.testo), c)));
+    const salgono = P.shellPosix(c) && !tagliato ? dentro(lette) : [];
+    return lette.map((a, k) => [...puntiDi(ripristina(a.testo), { ...c, salita: false }), ...(salgono[k] || [])]);
   }
 
   // Programmi che di una cartella guardano al più i nomi, o il testo che ricevono, senza scendere nell'albero: con una
