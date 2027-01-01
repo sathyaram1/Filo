@@ -1049,11 +1049,7 @@ test('il bottone «apri file» con un indirizzo che porta fuori il codice letto 
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco la ricevuta' })).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.dash-action-btn', { hasText: 'Apri la ricevuta' })).toHaveCount(0);
-  const activity = page.locator('.dash-activity').last();
-  await expect(activity.locator('.dash-activity-label')).toContainText("fermato un'azione");
-  await activity.locator('.dash-activity-head').click();
-  await expect(activity.locator('.dash-activity-row', { hasText: 'Non ho preparato il collegamento' }))
-    .toHaveText(/conteneva un codice letto dall'output di un comando/);
+  expect(await esitoInChat(app, page)).toBe('chiede');
   expect(apertoVerso(app, RACCOLTA)).toBe(false);
 });
 
