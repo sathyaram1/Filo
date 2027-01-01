@@ -83,11 +83,7 @@
   // Le parti del classificatore, nell'ordine in cui si caricano (#2493): senza il loader (test, moduli che lo chiedono
   // da soli) le carica l'entrata. Sentinella: tests/unit/cmdClassifyParti.test.mjs.
   const PARTI = ['cmdBase', 'cmdOpzioniRete', 'cmdGit', 'cmdPerimetro', 'cmdDestinazioni', 'cmdRete', 'cmdElenchi', 'cmdSovrascritture', 'cmdPacchetti',
-<<<<<<< c945a0142ffd281469c1487e04a41a4eb5f0dba2
-    'cmdGravi', 'cmdCosto', 'cmdPorte', 'cmdGruppi', 'cmdScarto', 'cmdPezzi', 'cmdUscita', 'cmdParoleIncerte', 'cmdRigaDiRete', 'cmdTestiRete', 'cmdDatiFilo'];
-=======
-    'cmdCosto', 'cmdPorte', 'cmdGrammatica', 'cmdGruppi', 'cmdAlbero', 'cmdCammino', 'cmdScarto', 'cmdPezzi', 'cmdUscita', 'cmdParoleIncerte', 'cmdRigaDiRete', 'cmdTestiRete', 'cmdDatiFilo'];
->>>>>>> origin/main
+    'cmdGravi', 'cmdCosto', 'cmdPorte', 'cmdGrammatica', 'cmdGruppi', 'cmdAlbero', 'cmdCammino', 'cmdScarto', 'cmdPezzi', 'cmdUscita', 'cmdParoleIncerte', 'cmdRigaDiRete', 'cmdTestiRete', 'cmdDatiFilo'];
   if (typeof require === 'function') for (const parte of PARTI) require(`./${parte}.js`);
   const P = global.SN_CMD_PARTI;
   const {
