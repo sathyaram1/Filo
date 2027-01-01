@@ -105,7 +105,7 @@ controlli già verdi che elenca dispatch non si rifanno finché il ramo non camb
   PAUSA» no: rilascia senza `--guasto`.
 - **1, «NESSUN BIGLIETTO»**: ripeti con `--ticket <codice>`.
 - **5, al rilascio**: un tuo processo o sotto-agente lavora ancora. Aspettalo o fermalo: a un sotto-agente
-  chiedi con SendMessage di chiudere subito, non usare TaskStop (può essere rifiutato, o lasciarlo segnato al lavoro).
+  chiedi con SendMessage di chiudere subito, non usare TaskStop (può lasciarlo segnato al lavoro).
 
 ## Alla fine
 
