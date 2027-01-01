@@ -304,7 +304,8 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
     return { ok: true, ...esito };
   });
 
-  // Si scambiano: la password di prima resta accanto, allo stesso posto, e rifarlo riporta tutto com'era.
+  // Si scambiano: la password di prima resta accanto, allo stesso posto, e rifarlo riporta tutto com'era. `scambi` dice
+  // alla pagina che il segreto è un altro anche quando vengono tutti e due dallo stesso browser.
   const usaAltra = (id, quale) => conAltra(id, quale, (v, j) => {
     if (j < 0) return null;
     const a = v.altre[j];
