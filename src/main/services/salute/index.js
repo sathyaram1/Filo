@@ -239,15 +239,17 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
     solo, minuti, nominati: suoi, chiedere: !solo || solo.includes('programma') ? (gruppo ? l.chiedere : daChiedere(l)) : [], bios: solo ? null : l.bios,
   };
   ricomponi(p);
+  const taciuto = !p.testo || (!chiesto && !S().problemi(l).length && (giudizio ? !giudizio.parla : p.piano.libera + p.piano.dopo < S().GB && !SS().valeLaPena(l)));
+  // Tacere non è averlo detto: la settimana dopo si rigiudica, e un driver intanto è invecchiato.
+  if (taciuto && !chiesto) { await salva(); return { esito: 'niente' }; }
   // Senza la risposta del modello non si è deciso niente: la prossima lettura riprova.
   if (giudizio || chiuso) s.detta = firma;
-  const taciuto = !p.testo || (!chiesto && !S().problemi(l).length && (giudizio ? !giudizio.parla : p.piano.libera + p.piano.dopo < S().GB && !SS().valeLaPena(l)));
-  if (taciuto && !chiesto) { await salva(); return { esito: 'niente' }; }
+  if (chiesto && l.ricerca === 'cerco') s.daDire = 'promessa';
   if (chiesto && !p.piano.voci.length) {
     await salva();
-    if (p.chiedere.length) return chiediProgrammi(p.chiedere);
+    if (p.chiedere.length) return chiediProgrammi(p.chiedere, '', S().inSospeso(l));
     if (p.bios) return proponiBios(p.bios);
-    return { esito: 'niente', testo: minuti && l.passi.length ? 'In quel tempo non ci sta niente di quello che serve: scegli un momento più lungo.' : solo ? SS().niente(gruppo || 'programma', o, { nonAdmin: l.nonAdmin }) || p.testo : p.testo };
+    return { esito: 'niente', testo: minuti && l.passi.length ? 'In quel tempo non ci sta niente di quello che serve: scegli un momento più lungo.' : solo && (nome || SS().DEL_SISTEMA.has(gruppo)) ? SS().niente(gruppo || 'programma', o, { nonAdmin: l.nonAdmin }) || p.testo : p.testo };
   }
   s.detta = firma;
   if (!chiesto) s.proposta = _dip.adesso();
