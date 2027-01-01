@@ -325,7 +325,7 @@ function ensureLightbox() {
   document.body.appendChild(lightboxEl);
   // Lo stesso lettore della pagina delle foto (#3489). Un clic fuori dalla foto non la chiude: porterebbe via un gesto a metà.
   fotoLightbox = window.SN_FOTO_VISTA.crea({
-    radice: lightboxEl, chiudi: closeLightbox, sfoglia: sfogliaLightbox, pannello: BarraApp.pannello(), prestito: BarraApp.prestaAllaFoto,
+    radice: lightboxEl, chiudi: closeLightbox, sfoglia: sfogliaLightbox, pannello: BarraApp.pannello(), inUso: BarraApp.prestaAllaFoto,
   });
   return lightboxEl;
 }
