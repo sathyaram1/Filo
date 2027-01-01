@@ -103,16 +103,6 @@
         return a._titolo ? `Ritirata la segnalazione ${a._num ? `#${a._num} ` : ''}«${a._titolo}»` : 'Ritirata una segnalazione';
       },
     },
-    // #533 — fissa cosa la richiesta cambierà: non tocca niente dell'utente, stringe soltanto.
-    DICHIARA_USCITE: {
-      costo: 0,
-      describe: () => 'Dire prima cosa questa richiesta cambierà',
-      describeDone: (a) => {
-        const P = global.SN_PERIMETRO;
-        const l = a && a._output && Array.isArray(a._output.perimetro) ? a._output.perimetro : [];
-        return l.length && P ? `Prima di leggere, detto cosa potrà fare: ${l.map(P.etichetta).join('; ')}` : 'Prima di leggere, detto che risponderà soltanto';
-      },
-    },
     ONBOARDING: {
       // Filo tiene il conto della micro-intervista di benvenuto (#524): spunta
       // le cose che ha scoperto o detto e dichiara quando l'intervista è
