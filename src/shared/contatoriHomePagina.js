@@ -185,6 +185,7 @@
   }
 
   function chiaveProposta(tipo, esito, come = '') {
+    if (tipo === SALUTE) return ESITI_SALUTE.includes(esito) ? `${tipo}:${esito}` : '';
     if (!TIPI_PROPOSTA.includes(tipo) || !ESITI_PROPOSTA.includes(esito)) return '';
     if (tipo === 'email_account' && esito === 'accettata' && COME_EMAIL.includes(come)) return `${tipo}:${esito}:${come}`;
     return `${tipo}:${esito}`;
