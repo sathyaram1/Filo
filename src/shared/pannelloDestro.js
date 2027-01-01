@@ -680,6 +680,8 @@
       espanso: () => espanso,
       // Di quanto il contenuto deve stringersi, in px della pagina.
       spinta: () => spinta,
+      // Il lucchetto lo sta tenendo davvero: in una finestra stretta bloccato() resta vero, ma si comporta da sbloccato.
+      tiene,
       griglia: () => (aGriglia() ? griglia : null),
       elementi: () => stato.elementi.slice(),
       config: (id) => ({ ...(stato.config[id] || {}) }),
