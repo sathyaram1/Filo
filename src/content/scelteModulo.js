@@ -191,13 +191,15 @@
       const c = campi.get(el);
       if (c) c.t = g.t; else campi.set(el, { base, t: g.t, da: g.da, form: formDi(el) });
     }
-    function comincia(el, come, { premuto = false } = {}) {
+    // `scorre`: un tasto che di suo fa scorrere la pagina. Conta solo se la pagina se lo prende, come un gioco.
+    const daSola = (g) => !!g.scorre && !g.scorre.defaultPrevented;
+    function comincia(el, come, { premuto = false, scorre = null } = {}) {
       chiudi();
       const win = el.ownerDocument.defaultView;
       if (!win || !win.MutationObserver) return;
-      const g = { ...voce(el, come), prima: fotografa(el), timer: null };
-      // Un disegno non cambia la pagina: si vede solo il tratto.
-      g.cambiata = el.tagName.toUpperCase() === 'CANVAS';
+      const g = { ...voce(el, come), prima: fotografa(el), timer: null, scorre };
+      // Un disegno non cambia la pagina: si vede solo il tratto. Un gioco disegnato i tasti li prende dalla pagina intera.
+      g.cambiata = el.tagName.toUpperCase() === 'CANVAS' || (/^(body|html)$/i.test(el.tagName) && !!el.ownerDocument.querySelector('canvas'));
       g.mo = new win.MutationObserver((recs) => { if (recs.some(conta)) { g.cambiata = true; g.mo.disconnect(); } });
       if (!g.cambiata) for (const r of radici(el)) g.mo.observe(r, { subtree: true, childList: true, attributes: true, characterData: true });
       giro = g;
