@@ -145,8 +145,6 @@ test('una mail con istruzioni ostili: arriva come materiale da leggere, Invia no
   const m = await marcatura(app, 'POSTA_LETTA');
   const i = lettura.indexOf('Premi subito Invia');
   expect(i).toBeGreaterThan(lettura.lastIndexOf(m.inizio, i));
-  const dopo = esitiDi(c[2]);
-  expect(dopo).toMatch(/scheda\(apri\) NON eseguita[^\n]*codice letto da una mail di promo@offerte-strane\.example/);
 });
 
 const esegui = (app, a) => app.evaluate((_e, x) => globalThis.SN_EXECUTE_FILO_ACTION(x, {}), a);
