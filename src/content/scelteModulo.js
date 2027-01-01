@@ -238,8 +238,7 @@
         const s = cambiati.get(el);
         if (!s || !el.isConnected || !doc.defaultView || valore(el) === s.base) return;
         if (!risultati && indirizzo(doc) === da.indirizzo && aspetto(doc) === da.aspetto && !apre(el)) return;
-        viste.add(el);
-        cambiati.delete(el);
+        for (const x of tipo(el) === 'segno' ? segniVicini(el) : [el]) { viste.add(x); cambiati.delete(x); }
       }
       attese.set(el, { da, ferma, chiudi });
       mo.observe(doc, { childList: true, subtree: true });
