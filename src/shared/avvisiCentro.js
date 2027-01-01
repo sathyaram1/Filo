@@ -171,7 +171,7 @@
     const base = riarma(c ? c.base : Infinity, SOGLIE_DISPOSITIVO, n, RIARMO_DISPOSITIVO);
     const t = passata(SOGLIE_DISPOSITIVO, n);
     st.cariche.set(d.id, { base: t === null ? base : Math.min(base, t), livello: n });
-    if (collegato) return { ...collegato, nota: `${n}%`, carica: n, tono: tonoDi(n), ...(n <= AMBRA ? { op: opacitaDi(t) } : {}) };
+    if (collegato) return { ...collegato, nota: `${n}%`, carica: n, tono: tonoDi(n), op: n <= AMBRA ? Math.max(OP_NOTIZIA, opacitaDi(t)) : OP_NOTIZIA };
     const scatta = t !== null && t < base && (c || (n <= AMBRA && st.arrivati.has(d.id)));
     if (!scatta || !cfg.dispositivi || zittiti[d.id]) return null;
     return { chiave: `disp:${d.id}`, tipo: 'carica', id: d.id, nome: d.nome || '', icona: d.icona || 'altro', testo: `${n}%`, carica: n, tono: tonoDi(n), op: opacitaDi(t) };
