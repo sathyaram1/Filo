@@ -84,15 +84,40 @@
     let crudo = false; // dopo `--%`
     let documenti = []; // i `<<FINE` di cui si aspetta il testo
     let tubo = false;
-    const senzaFile = () => { if (prima !== null) { cur = `${prima} `; prima = null; } };
-    const chiudi = (aperta = false) => { senzaFile(); if (cur.trim()) { pezzi.push({ testo: cur, aperta, tubo }); tubo = false; } cur = ''; };
+    let mio = { verso: [], file: [] }; // il pezzo che si sta leggendo
+    let ultimo = null;
+    let sorgenti = []; // chi ha davanti un tubo aperto
+    let parentesi = null; // chi usa `<(…)` o `>(…)`
+    const senzaFile = () => { if (prima !== null) { if (cur.trim()) mio.file.push(cur.trim()); cur = `${prima} `; prima = null; } };
+    const chiudi = (aperta = false) => {
+      senzaFile();
+      if (cur.trim()) {
+        pezzi.push(Object.assign(mio, { testo: cur, aperta, tubo }));
+        for (const p of sorgenti) p.verso.push(mio);
+        if (parentesi) { mio.verso.push(parentesi); parentesi.verso.push(mio); }
+        ultimo = mio;
+        mio = { verso: [], file: [] };
+        sorgenti = [];
+        tubo = false;
+      }
+      cur = '';
+    };
     // Lo stesso testo si divide una volta: un documento dentro l'altro ci arriva da due strade, e raddoppierebbe a ogni livello.
-    const dentro = (testo) => { if (come.visti.has(testo)) return; come.visti.add(testo); if (prof < PROF_MAX) for (const p of dividi(testo, come, prof + 1)) pezzi.push(p); else pezzi.push({ testo, dubbio: true }); };
+    const dentro = (testo, chi = mio) => {
+      let suoi = come.visti.get(testo);
+      if (!suoi) {
+        suoi = [];
+        come.visti.set(testo, suoi);
+        for (const p of prof < PROF_MAX ? dividi(testo, come, prof + 1) : [{ testo, dubbio: true, verso: [], file: [] }]) { pezzi.push(p); if (!p.verso.length) suoi.push(p); }
+      }
+      if (chi) for (const p of suoi) p.verso.push(chi);
+      return suoi;
+    };
     // Nel testo di un documento le virgolette non proteggono niente: un sotto-comando parte lo stesso.
-    const sottoComandi = (testo) => {
+    const sottoComandi = (testo, chi = mio) => {
       for (let k = 0; k < testo.length; k++) {
         if (testo[k] === (posix ? '\\' : '`')) k += 1;
-        else if (testo[k] === '$' && testo[k + 1] === '(') { const f = fineGruppo(testo, k + 2, come); dentro(testo.slice(k + 2, f)); k = f; } else if (posix && testo[k] === '`') { const f = fineAccento(testo, k + 1); dentro(testo.slice(k + 1, f).replace(/\\([\\$`])/g, '$1')); k = f; }
+        else if (testo[k] === '$' && testo[k + 1] === '(') { const f = fineGruppo(testo, k + 2, come); dentro(testo.slice(k + 2, f), chi); k = f; } else if (posix && testo[k] === '`') { const f = fineAccento(testo, k + 1); dentro(testo.slice(k + 1, f).replace(/\\([\\$`])/g, '$1'), chi); k = f; }
       }
     };
     for (let i = 0; i < s.length; i++) {
