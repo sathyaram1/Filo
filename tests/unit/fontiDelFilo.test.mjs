@@ -135,7 +135,7 @@ async function conversazione(id, { legge = [], ricordi = [], tetti = TETTI } = {
   const davanti = [...f.azioni, FC.trattoComeAzione(f.visti, { chatCorrente: id }), ...ricordi, ...legge].filter(Boolean);
   const altrui = new Map(f.altrui.map((x) => [x.azione, x.ts]));
   const fontiLette = await Fonti.fontiDellaChat(id);
-  for (const a of davanti) if (!altrui.has(a)) await Fonti.segnaFonteLetta(id, fontiLette, a);
+  for (const a of davanti) if (!altrui.has(a)) await Fonti.segnaFonteLetta(id, fontiLette, a, { giaVista: !legge.includes(a) });
   const lette = await Fonti.classeLettaDelCompito(null, { contesto: davanti, fontiLette, altrui });
   const c = await Chats.append(id, [{ role: 'filo', text: 'Fatto.', ...lette }]);
   Contesto.ricordaEsiti(id, c.messages.at(-1).ts, { azioni: legge });
