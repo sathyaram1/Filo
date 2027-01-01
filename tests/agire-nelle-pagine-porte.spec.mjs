@@ -1,6 +1,6 @@
 // #1817.1 — le porte rimaste aperte del motore che agisce nelle pagine: dati scritti da Filo che partono da un link, da
 // un pulsante fuori dal modulo o da una scelta; il prezzo da pagare fra più prezzi; i pulsanti d'acquisto in ogni forma;
-// le regole comuni di ricerca e d'accesso; una pagina letta dal motore rende «non fidato» il resto. Server locale.
+// le regole comuni di ricerca e d'accesso. A Normale, col guardiano che lascia passare: un invio chiede lo stesso. Server locale.
 
 import { test, expect } from './fixtures/electron.mjs';
 import http from 'node:http';
