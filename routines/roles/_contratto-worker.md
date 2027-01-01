@@ -76,7 +76,6 @@ manutentore lo sblocca. Un comando negato è un guasto `permessi`, col motivo de
 - Niente `git push` a mano: il ramo lo spingono il salvataggio automatico e la consegna.
 - `[nel file <percorso>, N caratteri: …]` nel payload è un campo uscito in un file: leggilo intero.
 - Dopo una compattazione rileggi interi ruolo e fascicolo: `node scripts/fascicolo.mjs --ticket <biglietto>` dice dove.
-- Nel brief delle ricerche che deleghi va il percorso della tua cartella.
 
 `payload.riavvio`, se c'è, dice che il contenitore di chi lavorava prima è
 ripartito da solo: `volte` di fila, `alle` che ora, e nel `testo` dov'era. I
