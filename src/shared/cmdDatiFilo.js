@@ -131,7 +131,7 @@
       const l = lettureDi(pezzo, prog, c);
       return !l || l.some((x) => x.tipo === 'cartella');
     }
-    if (prog === 'find') return qualeFind(c) !== 'posix' || parole.some((t) => ESEGUE_TROVATI.test(t));
+    if (prog === 'find') return qualeFind(c) !== 'posix' || parole.some((t) => OPZIONI_DI_FIND.has(t));
     return !(SPOSTAMENTI.has(prog) || STAMPANO.has(prog) || STAMPANO_CARTELLA.has(prog) || APRONO.has(prog) || SOLO_NOMI.has(prog)
       || LETTORI.has(prog) || TESTO.has(prog));
   }
