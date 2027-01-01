@@ -22,12 +22,13 @@ const PIENO = {
   volume: { livello: 58, muto: false },
 };
 
-async function casa(app) {
+async function casa(app, { nuova = false } = {}) {
   await app.evaluate(async (_, l) => {
     globalThis.__sistemaFinto = l;
     await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__sistemaFinto);
   }, PIENO);
   await homeIntera(app);
+  if (!nuova) await grigliaDiPrima(app);
   const page = await home(app);
   await page.reload();
   await page.waitForLoadState('domcontentloaded');
