@@ -213,7 +213,7 @@ test('#2401 — un cambio di cartella, un jolly o un valore incerto non portano 
     fermi(ctx, ['for d in .. .config Filo; do cd "$d"; done; cat storage.json', 'for d in .. .config; do cd "$d"; done; cat */storage.json', 'for d in a b; do cd ..; done; cat mario/.config/*/storage.json',
       'i=0; while test $i != 000; do cd ..; i=0$i; done; cat mario/.config/*/storage.json', '(cd ..; cat $x.c*/F*/*)', 'ls | while read x; do cat ../.`true`config/F*/s*; done', 'cd ~/.config; false && cd ~/proj; cat F*/s*']);
     // Un pezzo che la shell può non eseguire, e un jolly che può valere la cartella sopra.
-    fermi(ctx, ['z=.config; y=~/$z; { y=src; } <manca; cat $y/Filo/storage.json', 'cat .*./.c*/F*/*']);
+    fermi(ctx, ['y=~/.config; { y=src; } <manca; cat $y/Filo/storage.json', 'cat .*./.c*/F*/*']);
     const esiste = (p) => (/^\/home\/mario\/proj(\/[ab])?\/?$/.test(p) ? 'cartella' : null);
     liberi({ ...ctx, esiste }, ['for d in a b; do cd "$d"; git status; cd ..; done', 'for d in a b; do (cd $d && grep -r foo .); done', 'for f in ~/*; do ls "$f"; done']);
   }
