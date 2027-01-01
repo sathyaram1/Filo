@@ -98,9 +98,10 @@
   /**
    * `lettura`: { disco, file: [voci], avvii: [voci accese] }. `giudizio`: quello accettato da `leggiRisposta`, o null.
    * `daNonToccare`: [nomi], `fuori`: [id o gruppi tolti da questo piano], `richiesti`: i byte che servono all'utente,
-   * `eliminabili`: [id] che un sì già dato ha letto come da eliminare, null prima del sì.
+   * `eliminabili`: [id] che un sì già dato ha letto come da eliminare, null prima del sì. `solo`: i tipi chiesti, null per
+   * tutti. `minuti`: quanto tempo ha l'utente, 0 se non l'ha detto.
    */
-  function componi({ lettura, giudizio = null, daNonToccare = [], fuori = [], richiesti = 0, eliminabili = null }) {
+  function componi({ lettura, giudizio = null, daNonToccare = [], fuori = [], richiesti = 0, eliminabili = null, solo = null, minuti = 0 }) {
     const disco = lettura.disco || null;
     const serveSpazio = stretto(disco) || richiesti > 0;
     const lasciati = [];
