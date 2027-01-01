@@ -1,5 +1,5 @@
-// #4500 — il guardiano: dopo una lettura un indirizzo scritto da Filo e un ricordo non chiedono più niente. Decide un
-// secondo modello, che non vede mai il testo letto; se non risponde, niente parte da solo.
+// Il guardiano: un indirizzo scritto da Filo, un ricordo (#4500) e un'azione di costo 2 (#4501) non chiedono più niente.
+// Decide un secondo modello, che non vede mai il testo letto; se non risponde, niente parte da solo.
 // Modelli finti: la chat segue i giri dati, il guardiano risponde coi verdetti dati (`muto`: non risponde).
 
 import { test, expect } from './fixtures/electron.mjs';
