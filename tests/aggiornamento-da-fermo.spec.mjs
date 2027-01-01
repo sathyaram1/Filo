@@ -361,7 +361,10 @@ test.describe('un comando di Filo', () => {
     expect(await impedimento(app)).toBe('comando');
     ferma(DURATA.aMano);
     await expect.poll(() => impedimento(app), { timeout: 10_000 }).toBe(null);
+  });
 
+  test('un server avviato dalla chat ferma l\'aggiornamento finché gira', async ({ app }) => {
+    const h = await home(app);
     await modelloFinto(app, [{ toolCalls: [{ id: 'a', name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: `nohup sleep ${DURATA.chat} > /dev/null 2>&1 &`, spiegazione: 'avvio il server' }) }] }, { text: 'Il server è partito.' }]);
     await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true, shell: 'bash' } }));
     await chiedi(h, 'avvia il server');
