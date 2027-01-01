@@ -141,8 +141,8 @@ export function testoDellaMappa({ letta, daMappa }) {
   if (letta.errore) return `▸ Mappa prova → file non disponibile (${letta.errore}): scelgo gli spec per area e nome.`;
   if (!daMappa) return '';
   const righe = [`▸ Mappa prova → file (${letta.fonte}, commit ${String(letta.mappa.commit || '?').slice(0, 10)}): ${daMappa.specs.length ? `${daMappa.specs.length} spec passano dalle funzioni cambiate, o nominano il file o la voce cambiata, e li lancio` : 'nessuno spec passa dalle funzioni cambiate'}.`];
-  if (daMappa.soloCaricano.length) righe.push(`  Altri ${daMappa.soloCaricano.length} caricano soltanto i file cambiati, o passano da funzioni che quasi tutte le prove eseguono o che leggono intera una tabella cambiata: non li lancio, li corre la suite su main. L'elenco col tempo previsto: node scripts/mappa-prove.mjs`);
-  if (daMappa.ignoti) righe.push(`  ${daMappa.ignoti} spec la mappa non li conosce (nuovi, o in una parte della suite che non è arrivata in fondo): quelli li scelgo per area e nome.`);
+  if (daMappa.soloCaricano.length) righe.push(`  Altri ${daMappa.soloCaricano.length} caricano soltanto i file cambiati, o passano da funzioni che eseguono più di ${SOGLIA_TROPPE} prove o che leggono intera una tabella cambiata: non li lancio, li corre la suite su main. Tutti in ordine, col tempo previsto: node scripts/mappa-prove.mjs`);
+  if (daMappa.ignoti) righe.push(`  ${testoIgnoti({ ignoti: daMappa.ignoti, mappa: letta.mappa })}`);
   if (daMappa.nota) righe.push(`  ${daMappa.nota}`);
   return righe.join('\n');
 }
