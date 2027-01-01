@@ -52,7 +52,9 @@ async function letture({ contesto, pagina, parole }) {
   return out;
 }
 
-// Alla conferma le letture del compito non viaggiano: vale quello che il riquadro aveva davanti.
+// Alla conferma le letture del compito non viaggiano: vale quello che il riquadro aveva davanti. Due richieste uguali possono
+// aspettare insieme con dati diversi, quindi ognuna porta il suo numero (`_riempito`). L'Aiuto di una pagina non lo rimanda,
+// ma il suo riquadro si apre subito: per lui vale l'ultima uguale.
 const confermati = new Map();
 // I valori messi in un'azione: se un esito dopo li riporta nudi, il modello non li deve leggere lì.
 const messi = new Set();
