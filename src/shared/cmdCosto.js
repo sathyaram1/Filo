@@ -188,7 +188,7 @@
     const nome = shellDi(testi[0]);
     if (!diSh(nome) && !diPs(nome)) return -1;
     const o = opzioniDellaShell(nome, testi, 1);
-    return o.data || o.ingresso || o.codice || (nome === 'powershell' && !o.file) || o.fine >= testi.length ? -1 : o.fine;
+    return o.data || o.ingresso || o.codice || o.fine >= testi.length ? -1 : o.fine;
   }
   // A quale shell un comando dà una riga (`bash -euo pipefail -c "…"`, `cmd /c …`, `powershell -NoProfile -c …`, `eval …`): { shell,
   // da, resto }. `shell` vuota: la stessa di qui. `da`: la parola in cui la riga comincia, -1 se la legge dall'ingresso. `resto`: ne
