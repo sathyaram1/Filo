@@ -473,7 +473,7 @@ test('i canali della barra rispondono solo alle pagine di Filo, e la chiave sta 
 });
 
 test('#2711 un collegamento aggiunto con un posto va proprio lì, da ogni gesto che lo dice', async () => {
-  storageFinto();
+  grigliaDiIcone();
   const S = Servizio();
   const vista = () => globalThis.SN_CARTE_HOME.vista(disco[globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME]);
   const r = await S.modifica({ tipo: 'aggiungi', url: 'youtube.com', nome: 'YouTube', cella: 12 });
