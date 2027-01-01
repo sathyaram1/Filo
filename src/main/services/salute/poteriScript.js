@@ -395,6 +395,8 @@ $PS_WU = @'
 ${PS_WU}'@
 $PS_RIPRISTINO = @'
 ${PS_RIPRISTINO}'@
+$PS_NEGOZIO = @'
+${PS_NEGOZIO}'@
 ${PS_COMUNI}${PS_CORPO}`;
 }
 
