@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { newtabPage, configureModel, copione } from './helpers/copione.mjs';
+import { guardianoPassa } from './helpers/chatFinta.mjs';
 
 const EDITOR = 'filo://editor/editor.html';
 const PASSI = [
