@@ -163,7 +163,7 @@ test('Modifica e Salva mandano i campi ripuliti, solo i toccati cambiano, e la r
   await expect(form.locator('[data-giorno="0"]')).toHaveAttribute('aria-pressed', 'false');
   await form.locator('[data-campo="ora"]').fill('21:15');
   await expect(form.locator('.mg-rc-anteprima')).toContainText('lunedì, martedì, mercoledì, giovedì, venerdì e sabato alle 21:15');
-  await form.locator('[data-campo="ambito"]').selectOption('coda');
+  await form.locator('[data-campo="ambito"]').selectOption('rami');
   await form.locator('[data-campo="urgenza"]').fill('46');
   await form.locator('[data-campo="modello"]').selectOption('sonnet');
   await form.locator('[data-campo="sforzo"]').selectOption('xhigh');
