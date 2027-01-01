@@ -79,7 +79,7 @@ const tastoDestroSullaScheda = () => {
 
 async function homeAperta(openTab) {
   const home = await openTab('filo://newtab/');
-  await home.waitForSelector('#altro .dash-altro-app[data-id="impostazioni"]', { timeout: 8000, state: 'attached' });
+  await home.waitForSelector('#altroPiu', { timeout: 8000, state: 'attached' });
   return home;
 }
 
