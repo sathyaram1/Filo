@@ -76,6 +76,13 @@ class Giro {
     this.promessa = new Promise((r) => { this.risolvi = r; });
     this.scelte = browser.flatMap((b, i) => Browser.profiliDi(b).map((p) => ({ b, p, si: i === 0 && p.ultimo })));
     this.tot = { nuove: [], uguali: [], diverse: [], senzaSito: 0, senzaPassword: 0, altre: 0, giri: [] };
+    // I file che l'utente aveva già prima del sì: si importano e restano dove sono.
+    this.tenuti = [];
+  }
+
+  // Con più profili ogni frase dice di quale parla.
+  chi(b, p) {
+    return p.nome && this.scelte.filter((x) => x.b === b).length > 1 ? `${b.nome} (${p.nome})` : b.nome;
   }
 
   mostra(stato) {
