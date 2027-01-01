@@ -41,7 +41,7 @@ function computer(altro = {}) {
   const file = (nome, tipo, peso, x = {}) => {
     const percorso = join(dir, nome);
     writeFileSync(percorso, nome);
-    return { id: `${tipo[0]}-${nome}`, tipo, nome, percorso, peso, ...x };
+    return { id: `i-${x.programma}`, tipo, nome, percorso, peso, ...x };
   };
   c = {
     dir, custodia: join(cartellaTemporanea('filo-salute-cus-'), 'c'), adesso: Date.now(), chiamate: [], conti: [], occupato: false, liberi: 3 * S.GB, letture: 0, finita: true,
