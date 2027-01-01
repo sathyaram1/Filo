@@ -1,6 +1,6 @@
 // Cosa di src/ usa il processo main, per la mappa prova → file (#2502): le funzioni eseguite e i file serviti alle
 // pagine. Acceso solo da FILO_COPERTURA (la suite in GitHub): fuori da lì non registra niente e non tocca l'app.
-// Formato e regole: scripts/lib/mappaProve.mjs, sentinelle tests/unit/mappaProve.test.mjs e coperturaProve.test.mjs.
+// Formato e regole: scripts/lib/mappaProve.mjs.
 
 const fs = require('node:fs');
 const path = require('node:path');
