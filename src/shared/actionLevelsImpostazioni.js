@@ -372,6 +372,7 @@
         const p = pulsante(a);
         if (p === 'ripristina_tutto') return 'Le impostazioni di serie l\'utente le rimette a mano in Preferenze (filo://preferences/preferences.html), sezione «Ripristina tutto».';
         if (p === 'esporta_dati' || p === 'importa_dati') return 'Esportare e importare i dati l\'utente lo fa a mano nella pagina Sicurezza (filo://security/security.html), coi pulsanti «Esporta» e «Importa».';
+        if (p === 'porta_password') return 'Portare qui le password di un altro browser l\'utente lo fa dalla pagina Password (filo://password/password.html), col pulsante «Importa da…».';
         return '';
       },
       // Tutte insieme non si rimettono senza un clic, a nessun livello: un «rimetti com'era» capito male le perderebbe.
