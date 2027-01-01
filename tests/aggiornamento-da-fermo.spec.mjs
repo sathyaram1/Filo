@@ -82,7 +82,7 @@ test('si chiude e si riapre com\'era: schede, scheda davanti, scorrimento, fines
     // Il testo a metà torna quando la scheda si riapre.
     await app.evaluate(({ BrowserWindow }, u) => {
       const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-      t.activateTab(t.tabs.find((s) => s.url === u).id);
+      t.activate(t.tabs.find((s) => s.url === u).id);
     }, bozza);
     const rb = await pagina(app, bozza);
     await expect(rb.locator('#t')).toHaveValue('una lettera lasciata a metà, con abbastanza parole', { timeout: 15_000 });
