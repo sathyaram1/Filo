@@ -83,7 +83,7 @@ for (const [come, riquadro] of [['col suo riquadro', true], ['senza', false]]) {
     const p = await apri(app, Buffer.from(assembla([
       '<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [4 0 R] /Count 1 >>', FONT,
       pagina(595, 842, 5, `/Annots [6 0 R${riquadro ? ' 7 0 R' : ''}]`), testo('Il recesso costa 300 euro'),
-      `<< /Type /Annot /Subtype /Text /Rect [520 700 540 720] /Contents (${nota})${riquadro ? ' /T (Giulia Bianchi) /C [1 1 0] /F 4 /P 4 0 R /Popup 7 0 R' : ''} >>`,
+      `<< /Type /Annot /Subtype /Text /Rect [520 700 540 720] /Contents (${nota})${riquadro ? ' /T (Giulia Bianchi) /C [1 1 0] /F 4 /P 4 0 R /Popup 7 0 R' : ' /QuadPoints [520 700 540 700 520 720 540 720]'} >>`,
       '<< /Type /Annot /Subtype /Popup /Rect [560 600 760 720] /Parent 6 0 R /Open false /P 4 0 R >>',
     ]), 'latin1'));
     await p.locator('.annotationLayer .textAnnotation').first().hover();
