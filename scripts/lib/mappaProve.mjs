@@ -340,6 +340,6 @@ export function piuVicine(a, b) {
 }
 
 /** Dal legame più stretto al più largo; `regola` e `area` li mette spec-che-usano.mjs, dove la mappa non sa. */
-export const ORDINE = { funzione: 0, nome: 1, regola: 2, area: 3, file: 4 };
+export const ORDINE = { funzione: 0, nome: 1, regola: 2, area: 3, larga: 4, file: 5 };
 /** I livelli fra cui sceglie finish:check, finché c'è tempo: gli altri li corre la suite su main. */
 export const SI_LANCIA = new Set(['funzione', 'nome', 'regola']);
