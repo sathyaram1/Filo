@@ -27,8 +27,9 @@ function togliDalCestino(nome) {
 }
 const elimina = (id, args) => ({ toolCalls: [{ id, name: 'ELIMINA_FILE', arguments: JSON.stringify(args) }] });
 
-test('a Normale «cancella il file in Download» lo sposta nel cestino dopo un clic, e lì si ritrova', async ({ app }) => {
+test('a Prudente «cancella il file in Download» lo sposta nel cestino dopo un clic, e lì si ritrova', async ({ app }) => {
   test.setTimeout(90_000);
+  await livelloAutonomia(app, 'conservativo');
   const dir = cartellaInCasa('filo-cestino-');
   const nome = `bolletta luce ${Date.now()}.pdf`;
   const file = join(dir, nome);
