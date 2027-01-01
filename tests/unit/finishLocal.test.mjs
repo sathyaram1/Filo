@@ -636,7 +636,7 @@ test('senza --check la verifica mancante ferma la chiusura, come sempre', () => 
 test('con la verifica superata gli spec delle aree non si rifanno, e si dice perché', () => {
   const r = specDaRilanciare({ checkOnly: false, ok: true, sha: 'a'.repeat(40) });
   assert.equal(r.rilancia, false);
-  assert.match(r.nota, /aaaaaaaa/, 'si dice su quale contenuto li ha corsi');
+  assert.match(r.nota, /aaaaaaaa/, 'si dice quale contenuto ha passato la verifica');
   assert.match(r.nota, /logica pura/, 'e che gli unit test girano comunque');
   // Il verdetto che regge su un commit successivo (prove del giro tolte) dice
   // anche questo: un cancello che si apre in silenzio non si distingue da uno
