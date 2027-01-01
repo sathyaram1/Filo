@@ -246,7 +246,7 @@
   }
 
   // Una richiesta: guarda, fa i passi uno alla volta, e se serve riguarda. `conosce()` → { dati, misure, limite };
-  // `passo(p)` a ogni passo fatto; `azione(nome, quanti)` per ciò che non è uno stato; `fermo()` → vero se l'utente ha fermato.
+  // `passo(p)` a ogni passo fatto; `azione(nome, quanti)` per ciò che non è uno stato (per la barra, il passo intero); `fermo()` → vero se l'utente ha fermato.
   async function lavora({ sess, richiesta, prima = [], conosce, passo, azione, fermo }) {
     const foto = sess.foto();
     const fatti = [];
