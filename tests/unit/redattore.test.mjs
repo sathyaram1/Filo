@@ -37,7 +37,7 @@ function repoDiProva(t, { version = '0.2.256', uscita = '0.2.255', righe = ['Rig
 }
 
 /** Lancia il comando col verde dato e il server finto: → { esito, out, err, consegnate }. */
-async function lancia(argv, { dir, verde, server = (n) => ({ outcome: 'ok', body: { versione: n.versione, righe: n.punti.length } }) }) {
+async function lancia(argv, { dir, verde, raccontate = { da: '0.2.256', mese: '0.2.0', righe: [] }, server = (n) => ({ outcome: 'ok', body: { versione: n.versione, righe: n.punti.length } }) }) {
   const out = []; const err = []; const consegnate = [];
   const [log, errore] = [console.log, console.error];
   console.log = (...a) => out.push(a.join(' '));
@@ -45,20 +45,20 @@ async function lancia(argv, { dir, verde, server = (n) => ({ outcome: 'ok', body
   try {
     const esito = await R.main(argv, {
       root: dir, verde: async () => ({ sha: verde }),
-      mese: async () => { throw new Error('il mese lo chiede solo una minor'); },
+      mese: async () => ({ outcome: 'ok', body: { ok: true, giorni: [], ...(raccontate ? { raccontate } : {}) } }),
       consegna: async (n, ticket) => { consegnate.push({ novita: n, ticket }); return server(n); },
     });
     return { esito, out: out.join('\n'), err: err.join('\n'), consegnate };
   } finally { console.log = log; console.error = errore; }
 }
 
-const PUNTO = { testo: 'Zooma la pagina: chiedilo a Filo.', da: [1, 2], capacita: 'page-zoom' };
+const PUNTO = { testo: 'Zooma la pagina: chiedilo a Filo.', da: [1, 2], capacita: 'page-zoom', importanza: 4 };
 
 test('senza argomenti stampa le righe del commit verde, non quelle ancora in prova, e il comando per consegnarle', async (t) => {
   const { dir, verde } = repoDiProva(t);
   const r = await lancia([], { dir, verde });
   assert.equal(r.esito, 0, r.err);
-  assert.match(r.out, /## Le righe dei worker \(versione 0\.2\.256\)/);
+  assert.match(r.out, /## Le righe dei worker ancora da raccontare \(versione 0\.2\.256\)/);
   assert.match(r.out, /1\. Riga uno\.\n2\. Riga due\./);
   assert.match(r.out, new RegExp(`"commit": "${verde}"`));
   assert.match(r.out, /node scripts\/redattore\.mjs consegna <file>/);
@@ -66,14 +66,37 @@ test('senza argomenti stampa le righe del commit verde, non quelle ancora in pro
   assert.deepEqual(r.consegnate, []);
 });
 
-test('niente da scegliere: nessuna riga, o una versione già uscita; una riga sola può diventare un punto, e una minor ha il mese', async (t) => {
-  const vuota = repoDiProva(t, { righe: [] });
-  assert.match((await lancia([], vuota)).out, /^NIENTE DA SCEGLIERE: la 0\.2\.256 non ha nessuna riga\. Chiudi col rapporto\.$/);
+// #4295: la 0.3.53 è uscita senza punti perché il suo blocco non c'era ancora, e quelle prima erano uscite a ogni ora.
+test('si sceglie fra tutte le righe non ancora raccontate, anche di versioni già uscite; quelle già lette no', async (t) => {
+  const note = [
+    { version: '0.3.10', features: ['Uscita subito.'], fixes: ['Guasto riparato.'] },
+    { version: '0.3.9', features: ['Già letta.', { testo: 'Arrivata dopo la scelta.', segnalazione: 9 }] },
+    { version: '0.3.8', features: ['Vecchia.'] },
+  ];
+  const b = R.daRaccontare({ note, prossima: '0.3.11', raccontate: { da: '0.3.9', righe: [impronta('Già letta.')] } });
+  assert.deepEqual(b, { version: '0.3.11', versioni: ['0.3.10', '0.3.9'], features: ['Uscita subito.', note[1].features[1]], fixes: ['Guasto riparato.'] });
+  assert.deepEqual(R.daRaccontare({ note, prossima: '0.3.11' }).features, ['Uscita subito.'], 'un server di prima non dice cosa è raccontato: il blocco in cima');
+
   const uscita = repoDiProva(t, { uscita: '0.2.256' });
-  assert.match((await lancia([], uscita)).out, /^NIENTE DA SCEGLIERE: la 0\.2\.256 è già uscita/);
-  assert.equal(R.nienteDaScegliere({ version: '0.2.256', features: ['A.'] }, '0.2.255'), '');
-  assert.equal(R.nienteDaScegliere({ version: '0.3.0' }, '0.2.256'), '');
-  assert.equal(R.nienteDaScegliere({ version: '0.10.1', features: ['A.'] }, '0.9.9'), '', 'le versioni si confrontano per numeri');
+  const r = await lancia([], uscita);
+  assert.match(r.out, /"versione": "0\.2\.257"/, 'i punti aspettano la prossima uscita');
+  assert.match(r.out, /1\. Riga uno\./);
+});
+
+test('niente da scegliere: lo dice da sé al server, che così non lo scambia per un redattore assente', async (t) => {
+  const repo = repoDiProva(t);
+  const raccontate = { da: '0.2.256', mese: '0.2.0', righe: ['Riga uno.', 'Riga due.'].map(impronta) };
+  const r = await lancia([], { ...repo, raccontate });
+  assert.equal(r.esito, 0, r.err);
+  assert.match(r.out, /^NIENTE DA SCEGLIERE/);
+  assert.deepEqual(r.consegnate.map((c) => c.novita), [{ versione: '0.2.256', punti: [], fonti: [], importanza: [], originali: [] }]);
+  assert.equal((await lancia([], { ...repo, raccontate, server: () => ({ outcome: 'fault', reason: 'giù' }) })).esito, 3);
+});
+
+test('il mese è dovuto finché una consegna non lo riassume, anche dopo la minor', () => {
+  const note = ['0.4.2', '0.4.0', '0.3.9'].map((version) => ({ version }));
+  assert.equal(R.minorDaRiassumere({ note, raccontate: { mese: '0.3.9' } }), '0.4.0');
+  assert.equal(R.minorDaRiassumere({ note, raccontate: { mese: '0.4.0' } }), '');
 });
 
 test('la consegna arriva al server coi punti e le impronte delle righe lette, anche se main è andato avanti', async (t) => {
@@ -83,10 +106,10 @@ test('la consegna arriva al server coi punti e le impronte delle righe lette, an
   const r = await lancia(['consegna', file, '--ticket', 'B-1'], { dir, verde: 'f'.repeat(40) });
   assert.equal(r.esito, 0, r.err);
   const righe = ['Riga uno.', 'Riga due.'].map(impronta);
-  assert.deepEqual(r.consegnate, [{ novita: { versione: '0.2.256', punti: [PUNTO.testo], fonti: [{ righe }], originali: righe }, ticket: 'B-1' }]);
-  assert.match(r.out, /Punti della 0\.2\.256 accettati dal server \(1\)/);
+  assert.deepEqual(r.consegnate, [{ novita: { versione: '0.2.256', punti: [PUNTO.testo], fonti: [{ righe }], importanza: [4], originali: righe }, ticket: 'B-1' }]);
+  assert.match(r.out, /Punti accettati dal server \(1\)/);
   writeFileSync(file, JSON.stringify({ versione: '0.2.256', commit: verde, punti: [] }));
-  assert.match((await lancia(['consegna', file], { dir, verde })).out, /il riquadro delle novità non compare/);
+  assert.match((await lancia(['consegna', file], { dir, verde })).out, /niente da raccontare/);
 });
 
 test('una consegna storta non parte, e un no del server o il server giù si vedono dall\'uscita', async (t) => {

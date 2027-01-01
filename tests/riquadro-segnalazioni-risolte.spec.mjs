@@ -32,7 +32,6 @@ async function semina(app, schede, { novita = {}, vista = null, controllatoOra =
     PN.NOTES.length = 0;
     PN.NOTES.push({ version: app.getVersion(), date: '2026-12-22', features: [], fixes: [], ...novita });
     const KEYS = globalThis.SN_CONST.STORAGE_KEYS;
-    await globalThis.SN_STORAGE.setRaw(KEYS.LAST_SEEN_NOTES, null);
     await globalThis.SN_STORAGE.setRaw(KEYS.LAST_SEEN_VERSION, vista || app.getVersion());
   }, { clientId: CLIENT_ID, schede, novita, vista, controllatoOra });
 }
@@ -57,7 +56,7 @@ test('risolta: il riquadro viene prima delle novità, e «Provalo» apre la pagi
   const page = await laHome(app);
   await semina(app, [FATTA], {
     vista: '0.0.1',
-    novita: { features: [{ testo: 'La home prende una tua foto come sfondo.', segnalazione: 2649, apri: 'filo://options/options.html' }] },
+    novita: { features: [{ testo: 'La home prende una tua foto come sfondo.', segnalazione: 2649, apri: 'filo://options/options.html' }], punti: ['La home prende una tua foto come sfondo.'] },
   });
   await riapri(page);
 
@@ -84,7 +83,7 @@ test('risolta: il riquadro viene prima delle novità, e «Provalo» apre la pagi
 for (const [quando, conLeNovitaAperte] of [['mentre si leggono le novità', true], ['a novità già chiuse', false]]) {
   test(`rete lenta: la risolta arriva ${quando}, esce dopo di loro e mai sopra`, async ({ app }) => {
     const page = await laHome(app);
-    await semina(app, [FATTA], { vista: '0.0.1', novita: { features: ['La home prende una tua foto come sfondo.'] } });
+    await semina(app, [FATTA], { vista: '0.0.1', novita: { punti: ['La home prende una tua foto come sfondo.'] } });
     await app.evaluate(() => {
       const subito = globalThis.SN_FEEDBACK.getManyPublic;
       const via = new Promise((ok) => { globalThis.__arrivaLaRisolta = ok; });
@@ -111,6 +110,27 @@ for (const [quando, conLeNovitaAperte] of [['mentre si leggono le novità', true
     await expect(novita).toHaveCount(0);
   });
 }
+
+test('uscita immediata: niente novità, ma chi aveva segnalato il guasto legge subito che è riparato; dopo non si richiede a ogni apertura', async ({ app }) => {
+  const page = await laHome(app);
+  await semina(app, [FATTA], { vista: '0.0.1', controllatoOra: true, novita: { fixes: [{ testo: 'La foto sullo sfondo si vede intera.', segnalazione: 2649 }] } });
+  await riapri(page);
+  const riquadro = page.locator('#thanksOverlay');
+  await expect(riquadro.locator('.dash-thanks-item-body')).toHaveText(/tua foto come sfondo/);
+  await riquadro.locator('.dash-recap-x').click();
+  await expect(riquadro).toHaveCount(0);
+  await expect(page.locator('#recapOverlay')).toHaveCount(0);
+  // L'ultima versione col riquadro letto resta la 0.0.1: non deve bastare a rileggere le schede ogni volta.
+  await app.evaluate(async () => {
+    await globalThis.SN_FEEDBACK_MINE.segnaControllo(Date.now(), { visti: ['fbFatta'] });
+    const registro = await globalThis.SN_FEEDBACK_MINE.leggi();
+    await globalThis.SN_FEEDBACK_MINE.scrivi({ ...registro, ids: ['fbFatta', 'fbAperta'] });
+    globalThis.__lette = 0;
+    globalThis.SN_FEEDBACK.getManyPublic = async () => { globalThis.__lette += 1; return []; };
+  });
+  await riapri(page);
+  expect(await app.evaluate(() => globalThis.__lette)).toBe(0);
+});
 
 test('«Non mi convince» senza accesso: parte una segnalazione figlia, collegata, e il testo vuoto si ferma', async ({ app }) => {
   const page = await laHome(app);

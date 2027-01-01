@@ -26,7 +26,7 @@ async function noteFinte(app) {
     PN.NOTES.push(
       { version: '99.0.0', date: '2026-12-01', features: ['Riga della versione che non è ancora uscita'], fixes: [] },
       { version: v, date: '2026-10-31', features: [{ testo: 'Le novità si cercano mentre scrivi.', segnalazione: 4242 }],
-        fixes: ['Il download riparte da dove si era fermato.'] },
+        fixes: ['Il download riparte da dove si era fermato.'], punti: ['Cerca fra le novità mentre scrivi.'] },
       { version: '0.0.2', date: '2026-09-15', features: ['Le schede si riordinano per colore.'],
         fixes: ['L\'aggiornamento non chiude più le finestre aperte.'] },
     );
@@ -153,6 +153,8 @@ test('una riga con più segnalazioni: un numero per ognuna delle tue, e il tasto
   const r = riga(page, 'Il menu si apre al primo clic.');
   await expect(r.locator('.nv-segn')).toHaveText(['#4343'], { timeout: 8_000 });
   await r.click({ button: 'right' });
+  // `haVoce` conta e non aspetta: prima il menu dev'essere disegnato.
+  await expect(menuDi(page).voce('Copia il testo')).toBeVisible();
   expect(await menuDi(page).haVoce('Apri la tua segnalazione')).toBe(true);
   await page.keyboard.press('Escape');
 
@@ -160,6 +162,7 @@ test('una riga con più segnalazioni: un numero per ognuna delle tue, e il tasto
   await expect(r.locator('.nv-segn')).toHaveText(['#4242', '#4343']);
   await r.click({ button: 'right' });
   // A icone (#2555): una segnalazione è l'icona, l'altra una variante nel suo menu.
+  await expect(menuDi(page).voce('Copia il testo')).toBeVisible();
   expect(await menuDi(page).haVoce('Apri la tua segnalazione #4242')).toBe(true);
   expect(await menuDi(page).haVoce('Apri la tua segnalazione #4343')).toBe(true);
   expect(await menuDi(page).haVoce('Apri la tua segnalazione #4444')).toBe(false);

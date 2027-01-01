@@ -80,12 +80,11 @@ module.exports = function register(on, ctx) {
     const empty = { ok: true, rewards: [] };
     try {
       // Appena aggiornato non si aspettano le quattro ore: la correzione che mancava alla versione di prima è arrivata ora.
-      // Si legge per primo: il riquadro delle novità, intanto, può segnare la versione come vista.
-      let aggiornato = false;
-      try {
-        const vista = await globalThis.SN_STORAGE.getRaw(globalThis.SN_CONST.STORAGE_KEYS.LAST_SEEN_VERSION, null);
-        aggiornato = !!vista && vista !== installata();
-      } catch (_) {}
+      // Vale la versione dell'ultimo controllo: quella del riquadro delle novità resta indietro dopo un'uscita che non
+      // racconta, e serve solo a chi non ha ancora un controllo con la versione scritta. Si legge per prima, perché
+      // intanto il riquadro può segnarla.
+      let vista = '';
+      try { vista = await globalThis.SN_STORAGE.getRaw(globalThis.SN_CONST.STORAGE_KEYS.LAST_SEEN_VERSION, '') || ''; } catch (_) {}
       await dopoIlVecchioMotore();
       const id = await globalThis.SN_STORAGE?.getRaw?.('sn_feedback_client_id', null);
       if (!id || !FB) return empty;
@@ -98,6 +97,8 @@ module.exports = function register(on, ctx) {
       const adesso = Date.now();
       const dette = await annunciate();
       const registro = await MINE.leggi();
+      const versione = installata();
+      const aggiornato = !!(registro.versione || vista) && (registro.versione || vista) !== versione;
 
       // L'eredità: chi segnalava già prima del registro si cerca le schede una volta al giorno.
       const scansione = MINE.toccaScansione(registro, adesso);
@@ -114,7 +115,7 @@ module.exports = function register(on, ctx) {
       // Una voce ancora aperta nell'elenco si chiede anche ad annuncio già fatto: il suo stato non dipende da quello.
       const daChiedere = guardati.filter((fid) => !dette[fid] || aperte.has(fid));
       if (!scansione && daChiedere.length === 0) {
-        await MINE.segnaControllo(adesso, { visti: guardati });
+        await MINE.segnaControllo(adesso, { visti: guardati, versione });
         return empty;
       }
 
@@ -205,7 +206,7 @@ module.exports = function register(on, ctx) {
         });
       }
       await segnaAnnunciate(daSegnare);
-      await MINE.segnaControllo(adesso, { visti: guardati, impara: imparati, scansione });
+      await MINE.segnaControllo(adesso, { visti: guardati, impara: imparati, scansione, versione });
       return { ok: true, rewards };
     } catch (e) {
       console.warn('[segnalazioni] GET_FEEDBACK_REWARDS fallito:', e?.message || e);

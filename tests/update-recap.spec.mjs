@@ -1,32 +1,7 @@
-// Il riquadro delle novità dopo un aggiornamento: al massimo cinque punti, «vecchia → nuova», e alla chiusura non torna.
-// Le note sono forzate nel main (SN_PATCH_NOTES), indipendenti dal registro vero.
+// Il riquadro delle novità dopo un aggiornamento: i punti scelti dal redattore, al massimo cinque, mai le righe di chi ha
+// lavorato (#4295). Le note sono forzate nel main (SN_PATCH_NOTES), indipendenti dal registro vero.
 
 import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
-
-// Forza note deterministiche con la versione corrente (così since() le include)
-// e imposta la versione "vista l'ultima volta". lastSeen === null ⇒ rimuove la
-// chiave (simula il primissimo avvio).
-async function seed(app, lastSeen) {
-  await app.evaluate(async ({ app }, ls) => {
-    const v = app.getVersion();
-    const PN = globalThis.SN_PATCH_NOTES;
-    PN.NOTES.length = 0;
-    PN.NOTES.push({
-      version: v,
-      date: '2026-06-17',
-      features: ['Novità di test alfa', 'Seconda novità di test'],
-      fixes: ['Correzione di test'],
-    });
-    const KEY = globalThis.SN_CONST.STORAGE_KEYS.LAST_SEEN_VERSION;
-    if (ls === null) await globalThis.chrome.storage.local.remove(KEY);
-    else await globalThis.SN_STORAGE.setRaw(KEY, ls);
-  }, lastSeen);
-}
-
-function readFoto(app) {
-  return app.evaluate(() => globalThis.SN_STORAGE.getRaw(
-    globalThis.SN_CONST.STORAGE_KEYS.LAST_SEEN_NOTES, null));
-}
 
 function readLastSeen(app) {
   return app.evaluate(() => globalThis.SN_STORAGE.getRaw(
@@ -35,159 +10,87 @@ function readLastSeen(app) {
 
 const punti = (page) => page.locator('#recapOverlay .dash-recap-list li');
 
-// Il blocco della versione in uso com'è scritto, e la home riaperta da chi arriva dalla 0.0.1.
-async function conBlocco(app, page, blocco, versione) {
-  await app.evaluate(async ({ app }, { blocco, versione }) => {
-    if (versione) app.getVersion = () => versione;
-    const PN = globalThis.SN_PATCH_NOTES;
-    PN.NOTES.length = 0;
-    PN.NOTES.push({ version: app.getVersion(), date: '2026-12-22', features: [], fixes: [], ...blocco });
-    const KEYS = globalThis.SN_CONST.STORAGE_KEYS;
-    await globalThis.SN_STORAGE.setRaw(KEYS.LAST_SEEN_NOTES, null);
-    await globalThis.SN_STORAGE.setRaw(KEYS.LAST_SEEN_VERSION, '0.0.1');
-  }, { blocco, versione });
+async function riapri(page) {
   await page.reload();
   await page.waitForFunction(() => window.__filoDashActions && window.__filoDashActions.ricompenseAvvio, null, { timeout: 0 });
 }
-const righe = (n) => Array.from({ length: n }, (_, i) => `Riga ${i + 1} di chi ci ha lavorato`);
 
-test('sei righe di chi ha lavorato: al massimo cinque punti, e tutte le altre a un clic', async ({ app, openTab }) => {
+// La home riaperta con `versione` installata e quei blocchi nel registro; `vista` è l'ultima col riquadro letto (null: mai
+// avviato; undefined: resta quella che c'è).
+async function conNote(app, page, versione, blocchi, vista) {
+  await app.evaluate(async ({ app }, { versione, blocchi, vista }) => {
+    app.getVersion = () => versione;
+    const PN = globalThis.SN_PATCH_NOTES;
+    PN.NOTES.length = 0;
+    PN.NOTES.push(...blocchi);
+    const KEY = globalThis.SN_CONST.STORAGE_KEYS.LAST_SEEN_VERSION;
+    if (vista === null) await globalThis.chrome.storage.local.remove(KEY);
+    else if (vista) await globalThis.SN_STORAGE.setRaw(KEY, vista);
+  }, { versione, blocchi, vista });
+  await riapri(page);
+}
+
+const righe = (n) => Array.from({ length: n }, (_, i) => `Riga ${i + 1} di chi ci ha lavorato`);
+const punto = (testo, importanza) => ({ testo, importanza });
+const NOTTE = { version: '0.3.81', date: '2027-01-02', features: righe(6), fixes: [], punti: [punto('Chiedi a Filo di leggerti una pagina.', 4), punto('Trascina una scheda dove vuoi.', 2)] };
+const IMMEDIATA = { version: '0.3.82', date: '2027-01-02', features: [], fixes: ['La stampa non si blocca più'] };
+
+test('i punti scelti, dalla versione vecchia alla nuova; tutte le righe a un clic, e chiuso non torna', async ({ app, openTab }) => {
   const page = await openTab('filo://newtab/');
-  await conBlocco(app, page, { features: righe(6) });
-  await expect(punti(page)).toHaveText(righe(5));
-  await page.waitForTimeout(400); // fine della comparsa, per lo scatto
-  await page.screenshot({ path: 'tests/.shots/novita-cinque-punti.png' }).catch(() => {});
+  await conNote(app, page, '0.3.81', [NOTTE], '0.3.80');
+  await expect(page.locator('.dash-recap-old')).toHaveText('0.3.80');
+  await expect(page.locator('.dash-recap-new')).toHaveText('0.3.81');
+  await expect(punti(page)).toHaveText(['Chiedi a Filo di leggerti una pagina.', 'Trascina una scheda dove vuoi.']);
+  await expect(page.locator('#recapOverlay')).not.toContainText('di chi ci ha lavorato');
+
   await page.locator('#recapTutte').click();
   const novita = await aspettaFinestra(app, (w) => w.url().startsWith('filo://novita/'), 'la pagina Novità non si è aperta');
   await expect(novita.locator('body')).toContainText('Riga 6 di chi ci ha lavorato');
-});
-
-test('i punti scelti prendono il posto delle righe', async ({ app, openTab }) => {
-  const page = await openTab('filo://newtab/');
-  await conBlocco(app, page, { features: righe(6), punti: ['Chiedi a Filo di leggerti una pagina ad alta voce.'] });
-  await expect(punti(page)).toHaveText(['Chiedi a Filo di leggerti una pagina ad alta voce.']);
-});
-
-test('una giornata senza niente da usare: nessun riquadro, e la versione passa per vista', async ({ app, openTab }) => {
-  const page = await openTab('filo://newtab/');
-  await conBlocco(app, page, { fixes: righe(2), punti: [] });
-  const current = await app.evaluate(({ app }) => app.getVersion());
-  await expect.poll(() => readLastSeen(app)).toBe(current);
+  await expect.poll(() => readLastSeen(app)).toBe('0.3.81');
+  await riapri(page);
   await expect(page.locator('#recapOverlay')).toHaveCount(0);
 });
 
-test('la minor del primo del mese racconta il mese appena finito', async ({ app, openTab }) => {
+test('uscita immediata o redattore assente: nessun riquadro, e niente si perde per la notte dopo', async ({ app, openTab }) => {
   const page = await openTab('filo://newtab/');
-  await conBlocco(app, page, { date: '2027-01-01', punti: ['Il punto più grosso di dicembre.'] }, '0.4.0');
+  // Chi salta la notte 0.3.81 e installa la 0.3.82, uscita subito: la versione non passa per vista.
+  await conNote(app, page, '0.3.82', [IMMEDIATA, NOTTE], '0.3.80');
+  await expect(page.locator('#recapOverlay')).toHaveCount(0);
+  expect(await readLastSeen(app)).toBe('0.3.80');
+  const novita = await openTab('filo://novita/novita.html');
+  await expect(novita.locator('body')).toContainText('La stampa non si blocca più');
+
+  const dopo = { version: '0.3.83', date: '2027-01-03', features: [], fixes: [], punti: [punto('Stampa una pagina: non si blocca più.', 3)] };
+  await conNote(app, page, '0.3.83', [dopo, IMMEDIATA, NOTTE]);
+  await expect(punti(page)).toHaveText(['Chiedi a Filo di leggerti una pagina.', 'Stampa una pagina: non si blocca più.', 'Trascina una scheda dove vuoi.']);
+});
+
+test('più versioni saltate: un riquadro solo, coi cinque punti più importanti fra tutte', async ({ app, openTab }) => {
+  const page = await openTab('filo://newtab/');
+  await conNote(app, page, '0.3.84', [
+    { version: '0.3.84', date: '2027-01-05', features: [], fixes: [], punti: [punto('Quarto', 3), punto('Fuori', 1)] },
+    { version: '0.3.83', date: '2027-01-04', features: righe(3), fixes: [] },
+    { version: '0.3.82', date: '2027-01-03', features: [], fixes: [], punti: [punto('Secondo', 4), punto('Quinto', 2)] },
+    { version: '0.3.81', date: '2027-01-02', features: [], fixes: [], punti: [punto('Primo', 5), punto('Terzo', 4)] },
+    { version: '0.3.80', date: '2027-01-01', features: [], fixes: [], punti: [punto('Già letto', 5)] },
+  ], '0.3.80');
+  await expect(punti(page)).toHaveText(['Primo', 'Secondo', 'Terzo', 'Quarto', 'Quinto']);
+  await page.waitForTimeout(400); // fine della comparsa, per lo scatto
+  await page.screenshot({ path: 'tests/.shots/novita-cinque-punti.png' });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.screenshot({ path: 'tests/.shots/novita-cinque-punti-scuro.png' });
+});
+
+test('il riassunto del mese dice di quale mese parla', async ({ app, openTab }) => {
+  const page = await openTab('filo://newtab/');
+  await conNote(app, page, '0.4.0', [{ version: '0.4.0', date: '2027-01-01', features: [], fixes: [], punti: ['Il punto più grosso di dicembre.'], riassume: '0.4.0' }], '0.3.80');
   await expect(page.locator('#recapOverlay .dash-recap-title')).toHaveText('Le novità di dicembre');
   await expect(punti(page)).toHaveText(['Il punto più grosso di dicembre.']);
 });
 
-test('il riquadro elenca le cose nuove, dalla versione vecchia alla nuova', async ({ app, openTab }) => {
+test('al primissimo avvio nessun riquadro, e niente arretrati dopo', async ({ app, openTab }) => {
   const page = await openTab('filo://newtab/');
-  await page.waitForLoadState('domcontentloaded');
-  // Seed DOPO il boot (il newtab d'avvio ha già fatto girare il suo init), poi
-  // reload così init rilegge lo stato forzato.
-  await seed(app, '0.0.1');
-  await page.reload();
-  await page.waitForLoadState('domcontentloaded');
-
-  const overlay = page.locator('#recapOverlay');
-  await expect(overlay).toBeVisible();
-
-  // Header: vecchia → nuova.
-  const current = await app.evaluate(({ app }) => app.getVersion());
-  await expect(page.locator('.dash-recap-old')).toHaveText('0.0.1');
-  await expect(page.locator('.dash-recap-new')).toHaveText(current);
-
-  await expect(punti(page)).toHaveText(['Novità di test alfa', 'Seconda novità di test', 'Correzione di test']);
-});
-
-test('chiudere il recap lo marca come visto e non riappare', async ({ app, openTab }) => {
-  const page = await openTab('filo://newtab/');
-  await page.waitForLoadState('domcontentloaded');
-  await seed(app, '0.0.1');
-  await page.reload();
-  await page.waitForLoadState('domcontentloaded');
-  await expect(page.locator('#recapOverlay')).toBeVisible();
-
-  await page.locator('.dash-recap-done').click();
+  await conNote(app, page, '0.3.81', [NOTTE], null);
+  await expect.poll(() => readLastSeen(app)).toBe('0.3.81');
   await expect(page.locator('#recapOverlay')).toHaveCount(0);
-
-  // La versione corrente è ora quella "vista".
-  const current = await app.evaluate(({ app }) => app.getVersion());
-  await expect.poll(() => readLastSeen(app)).toBe(current);
-
-  // Reload: con lastSeen === current non ci sono note → niente popup.
-  await page.reload();
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForTimeout(300);
-  await expect(page.locator('#recapOverlay')).toHaveCount(0);
-});
-
-test('al primissimo avvio non mostra il recap ma marca la versione', async ({ app, openTab }) => {
-  const page = await openTab('filo://newtab/');
-  await page.waitForLoadState('domcontentloaded');
-  await seed(app, null); // nessuna versione vista prima
-  await page.reload();
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForTimeout(300);
-
-  await expect(page.locator('#recapOverlay')).toHaveCount(0);
-  const current = await app.evaluate(({ app }) => app.getVersion());
-  await expect.poll(() => readLastSeen(app)).toBe(current);
-  await expect.poll(() => readFoto(app).then((f) => f && f.versione)).toBe(current);
-});
-
-// Una versione esce dal commit provato dalla suite: una riga fusa nel frattempo sta nel blocco di quella versione
-// ma arriva con la seguente, e chi aveva quella versione deve trovarla nel recap dopo (#860).
-test('le righe arrivate dopo nel blocco della versione vista compaiono al recap seguente', async ({ app, openTab }) => {
-  const page = await openTab('filo://newtab/');
-  await page.waitForLoadState('domcontentloaded');
-  await app.evaluate(async ({ app }) => {
-    const PN = globalThis.SN_PATCH_NOTES;
-    const KEYS = globalThis.SN_CONST.STORAGE_KEYS;
-    PN.NOTES.length = 0;
-    PN.NOTES.push(
-      { version: app.getVersion(), date: '2026-10-01', features: ['Novità della versione nuova'], fixes: [] },
-      { version: '0.0.5', date: '2026-09-30', features: ['Già vista con la 0.0.5'], fixes: [] });
-    await globalThis.SN_STORAGE.setRaw(KEYS.LAST_SEEN_NOTES, PN.fotografia('0.0.5'));
-    await globalThis.SN_STORAGE.setRaw(KEYS.LAST_SEEN_VERSION, '0.0.5');
-    PN.NOTES[1].fixes.push('Fusa mentre la suite provava la 0.0.5');
-  });
-  await page.reload();
-  await page.waitForLoadState('domcontentloaded');
-
-  await expect(page.locator('#recapOverlay')).toBeVisible();
-  await expect(punti(page)).toHaveText(['Novità della versione nuova', 'Fusa mentre la suite provava la 0.0.5']);
-  await expect(page.locator('#recapOverlay')).not.toContainText('Già vista');
-
-  await page.locator('.dash-recap-done').click();
-  const current = await app.evaluate(({ app }) => app.getVersion());
-  await expect.poll(() => readFoto(app).then((f) => f && f.versione)).toBe(current);
-  await page.reload();
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForTimeout(300);
-  await expect(page.locator('#recapOverlay')).toHaveCount(0);
-});
-
-// Sui dati veri del registro: chi aveva la 0.2.228 e passa alla versione dopo trova le righe scritte dall'11/09 (#860).
-test('chi aggiorna dalla 0.2.228 vede le novità scritte dopo la sua uscita', async ({ app, openTab }) => {
-  const page = await openTab('filo://newtab/');
-  await page.waitForLoadState('domcontentloaded');
-  await app.evaluate(async ({ app }) => {
-    app.getVersion = () => '0.2.229';
-    const KEYS = globalThis.SN_CONST.STORAGE_KEYS;
-    await globalThis.chrome.storage.local.remove(KEYS.LAST_SEEN_NOTES);
-    await globalThis.SN_STORAGE.setRaw(KEYS.LAST_SEEN_VERSION, '0.2.228');
-  });
-  await page.reload();
-  await page.waitForLoadState('domcontentloaded');
-
-  const overlay = page.locator('#recapOverlay');
-  await expect(overlay).toBeVisible();
-  await expect(page.locator('.dash-recap-old')).toHaveText('0.2.228');
-  await expect(punti(page)).toHaveCount(5);
-  await expect(overlay).toContainText('Indietro e avanti adesso si fanno come in qualsiasi browser');
-  await page.screenshot({ path: 'tests/.shots/update-recap-0.2.228.png' }).catch(() => {});
 });

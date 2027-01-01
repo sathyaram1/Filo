@@ -44,7 +44,9 @@
         date: String(n.date || ''),
         features: (n.features || []).map(riga).filter((r) => r.testo),
         fixes: (n.fixes || []).map(riga).filter((r) => r.testo),
-      }));
+      }))
+      // La pubblicazione crea anche un blocco coi soli punti del riquadro (release-novita.mjs): qui non ha niente da elencare.
+      .filter((n) => n.features.length || n.fixes.length);
   }
 
   // Le virgolette attorno a una parola non fanno parte di quello che si cerca; i punti dentro un numero di versione sì.

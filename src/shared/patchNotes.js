@@ -3147,28 +3147,13 @@
     return 0;
   }
 
-  // Note delle versioni successive a `lastSeen` (escluso) fino a `current` incluso, dalla più
-  // recente. `lastSeen` assente → tutte, e sta al chiamante non mostrarle al primo avvio.
-  function since(lastSeen, current = latestVersion()) {
-    return NOTES
-      .filter((n) => cmpVersion(n.version, current) <= 0
-        && (!lastSeen || cmpVersion(n.version, lastSeen) > 0))
-      .sort((x, y) => cmpVersion(y.version, x.version))
-      .map(soloTesto);
-  }
-
-  // Quante "patch" (versioni con note) separano lastSeen da current.
-  function countBehind(lastSeen, current = latestVersion()) {
-    return since(lastSeen, current).length;
-  }
-
   function latestVersion() {
     return NOTES.length ? NOTES[0].version : '0.0.0';
   }
 
   // Una riga è il suo testo, o { testo, segnalazione } quando nasce da una segnalazione: il suo numero, o l'elenco dei
   // numeri per la riga di un pacchetto, uno per ogni segnalazione assorbita (#2270). La pagina Novità li apre dal tasto
-  // destro, uno per uno; recap e impronte vedono solo il testo. `segnalazioni` è sempre un elenco, senza doppioni; il
+  // destro, uno per uno; riquadro e impronte vedono solo il testo. `segnalazioni` è sempre un elenco, senza doppioni; il
   // tetto (quello delle unite di un pacchetto) lo tengono la sentinella del registro e chi scrive le righe, mai un taglio.
   const SEGNALAZIONI_MAX = 20;
   function segnalazioniDi(v) {
@@ -3195,7 +3180,6 @@
     return { testo: String(r == null ? '' : r), segnalazioni: [] };
   }
   function testo(r) { return riga(r).testo; }
-  function soloTesto(n) { return { ...n, features: (n.features || []).map(testo), fixes: (n.fixes || []).map(testo) }; }
 
   // Dove si prova ciò che ha chiuso la segnalazione `numero` (anche «3487.1», che nel registro sta sotto 3487), o ''.
   function apriDi(numero) {
@@ -3210,7 +3194,7 @@
     return '';
   }
 
-  // FNV-1a: riconosce una riga già mostrata senza doverne salvare il testo.
+  // FNV-1a: con lei redattore e pubblicazione si dicono di quale riga parlano senza mandarne il testo.
   function impronta(r) {
     const s = testo(r);
     let h = 0x811c9dc5;
@@ -3218,34 +3202,12 @@
     return h.toString(16).padStart(8, '0');
   }
 
-  // Tutte le righe che la versione `versione` conteneva, come impronte: si salva quando l'utente chiude il recap.
-  // Una riga può finire sotto una versione già uscita senza di lei (fusa dopo il commit da cui è nata la build, o da un
-  // ramo rimasto indietro di qualche uscita): il numero del blocco non lo dice, solo questa fotografia sì.
-  function fotografia(versione) {
-    return {
-      versione: String(versione),
-      righe: NOTES.filter((n) => cmpVersion(n.version, versione) <= 0)
-        .flatMap((n) => [...(n.features || []), ...(n.fixes || [])]).map(impronta),
-    };
-  }
-
-  // Con la fotografia di `lastSeen`: ogni riga fino a `current` che quella versione non aveva, in qualunque blocco stia.
-  // Senza (salvata da una versione di prima): since().
-  function recap(lastSeen, current, foto) {
-    if (!lastSeen || !foto || foto.versione !== String(lastSeen) || !Array.isArray(foto.righe)) return since(lastSeen, current);
-    if (cmpVersion(current, lastSeen) <= 0) return [];
-    const viste = new Set(foto.righe);
-    const nuove = (righe) => (righe || []).filter((r) => !viste.has(impronta(r))).map(testo);
-    return NOTES
-      .filter((n) => cmpVersion(n.version, current) <= 0)
-      .sort((x, y) => cmpVersion(y.version, x.version))
-      .map((n) => ({ version: n.version, date: n.date, features: nuove(n.features), fixes: nuove(n.fixes) }))
-      .filter((n) => n.features.length || n.fixes.length);
-  }
-
-  // I punti della home (#3487): `punti` è la scelta del redattore nel blocco, accanto alle righe di chi ha lavorato;
-  // [] vuol dire che quel giorno non c'è niente da raccontare. Un blocco senza scelta mostra le sue prime righe.
+  // I punti della home (#3487): `punti` è la scelta del redattore, che la pubblicazione della notte mette nel blocco
+  // accanto alle righe di chi ha lavorato, ognuno con la sua `importanza` da 1 a 5; [] vuol dire che non c'è niente da
+  // raccontare. Un blocco senza `punti` (uscita immediata, redattore assente) non racconta: le sue righe le raccontano i
+  // punti di una notte dopo (#4295). `riassume` è la minor del mese che i punti riepilogano.
   const PUNTI_MAX = 5;
+  const IMPORTANZA_MEDIA = 3;
   const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre',
     'novembre', 'dicembre'];
   const eMinor = (v) => /^\d+\.\d+\.0$/.test(String(v));
@@ -3256,52 +3218,34 @@
     return m ? MESI[(Number(m[1]) - (Number(m[2]) <= 15 ? 2 : 1) + 12) % 12] : '';
   }
 
-  // La minor senza la sua scelta: il primo punto di ogni giorno, dal più recente, fino alla minor prima.
-  function puntiDelMese(minor) {
-    const out = [];
-    for (const n of NOTES.filter((x) => cmpVersion(x.version, minor) < 0).sort((x, y) => cmpVersion(y.version, x.version))) {
-      if (Array.isArray(n.punti) && n.punti.length) out.push(n.punti[0]);
-      if (eMinor(n.version)) break;
-    }
-    return out;
-  }
-
-  // Cosa mostra la home a chi passa da `lastSeen` a `current` → { punti, mese }. Con più versioni saltate si prende il
-  // primo punto di ognuna, poi i secondi: il più importante di ogni giorno passa prima dei dettagli dell'ultimo.
-  function riquadro(lastSeen, current, foto) {
-    const nuovi = recap(lastSeen, current, foto);
-    if (!lastSeen || cmpVersion(current, lastSeen) <= 0) return { punti: [], mese: '' };
-    const blocchi = NOTES.filter((n) => cmpVersion(n.version, current) <= 0).sort((x, y) => cmpVersion(y.version, x.version));
-    const file = [];
-    for (const n of blocchi) {
-      const nuovo = cmpVersion(n.version, lastSeen) > 0;
-      if (nuovo && Array.isArray(n.punti)) { file.push(n.punti); continue; }
-      if (nuovo && eMinor(n.version)) {
-        const mese = puntiDelMese(n.version);
-        if (mese.length) { file.push(mese); continue; }
-      }
-      const suoi = nuovi.find((x) => x.version === n.version);
-      if (suoi) {
-        const testi = new Set([...suoi.features, ...suoi.fixes]);
-        file.push([...(n.features || []), ...(n.fixes || [])].filter((r) => testi.has(testo(r))));
-      }
-    }
+  // Cosa mostra la home a chi passa da `lastSeen` a `current` → { punti, mese }: di tutte le versioni saltate, i punti più
+  // importanti; a pari importanza quello che il redattore ha messo prima, poi il più recente. Una versione che non racconta
+  // non mostra niente, e i punti delle notti saltate aspettano la prossima; la minor sì, perché chi sta sul canale
+  // stabile installa solo quelle. Il riassunto di un mese vale per le versioni prima di lui: gli stessi fatti due volte no.
+  function riquadro(lastSeen, current) {
+    const niente = { punti: [], mese: '' };
+    if (!lastSeen || cmpVersion(current, lastSeen) <= 0) return niente;
+    const sua = NOTES.find((n) => cmpVersion(n.version, current) === 0);
+    if (!(sua && Array.isArray(sua.punti)) && !eMinor(current)) return niente;
+    const saltate = NOTES.filter((n) => Array.isArray(n.punti) && cmpVersion(n.version, lastSeen) > 0 && cmpVersion(n.version, current) <= 0)
+      .sort((x, y) => cmpVersion(y.version, x.version));
+    const riassunto = saltate.findIndex((n) => n.riassume);
     const punti = [];
     const visti = new Set();
-    for (let i = 0; punti.length < PUNTI_MAX && file.some((f) => i < f.length); i++) {
-      for (const f of file) {
-        const r = i < f.length ? riga(f[i]) : null;
-        if (!r || !r.testo || visti.has(r.testo) || punti.length >= PUNTI_MAX) continue;
-        visti.add(r.testo);
-        punti.push(r);
-      }
+    const inFila = (riassunto < 0 ? saltate : saltate.slice(0, riassunto + 1))
+      .flatMap((n) => n.punti.map((p, posto) => ({ r: riga(p), posto, importanza: (p && p.importanza) || IMPORTANZA_MEDIA })))
+      .sort((x, y) => y.importanza - x.importanza || x.posto - y.posto);
+    for (const { r } of inFila) {
+      if (!r.testo || visti.has(r.testo) || punti.length >= PUNTI_MAX) continue;
+      visti.add(r.testo);
+      punti.push(r);
     }
-    const minor = eMinor(current) ? blocchi.find((n) => n.version === String(current)) : null;
+    const minor = riassunto === 0 && saltate[0] === sua && NOTES.find((n) => n.version === sua.riassume);
     return { punti, mese: punti.length && minor ? meseDi(minor.date) : '' };
   }
 
   global.SN_PATCH_NOTES = {
-    NOTES, SEGNALAZIONI_MAX, PUNTI_MAX, cmpVersion, since, countBehind, latestVersion, segnalazioniDi, segnalazioneValida,
-    apriValido, apriDi, riga, testo, impronta, fotografia, recap, riquadro,
+    NOTES, SEGNALAZIONI_MAX, PUNTI_MAX, cmpVersion, latestVersion, segnalazioniDi, segnalazioneValida,
+    apriValido, apriDi, riga, testo, impronta, riquadro,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
