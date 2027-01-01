@@ -2127,16 +2127,16 @@ test('#1994 — le graffe si aprono in un tempo che cresce con la lunghezza, non
   assert.equal(C.classify('git log --{{out}put=x,}', ctx), 1);
 });
 
-test('#1994.1 — una lunga catena che si passa $_ si misura in un tempo che cresce con la lunghezza', () => {
+test('#1994.1 — una lunga catena che si passa $_ si misura in un tempo che cresce con la lunghezza', async () => {
   for (const shell of ['bash', 'sh']) {
     const ctx = { cwd: '/home/u/proj', home: '/home/u', shell };
-    // Col conto rifatto a ogni `$_` le tre righe costavano quasi quattromila unità; lineari una ventina su Linux e
-    // quasi settanta sul Windows del cancello (#2652): il tetto sta in mezzo, lontano da tutti e due.
-    const c = costoInUnita(() => {
-      C.classify(`echo a; ${'git log $_; '.repeat(4000)}`, ctx);
-      C.classify(`echo a; ${'git log $_; '.repeat(12000)}`, ctx);
-      C.classify(`${'echo x || '.repeat(15)}echo a; ${'git log $_; '.repeat(12000)}`, ctx);
-    }, { tetto: 500 });
+    const catene = (n) => () => {
+      C.classify(`echo a; ${'git log $_; '.repeat(n)}`, ctx);
+      C.classify(`${'echo x || '.repeat(15)}echo a; ${'git log $_; '.repeat(n)}`, ctx);
+    };
+    // Dodici volte più lunga costa circa dodici volte tanto; col conto rifatto a ogni `$_`, un centinaio. Il costo di un
+    // comando solo cresce coi controlli che si aggiungono e non entra nel conto: un tetto in unità lo mangiava (#4533).
+    const c = await rapportoFraCosti(catene(1000), catene(12000), { tetto: 36, campioni: 2 });
     assert.ok(c.entro, `${shell}: ${c.come}`);
     // Dentro il tetto delle misure `$_` vale ancora il suo valore; oltre, la riga chiede.
     assert.equal(C.classify(`echo a; ${'git log $_; '.repeat(4000)}`, ctx), 1, shell);
