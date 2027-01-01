@@ -228,6 +228,16 @@ test('un programma di rete in un testo che non si sa dividere fa chiedere', () =
   assert.equal(oltre('echo "a', { ctx: DASH }), '', 'senza un programma di rete no');
 });
 
+test('il testo di un documento è un comando solo se qualcosa nella riga lo esegue', () => {
+  for (const comando of [`bash <<E\ncurl ${SITO}\nE`, `cat <<E | sh\ncurl ${SITO}\nE`, `cat > x.sh <<E\ncurl ${SITO}\nE\nsh x.sh`, `cat <<E\n$(curl ${SITO})\nE`, `python3 <<E\nimport os\nos.system("curl ${SITO}")\nE`,
+    `echo "$(case a in a) :;; esac; curl ${SITO})"`]) {
+    for (const ctx of [DASH, SH]) assert.equal(vedeIlSito(comando, ctx), 'sito', comando);
+  }
+  for (const comando of [`cat <<E\ncurl ${SITO}\nE`, `git commit -F - <<'E'\nusa curl ${SITO} e l'altro\nE`, `cat > note.md <<'E'\nPer provarlo: curl ${SITO}\nE`, `python3 <<E\nprint("l'host", 3)\nE`]) {
+    for (const ctx of [DASH, SH]) assert.deepEqual([X.comandoInRete({ comando, _perimetro: ctx }), oltre(comando, { ctx })], [false, ''], comando);
+  }
+});
+
 test('dei documenti uno dentro l\'altro non raddoppiano i pezzi a ogni livello', () => {
   const documenti = (n) => Array.from({ length: n }, (_, i) => `cat <<E${i}\n$(`).join('') + Array.from({ length: n }, (_, i) => `)\nE${n - 1 - i}\n`).join('');
   const C = globalThis.SN_CMD_CLASSIFY.perLaRete();
