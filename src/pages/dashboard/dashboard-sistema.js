@@ -694,6 +694,9 @@
   function apri(v, errore = null) {
     const x = voci[v];
     if (!x) return;
+    // La voce non si vede (tolta dalla griglia, o la barra è nascosta): il riquadro non avrebbe un posto, l'app sì.
+    const app = appDi(v);
+    if (app && !x.el.checkVisibility({ visibilityProperty: true })) { app.apri(); return; }
     apriBox(v, x.el);
     if (errore && box && box.errore) mostraErrore(box.errore, errore);
   }
