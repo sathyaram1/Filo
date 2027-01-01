@@ -146,6 +146,8 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
     'const MODULI = {',
   ];
   const rotti = [];
+  const righe = new Map();
+  let scritte = parti.length;
   for (const [chiave, src] of moduli) {
     parti.push(`// ${chiave.slice(1)}`);
     const corpo = chiave.endsWith('.json') ? `module.exports = ${inAscii(src.trim())};` : `\n${snellisci(src)}\n`;
