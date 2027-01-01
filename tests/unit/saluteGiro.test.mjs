@@ -85,7 +85,7 @@ beforeEach(async () => {
   for (const x of await Chats.list()) await Chats.remove?.(x.id);
   await Disco.remove(['filo_salute', 'filo_chats']);
   await St.updateSettings({ salute: { acceso: true, ogniGiorni: 7 }, security: { privacy: { livello: 'anticipo' } } });
-  rmSync(CUSTODIA, { recursive: true, force: true });
+  togliCartella(CUSTODIA);
   Salute._azzera();
   computer();
 });
