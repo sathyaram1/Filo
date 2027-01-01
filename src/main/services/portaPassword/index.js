@@ -362,15 +362,19 @@ class Giro {
   }
 
   async _scegliFile() {
-    const r = await electron().dialog.showOpenDialog(this.win, { title: 'Il file con le password', properties: ['openFile'], filters: [{ name: 'CSV', extensions: ['csv'] }] });
+    const g = this.guida;
+    if (g.sceglie) return;
+    g.sceglie = true;
+    const r = await electron().dialog.showOpenDialog(this.win, { title: 'Il file con le password', properties: ['openFile'], filters: [{ name: 'CSV', extensions: ['csv'] }] }).catch(() => null);
+    g.sceglie = false;
     const f = r && !r.canceled && r.filePaths && r.filePaths[0];
     if (f) await this._preso(f);
   }
 
   async _preso(file) {
-    const testo = typeof file === 'string' && path.isAbsolute(file) && /\.csv$/i.test(file) ? await raccolta().leggiScelto(file) : '';
+    const { testo, no } = typeof file === 'string' && path.isAbsolute(file) && /\.csv$/i.test(file) ? await raccolta().leggiScelto(file) : {};
     if (!this.guida) return;
-    if (!testo) { this._guida(`In quel file non trovo le password esportate da ${this.guida.b.nome}.`); return; }
+    if (!testo) { this._guida(no || `In quel file non trovo le password esportate da ${this.guida.b.nome}.`); return; }
     this.guida.scelto({ file, testo });
   }
 
