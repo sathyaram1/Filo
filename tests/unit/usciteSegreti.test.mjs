@@ -1925,7 +1925,7 @@ test('prima di leggere una scheda il main chiede a ogni frame quello che l’ute
 });
 
 test('i dati dell\'utente che la porta delle uscite riconosce sono quelli delle sezioni davanti al modello', () => {
-  require(join(ROOT, 'src', 'shared', 'trattoVivo.js'));
+  require(join(ROOT, 'src', 'shared', 'filoTrattoVivo.js'));
   const TV = globalThis.SN_TRATTO_VIVO;
   const dati = TV.datiDellUtente(TV.sezioniUtente({
     profilo: 'PROFILO UTENTE:\nIBAN IT60X0542811101000000123456', filo: 'ieri: codice fiscale RSSMRA85T10A562S',
