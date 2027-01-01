@@ -23,7 +23,8 @@
     lascia i due lati in `tests/.shots/confronto/`): di ogni oggetto aggiunto si dice cosa perde l'utente senza. Chi non
     ha risposta si toglie. Si confrontano col punto 6 della pagina di disegno, se c'è (controllo d).
 11. **Prove.** Le nuove rispettano `patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md`, e nessuna vecchia
-    resta rossa per un cambio voluto. `npm run test:importanti` è verde e sotto il tetto (l'elenco: CLAUDE.md § Verifica).
+    resta rossa per un cambio voluto. Un unit da solo si lancia con `npm run test:unit -- --solo <file>`, mai con
+    `node --test`: su codice vecchio può scrivere in produzione (#4027). `npm run test:importanti` è verde e sotto il tetto (l'elenco: CLAUDE.md § Verifica).
 12. **Chi decide.** Una scelta che il modello può fare col contesto non la fa il codice (`filo_design.txt` § CHI DECIDE),
     salvo le eccezioni scritte lì.
 
