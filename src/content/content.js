@@ -495,6 +495,7 @@
     // Impronte dei testi lunghi mandati al server: la risposta può rimetterli in un campo.
     const partiti = new Set();
     let ultimoMandato = null;
+    let ultimoSoloQui = false;
     let ultimeImpronte = '';
     let ultimoTocco = null;
     let rilettura = null;
