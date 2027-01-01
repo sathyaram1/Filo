@@ -27,8 +27,7 @@ async function saveOnboarding(state, { via = '' } = {}) {
 // contarla, e il modello non la propone.
 async function senzaPasswordDaPortare(state) {
   if (Onboarding.isTicked(state, 'password')) return state;
-  const c = require('./cassaforte').cassaforte();
-  if (require('./portaPassword').offerta() && c.stato().disponibile && !c.lista('accessi').length) return state;
+  if (require('./portaPassword').daProporre()) return state;
   return FiloMem.setOnboarding(Onboarding.tick(state, ['password']).state);
 }
 
