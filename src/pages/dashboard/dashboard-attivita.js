@@ -220,7 +220,7 @@
     const lista = (Array.isArray(voci) ? voci : []).filter((v) => {
       if (!v || !v.type) return false;
       const a = E.azioneRiaperta(v);
-      const suo = !!a && (RA.lezioneImparata(a) || RA.indirizzoFermato(a));
+      const suo = !!a && (RA.lezioneImparata(a) || RA.fermataDalGuardiano(a));
       if (suo) miei.push(a);
       return !suo;
     });
