@@ -34,7 +34,7 @@ async function prova(action, { livello = 'default', risposta = PASSA, costo = nu
 const LINUX = { cwd: '/home/mario', home: '/home/mario', win: false, shell: 'sh' };
 const WIN = { cwd: 'C:\\Users\\Mario', home: 'C:\\Users\\Mario', win: true, maiuscole: true, shell: 'powershell' };
 const comando = (c, p = LINUX) => ({ type: 'ESEGUI_COMANDO', comando: c, _perimetro: p });
-const bottone = (etichetta, genere, costo) => ({ type: 'CLICCA', rif: 1, _bersaglio: { sito: 'esempio.it', etichetta, genere, costo } });
+const bottone = (etichetta, genere, costo) => ({ type: 'CLICCA', rif: 1, _bersaglio: { sito: 'esempio.it', etichetta, genere, costo, incerto: genere === 'ignoto' } });
 const ESEGUE = ['conservativo', 'default', 'automatico'];
 
 test('ciò che si annulla con un gesto e ciò che si legge parte a ogni livello senza svegliare il guardiano', async () => {
