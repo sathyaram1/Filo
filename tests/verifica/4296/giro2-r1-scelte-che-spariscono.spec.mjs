@@ -23,6 +23,9 @@ for (const [cosa, html, gesto] of [
     <script>c.onclick=()=>{m.innerHTML='<ul role="listbox"><li role="option" id="x">Roma</ul>';m.querySelector('#x').onclick=()=>{c.textContent='Roma';v.value='RM';m.innerHTML=''}}</script>`,
   async (p) => { await p.locator('#c').click(); await p.locator('#x').click(); }],
   ['un interruttore disegnato dalla pagina', '<form><button type="button" id="x" role="switch" aria-checked="false" onclick="this.setAttribute(\'aria-checked\',\'true\')">Consenso</button></form>', clic],
+  ['un\'immagine incollata in un editor', '<div id="x" contenteditable style="width:300px;height:100px"></div>', incolla],
+  ['un allegato incollato', `<form><div id="x" tabindex="0" style="width:300px;height:100px">Incolla qui</div><ul id="l"></ul></form>
+    <script>addEventListener('paste',(e)=>{for(const f of e.clipboardData.files)l.innerHTML+='<li>'+f.name})</script>`, incolla],
 ]) {
   test(`r1 ferma l'aggiornamento: ${cosa}`, async ({ app, openTab, testServer }) => {
     const p = await testServer.openReady(openTab, `<title>Modulo</title>${html}`);
