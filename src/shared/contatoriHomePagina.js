@@ -47,6 +47,9 @@
   const ESITI_PROPOSTA = Object.freeze(['accettata', 'rifiutata', 'spenta_per_sempre', 'ignorata']);
   // Come si accetta la proposta dell'account email (src/main/propostaEmail.js).
   const COME_EMAIL = Object.freeze(['clic', 'tastiera', 'menu']);
+  // La salute del computer (#4268): quante volte proposta, accettata, annullata, e nient'altro.
+  const SALUTE = 'salute_computer';
+  const ESITI_SALUTE = Object.freeze(['mostrata', 'accettata', 'annullata']);
 
   const AUTOMATISMI = Object.freeze(['banner_cookie', 'zoom_ricordato', 'segnalazione_automatica', 'pubblicita_saltata']);
   // La pubblicità saltata non ha un ritorno: il suo conto dice solo se la funzione lavora.
