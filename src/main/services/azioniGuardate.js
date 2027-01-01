@@ -46,7 +46,7 @@ async function guarda(action, { ing, decidi, origine = 'chat', voci, segnale = n
   if (e.esito === 'passa') return { decisione: { ...decisione, risposta: 'si' } };
   // Il silenzio non è un sì, e non è un no: decide l'utente.
   if (e.esito === 'muto') return { decisione: daChiedere(decisione, origine, riga) };
-  if (!ricordo && (senzaUtente(origine) || contaBlocco({ posto, domanda }) > 1)) return { decisione: daChiedere(decisione, origine, riga) };
+  if (!ricordo && (senzaUtente(origine) || contaBlocco({ posto, domanda, insiste }) > 1)) return { decisione: daChiedere(decisione, origine, riga) };
   return { fermo: { executed: false, kept: false, output: { blocked: 'guardiano', motivo: e.motivo, ...(ricordo ? { ricordo } : {}) } } };
 }
 
