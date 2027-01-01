@@ -104,8 +104,8 @@ function compattato(incognito) {
   return s && s.a ? { da: s.da, a: s.a } : null;
 }
 
-// Un'azione che ha portato testo di altri: chi compatta non ne vede il testo (SPEC-CONTESTO § Il sospetto non passa nel
-// riassunto).
+// Un'azione che ha portato testo di altri: chi compatta non ne vede il testo (SPEC-CONTESTO
+// § Il testo di altri non passa nel riassunto).
 const daAltri = (a) => globalThis.SN_URL_EXFIL.contestoDaAzioni([a]).nonFidato;
 
 // I messaggi del filo che il tratto può ancora avere davanti e non sono compattati, in ordine di tempo.
