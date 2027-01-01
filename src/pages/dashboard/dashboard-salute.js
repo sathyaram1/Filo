@@ -92,6 +92,23 @@
     return a ? `${a.testo}${a.ora ? ` · ${a.ora}` : ''}${v.interrotto && v.stato === 'ferma' ? '. Filo si è chiuso prima della fine.' : ''}` : v.dopoAnnulla || '';
   }
 
+  // I programmi dubbi: nessuno è già scelto, e finché non se ne sceglie uno il pulsante non si preme.
+  function scelte(v) {
+    const box = el('div', 'dash-salute-scelte');
+    for (const x of v.scelte) {
+      const r = el('label', 'dash-salute-riga');
+      Object.assign(r.dataset, { salute: v.id, voce: x.id, nome: x.nome, tipo: 'programma', menu: '', motivo: x.motivo, spiega: x.spiega });
+      r.draggable = true;
+      r.title = x.spiega || x.nome;
+      const c = el('input');
+      Object.assign(c, { type: 'checkbox', value: x.id });
+      r.append(c, el('span', 'dash-salute-nome', x.nome), el('span', 'dash-salute-motivo', x.motivo));
+      box.append(r);
+    }
+    return box;
+  }
+  const scelti = (st) => [...(st.scelte ? st.scelte.querySelectorAll('input:checked') : [])].map((c) => c.value);
+
   function disegna(bolla) {
     const st = bolle.get(bolla);
     const v = st && st.vista;
