@@ -257,7 +257,6 @@ test('una risposta in un forum con l\'area chiamata «text» è un invio; una ri
   try {
     await home(app);
     await guardianoPassa(app);
-      await livelloAutonomia(app, 'automatico');
     const forum = `${s.base}/forum`;
     await aperta(app, forum);
     expect((await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url: forum, elemento: 1, testo: 'Ottima idea' })).executed).toBe(true);
