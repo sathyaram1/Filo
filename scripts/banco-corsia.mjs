@@ -182,23 +182,6 @@ function chiamataVera(chiave) {
   };
 }
 
-function scritturaVera(chiave) {
-  return async (model, messages) => {
-    const t0 = performance.now();
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${chiave}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, messages, max_tokens: 300, reasoning: { enabled: false }, provider: { ignore: IGNORA, zdr: true, sort: 'latency' }, usage: { include: true } }),
-    });
-    const corpo = await res.text();
-    const ms = Math.round(performance.now() - t0);
-    if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}: ${corpo.slice(0, 300)}`), { status: res.status });
-    const j = JSON.parse(corpo);
-    const costo = Number(j.usage && j.usage.cost);
-    return { testo: String(j.choices?.[0]?.message?.content || ''), ms, costoUsd: Number.isFinite(costo) ? costo : null };
-  };
-}
-
 async function main() {
   const arg = process.argv.slice(2);
   const opzione = (nome) => { const i = arg.indexOf(nome); return i >= 0 ? arg.splice(i, 2)[1] : null; };
