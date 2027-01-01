@@ -94,8 +94,8 @@ Il codice toccato si **esegue** e se ne osserva l'esito:
 - **UI o flusso**: usalo in Filo, con lo spec dell'area (`npx playwright test tests/<feature>.spec.mjs`) o uno usa e getta
   (`tests/_audit-<cosa>.spec.mjs`, ignorato da git);
 - **modifica visiva**: in più `npm run test:shoot -- "<scenario>"`, e GUARDA lo screenshot;
-- **prima di consegnare**: `npm run finish:check` (unit, prove importanti, spec che passano dalle funzioni cambiate:
-  l'elenco intero è `node scripts/mappa-prove.mjs`; in routine solo alla prima consegna: gli altri ruoli dicono le loro
+- **prima di consegnare**: `npm run finish:check` (unit, prove importanti, circa 20 minuti degli spec più vicini
+  alle righe cambiate: l'elenco intero è `node scripts/mappa-prove.mjs`; in routine solo alla prima consegna: gli altri ruoli dicono le loro
   prove), e i criteri di **`routines/roles/_criteri-verifica.md`** applicati da te. L'elenco delle prove importanti lo
   cambiano solo l'owner e il manutentore. La suite completa gira in GitHub: non la lancia nessuno.
 
