@@ -92,6 +92,14 @@ test('uno script rotto si vede, col nome e la riga', { skip: salta }, () => {
   for (const e of errori) assert.match(e, /^rotto, riga 2: \S/);
 });
 
+// #4269: dentro 255, «non si sa», c'è anche il segno di «senza batteria», e da lì un BIOS partirebbe senza caricatore.
+test('una batteria che Windows non sa leggere non passa per un computer senza batteria', { skip: salta }, () => {
+  const stato = (carica, linea) => lancia(`${Offerte.PS_COMUNI}
+$c = Corrente @{ BatteryChargeStatus = ${carica}; PowerLineStatus = '${linea}'; BatteryLifePercent = 1 }
+if ($null -eq $c) { 'ignoto' } else { [string]$c.batteria + ' ' + [string]$c.collegata }`);
+  assert.deepEqual([stato(255, 'Offline'), stato(128, 'Online'), stato(8, 'Offline')], ['ignoto', 'False True', 'True False']);
+});
+
 test('Windows: il PowerShell di serie compila il C# di ogni script', { skip: !WINDOWS && 'serve il PowerShell di Windows: lo compila GitHub' }, () => {
   const pezzi = new Map();
   for (const [nome, s] of Object.entries(SCRIPT)) for (const cs of csharpDi(s)) if (!pezzi.has(cs)) pezzi.set(cs, nome);
