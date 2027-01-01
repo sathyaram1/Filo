@@ -110,7 +110,13 @@ function classeDi(parole) {
     if (n === 'git') { const { sub } = globalThis.SN_CMD_PARTI.gitParti(parole.slice(i)); return !sub || GIT.has(sub) ? 'qui' : ''; }
     if (SYNC_SCARICA.test(n) && resto[0] === 'sync') return 'qui';
     if (COSTRUISCONO.has(n)) return intera(INTERA) || intera(LANCIANO_ALTRI) ? '' : 'qui';
-    if (QUI.has(n) || (CMDLET.test(n) && !CMDLET_NO.test(n))) return 'qui';
+    // `start vercel` lancia vercel; `start lettera.docx` apre un file.
+    if (/^(?:start|start-process|saps)$/.test(n)) {
+      const k = resto.findIndex((t) => t && !/^(?:-|\/\w+$)/.test(t));
+      return k < 0 || /[\\/.:]/.test(resto[k]) ? 'qui' : una({ nome: nome(resto[k]), i: i + 1 + k });
+    }
+    const L = globalThis.SN_COMANDI_LOCALI;
+    if (QUI.has(n) || L.EDITOR.test(n) || L.APPUNTI.programmi.test(n) || (CMDLET.test(n) && !CMDLET_NO.test(n))) return 'qui';
     if (globalThis.SN_CMD_PARTI.NOMI_RETE.has(n) || SCARICANO.test(n)) return 'sta';
     if (ESEGUONO_TESTO.test(n)) return 'sta';
     // `docker ps`, `gh pr list`: chi chiede un elenco non manda la cartella in cui sta.
