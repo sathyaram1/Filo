@@ -46,7 +46,8 @@ chiusa: `node scripts/routine-channel.mjs deliver piano --piano <file.md>`.
 ## Il lavoro
 
 Chiudi l'obiettivo, tutte le porte della stessa causa e ciò che la richiesta implica. Un difetto diverso o una funzione che
-nessuno ha chiesto non entrano: ogni aggiunta va verificata e può portare difetti suoi. Li scrivi nel report. La prova resta solo se passa il criterio 11, in `tests/<feature>.spec.mjs` o `tests/unit/`, non in `tests/verifica/`, che è di
+nessuno ha chiesto non entrano: ogni aggiunta va verificata e può portare difetti suoi. Li scrivi nel report. La
+prova resta solo se passa il criterio 11, in `tests/<feature>.spec.mjs` o `tests/unit/`, non in `tests/verifica/`, che è di
 chi verifica. Prima di consegnare applica tu i criteri della verifica:
 
 <!-- includi: _criteri-verifica.md -->
