@@ -928,7 +928,8 @@
   // `pagina` = { testo, host } che l'agente ha davanti; `letti` = [{ valore, regola, fonte }] estratti da
   // ciò che ha letto prima; `parole` = ciò che l'utente ha scritto (un codice suo passa). `memoria`, `daPagina` e
   // `domanda` (le parole di adesso, dentro `parole`) servono all'OK in più di #587. `letto` = il comando già letto con la
-  // shell che lo eseguirà (SN_INDIRIZZI_COMANDO.leggi). Torna { blocca, frase } oppure { exfil, reason }.
+  // shell che lo eseguirà (SN_INDIRIZZI_COMANDO.leggi). Torna { blocca, frase } oppure { exfil, reason }; un segreto letto
+  // porta tutti e due, con `letto`: vero.
   function valutaUscita(action, {
     segreti = [], azioni = [], pagina = null, letti = [], parole = '', memoria = '', daPagina = false, domanda = '', letto = null,
   } = {}) {
