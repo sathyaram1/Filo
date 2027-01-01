@@ -24,15 +24,15 @@
   const NON_LETTE = new Set(['select', 'function', 'coproc', 'foreach', 'repeat', 'end']);
   const NEL_CALCOLO = /[\d\s+\-*/%()]/;
 
-  // `dash`: /bin/sh di Debian e Ubuntu, che di bash non conosce `$'…'`, `[[`, `&>`, `<<<`, `<(…)`.
-  // `zsh`: dopo il nome di una variabile `:h` ne cambia il valore e `[…]` calcola; `>&2-` scrive nel file `2-`.
+  // `dash`: /bin/sh di Debian e Ubuntu, che di bash non conosce `$'…'`, `[[`, `&>`, `<<<`, `<(…)`. `sostituito`: il testo sta
+  // dentro `$(…)`, `<(…)` o fra accenti.
   class Lettore {
-    constructor(testo, { dash = false, zsh = false, prof = 0, commenti = [] } = {}) {
+    constructor(testo, { dash = false, prof = 0, commenti = [], sostituito = false } = {}) {
       if (prof > PROF_MAX) no();
       this.s = testo;
       this.i = 0;
       this.dash = dash;
-      this.zsh = zsh;
+      this.sostituito = sostituito;
       this.prof = prof;
       this.aperti = 0;
       this.documenti = [];
