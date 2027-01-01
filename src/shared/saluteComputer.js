@@ -289,7 +289,11 @@
     const fa = [piano.libera ? `libero ${v.LIBERA}` : '', spegne].filter(Boolean).join(' e ');
     const causa = fermiPerSpazio(lettura) ? ' e gli aggiornamenti di Windows non trovano posto' : '';
     const primo = stretto(lettura.disco) ? `Il disco è quasi pieno, restano ${v.LIBERI} liberi${causa}.`
-      : piano.avvii ? `All'accensione partono da soli ${v.TOTALE_AVVII} programmi, più di quelli che ti servono.` : '';
+      : piano.avvii ? `All'accensione partono da soli ${v.TOTALE_AVVII} programmi, più di quelli che ti servono.` : SS().motivo(piano.voci, lettura);
+    if (suoi.length) {
+      const tutto = [piano.libera ? `libero ${v.LIBERA}` : piano.dopo ? `metto da parte ${peso(piano.dopo)} di file che non servono più` : '', spegne, ...suoi].filter(Boolean);
+      return [primo, `Se vuoi ${tutto.length > 1 ? `${tutto.slice(0, -1).join(', ')} e ${tutto[tutto.length - 1]}` : tutto[0]}: ecco *l'elenco*. Ci metto ${v.TEMPO}.`].filter(Boolean).join(' ');
+    }
     const cosa = file ? '*quello che non serve più*' : '*questi programmi*';
     const secondo = fa ? `Se vuoi ${fa}: ${file && piano.avvii ? 'ecco ' : 'sono '}${cosa}. Ci metto ${v.TEMPO}, e intanto puoi usare il computer.`
       : `Se vuoi metto da parte *quello che non serve più*, ${peso(piano.dopo)}. Ci metto ${v.TEMPO}.`;
