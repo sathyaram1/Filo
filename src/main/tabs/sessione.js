@@ -204,8 +204,8 @@ class SessioneSchede {
   }
 
   // Ritorna false se non c'era niente da ripristinare: allora il chiamante apre
-  // una scheda vuota.
-  async restoreSession() {
+  // una scheda vuota. `comeEra`: il segno di un aggiornamento fatto da solo (riaperturaDopoAggiornamento.js).
+  async restoreSession({ comeEra = null } = {}) {
     if (this.incognito) return false; // incognito: nessuna sessione da ripristinare
     await this._preferenzaAnteprime;
     const t0 = Date.now();
