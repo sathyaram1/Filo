@@ -150,9 +150,10 @@ function normalizza(p) {
     amministratore: p.amministratore === true,
     tentativi: intero(p.tentativi),
     falliti: Math.min(intero(p.falliti), intero(p.tentativi)),
-    // Da quando è pronta, e se a computer fermo si è già provato a installarla (#4296).
+    // Da quando è pronta, se a computer fermo si è già provato a installarla, e se l'utente ha detto di no (#4296).
     ...(intero(p.dal) ? { dal: intero(p.dal) } : {}),
     ...(p.daFermo === true ? { daFermo: true } : {}),
+    ...(p.rifiutata === true ? { rifiutata: true } : {}),
   };
 }
 
