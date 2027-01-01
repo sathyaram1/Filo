@@ -45,7 +45,7 @@ test('il pezzo pericoloso si vede dovunque stia', () => {
     'GIT_PAGER=./x git log', 'x=rm; $x y', 'test -v "a[\\$(rm x)]"']);
   chiedono([bash, zsh], ['cat <(rm x)', "$'rm' x", '[[ a -eq "b[$(rm x)]" ]]']);
   // Per dash `&>` manda a parte il primo comando e ne lancia un altro; per zsh `2-` è un file, e la graffa finisce la riga.
-  chiedono([sh], ['ls x &>/dev/null sh y.sh']);
+  chiedono([sh], ['ls x &>/dev/null sh y.sh', 'ls\n$_ ./x']);
   chiedono([zsh], ['ls >&2-', 'ls a}\\\n ./x']);
 });
 
