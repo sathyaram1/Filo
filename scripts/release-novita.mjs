@@ -180,16 +180,31 @@ function testoDelBlocco(blocco, rientro) {
 const canonico = (v) => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x)
   ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x));
 
+const confronta = (a, b) => {
+  const [x, y] = [a, b].map((v) => String(v).split('.').map(Number));
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+};
+const MINOR_RE = /^\d{1,4}\.\d{1,4}\.0$/;
+
+/** I punti come li tiene il blocco: ognuno con la sua importanza, se il redattore l'ha data (un numero da 1 a 5 per punto). */
+function conImportanza(punti, importanza) {
+  if (!Array.isArray(importanza) || importanza.length !== punti.length || !importanza.every((n) => Number.isInteger(n) && n >= 1 && n <= 5)) return punti;
+  return punti.map((p, i) => ({ ...(typeof p === 'string' ? { testo: p } : p), importanza: importanza[i] }));
+}
+
 /**
- * Il testo di patchNotes.js con le riscritture `tutte` messe nei loro blocchi. Il risultato si rilegge: se il registro
- * non torna esattamente quello atteso, non si scrive niente. → { ok, testo, applicate, saltate } | { ok:false, reason }. PURA.
+ * Il testo di patchNotes.js con le consegne `tutte` messe nei loro blocchi. Con `versione`, quella che si costruisce, una
+ * versione uscita senza righe sue riceve un blocco per i suoi punti. Il risultato si rilegge: se il registro non torna
+ * esattamente quello atteso, non si scrive niente. → { ok, testo, applicate, saltate } | { ok:false, reason }. PURA.
  */
-export function applicaNovita(sorgente, tutte) {
+export function applicaNovita(sorgente, tutte, { versione: costruita = '' } = {}) {
   const s = String(sorgente);
   const letto = leggiNote(s);
   if (!letto) return { ok: false, reason: 'il registro delle novità di questo albero non si legge' };
   const attese = letto.note.slice();
+  const qui = new Set(letto.note.flatMap((b) => [...((b && b.features) || []), ...((b && b.fixes) || [])]).map(impronta));
   const cambi = [];
+  const nuovi = [];
   const saltate = [];
   for (const t of Array.isArray(tutte) ? tutte : []) {
     const versione = String((t && t.versione) || '');
