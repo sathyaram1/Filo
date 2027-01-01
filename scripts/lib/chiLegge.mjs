@@ -180,7 +180,7 @@ function leggiFile(testo, nomeFile, ts) {
     } else if ((ts.isBindingElement(p) || ts.isImportSpecifier(p)) && (p.propertyName || p.name) === id) {
       let su = p;
       while (ts.isBindingElement(su)) su = su.parent.parent;
-      if (!daFuori || ts.isArrayBindingPattern(p.parent) || ts.isParameter(su)) return null;
+      if (!daFuori || ts.isArrayBindingPattern(p.parent) || ts.isParameter(su)) return false;
       return ts.isIdentifier(p.name) ? { altro: p.name } : daVincolo(p.name, chiavi);
     } else if (daFuori || (p.name === id && !ts.isShorthandPropertyAssignment(p)) || ts.isExportSpecifier(p)) return null;
     if (!chiavi) return { come: 'nome' };
