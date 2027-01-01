@@ -370,11 +370,6 @@
       const { immagini, riferimenti } = allegati;
       const schede = gettoni ? gettoni.schede() : [];
       // Un riferimento trascinato porta il testo intero dell'elemento, che può citare altri: conta come incollato.
-      if (testoDiAltri || immagini.length || riferimenti.length) {
-        try {
-          Promise.resolve(chrome.runtime.sendMessage({ type: MSG.FILO_AIUTO_TESTO_DI_ALTRI, immagini: !testoDiAltri && !riferimenti.length })).catch(() => {});
-        } catch (_) {}
-      }
       const incollato = testoDiAltri || riferimenti.length > 0;
       testoDiAltri = false;
       ta.value = '';
