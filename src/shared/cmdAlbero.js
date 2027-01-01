@@ -635,7 +635,21 @@
       if (n.tipo !== 'semplice') return null;
       return n.comando && !n.rimandi.length && n.assegna.every((a) => DI_LINGUA.test(a.nome) && !listeNelle([a.parola]).length) ? n.comando : n.testo;
     };
+    // Le righe di un ciclo, dal posto `da` in poi, una volta per giro, ognuna col suo valore.
+    const ripeti = (n, da) => {
+      const corpo = righe.splice(da);
+      const voci = n.tipo === 'per' ? vociScritte(n) : [];
+      if (!voci || (voci.length || giri) * corpo.length > RIGHE_MAX) { nota = false; righe.push(...corpo); return; }
+      const nome = new RegExp(String.raw`\$(?:\{${n.nome}\}|${n.nome}(?!\w))`, 'g');
+      for (let k = 0; k < (voci.length || giri); k += 1) {
+        const suo = `${n.nome}__${cicli.size}`;
+        if (voci.length) cicli.set(suo, [voci[k]]);
+        for (const r of corpo) righe.push(voci.length ? r.replace(nome, () => `$${suo}`) : r);
+      }
+    };
     const scendi = (lista, prima, dopo) => {
+      // Un `cd` dopo `&&` o `||` può non partire, e chi viene dopo la catena parte lo stesso.
+      if (lista.some((v, i) => i && v.op !== ';' && spostano([v]) && lista.slice(i + 1).some((w) => w.op !== '&&'))) aTratti = true;
       for (const { tubo } of lista) {
         tutti.push(...tubo);
         const testi = tubo.map(testoDi);
