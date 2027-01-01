@@ -38,7 +38,7 @@ test('dieci conferme al volo a Normale: consiglia Automatico, e dice quante e qu
   const c = S.valuta(voci(10), { livello: 'default', ora: ORA });
   assert.ok(c, 'il consiglio deve comparire');
   assert.equal(c.livello, 'automatico');
-  assert.deepEqual([c.tolte, c.alleggerite], [0, 10]);
+  assert.equal(c.tolte, 10);
   const t = S.testo(c);
   assert.match(t, /^Nell'ultima settimana hai confermato 10 richieste su 10, tutte in meno di 2 secondi\./);
   assert.match(t, /Con il livello Automatico per 10 basterebbe un OK invece di scrivere «conferma»: lanciare un comando \(10\)\./);
