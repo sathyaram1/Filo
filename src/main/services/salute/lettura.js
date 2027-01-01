@@ -155,7 +155,7 @@ function conUltimoUso(programmi, uso) {
   for (const u of uso) { const n = File.nomeProcesso(u.nome); if (n && (per.get(n) || 0) < u.quando) per.set(n, u.quando); }
   return programmi.map((p) => {
     const exe = /([^\\/]+\.exe)/i.exec(p.icona || '');
-    return { nome: p.nome, versione: p.versione || '', ultimoUso: (exe && per.get(File.nomeProcesso(exe[1]))) || null };
+    return { ...(p.chiave ? { id: idDi(p) } : {}), nome: p.nome, versione: p.versione || '', ultimoUso: (exe && per.get(File.nomeProcesso(exe[1]))) || null };
   });
 }
 
