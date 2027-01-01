@@ -108,6 +108,8 @@ function InTempo([string]$codice, $dati, [int]$secondi) {
   $fine = (Get-Date).AddSeconds($secondi)
   while (-not $h.IsCompleted) {
     if ((Get-Date) -gt $fine) {
+      # Chi sta ancora scaricando, quando finisce non comincia a installare dopo che si è andati avanti.
+      $s.basta = $true
       if ($s.fase -eq 'installa') { $script:aperto = $h; return @{ ok = $false; causa = 'occupato' } }
       return @{ ok = $false; causa = 'tempo' }
     }
