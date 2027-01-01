@@ -219,10 +219,11 @@
     let motivo = costo === 0 ? '' : det.motivoCosto || det.motivo;
     let pezzo = (det.motivoCosto ? det.pezzoCosto : det.pezzo) || '';
     const sale = (r) => { if (r.costo > costo) { costo = r.costo; motivo = r.motivo; pezzo = r.pezzo || ''; } };
-    sale(P.redirezioni(testo, c, note));
+    // Una lettura non scrive: un `>` lì dentro è testo.
+    if (det.level > 1) sale(P.redirezioni(posix ? P.scrittureDi(testo, c) : testo, c, note));
     sale(P.scrittureNet(testo, c, note));
-    sale(P.costoScaricaELancia(testo, c));
-    sale(P.costoSpedizioniDalTesto(testo, c));
+    sale(P.costoScaricaELancia(righe, c));
+    sale(P.costoSpedizioniDalTesto(righe, c));
     // Le porte d'ingresso che possono nascere senza essere nominate (#3461). Il loro perché vale più di un file sostituito.
     const porte = P.costoDellePorte(testo, c);
     if (porte.motivo === P.MOTIVI_COSTO.ingresso && motivo === P.MOTIVI_COSTO.sovrascriveIgnoto) motivo = porte.motivo;
