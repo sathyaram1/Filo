@@ -451,19 +451,19 @@ test('nel benvenuto il livello di autonomia si sceglie con un clic, e il clic è
   });
   const scelta = await chiediAutonomia(page, app);
   const livelli = scelta.locator('.dash-autonomia-livello');
-  await expect(livelli).toHaveText(['Conservativo', 'Normale', 'Automatico']);
+  await expect(livelli).toHaveText(['Prudente', 'Normale', 'Automatico']);
   await expect(scelta.locator('.dash-autonomia-livello.scelto')).toHaveText('Normale');
   await expect(scelta.locator('.dash-autonomia-frase')).toHaveText(/ti chiede prima di ciò che dura o non si disfa/);
   expect((await onbState(app)).done).toBe(false);
   expect((await onbState(app)).ticked).not.toContain('autonomia');
 
-  await livelli.filter({ hasText: 'Conservativo' }).hover();
+  await livelli.filter({ hasText: 'Prudente' }).hover();
   await expect(scelta.locator('.dash-autonomia-frase')).toHaveText(/Senza chiederti fa solo quello che resta in chat/);
   await page.screenshot({ path: 'tests/.shots/1188-scelta-autonomia-chiaro.png' }).catch(() => {});
 
   // Abbassare non chiede niente: il livello si salva e la scelta parte come risposta.
   await queueChat(app, { text: 'Va bene, ti chiedo prima di quasi tutto. Buon lavoro, Anna.', actions: [{ type: 'ONBOARDING', spunta: ['autonomia'] }] });
-  await livelli.filter({ hasText: 'Conservativo' }).click();
+  await livelli.filter({ hasText: 'Prudente' }).click();
   await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
   await expect.poll(() => livelloAutonomia(app), { timeout: 10_000 }).toBe('conservativo');
   await expect(bolleUtente(page).last()).toHaveText('Scelgo Conservativo.');
@@ -494,7 +494,7 @@ test('nel benvenuto alzare l’autonomia vuole «conferma», e la scelta resta d
 
   // Una bozza nella casella è dell'utente: il clic cambia il livello ma non la manda via.
   await page.locator('#input').fill('aspetta, ci penso');
-  await livello('Conservativo').click();
+  await livello('Prudente').click();
   await expect.poll(() => livelloAutonomia(app), { timeout: 10_000 }).toBe('conservativo');
   await expect(page.locator('#input')).toHaveValue('aspetta, ci penso');
   await expect(bolleUtente(page)).toHaveCount(utentiPrima);
@@ -516,14 +516,14 @@ test('nel benvenuto alzare l’autonomia vuole «conferma», e la scelta resta d
   const prefs = await openTab('filo://preferences/preferences.html');
   await prefs.locator('label:has(#autonomia-conservativo)').click();
   await expect.poll(() => livelloAutonomia(app), { timeout: 10_000 }).toBe('conservativo');
-  await expect(scelta.locator('.dash-autonomia-livello.scelto')).toHaveText('Conservativo');
+  await expect(scelta.locator('.dash-autonomia-livello.scelto')).toHaveText('Prudente');
 
   // Riaperta l'intervista, la scelta è ancora sotto la domanda; un clic adesso cambia il livello e basta.
   await page.reload();
   await page.waitForLoadState('domcontentloaded');
   const ripresa = page.locator('.dash-bubble-filo', { hasText: 'quanto vuoi che faccia da solo' }).locator('.dash-autonomia-scelta');
   await expect(ripresa).toBeVisible({ timeout: 15_000 });
-  await expect(ripresa.locator('.dash-autonomia-livello.scelto')).toHaveText('Conservativo');
+  await expect(ripresa.locator('.dash-autonomia-livello.scelto')).toHaveText('Prudente');
   const utentiDopo = await bolleUtente(page).count();
   await ripresa.locator('.dash-autonomia-livello', { hasText: 'Normale' }).click();
   await expect(page.locator(CONFIRM_HOST)).toBeVisible();
@@ -561,7 +561,7 @@ test('nel benvenuto la scelta dell’autonomia resta a schermo finché l’utent
 
   // Il clic è la risposta: da lì Filo spunta e l'intervista lascia il posto alla home.
   await queueChat(app, { text: 'Va bene così.', actions: [{ type: 'ONBOARDING', spunta: ['autonomia'] }] });
-  await scelta.locator('.dash-autonomia-livello', { hasText: 'Conservativo' }).click();
+  await scelta.locator('.dash-autonomia-livello', { hasText: 'Prudente' }).click();
   await expect.poll(() => livelloAutonomia(app), { timeout: 10_000 }).toBe('conservativo');
   await expect(bolleUtente(page).last()).toHaveText('Scelgo Conservativo.');
   await expect(page.locator('body')).toHaveAttribute('data-state', 'home', { timeout: 40_000 });
@@ -584,8 +584,8 @@ test('nel benvenuto lungo, il cursore fermo su un livello non fa saltare la scel
   await page.waitForTimeout(1500);
   const altezza = async () => Math.round((await scelta.boundingBox()).height);
   const ferma = await altezza();
-  const bottone = scelta.locator('.dash-autonomia-livello', { hasText: 'Conservativo' });
-  for (const nome of ['Conservativo', 'Automatico']) {
+  const bottone = scelta.locator('.dash-autonomia-livello', { hasText: 'Prudente' });
+  for (const nome of ['Prudente', 'Automatico']) {
     await scelta.locator('.dash-autonomia-livello', { hasText: nome }).hover();
     await expect(scelta.locator('.dash-autonomia-frase')).not.toHaveText(/ti chiede prima di ciò che dura o non si disfa/);
     expect(await altezza(), `il passaggio su ${nome} non cambia l'altezza della scelta`).toBe(ferma);
