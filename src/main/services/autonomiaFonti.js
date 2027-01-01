@@ -118,15 +118,19 @@ Compattazione.suCompattazione(({ incognito }) => {
   }
 });
 // Le risposte di altre conversazioni che il tratto o un ricordo portano non sono una lettura di questa (#1508.1).
-async function segnaFonteLetta(chatId, fontiLette, action) {
+async function segnaFonteLetta(chatId, fontiLette, action, { giaVista = false } = {}) {
   const Levels = globalThis.SN_ACTION_LEVELS;
-  await segnaFonte(chatId, fontiLette, Levels && Levels.fonteDi(globalThis.SN_PRUDENZA.senzaEreditate(action)));
+  await segnaFonte(chatId, fontiLette, Levels && Levels.fonteDi(globalThis.SN_PRUDENZA.senzaEreditate(action)), { giaVista });
 }
-async function segnaFonte(chatId, fontiLette, f) {
+// Letta di nuovo, una fonte prende l'ora nuova: la prudenza dura dall'ultima lettura (D-556). `giaVista`: un esito di prima
+// ancora davanti al modello, che non è una lettura. Entro un'ora la differenza non conta, e l'archivio non cresce.
+const STESSA_LETTURA_MS = 60 * 60 * 1000;
+async function segnaFonte(chatId, fontiLette, f, { giaVista = false } = {}) {
   if (!f || !Array.isArray(fontiLette)) return;
   const voce = { classe: f.classe, campo: f.campo || null, chiave: String(f.chiave || ''), motivo: String(f.motivo || ''), ts: new Date().toISOString() };
-  if (fontiLette.some((x) => x && x.chiave === voce.chiave && x.classe === voce.classe)) return;
-  fontiLette.push(voce);
+  const gia = fontiLette.find((x) => x && x.chiave === voce.chiave && x.classe === voce.classe);
+  if (gia && (giaVista || Date.now() - Date.parse(gia.ts) < STESSA_LETTURA_MS)) return;
+  if (gia) gia.ts = voce.ts; else fontiLette.push(voce);
   if (chatId && FiloChats && FiloChats.segnaFonti) {
     try { await FiloChats.segnaFonti(chatId, [voce]); } catch (e) { console.warn('[Filo] fonte della chat non archiviata:', e?.message || e); }
   }
