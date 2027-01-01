@@ -47,5 +47,7 @@ export function leggiConsegna(file, root, { prova = null, percorsi = null, log =
     if (esito.errore) return { errore: `la prova dei test nuovi non è riuscita: ${esito.errore}` };
   }
   log(testoDelRamo(esito));
+  // A metà si consegna solo se la sessione si spegne: chi ha ancora tempo finisce la prova (#4550).
+  if (esito.aMeta === 'lancio') return { errore: testoAMeta(esito) };
   return { ok: true, consegna: { versione: C.VERSIONE, ...c, provaTest: esito } };
 }
