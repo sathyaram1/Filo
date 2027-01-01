@@ -40,7 +40,7 @@ test('le letture comuni partono da sole su ogni piattaforma', () => {
 test('una lettura resta una lettura dentro ogni costrutto della shell', () => {
   libere(POSIX, ['ls\npwd', 'ls\\\n -la', '# cosa\nls', 'echo `pwd`', 'echo "ciao $(pwd)"', '{ ls; pwd; }', '! test -f a', 'ls &', 'cat < a.txt',
     'cat <<EOF\nciao; rm x\nEOF', 'for f in a.txt b.txt; do cat "$f"; done', 'if [ -f a ]; then cat a; else echo no; fi',
-    'case a in a) ls;; *) pwd;; esac', 'LC_ALL=C ls', 'echo $((1+2))', 'x=a.txt; cat "$x"', 'echo "a > b; rm x"', '(cd src && ls)']);
+    'case a in a) ls;; *) pwd;; esac', 'LC_ALL=C ls', 'cat "Schermata 10.30\u202fAM.txt"', 'echo $((1+2))', 'x=a.txt; cat "$x"', 'echo "a > b; rm x"', '(cd src && ls)']);
   libere([bash], ['[[ -d src ]]', 'cat <<< ciao']);
 });
 
