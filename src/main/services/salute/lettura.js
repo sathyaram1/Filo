@@ -207,4 +207,4 @@ async function cambiaAvvio(v, acceso, prima) {
   return u.primo('fatto') === '1' ? { ok: true, prima: u.primo('prima') || '' } : { ok: false, causa: 'permesso' };
 }
 
-module.exports = { leggi, processi, disco, programmi, avvii, cambiaAvvio, scripts, _prove: { conUltimoUso } };
+module.exports = { leggi, processi, disco, programmi, avvii, cambiaAvvio, scripts, PS_PARTI, _prove: { conUltimoUso } };
