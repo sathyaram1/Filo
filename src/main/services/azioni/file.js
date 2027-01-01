@@ -152,8 +152,7 @@ async function azioneCercaDocumenti(action, { confirmed, avanzamento, segnale, d
     output: {
       cercato: cosa,
       cartella,
-      risultati,
-      scaricato: risultati.some((x) => x.scaricato),
+      risultati: r.risultati,
       indice: r.indice,
       fermata: !!r.fermata,
       cartellaMancante: r.cartellaMancante || '',
