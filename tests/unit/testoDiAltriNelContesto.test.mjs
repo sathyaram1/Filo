@@ -46,6 +46,7 @@ test('ogni sezione dello STATO col testo di altri lo dichiara con la sua fonte, 
   }
   // Senza testo di altri niente: le righe di Filo non accendono niente.
   assert.equal(sezione({ sistema: { bluetooth: { acceso: true, dispositivi: [] }, batteria: { livello: 50 } } }, 'SISTEMA').daFuori, undefined);
+  assert.equal(sezione({ avvisi: [avviso({ tipo: 'soglia', livello: 20 })] }, 'AVVISI SULLO SCHERMO').daFuori, undefined);
   assert.equal(sezione({}, 'PROCESSI ATTIVI').daFuori, undefined);
   assert.equal(sezione({}, 'NOTIFICHE NON GESTITE').daFuori, undefined);
   assert.equal(esce([]).blocca, false, 'senza il testo di altri il codice non è letto da nessuna parte');
