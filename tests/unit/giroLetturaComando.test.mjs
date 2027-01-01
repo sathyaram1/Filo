@@ -215,8 +215,8 @@ test('Haiku lanciato dal comando è un indizio: archivia la verifica dell\'agent
       { numero: '3000', esito: 'archivia', verifica: 'ancora_valido' },
       // Conferma: si archivia.
       { numero: '3001', esito: 'archivia', verifica: 'gia_risolto' },
-      // Scrive di suo un controllo che Haiku non ha dato: vale quello di Haiku, e senza il suo sì non si archivia.
-      { numero: '3002', esito: 'archivia', controllo: 'gia_risolto', verifica: 'gia_risolto' },
+      // Haiku lo dà ancora valido, ma l'agente ha rifatto il controllo: si archivia.
+      { numero: '3002', esito: 'archivia', verifica: 'superato' },
     ] };
     const a = lancioFinto(() => flusso(esito), (n) => (['3000', '3001'].includes(n) ? 'gia_risolto' : 'ancora_valido'));
     const r = await cattura(() => G.giro(['--solo-lettura', '--cartella', join(dir, 'g')], { chiama: s.chiama, lancio: a.lancio }));
