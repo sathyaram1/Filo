@@ -341,6 +341,7 @@
     m.vale.setAttribute('role', 'status');
     piede.append(m.errore, m.vale);
     m.el.appendChild(piede);
+    if (!nuovo) segnaAltra(m);
     copri(m);
     return m;
   }
