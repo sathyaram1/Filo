@@ -114,9 +114,15 @@
   // Tutto ciò che la home sa mostrare, dal più vecchio: messaggi, conversazioni delle altre app (una riga ciascuna),
   // cambi fatti fuori dalla chat, e le pagine visitate ripiegate in gruppi fra un evento e l'altro, mai a cavallo di
   // due giorni.
-  function elementi({ chats = [], pagine = [], cambi = [], riflessioni = [], qui = '' } = {}) {
+  function elementi({ chats = [], pagine = [], cambi = [], riflessioni = [], sistema = [], qui = '' } = {}) {
     const altri = [];
     let n = 0;
+    // Filo aggiornato mentre non c'era nessuno (#4296): chi nota qualcosa di diverso trova qui perché. Il resto di ciò che
+    // fa il computer (rete, batteria) non è una riga.
+    for (const e of Array.isArray(sistema) ? sistema : []) {
+      if (!e || e.cosa !== 'aggiornamento' || !e.versione || !Number.isFinite(ms(e.ts))) continue;
+      altri.push({ k: 'aggiornato', key: `v:${e.versione}:${e.ts}`, ts: e.ts, versione: String(e.versione), _n: n++ });
+    }
     for (const r of righeRiflessione(riflessioni, cambi)) altri.push({ ...r, _n: n++ });
     const perId = new Map((Array.isArray(chats) ? chats : []).filter((c) => c && c.id).map((c) => [c.id, c]));
     const trovaChat = (id) => perId.get(id) || null;
