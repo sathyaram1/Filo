@@ -88,15 +88,30 @@ const PS_CAMBIA = String.raw`try {
 } catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }
 `;
 
+// Chi ne lancia un altro: il suo nome non dice quale.
+const LANCIATORI = new Set(['rundll32', 'cmd', 'powershell', 'wscript', 'cscript', 'mshta', 'explorer', 'sh', 'bash', 'zsh', 'open', 'env', 'osascript']);
+// Discord, Slack e simili partono dal loro aggiornatore, sempre «Update.exe»: il nome sta nella chiave dell'avvio, scritta
+// dal programma stesso («Discord», «com.squirrel.slack.slack»).
+function dallAggiornatore(chiave, file) {
+  if (nomeProcesso(file) !== 'update') return '';
+  const k = chiave.replace(/\.lnk$/i, '').replace(/^electron\.app\./i, '');
+  const m = /^com\.squirrel\.(.+?)\.[^.]+$/i.exec(k);
+  return m ? m[1] : k;
+}
 // Una voce senza un nome di programma è un file dell'utente o un comando: non si dà al modello e non si propone.
 function voce({ dove, chiave, nome, file = '', editore = '', mio = true, ...altro }) {
-  return { id: idDi('avvio', `${dove}|${chiave}`), tipo: 'avvio', dove, chiave, nome: nome || nomeProcesso(file) || chiave, file, editore, mio: !!mio, conosciuto: !!(mio && (nome || file)), ...altro };
+  const suo = nome || dallAggiornatore(chiave, file) || (LANCIATORI.has(nomeProcesso(file)) ? '' : nomeProcesso(file));
+  return { id: idDi('avvio', `${dove}|${chiave}`), tipo: 'avvio', dove, chiave, nome: suo || chiave, file, editore, mio: !!mio, conosciuto: !!(mio && suo), ...altro };
 }
 function daWindows(righe, uso) {
-  const quando = (file) => Math.max(0, ...uso.filter((u) => file && nomeProcesso(u.nome) === nomeProcesso(file)).map((u) => u.quando)) || null;
-  return righe.filter((r) => r && r.chiave && !r.spento).map((r) => voce({
-    dove: r.dove, chiave: String(r.chiave), nome: String(r.prodotto || '').trim(), file: String(r.file || ''), editore: String(r.editore || ''), mio: r.mio === 1, ultimoUso: quando(r.file),
-  }));
+  const quando = (...nomi) => Math.max(0, ...uso.filter((u) => nomi.includes(nomeProcesso(u.nome).replace(/\.lnk$/, ''))).map((u) => u.quando)) || null;
+  return righe.filter((r) => r && r.chiave && !r.spento).map((r) => {
+    const chiave = String(r.chiave);
+    const file = String(r.file || '');
+    const nome = String(r.prodotto || '').trim() || dallAggiornatore(chiave, file);
+    const usato = nomeProcesso(file) === 'update' ? quando(nome.toLowerCase(), chiave.toLowerCase()) : file ? quando(nomeProcesso(file)) : null;
+    return voce({ dove: r.dove, chiave, nome, file, editore: String(r.editore || ''), mio: r.mio === 1, ultimoUso: usato });
+  });
 }
 
 const esegui = (file, args) => new Promise((ok) => {
