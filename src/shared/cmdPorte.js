@@ -309,9 +309,9 @@
       if (!modifica.esiti.has(chiave)) {
         const esiti = new Set();
         for (const f of modifica.file) { esiti.add(puoAprire(sotto ? `${sotto.replace(/\/+$/, '')}/${f}` : f, da)); if (esiti.has('ingresso')) break; }
-        modifiche.esiti.set(chiave, esiti.has('ingresso') ? 'ingresso' : esiti.has('ignoto') ? 'ignoto' : '');
+        modifica.esiti.set(chiave, esiti.has('ingresso') ? 'ingresso' : esiti.has('ignoto') ? 'ignoto' : '');
       }
-      const e = modifiche.esiti.get(chiave);
+      const e = modifica.esiti.get(chiave);
       if (e === 'ingresso' || (e && !esito)) esito = e;
     }
     return esito ? { costo: 4, motivo: esito === 'ingresso' ? M.ingresso : M.metaIgnota } : { costo: 3, motivo: MOTIVI.scriveFile };
