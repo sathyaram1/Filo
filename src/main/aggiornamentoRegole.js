@@ -186,9 +186,9 @@ function ricordaScaricato(prec, nuovo) {
   return n;
 }
 
-function contaTentativo(pronto) {
+function contaTentativo(pronto, { fermo = false } = {}) {
   const p = normalizza(pronto);
-  return p ? { ...p, tentativi: p.tentativi + 1 } : null;
+  return p ? { ...p, tentativi: p.tentativi + 1, ...(fermo ? { daFermo: true } : {}) } : null;
 }
 
 // `pronto: null` vuol dire «togli il ricordo». `avvisa`: è il secondo fallimento, l'utente lo legge fra le notifiche.
