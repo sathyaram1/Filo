@@ -327,7 +327,7 @@ test('dopo «Riavvia adesso» tornano i programmi coi documenti e le cartelle, e
   await dopoIlRiavvio();
   assert.equal(await Riavvio.appenaRiavviato(), true);
   assert.deepEqual([c.riaperti.map((g) => [g.nome, g.documenti]), c.cartelle], [[['Excel', ['C:\\Lavoro\\Conti.xlsx']]], ['C:\\Foto']]);
-  const riga = Riavvio.conStato(await Mem.listNotifications()).find((n) => n.action.tipo === 'riavvio-fatto').riavvio;
+  const riga = await rigaDopo();
   assert.match(riga.frase, /Il PC si è riavviato alle 03:0\d per un aggiornamento di Windows\. È tutto come prima\./);
   assert.deepEqual(riga.tornati.map((t) => t.testo), ['3 schede di Filo', 'Excel', 'Foto']);
 });
