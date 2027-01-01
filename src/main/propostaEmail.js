@@ -568,7 +568,12 @@ const VOCI_MENU = {
   accessi: { inserisci: 'Inserisci', modifica: 'Modifica', spegni: 'Non proporre più password', parziale: { compilazione: { password: false } }, detto: 'le password salvate' },
   indirizzi: { inserisci: 'Inserisci', modifica: 'Modifica', spegni: 'Non proporre più indirizzi', parziale: { compilazione: { indirizzi: false } }, detto: 'i tuoi indirizzi' },
   carte: { inserisci: 'Inserisci', modifica: 'Modifica', spegni: 'Non proporre più carte', parziale: { compilazione: { carte: false } }, detto: 'le tue carte' },
+  porta: { spegni: 'Non proporlo più', parziale: { compilazione: { porta: false } }, avviso: 'Non te lo propongo più. Le porti qui quando vuoi dalla pagina Password.' },
 };
+
+function portaQui(win) {
+  require('./services/portaPassword').apri(win).catch((e) => console.warn('[Filo] password da un altro browser:', (e && e.code) || 'guasto'));
+}
 
 function apriPassword(win, ancora = '') {
   const w = finestraConLaBarra(win);
