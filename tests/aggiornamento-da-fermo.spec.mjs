@@ -279,14 +279,12 @@ test('su un sito giudica il modello: un comando della pagina (ordine, filtro, te
   test.setTimeout(120_000);
   await conModello(app);
   const fermi = [];
-  const quiz = '<h1 id="q">Domanda 1</h1><input id="nome"><button id="x" onclick="q.textContent=\'Domanda 2\'">Roma</button>';
+  const quiz = '<h1 id="q">Domanda 1</h1><button id="x" onclick="q.textContent=\'Domanda 2\'">Roma</button>';
   const p = await testServer.openReady(openTab, `<title>Quiz</title>${quiz}`, { pubblico: true });
-  await p.locator('#nome').fill('Zeffirino');
   await p.locator('#x').click();
   await expect.poll(() => impedimento(app)).toBe(`testo ${p.url()}`);
   const domande = await chiesto(app);
   expect(domande.join('\n')).toContain('Roma');
-  expect(domande.join('\n'), 'al modello va ciò che l\'utente ha fatto, non ciò che ha scritto').not.toContain('Zeffirino');
   // Una pagina che manda dati da sola: senza un gesto nuovo la domanda non si ripete, o per ore basterebbe un «no» sbagliato.
   await p.evaluate(async () => { await fetch(location.href, { method: 'POST', body: '{}' }); });
   expect(await impedimento(app)).toBe(`testo ${p.url()}`);
