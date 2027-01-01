@@ -17,8 +17,8 @@ export function fetchDiNode(f = globalThis.fetch) {
 /** Un server finto sta su questa macchina: ogni altro indirizzo, o nessuno, è un server vero. */
 function indirizzoDiProva(url) {
   try {
-    const host = new URL(String(url)).hostname.toLowerCase();
-    return MACCHINA.has(host) || /^127\.\d+\.\d+\.\d+$/.test(host);
+    const { hostname } = new URL(String(url));
+    return !!hostname && eQuestaMacchina(hostname);
   } catch (_) {
     return false;
   }
