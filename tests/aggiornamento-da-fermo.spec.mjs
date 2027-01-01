@@ -278,6 +278,10 @@ test('su un sito giudica il modello: un comando della pagina (ordine, filtro, te
     ['indice di una guida', '<nav><input type="checkbox" id="n" style="position:absolute;opacity:0"><label id="x" for="n">Guida</label></nav>', clic],
     ['filtro lasciato in un\'altra schermata', `<div id="q"><select id="x"><option>Tutti<option>Roma</select><button id="b">Apri</button></div><script>b.onclick=()=>{location.hash='#/altra';q.innerHTML='<p>Altra'}</script>`,
       async (p) => { await freccia(1)(p); await p.locator('#b').click(); }],
+    ['messaggio mandato, il modulo resta', `<form id="f"><textarea id="u"></textarea><button id="b">Invia</button></form><p id="o"></p><script>f.onsubmit=async(e)=>{e.preventDefault();${post('[u.value]')};o.textContent='Inviato'}</script>`,
+      async (p) => { await scrivi(p); await manda(p); }],
+    ['impostazione salvata, il modulo resta', `<form id="f"><select id="x"><option>a<option>b</select><button id="b">Salva</button></form><p id="o"></p><script>f.onsubmit=async(e)=>{e.preventDefault();${post('[x.value]')};o.textContent='Salvato'}</script>`,
+      async (p) => { await freccia(1)(p); await manda(p); }],
   ]) {
     const s = await testServer.openReady(openTab, `<title>Sito</title>${html}`, { pubblico: true });
     const url = s.url();
@@ -288,6 +292,7 @@ test('su un sito giudica il modello: un comando della pagina (ordine, filtro, te
     await chiudiDa(app, url);
   }
   expect(fermi, 'aspettano un comando della pagina').toEqual([]);
+  expect((await chiesto(app)).at(-1), 'il modello sa che il salvataggio è arrivato').toContain('invio riuscito');
 });
 
 test('ciò che il sito ha già ricevuto non ferma l\'aggiornamento, anche senza il modello', async ({ app, openTab, testServer }) => {
