@@ -1,6 +1,6 @@
 # Istruzioni per Claude Code
 
-- **Sessione locale** (owner + Claude in chat): leggi anche **`../LOCAL.md`**, fuori dal repo, che è pubblico.
+- **Sessione locale**: leggi anche **`../LOCAL.md`**, fuori dal repo, che è pubblico.
 - **Routine cloud**: il ruolo ti arriva da solo, non cercarne altre istruzioni.
 
 ## Letture obbligatorie prima di codice o revisioni
