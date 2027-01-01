@@ -323,14 +323,9 @@ test('dopo «Riavvia adesso» tornano i programmi coi documenti e le cartelle, e
   Riavvio.resta(Riavvio.vista().righe.find((r) => r.testo === 'notepad').id);
   await Riavvio.conferma();
   await finoA(() => c.riavvii);
-  c.passa = null;
-  Riavvio._azzera();
-  c.avviato = c.adesso + MINUTO;
-  c.adesso += 3 * MINUTO;
   c.rit = { cartelle: [], recenti: [], vicino: [] };
-  await Riavvio.allAvvio();
+  await dopoIlRiavvio();
   assert.equal(await Riavvio.appenaRiavviato(), true);
-  await Riavvio.dopoIlRiavvio();
   assert.deepEqual([c.riaperti.map((g) => [g.nome, g.documenti]), c.cartelle], [[['Excel', ['C:\\Lavoro\\Conti.xlsx']]], ['C:\\Foto']]);
   const riga = Riavvio.conStato(await Mem.listNotifications()).find((n) => n.action.tipo === 'riavvio-fatto').riavvio;
   assert.match(riga.frase, /Il PC si è riavviato alle 03:0\d per un aggiornamento di Windows\. È tutto come prima\./);
