@@ -72,7 +72,10 @@ test('r2 pdf', async () => {
     dice('pdf aperto', await impedimento(app));
     const { w, h } = await app.evaluate(({ BrowserWindow }) => { const b = BrowserWindow.getAllWindows().find((x) => x._filoTabs).getContentBounds(); return { w: b.width, h: b.height }; });
     const x = Math.round(w * 0.5); const y = 190;
-    await manda(app, url, [{ type: 'mouseDown', x, y, button: 'left', clickCount: 1 }, { type: 'mouseUp', x, y, button: 'left', clickCount: 1 }, ...[...'Maria Rossi'].map((c) => ({ type: 'char', keyCode: c }))]);
+    const pag = app.windows().find((q) => q.url() === url);
+    dice('pagina', !!pag);
+    await pag.mouse.click(783, 225);
+    await pag.keyboard.type('Maria Rossi');
     await shell.waitForTimeout(1500);
     await scatta(app, url, 'g4-pdf-2.png');
     dice('pdf compilato', await impedimento(app), h);
