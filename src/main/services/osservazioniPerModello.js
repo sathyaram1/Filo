@@ -1305,7 +1305,7 @@ function observationsForPrompt(tutte) {
     apertureFermateDopoForPrompt(actions),
     fermateForPrompt(actions), testiDiFuoriForPrompt(actions),
     ...(Array.isArray(actions) ? actions : []).filter((a) => a && a._output && a._output.blocked === 'guardiano')
-      .map((a) => `[${fermatoDalGuardiano(chiamataPerModello(a.type), a._output)} Indirizzo: ${JSON.stringify(String(a._output.url || ''))}]`),
+      .map((a) => `[${fermatoDalGuardiano(chiamataPerModello(a.type), a._output)}${a._output.url ? ` Indirizzo: ${JSON.stringify(String(a._output.url))}` : ''}]`),
   ].filter(Boolean).join('\n\n');
 }
 
