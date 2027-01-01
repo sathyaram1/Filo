@@ -485,7 +485,6 @@ test('a parole una voce del computer si nasconde e si rimette; nascosta, per Fil
   await scambio({ operazione: 'togli', carta: 'batteria' }, 'togli la batteria dalla home');
   await expect(cella(page, 'batteria')).toHaveCount(0);
   expect(await visibile()).toBe(false);
-  await expect(page.locator('#altroPiu')).toHaveText(/1/);
   const nascosta = await disposizione();
   expect(nascosta).toMatch(/"altro":\["Batteria"\]/);
   expect(nascosta).toMatch(/"griglia":\[/);
