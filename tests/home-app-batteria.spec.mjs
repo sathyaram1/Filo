@@ -558,7 +558,6 @@ test('#2407 «Perché consuma?» su un programma porta il suo nome segnato come 
     await teams.click({ button: 'right' });
     await menuDi(page).voce('Perché consuma?').first().click();
   };
-  const fonti = () => app.evaluate(async () => (await globalThis.SN_IL_FILO.chats()).flatMap((c) => (c.fonti || []).map((f) => f.chiave)));
   // Come il messaggio parte dalla pagina: di chi sono le parole di ogni domanda.
   const segnate = () => page.evaluate(() => threadHistory.filter((m) => m.role === 'user')
     .map((m) => [/Perché Microsoft Teams consuma/.test(m.text), m.daFuori === true]));
