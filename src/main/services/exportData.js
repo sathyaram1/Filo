@@ -625,7 +625,6 @@ const REGOLE_IMPORT = {
   IMMAGINI_DELICATE: 'contenuto',
   AGGIORNAMENTO_CHIESTO: 'stato',
   LAST_SEEN_VERSION: 'stato',
-  LAST_SEEN_NOTES: 'stato',
   FILO_PROXY_RULES: 'contenuto',
   FILO_KEEP_OPEN: 'contenuto',
   ZOOM_SITI: 'contenuto',
