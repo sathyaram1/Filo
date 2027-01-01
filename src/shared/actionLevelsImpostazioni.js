@@ -423,6 +423,7 @@
         if (p === 'rimetti_usi_icone') return 'Rimessi i conti d\'uso delle icone del tasto destro';
         if (p === 'rifai_intervista') return 'Ricominciata l\'intervista di benvenuto in una home nuova';
         if (p === 'esporta_dati') return o.percorso ? ['Dati esportati in ', cit(String(o.percorso))] : 'Dati esportati';
+        if (p === 'porta_password') return 'Portate qui le password di un altro browser';
         if (p === 'importa_dati') return 'Aperta la scelta del file da importare nella pagina Sicurezza';
         if (p === 'ripristina_tutto') return 'Impostazioni riportate ai valori di serie';
         return 'Fatto';
