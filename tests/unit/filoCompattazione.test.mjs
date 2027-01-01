@@ -18,6 +18,8 @@ require('../../src/shared/chatArchive.js');
 require('../../src/shared/filoEventi.js');
 require('../../src/shared/filoApp.js');
 require('../../src/shared/filoContesto.js');
+require('../../src/shared/urlNav.js');
+require('../../src/shared/urlExfil.js');
 require('../../src/shared/filoTrattoVivo.js');
 require('../../src/shared/filoCompattazione.js');
 require('../../src/shared/cambi.js');
