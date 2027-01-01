@@ -644,7 +644,7 @@
   function cartaMazzi(quante) {
     const m = dati.mazzi;
     const mazzi = (m || []).slice().sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
-    const voci = mazzi.slice(0, VOCI_IN_CARTA).map((x) => {
+    const voci = mazzi.slice(0, quante).map((x) => {
       const coda = quando(x.updated_at);
       return {
         testo: x.nome || 'Mazzo', coda,
