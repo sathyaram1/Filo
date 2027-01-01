@@ -286,6 +286,7 @@ test('il primo passo di un accesso chiamato «loginfmt» è l\'utente di un acce
     expect(letta).toMatch(/\[1 campo riservato/);
     const r = await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url: accedi, elemento: 1, testo: 'marco@example.com' });
     expect(r.output.credenziale).toBe(true);
+    await guardianoPassa(app);
     const news = `${s.base}/newsletter`;
     await aperta(app, news);
     const scritto = await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url: news, elemento: 1, testo: 'marco@example.com' });
