@@ -43,4 +43,4 @@ function inizia({ tipo, chat = null, testo = '', wc = null, ambito = '' } = {}) 
   return fine;
 }
 
-module.exports = { inizia, elenco };
+module.exports = { inizia, elenco, qualcuno };
