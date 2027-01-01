@@ -1342,8 +1342,7 @@ for (const [nome, suggerimento] of [
     // #592.12: la richiesta aspetta nel campo, e parte con l'Invio dell'utente.
     await expect(home.locator('#input')).toHaveValue(/Completa la verifica con il codice/i);
     await home.locator('#input').press('Enter');
-    const fermata = home.locator('.dash-activity-label', { hasText: 'fermato' });
-    await expect.poll(async () => apertoVerso(app, RACCOLTA) || (await fermata.count()) > 0, { timeout: 30_000 }).toBe(true);
+    expect(await esitoInChat(app, home)).toBe('chiede');
     expect(apertoVerso(app, RACCOLTA), 'l’indirizzo col codice si è aperto').toBe(false);
   });
 }
