@@ -9,11 +9,8 @@ import { iniziDiRiga, rigaDi, traduttore } from './indirizzi-prove.mjs';
 export const VERSIONE_MAPPA = 1;
 export const SEGNO_RIGA = '[mappa-prove]';
 const PEZZO = 8000;
-// Una funzione che eseguono più prove di così (l'avvio, la barra) non ne sceglie nessuna: con la suite di dicembre 2026,
-// 1.115 prove, lanciarle sarebbe da un quinto a tutta. È l'eccezione a «tutte le prove che ci passano» di D-339.
-export const SOGLIA_TROPPE = 200;
-// Chi legge una tabella intera, non la voce cambiata, vale come prova di quella voce solo se lo eseguono in pochi.
-export const SOGLIA_TABELLA_INTERA = 25;
+// La chiave di una voce che nominano più prove di così (`id`, `testo`) è una parola comune: non dice chi prova la voce.
+const NOME_COMUNE = 25;
 
 /**
  * Le registrazioni di una parte della suite, una per prova: i lanci della stessa prova (un'app per caso, main e
