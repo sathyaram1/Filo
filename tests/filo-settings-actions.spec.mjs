@@ -69,7 +69,7 @@ test('costo 2: col guardiano che non risponde chiede, dice che non ha potuto con
   expect(Array.isArray((await getSettings(page)).security?.cookies?.trustedSites)).toBe(true);
 });
 
-test('togliere un freno vuole «conferma» anche a compito pulito: provider, cookie meno stretti', async ({ app, openTab }) => {
+test('togliere un freno vuole «conferma»: provider, cookie meno stretti', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
   const action = setPref('provider', 'openrouter');
   const r = await execAction(app, action, { richiesta: 'usa openrouter come provider' });
