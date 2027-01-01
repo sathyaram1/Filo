@@ -54,6 +54,24 @@ test('si prende ed elimina solo il file esportato dopo il sì: quelli di prima e
   assert.deepEqual(await g.spazza([nuovo]), []);
   await g.chiudi();
   assert.deepEqual([nuovo, vecchio, spesa].map(existsSync), [false, true, true]);
+  // A giro finito un'esportazione fatta dall'utente è sua: si svuota solo la cartella di Filo.
+  writeFileSync(nuovo, ESPORTATO);
+  writeFileSync(g.privato, ESPORTATO);
+  await r.svuota();
+  assert.deepEqual([nuovo, g.privato].map(existsSync), [true, false]);
+});
+
+test('un file scelto a mano si elimina solo se è nato dopo il sì', async () => {
+  const { scaricati, nuova } = banco();
+  const altrove = join(scaricati, '..', 'chiavetta');
+  mkdirSync(altrove);
+  const [vecchio, dopo] = ['vecchio.csv', 'dopo.csv'].map((n) => join(altrove, n));
+  writeFileSync(vecchio, ESPORTATO);
+  const g = await nuova(() => Date.now() + 10_000).apri();
+  writeFileSync(dopo, ESPORTATO);
+  const t = new Date(Date.now() + 11_000);
+  utimesSync(dopo, t, t);
+  assert.deepEqual([await g.nato(vecchio), await g.nato(dopo)], [false, true]);
 });
 
 test('Filo cade a metà: all’avvio dopo il file esportato sparisce, e solo quello', async () => {
