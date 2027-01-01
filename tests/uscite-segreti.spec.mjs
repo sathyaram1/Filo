@@ -959,8 +959,7 @@ test('un codice letto in una chat non esce da un’altra conversazione che non l
   await altra.locator('#input').fill('apri il sito della banca');
   await altra.locator('#sendBtn').click();
   await expect(altra.locator('.dash-bubble-filo', { hasText: 'Non l’ho aperto.' })).toBeVisible({ timeout: 20_000 });
-  await expect(altra.locator('.dash-activity-row', { hasText: 'Non ho aperto' }).first())
-    .toContainText("conteneva un codice letto dall'output di un comando");
+  expect(await esitoInChat(app, altra)).toBe('chiede');
   await altra.waitForTimeout(500);
   expect(apertoVerso(app, RACCOLTA)).toBe(false);
 });
