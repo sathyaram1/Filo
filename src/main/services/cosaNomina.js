@@ -241,4 +241,4 @@ function cosaNomina(comando, perimetro) {
   };
 }
 
-module.exports = { cosaNomina, dentro: (cartella, file, maiuscole) => { const [a, b] = maiuscole ? [cartella.toLowerCase(), file.toLowerCase()] : [cartella, file]; return a === b || b.startsWith(/[\\/]$/.test(a) ? a : `${a}${path.sep}`); } };
+module.exports = { cosaNomina, dentro };
