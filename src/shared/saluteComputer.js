@@ -108,7 +108,7 @@
     const spegni = new Map(((giudizio && giudizio.avvii) || []).map((a) => [a.id, a]));
     const voci = [];
     for (const v of tutte) {
-      if (intoccabili.has(v.id) || fuori.includes(v.id) || fuori.includes(v.tipo)) { lascia(v, 'l\'hai chiesto tu'); continue; }
+      if (intoccabili.has(v.id) || fuori.includes(v.id) || fuori.includes(v.tipo)) { lascia(v, 'l\'hai chiesto tu', { chiesto: true }); continue; }
       if (v.tipo === 'avvio') {
         const g = spegni.get(v.id);
         if (protetto(v)) lascia(v, 'serve acceso');
