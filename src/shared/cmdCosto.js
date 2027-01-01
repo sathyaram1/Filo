@@ -495,7 +495,6 @@
     return { prog: nome(t[i]), resto: t.slice(i + 1), originali: o.slice(i + 1) };
   };
   // L'interprete legge il programma dallo standard input: senza un file da lanciare né un codice scritto lì.
-  const DI_SH = new Set(['sh', 'bash', 'zsh']);
   function leggeLoStdin({ prog, resto, originali }) {
     if (ESEGUE_IL_TESTO.has(prog)) return prog !== 'source' && prog !== '.' ? true : resto.includes('/dev/stdin');
     if (!P.eInterprete(prog)) return false;
