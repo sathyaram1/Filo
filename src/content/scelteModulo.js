@@ -250,8 +250,10 @@
       const el = bersaglio(e);
       if (!gesto(e) || e.ctrlKey || e.metaKey || e.altKey || NON_CAMBIA.test(tasto) || !el || el.nodeType !== 1 || nostro(el)) return;
       if (tasto !== 'Enter' && campoDiTesto(el)) { if (giro) confronta(giro); return; }
-      if (/^(body|html)$/i.test(el.tagName) && /^( |Arrow\w+)$/.test(tasto)) return;
-      comincia(el, 'tasto');
+      const scorre = /^(body|html)$/i.test(el.tagName) && /^( |Arrow\w+)$/.test(tasto) ? e : null;
+      // Tenuto premuto, il primo basta: rileggere i campi a ogni ripetizione rallenterebbe lo scorrimento.
+      if (scorre && e.repeat) { prolunga(); return; }
+      comincia(el, 'tasto', { scorre });
     }
     function onCambio(e) {
       const t = bersaglio(e);
