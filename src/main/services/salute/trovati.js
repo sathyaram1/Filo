@@ -89,7 +89,7 @@ const PERCHE = {
 function pulsanti(t, { tieni = '', via = '' } = {}) {
   const lascia = (nome, hover = 'Non te lo chiedo più') => ({ nome, risposta: 'lascia', hover });
   const mostra = { nome: 'Mostra', risposta: 'mostra', hover: 'Apro la cartella in cui sta' };
-  if (t.stato === 'lasciato' || t.stato === 'spento') return [{ nome: 'Annulla', risposta: 'annulla', hover: t.stato === 'spento' ? 'Torna a partire da solo' : 'Torno a chiedertelo' }];
+  if (t.stato === 'lasciato' || t.stato === 'spento') return [{ nome: 'Annulla', risposta: 'annulla', hover: t.stato === 'spento' ? 'Torna a partire da solo' : t.mai ? 'Torno a guardarci' : 'Torno a chiedertelo' }];
   if (t.stato === 'tolto') {
     return [{ nome: 'Annulla', risposta: 'annulla', hover: 'Rimetto tutto dov\'era' }, { nome: 'Elimina adesso', risposta: 'elimina', hover: 'Lo spazio si libera subito, e non si rimette più' }];
   }
