@@ -15,7 +15,6 @@ const {
 
 const PAGINA_DOWNLOAD = R.PAGINA_DOWNLOAD;
 const FILE_RICORDO = 'aggiornamento-pronto.json';
-const CHIAVE_AVVISO = 'aggiornamento-pronto';
 const ETICHETTA_PULSANTE = 'Riavvia e aggiorna';
 // Non silenzioso: la barra di avanzamento si vede, e alla fine l'installatore riapre Filo.
 const ARGOMENTI_INSTALLATORE = ['--updated', '--force-run'];
