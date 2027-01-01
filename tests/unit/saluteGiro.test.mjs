@@ -271,10 +271,45 @@ test('in chat: la proposta aspetta la fine del turno, e nel turno in cui nasce i
   assert.equal((await messaggi()).length, 0);
   c.occupato = false;
   await finoA(() => ultimoMsg('proposta'));
-  await finoA(async () => (await fai({ operazione: 'sistema' })).executed);
+  await finoA(async () => !(await Salute.daConfermare()).error);
+  await diSi(await sistemaInChat());
   await finoA(() => ultimoMsg('resoconto'));
   assert.equal((await fai({ operazione: 'rimetti', gruppo: 'installatore' })).output.quanti, 2);
   assert.equal(existsSync(join(c.dir, 'jre.exe')), true);
+});
+
+// La stessa porta della chat, col sì dato dalla home: l'azione torna com'era nella domanda.
+const HOME = { url: 'filo://dashboard/dashboard.html' };
+async function sistemaInChat() {
+  const azione = { type: 'SALUTE_COMPUTER', operazione: 'sistema' };
+  return { azione, r: await servizio('handlers').eseguiAzioneFilo(azione, { sender: HOME, turnoDellUtente: true }) };
+}
+const diSi = async ({ azione, r }) => { assert.equal(r.needsConfirm, 2, JSON.stringify(r)); return servizio('handlers').eseguiAzioneFilo(azione, { sender: HOME, confirmed: true }); };
+
+test('in chat: un lavoro fermato e superato non riparte da solo, e il sì vale solo per il piano che la domanda mostrava', async () => {
+  const a = await proposto({ chiesto: true });
+  c.primaDiTogliere = async () => { c.primaDiTogliere = null; await Salute.ferma(a.id); };
+  await (await Salute.sistema(a.id)).fine;
+  c.liberi = 3 * S.GB;
+  const b = await proposto({ chiesto: true });
+  await Salute.lascia({ id: b.id, nome: 'Java' });
+  const aperta = await sistemaInChat();
+  assert.match(aperta.r.describe, /spengo 2 programmi/);
+  await Salute.riammetti({ nome: 'Java' });
+  const rifatta = await diSi(aperta);
+  assert.match(rifatta.richiesta, /il piano è cambiato/);
+  assert.deepEqual([rifatta.executed, existsSync(join(c.dir, 'Blender-setup.exe'))], [false, true]);
+
+  let durante;
+  c.primaDiTogliere = async () => { c.primaDiTogliere = null; durante = [(await sistemaInChat()).r, await Salute.riammetti({ nome: 'Java' })]; };
+  assert.equal((await diSi({ ...aperta, r: rifatta })).executed, true);
+  await finoA(async () => (await Salute.vista({ id: b.id })).stato === 'fatto');
+  assert.deepEqual(durante.map((x) => [!!x.executed || !!x.ok, !!x.needsConfirm]), [[false, false], [false, false]], 'a lavoro partito niente ne avvia un altro né lo allunga');
+  assert.equal(existsSync(join(c.dir, 'jre.exe')), false);
+
+  const dopo = await sistemaInChat();
+  assert.deepEqual([dopo.r.executed, !!dopo.r.needsConfirm], [false, false], 'niente in attesa: si rifiuta, e il piano fermato prima resta dov\'è');
+  assert.match(dopo.r.error, /non c'è più/);
 });
 
 // Ultima: svuota davvero la cartella dei dati di questo file.
