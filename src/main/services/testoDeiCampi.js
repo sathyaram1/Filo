@@ -359,7 +359,17 @@ function impostazioni(merged) {
   }
 }
 
+// Questi testi della scheda (in impronta) sono tutti fra quelli tenuti per lei: riaperta, Filo li rimette.
+function rimettibili(idScheda, impronte) {
+  const tenuti = new Set();
+  for (const [pagina, id] of padroni) {
+    if (id !== idScheda) continue;
+    for (const c of (pagine && pagine[pagina] && pagine[pagina].campi) || []) tenuti.add(Testo.impronta(Testo.compatto(c.valore)));
+  }
+  return impronte.every((x) => tenuti.has(x));
+}
+
 module.exports = {
-  daContenuto, tiene, stato, elenco, togli, rimetti, cancellaTutto, impostazioni, scriviSubito,
+  daContenuto, tiene, rimettibili, stato, elenco, togli, rimetti, cancellaTutto, impostazioni, scriviSubito,
   _test: { paginaAmmessa, sessioneCheResta, usaFile: (f) => { fileFisso = f; pagine = null; tolti = []; padroni.clear(); } },
 };
