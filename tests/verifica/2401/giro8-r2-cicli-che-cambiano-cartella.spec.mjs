@@ -22,7 +22,7 @@ for (const [nome, riga] of [
     try {
       for (const d of numeri(40)) mkdirSync(join(dove, d));
       for (const a of ['01', '02', '03']) for (const m of numeri(12)) mkdirSync(join(dove, a, m));
-      await conferma(page, { type: 'ESEGUI_COMANDO', comando: `cd ${basename(dove)}`, _cwd: dirname(dove) });
+      await conferma(page, { type: 'ESEGUI_COMANDO', comando: `cd "${basename(dove)}"`, _cwd: dirname(dove) });
       // Il vuoto più lungo fra due battiti del processo che disegna e ascolta la finestra.
       const fermo = await app.evaluate(async (_e, comando) => {
         let ultimo = Date.now();
