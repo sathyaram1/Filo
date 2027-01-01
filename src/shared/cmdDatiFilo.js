@@ -352,6 +352,16 @@
     return '';
   }
 
+  // Un pezzo che si sa solo eseguendo, attaccato a un nome, può non valere niente: ``.`true`config`` è `.config`. La riga si
+  // misura anche così, e lì conta solo un percorso che arriva ai dati, non una cartella che li contiene.
+  const IGNOTO_RE = /`[^`]*`|\$\([^()]*\)|\$\{\w+\}|\$(?:[A-Za-z_]\w*|[0-9@*#?!$-])/g;
+  const ATTACCATO = /[^\s/=;|&(),:<>]/;
+  const senzaIgnoti = (riga) => riga.replace(IGNOTO_RE, (m, da) => {
+    const prima = riga.slice(0, da).replace(/["']+$/, '').slice(-1);
+    const dopo = riga.slice(da + m.length).replace(/^["']+/, '').slice(0, 1);
+    return ATTACCATO.test(prima) || ATTACCATO.test(dopo) ? '' : m;
+  });
+
   // Le righe da misurare. In sh, bash e zsh cicli e condizioni valgono i comandi che contengono, uno per valore scritto nel
   // `for` (#2401): `for f in ~/*; do ls "$f"; done` è `ls ~/*`. Dove la grammatica non arriva la riga resta com'è.
   const VALORI_MAX = 256;
