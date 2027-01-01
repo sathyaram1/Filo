@@ -24,7 +24,6 @@ const U = require(join(ROOT, 'src/main/services/altreApp/usoComputer.js'));
 const { nodoNormale } = require(join(ROOT, 'src/main/services/altreApp/computerDriver.js'));
 const { decisioneAutonomia } = require(join(ROOT, 'src/main/services/autonomiaFonti.js'));
 const AL = globalThis.SN_ACTION_LEVELS;
-const A = globalThis.SN_AUTONOMIA;
 const D = globalThis.SN_DESTINATARI;
 
 const LIVELLI = ['conservativo', 'default', 'automatico'];
