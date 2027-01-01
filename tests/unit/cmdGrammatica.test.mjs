@@ -5,8 +5,12 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { costoInUnita } from '../helpers/tempoRelativo.mjs';
 
-createRequire(import.meta.url)('../../src/shared/cmdClassify.js');
+const require = createRequire(import.meta.url);
+require('../../src/shared/cmdClassify.js');
+require('../../src/shared/actionLevels.js');
 const C = globalThis.SN_CMD_CLASSIFY;
+// Il costo che fa comparire la conferma: 0 parte da solo, da 2 chiede, 4 è «cancella per sempre».
+const costo = (comando, ctx) => globalThis.SN_LIVELLI_TERMINALE.REGISTRY.ESEGUI_COMANDO.costo({ comando, _perimetro: ctx }, {}).costo;
 
 const NIX = { cwd: '/home/u/proj', home: '/home/u', win: false };
 const WIN = { cwd: 'C:\\Users\\u', home: 'C:\\Users\\u', win: true, maiuscole: true };
