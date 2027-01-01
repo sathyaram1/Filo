@@ -224,7 +224,7 @@
       { label: 'Password', icon: 'key', url: 'filo://password/password.html' },
       // Con "Modelli" e "Sicurezza": stesse domande, dal lato del perché.
       { label: 'Trasparenza', icon: 'transparency', url: 'filo://transparency/transparency.html' },
-      { label: 'Novità', icon: 'novita', url: 'filo://novita/novita.html' },
+      { label: 'Novità', icon: 'novita', url: 'filo://novita/novita.html', valore: versioneFilo || '–', ...(versioneFilo ? { destro: 'novita-menu' } : {}) },
       { type: 'separator' },
       { label: 'Preferenze', icon: 'options', url: 'filo://preferences/preferences.html', predefinita: true },
     ];
