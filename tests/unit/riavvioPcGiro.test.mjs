@@ -288,7 +288,7 @@ async function dopoIlRiavvio() {
   await Riavvio.dopoIlRiavvio();
 }
 
-test('un foglio salvato mentre Excel si chiude torna; con una finestra vuota o una cartella sparita la riga non dice «tutto»', async () => {
+test('un foglio salvato mentre Excel si chiude torna; finché manca una cartella la riga lo dice, e non «è tutto come prima»', async () => {
   const due = [finestra('Excel', { titolo: 'Conti.xlsx - Excel' }), finestra('Excel', { h: 'h2', titolo: 'Cartel2 - Excel' })];
   c.finestre = due;
   c.rit = { cartelle: ['E:\\Foto'], recenti: ['C:\\Conti.xlsx'], vicino: [] };
