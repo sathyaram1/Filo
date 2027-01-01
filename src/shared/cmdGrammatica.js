@@ -130,8 +130,8 @@
             if (f >= this.s.length) no();
             const scritta = this.s.slice(this.i, f + 1);
             const letta = P.argomenti(scritta, { shell: 'bash', win: false })[0];
-            if (!letta || letta.ignoto) no();
-            testo(letta.testo, true, scritta);
+            // Un codice che non si decodifica vale come una variabile dal valore ignoto.
+            if (!letta || letta.ignoto) { p.pezzi.push({ tipo: 'variabile', nome: '', citato: true }); p.scritta += scritta; } else testo(letta.testo, true, scritta);
             this.i = f;
           }
           this.i += 1;
