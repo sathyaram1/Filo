@@ -59,7 +59,7 @@
   const PAROLA_MAX = 300;
   function cancellettoPs(s, k) {
     let da = k;
-    while (da > 0 && k - da < PAROLA_MAX && !/[\s;|({]/.test(s[da - 1])) da -= 1;
+    while (da > 0 && k - da < PAROLA_MAX && !INIZIA_PAROLA.test(s[da - 1])) da -= 1;
     if (k - da === PAROLA_MAX || s[da - 2] === '`') return '';
     return da === k ? 'commento' : /^[A-Za-z_.\\/][\w.\\/:-]*$/.test(s.slice(da, k)) ? 'testo' : '';
   }
