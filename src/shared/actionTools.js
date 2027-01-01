@@ -104,8 +104,8 @@
     },
     INSTALLA_AGGIORNAMENTO: {
       via: ['impostazioni', 'aggiorna'], risultato: true,
-      description: 'aggiorna Filo stesso (non la pagina); operazione annulla: non installarlo.',
-      properties: { operazione: S({ enum: ['annulla'] }) }, required: [],
+      description: 'aggiorna Filo stesso (non la pagina); operazione annulla: non installarlo; stato: che versione ha, quando si è aggiornato, perché quella nuova aspetta.',
+      properties: { operazione: S({ enum: ['annulla', 'stato'] }) }, required: [],
     },
     ACCOUNT: {
       via: ['impostazioni', 'account'],
