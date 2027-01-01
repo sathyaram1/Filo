@@ -58,7 +58,8 @@ async function modifica(app, op) {
     const prima = await leggiEMigra(app);
     const id = String(op.id || '');
     let dopo = null;
-    if (op.op === 'posa') dopo = P().posa(app, prima, id, op.primaDi ? String(op.primaDi) : null);
+    if (P().catalogo(app).griglia) dopo = P().mossaGriglia(app, prima, { ...op, id });
+    else if (op.op === 'posa') dopo = P().posa(app, prima, id, op.primaDi ? String(op.primaDi) : null);
     else if (op.op === 'scambia') dopo = P().scambia(app, prima, id, String(op.con || op.primaDi || ''));
     else if (op.op === 'togli') dopo = P().togli(app, prima, id);
     else if (op.op === 'rimetti') dopo = P().rimetti(app, prima);
