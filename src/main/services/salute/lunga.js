@@ -547,8 +547,6 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
   }
 
   return {
-    parla, lavora, leggero, riacceso, comincia, ferma, chiHaPreso, dimmi, rispondi, trova, ultima, vista, dove, stato, inAttesa, dimentica, pulito,
-    riammessa(s, chiavi) { memoriaTrovati = () => s.trovati; riammessa(chiavi); },
-    PRESENTE_S, _azzera() { memoria = null; attivo = null; },
+    parla, lavora, leggero, riacceso, comincia, ferma, chiHaPreso, dimmi, rispondi, trova, ultima, vista, dove, stato, inAttesa, dimentica, pulito, riammessa, PRESENTE_S, _azzera() { memoria = null; attivo = null; },
   };
 };
