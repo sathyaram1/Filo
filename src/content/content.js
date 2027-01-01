@@ -694,7 +694,7 @@
       mandaImpronte();
     }
     // Ogni testo che qui si perderebbe chiudendo Filo, in impronta; `incerto`: c'è qualcosa che non si sa leggere (un
-    // componente chiuso, un campo tolto dalla pagina, le scelte di un questionario). Il main li confronta coi testi tenuti.
+    // componente chiuso, un campo tolto dalla pagina) o non si sa rimettere (una data, una spunta). Il main li confronta coi testi tenuti.
     function testiDaInviare() {
       const testi = [];
       for (const [area, base] of aree) {
