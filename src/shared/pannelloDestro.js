@@ -659,8 +659,11 @@
       cat = c;
       if (cambia) stato = P.normalizza(app, null);
       pannello.setAttribute('aria-label', etichetta());
+      forma();
       disegnaElenco();
       if (tiene() && !aperto) apri('bloccato');
+      // Aperta perché l'altra app la teneva ferma: qui vale il lucchetto di questa.
+      else if (aperto && motivo === 'bloccato' && !tiene()) chiudi();
       else { disegnaStato(); posa(); riferisci(); avvisaApp(); }
       const chiesta = app;
       manda({ type: MSG().PANNELLO_APP_LEGGI, app }).then((r) => (app === chiesta && !spento ? applica(r) : null));
