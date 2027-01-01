@@ -833,5 +833,5 @@
 
   const base = P.classifyOneDet;
   P.classifyOneDet = (raw, c) => costoPezzo(raw, c, base(raw, c));
-  Object.assign(P, { PORTE: { inCasa: INGRESSO_IN_CASA.concat(PROGRAMMI_IN_CASA), diSistema: INGRESSO_DI_SISTEMA, profiliPs: PROFILI_PS }, LANCIANO_ALTRI, SCARICANO_ALTRI, gitParti, scaricatoDa, costoPezzo, costoDeiPezzi, scaricatiNelTubo, scrittureNet, postoDelComando: posto, MOTIVI_COSTO: M, noteVuote, redirezioni, scriveIlDet: scrive, costoScaricaELancia, costoSpedizioniDalTesto });
+  Object.assign(P, { PORTE: { inCasa: INGRESSO_IN_CASA.concat(PROGRAMMI_IN_CASA), diSistema: INGRESSO_DI_SISTEMA, profiliPs: PROFILI_PS }, LANCIANO_ALTRI, shellLanciata, SCARICANO_ALTRI, gitParti, scaricatoDa, costoPezzo, costoDeiPezzi, scaricatiNelTubo, scrittureNet, postoDelComando: posto, MOTIVI_COSTO: M, noteVuote, redirezioni, scriveIlDet: scrive, costoScaricaELancia, costoSpedizioniDalTesto });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
