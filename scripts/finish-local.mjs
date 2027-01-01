@@ -692,9 +692,8 @@ async function main() {
     return;
   }
 
-  // L'esito della verifica si legge PRIMA dei controlli: è lui a dire se gli
-  // spec delle aree sono già stati corsi su questo contenuto (il cancello vero
-  // resta più sotto, dopo i controlli, dov'è sempre stato).
+  // L'esito della verifica si legge PRIMA dei controlli: è lui a dire se gli spec delle aree si saltano (il cancello
+  // vero resta più sotto, dopo i controlli).
   const v = verdictForCurrentBranch(ROOT);
   const spec = specDaRilanciare({ checkOnly, ok: v.ok, sha: v.entry && v.entry.sha, tollerato: v.tollerato });
   let unitRossi = false;
