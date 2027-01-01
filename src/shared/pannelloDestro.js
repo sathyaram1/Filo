@@ -144,7 +144,11 @@
       html.style.setProperty('--pd-barra', `${barra}px`);
       html.style.setProperty('--pd-destra', `${Math.max(barra, aiuto)}px`);
       html.style.setProperty('--pd-sotto', `${a.sotto}px`);
-      if (ospite()) html.style.setProperty('--pd-libero', `${Math.max(8, a.sotto, (opts.sotto && opts.sotto()) || 0)}px`);
+      if (ospite()) {
+        const libero = Math.max(a.sotto, (opts.sotto && opts.sotto()) || 0);
+        html.style.setProperty('--pd-libero', `${libero}px`);
+        html.classList.toggle('pd-sollevato', libero > 0);
+      }
       html.classList.toggle('pd-accanto', aiuto > barra);
       html.classList.toggle('pd-sopra-casella', a.sotto > 0);
       const eraStretto = stretto;
