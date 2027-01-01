@@ -264,7 +264,7 @@ export async function chiediNovita({ passphrase, versione, notte = false, scarta
     const res = await fetchImpl(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ passphrase, versione, ...(scarta ? { scarta: true } : {}) }),
+      body: JSON.stringify({ passphrase, versione, ...(notte ? { notte: true } : {}), ...(scarta ? { scarta: true } : {}) }),
       signal: ac.signal,
     });
     let body = {};
