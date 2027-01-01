@@ -214,7 +214,8 @@
     const posix = P.shellPosix(c);
     const righe = posix ? P.righeDeiComandi(testo, c) : testo;
     // `git apply` e `git am` scrivono i file nominati da un testo della riga.
-    note.scritti = () => (posix ? P.testiScritti(testo, c) : { testi: [testo.replace(/`[rn]/g, '\n').replace(/[$`%]/g, '_')], documento: false });
+    // In PowerShell e cmd una modifica scritta nella riga vale già 3: è su più righe.
+    if (posix) note.scritti = () => P.testiScritti(testo, c);
     try { note.arrivati.push(...P.scaricatiNelTubo(righe, c)); } catch (_) { /* senza, il lancio resta al costo del suo livello */ }
     const det = classifyDetail(posix ? cmd : testo, ctx, note);
     let costo = P.costoDi(det);
