@@ -172,8 +172,9 @@
     // «Annulla» sulla stessa carta (#786.1), finché l'installazione non è partita. {} → { ok, annullato } | { ok:false, error }
     FILO_ANNULLA_AGGIORNAMENTO: 'filo_annulla_aggiornamento',
     // Le carte della home (#870), solo pagine filo://. La mossa è quella di SN_CARTE_HOME.applica: la pagina
-    // manda il cambio, non la disposizione intera. CAMBIATE va alle pagine di Filo quando la disposizione cambia.
-    CARTE_HOME_GET: 'carte_home_get',             // {} → { ok, layout }
+    // manda il cambio, non la disposizione intera; { tipo: 'annulla' } rifà la home com'era prima dell'ultima mossa.
+    // CAMBIATE va alle pagine di Filo quando la disposizione cambia. `rinnovata`: la griglia di partenza nuova, una volta.
+    CARTE_HOME_GET: 'carte_home_get',             // {} → { ok, layout, primoIncontro, rinnovata? }
     CARTE_HOME_MODIFICA: 'carte_home_modifica',   // { mossa } → { ok, layout } | { ok:false, error, layout }
     CARTE_HOME_CAMBIATE: 'carte_home_cambiate',   // broadcast { layout, tornate? } ; tornate: { tipo, prima } di una mossa chiesta a parole su tutta la disposizione
     // La barra dei siti della nuova scheda (#1803), solo pagine filo://. La mossa è quella di SN_BARRA_SITI.applica;
