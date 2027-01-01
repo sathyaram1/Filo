@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** La riga nel corpo del messaggio di fusione di un feedback a priorità 3: uguale sul server. */
+/** La riga nel corpo della fusione di un feedback a priorità 3 che aggiunge una correzione alle novità: uguale sul server. */
 export const RIGA = 'Rilascio: subito';
 
 const git = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024, windowsHide: true });
