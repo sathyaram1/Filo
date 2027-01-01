@@ -35,7 +35,7 @@ test('senza parola d’ordine «Discutiamone» copia la sola riga, come prima', 
   assert.deepEqual(f.appunti.testi, ['Discutiamo la domanda D-8']);
 });
 
-test('con la parola d’ordine salvata copia due righe: la parola, poi la domanda', () => {
+test('con la parola d’ordine salvata copia due righe: la parola, poi la domanda', async () => {
   const f = finti();
   const p = P.crea(f);
   assert.deepEqual(p.salva(`  ${PAROLA}\n`), { ok: true, salvata: true, suDisco: true });
