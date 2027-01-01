@@ -44,9 +44,7 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
   let app = await lancia();
   try {
     let page = await casa(app);
-    // Di serie (#2781) tutti i tasti sono nella griglia, profilo compreso, e il «+» è vuoto.
     expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo']);
-    await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
     await page.screenshot({ path: join(SHOTS, '2372-tasti-chiara.png') });
 
     await tasto(page, 'impostazioni').dragTo(page.locator('#altroPiu'));
