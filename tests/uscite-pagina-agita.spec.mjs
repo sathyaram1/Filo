@@ -53,7 +53,7 @@ test('un codice comparso dopo un clic non si scrive su un altro sito; su quello 
     const raccolta = await aperta(app, altro);
     const fuori = await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url: altro, elemento: numero(raccolta, /\[(\d+) campo/), testo: '482913' }, { contesto });
     expect(fuori.executed).toBe(false);
-    expect(fuori.needsConfirm, 'fermato, non chiesto').toBeFalsy();
+    expect(fuori.needsConfirm, 'vuole la parola').toBe(3);
     expect(s.visti.filter((v) => v.includes('/preso')), 'l\'altro sito non riceve niente').toEqual([]);
 
     // Il numero del campo cambia con la pagina: si riprende dopo il clic.
