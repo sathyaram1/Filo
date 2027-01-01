@@ -185,6 +185,7 @@ export function blocchiDelDiff(testo) {
       if (dopo && dopo !== prima) nuovi.add(dopo);
       if (prima && !dopo) tolti.add(prima);
       if (prima && dopo && dopo !== prima) spostati.set(prima, dopo);
+      if (prima && dopo) oggetti.set(prima, oggetto);
       if (prima && !file.has(prima)) file.set(prima, []);
       continue;
     }
