@@ -4,7 +4,6 @@
 
 const { broadcastToTabs } = require('./broadcast');
 const { archiviaDomanda, citazioneDelMessaggio } = require('./archivioChat');
-const { fontiDellaChat, segnaFonte, fonteDelMessaggio } = require('./autonomiaFonti');
 const { MSG } = globalThis.SN_MSG;
 const Composizione = globalThis.SN_COMPOSIZIONE_CHAT;
 
