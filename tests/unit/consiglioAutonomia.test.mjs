@@ -45,16 +45,16 @@ test('dieci conferme al volo a Normale: consiglia Automatico, e dice quante e qu
   assert.match(t, /da solo non lo cambio/);
 });
 
-test('a Conservativo, sveglie confermate al volo dopo una lettura: consiglia Normale, che non le chiede più', () => {
-  const c = S.valuta(voci(10, { livello: 'conservativo', ingressi: SVEGLIA, risposta: 'chiede', cosa: 'mettere una sveglia' }), { livello: 'conservativo', ora: ORA });
+test('a Prudente, file cestinati confermati al volo: consiglia Normale, che non li chiede più', () => {
+  const c = S.valuta(voci(10, { livello: 'conservativo', ingressi: CESTINO, cosa: 'spostare un file nel cestino' }), { livello: 'conservativo', ora: ORA });
   assert.equal(c.livello, 'default', 'un passo alla volta');
-  assert.deepEqual([c.tolte, c.alleggerite], [10, 0]);
-  assert.match(S.testo(c), /Con il livello Normale 10 di queste non te le chiederei più: mettere una sveglia \(10\)\./);
+  assert.match(S.testo(c), /Con il livello Normale 10 di queste non te le chiederei più: spostare un file nel cestino \(10\)\./);
 });
 
-test('nessun consiglio quando nessun livello cambierebbe quelle richieste: senza guardiano un OK resta un OK', () => {
-  assert.equal(S.valuta(voci(10, { ingressi: COMANDO, risposta: 'chiede' }), { livello: 'default', ora: ORA }), null);
-  assert.equal(S.valuta(voci(10, { livello: 'conservativo', ingressi: LEZIONE, risposta: 'chiede' }), { livello: 'conservativo', ora: ORA }), null);
+test('nessun consiglio quando nessun livello cambierebbe quelle richieste: un costo 4, o un consenso da dare ogni volta', () => {
+  for (const ingressi of [PAGAMENTO, { ...CESTINO, consenso: 'perché parte un allegato' }]) {
+    assert.equal(S.valuta(voci(10, { ingressi }), { livello: 'default', ora: ORA }), null);
+  }
 });
 
 test('niente consiglio: risposte lente, troppo poche, troppi no, fuori finestra, a un altro livello', () => {
