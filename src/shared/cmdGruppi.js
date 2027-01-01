@@ -658,6 +658,7 @@
     if ([...segniInterni()].some((s) => cmd.includes(s))) return TRE;
     // In sh, bash e zsh si misura l'albero della riga (#2401); da qui in giù PowerShell, cmd e la shell che non si sa.
     if (shellPosix(c)) return cmd.trim() ? P.misuraPosix(cmd, c) : TRE;
+    if (P.altriSpazi(cmd, c)) return TRE;
     cmd = P.senzaForme(cmd, c);
     if (forsePowerShell(c) && PS_IMPOSTA_AUTOMATICA_RE.test(cmd)) return TRE;
     const letture = comeLaShell(cmd, c);
