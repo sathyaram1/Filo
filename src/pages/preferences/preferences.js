@@ -261,6 +261,7 @@
     await Posta.carica();
     Dispositivi.disegna(settings);
     Riflessione.disegna(settings);
+    Salute.disegna();
     window.SN_PREF_ALTRE_APP.applicazioni(settings);
     Scorciatoie.disegna(settings);
 
