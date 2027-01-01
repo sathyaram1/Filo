@@ -508,7 +508,6 @@
     const E = global.SN_ESITO;
     const copia = (m) => (E && m && Array.isArray(m.actions) && Array.isArray(m.esiti) ? { ...m, actions: E.nomiFatti(m.actions, m.esiti) } : { ...m });
     const out = { ...c, messages: c.messages.map(copia) };
-    if (Array.isArray(c.fonti)) out.fonti = c.fonti.map((f) => ({ ...f }));
     delete out._pos;
     delete out._disp;
     delete out._ids;
