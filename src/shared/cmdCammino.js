@@ -172,7 +172,10 @@
       const via = programOf(testoDellaParola(n.parole[0]) || '');
       if (torna && via === 'popd') return [s.pila && s.pila.length ? { ...s, c: s.pila[0], vecchia: s.c, pila: s.pila.slice(1) } : s];
       if (torna && via === 'cd' && verso.length === 1 && verso[0] === '-') return [s.vecchia ? { ...s, c: s.vecchia, vecchia: s.c } : s];
-      return cs.map((c) => {
+      // `cd $x` con `x` vuota porta nella cartella personale.
+      const dove = n.parole.slice(1).filter((p) => !/^-/.test(p.scritta));
+      const vuoto = dove.length === 1 && dove[0].pezzi.every((x) => x.tipo !== 'testo' && !x.citato) && !valoreDi(dove[0], s, da.mutevoli);
+      return (vuoto && s.c.home ? [...cs, { ...s.c, cwd: s.c.home, soloDentro: true }] : cs).map((c) => {
         if (chiaveCwd(c) === chiaveCwd(s.c)) return { ...s, c, rimasta: true };
         const mosso = { ...s, c, rimasta: false, salito: !!(s.salito || s.rimasta) };
         return torna ? { ...mosso, vecchia: s.c, pila: via === 'pushd' ? [s.c, ...(s.pila || [])] : s.pila } : mosso;
