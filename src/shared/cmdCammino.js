@@ -30,6 +30,7 @@
   const chiave = (s) => [chiaveCwd(s.c), !!s.c.soloDentro, !!s.rimasta, !!s.salito, JSON.stringify(Object.entries(s.valori).sort()),
     s.vecchia ? chiaveCwd(s.vecchia) : '', (s.pila || []).map(chiaveCwd).join(':')].join('\n');
   const con = (s, nome, v) => {
+    if (v === null ? !(nome in s.valori) : s.valori[nome] === v) return s;
     const valori = { ...s.valori };
     delete valori[nome];
     if (v !== null) valori[nome] = v;
