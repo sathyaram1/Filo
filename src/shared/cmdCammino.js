@@ -166,10 +166,8 @@
       if (n.tipo !== 'semplice') return esito(stati);
       const nome = n.parole.length ? testoDellaParola(n.parole[0]) : '';
       if (n.parole.length && (nome === null || SPOSTAMENTI.has(programOf(nome)) || SPOSTAMENTI.has(programOf(n.comando)))) {
-        // Con un file di uscita che non si apre il comando non parte.
-        const certo = n.rimandi.every((r) => r.documento !== undefined || /^(?:\d+|-|\/dev\/null)$/.test(r.parola ? testoDellaParola(r.parola) ?? '' : ''));
         const ok = [];
-        const ko = certo ? [] : [...stati];
+        const ko = senzaRimandi(n) ? [] : [...stati];
         for (const [s, cs] of dopo) {
           const mossi = dopoIlCambio(n, s, cs, da);
           // Verso una cartella che non si sa qual è può essere riuscito: conta quella di prima.
