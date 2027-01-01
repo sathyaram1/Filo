@@ -429,6 +429,8 @@
     if (nome === 'open' && f.length > 1) {
       if (/^-[et]$/.test(f[0].t)) { editor = true; f.shift(); } else if (f[0].t === '-a' && EDITOR_DEL_MAC.test(f[1].t)) { editor = true; f.splice(0, 2); }
     } else if (/^sta|^saps/.test(nome) && f.length > 1 && EDITOR.test(nomeDi(f[0]))) { editor = true; f.shift(); }
+    // `start vercel` non apre un file: lancia un programma nella cartella in cui si trova.
+    if (!editor && /^(?:start|start-process|saps)$/.test(nome) && f.length === 1 && !/[\\/.:~]/.test(f[0].t)) return false;
     return f.length === 1 && !f[0].t.startsWith('-') && (SEMPLICE.test(ultimo(f[0].t)) || (editor && SENZA_INDIRIZZI.test(ultimo(f[0].t))));
   }
 
