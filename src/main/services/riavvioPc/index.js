@@ -262,6 +262,7 @@ async function chiedi({ da = 'carta', conferma: semprePrima = false } = {}) {
   const [f, rit] = await Promise.all([leggi({ conTurno: da !== 'chat' }), _dip.ritorno()]);
   if (mia !== corsa) return no('Fermato.');
   if (!f || !f.finestre) { passa({ fase: 'ferma', causa: 'lettura' }); return no(frase()); }
+  if (f.aspetta && !st.aspettaDa) { st.aspettaDa = _dip.adesso(); st.quali = f.quali; await salva(); }
   const programmi = R().programmi(f.finestre, rit.recenti, alLavoro);
   const righe = await righeDi(f, programmi, rit, da);
   if (mia !== corsa) return no('Fermato.');
