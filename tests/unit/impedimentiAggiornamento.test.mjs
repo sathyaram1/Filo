@@ -29,7 +29,7 @@ function finestra(extra = {}, schede = {}) {
 const TRANQUILLO = {
   ora: () => ORA, finestre: () => [finestra()], modelli: () => false, lavoro: () => null, riflette: () => false, microfono: () => false,
   registra: () => false, scaricamenti: () => false, caricamenti: () => false, permessi: () => false, conferma: () => false,
-  timer: async () => [], schermoIntero: async () => false, batteria: async () => ({ livello: 80, collegata: false }),
+  rimasti: async () => false, timer: async () => [], schermoIntero: async () => false, batteria: async () => ({ livello: 80, collegata: false }),
 };
 const con = (x, opzioni = { ultimo: true }) => impedimento({ ...TRANQUILLO, ...x }, opzioni);
 const nella = (domanda) => ({ finestre: () => [finestra({}, { [domanda]: () => SCHEDA })] });
