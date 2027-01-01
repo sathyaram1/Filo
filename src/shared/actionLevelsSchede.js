@@ -180,7 +180,6 @@
     // #825.1 — la cache si riempie di nuovo da sola: dura (i siti la prima volta sono più lenti) ma si rimedia.
     SVUOTA_CACHE: {
       costo: 2,
-      dove: 'L\'utente svuota la cache nella pagina Sicurezza (filo://security/security.html), sezione «Pagine visitate», tasto «Svuota la cache».',
       describe: () => 'Svuotare la cache di navigazione: le copie delle pagine che Filo tiene per aprirle più in fretta.\nCookie, accessi e cronologia restano; la prima volta i siti si aprono un po\' più lenti.',
       describeDone: () => 'Cache di navigazione svuotata',
     },
