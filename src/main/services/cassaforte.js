@@ -323,7 +323,8 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
     porta,
     annullaPorta,
     usaAltra,
-    mettiAltra,
+    togliAltra,
+    rimettiAltra,
     stato() {
       const si = cifratura.disponibile();
       if (si) leggi();
