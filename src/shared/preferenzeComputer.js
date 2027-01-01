@@ -285,7 +285,7 @@
     // #4296 — quanto il computer resta fermo prima che Filo si aggiorni e si riapra da sé.
     {
       scrive: ['aggiornamenti.fermoMinuti'],
-      aiuto: () => `${global.SN_CONST.AGGIORNAMENTI_FERMO_MINUTI.join(' | ')} (minuti di computer fermo prima che Filo si aggiorni da solo e si riapra com'era; di serie${partenzaDi('aggiornamenti.fermoMinuti')})`,
+      aiuto: () => `${global.SN_CONST.AGGIORNAMENTI_FERMO_MINUTI.join(' | ')} (minuti di computer fermo prima che Filo si aggiorni da solo e si riapra com'era; di serie ${partenzaDi('aggiornamenti.fermoMinuti')})`,
       keys: ['aggiornamenti_fermo_minuti', 'aspetta che il computer sia fermo da', 'aggiornati quando sono via', 'attesa prima di aggiornarsi',
         'aggiornamento a computer fermo', 'minuti fermo aggiornamento'],
       costo: 1,
