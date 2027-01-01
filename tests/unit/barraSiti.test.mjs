@@ -177,8 +177,14 @@ test('dati rovinati sul disco: restano solo le voci valide', () => {
   assert.deepEqual(B.normalizza('rotta'), []);
 });
 
-test('la chat e i gesti passano dallo stesso salvataggio: aggiungi e togli dalla chat si leggono come dalla home', async () => {
+// La griglia di sole icone, coi posti liberi in fondo: in quella di partenza i posti li prendono anche le app grandi.
+function grigliaDiIcone() {
   storageFinto();
+  disco[globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME] = globalThis.SN_CARTE_HOME.predefinitaDiPrima();
+}
+
+test('la chat e i gesti passano dallo stesso salvataggio: aggiungi e togli dalla chat si leggono come dalla home', async () => {
+  grigliaDiIcone();
   const S = Servizio();
   const dalGesto = await S.modifica({ tipo: 'aggiungi', url: 'https://www.wikipedia.org/', nome: 'Wikipedia' });
   assert.equal(dalGesto.cambiato, true);
