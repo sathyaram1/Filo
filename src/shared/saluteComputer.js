@@ -140,6 +140,13 @@
     }
     voci.sort((a, b) => (b.peso || 0) - (a.peso || 0));
     const libera = somma((v) => v.subito);
+    // Ciò che chiede l'amministratore viene dopo lo spazio: senza, Windows non si aggiorna.
+    for (const v of suoi) if (escluso(v)) lascia(v, 'l\'hai chiesto tu', { chiesto: true });
+    const puo = SS().ordina(suoi.filter((v) => !escluso(v)));
+    const ci = minuti > 0 ? SS().entro(puo, minuti) : puo;
+    for (const v of puo) if (!ci.includes(v)) lascia(v, 'non ci sta nel tempo che hai');
+    lasciati.push(...(lettura.lasciati || []).filter(chiesta));
+    voci.push(...ci);
     return {
       voci, lasciati, libera, dopo: somma((v) => !v.subito),
       avvii: voci.filter((v) => v.tipo === 'avvio').length, avviiTotali: (lettura.avvii || []).length,
