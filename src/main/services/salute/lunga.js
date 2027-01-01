@@ -533,7 +533,15 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
         if (!r.ok) return no('non mi è riuscito rimetterlo: la cartella di prima non si lascia scrivere');
         if (r.percorso && t.percorso) t.percorso = r.percorso;
         t.custodia = '';
-      } else s.daNonToccare = s.daNonToccare.filter((x) => x.chiave !== t.chiave);
+      } else {
+        s.daNonToccare = s.daNonToccare.filter((x) => x.chiave !== t.chiave);
+        if (t.mai) {
+          await guardaci(t.mai, true);
+          t.mai = '';
+          // Spento lo spazio, l'indice del disco se n'era andato: della domanda non c'è più di che parlare.
+          if (t.tipo === 'doppi' && !(await ricorda()).doppi[t.chiave]) { t.stato = 'superato'; return { ok: true, testo: 'Torno a guardarci. Le copie le cerco di nuovo alla prossima lettura del disco.' }; }
+        }
+      }
       t.stato = 'detto';
       return { ok: true };
     },
