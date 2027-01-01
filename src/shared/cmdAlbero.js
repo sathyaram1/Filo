@@ -689,12 +689,14 @@
   // Le sole redirezioni che scrivono, per chi cerca `>` nel testo. Com'è scritta se un programma può eseguire il testo che
   // riceve (`sh -c "… > f"`, `find -exec`), o se non si legge.
   const LANCIANO_TESTO = new Set(Object.keys(LEVEL1_ESEGUE));
-  // Questi comandi di git non eseguono un testo della riga, se non lo ricevono o se lo ricevono come dato (i file che una modifica
-  // nomina li misura `costoDellaModifica`). Una variabile davanti può dargli un altro editor.
+  // Questi comandi di git non eseguono un testo della riga, se non lo ricevono; se lo ricevono, solo le letture e chi aspetta una
+  // modifica (i file che nomina li misura `costoDellaModifica`). Una variabile davanti può dargli un altro editor.
   const GIT = new Set(['git']);
   const GIT_COL_TESTO = new Set(['commit', 'tag', 'notes', 'merge', 'apply', 'am', 'add', 'status', 'log', 'diff', 'show']);
-  const gitColTesto = (n) => nomina(n, [GIT]) && !n.assegna.length && !!n.parole[1] && GIT_COL_TESTO.has(testoDellaParola(n.parole[1]))
-    && (!n.riceve || P.gitIngressoInerte(n.parole.slice(1).map(testoDellaParola)));
+  const gitColTesto = (n) => {
+    const sub = nomina(n, [GIT]) && !n.assegna.length && n.parole[1] ? testoDellaParola(n.parole[1]) : null;
+    return GIT_COL_TESTO.has(sub) && (!n.riceve || P.GIT_READ.has(sub) || P.GIT_RICEVE_MODIFICHE.has(sub));
+  };
   const esegueTesto = (n) => n.tipo === 'semplice' && !!n.parole.length && !gitColTesto(n)
     && (nomina(n, [LANCIANO_TESTO]) || !(soloTesto(n) || nomina(n, [P.LEVEL1, P.LEVEL2])));
   function scrittureDi(cmd, c) {
