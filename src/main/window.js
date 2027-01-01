@@ -161,6 +161,7 @@ function wireWindowCommon(win, tabs) {
   };
   for (const ev of ['maximize', 'unmaximize', 'restore', 'enter-full-screen', 'leave-full-screen']) win.on(ev, diBordo);
   win.webContents.on('did-finish-load', diBordo);
+  Riapertura.segui(win);
   // Un clic sulla fila che il sistema prende per un trascinamento della finestra (#3059).
   try { require('./clicNellaCornice').collega(win); } catch (_) {}
 
