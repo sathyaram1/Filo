@@ -155,7 +155,7 @@ function ascolta(win, ipcRenderer) {
   for (const t of ['focusin', 'focusout']) win.addEventListener(t, () => queueMicrotask(dillo), true);
   for (const t of ['focus', 'blur']) win.addEventListener(t, () => setTimeout(dillo, 0));
   doc.addEventListener('DOMContentLoaded', dillo, { once: true });
-  win.addEventListener('pagehide', () => { if (detto) { detto = false; manda('filo:si-scrive', { on: false }); } });
+  win.addEventListener('pagehide', () => { if (detto) { detto = ''; manda('filo:si-scrive', { on: false }); } });
 
   // ── «Metti nella casella»: il testo passa alla pagina solo qui, dopo il clic sulla barra ──
   function bersaglio() {
