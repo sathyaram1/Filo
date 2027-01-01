@@ -158,7 +158,7 @@
   function valeLaPena(lettura) {
     const file = (lettura.file || []).filter((v) => !v.dubbio).reduce((t, v) => t + v.peso, 0);
     const avvii = (lettura.avvii || []).filter((v) => !protetto(v)).length;
-    return (stretto(lettura.disco) && file > 200 * 1024 ** 2) || avvii >= 3 || problemi(lettura).length > 0;
+    return (stretto(lettura.disco) && file > 200 * 1024 ** 2) || avvii >= 3 || problemi(lettura).length > 0 || SS().valeLaPena(lettura);
   }
   // I due guai che si dicono anche se da qui non si sistemano: lo stabilisce il dato, non il modello.
   function problemi(lettura) {
