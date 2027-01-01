@@ -71,7 +71,7 @@ export async function modelloFinto(app, giri) {
 }
 
 /** Il guardiano (#4500) che lascia passare tutto, davanti al modello finto già montato: senza, un ricordo aspetta un clic. */
-export const guardianoPassa = (app) => app.evaluate(async () => {
+export const guardianoPassa = (app, { ignota = 'tre' } = {}) => app.evaluate(async (_e, ignota) => {
   const S = globalThis.SN_STORAGE;
   const P = globalThis.SN_PROVIDERS;
   await S.updateSettings({
