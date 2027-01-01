@@ -112,19 +112,6 @@
         return conWindows(pezzo, `Avvisi di batteria → ${detto}`, attuali);
       },
     },
-    {
-      scrive: ['avvisiCentro.ogniUno'],
-      aiuto: `numero ${LIMITI.ogniUno[0]}-${LIMITI.ogniUno[1]} (da questa carica in giù l'avviso della batteria compare a ogni 1%; 0 = mai)`,
-      keys: ['avvisi_ogni_uno', 'ogni 1%', 'avviso a ogni punto', 'avvisicentro.ogniuno'],
-      costo: 1,
-      build(v, attuali) {
-        const n = parsePrefBool(v) === false ? 0 : Math.round(parseItalianNumber(v));
-        if (!Number.isFinite(n)) return null;
-        const [min, max] = LIMITI.ogniUno;
-        if (n < min || n > max) return { rifiuto: `${cifre(n)} è fuori dai limiti: da ${min} a ${max}` };
-        return conWindows({ ogniUno: n }, n ? `Avvisi di batteria → ogni 1% dal ${n}% in giù` : 'Avvisi di batteria a ogni 1% → mai', attuali);
-      },
-    },
     siNo('suono', 'Suono degli avvisi di batteria', 'suona al 10%, al 6% e se si stacca il caricatore dal 10% in giù',
       ['suono_batteria', 'suono della batteria', 'suono avviso batteria', 'suono degli avvisi al centro', 'avvisicentro.suono']),
     quanto('suonoVolume', 'Volume del suono di batteria', 'percentuale: 100 è quello di partenza', ['volume_suono_batteria', 'volume della batteria', 'avvisicentro.suonovolume'],
