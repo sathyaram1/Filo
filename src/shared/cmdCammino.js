@@ -246,32 +246,36 @@
       return uscite;
     }
     function ciclo(n, stati, da) {
-      const corpo = listeDi(n);
-      const giro = { ...da, salta: da.salta || siFerma(corpo) };
-      const ignoto = { ...giro, mutevoli: new Set([...da.mutevoli, ...assegnate(corpo)]) };
+      const mutevoli = new Set([...da.mutevoli, ...assegnate(listeDi(n))]);
       if (n.tipo === 'finche') {
         return ripeti(stati, (coda) => {
-          const prova = lista(n.prima, coda, ignoto);
-          const fine = lista(n.corpo, prova, ignoto);
-          return [fine, giro.salta ? [...prova, ...fine] : prova];
+          const fermi = [];
+          const giro = { ...da, mutevoli, fermi: [...da.fermi, fermi] };
+          const prova = lista(n.prima, coda, giro);
+          const [entra, esce] = n.fuori ? [prova.ko, prova.ok] : [prova.ok, prova.ko];
+          return [[...tutti(lista(n.corpo, entra, giro)), ...fermi], [...esce, ...fermi]];
         });
       }
       return unisci(...stati.map((s) => {
         let qui = [s];
-        let uscite = giro.salta ? qui : [];
+        let uscite = [];
         // Una voce scritta è un giro; una con un jolly uno o più, una che si sa solo eseguendo anche nessuno.
         (n.valori ? vociDi(n, s, da.mutevoli) : [null]).forEach((v, k) => {
-          const gira = (coda, come) => lista(n.corpo, coda.map((x) => con(x, n.nome, v)), come);
+          const gira = (coda, nomi) => {
+            const fermi = [];
+            const fine = tutti(lista(n.corpo, coda.map((x) => con(x, n.nome, v)), { ...da, mutevoli: nomi, fermi: [...da.fermi, fermi] }));
+            uscite = unisci(uscite, fermi);
+            return unisci(fine, fermi);
+          };
           if (k) qui = giroDopo(qui);
-          if (v !== null && !JOLLY.test(v)) qui = gira(qui, giro);
-          else qui = unisci(v === null ? qui : [], ripeti(qui, (coda) => { const fine = gira(coda, ignoto); return [fine, fine]; }));
-          if (giro.salta) uscite = unisci(uscite, qui);
+          if (v !== null && !JOLLY.test(v)) qui = gira(qui, da.mutevoli);
+          else qui = unisci(v === null ? qui : [], ripeti(qui, (coda) => { const fine = gira(coda, mutevoli); return [fine, fine]; }));
         });
-        return giro.salta ? uscite : qui;
+        return unisci(qui, uscite);
       }));
     }
 
-    lista(albero, [{ c: c0, valori: {} }], { prima: [], dopo: [], salta: false, mutevoli: new Set() });
+    lista(albero, [{ c: c0, valori: {} }], { prima: [], dopo: [], fermi: [], mutevoli: new Set() });
   }
 
   // Ciò che il cammino non sa seguire: voci di ciclo scritte da un comando, o un valore attaccato a uno che non si sa (`$x$f`).
