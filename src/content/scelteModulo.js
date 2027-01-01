@@ -124,9 +124,9 @@
     function tipo(el) {
       const tag = el.tagName.toUpperCase();
       if (tag === 'SELECT' || tag === 'FORM') return tag.toLowerCase();
+      if (el.isContentEditable) return 'editor';
       if (el.matches(TENDINA)) return 'tendina';
-      if (tag === 'INPUT') return String(el.type).toLowerCase();
-      return el.isContentEditable ? 'editor' : 'segno';
+      return tag === 'INPUT' ? String(el.type).toLowerCase() : 'segno';
     }
     const gruppo = (el) => [...(el.form ? el.form.elements : el.getRootNode().querySelectorAll('input[type=radio i]'))]
       .filter((x) => String(x.type).toLowerCase() === 'radio' && x.name === el.name && x.form === el.form);
