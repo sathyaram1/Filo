@@ -135,6 +135,14 @@
       if (ora !== d.input && !global.SN_CAMPO_TESTO.campoDiTesto(ora)) d.input.focus({ preventScroll: true });
     });
   }
+  function usaAParole(id) {
+    if (!global.SN_CARTE_HOME.APP_IN_COLONNA.includes(id)) return;
+    aParole = true;
+    try {
+      if (id === 'cerca') Carte().usa(id);
+      else global.SN_DASH_SISTEMA.usa(id);
+    } finally { aParole = false; }
+  }
   function appLasciata() {
     if (!d || !sciolta || foto) return;
     if (api.motivo() === 'app') api.chiudi(); else api.rivedi();
