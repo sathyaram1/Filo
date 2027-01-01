@@ -295,6 +295,7 @@ async function annulla(id, { voce = '' } = {}) {
   const quali = p.fatte.filter((v) => !v.tornata && (!voce || v.id === voce));
   const tornati = { file: 0, avvii: 0 };
   let persi = 0;
+  const nonTornano = new Set();
   for (const v of quali) {
     if (v.tipo === 'avvio') {
       if (!stato.spenti[v.id] || await riaccendi(stato.spenti[v.id])) { v.tornata = true; tornati.avvii += 1; } else persi += 1;
