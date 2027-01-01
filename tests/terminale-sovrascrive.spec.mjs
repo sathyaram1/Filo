@@ -1,6 +1,5 @@
-// #892.2 — un comando che sovrascrive o svuota un file che c'è già chiede prima di partire, scritto a mano nella home
-// come proposto da Filo: il contenuto di prima non torna, e la domanda lo dice. Sul file nuovo la copia è costo 2: a
-// Normale, finché manca il guardiano, chiede un OK semplice, senza il rischio di sovrascrivere (#1840).
+// #892.2 — un comando che sovrascrive un file che c'è già: il contenuto di prima va nel cestino e si ritrova. Scritto a
+// mano nella home parte; proposto da Filo, qui senza guardiano, chiede un OK e dice cosa succede al file.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { CONFIRM_HOST, confirmState, clickConfirm } from './helpers/confirm.mjs';
