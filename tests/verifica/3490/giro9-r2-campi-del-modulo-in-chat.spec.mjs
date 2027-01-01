@@ -6,7 +6,7 @@ import { modulo } from '../../helpers/documentiFinti.mjs';
 import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
 import { lettoreDi } from './aiuti.mjs';
 
-test('r3 — chi chiede del modulo che ha davanti riceve una risposta che conosce ciò che sta scritto nei campi', async ({ app }) => {
+test('r2 — chi chiede del modulo che ha davanti riceve una risposta che conosce ciò che sta scritto nei campi', async ({ app }) => {
   test.setTimeout(60_000);
   await home(app);
   const file = join(cartellaTemporanea('verifica-3490-'), 'modulo.pdf');
@@ -22,5 +22,5 @@ test('r3 — chi chiede del modulo che ha davanti riceve una risposta che conosc
   await p.locator('#domanda').fill('manca qualche campo?');
   await p.keyboard.press('Enter');
   await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 15_000 }).toBeGreaterThan(1);
-  expect(JSON.stringify(await chiamateAlModello(app))).toContain('Mario Rossi');
+  expect(JSON.stringify(await chiamateAlModello(app)).includes('Mario Rossi'), 'il modello vede il valore del campo').toBe(true);
 });
