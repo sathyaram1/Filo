@@ -814,7 +814,7 @@
   function forma(c) {
     return JSON.stringify([c.tipo, c.titolo, c.suona, c.fissa, c.grande, c.lungo, c.avanza != null,
       c.principale && c.principale.etichetta, c.principale && c.principale.forte, c.secondaria && c.secondaria.etichetta,
-      (c.voci || []).map((v) => [v.testo, v.coda, v.titolo]), (c.pastiglie || []).map((p) => [p.etichetta, p.acceso, !!p.inVolo]), c.stato == null, !!c.inCorso]);
+      c.nota, c.piedeSopra, (c.voci || []).map((v) => [v.testo, v.coda, v.titolo, v.rischio]), (c.pastiglie || []).map((p) => [p.etichetta, p.acceso, !!p.inVolo]), c.stato == null, !!c.inCorso]);
   }
 
   function costruisci(c, colonna) {
