@@ -127,8 +127,7 @@ test('col lucchetto aperto la barra esce di scena senza toccare la frase, torna 
   await page.keyboard.type(' e avanti');
   await expect(page.locator('#input')).toHaveValue('una frase a metà e avanti');
 
-  await page.mouse.move(600, 300);
-  await page.mouse.move(await page.evaluate(() => innerWidth - 1), 300, { steps: 4 });
+  await page.locator('.pd-striscia').click();
   await expect.poll(inVista).toBe(true);
   expect(await campo.boundingBox()).toEqual(dopo);
   await page.mouse.move(500, 300);
