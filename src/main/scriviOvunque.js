@@ -38,7 +38,7 @@ class ScriviOvunque {
     this.tm = tm;
     this.o = O.opzioni(null);
     this.testoGrande = 1;
-    // Le barre aperte, una per scheda: { tastiera, vuota, frame, solo }. `tastiera`: le lettere sono sue.
+    // Le barre aperte, una per scheda: { tastiera, vuota, frame }. `tastiera`: le lettere sono sue.
     this.barre = new Map();
     this.attesa = null;
     this.altezza = 0;
