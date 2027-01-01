@@ -52,7 +52,7 @@ async function lancia(argv, { dir, verde, raccontate = { da: '0.2.256', mese: '0
   } finally { console.log = log; console.error = errore; }
 }
 
-const PUNTO = { testo: 'Zooma la pagina: chiedilo a Filo.', da: [1, 2], capacita: 'page-zoom' };
+const PUNTO = { testo: 'Zooma la pagina: chiedilo a Filo.', da: [1, 2], capacita: 'page-zoom', importanza: 4 };
 
 test('senza argomenti stampa le righe del commit verde, non quelle ancora in prova, e il comando per consegnarle', async (t) => {
   const { dir, verde } = repoDiProva(t);
