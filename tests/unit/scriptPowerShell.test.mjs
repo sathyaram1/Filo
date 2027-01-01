@@ -42,6 +42,7 @@ const SCRIPT = {
   ...Object.fromEntries(Object.entries(Icone.SCRIPT.win32).map(([n, s]) => [`icone ${n}`, s])),
   ...Object.fromEntries(Object.entries(Salute.scripts()).map(([n, s]) => [`salute ${n}`, s])),
   ...Object.fromEntries([Offerte, Poteri].flatMap((m) => Object.entries(m.scripts())).map(([n, s]) => [`salute da amministratore ${n}`, s])),
+  ...Object.fromEntries(Object.entries(Riavvio.scripts()).map(([n, s]) => [`riavvio ${n}`, s])),
   'lettore di sistema': Lettore.scriptWindows(1234),
   'schermo intero': Schermo.PS_STATO,
   'programmi lasciati accesi': Rimasti.psFigli([1234, 5678]),
