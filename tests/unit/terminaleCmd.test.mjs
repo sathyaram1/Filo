@@ -402,7 +402,7 @@ test('#2986 — la sezione del computer dice shell vera e regole solo a terminal
   assert.ok(!C.regoleInBreve('sh').includes('Get-ChildItem'));
   assert.ok(C.regoleInBreve('sh').includes('find'));
   // Ogni frase compare solo se i suoi esempi valgono il livello promesso: una regola che cambia la toglie, e qui si vede.
-  const clic = ['cercare in una cartella intera', 'leggere fuori dalla cartella personale', 'creare, copiare o spostare file',
+  const guardiano = ['cercare in una cartella intera', 'leggere fuori dalla cartella personale', 'creare, copiare o spostare file',
     'git che cambia qualcosa', 'curl', 'scaricare (wget)', 'un pacchetto molto usato'];
   // #1313 — scaricare è costo 2; il pacchetto poco usato e il codice arrivato da fuori stanno fra quelli da confermare.
   const conferma = ['programmi che Filo non conosce', '${…}', 'backtick', 'redirezioni', '&', 'blocchi che chiamano altri comandi',
