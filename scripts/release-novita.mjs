@@ -270,7 +270,7 @@ export async function chiediNovita({ passphrase, versione, notte = false, scarta
     let body = {};
     try { body = await res.json(); } catch (_) { body = {}; }
     if (res.status === 200 && body && body.ok === true) {
-      return { outcome: 'done', novita: body.novita || null, tutte: Array.isArray(body.tutte) ? body.tutte : (body.novita ? [body.novita] : []), troncato: body.troncato || 0, redattoreAcceso: body.redattoreAcceso === true };
+      return { outcome: 'done', novita: body.novita || null, tutte: Array.isArray(body.tutte) ? body.tutte : (body.novita ? [body.novita] : []), troncato: body.troncato || 0, redattoreAcceso: body.redattoreAcceso === true, notte: body.notte === true };
     }
     const reason = String((body && body.reason) || '') || `http_${res.status}`;
     if (res.status === 404) return { outcome: 'not_deployed', reason };
