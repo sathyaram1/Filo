@@ -16,13 +16,58 @@ let coda = Promise.resolve();
 function modifica(mossa) {
   const giro = coda.then(async () => {
     const prima = await leggi();
-    const esito = Carte().applica(prima, mossa);
+    const tipo = mossa && mossa.tipo;
+    const spente = CON_LE_SPENTE.includes(tipo) ? { spente: await vociSpente() } : {};
+    const esito = Carte().applica(prima, { ...mossa, ...spente });
     if (esito.cambiato) await chrome.storage.local.set({ [chiave()]: esito.layout });
+    if (esito.cambiato && !DA_SOLE.includes(tipo)) ricorda({ layout: prima });
     if (!esito.errore) contaMossa(mossa);
     return { ...esito, prima };
   });
   coda = giro.catch(() => {});
   return giro;
+}
+
+// Il posto di una voce del computer nascosta dall'utente si vede vuoto: le mosse che guardano i posti lo devono sapere.
+const CON_LE_SPENTE = ['sposta', 'aggiungi', 'misura', 'rinnova'];
+async function vociSpente() {
+  try {
+    const visibili = globalThis.SN_SISTEMA.vociVisibili(await globalThis.SN_STORAGE.getSettings());
+    return Carte().ID_SISTEMA.filter((v) => visibili[v] === false);
+  } catch (_) { return []; }
+}
+
+// «Annulla» (#4310): la home com'era prima di ogni mossa dell'utente, da qualunque strada sia venuta, finché Filo resta
+// aperto. Le mosse che la home fa da sé non ci stanno. Oltre il tetto cade la più vecchia.
+const DA_SOLE = ['colloca', 'collegamenti', 'rinnova'];
+const TETTO_ANNULLA = 30;
+const indietro = { normale: [], incognito: [] };
+const pila = () => indietro[require('../shim/storage').inIncognito() ? 'incognito' : 'normale'];
+function ricorda(voce) {
+  const p = pila();
+  p.push(voce);
+  if (p.length > TETTO_ANNULLA) p.shift();
+}
+// Una voce del computer si toglie con la sua impostazione, non con una mossa: la ricorda chi la scrive.
+const ricordaVoce = (voce, mostrata) => ricorda({ voce, mostrata });
+async function annulla() {
+  const ultima = pila().pop();
+  if (!ultima) return { layout: await leggi(), cambiato: false, errore: 'da quando Filo è aperto la home non è cambiata: non c\'è niente da annullare' };
+  if (ultima.layout) {
+    const esito = await modifica({ tipo: 'riprendi', layout: ultima.layout });
+    // La mossa di ritorno non si annulla a sua volta: un altro «annulla» va alla mossa prima.
+    if (esito.cambiato) pila().pop();
+    return esito;
+  }
+  await require('./impostazioniEffettive').applySettingsUpdate({ homeSistema: { [ultima.voce]: ultima.mostrata } });
+  pila().pop();
+  return { layout: await leggi(), cambiato: true };
+}
+
+// Alla prima home dopo l'aggiornamento chi non aveva mai toccato la griglia riceve quella nuova (#4310).
+async function rinnova() {
+  const esito = await modifica({ tipo: 'rinnova' });
+  return { ...esito, rinnovata: !!esito.layout.partenza && !esito.prima.partenza };
 }
 
 // I collegamenti dell'utente (#2711) sono app della griglia: dopo ogni cambio delle voci, e alla lettura per chi le
