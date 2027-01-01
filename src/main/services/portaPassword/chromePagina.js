@@ -102,11 +102,18 @@ async function esporta({ driver, browser, lancia, salvaIn, arrivato, segnale, pa
   passo('apro');
   if (segnale.aborted) return fine('fermato');
   if (!await lancia()) return fine('guidata', { daLanciare: true });
-  const f = await finche(tempi.finestra, async () => ((await finestre()) || []).find((x) => !note.has(x.id) && sua.test(`${x.applicazione} ${x.titolo}`)));
-  if (!f) return fine('guidata');
-
-  const barra = await finche(tempi.pagina, async () => barraIndirizzo(await albero(f)));
-  if (!barra || !await mani.indirizzo(f, barra)) return fine('guidata');
+  // Alla partenza Chrome può riaprire anche le finestre di prima: si scrive solo in quella vuota, che ha aperto Filo.
+  const vuota = await finche(tempi.finestra, async () => {
+    for (const x of (await finestre()) || []) {
+      if (note.has(x.id) || !sua.test(`${x.applicazione} ${x.titolo}`)) continue;
+      const barra = barraIndirizzo(await albero(x));
+      if (barra && VUOTA.test(String(barra.valore || '').trim())) return { f: x, barra };
+    }
+    return null;
+  });
+  if (!vuota) return fine('guidata');
+  const { f, barra } = vuota;
+  if (!await mani.indirizzo(f, barra)) return fine('guidata');
   // L'albero letto prima è scaduto: l'Invio vuole la barra di adesso, con dentro l'indirizzo e nient'altro.
   const scritta = await finche(tempi.scritto, async () => {
     const b = barraIndirizzo(await albero(f));
