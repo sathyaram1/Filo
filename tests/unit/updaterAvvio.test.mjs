@@ -330,7 +330,7 @@ test('dopo un riavvio «aggiornati» installa la versione pronta come la carta: 
   }
 });
 
-test('mentre si scarica, «aggiornati» promette «Riavvia e aggiorna» solo dove il pulsante arriverà', async () => {
+test('mentre si scarica, «aggiornati» promette di installarsi da solo solo dove Filo sa farlo', async () => {
   for (const [piattaforma, attesa] of [['darwin', false], ['linux', false], ['win32', true]]) {
     const dati2 = cartellaTemporanea('filo-agg-scarica-');
     const prova = U.perProva({ piattaforma, versione: '0.2.233', cartella: dati2, avvisoVero: false });
