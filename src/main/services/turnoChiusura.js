@@ -47,7 +47,7 @@ async function giudicaCollegamenti(T, testo, fontiDelTesto = []) {
   const { sender, azioniViste, provenienza, paroleUtente, domandaDiAdesso, richiesta, renderedActions } = T;
   try {
     const linkDaConfermare = await linkCheChiedonoOk(testo, {
-      sender, contesto: azioniViste, provenienza, fontiLette, parole: paroleUtente, domanda: domandaDiAdesso, richiesta,
+      sender, contesto: azioniViste, provenienza, parole: paroleUtente, domanda: domandaDiAdesso, richiesta,
       // Il bottone di NAVIGA apre l'indirizzo caricato («localhost:3000» → http://…): il verdetto va a quello (#1318).
       indirizzi: [...renderedActions.flatMap((a) => (a ? [a.url, a.url && globalThis.SN_URL_NAV?.indirizzoChiesto?.(String(a.url)), a.percorso, a.path, a.link, a.href] : [])), ...fontiDelTesto.map((f) => f && f.url)],
     });
