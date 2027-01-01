@@ -96,7 +96,7 @@
     },
     {
       scrive: ['avvisiCentro.soglie', 'avvisiCentro.ogniUno'],
-      aiuto: '"meno spesso" | "più spesso" | "di serie" | percentuali separate da virgole, come "30, 15, 10" (a che carica del computer compare l\'avviso; un elenco sostituisce tutto, anche gli avvisi a ogni 1%)',
+      aiuto: '"meno spesso" | "più spesso" | "di serie" | percentuali separate da virgole, come "30, 15" o "30, 15, poi ogni 1% dal 10" (a che carica del computer compare l\'avviso; un elenco sostituisce tutto)',
       keys: ['soglie_batteria', 'frequenza avvisi', 'frequenza degli avvisi', 'quando avvisa la batteria', 'soglie della batteria', 'soglie avvisi', 'avvisicentro.soglie'],
       costo: 1,
       build(v, attuali) {
