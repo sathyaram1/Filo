@@ -115,5 +115,5 @@
     return senzaScarti(senzaCommenti(cmd, c), P.famigliaDi(c));
   }
 
-  Object.assign(P, { senzaForme, senzaCommenti });
+  Object.assign(P, { senzaForme, senzaCommenti, cancellettoPs });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
