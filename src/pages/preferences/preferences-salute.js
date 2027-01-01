@@ -162,8 +162,15 @@
 
   const CASELLE = { 'salute.acceso': 'saluteAccesa', 'salute.windows': 'saluteWindows', 'salute.driver': 'saluteDriver', 'salute.programmi': 'saluteProgrammi', 'salute.bios': 'saluteBios' };
   function valoreDelCampo(k) {
-    if (Object.hasOwn(CASELLE, k)) return $(CASELLE[k]).checked;
-    return k === 'salute.ogniGiorni' ? S().normalizza({ ogniGiorni: $('saluteGiorni').value }).ogniGiorni : undefined;
+    switch (k) {
+      case 'salute.acceso': return $('saluteAccesa').checked;
+      case 'salute.windows': return $('saluteWindows').checked;
+      case 'salute.driver': return $('saluteDriver').checked;
+      case 'salute.programmi': return $('saluteProgrammi').checked;
+      case 'salute.bios': return $('saluteBios').checked;
+      case 'salute.ogniGiorni': return S().normalizza({ ogniGiorni: $('saluteGiorni').value }).ogniGiorni;
+      default: return undefined;
+    }
   }
   function valoreSalvato(s, k) {
     return Object.hasOwn(CASELLE, k) || k === 'salute.ogniGiorni' ? S().normalizza(s.salute)[k.slice('salute.'.length)] : undefined;
