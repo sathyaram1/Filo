@@ -122,6 +122,8 @@
     $('archiviLeggiDentro').addEventListener('change', persist);
     $('altreAppEnabled').addEventListener('change', persist);
     $('aggiornamentiAutomatici').addEventListener('change', persist);
+    $('aggiornamentiAutomatici').addEventListener('change', mostraFermo);
+    $('aggiornamentiFermoMinuti').addEventListener('change', persist);
     $('bluetoothSondaggio').addEventListener('change', persist);
     $('bluetoothSondaggioFuori').addEventListener('change', persist);
     $('bluetoothAccesi').addEventListener('change', persist);
