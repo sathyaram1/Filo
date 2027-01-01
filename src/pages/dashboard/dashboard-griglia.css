@@ -1,0 +1,70 @@
+/* La griglia della home oltre le icone (#4310): le app grandi, l'angolo che le ridimensiona, l'elenco di tutte le app. Le
+   icone e i posti vuoti sono in dashboard.css (.dash-altro*). Una grande ha il fondo di una piccola: cambia quanto dice. */
+
+/* Una griglia sola: arriva in fondo alla colonna. Le altezze delle righe le scrive dashboard-griglia.js. */
+.dash-right.sola { display: flex; flex-direction: column; }
+.dash-right.sola > .dash-altro { flex: 1 0 auto; display: flex; flex-direction: column; }
+.dash-right.sola .dash-altro-griglia.vista { flex: 1 0 auto; }
+.dash-altro { --dash-app-riga: calc(38px + var(--dash-app-icona)); }
+.dash-altro-griglia.vista { position: relative; }
+
+.dash-altro-cella.grande { min-height: 0; display: flex; }
+.dash-altro-ombra { position: absolute; inset: 0; z-index: 2; border-radius: 12px; background: var(--dash-line); box-shadow: inset 0 0 0 1px var(--dash-line-strong); pointer-events: none; }
+.dash-altro-angolo { position: absolute; right: 0; bottom: 0; z-index: 1; width: 18px; height: 18px; cursor: nwse-resize; opacity: 0; transition: opacity calc(0.18s * var(--sn-motion, 1)) ease; }
+.dash-altro-angolo::after { content: ''; position: absolute; right: 5px; bottom: 5px; width: 6px; height: 6px; border: solid var(--dash-ink-mute); border-width: 0 2px 2px 0; border-bottom-right-radius: 4px; }
+.dash-altro-cella:hover > .dash-altro-angolo { opacity: 1; }
+.dash-altro-angolo:hover::after { border-color: var(--dash-accent); }
+
+/* ── le voci del computer su più posti: il disegno a sinistra, due righe accanto ── */
+.dash-altro-griglia.vista .grande > .dash-sis-voce { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 7px 12px; }
+.grande > .dash-sis-voce > .dash-sis-testo { display: none; }
+.dash-sis-largo { min-width: 0; display: grid; gap: 1px; text-align: left; font-size: 12.5px; line-height: 1.35; color: var(--dash-ink); }
+.dash-sis-largo > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-sis-largo-poi { font-size: 11px; color: var(--dash-ink-mute); }
+.grande[data-app="volume"] { align-items: center; }
+.dash-altro-griglia.vista .grande[data-app="volume"] > .dash-sis-voce { flex: 0 0 calc((100% - 2px) / 2); flex-direction: column; justify-content: center; gap: 5px; padding: 9px 2px 7px; }
+.grande[data-app="volume"] > .dash-sis-voce > .dash-sis-testo { display: block; }
+.dash-vol-griglia { flex: 1 1 auto; min-width: 0; padding: 0 12px 0 2px; }
+
+/* L'ora: le cifre riempiono lo spazio che hanno, e sotto il giorno. */
+.grande[data-app="ora"] { container: dash-ora / size; }
+.grande[data-app="ora"] > .dash-sis-voce .dash-sis-icona { font-size: min(28px, 17cqw); height: auto; line-height: 1; }
+.dash-altro-griglia.vista .grande[data-app="ora"]:not([data-misura="2x1"]) > .dash-sis-voce { flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; }
+.grande[data-app="ora"]:not([data-misura="2x1"]) > .dash-sis-voce .dash-sis-icona { font-size: min(52cqh, 34cqw); letter-spacing: -0.03em; }
+.grande[data-app="ora"]:not([data-misura="2x1"]) .dash-sis-largo { max-width: 100%; }
+
+/* ── le carte dentro la griglia ── */
+.grande > .dash-carta {
+  flex: 1 1 auto; min-width: 0; min-height: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; align-content: start; column-gap: 8px;
+  padding: 8px 12px 6px; border-color: transparent; background: transparent; border-radius: 12px; transition: background calc(0.18s * var(--sn-motion, 1)) ease, opacity calc(0.18s * var(--sn-motion, 1)) ease;
+}
+.grande > .dash-carta:hover, .grande > .dash-carta:focus-visible { border-color: transparent; background: var(--dash-line); box-shadow: none; }
+.grande > .dash-carta .dash-carta-testa { grid-area: 1 / 1; }
+.grande > .dash-carta .dash-carta-tit { font-size: 12.5px; }
+.grande > .dash-carta .dash-carta-stato { grid-area: 1 / 2; margin: 0; align-self: center; font-size: 11px; }
+/* Senza niente da elencare lo stato prende la riga sua, intero. */
+.grande > .dash-carta:not(:has(.dash-carta-voci)) .dash-carta-stato { grid-area: 2 / 1 / 3 / 3; align-self: start; margin-top: 3px; font-size: 12px; }
+.grande > .dash-carta .dash-carta-voci { grid-area: 2 / 1 / 3 / 3; margin-top: 2px; overflow-y: auto; scrollbar-width: none; }
+.grande > .dash-carta .dash-carta-voce { padding-top: 3px; padding-bottom: 3px; }
+.grande > .dash-carta .dash-carta-voce:hover, .grande > .dash-carta .dash-carta-voce:focus-visible { background: var(--dash-line); }
+.grande > .dash-carta .dash-carta-pastiglie { grid-area: 2 / 1 / 3 / 3; margin-top: 5px; align-content: start; overflow-y: auto; scrollbar-width: none; }
+.grande[data-misura="3x1"] > .dash-carta .dash-carta-pastiglie { flex-wrap: nowrap; overflow: auto hidden; }
+.grande[data-misura="3x1"] > .dash-carta .dash-pastiglia { flex: none; }
+
+/* ── l'elenco di tutte le app: copre la pagina fino alla colonna, che resta libera per trascinarci dentro ── */
+.dash-tutte {
+  position: fixed; inset: 0 auto 0 0; z-index: 40; box-sizing: border-box; overflow-y: auto; padding: 32px 40px;
+  background: var(--dash-paper); display: flex; flex-direction: column; gap: 24px;
+}
+.dash-tutte-nome { margin: 0 0 8px; font-size: 13px; font-weight: 400; color: var(--dash-ink-mute); }
+.dash-tutte-voci { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.dash-altro-app.dash-voce-app {
+  min-width: 0; min-height: 52px; padding: 0 12px; flex-direction: row; gap: 12px; text-align: left; font-size: 14px; line-height: 1.3;
+  background: color-mix(in srgb, var(--dash-ink) 5%, var(--dash-paper)); color: var(--dash-ink);
+}
+.dash-altro-app.dash-voce-app:hover, .dash-altro-app.dash-voce-app:focus-visible { background: color-mix(in srgb, var(--dash-ink) 11%, var(--dash-paper)); }
+.dash-voce-nome { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
+.dash-voce-segno { flex: none; display: inline-flex; color: var(--dash-accent); }
+.dash-voce-segno svg { width: 16px; height: 16px; }
+@media (prefers-reduced-motion: reduce) { .dash-altro-angolo, .grande > .dash-carta { transition: none; } }
+@media (max-width: 720px) { .dash-tutte { padding: 20px 16px; } .dash-tutte-voci { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } }
