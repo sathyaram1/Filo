@@ -527,8 +527,9 @@
         const testi = tubo.map(testoDi);
         if (testi.every((t) => t !== null)) { righe.push([...prima, ...testi, ...dopo].join(' | ')); continue; }
         aTratti = true;
-        const scritti_ = (da, a) => testi.slice(da, a).filter((t) => t !== null);
-        tubo.forEach((n, i) => { if (testi[i] === null) for (const l of listeDi(n)) scendi(l, [...prima, ...scritti_(0, i)], [...scritti_(i + 1), ...dopo]); });
+        // Ciò che sta nel blocco riceve e passa il tubo del blocco intero.
+        const vicini = (da, a) => testi.slice(da, a).filter((t) => t !== null);
+        tubo.forEach((n, i) => { if (testi[i] === null) for (const l of listeDi(n)) scendi(l, [...prima, ...vicini(0, i)], [...vicini(i + 1), ...dopo]); });
       }
     };
     scendi(albero, [], []);
