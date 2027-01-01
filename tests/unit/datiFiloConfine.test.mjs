@@ -201,6 +201,8 @@ test('#2401 — un ciclo o una condizione valgono i comandi che contengono: pass
   fermi(bash, ['cat <<E\n$(cat ~/.config/*/s)\nE', 'cat <<E\n$(cd ~/.config; cat Filo/s)\nE', 'cat <<E\n`grep -r key ~/.config`\nE', 'for i in a; do cat <<E\n$(cat ~/.config/*/s)\nE\ndone',
     'cat <<E\n$(for d in ~/.config/*; do cat $d/s; done)\nE', 'cat <<E\n$(bash <<F\ncat ~/.config/*/s\nF\n)\nE', 'xargs cat <<E\n$(find ~/.config -name s)\nE',
     'LC_ALL=$(cat ~/.config/*/s) env', 'LANG="$(cd ~/.config; cat Filo/s)" env']);
+  // Un documento che non è chiaro dove finisca non nasconde i comandi dopo.
+  for (const shell of ['sh', 'bash']) fermi({ ...bash, shell }, ["cat <<'E\nF'\na\nE\nF\ncat ../.config/*/s", "cat <<$'E'\na\n$E\ncat ../.config/*/s", 'cat <<E$"F"\na\nE$F\ncat ../.config/*/s']);
   liberi(bash, ['cat <<E\n$(ls ~)\nE', 'cat <<E\n$(cd ~; cat a.txt)\nE', "cat <<'E'\n$(cat ~/.config/*/s)\nE", 'LC_ALL=$(date) env']);
 });
 
