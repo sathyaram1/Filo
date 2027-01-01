@@ -338,7 +338,8 @@ test('in chat «riavvia» mostra l’elenco e basta, anche col PC libero', async
   assert.deepEqual([c.riavvii, Riavvio.vista().fase], [0, 'elenco']);
   assert.match(Azione.perModello(r.output), /Non ho ancora riavviato/);
   await Azione.RIAVVIO_PC({ operazione: 'annulla' });
-  // «Stanotte»: dice subito cosa lo fermerebbe, e prima di quell'ora non parte.
+  // «Stanotte»: la conferma dice l'ora, la risposta cosa lo fermerebbe, e prima di quell'ora non parte.
+  assert.match(globalThis.SN_ACTION_LEVELS.describe({ type: 'RIAVVIO_PC', operazione: 'quando', minuti: 300 }), /Riavviare il PC (domani )?alle \d\d:\d\d o dopo/);
   c.finestre = [finestra('Excel')];
   const q = await Azione.RIAVVIO_PC({ operazione: 'quando', minuti: 30 });
   assert.match(Azione.perModello(q.output), /programmi aperti[\s\S]*Excel/);
