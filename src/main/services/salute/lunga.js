@@ -224,7 +224,9 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     for (const g of D.gruppi(st.insiemi)) {
       const chiave = `doppi:${sha(g.radici.join('\n'))}`;
       const t = aggiungi(s, { tipo: 'doppi', chiave, nome: `Copie in ${g.radici.map((p) => luogo(L, g, p) || 'la tua cartella personale').slice(0, 3).join(', ')}`, ...conti(g) });
-      if (t) m.doppi[chiave] = g;
+      // Il messaggio già scritto dice le copie di adesso; una domanda lasciata che l'utente riammette ha ancora le sue.
+      if (t) Object.assign(t, conti(g));
+      m.doppi[chiave] = g;
     }
     await pesanti(s, m);
     s.disco = { visto: s.disco.visto, fatta: _dip.adesso(), dal: 0, mancano: r.mancano };
