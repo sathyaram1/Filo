@@ -61,7 +61,7 @@ const FRASI = {
   },
   aggiornamento: (t, { adesso }) => `*Un aggiornamento di Windows* non si installa da ${daQuanto(t.da, adesso)}${t.spazio ? ', perché sul disco manca spazio' : ''}. Windows riprova da solo, ma dalla sua pagina puoi farlo ripartire.`,
   riacceso: (t) => `*${t.nome}* parte di nuovo da solo quando accendi il computer: l'avevo spento il ${S().data(t.da)}. Lo spengo un'altra volta?`,
-  nuovo: (t) => `*${t.nome}* è arrivato da poco e parte da solo quando accendi il computer${t.maiAperto ? ', ma non risulta che tu l\'abbia mai aperto' : ''}. Lo spengo? Resta installato.`,
+  nuovo: (t) => `*${t.nome}* è arrivato da poco e parte da solo quando accendi il computer${t.maiAperto ? ', ma non risulta che tu l\'abbia mai aperto' : ''}. ${t.solo ? `Vale per tutti gli utenti, e da qui non posso spegnerlo: ${t.solo === 'app' ? 'si toglie dalle app installate' : 'si spegne dalla pagina di Windows'}.` : 'Lo spengo? Resta installato.'}`,
   tornato: (t) => `*${t.nome}* è di nuovo installato, e il ${S().data(t.da)} non c'era più. Se non l'hai rimesso tu, si toglie dalle app installate.`,
   segreto(t) {
     const cosa = { esportato: 'un elenco di password esportato da un browser', chiave: 'un file che dal nome è una chiave privata', appunto: 'un file che dal nome contiene password' }[t.k];
