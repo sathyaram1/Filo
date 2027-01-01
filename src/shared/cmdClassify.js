@@ -425,7 +425,7 @@
     sh: { leggi: 'cat', cerca: 'grep', fuori: '../x.txt', nascosto: '.gitconfig' },
   };
   // [frase, esempi] con `{…}` riempiti da PER_SHELL e dalla cartella personale.
-  const REGOLE_CLIC = [
+  const REGOLE_GUARDIANO = [
     ['cercare in una cartella intera (git grep, rg su una cartella, grep -r)', ['git grep foo', 'rg foo', 'grep -r foo src']],
     ['leggere fuori dalla cartella personale o un file nascosto', ['{leggi} {fuori}', '{leggi} {casa}{sep}{nascosto}']],
     ['creare, copiare o spostare file', ['mkdir nuova', 'cp a.txt nuovo', 'mv a.txt nuovo']],
