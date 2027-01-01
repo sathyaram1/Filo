@@ -131,7 +131,12 @@ $vivi = @()
 function Occupato { (($null -ne $script:aperto) -and -not $script:aperto.IsCompleted) -or (@($script:vivi | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue }).Count -gt 0) }
 function InTempo([string]$codice, $dati, [int]$secondi) {
   $s = [hashtable]::Synchronized(@{ fase = 'prepara'; basta = $false; esito = $null })
+  # Aprire un filo può rimettere fra i moduli la cartella dell'utente, per tutto il processo.
+  $filo = [RunspaceFactory]::CreateRunspace()
+  $filo.Open()
+  $env:PSModulePath = $moduli
   $ps = [PowerShell]::Create()
+  $ps.Runspace = $filo
   $null = $ps.AddScript($codice).AddArgument($s).AddArgument($dati)
   $h = $ps.BeginInvoke()
   $fine = (Get-Date).AddSeconds($secondi)
