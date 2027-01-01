@@ -60,7 +60,8 @@ test('«Riavvia adesso» dice cosa si chiude, si ferma alla domanda di Excel, e 
     await homeIntera(app);
     await windowsFinto(app);
     // Un testo a metà in un sito, in una scheda sua.
-    await casa.evaluate((u) => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.OPEN_TAB, url: u, background: true }), url);
+    const shell = await primaFinestra(app);
+    await shell.evaluate((u) => window.filoShell.tabs.open(u), url);
     let sito;
     await expect.poll(() => { sito = app.windows().find((w) => w.url() === url); return !!sito; }, { timeout: 15_000 }).toBe(true);
     await sito.locator('#messaggio').click();
