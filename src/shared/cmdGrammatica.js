@@ -129,7 +129,7 @@
           else {
             let f = this.i + 2;
             while (f < this.s.length && this.s[f] !== '\'') f += this.s[f] === '\\' ? 2 : 1;
-            if (f >= this.s.length) no();
+            if (f >= this.s.length) aperte(this);
             const scritta = this.s.slice(this.i, f + 1);
             const letta = P.argomenti(scritta, { shell: 'bash', win: false })[0];
             // Un codice che non si decodifica vale come una variabile dal valore ignoto.
