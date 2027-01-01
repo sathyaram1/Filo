@@ -5,9 +5,13 @@
 
 const ID_ESPORTA = 'exportPasswordsButton';
 const NOMI_ESPORTA = new Set(['scarica file', 'download file', 'descargar archivo', 'télécharger le fichier', 'datei herunterladen', 'baixar arquivo', 'transferir ficheiro']);
-// Il comando vicino, che c'è anche senza password salvate: se c'è lui e l'esportazione no, il profilo è vuoto.
+// I comandi vicini, che ci sono anche senza password salvate.
 const ID_IMPORTA = 'selectFileButtonLinkRow';
 const NOMI_IMPORTA = new Set(['seleziona file', 'select file']);
+const ID_ELIMINA = 'deleteAllButton';
+const NOMI_ELIMINA = new Set(['elimina dati', 'delete data']);
+// Come Chrome mostra la finestra vuota che Filo gli chiede di aprire.
+const VUOTA = /^(about:blank)?$/i;
 // La finestra «Salva con nome» di Windows: gli stessi numeri in ogni lingua.
 const ID_NOME_FILE = '1001';
 const ID_SALVA = '1';
