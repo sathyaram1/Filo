@@ -143,10 +143,13 @@
       const nuova = { versione: d.versione, data: d.data, fornitore: d.fornitore };
       if (/firmware/i.test(d.classe || '')) {
         if (d.sistema !== true) continue;
-        // Il firmware già arrivato da Windows Update ha la stessa scrittura della versione nuova; quella del BIOS non sempre.
-        const adesso = d.adesso && numeri(d.adesso.versione) ? d.adesso : o.bios;
-        if (piuNuovo(adesso, nuova, { severo: true }) === true && (!bios || confronta(nuova.versione, bios.nuova.versione) === 1)) {
-          bios = { id: d.id, tipo: 'bios', uid: d.uid, rev: d.rev, nome: 'BIOS', prima: (o.bios || {}).versione || '', adesso, nuova, scarica: d.bytes || 0, dettaglio: `Da Windows Update, ${daA(adesso, nuova)}.` };
+        // Il BIOS di adesso è quello che il BIOS dichiara: chi l'ha aggiornato col programma del produttore ha ancora il
+        // pacchetto di prima. Quello generico di Microsoft («10.0…») non è una versione di BIOS.
+        const adesso = o.bios;
+        const supera = (v) => piuNuovo(v, nuova, { severo: true }) === true;
+        const pacchetto = d.adesso && numeri(d.adesso.versione) && marca(d.adesso.fornitore) !== 'Microsoft' ? d.adesso : null;
+        if (supera(adesso) && (!pacchetto || supera(pacchetto)) && (!bios || confronta(nuova.versione, bios.nuova.versione) === 1)) {
+          bios = { id: d.id, tipo: 'bios', uid: d.uid, rev: d.rev, nome: 'BIOS', prima: adesso.versione, adesso, nuova, scarica: d.bytes || 0, dettaglio: `Da Windows Update, ${daA(adesso, nuova)}.` };
         }
         continue;
       }
