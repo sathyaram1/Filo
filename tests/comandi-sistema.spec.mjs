@@ -116,8 +116,7 @@ test('«alza il volume al 40%» in chat: il volume del computer è al 40% e la v
   expect((await chiamate(app)).filter((c) => !/Elenco$/.test(c[0]))).toEqual([['volume', { livello: 40 }]]);
 });
 
-// #3234 — dopo l'OK al modello arrivava solo «Wi-Fi cambiato», e l'utente aveva detto sì per niente.
-test('«controlla il Wi-Fi» con l\'OK chiesto: la risposta dopo la conferma parte con le reti, il segnale e la banda, e così il messaggio dopo', async ({ app }) => {
+test('«controlla il Wi-Fi» dopo una ricerca, a Prudente: nessuna domanda, la risposta ha le reti, il segnale e la banda, e così il messaggio dopo', async ({ app }) => {
   await livelloAutonomia(app, 'conservativo');
   await computerFinto(app, { reti: ['Casa'], scansione: [
     { ssid: 'Casa', segnale: 35, sicurezza: 'personale', bande: ['2,4'] },
