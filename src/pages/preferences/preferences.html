@@ -1154,29 +1154,31 @@
             <span>Filo guarda il computer e propone di sistemarlo</span>
           </label>
         </div>
-        <div class="sn-toggle-row">
-          <label title="Di notte, col computer fermo e in corrente, legge tutto il disco una volta: copie identiche, resti di programmi tolti, dischi virtuali e modelli dimenticati. Poi dice chi ha preso spazio, se cala. Tutto resta su questo computer.">
-            <input type="checkbox" id="saluteSpazio" />
-            <span>Legge tutto il disco e dice se lo spazio cala</span>
-          </label>
-        </div>
-        <div class="sn-toggle-row">
-          <label title="Un programma nuovo che parte da solo e non hai mai aperto, uno spento che si è riacceso, uno tolto che è tornato.">
-            <input type="checkbox" id="saluteProgrammi" />
-            <span>Dice se un programma parte da solo o torna senza che tu lo sappia</span>
-          </label>
-        </div>
-        <div class="sn-toggle-row">
-          <label title="Solo su Windows: dopo sette giorni che lo stesso aggiornamento non si installa.">
-            <input type="checkbox" id="saluteAggiornamenti" />
-            <span>Dice se gli aggiornamenti non riescono</span>
-          </label>
-        </div>
-        <div class="sn-toggle-row">
-          <label title="Guarda solo il nome dei file in Scrivania, Documenti, Scaricati e cartelle sincronizzate. Non li apre, e al modello non va niente.">
-            <input type="checkbox" id="salutePassword" />
-            <span>Dice se c'è un file con delle password in chiaro</span>
-          </label>
+        <div class="solo-windows">
+          <div class="sn-toggle-row">
+            <label title="Gli aggiornamenti che Windows Update ha pronti, nella stessa proposta. Prima libera lo spazio che serve.">
+              <input type="checkbox" id="saluteWindows" />
+              <span>Anche gli aggiornamenti di Windows</span>
+            </label>
+          </div>
+          <div class="sn-toggle-row">
+            <label title="I driver fanno parlare Windows con i pezzi del computer, come la scheda video. Filo li prende da Windows Update o dal sito NVIDIA, solo se sono più nuovi e firmati, e prima crea un punto di ripristino.">
+              <input type="checkbox" id="saluteDriver" />
+              <span>Anche i driver</span>
+            </label>
+          </div>
+          <div class="sn-toggle-row">
+            <label title="Quelli che arrivano con la pubblicità o dentro altri installatori. Se non li hai mai aperti li toglie col tuo «Sistema tutto», altrimenti te li chiede dopo.">
+              <input type="checkbox" id="saluteProgrammi" />
+              <span>Anche i programmi da togliere</span>
+            </label>
+          </div>
+          <div class="sn-toggle-row">
+            <label title="Il BIOS è il programma che accende il computer. Filo te ne propone uno più nuovo in un messaggio a parte, e non lo aggiorna mai senza quel sì.">
+              <input type="checkbox" id="saluteBios" />
+              <span>Proponimi il BIOS nuovo</span>
+            </label>
+          </div>
         </div>
         <label for="saluteGiorni" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Ogni quanti giorni guarda (da <span data-limite="min">1</span> a <span data-limite="max">90</span>)</label>
         <input type="number" id="saluteGiorni" min="1" max="90" step="1" style="width:120px;" />
