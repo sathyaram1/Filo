@@ -31,6 +31,6 @@ test('stampato dal preflight, ensure-electron resta quello del progetto: dalla c
   const t = absolutizeRecipe(espandiInclusioni(leggi('orchestrator.md'), RUOLI), '/tmp/strumenti-finti', '/home/progetto');
   const riga = t.split('\n').find((l) => l.includes('npm ci --prefer-offline'));
   assert.ok(riga, 'la riga del setup c\'è');
-  assert.match(riga, /&& node \.\/scripts\/ensure-electron\.mjs &&/);
+  assert.match(riga, /&& node \.\/scripts\/ensure-electron\.mjs$/);
   assert.doesNotMatch(riga, /strumenti-finti/);
 });
