@@ -242,14 +242,15 @@
 
   // La riga che questo comando dà a un'altra shell (`bash -euo pipefail -c "…"`), null se non ce n'è una che si legge.
   function rigaInterna(parole, st) {
+    const SHELL = /^(?:\/\S*\/)?(sh|bash|zsh|dash|ksh)$/;
     const t = parole.map((p) => { const v = valoreDi(p, st); return v && v.testo; });
-    let i = t[0] === 'sudo' ? 1 : 0;
-    const m = /^(?:\/\S*\/)?(sh|bash|zsh|dash|ksh)$/.exec(t[i] || '');
+    let i = LANCIANO_ALTRI.has(programOf(t[0] || '')) ? t.findIndex((x) => SHELL.test(x || '')) : 0;
+    const m = SHELL.exec(t[i] || '');
     if (!m) return null;
     let data = false;
-    for (i += 1; /^-/.test(t[i] || ''); i += 1) {
+    for (i += 1; /^[-+]/.test(t[i] || ''); i += 1) {
       if (/^-[a-z]*c[a-z]*$/i.test(t[i])) data = true;
-      if (/^-[a-z]*o$/.test(t[i])) i += 1;
+      if (/^(?:[-+][a-z]*o|--(?:rc|init-)file)$/i.test(t[i])) i += 1;
     }
     if (!data || i >= t.length) return null;
     // Un testo fra virgolette con dentro valori che non si sanno si misura com'è scritto.
