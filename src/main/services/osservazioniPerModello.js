@@ -20,7 +20,7 @@ const { noteDellaVoce } = require('./schermo');
 const { immaginiForPrompt } = require('./osservazioniImmagini');
 const { getEffectiveSettings } = require('./impostazioniEffettive');
 const { analizzaPer, chiamataPerModello, apriDaFilo, esitoSistemaPerModello } = require('./porteUscita');
-const { segnaLetturaAiuto, lettureGettoniAiuto } = require('./autonomiaFonti');
+const { lettureGettoniAiuto } = require('./autonomiaFonti');
 // Questi vivono in moduli che caricano questo: si chiedono al momento della chiamata, non al caricamento.
 const filtroDelicate = (...a) => require('./archivioChat').filtroDelicate(...a);
 const restaQui = (...a) => require('./archivioChat').restaQui(...a);
