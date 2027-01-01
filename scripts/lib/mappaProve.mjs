@@ -241,10 +241,11 @@ export function rigaSullaMappa(r, blocchi) {
 /**
  * Gli spec che passano dalle righe cambiate. `cambi`: Map file → righe nella numerazione della mappa, o null per il
  * file intero, cioè tutte le sue funzioni. Ogni riga prende la funzione più stretta che la contiene fra quelle eseguite:
- * `funzione` se è una funzione vera, `file` se è solo il caricamento del modulo. Con `sorgente(rel)` (il testo al commit
- * della mappa) una riga fuori dalle funzioni vale anche per le funzioni che leggono i nomi che dichiara, tolti quelli
- * rimasti uguali in `adesso(rel)` (chiLegge). Chi carica soltanto il file vale lo stesso (`nome`) se nomina la cosa
- * cambiata, col nome del file (`omonime(rel)`: spec → quanto è suo) o con la chiave della voce nel testo.
+ * `funzione` se è una funzione vera, `larga` se la eseguono più di SOGLIA_TROPPE spec, `file` se è solo il caricamento
+ * del modulo. Con `sorgente(rel)` (il testo al commit della mappa) una riga fuori dalle funzioni vale anche per le
+ * funzioni che leggono i nomi che dichiara, tolti quelli rimasti uguali in `adesso(rel)` (chiLegge). Uno spec non
+ * specifico vale lo stesso (`nome`) se nomina la cosa cambiata, col nome del file (`omonime(rel)`: spec → quanto è suo)
+ * o con la chiave della voce nel testo.
  * `nome`, `stretto` e `peso` servono all'ordine (piuVicine). `senzaProve`: i file che nessuna prova carica.
  */
 export function proveDelCambio(mappa, cambi, { sorgente = null, adesso = undefined, omonime = () => new Map() } = {}) {
