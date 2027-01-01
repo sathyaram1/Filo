@@ -485,7 +485,7 @@
       motivo = '';
       dentro = false;
       espanso = false;
-      disegnaElenco();
+      if (aGriglia()) griglia.riposa(); else disegnaElenco();
       disegnaStato();
       riferisci();
       avvisaApp();
