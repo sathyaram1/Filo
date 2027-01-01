@@ -27,6 +27,8 @@
     r.append(el('span', 'dash-salute-nome', x.nome), el('span', 'dash-salute-motivo', x.motivo || ''), el('span', 'dash-salute-peso', x.tipo === 'avvio' ? '' : S().peso(x.peso)));
     return r;
   }
+  const SI_LASCIA = ['proposta', 'lavoro', 'ferma'];
+  const menuDi = (v, x) => (x.torna ? 'rimetti' : v.tipo === 'proposta' && SI_LASCIA.includes(v.stato) && !x.esito ? 'lascia' : '');
   function dettagli(v) {
     const box = el('div', 'dash-salute-dettagli');
     Object.assign(box.dataset, { salute: v.id, tipo: v.tipo });
