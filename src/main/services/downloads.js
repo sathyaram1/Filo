@@ -1342,7 +1342,7 @@ function attachSession(ses, { scope = '' } = {}) {
       fermo: require('./scaricoTrattenuto').trattieni(item, uniquePath(quarantineDir(), safeName(item.getFilename()))),
       chi: require('./permessiPagine').chiScarica(webContents),
       gesto: gestoDi(item, webContents),
-      daAvviso,
+      daAvviso: daAvvisoDi(item, webContents),
       altraPagina,
     };
   };
