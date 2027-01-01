@@ -906,6 +906,16 @@
       breviSec: null,
       pulsanteSec: null,
     },
+    // #4306 — gli avvisi al centro dello schermo, che spariscono da soli (regole e limiti: src/shared/avvisiCentro.js).
+    // `avvisoWindows`: resta anche quello di Windows al 10%. `soglie` più ogni punto da `ogniUno` in giù (0 = nessuno).
+    // `opacita` e `grandezza` in percento di quelle di serie, `altezza` in percento dello schermo dall'alto.
+    avvisiCentro: {
+      batteria: true, dispositivi: true, rete: true, download: true, avvisoWindows: false,
+      suono: true, suonoVolume: 100, soglie: [40, 30, 20, 15, 10], ogniUno: 10,
+      opacita: 100, comparsaMs: 100, restaMs: 1000, restaTestoMs: 1500, svanisceMs: 2000, altezza: 35, grandezza: 100,
+    },
+    // I dispositivi che non avvisano, indirizzo → nome con cui si è zittito (in REPLACE_KEYS).
+    avvisiCentroZittiti: {},
     // protectIpLeak: WebRTC sulla sola interfaccia pubblica — niente IP di LAN ai siti, ma i
     // servizi P2P locali non vedono più nulla. blockPopups: window.open senza gesto dell'utente.
     security: {
