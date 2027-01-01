@@ -48,8 +48,8 @@
     const buono = Number.isFinite(n) && o.pausaMs !== null && o.pausaMs !== '' && typeof o.pausaMs !== 'boolean';
     return {
       acceso: o.acceso !== false,
-      siti: Array.isArray(o.siti) ? o.siti.filter((x) => typeof x === 'string' && x) : [...PARTENZA],
-      pausaMs: buono ? Math.max(min, Math.min(max, n)) : DEFAULT.pausaMs,
+      siti: Array.isArray(o.siti) ? o.siti.filter((x) => typeof x === 'string' && x) : [...partenza().siti],
+      pausaMs: buono ? Math.max(min, Math.min(max, n)) : partenza().pausaMs,
     };
   }
 
