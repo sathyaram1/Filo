@@ -63,6 +63,8 @@
     const frase = (prima, dopo) => (fatto ? piatto([prima, ...nome, dopo]) : [prima, ...nome, dopo]);
     if (op === 'ripristina') return fatto ? 'Carte della home rimesse com\'erano all\'inizio' : 'Rimettere le carte della home com\'erano all\'inizio';
     if (op === 'annulla_ripristino') return fatto ? 'Carte della home rimesse come le aveva disposte l\'utente' : 'Rimettere le carte della home come le aveva disposte l\'utente';
+    if (op === 'annulla') return fatto ? 'La home è com\'era prima dell\'ultima mossa' : 'Annullare l\'ultima mossa sulla home';
+    if (op === 'ingrandisci' || op === 'riduci') return fatto ? frase('App', op === 'riduci' ? ' rimpicciolita' : ' ingrandita') : frase(op === 'riduci' ? 'Rimpicciolire' : 'Ingrandire', ' nella home');
     // Una voce del computer nella griglia (#2781): togliere la nasconde.
     if (def && !C.carta(id) && !C.tasto(id)) {
       if (op === 'togli') return fatto ? frase('Voce', ' nascosta dalla home') : frase('Nascondere la voce', ' dalla home');
