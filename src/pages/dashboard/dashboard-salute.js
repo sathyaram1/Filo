@@ -211,8 +211,10 @@
         for (const [b, s] of bolle) if (b.isConnected && s.salute.id === id) s.errore = r && r.ok ? '' : `Non mi è riuscito${r && r.error ? `: ${r.error}` : ', riprova'}.`;
         await rileggiId(id);
       };
+      if (menu === 'muta') return [];
       return [
-        ...(menu === 'indietro' ? [voce('undo', 'Torna al driver di prima', () => fai('indietro'), riga)] : []),
+        ...(menu === 'tieni' ? [voce('pin', 'Tieni questa', () => fai('trovato', { risposta: 'tieni' }), riga)] : []),
+        ...(menu === 'indietro'? [voce('undo', 'Torna al driver di prima', () => fai('indietro'), riga)] : []),
         ...(menu === 'reinstalla' ? [voce('download', 'Reinstalla', () => d.chiedi(`Reinstalla «${nome}» dal suo sito ufficiale.`), riga)] : []),
         ...(menu === 'perche' ? [voce('help', 'Perché non è riuscito?', () => d.chiedi(`Perché «${nome}» non è andato a buon fine? Nel resoconto c'è scritto: ${motivo}.`), riga)] : []),
         ...(menu === 'lascia' ? [voce('pin', 'Lascia questo', () => fai('lascia'), riga)] : []),
