@@ -132,12 +132,9 @@ async function rimetti(evento) {
   return { ok: true };
 }
 
-/** Annullare quell'evento toglie un controllo? Con la strada a mano, per il no. */
+/** Annullare quell'evento toglie un controllo? */
 function annulloAllenta(evento) {
-  const c = ((evento && evento.cambi) || []).find((x) => { const v = voceDelCambio(x); return !v || G().allenta(v, x.prima, x.dopo); });
-  if (!c) return { allenta: false, dove: '' };
-  const v = voceDelCambio(c);
-  return { allenta: true, dove: v ? G().dove(v) : 'Si rimette a mano nella pagina Gestione.' };
+  return { allenta: ((evento && evento.cambi) || []).some((x) => { const v = voceDelCambio(x); return !v || G().allenta(v, x.prima, x.dopo); }) };
 }
 
 module.exports = { porte, SOLO_OWNER, leggi, leggiUna, numeri, scrivi, stima, rimetti, annulloAllenta };
