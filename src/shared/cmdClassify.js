@@ -402,7 +402,7 @@
   function nelTestoCancella(cmd, c) {
     // Un separatore fra virgolette chiuse è un dato (#2986): resta uno spazio, perché dopo chi lancia altro ogni parola
     // può ancora essere il comando (`bash -c "ls|rm x"`), mentre dopo una lettura è testo (`Select-String "rm|del"`).
-    const senzaSeparatori = mascheraSeparatori(cmd, famigliaDi(contesto(ctx))).replace(/[-]/g, ' ');
+    const senzaSeparatori = mascheraSeparatori(cmd, famigliaDi(c)).replace(/[-]/g, ' ');
     return testoCancella(senzaVirgolette(senzaSeparatori));
   }
 
