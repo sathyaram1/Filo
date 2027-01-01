@@ -73,11 +73,17 @@
       if (v.stato === 'attesa') return [['Toglilo', 'dubbio', `Lo tengo da parte ${S().GIORNI_CUSTODIA} giorni`, { risposta: 'togli' }], ['Lascialo', 'dubbio', 'Resta dov\'è', { risposta: 'lascia' }]];
       return v.stato === 'tolto' ? [['Annulla', 'dubbio', 'Lo rimetto dov\'era', { risposta: 'annulla' }]] : [];
     }
-    if (v.tipo === 'trovato') return v.pulsanti.map((b) => [b.nome, 'trovato', b.hover, { risposta: b.risposta }]);
+    // Il BIOS a metà non si ferma: finché manca qualcosa, o mentre lavora, al posto del pulsante c'è scritto cosa.
+    if (v.tipo === 'bios') return ['proposta', 'ferma'].includes(v.stato) && !v.manca ? [['Aggiorna e riavvia', 'sistema', 'Salva prima i lavori aperti: quando è pronto il computer si riavvia']] : [];
+    if (v.stato === 'scelta') return [['Togli quelli scelti', 'scegli', 'Gli altri restano, e non te li chiedo più']];
     if (AZIONI[v.stato]) return [AZIONI[v.stato]];
-    return v.tipo === 'resoconto' && v.annulla ? [['Annulla', 'annulla', 'Rimetto file e programmi com\'erano']] : [];
+    if (v.tipo !== 'resoconto') return [];
+    return [...(v.riavvio ? [['Riavvia ora', 'riavvia', 'Salva prima i lavori aperti. Puoi anche farlo più tardi, quando spegni']] : []), ...(v.annulla ? [['Annulla', 'annulla', 'Rimetto file e programmi com\'erano']] : [])];
   }
+  const quando = (ts) => new Date(ts).toLocaleString('it-IT', { ...(new Date(ts).toDateString() === new Date().toDateString() ? {} : { weekday: 'long' }), hour: '2-digit', minute: '2-digit' });
   function nota(v) {
+    if (v.manca) return v.manca;
+    if (v.rimandata) return `Te lo ripropongo: ${quando(v.rimandata)}.`;
     if (v.tipo === 'dubbio') return v.stato === 'tolto' ? 'Tolto.' : v.stato === 'lasciato' ? 'Lasciato dov\'è.' : '';
     if (v.tipo === 'trovato') return v.nota;
     if (v.stato === 'rilegge') return 'Ricontrollo il computer…';
