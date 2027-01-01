@@ -727,7 +727,7 @@
         }
         scendi(lista, false);
         const tutti = [...ovunque(lista)];
-        const eseguono = tutti.filter((n) => esegueTesto(n) && !(nomina(n, [new Set(['git'])]) && GIT_COL_TESTO.has(testoDellaParola(n.parole[1] || { pezzi: [] }))));
+        const eseguono = tutti.filter(esegueTesto);
         const chi = eseguono.length ? eseguono : eseguita;
         if (!chi) return;
         for (const { documento } of tutti.flatMap((n) => n.rimandi)) {
