@@ -169,8 +169,10 @@
     const riga = e.closest('.dash-salute-riga');
     if (riga) {
       const { salute: id, voce: v, nome, tipo, menu } = riga.dataset;
-      const fai = async (cosa) => { const r = await manda(cosa, { id, voce: v }); if (r && r.ok) await rileggiId(id); };
+      const fai = async (cosa, altro) => { const r = await manda(cosa, { id, voce: v, ...altro }); if (r && r.ok) await rileggiId(id); };
+      if (menu === 'muta') return [];
       return [
+        ...(menu === 'tieni' ? [voce('pin', 'Tieni questa', () => fai('trovato', { risposta: 'tieni' }), riga)] : []),
         ...(menu === 'lascia' ? [voce('pin', 'Lascia questo', () => fai('lascia'), riga)] : []),
         ...(menu === 'rimetti' ? [voce('undo', 'Rimetti', () => fai('annulla'), riga)] : []),
         ...(tipo !== 'avvio' ? [voce('folder', 'Mostra nella cartella', () => fai('mostra'), riga)] : []),
