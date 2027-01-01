@@ -37,9 +37,6 @@
   ];
   const diChiScrive = (nome) => !DEI_PROGRAMMI.some((re) => re.test(nome));
 
-  const sicura = (v) => /^[\w./:=@%+,-]+$/.test(v);
-  const fraApici = (v) => (sicura(v) ? v : `'${v.replace(/'/g, "'\\''")}'`);
-
   // Filo lancia la riga senza argomenti: `$1`, `$@` e `$!` non valgono niente, e `cat $1/etc/x` legge `/etc/x`. `$#`, `$?` e `$$` sono
   // un numero. `$0` può essere il percorso della shell e `$-` è vuoto o no: il valore non si sa.
   const PARAMETRI = [...[...'123456789@*!'].map((n) => [n, '']), ...[...'#?$'].map((n) => [n, '0']), ['0', null], ['-', null]]
