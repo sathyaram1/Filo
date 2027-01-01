@@ -199,7 +199,7 @@ function leggiFile(testo, nomeFile, ts) {
     if (assegna(su) && su.right === e && ts.isIdentifier(su.left)) return { altro: su.left };
     const controlla = ts.isPrefixUnaryExpression(su) || ts.isTypeOfExpression(su) || ts.isIfStatement(su) || ts.isExpressionStatement(su)
       || (ts.isBinaryExpression(su) && CONFRONTANO.has(su.operatorToken.kind));
-    return controlla ? null : { come: 'intera' };
+    return !controlla;
   };
 
   return {
