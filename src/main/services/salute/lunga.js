@@ -692,6 +692,6 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, guar
   }
 
   return {
-    parla, lavora, leggero, riacceso, comincia, ferma, chiHaPreso, dimmi, rispondi, trova, ultima, vista, dove, stato, inAttesa, dimentica, pulito, riammessa, buttato, PRESENTE_S, _azzera() { memoria = null; attivo = null; },
+    parla, lavora, leggero, guardaAdesso, esportato, riacceso, comincia, ferma, chiHaPreso, dimmi, rispondi, trova, ultima, vista, dove, stato, inAttesa, dimentica, pulito, riammessa, buttato, PRESENTE_S, _azzera() { memoria = null; attivo = null; },
   };
 };
