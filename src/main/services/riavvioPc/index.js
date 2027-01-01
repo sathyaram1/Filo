@@ -40,6 +40,7 @@ const _dip = {
   riavvia: () => Sistema.riavvia(),
   riapriUnaVolta: (si) => Sistema.riapriUnaVolta(si),
   riapri: (g) => Sistema.riapri(g),
+  riprende: (g) => Sistema.riprende(g),
   apriCartella: (d) => Sistema.apriCartella(d),
   vicino: (v, p) => Sistema.vicinoAllOrologio(v, p),
   icona: async (exe) => { const i = await electron().app.getFileIcon(exe, { size: 'small' }); return i.isEmpty() ? '' : i.toDataURL(); },
