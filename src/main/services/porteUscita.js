@@ -488,7 +488,7 @@ const chiamataPerModello = (type) => (globalThis.SN_ACTION_TOOLS ? globalThis.SN
 // «Cerca X sul sito Y» (#553): dall'elenco dei siti comuni, o dal modulo di ricerca della home del sito. L'indirizzo
 // che ne esce lo costruisce Filo, e le parole passano dal controllo della ricerca sul web. Senza modulo, o con un sito
 // che l'utente non ha nominato, il modello può scrivere lui l'indirizzo: lo giudica il guardiano.
-async function ricercaNelSito(action, { provenienza, contesto = null, parole = '', sender = null } = {}) {
+async function ricercaNelSito(action, { provenienza, parole = '', sender = null } = {}) {
   const q = String(action.cerca_nel_sito ?? action.cercaNelSito ?? '').replace(/\s+/g, ' ').trim();
   if (!q) return null;
   const Levels = globalThis.SN_ACTION_LEVELS;
