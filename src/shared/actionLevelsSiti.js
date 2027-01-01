@@ -113,10 +113,7 @@
     // #2272 — come CERCA_WEB: la ricerca porta fuori la sua query, e il main alza il costo se ci viaggia un segreto.
     // Con `sfondo` cambia anche lo sfondo della home (#3498): costo 1, come IMPOSTA_ESTETICA.
     IMMAGINI_WEB: {
-      costo: (a) => (a && a._exfil ? 2 : modoSfondo(a) ? 1 : 0),      uscita: (a) => ricercaImmaginiDi(a),
-      fonte: (a, out) => (Array.isArray(out.immagini) && out.immagini.length
-        ? { classe: 5, campo: 'web', chiave: 'web:immagini', motivo: 'ho cercato immagini sul web' } : null),
-      describe: (a) => {
+      costo: (a) => (a && a._exfil ? 2 : modoSfondo(a) ? 1 : 0),      uscita: (a) => ricercaImmaginiDi(a),      describe: (a) => {
         const q = ricercaImmaginiDi(a);
         if (a && a._exfil) {
           const why = a._exfilReason ? ` che ${a._exfilReason}` : '';
