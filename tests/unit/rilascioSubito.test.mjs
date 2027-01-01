@@ -24,12 +24,15 @@ test('due corse a notte, la prima all\'ora da cui la riserva conta una versione 
 
 test('la riserva non pubblica se stanotte è già uscita; pubblica se la prima non è partita', () => {
   const adesso = Date.parse('2026-12-24T05:20:00Z');
-  const con = (pubblicataIl, extra = {}) => perchePassaLaMano({ evento: 'schedule', adesso, pubblicataIl, ...extra });
-  assert.equal(con('2026-12-24T01:52:00Z'), 'gia-uscita');
-  assert.equal(con('2026-12-23T01:52:00Z'), '');
-  assert.equal(con('2026-12-23T23:30:00Z'), '', 'un\'urgente uscita ieri sera non toglie il rilascio della notte');
-  assert.equal(con(''), '', 'età sconosciuta: si pubblica');
-  assert.equal(con('2026-12-24T01:52:00Z', { evento: 'workflow_dispatch' }), '', 'l\'avvio a mano pubblica sempre');
+  const con = (corsa, esito = 'success', evento = 'schedule') => perchePassaLaMano({ evento,
+    notte: notteUscita([{ event: 'schedule', created_at: '2026-12-24T05:19:00Z', id: 'questa' }, corsa],
+      (r) => [{ name: 'release', conclusion: r.id === 'questa' ? null : esito }], adesso) });
+  const stanotte = { event: 'schedule', created_at: '2026-12-24T01:07:00Z' };
+  assert.equal(con(stanotte), 'gia-uscita');
+  assert.equal(con(stanotte, 'skipped'), '', 'è partita ma non aveva niente di verde');
+  assert.equal(con({ ...stanotte, created_at: '2026-12-23T01:07:00Z' }), '', 'quella di ieri');
+  assert.equal(con({ ...stanotte, event: 'workflow_dispatch' }), '', 'un\'uscita immediata non toglie quella della notte');
+  assert.equal(con(stanotte, 'success', 'workflow_dispatch'), '', 'l\'avvio a mano pubblica sempre');
 });
 
 test('un avvio per una priorità 3 pubblica finché ce n\'è una da far uscire, anche di giorno', () => {
