@@ -243,12 +243,80 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
     return cambia(giro);
   }
 
+  // Le password portate da un altro browser (#4261): si aggiunge e basta. Dove Filo ne ha una diversa resta la sua, e
+  // quella di là si conserva accanto. `giro` serve a tornare indietro: { id, prima, dopo } di ogni voce toccata.
+  function porta(voci, { da = '' } = {}) {
+    return cambia((d) => {
+      const r = { ok: true, nuove: [], uguali: [], diverse: [], scartate: 0, giro: [] };
+      const prima = new Map(d.accessi.map((x) => [x.id, x]));
+      const toccate = new Set();
+      for (const v of voci) {
+        const c = componi('accessi', v);
+        if (c.no) { r.scartate++; continue; }
+        const e = metti(d, 'accessi', c.dati, { aggiorna: false });
+        if (!e.ok) return e;
+        if (e.esito === 'diversa') {
+          const i = d.accessi.findIndex((x) => x.id === e.id);
+          if (!d.accessi[i].altra || d.accessi[i].altra.password !== c.dati.password) {
+            d.accessi[i] = { ...d.accessi[i], altra: { password: c.dati.password, da: testo(da), quando: ora() } };
+            toccate.add(e.id);
+          }
+        } else if (e.esito !== 'uguale') toccate.add(e.id);
+        const dove = e.esito === 'nuova' ? r.nuove : e.esito === 'diversa' ? r.diverse : r.uguali;
+        if (!dove.includes(e.id)) dove.push(e.id);
+      }
+      const adesso = new Map(d.accessi.map((x) => [x.id, x]));
+      for (const id of toccate) r.giro.push({ id, prima: prima.get(id) || null, dopo: JSON.stringify({ ...adesso.get(id), usato: 0 }) });
+      if (!r.giro.length) r.fermo = true;
+      return r;
+    });
+  }
+
+  // Le voci di quel giro come prima, tolte davvero. Una che l'utente ha cambiato nel frattempo resta, contata.
+  function annullaPorta(giro) {
+    return cambia((d) => {
+      const r = { ok: true, tolte: 0, tenute: 0 };
+      for (const g of giro) {
+        const i = d.accessi.findIndex((x) => x.id === g.id);
+        if (i < 0) { if (!g.prima) d.cestino = d.cestino.filter((c) => c.voce.id !== g.id); continue; }
+        if (JSON.stringify({ ...d.accessi[i], usato: 0 }) !== g.dopo) { r.tenute++; continue; }
+        if (g.prima) d.accessi[i] = { ...g.prima, usato: d.accessi[i].usato };
+        else { d.accessi.splice(i, 1); r.tolte++; }
+      }
+      return r;
+    });
+  }
+
+  const conAltra = (id, fn) => cambia((d) => {
+    const i = d.accessi.findIndex((x) => x.id === id);
+    if (i < 0) return { ok: false, code: 'assente', error: 'Questa voce non c’è più.' };
+    return fn(d, i, d.accessi[i]);
+  });
+
+  // Si scambiano: la password di prima resta accanto, e rifarlo riporta tutto com'era.
+  const usaAltra = (id) => conAltra(id, (d, i, v) => {
+    if (!v.altra) return { ok: false, code: 'assente', error: 'Quella password non c’è più.' };
+    const diQui = v.altra.da === '';
+    d.accessi[i] = { ...v, password: v.altra.password, modificato: ora(), altra: { password: v.password, da: diQui ? testo(v.altra.era) : '', era: v.altra.da, quando: v.altra.quando } };
+    return { ok: true };
+  });
+
+  const mettiAltra = (id, altra) => conAltra(id, (d, i, v) => {
+    const { altra: tolta, ...resto } = v;
+    d.accessi[i] = altra ? { ...resto, altra } : resto;
+    return { ok: true, tolta: tolta || null };
+  });
+
   return {
     leggi,
     trova,
     salva,
     confronta,
     importa,
+    porta,
+    annullaPorta,
+    usaAltra,
+    mettiAltra,
     stato() {
       const si = cifratura.disponibile();
       if (si) leggi();
