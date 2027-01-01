@@ -156,7 +156,8 @@ async function apri(q, st, L, disco, segnale) {
     if (v.isDirectory()) { if (!L.escluse.includes(path.join(q.p, v.name))) figli.push(v.name); } else if (v.isFile()) nomi.push(v.name);
   }
   const git = q.g || voci.some((v) => v.name === '.git');
-  const copiabile = st.copie && !git && zona(L, q.p) === 'personale' && !q.p.split(path.sep).some((x) => x === 'node_modules' || PACCHI.test(x));
+  const suo = q.x || programma(L, q.p, voci);
+  const copiabile = st.copie && !git && !suo && zona(L, q.p) === 'personale' && !q.p.split(path.sep).some((x) => PACCHI.test(x));
   const t = { d: 0, n: 0, m: 0, e: {}, grandi: [], grossi: [] };
   for (let i = 0; i < nomi.length; i += 64) {
     if (segnale && segnale.aborted) return false;
