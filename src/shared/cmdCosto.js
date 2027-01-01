@@ -560,10 +560,8 @@
         const parole = dopo.trim().split(/\s+/);
         const dopoIlProgramma = diSh(p.prog) ? parole.slice(opzioniDiSh(parole, 0).fine).join(' ') : dopo;
         const interprete = P.eInterprete(p.prog) || ESEGUE_IL_TESTO.has(p.prog);
-        // `-o` vuole un nome dopo di sé: saltate le opzioni, la sostituzione è la prima parola.
-        const opzioni = /^(?:\s+(?:(?:[-+][a-z]*o|--(?:rc|init-)file)\s+[^\s<$`(-]\S*|[-+][\w-]+(?=\s)))*/i.exec(dopoIlProgramma)[0];
-        const posto = new RegExp(`^\\s*["']?${SOSTITUZIONE.source}`, 'i');
-        if ((interprete && posto.test(dopoIlProgramma.slice(opzioni.length))) || (/\[scriptblock\]::create\s*\(/i.test(t) && SCARICA.test(t))) out.push(...P.indirizziScaricati(t, c));
+        const posto = new RegExp(`^(?:\\s+-[\\w-]+)*\\s*["']?${SOSTITUZIONE.source}`, 'i');
+        if ((interprete && posto.test(dopoIlProgramma)) || (/\[scriptblock\]::create\s*\(/i.test(t) && SCARICA.test(t))) out.push(...P.indirizziScaricati(t, c));
       }
     }
     return [...new Set(out)];
