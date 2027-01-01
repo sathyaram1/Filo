@@ -303,7 +303,6 @@ module.exports = {
   immagineDataAllAiuto,
   fileScaricato,
   decisioneAutonomia,
-  decisioneAzionePagina,
   decisioneComandoAMano,
   ricercaSuAltroComputer,
   eseguiAccount,
