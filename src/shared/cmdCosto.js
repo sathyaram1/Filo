@@ -258,10 +258,8 @@
     if (typeof c.gitLanciaScrivendo !== 'function' || !scrive(det) || costoDi(d) >= 4) return d;
     const { sub, resto, cartelle, progetti } = gitParti(parole);
     if (sub === 'clone' || P.gitSenzaHook(sub, resto)) return d;
-    const spostato = (x, da) => { const r = dove(x, da); return { ...c, cwd: r && typeof r === 'object' ? r : null }; };
-    const qui = cartelle.reduce((da, x) => spostato(x, da), c);
     let costo = d;
-    for (const cartella of new Set([qui, ...progetti.map((x) => spostato(x, qui))].map(cartellaDiLavoro))) {
+    for (const cartella of new Set(doveLavoraGit(cartelle, progetti, c).map(cartellaDiLavoro))) {
       const da = cartella && arrivato(cartella, c);
       if (!da) continue;
       let lancia = IGNOTO;
