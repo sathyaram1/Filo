@@ -84,6 +84,8 @@ class AttivazioneSchede {
       const k = frame ? chiaveFrame(frame) : '';
       if (activity.formDirty) tab._moduli.add(k); else tab._moduli.delete(k);
       tab.formDirty = tab._moduli.size > 0;
+      if (!tab._soloQui) tab._soloQui = new Set();
+      if (activity.formDirty && activity.soloQui === true) tab._soloQui.add(k); else tab._soloQui.delete(k);
     }
     if (activity.invioPagina === true) {
       tab._invioPagina = Date.now();
