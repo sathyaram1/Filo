@@ -1109,19 +1109,23 @@ async function riavvia(fermo) {
       dimenticaPronto(p.versione);
       return { ok: false, frase: fraseNonRiuscito(p.versione) };
     }
-    const conto = R.contaTentativo(p);
+    if (fermo && !(await fermo.via())) return { ok: false, rinuncia: true };
+    const conto = R.contaTentativo(p, { fermo: !!fermo });
     if (!scriviRicordo(conto)) return { ok: false, frase: fraseNonRiuscito(p.versione) };
     // L'installazione silenziosa alla chiusura non deve partire anche lei.
     try { updater.autoInstallOnAppQuit = false; } catch (_) {}
-    if (!(await lanciaInstallatore(conto))) {
-      scriviRicordo(p);
-      regola();
-      return { ok: false, frase: fraseNonRiuscito(p.versione) };
-    }
+    const indietro = (r) => { scriviRicordo(p); regola(); return { ok: false, ...r }; };
+    if (!(await (fermo ? dip.guardiano(conto) : lanciaInstallatore(conto)))) return indietro({ frase: fraseNonRiuscito(p.versione) });
+    // Tornato mentre il guardiano partiva: senza il segno, quello lascia stare.
+    if (fermo && !fermo.ancora()) return indietro({ rinuncia: true });
     stato.pronto = conto;
+    if (fermo) contaAggiornamento('installazione_lanciata_da_fermo', p.versione);
     dip.chiudi();
+    // Una chiusura che non arriva lascerebbe gli aggiornamenti fermi: il guardiano ha già rinunciato, e si dà per fallito.
+    if (fermo) dip.tra(() => { riavvioInCorso = false; stato.pronto = { ...conto, falliti: conto.tentativi }; fallitaDaFermo(); }, (Guardiano.CHIUSURA_S + 30) * 1000);
     return { ok: true };
   }
+  if (fermo && !(await fermo.via())) return { ok: false, rinuncia: true };
   // Linux: l'AppImage si riscrive adesso; si riapre a processo chiuso, o la seconda istanza perderebbe il lucchetto.
   let fatto = false;
   try { fatto = updater.install(true, false) === true; } catch (e) {
