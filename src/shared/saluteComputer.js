@@ -329,10 +329,10 @@
     const guai = frasiProblemi(lettura, problemi(lettura));
     if (!piano.voci.length) {
       const spazio = piano.richiesti || (chiesto && stretto(lettura.disco)) ? [testoInOrdine(lettura, { richiesti: piano.richiesti })] : [];
-      if (guai.length || spazio.length) return [...guai, ...spazio].join(' ');
-      return chiesto ? testoInOrdine(lettura) : '';
+      if (guai.length || spazio.length) return [...guai, ...spazio, ...inSospeso(lettura)].join(' ');
+      return chiesto ? [testoInOrdine(lettura), ...inSospeso(lettura)].join(' ') : '';
     }
-    const testo = [fraseDelModello(frase, piano, lettura) || fraseDelCodice(piano, lettura), ...avvertenza(piano), ...SS().avvisi(piano, lettura)];
+    const testo = [fraseDelModello(frase, piano, lettura) || fraseDelCodice(piano, lettura), ...avvertenza(piano), ...SS().avvisi(piano, lettura), ...(lettura.ricerca === 'cerco' ? [SS().CERCO] : [])];
     if (piano.richiesti && !piano.arriva) testo.push(`Ai ${peso(piano.richiesti)} che ti servono ne mancano ancora ${peso(piano.richiesti - ((lettura.disco && lettura.disco.liberi) || 0) - piano.libera)}: per quelli posso cercarti i file più grandi.`);
     if (guai.length && problemi(lettura).includes('antivirus')) testo.push(guai[0]);
     return testo.join(' ');
