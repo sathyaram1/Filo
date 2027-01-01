@@ -173,6 +173,10 @@ function salvaPresto() {
   if (typeof inAttesa.unref === 'function') inAttesa.unref();
 }
 
+// Dove un comando di Filo ha messo un segreto letto: file → la sua traccia (codiciNeiFile.js). Sta qui perché vive quanto
+// il segreto, cifrata nello stesso file.
+const neiFile = new Map();
+
 const letti = registro(MAX_LETTI, {
   cambiato: salvaPresto,
   saturo: () => require('./contatoriSicurezza').misura('tetto', 'segreti_saturo'),
