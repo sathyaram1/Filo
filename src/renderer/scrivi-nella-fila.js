@@ -163,6 +163,8 @@
     dove.hidden = !d;
     if (!d) return;
     nome.textContent = d.nome;
+    host.textContent = d.host ? `· ${d.host}` : '';
+    host.hidden = !d.host;
     dove.dataset.tip = d.url || 'Invio lo chiede a Filo in una scheda nuova';
     icona.replaceChildren();
     if (typeof d.icona === 'string' && d.icona.startsWith('data:image/')) {
