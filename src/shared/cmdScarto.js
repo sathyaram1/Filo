@@ -52,6 +52,15 @@
     return r == null ? s : r;
   }
 
+  // In PowerShell il `#` al posto `k` apre un commento? 'commento' in testa a una parola, 'testo' dentro un nome, '' dove non è
+  // certo. È la sola regola: chi misura il livello nel dubbio tiene la riga, chi cerca i siti (cmdPezzi.js) la legge nei due modi.
+  const PAROLA_MAX = 300;
+  function cancellettoPs(s, k) {
+    let da = k;
+    while (da > 0 && k - da < PAROLA_MAX && !/[\s;|({]/.test(s[da - 1])) da -= 1;
+    if (k - da === PAROLA_MAX || s[da - 2] === '`') return '';
+    return da === k ? 'commento' : /^[A-Za-z_.\\/][\w.\\/:-]*$/.test(s.slice(da, k)) ? 'testo' : '';
+  }
   // I commenti di PowerShell, `# …` fino a fine riga e `<# … #>`, solo dove comincia una parola. Dove un `#` o una virgoletta
   // non si leggono con certezza la riga resta com'è, e quindi chiede; `#requires` carica moduli, non è un commento.
   function senzaCommentiPs(s) {
