@@ -193,12 +193,28 @@ async function rileggi(p) {
   return p.piano.voci.every((v) => { const x = prima.get(v.id); return x && (x.subito || !v.subito) && (v.peso || 0) <= (x.peso || 0) * 1.1 + 50 * 1024 ** 2; });
 }
 
-async function sistema(id) {
-  const s = await carica();
-  const p = pianoDi(id) || (id ? null : ultimo(['proposta', 'ferma']));
-  if (!p || !['proposta', 'ferma'].includes(p.stato)) return no(NON_CE);
+// Il piano che un sì può far partire, per la conferma e per l'esecuzione. Senza id, l'ultimo in attesa.
+function eseguibile(id) {
+  const p = attivo(id, ['proposta', 'ferma']);
+  if (!p) return no(NON_CE);
   // Un sì vale su ciò che l'utente ha letto: nel turno in cui nasce, la proposta non è ancora arrivata.
   if (!p.chat) return no('l\'utente non ha ancora visto la proposta: aspetta il suo sì');
+  return stato.piani.some((x) => x !== p && x.stato === 'lavoro') ? no('sto ancora finendo un altro lavoro sul computer') : { ok: true, p };
+}
+// Ciò che la conferma mostra, e con cui si riconosce se intanto il piano è cambiato.
+async function daConfermare() {
+  await carica();
+  const { p, error } = eseguibile('');
+  if (!p) return { error };
+  const voci = JSON.stringify(p.piano.voci.filter((v) => !passata(p, v)).map((v) => [v.id, !!v.subito]));
+  return { id: p.id, testo: p.testo.replace(/\*/g, ''), impronta: crypto.createHash('sha1').update(voci).digest('hex') };
+}
+
+async function sistema(id) {
+  const s = await carica();
+  const e = id ? eseguibile(id) : no(NON_CE);
+  if (!e.ok) return e;
+  const { p } = e;
   if (p.stato === 'proposta' && !p.fatte.length && _dip.adesso() - p.ts > VECCHIO_MS) {
     p.stato = 'rilegge';
     await salva(p.id);
