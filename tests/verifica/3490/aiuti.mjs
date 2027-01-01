@@ -51,18 +51,6 @@ export async function apri(app, pagine, nome = 'prova.pdf') {
   return lettoreDi(app, nome);
 }
 
-// Pagina del sito, visore, riquadro del visore e foglio: quattro. Poi il tempo che il foglio si disegni, che da qui non si vede.
-export async function visoreNelRiquadro(pagina) {
-  await expect.poll(() => pagina.frames().length, { timeout: 15_000 }).toBeGreaterThan(3);
-  await pagina.waitForTimeout(1_500);
-}
-
-// Le voci dei menu del tasto destro aperti adesso, sia quello di Filo sia la finestrella di riserva.
-export const vociAperte = async (app) => (await Promise.all(app.windows().filter((w) => /^(data:|filo:\/\/menu)/.test(w.url()))
-  .map((w) => w.evaluate(() => [...document.querySelectorAll('button')].map((b) => b.textContent.trim() || b.getAttribute('aria-label') || '')).catch(() => [])))).flat();
-
-export const appunti =(app) => app.evaluate(({ clipboard }) => clipboard.readText());
-
 export async function vaiPagina(p, n) {
   await p.locator('#numero').click();
   await p.locator('#numeroScritto').fill(String(n));
