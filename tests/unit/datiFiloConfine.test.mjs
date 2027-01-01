@@ -223,7 +223,7 @@ test('#2401 — un cambio di cartella, un jolly o un valore incerto non portano 
 });
 
 test('#2401 — un cambio di cartella vale riuscito e non riuscito, salvo quando si sa che ha spostato la shell', () => {
-  const C_E = new Set(['/home/mario', '/home/mario/.config', '/home/mario/src', '/home/mario/src/a', '/home/mario/src/b']);
+  const cartelle = new Set(['/home/mario', '/home/mario/.config', '/home/mario/src', '/home/mario/src/a', '/home/mario/src/b']);
   const esiste = (p) => (C_E.has(p.replace(/(.)\/$/, '$1')) ? 'cartella' : null);
   const CHIAVI = 'cat .config/Filo/storage.json';
   for (const shell of ['sh', 'bash', 'zsh']) {
