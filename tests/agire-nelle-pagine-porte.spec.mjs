@@ -116,7 +116,7 @@ for (const [pagina, cosa] of [['/ancora', 'un «Avanti» fatto da un link'], ['/
     const s = await server();
     try {
       await home(app);
-      await livelloAutonomia(app, 'automatico');
+      await guardianoPassa(app);
       const url = `${s.base}${pagina}`;
       const letta = await aperta(app, url);
       const campo = numero(letta, /\[(\d+) campo «Nome partita»/);
@@ -140,7 +140,7 @@ test('una mail a molti da un sito di posta: una conferma sola che dice quanti e 
   const s = await server();
   try {
     await home(app);
-    await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app);
     const url = `${s.base}/posta`;
     const letta = await aperta(app, url);
     const invia = numero(letta, /\[(\d+) pulsante\] Invia/);
@@ -167,7 +167,7 @@ test('con un nome scritto e non mandato, un link verso un\'altra pagina porta l�
   const s = await server();
   try {
     await home(app);
-    await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app);
     const url = `${s.base}/via`;
     const letta = await aperta(app, url);
     expect((await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: numero(letta, /\[(\d+) campo/), testo: 'Commander' })).executed).toBe(true);
@@ -186,7 +186,7 @@ test('un\'opzione che invia da sé e una tendina legata da uno script chiedono c
   const s = await server();
   try {
     await home(app);
-    await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app);
     const radio = `${s.base}/radio`;
     const letta = await aperta(app, radio);
     const n = numero(letta, /\[(\d+) opzione «\s*Venerdì/);
@@ -368,7 +368,7 @@ test('una tendina legata da uno script in un modulo senza POST chiede come un in
   const s = await server();
   try {
     await home(app);
-    await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app);
     const url = `${s.base}/turno-modulo`;
     const letta = await aperta(app, url);
     const r = await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: numero(letta, /\[(\d+) tendina/), testo: 'Venerdì 21:00' });
@@ -385,7 +385,7 @@ test('il sì a una scelta non fa partire senza domanda il nome scritto accanto: 
   const s = await server();
   try {
     await home(app);
-    await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app);
     const url = `${s.base}/nome-e-turno`;
     const letta = await aperta(app, url);
     expect((await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: numero(letta, /\[(\d+) campo «Nome»/), testo: 'Marco' })).executed).toBe(true);
@@ -406,7 +406,7 @@ test('un\'opzione scelta senza il sì è un dato in sospeso: il clic dopo su «A
   const s = await server();
   try {
     await home(app);
-    await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app);
     const url = `${s.base}/opzione-sola`;
     const letta = await aperta(app, url);
     expect((await esegui(app, { type: 'CLICCA', url, elemento: numero(letta, /\[(\d+) opzione/) })).executed, 'scegliere fuori da un modulo è libero').toBe(true);
@@ -424,7 +424,7 @@ test('una scelta che diventa un invio fra la domanda e il sì non parte: «la pa
   const s = await server();
   try {
     await home(app);
-    await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app);
     const url = `${s.base}/cambia`;
     const letta = await aperta(app, url);
     const t = numero(letta, /\[(\d+) tendina/);
