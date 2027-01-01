@@ -56,14 +56,6 @@ async function prepara(app, { giri = [], corsia = null, vettoriMs = 0 } = {}) {
     let n = 0;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages, onDelta }) => {
       const sistema = testoDi(messages[0] || {});
-      if (sistema.includes('"chiede"')) {
-        const parole = testoDi(messages[messages.length - 1]);
-        globalThis.__turno.famiglie.push(messages.map(testoDi).join('\n'));
-        const chiede = [];
-        if (/timer|sveglia/i.test(parole)) chiede.push('promemoria');
-        if (/tema/i.test(parole)) chiede.push('impostazioni');
-        return { ...base(attempts), text: JSON.stringify({ chiede }) };
-      }
       if (!sistema.startsWith(globalThis.SN_CONST.PROMPTS.filoChatStatic())) return { ...base(attempts), text: '{}' };
       globalThis.__turno.chat.push(messages.map(testoDi).join('\n'));
       const giro = giri[Math.min(n, giri.length - 1)] || { text: 'ok' };
