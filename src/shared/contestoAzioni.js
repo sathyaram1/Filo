@@ -160,12 +160,12 @@
         for (const p of pagine) if (p.url) linkNoti.add(chiaveLink(p.url));
         daFuori(pagine.map((p) => `${testo(p.title)}\n${testo(p.url)}\n${testo(p.riassunto)}`).join('\n'), 'dalle pagine visitate');
       } else if (type === 'ESPANDI_FILO') {
-        // Il grezzo di quelle ore: pagine e risposte nate da testo di altri sono di fuori, come la prima volta; le sole
-        // parole dell'utente e di Filo no (la stessa regola di fonte in actionLevels.js).
+        // Il grezzo di quelle ore: le pagine e i testi di altri sono di fuori, come la prima volta; le parole dell'utente e
+        // di Filo no.
         const t = testo(out.testo);
         conversazioni.push(t);
         leggi({ da: 'dal filo riletto' }, t);
-        if (t.trim() && (out.esterno || Number(out.classeLetta) > 1)) { nonFidato = true; daFuori(t, 'dal filo riletto'); }
+        if (t.trim() && out.esterno) { nonFidato = true; daFuori(t, 'dal filo riletto'); }
       } else if (type === 'LEGGI_ESITO') {
         // Un'altra pagina di un esito: di fuori quando lo era l'esito intero (la sua fonte, tenuta con le pagine).
         const t = testo(out.testo);
