@@ -670,6 +670,7 @@
       for (const [scelta, label, ic] of ACCENSIONI) {
         if (v.accensione && v.accensione !== scelta) out.push(voceMenu(label, ic, () => dallaRiga(opt, richiestaDi(opt, { accensione: scelta }))));
       }
+      out.push(...voceAvvisiDispositivo(v));
     }
     if (!v.nuova) out.push(voceMenu(bt ? 'Dimentica…' : 'Dimentica la rete…', 'trash', () => dimentica(opt)));
     out.push(voceMenu('Copia il nome', 'copy', () => copiaNome(bt ? nomeDi(v) : v.nome)));
