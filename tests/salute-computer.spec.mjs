@@ -105,7 +105,7 @@ test('disco pieno: due frasi e un pulsante, il corsivo dice cosa, il sì lo fa c
   const mandato = (await app.evaluate(() => globalThis.__salute.chiamate)).join('');
   for (const mai of [OSTILE, 'setup.exe', 'jre-8u202', pc.dir]) expect(mandato).not.toContain(mai);
 
-  await p.locator('em').click();
+  await p.locator('.filo-spiega').click();
   const riquadro = casa.locator('.filo-spiega-riquadro').last();
   await expect(riquadro).toContainText('Cache dei programmi chiusi');
   await expect(riquadro.locator('.dash-salute-riga', { hasText: 'Steam' })).toContainText('lo apri quando vuoi giocare');
@@ -159,7 +159,7 @@ test('in chat: «non toccare Java» cambia lo stesso messaggio, il sì a parole 
   await scrivi('non toccare Java');
   await expect(casa.locator('.dash-bubble', { hasText: 'Java resta dov\'è.' }).first()).toBeVisible();
   const p = bolla(casa, 'proposta');
-  await p.locator('em').click();
+  await p.locator('.filo-spiega').click();
   await expect(casa.locator('.filo-spiega-riquadro .dash-salute-riga', { hasText: 'jre-8u202.exe' })).toContainText('l\'hai chiesto tu');
   await casa.keyboard.press('Escape');
 
