@@ -109,13 +109,19 @@ function crea({ cartella, cartelle = () => [], ora = () => Date.now(), elimina =
     };
   }
 
-  /** All'avvio: i resti di un giro interrotto. Solo file nati dopo quel sì, con la forma dell'esportazione. */
+  /** La cartella di Filo: ciò che ci arriva viene solo dall'esportazione chiesta da lui. */
+  async function svuota() {
+    for (const f of await csvDi(cartella())) await togli(f.file);
+  }
+
+  /** All'avvio: i resti di un giro interrotto. Solo file nati dopo quel sì, con la forma dell'esportazione.
+   *  → i file eliminati fuori dalla cartella di Filo, da dire all'utente. */
   async function ripulisci() {
     const s = await leggiSegno();
-    for (const f of await csvDi(cartella())) await togli(f.file);
-    if (!s) return { tolti: 0, restati: [] };
+    await svuota();
+    if (!s) return { tolti: [], restati: [] };
     const via = new Set(Array.isArray(s.daTogliere) ? s.daTogliere.filter((f) => typeof f === 'string' && ESTENSIONE.test(f)) : []);
-    const fino = s.fino || (Number(s.dal) || 0) + CODA_MS;
+    const fino = (Number(s.dal) || 0) + CODA_MS;
     for (const d of Array.isArray(s.dirs) ? s.dirs : []) {
       for (const f of await csvDi(d)) if (f.quando >= s.dal && f.quando <= fino && await eEsportazione(f)) via.add(f.file);
     }
