@@ -218,7 +218,9 @@ async function haDati(p, casa = os.homedir()) {
   for (const d of ['Roaming', 'Local', 'LocalLow']) {
     for (const f of await elencoDi(path.join(casa, 'AppData', d))) if (f.isDirectory() && sua(f.name) && await personaliIn(path.join(casa, 'AppData', d, f.name), suoi)) return true;
   }
-  return !!suoi[0] && !!p.dove && personaliIn(suoi[0], suoi);
+  // Gli archivi di un gestionale stanno nella sua cartella, e il suo disinstallatore può portarseli via.
+  const dove = String(p.dove || '').replace(/^"|"$/g, '');
+  return dove.length > 3 && !/^(?:program files|programmi|windows|programdata)\b/i.test(path.basename(dove)) && personaliIn(dove, suoi);
 }
 async function eNsis(p) {
   const exe = eseguibile(p.togli);
