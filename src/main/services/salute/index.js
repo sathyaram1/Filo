@@ -269,6 +269,7 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
   if (p.piano.voci.length) _dip.conta('mostrata');
   return { esito: 'detto', id: p.id, testo: p.testo, piano: p.piano };
 }
+const oggi = () => globalThis.SN_RIFLESSIONE.giornoDi(_dip.adesso());
 const IN_ATTESA = ['proposta', 'scelta', 'vuota', 'ferma'];
 const suoiId = (x) => (x.scelte || x.piano.voci).map((v) => v.id);
 // Una proposta nuova prende il posto di una vecchia solo se dice già ciò che diceva lei: «togli Opera» non butta via il
