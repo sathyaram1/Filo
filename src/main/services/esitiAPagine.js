@@ -39,7 +39,7 @@ function pagina(id, da, { incognito = false } = {}) {
   if (!e || e.incognito !== !!incognito) return { ok: false, motivo: 'perso' };
   const n = e.pagine.length;
   const k = Number.parseInt(String(da == null || da === '' ? 2 : da), 10);
-  if (!Number.isInteger(k) || k < 1 || k > n) return { ok: false, motivo: 'fuori', pagine: n, fonte: e.fonte, tipo: e.tipo };
+  if (!Number.isInteger(k) || k < 1 || k > n) return { ok: false, motivo: 'fuori', pagine: n, esterno: e.esterno, tipo: e.tipo };
   return { ok: true, testo: globalThis.SN_FILO_CONTESTO.paginaDellEsito(e.pagine, k, String(id).trim()), pagina: k, pagine: n, fonte: e.fonte, tipo: e.tipo };
 }
 
