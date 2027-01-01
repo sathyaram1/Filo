@@ -15,7 +15,7 @@ test('r3 entrare in ogni progetto trovato ed elencarne i file chiede l\'OK e con
   const dove = cartellaTemporanea('filo-giro8-progetti-');
   try {
     for (const p of ['uno', 'due']) {
-      mkdirSync(join(dove, p, '.progetto'), { recursive: true });
+      mkdirSync(join(dove, p));
       writeFileSync(join(dove, p, `nota-${p}.txt`), 'x');
     }
     const r = await conferma(page, { type: 'ESEGUI_COMANDO', comando: 'find . -mindepth 1 -maxdepth 1 -type d | while read d; do cd "$d"; ls; cd ..; done', _cwd: dove });
