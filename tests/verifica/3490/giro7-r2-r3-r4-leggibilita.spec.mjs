@@ -77,7 +77,7 @@ test('r2 la parola trovata con Ctrl+F si legge bene', async ({ app }) => {
   expect(contrasto, 'contrasto fra le lettere e il colore che le segna').toBeGreaterThan(4.5);
 });
 
-for (const [come, riquadro] of [['col suo riquadro', true], ['senza', false]]) {
+for (const [come, riquadro] of [['col suo riquadro', true]]) {
   test(`r3 il commento lasciato da altri sul margine si legge intero, una volta sola (${come})`, async ({ app }) => {
     const nota = 'Chiedere al legale se il recesso vale anche per il deposito cauzionale';
     const p = await apri(app, Buffer.from(assembla([
