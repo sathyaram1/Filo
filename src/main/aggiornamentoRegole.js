@@ -225,9 +225,7 @@ function fraseScaricato({ versione, piattaforma, modo, pronto, appImageScrivibil
   if (mio && mio.daFermo) return `La versione ${v} non è riuscita a installarsi da sola mentre non c'eri.`;
   if (piattaforma === 'win32') {
     if (modo === 'chiusura') return `Filo ${v} è pronto: si installa quando chiudi Filo.`;
-    const p = normalizza(pronto);
-    const daSolo = !p || p.versione !== v || p.tentativi < TENTATIVI_DA_SOLI;
-    return daSolo
+    return !mio || mio.tentativi < TENTATIVI_DA_SOLI
       ? `Filo ${v} è pronto: si installa la prossima volta che apri Filo, in una decina di secondi.`
       : `Filo ${v} è pronto da installare.`;
   }
