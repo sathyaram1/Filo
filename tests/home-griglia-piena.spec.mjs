@@ -63,8 +63,8 @@ for (const [nome, computer] of [['un portatile', PORTATILE], ['un computer senza
 test('l’ora si ingrandisce dall’angolo e dal menu, e l’app tolta, rimessa o ridimensionata si annulla', async ({ app }) => {
   const page = await casa(app);
   expect((await posti(page)).ora).toBe('0 2x2');
-  const menu = await menuDi(app, page, cella(page, 'ora').locator('.dash-sis-voce'));
-  await menu.scegli('Più piccola');
+  await cella(page, 'ora').locator('.dash-sis-voce').click({ button: 'right' });
+  await menuDi(page).scegli('Più piccola');
   await expect.poll(async () => (await posti(page)).ora).toBe('0 2x1');
   const prima = await posti(page);
 
