@@ -82,9 +82,13 @@ async function unaVolta(si) {
 
 // ── Cosa succede adesso: la carta lo mostra, e non sopravvive a Filo ────────
 // fase: '' (la proposta), legge, elenco, chiusura, attende, ferma, avviso, riavvio.
-const FERMO = () => ({ fase: '', righe: [], nota: '', nome: '', causa: '', da: 'carta', programmi: [], finestre: [], rit: null });
+// `mostrati`: ciò che l'utente ha già visto nell'elenco. `chiuso`: qualche programma ha già ricevuto la X. `viste`: le
+// finestre durante la chiusura, per riconoscere i documenti salvati lì. `recenti`: i documenti recenti di prima.
+const FERMO = () => ({ fase: '', righe: [], nota: '', nome: '', causa: '', da: 'carta', programmi: [], rit: null, recenti: [], mostrati: new Set(), viste: new Map(), chiuso: false, cambiato: false });
 let vivo = FERMO();
-let visto = { perche: [], aperti: [], scade: null };
+const NIENTE_VISTO = { perche: [], aperti: [], scade: null, dopo: '' };
+let visto = NIENTE_VISTO;
+const guardato = (f, m, cfg) => ({ perche: m, aperti: nomiDi(f.finestre), scade: f.scade, dopo: R().dopoPiuTardi(m, cfg) });
 // Ogni cosa che comincia o si ferma cambia giro: chi stava aspettando si accorge di non valere più.
 let corsa = 0;
 const IN_MOTO = new Set(['chiusura', 'attende', 'avviso', 'riavvio']);
