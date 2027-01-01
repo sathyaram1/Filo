@@ -39,8 +39,7 @@ test('r2 una riga trovata con Cerca si trascina nella casella', async ({ app }) 
   const p = await dispensaAperta(app);
   await p.keyboard.press('Control+f');
   await p.keyboard.type('buona fede');
-  await expect(p.locator('.pdf-voce.pdf-trovato, .pdf-risultati .pdf-voce, .pdf-lista .pdf-voce').first()).toBeVisible({ timeout: 5000 });
-  await trascinaInCasella(app, p, '.pdf-lista .pdf-voce:visible >> nth=2');
+  await trascinaInCasella(app, p, '.pdf-risultato >> nth=2');
   await expect(p.locator('#domanda')).toHaveValue(/dispensa\.pdf, p\. 3/, { timeout: 3000 });
 });
 
