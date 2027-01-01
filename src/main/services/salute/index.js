@@ -155,7 +155,7 @@ async function offerte({ chiesto = false, aspetta = true, entro = 0, driver = tr
   return ripiego && r && !lette(r) && o ? { ...o, ...r, windows: r.windows || o.windows, driver: r.driver || o.driver, nvidia: r.nvidia || o.nvidia, bios: r.bios || o.bios } : r;
 }
 // Gli avvii che si possono proporre: dell'utente, e mai uno che ha già voluto riacceso.
-const mostrabile = (l) => ({ ...l, avvii: l.avvii.filter((v) => v.mio && !stato.riaccesi.includes(v.id)) });
+const mostrabile = (l) => SS().conNegozio({ ...l, avvii: l.avvii.filter((v) => v.mio && !stato.riaccesi.includes(v.id)) });
 
 async function giudica(l) {
   if (typeof _dip.chiama !== 'function') return null;
