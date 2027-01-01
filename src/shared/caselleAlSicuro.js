@@ -167,7 +167,7 @@
     inSospeso.add(() => conferma !== null);
     const fine = () => { const f = conferma; conferma = null; alleUscite.delete(fine); if (f) f(); segnala(); };
     return {
-      scrivendo(fn) { conferma = fn; alleUscite.add(fine); accendi(); segnala(); },
+      scrivendo(fn) { conservata(global.document && global.document.activeElement); conferma = fn; alleUscite.add(fine); accendi(); segnala(); },
       confermato() { conferma = null; alleUscite.delete(fine); segnala(); },
     };
   }
