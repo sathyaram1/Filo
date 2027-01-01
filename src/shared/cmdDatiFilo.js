@@ -412,16 +412,6 @@
     return testoTocca(conVariabili(P.senzaCommenti(cmd, c0), ctx.variabili), { c0, dati, sonda });
   }
 
-  // Un pezzo che si sa solo eseguendo, attaccato a un nome, può non valere niente: ``.`true`config`` è `.config`. La riga si
-  // misura anche così, e lì conta solo un percorso che arriva ai dati, non una cartella che li contiene.
-  const IGNOTO_RE = /`[^`]*`|\$\([^()]*\)|\$\{\w+\}|\$(?:[A-Za-z_]\w*|[0-9@*#?!$-])/g;
-  const ATTACCATO = /[^\s/=;|&(),:<>]/;
-  const senzaIgnoti = (riga) => riga.replace(IGNOTO_RE, (m, da) => {
-    const prima = riga.slice(0, da).replace(/["']+$/, '').slice(-1);
-    const dopo = riga.slice(da + m.length).replace(/^["']+/, '').slice(0, 1);
-    return ATTACCATO.test(prima) || ATTACCATO.test(dopo) ? '' : m;
-  });
-
   const toccaDatiFilo = (cmd, ctx) => comeToccaDatiFilo(cmd, ctx) !== '';
 
   // Un percorso solo (un documento, una cartella da cercare, un file da aprire): 'dentro', 'antenato' o ''.
