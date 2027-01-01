@@ -31,7 +31,7 @@
         let j = k + 1;
         for (; j < s.length && s[j] !== ch; j++) {
           // Una sostituzione fra virgolette doppie ha virgolette sue.
-          if (ch === '"' && ((s[j] === '$' && s[j + 1] === '(') || (s[j] === '`' && famiglia === 'posix'))) return null;
+          if (ch === '"' && s[j] === '$' && s[j + 1] === '(') return null;
           if (ch === '"' && s[j] === FUGA[famiglia] && famiglia !== 'cmd') j += 1;
         }
         if (j >= s.length) return null;
