@@ -271,7 +271,8 @@
     const lista = Array.isArray(chats) ? chats : [];
     const c = lista.find((x) => x && x.id === chat);
     const m = c && Array.isArray(c.messages) ? c.messages[c.messages.length - 1] : null;
-    if (!m || !m.spontaneo || m.role !== 'filo') return false;
+    // Il messaggio della salute porta un piano coi suoi pulsanti: riscriverlo li lascerebbe sotto un testo d'altro.
+    if (!m || !m.spontaneo || m.salute || m.role !== 'filo') return false;
     const t = ms(m.ts);
     if (!Number.isFinite(t) || ora - t > FUSIONE_MS || giornoDi(t) !== giornoDi(ora)) return false;
     const dopo = (iso) => ms(iso) > t;
