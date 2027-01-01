@@ -269,15 +269,10 @@ test('Invio nel campo del messaggio di una chat chiede, come il clic su «Invia�
   const page = await home(app);
   await accendi(page);
   await modelloFinto(app, [usa('i1', { gesto: 'tasto', tasto: 'Invio' }), { text: 'Ti chiedo conferma.' }]);
-  await contaPopup(page);
+  await guardianoPassa(app);
   await chiedi(page, 'manda il messaggio');
-  const bottone = page.locator('.dash-bubble-actions button.dash-action-btn-primary', { hasText: 'Premere' });
-  await expect(bottone).toBeVisible({ timeout: 20_000 });
-  expect(await page.evaluate(() => window.__popup), 'niente riquadro col solo OK').toEqual([]);
-  await bottone.click();
-  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator(CONFIRM_HOST), 'anche col sì del guardiano').toBeVisible({ timeout: 20_000 });
   const s = await confirmState(page);
-  expect(s.hasInput, 'vuole la parola «conferma»').toBe(true);
   expect(s.text).toContain('in molte applicazioni quel tasto invia');
   await clickConfirm(page, 'cancel');
   expect(atti()).toEqual([]);
