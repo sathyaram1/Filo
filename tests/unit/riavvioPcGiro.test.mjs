@@ -222,6 +222,52 @@ test('chi annulla nel programma ferma tutto; «Lascia stare» riapre chi era gi�
   assert.deepEqual([c.riaperti.map((g) => g.nome), c.riavvii], [['notepad'], 0]);
 });
 
+test('«Lascia stare» riapre anche chi si chiude qualche secondo dopo', async () => {
+  c.finestre = [finestra('Excel')];
+  c.allaChiusura = () => ({});
+  await Riavvio.chiedi();
+  await Riavvio.conferma();
+  await finoA(() => c.chiusi.length);
+  const quando = c.adesso + 3000;
+  c.passa = () => { if (!c.riaperti.length && c.adesso >= quando) c.finestre = []; };
+  await Riavvio.lascia();
+  await finoA(() => c.riaperti.length);
+  assert.deepEqual([c.riaperti.map((g) => g.nome), c.riavvii], [['Excel'], 0]);
+});
+
+// Ciò che nasce fra l'elenco e il sì, o durante una sosta: chiuderlo senza dirlo fa perdere il lavoro dell'utente.
+for (const sosta of [false, true]) {
+  test(`un programma aperto dopo ${sosta ? 'una sosta' : 'l’elenco'} si rivede prima di chiuderlo, e dopo il riavvio torna`, async () => {
+    c.finestre = [finestra('Excel')];
+    let giro = 0;
+    c.allaChiusura = () => { if (sosta && !giro) c.finestre = [finestra('Excel', { chiede: true })]; else c.finestre = []; return {}; };
+    c.passa = () => { giro += 1; if (sosta && giro === 3) c.finestre = [finestra('Excel')]; };
+    await Riavvio.chiedi();
+    if (sosta) { await Riavvio.conferma(); await finoA(() => Riavvio.vista().fase === 'ferma'); }
+    c.chiusi = [];
+    c.finestre = [...c.finestre, finestra('Word')];
+    await Riavvio.conferma();
+    assert.deepEqual([Riavvio.vista().fase, Riavvio.vista().righe.map((r) => r.testo), c.chiusi], ['elenco', ['Excel', 'Word'], []]);
+    await Riavvio.conferma();
+    await finoA(() => c.riavvii);
+    await dopoIlRiavvio();
+    assert.deepEqual(c.riaperti.map((g) => g.nome).sort(), ['Excel', 'Word']);
+  });
+}
+
+test('uno scaricamento cominciato dopo l’elenco si vede prima del sì; un elenco lasciato lì non spegne il riavvio da solo', async () => {
+  c.finestre = [finestra('Excel')];
+  await Riavvio.chiedi();
+  c.lavori = ['uno scaricamento'];
+  await Riavvio.conferma();
+  assert.match(Riavvio.vista().righe[0].testo, /scaricamento/);
+  assert.equal(c.chiusi.length, 0);
+  c.lavori = [];
+  c.finestre = [];
+  await giri(8);
+  assert.equal(c.riavvii, 1);
+});
+
 test('una finestra che Windows non lascia chiudere ferma il riavvio', async () => {
   c.finestre = [finestra('Gestione')];
   c.allaChiusura = (w) => ({ [`${w[0].h}:${w[0].p}`]: 'negato' });
