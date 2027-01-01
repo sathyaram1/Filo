@@ -8,9 +8,12 @@ const os = require('node:os');
 const path = require('node:path');
 const File = require('./file');
 const Lettura = require('./lettura');
+const Offerte = require('./offerte');
+const Passi = require('./passi');
 const { variabileDiProva } = require('../../variabiliDiProva');
 
 const S = () => globalThis.SN_SALUTE;
+const SS = () => globalThis.SN_SALUTE_SISTEMA; // ciò che chiede l'amministratore (#4269)
 const Storage = () => globalThis.SN_STORAGE;
 const electron = () => { try { return require('electron'); } catch (_) { return {}; } };
 
