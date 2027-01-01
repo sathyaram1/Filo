@@ -405,7 +405,8 @@ let bozzaMandata = false;
 function bozzaDaPreparare() {
   const t = inputEl.value.trim();
   if (!t || t.startsWith('/') || self.SN_FILO_CODA.paroleDaCercare(t) != null) return '';
-  if (testoDaFuori || testoDelModello || Accoglienza.isActive() || Rispondi.inCorso()) return '';
+  // Nella barra sopra una pagina (#4303) ci finisce anche ciò che era per il sito: niente esce prima di Invio.
+  if (barraAccesa || testoDaFuori || testoDelModello || Accoglienza.isActive() || Rispondi.inCorso()) return '';
   if (pendingImages.length || pendingFiles.length || riferimenti.length || inArrivo.length) return '';
   return Gettoni && Gettoni.schede().length ? '' : t;
 }
