@@ -108,7 +108,7 @@
       if (!suoi) {
         suoi = [];
         come.visti.set(testo, suoi);
-        for (const p of prof < PROF_MAX ? dividi(testo, come, prof + 1) : [{ testo, dubbio: true, verso: [], file: [] }]) { pezzi.push(p); if (!p.verso.length) suoi.push(p); }
+        for (const p of prof < PROF_MAX ? dividi(testo, come, prof + 1) : [nuovo({ testo, dubbio: true })]) { pezzi.push(p); if (!p.verso.length) suoi.push(p); }
       }
       if (chi) for (const p of suoi) p.verso.push(chi);
       return suoi;
