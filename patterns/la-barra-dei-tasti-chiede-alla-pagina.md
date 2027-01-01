@@ -9,6 +9,11 @@ ha ricevuto e non ne ha fatto niente.
   verdetto (`src/preload/prima-lettera.js`), poi vanno tutte alla barra o tornano tutte alla pagina, in ordine.
 - «Usata» vuol dire: evento fermato, documento cambiato durante il tasto, scorrimento, video, indirizzo o fuoco. Nel dubbio,
   e se la pagina non risponde, il tasto è suo.
+- In un campo o in una tendina le lettere sono della pagina, e il main lo sa prima del tasto.
+- Dove si vede un campo segreto la barra non si apre. Le regole sono quelle di `src/shared/campiSegreti.js`, e prima di
+  aprire il main lo chiede a ogni altro riquadro della pagina: una carta sta spesso in quello di un altro sito.
+- Il testo della barra va a un modello solo con Invio: la casella porta `spellcheck="false"` finché è la barra, e il
+  correttore la lascia.
 - Ad aprire è sempre un tasto visto dal main (`before-input-event`): il verdetto di una pagina da solo non apre niente.
 - Il messaggio della pagina dice l'esito e la selezione, mai quale lettera. Alla pagina non torna niente di ciò che si
   scrive, tranne col clic su «Metti nella casella».
