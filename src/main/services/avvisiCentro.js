@@ -38,7 +38,7 @@ const ESEMPIO_RIPETUTO_MS = 2500;
 const DOWNLOAD_LUNGO_MS = 30_000;
 const DETTO_KEY = 'avvisiCentroDetto';
 const TIPO_CARTA = 'avviso-batteria';
-const PAGINA_PREFERENZE = 'filo://preferences/preferences.html#sec-avvisi';
+const PAGINA_PREFERENZE = 'filo://preferences/preferences.html#sec-avvisi-centro';
 
 let pc = null;
 let vivo = false;
