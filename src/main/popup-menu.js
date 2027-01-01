@@ -188,7 +188,8 @@ function computeMenuWidth(entries) {
     const hasIcon = !!e.icon && !!iconSvg(e.icon, 16);
     const SUB_COL = e.subAction ? 30 : 0;
     const HINT_COL = e.hint ? 10 + Math.ceil(String(e.hint).length * 12 * 0.6) : 0;
-    const w = H_PADDING + (hasIcon ? ICON_COL : 0) + SUB_COL + HINT_COL + Math.ceil(label.length * charW);
+    const DATO_COL = e.valore ? 10 + Math.ceil(String(e.valore).length * 11 * 0.6) : 0;
+    const w = H_PADDING + (hasIcon ? ICON_COL : 0) + SUB_COL + HINT_COL + DATO_COL + Math.ceil(label.length * charW);
     if (w > needed) needed = w;
   }
   return Math.min(MENU_MAX_W, needed);
