@@ -13,8 +13,6 @@ const TETTO_BYTE = 512 * 1024 * 1024;
 // La mappa nasce a ogni corsa: se nelle ultime cinque arrivate in fondo non c'è, il guasto è suo e cercarla più indietro
 // costa e basta. Le corse annullate, scavalcate da una fusione dopo, sono molte di più e non hanno un verdetto.
 const CORSE_GUARDATE = 5;
-// Il lavoro di suite.yml che stampa la mappa nel registro: chi lo rinomina lì lo cambia anche qui.
-const LAVORO_DELLA_MAPPA = 'verdetto';
 export const CARTELLA_COPIE = join(tmpdir(), 'filo-mappa-prove');
 
 export const git = (args, root, input = undefined) => {
