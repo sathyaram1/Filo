@@ -330,7 +330,7 @@ test('la domanda sulle copie è sempre quella vera: una tolta a mano, due nella 
   assert.equal((await nomi(contratti))[0], 'Tieni solo «Contratto firmato.zip»');
   const { righe } = await Salute.vista({ id: contratti, tipo: 'trovato' });
   assert.equal((await Salute.rispondi(contratti, 'tieni', { voce: righe.find((r) => r.menu === 'tieni').id })).ok, true);
-  assert.equal((await nomi(contratti))[0], 'Tieni solo «Contratto firmato.zip»');
+  assert.equal((await nomi(contratti))[0], 'Tieni solo «Contratto definitivo.zip»');
   // Il sì scritto in chat: chi conferma legge quale resta, il modello no.
   const _piano = await Salute.daConfermare();
   assert.match(_piano.testo, /Resta «Contratto firmato\.zip»/);
