@@ -217,6 +217,7 @@
       if (!g) return;
       clearTimeout(g.timer);
       g.mo.disconnect();
+      if (daSola(g)) return;
       confronta(g);
       if (g.cambiata) segna(g);
     }
