@@ -252,9 +252,13 @@ test('su un sito giudica il modello: un comando della pagina (ordine, filtro, te
   await p.locator('#nome').fill('Zeffirino');
   await p.locator('#x').click();
   await expect.poll(() => impedimento(app)).toBe(`testo ${p.url()}`);
-  const chiesto = (await app.evaluate(() => globalThis.__chiesto)).join('\n');
-  expect(chiesto).toContain('Roma');
-  expect(chiesto, 'al modello va ciò che l\'utente ha fatto, non ciò che ha scritto').not.toContain('Zeffirino');
+  const domande = await chiesto(app);
+  expect(domande.join('\n')).toContain('Roma');
+  expect(domande.join('\n'), 'al modello va ciò che l\'utente ha fatto, non ciò che ha scritto').not.toContain('Zeffirino');
+  // Una pagina che manda dati da sola: senza un gesto nuovo la domanda non si ripete, o per ore basterebbe un «no» sbagliato.
+  await p.evaluate(async () => { await fetch(location.href, { method: 'POST', body: '{}' }); });
+  expect(await impedimento(app)).toBe(`testo ${p.url()}`);
+  expect((await chiesto(app)).length, 'stessa domanda, rifatta').toBe(domande.length);
   await chiudi(app, p.url());
   // Una pagina della rete di casa non va al modello: Filo aspetta.
   const casa = await testServer.openReady(openTab, `<title>Router</title>${quiz}`);
