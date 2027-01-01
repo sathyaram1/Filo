@@ -72,7 +72,7 @@ Parte 'pilota' {
   $out = New-Object System.Collections.ArrayList
   foreach ($u in (Cerca "IsInstalled=0 and IsHidden=0 and Type='Driver'")) {
     $hw = [string]$u.DriverHardwareID
-    $null = $out.Add(@{ uid = [string]$u.Identity.UpdateID; rev = [int]$u.Identity.RevisionNumber; classe = [string]$u.DriverClass; fornitore = [string]$u.DriverProvider; modello = [string]$u.DriverModel; titolo = [string]$u.Title; data = (Ms $u.DriverVerDate); hw = $hw; bytes = [long]$u.MaxDownloadSize; adesso = (Montato $hw) })
+    $null = $out.Add(@{ uid = [string]$u.Identity.UpdateID; rev = [int]$u.Identity.RevisionNumber; classe = [string]$u.DriverClass; fornitore = [string]$u.DriverProvider; modello = [string]$u.DriverModel; titolo = [string]$u.Title; data = (Ms $u.DriverVerDate); hw = $hw; bytes = [long]$u.MaxDownloadSize; adesso = (Montato $hw); sistema = (Sistema $hw) })
   }
   Elenco $out
 }
