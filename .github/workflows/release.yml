@@ -76,7 +76,7 @@ on:
   workflow_dispatch:         # pulsante "Run workflow" manuale
     inputs:
       solo_urgenti:
-        description: "Pubblica solo se c'e' una priorita' 3 non ancora uscita (lo usa rilascio-subito.yml)"
+        description: "Pubblica solo se c'e' un guasto urgente non ancora uscito, senza riquadro (lo usa rilascio-subito.yml)"
         type: boolean
         default: false
       # RIMETTERE I FILE DI UNA PIATTAFORMA SU UNA VERSIONE GIA' USCITA
