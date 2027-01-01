@@ -217,8 +217,8 @@ async function eseguiAzioneFilo(action, {
     recordPendingConfirm(sender, action);
     contaSe('confermaChiesta', pendingConfirmKey(sender, action), type, contati);
     // #811 — quanto ci mette l'utente a rispondere: chi conferma tutto al volo riceve una volta il consiglio di un livello.
-    // Il silenzio del guardiano non lo toglie nessun livello: quella domanda non conta.
-    if (decisione.esitoGuardiano !== 'muto') ConsiglioAutonomia.chiesta(pendingConfirmKey(sender, action), { tipo: type, action, decisione });
+    // Quella nata dal guardiano non la toglie nessun livello, e non conta.
+    if (!decisione.esitoGuardiano) ConsiglioAutonomia.chiesta(pendingConfirmKey(sender, action), { tipo: type, action, decisione });
     if (decisione.esitoGuardiano === 'blocca') ricordaBloccata(pendingConfirmKey(sender, action));
     return sospesa();
   }
