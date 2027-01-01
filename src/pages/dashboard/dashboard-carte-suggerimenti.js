@@ -3,7 +3,6 @@
 (function (global) {
   'use strict';
 
-  const VISIBILI = 5;
   // L'icona del sito se si carica, altrimenti quella del tipo di suggerimento.
   const ICONA_SUGGERIMENTO = { gmail: 'mailOpen', calendar: 'calendar', editor: 'editor', file: 'folder', note: 'note', link: 'globe', web: 'globe' };
 
