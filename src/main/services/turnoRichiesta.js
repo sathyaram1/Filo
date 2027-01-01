@@ -9,7 +9,7 @@ const Onboarding = globalThis.SN_ONBOARDING;
 const { cancelliDelModello } = require('./broadcast');
 const { getEffectiveSettings, buildAttemptChain } = require('./impostazioniEffettive');
 const { ricordaLettoInChat, shellDeiComandi } = require('./porteUscita');
-const { segnaFonteLetta } = require('./autonomiaFonti');
+const { entraLettura } = require('./autonomiaFonti');
 const { parteFissaChat } = require('./chiamateModello');
 const NovitaInArrivo = require('./novitaInArrivo');
 
