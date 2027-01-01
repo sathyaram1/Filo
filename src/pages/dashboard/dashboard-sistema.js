@@ -130,7 +130,7 @@
   const salva = (settings) => send({ type: MSG.UPDATE_SETTINGS, settings }).catch(() => {});
   function voceAvvisi(v) {
     const k = AVVISO_DI[v];
-    if (!k || !avvisiPossibili[k]) return null;
+    if (!k || !possibile(k)) return null;
     const accesi = avvisi[k] !== false;
     return [`${accesi ? 'Spegni' : 'Accendi'} gli avvisi sullo schermo`,() => { chiudiBox(); salva({ avvisiCentro: { [k]: !accesi } }); }];
   }
