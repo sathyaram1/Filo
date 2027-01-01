@@ -206,7 +206,7 @@ module.exports = function register(on, ctx) {
         });
       }
       await segnaAnnunciate(daSegnare);
-      await MINE.segnaControllo(adesso, { visti: guardati, impara: imparati, scansione });
+      await MINE.segnaControllo(adesso, { visti: guardati, impara: imparati, scansione, versione });
       return { ok: true, rewards };
     } catch (e) {
       console.warn('[segnalazioni] GET_FEEDBACK_REWARDS fallito:', e?.message || e);
