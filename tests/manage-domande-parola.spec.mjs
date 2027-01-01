@@ -146,8 +146,9 @@ test('appunti che non rispondono: «Discutiamone» lo dice e mostra la riga da r
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
   await app.evaluate(({ clipboard }) => {
-    globalThis.__scriviVero = clipboard.writeText;
-    clipboard.writeText = () => { throw new Error('occupati'); };
+    // Tutte e due: una copia riservata passa da `write`, e da `writeText` se quella fallisce.
+    globalThis.__appuntiVeri = { write: clipboard.write, writeText: clipboard.writeText };
+    clipboard.write = clipboard.writeText = async () => { throw new Error('occupati'); };
   });
   try {
     await sezione(page, 'domande', '#panel-domande');
