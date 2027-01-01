@@ -78,7 +78,9 @@
       return fatto ? frase('Tasto', ' spostato') : frase('Spostare il tasto', '');
     }
     if (op === 'togli' && !id) return fatto ? frase('Carta', ' tolta dalla home') : frase('Togliere la carta', ' dalla home');
-    if (op === 'togli') return fatto ? frase('Carta', ` tolta dalla home${a._mossaNelPiu ? '' : ': ora è un\'icona fra le app'}`) : frase('Togliere la carta', ' dalla home');
+    // Da sotto la griglia una carta diventa un'icona; dalla griglia va nel «+».
+    const nelPiu = !!(def && a._output && Array.isArray(a._output.altro) && a._output.altro.includes(def.titolo));
+    if (op === 'togli') return fatto ? frase('Carta', ` tolta dalla home${a._mossaNelPiu ? '' : nelPiu ? ': resta fra tutte le app, nel «+»' : ': ora è un\'icona fra le app'}`) : frase('Togliere la carta', ' dalla home');
     if (op === 'rimetti' || op === 'aggiungi') return fatto ? frase('Carta', ' rimessa nella home') : frase('Rimettere la carta', ' nella home');
     return fatto ? frase('Carta', ' spostata nella home') : frase('Spostare la carta', ' nella home');
   }
