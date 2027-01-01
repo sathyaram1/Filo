@@ -14,6 +14,8 @@ const SRC = join(ROOT, 'src');
 const DI_ALTRI = {
   'mg-domanda-tipo--fare': 'segnoTipo in manageDomande.js, coi due pezzi in variabili',
   'mg-dq-tipo--fare': 'segnoTipo in manageDomande.js, coi due pezzi in variabili',
+  loadingIcon: 'il visore di pdf.js (src/vendor/pdfjs), su una pagina ancora da disegnare',
+  choiceWidgetAnnotation: 'i moduli di pdf.js (src/vendor/pdfjs), attorno a una tendina',
 };
 
 function file(dir) {
