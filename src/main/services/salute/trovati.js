@@ -57,7 +57,7 @@ const FRASI = {
     const ignoti = t.peso - cresciuti;
     const resto = ignoti > S().GB ? ` Di ${S().peso(ignoti)} non so dire.` : ignoti < -S().GB ? ` Ciò che è cresciuto pesa ${S().peso(cresciuti)}, e intanto si sono liberati ${S().peso(-ignoti)}.` : '';
     if (!chi.length) return `Dal ${S().data(t.da)} ci sono ${S().peso(t.peso)} liberi in meno, e *nessuna cartella* è cresciuta abbastanza da spiegarlo: di solito è il sistema che si aggiorna.`;
-    return `Dal ${S().data(t.da)} ci sono ${S().peso(t.peso)} liberi in meno: li ${chi.length === 1 && !tuoi ? 'ha presi' : 'hanno presi'} soprattutto *${elenco(chi)}*.${ignoti > S().GB ? ` Di ${S().peso(ignoti)} non so dire.` : ''}`;
+    return `Dal ${S().data(t.da)} ci sono ${S().peso(t.peso)} liberi in meno: li ${chi.length === 1 && !tuoi ? 'ha presi' : 'hanno presi'} soprattutto *${elenco(chi)}*.${resto}`;
   },
   aggiornamento: (t, { adesso }) => `*Un aggiornamento di Windows* non si installa da ${daQuanto(t.da, adesso)}${t.spazio ? ', perché sul disco manca spazio' : ''}. Windows riprova da solo, ma dalla sua pagina puoi farlo ripartire.`,
   riacceso: (t) => `*${t.nome}* parte di nuovo da solo quando accendi il computer: l'avevo spento il ${S().data(t.da)}. Lo spengo un'altra volta?`,
