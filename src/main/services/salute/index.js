@@ -223,21 +223,93 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
   ricomponi(p);
   // Senza la risposta del modello non si è deciso niente: la prossima lettura riprova.
   if (giudizio || chiuso) s.detta = firma;
-  const taciuto = !p.testo || (!chiesto && !S().problemi(l).length && (giudizio ? !giudizio.parla : p.piano.libera + p.piano.dopo < S().GB));
-  if (taciuto) { await salva(); return { esito: 'niente' }; }
-  if (chiesto && !p.piano.voci.length) { await salva(); return { esito: 'niente', testo: p.testo }; }
+  const taciuto = !p.testo || (!chiesto && !S().problemi(l).length && (giudizio ? !giudizio.parla : p.piano.libera + p.piano.dopo < S().GB && !SS().valeLaPena(l)));
+  if (taciuto && !chiesto) { await salva(); return { esito: 'niente' }; }
+  if (chiesto && !p.piano.voci.length) {
+    await salva();
+    if (p.chiedere.length) return chiediProgrammi(p.chiedere);
+    if (p.bios) return proponiBios(p.bios);
+    return { esito: 'niente', testo: minuti && l.passi.length ? 'In quel tempo non ci sta niente di quello che serve: scegli un momento più lungo.' : solo ? SS().niente(gruppo || 'programma', o, { nonAdmin: l.nonAdmin }) || p.testo : p.testo };
+  }
   s.detta = firma;
-  const superati = [];
-  for (const x of s.piani) if (['proposta', 'vuota', 'ferma'].includes(x.stato)) { x.stato = 'superata'; superati.push(x.id); }
-  s.piani = [...s.piani, p].slice(-PIANI_TENUTI);
-  if (!chiesto) { s.proposta = _dip.adesso(); s.parlato = globalThis.SN_RIFLESSIONE.giornoDi(s.proposta); }
+  if (!chiesto) s.proposta = _dip.adesso();
   if (!p.piano.voci.length) p.stato = 'solo testo';
-  await salva();
-  for (const id of superati) _dip.cambiata(id);
-  const detto = scrivi(p.testo, { id: p.id, tipo: 'proposta' }).then((dove) => { p.chat = dove.chat; return salva(); });
-  if (!chiesto) await detto; else detto.catch((e) => console.warn('[Filo] salute, messaggio non scritto:', e?.message || e));
+  const detto = await presenta(p, 'proposta', { superati: ['proposta', 'scelta', 'vuota', 'ferma'] });
+  if (!chiesto) await detto;
   if (p.piano.voci.length) _dip.conta('mostrata');
   return { esito: 'detto', id: p.id, testo: p.testo, piano: p.piano };
+}
+// Il piano entra nello stato e il suo messaggio nel filo. Torna la promessa del messaggio: in chat aspetta la fine del turno.
+async function presenta(p, tipo, { superati = [] } = {}) {
+  const prima = stato.piani.filter((x) => superati.includes(x.stato) && (!p.genere || x.genere === p.genere));
+  for (const x of prima) x.stato = 'superata';
+  stato.piani = [...stato.piani, p].slice(-PIANI_TENUTI);
+  await salva();
+  for (const x of prima) _dip.cambiata(x.id);
+  return { then: undefined, ...{} } && scrivi(p.testo, { id: p.id, tipo }).then((dove) => { p.chat = dove.chat; return salva(); });
+}
+
+// ── Ciò che si chiede a parte (#4269) ───────────────────────────────────────
+const pianoFisso = (genere, voci, testo, altro) => ({
+  id: crypto.randomUUID(), ts: _dip.adesso(), stato: 'proposta', genere, chiesto: true, giudizio: null, alModello: false, fuori: [], fatte: [], saltate: [],
+  lettura: { quando: _dip.adesso(), file: [], avvii: [] }, piano: { voci, lasciati: [], libera: 0, dopo: 0 }, testo, ...altro,
+});
+/** Una domanda sola per tutti i programmi dubbi: nessuno è già scelto, e non rispondere vuol dire lasciarli. */
+async function chiediProgrammi(voci, di = '') {
+  const p = pianoFisso('programmi', [], SS().testoProgrammi(voci), { stato: 'scelta', scelte: voci, di });
+  stato.programmiChiesti.push(...voci.map((v) => v.id).filter((id) => !stato.programmiChiesti.includes(id)));
+  messaggio(presenta(p, 'programmi', { superati: ['scelta'] }));
+  return { esito: 'detto', id: p.id, testo: p.testo, piano: p.piano, aParte: 'programmi' };
+}
+async function proponiBios(voce, di = '') {
+  const p = pianoFisso('bios', [voce], SS().testoBios(voce), { di });
+  stato.biosDetto = voce.nuova.versione;
+  messaggio(presenta(p, 'bios', { superati: ['proposta', 'ferma'] }));
+  return { esito: 'detto', id: p.id, testo: p.testo, piano: p.piano, aParte: 'bios' };
+}
+const messaggio = (detto) => detto.catch((e) => console.warn('[Filo] salute, messaggio non scritto:', e?.message || e));
+async function scegli(id, ids) {
+  await carica();
+  const p = pianoDi(id);
+  if (!p || p.stato !== 'scelta') return no(NON_CE);
+  const voci = p.scelte.filter((v) => ids.includes(v.id));
+  if (!voci.length) return no('non hai scelto niente');
+  if (inLavoro()) return no(OCCUPATO);
+  p.piano.voci = SS().ordina(voci);
+  p.stato = 'proposta';
+  return sistema(id);
+}
+async function rimanda(minuti) {
+  await carica();
+  const p = attivo('', ['proposta']);
+  if (!p) return no(NON_CE);
+  p.rimandata = _dip.adesso() + minuti * 60 * 1000;
+  await salva(p.id);
+  return { ok: true, quando: p.rimandata };
+}
+async function riavvia(id) {
+  await carica();
+  const p = pianoDi(id);
+  if (!p || !daRiavviare(p)) return no('non c\'è più niente che aspetta un riavvio');
+  if (inLavoro()) return no(OCCUPATO);
+  return await _dip.riavvia() ? { ok: true } : no('Windows non ha voluto: riavvialo dal menu Start');
+}
+const daRiavviare = (p) => p.fatte.some((v) => v.riavvio && !v.tornata);
+async function indietro(id, voce) {
+  await carica();
+  const p = pianoDi(id);
+  const v = p && p.fatte.find((x) => x.id === voce);
+  if (!v || !SS().tornaDriver(v)) return no('il driver di prima non c\'è più');
+  if (inLavoro()) return no(OCCUPATO);
+  const passo = { id: v.id, tipo: 'indietro', hw: v.hw, inf: v.ora.inf };
+  const giro = Passi.giro([passo], { dip: _dip });
+  try {
+    const r = await giro.fai(passo);
+    if (!r.ok) return no(SS().lasciatoPer(r.causa));
+    v.tornata = true;
+    await salva(p.id);
+    return { ok: true };
+  } finally { giro.chiudi(); }
 }
 
 // ── Il lavoro ───────────────────────────────────────────────────────────────
