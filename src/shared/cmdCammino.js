@@ -194,40 +194,47 @@
       return unisci(...uscite, n.altro ? lista(n.altro, prova, da) : prova);
     }
 
-    // Ogni giro parte da dove può averlo lasciato quello prima, finché non nascono posti nuovi.
-    function ciclo(n, stati, da) {
-      const corpo = listeDi(n);
-      const giro = { ...da, salta: da.salta || siFerma(corpo), mutevoli: new Set([...da.mutevoli, ...assegnate(corpo)]) };
-      const perVoce = n.tipo === 'per' ? stati.map((s) => (n.valori ? vociDi(n, s, da.mutevoli) : [null])) : [];
-      const voci = [...new Set(perVoce.flat())];
-      // Di un `for` con le sue voci scritte si sa che ogni giro parte, se niente lo interrompe, e quale valore resta.
-      const gira = n.tipo === 'per' && !giro.salta && perVoce.every((v) => v.some((x) => x !== null));
-      const resta = gira && perVoce.length === 1 && !giro.mutevoli.has(n.nome) ? perVoce[0][perVoce[0].length - 1] : null;
-      const unGiro = (coda) => {
-        if (n.tipo !== 'finche') {
-          const fine = unisci(...voci.map((v) => lista(n.corpo, coda.map((s) => con(s, n.nome, v)), giro))).map((s) => con(s, n.nome, null));
-          return [fine, fine];
-        }
-        const prova = lista(n.prima, coda, giro);
-        const fine = lista(n.corpo, prova, giro);
-        return [fine, giro.salta ? [...prova, ...fine] : prova];
-      };
+    // Il giro dopo parte da dove può averlo lasciato quello prima. Dove si arriva con un `cd ..` dopo un cambio non riuscito, e ogni
+    // giro sale di uno in più, conta un percorso scritto, non una ricerca che scende.
+    const giroDopo = (stati) => unisci(stati.map((s) => (s.salito && !s.c.soloDentro ? { ...s, c: { ...s.c, soloDentro: true } } : s)));
+    // Il corpo di un ciclo che non si sa quanto giri, finché non nascono posti nuovi. `unGiro` dà dove finisce e da dove si esce.
+    function ripeti(stati, unGiro) {
       const viste = new Set();
       let uscite = [];
-      let coda = n.tipo === 'per' ? unisci(stati.map((s) => con(s, n.nome, null))) : stati;
+      let coda = stati;
       while (coda.length) {
         coda.forEach((s) => viste.add(chiave(s)));
         if (viste.size > STATI_MAX) throw new Troppo();
         const [fine, esce] = unGiro(coda);
         uscite = unisci(uscite, esce);
-        coda = unisci(fine).filter((s) => !viste.has(chiave(s))).map((s) => {
-          // Dopo un cambio non riuscito ogni `cd ..` sale di uno in più: da lassù conta un percorso scritto, non una ricerca che scende.
-          return s.rimasta && !s.c.soloDentro ? { ...s, c: { ...s.c, soloDentro: true } } : s;
-        }).filter((s) => !viste.has(chiave(s)) && !viste.has(chiave({ ...s, c: { ...s.c, soloDentro: false } })));
+        coda = giroDopo(fine).filter((s) => !viste.has(chiave(s)) && !viste.has(chiave({ ...s, c: { ...s.c, soloDentro: false } })));
       }
-      if (n.tipo !== 'per') return uscite;
-      uscite = uscite.map((s) => con(s, n.nome, resta));
-      return gira ? uscite : unisci(stati, uscite);
+      return uscite;
+    }
+    function ciclo(n, stati, da) {
+      const corpo = listeDi(n);
+      const giro = { ...da, salta: da.salta || siFerma(corpo) };
+      const ignoto = { ...giro, mutevoli: new Set([...da.mutevoli, ...assegnate(corpo)]) };
+      if (n.tipo === 'finche') {
+        return ripeti(stati, (coda) => {
+          const prova = lista(n.prima, coda, ignoto);
+          const fine = lista(n.corpo, prova, ignoto);
+          return [fine, giro.salta ? [...prova, ...fine] : prova];
+        });
+      }
+      return unisci(...stati.map((s) => {
+        let qui = [s];
+        let uscite = giro.salta ? qui : [];
+        // Una voce scritta è un giro; una con un jolly uno o più, una che si sa solo eseguendo anche nessuno.
+        (n.valori ? vociDi(n, s, da.mutevoli) : [null]).forEach((v, k) => {
+          const gira = (coda, come) => lista(n.corpo, coda.map((x) => con(x, n.nome, v)), come);
+          if (k) qui = giroDopo(qui);
+          if (v !== null && !JOLLY.test(v)) qui = gira(qui, giro);
+          else qui = unisci(v === null ? qui : [], ripeti(qui, (coda) => { const fine = gira(coda, ignoto); return [fine, fine]; }));
+          if (giro.salta) uscite = unisci(uscite, qui);
+        });
+        return giro.salta ? uscite : qui;
+      }));
     }
 
     lista(albero, [{ c: c0, valori: {} }], { prima: [], dopo: [], salta: false, mutevoli: new Set() });
