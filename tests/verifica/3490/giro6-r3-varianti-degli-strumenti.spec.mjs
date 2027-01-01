@@ -1,0 +1,34 @@
+// Giro 6, rilievo 3: il tasto destro su Stampa e Gira la vista non offre le varianti della pagina di disegno.
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test, expect } from '../../fixtures/electron.mjs';
+import { home } from '../../helpers/chatFinta.mjs';
+import { pdf } from '../../helpers/documentiFinti.mjs';
+import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
+import { paginaDellaScheda } from '../../helpers/schede.mjs';
+
+test('r3 il tasto destro su Gira la vista e Stampa offre le varianti', async ({ app }) => {
+  await home(app);
+  const file = join(cartellaTemporanea('giro6-'), 'dispensa.pdf');
+  writeFileSync(file, pdf([['Una'], ['Due']]));
+  await app.evaluate((_e, u) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'NAVIGA', url: u }, { confirmed: true, parole: `apri ${u}` }), file);
+  let p = null;
+  await expect.poll(async () => {
+    const t = await app.evaluate(({ BrowserWindow }) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      const x = tm.tabs.find((y) => y.id === tm.activeId);
+      return { id: x.id, url: x.url };
+    });
+    if (!t.url.includes('dispensa.pdf')) return false;
+    return Boolean(p = await paginaDellaScheda(app, t.id, (x) => x.url().startsWith('filo://pdf/')));
+  }, { timeout: 15_000 }).toBe(true);
+  await expect(p.locator('.page canvas').first()).toBeVisible({ timeout: 15_000 });
+  await p.evaluate(() => document.querySelector('.pd-striscia').click());
+  await p.locator('.pd-piu').click();
+  for (const [id, atteso] of [['gira', /sinistra|antiorario/i], ['stampa', /questa pagina|pagina \d+/i]]) {
+    await p.locator(`.pd-voce[data-elemento=${id}]`).click({ button: 'right' });
+    await expect(p.locator('body')).toContainText('Aggiungi al pannello');
+    await expect.soft(p.locator('body'), `il tasto destro su «${id}»`).toContainText(atteso, { timeout: 2000 });
+    await p.keyboard.press('Escape');
+  }
+});
