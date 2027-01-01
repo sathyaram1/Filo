@@ -80,7 +80,7 @@
   // Gli ingressi del dispatch per SN_AUTONOMIA. `ctx.richiesta` = cosa ha scritto l'utente nel compito,
   // `ctx.impostazioni` = le impostazioni correnti (per sapere se una preferenza toglie un freno).
   // Un segreto che uscirebbe, un freno tolto (`difesa`) e un invio a molti valgono 4, qualunque sia il costo dell'azione.
-  // `consenso`: l'utente la concede ogni volta. `ignota`: il codice non sa che cosa fa, e il costo lo rivede il guardiano.
+  // `consenso`: perché l'utente la concede ogni volta, in una frase. `ignota`: il codice non sa che cosa fa, e il costo lo rivede il guardiano.
   // `ctx.uscitaLetta` = { testo, valori }, i segreti già letti in un thread (pavimentoIsolato.js): valgono per quel testo.
   function testoInUscita(action) {
     const entry = voce(action);
