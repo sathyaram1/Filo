@@ -171,7 +171,7 @@ test('un sì dato giorni dopo rilegge, e se il piano è cambiato ne aspetta un a
 });
 
 test('con «Chiedi sempre» il modello non si chiama, e il piano tiene solo ciò che il codice sa da sé', async () => {
-  await St.updateSettings({ security: { privacyLevel: 'sempre' } });
+  await St.updateSettings({ security: { privacy: { livello: 'sempre' } } });
   assert.equal(globalThis.SN_LIVELLI_PRIVACY.regola(await St.getSettings()).livello, 'sempre');
   const r = await proposto();
   assert.equal(c.chiamate.length, 0);
