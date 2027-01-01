@@ -152,6 +152,7 @@ function finishOnboarding() {
 
 module.exports = {
   saveOnboarding,
+  senzaPasswordDaPortare,
   ricominciaIntervista,
   ripristinaImpostazioni,
   anteprimaRipristino,
