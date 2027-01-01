@@ -160,11 +160,14 @@
   }
   const contaVoce = (voce, come) => contaGesto({ gesto: 'riquadro_sistema', voce, come });
 
+  // #2396, #2400, #2406, #2407 — queste sono app: il clic dà loro la colonna; il tasto destro resta il riquadro rapido.
+  const appDi = (v) => ({ bluetooth: global.SN_DASH_BLUETOOTH, rete: global.SN_DASH_WIFI, batteria: global.SN_DASH_BATTERIA, volume: global.SN_DASH_VOLUME })[v];
+  // Il clic sulla voce, dalla griglia o dall'elenco delle app: la sua app, o il riquadro per l'ora.
+  const usa = (v, ancora) => (appDi(v) ? appDi(v).apri() : apriBox(v, ancora));
   function creaVoce(v) {
-    // #2396, #2400, #2406, #2407 — queste sono app: il clic dà loro la colonna; il tasto destro resta il riquadro rapido.
-    const app = { bluetooth: global.SN_DASH_BLUETOOTH, rete: global.SN_DASH_WIFI, batteria: global.SN_DASH_BATTERIA, volume: global.SN_DASH_VOLUME }[v];
+    const app = appDi(v);
     return P().creaVoce(v, {
-      apri: (el) => (app ? app.apri() : apriBox(v, el)),
+      apri: (el) => usa(v, el),
       riquadro: (el, punto) => apriBox(v, el, punto),
       passa: v === 'batteria' && app && app.precarica,
       frase: () => (descrizione()[v] || {}).copia,
