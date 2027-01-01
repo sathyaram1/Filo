@@ -315,6 +315,7 @@ function segnaCollegati(indirizzi, ora) {
   }
   collegatiPrima = adesso;
   if (cambiato) salva();
+  globalThis.SN_AVVISI_CENTRO_MAIN?.collegati();
 }
 
 let ultimoElenco = null;
