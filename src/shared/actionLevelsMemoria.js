@@ -167,7 +167,6 @@
     // #3031 — sposta solo la vista della home (o ne apre una), niente cambia e niente esce → costo 0.
     VAI_ALLA_CHAT: {
       costo: 0,
-      dove: 'L\'utente ci arriva a mano dalla home, col tasto «Cerca nel filo» fra le app a destra: tasto destro su un risultato, «Vai a questo punto del filo».',
       describe: (a) => ['Aprire nel filo la conversazione ', cit(String((a && a._titolo) || 'senza titolo').replace(/\s+/g, ' ').trim().slice(0, 80))],
       describeDone: (a) => {
         const o = (a && a._output) || {};
