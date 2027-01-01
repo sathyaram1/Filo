@@ -192,7 +192,7 @@ jobs:
           SUITE_COMMIT: ${{ inputs.commit || github.sha }}
           CORSA: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         shell: bash
-        run: node scripts/mappa-prove.mjs costruisci --registrazioni copertura --rapporto suite-risultati.json --commit "$SUITE_COMMIT" --corsa "$CORSA" --out mappa-prove.json
+        run: node scripts/mappa-prove.mjs costruisci --registrazioni copertura --rapporto suite-risultati.json --commit "$SUITE_COMMIT" --corsa "$CORSA" --parti ${{ needs.parti.outputs.totale || 1 }} --out mappa-prove.json
 
       # Uscita 0 nessun rosso nuovo, 1 rossi nuovi, 2 suite (o una sua parte) non arrivata in fondo: NON è un verde.
       # Le righe [registro-suite] del suo registro sono quello che legge scripts/rossi-della-suite.mjs; una corsa
