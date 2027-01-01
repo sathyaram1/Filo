@@ -251,12 +251,8 @@
         continue;
       }
       if (m.role === 'user') {
-        const pre = (typeof preambolo === 'function' && preambolo(m)) || {};
-        const accaduti = String(pre.testo || '').trim();
-        if (accaduti) {
-          metti(accaduti, k, m.ts);
-          if (fontiSospette(pre.fonti || [])) { sospetto = true; sospette.add(k); }
-        }
+        const accaduti = String((typeof preambolo === 'function' && preambolo(m)) || '').trim();
+        if (accaduti) metti(accaduti, k, m.ts);
         const t = FC().daFuoriDi([m]).length ? `(testo arrivato ${m.esterno || 'da fuori'}, non riportato)` : testoPerChiCompatta(m.text);
         metti(`${testa} Utente: ${t}`, k, m.ts);
         continue;
