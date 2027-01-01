@@ -420,7 +420,7 @@
       }
       return !!a;
     };
-    for (const uno of divisi(String(comando), fam)) {
+    for (const uno of divisi(String(comando).replace(/\s2>&1(?=\s*(?:[|;\n]|&&|$))/g, ''), fam)) {
       const pezzi = leggi(uno, fam, P.assolutoDi(c.home, c));
       if (!pezzi || pezzi.some((p) => p.parole.some(fuori) || (p.dove && fuori(p.dove)))) return null;
       const [w, ...altre] = pezzi[0].parole;
