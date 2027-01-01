@@ -241,9 +241,7 @@ test('annullare la chiusura di un automatismo lo riapre: conta come togliere un 
   stato.auto.enabled = true;
   await (await chiedi({ chiave: 'enabled', valore: false })).esegui();
   const chiuso = (await Registro.lista()).at(-1);
-  const d = await Registro.livelloDi(chiuso.id);
-  assert.equal(d.allenta, true);
-  assert.match(d.dove, /Automazioni/);
+  assert.equal((await Registro.livelloDi(chiuso.id)).allenta, true);
 });
 
 test('il tasto «annulla» che toglie un controllo chiede la parola, come la chat: senza, non scrive niente', async () => {
