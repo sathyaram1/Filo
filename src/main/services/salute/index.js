@@ -520,18 +520,20 @@ async function controlla() {
   try {
     const cfg = await normale(config);
     const s = await carica();
-    for (const nome of await File.scaduti(_dip.cartella(), _dip.adesso())) {
-      await scrivi(`Ho rimesso «${nome}» dov'era: dei file estratti qualcuno è cambiato, e dentro c'è l'originale.`, undefined);
-    }
+    // Senza il nome del file: ciò che sta nel filo arriva al modello coi messaggi dopo.
+    const tornati = (await File.scaduti(_dip.cartella(), _dip.adesso())).length;
+    if (tornati) await scrivi(`Ho rimesso in Download ${tornati === 1 ? 'uno zip che tenevo da parte' : `${tornati} zip che tenevo da parte`}: i file estratti nel frattempo sono cambiati, e l'originale sta solo lì.`, undefined);
     if (!cfg.acceso) return 'spenta';
-    const { finita } = await _dip.intervista();
-    if (!finita) {
+    const { finita, da = 0 } = await _dip.intervista();
+    if (finita) trovataAMeta = false; else if (trovataAMeta === null) trovataAMeta = !!s.letta;
+    const lasciata = trovataAMeta || (da > 0 && _dip.adesso() - da > GIORNO);
+    if (!finita && !lasciata) {
       // `daDire` resta scritto: a Filo chiuso a metà intervista la lettura si perde, la promessa di dirlo no.
       if (!s.letta && !inAttesa) { s.daDire = true; inAttesa = await guarda(); }
       return 'intervista';
     }
     if (inAttesa || s.daDire) {
-      const l = inAttesa;
+      const l = lasciata ? null : inAttesa;
       inAttesa = null;
       s.daDire = false;
       await salva();
