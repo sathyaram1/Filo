@@ -81,7 +81,7 @@ async function eseguiAzioneFilo(action, {
   // #2876 — accendere, spegnere e frenare l'osservazione lo chiede solo l'utente (il suo messaggio o il suo clic sul sì):
   // mai un turno nato da una scheda osservata. Il motivo sta in `error`, che è quello che il modello legge.
   if (confirmed !== true) {
-    const error = await require('./osservaScheda').negatoAllOsservatore(action, { chatId, fontiLette, turnoDellUtente });
+    const error = await require('./osservaScheda').negatoAllOsservatore(action, { chatId, turnoDellUtente });
     if (error) return { executed: false, kept: true, rejected: true, error, output: { error } };
   }
 
