@@ -1,4 +1,4 @@
-// Il lettore delle foto (#2347, #3489): la foto a tutto spazio, la colonna degli strumenti a destra, in fondo il posto delle
+// Il lettore delle foto (#2347, #3489): la foto a tutto spazio, la barra degli strumenti a destra, in fondo il posto delle
 // proposte e della casella. Lo montano la pagina delle foto e la foto ingrandita della home; una sessione per foto, che
 // torna intera riaprendola. Il ritocco sta in fotoRitocco.js; l'Editor ha il suo foglio (src/pages/editor/editor-foto.js).
 
