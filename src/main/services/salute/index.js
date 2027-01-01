@@ -239,7 +239,7 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
   const dubbi = l.ricerca === 'cerco' || (solo && !solo.includes('programma')) ? [] : gruppo ? l.chiedere : daChiedere(l);
   const p = {
     id: crypto.randomUUID(), ts: _dip.adesso(), stato: 'proposta', chiesto, richiesti, giudizio, alModello: !chiuso && !!giudizio, lettura: ridotta(l), fuori: [], fatte: [], saltate: [],
-    solo, minuti, nominati: suoi, chiedere: !solo || solo.includes('programma') ? (gruppo ? l.chiedere : daChiedere(l)) : [], bios: solo ? null : l.bios,
+    solo, minuti, nominati: suoi, chiedere: dubbi, bios: solo ? null : l.bios,
   };
   ricomponi(p);
   const taciuto = !p.testo || (!chiesto && !S().problemi(l).length && (giudizio ? !giudizio.parla : p.piano.libera + p.piano.dopo < S().GB && !SS().valeLaPena(l)));
