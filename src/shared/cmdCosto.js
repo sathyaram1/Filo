@@ -183,7 +183,7 @@
       if (/^-[a-z]*c[a-z]*$/i.test(testi[i])) data = true;
       if (/^(?:[-+][a-z]*o|--(?:rc|init-)file)$/i.test(testi[i])) i += 1;
     }
-    const shell = nome === 'bash' || nome === 'zsh' ? 'bash' : 'sh';
+    const shell = P.shellInterna(nome);
     if (i < testi.length) return data ? { shell, da: i, resto: false } : null;
     return data ? null : { shell, da: -1, resto: false };
   }
