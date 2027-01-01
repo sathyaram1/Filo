@@ -169,7 +169,7 @@ test('il CSV buttato torna con «rimettilo dov\'era», e se il cestino non lo pr
   const testo = 'name,url,username,password,note\r\nnuova,https://nuova.example/a,ugo,Con-Un-Numero-7,\r\n';
   writeFileSync(file, testo);
   const butta = async (page) => {
-    await page.getByRole('button', { name: 'Importa da Chrome' }).click();
+    await page.getByRole('button', { name: 'Importa da un file' }).click();
     await conferma(page, true);
     expect(await conferma(page, true)).toContain('in chiaro');
   };
