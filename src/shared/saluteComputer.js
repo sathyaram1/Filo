@@ -393,6 +393,7 @@
   // Dopo un no si torna a parlarne solo se va molto peggio, o se il guaio è un altro.
   const firma = (lettura, piano) => ({
     stretto: stretto(lettura.disco), liberi: lettura.disco ? lettura.disco.liberi : null, avvii: piano.avvii, problemi: problemi(lettura),
+    sistema: SS().valeLaPena(lettura) ? [...new Set((lettura.passi || []).map((v) => v.tipo))] : [],
   });
   function peggiora(prima, ora) {
     if (!prima) return true;
