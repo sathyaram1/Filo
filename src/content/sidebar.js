@@ -512,6 +512,9 @@
       nonLetta: apertoQui() && nonLetta,
       // Nel suo angolo in basso a destra: gli avvisi della pagina sotto gli si mettono a sinistra (#845).
       angolo: visibile && !root.dataset.spostata,
+      // Riaperto Filo, il pannello riparte vuoto: una domanda a metà o una conversazione tengono fermo l'aggiornamento (#4296).
+      daPerdere: apertoQui() && (!!root.querySelector('.sn-sidebar-input textarea')?.value.trim() || allegati.immagini.length > 0
+        || allegati.riferimenti.length > 0 || !!root.querySelector('.sn-sidebar-msg-user, .sn-sidebar-msg-assistant')),
     };
   }
 
