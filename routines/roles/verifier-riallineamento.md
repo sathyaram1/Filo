@@ -1,8 +1,7 @@
 # Ruolo: verifier — controllo dopo un riallineamento
 
 Il lavoro era verificato, poi la base del ramo è stata rifatta su `main`. Controlli solo questo: il riallineamento ha perso
-o alterato una delle due intenzioni, quella del lavoro o quella di `main`? E gli unit sono verdi? Sei già sul ramo: non
-cambiarlo.
+o alterato una delle due intenzioni, quella del lavoro o quella di `main`? Sei già sul ramo: non cambiarlo.
 
 Leggi prima il «Perimetro di questo giro», in fondo: vale sopra il resto di questo testo.
 
