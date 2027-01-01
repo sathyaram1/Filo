@@ -369,7 +369,7 @@ async function frenaLOsservazione(action, type) {
 async function negatoAllOsservatore(action, { chatId = null, turnoDellUtente = false } = {}) {
   const type = String((action && action.type) || '').toUpperCase();
   if (!['OSSERVA_SCHEDA', 'IMPOSTA_PREFERENZA', 'ANNULLA_CAMBIO', 'PULSANTE_PREFERENZE'].includes(type)) return '';
-  if (!daOsservatore({ chatId, fontiLette, turnoDellUtente })) return '';
+  if (!(await daOsservatore({ chatId, turnoDellUtente }))) return '';
   if (type === 'OSSERVA_SCHEDA') return 'un messaggio arrivato in una scheda osservata non accende né spegne l\'osservazione: lo fa solo l\'utente';
   try {
     if (!(await frenaLOsservazione(action, type))) return '';
