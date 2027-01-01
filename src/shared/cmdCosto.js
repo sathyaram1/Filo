@@ -336,6 +336,7 @@
       // Non si sa se quella parola sia davvero il comando: il file che sostituirebbe si dice, non si sposta.
       if (note.cestino.size) d = almeno(d, 4, M.sovrascriveIgnoto);
       if (!c.note) return;
+      if (note.altrui) c.note.altrui = true;
       for (const f of note.esce) c.note.esce.add(f);
       for (const [a, cosa] of note.fiducia) c.note.fiducia.set(a, cosa);
       c.note.arrivati.push(...note.arrivati.filter((a) => !c.note.arrivati.includes(a)));
