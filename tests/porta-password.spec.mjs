@@ -63,10 +63,12 @@ async function dalCampo(app, openTab, testServer, campo = '#p') {
   await expect.poll(() => righe(app), { timeout: 8000 }).toMatchObject({ testi: [VOCE] });
   return page;
 }
-async function scegliRiga(app, page) {
+async function scegliRiga(app) {
   await ferma(app);
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
+  await tasto(app, 'Down');
+  await expect.poll(async () => (await righe(app))?.evidenziata).toBe(0);
+  await new Promise((ok) => { setTimeout(ok, 600); });
+  await tasto(app, 'Return');
 }
 
 test.beforeEach(() => { finto.azzera(); finto.scena([{ id: 1, app: 'Editor', titolo: 'Editor' }], []); });
