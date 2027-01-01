@@ -688,7 +688,7 @@
     },
     INVIA_FEEDBACK: {
       via: ['filo_su_di_se', 'feedback'],
-      // Cosa va in allegati lo dice solo la parte fissa del prompt: qui il tetto dei token degli strumenti è stretto.
+      // Cosa va in allegati lo dice solo la parte fissa del prompt: ripeterlo qui lo farebbe pagare due volte a ogni messaggio.
       description: 'segnalazione a chi sviluppa Filo (titolo 2-6 parole), anche se Filo non sa fare una cosa.',
       properties: { testo: S(), titolo: S(), allegati: LISTA() }, required: ['testo', 'titolo'],
     },
