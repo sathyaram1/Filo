@@ -344,6 +344,7 @@ async function rifai(id) {
   await carica();
   const p = pianoDi(id);
   if (!p || p.stato !== 'annullato') return no(NON_CE);
+  if (inLavoro()) return no(OCCUPATO);
   // Un file rimesso può avere un altro nome: vale quello di adesso. I numeri di partenza restano quelli veri.
   const tornate = new Map(p.fatte.filter((v) => v.tornata).map(({ tornata, custodia, quando, ...v }) => [v.id, v]));
   p.fatte = p.fatte.filter((v) => !v.tornata);
