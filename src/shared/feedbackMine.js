@@ -43,6 +43,7 @@
     }
     if (s.ids.length > MAX_ID) s.ids = s.ids.slice(s.ids.length - MAX_ID);
     s.checkedAt = Number(raw.checkedAt) || 0;
+    s.versione = String(raw.versione || '');
     s.ereditaFinoA = Number(raw.ereditaFinoA) || 0;
     s.ereditaUltimoGiro = Number(raw.ereditaUltimoGiro) || 0;
     return s;
