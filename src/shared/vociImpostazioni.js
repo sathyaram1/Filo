@@ -228,7 +228,7 @@
       },
       gruppi: {
         tokenCode: 'themeTokens.*', iconeMovimento: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',
-        bluetoothPreferiti: 'bluetoothPreferiti',
+        bluetoothPreferiti: 'bluetoothPreferiti', avvisiCentroZittiti: 'avvisiCentroZittiti',
         scorciatoieFilo: 'scorciatoie.*',
         'sec-scorciatoie': 'combinazioni',
         doppioToccoLettere: 'doppioTocco.lettere',
