@@ -182,7 +182,7 @@ test('una voce in uso si lascia e si dice; un avvio riacceso a mano non si ripro
   c.inUso = 'i-Java 8';
   const { id } = await proposto();
   await (await Salute.sistema(id)).fine;
-  assert.match((await ultimoMsg('resoconto')).text, /Ho lasciato una cosa: in uso\./);
+  assert.match((await messaggi()).find((m) => m.salute && m.salute.id === id && m.salute.tipo === 'resoconto').text, /Ho lasciato una cosa: in uso\./);
   c.spenti.delete('a-Spotify');
   const poi = await proposto({ chiesto: true });
   assert.equal(poi.piano.voci.some((v) => v.id === 'a-Spotify'), false);
