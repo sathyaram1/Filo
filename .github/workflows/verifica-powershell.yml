@@ -16,6 +16,8 @@ on:
       - 'src/main/services/iconeDesktop.js'
       - 'src/main/services/salute/avvii.js'
       - 'src/main/services/salute/lettura.js'
+      - 'src/main/services/salute/offerte.js'
+      - 'src/main/services/salute/poteriScript.js'
       - 'src/main/services/statoSistema.js'
       - 'src/main/services/uscitaAudio.js'
       - 'src/main/services/wifiSistema.js'
