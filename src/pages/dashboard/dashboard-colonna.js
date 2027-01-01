@@ -82,7 +82,8 @@
     host.classList.remove('dash-colonna-attiva', 'dash-colonna-entra');
     delete colonna.dataset.app;
     if (!cambio && !daCronologia && nostra(nome)) { tornando = true; global.history.back(); }
+    if (!cambio) global.SN_DASH_BARRA_APP.appLasciata();
   }
 
-  global.SN_DASH_COLONNA = { init, prendi, lascia, di: () => (attuale ? attuale.nome : null), inCambio: () => cambio };
+  global.SN_DASH_COLONNA = { init, prendi, lascia, chiudi: () => { if (attuale) attuale.chiudi(); }, di: () => (attuale ? attuale.nome : null), inCambio: () => cambio };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
