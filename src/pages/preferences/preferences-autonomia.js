@@ -22,6 +22,7 @@
     for (const l of Autonomia.LIVELLI) {
       const label = document.createElement('label');
       label.className = 'sn-cookie-mode';
+      label.title = l.esempi;
       const input = document.createElement('input');
       input.type = 'radio';
       input.name = 'autonomia';
