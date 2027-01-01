@@ -21,14 +21,33 @@ const vivo = (wc) => !!wc && !wc.isDestroyed();
 
 class PrimaDiAggiornare {
   schedaCheSuona() {
-    return this.tabs.find((t) => t.audible || t._mediaInCorso) || null;
+    return this.tabs.find(suona) || null;
   }
 
   schedaInRipresa() {
-    return this.tabs.find((t) => {
-      const segni = Permessi.segniDi(t.view && t.view.webContents);
-      return !!segni && segni.usati.some((p) => IN_USO.has(p));
-    }) || null;
+    return this.tabs.find(riprende) || null;
+  }
+
+  // La scheda con una domanda a metà o una conversazione nell'Aiuto: chiuso Filo, non torna nessuna delle due.
+  schedaConAiutoAperto() {
+    return this.tabs.find((t) => t.aiuto && t.aiuto.daPerdere) || null;
+  }
+
+  // La scheda che, chiudendola, chiederebbe «vuoi lasciare la pagina?»: un disegno, un editor senza campi. La domanda è
+  // finta, e certe pagine alla chiusura mostrano un «sto caricando»: si chiede una per volta, prima a chi ha già detto sì.
+  async schedaCheAvvisa() {
+    const avvisava = this._avvisava;
+    this._avvisava = null;
+    for (const t of [...this.tabs].sort((a, b) => (b.id === avvisava) - (a.id === avvisava))) {
+      const wc = t.view && t.view.webContents;
+      if (t.isInternal || t._rinviata || !vivo(wc) || wc.isCrashed()) continue;
+      const risposte = await Promise.all(wc.mainFrame.framesInSubtree.map((f) => Promise.race([
+        f.executeJavaScript(AVVISA, false).catch(() => false), attesa(2000, f === wc.mainFrame ? 'muta' : false),
+      ])));
+      if (risposte.includes(true)) { this._avvisava = t.id; return t; }
+      if (risposte.includes('muta')) throw new Error(`la scheda ${t.id.slice(0, 6)} non risponde`);
+    }
+    return null;
   }
 
   // La scheda con del testo che riaprendo Filo non tornerebbe, o null. Si chiede alle pagine adesso.
