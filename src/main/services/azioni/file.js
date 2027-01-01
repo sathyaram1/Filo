@@ -114,9 +114,9 @@ async function azioneCercaDocumenti(action, { confirmed, avanzamento, segnale, d
   const cartella = String(action.cartella ?? '').trim();
   const Indice = require('../documentiIndice');
   // Come LEGGI_DOCUMENTO: la cartella risolta si rimisura prima di toccarla, e se il gate ne ha misurata un'altra
-  // senza OK non si legge (#1499).
+  // non si legge (#1499).
   const C = globalThis.SN_CMD_CLASSIFY;
-  const fuori = (p) => (confirmed || decisione.conCosto(2) === 'si' ? ''
+  const fuori = (p) => (confirmed || decisione.costo >= 2 ? ''
     : (!C ? 'non si sa dove legge' : C.fuoriPerimetro(p, action._perimetro)));
   let r;
   try {
