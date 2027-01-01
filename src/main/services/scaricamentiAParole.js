@@ -25,7 +25,7 @@ function scelti(righe, cmd, cerca = '') {
   return attivi.length ? attivi : buone;
 }
 
-function esegui(win, cmd, cerca) {
+async function esegui(win, cmd, cerca) {
   const DL = require('./downloads');
   const scope = DL.scopeOfWindow(win);
   const trovati = scelti(DL.list(scope), cmd, cerca);
