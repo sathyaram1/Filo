@@ -253,6 +253,6 @@
   global.SN_AVVISI_CENTRO = {
     LIMITI, CADUTA_MS, OP_NOTIZIA, normalizza, soglieValide, soglieDi, copreWindows, opacitaDi, tonoDi,
     nuovaBatteria, passoBatteria, nuovaRete, passoRete, nuoviDispositivi, passoDispositivi, passoCarica,
-    accoda, prossima, ricontrolla, passaSempre, perLaFinestra, descrivi, esempio,
+    accoda, prossima, ricontrolla, passaSempre, perLaFinestra, descrivi, nomiDi, esempio,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
