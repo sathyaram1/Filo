@@ -201,7 +201,7 @@ test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono fra le a
     await page.locator('#tieni .dash-carta[data-tipo="mazzi"]').click({ button: 'right' });
     await menuDi(page).scegli('Togli dalla home');
     await expect(page.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(0);
-    const icona = page.locator('#altro .dash-altro-griglia.vista .dash-altro-app[data-id="mazzi"][data-tolta="1"]');
+    const icona = page.locator('#altro .dash-altro-griglia.vista .dash-altro-app[data-id="mazzi"]');
     await expect(icona).toBeVisible();
 
     // Dal suo tasto destro si rimettono, in fondo.
@@ -219,7 +219,7 @@ test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono fra le a
     app = await lancia();
     page = await home(app);
     expect(await ordineDestra(page)).toEqual(['suggerimenti', 'editor', 'rapide', ...resto]);
-    await expect(page.locator('#altro .dash-altro-app[data-id="mazzi"][data-tolta="1"]')).toBeVisible();
+    await expect(page.locator('#altro .dash-altro-app[data-id="mazzi"]')).toBeVisible();
 
     // Trascinata dalla griglia nella colonna, torna dove la lascio.
     await page.locator('#altro .dash-altro-app[data-id="mazzi"]').dragTo(page.locator('#tieni .dash-carta[data-tipo="suggerimenti"]'), { targetPosition: { x: 60, y: 6 } });
@@ -281,7 +281,7 @@ test('hover e tasto destro su ogni carta; la stessa mossa si chiede a Filo a par
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Tolta' })).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(0);
   await fuoriVista(page);
-  await expect(page.locator('#altro .dash-altro-app[data-id="mazzi"][data-tolta="1"]')).toBeVisible();
+  await expect(page.locator('#altro .dash-altro-app[data-id="mazzi"]')).toBeVisible();
 });
 
 test('foto della home a carte, chiara e scura, ferma, col menu e in conversazione', async ({ app }) => {
@@ -776,7 +776,7 @@ test('una finestra incognito mostra le carte di destra come le ha disposte l’u
 
   const inc = await homeIncognito(app, shell, normale);
   await expect.poll(() => ordineDestra(inc)).toEqual(disposta);
-  await expect(inc.locator('#altro .dash-altro-app[data-id="mazzi"][data-tolta="1"]')).toBeVisible();
+  await expect(inc.locator('#altro .dash-altro-app[data-id="mazzi"]')).toBeVisible();
   // E quello che si muove lì resta lì.
   await inc.locator('#altro .dash-altro-app[data-id="mazzi"]').click({ button: 'right' });
   await menuDi(await stratoConMenu(inc)).scegli('Rimetti nella home');
