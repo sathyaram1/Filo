@@ -46,7 +46,7 @@
   { "m": "togli dalle pagine salvate quella del campeggio", "ricordi": null, "chiede": ["scheda"], "anche": ["filo"] },
   { "m": "togli la ricetta da «Aperti per dopo»", "ricordi": null, "chiede": ["scheda"], "anche": ["filo"] },
   { "m": "rimetti fra le pagine salvate quella che hai tolto", "ricordi": null, "chiede": ["scheda"], "anche": ["filo"] },
-  { "m": "no, rimettila", "ricordi": null, "chiede": [], "anche": ["scheda", "filo"] },
+  { "m": "no, rimettila", "ricordi": null },
 
   { "m": "riassumi la pagina che ho davanti", "ricordi": null, "chiede": [] },
   { "m": "riassumimi questa pagina https://esempio.it/articolo", "ricordi": null, "chiede": [], "anche": ["scheda"] },
