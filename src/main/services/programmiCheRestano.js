@@ -22,7 +22,7 @@ const QUI = elenco(`
   systemctl service loginctl timedatectl localectl kill killall pkill pgrep env printenv getconf locale fc-list fc-cache xrandr xset xdotool wmctrl xprop gsettings dconf
   pactl pamixer amixer wpctl playerctl brightnessctl nmcli nmtui iw rfkill bluetoothctl ip ifconfig ss netstat route notify-send zenity kdialog say espeak spd-say
   sw_vers system_profiler defaults launchctl diskutil pmset caffeinate sips qlmanage mdls mdutil textutil plutil afplay screencapture networksetup scutil
-  apt apt-get apt-cache dpkg dnf yum rpm pacman yay paru zypper apk snap flatpak brew port nix winget choco scoop pbcopy wl-copy xclip xsel clip pbpaste wl-paste
+  apt apt-get apt-cache dpkg dnf yum rpm pacman yay paru zypper apk snap flatpak brew port nix winget choco scoop
   copy move ren del erase md rd xcopy robocopy findstr fc attrib icacls takeown ver vol set setx setlocal endlocal title cls rem call if else goto echo. echo: systeminfo tasklist taskkill
   ipconfig reg sc powercfg shutdown driverquery chkdsk sfc mklink cacls
   gc gci gi gp gl gm sls ii ni mi mv cpi ri rni sl select where sort measure group compare tee ft fl fw foreach foreach-object % ? scb gcb
