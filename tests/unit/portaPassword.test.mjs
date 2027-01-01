@@ -218,14 +218,14 @@ test('«Annulla» non tocca una voce cambiata nel frattempo; «Usa questa» scam
 test('ogni password diversa dello stesso accesso resta: due profili, poi «Usa questa» e un’altra importazione', () => {
   const c = deposito();
   const { id } = c.salva('accessi', A);
-  for (const [p, da] of [['Casa-1', 'Chrome (Casa)'], ['Lavoro-2', 'Chrome (Lavoro)']]) assert.equal(c.porta([{ ...A, password: p }], { da }).diverse.length, 1);
-  assert.deepEqual(accessi(c), [['https://a.example', 'DiFilo-1', 'Casa-1,Lavoro-2']]);
-  c.usaAltra(id, quale(c, 'Lavoro-2'));
-  c.porta([{ ...A, password: 'Nuova-3' }], { da: 'Chrome' });
-  assert.deepEqual(accessi(c), [['https://a.example', 'Lavoro-2', 'Casa-1,DiFilo-1,Nuova-3']]);
+  for (const [p, da] of [['DiCasa-1', 'Chrome (Casa)'], ['DiLavoro-2', 'Chrome (Lavoro)']]) assert.equal(c.porta([{ ...A, password: p }], { da }).diverse.length, 1);
+  assert.deepEqual(accessi(c), [['https://a.example', 'DiFilo-1', 'DiCasa-1,DiLavoro-2']]);
+  c.usaAltra(id, quale(c, 'DiLavoro-2'));
+  c.porta([{ ...A, password: 'DiNuova-3' }], { da: 'Chrome' });
+  assert.deepEqual(accessi(c), [['https://a.example', 'DiLavoro-2', 'DiCasa-1,DiFilo-1,DiNuova-3']]);
   const t = c.togliAltra(id, quale(c, 'DiFilo-1'));
-  assert.deepEqual(accessi(c), [['https://a.example', 'Lavoro-2', 'Casa-1,Nuova-3']]);
+  assert.deepEqual(accessi(c), [['https://a.example', 'DiLavoro-2', 'DiCasa-1,DiNuova-3']]);
   c.rimettiAltra(id, t.tolta, t.posto);
-  assert.deepEqual(accessi(c), [['https://a.example', 'Lavoro-2', 'Casa-1,DiFilo-1,Nuova-3']]);
-  assert.deepEqual(c.segreti().map((x) => x.valore).sort(), ['Casa-1', 'DiFilo-1', 'Lavoro-2', 'Nuova-3']);
+  assert.deepEqual(accessi(c), [['https://a.example', 'DiLavoro-2', 'DiCasa-1,DiFilo-1,DiNuova-3']]);
+  assert.deepEqual(c.segreti().map((x) => x.valore).sort(), ['DiCasa-1', 'DiFilo-1', 'DiLavoro-2', 'DiNuova-3'], 'nei messaggi al modello si coprono tutte');
 });
