@@ -50,6 +50,7 @@ class ChatAccanto {
     this.vista = null;
     this.pronta = false;
     this.aperta = false;
+    this.quieta = false;
     this.inAttesa = [];
     // 'colonna' accanto alla pagina o 'barra' sopra, e la scheda di cui la casella tiene il testo quando è una barra.
     this.modo = '';
