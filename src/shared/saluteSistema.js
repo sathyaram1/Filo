@@ -174,8 +174,8 @@
     [/wave ?browser|onelaunch|shift browser|clear ?browser|epic ?search/, 'un browser che si installa con la pubblicità'],
     [/^driver ?(?:booster|easy|update|support|tonic)|slimdrivers/, 'un programma che promette driver e vende un abbonamento'],
     [/advanced systemcare|pc ?(?:cleaner|optimizer|accelerate|speedup)|systweak|reimage|restoro|regclean|iobit|mycleanpc/, 'un «pulitore» che vende un abbonamento'],
-    [/segurazo|santivirus|rav (?:endpoint|antivirus)|reasonlabs|total ?av|scanguard|pc ?protect\b/, 'un antivirus che si installa con altri programmi'],
-    [/mcafee|norton|avast|\bavg\b|avira|360 total security|webadvisor|trend micro|bullguard/, 'un antivirus di prova'],
+    [/segurazo|santivirus|\brav (?:endpoint|antivirus)|reasonlabs|total ?av\b|scanguard|pc ?protect\b/, 'un antivirus che si installa con altri programmi', true],
+    [/mcafee|norton|avast|\bavg\b|avira|360 total security|webadvisor|trend ?micro|bullguard/, 'un antivirus di prova', true],
     [/wildtangent|booking ?com|candy ?crush|dropbox promotion/, 'pubblicità messa da chi ha venduto il computer'],
   ];
   const ANTIVIRUS = /mcafee|norton|avast|\bavg\b|avira|360 total|trend micro|bullguard|segurazo|santivirus|\brav\b|reasonlabs|total ?av|scanguard|pc ?protect|kaspersky|bitdefender|eset|malwarebytes|sophos|panda|antivirus|anti virus|webroot/;
