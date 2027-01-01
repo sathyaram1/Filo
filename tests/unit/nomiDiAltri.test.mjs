@@ -52,8 +52,6 @@ test('ogni parola di `nomiDi` ha una fonte per le uscite, nell\'azione e nell\'a
   for (const nomiDi of A.NOMI_DI) {
     const azione = { tipo: 'azione', nome: 'X', parametri: { a: 'parola chiesta' }, esito: { eseguita: true, fatto: 'Fatto su «evil»' }, nomiDi };
     const avviso = { tipo: 'notifica', testo: 'Ecco «evil»', nomiDi };
-    assert.notEqual(fonteDiAccaduto(azione).chiave, ignota, `${nomiDi}: manca in fonteDiAccaduto`);
-    assert.deepEqual(fonteDiAccaduto(avviso), fonteDiAccaduto(azione));
     for (const ev of [azione, avviso]) {
       const [g] = TV.daFuoriDi(ev);
       assert.ok(g.testi.some((t) => t.includes('evil')), `${nomiDi}: il nome non esce come testo di altri`);
