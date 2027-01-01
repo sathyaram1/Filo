@@ -902,9 +902,10 @@
     for (const c of CARTE) gruppiCarte.set(clic(c.id), [...(gruppiCarte.get(clic(c.id)) || []), c.titolo]);
     return [
       `- a sinistra le carte di ciò che accade (${nomiSinistra()}): clic → si apre nel filo (l'audio nel lettore), × → via;`,
-      `- a destra, sempre visibile, la griglia delle app (${quanti(COLONNE)} colonne, ${quanti(CELLE)} posti, più il «+» con le altre); clic: `
+      `- a destra la griglia delle app (${quanti(COLONNE)} colonne, ${quanti(CELLE)} posti, più il «+» con l'elenco di tutte), sempre visibile o a `
+        + 'scomparsa se l\'utente ha aperto il lucchetto in fondo; clic: '
         + `${[...gruppi].map(([cosa, chi]) => `${chi.join(', ')} → ${cosa}`).join('; ')}. `
-        + `Sotto, le carte: ${[...gruppiCarte].map(([cosa, chi]) => `${chi.join(', ')} (${cosa})`).join(', ')};`,
+        + `Anche più grandi di un posto, o sotto la griglia per chi le teneva lì, le carte: ${[...gruppiCarte].map(([cosa, chi]) => `${chi.join(', ')} (${cosa})`).join(', ')};`,
     ].join('\n');
   }
 
