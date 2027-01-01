@@ -126,7 +126,7 @@
         continue;
       }
       if (ps && ch === '(' && (cur.trim() || /&\s*$/.test(s.slice(Math.max(0, i - 20), i)))) {
-        const f = fineGruppo(s, i + 1);
+        const f = fineGruppo(s, i + 1, come);
         const interno = s.slice(i + 1, f);
         const stringa = STRINGA_PS.test(interno);
         if (!stringa) dentro(interno);
