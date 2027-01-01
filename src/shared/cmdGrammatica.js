@@ -321,7 +321,7 @@
       const out = [];
       do {
         this.spaziEAcapo();
-        while (this.riservata() === '!') { this.i += 1; this.spazi(); }
+        while (this.riservata() === '!') { this.i += 1; this.spazi(); if (!out.length) nega = !nega; }
         out.push(this.comando());
         this.spazi();
         if (this.vede('||')) break;
