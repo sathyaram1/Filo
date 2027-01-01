@@ -106,8 +106,11 @@
     const serveSpazio = stretto(disco) || richiesti > 0;
     const lasciati = [];
     const lascia = (v, motivo, altro) => lasciati.push({ id: v.id, tipo: v.tipo, nome: v.nome, peso: v.peso == null ? null : v.peso, motivo, ...(v.conosciuto === false ? { conosciuto: false } : {}), ...altro });
-    const tutte = [...(lettura.file || []), ...(lettura.avvii || [])].filter((v) => v && TIPI[v.tipo]);
-    const intoccabili = new Set(daNonToccare.flatMap((n) => combaciano(n, tutte).map((v) => v.id)));
+    const chiesta = (v) => !solo || solo.includes(v.tipo);
+    const tutte = [...(lettura.file || []), ...(lettura.avvii || [])].filter((v) => v && TIPI[v.tipo] && chiesta(v));
+    const suoi = (lettura.passi || []).filter((v) => SS().DEL_SISTEMA.has(v.tipo) && chiesta(v));
+    const intoccabili = new Set(daNonToccare.flatMap((n) => combaciano(n, [...tutte, ...suoi]).map((v) => v.id)));
+    const escluso = (v) => intoccabili.has(v.id) || fuori.includes(v.id) || fuori.includes(v.tipo);
     const rari = new Set((giudizio && giudizio.rari) || []);
     const spegni = new Map(((giudizio && giudizio.avvii) || []).map((a) => [a.id, a]));
     const voci = [];
