@@ -177,8 +177,8 @@
       const dove = n.parole.slice(1).filter((p) => !/^-/.test(p.scritta));
       const vuoto = dove.length === 1 && dove[0].pezzi.every((x) => x.tipo !== 'testo' && !x.citato) && !valoreDi(dove[0], s, da.mutevoli);
       return (vuoto && s.c.home ? [...cs, { ...s.c, cwd: s.c.home, soloDentro: true }] : cs).map((c) => {
-        if (chiaveCwd(c) === chiaveCwd(s.c)) return { ...s, c, rimasta: true };
-        const mosso = { ...s, c, rimasta: false, salito: !!(s.salito || s.rimasta) };
+        if (c === s.c) return { ...s, rimasta: true };
+        const mosso = { ...s, c, rimasta: false, salito: !!s.salito || (!!s.rimasta && chiaveCwd(s.c).startsWith(chiaveCwd(c))) };
         return torna ? { ...mosso, vecchia: s.c, pila: via === 'pushd' ? [s.c, ...(s.pila || [])] : s.pila } : mosso;
       });
     }
