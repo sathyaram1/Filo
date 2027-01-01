@@ -134,7 +134,8 @@ if (isMain) {
     else if (['--base', '--server'].includes(argv[i]) && argv[i + 1]) o[argv[i].slice(2)] = argv[++i];
     else { console.error(`argomento non capito: ${argv[i]}. Uso: ${USO}`); process.exit(1); }
   }
-  const e = provaDelRamo(root, { base: o.base, server: o.server });
+  const e = provaDelRamo(root, { base: o.base, server: o.server, rivedi: true });
   if (e.errore) { console.error(`Non riesco a provare i test nuovi: ${e.errore}.`); process.exit(3); }
   console.log(o.json ? JSON.stringify(e, null, 2) : testoDelRamo(e));
+  if (e.aMeta) { console.error(testoAMeta(e)); process.exitCode = USCITA_A_META; }
 }
