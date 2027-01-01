@@ -923,9 +923,10 @@
 
   function aggiornaTesti(art, c) {
     const st = art.querySelector('.dash-carta-stato');
-    if (st && st.textContent !== c.stato) {
-      st.textContent = c.stato;
+    if (st) {
+      if (st.textContent !== c.stato) st.textContent = c.stato;
       if (!c.grande) st.title = c.hover || c.stato;
+      st.classList.toggle('porta', !!c.apriStato);
     }
     const i = art.querySelector('.dash-carta-avanza > i');
     if (i) {
