@@ -26,6 +26,16 @@ async function chiediAWindows(comando) {
   return u.primo('lanciato') === '1' ? '' : u.primo('errore') || 'poteri';
 }
 
+// I programmi installati per un account solo li toglie lo stesso copione, lanciato come l'utente.
+function senzaPoteri(comando) {
+  const ps = path.join(process.env.SystemRoot || process.env.windir || '', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  return new Promise((ok) => {
+    const p = spawn(ps, ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(comando, 'utf16le').toString('base64')], { windowsHide: true, stdio: 'ignore' });
+    p.once('error', () => ok('poteri'));
+    p.once('spawn', () => ok(''));
+  });
+}
+
 /**
  * Chiede il permesso e tiene aperto il processo. `voci`: tutte quelle che potrà mai fare. → { ok, passo(chi, ms), chiudi() }
  * oppure { ok: false, causa }. `passo` torna sempre, allo scadere con «occupato»: di chi tace non si sa se sta scrivendo.
