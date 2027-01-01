@@ -139,10 +139,11 @@
     return [...out];
   }
 
-  function puntiDi(parola, c) {
+  // `attaccato`: la parola è un'opzione sola, e un jolly nel suo valore (`--exclude=.*`) prende i file che cominciano con quel nome.
+  function puntiDi(parola, c, attaccato = false) {
     const out = [];
     for (const f of formeDi(parola, c).flatMap(daIgnoto)) {
-      const r = postiPossibili(f, c);
+      const r = postiPossibili(f, attaccato && f !== parola ? { ...c, salita: false } : c);
       if (typeof r !== 'string') out.push(...r);
     }
     return out;
