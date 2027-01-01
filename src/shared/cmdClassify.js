@@ -225,7 +225,7 @@
     // Una lettura non scrive: un `>` lì dentro è testo.
     if (det.level > 1) sale(P.redirezioni(posix ? P.scrittureDi(testo, c) : testo, c, note));
     sale(P.scrittureNet(testo, c, note));
-    sale(P.costoScaricaELancia(righe, c));
+    sale(P.costoScaricaELancia(posix ? P.righeDeiComandi(testo, c, false) : testo, c));
     sale(P.costoSpedizioniDalTesto(righe, c));
     // Le porte d'ingresso che possono nascere senza essere nominate (#3461). Il loro perché vale più di un file sostituito.
     const porte = P.costoDellePorte(testo, c);
