@@ -56,5 +56,7 @@ function perModello(o) {
   return righe.filter(Boolean).join(' ') + nomi;
 }
 
-module.exports = { RIAVVIO_PC: azioneRiavvio };
+module.exports = {
+  RIAVVIO_PC: azioneRiavvio,
+};
 Object.defineProperty(module.exports, 'perModello', { value: perModello, enumerable: false });
