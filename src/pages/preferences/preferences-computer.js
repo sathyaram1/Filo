@@ -109,6 +109,16 @@
     if (vuole('bluetoothSondaggioFuori')) $('bluetoothSondaggioFuori').value = sondaggioBluetooth(settings.bluetoothSondaggioFuori);
     if (vuole('bluetoothAccesi')) $('bluetoothAccesi').value = sceltaAccesi(settings.bluetoothAccesi);
     if (vuole('batteriaSuggerimenti')) $('batteriaSuggerimenti').checked = settings.batteriaSuggerimenti !== false;
+    const riavvio = window.SN_RIAVVIO_PC.normalizza(settings.riavvioPc);
+    if (vuole('riavvioPc.acceso')) $('riavvioAcceso').checked = riavvio.acceso;
+    if (vuole('riavvioPc.minuti')) $('riavvioMinuti').value = String(riavvio.minuti);
+    if (vuole('riavvioPc.soloAvviso')) $('riavvioSoloAvviso').checked = riavvio.soloAvviso;
+    spegniRiavvio();
+  }
+
+  // A funzione spenta i minuti e «Avvisami soltanto» non cambiano niente.
+  function spegniRiavvio() {
+    for (const id of ['riavvioMinuti', 'riavvioSoloAvviso']) $(id).disabled = !$('riavvioAcceso').checked;
   }
 
   function preparaTendine() {
