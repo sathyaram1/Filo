@@ -92,6 +92,8 @@ export function traduttore(root) {
       if (prima < teste[0]) continue;
       const m = p.moduli[rigaDi(teste, prima) - 1];
       const { inizi } = m;
+      // Dopo i moduli c'è il codice del pacchetto, che non viene da nessun file.
+      if (prima - m.testa > inizi.length) continue;
       const riga = (r) => Math.min(Math.max(r - m.testa, 1), inizi.length);
       const ultima = riga(rigaDi(p.inizi, Math.max(da, a - 1)));
       if (!perFile.has(m.rel)) perFile.set(m.rel, []);
