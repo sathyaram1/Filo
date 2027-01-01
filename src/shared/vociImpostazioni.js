@@ -229,6 +229,8 @@
         tabPreviewRitardo: 'tabPreview.ritardoMs',
         ctrlTabElenco: 'ctrlTab.elencoMs',
         scriviNellaFila: 'scriviNellaFila',
+        scriviOvunqueAcceso: 'scriviOvunque.acceso',
+        scriviOvunquePausa: 'scriviOvunque.pausaMs',
       },
       gruppi: {
         tokenCode: 'themeTokens.*', iconeMovimento: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',
