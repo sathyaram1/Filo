@@ -154,10 +154,9 @@
     }
     const n = o.nvidia;
     if (n && indirizzoBuono(n.url, 'nvidia') && confronta(n.versione, versioneNvidia(n.adesso && n.adesso.versione)) === 1) {
-      const diWindows = (v) => eVideo(v) && v.nome.endsWith('NVIDIA');
       // Su un portatile vale quello che il suo produttore ha dato a Windows Update.
-      if (!(n.portatile && buoni.some(diWindows))) {
-        for (let i = buoni.length - 1; i >= 0; i--) if (diWindows(buoni[i])) buoni.splice(i, 1);
+      if (!(n.portatile && buoni.some(diNvidia))) {
+        for (let i = buoni.length - 1; i >= 0; i--) if (diNvidia(buoni[i])) buoni.splice(i, 1);
         const adesso = { versione: versioneNvidia(n.adesso.versione), data: n.adesso.data };
         buoni.push({ id: n.id, tipo: 'driver', fonte: 'nvidia', url: n.url, versione: n.versione, classe: 'Display', hw: n.hw, nome: 'Driver della scheda video NVIDIA', adesso: { ...n.adesso }, nuova: { versione: n.versione, data: n.data }, scarica: n.bytes || 0, incerto: true, dettaglio: `Muove le immagini, anche nei giochi. ${maiuscola(FONTI.nvidia.nome)}, ${daA(adesso, { versione: n.versione, data: n.data })}.` });
       }
