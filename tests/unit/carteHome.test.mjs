@@ -408,7 +408,7 @@ test('nascondere e ripristinare: «come all’inizio» rimette anche le carte di
   l = C.applica(l, { tipo: 'togli', carta: 'editor' }).layout;
   assert.deepEqual(l.nascoste, ['download:7', 'crediti']);
   const r = C.applica(l, { tipo: 'ripristina' });
-  assert.deepEqual(r.layout, { ...diPrima(), daParte: l });
+  assert.deepEqual(r.layout, { ...C.predefinita(), daParte: l });
 });
 
 // #2556.1 — chi torna alla disposizione di partenza non perde la sua.
