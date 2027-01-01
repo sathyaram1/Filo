@@ -306,6 +306,21 @@
     const f = frasi(voci);
     return [elenco([f.WINDOWS, f.DRIVER].filter(Boolean)).replace(/^./, (c) => `installo ${c}`), f.PROGRAMMI && `tolgo ${f.PROGRAMMI}`].filter(Boolean);
   }
+  // Il perché, quando non è lo spazio né ciò che parte da solo.
+  function motivo(voci, l) {
+    const mesi = voci.some((v) => v.tipo === 'windows') ? S().mesiSenzaAggiornamenti(l) : 0;
+    if (mesi >= 2) return `Windows non si aggiorna da ${mesi} mesi.`;
+    const video = voci.find((v) => eVideo(v) && data(v.adesso));
+    const anni = video ? Math.floor((Date.now() - data(video.adesso)) / (365 * GIORNO)) : 0;
+    return anni ? `La scheda video ha un driver di ${anni === 1 ? 'un anno' : `${anni} anni`} fa.` : '';
+  }
+  // Chi ha chiesto una cosa sola e non c'è niente da fare. `offerte` null: su questo sistema Filo non li guarda.
+  function niente(gruppo, offerte, { nonAdmin = false } = {}) {
+    if (!offerte) return 'Su questo computer aggiornamenti e driver li gestisce il sistema.';
+    if (nonAdmin) return 'Il tuo account non è amministratore: questo lo può fare solo chi lo è.';
+    if ((gruppo === 'windows' && !offerte.windows) || ((gruppo === 'driver' || gruppo === 'bios') && !offerte.driver)) return 'Windows Update non mi ha risposto: riprova fra poco.';
+    return { windows: 'Windows è aggiornato.', driver: 'Non trovo driver più nuovi di quelli che hai: ho guardato in Windows Update e, per una scheda NVIDIA, sul suo sito.', bios: 'Non trovo un BIOS più nuovo di quello che hai: lo cerco in Windows Update, dove non tutti i produttori lo mettono.', programma: 'Non trovo programmi di quelli che arrivano con la pubblicità.' }[gruppo] || '';
+  }
   // Ciò che l'utente deve sapere prima del sì: il permesso, il riavvio, e cosa il suo account non può fare.
   function avvisi(piano, l) {
     const suoi = piano.voci.filter((v) => DEL_SISTEMA.has(v.tipo));
