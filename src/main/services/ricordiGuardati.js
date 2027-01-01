@@ -403,4 +403,4 @@ const tornatoInAttesa = (p) => inFila(async () => {
   if (t) await cambiaRiga(chat, t, rigaDi(p, 'attesa'));
 }).catch(() => {});
 
-module.exports = { esamina, esaminaRiassunto, rigiudica, avvia, applica, mossa, decisoDalQuaderno, tornatoInAttesa };
+module.exports = { eUnRicordo, esamina, esaminaRiassunto, rigiudica, avvia, applica, mossa, decisoDalQuaderno, tornatoInAttesa };
