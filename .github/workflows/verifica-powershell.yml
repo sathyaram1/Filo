@@ -57,7 +57,7 @@ jobs:
       - name: Gli script letti e compilati
         run: |
           set -o pipefail
-          node --test --test-reporter=tap tests/unit/scriptPowerShell.test.mjs 2>&1 | tee script-ps.log
+          node --test --test-reporter=tap tests/unit/scriptPowerShell.test.mjs tests/unit/salutePoteri.test.mjs 2>&1 | tee script-ps.log
 
       - name: Errori come annotazioni
         if: failure()
