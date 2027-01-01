@@ -59,14 +59,9 @@
 
   const REGISTRY = {
     NAVIGA: {
-      // Aprire un link è di norma innocuo → costo 1. ECCEZIONE
-      // anti-esfiltrazione: se l'URL trasporta FUORI dati sensibili che il
-      // modello aveva nel contesto (taint-match) o ha la forma di un payload di
-      // esfiltrazione da origine non fidata (fallback strutturale), sale a
-      // costo 2, e dove la risposta è chiedere il popup mostra l'URL. Il flag `_exfil` lo calcola il
-      // main (src/main/services/handlers.js → src/shared/urlExfil.js); mai l'LLM.
-      // La ricerca dell'Aiuto (`cerca`) porta fuori testo della pagina: costo 2, deciso qui una volta sola
-      // (#530). Il campo può solo alzare il costo, quindi chi lo forgia non ottiene niente.
+      // Aprire un link costa 1; 2 quando l'indirizzo l'ha scritto il modello o porta fuori dati che il modello aveva
+      // davanti (`_nonCompare`, `_exfil`: li scrive il main, src/shared/urlExfil.js, mai l'LLM). `cerca`, la ricerca
+      // dell'Aiuto, porta fuori testo della pagina: può solo alzare il costo, chi lo forgia non ottiene niente.
       costo: (a) => costoIndirizzo(a, a && a.cerca ? 2 : 1),      uscita: indirizzoCheEsce,
       describe: (a) => {
         const url = indirizzoDi(a) || 'una pagina';
