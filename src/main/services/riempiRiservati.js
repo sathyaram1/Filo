@@ -164,7 +164,8 @@ async function esegui(action, opzioni, fai, deps = {}) {
   for (const k of Object.keys(piena)) if (k.startsWith('_')) action[k] = piena[k];
   if (!res || typeof res !== 'object') return res;
   // Il riquadro mostra il segnaposto: chi dice sì deve sapere quale dato ci va.
-  const fonte = `\n\nAl posto di ${globalThis.SN_PAVIMENTO.SEGNAPOSTO} va il dato vero, letto ${r.fonte}.`;
+  const quali = [...new Set(r.dati.map((d) => NOMI[d.regola] || NOMI.codice))].join(' e ');
+  const fonte = `\n\nAl posto di ${globalThis.SN_PAVIMENTO.SEGNAPOSTO} va il dato vero${quali ? ` (${quali})` : ''}, letto ${r.fonte}.`;
   const conFonte = (x) => ({
     ...(x.describe ? { describe: x.describe + fonte } : {}),
     ...(Array.isArray(x.parti) ? { parti: [...x.parti, fonte] } : {}),
