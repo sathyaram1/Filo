@@ -157,20 +157,36 @@
   // Una carta o un'app che il catalogo non conosceva quando l'utente ha salvato prende il primo posto libero: tolto è
   // solo quello che l'utente ha tolto. Nella griglia stanno i tasti, le voci del computer e le carte tolte; nel «+»
   // (`riposti`) quello che l'utente ci ha messo, o che non ci sta più.
+  // `unica`: le carte stanno solo nella griglia, e sotto non ce n'è nessuna; chi aveva disposto la home prima della
+  // griglia unica (#4310) le tiene sotto, dove le aveva. `partenza`: nessuno l'ha ancora toccata, e si rifà da sola.
+  // `misure`: [larghezza, altezza] delle app più grandi di un posto, il loro id sta nella cella in alto a sinistra.
   function normalizza(raw) {
     const r = raw && typeof raw === 'object' ? raw : {};
-    const tolte = unici(lista(r.tolte).filter((id) => IDS.includes(id)));
+    const mai = !['griglia', 'tasti', 'destra', 'tolte', 'riposti'].some((k) => Array.isArray(r[k]));
+    const unica = mai || r.unica === true || r.partenza === true;
+    const tolte = unica ? IDS.slice() : unici(lista(r.tolte).filter((id) => IDS.includes(id)));
     const destra = unici(lista(r.destra).filter((id) => IDS.includes(id) && !tolte.includes(id)));
     for (const id of IDS) if (!destra.includes(id) && !tolte.includes(id)) destra.push(id);
     const catalogo = [...ID_TASTI, ...tolte, ...ID_SISTEMA];
     const app = (id) => catalogo.includes(id) || collegamento(id);
     const daPosare = [...ID_TASTI, ...tolte, ...SISTEMA_SEMPRE];
-    const griglia = new Array(CELLE).fill(null);
+    const assenti = unici(lista(r.assenti).filter((id) => DAL_COMPUTER.includes(id)));
+    let griglia = new Array(CELLE).fill(null);
+    let misure = {};
     let riposti;
-    if (Array.isArray(r.griglia)) {
+    if (mai || r.partenza === true) {
+      ({ griglia, misure, riposti } = grigliaDiPartenza(assenti, r));
+    } else if (Array.isArray(r.griglia)) {
       riposti = unici(lista(r.riposti).filter(app));
-      r.griglia.slice(0, CELLE).forEach((id, i) => {
-        if (app(id) && !riposti.includes(id) && !griglia.includes(id)) griglia[i] = id;
+      const prese = new Set();
+      r.griglia.slice(0, CELLE).forEach((id, c) => {
+        if (!app(id) || riposti.includes(id) || griglia.includes(id) || prese.has(c)) return;
+        const [w, h] = misuraSalvata(r.misure, id);
+        const mie = G.celle({ c, w, h });
+        const ciSta = G.dentro(c, w) === c && mie.every((x) => x < CELLE && !prese.has(x));
+        if (ciSta && w * h > 1) misure[id] = [w, h];
+        for (const x of ciSta ? mie : [c]) prese.add(x);
+        griglia[c] = id;
       });
     } else {
       // La disposizione di prima (#2781): i tasti in vista nel loro ordine, poi quello che stava nel «+», che adesso
