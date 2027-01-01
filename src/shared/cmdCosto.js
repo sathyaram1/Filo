@@ -781,7 +781,7 @@
       if (!t || t.startsWith('&') || P.eDispositivo(t, c)) continue;
       const p = posto(t, c);
       if (!p) continue;
-      if (p.ingresso) { costo = 4; motivo = M.ingresso; }
+      if (p.ingresso || P.eDisco(p.assoluto)) { costo = 4; motivo = p.ingresso ? M.ingresso : P.MOTIVO_DISCO; }
       let stato = null;
       try { stato = m[1] === '>' && c.esiste ? c.esiste(p.assoluto) : null; } catch (_) { stato = null; }
       if (stato === 'file') note.cestino.add(p.assoluto);
