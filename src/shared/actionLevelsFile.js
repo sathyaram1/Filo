@@ -132,7 +132,7 @@
       // riassunti ci stanno sempre), nessuna scrittura e nessuna uscita → costo 0.
       // Mancava dal registro: senza una voce qui il dispatch rifiuta l'azione,
       // quindi la lettura on-demand dei documenti dell'editor non partiva mai.
-      costo: 0,      fonte: (a, out) => (out.text ? fonteDocumento(a.fileId ?? a.id) : null),
+      costo: 0,
       describe: (a) => {
         const id = a && (a.fileId ?? a.id ?? a.file);
         return id ? ['Leggere per intero un documento dell\'editor ', cit(String(id), true)] : 'Leggere per intero un documento dell\'editor';
