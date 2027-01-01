@@ -82,7 +82,7 @@ async function scrivi(testo, salute, { aspetta = true } = {}) {
     const i = scritta ? scritta.messages.length - 1 : 0;
     const ts = (scritta && scritta.messages[i] && scritta.messages[i].ts) || new Date().toISOString();
     _dip.annuncia({ chat, i, ts, testo, fuso: false, salute });
-    return { chat, ts };
+    return { chat };
   });
 }
 
