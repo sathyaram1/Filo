@@ -29,6 +29,20 @@ function eventiDi(t) {
   return out;
 }
 
+// Ridà i tasti a una pagina, in ordine. sendInputEvent non sa scrivere ciò che non è ASCII («è», «д») né AltGr: quelli
+// entrano come testo, e chi viene dopo li aspetta. `prima`: la promessa dell'invio precedente alla stessa pagina.
+async function batti(wc, tasti, { prima = null, manda = (ev) => wc.sendInputEvent(ev) } = {}) {
+  if (prima) await prima;
+  for (const t of tasti) {
+    const k = [...String(t.key || '')];
+    const altGr = t.control && t.alt;
+    try {
+      if (k.length === 1 && !t.meta && (altGr || (!t.control && k[0] > '~'))) { if (t.type !== 'keyUp') await wc.insertText(k[0]); }
+      else for (const ev of eventiDi(t)) manda(ev);
+    } catch (_) {}
+  }
+}
+
 class ChatAccanto {
   constructor(win, tm) {
     this.win = win;
