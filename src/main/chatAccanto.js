@@ -263,7 +263,7 @@ class ChatAccanto {
       if (this.scheda) this.barra({ op: 'scheda', id: this.scheda });
       for (const d of this.inAttesa.splice(0)) this._manda(d);
       this.posa();
-      if (this.visibile() || this.barraVisibile()) this._fuoco();
+      if ((this.visibile() && !this.quieta) || this.barraVisibile()) this._fuoco();
       batti(wc, trattenuti.splice(0));
     });
     wc.on('render-process-gone', () => { const era = this.aperta; this.tm.scriviOvunque?.barre.clear(); this._butta(); if (era) this.apri(); });
