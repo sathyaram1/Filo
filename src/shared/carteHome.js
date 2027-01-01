@@ -553,12 +553,37 @@
 
   // `id` nel posto `cella`: chi ci stava prende il posto lasciato libero, così nient'altro si muove. Se `id` arriva da
   // fuori della griglia chi ci stava va nel primo posto libero, o nel «+» se non ce n'è.
-  function posa(l, id, cella) {
-    const posti = l.griglia.map((x, c) => ({ id: x, c, w: 1, h: 1 })).filter((p) => p.id);
-    const r = G.posa(posti, id, cella, { celleMax: CELLE });
-    const griglia = l.griglia.map(() => null);
-    for (const p of r.posti) griglia[p.c] = p.id;
-    return { ...l, griglia, riposti: [...l.riposti.filter((x) => x !== id), ...r.fuori] };
+  // Con un'app più grande di un posto (#4310) chi si sposta scambia il posto con chi trova, se ci sta, e altrimenti non
+  // va: spostando, nessun'altra app salta altrove. Chi cresce o entra manda chi copre nel primo posto che lo tiene.
+  // → [layout, errore?]
+  function posa(l, id, cella, misura = null) {
+    const posti = postiDi(l);
+    const prima = posti.find((p) => p.id === id);
+    const [w, h] = misura || (prima ? [prima.w, prima.h] : [1, 1]);
+    const mio = { id, c: G.dentro(cella, w), w, h };
+    const mie = G.celle(mio);
+    if (mie[mie.length - 1] >= CELLE) return [l, NON_ENTRA];
+    const con = (finali, fuori = []) => [{ ...conPosti(l, finali), riposti: [...l.riposti.filter((x) => x !== id), ...fuori] }];
+    const sotto = posti.filter((p) => p.id !== id && G.celle(p).some((c) => mie.includes(c)));
+    const fermi = posti.filter((p) => p.id !== id && !sotto.includes(p));
+    if (!sotto.length) return con([...fermi, mio]);
+    if (prima && prima.w === w && prima.h === h) {
+      const r = G.posa(posti, id, mio.c, { celleMax: CELLE });
+      const lasciate = G.celle(prima);
+      const scambio = r.posti.every((p) => p.id === id || fermi.some((f) => f.id === p.id && f.c === p.c)
+        || (sotto.some((s) => s.id === p.id) && G.celle(p).every((c) => lasciate.includes(c) && !mie.includes(c))));
+      return scambio ? con(r.posti) : [l, NON_ENTRA];
+    }
+    const messi = [...fermi, mio];
+    const fuori = [];
+    for (const p of sotto.slice().sort((a, b) => b.w * b.h - a.w * a.h)) {
+      const icone = p.w * p.h === 1 && w * h === 1;
+      const c = icone || w * h > 1 ? G.libera(messi, p.w, p.h, CELLE) : -1;
+      if (c >= 0) messi.push({ ...p, c });
+      else if (icone) fuori.push(p.id);
+      else return [l, NON_ENTRA];
+    }
+    return con(messi, fuori);
   }
 
   // Le app (collegamenti, voci del computer) che non stanno né nella griglia né nel «+», nel primo posto libero, poi nel «+».
@@ -566,10 +591,31 @@
     let x = l;
     for (const id of ids) {
       if (x.griglia.includes(id) || x.riposti.includes(id)) continue;
-      const libero = x.griglia.indexOf(null);
-      x = libero >= 0 ? posa(x, id, libero) : { ...x, riposti: [...x.riposti, id] };
+      const libero = liberaIn(x);
+      x = libero >= 0 ? posa(x, id, libero)[0] : { ...x, riposti: [...x.riposti, id] };
     }
     return x;
+  }
+
+  // Le misure con cui un'app prova a entrare: nella griglia unica la sua, poi le più piccole.
+  function misureIngresso(l, id) {
+    const [sua, ...altre] = misureDi(id);
+    if (!l.unica) return ICONA;
+    return [sua, ...altre.filter((m) => m[0] * m[1] < sua[0] * sua[1]).sort((a, b) => b[0] * b[1] - a[0] * a[1])];
+  }
+
+  // `id` cambia misura: quella chiesta, o un passo più grande o più piccola. In fondo alla griglia cresce verso l'alto.
+  function ridimensiona(l, id, m) {
+    const qui = postiDi(l).find((p) => p.id === id);
+    const scala = misureDi(id).slice().sort((a, b) => a[0] * a[1] - b[0] * b[1]);
+    if (scala.length < 2) return [l, `ha una misura sola: cambiano ${unici(Object.keys(MISURE)).map((x) => titoloDi(x)).join(', ')}`];
+    if (!qui) return [l, 'è nel «+»: prima va messa nella griglia'];
+    const adesso = scala.findIndex((x) => x[0] === qui.w && x[1] === qui.h);
+    const meta = Array.isArray(m.misura) ? scala.find((x) => x[0] === m.misura[0] && x[1] === m.misura[1]) : scala[adesso + Math.sign(Number(m.passo) || 0)];
+    if (!meta) return [l, Array.isArray(m.misura) ? 'questa misura non ce l\'ha' : Number(m.passo) > 0 ? 'è già alla misura più grande' : 'è già alla misura più piccola'];
+    let { c } = qui;
+    while (c >= COLONNE && G.riga(c) * COLONNE + (meta[1] - 1) * COLONNE + G.dentro(c, meta[0]) % COLONNE + meta[0] - 1 >= CELLE) c -= COLONNE;
+    return posa(l, id, c, meta);
   }
 
   // Quello che una disposizione porta e che non è una scelta dell'utente sul posto: le voci che il computer dice, poi i
