@@ -92,7 +92,7 @@ class PrimaDiAggiornare {
       if (t.isInternal || t._rinviata || !vivo(wc)) continue;
       const url = wc.getURL();
       if (Invii.natoDaUnInvio(wc.id, url) || /^(blob|data):/i.test(url)) return t;
-      if (await Promise.race([wc.executeJavaScript(SCRITTA_DAL_SITO, false).catch(() => false), attesa(2000, false)])) return t;
+      if (url === 'about:blank' && await Promise.race([wc.executeJavaScript(SCRITTA_DAL_SITO, false).catch(() => false), attesa(2000, false)])) return t;
     }
     return null;
   }
