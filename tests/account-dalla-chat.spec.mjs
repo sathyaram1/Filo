@@ -114,7 +114,7 @@ test('«esci» esce dall\'account e il bottone torna «Accedi»; un secondo «es
   expect((await stato(shell)).signedIn).toBe(true);
   await livelloAutonomia(app, 'default');
 
-  // Uscire è costo 2: a Normale, finché manca il guardiano, chiede un OK prima (#1840).
+  // Uscire è costo 2: a Normale decide il guardiano, che qui non risponde, e Filo chiede un OK prima.
   const chiesta = await esegui(app, { type: 'ACCOUNT', cosa: 'esci' });
   expect(chiesta.executed).toBe(false);
   expect(chiesta.needsConfirm).toBe(2);
