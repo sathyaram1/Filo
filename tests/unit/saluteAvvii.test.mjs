@@ -10,7 +10,7 @@ import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 
 const require = createRequire(import.meta.url);
 require('../../src/shared/saluteComputer.js');
-const { daWindows, _prove: A } = require('../../src/main/services/salute/avvii.js');
+const A = require('../../src/main/services/salute/avvii.js');
 
 test('Linux: spegnere nasconde la voce, riaccendere riporta il file com\'era', async () => {
   const dir = cartellaTemporanea('filo-salute-avvii-');
