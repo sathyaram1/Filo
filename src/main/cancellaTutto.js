@@ -158,8 +158,9 @@ async function chiedi({ parola, ancheIdentita = false } = {}) {
   if (String(parola ?? '').trim().toLowerCase() !== PAROLA) return { ok: false, error: 'parola' };
   if (richiesta) return { ok: true, giaChiesto: true };
   richiesta = { ancheIdentita: ancheIdentita === true, at: new Date().toISOString() };
-  const rimessi = await Promise.resolve().then(() => dip.rimettiCustodia()).catch(() => 0);
-  if (rimessi) richiesta.rimessi = rimessi;
+  const tornati = await Promise.resolve().then(() => dip.rimettiCustodia()).catch(() => null) || {};
+  if (tornati.file) richiesta.rimessi = tornati.file;
+  if (tornati.avvii) richiesta.riaccesi = tornati.avvii;
   try {
     scriviSegno(dip.cartella(), richiesta);
   } catch (e) {
