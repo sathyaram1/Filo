@@ -162,6 +162,7 @@ async function home(app) {
     { message: 'nessuna home' }).toBe(true);
   await win.reload();
   await win.waitForLoadState('domcontentloaded');
+  await conLeCarteSotto(app, win);
   await expect(win.locator('#tieni .dash-carta[data-chiave="editor"]')).toBeVisible({ timeout: 10_000 });
   return win;
 }
