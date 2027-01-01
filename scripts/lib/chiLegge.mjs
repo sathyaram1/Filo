@@ -51,7 +51,8 @@ function leggiFile(testo, nomeFile, ts) {
     if (!ts.isVariableStatement(nodo) && !ts.isVariableDeclaration(nodo)) for (const n of nomi) ricorda(n, nodo.getText(sf));
     const t = letterale(valore);
     const elenco = Boolean(t) && ts.isArrayLiteralExpression(t);
-    const voci = t && (elenco ? t.elements : t.properties).map((v) => ({ ...righeDi(v), chiave: elenco ? null : chiaveDi(v) }));
+    const voci = t && (elenco ? t.elements : t.properties).map((v) => ({ ...righeDi(v), chiave: elenco ? null : chiaveDi(v), testo: v.getText(sf) }));
+    for (const v of voci || []) if (v.chiave !== null) for (const n of nomi) ricorda(`${n}.${v.chiave}`, v.testo);
     dichiarazioni.push({ ...righeDi(nodo), pos: nodo.getStart(sf), end: nodo.end, nomi, voci, elenco, apre: t ? riga(t.getStart(sf)) : 0 });
   };
   const esporta = new Map();
