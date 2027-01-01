@@ -2,6 +2,7 @@
 // proposta col pulsante la scrive il codice, in un messaggio sotto la risposta.
 
 const Salute = require('../salute');
+const { bersagliMostrati } = require('../porteUscita');
 
 const S = globalThis.SN_SALUTE;
 const OPERAZIONI = ['guarda', 'stato', 'lascia', 'riammetti', 'sistema', 'ferma', 'annulla', 'rimetti', 'no'];
