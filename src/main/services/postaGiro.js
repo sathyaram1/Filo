@@ -125,7 +125,7 @@ function copri(t, segreti) {
 async function compito(m, oggetto) {
   const stato = { mail: m, oggetto, contesto: [comeLetta(m, oggetto)], proposte: [], voce: null, avviso: null, fermata: false };
   const tools = C().strumenti();
-  const messages = C().messaggi({ ...m, fidato: fonte.classe === 3 }, { oggetto, adesso: new Date(_dip.adesso()).toLocaleString('it-IT', { dateStyle: 'full', timeStyle: 'short' }) });
+  const messages = C().messaggi(m, { oggetto, adesso: new Date(_dip.adesso()).toLocaleString('it-IT', { dateStyle: 'full', timeStyle: 'short' }) });
   let sollecitato = false;
   for (let n = 0; n < GIRI_MODELLO; n++) {
     const r = await _dip.chiama({ messages, tools });
