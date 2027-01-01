@@ -228,7 +228,7 @@ function cosaNomina(comando, perimetro) {
       const precedente = parole[i - 1] || '';
       // Dove il comando si sposta non è ciò che manda.
       if (dopo !== prima || (precedente === '-C' && primo === 'git')) return;
-      if (i === arriva || (!/^(?:[ef]?grep|rg|ag|ack|git|find)$/.test(primo) && /^(?:-o|-O|-P|--output|--output-document|--output-dir|--directory-prefix|-[Oo]ut[Ff]ile)$/.test(precedente)) {
+      if (i === arriva || (!/^(?:[ef]?grep|rg|ag|ack|git|find)$/.test(primo) && /^(?:-o|-O|-P|--output|--output-document|--output-dir|--directory-prefix|-[Oo]ut[Ff]ile)$/.test(precedente))) {
         for (const q of p.stanze) { const r = luogo(t, q); if (r) arrivi.add(P.assolutoDi(r, c)); }
         return;
       }
