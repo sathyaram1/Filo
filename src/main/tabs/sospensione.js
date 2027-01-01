@@ -17,9 +17,7 @@ class SospensioneSchede {
     if (this._testoNonInviato(tab)) return 'testo';
     // Tenuta sempre aperta dall'utente, o letta da Filo per lui: ferma non farebbe più quello per cui sta aperta.
     if (this._sempreAperta(tab) || tab.osservata || tab.osservataChat) return 'serve-accesa';
-    const segni = Permessi.segniDi(tab.view && tab.view.webContents);
-    if (segni && segni.usati.some((p) => p === 'audio' || p === 'video' || p === 'schermo')) return 'in-uso';
-    return null;
+    return riprende(tab) ? 'in-uso' : null;
   }
 
   sospendiScheda(id) {
