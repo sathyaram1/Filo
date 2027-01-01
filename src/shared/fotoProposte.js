@@ -27,7 +27,8 @@
     return lette;
   }
 
-  // opts: { dove (il nodo che le ospita), casella (vero: anche la casella, il limite della pagina e la conversazione), ambito }
+  // opts: { dove (il nodo che le ospita), casella (vero: anche la casella, il limite della pagina e la conversazione), ambito,
+  //         barra?: { comanda(passo) → { errore?, siAnnulla? }, situazione() → una riga } per chi parla della barra (fotoApp.js) }
   function crea(opts) {
     const stati = new WeakMap();
     let sess = null;
