@@ -344,6 +344,7 @@
       }),
       costo: 1,
     },
+    sitiSenzaBarra(),
   ];
 
   global.SN_PREFERENZE_SITI = { VOCI_BLOCCHI, VOCI_FIDATI, VOCI_FILO };
