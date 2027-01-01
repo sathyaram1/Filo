@@ -139,7 +139,7 @@
         if (op === 'lascia') return ['Non toccare ', nome, ' quando sistemo il computer'];
         if (op === 'riammetti') return ['Rimettere nel piano ', nome];
         if (op === 'rimetti') return a.nome || a.gruppo ? ['Rimettere al suo posto ', nome] : 'Rimettere tutto quello che ho tolto dal computer';
-        return { rimanda: 'Riproporre più tardi di sistemare il computer', guarda: 'Guardare come sta il computer', stato: 'Leggere cosa ho sistemato nel computer', ferma: 'Fermare la sistemazione del computer', annulla: 'Rimettere il computer com\'era', no: 'Lasciare il computer com\'è' }[op] || 'La salute del computer';
+        return { spazio: 'Guardare chi ha preso spazio sul disco', trovati: 'Rileggere cosa ho trovato nel computer', leggi_tutto: 'Leggere tutto il disco', rimanda:'Riproporre più tardi di sistemare il computer', guarda: 'Guardare come sta il computer', stato: 'Leggere cosa ho sistemato nel computer', ferma: 'Fermare la sistemazione del computer', annulla: 'Rimettere il computer com\'era', no: 'Lasciare il computer com\'è' }[op] || 'La salute del computer';
       },
       describeDone: (a) => ({
         guarda: 'Guardato il computer', stato: 'Riletto cosa ho sistemato', lascia: 'Piano aggiornato', riammetti: 'Piano aggiornato', rimanda: 'Te lo ripropongo più tardi', sistema: 'Sistemo il computer', ferma: 'Mi fermo', annulla: 'Computer rimesso com\'era', rimetti: 'Rimesso al suo posto', no: 'Computer lasciato com\'è',
