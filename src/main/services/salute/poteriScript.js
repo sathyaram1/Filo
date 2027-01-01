@@ -26,7 +26,7 @@ function passo(v, { mio = false } = {}) {
   if (v.tipo === 'driver' && v.fonte === 'nvidia') {
     if (!SS().indirizzoBuono(v.url, 'nvidia')) no('indirizzo');
     const f = SS().FONTI.nvidia;
-    return { id, tipo: 'scaricato', limite, hw: hw(), url: new URL(v.url).href, dominio: f.dominio, firmatario: f.firmatario, argomenti: f.argomenti };
+    return { id, tipo: 'scaricato', limite, hw: hw(), url: new URL(v.url).href, versione: /^\d{1,4}\.\d\d$/.test(String(v.versione)) ? String(v.versione) : no('versione'), dominio: f.dominio, firmatario: f.firmatario, argomenti: f.argomenti };
   }
   if (v.tipo === 'programma') {
     if (!(mio ? ['HKCU'] : ['HKLM', 'HKLM32']).includes(v.ramo)) no('ramo');
