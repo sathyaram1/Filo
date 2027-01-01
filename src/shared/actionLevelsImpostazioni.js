@@ -74,7 +74,6 @@
       // Esce dall'app verso un destinatario scelto (Firestore) → costo 2;
       // quando si chiede, il popup mostra il testo che partirebbe.
       costo: 2,
-      campo: null,
       uscita: (a) => { const c = campiSegnalazione(a); return [c.titolo, c.testo].join('\n'); },
       // Il prompt fa proporre a Filo la segnalazione quando ammette una mancanza: se l'utente non ha chiesto
       // di segnalare, l'uscita è fuori dal perimetro del compito e chiede, anche a compito pulito.
@@ -96,7 +95,6 @@
     // Titolo e numero li scrive il main (azioni/segnalazioni.js), mai il modello.
     RITIRA_FEEDBACK: {
       costo: (a) => (a && a.id ? 2 : 0),
-      campo: null,
       describe: (a) => {
         if (!a || !a.id) return 'Guardare le segnalazioni che hai mandato';
         return [`Ritirare la segnalazione ${/^[\d.]+$/.test(a._num || '') ? `#${a._num} ` : ''}`, cit(a._titolo || 'senza testo'),
@@ -111,7 +109,6 @@
     // #533 — fissa cosa la richiesta cambierà: non tocca niente dell'utente, stringe soltanto.
     DICHIARA_USCITE: {
       costo: 0,
-      campo: null,
       describe: () => 'Dire prima cosa questa richiesta cambierà',
       describeDone: (a) => {
         const P = global.SN_PERIMETRO;
@@ -128,7 +125,6 @@
       // l'accoglienza è quello che l'utente vuole appena dice "basta così", e
       // dalle Preferenze la si rilancia quando vuole. Costo 1.
       costo: 1,
-      campo: null,
       describe: (a) => {
         if (a && /^(true|1|si|sì|yes)$/i.test(String(a.autonomia ?? ''))) return 'Mostrarti i livelli di autonomia, da scegliere tu';
         if (a && /^(true|1|si|sì|yes)$/i.test(String(a.privacy ?? ''))) return 'Mostrarti i livelli di privacy, da scegliere tu';
@@ -142,7 +138,6 @@
       // fare X?" (#F2). Sola lettura di dati statici interni, nessun effetto
       // collaterale né uscita verso l'esterno: resta in chat → costo 0.
       costo: 0,
-      campo: null,
       describe: (a) => {
         const ids = Array.isArray(a.ids) ? a.ids : (a.id ? [a.id] : []);
         return ids.length ? ['Verificare cosa sa fare Filo:\n', elenco(ids)] : 'Verificare cosa sa fare Filo';
@@ -151,7 +146,6 @@
     LEGGI_IMPOSTAZIONI: {
       // #949 — rilegge le impostazioni dell'utente, senza le chiavi: sola lettura, niente esce.
       costo: 0,
-      campo: null,
       describe: (a) => {
         const cerca = String((a && (a.cerca ?? a.query ?? a.chiave)) || '').replace(/\s+/g, ' ').trim();
         return cerca ? ['Leggere com\'è impostato ', cit(cerca.slice(0, 60))] : 'Leggere le impostazioni';
@@ -163,7 +157,6 @@
     },
     LEGGI_GESTIONE: {
       costo: 0,
-      campo: null,
       describe: (a) => {
         const cerca = String((a && a.cerca) || '').replace(/\s+/g, ' ').trim();
         return cerca ? ['Leggere in Gestione ', cit(cerca.slice(0, 60))] : 'Leggere le impostazioni di Gestione';
@@ -174,7 +167,6 @@
     // toglie un controllo) lo scrive il main prima del gate, mai il modello.
     IMPOSTA_GESTIONE: {
       costo: 3,
-      campo: null,
       difesa: (a) => !(a && a._gestione && a._gestione.allenta === false),
       dove: (a) => (a && a._gestione && a._gestione.dove) || '',
       perimetro: () => false,
@@ -198,7 +190,6 @@
       // usi questo modello?", "che fine fanno i miei dati?". Sola lettura di
       // testo statico incluso nell'app, nessuna uscita verso l'esterno → 1.
       costo: 0,
-      campo: null,
       describe: (a) => (a && a.doc ? ['Rileggere la pagina di trasparenza ', cit(String(a.doc), true)] : 'Rileggere la pagina di trasparenza'),
     },
     IMPOSTA_PREFERENZA: {
@@ -211,7 +202,6 @@
         const built = prefBuilt(a, ctx && ctx.impostazioni);
         return built && !built.rifiuto ? built.costo : 1;
       },
-      campo: null,
       difesa: (a, ctx) => {
         if (a && a._invariato) return false;
         const built = prefBuilt(a, ctx && ctx.impostazioni);
@@ -264,7 +254,6 @@
     // #3072 — arriva a tutti gli utenti: chiede sempre, a ogni livello. `_partenze` lo scrive il main (azioni/partenze.js).
     PARTENZA_PER_TUTTI: {
       costo: 3,
-      campo: null,
       perimetro: () => false,
       perchePerimetro: 'Cambia Filo per tutti: te lo chiedo sempre.',
       describe: (a) => {
@@ -283,7 +272,6 @@
       // sale a 2. Il flag `_illegible` lo calcola
       // il main process (ha i token correnti); mai l'LLM.
       costo: (a) => (a && a._illegible ? 2 : 1),
-      campo: null,
       describe: (a) => {
         const T = global.SN_THEME_TOKENS;
         const t = T && T.get(estTok(a));
@@ -308,7 +296,6 @@
     // uscire ferma sincronia e segnalazioni finché non si rientra, che si fa con un gesto (2).
     ACCOUNT: {
       costo: (a) => (cosaAccount(a) === 'esci' ? 2 : 1),
-      campo: null,
       describe: (a) => ({
         accedi: 'Aprire l\'accesso a Filo con Google',
         collega_google: 'Collegare YouTube, Gmail e Drive nelle schede al tuo account Google',
@@ -334,7 +321,6 @@
     // riabbassare una difesa (la protezione dell'IP spenta): chiede quanto chiederebbe spegnerla.
     ANNULLA_CAMBIO: {
       costo: (a) => (a && a._livelloCambio === 1 ? 1 : 2),
-      campo: null,
       // Toglie un freno solo se rimettere com'era lo allenta (`_allentaCambio`, scritto dal main): riaccendere una
       // protezione la stringe, e dopo una lettura non riceve il no (#1840).
       difesa: (a) => !(a && a._livelloCambio === 1) && !(a && a._allentaCambio === false),
@@ -363,7 +349,6 @@
         if (p !== 'ripristina_tutto') return 1;
         return frasiRipristino(a).length ? 2 : 0;
       },
-      campo: null,
       // Toglie un freno solo se le impostazioni di serie ne allentano uno (`_ripristino.allenta`, scritto dal main, #1840).
       difesa: (a) => pulsante(a) === 'ripristina_tutto' && frasiRipristino(a).length > 0
         && !(a && a._ripristino && a._ripristino.livello === 1) && !(a && a._ripristino && a._ripristino.allenta === false),
@@ -430,7 +415,6 @@
     // chiudono e non tornano, e «aggiorna» vuol dire anche «ricarica»). `_riavvio` lo scrive il main, mai il modello.
     INSTALLA_AGGIORNAMENTO: {
       costo: (a) => (a && a._riavvio === true ? 3 : 1),
-      campo: null,
       describe: (a) => (a && a.annulla === true ? 'Non installare la versione nuova di Filo'
         : a && a._riavvio === true
           ? `Riavviare Filo per installare la versione ${a._versione || 'nuova'}.\n\n`
