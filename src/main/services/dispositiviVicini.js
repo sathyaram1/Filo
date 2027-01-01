@@ -399,6 +399,11 @@ async function statoPerAccesi() {
   return { dispositivi: dispositivi.map((d) => ({ ...d, collegato: collegatoAdesso(d) })) };
 }
 const collegatoAdesso = (d) => (collegatiPrima ? collegatiPrima.has(d.indirizzo) : d.collegato === true);
+// Un dispositivo detto per nome, fra quelli dell'ultima lettura: il nome mostrato, quello dato dall'utente o quello vero.
+function trovaPerNome(nome, s) {
+  if (!ultimoElenco || !archivio) return null;
+  return require('./nomiDetti').scegliDispositivo(nome, decora(ultimoElenco.dispositivi, { nomiUtente: nomiDi(s), voci: archivio.bt })).d || null;
+}
 
 // La storia dei collegamenti alle reti (volte, ore, ultima), per nome: l'ordine delle reti lo decide retiWifi.js (#2400).
 async function storiaReti() {
