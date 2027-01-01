@@ -385,7 +385,7 @@
     TIPI, GRUPPI, DEL_SISTEMA, ORDINE, MINUTI, FONTI, CAUSE, BATTERIA_MIN, SPIEGA_BIOS, SPAZIO_WINDOWS,
     stima, massimo, serveAdmin, confronta, piuNuovo, versioneNvidia, indirizzoBuono, firmaValida, aggiornamenti, eVideo,
     noto, candidato, eAntivirus, uso, come, smistaProgrammi, ordina, minuti, entro, spazioManca, esito, frasi, cosaFa, avvisi, resoconto, senzaDifesa,
-    mancaPerIlBios, testoBios, testoProgrammi, valeLaPena,
+    mancaPerIlBios, testoBios, testoProgrammi, valeLaPena, prepara, faccio, tornaDriver, riga, lasciatoPer, resocontoBios,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_SALUTE_SISTEMA;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
