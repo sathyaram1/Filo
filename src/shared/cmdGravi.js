@@ -31,7 +31,7 @@
     if (/^(?:localgroup|group)$/.test(cosa)) return uno(/^\/(?:add|delete)$/)(resto) ? M.accessi : '';
     if (cosa === 'accounts') return resto.some((t) => t !== '/domain') ? M.accessi : '';
     if (cosa === 'share') return resto.some((t) => t.includes('=') || t === '/delete') ? M.accessi : '';
-    return /^(?:stop|start|pause|continue)$/.test(cosa) && resto.length ? M.amministra : '';
+    return /^(?:stop|start|pause|continue)$/.test(cosa) && resto.length ? M.servizi : '';
   };
   const registro = (a) => {
     if (a[0] === 'delete') return M.perSempre;
