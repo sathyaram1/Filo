@@ -505,7 +505,12 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
       }
       const v = t.tipo === 'doppi' ? { tipo: 'doppi', insiemi: D.scelta(g) } : { tipo: t.tipo, percorso: t.percorso, nome: path.basename(t.percorso), programma: t.nome || '', peso: t.peso, m: t.m };
       const r = await _dip.togli(v, { dir: _dip.cartella(), processi: [], programmi: [], adesso: _dip.adesso() });
-      if (!r.ok) return no(CAUSE[r.causa] || CAUSE.cambiato);
+      if (!r.ok && (r.causa || 'cambiato') === 'cambiato') {
+        // La domanda non è più vera: si chiude, o resta con le copie che ci sono ancora.
+        if (t.tipo === 'doppi') await senzaFile(s); else t.stato = 'superato';
+        return no(APERTI.includes(t.stato) ? 'una copia nel frattempo è cambiata: ora la domanda dice quelle che restano' : CAUSE.cambiato);
+      }
+      if (!r.ok) return no(CAUSE[r.causa] || CAUSE.permesso);
       Object.assign(t, { stato: 'tolto', custodia: r.custodia, tolti: r.peso, restate: r.lasciati || 0, scade: _dip.adesso() + S().GIORNI_CUSTODIA * GIORNO });
       pulito(s);
       return { ok: true };
