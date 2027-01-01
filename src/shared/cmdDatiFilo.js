@@ -440,7 +440,7 @@
       const { tutta, come } = posixTocca(cmd, { c0, dati, sonda, variabili: ctx.variabili || {} });
       if (tutta || come) return come;
     }
-    return testoTocca(conVariabili(P.senzaCommenti(cmd, c0), ctx.variabili), { c0, dati, sonda });
+    return testoTocca(conVariabili(P.senzaCommenti(cmd, c0), ctx.variabili, P.shellPosix(c0)), { c0, dati, sonda });
   }
 
   const toccaDatiFilo = (cmd, ctx) => comeToccaDatiFilo(cmd, ctx) !== '';
