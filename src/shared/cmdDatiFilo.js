@@ -176,7 +176,7 @@
   // davanti a una redirezione è suo: in `cd .config 2>/dev/null` non è la cartella.
   function tubiDi(riga, c, parentesi) {
     const m = mascheraSeparatori(riga, famigliaDi(c));
-    const confine = parentesi ? /&&|\|\||(?:(?<=\s)[\d*])?[<>]|[;&\r\n(){}`]/ : /&&|\|\||(?:(?<=\s)[\d*])?[<>]|[;&\r\n]/;
+    const confine = parentesi ? /&&|\|\||(?<=\s)(?:\d+|\*)(?=[<>])|[<>;&\r\n(){}`]/ : /&&|\|\||(?<=\s)(?:\d+|\*)(?=[<>])|[<>;&\r\n]/;
     return m.split(confine).map((seq) => seq.split('|').map((s) => rimettiSeparatori(s).trim()).filter(Boolean)).filter((t) => t.length);
   }
 
