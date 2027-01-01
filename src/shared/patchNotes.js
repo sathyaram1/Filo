@@ -3188,7 +3188,7 @@
     return '';
   }
 
-  // FNV-1a: riconosce una riga già mostrata senza doverne salvare il testo.
+  // FNV-1a: con lei redattore e pubblicazione si dicono di quale riga parlano senza mandarne il testo.
   function impronta(r) {
     const s = testo(r);
     let h = 0x811c9dc5;
