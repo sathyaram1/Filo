@@ -7,9 +7,9 @@ const GIRO_MS = 30 * 1000;
 // Un giro arrivato così tardi: il computer dormiva, e chi l'ha svegliato è lì davanti anche senza aver toccato niente.
 const SALTO_MS = 3 * GIRO_MS;
 
-// `dip`: ora(), fermoDaMs(), minuti(), pronto() (la versione installabile da sola, o null), impedimento(), chiudiBene()
-// (salva e lascia il segno: falso se non è riuscito), lasciaStare() (toglie il segno), installa({ via, ancora }),
-// cambiato() (il motivo, o l'ora della carta).
+// `dip`: ora(), fermoDaMs(), minuti(), pronto() (la versione installabile da sola, o null), impedimento({ ultimo }) (con
+// `ultimo` anche la domanda che le pagine sentono), chiudiBene() (salva e lascia il segno: falso se non è riuscito),
+// lasciaStare() (toglie il segno), installa({ via, ancora }), cambiato() (il motivo, o l'ora della carta).
 function crea(dip) {
   let motivo = null;
   let versione = null;
