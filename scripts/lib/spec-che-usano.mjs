@@ -348,11 +348,18 @@ export function sceltaConLaMappa({ mappa, diff = '', primaDi = '', cambiati = nu
   const tempi = new Map(mappa.prove.map((p) => [p.spec, p.ms]));
   const vivi = new Set(tracked);
   const prove = new Map(daMappa.prove.filter((p) => vivi.has(p.spec)).map((p) => [p.spec, p]));
-  const aggiungi = (s, livello, f) => {
+  const aggiungi = (s, livello, f, stretto = 0) => {
     const spec = `${s}.spec.mjs`;
-    const c = prove.get(spec) || { spec, ms: tempi.get(spec) || 0, livello: 'file', peso: 0, file: [] };
-    if (!vivi.has(spec) || ORDINE[c.livello] < ORDINE[livello]) return;
-    prove.set(spec, { ...c, livello, peso: c.peso + 1, file: [...new Set([...c.file, f])] });
+    if (!vivi.has(spec)) return;
+    const c = prove.get(spec) || { spec, ms: tempi.get(spec) || 0, livello, nome: 0, stretto: 0, peso: 0, file: [] };
+    prove.set(spec, {
+      ...c,
+      livello: ORDINE[livello] < ORDINE[c.livello] ? livello : c.livello,
+      nome: Math.max(c.nome, omonime(f).get(s) || 0),
+      stretto: Math.max(c.stretto, stretto),
+      peso: c.peso + stretto,
+      file: [...new Set([...c.file, f])],
+    });
   };
   const conosce = (f) => Boolean(mappa.file[f]?.funzioni.length);
   const note = file.filter(conosce);
