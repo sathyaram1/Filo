@@ -371,6 +371,6 @@ module.exports = {
   confrontaVersioni, etichettaCoincide, fileDellaRelease, releaseCoerente, modoScelto, piano, sceltaNonVale, haPulsante,
   canaleScelto, versioneDelCanale, tagStabile, PAGINA_DOWNLOAD, PAGINA_RELEASE, doveScaricare,
   CARTA_DOPO_MS, minutiFermo, daFermo, cartaDovuta,
-  ricordaScaricato, contaTentativo, decidiAllAvvio, fraseScaricato, tagAccettato, tagDiGitHubAccettato, fileDiRilascio,
+  ricordaScaricato, contaTentativo, decidiAllAvvio, fraseScaricato, fraseStato, tagAccettato, tagDiGitHubAccettato, fileDiRilascio,
   impronteDellAncora, fileDaAncorare, esitoAncora, improntaDaRicordare,
 };
