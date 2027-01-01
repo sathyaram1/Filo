@@ -163,7 +163,7 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
   if (taciuto) { await salva(); return { esito: 'niente' }; }
   if (chiesto && !p.piano.voci.length) { await salva(); return { esito: 'niente', testo: p.testo }; }
   s.detta = firma;
-  for (const x of s.piani) if (['proposta', 'vuota'].includes(x.stato)) x.stato = 'superata';
+  for (const x of s.piani) if (['proposta', 'vuota', 'ferma'].includes(x.stato)) { x.stato = 'superata'; superati.push(x.id); }
   s.piani = [...s.piani, p].slice(-PIANI_TENUTI);
   if (!chiesto) s.proposta = _dip.adesso();
   if (!p.piano.voci.length) p.stato = 'solo testo';
