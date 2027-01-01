@@ -149,6 +149,19 @@ test('nel cestino va solo un file che la riga sostituisce, non uno nominato in u
   assert.deepEqual(cestino('[[ b > a.txt ]]', bash), []);
 });
 
+test('una modifica data a git nella riga vale i file che scrive: le chiavi e l\'avvio della shell costano il massimo', () => {
+  const nuovo = (f) => `--- /dev/null\n+++ ${f}\n@@ -0,0 +1 @@\n+x`;
+  const CHIAVI = nuovo('b/.ssh/authorized_keys');
+  const doc = (git, testo) => `${git} <<'E'\n${testo}\nE`;
+  cancellano(POSIX, [doc('cd ~ && git apply', CHIAVI), doc('cd ~ && git am', CHIAVI), doc('git -C ~ apply', CHIAVI), doc('(cd ~ && git apply)', CHIAVI), `cd ~ && cat <<'E' | git apply\n${CHIAVI}\nE`,
+    doc('cd ~ && git apply --directory=.ssh', nuovo('b/authorized_keys')), doc('cd ~ && git apply', nuovo('"b/\\056ssh/authorized_keys"')), doc('cd ~ && git apply -p3', nuovo('x/y/z/.bashrc')),
+    doc('cd ~ && git apply', '--- a/.bashrc\n+++ b/.bashrc.orig\n@@ -1 +1,2 @@\n a\n+b'), doc('cd ~ && git apply', 'diff --git a/x b/.bashrc\nrename from x\nrename to .bashrc'),
+    `cd ~; f=.bashrc; git apply <<E\n${nuovo('b/$f')}\nE`]);
+  cancellano([bash], [`cd ~ && git apply <<< '${CHIAVI}'`]);
+  // Nel progetto resta una scrittura: ciò che le righe aggiunte dicono è testo, e un `$` nel nome è una lettera.
+  for (const ctx of POSIX) for (const f of ['b/src/a.js', 'b/src/$id.[x].tsx']) assert.equal(costo(doc('git apply', `${nuovo(f)}\n+cp x ~/.bashrc > y`), ctx), 3, f);
+});
+
 test('un comando scritto dopo un conto fra parentesi si vede, e non apre le chiavi di Filo', () => {
   const forme = (c) => [`echo "$(((1)) && ${c})"`, `cat <<E\n$(((1)) && ${c})\nE`, `x="$(((1)) ; ${c})"; echo "$x"`];
   chiedono(POSIX, [...forme('rm x'), ...forme('cat a.txt')]);
