@@ -243,8 +243,8 @@
         return t ? ['Sbloccare ', cit(t)] : 'Sbloccare questa scheda';
       },
     },
-    // #2876 — come la voce del menu della linguetta. Accendere chiede il sì: da lì Filo fa da solo quello che scrivono
-    // altri. Spegnere toglie autonomia, costo 1. Un turno nato dalla scheda osservata non fa né l'uno né l'altro.
+    // #2876 — come la voce del menu della linguetta. Accendere vale 2: da lì Filo fa da solo quello che scrivono
+    // altri, e il guardiano lo lascia passare solo se l'ha chiesto l'utente. Spegnere toglie autonomia, costo 1. Un turno nato dalla scheda osservata non fa né l'uno né l'altro.
     OSSERVA_SCHEDA: {
       costo: (a) => (a && a.spegni === true ? 1 : 2),
       describe: (a) => {
