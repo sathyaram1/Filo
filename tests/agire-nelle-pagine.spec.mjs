@@ -426,7 +426,6 @@ test('dopo il sì Filo non clicca se intanto l\'importo è cambiato', async ({ a
     await new Promise((r) => setTimeout(r, 500));
     expect(s.ricevuti.filter((r) => r.url === '/ordine'), 'nessun ordine è partito').toEqual([]);
   } finally {
-    await livelloAutonomia(app, 'default');
     s.chiudi();
   }
 });
