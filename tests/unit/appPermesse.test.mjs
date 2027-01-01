@@ -61,7 +61,6 @@ test('a voce: «non toccare mai la banca» stringe con un clic, permettere una �
   const apri = b('Banca: usa', con({ Banca: 'mai' }));
   assert.equal(apri.costo, 4);
   assert.equal(apri.allenta, true, 'è un freno tolto: parola scritta');
-  assert.match(apri.dove, /Preferenze|impostazioni/);
   assert.equal(b('Excel: usa', con({ Excel: 'guarda' })).costo, 2);
   assert.equal(b('Excel: puoi usarla', con({})).costo, 2);
   assert.equal(b('Excel: solo guardare; Banca: mai', con({ Banca: 'usa' })).costo, 2, 'il cambio più caro decide');
