@@ -1106,33 +1106,6 @@
     gira = false;
     piu.appendChild(icona('plus', 20));
     piu.appendChild(el('span', 'dash-altro-nome', fuori.length ? String(fuori.length) : ' '));
-    piu.addEventListener('click', () => apriFuori(!fuoriAperto));
-    piu.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      apriMenu(e.clientX, e.clientY, [
-        { etichetta: fuoriAperto ? 'Chiudi i tasti fuori vista' : 'Mostra i tasti fuori vista', fai: () => apriFuori(!fuoriAperto) },
-        ...vociAggiungi(piu),
-        ...vociDisposizione(),
-      ], piu);
-    });
-    cellaPiu.appendChild(piu);
-    griglia.appendChild(cellaPiu);
-    altroEl.appendChild(griglia);
-    const pannello = el('div', 'dash-altro-fuori');
-    pannello.id = 'altroFuori';
-    pannello.hidden = !fuoriAperto;
-    if (fuori.length) {
-      const g = el('div', 'dash-altro-griglia');
-      for (const v of fuori) g.appendChild(voceAltro(v, 'fuori'));
-      pannello.appendChild(g);
-    } else pannello.appendChild(el('div', 'dash-altro-vuoto', 'niente fuori vista'));
-    altroEl.appendChild(pannello);
-    if (fuoco) {
-      const n = fuoco.piu ? piu : altroEl.querySelector(`.dash-altro-app[data-id="${CSS.escape(fuoco.id || '')}"]`);
-      if (n) n.focus({ preventScroll: true });
-    }
-  }
-
   const vociNelPiu = () => (Sistema() ? C.vociNelPiu(layout || C.predefinita(), Sistema().visibili()) : []);
 
   // Una voce del computer prende un posto quando il computer la dice, e quando smette di dirla non lascia un buco
