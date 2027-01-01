@@ -44,7 +44,7 @@ function computer(altro = {}) {
     return { id: `i-${x.programma}`, tipo, nome, percorso, peso, ...x };
   };
   c = {
-    dir, custodia: join(cartellaTemporanea('filo-salute-cus-'), 'c'), adesso: Date.now(), chiamate: [], conti: [], occupato: false, liberi: 3 * S.GB, letture: 0, finita: true,
+    dir, adesso: Date.now(), chiamate: [], conti: [], occupato: false, liberi: 3 * S.GB, letture: 0, finita: true, cominciata: 0,
     file: [file('Blender-setup.exe', 'installatore', 9 * S.GB, { programma: 'Blender' }), file('jre.exe', 'installatore', S.GB, { programma: 'Java 8' }), { id: 'c-chrome', tipo: 'cache', nome: 'Chrome', programma: 'Chrome', peso: 28 * S.GB, parti: [] }],
     avvii: ['Spotify', 'Steam', 'Bitdefender'].map((nome) => ({ id: `a-${nome}`, tipo: 'avvio', nome, mio: true, conosciuto: true })),
     spenti: new Set(), risposta: null, ...altro,
