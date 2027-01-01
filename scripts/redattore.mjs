@@ -229,7 +229,7 @@ export function controllaNovita(consegna, { blocco, mese = null, minor = '', man
     fonti.push({ righe: [...new Set((daOk ? p.da : []).map((n) => impronta(lette[n - 1])))] });
   }
   if (errori.length) return { ok: false, errori };
-  return { ok: true, novita: { versione: String(c.versione), punti, fonti, originali: [...new Set(righeDi(b).map(impronta))] } };
+  return { ok: true, novita: { versione: String(c.versione), punti, fonti, importanza, ...(minor ? { riassume: minor } : {}), originali: [...new Set(righeDi(b).map(impronta))] } };
 }
 
 /**
