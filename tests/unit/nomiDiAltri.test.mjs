@@ -11,7 +11,6 @@ for (const f of ['constants', 'contenutoEsterno', 'capabilities', 'actionLevels'
 }
 const A = globalThis.SN_FILO_ACCADUTI;
 const TV = globalThis.SN_TRATTO_VIVO;
-const { fonteDiAccaduto } = globalThis.SN_ACTION_LEVELS;
 
 // Gli avvisi le cui parole le scrive tutte Filo: numeri, indirizzi di siti, frasi fisse. Prima di aggiungerne uno si
 // guarda la sua frase: se ripete un titolo, un nome di file, di rete o di dispositivo va in AVVISI_COI_NOMI.
