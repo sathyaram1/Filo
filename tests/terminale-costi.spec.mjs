@@ -151,6 +151,17 @@ test('una variabile che i programmi ricevono già dal sistema, assegnata in un c
   expect((await esegui(app, leggo('altronome'))).needsConfirm || 0, 'un nome suo non cambia niente').toBe(0);
 });
 
+test('un asterisco parte da solo, e chiede dove un file col trattino diventerebbe un\'opzione', async ({ app, openTab }) => {
+  test.skip(process.platform === 'win32', 'serve una shell posix');
+  await openTab('filo://newtab/');
+  const dir = cartellaTemporanea('filo-2401-trattino-');
+  writeFileSync(path.join(dir, 'a.txt'), 'x');
+  const misuro = { type: 'ESEGUI_COMANDO', comando: 'du -sh *', spiegazione: 'Misuro i file', _cwd: dir };
+  expect((await esegui(app, misuro)).needsConfirm || 0, 'nomi qualunque').toBe(0);
+  writeFileSync(path.join(dir, '--files0-from=a.txt'), 'x');
+  expect((await esegui(app, misuro)).needsConfirm || 0, 'un nome che è un\'opzione').toBeGreaterThanOrEqual(2);
+});
+
 test('scritto a mano: col sì il file sostituito passa dal cestino, e con un nome sbagliato resta al suo posto', async ({ app }) => {
   const dir = cartellaTemporanea('filo-1313-mano-');
   const nuovo = path.join(dir, 'bozza.txt');
