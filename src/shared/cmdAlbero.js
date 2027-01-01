@@ -387,7 +387,7 @@
     for (const f of vuote) {
       for (const c of st.cands) {
         // Una catena le ripete uguali: la riga vale già il loro peggio.
-        const chiave = `${chiaveCwd(c)}\n${!!c.stampaLibera}${r.letto}\n${f}`;
+        const chiave = `${chiaveCwd(c)}\n${!!c.stampaLibera}${r.letto}${n.riceve}\n${f}`;
         if (st.conti.vuote.has(chiave)) continue;
         st.conti.vuote.add(chiave);
         det = peggiore(det, P.classifyOneDet(f, conLetti(c)));
