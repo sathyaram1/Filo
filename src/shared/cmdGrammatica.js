@@ -23,6 +23,14 @@
   // Definiscono funzioni, menu e processi con nome: non si misurano.
   const NON_LETTE = new Set(['select', 'function', 'coproc', 'foreach', 'repeat', 'end']);
   const NEL_CALCOLO = /[\d\s+\-*/%()]/;
+  // Un conto che riesce in ogni shell: niente divisioni per zero o per una parentesi, numeri in base otto sbagliati (`08`), `**` o `--`.
+  const NUMERO = String.raw`\s*[-+]?\s*(?:0|[1-9]\d{0,14})\s*`;
+  const CONTO = new RegExp(String.raw`^${NUMERO}(?:(?:[-+*]|[/%](?![-+\s]*0))${NUMERO})*$`);
+  function contoSicuro(testo) {
+    let t = testo;
+    for (let prima = ''; t !== prima;) { prima = t; t = t.replace(/\(([^()]*)\)/g, (m, x) => (CONTO.test(x) ? ' 0 ' : m)); }
+    return CONTO.test(t) && !/--|\+\+/.test(testo);
+  }
 
   // `dash`: /bin/sh di Debian e Ubuntu, che di bash non conosce `$'…'`, `[[`, `&>`, `<<<`, `<(…)`. `sostituito`: il testo sta
   // dentro `$(…)`, `<(…)` o fra accenti.
