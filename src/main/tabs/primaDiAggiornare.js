@@ -201,7 +201,9 @@ class PrimaDiAggiornare {
     if (!p || !vivo(wc)) return false;
     tab.restorePunto = null;
     tab.restoreScrollPct = null;
-    if (sullaPaginaNata(tab)) wc.executeJavaScript(rimettiPunto(p, wc.getURL()), false).catch(() => {});
+    if (!sullaPaginaNata(tab)) return true;
+    wc.executeJavaScript(rimettiPunto(p, wc.getURL()), false).catch(() => {});
+    if (p.pdf) LettorePdf.rimetti(wc, p.pdf).catch(() => {});
     return true;
   }
 
