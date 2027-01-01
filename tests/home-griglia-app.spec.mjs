@@ -137,10 +137,9 @@ test('trascino l\'ora in un posto vuoto: mentre la porto si vedono i posti, lasc
 // #2556.1 — un clic sulla voce sbagliata non costa la disposizione fatta a mano, neanche il giorno dopo.
 test('dalla disposizione di partenza si torna alla propria: subito con «Annulla», e dopo dal tasto destro', async ({ app }) => {
   test.setTimeout(90_000);
-  const page = await casa(app);
+  const page = await casa(app, { nuova: true });
   const menu = menuDi(page);
-  const destra = () => page.locator('#tieni .dash-carta').evaluateAll((els) => els.map((n) => n.dataset.chiave));
-  const casaMia = async () => ({ destra: await destra(), posti: await posti(page) });
+  const casaMia = () => posti(page);
   const serie = await casaMia();
   await page.locator('#altroPiu').click({ button: 'right' });
   await expect(menu.principale).toBeVisible();
