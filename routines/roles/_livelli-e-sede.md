@@ -15,7 +15,8 @@ Il livello misura la modifica sul suo obiettivo:
 - **2**: in una parte non rara dei casi non risolve, o introduce un problema nuovo meno grave.
 - **1**: fallisce in un caso molto raro, introduce un problema raro o molto più lieve, o resta un miglioramento incerto.
 
-Verifica che il rilievo sia reale. Fra due livelli vale il più basso.
+Verifica che il rilievo sia reale. Nel dubbio conta cosa costa sbagliare: un fastidio che si corregge dopo, il più basso; se
+l'utente può perdere lavoro, dati o soldi, il più alto.
 
 La misura è la soluzione più semplice (CLAUDE.md § Iniziativa). Una guardia, una prova o una regola in più per un caso raro
 della macchina che costruisce Filo non si chiede, nemmeno come esterno. Una soluzione più complicata del necessario è un
