@@ -155,19 +155,65 @@
     }),
   });
 
-  // I gruppi di prima (#2347) erano altri e più grossi: chi li aveva disposti a modo suo ritrova in vista quelli che aveva
-  // messo in vista; chi non li aveva toccati parte dai quattro strumenti. Vale per un salvato senza `forma`.
-  const FOTO_DI_PRIMA = Object.freeze(['orienta', 'ritaglia', 'luce', 'colore', 'filtri', 'modifiche', 'esporta']);
-  function daiGruppiDiPrima(o) {
-    const c = CATALOGHI.foto;
-    const vecchi = lista(o.elementi);
-    if (vecchi.join() === FOTO_DI_PRIMA.join()) return c.partenza;
-    const suoi = vecchi.map((id) => (id === 'orienta' ? 'ruota' : id === 'colore' ? 'luce' : id));
-    return [...c.partenza, ...suoi.filter((id) => ['luce', 'filtri'].includes(id))];
-  }
-
   const lista = (v) => (Array.isArray(v) ? v : []);
   const testo = (v) => (typeof v === 'string' ? v : '');
+
+  // ── la griglia (#4298): i conti sono quelli di src/shared/grigliaApp.js ──
+  function G() {
+    if (!global.SN_GRIGLIA_APP && typeof require === 'function') require('./grigliaApp.js');
+    return global.SN_GRIGLIA_APP;
+  }
+  const ICONA = Object.freeze([Object.freeze([1, 1])]);
+  const misure = (app, id) => { const e = elemento(app, id); return e ? e.misure || ICONA : null; };
+  const grigliaDi = (app, posti) => G().normalizza(posti, (id) => misure(app, id));
+  const entra = (app, posti, id) => { const [w, h] = misure(app, id)[0]; return [...posti, { id, c: G().libera(posti, w, h), w, h }]; };
+  const grigliaDiPartenza = (app) => grigliaDi(app, CATALOGHI[app].griglia.map(([id, c]) => { const [w, h] = misure(app, id)[0]; return { id, c, w, h }; }));
+
+  // Prima la foto aveva una colonna di icone (forma 2), e prima ancora altri gruppi (senza forma). Chi li aveva disposti
+  // ritrova in cima i suoi, nel suo ordine, e fuori quelli che aveva tolto; il nuovo entra dopo. Chi non li aveva toccati
+  // parte dalla griglia iniziale.
+  const COLONNA_FOTO = Object.freeze(['copri', 'segna', 'ritaglia', 'ruota']);
+  const GRUPPI_FOTO = Object.freeze(['orienta', 'ritaglia', 'luce', 'colore', 'filtri', 'modifiche', 'esporta']);
+  function dallaColonna(app, o) {
+    let suoi = lista(o.elementi).filter((id) => typeof id === 'string');
+    if (!o.forma) {
+      if (suoi.join() === GRUPPI_FOTO.join()) return grigliaDiPartenza(app);
+      suoi = [...COLONNA_FOTO, ...suoi.map((id) => (id === 'colore' ? 'luce' : id)).filter((id) => ['luce', 'filtri'].includes(id))];
+    }
+    suoi = [...new Set(suoi)].filter((id) => noto(app, id));
+    if (suoi.join() === COLONNA_FOTO.join()) return grigliaDiPartenza(app);
+    let posti = suoi.map((id, c) => ({ id, c, w: 1, h: 1 }));
+    for (const [id] of CATALOGHI[app].griglia) if (!suoi.includes(id) && !COLONNA_FOTO.includes(id)) posti = entra(app, posti, id);
+    return grigliaDi(app, posti);
+  }
+
+  // Una mossa sulla griglia → lo stato nuovo, o null se non si può. m: { op: 'posa' (cella? | primaDi? | niente: il primo
+  // posto libero; misura?) | 'togli' | 'scambia' | 'sposta' (verso) | 'misura' (misura) | 'rimetti' | 'disponi' (griglia: una
+  // di prima, per annullare) | 'blocca' (bloccato), id }
+  function mossaGriglia(app, stato, m) {
+    const s = normalizza(app, stato);
+    if (!s || !s.griglia || !m) return null;
+    const con = (posti) => ({ ...s, ...conGriglia(app, posti) });
+    if (m.op === 'rimetti') return con(grigliaDiPartenza(app));
+    if (m.op === 'disponi') return Array.isArray(m.griglia) ? con(m.griglia) : null;
+    if (m.op === 'blocca') return { ...s, bloccato: m.bloccato === true };
+    const { id } = m;
+    const mie = misure(app, id);
+    if (!mie) return null;
+    const qui = s.griglia.find((p) => p.id === id) || null;
+    const chiesta = Array.isArray(m.misura) ? mie.find((x) => x[0] === m.misura[0] && x[1] === m.misura[1]) : null;
+    if (m.op === 'togli') return qui ? con(G().togli(s.griglia, id)) : null;
+    if (m.op === 'misura') return qui && chiesta ? con(G().ridimensiona(s.griglia, id, chiesta[0], chiesta[1])) : null;
+    if (m.op === 'posa' || m.op === 'scambia' || m.op === 'sposta') {
+      const rif = s.griglia.find((p) => p.id === (m.primaDi || m.con) && p.id !== id);
+      const cella = Number.isInteger(m.cella) && m.cella >= 0 ? m.cella : rif ? rif.c : m.op === 'sposta' ? G().cellaNelVerso(s.griglia, id, m.verso) : null;
+      const [w, h] = chiesta || (qui ? [qui.w, qui.h] : mie[0]);
+      if (cella !== null) return con(G().posa(s.griglia, id, cella, { w, h }).posti);
+      return m.op === 'posa' ? (qui ? s : con(entra(app, s.griglia, id))) : null;
+    }
+    return null;
+  }
+  const conGriglia = (app, posti) => { const griglia = grigliaDi(app, posti); return { griglia, elementi: griglia.map((p) => p.id) }; };
 
   function catalogo(app) {
     return Object.prototype.hasOwnProperty.call(CATALOGHI, app) ? CATALOGHI[app] : null;
