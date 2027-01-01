@@ -538,7 +538,7 @@ async function finisci(p) {
     await salva(p.id);
     await scrivi(p.resoconto, { id: p.id, tipo: 'resoconto' });
     // Il sì al BIOS era «Aggiorna e riavvia»: il riavvio ne fa parte.
-    if (p.genere === 'bios' && daRiavviare(p)) await _dip.riavvia();
+    if (p.genere === 'bios' && daRiavviare(p)) await _dip.riavvia('bios');
     else await prossimoDubbio(pianoDi(p.di));
     return;
   }
