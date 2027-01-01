@@ -1,0 +1,70 @@
+// La salute del computer chiesta in chat (#4268). Al modello tornano numeri e nomi di programmi, mai nomi di file: la
+// proposta col pulsante la scrive il codice, in un messaggio sotto la risposta.
+
+const Salute = require('../salute');
+
+const S = globalThis.SN_SALUTE;
+const OPERAZIONI = ['guarda', 'stato', 'lascia', 'riammetti', 'sistema', 'ferma', 'annulla', 'rimetti', 'no'];
+const MAX_GB = 100000;
+
+// Il testo del piano, per la conferma: il sì vale per quello che c'è scritto lì.
+async function prepara(action) {
+  if (String(action.operazione || '') !== 'sistema' || require('../../shim/storage').inIncognito()) return;
+  const { piano } = await Salute.inBreve();
+  action._piano = piano && ['proposta', 'ferma'].includes(piano.stato) ? piano.testo.replace(/\*/g, '') : '';
+}
+
+async function azioneSalute(action) {
+  const op = String(action.operazione || '');
+  const no = (error) => ({ executed: false, kept: false, error, output: { operazione: op, error } });
+  const si = (output) => ({ executed: true, kept: true, output: { operazione: op, ...output } });
+  if (!OPERAZIONI.includes(op)) return no(`operazione: una fra ${OPERAZIONI.join(', ')}`);
+  if (require('../../shim/storage').inIncognito()) return no('in incognito non si guarda né si cambia il computer: si fa da una finestra normale');
+  const nome = String(action.nome || '').trim().slice(0, 200);
+  const gruppo = Object.hasOwn(S.TIPI, String(action.gruppo || '')) ? String(action.gruppo) : '';
+  if (op === 'guarda') {
+    const gb = Number(action.gb);
+    const r = await Salute.proponi({ chiesto: true, avvii: action.avvii === true, richiesti: gb > 0 ? Math.min(gb, MAX_GB) * S.GB : 0 });
+    const p = r.piano;
+    return si({
+      proposta: !!p, testo: p ? '' : r.testo || '', libera: p && p.libera ? S.peso(p.libera) : '', daParte: p && p.dopo ? S.peso(p.dopo) : '', basta: p ? p.arriva : null,
+      nomi: p ? p.voci.filter((v) => v.tipo === 'avvio').map((v) => v.nome) : [],
+      lasciati: p ? p.lasciati.filter((v) => v.tipo === 'avvio').map((v) => v.nome) : [],
+    });
+  }
+  if (op === 'stato') {
+    const b = await Salute.inBreve();
+    return si({ stato: b.piano ? b.piano.stato : '', nomi: [...new Set([...(b.piano ? b.piano.avvii : []), ...b.avviiSpenti])], spenti: b.avviiSpenti.length, inCustodia: b.inCustodia, daNonToccare: b.daNonToccare });
+  }
+  if (op === 'rimetti') {
+    const r = await Salute.rimetti({ nome, gruppo });
+    return r.ok ? si({ quanti: r.rimessi.length }) : no(r.error);
+  }
+  let r;
+  if (op === 'lascia') r = await Salute.lascia({ nome, gruppo });
+  else if (op === 'riammetti') r = await Salute.riammetti({ nome, gruppo });
+  else if (op === 'sistema') r = await Salute.sistema('');
+  else if (op === 'ferma') r = await Salute.ferma('');
+  else if (op === 'annulla') r = await Salute.annulla('');
+  else r = await Salute.rifiuta('');
+  if (!r.ok) return no(r.error);
+  return si({ ...(op === 'lascia' ? { quanti: r.lasciati } : {}), ...(r.cambiato ? { cambiato: true } : {}), ...(op === 'annulla' ? { testo: r.testo } : {}) });
+}
+
+// Cosa legge il modello dopo.
+function perModello(o) {
+  if (o.error) return `Niente di fatto: ${o.error}.`;
+  const nomi = (titolo, n) => (n && n.length ? `\n${titolo}:\n${globalThis.SN_ESTERNO.imbusta({ tipo: 'TESTO_SALVATO', testo: n.map((x) => `- ${globalThis.SN_ESTERNO.neutralizza(x, { unaRiga: true })}`).join('\n') })}` : '');
+  if (o.operazione === 'guarda') {
+    if (!o.proposta) return `Guardato, niente da sistemare. ${o.testo}`;
+    return `Guardato. Sotto la tua risposta compare il messaggio col piano e il pulsante «Sistema tutto»: di' in una riga che l'hai guardato, senza ripetere numeri né elenchi e senza chiedere il sì. ${o.libera ? `Libera subito ${o.libera}. ` : ''}${o.daParte ? `Mette da parte ${o.daParte}. ` : ''}${o.basta === false ? 'Non basta per lo spazio chiesto: offri di cercare i file più grandi. ' : ''}Non è ancora stato toccato niente.${nomi('Programmi che spegnerebbe all\'accensione', o.nomi)}${nomi('Partono da soli e restano', o.lasciati)}`;
+  }
+  if (o.operazione === 'stato') return `Piano: ${o.stato || 'nessuno'}. File tenuti da parte: ${o.inCustodia}. Programmi spenti all'accensione: ${o.spenti}. Cose da non toccare: ${o.daNonToccare}.${nomi('Programmi nel piano o già spenti', o.nomi)}`;
+  if (o.operazione === 'sistema') return o.cambiato ? 'Dall\'ultima volta qualcosa è cambiato: il messaggio dice il piano di adesso e aspetta un altro sì. Non ho toccato niente.' : 'Partito: avanza nel suo messaggio, e alla fine arriva il resoconto. Rispondi in poche parole.';
+  if (o.operazione === 'lascia') return `Fatto: il messaggio è già aggiornato${o.quanti ? ` (${o.quanti} ${o.quanti === 1 ? 'voce tolta' : 'voci tolte'} dal piano)` : '. Nel piano non c\'era niente con quel nome, e d\'ora in poi non lo proporrò'}. Una riga basta.`;
+  if (o.operazione === 'rimetti') return `Rimesso al suo posto: ${o.quanti}.`;
+  return o.testo || 'Fatto.';
+}
+
+module.exports = { SALUTE_COMPUTER: azioneSalute, prepara: { SALUTE_COMPUTER: prepara } };
+Object.defineProperty(module.exports, 'perModello', { value: perModello, enumerable: false });
