@@ -319,14 +319,24 @@ export function proveDelCambio(mappa, cambi, { sorgente = null, adesso = undefin
   return { prove, senzaProve };
 }
 
+const breve = (ms) => ms || Number.MAX_VALUE;
+
 /**
- * L'ordine in cui le prove si scelgono: chi porta il nome del file o della voce (di un nome che portano in meno, prima),
- * poi chi passa dalla funzione eseguita da meno prove, poi chi passa da più cose cambiate, poi le più brevi (quelle mai
- * misurate dopo). I livelli che non si lanciano in fondo.
+ * Fra chi porta lo stesso nome il più breve vale 1, il secondo 1/2 e così via: col tempo contato ogni file e ogni voce
+ * cambiata ha la sua prima prova avanti alla seconda di un altro. PURA. → Map voce → quanto
+ */
+export function quantoSuo(elenco, ms) {
+  return new Map([...elenco].sort((a, b) => breve(ms(a)) - breve(ms(b))).map((x, i) => [x, 1 / (i + 1)]));
+}
+
+/**
+ * L'ordine in cui le prove si scelgono: chi porta il nome del file o della voce (quantoSuo), poi chi passa dalla funzione
+ * eseguita da meno prove, poi chi passa da più cose cambiate, poi le più brevi (quelle mai misurate dopo). In fondo i
+ * livelli che non si lanciano.
  */
 export function piuVicine(a, b) {
-  return SI_LANCIA.has(b.livello) - SI_LANCIA.has(a.livello) || b.nome - a.nome || b.stretto - a.stretto || b.peso - a.peso
-    || (a.ms || Number.MAX_VALUE) - (b.ms || Number.MAX_VALUE) || a.spec.localeCompare(b.spec);
+  return SI_LANCIA.has(b.livello) - SI_LANCIA.has(a.livello) || b.nome - a.nome || (a.nome ? breve(a.ms) - breve(b.ms) : 0)
+    || b.stretto - a.stretto || b.peso - a.peso || breve(a.ms) - breve(b.ms) || a.spec.localeCompare(b.spec);
 }
 
 /** Dal legame più stretto al più largo; `regola` e `area` li mette spec-che-usano.mjs, dove la mappa non sa. */
