@@ -96,7 +96,7 @@ function pulsanti(t, { tieni = '', via = '' } = {}) {
   if (t.stato !== 'detto' && t.stato !== 'attesa') return [];
   const toglie = { nome: 'Toglilo', risposta: 'togli', hover: `Lo tengo ${TENGO()}` };
   switch (t.tipo) {
-    case 'doppi': return [{ nome: tieni ? `Tieni solo quella in «${tieni}»` : 'Tienine una', risposta: 'togli', hover: `Le altre le tengo ${TENGO()}` }, lascia('Lasciale tutte')];
+    case 'doppi': return [{ nome: tieni ? `Tieni ${tieni}` : 'Tienine una di ognuno', risposta: 'togli', hover: `Le altre${via} le tengo ${TENGO()}` }, lascia('Lasciale tutte')];
     case 'disco': case 'modello': return [t.gestito ? mostra : toglie, lascia('Lascialo')];
     case 'resto': return [t.solo ? mostra : { ...toglie, nome: 'Toglili' }, lascia('Lasciali')];
     case 'calo': return [{ nome: 'Fai spazio', risposta: 'spazio', hover: 'Guardo cosa si può togliere senza rischi, e te lo propongo' }, lascia('Va bene così')];
