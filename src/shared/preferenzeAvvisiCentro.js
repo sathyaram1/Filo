@@ -103,9 +103,12 @@
         const s = testo(Array.isArray(v) ? v.join(', ') : v);
         const d = diPartenza();
         const ritmo = predefinito(v) || s === 'normale' ? { soglie: d.soglie, ogniUno: d.ogniUno } : (RITMI.find(([re]) => re.test(s)) || [])[1];
-        const numeri = (s.match(/\d+/g) || []).map(Number);
+        const ogni = s.match(/ogni\s*(?:1\s*%?|uno|punto)\D*(\d+)?/);
+        const ogniUno = ogni ? Number(ogni[1] || d.ogniUno) : 0;
+        const numeri = ((ogni ? s.replace(ogni[0], '') : s).match(/\d+/g) || []).map(Number);
         if (!ritmo && numeri.some((n) => n < 1 || n > 99)) return { rifiuto: 'le soglie vanno da 1 a 99 per cento' };
-        const pezzo = ritmo || (numeri.length ? { soglie: centro().soglieValide(numeri), ogniUno: 0 } : null);
+        if (!ritmo && ogniUno > LIMITI.ogniUno[1]) return { rifiuto: `gli avvisi a ogni 1% possono partire al massimo dal ${LIMITI.ogniUno[1]}%` };
+        const pezzo = ritmo || (numeri.length || ogni ? { soglie: centro().soglieValide(numeri), ogniUno } : null);
         if (!pezzo) return null;
         if (pezzo.soglie.length < new Set(numeri).size) return { rifiuto: `le soglie possono essere al massimo ${pezzo.soglie.length}` };
         const detto = `al ${pezzo.soglie.join(', ')}%${pezzo.ogniUno ? `, poi ogni 1% dal ${pezzo.ogniUno}% in giù` : ''}`;
