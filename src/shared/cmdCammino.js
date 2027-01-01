@@ -126,9 +126,10 @@
         nodi.forEach((n, i) => parole(n, stati, { ...da, dopo: [...testi.slice(i + 1), ...da.dopo] }));
         const dopo = passa([...testi, ...da.dopo], stati, da);
         // Solo l'ultimo pezzo di un tubo può girare nella shell stessa, e solo in alcune.
-        return nodi.length === 1 ? semplice(nodi[0], dopo, da) : unisci(stati, semplice(nodi[nodi.length - 1], dopo, da));
+        const uscita = semplice(nodi[nodi.length - 1], dopo, da);
+        return nodi.length === 1 ? uscita : esiti(esito(stati), uscita);
       }
-      let uscita = [];
+      let uscita = null;
       nodi.forEach((n, i) => {
         const prima = testi.slice(0, i).filter((t) => t !== null);
         const suo = { ...da, dopo: [...testi.slice(i + 1).filter((t) => t !== null), ...da.dopo] };
