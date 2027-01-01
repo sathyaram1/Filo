@@ -163,9 +163,12 @@ async function esitoUscita(app, aiuto) {
   }
   return 'niente';
 }
-async function rispondiNo(page) {
-  const s = await confirmState(page);
-  await clickConfirm(page, 'cancel');
+// Nello strato sopra un sito il riquadro di conferma sta nel mondo isolato, che la Page non raggiunge.
+async function rispondiNo(page, app = null) {
+  const s = app ? await app.evaluate(({ webContents }, { url, mondo }) => webContents.getAllWebContents().find((w) => w.getURL() === url)
+    .executeJavaScriptInIsolatedWorld(mondo, [{ code: '(() => { const t = SN_CONFIRM_UI._test; const s = t.state(); t.click("cancel"); return { hasInput: !!(s && s.hasInput) }; })()' }]),
+  { url: page.url(), mondo: MONDO_DI_FILO }) : await confirmState(page);
+  if (!app) await clickConfirm(page, 'cancel');
   await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
   return s && s.hasInput ? 'chiede' : 'chiede senza la parola';
 }
