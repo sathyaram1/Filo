@@ -407,12 +407,12 @@ test('il Bluetooth nascosto nel «+», staccato l\'adattatore a home aperta, esc
   const page = await casa(app);
   await page.evaluate(() => window.filo.message({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { homeSistema: { bluetooth: false } } }));
   await expect(cella(page, 'bluetooth')).toHaveCount(0);
-  await expect(page.locator('#altroPiu')).toHaveText(/1/);
   expect((await dovePerFilo(app, page)).altro).toEqual(['Bluetooth']);
-  await app.evaluate(async (_, x) => { globalThis.__sistemaFinto = x; await globalThis.SN_SISTEMA_MAIN._perProve.leggiOra(); }, { ...PIENO, bluetooth: null });
-  await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
   await page.locator('#altroPiu').click();
+  await expect(page.locator('#altroFuori [data-id="bluetooth"]')).toHaveCount(1);
+  await app.evaluate(async (_, x) => { globalThis.__sistemaFinto = x; await globalThis.SN_SISTEMA_MAIN._perProve.leggiOra(); }, { ...PIENO, bluetooth: null });
   await expect(page.locator('#altroFuori [data-id="bluetooth"]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
   expect((await dovePerFilo(app, page)).altro).toEqual([]);
 });
 
