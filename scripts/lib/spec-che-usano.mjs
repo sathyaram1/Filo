@@ -421,9 +421,10 @@ export function motivoDellaScelta({ changed = [], soloCommenti = [], troppoLargh
   const tolti = soloCommenti.filter((f) => changed.includes(f));
   const larghi = troppoLarghi.filter((l) => changed.includes(l.file));
   const rigaLarghi = larghi.length
-    ? `▸ Aree oltre ${SOGLIA_AREA} spec, da cui lancio solo quelli che servono al file: ${elencoCorto(larghi.map((l) => `${l.file} (${l.lanciati || 'nessuno'} di ${l.spec})`))}. Gli altri ${lasciati} li prova main dopo la fusione.`
+    ? `▸ Aree oltre ${SOGLIA_AREA} spec, da cui lancio solo quelli che servono al file: ${elencoCorto(larghi.map((l) => `${l.file} (${l.lanciati || 'nessuno'} di ${l.spec})`))}.`
     : '';
-  const conLarghi = (riga) => [riga, rigaLarghi].filter(Boolean).join('\n');
+  const rigaLasciati = lasciati ? `▸ Qui al più circa ${MINUTI_DI_PROVE} minuti di prove, dalle più vicine al codice cambiato: altre ${lasciati} le corre la suite dopo la fusione.` : '';
+  const conLarghi = (riga) => [riga, rigaLarghi, rigaLasciati].filter(Boolean).join('\n');
   if (specs > 0) return conLarghi(tolti.length ? `▸ Cambiano solo nei commenti, e non scelgono spec: ${elencoCorto(tolti)}.` : '');
   if (!changed.length) return '▸ Nessuno spec da lanciare: il ramo non cambia file rispetto alla linea principale. Corro solo gli unit.';
   const nonDetti = changed.filter((f) => !tolti.includes(f) && !larghi.some((l) => l.file === f));
