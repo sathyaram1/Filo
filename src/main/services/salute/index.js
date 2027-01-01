@@ -184,6 +184,7 @@ async function rileggi(p) {
   const prima = new Map(p.piano.voci.map((v) => [v.id, v]));
   p.lettura = ridotta(l);
   p.ts = _dip.adesso();
+  p.eliminabili = null;
   ricomponi(p);
   return p.piano.voci.every((v) => { const x = prima.get(v.id); return x && (x.subito || !v.subito) && (v.peso || 0) <= (x.peso || 0) * 1.1 + 50 * 1024 ** 2; });
 }
