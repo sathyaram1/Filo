@@ -234,7 +234,7 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
   s.detta = firma;
   if (!chiesto) s.proposta = _dip.adesso();
   if (!p.piano.voci.length) p.stato = 'solo testo';
-  const detto = await presenta(p, 'proposta', { superati: ['proposta', 'scelta', 'vuota', 'ferma'] });
+  const { detto } = await presenta(p, 'proposta', { superati: ['proposta', 'scelta', 'vuota', 'ferma'] });
   if (!chiesto) await detto;
   if (p.piano.voci.length) _dip.conta('mostrata');
   return { esito: 'detto', id: p.id, testo: p.testo, piano: p.piano };
