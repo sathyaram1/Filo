@@ -164,9 +164,18 @@
   const NUMERI = { ogniGiorni: 'saluteGiorni', spesaMax: 'saluteSpesa' };
   const campoDi = (k) => (k.startsWith('salute.') ? k.slice('salute.'.length) : '');
   function valoreDelCampo(k) {
-    const c = campoDi(k);
-    if (CASELLE[c]) return $(CASELLE[c]).checked;
-    return NUMERI[c] ? S().normalizza({ [c]: parseFloat($(NUMERI[c]).value) })[c] : undefined;
+    const numero = (c) => S().normalizza({ [c]: parseFloat($(NUMERI[c]).value) })[c];
+    switch (k) {
+      case 'salute.acceso': return $(CASELLE.acceso).checked;
+      case 'salute.spazio': return $(CASELLE.spazio).checked;
+      case 'salute.programmi': return $(CASELLE.programmi).checked;
+      case 'salute.aggiornamenti': return $(CASELLE.aggiornamenti).checked;
+      case 'salute.password': return $(CASELLE.password).checked;
+      case 'salute.ricerca': return $(CASELLE.ricerca).checked;
+      case 'salute.ogniGiorni': return numero('ogniGiorni');
+      case 'salute.spesaMax': return numero('spesaMax');
+      default: return undefined;
+    }
   }
   const valoreSalvato = (s, k) => (campoDi(k) ? S().normalizza(s.salute)[campoDi(k)] : undefined);
 
