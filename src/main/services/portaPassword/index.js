@@ -136,7 +136,7 @@ class Giro {
     else if (g.fai === 'riprova' && (f === 'errore' || f === 'esito') && this.daRifare) {
       // Con più profili si torna a scegliere: quello vuoto non va riprovato alla cieca.
       if (f === 'errore' && this.scelte.length > 1) this._domanda(); else this.parti(this.daRifare);
-    } else if (g.fai === 'riapri' && f === 'corso' && this.guida) this._apriGuidata(true);
+    } else if (g.fai === 'riapri' && f === 'corso' && this.guida) this._riapri();
     else if (g.fai === 'scegli' && f === 'corso' && this.guida) this._scegliFile();
     else if (g.fai === 'file' && f === 'corso' && this.guida) this._preso(g.file);
     else if (g.fai === 'quali' && f === 'esito' && ['nuove', 'uguali', 'diverse'].includes(g.quali)) this.scheda.apriElenco(g.quali);
