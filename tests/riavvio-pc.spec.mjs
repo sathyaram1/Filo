@@ -91,7 +91,7 @@ test('«Riavvia adesso» dice cosa si chiude, si ferma alla domanda di Excel, e 
     await c.locator('.dash-carta-voce', { hasText: 'Excel' }).click();
     await expect.poll(() => pc(app, 'davanti')).toEqual(['Excel']);
     await c.locator('.dash-carta-voce', { hasText: 'Premiere' }).click({ button: 'right' });
-    await menuDi(casa).voce('Non riaprirlo dopo').click();
+    await menuDi(casa).scegli('Non riaprirlo dopo');
     await expect(c.locator('.dash-carta-voce', { hasText: 'Premiere' })).toContainText('non lo riapro');
 
     await conferma.click();
