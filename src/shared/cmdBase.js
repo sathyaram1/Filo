@@ -107,8 +107,8 @@
     'md5sum', 'sha1sum', 'sha256sum', 'cksum',
     // Cercano nel contenuto (rg) e nei nomi (find di sh; quello di Windows cerca testo): il perimetro misura dove (#2986).
     'rg', 'find',
-    // Chiedono se un file o una cartella c'è, come Test-Path; solo in sh, bash e zsh (#2392.2).
-    'test', '[',
+    // Chiedono se un file o una cartella c'è, come Test-Path (#2392.2), o non fanno niente: parole di sh, bash e zsh.
+    ...SOLO_POSIX,
   ]);
 
   // Letture che con certe opzioni lanciano altri programmi, cancellano o scrivono file: il motivo (chiave di MOTIVI) del
