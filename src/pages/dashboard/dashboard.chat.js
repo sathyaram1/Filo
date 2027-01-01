@@ -201,6 +201,7 @@ function rendiMessaggi(messaggi, dove, { storia = null } = {}) {
       if (!isUser && m.uscitaRifiuto) uscitaDelRifiuto(b, m.uscitaRifiuto);
       if (!isUser && m.inArrivo) aggiornamentoInArrivo(b, m.inArrivo);
       if (m.spontaneo) b.dataset.spontaneo = '1';
+      if (m.salute) Salute.monta(b, m.salute);
       fotoViste.forEach((src, i) => {
         const img = document.createElement('img');
         img.src = src;
