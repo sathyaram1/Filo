@@ -275,7 +275,7 @@ test('lette tre pagine, timer, tema, ricordo e il file chiesto nel cestino parto
   await prepara(app, [
     { toolCalls: pagine.map((u, i) => legge(`p${i}`, u)) },
     { toolCalls: [
-      usa('t', 'TIMER', { minuti: 10, etichetta: 'pasta' }), usa('i', 'IMPOSTA_PREFERENZA', { chiave: 'tema', valore: 'scuro' }),
+      usa('t', 'TIMER', { secondi: 600, etichetta: 'pasta' }), usa('i', 'IMPOSTA_PREFERENZA', { chiave: 'tema', valore: 'scuro' }),
       salva('È vegano'), usa('e', 'ELIMINA_FILE', { percorsi: [fattura] }),
     ] },
     { text: 'Tutto fatto.' },
