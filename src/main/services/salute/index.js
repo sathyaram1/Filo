@@ -152,7 +152,7 @@ async function offerte({ chiesto = false, aspetta = true, entro = 0, driver = tr
   if (vanno && lette(o)) return { ...o, antivirus: { ...o.antivirus, difesa: false } };
   let t;
   const r = await (entro ? Promise.race([p, new Promise((ok) => { t = setTimeout(() => ok({ windows: null, driver: null, cerco: true }), entro); })]).finally(() => clearTimeout(t)) : p);
-  return ripiego && r && !lette(r) && lette(o) ? { ...o, ...r, windows: r.windows || o.windows, driver: r.driver || o.driver, nvidia: r.nvidia || o.nvidia, bios: r.bios || o.bios } : r;
+  return ripiego && r && !lette(r) && o ? { ...o, ...r, windows: r.windows || o.windows, driver: r.driver || o.driver, nvidia: r.nvidia || o.nvidia, bios: r.bios || o.bios } : r;
 }
 // Gli avvii che si possono proporre: dell'utente, e mai uno che ha già voluto riacceso.
 const mostrabile = (l) => ({ ...l, avvii: l.avvii.filter((v) => v.mio && !stato.riaccesi.includes(v.id)) });
