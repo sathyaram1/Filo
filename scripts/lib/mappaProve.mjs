@@ -99,10 +99,7 @@ export function costruisciMappa({ registrazioni, sorgente, root, durate = new Ma
     if (!/^tests\/.+\.spec\.(?:m?js)$/.test(nome)) { senzaProva += 1; continue; }
     const p = idProva(nome);
     for (const [rel, iv] of Object.entries(reg.file || {})) if (rel.startsWith('src/')) aggiungi(rel, iv, p);
-    for (const [u, iv] of Object.entries(reg.indirizzi || {})) {
-      const rel = percorsoDaIndirizzo(u, root);
-      if (rel) aggiungi(rel, iv, p);
-    }
+    for (const [u, iv] of Object.entries(reg.indirizzi || {})) for (const [rel, suoi] of traduci(u, iv)) aggiungi(rel, suoi, p);
   }
   const insiemi = [];
   const indiceInsieme = new Map();
