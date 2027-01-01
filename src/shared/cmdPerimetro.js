@@ -49,6 +49,8 @@
     graffe: 'ha un ${…}, che può leggere un file o una variabile',
     dentro: 'esegue un comando dentro un altro',
     calcolo: 'ha un calcolo che la shell risolve da sé, e può lanciare altri comandi',
+    ambiente: 'imposta una variabile che può cambiare quali programmi partono',
+    divide: 'usa senza virgolette un nome che può valere più parole, e diventare un\'opzione del comando',
     forma: 'ha una forma che non so leggere',
   };
   // Stampano il contenuto dei file che ricevono come operandi.
@@ -98,6 +100,8 @@
   // Dove stava un gruppo `( \u2026 )`: un valore che si conosce solo eseguendolo (vedi `smonta`).
   const SEGNO_GRUPPO = '\uE000';
   const SEGNAPOSTO = `$_${SEGNO_GRUPPO}`;
+  // Dove va l'ultimo argomento del comando prima (`$_`), che si conosce comando per comando (cmdAlbero.js).
+  const SEGNO_ULTIMO = '\uE003';
   // `'` e `\"` dove sono un carattere qualunque (vedi `comeLaShell`): nessun controllo li prende per virgolette.
   const APICE_TESTO = '\u02BC';
   const VIRGOLETTE_TESTO = '\u02BA';
@@ -128,6 +132,7 @@
     // Le automatiche di PowerShell che descrivono la shell stessa (#2873).
     'psversiontable', 'pshome', 'pid', 'host', 'psculture', 'psuiculture', 'iswindows', 'islinux', 'ismacos',
   ]);
+  const MAI_VUOTE = new Set(['home', 'userprofile', 'username', 'user', 'pwd']);
   const DOLLARO_RE = /\$(?:env:)?([A-Za-z_]\w*)/gi;
   // In PowerShell `$temp` non è `$env:TEMP`: è una variabile qualsiasi, che un comando di lettura della stessa riga
   // imposta con -OutVariable (#1994). Senza `env:` è nota solo un'automatica; `@nome` passa la variabile a pezzi.
@@ -146,10 +151,10 @@
   const PERCENTO_RE = /%(=?[A-Za-z_][\w()]*)(:[^%]*)?%/gi;
 
   // Una variabile di cmd tagliata o sostituita (`%PATH:~0,0%` vale niente) non è più il valore innocuo: il suo nome
-  // esce col `:` e nessuna lista la riconosce (#1994).
-  function nomiVariabili(t, { dollaro = true, percento = true } = {}) {
+  // esce col `:` e nessuna lista la riconosce (#1994). Lo stesso `$home` in sh, bash e zsh (`posix`): non è `$HOME`, e di solito è vuota.
+  function nomiVariabili(t, { dollaro = true, percento = true, posix = false } = {}) {
     const out = [];
-    if (dollaro) for (const m of String(t).matchAll(DOLLARO_RE)) out.push(m[1].toLowerCase());
+    if (dollaro) for (const m of String(t).matchAll(DOLLARO_RE)) out.push(posix && m[1] !== m[1].toUpperCase() ? `${m[1]}:` : m[1].toLowerCase());
     if (percento) for (const m of String(t).matchAll(PERCENTO_RE)) out.push(m[1].toLowerCase() + (m[2] ? ':' : ''));
     return out;
   }
@@ -175,7 +180,7 @@
   // /bin/sh su Debian e Ubuntu è dash, che non conosce `$'…'`: lì `\'` chiude la stringa e il resto diventa
   // altri argomenti. Dove sh può essere dash si misurano tutte e due le letture (#1511).
   function forseDash(c) {
-    return shellPosix(c) && !c.win && c.shell !== 'bash';
+    return shellPosix(c) && !c.win && c.shell !== 'bash' && c.shell !== 'zsh';
   }
   // Senza un `\'` le due letture hanno gli stessi confini, e quella di dash è un nome con `$` e backslash letterali.
   const APICE_CHE_DASH_CHIUDE = /\$'(?:[^'\\]|\\[^'])*\\'/;
@@ -309,7 +314,7 @@
     return inerti.size ? [segnata()] : null;
   }
   // Tutti i segni interni, presi dalle loro definizioni: scritti da chi manda il comando fingerebbero un gruppo già misurato.
-  const segniInterni = () => SEGNO_GRUPPO + SEGNI_INERTI + P.SEGNI_SEPARATORI;
+  const segniInterni = () => SEGNO_GRUPPO + SEGNO_ULTIMO + SEGNI_INERTI + P.SEGNI_SEPARATORI;
   // I segni delle graffe inerti mentre si aprono le altre: `graffe` li rimette come erano.
   const SEGNI_INERTI = '';
 
@@ -337,7 +342,7 @@
       da = k + 1;
       if (cur || aperto) {
         // `%NOME%` si espande in cmd anche fra virgolette; `+%H:%M` è il formato di `date`.
-        const nomi = nomiVariabili(espande, { percento: false })
+        const nomi = nomiVariabili(espande, { percento: false, posix })
           .concat(cur.startsWith('+') ? [] : nomiVariabili(cur, { dollaro: false }));
         const variabile = nomi.some((n) => !VAR_INNOCUE.has(n)) || (powershell && variabilePowerShell(espande));
         out.push({ testo: cur, variabile, ignoto, citato, scritta });
@@ -392,13 +397,37 @@
     return out;
   }
 
-  // Dove porta un operando: `{ radice, segs }` assoluto, oppure il motivo per cui non si sa.
-  function dove(p0, c) {
+  // In sh e bash `.*`, `.?` e `.[.]` prendono anche `..`: il `..` che li segue allora sale ancora, invece di tornare al punto di prima.
+  // `c.salita`: falso dove nessun jolly è della shell, `aperte` dove le graffe lo sono già e ogni segno spaiato è una lettera.
+  const puoSalire = (s0, c) => {
+    if (c.salita === false || !s0.startsWith('.')) return false;
+    const s = c.salita === 'aperte' ? s0.replace(/[{}]|\[(?!.[^\]]*\])/g, 'x') : s0;
+    return JOLLY.test(s) && shellPosix(c) && (/\[[^\]]*\[[:.=]/.test(s) || P.combacia(s, '..', c));
+  };
+  // I posti a cui un percorso può portare, una voce per ogni valore di quei pezzi; il motivo se non si sa. `dove` ne dà uno solo.
+  const SALITE_MAX = 64;
+  function postiPossibili(p, c) {
+    const r = dove(p, c, true);
+    if (typeof r === 'string') return r;
+    const forme = r.segs.reduce((fatte, s) => (puoSalire(s, c) && fatte.length < SALITE_MAX
+      ? fatte.flatMap((f) => [s, '..', '.'].map((x) => [...f, x])) : fatte.map((f) => [...f, s])), [[]]);
+    return forme.map((segs) => ({ radice: r.radice, segs: normalizza(segs) }));
+  }
+
+  // Dove porta un operando: `{ radice, segs }` assoluto, oppure il motivo per cui non si sa. `crudo`: coi suoi `..` ancora dentro.
+  function dove(p0, c, crudo = false) {
     if (!p0) return MOTIVI.ignoto;
     // La cartella personale scritta con una variabile è la cartella personale.
-    const p = p0.replace(/^(\$env:userprofile|\$env:home|\$home|%userprofile%|%homedrive%%homepath%)(?=$|[\\/])/i, '~');
-    const nomi = nomiVariabili(p);
-    if (nomi.length) return nomi.every((n) => VAR_INNOCUE.has(n)) ? MOTIVI.ignoto : MOTIVI.variabili;
+    const posix = shellPosix(c);
+    const p = p0.replace(/^(\$env:userprofile|\$env:home|\$home|%userprofile%|%homedrive%%homepath%)(?=$|[\\/])/i, (m) => (posix && m === '$home' ? m : '~'));
+    const nomi = nomiVariabili(p, { posix });
+    if (nomi.length) {
+      if (!nomi.every((n) => VAR_INNOCUE.has(n))) return MOTIVI.variabili;
+      // Il valore non si sa, ma `\\host\$env:USERNAME` contatta quel computer comunque (#2401): piena o vuota.
+      const con = (valore) => [DOLLARO_RE, PERCENTO_RE].reduce((t, re) => t.replace(re, valore), p);
+      const vuota = (m, nome) => (MAI_VUOTE.has(nome.toLowerCase()) ? 'x' : '');
+      return [con('x'), con(vuota)].some((t) => t && dove(t, c) === MOTIVI.rete) ? MOTIVI.rete : MOTIVI.ignoto;
+    }
     // `FileSystem::x` per PowerShell è il percorso `x`: stesse regole, rete compresa (#1072).
     const prov = /^(?:microsoft\.powershell\.core\\)?filesystem::/i.exec(p);
     if (prov) return dove(p.slice(prov[0].length), c);
@@ -432,9 +461,12 @@
     // Una lettera d'unità che punta a un altro computer (`pushd \\host\x` in cmd ne crea una) è rete anche lei.
     if (c.reti && c.reti.has(r.radice)) return MOTIVI.rete;
     const segs = normalizza(r.segs);
+    const sale = r.segs.some((s, i) => puoSalire(s, c) && r.segs.indexOf('..', i) > 0);
     // Su macOS `/net/<host>` monta da solo le cartelle condivise di quel computer.
-    if (!c.win && r.radice === '/' && segs.length > 1 && segs[0] === 'net') return MOTIVI.rete;
-    return { radice: r.radice, segs };
+    const inRete = (x) => !c.win && r.radice === '/' && x.length > 1 && x[0] === 'net';
+    if (inRete(segs) || (sale && inRete(normalizza(r.segs.map((s) => (puoSalire(s, c) ? '..' : s)))))) return MOTIVI.rete;
+    if (crudo) return r;
+    return sale ? MOTIVI.ignoto : { radice: r.radice, segs };
   }
 
   function dentroCasa(r, c) {
@@ -476,6 +508,9 @@
       esiste: typeof x.esiste === 'function' ? x.esiste : null,
       gitLancia: typeof x.gitLancia === 'function' ? x.gitLancia : null,
       gitLanciaScrivendo: typeof x.gitLanciaScrivendo === 'function' ? x.gitLanciaScrivendo : null,
+      conTrattino: typeof x.conTrattino === 'function' ? x.conTrattino : null,
+      // I nomi delle variabili che i comandi trovano già nell'ambiente, null se il main non li ha detti.
+      ambiente: Array.isArray(x.ambiente) ? new Set(x.ambiente.map((n) => (x.win ? String(n).toUpperCase() : String(n)))) : null,
       documenti: null,
       // #1313 — per il costo: cosa è arrivato da fuori (cloni, scaricati), di chi l'utente si fida, se un file ha un segreto.
       segretoIn: typeof x.segretoIn === 'function' ? x.segretoIn : null,
@@ -839,8 +874,18 @@
     return false;
   }
 
-  // Livello di un comando già riconosciuto come lettura (livello 1 di base).
+  // Una parola rimessa in una riga di sh com'è arrivata al programma.
+  const sicura = (t) => /^[\w./:=@%+,-]+$/.test(t);
+  const fraApici = (t) => (sicura(t) ? t : `'${t.replace(/'/g, "'\\''")}'`);
+
+  // Livello di un comando già riconosciuto come lettura (livello 1 di base). I percorsi nati da una graffa
+  // (`cat {../../f,x}`) si misurano anche come li riceve il programma.
   function perimetroDi(raw, c) {
+    const det = perimetroScritto(raw, c);
+    const aperte = shellPosix(c) && raw.includes('{') ? graffe(argomenti(raw, c).map((a) => a.testo)) : null;
+    return aperte ? peggiore(det, perimetroScritto(aperte.map(fraApici).join(' '), c)) : det;
+  }
+  function perimetroScritto(raw, c) {
     const prog = programOf(dequote(raw));
     const args = argomenti(raw, c).slice(1);
     const testi = args.map((a) => a.testo);
@@ -909,10 +954,10 @@
 
   Object.assign(P, {
     MOTIVI, ELENCA_OGGETTI, LETTI_DAL_TUBO, SPOSTAMENTI, STAMPANO, PERCORSO_DAL_TUBO, FONTI_NOTE, CALCOLANO, CERCANO_NOME,
-    PROFILO_APERTE, JOLLY, SEGNO_GRUPPO, SEGNAPOSTO, APICE_TESTO, VIRGOLETTE_TESTO, UNO, TRE, due, tre, peggiore, costoDi, VAR_INNOCUE,
+    PROFILO_APERTE, JOLLY, SEGNO_GRUPPO, SEGNAPOSTO, SEGNO_ULTIMO, APICE_TESTO, VIRGOLETTE_TESTO, UNO, TRE, due, tre, peggiore, costoDi, VAR_INNOCUE,
     PS_IMPOSTA_AUTOMATICA_RE, PS_PARAMETRO_VARIABILE, nomiVariabili, shellPosix, forsePowerShell, forseDash, APICE_CHE_DASH_CHIUDE, graffe,
-    segniInterni, argomenti, pezzi, dove, dentroCasa, nomeNorm, nomeCorto, cartellaDa, contesto, fuoriDa, valoreDuePunti, parametro, qualeFind,
+    segniInterni, argomenti, pezzi, dove, postiPossibili, dentroCasa, nomeNorm, nomeCorto, cartellaDa, contesto, fuoriDa, valoreDuePunti, parametro, qualeFind,
     assolutoDi, perimetroDi, LETTORI, ELENCHI, ELENCHI_COL_TESTO, ELENCA_CARTELLA, operandiLettore, operandiGrep, operandiFindstr,
-    operandiSls, operandiRg,
+    operandiSls, operandiRg, sicura, fraApici,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

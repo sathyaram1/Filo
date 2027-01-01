@@ -18,6 +18,9 @@
         { testo: 'La batteria che cala, le cuffie che si collegano, la rete che cade: un simbolo te lo dice al centro dello schermo, sopra qualunque programma, e sparisce da solo mentre continui a scrivere. Su Windows prende il posto dell\'avviso del 10% da chiudere a mano. Ogni voce si spegne in Preferenze.', segnalazione: 4306, apri: 'filo://preferences/preferences.html#sec-avvisi-centro' },
         { testo: 'Su qualunque sito comincia a scrivere senza cliccare niente: in basso compare la barra per chiedere a Filo con quello che scrivi. Invio manda, Esc chiude. I tasti che il sito usa restano suoi. Col tasto destro sulla barra la togli da un sito.', segnalazione: 4303, apri: 'filo://preferences/preferences.html#sec-scrivi-ovunque' },
       ],
+      fixes: [
+        { testo: 'Su Mac e Linux Filo legge più file di fila, o passa in rassegna una cartella con un comando di più righe, senza chiederti conferma. Se una delle righe cambia qualcosa te lo chiede ancora.', segnalazione: 2401 },
+      ],
     },
     {
       version: '0.3.78', date: '2027-01-01',

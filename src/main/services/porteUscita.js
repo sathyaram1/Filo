@@ -238,6 +238,14 @@ function perimetroLettura(sender, cartella = null) {
     if (!gitScritti.has(dir)) gitScritti.set(dir, require('./terminal').gitLanciaScrivendoIn(dir));
     return gitScritti.get(dir);
   } });
+  // #2401 — se in una cartella c'è un nome che un jolly in testa a una parola può far leggere come opzione.
+  const trattini = new Map();
+  Object.defineProperty(perimetro, 'conTrattino', { value: (dir) => {
+    if (!trattini.has(dir)) trattini.set(dir, statoSulDisco(dir) !== 'cartella' || require('node:fs').readdirSync(dir).some((n) => n.startsWith('-')));
+    return trattini.get(dir);
+  } });
+  // #2401 — i nomi che i comandi trovano già nell'ambiente: assegnarne uno nella riga lo cambia per i programmi.
+  try { Object.defineProperty(perimetro, 'ambiente', { value: Object.keys(require('./terminal').ambienteDelModello()) }); } catch (_) {}
   // #3782 — i profili di PowerShell stanno nella cartella Documenti vera, che Windows può tenere in OneDrive.
   let documenti = '';
   try { documenti = require('electron').app.getPath('documents') || ''; } catch (_) {}
@@ -245,12 +253,18 @@ function perimetroLettura(sender, cartella = null) {
   return perimetro;
 }
 
-// 'file', 'cartella', null se non c'è, 'ignoto' se il disco non risponde. I percorsi di rete li scarta prima chi chiede.
+// 'file', 'cartella', null se non c'è, 'ignoto' se il disco non risponde o non fa entrare. I percorsi di rete li scarta prima chi chiede.
 function statoSulDisco(p) {
   // Un'unità che porta a un altro computer non si guarda nemmeno (#1072): resta da chiedere.
   const u = /^([A-Za-z]):/.exec(String(p || ''));
   try { if (u && require('./shell').unitaDiRete(p).includes(`${u[1].toLowerCase()}:`)) return 'ignoto'; } catch (_) { return 'ignoto'; }
-  try { return require('node:fs').statSync(p).isDirectory() ? 'cartella' : 'file'; } catch (e) {
+  const fs = require('node:fs');
+  try {
+    if (!fs.statSync(p).isDirectory()) return 'file';
+    // Una cartella in cui non si può entrare: un `cd` lì non sposta la shell.
+    fs.accessSync(p, fs.constants.X_OK);
+    return 'cartella';
+  } catch (e) {
     return e && (e.code === 'ENOENT' || e.code === 'ENOTDIR') ? null : 'ignoto';
   }
 }

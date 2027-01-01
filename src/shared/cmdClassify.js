@@ -16,6 +16,10 @@
 // sotto-comandi) esplicitamente riconosciuti come sicuri; tutto il resto è 3.
 //
 // Sicurezza by-design:
+//   • in SH, BASH e ZSH il comando diventa un albero secondo la grammatica della
+//     shell (cmdGrammatica.js) e vale il suo pezzo peggiore (cmdAlbero.js); ciò
+//     che la grammatica non legge è 3. I punti su sequenze e pipeline qui sotto
+//     valgono per PowerShell e cmd, e per ogni comando semplice dell'albero.
 //   • una SEQUENZA pura di comandi o pipeline separati da `&&`, `||` o `;` — e
 //     composta solo da pezzi a loro volta riconoscibili — prende il livello MASSIMO
 //     dei suoi pezzi. Così `cd Desktop && ls` (due letture) resta livello 1 invece
@@ -27,8 +31,8 @@
 //     shell di default su Windows è PowerShell, e lì leggere significa scrivere
 //     pipeline. Un solo segmento non riconosciuto, o uno scriptblock che
 //     potrebbe invocare qualcosa, e la pipeline resta 3.
-//   • buttare via l'uscita (`2>/dev/null`) e l'`if … fi` di sh si tolgono prima
-//     di misurare (cmdScarto.js): non cambiano cosa fa il comando.
+//   • buttare via l'uscita (`2>$null`, `2>nul`) si toglie prima di misurare
+//     (cmdScarto.js): non cambia cosa fa il comando.
 //   • background (&), redirezioni (>, >>, <), `${...}`, backtick e newline NON
 //     sono semplici sequenze: il comando non è "interamente riconoscibile" → 3,
 //     sempre. Un falso positivo qui costa solo più attrito (digitare
@@ -79,7 +83,7 @@
   // Le parti del classificatore, nell'ordine in cui si caricano (#2493): senza il loader (test, moduli che lo chiedono
   // da soli) le carica l'entrata. Sentinella: tests/unit/cmdClassifyParti.test.mjs.
   const PARTI = ['cmdBase', 'cmdOpzioniRete', 'cmdGit', 'cmdPerimetro', 'cmdDestinazioni', 'cmdRete', 'cmdElenchi', 'cmdSovrascritture', 'cmdPacchetti',
-    'cmdCosto', 'cmdPorte', 'cmdGruppi', 'cmdScarto', 'cmdPezzi', 'cmdUscita', 'cmdParoleIncerte', 'cmdRigaDiRete', 'cmdTestiRete', 'cmdDatiFilo'];
+    'cmdCosto', 'cmdPorte', 'cmdGrammatica', 'cmdGruppi', 'cmdAlbero', 'cmdCammino', 'cmdScarto', 'cmdPezzi', 'cmdUscita', 'cmdParoleIncerte', 'cmdRigaDiRete', 'cmdTestiRete', 'cmdDatiFilo'];
   if (typeof require === 'function') for (const parte of PARTI) require(`./${parte}.js`);
   const P = global.SN_CMD_PARTI;
   const {
@@ -87,15 +91,14 @@
     isVersionQuery, provaCalcola, LEVEL1, PS_PIPE_ONLY, qualeWhere, LEVEL1_MUTATES, LEVEL2, ROBOCOPY_DESTRUCTIVE_RE,
     DANGEROUS_FLAG_RE, lungaPericolosa, LUNGHE_PERICOLOSE, PS_READ, classifyDetail, fuoriDa, contesto, dove, MOTIVI,
     dentroCasa, PROFILO_APERTE, nomeNorm, CANCELLANO, GIT_READ, segniInterni, PROGRAMMI_RETE, subcommandOf, comeCmd,
-    gitChiaveInerte, gitProgrammaScritto, gitIndiceSottoComando, LEVEL1_ESEGUE, qualeFind, opzioneLunga, mascheraSeparatori, famigliaDi,
+    gitChiaveInerte, gitProgrammaScritto, gitIndiceSottoComando, LEVEL1_ESEGUE, SOLO_POSIX, qualeFind, opzioneLunga, mascheraSeparatori, famigliaDi,
   } = P;
 
   const UNO_ = { level: 1, motivo: '' };
   const tre = (motivo) => ({ level: 3, motivo });
   const due = (motivo) => ({ level: 2, motivo });
   // Le shell e chi lancia ciò che riceve; ssh e scp si collegano a un altro computer.
-  const LANCIANO = new Set(['sh', 'bash', 'zsh', 'fish', 'powershell', 'pwsh', 'cmd', 'eval', 'exec', 'sudo', 'su', 'doas']);
-  const SOLO_POSIX = new Set(['test', '[']);
+  const LANCIANO = new Set([...P.SHELL, 'eval', 'exec', 'sudo', 'su', 'doas']);
   function motivoSempreTre(prog) {
     if (CANCELLANO.has(prog)) return MOTIVI.cancella;
     if (LANCIANO.has(prog)) return MOTIVI.shell;
@@ -116,17 +119,24 @@
     // disco che si chiama come un comando fidato è un eseguibile arbitrario → 3.
     // where.exe senza percorso è il where di cmd, l'unico modo di chiamarlo da PowerShell: lo trova la stessa ricerca.
     if (eWhereExe(trimmed)) return UNO_;
-    if (!isBareName(tokens(trimmed)[0])) return tre(MOTIVI.percorso);
+    if (!isBareName(tokens(trimmed)[0]) || P.nomeConSpazi(raw)) return tre(MOTIVI.percorso);
     const blocco = () => (segmentIsRead(raw, false) ? UNO_ : tre(MOTIVI.blocco));
     // In PowerShell Where-Object e `?` sono il filtro di `where`: esegue solo il suo blocco (#2292).
     if ((prog === 'where-object' || prog === '?') && shell !== 'cmd') return blocco();
 
     if (prog === 'git') {
       const l = classifyGit(trimmed, raw);
+      // `riceve`: la riga gli passa qualcosa in ingresso (cmdAlbero.js).
+      if (l === 2 && c && c.riceve) {
+        const t = tokens(trimmed).slice(1);
+        if (!P.GIT_RICEVE_MODIFICHE.has(t[P.gitIndiceSottoComando(t)])) return tre(MOTIVI.gitRischia);
+      }
       return l === 1 ? UNO_ : l === 2 ? due(MOTIVI.gitCambia) : tre(MOTIVI.gitRischia);
     }
     if (prog === 'npm' || prog === 'pip' || prog === 'pip3') {
       const { livello, motivo } = classifyNpm(raw, c);
+      // `config edit` apre l'editor, che legge l'ingresso come fa quello di git.
+      if (livello === 2 && c && c.riceve) return tre(MOTIVI.shell);
       return livello === 1 ? UNO_ : livello === 2 ? due(MOTIVI[motivo || 'pacchetti']) : tre(MOTIVI.script);
     }
 
@@ -198,42 +208,53 @@
   // Il costo 0–4 del comando nella tabella dell'autonomia (#1313), col perché e con quello che il riquadro deve dire:
   // i file che escono, quelli che vanno nel cestino prima di partire, gli autori di cui fidarsi, cosa arriva da fuori.
   // Il livello resta quello di `classify`, per perimetro e uscita. Mai il modello: tutto dal testo e dalle sonde del main.
-  // Una riga data intera a un'altra shell (`sh -c "…"`, `cmd /c "…"`, `pwsh -Command "…"`): si misura anche quella.
-  const DENTRO_UNA_SHELL = /^\s*(?:sudo\s+)?(?:(?:\/\S*\/)?(?:sh|bash|zsh|dash|ksh)\s+(?:-[a-z]*\s+)*-[a-z]*c[a-z]*|cmd(?:\.exe)?\s+\/[ck]|(?:pwsh|powershell)(?:\.exe)?\s+(?:-\w+\s+)*-c(?:ommand)?)\s+(["'])([\s\S]*)\1\s*$/i;
-  function costoDettaglio(cmd, ctx, profondita = 0) {
+  // Le righe date a un'altra shell (`sh -c "…"`, `cmd /c "…"`, `pwsh -Command "…"`) si misurano anche loro, ovunque stiano, con la
+  // shell che le esegue (`note.interne`).
+  const INTERNE_MAX = 64;
+  function costoDettaglio(cmd, ctx, conto = { interne: 0 }) {
     const note = P.noteVuote();
     // `${HOME}` è `$HOME` per la shell: scritto così si legge dove porta.
     const c = { ...contesto(ctx), note };
     const testo = typeof cmd === 'string' ? P.senzaForme(cmd.replace(/\$\{(HOME|USERPROFILE)\}/g, '$$$1'), c) : '';
     note.risponde.push(...P.proxyNellAmbiente(testo));
-    try { note.arrivati.push(...P.scaricatiNelTubo(testo, c)); } catch (_) { /* senza, il lancio resta al costo del suo livello */ }
-    const det = classifyDetail(testo, ctx, note);
+    // In sh, bash e zsh chi cerca un programma nel testo riceve i comandi trovati dalla grammatica, uno per riga.
+    const posix = P.shellPosix(c);
+    const righe = posix ? P.righeDeiComandi(testo, c) : testo;
+    // `git apply` e `git am` scrivono i file nominati da un testo della riga.
+    // In PowerShell e cmd una modifica scritta nella riga vale già 3: è su più righe.
+    if (posix) note.scritti = () => P.testiScritti(testo, c);
+    try { note.arrivati.push(...P.scaricatiNelTubo(righe, c)); } catch (_) { /* senza, il lancio resta al costo del suo livello */ }
+    const det = classifyDetail(posix ? cmd : testo, ctx, note);
     let costo = P.costoDi(det);
     let motivo = costo === 0 ? '' : det.motivoCosto || det.motivo;
     let pezzo = (det.motivoCosto ? det.pezzoCosto : det.pezzo) || '';
     const sale = (r) => { if (r.costo > costo) { costo = r.costo; motivo = r.motivo; pezzo = r.pezzo || ''; } };
-    sale(P.redirezioni(testo, c, note));
+    // Una lettura non scrive: un `>` lì dentro è testo.
+    if (det.level > 1) sale(P.redirezioni(posix ? P.scrittureDi(testo, c) : testo, c, note));
     sale(P.scrittureNet(testo, c, note));
-    sale(P.costoScaricaELancia(testo, c));
-    sale(P.costoSpedizioniDalTesto(testo, c));
+    sale(P.costoScaricaELancia(posix ? P.righeDeiComandi(testo, c, false) : testo, c));
+    sale(P.costoSpedizioniDalTesto(righe, c));
     // Le porte d'ingresso che possono nascere senza essere nominate (#3461). Il loro perché vale più di un file sostituito.
     const porte = P.costoDellePorte(testo, c);
     if (porte.motivo === P.MOTIVI_COSTO.ingresso && motivo === P.MOTIVI_COSTO.sovrascriveIgnoto) motivo = porte.motivo;
     sale(porte);
     // Chi scrive e nomina una porta d'ingresso in un pezzo che il livello non separa (`cd ~/.ssh && echo x > k`).
     if (costo < 4 && (note.scrive || P.scriveIlDet(det))) {
-      const parole = testo.split(/[\s;&|<>()]+/).filter(Boolean);
+      const parole = (posix ? P.senzaTesti(testo, c) : testo).split(/[\s;&|<>()]+/).filter(Boolean);
       // Le chiavi che un pezzo ha solo letto (archiviate, copiate altrove) non sono una scrittura fra le chiavi. La
       // cartella dei propri programmi si nomina per lanciarli: se qualcuno ci scrive lo dice il suo pezzo.
       if (parole.some((t) => { const p = P.postoDelComando(t, c); return p && p.ingresso && !p.programmi && !note.soloLetti.has(p.assoluto); })) { costo = 4; motivo = P.MOTIVI_COSTO.ingresso; }
     }
-    const dentro = profondita < 3 ? DENTRO_UNA_SHELL.exec(testo) : null;
-    // La riga interna si legge con la shell che la esegue: `powershell -c "Set-Content …"` lanciato da cmd è PowerShell.
-    const shellInterna = !dentro ? '' : /^\s*(?:sudo\s+)?(?:pwsh|powershell)/i.test(testo) ? 'powershell' : /^\s*cmd/i.test(testo) ? 'cmd' : /^\s*(?:sudo\s+)?(?:\/\S*\/)?(?:bash|zsh)\s/i.test(testo) ? 'bash' : 'sh';
-    // Il contesto si eredita, non si copia: le sonde del main (`esiste`, gli hook di git) non sono enumerabili.
-    const ctxInterno = ctx && typeof ctx === 'object' ? Object.assign(Object.create(ctx), { shell: shellInterna }) : ctx;
-    const interno = dentro ? costoDettaglio(dentro[2], ctxInterno, profondita + 1) : null;
-    if (interno) {
+    const viste = new Set();
+    for (const { comando, ...altrove } of note.interne) {
+      const chiave = JSON.stringify([comando, altrove]);
+      if (viste.has(chiave)) continue;
+      viste.add(chiave);
+      if ((conto.interne += 1) > INTERNE_MAX) { sale({ costo: 4, motivo: MOTIVI.forma }); break; }
+      // Il contesto si eredita, non si copia: le sonde del main (`esiste`, gli hook di git) non sono enumerabili.
+      // Ciò che la riga ha scaricato è da fuori anche per la riga dentro (`curl … -o i.sh; bash -c "bash i.sh"`).
+      const arrivati = [...c.fiducia.arrivati, ...note.arrivati];
+      const interno = costoDettaglio(comando, ctx && typeof ctx === 'object' ? Object.assign(Object.create(ctx), altrove, { arrivati }) : ctx, conto);
       sale(interno);
       for (const f of interno.esce) note.esce.add(f);
       for (const f of interno.cestino) note.cestino.add(f);
@@ -347,43 +368,62 @@
     if (/^(foreach-object|foreach|%)$/.test(prog) && resto.filter((x) => !x.startsWith('-'))[0] === 'delete') return true;
     return (prog === 'powershell' || prog === 'pwsh') && resto.some((x) => PS_NASCOSTO.test(x));
   }
+  // Le virgolette di PowerShell sono queste (#2986.1); ‟ per lui è una lettera.
+  const senzaVirgolette = (s) => s.replace(/[‘-„'"`^]/g, '');
+  const PEZZI = /[;&|(){}\r\n]|\s-(?:exec|execdir|ok|okdir)\s/i;
+  const minuscole = (l) => l.map((x) => x.toLowerCase());
+  // Un comando solo, le parole com'è scritto: le opzioni di tar distinguono le maiuscole (`-I` lancia, `-i` no).
+  function pezzoCancella(scritte) {
+    let tok = minuscole(scritte);
+    // `git rebase -x "rm …"`, `git submodule foreach rm …`: il programma che git lancia da sé si guarda al posto di git.
+    while (nomeProgramma(tok[0]) === 'git') {
+      const p = gitProgrammaScritto(tok.slice(1));
+      if (!p || !p.length) break;
+      tok = p;
+    }
+    if (!tok.length) return false;
+    if (cancellaDa(tok, 0)) return true;
+    // rg e find senza le opzioni che lanciano o cancellano cercano un testo: `rg "prezzo del"` non cancella (#2986).
+    // Così tar e zip: `zip -r foto.zip "Foto del mare"` non cancella (#2986.1). Dopo un comando che git lancia da sé
+    // le parole scritte non sono più quelle del pezzo: lì tar e zip restano da guardare parola per parola.
+    if (nonLanciaAltro(tok, scritte)) return false;
+    if (CANCELLA_SENZA_PARENTESI.test(` ${tok.slice(1).join(' ')}`)) return true;
+    // Il programma può stare nel valore di un'opzione: `--script-shell=rm`, `--to-command=rm`.
+    const conValori = tok.flatMap((x, i) => (i && /^-[^=]*=./.test(x) ? [x, x.slice(x.indexOf('=') + 1)] : [x]));
+    return conValori.some((_, i) => i > 0 && cancellaDa(conValori, i));
+  }
+  // `$x = Remove-Item …`: l'assegnazione davanti non cambia il comando.
+  const paroleDi = (pezzo) => pezzo.replace(/^\s*(?:\[[\w.]+\]\s*)?\$[\w:]+\s*=\s*/, '').trim().split(/\s+/).filter(Boolean);
+  const testoCancella = (s) => CANCELLA_IN_UNO_SCRIPT.test(s.toLowerCase()) || s.split(PEZZI).some((pezzo) => pezzoCancella(paroleDi(pezzo)));
+
+  // In sh, bash e zsh si guardano i comandi trovati dalla grammatica, col nome che riceve la shell (#2401): `r\m x` cancella,
+  // «del» in un commento, in un ciclo o in un documento no. Gli argomenti contano solo per chi lancia altro.
+  function comandiCancellano({ comandi, documenti }) {
+    const inerte = ({ parole, dati }) => !!parole[0] && nonLanciaAltro(minuscole(dati), dati);
+    const cancella = (x) => {
+      if (cancellaDa(x.parole.map((p) => (p ?? '').toLowerCase()), 0)) return true;
+      if (inerte(x) && nomeProgramma(x.parole[0]) !== 'git') return false;
+      // Un programma scritto da una variabile o da un altro comando non si sa quale sia.
+      const parole = senzaVirgolette([...(x.parole[0] === null ? ['$'] : []), ...x.dati].join(' ').replace(/[;&|(){}\r\n]/g, ' '));
+      return parole.split(PEZZI).some((pezzo) => pezzoCancella(paroleDi(pezzo)));
+    };
+    const scritto = (l) => l.some((s) => testoCancella(senzaVirgolette(s)));
+    // L'indice di una variabile si calcola, e può lanciare un comando: `test -v 'a[$(rm x)]'` (#3782).
+    const indici = (l) => l.filter((s) => /\[[^\]]*(?:\$\(|`)/.test(s));
+    if (comandi.some((x) => cancella(x) || scritto(x.davanti) || scritto(indici(x.dati)))) return true;
+    return !comandi.every(inerte) && (scritto(documenti) || CANCELLA_IN_UNO_SCRIPT.test(comandi.flatMap((x) => x.dati).join(' ').toLowerCase()));
+  }
   function cancellaPerSempre(cmd, ctx) {
     if (typeof cmd !== 'string' || !cmd.trim()) return false;
+    const c = contesto(ctx);
+    if (!P.shellPosix(c)) return nelTestoCancella(P.senzaCommenti(cmd, c), c);
+    return P.comandiScritti(cmd, c).some((x) => (x ? comandiCancellano(x) : nelTestoCancella(cmd, c)));
+  }
+  function nelTestoCancella(cmd, c) {
     // Un separatore fra virgolette chiuse è un dato (#2986): resta uno spazio, perché dopo chi lancia altro ogni parola
     // può ancora essere il comando (`bash -c "ls|rm x"`), mentre dopo una lettura è testo (`Select-String "rm|del"`).
-    const senzaSeparatori = mascheraSeparatori(cmd, famigliaDi(contesto(ctx))).replace(/[-]/g, ' ');
-    // Le virgolette di PowerShell sono queste (#2986.1); ‟ per lui è una lettera.
-    const scritto = senzaSeparatori.replace(/[‘-„'"`^]/g, '');
-    const t = scritto.toLowerCase();
-    if (CANCELLA_IN_UNO_SCRIPT.test(t)) return true;
-    const PEZZI = /[;&|(){}\r\n]|\s-(?:exec|execdir|ok|okdir)\s/i;
-    // Le opzioni di tar distinguono le maiuscole (`-I` lancia, `-i` no): i pezzi si guardano anche come scritti.
-    const pezziScritti = scritto.split(PEZZI);
-    const parole = (pezzo) => pezzo.replace(/^\s*(?:\[[\w.]+\]\s*)?\$[\w:]+\s*=\s*/, '').trim().split(/\s+/).filter(Boolean);
-    for (const [n, pezzo] of t.split(PEZZI).entries()) {
-      // `$x = Remove-Item …`: l'assegnazione davanti non cambia il comando.
-      let testo = pezzo.replace(/^\s*(?:\[[\w.]+\]\s*)?\$[\w:]+\s*=\s*/, '').trim();
-      let tok = testo.split(/\s+/).filter(Boolean);
-      const tokScritti = parole(pezziScritti[n] || '');
-      // `git rebase -x "rm …"`, `git submodule foreach rm …`: il programma che git lancia da sé si guarda al posto di git.
-      while (nomeProgramma(tok[0]) === 'git') {
-        const p = gitProgrammaScritto(tok.slice(1));
-        if (!p || !p.length) break;
-        tok = p;
-        testo = p.join(' ');
-      }
-      if (!tok.length) continue;
-      if (cancellaDa(tok, 0)) return true;
-      // rg e find senza le opzioni che lanciano o cancellano cercano un testo: `rg "prezzo del"` non cancella (#2986).
-      // Così tar e zip: `zip -r foto.zip "Foto del mare"` non cancella (#2986.1). Dopo un comando che git lancia da sé
-      // le parole scritte non sono più quelle del pezzo: lì tar e zip restano da guardare parola per parola.
-      if (nonLanciaAltro(tok, tokScritti)) continue;
-      if (CANCELLA_SENZA_PARENTESI.test(testo.slice(tok[0].length))) return true;
-      // Il programma può stare nel valore di un'opzione: `--script-shell=rm`, `--to-command=rm`.
-      const conValori = tok.flatMap((x, i) => (i && /^-[^=]*=./.test(x) ? [x, x.slice(x.indexOf('=') + 1)] : [x]));
-      for (let i = 1; i < conValori.length; i++) if (cancellaDa(conValori, i)) return true;
-    }
-    return false;
+    const senzaSeparatori = mascheraSeparatori(cmd, famigliaDi(c)).replace(/[-]/g, ' ');
+    return testoCancella(senzaVirgolette(senzaSeparatori));
   }
 
   // Le righe di `git config --list --show-scope --includes`: true se una chiave locale o del worktree non è inerte
@@ -437,7 +477,8 @@
     ['programmi che Filo non conosce', ['frobnicate']],
     ['${…}', ['echo ${env:x}']],
     ['backtick', ['ls `pwd`']],
-    ['redirezioni (> <)', ['{leggi} a.txt > b.txt', '{leggi} < a.txt']],
+    ['redirezioni (>)', ['{leggi} a.txt > b.txt']],
+    ['<', ['{leggi} < a.txt']],
     ['&', ['{leggi} a.txt &']],
     ['più righe', ['{leggi} a.txt\n{leggi} b.txt']],
     ['blocchi che chiamano altri comandi', ['gci | Where-Object { Remove-Item x }']],
@@ -486,7 +527,7 @@
     // Per chi cerca dove un comando va in rete (indirizziDelComando.js): la stessa lettura delle parole e delle opzioni.
     perLaRete: () => ({
       nomi: P.NOMI_RETE, git: P.GIT_RETE, fileNegliAltri: P.FILE_NEGLI_ALTRI, opzioni: P.argomentiDiRete, contesto,
-      argomenti: P.argomenti, pezzi: P.pezziDelComando, nominaRete: P.nominaRete, nomeProgramma, nonLanciaAltro, indiceGit: gitIndiceSottoComando, gitColValore: P.GIT_GLOBALI_COL_VALORE, gitLancia: gitProgrammaScritto,
+      argomenti: P.argomenti, pezzi: P.pezziDelComando, linguaggi: P.LINGUAGGI, eInterprete: P.eInterprete, leggeLoStdin: P.leggeLoStdin, shellInterna: P.shellInterna, nominaRete: P.nominaRete, nomeProgramma, nonLanciaAltro, indiceGit: gitIndiceSottoComando, gitColValore: P.GIT_GLOBALI_COL_VALORE, gitLancia: gitProgrammaScritto,
       hostNelleLetture: P.hostNelleLetture, proxyNellAmbiente: P.proxyNellAmbiente,
     }),
     // Fuori si vede solo il livello col suo perché: il costo e le sue note li dà costoDettaglio.

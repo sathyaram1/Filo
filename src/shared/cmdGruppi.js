@@ -1,5 +1,5 @@
-// Parte di cmdClassify.js (#2493): gruppi, sottoespressioni e `if` di PowerShell (#516), variabili, cicli e righe (#1314),
-// le letture di ogni shell, la riga piatta.
+// Parte di cmdClassify.js (#2493): PowerShell, cmd e la shell che non si sa. Gruppi, sottoespressioni e `if` (#516),
+// variabili, cicli e righe (#1314), la riga piatta. sh, bash e zsh stanno in cmdAlbero.js.
 // Si registra su SN_CMD_PARTI dopo le altre parti, da cui prende al caricamento; la compone cmdClassify.js, con le regole.
 (function (global) {
   'use strict';
@@ -7,9 +7,9 @@
   const {
     TRE, unquote, SEGNAPOSTO, shellPosix, programOf, PS_READ, SPOSTAMENTI, LEVEL1, LEVEL1_MUTATES, dequote, FONTI_NOTE,
     CALCOLANO, nomiVariabili, VAR_INNOCUE, peggiore, due, MOTIVI, APICE_TESTO, VIRGOLETTE_TESTO, contesto, segniInterni,
-    forsePowerShell, PS_IMPOSTA_AUTOMATICA_RE, PS_PARAMETRO_VARIABILE, forseDash, APICE_CHE_DASH_CHIUDE, sequenzaDiTubi, UNO, classifyOneDet,
+    forsePowerShell, PS_IMPOSTA_AUTOMATICA_RE, PS_PARAMETRO_VARIABILE, sequenzaDiTubi, UNO, classifyOneDet,
     gitAltrove, dopoIlCd, segmentIsRead, LETTI_DAL_TUBO, PERCORSO_DAL_TUBO, CERCANO_NOME, argomenti,
-    parametro, ELENCA_OGGETTI, PS_PIPE_ONLY, perimetroDi, CHAIN_RE, SEGNO_GRUPPO, graffe, mascheraSeparatori, rimettiSeparatori,
+    parametro, ELENCA_OGGETTI, PS_PIPE_ONLY, perimetroDi, CHAIN_RE, SEGNO_GRUPPO, mascheraSeparatori, rimettiSeparatori,
     LEVEL1_ESEGUE, tre, calcoloVecchio,
   } = P;
   // Le forme composte di PowerShell (#1314) valgono dove la shell è di sicuro PowerShell: in sh e in cmd `"a" + x`
@@ -494,8 +494,6 @@
         out += 'Write-Output 0';
         i += a[0].length;
       } else if (/^(?:[@$]?\(|!|-not(?![\w-]))/i.test(resto) || (ps && TESTA_VALORE_RE.test(resto))) {
-        // In sh, bash e zsh `$(…)` in testa esegue come comando ciò che stampa, e `@(…)` è un nome da espandere (#2392).
-        if (shellPosix(c) && /^(?:(?:!|-not(?![\w-]))\s*)*[@$]\(/i.test(resto)) return TRE;
         const r = espressione(s, i, gruppo, ps);
         if (!r) return TRE;
         lasciato += r.lasciato;
@@ -657,16 +655,18 @@
   function classifyDetail(cmd, ctx, note = null) {
     if (typeof cmd !== 'string') return TRE;
     const c = { ...contesto(ctx), stampaLibera: true, misure: { n: 0 }, note: note || P.noteVuote() };
-    cmd = P.senzaForme(cmd, c);
     if ([...segniInterni()].some((s) => cmd.includes(s))) return TRE;
+    // In sh, bash e zsh si misura l'albero della riga (#2401); da qui in giù PowerShell, cmd e la shell che non si sa.
+    if (shellPosix(c)) return cmd.trim() ? P.misuraPosix(cmd, c) : TRE;
+    if (P.altriSpazi(cmd, c)) return TRE;
+    cmd = P.senzaForme(cmd, c);
     if (forsePowerShell(c) && PS_IMPOSTA_AUTOMATICA_RE.test(cmd)) return TRE;
     const letture = comeLaShell(cmd, c);
     if (letture == null) return TRE;
-    const contesti = forseDash(c) && APICE_CHE_DASH_CHIUDE.test(cmd) ? [c, { ...c, senzaAnsi: true }] : [c];
     const righe = psCerta(c) ? (l) => ambitiSemplici(graffeSemplici(unisciRighe(l))) : (l) => l;
-    const det = letture.flatMap((l) => contesti.map((cc) => classifica(righe(l), cc, 0))).reduce(peggiore);
+    const det = letture.map((l) => classifica(righe(l), c, 0)).reduce(peggiore);
     // Sulla riga intera: un calcolo dentro un gruppo, un tubo o una redirezione lo risolve la stessa shell (#3782).
-    return c.shell !== 'powershell' && c.shell !== 'cmd' && calcoloVecchio(cmd) ? peggiore(tre(MOTIVI.calcolo), det) : det;
+    return c.sistemaIgnoto && calcoloVecchio(cmd) ? peggiore(tre(MOTIVI.calcolo), det) : det;
   }
 
   // In una riga sola di PowerShell `$global:x` (e script, local, private, variable) legge la stessa `$x`: si misura
@@ -730,7 +730,7 @@
     return det;
   }
 
-  // Pezzi con un `$_` che non si conosce: valgono 3, e il costo di ognuno si misura lo stesso (`sudo x $_` resta 4).
+  // Pezzi con un valore che non si conosce: valgono 3, e il costo di ognuno si misura lo stesso (`sudo x $_` resta 4).
   const nonSiSa = (pezzi, c) => P.costoDeiPezzi(pezzi, c, TRE);
 
   // Un comando senza gruppi: sequenze, pipeline e comandi singoli.
@@ -749,39 +749,14 @@
       let det = UNO;
       // Una riga di soli `&&` si ferma al primo `cd` che fallisce.
       const soloE = !/;|\|\||[\r\n]/.test(mascherato);
-      // I valori si raccolgono man mano: rifare l'elenco a ogni `$_` costava il quadrato dei comandi (#1994.1).
-      const valori = new Set();
-      let primo = true;
-      let ignoto = false;
-      let misure = 0;
       for (const tubo of seq) {
         if (tubo.length > 1) {
-          const misura = tubo.some((p) => usaUltimoArg(p, c)) ? nonSiSa : classificaTubo;
-          for (const cc of cands) det = peggiore(det, misura(tubo, cc));
-          // Quale pezzo di un tubo giri nella shell stessa dipende dalla shell: `$_` e un suo `cd` dopo non si sanno.
-          primo = false;
-          ignoto = true;
+          for (const cc of cands) det = peggiore(det, classificaTubo(tubo, cc));
           if (tubo.some(sposta) && cands.every((x) => x.cwd)) cands = [...cands, { ...c, cwd: null }];
           continue;
         }
         const part = tubo[0];
-        let forme = [part];
-        if (usaUltimoArg(part, c)) {
-          misure += valori.size;
-          if (primo || ignoto || valori.size > ULTIMI_MAX || misure > MISURE_MAX) {
-            for (const cc of cands) det = peggiore(det, nonSiSa(tubo, cc));
-            ignoto = true;
-            forme = [];
-          } else forme = [...valori].map((v) => part.replace(ULTIMO_ARG_RE, () => comeParola(v)));
-        }
-        for (const f of forme) {
-          for (const cc of cands) det = peggiore(det, classifyOneDet(f, cc));
-          primo = false;
-          if (ignoto || valori.size > ULTIMI_MAX) continue;
-          const u = ultimiArgomenti(f, c);
-          if (u) u.forEach((v) => valori.add(v));
-          else ignoto = true;
-        }
+        for (const cc of cands) det = peggiore(det, classifyOneDet(part, cc));
         if (!sposta(part)) continue;
         cands = dopoIlCd(part, cands, soloE);
         if (cands.length > 8) cands = [c, { ...c, cwd: null }];
@@ -793,39 +768,8 @@
     if (!seq && CHAIN_RE.test(mascherato)) {
       return P.costoDeiPezzi(mascherato.split(/&&|\|\||[;&|\r\n]/).map(rimettiSeparatori), c, tre(motivoDeiSegni(mascherato)));
     }
-    if (usaUltimoArg(trimmed, c)) return TRE;
-
     return classifyOneDet(trimmed, c);
   }
 
-  // In sh e bash `$_` vale l'ultimo argomento del comando eseguito prima, che sceglie chi scrive la riga (#1994): si
-  // misura con ognuno dei valori che può prendere. In testa alla riga, in un tubo o da un valore ignoto non si sa.
-  // Senza contesto resta la lettura di PowerShell, dove `$_` è l'oggetto del tubo.
-  // Il SEGNAPOSTO di un gruppo comincia anch'esso con `$_`, ma non è la variabile: `(ls | wc -l)` resta una lettura (#2345).
-  const ULTIMO_ARG_RE = new RegExp(String.raw`\$_(?![\w${SEGNO_GRUPPO}])`, 'g');
-  const ULTIMI_MAX = 16;
-  // Oltre queste misure la riga chiede: ogni `$_` si misura con fino a ULTIMI_MAX comandi, e il conto gira nel main.
-  const MISURE_MAX = 4096;
-  function usaUltimoArg(s, c) {
-    return shellPosix(c) && String(s).search(ULTIMO_ARG_RE) >= 0;
-  }
-  function ultimiArgomenti(raw, c) {
-    const out = [];
-    for (const vuote of [false, true]) {
-      const args = argomenti(raw, { ...c, vuote });
-      const ultimo = args[args.length - 1];
-      if (!ultimo || ultimo.variabile || ultimo.ignoto) return null;
-      const parole = graffe(args.map((a) => a.testo));
-      if (!parole || !parole.length) return null;
-      out.push(parole[parole.length - 1]);
-      // bash toglie le parole vuote nate da graffe o da "$@" (`echo --output=x {,}` lascia `--output=x` in `$_`).
-      const piene = parole.filter(Boolean);
-      if (piene.length) out.push(piene[piene.length - 1]);
-    }
-    // Un gruppo fra gli argomenti lascia in `$_` ciò che stampa: si sa solo eseguendolo (#2392).
-    return out.some((v) => v.includes(SEGNO_GRUPPO)) ? null : out;
-  }
-  const comeParola = (v) => (/^[\w./:=@%+,-]+$/.test(v) ? v : `'${v.replace(/'/g, "'\\''")}'`);
-
-  Object.assign(P, { comeCmd, classifyDetail, famigliaDi, comeLaShell });
+  Object.assign(P, { comeCmd, classifyDetail, famigliaDi, comeLaShell, classificaTubo, nonSiSa, gruppoComeArgomento });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

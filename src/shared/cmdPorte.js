@@ -5,7 +5,7 @@
   'use strict';
   const P = global.SN_CMD_PARTI;
   const { dove, nomeNorm, argomenti, graffe, programOf, dequote, puoEssere, stileDi, dopoIlCd, atterraggi, POSANO, nomeProgramma: programma,
-    MOTIVI, PORTE, LANCIATORI } = P;
+    MOTIVI, PORTE, LANCIANO_ALTRI } = P;
   const M = P.MOTIVI_COSTO;
 
   // ── Un posto può essere una porta? ────────────────────────────────────────
@@ -15,7 +15,8 @@
   const TEMPORANEE = ['temp', 'tmp', 'tmpdir'];
   function senzaVariabiliNote(t, c) {
     const m = /^(?:\$\{(?:env:)?(\w+)\}|\$(?:env:)?(\w+)|%(\w+)%)(?=$|[\\/])/i.exec(t);
-    if (!m) return t;
+    // `$pwd` in sh, bash e zsh non è la cartella corrente.
+    if (!m || (P.shellPosix(c) && /[a-z]/.test(m[1] || m[2] || ''))) return t;
     const nome = (m[1] || m[2] || m[3]).toLowerCase();
     const nota = VARIABILI.find(([n]) => n === nome);
     const vale = nota ? nota[1] : TEMPORANEE.includes(nome) ? (c.win ? '~/AppData/Local/Temp' : '/tmp') : null;
@@ -62,6 +63,7 @@
   // ── I comandi scritti in una riga ─────────────────────────────────────────
   // Ogni comando di una riga, anche in un tubo, in un gruppo o in una sostituzione, col separatore che lo chiude. Un
   // separatore fra virgolette è testo; una sostituzione diventa `$ignoto` nel comando attorno e si legge anche da sola.
+  // In sh e bash li dà la grammatica (`inFila`, cmdAlbero.js): qui passa solo una riga che non sa leggere.
   function comandiDi(testo, c) {
     const stile = stileDi(c);
     const posix = stile === 'posix';
@@ -107,12 +109,11 @@
   }
 
   // ── Cosa apre un comando ──────────────────────────────────────────────────
-  const DAVANTI = /^(?:(?:then|do|else|elif|if|while|until|!|time)\s+|(?:\[[\w.]+\]\s*)?\$[\w:]+\s*\+?=\s*)/i;
+  const DAVANTI = new RegExp(String.raw`^(?:(?:${P.PRIMA_DI_UN_COMANDO.join('|')}|time)\s+|(?:\[[\w.]+\]\s*)?\$[\w:]+\s*\+?=\s*)`, 'i');
   const RIMANDI = /(?:\d|&)?>>?[|&]?\s*(?:"[^"]*"|'[^']*'|[^\s;&|<>()]+)|<\s*(?:"[^"]*"|'[^']*'|[^\s;&|<>()]+)/;
   // Un `>` fra virgolette non è una redirezione: `curl -w '%output{>>.bashrc}'` è curl che ci scrive.
   const RIMANDI_O_TESTO = new RegExp(String.raw`("(?:[^"\\]|\\.)*"|'[^']*')|${RIMANDI.source}`, 'g');
   const senzaRimandi = (t) => t.replace(RIMANDI_O_TESTO, (_, testo) => testo || ' ');
-  const PER_OGNI = new Set(['xargs', 'find', 'fd', 'parallel', '%', 'foreach-object']);
   const scaricano = (prog) => prog === 'curl' || prog === 'wget';
 
   // Il programma che scrive davvero: dopo `VAR=x`, dopo chi ne lancia un altro (`env`, `nice -n 5`), dopo `xargs` e `-exec`.
@@ -120,7 +121,7 @@
     let i = 0;
     while (i < testi.length - 1 && /^\w+=/.test(testi[i])) i += 1;
     const prog = programma(testi[i]);
-    if (!LANCIATORI.has(prog) && !PER_OGNI.has(prog)) return i;
+    if (!LANCIANO_ALTRI.has(prog)) return i;
     const k = testi.findIndex((t, j) => j > i && (POSANO.has(programma(t)) || scaricano(programma(t))));
     return k < 0 ? i : k;
   }
@@ -193,16 +194,23 @@
   }
 
   const CARTELLE_MAX = 8;
-  function porteAperte(testo, c, lavoro, prof = 0) {
+  // `riga`: il testo, o la lista di comandi che la grammatica ha già letto.
+  function porteAperte(riga, c, lavoro, prof = 0) {
     if (prof > 8 || lavoro.passi <= 0) return 'ignoto';
-    const chiave = `${P.chiaveCwd(c)}\n${testo}`;
-    if (!lavoro.letti.has(chiave)) lavoro.letti.set(chiave, leggiRiga(testo, c, lavoro, prof));
-    return lavoro.letti.get(chiave);
+    if (!lavoro.letti.has(riga)) lavoro.letti.set(riga, new Map());
+    const perCartella = lavoro.letti.get(riga);
+    const qui = P.chiaveCwd(c);
+    if (!perCartella.has(qui)) {
+      lavoro.passi -= riga.length;
+      const letture = typeof riga !== 'string' ? [P.inFila(riga)]
+        : stileDi(c) === 'posix' ? P.comandiInFila(riga, c).map((l) => l || comandiDi(riga, c)) : [comandiDi(riga, c)];
+      const esiti = letture.map((l) => leggiRiga(l, c, lavoro, prof));
+      perCartella.set(qui, esiti.includes('ingresso') ? 'ingresso' : esiti.includes('ignoto') ? 'ignoto' : '');
+    }
+    return perCartella.get(qui);
   }
 
-  function leggiRiga(testo, c, lavoro, prof) {
-    lavoro.passi -= testo.length;
-    const { comandi, interni } = comandiDi(testo, c);
+  function leggiRiga({ comandi, interni }, c, lavoro, prof) {
     // Finché nel suo gruppo ci sono solo `&&`, quello che segue un `cd` parte solo se il `cd` è riuscito.
     const soloE = (k) => {
       if (comandi[k].sep !== '&&') return comandi[k].sep === '' || comandi[k].sep === ')';
@@ -259,5 +267,56 @@
     return esiti.includes('ignoto') ? { costo: 4, motivo: M.metaIgnota } : { costo: 0, motivo: '' };
   }
 
-  Object.assign(P, { puoAprire, costoDellePorte, daiProgrammi });
+  // ── Una modifica data a git nella riga ────────────────────────────────────
+  // I file che una modifica nomina, in ogni forma che git legge. Quanti pezzi in testa al nome toglie dipende da `-p`, dalla
+  // cartella e dalla forma: si tengono tutte le code.
+  const NOMINA_UN_FILE = /^[ \t]*(\+\+\+|---|(?:rename|copy) (?:from|to|old|new)|diff --git)[ \t]+(.+)$/gm;
+  function fileDellaModifica(testi) {
+    const out = new Set();
+    const metti = (nome) => {
+      // Fra virgolette git scrive i caratteri in ottale; un jolly o una tilde lì sono lettere.
+      const t = nome.replace(/^"|"$/g, '').replace(/\\([0-7]{3})/g, (_, n) => String.fromCharCode(parseInt(n, 8))).replace(/[*?[\]{}]/g, '_');
+      if (t === '/dev/null') return;
+      if (/^(?:\/|[A-Za-z]:)/.test(t)) out.add(t);
+      const segs = t.split('/');
+      segs.forEach((_, i) => { const coda = segs.slice(i).join('/'); if (coda) out.add(`./${coda}`); });
+    };
+    for (const t of testi) {
+      for (const [, tipo, resto] of t.replace(/\\[rn]/g, '\n').replace(/\r/g, '').matchAll(NOMINA_UN_FILE)) {
+        // Dopo il nome può esserci una data.
+        if (tipo !== 'diff --git') { metti(resto.split('\t')[0].replace(/ +\d{4}-\d\d-\d\d.*$/, '').trim()); continue; }
+        // Una modifica binaria ha solo questa riga: due nomi uguali, anche con degli spazi dentro.
+        for (const nome of resto.match(/"(?:[^"\\]|\\.)*"|\S+/g)) metti(nome);
+        metti(resto.slice(Math.ceil(resto.length / 2)).trim());
+      }
+    }
+    return out;
+  }
+
+  // Quanto vale `git apply` o `git am` se la modifica sta nella riga: il suo testo dice quali file scrive, quindi almeno 3, e 4
+  // se uno può essere una porta. `cartelle`: da dove git può partire. null se la riga non ne porta una.
+  function costoDellaModifica(resto, cartelle, c) {
+    const { note } = c;
+    if (!note || !note.scritti) return null;
+    if (!note.modifica) { const { testi, documento } = note.scritti(); note.modifica = { documento, file: fileDellaModifica(testi), esiti: new Map() }; }
+    const { modifica } = note;
+    if (!modifica.documento && !modifica.file.size) return null;
+    const k = resto.findIndex((t) => /^--di[a-z]*(?:=|$)/.test(t));
+    const sotto = k < 0 ? '' : resto[k].includes('=') ? resto[k].slice(resto[k].indexOf('=') + 1) : String(resto[k + 1] || '');
+    let esito = '';
+    for (const da of cartelle) {
+      // Un ciclo ripete le stesse cartelle.
+      const chiave = `${P.chiaveCwd(da)}\n${sotto}`;
+      if (!modifica.esiti.has(chiave)) {
+        const esiti = new Set();
+        for (const f of modifica.file) { esiti.add(puoAprire(sotto ? `${sotto.replace(/\/+$/, '')}/${f}` : f, da)); if (esiti.has('ingresso')) break; }
+        modifica.esiti.set(chiave, esiti.has('ingresso') ? 'ingresso' : esiti.has('ignoto') ? 'ignoto' : '');
+      }
+      const e = modifica.esiti.get(chiave);
+      if (e === 'ingresso' || (e && !esito)) esito = e;
+    }
+    return esito ? { costo: 4, motivo: esito === 'ingresso' ? M.ingresso : M.metaIgnota } : { costo: 3, motivo: MOTIVI.scriveFile };
+  }
+
+  Object.assign(P, { puoAprire, costoDellePorte, costoDellaModifica, daiProgrammi });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

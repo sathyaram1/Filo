@@ -194,9 +194,9 @@ test('LEGGI_DOCUMENTO: stesso perimetro del terminale', () => {
 });
 
 test('#587 giro 11 — scritture equivalenti del percorso non aggirano il perimetro', () => {
-  // bash `$'…'`/`$"…"`: il $ è prefisso di quoting, la stringa torna com'è.
+  // bash `$'…'`: il $ è prefisso di quoting, la stringa torna com'è. `$"…"` chiede sempre: la traduzione può eseguire un comando (#2401).
   assert.equal(lvl("cat $'.ssh/config'", LINUX), 2);
-  assert.equal(lvl('cat $".ssh/config"', LINUX), 2);
+  for (const cmd of ['cat $".ssh/config"', 'git diff --no-index $".ssh/config" a.txt', 'cat $"nota di spesa.txt"']) assert.equal(lvl(cmd, LINUX), 3, cmd);
   assert.equal(lvl("cat $'.config/Filo/storage.json'", LINUX), 2);
   assert.equal(lvl("head $'.ssh/id_rsa'", LINUX), 2);
   assert.equal(lvl("cd $'.ssh' && cat config", LINUX), 2);
@@ -262,11 +262,14 @@ test('#1511 — il perimetro legge `$\'…\'` e i backslash come sh e bash', () 
 
   // Escape sconosciuti, NUL e byte che non sono UTF-8: il percorso non si sa.
   for (const cmd of ["cat $'\\qnota.txt'", "cat ~/$'\\x00'nota.txt", "cat $'\\xffnota.txt'", "cat $'\\xnota.txt'",
-    "cat $'\\unota.txt'", "cat $'\\U110000'", "cat $'\\ud800'", "cat $'nota.txt"]) {
+    "cat $'\\unota.txt'", "cat $'\\U110000'", "cat $'\\ud800'"]) {
     const d = det(cmd, LINUX);
     assert.equal(d.level, 2, cmd);
     assert.match(d.motivo, /non si sa prima quali file leggerà/, cmd);
   }
+
+  // Una stringa che non si chiude non si legge.
+  assert.equal(lvl("cat $'nota.txt", LINUX), 3);
 
   // Le stesse scritture per un file visibile restano libere.
   assert.equal(lvl("cat $'nota\\x20di\\x20spesa.txt'", LINUX), 1);
@@ -277,7 +280,6 @@ test('#1511 — il perimetro legge `$\'…\'` e i backslash come sh e bash', () 
   assert.equal(lvl('cat "Documenti/nota \\"vecchia\\".txt"', LINUX), 1);
   assert.equal(lvl("echo $'\\xff'", LINUX), 1, 'echo stampa e basta');
   assert.equal(lvl("grep $'ciao\\tmondo' note.txt", LINUX), 1);
-  assert.equal(lvl('cat $"nota di spesa.txt"', LINUX), 1);
   assert.equal(lvl("echo '$HOME'", LINUX), 1);
   assert.equal(lvl("echo $'$HOME'", LINUX), 1, 'dentro `$\'…\'` il `$` non si espande');
 });
@@ -285,7 +287,7 @@ test('#1511 — il perimetro legge `$\'…\'` e i backslash come sh e bash', () 
 test('#1511 — git, cd e le altre shell misurano gli stessi percorsi', () => {
   // git apre i file di `--no-index` come cat: stessa lettura degli argomenti.
   for (const cmd of ["git diff --no-index $'.ssh/config' a.txt", "git diff --no-index ~/$'\\x2essh'/config a.txt",
-    'git diff --no-index ~/.\\ssh/config a.txt', 'git diff --no-index $".ssh/config" a.txt']) {
+    'git diff --no-index ~/.\\ssh/config a.txt']) {
     assert.equal(lvl(cmd, LINUX), 2, cmd);
   }
   assert.equal(lvl('git diff --no-index "Documenti/a b.txt" Documenti/c.txt', LINUX), 1);

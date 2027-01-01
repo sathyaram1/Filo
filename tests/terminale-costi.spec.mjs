@@ -142,6 +142,27 @@ test('la cartella Documenti dei moduli di PowerShell è quella che dice il siste
   expect((await esegui(app, action)).needsConfirm, 'lì dentro parte da solo').toBe(3);
 });
 
+test('una variabile che i programmi ricevono già dal sistema, assegnata in un comando, chiede', async ({ app, openTab }) => {
+  test.skip(process.platform === 'win32', 'serve una shell posix');
+  await openTab('filo://newtab/');
+  await app.evaluate(() => { process.env.strumentodiprova = 'x'; });
+  const leggo = (nome) => ({ type: 'ESEGUI_COMANDO', comando: `${nome}=./x; node --version`, spiegazione: 'Leggo la versione' });
+  expect((await esegui(app, leggo('strumentodiprova'))).needsConfirm || 0, 'è già nel suo ambiente').toBeGreaterThanOrEqual(2);
+  expect((await esegui(app, leggo('altronome'))).needsConfirm || 0, 'un nome suo non cambia niente').toBe(0);
+});
+
+test('un asterisco parte da solo, e chiede dove un file col trattino diventerebbe un\'opzione', async ({ app, openTab }) => {
+  test.skip(process.platform === 'win32', 'serve una shell posix');
+  await openTab('filo://newtab/');
+  const dir = cartellaTemporanea('filo-2401-trattino-');
+  writeFileSync(path.join(dir, 'a.txt'), 'x');
+  await esegui(app, { type: 'ESEGUI_COMANDO', comando: `cd "${dir}"`, spiegazione: 'Entro nella cartella' });
+  const misuro = { type: 'ESEGUI_COMANDO', comando: 'du -sh *', spiegazione: 'Misuro i file' };
+  expect((await esegui(app, misuro)).needsConfirm || 0, 'nomi qualunque').toBe(0);
+  writeFileSync(path.join(dir, '--files0-from=a.txt'), 'x');
+  expect((await esegui(app, misuro)).needsConfirm || 0, 'un nome che è un\'opzione').toBeGreaterThanOrEqual(2);
+});
+
 test('scritto a mano: col sì il file sostituito passa dal cestino, e con un nome sbagliato resta al suo posto', async ({ app }) => {
   const dir = cartellaTemporanea('filo-1313-mano-');
   const nuovo = path.join(dir, 'bozza.txt');
