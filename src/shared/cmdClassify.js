@@ -455,7 +455,7 @@
     const ctx = { shell: s, win, cwd: casa, home: casa };
     const v = { ...PER_SHELL[s], casa, sep: win ? '\\' : '/' };
     const riempi = (cmd) => cmd.replace(/\{(\w+)\}/g, (_, k) => v[k]);
-    // Le frasi seguono il costo (#1313): fino a 1 parte da solo, 2 chiede un clic, da 3 la parola dopo una lettura.
+    // Le frasi seguono il costo (#1313) a livello Normale (#4501): fino a 1 parte, 2 lo guarda il guardiano, da 3 chiede.
     const gradino = (cmd) => { const k = costoDettaglio(cmd, ctx).costo; return k <= 1 ? 1 : k === 2 ? 2 : 3; };
     const vale = (esempi, prova) => esempi.every((e) => prova(gradino(riempi(e))));
     const frasi = (regole, prova) => regole.filter(([, esempi]) => vale(esempi, prova)).map(([f]) => f);
