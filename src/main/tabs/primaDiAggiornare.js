@@ -45,7 +45,7 @@ class PrimaDiAggiornare {
     for (const t of [...this.tabs].sort((a, b) => (b.id === avvisava) - (a.id === avvisava))) {
       const wc = t.view && t.view.webContents;
       if (t.isInternal || t._rinviata || !vivo(wc) || wc.isCrashed()) continue;
-      const risposte = await Promise.all(wc.mainFrame.framesInSubtree.map((f) => Promise.race([
+      const risposte = await Promise.all(wc.mainFrame.framesInSubtree.filter(riquadroArrivato).map((f) => Promise.race([
         f.executeJavaScript(AVVISA, false).catch(() => false), attesa(2000, f === wc.mainFrame ? 'muta' : false),
       ])));
       if (risposte.includes(true)) { this._avvisava = t.id; return t; }
