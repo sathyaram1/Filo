@@ -177,8 +177,8 @@ async function leggi({ scaricamenti = '' } = {}) {
     l.bios = (parte(u, 'bios') || {}).data || null;
     l.consumi = lista(u, 'consumi').map((c) => ({ nome: File.nomeProcesso(c.nome), memoria: c.memoria }));
     l.batteria = await require('../comandiSistema').eseguiScript('bat-salute', {}).then((b) => {
-      const [piena, nuova] = [Number(b.primo('piena')), Number(b.primo('progetto'))];
-      return piena > 0 && nuova > 0 ? Math.min(100, Math.round((piena / nuova) * 100)) : null;
+      const s = globalThis.SN_BATTERIA.salute(require('../batteriaSistema').saluteWindows(b));
+      return s ? s.percento : null;
     }).catch(() => null);
     if (scaricamenti) l.file.push(...await prova('installatori', () => File.installatori(scaricamenti, lista(u, 'scaricati'), grezzi)));
   } else {
