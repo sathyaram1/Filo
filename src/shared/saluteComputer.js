@@ -241,6 +241,7 @@
     return {
       parla: r.parla === true, frase: inRiga(r.frase, 600), avvii: buoni,
       rari: (Array.isArray(r.rari) ? r.rari : []).map(String).filter((id) => inst.has(id)),
+      aggressivi: (Array.isArray(r.aggressivi) ? r.aggressivi : []).map(String).filter((id) => prog.has(id)),
     };
   }
   function inRiga(v, max) {
