@@ -135,7 +135,7 @@ test('un driver scaricato con la firma di un altro non si installa', async () =>
   computer({ offerte: offerte({ windows: [], driver: [], nvidia }), installati: [], esiti: { prepara: { ok: true, firma: { stato: 'Valid', firmatario: 'Driver Booster Ltd' } } } });
   assert.match((await giro()).resoconto, /la firma non è quella del produttore/);
   assert.deepEqual(c.passi, ['ripristino', 'prepara:n-56636']);
-  computer({ offerte: offerte({ windows: [], driver: [], nvidia }), installati: [], esiti: { prepara: { ok: true, firma: { stato: 'Valid', firmatario: 'NVIDIA Corporation' } } } });
+  await altroComputer({ offerte: offerte({ windows: [], driver: [], nvidia }), installati: [], esiti: { prepara: { ok: true, firma: { stato: 'Valid', firmatario: 'NVIDIA Corporation' } } } });
   const g = await giro();
   assert.equal(c.passi.at(-1), 'n-56636');
   // Dal resoconto si torna al driver di prima.
