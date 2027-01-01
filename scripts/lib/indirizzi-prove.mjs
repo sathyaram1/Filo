@@ -11,9 +11,9 @@ import { fileURLToPath } from 'node:url';
 const delMain = (nome) => createRequire(import.meta.url)(`../../src/main/${nome}`);
 
 const PACCHETTO = /[\\/](?:preload-pacchetto|generato)[\\/]([\w-]+\.js)$/;
-// Le righe che `componi` di preloadPacchetto.js mette davanti a un modulo e a un testo.
-const MODULO = /^"\/(src\/[^"]+\.js)": function \(exports/;
-const TESTO = /^"\/(src\/[^"]+)": "/;
+// Ciò che Electron mette davanti a un modulo che il preload di una pagina di Filo chiede con require (Module.wrapper, in
+// lib/renderer/init.ts): gli offset registrati lo contano, e una funzione risultava qualche riga più giù.
+const INVOLUCRO = '(function (exports, require, module, __filename, __dirname, process, global, Buffer) { return function (exports, require, module, __filename, __dirname) { '.length;
 
 /** Gli inizi di riga di un testo, per passare da un offset alla riga (da 1). */
 export function iniziDiRiga(testo) {
