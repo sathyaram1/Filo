@@ -204,7 +204,7 @@
         // In un documento bash tiene la barra davanti a una virgoletta, dash la toglie.
         const dentro = s.slice(this.i + 1, f).replace(citato ? /\\([\\$`"])/g : /\\([\\$`])/g, (_, ch) => (ch === '"' && documento ? no(MOTIVI.accento) : ch));
         this.i = f + 1;
-        sostituzione(tutto(this.interno(dentro)));
+        sostituzione(tutto(this.interno(dentro, true)));
         return;
       }
       if (this.vede('$((')) {
