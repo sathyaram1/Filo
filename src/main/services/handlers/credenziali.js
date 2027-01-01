@@ -14,11 +14,9 @@ const Porta = require('../portaPassword');
 
 const K = globalThis.SN_CAMPO_CREDENZIALI;
 const VIETATO = { ok: false, code: 'forbidden', error: 'forbidden' };
-// Decine di migliaia di righe ci stanno larghe; oltre non è un elenco di password.
-const CSV_MAX = 20 * 1024 * 1024;
 const COPIA_MS = 60 * 1000;
 
-const nomeDi = globalThis.SN_CSV_PASSWORD.nomeDelSito;
+const { nomeDelSito: nomeDi, troppoPesante } = globalThis.SN_CSV_PASSWORD;
 
 // Quello che la pagina mostra senza che nessuno chieda un segreto.
 function riga(tipo, x) {
