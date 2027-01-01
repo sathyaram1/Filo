@@ -1009,7 +1009,8 @@
     const dalSitoStesso = tipo === 'SCRIVI_NELLA_PAGINA' && action._hostArrivo ? fonteDallaPagina(action._hostArrivo) : '';
     let riscritto = false;
     for (const x of candidati) {
-      if (!esce(x.valore, x.regola, u, true) ? !spedito(x) : suo(x)) continue;
+      const scritto = esce(x.valore, x.regola, u, true);
+      if (!scritto ? !spedito(x) : suo(x)) continue;
       if (scritte && esce(x.valore, x.regola, scritte)) continue;
       if (x.regola === 'codice' && dalSitoStesso && x.fonte === dalSitoStesso) { riscritto = true; continue; }
       return ferma(x.regola, x.fonte);
