@@ -100,7 +100,7 @@
         k = j;
       } else {
         out += ch;
-        parola = /[\s;|({]/.test(ch) ? '' : parola + ch;
+        parola = INIZIA_PAROLA.test(ch) ? '' : parola + ch;
       }
     }
     return out;
