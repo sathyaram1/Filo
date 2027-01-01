@@ -206,6 +206,22 @@ test('#2401 — un ciclo o una condizione valgono i comandi che contengono: pass
   liberi(bash, ['cat <<E\n$(ls ~)\nE', 'cat <<E\n$(cd ~; cat a.txt)\nE', "cat <<'E'\n$(cat ~/.config/*/s)\nE", 'LC_ALL=$(date) env']);
 });
 
+test('#2401 — un cambio di cartella, un jolly o un valore incerto non portano alle chiavi senza farsi vedere', () => {
+  const posix = ['sh', 'bash'].map((shell) => ({ ...LINUX, shell, cwd: '/home/mario/proj' }));
+  for (const ctx of posix) {
+    // Ogni giro di un ciclo parte dalla cartella dove l'ha lasciata il giro prima.
+    fermi(ctx, ['for d in .. .config Filo; do cd "$d"; done; cat storage.json', 'for d in .. .config; do cd "$d"; done; cat */storage.json', 'for d in a b; do cd ..; done; cat mario/.config/*/storage.json',
+      'i=0; while test $i != 000; do cd ..; i=0$i; done; cat mario/.config/*/storage.json', '(cd ..; cat $x.c*/F*/*)', 'ls | while read x; do cat ../.`true`config/F*/s*; done', 'cd ~/.config; false && cd ~/proj; cat F*/s*']);
+    // Un pezzo che la shell può non eseguire, e un jolly che può valere la cartella sopra.
+    fermi(ctx, ['z=.config; y=~/$z; { y=src; } <manca; cat $y/Filo/storage.json', 'cat .*./.c*/F*/*']);
+    const esiste = (p) => (/^\/home\/mario\/proj(\/[ab])?\/?$/.test(p) ? 'cartella' : null);
+    liberi({ ...ctx, esiste }, ['for d in a b; do cd "$d"; git status; cd ..; done', 'for d in a b; do (cd $d && grep -r foo .); done', 'for f in ~/*; do ls "$f"; done']);
+  }
+  fermi(posix[1], ['for f in {~/.config/*/storage.json,a}; do cat "$f"; done', 'for f in {..,a}/.config/*/storage.json; do cat $f; done']);
+  fermi(MAC, ['cat .*./../Users/mario/Library/Application*/Filo/storage.json']);
+  fermi(WIN, ['echo a\ufeff#;cat ~/AppData/Roaming/F*/storage.json', 'echo a\u0085#;cat ~/AppData/Roaming/F*/storage.json']);
+});
+
 test('le dimensioni delle cartelle si chiedono anche con la cartella dati nel conto: du non legge i file', () => {
   liberi(LINUX, ['du -sh ~/*', 'du -sh ~/* | sort -h', 'du -ah ~ | sort -h | tail', 'du -sh ~/.config/*',
     'du -ah | sort -rh | head -20']);
