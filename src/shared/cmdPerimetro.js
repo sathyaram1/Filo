@@ -130,7 +130,7 @@
     'psversiontable', 'pshome', 'pid', 'host', 'psculture', 'psuiculture', 'iswindows', 'islinux', 'ismacos',
   ]);
   const MAI_VUOTE = new Set(['home', 'userprofile', 'username', 'user', 'pwd']);
-  const DOLLARO_RE =/\$(?:env:)?([A-Za-z_]\w*)/gi;
+  const DOLLARO_RE = /\$(?:env:)?([A-Za-z_]\w*)/gi;
   // In PowerShell `$temp` non è `$env:TEMP`: è una variabile qualsiasi, che un comando di lettura della stessa riga
   // imposta con -OutVariable (#1994). Senza `env:` è nota solo un'automatica; `@nome` passa la variabile a pezzi.
   const PS_AUTOMATICHE = new Set(['home', 'pwd', 'null', 'true', 'false', '_', 'psitem']);
