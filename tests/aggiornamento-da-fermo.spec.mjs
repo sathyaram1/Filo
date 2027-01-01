@@ -149,15 +149,16 @@ const SCELTE = [
   ['un file scelto', MODULO('<input type="file" id="x">'), (p) => p.locator('#x').setInputFiles({ name: 'cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') })],
   ['la risposta di un passo prima', MODULO('<select id="x"><option>Scegli<option>Roma</select><button type="button" id="poi" onclick="this.form.innerHTML=\'<p>Passo due</p>\'">Avanti</button>'),
     async (p) => { await freccia(1)(p); await p.locator('#poi').click(); }],
-  ['un disegno che la pagina dice non salvato', '<title>Disegno</title><canvas id="x" width="300" height="200"></canvas><script>x.onclick=()=>{onbeforeunload=()=>"Perderai il disegno"}</script>', clic, 'non-salvato'],
-]) {
-  test(`ferma l'aggiornamento: ${cosa}`, async ({ app, openTab, testServer }) => {
-    const p = await testServer.openReady(openTab, html);
-    expect(await impedimento(app)).toBe(null);
-    await gesto(p);
-    await expect.poll(() => impedimento(app), { timeout: 10_000 }).toBe(`${codice} ${p.url()}`);
-  });
-}
+  ['un lavoro che la pagina dice non salvato', '<title>Disegno</title><div id="x">Disegna</div><script>x.onclick=()=>{onbeforeunload=()=>"Perderai il disegno"}</script>', clic, 'non-salvato'],
+  // Ciò che la pagina tiene per sé, in un comando disegnato da lei.
+  ['data presa dal calendario della pagina', MODULO('<input id="d" readonly><b id="x">12</b><script>x.onclick=()=>{d.value="12/03/1990"}</script>'), clic],
+  ['quantità cambiata col «+»', MODULO('<input type="number" id="n" value="1"><button type="button" id="x">+</button><script>x.onclick=()=>{n.value=+n.value+1}</script>'), clic],
+  ['risposta disegnata come pulsante', '<h1>Quali sintomi hai?</h1><button id="x" aria-pressed="false" onclick="this.setAttribute(\'aria-pressed\',\'true\')">Febbre</button>', clic],
+  ['riquadro scelto in un modulo', MODULO('<div id="x" onclick="this.classList.add(\'scelto\')">Pro</div>'), clic],
+  ['quiz a passi', '<h1 id="q">Domanda 1</h1><button id="x" onclick="q.textContent=\'Domanda 2\'">Roma</button>', clic],
+  ['firma', MODULO('<canvas id="x" width="300" height="100"></canvas>'), trascina(100, 40)],
+  ['elenco riordinato trascinando', '<ul id="l"><li id="x">a<li>b</ul><script>x.onpointerdown=()=>{onpointerup=()=>l.append(x)}</script>', trascina(0, 30)],
+];
 
 // I pezzi che i siti si costruiscono da sé, e un'immagine o un allegato che non passa da un campo.
 const COMPONENTE = (modo, dentro) => `<div id="h"></div><script>h.attachShadow({mode:'${modo}'}).innerHTML='${dentro}'</script>`;
