@@ -195,6 +195,24 @@ test('una modifica data a git nella riga vale i file che scrive: le chiavi e l\'
   for (const ctx of POSIX) for (const f of ['b/src/a.js', 'b/src/$id.[x].tsx']) assert.equal(costo(doc('git apply', `${nuovo(f)}\n+cp x ~/.bashrc > y`), ctx), 3, f);
 });
 
+test('un testo dato a un comando che apre l\'editor chiede: vi e vim eseguono i comandi che ci trovano', () => {
+  const E = "<<'E'\n:!touch x\n:q!\nE";
+  const git = ['commit', '-C src commit', 'commit -a', 'tag -a v1', 'tag -s v1', 'notes add', 'merge --edit x', 'add -e', 'add -p', 'branch --edit-description', 'revert HEAD', 'cherry-pick -e a', 'config --edit',
+    'commit --file=- -e', 'commit --file=- --edit', 'commit -p --file=-', 'commit --trailer -F -', 'commit -- --file=-'].map((x) => `git ${x}`);
+  for (const comando of [...git, 'npm config edit', 'pip config edit']) {
+    chiedono(POSIX, [`${comando} ${E}`, `${comando} < f`, `{ ${comando}; } ${E}`, `(${comando}) < f`, `cat f | ${comando}`, `cat f | { ${comando}; }`, `if ls; then ${comando}; fi ${E}`, `{ ls && { ${comando}; }; } ${E}`]);
+    chiedono([bash], [`${comando} <<< ':!touch x'`]);
+  }
+  chiedono(POSIX, [`x=commit; git $x ${E}`, `echo commit; git $_ ${E}`]);
+  chiedono([powershell, cmd], ['git commit < f', 'echo x | git commit', 'echo x | git branch --edit-description']);
+  // Un profilo della shell nominato lì dentro torna a contare.
+  cancellano(POSIX, ["git commit <<'E'\n:!cp x ~/.bashrc\nE", "{ git commit; } <<'E'\n:!cp x ~/.bashrc\nE"]);
+  // Un testo che git legge come dato, o nessun testo, resta una scrittura come le altre.
+  const due = ["git commit --file=- <<'E'\ncp x ~/.bashrc\nE", `git commit -a --file - ${E}`, `git tag -a v1 --file=- ${E}`, 'git add --pathspec-from-file=- < f', 'git commit', 'git apply < f', 'git commit < /dev/null'];
+  valgono(POSIX, due, (l) => l === 2, 2);
+  libere(POSIX, [`git log ${E}`, 'git branch < f']);
+});
+
 test('un comando scritto dopo un conto fra parentesi si vede, e non apre le chiavi di Filo', () => {
   const forme = (c) => [`echo "$(((1)) && ${c})"`, `cat <<E\n$(((1)) && ${c})\nE`, `x="$(((1)) ; ${c})"; echo "$x"`];
   chiedono(POSIX, [...forme('rm x'), ...forme('cat a.txt')]);
