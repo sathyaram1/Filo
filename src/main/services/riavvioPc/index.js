@@ -365,27 +365,50 @@ async function chiudiTutto(mia) {
     await _dip.pausa(_dip.adesso() - inizio < 30 * 1000 ? PASSO_MS : PASSO_LUNGO_MS);
     if (mia !== corsa) return;
   }
-  await riavvia(mia, { f: vivo.f, rit: vivo.rit, programmi: vivo.programmi });
+  let { programmi } = vivo;
+  if (programmi.some((g) => g.senza > 0 && !g.resta)) {
+    const { recenti } = await _dip.ritorno();
+    if (mia !== corsa) return;
+    programmi = R().conSalvati(programmi, [...vivo.viste.values()], recenti, recenti.filter((d) => !vivo.recenti.includes(d)));
+  }
+  await riavvia(mia, { f: vivo.f, rit: vivo.rit, programmi });
 }
 
 /** «Lascia stare»: chi era già stato chiuso si riapre. */
 async function lascia() {
   await carica();
-  const { fase, programmi } = vivo;
+  const { fase, programmi, chiuso } = vivo;
   if (fase === 'riavvio') return no('Il PC si sta già riavviando.');
   riposa();
   if (!st.aspettaDa) await togliAvviso(CARTA);
   _dip.annuncia();
-  if (['chiusura', 'attende', 'ferma'].includes(fase)) await riapriChiusi(programmi);
+  if (chiuso) await riapriChiusi(programmi);
   return { ok: true };
 }
 const chiavi = (finestre) => new Set(R().programmi(finestre, []).map((g) => g.chiave));
+// Chi ha appena ricevuto la X può metterci qualche secondo ad andarsene: si riguarda per un po', mentre l'utente fa altro.
+const GIRI_DI_CODA = 6;
 async function riapriChiusi(programmi) {
-  if (!programmi.length) return;
-  const { finestre } = await _dip.finestre();
-  if (!finestre) return;
-  const ci = chiavi(finestre);
-  for (const g of programmi) if (!ci.has(g.chiave)) await _dip.riapri(g);
+  const mia = corsa;
+  let restano = programmi;
+  const giroDiCoda = async () => {
+    const { finestre } = await _dip.finestre();
+    if (!finestre) return;
+    for (const g of restano) {
+      const manca = R().daRiaprire(g, finestre);
+      if (!manca) continue;
+      restano = restano.filter((x) => x !== g);
+      await _dip.riapri(manca);
+    }
+  };
+  await giroDiCoda();
+  (async () => {
+    for (let i = 0; i < GIRI_DI_CODA && restano.length; i++) {
+      await _dip.pausa(PASSO_MS);
+      if (mia !== corsa) return;
+      await giroDiCoda();
+    }
+  })().catch((e) => console.warn('[Filo] riapertura dei programmi:', e?.message || e));
 }
 
 // ── Il riavvio ──────────────────────────────────────────────────────────────
