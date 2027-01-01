@@ -60,6 +60,57 @@ test('sul ramo di prova: rosso senza il lavoro e verde con; il caso verde anche 
   } finally { togliCartella(root); }
 });
 
+// #4550: una prova lunga fermata a metà ripartiva da zero, e un commit di codice la faceva rifare tutta.
+test('una prova fermata a metà riprende da dove era; un commit di codice fa rifare solo i giri col lavoro', () => {
+  const { root, base } = ramoDiProva();
+  const g = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8' }).trim();
+  const giri = [];
+  const corri = (dir, voce, o) => {
+    giri.push(`${readFileSync(join(dir, 'src', 'somma.mjs'), 'utf8').includes('a - b') ? 'senza' : 'con'} ${voce.file.split('/').pop()}`);
+    return corriFile(dir, voce, o);
+  };
+  const prova = (head, scaduto) => { giri.length = 0; return provaTestNuovi({ root, base, head, corri, memoria: memoriaDeiGiri(root), scaduto }); };
+  try {
+    writeFileSync(join(root, 'tests', 'unit', 'zeta.test.mjs'), "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { somma } from '../../src/somma.mjs';\ntest('zeta somma', () => { assert.equal(somma(1, 1), 2); });\n");
+    g('add', '-A'); g('commit', '-qm', 'zeta');
+    const head = g('rev-parse', 'HEAD');
+    const meta = prova(head, () => giri.length >= 3);
+    assert.deepEqual(giri, ['senza somma.test.mjs', 'con somma.test.mjs', 'senza zeta.test.mjs']);
+    assert.deepEqual(meta.nonProvati, ['tests/unit/zeta.test.mjs']);
+    assert.equal(meta.casi.length, 2);
+    assert.match(testoDellaProva(meta), /File non provati \(1\).*tests\/unit\/zeta\.test\.mjs/);
+    const intera = prova(head);
+    assert.deepEqual(giri, ['con zeta.test.mjs']);
+    assert.equal(intera.nonProvati, undefined);
+    assert.deepEqual(intera.casi.map((c) => [c.caso, c.senza, c.con]), [
+      ['somma due numeri', 'rosso', 'verde'], ['somma col neutro', 'verde', 'verde'], ['zeta somma', 'rosso', 'verde'],
+    ]);
+    writeFileSync(join(root, 'src', 'somma.mjs'), 'export const somma = () => 0;\n');
+    g('add', '-A'); g('commit', '-qm', 'codice rotto');
+    const rotta = prova(g('rev-parse', 'HEAD'));
+    assert.deepEqual(giri, ['con somma.test.mjs', 'con zeta.test.mjs']);
+    assert.equal(rotta.nonVerdiCon, 3, 'col codice nuovo l\'esito è quello nuovo, non quello ricordato');
+  } finally { togliCartella(root); }
+});
+
+// #4550: con la sessione che si spegne la consegna parte coi file indietro dichiarati; con altro tempo la prova si finisce.
+test('la consegna con la prova a metà: parte se la sessione finisce, altrimenti chiede di rilanciare', () => {
+  const { root } = ramoDiProva();
+  const nonProvati = ['tests/unit/somma.test.mjs'];
+  const consegna = (aMeta) => leggiConsegna(fileConsegna(), root, { percorsi: [], log: () => {}, prova: { versione: 1, aMeta, app: { casi: [], nonProvati } } });
+  try {
+    const fine = consegna('sessione');
+    assert.equal(fine.ok, true, fine.errore);
+    assert.deepEqual(fine.consegna.provaTest.app.nonProvati, nonProvati);
+    assert.match(consegna('lancio').errore, /Rilancia lo stesso comando/);
+    execFileSync('git', ['update-ref', 'refs/remotes/origin/main', 'main'], { cwd: root });
+    const e = provaDelRamo(root, { log: () => {}, tetto: { minuti: 1e-9, perSessione: true } });
+    assert.equal(e.aMeta, 'sessione');
+    assert.deepEqual(e.app.nonProvati, nonProvati);
+    assert.equal(esitoSalvato(root), null, 'una prova a metà non passa per finita');
+  } finally { togliCartella(root); }
+});
+
 // #2946: un lavoro tutto sotto tests/ (la correzione nel pilota delle prove) usciva «verde anche senza il lavoro», perché
 // la copia senza prendeva dalla punta anche il pilota corretto.
 test('il lavoro in un modulo di prova: senza il lavoro il modulo è quello di main, e il caso esce rosso', () => {
