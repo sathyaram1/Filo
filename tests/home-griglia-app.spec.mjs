@@ -287,6 +287,7 @@ async function bluetoothNelPiu(app) {
     await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__sistemaFinto);
   }, { ...PIENO, bluetooth: null });
   await homeIntera(app);
+  await grigliaDiPrima(app);
   const page = await home(app);
   await page.reload();
   await expect(cella(page, 'volume')).toHaveCount(1, { timeout: 15_000 });
