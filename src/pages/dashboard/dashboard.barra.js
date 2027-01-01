@@ -5,7 +5,7 @@
 'use strict';
 
 let barraAccesa = false;
-// Nessuno finché la pagina è la home o non ha ancora la sua scheda.
+// Nessuna nella home.
 let barra = null;
 
 function avviaBarra() {
