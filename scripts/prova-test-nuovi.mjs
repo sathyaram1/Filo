@@ -56,11 +56,9 @@ function soloTestiDopo(root, da, a, e) {
   try {
     execFileSync('git', ['merge-base', '--is-ancestor', da, a], { cwd: root, stdio: 'ignore' });
     const toccati = execFileSync('git', ['diff', '--name-only', '-z', da, a], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
-    if (!toccati.every(SOLO_TESTI)) return false;
-    const md = toccati.filter((p) => /\.md$/i.test(p));
-    if (!md.length) return true;
+    if (!toccati.every(soloTesto)) return false;
     const testi = testiDelleProve(root, a, e);
-    return !!testi && !md.some((p) => testi.some((t) => t.includes(basename(p))));
+    return !!testi && !toccati.some((p) => testi.some((t) => testoNominato(p, t)));
   } catch (_) { return false; }
 }
 
