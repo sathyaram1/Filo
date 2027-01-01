@@ -64,5 +64,6 @@ export function contestoSecaudit(ctx) {
   const prec = controlloPrecedente(ctx && ctx.controlloPrecedente);
   const solo = soloFile(ctx && ctx.soloFile);
   const origine = ORIGINI.includes(ctx && ctx.origine) ? ctx.origine : 'altro';
-  return { origine, ...(prec ? { controlloPrecedente: prec } : {}), ...(solo ? { soloFile: solo } : {}) };
+  const chiesto = richiesta(ctx && ctx.richiesta);
+  return { origine, ...(chiesto ? { richiesta: chiesto } : {}), ...(prec ? { controlloPrecedente: prec } : {}), ...(solo ? { soloFile: solo } : {}) };
 }
