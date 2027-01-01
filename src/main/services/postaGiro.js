@@ -208,7 +208,7 @@ async function leggiUna(m, oggetto, { vecchia = false } = {}) {
   if (stato.avviso) stato.avviso = { ...stato.avviso, cosa: copri(stato.avviso.cosa, segreti), serve: copri(stato.avviso.serve, segreti) };
   // Una mail vecchia riletta a richiesta si ricorda, ma non se ne avvisa più.
   const avviso = vecchia ? null : await avvisoDa(stato, voce, (await Archivio.stato()).classi);
-  await Archivio.registra({ ...voce, fonte: stato.fonte, ...(avviso ? { avviso, proposte: stato.proposte } : {}) });
+  await Archivio.registra({ ...voce, ...(avviso ? { avviso, proposte: stato.proposte } : {}) });
   if (avviso) await Archivio.cambiaStato((s) => ({ classi: N().registra(s.classi, avviso.classe, 'mostrata') }));
 }
 
