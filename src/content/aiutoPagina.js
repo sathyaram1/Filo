@@ -258,7 +258,7 @@
     const Tts = global.SN_TTS;
     const label = spec.label;
 
-    // Risolvi il bersaglio in anticipo: se manca, niente popup né esecuzione.
+    // Risolvi il bersaglio in anticipo: se manca, niente esecuzione.
     let text = '';
     let imgEl = null;
     let linkEl = null;
