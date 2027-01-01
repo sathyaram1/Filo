@@ -1031,7 +1031,7 @@ test('dopo una ricerca fermata l’assistente di pagina lo sa anche alla domanda
   expect(apertoVerso(app, RACCOLTA)).toBe(false);
 });
 
-test('il bottone «apri file» con un indirizzo che porta fuori il codice letto non compare: la chat dice cosa ha fermato', async ({ app, shell }) => {
+test('il bottone «apri file» con un indirizzo che porta fuori il codice letto vuole la parola nel riquadro', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtab(app);
