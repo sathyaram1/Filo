@@ -15,6 +15,7 @@
 //      vuota che poi si riempie.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { guardianoPassa } from './helpers/chatFinta.mjs';
 
 async function newtabPage(app) {
   const deadline = Date.now() + 10_000;
