@@ -279,7 +279,7 @@ export function proveDelCambio(mappa, cambi, { soglia = SOGLIA_TROPPE, sogliaInt
       if (prese.has(chiave)) continue;
       prese.add(chiave);
       const insieme = meglio ? meglio[2] : f.carico;
-      const livello = !vera ? 'file' : mappa.insiemi[insieme].length > (largo ? sogliaIntera : soglia) ? 'larga' : 'funzione';
+      const livello = eseguita ? livelloDi(insieme, largo ? sogliaIntera : soglia) : 'file';
       dai(insieme, livello, rel);
       // Una chiave che nominano in tanti (`id`, `testo`) non distingue nessuno.
       for (const k of livello === 'larga' ? chiavi : []) {
