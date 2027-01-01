@@ -272,7 +272,7 @@ async function preparaContesto(T) {
     cambiP, cleanHistory, filo, settingsChat, modelloChat, modelloPrimo, tettoRispostaChat,
     testoDellEsito, conFileNelTetto, esitiNelTetto, componiFilo, nascostiDi, ricordiP, accoglienza, memoriaNascosta,
     profilo, preferenze, espansioni, sezioniDelTurno, attesePrimaDelModello, schedeViste, fileList, fileSummaries, onboardingText,
-    threadMessages, azioniViste, lettureGettoni, paroleUtente, provenienza, fontiLette, compito, registraNelCompito,
+    threadMessages, azioniViste, lettureGettoni, paroleUtente, provenienza,
     conversazioneScheda, richiesta, domandaDiAdesso, resiCoda, indiceDomanda, giaLetta, gettoniLetti, origineImmagini,
   });
 }
