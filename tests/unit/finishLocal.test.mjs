@@ -651,8 +651,7 @@ test('senza verifica superata, o con --check, gli spec si rifanno come sempre', 
   assert.deepEqual(specDaRilanciare({ checkOnly: true, ok: false }), { rilancia: true, nota: '' });
 });
 
-// Chi verifica lancia `--check` per avere gli spec delle aree: un unit rosso, anche uno rosso uguale su main, li
-// saltava tutti e il controllo finiva prima di correrli (#874.1).
+// `--check` serve ad avere gli spec delle aree: un unit rosso, anche uno rosso uguale su main, li saltava tutti e il controllo finiva prima di correrli (#874.1).
 test('--check: un unit rosso del ramo non salta gli spec delle aree, e l\'esito finale resta rosso', () => {
   const delRamo = { esito: 'rosso_sulla_fusione', mainSha: 'b'.repeat(40), rossi: ['tests/unit/x.test.mjs › rotto'], rossiMain: 0 };
   const check = esitoUnitDelRamo({ checkOnly: true, prova: delRamo });
