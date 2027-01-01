@@ -133,9 +133,8 @@ const PAGINA = { type: 'LEGGI_PAGINA', _executed: true, params: { url: 'https://
 test('chi compatta non vede il testo delle letture sospette: al loro posto ora, indirizzo, titolo e parole', () => {
   const ora = Date.parse('2026-11-04T20:30:00Z');
   const lista = [msg('ab', 'user', 10, 'cercami la carbonara', ora), msg('ab', 'filo', 9, 'Ecco la ricetta.', ora)];
-  const { righe, sospetto } = L.righePerChiCompatta(lista, { esiti: (m) => (m.role === 'filo' ? { azioni: [PAGINA] } : null), sospetta: () => true });
+  const righe = L.righePerChiCompatta(lista, { esiti: (m) => (m.role === 'filo' ? { azioni: [PAGINA] } : null), daAltri: () => true });
   const testo = righe.map((r) => r.testo).join('\n');
-  assert.ok(sospetto);
   assert.match(testo, /letta https:\/\/giallozafferano\.it\/carbonara, «Carbonara», 1[0-9] parole/);
   assert.doesNotMatch(testo, /Guanciale|x@y\.z/);
   assert.match(testo, /Utente: cercami la carbonara/);
