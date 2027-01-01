@@ -252,53 +252,5 @@
     return a;
   }
 
-  // Cosa stampa il comando, come lo eseguirà la shell nel contesto del perimetro (più `scaricati`, la cartella Download):
-  // [{ tipo: 'nomi'|'file'|'cartella', percorso, dentro, scaricato, trovato }], o null se non si sa con certezza.
-  // `dentro`: nel perimetro di lettura; `scaricato`: tocca la cartella Download; `trovato`: il file c'è sul disco.
-  // Con la sonda del disco (`esiste`) un percorso vale anche per dove porta davvero: un collegamento alla cartella
-  // Download, o fuori dalla cartella personale, non è un nome scelto da te.
-  function uscitaDi(cmd, ctx) {
-    if (typeof cmd !== 'string' || !cmd.trim() || !ctx || !ctx.scaricati) return null;
-    if ([...segniInterni()].some((s) => cmd.includes(s))) return null;
-    const c = contesto(ctx);
-    const d = dove(String(ctx.scaricati), { ...c, cwd: null });
-    if (!d || typeof d !== 'object') return null;
-    const righe = comeLaShell(cmd, c);
-    if (!righe) return null;
-    let disco = null;
-    if (typeof ctx.esiste === 'function' && fs) {
-      const cr = contesto({ ...ctx, home: realeDi(String(ctx.home || ''), c.win), cwd: '' });
-      const dr = dove(realeDi(String(ctx.scaricati), c.win), cr);
-      if (dr && typeof dr === 'object') disco = { c: cr, d: dr };
-    }
-    const out = [];
-    for (const riga of righe) {
-      const l = lettureDellaRiga(riga, c);
-      if (!l) return null;
-      for (const { tipo, op, c: cc } of l) {
-        const p = dove(op, cc);
-        if (!p || typeof p !== 'object') return null;
-        const a = assolutoDi(p, cc);
-        const percorso = cc.win ? a.charAt(0).toUpperCase() + a.slice(1) : a;
-        const nelScaricato = (q, dd, ccc) => (tipo === 'cartella' ? nellAlbero(q, dd, ccc) : sotto(q, dd, ccc, tipo === 'file'));
-        let scaricato = nelScaricato(p, d, cc);
-        let dentro = fuoriDa(op, cc) === '';
-        if (disco) {
-          const r = realeDi(percorso, cc.win);
-          const pr = dove(r, disco.c);
-          if (!pr || typeof pr !== 'object') dentro = false;
-          else {
-            scaricato = scaricato || nelScaricato(pr, disco.d, disco.c);
-            dentro = dentro && fuoriDa(r, disco.c) === '';
-          }
-        }
-        let trovato = false;
-        try { trovato = tipo === 'file' && P.statoDi(op, cc) === 'file'; } catch (_) { trovato = false; }
-        out.push({ tipo, percorso, dentro, scaricato, trovato });
-      }
-    }
-    return out;
-  }
-
-  Object.assign(P, { uscitaDi, SOLO_NOMI, STAMPANO_CARTELLA, DANNO_FORMA, lettureDi, filtroDelTubo, realeDi, combacia });
+  Object.assign(P, { SOLO_NOMI, STAMPANO_CARTELLA, lettureDi, filtroDelTubo, realeDi, combacia });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
