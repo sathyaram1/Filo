@@ -330,7 +330,7 @@ function Fai($m) {
   if (Occupato) { return @{ ok = $false; causa = 'occupato' } }
   switch -CaseSensitive ([string]$d.tipo) {
     'windows' { return (InTempo $PS_WU $d ([int]$d.limite)) }
-    'driver' { $r = InTempo $PS_WU $d ([int]$d.limite); if ($r.ok) { $r.ora = LeggiDriver $d.hw }; return $r }
+    'driver' { return (DriverDiWindows $d) }
     'scaricato' { return (Installa $d) }
     'programma' { return (Togli $d) }
     'bios' { return (Bios $d) }
