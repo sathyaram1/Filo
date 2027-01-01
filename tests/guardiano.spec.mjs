@@ -140,7 +140,7 @@ test('più indirizzi col guardiano muto si chiedono in un riquadro solo, e un OK
   const testo = await confirmText(page);
   expect(testo).toContain(prezzi);
   expect(testo).toContain(orari);
-  expect(testo).toContain('il controllo automatico non risponde');
+  expect((await confirmState(page)).guardiano).toBe('Non sono riuscito a controllare questa azione.');
   await clickConfirm(page);
   await expect.poll(async () => (await scaricati(app)).slice().sort(), { timeout: 20_000 }).toEqual([data, mappa, prezzi, orari].sort());
 });
