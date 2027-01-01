@@ -1054,12 +1054,28 @@ const doveScaricare = (v) => R.doveScaricare(v, stato.canale);
 const fraseNonRiuscito = (v) => 'Non sono riuscito ad avviare l\'installazione: Filo resta aperto com\'era. '
   + `Puoi scaricarlo da ${doveScaricare(v).nome} e installarlo sopra.`;
 
-async function riavviaEAggiorna() {
+// `fermo`: a computer fermo, senza che l'utente l'abbia chiesto (#4296). Le sue due domande si fanno subito prima
+// dell'installatore (`via`: salva anche) e subito prima di chiudere (`ancora`). `rinuncia` non conta come tentativo.
+async function riavviaEAggiorna(fermo = null) {
   if (riavvioInCorso) return { ok: true };
   riavvioInCorso = true;
-  const r = await riavvia();
-  if (!r.ok) riavvioInCorso = false;
+  const r = await riavvia(fermo);
+  if (!r.ok) {
+    riavvioInCorso = false;
+    if (fermo && !r.rinuncia) fallitaDaFermo();
+  }
   return r;
+}
+
+// Con questa versione a computer fermo non si riprova: la carta compare subito, e restano le strade di sempre.
+function fallitaDaFermo() {
+  dip.lasciaStare();
+  if (!stato.pronto) return;
+  contaAggiornamento('installazione_fallita', `${stato.pronto.versione}#fermo`);
+  stato.pronto = { ...stato.pronto, daFermo: true };
+  scriviRicordo(stato.pronto);
+  regola();
+  segnalaPronto();
 }
 
 // L'unica risposta a «c'è una versione da installare adesso?» per carta, avviso e chat. Dopo un riavvio, finché
