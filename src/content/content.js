@@ -563,6 +563,9 @@
     // Campo di una riga \u2192 il suo testo dopo l'ultima scrittura dell'utente: se la pagina lo cambia
     // (una voce scelta dai suggerimenti, una correzione) quel testo non \u00E8 pi\u00F9 suo.
     const digitati = new WeakMap();
+    // Cambiati dall'utente senza che resti un testo nuovo da leggere: svuotati da lui, o solo con un'altra formattazione.
+    const svuotate = new WeakSet();
+    const formattate = new WeakSet();
     const sostituito = (area) => !lunghe.has(area) && digitati.has(area) && essenziale(testo(area)) !== digitati.get(area);
     // Un riquadro tolto dalla pagina lascia i suoi nodi «connessi» a un documento morto.
     const viva = (a) => a.isConnected && !!(a.ownerDocument && a.ownerDocument.defaultView);
