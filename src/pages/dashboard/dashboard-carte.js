@@ -1192,7 +1192,8 @@
   // «Annulla» (#4310): il main tiene tutte le mosse, qui si sa solo quante ne ha fatte questa home da quando l'utente ha
   // scritto l'ultima volta: Ctrl+Z vale per quelle, poi torna del testo.
   let annullabili = [];
-  const siAnnulla = (fai) => { annullabili.push(fai); return fai; };
+  let giroMosse = 0;
+  const siAnnulla = (fai) => { annullabili.push(fai); giroMosse += 1; };
   function annulla() {
     return d.send({ type: MSG.CARTE_HOME_MODIFICA, mossa: { tipo: 'annulla' } }).then((r) => {
       if (r && r.layout) { layout = C.normalizza(r.layout); disegna(); }
