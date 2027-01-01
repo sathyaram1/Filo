@@ -74,7 +74,7 @@ test('una proposta d’ambito: nome nuovo, operazioni dell’elenco, «non può�
   assert.equal(buona.errore, 'operazione_doppia');
   const ok = A.validaProposta({ nome: 'lettore_code', operazioni: ['feedback.metadati', 'feedback.leggi'], nonPuo: 'scrivere' });
   assert.deepEqual(ok, { ok: true, ambito: { nome: 'lettore_code', operazioni: ['feedback.metadati', 'feedback.leggi'], nonPuo: 'scrivere', riservato: true } });
-  assert.equal(A.validaProposta({ nome: 'coda', operazioni: ['feedback.metadati'], nonPuo: 'x' }).errore, 'nome_esistente');
+  assert.equal(A.validaProposta({ nome: 'rami', operazioni: ['feedback.metadati'], nonPuo: 'x' }).errore, 'nome_esistente');
   assert.equal(A.validaProposta({ nome: 'Coda!', operazioni: ['feedback.metadati'], nonPuo: 'x' }).errore, 'nome_non_valido');
   assert.equal(A.validaProposta({ nome: 'spia', operazioni: ['feedback.leggi', 'ramo.spingi'], nonPuo: 'x' }).errore, 'triade');
   assert.equal(A.validaProposta({ nome: 'muto', operazioni: ['feedback.metadati'], nonPuo: '  ' }).errore, 'nonpuo_mancante');
