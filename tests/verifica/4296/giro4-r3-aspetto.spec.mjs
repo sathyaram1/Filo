@@ -89,6 +89,12 @@ test.describe('siti delicati', () => {
       await pa.locator('#s').focus(); await pa.keyboard.press('ArrowDown');
       await pa.waitForTimeout(3500);
       dice('ufficio pubblico, scelte col postback', await impedimento(app), 'chiesto al modello', await app.evaluate(() => globalThis.__chiesto));
+      await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ security: { privacy: { livello: 'delicate' } } }));
+      await pa.waitForTimeout(500);
+      await pa.locator('#s').focus(); await pa.keyboard.press('ArrowUp');
+      await pa.waitForTimeout(3500);
+      await app.evaluate(() => { globalThis.__chiesto = 0; });
+      dice('lo stesso a «Chiedi sulle delicate»', await impedimento(app), 'chiesto al modello', await app.evaluate(() => globalThis.__chiesto));
       await app.evaluate(({ BrowserWindow }) => { const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs; for (const s of [...t.tabs]) if (!s.isInternal) t.closeTab(s.id); });
       const p = await openTab(`http://127.0.0.1:${porta}/fuori`);
       await p.waitForTimeout(1500);
