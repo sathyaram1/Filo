@@ -27,7 +27,7 @@ function nelTetto(testo, { tetto, esterno = false, tipo = '', incognito = false 
   const id = `esito-${crypto.createHash('sha256').update(`${incognito ? 1 : 0}|${tetto}|${s}`).digest('hex').slice(0, 12)}`;
   togli(id);
   const peso = pagine.reduce((n, p) => n + p.length, 0);
-  deposito.set(id, { pagine, fonte: fonte || null, tipo: String(tipo || ''), incognito: !!incognito, caratteri: peso });
+  deposito.set(id, { pagine, esterno: !!esterno, tipo: String(tipo || ''), incognito: !!incognito, caratteri: peso });
   caratteri += peso;
   while (deposito.size > 1 && (deposito.size > MAX_ESITI || caratteri > MAX_CARATTERI)) togli(deposito.keys().next().value);
   return FC.paginaDellEsito(pagine, 1, id);
