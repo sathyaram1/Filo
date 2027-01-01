@@ -94,7 +94,7 @@ function crea({ deposito, appunti } = {}) {
     return { ok: true, salvata: false, suDisco: false };
   }
 
-  function copiaDiscuti(id) {
+  async function copiaDiscuti(id) {
     const D = globalThis.SN_DOMANDE;
     if (D.numeroDi(id) === null) return { ok: false, error: 'Domanda sconosciuta.' };
     const pulito = String(id).trim();
