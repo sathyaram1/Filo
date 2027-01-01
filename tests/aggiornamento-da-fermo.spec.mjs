@@ -177,10 +177,11 @@ const incolla = async (p, app) => {
 const premi = (...tasti) => async (p) => { await p.locator('#x').focus(); for (const t of tasti) await p.keyboard.press(t); };
 const ELENCO = '<ul id="l"><li>a<li>b</ul>';
 
-test('ferma l\'aggiornamento anche una scelta fatta coi pezzi che il sito si disegna, o un allegato incollato', async ({ app, openTab, testServer }) => {
-  test.setTimeout(120_000);
+test('ferma l\'aggiornamento ciò che l\'utente ha scelto o fatto in una pagina, qualunque sia il comando: senza il modello Filo aspetta', async ({ app, openTab, testServer }) => {
+  test.setTimeout(240_000);
   const persi = [];
-  for (const [cosa, html, gesto] of [
+  for (const [cosa, html, gesto, codice = 'testo'] of [
+    ...SCELTE,
     ['tendina in un componente', COMPONENTE('open', '<select id="x"><option>Scegli<option>Roma</select>'), freccia(1)],
     ['spunta in un componente chiuso', COMPONENTE('closed', '<input type="checkbox" style="width:40px;height:40px">'), (p) => p.locator('#h').click({ position: { x: 20, y: 20 } })],
     ['tendina disegnata', `<form>${TENDINA('')}</form>`, scegliRoma],
