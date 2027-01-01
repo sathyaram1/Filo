@@ -318,7 +318,7 @@ function avvisaInAttesa(n) {
   } catch (_) {}
 }
 
-// Chi tiene copie di quello che il tratto ha letto (le fonti delle chat) le pota quando il tratto si chiude.
+// Chi mostra le memorie in attesa le rilegge quando una compattazione ne lascia di nuove.
 function suCompattazione(fn) { if (typeof fn === 'function') ascoltatori.add(fn); return () => ascoltatori.delete(fn); }
 
 // Chi mostra il diario lo rilegge quando cambia: una compattazione, un giorno riassunto, una riga corretta o tolta.
