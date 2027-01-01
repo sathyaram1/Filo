@@ -37,6 +37,7 @@ const CASI = [
   { operazione: 'guarda' },
   { _daSola: true },
   { cosa: 'fotogramma' },
+  { cosa: 'copia' },
 ];
 
 // I costi visti sui casi: le azioni.
