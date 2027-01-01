@@ -100,7 +100,7 @@ function daWindows(righe, uso) {
 }
 
 const esegui = (file, args) => new Promise((ok) => {
-  execFile(file, args, { timeout: 15000, env: { ...process.env, LC_ALL: 'C' } }, (e, out) => ok({ ok: !e, out: String(out || '') }));
+  execFile(file, args, { timeout: 15000, windowsHide: true, env: { ...process.env, LC_ALL: 'C' } }, (e, out) => ok({ ok: !e, out: String(out || '') }));
 });
 
 // ── Mac: gli agenti dell'utente, spenti con launchctl come fa Impostazioni ─────────────────────────────────────────
