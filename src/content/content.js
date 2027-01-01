@@ -839,13 +839,7 @@
       if (e.type !== 'change') scrittoIl.set(area, Date.now());
       scritto(area, basi.has(area) ? basi.get(area) : iniziale(area), campo);
     }
-    function onScelta(e) {
-      // Un file lo sceglie sempre l'utente, anche quando a metterlo nel campo è la pagina dopo un trascinamento.
-      if (!scelte || !(gesto(e) || String(bersaglio(e).type).toLowerCase() === 'file')) return;
-      if (e.type === 'change') scelte.onCambio(bersaglio(e));
-      // Da dentro un componente della pagina «change» non esce, «input» sì.
-      cambiati.onCambio(bersaglio(e), e);
-    }
+    function onScelta(e) { if (scelte && gesto(e)) scelte.onCambio(bersaglio(e)); }
     // Molti editor ricchi incollano e ricevono il trascinamento da soli, senza «input».
     function onIncolla(e) {
       if (!gesto(e)) return;
