@@ -145,6 +145,7 @@ class ChatAccanto {
       return;
     }
     if (!vista) return;
+    this._misura('colonna');
     const [w] = this.win.getContentSize();
     const pagina = this.tm._areaPagina();
     const x = pagina.x + pagina.width;
