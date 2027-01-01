@@ -59,18 +59,12 @@ namespace FiloRiavvio {
   }
   public static class Programmi {
     delegate bool Visita(IntPtr h, IntPtr p);
-    [StructLayout(LayoutKind.Sequential)] struct Riquadro { public int l, t, r, b; }
-    [StructLayout(LayoutKind.Sequential)] struct Sessione { public int id; public IntPtr nome; public int stato; }
+${CS_VISTA}    [StructLayout(LayoutKind.Sequential)] struct Sessione { public int id; public IntPtr nome; public int stato; }
     [DllImport("user32.dll")] static extern bool EnumWindows(Visita v, IntPtr p);
     [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h, Visita v, IntPtr p);
-    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr h);
-    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
     [DllImport("user32.dll")] static extern bool IsHungAppWindow(IntPtr h);
-    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cosa);
     [DllImport("user32.dll")] static extern IntPtr GetLastActivePopup(IntPtr h);
-    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
-    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Riquadro r);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder t, int n);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder t, int n);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
