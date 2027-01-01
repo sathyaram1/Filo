@@ -28,7 +28,7 @@ test('Linux: spegnere nasconde la voce, riaccendere riporta il file com\'era', a
 });
 
 test('Windows: gli spenti non contano, quelli di sistema si contano soltanto, uno senza nome non va al modello', () => {
-  const voci = daWindows([
+  const voci = A.daWindows([
     { dove: 'registro', chiave: 'Spotify', mio: 1, spento: 0, file: 'Spotify.exe', prodotto: 'Spotify', editore: 'Spotify AB' },
     { dove: 'registro', chiave: 'Steam', mio: 1, spento: 1, file: 'steam.exe', prodotto: 'Steam' },
     { dove: 'registro', chiave: 'SecurityHealth', mio: 0, spento: 0, file: 'SecurityHealthSystray.exe', prodotto: 'Windows' },
