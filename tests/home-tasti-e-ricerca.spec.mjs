@@ -97,7 +97,7 @@ test('tasto destro su un tasto: sposta, metti nel «+», rimetti in vista; e a p
   await menu.scegli('Sposta prima');
   await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'cronologia', 'scaricamenti', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo']);
   await tasto(page, 'cronologia').click({ button: 'right' });
-  await menu.scegli('Metti nel «+»');
+  await menu.scegli('Togli dalla griglia');
   await expect.poll(() => inVista(page)).not.toContain('cronologia');
   await apriPiu(page);
   await fuori(page, 'cronologia').click({ button: 'right' });
@@ -544,7 +544,7 @@ test('col tasto del Profilo in vista o nel «+» c’è la foto dell’account, 
   await expect(tasto(page, 'profilo')).toHaveAttribute('aria-label', 'Profilo: Mario Rossi');
   // Messo nel «+», il tasto ridisegnato ha la sua foto.
   await tasto(page, 'profilo').click({ button: 'right' });
-  await menuDi(page).scegli('Metti nel «+»');
+  await menuDi(page).scegli('Togli dalla griglia');
   await expect(avatar(fuori(page, 'profilo'))).toHaveAttribute('src', foto);
   await apriPiu(page);
   await expect.poll(() => avatar(fuori(page, 'profilo')).evaluate((i) => i.naturalWidth)).toBe(1);
