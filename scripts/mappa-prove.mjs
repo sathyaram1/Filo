@@ -83,25 +83,6 @@ function registrazioniDa(cartella) {
   return { regs, rotte };
 }
 
-const SPEC = /^tests\/[^/]+\.spec\.mjs$/;
-
-/**
- * I file cambiati che la mappa non registra (non stanno in src/): uno spec vale per sé, un aiuto delle prove o uno
- * script per gli spec che lo importano o lo lanciano, con la regola di finish:check. PURA.
- */
-export function proveDeiFileDiProva(file, sorgenti, tempi = new Map()) {
-  const fuori = [...new Set(file)].filter((f) => !f.startsWith('src/'));
-  const specDelRamo = fuori.filter((f) => SPEC.test(f));
-  const perSpec = new Map();
-  const senzaProve = [];
-  for (const [f, specs] of specCheUsano(fuori.filter((x) => /^(?:tests|scripts)\/.*\.[cm]?js$/.test(x) && !SPEC.test(x)), sorgenti)) {
-    if (!specs.length) senzaProve.push(f);
-    for (const s of specs) perSpec.set(s, [...(perSpec.get(s) || []), f]);
-  }
-  const prove = [...perSpec].map(([s, xs]) => ({ spec: `${s}.spec.mjs`, ms: tempi.get(`${s}.spec.mjs`) || 0, livello: 'usa', peso: xs.length, file: xs }));
-  return { specDelRamo, prove: prove.sort((a, b) => b.peso - a.peso || a.ms - b.ms || a.spec.localeCompare(b.spec)), senzaProve };
-}
-
 // Zero vuol dire che la suite non l'ha misurato: un trattino, non «0 s».
 const secondi = (ms) => (ms >= 90_000 ? `${Math.round(ms / 60_000)} min` : ms > 0 ? `${Math.max(1, Math.round(ms / 1000))} s` : '–');
 const LIVELLI = [
