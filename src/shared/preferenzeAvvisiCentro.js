@@ -111,7 +111,7 @@
         const pezzo = ritmo || (numeri.length || ogni ? { soglie: centro().soglieValide(numeri), ogniUno } : null);
         if (!pezzo) return null;
         if (pezzo.soglie.length < new Set(numeri).size) return { rifiuto: `le soglie possono essere al massimo ${pezzo.soglie.length}` };
-        const detto = `al ${pezzo.soglie.join(', ')}%${pezzo.ogniUno ? `, poi ogni 1% dal ${pezzo.ogniUno}% in giù` : ''}`;
+        const detto = [pezzo.soglie.length && `al ${pezzo.soglie.join(', ')}%`, pezzo.ogniUno && `ogni 1% dal ${pezzo.ogniUno}% in giù`].filter(Boolean).join(', poi ');
         return conWindows(pezzo, `Avvisi di batteria → ${detto}`, attuali);
       },
     },
