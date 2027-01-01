@@ -99,7 +99,9 @@ test('una parte si carica senza toccare il DOM e registra il suo SN_DASH_*', () 
 });
 
 test('dashboard.js inizializza tutte le parti che carica', () => {
-  for (const f of parti.filter((x) => !PEZZI.includes(x))) {
+  // La griglia delle app è un pezzo delle carte, che le passano i loro attrezzi.
+  assert.match(readFileSync(join(DIR, 'dashboard-carte.js'), 'utf8'), /\bGriglia\(\)\.init\(/);
+  for (const f of parti.filter((x) => !PEZZI.includes(x) && x !== 'dashboard-griglia.js')) {
     const nome = carica(f).nuovi[0];
     // dashboard.js prende il modulo (`self.SN_DASH_X`) e lo inizializza: senza
     // la init, le dipendenze restano nulle e salta fuori solo all'uso.
