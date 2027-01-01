@@ -12,6 +12,7 @@ const T = require('./trovati');
 const File = require('./file');
 const { mentreFermo } = require('../mentreFermo');
 const { dentro } = require('../dentroCartella');
+const { variabileDiProva } = require('../../variabiliDiProva');
 
 const S = () => globalThis.SN_SALUTE;
 const R = () => globalThis.SN_RIFLESSIONE;
