@@ -112,6 +112,7 @@ function perModello(o) {
     const gia = o.gia ? ` ${o.gia === 1 ? 'Una cosa con quel nome era già stata tolta' : `${o.gia} cose con quel nome erano già state tolte`} prima che lo dicesse: diglielo, e con operazione "rimetti" torna ciò che è ancora da parte.` : '';
     return `Fatto: il messaggio è già aggiornato${o.quanti ? ` (${o.quanti} ${o.quanti === 1 ? 'voce tolta' : 'voci tolte'} dal piano)` : o.gia ? ', e d\'ora in poi non lo proporrò' : '. Nel piano non c\'era niente con quel nome, e d\'ora in poi non lo proporrò'}.${gia} Una riga basta.`;
   }
+  if (o.operazione === 'rimanda') return `Il messaggio torna nella home ${new Date(o.quando).toLocaleString('it-IT', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}, e il sì si dà lì. Una riga basta.`;
   if (o.operazione === 'rimetti') return `Rimesso al suo posto: ${o.quanti}.`;
   return o.testo || 'Fatto.';
 }
