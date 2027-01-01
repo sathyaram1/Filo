@@ -235,7 +235,8 @@
       function chiudi(risultati) {
         ferma();
         // Una tendina aperta e chiusa senza scegliere non ha cambiato niente.
-        if (!el.isConnected || !doc.defaultView || valore(el) === cambiati.get(el)?.base) return;
+        const s = cambiati.get(el);
+        if (!s || !el.isConnected || !doc.defaultView || valore(el) === s.base) return;
         if (!risultati && indirizzo(doc) === da.indirizzo && aspetto(doc) === da.aspetto && !apre(el)) return;
         viste.add(el);
         cambiati.delete(el);
