@@ -58,7 +58,8 @@
     const CHIAVE_SCIOLTO = `pd-sciolto-${app}`;
     let fisso = false;
     if (opts.tieniAperto) { try { fisso = localStorage.getItem(CHIAVE_SCIOLTO) !== '1'; } catch (_) { fisso = true; } }
-    const bloccato = () => opzioni.bloccato || fisso;
+    // Il lucchetto di una griglia è suo, e sta coi suoi posti: chi tiene ferma la barra della foto non blocca i documenti.
+    const bloccato = () => (aGriglia() ? stato.bloccato : opzioni.bloccato || fisso);
     const nodi = new Map();
     const html = document.documentElement;
 
