@@ -358,7 +358,7 @@ test('il prompt del messaggio dice perché Filo scrive, e quando sostituisce il 
   const eventi = globalThis.SN_ESTERNO.imbusta({ tipo: 'TESTO_SALVATO', conIntestazione: true, testo: '- è suonato timer «pasta»' });
   const p = P.filoDashboard({ eventi, fondi: true, ultimoMessaggio: 'Il timer è suonato.' });
   assert.match(p, /PERCHÉ SCRIVI ADESSO:[\s\S]*pasta/);
-  assert.match(p, /scrivine UNO che dica tutto/);
+  assert.match(p, /scrivine UNO che lo sostituisca/);
   assert.match(p, /preparare la dashboard/);
   assert.match(P.filoDashboard({}), /message resta vuoto/);
 });
