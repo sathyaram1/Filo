@@ -233,30 +233,33 @@ test('giornata senza niente da usare, stessa versione o primo avvio: nessun riqu
   });
 });
 
-test('più versioni saltate: il primo punto di ogni giorno passa prima dei secondi, sempre entro cinque', () => {
+test('più versioni saltate: i cinque punti più importanti fra tutte; a pari merito il primo di ogni giorno, poi il più recente', () => {
+  const p = (testo, importanza) => ({ testo, importanza });
   conNote([
-    { version: '0.3.41', date: '2026-12-26', features: ['x'], fixes: [], punti: ['a1', 'a2', 'a3'] },
-    { version: '0.3.40', date: '2026-12-25', features: ['x'], fixes: [], punti: [] },
-    { version: '0.3.39', date: '2026-12-24', features: ['b1'], fixes: ['b2'] },
-    { version: '0.3.38', date: '2026-12-23', features: ['già vista'], fixes: [] },
+    { version: '0.3.42', date: '2026-12-27', punti: [p('a1', 3), p('a2', 3), p('doppio', 2)] },
+    { version: '0.3.41', date: '2026-12-26', features: [], fixes: ['uscita immediata'] },
+    { version: '0.3.40', date: '2026-12-25', features: ['x'], fixes: [], punti: ['senza importanza', p('doppio', 1)] },
+    { version: '0.3.39', date: '2026-12-24', features: ['x'], fixes: [], punti: [p('b1', 2), p('il più importante', 5)] },
+    { version: '0.3.38', date: '2026-12-23', features: ['x'], fixes: [], punti: [p('già visto', 5)] },
   ], () => {
-    assert.deepEqual(testiDi(PN.riquadro('0.3.38', '0.3.41')), ['a1', 'b1', 'a2', 'b2', 'a3']);
+    assert.deepEqual(testiDi(PN.riquadro('0.3.38', '0.3.42')), ['il più importante', 'a1', 'senza importanza', 'a2', 'b1']);
+    // Chi si ferma sull'uscita immediata non vede niente, e i punti saltati li ritrova alla notte dopo.
+    assert.deepEqual(PN.riquadro('0.3.38', '0.3.41').punti, []);
   });
 });
 
-test('la minor racconta il mese: la scelta scritta, o il primo punto di ogni giorno fino alla minor prima', () => {
+test('il riassunto del mese prende il posto dei giorni che racconta, e quelli dopo si aggiungono', () => {
   const giorni = [
-    { version: '0.3.60', date: '2026-12-31', features: ['x'], fixes: [], punti: ['ultimo giorno', 'dettaglio'] },
-    { version: '0.3.59', date: '2026-12-30', features: ['x'], fixes: [], punti: ['penultimo'] },
-    { version: '0.3.0', date: '2026-12-01', features: ['x'], fixes: [], punti: ['novembre'] },
-    { version: '0.2.9', date: '2026-11-30', features: ['x'], fixes: [], punti: ['vecchio'] },
+    { version: '0.4.0', date: '2027-01-01', features: ['x'], fixes: [] },
+    { version: '0.3.60', date: '2026-12-31', features: ['x'], fixes: [], punti: [{ testo: 'ultimo giorno', importanza: 5 }] },
   ];
-  conNote([{ version: '0.4.0', date: '2027-01-01', features: [], fixes: [], punti: ['Il mese in un punto.'] }, ...giorni], () => {
-    assert.deepEqual(PN.riquadro('0.3.60', '0.4.0'), { punti: [{ testo: 'Il mese in un punto.', segnalazioni: [] }], mese: 'dicembre' });
+  const mese = { version: '0.4.1', date: '2027-01-02', features: [], fixes: ['x'], punti: ['Il mese in un punto.'], riassume: '0.4.0' };
+  conNote([mese, ...giorni], () => {
+    assert.deepEqual(PN.riquadro('0.3.59', '0.4.1'), { punti: [{ testo: 'Il mese in un punto.', segnalazioni: [] }], mese: 'dicembre' });
   });
-  conNote([{ version: '0.4.0', date: '2027-01-01', features: [], fixes: [] }, ...giorni], () => {
-    const r = PN.riquadro('0.3.60', '0.4.0');
-    assert.deepEqual([testiDi(r), r.mese], [['ultimo giorno', 'penultimo', 'novembre'], 'dicembre']);
+  conNote([{ version: '0.4.2', date: '2027-01-03', punti: ['Il giorno dopo.'] }, mese, ...giorni], () => {
+    const r = PN.riquadro('0.3.59', '0.4.2');
+    assert.deepEqual([testiDi(r), r.mese], [['Il giorno dopo.', 'Il mese in un punto.'], ''], 'non è più solo il mese: il titolo è quello di sempre');
   });
 });
 
