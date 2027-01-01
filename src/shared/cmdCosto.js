@@ -156,6 +156,8 @@
   const LANCIANO_ALTRI = new Set([...LANCIATORI, ...ADMIN, 'xargs', 'find', 'fd', 'parallel', '%', 'foreach-object']);
   // La shell che una parola nomina, '' se non è una di quelle di cui si sa leggere la riga.
   const shellDi = (x) => { const nome = P.nomeProgramma(x); return P.shellInterna(nome) ? nome : ''; };
+  // Le opzioni di sh e bash che prendono la parola dopo.
+  const COL_VALORE = /^(?:[-+][a-z]*o|--(?:rc|init-)file)$/i;
   // A quale shell un comando dà una riga (`bash -euo pipefail -c "…"`, `cmd /c …`, `powershell -NoProfile -c …`, `eval …`): { shell,
   // da, resto }. `shell` vuota: la stessa di qui. `da`: la parola in cui la riga comincia, -1 se la legge dall'ingresso. `resto`: ne
   // fanno parte anche le parole dopo. null se non ce n'è una. `testi`: le parole, null dove si sanno solo eseguendo.
