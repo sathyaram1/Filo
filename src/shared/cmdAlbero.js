@@ -699,8 +699,7 @@
       // Il testo di un documento è un programma solo se un comando della riga lo può eseguire.
       const riga = (testo, lista, eseguita, prof) => {
         if (!lista || prof > 20) {
-          const linguaggio = eseguita && eseguita.every((n) => LINGUAGGI.test(programOf(testoDellaParola(n.parole[0]) || '')));
-          if (linguaggio) pezzi.push(...testo.split('\n').filter((t) => t.trim()).map((t) => ({ testo: t, codice: true }))); else pezzi.push({ testo, dubbio: true });
+          if (eseguita ? eseguita.every((n) => LINGUAGGI.test(programOf(testoDellaParola(n.parole[0]) || ''))) : codice) pezzi.push(...testo.split('\n').filter((t) => t.trim()).map((t) => ({ testo: t, codice: true }))); else pezzi.push({ testo, dubbio: true });
           return;
         }
         scendi(lista, false);
