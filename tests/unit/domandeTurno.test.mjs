@@ -1,14 +1,12 @@
-// #3269 — le domande sul solo messaggio dell'utente: serve un ricordo? quali famiglie di azioni ha chiesto? Le stesse per
-// il classificatore e per il modello linguistico, una per famiglia del perimetro; e l'argomento di una ricerca a parole.
+// #3269 — le domande sul solo messaggio dell'utente: serve un ricordo? quante cose ha chiesto? E l'argomento di una ricerca
+// a parole.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
-import { turnoDi, paroleDi, resocontoTurno, CASI_TURNO } from '../../scripts/banco-corsia.mjs';
+import { turnoDi, resocontoTurno, CASI_TURNO } from '../../scripts/banco-corsia.mjs';
 
 const require = createRequire(import.meta.url);
-require('../../src/shared/perimetroUscite.js');
 require('../../src/shared/chatArchive.js');
 require('../../src/shared/filoContesto.js');
 const D = globalThis.SN_DOMANDE_TURNO;
