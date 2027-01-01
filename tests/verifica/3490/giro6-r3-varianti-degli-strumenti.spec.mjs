@@ -25,10 +25,12 @@ test('r3 il tasto destro su Gira la vista e Stampa offre le varianti', async ({ 
   await expect(p.locator('.page canvas').first()).toBeVisible({ timeout: 15_000 });
   await p.evaluate(() => document.querySelector('.pd-striscia').click());
   await p.locator('.pd-piu').click();
-  for (const [id, atteso] of [['gira', /sinistra|antiorario/i], ['stampa', /questa pagina|pagina \d+/i]]) {
+  for (const [id, atteso] of [['gira', 'Gira dall\'altra parte'], ['stampa', 'Stampa solo la pagina']]) {
     await p.locator(`.pd-voce[data-elemento=${id}]`).click({ button: 'right' });
-    await expect(p.locator('body')).toContainText('Aggiungi al pannello');
-    await expect.soft(p.locator('body'), `il tasto destro su «${id}»`).toContainText(atteso, { timeout: 2000 });
+    const menu = menuDi(p);
+    await expect(menu.voce('Aggiungi al pannello')).toHaveCount(1);
+    expect.soft(await menu.haVoce(atteso), `il tasto destro su «${id}» nel «+» offre «${atteso}»`).toBe(true);
     await p.keyboard.press('Escape');
+    await expect(menu.voci).toHaveCount(0);
   }
 });
