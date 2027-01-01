@@ -31,7 +31,7 @@
 .grande[data-app="ora"] { container: dash-ora / size; }
 .grande[data-app="ora"] > .dash-sis-voce .dash-sis-icona { font-size: min(28px, 17cqw); height: auto; line-height: 1; }
 .dash-altro-griglia.vista .grande[data-app="ora"]:not([data-misura="2x1"]) > .dash-sis-voce { flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; }
-.grande[data-app="ora"]:not([data-misura="2x1"]) > .dash-sis-voce .dash-sis-icona { font-size: min(52cqh, 34cqw); letter-spacing: -0.03em; }
+.grande[data-app="ora"]:not([data-misura="2x1"]) > .dash-sis-voce .dash-sis-icona { font-size: min(52cqh, 32cqw); letter-spacing: -0.03em; }
 .grande[data-app="ora"]:not([data-misura="2x1"]) .dash-sis-largo { max-width: 100%; }
 
 /* ── le carte dentro la griglia ── */
