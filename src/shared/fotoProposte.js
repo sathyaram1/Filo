@@ -406,7 +406,7 @@
       }).catch((e) => ({ ok: false, error: String((e && e.message) || e) })).then((r) => {
         st.giro = null;
         if (r.ok) {
-          giro.risposta = r.fermata ? 'Mi sono fermato.' : giro.conferma === false ? 'Questa foto non è un file del computer: l\'originale non si sostituisce, ma una copia si salva.' : r.risposta || (giro.passi.length ? '' : 'Non ho cambiato niente.');
+          giro.risposta = r.fermata ? 'Mi sono fermato.' : giro.barraNo ? giro.barraNo : giro.conferma === false ? 'Questa foto non è un file del computer: l\'originale non si sostituisce, ma una copia si salva.' : r.risposta || (giro.passi.length ? '' : 'Non ho cambiato niente.');
           st.detti.push({ richiesta: testo, risposta: [r.risposta, giro.passi.map((p) => p.nome).join(', ')].filter(Boolean).join(' — ') });
         } else {
           errore(r);
