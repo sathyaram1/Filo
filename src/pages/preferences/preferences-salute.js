@@ -191,6 +191,6 @@
       window.SN_VOCI_PAGINA = Array.isArray(window.SN_VOCI_PAGINA) ? window.SN_VOCI_PAGINA : [];
       window.SN_VOCI_PAGINA.push(vociRiga);
     },
-    disegna: leggi,
+    disegna() { leggi(); stima(); },
   };
 })();
