@@ -72,7 +72,7 @@ function configureFromSettings(settings) {
   sitiFidati = Array.isArray(d.trustedSites) ? d.trustedSites.slice() : [];
   const prima = nomeDaSolo;
   nomeDaSolo = !!(settings && settings.nomiSensati && settings.nomiSensati.scaricamenti === true);
-  if (nomeDaSolo && !prima) avvisatoSenzaNome = false;
+  if (nomeDaSolo && !prima) riacceso();
 }
 
 // Un programma da un sito che l'utente ha dichiarato fidato scende come un PDF.
