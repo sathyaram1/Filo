@@ -135,7 +135,6 @@ test('il BIOS: senza corrente al posto del pulsante c\'è cosa manca; collegata,
 
 test('le Preferenze: gli interruttori valgono per la proposta dopo', async ({ app, openTab }) => {
   await windowsFinto(app);
-  await app.evaluate(() => globalThis.SN_TEST_PIATTAFORMA);
   const casa = await home(app);
   const pref = await openTab('filo://preferences/preferences.html#sec-salute');
   await pref.evaluate(() => { for (const e of document.querySelectorAll('#sec-salute .solo-windows')) e.hidden = false; });
