@@ -26,6 +26,22 @@ test('r2 F porta a schermo intero: uscendo non c’è una barra con la «f»', a
   expect(await chat(app, 'barra')).toBe(false);
 });
 
+const LUNGO = '<p>Il knockout serve a capire cosa fa un gene.</p>'.repeat(60);
+const A_TASTO = (js) => `<script>addEventListener('keydown', (e) => { if (e.key === 'n') { ${js} } });</script>`;
+for (const [cosa, html] of [
+  ['va alla pagina dopo', (s) => `${LUNGO}${A_TASTO(`location.href = '${s.html('<title>Dopo</title><p>La pagina dopo</p>')}';`)}`],
+  ['scorre con un movimento dolce', () => `${LUNGO}<div id="fine">fine</div>${A_TASTO('fine.scrollIntoView({ behavior: \'smooth\' });')}`],
+  ['scorre un riquadro interno', () => `<div id="box" style="height:200px;overflow:auto">${LUNGO}</div>${A_TASTO('box.scrollTop += 90;')}`],
+  ['toglie l’audio a un video dentro un componente', () => `<div id="h"></div><script>h.attachShadow({ mode: 'open' }).innerHTML = '<video></video>';</script>${A_TASTO('const v = h.shadowRoot.querySelector(\'video\'); v.muted = !v.muted;')}`],
+]) {
+  test(`r2 N ${cosa}: la barra non compare`, async ({ app, openTab, testServer }) => {
+    const page = await apri(app, openTab, testServer, html(testServer));
+    await batti(app, ['n']);
+    await page.waitForTimeout(1200);
+    expect(await chat(app, 'barra')).toBe(false);
+  });
+}
+
 test('r2 il tasto cambia qualcosa dentro un componente: la barra non compare', async ({ app, openTab, testServer }) => {
   const page = await apri(app, openTab, testServer, `<div id="h"></div><script>const s = h.attachShadow({ mode: 'open' }); s.innerHTML = '<b>0</b>';
     addEventListener('keydown', (e) => { if (e.key === 'm') s.querySelector('b').textContent = 'muto'; });</script>`);
