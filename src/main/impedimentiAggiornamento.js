@@ -81,8 +81,9 @@ const CASI = [
 ];
 
 // { codice, frase, scheda? } del primo che blocca, o null.
-async function impedimento(fonti = FONTI) {
+async function impedimento(fonti = FONTI, { ultimo = true } = {}) {
   for (const c of CASI) {
+    if (c.ultimo && !ultimo) continue;
     try {
       const r = await c.blocca(fonti);
       if (r) return { codice: c.codice, frase: c.frase, ...(r.scheda ? { scheda: r.scheda } : {}) };
