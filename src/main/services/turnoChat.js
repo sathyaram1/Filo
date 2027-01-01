@@ -82,7 +82,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // #3269 — il comando della corsia è partito senza preparazione e non ha chiuso il turno: si riparte da ciò che ha fatto.
   const ripresa = volo.ripresa || null;
   // #2876 — il testo nuovo di una scheda osservata: l'hanno scritto altri. Non è voce dell'utente (parole, domanda di
-  // adesso, lezioni, segnalazioni) e sporca il compito da subito, come una lettura di pagina.
+  // adesso, lezioni, segnalazioni).
   const sitoOsservato = !internal && typeof osservata === 'string' ? osservata.trim().slice(0, 200) : '';
   // #2984 — in un'app di messaggi, chi l'ha scritto e in quale chat.
   const doveOsservato = sitoOsservato && typeof osservataDove === 'string' ? osservataDove.trim().slice(0, 300) : '';
