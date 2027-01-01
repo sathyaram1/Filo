@@ -35,6 +35,7 @@ const path = require('node:path');
 // solo, accanto ai comandi one-shot dell'assistente: due copie divergono.
 const { resolveShell, PRELUDI_CODIFICA, righePowerShell, invocaCodificato, PREPARA_STDIN_POWERSHELL, ambienteComandi } = require('./terminal');
 const { fermaAlbero } = require('./alberoProcessi');
+const Rimasti = require('./processiRimasti');
 
 function defaultCwd() {
   return os.homedir();
