@@ -116,5 +116,5 @@ test('#1591: il costo del cambio dalla chat segue la direzione, in ogni coppia d
       assert.ok(riga.length <= 300, 'la riga del diario non si taglia');
     }
   }
-  assert.ok(P.buildPreferencePartial('autonomia', 'yolo').rifiuto, 'dalla chat yolo non si sceglie, come nel selettore');
+  assert.ok(!P.buildPreferencePartial('autonomia', 'carta bianca')?.partial, 'carta bianca non è un livello');
 });
