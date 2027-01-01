@@ -232,6 +232,16 @@ function fraseScaricato({ versione, piattaforma, modo, pronto, appImageScrivibil
   return `Filo ${v} è pronto: si installa quando chiudi Filo.`;
 }
 
+// La risposta della chat a «che versione hai?» e «perché non ti sei aggiornato?» (#4296).
+function fraseStato({ versioneInUso, ultimo = null, pronta = null, attesa = null, scarica = null }) {
+  const suo = ultimo && ultimo.versione === versioneInUso && Number.isFinite(ultimo.ora) ? ultimo : null;
+  const quando = suo ? new Date(suo.ora).toLocaleString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+  const frasi = [`La versione in uso è la ${versioneInUso || '—'}${suo ? `, installata ${suo.daSolo ? 'da Filo da solo, a computer fermo, ' : ''}${quando}` : ''}.`];
+  if (pronta) frasi.push(attesa ? `La ${pronta} è pronta e aspetta: ${attesa}.` : `La ${pronta} è pronta da installare con «aggiornati».`);
+  else if (scarica) frasi.push(`La ${scarica} si sta scaricando.`);
+  return frasi.join(' ');
+}
+
 // Solo i tag v* sono protetti su GitHub, e l'aggiornatore prende la release «più recente» qualunque tag abbia:
 // una release sotto un altro tag, creata da un ramo, non si installa (#1073). Senza tag (provider non GitHub) passa.
 function tagAccettato(info) {
