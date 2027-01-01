@@ -2582,7 +2582,12 @@
       testo: `${pre}${x.file} › ${x.caso}: senza il lavoro ${x.senza}, con ${x.con}`,
       segnalato: segnalato(x),
     })));
-    const nonProvato = pt && pt.server && pt.server.nonProvato ? `server non provato: ${pt.server.nonProvato}` : '';
+    // La sessione si è spenta a metà prova (#4550): i file indietro si vedono, o sembrerebbe finita.
+    const indietro = parti.flatMap(([pre, p]) => (Array.isArray(p.nonProvati) ? p.nonProvati : []).map((f) => `${pre}${f}`));
+    const nonProvato = [
+      pt && pt.server && pt.server.nonProvato ? `server non provato: ${pt.server.nonProvato}` : '',
+      indietro.length ? `non provati, la sessione stava finendo (${indietro.length}): ${indietro.join(', ')}` : '',
+    ].filter(Boolean).join('. ');
     // Il conto lo registra il server in chiaro; dal dettaglio solo se manca.
     const verdiSenza = Number.isFinite(c.verdiSenza) ? c.verdiSenza
       : parti.reduce((n, [, p]) => n + p.casi.filter((x) => x && x.senza === 'verde').length, 0);
