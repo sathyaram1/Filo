@@ -61,6 +61,21 @@ test('r4 senza una lettura di prima, una sincronizzazione in corso non viene int
   expect([await pc(app, 'riavvii'), await righe(app)]).toEqual([0, expect.stringContaining('Nuvola sta lavorando')]);
 });
 
+test('r9 a riavvio da solo spento, «Ricordamelo stasera» riporta la carta la sera', async ({ app }) => {
+  const casa = await pronto(app);
+  await app.evaluate(async () => {
+    globalThis.__pc.scade = Date.now() + 40 * 3600e3;
+    await globalThis.SN_STORAGE.updateSettings({ riavvioPc: { acceso: false } });
+  });
+  await giro(app);
+  await expect(carta(casa)).toHaveCount(1);
+  const r = await app.evaluate(() => globalThis.SN_RIAVVIO_PC_MAIN.ricorda());
+  expect(r.ok).toBe(true);
+  await app.evaluate((_e, q) => { globalThis.__pc.scarto = q - Date.now() + 60e3; }, r.quando);
+  await giro(app);
+  await expect(carta(casa)).toHaveCount(1);
+});
+
 test('r6 «riavvia stanotte» dice subito che la sveglia di domattina lo fermerebbe', async ({ app }) => {
   await pronto(app);
   await app.evaluate(async () => {
