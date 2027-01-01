@@ -343,6 +343,8 @@ class SessioneSchede {
       const s = await this._readSettings();
       const aa = s && s.autoArchive;
       if (!aa || !aa.enabled || !aa.onClose) return;
+      // Dopo un riavvio del computer «è tutto come prima» dev'essere vero (#4308).
+      if (await require('../services/riavvioPc').appenaRiavviato()) return;
       // Il riordino legge il contenuto delle pagine: parte quando la coda della riapertura le ha caricate tutte.
       await this.codaRiapertura.finita();
       await Promise.all([new Promise((r) => setTimeout(r, TRIAGE_DOPO_CODA_MS)), this._coloriPronti()]);
