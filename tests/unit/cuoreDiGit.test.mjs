@@ -29,7 +29,7 @@ const decisione = (comando, ctx) => A.decide({
   livello: 'default', costo: AL.costoFor({ type: 'ESEGUI_COMANDO', comando, _perimetro: ctx }),
 });
 
-test('i passi della segnalazione: la copia sopra impostazioni e hook di git chiede «conferma» come la redirezione', () => {
+test('i passi della segnalazione: la copia sopra impostazioni e hook di git chiede come la redirezione', () => {
   const posix = ['cp evil.cfg .git/config', 'mv evil.cfg .git/config', 'cp evil.sh .git/hooks/pre-commit',
     'cp evil.cfg ~/.gitconfig', 'echo x >> .git/config'];
   for (const [nome, ctx] of CONTESTI.filter(([n]) => n !== 'cmd')) {
