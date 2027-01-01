@@ -62,7 +62,7 @@ function crea({ cartella, cartelle = () => [], ora = () => Date.now(), elimina =
   async function apri({ altre = [] } = {}) {
     const dirs = await dove(altre);
     const dal = ora() - SCARTO_MS;
-    await scriviSegno({ dal, fino: 0, dirs, daTogliere: ((await leggiSegno()) || {}).daTogliere || [] });
+    await scriviSegno({ dal, dirs, daTogliere: ((await leggiSegno()) || {}).daTogliere || [] });
     const prima = new Map();
     for (const d of dirs) for (const f of await csvDi(d)) prima.set(f.file, `${f.peso} ${f.quando}`);
     const nuovi = async () => {
@@ -73,6 +73,12 @@ function crea({ cartella, cartelle = () => [], ora = () => Date.now(), elimina =
 
     return {
       privato: path.join(cartella(), `password-${dal}.csv`),
+      /** Nato dopo il sì, ovunque sia: solo un file così Filo lo elimina. Uno di prima è dell'utente. */
+      async nato(file) {
+        const qui = path.resolve(file);
+        const f = (await csvDi(path.dirname(qui))).find((x) => path.resolve(x.file) === qui);
+        return !!f && f.quando >= dal && prima.get(f.file) !== `${f.peso} ${f.quando}`;
+      },
       /** Il primo file nuovo con la forma dell'esportazione, finito di scrivere: { file, testo }, o null se `segnale` ferma. */
       async aspetta(segnale) {
         const pesi = new Map();
