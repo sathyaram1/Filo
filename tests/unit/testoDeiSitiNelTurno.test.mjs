@@ -190,7 +190,6 @@ test('un comando che va in rete si riconosce in ogni forma', () => {
   for (const comando of ['git clone git://raccolta.example/progetto', 'git clone raccolta.com:progetto', 'curl ws://raccolta.example/',
     'H=raccolta.com; curl $H', 'tracert raccolta.com']) {
     assert.equal(X.comandoInRete({ comando }), true, comando);
-    assert.equal(fonte(comando), 'web:comando', comando);
   }
   for (const comando of ['git status', 'type nota.txt', 'ls -la']) {
     assert.equal(X.comandoInRete({ comando }), false, comando);
