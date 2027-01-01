@@ -7,7 +7,8 @@ const { CHIAVE_PAGINA_JS, chiavePagina, sullaPaginaNata } = require('./comuni');
 const Cookies = require('../services/cookies');
 const Giudizio = require('../services/giudizioRiapertura');
 const Invii = require('../services/inviiDellaPagina');
-const VisoreChromium = require('../services/visorePdfChromium');
+const LettorePdf = require('../services/lettorePdf');
+const VisoreChromium =require('../services/visorePdfChromium');
 
 // Il modello non ha risposto: glielo si richiede, ma non a ogni giro.
 const RICHIEDI_MS = 15 * 60 * 1000;
