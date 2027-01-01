@@ -4,7 +4,9 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 const { HIDDEN } = require('./test-window-mode');
+const { DURATA_MS } = require('./guardianoAggiornamento');
 
 const NOME_FILE = 'riapertura-dopo-aggiornamento.json';
 // Lo passano l'installatore di Windows, e Filo quando si riapre da sé.
