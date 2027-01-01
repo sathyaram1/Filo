@@ -50,7 +50,7 @@
     fdisk: disco, sfdisk: disco, diskpart: disco,
     netsh: rete,
     net: utenti,
-    sc: (a) => (a.slice(0, 2).some((t) => /^(?:stop|start|pause|continue|delete|config|create|failure|sdset|sidtype|privs)$/.test(t)) ? M.protezione : ''),
+    sc: (a) => (a.slice(0, 2).some((t) => /^(?:stop|start|pause|continue|delete|config|create|failure|sdset|sidtype|privs)$/.test(t)) ? M.servizi : ''),
     bcdedit: (a) => (a.some((t) => t.startsWith('/') && !/^\/(?:enum|v|\?|export|store)$/.test(t)) ? M.amministra : ''),
     reg: registro,
     fsutil: (a) => (uno(/^(?:setzerodata|delete\w*)$/)(a) ? M.perSempre : uno(/^(?:set\w*|dismount|repair|reset\w*)$/)(a) ? M.amministra : ''),
