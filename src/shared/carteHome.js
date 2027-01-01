@@ -144,6 +144,8 @@
   const IDS = CARTE.map((c) => c.id);
   const ID_TASTI = TASTI.map((t) => t.id);
   const ID_SISTEMA = SISTEMA.map((s) => s.id);
+  // Le app che si usano nella colonna stessa: si aprono anche a parole («apri il Wi-Fi», #4310).
+  const APP_IN_COLONNA = [...ID_SISTEMA.filter((id) => id !== 'ora'), 'cerca'];
   // I collegamenti dell'utente (siti e programmi, #2711) sono app della griglia come le altre: l'id è quello della voce
   // in src/shared/barraSiti.js col prefisso. Quali esistono lo dice la mossa `collegamenti`, che scrive il main.
   const PREFISSO_COLLEGAMENTO = 'sito:';
