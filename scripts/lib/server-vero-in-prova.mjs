@@ -5,7 +5,6 @@ export const MOTIVO_IN_PROVA = 'niente server vero dentro una prova';
 
 // Il freno sulle letture avvolge la fetch globale e ne cambia il nome: il riferimento a quella avvolta lo tiene qui.
 const AVVOLTA = Symbol.for('filo.frenoLetture.avvolta');
-const MACCHINA = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
 /** Vero se `f`, tolti gli involucri che lasciano passare la rete, è la fetch di Node e non una finta messa da una prova. */
 export function fetchDiNode(f = globalThis.fetch) {
