@@ -153,7 +153,7 @@ test('una riga data a un\'altra shell vale quanto da sola, dovunque stia', () =>
 test('un jolly chiede solo se nella cartella c\'è un nome che comincia col trattino', () => {
   libere(POSIX, ['du -sh *', 'wc -l *', 'for d in *; do du -sh "$d"; done']);
   const con = (si) => POSIX.map((ctx) => ({ ...ctx, conTrattino: (dir) => si(dir) }));
-  libere(con(() => false), ['file *', 'git log -- *', 'du -sh *', 'tree *']);
+  libere(con(() => false), ['file *', 'file *.png', 'du -sh *']);
   chiedono(con(() => true), ['file *', 'du -sh *', 'git log *'], 2);
   chiedono(con((dir) => dir === '/home/u/proj/src'), ['cd src && file *'], 2);
   chiedono(con(() => { throw new Error('disco'); }), ['file *'], 2);
