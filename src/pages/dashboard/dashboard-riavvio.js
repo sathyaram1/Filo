@@ -35,7 +35,7 @@
     return {
       ...v, fai: fai('vai', r.id),
       menu: [
-        { etichetta: 'Vai al programma', verbo: 'open', fai: fai('vai', r.id) },
+        { etichetta: 'Vai al programma', fai: fai('vai', r.id) },
         { etichetta: r.resta ? 'Riaprilo dopo' : 'Non riaprirlo dopo', verbo: r.resta ? 'undo' : 'cancel', fai: fai('resta', r.id) },
       ],
     };
