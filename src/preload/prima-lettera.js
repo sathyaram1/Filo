@@ -86,7 +86,7 @@ function ascolta(win, ipcRenderer) {
   }
 
   function campoSolo() {
-    const campi = inVistaFra(DI_TESTO).filter((c) => !c.disabled && !c.readOnly);
+    const campi = [...doc.querySelectorAll(DI_TESTO)].filter((c) => inVista(c) && !c.disabled && !c.readOnly);
     return campi.length === 1 && !(campi[0].value || campi[0].textContent || '').trim() ? campi[0] : null;
   }
 
