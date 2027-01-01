@@ -344,7 +344,8 @@ test('da solo spento: ritirata l\'ultima, torna la carta «Installa» di quella 
 });
 
 test('la carta «Riavvia e aggiorna» torna con la versione rimessa, e chiusa dall\'utente non diventa «Installa»', async () => {
-  const { u, mondo } = await avvia();
+  const { u, registro, mondo } = await avvia();
+  await dopoUnGiorno(registro);
   await cambia(u, mondo, { ritirate: ['0.3.12', '0.3.11'] });
   assert.deepEqual(vive(), []);
   await cambia(u, mondo, { ritirate: [] });
