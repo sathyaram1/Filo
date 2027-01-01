@@ -253,9 +253,10 @@
   // Filo elimina in fretta; quello che costa è rileggere gli estratti di uno zip prima di toglierlo.
   function tempo(piano) {
     const zip = piano.voci.filter((v) => v.tipo === 'zip').reduce((t, v) => t + v.peso, 0);
-    const s = piano.voci.length * 0.3 + zip / (60 * 1024 ** 2) + piano.libera / (1.5 * GB);
+    const s = piano.voci.length * 0.3 + zip / (60 * 1024 ** 2) + piano.libera / (1.5 * GB) + SS().minuti(piano.voci) * 60;
     if (s < 40) return 'meno di un minuto';
-    const m = Math.ceil(s / 60);
+    const m = s > 600 ? Math.ceil(s / 300) * 5 : Math.ceil(s / 60);
+    if (m >= 90) return `circa ${N().cifra(Math.round(m / 30) / 2, { max: 1 })} ore`;
     return m === 1 ? 'circa un minuto' : `circa ${m} minuti`;
   }
   const programmi = (n) => (n === 1 ? 'un programma' : `${N().cifra(n)} programmi`);
