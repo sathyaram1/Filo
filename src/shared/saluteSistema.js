@@ -233,15 +233,15 @@
   }
   /**
    * `programmi`: i candidati, già coi loro `dati` e `nsis`. `nominati`: gli id che l'utente ha chiesto per nome, che non
-   * passano da «mai usato». → { togliere, chiedere, lasciati }
+   * passano da «mai usato». `decisi`: gli id già chiesti, o già tolti e rimessi. → { togliere, chiedere, lasciati }
    */
-  function smistaProgrammi(programmi, ctx, { nominati = [] } = {}) {
+  function smistaProgrammi(programmi, ctx, { nominati = [], decisi = [] } = {}) {
     const out = { togliere: [], chiedere: [], lasciati: [] };
     const av = ctx.antivirus || {};
     for (const p of programmi) {
       const u = uso(p, ctx);
       const c = come(p);
-      const antivirus = eAntivirus(p);
+      const antivirus = eAntivirus(p, av.altri);
       const chi = (noto(p) || [null, ''])[1];
       const v = {
         id: p.id, tipo: 'programma', nome: p.nome, chiave: p.chiave, ramo: p.ramo, dove: p.dove || '', togli: p.togli || '', quieto: p.quieto || '', come: c, antivirus,
