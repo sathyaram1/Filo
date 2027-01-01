@@ -174,7 +174,8 @@ async function cerca(posti, { maiuscole = false, home = '' } = {}) {
   };
   const inizio = Date.now();
   let fetta = inizio;
-  const daVedere = posti.map((x) => ({ p: x.cartella, segs: x.segs, fondo: x.fondo }));
+  // Di una cartella più su di quella personale conta solo lei: lì scrive Filo, e il disco intero non finirebbe mai.
+  const daVedere = posti.map((x) => ({ p: casa && !x.segs.length && x.fondo && dentro(x.cartella, casa, maiuscole) ? casa : x.cartella, segs: x.segs, fondo: x.fondo }));
   while (daVedere.length) {
     const { p, segs, fondo } = daVedere.pop();
     const s = statDi(p);
