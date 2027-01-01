@@ -149,6 +149,7 @@ async function disco() {
   try { const s = await fsp.statfs(os.homedir()); return { liberi: s.bavail * s.bsize, totali: s.blocks * s.bsize }; } catch (_) { return null; }
 }
 
+const idDi = (p) => `p-${crypto.createHash('sha1').update(`${p.ramo}|${p.chiave}`).digest('hex').slice(0, 16)}`;
 // La data dell'ultimo uso sta sotto il percorso del programma: si lega per il nome del suo eseguibile.
 function conUltimoUso(programmi, uso) {
   const per = new Map();
