@@ -246,7 +246,8 @@ export function chiLegge({ rel, righe, file, sorgente, dentro, adesso = () => nu
   const cambiate = new Map();
   let dopo;
   const comePrima = (n) => {
-    if (dopo === undefined) { const t = adesso(rel); dopo = t == null ? new Map() : leggiFile(t, rel, ts).testi; }
+    // Uguali per intero, il testo di prima non c'era e `sorgente` ha dato quello di adesso: non dice cosa è rimasto.
+    if (dopo === undefined) { const t = adesso(rel); dopo = t == null || t === di(rel).testo ? new Map() : leggiFile(t, rel, ts).testi; }
     return dopo.get(n) === di(rel).albero.testi.get(n);
   };
   for (const r of righe) {
