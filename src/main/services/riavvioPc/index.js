@@ -337,10 +337,11 @@ async function chiudiTutto(mia) {
     if (mia !== corsa) return;
     if (!finestre) { fermo('lettura'); return; }
     if (!finestre.length) break;
-    // Si chiede una volta sola, a quelle di adesso: una finestra nata dopo è una domanda del programma, e chiuderla
-    // risponderebbe al posto dell'utente.
+    for (const w of finestre) vivo.viste.set(`${w.h} ${w.chiede} ${w.titolo}`, w);
+    // Si chiede una volta sola, e solo a quelle dell'elenco: una finestra nata dopo è una domanda del programma, e
+    // chiuderla risponderebbe al posto dell'utente, o un programma che lui non sa di chiudere.
     if (!esiti) {
-      esiti = await _dip.chiudi(finestre);
+      esiti = await _dip.chiudi(finestre.filter((w) => vivo.mostrati.has(w.h)));
       const negata = finestre.find((w) => esiti[`${w.h}:${w.p}`] === 'negato');
       if (negata) { fermo('negato', negata); return; }
     } else {
