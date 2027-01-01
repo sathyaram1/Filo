@@ -218,6 +218,7 @@ test('senza una scheda di Gmail Filo propone di aprirla, e al sì la apre e legg
     { toolCalls: [{ id: 'e2', name: 'scheda', arguments: { azione: 'apri', url } }, { id: 'e3', name: 'posta', arguments: { azione: 'elenco' } }] },
     { daEsito: { re: '(\\d+ messaggi, \\d+ nuovi)', testo: 'In arrivo: $1.' } },
   ]);
+  await guardianoPassa(app);
   await chiedi(page, 'ho mail nuove?');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Apro Gmail? Se sei già dentro, leggo da lì' })).toBeVisible({ timeout: 60_000 });
   await chiedi(page, 'sì');
