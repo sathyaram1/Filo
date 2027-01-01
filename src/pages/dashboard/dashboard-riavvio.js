@@ -72,7 +72,7 @@
     const principale = s.mancano.length ? { etichetta: 'Riprova', forte: true, fai: fai('riprova') }
       : s.fallito ? { etichetta: 'Perché?', forte: true, fai: () => p.apri('filo://preferences/preferences.html#sec-salute') } : null;
     return {
-      ...base, icona: 'refresh', titolo: 'Windows', stato: s.frase, hover: elenco.length ? `È tornato: ${elenco.join(', ')}` : '',
+      ...base, icona: 'reload', titolo: 'Windows', stato: s.frase, hover: elenco.length ? `È tornato: ${elenco.join(', ')}` : '',
       principale, secondaria: null, etichettaTogli: 'Togli',
       voci: aperta ? (s.tornati || []).map((t) => ({ testo: t.testo, coda: t.coda, codaLunga: true, titolo: t.titolo || t.testo })) : [],
       dettaglio: elenco.map((t) => `- ${t}`),
