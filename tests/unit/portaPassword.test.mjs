@@ -68,9 +68,7 @@ test('Filo cade a metà: all’avvio dopo il file esportato sparisce, e solo que
   const fuori = join(scaricati, 'Password.csv');
   writeFileSync(fuori, ESPORTATO);
   await nuova().ripulisci();
-  assert.deepEqual([g.privato, fuori].map(existsSync), [false, false]);
-  // Su un disco che non tiene la data di nascita il file di prima si riconosce dall'ultima modifica.
-  if (!existsSync(prima)) assert.ok(require('node:fs').statSync(scaricati).birthtimeMs > 0);
+  assert.deepEqual([g.privato, fuori, prima].map(existsSync), [false, false, true]);
 });
 
 test('un file che non si lascia eliminare si dice, e l’avvio dopo ci riprova', async () => {
