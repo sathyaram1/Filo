@@ -123,7 +123,8 @@ for (const come of ['clic', 'dito']) {
   test(`a barra aperta, una password scritta nel riquadro di un altro sito resta nel suo campo: ${come}`, async ({ app, shell, openTab, testServer }) => {
     await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { security: { safeBrowse: { trustedSites: ['127.0.0.1', 'localhost'] } } } }));
     const riquadro = testServer.html(ACCESSO).replace('127.0.0.1', 'localhost');
-    const { page, chat } = await apri(app, openTab, testServer, `<!doctype html><title>Paga</title><body><iframe hidden src="${riquadro}"></iframe></body>`);
+    const { page, chat } = await apri(app, openTab, testServer, `<!doctype html><title>Paga</title><body><iframe hidden src="${riquadro}"></iframe>
+      <script>window.tasti = ''; addEventListener('keydown', (e) => { window.tasti += e.key; });</script></body>`);
     await batti(app, [...'ciao']);
     await expect(chat.locator('#input')).toHaveValue('ciao');
     // Il passo del pagamento arriva dopo: quando la barra si è aperta nessun campo segreto era in vista.
