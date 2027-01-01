@@ -94,7 +94,7 @@ async function strumentoDi(t, stato) {
   // «La mail aperta» qui non c'è: quando l'utente dirà sì, la discussione si ritrova dal suo oggetto.
   if (azione.type === 'POSTA_BOZZA' && azione.rispondi) azione.rispondi = stato.oggetto || stato.mail.indirizzo;
   // `soloConferma`: si guardano le porte e si costruisce la domanda, ma a nessun livello di autonomia si esegue.
-  const res = await _dip.esegui({ ...azione }, { ...comune, soloConferma: true, chiesta: false });
+  const res = await _dip.esegui({ ...azione }, { ...comune, soloConferma: true });
   if (res && (res.no || (res.output && res.output.blocked))) {
     stato.fermata = true;
     return 'Fermata: farebbe uscire un codice, una password o altro che non deve uscire. Non proporla in un\'altra forma; l\'utente lo saprà.';
