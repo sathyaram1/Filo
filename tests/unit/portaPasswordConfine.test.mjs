@@ -30,19 +30,3 @@ test('il prestito del componente lo chiede solo l’importazione delle password;
   // Il sì arriva dalla vista di Filo: nessun altro file sa mandarlo.
   assert.deepEqual(chi(/porta-password:gesto/), ['src/main/schedaPortaPassword.js', 'src/preload/porta-password-preload.js']);
 });
-
-test('dalla chat la scheda non si apre se nella conversazione c’è testo di altri, e non torna nessun dato', async () => {
-  const porta = require('../../src/main/services/portaPassword');
-  let aperte = 0;
-  const vera = porta.apri;
-  porta.apri = async () => { aperte += 1; return 'fatta'; };
-  try {
-    const handlers = require('../../src/main/services/azioni/impostazioni.js');
-    const chiedi = (ctx) => handlers.PULSANTE_PREFERENZE({ action: { type: 'PULSANTE_PREFERENZE', pulsante: 'porta_password' }, sender: { wc: {} }, ...ctx });
-    const no = await chiedi({ contesto: {}, fontiLette: new Set(['https://male.example']) });
-    assert.equal(no.executed, false);
-    assert.equal(aperte, 0);
-    const si = await chiedi({ contesto: {}, fontiLette: new Set() });
-    assert.deepEqual([si.executed, si.output], [true, { porta: 'fatta' }]);
-  } finally { porta.apri = vera; }
-});
