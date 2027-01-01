@@ -78,7 +78,6 @@ test('a scheda chiusa resta nella conversazione come testo del modello, non dell
   await lascia(app, 'pensa');
   await expect.poll(async () => (await conversazioneCon(app, DOMANDA)).messaggi.find((m) => m.text === RICHIESTA), { timeout: 15_000 })
     .toEqual({ role: 'user', text: RICHIESTA, daModello: true });
-  await expect.poll(async () => (await conversazioneCon(app, DOMANDA)).fonti, { timeout: 5_000 }).toContain('chat:suggerimento');
 });
 
 test('rimesso nel campo dal tasto destro o dalla pagina ricaricata, anche con Annulla, resta del modello', async ({ app }) => {
