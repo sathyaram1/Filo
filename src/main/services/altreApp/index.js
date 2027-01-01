@@ -118,7 +118,7 @@ function inCoda(fn) {
 
 async function allinea({ avvio }) {
   const d = await installatore.sulDisco();
-  if (!voluto) {
+  if (!voluto && !prestiti) {
     if (d.esiste) { motore.ferma(); await installatore.disinstalla(); }
     else installatore.imposta({ fase: 'assente' });
     return;
