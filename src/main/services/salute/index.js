@@ -199,7 +199,7 @@ function eseguibile(id) {
   if (!p) return no(NON_CE);
   // Un sì vale su ciò che l'utente ha letto: nel turno in cui nasce, la proposta non è ancora arrivata.
   if (!p.chat) return no('l\'utente non ha ancora visto la proposta: aspetta il suo sì');
-  return stato.piani.some((x) => x !== p && x.stato === 'lavoro') ? no('sto ancora finendo un altro lavoro sul computer') : { ok: true, p };
+  return inLavoro() ? no(OCCUPATO) : { ok: true, p };
 }
 // Ciò che la conferma mostra, e con cui si riconosce se intanto il piano è cambiato.
 async function daConfermare() {
