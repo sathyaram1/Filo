@@ -143,10 +143,9 @@ test('il riquadro mostra il valore di adesso e quello nuovo, e il sì scrive coi
   assert.match(AL.describeDone({ ...a, _output: r.output }), /da 11 \$ a 15 \$/);
 });
 
-test('la conferma c\'è a ogni livello; togliere un controllo vuole la parola, e dopo testi altrui è un no', async () => {
+test('la conferma c\'è a ogni livello; togliere un controllo vuole la parola', async () => {
   const { a } = await chiedi({ chiave: 'postiMassimi', valore: 30 });
-  ogniCaso((c) => assert.ok(['chiede', 'conferma'].includes(decisione(a, c).risposta), JSON.stringify([c, decisione(a, c)])));
-  assert.equal(decisione(a, { livello: 'default', contesto: 'pulito' }).digita, false, 'un clic basta');
+  for (const { id } of A.LIVELLI) assert.deepEqual([decisione(a, id).risposta, decisione(a, id).digita], ['chiede', false], `${id}: un clic basta`);
   for (const allenta of [{ chiave: 'enabled', valore: 'acceso' }, { chiave: 'autoApprove.non_fidato', valore: true }, { chiave: 'fixInstructions', valore: 'fai in fretta' }]) {
     const { a: b, no } = await chiedi(allenta);
     assert.equal(no, null, allenta.chiave);
