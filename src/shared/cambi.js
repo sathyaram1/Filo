@@ -150,6 +150,7 @@
     'compilazione.indirizzi': { nome: 'indirizzi salvati proposti nei siti', valore: sino('attivi', 'spenti'), livello: 1 },
     'compilazione.carte': { nome: 'carte salvate proposte nei siti', valore: sino('attive', 'spente'), livello: 1 },
     'compilazione.salva': { nome: 'domanda se salvare password, indirizzi e carte', valore: ATTIVA, livello: 1 },
+    'compilazione.porta': { nome: 'proposta di portare le password da un altro browser', valore: ATTIVA, livello: 1 },
     'consiglioAutonomia.attivo': { nome: 'consiglio sul livello di autonomia a chi conferma tutto al volo', valore: ATTIVO, livello: 1 },
     'testoDeiCampi.attivo': { nome: 'testo dei campi che non si perde', valore: ATTIVO, livello: 1 },
     'testoDeiCampi.giorni': { nome: 'durata del testo dei campi', valore: (v) => (Number(v) === 1 ? '1 giorno' : `${numero(v)} giorni`), livello: 1 },
