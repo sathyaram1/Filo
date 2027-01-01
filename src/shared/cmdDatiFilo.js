@@ -337,7 +337,7 @@
             if (r === 'dentro' && !totale) return 'percorso';
             if (r === 'antenato' && !cc.soloDentro) sopra = sopra || (p === c0.cwd ? 'sotto' : 'percorso');
           }
-          if (sopra && (scendeNellAlbero(pezzo, prog, parole, cc) || !tubo.slice(k + 1).every((f) => filtro(f, cc)))) return sopra;
+          if (sopra && (scendeNellAlbero(letto, prog, parole, cc) || !tubo.slice(k + 1).every((f) => filtro(f, cc)))) return sopra;
           if (SPOSTAMENTI.has(prog)) {
             const n = dopoIlCd(parole, cc);
             // Prima chi è rimasto: oltre il tetto si perdono i posti dove la shell arriva solo se riescono tutti i cambi.
