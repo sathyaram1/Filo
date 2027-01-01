@@ -112,7 +112,7 @@
       },
     },
     // Le schede (`_targets`, `_targetIds`) le sceglie il main, mai l'LLM (#413). Una si riapre dal filo della home:
-    // costo 1; più d'una insieme è il freno di CANCELLA_SVEGLIA, così dopo una pagina letta «chiudile tutte» chiede.
+    // costo 1; più d'una insieme è il freno di CANCELLA_SVEGLIA.
     // Una bloccata (`_bloccate`, contate dal main) costa 2 anche da sola: l'utente aveva chiesto di tenerla (#2086).
     CHIUDI_SCHEDE: {
       costo: (a) => (targetCount(a) === 1 && !(Number(a && a._bloccate) > 0) ? 1 : 2),
