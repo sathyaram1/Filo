@@ -663,7 +663,8 @@
   function voceArchivio(x) {
     if (!x || typeof x !== 'object') return null;
     const type = String(x.type || '').toUpperCase();
-    if (!TIPO.test(type)) return null;
+    // Le chat di prima del guardiano tengono la dichiarazione delle uscite: non era un passo del lavoro.
+    if (!TIPO.test(type) || type === 'DICHIARA_USCITE') return null;
     const giaFatta = valido(x.esito) && !Object.keys(x).some((k) => k.startsWith('_'));
     if (giaFatta) {
       const salvata = comeInDiretta({ ...x, type });
