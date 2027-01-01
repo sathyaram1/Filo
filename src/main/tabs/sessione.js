@@ -30,7 +30,27 @@ function aperturaValida(v) {
   return Number.isFinite(t) && t > 0 && t <= Date.now() + 60_000 ? new Date(t).toISOString() : null;
 }
 
+// La frase a metà nella casella della home (#4308). Oltre il tetto ogni aggiornamento della barra riscriverebbe megabyte:
+// non si tiene, e chi spegne il computer lo sa (`_casellaPersa`).
+const CASELLA_MAX = 200_000;
+const eHome = (tab) => /^filo:\/\/newtab\//i.test(String(tab.url || ''));
+function casellaValida(v) {
+  if (!v || typeof v.testo !== 'string' || !v.testo.trim() || v.testo.length > CASELLA_MAX) return null;
+  const pezzi = Array.isArray(v.pezzi) ? v.pezzi.filter((p) => typeof p === 'string') : [];
+  return { testo: v.testo, daFuori: v.daFuori === true, daModello: v.daModello === true, pezzi: pezzi.join('').length > CASELLA_MAX ? [] : pezzi };
+}
+
 class SessioneSchede {
+  segnaCasella(tab, v) {
+    tab._casella = casellaValida(v);
+    tab._casellaPersa = v.piena === true && (v.intera !== true || !tab._casella);
+    this._persistSession();
+  }
+
+  casellaDaConservare(tab) { return (eHome(tab) && tab._casella) || null; }
+
+  // Nella home c'è qualcosa che alla riapertura non tornerebbe.
+  casellaPersa(tab) { return eHome(tab) && tab._casellaPersa === true; }
 
   // ─── rilevamento siti pericolosi ─────────────────────────────────────────
   // (vedi src/main/services/safebrowse/ e src/main/tabs/tabSafebrowse.js).
