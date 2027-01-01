@@ -252,8 +252,6 @@
     { nome: 'Permessi e autonomia', voci: {
       ...protette('Decide quanto Filo fa da solo.', {
         'autonomia.livello': { nome: 'livello di autonomia', spiega: 'Quanto Filo fa senza chiedere.' },
-        'autonomia.manopole': { nome: 'autonomia per tipo di azione', spiega: 'Cosa Filo chiede prima di fare, azione per azione.' },
-        'autonomia.fonti': { nome: 'autonomia per fonte', spiega: 'Quanto Filo si fida di ciò che legge.' },
         'consiglioAutonomia.attivo': 'Filo propone un livello diverso a chi conferma tutto.',
         agentStyle: 'Istruzioni scritte dalla persona per la chat.',
       }),
