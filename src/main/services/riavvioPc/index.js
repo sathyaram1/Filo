@@ -508,7 +508,7 @@ async function piuTardi() {
 }
 const stasera = (ora) => { const d = new Date(ora); d.setHours(20, 0, 0, 0); return Math.max(d.getTime(), ora + 2 * 60 * MINUTO); };
 /** «Ricordamelo stasera», o all'ora detta in chat. */
-async function ricorda(quando) {
+async function ricorda(traMs) {
   if (!_dip.adatto()) return no(NON_QUI);
   const r = await piuTardi();
   if (!r.ok) return r;
