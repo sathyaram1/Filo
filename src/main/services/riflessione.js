@@ -462,7 +462,7 @@ async function rispondi({ giorno, voce: id, si, confermato = false }, sender) {
     if (si) {
       const azione = await eQuelloCheDice(v);
       if (!azione) return { ok: false, error: 'questa proposta non è una cosa che la riflessione può fare' };
-      const res = await _dip.esegui(azione, { via: 'riflessione', confirmed: true, nelFilo: 'conferma', fontiLette: [LETTA], sender });
+      const res = await _dip.esegui(azione, { via: 'riflessione', confirmed: true, nelFilo: 'conferma', sender });
       if (!res || !res.executed) return { ok: false, error: breve((res && (res.error || (res.output && res.output.error))) || 'non è riuscito') };
       const cambi = (res.cambi || []).map((c) => c.id);
       const testo = breve((res.cambi || []).map((c) => c.frase).filter(Boolean).join('; '));
