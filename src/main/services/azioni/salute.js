@@ -68,7 +68,7 @@ async function azioneSalute(action) {
   else if (op === 'annulla') r = await Salute.annulla('');
   else r = await Salute.rifiuta('');
   if (!r.ok) return no(r.error);
-  return si({ ...(op === 'lascia' ? { quanti: r.lasciati, gia: r.gia } : {}), ...(r.cambiato ? { cambiato: true } : {}), ...(op === 'annulla' ? { testo: r.testo } : {}) });
+  return si({ ...(r.domanda ? { domanda: true } : {}), ...(op === 'lascia' ? { quanti: r.lasciati, gia: r.gia } : {}), ...(r.cambiato ? { cambiato: true } : {}), ...(op === 'annulla' ? { testo: r.testo } : {}) });
 }
 
 // Cosa legge il modello dopo.
