@@ -94,7 +94,7 @@ class Scheda {
 
   richiama() {
     if (this.chiusa) return;
-    if (this.tabs.activeId !== this.idScheda) this.tabs.activateTab(this.idScheda);
+    if (this.tabs.activeId !== this.idScheda) this.tabs.activate(this.idScheda);
     this.davanti();
   }
 
