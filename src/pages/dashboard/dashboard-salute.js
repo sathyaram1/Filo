@@ -213,7 +213,7 @@
       return [
         ...(menu === 'indietro' ? [voce('undo', 'Torna al driver di prima', () => fai('indietro'), riga)] : []),
         ...(menu === 'reinstalla' ? [voce('download', 'Reinstalla', () => d.chiedi(`Reinstalla «${nome}» dal suo sito ufficiale.`), riga)] : []),
-        ...(menu === 'perche' ? [voce('help', 'Perché non è riuscito?', () => d.chiedi(`Perché non sei riuscito con «${nome}»? Mi hai scritto: ${motivo}.`), riga)] : []),
+        ...(menu === 'perche' ? [voce('help', 'Perché non è riuscito?', () => d.chiedi(`Perché «${nome}» non è andato a buon fine? Nel resoconto c'è scritto: ${motivo}.`), riga)] : []),
         ...(menu === 'lascia' ? [voce('pin', 'Lascia questo', () => fai('lascia'), riga)] : []),
         ...(menu === 'rimetti' ? [voce('undo', 'Rimetti', () => fai('annulla'), riga)] : []),
         ...(S().DA_TOGLIERE.includes(tipo) ? [voce('folder', 'Mostra nella cartella', () => fai('mostra'), riga)] : []),
