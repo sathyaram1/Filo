@@ -94,6 +94,7 @@
       const name = pulito(a.label || a.etichetta);
       return aPezzi(['Sveglia impostata', ...(when ? [' · ', suo(when)] : []), ...(name ? [' · ', suo(name)] : [])]);
     },
+    SALUTE_COMPUTER: (a) => ({ text: globalThis.SN_ACTION_LEVELS.REGISTRY.SALUTE_COMPUTER.describeDone(a) }),
     COMPITO_RICORRENTE: (a) => {
       const o = a._output || {};
       const verbo = { crea: 'Compito ricorrente ', modifica: 'Compito cambiato ', sospendi: 'Compito sospeso ', riprendi: 'Compito ripreso ', elimina: 'Compito eliminato ', rimetti: 'Compito rimesso ', lancia: 'Compito lanciato ' }[a.operazione];
