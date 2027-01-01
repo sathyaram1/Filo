@@ -192,9 +192,10 @@ class ScriviNellaFila {
       if (principale) tab._campiInUso.clear(); else tab._campiInUso.delete(`${processId}:${routingId}`);
     });
     wc.on('input-event', (_e, input) => {
+      if (input.type === 'mouseMove' && tab.id === this.tm.activeId && !this.attivo) this.sopra = '';
+    });
+    alPremere(wc, () => {
       if (tab.id !== this.tm.activeId) return;
-      if (input.type === 'mouseMove') { if (!this.attivo) this.sopra = ''; return; }
-      if (input.type !== 'mouseDown') return;
       this.svuotato = false;
       if (this.nata === tab.id) this.nata = null;
       this._smetti();
