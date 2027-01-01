@@ -571,7 +571,7 @@
       chiudi();
     }, true);
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || !aperto || tiene() || e.defaultPrevented) return;
+      if (e.key !== 'Escape' || !aperto || tiene() || e.defaultPrevented || trattenuto()) return;
       if (menuEl) { chiudiMenu(); return; }
       if (opts.riquadroAperto && opts.riquadroAperto()) return;
       chiudi();
