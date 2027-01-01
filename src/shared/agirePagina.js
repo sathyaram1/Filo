@@ -219,7 +219,8 @@
       if (linkAltraPagina(x)) return esito('naviga', 'link diretto');
       return esito('invio', 'dati scritti da Filo');
     }
-    return !pulsante || soloVista(scritta, x) || (DICE_NO.test(scritta) && paginaDiConsenso(x.url)) ? esito('naviga', '') : esito('ignoto', 'non riconosciuto');
+    const innocuo = !bottone || x.espande || x.inviaModulo || MOSTRA.test(scritta) || RIFIUTA_COOKIE.test(scritta);
+    return esito('naviga', innocuo ? '' : 'ignoto');
   }
 
   // Ciò per cui vale il sì a un clic (#3783): cosa fa, cosa c'è scritto e in quale pagina. La query cambia da sola. La usano
