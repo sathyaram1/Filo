@@ -383,6 +383,7 @@ function voceDi(partial) {
   return { voce: voce === 'batteria' && !st.cePila ? 'rete' : voce, suona: chiavi.some((k) => k === 'suono' || k === 'suonoVolume') };
 }
 function leggiImpostazioni(s) {
+  impostate = s || {};
   cfg = R().normalizza(s && s.avvisiCentro);
   zittiti = (s && s.avvisiCentroZittiti) || {};
 }
