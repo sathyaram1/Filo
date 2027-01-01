@@ -98,7 +98,7 @@ const LOGIN = /^(le |i |mie |miei |my |all |tutt[ei] |elenco |lista |chrome |fir
 const GESTORE = parola('bit ?warden', '1 ?password', 'last ?pass', 'kee ?pass( ?xc)?', 'dashlane', 'nord ?pass', 'proton ?pass', 'enpass', 'robo ?form');
 const ESPORTATO = parola('export(ed)?', 'esportazione', 'esportat[eo]', 'backup', 'vault', 'emergency kit');
 const NON_SEGRETA = parola('reset', 'recuper(a|are|o) password', 'come', 'how', 'cambi(a|are|o)', 'change', 'policy', 'regole', 'generator', 'generatore', 'manager', 'gestore', 'guida', 'guide', 'manuale', 'test', 'esempio', 'example', 'template', 'modello', 'dimenticat[ae]', 'forgot',
-  'informativa', 'modulo', 'richiesta', 'consigli', 'tips', 'best practices?', 'white ?paper', 'requisiti', 'requirements', 'tutorial', 'corso', 'lezione', 'slides?', 'sicur[aei]', 'security', 'strong', 'fattura', 'invoice', 'protected', 'protett[oaei]', 'encrypted', 'cifrat[oaei]', '(con|senza|with|without|no) (la )?password');
+  'informativa', 'modulo', 'richiesta', 'consigli', 'tips', 'best practices?', 'white ?paper', 'requisiti', 'requirements', 'tutorial', 'corso', 'lezione', 'slides?', 'security', 'strong', 'fattura', 'invoice', 'protected', 'protett[oaei]', 'encrypted', 'cifrat[oaei]', '(con|senza|with|without|no) (la )?password');
 // «.key» è anche una presentazione di Keynote.
 const CHIAVE_SERVER = /(^|[^a-z])(server|client|priv|private|privkey|ssl|tls|ca|root|domain|host|localhost|cert|certificate|wildcard|https?|vpn|ssh|nginx)([^a-z]|$)|\.[a-z]{2,}$/i;
 function segreto(nome) {
