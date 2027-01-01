@@ -310,11 +310,13 @@
       rileggi(el && tipo(el) === 'segno' ? el : null);
     }
     function onTasto(t, tasto) {
-      if (!/^( |Enter|Tab|Arrow\w+)$/.test(tasto)) return;
+      const scelto = /^(Enter|Tab)$/.test(tasto);
+      if (voceDi(t) || (ultimaTendina && ultimaTendina.contains(t)
+        && (!A_TESTO.test(t.tagName) || (scelto && t.getAttribute('aria-activedescendant'))))) scegliVoce();
+      if (!/^( |Enter|Arrow\w+)$/.test(tasto)) return;
       const el = onTocco(t);
+      if (!tasto.startsWith('Arrow')) fotografa(t);
       if (el && tipo(el) === 'segno') rileggi(el);
-      const scrive = /^input$/i.test(t?.tagName || '');
-      if (voceDi(t) || (ultimaTendina && ultimaTendina.contains(t) && (!scrive || (/^(Enter|Tab)$/.test(tasto) && t.getAttribute('aria-activedescendant'))))) scegliVoce();
     }
     // Un riquadro in cui Filo arriva dopo il primo tocco, o una pagina ritrovata con Indietro.
     function adotta(elenco) {
