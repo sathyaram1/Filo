@@ -67,6 +67,7 @@
     }
     colonna.dataset.app = nome;
     host.hidden = false;
+    global.SN_DASH_BARRA_APP.appPresa(nome);
     // La stessa entrata per ogni app: la classe si rimette per far ripartire l'animazione.
     host.classList.remove('dash-colonna-entra');
     void host.offsetWidth;
