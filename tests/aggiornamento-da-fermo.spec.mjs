@@ -120,5 +120,131 @@ test('un modulo a metà che Filo non saprebbe rimettere ferma l\'aggiornamento; 
   await modulo.locator('#comune').selectOption('Roma');
   await modulo.locator('#r1').check();
   await modulo.locator('#pin').fill('12345');
-  await expect.poll(() => impedimento(app), { timeout: 10_000 }).toBe(modulo.url());
+  await expect.poll(() => impedimento(app), { timeout: 10_000 }).toBe(`testo ${modulo.url()}`);
+});
+
+// Una cosa per pagina, lasciata a metà coi gesti di chi la usa: riaprendo Filo nessuna tornerebbe.
+const MODULO = (campo) => `<title>Modulo</title><form>${campo}<button id="invia">Invia</button></form>`;
+const freccia = (quante) => async (p) => { await p.locator('#x').focus(); for (let i = 0; i < quante; i++) await p.keyboard.press('ArrowDown'); };
+const clic = (p) => p.locator('#x').click();
+for (const [cosa, html, gesto, codice = 'testo'] of [
+  ['una data', MODULO('<input type="date" id="x">'), async (p) => { await p.locator('#x').focus(); await p.keyboard.type('02031990'); }],
+  ['una sola voce di una tendina', MODULO('<select id="x"><option>Scegli<option>Roma</select>'), freccia(1)],
+  ['una sola spunta', MODULO('<label id="x"><input type="checkbox" style="display:none">Accetto</label>'), clic],
+  ['un pallino fuori da un modulo', '<title>Quiz</title><input type="radio" name="r"><input type="radio" name="r" id="x">', clic],
+  ['una risposta disegnata dalla pagina', '<title>Quiz</title><div id="x" role="radio" aria-checked="false" tabindex="0" onclick="this.setAttribute(\'aria-checked\',\'true\')">Roma</div>', clic],
+  ['un cursore', MODULO('<input type="range" id="x" value="50">'), freccia(5)],
+  ['un file scelto', MODULO('<input type="file" id="x">'), (p) => p.locator('#x').setInputFiles({ name: 'cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') })],
+  ['la risposta di un passo prima', MODULO('<select id="x"><option>Scegli<option>Roma</select><button type="button" id="poi" onclick="this.form.innerHTML=\'<p>Passo due</p>\'">Avanti</button>'),
+    async (p) => { await freccia(1)(p); await p.locator('#poi').click(); }],
+  ['un disegno che la pagina dice non salvato', '<title>Disegno</title><canvas id="x" width="300" height="200"></canvas><script>x.onclick=()=>{onbeforeunload=()=>"Perderai il disegno"}</script>', clic, 'non-salvato'],
+]) {
+  test(`ferma l'aggiornamento: ${cosa}`, async ({ app, openTab, testServer }) => {
+    const p = await testServer.openReady(openTab, html);
+    expect(await impedimento(app)).toBe(null);
+    await gesto(p);
+    await expect.poll(() => impedimento(app), { timeout: 10_000 }).toBe(`${codice} ${p.url()}`);
+  });
+}
+
+test('un modulo rimesso com\'era o già mandato, e il volume di un lettore, non fermano l\'aggiornamento', async ({ app, openTab, testServer }) => {
+  const p = await testServer.openReady(openTab, `<title>Modulo</title><form id="f" target="altrove"><input type="checkbox" id="x"><button id="invia">Invia</button></form>
+    <iframe name="altrove"></iframe><input type="range" id="volume" value="50">`);
+  await p.locator('#x').click();
+  await expect.poll(() => impedimento(app)).toBe(`testo ${p.url()}`);
+  await p.locator('#x').click();
+  expect(await impedimento(app)).toBe(null);
+  await p.locator('#x').click();
+  await p.locator('#invia').click();
+  await p.locator('#volume').focus();
+  await p.keyboard.press('ArrowRight');
+  await expect.poll(() => impedimento(app)).toBe(null);
+});
+
+test('una domanda lasciata a metà nell\'Aiuto ferma l\'aggiornamento; chiuso l\'Aiuto, no', async ({ app, shell, openTab, testServer }) => {
+  const p = await testServer.openReady(openTab, '<title>Con Aiuto</title><p>Una pagina</p>');
+  await shell.evaluate(async () => window.filoShell.tabs.help((await window.filoShell.tabs.snapshot()).activeId));
+  const aiuto = await paginaDellAiuto(app, p);
+  expect(await impedimento(app)).toBe(null);
+  await aiuto.locator('.sn-sidebar-input textarea').click();
+  await aiuto.keyboard.type('una domanda lunga lasciata a metà');
+  await expect.poll(() => impedimento(app)).toBe(`aiuto ${p.url()}`);
+  await aiuto.locator('.sn-sidebar-close').click();
+  await expect.poll(() => impedimento(app)).toBe(null);
+});
+
+test.describe('microfono', () => {
+  test.use({ argomentiInPiu: ['--use-fake-device-for-media-stream'] });
+  test('acceso ferma l\'aggiornamento, anche se resta viva solo una copia; spento dalla pagina non più', async ({ app, openTab, testServer }) => {
+    const p = await testServer.openReady(openTab, `<title>Riunione</title><button id="b" style="position:fixed;top:200px;left:200px">Entra</button>
+      <script>b.onclick=()=>navigator.mediaDevices.getUserMedia({audio:true}).then((s)=>{window.flusso=s;document.title="In chiamata"})</script>`);
+    await p.locator('#b').click();
+    await expect.poll(async () => {
+      for (const w of app.windows()) {
+        const b = w.getByRole('button', { name: 'Consenti', exact: true });
+        // Un clic troppo presto sulla domanda non vale: si ripete finché la chiamata comincia.
+        if (await b.count().catch(() => 0)) await b.first().click().catch(() => {});
+      }
+      return p.title();
+    }, { timeout: 15_000, intervals: [1000] }).toBe('In chiamata');
+    await p.evaluate(() => { window.copia = window.flusso.clone(); window.flusso.getTracks().forEach((t) => t.stop()); });
+    await p.waitForTimeout(5000);
+    expect(await impedimento(app), 'la chiamata va avanti sulla copia').toBe(`ripresa ${p.url()}`);
+    await p.evaluate(() => window.copia.getTracks().forEach((t) => t.stop()));
+    await expect.poll(() => impedimento(app), { timeout: 15_000 }).toBe(null);
+  });
+});
+
+test('un file grande in partenza ferma l\'aggiornamento; arrivato, o chiusa la sua scheda, no', async ({ app, openTab }) => {
+  // Il sito tiene fermo l'invio finché la prova non lo lascia passare.
+  let passa = () => {};
+  const sito = createServer((q, r) => {
+    r.setHeader('content-type', 'text/html');
+    if (q.method !== 'POST') { r.end('<title>Carica</title><p>carica</p>'); return; }
+    q.once('data', () => q.pause());
+    passa = () => { q.resume(); q.on('end', () => r.end('ok')); };
+  });
+  await new Promise((r) => sito.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${sito.address().port}/`;
+  const manda = (p) => p.evaluate(() => { fetch('/file', { method: 'POST', body: new Blob([new Uint8Array(30e6)]) }).catch(() => {}); });
+  try {
+    const p = await openTab(url);
+    await manda(p);
+    await expect.poll(() => impedimento(app)).toBe('caricamento');
+    await p.waitForTimeout(3000);
+    expect(await impedimento(app), 'l\'invio è ancora a metà').toBe('caricamento');
+    passa();
+    await expect.poll(() => impedimento(app), { timeout: 30_000 }).toBe(null);
+    await manda(p);
+    await expect.poll(() => impedimento(app)).toBe('caricamento');
+    await chiudi(app, url);
+    await expect.poll(() => impedimento(app), { timeout: 30_000 }).toBe(null);
+  } finally { sito.closeAllConnections(); sito.close(); }
+});
+
+test('chiusa la scheda del motivo, la carta «aspetta» non lo dice più', async ({ app, openTab, testServer }) => {
+  const cartella = cartellaTemporanea('filo-carta-');
+  const cache = join(cartella, 'cache', 'pending');
+  mkdirSync(cache, { recursive: true });
+  const file = join(cache, 'Filo-Setup.exe');
+  writeFileSync(file, 'MZ');
+  writeFileSync(join(cache, 'update-info.json'), JSON.stringify({ fileName: 'Filo-Setup.exe', sha512: createHash('sha512').update('MZ').digest('base64'), isAdminRightsRequired: false }));
+  await app.evaluate((_e, c) => { globalThis.__prova = globalThis.__filoUpdater.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: c }); }, cartella);
+  const casa = await home(app);
+  const url = testServer.html('<title>Modulo</title>ciao');
+  await openTab(url);
+  await app.evaluate((_e, f) => { globalThis.__prova.finto.emit('update-downloaded', { version: '0.2.234', downloadedFile: f }); }, file);
+  await app.evaluate(({ BrowserWindow }, x) => {
+    const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    const r = globalThis.__prova.registro;
+    r.impedimento = { codice: 'testo', frase: 'c\'è qualcosa a metà in una scheda', scheda: { id: t.tabs.find((s) => s.url === x).id, titolo: 'Modulo' } };
+    r.fermoDa = 3e6;
+    t.activate(t.tabs[0].id);
+    return r.giro();
+  }, url);
+  await unGiornoDopo(app);
+  const carta = casa.locator('#accade .dash-carta', { hasText: '0.2.234' });
+  await expect(carta).toContainText('qualcosa a metà');
+  await chiudi(app, url);
+  await expect(carta).toContainText('deve restare fermo', { timeout: 8_000 });
 });
