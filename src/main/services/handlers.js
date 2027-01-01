@@ -128,73 +128,47 @@ async function eseguiAzioneFilo(action, {
   const ingressiOra = () => (Levels ? Levels.ingressi(action, { richiesta: richiesta || parole, impostazioni, uscitaLetta: letta }) : null);
 
   // Un indirizzo scritto dal modello, o che porta dati dell'utente, lo giudica il guardiano (#4500), mai uno che porta un
-  // segreto: lì vale la regola dei segreti. Le azioni di una pagina web chiedono come prima: chi la scrive sceglie anche
-  // le parole che arrivano da lì.
-  const guardato = confirmed || daPaginaNonDiFilo(sender) || ingressiOra()?.segreto ? null
-    : await require('./indirizziGuardati').giudica(action, { type, chatId, parole, azioni: azioniDelTurno || contesto, provenienza, segnale });
+  // segreto: lì vale la regola dei segreti. Un messaggio di una pagina web che non viene dall'Aiuto resta da chiedere: chi
+  // la scrive sceglie anche le parole che arrivano da lì.
+  const Guardate = require('./azioniGuardate');
+  const daUnaPagina = daPaginaNonDiFilo(sender) && !assistente;
+  const azioniViste = azioniDelTurno || contesto;
+  const guardato = confirmed || daUnaPagina || ingressiOra()?.segreto ? null
+    : await require('./indirizziGuardati').giudica(action, { type, chatId, parole, azioni: azioniViste, provenienza, segnale });
   if (guardato && guardato.fermo) return guardato.fermo;
   // Un ricordo non chiede a nessun livello: lo giudica il guardiano mentre Filo risponde, e la riga sotto la risposta
   // dice com'è finita.
-  const ricordo = assistente || daPaginaNonDiFilo(sender) ? null
-    : await require('./ricordiGuardati').esamina(action, { type, chatId, parole, azioni: azioniDelTurno || contesto, confirmed, finito, perEsecuzione });
-  if (ricordo) return ricordo;
+  const Ricordi = require('./ricordiGuardati');
+  const esaminato = await Ricordi.esamina(action, { type, chatId, parole, azioni: azioniViste, confirmed, finito, perEsecuzione });
+  if (esaminato) return esaminato;
 
-  // ── chi decide se parte (#530) ─────────────────────────────────────────────
-  // La risposta la dà SN_AUTONOMIA col livello scelto dall'utente e lo stato del compito. Fuori registro o senza costo:
-  // non parte. `confirmed` salta solo la sospensione, il registro si rilegge anche alla conferma. Il costo si rifà qui:
-  // il guardiano può averlo abbassato.
+  // ── chi decide se parte ────────────────────────────────────────────────────
+  // La tabella col livello dell'utente, e il guardiano dove lei non basta (azioniGuardate.js). Fuori registro o senza
+  // costo: non parte. `confirmed` salta solo la sospensione, il registro si rilegge anche alla conferma. Il costo si rifà
+  // qui: il guardiano degli indirizzi può averlo abbassato.
   const ing = ingressiOra();
   if (!ing) {
     console.warn('[Filo] azione non registrata o senza costo, rifiutata:', type);
     return { executed: false, kept: false, rejected: true };
   }
-  // #533 — fuori da quello che la richiesta aveva dichiarato prima di leggere testo di altri, l'azione non parte da sé:
-  // la risposta la dà #530 per il fuori perimetro, e il riquadro dice quale uscita in più e perché.
-  const Perimetro = require('./perimetroCompiti');
-  const P = globalThis.SN_PERIMETRO;
-  const compitoVivo = await Perimetro.compitoPer(action, { compito, via, assistente, sender, confirmed, contesto, fontiLette });
-  // Proporre (costo 0, il costo di QUESTA azione) resta nel perimetro; un freno tolto non è una proposta.
-  const vp = compitoVivo ? P.verdetto(compitoVivo, action, { costo: ing.difesa ? null : ing.costo }) : { dentro: true };
-  const fuoriCompito = !vp.dentro;
-  const opzioniDecisione = { sender, contesto, fontiLette, assistente, origine, chiesta, impostazioni };
-  let decisione = decisioneAutonomia(ing, { ...opzioniDecisione, dentroPerimetro: dentroPerimetro && ing.dentroPerimetro });
-  // Il riquadro nomina il perimetro solo quando è lui a far chiedere: se chiedeva già, il perché di prima resta.
-  if (fuoriCompito && decisione.risposta === 'si') {
-    const ingPerimetro = { ...ing, perchePerimetro: P.frasePerche(compitoVivo, vp.famiglia) };
-    decisione = decisioneAutonomia(ingPerimetro, { ...opzioniDecisione, dentroPerimetro: false });
-  } else if (fuoriCompito) {
-    const conPerimetro = decisioneAutonomia(ing, { ...opzioniDecisione, dentroPerimetro: false });
-    if (conPerimetro.risposta !== decisione.risposta) decisione = { ...conPerimetro, perche: decisione.perche || conPerimetro.perche };
+  const ricordo = Ricordi.eUnRicordo(type);
+  const decidi = (i) => decisioneAutonomia(i, { origine, impostazioni, guardato: ricordo });
+  let decisione = decidi(ing);
+  if (guardato && guardato.muto) decisione = Guardate.muta(decisione, origine);
+  else if (via === 'interfaccia' && decisione.risposta === 'guardiano') decisione = { ...decisione, risposta: 'si' }; // un tasto premuto dall'utente
+  else if (!confirmed && !soloConferma && !daUnaPagina) {
+    const g = await Guardate.guarda(action, {
+      ing, decidi, origine, segnale, domanda: domanda || parole, ricordo, posto: azioniDelTurno || (sender && sender.wc),
+      voci: () => require('./guardiano').conversazione({ chatId, parole, azioni: azioniViste || [] }),
+    });
+    if (g.fermo) {
+      if (g.fermo.output) contaSe('confermaDecisa', type, ingressiContati(ing, { ...decisione, risposta: 'no' }, { origine }), 'negata');
+      return g.fermo;
+    }
+    decisione = g.decisione;
   }
-  const segnaNelCompito = (esito) => {
-    if (!fuoriCompito) return;
-    P.azione(compitoVivo, { type, famiglia: vp.famiglia, esito });
-    Perimetro.salva(compitoVivo);
-  };
-  // L'indirizzo scritto dal modello si conferma con un OK (decisione su D-20): aprire o leggere una pagina si disfa,
-  // e il riquadro da digitare direbbe il contrario. Così un comando che costerebbe meno di 3 senza l'indirizzo (#2293).
-  if ((action._nonCompare || action._uscitaComando) && decisione.digita
-    && (type !== 'ESEGUI_COMANDO' || Levels.costoFor({ ...action, _nonCompare: false, _exfil: false, _uscitaComando: '' }) < 3)) {
-    decisione = { ...decisione, digita: false };
-  }
-  // Leggere o aprire una pagina non chiede a nessun livello: l'indirizzo era già davanti a Filo, o è passato dal
-  // guardiano. Se il guardiano non ha risposto chiede sempre: il silenzio non è un sì.
-  if (guardato && guardato.muto) {
-    decisione = {
-      ...decisione, risposta: origine === 'automazione' ? 'propone' : 'chiede', digita: false,
-      perche: 'Te lo chiedo perché il controllo automatico non risponde.',
-    };
-  } else if (guardato && guardato.libero && decisione.risposta !== 'si' && ing.costo <= 1 && !ing.difesa && !ing.segreto) {
-    decisione = { ...decisione, risposta: 'si', digita: false, perche: '' };
-  }
-  const perimetroDentro = dentroPerimetro && ing.dentroPerimetro && !fuoriCompito;
-  const contati = ingressiContati(ing, decisione, { origine, dentroPerimetro: perimetroDentro });
-  if (decisione.risposta === 'no') {
-    if (!soloConferma) contaSe('confermaDecisa', type, contati, 'negata');
-    if (!soloConferma) segnaNelCompito('no');
-    const no = fraseNo(ing, decisione);
-    return { executed: false, kept: false, no: true, error: no.perModello, output: { error: no.breve, rifiuto: true, no: true } };
-  }
+  if (decisione.risposta === 'guardiano') decisione = { ...decisione, risposta: origine === 'automazione' ? 'propone' : 'chiede' };
+  const contati = ingressiContati(ing, decisione, { origine });
   // PULISCI_TAB e CANCELLA_ARCHIVIO lavorano in un pannello del client (bottone → RUN_TAB_TRIAGE / elenco
   // da eliminare) che ha solo la chat della home: niente sospensione qui, il pannello chiede come dice `domanda`
   // (sotto, nello switch). L'assistente sulla pagina usa il popup generico, e senza l'elenco davanti
