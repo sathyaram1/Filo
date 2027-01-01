@@ -80,13 +80,27 @@ export function minorPrima(versione, note = []) {
 }
 
 /**
- * Perché non c'è niente da scegliere, o '' se c'è. `uscita` è la versione del manifesto su main ('' se non si legge). Una
- * minor senza righe ha comunque il mese da raccontare. PURA.
+ * Le righe che nessun punto ha ancora raccontato, in un blocco solo per la `prossima` versione: quelle dell'ultima consegna
+ * in poi, comprese le uscite immediate e le notti senza redattore (#4295). `raccontate` lo dice il server; senza (un server
+ * di prima) vale il blocco in cima. → { version, versioni, features, fixes }. PURA.
  */
-export function nienteDaScegliere(blocco, uscita = '') {
-  const b = blocco || {};
-  if (uscita && PN.cmpVersion(String(b.version || ''), uscita) <= 0) return `la ${unaRiga(b.version)} è già uscita, e il blocco della prossima versione non c'è ancora`;
-  return righeDi(b).length || eMinor(b.version) ? '' : `la ${unaRiga(b.version)} non ha nessuna riga`;
+export function daRaccontare({ note = [], prossima = '', raccontate = null }) {
+  const da = raccontate && raccontate.da;
+  const blocchi = da ? note.filter((n) => PN.cmpVersion(n.version, da) >= 0) : note.slice(0, 1);
+  const gia = new Set((raccontate && raccontate.righe) || []);
+  const nuove = (k) => blocchi.flatMap((b) => b[k] || []).filter((r) => !gia.has(impronta(r)));
+  return {
+    version: prossima || String((note[0] || {}).version || ''),
+    versioni: blocchi.filter((b) => righeDi(b).some((r) => !gia.has(impronta(r)))).map((b) => String(b.version)),
+    features: nuove('features'), fixes: nuove('fixes'),
+  };
+}
+
+/** La minor il cui mese è ancora da riassumere, o ''. Resta dovuto finché una consegna non lo porta. PURA. */
+export function minorDaRiassumere({ note = [], raccontate = null }) {
+  if (!raccontate) return eMinor((note[0] || {}).version) ? String(note[0].version) : '';
+  const minor = note.map((n) => String(n.version)).filter(eMinor).sort(PN.cmpVersion).pop() || '';
+  return minor && raccontate.mese && PN.cmpVersion(minor, raccontate.mese) > 0 ? minor : '';
 }
 
 /**
