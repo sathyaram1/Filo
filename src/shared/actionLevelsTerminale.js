@@ -165,7 +165,8 @@
         return Math.max(costo, costoIndirizzo(a, costo));
       },
       destinatari: chiRiceve,
-      ignota: (a) => !!pezzoIgnoto(a),
+      ignota: (a) => !!dettaglioComando(a).ignoto,
+      minimo: (a) => (a._nonCompare || a._exfil || a._uscitaComando ? 3 : dettaglioComando(a).noto),
       // Nessuno legge per intero uno script di altri: lo concede l'utente a ogni livello, anche quando l'autore è fidato.
       // Battuto a mano, cancellare vale 3 ma resta un «per sempre»: l'OK lo chiede ogni livello, Automatico compreso.
       consenso: (a, ctx) => {
