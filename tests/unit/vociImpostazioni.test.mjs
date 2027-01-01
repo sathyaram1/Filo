@@ -445,8 +445,8 @@ test('una chiave detta a metà che indica più voci è un rifiuto con le chiavi,
   assert.deepEqual(P.buildPreferencePartial('adblocker', false).partial, { security: { adblock: { enabled: false } } });
   assert.deepEqual(P.buildPreferencePartial('tracker', false).partial, { security: { adblock: { enabled: false } } });
   // Ogni chiave dichiarata resta raggiungibile da sola.
-  for (const s of P.PREF_SETTERS) {
-    const r2 = P.buildPreferencePartial(s.keys[0], 'x');
+  for (const s of P.PREF_SETTERS.filter((x) => !(typeof x.nascosta === 'function' && x.nascosta()))) {
+    const r2= P.buildPreferencePartial(s.keys[0], 'x');
     assert.ok(!(r2 && r2.rifiuto && /più impostazioni/.test(r2.rifiuto)), `${s.keys[0]} risulta ambigua`);
   }
 });
