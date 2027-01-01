@@ -152,7 +152,8 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
     id: crypto.randomUUID(), ts: _dip.adesso(), stato: 'proposta', chiesto, richiesti, giudizio, alModello: !chiuso && !!giudizio, lettura: ridotta(l), fuori: [], fatte: [], saltate: [],
   };
   ricomponi(p);
-  s.detta = firma;
+  // Senza la risposta del modello non si è deciso niente: la prossima lettura riprova.
+  if (giudizio || chiuso) s.detta = firma;
   const taciuto = !p.testo || (!chiesto && (giudizio ? !giudizio.parla && !S().problemi(l).length : !S().problemi(l).length && p.piano.libera < S().GB));
   if (taciuto) { await salva(); return { esito: 'niente' }; }
   for (const x of s.piani) if (x.stato === 'proposta') x.stato = 'superata';
