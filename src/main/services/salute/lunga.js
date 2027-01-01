@@ -313,6 +313,9 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     const visti = s.visti || (s.visti = { avvii: null, programmi: {} });
     const accesi = new Set(l.avvii.map((v) => v.id));
     supera(s, (t) => (t.tipo === 'nuovo' || t.tipo === 'riacceso') && !accesi.has(t.avvio.id));
+    const spariti = new Set();
+    for (const t of s.trovati) if (APERTI.includes(t.stato) && t.percorso && !await esiste(t.percorso)) spariti.add(t.id);
+    supera(s, (t) => spariti.has(t.id));
     if (visti.avvii) {
       for (const v of l.avvii) {
         if (visti.avvii.includes(v.id) || !cfg.programmi || !v.mio || v.conosciuto === false || v.ultimoUso || S().protetto(v) || s.riaccesi.includes(v.id)) continue;
