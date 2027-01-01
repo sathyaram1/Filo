@@ -41,7 +41,26 @@
     fondo.className = 'fv-fondo';
     radice.append(campo, fondo);
 
-    // ── dove sta la foto ──
+    // ── dove sta la foto: la barra bloccata la stringe, quella aperta e basta le passa sopra ──
+    let spinta = 0;
+    let verso = 0;
+    let passo = 0;
+    function stringi(subito = false) {
+      const n = pannello ? pannello.spinta() : 0;
+      if (n === verso && !subito) return;
+      verso = n;
+      cancelAnimationFrame(passo);
+      const moto = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sn-motion'));
+      const durata = subito || !corrente ? 0 : STRINGE_MS * (Number.isFinite(moto) ? moto : 1);
+      const [da, t0] = [spinta, performance.now()];
+      const fai = (ora) => {
+        const t = durata > 20 ? Math.min(1, Math.max(0, (ora - t0) / durata)) : 1;
+        spinta = da + (n - da) * (1 - (1 - t) ** 3);
+        if (corrente) { posiziona(); ridisegna(); }
+        if (t < 1) passo = requestAnimationFrame(fai);
+      };
+      fai(t0);
+    }
     function area() {
       const r = radice.getBoundingClientRect();
       const z = global.SN_PUNTI_FINESTRA.zoom(radice);
