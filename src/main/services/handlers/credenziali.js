@@ -162,6 +162,7 @@ const OPERAZIONI = {
     if (!inArrivo || inArrivo.gettone !== gettone) return { ok: false, error: 'Quel file non lo trovo più.' };
     try { await require('../cestino').cestina(inArrivo.file); } catch (_) { return { ok: false, error: 'Non sono riuscito a spostarlo nel cestino: cancellalo tu, dentro ci sono le password in chiaro.' }; }
     inArrivo = null;
+    await require('../salute').buttato().catch(() => {});
     return { ok: true };
   },
 };
