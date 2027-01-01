@@ -40,8 +40,11 @@ function crea(dip) {
     const m = await dip.impedimento();
     if (m) { nuovoMotivo(m); return m.codice; }
     const r = await dip.installa({
+      // Qui la rete e il file scaricato sono già controllati: il finto «stai per chiudere» non arriva per niente alle pagine.
       via: async () => {
-        if (!fermoAbbastanza() || await dip.impedimento()) return false;
+        if (!fermoAbbastanza()) return false;
+        const ora = await dip.impedimento({ ultimo: true });
+        if (ora) { nuovoMotivo(ora); return false; }
         if (!(await dip.chiudiBene())) { nuovoMotivo({ codice: 'salvataggio', frase: 'non riesco a salvare le tue schede' }); return false; }
         return ancora();
       },
