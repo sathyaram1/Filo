@@ -302,10 +302,11 @@ export function proveDelCambio(mappa, cambi, { sorgente = null, adesso = undefin
       if (prese.has(chiave)) continue;
       prese.add(chiave);
       const insieme = meglio ? meglio[2] : f.carico;
-      dai(insieme, eseguita ? 'funzione' : 'file', rel);
+      dai(insieme, eseguita ? livelloDi(insieme) : 'file', rel);
       for (const k of eseguita ? chiavi : []) {
         const chi = mappa.insiemi[insieme].filter((p) => nomina(p, k));
-        if (chi.length <= NOME_COMUNE) for (const p of chi) nominano.set(p, Math.max(nominano.get(p) || 0, 1 / chi.length));
+        if (chi.length > NOME_COMUNE) continue;
+        for (const [p, q] of quantoSuo(chi, (x) => mappa.prove[x].ms)) nominano.set(p, Math.max(nominano.get(p) || 0, q));
       }
     }
   }
