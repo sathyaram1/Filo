@@ -113,7 +113,13 @@
       voci.push({ nome: 'Togli dalla barra', icona: 'viaDallaColonna', fa: () => togli(id) });
       return voci;
     }
-    const righeDi = (id) => { const d = def(id); return [...(!perche(d) && d.voci ? d.voci() : []), vociPosto(id)]; };
+    const righeDi = (id) => {
+      const d = def(id);
+      const sue = perche(d) ? (d.vociDaSpento ? [d.vociDaSpento()] : []) : d.voci ? d.voci() : [];
+      return [...sue, vociPosto(id)];
+    };
+    // Ciò che serve ai pezzi dentro un'app: il nome nella riga, il loro menu (col posto dell'app in fondo), la riga da rifare.
+    const aiuti = (id) => ({ nomina, dici, destro: (el, righe) => destro(el, () => [...righe(), vociPosto(id)]) });
     const daCapo = () => ({ nome: 'Rimetti la barra com\'era all\'inizio', icona: 'rimetti', fa: rimetti });
     const destro = (el, righe) => el.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); apriMenu(el, righe(), e); });
 
