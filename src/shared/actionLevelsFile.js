@@ -146,16 +146,8 @@
       // nel contesto del modello. Una conferma a ogni documento sarebbe attrito
       // su una cosa che l'utente ha appena chiesto, e una conferma che si accetta
       // sempre smette di essere un controllo. Fuori dal perimetro di lettura
-      // (#587: altri dischi, file nascosti, profilo) costo 2, come `cat`. Quello che legge
-      // sporca il compito: classe 4, o 5 se il file è scaricato.
-      costo: (a) => (documentoFuori(a) ? 2 : 0),      fonte: (a, out) => {
-        if (!out.text) return null;
-        // La chiave del file aperto davvero la scrive il main (`chiaveFile`), come per un comando che lo legge (#2987).
-        const chiave = typeof out.chiaveFile === 'string' && out.chiaveFile.startsWith('file:') ? out.chiaveFile : `file:${out.documentRead || ''}`;
-        return out.scaricato
-          ? { classe: 5, campo: 'file', chiave, motivo: 'ho letto un file scaricato' }
-          : { classe: 4, campo: 'file', chiave, motivo: 'ho letto un documento dal tuo disco' };
-      },
+      // (#587: altri dischi, file nascosti, profilo) costo 2, come `cat`.
+      costo: (a) => (documentoFuori(a) ? 2 : 0),
       describe: (a) => {
         const p = a && (a.percorso ?? a.path ?? a.file ?? a.documento);
         const perche = documentoFuori(a);
