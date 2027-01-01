@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <title>Avviso di Filo</title>
+  <link rel="stylesheet" href="avviso-centro.css" />
+</head>
+<body>
+  <div id="avviso" role="status">
+    <svg class="batteria" viewBox="0 0 210 100" aria-hidden="true">
+      <defs><clipPath id="dentro"><rect x="10" y="10" width="176" height="80" rx="13"/></clipPath></defs>
+      <g class="corpo">
+        <rect class="guscio" x="193" y="33" width="13" height="34" rx="5"/>
+        <rect class="guscio" x="2" y="2" width="192" height="96" rx="20"/>
+        <rect class="livello" x="10" y="10" height="80" clip-path="url(#dentro)"/>
+      </g>
+      <path class="fulmine" d="M50 26L32 54H45L40 76 60 46H47Z"/>
+      <text y="67"><tspan class="n"></tspan><tspan class="pc" dx="3">%</tspan></text>
+    </svg>
+    <div class="notizia">
+      <span class="corpo"><span><u></u></span></span>
+      <span class="icona" aria-hidden="true"></span>
+      <b></b><i></i>
+    </div>
+  </div>
+  <script src="filo://shared/icons.js"></script>
+  <script src="avviso-centro.js"></script>
+</body>
+</html>
