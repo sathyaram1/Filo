@@ -38,7 +38,7 @@ Se la pagina non arriva, rilancia una volta lo stesso prompt; se manca ancora la
 report. Se `deliver pagina` è rifiutato (exit 4) per un motivo che non sta nella pagina, scrivilo nel report e prosegui.
 Se c'è già `payload.pagina` parti da quella.
 
-Un lavoro grosso ha anche un piano (le parti, l'ordine, come si prova ognuna), aggiornato e riconsegnato a ogni parte
+Un lavoro grosso ha anche un piano (le parti, l'ordine, come si prova ognuna), riconsegnato a ogni parte
 chiusa: `node scripts/routine-channel.mjs deliver piano --piano <file.md>`.
 
 <!-- includi: _chiudi-gia-risolto.md -->
