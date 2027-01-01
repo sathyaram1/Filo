@@ -245,7 +245,9 @@
       viste.add(chiave);
       if ((conto.interne += 1) > INTERNE_MAX) { sale({ costo: 4, motivo: MOTIVI.forma }); break; }
       // Il contesto si eredita, non si copia: le sonde del main (`esiste`, gli hook di git) non sono enumerabili.
-      const interno = costoDettaglio(comando, ctx && typeof ctx === 'object' ? Object.assign(Object.create(ctx), altrove) : ctx, conto);
+      // Ciò che la riga ha scaricato è da fuori anche per la riga dentro (`curl … -o i.sh; bash -c "bash i.sh"`).
+      const arrivati = [...c.fiducia.arrivati, ...note.arrivati];
+      const interno = costoDettaglio(comando, ctx && typeof ctx === 'object' ? Object.assign(Object.create(ctx), altrove, { arrivati }) : ctx, conto);
       sale(interno);
       for (const f of interno.esce) note.esce.add(f);
       for (const f of interno.cestino) note.cestino.add(f);
