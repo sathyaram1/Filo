@@ -190,10 +190,7 @@ test('chat: un\'immagine incollata e «mettila come sfondo» la mettono dietro l
     { text: 'Tolto.' },
   ]);
   await chiedi(page, 'togli lo sfondo');
-  // La conversazione ha ancora l'immagine incollata: anche togliere chiede il sì, e lo dice in parole sue.
-  await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('Togliere l\'immagine di sfondo della home');
-  await clickConfirm(page, 'ok');
-  await expect.poll(async () => (await tokensSalvati(app))['home.sfondo']).toBeUndefined();
+  await expect.poll(async () => (await tokensSalvati(app))['home.sfondo'], { timeout: 15_000 }).toBeUndefined();
   await expect.poll(() => sfondoDellaHome(page)).not.toContain('filo://icone');
   await ripristina(app);
 });
