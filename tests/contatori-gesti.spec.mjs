@@ -11,6 +11,7 @@ import { cartellaInCasa } from './helpers/percorsi.mjs';
 import { EDITOR, aggiungiStrumento, strumento } from './helpers/strumentiEditor.mjs';
 import { menuDi, superficieDelMenu } from './helpers/menuContestuale.mjs';
 import { neiRiquadri, paginaDellAiuto } from './helpers/riquadri.mjs';
+import { conLeCarteSotto } from './helpers/tastiHome.mjs';
 
 const SHOTS = 'tests/.shots';
 
