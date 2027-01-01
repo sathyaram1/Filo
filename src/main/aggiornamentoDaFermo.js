@@ -39,9 +39,14 @@ function crea(dip) {
     const m = await dip.impedimento();
     if (m) { nuovoMotivo(m); return m.codice; }
     const r = await dip.installa({
-      via: async () => fermoAbbastanza() && !(await dip.impedimento()) && await dip.chiudiBene() && ancora(),
+      via: async () => {
+        if (!fermoAbbastanza() || await dip.impedimento()) return false;
+        if (!(await dip.chiudiBene())) { nuovoMotivo({ codice: 'salvataggio', frase: 'non riesco a salvare le tue schede' }); return false; }
+        return ancora();
+      },
       ancora,
     });
+    if (r && r.motivo) nuovoMotivo(r.motivo);
     return r && r.ok ? 'installa' : r && r.rinuncia ? 'rinuncia' : 'fallita';
   }
 
