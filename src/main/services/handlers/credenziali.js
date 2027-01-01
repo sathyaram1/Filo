@@ -23,7 +23,7 @@ const nomeDi = globalThis.SN_CSV_PASSWORD.nomeDelSito;
 // Quello che la pagina mostra senza che nessuno chieda un segreto.
 function riga(tipo, x) {
   const base = { id: x.id, usato: x.usato || 0, conNote: !!x.note };
-  if (tipo === 'accessi') return { ...base, origine: x.origine, sito: nomeDi(x.origine), utente: x.utente, altra: x.altra ? { da: x.altra.da } : null };
+  if (tipo === 'accessi') return { ...base, origine: x.origine, sito: nomeDi(x.origine), utente: x.utente, altre: (x.altre || []).map((a) => ({ id: a.id, da: a.da })) };
   if (tipo === 'indirizzi') return { ...base, ...Object.fromEntries(K.INDIRIZZO.map((k) => [k, x[k] || ''])) };
   return { ...base, nome: x.nome, circuito: K.circuito(x.numero), ultime: Righe.ultime(x.numero), scadenza: Righe.scadenza(x) };
 }
