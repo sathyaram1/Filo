@@ -204,7 +204,7 @@
       const letture = typeof riga !== 'string' ? [P.inFila(riga)]
         : stileDi(c) === 'posix' ? P.comandiInFila(riga, c).map((l) => l || comandiDi(riga, c)) : [comandiDi(riga, c)];
       const esiti = letture.map((l) => leggiRiga(l, c, lavoro, prof));
-      perCartella.set(dove, esiti.includes('ingresso') ? 'ingresso' : esiti.includes('ignoto') ? 'ignoto' : '');
+      perCartella.set(qui, esiti.includes('ingresso') ? 'ingresso' : esiti.includes('ignoto') ? 'ignoto' : '');
     }
     return perCartella.get(dove);
   }
