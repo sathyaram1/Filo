@@ -508,10 +508,16 @@ function quandoScaricato(info) {
   stato.annuncia();
 }
 
-// La versione pronta con «Riavvia e aggiorna»: la carta sempre, l'avviso a tempo solo se si installa da sola.
+// La carta con «Riavvia e aggiorna»: con l'installazione da sola accesa solo se in un giorno il momento non è arrivato,
+// o non arriverà più (#4296).
 function segnalaPronto() {
   if (!stato.pronto) return;
   const versione = stato.pronto.versione;
+  cartaMostrata = cartaDovuta();
+  if (!cartaMostrata) {
+    togliCarte(() => true, { tipi: [PRONTO.tipo, TIPO_DISPONIBILE] });
+    return;
+  }
   const testo = R.fraseScaricato({
     versione,
     piattaforma: dip.piattaforma(),
