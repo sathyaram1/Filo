@@ -263,7 +263,7 @@ describe('come la lancia la pubblicazione', () => {
       for (const [, testo, chiavi] of allarmi) { assert.deepEqual(chiavi, [CHIAVE_ALLARME]); assert.match(testo, /punti scelti dal redattore/); }
       assert.equal(readFileSync(join(dir, 'src', 'shared', 'patchNotes.js'), 'utf8'), SORGENTE);
       assert.equal(righe.length, 4);
-      for (const r of righe) assert.match(r, /^::warning::novità: .*Escono le righe dei worker\.$/);
+      for (const r of righe) assert.match(r, /^::warning::novità: .*La versione esce senza riquadro\.$/);
       assert.match(righe[0], /parola d’ordine/);
       assert.match(righe[2], /manca FILO_BUILD_PASSPHRASE/);
     } finally { togliCartella(dir); }
