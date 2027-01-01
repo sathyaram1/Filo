@@ -20,6 +20,7 @@ module.exports = function register(on, ctx) {
     ferma: (m) => Salute.ferma(m.id),
     annulla: (m) => Salute.annulla(m.id, { voce: testo(m.voce) }),
     rifai: async (m) => { const r = await Salute.rifai(m.id); return { ok: r.ok, error: r.error }; },
+    riprova: async (m) => { const r = await Salute.riprova(m.id); return { ok: r.ok, error: r.error }; },
     lascia: (m) => Salute.lascia({ id: m.id, voce: testo(m.voce) }),
     no: (m) => Salute.rifiuta(m.id, { sempre: m.sempre === true }),
     scegli: async (m) => { const r = await Salute.scegli(m.id, (Array.isArray(m.voci) ? m.voci : []).slice(0, 200).map((v) => testo(v))); return { ok: r.ok, error: r.error }; },
