@@ -54,6 +54,8 @@ async function preparaContesto(T) {
   const esitoNelTetto = (testo, azioni) => {
     const lista = (Array.isArray(azioni) ? azioni : [azioni]).filter(Boolean);
     if (!lista.length || lista.every((a) => String(a.type || '').toUpperCase() === 'LEGGI_ESITO')) return testo;
+    let esterno = true;
+    try { esterno = globalThis.SN_URL_EXFIL.contestoDaAzioni(lista).nonFidato; } catch (_) {}
     let incognito = false;
     try { incognito = !!require('../shim/storage').inIncognito(); } catch (_) {}
     return EsitiAPagine.nelTetto(testo, { tetto: T.tettiChat ? T.tettiChat.esito : undefined, tipo: lista[0].type, incognito });
