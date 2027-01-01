@@ -4,6 +4,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const zlib = require('node:zlib');
 const { createHash } = require('node:crypto');
 const SegretiLetti = require('./segretiLetti');
 const { combacia, dentro } = require('./nomiConJolly');
