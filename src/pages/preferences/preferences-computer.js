@@ -7,6 +7,7 @@
 
   let $ = null;
   let persist = null;
+  let salvaERiscrivi = null;
 
   function opzioniOreAggiornamenti() {
     const sel = $('aggiornamentiOgniOre');
