@@ -394,7 +394,7 @@
   }
   const SPIEGA_BIOS ='Il BIOS è il primo programma che parte quando accendi il computer: riconosce i pezzi e avvia Windows. Aggiornarlo corregge difetti e buchi di sicurezza. Se la corrente manca a metà, il computer può non accendersi più: per questo lo decidi tu, a parte.';
 
-  const testoProgrammi = (voci) => `${voci.length === 1 ? 'C\'è *un programma*' : `Ci sono *${voci.length} programmi*`} di quelli che di solito arrivano con la pubblicità, ma ${voci.length === 1 ? 'non sono sicuro che non ti serva' : 'non sono sicuro che non ti servano'}. Scegli cosa togliere, il resto rimane.${voci.some(serveAdmin) ? ' Windows ti chiederà il permesso.' : ''}`;
+  const testoProgrammi = (voci) => `${voci.length === 1 ? 'C\'è un programma' : `Ci sono ${voci.length} programmi`} di quelli che di solito arrivano con la pubblicità, ma ${voci.length === 1 ? 'non sono sicuro che non ti serva' : 'non sono sicuro che non ti servano'}. Scegli cosa togliere, il resto rimane.${voci.some(serveAdmin) ? ' Windows ti chiederà il permesso.' : ''}`;
 
   // Cosa vale un messaggio senza che l'utente abbia chiesto: un driver minore da solo no.
   function valeLaPena(l) {
