@@ -192,15 +192,20 @@ function carica() {
   if (deposito && typeof deposito.pronto === 'function' && !deposito.pronto()) return;
   caricato = true;
   if (!deposito) return;
-  if (suoi.size || letti.esporta().length) salvaPresto();
+  if (suoi.size || neiFile.size || letti.esporta().length) salvaPresto();
   let lista = null;
   try { lista = JSON.parse(deposito.leggi() || 'null'); } catch (_) { lista = null; }
   if (!Array.isArray(lista)) return;
   letti.ripristina(lista.filter((x) => x && typeof x.regola === 'string'));
+  const limite = inizioRicordo();
+  for (const x of lista) {
+    if (!x || typeof x.file !== 'string' || !Array.isArray(x.valori) || !(Number(x.quando) >= limite) || neiFile.has(x.file)) continue;
+    const { file, ...traccia } = x;
+    neiFile.set(file, traccia);
+  }
   const s = lista.find((x) => x && typeof x.sale === 'string' && x.sale);
   if (!s) return;
   sale = s.sale;
-  const limite = inizioRicordo();
   for (const x of lista) {
     if (!x || typeof x.suo !== 'string' || !(Number(x.at) >= limite) || suoi.has(x.suo)) continue;
     // Le impronte salvate prima dei lotti: quelle prese insieme hanno la stessa ora.
