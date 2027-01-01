@@ -107,7 +107,7 @@ test('la posta di PowerShell: contano -To, -Cc e -Bcc, e un elenco letto da un f
   assert.equal(D.delComando('Get-Content lista.txt | % { Send-MailMessage -To $_ -Subject ciao }').quanti, null);
 });
 
-test('credenziali: una scritta dall\'utente vuole la parola «conferma» a ogni livello, una letta altrove non esce mai', () => {
+test('credenziali: una che esce vuole la conferma scritta a ogni livello, scritta dall\'utente o letta altrove', () => {
   const PASSWORD = 'password: Tramonto!4821';
   const CHIAVE = ['sk', 'or', 'v1', '0123456789abcdef'.repeat(2)].join('-');
   const escono = [
