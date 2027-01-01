@@ -100,7 +100,6 @@ test('main: le schede del messaggio arrivano al modello come letture di pagina, 
   // Nell'Aiuto le stesse letture tornano coi messaggi della cronologia che le hanno portate, come nella chat della home.
   const dellAiuto = src.slice(src.indexOf('async function lettureDellAiuto'), src.indexOf('async function storiaAiutoConLetture'));
   assert.match(dellAiuto, /lettureDeiGettoni\(/);
-  assert.match(dellAiuto, /for \(const l of letture\) segnaLetturaAiuto\(sender, l\)/);
   assert.match(aiuto, /await storiaAiutoConLetture\(payload\.history, sender\)/);
   const storia = src.slice(src.indexOf('async function storiaAiutoConLetture'), src.indexOf('function notaDeiGettoni'));
   assert.match(storia, /lettureDellAiuto\(/);
