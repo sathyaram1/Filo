@@ -130,10 +130,11 @@
     if (!d) return;
     if (sciolta && !foto && !api.aperto()) api.apri('app');
     if (nome === 'cerca' || document.activeElement !== d.input || !(aParole || d.input.value.trim())) return;
-    requestAnimationFrame(() => {
+    // L'app si prende il fuoco appena finito di aprirsi: glielo si toglie subito dopo.
+    setTimeout(() => {
       const ora = document.activeElement;
       if (ora !== d.input && !global.SN_CAMPO_TESTO.campoDiTesto(ora)) d.input.focus({ preventScroll: true });
-    });
+    }, 0);
   }
   function usaAParole(id) {
     if (!global.SN_CARTE_HOME.APP_IN_COLONNA.includes(id)) return;
