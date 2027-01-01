@@ -13,7 +13,7 @@ const VOCE = 'Porta qui le password di Chrome';
 const ACCESSO = `<!doctype html><title>Accedi</title><body style="padding:420px 40px 40px;font-family:sans-serif">
   <form onsubmit="return false"><p><label>Nome utente <input id="u" name="username"></label></p>
   <p><label>Password <input id="p" name="password" type="password"></label></p><button>Entra</button></form></body>`;
-const csv = (origine, altre = []) => ['name,url,username,password,note', `mio,${origine}/login,anna,${SEGRETO},`, ...altre].join('\n');
+const csv = (origine, altre = []) => ['name,url,username,password,note', `mio,${origine}/login,${CHI},${SEGRETO},`, ...altre].join('\n');
 
 const finto = driverFinto(base, 'filo-porta-driver-');
 const lavoro = cartellaTemporanea('filo-porta-browser-');
