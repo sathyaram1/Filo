@@ -31,7 +31,8 @@
         b.costo === 4 ? '\n\nIl sito riceve l\'accesso al tuo account.' : '\n\nLa password, se serve, la scrivi tu: Filo non scrive credenziali.'];
     }
     if (b.genere === 'invio') return ['Inviare', ...dove, ...(cosa ? [' con ', cosa] : []), ...destinatari().parti(b.destinatari), '\n\nIl sito riceve quello che c\'è nel modulo.'];
-    return cosa ? ['Cliccare ', cosa, ...dove] : 'Cliccare in una pagina';
+    const ignoto = b.genere === 'ignoto' ? ['\n\nNon riconosco questo pulsante: non so dire cosa fa.'] : [];
+    return cosa || ignoto.length ? ['Cliccare ', cosa || 'un pulsante senza scritta', ...dove, ...ignoto] : 'Cliccare in una pagina';
   }
 
   // Il costo che le regole della pagina danno all'elemento; senza, 0: il motore non clicca niente che costi.
