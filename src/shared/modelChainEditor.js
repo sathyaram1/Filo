@@ -68,6 +68,7 @@
       [A.COMPITO_RICORRENTE, 'options_action_compito_ricorrente'],
       [A.POSTA_GIRO, 'options_action_posta_giro'],
       [A.BATTERIA_CONSIGLIO, 'options_action_battery_advice'],
+      [A.SALUTE_COMPUTER, 'options_action_salute_computer'],
       [A.EMBED_COOKIE_CHECK, 'options_action_embed_cookie_check'],
       [A.IMAGE_GEN, 'options_action_image_gen'],
       [A.PRECARICO_LINK, 'options_action_prefetch_link_judge'],
