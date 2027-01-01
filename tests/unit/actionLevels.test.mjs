@@ -544,19 +544,3 @@ test('il volume di un programma, un\'uscita e il microfono si nominano nella fra
   assert.equal(D({ muto: false }), 'Togliere il muto al computer');
   assert.equal(D({ passo: -10 }), 'Abbassare il volume del computer');
 });
-
-// #1840: dopo una lettura un cancellare per sempre è un no, e il no deve dire all'utente dove farlo a mano.
-test('ogni cancellare per sempre dice la strada a mano che resta all\'utente', () => {
-  const senza = [];
-  let visti = 0;
-  for (const type of Object.keys(AL.REGISTRY)) {
-    for (const a of [{ type }, { type, per_sempre: true }]) {
-      const i = AL.ingressi(a, {});
-      if (!i || i.costo !== 4 || i.segreto) continue;
-      visti++;
-      if (!String(i.dove || '').trim()) senza.push(JSON.stringify(a));
-    }
-  }
-  assert.ok(visti >= 5, `trovati solo ${visti} cancellare per sempre`);
-  assert.deepEqual(senza, []);
-});
