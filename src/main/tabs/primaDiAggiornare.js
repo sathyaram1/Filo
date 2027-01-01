@@ -112,7 +112,7 @@ class PrimaDiAggiornare {
   // In «Privacy massima» un sito non fidato dimentica l'accesso appena Filo si chiude.
   schedaCheEsce() {
     return this.tabs.find((t) => {
-      const sito = !t.isInternal && !t._rinviata && Cookies.registrableOf(t.url);
+      const sito = !t._rinviata && this._sitoDellaScheda(t);
       return !!sito && !Cookies.keepsSiteData(sito);
     }) || null;
   }
