@@ -261,10 +261,13 @@ async function spegni(v, s) {
 async function finisci(p) {
   const [d, a] = await Promise.all([_dip.disco(), _dip.avvii().catch(() => null)]);
   p.dopo = { liberi: d ? d.liberi : null, avvii: a ? a.length : null };
-  p.stato = p.fatte.length ? 'fatto' : 'niente fatto';
+  const tolte = p.fatte.filter((v) => !v.tornata);
+  p.stato = tolte.length ? 'fatto' : 'niente fatto';
   p.scade = _dip.adesso() + S().GIORNI_CUSTODIA * GIORNO;
-  p.resoconto = S().testoResoconto({ prima: p.prima, dopo: p.dopo, fatte: p.fatte, saltate: p.saltate, piano: p.piano, scade: p.scade });
-  p.dubbi = S().dubbi(p.lettura, [...stato.dubbiChiusi, ...p.piano.lasciati.filter((x) => x.motivo === 'l\'hai chiesto tu').map((x) => x.id)]).slice(0, 3).map((voce) => ({ voce, stato: 'da chiedere' }));
+  const rifatto = !!p.resoconto; // «Rifai»: il messaggio e la domanda ci sono già
+  p.resoconto = S().testoResoconto({ prima: p.prima, dopo: p.dopo, fatte: tolte, saltate: p.saltate, piano: p.piano, scade: p.scade });
+  if (rifatto) { await salva(p.id); return; }
+  p.dubbi = S().dubbi(p.lettura, [...stato.dubbiChiusi, ...p.piano.lasciati.filter((x) => x.chiesto).map((x) => x.id)]).slice(0, 3).map((voce) => ({ voce, stato: 'da chiedere' }));
   await salva(p.id);
   await scrivi(p.resoconto, { id: p.id, tipo: 'resoconto' });
   await prossimoDubbio(p);
