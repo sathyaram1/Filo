@@ -205,6 +205,13 @@
     }
 
     function disegnaElenco() {
+      if (aGriglia()) {
+        if (spento) return;
+        if (!griglia) griglia = creaGriglia();
+        griglia.spegni(false);
+        griglia.disegna(stato.griglia);
+        return;
+      }
       const voluti = stato.elementi.filter((id) => definiti[id]);
       for (const [id, n] of nodi) if (!voluti.includes(id)) { n.remove(); nodi.delete(id); }
       voluti.forEach((id, i) => {
