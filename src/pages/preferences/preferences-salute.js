@@ -1,5 +1,5 @@
-// Preferenze: la salute del computer (#4268): l'interruttore, «Guarda adesso», ciò che Filo ha tolto e ciò che non deve
-// toccare. Gli elenchi li dà il main, e cambiano anche da fuori (MSG.SALUTE_CAMBIATA).
+// Preferenze: la salute del computer (#4268, #4270): gli interruttori, «Guarda adesso», la lettura del disco, le domande
+// in attesa, ciò che Filo ha tolto e ciò che non deve toccare. Gli elenchi li dà il main, e cambiano anche da fuori (MSG.SALUTE_CAMBIATA).
 (function () {
   'use strict';
 
