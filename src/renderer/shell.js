@@ -1652,6 +1652,11 @@
               onClick: () => api.message({ type: 'filo_spento_imposta', siti: Array.isArray(siti) ? siti : [], spento: spento === true }).catch(() => {}),
             };
           }
+          // #4303 — «Annulla» dopo aver tolto la barra dei tasti da un sito: la rimette.
+          if (a && a.scriviOvunque && !a.onClick) {
+            const { voce, spenta } = a.scriviOvunque;
+            return { label: a.label, onClick: () => api.message({ type: 'scrivi_ovunque_sito', voce, spenta: spenta === true }).catch(() => {}) };
+          }
           // #967 — «Annulla» dopo un «Continua»: il sito esce dai fidati e l'avviso torna sulla pagina.
           if (a && a.sitiFidati && !a.onClick) {
             const voci = Array.isArray(a.sitiFidati.voci) ? a.sitiFidati.voci : [];
