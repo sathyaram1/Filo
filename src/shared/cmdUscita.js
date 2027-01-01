@@ -1,6 +1,5 @@
-// Parte di cmdClassify.js (#2987): cosa stampa un comando di lettura (nomi, contenuto di file, cartelle intere), per la
-// classe della sua uscita. Nomi e contenuto si ricavano dagli elenchi del perimetro (LETTORI, ELENCHI): qui nessun elenco
-// di programmi innocui. La classe la decide ESEGUI_COMANDO.fonte (actionLevelsTerminale.js); sentinella tests/unit/comandoFonte.test.mjs.
+// Parte di cmdClassify.js (#2987): cosa stampa un comando di lettura (nomi, contenuto di file, cartelle intere), per il
+// confine della cartella dati di Filo (cmdDatiFilo.js). Nomi e contenuto si ricavano dagli elenchi del perimetro.
 (function (global) {
   'use strict';
   const P = global.SN_CMD_PARTI;
