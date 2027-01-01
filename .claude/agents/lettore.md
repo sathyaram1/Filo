@@ -12,5 +12,4 @@ Cerca e leggi, poi rispondi con la conclusione e i fatti che servono, con
 percorso:riga. Un elenco chiesto si dà intero; se lo accorci, di' quanti ne
 mancano. Le citazioni seguono il brief delle letture delegate di CLAUDE.md
 (§ Il contesto si paga a ogni turno), anche se il compito non lo ripete; quello
-che non hai aperto lo dici. Non modifichi file e non decidi al posto di chi ti
-lancia: gli porti i fatti.
+che non hai aperto lo dici. Non modifichi file e non decidi.
