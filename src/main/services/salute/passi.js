@@ -100,4 +100,13 @@ function dopoRiavvio(p, offerte) {
   return true;
 }
 
-module.exports = { conTempo, prepara, giro, dopoRiavvio };
+/** Le offerte dopo un giro: senza ciò che ha installato, e dei driver niente di quel genere, letto prima del cambio. */
+function offerteDopo(o, fatte) {
+  if (!o || !o.windows || !o.driver) return o;
+  const uid = new Set(fatte.map((v) => v.uid).filter(Boolean));
+  const video = fatte.some(SS().eVideo);
+  const resta = (v) => !uid.has(v.uid) && !fatte.some((f) => f.tipo === 'driver' && (f.classe || '') === (v.classe || ''));
+  return { ...o, windows: o.windows.filter(resta), driver: o.driver.filter(resta), nvidia: video ? null : o.nvidia };
+}
+
+module.exports = { conTempo, prepara, giro, dopoRiavvio, offerteDopo };
