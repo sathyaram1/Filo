@@ -140,7 +140,7 @@ function ascolta(win, ipcRenderer) {
   }
 
   win.addEventListener('keydown', (e) => {
-    if (!e.isTrusted || e.ctrlKey !== e.altKey || e.metaKey || e.repeat || e.isComposing || !LETTERA.test(e.key) || qui()) return;
+    if (!e.isTrusted || e.ctrlKey !== e.altKey || e.metaKey || e.repeat || e.isComposing || !LETTERA.test(e.key) || qui() || tendina()) return;
     if (giro) { giro.occhio.disconnect(); clearTimeout(giro.timer); }
     const mutazioni = [];
     const g = giro = { prima: foto(), presa: false, mutazioni, occhio: new MutationObserver((r) => mutazioni.push(...r)), timer: null };
