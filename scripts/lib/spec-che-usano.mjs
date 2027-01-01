@@ -251,7 +251,10 @@ function areeDi({ changed, tracked, sorgenti, soglia = SOGLIA_AREA }) {
  * partono, e quanti in tutto restano a main.
  */
 export function scegliSpec({ changed, tracked, sorgenti, soglia = SOGLIA_AREA }) {
-  const aree = areeDi({ changed, tracked, sorgenti, soglia });
+  return dalleAree(areeDi({ changed, tracked, sorgenti, soglia }), soglia);
+}
+
+function dalleAree(aree, soglia = SOGLIA_AREA) {
   const specs = new Set(aree.flatMap(([, , partono]) => partono));
   const larghe = aree.filter(([, area]) => area.length > soglia);
   return {
