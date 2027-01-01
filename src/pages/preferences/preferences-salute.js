@@ -160,20 +160,28 @@
     return [voce('undo', 'Rimetti', () => rimetti(r.dataset.ref)), ...(r.dataset.tipo === 'avvio' ? [] : [mostra({ ref: r.dataset.ref })])];
   }
 
-  const CASELLE = { 'salute.acceso': 'saluteAccesa', 'salute.windows': 'saluteWindows', 'salute.driver': 'saluteDriver', 'salute.programmi': 'saluteProgrammi', 'salute.bios': 'saluteBios' };
+  const CASELLE = { acceso: 'saluteAccesa', windows: 'saluteWindows', driver: 'saluteDriver', daTogliere: 'saluteDaTogliere', bios: 'saluteBios', spazio: 'saluteSpazio', programmi: 'saluteProgrammi', aggiornamenti: 'saluteAggiornamenti', password: 'salutePassword', ricerca: 'saluteRicerca' };
+  const NUMERI = { ogniGiorni: 'saluteGiorni', spesaMax: 'saluteSpesa' };
   function valoreDelCampo(k) {
+    const numero = (c) => S().normalizza({ [c]: parseFloat($(NUMERI[c]).value) })[c];
     switch (k) {
-      case 'salute.acceso': return $('saluteAccesa').checked;
-      case 'salute.windows': return $('saluteWindows').checked;
-      case 'salute.driver': return $('saluteDriver').checked;
-      case 'salute.programmi': return $('saluteProgrammi').checked;
-      case 'salute.bios': return $('saluteBios').checked;
-      case 'salute.ogniGiorni': return S().normalizza({ ogniGiorni: $('saluteGiorni').value }).ogniGiorni;
+      case 'salute.acceso': return $(CASELLE.acceso).checked;
+      case 'salute.windows': return $(CASELLE.windows).checked;
+      case 'salute.driver': return $(CASELLE.driver).checked;
+      case 'salute.daTogliere': return $(CASELLE.daTogliere).checked;
+      case 'salute.bios': return $(CASELLE.bios).checked;
+      case 'salute.spazio': return $(CASELLE.spazio).checked;
+      case 'salute.programmi': return $(CASELLE.programmi).checked;
+      case 'salute.aggiornamenti': return $(CASELLE.aggiornamenti).checked;
+      case 'salute.password': return $(CASELLE.password).checked;
+      case 'salute.ricerca': return $(CASELLE.ricerca).checked;
+      case 'salute.ogniGiorni': return numero('ogniGiorni');
+      case 'salute.spesaMax': return numero('spesaMax');
       default: return undefined;
     }
   }
   function valoreSalvato(s, k) {
-    return Object.hasOwn(CASELLE, k) || k === 'salute.ogniGiorni' ? S().normalizza(s.salute)[k.slice('salute.'.length)] : undefined;
+    return k.startsWith('salute.') ? S().normalizza(s.salute)[k.slice('salute.'.length)] : undefined;
   }
 
   window.SN_PREF_SALUTE = {
