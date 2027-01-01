@@ -12,7 +12,8 @@ const KEYPRESS_MS = 40;
 const SCORRE_MS = 250;
 const SELEZIONE_MAX = 90000;
 const DI_TESTO = 'input:not([type]), input[type=""], input[type="text" i], input[type="search" i], input[type="email" i], input[type="tel" i], input[type="url" i], input[type="number" i], textarea, [contenteditable=""], [contenteditable="true" i], [contenteditable="plaintext-only" i]';
-const SEGRETI = 'input[type="password" i], input[autocomplete*="cc-" i], input[autocomplete*="password" i]';
+// Un riquadro che si vede disegna ben prima; uno fuori vista può non disegnare mai.
+const DISEGNA_MS = 100;
 
 function ascolta(win, ipcRenderer) {
   const doc = win.document;
