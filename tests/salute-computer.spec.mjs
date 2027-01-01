@@ -324,6 +324,7 @@ test('la notte legge il disco, la mattina una domanda sola: l\'utente sceglie la
 test('un file di password esportato: Filo lo dice dal nome, «Porta in Password» lo importa, e buttato il file la domanda si chiude', async ({ app }) => {
   const pc = await casaDaLeggere(app);
   const file = pc.scrivi('Desktop/Chrome Passwords.csv', 'name,url,username,password,note\r\nbanca,https://banca.example/login,anna,Segreta-1,\r\n');
+  await riempi(app);
   await app.evaluate(({ shell }) => { shell.trashItem = async (f) => { process.getBuiltinModule('node:fs').rmSync(f); }; });
   const casa = await home(app);
   await controlla(app);
