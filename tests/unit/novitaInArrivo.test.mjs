@@ -114,10 +114,9 @@ test('una segnalazione dell\'utente risolta nella versione nuova si riconosce an
 });
 
 test('la frase dice la versione, e il giorno in cui l\'utente l\'aveva chiesto', () => {
-  const ora = Date.parse('2026-12-21T12:00:00Z');
-  assert.equal(N.frase({ versione: '0.3.31', testo: FOTO }, ora), `Arriva con l'aggiornamento: è nella 0.3.31. «${FOTO}»`);
-  assert.match(N.frase({ versione: '0.3.31', testo: FOTO, chiestaIl: '2026-11-22T10:00:00Z' }, ora), /^Arriva con l'aggiornamento: l'avevi chiesto il 22 novembre, è nella 0\.3\.31\./);
-  assert.match(N.frase({ versione: '0.3.31', testo: FOTO, chiestaIl: '2025-11-08T10:00:00Z' }, ora), /chiesto l'8 novembre 2025/);
+  assert.equal(N.frase({ versione: '0.3.31', testo: FOTO }, ORA), `Arriva con l'aggiornamento: è nella 0.3.31. «${FOTO}»`);
+  assert.match(N.frase({ versione: '0.3.31', testo: FOTO, chiestaIl: '2026-11-22T10:00:00Z' }, ORA), /^Arriva con l'aggiornamento: l'avevi chiesto il 22 novembre, è nella 0\.3\.31\./);
+  assert.match(N.frase({ versione: '0.3.31', testo: FOTO, chiestaIl: '2025-11-08T10:00:00Z' }, ORA),/chiesto l'8 novembre 2025/);
   assert.ok(N.detta('Arriva con l’aggiornamento: potrai farlo.') && !N.detta('Ho aggiornato la pagina.'));
 });
 
