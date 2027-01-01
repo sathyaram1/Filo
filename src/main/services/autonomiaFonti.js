@@ -122,6 +122,34 @@ async function segnaFonteLetta(chatId, fontiLette, action, { giaVista = false } 
   const Levels = globalThis.SN_ACTION_LEVELS;
   await segnaFonte(chatId, fontiLette, Levels && Levels.fonteDi(globalThis.SN_PRUDENZA.senzaEreditate(action)), { giaVista });
 }
+// Ciò che il modello ha davanti quando un turno si apre. Gli esiti di altre conversazioni non diventano letture di questa:
+// passano alla risposta con la loro ora, e la prudenza finisce tre giorni dopo di loro (#1508.1, src/shared/prudenza.js).
+const altruiDi = new WeakMap();          // azioniViste → (azione → ora)
+async function apriLetture(chatId, { filo = null, ripresa = [], nuove = [], coda = [] } = {}) {
+  const FC = globalThis.SN_FILO_CONTESTO;
+  const azioniViste = [...(filo ? filo.azioni : []), ...ripresa, ...nuove];
+  for (const m of coda) {
+    if (m && Array.isArray(m.actions)) azioniViste.push(...m.actions);
+    const fuori = FC.letturaDaFuori(m);
+    if (fuori) azioniViste.push(fuori);
+  }
+  // Le risposte di altre conversazioni davanti al modello portano quello che avevano letto, anche dopo un riavvio (#1508).
+  const dalTratto = FC.trattoComeAzione(filo ? filo.visti : [], { chatCorrente: chatId });
+  if (dalTratto) azioniViste.push(dalTratto);
+  // Il testo di altri nei blocchi davanti ai messaggi (pagine visitate, nomi di dispositivi, timer), senza un'azione (#2293).
+  const dalPreambolo = globalThis.SN_URL_EXFIL.testoDeiSitiComeAzione((filo && filo.daFuori) || []);
+  if (dalPreambolo) azioniViste.push(dalPreambolo);
+  const altrui = new Map((filo ? filo.altrui : []).map((x) => [x.azione, x.ts]));
+  altruiDi.set(azioniViste, altrui);
+  const fontiLette = chatId ? await fontiDellaChat(chatId) : [];
+  for (const a of azioniViste) if (!altrui.has(a)) await segnaFonteLetta(chatId, fontiLette, a, { giaVista: !nuove.includes(a) });
+  return { azioniViste, fontiLette };
+}
+// Un esito arrivato durante il turno.
+async function entraLettura(chatId, { azioniViste, fontiLette }, action) {
+  azioniViste.push(action);
+  await segnaFonteLetta(chatId, fontiLette, action);
+}
 // Letta di nuovo, una fonte prende l'ora nuova: la prudenza dura dall'ultima lettura (D-556). `giaVista`: un esito di prima
 // ancora davanti al modello, che non è una lettura. Entro un'ora la differenza non conta, e l'archivio non cresce.
 const STESSA_LETTURA_MS = 60 * 60 * 1000;
