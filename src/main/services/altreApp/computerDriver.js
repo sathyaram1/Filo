@@ -177,8 +177,9 @@ function bersaglioValido(b, gesto) {
 /**
  * `disponibile()` → { ok:true, motore } | { ok:false, codice, motivo }: dice se il driver c'è, è acceso e può partire.
  * Il motore fa il lavoro grezzo (finestre, albero, immagine, gesto); qui si valida l'ingresso e si pulisce l'uscita.
+ * `conId`: nei nodi anche l'id del controllo, per chi riconosce un comando in ogni lingua (portaPassword).
  */
-function creaComputerDriver({ disponibile, log = () => {}, nonParte = () => {} } = {}) {
+function creaComputerDriver({ disponibile, log = () => {}, nonParte = () => {}, conId = false } = {}) {
   async function conMotore(fn) {
     let d;
     try { d = await disponibile(); } catch (e) { d = { ok: false, codice: 'guasto', motivo: 'il driver non risponde' }; log(e); }
