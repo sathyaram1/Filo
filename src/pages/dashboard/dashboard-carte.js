@@ -1079,6 +1079,7 @@
     // invisibili.
     const ridotta = C.homeRidotta(primoIncontro, layout, !!suggerimentoCrediti());
     Griglia().disegna({ ridotta });
+    d.ridotta(ridotta);
     tieniEl.hidden = ridotta || !!layout.unica;
     accadeEl.dataset.suona = dati.timers.some((t) => t.ringing) ? '1' : '0';
   }
