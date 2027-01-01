@@ -573,9 +573,14 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   const Disco = require('../shim/storage');
   const daIncognito = Disco.inIncognito();
   for (const [voce, mostra] of Object.entries((partial && partial.homeSistema) || {})) {
-    if (mostra === true) try {
-      const { cambiato, layout } = await require('./carteHome').mostraVoce(voce);
-      if (cambiato) annunciaAlLato(daIncognito, { type: MSG.CARTE_HOME_CAMBIATE, layout });
+    try {
+      const Home = require('./carteHome');
+      const prima = globalThis.SN_SISTEMA.vociVisibili(await Storage.getSettings())[voce] !== false;
+      if (mostra === true) {
+        const { cambiato, layout } = await Home.mostraVoce(voce);
+        if (cambiato) annunciaAlLato(daIncognito, { type: MSG.CARTE_HOME_CAMBIATE, layout });
+      }
+      if (prima !== !!mostra) Home.ricordaVoce(voce, prima);
     } catch (_) {}
   }
   if (scelta && daIncognito) await Disco.runNormale(() => Storage.updateSettings(senzaRaccolti(partial), scelte));
