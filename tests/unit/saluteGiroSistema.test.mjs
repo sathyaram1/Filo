@@ -318,6 +318,27 @@ test('mentre torna il driver di prima si vede, e non parte nessun altro lavoro',
   assert.doesNotMatch(JSON.stringify(await Salute.vista({ id: g.id, tipo: 'resoconto' })), /Rimetto/);
 });
 
+test('un sì scritto in chat vale per l\'ultima cosa detta: il BIOS appena proposto, non la domanda di prima su un programma', async () => {
+  const bios = { id: 'b-1', uid: 'b', rev: 1, classe: 'Firmware', sistema: true, versione: '1.5.0', data: ORA - 20 * GIORNO, hw: '', adesso: null };
+  computer({ installati: [], offerte: offerte({ windows: [], driver: [bios] }) });
+  await St.updateSettings({ salute: { bios: false } });
+  await Salute.controlla();
+  c.adesso += 8 * GIORNO;
+  c.avvii = [{ id: 'HKCU|Gioco', nome: 'Gioco Nuovo', dove: 'HKCU', mio: true, conosciuto: true, ultimoUso: null }];
+  await Salute.controlla();
+  c.adesso += 3600000;
+  Salute.imposta({ fermo: () => 0 });
+  await Salute.controlla();
+  Salute.imposta({ fermo: () => 600 });
+  const domanda = await ultimo('trovato');
+  assert.equal((await Salute.daConfermare()).id, domanda.salute.id);
+  c.adesso += 3600000;
+  const r = await Salute.proponi({ chiesto: true, gruppo: 'bios' });
+  await ultimo('bios');
+  await new Promise((x) => setTimeout(x, 20));
+  assert.equal((await Salute.daConfermare()).id, r.id);
+});
+
 test('in chat: «togli Opera», «non toccare i driver», «fallo stasera»', async () => {
   const chiedi = (a) => Azione.SALUTE_COMPUTER({ type: 'SALUTE_COMPUTER', ...a });
   c.uso.push(uso('Opera', ORA)); // usato: detto da lui vale lo stesso
