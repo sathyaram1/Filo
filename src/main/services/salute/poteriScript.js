@@ -175,7 +175,7 @@ function AccendiDifesa {
   $true
 }
 
-$RAMI = @{ HKLM = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\'; HKLM32 = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\' }
+$RAMI = @{ HKCU = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\'; HKLM = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\'; HKLM32 = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\' }
 function DiChi([string]$percorso) { @($programmi | Where-Object { $percorso.StartsWith($_ + '\', [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0 }
 # La cartella che il disinstallatore ha dimenticato: via solo se è sua soltanto e non c'è dentro niente dell'utente.
 function Resti([string]$dove) {
