@@ -675,6 +675,8 @@
       const P = global.SN_PANNELLI_APP;
       const op = String(a.operazione || '').toLowerCase();
       const nome = P ? P.nomeDetto(a.elemento, (a._output && a._output.app) || a.app) : '';
+      // La mossa non ha cambiato niente: raccontarla come fatta manderebbe a cercare un cambio che non c'è.
+      if (a._output && a._output.giaCosi) return { text: op === 'annulla' ? 'Pannello degli strumenti: niente da annullare' : `Pannello degli strumenti già così${nome ? ` · ${nome}` : ''}` };
       const testo = {
         sposta: `Spostato nel pannello degli strumenti · ${nome}`, riduci: `Rimpicciolito · ${nome}`, ingrandisci: `Ingrandito · ${nome}`,
         rimetti: 'Pannello degli strumenti com\'era all\'inizio', annulla: 'Pannello degli strumenti com\'era prima',

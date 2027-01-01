@@ -85,6 +85,27 @@
     return { posti: messi, fuori: [] };
   }
 
+  // `id` prende il posto di `con`, che gli resta accanto: le icone in mezzo scorrono di uno fino al primo buco (quello
+  // lasciato da `id`, se c'era), saltando i widget. Dove uno dei due è un widget scendono le righe.
+  function accanto(posti, id, con, w = 1, h = 1) {
+    const rif = posti.find((p) => p.id === con);
+    const prima = posti.find((p) => p.id === id);
+    const altri = togli(posti, id);
+    if (w * h > 1 || rif.w * rif.h > 1) return scendono(altri, { id, c: dentro(rif.c, w), w, h });
+    const larghi = altri.filter((p) => p.w * p.h > 1);
+    const larghe = occupate(larghi);
+    const icone = new Map(altri.filter((p) => p.w * p.h === 1).map((p) => [p.c, p]));
+    const passo = prima && prima.w * prima.h === 1 && prima.c < rif.c ? -1 : 1;
+    const avanti = (c) => { do c += passo; while (larghe.has(c)); return c; };
+    let inMano = { id, w, h };
+    for (let c = passo < 0 ? avanti(rif.c) : rif.c; inMano; c = avanti(c)) {
+      const trovata = icone.get(c);
+      icone.set(c, { ...inMano, c });
+      inMano = trovata;
+    }
+    return [...larghi, ...icone.values()];
+  }
+
   const togli = (posti, id) => posti.filter((p) => p.id !== id);
 
   function ridimensiona(posti, id, w, h) {
@@ -137,6 +158,6 @@
   }
 
   global.SN_GRIGLIA_APP = Object.freeze({
-    COLONNE, PASSI, riga, colonna, celle, dentro, occupate, inOrdine, libera, posa, togli, ridimensiona, cellaNelVerso, senzaRigheVuote, normalizza,
+    COLONNE, PASSI, riga, colonna, celle, dentro, occupate, inOrdine, libera, posa, accanto, togli, ridimensiona, cellaNelVerso, senzaRigheVuote, normalizza,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

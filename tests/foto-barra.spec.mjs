@@ -88,6 +88,29 @@ test('chi aveva sistemato la colonna la ritrova in cima; sposta, toglie, rimette
       await luce.focus();
       await p.keyboard.press('End');
       await expect.poll(() => p.evaluate(() => window.SN_FOTO_RITOCCO.attiva().stato().luce)).toBeGreaterThan(50);
+
+      // Esc chiude il menu di uno strumento, e solo quello.
+      await nella(p, 'segna').click({ button: 'right' });
+      await expect(p.locator('.fc-box')).toBeVisible();
+      await p.keyboard.press('Escape');
+      await expect(p.locator('.fc-box')).toHaveCount(0);
+      await expect(p.locator('html')).toHaveClass(/pd-aperto/);
+
+      // A parole: le stesse mosse.
+      const chiedi = (azione) => app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'PANNELLO_APP', app: 'foto', ...a }), azione);
+      await chiedi({ operazione: 'aggiungi', elemento: 'Ruota', accanto: 'Copri' });
+      await expect.poll(() => ordine(p), { message: 'Ruota entra accanto a Copri' }).toMatch(/^ruota copri /);
+      await chiedi({ operazione: 'riduci', elemento: 'Luce e colore' });
+      await expect(nella(p, 'luce').locator('.fa-riga')).toHaveCount(0);
+      await chiedi({ operazione: 'ingrandisci', elemento: 'Luce e colore' });
+      await expect(nella(p, 'luce').locator('.fa-riga')).toHaveCount(4);
+
+      // Sbloccata, dopo un cursore mosso col mouse la barra se ne va appena il puntatore torna sulla foto.
+      await chiedi({ operazione: 'sblocca' });
+      await expect(p.locator('html')).not.toHaveClass(/pd-bloccato/);
+      await nella(p, 'luce').locator('.fa-riga input').first().click();
+      await p.mouse.move(40, 300, { steps: 10 });
+      await expect(p.locator('html')).not.toHaveClass(/pd-aperto/);
     }, { bloccata: true });
   } finally { try { rmSync(userData, { recursive: true, force: true }); } catch (_) {} }
 });

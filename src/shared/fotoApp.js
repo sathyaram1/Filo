@@ -154,11 +154,11 @@
       condividi: {
         // Il peso lo ha solo il file, che parte su Mac: altrove va negli appunti, e la riga dice questo.
         icona: 'condividi', usa: () => sess.condividiFoto(), nome: () => (suMac() ? conPeso('Condividi') : 'Condividi: copia, poi incolli'),
-        voci: () => { const n = sess.pesoLeggera(); return n ? [{ elenco: [{ nome: `Condividi leggera${suMac() ? ` · ${quanto(n)}` : ''}`, fa: () => sess.condividiFoto({ leggera: true }) }] }] : []; },
+        voci: () => { const n = sess.pesoLeggera(); return n !== 0 ? [{ elenco: [{ nome: `Condividi leggera${suMac() && n ? ` · ${quanto(n)}` : ''}`, fa: () => sess.condividiFoto({ leggera: true }) }] }] : []; },
       },
       salva: { icona: 'salva', usa: () => sess.salvaCopia(), nome: () => conPeso('Salva una copia') },
-      sostituisci: { icona: 'sostituisci', manca: () => (file() ? '' : 'questa foto non è un file del computer'), spento: () => (sess.modificata() ? '' : 'non l\'hai ancora modificata'), usa: () => file().sostituisci() },
-      cartella: { icona: 'cartella', manca: () => (file() ? '' : 'questa foto non è un file del computer'), usa: () => file().mostra() },
+      sostituisci: { icona: 'sostituisci', manca: () => (file() ? '' : 'non è sul computer'), spento: () => (sess.modificata() ? '' : 'non è ancora modificata'), usa: () => file().sostituisci() },
+      cartella: { icona: 'cartella', manca: () => (file() ? '' : 'non è sul computer'), usa: () => file().mostra() },
       annulla: {
         icona: 'annulla', spento: () => (sess.puoIndietro() ? '' : 'non c\'è niente da annullare'), usa: () => sess.indietro(),
         nome: () => { const n = F().nomePasso(sess.storia()); return n ? `Annulla · ${n}` : 'Annulla'; },
@@ -408,9 +408,9 @@
       sess = s && !s.chiusa() ? s : null;
       const g = pannello && pannello.app === APP && pannello.griglia();
       if (g) g.aggiorna();
-      // La copia leggera serve solo nel menu di Condividi: si prepara a barra aperta, quando la foto è ferma.
+      // Il menu di Condividi la vuole già pronta: si prepara appena si sa il peso, anche a barra chiusa.
       clearTimeout(dopo);
-      if (g && pannello.aperto()) dopo = setTimeout(() => { if (vivo() && sess.ferma()) sess.pesoLeggera(); }, 500);
+      dopo = setTimeout(() => { if (vivo()) sess.pesoLeggera(); }, 500);
     });
     sess = FR().attiva();
 

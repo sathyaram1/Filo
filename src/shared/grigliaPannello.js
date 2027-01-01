@@ -5,7 +5,7 @@
 (function (global) {
   'use strict';
 
-  // Cella, distanza e larghezza della barra: le stesse di src/styles/grigliaPannello.css.
+  // Cella e distanza: lo stile le riceve da qui.
   const CELLA = 76;
   const GAP = 8;
   const PASSO = CELLA + GAP;
@@ -40,6 +40,8 @@
 
     const corpo = nodo('div', 'gp-corpo');
     const griglia = nodo('div', 'gp-griglia');
+    griglia.style.setProperty('--gp-cella', `${CELLA}px`);
+    griglia.style.setProperty('--gp-distanza', `${GAP}px`);
     griglia.setAttribute('role', 'group');
     griglia.setAttribute('aria-label', cat.etichetta);
     const mira = nodo('div', 'gp-mira');
@@ -50,6 +52,7 @@
     const piede = nodo('div', 'gp-piede');
     const lucchetto = nodo('button', 'gp-tasto gp-lucchetto');
     const nomeEl = nodo('div', 'gp-nome');
+    const nomeTesto = nomeEl.appendChild(nodo('span'));
     nomeEl.setAttribute('aria-live', 'polite');
     const piu = nodo('button', 'gp-tasto gp-piu');
     for (const b of [lucchetto, piu]) { b.type = 'button'; b.dataset.tip = ''; }
@@ -67,10 +70,11 @@
     const inGriglia = (id) => posti.some((p) => p.id === id);
 
     // ── la riga col nome: ciò che sta sotto il puntatore, o sotto la tastiera ──
-    function dici() { const t = sopra ? sopra.testo() : ''; if (nomeEl.textContent !== t) nomeEl.textContent = t; }
+    function dici() { const t = sopra ? sopra.testo() : ''; if (nomeTesto.textContent !== t) nomeTesto.textContent = t; }
     function nomina(el, testo) {
       const io = { testo };
-      const si = () => { sopra = io; dici(); };
+      // Accorciato coi puntini, l'intero si legge nel riquadro accanto al puntatore.
+      const si = () => { sopra = io; dici(); el.dataset.tip = nomeTesto.scrollHeight > nomeTesto.clientHeight + 1 ? testo() : ''; };
       const no = () => { if (sopra === io) { sopra = null; dici(); } };
       el.addEventListener('pointerenter', si);
       el.addEventListener('pointerleave', no);

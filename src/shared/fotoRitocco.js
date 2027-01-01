@@ -380,12 +380,13 @@
       leggera = voce;
       return voce.p;
     }
-    // I byte della versione leggera, quando manda davvero meno; 0 finché non si sa o se non serve.
+    // I byte della versione leggera: 0 se non serve o non manda davvero meno, null finché si prepara.
     function pesoLeggera() {
       const r = cache && cache.k === chiave(corrente()) && cache.r;
       if (!r || r.blob.size < PESANTE || corrente().uscita.maxByte) return 0;
-      if (!leggera || leggera.k !== cache.k) { ridotta(); return 0; }
-      return leggera.r && leggera.r.blob.size < r.blob.size * 0.6 ? leggera.r.blob.size : 0;
+      if (!leggera || leggera.k !== cache.k) { ridotta(); return null; }
+      if (!leggera.r) return null;
+      return leggera.r.blob.size < r.blob.size * 0.6 ? leggera.r.blob.size : 0;
     }
     // Il riquadro di condivisione del sistema c'è solo su Mac: altrove la foto va negli appunti, pronta da incollare.
     async function condividiFoto({ leggera: meno = false } = {}) {
@@ -414,7 +415,7 @@
       if (zone) fatti.push(zone === 1 ? '1 zona coperta' : `${zone} zone coperte`);
       if (foto.meta && foto.meta.gps) fatti.push(s.posizione ? 'con la posizione' : 'senza posizione');
       let testo = fatti.length ? `${verbo}: ${fatti.join(', ')}` : verbo;
-      if (inAppunti && s.uscita.maxByte && peso) testo += `. Il file da ${peso} si prende trascinando la foto`;
+      if (inAppunti && s.uscita.maxByte && peso) testo += `. Il file da ${peso} si prende con «Salva una copia»`;
       else if (poi) testo += `. ${poi}`;
       const scoperti = opts.scoperti ? opts.scoperti() : null;
       if (scoperti && scoperti.nomi) {
@@ -580,6 +581,8 @@
       }
       if (!diceDove(r) && M.eOriginale(corrente())) urlDi = chiave(corrente());
       cambiato();
+      // Il peso della foto com'è: la barra lo dice già alla prima apertura. Gli stessi byte, non ricompressi.
+      uscita().catch(() => {});
       return true;
     }).catch(() => {
       if (!chiusa) avviso(FRASE_ILLEGGIBILE);

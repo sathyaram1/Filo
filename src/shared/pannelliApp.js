@@ -187,8 +187,8 @@
     return grigliaDi(app, posti);
   }
 
-  // Una mossa sulla griglia → lo stato nuovo, o null se non si può. m: { op: 'posa' (cella? | primaDi? | niente: il primo
-  // posto libero; misura?) | 'togli' | 'scambia' | 'sposta' (verso) | 'misura' (misura) | 'rimetti' | 'disponi' (griglia: una
+  // Una mossa sulla griglia → lo stato nuovo, o null se non si può. m: { op: 'posa' (cella? | primaDi?: il posto di
+  // quello, che gli resta accanto | niente: il primo posto libero; misura?) | 'togli' | 'scambia' | 'sposta' (verso) | 'misura' (misura) | 'rimetti' | 'disponi' (griglia: una
   // di prima, per annullare) | 'blocca' (bloccato), id }
   function mossaGriglia(app, stato, m) {
     const s = normalizza(app, stato);
@@ -206,6 +206,7 @@
     if (m.op === 'misura') return qui && chiesta ? con(G().ridimensiona(s.griglia, id, chiesta[0], chiesta[1])) : null;
     if (m.op === 'posa' || m.op === 'scambia' || m.op === 'sposta') {
       const rif = s.griglia.find((p) => p.id === (m.primaDi || m.con) && p.id !== id);
+      if (rif && m.op === 'posa' && !Number.isInteger(m.cella)) return con(G().accanto(s.griglia, id, rif.id, ...(chiesta || (qui ? [qui.w, qui.h] : mie[0]))));
       const cella = Number.isInteger(m.cella) && m.cella >= 0 ? m.cella : rif ? rif.c : m.op === 'sposta' ? G().cellaNelVerso(s.griglia, id, m.verso) : null;
       const [w, h] = chiesta || (qui ? [qui.w, qui.h] : mie[0]);
       if (cella !== null) return con(G().posa(s.griglia, id, cella, { w, h }).posti);

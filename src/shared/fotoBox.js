@@ -57,7 +57,7 @@
     const a = aperto;
     aperto = null;
     document.removeEventListener('pointerdown', a.fuori, true);
-    document.removeEventListener('keydown', a.tasti, true);
+    window.removeEventListener('keydown', a.tasti, true);
     window.removeEventListener('blur', chiudi);
     a.el.remove();
     if (a.alChiudere) a.alChiudere();
@@ -113,7 +113,8 @@
     };
     aperto = { el, fuori, tasti, alChiudere };
     document.addEventListener('pointerdown', fuori, true);
-    document.addEventListener('keydown', tasti, true);
+    // Su window: la foto sotto ascolta prima di lui sul documento, e il suo Esc chiuderebbe la barra o la foto intera.
+    window.addEventListener('keydown', tasti, true);
     window.addEventListener('blur', chiudi);
     return true;
   }

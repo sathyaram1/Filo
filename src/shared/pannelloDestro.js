@@ -87,7 +87,7 @@
     document.body.appendChild(pannello);
     function forma() {
       html.style.setProperty('--pd-larghezza', `${larghezza()}px`);
-      html.classList.toggle('pd-griglia', aGriglia());
+      html.classList.toggle('pd-griglia', aGriglia() && !spento);
       html.classList.toggle('pd-spento', spento);
     }
     forma();
@@ -502,7 +502,8 @@
       || (menuIcone && !!t.closest && !!t.closest('.sn-menu')) || (aGriglia() && griglia && griglia.contiene(t)) || (opts.appartiene && opts.appartiene(t))));
     // L'unica regola per l'uscita del puntatore: non chiude chi ci sta lavorando (dentro, un trascinamento, un menu, la
     // tastiera in un suo campo); il tasto, la chat e il lucchetto lo tengono finché si clicca fuori.
-    const scriveQui = () => siScrive(document.activeElement) && suoi(document.activeElement);
+    // Un cursore o una spunta toccati restano a fuoco, ma lì non si scrive niente.
+    const scriveQui = () => siScrive(document.activeElement) && !document.activeElement.matches('input[type="range"], input[type="checkbox"]') && suoi(document.activeElement);
     const subito = () => !!(opts.subito && opts.subito());
     const restaAperto = () => dentro || tiene() || (!subito() && (motivo === 'tasto' || motivo === 'chat')) || !!trascina || !!menuEl || scriveQui()
       || premuto || !!(aGriglia() && griglia && griglia.occupata());

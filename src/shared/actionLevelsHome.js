@@ -23,7 +23,10 @@
     const P = global.SN_PANNELLI_APP;
     const op = String((a && a.operazione) || '').trim().toLowerCase();
     const noto = P ? P.nomeDetto(a && a.elemento, (a && a._output && a._output.app) || (a && a.app)) : '';
+    const giaCosi = fatto && !!(a && a._output && a._output.giaCosi);
+    if (giaCosi && op === 'annulla') return 'Nel pannello degli strumenti non c\'è niente da annullare';
     const nome = noto ? `«${noto}»` : (a && a.elemento ? `«${String(a.elemento).slice(0, 60)}»` : 'uno strumento');
+    if (giaCosi) return noto ? `${nome}: nel pannello degli strumenti è già così` : 'Il pannello degli strumenti è già così';
     if (op === 'aggiungi') return fatto ? `${nome} ora sta nel pannello degli strumenti` : `Mettere ${nome} nel pannello degli strumenti`;
     if (op === 'togli') return fatto ? `${nome} non sta più nel pannello degli strumenti` : `Togliere ${nome} dal pannello degli strumenti`;
     const frasi = {
