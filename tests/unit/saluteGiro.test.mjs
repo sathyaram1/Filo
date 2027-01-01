@@ -22,12 +22,9 @@ Module._load = function (request, parent, isMain) {
 };
 const Disco = require(join(ROOT, 'src', 'main', 'shim', 'storage.js'));
 globalThis.self = globalThis;
-globalThis.chrome = { storage: { local: { get: Disco.get, set: Disco.set, remove: Disco.remove } }, runtime: { sendMessage: async () => null } };
-for (const m of readFileSync(join(ROOT, 'src/main/services/loader.js'), 'utf8').matchAll(/require\(path\.join\(SHARED, '([^']+)'\)\)/g)) {
-  try { require(join(ROOT, 'src/shared', m[1])); } catch (_) { /* un modulo che vuole il main */ }
-}
+globalThis.chrome = { storage: { local: { get: Disco.get, set: Disco.set, remove: Disco.remove }, onChanged: { addListener() {} } }, runtime: { sendMessage: async () => null } };
 const servizio = (n) => require(join(ROOT, 'src', 'main', 'services', `${n}.js`));
-for (const n of ['ilFilo', 'filoChats']) servizio(n);
+for (const n of ['loader', 'handlers']) servizio(n);
 const Salute = servizio('salute/index');
 const Azione = servizio('azioni/salute');
 const Chats = globalThis.SN_FILO_CHATS;
