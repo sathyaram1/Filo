@@ -153,7 +153,7 @@
     [/^opera\b|^opera gx/, 'un browser che arriva spesso dentro altri installatori'],
     [/toolbar|\bbarra (?:degli strumenti|di ricerca)|babylon|conduit|search protect|web companion|browser assistant/, 'una barra o un aiutante che cambia la ricerca'],
     [/wave ?browser|onelaunch|shift browser|clear ?browser|epic ?search/, 'un browser che si installa con la pubblicità'],
-    [/driver ?(?:booster|easy|update|support|tonic)|slimdrivers|driverupdate/, 'un programma che promette driver e vende un abbonamento'],
+    [/driver ?(?:booster|easy|update|support|tonic)|slimdrivers/, 'un programma che promette driver e vende un abbonamento'],
     [/advanced systemcare|pc ?(?:cleaner|optimizer|accelerate|speedup)|systweak|reimage|restoro|regclean|iobit|mycleanpc/, 'un «pulitore» che vende un abbonamento'],
     [/segurazo|santivirus|rav (?:endpoint|antivirus)|reasonlabs|total ?av|scanguard|pc ?protect\b/, 'un antivirus che si installa con altri programmi'],
     [/mcafee|norton|avast|\bavg\b|avira|360 total security|webadvisor|trend micro|bullguard/, 'un antivirus di prova'],
