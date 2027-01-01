@@ -13,6 +13,7 @@
 
   const Aspetto = window.SN_PREF_ASPETTO;
   const Autonomia = window.SN_PREF_AUTONOMIA;
+  const AvvisiCentro = window.SN_PREF_AVVISI_CENTRO;
   const Bordi = window.SN_PREF_BORDI;
   const Cartelle = window.SN_PREF_CARTELLE;
   const Computer = window.SN_PREF_COMPUTER;
