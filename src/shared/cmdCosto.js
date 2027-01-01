@@ -613,6 +613,8 @@
     let d = det;
     if (ADMIN.has(prog) || ADMIN.has(dietroAiLanciatori(parole))) return metti(det, 4, M.admin);
     if (/^(?:start-process|saps|start)$/.test(prog) && parole.some((t, i) => /^-verb$/i.test(t) && /^runas$/i.test(parole[i + 1] || ''))) return metti(det, 4, M.admin);
+    const grave = P.graveDi(prog, parole);
+    if (grave) return metti(det, 4, grave);
     // L'avvio automatico scritto con un comando: crontab con un file o `-e`, un compito pianificato, la chiave Run.
     if ((prog === 'crontab' && !parole.slice(1).every((t) => t === '-l' || /^-u/.test(t)))
       || (prog === 'schtasks' && parole.some((t) => /^\/create$/i.test(t)))
