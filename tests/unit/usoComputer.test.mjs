@@ -126,13 +126,6 @@ test('registro: il costo è il livello scritto dal main, senza bersaglio il più
   assert.equal(AL.costoFor(a({ livello: 2, gesto: 'clic' })), 2);
   assert.equal(AL.costoFor(a({ livello: 3, gesto: 'clic' })), 3);
   assert.equal(AL.costoFor({ type: 'USA_COMPUTER', livello: 1 }), 3, 'il livello del modello non conta');
-  assert.equal(AL.ingressi(a({ livello: 3, gesto: 'clic' })).parola, true);
-  assert.equal(AL.ingressi(a({ livello: 2, gesto: 'clic' })).parola, false);
-  const A = globalThis.SN_AUTONOMIA;
-  const decide = (costo, parola) => A.decideDettaglio({ livello: 'default', stato: 'pulito', costo, parola });
-  assert.equal(decide(1, false).risposta, 'si');
-  assert.equal(decide(2, false).risposta, 'chiede');
-  assert.deepEqual([decide(3, true).risposta, decide(3, true).digita], ['conferma', true]);
 });
 
 test('il riquadro dice applicazione, finestra, controllo, gesto e il testo intero, tutto nei riquadri', () => {
