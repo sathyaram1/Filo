@@ -83,6 +83,17 @@
     impostazioni: 'il suo menu',
     profilo: 'il suo menu',
   };
+  // Cosa fa ogni app, in poche parole: l'hover nell'elenco di tutte (#4310).
+  const COSA_FA = {
+    editor: 'Scrivi e riprendi i tuoi documenti', mazzi: 'I tuoi mazzi di carte da gioco', suggerimenti: 'Cosa potresti fare adesso',
+    rapide: 'Tema, terminale e altri interruttori', chatPura: 'Parla con un modello alla volta, o con più insieme', scacchissimi: 'Gli scacchi con insetti e robot',
+    cerca: 'Ritrova una cosa detta in una conversazione', perDopo: 'Le pagine che hai messo da parte', scaricamenti: 'I file che hai scaricato',
+    cronologia: 'Pagine visitate e conversazioni', bacheca: 'Idee e segnalazioni di tutti', ricorrenti: 'Le azioni che Filo ripete da solo',
+    impostazioni: 'Cambia come si comporta Filo', profilo: 'Il tuo account',
+    ora: 'L\'ora, la data e la prossima sveglia', batteria: 'Quanto dura e cosa la consuma', rete: 'Le reti Wi-Fi intorno a te',
+    bluetooth: 'Collega cuffie, casse e altri dispositivi', volume: 'Volume, uscite audio e microfono',
+  };
+  const cosaFa = (v) => (v.titolo === SEGNALAZIONI.titolo ? 'Le tue segnalazioni' : COSA_FA[v.id] || v.titolo);
   const CLIC_COLLEGAMENTO = 'il sito o il programma';
   const CLIC_SISTEMA = 'un riquadro coi comandi';
   // Le voci del computer (#873) sono app della griglia (#2781): si spostano come le altre, ma si mostrano e si nascondono
