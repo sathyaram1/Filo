@@ -173,7 +173,7 @@
       else if (op === '<') {
         // `/dev/tcp/host/porta` non è un file: bash si collega.
         if (/\/dev\/+(?:tcp|udp)\//.test(file === null ? r.testo : file)) det = peggiore(det, tre(MOTIVI.rete));
-        else if (r.ignoto) det = peggiore(det, due(MOTIVI.ignoto));
+        else if (r.ignoto || usaUltimo(r.testo)) det = peggiore(det, due(MOTIVI.ignoto));
         else for (const c of st.cands) det = peggiore(det, P.classifyOneDet(`cat ${r.testo.replace(/^-/, './-')}`, c));
       } else if (file === null || !P.eDispositivo(file, st.cands[0])) det = peggiore(det, tre(MOTIVI.scriveFile));
     }
