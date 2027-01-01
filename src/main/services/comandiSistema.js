@@ -301,6 +301,7 @@ namespace FiloCuffie {
 const Wifi = require('./wifiSistema');
 const { CS_WLAN } = Wifi;
 const BatteriaSistema = require('./batteriaSistema');
+const AvvisiSistema = require('./avvisiCentroSistema');
 
 // Compilare costa secondi: dentro il lettore della home, che resta acceso, una classe si compila una volta sola. Due
 // sorgenti diversi vogliono quindi due nomi (CS_WLAN_ELENCO).
