@@ -5,7 +5,8 @@
   'use strict';
   const P = global.SN_CMD_PARTI;
   const {
-    testoDellaParola, graffe, chiaveCwd, SPOSTAMENTI, programOf, alberi, listeDi, comandiDi, paroleDi, listeNelle, soloTesto, nomina, senzaCommentiPosix, DI_LINGUA,
+    testoDellaParola, graffe, chiaveCwd, SPOSTAMENTI, programOf, alberi, listeDi, comandiDi, paroleDi, listeNelle, soloTesto, nomina, testoDi,
+    senzaCommentiPosix,
   } = P;
 
   // Il giudizio gira nel processo che disegna la finestra: oltre queste misure la ferma per secondi, e decide la riga com'è scritta.
