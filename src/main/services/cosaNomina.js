@@ -37,7 +37,18 @@ function combacia(nome, vero) {
   let stella = -1;
   let ripresa = 0;
   for (let j = 0; j < v.length;) {
-    if (n[i] === '*' || n[i] === CALCOLATO) { stella = i; i += 1; ripresa = j; } else if (n[i] === '?' || (i < n.length && n[i] === v[j])) { i += 1; j += 1; } else if (stella >= 0) { i = stella + 1; ripresa += 1; j = ripresa; } else return false;
+    if (n[i] === '*' || n[i] === CALCOLATO) {
+      stella = i;
+      ripresa = j;
+      i += 1;
+    } else if (i < n.length && (n[i] === '?' || n[i] === v[j])) {
+      i += 1;
+      j += 1;
+    } else if (stella >= 0) {
+      i = stella + 1;
+      ripresa += 1;
+      j = ripresa;
+    } else return false;
   }
   return n.slice(i).every((x) => x === '*' || x === CALCOLATO);
 }
