@@ -43,6 +43,7 @@ function pronta({ cartella = null, ...opzioni } = {}) {
   const { finto, registro } = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: dati, avvisoVero: false, ...opzioni });
   U.seguiImpostazioni({});
   registro.ora = ora;
+  registro.allaChiusura = () => finto.autoInstallOnAppQuit;
   finto.emit('update-downloaded', { version: '0.2.234', downloadedFile: installatore });
   // Il giro ogni mezzo minuto, col computer fermo da quando lo dice la prova.
   registro.passa = async (minuti, { fermo = true } = {}) => {
