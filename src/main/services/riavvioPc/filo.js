@@ -28,12 +28,17 @@ function fatti() {
   const Campi = require('../testoDeiCampi');
   const Permessi = require('../permessiPagine');
   const normali = tutte.filter((x) => !x.w._filoIncognito);
-  // Il testo torna se Filo lo conserva; le scelte di un questionario accanto a quel testo no (`_soloQui`, per frame).
-  const siPerde = (w, t) => w._filoTabs._testoNonInviato(t)
-    && (!Campi.tiene(t.view.webContents.id) || [...(t._soloQui || [])].some((k) => t._moduli && t._moduli.has(k)));
+  // Il testo torna se Filo lo conserva; le scelte di un questionario accanto a quel testo no (`_soloQui`, per frame). Nelle
+  // pagine di Filo lo dice la pagina: quasi tutte salvano da sole.
+  const soloQui = (t) => [...(t._soloQui || [])].some((k) => t._moduli && t._moduli.has(k));
+  const siPerde = (w, t) => (/^filo:/i.test(t.url) ? soloQui(t) || w._filoTabs.casellaPersa(t)
+    : w._filoTabs._testoNonInviato(t) && (!Campi.tiene(t.view.webContents.id) || soloQui(t)));
   return {
     incognito: finestre().filter((w) => w._filoIncognito).length,
-    testi: normali.filter(({ w, t }) => prova(() => siPerde(w, t), true)).map(({ t }) => String(t.title || t.url || '')),
+    testi: [
+      ...normali.filter(({ w, t }) => prova(() => siPerde(w, t), true)).map(({ t }) => String(t.title || t.url || '')),
+      ...finestre().filter((w) => !w._filoIncognito && w._filoTabs._accantoPiena).map(() => 'Chat accanto alla pagina'),
+    ],
     suona: tutte.some(({ t }) => !!t.audible || t._mediaInCorso > 0),
     ascolta: tutte.some(({ t }) => prova(() => (Permessi.segniDi(t.view.webContents) || { usati: [] }).usati.some((p) => p !== 'posizione'), true)),
   };
