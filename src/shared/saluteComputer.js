@@ -273,19 +273,17 @@
     if (quali.includes('aggiornamenti') && !fermiPerSpazio(lettura)) out.push(`Windows non si aggiorna da ${mesiSenzaAggiornamenti(lettura)} mesi: da qui non lo sistemo ancora, puoi guardare in Windows Update.`);
     return out;
   }
-  // Le promesse le scrive il codice: cosa non torna, cosa resta dov'è, quando si libera il resto.
-  function avvertenze(piano, adesso) {
-    const out = [];
+  // La promessa la scrive il codice, in una frase sola: cosa non torna e cosa resta dov'è. Il resto sta nel riquadro.
+  function avvertenza(piano) {
+    if (!piano.voci.some((v) => v.tipo !== 'avvio')) return [];
     const inst = piano.voci.some((v) => v.tipo === 'installatore' && v.subito);
     const cache = piano.voci.some((v) => SI_RICREA.has(v.tipo));
-    if (cache && inst) out.push('Cache e installatori non si rimettono: i programmi si ricreano le prime, i secondi si riscaricano.');
-    else if (cache) out.push('Le cache non si rimettono: i programmi se le ricreano.');
-    else if (inst) out.push('Gli installatori non si rimettono, ma si riscaricano.');
-    if (piano.dopo) out.push(piano.libera ? `Altri ${peso(piano.dopo)} li tengo da parte e si liberano il ${data(adesso + GIORNI_CUSTODIA * GIORNO)}.` : `Li tengo da parte ${GIORNI_CUSTODIA} giorni, poi lo spazio si libera.`);
-    if (piano.voci.some((v) => v.tipo !== 'avvio')) out.push('Foto e documenti restano dove sono.');
-    return out;
+    const cosa = cache && inst ? 'Le cache non si rimettono ma si ricreano, gli installatori si riscaricano'
+      : cache ? 'Le cache non si rimettono, i programmi se le ricreano'
+        : inst ? 'Gli installatori non si rimettono, si riscaricano' : `Tengo tutto da parte ${GIORNI_CUSTODIA} giorni, poi lo spazio si libera`;
+    return [`${cosa}; foto e documenti non li tocco.`];
   }
-  function testoProposta({ piano, lettura, frase = '', chiesto = false, adesso = Date.now() }) {
+  function testoProposta({ piano, lettura, frase = '', chiesto = false }) {
     const guai = frasiProblemi(lettura, problemi(lettura));
     if (!piano.voci.length) {
       if (guai.length) return guai.join(' ');
