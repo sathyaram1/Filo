@@ -10,6 +10,7 @@ const { cassaforte, TIPI, CESTINO_MS } = require('../cassaforte');
 const Righe = require('../../proposteCredenziali');
 const Email = require('../../propostaEmail');
 const Salvataggio = require('../../proposteSalvataggio');
+const Porta = require('../portaPassword');
 
 const K = globalThis.SN_CAMPO_CREDENZIALI;
 const VIETATO = { ok: false, code: 'forbidden', error: 'forbidden' };
