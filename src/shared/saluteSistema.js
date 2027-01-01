@@ -516,7 +516,7 @@
   global.SN_SALUTE_SISTEMA = {
     TIPI, GRUPPI, DEL_SISTEMA, ORDINE, MINUTI, FONTI, CAUSE, BATTERIA_MIN, SPIEGA_BIOS, SPAZIO_WINDOWS,
     stima, massimo, serveAdmin, confronta, piuNuovo, versioneNvidia, indirizzoBuono, firmaValida, aggiornamenti, eVideo,
-    tornato, etaDriver, senzaPoteri, chiaveBuona, pacchettoBuono, conNegozio, usatoIl, scoperto, SI_RIPROVA, RICERCA, noto, candidato, eAntivirus, uso, come, smistaProgrammi, ordina, minuti, entro, spazioManca, esito, frasi, cosaFa, avvisi, resoconto, senzaDifesa,
+    tornato, etaDriver, senzaPoteri, chiaveBuona, pacchettoBuono, conNegozio, usatoIl, scoperto, SI_RIPROVA, RICERCA, noto, candidato, eAntivirus, uso, come, smistaProgrammi, ordina, minuti, entro, spazioManca, esito, frasi, cosaFa, coiNomi, avvisi, resoconto, senzaDifesa,
     mancaPerIlBios, testoBios, testoProgrammi, valeLaPena, prepara, faccio, tornaDriver, riga, lasciatoPer, resocontoBios, motivo, niente,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_SALUTE_SISTEMA;
