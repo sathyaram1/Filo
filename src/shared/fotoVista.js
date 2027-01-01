@@ -162,7 +162,7 @@
     img.addEventListener('load', () => { if (corrente && !corrente.sess.pronta()) misura(img.naturalWidth || 1, img.naturalHeight || 1); });
     // Le frecce passano alla foto dopo; con un segno scelto le prende lui (fotoRitocco.js, in cattura).
     document.addEventListener('keydown', (e) => {
-      if (!corrente || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || scrive(e.target) && !(e.target.closest && e.target.closest('.fc-colonna'))) return;
+      if (!corrente || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || scrive(e.target)) return;
       const verso = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
       if (verso && zoom.k <= 1 && opts.sfoglia && opts.sfoglia(verso)) e.preventDefault();
     });
