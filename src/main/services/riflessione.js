@@ -264,7 +264,7 @@ async function unaAzione(grezza, giro) {
     const testo = await frasePrima(action, setter, res.describe);
     if (!testo) return { risposta: 'Era già così.' };
     return {
-      voce: { ...voce, k: 'proposta', stato: 'attesa', firma, testo, azione: action, ...(res.needsConfirm === 3 ? { digita: { testo: String(res.describe || ''), avviso: res.avviso || '' } } : {}) },
+      voce: { ...voce, k: 'proposta', stato: 'attesa', firma, testo, azione: action, ...(res.needsConfirm === 3 ? { digita: { testo: String(res.describe || ''), avviso: res.avviso || '', guardiano: res.guardiano || '' } } : {}) },
       risposta: 'Proposto: decide la persona quando torna.',
     };
   }
