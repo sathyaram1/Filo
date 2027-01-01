@@ -472,8 +472,8 @@
     return 'Il livello di un comando lo calcola Filo, non tu; queste regole (all\'autonomia Normale) servono a scegliere la forma.\n'
       + `- Parte da solo: una lettura nota chiamata col nome nudo (${esempi})${tubo}, `
       + `dentro la cartella personale e fuori dai file nascosti.${virgolette}\n`
-      + `- Chiede un clic: ${frasi(REGOLE_CLIC, (l) => l === 2).join(', ')}.\n`
-      + `- Chiede di scrivere «conferma»: ${conferma.join(', ')}.\n`
+      + `- Parte se serve a ciò che l'utente ha chiesto, lo controlla il guardiano: ${frasi(REGOLE_GUARDIANO, (l) => l === 2).join(', ')}.\n`
+      + `- Chiede all'utente: ${conferma.join(', ')}.\n`
       + `Forme da preferire: git grep -e a -e b; ${forme}; file(leggi) per leggere un file solo. `
       + 'Fra due forme equivalenti usa quella che chiede meno; sali solo quando serve a ciò che devi fare.';
   }
