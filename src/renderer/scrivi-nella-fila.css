@@ -89,7 +89,8 @@
 .scrivi-icona { flex: 0 0 14px; height: 14px; display: inline-flex; }
 .scrivi-icona img { width: 14px; height: 14px; object-fit: contain; }
 .scrivi-nome, .scrivi-host { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Il nome lo sceglie il sito: se lo spazio manca si accorcia lui, e chi è davvero resta leggibile. */
-.scrivi-nome { flex: 0 1000 auto; }
+.scrivi.stretto .scrivi-dove { max-width: 70%; }
+/* Il nome lo sceglie il sito: se lo spazio manca si accorcia prima lui, e chi è davvero resta leggibile. */
+.scrivi-nome { flex: 0 4 auto; }
 .scrivi-host { flex: 0 1 auto; }
 .scrivi-host[hidden] { display: none; }
