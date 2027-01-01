@@ -95,6 +95,7 @@
 
   function riallinea(settings) {
     if (!sceltaInCorso) mostraAutonomia(settings.autonomia && settings.autonomia.livello);
+    mostraSpento();
   }
 
   window.SN_PREF_AUTONOMIA = {
