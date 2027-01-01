@@ -431,7 +431,7 @@
     const sopra = (n) => { while (n && !(n.matches('.dash-bubble, .dash-riga-app') && aSchermo(n))) n = n.previousElementSibling; return n; };
     const n = sopra(d.bubblesEl.lastElementChild);
     // Il dubbio arriva insieme al resoconto coi numeri: in cima va quello, o nessuno lo leggerebbe (#4268).
-    const prima = n && n.matches('.dash-salute-dubbio') ? sopra(n.previousElementSibling) : null;
+    const prima = n && n.matches('.dash-salute-dubbio, .dash-salute-programmi, .dash-salute-bios') ? sopra(n.previousElementSibling) : null;
     return prima && prima.matches('.dash-salute-resoconto') ? prima : n;
   }
 
