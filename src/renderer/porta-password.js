@@ -80,6 +80,7 @@
     return [
       ...(s.riprova ? [tasto('Riprova', 'tasto pieno', 'riprova')] : []),
       tasto('Chiudi', 'tasto', 'no'),
+      ...(s.cestina ? [tasto('Sposta nel cestino', 'tasto', 'cestina')] : []),
       ...(s.indietro ? [tasto('Annulla importazione', 'tasto lontano', 'indietro')] : []),
     ];
   }
