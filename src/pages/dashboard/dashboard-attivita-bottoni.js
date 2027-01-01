@@ -210,7 +210,9 @@
       // Le azioni distruttive (livello 3) e i comandi restano a click esplicito.
       const AUTO_CONFIRM_TYPES = ['IMPOSTA_PREFERENZA', 'IMPOSTA_GESTIONE','IMPOSTA_ESTETICA', 'INVIA_FEEDBACK', 'RITIRA_FEEDBACK', 'SALVA_LEZIONE', 'DIMENTICA', 'CORREGGI_MEMORIA', 'RINOMINA_FILE', 'ELIMINA_FILE', 'BLUETOOTH', 'WIFI', 'BATTERIA', 'INSTALLA_AGGIORNAMENTO', 'VEDI_SCHERMO', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE', 'OSSERVA_SCHEDA', 'USA_COMPUTER', 'PARTENZA_PER_TUTTI', 'CERCA_FOTO', 'CAROSELLO'];
       // Una difesa abbassata (#530) vuole la parola, ma non è distruttiva: il box si apre da solo come il popup.
-      if (AUTO_CONFIRM_TYPES.includes(type) && (a._confirm.level === 2 || a._confirm.avviso)) {
+      // Lo stesso al secondo blocco del guardiano: Filo si è fermato lì, e la domanda è il passo dopo.
+      const fermato = a._confirm.level === 2 && a._confirm.guardiano && !a._confirm.muto;
+      if (fermato || (AUTO_CONFIRM_TYPES.includes(type) && (a._confirm.level === 2 || a._confirm.avviso))) {
         btn.dataset.autoConfirm = '1';
       }
       // La conferma (popup + esecuzione) è una funzione a sé, così renderActions
