@@ -165,12 +165,17 @@
       if (n.tipo !== 'semplice') return esito(stati);
       const nome = n.parole.length ? testoDellaParola(n.parole[0]) : '';
       if (n.parole.length && (nome === null || SPOSTAMENTI.has(programOf(nome)) || SPOSTAMENTI.has(programOf(n.comando)))) {
-        const mossi = unisci(dopo.flatMap(([s, cs]) => dopoIlCambio(n, s, cs, da)));
-        const ok = mossi.filter((s) => !s.rimasta);
         // Con un file di uscita che non si apre il comando non parte.
         const certo = n.rimandi.every((r) => r.documento !== undefined || /^(?:\d+|-|\/dev\/null)$/.test(r.parola ? testoDellaParola(r.parola) ?? '' : ''));
-        // Una cartella che non si sa qual è: può essere riuscito, e conta quella di prima.
-        return { ok: ok.length ? ok : mossi, ko: unisci(mossi.filter((s) => s.rimasta), certo ? [] : stati) };
+        const ok = [];
+        const ko = certo ? [] : [...stati];
+        for (const [s, cs] of dopo) {
+          const mossi = dopoIlCambio(n, s, cs, da);
+          // Verso una cartella che non si sa qual è può essere riuscito: conta quella di prima.
+          ok.push(...mossi.filter((x) => !x.rimasta || cs.every((c) => c === s.c)));
+          ko.push(...mossi.filter((x) => x.rimasta));
+        }
+        return { ok: unisci(ok), ko: unisci(ko) };
       }
       if (!n.parole.length) {
         return esito(n.assegna.length ? unisci(stati.map((s) => n.assegna.reduce((x, a) => con(x, a.nome, a.aggiunge ? null : valoreDi(a.parola, x, da.mutevoli)), s))) : stati);
