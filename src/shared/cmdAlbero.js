@@ -20,7 +20,6 @@
   const ULTIMI_MAX = 16;
   const MISURE_MAX = 4096;
   const VALORE_MAX = 4096;
-  const ULTIMO_ARG_RE = new RegExp(String.raw`"\$_"|\$_(?![\w${SEGNO_GRUPPO}])`, 'g');
 
   // Le variabili che si possono dare a un comando o alla riga senza cambiare quale programma parte o cosa fa. Un nome che
   // nessuno legge dall'ambiente è di chi scrive la riga; quelli della shell e dei programmi no.
