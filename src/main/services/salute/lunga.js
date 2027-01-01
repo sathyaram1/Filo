@@ -664,9 +664,9 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     const g = (await ricorda()).doppi[t.chiave];
     if (!g) return '';
     const n = Number(String(voce).slice(1));
-    if (String(voce)[0] === 'r') return g.radici[n] || '';
-    const f = D.scelta(g).flatMap((x) => [x.resta, ...x.via])[n];
-    return f ? f.p : '';
+    if (String(voce)[0] === 'r') return g.nomi[g.radici[n]] || '';
+    const x = D.copieDi(g)[n];
+    return x ? x.f.p : '';
   }
   /** A che punto è la lettura lunga. */
   async function stato() {
