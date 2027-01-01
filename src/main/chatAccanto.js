@@ -14,6 +14,8 @@ const TITOLO_MAX = 120;
 const testo = (v, max) => (typeof v === 'string' ? v : '').slice(0, max);
 const msg = () => (globalThis.SN_MSG && globalThis.SN_MSG.MSG) || {};
 const TRATTENUTI_MAX = 500;
+// Dopo il caricamento della pagina, che ha la precedenza.
+const PREPARA_MS = 1500;
 const NOMI_TASTO = { Enter: 'Return', ' ': 'Space', ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down' };
 
 // Un tasto visto da before-input-event come lo rimanda sendInputEvent: una lettera porta anche il suo carattere.
