@@ -131,14 +131,10 @@ test('«controlla il Wi-Fi» dopo una ricerca, a Prudente: nessuna domanda, la r
   await modelloFinto(app, [
     { toolCalls: [{ id: 'c1', name: 'CERCA_WEB', arguments: JSON.stringify({ query: 'lag wifi' }) }] },
     { toolCalls: [{ id: 'w1', name: 'WIFI', arguments: JSON.stringify({ elenca: true }) }] },
-    { text: 'Ti chiedo conferma.' },
     { text: 'La rete Casa trasmette anche a 5 GHz.' },
   ]);
   await chiedi(page, 'il Wi-Fi va a scatti, controlla se ho una rete a 5 GHz');
-  await expect.poll(() => confirmText(page), { timeout: 15_000 }).toContain('Leggere le reti Wi-Fi conosciute');
-  await expect.poll(async () => (await chiamateAlModello(app)).length).toBe(3);
-  const prima = 3;
-  await clickConfirm(page, 'ok');
+  const prima = 2;
   await expect(page.locator('.dash-bubble', { hasText: 'trasmette anche a 5 GHz' }).first()).toBeVisible({ timeout: 15_000 });
   const letteDa = async (n) => JSON.stringify((await chiamateAlModello(app))[n]);
   const ripresa = await letteDa(prima);
