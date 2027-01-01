@@ -172,18 +172,18 @@ class Giro {
     this.fermato = false;
     this.daRifare = null;
     const turno = LavoroFuori.turno(CHIAVE, { nuovo: true, ferma: () => this.ferma() });
-    let guasto = null;
+    this.guasti = [];
     try {
       for (const x of scelte) {
         const r = await this._profilo(x);
         if (this.fermato || r === 'fermato') break;
         if (r === true) continue;
-        guasto = guasto || { testo: r.testo || ERRORI[r.esito](x.b), riprova: !SENZA_RIPROVA.has(r.esito), restati: r.restati || [] };
-        if (guasto.riprova) this.daRifare = [...(this.daRifare || []), x];
+        this.guasti.push({ testo: r.testo || ERRORI[r.esito](this.chi(x.b, x.p)) });
+        if (!SENZA_RIPROVA.has(r.esito)) this.daRifare = [...(this.daRifare || []), x];
       }
     } catch (e) {
       console.warn('[Filo] password da un altro browser:', e && e.code || 'guasto');
-      guasto = { testo: 'Qualcosa si è interrotto a metà.', riprova: true, restati: [] };
+      this.guasti.push({ testo: 'Qualcosa si è interrotto a metà.' });
       this.daRifare = scelte;
     }
     if (this.striscia) { this.striscia(); this.striscia = null; }
