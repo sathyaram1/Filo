@@ -90,7 +90,7 @@ async function esporta({ driver, browser, lancia, salvaIn, arrivato, segnale, pa
   }
 
   const prima = await finestre();
-  if (!prima) return fine('guidata', { daAprire: true });
+  if (!prima) return fine('guidata', { daLanciare: true });
   const note = new Set(prima.map((f) => f.id));
   passo('apro');
   if (segnale.aborted) return fine('fermato');
