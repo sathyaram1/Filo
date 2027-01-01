@@ -69,6 +69,15 @@ for (const [cosa, codice, fonti] of [
   });
 }
 
+test('il finto «stai per chiudere» arriva alle pagine solo un attimo prima di chiudersi', async () => {
+  let sentito = 0;
+  const pagine = { finestre: () => [finestra({}, { schedaCheAvvisa: async () => { sentito++; return null; } })] };
+  await con(pagine, {});
+  assert.equal(sentito, 0);
+  await con(pagine);
+  assert.equal(sentito, 1);
+});
+
 test('il motivo porta alla scheda che ferma, e una domanda che si rompe ferma anche lei', async () => {
   assert.deepEqual((await con(nella('schedaConTestoDaPerdere'))).scheda, { id: 7, titolo: 'Modulo PA' });
   assert.equal((await con({ scaricamenti: () => { throw new Error('rotto'); } }))?.codice, 'scaricamento', 'nel dubbio Filo si chiudeva');
