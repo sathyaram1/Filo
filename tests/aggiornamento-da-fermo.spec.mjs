@@ -41,6 +41,10 @@ const chiudi = (app, url) => app.evaluate(({ BrowserWindow }, x) => {
   const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
   t.closeTab(t.tabs.find((s) => s.url === x).id);
 }, url);
+const attiva = (app, url) => app.evaluate(({ BrowserWindow }, x) => {
+  const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+  t.activate(t.tabs.find((s) => s.url === x).id);
+}, url);
 // Le schede dei siti il cui indirizzo comincia così: una pagina può averlo allungato da sé.
 const chiudiDa = (app, inizio) => app.evaluate(({ BrowserWindow }, x) => {
   const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
