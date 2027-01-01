@@ -46,7 +46,6 @@ async function prepara(app, { giri = [], corsia = null, vettoriMs = 0 } = {}) {
         else if (nome === 'r_ricordi') p = corsia.ricordi ?? 0.02;
         else if (nome === 'r_parole') p = corsia.parole ? 0.99 : 0.02;
         else if (nome.startsWith('r_almeno_')) p = Number(nome.slice(9)) <= (corsia.cose ?? 1) ? 0.99 : 0.01;
-        else if (nome.startsWith('f_')) p = (corsia.famiglie || []).includes(nome.slice(2)) ? 0.98 : 0.02;
         answers[nome] = { type: 'noul', noul: p };
       }
       return { answers, model, servedBy: 'TypeSafe', usage: { promptTokens: 300, completionTokens: 0, costUsd: 0.00001 } };
