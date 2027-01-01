@@ -96,6 +96,21 @@ try {
 finally { try { if ($null -eq $vecchio) { Remove-ItemProperty -LiteralPath $k -Name $n -ErrorAction SilentlyContinue } else { Set-ItemProperty -LiteralPath $k -Name $n -Value $vecchio } } catch {} }
 `;
 
+// Un programma dello Store se ne va senza disinstallatore e senza amministratore.
+const PS_NEGOZIO = String.raw`param($s, $d)
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+function Suoi { @(Get-AppxPackage | Where-Object { $_.PackageFamilyName -ceq [string]$d.chiave }) }
+try {
+  $a = @(Suoi)
+  if ($a.Count -eq 0) { $s.esito = @{ ok = $true; gia = $true }; return }
+  if ($s.basta) { return }
+  $s.fase = 'installa'
+  foreach ($x in $a) { Remove-AppxPackage -Package $x.PackageFullName }
+  $s.esito = @{ ok = $true; letto = (@(Suoi).Count -eq 0) }
+} catch { $s.esito = @{ ok = $false; causa = 'installa'; dettaglio = [string]$_.Exception.Message } }
+`;
+
 // Le cartelle di sistema si chiedono a Windows e non all'ambiente: quello lo può scrivere qualunque programma dell'utente,
 // e con lui un modulo o un eseguibile finto che qui girerebbe da amministratore.
 const PS_CORPO = String.raw`$ErrorActionPreference = 'Stop'
