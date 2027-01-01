@@ -231,7 +231,7 @@ async function annullato() {
 
 // ── «Riavvia adesso» ────────────────────────────────────────────────────────
 const SI_INTERROMPE = 'si interrompe';
-async function righeDi(f, programmi, rit, da) {
+async function righeDi(f, programmi, rit) {
   const righe = [];
   const rischio = (testo, altro = {}) => righe.push({ id: `r${righe.length}`, testo, rischio: true, ...altro });
   for (const l of f.lavori) rischio(`Filo sta facendo ${l}: ${SI_INTERROMPE}`);
