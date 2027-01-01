@@ -434,6 +434,26 @@
     return null;
   }
 
+  // Ciò che git riceve in ingresso è solo un dato? Una scrittura può aprire l'editor, che eredita l'ingresso: vi e vim ne eseguono
+  // i comandi (`:!…`). Resta un dato per le letture, per `apply` e `am`, e dove un'opzione dice che è il messaggio o l'elenco
+  // dei file. `t`: le parole dopo `git`, null dove non si sanno; nel dubbio no.
+  const INGRESSO_DATO = /^(?:-[aqsnv]*F|--(?:file|pathspec-from-file))$/;
+  const SENZA_VALORE = /^(?:-[aqsnv]+|--(?:all|amend|quiet|signoff|sign|annotate|no-verify|no-edit|allow-empty))$/;
+  const APRE_L_EDITOR = /^(?:-[a-z]*[eip]|--(?:e|i|patc))/i;
+  function gitIngressoInerte(t) {
+    const k = gitIndiceSottoComando(t);
+    if (GIT_READ.has(t[k]) || t[k] === 'apply' || t[k] === 'am') return true;
+    const args = t.slice(k + 1);
+    if (args.some((x) => x == null || /[$`{*?[]/.test(x) || APRE_L_EDITOR.test(x))) return false;
+    const fine = args.indexOf('--');
+    return (fine < 0 ? args : args.slice(0, fine)).some((x, i) => {
+      if (!/^(?:-[aqsnv]*F|--(?:file|pathspec-from-file)=)-$/.test(x) && !(INGRESSO_DATO.test(x) && args[i + 1] === '-')) return false;
+      // Dopo un'opzione che prende un valore, `-F` è quel valore.
+      const prima = args[i - 1] || '';
+      return !prima.startsWith('-') || prima.includes('=') || SENZA_VALORE.test(prima);
+    });
+  }
+
   function classifyGit(cmd, grezzo = cmd) {
     const sub = subcommandOf(cmd);
     const globali = tokens(cmd).slice(1).map(unquote);
