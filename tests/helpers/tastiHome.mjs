@@ -8,7 +8,7 @@ export async function homeIntera(app) {
   await app.evaluate(async () => { await chrome.storage.local.set({ filo_onboarding: { done: true } }); });
 }
 
-export const TASTO = (id) => `#altro .dash-altro-app[data-tasto="1"][data-id="${id}"]`;
+export const TASTO = (id) => `:is(#altro, #altroFuori) .dash-altro-app[data-tasto="1"][data-id="${id}"]`;
 
 // Il campo della ricerca, aperta col clic sul suo tasto come farebbe l'utente; se il tasto non è in vista (nel «+», o la
 // home del primo incontro) la si apre come la apre «cerca nel filo» dalla chat.
