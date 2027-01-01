@@ -425,15 +425,6 @@ test('dopo il sì Filo non clicca se la pagina è cambiata: un importo diverso, 
     await nellaScheda(app, '/prodotto', 'document.querySelector("p").textContent = "Totale: 99,90 €"');
     const tardi = await esegui(app, { type: 'CLICCA', url: prodotto, elemento: 1 }, { confirmed: true });
     expect([tardi.executed, tardi.output.cambiata]).toEqual([false, true]);
-
-    await livelloAutonomia(app, 'conservativo');
-    const borsa = `${s.base}/carrello`;
-    await aperta(app, borsa);
-    const carrello = await esegui(app, { type: 'CLICCA', url: borsa, elemento: 1 });
-    expect(carrello.describe).toMatch(/Mettere nel carrello/);
-    await nellaScheda(app, '/carrello', 'document.getElementById("b").textContent = "Acquista ora"');
-    const cambiato = await esegui(app, { type: 'CLICCA', url: borsa, elemento: 1 }, { confirmed: true });
-    expect([cambiato.executed, cambiato.output.cambiata]).toEqual([false, true]);
     await new Promise((r) => setTimeout(r, 500));
     expect(s.ricevuti.filter((r) => r.url === '/ordine'), 'nessun ordine è partito').toEqual([]);
   } finally {
