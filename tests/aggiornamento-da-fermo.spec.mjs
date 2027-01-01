@@ -195,6 +195,23 @@ const incolla = async (p, app) => {
 };
 const premi = (...tasti) => async (p) => { await p.locator('#x').focus(); for (const t of tasti) await p.keyboard.press(t); };
 const ELENCO = '<ul id="l"><li>a<li>b</ul>';
+const post = (corpo) => `await fetch(location.href,{method:'POST',body:JSON.stringify(${corpo})})`;
+const scrivi = async (p) => { await p.locator('#u').click(); await p.keyboard.type('un messaggio abbastanza lungo scritto a mano'); };
+const manda = (p) => p.locator('#b').click();
+// Il modello finto: «perderebbe qualcosa» solo nella pagina che si chiama Quiz. Tiene ciò che gli è stato chiesto.
+const conModello = (app) => app.evaluate(async () => {
+  await globalThis.SN_STORAGE.updateSettings({
+    useDefaultModels: false, apiKeys: { openrouter: 'test-key', tavily: '' },
+    models: { ...globalThis.SN_TEST_MODELS.models }, modelRegistry: { ...globalThis.SN_TEST_MODELS.registry },
+  });
+  globalThis.__chiesto = [];
+  globalThis.SN_PROVIDERS.completeWithFallback = async ({ messages }) => {
+    const testo = JSON.stringify(messages);
+    if (/sta per chiudersi da solo/.test(testo)) globalThis.__chiesto.push(testo);
+    return { text: `{"perde": ${/Titolo: Quiz/.test(testo)}}`, provider: 'openrouter', model: 'finto', usage: {} };
+  };
+});
+const chiesto = (app) => app.evaluate(() => globalThis.__chiesto);
 
 test('ferma l\'aggiornamento ciò che l\'utente ha scelto o fatto in una pagina, qualunque sia il comando: senza il modello Filo aspetta', async ({ app, openTab, testServer }) => {
   test.setTimeout(240_000);
