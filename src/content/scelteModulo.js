@@ -298,6 +298,7 @@
     // Un segno disegnato dalla pagina (i moduli di Google) non manda «change»: si rilegge dopo il clic o il tasto.
     function rileggi(el) {
       const prima = nascosti;
+      nascosti = new Map();
       if (!el && !prima.size) return;
       setTimeout(() => {
         for (const x of el ? segniVicini(el) : []) if (valore(x) !== ricorda(x)) onCambio(x, {});
