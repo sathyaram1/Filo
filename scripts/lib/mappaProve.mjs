@@ -238,18 +238,15 @@ export function rigaSullaMappa(r, blocchi) {
 /**
  * Gli spec che passano dalle righe cambiate. `cambi`: Map file → righe nella numerazione della mappa, o null per il
  * file intero, cioè tutte le sue funzioni. Ogni riga prende la funzione più stretta che la contiene fra quelle eseguite:
- * `funzione` se è una funzione vera eseguita da non più di `soglia` spec, `larga` se la eseguono in troppi per dire chi
- * la prova, `file` se è solo il caricamento del modulo. Con `sorgente(rel)` (il testo al commit della mappa) una
- * riga fuori dalle funzioni vale anche per le funzioni che leggono i nomi che dichiara, tolti quelli rimasti uguali in
- * `adesso(rel)` (chiLegge); chi legge la tabella intera è specifico solo fino a `sogliaIntera` spec. Una regola sola
- * decide chi, fra gli spec non specifici, si lancia comunque (`nome`): quelli che nominano la cosa cambiata, col nome
- * del file (`omonime(rel)`, `tests/<nome>`) o con la chiave della voce nel testo.
- * Ordine: per livello, poi quanto il legame è stretto (insiemi piccoli pesano di più), poi i più brevi. `senzaProve`: i
- * file che nessuna prova carica.
+ * `funzione` se è una funzione vera, `file` se è solo il caricamento del modulo. Con `sorgente(rel)` (il testo al commit
+ * della mappa) una riga fuori dalle funzioni vale anche per le funzioni che leggono i nomi che dichiara, tolti quelli
+ * rimasti uguali in `adesso(rel)` (chiLegge). Chi carica soltanto il file vale lo stesso (`nome`) se nomina la cosa
+ * cambiata, col nome del file (`omonime(rel)`: spec → quanto è suo) o con la chiave della voce nel testo.
+ * `nome`, `stretto` e `peso` servono all'ordine (piuVicine). `senzaProve`: i file che nessuna prova carica.
  */
-export function proveDelCambio(mappa, cambi, { soglia = SOGLIA_TROPPE, sogliaIntera = SOGLIA_TABELLA_INTERA, sorgente = null, adesso = undefined, omonime = null } = {}) {
+export function proveDelCambio(mappa, cambi, { sorgente = null, adesso = undefined, omonime = () => new Map() } = {}) {
   const punti = new Map();
-  const nominano = new Set();
+  const nominano = new Map();
   const senzaProve = [];
   const nomiDellaProva = new Map();
   const nomina = (p, k) => {
