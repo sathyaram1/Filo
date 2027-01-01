@@ -156,8 +156,19 @@
   const LANCIANO_ALTRI = new Set([...LANCIATORI, ...ADMIN, 'xargs', 'find', 'fd', 'parallel', '%', 'foreach-object']);
   // La shell che una parola nomina, '' se non è una di quelle di cui si sa leggere la riga.
   const shellDi = (x) => { const nome = P.nomeProgramma(x); return P.shellInterna(nome) ? nome : ''; };
-  // Le opzioni di sh e bash che prendono la parola dopo.
-  const COL_VALORE = /^(?:[-+][a-z]*o|--(?:rc|init-)file)$/i;
+  const diSh = (nome) => /^(?:sh|bash)$/.test(P.shellInterna(nome));
+  // Le opzioni di sh, bash e zsh da una parola in poi: dove finiscono, se danno una riga (`-c`), e se ciò che arriva si esegue anche
+  // con delle parole dopo (`-s`).
+  function opzioniDiSh(testi, da) {
+    const o = { fine: da, data: false, ingresso: false };
+    for (; /^[-+]/.test(testi[o.fine] || ''); o.fine += 1) {
+      const t = testi[o.fine];
+      if (/^-[a-z]*c[a-z]*$/i.test(t)) o.data = true;
+      if (/^-[a-z]*s[a-z]*$/.test(t)) o.ingresso = true;
+      if (/^(?:[-+][a-z]*o|--(?:rc|init-)file)$/i.test(t)) o.fine += 1;
+    }
+    return o;
+  }
   // A quale shell un comando dà una riga (`bash -euo pipefail -c "…"`, `cmd /c …`, `powershell -NoProfile -c …`, `eval …`): { shell,
   // da, resto }. `shell` vuota: la stessa di qui. `da`: la parola in cui la riga comincia, -1 se la legge dall'ingresso. `resto`: ne
   // fanno parte anche le parole dopo. null se non ce n'è una. `testi`: le parole, null dove si sanno solo eseguendo.
