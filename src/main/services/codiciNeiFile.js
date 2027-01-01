@@ -49,7 +49,7 @@ function leggi(p) {
     const s = fs.statSync(p);
     if (!s.isFile()) return Buffer.alloc(0);
     fd = fs.openSync(p, 'r');
-    const pezzo = (da) => { const b = Buffer.alloc(MAX_PEZZO); return b.subarray(0, fs.readSync(fd, b, 0, MAX_PEZZO, da)); };
+    const pezzo = (da) => { const b = Buffer.alloc(Math.min(MAX_PEZZO, s.size || MAX_PEZZO)); return b.subarray(0, fs.readSync(fd, b, 0, b.length, da)); };
     const testa = pezzo(0);
     return s.size > MAX_PEZZO ? Buffer.concat([testa, pezzo(Math.max(MAX_PEZZO, s.size - MAX_PEZZO))]) : testa;
   } catch (_) { return Buffer.alloc(0); } finally {
