@@ -114,7 +114,36 @@ test('un antivirus si toglie da solo solo se quello di Windows è già acceso; s
   assert.equal(smista(ignoto, { antivirus: dice }), 'lasciato');
   const v = { ...mcafee, tipo: 'programma', antivirus: true };
   const fatta = { ...v, ...SS.esito(v, { ok: true, letto: true, difesa: false }) };
-  assert.match(S.testoResoconto({ prima: {}, dopo: {}, fatte: [fatta], piano: {}, scade: ORA }), /^Attenzione: ho tolto l'antivirus e quello di Windows non risulta acceso/, 'è la prima cosa che si legge');
+  assert.match(S.testoResoconto({ prima: {}, dopo: {}, fatte: [fatta], piano: {}, scade: ORA }), /^Attenzione: ho tolto l'antivirus e quello di Windows non risulta acceso\. Riavvia il computer/, 'è la prima cosa che si legge, e di solito basta il riavvio');
+});
+
+test('chi si toglie solo dalla sua finestra lo dice prima del sì e mentre aspetta i clic', () => {
+  const r = SS.prepara({ offerte: { altri: 0, antivirus: { possibile: true, difesa: true, altri: [] }, windows: [], driver: [] }, programmi: [opera({ nome: 'McAfee LiveSafe', chiave: 'MSC', togli: '"C:\\Program Files\\McAfee\\mcuihost.exe" /uninstall' })], uso: [altroUso] });
+  assert.match(SS.testoProgrammi(r.chiedere), /Si toglie dalla sua finestra: quando si apre, segui i passi/);
+  assert.match(SS.avvisi({ voci: r.chiedere }, {}).join(' '), /segui i passi/);
+  assert.match(SS.faccio(r.chiedere[0]), /Si apre la sua finestra/);
+});
+
+test('i programmi del Microsoft Store si trovano col loro nome e si tolgono senza amministratore', () => {
+  const l = SS.conNegozio({
+    installati: [], uso: [{ nome: 'SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify', quando: ORA }],
+    programmi: [
+      { nome: 'SpotifyAB.SpotifyMusic', pacchetto: 'SpotifyAB.SpotifyMusic_zpdnekdrzrea0', titolo: 'Spotify' },
+      { nome: 'king.com.CandyCrushSaga', pacchetto: 'king.com.CandyCrushSaga_kgqvnymyfvs32', titolo: '' },
+      { nome: 'Microsoft.WindowsCalculator', pacchetto: 'Microsoft.WindowsCalculator_8wekyb3d8bbwe', titolo: 'Calcolatrice' },
+    ],
+  });
+  const [spotify, candy, calcolatrice] = l.installati;
+  assert.deepEqual([spotify, candy].map((p) => [p.nome, SS.come(p), SS.serveAdmin({ ...p, tipo: 'programma' })]), [['Spotify', 'negozio', false], ['Candy Crush Saga', 'negozio', false]]);
+  assert.ok(l.programmi.every((p) => p.id), 'anche il modello li può indicare');
+  assert.deepEqual([smista(candy, { uso: l.uso, altri: 2 }), smista(spotify, { uso: l.uso })], ['tolto', 'chiesto']);
+  assert.equal(SS.candidato(calcolatrice, [calcolatrice.id]), false, 'un pezzo di Windows non è pubblicità neanche se lo dice il modello');
+  assert.equal(SS.come({ ...candy, chiave: 'x" & calc' }), '');
+});
+
+test('il modello legge lo stesso ultimo uso con cui il codice decide', () => {
+  const p = { id: 'p1', nome: 'Opera Stable', chiave: 'Opera', dove: '', icona: '' };
+  assert.equal(perIlModello([p], [{ nome: '{A77F5D77}\\Browser Opera.lnk', quando: ORA }])[0].ultimoUso, ORA);
 });
 
 const voci = [
