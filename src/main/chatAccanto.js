@@ -283,6 +283,7 @@ class ChatAccanto {
     const vista = this.vista;
     this.vista = null;
     this.pronta = false;
+    this.piena = false; // c'è qualcosa a metà nella casella: alla riapertura di Filo non torna (#4308)
     this.inAttesa = [];
     this.modo = '';
     this.scheda = null;
