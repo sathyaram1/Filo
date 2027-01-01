@@ -50,6 +50,21 @@ test('driver: mai più vecchio, solo dal sito del produttore e con la sua firma'
   const prodotti = xml([[127, 'GeForce RTX 4070', 1015], [129, 'GeForce RTX 4070', 1006], [127, 'GeForce RTX 4070 Ti', 1001]]);
   assert.deepEqual([false, true].map((p) => O.prodottoNvidia('NVIDIA GeForce RTX 4070', p, serie, prodotti)), ['1015', '1006']);
   assert.equal(O.prodottoNvidia('NVIDIA GeForce RTX 4070 SUPER', false, serie, prodotti), '');
+  // Windows aggiunge la memoria e «Max-Q», ma se NVIDIA le distingue valgono le sue.
+  const vecchie = xml([[127, 'GeForce GTX 1060', 815], [129, 'GeForce RTX 2060', 900], [127, 'GeForce RTX 3050', 1], [127, 'GeForce RTX 3050 6GB', 2]]);
+  assert.deepEqual(['GTX 1060 6GB', 'RTX 3050 6GB', 'RTX 3050'].map((n) => O.prodottoNvidia(`NVIDIA GeForce ${n}`, false, serie, vecchie)), ['815', '2', '1']);
+  assert.equal(O.prodottoNvidia('NVIDIA GeForce RTX 2060 with Max-Q Design', true, serie, vecchie), '900');
+});
+
+test('chi decide se scrivere all\'utente legge quanto è vecchio il driver della scheda video', () => {
+  const l = { quando: ORA, disco: { liberi: 200 * GB, totali: 476 * GB }, file: [], avvii: [], programmi: [] };
+  Object.assign(l, SS.prepara({ offerte: { admin: true, altri: 0, antivirus: {}, windows: [], driver: [driver()] } }));
+  assert.match(S.messaggi(l)[1].content, /quello di adesso ha 2[34] mesi/);
+});
+
+test('lo spazio per un aggiornamento: un peso che non può essere vero non chiede decine di GB', () => {
+  assert.equal(SS.spazioManca({ tipo: 'windows', scarica: 90 * GB }, 15 * GB), 0);
+  assert.equal(SS.spazioManca({ tipo: 'windows', scarica: 8 * GB }, 15 * GB), GB);
 });
 
 const opera = (altro = {}) => ({ id: 'p-opera', nome: 'Opera Stable 115.0', chiave: 'Opera 115', ramo: 'HKLM', dove: 'C:\\Program Files\\Opera', icona: 'C:\\Program Files\\Opera\\opera.exe', togli: '"C:\\Program Files\\Opera\\opera.exe" /uninstall', dati: false, nsis: false, ...altro });
