@@ -173,8 +173,6 @@ async function cerca(posti, { maiuscole = false, home = '' } = {}) {
     if (!s.isDirectory() || !(segs.length || fondo) || !nuovo(`d ${segs.join('/')} ${fondo} ${p}`)) continue;
     let voci = [];
     try { voci = fs.readdirSync(p, { withFileTypes: true }); } catch (_) {}
-    // Gli oggetti di git sono compressi: il codice lì dentro non si leggerebbe.
-    if (path.basename(p) === '.git') voci = voci.filter((e) => e.name !== 'objects');
     for (const e of voci) {
       if (Date.now() - fetta > FETTA) {
         if (Date.now() - inizio > MAX_TEMPO) return { trovati, oltre: true };
