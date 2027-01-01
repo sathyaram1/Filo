@@ -83,7 +83,7 @@ test('un sì aggiorna Windows e il driver e toglie Opera; il riavvio si propone,
   await expect(p.getByRole('button', { name: 'Ferma' })).toBeVisible();
   await expect(p).toContainText('Lo schermo può diventare nero', { timeout: 10_000 });
   await dueTemi(casa, 'lavoro');
-  const r = bolla(casa, 'resoconto');
+  const r = casa.locator('.dash-bubble.dash-salute-resoconto').first();
   await expect(r).toContainText('Si completa col prossimo riavvio', { timeout: 15_000 });
   expect([await sis(app, 'permessi'), await sis(app, 'passi')]).toEqual([1, ['ripristino', 'w-1', 'd-1', 'p-opera']]);
   await expect(r.getByRole('button', { name: 'Riavvia ora' })).toBeVisible();
