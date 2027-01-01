@@ -215,6 +215,7 @@
     }
 
     function disegnaElenco() {
+      if (ospite()) return;
       if (aGriglia()) {
         if (spento) return;
         if (!griglia) griglia = creaGriglia();
