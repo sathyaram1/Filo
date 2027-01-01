@@ -118,6 +118,16 @@ describe('il valore vero arriva dove l’utente lo vuole', () => {
     await chiedi(comando(c));
     assert.equal((await chiedi(comando(c), { contesto: null, confirmed: true })).fatta.comando, "echo '482913' > ~/dopo-ok.txt");
   });
+
+  test('due richieste uguali in attesa dell’OK tengono ognuna il suo dato', async () => {
+    const c = "echo '[dato riservato]' > ~/in-attesa.txt";
+    const prima = comando(c);
+    await chiedi(prima, { contesto: [letta('Il tuo codice monouso è 111222. Non darlo a nessuno.')] });
+    await chiedi(comando(c));
+    // Al sì torna l'azione della sua riga, ricopiata nel messaggio.
+    const torna = JSON.parse(JSON.stringify(prima));
+    assert.equal((await chiedi(torna, { contesto: null, confirmed: true })).fatta.comando, "echo '111222' > ~/in-attesa.txt");
+  });
 });
 
 describe('quello che non si può fare lo dice, e non parte', () => {
