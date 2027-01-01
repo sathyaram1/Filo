@@ -330,6 +330,7 @@ async function indietro(id, voce) {
     const r = await giro.fai(passo);
     if (!r.ok) return no(SS().lasciatoPer(r.causa));
     v.tornata = true;
+    stato.tornati.push(SS().tornato(v));
     await salva(p.id);
     return { ok: true };
   } finally { giro.chiudi(); }
