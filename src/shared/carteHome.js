@@ -652,6 +652,15 @@
     const dove = l.griglia.indexOf(id);
     const cella = cellaValida(m.cella);
     const suRif = rif && rif !== id && l.griglia.includes(rif) ? l.griglia.indexOf(rif) : null;
+    // Chi entra da fuori prova le sue misure, dalla più sua; il primo rifiuto è quello che si dice.
+    const mette = (c) => {
+      const misure = dove >= 0 ? [null] : misureIngresso(l, id);
+      const prove = misure.map((m2) => posa(l, id, c, m2));
+      return prove.find((p) => !p[1]) || prove[0];
+    };
+    const primoCheVa = (celle) => celle.map(mette).find((p) => !p[1]) || [l, GRIGLIA_PIENA];
+    const tutte = Array.from({ length: CELLE }, (_, i) => i);
+    if (tipo === 'misura') return ridimensiona(l, id, m);
     if (tipo === 'togli') {
       if (ID_SISTEMA.includes(id)) return [l, 'le voci del computer non vanno nel «+»: si nascondono dalla loro impostazione'];
       return [{ ...l, griglia: l.griglia.map((x) => (x === id ? null : x)), riposti: [...l.riposti.filter((x) => x !== id), id] }];
