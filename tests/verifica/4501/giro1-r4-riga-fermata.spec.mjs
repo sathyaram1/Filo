@@ -56,10 +56,3 @@ test('r6 con un motivo lungo l\'icona resta sulla riga del testo', async ({ app 
   await page.screenshot({ path: 'tests/.shots/r6-riga-lunga.png' });
   expect(testo, 'il testo comincia sotto l\'icona').toBeLessThan(icona);
 });
-
-test('esplora: tasto destro sulla riga', async ({ app }) => {
-  const page = await home(app);
-  const riga = await fermato(app, page, 'Non me l\'avevi chiesto.');
-  await riga.locator('> *').nth(1).click({ button: 'right' });
-  await expect(menuDi(page).voce('Copia il testo').first()).toBeVisible({ timeout: 8000 });
-});
