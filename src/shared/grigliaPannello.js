@@ -133,7 +133,14 @@
     async function togli(id) {
       const prima = copiaPosti();
       const r = await mossa({ op: 'togli', id });
-      if (r && r.ok) annullabile(`«${nomeDi(id)}» non è più nella barra`, 'Rimetti', prima);
+      if (!r || !r.ok) return;
+      const dopo = JSON.stringify(posti);
+      const era = prima.find((p) => p.id === id);
+      // Cambiata nel frattempo, la barra non torna tutta indietro: rientra solo lei.
+      opts.avviso(`«${nomeDi(id)}» non è più nella barra`, { azione: { etichetta: 'Rimetti', fa: () => {
+        if (JSON.stringify(posti) === dopo) mossa({ op: 'disponi', griglia: prima });
+        else if (!inGriglia(id)) mossa({ op: 'posa', id, cella: era.c, misura: [era.w, era.h] });
+      } } });
     }
     async function rimetti() {
       const prima = copiaPosti();
