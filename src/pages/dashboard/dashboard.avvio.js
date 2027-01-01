@@ -19,10 +19,9 @@ function decoraProfilo(btn, ico) {
 // stato auth vive nel main: ci si iscrive a `auth_changed` per aggiornarla dal vivo.
 function applyAccountProfile(profile) {
   ultimoProfilo = profile || null;
-  // Il tasto ridisegnato arriva qui prima di entrare nella pagina: la foto la prende lo stesso.
-  if (!accountCtrlBtn || !accountIco) return;
-  const btn = accountCtrlBtn;
-  const ico = accountIco;
+  for (const t of tastiProfilo) mostraProfilo(t.btn, t.ico, ultimoProfilo);
+}
+function mostraProfilo(btn, ico, profile) {
   const ICONS = self.SN_ICONS || {};
   const userIcon = typeof ICONS.user === 'function' ? ICONS.user(20) : '';
   // La foto è la copia che il main tiene nella cartella dati (#1273): un indirizzo di rete qui non si carica.
