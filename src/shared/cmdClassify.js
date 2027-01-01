@@ -113,7 +113,7 @@
     const trimmed = dequote(raw);
     const prog = programOf(trimmed);
     if (!prog) return tre(MOTIVI.forma);
-    if (ALWAYS_3.has(prog)) return tre(motivoSempreTre(prog)); // backstop: vale anche col percorso (`/bin/rm`)
+    if (ALWAYS_3.has(prog) || P.SHELL.test(prog)) return tre(motivoSempreTre(prog)); // backstop: vale anche col percorso (`/bin/rm`)
 
     // Superato il backstop, la whitelist si fida solo di un nome invocato nudo: un file su
     // disco che si chiama come un comando fidato è un eseguibile arbitrario → 3.
