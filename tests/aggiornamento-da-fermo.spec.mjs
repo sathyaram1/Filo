@@ -85,7 +85,7 @@ test('si chiude e si riapre com\'era: schede, silenzio, scheda davanti, scorrime
       win.setBounds({ x: 60, y: 40, width: 1000, height: 700 });
     }, { lunga, altra, bozza });
     const pl = await pagina(app, lunga);
-    await pl.evaluate(() => window.scrollTo(0, 3000));
+    await pl.evaluate(() => window.scrollTo(0, 50_600));
     await expect.poll(() => app.evaluate(({ BrowserWindow }, u) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((s) => s.url === u).scrollPct, lunga)).toBeGreaterThan(40);
     const prima = await com_e(app);
 
