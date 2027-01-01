@@ -4,7 +4,7 @@
 // Finti: l'accesso Google e la rete; coda, conferma, chat e bacheca sono quelle vere.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { CONFIRM_HOST, clickConfirm, confirmState, confirmText, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, clickConfirm } from './helpers/confirm.mjs';
 import { home, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
 
 const TOKEN = 'tok-owner-953';
