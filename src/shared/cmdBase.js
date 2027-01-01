@@ -113,6 +113,8 @@
 
   // Letture che con certe opzioni lanciano altri programmi, cancellano o scrivono file: il motivo (chiave di MOTIVI) del
   // loro 3, '' se leggono. `-z` di rg decomprime con programmi esterni; `--pre`, `--hostname-bin` li scrive chi manda.
+  const OPZIONI_DI_FIND = new Map([['-exec', 'lancia'], ['-execdir', 'lancia'], ['-ok', 'lancia'], ['-okdir', 'lancia'], ['-delete', 'cancella'],
+    ['-fprint', 'scriveFile'], ['-fprint0', 'scriveFile'], ['-fprintf', 'scriveFile'], ['-fls', 'scriveFile']]);
   const LEVEL1_ESEGUE = {
     rg: (cmd) => (tokens(cmd).slice(1).map(unquote).some((t) => /^-[A-Za-z]*z/.test(t)
       || [['pre', 3], ['pre-glob', 4], ['hostname-bin', 3], ['search-zip', 3]].some(([n, m]) => opzioneLunga(t, n, m) != null))
