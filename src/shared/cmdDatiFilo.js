@@ -295,7 +295,7 @@
   }
 
   // Lo stesso per una riga coi valori al posto delle variabili (`conVariabili`), letta anche come la shell la divide.
-  function testoTocca({ testo, ripristina }, { c0, partenza = c0, dati, sonda, arrivi = [] }) {
+  function testoTocca({ testo, ripristina }, { c0, partenza = c0, dati, sonda, intera = ripristina(testo), arrivi = [] }) {
     for (const scritta of comeLaShell(testo, c0) || [testo]) {
       const riga = c0.espansioneIgnota ? scritta : senzaTestiDiRete(scritta, c0);
       const come = { c0, partenza, dati, sonda, ripristina };
