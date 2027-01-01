@@ -452,7 +452,7 @@
         const ch = this.s[this.i];
         if (/[\n;&|)]/.test(ch)) break;
         if (ch === '(') no();
-        const m = n.parole.length ? null : /^([A-Za-z_]\w*)(\+?)=/.exec(this.s.slice(this.i, this.i + 300));
+        const m = n.parole.length ? null : this.qui(/([A-Za-z_]\w*)(\+?)=/y);
         if (m) {
           this.i += m[0].length;
           if (this.s[this.i] === '(') no();
