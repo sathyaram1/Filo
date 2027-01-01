@@ -1041,7 +1041,7 @@
     }, 0);
   }
 
-    piu.appendChild(el('span', 'dash-altro-nome', fuori.length ? String(fuori.length) : ' '));
+  // Le voci '));
   const vociNelPiu = () => (Sistema() ? C.vociNelPiu(layout || C.predefinita(), Sistema().visibili()) : []);
 
   // Una voce del computer prende un posto quando il computer la dice, e quando smette di dirla non lascia un buco
