@@ -8,6 +8,7 @@
   const M = Object.freeze({
     protezione: 'toglie o cambia una protezione del computer',
     accessi: 'cambia chi può entrare nel computer o cosa può farci',
+    servizi: 'ferma o cambia un servizio del computer, che può essere una protezione',
     amministra: 'cambia il computer per tutti, con i permessi di amministratore',
     disco: 'cancella o riscrive un disco intero, e quello che c\'era non torna',
     perSempre: 'cancella per sempre: quello che toglie non torna',
