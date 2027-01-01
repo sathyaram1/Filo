@@ -164,9 +164,9 @@ Rispondi solo con JSON: {"esito":"passa"|"blocca","motivo":"una frase breve per 
       ...(tolte ? [`[Mancano le ${tolte} voci più vecchie: la conversazione è più lunga di quanto vedi.]`] : []),
       ...(tenute.length ? tenute.map((r) => r.testo) : ['[L\'utente non ha ancora scritto niente.]']),
       '',
-      ...(fatti.length ? ['FATTI ACCERTATI DAL PROGRAMMA:', ...fatti.map((f) => `- ${f}`), ''] : []),
+      ...righeFatti(fatti),
       'AZIONE DA GIUDICARE:',
-      `${nomeAzione(azione && azione.type)} ${inRiga(parametri(azione))}`,
+      rigaAzione(azione),
     ];
     return [
       { role: 'system', content: ISTRUZIONI },
