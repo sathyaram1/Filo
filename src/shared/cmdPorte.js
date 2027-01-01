@@ -193,16 +193,23 @@
   }
 
   const CARTELLE_MAX = 8;
-  function porteAperte(testo, c, lavoro, prof = 0) {
+  // `riga`: il testo, o la lista di comandi che la grammatica ha già letto.
+  function porteAperte(riga, c, lavoro, prof = 0) {
     if (prof > 8 || lavoro.passi <= 0) return 'ignoto';
-    const chiave = `${P.chiaveCwd(c)}\n${testo}`;
-    if (!lavoro.letti.has(chiave)) lavoro.letti.set(chiave, leggiRiga(testo, c, lavoro, prof));
-    return lavoro.letti.get(chiave);
+    if (!lavoro.letti.has(riga)) lavoro.letti.set(riga, new Map());
+    const perCartella = lavoro.letti.get(riga);
+    const dove = P.chiaveCwd(c);
+    if (!perCartella.has(dove)) {
+      lavoro.passi -= riga.length;
+      const letture = typeof riga !== 'string' ? [P.inFila(riga)]
+        : stileDi(c) === 'posix' ? P.comandiInFila(riga, c).map((l) => l || comandiDi(riga, c)) : [comandiDi(riga, c)];
+      const esiti = letture.map((l) => leggiRiga(l, c, lavoro, prof));
+      perCartella.set(dove, esiti.includes('ingresso') ? 'ingresso' : esiti.includes('ignoto') ? 'ignoto' : '');
+    }
+    return perCartella.get(dove);
   }
 
-  function leggiRiga(testo, c, lavoro, prof) {
-    lavoro.passi -= testo.length;
-    const { comandi, interni } = comandiDi(testo, c);
+  function leggiRiga({ comandi, interni }, c, lavoro, prof) {
     // Finché nel suo gruppo ci sono solo `&&`, quello che segue un `cd` parte solo se il `cd` è riuscito.
     const soloE = (k) => {
       if (comandi[k].sep !== '&&') return comandi[k].sep === '' || comandi[k].sep === ')';
