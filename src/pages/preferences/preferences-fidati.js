@@ -90,7 +90,7 @@
       const ok = Ui ? await Ui.confirmTyped({
         title: tipo === 'sito' ? 'Sito fidato' : 'Mittente fidato',
         text: tipo === 'sito'
-          ? `Quello che Filo legge su ${p.voce} non conterà più come scritto da uno sconosciuto.${p.sconsiglio ? `\n\n${p.sconsiglio}` : ''}`
+          ? `Quando legge una pagina di ${p.voce}, Filo saprà che te ne fidi.${p.sconsiglio ? `\n\n${p.sconsiglio}` : ''}`
           : `Le mail di ${p.voce} non conteranno più come scritte da uno sconosciuto.`,
         avviso: 'Così Filo si fida di più: si toglie quando vuoi da qui.',
         okLabel: 'Segna come fidato',
