@@ -844,7 +844,11 @@ function vociHTML(entries) {
     const valore = e.action ? '@action:' + String(e.action) : String(e.url || '');
     // `hint`: una o due parole su cosa fa il clic, scritte in fondo alla riga solo all'hover (le righe dei permessi, #2087).
     const hint = e.hint ? `<span class="hint">${testoHTML(e.hint)}</span>` : '';
-    const main = `<button class="item" data-v="${testoHTML(valore)}">${icoSpan}<span class="lbl">${label}</span>${hint}</button>`;
+    // `valore`: un dato che si legge sempre (la versione accanto a «Novità»). `destro`: il tasto destro sulla voce, che
+    // torna al chiamante come `subAction` ma senza freccia.
+    const dato = e.valore ? `<span class="dato">${testoHTML(e.valore)}</span>` : '';
+    const destro = e.destro ? ` data-sub="${testoHTML('@action:' + String(e.destro))}"` : '';
+    const main = `<button class="item" data-v="${testoHTML(valore)}"${destro}>${icoSpan}<span class="lbl">${label}</span>${hint}${dato}</button>`;
     if (e.subAction) {
       // Voce a due zone: il corpo esegue `action`, la freccia manda `subAction` e il chiamante riapre col secondo livello.
       items += `<div class="row">${main}` +
