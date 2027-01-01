@@ -244,7 +244,7 @@
           misura: (w, h) => { if (corrente === v) misura(w, h); },
           mostra: v.metti,
           scoperti: () => (lettore.proposte ? lettore.proposte.scoperti() : null),
-          esci: () => { if (lettore.proposte && lettore.proposte.chiudiRisposta()) return true; if (colonna.aperto()) { colonna.chiudi(); return true; } if (zoom.k > 1) { ingrandisci(1, 0, 0); return true; } if (opts.chiudi) { opts.chiudi(); return true; } return false; },
+          esci,
         });
         sessioni.set(k, v);
         const vive = [...sessioni.values()].filter((x) => x.sess);
