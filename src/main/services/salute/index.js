@@ -37,6 +37,13 @@ const _dip = {
   avvii: () => Lettura.avvii(),
   cambiaAvvio: (...a) => Lettura.cambiaAvvio(...a),
   togli: (v, o) => File.togli(v, o),
+  offerte: (o) => Offerte.leggi(o),           // Windows Update, NVIDIA, gli account; null fuori da Windows
+  dettagli: (programmi) => Offerte.dettagli(programmi),
+  poteri: (voci, o) => require('./poteri').apri(voci, o),
+  corrente: () => Offerte.corrente(),
+  riavvia: () => Offerte.riavvia(),
+  avviato: () => Date.now() - os.uptime() * 1000,
+  sveglio: () => { const b = electron().powerSaveBlocker; if (!b) return () => {}; const n = b.start('prevent-app-suspension'); return () => b.stop(n); },
   adesso: () => Date.now(),
   fermo: () => electron().powerMonitor.getSystemIdleTime(),
   cartella: () => path.join(require('../datiFilo').cartella(), 'custodia-salute'),
