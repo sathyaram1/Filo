@@ -132,6 +132,8 @@
     }
     if (prog === 'npm' || prog === 'pip' || prog === 'pip3') {
       const { livello, motivo } = classifyNpm(raw, c);
+      // `config edit` apre l'editor, che legge l'ingresso come fa quello di git.
+      if (livello === 2 && c && c.riceve) return tre(MOTIVI.shell);
       return livello === 1 ? UNO_ : livello === 2 ? due(MOTIVI[motivo || 'pacchetti']) : tre(MOTIVI.script);
     }
 
