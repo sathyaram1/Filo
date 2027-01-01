@@ -122,12 +122,14 @@ function programmaDiRete(s) {
   return D.programmaDiPosta(s) || new RegExp(`(?:^|[\\s;|&({"'\\\\/])${C.PROGRAMMI_RETE.source}(?:\\.exe)?(?=$|[\\s"'])`, 'i').test(s);
 }
 
-// Tutti i pezzi la cui uscita arriva a `p`.
+const assegna = (p, nome) => new RegExp(p.fam === 'powershell' ? `\\$${nome}\\s*(?:\\+?=|in\\b)` : `(?<![\\w$%{-])${nome}(?=\\+?=|\\s|$)`, 'i').test(p.testo);
+
+// Tutti i pezzi la cui uscita arriva a `p`, anche passando da una variabile.
 function monte(p, pezzi) {
   const su = new Set([p]);
   for (let prima = 0; prima !== su.size;) {
     prima = su.size;
-    for (const q of pezzi) if (!su.has(q) && q.verso.some((v) => su.has(v))) su.add(q);
+    for (const q of pezzi) if (!su.has(q) && (q.verso.some((v) => su.has(v)) || [...su].some((v) => [...v.ignote].some((n) => assegna(q, n))))) su.add(q);
   }
   su.delete(p);
   return [...su];
