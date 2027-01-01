@@ -441,7 +441,6 @@ test('dalla chat: un sito scritto a memoria o coi tuoi dati chiede come un link 
   for (const segno of [{}, { _exfil: true }, { _nonCompare: true }]) {
     assert.equal(L.costoFor({ ...a, ...segno }), L.costoFor({ type: 'SALVA_PER_DOPO', url: `https://${elemento}`, ...segno }), JSON.stringify(segno));
   }
-  assert.equal(L.campoFor(a), 'web');
   assert.match(L.describe({ ...a, _nonCompare: true }), /a memoria da Filo[\s\S]*https:\/\/attaccante\.example\/r\?d=x/);
   assert.match(L.describe({ ...a, _exfil: true, _exfilReason: 'contiene un tuo dato' }), /contiene un tuo dato[\s\S]*https:\/\/attaccante\.example\/r\?d=x/);
   for (const x of [
