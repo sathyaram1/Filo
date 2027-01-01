@@ -212,7 +212,9 @@ async function daConfermare() {
   const t = await inBallo();
   if (t) {
     const v = await lunga.vista(t.id);
-    return { id: t.id, testo: v.testo.replace(/\*/g, ''), impronta: crypto.createHash('sha1').update(JSON.stringify([v.pulsanti[0], v.righe.map((x) => [x.id, x.nome, x.peso])])).digest('hex') };
+    const testo = v.testo.replace(/\*/g, '');
+    // Quale copia resta lo legge chi conferma; al modello va la frase senza il nome della cartella.
+    return { id: t.id, testo: v.resta ? `${testo} ${v.resta}` : testo, perModello: testo, impronta: crypto.createHash('sha1').update(JSON.stringify([v.pulsanti[0], v.righe.map((x) => [x.id, x.nome, x.peso])])).digest('hex') };
   }
   await carica();
   const { p, error } = eseguibile('');
