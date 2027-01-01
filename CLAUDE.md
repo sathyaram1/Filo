@@ -17,11 +17,11 @@
 
 - Chiamate indipendenti nello stesso turno. Un test rosso deve fermare il comando dopo: `npm run test:unit && git
   commit …`, mai con `| tail` in mezzo (in PowerShell 5.1 `&&` non esiste: `; if ($?) { … }`).
-- Letture e ricerche si delegano a `subagent_type: lettore`, il giudizio resta a te. Nel brief di ogni lettura: «Leggi il
-  corpo dell'implementazione per ogni affermazione che citi. I risultati di una ricerca indicano solo i candidati. Non
-  citare un file che non hai aperto.» Più sotto-agenti insieme solo se leggono soltanto. Il modello
+- Letture e ricerche si delegano a `subagent_type: lettore`, il giudizio resta a te. Nel brief: «Leggi il corpo
+  dell'implementazione per ogni affermazione che citi. I risultati di una ricerca indicano solo i candidati. Non citare
+  un file che non hai aperto.» Più sotto-agenti insieme solo se leggono soltanto. Il modello
   (`patterns/le-letture-delegate-girano-su-haiku.md`): Haiku quando verificare il risultato è immediato, Opus per il
-  resto, il più forte solo dove serve gusto o una decisione, o per un compito particolarmente difficile.
+  resto, il più forte solo per gusto, decisioni o compiti particolarmente difficili.
 - Si legge la parte, non il file. Un file da modificare si legge con Read: Edit rifiuta quello letto dalla shell.
 - Un comando sopra i due minuti va in sottofondo, col timeout sulla durata vera; la fine la annuncia l'harness. Niente
   attese nella shell (`sleep`, cicli `until`).
