@@ -264,6 +264,12 @@ test('chi apre Filo da un collegamento d\'invito entra subito: l\'aggiornamento 
 
 const aspettaCarte = () => aspetta(30);
 const carteAttive = (tipo) => notifiche.filter((n) => !n.dismissed && n.action?.tipo === tipo);
+// La carta compare solo se in un giorno il computer non è mai rimasto fermo (#4296).
+const dopoUnGiorno = async (prova) => {
+  prova.registro.ora += 24 * 3600 * 1000;
+  await prova.registro.giro();
+  await aspettaCarte();
+};
 
 test('scaricata una versione, la carta con «Riavvia e aggiorna» resta nella home finché la versione non è installata', async () => {
   preparaCache();
