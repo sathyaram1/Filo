@@ -524,7 +524,7 @@ async function programma(traMs) {
   if (IN_MOTO.has(vivo.fase)) return no(GIA);
   await carica();
   const ora = _dip.adesso();
-  if (!(quando > ora)) return no('Serve un’ora che deve ancora venire.');
+  const quando = ora + traMs;
   st.nonPrimaDi = quando;
   st.permesso = { fino: quando + PERMESSO_MS };
   await salva();
