@@ -202,7 +202,8 @@
         let f = this.i + 1;
         while (f < s.length && s[f] !== '`') f += s[f] === '\\' ? 2 : 1;
         if (f >= s.length) no(MOTIVI.accento);
-        const dentro = s.slice(this.i + 1, f).replace(citato ? /\\([\\$`"])/g : /\\([\\$`])/g, '$1');
+        // In un documento bash tiene la barra davanti a una virgoletta, dash la toglie.
+        const dentro = s.slice(this.i + 1, f).replace(citato ? /\\([\\$`"])/g : /\\([\\$`])/g, (_, ch) => (ch === '"' && documento ? no(MOTIVI.accento) : ch));
         this.i = f + 1;
         sostituzione(tutto(this.interno(dentro)));
         return;
