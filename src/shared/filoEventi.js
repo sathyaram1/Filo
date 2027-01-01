@@ -62,8 +62,6 @@
       case TIPI.CHAT_CHIUSA:
       case TIPI.CHAT_TITOLO:
         return stringa(ev.chat);
-      case TIPI.CHAT_FONTI:
-        return stringa(ev.chat) && Array.isArray(ev.fonti);
       case TIPI.CHAT_NASCOSTA:
         return stringa(ev.chat) && typeof ev.nascosta === 'boolean';
       case TIPI.MESSAGGIO:
