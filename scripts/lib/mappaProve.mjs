@@ -141,7 +141,7 @@ const NELLE_PAGINE = [['src/pages/', 'le pagine di Filo'], ['src/renderer/', 'la
 export function mancanzeDellaMappa(mappa, { attese = 0, arrivate = [] } = {}) {
   const out = [];
   const parti = [...Array(attese)].map((_, i) => i + 1).filter((k) => !arrivate.includes(k));
-  if (parti.length) out.push(`mancano le registrazioni di ${parti.length} parti della suite su ${attese} (${parti.join(', ')})`);
+  if (parti.length) out.push(`ci sono le registrazioni di ${attese - parti.length} parti della suite su ${attese} (senza: ${parti.join(', ')})`);
   const conosciuti = Object.entries(mappa.file).filter(([, f]) => f.funzioni.length).map(([rel]) => rel);
   const mute = NELLE_PAGINE.filter(([da]) => !conosciuti.some((rel) => rel.startsWith(da))).map(([, nome]) => nome);
   if (mute.length) out.push(`nessuna funzione registrata dentro ${mute.join(', ')}: la registrazione delle pagine è rotta`);
