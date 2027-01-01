@@ -609,7 +609,7 @@ async function exfilChiedeOk(indirizzo, u, { wc = null, pagina = '' } = {}) {
   try { impostazioni = await Storage.getSettings(); } catch (_) {}
   const action = { type: 'NAVIGA', url: indirizzo, _exfil: true, _exfilReason: u.reason };
   const ing = Levels ? Levels.ingressi(action, { impostazioni, uscitaLetta: await uscitaLetta(action) }) : null;
-  return !ing || decisioneAutonomia(ing, { sender: { wc, url: pagina }, assistente: true, dentroPerimetro: ing.dentroPerimetro, impostazioni }).risposta !== 'si';
+  return !ing || decisioneAutonomia(ing, { impostazioni }).risposta !== 'si';
 }
 
 // `proposta`: il collegamento l'ha scritto un modello in una pagina di Filo (src/shared/filoMarkdown.js): se non ha un
