@@ -23,7 +23,6 @@ const {
   turnoAccoglienzaInVolo, claimOnboardingResume, releaseOnboardingResume, registraTurno, togliTurno, fermaFiloChat,
   seguitoFiloChat,
 } = require('./turniInCorso');
-const FamiglieChieste = require('./famiglieChieste');
 const ComandoSubito = require('./comandoSubito');
 const Bozza = require('./bozzaChat');
 const { preparaContesto } = require('./turnoContesto');
