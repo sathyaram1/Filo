@@ -357,19 +357,9 @@ export function esitoVerificaPerCheck({ checkOnly, ok, reason }) {
 export { esitoUnitDelRamo };
 
 /**
- * Gli spec delle aree toccate si rilanciano, o li ha già corsi chi ha
- * verificato sullo stesso contenuto? PURA.
- *
- * Sono la parte lunga della chiusura (vedi stimaDurataControlli), e
- * chi verifica li lancia in partenza per obbligo del suo ruolo: rifarli qui,
- * sullo stesso commit, è la stessa ora pagata due volte. Si saltano solo con un
- * verdetto valido in mano, che è già legato a quel contenuto — senza verifica
- * superata non cambia niente. `--check` non salta mai: promette «i controlli e
- * basta», e chi lo lancia è spesso proprio chi sta verificando.
- *
- * La logica pura NON si salta: le prove del giro che chi verifica committa
- * dopo aver lanciato i controlli passano solo di qui (le sentinelle su quella
- * cartella stanno negli unit test), e costa millisecondi.
+ * Gli spec delle aree toccate si lanciano? PURA. Sono la parte lunga della chiusura: li corre `finish:check` prima
+ * della consegna, e un lavoro che ha passato la verifica si fonde senza rifarli (#4553), perché la suite su main li
+ * riprova dopo. La logica pura non si salta: le prove del giro committate da chi verifica passano solo di qui.
  */
 export function specDaRilanciare({ checkOnly, ok, sha, tollerato }) {
   if (checkOnly || !ok) return { rilancia: true, nota: '' };
