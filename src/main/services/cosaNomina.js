@@ -219,8 +219,7 @@ function cosaNomina(comando, perimetro) {
 
   const combacia = (nome, f) => new RegExp(`^${nome.split(/(\*|\?|\[[^\]]*\]|\uE000)/).map((x, i) => (i % 2 ? (x === '?' ? '.' : x[0] === '[' ? '.' : '.*') : perRegex(x))).join('')}$`, maiuscole).test(path.basename(f));
   const lettere = (x) => x.replace(/\.[^.]*$/, '').replace(/\[[^\]]*\]/g, '').replace(/[^\p{L}\p{N}]/gu, '').length;
-  const dentro = (cartella, f) => { const [a, b] = perimetro.maiuscole ? [cartella.toLowerCase(), f.toLowerCase()] : [cartella, f]; return a === b || b.startsWith(/[\\/]$/.test(a) ? a : `${a}${path.sep}`); };
-  const prende = (w, f) => dentro(w.cartella, f) && (!w.nome || (combacia(w.nome, f) && (/[\p{L}\p{N}*?[]/u.test(w.nome) || (w.scritta && COMPONE.test(s)))));
+  const prende = (w, f) => dentro(w.cartella, f, perimetro.maiuscole) &&(!w.nome || (combacia(w.nome, f) && (/[\p{L}\p{N}*?[]/u.test(w.nome) || (w.scritta && COMPONE.test(s)))));
   const senzaVirgolette = (t) => SENZA_INDIRIZZI(t).replace(fam === 'posix' ? /["'\\]/g : /["']/g, '');
   const testi = [SENZA_INDIRIZZI(s), ...pezzi.map((p) => senzaVirgolette(p.testo))];
   const tutte = pezzi.flatMap((p) => p.parole);
