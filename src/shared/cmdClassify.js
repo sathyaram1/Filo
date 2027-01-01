@@ -391,7 +391,9 @@
       return parole.split(PEZZI).some((pezzo) => pezzoCancella(paroleDi(pezzo)));
     };
     const scritto = (l) => l.some((s) => testoCancella(senzaVirgolette(s)));
-    if (comandi.some((x) => cancella(x) || scritto(x.davanti))) return true;
+    // L'indice di una variabile si calcola, e può lanciare un comando: `test -v 'a[$(rm x)]'` (#3782).
+    const indici = (l) => l.filter((s) => /\[[^\]]*(?:\$\(|`)/.test(s));
+    if (comandi.some((x) => cancella(x) || scritto(x.davanti) || scritto(indici(x.dati)))) return true;
     return !comandi.every(inerte) && (scritto(documenti) || CANCELLA_IN_UNO_SCRIPT.test(comandi.flatMap((x) => x.dati).join(' ').toLowerCase()));
   }
   function cancellaPerSempre(cmd, ctx) {
