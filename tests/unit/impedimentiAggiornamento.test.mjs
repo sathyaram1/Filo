@@ -30,7 +30,7 @@ const TRANQUILLO = {
   registra: () => false, scaricamenti: () => false, caricamenti: () => false, permessi: () => false, conferma: () => false,
   timer: async () => [], schermoIntero: async () => false, batteria: async () => ({ livello: 80, collegata: false }),
 };
-const con = (x) => impedimento({ ...TRANQUILLO, ...x });
+const con = (x, opzioni = { ultimo: true }) => impedimento({ ...TRANQUILLO, ...x }, opzioni);
 const nella = (domanda) => ({ finestre: () => [finestra({}, { [domanda]: () => SCHEDA })] });
 
 test('niente da perdere: l\'aggiornamento può partire', async () => {
