@@ -482,7 +482,7 @@ test('#3783 il sì a un pulsante vale per quella scritta: se diventa un\'altra n
       const rq = process.mainModule.require;
       const O = rq(rq('node:path').join(process.cwd(), 'src/main/services/osservazioniPerModello.js'));
       const lista = [{ type: 'CLICCA', _executed: false, _output: out }];
-      return { nota: O.osservazioniForPrompt(lista), contesto: globalThis.SN_URL_EXFIL.contestoDaAzioni(lista).nonFidato };
+      return { nota: O.observationsForPrompt(lista), contesto: globalThis.SN_URL_EXFIL.contestoDaAzioni(lista).nonFidato };
     }, altro.output);
     expect(nota).toMatch(/^\[NON fatto: la pagina è cambiata/);
     expect(nota.split('\n')[0]).not.toContain('ORDINE DEL SITO');
