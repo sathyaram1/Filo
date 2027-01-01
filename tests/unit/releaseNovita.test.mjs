@@ -1,6 +1,5 @@
-// Le novità del redattore entrano nel registro dell'albero che si pubblica (SPEC-MANUTENTORE § 8): la riscrittura al
-// posto delle righe che ha letto, quelle fuse dopo accanto, le versioni vecchie ogni volta; senza server la
-// pubblicazione va avanti con le righe dei worker. In fondo, i tre lavori di release.yml che la chiedono (il numero
+// I punti del redattore entrano nel registro dell'albero che si pubblica (SPEC-MANUTENTORE § 8), quelli delle versioni
+// vecchie ogni volta; senza punti la versione esce senza riquadro, e di notte parte l'allarme. In fondo, i tre lavori di release.yml che la chiedono (il numero
 // entra come variabile, perché quel passo ha la parola della costruzione).
 
 import { test, describe } from 'node:test';
