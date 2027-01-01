@@ -665,7 +665,7 @@
   }
 
   // Chat pura (#1381): le conversazioni recenti; «Nuova conversazione» apre la pagina su una conversazione nuova.
-  function cartaChatPura() {
+  function cartaChatPura(quante) {
     const r = dati.chatPura;
     const conv = (r || []).filter((c) => !c.eliminata);
     const titolo = (c) => (global.SN_CHAT_PURA ? global.SN_CHAT_PURA.titoloDi(c) : (c.titolo || c.primaDomanda)) || 'Conversazione vuota';
