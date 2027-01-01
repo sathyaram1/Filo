@@ -110,3 +110,17 @@ test('un computer in ordine non si propone, e dopo un no se ne riparla solo se p
   assert.equal(S.peggiora(f, S.firma(lettura({ disco: { liberi: GB, totali: 476 * GB } }), { avvii: 2 })), true);
   assert.equal(S.valeLaPena(lettura({ ...bene, antivirus: { attivo: null } })), false, 'un dato che manca non è un allarme');
 });
+
+test('col disco pieno e niente da togliere, a chi chiede non si dice «è in ordine»', () => {
+  for (const altro of [{}, { antivirus: { attivo: false } }]) {
+    const l = lettura({ file: [], avvii: [], disco: { liberi: GB, totali: 476 * GB }, ...altro });
+    const t = S.testoProposta({ piano: S.componi({ lettura: l }), lettura: l, chiesto: true });
+    assert.match(t, /Il disco è quasi pieno: liberi 1 GB su 476 GB.*file più grandi/);
+    assert.doesNotMatch(t, /in ordine/);
+  }
+});
+
+test('i valori di partenza sono gli stessi nelle impostazioni e nel modulo', () => {
+  require('../../src/shared/constants.js');
+  assert.deepEqual(globalThis.SN_CONST.DEFAULT_SETTINGS.salute, { ...S.PREDEFINITA });
+});
