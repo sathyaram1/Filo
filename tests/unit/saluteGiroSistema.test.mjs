@@ -80,13 +80,14 @@ async function giro(o = { chiesto: true }) {
   await s.fine;
   return { id: r.id, proposta: m.text, resoconto: (await ultimo('resoconto')).text };
 }
-beforeEach(async () => {
+async function altroComputer(altro) {
   for (const x of await Chats.list()) await Chats.remove?.(x.id);
   await Disco.remove(['filo_salute', 'filo_chats']);
   await St.updateSettings({ salute: { ...S.PREDEFINITA }, security: { privacy: { livello: 'anticipo' } } });
   Salute._azzera();
-  computer();
-});
+  computer(altro);
+}
+beforeEach(() => altroComputer());
 
 test('un permesso solo per tutto il giro, prima il punto di ripristino, poi Windows, driver e programmi; gli usati si chiedono dopo', async () => {
   c.installati.push(programma('p-avast', 'Avast'));
