@@ -132,14 +132,13 @@ const PAGINA = { type: 'LEGGI_PAGINA', _executed: true, _output: { ok: true, url
 async function conversazione(id, { legge = [], ricordi = [], tetti = TETTI } = {}) {
   await Chats.append(id, [{ role: 'user', text: 'ricordatelo' }]);
   const f = await Contesto.componi({ chatId: id, userMessage: 'ricordatelo', storia: [], tetti, osserva, incognito: false });
-  const davanti = [...f.azioni, FC.trattoComeAzione(f.visti, { chatCorrente: id }), ...ricordi, ...legge].filter(Boolean);
-  const altrui = new Map(f.altrui.map((x) => [x.azione, x.ts]));
-  const fontiLette = await Fonti.fontiDellaChat(id);
-  for (const a of davanti) if (!altrui.has(a)) await Fonti.segnaFonteLetta(id, fontiLette, a, { giaVista: !legge.includes(a) });
-  const lette = await Fonti.classeLettaDelCompito(null, { contesto: davanti, fontiLette, altrui });
+  const turno = await Fonti.apriLetture(id, { filo: f });
+  for (const a of [...ricordi, ...legge]) await Fonti.entraLettura(id, turno, a);
+  const { azioniViste: contesto, fontiLette } = turno;
+  const lette = await Fonti.classeLettaDelCompito(null, { contesto, fontiLette });
   const c = await Chats.append(id, [{ role: 'filo', text: 'Fatto.', ...lette }]);
   Contesto.ricordaEsiti(id, c.messages.at(-1).ts, { azioni: legge });
-  return A.stato({ fonti: Fonti.fontiDelCompito(null, davanti, fontiLette), livello: 'default' }).stato;
+  return A.stato({ fonti: Fonti.fontiDelCompito(null, contesto, fontiLette), livello: 'default' }).stato;
 }
 async function colCalendario(fai) {
   azzera();
