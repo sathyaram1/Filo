@@ -602,45 +602,18 @@
   const nomina = (n, elenchi) => { const nome = programOf(testoDellaParola(n.parole[0]) || ''); return elenchi.some((e) => e.has(nome)); };
   // Di un documento in ingresso stampano il testo, o non lo guardano.
   const soloTesto = (n) => n.tipo !== 'semplice' || !n.parole.length || nomina(n, [P.LETTORI, P.STAMPANO, P.SOLO_NOMI]);
-  // Le voci di un `for` com'è scritto, con le graffe aperte; null se sono troppe.
-  function vociScritte(n) {
-    const out = (n.valori || []).map((p) => {
-      const t = p.pezzi.map((x) => (x.tipo === 'variabile' ? `$${x.nome}` : x.v)).join('');
-      return p.pezzi.some((x) => x.tipo === 'testo' && !x.citato && x.v === '{') ? graffe([t]) : [t];
-    });
-    return out.includes(null) ? null : out.flat();
-  }
-  const INTERROMPONO = new Set(['break', 'continue', 'exit', 'return']);
-  const RIGHE_MAX = 4096;
-  // `giri`: quante volte ripetere un ciclo che cambia cartella senza dire quante volte gira; 0, ogni ciclo una volta sola.
-  function piatta(albero, giri = 0) {
+  // Un comando com'è scritto, senza le variabili di lingua davanti; null se ne contiene altri (gruppo, condizione, ciclo).
+  const testoDi = (n) => {
+    if (n.tipo === 'prova') return `[ ${n.parole.map((p) => p.scritta).join(' ')} ]`;
+    if (n.tipo !== 'semplice') return null;
+    return n.comando && !n.rimandi.length && n.assegna.every((a) => DI_LINGUA.test(a.nome) && !listeNelle([a.parola]).length) ? n.comando : n.testo;
+  };
+  // I soli comandi, uno per riga coi suoi tubi, senza parole della shell e variabili di lingua: cicli e condizioni valgono ciò
+  // che contengono.
+  function piatta(albero) {
     const righe = [];
     const tutti = [];
-    const cicli = new Map();
-    let aTratti = false;
-    let nota = true;
-    const scritta = (p) => { if (listeNelle([p]).length) nota = false; return p.scritta; };
-    const testoDi = (n) => {
-      if (n.tipo === 'prova') return `[ ${n.parole.map(scritta).join(' ')} ]`;
-      if (n.tipo === 'caso') n.parole.forEach(scritta);
-      if (n.tipo !== 'semplice') return null;
-      return n.comando && !n.rimandi.length && n.assegna.every((a) => DI_LINGUA.test(a.nome) && !listeNelle([a.parola]).length) ? n.comando : n.testo;
-    };
-    // Le righe di un ciclo, dal posto `da` in poi, una volta per giro, ognuna col suo valore.
-    const ripeti = (n, da) => {
-      const corpo = righe.splice(da);
-      const voci = n.tipo === 'per' ? vociScritte(n) : [];
-      if (!voci || (voci.length || giri) * corpo.length > RIGHE_MAX) { nota = false; righe.push(...corpo); return; }
-      const nome = new RegExp(String.raw`\$(?:\{${n.nome}\}|${n.nome}(?!\w))`, 'g');
-      for (let k = 0; k < (voci.length || giri); k += 1) {
-        const suo = `${n.nome}__${cicli.size}`;
-        if (voci.length) cicli.set(suo, [voci[k]]);
-        for (const r of corpo) righe.push(voci.length ? r.replace(nome, () => `$${suo}`) : r);
-      }
-    };
     const scendi = (lista, prima, dopo) => {
-      // Un `cd` dopo `&&` o `||` può non partire, e chi viene dopo la catena parte lo stesso.
-      if (lista.some((v, i) => i && v.op !== ';' && spostano([v]) && lista.slice(i + 1).some((w) => w.op !== '&&'))) aTratti = true;
       for (const { tubo } of lista) {
         tutti.push(...tubo);
         const testi = tubo.map(testoDi);
@@ -648,7 +621,6 @@
         tubo.forEach((n, i) => {
           // I comandi scritti in un documento girano prima di chi lo riceve, che li legge come da un tubo.
           for (const l of listeNelle(n.rimandi.filter((r) => r.documento !== undefined).map((r) => r.parola))) {
-            aTratti = true;
             const riceve = [...comandiDi([{ tubo: [n] }])].every(soloTesto) ? [] : [testi[i] ?? 'sh'];
             intera(l, [...riceve, ...vicini(i + 1), ...dopo]);
           }
