@@ -72,8 +72,8 @@ function traduci(e) {
   return e instanceof Error && e.umano ? e : Object.assign(new Error('Filo non è riuscito a capirla'), { causa: e });
 }
 
-// La mail come la vedrebbe la chat: così le porte (segreti che escono, fonti lette) la trattano allo stesso modo.
-const comeLetta = (m, oggetto) => ({ type: 'POSTA_LEGGI', _executed: true, _output: { ok: true, vista: 'conversazione', oggetto, messaggi: [m], ...(m.fonte ? { fonte: m.fonte } : {}) } });
+// La mail come la vedrebbe la chat: così le porte (segreti che escono) la trattano allo stesso modo.
+const comeLetta = (m, oggetto) => ({ type: 'POSTA_LEGGI', _executed: true, _output: { ok: true, vista: 'conversazione', oggetto, messaggi: [m] } });
 
 async function strumentoDi(t, stato) {
   const [a] = Tools().toolCallsToActions([t]);
