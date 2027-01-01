@@ -159,7 +159,7 @@
     autonomia: {
       aria: 'Quanto Filo fa da solo',
       pronta: () => Boolean(global.SN_AUTONOMIA),
-      livelli: () => global.SN_AUTONOMIA.livelliSelezionabili(),
+      livelli: () => global.SN_AUTONOMIA.LIVELLI,
       info: (id) => global.SN_AUTONOMIA.infoLivello(id),
       attivo: (v) => global.SN_AUTONOMIA.livelloAttivo(v),
       salvato: (s) => (s && s.autonomia && s.autonomia.livello) || '',
