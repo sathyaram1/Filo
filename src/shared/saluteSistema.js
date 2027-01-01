@@ -465,7 +465,11 @@
     return out;
   }
   // In cima a tutto: senza antivirus non è un dettaglio.
-  const senzaDifesa = (fatte) => (fatte.some((v) => v.antivirus && v.difesa === false) ? 'Attenzione: ho tolto l\'antivirus e quello di Windows non risulta acceso. Aprilo da Sicurezza di Windows, «Protezione da virus e minacce», e accendilo.' : '');
+  function senzaDifesa(fatte) {
+    const v = fatte.filter(scoperto);
+    if (!v.length) return '';
+    return `Attenzione: ho tolto l'antivirus e quello di Windows non risulta acceso. ${v.some((x) => x.riavvio) ? 'Riavvia il computer: di solito si accende lì. Se resta spento, aprilo' : 'Aprilo'} da Sicurezza di Windows, «Protezione da virus e minacce», e accendilo.`;
+  }
 
   // ── Il BIOS ─────────────────────────────────────────────────────────────────
   const BATTERIA_MIN = 50;
