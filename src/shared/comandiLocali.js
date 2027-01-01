@@ -389,9 +389,13 @@
     // Il file o la cartella che riceve, se è della cartella personale e non cambia il formato di chi ci arriva.
     const arrivo = (w, sorgenti = []) => {
       const sta = (t) => (SEMPLICE.test(ultimo(t)) || sorgenti.some((x) => estensione(x.t) === estensione(t)) ? fileInCasa({ t }, '', c, perimetro) : '');
-      if (sta(w.t)) return sta(w.t);
       const r = P.dove(w.t, c);
-      return sorgenti.length && r && typeof r === 'object' && sta(`${w.t.replace(/[\\/]+$/, '')}/${ultimo(sorgenti[0].t)}`) ? P.assolutoDi(r, c) : '';
+      if (!r || typeof r !== 'object') return '';
+      const assoluto = P.assolutoDi(r, c);
+      const cartella = /(?:^|[\\/])(?:\.{1,2}|~)?$/.test(w.t) || (typeof perimetro.esiste === 'function' && perimetro.esiste(assoluto) === 'cartella');
+      // Una cartella appena creata non si distingue da un file senza estensione: deve andare bene in tutti e due i casi.
+      const dentro = sta(`${w.t.replace(/[\\/]+$/, '')}/${sorgenti.length ? ultimo(sorgenti[0].t) : 'x'}`);
+      return dentro && (cartella || sta(w.t)) ? assoluto : '';
     };
     const sposta = (nome, altre) => {
       let nomi = altre;
