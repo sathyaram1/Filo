@@ -1942,6 +1942,10 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       fermata(res.output.frase || `${label}: fermata`);
       return false;
     }
+    if (res.output && res.output.blocked === 'guardiano') {
+      fermataDalGuardiano(label, res.output);
+      return false;
+    }
 
     // Livello ≥ 2: il main non ha eseguito e manda la spiegazione per il popup; solo dopo l'OK
     // l'azione riparte, riclassificata di nuovo nel main.
