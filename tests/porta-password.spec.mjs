@@ -178,7 +178,7 @@ test('dove Filo preme i tasti: dal sì alle password senza altri gesti, e la con
   writeFileSync(dove, csv(testServer.origin, Array.from({ length: 399 }, (_, i) => `s${i},https://s${i}.example/,anna,Parola-${i}-x,`)));
   await expect(s.locator('#testo')).toContainText('400 password portate qui.', { timeout: 20000 });
   console.log(`[misura] dal file alle 400 voci: ${Date.now() - t0} ms`);
-  expect(existsSync(dove)).toBe(false);
+  expect(await rimasti(app)).toEqual(['a-mano.csv']);
   expect((await salvate(app)).accessi).toHaveLength(400);
 
   // Tornare indietro toglie solo quelle.
