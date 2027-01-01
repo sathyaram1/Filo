@@ -217,4 +217,4 @@ async function cercaCol(cosa, pagina) {
   return r.testo;
 }
 
-module.exports = { esegui, haPosto, cercaCol, togliMessi };
+module.exports = { esegui, haPosto, cercaCol, togliMessi, perIlModello };
