@@ -264,13 +264,14 @@
 
   /**
    * Dalle offerte e dai candidati (coi loro `dati` e `nsis`) a ciò che può entrare nel piano. `scelte`: gli interruttori
-   * delle Preferenze. → { passi, chiedere, lasciati, bios, nonAdmin }
+   * delle Preferenze. `decisi`, `tornati`: ciò che l'utente ha già deciso. → { passi, chiedere, lasciati, bios, nonAdmin }
    */
-  function prepara({ offerte, programmi = [], uso: letto = [], nominati = [], scelte = {} }) {
+  function prepara({ offerte, programmi = [], uso: letto = [], nominati = [], scelte = {}, decisi = [], tornati = [] }) {
     const o = offerte || {};
     const a = aggiornamenti(o);
-    const p = smistaProgrammi(programmi, { uso: letto, altri: o.altri == null ? null : o.altri, predefinito: o.predefinito, antivirus: o.antivirus }, { nominati });
-    const tutti = [...(scelte.windows === false ? [] : a.windows), ...(scelte.driver === false ? [] : a.driver), ...p.togliere];
+    const p = smistaProgrammi(programmi, { uso: letto, altri: o.altri == null ? null : o.altri, predefinito: o.predefinito, antivirus: o.antivirus }, { nominati, decisi });
+    const driver = a.driver.filter((v) => !giaTornato(v, tornati));
+    const tutti = [...(scelte.windows === false ? [] : a.windows), ...(scelte.driver === false ? [] : driver), ...p.togliere];
     const nonAdmin = o.admin === false;
     const puo = (v) => !nonAdmin || !serveAdmin(v);
     const altrui = [...tutti, ...p.chiedere].filter((v) => !puo(v));
