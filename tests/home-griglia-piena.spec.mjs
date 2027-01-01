@@ -135,7 +135,7 @@ test('col lucchetto aperto la barra esce di scena senza toccare la frase, torna 
   await expect.poll(inVista).toBe(false);
 
   await modelloFinto(app, [
-    { text: '', toolCalls: [{ id: 't1', name: 'pannello_app', args: { app: 'home', operazione: 'apri', elemento: 'rete' } }] },
+    { toolCalls: [{ id: 't1', name: 'PANNELLO_APP', arguments: '{"app":"home","operazione":"apri","elemento":"rete"}' }] },
     { text: 'Ecco il Wi-Fi.' },
   ]);
   await page.locator('#input').fill('apri il Wi-Fi');
