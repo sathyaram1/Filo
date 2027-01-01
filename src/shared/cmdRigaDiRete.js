@@ -236,7 +236,7 @@
     if (!m) return null;
     // Il contesto si eredita, non si copia: le sonde del main non sono enumerabili.
     const con = (shell) => Object.assign(Object.create(ctx), { shell });
-    if (SH.test(cmd)) return { cmd: m[2] ?? m[3], ctx: con(m[1]) };
+    if (SH.test(cmd)) return { cmd: m[2] ?? m[3], ctx: con(P.shellInterna(m[1])) };
     // In cmd l'apice singolo non chiude una stringa, e in sh le virgolette doppie sciolgono `$`.
     if ((fam === 'cmd' && m[1] == null) || (fam === 'posix' && m[1] != null && /[$\\]/.test(m[1]))) return null;
     return { cmd: m[1] ?? m[2], ctx: con(CMD.test(cmd) ? 'cmd' : 'powershell') };
