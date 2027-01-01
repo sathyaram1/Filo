@@ -1,5 +1,5 @@
-// La regola dell'indirizzo scritto (#553, decisione su D-20, opzione 3): uno scritto dal modello dopo testo di
-// sconosciuti vale costo 3 e chiede un OK, comunque sia scritto: nessun elenco fisso lo ferma del tutto.
+// La regola dell'indirizzo scritto (#4501): uno scritto dal modello, che non compare da nessuna parte, vale costo 2 e lo
+// guarda il guardiano; uno già visto parte.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
