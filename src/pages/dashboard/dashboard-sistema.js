@@ -124,7 +124,9 @@
   const AVVISO_DI = { batteria: 'batteria', rete: 'rete', bluetooth: 'dispositivi' };
   let avvisi = {};
   let zittiti = {};
-  let avvisiPossibili = {};
+  // Su Mac il sistema non dice chi si collega: lì la voce non c'è.
+  let avvisiPossibili = null;
+  const possibile = (k) => k === 'batteria' || !avvisiPossibili || avvisiPossibili[k] !== false;
   const salva = (settings) => send({ type: MSG.UPDATE_SETTINGS, settings }).catch(() => {});
   function voceAvvisi(v) {
     const k = AVVISO_DI[v];
