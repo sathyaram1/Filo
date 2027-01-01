@@ -181,6 +181,8 @@ const VECCHIO_MS = 12 * 60 * 60 * 1000;
 const fermate = new Set();
 const no = (error) => ({ ok: false, error });
 const NON_CE = 'questo piano non c\'è più: chiedimi di guardare di nuovo il computer';
+const OCCUPATO = 'sto ancora finendo un altro lavoro sul computer';
+const inLavoro = () => stato.piani.some((p) => p.stato === 'lavoro');
 
 // Un sì dato molto dopo: si rilegge. Se il piano di adesso toglie cose che il messaggio non diceva, serve un altro sì.
 async function rileggi(p) {
