@@ -60,7 +60,7 @@ const TETTO_PARTE_FISSA = 10580;
 // +70 per ritirare una segnalazione mandata (#1742): una riga e l'id facoltativo, nella parte in cache.
 // +115 per la memoria della posta e le mail più vecchie (#535): due righe nello strumento che c'era già, in cache.
 // +35 per portare le password da un altro browser (#4261): un valore e dieci parole, nella parte in cache.
-const TETTO_STRUMENTI = 13530;
+const TETTO_STRUMENTI = 13330;
 const token = (s) => FC.stimaToken(s);
 
 // Misure del 07/10 col contatore di Anthropic su claude-haiku-5-5 (circa 2,1 caratteri per token). Una stima più bassa
