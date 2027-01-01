@@ -741,8 +741,8 @@
   // ── La porta unica delle uscite (#810) ───────────────────────────────────
   // Ogni azione che porta testo fuori da Filo passa da valutaUscita prima del gate dei
   // livelli, e ci passeranno le prossime (campi di una pagina, mail): la sentinella
-  // tests/unit/usciteSegreti.test.mjs è rossa se una la salta. Un blocco qui è la voce
-  // «far uscire un segreto» del capitolo 9: nessun livello e nessun OK lo sblocca.
+  // tests/unit/usciteSegreti.test.mjs è rossa se una la salta. Un segreto che Filo custodisce non esce a nessun livello e
+  // con nessun OK. Uno letto (`letto`) esce solo dal riquadro a costo 4 (handlers.js): chi non ha un riquadro lo ferma.
   const USCITE = Object.freeze({
     NAVIGA: "non ho aperto l'indirizzo",
     LEGGI_PAGINA: 'non ho letto la pagina',
