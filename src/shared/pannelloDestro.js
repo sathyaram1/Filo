@@ -461,6 +461,7 @@
       lucchetto.title = bloccato() ? 'Sblocca: si apre sopra la pagina' : 'Tieni aperto';
       lucchetto.setAttribute('aria-pressed', bloccato() ? 'true' : 'false');
       lucchetto.classList.toggle('pd-acceso', bloccato());
+      if (griglia && aGriglia()) griglia.disegnaPiede();
     }
 
     function apri(perche = 'clic') {
