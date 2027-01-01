@@ -15,7 +15,7 @@ const PACCHETTO = /[\\/](?:preload-pacchetto|generato)[\\/]([\w-]+\.js)$/;
 // lib/renderer/init.ts): gli offset registrati lo contano, e una funzione risultava qualche riga più giù. Un preload in
 // sandbox gira senza: sono tutti gli altri *-preload.js, che da lì non possono chiedere file.
 const IN_SANDBOX = /\/(?!internal-)[\w-]+-preload\.js$/;
-const INVOLUCRO ='(function (exports, require, module, __filename, __dirname, process, global, Buffer) { return function (exports, require, module, __filename, __dirname) { '.length;
+const INVOLUCRO = '(function (exports, require, module, __filename, __dirname, process, global, Buffer) { return function (exports, require, module, __filename, __dirname) { '.length;
 
 /** Gli inizi di riga di un testo, per passare da un offset alla riga (da 1). */
 export function iniziDiRiga(testo) {
