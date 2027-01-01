@@ -207,6 +207,7 @@
     if (pulsante && conPagamento(x) && (SCRITTE.invio.test(scritta) || x.inviaModulo || (bottone && CONCLUDE_IL_PAGAMENTO.includes(verboDi(scritta))))) return esito('acquisto', 'campi della carta');
     if (SCRITTE.carrello.test(scritta)) return esito('carrello', 'scritta');
     if (bottone && compraDallaScritta(scritta, x)) return esito('acquisto', 'scritta');
+    if (DA_ACCOUNT.test(scritta) || contoAltrui(x.href)) return { ...esito('accesso', 'account'), costo: COSTI.account };
     if (SCRITTE.accesso.test(scritta) || accessoConGoogle(x.href)) return esito('accesso', 'scritta');
     if (x.inviaModulo && x.modulo && Array.isArray(x.modulo.campi) && x.modulo.campi.some(campoPassword)) return esito('accesso', 'modulo con password');
     if (bottone && !x.cookie && !x.espande && paginaDiConsenso(x.url) && !DICE_NO.test(scritta)
