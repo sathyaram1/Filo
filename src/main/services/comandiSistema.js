@@ -646,7 +646,9 @@ if "$B" --paired --format json 2>/dev/null | grep -qi "$I"; then dice dimenticat
   const batteria = BatteriaSistema.script({ PS_INIZIO, SH_INIZIO, psCompila });
   // #2406 — uscite, microfoni e programmi che suonano: audioSistema.js.
   const suoni = Audio.script({ PS_INIZIO, SH_INIZIO, psCompila });
-  for (const p of PIATTAFORME) Object.assign(SCRIPT[p], uscita[p], batteria[p], suoni[p]);
+  // #4306 — la finestra davanti e la carica dei dispositivi, per gli avvisi al centro: avvisiCentroSistema.js.
+  const centro = AvvisiSistema.script({ PS_INIZIO, SH_INIZIO, psCompila });
+  for (const p of PIATTAFORME) Object.assign(SCRIPT[p], uscita[p], batteria[p], suoni[p], centro[p]);
 }
 
 // ── Richiesta → script + ambiente ────────────────────────────────────────────
