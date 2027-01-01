@@ -279,7 +279,8 @@
       costo: 1,      describe: (a) => (alOriginale(a) ? 'Rimettere la pagina nella sua lingua originale' : 'Tradurre la pagina in italiano'),
     },
     // #575, #1656 — dentro una pagina: leggere e navigare partono liberi a ogni livello; il costo di un clic lo leggono le
-    // regole fisse sulla pagina (`_bersaglio`, scritto solo dal main in handlers.js): carrello 1, invio e accesso 2, acquisto 3.
+    // regole fisse sulla pagina (src/shared/agirePagina.js, in `_bersaglio`, scritto solo dal main). Un pulsante che non
+    // riconoscono vale 3, e lo rivede il guardiano con quello che il motore sa (`fatti`).
     ELEMENTI_PAGINA: {
       costo: 0,      fonte: fonteAgita,
       // Guardare comprende scorrere (`verso`) e aspettare che compaia un testo (`cerca`): tutte letture.
