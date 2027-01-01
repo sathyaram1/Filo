@@ -24,6 +24,9 @@
   const CAMBIO_MS = 2400;
   const SOGLIE_MAX = 20;
 
+  // `avvisiCentro` nelle impostazioni. `avvisoWindows`: resta anche quello di Windows al 10%. `soglie`, più ogni punto da
+  // `ogniUno` in giù (0 = nessuno). `opacita`, `grandezza` e `suonoVolume` in percento di quelle di serie, `altezza` in
+  // percento dello schermo dall'alto. `avvisiCentroZittiti`, accanto: i dispositivi che tacciono, indirizzo → nome.
   const LIMITI = {
     ogniUno: [0, 20], opacita: [50, 200], comparsaMs: [0, 1000], restaMs: [0, 10000], restaTestoMs: [0, 10000],
     svanisceMs: [200, 10000], altezza: [10, 90], grandezza: [40, 200], suonoVolume: [10, 300],
