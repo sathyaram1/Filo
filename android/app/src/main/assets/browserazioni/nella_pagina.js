@@ -105,7 +105,7 @@ function siSposta(el, tr, scritta, visto, nomeDetto) {
   if (!scritta || R.INTERRUTTORE.test(tr.ruolo) || R.PREZZO_TESTO.test(scritta)) return false;
   if ((UNA_MISURA.test(scritta) && !IMPOSTA.test(scritta)) || (visto && SOLO_UN_SEGNO.test(visto) && SPIEGA_IL_SEGNO.test(nomeDetto))) return true;
   if (R.VA_AVANTI.test(scritta) || (AVANTI.test(scritta) && !ALTRO_INSIEME.test(scritta))) return !ultimoPasso(el);
-  return R.soloVista(scritta, senzaLink);
+  return SI_SPOSTA.test(scritta) || R.soloVista(scritta, senzaLink);
 }
 
 function siVede(el) {
