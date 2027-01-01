@@ -48,7 +48,7 @@ const PS_ELENCO = String.raw`Parte 'avvii' {
     if (-not $q[0]) { continue }
     foreach ($f in @(Get-ChildItem -LiteralPath $q[0] -File -ErrorAction SilentlyContinue)) {
       if ($f.Name -eq 'desktop.ini') { continue }
-      $c = Chi '"niente"'
+      $c = Chi ''
       if ($f.Extension -eq '.lnk') { $c = Chi ('"' + $w.CreateShortcut($f.FullName).TargetPath + '"') }
       $null = $out.Add(@{ dove = 'cartella'; chiave = $f.Name; mio = $q[2]; spento = [int](Spento $q[1] 'StartupFolder' $f.Name); file = $c.file; prodotto = $c.prodotto; editore = $c.editore })
     }
