@@ -131,8 +131,8 @@ const cartaConsiglio = (page) => page.locator('.dash-carta[data-tipo="avviso"]',
 async function confermeDiStile(app, page, n, { attesaMs = 0, base = 0 } = {}) {
   for (let i = 0; i < n; i += 1) {
     const id = `t${base + i}`;
-    await modelloFinto(app, [chiamata(id, 'IMPOSTA_PREFERENZA', { chiave: 'tema', valore: (base + i) % 2 ? 'chiaro' : 'scuro' }), { text: `Tema ${base + i}.` }]);
-    await chiedi(page, `cambia il tema ${base + i}`);
+    await modelloFinto(app, [chiamata(id, 'IMPOSTA_PREFERENZA', { chiave: 'stile_agente', valore: `Rispondi in ${base + i + 2} righe.` }), { text: `Stile ${base + i}.` }]);
+    await chiedi(page, `cambia lo stile ${base + i}`);
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15000 });
     if (attesaMs) await page.waitForTimeout(attesaMs);
     await scrollConfirmToEnd(page);
