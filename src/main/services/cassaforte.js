@@ -183,7 +183,7 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
       if (doppia && tipo !== 'indirizzi') return { ok: false, code: 'doppia', error: tipo === 'accessi' ? 'Per questo sito c’è già lo stesso nome utente.' : 'Questa carta c’è già.' };
       if (Object.entries(nuova).every(([k, v]) => lista[i][k] === v)) return { ok: true, id, esito: 'uguale', fermo: true };
       cestinaIlSegreto(d, tipo, lista[i], nuova);
-      lista[i] = senzaDoppione({ ...lista[i], ...nuova, modificato: ora() });
+      lista[i] = riscritta(lista[i], nuova);
       return { ok: true, id, esito: 'aggiornata' };
     }
     let i = lista.findIndex((x) => UGUALI[tipo](x, nuova));
