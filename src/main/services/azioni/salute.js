@@ -56,7 +56,7 @@ async function azioneSalute(action) {
   let r;
   if (op === 'lascia') r = await Salute.lascia({ nome, gruppo });
   else if (op === 'riammetti') r = await Salute.riammetti({ nome, gruppo });
-  else if (op === 'sistema') r = await Salute.sistema('');
+  else if (op === 'sistema') r = await Salute.sistema(action._piano && action._piano.id);
   else if (op === 'ferma') r = await Salute.ferma('');
   else if (op === 'annulla') r = await Salute.annulla('');
   else r = await Salute.rifiuta('');
