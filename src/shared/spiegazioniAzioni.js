@@ -117,6 +117,8 @@
     minimize: 'Riduce la finestra a icona: la riapri dalla barra del computer.',
     maximize: 'Allarga la finestra a tutto lo schermo, o la riporta com\'era.',
     newWindow: 'Apre una finestra normale, fuori dall\'incognito.',
+    bigger: 'Le dà più posti nella griglia, e mostra di più.',
+    smaller: 'Le dà meno posti nella griglia: quelli liberati restano vuoti.',
     quit: 'Chiude Filo con tutte le sue finestre.',
   });
 
