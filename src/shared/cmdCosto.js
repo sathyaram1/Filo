@@ -19,6 +19,7 @@
     fidato: 'lancia il codice di un autore a cui hai dato fiducia',
     admin: 'chiede i permessi di amministratore',
     storia: 'riscrive la storia di git: i salvataggi tolti, qui o sul server, possono non tornare',
+    pubblica: 'pubblica i tuoi salvataggi di git su un altro computer',
     ingresso: 'scrive dove si decide chi entra nel computer o cosa parte all\'avvio: chiavi, avvio automatico, profili della shell',
     metaIgnota: 'scrive in un posto che non si sa prima di lanciarlo: può essere fra le chiavi, nell\'avvio automatico o nei profili della shell',
     delicato: 'legge una cartella delicata: chiavi, password o profili del browser',
