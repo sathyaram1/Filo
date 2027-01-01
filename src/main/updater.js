@@ -1486,6 +1486,7 @@ module.exports = {
   installatoreValido,
   aggiornaRitirate,
   primaDellaChiusura,
+  schedaChiusa: (id) => aspetta.schedaChiusa(id),
   TIPO_RITIRATA,
   perProva,
   ancoraPerProva,
