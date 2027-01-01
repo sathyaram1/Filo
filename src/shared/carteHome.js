@@ -836,9 +836,10 @@
       }));
     }
     if (prima.assenti.includes(id)) return fine(prima, 'il computer adesso non la dice: torna al suo posto quando la dirà');
-    if (!IDS.includes(id) || (prima.tolte.includes(id) && tipo !== 'aggiungi')) {
-      return fine(...inVista(prima, (v) => mossaGriglia(v, tipo, id, m, rif)));
+    if (!IDS.includes(id) || prima.unica || (prima.tolte.includes(id) && tipo !== 'aggiungi')) {
+      return fine(...inVista(prima, (v) => mossaGriglia(v, tipo, id, m, rif), spente.filter((x) => x !== id)));
     }
+    if (tipo === 'misura') return fine(prima, 'sotto la griglia le carte hanno una misura sola: prima va tolta da lì, e diventa un\'app della griglia');
     if (tipo === 'aggiungi') {
       const dove = m.verso === 'cima' ? prima.destra.filter((x) => x !== id)[0] ?? null : rif;
       return fine({ ...prima, destra: inserisci(prima.destra, id, dove), tolte: prima.tolte.filter((x) => x !== id) });
