@@ -50,8 +50,7 @@
   const conCorsivo = (t) => t.replace(/[{}|]/g, ' ').replace(/\*([^*]+)\*/, '{{$1|$1}}');
   function corsivo(bolla, v) {
     const tpl = bolla.querySelector(':scope > template.filo-spieghe');
-    if (!tpl) return;
-    tpl.content.firstElementChild.replaceChildren(dettagli(v));
+    if (tpl) tpl.content.firstElementChild.replaceChildren(dettagli(v));
     // Il riquadro già aperto segue il piano: «Lascia questo» toglie la riga sotto gli occhi.
     for (const aperto of document.querySelectorAll('.filo-spiega-riquadro .dash-salute-dettagli')) {
       if (aperto.dataset.salute === v.id && aperto.dataset.tipo === v.tipo) aperto.replaceWith(dettagli(v));
