@@ -1133,11 +1133,12 @@
   }
 
   // Un avviso che descrive uno stato si riscrive quando lo stato cambia, invece di restare con una frase non più vera.
-  async function setNotificationText(id, text) {
+  async function setNotificationText(id, text, action = null) {
     const list = await getRaw(KEYS.FILO_NOTIFICATIONS, []);
     const n = list.find((x) => x.id === id);
     if (!n || n.dismissed || n.text === String(text || '')) return false;
     n.text = String(text || '');
+    if (action) n.action = action;
     await setRaw(KEYS.FILO_NOTIFICATIONS, list);
     return true;
   }
