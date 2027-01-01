@@ -539,6 +539,7 @@
       voce: typeof s.voce === 'string' && s.voce.length <= 40 ? s.voce : 'pronto',
       nonLetta: !!s.nonLetta,
       angolo: !!s.angolo,
+      daPerdere: !!s.daPerdere,
     };
     facciata.vivo = !!s.vivo;
     if (facciata.vivo) facciata.attiva = true;
