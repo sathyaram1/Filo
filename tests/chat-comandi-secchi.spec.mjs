@@ -3,7 +3,7 @@
 // La regola pura: tests/unit/giroChiudeIlTurno.test.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { home, modelloFinto, chiedi, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
+import { home, modelloFinto, guardianoPassa, chiedi, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 
 const SECONDO_GIRO = 'Questa frase arriva solo da un secondo giro.';
