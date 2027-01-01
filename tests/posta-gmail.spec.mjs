@@ -4,7 +4,7 @@
 
 import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
-import { home, chiedi } from './helpers/chatFinta.mjs';
+import { home, chiedi, guardianoPassa } from './helpers/chatFinta.mjs';
 import { CONFIRM_HOST, clickConfirm, confirmState } from './helpers/confirm.mjs';
 import { paginaGmail, POSTA } from './helpers/fintoGmail.mjs';
 import { modello, gmailDietro, chiamate, esitiDi } from './helpers/postaInChat.mjs';
