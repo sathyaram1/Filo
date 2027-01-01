@@ -93,8 +93,9 @@ class ScriviOvunque {
   segui(tab, wc) {
     tab._siScrive = new Set();
     try {
-      wc.ipc.on('filo:si-scrive', (e, d) => this._siScrive(tab, e.senderFrame, !!d && d.on === true));
-      wc.ipc.on('filo:prima-lettera', (e, d) => { if (this.attesa && this.attesa.wc === wc) this._verdetto(d || {}, e.senderFrame); });
+      wc.ipc.on('filo:si-scrive', (e, d) => this._siScrive(tab, e.senderFrame, d || {}));
+      wc.ipc.on('filo:prima-lettera', (e, d) => { if (this.attesa && this.attesa.wc === wc && !this.attesa.libera) this._verdetto(d || {}, e.senderFrame); });
+      wc.ipc.on('filo:segreto-in-vista', (e, si) => this._segretoAltrove(wc, e.senderFrame, si === true));
     } catch (_) {}
     wc.on('did-frame-navigate', (_e, _url, _c, _t, principale, processId, routingId) => {
       if (principale) tab._siScrive.clear(); else tab._siScrive.delete(`${processId}:${routingId}`);
