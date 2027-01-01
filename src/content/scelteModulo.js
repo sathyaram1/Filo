@@ -99,17 +99,50 @@
   // Ogni campo non di testo cambiato a mano, anche uno solo e fuori da un modulo: chiuso Filo, nessuno lo rimette (#4296).
   // Più largo delle scelte qui sopra apposta: aspettare ad aggiornarsi costa poco, tenere aperta una scheda no.
   const DI_VALORE = /^(date|time|month|week|datetime-local|color|file)$/;
-  const A_SEGNO = '[role="radio" i], [role="checkbox" i]';
-  function creaCambiati({ diFilo = () => false } = {}) {
+  const A_SEGNO = '[role="radio" i], [role="checkbox" i], [role="switch" i], form [aria-pressed]';
+  // Una tendina disegnata dalla pagina: la scelta si legge da quello che mostra.
+  const TENDINA = '[role="combobox" i], [aria-haspopup="listbox" i]';
+  // Parti della pagina che si usano per girarla, non per compilarla.
+  const PER_GIRARE = 'nav, search, [role="navigation" i], [role="search" i], [role="menubar" i]';
+  const TESTATA = 'header, footer, [role="banner" i], [role="contentinfo" i]';
+  const VOCE = 'li, article, tr, a[href], [role="listitem" i], [role="row" i]';
+  const CAMPO = 'input:not([type=hidden i]), select, textarea, [contenteditable], [role="option" i], [role^="menuitem" i]';
+  const SCRITTO = 'textarea, [contenteditable], input:not([type]), input:is([type=text i], [type=email i], [type=tel i], [type=url i], [type=date i], [type=file i])';
+  const TEMA = /^(lang|dir)=|dark|light|theme|tema|scheme|scuro|chiaro/i;
+
+  function creaCambiati({ diFilo = () => false, diRicerca = () => false } = {}) {
     const primaDi = new WeakMap();
     // Controllo → { base, form, pagina, tolto }: `tolto` dice se, sparito dalla pagina, era ancora da mandare.
     const cambiati = new Map();
 
-    const tipo = (el) => (el.tagName.toUpperCase() === 'SELECT' ? 'select' : el.tagName.toUpperCase() === 'INPUT' ? String(el.type).toLowerCase() : 'segno');
+    // `closest` che esce anche dai componenti della pagina.
+    function su(el, sel) {
+      for (let n = el; n; n = n.getRootNode().host) { const x = n.closest(sel); if (x) return x; }
+      return null;
+    }
+    const moduloDi = (el) => el.form || su(el, 'form');
+    function tipo(el) {
+      const tag = el.tagName.toUpperCase();
+      if (tag === 'SELECT' || tag === 'FORM') return tag.toLowerCase();
+      if (el.matches(TENDINA)) return 'tendina';
+      if (tag === 'INPUT') return String(el.type).toLowerCase();
+      return el.isContentEditable ? 'editor' : 'segno';
+    }
     const gruppo = (el) => [...(el.form ? el.form.elements : el.getRootNode().querySelectorAll('input[type=radio i]'))]
       .filter((x) => String(x.type).toLowerCase() === 'radio' && x.name === el.name && x.form === el.form);
-    const pagina = (el) => { try { return el.ownerDocument.defaultView.location.pathname; } catch (_) { return ''; } };
+    // Un filtro lasciato in una schermata «#/…» non è più lì; un modulo a passi fatto così invece va avanti.
+    function pagina(el, form) {
+      try {
+        const l = el.ownerDocument.defaultView.location;
+        return l.pathname + (!form && /^#!?\//.test(l.hash) ? l.hash.split('?')[0] : '');
+      } catch (_) { return ''; }
+    }
     const scelti = (el, come) => [...el.options].flatMap((o, i) => (o[come] ? [i] : []));
+    function perGirare(el) {
+      if (su(el, PER_GIRARE)) return true;
+      const t = su(el, TESTATA);
+      return !!t && !moduloDi(el) && !t.parentElement?.closest('main, article, section, dialog, [role="dialog" i]');
+    }
 
     // Il controllo che fa da chiave: dei pallini con lo stesso nome, il primo.
     function controllo(t) {
@@ -117,17 +150,25 @@
       const el = /^(input|select)$/i.test(t.tagName) ? t : t.closest('label')?.control || t;
       if (diFilo(el)) return null;
       const k = tipo(el);
+      if (/^(segno|tendina|editor)$/.test(k)) { const s = su(el, A_SEGNO); return s && !perGirare(s) ? s : null; }
       // Fuori da un modulo un cursore è il volume o l'avanzamento di un lettore.
-      if (k === 'select' || k === 'checkbox' || DI_VALORE.test(k) || (k === 'range' && el.form)) return el;
-      if (k === 'radio') return (el.name && gruppo(el)[0]) || el;
-      return k === 'segno' ? el.closest(A_SEGNO) : null;
+      if (!(/^(select|checkbox|radio)$/.test(k) || DI_VALORE.test(k) || (k === 'range' && moduloDi(el))) || perGirare(el)) return null;
+      return (k === 'radio' && el.name && gruppo(el)[0]) || el;
     }
     function valore(el) {
       const k = tipo(el);
       if (k === 'select') return scelti(el, 'selected').join();
       if (k === 'radio' && el.name) return String(gruppo(el).findIndex((r) => r.checked));
       if (k === 'radio' || k === 'checkbox') return String(el.checked);
-      return k === 'segno' ? String(el.getAttribute('aria-checked') === 'true') : el.value;
+      if (k === 'segno') return String(el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-pressed') === 'true');
+      // Un'immagine già mandata al sito ha un indirizzo suo.
+      if (k === 'editor') return String(el.querySelectorAll('img[src^="data:"], img[src^="blob:"]').length);
+      // Un allegato incollato compare nel modulo come un pezzo in più, e mandato o tolto se ne va.
+      if (k === 'form') return String(el.querySelectorAll('*').length);
+      if (k !== 'tendina') return el.value;
+      const campo = /^input$/i.test(el.tagName) ? el : el.querySelector('input');
+      // Certe tendine scrivono la voce scelta accanto al campo in cui si cerca.
+      return `${campo ? campo.value : ''}\n${(campo === el ? el.parentElement?.parentElement : el)?.textContent || ''}`;
     }
     function diPartenza(el) {
       const k = tipo(el);
@@ -141,22 +182,134 @@
       // Un cursore o un colore senza valore scritto nella pagina ne ha comunque uno.
       return el.defaultValue || (k === 'range' || k === 'color' ? el.value : '');
     }
+    const ricorda = (el) => { if (!primaDi.has(el)) primaDi.set(el, valore(el)); return primaDi.get(el); };
+    function segna(el, base, { tolto = false, comando = true } = {}) {
+      if (viste.has(el)) return;
+      const form = moduloDi(el);
+      cambiati.set(el, { base, form, pagina: pagina(el, form), tolto });
+      if (comando) guardaVista(el, form);
+    }
+
+    // ── Un comando della pagina non è lavoro a metà: ordina o filtra i risultati, cambia lingua o tema, apre un menu ──
+    const viste = new WeakSet();
+    const attese = new Map();
+    const alti = new WeakMap();
+    const indirizzo = (doc) => { try { return doc.defaultView.location.href; } catch (_) { return ''; } };
+    const aspetto = (doc) => [doc.documentElement, doc.body].flatMap((n) => (n ? [...n.attributes] : []))
+      .flatMap((a) => a.value.split(/[\s;]+/).map((v) => `${a.name}=${v}`)).filter((x) => TEMA.test(x)).join();
+    // Una spunta nascosta, senza nome e fuori da un modulo, che fa crescere il suo riquadro: una domanda frequente, un
+    // capitolo. Se lì dentro c'è qualcosa da compilare, è una risposta.
+    function nascosta(el) {
+      const r = el.getBoundingClientRect();
+      return r.width < 2 || r.height < 2 || el.ownerDocument.defaultView.getComputedStyle(el).opacity === '0';
+    }
+    const apre = (el) => tipo(el) === 'checkbox' && !el.name && !moduloDi(el) && alti.has(el) && nascosta(el)
+      && Math.abs(el.parentElement.offsetHeight - alti.get(el)) > 4
+      && ![...el.parentElement.querySelectorAll(CAMPO)].some((x) => tipo(x) !== 'checkbox');
+    // Quante voci di un elenco la pagina ha tolto e messo, fuori dal modulo e da ciò che si compila.
+    function vociCambiate(recs, el, form) {
+      let tolte = 0;
+      let messe = 0;
+      for (const r of recs) {
+        if ((form && form.contains(r.target)) || diFilo(r.target) || r.target.closest?.('[role="listbox" i]')) continue;
+        const quante = (nodi) => [...nodi].reduce((n, x) => (x.nodeType !== 1 || x.contains(el) || x.matches(CAMPO) || x.querySelector(CAMPO) || diFilo(x)
+          ? n : n + (x.matches(VOCE) ? 1 : x.querySelectorAll(VOCE).length)), 0);
+        tolte += quante(r.removedNodes);
+        messe += quante(r.addedNodes);
+      }
+      return tolte > 0 && tolte + messe > 1;
+    }
+    function guardaVista(el, form) {
+      const doc = el.ownerDocument;
+      const win = doc.defaultView;
+      if (!win || !win.MutationObserver) return;
+      const gia = attese.get(el);
+      if (gia) gia.ferma();
+      const da = gia ? gia.da : { indirizzo: indirizzo(doc), aspetto: aspetto(doc) };
+      // In un modulo in cui si scrive anche, l'elenco che cambia accanto è il riepilogo.
+      const compila = !!form && [...form.querySelectorAll(SCRITTO)].some((x) => !diRicerca(x));
+      const mo = new win.MutationObserver((recs) => { if (!compila && vociCambiate(recs, el, form)) chiudi(true); });
+      const timer = setTimeout(() => chiudi(false), RISULTATI_MS);
+      const ferma = () => { mo.disconnect(); clearTimeout(timer); attese.delete(el); };
+      function chiudi(risultati) {
+        ferma();
+        if (!el.isConnected || !doc.defaultView) return;
+        if (!risultati && indirizzo(doc) === da.indirizzo && aspetto(doc) === da.aspetto && !apre(el)) return;
+        viste.add(el);
+        cambiati.delete(el);
+      }
+      attese.set(el, { da, ferma, chiudi });
+      mo.observe(doc, { childList: true, subtree: true });
+    }
 
     // Prima del gesto: certe pagine cambiano anche il valore di partenza insieme a quello scelto.
+    let ultimaTendina = null;
+    const segniVicini = (el) => el.closest('[role="radiogroup" i]')?.querySelectorAll(A_SEGNO) || [el];
     function onTocco(t) {
       const el = controllo(t);
-      if (el && !primaDi.has(el)) primaDi.set(el, valore(el));
+      if (el) for (const x of tipo(el) === 'segno' ? segniVicini(el) : [el]) ricorda(x);
+      if (el && tipo(el) === 'checkbox' && el.parentElement) alti.set(el, el.parentElement.offsetHeight);
+      const d = t && t.nodeType === 1 && su(t, TENDINA);
+      if (d && tipo(d) === 'tendina' && !diFilo(d) && !perGirare(d) && !diRicerca(d)) { ultimaTendina = d; ricorda(d); }
+      return el;
     }
-    function onCambio(t) {
+    // I campi nascosti del modulo prima del clic: le stelle e i tasti disegnati scrivono lì la scelta.
+    let nascosti = new Map();
+    function onPressione(t) {
+      const el = onTocco(t);
+      const form = t && t.nodeType === 1 && moduloDi(t);
+      nascosti = new Map(form && !perGirare(form) && !diFilo(form)
+        ? [...form.elements].filter((x) => x.type === 'hidden' && !x.name.startsWith('__')).map((x) => [x, x.value]) : []);
+      if (voceDi(t)) scegliVoce();
+      // Un altro comando: ciò che succede dopo è suo.
+      else if (!el && t?.closest?.('button, a, input, [role="button" i]')) for (const a of [...attese.values()]) a.chiudi(false);
+    }
+    const voceDi = (t) => t && t.nodeType === 1 && su(t, '[role="option" i]');
+    // La voce scritta nella tendina si confronta dopo: una scelta lasciata a metà non la cambia.
+    function scegliVoce() {
+      const d = ultimaTendina;
+      if (!d || !d.isConnected) return;
+      const base = ricorda(d);
+      segna(d, base);
+      setTimeout(() => { const s = cambiati.get(d); if (s && d.isConnected) s.tolto = valore(d) !== base; }, 300);
+    }
+    function onCambio(t, e = null) {
       const el = controllo(t);
-      if (!el) return;
+      if (!el) { if (e) dalChiuso(t, e); return; }
       const base = primaDi.has(el) ? primaDi.get(el) : diPartenza(el);
-      cambiati.set(el, { base, form: el.form || null, pagina: pagina(el), tolto: !/^(checkbox|segno)$/.test(tipo(el)) && valore(el) !== base });
+      const file = tipo(el) === 'file';
+      segna(el, base, { tolto: !/^(checkbox|segno)$/.test(tipo(el)) && valore(el) !== base, comando: !!e && !file });
+      // Molte pagine prendono il file e svuotano il campo.
+      if (file && moduloDi(el)) onAllegato(el);
     }
-    // Un segno disegnato dalla pagina (i moduli di Google) non manda «change»: si rilegge dopo il clic.
+    // Da un componente chiuso il cambio arriva al suo contenitore, che non si legge: nel dubbio c'è qualcosa a metà.
+    function dalChiuso(t, e) {
+      if (e.type !== 'input' || typeof e.inputType === 'string' || !t || t.nodeType !== 1 || t.isContentEditable) return;
+      if (!/^(input|textarea|select)$/i.test(t.tagName) && !diFilo(t) && !perGirare(t)) segna(t, null);
+    }
+    function onAllegato(t, editor = null) {
+      const form = t && t.nodeType === 1 && !diFilo(t) && moduloDi(t);
+      for (const x of [editor, form]) if (x && !perGirare(x) && !diRicerca(x) && !cambiati.has(x)) segna(x, valore(x), { comando: false });
+    }
+    // Un segno disegnato dalla pagina (i moduli di Google) non manda «change»: si rilegge dopo il clic o il tasto.
+    function rileggi(el) {
+      const prima = nascosti;
+      if (!el && !prima.size) return;
+      setTimeout(() => {
+        for (const x of el ? segniVicini(el) : []) if (valore(x) !== ricorda(x)) onCambio(x, {});
+        for (const [x, v] of prima) if (x.value !== v && !cambiati.has(x)) segna(x, v, { tolto: true });
+      }, 0);
+    }
     function onClic(t) {
       const el = controllo(t);
-      if (el && tipo(el) === 'segno') setTimeout(() => onCambio(el), 0);
+      rileggi(el && tipo(el) === 'segno' ? el : null);
+    }
+    function onTasto(t, tasto) {
+      if (!/^( |Enter|Tab|Arrow\w+)$/.test(tasto)) return;
+      const el = onTocco(t);
+      if (el && tipo(el) === 'segno') rileggi(el);
+      const scrive = /^input$/i.test(t?.tagName || '');
+      if (voceDi(t) || (ultimaTendina && ultimaTendina.contains(t) && (!scrive || (/^(Enter|Tab)$/.test(tasto) && t.getAttribute('aria-activedescendant'))))) scegliVoce();
     }
     // Un riquadro in cui Filo arriva dopo il primo tocco, o una pagina ritrovata con Indietro.
     function adotta(elenco) {
