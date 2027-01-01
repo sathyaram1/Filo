@@ -111,7 +111,8 @@ function allAvvio(app) {
 function fraseEsito(e) {
   if (!e) return '';
   const rimessi = e.rimessi ? ` ${e.rimessi === 1 ? 'Il file che avevo messo da parte è tornato al suo posto' : `I ${e.rimessi} file che avevo messo da parte sono tornati al loro posto`}.` : '';
-  if (!e.rimasti.length) return `Ho cancellato tutti i dati di Filo da questo computer.${rimessi} Si riparte da zero.`;
+  const riaccesi = e.riaccesi ? ` ${e.riaccesi === 1 ? 'Il programma che avevo spento all\'accensione riparte' : `I ${e.riaccesi} programmi che avevo spento all'accensione ripartono`} da ${e.riaccesi === 1 ? 'solo' : 'soli'} come prima.` : '';
+  if (!e.rimasti.length) return `Ho cancellato tutti i dati di Filo da questo computer.${rimessi}${riaccesi} Si riparte da zero.`;
   const uno = e.rimasti.length === 1;
   const quali = e.rimasti.map((n) => `«${n}»`).join(', ');
   const inizio = uno
