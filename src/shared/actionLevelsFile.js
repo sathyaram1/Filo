@@ -5,8 +5,6 @@
   'use strict';
 
   if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');  const { cit, elenco, cartellaFotoFuori } = global.SN_LIVELLI_COMUNI;
-  const { fonteDocumento } = global.SN_LIVELLI_FONTI;
-
   // Perché la cartella di CERCA_DOCUMENTI esce dal perimetro ('' se ci sta, o se si cerca nelle cartelle di sempre).
   // Si misura la cartella che la ricerca leggerà: `_cartella` la risolve il main come la risolve l'indice ('' = una di
   // serie o nessuna); senza, il nome pulito come lo pulisce lui (#1499).
