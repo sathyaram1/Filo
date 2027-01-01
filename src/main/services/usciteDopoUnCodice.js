@@ -63,54 +63,49 @@ function leggiFile(p) {
   }
 }
 
-const dentro = (cartella, file, maiuscole) => {
-  const [a, b] = maiuscole ? [cartella.toLowerCase(), file.toLowerCase()] : [cartella, file];
-  return a === b || b.startsWith(/[\\/]$/.test(a) ? a : `${a}${path.sep}`);
-};
-
 const chiave = (s, perimetro) => (perimetro.maiuscole ? s.toLowerCase() : s);
-const nomina = (n, f, perimetro) => {
-  const nome = chiave(path.basename(f), perimetro);
-  return n.nomi.some((x) => chiave(x, perimetro) === nome) || n.percorsi.some((p) => dentro(p, f, perimetro.maiuscole));
-};
-// «codice.txt.gz» accanto a «codice.txt»: molti programmi scrivono accanto al file senza dirlo nel comando.
-const accanto = (n, f, perimetro) => n.percorsi.filter((p) => chiave(p, perimetro).startsWith(`${chiave(f, perimetro)}.`));
 
-// Quello che i file nominati hanno dentro del dato letto, a comando non ancora eseguito.
-function dentroINominati(n, perimetro) {
+// Il dato che c'è nei file segnati per cui `vale` dice sì, a comando non ancora eseguito: `[file, testo]`.
+function dentroIFile(n, perimetro, vale) {
   const testi = [];
-  for (const [f] of scritti) if (nomina(n, f, perimetro)) testi.push([f, leggiFile(f)]);
-  for (const [f, d] of derivati) if (nomina(n, f, perimetro) && natoDa(f, d.quando)) testi.push([f, d.testo]);
-  for (const [f, d] of [...scritti, ...derivati]) for (const p of accanto(n, f, perimetro)) if (natoDa(p, d.quando)) testi.push([p, d.testo]);
+  for (const [f] of scritti) if (vale(f)) testi.push([f, leggiFile(f)]);
+  for (const [f, d] of derivati) if (natoDa(f, d.quando) && vale(f)) testi.push([f, d.testo]);
+  // «codice.txt.gz» accanto a «codice.txt»: molti programmi scrivono accanto al file senza dirlo nel comando.
+  for (const [f, d] of [...scritti, ...derivati]) {
+    for (const p of n.percorsi) if (chiave(p, perimetro).startsWith(`${chiave(f, perimetro)}.`) && natoDa(p, d.quando)) testi.push([p, d.testo]);
+  }
   return testi.filter(([, t]) => t);
 }
 
-// Il testo che un comando porterebbe fuori oltre a quello che scrive: i file che nomina, le cartelle dove Filo ha appena
-// salvato un codice, gli appunti. Vuoto se il comando resta qui.
+// Il testo che un comando porterebbe fuori oltre a quello che scrive. Chi nomina un file con un codice dentro e non è di
+// quelli che restano qui lo fa uscire, qualunque programma usi; una cartella conta solo se arriva alla rete.
 async function allegatiDi(n, perimetro, appunti) {
   const out = [];
-  const visti = new Set();
   const metti = (testo, scritto) => { if (testo && out.length < MAX_FILE_LETTI) out.push({ testo, scritto }); };
-  const parla = n.rete || n.sospetto;
-  const primo = n.primo ? chiave(path.basename(n.primo), perimetro) : '';
-  if (parla) for (const [f, testo] of dentroINominati(n, perimetro)) { visti.add(f); metti(testo, true); }
-  // Il file lanciato come programma esegue quello che ci è stato scritto.
-  else if (primo) {
-    for (const f of scritti.keys()) if (chiave(path.basename(f), perimetro) === primo) metti(leggiFile(f), true);
-    for (const [f, d] of derivati) if (chiave(path.basename(f), perimetro) === primo && natoDa(f, d.quando)) metti(d.testo, true);
-  }
-  if (n.rete) for (const p of n.percorsi) if (!visti.has(p) && out.length < MAX_FILE_LETTI) metti(leggiFile(p), false);
-  if (n.appunti && parla) metti(await appunti(), true);
+  const nominati = new Set([...scritti.keys(), ...derivati.keys()].filter((f) => n.diretto(f)));
+  const visti = new Set();
+  for (const [f, testo] of dentroIFile(n, perimetro, (f) => nominati.has(f) || n.esce(f))) { visti.add(f); metti(testo, true); }
+  if (n.rete || nominati.size) for (const p of n.percorsi) if (!visti.has(p) && out.length < MAX_FILE_LETTI) metti(leggiFile(p), false);
+  if (n.appunti) metti(await appunti(), true);
   return out;
 }
 
-// I file che questo comando farà dal dato letto: tutti quelli che nomina, e all'invio vale solo chi da allora è cambiato.
-async function segnaDerivati(n, perimetro, appunti) {
-  const testi = dentroINominati(n, perimetro);
+// I file che questo comando farà dal dato letto: all'invio vale solo chi da allora è cambiato.
+async function segnaDerivati(n, resta, perimetro, appunti) {
+  const testi = dentroIFile(n, perimetro, (f) => n.diretto(f) || n.tocca(f));
   if (n.appunti) testi.push(['', await appunti()]);
-  for (const p of testi.length ? [...n.percorsi, ...n.arrivi] : []) {
-    const altri = testi.filter(([f, t]) => t && f !== p).map(([, t]) => t);
+  const segna = (p, da) => {
+    const altri = da.filter(([f, t]) => t && f !== p).map(([, t]) => t);
     if (altri.length && !statDi(p)?.isDirectory()) annota(derivati, p, altri.join('\n').slice(0, MAX_FILE));
+  };
+  if (!resta) for (const p of [...n.percorsi, ...n.arrivi]) segna(p, testi);
+  for (const { da, a } of resta || []) {
+    if (!da) { segna(a, testi); continue; }
+    for (const x of testi) {
+      if (!dentro(da, x[0], perimetro.maiuscole)) continue;
+      const dopo = x[0].slice(da.length);
+      for (const p of [a + dopo, path.join(a, path.basename(da)) + dopo]) segna(p, [x]);
+    }
   }
 }
 
