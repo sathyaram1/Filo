@@ -341,7 +341,9 @@ test('«mostra il Bluetooth nella home»: a griglia piena Filo dice che è nel �
   const letto = [...(await chiamateAlModello(app))[1]].reverse().find((m) => m.role === 'tool');
   expect(String(letto.content)).toContain('Bluetooth è nel «+»');
   await expect(page.locator('.dash-activity').last()).toContainText('Bluetooth è nel «+»');
+  await page.locator('#altroPiu').click();
   await expect(nelPiu).toBeVisible();
+  await page.keyboard.press('Escape');
   await liberaUnPosto(page);
   await mostralo();
   await expect(cella(page, 'bluetooth')).toHaveCount(1);
