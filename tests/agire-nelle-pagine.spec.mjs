@@ -193,7 +193,7 @@ test('#1656 «crea una partita»: Filo compila il nome, chiede conferma per l\'i
     await guardianoPassa(app);
     await chiedi(page, 'crea una partita chiamata Commander del venerdì');
     await confermaDalBottone(page, 'Inviare');
-    expect(await confirmText(page), 'l\'invio chiede conferma anche ad autonomia alta').toMatch(/Inviare[\s\S]*Crea/);
+    expect(await confirmText(page), 'l\'invio chiede conferma anche se il guardiano lo lascerebbe passare').toMatch(/Inviare[\s\S]*Crea/);
     expect(await nellaScheda(app, '/crea', 'document.getElementById("n").value'), 'il campo è compilato').toBe('Commander del venerdì');
     await page.waitForTimeout(800);
     expect(s.ricevuti.filter((r) => r.metodo === 'POST'), 'senza il sì al server non arriva niente').toEqual([]);
