@@ -97,10 +97,27 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     return nuovo;
   }
   const supera = (s, quale) => { for (const t of s.trovati) if (APERTI.includes(t.stato) && quale(t)) { t.stato = 'superato'; _dip.cambiata(t.id); } };
+  const conti = (g) => ({ peso: g.peso, totale: g.totale, insiemi: g.insiemi.length, copie: new Set(g.insiemi.map((x) => x.f.length)).size === 1 ? g.insiemi[0].f.length : 0 });
+  // Le domande ancora aperte devono essere ancora vere: il file c'è, e di copie ce n'è più d'una.
   async function senzaFile(s) {
     const spariti = new Set();
-    for (const t of s.trovati) if (APERTI.includes(t.stato) && t.percorso && !await esiste(t.percorso)) spariti.add(t.id);
+    let meno = false;
+    for (const t of s.trovati.filter((x) => APERTI.includes(x.stato))) {
+      if (t.percorso && !await esiste(t.percorso)) spariti.add(t.id);
+      if (t.tipo !== 'doppi') continue;
+      const m = await ricorda();
+      const g = m.doppi[t.chiave];
+      const ora = g ? await D.ancora(g) : null;
+      if (!ora) spariti.add(t.id);
+      if (ora === g) continue;
+      meno = true;
+      if (!ora) { delete m.doppi[t.chiave]; continue; }
+      m.doppi[t.chiave] = ora;
+      Object.assign(t, conti(ora));
+      _dip.cambiata(t.id);
+    }
     supera(s, (t) => spariti.has(t.id));
+    if (meno) await scriviMemoria();
   }
   // Un file buttato da un'altra pagina di Filo: la sua domanda si chiude subito, non al controllo dopo.
   async function buttato() { await senzaFile(await carica()); await salva('*'); }
