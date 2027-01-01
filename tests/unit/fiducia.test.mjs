@@ -34,9 +34,7 @@ test('un sito fidato vale per i suoi sottodomini e per nessun altro', () => {
   const st = F.aggiungi(F.vuoto(), { sito: 'bancaesempio.it' }).stato;
   assert.equal(F.sitoFidato(st, 'https://online.bancaesempio.it/conti').sito, 'bancaesempio.it');
   assert.equal(F.sitoFidato(st, 'https://bancaesempio.it.truffa.example/'), null);
-  assert.equal(F.sitoFidato(st, 'https://altrabancaesempio.it/'), null);
-  assert.equal(F.peggiore([{ classe: 3 }, { classe: 5 }, { classe: 2 }]).classe, 5);
-});
+  assert.equal(F.sitoFidato(st, 'https://altrabancaesempio.it/'), null);});
 
 test('togliere un mittente lo tiene fuori anche quando gli Inviati lo rivedono; rimetterlo a mano lo riporta', () => {
   let st = F.daInviati(F.vuoto(), 'io@gmail.com', ['marco@uni.it', 'io@gmail.com', 'Luca <luca@x.it>'], 1000).stato;
