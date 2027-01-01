@@ -534,7 +534,7 @@
         const testo = String((m && m.text) || '').replace(/\s+/g, ' ').trim();
         if (t == null || !testo) continue;
         const chi = m.role !== 'user' ? 'Filo' : m.osservata ? `altri, nella scheda osservata ${m.osservata},` : 'utente';
-        voci.push({ t, riga: `${chi} nella chat «${c.title || 'senza titolo'}» (id ${c.id}): ${testo}`, fuori: !!(m.esterno || m.daPagina || m.osservata), classe });
+        voci.push({ t, riga: `${chi} nella chat «${c.title || 'senza titolo'}» (id ${c.id}): ${testo}`, fuori: !!(m.esterno || m.daPagina || m.osservata) });
       }
     }
     const conTesto = (ev) => daFuoriDi(ev).some((g) => g.testi.length);
