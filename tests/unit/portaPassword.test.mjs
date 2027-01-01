@@ -61,7 +61,8 @@ test('Filo cade a metà: all’avvio dopo il file esportato sparisce, e solo que
   const { scaricati, r, nuova } = banco();
   const prima = join(scaricati, 'prima.csv');
   writeFileSync(prima, ESPORTATO);
-  utimesSync(prima, new Date(Date.now() - 864e5), new Date(Date.now() - 864e5));
+  // Oltre lo scarto concesso all'orologio del disco: questo c'era già prima del sì.
+  await new Promise((ok) => setTimeout(ok, 2100));
   const g = await r.apri();
   writeFileSync(g.privato, ESPORTATO);
   const fuori = join(scaricati, 'Password.csv');
