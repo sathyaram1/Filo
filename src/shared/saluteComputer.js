@@ -122,9 +122,11 @@
       voci.push({ ...v, subito: SI_RICREA.has(v.tipo) });
     }
     const somma = (f) => voci.filter((v) => v.tipo !== 'avvio' && f(v)).reduce((t, v) => t + v.peso, 0);
-    if (serveSpazio) {
+    // Un installatore si elimina solo se si riscarica di sicuro: lo dice il modello, e mai di una versione superata.
+    if (serveSpazio && giudizio) {
       const manca = Math.max(richiesti, soglia(disco)) - (disco ? disco.liberi : 0);
-      for (const v of voci.filter((x) => x.tipo === 'installatore').sort((a, b) => b.peso - a.peso)) {
+      const siRiscarica = (x) => x.tipo === 'installatore' && !x.superata && (!eliminabili || eliminabili.includes(x.id));
+      for (const v of voci.filter(siRiscarica).sort((a, b) => b.peso - a.peso)) {
         if (somma((x) => x.subito) >= manca) break;
         v.subito = true;
       }
