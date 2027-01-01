@@ -90,6 +90,9 @@
     return tutte.length ? tutte : voci.filter((v) => p.some((x) => x.length > 3 && ha(v, x)));
   }
 
+  // Per togliere un programma il nome va detto intero: qui nel dubbio si fa di meno.
+  const tuttoIlNome = (nome, v) => { const p = parole(nome); return p.length > 0 && p.every((x) => testoDi({ nome: v.nome }).includes(` ${x} `)); };
+
   // ── Il piano ────────────────────────────────────────────────────────────────
   // Sotto questo spazio il computer ne risente (Windows vuole decine di GB per un aggiornamento grande).
   const soglia = (disco) => Math.min(30 * GB, (disco && disco.totali > 0 ? disco.totali : 0) * 0.12);
