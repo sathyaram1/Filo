@@ -136,9 +136,36 @@ test('si chiude e si riapre com\'era: schede, silenzio, scheda davanti, scorrime
   }
 });
 
-test('un modulo a metà che Filo non saprebbe rimettere ferma l\'aggiornamento; un testo che rimette no', async ({ app, openTab, testServer }) => {
-  const semplice = await testServer.openReady(openTab, '<title>Semplice</title><textarea id="t" style="width:300px;height:80px"></textarea>');
-  await semplice.locator('#t').fill('un testo che Filo tiene da parte da solo');
+test('un testo scritto o cambiato e non mandato ferma l\'aggiornamento, anche dove il sito ne aveva già uno; riportato a com\'era no', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  const EDITOR = (dentro) => `<div class="x" contenteditable style="width:400px;height:60px">${dentro}</div>`;
+  const aggiungi = (testo) => async (p) => { await p.locator('.x').last().click(); await p.keyboard.press('ControlOrMeta+End'); await p.keyboard.type(testo); };
+  const grassetto = async (p) => { await p.locator('.x').click(); await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.press('ControlOrMeta+b'); };
+  const persi = [];
+  for (const [cosa, html, gesto] of [
+    ['campo vuoto', '<textarea class="x"></textarea>', aggiungi('una lettera a metà')],
+    ['annuncio da correggere', '<form><input class="x" value="Vendo bici"><button>Salva</button></form>', aggiungi(' da corsa')],
+    ['articolo da correggere', '<form><textarea class="x">Il testo già pubblicato.</textarea><button>Salva</button></form>', aggiungi(' E una frase.')],
+    ['commento da correggere', EDITOR('<p>Il commento di ieri.</p>'), aggiungi(' E una frase.')],
+    ['campo riempito dal sito dopo l\'apertura', '<input class="x"><script>setTimeout(()=>{document.querySelector(".x").value="Vendo bici"},300)</script>',
+      async (p) => { await expect(p.locator('.x')).toHaveValue('Vendo bici'); await aggiungi(' da corsa')(p); }],
+    ['due editor uguali', EDITOR('') + EDITOR(''), aggiungi('solo nel secondo, a mano')],
+    ['grassetto su un testo che c\'era', EDITOR('<p>Il commento di ieri.</p>'), grassetto],
+  ]) {
+    const p = await testServer.openReady(openTab, `<title>Testo</title>${html}`);
+    const prima = await impedimento(app);
+    await gesto(p);
+    await p.waitForTimeout(1500);
+    const dopo = await impedimento(app);
+    if (prima !== null || dopo !== `testo ${p.url()}`) persi.push(`${cosa}: ${prima}, ${dopo}`);
+    await chiudi(app, p.url());
+  }
+  expect(persi, 'si perdono, aggiornando').toEqual([]);
+
+  const ripensato = await testServer.openReady(openTab, '<title>Ripensato</title><form><input class="x" value="Vendo bici"></form>');
+  await aggiungi(' blu')(ripensato);
+  await expect.poll(() => impedimento(app)).toBe(`testo ${ripensato.url()}`);
+  for (let i = 0; i < 4; i++) await ripensato.keyboard.press('Backspace');
   await expect.poll(() => impedimento(app), { timeout: 10_000 }).toBe(null);
   const modulo = await testServer.openReady(openTab, `<title>Modulo PA</title><form><input id="nome" name="nome"><input id="pin" type="password" name="pin">
     <select id="comune"><option>Scegli</option><option>Roma</option></select><label><input type="radio" name="r" id="r1">Residente</label></form>`);
