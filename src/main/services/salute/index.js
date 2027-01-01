@@ -103,7 +103,8 @@ function guarda({ chiesto = false } = {}) {
     const s = await carica();
     s.letta = _dip.adesso();
     // Un avvio spento da Filo che ora parte l'ha riacceso l'utente: è una risposta, e non si ripropone.
-    for (const v of l.avvii) if (s.spenti[v.id]) { delete s.spenti[v.id]; if (!s.riaccesi.includes(v.id)) s.riaccesi.push(v.id); }
+    const cfg = await normale(config);
+    for (const v of l.avvii) if (s.spenti[v.id]) { lunga.riacceso(s, v, s.spenti[v.id].ts, cfg); delete s.spenti[v.id]; if (!s.riaccesi.includes(v.id)) s.riaccesi.push(v.id); }
     l.avviiTotali = l.avvii.length;
     await salva();
     return l;
