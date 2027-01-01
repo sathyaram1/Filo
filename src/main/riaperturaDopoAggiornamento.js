@@ -48,7 +48,7 @@ function fotografa(win) {
   const r = win.getNormalBounds();
   return {
     rettangolo: { x: r.x, y: r.y, width: r.width, height: r.height },
-    massimizzata: win.isMaximized(),
+    massimizzata: win.isMaximized() || (win.isMinimized() && massimizzate.get(win) === true),
     icona: win.isMinimized(),
     davanti: win.isFocused(),
   };
