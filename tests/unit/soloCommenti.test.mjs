@@ -128,6 +128,6 @@ test('finish:check sceglie gli spec con la stessa catena che provano questi test
   const testo = readFileSync(join(ROOT, 'scripts', 'finish-local.mjs'), 'utf8');
   const main = testo.slice(testo.indexOf('async function main()'));
   assert.ok(main.includes('specDellaScelta({ changed, base, root: albero.dir, mappa: letta?.mappa || null })'));
-  assert.ok(main.includes('motivoDellaScelta({ changed, soloCommenti, troppoLarghi, lasciati, specs: specs.length })'));
+  assert.ok(main.includes('motivoDellaScelta({ changed, soloCommenti, troppoLarghi, provati, lasciati, specs: specs.length })'));
   assert.ok(!/specsForChangedFiles\(/.test(main), 'nessuna seconda scelta degli spec dentro main()');
 });
