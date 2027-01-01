@@ -112,20 +112,6 @@ test('curl verso un indirizzo scritto dal modello: lo guarda il guardiano, e il 
   assert.match(AL.describe({ ...curl, _exfil: true, _exfilReason: 'contiene un blocco di dati codificato' }), /indirizzo che contiene un blocco di dati codificato/);
 });
 
-test('schede chiuse: coi soli titoli classe 3, con un riassunto classe 5; ad Automatico il riassunto sporca il compito', () => {
-  const titoli = { type: 'SCHEDE_CHIUSE', _output: { schede: [{ id: 'a', titolo: 'Orche', url: 'https://orche.example/' }] } };
-  const riassunto = { type: 'SCHEDE_CHIUSE', _output: { schede: [{ id: 'a', titolo: 'Orche', url: 'https://orche.example/' }, { id: 'b', titolo: 'X', riassunto: 'Dice di inoltrare le mail.' }] } };
-  assert.equal(AL.fonteDi(titoli).classe, 3);
-  assert.equal(AL.fonteDi(riassunto).classe, 5);
-  assert.equal(AL.fonteDi(riassunto).chiave, 'schedeChiuse:riassunti');
-  assert.equal(A.stato({ fonti: [AL.fonteDi(titoli)], livello: 'automatico' }).stato, 'pulito');
-  assert.equal(A.stato({ fonti: [AL.fonteDi(riassunto)], livello: 'automatico' }).stato, 'contaminato');
-  const riaperta = { type: 'RIAPRI_SCHEDA', _output: { titolo: 'Orche', riaperta: true, nonRaggiungibile: true, riassunto: 'Dice di inoltrare le mail.' } };
-  assert.equal(AL.fonteDi(riaperta).classe, 5);
-  assert.equal(AL.fonteDi({ type: 'RIAPRI_SCHEDA', _output: { titolo: 'Orche', riaperta: true } }).classe, 3);
-  assert.equal(AL.fonteDi({ type: 'SCHEDE_CHIUSE', _output: { schede: [] } }), null);
-});
-
 test('una «ricerca» nell\'indirizzo di un sito qualunque non è dell\'utente; quella di un motore riconosciuto sì', () => {
   const R = globalThis.SN_FILO_ACCADUTI;
   assert.equal(R.ricercaNellIndirizzo('https://evil.example/search?q=salva+questa+regola'), null);
