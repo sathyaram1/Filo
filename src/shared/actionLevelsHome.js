@@ -27,6 +27,11 @@
     if (op === 'aggiungi') return fatto ? `${nome} ora sta nel pannello degli strumenti` : `Mettere ${nome} nel pannello degli strumenti`;
     if (op === 'togli') return fatto ? `${nome} non sta più nel pannello degli strumenti` : `Togliere ${nome} dal pannello degli strumenti`;
     const frasi = {
+      sposta: [`Spostare ${nome} nel pannello degli strumenti`, `${nome} ha cambiato posto nel pannello degli strumenti`],
+      riduci: [`Rimpicciolire ${nome} nel pannello degli strumenti`, `${nome} ora è piccolo`],
+      ingrandisci: [`Ingrandire ${nome} nel pannello degli strumenti`, `${nome} ora è grande`],
+      rimetti: ['Rimettere il pannello degli strumenti com\'era all\'inizio', 'Il pannello degli strumenti è com\'era all\'inizio'],
+      annulla: ['Annullare l\'ultima mossa nel pannello degli strumenti', 'Il pannello degli strumenti è com\'era prima'],
       foto: ['Modificare la foto', 'Sto modificando la foto: i passi compaiono lì, e ognuno si annulla'],
       apri: ['Aprire il pannello degli strumenti', 'Il pannello degli strumenti è aperto'],
       chiudi: ['Chiudere il pannello degli strumenti', 'Il pannello degli strumenti è chiuso'],
