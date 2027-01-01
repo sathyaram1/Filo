@@ -168,10 +168,10 @@ async function leggi({ scaricamenti = '' } = {}) {
     for (const v of u.voci) if (v.k === 'manca') mancano.push(v.v);
     const grezzi = lista(u, 'programmi');
     const uso = lista(u, 'uso');
-    l.programmi = [...conUltimoUso(grezzi, uso), ...lista(u, 'negozio').map((p) => ({ nome: p.nome, versione: '', ultimoUso: Math.max(0, ...uso.filter((x) => String(x.nome).startsWith(`${p.nome}_`)).map((x) => x.quando)) || null }))];
     // Come si tolgono e chi li ha aperti: serve a chi decide, e non va al modello.
     l.installati = grezzi.filter((p) => p.chiave).map((p) => ({ ...p, id: idDi(p) }));
     l.uso = uso;
+    l.programmi = [...perIlModello(l.installati, uso), ...lista(u, 'negozio').filter((p) => p.nome)];
     l.avvii = Avvii.daWindows(lista(u, 'avvii'), uso);
     l.sistema = { nome: `Windows ${Number(os.release().split('.')[2]) >= 22000 ? '11' : '10'} ${(parte(u, 'versione') || {}).nome || ''}`.trim() };
     l.antivirus = parte(u, 'antivirus');
