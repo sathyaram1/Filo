@@ -270,7 +270,6 @@ async function proponiBios(voce, di = '') {
   await presenta(p, 'bios', { superati: ['proposta', 'ferma'] });
   return { esito: 'detto', id: p.id, testo: p.testo, piano: p.piano, aParte: 'bios' };
 }
-const messaggio = (detto) => detto.catch((e) => console.warn('[Filo] salute, messaggio non scritto:', e?.message || e));
 async function scegli(id, ids) {
   await carica();
   const p = pianoDi(id);
