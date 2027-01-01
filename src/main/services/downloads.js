@@ -133,6 +133,7 @@ function recordIn(id, scope) {
   const rec = records.get(id);
   return rec && scopeOf(rec) === String(scope || '') ? rec : null;
 }
+const { nominaDaSolo, riprovaNome, riacceso } = require('./nomeDelloScaricamento').crea({ records, recordIn, scopeOf, shellToast });
 function windowsOf(scope) {
   try {
     return electron().BrowserWindow.getAllWindows()
