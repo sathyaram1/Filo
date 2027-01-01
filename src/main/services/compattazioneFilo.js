@@ -45,13 +45,6 @@ const _dip = {
   esamina: null,
   applicaMemoria: scriviMemoria,
   riordina: null,
-  livello: async () => {
-    let aut = {};
-    try { aut = (await globalThis.SN_STORAGE.getSettings()).autonomia || {}; } catch (_) {}
-    return aut;
-  },
-  fileDelCodice: () => require('./fileCodice').elenco(),
-  fileScaricato: (percorso) => !!require('./downloads').scaricamentoDi({ percorso }) || require('./autonomiaFonti').fileScaricato(percorso),
   cartella: () => path.join(require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ||require('electron').app.getPath('userData'), 'filo'),
 };
 
