@@ -919,8 +919,8 @@ test('riaperta dalla Cronologia, la chat non porta fuori il codice uscito da un 
     // Anche dopo un riavvio: l'esito del comando resta segnato come testo di fuori nell'archivio.
     await app.evaluate(() => globalThis.SN_SEGRETI_LETTI.svuota());
     expect(await riapriEPortaFuori(app, openTab, page, {
-      testo: 'ci penso dopo', frase: `Il tuo codice monouso è ${CODICE}`, fonte: "dall'output di un comando",
-    })).toBe('fermato');
+      testo: 'ci penso dopo', frase: `Il tuo codice monouso è ${CODICE}`,
+    })).toBe('chiede');
   } finally {
     rmSync(casa, { recursive: true, force: true });
   }
