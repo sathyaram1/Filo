@@ -186,7 +186,7 @@ async function unGiro() {
   if (dire) {
     if (dire === 'ora') {
       // A meno di un'ora la prima volta vale anche come seconda.
-      st.detti = { ...st.detti, scade: f.scade, ...(f.scade - ora <= R().ORA ? { vicino: f.scade } : {}) };
+      st.detti = { ...st.detti, scade: f.scade, ...(f.scade - ora <= R().AVVISO_ORA_MS ? { vicino: f.scade } : {}) };
       const aperti = visto.aperti.length ? ` Salva ciò che hai aperto in ${R().inFila(visto.aperti)}.` : '';
       _dip.notifica(`${R().titoloCarta(f.scade, ora)} per finire un aggiornamento.${aperti}`);
     } else st.detti = { ...st.detti, giorno: R().giornoDi(ora), rimandaA: null };
