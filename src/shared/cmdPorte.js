@@ -15,7 +15,8 @@
   const TEMPORANEE = ['temp', 'tmp', 'tmpdir'];
   function senzaVariabiliNote(t, c) {
     const m = /^(?:\$\{(?:env:)?(\w+)\}|\$(?:env:)?(\w+)|%(\w+)%)(?=$|[\\/])/i.exec(t);
-    if (!m) return t;
+    // `$pwd` in sh, bash e zsh non è la cartella corrente.
+    if (!m || (P.shellPosix(c) && /[a-z]/.test(m[1] || m[2] || ''))) return t;
     const nome = (m[1] || m[2] || m[3]).toLowerCase();
     const nota = VARIABILI.find(([n]) => n === nome);
     const vale = nota ? nota[1] : TEMPORANEE.includes(nome) ? (c.win ? '~/AppData/Local/Temp' : '/tmp') : null;
