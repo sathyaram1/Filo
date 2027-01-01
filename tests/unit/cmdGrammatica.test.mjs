@@ -47,7 +47,7 @@ test('una lettura resta una lettura dentro ogni costrutto della shell', () => {
 test('il pezzo pericoloso si vede dovunque stia', () => {
   chiedono(POSIX, ['ls\nrm x', 'echo "$(rm x)"', 'echo `rm x`', '(rm x)', '{ ls; rm x; }', '! rm x', 'ls & rm x', 'ls || rm x', "r''m x", 'r\\m x',
     'for i in a; do rm $i; done', 'if ls; then rm x; fi', 'while ls; do rm x; done', 'case x in x) rm x;; esac', 'cat <<EOF\n$(rm x)\nEOF',
-    'cat <<EOF\nEOF\nrm x', 'echo a #\nrm x', 'ls > f', 'ls 2> f', 'ls\u00a0;rm x', 'ls\r\nrm x', 'PATH=.; ls', 'LD_PRELOAD=./x.so ls',
+    'cat <<EOF\nEOF\nrm x', 'echo a #\nrm x', 'ls > f', 'ls 2> f', 'ls\u00a0;rm x', 'cat "a\u202fb";rm x', 'ls\r\nrm x', 'PATH=.; ls', 'LD_PRELOAD=./x.so ls',
     'GIT_PAGER=./x git log', 'x=rm; $x y', 'test -v "a[\\$(rm x)]"']);
   chiedono([bash], ['cat <(rm x)', "$'rm' x", '[[ a -eq "b[$(rm x)]" ]]']);
   // Per dash `&>` manda a parte il primo comando e ne lancia un altro.
