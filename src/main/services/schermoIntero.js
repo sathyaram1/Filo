@@ -50,4 +50,4 @@ function occupato() {
   return Promise.resolve(null);
 }
 
-module.exports = { occupato, aSchermoIntero, STATI_OCCUPATI };
+module.exports = { occupato, aSchermoIntero, STATI_OCCUPATI, PS_STATO };
