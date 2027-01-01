@@ -172,10 +172,8 @@
   window.SN_PREF_SALUTE = {
     valoreDelCampo, valoreSalvato,
     riempi(settings, vuole) {
-      const v = S().normalizza(settings.salute);
-      for (const [c, id] of Object.entries(CASELLE)) if (vuole(`salute.${c}`)) $(id).checked = v[c];
-      for (const [c, id] of Object.entries(NUMERI)) if (vuole(`salute.${c}`)) $(id).value = String(v[c]);
-      disegnaLettura();
+      for (const [k, id] of Object.entries(CASELLE)) if (vuole(k)) $(id).checked = valoreSalvato(settings, k);
+      if (vuole('salute.ogniGiorni')) $('saluteGiorni').value = valoreSalvato(settings, 'salute.ogniGiorni');
     },
     ascolta() {
       for (const id of Object.values(CASELLE)) $(id).addEventListener('change', () => { disegnaLettura(); persist(); });
