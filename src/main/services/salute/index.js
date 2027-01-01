@@ -515,6 +515,7 @@ async function finisci(p) {
   const rifatto = !!p.resoconto; // «Rifai»: il messaggio e la domanda ci sono già
   p.finito = _dip.adesso();
   p.resoconto = testoFinale(p);
+  await togliDaChiAspetta(p);
   // Un aggiornamento nuovo, il mese prossimo, è un'altra cosa da dire.
   if (stato.detta) stato.detta = { ...stato.detta, sistema: [] };
   if (rifatto) { await salva(p.id); return; }
