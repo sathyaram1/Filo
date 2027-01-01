@@ -1,4 +1,4 @@
-// Giro 6, rilievo 3: il tasto destro su Stampa e Gira la vista non offre le varianti della pagina di disegno.
+// Giro 6, rilievo 3: nel «+», dove stanno di serie, Stampa e Gira la vista non hanno le varianti nel tasto destro.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from '../../fixtures/electron.mjs';
