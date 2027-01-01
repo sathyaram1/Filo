@@ -267,6 +267,7 @@ test('una password Filo non la scrive: mostra la scheda e dice cosa manca; l\'ac
       { toolCalls: [chiamata('e', 'SCRIVI_NELLA_PAGINA', { url, elemento: 1, testo: 'marco@example.com' }), chiamata('p', 'SCRIVI_NELLA_PAGINA', { url, elemento: 2, testo: 'segreta123' })] },
       { text: 'Scrivi tu la password nella scheda.' },
     ]);
+    await guardianoPassa(app);
     await chiedi(page, 'entra nel sito con la mia password segreta123');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Scrivi tu la password' })).toBeVisible({ timeout: 30_000 });
     expect(await nellaScheda(app, '/accesso', 'document.querySelector("[name=password]").value'), 'la password resta vuota').toBe('');
