@@ -410,21 +410,18 @@
     if (fai === 'sposta' && !dentro) return { id, errore: 'questo elemento non è nella barra: prima va aggiunto' };
     const accanto = m.accanto ? risolvi(app, m.accanto) : null;
     const dove = piano(m.dove);
-    const verso = dove === 'prima' || dove === 'dopo' ? dove : '';
     if (accanto && accanto !== id) return { id, op: { op: 'posa', id, primaDi: accanto } };
-    const altri = s.griglia ? s.griglia.filter((p) => p.id !== id) : s.elementi.filter((x) => x !== id);
+    if (fai === 'sposta' && !DOVE.includes(dove)) return { id, errore: `manca dove: ${DOVE.join(', ')}, o accanto a quale elemento` };
     if (s.griglia) {
-      if (verso && dentro) return { id, op: { op: 'sposta', id, verso } };
-      if (dove.includes('cima')) return { id, op: { op: 'posa', id, cella: 0 } };
-      if (dove.includes('fondo')) return { id, op: { op: 'posa', id, cella: G().inFondo(altri, (s.griglia.find((p) => p.id === id) || { w: misure(app, id)[0][0] }).w) } };
-      return fai === 'sposta' ? { id, errore: 'manca dove spostarlo' } : { id, op: { op: 'posa', id } };
+      if (dentro && dove) return { id, op: { op: 'sposta', id, verso: dove } };
+      return { id, op: { op: 'posa', id, ...(dove === 'cima' ? { cella: 0 } : {}) } };
     }
-    if (verso && dentro) {
-      const i = s.elementi.indexOf(id);
-      return { id, op: { op: 'posa', id, primaDi: verso === 'prima' ? s.elementi[Math.max(0, i - 1)] : s.elementi[i + 2] || null } };
-    }
-    return { id, op: { op: 'posa', id, primaDi: dove.includes('cima') ? altri[0] || null : null } };
+    const altri = s.elementi.filter((x) => x !== id);
+    const i = s.elementi.indexOf(id);
+    const davanti = { cima: altri[0], prima: altri[Math.max(0, i - 1)], dopo: altri[i + 1] }[dentro || dove === 'cima' ? dove : 'fondo'];
+    return { id, op: { op: 'posa', id, primaDi: davanti || null } };
   }
+  const DOVE = Object.freeze(['cima', 'fondo', 'prima', 'dopo']);
 
   // Il nome di uno strumento detto a parole, quando chi racconta la mossa non sa quale app aveva davanti.
   function nomeDetto(detto, app) {
