@@ -446,7 +446,6 @@
   // Cosa vale quando non c'è scritto niente, dove «niente» direbbe il falso.
   const VUOTE = Object.freeze({
     themeTokens: 'quelli di serie', scorciatoie: 'quelle di serie', combinazioni: 'nessuna', bluetoothAccesiPer: 'come per gli altri dispositivi',
-    'autonomia.manopole': 'come dice il livello', 'autonomia.fonti': 'come dice il livello',
     'altreApp.applicazioni': 'chiede la prima volta', models: 'i modelli predefiniti',
     contestoFilo: 'come i predefiniti', lunghezzaRisposte: 'come i predefiniti',
     'riflessione.argomenti': 'tutti',
