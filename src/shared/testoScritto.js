@@ -35,20 +35,6 @@
     return r.length > 0 && r.every((x) => inviato.includes(x));
   }
 
-  // Lo stesso testo ha la stessa impronta nella pagina e nel main: il testo non viaggia per essere confrontato.
-  function impronta(s) {
-    let h1 = 0xdeadbeef;
-    let h2 = 0x41c6ce57;
-    for (let i = 0; i < s.length; i++) {
-      const c = s.charCodeAt(i);
-      h1 = Math.imul(h1 ^ c, 2654435761);
-      h2 = Math.imul(h2 ^ c, 1597334677);
-    }
-    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-    return (h2 >>> 0).toString(36) + (h1 >>> 0).toString(36);
-  }
-
-  global.SN_TESTO_SCRITTO = { senzaInvisibili, compatto, postoGrezzo, essenziale, porta, impronta };
+  global.SN_TESTO_SCRITTO = { senzaInvisibili, compatto, postoGrezzo, essenziale, porta };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_TESTO_SCRITTO;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
