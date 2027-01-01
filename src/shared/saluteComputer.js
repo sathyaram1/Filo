@@ -356,7 +356,7 @@
     fuori.push(...suoi, suoi.length ? '*Cosa ho fatto*' : '*Cosa ho tolto*');
     return fuori.filter(Boolean).join(' ');
   }
-  const CAUSE = { in_uso: 'in uso', cambiato: 'cambiate nel frattempo', permesso: 'il computer non me le lascia toccare', aperto: 'il programma è aperto' };
+  const CAUSE = { in_uso: 'in uso', cambiato: 'cambiate nel frattempo', permesso: 'il computer non me le lascia toccare', aperto: 'il programma è aperto', tempo: 'ci mettevo troppo e sono andato avanti' };
   function perche(saltate) {
     const c = [...new Set(saltate.map((s) => CAUSE[s.causa] || CAUSE.cambiato))];
     const aperti = [...new Set(saltate.filter((s) => s.causa === 'aperto').map((s) => s.programma || s.nome))];
