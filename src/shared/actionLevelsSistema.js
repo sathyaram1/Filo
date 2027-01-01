@@ -135,7 +135,7 @@
       describe: (a) => {
         const op = String((a && a.operazione) || '');
         const nome = cit((a && (a.nome || a.gruppo)) || 'qualcosa');
-        if (op === 'sistema') return a._piano ? ['Sistemare il computer:\n', cit(a._piano)] : 'Sistemare il computer come dice la proposta';
+        if (op === 'sistema') return a._piano && a._piano.testo ? ['Sistemare il computer:\n', cit(a._piano.testo)] : 'Sistemare il computer come dice la proposta';
         if (op === 'lascia') return ['Non toccare ', nome, ' quando sistemo il computer'];
         if (op === 'riammetti') return ['Rimettere nel piano ', nome];
         if (op === 'rimetti') return a.nome || a.gruppo ? ['Rimettere al suo posto ', nome] : 'Rimettere tutto quello che ho tolto dal computer';
