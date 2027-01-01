@@ -35,7 +35,8 @@
   const massimo = (v) => (voceTempi(v).max + (DEL_SISTEMA.has(v.tipo) || v.tipo === 'avvio' ? 0 : (v.peso || 0) / GB)) * 60 * 1000;
 
   // Chi è dell'utente lo toglie Filo da sé, e non coi poteri: il suo disinstallatore sta dove chiunque può scrivere.
-  const serveAdmin = (v) => DEL_SISTEMA.has(v.tipo) && !(v.tipo === 'programma' && v.ramo === 'HKCU');
+  const MIEI = new Set(['HKCU', 'NEGOZIO']);
+  const serveAdmin = (v) => DEL_SISTEMA.has(v.tipo) && !(v.tipo === 'programma' && MIEI.has(v.ramo));
 
   // ── Versioni ────────────────────────────────────────────────────────────────
   function numeri(t) {
