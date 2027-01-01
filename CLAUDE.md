@@ -33,7 +33,8 @@
   `git worktree add .claude/worktrees/<nome> -b claude/<nome>`.
 - **Su `main` scrive solo il server**: la fusione gliela chiedono il cancello (routine) e `npm run finish` (locale).
 - **Fine riga: LF ovunque** (`patterns/la-fine-riga-la-decide-il-repo-non-la-macchina-che-clona.md`).
-- **Un file di codice non supera le 1.000 righe**: chi ne tocca uno più grande ne sposta fuori un pezzo coeso, se può.
+- **Dimensione dei file** di codice: al massimo 1.000 righe; chi ne tocca uno più grande ne sposta fuori un pezzo coeso,
+  se può.
 
 ## Commenti nel codice
 
