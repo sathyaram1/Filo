@@ -20,7 +20,7 @@ process.on('exit', () => { try { togliCartella(base); } catch (_) {} });
 const scrivi = (nome, argomenti, { w = 352, h = 288 } = {}) => {
   const file = join(base, nome);
   execFileSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', `testsrc=size=${w}x${h}:rate=25`,
-    '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=44100', '-t', '2', '-pix_fmt', 'yuv420p', ...argomenti, file], { stdio: 'ignore', timeout: 60000 });
+    '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=44100', '-t', '2', '-pix_fmt', 'yuv420p', ...argomenti, file], { stdio: 'ignore', timeout: TETTO_ATTESA_MS});
   return file;
 };
 const uscita = join(base, 'uscita.mp4');
