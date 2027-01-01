@@ -650,6 +650,8 @@ const REGOLE_ALTRE_CHIAVI = {
   sn_documenti_aperti: 'stato',
   // Ciò che Filo ha tolto, spento e già detto parla di questo computer: su un altro mostrerebbe da rimettere cose mai tolte.
   filo_salute: 'stato',
+  // I programmi da riaprire sono di questo computer: su un altro non c'è niente che li aspetti.
+  filo_riavvio: 'stato',
   // Le chiavi del motore dei crediti tolto con #3239: un backup di prima non le rimette.
   ...Object.fromEntries(require('./chiaviRitirate').map((k) => [k, 'stato'])),
   avvisoCreditiRimedi: 'stato',
