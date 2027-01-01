@@ -453,9 +453,10 @@ test('ogni azione del catalogo dice dove nasce il suo segno quando la fa l\'uten
   const prova = { percorso: '/tmp/a.pdf', testo: 'x', sempreAperta: 'a.it', payload: { text: 'x' }, evento: { titolo: 'x' }, mossa: { tipo: 'togli' }, ids: ['a'], country: 'fr', id: 'i', cosa: 'togli' };
   // Un gesto su una riga della chat sa cosa ha fatto solo dalla riga che torna.
   const delRicordo = [{ ...prova, cosa: 'correggi' }, { voce: { ridisegno: { output: { imparato: { text: 'x' } } } } }];
+  const SUOI = { filo_ricordo: delRicordo, riavvio_pc_pagina: [{ cosa: 'chiedi' }] };
   const dichiarateDaiTasti = new Set();
   for (const [tipo, g] of Object.entries(A.GESTI)) {
-    const a = g.azione(...(tipo === 'filo_ricordo' ? delRicordo : [prova]));
+    const a = g.azione(...(SUOI[tipo] || [prova]));
     assert.ok(a && catalogo.includes(a.type), `${tipo} dichiara un'azione del catalogo`);
     dichiarateDaiTasti.add(a.type);
   }
