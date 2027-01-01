@@ -63,7 +63,7 @@ Riavvio.imposta({
   apriCartella: async (d) => { c.cartelle.push(d); return c.cartellaViva; }, vicino: () => [], icona: async () => '',
   lavori: () => c.lavori, filo: () => ({ incognito: 0, testi: [], suona: false, ascolta: false, ...c.schede }), quanteSchede: () => 3, salva: async () => { c.salvati += 1; return c.salva; }, bios: async () => c.bios,
   avviso: async () => { c.avvisi += 1; if (c.dopoAvviso) c.dopoAvviso(); return { intatto: c.avviso.intatto, toccato: () => c.avviso.toccato, chiudi() {} }; },
-  fermoS: () => c.fermoS, avviato: () => c.avviato, adesso: () => c.adesso, pausa: async (ms) => { c.adesso += ms; if (c.passa) c.passa(); }, sveglio: () => () => {}, annuncia: () => {}, notifica: (t) => c.notifiche.push(t),
+  fermoS: () => c.fermoS, avviato: () => c.avviato, adesso: () => c.adesso, pausa: async (ms) => { c.adesso += ms; if (c.passa) c.passa(); }, sveglio: () => { c.svegli += 1; return () => { c.svegli -= 1; }; }, annuncia: () => {}, notifica: (t) => c.notifiche.push(t),
 });
 // Cinque minuti di giri: il primo prende la misura, poi i programmi vicino all'orologio devono restare quieti.
 async function giri(n = 6) { for (let i = 0; i < n; i++) { await Riavvio.giro(); c.adesso += MINUTO; } }
