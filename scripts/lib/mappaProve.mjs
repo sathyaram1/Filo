@@ -296,30 +296,33 @@ export function proveDelCambio(mappa, cambi, { sorgente = null, adesso = undefin
       if (prese.has(chiave)) continue;
       prese.add(chiave);
       const insieme = meglio ? meglio[2] : f.carico;
-      const livello = eseguita ? livelloDi(insieme, largo ? sogliaIntera : soglia) : 'file';
-      dai(insieme, livello, rel);
-      // Una chiave che nominano in tanti (`id`, `testo`) non distingue nessuno.
-      for (const k of livello === 'larga' ? chiavi : []) {
+      dai(insieme, eseguita ? 'funzione' : 'file', rel);
+      for (const k of eseguita ? chiavi : []) {
         const chi = mappa.insiemi[insieme].filter((p) => nomina(p, k));
-        if (chi.length <= sogliaIntera) for (const p of chi) nominano.add(p);
+        if (chi.length <= NOME_COMUNE) for (const p of chi) nominano.set(p, Math.max(nominano.get(p) || 0, 1 / chi.length));
       }
     }
   }
-  const nomi = new Map([...cambi.keys()].map((rel) => [rel, new Set(omonime ? omonime(rel) : [])]));
-  for (const [p, v] of punti) {
-    const spec = mappa.prove[p].spec.replace(/\.spec\.m?js$/, '');
-    if (v.livello !== 'funzione' && (nominano.has(p) || [...v.file].some((rel) => nomi.get(rel).has(spec)))) v.livello = 'nome';
-  }
-  const prove = [...punti].map(([p, v]) => ({ spec: mappa.prove[p].spec, ms: mappa.prove[p].ms, livello: v.livello, peso: v.peso, file: [...v.file] }));
-  return { prove: prove.sort(primaILegati), senzaProve };
+  const prove = [...punti].map(([p, v]) => {
+    const { spec, ms } = mappa.prove[p];
+    const suoi = [...v.file].map((rel) => omonime(rel).get(spec.replace(/\.spec\.m?js$/, '')));
+    const nomina = nominano.has(p) || suoi.some((x) => x !== undefined);
+    return { spec, ms, livello: v.livello === 'file' && nomina ? 'nome' : v.livello, nome: Math.max(nominano.get(p) || 0, ...suoi.map((x) => x || 0)), stretto: v.stretto, peso: v.peso, file: [...v.file] };
+  });
+  return { prove, senzaProve };
 }
 
-/** Per livello, poi quanto il legame è stretto, poi i più brevi (quelli mai misurati dopo). */
-export function primaILegati(a, b) {
-  return ORDINE[a.livello] - ORDINE[b.livello] || b.peso - a.peso || (a.ms || Number.MAX_VALUE) - (b.ms || Number.MAX_VALUE) || a.spec.localeCompare(b.spec);
+/**
+ * L'ordine in cui le prove si scelgono: chi porta il nome del file o della voce (di un nome che portano in meno, prima),
+ * poi chi passa dalla funzione eseguita da meno prove, poi chi passa da più cose cambiate, poi le più brevi (quelle mai
+ * misurate dopo). I livelli che non si lanciano in fondo.
+ */
+export function piuVicine(a, b) {
+  return SI_LANCIA.has(b.livello) - SI_LANCIA.has(a.livello) || b.nome - a.nome || b.stretto - a.stretto || b.peso - a.peso
+    || (a.ms || Number.MAX_VALUE) - (b.ms || Number.MAX_VALUE) || a.spec.localeCompare(b.spec);
 }
 
-/** Dal più specifico al più largo; `regola` e `area` li mette spec-che-usano.mjs, dove la mappa non sa. */
-export const ORDINE = { funzione: 0, nome: 1, regola: 2, area: 3, larga: 4, file: 5 };
-/** I livelli che finish:check lancia: gli altri li corre la suite su main. */
+/** Dal legame più stretto al più largo; `regola` e `area` li mette spec-che-usano.mjs, dove la mappa non sa. */
+export const ORDINE = { funzione: 0, nome: 1, regola: 2, area: 3, file: 4 };
+/** I livelli fra cui sceglie finish:check, finché c'è tempo: gli altri li corre la suite su main. */
 export const SI_LANCIA = new Set(['funzione', 'nome', 'regola']);
