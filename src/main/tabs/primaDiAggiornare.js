@@ -181,10 +181,18 @@ class PrimaDiAggiornare {
     return this._dalleSchede(LEGGI_VIDEO, 'restoreVideo', (v) => (Number.isFinite(v.t) && Number.isFinite(v.d) ? { t: v.t, d: v.d } : null));
   }
 
-  // { id della scheda: { y, m, in: [{ s, y }] } }, in pixel: la percentuale della sessione su una pagina lunga sbaglia di schermate.
-  puntiDiLettura() {
-    return this._dalleSchede(LEGGI_PUNTO, 'restorePunto', (p) => (Number.isFinite(p.y) && Number.isFinite(p.m) && Array.isArray(p.in)
-      ? { y: p.y, m: p.m, in: p.in.filter((r) => r && typeof r.s === 'string' && Number.isFinite(r.y)).map((r) => ({ s: r.s, y: r.y })) } : null));
+  // { id della scheda: { y, m, in: [{ s, y }], pdf } }, in pixel: la percentuale della sessione su una pagina lunga sbaglia
+  // di schermate. `pdf`: il punto di ogni PDF aperto lì dentro.
+  async puntiDiLettura() {
+    const out = await this._dalleSchede(LEGGI_PUNTO, 'restorePunto', (p) => (Number.isFinite(p.y) && Number.isFinite(p.m) && Array.isArray(p.in)
+      ? { y: p.y, m: p.m, in: p.in.filter((r) => r && typeof r.s === 'string' && Number.isFinite(r.y)).map((r) => ({ s: r.s, y: r.y })),
+        ...(Array.isArray(p.pdf) ? { pdf: p.pdf.map(LettorePdf.valido) } : {}) } : null));
+    await Promise.all(this.tabs.map(async (t) => {
+      if (!out[t.id] || t.restorePunto || !vivo(t.view && t.view.webContents)) return;
+      const pdf = await LettorePdf.punti(t.view.webContents);
+      if (pdf.length) out[t.id].pdf = pdf;
+    }));
+    return out;
   }
 
   // Falso se non c'è un punto da rimettere: vale la percentuale.
