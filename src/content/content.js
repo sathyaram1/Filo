@@ -743,8 +743,12 @@
       ultimoSoloQui = ora && soloQui();
       invia({ type: MSG.TAB_ACTIVITY, formDirty: ora, soloQui: ultimoSoloQui });
     }
-    // Ciò che testoDeiCampi.js non conserva mai: spegnendo il computer si perde anche se il testo accanto torna (#4308).
+    // Ciò che nessuno conserva: spegnendo il computer si perde anche se il testo accanto torna (#4308). In un sito è quello
+    // che testoDeiCampi.js non tiene mai; in una pagina di Filo ogni casella che non si dice salvata da sé.
     function soloQui() {
+      if (PAGINA_DI_FILO) {
+        return [...aree].some(([a, base]) => viva(a) && !a.closest('[data-si-conserva]') && !!pulito(testo(a)) && pulito(testo(a)) !== pulito(base));
+      }
       return (!!scelte && scelte.daInviare()) || opachi.size > 0
         || [...aree.keys()].some((a) => viva(a) && /^input$/i.test(a.tagName) && a.type === 'password' && !!a.value);
     }
