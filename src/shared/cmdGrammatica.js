@@ -218,7 +218,7 @@
         testo('0', '0');
         return;
       }
-      if (resto.startsWith('$(')) {
+      if (this.vede('$(')) {
         this.i += 2;
         sostituzione(this.finoAllaParentesi());
         return;
