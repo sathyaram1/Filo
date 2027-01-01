@@ -209,7 +209,7 @@ class Giro {
       this.mostra({ fase: 'corso', passo: `Mi preparo: ${mb(s.ricevuti)} di ${mb(s.totali)} MB` });
     });
     this.mostra({ fase: 'corso', passo: 'Mi preparo' });
-    try { this.prestito = await AltreApp.prestito(); } finally { togli(); }
+    try { this.prestito = await AltreApp.prestito({ segnale: this.ac.signal }); } finally { togli(); }
     return this.prestito;
   }
 
