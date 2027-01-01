@@ -1545,6 +1545,8 @@
     // Lo stesso menu e lo stesso avviso per le altre parti della home (i collegamenti, #1803).
     apriMenu,
     avviso,
+    // Un gesto sulle app a metà: la barra a scomparsa aspetta.
+    alLavoro: () => trascinando || !!presa || !!menuAperto || !!document.querySelector('.sn-menu'),
     disegna: () => disegna(),
     cellaSotto: (nodo) => Griglia().cellaSotto(nodo),
     vociMisura: (id) => Griglia().vociMisura(id),
