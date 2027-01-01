@@ -305,7 +305,11 @@ test('due blocchi nella stessa richiesta: il primo resta una riga, al secondo il
   const s = await confirmState(page);
   expect(s.guardiano).toBe(motivo);
   expect(s.hasInput).toBe(false);
-  expect(s.text).toContain(contratto);
+  expect(s.text).toContain(basename(contratto));
+  for (const tema of ['light', 'dark']) {
+    await page.evaluate((t) => { document.documentElement.dataset.snTheme = t; }, tema);
+    await page.screenshot({ path: `tests/.shots/guardiano-riquadro-${tema}.png` });
+  }
   expect(existsSync(fattura) && existsSync(contratto)).toBe(true);
   await expect(page.locator('.dash-activity, .dash-bubble-filo').filter({ hasText: motivo }).first()).toBeVisible();
   await clickConfirm(page);
