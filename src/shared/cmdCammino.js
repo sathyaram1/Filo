@@ -5,7 +5,7 @@
   'use strict';
   const P = global.SN_CMD_PARTI;
   const {
-    testoDellaParola, graffe, chiaveCwd, SPOSTAMENTI, programOf, alberi, listeDi, comandiDi, paroleDi, listeNelle, soloTesto, nomina, testoDi,
+    testoDellaParola, graffe, chiaveCwd, SPOSTAMENTI, programOf, alberi, listeDi, comandiDi, ovunque, paroleDi, listeNelle, soloTesto, nomina, testoDi,
     senzaCommentiPosix, JOLLY,
   } = P;
 
