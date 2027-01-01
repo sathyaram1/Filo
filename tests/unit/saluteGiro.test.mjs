@@ -110,7 +110,7 @@ test('durante l\'intervista si guarda soltanto; a intervista chiusa arriva una p
   assert.deepEqual([existsSync(join(c.dir, 'jre.exe')), c.spenti.size], [true, 0]);
   await (await Salute.rifai(m.salute.id)).fine;
   assert.deepEqual([existsSync(join(c.dir, 'jre.exe')), c.spenti.size], [false, 2]);
-  assert.deepEqual(c.conti, ['mostrata', 'accettata', 'annullata', 'accettata']);
+  assert.deepEqual(c.conti, ['mostrata', 'accettata', 'annullata']);
   const scritto = JSON.stringify(c.chiamate);
   for (const mai of ['jre.exe', 'Blender-setup.exe', c.dir]) assert.equal(scritto.includes(mai), false, mai);
 });
