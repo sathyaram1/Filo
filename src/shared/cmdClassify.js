@@ -475,7 +475,7 @@
       + `- Parte se serve alla richiesta: ${frasi(REGOLE_GUARDIANO, (l) => l === 2).join(', ')}.\n`
       + `- Chiede all'utente: ${conferma.join(', ')}.\n`
       + `Forme da preferire: git grep -e a -e b; ${forme}; file(leggi) per leggere un file solo. `
-      + 'Fra due forme equivalenti usa quella che chiede meno; sali solo quando serve a ciò che devi fare.';
+      + 'Fra due forme equivalenti usa quella che chiede meno; sali solo quando serve.';
   }
 
   global.SN_CMD_CLASSIFY = {
