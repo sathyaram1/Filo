@@ -1,4 +1,4 @@
-// La salute del computer (#4268) vista dalle pagine di Filo: il messaggio nella home e la voce nelle Preferenze. Una
+// La salute del computer (#4268, #4269) vista dalle pagine di Filo: il messaggio nella home e la voce nelle Preferenze. Una
 // pagina nomina piani e voci per id: i percorsi restano nel main.
 
 const { soloFilo } = require('./origine');
