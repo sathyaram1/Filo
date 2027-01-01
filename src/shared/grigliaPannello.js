@@ -53,8 +53,6 @@
     const piu = nodo('button', 'gp-tasto gp-piu');
     for (const b of [lucchetto, piu]) { b.type = 'button'; b.dataset.tip = ''; }
     piede.append(lucchetto, nomeEl, piu);
-    // Un avviso in fondo alla finestra non deve coprire il piede.
-    piede.dataset.filoSopraAvvisi = 'spinge';
     pannello.append(corpo, piede);
     const elencoEl = nodo('section', 'gp-elenco');
     elencoEl.hidden = true;
