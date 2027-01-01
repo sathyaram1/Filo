@@ -309,10 +309,7 @@
     const pezzo = String(frammento || '').replace(/^…|…$/g, '').trim();
     const da = pezzo ? msgs.filter((m) => m && String(m.text == null ? '' : m.text).replace(/\s+/g, ' ').includes(pezzo)) : [];
     const fuori = daFuoriDi(da);
-    return {
-      daFuori: fuori.length ? [{ testo: pezzo, fonte: fuori[0].fonte }] : [],
-      classeLetta: classeDelleRisposte(da.length ? da : msgs, chat && chat.fonti),
-    };
+    return fuori.length ? [{ testo: pezzo, fonte: fuori[0].fonte }] : [];
   }
 
   // `prima`: il messaggio che precede nel blocco. Ora e conversazione stanno sui messaggi dell'utente; su quelli di
