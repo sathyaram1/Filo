@@ -616,7 +616,7 @@
         filo: `Il documento «${f.titolo}» è nell’Editor${coda ? ` (ultima modifica: ${coda})` : ''}.`,
       };
     });
-    if (file.length > VOCI_IN_CARTA) voci.push({ testo: `altri ${file.length - VOCI_IN_CARTA} nell’Editor`, fai: () => apri(URL_EDITOR), piano: true });
+    if (file.length > quante) voci.push({ testo: `altri ${file.length - quante} nell’Editor`, fai: () => apri(URL_EDITOR), piano: true });
     const titoli = file.slice(0, 3).map((f) => `«${f.titolo}»`).join(', ');
     return {
       stato: e ? (file.length ? plurale(file.length, 'documento', 'documenti') : 'nessun documento') : '…',
