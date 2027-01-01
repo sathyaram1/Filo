@@ -373,9 +373,13 @@
     // #4306 — a «cos'era quell'avviso?» si risponde da qui. Dentro ci sono nomi di reti, dispositivi e file: in busta.
     if (state.avvisi && state.avvisi.length) {
       const E = esterno();
-      const voci = state.avvisi.map((a) => `${oraAssoluta(a.ora, { secondi: true })} · ${E.neutralizza(a.testo, { unaRiga: true })}`);
+      const TV = global.SN_TRATTO_VIVO;
+      const voci = state.avvisi.map((a) => ({ testo: E.neutralizza(a.testo, { unaRiga: true }), ora: oraAssoluta(a.ora, { secondi: true }), nomiDi: a.nomiDi }));
+      // Ogni riga con un nome di altri dichiara la sua fonte; batteria e cadute sono parole di Filo.
+      const fonti = TV.unisciDaFuori(...voci.filter((v) => v.nomiDi).map((v) => [{ testi: [v.testo], fonte: TV.fonteDeiNomi(v.nomiDi) }]));
       aggiungi('AVVISI SULLO SCHERMO', ['AVVISI SULLO SCHERMO (i simboli comparsi per un attimo al centro, dal più recente)',
-        E.imbusta({ tipo: 'NOMI_DISPOSITIVI', conIntestazione: true, testo: voci.join('\n') })], null, daFuori(voci, global.SN_SISTEMA.fonteNomi('BLUETOOTH')));
+        E.imbusta({ tipo: 'AVVISI_SCHERMO', conIntestazione: true, testo: voci.map((v) => `${v.ora} · ${v.testo}`).join('\n') })],
+      null, fonti.length ? { daFuori: fonti } : null);
     }
     // USO DELLA SETTIMANA — a «quanto mi resta?» si risponde da qui. Torna alla chat quando cambia la cifra o lo stato.
     if (state.settimana) {
