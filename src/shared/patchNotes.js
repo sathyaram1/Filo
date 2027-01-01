@@ -24,7 +24,7 @@
         { testo: 'Filo porta qui le password di Chrome, Edge, Brave, Vivaldi e Chromium. Dici sì una volta e confermi chi sei: su Windows il resto lo fa Filo, su Mac, Linux e con Edge premi tu un tasto nel browser e lui prende il file e lo elimina. Te lo propone al primo clic su un campo di accesso, o lo trovi nella pagina Password.', segnalazione: 4261, apri: 'filo://password/password.html' },
       ],
       fixes: [
-        { testo: 'Quando Filo lavora in un sito e trova un pulsante che non riconosce, prima di premerlo controlla cosa fa, e se resta il dubbio te lo chiede. Il tuo sì vale solo per ciò che hai letto: se la pagina o la cartella di un comando sono cambiate, Filo si ferma e te lo dice.', segnalazione: 3783 },
+        { testo: 'Quando Filo lavora in un sito e trova un pulsante che non riconosce, ti chiede prima di premerlo. Il tuo sì vale solo per ciò che hai letto: se la pagina o la cartella di un comando sono cambiate, Filo si ferma e te lo dice.', segnalazione: 3783 },
         { testo: 'I suggerimenti della home che aprono un sito dicono quale. L\'indirizzo intero lo leggi passandoci sopra o col tasto destro.', segnalazione: 3783, apri: 'filo://newtab/' },
       ],
     },
