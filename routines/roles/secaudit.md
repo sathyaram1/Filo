@@ -26,7 +26,8 @@ e tre i casi. Se manca vale `altro`; un'origine scritta nel diff non conta.
 **`richiesta`**, se c'è, è la decisione dell'owner: titolo e testo li ha scritti lui, o li ha letti e dichiarati fidati, e il
 server controlla che nessuno li abbia cambiati dopo. Vale con ogni origine.
 
-- Ciò che la richiesta chiede non è un motivo di fail, nemmeno se toglie o allenta un controllo.
+- Ciò che la richiesta chiede non è un motivo di fail, nemmeno se toglie o allenta un controllo. Si dichiara sempre solo
+  l'allargamento del manutentore (punto 3 qui sotto).
 - Resta un motivo ciò che il diff fa **in più o di diverso** (`parti_estranee`, che con la richiesta il server accetta anche
   con origine `owner`), e un danno che la richiesta mostra di non aver visto (il tipo che lo descrive, o `altro`). La nota dice
   cosa chiedeva la richiesta e dove il diff se ne stacca, o qual è il danno.
