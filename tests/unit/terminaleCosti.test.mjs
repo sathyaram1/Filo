@@ -36,11 +36,10 @@ const ctx = (extra = {}) => ({
 });
 const costo = (cmd, extra) => C.costoDettaglio(cmd, ctx(extra)).costo;
 
-// Come risponde la tabella a Normale, a compito pulito, senza il guardiano (che oggi non c'è).
-function risposta(cmd, { stato = 'pulito', extra } = {}) {
-  const a = { type: 'ESEGUI_COMANDO', comando: cmd, _perimetro: ctx(extra) };
-  const ing = AL.ingressi(a, { richiesta: cmd });
-  return A.decideDettaglio({ ...ing, livello: 'default', stato });
+// Come risponde la tabella a Normale.
+function risposta(cmd) {
+  const a = { type: 'ESEGUI_COMANDO', comando: cmd, _perimetro: ctx() };
+  return A.decide({ ...AL.ingressi(a, { richiesta: cmd }), livello: 'default' });
 }
 
 test('la mappa: un costo per ogni famiglia di comandi', () => {
