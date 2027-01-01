@@ -158,30 +158,28 @@
   // risolvono al volo dentro la funzione, non al top dell'IIFE.
   const AZIONI = Object.freeze({
     // testo / selezione
-    copy:         { target: 'text',  costo: 1, label: 'copia testo' },
-    cut:          { target: 'text',  costo: 1, label: 'taglia testo' },
-    search_text:  { target: 'text',  costo: 2, label: 'cerca testo sul web', viaFilo: true },
-    read_aloud:   { target: 'text',  costo: 1, label: 'leggi ad alta voce' },
-    stop_reading: { target: 'none',  costo: 1, label: 'ferma la lettura' },
-    edit_text:    { target: 'text',  costo: 1, label: 'modifica testo' },
+    copy:         { target: 'text',  label: 'copia testo' },
+    cut:          { target: 'text',  label: 'taglia testo' },
+    search_text:  { target: 'text',  label: 'cerca testo sul web', viaFilo: true },
+    read_aloud:   { target: 'text',  label: 'leggi ad alta voce' },
+    stop_reading: { target: 'none',  label: 'ferma la lettura' },
+    edit_text:    { target: 'text',  label: 'modifica testo' },
     // immagini
-    copy_image:      { target: 'image', costo: 1, label: 'copia immagine' },
-    save_image:      { target: 'image', costo: 1, label: 'salva immagine' },
-    copy_image_link: { target: 'image', costo: 1, label: 'copia link immagine' },
-    search_image:    { target: 'image', costo: 2, label: 'cerca immagine sul web', viaFilo: true },
-    transcribe_image: { target: 'image', costo: 1, label: 'trascrivi immagine' },
+    copy_image:      { target: 'image', label: 'copia immagine' },
+    save_image:      { target: 'image', label: 'salva immagine' },
+    copy_image_link: { target: 'image', label: 'copia link immagine' },
+    search_image:    { target: 'image', label: 'cerca immagine sul web', viaFilo: true },
+    transcribe_image: { target: 'image', label: 'trascrivi immagine' },
     // La porzione la sceglie l'utente col mouse: l'Aiuto apre la scelta e basta.
-    transcribe_region: { target: 'none', costo: 1, label: 'trascrivi una porzione' },
-    // `viaFilo`: passa da NAVIGA, che il dispatch decide da sé (una ricerca porta `cerca` e costa 2 anche lì).
-    // Chiedere anche qui farebbe due domande per la stessa uscita.
-    open_link:  { target: 'link', costo: 1, label: 'apri link in nuova scheda', viaFilo: true },
-    copy_link:  { target: 'link', costo: 1, label: 'copia link' },
-    save_link:  { target: 'link', costo: 1, label: 'salva link per dopo' },
-    share_link: { target: 'link', costo: 2, label: 'condividi link' },
+    transcribe_region: { target: 'none', label: 'trascrivi una porzione' },
+    open_link:  { target: 'link', label: 'apri link in nuova scheda', viaFilo: true },
+    copy_link:  { target: 'link', label: 'copia link' },
+    save_link:  { target: 'link', label: 'salva link per dopo' },
+    share_link: { target: 'link', label: 'condividi link' },
     // la pagina intera: la stessa strada di «Salva per dopo» del menu, che poi chiude la scheda (niente passo dopo).
-    save_page: { target: 'none', costo: 1, label: 'salva la pagina per dopo', chiude: true },
+    save_page: { target: 'none', label: 'salva la pagina per dopo', chiude: true },
     // #504 — la traduzione dell'icona, con le stesse risposte della chat: «traduci» non torna mai all'originale.
-    translate_page: { target: 'none', costo: 1, label: 'traduci la pagina' },
+    translate_page: { target: 'none', label: 'traduci la pagina' },
   });
 
   // Le risposte e le loro righe sono quelle della chat (src/shared/traduzioneDellaPagina.js).
