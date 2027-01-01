@@ -390,6 +390,7 @@ async function sistema(id) {
   fermate.delete(p.id);
   p.stato = 'lavoro';
   p.interrotto = false;
+  p.rimandata = null;
   // Il piano può cambiare anche a lavoro partito: ciò che nel sì andava in custodia non diventa da eliminare.
   p.eliminabili = p.eliminabili || p.piano.voci.filter((v) => v.subito).map((v) => v.id);
   if (!p.prima) _dip.conta('accettata');
