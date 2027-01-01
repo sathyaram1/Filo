@@ -95,7 +95,7 @@ export function cambiDelDiff({ diff, primaDi = '', file = [], salta = () => fals
     }
     cambi.set(rel, [...new Set(righe)].sort((x, y) => x - y));
   }
-  return { cambi, nuovi: nuovi.filter((f) => f.startsWith('src/')), nota };
+  return { cambi, nota };
 }
 
 /**
