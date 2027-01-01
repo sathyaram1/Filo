@@ -158,17 +158,8 @@ function Esegui([string]$file, [string]$argomenti, [int]$secondi, [scriptblock]$
 }
 
 function LeggiDriver([string]$hw) {
-  if (-not $hw) { return $null }
-  foreach ($d in @(Get-CimInstance Win32_PnPSignedDriver -ErrorAction SilentlyContinue)) {
-    if (([string]$d.DeviceID -like ($hw.Replace('[', '*') + '*')) -or (@($d.HardWareID) -contains $hw)) { return @{ versione = [string]$d.DriverVersion; inf = [string]$d.InfName } }
-  }
-  $null
-}
-
-function Difesa { try { $m = Get-MpComputerStatus; [bool]($m.AntivirusEnabled -and $m.RealTimeProtectionEnabled) } catch { $false } }
-function DifesaPossibile {
-  $v = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender' -ErrorAction SilentlyContinue).DisableAntiSpyware
-  ($v -ne 1) -and ($null -ne (Get-Service WinDefend -ErrorAction SilentlyContinue))
+  $d = DriverDi $hw @(Get-CimInstance Win32_PnPSignedDriver -ErrorAction SilentlyContinue)
+  if ($null -ne $d) { @{ versione = [string]$d.DriverVersion; inf = [string]$d.InfName } }
 }
 function AccendiDifesa {
   $fine = (Get-Date).AddSeconds(120)
