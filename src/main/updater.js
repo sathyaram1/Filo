@@ -423,6 +423,11 @@ function seguiImpostazioni(settings) {
     stato.ogniOre = ore;
     if (updater && giro) programmaGiro();
   }
+  const minuti = R.minutiFermo(settings);
+  if (minuti !== stato.fermoMinuti) {
+    stato.fermoMinuti = minuti;
+    riscriviCartaPronto();
+  }
   const canale = R.canaleScelto(settings);
   if (canale !== stato.canale) cambiaCanale(canale);
   if (automatici === stato.automatici && modo === stato.modo) return;
