@@ -42,8 +42,8 @@
     }
     if ((v.lasciati || []).length) {
       const t = el('div', 'dash-salute-gruppo');
-      t.append(el('span', 'dash-salute-nome', 'Lascio dove sono'));
-      box.append(t, ...v.lasciati.map((x) => rigaDettaglio(v.id, x, { menu: '' })));
+      t.append(el('span', 'dash-salute-nome', v.tipo === 'resoconto' ? 'Non fatto' : 'Lascio dove sono'));
+      box.append(t, ...v.lasciati.map((x) => rigaDettaglio(v.id, x, { menu: x.menu || '' })));
     }
     const sotto = v.perche || (v.tipo !== 'resoconto' && v.alModello);
     if (sotto) box.append(el('div', 'dash-salute-modello', sotto));
