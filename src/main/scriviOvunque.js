@@ -67,6 +67,8 @@ class ScriviOvunque {
     return this.o.acceso && /^(?:https?|filo|file):/i.test(String(url || '')) && alPostoDellAiuto(url) && !O.vociPer(url, this.o.siti).length;
   }
 
+  possibile() { const t = this._davanti(); return !!t && this._ammessa(t.url); }
+
   // Dove sta la barra adesso, nei px della finestra; null se qui non si vede.
   posto() {
     const t = this._davanti();
