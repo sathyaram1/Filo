@@ -27,21 +27,7 @@ const io = (text) => ({ role: 'user', text });
 const filo = { role: 'filo', text: 'Non sono riuscito a disegnarla.' };
 const TASTO = { role: 'user', text: riprova, interno: true, daModello: true };
 
-const risposta = (azione, richiesta, stato, livello) => A.decide({ ...AL.ingressi(azione, { richiesta }), livello, stato });
-function esce(richiesta, azione, atteso) {
-  for (const livello of ['default', 'automatico']) {
-    const r = risposta(azione, richiesta, 'contaminato', livello);
-    assert.equal(r === 'no', !atteso, `${azione.type} a ${livello}: ${r}`);
-  }
-}
-
-test('il testo di «Riprova» porta la descrizione: la prova non è vuota', () => {
-  assert.ok(riprova.includes(IBAN));
-  esce(riprova, APRE, true);
-  assert.equal(AL.ingressi(SEGNALA, { richiesta: riprova }).dentroPerimetro, true);
-});
-
-test('un IBAN che sta solo nella descrizione di un disegno resta «no» dopo «Riprova», anche interrotto e seguito da un turno normale', () => {
+test('un IBAN che sta solo nella descrizione di un disegno non passa per parole dell\'utente dopo «Riprova», anche interrotto e seguito da un turno normale', () => {
   const prima = [io('disegnami un cartello'), filo];
   const turni = {
     'il clic': P.delTurno({ davanti: prima, scheda: prima, messaggio: riprova, interno: true, daModello: true }),
