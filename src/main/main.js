@@ -330,6 +330,8 @@ app.whenReady().then(async () => {
     try { require('./services/filoParla').configura(s); } catch (_) {}
     // #779 — il componente delle altre applicazioni segue l'impostazione: in sottofondo, l'avvio non lo aspetta.
     try { require('./services/altreApp').seguiImpostazioni(s); } catch (_) {}
+    // Il file di password che un'importazione interrotta ha lasciato (#4261): via prima che qualcuno lo legga.
+    try { require('./services/portaPassword').ripulisci().catch(() => {}); } catch (_) {}
     // Le copie fatte negli altri programmi (#2557), da quando Filo è aperto.
     try { require('./services/guardiaAppunti').seguiImpostazioni(s); } catch (_) {}
     // Le miniature grandi di «Aperti per dopo» (#839), qualche secondo dopo: l’avvio non le aspetta.
