@@ -49,9 +49,8 @@ async function conLaFoto(userData, foto, passo, { primaDiAprire = null, bloccata
 test('chi aveva sistemato la colonna la ritrova in cima; sposta, toglie, rimette dal «+» e blocca: dopo il riavvio è tutto com\'era, e la foto non è coperta', async () => {
   test.setTimeout(180_000);
   const userData = cartellaTemporanea('filo-barra-foto-');
-  const cart = join(userData, 'foto');
-  mkdirSync(cart, { recursive: true });
-  const foto = join(cart, 'caffe.jpg');
+  // Fuori dalla cartella dei dati: da lì Filo non apre file.
+  const foto = join(cartellaTemporanea('foto-'), 'caffe.jpg');
   copyFileSync(join(APP_ROOT, 'tests', 'fixtures', 'marchi', 'foto-caffe.jpg'), foto);
   let lasciata = '';
   try {
