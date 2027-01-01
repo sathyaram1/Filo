@@ -508,16 +508,18 @@ jobs:
             fi
           fi
 
-      # Le novita' riscritte dal redattore del manutentore (SPEC-MANUTENTORE
-      # § 8), in locale come il numero. Non ferma mai la pubblicazione: senza
-      # risposta escono le righe dei worker, con l'avviso.
+      # I punti scelti dal redattore (SPEC-MANUTENTORE § 8), in locale come il numero. Non ferma mai la pubblicazione:
+      # senza, la versione esce senza riquadro. `--notte` li prende: un'uscita immediata non racconta, li lascia alla
+      # notte dopo (#4295). Mac e Linux non lo passano: il server da' a loro cio' che ha dato qui.
       - name: Le novita' del redattore (in locale)
         id: novita
         env:
           FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
           VERSIONE: ${{ steps.bump.outputs.version }}
+          STABILE: ${{ needs.scegli.outputs.stabile }}
+          NOTTE: ${{ (!inputs.solo_urgenti || needs.scegli.outputs.stabile == 'true') && '--notte' || '' }}
         shell: bash
-        run: node scripts/release-novita.mjs "$VERSIONE" || echo "::warning::novita' del redattore non messe"
+        run: node scripts/release-novita.mjs "$VERSIONE" $NOTTE || echo "::warning::novita' del redattore non messe"
 
       # electron-builder manda installer e blockmap insieme, e ognuno, se la bozza non c'e', ne apre una sua: la v0.3.36
       # e' nata doppia, e Mac e Linux hanno attaccato i file alla bozza rimasta nascosta (#3623). Qui la trova gia' aperta.
