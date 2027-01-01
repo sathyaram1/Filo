@@ -151,12 +151,9 @@
     IMMAGINI_DELICATE: 'filo_immagini_delicate',
     // { versione } su cui l'utente ha premuto «Installa» da spento (#786): vale anche dopo un riavvio a metà scaricamento.
     AGGIORNAMENTO_CHIESTO: 'filo_aggiornamento_chiesto',
-    // Ultima versione di cui l'utente ha visto il recap aggiornamento (popup
-    // all'avvio). All'avvio si confronta con app.getVersion(): se è più vecchia
-    // e ci sono note (src/shared/patchNotes.js), mostra il recap. Vedi C4.
+    // Ultima versione di cui l'utente ha chiuso il riquadro delle novità: da lì in poi i punti non li ha visti
+    // (patchNotes.riquadro). Resta indietro quando una versione non racconta niente.
     LAST_SEEN_VERSION: 'filo_last_seen_version',
-    // Tutte le righe che quella versione conteneva, come impronte (patchNotes.fotografia).
-    LAST_SEEN_NOTES: 'filo_last_seen_notes',
     // Regole proxy persistenti per dominio (#152): "questo sito sempre da
     // <paese>". Oggetto { <dominio registrabile>: { country, tier?, ts } }.
     // Alla navigazione verso il dominio la tab nasce già instradata da quel
