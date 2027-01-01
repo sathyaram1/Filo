@@ -11,6 +11,9 @@ const ARGOMENTI_SILENZIOSI = ['--updated', '/S', '--force-run'];
 // Quanto il guardiano aspetta che Filo si chiuda. Oltre, updater.js dà il tentativo per fallito.
 const CHIUSURA_S = 120;
 const INSTALLAZIONE_S = 600;
+const RIAPERTURA_S = 15;
+// Dal segno alla riapertura, al più: per tutto questo tempo un clic sull'icona aspetta (riaperturaDopoAggiornamento.js).
+const DURATA_MS = (CHIUSURA_S + INSTALLAZIONE_S + RIAPERTURA_S) * 1000;
 
 // I valori arrivano dall'ambiente: un percorso con un apice o uno spazio non diventa mai codice.
 const GUARDIANO = `$ErrorActionPreference='SilentlyContinue'
