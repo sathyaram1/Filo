@@ -241,4 +241,4 @@ const riavvia = () => new Promise((ok) => {
   execFile(path.join(process.env.SystemRoot || process.env.windir || '', 'System32', 'shutdown.exe'), ['/r', '/t', '0'], { windowsHide: true }, (e) => ok(!e));
 });
 
-module.exports = { leggi, dettagli, corrente, riavvia, scripts, _prove: { daWindows, prodottoNvidia, rispostaNvidia, haDati } };
+module.exports = { leggi, dettagli, corrente, riavvia, scripts, PS_COMUNI, _prove: { daWindows, prodottoNvidia, rispostaNvidia, haDati } };
