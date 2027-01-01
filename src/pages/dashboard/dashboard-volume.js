@@ -582,5 +582,5 @@
     };
   })();
 
-  global.SN_DASH_VOLUME = { init, apri, chiudi, precarica, statoNuovo, comandiRiquadro, aggiornaRiquadro, vociRiquadro, aperta: () => aperta };
+  global.SN_DASH_VOLUME = { init, apri, chiudi, precarica, statoNuovo, cursoreGriglia, comandiRiquadro, aggiornaRiquadro, vociRiquadro, aperta: () => aperta };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
