@@ -40,7 +40,7 @@ function pagina(id, da, { incognito = false } = {}) {
   const n = e.pagine.length;
   const k = Number.parseInt(String(da == null || da === '' ? 2 : da), 10);
   if (!Number.isInteger(k) || k < 1 || k > n) return { ok: false, motivo: 'fuori', pagine: n, esterno: e.esterno, tipo: e.tipo };
-  return { ok: true, testo: globalThis.SN_FILO_CONTESTO.paginaDellEsito(e.pagine, k, String(id).trim()), pagina: k, pagine: n, fonte: e.fonte, tipo: e.tipo };
+  return { ok: true, testo: globalThis.SN_FILO_CONTESTO.paginaDellEsito(e.pagine, k, String(id).trim()), pagina: k, pagine: n, esterno: e.esterno, tipo: e.tipo };
 }
 
 function svuota() { deposito.clear(); caratteri = 0; }
