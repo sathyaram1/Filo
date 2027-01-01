@@ -237,7 +237,8 @@ test('in chat, dopo le scritte dei pulsanti di una pagina un indirizzo scritto d
     await expect(page.locator('.dash-bubble', { hasText: 'Il sito non offre quel file.' })).toBeVisible({ timeout: 30_000 });
     const detto = (await app.evaluate(() => globalThis.__chatFinta_calls || [])).map((m) => JSON.stringify(m)).join('\n');
     expect(detto).toContain('Esporta: prima apri');
-    expect(detto).toContain('non compare da nessuna parte');
+    // Senza guardiano (#4500) l'indirizzo scritto a memoria aspetta il sì.
+    await expect(page.locator('.dash-action-btn-primary')).toBeVisible();
     expect(altro.chiesti).toEqual([]);
   } finally {
     await ripristina(app);
