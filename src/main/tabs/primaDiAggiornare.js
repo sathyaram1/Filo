@@ -131,8 +131,9 @@ class PrimaDiAggiornare {
     }
   }
 
-  // Ciò che l'utente ha fatto in una pagina, testo a parte. Senza il modello Filo aspetta, tranne per ciò che dopo il
-  // gesto è partito verso il sito o è finito nell'indirizzo.
+  // Ciò che l'utente ha fatto in una pagina, testo a parte. Senza il modello Filo aspetta: che la pagina abbia mandato
+  // qualcosa non dice cosa. Passano solo il testo che il sito ha ricevuto e ciò che è finito nell'indirizzo. A parità di
+  // gesti la risposta resta quella: molte pagine mandano dati da sole, e a richiedere per ore basta un «no» sbagliato.
   async _perderebbeUnGesto(tab) {
     const pagine = [...(tab._daInviare || new Map()).values()].filter((r) => r.gesti.length);
     const gesti = pagine.flatMap((r) => r.gesti);
