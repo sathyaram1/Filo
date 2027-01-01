@@ -209,8 +209,9 @@ async function sistema(id) {
   fermate.delete(p.id);
   p.stato = 'lavoro';
   p.interrotto = false;
-  p.testoLavoro = p.testo;
-  if (!p.fatte.length) _dip.conta('accettata');
+  // Il piano può cambiare anche a lavoro partito: ciò che nel sì andava in custodia non diventa da eliminare.
+  p.eliminabili = p.eliminabili || p.piano.voci.filter((v) => v.subito).map((v) => v.id);
+  if (!p.prima) _dip.conta('accettata');
   await salva(p.id);
   const fine = lavora(p, s).catch(async (e) => {
     console.warn('[Filo] salute, lavoro fermato:', e?.message || e);
