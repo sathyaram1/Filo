@@ -444,8 +444,7 @@
   }
   const fraseNelPiu = (nomi) => partiNelPiu(nomi).map((p) => (typeof p === 'string' ? p : p.citazione)).join('');
   const cellaValida = (n) => (Number.isInteger(n) && n >= 0 && n < CELLE ? n : null);
-  // Un verso nella griglia: una riga su o giù, un posto prima o dopo.
-  const PASSI = { su: -COLONNE, giu: COLONNE, prima: -1, dopo: 1, sinistra: -1, destra: 1 };
+  const { PASSI } = G;
   // Il rifiuto dice le parole buone, lette dalla tabella dei passi che le accetta, così chi l'ha chiesto (di solito il
   // modello) riprova con una di quelle.
   const paroleDi = (passi) => [...Object.keys(passi), 'cima', 'fondo'];
