@@ -101,9 +101,9 @@ function crea({ cartella, cartelle = () => [], ora = () => Date.now(), elimina =
         for (const f of via) if (!await togli(f)) restati.push(f);
         return restati;
       },
-      /** Il giro è finito. `inArrivo`: Chrome può ancora consegnare il file, e l'avvio dopo ci deve guardare. */
-      async chiudi({ restati = [], inArrivo = false } = {}) {
-        if (restati.length || inArrivo) await scriviSegno({ dal, fino: ora() + CODA_MS, dirs: inArrivo ? dirs : [], daTogliere: restati });
+      /** Il giro è finito: da qui un file salvato altrove è dell'utente, e Filo svuota solo la sua cartella. */
+      async chiudi({ restati = [] } = {}) {
+        if (restati.length) await scriviSegno({ dal, dirs: [], daTogliere: restati });
         else await fsp.rm(segno(), { force: true }).catch(() => {});
       },
     };
