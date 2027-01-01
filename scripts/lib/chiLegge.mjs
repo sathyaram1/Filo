@@ -86,6 +86,9 @@ function leggiFile(testo, nomeFile, ts) {
       for (const d of tutte) {
         const suoi = nomiDelVincolo(d.name);
         nomi.push(...suoi);
+        for (const e of ts.isIdentifier(d.name) ? [d] : d.name.elements) {
+          for (const n of e.name ? nomiDelVincolo(e.name) : []) ricorda(n, e === d ? d.getText(sf) : `${e.getText(sf)} = ${d.initializer?.getText(sf)}`);
+        }
         dichiara(suoi, tutte.length === 1 ? s : d, d.initializer);
         if (ts.isIdentifier(d.name) && d.initializer) valori.set(d.name.text, d.initializer);
       }
