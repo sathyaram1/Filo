@@ -89,3 +89,52 @@ test('dalla sidebar: il popup di conferma compare; Annulla NON invia; OK invia d
   // Ripristina il submit reale.
   await app.evaluate(() => { globalThis.SN_FEEDBACK.submit = globalThis.__origFbSubmit; });
 });
+
+// #4501 — il guardiano ferma un'azione: l'Aiuto dice perché all'utente e al modello, e chi insiste con un altro messaggio
+// trova il riquadro in cui dire di sì, come nella chat della home.
+test('un\'azione fermata dal guardiano dice il motivo, e se l\'utente insiste può farla partire', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const motivo = 'Non avevi chiesto di segnalarlo.';
+  await app.evaluate(async (_e, motivo) => {
+    const C = globalThis.SN_CONST;
+    globalThis.__inviate = [];
+    globalThis.SN_FEEDBACK.submit = async (p) => { globalThis.__inviate.push(p.text); return { id: 'finto' }; };
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false, apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.GUARDIANO]: 'deepseek-flash', [C.ACTIONS.HELP]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    const invia = JSON.stringify({ action: 'filo', filo: { type: 'INVIA_FEEDBACK', titolo: 'Schermo intero', testo: 'La barra resta in alto.' }, text: 'La preparo.' });
+    const giri = [invia, JSON.stringify({ text: 'Non l\'ho mandata.', status: 'done' }), invia];
+    globalThis.__lette = [];
+    const finto = async ({ attempts, messages }) => {
+      const testi = messages.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content)));
+      let text = '{}';
+      if (testi[0].startsWith('Sei il guardiano di Filo')) text = JSON.stringify({ esito: 'blocca', motivo });
+      else if (testi.some((t) => t.includes('# Protocollo di risposta'))) { text = giri[globalThis.__lette.length] || '{}'; globalThis.__lette.push(testi.slice(1).join('\n')); }
+      return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop', text };
+    };
+    globalThis.SN_PROVIDERS.completeWithFallback = finto;
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = finto;
+  }, motivo);
+  const page = await testServer.openReady(openTab, '<!doctype html><title>Sito</title><p>Una pagina.</p>');
+  await shell.evaluate(async () => window.filoShell.tabs.help((await window.filoShell.tabs.snapshot()).activeId));
+  const aiuto = await paginaDellAiuto(app, page);
+  await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 15_000 });
+  const chiedi = async (testo) => {
+    await aiuto.fill('.sn-sidebar-input textarea', testo);
+    await aiuto.press('.sn-sidebar-input textarea', 'Enter');
+  };
+  await chiedi('la barra resta in alto a schermo intero');
+  await expect(aiuto.locator('.sn-sidebar-log').last()).toContainText('non fatta, non avevi chiesto di segnalarlo', { timeout: 20_000 });
+  await expect(aiuto.getByText('Non l\'ho mandata.')).toBeVisible({ timeout: 20_000 });
+  expect(await app.evaluate(() => globalThis.__lette[1])).toContain(motivo);
+  expect(await app.evaluate(() => globalThis.__inviate.length)).toBe(0);
+
+  await chiedi('sì, mandala proprio così');
+  const strato = await confermaNelloStrato(app, page, { timeout: 20_000 });
+  expect((await confirmState(strato)).guardiano).toBe(motivo);
+  await aspettaConfermaPronta(strato);
+  await clickConfirm(strato, 'ok');
+  await expect.poll(() => app.evaluate(() => globalThis.__inviate.length), { timeout: 15_000 }).toBe(1);
+});
