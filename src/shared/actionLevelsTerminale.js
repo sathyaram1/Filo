@@ -5,12 +5,9 @@
   'use strict';
 
   if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');
-  if (!global.SN_LIVELLI_FONTI && typeof require === 'function') require('./actionLevelsFonti.js');
   const { cit, costoIndirizzo, questoComputer, restaSulComputer, destinatari } = global.SN_LIVELLI_COMUNI;
-  const { NOMI_SCARICATI, chiaveDiFile } = global.SN_LIVELLI_FONTI;
 
-  // Un comando che si collega a un altro computer porta nel compito testo di autore ignoto, non un file del computer.
-  // Decide urlExfil, la stessa regola del controllo delle uscite (#2293); caricato senza, un indirizzo o l'elenco dei
+  // Se un comando si collega a un altro computer lo decide urlExfil, la stessa regola del controllo delle uscite (#2293); caricato senza, un indirizzo o l'elenco dei
   // programmi di cmdClassify, e senza neanche quello ogni comando conta come uno di rete.
   function scaricaDallaRete(cmd, perimetro) {
     const X = global.SN_URL_EXFIL;
