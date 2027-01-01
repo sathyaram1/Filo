@@ -36,6 +36,7 @@ async function azioneEseguiComando(action, { sender, confirmed, daChiedere, cart
   // Le lettere di rete che il comando collega sono di Filo e continueranno a chiedere un OK (#1072.3).
   const out = await require('../unitaDiRete').comando(() => runCommand(cmd, { shell, cwd, trackCwd: true, confermato }));
   try { await Fiducia.dopoIlLancio(prima.dettaglio, { riuscito: out.code === 0 }); } catch (_) {}
+  require('../usciteDopoUnCodice').comandoFinito();
   // Il modello lo dice all'utente: quel file si ritrova nel cestino del sistema.
   if (prima.cestinati.length) out.cestinati = prima.cestinati;
   if (out.cwd) setAssistantCwd(sender, out.cwd);
