@@ -101,6 +101,7 @@ function classeDi(parole) {
     const resto = parole.slice(i + 1);
     const intera = (re) => resto.some((t) => t.split(/[:=]/).some((x) => re.test(x)));
     if (n === 'git') { const { sub } = globalThis.SN_CMD_PARTI.gitParti(parole.slice(i)); return !sub || GIT.has(sub) ? 'qui' : ''; }
+    if (SYNC_SCARICA.test(n) && resto[0] === 'sync') return 'qui';
     if (COSTRUISCONO.has(n)) return intera(INTERA) || intera(LANCIANO_ALTRI) ? '' : 'qui';
     if (QUI.has(n) || (CMDLET.test(n) && !CMDLET_NO.test(n))) return 'qui';
     if (globalThis.SN_CMD_PARTI.NOMI_RETE.has(n)) return 'sta';
