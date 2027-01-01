@@ -259,7 +259,6 @@
       }
       const azioni = typeof esiti === 'function' ? ((esiti(m) || {}).azioni || []) : [];
       const daFuori = FC().daFuoriDi([m]).length > 0;
-      if (daFuori || (Number(m.classeLetta) > 1 && classeSospetta(Number(m.classeLetta)))) { sospetto = true; sospette.add(k); }
       metti(`${testa} Filo: ${daFuori ? `(testo arrivato ${m.esterno || 'da fuori'}, non riportato)` : testoPerChiCompatta(m.text) || '(nessun testo)'}`, k, m.ts);
       for (const a of azioni) {
         if (!a || !a.type || a._auto) continue;
