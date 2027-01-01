@@ -162,7 +162,7 @@ test('un sì dato giorni dopo rilegge, e se il piano è cambiato ne aspetta un a
   c.avvii.push({ id: 'a-Discord', tipo: 'avvio', nome: 'Discord', mio: true, conosciuto: true });
   c.file.push({ id: 'c-slack', tipo: 'cache', nome: 'Slack', programma: 'Slack', peso: 2 * S.GB, parti: [] });
   const r = await Salute.sistema(id);
-  assert.equal(r.cambiato, true);
+  assert.deepEqual([r.ok, r.error, r.cambiato], [true, undefined, true]);
   assert.equal(existsSync(join(c.dir, 'jre.exe')), true);
   assert.match((await Salute.vista({ id })).testo, /^Da allora qualcosa è cambiato/);
   await (await Salute.sistema(id)).fine;
