@@ -119,6 +119,8 @@ test('«Riavvia adesso» dice cosa si chiude, si ferma alla domanda di Excel, e 
     casa = await home(app);
     await expect.poll(() => { sito = app.windows().find((w) => w.url() === url); return !!sito; }, { timeout: 20_000 }).toBe(true);
     await expect(sito.locator('#messaggio')).toHaveValue('cara zia, ti scrivo', { timeout: 15_000 });
+    await expect((await editor()).locator('#doc')).toHaveText('Nacqui a Cuneo.', { timeout: 15_000 });
+    await expect(casa.locator('#input')).toHaveValue('domani ricordami di', { timeout: 15_000 });
     await davanti(app, casa);
     await windowsFinto(app);
     await app.evaluate(async () => {
