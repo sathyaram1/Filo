@@ -466,6 +466,7 @@
           if (!a) return null;
           scrive.push({ da: '', a });
         }
+        if (siSpezza(p)) return null;
         if (p.su !== '<<<' && (LEGGONO[fam].test(mio) || cerca(q, fam, c) || (i && accorcia(q, fam)))) continue;
         if (p.su !== '<<<' && !i && (DAGLI_APPUNTI.test(mio) || (/^x(?:clip|sel)$/.test(mio) && opzioni.some((o) => /^(?:-b?ob?|-out|--output)$/.test(o)) && opzioni.every((o) => /^-|^(?:c|clip|clipboard|p|primary)$/.test(o)))) && !opzioni.some((o) => /^-d(?:isplay)?$/.test(o))) continue;
         if (i !== pezzi.length - 1) return null;
