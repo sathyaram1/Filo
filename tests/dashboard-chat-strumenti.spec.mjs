@@ -212,7 +212,7 @@ test('B —un\'azione che chiede, chiamata come strumento, apre la conferma, e i
   const page = await newtabPage(app);
   await expect(page.locator('#input')).toBeVisible();
   await configureModel(app);
-  // A Conservativo il costo 2 chiede anche a compito pulito (#530).
+  // A Prudente il costo 2 chiede.
   await livelloAutonomia(app, 'conservativo');
 
   await app.evaluate(async () => {
