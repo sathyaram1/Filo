@@ -5,8 +5,8 @@
   'use strict';
 
   const DISEGNI = {
-    ruota: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
-    ruotaSx: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+    // «Ruota» di Filo allo specchio: un foglio che gira, che accanto ad Annulla non si confonde.
+    ruotaSx: '<rect x="11.500" y="9" width="9" height="11.500" rx="1.500"/><path d="M13 4.500h-2.500a6 6 0 0 0-6 6V14"/><path d="M7.700 11.200l-3.200 3.200L2 11.200"/>',
     specchiaH: '<path d="m3 7 5 5-5 5V7"/><path d="m21 7-5 5 5 5V7"/><path d="M12 3v2M12 9v2M12 15v2M12 21v-1"/>',
     specchiaV: '<path d="m7 3 5 5 5-5H7"/><path d="m7 21 5-5 5 5H7"/><path d="M3 12h2M9 12h2M15 12h2M21 12h-1"/>',
     ritaglia: '<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>',
