@@ -12,7 +12,6 @@ della richiesta di Windows. Dopo, Filo può solo dire «fai il passo con questo 
 - «Fatto» lo dice lo stato riletto. Anche prima di cambiare un driver o il BIOS si rilegge: se non è più quello della
   proposta, ci si ferma.
 - Un dato che Windows non sa dare (255 della batteria) vale un no, come due versioni che non si confrontano.
-- Due versioni che non si confrontano valgono un no.
 
 **Perché.** Un errore qui lo paga tutto il computer.
 
