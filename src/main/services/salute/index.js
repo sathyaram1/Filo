@@ -958,6 +958,17 @@ function guardaCorrente() {
   const p = stato && stato.piani.find((x) => x.genere === 'bios' && x.stato === 'proposta' && x.manca);
   if (p) _dip.cambiata(p.id);
 }
+
+const lunga = require('./lunga')({
+  _dip, carica, salva, scrivi, proponi, spegni, riaccendi, inLavoro, impostazioni: () => normale(() => Storage().getSettings()),
+});
+// Un sì o un no scritto in chat vale per l'ultima cosa che Filo ha detto: una domanda, o il piano. `detto` e non `ts`: un
+// BIOS porta la data della sua ricerca, e un piano rimandato torna in fondo al filo più tardi.
+async function inBallo() {
+  await carica();
+  const t = await lunga.ultima();
+  return t && !stato.piani.some((p) => ['proposta', 'scelta', 'ferma'].includes(p.stato) && Math.max(p.ts, p.detto || 0) > t.detto) ? t : null;
+}
 let timer = null;
 function avvia() {
   // Nelle prove dell'app il computer è quello di chi le lancia: lì si guarda solo quando lo chiede una prova.
