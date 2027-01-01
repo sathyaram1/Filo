@@ -406,6 +406,10 @@ async function sistema(id) {
 async function lavora(p, s) {
   const { inizia } = require('../lavoriInCorso');
   const chiudi = inizia({ tipo: 'salute', chat: p.chat || null, testo: 'Sistemo il computer' });
+  const delSistema = p.piano.voci.filter((v) => SS().DEL_SISTEMA.has(v.tipo) && !passata(p, v));
+  const aspetta = async (si) => { if (!!p.attende === si) return; p.attende = si; await salva(p.id); };
+  const giro = delSistema.length ? Passi.giro(delSistema, { dip: _dip, aspetta }) : null;
+  const lasciaDormire = giro ? _dip.sveglio() : () => {};
   try {
     if (!p.prima) {
       const [d, a] = await Promise.all([_dip.disco(), _dip.avvii().catch(() => null)]);
