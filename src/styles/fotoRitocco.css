@@ -148,7 +148,7 @@
 .fa-filtro.fa-attesa canvas { visibility: hidden; }
 .fa-filtro.fa-attesa::after {
   content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%;
-  border: 2px solid var(--sn-border); border-top-color: var(--sn-accent); animation: fa-gira 0.8s linear infinite;
+  border: 2px solid var(--sn-border); border-top-color: var(--sn-accent); animation: fa-gira calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 @keyframes fa-gira { to { rotate: 360deg; } }
 .gp-widget.fa-breve { align-content: center; justify-items: start; gap: 4px; padding: 0 16px; text-align: left; font-size: 13px; }
