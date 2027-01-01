@@ -331,7 +331,7 @@ test('una pagina che non si riapre dal suo indirizzo ferma l\'aggiornamento: la 
 });
 
 test('con «Privacy massima» l\'aggiornamento aspetta se è aperto un sito da cui farebbe uscire', async ({ app, openTab, testServer }) => {
-  const cookie = (trustedSites) => app.evaluate((_e, t) => globalThis.SN_STORAGE.updateSettings({ security: { cookies: { mode: 'privacy', trustedSites: t } } }), trustedSites);
+  const cookie = (trustedSites) => app.evaluate((_e, t) => globalThis.__filoHandlers.applySettingsUpdate({ security: { cookies: { mode: 'privacy', trustedSites: t } } }), trustedSites);
   const p = await testServer.openReady(openTab, '<title>Posta</title>', { pubblico: true });
   expect(await impedimento(app)).toBe(null);
   await cookie([]);
