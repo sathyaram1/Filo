@@ -71,6 +71,16 @@
   function* ovunque(lista) {
     for (const n of comandiDi(lista)) { yield n; for (const l of listeNelle(paroleDi(n))) yield* ovunque(l); }
   }
+  // Segna chi riceve qualcosa in ingresso (`n.riceve`): dal tubo, da un suo `<` o dal blocco in cui sta. `</dev/null` è vuoto.
+  function segnaIngressi(lista, daFuori = false) {
+    for (const { tubo } of lista) {
+      tubo.forEach((n, i) => {
+        n.riceve = daFuori || i > 0 || n.rimandi.some((r) => r.op.startsWith('<') && !(r.op === '<' && testoDellaParola(r.parola) === '/dev/null'));
+        for (const l of [...listeDi(n), ...listeNelle(paroleDi(n))]) segnaIngressi(l, n.riceve);
+      });
+    }
+    return lista;
+  }
   // Se un pezzo cambia la cartella di chi lo segue: fra parentesi il cambio finisce con loro. Un nome che non si sa leggere può
   // essere un `cd`.
   const spostano = (lista) => lista.some((v) => v.tubo.some((n) => {
