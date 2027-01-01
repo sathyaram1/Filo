@@ -508,8 +508,11 @@
       timerUscita = setTimeout(() => {
         timerUscita = null;
         if (aperto && !restaAperto()) chiudi();
-      }, opzioni.uscitaMs);
+      }, subito() ? 0 : opzioni.uscitaMs);
     }
+    // Un cursore in mano esce dal pannello senza lasciarlo.
+    document.addEventListener('pointerdown', (e) => { premuto = aperto && suoi(e.target); }, true);
+    for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { premuto = false; }, true);
 
     // Un riquadro suo che si chiude sotto il puntatore fermo (Salva, Annulla) lascia sotto di lui il foglio: non è
     // un'uscita finché il puntatore non si muove (#1433.1).
