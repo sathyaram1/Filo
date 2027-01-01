@@ -196,7 +196,9 @@
     const fine = prog === 'find' ? -1 : scritte.indexOf('--');
     return scritte.some((parola, i) => {
       // Il secondo file di uniq è quello in cui scrive: un jolly qualunque può valerne due.
-      const nudo = parola.replace(/\\([\s\S])|'([^']*)'|"((?:[^"\\]|\\.)*)"/g, (_, a, b, d) => (a ?? b ?? d).replace(/[*?[{]/g, 'x'));
+      const nudo = parola.replace(/\\([\s\S])|'([^']*)'|"((?:[^"\\]|\\.)*)"/g, (_, a, b, d) => (a ?? b ?? d).replace(/[*?[{]/g, 'x'))
+        // Una variabile può essere vuota, e lasciare il jolly in testa.
+        .replace(/\$[A-Za-z_]\w*/g, '');
       if (!/[*?[]/.test(nudo)) return false;
       if (prog === 'uniq') return true;
       if (fine >= 0 && i > fine) return false;
