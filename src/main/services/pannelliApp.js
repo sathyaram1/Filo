@@ -50,7 +50,8 @@ function leggi(app) {
   return inFila(() => leggiEMigra(app));
 }
 
-// op: { op: 'posa'|'togli'|'scambia'|'rimetti'|'configura'|'migra', id, primaDi?, con?, config? }. null se la mossa non vale (elemento ignoto, già fuori).
+// op: { op: 'posa'|'togli'|'scambia'|'rimetti'|'configura'|'migra', id, primaDi?, con?, config? }; per un'app a griglia quelle di
+// mossaGriglia (src/shared/pannelliApp.js). null se la mossa non vale (elemento ignoto, già fuori).
 async function modifica(app, op) {
   if (!P() || !P().catalogo(app) || !op || typeof op !== 'object') return null;
   const esito = await inFila(async () => {
