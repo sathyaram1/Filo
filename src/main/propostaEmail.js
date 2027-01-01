@@ -531,6 +531,9 @@ class PropostaEmail {
       } else if (canale === 'proposta-email:scegli') {
         this.toccataA = Date.now();
         this._scegli('clic', Number(dati && dati.giro), Number(dati && dati.i));
+      } else if (canale === 'proposta-email:mai') {
+        this.toccataA = Date.now();
+        this._mai(dati);
       } else if (canale === 'proposta-email:menu') {
         this.toccataA = Date.now();
         this._menu(dati);
