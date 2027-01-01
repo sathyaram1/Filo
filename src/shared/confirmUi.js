@@ -560,7 +560,13 @@
     btn.title = prepara || (attesa ? 'Scorri fino in fondo per confermare' : '');
   }
 
-  function buttonRow(box) {
+  function buttonRow(box, guardiano = '') {
+    if (guardiano) {
+      const riga = global.document.createElement('div');
+      riga.className = 'sn-confirm-guardiano';
+      riga.textContent = String(guardiano);
+      box.appendChild(riga);
+    }
     const row = global.document.createElement('div');
     row.className = 'sn-confirm-row';
     box.appendChild(row);
