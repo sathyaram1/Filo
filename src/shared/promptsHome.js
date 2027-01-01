@@ -50,7 +50,7 @@
       `{\n` +
       `  "message": "<testo centro dashboard>",\n` +
       `  "suggestions": [\n` +
-      `    {"icon": "gmail", "text": "...", "action": {"type": "NAVIGA", "url": "...", "label": "..."}, "importance": 4}\n` +
+      `    {"icon": "gmail", "text": "...", "action": {"type": "NAVIGA", "url": "..."}, "importance": 4}\n` +
       `  ]\n` +
       `}\n` +
       `Suggestions può essere lista vuota se non c'è davvero nulla.`,
