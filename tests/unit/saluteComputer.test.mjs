@@ -55,7 +55,16 @@ test('«non toccare Java» lo toglie dal piano, e i numeri seguono', () => {
 test('cosa si elimina subito: le cache quando lo spazio serve, gli installatori solo se non bastano, uno zip mai', () => {
   const subito = (l, o = {}) => S.componi({ lettura: l, ...o }).voci.filter((v) => v.subito).map((v) => v.id).sort();
   assert.deepEqual(subito(lettura()), ['c1'], 'bastano le cache');
-  assert.deepEqual(subito(lettura(), { richiesti: 42 * GB }), ['c1', 'i1'], 'per 42 GB serve anche l\'installatore più grande');
+  const visto = { giudizio: giudica(lettura(), {}), richiesti: 42 * GB };
+  assert.deepEqual(subito(lettura(), visto), ['c1', 'i1'], 'per 42 GB serve anche l\'installatore più grande');
+  // Ciò che non torna più non si elimina: se nessuno ha detto che si riscarica, o se è di una versione superata.
+  assert.deepEqual(subito(lettura(), { richiesti: 42 * GB }), ['c1'], 'nessuno ha giudicato');
+  const vecchio = lettura({ file: lettura().file.map((v) => (v.id === 'i1' ? { ...v, superata: true } : v)) });
+  assert.deepEqual(subito(vecchio, visto), ['c1', 'i2'], 'di una versione superata');
+  assert.deepEqual(subito(lettura(), { ...visto, eliminabili: ['c1'] }), ['c1'], 'il sì l\'ha letto in custodia');
+  // Le righe dicono quale si elimina e quale torna.
+  const g = S.gruppi(S.componi({ lettura: lettura(), ...visto }).voci).find((x) => x.tipo === 'installatore');
+  assert.deepEqual(g.righe.map((r) => [r.id, r.motivo]), [['i1', 'si elimina, si riscarica'], ['i2', 'si rimette']]);
   const largo = lettura({ disco: { liberi: 300 * GB, totali: 476 * GB } });
   assert.deepEqual(subito(largo), []);
   assert.equal(S.componi({ lettura: largo }).voci.some((v) => v.tipo === 'cache'), false, 'col disco largo le cache non si toccano');
