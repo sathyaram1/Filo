@@ -162,9 +162,14 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
     if (tipo === 'accessi' && nuova.password !== undefined && nuova.password !== c.password) cestina(d, tipo, { ...c, id: nuovoId() });
   };
 
-  // La password diversa che aveva l'altro browser sta accanto alla voce (`altra`); scelta quella, non è più un'altra.
-  const senzaDoppione = (v) => {
-    if (v.altra && v.altra.password === v.password) delete v.altra;
+  // Le password diverse che avevano gli altri browser stanno accanto alla voce (`altre`: { id, password, da, quando });
+  // scritta una di quelle, non è più un'altra. `da` sulla voce: da dove viene quella in uso, '' se è di Filo.
+  const riscritta = (c, nuova) => {
+    const v = { ...c, ...nuova, modificato: ora() };
+    if (v.password === c.password) return v;
+    delete v.da;
+    if (v.altre) v.altre = v.altre.filter((a) => a.password !== v.password);
+    if (v.altre && !v.altre.length) delete v.altre;
     return v;
   };
 
