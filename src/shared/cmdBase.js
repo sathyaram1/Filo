@@ -408,6 +408,6 @@
     treeUscita, opzioneLunga, uniqUscita, LEVEL2, PS_READ, PS_PIPE_ONLY, eWhereExe, qualeWhere, SENZA_CONTESTO,
     segmentIsRead, sequenzaDiTubi, DANGEROUS_FLAG_RE, LUNGHE_PERICOLOSE, lungaPericolosa, ROBOCOPY_DESTRUCTIVE_RE,
     tokens, unquote, dequote, nomeProgramma, programOf, isBareName, subcommandOf, SEGNI_SEPARATORI, stringheChiuse, mascheraSeparatori,
-    rimettiSeparatori, nomeConSpazi,
+    rimettiSeparatori, nomeConSpazi, LINGUAGGI, eInterprete, shellInterna,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
