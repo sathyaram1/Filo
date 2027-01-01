@@ -349,7 +349,7 @@
     powershell: /^(?:get-content|gc|cat|type|get-item|gi|test-path|echo|write-output|write-host)$/,
   };
   const DAGLI_APPUNTI = /^(?:pbpaste|get-clipboard|gcb|wl-paste)$/;
-  const TOLGONO = /^(?:rm|rmdir|unlink|shred|trash|trash-put|del|erase|rd|remove-item|ri)$/;
+  const NON_COPIANO = /^(?:chmod|touch|rm|rmdir|unlink|shred|trash|trash-put|del|erase|rd|remove-item|ri)$/;
   const APRONO = /^(?:xdg-open|open|start|ii|invoke-item|notepad|explorer)$/;
   const SPOSTANO = {
     posix: /^(?:mv|cp)$/, cmd: /^(?:copy|move|ren|rename)$/,
