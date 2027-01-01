@@ -250,7 +250,13 @@ async function cache(processi, { piattaforma = process.platform, R = radici() } 
 
 // ── L'ultimo controllo, e il gesto ──────────────────────────────────────────
 // Il piano può essere di ore o di giorni prima: qui si riguarda il disco, voce per voce. '' se si può, o la causa.
+const PESANTI = new Set(['disco', 'modello', 'resto']);
 async function ricontrolla(v, { processi = [], programmi = null, adesso = Date.now() } = {}) {
+  if (v.tipo === 'doppi') return '';
+  if (PESANTI.has(v.tipo)) {
+    const x = await pesaCartella(v.percorso);
+    return x && Math.round(x.m) === Math.round(v.m) && !(await inGit(v.percorso)) ? '' : 'cambiato';
+  }
   if (v.tipo === 'cache') return !notaDi(v) ? 'cambiato' : aperto(notaDi(v).processi, processi) ? 'aperto' : '';
   if (v.tipo === 'temporaneo') return '';
   if (!(v.tipo === 'zip' ? /\.zip$/i : /\.(exe|msi)$/i).test(v.percorso || '')) return 'cambiato';
