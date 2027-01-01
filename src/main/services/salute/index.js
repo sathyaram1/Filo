@@ -492,12 +492,15 @@ async function controlla() {
     if (!cfg.acceso) return 'spenta';
     const { finita } = await _dip.intervista();
     if (!finita) {
-      if (!s.letta && !inAttesa) inAttesa = await guarda();
+      // `daDire` resta scritto: a Filo chiuso a metà intervista la lettura si perde, la promessa di dirlo no.
+      if (!s.letta && !inAttesa) { s.daDire = true; inAttesa = await guarda(); }
       return 'intervista';
     }
-    if (inAttesa) {
+    if (inAttesa || s.daDire) {
       const l = inAttesa;
       inAttesa = null;
+      s.daDire = false;
+      await salva();
       return (await proponi({ lettura: l })).esito;
     }
     if (s.letta && _dip.adesso() - s.letta < cfg.ogniGiorni * GIORNO) return 'attesa';
