@@ -126,7 +126,7 @@ async function eseguiAzioneFilo(action, {
   const preparata = await TabellaAzioni.prepara(TABELLA, 'prepara', type, action, opzioni);
   if (preparata) return preparata;
 
-  // Il registro dà costo, campo, freno tolto e segreti (src/shared/actionLevels.js), mai l'LLM.
+  // Il registro dà costo, freno tolto e segreti (src/shared/actionLevels.js), mai l'LLM.
   const Levels = globalThis.SN_ACTION_LEVELS;
   let impostazioni = {};
   try { impostazioni = await Storage.getSettings(); } catch (_) {}
