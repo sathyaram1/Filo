@@ -371,6 +371,7 @@ async function negatoAllOsservatore(action, { chatId = null, turnoDellUtente = f
   if (!['OSSERVA_SCHEDA', 'IMPOSTA_PREFERENZA', 'ANNULLA_CAMBIO', 'PULSANTE_PREFERENZE'].includes(type)) return '';
   if (!(await daOsservatore({ chatId, turnoDellUtente }))) return '';
   if (type === 'OSSERVA_SCHEDA') return 'un messaggio arrivato in una scheda osservata non accende né spegne l\'osservazione: lo fa solo l\'utente';
+  if (globalThis.SN_PULSANTI_PREFERENZE?.pulsanteDi(action) === 'porta_password') return 'un messaggio arrivato in una scheda osservata non fa portare qui le password: lo chiede solo l\'utente';
   try {
     if (!(await frenaLOsservazione(action, type))) return '';
   } catch (_) { /* non si sa giudicare: vale come un freno toccato */ }

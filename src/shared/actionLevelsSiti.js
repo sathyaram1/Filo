@@ -38,8 +38,7 @@
     }
     if (b.genere === 'invio' && b.verbo) return [b.verbo, ...dove, ...(cosa ? [' premendo ', cosa] : []), ...destinatari().parti(b.destinatari)];
     if (b.genere === 'invio') return ['Inviare', ...dove, ...(cosa ? [' con ', cosa] : []), ...destinatari().parti(b.destinatari), '\n\nIl sito riceve quello che c\'è nel modulo.'];
-    const ignoto = b.genere === 'ignoto' ? ['\n\nNon riconosco questo pulsante: non so dire cosa fa.'] : [];
-    return cosa || ignoto.length ? ['Cliccare ', cosa || 'un pulsante senza scritta', ...dove, ...ignoto] : 'Cliccare in una pagina';
+    return cosa ? ['Cliccare ', cosa, ...dove] : 'Cliccare in una pagina';
   }
 
   // Il costo che le regole della pagina danno all'elemento; senza, 0: il motore non clicca niente che costi.
@@ -47,6 +46,7 @@
     const b = a && a._bersaglio;
     return b && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 4 ? b.costo : 0;
   }
+  const bersaglioIncerto = (a) => !!(a && a._bersaglio && a._bersaglio.incerto);
   function fattiDelBersaglio(a) {
     const b = (a && a._bersaglio) || {};
     return [
@@ -329,8 +329,8 @@
       describe: (a) => (alOriginale(a) ? 'Rimettere la pagina nella sua lingua originale' : 'Tradurre la pagina in italiano'),
     },
     // #575, #1656 — dentro una pagina: leggere e navigare partono liberi a ogni livello; il costo di un clic lo leggono le
-    // regole fisse sulla pagina (src/shared/agirePagina.js, in `_bersaglio`, scritto solo dal main). Un pulsante che non
-    // riconoscono vale 3, e lo rivede il guardiano con quello che il motore sa (`fatti`).
+    // regole fisse sulla pagina (`_bersaglio`, scritto solo dal main in azioni/pagina.js): i costi stanno in agirePagina.js.
+    // Dove dalla scritta non si sa quanto è grave (`incerto`) lo rivede il guardiano, con quello che il motore sa (`fatti`).
     ELEMENTI_PAGINA: {
       costo: 0,
       // Guardare comprende scorrere (`verso`) e aspettare che compaia un testo (`cerca`): tutte letture.
@@ -339,7 +339,7 @@
     },
     CLICCA: {
       costo: (a) => costoDelBersaglio(a),
-      ignota: (a) => !!(a && a._bersaglio && a._bersaglio.genere === 'ignoto'),
+      ignota: bersaglioIncerto,
       fatti: fattiDelBersaglio,
       destinatari: (a) => a && a._bersaglio && a._bersaglio.destinatari,
       describe: descriviClic,
@@ -349,8 +349,10 @@
       },
     },
     SCRIVI_NELLA_PAGINA: {
-      // Il sito legge il campo mentre si scrive; una scelta che manda appena cambia costa come un invio.
+      // Il sito legge il campo mentre si scrive; una scelta che manda appena cambia, o un interruttore che Filo non
+      // riconosce, costa come il clic.
       costo: (a) => Math.max(2, costoDelBersaglio(a)),
+      ignota: bersaglioIncerto,
       fatti: fattiDelBersaglio,
       // Quello che Filo scrive in un campo lo legge il sito: passa dalla porta delle uscite come ogni testo che esce.
       uscita: (a) => String((a && (a.testo ?? a.text)) ?? ''),

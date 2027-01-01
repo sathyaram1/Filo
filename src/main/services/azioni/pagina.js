@@ -89,6 +89,8 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
   const A = R();
   const sito = A.sitoDi(s.url);
   const etichetta = String((r.tratti && r.tratti.testo) || '').slice(0, 80);
+  // Quello che il guardiano deve sapere per dire quanto è grave.
+  const incerto = (g) => (A.gravitaIncerta(g) ? { incerto: true, modulo: !!r.tratti.modulo, prezzi: r.tratti.prezzi || [], carta: A.chiedePagamento(r.tratti) } : {});
   // Se il pulsante è un altro lo ferma e lo racconta l'esecuzione: rifare la domanda qui proporrebbe un'azione che
   // nessuno ha chiesto.
   const confronta = (b) => {
@@ -106,18 +108,14 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
     // Una scelta che il sito manda appena cambia è un invio: chiede come il pulsante che invia.
     // Una casella fuori da un modulo Filo non sa cosa accende: chiede anche lei.
     const invia = A.sceltaCheInvia(r.tratti);
-    action._bersaglio = invia ? { genere: invia.genere, costo: invia.costo, etichetta, sito, scelta: true, ...(invia.verbo ? { verbo: invia.verbo } : {}) }
+    action._bersaglio = invia ? { genere: invia.genere, costo: invia.costo, etichetta, sito, scelta: true, ...(invia.verbo ? { verbo: invia.verbo } : {}), ...incerto(invia) }
       : { genere: 'scrivi', costo: 0, etichetta, sito };
     confronta(action._bersaglio);
     return null;
   }
   const g = r.giudizio || { genere: 'naviga', costo: 0 };
-  // `massimo`: oltre, il motore non clicca. Un pulsante che le regole non riconoscono vale 3 e lo rivede il guardiano, coi
-  // fatti che il motore ha visto.
-  const ignoto = g.perche === 'ignoto' || g.perche === 'cancella';
   action._bersaglio = {
-    genere: ignoto ? 'ignoto' : g.genere, costo: ignoto ? 3 : g.costo, massimo: g.costo, etichetta, sito,
-    ...(ignoto ? { modulo: !!r.tratti.modulo, prezzi: r.tratti.prezzi || [], carta: A.chiedePagamento(r.tratti) } : {}),
+    genere: g.genere, costo: g.costo, etichetta, sito, ...(g.verbo ? { verbo: g.verbo } : {}), ...(g.perche === 'consenso' ? { consenso: true } : {}), ...incerto(g),
   };
   if (g.genere === 'invio' && r.tratti.destinatari) action._bersaglio.destinatari = r.tratti.destinatari;
   if (g.genere === 'acquisto') {
@@ -205,7 +203,8 @@ async function azioneClicca(action, ctx) {
   const s = await schedaPerAgire(action, ctx);
   if (s.errore) return senzaScheda(s);
   const b = action._bersaglio || null;
-  let costoMax = b && Number.isInteger(b.massimo) ? b.massimo : 0;
+  let costoMax = b && Number.isInteger(b.costo) ? b.costo : 0;
+  const visto = ctx.visto || null;
   // Al sì vale quello che la domanda ha mostrato: un clic che adesso costa di più, o un importo cambiato, non parte.
   if (ctx.confirmed) {
     costoMax = visto ? visto.costo : 0;

@@ -71,7 +71,7 @@ test('mettere nel carrello costa 1; leggere e navigare costano 0', () => {
 
 test('#3783 un pulsante che Filo non riconosce chiede; ciò che agisce verso altri pesa come un invio, in ogni lingua principale', () => {
   for (const s of ['Procedi', 'OK', 'Accetta', 'Consenti', 'Freischalten', 'Chiudi account', 'Mostra a tutti', 'Leggi e accetta', 'Vai online', '+', '', 'Übernehmen']) {
-    assert.deepEqual([A.classifica(bottone(s)).genere, A.classifica(bottone(s)).costo], ['ignoto', 2], s || 'senza scritta');
+    assert.deepEqual([A.classifica(bottone(s)).genere, A.classifica(bottone(s)).costo], ['ignoto', 3], s || 'senza scritta');
   }
   for (const [s, verbo] of [['Autorizza', 'Autorizzare'], ['Authorize app', 'Autorizzare'], ['Freigeben', 'Autorizzare'], ['Trasferisci', 'Trasferire'], ['Überweisen', 'Trasferire'],
     ['Condividi', 'Condividere'], ['Partager', 'Condividere'], ['Approva', 'Approvare'], ['Aprobar', 'Approvare'], ['Disattiva', 'Disattivare'], ['Turn off', 'Disattivare'],
@@ -110,16 +110,16 @@ test('#3783 un interruttore o una casella fuori da un modulo chiede, premuto o c
   assert.equal(A.classifica(bottone('Notifiche', { ruolo: 'switch' })).genere, 'ignoto');
   assert.equal(A.classifica(bottone('Mostra il profilo', { ruolo: 'switch' })).genere, 'ignoto', 'un interruttore non è innocuo per la sua scritta');
   const casella = { ...bottone('Notifiche'), tag: 'input', tipo: 'checkbox', campo: campo('checkbox') };
-  assert.equal(A.classifica(casella).costo, 2);
+  assert.equal(A.classifica(casella).costo, 3);
   assert.equal(A.sceltaCheInvia(casella).genere, 'ignoto');
   assert.equal(A.sceltaCheInvia({ ...casella, testo: 'Condividi la posizione' }).costo, 3);
   const opzione = (testo) => ({ ...bottone(testo), tag: 'input', tipo: 'radio', campo: campo('radio') });
   assert.equal(A.sceltaCheInvia(opzione('Condividi con tutti')).costo, 3, 'un\'opzione che agisce chiede anche scelta scrivendo');
   assert.equal(A.sceltaCheInvia(opzione('Solo io')), null);
   assert.equal(A.sceltaCheInvia({ ...casella, modulo: { metodo: 'get', ruolo: 'search', campi: [] } }), null, 'un filtro di una ricerca resta libero');
-  assert.equal(L.costoFor({ type: 'SCRIVI_NELLA_PAGINA', elemento: 1, testo: 'sì', _bersaglio: { genere: 'ignoto', costo: 2, scelta: true } }), 2);
+  assert.equal(L.costoFor({ type: 'SCRIVI_NELLA_PAGINA', elemento: 1, testo: 'sì', _bersaglio: { genere: 'ignoto', costo: 3, scelta: true } }), 3);
   const consenso = { url: 'https://login.example/oauth2/authorize?client_id=1&scope=mail' };
-  for (const s of ['Consenti', 'Continua', 'Accetta', '']) assert.deepEqual([A.classifica(bottone(s, consenso)).genere, A.classifica(bottone(s, consenso)).costo], ['accesso', 3], s);
+  for (const s of ['Consenti', 'Continua', 'Accetta', '']) assert.deepEqual([A.classifica(bottone(s, consenso)).genere, A.classifica(bottone(s, consenso)).costo], ['accesso', 4], s);
   for (const s of ['Annulla', 'Mostra dettagli']) for (const valore of ['', s]) assert.equal(A.classifica(bottone(s, { ...consenso, valore })).costo, 0, s);
   assert.match(L.describe({ type: 'CLICCA', _bersaglio: { genere: 'ignoto', costo: 2, etichetta: 'Freischalten', sito: 'portale.example' } }), /Non so cosa fa questo pulsante: .*Freischalten.*portale\.example/);
   assert.match(L.describe({ type: 'CLICCA', _bersaglio: { genere: 'ignoto', costo: 2, etichetta: '', sito: 'portale.example' } }), /un pulsante senza scritta su .*portale\.example/);
@@ -205,7 +205,9 @@ test('accedere costa 3: la scritta, il modulo con la password, il link di Google
 test('basta un segnale per l\'acquisto: campi della carta, riquadro di pagamento, pagina di pagamento dei negozi grandi', () => {
   const carta = { metodo: 'post', azione: '', ruolo: '', campi: [campo('text', { auto: 'cc-number' }), campo('text', { nome: 'cvc' })] };
   assert.equal(A.classifica(bottone('Continua', { inviaModulo: true, modulo: carta })).costo, 4);
-  assert.equal(A.classifica(bottone('Invia', { riquadri: ['https://js.stripe.com/v3/elements-inner-card.html'] })).genere, 'acquisto');
+  const riquadri = ['https://js.stripe.com/v3/elements-inner-card.html'];
+  for (const s of ['Invia', 'Autorizza', 'Approva']) assert.equal(A.classifica(bottone(s, { riquadri })).genere, 'acquisto', s);
+  assert.equal(A.classifica(bottone('Condividi', { riquadri })).genere, 'invio');
   for (const url of ['https://www.amazon.it/gp/buy/spc/handlers/display.html', 'https://www.paypal.com/checkoutnow?token=1',
     'https://checkout.stripe.com/c/pay/cs_1', 'https://negozio.example/checkouts/abc', 'https://www.zalando.it/checkout/confirm']) {
     assert.equal(A.paginaDiPagamento(url), true, url);
