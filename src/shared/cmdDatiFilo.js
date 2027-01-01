@@ -190,8 +190,9 @@
     const r = typeof posti === 'string' ? [] : posti.map(cartellaDa).filter((x) => x && !x.rete && !x.provider);
     if (!r.length) return null;
     let certa = false;
-    // Dentro un ciclo o una condizione il `cd` può non partire.
-    try { certa = !c.aTratti && r.length === 1 && typeof c.esiste === 'function' && c.esiste(assolutoDi(r[0], c)) === 'cartella'; } catch (_) { certa = false; }
+    // In sh e bash con due cartelle, o con un'opzione che non c'è, il `cd` non si muove.
+    const scritto = !P.shellPosix(c) || parole.slice(1).filter((t) => !/^-(?:-|[LPe@]+)?$/.test(t)).length === 1;
+    try { certa = scritto && r.length === 1 && typeof c.esiste === 'function' && c.esiste(assolutoDi(r[0], c)) === 'cartella'; } catch (_) { certa = false; }
     return { cands: r.map((cwd) => ({ ...c, cwd })), certa };
   }
 
