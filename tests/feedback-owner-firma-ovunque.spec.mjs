@@ -1,6 +1,6 @@
 // #953 — quello che parte dalla copia dell'owner porta la sua prova anche quando non lo scrive nel riquadro: la
-// segnalazione che Filo scrive in chat e lui conferma parte col suo nome (owner:filo:chat) se Filo non ha letto testo di
-// altri, quella automatica col nome di Filo e la sua prova, la riapertura dalla bacheca come la sua. Mai anonimo.
+// segnalazione che Filo scrive in chat e lui conferma, e quella automatica, col nome di Filo e la sua prova; la riapertura
+// dalla bacheca come la sua. Mai anonimo.
 // Finti: l'accesso Google e la rete; coda, conferma, chat e bacheca sono quelle vere.
 
 import { test, expect } from './fixtures/electron.mjs';
