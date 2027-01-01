@@ -234,6 +234,7 @@
   // WebContentsView native, stilizzato come il menu tasto destro.
   // Dove aprire il prossimo menu quando lo chiede la barra laterale: accanto alla sua icona.
   let ancoraMenu = null;
+  let ultimoMenu = { x: 0, y: 0 };
   function showNativeMenu(btn, entries, opzioni) {
     const r = btn.getBoundingClientRect();
     let x = Math.round(r.left);
