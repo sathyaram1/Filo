@@ -20,7 +20,6 @@
   const REGISTRY = {
     POSTA_MEMORIA: {
       costo: 0,
-      fonte: fonteLetta,
       describe: (a) => (a && a.query ? ['Cercare ', cit(String(a.query).slice(0, 120)), ' nella memoria della posta'] : 'Guardare la memoria della posta'),
     },
     // Le mail restano dove sono: si aggiungono riassunti che si cancellano, e il costo è di chi lo chiede.
@@ -31,19 +30,16 @@
     },
     POSTA_ELENCO: {
       costo: 0,
-      fonte: fonteLetta,
       describe: () => 'Leggere l\'elenco della posta in arrivo dalla scheda di Gmail',
     },
     POSTA_CERCA: {
       costo: 0,
-      fonte: fonteLetta,
       // La ricerca la legge Google: passa dalla porta delle uscite come ogni testo che esce.
       uscita: (a) => String((a && a.query) ?? ''),
       describe: (a) => ['Cercare nella posta di Gmail ', cit(String((a && a.query) || '').slice(0, 120))],
     },
     POSTA_LEGGI: {
       costo: 0,
-      fonte: fonteLetta,
       describe: () => 'Leggere un messaggio dalla scheda di Gmail',
     },
     // Una bozza non inviata si scarta con un clic: Invia lo preme sempre l'utente.
