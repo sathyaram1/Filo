@@ -142,7 +142,7 @@
         return { spazio: 'Guardare chi ha preso spazio sul disco', trovati: 'Rileggere cosa ho trovato nel computer', leggi_tutto: 'Leggere tutto il disco', guarda: 'Guardare come sta il computer', stato: 'Leggere cosa ho sistemato nel computer', ferma: 'Fermare la sistemazione del computer', annulla: 'Rimettere il computer com\'era', no: 'Lasciare il computer com\'è' }[op] || 'La salute del computer';
       },
       describeDone: (a) => ({
-        guarda: 'Guardato il computer', stato: 'Riletto cosa ho sistemato', lascia: 'Piano aggiornato', riammetti: 'Piano aggiornato', sistema: 'Sistemo il computer', ferma: 'Mi fermo', annulla: 'Computer rimesso com\'era', rimetti: 'Rimesso al suo posto', no: 'Computer lasciato com\'è',
+        spazio: 'Guardo chi ha preso spazio', trovati: 'Riletto cosa ho trovato', leggi_tutto: 'Leggo tutto il disco', guarda: 'Guardato il computer', stato: 'Riletto cosa ho sistemato', lascia: 'Piano aggiornato', riammetti: 'Piano aggiornato', sistema: 'Sistemo il computer', ferma: 'Mi fermo', annulla: 'Computer rimesso com\'era', rimetti: 'Rimesso al suo posto', no: 'Computer lasciato com\'è',
       }[String((a && a.operazione) || '')] || 'La salute del computer'),
     },
     BLUETOOTH: {
