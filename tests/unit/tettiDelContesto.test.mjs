@@ -1,5 +1,4 @@
-// I tetti di SPEC-CONTESTO § Le costanti per chi scrive Filo: 8.500 token per la parte fissa della chat e 8.800 per gli
-// strumenti, perché il prompt non ricresca in silenzio (+11.000 token fra il 25/09 e il 07/10).
+// I tetti di SPEC-CONTESTO § Le costanti: la richiesta intera della chat, la sua parte fissa e i suoi strumenti.
 // La stima è quella della chat (SN_FILO_CONTESTO.stimaToken), tarata qui sotto sul contatore di Anthropic (#2473).
 
 import { test } from 'node:test';
