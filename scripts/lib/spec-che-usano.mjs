@@ -7,10 +7,15 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cambiatiSoloNeiCommenti } from './solo-commenti.mjs';
-import { ORDINE, SI_LANCIA, blocchiDelDiff, primaILegati, proveDelCambio } from './mappaProve.mjs';
+import { ORDINE, SI_LANCIA, blocchiDelDiff, piuVicine, proveDelCambio } from './mappaProve.mjs';
 import { cambiDelDiff, git, sorgenteDellaMappa } from './mappaDelRamo.mjs';
+import { minutiDelloSpec } from './tetto-controlli.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+// Quanto durano al più, circa, le prove di un finish:check: senza, su una mappa piena un lavoro su quattro ne pagava oltre
+// 140 minuti. Quello che resta fuori lo trova poco dopo la suite su main, che prova tutto.
+export const MINUTI_DI_PROVE = 20;
 
 // Per file cambiato, contando insieme nome e uso. A 20-30 secondi l'uno, 25 spec sono una decina di minuti; le aree più larghe (103 spec manage-*, 37 dashboard-*) arrivavano all'ora, pagata da chi scrive, corregge e verifica.
 export const SOGLIA_AREA = 25;
