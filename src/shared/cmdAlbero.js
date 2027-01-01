@@ -671,7 +671,6 @@
 
   // Di queste il testo in ingresso è un messaggio o una modifica, e un linguaggio non è una riga di shell.
   const GIT_COL_TESTO = new Set(['commit', 'tag', 'notes', 'merge', 'apply', 'am']);
-  const LINGUAGGI = /^(?:python[\d.]*|py|node|nodejs|deno|bun|perl|ruby|php|osascript|[gmn]?awk)$/;
   // I comandi di ogni lettura della riga, per chi cerca dove vanno in rete (cmdPezzi.js): { c, pezzi }, coi campi che dice lì.
   // `codice`: la riga è il testo dato a un linguaggio.
   function pezziPosix(cmd, c, codice) {
