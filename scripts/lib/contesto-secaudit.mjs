@@ -48,6 +48,14 @@ function soloFile(x) {
   return { app: x.app, server: x.server, gesto: x.gesto };
 }
 
+// La manda il server solo se l'owner l'ha scritta o dichiarata fidata, e nessuno l'ha cambiata dopo (fidatoDallOwner.js).
+function richiesta(x) {
+  if (!oggetto(x) || typeof x.testo !== 'string' || !x.testo.trim() || typeof x.titolo !== 'string') return null;
+  const codice = codiceNuovo(x.titolo, x.testo);
+  const busta = (nome, testo) => inBusta(`${nome} della richiesta che l'owner ha deciso`, testo, codice);
+  return { ...(x.titolo.trim() ? { titolo: busta('Titolo', x.titolo) } : {}), testo: busta('Testo', x.testo) };
+}
+
 // Le calcola il server (origineDelLavoro.js): un valore che non è fra questi vale `altro`, mai di più.
 export const ORIGINI = Object.freeze(['owner', 'manutentore', 'altro']);
 
