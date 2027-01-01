@@ -258,7 +258,7 @@
       const p = sess.peso();
       const r = await domanda(global.SN_CONST.ACTIONS.PHOTO_EDIT, {
         dataUrl: await vedi(foto.bitmap, s0), richiesta, prima, fatti,
-        situazione: situazione({ foto, stato: s0, dati: noto.dati, limite: noto.limite, peso: p ? p.byte : M().eOriginale(s0) ? foto.blob.size : 0 }),
+        situazione: situazione({ foto, stato: s0, dati: noto.dati, limite: noto.limite, barra: noto.barra, peso: p ? p.byte : M().eOriginale(s0) ? foto.blob.size : 0 }),
       });
       if (fermo()) return { ok: true, fermata: true, risposta, fatti };
       if (!r.ok) return { ...r, fatti };
