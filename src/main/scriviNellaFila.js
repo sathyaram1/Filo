@@ -21,6 +21,7 @@ const coord = (v) => Math.max(-10000, Math.min(10000, Math.round(Number(v) || 0)
 const testoDi = (v) => (typeof v === 'string' ? v : '').replace(/[\r\n]+/g, ' ');
 const chiaveFrame = (f) => (f ? `${f.processId}:${f.routingId}` : '');
 const Nav = () => globalThis.SN_URL_NAV;
+const nomeIntero = (d) => (d.host ? `${d.nome} · ${d.host}` : d.nome);
 
 // Il carattere che il tasto scrive, o ''. AltGr (e Opzione su Mac) scrivono un simbolo, Ctrl e Cmd no.
 function carattere(i) {
