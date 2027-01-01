@@ -239,7 +239,8 @@ export function provaTestNuovi({ root, base, head, prove = PROVE_APP, moduli = [
 export function testoDellaProva(p, etichetta = '') {
   const testa = etichetta ? `${etichetta}: ` : '';
   if (!p || !Array.isArray(p.casi)) return `${testa}prova dei test nuovi non fatta`;
-  if (!p.casi.length) return `${testa}nessun caso di prova nuovo o cambiato nel ramo`;
+  const indietro = Array.isArray(p.nonProvati) && p.nonProvati.length ? `File non provati (${p.nonProvati.length}), finito il tempo: ${p.nonProvati.join(', ')}` : '';
+  if (!p.casi.length) return `${testa}${indietro || 'nessun caso di prova nuovo o cambiato nel ramo'}`;
   const righe = p.casi.map((c) => {
     const s = globalThis.SN_CONSEGNA.casoSegnalato(c);
     const segno = s ? `  ${s.toUpperCase()}` : '';
