@@ -119,7 +119,7 @@ async function esporta({ driver, browser, lancia, salvaIn, arrivato, segnale, pa
   if (comando.stato && comando.stato.abilitato === false) return fine('vietato');
   const aperte = new Set(((await finestre()) || []).map((x) => x.id));
   passo('conferma');
-  if (!await mani.esporta(f, comando)) return fine('guidata');
+  if (!await mani.esporta(f, comando)) return fine('guidata', { sullaPagina: true });
   premuto = true;
 
   let vista = 0; let sparita = 0; let senzaFinestra = 0; let salvato = 0; let provati = 0;
