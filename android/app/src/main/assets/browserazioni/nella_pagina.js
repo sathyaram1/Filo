@@ -17,9 +17,14 @@ const MESSAGGIO = /\b(messaggi[oa]?|message|email|mail|commento|comment)\b/;
 // Un link che conferma o manda fa partire qualcosa col solo aprirsi.
 const LINK_CHE_FA = /^(conferma(re)?|confirm|invia|send|submit|attiva|activate)\b/;
 
-// Ciò che di sicuro guarda o si sposta lo dice la regola del PC (R.soloVista), e un nome che non sta lì chiede. Qui resta ciò
-// che si giudica solo dal posto. Queste scritte non dicono cosa fanno: può essere il passo dopo, o l'ultimo.
-const AVANTI = new RegExp(`^((vai |go )?(avanti|successiv[ao]|seguente|prossim[ao]|proxim[ao]|forward|nachste[rsn]?)|vai|go|procedi|ok|okay|ho capito|capito|got it|applica|scegli|seleziona|select|choose|${R.SI_SCEGLIE}( .*)?)$`);
+// Ciò che di sicuro guarda o si sposta lo dicono la regola del PC (R.soloVista) e i nomi interi che il telefono usa anche nelle
+// app (lavoro/nomi_che_spostano.json, davanti a questo per mano di NellaPagina.kt). Un nome che non sta lì chiede. I nomi che
+// contano solo per come cominciano li giudica la regola del PC, che guarda anche il resto: «Mostra a tutti» chiede.
+const nomi = (gruppo) => NOMI_CHE_SPOSTANO[gruppo].join('|').replace(/<([A-Z_]+)>/g, (_, parte) => NOMI_CHE_SPOSTANO.parti[parte]);
+const SI_SPOSTA = new RegExp(`^(${nomi('intere')})$`);
+const UNA_MISURA = new RegExp(`^(${nomi('misure')})$`);
+// Queste scritte non dicono cosa fanno: può essere il passo dopo, o l'ultimo. Lo si giudica dal posto.
+const AVANTI = new RegExp(`^(${nomi('avanti')}|(vai |go )?(avanti|successiv[ao]|seguente|prossim[ao]|proxim[ao]|forward|nachste[rsn]?)|go|${R.SI_SCEGLIE}( .*)?)$`);
 // Lì una scritta generica risponde a qualcosa che sta per succedere.
 const STA_PER = /\b(verra|verranno|sara|saranno|vuoi|stai per|sei sicur[oa]|confermi|si rinnova|will be|do you want|you are about|you're about|are you sure|renews)\b/;
 const DIALOGO = '[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog';
