@@ -45,14 +45,17 @@ function sullaPagina(nodi, browser) {
   return !!b && senzaSchema(b.valore) === senzaSchema(browser.pagina);
 }
 
-/** Il comando dell'esportazione: un pulsante solo, dentro il documento, con quell'id o quel nome esatto. */
+/** Il comando dell'esportazione: un pulsante solo, dentro il documento, con quell'id o quel nome esatto. Se non c'è:
+ *  'senzaTasto' se la pagina ha solo i comandi vicini, 'cambiato' se ne ha uno sconosciuto (può essere lui, rinominato). */
 function comandoEsporta(nodi) {
   const nelDocumento = dentro(nodi, 'documento');
   const tasti = nodi.filter((n) => n.ruolo === 'pulsante' && nelDocumento(n));
+  const e = (n, id, nomi) => n.idAutomazione === id || nomi.has(piatto(n.nome));
   const perId = tasti.filter((n) => n.idAutomazione === ID_ESPORTA);
   const l = perId.length ? perId : tasti.filter((n) => NOMI_ESPORTA.has(piatto(n.nome)));
   if (l.length === 1) return l[0];
-  return !l.length && tasti.some((n) => n.idAutomazione === ID_IMPORTA || NOMI_IMPORTA.has(piatto(n.nome))) ? 'vuoto' : null;
+  if (l.length || !tasti.some((n) => e(n, ID_IMPORTA, NOMI_IMPORTA))) return null;
+  return tasti.every((n) => e(n, ID_IMPORTA, NOMI_IMPORTA) || e(n, ID_ELIMINA, NOMI_ELIMINA)) ? 'senzaTasto' : 'cambiato';
 }
 
 function salvaCon(nodi) {
