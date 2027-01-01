@@ -71,12 +71,14 @@
   function* ovunque(lista) {
     for (const n of comandiDi(lista)) { yield n; for (const l of listeNelle(paroleDi(n))) yield* ovunque(l); }
   }
-  // Un nome che non si sa leggere può essere un `cd`.
-  const spostano = (lista) => [...comandiDi(lista)].some((n) => {
-    if (n.tipo !== 'semplice' || !n.parole.length) return false;
+  // Se un pezzo cambia la cartella di chi lo segue: fra parentesi il cambio finisce con loro. Un nome che non si sa leggere può
+  // essere un `cd`.
+  const spostano = (lista) => lista.some((v) => v.tubo.some((n) => {
+    if (n.tipo !== 'semplice') return !n.sotto && listeDi(n).some(spostano);
+    if (!n.parole.length) return false;
     const nome = testoDellaParola(n.parole[0]);
     return nome === null || SPOSTAMENTI.has(nome.toLowerCase());
-  });
+  }));
   // Le variabili che un ciclo o un ramo può assegnare: dopo, il loro valore dipende da cosa è girato.
   function dimentica(liste, st) {
     for (const l of liste) for (const n of comandiDi(l)) { for (const a of n.assegna || []) st.valori.set(a.nome, null); if (n.tipo === 'per') st.valori.set(n.nome, null); }
