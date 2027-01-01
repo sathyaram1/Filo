@@ -235,7 +235,7 @@ class RiordinoSchede {
       }
       // Le impronte del documento di prima: la pagina nuova può mostrare il testo mandato al server.
       const impronte = tab._improntePrima || [];
-      spingiAllaScheda(tab.view.webContents, { type: globalThis.SN_MSG?.MSG?.FORM_RECHECK || 'form_recheck', impronte }, { inVista: tab.id === this.activeId });
+      spingiAllaScheda(tab.view.webContents, { type: globalThis.SN_MSG?.MSG?.FORM_RECHECK || 'form_recheck', impronte, ...(testi ? { testi } : {}) }, { inVista: tab.id === this.activeId });
       chiesto = true;
     }
     if (chiesto) await new Promise((r) => setTimeout(r, 400));
