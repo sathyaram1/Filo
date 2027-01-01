@@ -1,0 +1,74 @@
+// Il giro che aspetta il momento per aggiornare Filo da solo (#4296): versione pronta, computer fermo, niente da perdere.
+// Chi installa è updater.js; qui si decide quando, e si tiene il motivo per cui non è ancora successo.
+// Regole: tests/unit/aggiornamentoDaFermo.test.mjs.
+'use strict';
+
+const GIRO_MS = 30 * 1000;
+// Un giro arrivato così tardi: il computer dormiva, e chi l'ha svegliato è lì davanti anche senza aver toccato niente.
+const SALTO_MS = 3 * GIRO_MS;
+
+// `dip`: ora(), fermoDaMs(), minuti(), pronto() (la versione installabile da sola, o null), impedimento(), chiudiBene()
+// (salva e lascia il segno: falso se non è riuscito), lasciaStare() (toglie il segno), installa({ via, ancora }),
+// cambiato() (il motivo, o l'ora della carta).
+function crea(dip) {
+  let motivo = null;
+  let versione = null;
+  let ultimoGiro = null;
+  let sveglioDa = -Infinity;
+  let occupato = false;
+  let timer = null;
+
+  const fermoAbbastanza = () => Math.min(dip.fermoDaMs(), dip.ora() - sveglioDa) >= dip.minuti() * 60 * 1000;
+
+  function nuovoMotivo(m) {
+    const prima = motivo;
+    motivo = m;
+    if ((prima && prima.codice) !== (m && m.codice) || (prima?.scheda?.id) !== (m?.scheda?.id)) dip.cambiato();
+  }
+
+  async function guarda() {
+    const ora = dip.ora();
+    if (ultimoGiro != null && ora - ultimoGiro > SALTO_MS) sveglioDa = ora;
+    ultimoGiro = ora;
+    const p = dip.pronto();
+    if (!p) { motivo = null; versione = null; return 'niente'; }
+    if (p.versione !== versione) { versione = p.versione; motivo = null; }
+    dip.controllaCarta?.();
+    // Chi sta usando il computer non cancella il motivo vero, che resta l'ultimo trovato a computer fermo.
+    if (!fermoAbbastanza()) return 'in uso';
+    const m = await dip.impedimento();
+    if (m) { nuovoMotivo(m); return m.codice; }
+    const r = await dip.installa({
+      via: async () => fermoAbbastanza() && !(await dip.impedimento()) && await dip.chiudiBene() && ancora(),
+      ancora,
+    });
+    return r && r.ok ? 'installa' : r && r.rinuncia ? 'rinuncia' : 'fallita';
+  }
+
+  function ancora() {
+    if (fermoAbbastanza()) return true;
+    dip.lasciaStare();
+    return false;
+  }
+
+  async function giro() {
+    if (occupato) return 'occupato';
+    occupato = true;
+    try { return await guarda(); } finally { occupato = false; }
+  }
+
+  function avvia() {
+    if (timer) return;
+    timer = setInterval(() => { giro().catch((e) => console.error('[updater] a computer fermo:', e?.message || e)); }, GIRO_MS);
+    timer.unref?.();
+  }
+  function ferma() { clearInterval(timer); timer = null; }
+
+  return {
+    avvia, ferma, giro,
+    // Perché la versione pronta non si è ancora installata.
+    motivo: () => motivo || { codice: 'in-uso', frase: `il computer non è mai rimasto fermo per ${dip.minuti()} minuti` },
+  };
+}
+
+module.exports = { crea, GIRO_MS };
