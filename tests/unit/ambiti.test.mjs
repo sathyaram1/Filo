@@ -63,7 +63,7 @@ test('fuori ambito, sconosciuta e non ancora attiva sono rifiuti diversi; le uni
   for (const op of ['fusioni.elenco', 'feedback.leggi', 'domande.chiudi']) {
     assert.deepEqual(A.consente(['domande'], op), { ok: true }, `la revisione chiude le domande attuate dalle fusioni (#2006): ${op}`);
   }
-  assert.equal(A.consente(['coda'], 'domande.chiudi').errore, 'fuori_ambito');
+  assert.equal(A.consente(['rami'], 'domande.chiudi').errore, 'fuori_ambito');
   assert.equal(A.consente(['gestione_lavoro'], 'fusioni.elenco').errore, 'fuori_ambito');
   assert.deepEqual(A.consente([], 'segnala'), { ok: true });
   assert.deepEqual(A.consente(['lavoro'], 'rapporto'), { ok: true });
