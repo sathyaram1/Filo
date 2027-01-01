@@ -30,7 +30,7 @@
       scrive: ['autonomia.livello'],
       aiuto: () => {
         const A = global.SN_AUTONOMIA;
-        const nomi = A ? A.livelliSelezionabili().map((l) => `"${l.nome.toLowerCase()}"`).join(' | ') : '"conservativo" | "normale" | "automatico"';
+        const nomi = A ? A.LIVELLI.map((l) => `"${l.nome.toLowerCase()}"`).join(' | ') : '"prudente" | "normale" | "automatico"';
         return `${nomi} (quanto Filo fa da solo; abbassarlo vale subito, alzarlo vuole che l'utente scriva «conferma»; leggere pagine e ricordare non chiedono mai, a nessun livello: le controlla un secondo modello)`;
       },
       keys: ['autonomia', 'livello di autonomia', 'livello autonomia', 'livello_autonomia', 'quanto fa da solo', 'autonomia di filo'],
