@@ -16,8 +16,10 @@ async function tutte(opts) {
   // Un ritocco fuso nel cambio di prima non ne cambia né il numero né l'id: lo dice la sua ora (`agg`).
   const firma = `${incog ? 'i' : 'n'}|${dati.pos}|${cambi.length}|${cambi.map((c) => `${c.id}${c.agg || ''}${c.annullatoDa ? '~' : ''}`).join(',').slice(-4000)}`;
   if (memo && memo.firma === firma) return memo;
-  const riflessioni = await F().accaduti({ tipi: [globalThis.SN_FILO_EVENTI.TIPI.RIFLESSIONE] }, opts);
-  const elementi = C().elementi({ chats: dati.chats, pagine: dati.pagine, cambi, riflessioni, qui: dati.qui });
+  const { RIFLESSIONE, SISTEMA } = globalThis.SN_FILO_EVENTI.TIPI;
+  const riflessioni = await F().accaduti({ tipi: [RIFLESSIONE] }, opts);
+  const sistema = await F().accaduti({ tipi: [SISTEMA] }, opts);
+  const elementi = C().elementi({ chats: dati.chats, pagine: dati.pagine, cambi, riflessioni, sistema, qui: dati.qui });
   memo = { firma, dati, cambi, elementi, ultimo: piuRecente(elementi) };
   return memo;
 }
