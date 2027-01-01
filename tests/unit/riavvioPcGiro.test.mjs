@@ -161,6 +161,7 @@ test('spento, o «avvisami soltanto»: non riavvia da solo', async () => {
   await St.updateSettings({ riavvioPc: { acceso: true, soloAvviso: true } });
   await giri(1);
   assert.match((await carta()).frase, /vuole riavviarsi/);
+  assert.doesNotMatch((await carta()).piuTardi, /Lo faccio io/);
   c.fermoS = 40 * 60;
   await giri();
   assert.equal(c.riavvii, 0);
