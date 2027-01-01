@@ -172,7 +172,7 @@
     if (SCRITTE.accesso.test(scritta) || accessoConGoogle(x.href)) return esito('accesso', 'scritta');
     if (x.inviaModulo && x.modulo && Array.isArray(x.modulo.campi) && x.modulo.campi.some(campoPassword)) return esito('accesso', 'modulo con password');
     if (x.inviaModulo && !moduloDiRicerca(x.modulo)) return esito('invio', 'modulo');
-    if (pulsante && SCRITTE.invio.test(scritta)) return esito('invio', 'scritta');
+    if (pulsante && SCRITTE.invio.test(scritta)) return esito('invio', CANCELLA.test(scritta) ? 'cancella' : 'scritta');
     if (sceltaCheInvia(x)) return esito('invio', 'scelta che invia');
     // Quello che Filo ha scritto può partire da un clic qualunque («Avanti» fatto da un link, un pulsante fuori dal
     // modulo): finché c'è, chiede ogni clic tranne aprire un campo o un riquadro, avviare un video, andare altrove.
