@@ -80,8 +80,8 @@ const CASI = [
   { codice: 'non-salvato', ultimo: true, frase: 'una pagina ha un lavoro non salvato', blocca: (f) => fraLeSchede(f, (t) => t.schedaCheAvvisa()) },
 ];
 
-// { codice, frase, scheda? } del primo che blocca, o null.
-async function impedimento(fonti = FONTI, { ultimo = true } = {}) {
+// { codice, frase, scheda? } del primo che blocca, o null. Con `ultimo` si fanno anche le domande che le pagine sentono.
+async function impedimento(fonti = FONTI, { ultimo = false } = {}) {
   for (const c of CASI) {
     if (c.ultimo && !ultimo) continue;
     try {
