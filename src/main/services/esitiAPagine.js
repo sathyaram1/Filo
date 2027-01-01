@@ -17,7 +17,7 @@ function togli(id) {
 }
 
 // Il testo che il modello riceve per un esito: intero sotto il tetto, se no la prima pagina con la riga del seguito.
-// `fonte`: il sospetto dell'esito (SN_ACTION_LEVELS.fonteDi), che ogni pagina riletta porta con sé.
+// `esterno`: l'esito porta testo di altri, e ogni pagina riletta lo ridice alla porta delle uscite.
 // L'id nasce dal testo, dal tetto e dalla modalità: lo stesso esito ridà la stessa pagina, e la cache la riusa.
 function nelTetto(testo, { tetto, fonte = null, tipo = '', incognito = false } = {}) {
   const FC = globalThis.SN_FILO_CONTESTO;
