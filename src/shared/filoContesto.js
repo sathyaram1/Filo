@@ -299,7 +299,6 @@
     return {
       daFuori: daFuoriDi(msgs),
       parole: global.SN_PAROLE_UTENTE.testi(msgs).join('\n'),
-      classeLetta: classeDelleRisposte(msgs, chat && chat.fonti),
     };
   }
 
