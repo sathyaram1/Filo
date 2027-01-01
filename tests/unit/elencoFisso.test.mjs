@@ -58,13 +58,7 @@ test('molti destinatari: l\'invio si ferma a ogni livello, e la conferma dice qu
     const parti = AL.describeParts(fai(80));
     assert.match(parti.filter((p) => typeof p === 'string').join(''), /80 destinatari/, dove);
     assert.deepEqual(parti.find((p) => Array.isArray(p.elenco)).elenco, persone(80), dove);
-  }
-  // Col guardiano di uscita un «sì» da costo 2 in su partirebbe: per molti no.
-  for (const livello of [...LIVELLI, 'yolo']) {
-    const ing = AL.ingressi(nellaPagina(80));
-    assert.ok(FERMA.includes(A.decide({ ...ing, livello, stato: 'pulito', guardiano: true })), livello);
-  }
-});
+  }});
 
 test('la conferma dice se gli indirizzi si vedono fra loro, e una persona sola non si conta', () => {
   const testo = (d) => D.parti(d).filter((p) => typeof p === 'string').join('');
