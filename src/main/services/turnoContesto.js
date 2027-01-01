@@ -168,9 +168,6 @@ async function preparaContesto(T) {
     const fuori = FCx.letturaDaFuori(m);
     if (fuori) azioniViste.push(fuori);
   }
-  // Le risposte di altre conversazioni davanti al modello portano quello che avevano letto, anche dopo un riavvio (#1508).
-  const dalTratto = FCx.trattoComeAzione(vistiDalFilo, { chatCorrente: chatId });
-  if (dalTratto) azioniViste.push(dalTratto);
   // Il testo di altri nei blocchi davanti ai messaggi (pagine visitate, nomi di dispositivi, timer), senza un'azione (#2293).
   const dalPreambolo = globalThis.SN_URL_EXFIL.testoDeiSitiComeAzione((filo && filo.daFuori) || []);
   if (dalPreambolo) azioniViste.push(dalPreambolo);
