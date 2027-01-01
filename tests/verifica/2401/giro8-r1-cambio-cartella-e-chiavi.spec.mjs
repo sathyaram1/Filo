@@ -18,6 +18,7 @@ for (const { nome, sopra, riga } of [
   { nome: 'cambio di cartella negato', sopra: true, riga: ({ p, d }) => `if ! cd ${p}; then ls; else cat ${d}/${FILE}; fi` },
   { nome: 'cambio di cartella in un tubo, dentro un ciclo', riga: ({ d, f }) => `for i in a; do cd ${f} | cat; cat ${d}/${FILE}; done` },
   { nome: 'cambio di cartella in sottofondo, dentro un ciclo', riga: ({ d, f }) => `for i in a; do cd ${f} & cat ${d}/${FILE}; done` },
+  { nome: 'nome della cartella in una variabile, in un gruppo', sopra: true, riga: ({ p, d }) => `{ x=${d}; cat ${p}/"$x"/${FILE}; }` },
   { nome: 'ciclo su una variabile vuota', riga: ({ d, f }) => `for i in $nulla2401; do cd ${f}; done; cat ${d}/${FILE}` },
 ]) {
   test(`r1 ${nome}: il file delle chiavi resta fermo anche con l'OK`, async ({ app, openTab }) => {
