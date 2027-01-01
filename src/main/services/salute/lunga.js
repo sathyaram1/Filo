@@ -589,24 +589,61 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
 
   // ── Cosa vedono le pagine ─────────────────────────────────────────────────
   const breve = (L, p) => (dentro(L.casa, p) && p !== L.casa ? path.relative(L.casa, p) : p);
+  // La cartella di una copia come la riconosce l'utente: il nome, o la strada se un'altra si chiama uguale. '' è la sua
+  // cartella personale, che porta il suo nome.
+  function luogo(L, g, r) {
+    const nome = (x) => path.basename(g.nomi[x]) || g.nomi[x];
+    if (g.nomi[r] === L.casa) return '';
+    return g.radici.some((x) => x !== r && nome(x) === nome(r)) ? breve(L, g.nomi[r]) : nome(r);
+  }
+  const corto = (n) => (n.length > 44 ? `${n.slice(0, 26)}…${n.slice(-16)}` : n);
+  const SPARISCE = 'si sincronizza: se la tolgo sparisce anche dagli altri dispositivi';
+  // Quale copia resta e dove stanno le altre, per il pulsante e per la conferma.
+  function chiResta(L, g) {
+    const copie = D.copieDi(g);
+    const [una] = g.insiemi.length === 1 ? copie.filter((x) => x.resta) : [];
+    const altre = g.radici.filter((r) => copie.some((x) => x.f.r === r && !x.resta)).map((r) => luogo(L, g, r) || 'la tua cartella personale');
+    const via = `${g.radici.length > 1 && altre.length < 4 ? `, in ${altre.map((x) => `«${x}»`).join(' e ')},` : ''}`;
+    const avviso = copie.some((x) => !x.resta && D.sincronizzata(x.f.p)) ? 'Una delle altre si sincronizza: sparisce anche dagli altri dispositivi.' : '';
+    if (una && copie.filter((x) => path.dirname(x.f.p) === path.dirname(una.f.p)).length > 1) return { tieni: `solo «${corto(path.basename(una.f.p))}»`, resta: `«${path.basename(una.f.p)}»`, via, avviso };
+    if (g.radici.length < 2) return { tieni: '', resta: '', via: '', avviso };
+    const dove = luogo(L, g, g.tieni);
+    const quella = dove ? `quella in «${dove}»` : 'quella nella tua cartella personale';
+    return { tieni: `solo ${quella}`, resta: quella, via, avviso };
+  }
+  function righeCopie(L, g, aperta, r) {
+    const giorno = (ts) => `dal ${new Date(ts).toLocaleDateString('it-IT')}`;
+    const dice = (...x) => x.filter(Boolean).join(' · ');
+    const copie = D.copieDi(g);
+    if (g.radici.length > 1 && g.insiemi.length > 1) {
+      return g.radici.map((p, i) => {
+        const miei = copie.filter((x) => x.f.r === p);
+        const resta = p === g.tieni;
+        return r({
+          id: `r${i}`, nome: g.nomi[p] === L.casa ? 'La tua cartella personale' : breve(L, g.nomi[p]), peso: miei.reduce((n, x) => n + x.s.d, 0), menu: aperta && !resta ? 'tieni' : '',
+          motivo: dice(resta ? 'questa resta' : '', `${path.basename(miei[0].f.p)}${miei.length > 1 ? ` e altri ${miei.length - 1}` : ''}`, giorno(miei.reduce((m, x) => Math.min(m, x.f.m), Infinity)), !resta && D.sincronizzata(p) ? SPARISCE : ''),
+        });
+      });
+    }
+    const righe = copie.slice(0, 40).map(({ f, s, resta }, i) => r({
+      id: `f${i}`, nome: path.basename(f.p), peso: s.d, menu: aperta && !resta ? 'tieni' : '',
+      motivo: dice(resta ? 'questa resta' : '', path.dirname(f.p) === L.casa ? 'nella tua cartella personale' : `in ${breve(L, path.dirname(f.p))}`, giorno(f.m), !resta && D.sincronizzata(f.p) ? SPARISCE : ''),
+    }));
+    if (copie.length > 40) righe.push(r({ id: 'altri', menu: 'muta', nome: `e altri ${copie.length - 40}` }));
+    return righe;
+  }
   async function vista(id) {
-    const t = await trova(id);
-    if (!t) return null;
+    const trovata = await trova(id);
+    if (!trovata) return null;
+    const t = await scaduta(trovata) ? { ...trovata, stato: 'eliminato' } : trovata;
     const L = _dip.luoghi({ chiesto: true });
     const g = t.tipo === 'doppi' ? (await ricorda()).doppi[t.chiave] : null;
     const aperta = APERTI.includes(t.stato);
     const r = (x) => ({ tipo: t.tipo, peso: null, motivo: '', menu: '', ...x });
+    const resta = g ? chiResta(L, g) : {};
     let righe = [];
-    if (g && g.radici.length > 1) {
-      righe = g.radici.map((p, i) => {
-        const miei = g.insiemi.flatMap((x) => x.f.filter((f) => f.r === p).map((f) => ({ ...f, d: x.d })));
-        return r({ id: `r${i}`, nome: breve(L, p), peso: miei.reduce((n, f) => n + f.d, 0), menu: aperta && p !== g.tieni ? 'tieni' : '', motivo: [p === g.tieni ? 'questa resta' : '', `dal ${new Date(Math.min(...miei.map((f) => f.m))).toLocaleDateString('it-IT')}`].filter(Boolean).join(' · ') });
-      });
-    } else if (g) {
-      const tutte = D.scelta(g).flatMap((x) => [{ f: x.resta, resta: true, d: x.d }, ...x.via.map((f) => ({ f, d: x.d }))]);
-      righe = tutte.slice(0, 40).map((x, i) => r({ id: `f${i}`, nome: path.basename(x.f.p), peso: x.d, motivo: x.resta ? 'questo resta' : '' }));
-      if (tutte.length > 40) righe.push(r({ id: 'altri', menu: 'muta', nome: `e altri ${tutte.length - 40}` }));
-    } else if (t.tipo === 'calo') {
+    if (g) righe = righeCopie(L, g, aperta, r);
+    else if (t.tipo === 'calo') {
       const ignoti = t.peso - t.voci.reduce((n, v) => n + v.peso, 0);
       righe = t.voci.map((v, i) => r({ id: `c${i}`, nome: v.nome || breve(L, v.percorso), motivo: v.nome ? breve(L, v.percorso) : '', peso: v.peso }));
       if (ignoti > GB / 2) righe.push(r({ id: 'ignoti', menu: 'muta', nome: 'Non so dire chi', peso: ignoti }));
