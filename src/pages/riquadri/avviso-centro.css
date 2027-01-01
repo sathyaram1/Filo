@@ -60,8 +60,8 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
 @keyframes s1 { 0%, 22% { opacity: 1; } 28%, 34% { opacity: .18; } 38%, 42% { opacity: 1; } 48%, 56% { opacity: .18; } 60%, 64% { opacity: 1; } 70%, 78% { opacity: .18; } 84%, 100% { opacity: 1; } }
 @keyframes s2 { 0%, 16% { opacity: 1; } 22%, 40% { opacity: .18; } 44%, 48% { opacity: 1; } 54%, 62% { opacity: .18; } 66%, 70% { opacity: 1; } 76%, 84% { opacity: .18; } 90%, 100% { opacity: 1; } }
 @keyframes s3 { 0%, 10% { opacity: 1; } 16%, 46% { opacity: .18; } 50%, 54% { opacity: 1; } 60%, 68% { opacity: .18; } 72%, 76% { opacity: 1; } 82%, 90% { opacity: .18; } 96%, 100% { opacity: 1; } }
-.via { animation: via .3s 1.85s ease-in forwards; }
-.viene { animation: viene .3s 2s ease-out backwards; }
+.via { animation: via calc(.3s * var(--sn-motion, 1)) calc(1.85s * var(--sn-motion, 1)) ease-in forwards; }
+.viene { animation: viene calc(.3s * var(--sn-motion, 1)) calc(2s * var(--sn-motion, 1)) ease-out backwards; }
 @keyframes via { to { transform: translateY(-70%); opacity: 0; } }
 @keyframes viene { from { transform: translateY(70%); opacity: 0; } }
 /* Movimento ridotto, del sistema o di Filo: il disegno è già finito, resta la dissolvenza. */
