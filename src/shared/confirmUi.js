@@ -507,7 +507,7 @@
     const prima = campoAttivo(doc);
     const campo = !copre && scrivibile(prima);
     const richiesta = { tipo, scriveva: !copre && staScrivendo(prima), campo };
-    for (const k of ['title', 'text', 'okLabel', 'cancelLabel', 'word', 'avviso']) {
+    for (const k of ['title', 'text', 'okLabel', 'cancelLabel', 'word', 'avviso', 'guardiano']) {
       if (opts && opts[k] != null) richiesta[k] = String(opts[k]);
     }
     for (const k of BANDIERE) if (opts && opts[k] === true) richiesta[k] = true;
