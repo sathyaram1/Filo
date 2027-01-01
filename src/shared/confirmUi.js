@@ -815,6 +815,7 @@
           bgBox: box ? global.getComputedStyle(box).backgroundColor : '',
           font: box ? global.getComputedStyle(box).fontFamily : '',
         } : null,
+        guardiano: q('.sn-confirm-guardiano')?.textContent || '',
         okDisabled: !!(okBtn && (okBtn.disabled || okBtn.getAttribute('aria-disabled') === 'true')),
         textScrollTop: textEl ? textEl.scrollTop : 0,
         hasInput: !!q('.sn-confirm-input'),
