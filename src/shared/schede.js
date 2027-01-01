@@ -179,8 +179,8 @@
 
   /**
    * Cosa si applica di una risposta già valida (validaEsitoGiro): in fila al massimo `maxFila` e `posti`, nell'ordine
-   * dell'agente, poi chi ci entra per la suite (esitoConSuite); gli altri meritevoli restano rimandati. Un'archiviazione passa con un doppione, o con la conclusione
-   * dell'agente che un feedback vecchio ha anche dal controllo. `conDomanda`: i numeri dei fermi con la domanda pronta.
+   * dell'agente, poi chi ci entra per la suite (esitoConSuite); gli altri meritevoli restano rimandati. Un'archiviazione passa con un doppione, o con la
+   * conclusione dell'agente, anche contro il controllo di Haiku (#4332). `conDomanda`: i numeri dei fermi con la domanda pronta.
    * → { fila, rimandati, catalogo, fermi, archivia: [{ numero, motivo, doppioneDi? }], declassati, nonGiudicati,
    * rosse: [{ numero, corsa }], verdi: [numero] } (le ultime due: chi in fila o a catalogo ci va dalla suite). PURA.
    */
