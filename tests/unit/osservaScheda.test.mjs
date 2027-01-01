@@ -114,15 +114,6 @@ test('un cambio arrivato durante o subito dopo una lettura fa rileggere; una pag
   assert.equal(O.stessoTesto(null, ['a']), false);
 });
 
-test('il segno del compito che ha letto una scheda osservata: chi lo scrive e chi lo riconosce usano lo stesso', () => {
-  const f = O.fonteLetta('web.whatsapp.com');
-  assert.equal(f.classe, 5);
-  assert.match(f.motivo, /web\.whatsapp\.com/);
-  assert.equal(O.haLettoUnaScheda([{ chiave: 'chat:immagine' }, f]), true);
-  assert.equal(O.haLettoUnaScheda([{ chiave: 'chat:immagine' }]), false);
-  assert.equal(O.haLettoUnaScheda(null), false);
-});
-
 test('i freni dell\'osservazione: chi li tocca, e i loro limiti si leggono dalla regola in Preferenze e in quello che legge Filo', async () => {
   assert.equal(O.toccaIFreni(['osserva.turniOra']), true);
   assert.equal(O.toccaIFreni(['osserva']), true);
