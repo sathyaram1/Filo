@@ -70,7 +70,7 @@ test('a fila piena nessuno entra, ma catalogo e archiviazioni si applicano; con 
   assert.deepEqual(SS.decidiGiro({ versione: 1, voci }, candidati, { maxFila: 20, posti: 1 }).fila, ['2031']);
 });
 
-test('archiviazione: sul vecchio solo con Haiku e l\'agente d\'accordo, sul giovane con la verifica, il doppione sempre', () => {
+test('archiviazione: decide la verifica dell\'agente, anche contro Haiku (#4332); il doppione sempre', () => {
   const voci = [
     voce('2000', 'archivia', { controllo: 'gia_risolto', verifica: 'ancora_valido' }),
     voce('2001', 'archivia', { controllo: 'gia_risolto', verifica: 'gia_risolto' }),
