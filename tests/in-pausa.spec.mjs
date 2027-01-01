@@ -396,7 +396,7 @@ test('#1592 — all’agente di chi non è owner, in pausa, non arrivano né la 
   void shell; // Filo avviato del tutto: il fetch del main si ridirige dopo che l'avvio ha messo il suo
   await preparaMain(app);
   await entra(app, 'utente');
-  const page = await homeChat(app);
+  const page = await conLeCarteSotto(app, await homeChat(app));
   await modelloFinto(app, [
     { toolCalls: [{ id: 'c1', name: 'CARTA_HOME', arguments: '{"operazione":"rimetti","carta":"mazzi"}' }] },
     { text: 'Fatto.' },
