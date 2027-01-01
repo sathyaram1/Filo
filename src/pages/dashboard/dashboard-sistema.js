@@ -153,7 +153,7 @@
       avvisiPossibili = {};
       send({ type: MSG.AVVISI_CENTRO_VOCI }).then((r) => { if (r && r.ok) avvisiPossibili = r.voci; }).catch(() => {});
     }
-    preferiti =Sis().preferitiBluetooth(s.bluetoothPreferiti);
+    preferiti = Sis().preferitiBluetooth(s.bluetoothPreferiti);
     // Anche la scelta all'accensione (#2398): la riga ne mostra nel tasto destro le altre due.
     nomiDati = JSON.stringify([Sis().nomiDati(s.bluetoothNomi), Sis().nomiDati(s.wifiNomi), s.bluetoothAccesiPer || {}, s.bluetoothAccesi || '']);
     cambiaVisibili(Sis().vociVisibili(settings));
