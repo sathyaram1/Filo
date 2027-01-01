@@ -91,7 +91,10 @@ function codiceScritto(parole) {
     const opzione = n === 'cmd' ? /^\/[ckr]/i : shell === 'powershell' ? /^-(?:c(?:o(?:mmand)?)?|e\w*)$/i : shell ? /^-[a-z]*c[a-z]*$/ : /^(?:-[a-zA-Z]*[ceEprR]|--?(?:eval|print|run)|eval)(?:=|$)/;
     const k = resto.findIndex((t) => opzione.test(t));
     const file = resto.findIndex((t) => !t.startsWith('-') && !(n === 'cmd' && t.startsWith('/')));
-    if (k >= 0 && (file < 0 || k < file || shell === 'powershell')) return { shell: /^-e/i.test(resto[k]) ? '' : shell, testo: resto.slice(k + 1).join(' ') };
+    if (k >= 0 && (file < 0 || k < file || shell === 'powershell')) {
+      const testo = resto.slice(k + 1).join(' ');
+      return shell === 'powershell' && /^-e/i.test(resto[k]) ? { shell: '', testo: `base64 ${testo}` } : { shell, testo };
+    }
     if (file < 0 && !resto.some((t) => /^(?:-m|-V|-v|--version|-h|--help)$/.test(t))) return { shell, testo: '' };
   }
   return null;
