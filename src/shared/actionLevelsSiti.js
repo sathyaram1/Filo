@@ -71,9 +71,7 @@
       // main (src/main/services/handlers.js → src/shared/urlExfil.js); mai l'LLM.
       // La ricerca dell'Aiuto (`cerca`) porta fuori testo della pagina: costo 2, deciso qui una volta sola
       // (#530). Il campo può solo alzare il costo, quindi chi lo forgia non ottiene niente.
-      costo: (a) => costoIndirizzo(a, a && a.cerca ? 2 : 1),
-      campo: 'web',
-      uscita: indirizzoCheEsce,
+      costo: (a) => costoIndirizzo(a, a && a.cerca ? 2 : 1),      uscita: indirizzoCheEsce,
       describe: (a) => {
         const url = indirizzoDi(a) || 'una pagina';
         const N0 = global.SN_URL_NAV;
@@ -106,9 +104,7 @@
       // la query trasporta FUORI un segreto (memoria, o ciò che il modello ha
       // letto nel turno) sale a costo 2, e il popup mostra la query. Il
       // flag `_exfil` lo calcola il main (→ urlExfil.js); mai l'LLM.
-      costo: (a) => (a && a._exfil ? 2 : 0),
-      campo: 'web',
-      uscita: (a) => String((a && (a.query ?? a.q ?? a.testo ?? a.text)) || ''),
+      costo: (a) => (a && a._exfil ? 2 : 0),      uscita: (a) => String((a && (a.query ?? a.q ?? a.testo ?? a.text)) || ''),
       fonte: (a, out) => (Array.isArray(out.results) && out.results.length
         ? { classe: 5, campo: 'web', chiave: 'web:ricerca', motivo: 'ho fatto una ricerca sul web' } : null),
       describe: (a) => {
@@ -124,9 +120,7 @@
     // #2272 — come CERCA_WEB: la ricerca porta fuori la sua query, e il main alza il costo se ci viaggia un segreto.
     // Con `sfondo` cambia anche lo sfondo della home (#3498): costo 1, come IMPOSTA_ESTETICA.
     IMMAGINI_WEB: {
-      costo: (a) => (a && a._exfil ? 2 : modoSfondo(a) ? 1 : 0),
-      campo: 'web',
-      uscita: (a) => ricercaImmaginiDi(a),
+      costo: (a) => (a && a._exfil ? 2 : modoSfondo(a) ? 1 : 0),      uscita: (a) => ricercaImmaginiDi(a),
       fonte: (a, out) => (Array.isArray(out.immagini) && out.immagini.length
         ? { classe: 5, campo: 'web', chiave: 'web:immagini', motivo: 'ho cercato immagini sul web' } : null),
       describe: (a) => {
@@ -163,9 +157,7 @@
     LEGGI_PAGINA: {
       // Leggere è sola lettura, ma scaricare è una richiesta che esce: costa come aprire lo stesso indirizzo (NAVIGA).
       // La scheda già aperta si legge senza uscire: resta in chat. `_nonCompare` ed `_exfil` li scrive il main, mai l'LLM.
-      costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),
-      campo: 'web',
-      uscita: indirizzoCheEsce,
+      costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),      uscita: indirizzoCheEsce,
       // Chi scrive la pagina è un autore ignoto, anche quando la pagina è una scheda dell'utente, salvo un sito fidato.
       fonte: (a, out) => (out && (out.testo || out.text)
         ? fonteFidata(out) || { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: out.fonte === 'scheda' ? 'ho letto una pagina aperta in una tua scheda' : 'ho letto una pagina web' }
@@ -191,9 +183,7 @@
     },
     TRASCRIVI_MEDIA: {
       // Come LEGGI_PAGINA: scarica un indirizzo (o legge la scheda aperta) e il parlato è testo di uno sconosciuto (#519).
-      costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),
-      campo: 'web',
-      uscita: indirizzoCheEsce,
+      costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),      uscita: indirizzoCheEsce,
       fonte: (a, out) => (out && out.trascrizione
         ? { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho trascritto un audio dal web' }
         : null),
@@ -216,9 +206,7 @@
     RITAGLIA_VIDEO: {
       // #3076 — scarica il video come TRASCRIVI_MEDIA e ne salva dei pezzi nei Download: ogni file resta lì, da aprire
       // o cancellare. Nell'esito non torna testo del sito, solo tempi e i titoli scelti dal modello.
-      costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),
-      campo: 'web',
-      uscita: indirizzoCheEsce,
+      costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),      uscita: indirizzoCheEsce,
       describe: (a) => {
         const url = indirizzoDi(a);
         const n = Array.isArray(a && a.pezzi) ? a.pezzi.length : 0;
@@ -258,33 +246,23 @@
     // proxy e l'utente l'ha chiesta esplicitamente; il flusso AUTOMATICO da
     // geo-block (che invece propone quando ci sono login attivi) vive altrove.
     PROXY_TAB: {
-      costo: 1,
-      campo: 'web',
-      describe: (a) => `Aprire questa scheda da ${countryLabel(proxyCountry(a)) || 'un altro paese'}`,
+      costo: 1,      describe: (a) => `Aprire questa scheda da ${countryLabel(proxyCountry(a)) || 'un altro paese'}`,
     },
     RIMUOVI_PROXY: {
-      costo: 1,
-      campo: 'web',
-      describe: () => 'Riportare questa scheda alla connessione diretta (Italia)',
+      costo: 1,      describe: () => 'Riportare questa scheda alla connessione diretta (Italia)',
     },
     RIMUOVI_PROXY_TUTTE: {
-      costo: 1,
-      campo: 'web',
-      describe: () => 'Riportare tutte le schede instradate da un altro paese alla connessione diretta',
+      costo: 1,      describe: () => 'Riportare tutte le schede instradate da un altro paese alla connessione diretta',
     },
     REGOLA_PROXY_DOMINIO: {
-      costo: 1,
-      campo: 'web',
-      describe: (a) => {
+      costo: 1,      describe: (a) => {
         const d = proxyDomain(a);
         const da = ` da ${countryLabel(proxyCountry(a)) || 'un altro paese'}`;
         return d ? ['Aprire sempre ', cit(d, true), da] : `Aprire sempre questo sito${da}`;
       },
     },
     RIMUOVI_REGOLA_PROXY: {
-      costo: 1,
-      campo: 'web',
-      describe: (a) => {
+      costo: 1,      describe: (a) => {
         const d = proxyDomain(a);
         return ['Togliere la regola "apri sempre da un altro paese" per ', d ? cit(d, true) : 'questo sito'];
       },
@@ -297,24 +275,18 @@
     // Il CSS prodotto dall'LLM viene SANIFICATO dal main (src/shared/pageRestyle.js)
     // prima dell'iniezione: niente at-rule, url(), graffe o markup.
     STILE_PAGINA: {
-      costo: 1,
-      campo: 'web',
-      describe: (a) => {
+      costo: 1,      describe: (a) => {
         const d = a && (a.descrizione ?? a.description);
         if (d && String(d).trim()) return ["Cambiare l'aspetto della pagina:\n", cit(String(d).trim())];
         return 'Cambiare l\'aspetto del testo della pagina';
       },
     },
     RIPRISTINA_STILE_PAGINA: {
-      costo: 1,
-      campo: 'web',
-      describe: () => 'Togliere le modifiche di stile applicate alla pagina',
+      costo: 1,      describe: () => 'Togliere le modifiche di stile applicate alla pagina',
     },
     // #756.1 — costo 1: con la privacy massima il sito si dimentica comunque qualche minuto dopo; qui solo subito.
     DIMENTICA_SITO: {
-      costo: 1,
-      campo: 'web',
-      describe: () => 'Dimenticare adesso il sito della scheda (cookie e dati), ricaricando la pagina',
+      costo: 1,      describe: () => 'Dimenticare adesso il sito della scheda (cookie e dati), ricaricando la pagina',
     },
     // ── zoom della pagina via chat (#686) ────────────────────────────────────
     // Costo 1: è la stessa cosa che fanno Ctrl +/- e Ctrl 0, visibile e
@@ -343,9 +315,7 @@
     // #575, #1656 — dentro una pagina: leggere e navigare partono liberi a ogni livello; il costo di un clic lo leggono le
     // regole fisse sulla pagina (`_bersaglio`, scritto solo dal main in handlers.js): carrello 1, invio e accesso 2, acquisto 3.
     ELEMENTI_PAGINA: {
-      costo: 0,
-      campo: 'web',
-      fonte: fonteAgita,
+      costo: 0,      fonte: fonteAgita,
       // Guardare comprende scorrere (`verso`) e aspettare che compaia un testo (`cerca`): tutte letture.
       describe: (a) => (a && a.url ? ['Guardare la pagina ', cit(a.url, true)] : 'Guardare una pagina aperta'),
       describeDone: () => 'Guardata la pagina',
@@ -354,9 +324,7 @@
       costo: (a) => {
         const b = a && a._bersaglio;
         return b && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 3 ? b.costo : 0;
-      },
-      campo: 'web',
-      destinatari: (a) => a && a._bersaglio && a._bersaglio.destinatari,
+      },      destinatari: (a) => a && a._bersaglio && a._bersaglio.destinatari,
       fonte: fonteAgita,
       describe: descriviClic,
       describeDone: (a) => {
@@ -371,9 +339,7 @@
         const b = a && a._bersaglio;
         const invio = b && b.genere === 'invio' && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 3 ? b.costo : 0;
         return Math.max(a && a._exfil ? 2 : 0, invio);
-      },
-      campo: 'web',
-      // Quello che Filo scrive in un campo lo legge il sito: passa dalla porta delle uscite come ogni testo che esce.
+      },      // Quello che Filo scrive in un campo lo legge il sito: passa dalla porta delle uscite come ogni testo che esce.
       uscita: (a) => String((a && (a.testo ?? a.text)) ?? ''),
       fonte: fonteAgita,
       describe: (a) => {
@@ -387,9 +353,7 @@
     },
     // Un'immagine dell'utente va a Google: costo 2, come la ricerca dell'Aiuto che porta fuori testo della pagina.
     CERCA_IMMAGINE: {
-      costo: 2,
-      campo: 'web',
-      describe: (a) => {
+      costo: 2,      describe: (a) => {
         const n = Number(a && a.immagine);
         if (Number.isInteger(n) && n > 0) return `Cercare con Google Lens l'immagine ${n} di questa chat`;
         return a && a.scheda != null ? 'Cercare con Google Lens l\'immagine più grande della pagina'
