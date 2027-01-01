@@ -99,7 +99,7 @@
   function cerca(testo, siti, { quanti = 5 } = {}) {
     const t = String(testo == null ? '' : testo).trim();
     if (!t || t.length > 80) return [];
-    const chi = { q: attaccato(t), parole: paroleDi(t) };
+    const chi = { q: attaccato(t), ...senzaCorte(t) };
     return (siti || []).map((s) => ({ s, p: punti(chi, s) })).filter((x) => x.p > 0)
       .sort((a, b) => (b.p >= 3) - (a.p >= 3) || (b.s.visto === true) - (a.s.visto === true) || b.p - a.p || (b.s.peso || 0) - (a.s.peso || 0))
       .slice(0, quanti).map((x) => x.s);
