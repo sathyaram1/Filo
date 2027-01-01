@@ -104,7 +104,7 @@ test('una segnalazione dell\'utente risolta nella versione nuova si riconosce an
   const arrivo = (m) => N.inArrivo({ dati: dati(), inUso: '0.3.30', capacita: QUI, mie: [{ ...chiesta, ...m }] });
   const Q = 'esporta il calendario in excel';
   assert.deepEqual(N.cerca(Q, arrivo()), { versione: '0.3.31', testo: 'Adesso trovi il calendario fra le cose da salvare.', chiestaIl: chiesta.creataIl });
-  assert.match(N.righePerChat(arrivo()), /\[0\.3\.31\] Adesso trovi il calendario fra .+ \(l'utente l'aveva chiesto il 22 novembre\)/);
+  assert.match(N.righePerChat(arrivo(), ORA),/\[0\.3\.31\] Adesso trovi il calendario fra .+ \(l'utente l'aveva chiesto il 22 novembre\)/);
   assert.equal(N.cerca(Q, arrivo({ risposta: '' })).testo, chiesta.titolo, 'senza la frase resta il titolo');
   for (const [perche, m] of [['già installata', { versione: '0.3.30' }], ['oltre quella uscita', { versione: '0.3.32' }], ['versione ignota', { versione: undefined }], ['ancora aperta', { stato: 'inviata' }], ['chiusa senza modifiche', { stato: 'chiusa' }]]) {
     assert.equal(N.cerca(Q, arrivo(m)), null, perche);
