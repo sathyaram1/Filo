@@ -479,7 +479,7 @@ async function riprova() {
   st.riga.mancano = mancano;
   await salva();
   const n = await avviso(RIGA);
-  if (n) await normale(() => Mem().setNotificationText(n.id, testoRiga()));
+  if (n) await normale(() => Mem().setNotificationText(n.id, testoSalvato()));
   _dip.annuncia();
   return mancano.length ? no(`${R().inFila(mancano.map((g) => g.nome))} non si ${mancano.length > 1 ? 'aprono' : 'apre'}: provaci tu.`) : { ok: true };
 }
