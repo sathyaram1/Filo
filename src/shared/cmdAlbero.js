@@ -230,12 +230,46 @@
     return (prog === 'test' || prog === '[') && p.pezzi.every((x) => x.citato) && (!dopo || /^[\w=!~\]-]+$/.test(testoDellaParola(dopo) ?? ''));
   }
 
+  // In `[ -n "$(ls)" ]` e `[ "$n" -gt 3 ]` un valore fra virgolette è una parola sola, e quelle accanto dicono già che si
+  // confronta: qualunque cosa valga, resta un testo. Dopo un'altra opzione no (`-v "$x"` ne calcola l'indice).
+  const COL_TESTO = new Set(['-n', '-z']);
+  const DUE_TESTI = new Set(['=', '==', '!=', '=~', '-eq', '-ne', '-lt', '-le', '-gt', '-ge']);
+  const PRIMA_DI_UN_TESTO = new Set(['!', '-a', '-o', '(']);
+  function siConfronta(n, i, prog) {
+    if (i === 0 || (prog !== 'test' && prog !== '[') || !n.parole[i].pezzi.every((x) => x.citato)) return false;
+    const [prima, dopo] = [n.parole[i - 1], n.parole[i + 1]].map((p) => (p ? testoDellaParola(p) : null));
+    return COL_TESTO.has(prima) || DUE_TESTI.has(prima) || (DUE_TESTI.has(dopo) && (i === 1 || PRIMA_DI_UN_TESTO.has(prima)));
+  }
+
+  // La riga che questo comando dà a un'altra shell (`bash -euo pipefail -c "…"`), null se non ce n'è una che si legge.
+  function rigaInterna(parole, st) {
+    const t = parole.map((p) => { const v = valoreDi(p, st); return v && v.testo; });
+    let i = t[0] === 'sudo' ? 1 : 0;
+    const m = /^(?:\/\S*\/)?(sh|bash|zsh|dash|ksh)$/.exec(t[i] || '');
+    if (!m) return null;
+    let data = false;
+    for (i += 1; /^-/.test(t[i] || ''); i += 1) {
+      if (/^-[a-z]*c[a-z]*$/i.test(t[i])) data = true;
+      if (/^-[a-z]*o$/.test(t[i])) i += 1;
+    }
+    if (!data || i >= t.length) return null;
+    // Un testo fra virgolette con dentro valori che non si sanno si misura com'è scritto.
+    const cruda = /^(["'])([\s\S]*)\1$/.exec(parole[i].scritta);
+    const comando = t[i] ?? (cruda && !cruda[2].includes(SEGNAPOSTO) ? cruda[2] : null);
+    return comando === null ? null : { comando, shell: m[1] === 'bash' || m[1] === 'zsh' ? 'bash' : 'sh' };
+  }
+
   // Un jolly in testa a una parola può diventare un file che si chiama come un'opzione (`git log *` con un file
-  // `--output=x`): dipende dai file che ci sono, quindi chiede. Vale per i programmi che con un'opzione scrivono o lanciano,
-  // e per quelli che con un'opzione stampano un file, salvo quando l'estensione scritta dice già quale file.
-  function puoDiventareOpzione(prog, scritte, c) {
+  // `--output=x`): chiede, se la sonda del main non dice che nella cartella un nome così non c'è. Vale per i programmi che
+  // con un'opzione scrivono o lanciano, e per quelli che con un'opzione stampano un file, salvo quando l'estensione scritta
+  // dice già quale file. du e wc ne leggono solo uno della cartella stessa: senza la sonda partono.
+  const conTrattino = (c) => { try { return !c.cwd || !!c.conTrattino(P.assolutoDi(c.cwd, c)); } catch (_) { return true; } };
+  function puoDiventareOpzione(prog, scritte, cands) {
+    const [c] = cands;
     const modifica = prog === 'git' || !!LEVEL1_MUTATES[prog] || !!LEVEL1_ESEGUE[prog];
     if (!modifica && !P.daElenco(prog, [], c)) return false;
+    const conSonda = typeof c.conTrattino === 'function';
+    if (prog !== 'uniq' && (conSonda ? scritte.some((t) => /[*?[]/.test(t)) && !cands.some(conTrattino) : prog === 'du' || prog === 'wc')) return false;
     const fine = prog === 'find' ? -1 : scritte.indexOf('--');
     return scritte.some((parola, i) => {
       // Il secondo file di uniq è quello in cui scrive: un jolly qualunque può valerne due.
