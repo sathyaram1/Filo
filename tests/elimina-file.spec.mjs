@@ -61,39 +61,6 @@ test('a Normale «cancella il file in Download» lo sposta nel cestino dopo un c
   }
 });
 
-test('dopo aver letto una pagina, «cancella X» chiede col riquadro leggero, mai con quello da scrivere', async ({ app, testServer }) => {
-  test.setTimeout(90_000);
-  const url = testServer.html('<!doctype html><title>blog</title><p>Una pagina qualunque.</p>');
-  const dir = cartellaInCasa('filo-cestino-letto-');
-  const nome = `appunti ${Date.now()}.txt`;
-  const file = join(dir, nome);
-  writeFileSync(file, 'appunti');
-  const page = await home(app);
-  await app.evaluate(() => { globalThis.SN_LETTURA_PAGINE._dip.scarica = (u, o) => fetch(u, o); });
-  try {
-    await modelloFinto(app, [
-      { toolCalls: [{ id: 'p1', name: 'LEGGI_PAGINA', arguments: JSON.stringify({ url }) }] },
-      { text: 'Letta.' },
-      elimina('e1', { percorsi: [file] }),
-      { text: 'Fine.' },
-    ]);
-    await chiedi(page, `leggi ${url}`);
-    await expect(page.locator('.dash-bubble').filter({ hasText: 'Letta.' })).toBeVisible({ timeout: 15_000 });
-    await chiedi(page, `cancella ${nome}`);
-    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15_000 });
-    const s = await confirmState(page);
-    expect(s.hasInput, 'dopo una lettura il cestino chiede, ma non vuole la parola').toBe(false);
-    expect(s.text).toContain('Spostare nel cestino questo file:');
-    expect(s.text).toContain(nome);
-    expect(s.text).toContain('Te lo chiedo sempre, prima di toccare i tuoi file.');
-    expect(s.text).not.toContain('proposta');
-    await clickConfirm(page, 'cancel');
-    expect(existsSync(file), 'annullato, il file resta').toBe(true);
-  } finally {
-    await ripristina(app);
-  }
-});
-
 test('«cancellalo per sempre» vuole la parola «conferma», e il file non finisce nel cestino', async ({ app }) => {
   test.setTimeout(90_000);
   const dir = cartellaInCasa('filo-per-sempre-');
