@@ -1273,7 +1273,7 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
 .dash-imparato-testo, .dash-fermo-testa { min-width: 0; max-width: calc(100% - 24px); overflow-wrap: anywhere; cursor: pointer; border-radius: 4px; transition: color calc(0.15s * var(--sn-motion, 1)) ease; }
 /* Icona e spazio fanno i 24 px tolti al testo: un pixel di più e una riga corta va a capo da sola. */
 .dash-imparato > .dash-activity-row-icon { flex: 0 0 16px; }
-.dash-imparato-testo:hover, .dash-imparato-testo:focus-visible { color: var(--dash-ink); }
+.dash-imparato-testo:hover, .dash-imparato-testo:focus-visible, .dash-fermo-testa:hover, .dash-fermo-testa:focus-visible { color: var(--dash-ink); }
 .dash-imparato-tolto > .dash-imparato-testo { opacity: 0.6; }
 .dash-imparato-errore { flex-basis: 100%; }
 .dash-imparato-campo {
