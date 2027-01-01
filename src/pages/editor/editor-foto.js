@@ -260,8 +260,7 @@
         spinta = getComputedStyle(document.documentElement).getPropertyValue('--pd-spinta') || '0px';
         document.documentElement.style.setProperty('--ed-spinta-foto', spinta);
       }
-      pannello.cambiaApp('');
-      colonna.accendi(true);
+      pannello.cambiaApp(global.SN_FOTO_APP.APP, app.definizioni, { ...app.extra, avviso: opts.avviso });
       sotto.hidden = false;
       posaSotto();
     }
