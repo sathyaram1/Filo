@@ -113,7 +113,7 @@ test('una domanda che non è un numero di domanda non tocca gli appunti', async 
   const p = P.crea(f);
   p.salva(PAROLA);
   for (const id of ['', 'D-0', 'D-x', '<img src=x>', null, 'D-8\nrm -rf']) {
-    assert.equal(p.copiaDiscuti(id).ok, false, String(id));
+    assert.equal((await p.copiaDiscuti(id)).ok, false, String(id));
   }
   assert.deepEqual(f.appunti.testi, []);
 });
