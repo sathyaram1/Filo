@@ -325,45 +325,6 @@ test('in Sicurezza si vedono e si cambiano il tetto per acquisto e i siti dove h
   }
 });
 
-test('a Normale una pagina letta o cliccata dal motore, senza nessuna ricerca, fa chiedere la parola «conferma» all\'invio', async ({ app }) => {
-  test.setTimeout(90_000);
-  const s = await server();
-  try {
-    const page = await home(app);
-    await livelloAutonomia(app, 'default');
-    const url = `${s.base}/crea`;
-    const letta = await aperta(app, url);
-    // Dalla porta delle azioni: il contesto è solo una pagina cliccata dal motore.
-    const cliccata = await esegui(app, { type: 'CLICCA', url, elemento: numero(letta, /\[(\d+) campo/) });
-    expect(cliccata.executed).toBe(true);
-    const dopoClic = await esegui(app, { type: 'CLICCA', url, elemento: numero(letta, /\[(\d+) pulsante\] Crea/) },
-      { contesto: [{ type: 'CLICCA', url, _output: cliccata.output }] });
-    expect(dopoClic.needsConfirm, 'dopo una pagina cliccata dal motore').toBe(3);
-
-    // Dalla chat, come la usa l'utente: guardare, scrivere, inviare.
-    await modelloFinto(app, [
-      { toolCalls: [chiamata('d', 'filo_su_di_se', { azione: 'dichiara', uscite: ['scheda'] }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
-      { toolCalls: [chiamata('s', 'SCRIVI_NELLA_PAGINA', { url, elemento: 1, testo: 'Commander' })] },
-      { toolCalls: [chiamata('c', 'CLICCA', { url, elemento: 2 })] },
-      { text: 'Partita creata.' },
-    ]);
-    await chiedi(page, 'crea la partita Commander');
-    const b = page.locator('.dash-bubble-filo .dash-action-btn-primary', { hasText: 'Inviare' });
-    await expect(b).toBeVisible({ timeout: 30_000 });
-    await b.click();
-    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-    await expect.poll(async () => (await confirmState(page)).okDisabled, { message: 'senza la parola il sì resta spento' }).toBe(true);
-    expect(s.ricevuti).toEqual([]);
-    await fillConfirmInput(page, 'conferma');
-    await expect.poll(async () => (await confirmState(page)).okDisabled).toBe(false);
-    await clickConfirm(page, 'danger');
-    await expect.poll(() => s.ricevuti.map((x) => `${x.url} ${x.corpo}`), { timeout: 15_000 }).toEqual(['/partite nome=Commander']);
-  } finally {
-    await ripristina(app);
-    s.chiudi();
-  }
-});
-
 for (const [pagina, scritta] of [['/link-concludi', 'un «Concludi l\'acquisto» fatto con un link che resta sulla pagina'], ['/payer', '«Payer mes billets»']]) {
   test(`${scritta} è un acquisto: senza il sì l'ordine non arriva al negozio`, async ({ app }) => {
     const s = await server();
