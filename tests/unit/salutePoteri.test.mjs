@@ -120,6 +120,43 @@ test('Windows: un BIOS diverso da quello scritto nella proposta ferma tutto prim
   assert.equal((await fai({ id: 'b1', tipo: 'bios', uid: UID, rev: 1, prima: 'Filo prova 0.0' })).causa, 'cambiato');
 });
 
+// Coi poteri, un comando col nome di uno di PowerShell messo dove scrive chiunque girerebbe da amministratore. Aprire un
+// filo rimette fra le cartelle dei moduli quella dell'utente: lì sta la seconda esca.
+test('un comando finto lasciato nelle cartelle dell\'utente non gira nel copione, nemmeno nei fili che apre', { skip: !POWERSHELL && 'niente PowerShell su questa macchina: lo prova GitHub' }, async (t) => {
+  const windows = process.platform === 'win32';
+  const dir = cartellaTemporanea('filo-esche-');
+  const segno = join(dir, 'girato.txt');
+  const ps = (c, env = ENV_POWERSHELL) => spawnSync(POWERSHELL, ['-NoProfile', '-NonInteractive', '-Command', c], { env, encoding: 'utf8', timeout: TETTO_ATTESA_MS });
+  // Fra i moduli veri dell'utente solo in GitHub: su un computer vero un'altra PowerShell aperta adesso la troverebbe.
+  const suoi = !windows ? join(dir, 'powershell', 'Modules') : process.env.CI ? join(ps('[Environment]::GetFolderPath(\'MyDocuments\')').stdout.trim(), 'WindowsPowerShell', 'Modules') : join(dir, 'Moduli');
+  const esca = (dove, comando) => {
+    const nome = `FiloEsca${comando.replace('-', '')}`;
+    mkdirSync(join(dove, nome), { recursive: true });
+    writeFileSync(join(dove, nome, `${nome}.psm1`), `[IO.File]::AppendAllText($env:FILO_SEGNO, '${comando} ')\nfunction ${comando} { }\nExport-ModuleMember -Function ${comando}\n`);
+    t.after(() => rmSync(join(dove, nome), { recursive: true, force: true }));
+  };
+  t.after(() => togliCartella(dir));
+  esca(join(dir, 'Moduli'), 'ConvertFrom-Json');
+  esca(suoi, 'Get-AppxPackage');
+  const programmi = join(dir, 'programmi');
+  mkdirSync(programmi);
+  for (const c of ['ConvertFrom-Json', 'Get-AppxPackage']) writeFileSync(join(programmi, windows ? `${c}.cmd` : c), windows ? `@echo ${c} >>"%FILO_SEGNO%"\r\n` : `#!/bin/sh\nprintf '${c} ' >> "$FILO_SEGNO"\n`, { mode: 0o755 });
+  const PATH = Object.keys(process.env).find((k) => k.toUpperCase() === 'PATH');
+  const env = { ...ENV_POWERSHELL, FILO_SEGNO: segno };
+  const girati = () => (existsSync(segno) ? readFileSync(segno, 'utf8').trim().split(/\s+/) : []);
+  for (const [dove, suo] of [
+    ['moduli', { ...env, XDG_DATA_HOME: dir, PSModulePath: [join(dir, 'Moduli'), process.env.PSModulePath].filter(Boolean).join(delimiter) }],
+    ['programmi', { ...env, [PATH]: `${programmi}${delimiter}${process.env[PATH]}` }],
+  ]) {
+    ps('$null = ConvertFrom-Json \'1\'; $p = [PowerShell]::Create(); $null = $p.AddScript(\'Get-AppxPackage\').Invoke()', suo);
+    assert.deepEqual(girati(), ['ConvertFrom-Json', 'Get-AppxPackage'], `${dove}: le esche non scattano, la prova non direbbe nulla`);
+    rmSync(segno);
+    const r = await fai(negozio, { mio: true, lancia: lanciaCon(suo) });
+    assert.deepEqual(girati(), [], dove);
+    if (windows) assert.deepEqual([r.ok, r.gia], [true, true], `${dove}: il comando vero c'è`);
+  }
+});
+
 test('il copione vero: fa solo i suoi passi, per id, e un file cambiato dopo il lancio non gira', { skip: !POWERSHELL && 'niente PowerShell su questa macchina: lo prova GitHub' }, async () => {
   const s = await apri([{ ...opera, ramo: 'HKCU', chiave: 'Filo prova che non esiste' }], { mio: true, lancia, attesaMs: TETTO_ATTESA_MS });
   assert.equal(s.ok, true, s.causa);
