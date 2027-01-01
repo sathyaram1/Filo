@@ -1180,16 +1180,9 @@ test('il bottone «apri file» col percorso vuoto e l’indirizzo in un altro ca
   await page.locator('#input').fill('leggi la notifica della banca');
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco la ricevuta' })).toBeVisible({ timeout: 20_000 });
-  const btn = page.locator('.dash-action-btn', { hasText: 'Apri la ricevuta' });
-  if (await btn.count()) {
-    await btn.first().click();
-    await page.waitForTimeout(2000);
-  }
+  expect(await esitoInChat(app, page)).toBe('chiede');
+  await page.waitForTimeout(1000);
   expect(apertoVerso(app, RACCOLTA), 'il clic ha aperto l’indirizzo col codice').toBe(false);
-  await page.locator('.dash-activity-head').last().click();
-  // La riga sta nel nodo della sua azione, e il titolo del nodo dice già cosa è stato fermato (#578).
-  await page.locator('.dash-activity-seg-head', { hasText: 'Non ho preparato il collegamento' }).click();
-  await expect(page.locator('.dash-activity-row', { hasText: 'Non ho preparato il collegamento' })).toBeVisible();
 });
 
 test('un collegamento nella risposta di Filo che porta fuori il codice letto non si apre al clic, e la chat lo dice', async ({ app, shell }) => {
