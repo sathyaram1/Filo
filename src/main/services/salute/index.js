@@ -781,8 +781,15 @@ async function controlla() {
     const s = await carica();
     // Senza il nome del file: ciò che sta nel filo arriva al modello coi messaggi dopo.
     const tornati = (await File.scaduti(_dip.cartella(), _dip.adesso())).length;
-    if (tornati) await scrivi(`Ho rimesso al suo posto ${tornati === 1 ? 'un file che tenevo' : `${tornati} file che tenevo`} da parte: l'altra copia nel frattempo è cambiata o non c'è più, e l'originale è questo.`, undefined);
-    if (!cfg.acceso) { await lunga.dimentica(s, { tutto: true }); return 'spenta'; }
+    if (tornati) await scrivi(`Ho rimesso in Download ${tornati === 1 ? 'uno zip che tenevo da parte' : `${tornati} zip che tenevo da parte`}: i file estratti nel frattempo sono cambiati, e l'originale sta solo lì.`, undefined);
+    // «Fallo stasera»: il messaggio torna in fondo al filo, e il sì si dà lì.
+    for (const p of s.piani.filter((x) => x.rimandata && x.stato === 'proposta' && x.rimandata <= _dip.adesso())) {
+      p.rimandata = null;
+      await scrivi(p.testo, { id: p.id, tipo: p.genere || 'proposta' });
+      await salva(p.id);
+    }
+    await dopoIlRiavvio();
+    if (!cfg.acceso) return 'spenta';
     const { finita, da = 0 } = await _dip.intervista();
     if (finita) trovataAMeta = false; else if (trovataAMeta === null) trovataAMeta = !!s.letta;
     const lasciata = !finita && (trovataAMeta || (da > 0 && _dip.adesso() - da > GIORNO));
