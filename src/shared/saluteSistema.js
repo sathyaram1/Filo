@@ -229,6 +229,24 @@
   }
   const acceso = (p, av) => (av.altri || []).some((x) => x.attivo !== false && S().piatto(x.nome).split(' ').some((w) => w.length > 2 && nomePiatto(p).includes(w)));
 
+  /**
+   * Dalle offerte e dai candidati (coi loro `dati` e `nsis`) a ciò che può entrare nel piano. `scelte`: gli interruttori
+   * delle Preferenze. → { passi, chiedere, lasciati, bios, nonAdmin }
+   */
+  function prepara({ offerte, programmi = [], uso: letto = [], nominati = [], scelte = {} }) {
+    const o = offerte || {};
+    const a = aggiornamenti(o);
+    const p = smistaProgrammi(programmi, { uso: letto, altri: o.altri == null ? null : o.altri, predefinito: o.predefinito, antivirus: o.antivirus }, { nominati });
+    const tutti = [...(scelte.windows === false ? [] : a.windows), ...(scelte.driver === false ? [] : a.driver), ...p.togliere];
+    const nonAdmin = o.admin === false;
+    const puo = (v) => !nonAdmin || !serveAdmin(v);
+    return {
+      passi: tutti.filter(puo), chiedere: p.chiedere.filter(puo), nonAdmin,
+      lasciati: [...p.lasciati, ...[...tutti, ...p.chiedere].filter((v) => !puo(v)).map((v) => ({ id: v.id, tipo: v.tipo, nome: v.nome, peso: null, motivo: 'serve un amministratore' }))],
+      bios: scelte.bios === false || nonAdmin ? null : a.bios,
+    };
+  }
+
   // ── Il piano ────────────────────────────────────────────────────────────────
   // Chi si disinstalla con un pezzo di un altro va prima di lui; dentro un gruppo i passi incerti per ultimi.
   const dentro = (a, b) => b.dove && b.dove.length > 3 && a.togli && a.togli.toLowerCase().replace(/"/g, '').startsWith(`${b.dove.toLowerCase().replace(/[\\/]+$/, '')}\\`);
