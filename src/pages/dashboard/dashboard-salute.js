@@ -89,7 +89,7 @@
     if (v.testo && st.dettagli !== dettagliOra) {
       st.dettagli = dettagliOra;
       const resta = [...bolla.children].filter((n) => n.matches('.dash-msg-azioni'));
-      d.setBubbleText(bolla, v.testo);
+      d.setBubbleText(bolla, conCorsivo(v.testo));
       bolla.append(...resta);
       corsivo(bolla, v);
       st.riga = null;
