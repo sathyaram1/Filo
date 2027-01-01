@@ -10,7 +10,7 @@ import { test as base, expect, argomentiScala, chiudiApp } from './fixtures/elec
 import { electron as electronVero } from './helpers/electronAlTurno.mjs';
 import { portachiaviFinto } from './helpers/portachiaviFinto.mjs';
 import { cartellaInCasa, cartellaTemporanea } from './helpers/percorsi.mjs';
-import { CONFIRM_HOST, confirmText, clickConfirm } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, confirmState, confirmText, clickConfirm } from './helpers/confirm.mjs';
 import { writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
