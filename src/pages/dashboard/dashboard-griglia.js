@@ -465,7 +465,7 @@
     if (dentro) { b.classList.add('dentro'); segno.innerHTML = svg('check', 16); }
     b.appendChild(segno);
     const l = v.tasto || v.carta ? X.letteraDi(v.id) : null;
-    const fa = v.collegamento ? indirizzoDi(v.collegamento) : v.sinistra ? 'Rimetti nella home' : C.cosaFa(v.id, v.titolo);
+    const fa = v.collegamento ? indirizzoDi(v.collegamento) : v.sinistra ? 'Rimetti nella home' : C.cosaFa(v);
     b.title = `${fa}${l ? ` · ${l.lettera}${l.lettera}` : ''}${dentro ? '\nÈ già nella home' : ''}`;
     agganciaApp(b, v, 'fuori');
     return b;
