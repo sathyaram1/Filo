@@ -558,7 +558,7 @@ test('con tante reti conosciute il riquadro scorre, con la rotella e con le frec
   await expect(riquadro(page)).toHaveCount(0);
   await page.evaluate(() => document.getElementById('spazio-prova').remove());
 
-  // Dalla prima voce, freccia su gira in fondo (Nascondi, poi l'ultima rete), sotto il bordo del riquadro.
+  // Dalla prima voce, freccia su gira in fondo (Nascondi, gli avvisi, poi l'ultima rete), sotto il bordo del riquadro.
   await voce(page, 'rete').click({ button: 'right' });
   await expect(ultima).toBeAttached({ timeout: 5_000 });
   await altre.click();
