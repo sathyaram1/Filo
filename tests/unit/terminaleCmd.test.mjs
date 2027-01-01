@@ -411,8 +411,8 @@ test('#2986 — la sezione del computer dice shell vera e regole solo a terminal
   for (const shell of ['powershell', 'cmd', 'sh']) {
     const righe = C.regoleInBreve(shell).split('\n');
     const riga = (inizio) => righe.find((r) => r.startsWith(inizio)) || '';
-    for (const f of clic) assert.ok(riga('- Chiede un clic').includes(f), `${shell}: clic «${f}»`);
-    for (const f of conferma) assert.ok(riga('- Chiede di scrivere').includes(f), `${shell}: conferma «${f}»`);
+    for (const f of guardiano) assert.ok(riga('- Parte se serve alla richiesta').includes(f), `${shell}: guardiano «${f}»`);
+    for (const f of chiede) assert.ok(riga('- Chiede all\'utente').includes(f), `${shell}: chiede «${f}»`);
     assert.ok(riga('- Parte da solo').includes('anche in un tubo'), shell);
     assert.ok(riga('- Parte da solo').includes('| ; & < >'), shell);
   }
