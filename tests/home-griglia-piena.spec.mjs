@@ -111,7 +111,7 @@ test('chi aveva già sistemato la griglia la ritrova com’era, posti vuoti comp
   }), griglia);
   const page = await casa(app);
   expect(await posti(page)).toEqual({ cerca: '0 1x1', ora: '2 1x1', perDopo: '3 1x1', rete: '4 1x1', batteria: '6 1x1' });
-  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#tieni [data-carta]')].map((c) => c.dataset.carta).slice(0, 2))).toEqual(['mazzi', 'editor']);
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#tieni .dash-carta[data-chiave]')].map((c) => c.dataset.chiave).slice(0, 2))).toEqual(['mazzi', 'editor']);
 });
 
 test('col lucchetto aperto la barra esce di scena senza toccare la frase, torna dal bordo e con «apri il Wi-Fi», e resta così al riavvio', async ({ app }) => {
