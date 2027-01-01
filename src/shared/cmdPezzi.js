@@ -185,7 +185,7 @@
         }
         const m = posix && /^<<(-?)[ \t]*((?:\\[^\n]|'[^']*'|"[^"]*"|[^\s|;&()<>'"\\])+)/.exec(s.slice(i, i + 1000));
         if (m && s[i + 2] !== '<') {
-          documenti.push({ fine: m[2].replace(/\\(.)|["']/g, '$1'), tab: !!m[1], espande: !/["'\\]/.test(m[2]) });
+          documenti.push({ chi: mio, fine: m[2].replace(/\\(.)|["']/g, '$1'), tab: !!m[1], espande: !/["'\\]/.test(m[2]) });
           cur += ' ';
           i += m[0].length - 1;
           continue;
