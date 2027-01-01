@@ -30,7 +30,11 @@ test('BIOS: solo una versione di sicuro più nuova, e solo il firmware che accen
     ['due scritture che non si confrontano', firmware(), scheda({ versione: 'F14b' })],
     ['la versione installata non si legge', firmware(), null],
     ['il firmware di un altro pezzo', firmware({ sistema: false })],
+    ['più nuova del pacchetto di Windows, ma non del BIOS messo col programma del produttore', firmware({ versione: '1.8.0', adesso: { versione: '1.5.0', data: ORA - 24 * MESE, fornitore: 'Dell Inc.' } }), scheda({ versione: '1.12.0' })],
   ]) assert.equal(bios(d, b), null, perche);
+  const generico = { versione: '10.0.26100.1', data: Date.UTC(2006, 5, 21), fornitore: 'Microsoft' };
+  assert.equal(bios(firmware({ adesso: generico })).prima, '1.10.0', 'il pacchetto generico di Microsoft non è un BIOS');
+  assert.equal(bios(firmware({ versione: '1.14.0' }), scheda({ versione: 'R70 Ver. 01.13.00' })).prima, 'R70 Ver. 01.13.00', 'come scrive HP');
   assert.equal(SS.mancaPerIlBios({ batteria: true, collegata: true, livello: 80 }), '');
   assert.equal(SS.mancaPerIlBios({ batteria: false }), '', 'un fisso non ha batteria');
   for (const a of [null, { batteria: true, collegata: false, livello: 100 }, { batteria: true, collegata: true, livello: 20 }]) assert.ok(SS.mancaPerIlBios(a));
