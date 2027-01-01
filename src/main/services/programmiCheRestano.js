@@ -48,7 +48,8 @@ const INTERA = /^(?:-*(?:push|publish|deploy|upload|share)|sync|serve|http\.serv
 const LANCIANO_ALTRI = /^(?:exec|dlx|x|pack|link)$/i;
 // Solo per chi scarica: la parola è la stessa ma porta qui le librerie del progetto.
 const SYNC_SCARICA = /^(?:uv|poetry|pipenv|conda)$/;
-const SCARICANO = /^(?:yt-dlp|youtube-dl|gallery-dl|openssl|speedtest(?:-cli)?|mtr)$/;
+const ELENCA = /^(?:(?:[a-z]+ )?(?:ps|list|ls|status|info|version|help|logs|images|search|view)(?: |$)|(?:--version|--help|-V|-h)$)/;
+const SCARICANO =/^(?:yt-dlp|youtube-dl|gallery-dl|openssl|speedtest(?:-cli)?|mtr)$/;
 const MODULI_PYTHON = /^(?:json\.tool|venv|pip|ensurepip|pytest|unittest|doctest|compileall|py_compile|zipfile|tarfile|timeit|calendar|this|black|ruff|mypy|isort|flake8|pylint|build|site|sysconfig)$/;
 // `fetch` e `pull` portano qui; push, archive, bundle, send-email, un alias e gli altri restano fuori.
 const GIT = elenco(`status log diff show add commit checkout switch branch pull fetch clone init merge rebase stash restore reset tag remote config blame rev-parse rev-list
