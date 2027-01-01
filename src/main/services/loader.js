@@ -263,7 +263,6 @@ require(path.join(SHARED, 'destinatari.js'));  // #2187 — a quante persone va 
 require(path.join(SHARED, 'riquadroAltraApp.js'));  // #781 — costo e riquadro di computer(usa): prima del registro
 // Il registro delle azioni, un pezzo per area (#3521): prima di chi li unisce, nell'ordine in cui si servono.
 require(path.join(SHARED, 'actionLevelsComuni.js'));
-require(path.join(SHARED, 'actionLevelsFonti.js'));
 require(path.join(SHARED, 'actionLevelsSiti.js'));
 require(path.join(SHARED, 'actionLevelsFile.js'));
 require(path.join(SHARED, 'actionLevelsTempo.js'));
