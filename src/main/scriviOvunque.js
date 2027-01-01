@@ -163,9 +163,8 @@ class ScriviOvunque {
     }
     if (d.esito !== 'campo') a.tab._tastiSuoi = Date.now() + this.o.pausaMs;
     if (!vivo(a.wc)) return;
-    this._rimetto = true;
-    try { for (const t of a.trattenuti) for (const ev of eventiDi(t)) a.wc.sendInputEvent(ev); } catch (_) {}
-    this._rimetto = false;
+    // `before-input-event` arriva dentro sendInputEvent: così i tasti rimessi non ripassano di qui.
+    batti(a.wc, a.trattenuti, { manda: (ev) => { this._rimetto = true; try { a.wc.sendInputEvent(ev); } finally { this._rimetto = false; } } });
   }
 
   _siScrive(tab, frame, on) {
