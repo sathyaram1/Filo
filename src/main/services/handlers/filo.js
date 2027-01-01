@@ -1007,15 +1007,19 @@ module.exports = function register(on, ctx) {
   on(MSG.CARTE_HOME_GET, soloFilo(async (_msg, sender) => {
     const Carte = require('../carteHome');
     // Chi aveva già dei collegamenti prima che fossero app della griglia (#2711) li trova qui, ognuno nel suo posto.
-    const allineata = Carte.allineaCollegamenti().then((e) => {
-      if (e.cambiato) ctx.annunciaCarteHome(e.layout, sender);
+    let rinnovata = false;
+    const allineata = Carte.rinnova().then(async (r) => {
+      rinnovata = r.rinnovata;
+      const e = await Carte.allineaCollegamenti();
+      if (r.cambiato || e.cambiato) ctx.annunciaCarteHome(e.layout, sender);
       return e.layout;
-    }, () => Carte.leggi());
+    }).catch(() => Carte.leggi());
     const [layout, primoIncontro] = await Promise.all([allineata, ctx.getEffectiveSettings().then(Carte.primoIncontro).catch(() => false)]);
-    return { ok: true, layout, primoIncontro };
+    return { ok: true, layout, primoIncontro, ...(rinnovata ? { rinnovata } : {}) };
   }));
   on(MSG.CARTE_HOME_MODIFICA, soloFilo(async (msg, sender) => {
-    const esito = await require('../carteHome').modifica(msg && msg.mossa);
+    const Carte = require('../carteHome');
+    const esito = await (msg && msg.mossa && msg.mossa.tipo === 'annulla' ? Carte.annulla() : Carte.modifica(msg && msg.mossa));
     if (esito.errore) return { ok: false, error: esito.errore, layout: esito.layout };
     if (esito.cambiato) ctx.annunciaCarteHome(esito.layout, sender);
     return { ok: true, layout: esito.layout };
