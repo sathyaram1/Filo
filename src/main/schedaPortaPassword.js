@@ -103,7 +103,8 @@ class Scheda {
     if (this.chiusa || this.win.isDestroyed()) return;
     try {
       if (this.win.isMinimized()) this.win.restore();
-      if (!require('./test-window-mode').nascoste?.()) { this.win.show(); this.win.focus(); }
+      this.win.show();
+      this.win.focus();
       if (process.platform === 'darwin') require('electron').app.focus({ steal: true });
     } catch (_) {}
   }
