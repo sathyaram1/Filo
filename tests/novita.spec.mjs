@@ -162,6 +162,7 @@ test('una riga con più segnalazioni: un numero per ognuna delle tue, e il tasto
   await expect(r.locator('.nv-segn')).toHaveText(['#4242', '#4343']);
   await r.click({ button: 'right' });
   // A icone (#2555): una segnalazione è l'icona, l'altra una variante nel suo menu.
+  await expect(menuDi(page).voce('Copia il testo')).toBeVisible();
   expect(await menuDi(page).haVoce('Apri la tua segnalazione #4242')).toBe(true);
   expect(await menuDi(page).haVoce('Apri la tua segnalazione #4343')).toBe(true);
   expect(await menuDi(page).haVoce('Apri la tua segnalazione #4444')).toBe(false);
