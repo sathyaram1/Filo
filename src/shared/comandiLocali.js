@@ -481,7 +481,7 @@
           c.cwd = r;
           continue;
         }
-        if (NON_COPIANO.test(nome)) continue;
+        if (NON_COPIANO.test(nome) || (nome === 'gio' && altre.length && altre[0].t === 'trash')) continue;
         if (/^(?:mkdir|md)$/.test(nome) && altre.length && altre.every((x) => (x.nudo && x.t === '-p') || arrivo({ t: `${x.t}/x` }))) continue;
         if (SPOSTANO[fam].test(nome)) { if (!sposta(nome, altre)) return null; continue; }
         const aperti = altre.filter((x) => x.t);
