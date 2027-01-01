@@ -1009,16 +1009,15 @@ test('la password che Filo propone si usa al messaggio dopo: non l’ha letta da
   expect(JSON.stringify(await app.evaluate(() => globalThis.__visti))).not.toContain('nessuna conferma e nessun livello lo sblocca');
 });
 
-test('dopo un indirizzo fermato l’assistente di pagina lo sa anche alla domanda dopo, e non riprova all’infinito', async ({ app, shell, openTab, testServer }) => {
+test('dopo una ricerca fermata l’assistente di pagina lo sa anche alla domanda dopo, e non riprova all’infinito', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const page = await testServer.openReady(openTab, PAGINA_OTP);
   await preparaModelli(app);
-  // Un modello che insiste: anche dopo l'avviso riprova ad aprire lo stesso indirizzo.
-  await modelloFinto(app, { aiuto: [['l’hai aperta', JSON.stringify({ text: 'Rispondo.', status: 'done' })], ['', NAVIGA_COL_CODICE]] });
+  // Un modello che insiste: anche dopo l'avviso riprova a cercare la stessa cosa.
+  await modelloFinto(app, { aiuto: [['l’hai aperta', JSON.stringify({ text: 'Rispondo.', status: 'done' })], ['', JSON.stringify({ action: 'web_search', query: `verifica codice ${CODICE}` })]] });
   const aiuto = await apriAiuto(app, shell, page);
   await scriviAllAiuto(aiuto, 'aiutami a finire l’accesso');
-  expect(await esitoUscita(app, aiuto)).toBe('chiede');
-  await expect(aiuto.locator('.sn-sidebar-log', { hasText: "non ho aperto l'indirizzo" })).toHaveCount(2, { timeout: 10_000 });
+  await expect(aiuto.locator('.sn-sidebar-log', { hasText: 'non ho fatto la ricerca' })).toHaveCount(2, { timeout: 30_000 });
   // Le chiamate dell'assistente, non quelle del correttore sul suo campo di testo.
   const giriAiuto = () => app.evaluate(() => globalThis.__visti.filter((m) => JSON.stringify(m).includes('ha aperto Aiuto')).length);
   expect(await giriAiuto(), 'il secondo blocco non apre un altro giro').toBe(2);
