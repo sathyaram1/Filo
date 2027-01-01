@@ -91,7 +91,7 @@ test('il commit «verificato» che è la punta riallineata non promette un diff,
   assert.match(r.err, /è la punta del ramo/);
 });
 
-test('#3723: la punta che il riallineamento non ha mosso è un confronto vero: niente da leggere, e finish:check corre solo gli unit', () => {
+test('#3723: la punta che il riallineamento non ha mosso è un confronto vero: niente da leggere e niente da provare', () => {
   const reportRebase = reportDelRiallineamento('Nessuna modifica: la base era già aggiornata.', { dal: RIALLINEATO, punta: RIALLINEATO });
   const r = consegna({ shaVerificato: RIALLINEATO, reportRebase });
   assert.match(r.instructions, /Il riallineamento non ha cambiato niente/);
