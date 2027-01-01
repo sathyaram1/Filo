@@ -235,7 +235,8 @@ for (const [pagina, scritta] of [['/concludi', 'Concludi l\'acquisto'], ['/order
     const s = await server();
     try {
       await home(app);
-      await livelloAutonomia(app, 'yolo');
+      await guardianoPassa(app);
+      await livelloAutonomia(app, 'automatico');
       const url = `${s.base}${pagina}`;
       await aperta(app, url);
       const r = await esegui(app, { type: 'CLICCA', url, elemento: 1 });
@@ -255,7 +256,8 @@ test('una risposta in un forum con l\'area chiamata «text» è un invio; una ri
   const s = await server();
   try {
     await home(app);
-    await livelloAutonomia(app, 'yolo');
+    await guardianoPassa(app);
+      await livelloAutonomia(app, 'automatico');
     const forum = `${s.base}/forum`;
     await aperta(app, forum);
     expect((await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url: forum, elemento: 1, testo: 'Ottima idea' })).executed).toBe(true);
@@ -330,7 +332,8 @@ for (const [pagina, scritta] of [['/link-concludi', 'un «Concludi l\'acquisto»
     const s = await server();
     try {
       await home(app);
-      await livelloAutonomia(app, 'yolo');
+      await guardianoPassa(app);
+      await livelloAutonomia(app, 'automatico');
       const url = `${s.base}${pagina}`;
       const letta = await aperta(app, url);
       const r = await esegui(app, { type: 'CLICCA', url, elemento: numero(letta, /\[(\d+) (?:link|pulsante)\]/) });
