@@ -262,6 +262,8 @@ body { container: dash-pagina / inline-size; }
   -webkit-line-clamp: 5;
   color: var(--dash-ink-soft);
 }
+.dash-carta-stato.porta { cursor: pointer; }
+.dash-carta-stato.porta:hover { color: var(--dash-accent); }
 .dash-carta[data-suona="1"] .dash-carta-stato { color: var(--dash-accent); }
 
 .dash-carta-avanza {
