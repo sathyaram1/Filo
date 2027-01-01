@@ -224,6 +224,8 @@ async function daConfermare() {
 
 async function sistema(id) {
   const s = await carica();
+  const domanda = id && await lunga.vista(id);
+  if (domanda) return domanda.pulsanti.length ? { domanda: true, ...(await lunga.rispondi(id, domanda.pulsanti[0].risposta)) } : no(NON_CE);
   const e = id ? eseguibile(id) : no(NON_CE);
   if (!e.ok) return e;
   const { p } = e;
