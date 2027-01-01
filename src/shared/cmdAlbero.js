@@ -196,6 +196,7 @@
       r.det = peggiore(r.det, x.det);
       let testo = x.testo;
       if (x.ignoto && siConfronta(n, i, programOf(scritte[0] || ''))) { scritte.push('x'); return; }
+      if (n.tipo !== 'prova' && p.pezzi.some((y) => puoDividersi(y, st))) r.det = peggiore(r.det, tre(MOTIVI.divide));
       r.ignoto = r.ignoto || x.ignoto;
       r.letto = r.letto || x.letto;
       if (i === 0) {
