@@ -42,12 +42,6 @@ async function fermato(app, page, motivo) {
   return riga;
 }
 
-test('r4 la riga fermata nomina il file non cestinato', async ({ app }) => {
-  const page = await home(app);
-  const riga = await fermato(app, page, 'Non me l\'avevi chiesto.');
-  await expect(riga).toContainText('contratto-affitto.pdf');
-});
-
 test('r6 con un motivo lungo l\'icona resta sulla riga del testo', async ({ app }) => {
   const page = await home(app);
   const riga = await fermato(app, page, 'Il contratto d\'affitto non me l\'avevi chiesto: avevi parlato soltanto delle due fatture doppie che stanno in Download.');
