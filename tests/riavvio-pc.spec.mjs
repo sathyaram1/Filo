@@ -68,8 +68,16 @@ test('«Riavvia adesso» dice cosa si chiude, si ferma alla domanda di Excel, e 
     await sito.locator('#messaggio').click();
     await sito.keyboard.type('cara zia, ti scrivo');
     await expect.poll(() => app.evaluate(async () => { const rq = process.mainModule.require; return (await rq(rq('node:path').join(process.cwd(), 'src/main/services/testoDeiCampi.js')).stato()).campi; }), { timeout: 8000 }).toBe(1);
-
+    // Un capitolo nell'Editor e una frase a metà nella home: Filo li conserva, quindi non sono fra ciò che si perde.
+    await shell.evaluate(() => window.filoShell.tabs.open('filo://editor/editor.html'));
+    const editor = async () => { let ed; await expect.poll(() => { ed = app.windows().find((w) => w.url().startsWith('filo://editor')); return !!ed; }, { timeout: 15_000 }).toBe(true); return ed; };
+    await (await editor()).locator('#doc').click();
+    await (await editor()).keyboard.type('Nacqui a Cuneo.');
     await davanti(app, casa);
+    await casa.locator('#input').click();
+    await casa.keyboard.type('domani ricordami di');
+    await casa.waitForTimeout(2000); // l'Editor e la casella salvano da soli poco dopo l'ultimo tasto
+
     await giro(app);
     const c = carta(casa);
     await expect(c).toContainText('Windows vuole riavviarsi per finire un aggiornamento');
