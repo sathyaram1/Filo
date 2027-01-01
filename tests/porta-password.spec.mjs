@@ -203,7 +203,7 @@ test('più profili: si sceglie; una password diversa resta accanto a quella di F
   const altra = page.locator('.pw-altra');
   await expect(altra).toContainText('In Chrome era diversa');
   expect(await page.content()).not.toContain(SEGRETO);
-  await altra.click();
+  await altra.getByRole('button').click();
   await expect(altra).toContainText(SEGRETO);
   await page.screenshot({ path: 'tests/.shots/porta-password-diversa.png' });
   expect((await salvate(app)).accessi[0].password).toBe('Di-Filo-Nuova-1');
