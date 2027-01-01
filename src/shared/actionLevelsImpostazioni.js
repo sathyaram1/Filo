@@ -303,9 +303,8 @@
     ANNULLA_CAMBIO: {
       costo: (a) => (a && a._livelloCambio === 1 ? 1 : 2),
       // Toglie un freno solo se rimettere com'era lo allenta (`_allentaCambio`, scritto dal main): riaccendere una
-      // protezione la stringe, e dopo una lettura non riceve il no (#1840).
+      // protezione la stringe (#1840).
       difesa: (a) => !(a && a._livelloCambio === 1) && !(a && a._allentaCambio === false),
-      dove: (a) => (a && typeof a._doveCambio === 'string' ? a._doveCambio : ''),
       describe: (a) => {
         const f = fraseDelCambio(a);
         // Il cambio sta sulla prima riga: è lei a fare da bottone (#1619.5).
