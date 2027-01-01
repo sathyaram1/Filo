@@ -259,7 +259,6 @@ function cosaNomina(comando, perimetro) {
   }
 
   // Chi arriva alla rete: il programma che ci va, chi gli passa qualcosa nel tubo, chi riempie una variabile o un file che usa.
-  const assegna = (p, nome) => new RegExp(p.fam === 'powershell' ? `\\$${nome}\\s*(?:\\+?=|in\\b)` : `(?<![\\w$%{-])${nome}(?=\\+?=|\\s|$)`, 'i').test(p.testo);
   const stesso = (a, b) => b.parole.some((y) => y.nome == null && a.parole.some((x) => x.nome == null && (y.cartella === x.cartella || y.cartella.startsWith(`${x.cartella}.`))));
   const fuori = new Set([...inRete, ...ignoti]);
   // Oltre qualche centinaio di pezzi non vale la pena di seguirli: nel dubbio escono tutti.
