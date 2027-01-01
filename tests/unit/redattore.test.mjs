@@ -37,7 +37,7 @@ function repoDiProva(t, { version = '0.2.256', uscita = '0.2.255', righe = ['Rig
 }
 
 /** Lancia il comando col verde dato e il server finto: → { esito, out, err, consegnate }. */
-async function lancia(argv, { dir, verde, server = (n) => ({ outcome: 'ok', body: { versione: n.versione, righe: n.punti.length } }) }) {
+async function lancia(argv, { dir, verde, raccontate = { da: '0.2.256', mese: '0.2.0', righe: [] }, server = (n) => ({ outcome: 'ok', body: { versione: n.versione, righe: n.punti.length } }) }) {
   const out = []; const err = []; const consegnate = [];
   const [log, errore] = [console.log, console.error];
   console.log = (...a) => out.push(a.join(' '));
