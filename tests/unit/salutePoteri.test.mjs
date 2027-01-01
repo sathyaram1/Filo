@@ -142,7 +142,7 @@ test('un comando finto lasciato nelle cartelle dell\'utente non gira nel copione
   const env = { ...ENV_POWERSHELL, FILO_SEGNO: segno };
   const girati = () => (existsSync(segno) ? readFileSync(segno, 'utf8').trim().split(/\s+/) : []);
   for (const [dove, suo] of [
-    ['moduli', { ...env, XDG_DATA_HOME: dir, PSModulePath: [join(dir, 'Moduli'), process.env.PSModulePath].filter(Boolean).join(delimiter) }],
+    ['moduli', { ...env, XDG_DATA_HOME: dir, PSModulePath: [moduli, process.env.PSModulePath].filter(Boolean).join(delimiter) }],
     ['programmi', { ...env, [PATH]: `${programmi}${delimiter}${process.env[PATH]}` }],
   ]) {
     ps('$null = ConvertFrom-Json \'1\'; $p = [PowerShell]::Create(); $null = $p.AddScript(\'Get-AppxPackage\').Invoke()', suo);
