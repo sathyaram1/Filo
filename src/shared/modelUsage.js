@@ -91,7 +91,7 @@
     user('filo-compattazione', 'Compattazione della chat', 'Home', A.FILO_COMPATTAZIONE,
       'Quando la chat ha davanti troppo (70.000 token di serie), riassume il pezzo più vecchio in righe con l\'ora, così le richieste restano sotto la soglia oltre la quale il modello costa cinque volte tanto. Riordina anche la memoria quando chi sei e le preferenze passano il loro tetto. Vuoto: il modello della chat.'),
     user('filo-chat-triage', 'Titolo e tipo di una chat finita', 'Home', A.FILO_CHAT_TRIAGE,
-      'Alla chiusura di una chat le dà un titolo breve e decide se era una conversazione da rileggere o solo un comando. Senza, le chat restano in archivio col primo messaggio come titolo, tutte fra le conversazioni. Quando la corsia veloce manca o non risponde, dice anche quali azioni hai chiesto in un messaggio, leggendo solo quello: lo fa solo quando Filo ha letto il web e sta per chiederti conferma (con un modello piccolo circa 0,10 $ ogni mille volte, in mezzo secondo). Senza, chiede conferma anche per quello che gli hai chiesto tu.'),
+      'Alla chiusura di una chat le dà un titolo breve e decide se era una conversazione da rileggere o solo un comando. Senza, le chat restano in archivio col primo messaggio come titolo, tutte fra le conversazioni.'),
     user('riflessione', 'Riflessione sulla giornata', 'Home', A.RIFLESSIONE,
       'Una volta al giorno, mentre non usi il computer, rilegge la giornata e prepara quello che può (per cominciare, le parole con cui cerchi nella home e che non hanno trovato niente). Merita un modello forte con il ragionamento alto: ogni sera ha un tetto di spesa, che si cambia in Preferenze → Riflessione. Vuoto: il modello della chat.'),
     user('posta', 'Posta', 'Home', A.POSTA_GIRO,
