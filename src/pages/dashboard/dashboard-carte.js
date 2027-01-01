@@ -1276,10 +1276,13 @@
     if (presa && presa.el) presa.el.classList.remove('presa');
     presa = null;
     for (const n of document.querySelectorAll('.sopra-prima, .sopra-dopo')) n.classList.remove('sopra-prima', 'sopra-dopo');
-    if (altroEl) altroEl.classList.remove('bersaglio', 'trascina');
-    for (const n of document.querySelectorAll('.dash-altro-piu.bersaglio, .dash-altro-cella.bersaglio')) n.classList.remove('bersaglio');
-    trascinando = false;
-    if (daRidisegnare) { daRidisegnare = false; disegna(); }
+    Griglia().pulisci();
+    ferma(false);
+  }
+  // Un gesto in corso (un trascinamento, una misura tirata dall'angolo) tiene fermo il disegno fino al rilascio.
+  function ferma(si) {
+    trascinando = si;
+    if (!si && daRidisegnare) { daRidisegnare = false; disegna(); }
   }
   function agganciaTrascinamento(art) {
     art.addEventListener('dragstart', (e) => {
