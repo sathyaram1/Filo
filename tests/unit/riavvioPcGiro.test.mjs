@@ -130,6 +130,16 @@ test('un gesto nell’ultimo minuto annulla, e fino a domani non riprova', async
   assert.equal(c.riavvii, 1);
 });
 
+test('il PC resta sveglio solo finché manca il tempo: un programma che lavora sempre non lo tiene acceso tutta la notte', async () => {
+  c.processi = [{ p: 7, a: 1, e: 'C:\\Nuvola\\nuvola.exe', c: 0, b: 60 * 1024 * 1024 }];
+  c.fermoS = 20 * 60;
+  await giri(2);
+  assert.equal(c.svegli, 1);
+  c.fermoS = 40 * 60;
+  await giri(2);
+  assert.equal(c.svegli, 0);
+});
+
 test('una cosa cominciata durante l’avviso, o un salvataggio non riuscito: non riavvia', async () => {
   c.dopoAvviso = () => { c.finestre = [finestra('notepad')]; };
   await giri();
