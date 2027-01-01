@@ -110,6 +110,10 @@ test('guardato tutto: il timbro si mette, e la prossima apertura sta zitta', asy
     const s = M.normalizza(disco.get(M.KEY));
     assert.equal(s.checkedAt, ora);
     assert.equal(M.scaduto(s, ora + 1000), false);
+    // La versione che ha guardato resta scritta: con un'altra installata si riguarda, con la stessa no (#4295).
+    await M.segnaControllo(ora, { visti: ['a'], versione: '0.3.81' });
+    await M.ricordaId('b');
+    assert.equal(M.normalizza(disco.get(M.KEY)).versione, '0.3.81');
   } finally { delete globalThis.SN_STORAGE; }
 });
 
