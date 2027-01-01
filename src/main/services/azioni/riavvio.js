@@ -16,7 +16,7 @@ async function azioneRiavvio(action) {
   if (require('../../shim/storage').inIncognito()) return no('in incognito non si riavvia il computer: si fa da una finestra normale');
   const minuti = Math.round(Number(action.minuti)) || 0;
   if (op === 'quando' && !(minuti > 0 && minuti <= MAX_MINUTI)) return no(`minuti: fra quanti minuti, da 1 a ${MAX_MINUTI}`);
-  const tra = minuti > 0 ? Date.now() + Math.min(minuti, MAX_MINUTI) * MINUTO : 0;
+  const tra = minuti > 0 ? Math.min(minuti, MAX_MINUTI) * MINUTO : 0;
   let r;
   if (op === 'riavvia') r = await Riavvio.chiedi({ da: 'chat', conferma: true });
   else if (op === 'quando') r = await Riavvio.programma(tra);
