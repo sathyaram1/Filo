@@ -14,7 +14,7 @@
   const PRIMA = {
     ps: /^(?:\$\w+|=|cmd(?:\.exe)?|\/c)$/i,
     cmd: /^(?:@?cmd(?:\.exe)?|\/c|do|@)$/i,
-    posix: /^(?:do|then|else|elif|if|while|until|time|timeout|!|\d+[smh]?|sudo|nohup|command|env|exec|nice|xargs|-I\S*|\{\}|-[nPL]\d*|(?!PATH=)[A-Za-z_]\w*=[\s\S]*)$/,
+    posix: new RegExp(String.raw`^(?:${P.PRIMA_DI_UN_COMANDO.join('|')}|time|timeout|\d+[smh]?|sudo|nohup|command|env|exec|nice|xargs|-I\S*|\{\}|-[nPL]\d*|(?!PATH=)[A-Za-z_]\w*=[\s\S]*)$`),
   };
   const lanciatoDa = (prima) => !/(?:^|\s)-[A-Za-z]$/.test(prima.slice(-80).trimEnd());
 
