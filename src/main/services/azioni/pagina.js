@@ -206,8 +206,7 @@ async function azioneClicca(action, ctx) {
   const s = await schedaPerAgire(action, ctx);
   if (s.errore) return senzaScheda(s);
   const b = action._bersaglio || null;
-  let costoMax = b && Number.isInteger(b.costo) ? b.costo : 0;
-  const visto = ctx.visto || null;
+  let costoMax = b && Number.isInteger(b.massimo) ? b.massimo : 0;
   // Al sì vale quello che la domanda ha mostrato: un clic che adesso costa di più, o un importo cambiato, non parte.
   if (ctx.confirmed) {
     costoMax = visto ? visto.costo : 0;
