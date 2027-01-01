@@ -445,8 +445,8 @@ test('dalla chat: creare chiede con testo, cadenza e costo davanti; il resto si 
   assert.deepEqual([doppio.executed, /c'è già/.test(doppio.error)], [false, true]);
 
   assert.equal((await chiede({ operazione: 'elimina', etichetta: 'concerti' })).costo, 1, 'si rimette');
-  assert.equal((await chiede({ operazione: 'elimina', etichetta: 'Bonus che ti spettano' })).costo, 3, 'i dati dei bonus non tornano');
-  assert.equal(L.costoFor({ type: 'COMPITO_RICORRENTE', operazione: 'elimina' }), 3, 'senza sapere quale, il caso prudente');
+  assert.equal((await chiede({ operazione: 'elimina', etichetta: 'Bonus che ti spettano' })).costo, 4, 'i dati dei bonus non tornano');
+  assert.equal(L.costoFor({ type: 'COMPITO_RICORRENTE', operazione: 'elimina' }), 4, 'senza sapere quale, il caso prudente');
   await fa({ operazione: 'elimina', etichetta: 'concerti' });
   assert.deepEqual((await fa({ operazione: 'modifica', etichetta: 'concerti', testo: 'y' })).output.nomi, ['Bonus che ti spettano']);
   await fa({ operazione: 'rimetti', etichetta: 'concerti' });
