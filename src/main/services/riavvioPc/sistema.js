@@ -259,6 +259,12 @@ function scripts() {
 
 async function powershell(quale, env = {}, script = null) {
   if (!WINDOWS) return null;
+  // Durante la chiusura si guarda ogni pochi secondi: il PowerShell già acceso non ricompila ogni volta.
+  const M = globalThis.SN_SISTEMA_MAIN;
+  if (!script && (quale === 'finestre' || quale === 'chiudi') && M) {
+    const e = await M.comandoDalLettore(scripts()[quale], env, TEMPO_MS);
+    if (e) return e.uscita ? leggiUscita(e.uscita) : null;
+  }
   const terminale = require('../terminal');
   const r = await terminale.runCommand(script || scripts()[quale], { shell: terminale.resolveShell('powershell'), env: { ...process.env, ...env }, timeoutMs: TEMPO_MS, preludio: false, tettoUscita: 8 * 1024 * 1024 });
   return leggiUscita(r.stdout);
