@@ -131,7 +131,7 @@
     const k = AVVISO_DI[v];
     if (!k || !avvisiPossibili[k]) return null;
     const accesi = avvisi[k] !== false;
-    return [`Avvisi sullo schermo: ${accesi ? 'spegni' : 'accendi'}`, () => { chiudiBox(); salva({ avvisiCentro: { [k]: !accesi } }); }];
+    return [`${accesi ? 'Spegni' : 'Accendi'} gli avvisi sullo schermo`,() => { chiudiBox(); salva({ avvisiCentro: { [k]: !accesi } }); }];
   }
   // Con gli avvisi dei dispositivi spenti quelli di uno solo non escono comunque: la voce non compare.
   function voceAvvisiDispositivo(v) {
