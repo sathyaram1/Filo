@@ -92,34 +92,30 @@
     if (!entry || costo == null) return null;
     let segreto = '';
     let segreti = [];
-    let chiesta = true;
     const A = global.SN_AUTONOMIA;
     if (typeof entry.uscita === 'function' && A) {
-      let s = { tipo: '', scritto: false };
+      let s = { tipo: 'chiave', valori: [] };
       try {
         const testo = testoInUscita(action);
         const letta = ctx.uscitaLetta;
         s = A.segretoDettaglio(testo, { richiesta: ctx.richiesta || '', letti: letta && letta.testo === testo ? letta.valori : null });
-      } catch (_) { s = { tipo: 'chiave', scritto: false }; }
-      if (s.tipo) { segreto = s.tipo; chiesta = s.scritto; costo = A.COSTO_MAX; }
-      if (s.scritto && Array.isArray(s.valori)) segreti = s.valori;
+      } catch (_) { /* non si è potuto guardare: conta come una chiave */ }
+      if (s.tipo) { segreto = s.tipo; segreti = s.valori; }
     }
-    let difesa = false;
-    try { difesa = !!valore(entry.difesa, action, ctx); } catch (_) { difesa = true; }
-    // Un'azione che vuole la parola «conferma» a ogni livello, senza abbassare una difesa (#1295).
-    let parola = false;
-    try { parola = !!valore(entry.parola, action, ctx); } catch (_) { parola = true; }
-    // Un invio a molti (#2187): chi conosce l'azione dice a chi va, e un elenco che non si legge vale per molti.
+    // Una regola che si rompe vale per la più stretta.
+    const vale = (campo) => { try { return !!valore(entry[campo], action, ctx); } catch (_) { return true; } };
+    const difesa = vale('difesa');
     let molti = false;
     try { molti = destinatari().molti(valore(entry.destinatari, action, ctx)); } catch (_) { molti = true; }
-    let dove = '';
-    try { dove = String(valore(entry.dove, action, ctx) || ''); } catch (_) { dove = ''; }
-    let dentroPerimetro = true;
-    try { dentroPerimetro = typeof entry.perimetro === 'function' ? !!entry.perimetro(action, ctx) : true; } catch (_) { dentroPerimetro = false; }
-    // La frase del popup quando chiede perché l'azione sta fuori dal perimetro: la dice chi conosce l'azione.
-    let perchePerimetro = '';
-    try { perchePerimetro = dentroPerimetro ? '' : String(valore(entry.perchePerimetro, action, ctx) || ''); } catch (_) { perchePerimetro = ''; }
-    return { costo, campo: campoFor(action), segreto, segreti, chiesta, difesa, parola, molti, dove, dentroPerimetro, perchePerimetro };
+    if (segreto || difesa || molti) costo = 4;
+    return { costo, segreto, segreti, difesa, molti, consenso: vale('consenso'), ignota: costo === 3 && vale('ignota') };
+  }
+
+  // Le righe che il programma sa per certo di questa azione, per il guardiano: mai parole del modello.
+  function fattiFor(action) {
+    const entry = voce(action);
+    if (!entry || typeof entry.fatti !== 'function') return [];
+    try { return entry.fatti(action).filter(Boolean); } catch (_) { return []; }
   }
 
   const riquadro = (p) => !!p && typeof p === 'object' && (Array.isArray(p.elenco) || p.citazione != null);
