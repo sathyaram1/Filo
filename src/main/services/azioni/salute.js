@@ -58,7 +58,7 @@ function perModello(o) {
   if (o.error) return `Niente di fatto: ${o.error}.`;
   const nomi = (titolo, n) => (n && n.length ? `\n${titolo}:\n${globalThis.SN_ESTERNO.imbusta({ tipo: 'TESTO_SALVATO', testo: n.map((x) => `- ${globalThis.SN_ESTERNO.neutralizza(x, { unaRiga: true })}`).join('\n') })}` : '');
   if (o.operazione === 'guarda') {
-    if (!o.proposta) return `Guardato, niente da sistemare. ${o.testo}`;
+    if (!o.proposta) return `Guardato, niente da togliere. ${o.testo}`;
     return `Guardato. Sotto la tua risposta compare il messaggio col piano e il pulsante «Sistema tutto»: di' in una riga che l'hai guardato, senza ripetere numeri né elenchi e senza chiedere il sì. ${o.libera ? `Libera subito ${o.libera}. ` : ''}${o.daParte ? `Mette da parte ${o.daParte}. ` : ''}${o.basta === false ? 'Non basta per lo spazio chiesto: offri di cercare i file più grandi. ' : ''}Non è ancora stato toccato niente.${nomi('Programmi che spegnerebbe all\'accensione', o.nomi)}${nomi('Partono da soli e restano', o.lasciati)}`;
   }
   if (o.operazione === 'stato') return `Piano: ${o.stato || 'nessuno'}. File tenuti da parte: ${o.inCustodia}. Programmi spenti all'accensione: ${o.spenti}. Cose da non toccare: ${o.daNonToccare}.${nomi('Programmi nel piano o già spenti', o.nomi)}`;
