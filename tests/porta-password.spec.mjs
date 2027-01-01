@@ -242,7 +242,7 @@ test('dalla chat si apre la scheda e il sì resta un clic; al modello non arriva
   await ripristina(app);
 });
 
-test('se la conversazione ha letto una pagina, il modello non apre nemmeno la scheda', async ({ app, openTab, testServer }) => {
+test('se la conversazione ha letto una pagina, il modello non apre nemmeno la scheda', async ({ app, testServer }) => {
   test.setTimeout(120000);
   browser({ id: 'chrome' });
   await riempi(app);
