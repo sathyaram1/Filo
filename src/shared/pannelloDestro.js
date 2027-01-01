@@ -207,7 +207,6 @@
       if (aGriglia()) {
         if (spento) return;
         if (!griglia) griglia = creaGriglia();
-        griglia.spegni(false);
         griglia.disegna(stato.griglia);
         return;
       }
