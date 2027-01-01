@@ -281,17 +281,25 @@ export async function chiediNovita({ passphrase, versione, notte = false, scarta
   } finally { clearTimeout(timer); }
 }
 
-const avviso = (t) => console.log(`::warning::novità: ${t}. Escono le righe dei worker.`);
+const avviso = (t) => console.log(`::warning::novità: ${t}. La versione esce senza riquadro.`);
 
 export const CHIAVE_ALLARME = 'novita:redattore';
 
 /**
- * I punti dovevano esserci e il redattore non li ha mandati? Solo nella pubblicazione della notte (un rilascio urgente non
- * lo aspetta), col suo compito ricorrente acceso e con qualcosa da scegliere: righe nel blocco, o il mese di una minor. PURA.
+ * I punti dovevano esserci e il redattore non li ha mandati? Solo nella pubblicazione della notte, col suo compito
+ * ricorrente acceso: consegna ogni giorno, anche «niente da raccontare». Un avvio a mano può arrivare prima di lui, e la
+ * minor del lunedì esce fra una notte e l'altra. PURA.
  */
-export function puntiMancati({ risposta, blocco, versione, evento }) {
-  if (evento !== 'schedule' || !risposta.redattoreAcceso || risposta.novita || !blocco) return false;
-  return !Array.isArray(blocco.punti) && ((blocco.features || []).length + (blocco.fixes || []).length > 0 || /\.0$/.test(versione));
+export function puntiMancati({ risposta, notte, evento, stabile = false }) {
+  return !!notte && evento === 'schedule' && !stabile && risposta.redattoreAcceso && !risposta.novita;
+}
+
+/** Cosa racconta la versione, per il registro della pubblicazione: una consegna vuota non è una consegna mancata. PURA. */
+export function cosaRacconta({ novita, notte }) {
+  if (novita && !novita.punti) return 'riscritte dal redattore';
+  if (novita) return novita.punti.length ? `${novita.punti.length} punti scelti dal redattore` : 'il redattore ha consegnato che non c’è niente da raccontare';
+  return notte ? 'il redattore non ha consegnato: nessun riquadro, le righe entrano in quello della notte dopo'
+    : 'uscita immediata: nessun riquadro, le righe entrano in quello della notte dopo';
 }
 
 export async function main(argv = process.argv.slice(2), { cwd = process.cwd(), env = process.env, fetchImpl = fetch, url = RELEASE_NOVITA_URL, allarme = spedisciAllarme } = {}) {
