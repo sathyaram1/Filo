@@ -244,9 +244,19 @@ function cosaNomina(comando, perimetro) {
     }
   }
 
-  const puoEssere = (nome, f) => { const vero = path.basename(f); return perimetro.maiuscole ? combacia(nome.toLowerCase(), vero.toLowerCase()) : combacia(nome, vero); };
+  const uguale = (nome, vero) => (perimetro.maiuscole ? combacia(nome.toLowerCase(), vero.toLowerCase()) : combacia(nome, vero));
+  const puoEssere = (nome, f) => uguale(nome, path.basename(f));
   const lettere = (x) => x.replace(/\.[^.]*$/, '').replace(/\[[^\]]*\]/g, '').replace(/[^\p{L}\p{N}]/gu, '').length;
-  const prende = (w, f) => dentro(w.cartella, f, perimetro.maiuscole) && (!w.nome || (puoEssere(w.nome, f) && (/[\p{L}\p{N}*?[]/u.test(w.nome) || (w.scritta && COMPONE.test(s)))));
+  // La cartella, o il nome coi jolly di una cartella più su del file, lo comprende. Un pezzo calcolato può valere più cartelle.
+  const copre = (w, f) => {
+    if (!dentro(w.cartella, f, perimetro.maiuscole)) return false;
+    const giu = f.slice(w.cartella.length).split(/[\\/]/).filter(Boolean);
+    const nome = w.segs.join('/');
+    return !nome || giu.some((_, i) => uguale(nome, giu.slice(0, i + 1).join('/'))) || (w.segs.length === 1 && puoEssere(nome, f));
+  };
+  // Un nome tutto calcolato non dice niente, salvo che il comando sappia comporne uno.
+  const diceQualcosa = (w) => w.segs.length !== 1 || /[\p{L}\p{N}*?[]/u.test(w.segs[0]) || (w.scritta && COMPONE.test(s));
+  const prende = (w, f) => diceQualcosa(w) && copre(w, f);
   const senzaVirgolette = (t) => SENZA_INDIRIZZI(t).replace(fam === 'posix' ? /["'\\]/g : /["']/g, '');
   const testi = [SENZA_INDIRIZZI(s), ...pezzi.map((p) => senzaVirgolette(p.testo))];
   const tutte = pezzi.flatMap((p) => p.parole);
