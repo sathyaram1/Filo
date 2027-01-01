@@ -366,7 +366,7 @@
     const davanti = det.level === 3 && n.assegna.length ? n.assegna.map((a) => `${a.nome}=${a.parola.scritta} `).join('') : '';
     const prog = programOf(dequote(r.raw));
     const forme = conUltimo(r.raw, st);
-    const conLetti = (c) => (r.letto ? { ...c, valoriIgnoti: true } : c);
+    const conLetti = (c) => (r.letto || n.riceve ? { ...c, valoriIgnoti: r.letto || c.valoriIgnoti, riceve: n.riceve } : c);
     if (!forme) {
       for (const c of st.cands) det = peggiore(det, nonSiSa([inChiaro(r.raw)], conLetti(c)));
       st.ultimi = null;
