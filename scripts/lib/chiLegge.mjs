@@ -142,7 +142,7 @@ function leggiFile(testo, nomeFile, ts) {
 
   /**
    * Cosa cambia la riga `r` (con `.5`: una riga aggiunta fra due) fuori dalle funzioni, per ogni dichiarazione che la
-   * contiene: i nomi, e di una tabella le chiavi delle voci toccate; `voce`: il resto della tabella è rimasto com'era.
+   * contiene: i nomi, e di una tabella le chiavi delle voci toccate.
    */
   const cambiaQui = (r) => {
     const [p, q] = [Math.floor(r), Math.ceil(r)];
