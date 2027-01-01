@@ -445,7 +445,7 @@
       const [ax, ay] = [a.left + a.width / 2, a.top + a.height / 2];
       let migliore = null;
       for (const n of (elencoEl.contains(qui) ? elencoEl : pannello).querySelectorAll('.gp-app, .gp-voce, .gp-torna, .gp-tasto')) {
-        if (n === qui || n.inert || !n.getClientRects().length) continue;
+        if (n === qui ||!n.getClientRects().length) continue;
         const b = n.getBoundingClientRect();
         // Conta il punto dell'altra più vicino a questa: un widget largo è «sotto» a tutte e tre le icone.
         const dx = Math.max(b.left + 1, Math.min(ax, b.right - 1)) - ax;
