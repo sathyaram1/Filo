@@ -1526,9 +1526,16 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
 .sn-refine-done:hover { opacity: 0.85; }
 .sn-refine-cancel:hover { background: var(--dash-ink); color: var(--dash-paper); }
 
-.dash-right {
+.dash-destra {
   grid-column: 3;
   grid-row: 1 / -1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.dash-right {
+  flex: 1 1 auto;
   /* Più su della sinistra: la griglia sta verso l'angolo (#2865). */
   padding-top: 6px;
   display: flex;
