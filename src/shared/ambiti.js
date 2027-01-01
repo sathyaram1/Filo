@@ -41,7 +41,7 @@
     'taccuino.scrivi': op('scrivere nel taccuino del manutentore', NON_ANCORA),
     'registri.leggi': op('leggere registri e sessioni delle routine', { nf: true, rs: true, attiva: false }),
     'curva.scrivi': op('scrivere la curva del parallelismo', NON_ANCORA),
-    'ricorrente.anticipa': op('anticipare riordino e potatura, coi soli numeri', NON_ANCORA),
+    'ricorrente.anticipa': op('anticipare la potatura, coi soli numeri', NON_ANCORA),
     'esperimento.lancia': op('lanciare esperimenti nel budget', NON_ANCORA),
     'fineturno.cambia': op('cambiare la domanda di fine turno dei ruoli', NON_ANCORA),
     'routine.spegni': op('spegnere routine o account in emergenza', NON_ANCORA),
