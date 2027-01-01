@@ -170,7 +170,7 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
   const superati = [];
   for (const x of s.piani) if (['proposta', 'vuota', 'ferma'].includes(x.stato)) { x.stato = 'superata'; superati.push(x.id); }
   s.piani = [...s.piani, p].slice(-PIANI_TENUTI);
-  if (!chiesto) s.proposta = _dip.adesso();
+  if (!chiesto) { s.proposta = _dip.adesso(); s.parlato = globalThis.SN_RIFLESSIONE.giornoDi(s.proposta); }
   if (!p.piano.voci.length) p.stato = 'solo testo';
   await salva();
   for (const id of superati) _dip.cambiata(id);
