@@ -201,6 +201,7 @@ test('un argomento spento tace, e spento lo spazio l\'indice del disco se ne va'
 test('la ricerca: al modello il nome del programma e i numeri, mai file né cartelle dell\'utente; il tetto la ferma', async () => {
   const vecchio = Date.now() - 400 * GIORNO;
   for (const p of ['VecchioCad', 'GiocoNuovo', 'mario@studio.it']) c.scrivi(`.config/${p}/Rossi pratica.bin`, Buffer.alloc(MB, p), new Date(vecchio));
+  for (const p of ['cache', 'VERDI ANNA SRL', 'divorzio Neri']) c.scrivi(`.config/VecchioCad/${p}/a.bin`, 'x', new Date(vecchio));
   c.scrivi('Documenti/Cliente Bianchi.txt', 'segreto');
   c.voci = ['VecchioCad', 'GiocoNuovo', 'mario@studio.it'].map((n) => ({ p: join(c.casa, '.config', n), d: 5 * S.GB, n: 1, m: vecchio, t: '.bin' }));
   c.programmi = [{ nome: 'Gioco Nuovo' }, { nome: 'GiocoNuovo' }];
