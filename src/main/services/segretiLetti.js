@@ -589,10 +589,13 @@ function usaDeposito(d) {
   if (ricordoInAttesa) { clearTimeout(ricordoInAttesa); ricordoInAttesa = null; }
   if (contoInCorso) { clearImmediate(contoInCorso.giro); contoInCorso = null; }
   deposito = d; caricato = false; letti.svuota(); immessi.clear(); caratteriImmessi = 0;
-  suoi.clear(); lottiSuoi.clear(); sale = ''; daRicordare.clear(); calcolati.clear();
+  suoi.clear(); lottiSuoi.clear(); neiFile.clear(); sale = ''; daRicordare.clear(); calcolati.clear();
 }
 
+// Chi cambia la mappa chiama `salvaPresto`.
+function tracceNeiFile() { carica(); return neiFile; }
+
 module.exports = {
-  ricorda, ricordaBuste, registro, aggiungi, aggiungiTutti, tutti, svuota, usaDeposito, immessoDallUtente,
+  ricorda, ricordaBuste, registro, aggiungi, aggiungiTutti, tutti, svuota, usaDeposito, immessoDallUtente, tracceNeiFile, salvaPresto,
   primaDiLeggere, FONTI_BUSTA, GIORNI_RICORDO, depositoSuDisco, portachiaviVero,
 };
