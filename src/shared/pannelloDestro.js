@@ -588,7 +588,7 @@
       apriMenu(e.clientX, e.clientY, [
         { etichetta: bloccato() ? 'Sblocca il pannello' : 'Tieni aperto il pannello', fa: () => lucchetto.click() },
         { etichetta: 'Chiudi il pannello', fa: () => chiudi() },
-        { etichetta: 'Regola il pannello…', fa: () => manda({ type: MSG().OPEN_URL, url: 'filo://preferences/preferences.html#sec-pannello' }) },
+        { etichetta: 'Regola il pannello…', fa: preferenze },
       ], pannello);
     });
     piu.addEventListener('click', () => { espanso = !espanso; disegnaElenco(); });
