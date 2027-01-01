@@ -240,6 +240,7 @@
     return COL_TESTO.has(prima) || DUE_TESTI.has(prima) || (DUE_TESTI.has(dopo) && (i === 1 || PRIMA_DI_UN_TESTO.has(prima)));
   }
 
+  const LANCIANO_ALTRI = new Set(['sudo', 'doas', 'xargs', 'find', 'fd', 'parallel', ...P.LANCIATORI]);
   // La riga che questo comando dà a un'altra shell (`bash -euo pipefail -c "…"`), null se non ce n'è una che si legge.
   function rigaInterna(parole, st) {
     const SHELL = /^(?:\/\S*\/)?(sh|bash|zsh|dash|ksh)$/;
