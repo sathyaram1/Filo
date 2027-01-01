@@ -31,7 +31,7 @@ test('senza parola d’ordine «Discutiamone» copia la sola riga, come prima', 
   const f = finti();
   const p = P.crea(f);
   assert.deepEqual(p.stato(), { salvata: false, suDisco: false });
-  assert.deepEqual(p.copiaDiscuti('D-8'), { ok: true, conParola: false, riga: 'Discutiamo la domanda D-8' });
+  assert.deepEqual(await p.copiaDiscuti('D-8'), { ok: true, conParola: false, riga: 'Discutiamo la domanda D-8' });
   assert.deepEqual(f.appunti.testi, ['Discutiamo la domanda D-8']);
 });
 
