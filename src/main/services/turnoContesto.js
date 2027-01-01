@@ -58,7 +58,7 @@ async function preparaContesto(T) {
     try { esterno = globalThis.SN_URL_EXFIL.contestoDaAzioni(lista).nonFidato; } catch (_) {}
     let incognito = false;
     try { incognito = !!require('../shim/storage').inIncognito(); } catch (_) {}
-    return EsitiAPagine.nelTetto(testo, { tetto: T.tettiChat ? T.tettiChat.esito : undefined, tipo: lista[0].type, incognito });
+    return EsitiAPagine.nelTetto(testo, { tetto: T.tettiChat ? T.tettiChat.esito : undefined, esterno, tipo: lista[0].type, incognito });
   };
   // Un file dell'Editor o un documento dal disco ha il tetto della chat dell'Editor (#1475.1, #2885): nel suo turno non si
   // impagina col tetto di un esito, lo tiene nella finestra la ripartizione delle letture (#1596.1). Nel giro ricordato per
