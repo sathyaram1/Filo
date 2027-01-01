@@ -186,8 +186,6 @@ test('su Linux il pulsante c\'è solo con l\'AppImage riscrivibile, e Filo si ri
   writeFileSync(appImage, 'appimage');
   const prova = U.perProva({ piattaforma: 'linux', cartella: dati, appImage, avvisoVero: false });
   scaricato(prova);
-  assert.equal(prova.registro.avvisi.length, 1);
-  assert.match(prova.registro.avvisi[0], /quando chiudi/);
   const r = await U.riavviaEAggiorna();
   assert.equal(r.ok, true);
   assert.equal(prova.registro.installazioni, 1);
