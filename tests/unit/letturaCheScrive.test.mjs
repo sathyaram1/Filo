@@ -163,8 +163,7 @@ test('il cammino della decisione: a livello Normale questi comandi li guarda il 
     ['git status', { ...LINUX, gitLancia: () => 'si' }]];
   for (const [comando, ctx] of cmds) {
     const costo = AL.costoFor({ type: 'ESEGUI_COMANDO', comando, _perimetro: ctx });
-    const d = A.decideDettaglio({ livello: 'default', stato: 'contaminato', costo, campo: 'terminale' });
-    assert.notEqual(d.risposta, 'si', `«${comando}» (costo ${costo}) partirebbe senza domanda`);
+    assert.equal(daSoloANormale(costo), false, `«${comando}» (costo ${costo}) partirebbe da solo`);
   }
 });
 
